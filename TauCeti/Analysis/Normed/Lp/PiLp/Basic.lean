@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
+import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 import TauCeti.Topology.UniformSpace.Pi
 
@@ -19,10 +20,12 @@ evaluations of a vector family with the vector family's `Lᵖ` norm. For constan
 deduce the bound for the image of a family under a map of bounded growth, the norm of a family
 of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing. For
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
-norm at most `‖s‖ * ∑ i, ‖v i‖`. For `p ≥ 1`, a real family with a positive coordinate has
-positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for `1 ≤ q < ∞` rescaling a positive family `c` to
-`(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
-(`PiLp.norm_toLp_mul_div_rpow`).
+norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
+coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
+`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). For `p ≥ 1`, a real
+family with a positive coordinate has positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for
+`1 ≤ q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
+from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
@@ -50,10 +53,14 @@ Maps into `PiLp p β` converge uniformly exactly when each coordinate does. A pr
 `PiLp p E` of nonempty uniform spaces is complete if and only if every factor `E i` is
 (`PiLp.completeSpace_iff`).
 
-We also record `PiLp.univ_sum_single`, the coordinate isometry `PiLp.singleLI` (and the
-continuous coordinate inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum`,
-coordinatewise decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`,
-and coordinatewise submodule restriction `LinearIsometryEquiv.submodulePiLp`.
+We also record `PiLp.univ_sum_single` (and its one-coordinate case `PiLp.unique_single`), the norm
+congruence `PiLp.norm_eq_of_forall_norm_eq` (and
+`PiLp.norm_toLp_comp_separationQuotient`), the scaled comparison
+`PiLp.norm_le_mul_of_forall_norm_le_mul`, the coordinatewise mask `PiLp.coordIndicator`, the
+coordinate isometry `PiLp.singleLI` (and the continuous coordinate inclusion `PiLp.singleCLM`),
+the power identity `PiLp.norm_rpow_eq_sum`, coordinatewise decomposition
+`ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
+`LinearIsometryEquiv.submodulePiLp`.
 
 For a family of operators `T i : E i →L[𝕜] F i`, the block-diagonal operator
 `PiLp.piMap p T : PiLp p E →L[𝕜] PiLp p F` acts coordinatewise; it is
@@ -85,6 +92,14 @@ theorem univ_sum_single [DecidableEq ι] [∀ i, AddCommGroup (E i)] (x : PiLp p
     ∑ i, single p i (x i) = x :=
   WithLp.ofLp_injective p <| by simp [WithLp.ofLp_sum, Finset.univ_sum_single]
 
+omit [Fintype ι] in
+/-- Over a one-element index type, every `PiLp` vector is the `PiLp.single` vector of its unique
+coordinate; compare `Finsupp.unique_single`. -/
+theorem unique_single [Unique ι] [DecidableEq ι] [∀ i, Zero (E i)] (x : PiLp p E) :
+    x = single p default (x default) :=
+  WithLp.ofLp_injective p <| funext fun i ↦ by
+    rw [Unique.eq_default i, ofLp_single, Pi.single_eq_same]
+
 /-- Coordinatewise domination of norms implies domination of finite `Lᵖ` norms.
 The dominating family only needs a norm: the coordinate bounds ensure its nonnegativity. -/
 theorem norm_mono [∀ i, SeminormedAddGroup (E i)] [∀ i, Norm (F i)]
@@ -102,6 +117,12 @@ theorem norm_mono [∀ i, SeminormedAddGroup (E i)] [∀ i, Norm (F i)]
     · exact Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
     · exact h _
 
+/-- Coordinatewise equality of norms implies equality of finite `Lᵖ` norms. -/
+theorem norm_eq_of_forall_norm_eq [∀ i, SeminormedAddGroup (E i)]
+    [∀ i, SeminormedAddGroup (F i)] {x : PiLp p E} {y : PiLp p F}
+    (h : ∀ i, ‖x i‖ = ‖y i‖) : ‖x‖ = ‖y‖ :=
+  le_antisymm (norm_mono fun i ↦ (h i).le) (norm_mono fun i ↦ (h i).ge)
+
 /-- The finite `Lᵖ` norm is nonnegative for every exponent, including `p < 1`, where `PiLp p E`
 carries a norm but no seminormed group structure. -/
 protected theorem norm_nonneg' [∀ i, SeminormedAddGroup (E i)] (x : PiLp p E) : 0 ≤ ‖x‖ := by
@@ -112,6 +133,15 @@ protected theorem norm_nonneg' [∀ i, SeminormedAddGroup (E i)] (x : PiLp p E) 
     exact Real.iSup_nonneg fun i ↦ norm_nonneg _
   · rw [norm_eq_sum hp]
     exact Real.rpow_nonneg (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _) _
+
+/-- If every coordinate of a vector in `PiLp p E` has norm zero, then the `Lᵖ` norm is zero,
+for every exponent including `p < 1`. -/
+theorem norm_eq_zero_of_forall_norm_eq_zero [∀ i, SeminormedAddGroup (E i)] {x : PiLp p E}
+    (h : ∀ i, ‖x i‖ = 0) : ‖x‖ = 0 := by
+  rcases p.trichotomy with rfl | rfl | hp
+  · simp [norm_eq_card, h]
+  · simp [norm_eq_ciSup, h]
+  · simp [norm_eq_sum hp, h, Real.zero_rpow hp.ne', Real.zero_rpow (inv_ne_zero hp.ne')]
 
 /-- For `0 < p < ∞`, the `p`-th power of the finite `PiLp` norm equals the sum of the `p`-th powers
 of the coordinate norms. -/
@@ -185,6 +215,12 @@ variable {p E}
 
 end SingleLI
 
+/-- Taking coordinatewise separation quotients preserves the finite `Lᵖ` norm. -/
+@[simp]
+theorem norm_toLp_comp_separationQuotient (x : ∀ i, E i) :
+    ‖WithLp.toLp p (fun i ↦ SeparationQuotient.mk (x i))‖ = ‖WithLp.toLp p x‖ :=
+  norm_eq_of_forall_norm_eq fun i ↦ by simp [SeparationQuotient.norm_mk]
+
 /-- For `p ≥ 1`, the `Lᵖ` norm of a vector is at most the sum of the norms of its coordinates, by
 the triangle inequality for its decomposition into coordinate vectors. -/
 theorem norm_le_sum_norm [Fact (1 ≤ p)] (x : PiLp p E) : ‖x‖ ≤ ∑ i, ‖x i‖ := by
@@ -242,6 +278,26 @@ theorem norm_toLp_smul_const {F 𝕜 : Type*} [SeminormedAddGroup F] [Seminormed
       norm_rpow_eq_sum hp_pos, Finset.sum_mul]
     simp only [norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg y)]
 
+/-- If `‖x i‖ ≤ C * ‖y i‖` for every coordinate `i`, then `‖x‖ ≤ C * ‖y‖` in `PiLp p`,
+for `1 ≤ p`. -/
+theorem norm_le_mul_of_forall_norm_le_mul [Fact (1 ≤ p)]
+    [∀ i, SeminormedAddCommGroup (F i)] {x : PiLp p E} {y : PiLp p F} {C : ℝ}
+    (h : ∀ i, ‖x i‖ ≤ C * ‖y i‖) : ‖x‖ ≤ C * ‖y‖ := by
+  by_cases hC : 0 ≤ C
+  · calc
+      ‖x‖ ≤ ‖C • WithLp.toLp p (fun i ↦ ‖y i‖)‖ :=
+        norm_mono fun i ↦ by simpa [abs_of_nonneg hC] using h i
+      _ = C * ‖y‖ := by
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hC, norm_norm y]
+  · -- A negative constant forces every norm to vanish.
+    have hy0 (i : ι) : ‖y i‖ = 0 :=
+      le_antisymm (by nlinarith [norm_nonneg (x i), norm_nonneg (y i), h i]) (norm_nonneg _)
+    have hy : ‖y‖ = 0 := le_antisymm
+      (by simpa using norm_mono (y := (0 : PiLp p F)) fun i ↦ by simp [hy0])
+      (norm_nonneg _)
+    rw [hy, mul_zero]
+    simpa using norm_mono (y := (0 : PiLp p E)) fun i ↦ by simpa [hy0] using h i
+
 /-- A real family with a positive coordinate has positive `Lᵖ` norm. -/
 theorem norm_toLp_pos [Fact (1 ≤ p)] {c : ι → ℝ} {i : ι} (hi : 0 < c i) : 0 < ‖WithLp.toLp p c‖ :=
   hi.trans_le ((Real.le_norm_self _).trans (norm_apply_le (WithLp.toLp p c) i))
@@ -278,22 +334,8 @@ variable [Fact (1 ≤ p)] {E F : Type*} [SeminormedAddCommGroup E] [SeminormedAd
 /-- Applying a map with `‖g v‖ ≤ C * ‖v‖` to each member of a finite family multiplies its
 `Lᵖ` norm by at most `C`. -/
 theorem norm_toLp_comp_le {g : E → F} {C : ℝ} (hg : ∀ v, ‖g v‖ ≤ C * ‖v‖)
-    (x : ι → E) : ‖WithLp.toLp p (fun i ↦ g (x i))‖ ≤ C * ‖WithLp.toLp p x‖ := by
-  by_cases hC : 0 ≤ C
-  · calc
-      ‖WithLp.toLp p (fun i ↦ g (x i))‖ ≤ ‖C • WithLp.toLp p (fun i ↦ ‖x i‖)‖ :=
-        norm_mono fun i ↦ by simpa [abs_of_nonneg hC] using hg (x i)
-      _ = C * ‖WithLp.toLp p x‖ := by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hC, norm_norm (WithLp.toLp p x)]
-  · -- A negative constant forces every norm to vanish.
-    have hv (v : E) : ‖v‖ = 0 :=
-      le_antisymm (by nlinarith [norm_nonneg (g v), norm_nonneg v, hg v]) (norm_nonneg v)
-    have hx : ‖WithLp.toLp p x‖ = 0 := le_antisymm
-      (by simpa using norm_mono (y := (0 : PiLp p fun _ : ι ↦ E)) fun i ↦ by simp [hv])
-      (norm_nonneg _)
-    rw [hx, mul_zero]
-    simpa using norm_mono (y := (0 : PiLp p fun _ : ι ↦ F))
-      fun i ↦ by simpa [hv] using hg (x i)
+    (x : ι → E) : ‖WithLp.toLp p (fun i ↦ g (x i))‖ ≤ C * ‖WithLp.toLp p x‖ :=
+  norm_le_mul_of_forall_norm_le_mul fun i ↦ hg (x i)
 
 /-- A linear combination `∑ i, s i • v i` whose coefficients are the coordinates of a vector `s`
 of `Lᵖ`, `p ≥ 1`, has norm at most `‖s‖ * ∑ i, ‖v i‖`. -/
@@ -305,6 +347,36 @@ theorem norm_sum_smul_le {𝕜 : Type*} [SeminormedAddCommGroup 𝕜] [SMulZeroC
     (norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_right (norm_apply_le s i) (norm_nonneg _)
 
 end Constant
+
+section L2
+
+variable {E : Type*} [SeminormedAddCommGroup E]
+
+/-- In `L²`, a difference of two coordinates has norm at most `√2` times the norm of the
+vector. -/
+theorem norm_sub_le_sqrt_two_mul_norm (v : PiLp 2 fun _ : ι ↦ E) (i j : ι) :
+    ‖v i - v j‖ ≤ √2 * ‖v‖ := by
+  classical
+  rcases eq_or_ne i j with rfl | hij
+  · rw [sub_self, norm_zero]
+    positivity
+  have hpair : ‖v i‖ ^ 2 + ‖v j‖ ^ 2 ≤ ‖v‖ ^ 2 := by
+    have := Finset.sum_le_univ_sum_of_nonneg (s := {i, j}) fun k ↦ sq_nonneg ‖v k‖
+    rwa [Finset.sum_pair hij, ← norm_sq_eq_of_L2] at this
+  have hsq : ‖v i - v j‖ ^ 2 ≤ 2 * ‖v‖ ^ 2 := by
+    nlinarith [norm_sub_le (v i) (v j), norm_nonneg (v i - v j), norm_nonneg (v i),
+      norm_nonneg (v j), sq_nonneg (‖v i‖ - ‖v j‖)]
+  calc ‖v i - v j‖ = √(‖v i - v j‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
+    _ ≤ √(2 * ‖v‖ ^ 2) := Real.sqrt_le_sqrt hsq
+    _ = √2 * ‖v‖ := by rw [Real.sqrt_mul zero_le_two, Real.sqrt_sq (norm_nonneg v)]
+
+/-- In `L²`, the map `v ↦ v i - v j` is `√2`-Lipschitz. -/
+theorem lipschitzWith_apply_sub_apply (i j : ι) :
+    LipschitzWith (NNReal.sqrt 2) fun v : PiLp 2 (fun _ : ι ↦ E) ↦ v i - v j :=
+  LipschitzWith.of_dist_le_mul fun v w ↦ by
+    simpa [dist_eq_norm, sub_sub_sub_comm] using norm_sub_le_sqrt_two_mul_norm (v - w) i j
+
+end L2
 
 section PseudoMetricSpace
 
@@ -423,6 +495,33 @@ theorem norm_singleCLM_le [Fact (1 ≤ p)] {𝕜 : Type*} [NontriviallyNormedFie
   exact (singleLI (𝕜 := 𝕜) p β i).norm_toContinuousLinearMap_le
 
 end Single
+
+section coordIndicator
+
+variable {ι' α : Type*}
+
+/-- Coordinatewise masking of a `PiLp` vector onto a set `s : Set α`. -/
+noncomputable def coordIndicator [Zero α] (s : Set α) (g : PiLp p fun _ : ι' ↦ α) :
+    PiLp p fun _ : ι' ↦ α :=
+  WithLp.toLp p fun i ↦ s.indicator id (g i)
+
+@[simp]
+theorem coordIndicator_apply [Zero α] (s : Set α) (g : PiLp p fun _ : ι' ↦ α) (i : ι') :
+    coordIndicator s g i = s.indicator id (g i) := by
+  simp [coordIndicator]
+
+/-- Masking onto `s` and onto `sᶜ` partition a `PiLp` vector into two summands. -/
+theorem coordIndicator_add_compl [AddCommGroup α] (s : Set α) (g : PiLp p fun _ : ι' ↦ α) :
+    coordIndicator s g + coordIndicator sᶜ g = g := by
+  ext i
+  exact congrFun (Set.indicator_self_add_compl s id) (g i)
+
+/-- Coordinatewise masking onto a set does not increase the `Lᵖ` norm. -/
+theorem norm_coordIndicator_le [Fintype ι'] [SeminormedAddGroup α] (s : Set α)
+    (g : PiLp p fun _ : ι' ↦ α) : ‖coordIndicator s g‖ ≤ ‖g‖ :=
+  PiLp.norm_mono fun i ↦ norm_indicator_le_norm_self (f := id) (s := s) (a := g i)
+
+end coordIndicator
 
 end PiLp
 

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Fundamental vector fields of linear actions
@@ -23,7 +26,21 @@ This file bundles these endomorphisms as a linear map from the Lie algebra to `V
 every `ξ_V` is skew for `B`, `B (ξ_V u) w = -B u (ξ_V w)`
 (`ContinuousLinearMap.apply_fundamentalLinearMap_left`): this is the derivative at the identity
 of `B (g • u) (g • w) = B u w`. For a symplectic form it places `ξ_V` in the symplectic Lie algebra,
-which is the input for the quadratic moment map of a linear symplectic representation.
+which is the input for the quadratic moment map of a linear symplectic representation. For an
+action by isometries of a real or complex inner product space, every `ξ_V` is skew-adjoint for the
+inner product (`TauCeti.inner_fundamentalLinearMap_left`). If instead
+`B : V × W → U` is equivariant, `B (g • u) (g • w) = g • B u w`, then `ξ` acts on its values by
+the Leibniz rule `ξ_U (B u w) = B (ξ_V u) w + B u (ξ_W w)`
+(`ContinuousLinearMap.fundamentalLinearMap_apply_apply_eq_add`). If `G` acts linearly over a
+second field of scalars, such as `ℂ` for a complex representation of a real Lie group, every `ξ_V`
+is linear over it (`TauCeti.fundamentalLinearMap_apply_smul`).
+
+The infinitesimal action computes the derivative of `y ↦ g y • u y` for maps `g` into `G` and `u`
+into `V`: `d(g • u) = g • (du + θ(dg)_V u)`, where `θ(dg) = g⁻¹ dg` is the left Maurer–Cartan form
+evaluated on `dg` (`TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`). For a real Lie
+group, it is moreover equivariant, `g • ξ_V(v) = (Ad_g ξ)_V(g • v)`
+(`TauCeti.smul_fundamentalLinearMap`). These are the two identities behind the local expression
+`d + ρ_*(A)` of a connection induced on an associated vector bundle.
 
 ## Main definitions
 
@@ -36,6 +53,17 @@ which is the input for the quadratic moment map of a linear symplectic represent
   is the fundamental vector field `ξ_V`, read in `V`.
 * `ContinuousLinearMap.apply_fundamentalLinearMap_left`: an action preserving a continuous
   bilinear map acts infinitesimally by skew maps.
+* `TauCeti.inner_fundamentalLinearMap_left`: an isometric linear action acts infinitesimally by
+  skew-adjoint maps.
+* `ContinuousLinearMap.fundamentalLinearMap_apply_apply_eq_add`: the Leibniz rule of the
+  infinitesimal action on the values of an equivariant bilinear map.
+* `TauCeti.fundamentalLinearMap_apply_smul`: the infinitesimal action is linear over every field of
+  scalars commuting with the action.
+* `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
+* `TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`: the Leibniz rule for
+  `y ↦ g y • u y`.
+* `ContMDiffOn.fundamentalLinearMap_apply`: on a finite-dimensional `V`, the infinitesimal action
+  `(ξ y)_V (u y)` is `C^n` in `y` when `ξ` and `u` are.
 
 ## References
 
@@ -92,6 +120,18 @@ theorem fundamentalLinearMap_apply (ξ : GroupLieAlgebra I G) (v : V) :
     fundamentalLinearMap I G V ξ v = mvfderiv I (fun g : G ↦ g • v) 1 ξ :=
   (rfl)
 
+/-- **The infinitesimal action is linear over the scalars of the representation.** If `G` also
+acts linearly for a second division ring of scalars `R`, such as `ℂ` for a complex representation
+of a real Lie group, then each `ξ_V` is `R`-linear: `ξ_V (c • v) = c • ξ_V v`. -/
+theorem fundamentalLinearMap_apply_smul {R : Type*} [DivisionSemiring R] [Module R V]
+    [SMulCommClass 𝕜 R V] [ContinuousConstSMul R V] [SMulCommClass G R V]
+    (ξ : GroupLieAlgebra I G) (c : R) (v : V) :
+    fundamentalLinearMap I G V ξ (c • v) = c • fundamentalLinearMap I G V ξ v := by
+  have horbit : (fun g : G ↦ g • (c • v)) = c • fun g : G ↦ g • v :=
+    funext fun g ↦ smul_comm g c v
+  rw [fundamentalLinearMap_apply, fundamentalLinearMap_apply, horbit, mvfderiv_const_smul_field,
+    smul_apply]
+
 /-- The fundamental linear map evaluates to the fundamental vector field, read in `V` through the
 canonical identification of the tangent spaces of `V` with `V`. -/
 theorem fundamentalLinearMap_apply_eq_fundamentalVectorField (ξ : GroupLieAlgebra I G) (v : V) :
@@ -99,6 +139,85 @@ theorem fundamentalLinearMap_apply_eq_fundamentalVectorField (ξ : GroupLieAlgeb
       NormedSpace.fromTangentSpace v (fundamentalVectorField 𝓘(𝕜, V) ξ v) := by
   rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_mfderiv_apply, fundamentalVectorField_apply]
   exact (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) v _).symm
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM]
+  {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+
+/-- **The Leibniz rule for a linear action.** If `g : M → G` and `u : M → V` are differentiable at
+`x`, the derivative of `y ↦ g y • u y` is
+
+`d(g • u) v = g x • (du v + ξ_V (u x))`,  `ξ = θ (dg v)`,
+
+where `θ (dg v) = d(L_{(g x)⁻¹}) (dg v)` is the left Maurer–Cartan form of `G` evaluated on
+`dg v`, the left logarithmic derivative `g⁻¹ dg` of `g`. -/
+theorem mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap [ContMDiffMul I 1 G] {g : M → G}
+    {u : M → V} {x : M} (hg : MDifferentiableAt IM I g x)
+    (hu : MDifferentiableAt IM 𝓘(𝕜, V) u x) (v : TangentSpace IM x) :
+    mvfderiv IM (fun y ↦ g y • u y) x v =
+      g x • (mvfderiv IM u x v + fundamentalLinearMap I G V
+        (mfderiv I I ((g x)⁻¹ * ·) (g x) (mfderiv IM I g x v)) (u x)) := by
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(𝕜, V)) (G := G) (M := V) 1
+  have hact : MDifferentiableAt (I.prod 𝓘(𝕜, V)) 𝓘(𝕜, V) (fun p : G × V ↦ p.1 • p.2)
+      (g x, u x) :=
+    (ContMDiffSMul.contMDiff_smul (I := I) (I' := 𝓘(𝕜, V)) (n := 1)).mdifferentiableAt
+      one_ne_zero
+  -- The map is the action composed with `y ↦ (g y, u y)`, and its derivative is the sum of the
+  -- partial derivatives of the action.
+  refine (mvfderiv_comp_prodMk_apply (S := fun p : G × V ↦ p.1 • p.2) hact hg hu v).trans ?_
+  -- The partial derivative in the group variable carries `dg v`, the left-invariant vector field
+  -- of `ξ = θ (dg v)` at `g x`, to the action of `g x` on the fundamental vector field of `ξ`.
+  set ξ : GroupLieAlgebra I G := mfderiv I I ((g x)⁻¹ * ·) (g x) (mfderiv IM I g x v)
+  have hgroup := mfderiv_smul_mulInvariantVectorField (I := I) (I' := 𝓘(𝕜, V)) ξ (g x) (u x)
+  rw [mulInvariantVectorField_mfderiv_inv_mul, ← mvfderiv_apply_eq_mfderiv_apply,
+    ← mvfderiv_apply_eq_mfderiv_apply] at hgroup
+  -- The partial derivative in the vector variable is the action of `g x`, which is linear.
+  rw [hgroup, mvfderiv_smul_left, mvfderiv_smul_left,
+    ← fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply,
+    ← mvfderiv_apply_eq_mfderiv_apply, smul_add, add_comm]
+
+/-- **The infinitesimal action is jointly smooth.** For a linear action of `G` on a
+finite-dimensional space `V`, if `ξ : M → 𝔤` and `u : M → V` are `C^n` on `s`, then so is
+`y ↦ (ξ y)_V (u y)`. -/
+theorem _root_.ContMDiffOn.fundamentalLinearMap_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V]
+    {n : WithTop ℕ∞} {ξ : M → E} {u : M → V} {s : Set M}
+    (hξ : ContMDiffOn IM 𝓘(𝕜, E) n ξ s) (hu : ContMDiffOn IM 𝓘(𝕜, V) n u s) :
+    ContMDiffOn IM 𝓘(𝕜, V) n (fun y ↦ fundamentalLinearMap I G V (ξ y) (u y)) s := by
+  -- The derivatives `d_1(g ↦ g • v)` of the orbit maps depend linearly on `v`, hence continuously
+  -- since `V` is finite-dimensional. Their values on `ξ` are `fundamentalLinearMap I G V ξ v` by
+  -- definition (`TauCeti.fundamentalLinearMap_apply`).
+  let L : V →ₗ[𝕜] E →L[𝕜] V :=
+    { toFun v := mvfderiv I (fun g : G ↦ g • v) 1
+      map_add' v w := ContinuousLinearMap.ext fun ξ ↦ map_add (fundamentalLinearMap I G V ξ) v w
+      map_smul' c v := ContinuousLinearMap.ext fun ξ ↦ map_smul (fundamentalLinearMap I G V ξ) c v }
+  exact (((LinearMap.toContinuousLinearMap L).contMDiff.comp_contMDiffOn hu).clm_apply hξ).congr
+    fun y _ ↦ TauCeti.fundamentalLinearMap_apply _ _
+
+end TauCeti
+
+namespace TauCeti
+
+section Real
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
+
+/-- **Equivariance of the infinitesimal action.** For a linear action of a Lie group,
+`g • ξ_V(v) = (Ad_g ξ)_V(g • v)`: the action of `g` intertwines `ξ_V` with `(Ad_g ξ)_V`. -/
+theorem smul_fundamentalLinearMap [LieGroup I 1 G] (g : G) (ξ : GroupLieAlgebra I G) (v : V) :
+    g • fundamentalLinearMap I G V ξ v =
+      fundamentalLinearMap I G V (Lie.adjointContinuousLinearMap g ξ) (g • v) := by
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := G) (M := V) 1
+  have h := mfderiv_smul_fundamentalVectorField (I := I) (I' := 𝓘(ℝ, V)) g ξ v
+  -- The action of `g` on `V` is linear, so it is its own derivative.
+  conv_lhs at h => rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_smul_left,
+    ← fundamentalLinearMap_apply_eq_fundamentalVectorField]
+  rw [h, fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
+
+end Real
 
 end TauCeti
 
@@ -137,4 +256,56 @@ theorem apply_fundamentalLinearMap_left {F : Type*} [NormedAddCommGroup F] [Norm
   rw [zero_apply, add_comm] at hzero
   exact eq_neg_of_add_eq_zero_left hzero.symm
 
+/-- **The Leibniz rule of the infinitesimal action for an equivariant bilinear map.** If a
+continuous bilinear map `B : V × W → U` between linear representations of `G` is equivariant,
+`B (g • u) (g • w) = g • B u w`, then each `ξ` acts on its values by the Leibniz rule
+`ξ_U (B u w) = B (ξ_V u) w + B u (ξ_W w)`. This is the derivative at the identity of the
+equivariance identity. -/
+theorem fundamentalLinearMap_apply_apply_eq_add {W U : Type*} [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [DistribMulAction G W] [SMulCommClass G 𝕜 W]
+    [ContMDiffSMul I 𝓘(𝕜, W) 1 G W] [NormedAddCommGroup U] [NormedSpace 𝕜 U]
+    [DistribMulAction G U] [SMulCommClass G 𝕜 U] [ContMDiffSMul I 𝓘(𝕜, U) 1 G U]
+    (B : V →L[𝕜] W →L[𝕜] U) (hB : ∀ (g : G) (u : V) (w : W), B (g • u) (g • w) = g • B u w)
+    (ξ : GroupLieAlgebra I G) (u : V) (w : W) :
+    fundamentalLinearMap I G U ξ (B u w) =
+      B (fundamentalLinearMap I G V ξ u) w + B u (fundamentalLinearMap I G W ξ w) := by
+  have hu := (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, V)) (n := 1) u)
+    |>.mdifferentiableAt one_ne_zero (x := (1 : G))
+  have hw := (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, W)) (n := 1) w)
+    |>.mdifferentiableAt one_ne_zero (x := (1 : G))
+  -- The orbit map of `B u w` is `B` applied to the orbit maps of `u` and `w`, so its derivative
+  -- is given by the product rule.
+  have horbit : (fun g : G ↦ g • B u w) = fun g : G ↦ (B (g • u)) (g • w) :=
+    funext fun g ↦ (hB g u w).symm
+  have hBu : MDifferentiableAt I 𝓘(𝕜, W →L[𝕜] U) (fun g : G ↦ B (g • u)) 1 :=
+    B.mdifferentiableAt.comp (1 : G) hu
+  rw [fundamentalLinearMap_apply, horbit, mvfderiv_clm_apply hBu hw,
+    ← Function.comp_def B fun g : G ↦ g • u, B.mvfderiv_comp_apply hu, one_smul, one_smul,
+    fundamentalLinearMap_apply, fundamentalLinearMap_apply]
+
 end ContinuousLinearMap
+
+namespace TauCeti
+
+section Inner
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {𝕜 : Type*} [RCLike 𝕜] {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [SMulCommClass G 𝕜 V] [IsIsometricSMul G V]
+  [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
+
+/-- **Isometric linear actions act infinitesimally by skew-adjoint maps.** If `G` acts on a real or
+complex inner product space by isometries commuting with the scalars, then each `ξ_V` is
+skew-adjoint: `⟪ξ_V u, w⟫ = -⟪u, ξ_V w⟫`. -/
+theorem inner_fundamentalLinearMap_left (ξ : GroupLieAlgebra I G) (u w : V) :
+    inner 𝕜 (fundamentalLinearMap I G V ξ u) w = -inner 𝕜 u (fundamentalLinearMap I G V ξ w) := by
+  simpa using (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := V)).toContinuousLinearMap
+    |>.apply_fundamentalLinearMap_left
+      isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul ξ u w
+
+end Inner
+
+end TauCeti

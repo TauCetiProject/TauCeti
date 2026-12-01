@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.PDE.EnergyForm.Poincare
 public import TauCeti.Analysis.Sobolev.FiniteMeasure
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space.Pairing
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -437,14 +438,10 @@ theorem norm_le_of_isWeakSolutionDirichlet (hC : 0 < C)
     (hlower : ∀ w : W1p0 mu Omega 2,
       C * ‖w‖ ^ 2 ≤ energyFormH1 a b c (w : W1p mu Omega 2) (w : W1p mu Omega 2))
     {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p0 mu Omega 2}
-    (hu : IsWeakSolutionDirichlet a b c f u) : ‖u‖ ≤ ‖f‖ / C := by
-  have hkey : C * ‖u‖ ^ 2 ≤ ‖f‖ * ‖u‖ :=
-    ((hlower u).trans_eq (hu u)).trans ((le_abs_self _).trans (norm_dirichletForcing_apply_le f u))
-  rcases eq_or_lt_of_le (norm_nonneg u) with hzero | hpos
-  · rw [← hzero]
-    exact div_nonneg (norm_nonneg f) hC.le
-  · rw [le_div_iff₀ hC]
-    nlinarith [hkey, hpos]
+    (hu : IsWeakSolutionDirichlet a b c f u) : ‖u‖ ≤ ‖f‖ / C :=
+  le_div_of_mul_sq_le_mul hC (norm_nonneg f) (norm_nonneg u)
+    (((hlower u).trans_eq (hu u)).trans
+      ((le_abs_self _).trans (norm_dirichletForcing_apply_le f u)))
 
 /-- **The energy estimate without coercivity.** Let `a` be uniformly elliptic with lower constant
 `λ`, and let `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`, with no sign condition on `c`.

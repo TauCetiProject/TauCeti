@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.Interval
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
@@ -63,6 +64,8 @@ not belong to any particular application.
   for `f` commuting with conjugation, it commutes with conjugation in `z`.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_of_mem_Icc`: a function integrable on `(a, b)`
   for a measure without mass at points is interval integrable between any two points of `[a, b]`.
+* `MeasureTheory.MemLp.intervalIntegrable_of_Icc`: an `Lᵖ` function with `1 ≤ p` on a finite
+  measure closed interval is interval integrable between its endpoints.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_clm_comp`: for an operator field `P` integrable
   on `[a, b]` and an operator field `N` continuous on `[a, b]`, the composition `u ↦ P u ∘L N u`
   is interval integrable between any two points of `[a, b]`.
@@ -91,6 +94,8 @@ not belong to any particular application.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable_comp_max`: if `f` is locally integrable
   on `[c, ∞)`, then its constant extension `x ↦ f (max x c)` is interval integrable on every
   interval.
+* `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
+  `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
 * `TauCeti.intervalIntegral.tendstoUniformlyOn_riemannSum` and
   `TauCeti.intervalIntegral.tendsto_riemannSum`: for a Banach-space-valued function jointly
   continuous on `uIcc a b ×ˢ K` (with `K` compact), or continuous on `uIcc a b`, uniform
@@ -101,6 +106,27 @@ not belong to any particular application.
 public section
 
 open MeasureTheory Set
+open scoped ComplexConjugate
+
+/-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
+between its endpoints. -/
+theorem MeasureTheory.MemLp.intervalIntegrable_of_Icc
+    {E : Type*} [NormedAddCommGroup E] {a b : ℝ} {μ : Measure ℝ}
+    [IsFiniteMeasure (μ.restrict (Icc a b))] {p : ENNReal} {f : ℝ → E}
+    (hf : MemLp f p (μ.restrict (Icc a b))) (hp : 1 ≤ p) (hab : a ≤ b) :
+    IntervalIntegrable f μ a b := by
+  have hi : IntegrableOn f (Icc a b) μ := hf.integrable hp
+  exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).2 (hi.mono_set Ioc_subset_Icc_self)
+
+/-- Conjugating an interval-integrable real or complex scalar function preserves
+interval integrability for any measure on the real line. -/
+theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
+    {μ : Measure ℝ} {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    IntervalIntegrable (fun x ↦ conj (f x)) μ a b := by
+  have h : IntervalIntegrable (fun x ↦ (RCLike.conjCLE : K ≃L[ℝ] K) (f x)) μ a b :=
+    ⟨(RCLike.conjCLE : K ≃L[ℝ] K).toContinuousLinearMap.integrable_comp hf.1,
+      (RCLike.conjCLE : K ≃L[ℝ] K).toContinuousLinearMap.integrable_comp hf.2⟩
+  simpa only [RCLike.conjCLE_apply] using h
 
 namespace TauCeti
 
@@ -462,6 +488,24 @@ theorem integral_eq_zero_of_forall_lt {E : Type*} [NormedAddCommGroup E] [Normed
   rw [uIoc_of_ge hb] at ht
   exact hF t (lt_of_le_of_ne ht.2 hta)
 
+/-- For a measure vanishing on singletons, integrating from `a` on the right half-line
+agrees with the interval integral to any `T ≥ a` beyond which the integrand vanishes. -/
+theorem integral_Ici_eq_intervalIntegral_of_forall_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {g : ℝ → E} {a T : ℝ}
+    (hT : a ≤ T) (hg : ∀ s ≥ T, g s = 0) :
+    (∫ s : ℝ in Ici a, g s ∂μ) = ∫ s in a..T, g s ∂μ := by
+  rw [← restrict_Ioi_eq_restrict_Ici, intervalIntegral.integral_of_le hT,
+    ← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioc]
+  apply integral_congr_ae
+  exact ae_of_all _ fun s ↦ by
+    by_cases hs : s ∈ Ioc a T
+    · rw [indicator_of_mem hs, indicator_of_mem hs.1]
+    · rw [indicator_of_notMem hs]
+      by_cases hs' : a < s
+      · rw [indicator_of_mem hs', hg s (le_of_not_ge fun h ↦ hs ⟨hs', h⟩)]
+      · rw [indicator_of_notMem hs']
+
 end intervalIntegral
 
 /-- A function vanishing on `(-∞, a]` and on a ball around `a` has zero integral on `a..t` for
@@ -703,3 +747,11 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable_comp_max {E : Type*
   · refine (intervalIntegrable_const (c := f c)).congr fun y hy ↦ ?_
     rw [uIoc_of_ge hx] at hy
     simp only [max_eq_right hy.2]
+
+/-- If `f` is locally integrable on a set `s` containing `[[x, y]]`, then `f` is interval
+integrable between `x` and `y`. -/
+theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
+    [NormedAddCommGroup E] {f : ℝ → E} {μ : Measure ℝ} {s : Set ℝ} {x y : ℝ}
+    (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
+    IntervalIntegrable f μ x y :=
+  (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
