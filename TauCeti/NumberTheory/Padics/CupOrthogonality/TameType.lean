@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Monic
-public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
