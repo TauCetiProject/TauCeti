@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Relrank
 public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
 # Degrees of composita of intermediate fields
@@ -39,10 +38,6 @@ result needs the algebraicity hypothesis. It is the step used in the tower law f
 * `IntermediateField.finrank_adjoin_range_le_prod`: `[K(x₁, …, xₙ) : K] ≤ ∏ i, deg xᵢ`.
 * `IntermediateField.relfinrank_sup_le_of_le`: if `A ≤ B` with `[B : A]` finite, then
   `[B(M) : B] ≤ [A(M) : A]`.
-* `IntermediateField.relfinrank_sup_adjoin_simple_dvd_two`: if `x² ∈ F`, then `[F(x) : F]`
-  divides two, with no finiteness assumption on `F`.
-* `IntermediateField.relfinrank_sup_adjoin_simple_dvd_two_pow`: if `x ^ 2 ^ n ∈ F`, then
-  `[F(x) : F]` divides `2 ^ n`.
 * `IntermediateField.exists_finrank_sup_eq_mul_finrank`: along a nested sequence `Eₙ`, eventually
   `[Eₙ(M) : K] = c * [Eₙ : K]` for a fixed `c` with `1 ≤ c ≤ [M : K]`.
 * `IntermediateField.finrank_adjoin_eq_finrank_span`: if `s` spans the algebraic intermediate field
@@ -106,47 +101,6 @@ theorem relfinrank_sup_le_of_le {A B M : IntermediateField K L} (hAB : A ≤ B)
   simp only [← relfinrank_eq_finrank_of_le, hsup] at hdeg
   rw [← relfinrank_mul_relfinrank hAB (le_sup_left : B ≤ B ⊔ M)] at hdeg
   exact Nat.le_of_mul_le_mul_left hdeg hpos
-
-/-- Adjoining `x` to `F` has relative degree dividing two if `x²` is already in `F`.
-This includes inseparable quadratic extensions, and needs no finiteness assumption on `F`. -/
-theorem relfinrank_sup_adjoin_simple_dvd_two (F : IntermediateField K L) {x : L}
-    (hx : x ^ 2 ∈ F) : F.relfinrank (F ⊔ K⟮x⟯) ∣ 2 := by
-  have hE : extendScalars (le_sup_left : F ≤ F ⊔ K⟮x⟯) = F⟮x⟯ := by
-    apply restrictScalars_injective K
-    rw [extendScalars_restrictScalars, restrictScalars_adjoin_eq_sup]
-  rw [relfinrank_eq_finrank_of_le le_sup_left, hE]
-  let a : F := ⟨x ^ 2, hx⟩
-  let p : Polynomial F := Polynomial.X ^ 2 - Polynomial.C a
-  have hp : p.Monic := Polynomial.monic_X_pow_sub_C a (by decide)
-  have hroot : Polynomial.aeval x p = 0 := by simp [p, a, algebraMap_apply]
-  have hle := TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree hp.ne_zero hroot
-  have hd : p.natDegree = 2 := Polynomial.natDegree_X_pow_sub_C a
-  have : FiniteDimensional F F⟮x⟯ :=
-    adjoin.finiteDimensional (IsAlgebraic.isIntegral ⟨p, hp.ne_zero, hroot⟩)
-  have hpos : 0 < Module.finrank F F⟮x⟯ := Module.finrank_pos
-  rw [hd] at hle
-  interval_cases Module.finrank F F⟮x⟯ <;> decide
-
-/-- Adjoining `x` to `F` has relative degree dividing `2 ^ n` if `x ^ 2 ^ n` is already in `F`:
-adjoin the successive square roots `x ^ 2 ^ (n - 1), …, x ^ 2, x`, each of relative degree dividing
-two by `relfinrank_sup_adjoin_simple_dvd_two`. No finiteness assumption on `F` is needed. -/
-theorem relfinrank_sup_adjoin_simple_dvd_two_pow (F : IntermediateField K L) {x : L} {n : ℕ}
-    (hx : x ^ 2 ^ n ∈ F) : F.relfinrank (F ⊔ K⟮x⟯) ∣ 2 ^ n := by
-  induction n generalizing x with
-  | zero =>
-    rw [pow_zero, pow_one] at hx
-    rw [sup_eq_left.mpr (adjoin_simple_le_iff.mpr hx), relfinrank_self, pow_zero]
-  | succ n ih =>
-    have hx2 : (x ^ 2) ^ 2 ^ n ∈ F := by rwa [← pow_mul, ← pow_succ']
-    -- The intermediate step `F ≤ F(x²) ≤ F(x)`.
-    have hle : K⟮x ^ 2⟯ ≤ K⟮x⟯ := adjoin_simple_le_iff.mpr (pow_mem (mem_adjoin_simple_self K x) 2)
-    have hmid : F ⊔ K⟮x ^ 2⟯ ⊔ K⟮x⟯ = F ⊔ K⟮x⟯ := by rw [sup_assoc, sup_eq_right.mpr hle]
-    have htop : F ⊔ K⟮x ^ 2⟯ ≤ F ⊔ K⟮x⟯ := sup_le_sup_left hle F
-    have hsq : x ^ 2 ∈ F ⊔ K⟮x ^ 2⟯ := le_sup_right (a := F) (mem_adjoin_simple_self K (x ^ 2))
-    have hstep := relfinrank_sup_adjoin_simple_dvd_two (F ⊔ K⟮x ^ 2⟯) hsq
-    rw [hmid] at hstep
-    rw [← relfinrank_mul_relfinrank (le_sup_left : F ≤ F ⊔ K⟮x ^ 2⟯) htop, pow_succ 2 n]
-    exact mul_dvd_mul (ih hx2) hstep
 
 /-- Over a nested sequence of extensions, the degree of the compositum with a fixed finite
 extension `M` is ultimately a fixed positive multiple of the degree of the base layer.
