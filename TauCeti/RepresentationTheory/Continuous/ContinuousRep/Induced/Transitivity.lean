@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Basic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
 /-!
@@ -18,11 +18,11 @@ of `H`, `K.subgroupOf H`) and then to `Γ` gives the representation induced from
 
 `Ind_H^Γ Ind_K^H σ ≅ Ind_K^Γ σ`
 
-as continuous representations, ArithmeticGaloisRepresentations §1.3 *transitivity*. A vector of
-the left side is a continuous `F : Γ → C(H, U)` with `F (h * x) = F x (· * h)` and
-`F x (k * h) = σ k (F x h)`; the isomorphism sends it to `x ↦ F x 1`, with inverse
-`f ↦ (x ↦ (h ↦ f (h * x)))`. Both maps are continuous for the compact-open topologies because
-evaluation `C(Γ, -) × Γ → -` is continuous for locally compact `Γ`.
+as continuous representations. A vector of the left side is a continuous `F : Γ → C(H, U)` with
+`F (h * x) = F x (· * h)` and `F x (k * h) = σ k (F x h)`; the isomorphism sends it to
+`x ↦ F x 1`, with inverse `f ↦ (x ↦ (h ↦ f (h * x)))`. Both maps are continuous for the
+compact-open topologies because evaluation `C(Γ, -) × Γ → -` is continuous for locally compact
+`Γ`.
 
 ## Main definitions
 
@@ -73,6 +73,17 @@ private def indIndSymm (hKH : K ≤ H) (σ : ContinuousRep K A U) (f : indV K σ
     (mem_indV _).2 fun h x => Subtype.ext <| ContinuousMap.ext fun h' => by
       simp [indIndInv, mul_assoc]⟩
 
+omit [LocallyCompactSpace Γ] in
+/-- A vector `F` of `Ind_H^Γ Ind_K^H σ` satisfies `F (h * x) 1 = F x h`. -/
+private theorem indInd_apply_mul_one (hKH : K ≤ H) (σ : ContinuousRep K A U)
+    (F : indV H (ind (K.subgroupOf H) (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K))))
+    (h : H) (x : Γ) :
+    ((F.val (h * x)).val : C(H, U)) 1 = ((F.val x).val : C(H, U)) h := by
+  have := congrArg (fun φ : indV (K.subgroupOf H)
+      (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K)) => (φ : C(H, U)) 1)
+    ((mem_indV _).1 F.property h x)
+  simpa only [ind_apply_apply, one_mul] using this
+
 /-- **Transitivity of continuous induction.** For `K ≤ H ≤ Γ`, `Ind_H^Γ Ind_K^H σ ≅ Ind_K^Γ σ`
 by `F ↦ (x ↦ F x 1)`, with inverse `f ↦ (x ↦ (h ↦ f (h * x)))`. -/
 noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
@@ -81,25 +92,19 @@ noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
   toFun F := ⟨⟨fun x => (F.val x).val 1,
       (continuous_eval_const (1 : H)).comp (continuous_subtypeVal.comp F.val.continuous)⟩,
     (mem_indV _).2 fun k x => by
-      have h1 := congrArg (fun φ : indV (K.subgroupOf H)
-          (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K)) =>
-        (φ : C(H, U)) 1) ((mem_indV _).1 F.property ⟨k, hKH k.property⟩ x)
       have h2 := (mem_indV _).1 (F.val x).property
         ⟨⟨k, hKH k.property⟩, k.property⟩ 1
-      simp only [ind_apply_apply, one_mul, mul_one] at h1 h2
-      simp only [ContinuousMap.coe_mk] at h1 ⊢
-      rw [h1, h2, res_apply]
-      rfl⟩
+      simp only [mul_one] at h2
+      simp only [ContinuousMap.coe_mk]
+      rw [indInd_apply_mul_one hKH σ F ⟨k, hKH k.property⟩ x, h2, res_apply]
+      simp only [ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+      exact congrArg (fun g => σ g _) (Subtype.ext (Subgroup.subgroupOfEquivOfLe_apply_coe hKH _))⟩
   invFun := indIndSymm hKH σ
   map_add' _ _ := (rfl)
   map_smul' _ _ := (rfl)
   left_inv F := Subtype.ext <| ContinuousMap.ext fun x => Subtype.ext <| ContinuousMap.ext
     fun h => by
-      have h1 := congrArg (fun φ : indV (K.subgroupOf H)
-          (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K)) =>
-        (φ : C(H, U)) 1) ((mem_indV _).1 F.property h x)
-      simp only [ind_apply_apply, one_mul] at h1
-      simpa [indIndSymm, indIndInv] using h1
+      simp [indIndSymm, indIndInv, indInd_apply_mul_one]
   right_inv f := Subtype.ext <| ContinuousMap.ext fun x => by
     simp [indIndSymm, indIndInv]
   isIntertwining' g := LinearMap.ext fun F => Subtype.ext <| ContinuousMap.ext fun x => by
