@@ -35,10 +35,10 @@ some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_i
 
 Finally, the integral over a quotient by a countable group acting diagonally on a product of a
 subgroup `R ⊂ G` and `G` may be taken over either factor
-(`MeasureTheory.integral_cutoff_swap`), and unfolding a `tsum` over a countable discrete set
-against a measure-preserving product splitting with an s-finite parameter space `(Y, m)` factors
-as the product of the two integrals (`MeasureTheory.MeasurePreserving.integral_tsum_smul_of_prod`,
-with discrete-subgroup specialization `Subgroup.integral_cutoffMeasure_tsum_smul_prod`).
+(`MeasureTheory.integral_cutoff_swap`), and unfolding a `tsum` over a discrete subgroup `Γ` of a
+σ-compact locally compact group `G` against a measure-preserving map `ψ : G → Z` with an s-finite
+parameter space `(Y, m)` integrates to `∫ q, f q ∂(m.prod ζ)`
+(`MeasureTheory.Subgroup.integral_cutoffMeasure_tsum_param`).
 
 ## References
 
@@ -50,8 +50,9 @@ The statements and proofs are adapted from grh-lean (https://github.com/lsernau/
 `New.isMulRightInvariant_of_finite_covolume`, `New.isFiniteMeasure_quotMeasure_of_cocompact`),
 `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` (`New.integral_cutoff_swap`), and
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` (`New.Exchange.integral_ideleClass_tsum`,
-generalized here to arbitrary measure-preserving product splittings, arbitrary s-finite parameter
-spaces, and `RCLike`-scaled normed spaces). The comparison with fundamental domains is new.
+generalized here to arbitrary σ-compact locally compact groups `G`, arbitrary measure-preserving
+maps `ψ : G → Z`, arbitrary s-finite parameter spaces `(Y, m)`, and arbitrary integrable
+`f : Y × Z → E`). The comparison with fundamental domains is new.
 -/
 
 public section
@@ -173,6 +174,32 @@ theorem integral_cutoffMeasure_tsum {E : Type*} [NormedAddCommGroup E] [NormedSp
   obtain ⟨h₁, h₂⟩ := integral_cutoffMeasure_integral (ν := (count : Measure Γ)) (μ := μ) hf
   exact ⟨h₁.congr h_ae, (integral_congr_ae h_ae).symm.trans h₂⟩
 
+omit [LocallyCompactSpace G] [SecondCountableTopology G] in
+/-- **Parameterized unfolding over a discrete subgroup.** For a discrete subgroup `Γ` of a
+σ-compact Hausdorff topological group `G`, a left Haar measure `μ` on `G`, a measure-preserving
+map `ψ : G → Z` into a measure `ζ`, an s-finite parameter space `(Y, m)`, and an integrable
+function `f : Y × Z → E`, the `Γ`-sum `(g, y) ↦ ∑' γ : Γ, f (y, ψ (γ * g))` is integrable on
+`(G × Y, (Γ.cutoffMeasure μ).prod m)` and integrates to `∫ q, f q ∂(m.prod ζ)`. -/
+theorem integral_cutoffMeasure_tsum_param [SigmaCompactSpace G]
+    {Y Z E : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {ζ : Measure Z} {ψ : G → Z} (hψ : MeasurePreserving ψ μ ζ)
+    (m : Measure Y) [SFinite m] {f : Y × Z → E} (hf : Integrable f (m.prod ζ)) :
+    Integrable (fun p : G × Y ↦ ∑' γ : Γ, f (p.2, ψ (γ * p.1))) ((Γ.cutoffMeasure μ).prod m) ∧
+      ∫ p : G × Y, ∑' γ : Γ, f (p.2, ψ (γ * p.1)) ∂((Γ.cutoffMeasure μ).prod m) =
+        ∫ q : Y × Z, f q ∂(m.prod ζ) := by
+  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
+  have : Countable Γ := by
+    have hcov : (Set.univ : Set Γ).Countable := by
+      rw [← iUnion_compactCovering Γ]
+      exact Set.countable_iUnion fun n ↦
+        (isCompact_compactCovering Γ n).finite_of_discrete.countable
+    exact Set.countable_univ_iff.1 hcov
+  have : MeasurableSMul₂ Γ G :=
+    ⟨measurable_from_prod_countable_right fun γ : Γ ↦ (continuous_const_mul (γ : G)).measurable⟩
+  exact (hψ.comp
+    (measurePreserving_cutoffMeasure (ν := (count : Measure Γ)))).integral_tsum_param m hf
+
 /-- The measure computing integrals over `Γ \ G` is not zero. -/
 instance : NeZero (Γ.cutoffMeasure μ) :=
   ⟨fun h_zero ↦ by
@@ -272,57 +299,3 @@ theorem integral_cutoff_swap {G Λ E : Type*} [NormedAddCommGroup E] [NormedSpac
         simp only [integral_prod _ h_int, integral_smul]
 
 end MeasureTheory
-
-/-! ### Parameterized product-splitting unfolding over discrete subgroups -/
-
-section CutoffProd
-
-open MeasureTheory Measure
-
-/-- **Parameterized product-splitting unfolding over a discrete subgroup.** For a discrete subgroup
-`Γ` of `G`, a left Haar measure `μ` on `G`, a measure-preserving splitting `ψ : G → Z₁ × Z₂` of
-`μ` into `ζ₁.prod ζ₂`, an s-finite parameter space `(Y, m)`, and integrable functions
-`F : Y × Z₁ → E` (`hF : Integrable F (m.prod ζ₁)`) and `H : Z₂ → 𝕜` (`hH : Integrable H ζ₂`),
-the `Γ`-sum `(g, y) ↦ ∑' γ : Γ, H (ψ (γ * g)).2 • F (y, (ψ (γ * g)).1)` is integrable on
-`(G × Y, (Γ.cutoffMeasure μ).prod m)` and integrates to
-`(∫ z, H z ∂ζ₂) • ∫ q, F q ∂(m.prod ζ₁)`. -/
-theorem Subgroup.integral_cutoffMeasure_tsum_smul_prod
-    {G Y Z₁ Z₂ 𝕜 E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
-    [BorelSpace G] (Γ : Subgroup G) [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
-    [MeasurableSpace Y] [MeasurableSpace Z₁] [MeasurableSpace Z₂]
-    [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
-    {ζ₁ : Measure Z₁} {ζ₂ : Measure Z₂} [SFinite ζ₁] [SFinite ζ₂]
-    {ψ : G → Z₁ × Z₂} (hψ : MeasurePreserving ψ μ (ζ₁.prod ζ₂))
-    (m : Measure Y) [SFinite m] {F : Y × Z₁ → E} {H : Z₂ → 𝕜}
-    (hF : Integrable F (m.prod ζ₁)) (hH : Integrable H ζ₂) :
-    Integrable (fun p : G × Y ↦ ∑' γ : Γ, H (ψ (γ * p.1)).2 • F (p.2, (ψ (γ * p.1)).1))
-        ((Γ.cutoffMeasure μ).prod m) ∧
-      ∫ p : G × Y, ∑' γ : Γ, H (ψ (γ * p.1)).2 • F (p.2, (ψ (γ * p.1)).1)
-          ∂((Γ.cutoffMeasure μ).prod m) =
-        (∫ z : Z₂, H z ∂ζ₂) • ∫ q : Y × Z₁, F q ∂(m.prod ζ₁) := by
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  exact (hψ.comp
-    (measurePreserving_cutoffMeasure (ν := (count : Measure Γ)))).integral_tsum_smul_of_prod
-    m hF hH
-
-/-- Right-translated form of `Subgroup.integral_cutoffMeasure_tsum_smul_prod` for a right-invariant
-Haar measure `μ` on `G`, any `c : G`, and integrable `F : Y × Z₁ → E` and `H : Z₂ → 𝕜`. -/
-theorem Subgroup.integral_cutoffMeasure_tsum_smul_prod_mul_right
-    {G Y Z₁ Z₂ 𝕜 E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
-    [BorelSpace G] (Γ : Subgroup G) [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
-    [μ.IsMulRightInvariant] [MeasurableSpace Y] [MeasurableSpace Z₁] [MeasurableSpace Z₂]
-    [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
-    {ζ₁ : Measure Z₁} {ζ₂ : Measure Z₂} [SFinite ζ₁] [SFinite ζ₂]
-    {ψ : G → Z₁ × Z₂} (hψ : MeasurePreserving ψ μ (ζ₁.prod ζ₂))
-    (m : Measure Y) [SFinite m] (c : G) {F : Y × Z₁ → E} {H : Z₂ → 𝕜}
-    (hF : Integrable F (m.prod ζ₁)) (hH : Integrable H ζ₂) :
-    Integrable (fun p : G × Y ↦ ∑' γ : Γ, H (ψ (γ * p.1 * c)).2 • F (p.2, (ψ (γ * p.1 * c)).1))
-        ((Γ.cutoffMeasure μ).prod m) ∧
-      ∫ p : G × Y, ∑' γ : Γ, H (ψ (γ * p.1 * c)).2 • F (p.2, (ψ (γ * p.1 * c)).1)
-          ∂((Γ.cutoffMeasure μ).prod m) =
-        (∫ z : Z₂, H z ∂ζ₂) • ∫ q : Y × Z₁, F q ∂(m.prod ζ₁) :=
-  Γ.integral_cutoffMeasure_tsum_smul_prod (hψ.comp (measurePreserving_mul_right μ c)) m hF hH
-
-end CutoffProd

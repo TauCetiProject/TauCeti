@@ -58,8 +58,8 @@ specializations for function-valued and product laws.
 `MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
 on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
 `MeasureTheory.Measure.map_prod_map`. `MeasureTheory.MeasurePreserving.prod_param` extends a
-measure-preserving map `φ : X × Γ → Z₁ × Z₂` by an s-finite parameter space `(Y, m)` (adapted
-from `New.Exchange.measurePreserving_prod_parameters` in
+measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, m)` (adapted from
+`New.Exchange.measurePreserving_prod_parameters` in
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of grh-lean,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
@@ -103,25 +103,20 @@ theorem prodMap_of_sfinite_imp {α β γ δ : Type*} [MeasurableSpace α] [Measu
     simp only [Measure.prod_eq_zero_of_not_sfinite hs, Measure.prod_eq_zero_of_not_sfinite hs',
       Measure.map_zero]
 
-/-- Extending a measure-preserving map `φ : X × Γ → Z₁ × Z₂` by an s-finite parameter space
-`(Y, m)` gives a measure-preserving map `((x, y), γ) ↦ ((y, (φ (x, γ)).1), (φ (x, γ)).2)`. -/
+/-- Extending a measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, m)`
+gives a measure-preserving map `((x, y), γ) ↦ (y, φ (x, γ))` from `(μ.prod m).prod ν` to
+`m.prod ζ`. -/
 theorem prod_param
-    {X Y Γ Z₁ Z₂ : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Γ]
-    [MeasurableSpace Z₁] [MeasurableSpace Z₂]
-    {μ : Measure X} {ν : Measure Γ} {ζ₁ : Measure Z₁} {ζ₂ : Measure Z₂}
-    [SFinite μ] [SFinite ν] [SFinite ζ₁] [SFinite ζ₂]
-    {φ : X × Γ → Z₁ × Z₂} (hφ : MeasurePreserving φ (μ.prod ν) (ζ₁.prod ζ₂))
+    {X Y Γ Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Γ]
+    [MeasurableSpace Z] {μ : Measure X} {ν : Measure Γ} {ζ : Measure Z}
+    [SFinite μ] [SFinite ν]
+    {φ : X × Γ → Z} (hφ : MeasurePreserving φ (μ.prod ν) ζ)
     (m : Measure Y) [SFinite m] :
-    MeasurePreserving (fun p : (X × Y) × Γ ↦ ((p.1.2, (φ (p.1.1, p.2)).1), (φ (p.1.1, p.2)).2))
-      ((μ.prod m).prod ν) ((m.prod ζ₁).prod ζ₂) := by
-  have h_src : MeasurePreserving (fun p : (X × Y) × Γ ↦ (p.1.2, (p.1.1, p.2)))
-      ((μ.prod m).prod ν) (m.prod (μ.prod ν)) :=
-    (measurePreserving_prodAssoc m μ ν).comp
-      ((Measure.measurePreserving_swap (μ := μ) (ν := m)).prod (.id ν))
-  have h_tgt : MeasurePreserving (fun q : Y × Z₁ × Z₂ ↦ ((q.1, q.2.1), q.2.2))
-      (m.prod (ζ₁.prod ζ₂)) ((m.prod ζ₁).prod ζ₂) :=
-    (measurePreserving_prodAssoc m ζ₁ ζ₂).symm
-  exact h_tgt.comp (((MeasurePreserving.id m).prod hφ).comp h_src)
+    MeasurePreserving (fun p : (X × Y) × Γ ↦ (p.1.2, φ (p.1.1, p.2)))
+      ((μ.prod m).prod ν) (m.prod ζ) :=
+  ((MeasurePreserving.id m).prod hφ).comp <|
+    (measurePreserving_prodAssoc m μ ν).comp <|
+      (Measure.measurePreserving_swap (μ := μ) (ν := m)).prod (.id ν)
 
 end MeasureTheory.MeasurePreserving
 
