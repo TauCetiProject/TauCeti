@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Preimage
+public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
