@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Smooth
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
 
 /-!
@@ -16,8 +16,8 @@ public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
 Over a separably closed field `k`, the projective line `ℙ¹_k` is a smooth prestable curve of
 genus zero. Its dual graph has one vertex and no edges, and with `n` markings the log-canonical
 degree of that vertex is `n - 2`. So `ℙ¹_k` with no markings has log-canonical degree `-2`, and
-its dual graph is stable exactly when it carries at least three markings. Hence the constant map
-from `ℙ¹` with no markings is not stable, while the constant map from `(ℙ¹; 0, 1, ∞)` is.
+its dual graph is stable exactly when it carries at least three markings. These are the
+dual-graph degrees from which the stability of constant maps from `ℙ¹` is read off.
 -/
 
 public section
