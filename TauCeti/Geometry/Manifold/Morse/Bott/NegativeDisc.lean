@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.DiscBundle
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -90,23 +91,6 @@ noncomputable section
 
 open Bundle Set Topology
 open scoped ContDiff Manifold
-
-/-- Along the rescaling `t ↦ (1 - t) + t √(q / p)` of a vector with quadratic value `p ≤ q ≤ 0`,
-the quadratic value stays at most `q`. -/
-private theorem sq_mul_le_of_le_of_nonpos {p q t : ℝ} (hpq : p ≤ q) (hq : q ≤ 0)
-    (ht₁ : t ≤ 1) : ((1 - t) + t * √(q / p)) ^ 2 * p ≤ q := by
-  rcases (hpq.trans hq).lt_or_eq with hp | hp
-  · have hqp : 0 ≤ q / p := div_nonneg_of_nonpos hq hp.le
-    have hρ := Real.sqrt_nonneg (q / p)
-    have hρ₁ := Real.sqrt_le_one.2 ((div_le_one_of_neg hp).2 hpq)
-    have hlam : √(q / p) ≤ (1 - t) + t * √(q / p) := by nlinarith
-    have hsq : q / p ≤ ((1 - t) + t * √(q / p)) ^ 2 :=
-      (Real.sq_sqrt hqp).symm.le.trans (pow_le_pow_left₀ hρ hlam 2)
-    calc ((1 - t) + t * √(q / p)) ^ 2 * p ≤ q / p * p := mul_le_mul_of_nonpos_right hsq hp.le
-      _ = q := div_mul_cancel₀ q hp.ne
-  · subst hp
-    rw [mul_zero]
-    exact hpq
 
 namespace TauCeti.SmoothEmbedding
 
@@ -198,11 +182,7 @@ private theorem scale_mem_Icc (hv : v.snd ∈ h.negativeNormalSpace hn g v.proj)
         (h.negativeNormalProjection hn g (T v).proj (T v).snd))
   have hpq := (h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv
   have hq := h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv
-  have hρ₁ : √(h.normalHessian hn v.proj v.snd v.snd /
-      h.normalHessian hn (T v).proj (h.negativeNormalProjection hn g (T v).proj (T v).snd)
-        (h.negativeNormalProjection hn g (T v).proj (T v).snd)) ≤ 1 := by
-    rw [Real.sqrt_le_one, ← neg_div_neg_eq]
-    exact div_le_one_of_le₀ (neg_le_neg hpq) (neg_nonneg.2 (hpq.trans hq))
+  have hρ₁ := Real.sqrt_div_le_one_of_nonpos_of_le (hpq.trans hq) hpq
   exact ⟨by nlinarith [ht.1, ht.2], by nlinarith [ht.1, ht.2]⟩
 
 /-- The rescaled negative component carries the negative disc bundle `D_ε` into itself, for a map
@@ -258,11 +238,11 @@ private theorem normalHessian_rescale_scale_le
       h.normalHessian hn (T v).proj (h.negativeNormalProjection hn g (T v).proj (T v).snd)
         (h.negativeNormalProjection hn g (T v).proj (T v).snd))) 0 (T v)
     h.normalHessian hn w.proj w.snd w.snd ≤ h.normalHessian hn v.proj v.snd v.snd := by
-  rw [h.normalHessian_rescale]
-  have := sq_mul_le_of_le_of_nonpos
-    ((h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv)
-    (h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv) ht
-  linarith
+  rw [h.normalHessian_rescale, zero_pow two_ne_zero, zero_mul, add_zero]
+  have hpq := (h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv
+  have hp := hpq.trans (h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv)
+  exact Real.sq_mul_le_of_sqrt_div_le hp hpq
+    (by nlinarith [Real.sqrt_div_le_one_of_nonpos_of_le hp hpq])
 
 end IsNondegenerateCriticalSubmanifold
 
