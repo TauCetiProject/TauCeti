@@ -89,6 +89,21 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- The Hamiltonian vector field of the component of the perturbation of a PSS plane along `w`,
+read in the chart at `α` as a constant family over `ℝ`, is `C²`: the chart-level regularity of the
+data that the compactness theorems below pass to the parametric results. -/
+private theorem contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const_perturbation
+    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun (_ : ℝ) z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w))
+      ((univ : Set (ℝ × (ℝ × ℝ))) ×ˢ (extChartAt I α).target) :=
+  contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+      (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α)
+    fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+
 /-- **PSS planes in a closed manifold converge in `C¹` off finitely many bubbling points, to a PSS
 plane.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed symplectic
 manifold, let `K` be the perturbation of a PSS plane `p` with end sign `ε` given by a period-one
@@ -152,8 +167,7 @@ theorem
               y).toLinearMap := by
   -- Each component `z ↦ K_z(w)` of the perturbation is `C³` jointly in `z` and the target point,
   -- so its Hamiltonian vector field is `C²` in every chart.
-  have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-    (U := univ) (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const_perturbation hω p hH hHs
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPlanePerturbation_univ
       hω p hH hHs hB hJ hJt hJe he he_inj
@@ -162,9 +176,6 @@ theorem
     h0 (fun k ↦ (hu k).of_le (by norm_cast)) hfl ha hA
   -- Off the bubbling points, the limit is a `C¹` Floer solution, and the energy densities are
   -- bounded on compact sets along the whole subsequence: the case of the constant family over `ℝ`.
-  have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
-      ((univ : Set (ℝ × (ℝ × ℝ))) ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
-    fun q hq ↦ ⟨mem_univ _, hq.2⟩
   obtain ⟨hvC1, hdconv, hvfl, hbd'⟩ :=
     hω.contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
       (J := fun _ : ℝ ↦ J)
@@ -172,9 +183,9 @@ theorem
       (Kt := fun _ z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I)
       Z.finite_toSet.isClosed.isOpen_compl isCompact_univ isOpen_univ (C := univ)
       (subset_univ _)
-      (fun α _ ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hT α))
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX 1 α) (hT α))
-      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX Complex.I α) (hT α))
+      (fun α _ ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α)
+        fun _ hq ↦ ⟨mem_univ _, hq.2⟩)
+      (hX 1) (hX Complex.I)
       he.continuous.continuousOn he_inj.injOn (fun _ _ z _ ↦ hJt z) (p := fun _ ↦ 0)
       (fun _ ↦ mem_univ _) (mem_univ 0) tendsto_const_nhds
       (fun n ↦ (hu (φ n)).contMDiffOn) (fun _ ↦ mapsTo_univ _ _)
@@ -250,8 +261,7 @@ theorem
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v y) +
             ∑ z ∈ Z, m z ≤ A + B := by
-  have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-    (U := univ) (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const_perturbation hω p hH hHs
   obtain ⟨δ, hδ, h1⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_pssPlanePerturbation_univ
       hω p hH hHs hB hJ hJt hJe he he_inj
@@ -260,9 +270,6 @@ theorem
   -- Each plane has integrable energy density and energy at most `A + B`, by the energy identity.
   have hE (k : ℕ) := hω.integrable_floerEnergyDensity_pssPlanePerturbation_and_integral_le hH
     (hHs.of_le (by norm_num)) hB ((hu k).of_le (by norm_cast)) (fun z ↦ hJt z _) (hfl k) (ha k)
-  have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
-      ((univ : Set (ℝ × (ℝ × ℝ))) ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
-    fun q hq ↦ ⟨mem_univ _, hq.2⟩
   -- Off the bubbling points the energy densities converge, and the bubbling points carry masses:
   -- the case of the constant family over `ℝ` on the whole plane.
   have hZc : (↑Z : Set (ℝ × ℝ))ᶜ = univ \ ↑Z := compl_eq_univ_sdiff _
@@ -272,10 +279,7 @@ theorem
       (Ks := fun _ z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
       (Kt := fun _ z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (W := univ)
       (A := A + B) isCompact_univ
-      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX 1 α)
-        (hT α)).continuousOn)
-      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX Complex.I α)
-        (hT α)).continuousOn)
+      (fun α _ ↦ (hX 1 α).continuousOn) (fun α _ ↦ (hX Complex.I α).continuousOn)
       he.continuous.continuousOn he_inj.injOn isOpen_univ (subset_univ _) (p := fun _ ↦ 0)
       tendsto_const_nhds (fun _ _ ↦ univ_mem) (fun _ z _ ↦ hJt z)
       (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)

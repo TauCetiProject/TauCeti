@@ -336,8 +336,7 @@ private theorem exists_pos_window_data (hω : ω.IsNondegenerate) (p : PSSPlane)
   have hcont (w : ℂ) : Continuous fun q : (ℝ × ℝ) × M ↦ mvfderiv I e q.2 (ω.hamiltonianVectorField
       (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2) :=
     (he.contMDiff_mvfderiv_apply (m := 0) (by simp)).continuous.comp
-      (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp)
-        (by simpa using contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous
+      (hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs w)
   obtain ⟨Ls, hLs⟩ := (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont 1).continuousOn
   obtain ⟨Lt, hLt⟩ :=
     (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont Complex.I).continuousOn
@@ -511,18 +510,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   refine ⟨φ, Z, v, hφ, (ENNReal.natCast_mul_ofReal_le_ofReal_iff (hEb 0).1).1 hcard,
     fun z hz ε hε ↦ ?_, hbd, hv, hev, hpt⟩
   -- The energy measure of a disc is the energy over the disc.
-  have hX (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
-      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2⟩ : TangentBundle I M))
-      (univ ×ˢ univ) :=
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((contMDiff_uncurry_perturbation (p := p) hH hHs w).of_le (by norm_num))).continuous
-        |>.continuousOn
   filter_upwards [hconc z hz _ (ball_mem_nhds z hε)] with n hn
   have h0 (y : ℝ × ℝ) := floerEnergyDensity_nonneg hω (hJt y _) (hfl (φ n) y)
-  have hint := (ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
-    ((measurableSet_ball (x := z) (ε := ε)).inter MeasurableSet.univ) (subset_univ _)
-    ((hu (φ n)).of_le (by norm_num)).contMDiffOn (hX 1) (hX Complex.I) (fun y _ ↦ h0 y) (hEb 0).1
-    ((setLIntegral_univ _).trans_le (hEb _).2)).1
+  have hint := (hω.integrable_floerEnergyDensity_pssPlanePerturbation_and_integral_le hH hHs₁ hB
+    ((hu (φ n)).of_le (by norm_num)) (fun y ↦ hJt y _) (hfl (φ n)) (ha (φ n))).1.integrableOn
+    (s := ball z ε ∩ univ)
   simpa only [inter_univ] using TauCeti.MeasureTheory.le_setIntegral_of_ofReal_le_withDensity
     measurableSet_ball MeasurableSet.univ hint (fun y _ ↦ h0 y) hn
 

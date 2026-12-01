@@ -497,6 +497,19 @@ theorem neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation
     hω.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hR
       (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
 
+/-- In the real coordinates `ℝ × ℝ ≃ ℂ` of the plane, the Hamiltonian vector field of the component
+of the perturbation of a PSS plane along a tangent vector `w` is continuous jointly in the domain
+point and the point of the manifold, as a map into the tangent bundle, for a period-one `C¹`
+Hamiltonian. -/
+theorem continuous_hamiltonianVectorField_pssPlanePerturbation (hω : ω.IsNondegenerate)
+    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℂ) :
+    Continuous fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
+      (fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm q.1) x w) q.2⟩ :
+        TangentBundle I M) :=
+  (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) (by
+    rw [zero_add]
+    exact contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous
+
 /-- **The energy bound for a PSS plane in a manifold, as a Bochner integral.** Under the hypotheses
 of `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le`, the energy
 density of `u` is integrable over the plane, and the energy of `u` is at most `ε a + B`. -/
@@ -521,12 +534,8 @@ theorem integrable_floerEnergyDensity_pssPlanePerturbation_and_integral_le
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
           p.endSign * a + B := by
   -- The Hamiltonian vector fields of the perturbation are continuous, so the density is.
-  have hX (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
-      (fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm q.1) x w) q.2⟩ :
-        TangentBundle I M)) (univ ×ˢ univ) :=
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) (by
-      rw [zero_add]
-      exact contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous.continuousOn
+  have hX (w : ℂ) := (hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs
+    w).continuousOn (s := univ ×ˢ univ)
   have h := TauCeti.MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
     (continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity isOpen_univ hu.contMDiffOn (hX 1)
       (hX Complex.I))).aestronglyMeasurable
