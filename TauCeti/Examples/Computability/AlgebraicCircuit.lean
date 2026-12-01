@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
-import Mathlib.Algebra.Polynomial.Eval.Degree
-import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Polynomial.ExpGrowth
 import TauCeti.Computability.AlgebraicCircuit.Valiant
 
 /-!
@@ -36,6 +37,7 @@ namespace TauCeti.AlgebraicCircuitChecks
 /-- *circuit_test_square*: over `ℤ`, `X v ^ 2` is computed with two gates. -/
 example {V : Type*} (v : V) : Computes (X v ^ 2 : MvPolynomial V ℤ) 2 := by
   refine computes_iff_exists_seq.mpr ⟨fun k ↦ X v ^ (k + 1), fun k hk ↦ ?_, 1, by omega, rfl⟩
+  rw [isSLPStep_iff]
   interval_cases k
   · exact Or.inl ⟨v, by simp⟩
   · exact Or.inr (Or.inr (Or.inr ⟨0, by omega, 0, by omega, by ring⟩))
@@ -54,6 +56,7 @@ example {V : Type*} (v : V) : ¬ Computes (X v ^ 2 : MvPolynomial V ℤ) 1 := by
 is attained. -/
 example {V : Type*} (v : V) (k : ℕ) : Computes (X v ^ 2 ^ k : MvPolynomial V ℤ) (k + 1) := by
   refine computes_iff_exists_seq.mpr ⟨fun j ↦ X v ^ 2 ^ j, fun j hj ↦ ?_, k, by omega, rfl⟩
+  rw [isSLPStep_iff]
   rcases j with _ | j
   · exact Or.inl ⟨v, by simp⟩
   · exact Or.inr (Or.inr (Or.inr ⟨j, by omega, j, by omega, by simp [pow_succ, pow_mul]⟩))
@@ -70,21 +73,8 @@ example : (⟨fun _ ↦ 1, fun _ ↦ X 0⟩ : PolyFamily ℤ) ∈ VP ℤ ∧
 neither `VP` nor `VNP`, since `2 ^ n` exceeds every polynomial bound at some `n`. -/
 example : (⟨fun n ↦ 2 ^ n, fun _ ↦ 0⟩ : PolyFamily ℤ) ∉ VP ℤ ∧
     (⟨fun n ↦ 2 ^ n, fun _ ↦ 0⟩ : PolyFamily ℤ) ∉ VNP ℤ := by
-  -- Every polynomial `p` with natural coefficients is exceeded by `2 ^ n` at some `n`: for
-  -- `n ≥ 1`, `p.eval n ≤ p.eval 1 * n ^ p.natDegree`, and `n ^ d / 2 ^ n` tends to `0`.
-  have hlt (p : Polynomial ℕ) : ∃ n, p.eval n < 2 ^ n := by
-    have hc : (0 : ℝ) < 1 / (p.eval 1 + 1) := by positivity
-    obtain ⟨n, hn, h1⟩ := (((tendsto_pow_const_div_const_pow_of_one_lt p.natDegree
-      one_lt_two).eventually (gt_mem_nhds hc)).and (Filter.eventually_ge_atTop 1)).exists
-    refine ⟨n, lt_of_le_of_lt (b := p.eval 1 * n ^ p.natDegree) ?_ ?_⟩
-    · simp only [Polynomial.eval_eq_sum_range, one_pow, mul_one, Finset.sum_mul]
-      gcongr with i hi
-      exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-    · rw [div_lt_div_iff₀ (by positivity) (by positivity), one_mul] at hn
-      have key : (p.eval 1 + 1) * n ^ p.natDegree < 2 ^ n := by
-        rw [mul_comm]
-        exact_mod_cast hn
-      exact (Nat.mul_le_mul_right _ (Nat.le_succ _)).trans_lt key
+  have hlt (p : Polynomial ℕ) : ∃ n, p.eval n < 2 ^ n :=
+    (p.eventually_eval_lt_pow one_lt_two).exists
   constructor
   · intro hf
     obtain ⟨p, hp⟩ := mem_VP_iff.mp hf
@@ -101,10 +91,9 @@ example : (⟨fun n ↦ 2 ^ n, fun _ ↦ 0⟩ : PolyFamily ℤ) ∉ VP ℤ ∧
 
 /-- *subsetSum_test_variable*: with no kept variables, the subset sum of one variable `y` is `1`. -/
 example : subsetSum (X 0 : MvPolynomial (Fin (0 + 1)) ℤ) = 1 := by
-  rw [subsetSum_apply, ← Finset.powerset_univ, Finset.univ_unique,
-    show ({default} : Finset (Fin 1)) = insert 0 ∅ from rfl, Finset.sum_powerset_insert (by simp)]
-  have h (w : Fin 1 → MvPolynomial (Fin 0) ℤ) : Fin.append X w 0 = w 0 := Fin.append_right X w 0
-  simp [h, Finset.filter_singleton]
+  rw [subsetSum_apply, ← Finset.powerset_univ, Finset.univ_unique, Fin.default_eq_zero,
+    ← insert_empty_eq, Finset.sum_powerset_insert (Finset.notMem_empty _)]
+  simp [Fin.append_left_nil, Finset.filter_singleton]
 
 /-- *subsetSum_test_constant*: the subset sum of the constant `1` over one variable is `2`. -/
 example : subsetSum (C 1 : MvPolynomial (Fin (0 + 1)) ℤ) = 2 := by

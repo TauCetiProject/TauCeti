@@ -74,8 +74,8 @@ theorem subsetSum_eq_self (g : MvPolynomial (Fin (m + 0)) R) : subsetSum g = g :
   convert aeval_X_left_apply g
   exact Fin.append_right_nil _ _ rfl
 
-/-- The subset sum of a constant `a` is `2 ^ r a`, one copy for each subset of the summed
-variables. -/
+/-- The subset sum of a constant `a` is `2 ^ r * C a`, one copy of `C a` for each subset of the
+summed variables. -/
 @[simp]
 theorem subsetSum_C (a : R) : subsetSum (C a : MvPolynomial (Fin (m + r)) R) = 2 ^ r * C a := by
   simp [subsetSum_apply, Fintype.card_finset]

@@ -30,9 +30,12 @@ structure theorems on homogenization and partial derivatives are stated in terms
 * `TauCeti.Computes`, `TauCeti.ComputesAll`: computability of a polynomial, or of a family of
   polynomials, with a given number of gates.
 * `TauCeti.IsProjEntry`: a polynomial that is a variable or a constant.
+* `TauCeti.IsSLPStep`: an entry of a sequence of polynomials that is a variable, a constant, or
+  the sum or product of two earlier entries.
 * `TauCeti.Circuit.exists_val_eq_iff`: a sequence of polynomials is the sequence of values of a
-  circuit exactly when each entry is a variable, a constant, or the sum or product of two earlier
-  entries.
+  circuit exactly when each entry is such a step of a straight-line program.
+* `TauCeti.Circuit.exists_val_append`, `TauCeti.Circuit.exists_val_snoc`: concatenating two
+  circuits, and appending one gate to a circuit.
 * `TauCeti.Computes.mono`, `TauCeti.Computes.add`, `TauCeti.Computes.mul`,
   `TauCeti.Computes.aeval`: padding, sums and products of circuits, and substitution of
   variables and constants for the variables.
@@ -78,6 +81,45 @@ variable {V : Type u} {W : Type w} {R : Type v} [CommSemiring R]
 def IsProjEntry (p : MvPolynomial V R) : Prop :=
   (∃ v, p = X v) ∨ ∃ a, p = C a
 
+/-- A step of a straight-line program: the entry `l k` of a sequence of polynomials is a
+variable, a constant, or the sum or product of two entries before `k`. -/
+def IsSLPStep (l : ℕ → MvPolynomial V R) (k : ℕ) : Prop :=
+  (∃ v, X v = l k) ∨ (∃ a, C a = l k) ∨ (∃ i < k, ∃ j < k, l i + l j = l k) ∨
+    ∃ i < k, ∃ j < k, l i * l j = l k
+
+section IsSLPStep
+
+variable {l l' : ℕ → MvPolynomial V R} {k : ℕ}
+
+theorem isSLPStep_iff : IsSLPStep l k ↔ (∃ v, X v = l k) ∨ (∃ a, C a = l k) ∨
+    (∃ i < k, ∃ j < k, l i + l j = l k) ∨ ∃ i < k, ∃ j < k, l i * l j = l k :=
+  Iff.rfl
+
+/-- A step of a straight-line program stays one when the entries up to `k` are moved, in order,
+to other positions of another sequence. -/
+theorem IsSLPStep.reindex (h : IsSLPStep l k) {e : ℕ → ℕ} (he : StrictMono e)
+    (hl : ∀ i ≤ k, l' (e i) = l i) : IsSLPStep l' (e k) := by
+  rw [IsSLPStep, hl k le_rfl]
+  rcases h with h | h | ⟨i, hi, j, hj, h⟩ | ⟨i, hi, j, hj, h⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Or.inl ⟨e i, he hi, e j, he hj, by rw [hl i hi.le, hl j hj.le, h]⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨e i, he hi, e j, he hj, by rw [hl i hi.le, hl j hj.le, h]⟩))
+
+/-- Substituting a projection entry for every variable keeps a step of a straight-line
+program. -/
+theorem IsSLPStep.aeval (h : IsSLPStep l k) {σ : V → MvPolynomial W R}
+    (hσ : ∀ v, IsProjEntry (σ v)) : IsSLPStep (fun i ↦ aeval σ (l i)) k := by
+  rcases h with ⟨v, h⟩ | ⟨a, h⟩ | ⟨i, hi, j, hj, h⟩ | ⟨i, hi, j, hj, h⟩
+  · rcases hσ v with ⟨w, hw⟩ | ⟨a, ha⟩
+    · exact Or.inl ⟨w, by simp [← h, hw]⟩
+    · exact Or.inr (Or.inl ⟨a, by simp [← h, ha]⟩)
+  · exact Or.inr (Or.inl ⟨a, by simp [← h]⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨i, hi, j, hj, by simp [← h]⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨i, hi, j, hj, by simp [← h]⟩))
+
+end IsSLPStep
+
 namespace Gate
 
 variable {k : ℕ}
@@ -108,15 +150,17 @@ theorem eval_mul (i j : Fin k) (l : Fin k → MvPolynomial V R) :
     (mul i j : Gate V R k).eval l = l i * l j :=
   (rfl)
 
-/-- A polynomial is the value of some gate at position `k` exactly when it is a variable, a
-constant, or the sum or product of two of the values below `k`. -/
-theorem exists_eval_eq_iff {p : MvPolynomial V R} {l : Fin k → MvPolynomial V R} :
-    (∃ g : Gate V R k, g.eval l = p) ↔ (∃ v, X v = p) ∨ (∃ a, C a = p) ∨
-      (∃ i j, l i + l j = p) ∨ ∃ i j, l i * l j = p := by
+/-- The entry `l k` of a sequence is the value of some gate at position `k` on the entries
+below `k` exactly when it is a step of a straight-line program. -/
+theorem exists_eval_eq_iff {l : ℕ → MvPolynomial V R} :
+    (∃ g : Gate V R k, g.eval (fun i ↦ l i) = l k) ↔ IsSLPStep l k := by
   constructor
-  · rintro ⟨g | g | ⟨i, j⟩ | ⟨i, j⟩, rfl⟩ <;> simp
-  · rintro (⟨v, rfl⟩ | ⟨a, rfl⟩ | ⟨i, j, rfl⟩ | ⟨i, j, rfl⟩)
-    exacts [⟨var v, rfl⟩, ⟨const a, rfl⟩, ⟨add i j, rfl⟩, ⟨mul i j, rfl⟩]
+  · rintro ⟨g | g | ⟨i, j⟩ | ⟨i, j⟩, h⟩
+    exacts [Or.inl ⟨g, h⟩, Or.inr (Or.inl ⟨g, h⟩),
+      Or.inr (Or.inr (Or.inl ⟨i, i.isLt, j, j.isLt, h⟩)),
+      Or.inr (Or.inr (Or.inr ⟨i, i.isLt, j, j.isLt, h⟩))]
+  · rintro (⟨v, h⟩ | ⟨a, h⟩ | ⟨i, hi, j, hj, h⟩ | ⟨i, hi, j, hj, h⟩)
+    exacts [⟨var v, h⟩, ⟨const a, h⟩, ⟨add ⟨i, hi⟩ ⟨j, hj⟩, h⟩, ⟨mul ⟨i, hi⟩ ⟨j, hj⟩, h⟩]
 
 end Gate
 
@@ -150,22 +194,15 @@ private theorem seq_of_le (c : Circuit V R s) {k : ℕ} (hk : s ≤ k) : c.seq k
 of a circuit with `s` gates exactly when each of its entries below `s` is a variable, a constant,
 or the sum or product of two earlier entries. -/
 theorem exists_val_eq_iff {l : ℕ → MvPolynomial V R} :
-    (∃ c : Circuit V R s, ∀ k, c.val k = l k) ↔ ∀ k < s, (∃ v, X v = l k) ∨ (∃ a, C a = l k) ∨
-      (∃ i < k, ∃ j < k, l i + l j = l k) ∨ ∃ i < k, ∃ j < k, l i * l j = l k := by
+    (∃ c : Circuit V R s, ∀ k, c.val k = l k) ↔ ∀ k < s, IsSLPStep l k := by
   constructor
   · rintro ⟨c, hc⟩ k hk
-    have h := Gate.exists_eval_eq_iff.mp ⟨c ⟨k, hk⟩, (val_apply c ⟨k, hk⟩).symm⟩
+    refine Gate.exists_eval_eq_iff.mp ⟨c ⟨k, hk⟩, ?_⟩
+    have h := (val_apply c ⟨k, hk⟩).symm
     simp only [hc, Fin.val_castLT] at h
-    rcases h with h | h | ⟨i, j, h⟩ | ⟨i, j, h⟩
-    exacts [Or.inl h, Or.inr (Or.inl h), Or.inr (Or.inr (Or.inl ⟨i, i.isLt, j, j.isLt, h⟩)),
-      Or.inr (Or.inr (Or.inr ⟨i, i.isLt, j, j.isLt, h⟩))]
+    exact h
   · intro h
-    have hg : ∀ k : Fin s, ∃ g : Gate V R k, g.eval (fun i ↦ l i) = l k := fun k ↦ by
-      refine Gate.exists_eval_eq_iff.mpr ?_
-      rcases h k k.isLt with h | h | ⟨i, hi, j, hj, h⟩ | ⟨i, hi, j, hj, h⟩
-      exacts [Or.inl h, Or.inr (Or.inl h), Or.inr (Or.inr (Or.inl ⟨⟨i, hi⟩, ⟨j, hj⟩, h⟩)),
-        Or.inr (Or.inr (Or.inr ⟨⟨i, hi⟩, ⟨j, hj⟩, h⟩))]
-    choose c hc using hg
+    choose c hc using fun k : Fin s ↦ Gate.exists_eval_eq_iff.mpr (h k k.isLt)
     refine ⟨c, fun k ↦ ?_⟩
     induction k using WellFoundedLT.induction with
     | ind k ih =>
@@ -175,16 +212,14 @@ theorem exists_val_eq_iff {l : ℕ → MvPolynomial V R} :
       exact ih _ i.isLt
 
 /-- The values of a circuit satisfy the description of `exists_val_eq_iff`. -/
-private theorem seq_spec (c : Circuit V R s) :
-    ∀ k < s, (∃ v, X v = c.seq k) ∨ (∃ a, C a = c.seq k) ∨
-      (∃ i < k, ∃ j < k, c.seq i + c.seq j = c.seq k) ∨
-        ∃ i < k, ∃ j < k, c.seq i * c.seq j = c.seq k :=
+private theorem seq_spec (c : Circuit V R s) : ∀ k < s, IsSLPStep c.seq k :=
   exists_val_eq_iff.mp ⟨c, fun k ↦ (seq_lt c k).symm⟩
 
 /-- Padding: a circuit with `s` gates extends to one with `t ≥ s` gates with the same values at
-the positions below `s` (the new gates are the constant `0`). -/
+the positions below `s`. -/
 theorem exists_val_castLE (c : Circuit V R s) (h : s ≤ t) :
     ∃ c' : Circuit V R t, ∀ k, c'.val (Fin.castLE h k) = c.val k := by
+  -- The new gates are the constant `0`.
   obtain ⟨c', hc'⟩ := exists_val_eq_iff (s := t) (l := c.seq).mpr fun k _ ↦ by
     rcases lt_or_ge k s with hk | hk
     · exact seq_spec c k hk
@@ -196,15 +231,44 @@ theorem exists_val_eq_aeval (c : Circuit V R s) {σ : V → MvPolynomial W R}
     (hσ : ∀ v, IsProjEntry (σ v)) :
     ∃ c' : Circuit W R s, ∀ k, c'.val k = aeval σ (c.val k) := by
   obtain ⟨c', hc'⟩ := exists_val_eq_iff (s := s) (l := fun k ↦ aeval σ (c.seq k)).mpr
-    fun k hk ↦ by
-      rcases seq_spec c k hk with ⟨v, h⟩ | ⟨a, h⟩ | ⟨i, hi, j, hj, h⟩ | ⟨i, hi, j, hj, h⟩
-      · rcases hσ v with ⟨w, hw⟩ | ⟨a, ha⟩
-        · exact Or.inl ⟨w, by simp [← h, hw]⟩
-        · exact Or.inr (Or.inl ⟨a, by simp [← h, ha]⟩)
-      · exact Or.inr (Or.inl ⟨a, by simp [← h]⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨i, hi, j, hj, by simp [← h]⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨i, hi, j, hj, by simp [← h]⟩))
+    fun k hk ↦ (seq_spec c k hk).aeval hσ
   exact ⟨c', fun k ↦ by simp [hc', seq_lt]⟩
+
+/-- Concatenation: circuits with `s` and `t` gates combine into one with `s + t` gates whose
+values are those of the first circuit followed by those of the second. -/
+theorem exists_val_append (c₁ : Circuit V R s) (c₂ : Circuit V R t) :
+    ∃ c : Circuit V R (s + t), (∀ k, c.val (Fin.castAdd t k) = c₁.val k) ∧
+      ∀ k, c.val (Fin.natAdd s k) = c₂.val k := by
+  set l : ℕ → MvPolynomial V R := fun k ↦ if k < s then c₁.seq k else c₂.seq (k - s) with hl
+  have hl₁ : ∀ k < s, l k = c₁.seq k := fun k hk ↦ by simp [hl, hk]
+  have hl₂ : ∀ k, l (s + k) = c₂.seq k := fun k ↦ by simp [hl]
+  obtain ⟨c, hc⟩ := exists_val_eq_iff (s := s + t) (l := l).mpr fun k hk ↦ by
+    rcases lt_or_ge k s with hks | hks
+    · exact (seq_spec c₁ k hks).reindex strictMono_id fun i hi ↦ hl₁ i (hi.trans_lt hks)
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hks
+      exact (seq_spec c₂ k (by omega)).reindex (e := (s + ·)) (fun _ _ h ↦ Nat.add_lt_add_left h s)
+        fun i _ ↦ hl₂ i
+  refine ⟨c, fun k ↦ ?_, fun k ↦ ?_⟩
+  · rw [hc, Fin.val_castAdd, hl₁ k k.isLt, seq_lt]
+  · rw [hc, Fin.val_natAdd, hl₂, seq_lt]
+
+/-- Appending one gate `g` to a circuit with `s` gates gives a circuit with `s + 1` gates with
+the same values below `s` and the value of `g` at the last position. -/
+theorem exists_val_snoc (c : Circuit V R s) (g : Gate V R s) :
+    ∃ c' : Circuit V R (s + 1), (∀ k, c'.val (Fin.castSucc k) = c.val k) ∧
+      c'.val (Fin.last s) = g.eval c.val := by
+  set l : ℕ → MvPolynomial V R := fun k ↦ if k < s then c.seq k else g.eval c.val with hl
+  have hl₁ : ∀ k < s, l k = c.seq k := fun k hk ↦ by simp [hl, hk]
+  have hls : l s = g.eval c.val := by simp [hl]
+  obtain ⟨c', hc'⟩ := exists_val_eq_iff (s := s + 1) (l := l).mpr fun k hk ↦ by
+    rcases lt_or_ge k s with hks | hks
+    · exact (seq_spec c k hks).reindex strictMono_id fun i hi ↦ hl₁ i (hi.trans_lt hks)
+    · obtain rfl : k = s := by omega
+      have h : (fun i : Fin k ↦ l i) = c.val := funext fun i ↦ by rw [hl₁ i i.isLt, seq_lt]
+      exact Gate.exists_eval_eq_iff.mp ⟨g, by rw [h, hls]⟩
+  refine ⟨c', fun k ↦ ?_, ?_⟩
+  · rw [hc', Fin.val_castSucc, hl₁ k k.isLt, seq_lt]
+  · rw [hc', Fin.val_last, hls]
 
 /-- The value at position `k` of a circuit has total degree at most `2 ^ k`. -/
 theorem totalDegree_val_le (c : Circuit V R s) (k : Fin s) :
@@ -213,7 +277,7 @@ theorem totalDegree_val_le (c : Circuit V R s) (k : Fin s) :
   | ind k ih =>
     have ih' (i : Fin k) :
         (c.val (Fin.castLT i (i.isLt.trans k.isLt))).totalDegree ≤ 2 ^ ((k : ℕ) - 1) :=
-      (ih _ i.isLt).trans (Nat.pow_le_pow_right two_pos (by simp; omega))
+      (ih _ i.isLt).trans (Nat.pow_le_pow_right two_pos (Nat.le_sub_one_of_lt i.isLt))
     rw [val_apply]
     rcases c k with v | a | ⟨i, j⟩ | ⟨i, j⟩
     · exact (totalDegree_X_le v).trans (Nat.one_le_two_pow)
@@ -273,9 +337,7 @@ theorem computesAll_iff {ι : Type*} {f : ι → MvPolynomial V R} :
 each of whose entries below `s` is a variable, a constant, or the sum or product of two earlier
 entries. -/
 theorem computes_iff_exists_seq : Computes f s ↔ ∃ l : ℕ → MvPolynomial V R,
-    (∀ k < s, (∃ v, X v = l k) ∨ (∃ a, C a = l k) ∨
-      (∃ i < k, ∃ j < k, l i + l j = l k) ∨ ∃ i < k, ∃ j < k, l i * l j = l k) ∧
-    ∃ k < s, l k = f := by
+    (∀ k < s, IsSLPStep l k) ∧ ∃ k < s, l k = f := by
   constructor
   · rintro ⟨c, k, rfl⟩
     exact ⟨Circuit.seq c, Circuit.seq_spec c, k, k.isLt, Circuit.seq_lt c k⟩
@@ -308,6 +370,13 @@ theorem computes_X (v : V) : Computes (X v : MvPolynomial V R) 1 :=
 theorem computes_C (a : R) : Computes (C a : MvPolynomial V R) 1 :=
   computes_one_iff.mpr (isProjEntry_C a)
 
+/-- A circuit computing a family computes each of its members. -/
+theorem ComputesAll.computes {ι : Type*} {f : ι → MvPolynomial V R} (hf : ComputesAll f s)
+    (i : ι) : Computes (f i) s :=
+  let ⟨c, hc⟩ := hf
+  let ⟨k, hk⟩ := hc i
+  ⟨c, k, hk⟩
+
 /-- `Computes` is monotone in the number of gates. -/
 theorem Computes.mono (hf : Computes f s) (h : s ≤ t) : Computes f t := by
   obtain ⟨c, k, rfl⟩ := hf
@@ -332,62 +401,29 @@ theorem computesAll_of_isEmpty {ι : Type*} [IsEmpty ι] (f : ι → MvPolynomia
 theorem computesAll_const_iff {ι : Type*} [Nonempty ι] :
     ComputesAll (fun _ : ι ↦ f) s ↔ Computes f s := by
   constructor
-  · rintro ⟨c, hc⟩
-    obtain ⟨k, hk⟩ := hc (Classical.arbitrary ι)
-    exact ⟨c, k, hk⟩
+  · exact fun hf ↦ hf.computes (Classical.arbitrary ι)
   · rintro ⟨c, k, hk⟩
     exact ⟨c, fun _ ↦ ⟨k, hk⟩⟩
 
-/-- Combining a circuit for `f` with `s` gates, a circuit for `g` with `t` gates placed after
-it, and one more gate `op`: the result has `s + t + 1` gates. -/
-private theorem Computes.op (hf : Computes f s) (hg : Computes g t)
-    (op : MvPolynomial V R → MvPolynomial V R → MvPolynomial V R)
-    (hop : op = (· + ·) ∨ op = (· * ·)) :
-    Computes (op f g) (s + t + 1) := by
-  obtain ⟨l₁, hl₁, k₁, hk₁, rfl⟩ := computes_iff_exists_seq.mp hf
-  obtain ⟨l₂, hl₂, k₂, hk₂, rfl⟩ := computes_iff_exists_seq.mp hg
-  set l : ℕ → MvPolynomial V R := fun k ↦
-    if k < s then l₁ k else if k < s + t then l₂ (k - s) else op (l₁ k₁) (l₂ k₂) with hl
-  have hl₁' : ∀ k < s, l k = l₁ k := fun k hk ↦ by simp [hl, hk]
-  have hl₂' : ∀ k < t, l (s + k) = l₂ k := fun k hk ↦ by simp [hl, hk]
-  refine computes_iff_exists_seq.mpr ⟨l, fun k hk ↦ ?_, s + t, by omega, by simp [hl]⟩
-  rcases lt_or_ge k s with hks | hks
-  · rw [hl₁' k hks]
-    rcases hl₁ k hks with h | h | ⟨i, hi, j, hj, h⟩ | ⟨i, hi, j, hj, h⟩
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl ⟨i, hi, j, hj, by
-        rw [hl₁' i (hi.trans hks), hl₁' j (hj.trans hks), h]⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨i, hi, j, hj, by
-        rw [hl₁' i (hi.trans hks), hl₁' j (hj.trans hks), h]⟩))
-  rcases lt_or_ge k (s + t) with hkt | hkt
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hks
-    have hk : k < t := by omega
-    rw [hl₂' k hk]
-    rcases hl₂ k hk with h | h | ⟨i, hi, j, hj, h⟩ | ⟨i, hi, j, hj, h⟩
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl ⟨s + i, by omega, s + j, by omega, by
-        rw [hl₂' i (hi.trans hk), hl₂' j (hj.trans hk), h]⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨s + i, by omega, s + j, by omega, by
-        rw [hl₂' i (hi.trans hk), hl₂' j (hj.trans hk), h]⟩))
-  have hk : k = s + t := by omega
-  have h₁ : l k₁ = l₁ k₁ := hl₁' k₁ hk₁
-  have h₂ : l (s + k₂) = l₂ k₂ := hl₂' k₂ hk₂
-  have hlk : l k = op (l₁ k₁) (l₂ k₂) := by simp [hl, hk]
-  rcases hop with rfl | rfl
-  · exact Or.inr (Or.inr (Or.inl ⟨k₁, by omega, s + k₂, by omega, by rw [hlk, h₁, h₂]⟩))
-  · exact Or.inr (Or.inr (Or.inr ⟨k₁, by omega, s + k₂, by omega, by rw [hlk, h₁, h₂]⟩))
-
 /-- If `f` is computed with `s` gates and `g` with `t` gates, then `f + g` is computed with
 `s + t + 1` gates. -/
-theorem Computes.add (hf : Computes f s) (hg : Computes g t) : Computes (f + g) (s + t + 1) :=
-  hf.op hg (· + ·) (Or.inl rfl)
+theorem Computes.add (hf : Computes f s) (hg : Computes g t) :
+    Computes (f + g) (s + t + 1) := by
+  obtain ⟨c₁, k₁, rfl⟩ := hf
+  obtain ⟨c₂, k₂, rfl⟩ := hg
+  obtain ⟨c, hc₁, hc₂⟩ := c₁.exists_val_append c₂
+  obtain ⟨c', -, hc'⟩ := c.exists_val_snoc (.add (Fin.castAdd t k₁) (Fin.natAdd s k₂))
+  exact ⟨c', Fin.last _, by rw [hc', Gate.eval_add, hc₁, hc₂]⟩
 
 /-- If `f` is computed with `s` gates and `g` with `t` gates, then `f * g` is computed with
 `s + t + 1` gates. -/
-theorem Computes.mul (hf : Computes f s) (hg : Computes g t) : Computes (f * g) (s + t + 1) :=
-  hf.op hg (· * ·) (Or.inr rfl)
+theorem Computes.mul (hf : Computes f s) (hg : Computes g t) :
+    Computes (f * g) (s + t + 1) := by
+  obtain ⟨c₁, k₁, rfl⟩ := hf
+  obtain ⟨c₂, k₂, rfl⟩ := hg
+  obtain ⟨c, hc₁, hc₂⟩ := c₁.exists_val_append c₂
+  obtain ⟨c', -, hc'⟩ := c.exists_val_snoc (.mul (Fin.castAdd t k₁) (Fin.natAdd s k₂))
+  exact ⟨c', Fin.last _, by rw [hc', Gate.eval_mul, hc₁, hc₂]⟩
 
 /-- Substituting a projection entry for every variable keeps the number of gates. -/
 theorem Computes.aeval (hf : Computes f s) {σ : V → MvPolynomial W R}
