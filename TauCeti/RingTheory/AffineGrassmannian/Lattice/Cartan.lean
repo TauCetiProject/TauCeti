@@ -64,42 +64,6 @@ public section
 
 open Matrix DoubleCoset
 
-namespace TauCeti
-
-section Displacement
-
-variable {B K : Type*} [CommRing B] [CommRing K] [Algebra B K]
-  {n : Type*} [Fintype n] {ξ : B}
-
-/-- A matrix divisible entrywise by `ξ ^ m` raises the constant diagonal bound by `m`. -/
-theorem mulVec_mem_diagonalLattice_const_add (hξ : IsUnit (algebraMap B K ξ)) (a : ℤ) (m : ℕ)
-    {A : Matrix n n B} (hA : ∀ i j, ξ ^ m ∣ A i j) {v : n → K}
-    (hv : v ∈ diagonalLattice (fun _ : n ↦ a) hξ) :
-    A.map (algebraMap B K) *ᵥ v ∈ diagonalLattice (fun _ : n ↦ a + m) hξ := by
-  choose C hC using hA
-  choose w hw using mem_diagonalLattice.mp hv
-  refine mem_diagonalLattice.mpr fun i ↦ ⟨∑ j, C i j * w j, ?_⟩
-  have hp := hξ.val_unit_zpow_eq_mul_algebraMap_pow_of_le
-    (m := a) (n := a + m) (by omega)
-  simp only [add_sub_cancel_left, Int.toNat_natCast] at hp
-  simp only [mulVec, dotProduct, Matrix.map_apply, hC, hw, map_mul, map_sum, Finset.mul_sum, hp]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
-
-/-- A matrix congruent to the identity modulo `ξ ^ m` displaces vectors of `ξ ^ a Bⁿ` into
-`ξ ^ (a + m) Bⁿ`. Invertibility is not required for this estimate. -/
-theorem mulVec_sub_mem_diagonalLattice_const_add [DecidableEq n]
-    (hξ : IsUnit (algebraMap B K ξ)) (a : ℤ) (m : ℕ)
-    {A : Matrix n n B} (hA : ∀ i j, ξ ^ m ∣ (A - 1) i j)
-    {v : n → K} (hv : v ∈ diagonalLattice (fun _ : n ↦ a) hξ) :
-    A.map (algebraMap B K) *ᵥ v - v ∈
-      diagonalLattice (fun _ : n ↦ a + m) hξ := by
-  have h := mulVec_mem_diagonalLattice_const_add hξ a m hA hv
-  simpa [Matrix.map_sub, Matrix.map_one, sub_mulVec] using h
-
-end Displacement
-
-end TauCeti
-
 namespace TauCeti.ProjectiveLattice
 
 section Diagonal
