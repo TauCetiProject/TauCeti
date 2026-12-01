@@ -507,16 +507,22 @@ theorem isOpen_setOf_fract_snd_notMem (Z : Finset (ℝ × ℝ)) :
   -- The points with `(y.1, fract y.2) = z` lie on a vertical line and differ from `z` by integers
   -- in the second variable.
   have hz (z : ℝ × ℝ) : IsClosed {y : ℝ × ℝ | (y.1, Int.fract y.2) = z} := by
-    have h : {y : ℝ × ℝ | (y.1, Int.fract y.2) = z} = {y | y.1 = z.1} ∩
-        ({_y | 0 ≤ z.2 ∧ z.2 < 1} ∩ (fun y : ℝ × ℝ ↦ y.2 - z.2) ⁻¹' range ((↑) : ℤ → ℝ)) := by
-      ext y
-      simp only [mem_ofPred_eq, Prod.ext_iff, Int.fract_eq_iff, mem_inter_iff, mem_preimage,
-        mem_range]
-      exact ⟨fun ⟨h₁, h₂, h₃, n, hn⟩ ↦ ⟨h₁, ⟨h₂, h₃⟩, n, hn.symm⟩,
-        fun ⟨h₁, ⟨h₂, h₃⟩, n, hn⟩ ↦ ⟨h₁, h₂, h₃, n, hn.symm⟩⟩
-    rw [h]
-    exact (isClosed_eq continuous_fst continuous_const).inter (isClosed_const.inter
-      (Real.isClosed_range_intCast.preimage (continuous_snd.sub continuous_const)))
+    by_cases hz : z.2 ∈ Ico 0 1
+    · have h : {y : ℝ × ℝ | (y.1, Int.fract y.2) = z} =
+          (fun y : ℝ × ℝ ↦ (y.1, y.2 - z.2)) ⁻¹' ({z.1} ×ˢ range ((↑) : ℤ → ℝ)) := by
+        ext y
+        simp only [mem_ofPred_eq, Prod.ext_iff, Int.fract_eq_iff, hz.1, hz.2, true_and,
+          mem_preimage, mem_prod, mem_singleton_iff, mem_range]
+        exact and_congr_right fun _ ↦ exists_congr fun _ ↦ eq_comm
+      rw [h]
+      exact (isClosed_singleton.prod Real.isClosed_range_intCast).preimage (by fun_prop)
+    · -- `fract` takes values in `[0, 1)`, so no point is sent to `z`.
+      have h : {y : ℝ × ℝ | (y.1, Int.fract y.2) = z} = ∅ :=
+        eq_empty_iff_forall_notMem.2 fun y hy ↦ hz <| by
+          rw [← (hy : (y.1, Int.fract y.2) = z)]
+          exact ⟨Int.fract_nonneg y.2, Int.fract_lt_one y.2⟩
+      rw [h]
+      exact isClosed_empty
   have h : {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} =
       ⋂ z ∈ Z, {y : ℝ × ℝ | (y.1, Int.fract y.2) = z}ᶜ := by
     ext y

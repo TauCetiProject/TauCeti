@@ -71,24 +71,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The data `J_t` and `H_t dt` of a Floer cylinder, read in the chart at `α` as functions of
-`(s, t)`, are `C²`. -/
-private theorem contDiffOn_inChartAt_cylindrical (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
-      (univ ×ˢ (extChartAt I α).target)) (α : M) :
-    ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
-      (univ ×ˢ (extChartAt I α).target) ∧
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-  have hp : ContDiff ℝ 2 fun p : (ℝ × ℝ) × E ↦ (p.1.2, p.2) :=
-    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
-  refine ⟨?_, hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ (hH.comp
-    ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α⟩
-  rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
-  exact (hJ α).comp hp.contDiffOn fun p hp ↦ ⟨mem_univ _, hp.2⟩
-
 /-- **Floer cylinders in a closed manifold converge in `C¹` off finitely many bubbling points, to a
 Floer cylinder.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, let
 `H` be a `C³` Hamiltonian of period one in time, and let `J_t(x)` be almost complex structures on
@@ -150,7 +132,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_tra
     h0 (fun k ↦ (hu k).of_le (by norm_cast)) hper hfl hint hE
   -- Off the translates of `Z` the energy densities are bounded on compact sets, so the elliptic
   -- `C¹` convergence theorem applies there.
-  have hC (α : M) := contDiffOn_inChartAt_cylindrical hω hH hJ α
+  have hC (α : M) := hω.contDiffOn_inChartAt_cylindrical hH hJ α
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2)
     (isOpen_setOf_fract_snd_notMem Z) isCompact_univ
@@ -232,7 +214,7 @@ theorem
   -- Off the translates of `Z` the energy densities converge to that of `v`.
   have hdens := tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo (U := univ) isCompact_univ
     (fun α _ ↦ by rw [hamiltonianVectorFieldInChartAt_zero]; exact continuousOn_const)
-    (fun α _ ↦ (contDiffOn_inChartAt_cylindrical hω hH hJ α).2.continuousOn)
+    (fun α _ ↦ (hω.contDiffOn_inChartAt_cylindrical hH hJ α).2.continuousOn)
     he.continuous.continuousOn he_inj.injOn (isOpen_setOf_fract_snd_notMem Z) (subset_univ _)
     (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)
     (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
