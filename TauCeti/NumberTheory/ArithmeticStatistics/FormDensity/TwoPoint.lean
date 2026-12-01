@@ -34,8 +34,8 @@ congruent to a multiple of `b₁`.
 
 * `TauCeti.FormDensity.minorsIdeal_span_pair_veronese`: `J(ν(b₁), ν(b₂)) = J(b₁, b₂)` for
   primitive points over a local ring and `d ≠ 0`.
-* `TauCeti.FormDensity.card_primitiveVectors_filter_eval_eq_zero_and`: **the two-point incidence
-  count**, with `N` monomials,
+* `TauCeti.FormDensity.card_primitiveVectors_filter_eval_eq_zero_and_eval_eq_zero`: **the
+  two-point incidence count**, with `N` monomials,
   `#{a ∈ R_N : f_a(b₁) = f_a(b₂) = 0} = #Rᴺ / (#R · #J) - #𝔪ᴺ / (#𝔪 · #(𝔪 J))`.
   Modulo `pʳ` with `r ≥ 1`, where `J(b₁, b₂) = (pᵛ)` with `v ≤ r`, this is
   `p ^ (r (N - 2) + v) - p ^ ((r - 1) (N - 2) + min v (r - 1))`.
@@ -62,12 +62,6 @@ section Veronese
 
 variable {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommRing R] [IsLocalRing R] {d : ℕ}
 
-omit [DecidableEq σ] [IsLocalRing R] in
-private theorem prod_pow_single (x : σ → R) (k : σ) (e : ℕ) :
-    ∏ i, x i ^ Finsupp.single k e i = x k ^ e := by
-  rw [Fintype.prod_eq_single k fun i hi ↦ by rw [Finsupp.single_eq_of_ne hi, pow_zero],
-    Finsupp.single_eq_same]
-
 /-- The monomial `X_k ^ (d - 1) X_j` of degree `d ≠ 0`. -/
 private noncomputable def monomialPowMul (hd : d ≠ 0) (k j : σ) : Monomials σ d :=
   ⟨Finsupp.single k (d - 1) + Finsupp.single j 1, by
@@ -77,13 +71,9 @@ private noncomputable def monomialPowMul (hd : d ≠ 0) (k j : σ) : Monomials �
 omit [IsLocalRing R] in
 private theorem veronese_monomialPowMul (hd : d ≠ 0) (x : σ → R) (k j : σ) :
     veronese x (monomialPowMul hd k j) = x k ^ (d - 1) * x j := by
-  rw [veronese_apply, monomialPowMul]
-  simp only [Finsupp.coe_add, Pi.add_apply, pow_add, prod_mul_distrib, prod_pow_single, pow_one]
-
-omit [IsLocalRing R] in
-private theorem veronese_single (x : σ → R) (k : σ) :
-    veronese x (⟨Finsupp.single k d, by simp⟩ : Monomials σ d) = x k ^ d := by
-  rw [veronese_apply, prod_pow_single]
+  rw [veronese_apply, monomialPowMul, ← Finsupp.prod_pow,
+    Finsupp.prod_add_index' (fun _ ↦ pow_zero _) fun _ ↦ pow_add _]
+  simp only [Finsupp.prod_single_index, pow_zero, pow_one]
 
 /-- If the Veronese vector of a primitive point `y` is congruent modulo a proper ideal `I` to a
 multiple of the Veronese vector of a primitive point `x`, then `y` is congruent modulo `I` to a
@@ -92,26 +82,25 @@ private theorem exists_sub_mul_mem_of_veronese (hd : d ≠ 0) {x y : σ → R}
     (hx : Module.IsUnimodular R x) (hy : Module.IsUnimodular R y) {I : Ideal R} (hI : I ≠ ⊤)
     {μ : R} (hμ : ∀ m : Monomials σ d, veronese y m - μ * veronese x m ∈ I) :
     ∃ c : R, ∀ j, y j - c * x j ∈ I := by
-  have hI𝔪 : I ≤ maximalIdeal R := le_maximalIdeal hI
+  -- At the pure powers `X_i ^ d` the congruence reads `y i ^ d ≡ μ x i ^ d` modulo `I ≤ 𝔪`.
+  have hpow (i : σ) : y i ^ d - μ * x i ^ d ∈ maximalIdeal R := by
+    have h := le_maximalIdeal hI (hμ ⟨Finsupp.single i d, by simp⟩)
+    rwa [veronese_single, veronese_single] at h
   obtain ⟨k, hk⟩ := TauCeti.Module.isUnimodular_iff_exists_isUnit.mp hx
   -- The coordinate `y k` is a unit: otherwise `μ ∈ 𝔪`, and then every `y i ^ d ≡ μ x i ^ d`
   -- lies in `𝔪`, so that `y` would not be primitive.
   have hyk : IsUnit (y k) := by
     by_contra h
     have hμ𝔪 : μ ∈ maximalIdeal R := by
-      have h₁ := hI𝔪 (hμ ⟨Finsupp.single k d, by simp⟩)
-      rw [veronese_single, veronese_single] at h₁
       have h₂ : y k ^ d ∈ maximalIdeal R :=
         Ideal.pow_mem_of_mem _ ((mem_maximalIdeal _).mpr h) d (Nat.pos_of_ne_zero hd)
       have h₃ : μ * x k ^ d ∈ maximalIdeal R := by
-        simpa using (maximalIdeal R).sub_mem h₂ h₁
+        simpa using (maximalIdeal R).sub_mem h₂ (hpow k)
       by_contra hμ
       exact (mem_maximalIdeal _).mp h₃ ((notMem_maximalIdeal.mp hμ).mul (hk.pow d))
     obtain ⟨i, hi⟩ := TauCeti.Module.isUnimodular_iff_exists_isUnit.mp hy
-    have h₁ := hI𝔪 (hμ ⟨Finsupp.single i d, by simp⟩)
-    rw [veronese_single, veronese_single] at h₁
     have h₂ : y i ^ d ∈ maximalIdeal R := by
-      simpa using (maximalIdeal R).add_mem h₁ ((maximalIdeal R).mul_mem_right (x i ^ d) hμ𝔪)
+      simpa using (maximalIdeal R).add_mem (hpow i) ((maximalIdeal R).mul_mem_right (x i ^ d) hμ𝔪)
     exact (mem_maximalIdeal _).mp
       ((maximalIdeal.isMaximal R).isPrime.mem_of_pow_mem d h₂) hi
   -- Divide `y k ^ (d - 1) y j ≡ μ x k ^ (d - 1) x j` by the unit `y k ^ (d - 1)`.
@@ -185,8 +174,8 @@ primitive coefficient vectors `a` of the forms of degree `d` with `f_a(b₁) = f
 `#Rᴺ / (#R · #J) - #𝔪ᴺ / (#𝔪 · #(𝔪 J))`, where `N` is the number of monomials of degree `d`.
 Modulo `pʳ` with `r ≥ 1`, where `J = (pᵛ)` with `v ≤ r`, this is
 `p ^ (r (N - 2) + v) - p ^ ((r - 1) (N - 2) + min v (r - 1))`. -/
-theorem card_primitiveVectors_filter_eval_eq_zero_and (hd : d ≠ 0) {b₁ b₂ : σ → R}
-    (hb₁ : Module.IsUnimodular R b₁) (hb₂ : Module.IsUnimodular R b₂) :
+theorem card_primitiveVectors_filter_eval_eq_zero_and_eval_eq_zero (hd : d ≠ 0)
+    {b₁ b₂ : σ → R} (hb₁ : Module.IsUnimodular R b₁) (hb₂ : Module.IsUnimodular R b₂) :
     (#{a ∈ primitiveVectors (Monomials σ d) R | eval b₁ (form a) = 0 ∧ eval b₂ (form a) = 0} : ℝ) =
       (Nat.card R : ℝ) ^ #(Monomials σ d) /
           (Nat.card R * Nat.card ((Submodule.span R {b₁, b₂}).minorsIdeal 2)) -
@@ -251,8 +240,8 @@ theorem sum_localDensity_sq_le (hd : d ≠ 0) :
       refine sum_le_sum fun b₁ hb₁ ↦ ?_
       rw [mul_sum]
       refine sum_le_sum fun b₂ hb₂ ↦ ?_
-      rw [card_primitiveVectors_filter_eval_eq_zero_and hd (mem_primitiveVectors.mp hb₁)
-        (mem_primitiveVectors.mp hb₂)]
+      rw [card_primitiveVectors_filter_eval_eq_zero_and_eval_eq_zero hd
+        (mem_primitiveVectors.mp hb₁) (mem_primitiveVectors.mp hb₂)]
       have hJ : (0 : ℝ) < Nat.card ((Submodule.span R {b₁, b₂}).minorsIdeal 2) :=
         Nat.cast_pos.mpr Nat.card_pos
       calc _ ≤ (Nat.card R : ℝ) ^ #(Monomials (Fin (n + 1)) d) /
