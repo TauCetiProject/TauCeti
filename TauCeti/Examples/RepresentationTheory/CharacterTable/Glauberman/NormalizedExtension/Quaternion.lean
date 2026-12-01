@@ -216,14 +216,17 @@ theorem toMatrix'_inr_cycleGen
     rw [← hc3, pow_succ, hc2, one_mul]
   rw [hc, hc1, one_smul]
 
-/-- The generator of `C₃` acts in the normalized extension with trace `-1`. -/
-example (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[quaternionCycleGroup.subtype]
+/-- **The generator of `C₃` acts in the normalized extension with trace `-1`**: the character of
+an extension `ρ'` of `quaternionGroupTwoRep` to `Q₈ ⋊ C₃`, on which the generator acts with
+determinant `1`, is `-1` at the generator. -/
+theorem character_inr_cycleGen
+    (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[quaternionCycleGroup.subtype]
       quaternionCycleGroup) (Fin 2 → ℂ))
-    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : ∀ s, (ρ' (inr s)).det = 1) :
-    LinearMap.trace ℂ _ (ρ' (inr cycleGen)) = -1 := by
-  rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin 2)), LinearMap.toMatrix_eq_toMatrix',
-    toMatrix'_inr_cycleGen ρ' h (hd _), coe_binaryTetrahedralOmega_inv,
-    Quaternion.trace_toComplexMatrix]
+    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : (ρ' (inr cycleGen)).det = 1) :
+    ρ'.character (inr cycleGen) = -1 := by
+  rw [Representation.character, LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin 2)),
+    LinearMap.toMatrix_eq_toMatrix', toMatrix'_inr_cycleGen ρ' h hd,
+    coe_binaryTetrahedralOmega_inv, Quaternion.trace_toComplexMatrix]
   norm_num
 
 end TauCeti.Examples.RepresentationTheory.NormalizedExtensionQuaternion

@@ -70,16 +70,6 @@ theorem isCanonicalExtension_character (ρ' : Representation ℂ SL23 (Fin 2 →
     (hc ▸ χ₂_mem_irreducibleCharacters)
   exact isCanonicalExtension_iff.2 ⟨character_mem_irreducibleCharacters ρ', hc, 2, ρ', rfl, hd⟩
 
-/-- The character of `ρ'` at the generator of `C₃` is `-1`, for an extension `ρ'` of
-`quaternionGroupTwoRep` on which the generator acts with determinant `1`. -/
-theorem character_inr_cycleGen (ρ' : Representation ℂ SL23 (Fin 2 → ℂ))
-    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : (ρ' (inr cycleGen)).det = 1) :
-    ρ'.character (inr cycleGen) = -1 := by
-  rw [Representation.character, LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin 2)),
-    LinearMap.toMatrix_eq_toMatrix', toMatrix'_inr_cycleGen ρ' h hd,
-    coe_binaryTetrahedralOmega_inv, Quaternion.trace_toComplexMatrix]
-  norm_num
-
 /-- The character of `ρ'` at `-s = inl (a 2) * inr s`, for the generator `s` of `C₃`, is `1`. -/
 theorem character_inl_a_two_mul_inr_cycleGen (ρ' : Representation ℂ SL23 (Fin 2 → ℂ))
     (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : (ρ' (inr cycleGen)).det = 1) :
