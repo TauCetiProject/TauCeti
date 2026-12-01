@@ -46,7 +46,9 @@ regularity for this realization then gives the Hodge theory of the complex of sm
 * a smooth section `f` with `Q f = 0` is the sum of an element of the range of `P` and a smooth
   harmonic section (`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`), so the
   cohomology `ker Q ⧸ range P` of the complex of smooth sections is isomorphic to the space of
-  smooth harmonic sections (`TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv`), finite
+  smooth harmonic sections (`TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv`), which
+  sends a class to a harmonic representative
+  (`TauCeti.IsSectionClassicalElliptic.sub_kerQuotientRangeEquiv_mk_mem_range`), finite
   dimensional
   (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`), of the dimension of
   the space of smooth harmonic sections
@@ -67,6 +69,7 @@ regularity for this realization then gives the Hodge theory of the complex of sm
   decomposition.
 * `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`,
   `TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv`,
+  `TauCeti.IsSectionClassicalElliptic.sub_kerQuotientRangeEquiv_mk_mem_range`,
   `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`,
   `TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range`: the smooth cohomology is finite
   dimensional and represented by the smooth harmonic sections.
@@ -679,6 +682,29 @@ theorem IsSectionClassicalElliptic.kerQuotientRangeEquiv_symm_apply
       Submodule.Quotient.mk ⟨h, (Submodule.mem_inf.1 h.property).2⟩ := by
   rw [kerQuotientRangeEquiv, LinearEquiv.symm_trans_apply,
     Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.comapSubtypeEquivOfLe_symm_apply]
+
+/-- **The harmonic representative of a smooth cohomology class.** The isomorphism
+`TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv` sends the class of a smooth section `f`
+with `Q f = 0` to a smooth harmonic section differing from `f` by an element of the range of `P`. -/
+theorem IsSectionClassicalElliptic.sub_kerQuotientRangeEquiv_mk_mem_range
+    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
+    (hm : 0 < m) (f : LinearMap.ker Q) :
+    (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) -
+        (hΔ.kerQuotientRangeEquiv hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
+          (Submodule.Quotient.mk f) : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+      LinearMap.range P := by
+  have h := (hΔ.kerQuotientRangeEquiv hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm).symm_apply_apply
+    (Submodule.Quotient.mk f)
+  rw [kerQuotientRangeEquiv_symm_apply, eq_comm, Submodule.Quotient.eq] at h
+  exact h
 
 include hμ in
 /-- **The smooth cohomology of an elliptic complex is finite dimensional.** Under the hypotheses of
