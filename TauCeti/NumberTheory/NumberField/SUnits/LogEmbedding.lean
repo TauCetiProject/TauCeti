@@ -141,12 +141,30 @@ theorem sum_log_normAbs (S : Finset (HeightOneSpectrum (𝓞 K)))
     ∑ v : S ⊕ InfinitePlace K,
       Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) = 0 := by
   have hx : ((x : Kˣ) : K) ≠ 0 := (x : Kˣ).ne_zero
-  simp_rw [GlobalNumberFields.normAbs_apply,
-    Real.log_rpow (GlobalNumberFields.normalizedAbsValue_pos _ hx), ← Finset.mul_sum,
-    Fintype.sum_sum_type, Sum.map_inl, Sum.map_inr, id, GlobalNumberFields.normalizedAbsValue_inl,
-    GlobalNumberFields.normalizedAbsValue_inr, Real.log_pow, ← FinitePlace.norm_embedding,
-    ← FinitePlace.mk_apply, add_comm (∑ _v : S, _), sum_mult_mul_log_add_sum_log_finitePlace S x,
-    mul_zero]
+  have hlog (v : GlobalNumberFields.Place K) :
+      Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)) =
+        (1 / Module.finrank ℚ K) *
+          Real.log (GlobalNumberFields.normalizedAbsValue v ((x : Kˣ) : K)) := by
+    rw [GlobalNumberFields.normAbs_apply,
+      Real.log_rpow (GlobalNumberFields.normalizedAbsValue_pos v hx)]
+  have hfin (v : S) :
+      Real.log (GlobalNumberFields.normalizedAbsValue (Sum.inl v.val) ((x : Kˣ) : K)) =
+        Real.log (FinitePlace.mk v.val ((x : Kˣ) : K)) := by
+    rw [GlobalNumberFields.normalizedAbsValue_inl, FinitePlace.mk_apply,
+      FinitePlace.norm_embedding]
+  have hinf (w : InfinitePlace K) :
+      Real.log (GlobalNumberFields.normalizedAbsValue (Sum.inr w) ((x : Kˣ) : K)) =
+        w.mult * Real.log (w ((x : Kˣ) : K)) := by
+    rw [GlobalNumberFields.normalizedAbsValue_inr, Real.log_pow]
+  have hsum :
+      ∑ v : S ⊕ InfinitePlace K,
+          Real.log (GlobalNumberFields.normAbs (v.map Subtype.val id) ((x : Kˣ) : K)) =
+        (1 / Module.finrank ℚ K) *
+          ((∑ w : InfinitePlace K, w.mult * Real.log (w ((x : Kˣ) : K))) +
+            ∑ v : S, Real.log (FinitePlace.mk v.val ((x : Kˣ) : K))) := by
+    rw [Fintype.sum_sum_type, mul_add, add_comm, Finset.mul_sum, Finset.mul_sum]
+    simp only [Sum.map_inl, Sum.map_inr, id, hlog, hfin, hinf]
+  rw [hsum, sum_mult_mul_log_add_sum_log_finitePlace S x, mul_zero]
 
 /-! ### The product formula needs the `S`-unit hypothesis -/
 
