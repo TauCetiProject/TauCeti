@@ -41,9 +41,12 @@ Vanishing mean oscillation is a property of the coefficient field on the whole s
 `K`, and it is carried along the chart only by a chart defined on the whole space. So, besides the
 local properties of the chart on `U` and on the flat side `U'`, `Φ` is asked to be Lipschitz on
 `ℝ^{n+1}` with `Φ_* vol ≤ K₀ vol`, and its inverse `Ψ` to have a derivative `DΨ ∘ Φ` that is
-bounded and uniformly continuous on `ℝ^{n+1}`. The shear `(x', t) ↦ (x', t + γ x')` flattening the
-graph of a function `γ` with bounded, uniformly continuous derivative satisfies these global
-conditions: it preserves Lebesgue measure.
+bounded and uniformly continuous on `ℝ^{n+1}`. The shear `z ↦ z + γ z ν` flattening the graph of a
+function `γ` over the hyperplane `ν^⊥`, invariant along `ν` and with bounded Lipschitz derivative,
+satisfies these global conditions: it is Lipschitz, it preserves Lebesgue measure, and the
+derivative of its inverse is bounded and Lipschitz along it. So the estimate holds near every
+boundary point at which `Ω` is the region above the graph of such a function
+(`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_graph`).
 
 On a bounded open set `Ω` with `C^{1,1}` graph boundary (`Set.HasC11GraphBoundary`), near each
 boundary point the region `{z | γ z < ⟪z, ν⟫}` above the graph of a function `γ` over a hyperplane
@@ -76,8 +79,10 @@ continuous coefficients.
   chain rule along `Ψ` bounds `D²u`
   (`TauCeti.exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le`).
 * **Covering.** At interior points `Ω` agrees with a half-space on a small ball, where the flat
-  estimate needs no boundary condition. Finitely many of the balls about points of the compact
-  set `closure Ω` cover it, and the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
+  estimate needs no boundary condition
+  (`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset`). Finitely many of
+  the balls about points of the compact set `closure Ω` cover it, and the `Lᵖ` norm on `Ω` is at
+  most the sum of those on the pieces
   (`TauCeti.Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure`). Ehrling's inequality then
   absorbs the lower-order terms
   (`TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator`).
@@ -235,17 +240,18 @@ supported in `B(x, r)` (zero boundary values on `∂Ω ∩ B(x, r)`) and solving
 
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
 
-satisfies `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`, where `K` is
-the closed ball of radius `r / 2` about `x`. The chart is the shear `z ↦ z + γ z ν`, which
+satisfies `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`, for a given
+compact set `K ⊆ B(x, r)`. The chart is the shear `z ↦ z + γ z ν`, which
 preserves Lebesgue measure and carries the half-space `{0 < ⟪z, ν⟫}` onto the region above the
 graph. -/
 theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_graph {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 2 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} {x ν : E} {γ : E → ℝ}
     {G M : ℝ≥0} {r : ℝ} (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z) (hG : ∀ z, ‖fderiv ℝ γ z‖ ≤ G)
-    (hM : LipschitzWith M (fderiv ℝ γ)) (hr : 0 < r)
-    (hΩ : ball x r ∩ (Omega : Set E) = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ})
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {lam : ℝ}
+    (hM : LipschitzWith M (fderiv ℝ γ))
+    (hΩ : ball x r ∩ (Omega : Set E) = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {K : Set E}
+    (hK : IsCompact K) (hKr : K ⊆ ball x r) {A : E → E →L[ℝ] E} (hA : MemVMO A volume)
+    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {lam : ℝ}
     (hlam : 0 < lam) (hell : ∀ y ∈ ball x r, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E}
     {β : ℝ} (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
@@ -258,8 +264,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_grap
       (∀ᵐ x ∂volume.restrict (Omega : Set E),
         traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
-      lpNorm (Wkp.iteratedGradient 1 u) p
-          (volume.restrict ((Omega : Set E) ∩ closedBall x (r / 2))) ≤
+      lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ K)) ≤
         C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
   -- The chart `Φ` is the shear by `γ` along `ν`, with inverse `Ψ`, the shear by `-γ`.
   have hν1 : ‖ν‖ ≤ 1 := hν.le
@@ -306,51 +311,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_grap
     (fun _ => by simp only [H, Opens.mem_mk, mem_ofPred_eq])
     hΦ (hΦM.lipschitzOnWith) hΨ (hΨM.lipschitzOnWith)
     (fun y _ => shearAlong_neg_shearAlong hγν y) (fun y _ => shearAlong_shearAlong_neg hγν y)
-    himage hΦL hmap (hΨM.comp hΦL).uniformContinuous hDΨN (isCompact_closedBall x (r / 2))
-    (closedBall_subset_ball (half_lt_self hr)) hA hAΛ hlam hell hb hbβ hc hcκ
-
-/-- **The estimate near an interior point, for VMO coefficients.** If `B(x, ρ) ⊆ Ω`, the
-`W^{2,p}` estimate holds on the closed ball of radius `ρ / 2` about `x`: inside `B(x, ρ)` the set
-`Ω` agrees with a half-space, and the estimate near a flat boundary portion applies with no
-boundary condition. -/
-private theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hp : 2 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} {x : E} {ρ : ℝ} (hρ : 0 < ρ)
-    (hρΩ : ball x ρ ⊆ (Omega : Set E)) {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
-    (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ ball x ρ, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
-    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) :
-    ∃ C : ℝ, ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
-      (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ ball x ρ →
-        ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
-          =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * Wkp.value 2 u x) →
-      (∀ᵐ x ∂volume.restrict (Omega : Set E),
-        traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
-          ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
-      lpNorm (Wkp.iteratedGradient 1 u) p
-          (volume.restrict ((Omega : Set E) ∩ closedBall x (ρ / 2))) ≤
-        C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
-  -- Inside `B(x, ρ)` the domain agrees with the half-space `{⟪x, ν⟫ - ρ < ⟪y, ν⟫}`.
-  set ν : E := EuclideanSpace.single 0 1
-  have hν : ‖ν‖ = 1 := by simp [ν]
-  let B : Opens E := ⟨ball x ρ, isOpen_ball⟩
-  let H : Opens E := ⟨{y | ⟪x, ν⟫_ℝ - ρ < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const
-    (continuous_id.inner continuous_const)⟩
-  have hBH : ball x ρ ⊆ {y | ⟪x, ν⟫_ℝ - ρ < ⟪y, ν⟫_ℝ} := fun y hy => by
-    rw [mem_ofPred_eq]
-    have h := (abs_real_inner_le_norm (y - x) ν).trans_lt (by rwa [hν, mul_one, ← dist_eq_norm])
-    rw [inner_sub_left] at h
-    linarith [neg_abs_le (⟪y, ν⟫_ℝ - ⟪x, ν⟫_ℝ)]
-  have hΩB : (Omega : Set E) ∩ B = (H : Set E) ∩ B := by
-    simp only [B, H, Opens.coe_mk]
-    rw [inter_eq_right.2 hρΩ, inter_eq_right.2 hBH]
-  exact exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq hp hp_top hA hlam
-    (c₀ := ⟪x, ν⟫_ℝ - ρ) (norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero))
-    (fun _ => by simp only [H, Opens.mem_mk, mem_ofPred_eq]) hΩB
-    (fun y hy => mem_ellipticCLMSet_of_le_inner_of_norm_le (hell y hy) (hAΛ y))
-    (isCompact_closedBall x (ρ / 2)) (closedBall_subset_ball (half_lt_self hρ)) hb hbβ hc hcκ
+    himage hΦL hmap (hΨM.comp hΦL).uniformContinuous hDΨN hK hKr hA hAΛ hlam hell hb hbβ hc hcκ
 
 /-- **The estimate near a point of the closure, for VMO coefficients.** Under the hypotheses of
 `TauCeti.PDE.exists_norm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_graph`, every point
@@ -386,10 +347,13 @@ private theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_mem_closure {p : 
         W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc hu
   by_cases hxΩ : x ∈ (Omega : Set E)
   · obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 (Omega.isOpen.inter hW) x ⟨hxΩ, hxW⟩
-    obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset hp hp_top hρ
-      (fun y hy => (hρΩ hy).1) hA hAΛ hlam (fun y hy => hell y (hρΩ hy).2) hb hbβ hc hcκ
-    exact ⟨closedBall x (ρ / 2), closedBall_mem_nhds x (half_pos hρ), C, fun u f hu heq =>
-      hC u f (fun ψ hψ hψc _ => hu0 u hu ψ hψ hψc) heq⟩
+    have hKρ := closedBall_subset_ball (x := x) (half_lt_self hρ)
+    obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset hp hp_top
+      (fun y hy => (hρΩ hy).1) (isCompact_closedBall x (ρ / 2)) hKρ hA (fun y _ => hAΛ y) hlam
+      (fun y hy => hell y (hρΩ hy).2) hb hbβ hc hcκ
+    refine ⟨closedBall x (ρ / 2), closedBall_mem_nhds x (half_pos hρ), C, fun u f _ heq => ?_⟩
+    rw [inter_eq_right.2 (hKρ.trans fun y hy => (hρΩ hy).1)]
+    exact hC u f heq
   · obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ :=
       Set.hasC11GraphBoundary_iff.1 hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
     -- Shrink the chart ball into `W`, where `A` is elliptic.
@@ -400,7 +364,8 @@ private theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_mem_closure {p : 
       have hsub : ball x r' ⊆ ball x r := ball_subset_ball (min_le_left _ _)
       rw [← inter_eq_left.2 hsub, inter_assoc, hΩr, ← inter_assoc]
     obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_graph
-      hp hp_top hν hγ hγν hG hM hr' hΩr' hA hAΛ hlam
+      hp hp_top hν hγ hγν hG hM hΩr' (isCompact_closedBall x (r' / 2))
+      (closedBall_subset_ball (half_lt_self hr')) hA hAΛ hlam
       (fun y hy => hell y (hρW (ball_subset_ball (min_le_right _ _) hy))) hb hbβ hc hcκ
     exact ⟨closedBall x (r' / 2), closedBall_mem_nhds x (half_pos hr'), C, fun u f hu heq =>
       hC u f (fun ψ hψ hψc _ => hu0 u hu ψ hψ hψc) heq⟩
