@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Convergence
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
 import TauCeti.Topology.Category.TopCat.Subspace
 
@@ -24,6 +26,12 @@ the skeleta of the base of a fibration and a local system on the total space, it
 spectral sequence with local coefficients. Its abutment in degree `-n` is the twisted homology
 `Hₙ(Y; L)` (`TauCeti.LocalCoefficientSystem.twistedChainFiltrationAbutmentIso`).
 
+When `X (q + 1)` is all of `Y`, the twisted homology `Hₙ(Y; L)` projects onto the limit object `E∞`
+at `q` in degree `-n`, the top column of the limit page when `q + 1` is the largest index
+(`TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty`). The projection vanishes
+exactly on the image of the twisted homology of `X q`, with coefficients in the restriction of `L`
+(`TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty_eq_zero_iff`).
+
 The cubical counterpart, and the comparison identifying the two spectral sequences, are in
 `TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.FilteredSpace`.
 
@@ -33,6 +41,13 @@ The cubical counterpart, and the comparison identifying the two spectral sequenc
   of `Y` by those of the `X q`.
 * `TauCeti.LocalCoefficientSystem.twistedChainFiltrationAbutmentIso`: its abutment is the twisted
   homology of `Y`.
+* `TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty`: the projection of
+  `Hₙ(Y; L)` onto the limit object `E∞` at `q` when `X (q + 1)` is all of `Y`.
+
+## Main results
+
+* `TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty_eq_zero_iff`: its kernel
+  is the image of the twisted homology of `X q`.
 
 ## References
 
@@ -174,6 +189,73 @@ lemma twistedChainFiltrationAbutmentIso_eq (hX : Monotone X) (n : ℕ) :
       CochainComplex.filtrationAbutmentIso _ _ _ ≪≫
         extendHomologyIso _ ComplexShape.embeddingDownNat rfl :=
   (rfl)
+
+/-! ### The top column -/
+
+section TopColumn
+
+variable (hX : Monotone X) {q : ℤ} (hq : X (q + 1) = Set.univ)
+
+/-- **The projection onto the top column of the spectral sequence of a filtered space with local
+coefficients.** If `X (q + 1)` is all of `Y`, then `Hₙ(Y; L)` is the piece `F_{q+1}` of the
+filtration of the abutment in degree `-n`, and this is its projection onto the graded piece
+`F_{q+1} / F_q`, the limit object `E∞` at `q` in degree `-n`. It is
+`CochainComplex.filtrationToTopColumnEInfty` for the filtration of twisted chains, after
+identifying `Hₙ(Y; L)` with the cohomology of the reindexed complex. -/
+def twistedChainFiltrationToTopColumnEInfty (n : ℕ) :
+    L.twistedHomology n ⟶ (CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+      (monotone_twistedChainFiltration L hX))).EInfty q (-n) :=
+  (extendHomologyIso _ ComplexShape.embeddingDownNat rfl).inv ≫
+    CochainComplex.filtrationToTopColumnEInfty _ _ (twistedChainFiltration_eq_top L hq) (-n)
+
+/-- The projection onto the top column is the identification of `Hₙ(Y; L)` with the cohomology of
+the reindexed twisted chains, followed by `CochainComplex.filtrationToTopColumnEInfty`. -/
+lemma twistedChainFiltrationToTopColumnEInfty_def (n : ℕ) :
+    twistedChainFiltrationToTopColumnEInfty L hX hq n =
+      (extendHomologyIso _ ComplexShape.embeddingDownNat rfl).inv ≫
+        CochainComplex.filtrationToTopColumnEInfty _ _ (twistedChainFiltration_eq_top L hq) (-n) :=
+  (rfl)
+
+instance (n : ℕ) : Epi (twistedChainFiltrationToTopColumnEInfty L hX hq n) := by
+  rw [twistedChainFiltrationToTopColumnEInfty_def]
+  infer_instance
+
+/-- **The kernel of the projection onto the top column.** If `X (q + 1)` is all of `Y`, the
+projection of `Hₙ(Y; L)` onto the limit object `E∞` at `q` vanishes on a class `α` exactly when `α`
+comes from the twisted homology of `X q`, with coefficients in the restriction of `L`. -/
+theorem twistedChainFiltrationToTopColumnEInfty_eq_zero_iff {n : ℕ} (α : L.twistedHomology n) :
+    (twistedChainFiltrationToTopColumnEInfty L hX hq n).hom α = 0 ↔
+      α ∈ LinearMap.range
+        (twistedHomologyMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L n).hom := by
+  let φ := twistedChainComplexMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L
+  let eY := extendHomologyIso (twistedChainComplex L) ComplexShape.embeddingDownNat
+    (j := n) (j' := -n) rfl
+  let eX := extendHomologyIso (twistedChainComplex
+    ((pullback (X := TopCat.of ↥(X q)) (ContinuousMap.subtypeVal (X q))).obj L))
+    ComplexShape.embeddingDownNat (j := n) (j' := -n) rfl
+  -- The image in cohomology of the stage `F_q` is that of the inclusion `twistedChainFiltrationι`
+  -- of which it is the image subobject.
+  have hF : LinearMap.range (homologyMap (twistedChainFiltration L X q).arrow (-n)).hom =
+      LinearMap.range (homologyMap (twistedChainFiltrationι L X q) (-n)).hom := by
+    rw [← congrArg (homologyMap · (-(n : ℤ)))
+        (Subobject.underlyingIso_arrow (twistedChainFiltrationι L X q)),
+      homologyMap_comp, ModuleCat.hom_comp,
+      LinearMap.range_comp_of_range_eq_top _ ((ModuleCat.epi_iff_range_eq_top _).1 inferInstance)]
+    -- The stage is by definition `Subobject.mk (twistedChainFiltrationι L X q)`.
+    rfl
+  -- That inclusion is `extendMap φ`, whose map in cohomology is `homologyMap φ` in homology.
+  have hφ : homologyMap (twistedChainFiltrationι L X q) (-n) =
+      (eX.hom ≫ homologyMap φ n) ≫ eY.symm.hom :=
+    (Iso.eq_comp_inv eY).2 (extendHomologyIso_hom_naturality φ ComplexShape.embeddingDownNat rfl)
+  rw [twistedChainFiltrationToTopColumnEInfty_def, ModuleCat.hom_comp, LinearMap.comp_apply,
+    CochainComplex.filtrationToTopColumnEInfty_eq_zero_iff, hF, hφ, ← Iso.symm_hom eY,
+    ModuleCat.mem_range_comp_iso_hom, ModuleCat.hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ ((ModuleCat.epi_iff_range_eq_top _).1 inferInstance)]
+  -- `twistedHomologyMap` is the map in homology of `φ`, so `rw` closes the goal by `rfl`.
+  have hα : eY.symm.inv.hom (eY.symm.hom.hom α) = α := by simp
+  rw [hα]
+
+end TopColumn
 
 end LocalCoefficientSystem
 
