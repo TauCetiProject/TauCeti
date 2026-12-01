@@ -120,6 +120,14 @@ theorem coe_complexSplitting_snd (f : WithConv (S →ₐ[ℝ] R)) :
     ((complexSplitting R f).2 : R) = (complexTensorProductEquivProd R (pointsMulEquiv R f)).2 :=
   (rfl)
 
+/-- On a point `f` whose underlying unit in `ℂ ⊗[ℝ] R` is a pure tensor `a ⊗ₜ[ℝ] b`, the two
+coerced components of `complexSplitting R f` are `a • b` and `conj a • b`. -/
+theorem complexSplitting_apply (f : WithConv (S →ₐ[ℝ] R)) {a : ℂ} {b : R}
+    (hf : (pointsMulEquiv R f : ℂ ⊗[ℝ] R) = a ⊗ₜ[ℝ] b) :
+    ((complexSplitting R f).1 : R) = a • b ∧
+      ((complexSplitting R f).2 : R) = starRingEnd ℂ a • b := by
+  simp [hf]
+
 /-- **Naturality of the splitting in `R`**: post-composing a point with a complex algebra map
 `h : R → R'` applies `h` to both components. -/
 theorem complexSplitting_mapValue {R' : Type*} [CommRing R'] [Algebra ℝ R'] [Algebra ℂ R']

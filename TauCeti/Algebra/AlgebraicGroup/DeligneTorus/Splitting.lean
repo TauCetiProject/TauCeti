@@ -163,7 +163,7 @@ noncomputable def baseChangeComplexBialgEquiv :
 
 /-- Comparison between `baseChangeComplexBialgEquiv` and the canonical splitting
 `splittingBialgEquiv` on standard monomials. -/
-@[simp]
+@[simp↓]
 theorem baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
     baseChangeComplexBialgEquiv
         (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)) =

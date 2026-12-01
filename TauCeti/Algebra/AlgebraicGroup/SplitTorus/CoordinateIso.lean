@@ -97,38 +97,14 @@ theorem finTwoMulEquiv_apply (m : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ))
       (Multiplicative.ofAdd (m.toAdd ⟨0⟩), Multiplicative.ofAdd (m.toAdd ⟨1⟩)) := by
   simp [finTwoMulEquiv]
 
-private noncomputable def rankTwoTensorAux (R : Type v) [CommSemiring R] :
-    MonoidAlgebra R (Multiplicative ℤ) ⊗[R] MonoidAlgebra R (Multiplicative ℤ) ≃ₐc[R]
-      R[T;T⁻¹] ⊗[R] R[T;T⁻¹] :=
-  let eL := (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm
-  BialgEquiv.ofBialgHom
-    (_root_.Bialgebra.TensorProduct.map eL.toBialgHom eL.toBialgHom)
-    (_root_.Bialgebra.TensorProduct.map eL.symm.toBialgHom eL.symm.toBialgHom)
-    (TauCeti.Bialgebra.TensorProduct.map_comp_map_eq_id_iff.mpr ⟨eL.comp_symm, eL.comp_symm⟩)
-    (TauCeti.Bialgebra.TensorProduct.map_comp_map_eq_id_iff.mpr ⟨eL.symm_comp, eL.symm_comp⟩)
-
-private theorem rankTwoTensorAux_tmul (R : Type v) [CommSemiring R]
-    (x y : MonoidAlgebra R (Multiplicative ℤ)) :
-    rankTwoTensorAux R (x ⊗ₜ[R] y) =
-      (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm x ⊗ₜ[R]
-        (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm y := by
-  rw [rankTwoTensorAux, ← BialgEquiv.coe_toBialgHom, BialgEquiv.coe_ofBialgHom]
-  exact Bialgebra.TensorProduct.map_tmul _ _ x y
-
 /-- Coordinate bialgebra isomorphism identifying the rank-two split torus with
 `R[T;T⁻¹] ⊗[R] R[T;T⁻¹]` over any commutative semiring `R`. -/
 noncomputable def rankTwoTensorBialgEquiv (R : Type v) [CommSemiring R] :
     MonoidAlgebra R (Multiplicative (ULift.{u} (Fin 2) →₀ ℤ)) ≃ₐc[R]
       R[T;T⁻¹] ⊗[R] R[T;T⁻¹] :=
+  let eL := (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm
   (MonoidAlgebra.domCongrBialgEquiv R R finTwoMulEquiv.{u}).trans
-    ((MonoidAlgebra.prodTensorBialgEquiv R).trans (rankTwoTensorAux R))
-
-private theorem rankTwoTensorBialgEquiv_apply (R : Type v) [CommSemiring R]
-    (x : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin 2) →₀ ℤ))) :
-    rankTwoTensorBialgEquiv.{u} R x =
-      rankTwoTensorAux R (MonoidAlgebra.prodTensorBialgEquiv R
-        (MonoidAlgebra.domCongrBialgEquiv R R finTwoMulEquiv.{u} x)) :=
-  rfl
+    ((MonoidAlgebra.prodTensorBialgEquiv R).trans (TauCeti.Bialgebra.TensorProduct.congr eL eL))
 
 /-- The rank-two tensor presentation sends a monomial `single m r` to
 `T (m.toAdd ⟨0⟩) ⊗ₜ (C r * T (m.toAdd ⟨1⟩))`. -/
@@ -143,10 +119,11 @@ theorem rankTwoTensorBialgEquiv_single (R : Type v) [CommSemiring R]
       MonoidAlgebra.single (Multiplicative.ofAdd (m.toAdd ⟨0⟩),
         Multiplicative.ofAdd (m.toAdd ⟨1⟩)) r := by
     simp [MonoidAlgebra.domCongrBialgEquiv]
-  simp only [rankTwoTensorBialgEquiv_apply, hdom,
-    MonoidAlgebra.prodTensorBialgEquiv_single, rankTwoTensorAux_tmul,
-    AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single, toAdd_ofAdd,
-    LaurentPolynomial.single_eq_C_mul_T, map_one, one_mul]
+  rw [rankTwoTensorBialgEquiv, ← BialgEquiv.coe_toBialgHom, BialgEquiv.trans_toBialgHom,
+    BialgHom.comp_apply, BialgEquiv.trans_toBialgHom, BialgHom.comp_apply,
+    BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom, hdom,
+    MonoidAlgebra.prodTensorBialgEquiv_single, TauCeti.Bialgebra.TensorProduct.congr_tmul]
+  simp [LaurentPolynomial.single_eq_C_mul_T]
 
 /-- Evaluating a tensor-product point transported along `rankTwoTensorBialgEquiv` at any character
 monomial `single m 1`. -/

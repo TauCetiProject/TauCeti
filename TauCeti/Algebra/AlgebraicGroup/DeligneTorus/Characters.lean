@@ -167,7 +167,7 @@ noncomputable def muConjBialgHom : baseChangeComplex →ₐc[ℂ] ℂ[T;T⁻¹] 
 
 /-- Evaluating `muBialgHom` on the coordinate basis element
 `splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)` yields `C r * T p`. -/
-@[simp]
+@[simp↓]
 theorem muBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
     muBialgHom (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)) =
       LaurentPolynomial.C r * LaurentPolynomial.T p := by
@@ -178,7 +178,7 @@ theorem muBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
 
 /-- Evaluating `muConjBialgHom` on the coordinate basis element
 `splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)` yields `C r * T q`. -/
-@[simp]
+@[simp↓]
 theorem muConjBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
     muConjBialgHom (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)) =
       LaurentPolynomial.C r * LaurentPolynomial.T q := by
@@ -326,7 +326,7 @@ theorem val_toMul_characterLatticeEquiv_symm (pq : ℤ × ℤ) :
 base-changed `R`-point `g` of `S_ℂ` at the group-like element corresponding to `pq : ℤ × ℤ` under
 `characterLatticeEquiv.symm` equals the value of `characterGroup R (.ofAdd pq)` at the
 corresponding point `baseChangeComplexPointsMulEquiv R g : S(R)`, coerced from `Rˣ` to `R`. -/
-@[simp]
+@[simp↓]
 theorem ofConv_characterLatticeEquiv_symm (pq : ℤ × ℤ)
     (g : WithConv (baseChangeComplex →ₐ[ℂ] R)) :
     g.ofConv ((characterLatticeEquiv.symm pq).toMul : baseChangeComplex) =

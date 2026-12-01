@@ -16,7 +16,8 @@ bialgebras as bialgebra morphisms, and records their action on pure tensors. The
 obtained by applying the counit to the other tensor factor.
 
 Tensor products of bialgebra maps commute with the inclusions, and compose to the identity exactly
-when both factors do, which is the input for transporting isomorphisms along tensor products.
+when both factors do, which is the input for transporting isomorphisms along tensor products
+(`TauCeti.Bialgebra.TensorProduct.congr`).
 
 Scalar extension also commutes with tensor products of bialgebras. The resulting bialgebra
 equivalence upgrades `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv` and records its
@@ -156,6 +157,46 @@ theorem map_comp_map_eq_id_iff {A B C D : Type*} [Semiring A] [Semiring B] [Semi
     _root_.Bialgebra.TensorProduct.map_toAlgHom, ← Algebra.TensorProduct.map_comp,
     ← BialgHom.comp_toAlgHom, ← BialgHom.comp_toAlgHom, hφ, hψ]
   simp only [BialgHom.id_toAlgHom, Algebra.TensorProduct.map_id]
+
+/-- Tensor product of two bialgebra equivalences. -/
+noncomputable def congr {S A B C D : Type*} [CommSemiring S] [Semiring A] [Semiring B]
+    [Semiring C] [Semiring D] [_root_.Bialgebra S A] [_root_.Bialgebra R B] [Algebra R A]
+    [Algebra R S] [IsScalarTower R S A] [_root_.Bialgebra S C] [_root_.Bialgebra R D] [Algebra R C]
+    [IsScalarTower R S C] (e₁ : A ≃ₐc[S] C) (e₂ : B ≃ₐc[R] D) :
+    A ⊗[R] B ≃ₐc[S] C ⊗[R] D :=
+  BialgEquiv.ofBialgHom
+    (_root_.Bialgebra.TensorProduct.map (e₁ : A →ₐc[S] C) (e₂ : B →ₐc[R] D))
+    (_root_.Bialgebra.TensorProduct.map (e₁.symm : C →ₐc[S] A) (e₂.symm : D →ₐc[R] B))
+    (BialgHom.coe_toAlgHom_injective <| by
+      rw [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
+        _root_.Bialgebra.TensorProduct.map_toAlgHom, ← Algebra.TensorProduct.map_comp,
+        ← BialgHom.comp_toAlgHom, ← BialgHom.comp_toAlgHom, e₁.comp_symm, e₂.comp_symm]
+      simp only [BialgHom.id_toAlgHom, Algebra.TensorProduct.map_id])
+    (BialgHom.coe_toAlgHom_injective <| by
+      rw [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
+        _root_.Bialgebra.TensorProduct.map_toAlgHom, ← Algebra.TensorProduct.map_comp,
+        ← BialgHom.comp_toAlgHom, ← BialgHom.comp_toAlgHom, e₁.symm_comp, e₂.symm_comp]
+      simp only [BialgHom.id_toAlgHom, Algebra.TensorProduct.map_id])
+
+/-- On a pure tensor, `congr e₁ e₂` applies `e₁` and `e₂` factorwise. -/
+@[simp]
+theorem congr_tmul {S A B C D : Type*} [CommSemiring S] [Semiring A] [Semiring B] [Semiring C]
+    [Semiring D] [_root_.Bialgebra S A] [_root_.Bialgebra R B] [Algebra R A] [Algebra R S]
+    [IsScalarTower R S A] [_root_.Bialgebra S C] [_root_.Bialgebra R D] [Algebra R C]
+    [IsScalarTower R S C] (e₁ : A ≃ₐc[S] C) (e₂ : B ≃ₐc[R] D) (x : A) (y : B) :
+    congr e₁ e₂ (x ⊗ₜ[R] y) = e₁ x ⊗ₜ[R] e₂ y := by
+  rw [congr, ← BialgEquiv.coe_toBialgHom, BialgEquiv.coe_ofBialgHom]
+  exact _root_.Bialgebra.TensorProduct.map_tmul _ _ x y
+
+/-- On a pure tensor, the inverse of `congr e₁ e₂` applies `e₁.symm` and `e₂.symm` factorwise. -/
+@[simp]
+theorem congr_symm_tmul {S A B C D : Type*} [CommSemiring S] [Semiring A] [Semiring B] [Semiring C]
+    [Semiring D] [_root_.Bialgebra S A] [_root_.Bialgebra R B] [Algebra R A] [Algebra R S]
+    [IsScalarTower R S A] [_root_.Bialgebra S C] [_root_.Bialgebra R D] [Algebra R C]
+    [IsScalarTower R S C] (e₁ : A ≃ₐc[S] C) (e₂ : B ≃ₐc[R] D) (x : C) (y : D) :
+    (congr e₁ e₂).symm (x ⊗ₜ[R] y) = e₁.symm x ⊗ₜ[R] e₂.symm y := by
+  rw [congr, BialgEquiv.ofBialgHom_symm, ← BialgEquiv.coe_toBialgHom, BialgEquiv.coe_ofBialgHom]
+  exact _root_.Bialgebra.TensorProduct.map_tmul _ _ x y
 
 section BaseChange
 
