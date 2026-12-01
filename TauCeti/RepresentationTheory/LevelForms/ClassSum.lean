@@ -52,30 +52,21 @@ def levelFormsValueCoord (ρ : Representation R Jᵐᵒᵖ M) (Γ : Subgroup G)
 
 end Coordinates
 
-/-- The unweighted class sum has the rational Gram matrix obtained by repeating the
-coefficient Gram matrix once per class. In particular, at free levels this gives the Gram
-matrix for the class-sum product. The rational matrix is positive definite after casting to
-`ℂ`, with no assumption on the choice of representatives for the displayed identity. -/
-theorem levelForms_classSum_rationalGram {M : Type*} [SeminormedAddCommGroup M]
-    [InnerProductSpace ℂ M] (ρ : Representation ℂ Jᵐᵒᵖ M) (Γ : Subgroup G)
+/-- The unweighted class sum has the Gram matrix obtained by repeating the coefficient
+Gram matrix once per class. This identity does not require the coefficient Gram matrix to
+be positive definite on the entire coordinate space. -/
+theorem levelForms_classSum_eq_dotProduct {𝕜 M : Type*} [RCLike 𝕜] [SeminormedAddCommGroup M]
+    [InnerProductSpace 𝕜 M] (ρ : Representation 𝕜 Jᵐᵒᵖ M) (Γ : Subgroup G)
     [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
     [DecidableEq (DoubleCoset.Quotient (Γ : Set G) J)] [Fintype ι]
-    (c : DoubleCoset.Quotient (Γ : Set G) J → G) (e : M →ₗ[ℂ] (ι → ℂ))
-    (Q : Matrix ι ι ℚ) (hQ : (Q.map (algebraMap ℚ ℂ)).PosDef)
-    (hinner : ∀ x y : M, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y)) :
+    (c : DoubleCoset.Quotient (Γ : Set G) J → G) (e : M →ₗ[𝕜] (ι → 𝕜))
+    (Q : Matrix ι ι 𝕜)
+    (hinner : ∀ x y : M, ⟪x, y⟫_𝕜 = star (e x) ⬝ᵥ (Q *ᵥ e y)) (f g : ρ.levelForms Γ) :
     let C := DoubleCoset.Quotient (Γ : Set G) J
-    let A := (((1 : Matrix C C ℚ) ⊗ₖ Q).map (algebraMap ℚ ℂ))
     let coord := ρ.levelFormsValueCoord Γ c e
-    A.PosDef ∧ ∀ f g : ρ.levelForms Γ,
-      ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_ℂ = star (coord f) ⬝ᵥ (A *ᵥ coord g) := by
+    ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_𝕜 =
+      star (coord f) ⬝ᵥ (((1 : Matrix C C 𝕜) ⊗ₖ Q) *ᵥ coord g) := by
   dsimp only
-  let C := DoubleCoset.Quotient (Γ : Set G) J
-  have hmap : ((1 : Matrix C C ℚ) ⊗ₖ Q).map (algebraMap ℚ ℂ) =
-      (1 : Matrix C C ℂ) ⊗ₖ Q.map (algebraMap ℚ ℂ) := by
-    ext ⟨q, i⟩ ⟨r, j⟩
-    by_cases h : q = r <;> simp [h]
-  rw [hmap]
-  refine ⟨hQ.one_kronecker, fun f g ↦ ?_⟩
   rw [Matrix.star_dotProduct_one_kronecker_mulVec]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simpa only [levelFormsValueCoord_apply] using hinner ((f : G → M) (c q)) ((g : G → M) (c q))
