@@ -482,6 +482,31 @@ theorem ae_translateLp_eq_zero_of_lt_neg_sub {S : Type*} [NormedAddCommGroup S]
   rw [h₁]
   exact h₂ (by rw [Prod.fst_add]; linarith)
 
+/-- If the sections `ι σ` vanish for `s > T` and the sections `ι' σ'` for `s > T'`, then the sums
+`(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s > max T T'`. -/
+theorem ae_coprod_apply_eq_zero_of_max_lt {S S' : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
+    [NormedAddCommGroup S'] [NormedSpace ℝ S'] {ι : S →L[ℝ] Lp W p stripMeasure}
+    {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, T' < z.1 → ι' σ z = 0) (σ : S × S') :
+    ∀ᵐ z ∂stripMeasure, max T T' < z.1 → ι.coprod ι' σ z = 0 := by
+  filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
+  rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply, h ((le_max_left T T').trans_lt hz),
+    h' ((le_max_right T T').trans_lt hz), add_zero]
+
+/-- If the sections `ι σ` vanish for `s < -T` and the sections `ι' σ'` for `s < -T'`, then the
+sums `(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s < -max T T'`. -/
+theorem ae_coprod_apply_eq_zero_of_lt_neg_max {S S' : Type*} [NormedAddCommGroup S]
+    [NormedSpace ℝ S] [NormedAddCommGroup S'] [NormedSpace ℝ S']
+    {ι : S →L[ℝ] Lp W p stripMeasure} {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T' → ι' σ z = 0) (σ : S × S') :
+    ∀ᵐ z ∂stripMeasure, z.1 < -max T T' → ι.coprod ι' σ z = 0 := by
+  filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
+  rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply,
+    h (hz.trans_le (neg_le_neg (le_max_left T T'))),
+    h' (hz.trans_le (neg_le_neg (le_max_right T T'))), add_zero]
+
 /-! ### Cut-offs beyond the neck -/
 
 /-- Translating the cut-off of an `Lᵖ` class to `A` by `a` is cutting off its translate to the set

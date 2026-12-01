@@ -11,7 +11,13 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
+import TauCeti.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import TauCeti.Topology.Homotopy.GenLoop.Contractible
+import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Path.Extend.Basic
+import TauCeti.Topology.Path.Map
+import TauCeti.Topology.PathSpace.Loop
 import TauCeti.Topology.PathSpace.Prepend
 
 /-!
@@ -55,6 +61,21 @@ reparametrization `Path.conjLoopReflPath γ₁` ends it at `γ₁`. Its class is
 already a homotopy of loops at `x`, `F.loopPath`, and `F.conjLoopHom` is its class up to these
 identifications (`ContinuousMap.HomotopyWith.conjLoopHom_of_forall_eq`).
 
+Conjugating by a concatenated path `p.trans q` and conjugating by `p` and then by `q` differ by a
+fixed reparametrization of `I`, so the two conjugations are homotopic, and the trace of the
+homotopy at a loop `ℓ` is a path of loops `Path.conjLoopTransPath p q ℓ`, natural in `ℓ`
+(`Path.mk_conjLoopTransPath_comp_map`). At the constant loop it carries the contraction of the
+conjugate by `p.trans q` to the contraction of the conjugate by `p` conjugated by `q`, followed by
+the contraction of the conjugate by `q`
+(`Path.mk_conjLoopTransPath_comp_map_conjLoopContraction`). This is an equality of classes of paths
+of loops, and it is proved in a universal case: every loop involved runs along `p.trans q`,
+so it is the image, under the extension `ℝ → X` of `p.trans q`, of the same construction for the
+two halves of the segment `[0, 1]` of `ℝ`, whose loop space is contractible.
+For a free homotopy of loops `F` followed by a path `p` from the end of its seam, the reverse of
+`F.conjLoopHom` conjugated by `p` and the reverse of `Path.conjLoopTransPath` give the based
+homotopy `F.conjLoopTransHom p` from `p.conjLoop γ₁` to the conjugate of `γ₀` along the
+concatenated path `F.basepointPath.trans p`.
+
 ## Main definitions
 
 * `Path.conjLoop p : C(Ω X x, Ω X y)`: conjugation of loops by `p`.
@@ -66,6 +87,10 @@ identifications (`ContinuousMap.HomotopyWith.conjLoopHom_of_forall_eq`).
   `ContinuousMap.HomotopyWith.conjLoopHom F`: the seam of a free homotopy of loops `F`, the path
   of loops obtained by conjugating `F` along its seam, and the class of the based homotopy of
   loops it gives.
+* `Path.conjLoopTransPath p q ℓ`: the reparametrization from the conjugate of `ℓ` by `p.trans q`
+  to its conjugate by `p` and then `q`.
+* `ContinuousMap.HomotopyWith.conjLoopTransHom F p`: the based homotopy class of a free homotopy
+  of loops followed by a path.
 
 ## Main results
 
@@ -75,6 +100,9 @@ identifications (`ContinuousMap.HomotopyWith.conjLoopHom_of_forall_eq`).
 * `HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_loopSpaceTransport`: conjugation transport is
   base-point change of `π₂` along `p`.
 * `Path.mk_conjLoopReflPath_comp_map`: the reparametrization by the constant path is natural.
+* `Path.mk_conjLoopTransPath_comp_map`: the reparametrization `Path.conjLoopTransPath` is natural.
+* `Path.mk_conjLoopTransPath_comp_map_conjLoopContraction`: at the constant loop, it compares the
+  contraction for `p.trans q` with those for `p` and `q`.
 * `ContinuousMap.HomotopyWith.conjLoopHom_of_forall_eq`: for a free homotopy of loops whose
   seam is constant, the conjugated homotopy is the homotopy of loops itself, up to the
   identification of the seam with `Path.refl x` and the reparametrization
@@ -519,5 +547,256 @@ theorem conjLoopHom_of_forall_eq (h : ∀ s, F (s, 0) = x) :
   exact hR
 
 end Based
+
+end ContinuousMap.HomotopyWith
+
+/-! ### Conjugation by a concatenated path -/
+
+namespace Path
+
+variable {X : Type*} [TopologicalSpace X] {x y z : X}
+
+/-- The segment of `I` from `a` to `b`. -/
+private def segI (a b : I) : Path a b where
+  toFun := Set.Icc.convexComb a b
+  continuous_toFun := by fun_prop
+  source' := Set.Icc.convexComb_zero a b
+  target' := Set.Icc.convexComb_one a b
+
+private theorem coe_segI_apply (a b u : I) : ((segI a b u : I) : ℝ) = (1 - u) * a + u * b := by
+  rw [segI, Path.coe_mk_mk, Set.Icc.coe_convexComb]
+
+/-- The reparametrization of `I` carrying `(p ⬝ q)⁻¹ ⬝ (ℓ ⬝ (p ⬝ q))` to
+`q⁻¹ ⬝ ((p⁻¹ ⬝ (ℓ ⬝ p)) ⬝ q)`: it is piecewise linear, and sends the five pieces of the second loop,
+of lengths `1/2, 1/8, 1/16, 1/16, 1/4`, onto the five pieces of the first, of lengths
+`1/4, 1/4, 1/4, 1/8, 1/8`. -/
+private def conjTransReparam : Path (0 : I) 1 :=
+  (segI 0 ⟨1 / 4, by norm_num, by norm_num⟩).trans
+    (((segI _ ⟨1 / 2, by norm_num, by norm_num⟩).trans
+      ((segI _ ⟨3 / 4, by norm_num, by norm_num⟩).trans
+        (segI _ ⟨7 / 8, by norm_num, by norm_num⟩))).trans (segI _ 1))
+
+/-- Conjugating by `p` and then by `q` reparametrizes conjugation by `p.trans q`. -/
+private theorem conjLoop_conjLoop_eq_reparam (p : Path x y) (q : Path y z) (ℓ : Ω X x) :
+    q.conjLoop (p.conjLoop ℓ) = ((p.trans q).conjLoop ℓ).reparam conjTransReparam
+      conjTransReparam.continuous conjTransReparam.source conjTransReparam.target := by
+  set Ψ := (p.trans q).conjLoop ℓ with hΨ
+  have hΨt : ∀ t, Ψ t = ((q.symm.trans p.symm).trans (ℓ.trans (p.trans q))) t := by
+    intro t
+    rw [hΨ, conjLoop_apply, trans_symm]
+  -- each piece of the conjugate by `p` and then `q` is `Ψ` along one segment of `I`
+  have key : ∀ (a b : I) {w w' : X} (γ : Path w w'),
+      (∀ u v : I, ((v : ℝ) = (1 - u) * a + u * b) → Ψ v = γ u) → ⇑Ψ ∘ ⇑(segI a b) = ⇑γ :=
+    fun a b _ _ γ h => funext fun u => h u _ (coe_segI_apply a b u)
+  ext t
+  refine congrFun (comp_trans_eq_trans_iff.2 ⟨key _ _ _ fun u v hv => ?_,
+    comp_trans_eq_trans_iff.2 ⟨comp_trans_eq_trans_iff.2 ⟨key _ _ _ fun u v hv => ?_,
+      comp_trans_eq_trans_iff.2 ⟨key _ _ _ fun u v hv => ?_, key _ _ _ fun u v hv => ?_⟩⟩,
+      key _ _ _ fun u v hv => ?_⟩⟩).symm t
+  -- on each segment, evaluate `Ψ`; at the breakpoints both sides are an end point of `p` or `q`
+  all_goals
+    have hu₀ := unitInterval.nonneg u
+    have hu₁ := unitInterval.le_one u
+    rw [hΨt]
+    simp only [trans_apply, symm_apply, Function.comp_apply, Set.Icc.coe_zero, Set.Icc.coe_one]
+      at hv ⊢
+    split_ifs <;> (try (exfalso; nlinarith)) <;>
+      (try (congr 1; ext; simp only [coe_symm_eq]; nlinarith))
+  all_goals
+    simp only [← extend_extends', coe_symm_eq]
+    first
+    | rw [extend_of_le_zero _ (by nlinarith), extend_of_le_zero _ (by nlinarith)]
+    | rw [extend_of_le_zero _ (by nlinarith), extend_of_one_le _ (by nlinarith)]
+    | rw [extend_of_one_le _ (by nlinarith), extend_of_le_zero _ (by nlinarith)]
+
+/-- The homotopy from conjugation by `p.trans q` to conjugation by `p` followed by conjugation by
+`q`, which reparametrizes every loop in the same way. -/
+private def conjLoopTransHomotopy (p : Path x y) (q : Path y z) :
+    ContinuousMap.Homotopy (p.trans q).conjLoop (q.conjLoop.comp p.conjLoop) :=
+  ((reparamHomotopy conjTransReparam conjTransReparam.continuous conjTransReparam.source
+    conjTransReparam.target).compContinuousMap (p.trans q).conjLoop).cast
+    (ContinuousMap.id_comp _) (ContinuousMap.ext fun ℓ => (conjLoop_conjLoop_eq_reparam p q ℓ).symm)
+
+/-- The path in `Ω X z` from the conjugate `(p.trans q).conjLoop ℓ` of a loop `ℓ` by a
+concatenated path to its conjugate `q.conjLoop (p.conjLoop ℓ)` by `p` and then by `q`. It is the
+trace at `ℓ` of a homotopy between the two conjugations, which reparametrizes every loop in the
+same way. -/
+def conjLoopTransPath (p : Path x y) (q : Path y z) (ℓ : Ω X x) :
+    Path ((p.trans q).conjLoop ℓ) (q.conjLoop (p.conjLoop ℓ)) :=
+  (conjLoopTransHomotopy p q).evalAt ℓ
+
+private theorem conjLoopTransPath_apply (p : Path x y) (q : Path y z) (ℓ : Ω X x) (s t : I) :
+    conjLoopTransPath p q ℓ s t =
+      ((p.trans q).conjLoop ℓ).extend (σ s * t + s * conjTransReparam t) := by
+  rw [conjLoopTransPath, ContinuousMap.Homotopy.evalAt_apply, conjLoopTransHomotopy,
+    ContinuousMap.Homotopy.cast_apply, ContinuousMap.Homotopy.compContinuousMap_apply]
+  simp [Homotopy.reparam_apply]
+
+/-- **Naturality of the comparison of conjugations**: in the fundamental groupoid of `Ω X z`,
+following `Path.conjLoopTransPath p q ℓ` and then the image of a path class `D` under conjugation
+by `p` and then `q` is the image of `D` under conjugation by `p.trans q` followed by
+`Path.conjLoopTransPath p q ℓ'`. -/
+@[reassoc]
+theorem mk_conjLoopTransPath_comp_map (p : Path x y) (q : Path y z) {ℓ ℓ' : Ω X x}
+    (D : (⟨ℓ⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨ℓ'⟩) :
+    FundamentalGroupoid.fromPath (Homotopic.Quotient.mk (conjLoopTransPath p q ℓ)) ≫
+        (FundamentalGroupoid.map q.conjLoop).map ((FundamentalGroupoid.map p.conjLoop).map D) =
+      (FundamentalGroupoid.map (p.trans q).conjLoop).map D ≫
+        FundamentalGroupoid.fromPath (Homotopic.Quotient.mk (conjLoopTransPath p q ℓ')) := by
+  have h :=
+    (FundamentalGroupoidFunctor.homotopicMapsNatIso (conjLoopTransHomotopy p q)).naturality D
+  rw [FundamentalGroupoid.map_comp_map] at h
+  exact h.symm
+
+section Universal
+
+/-! The comparison of the contractions is proved in a universal case. Every loop involved runs
+along `p.trans q`, so it is the image under `f = (p.trans q).extend : ℝ → X` of the same
+construction for the two halves of the segment `[0, 1]` of `ℝ`, whose loop space is
+simply connected. -/
+
+variable {Y : Type*} [TopologicalSpace Y] {g : Y → X}
+
+private theorem comp_conjLoop_eq {a b : Y} {p' : Path a b} {ℓ' : Ω Y a} {p : Path x y}
+    {ℓ : Ω X x} (hp : g ∘ p' = p) (hℓ : g ∘ ℓ' = ℓ) : g ∘ p'.conjLoop ℓ' = p.conjLoop ℓ := by
+  rw [conjLoop_apply, conjLoop_apply]
+  exact comp_trans_eq_trans_iff.2
+    ⟨funext fun t => congrFun hp (σ t), comp_trans_eq_trans_iff.2 ⟨hℓ, hp⟩⟩
+
+private theorem comp_conjLoopContraction_eq {a b : Y} {p' : Path a b} {p : Path x y}
+    (hp : g ∘ p' = p) (s : I) : g ∘ p'.conjLoopContraction s = p.conjLoopContraction s := by
+  rw [conjLoopContraction_apply, conjLoopContraction_apply]
+  have h : g ∘ (p'.subpath s 1).cast rfl p'.target.symm = (p.subpath s 1).cast rfl p.target.symm :=
+    funext fun u => congrFun hp _
+  exact comp_trans_eq_trans_iff.2 ⟨funext fun t => congrFun h (σ t),
+    comp_trans_eq_trans_iff.2 ⟨funext fun _ => congrFun hp s, h⟩⟩
+
+/-- The first half of the segment `[0, 1]` of `ℝ`. -/
+private def halfPathL : Path (0 : ℝ) (1 / 2) where
+  toFun t := (t : ℝ) / 2
+  continuous_toFun := by fun_prop
+  source' := by simp
+  target' := by simp
+
+/-- The second half of the segment `[0, 1]` of `ℝ`. -/
+private def halfPathR : Path (1 / 2 : ℝ) 1 where
+  toFun t := (1 + t) / 2
+  continuous_toFun := by fun_prop
+  source' := by simp
+  target' := by norm_num
+
+private theorem halfPathL_apply (t : I) : halfPathL t = (t : ℝ) / 2 := rfl
+
+private theorem halfPathR_apply (t : I) : halfPathR t = (1 + t : ℝ) / 2 := rfl
+
+private theorem extend_trans_comp_halfPathL (p : Path x y) (q : Path y z) :
+    (p.trans q).extend ∘ halfPathL = p :=
+  funext fun t => by rw [Function.comp_apply, halfPathL_apply, extend_trans_div_two]
+
+private theorem extend_trans_comp_halfPathR (p : Path x y) (q : Path y z) :
+    (p.trans q).extend ∘ halfPathR = q :=
+  funext fun t => by rw [Function.comp_apply, halfPathR_apply, extend_trans_one_add_div_two]
+
+/-- The comparison of the contractions for paths `p`, `q` that run along the two halves of the
+segment `[0, 1]` under a map `f : ℝ → X`. -/
+private theorem mk_conjLoopTransPath_comp_map_conjLoopContraction_aux (f : C(ℝ, X))
+    (p : Path x y) (q : Path y z) (hp : f ∘ halfPathL = p) (hq : f ∘ halfPathR = q) :
+    FundamentalGroupoid.fromPath (Homotopic.Quotient.mk (conjLoopTransPath p q (refl x))) ≫
+        (FundamentalGroupoid.map q.conjLoop).map
+          (Homotopic.Quotient.mk p.conjLoopContraction) ≫
+          Homotopic.Quotient.mk q.conjLoopContraction =
+      Homotopic.Quotient.mk (p.trans q).conjLoopContraction := by
+  obtain rfl : x = f 0 := by simpa using (congrFun hp 0).symm
+  obtain rfl : y = f (1 / 2) := by simpa using (congrFun hp 1).symm
+  obtain rfl : z = f 1 := by simpa using (congrFun hq 1).symm
+  have : ContractibleSpace (Ω ℝ (1 : ℝ)) :=
+    (GenLoop.homeomorphOfUnique (Fin 1)).symm.contractibleSpace
+  have hpq : f ∘ halfPathL.trans halfPathR = p.trans q := comp_trans_eq_trans_iff.2 ⟨hp, hq⟩
+  have hr : ∀ a : ℝ, f ∘ refl a = refl (f a) := fun _ => rfl
+  set L := f.loopMap (rfl : f 1 = f 1)
+  have hL : ∀ ℓ' : Ω ℝ (1 : ℝ), ⇑(L ℓ') = f ∘ ℓ' :=
+    fun ℓ' => funext (ContinuousMap.loopMap_apply _ _ ℓ')
+  -- each of the four paths of loops is the image of the same path for the halves of `[0, 1]`
+  have hpath : ∀ {ℓ₀ ℓ₁ : Ω X (f 1)} {ℓ₀' ℓ₁' : Ω ℝ (1 : ℝ)} (γ' : Path ℓ₀' ℓ₁')
+      (γ : Path ℓ₀ ℓ₁), (∀ s, f ∘ γ' s = γ s) →
+      FundamentalGroupoid.fromPath (Homotopic.Quotient.mk γ) ≍ L.pathClass ℓ₀' ℓ₁' :=
+    fun γ' γ h => L.fromPath_heq_pathClass γ' γ fun s => (Path.ext ((hL _).trans (h s))).symm
+  have h₁ := hpath (conjLoopTransPath halfPathL halfPathR (refl 0))
+    (conjLoopTransPath p q (refl (f 0))) fun s => funext fun t => by
+      have hmem : ((σ s : ℝ) * t + s * conjTransReparam t) ∈ Set.Icc (0 : ℝ) 1 := by
+        rw [unitInterval.coe_symm_eq]
+        constructor <;> nlinarith [unitInterval.nonneg s, unitInterval.le_one s,
+          unitInterval.nonneg t, unitInterval.le_one t, unitInterval.nonneg (conjTransReparam t),
+          unitInterval.le_one (conjTransReparam t)]
+      rw [Function.comp_apply, conjLoopTransPath_apply, conjLoopTransPath_apply,
+        extend_apply _ hmem, extend_apply _ hmem]
+      exact congrFun (comp_conjLoop_eq hpq (hr 0)) _
+  have h₂ := hpath (halfPathL.conjLoopContraction.map halfPathR.conjLoop.continuous)
+    (p.conjLoopContraction.map q.conjLoop.continuous) fun s =>
+      comp_conjLoop_eq hq (comp_conjLoopContraction_eq hp s)
+  have h₃ := hpath halfPathR.conjLoopContraction q.conjLoopContraction
+    (comp_conjLoopContraction_eq hq)
+  have h₄ := hpath (halfPathL.trans halfPathR).conjLoopContraction
+    (p.trans q).conjLoopContraction (comp_conjLoopContraction_eq hpq)
+  have hobj : ∀ {ℓ : Ω X (f 1)} {ℓ' : Ω ℝ (1 : ℝ)}, f ∘ ℓ' = ℓ →
+      FundamentalGroupoid.mk ℓ = FundamentalGroupoid.mk (L ℓ') :=
+    fun h => congrArg _ (Path.ext (h.symm.trans (hL _).symm))
+  have e : (FundamentalGroupoid.map q.conjLoop).map
+      (Homotopic.Quotient.mk p.conjLoopContraction) = FundamentalGroupoid.fromPath
+        (Homotopic.Quotient.mk (p.conjLoopContraction.map q.conjLoop.continuous)) :=
+    (Homotopic.Quotient.mk_map _ _).symm
+  rw [e]
+  refine eq_of_heq ((L.comp_heq_pathClass ?_ ?_ ?_ h₁
+    (L.comp_heq_pathClass ?_ ?_ ?_ h₂ h₃)).trans h₄.symm)
+  exacts [hobj (comp_conjLoop_eq hpq (hr 0)),
+    hobj (comp_conjLoop_eq hq (comp_conjLoop_eq hp (hr 0))), hobj (hr 1),
+    hobj (comp_conjLoop_eq hq (comp_conjLoop_eq hp (hr 0))), hobj (comp_conjLoop_eq hq (hr _)),
+    hobj (hr 1)]
+
+end Universal
+
+/-- **Conjugation by a concatenated path and the contractions**: in the fundamental groupoid of
+`Ω X z`, the comparison `Path.conjLoopTransPath p q` at the constant loop, followed by the image
+under conjugation by `q` of the contraction `Path.conjLoopContraction p` and by the contraction
+`Path.conjLoopContraction q`, is the contraction `Path.conjLoopContraction (p.trans q)`. -/
+@[reassoc]
+theorem mk_conjLoopTransPath_comp_map_conjLoopContraction (p : Path x y) (q : Path y z) :
+    FundamentalGroupoid.fromPath (Homotopic.Quotient.mk (conjLoopTransPath p q (refl x))) ≫
+        (FundamentalGroupoid.map q.conjLoop).map
+          (Homotopic.Quotient.mk p.conjLoopContraction) ≫
+          Homotopic.Quotient.mk q.conjLoopContraction =
+      Homotopic.Quotient.mk (p.trans q).conjLoopContraction :=
+  mk_conjLoopTransPath_comp_map_conjLoopContraction_aux (p.trans q).extend p q
+    (extend_trans_comp_halfPathL p q) (extend_trans_comp_halfPathR p q)
+
+end Path
+
+namespace ContinuousMap.HomotopyWith
+
+variable {X : Type*} [TopologicalSpace X] {x y z : X} {γ₀ : Ω X x} {γ₁ : Ω X y}
+  (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
+
+/-- The **based homotopy class of a free homotopy of loops followed by a path**: for a free
+homotopy of loops `F` from `γ₀` to `γ₁` and a path `p` from the base point of `γ₁` to `z`, the
+morphism, in the fundamental groupoid of `Ω X z`, from `p.conjLoop γ₁` to the conjugate of `γ₀`
+along the concatenated path `F.basepointPath.trans p`. It is the reverse of `F.conjLoopHom`
+conjugated by `p`, followed by the reverse of the reparametrization
+`Path.conjLoopTransPath F.basepointPath p γ₀`. -/
+def conjLoopTransHom (p : Path y z) :
+    (⟨p.conjLoop γ₁⟩ : FundamentalGroupoid (Ω X z)) ⟶ ⟨(F.basepointPath.trans p).conjLoop γ₀⟩ :=
+  ((inv F.conjLoopHom).map p.conjLoop :
+      (⟨p.conjLoop γ₁⟩ : FundamentalGroupoid (Ω X z)) ⟶
+        ⟨p.conjLoop (F.basepointPath.conjLoop γ₀)⟩) ≫
+    Groupoid.inv (FundamentalGroupoid.fromPath
+      (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath F.basepointPath p γ₀)))
+
+theorem conjLoopTransHom_def (p : Path y z) :
+    F.conjLoopTransHom p =
+      ((inv F.conjLoopHom).map p.conjLoop :
+          (⟨p.conjLoop γ₁⟩ : FundamentalGroupoid (Ω X z)) ⟶
+            ⟨p.conjLoop (F.basepointPath.conjLoop γ₀)⟩) ≫
+        Groupoid.inv (FundamentalGroupoid.fromPath
+          (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath F.basepointPath p γ₀))) :=
+  (rfl)
 
 end ContinuousMap.HomotopyWith

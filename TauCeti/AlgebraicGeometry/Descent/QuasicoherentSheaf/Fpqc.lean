@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.IsStack
 
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Affine
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Zariski
@@ -28,6 +29,8 @@ modules.
 
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isStack_fpqcTopology`: the stack property
   for quasi-coherent modules in the fpqc topology.
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isStack_fppfTopology`: the stack property
+  in the coarser fppf topology.
 
 ## References
 
@@ -55,5 +58,11 @@ instance qcohPseudofunctor_isStack_fpqcTopology :
   have := hs
   rw [← Presieve.ofArrows_pUnit.{0}, Pseudofunctor.isStackFor_ofArrows_iff]
   exact isEquivalence_toDescentData_specMap f
+
+/-- Quasi-coherent modules satisfy effective descent for the fppf topology, which is coarser than
+the fpqc topology. -/
+instance qcohPseudofunctor_isStack_fppfTopology :
+    qcohPseudofunctor.{u}.IsStack Scheme.fppfTopology :=
+  Pseudofunctor.IsStack.of_le Scheme.fppfTopology_le_fpqcTopology
 
 end TauCeti.AlgebraicGeometry.Descent
