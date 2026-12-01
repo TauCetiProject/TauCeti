@@ -562,17 +562,11 @@ theorem eventually_rel_chargeMultiset [LocallyPathConnectedSpace P] (hZ : IsClos
     (hε : 0 < ε) :
     ∀ᶠ w in l, ((A.chargeMultiset (u.curry w₀)).map ((↑) : 𝔻 → ℂ)).Rel
       (fun a b ↦ ‖a - b‖ < ε) ((A.chargeMultiset (u.curry w)).map ((↑) : 𝔻 → ℂ)) := by
-  obtain ⟨δ, hδ, h⟩ := (A.monic_chargePolynomial (u.curry w₀)).exists_rel_roots_norm_sub_lt hε
-  have hcoeff : ∀ᶠ w in l, ∀ i ∈ Finset.range (A.chargePolynomial (u.curry w₀)).natDegree,
-      ‖(A.chargePolynomial (u.curry w)).coeff i - (A.chargePolynomial (u.curry w₀)).coeff i‖ <
-        δ :=
-    (Finset.eventually_all _).2 fun i _ ↦ by
-      simpa only [dist_eq_norm] using Metric.tendsto_nhds.1
-        (A.tendsto_coeff_chargePolynomial u hZ hK hKZ h₀ hl hfin hpos i) δ hδ
-  filter_upwards [A.eventually_natDegree_chargePolynomial_eq u hZ hK hKZ h₀ hl hfin hpos, hcoeff]
-    with w hw hwc
   simpa only [roots_chargePolynomial] using
-    h _ (A.monic_chargePolynomial _) hw fun i hi ↦ hwc i (Finset.mem_range.2 hi)
+    (A.monic_chargePolynomial (u.curry w₀)).eventually_rel_roots_norm_sub_lt
+      (.of_forall fun w ↦ A.monic_chargePolynomial (u.curry w))
+      (A.eventually_natDegree_chargePolynomial_eq u hZ hK hKZ h₀ hl hfin hpos)
+      (fun i _ ↦ A.tendsto_coeff_chargePolynomial u hZ hK hKZ h₀ hl hfin hpos i) hε
 
 /-- **Continuity of the charge polynomials on a set of leaves.** Let `u` be a continuous family of
 discs over a locally path connected parameter space, and `S` a set of parameters such that the
