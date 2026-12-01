@@ -239,7 +239,8 @@ theorem units_map_cobarScaling_universalChange_u (n : ℕ) :
     Units.map (cobarScaling (n + 1)).toMonoidHom (universalChange (cobarRing n)).u =
       Units.map (C (R := cobarRing (n + 1))).toMonoidHom (universalChange (cobarRing n)).u := by
   have h := congrArg VariableChange.u (map_cobarScaling_universalChange n)
-  rw [conj_scaling_apply] at h
+  rw [conj_scaling_apply, VariableChange.map_u, VariableChange.map_u] at h
+  rw [RingHom.toMonoidHom_eq_coe, RingHom.toMonoidHom_eq_coe]
   exact h
 
 /-- The coaction fixes the scaling coordinate `u` of the last arrow. -/
