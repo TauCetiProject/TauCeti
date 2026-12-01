@@ -33,6 +33,8 @@ file records its norm and direction, and how it moves under a translation of the
 * A point of `S` outside the truncation `S_{T+1}` lies beyond the height `T` of an input end or of
   the output end recentred at `c`
   (`exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation`).
+* `TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add`: a map vanishing on
+  the output end recentred at `c` beyond some height vanishes there with its derivative.
 -/
 
 public section
@@ -159,5 +161,26 @@ theorem exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_
     rw [← hzζ, positiveEndChart_positiveEndCoord inf
       (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) inf)]
   · exact .inl ⟨q, hqi, by linarith⟩
+
+/-- If a map vanishes at `z + (c, 0)` for every `z` beyond the height `R₀` of the output end, it
+vanishes with its derivative at `z + (c, 0)` for every `z` strictly beyond the heights `R₀` and `0`
+of the output end. This is the counterpart, for the output end recentred at `c`, of
+`TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord`. -/
+theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {d : ℝ × ℝ → V} {c R₀ : ℝ}
+    (hd₀ : ∀ z : ℝ × ℝ, R₀ ≤ (positiveEndCoord inf z).1 → d (z + (c, 0)) = 0) {z : ℝ × ℝ}
+    (hz : 0 < (positiveEndCoord inf z).1) (hR : R₀ < (positiveEndCoord inf z).1) :
+    d (z + (c, 0)) = 0 ∧ fderiv ℝ d (z + (c, 0)) = 0 := by
+  -- Near `z` the translate `d (· + (c, 0))` vanishes, so `d` vanishes near `z + (c, 0)`.
+  have hev : ∀ᶠ w in nhds z, R₀ < (positiveEndCoord inf w).1 :=
+    (contDiffAt_fst_positiveEndCoord_of_mem inf (n := 0)
+      (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz)).continuousAt.eventually
+        (lt_mem_nhds hR)
+  have hsub : Filter.Tendsto (fun w ↦ w - ((c, 0) : ℝ × ℝ)) (nhds (z + (c, 0))) (nhds z) :=
+    (continuous_sub_right ((c, 0) : ℝ × ℝ)).tendsto' _ _ (add_sub_cancel_right z _)
+  have hd : d =ᶠ[nhds (z + (c, 0))] 0 := by
+    filter_upwards [hsub.eventually hev] with w hw
+    simpa using hd₀ _ hw.le
+  exact ⟨hd.eq_of_nhds, by rw [hd.fderiv_eq]; simp⟩
 
 end TauCeti.Floer

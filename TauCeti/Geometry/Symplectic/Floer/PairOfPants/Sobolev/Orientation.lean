@@ -375,7 +375,7 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
       movedAlmostComplex J d (μ, z) = J (μ, z) ∧ movedHamiltonian Ks d (μ, z) = Ks (μ, z) ∧
         movedTimeHamiltonian ω Kt d (μ, z) = Kt (μ, z) := by
     obtain ⟨hd₂, hd₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord
-      (d := fun w ↦ d (μ, w)) (q := q) (hd₀ μ hμ) hz
+      (d := fun w ↦ d (μ, w)) (hd₀ μ hμ q) hz
       (by linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)])
     refine ⟨funext fun y ↦ ?_, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
       simp [movedAlmostComplex, movedHamiltonian, movedTimeHamiltonian, hd₁, hd₂]
