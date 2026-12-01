@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RegularDual
 public import TauCeti.RingTheory.MatlisDuality.Nakayama
 
 import TauCeti.Algebra.Category.FGModuleCat.Projective
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
 # The Nakayama equivalence for Artin algebras
@@ -50,7 +51,7 @@ noncomputable section
 open CategoryTheory Opposite
 open scoped ModuleCat.Algebra
 
-universe u v w z
+universe u v w z t
 
 namespace TauCeti.IsInjectiveEnvelope
 
@@ -71,6 +72,12 @@ private instance : (nakayamaAux.{u, v, w, z} R A E).Additive := by
   unfold nakayamaAux
   infer_instance
 
+/-- A projective object of `FGModuleCat A` has a projective underlying module. -/
+private instance [Small.{t} A] (P : (isProjective (FGModuleCat.{t} A)).FullSubcategory) :
+    Module.Projective A P.obj :=
+  have : Projective P.obj := P.property
+  FGModuleCat.moduleProjective_of_projective P.obj
+
 /-- The value of `nakayamaAux` at `P` is `D_R (Hom_A(P, A))`, where `R` acts on the regular dual
 through its action on linear maps. -/
 private def nakayamaAuxObjEquiv
@@ -83,8 +90,6 @@ include hi in
 private theorem isFG_nakayamaAux_obj
     (P : (isProjective (FGModuleCat.{max v w z} A)).FullSubcategory) :
     ModuleCat.isFG A ((nakayamaAux.{u, v, w, z} R A E).obj P) := by
-  have : Projective P.obj := P.property
-  have := FGModuleCat.moduleProjective_of_projective P.obj
   have := hi.finite_matlisDual_of_finite_op (A := A) (N := Module.Dual A P.obj)
   exact Module.Finite.equiv (nakayamaAuxObjEquiv P).symm
 
@@ -93,8 +98,6 @@ private theorem injective_nakayamaAux_obj
     (P : (isProjective (FGModuleCat.{max v w z} A)).FullSubcategory) :
     isInjective (FGModuleCat.{max v w z} A)
       ⟨(nakayamaAux.{u, v, w, z} R A E).obj P, hi.isFG_nakayamaAux_obj P⟩ := by
-  have : Projective P.obj := P.property
-  have := FGModuleCat.moduleProjective_of_projective P.obj
   have := hi.moduleInjective
   have := hi.finite_matlisDual_of_finite_op (A := A) (N := Module.Dual A P.obj)
   let M := FGModuleCat.of A (MatlisDual R E (Module.Dual A P.obj))
@@ -177,12 +180,10 @@ instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Linear R where
       (algebraMap R A r • (hi.nakayamaFunctor.map g).hom.hom φ)) ψ
     rw [map_smul, algebraMap_smul A, map_smul, LinearMap.smul_apply,
       nakayamaFunctorObjIso_map_apply, ← map_smul, ← LinearMap.comp_smul]
-    rfl
+    rw [ObjectProperty.smul_hom, ObjectProperty.smul_hom, ModuleCat.hom_smul]
 
 instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Faithful where
   map_injective {P Q} g h e := by
-    have : Projective Q.obj := Q.property
-    have := FGModuleCat.moduleProjective_of_projective Q.obj
     apply (isProjective (FGModuleCat A)).ι.map_injective
     apply FGModuleCat.hom_ext
     apply (hi.bijective_mapOp_lcomp P.obj Q.obj).injective
@@ -192,8 +193,6 @@ instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Faithful where
 
 instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Full where
   map_surjective {P Q} g := by
-    have : Projective Q.obj := Q.property
-    have := FGModuleCat.moduleProjective_of_projective Q.obj
     obtain ⟨h, hh : MatlisDual.mapOp (R := R) (E := E) (h.lcomp Aᵐᵒᵖ A) = _⟩ :=
       (hi.bijective_mapOp_lcomp P.obj Q.obj).surjective
         ((hi.nakayamaFunctorObjIso P).inv ≫ g.hom.hom ≫ (hi.nakayamaFunctorObjIso Q).hom).hom
