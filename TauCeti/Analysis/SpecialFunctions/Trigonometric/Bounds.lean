@@ -25,7 +25,8 @@ positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` f
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
-(`TauCeti.exists_abs_sub_int_lt_of_cos_lt`).
+(`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `u ∈ [0, π / 2]`, the cotangent obeys the
+elementary lower bound `1 / u - u / 2 ≤ Real.cot u` (`TauCeti.one_div_sub_div_two_le_cot`).
 
 For angles `α, β > 0` and `γ ≥ 0` with
 `α + β + γ < π`, the quotient `(cos α cos β + cos γ) / (sin α sin β)` is greater than `1`; by the
@@ -272,6 +273,22 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
   refine ⟨cosh d, exp d, hK, Real.one_lt_exp_iff.2 hd, ?_⟩
   rw [cosh_eq, exp_neg]
   field_simp
+
+/-- On `[0, π / 2]`, `1 / u - u / 2 ≤ Real.cot u` (holding at `0` via junk values `0 ≤ 0`). -/
+theorem one_div_sub_div_two_le_cot {u : ℝ} (hu0 : 0 ≤ u) (hupi : u ≤ π / 2) :
+    1 / u - u / 2 ≤ cot u := by
+  rcases eq_or_lt_of_le hu0 with rfl | hu0
+  · simp [cot_eq_cos_div_sin]
+  have hsin_pos : 0 < sin u := sin_pos_of_pos_of_lt_pi hu0 (hupi.trans_lt (half_lt_self pi_pos))
+  have hcos_nonneg : 0 ≤ cos u := cos_nonneg_of_mem_Icc ⟨by linarith [pi_pos], hupi⟩
+  rw [cot_eq_cos_div_sin, show 1 / u - u / 2 = (1 - u ^ 2 / 2) / u by field_simp]
+  rcases le_total (1 - u ^ 2 / 2) 0 with hneg | hnonneg
+  · exact (div_nonpos_of_nonpos_of_nonneg hneg hu0.le).trans (div_nonneg hcos_nonneg hsin_pos.le)
+  · calc (1 - u ^ 2 / 2) / u
+        ≤ (1 - u ^ 2 / 2) / sin u :=
+          div_le_div_of_nonneg_left hnonneg hsin_pos (sin_le hu0.le)
+      _ ≤ cos u / sin u :=
+          div_le_div_of_nonneg_right one_sub_sq_div_two_le_cos hsin_pos.le
 
 end TauCeti
 

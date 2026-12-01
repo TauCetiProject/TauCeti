@@ -26,6 +26,7 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 * `TauCeti.image_one_sub_cos_div_one_add_cos_Ioo`: it maps `(0, π)` onto `(0, ∞)`.
 * `TauCeti.sqrt_one_sub_sin_div_sqrt_one_add_sin`: where `cos θ ≥ 0`,
   `√(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ)`.
+* `TauCeti.sin_two_mul_div_one_sub_cos_two_mul`: `sin (2 * u) / (1 - cos (2 * u)) = cot u`.
 -/
 
 public section
@@ -96,5 +97,17 @@ theorem sqrt_one_sub_sin_div_sqrt_one_add_sin {θ : ℝ} (hc0 : 0 ≤ cos θ) :
       nlinarith [sin_sq_add_cos_sq θ], sqrt_sq hc0]
   have hpos : 0 < 1 + sin θ := by linarith
   rw [hc, div_eq_div_iff (sqrt_pos.2 hpos).ne' hpos.ne', mul_assoc, mul_self_sqrt hpos.le]
+
+/-- The half-angle cotangent identity `sin (2 * u) / (1 - cos (2 * u)) = cot u`, holding for all
+`u : ℝ` (including `sin u = 0`, where both sides vanish). -/
+theorem sin_two_mul_div_one_sub_cos_two_mul (u : ℝ) :
+    sin (2 * u) / (1 - cos (2 * u)) = cot u := by
+  rw [sin_two_mul, cos_two_mul', cot_eq_cos_div_sin]
+  have h1cos : 1 - (cos u ^ 2 - sin u ^ 2) = 2 * sin u ^ 2 := by
+    linarith [sin_sq_add_cos_sq u]
+  rw [h1cos]
+  by_cases hsu : sin u = 0
+  · simp [hsu]
+  · field_simp
 
 end TauCeti

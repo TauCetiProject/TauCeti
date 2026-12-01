@@ -83,6 +83,8 @@ At the stretched-exponential scale `a = x · exp (x ^ ε)`, the logarithm `log (
   and `log r ≥ 1`.
 * `Real.log_two_mul_mul_exp_rpow_le`: `log (2 x exp (x ^ ε)) ≤ 3 x ^ (1 + ε)` for `x ≥ 1` and
   `ε ≥ 0`.
+* `TauCeti.log_two_mul_add_one_div_two_le_sum_inv`: lower bound
+  `log (2 * n + 1) / 2 ≤ ∑ i < n, 1 / (2 * i + 1)` on the odd harmonic sum.
 -/
 
 public section
@@ -313,6 +315,32 @@ theorem log_log_two_le : log (log 2) ≤ -0.366512 := by
   have hb := exp_bound' (x := (0.366512 : ℝ)) (by norm_num) (by norm_num) (n := 8) (by decide)
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial] at hb
   norm_num at hb
+  linarith
+
+/-- Lower bound on the odd harmonic sum:
+`log (2 * n + 1) / 2 ≤ ∑ i ∈ Finset.range n, 1 / (2 * i + 1)`. -/
+theorem log_two_mul_add_one_div_two_le_sum_inv (n : ℕ) :
+    log (2 * n + 1) / 2 ≤ ∑ i ∈ Finset.range n, (1 : ℝ) / (2 * i + 1) := by
+  have hterm (i : ℕ) :
+      log (2 * ((i + 1 : ℕ) : ℝ) + 1) - log (2 * (i : ℝ) + 1) ≤ 2 / (2 * (i : ℝ) + 1) := by
+    have h1 : (0 : ℝ) < 2 * (i : ℝ) + 1 := by positivity
+    have h2 : (0 : ℝ) < 2 * ((i + 1 : ℕ) : ℝ) + 1 := by positivity
+    rw [← log_div h2.ne' h1.ne']
+    refine (log_le_sub_one_of_pos (div_pos h2 h1)).trans_eq ?_
+    push_cast
+    field_simp
+    ring
+  have htele : log (2 * (n : ℝ) + 1) ≤ 2 * ∑ i ∈ Finset.range n, (1 : ℝ) / (2 * i + 1) := by
+    calc log (2 * (n : ℝ) + 1)
+        = log (2 * (n : ℝ) + 1) - log (2 * ((0 : ℕ) : ℝ) + 1) := by simp
+      _ = ∑ i ∈ Finset.range n,
+            (log (2 * ((i + 1 : ℕ) : ℝ) + 1) - log (2 * (i : ℝ) + 1)) :=
+          (Finset.sum_range_sub (fun k ↦ log (2 * (k : ℝ) + 1)) n).symm
+      _ ≤ ∑ i ∈ Finset.range n, (2 / (2 * (i : ℝ) + 1)) :=
+          Finset.sum_le_sum fun i _ ↦ hterm i
+      _ = 2 * ∑ i ∈ Finset.range n, (1 : ℝ) / (2 * i + 1) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun i _ ↦ by ring
   linarith
 
 end TauCeti

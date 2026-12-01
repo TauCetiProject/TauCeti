@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Cast.Commute
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -18,7 +21,8 @@ import Mathlib.Tactic.Ring
 
 The factorial quotient formula for a binomial coefficient gives identities between products of
 inverse factorials in a characteristic-zero division semiring. These are the scalar identities
-used in the multiplication and binomial formulas for divided powers.
+used in the multiplication and binomial formulas for divided powers, as well as the sum of
+complementary inverse factorial products `∑_{i ≤ n} (i!)⁻¹ ((n - i)!)⁻¹ = (n!)⁻¹ * 2 ^ n`.
 
 In any ring, `Nat.cast_choose_mul_sub` casts the recurrence `Nat.choose_succ_right_eq` with the
 subtraction `n - k` taken in the ring.
@@ -91,6 +95,21 @@ theorem inv_factorial_mul_choose (n i j : ℕ) (hij : i + j = n) :
   subst n
   rw [(commute_cast _ (choose (i + j) i)).eq]
   exact (inv_factorial_mul_inv_factorial i j).symm
+
+/-- The sum of products of complementary inverse factorials:
+`∑ i ≤ n, (i!)⁻¹ * ((n - i)!)⁻¹ = (n!)⁻¹ * 2 ^ n`. -/
+theorem sum_range_inv_factorial_mul_inv_factorial (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), (i.factorial : K)⁻¹ * ((n - i).factorial : K)⁻¹ =
+      (n.factorial : K)⁻¹ * 2 ^ n := by
+  calc ∑ i ∈ Finset.range (n + 1), (i.factorial : K)⁻¹ * ((n - i).factorial : K)⁻¹
+      = ∑ i ∈ Finset.range (n + 1), (n.factorial : K)⁻¹ * (n.choose i : K) := by
+        refine Finset.sum_congr rfl fun i hi ↦ ?_
+        exact (inv_factorial_mul_choose n i (n - i)
+          (Nat.add_sub_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)))).symm
+    _ = (n.factorial : K)⁻¹ * ∑ i ∈ Finset.range (n + 1), (n.choose i : K) :=
+        (Finset.mul_sum ..).symm
+    _ = (n.factorial : K)⁻¹ * 2 ^ n := by
+        rw [← Nat.cast_sum, sum_range_choose, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- The binomial ratio `C(n + 1, k + 1) / C(n, k) = (n + 1) / (k + 1)` for `k ≤ n`. -/
 theorem cast_choose_add_one_div_cast_choose {n k : ℕ} (hk : k ≤ n) :

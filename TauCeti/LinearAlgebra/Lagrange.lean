@@ -6,20 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
-# Lagrange residue sums and derivative signs of nodal polynomials
+# Lagrange residue sums, derivative signs, and basis identities
 
 For a finite family of distinct nodes `x : ι → K`, the nodal polynomial
 `Lagrange.nodal Finset.univ x = ∏ j, (X - C (x j))` is the monic polynomial with simple roots
 `x j`. Its derivative at a node `x i` evaluates to `∏ j ∈ univ.erase i, (x i - x j)`.
 
 This file records the classical residue-sum identity over a field for rational functions
-`F / ((X - C c) * p)` with `deg F < deg p`, and the alternating signs of `p'(x i)` when the
-nodes are strictly monotone or antitone in a linearly ordered commutative ring. For the nodes
-`Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the values that give the
-order of `GL_n` over a field with `Q` elements.
+`F / ((X - C c) * p)` with `deg F < deg p`, the alternating signs of `p'(x i)` when the nodes
+are strictly monotone or antitone in a linearly ordered commutative ring, the values `p(0)` and
+`p'(1)` for the geometric nodes `Q ^ i`, and basic operations on Lagrange basis polynomials
+(vanishing at coincident nodes, affine substitution, and the absolute value formula at
+natural-number nodes `0, ..., n`).
 
 ## Main results
 
@@ -35,6 +38,11 @@ order of `GL_n` over a field with `Q` elements.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
+* `Lagrange.basis_eq_zero_of_ne_of_eq`: vanishing of `Lagrange.basis` when two distinct indices
+  share a node.
+* `Lagrange.basis_comp_C_mul_X_add_C`: affine substitution identity for `Lagrange.basis`.
+* `Lagrange.abs_eval_basis_natCast`: absolute value formula for `Lagrange.basis` at the nodes
+  `0, ..., n` in an ordered field.
 
 ## References
 
@@ -149,8 +157,8 @@ theorem basis_eq_zero_of_ne_of_eq {s : Finset ι} {v : ι → F} {i j : ι}
     Lagrange.basis s v i = 0 :=
   Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hij.symm, hj⟩) (by rw [hv, basisDivisor_self])
 
-/-- Shifting and nonzero scaling of the interpolation nodes pulls back along the inverse affine
-substitution on polynomials. -/
+/-- Composing the Lagrange basis for the nodes `c * v j + d` with `C c * X + C d` recovers the
+Lagrange basis for `v`, for `c ≠ 0`. -/
 theorem basis_comp_C_mul_X_add_C (s : Finset ι) (v : ι → F) (i : ι) {c : F} (hc : c ≠ 0)
     (d : F) :
     (Lagrange.basis s (fun j ↦ c * v j + d) i).comp (C c * X + C d) = Lagrange.basis s v i := by
@@ -159,8 +167,46 @@ theorem basis_comp_C_mul_X_add_C (s : Finset ι) (v : ι → F) (i : ι) {c : F}
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [show c * v i + d - (c * v j + d) = c * (v i - v j) by ring,
     show C c * X + C d - C (c * v j + d) = C c * (X - C (v j)) by simp only [C_add, C_mul]; ring,
-    mul_inv, C_mul, mul_assoc (C c⁻¹), mul_left_comm (C (v i - v j)⁻¹), ← mul_assoc (C c⁻¹),
-    ← C_mul, inv_mul_cancel₀ hc, map_one, one_mul]
+    ← mul_assoc, ← C_mul, show (c * (v i - v j))⁻¹ * c = (v i - v j)⁻¹ by field_simp]
+
+/-- For `j ≤ n`, `|(Lagrange.basis (Finset.range (n + 1)) Nat.cast j).eval t|` equals
+`(∏ k ∈ (Finset.range (n + 1)).erase j, |t - k|) / (j! * (n - j)!)`. -/
+theorem abs_eval_basis_natCast {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {n j : ℕ} (hj : j ≤ n) (t : K) :
+    |(Lagrange.basis (Finset.range (n + 1)) Nat.cast j).eval t| =
+      (∏ k ∈ (Finset.range (n + 1)).erase j, |t - k|) /
+        ((j.factorial : K) * ((n - j).factorial : K)) := by
+  rw [Lagrange.basis, Polynomial.eval_prod, Finset.abs_prod]
+  simp only [Lagrange.basisDivisor, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
+    Polynomial.eval_X, abs_mul, abs_inv]
+  rw [Finset.prod_mul_distrib, Finset.prod_inv_distrib, ← div_eq_inv_mul]
+  congr 1
+  have hsplit : (Finset.range (n + 1)).erase j =
+      Finset.range j ∪ Finset.Ico (j + 1) (n + 1) := by
+    ext k
+    simp only [Finset.mem_erase, Finset.mem_range, Finset.mem_union, Finset.mem_Ico]
+    omega
+  rw [hsplit, Finset.prod_union (Finset.disjoint_left.2 fun k hk₁ hk₂ ↦ by
+    simp only [Finset.mem_range, Finset.mem_Ico] at hk₁ hk₂; omega)]
+  have h1 : ∏ k ∈ Finset.range j, |(j : K) - k| = (j.factorial : K) := by
+    calc ∏ k ∈ Finset.range j, |(j : K) - k|
+        = ∏ k ∈ Finset.range j, ((j - k : ℕ) : K) := by
+          refine Finset.prod_congr rfl fun k hk ↦ ?_
+          rw [← Nat.cast_sub (Finset.mem_range.mp hk).le, abs_of_nonneg (Nat.cast_nonneg _)]
+      _ = ((j.descFactorial j : ℕ) : K) := by
+          rw [← Nat.cast_prod, ← Nat.descFactorial_eq_prod_range]
+      _ = (j.factorial : K) := by rw [Nat.descFactorial_self]
+  have h2 : ∏ k ∈ Finset.Ico (j + 1) (n + 1), |(j : K) - k| = ((n - j).factorial : K) := by
+    calc ∏ k ∈ Finset.Ico (j + 1) (n + 1), |(j : K) - k|
+        = ∏ i ∈ Finset.range (n - j), |(j : K) - (j + 1 + i : ℕ)| := by
+          rw [Finset.prod_Ico_eq_prod_range, show n + 1 - (j + 1) = n - j by omega]
+      _ = ∏ i ∈ Finset.range (n - j), ((i + 1 : ℕ) : K) := by
+          refine Finset.prod_congr rfl fun i _ ↦ ?_
+          rw [abs_sub_comm, show ((j + 1 + i : ℕ) : K) - (j : K) = ((i + 1 : ℕ) : K) by
+            push_cast; ring, abs_of_nonneg (Nat.cast_nonneg _)]
+      _ = ((n - j).factorial : K) := by
+          rw [← Nat.cast_prod, Finset.prod_range_add_one_eq_factorial]
+  rw [h1, h2]
 
 end BasisOps
 
