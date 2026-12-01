@@ -463,7 +463,7 @@ private theorem apply_eq_apply_of_chartDensityCLM_eq
   have hBβ : B ≤ W β := fun _ hy ↦ hy.1
   have hBκ : (B : Set E) ⊆ κ.source := fun _ hy ↦ hy.2.1
   have hBα : MapsTo κ B (W α) := fun _ hy ↦ hy.2.2
-  obtain ⟨φB, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset hBβ hφ'B
+  obtain ⟨φB, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ hBβ hφ'B
   -- `κ_* φB` has the test density of `φB`, which is that of `φ`.
   have hpush : TestFunction.pushforwardCLM κ
       (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1
