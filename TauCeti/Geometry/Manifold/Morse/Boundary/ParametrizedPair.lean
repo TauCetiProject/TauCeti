@@ -20,10 +20,10 @@ pseudo-gradients `X₀` and `X₁` adapted to them, and let `Φ : ℝ → M → 
 with `(λ, y) ↦ Φ λ y` smooth, forming a Morse–Smale family
 (`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`). Suppose that each `Φ λ` has an
 inverse `Ψ λ`, with `(λ, w) ↦ Ψ λ w` smooth, and that the pairs at the edges `λ = 0` and `λ = 1`
-are transverse: at every point `(λ, y)` of a parametrized intersection with `λ = 0` or `λ = 1`, the
-derivative of `y ↦ Φ λ y` carries `T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space of
-`W^s_{X₁}(b)`, spans the tangent space of `M`. For the transition maps of a family of
-continuations, the parametrized intersections
+are transverse (`TauCeti.IsAdaptedPseudoGradient.HasTransverseEdges`): at every point `(λ, y)` of
+a parametrized intersection with `λ = 0` or `λ = 1`, the derivative of `y ↦ Φ λ y` carries
+`T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space of `W^s_{X₁}(b)`, spans the tangent
+space of `M`. For the transition maps of a family of continuations, the parametrized intersections
 (`TauCeti.IsAdaptedPseudoGradient.parametrizedPairSlice`) are the spaces of digon trajectories
 (`TauCeti.IsContinuationFamily.eventually_bijOn_morseDigonSlice`).
 
@@ -58,12 +58,13 @@ intersections of a single pair. Choose a level `c₀` below `f₀ p` and above e
 The limits of records break at most once
 (`IsParametrizedMorseSmalePair.closure_parametrizedPairSlice_subset`), at the source or at the
 target, and finitely many broken records are added. The rigid points of the broken configurations
-lie off the edges, since the edge pairs are transverse, so the half-open gluing charts of
-`TauCeti.Geometry.Manifold.Morse.Gluing.ParametrizedPair` apply there, while the edge points of `S`
-have the half-open charts of `IsAdaptedPseudoGradient.exists_homeomorph_Ico_of_edge`. Both transfer
-to the triple records (`TauCeti.exists_homeomorph_Ico_closure_of_homeomorph_Ico`). The records of
-the points of `S` with `0 < λ < 1` form an open subset of the compactification and a copy of a
-one-manifold
+lie off the edges, since the edge pairs are transverse
+(`IsAdaptedPseudoGradient.fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one`), so the half-open gluing
+charts of `TauCeti.Geometry.Manifold.Morse.Gluing.ParametrizedPair` apply there, while the edge
+points of `S` have the half-open charts of `IsAdaptedPseudoGradient.exists_homeomorph_Ico_of_edge`.
+Both transfer to the triple records (`TauCeti.exists_homeomorph_Ico_closure_of_homeomorph_Ico`).
+The records of the points of `S` with `0 < λ < 1` form an open subset of the compactification and a
+copy of a one-manifold
 (`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`). So the
 compactification is a compact space locally modelled on the half-line whose endpoints are the four
 kinds of ends, and they are evenly many (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
@@ -72,8 +73,6 @@ kinds of ends, and they are evenly many (`TauCeti.even_ncard_of_forall_exists_ho
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
 
-* `fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one`: when the edge pairs are transverse, the rigid
-  points of the parametrized intersections lie off the edges.
 * `even_ncard_ends_parametrizedPairSlice`:
   between critical points of equal index, the configurations broken at the source and at the
   target and the edge points are evenly many in total.
@@ -102,45 +101,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace IsAdaptedPseudoGradient
 
 variable {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-
-/-! ### Rigid points lie off the edges -/
-
-namespace IsParametrizedMorseSmalePair
-
-variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-  {Φ : ℝ → M → M} {a b : M} {z : ℝ × M}
-
-/-- **Rigid points lie off transverse edges.** Let `z = (λ, y)` be a point of the parametrized
-intersection from `a` to `b`, where `ind b = ind a + 1`. If at `λ = 0` and at `λ = 1` the
-derivative of `y ↦ Φ λ y` carries `T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space
-of `W^s_{X₁}(b)`, spans the tangent space of `M`, then `0 < λ < 1`: on an edge, a space of dimension
-`ind a` would map onto the quotient by `T W^s_{X₁}(b)`, of dimension `ind b`. -/
-theorem fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
-    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
-    (hedge : z.1 = 0 ∨ z.1 = 1 →
-      (((⊥ : Submodule ℝ ℝ).prod
-          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤) :
-    z.1 ∈ Ioo 0 1 := by
-  obtain ⟨hz₁, hza, hzb⟩ := mem_parametrizedPairSlice.1 hz
-  set W := (⊥ : Submodule ℝ ℝ).prod
-    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))
-  set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))
-  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap
-  have hne : ¬(z.1 = 0 ∨ z.1 = 1) := fun he ↦ by
-    have hsurj : Surjective (S.mkQ ∘ₗ d ∘ₗ W.subtype) :=
-      Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top (hedge he)
-    have hle := LinearMap.finrank_le_finrank_of_surjective hsurj
-    rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzb,
-      (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_bot, zero_add,
-      hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hza] at hle
-    omega
-  exact ⟨lt_of_le_of_ne hz₁.1 fun h ↦ hne (Or.inl h.symm),
-    lt_of_le_of_ne hz₁.2 fun h ↦ hne (Or.inr h)⟩
-
-end IsParametrizedMorseSmalePair
 
 /-! ### The compactified parametrized intersection -/
 
@@ -180,6 +140,16 @@ private def parametrizedTargetBrokenRecords (p q : M) (c₀ c₁ : ℝ) : Set (M
     w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p b ∧ w.1 = hX₀.upperLevelPoint c₀ w.2.1.2 ∧
     w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q ∧ f₁ w.2.2 = c₁}
 
+/-- The records of the ends: of the configurations broken at the source or at the target, and of
+the points of the parametrized intersection on the edges `λ = 0` and `λ = 1`. -/
+private noncomputable def parametrizedEndRecords (p q : M) (c₀ c₁ : ℝ) : Set (M × (ℝ × M) × M) :=
+  (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
+    hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) ∪
+      (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
+          {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 0} ∪
+        hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
+          {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 1})
+
 variable {p q : M} {c₀ c₁ : ℝ}
 
 /-- No configuration breaks both at the source and at the target. -/
@@ -213,45 +183,32 @@ private theorem parametrizedSourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
       (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × (ℝ × M) ↦
         (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ (Φ x.2.2.1 x.2.2.2))) ''
         morseSourceBrokenDegreeOneSet f₁ (hX₀.parametrizedPairSlice hX₁ Φ) hX₀ p q := by
+  have h := hX₀.bijOn_levelPoint_morseTrajectorySlice_source
+    (fun a ↦ manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (fun a z ↦ z ∈ hX₀.parametrizedPairSlice hX₁ Φ a q) hc₀ hgap₀
   ext w
   constructor
-  · rintro ⟨a, hpa, hqa, hw₁, hw₁c, hz, hw₃⟩
-    have ha := mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX₀.mfderiv_eq_zero_of_mem_stableSet hw₁.2)
-    obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀ hpa hw₁
-    -- `w.1` is the level point of a point of the middle-level slice.
-    obtain ⟨y, hy, hyw⟩ := (hX₀.bijOn_levelPoint_midpoint hpa' hac hc₀).surjOn ⟨hw₁, hw₁c⟩
-    exact ⟨(⟨a, ha⟩, y, w.2.1), (mem_morseSourceBrokenDegreeOneSet hX₀).2
-      ⟨hpa, hqa, (hX₀.mem_morseTrajectorySlice).2 ⟨hy.1.1, hy.1.2, hy.2⟩, hz⟩,
-      Prod.ext hyw (Prod.ext rfl hw₃.symm)⟩
-  · rintro ⟨⟨a, y, z⟩, hx, rfl⟩
-    obtain ⟨hpa, hqa, hy, hz⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
-    dsimp only at hpa hqa hy hz
-    rw [mem_morseTrajectorySlice] at hy
-    obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-      hpa ⟨hy.1, hy.2.1⟩
-    obtain ⟨hmem, hc⟩ := hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hy.1, hy.2.1⟩
-    exact ⟨a, hpa, hqa, hmem, hc, hz, rfl⟩
+  · rintro ⟨a, hpa, hQ, hu, huc, hy, hw⟩
+    obtain ⟨x, hx, hxw⟩ : (w.1, w.2.1) ∈ _ '' _ := h.surjOn ⟨a, hpa, hQ, hu, huc, hy⟩
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxw
+    refine ⟨x, (mem_morseSourceBrokenDegreeOneSet hX₀).2 hx, Prod.ext h₁ (Prod.ext h₂ ?_)⟩
+    exact (congrArg (fun z : ℝ × M ↦ hX₁.lowerLevelPoint c₁ (Φ z.1 z.2)) h₂).trans hw.symm
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨a, hpa, hQ, hu, huc, hy⟩ :=
+      h.mapsTo ((mem_morseSourceBrokenDegreeOneSet hX₀).1 hx)
+    exact ⟨a, hpa, hQ, hu, huc, hy, rfl⟩
 
 /-- Distinct configurations broken at the source have distinct records. -/
 private theorem injOn_parametrizedSourceBrokenRecords (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × (ℝ × M) ↦
         (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ (Φ x.2.2.1 x.2.2.2)))
-      (morseSourceBrokenDegreeOneSet f₁ (hX₀.parametrizedPairSlice hX₁ Φ) hX₀ p q) := by
-  rintro ⟨a, y, z⟩ hx ⟨a', y', z'⟩ hx' heq
-  obtain ⟨hpa, -, hy, -⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
-  obtain ⟨hpa₂, -, hy', -⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx'
-  dsimp only at hpa hy hpa₂ hy'
-  simp only [Prod.mk.injEq] at heq
-  obtain ⟨heq, rfl, -⟩ := heq
-  rw [mem_morseTrajectorySlice] at hy hy'
-  obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-    hpa ⟨hy.1, hy.2.1⟩
-  obtain ⟨hpa₂', hac'⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀
-    hpa₂ ⟨hy'.1, hy'.2.1⟩
-  obtain ⟨-, ha, rfl⟩ := hX₀.eq_of_levelPoint_eq_of_mem_midpoint hpa' hac hc₀ hpa₂' hac' hc₀
-    ⟨⟨hy.1, hy.2.1⟩, hy.2.2⟩ ⟨⟨hy'.1, hy'.2.1⟩, hy'.2.2⟩ heq
-  rw [Subtype.ext ha]
+      (morseSourceBrokenDegreeOneSet f₁ (hX₀.parametrizedPairSlice hX₁ Φ) hX₀ p q) :=
+  fun _ hx _ hx' heq ↦ (hX₀.bijOn_levelPoint_morseTrajectorySlice_source
+    (fun a ↦ manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (fun a z ↦ z ∈ hX₀.parametrizedPairSlice hX₁ Φ a q) hc₀ hgap₀).injOn
+      ((mem_morseSourceBrokenDegreeOneSet hX₀).1 hx) ((mem_morseSourceBrokenDegreeOneSet hX₀).1 hx')
+      (congrArg (fun w : M × (ℝ × M) × M ↦ (w.1, w.2.1)) heq)
 
 /-- The records of the configurations broken at the target are the images of the configurations
 of `morseTargetBrokenDegreeOneSet`, moving the point of the trajectory to `q` to the level `c₁`. -/
@@ -261,46 +218,32 @@ private theorem parametrizedTargetBrokenRecords_eq_image (hc₁ : f₁ q < c₁)
       (fun x : criticalPoints 𝓘(ℝ, E) f₁ × (ℝ × M) × M ↦
         (hX₀.upperLevelPoint c₀ x.2.1.2, x.2.1, hX₁.levelPoint c₁ x.2.2)) ''
         morseTargetBrokenDegreeOneSet f₀ (hX₀.parametrizedPairSlice hX₁ Φ) hX₁ p q := by
+  have h := hX₁.bijOn_levelPoint_morseTrajectorySlice_target
+    (fun b ↦ manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1)
+    (fun b z ↦ z ∈ hX₀.parametrizedPairSlice hX₁ Φ p b) hc₁ hgap₁
   ext w
   constructor
-  · rintro ⟨b, hpb, hbq, hz, hw₁, hw₃, hw₃c⟩
-    have hb := mem_criticalPoints_iff_mfderiv_eq_zero.2
-      (hX₁.mfderiv_eq_zero_of_mem_unstableSet hw₃.1)
-    obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁ hbq hw₃
-    -- `w.2.2` is the level point of a point of the middle-level slice.
-    obtain ⟨y, hy, hyw⟩ := (hX₁.bijOn_levelPoint_midpoint hbq' hc₁ hcb).surjOn ⟨hw₃, hw₃c⟩
-    exact ⟨(⟨b, hb⟩, w.2.1, y), (mem_morseTargetBrokenDegreeOneSet hX₁).2
-      ⟨hpb, hbq, hz, (hX₁.mem_morseTrajectorySlice).2 ⟨hy.1.1, hy.1.2, hy.2⟩⟩,
-      Prod.ext hw₁.symm (Prod.ext rfl hyw)⟩
-  · rintro ⟨⟨b, z, y⟩, hx, rfl⟩
-    obtain ⟨hpb, hbq, hz, hy⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx
-    dsimp only at hpb hbq hz hy
-    rw [mem_morseTrajectorySlice] at hy
-    obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-      hbq ⟨hy.1, hy.2.1⟩
-    obtain ⟨hmem, hc⟩ := hX₁.mapsTo_levelPoint hbq' hc₁ hcb ⟨hy.1, hy.2.1⟩
-    exact ⟨b, hpb, hbq, hz, rfl, hmem, hc⟩
+  · rintro ⟨b, hQ, hbq, hy, hw, hu, huc⟩
+    obtain ⟨x, hx, hxw⟩ : (w.2.1, w.2.2) ∈ _ '' _ := h.surjOn ⟨b, hQ, hbq, hy, hu, huc⟩
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxw
+    refine ⟨x, (mem_morseTargetBrokenDegreeOneSet hX₁).2 hx, Prod.ext ?_ (Prod.ext h₁ h₂)⟩
+    exact (congrArg (fun z : ℝ × M ↦ hX₀.upperLevelPoint c₀ z.2) h₁).trans hw.symm
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨b, hQ, hbq, hy, hu, huc⟩ :=
+      h.mapsTo ((mem_morseTargetBrokenDegreeOneSet hX₁).1 hx)
+    exact ⟨b, hQ, hbq, hy, rfl, hu, huc⟩
 
 /-- Distinct configurations broken at the target have distinct records. -/
 private theorem injOn_parametrizedTargetBrokenRecords (hc₁ : f₁ q < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₁ × (ℝ × M) × M ↦
         (hX₀.upperLevelPoint c₀ x.2.1.2, x.2.1, hX₁.levelPoint c₁ x.2.2))
-      (morseTargetBrokenDegreeOneSet f₀ (hX₀.parametrizedPairSlice hX₁ Φ) hX₁ p q) := by
-  rintro ⟨b, z, y⟩ hx ⟨b', z', y'⟩ hx' heq
-  obtain ⟨-, hbq, -, hy⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx
-  obtain ⟨-, hbq₂, -, hy'⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx'
-  dsimp only at hbq hy hbq₂ hy'
-  simp only [Prod.mk.injEq] at heq
-  obtain ⟨-, rfl, heq⟩ := heq
-  rw [mem_morseTrajectorySlice] at hy hy'
-  obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-    hbq ⟨hy.1, hy.2.1⟩
-  obtain ⟨hbq₂', hcb'⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁
-    hbq₂ ⟨hy'.1, hy'.2.1⟩
-  obtain ⟨hb, -, rfl⟩ := hX₁.eq_of_levelPoint_eq_of_mem_midpoint hbq' hc₁ hcb hbq₂' hc₁ hcb'
-    ⟨⟨hy.1, hy.2.1⟩, hy.2.2⟩ ⟨⟨hy'.1, hy'.2.1⟩, hy'.2.2⟩ heq
-  rw [Subtype.ext hb]
+      (morseTargetBrokenDegreeOneSet f₀ (hX₀.parametrizedPairSlice hX₁ Φ) hX₁ p q) :=
+  fun _ hx _ hx' heq ↦ (hX₁.bijOn_levelPoint_morseTrajectorySlice_target
+    (fun b ↦ manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1)
+    (fun b z ↦ z ∈ hX₀.parametrizedPairSlice hX₁ Φ p b) hc₁ hgap₁).injOn
+      ((mem_morseTargetBrokenDegreeOneSet hX₁).1 hx) ((mem_morseTargetBrokenDegreeOneSet hX₁).1 hx')
+      (congrArg (fun w : M × (ℝ × M) × M ↦ (w.2.1, w.2.2)) heq)
 
 /-- The records of the points of an edge `λ = l`, `l ∈ [0, 1]`, are as many as the points of
 `W^u_{X₀}(p) ∩ (Φ l)⁻¹ (W^s_{X₁}(q))`. -/
@@ -339,45 +282,18 @@ many as the configurations broken at the source, those broken at the target, and
 private theorem ncard_ends_eq (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) (hc₁ : f₁ q < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x)
-    (hfin : ((hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-      hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) ∪
-        (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-            {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 0} ∪
-          hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-            {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 1})).Finite) :
-    ((hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-      hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) ∪
-        (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-            {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 0} ∪
-          hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-            {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 1})).ncard =
+    (hfin : (hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁).Finite) :
+    (hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁).ncard =
       (morseSourceBrokenDegreeOneSet f₁ (hX₀.parametrizedPairSlice hX₁ Φ) hX₀ p q).ncard +
         (morseTargetBrokenDegreeOneSet f₀ (hX₀.parametrizedPairSlice hX₁ Φ) hX₁ p q).ncard +
         (hX₀.flow.unstableSet p ∩ Φ 0 ⁻¹' hX₁.flow.stableSet q).ncard +
         (hX₀.flow.unstableSet p ∩ Φ 1 ⁻¹' hX₁.flow.stableSet q).ncard := by
-  -- The four kinds of records are disjoint: the edge records are records of points of the
-  -- parametrized intersection, and the parameter tells the two edges apart.
-  have hdisj : Disjoint (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-      hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁)
-      (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-          {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 0} ∪
-        hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-          {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 1}) :=
-    (hX₀.disjoint_parametrizedRecords_brokenRecords hX₁ Φ).symm.mono_right
-      (union_subset (image_mono fun _ hz ↦ hz.1) (image_mono fun _ hz ↦ hz.1))
-  have hdisj₀₁ : Disjoint (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-      {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 0})
-      (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-        {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 1}) := by
-    refine disjoint_left.2 ?_
-    rintro _ ⟨z, ⟨-, hz₀⟩, rfl⟩ ⟨z', ⟨-, hz₁⟩, hzz⟩
-    obtain rfl : z' = z := congrArg (fun w : M × (ℝ × M) × M ↦ w.2.1) hzz
-    exact zero_ne_one (hz₀.symm.trans hz₁)
-  rw [ncard_union_eq hdisj (hfin.subset subset_union_left) (hfin.subset subset_union_right),
+  rw [parametrizedEndRecords] at hfin ⊢
+  rw [ncard_union_eq ?_ (hfin.subset subset_union_left) (hfin.subset subset_union_right),
     ncard_union_eq (hX₀.disjoint_parametrizedSourceBrokenRecords_parametrizedTargetBrokenRecords
       hX₁ Φ) (hfin.subset (subset_union_left.trans subset_union_left))
       (hfin.subset (subset_union_right.trans subset_union_left)),
-    ncard_union_eq hdisj₀₁ (hfin.subset (subset_union_left.trans subset_union_right))
+    ncard_union_eq ?_ (hfin.subset (subset_union_left.trans subset_union_right))
       (hfin.subset (subset_union_right.trans subset_union_right)),
     hX₀.parametrizedSourceBrokenRecords_eq_image hX₁ Φ hc₀ hgap₀,
     (hX₀.injOn_parametrizedSourceBrokenRecords hX₁ Φ hc₀ hgap₀).ncard_image,
@@ -385,7 +301,15 @@ private theorem ncard_ends_eq (hc₀ : c₀ < f₀ p)
     (hX₀.injOn_parametrizedTargetBrokenRecords hX₁ Φ hc₁ hgap₁).ncard_image,
     hX₀.ncard_image_parametrizedRecord_edge hX₁ Φ (left_mem_Icc.2 zero_le_one),
     hX₀.ncard_image_parametrizedRecord_edge hX₁ Φ (right_mem_Icc.2 zero_le_one)]
-  ring
+  · ring
+  · -- The parameter tells the two edges apart.
+    refine disjoint_left.2 ?_
+    rintro _ ⟨z, ⟨-, hz₀⟩, rfl⟩ ⟨z', ⟨-, hz₁⟩, hzz⟩
+    obtain rfl : z' = z := congrArg (fun w : M × (ℝ × M) × M ↦ w.2.1) hzz
+    exact zero_ne_one (hz₀.symm.trans hz₁)
+  · -- The edge records are records of points of the parametrized intersection.
+    exact (hX₀.disjoint_parametrizedRecords_brokenRecords hX₁ Φ).symm.mono_right
+      (union_subset (image_mono fun _ hz ↦ hz.1) (image_mono fun _ hz ↦ hz.1))
 
 end Records
 
@@ -575,11 +499,7 @@ to it. -/
 private theorem exists_homeomorph_Ico_of_mem_parametrizedSourceBrokenRecords
     (hΦs : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
     (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
-    (hedge : ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
-      z.1 = 0 ∨ z.1 = 1 → (((⊥ : Submodule ℝ ℝ).prod
-          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤)
+    (hedge : HasTransverseEdges hX₀ hX₁ Φ)
     {w : M × (ℝ × M) × M} (hw : w ∈ hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁) :
     ∃ hb : w ∈ closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q),
       ∃ N ∈ 𝓝 (⟨w, hb⟩ : closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
@@ -602,7 +522,8 @@ private theorem exists_homeomorph_Ico_of_mem_parametrizedSourceBrokenRecords
     hcont₀.continuousAt (hX₀.antitone_flow z.2)).trans_lt
       (ha₁c ▸ (hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ha₁).1)
   obtain ⟨N, δ, hδ, e, he, hNsub, hN⟩ := h.exists_homeomorph_Ico_of_source h₀ hf₀ hΦs hpa hqa ha₁
-    hz (fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one hf₀ hqa hz (hedge hz))
+    hz (hX₀.fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one hf₀ hqa hz
+      (hedge.map_sup_span_mtangentConeAt_eq_top hz))
   -- The gluing chart records a point by its `X₀`-orbit on the level `c₀`; the third component of
   -- the records is a continuous function of the second.
   have hlow : ContinuousOn (fun v : M × (ℝ × M) ↦ hX₁.lowerLevelPoint c₁ (Φ v.2.1 v.2.2))
@@ -645,11 +566,7 @@ private theorem exists_homeomorph_Ico_of_mem_parametrizedTargetBrokenRecords
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
     (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
     (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
-    (hedge : ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
-      z.1 = 0 ∨ z.1 = 1 → (((⊥ : Submodule ℝ ℝ).prod
-          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤)
+    (hedge : HasTransverseEdges hX₀ hX₁ Φ)
     {w : M × (ℝ × M) × M} (hw : w ∈ hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) :
     ∃ hb : w ∈ closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q),
       ∃ N ∈ 𝓝 (⟨w, hb⟩ : closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
@@ -673,7 +590,8 @@ private theorem exists_homeomorph_Ico_of_mem_parametrizedTargetBrokenRecords
       (Flow.le_of_mem_stableSet_of_antitone hzs hcont₁.continuousAt (hX₁.antitone_flow _))
   obtain ⟨N, δ, hδ, e, he, hNsub, hN⟩ := h.exists_homeomorph_Ico_of_target h₁ hf₀ hf₁
     (hΦs.mdifferentiable (by simp)) hΨ hΨΦ hΦΨ hbq hpb ha₂ hz
-    (fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one hf₀ hpb hz (hedge hz))
+    (hX₀.fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one hf₀ hpb hz
+      (hedge.map_sup_span_mtangentConeAt_eq_top hz))
   -- The gluing chart records a point by the `X₁`-orbit of its image on the level `c₁`; the first
   -- component of the records is a continuous function of the second.
   have hup : ContinuousOn (fun v : M × (ℝ × M) ↦ hX₀.upperLevelPoint c₀ v.2.2)
@@ -717,17 +635,8 @@ private theorem exists_homeomorph_Ico_of_mem_ends
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
     (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
     (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
-    (hedge : ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
-      z.1 = 0 ∨ z.1 = 1 → (((⊥ : Submodule ℝ ℝ).prod
-          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤)
-    {w : M × (ℝ × M) × M} (hw : w ∈ (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-      hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) ∪
-        (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-            {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 0} ∪
-          hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-            {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 1})) :
+    (hedge : HasTransverseEdges hX₀ hX₁ Φ)
+    {w : M × (ℝ × M) × M} (hw : w ∈ hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) :
     ∃ hb : w ∈ closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q),
       ∃ N ∈ 𝓝 (⟨w, hb⟩ : closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
           hX₀.parametrizedPairSlice hX₁ Φ p q)),
@@ -741,9 +650,9 @@ private theorem exists_homeomorph_Ico_of_mem_ends
   · exact h.exists_homeomorph_Ico_of_mem_parametrizedTargetBrokenRecords h₀ h₁ hf₀ hf₁ hΦ hind
       hc₀ hgap₀ hc₁ hgap₁ hΦs hΨ hΨΦ hΦΨ hp hq hedge hw
   · exact h.exists_homeomorph_Ico_of_edge_parametrizedRecord h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀
-      hc₁ hgap₁ hΦ₁ hp hq hz (Or.inl hz₁) (hedge hz (Or.inl hz₁))
+      hc₁ hgap₁ hΦ₁ hp hq hz (Or.inl hz₁) (hedge.map_sup_span_mtangentConeAt_eq_top hz (Or.inl hz₁))
   · exact h.exists_homeomorph_Ico_of_edge_parametrizedRecord h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀
-      hc₁ hgap₁ hΦ₁ hp hq hz (Or.inr hz₁) (hedge hz (Or.inr hz₁))
+      hc₁ hgap₁ hΦ₁ hp hq hz (Or.inr hz₁) (hedge.map_sup_span_mtangentConeAt_eq_top hz (Or.inr hz₁))
 
 end IsParametrizedMorseSmalePair
 
@@ -768,11 +677,7 @@ theorem even_ncard_ends_parametrizedPairSlice (h : IsParametrizedMorseSmalePair 
     (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
     (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
-    (hedge : ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
-      z.1 = 0 ∨ z.1 = 1 → (((⊥ : Submodule ℝ ℝ).prod
-          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤)
+    (hedge : HasTransverseEdges hX₀ hX₁ Φ)
     (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
     Even ((morseSourceBrokenDegreeOneSet f₁ (hX₀.parametrizedPairSlice hX₁ Φ) hX₀ p q).ncard +
@@ -787,9 +692,7 @@ theorem even_ncard_ends_parametrizedPairSlice (h : IsParametrizedMorseSmalePair 
   obtain ⟨c₁, hc₁, hgap₁⟩ := hf₁.exists_gt_forall_gt (f₁ q)
   set S := hX₀.parametrizedPairSlice hX₁ Φ p q
   set ρ := hX₀.parametrizedRecord hX₁ Φ c₀ c₁
-  set B := (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-    hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) ∪
-      (ρ '' {z | z ∈ S ∧ z.1 = 0} ∪ ρ '' {z | z ∈ S ∧ z.1 = 1}) with hB
+  set B := hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ with hB
   -- The ends, the broken records and the records on the edges, have half-open charts in the
   -- closure of the records.
   have hends (w : M × (ℝ × M) × M) (hw : w ∈ B) :=
@@ -805,7 +708,7 @@ theorem even_ncard_ends_parametrizedPairSlice (h : IsParametrizedMorseSmalePair 
   have hX (x : closure (ρ '' S)) (hx : x ∉ (↑) ⁻¹' B) :
       ∃ N ∈ 𝓝 x, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
     obtain ⟨w, hw⟩ := x
-    simp only [hB, mem_preimage, mem_union, not_or] at hx
+    simp only [hB, parametrizedEndRecords, mem_preimage, mem_union, not_or] at hx
     obtain ⟨z, hz, rfl⟩ :=
       (h.closure_parametrizedRecords_subset h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀ hc₁ hgap₁
         hw).resolve_right fun hw' ↦ hw'.elim hx.1.1 hx.1.2
