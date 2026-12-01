@@ -40,6 +40,17 @@ open CategoryTheory _root_.groupCohomology
 variable {G M G' M' : Type} [Group G] [CommGroup M] [MulDistribMulAction G M]
   [Group G'] [CommGroup M'] [MulDistribMulAction G' M']
 
+private theorem toAdditive_relabelEquiv (eM : M' ≃* M)
+    (x : Rep.ofMulDistribMulAction G M) :
+    Rep.toAdditive (M := G') (G := M')
+      ((((Rep.toAdditive (M := G) (G := M)).trans
+        ((MulEquiv.toAdditive eM.symm).trans
+          (Rep.toAdditive (M := G') (G := M')).symm)).toIntLinearEquiv :
+          (Rep.ofMulDistribMulAction G M).V ≃ₗ[ℤ] (Rep.ofMulDistribMulAction G' M').V) x) =
+      Additive.ofMul (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul) := by
+  rw [AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
+    AddEquiv.trans_apply, AddEquiv.apply_symm_apply, MulEquiv.toAdditive_apply_apply]
+
 private theorem relabel_isIntertwining (eM : M' ≃* M) (eG : G ≃* G')
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (g : G) :
     (((Rep.toAdditive (M := G) (G := M)).trans
@@ -53,17 +64,26 @@ private theorem relabel_isIntertwining (eM : M' ≃* M) (eG : G ≃* G')
             (Rep.toAdditive (M := G') (G := M')).symm)).toIntLinearEquiv :
           (Rep.ofMulDistribMulAction G M).V →ₗ[ℤ] (Rep.ofMulDistribMulAction G' M').V) := by
   refine LinearMap.ext fun x ↦ ?_
-  set e' := ((Rep.toAdditive (M := G) (G := M)).trans
-    ((MulEquiv.toAdditive eM.symm).trans
-      (Rep.toAdditive (M := G') (G := M')).symm)).toIntLinearEquiv
+  set e' : (Rep.ofMulDistribMulAction G M).V ≃ₗ[ℤ] (Rep.ofMulDistribMulAction G' M').V :=
+    ((Rep.toAdditive (M := G) (G := M)).trans
+      ((MulEquiv.toAdditive eM.symm).trans
+        (Rep.toAdditive (M := G') (G := M')).symm)).toIntLinearEquiv
+  have he' : Rep.toAdditive (M := G') (G := M') (e' x) =
+      Additive.ofMul (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul) :=
+    toAdditive_relabelEquiv eM x
   -- `Rep.toAdditive` is `AddEquiv.refl _`, so `Rep.ofMulDistribMulAction_ρ_apply_apply` applies.
   have hL : (Rep.ofMulDistribMulAction G M).ρ g x =
-      Additive.ofMul (g • (Rep.toAdditive (M := G) (G := M) x).toMul) :=
-    Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) x)
+      Additive.ofMul (g • (Rep.toAdditive (M := G) (G := M) x).toMul) := by
+    have h := Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) x)
+    conv_lhs at h => rw [Rep.toAdditive_apply]
+    exact h
   have hR : (Rep.ofMulDistribMulAction G' M').ρ (eG g) (e' x) =
-      Additive.ofMul (eG g • eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul) :=
-    Rep.ofMulDistribMulAction_ρ_apply_apply (M := G') (eG g)
-      (Additive.ofMul (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul))
+      Additive.ofMul (eG g • eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul) := by
+    have h := Rep.ofMulDistribMulAction_ρ_apply_apply (M := G') (eG g)
+      (Rep.toAdditive (M := G') (G := M') (e' x))
+    conv_lhs at h => rw [Rep.toAdditive_apply]
+    rw [he', toMul_ofMul] at h
+    exact h
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hL, hR]
   have h := congrArg eM.symm (hsmul g (eM.symm (Rep.toAdditive (M := G) (G := M) x).toMul))
   rw [MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply] at h
@@ -136,9 +156,12 @@ theorem relabelCohomologyIso_hom_H2π (eM : M' ≃* M) (eG : G ≃* G')
   refine congrArg (H2π _)
     (cocycles₂_ext fun g₁' g₂' ↦ (Rep.toAdditive (M := G') (G := M')).injective ?_)
   rw [TauCeti.groupCohomology.mapCocycles₂_apply,
-    ← Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_ofHom]
+    ← Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_ofHom,
+    Representation.IntertwiningMap.toLinearMap_mk, LinearEquiv.coe_coe,
+    toAdditive_relabelEquiv]
   -- Both sides lie in `Additive M'`, so comparing `.toMul` suffices.
   apply Additive.toMul.injective
+  rw [toMul_ofMul]
   exact (hc g₁' g₂').symm
 
 end MulEquiv

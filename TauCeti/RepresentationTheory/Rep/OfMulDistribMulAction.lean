@@ -50,10 +50,11 @@ theorem mem_ker_applyAsHom_sub_of_smul_eq_self [CommMonoid G] [CommGroup M]
     (Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul a) ∈ LinearMap.ker
       (Rep.applyAsHom (Rep.ofMulDistribMulAction G M) g - 𝟙 _).hom.toLinearMap := by
   rw [LinearMap.mem_ker, Rep.applyAsHom_sub_id_apply, sub_eq_zero]
-  -- `Rep.toAdditive` is `AddEquiv.refl _`, so `(Rep.toAdditive).symm (Additive.ofMul a)` is
-  -- definitionally `Additive.ofMul a`.
-  exact (Rep.ofMulDistribMulAction_ρ_apply_apply (M := G) g (Additive.ofMul a)).trans
-    (by rw [toMul_ofMul, ha]; rfl)
+  -- `Rep.toAdditive` is `AddEquiv.refl _`, so `Rep.ofMulDistribMulAction_ρ_apply_apply` applies at
+  -- `Additive.ofMul a` once we rewrite `(Rep.toAdditive).symm (Additive.ofMul a)`.
+  have hsymm : (Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul a) = Additive.ofMul a :=
+    (Rep.toAdditive_apply _).symm.trans ((Rep.toAdditive (M := G) (G := M)).apply_symm_apply _)
+  rw [hsymm, Rep.ofMulDistribMulAction_ρ_apply_apply, toMul_ofMul, ha]
 
 end NormAndAction
 

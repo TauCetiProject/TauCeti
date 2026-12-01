@@ -31,8 +31,6 @@ registered as a global instance; install it locally where needed via
 
 * `TauCeti.invMulDistribMulAction_smul`: pointwise formula for the inversion action.
 * `TauCeti.invMulDistribMulAction_ofAdd_one_smul`: the generator `ofAdd 1` acts by inversion.
-* `TauCeti.pow_smul_of_smul_eq_inv`, `TauCeti.pow_smul_of_smul_eq_neg`: powers of an element acting
-  by inversion or negation act by the parity of the exponent.
 -/
 
 public section
@@ -81,19 +79,5 @@ theorem _root_.MonoidHom.map_invMulDistribMulAction_smul {N : Type*} [CommGroup 
   split_ifs <;> simp
 
 end InvActionSmul
-
-/-- If `g : G` acts on `M` by inversion, then `g ^ j` fixes every element for even `j` and inverts
-it for odd `j`. -/
-@[to_additive (dont_translate := G) pow_smul_of_smul_eq_neg
-  /-- If `g : G` acts on `M` by negation, then `g ^ j` fixes every element for even `j` and
-  negates it for odd `j`. -/]
-theorem pow_smul_of_smul_eq_inv {G M : Type*} [Monoid G] [Group M] [MulDistribMulAction G M]
-    {g : G} (hinv : ∀ m : M, g • m = m⁻¹) (j : ℕ) (m : M) :
-    (g ^ j) • m = if Even j then m else m⁻¹ := by
-  have hact : (fun x : M ↦ g • x) = (·⁻¹) := funext hinv
-  rw [← smul_iterate_apply, hact]
-  rcases Nat.even_or_odd j with hj | hj
-  · simp [hj, inv_involutive.iterate_even hj]
-  · simp [Nat.not_even_iff_odd.2 hj, inv_involutive.iterate_odd hj]
 
 end TauCeti

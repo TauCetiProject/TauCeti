@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Extension.Splitting
 import TauCeti.CategoryTheory.Preadditive.Schur
-import TauCeti.GroupTheory.GroupExtension.Cyclic
+import TauCeti.GroupTheory.GroupExtension.Cyclic.Splitting
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RepresentationTheory.Induction.Clifford.Extension.Commutant
 

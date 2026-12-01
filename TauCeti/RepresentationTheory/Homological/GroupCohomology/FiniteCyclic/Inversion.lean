@@ -17,7 +17,8 @@ import TauCeti.Data.ZMod.Torsion
 
 For every `d : ℕ`, `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivTorsionBy d` identifies
 `H²(C₂, C_d^{inv})` additively with the `2`-torsion `AddSubgroup.torsionBy (ZMod d) 2`, composing
-the general negation-action identification `Rep.FiniteCyclicGroup.groupCohomologyEvenEquivTorsionBy`
+the general negation-action identification
+`Rep.FiniteCyclicGroup.groupCohomologyEvenNegEquivTorsionBy`
 with the coordinate equivalence `AddSubgroup.torsionBy (Rep.ofMulDistribMulAction ...).V 2 ≃+ ...`
 induced by `Rep.toAdditive` and `AddEquiv.additiveMultiplicative`. For `d = 2 * n`
 with nonzero `n : ℕ`, `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo n` further
@@ -36,8 +37,7 @@ identifies `H²(C₂, C_{2n}^{inv})` with `ZMod 2` via `TauCeti.zmodTorsionByEqu
   `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivTorsionBy_symm_apply`: forward and inverse
   evaluation of `H²(C₂, C_d^{inv}) ≃+ AddSubgroup.torsionBy (ZMod d) 2` on class
   representatives.
-* `Rep.FiniteCyclicGroup.natCard_groupCohomologyTwoInv_zmod`,
-  `Rep.FiniteCyclicGroup.natCard_groupCohomologyTwoInv`,
+* `Rep.FiniteCyclicGroup.natCard_groupCohomology_two_ofMulDistribMulAction_inv_zmod`,
   `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven`,
   `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo_symm_apply`: cardinality and
   forward/inverse evaluation of `H²(C₂, C_{2n}^{inv}) ≃+ ZMod 2`.
@@ -56,14 +56,14 @@ attribute [local instance] invMulDistribMulAction
 /-- **Second cohomology of the inversion action on `C_d`.** For every `d : ℕ`,
 `H²(C₂, C_d^{inv})` is additively isomorphic to the `2`-torsion subgroup
 `AddSubgroup.torsionBy (ZMod d) 2`, obtained by composing the general negation-action
-identification `Rep.FiniteCyclicGroup.groupCohomologyEvenEquivTorsionBy` with the additive
+identification `Rep.FiniteCyclicGroup.groupCohomologyEvenNegEquivTorsionBy` with the additive
 coordinate equivalence induced by `Rep.toAdditive` and `AddEquiv.additiveMultiplicative`. -/
 noncomputable def groupCohomologyTwoInvEquivTorsionBy (d : ℕ) :
     groupCohomology
         (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d))) 2 ≃+
       AddSubgroup.torsionBy (ZMod d) 2 :=
   let e₁ :=
-    (groupCohomologyEvenEquivTorsionBy
+    (groupCohomologyEvenNegEquivTorsionBy
       (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d)))
       (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one
       (by rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]; exact even_two)
@@ -89,8 +89,20 @@ theorem coe_groupCohomologyTwoInvEquivTorsionBy_groupCohomologyπEven (d : ℕ)
         (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one 2 even_two y) :
       ZMod d) =
       Multiplicative.toAdd (Additive.toMul (Rep.toAdditive y.val)) := by
+  have h1 :
+      ((groupCohomologyEvenNegEquivTorsionBy
+        (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d)))
+        (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one
+        (by rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]; exact even_two)
+        (Rep.ofMulDistribMulAction_ρ_eq_neg_of_smul_eq_inv invMulDistribMulAction_ofAdd_one_smul)
+        2 even_two
+        (groupCohomologyπEven _ _ _ 2 even_two y)).val) = y.val :=
+    congrArg Subtype.val (groupCohomologyEvenNegEquivTorsionBy_groupCohomologyπEven _ _ _ _ _ 2 _ y)
   refine (AddEquiv.torsionByCongr_apply_coe _ 2 _).trans ?_
-  simp [AddEquiv.additiveMultiplicative_apply, -Rep.toAdditive_apply]
+  refine (congrArg
+    ((Rep.toAdditive (M := Multiplicative (ZMod 2)) (G := Multiplicative (ZMod d))).trans
+      (AddEquiv.additiveMultiplicative (ZMod d))) h1).trans ?_
+  rw [AddEquiv.trans_apply, AddEquiv.additiveMultiplicative_apply]
 
 /-- An element of `ZMod d` killed by `2` is fixed by `Multiplicative.ofAdd 1` under the
 inversion action. -/
@@ -130,19 +142,12 @@ noncomputable def groupCohomologyTwoInvEquivZModTwo (n : ℕ) [NeZero n] :
 
 /-- For `d ≠ 0`, the second cohomology of `C₂` acting on `C_d` by inversion has `gcd 2 d`
 elements: it is the `2`-torsion of `ZMod d`. -/
-theorem natCard_groupCohomologyTwoInv_zmod (d : ℕ) [NeZero d] :
+theorem natCard_groupCohomology_two_ofMulDistribMulAction_inv_zmod (d : ℕ) [NeZero d] :
     Nat.card (groupCohomology
       (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d))) 2) =
       Nat.gcd 2 d := by
   rw [Nat.card_congr (groupCohomologyTwoInvEquivTorsionBy d).toEquiv]
   simpa using ZMod.card_torsionBy 2 d
-
-/-- `H²(C₂, C_{2n}^{inv})` has order `2` for every nonzero `n`. -/
-theorem natCard_groupCohomologyTwoInv (n : ℕ) [NeZero n] :
-    Nat.card (groupCohomology
-      (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod (2 * n)))) 2) =
-      2 := by
-  rw [natCard_groupCohomologyTwoInv_zmod (2 * n), Nat.gcd_eq_left (dvd_mul_right 2 n)]
 
 /-- Under `groupCohomologyTwoInvEquivZModTwo n`, the periodic-resolution class of an element `y`
 fixed by the generator `Multiplicative.ofAdd 1` (equivalently, killed by `2`) corresponds to the

@@ -78,7 +78,7 @@ theorem sum_smul_eq_zero_of_smul_eq_neg {G M : Type*} [Group G] [Fintype G] [Add
     [DistribMulAction G M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
     (hord : Even (orderOf g)) (hneg : ∀ m : M, g • m = -m) (m : M) :
     ∑ x : G, x • m = 0 := by
-  rw [← sum_range_orderOf_eq_sum g hg (fun x ↦ x • m)]
+  rw [← groupNorm_apply, groupNorm_eq_sum_range g hg]
   obtain ⟨q, hq⟩ := hord
   rw [hq, ← two_mul, Finset.sum_range_mul_eq_sum_sum]
   exact Finset.sum_eq_zero fun k _ ↦ by
