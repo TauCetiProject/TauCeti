@@ -128,9 +128,7 @@ theorem angleClass_fst_comp_cubeLevelSetProj_annulusClosingDefect_ne_zero (R : T
     angleClass R (ContinuousMap.fst.comp (cubeLevelSetProj (annulusClosingDefect F n P))) ≠ 0 := by
   set Φ := annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁
   refine angleClass_ne_zero_of_comp_eq_id R
-    (s := Φ.invFun.comp ⟨fun x ↦ (x, 0), by fun_prop⟩) (ContinuousMap.ext fun x ↦ ?_)
-  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.id_apply]
-  rw [← ContinuousMap.comp_apply (cubeLevelSetProj _), Φ.comp_invFun, ContinuousMap.id_apply,
-    ContinuousMap.fst_apply]
+    (s := Φ.invFun.comp ⟨fun x ↦ (x, 0), by fun_prop⟩)
+    (ContinuousMap.ext fun x ↦ congrArg Prod.fst (DFunLike.congr_fun Φ.comp_invFun (x, 0)))
 
 end TauCeti
