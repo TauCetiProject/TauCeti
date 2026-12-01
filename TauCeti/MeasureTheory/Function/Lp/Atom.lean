@@ -12,9 +12,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Measure.Atom
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.SpanningSets
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
