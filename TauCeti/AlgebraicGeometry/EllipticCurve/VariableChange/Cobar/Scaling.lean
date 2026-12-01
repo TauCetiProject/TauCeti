@@ -102,6 +102,28 @@ def scalingConj (R : Type*) [CommRing R] (μ : Rˣ) :
       ActionCategory (VariableChange R) (WeierstrassCurve R) :=
   ActionCategory.map _ (MulActionHom.conjSMul (scaling R μ))
 
+/-- Conjugation by a pure scaling sends the curve `W` to `(μ, 0, 0, 0) • W`. -/
+@[simp]
+theorem scalingConj_obj (R : Type*) [CommRing R] (μ : Rˣ) (W : WeierstrassCurve R) :
+    (scalingConj R μ).obj (ActionCategory.objEquiv _ _ W) =
+      ActionCategory.objEquiv _ _ (scaling R μ • W) := by
+  rw [scalingConj, ActionCategory.map_obj, MulActionHom.conjSMul_apply]
+
+/-- The curve underlying the image of an object under conjugation by a pure scaling is
+`(μ, 0, 0, 0) • W`. -/
+@[simp]
+theorem back_scalingConj_obj (R : Type*) [CommRing R] (μ : Rˣ)
+    (a : ActionCategory (VariableChange R) (WeierstrassCurve R)) :
+    ((scalingConj R μ).obj a).back = scaling R μ • a.back := by
+  rw [scalingConj, ActionCategory.back_map_obj, MulActionHom.conjSMul_apply]
+
+/-- Conjugation by a pure scaling sends the change of variables `C` to its conjugate. -/
+@[simp]
+theorem scalingConj_map_hom (R : Type*) [CommRing R] (μ : Rˣ)
+    {a b : ActionCategory (VariableChange R) (WeierstrassCurve R)} (g : a ⟶ b) :
+    ((scalingConj R μ).map g).hom = MulAut.conj (scaling R μ) g.hom := by
+  rw [scalingConj, ActionCategory.map_map_hom, MulEquiv.coe_toMonoidHom]
+
 /-- Base change along `φ` commutes with conjugation by a pure scaling, whose scaling factor is
 mapped by `φ` as well. -/
 theorem mapComposableArrows_scalingConj {R S : Type*} [CommRing R] [CommRing S]
@@ -113,12 +135,13 @@ theorem mapComposableArrows_scalingConj {R S : Type*} [CommRing R] [CommRing S]
         (((ActionCategory.map (VariableChange.mapHom φ) (mapMulActionHom φ)).mapComposableArrows
           n).obj x) := by
   apply (nerveEquiv _ _ n).injective
-  simp only [scalingConj, nerveEquiv_mapComposableArrows_obj]
+  simp only [nerveEquiv_apply, Functor.mapComposableArrows_obj_obj,
+    Functor.mapComposableArrows_obj_map, ActionCategory.back_map_obj, ActionCategory.map_map_hom,
+    back_scalingConj_obj, scalingConj_map_hom, mapMulActionHom_apply]
   refine Prod.ext ?_ (funext fun i ↦ ?_)
-  · simp only [MulActionHom.conjSMul_apply, mapMulActionHom_apply]
-    rw [← map_variableChange, VariableChange.map_scaling]
-  · simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul, map_inv,
-      VariableChange.mapHom_apply, VariableChange.map_scaling]
+  · rw [← map_variableChange, VariableChange.map_scaling]
+  · simp only [MulAut.conj_apply, map_mul, map_inv, VariableChange.mapHom_apply,
+      VariableChange.map_scaling]
 
 /-- **The scaling coaction** on `Γ^{⊗_A n}`. It classifies, over `Γ^{⊗_A n}[T, T⁻¹]`, the
 conjugate of the universal string of `n` composable arrows by the pure scaling `(T⁻¹, 0, 0, 0)`.
@@ -137,9 +160,10 @@ theorem cobarRingEquiv_cobarScaling (n : ℕ) :
       (scaling _ (genericUnit (cobarRing n))⁻¹ • (cobarRingEquiv _ n C).1,
         fun i ↦ MulAut.conj (scaling _ (genericUnit (cobarRing n))⁻¹)
           ((cobarRingEquiv _ n C).2 i)) := by
-  rw [← nerveEquiv_cobarNerveEquiv, cobarScaling, Equiv.apply_symm_apply, scalingConj,
-    nerveEquiv_mapComposableArrows_obj, nerveEquiv_cobarNerveEquiv]
-  exact Prod.ext (MulActionHom.conjSMul_apply _ _) rfl
+  rw [← nerveEquiv_cobarNerveEquiv, cobarScaling, Equiv.apply_symm_apply,
+    ← nerveEquiv_cobarNerveEquiv]
+  simp only [nerveEquiv_apply, Functor.mapComposableArrows_obj_obj,
+    Functor.mapComposableArrows_obj_map, back_scalingConj_obj, scalingConj_map_hom]
 
 /-- Composing the coaction with `k : Γ^{⊗_A n}[T, T⁻¹] →+* R` classifies the conjugate, by the
 pure scaling `(k T⁻¹, 0, 0, 0)`, of the string classified by the restriction of `k` to
@@ -166,7 +190,9 @@ theorem cobarScaling_comp_cobarMap {m n : SimplexCategory} (f : m ⟶ n) :
       (AddMonoidAlgebra.mapRingHom ℤ (cobarMap f)).comp (cobarScaling m.len) := by
   apply (cobarNerveEquiv _ m.len).injective
   have hC : (AddMonoidAlgebra.mapRingHom ℤ (cobarMap f)).comp (C (R := cobarRing m.len)) =
-      C.comp (cobarMap f) := RingHom.ext fun _ ↦ AddMonoidAlgebra.mapRingHom_single _ _ _
+      C.comp (cobarMap f) := RingHom.ext fun _ ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, ← single_eq_C, AddMonoidAlgebra.mapRingHom_single,
+      single_eq_C]
   rw [cobarNerveEquiv_comp_cobarMap, cobarNerveEquiv_comp, cobarScaling, cobarScaling,
     Equiv.apply_symm_apply, Equiv.apply_symm_apply, mapComposableArrows_scalingConj,
     ← cobarNerveEquiv_comp, hC, map_inv, units_map_mapRingHom_genericUnit,
@@ -307,8 +333,7 @@ private theorem cobarScaling_weightCharacter (k : ℤ) :
 theorem cobarScaling_cobarWeight (k : ℤ) {m n : SimplexCategory} (f : m ⟶ n) :
     cobarScaling n.len (cobarWeight k f) = C (cobarWeight k f) := by
   rw [cobarWeight_def, ← RingHom.comp_apply, cobarScaling_comp_cobarMap, RingHom.comp_apply]
-  rw [cobarScaling_weightCharacter]
-  exact AddMonoidAlgebra.mapRingHom_single _ _ _
+  rw [cobarScaling_weightCharacter, ← single_eq_C, AddMonoidAlgebra.mapRingHom_single, single_eq_C]
 
 /-! ### Coassociativity -/
 
@@ -321,7 +346,9 @@ theorem mapRingHom_cobarScaling_comp_cobarScaling (n : ℕ) :
         (AddMonoidAlgebra.mapRingHom ℤ C)).comp (cobarScaling n) := by
   apply (cobarRingEquiv _ n).injective
   have hC : (AddMonoidAlgebra.mapRingHom ℤ (cobarScaling n)).comp (C (R := cobarRing n)) =
-      C.comp (cobarScaling n) := RingHom.ext fun _ ↦ AddMonoidAlgebra.mapRingHom_single _ _ _
+      C.comp (cobarScaling n) := RingHom.ext fun _ ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, ← single_eq_C, AddMonoidAlgebra.mapRingHom_single,
+      single_eq_C]
   have hC' : ((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
       (AddMonoidAlgebra.mapRingHom ℤ C)).comp C = C.comp C :=
     RingHom.ext fun b ↦ by
