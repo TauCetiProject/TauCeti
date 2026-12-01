@@ -613,11 +613,13 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeNorm
   let T : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) →
       TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn :=
     fun v ↦ TotalSpace.mk' P v.proj (L v.proj v.snd)
-  have hLc : Continuous T := continuous_id
+  have hL : ∀ s v, L s v = v := fun _ _ ↦ ContinuousLinearMap.id_apply _
+  have hT : ∀ v, T v = v := fun v ↦ by simp [T, hL]
+  have hLc : Continuous T := continuous_id.congr fun v ↦ (hT v).symm
   -- Deform `Θ` on `D_ε` for `g` to `Θ` composed with the rescaled negative component for `g'`.
   obtain ⟨δ₁, hδ₁, hδ₁O, hH⟩ := h.exists_homotopy_comp_negativeComponentRescale hn hfs hdim
     (g₀ := g) g' hO hzO hΘ hΘf hO hzO hLc.continuousOn (fun s ↦ map_zero (L s))
-    fun _ _ _ ↦ le_rfl
+    fun v _ _ ↦ by rw [hT]
   obtain ⟨δ₂, hδ₂, hδ₂O⟩ := h.exists_pos_negativeDiscBundle_subset hn hfs hdim g' hO hzO
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂,
     (h.negativeDiscBundle_mono hn P g.toRiemannianMetric (min_le_left _ _)).trans hδ₁O,
@@ -632,12 +634,12 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeNorm
   have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
   have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
   rw [h.singularHomologyMap_eq_negativeDiscRescale_comp hn hfs hdim g' (Fin r → ℝ) (Fin r → ℝ) hε
-      (T := T) hLc.continuousOn (fun _ _ ↦ le_rfl) hΘc' hΘf' _
+      (T := T) hLc.continuousOn (fun v _ ↦ by rw [hT]) hΘc' hΘf' _
       (IsCriticalSubmanifold.coe_negativeDiscCharacteristicMap_fst_apply hn _ _ _ hε hΘc hΘf₁)
       H hH₀ hH₁ hHf R n,
     ← Category.assoc, ← Category.assoc,
     ← h.singularHomologyMap_negativeDiscRescale_comp_gaugeDiscSpherePairMap hn hfs hdim g' hV'
-      (Fin r → ℝ) hε hLc (fun _ _ ↦ le_rfl) _
+      (Fin r → ℝ) hε hLc (fun v _ ↦ by rw [hL]) _
       (fun s v ↦ h.coe_negativeNormalSpaceEquiv_apply hn _ _ v) hρ hρ' R n]
   simp only [Category.assoc, IsIso.hom_inv_id_assoc]
 
