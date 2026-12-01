@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.InvariantForm
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Subcomodule
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Invariant Lagrangians for connected solvable groups
