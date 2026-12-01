@@ -51,13 +51,6 @@ namespace Submodule
 
 open LinearMap
 
-/-- Viewed as an `R`-submodule, the base change of `p` is the range of `A ⊗ p → A ⊗ M`. -/
-theorem restrictScalars_baseChange_eq_range_lTensor {R A M : Type*} [CommSemiring R]
-    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] (p : Submodule R M) :
-    (p.baseChange A).restrictScalars R = range (p.subtype.lTensor A) := by
-  ext x
-  rw [restrictScalars_mem, baseChange, mem_range, mem_range, baseChange_eq_lTensor]
-
 /-- After flat scalar extension to `A`, a finitely generated submodule `P` is contained in the
 extension of `Q` exactly when the colon ideal `Q : P` generates the unit ideal of `A`. -/
 theorem baseChange_le_iff_map_colon_eq_top {R A M : Type*} [CommRing R] [CommRing A]
@@ -76,8 +69,10 @@ theorem baseChange_le_iff_map_colon_eq_top {R A M : Type*} [CommRing R] [CommRin
     exact annihilator_map_mkQ_eq_colon
   have hle : P.baseChange A ≤ Q.baseChange A ↔ f.lTensor A = 0 := by
     dsimp only [f]
-    rw [lTensor_comp, ← range_le_ker_iff, lTensor_mkQ, ← restrictScalars_le R,
-      restrictScalars_baseChange_eq_range_lTensor, restrictScalars_baseChange_eq_range_lTensor]
+    rw [lTensor_comp, ← range_le_ker_iff, lTensor_mkQ, ← restrictScalars_le R]
+    -- `Submodule.baseChange` is by definition the range of `A ⊗ P → A ⊗ M`, so both sides
+    -- agree as `R`-submodules; this is the step in Mathlib's `Submodule.baseChange_le_iff`.
+    exact Iff.rfl
   rw [hle, ← hAnn, TauCeti.Module.annihilator_map_eq_top_iff_subsingleton_tensorProduct,
     ← range_eq_bot, lTensor_range, range_eq_bot]
   exact ⟨fun h ↦ ⟨fun x y ↦ hinj (by simp [h])⟩,
