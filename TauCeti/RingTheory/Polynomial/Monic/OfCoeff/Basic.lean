@@ -193,11 +193,13 @@ theorem natDegree_monicOfCoeff (c : Fin n → R) : (monicOfCoeff c).natDegree = 
     exact degree_sum_monomial_lt c
   rw [monicOfCoeff, natDegree_add_eq_left_of_degree_lt hlt, natDegree_X_pow]
 
+omit [Nontrivial R] in
 /-- Any polynomial mapped onto `monicOfCoeff c` with nonzero leading-coefficient image has degree
-`n`. -/
+`n`. The nonzero image already forces `R` to be nontrivial. -/
 theorem natDegree_eq_of_map_eq_monicOfCoeff {S : Type*} [Semiring S] {φ : S →+* R}
     {f : S[X]} (hφ : φ f.leadingCoeff ≠ 0) {c : Fin n → R} (hf : f.map φ = monicOfCoeff c) :
     f.natDegree = n := by
+  have : Nontrivial R := nontrivial_of_ne _ _ hφ
   rw [← (natDegree_map_eq_iff (f := φ) (p := f)).mpr (.inl hφ), hf, natDegree_monicOfCoeff]
 
 omit [Nontrivial R] in
