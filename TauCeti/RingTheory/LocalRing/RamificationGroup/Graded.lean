@@ -10,9 +10,8 @@ public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.RingTheory.IntegralDomain
-import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
+import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 import TauCeti.RingTheory.LocalRing.Monogenic
 
 /-!
@@ -32,7 +31,7 @@ is, so in residue characteristic zero `G_i / G_{i+1}` is torsion-free. Hence eve
 faithful, `S` is Noetherian and `G_0` is finite; and in residue characteristic zero a finite `G_i`
 with `i ≥ 1` is trivial once the filtration meets in the trivial group.
 
-**A uniformizer decides the filtration.** Suppose that `G` fixes a local subring `R`, through an
+**A uniformizer decides the filtration.** Suppose that `G_0` fixes a local subring `R`, through an
 algebra `R → S` with local structure map, and that the residue extension of `S` over `R` is
 separable; the invariant subalgebra of `S` is such a local subring
 (`TauCeti.FixedPoints.isLocalRing_subalgebra`). If `π` generates the
@@ -460,20 +459,26 @@ private theorem mem_ramificationGroup_succ_of_smul_sub_mem {π : S}
     (σ • aeval x g - aeval x g) - c * (σ • x - x) ^ 2)]
   exact sub_mem h₁ h₂
 
+end Separable
+
 /-- **The uniformizer criterion.** If the residue extension of `S` over a local ring `R` fixed by
-`G` is separable and `π` generates the maximal ideal of `S`, then an element `σ` of `G_0` lies in
-`G_n` exactly when `σ π ≡ π` modulo `𝔪 ^ (n + 1)`. -/
-theorem mem_ramificationGroup_natCast_iff_smul_sub_mem {π : S}
+`G_0` is separable and `π` generates the maximal ideal of `S`, then an element `σ` of `G_0` lies
+in `G_n` exactly when `σ π ≡ π` modulo `𝔪 ^ (n + 1)`. -/
+theorem mem_ramificationGroup_natCast_iff_smul_sub_mem {G : Type*} [Group G] {S : Type*}
+    [CommRing S] [IsLocalRing S] [MulSemiringAction G S] (R : Type*) [CommRing R] [IsLocalRing R]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S}
     (hπ : maximalIdeal S = Ideal.span {π}) {σ : G} (hσ : σ ∈ ramificationGroup G S 0) {n : ℕ} :
     σ ∈ ramificationGroup G S n ↔ σ • π - π ∈ maximalIdeal S ^ (n + 1) := by
   refine ⟨fun h ↦ mem_ramificationGroup_natCast_iff.mp h π, fun h ↦ ?_⟩
-  induction n with
-  | zero => simpa using hσ
-  | succ n ih =>
-    exact mem_ramificationGroup_succ_of_smul_sub_mem R hπ
-      (ih (Ideal.pow_le_pow_right (by omega) h)) h
-
-end Separable
+  have hσ₀ : (⟨σ, hσ⟩ : ramificationGroup G S 0) ∈
+      ramificationGroup (ramificationGroup G S 0) S n := by
+    induction n with
+    | zero => rw [← subgroupOf_ramificationGroup]; exact hσ
+    | succ n ih =>
+      exact mem_ramificationGroup_succ_of_smul_sub_mem R hπ
+        (ih (Ideal.pow_le_pow_right (by omega) h)) h
+  rwa [← subgroupOf_ramificationGroup, Subgroup.mem_subgroupOf] at hσ₀
 
 section DiscreteValuationRing
 
@@ -494,15 +499,9 @@ theorem lowerIndex_eq_addVal_smul_sub (R : Type*) [CommRing R] [IsLocalRing R] [
   cases m with
   | zero => simp [ramificationGroup_eq_top_of_le_neg_one]
   | succ m =>
-    have hσ₀ : (⟨σ, hσ⟩ : ramificationGroup G S 0) ∈
-        ramificationGroup (ramificationGroup G S 0) S 0 := by
-      rw [← subgroupOf_ramificationGroup]
-      exact hσ
     rw [← TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal] at hm
-    have hm' := (mem_ramificationGroup_natCast_iff_smul_sub_mem
-      (G := ramificationGroup G S 0) R hπ.maximalIdeal_eq hσ₀ (n := m)).mpr hm
-    rw [← subgroupOf_ramificationGroup, Subgroup.mem_subgroupOf] at hm'
-    simpa [add_sub_cancel_right] using hm'
+    simpa [add_sub_cancel_right] using
+      (mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq hσ).mpr hm
 
 /-! ### The tame character -/
 
@@ -612,12 +611,9 @@ theorem ker_tameCharacter (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
   refine le_antisymm (fun σ hσ ↦ ?_) ramificationGroup_one_subgroupOf_le_ker_tameCharacter
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
   rw [MonoidHom.mem_ker, tameCharacter_eq_one_iff_smul_sub_mem hπ] at hσ
-  have hσ₀ : σ ∈ ramificationGroup (ramificationGroup G S 0) S 0 := by
-    rw [← subgroupOf_ramificationGroup]
-    exact σ.property
-  have hσ₁ := (mem_ramificationGroup_natCast_iff_smul_sub_mem
-    (G := ramificationGroup G S 0) R hπ.maximalIdeal_eq hσ₀ (n := 1)).mpr hσ
-  rwa [Nat.cast_one, ← subgroupOf_ramificationGroup] at hσ₁
+  rw [Subgroup.mem_subgroupOf]
+  exact_mod_cast (mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq σ.property
+    (n := 1)).mpr hσ
 
 variable (G S) in
 /-- The tame character on the tame quotient `G_0 / G_1`. -/
@@ -823,15 +819,11 @@ theorem ker_ramificationGroupToResidueField (R : Type*) [CommRing R] [IsLocalRin
   refine le_antisymm (fun σ hσ ↦ ?_)
     (ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueField hπ n)
   rw [MonoidHom.mem_ker, ramificationGroupToResidueField_eq_one_iff hπ] at hσ
-  have hσ₀ : (⟨(σ : G), ramificationGroup_antitone G S (by omega) σ.property⟩ :
-      ramificationGroup G S 0) ∈ ramificationGroup (ramificationGroup G S 0) S 0 := by
-    rw [← subgroupOf_ramificationGroup]
-    exact ramificationGroup_antitone G S (by omega) σ.property
-  have hσ₂ := (mem_ramificationGroup_natCast_iff_smul_sub_mem
-    (G := ramificationGroup G S 0) R hπ.maximalIdeal_eq hσ₀ (n := n + 2)).mpr hσ
-  rw [← subgroupOf_ramificationGroup, Subgroup.mem_subgroupOf] at hσ₂
+  have hσ₀ : (σ : G) ∈ ramificationGroup G S 0 :=
+    ramificationGroup_antitone G S (by omega) σ.property
   rw [Subgroup.mem_subgroupOf]
-  exact_mod_cast hσ₂
+  exact_mod_cast (mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq hσ₀
+    (n := n + 2)).mpr hσ
 
 /-- The positive-depth homomorphism on the graded piece `G_{n+1} / G_{n+2}`. -/
 noncomputable def ramificationGroupGradedToResidueField {π : S} (hπ : Irreducible π) (n : ℕ) :
@@ -964,22 +956,6 @@ section CharZero
 
 variable [CharZero (ResidueField S)] [Finite (ramificationGroup G S 0)]
 
-private theorem isSeparable_residueField_fixedPoints_of_charZero :
-    Algebra.IsSeparable
-      (ResidueField (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0)))
-      (ResidueField S) := by
-  let R := FixedPoints.subalgebra ℤ S (ramificationGroup G S 0)
-  have : Algebra.IsInvariant R S (ramificationGroup G S 0) := inferInstance
-  have : Algebra.IsIntegral R S := Algebra.IsInvariant.isIntegral R S (ramificationGroup G S 0)
-  have : Algebra.IsIntegral S (ResidueField S) :=
-    .of_surjective (Algebra.ofId S (ResidueField S)) residue_surjective
-  have : Algebra.IsIntegral R (ResidueField S) := .trans S
-  have : IsScalarTower R (ResidueField R) (ResidueField S) := .of_algebraMap_eq fun _ ↦ rfl
-  have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := .tower_top R
-  have : CharZero (ResidueField R) :=
-    (algebraMap (ResidueField R) (ResidueField S)).charZero
-  infer_instance
-
 variable (G S) in
 /-- In residue characteristic zero with finite inertia `G_0`, the kernel of `tameCharacter` is
 `G_1` (without any base ring `R`, separability, or faithfulness hypothesis). -/
@@ -987,7 +963,7 @@ variable (G S) in
 theorem ker_tameCharacter_of_charZero :
     (tameCharacter G S).ker =
       (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) := by
-  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  have := isSeparable_residueField_fixedPoints_subalgebra_of_charZero ℤ S (ramificationGroup G S 0)
   exact ker_tameCharacter (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
 
 variable (G S) in
@@ -996,7 +972,7 @@ finite inertia `G_0`, `G_0 / G_1` embeds into `(ResidueField S)ˣ` (without any 
 separability, or faithfulness hypothesis). -/
 theorem tameCharacterGraded_injective_of_charZero :
     Function.Injective (tameCharacterGraded G S) := by
-  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  have := isSeparable_residueField_fixedPoints_subalgebra_of_charZero ℤ S (ramificationGroup G S 0)
   exact tameCharacterGraded_injective (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
 
 variable (G S) in
@@ -1007,7 +983,7 @@ theorem tameCharacter_injective_of_charZero [FaithfulSMul G S] :
     Function.Injective (tameCharacter G S) := by
   have : Finite (ramificationGroup G S 1) :=
     finite_ramificationGroup_of_le G S zero_le_one
-  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  have := isSeparable_residueField_fixedPoints_subalgebra_of_charZero ℤ S (ramificationGroup G S 0)
   exact (tameCharacter_injective_iff G S
     (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))).mpr
     (ramificationGroup_one_eq_bot_of_charZero G S)
@@ -1020,7 +996,7 @@ theorem isCyclic_ramificationGroup_zero_of_charZero [FaithfulSMul G S] :
     IsCyclic (ramificationGroup G S 0) := by
   have : Finite (ramificationGroup G S 1) :=
     finite_ramificationGroup_of_le G S zero_le_one
-  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  have := isSeparable_residueField_fixedPoints_subalgebra_of_charZero ℤ S (ramificationGroup G S 0)
   exact isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot G S
     (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
     (ramificationGroup_one_eq_bot_of_charZero G S)
