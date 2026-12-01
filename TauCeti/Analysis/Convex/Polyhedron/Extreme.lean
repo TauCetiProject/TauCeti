@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.Order.Filter.Extr
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 
@@ -51,6 +53,8 @@ constraint in `s` is active.
   constraints is active is an extreme subset.
 * `TauCeti.exists_pos_forall_add_smul_mem_polyhedron`: the inactive constraints leave room to move
   a little from a point in any direction that does not decrease the active ones.
+* `TauCeti.mem_span_image_activeSet_of_isMinOn`: a linear functional minimized over the
+  polyhedron at `x` is a linear combination of the functionals active at `x`.
 * `TauCeti.mem_extremePoints_polyhedron_iff`: the vertices are the points of the polyhedron at
   which the active functionals have no common nonzero zero.
 * `TauCeti.injOn_activeSet_extremePoints_polyhedron`,
@@ -161,6 +165,26 @@ theorem exists_pos_forall_add_smul_mem_polyhedron [Finite ι] (hx : x ∈ polyhe
       rw [abs_mul]
       exact mul_le_mul_of_nonneg_right hs (abs_nonneg _)
     linarith [neg_abs_le (s * f j w)]
+
+/-- **Minimizing functionals are spanned by the active constraints.** If a linear functional `g`
+attains its minimum over a polyhedron cut out by finitely many half-spaces at a point `x`, then
+`g` is a linear combination of the functionals of the constraints active at `x`. -/
+theorem mem_span_image_activeSet_of_isMinOn [Finite ι] (hx : x ∈ polyhedron f c)
+    {g : Module.Dual 𝕜 E} (hg : IsMinOn g (polyhedron f c) x) :
+    g ∈ Submodule.span 𝕜 (f '' activeSet f c x) := by
+  rw [image_eq_range]
+  refine mem_span_of_iInf_ker_le_ker fun w hw ↦ ?_
+  have hw' (j : ι) (hj : j ∈ activeSet f c x) : f j w = 0 :=
+    (Submodule.mem_iInf _).1 hw ⟨j, hj⟩
+  -- The inactive constraints have slack at `x`, so `x ± t w` stays in the polyhedron for a small
+  -- `t > 0`, and `g` is minimized at `x` along this segment.
+  obtain ⟨t, ht₀, hslack⟩ := exists_pos_forall_add_smul_mem_polyhedron hx w
+  have hmin (s : 𝕜) (hs : |s| ≤ t) : g x ≤ g x + s * g w := by
+    simpa using isMinOn_iff.1 hg _ (hslack s hs fun j hj ↦ by simp [hw' j hj])
+  have h₁ := hmin t (abs_of_pos ht₀).le
+  have h₂ := hmin (-t) (by simp [abs_of_pos ht₀])
+  rw [LinearMap.mem_ker]
+  nlinarith
 
 /-- **Vertices of a polyhedron.** A point `x` of a polyhedron cut out by finitely many
 half-spaces is an extreme point exactly when the only vector annihilated by all the functionals

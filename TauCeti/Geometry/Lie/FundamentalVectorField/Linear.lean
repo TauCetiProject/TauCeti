@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -24,7 +25,9 @@ This file bundles these endomorphisms as a linear map from the Lie algebra to `V
 every `ξ_V` is skew for `B`, `B (ξ_V u) w = -B u (ξ_V w)`
 (`ContinuousLinearMap.apply_fundamentalLinearMap_left`): this is the derivative at the identity
 of `B (g • u) (g • w) = B u w`. For a symplectic form it places `ξ_V` in the symplectic Lie algebra,
-which is the input for the quadratic moment map of a linear symplectic representation.
+which is the input for the quadratic moment map of a linear symplectic representation. For an
+action by isometries of a real or complex inner product space, every `ξ_V` is skew-adjoint for the
+inner product (`TauCeti.inner_fundamentalLinearMap_left`).
 
 The infinitesimal action computes the derivative of `y ↦ g y • u y` for maps `g` into `G` and `u`
 into `V`: `d(g • u) = g • (du + θ(dg)_V u)`, where `θ(dg) = g⁻¹ dg` is the left Maurer–Cartan form
@@ -44,6 +47,8 @@ group, it is moreover equivariant, `g • ξ_V(v) = (Ad_g ξ)_V(g • v)`
   is the fundamental vector field `ξ_V`, read in `V`.
 * `ContinuousLinearMap.apply_fundamentalLinearMap_left`: an action preserving a continuous
   bilinear map acts infinitesimally by skew maps.
+* `TauCeti.inner_fundamentalLinearMap_left`: an isometric linear action acts infinitesimally by
+  skew-adjoint maps.
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
 * `TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`: the Leibniz rule for
   `y ↦ g y • u y`.
@@ -211,3 +216,28 @@ theorem apply_fundamentalLinearMap_left {F : Type*} [NormedAddCommGroup F] [Norm
   exact eq_neg_of_add_eq_zero_left hzero.symm
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+section Inner
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {𝕜 : Type*} [RCLike 𝕜] {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [SMulCommClass G 𝕜 V] [IsIsometricSMul G V]
+  [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
+
+/-- **Isometric linear actions act infinitesimally by skew-adjoint maps.** If `G` acts on a real or
+complex inner product space by isometries commuting with the scalars, then each `ξ_V` is
+skew-adjoint: `⟪ξ_V u, w⟫ = -⟪u, ξ_V w⟫`. -/
+theorem inner_fundamentalLinearMap_left (ξ : GroupLieAlgebra I G) (u w : V) :
+    inner 𝕜 (fundamentalLinearMap I G V ξ u) w = -inner 𝕜 u (fundamentalLinearMap I G V ξ w) := by
+  simpa using (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := V)).toContinuousLinearMap
+    |>.apply_fundamentalLinearMap_left
+      isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul ξ u w
+
+end Inner
+
+end TauCeti
