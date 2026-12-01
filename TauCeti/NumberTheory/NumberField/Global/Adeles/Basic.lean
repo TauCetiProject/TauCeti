@@ -40,8 +40,12 @@ continuous additive equivalence (`TauCeti.adelicVectorEquiv`).
 
 It also upgrades Mathlib's ring equivalence between the infinite adele ring and the Minkowski
 mixed space to a homeomorphism.  Each local factor is isometric to `ℝ` or `ℂ`, so the product
-equivalence and its inverse are continuous, and the norm of the mixed space
-(`NumberField.mixedEmbedding.norm`) is carried to the norm of the infinite adele ring.
+equivalence and its inverse are continuous, giving a continuous additive and a continuous
+multiplicative equivalence (`NumberField.InfiniteAdeleRing.continuousAddEquivMixedSpace`,
+`NumberField.InfiniteAdeleRing.continuousMulEquivMixedSpace`), and the norm of the mixed space
+(`NumberField.mixedEmbedding.norm`) is carried to the norm of the infinite adele ring. Read in the
+mixed space, the infinite component of the principal adele of `x ∈ K` is the mixed embedding of `x`
+(`NumberField.AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst`).
 
 For any field `E`, `TauCeti.invSqrtTwo E` is the infinite adele with component `1/√2` at every
 infinite place (via `NumberField.InfinitePlace.Completion.ofReal`), satisfying
@@ -190,6 +194,42 @@ theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_symm_apply
       (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
   unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
   exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
+
+/-- The homeomorphism from the infinite adeles to the Minkowski mixed space as a continuous
+multiplicative equivalence. -/
+noncomputable def InfiniteAdeleRing.continuousMulEquivMixedSpace :
+    InfiniteAdeleRing K ≃ₜ* mixedEmbedding.mixedSpace K :=
+  ContinuousMulEquiv.mk' (InfiniteAdeleRing.homeomorphMixedSpace K) fun x y ↦ by
+    simpa only [InfiniteAdeleRing.homeomorphMixedSpace_apply] using
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).map_mul x y
+
+/-- The continuous multiplicative equivalence agrees with the standard ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousMulEquivMixedSpace_apply (x : InfiniteAdeleRing K) :
+    InfiniteAdeleRing.continuousMulEquivMixedSpace K x =
+      InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
+  unfold InfiniteAdeleRing.continuousMulEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_apply K x
+
+/-- The inverse continuous multiplicative equivalence agrees with the inverse ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousMulEquivMixedSpace_symm_apply
+    (x : mixedEmbedding.mixedSpace K) :
+    (InfiniteAdeleRing.continuousMulEquivMixedSpace K).symm x =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
+  unfold InfiniteAdeleRing.continuousMulEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
+
+variable {K} in
+/-- The infinite component of the principal adele of `x ∈ K`, read in the mixed space through
+`InfiniteAdeleRing.continuousAddEquivMixedSpace`, is the mixed embedding of `x`. -/
+-- Not `@[simp]`: `simp` rewrites the left-hand side with
+-- `InfiniteAdeleRing.continuousAddEquivMixedSpace_apply` and evaluates it coordinatewise.
+theorem AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst [NumberField K] (x : K) :
+    InfiniteAdeleRing.continuousAddEquivMixedSpace K (algebraMap K (AdeleRing (𝓞 K) K) x).1 =
+      mixedEmbedding K x := by
+  rw [InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, AdeleRing.algebraMap_fst_def,
+    InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
 
 /-- The standard ring equivalence from the infinite adele ring to the Minkowski mixed space is
 continuous. -/

@@ -86,6 +86,8 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_inf_separableClosure`
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
   with Galois extension above it, without a Galois assumption on the original base
+* `InfiniteGalois.fixingSubgroup_injective`: in a Galois extension, possibly infinite, an
+  intermediate field is determined by its fixing subgroup.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
 * `IntermediateField.finiteDimensional_fixedField` and `IntermediateField.isGalois_fixedField`:
   Artin's theorem on the fixed field of a finite subgroup, with no hypothesis on `M / K`
@@ -243,6 +245,17 @@ theorem finrank_fixedField_stabilizer_of_isOpen [IsGalois K M] {X : Type*}
   rw [finrank_fixedField_of_isOpen hx, MulAction.index_stabilizer, Nat.card_coe_set_eq]
 
 end IntermediateField
+
+namespace InfiniteGalois
+
+/-- In a Galois extension `E/F`, possibly infinite, an intermediate field is determined by its
+fixing subgroup. -/
+theorem fixingSubgroup_injective {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E] :
+    Function.Injective (IntermediateField.fixingSubgroup : IntermediateField F E → _) :=
+  Function.LeftInverse.injective (g := IntermediateField.fixedField)
+    fun L ↦ fixedField_fixingSubgroup L
+
+end InfiniteGalois
 
 namespace Subgroup
 
