@@ -299,6 +299,18 @@ theorem dualHomInverse_obj (a b : WalkingAdjunction) (p : (swap a ⟶ swap b)ᵒ
       (swapPath (Opposite.unop p)).cast (swap_swap a) (swap_swap b) := by
   cases a <;> cases b <;> rfl
 
+/-- The inverse reverses a cell again, transporting its endpoints and path boundaries. -/
+@[simp]
+theorem dualHomInverse_map {a b : WalkingAdjunction}
+    {p q : (swap a ⟶ swap b)ᵒᵖ} (α : p ⟶ q) :
+    (dualHomInverse a b).map α = eqToHom (dualHomInverse_obj a b p) ≫
+      cast (by cases a <;> cases b <;> rfl) (dualCell α.unop) ≫
+        eqToHom (dualHomInverse_obj a b q).symm := by
+  cases a <;> cases b
+  all_goals
+    -- Fixing the endpoints reduces the transports and opposite wrappers to identities.
+    exact ((Category.id_comp (dualCell α.unop ≫ 𝟙 _)).trans (Category.comp_id _)).symm
+
 /-- Exchanging objects and reversing cells is a strict isomorphism on hom-categories.
 In particular, the two endomorphism categories are opposite, as are the mixed hom-categories. -/
 def homDuality (a b : WalkingAdjunction) : IsoCat (a ⟶ b) (swap a ⟶ swap b)ᵒᵖ where
