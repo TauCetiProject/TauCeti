@@ -200,4 +200,9 @@ def _root_.Diffeomorph.toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯
 @[simp] theorem _root_.Diffeomorph.coe_toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N)
     (hα : α ≤ 1) : ⇑(e.toHolderDiffeomorph hα) = e := rfl
 
+/-- The inverse of the `C^{k,α}` diffeomorphism of a `C^{k+1}` diffeomorphism is the
+`C^{k,α}` diffeomorphism of its inverse. -/
+@[simp] theorem _root_.Diffeomorph.toHolderDiffeomorph_symm (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N)
+    (hα : α ≤ 1) : (e.toHolderDiffeomorph hα).symm = e.symm.toHolderDiffeomorph hα := rfl
+
 end TauCeti
