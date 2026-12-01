@@ -14,6 +14,10 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 A proper length space admits a distance-minimizing metric segment from a nearest point of
 a nonempty closed set. If the target lies outside the set, the segment leaves it immediately
 and never meets it again before reaching the target.
+
+For any given geodesic segment from a nearest point of a set in a pseudometric space,
+the distance to the set is affine along the segment. If the endpoints have positive distance,
+the segment avoids the set at every positive parameter in `(0, 1]`.
 -/
 
 public noncomputable section
@@ -23,8 +27,8 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- Every prefix of a genuine metric segment to a nearest point remains an actual
-nearest-set minimizing segment, with the exact affine distance parameter. -/
+/-- Along a geodesic segment from a nearest point `p ∈ S` to `q`, the distance to `S`
+is affine: `infDist (γ t) S = t * dist p q` for `t ∈ [0, 1]`. -/
 theorem IsGeodesicSegment.infDist_apply_eq {X : Type*} [PseudoMetricSpace X]
     {γ : ℝ → X} {p q : X} (hγ : IsGeodesicSegment γ p q) {S : Set X}
     (hp : p ∈ S) (hmin : dist p q = infDist q S)
@@ -48,7 +52,7 @@ theorem IsGeodesicSegment.apply_notMem {X : Type*} [PseudoMetricSpace X]
 
 variable {X : Type*} [MetricSpace X] [ProperSpace X] [IsLengthSpace X]
 
-/-- A closed set in a proper length space has a genuine nearest-point metric segment that
+/-- A nonempty closed set in a proper length space has a genuine nearest-point metric segment that
 avoids the set at every positive time when its target lies outside the set. -/
 theorem exists_isGeodesicSegment_infDist_of_isClosed {S : Set X} (hS : IsClosed S)
     (hne : S.Nonempty) {q : X} (hq : q ∉ S) :
