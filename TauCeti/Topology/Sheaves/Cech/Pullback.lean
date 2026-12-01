@@ -107,7 +107,6 @@ instance isIso_cechComplexPullback (α : P ⟶ (TopCat.Presheaf.pushforward A f)
 
 /-- The refinement of inverse-image families induced by a refinement `φ` of families of opens of
 `Y`: it has the same index map, with each inclusion pulled back along `f`. -/
-@[expose]
 def comapRefinement {ι₁ ι₂ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
     (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂) :
     FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U₁ i)) ⟶
