@@ -288,11 +288,8 @@ theorem signedMorseCochainCupProduct_comp_signReversal {i j n : ℕ} (hn : i + j
             ↑p ∈ 𝔬₀.reversalSet 𝔬₀'}).toLinearMap := by
   rw [signedMorseCochainCupProduct_apply, signedMorseCochainCupProduct_apply,
     signedMorseCochainExtension_comp_signReversal, signedMorseCochainExtension_comp_signReversal,
-    signedMorseCupProduct_eq_signReversal_comp (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) hf₀,
-    LinearMap.comp_assoc, LinearMap.comp_assoc, ← LinearEquiv.coe_trans, ← LinearEquiv.coe_trans,
-    Finsupp.signReversal_trans_self, Finsupp.signReversal_trans_self, LinearEquiv.refl_toLinearMap,
-    LinearEquiv.refl_toLinearMap, LinearMap.comp_id, LinearMap.comp_id,
-    signedMorseCochainRestriction_comp_signReversal]
+    signedMorseCupProduct_eq_signReversal_comp (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) hf₀]
+  simp [LinearMap.comp_assoc, signedMorseCochainRestriction_comp_signReversal]
 
 variable
   (hΔ : hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R ∘ₗ
