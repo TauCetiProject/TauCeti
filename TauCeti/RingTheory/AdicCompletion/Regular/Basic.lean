@@ -9,24 +9,28 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Regular.RegularSequence
 
-import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.RingTheory.Coprime.Basic
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.Regular.Pair
 
 /-!
-# Regularity of the parameter on principal-adic completions
+# Regularity and `ℤ`-torsion-freeness on principal-adic completions
 
 If multiplication by `r` is injective on a module, it remains injective on its `(r)`-adic
-completion. This needs neither Noetherianity nor finite generation.
-In particular the parameter remains a non-zero-divisor
-when forming a localization of its own adic completion.
+completion (`IsSMulRegular.adicCompletion`), and also on its `(0)`-adic completion
+(`IsSMulRegular.adicCompletion_zero`). This needs neither Noetherianity nor finite generation.
+In particular the parameter remains a non-zero-divisor when forming a localization of its own adic
+completion (`IsRegular.adicCompletion`).
 
 An element that is regular modulo every power of an ideal `I` is regular on the `I`-adic
-completion. For a weakly regular pair `(a, b)` on `M`, the element `a` is regular on `M ⧸ bⁿ M`
-for every `n`, so it is regular on the `(b)`-adic completion of `M`, even when `b` itself is not
-regular on `M`. This is the form in which a
-regular pair `(p, v)` makes the `(v)`-adic completion `p`-torsion-free before it is completed a
-second time, `p`-adically.
+completion (`AdicCompletion.isSMulRegular_of_forall_isSMulRegular_quotient`). For a weakly regular
+pair `(a, b)` on `M`, the element `a` is regular on `M ⧸ bⁿ M` for every `n`, so it is regular on
+the `(b)`-adic completion of `M`, even when `b` itself is not regular on `M`. Likewise, any element
+`a` coprime to `b` is regular on the `(b)`-adic completion of any module `M`
+(`AdicCompletion.isSMulRegular_of_isCoprime`). Combining regularity at prime divisors of `n` with
+coprime primes shows that the `(n)`-adic completion of a `ℤ`-torsion-free commutative ring is
+`ℤ`-torsion-free (`AdicCompletion.isSMulRegular_natCast_span_natCast`,
+`AdicCompletion.isTorsionFree_int_span_natCast`).
 -/
 
 public section
@@ -89,51 +93,31 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_adicCompletion {a b : 
 theorem AdicCompletion.isSMulRegular_of_isCoprime {a b : R} (h : IsCoprime a b) :
     IsSMulRegular (AdicCompletion (Ideal.span {b}) M) a := by
   refine AdicCompletion.isSMulRegular_of_forall_isSMulRegular_quotient fun j ↦ ?_
+  rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
   obtain ⟨u, v, huv⟩ := h.pow_right (n := j)
-  intro x y hxy
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  have ha : a • (x - y) ∈ ((Ideal.span {b}) ^ j • ⊤ : Submodule R M) := by
-    apply (Submodule.Quotient.mk_eq_zero _).mp
-    dsimp only at hxy
-    rw [smul_sub, Submodule.Quotient.mk_sub, Submodule.Quotient.mk_smul,
-      Submodule.Quotient.mk_smul, hxy, sub_self]
-  have hb : b ^ j • (v • (x - y)) ∈ ((Ideal.span {b}) ^ j • ⊤ : Submodule R M) := by
+  intro x hx
+  have hb : b ^ j • (v • x) ∈ ((Ideal.span {b}) ^ j • ⊤ : Submodule R M) := by
     rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-    exact ⟨v • (x - y), trivial, rfl⟩
-  have hsub : x - y ∈ ((Ideal.span {b}) ^ j • ⊤ : Submodule R M) := by
-    have heq : x - y = u • (a • (x - y)) + b ^ j • (v • (x - y)) := by
-      calc x - y = (u * a + v * b ^ j) • (x - y) := by rw [huv, one_smul]
-        _ = u • (a • (x - y)) + b ^ j • (v • (x - y)) := by
-          rw [add_smul, mul_smul, mul_comm v, mul_smul]
-    rw [heq]
-    exact Submodule.add_mem _ (Submodule.smul_mem _ _ ha) hb
-  exact (Submodule.Quotient.eq _).mpr hsub
+    exact ⟨v • x, trivial, rfl⟩
+  have heq : x = u • (a • x) + b ^ j • (v • x) := by
+    calc x = (u * a + v * b ^ j) • x := by rw [huv, one_smul]
+      _ = u • (a • x) + b ^ j • (v • x) := by rw [add_smul, mul_smul, mul_comm v, mul_smul]
+  rw [heq]
+  exact Submodule.add_mem _ (Submodule.smul_mem _ _ hx) hb
 
 /-- A regular element on a module remains regular on its `(0)`-adic completion. -/
 theorem IsSMulRegular.adicCompletion_zero (hr : IsSMulRegular M r) :
     IsSMulRegular (AdicCompletion (Ideal.span {(0 : R)}) M) r := by
   refine AdicCompletion.isSMulRegular_of_forall_isSMulRegular_quotient fun j ↦ ?_
+  rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
   rcases eq_or_ne j 0 with rfl | hj
-  · intro a b _
-    have htop : ((Ideal.span {(0 : R)}) ^ 0 • ⊤ : Submodule R M) = ⊤ := by simp
-    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-    obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-    exact (Submodule.Quotient.eq _).mpr (by rw [htop]; trivial)
+  · intro _ _
+    simp
   · have hbot : ((Ideal.span {(0 : R)}) ^ j • ⊤ : Submodule R M) = ⊥ := by
       simp [Ideal.bot_pow hj]
     rw [hbot]
-    intro a b hab
-    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-    obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-    dsimp only at hab
-    have h0 : Submodule.Quotient.mk (r • (a - b)) = (0 : M ⧸ (⊥ : Submodule R M)) := by
-      rw [smul_sub, Submodule.Quotient.mk_sub, Submodule.Quotient.mk_smul,
-        Submodule.Quotient.mk_smul, hab, sub_self]
-    have hsub : r • a = r • b := sub_eq_zero.mp (by
-      rw [← smul_sub]
-      exact (Submodule.Quotient.mk_eq_zero _).mp h0)
-    exact congrArg _ (hr hsub)
+    intro x hx
+    exact hr (by simpa using hx)
 
 /-- Every nonzero natural number is regular on the `(n)`-adic completion of a `ℤ`-torsion-free
 commutative ring. -/
@@ -160,15 +144,8 @@ theorem AdicCompletion.isSMulRegular_natCast_span_natCast [Module.IsTorsionFree 
         exact hmul.of_mul
       · exact AdicCompletion.isSMulRegular_of_isCoprime
           (by simpa using (hp.coprime_iff_not_dvd.mpr hpn).isCoprime.map (Int.castRingHom R))
-    induction k using Nat.strong_induction_on with
-    | ind k ih =>
-      rcases eq_or_ne k 1 with rfl | hk1
-      · intro a b hab
-        simpa using hab
-      · obtain ⟨p, hp, q, rfl⟩ := Nat.exists_prime_and_dvd hk1
-        have hq0 : q ≠ 0 := right_ne_zero_of_mul hk
-        simpa [Nat.cast_mul] using (hreg_prime p hp).mul
-          (ih q (lt_mul_of_one_lt_left (Nat.pos_of_ne_zero hq0) hp.one_lt) hq0)
+    exact (TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hk).mpr fun p hp ↦
+      hreg_prime p (Nat.prime_of_mem_primeFactors hp)
 
 /-- If `R` is `ℤ`-torsion-free, then its `(n)`-adic completion `AdicCompletion (Ideal.span {n}) R`
 is `ℤ`-torsion-free for every `n : ℕ`. -/
