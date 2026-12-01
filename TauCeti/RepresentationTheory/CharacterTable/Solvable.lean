@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Conj
-public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.GroupTheory.Solvable
 import TauCeti.RepresentationTheory.CharacterTable.Table
 import TauCeti.RepresentationTheory.CharacterTable.Vanishing
 import TauCeti.GroupTheory.PGroup.Basic
-import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.GroupTheory.Sylow
 
@@ -61,8 +59,10 @@ centre, which simplicity then makes all of `G`, and a larger one contradicts the
   runs in.
 * `TauCeti.isSolvable_of_card_primeFactors_le_two`: the same theorem in terms of the number of
   distinct prime factors of the group order.
-* `TauCeti.two_lt_primeFactors_card_of_isSimpleGroup`: the order of a finite nonabelian simple
-  group has at least three distinct prime factors.
+* `TauCeti.two_lt_primeFactors_card_of_not_isSolvable`: the order of a finite nonsolvable group
+  has at least three distinct prime factors.
+* `TauCeti.two_lt_primeFactors_card_of_isSimpleGroup_of_not_isMulCommutative` specializes the
+  lower bound to finite nonabelian simple groups.
 
 ## References
 
@@ -227,33 +227,45 @@ theorem isSolvable_of_card_eq_prime_pow_mul_prime_pow {G : Type u} [Group G] [Fi
     (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (h : Nat.card G = p ^ a * q ^ b) : Group.IsSolvable G :=
   isSolvable_of_card_dvd_prime_pow_mul_prime_pow hp hq (by rw [h])
 
-/-- A finite group whose order has at most two distinct prime factors is solvable. -/
+/-- A finite group whose order has at most two distinct prime factors is solvable.
+See MathComp's [`Burnside_p_a_q_b`](https://math-comp.github.io/htmldoc_2_0_alpha1/mathcomp.character.integral_char.html#Burnside_p_a_q_b)
+for this formulation. -/
 theorem isSolvable_of_card_primeFactors_le_two {G : Type u} [Group G] [Finite G]
     (h : (Nat.card G).primeFactors.card ≤ 2) : Group.IsSolvable G := by
-  have hprod := Nat.prod_primeFactors_pow_factorization (n := Nat.card G) Nat.card_pos.ne'
-  have hcases : (Nat.card G).primeFactors.card = 0 ∨ (Nat.card G).primeFactors.card = 1 ∨
-      (Nat.card G).primeFactors.card = 2 := by omega
-  rcases hcases with hz | ho | ht
-  · have hs := Finset.card_eq_zero.mp hz
-    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow Nat.prime_two Nat.prime_two
-      (a := 0) (b := 0) (by simpa [hs] using hprod)
-  · obtain ⟨p, hs⟩ := Finset.card_eq_one.mp ho
-    have hp : p.Prime := Nat.prime_of_mem_primeFactors (n := Nat.card G) (by simp [hs])
-    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow hp hp
-      (a := (Nat.card G).factorization p) (b := 0) (by simpa [hs] using hprod)
-  · obtain ⟨p, q, hpq, hs⟩ := Finset.card_eq_two.mp ht
-    have hp : p.Prime := Nat.prime_of_mem_primeFactors (n := Nat.card G) (by simp [hs])
-    have hq : q.Prime := Nat.prime_of_mem_primeFactors (n := Nat.card G) (by simp [hs])
-    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow hp hq
-      (a := (Nat.card G).factorization p) (b := (Nat.card G).factorization q)
-      (by simpa [hs, Finset.prod_pair hpq] using hprod)
+  let primes := (Nat.card G).primeFactors
+  have htwo : 2 ≤ (primes ∪ ({2, 3} : Finset ℕ)).card := calc
+    2 = ({2, 3} : Finset ℕ).card := (Finset.card_pair_eq_two_iff.mpr (by decide)).symm
+    _ ≤ _ := Finset.card_le_card Finset.subset_union_right
+  obtain ⟨t, hcontains, hsubset, hcard⟩ :=
+    Finset.exists_subsuperset_card_eq Finset.subset_union_left h htwo
+  obtain ⟨p, q, _, rfl⟩ := Finset.card_eq_two.mp hcard
+  have hprime (r : ℕ) (hr : r ∈ ({p, q} : Finset ℕ)) : r.Prime := by
+    rcases Finset.mem_union.mp (hsubset hr) with hr | hr
+    · exact Nat.prime_of_mem_primeFactors hr
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at hr
+      rcases hr with rfl | rfl
+      · exact Nat.prime_two
+      · exact Nat.prime_three
+  have hp := hprime p (by simp)
+  have hq := hprime q (by simp)
+  have hdiv := (Nat.dvd_pow_self_iff (n := Nat.card G) Nat.card_pos.ne'
+    (Nat.mul_ne_zero hp.ne_zero hq.ne_zero)).mpr (by
+      simpa only [Nat.primeFactors_mul hp.ne_zero hq.ne_zero, hp.primeFactors, hq.primeFactors,
+        Finset.singleton_union] using hcontains)
+  rw [mul_pow] at hdiv
+  exact isSolvable_of_card_dvd_prime_pow_mul_prime_pow hp hq hdiv
+
+/-- The order of a finite nonsolvable group has at least three distinct prime factors. -/
+theorem two_lt_primeFactors_card_of_not_isSolvable {G : Type u} [Group G] [Finite G]
+    (hG : ¬ Group.IsSolvable G) : 2 < (Nat.card G).primeFactors.card :=
+  lt_of_not_ge fun h ↦ hG (isSolvable_of_card_primeFactors_le_two h)
 
 /-- The order of a finite nonabelian simple group has at least three distinct prime factors. -/
-theorem two_lt_primeFactors_card_of_isSimpleGroup {G : Type u} [Group G] [Finite G]
+theorem two_lt_primeFactors_card_of_isSimpleGroup_of_not_isMulCommutative
+    {G : Type u} [Group G] [Finite G]
     [IsSimpleGroup G] (hG : ¬ IsMulCommutative G) : 2 < (Nat.card G).primeFactors.card := by
-  by_contra! h
-  exact hG (isMulCommutative_iff.mpr
-    (IsSimpleGroup.comm_iff_isSolvable.mpr (isSolvable_of_card_primeFactors_le_two h)))
+  exact two_lt_primeFactors_card_of_not_isSolvable fun h ↦
+    hG (isMulCommutative_iff.mpr (IsSimpleGroup.comm_iff_isSolvable.mpr h))
 
 end Burnside
 
