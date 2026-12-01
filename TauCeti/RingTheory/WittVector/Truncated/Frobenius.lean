@@ -58,13 +58,18 @@ theorem frobenius_apply (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
   have hout : WittVector.truncate (n + 1) x.out = x := truncateFun_out x
   simpa only [hout] using frobenius_wittVector_truncate n x.out
 
-/-- Restriction commutes with the length-reducing Frobenius. -/
+/-- Restricting the output of Frobenius agrees with restricting its input. -/
+@[simp]
+theorem truncate_frobenius {n m : ℕ} (h : n ≤ m) (x : TruncatedWittVector p (m + 1) R) :
+    truncate h (frobenius m x) = frobenius n (truncate (Nat.succ_le_succ h) x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (m + 1) R x
+  simp only [frobenius_wittVector_truncate, truncate_wittVector_truncate]
+
+/-- Restriction commutes with the length-reducing Frobenius as ring homomorphisms. -/
 theorem truncate_comp_frobenius {n m : ℕ} (h : n ≤ m) :
     (truncate h).comp (frobenius (p := p) (R := R) m) =
-      (frobenius n).comp (truncate (Nat.succ_le_succ h)) := by
-  ext1 x
-  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (m + 1) R x
-  simp only [RingHom.comp_apply, frobenius_wittVector_truncate, truncate_wittVector_truncate]
+      (frobenius n).comp (truncate (Nat.succ_le_succ h)) :=
+  RingHom.ext (truncate_frobenius h)
 
 /-- Finite Witt Frobenius commutes with changing the coefficient ring. -/
 @[simp]

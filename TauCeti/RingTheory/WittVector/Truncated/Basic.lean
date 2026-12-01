@@ -17,8 +17,9 @@ import TauCeti.RingTheory.WittVector.Units
 # Coefficient maps, reduction modulo `p` and length-two Witt arithmetic
 
 A ring homomorphism `f : A →+* B` induces a ring homomorphism `W_n(A) →+* W_n(B)` acting on Witt
-coordinates by `f`, compatibly with truncation from `W(A)`. For `A` of characteristic `p` the
-Witt-vector Frobenius of `W_n(A)` is `TruncatedWittVector.map n (frobenius A p)`
+coordinates and ghost components by `f`, compatibly with truncation from `W(A)`. For `A` of
+characteristic `p` the Witt-vector Frobenius of `W_n(A)` is
+`TruncatedWittVector.map n (frobenius A p)`
 (`TruncatedWittVector.map_frobenius_wittVector_truncate`), and for perfect `A` it is the
 automorphism `TruncatedWittVector.mapEquiv n (frobeniusEquiv A p)`.
 
@@ -109,6 +110,16 @@ theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i :
     (map n f x).coeff i = f (x.coeff i) := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) n A x
   simp only [map_wittVector_truncate, WittVector.coeff_truncate, WittVector.map_coeff]
+
+/-- Changing the coefficient ring applies the coefficient homomorphism to each ghost component. -/
+@[simp]
+theorem ghostComponent_map {n : ℕ} (f : A →+* B) (i : Fin n) (x : TruncatedWittVector p n A) :
+    ghostComponent i (map n f x) = f (ghostComponent i x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n A x
+  simp only [map_wittVector_truncate, ghostComponent_wittVector_truncate,
+    WittVector.ghostComponent_apply, funext (WittVector.map_coeff f x)]
+  simpa only [RingHom.toIntAlgHom_apply] using
+    (MvPolynomial.comp_aeval_apply x.coeff f.toIntAlgHom (wittPolynomial p ℤ i.val)).symm
 
 /-- Changing coefficients by the identity is the identity. -/
 @[simp]
