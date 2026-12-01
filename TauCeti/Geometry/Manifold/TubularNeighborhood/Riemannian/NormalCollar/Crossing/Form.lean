@@ -61,7 +61,7 @@ private theorem mextDeriv_cutoff_eq_zero_off_band {χ : ℝ → ℝ}
 /-- Extending the differential of a normal cutoff by zero gives a smooth closed crossing form
 supported in the closed collar band of the transition. On the collar, the cutoff in the normal
 coordinate is a primitive. -/
-theorem exists_crossingForm (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+theorem exists_crossingForm (hc : c.toOpenPartialHomeomorph.source = univ ×ˢ Ioo (-ε) ε)
     (ha : -ε < a) (hb : b < ε) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
     (hχa : ∀ t < a, χ t = 0) (hχb : ∀ t > b, χ t = 1) :
     ∃ α : RoughForm J N ℝ 1, IsSmoothForm J ∞ α ∧ mextDeriv α = 0 ∧
@@ -70,9 +70,8 @@ theorem exists_crossingForm (hc : c.source = univ ×ˢ Ioo (-ε) ε)
   let g := χ ∘ coordinate c.toOpenPartialHomeomorph
   let α := (mextDeriv (RoughForm.ofFunction J g)).indicator c.target
   let C := c '' (univ ×ˢ Icc a b)
-  have hs := c.toOpenPartialHomeomorph_source.trans hc
-  have hC : IsClosed C := isClosed_image_band hs ha hb
-  have hCt : C ⊆ c.target := image_band_subset_target hs ha hb
+  have hC : IsClosed C := isClosed_image_band hc ha hb
+  have hCt : C ⊆ c.target := image_band_subset_target hc ha hb
   have hg : ContMDiffOn J 𝓘(ℝ, ℝ) ∞ g c.target :=
     hχ.contMDiff.comp_contMDiffOn contMDiffOn_coordinate
   have hprim : IsPrimitiveOn α g c.target :=

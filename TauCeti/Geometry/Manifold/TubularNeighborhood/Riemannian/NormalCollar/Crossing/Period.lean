@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCol
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Crossing.Form
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -45,12 +46,13 @@ variable {E V H G M N : Type*}
 
 omit [CompactSpace M] [T2Space N] [FiniteDimensional ℝ V] [IsManifold J ∞ N] in
 /-- The normal segment lies in the image of the collar. -/
-private theorem exists_path_normalSegment (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+private theorem exists_path_normalSegment
+    (hc : c.toOpenPartialHomeomorph.source = univ ×ˢ Ioo (-ε) ε)
     (hr : 0 ≤ r) (hre : r < ε) (x : M) :
     JoinedIn c.target (c (x, -r)) (c (x, r)) := by
   have hs : MapsTo (Prod.mk x) (Icc (-r) r) c.source := by
     intro t ht
-    rw [hc]
+    rw [← c.toOpenPartialHomeomorph_source, hc]
     exact ⟨mem_univ _, Icc_subset_Ioo (neg_lt_neg hre) hre ht⟩
   have hcont : ContinuousOn (fun t ↦ c (x, t)) (Icc (-r) r) :=
     c.contMDiffOn.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn hs
@@ -60,23 +62,23 @@ private theorem exists_path_normalSegment (hc : c.source = univ ×ˢ Ioo (-ε) �
 omit [CompactSpace M] in
 private theorem pathClassIntegral_normalSegment {α : RoughForm J N ℝ 1}
     (hα : IsSmoothForm J 1 α) (hd : mextDeriv α = 0)
-    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hr : 0 < r) (hre : r < ε) (x : M)
-    {χ : ℝ → ℝ} (hχpos : χ r = 1) (hχneg : χ (-r) = 0)
+    (hc : c.toOpenPartialHomeomorph.source = univ ×ˢ Ioo (-ε) ε) (hr : 0 < r) (hre : r < ε)
+    (x : M) {χ : ℝ → ℝ} (hχpos : χ r = 1) (hχneg : χ (-r) = 0)
     (hcut : IsPrimitiveOn α (χ ∘ coordinate c.toOpenPartialHomeomorph) c.target)
     (p : Path (c (x, -r)) (c (x, r))) (hp : ∀ t, p t ∈ c.target) :
     pathClassIntegral α (.mk p) = 1 := by
   rw [pathClassIntegral_mk_eq_sub_of_isPrimitiveOn hα hd hcut p hp]
-  have hs := c.toOpenPartialHomeomorph_source.trans hc
   have hp'' : coordinate c.toOpenPartialHomeomorph (c (x, r)) = r :=
-    coordinate_apply ((mem_source_iff hs).2 ⟨by linarith, hre⟩)
+    coordinate_apply ((mem_source_iff hc).2 ⟨by linarith, hre⟩)
   have hm'' : coordinate c.toOpenPartialHomeomorph (c (x, -r)) = -r :=
-    coordinate_apply ((mem_source_iff hs).2 ⟨neg_lt_neg hre, by linarith⟩)
+    coordinate_apply ((mem_source_iff hc).2 ⟨neg_lt_neg hre, by linarith⟩)
   simp only [Function.comp_apply, hp'', hm'', hχpos, hχneg, sub_zero]
 
 /-- If a path in the complement joins the two sides, the crossing form has period one on
 the loop made of a normal segment and a pushed-off return path. -/
 theorem exists_period_eq_one_of_joinedIn_compl
-    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hc0 : ∀ x, c (x, 0) = f x)
+    (hc : c.toOpenPartialHomeomorph.source = univ ×ˢ Ioo (-ε) ε)
+    (hc0 : ∀ x, c.toOpenPartialHomeomorph (x, 0) = f x)
     (hr : 0 < r) (hre : r < ε) (x : M)
     (h : JoinedIn (range f)ᶜ (c (x, r)) (c (x, -r))) :
     ∃ φ : closedForms J N 1, ∃ γ : Additive (FundamentalGroup N (c (x, -r))),
@@ -104,8 +106,7 @@ theorem exists_period_eq_one_of_joinedIn_compl
     exact hy (subset_tsupport _ (Function.mem_support.mpr hne))
   obtain ⟨p, hp⟩ := exists_path_normalSegment hc hr.le hre x
   have hreturn : JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) :=
-    joinedIn_compl_band (c.toOpenPartialHomeomorph_source.trans hc)
-      (fun x ↦ (congrFun c.toFun'_toOpenPartialHomeomorph _).trans (hc0 x)) hr hre hsr x h
+    joinedIn_compl_band hc hc0 hr hre hsr x h
   obtain ⟨q, hq⟩ := hreturn
   have hpint := pathClassIntegral_normalSegment hα₁ hd hc hr hre x
     (hχb r hsr) (hχa (-r) (neg_lt_neg hsr)) hcut p hp
@@ -115,14 +116,14 @@ theorem exists_period_eq_one_of_joinedIn_compl
     simp
   let φ : closedForms J N 1 := ⟨⟨α, hα.mem_smoothBundleForms⟩, (mem_closedForms J _).2 hd⟩
   refine ⟨φ, Additive.ofMul (FundamentalGroup.fromPath (.mk (p.trans q))), ?_⟩
-  rw [periodHom_apply, toMul_ofMul]
-  -- The fundamental group's path presentation sends `fromPath` back to the same path class.
-  rw [Path.Homotopic.Quotient.mk_trans, pathClassIntegral_trans, hpint, hqint, add_zero]
+  rw [periodHom_apply, toMul_ofMul, FundamentalGroup.toPath_fromPath,
+    Path.Homotopic.Quotient.mk_trans, pathClassIntegral_trans, hpint, hqint, add_zero]
 
 /-- Opposite collar points cannot be joined in the complement of the hypersurface if the first
 de Rham cohomology vanishes. The obstruction is the period of the crossing form. -/
 theorem not_joinedIn_compl_of_subsingleton_deRhamCohomology_one
-    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hc0 : ∀ x, c (x, 0) = f x)
+    (hc : c.toOpenPartialHomeomorph.source = univ ×ˢ Ioo (-ε) ε)
+    (hc0 : ∀ x, c.toOpenPartialHomeomorph (x, 0) = f x)
     (hr : 0 < r) (hre : r < ε) (x : M)
     (hH : Subsingleton (deRhamCohomology J N 1)) :
     ¬ JoinedIn (range f)ᶜ (c (x, r)) (c (x, -r)) := by

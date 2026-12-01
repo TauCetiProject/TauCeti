@@ -30,9 +30,9 @@ private noncomputable def clampDepth (r t : ℝ) : ℝ :=
 private theorem continuousOn_clampDepth (r : ℝ) : ContinuousOn (clampDepth r) ({0}ᶜ : Set ℝ) := by
   rw [← Iio_union_Ioi, continuousOn_union_iff_of_isOpen isOpen_Iio isOpen_Ioi]
   exact ⟨(continuous_const.min continuous_id).continuousOn.congr (fun t ht ↦
-    ite_eq_right (not_lt_of_ge (show t < 0 from ht).le)),
+    ite_eq_right (not_lt_of_ge (mem_Iio.1 ht).le)),
     (continuous_const.max continuous_id).continuousOn.congr (fun t ht ↦
-    ite_eq_left (show 0 < t from ht))⟩
+    ite_eq_left (mem_Ioi.1 ht))⟩
 
 private theorem clampDepth_mem (hr : r < ε) (ht : t ∈ Ioo (-ε) ε) :
     clampDepth r t ∈ Ioo (-ε) ε := by
@@ -92,8 +92,7 @@ private theorem continuousOn_pushOffBand
     (hFB : range f ⊆ c '' (univ ×ˢ Icc (-r) r)) :
     ContinuousOn (pushOffBand c r) (range f)ᶜ := by
   let B := c '' (univ ×ˢ Icc (-r) r)
-  let T := c.target
-  have hDbc : (range f)ᶜ = ((range f)ᶜ ∩ T) ∪ Bᶜ := by
+  have hDbc : (range f)ᶜ = ((range f)ᶜ ∩ c.target) ∪ Bᶜ := by
     ext y
     constructor
     · intro hy
@@ -103,23 +102,23 @@ private theorem continuousOn_pushOffBand
     · exact fun h ↦ h.elim And.left (fun hy hf ↦ hy (hFB hf))
   rw [hDbc, continuousOn_union_iff_of_isOpen (hD.inter c.open_target) hB.isOpen_compl]
   constructor
-  · have hcoord : ContinuousOn (coordinate c) T :=
+  · have hcoord : ContinuousOn (coordinate c) c.target :=
       (continuous_snd.comp_continuousOn c.symm.continuousOn).congr (fun y _ ↦ coordinate_def y)
     have hp : ContinuousOn (fun y : N ↦ ((c.symm y).1, clampDepth r (coordinate c y)))
-        ((range f)ᶜ ∩ T) := by
+        ((range f)ᶜ ∩ c.target) := by
       refine (continuous_fst.comp_continuousOn c.symm.continuousOn).mono inter_subset_right
         |>.prodMk ((continuousOn_clampDepth r).comp (hcoord.mono inter_subset_right) ?_)
       exact fun y hy ↦ fun hz ↦ hy.1 ((mem_range_iff hc hc0 hy.2).2 hz)
     exact (c.continuousOn.comp hp (fun _ hy ↦ clampCollar_mem_source hc hre hy.2)).congr
       (fun _ hy ↦ pushOffBand_target hy.2)
   · refine continuous_id.continuousOn.congr fun y hy ↦ ?_
-    by_cases ht : y ∈ T
+    by_cases ht : y ∈ c.target
     · have hnot : coordinate c y ∉ Icc (-r) r := fun h ↦
         hy ⟨c.symm y, ⟨mem_univ _, by simpa only [coordinate_def] using h⟩, c.right_inv ht⟩
       simp only [mem_Icc, not_and_or, not_le] at hnot
       exact pushOffBand_eq_self hr ht (hnot.imp le_of_lt le_of_lt)
     · classical
-      simp only [pushOffBand, ite_eq_right (show y ∉ c.target from ht), id_eq]
+      simp only [pushOffBand, ite_eq_right ht, id_eq]
 
 private theorem exists_pushOffBand [CompactSpace M] [T2Space N]
     (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hr : 0 < r) (hre : r < ε)

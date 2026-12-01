@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.UnitSection
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Smooth
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Crossing.Period
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Separation
@@ -89,7 +90,7 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
       rw [NormalCollar.sideNeg_def]
       exact mem_image_of_mem _ ⟨mem_univ _, neg_lt_neg hre, neg_neg_of_pos hr⟩
     have hpath := (hclosed.isOpen_compl.isConnected_iff_isPathConnected).1 ⟨⟨_, hp⟩, h⟩
-    exact NormalCollar.not_joinedIn_compl_of_subsingleton_deRhamCohomology_one hc hc0 hr hre x hH
+    exact NormalCollar.not_joinedIn_compl_of_subsingleton_deRhamCohomology_one hs hc0' hr hre x hH
       (hpath.joinedIn _ hp _ hm)
 
 end SmoothEmbedding
