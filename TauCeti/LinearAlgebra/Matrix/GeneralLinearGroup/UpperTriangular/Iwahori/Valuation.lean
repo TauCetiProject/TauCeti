@@ -336,31 +336,32 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
         (diagGL s⁻¹)⁻¹ := by simp [n, map_inv, mul_assoc]
     rw [h1, diagGL_mul_mul_inv_apply, permutationGL_mul_mul_inv, Equiv.coe_reindexGL,
       Matrix.submatrix_apply]; simp [π, sub_eq_add_neg]
-  have hsame (i j : Fin N) (hs : s i = s j) :
-      ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) =
+  have hsame {i j : Fin N} (h : a ≤ i ↔ a ≤ j) :
+      ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
-    rw [hs]; simp [mul_comm]
+    have hs : s i = s j := by simp only [s, if_congr h rfl rfl]
+    rw [hentry, hs]; simp [mul_comm]
+  have hsub_lt {i j : Fin N} (h : (¬ a ≤ i ∧ a ≤ j) ∨ ((a ≤ i ↔ a ≤ j) ∧ j < i)) :
+      j - a < i - a := by
+    rw [Fin.lt_def, hsub, hsub]
+    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j <;> simp [hi, hj] at h ⊢ <;> omega
+  have hhi_nhj {i j : Fin N} (hi : a ≤ i) (hj : ¬ a ≤ j) :
+      A.valuation (((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j) < 1 := by
+    rw [hentry]; simp only [s, hi, hj, ↓reduceIte, inv_inv, Units.val_one, mul_one, map_mul]
+    exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans_lt hϖ
   rw [mem_map_iwahoriOne_iff]
-  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ by rw [hentry, hsame i i rfl]; exact hkdiag _⟩
-  · rw [hentry]
-    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j
-    · rw [hsame i j (by simp [s, hi, hj])]; exact hk1 _ _
-    · simp only [s, hi, hj, ↓reduceIte, inv_inv, Units.val_one, mul_one, map_mul]
-      exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans hϖ.le
-    · simp only [s, hi, hj, ↓reduceIte, inv_one, Units.val_one, one_mul, map_mul,
-        Units.val_inv_eq_inv_val, map_inv₀]
-      rw [mul_inv_le_iff₀ hpos, one_mul]
-      refine hϖ_max _ (hklow ?_)
-      simp only [Fin.lt_def, hsub, hi, hj, ↓reduceIte]; omega
-    · rw [hsame i j (by simp [s, hi, hj])]; exact hk1 _ _
-  · rw [hentry]
-    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j
-    · rw [hsame i j (by simp [s, hi, hj])]
-      exact hklow (by simp only [Fin.lt_def, hsub, hi, hj, ↓reduceIte]; omega)
-    · simp only [s, hi, hj, ↓reduceIte, inv_inv, Units.val_one, mul_one, map_mul]
-      exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans_lt hϖ
-    · exact absurd ((not_le.mp hi).trans_le hj) hji.not_gt
-    · rw [hsame i j (by simp [s, hi, hj])]
-      exact hklow (by simp only [Fin.lt_def, hsub, hi, hj, ↓reduceIte]; omega)
+  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ by rw [hsame .rfl]; exact hkdiag _⟩
+  · by_cases h : a ≤ i ↔ a ≤ j
+    · rw [hsame h]; exact hk1 _ _
+    · by_cases hi : a ≤ i
+      · exact (hhi_nhj hi (fun hj ↦ h ⟨fun _ ↦ hj, fun _ ↦ hi⟩)).le
+      · have hj : a ≤ j := by tauto
+        rw [hentry]; simp only [s, hi, hj, ↓reduceIte, inv_one, Units.val_one, one_mul, map_mul,
+          Units.val_inv_eq_inv_val, map_inv₀]
+        rw [mul_inv_le_iff₀ hpos, one_mul]; exact hϖ_max _ (hklow (hsub_lt (.inl ⟨hi, hj⟩)))
+  · by_cases h : a ≤ i ↔ a ≤ j
+    · rw [hsame h]; exact hklow (hsub_lt (.inr ⟨h, hji⟩))
+    · have hi : a ≤ i := by by_contra hi; exact hji.not_gt ((not_le.mp hi).trans_le (by tauto))
+      exact hhi_nhj hi (fun hj ↦ h ⟨fun _ ↦ hj, fun _ ↦ hi⟩)
 
 end TauCeti

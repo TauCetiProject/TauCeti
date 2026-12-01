@@ -98,13 +98,16 @@ theorem smoothAverage_apply_permutationGL_swap_eq_zero {m : Type*} [Fintype m] [
         TauCeti.permutationGL τ⁻¹ * TauCeti.transvectionUnit (τ.injective.ne hij.ne') (r : K) := by
       have h := TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL
         (A := K) τ⁻¹ hij.ne' (r : K)
-      simp only [Equiv.Perm.inv_def, Equiv.symm_symm] at h
-      exact inv_mul_eq_iff_eq_mul.mp (by simpa only [mul_assoc, Equiv.Perm.inv_def] using h)
+      rw [Equiv.Perm.inv_def, Equiv.symm_symm] at h
+      exact inv_mul_eq_iff_eq_mul.mp (by rw [← mul_assoc]; exact h)
     have hmem : TauCeti.transvectionUnit (τ.injective.ne hij.ne') (r : K) ∈ I₁ :=
       (TauCeti.transvectionUnit_mem_map_iwahoriOne_iff (A := 𝒪) _ _).mpr
         (.inl ⟨hτ, 𝒪.valuation_le_one r⟩)
-    have hy' : ρ (TauCeti.transvectionUnit (τ.injective.ne hij.ne') (r : K)) y = y := hy ⟨_, hmem⟩
-    rw [← mul_apply_eq_comp, ← map_mul, hconj, map_mul, mul_apply_eq_comp, hy']
+    calc ρ (TauCeti.transvectionUnit hij.ne' (r : K)) z
+        = ρ (TauCeti.permutationGL τ⁻¹)
+            (ρ (TauCeti.transvectionUnit (τ.injective.ne hij.ne') (r : K)) y) := by
+          simp only [z, ← mul_apply_eq_comp, ← map_mul, hconj]
+      _ = z := congrArg (ρ (TauCeti.permutationGL τ⁻¹)) (hy ⟨_, hmem⟩)
   have hc_zero (u : Kˣ) (hu : Valued.v (u : K) = 1) :
       φ (ρ (TauCeti.diagGL (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u)) z) = 0 := by
     let t : m → Kˣ := Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u
@@ -116,21 +119,18 @@ theorem smoothAverage_apply_permutationGL_swap_eq_zero {m : Type*} [Fintype m] [
       have hval (p : m) : 𝒪.valuation (t p : K) = 1 := by
         by_cases hpi : p = i
         · subst hpi; simp [t, hij.ne, Units.val_inv_eq_inv_val, hu']
-        · by_cases hpj : p = j
-          · subst hpj; simp [t, hpi, hu']
-          · simp [t, hpi, hpj]
+        · by_cases hpj : p = j <;> simp [t, hpi, hpj, hij.ne', hu']
       intro p q; rw [hval p, hval q]
     have hmean : φ (ρ d (φ z)) = φ (ρ d z) := by
-      refine σ₀.map_smoothAverage_of_forall_apply_eq hI (φ ∘ₗ ρ d) fun k ↦ ?_
-      have hdk : d * k.val * d⁻¹ ∈ I₁ := (Subgroup.mem_normalizer_iff.mp hd_norm k.val).mp k.prop
-      have hmul : d * k.val = (d * k.val * d⁻¹) * d := by group
-      simp only [σ₀, LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
-      rw [← mul_apply_eq_comp (ρ d), ← map_mul, hmul, map_mul, mul_apply_eq_comp, hφ _ hdk]
+      simpa only [φ, σ₀, uOperator_apply] using
+        ρ.uOperator_smoothAverage_apply I₁ hI
+          (fun c hc ↦ (Subgroup.mem_normalizer_iff.mp hd_norm c).mp hc) z
     rw [← hmean, hP, map_zero, map_zero]
   have hq := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage ρ hI hij φ 0 hφ
     hx_fix hc_zero
   simp only [z, φ, hP, map_zero, smul_zero, add_zero] at hq
-  simpa [_root_.mul_inv_rev, map_mul, mul_apply_eq_comp] using hq.symm
+  rw [_root_.mul_inv_rev, Equiv.swap_inv, map_mul, map_mul, mul_apply_eq_comp]
+  exact hq.symm
 
 /-- If `y ∈ V^{I₁}` satisfies `e_{I₁} (ρ (permutationGL τ⁻¹) y) = 0` for some permutation `τ`,
 then `y = 0`. -/
@@ -204,18 +204,16 @@ theorem iwahoriUOperatorHom_inv_uniformizer_injective {N : ℕ}
   let n : GL (Fin N) K := TauCeti.permutationGL π⁻¹ * TauCeti.diagGL s
   rw [injective_iff_map_eq_zero]; intro x hx
   let y : V := ρ n x
-  have hy : y ∈ invariants (ρ.comp I₁.subtype) := fun k ↦ by
-    have hk' := congrArg (ρ n) (x.prop ⟨n⁻¹ * k.val * n,
-      𝒪.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne hϖ hϖ_max a k.prop⟩)
-    have hkn : n * (n⁻¹ * k.val * n) = k.val * n := by group
-    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hk' ⊢
-    rwa [← mul_apply_eq_comp, ← map_mul, hkn, map_mul, mul_apply_eq_comp] at hk'
+  have hy : y ∈ invariants (ρ.comp I₁.subtype) := by
+    have hy_eq : ρ.uOperator I₁ hI n x = y := ρ.uOperator_apply_of_forall_mem I₁ hI
+      (fun c hc ↦ 𝒪.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne hϖ hϖ_max a hc) x.prop
+    exact hy_eq ▸ ρ.uOperator_apply_mem_invariants I₁ hI n x
   have hstart : Representation.smoothAverage (σ := ρ.comp I₁.subtype) hI
       (ρ (TauCeti.permutationGL (π⁻¹)⁻¹) y) = 0 := by
     have hmul : TauCeti.permutationGL (π⁻¹)⁻¹ * n = TauCeti.diagGL s := by simp [n, ← mul_assoc]
-    dsimp only [y]
-    rw [← mul_apply_eq_comp (ρ (TauCeti.permutationGL (π⁻¹)⁻¹)), ← map_mul, hmul,
-      ← Representation.uOperator_apply]
+    have hact : ρ (TauCeti.permutationGL (π⁻¹)⁻¹) y = ρ (TauCeti.diagGL s) x := by
+      simp only [y, ← mul_apply_eq_comp, ← map_mul, hmul]
+    rw [hact, ← Representation.uOperator_apply]
     simpa [coe_iwahoriUOperatorHom_apply] using congrArg Subtype.val hx
   have hy0 := eq_zero_of_smoothAverage_apply_permutationGL_eq_zero ρ hI hy π⁻¹ hstart
   exact Subtype.ext ((map_eq_zero_iff (ρ n) (ρ.apply_bijective n).injective).mp hy0)
@@ -249,8 +247,7 @@ theorem exists_strictMono_iwahoriUOperatorHom_injective {N : ℕ}
   let ds (a : Fin N) : 𝒪.valuation.dominantDiagSubmonoid (Fin N) :=
     ⟨TauCeti.diagGL (s a), 𝒪.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid hϖ.le a⟩
   let t : Fin N → Kˣ := ((List.finRange N).map s).prod
-  have ht_eq : t = ∏ a : Fin N, s a := by
-    dsimp only [t]; rw [← List.prod_toFinset _ (List.nodup_finRange N), List.toFinset_finRange]
+  have ht_eq : t = ∏ a : Fin N, s a := (Fin.prod_univ_def s).symm
   have ht_strict : StrictMono fun i ↦ 𝒪.valuation (t i : K) := fun i j hij ↦ by
     have hval (p : Fin N) :
         𝒪.valuation (t p : K) = (𝒪.valuation ((ϖ⁻¹ : Kˣ) : K)) ^ (p.val + 1) := by
