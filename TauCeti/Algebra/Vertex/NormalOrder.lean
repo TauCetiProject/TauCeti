@@ -179,7 +179,7 @@ theorem normalOrder_idField (F : VertexOperator R V) : normalOrder F idField = F
     rw [hright, add_zero, finsum_eq_single _ (-n - 1).toNat (fun i hne ↦ by
       simp [show n + (i : ℤ) ≠ -1 by omega])]
     have hidx : -((-n - 1).toNat : ℤ) - 1 = n := by omega
-    rw [ite_eq_left (by omega), hidx, Module.End.one_apply]
+    rw [ite_eq_left (by omega), hidx, one_apply_eq_self]
 
 /-- Normal-ordered coefficients are additive in the first field. -/
 @[simp]
