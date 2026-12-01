@@ -40,18 +40,6 @@ private theorem hasCompactSupport_comp_coe {X : Type*} [TopologicalSpace X] {W :
   · exact fun _ hx ↦ subset_tsupport _ hx
   · exact isClosed_closure.preimage continuous_subtypeVal
 
-private theorem integral_eq_setIntegral_meas_lt_of_bound {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} {f : X → ℝ} (hf : Integrable f μ) (hf₀ : ∀ x, 0 ≤ f x)
-    {M : ℝ} (hM : ∀ x, f x ≤ M) :
-    (∫ x, f x ∂μ) = ∫ t in Ioc 0 M, μ.real {x | t < f x} := by
-  rw [hf.integral_eq_integral_meas_lt (Eventually.of_forall hf₀)]
-  refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self ?_
-  intro t ht
-  have hMt : M < t := lt_of_not_ge fun h ↦ ht.2 ⟨ht.1, h⟩
-  have he : {x | t < f x} = ∅ := Set.eq_empty_iff_forall_notMem.2 fun x hx ↦
-    (not_lt_of_ge (hM x)).elim (hMt.trans hx)
-  rw [he, measureReal_empty]
-
 omit [FiniteDimensional ℝ E] in
 private theorem ae_tendsto_massMeasure_superlevel {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]}
     (hT : HasLocallyFiniteMass T) (hTn : ∀ n, HasLocallyFiniteMass (Tn n)) {U : Set E}
@@ -105,9 +93,12 @@ private theorem tendsto_integral_massMeasure_of_nonneg {T : 𝒞[k]} {Tn : ℕ �
   have hlayer (S : 𝒞[k]) :
       (∫ x : Ω, f x ∂massMeasure S) = ∫ t in Ioc 0 M, (massMeasure S).real (v t) := by
     have hc : Continuous (fun x : Ω ↦ f x) := hf.comp continuous_subtypeVal
-    exact integral_eq_setIntegral_meas_lt_of_bound
-      (hc.integrable_of_hasCompactSupport hcompact) (fun x ↦ hnn x)
-      (fun x ↦ (le_abs_self (f x)).trans (hM x))
+    rw [(hc.integrable_of_hasCompactSupport hcompact).integral_eq_integral_Ioc_meas_le
+      (.of_forall fun x ↦ hnn x) (.of_forall fun x ↦ (le_abs_self (f x)).trans (hM x))]
+    apply integral_congr_ae
+    filter_upwards [meas_le_ae_eq_meas_lt (massMeasure S) (volume.restrict (Ioc 0 M))
+      (fun x : Ω ↦ f x)] with t ht
+    exact congrArg ENNReal.toReal ht
   simp only [hlayer]
   refine tendsto_integral_of_dominated_convergence (μ := volume.restrict (Ioc 0 M))
     (fun _ ↦ (C : ℝ)) ?_ (integrable_const _) ?_ ?_

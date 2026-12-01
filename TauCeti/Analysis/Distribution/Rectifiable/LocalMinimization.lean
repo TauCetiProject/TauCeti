@@ -13,8 +13,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integral
 A locally integral current minimizes locally when compactly supported integral boundary
 perturbations cannot decrease its mass in the comparison region. This file defines that
 comparison and proves restriction to smaller minimization regions, vanishing of locally
-minimizing boundaries with compact integral fillings, and lower semicontinuity of regional
-mass under weak convergence.
+minimizing boundaries with compact integral fillings.
 -/
 
 public section
@@ -72,18 +71,5 @@ theorem IsLocallyMassMinimizingOn.eq_zero_of_boundary {Q : 𝒞[k + 1]} {U : Set
   apply eq_zero_of_dsupport_subset_empty
   intro x hx
   exact (Set.disjoint_left.1 hdisj (hQW (dsupport_comp_extDerivCLM_subset Q hx)) hx).elim
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Local mass is lower semicontinuous under convergence against the smooth test forms. -/
-theorem localMass_le_liminf_of_tendsto_apply {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]}
-    (W : Set E) (hT : ∀ φ, Tendsto (fun i ↦ Tn i φ) atTop (𝓝 (T φ))) :
-    localMass T W ≤ liminf (fun i ↦ localMass (Tn i) W) atTop := by
-  calc
-    localMass T W ≤ liminf (fun S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) → ℝ ↦ localMass S W)
-        (𝓝 (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) → ℝ)) :=
-      LowerSemicontinuousAt.le_liminf (lowerSemicontinuous_localMass W T)
-    _ ≤ liminf (fun S ↦ localMass S W) (map (fun i ↦ ⇑(Tn i)) atTop) :=
-      liminf_le_liminf_of_le (tendsto_pi_nhds.2 hT)
-    _ = _ := (liminf_comp _ _ _).symm
 
 end Distribution
