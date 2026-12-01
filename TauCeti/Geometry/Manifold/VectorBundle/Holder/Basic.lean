@@ -66,6 +66,8 @@ section (`TauCeti.HolderSection.toSection`), which is continuous. Conversely a s
   into `C^{k,α}(V)` is continuous when its pointwise readings are, by the closed graph theorem.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_iff_exists_toSection_eq`: the sections with
   `C^{k,α}` readings are exactly the underlying sections of the elements of `C^{k,α}(V)`.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_of_subsingleton`: over a manifold of dimension
+  zero every section is of class `C^{k,α}`.
 
 ## References
 
@@ -338,6 +340,19 @@ theorem memHolderSection_iff_exists_toSection_eq {s : ∀ x, V x} :
 /-- The zero section is of class `C^{k,α}`. -/
 theorem MemHolderSection.zero : A.MemHolderSection k α (0 : ∀ x, V x) :=
   memHolderSection_iff_exists_toSection_eq.2 ⟨0, map_zero _⟩
+
+omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
+/-- **Sections over a manifold of dimension zero.** If the model space has at most one point,
+every section is of class `C^{k,α}`: its readings are constant on the chart images. -/
+theorem memHolderSection_of_subsingleton [Subsingleton E] (s : ∀ x, V x) :
+    A.MemHolderSection k α s := fun i ↦ by
+  set g := A.coord i s
+  have hg : ContDiffOn ℝ k g (A.image i) :=
+    (contDiffOn_const (c := g 0)).congr fun y _ ↦ congrArg g (Subsingleton.elim y 0)
+  refine ⟨CkHolderSpaceOn.ofContDiffOn g hg
+    (fun m _ ↦ ⟨‖iteratedFDeriv ℝ m g 0‖, fun y ↦ by rw [Subsingleton.elim (y : E) 0]⟩)
+    ⟨0, fun y z ↦ by rw [Subtype.ext (Subsingleton.elim (y : E) z), edist_self]; exact zero_le⟩,
+    fun y ↦ CkHolderSpaceOn.ofContDiffOn_apply _ _ _ _ y⟩
 
 /-- A sum of sections of class `C^{k,α}` is of class `C^{k,α}`. -/
 theorem MemHolderSection.add {s t : ∀ x, V x} (hs : A.MemHolderSection k α s)
