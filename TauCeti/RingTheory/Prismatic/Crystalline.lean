@@ -90,7 +90,7 @@ theorem isBounded_crystalline (hB : IsRegular (p : B))
 /-- The crystalline prism is crystalline. -/
 theorem isCrystalline_crystalline (hB : IsRegular (p : B))
     (hc : IsDerivedComplete (Ideal.span {(p : B)}) B) : (crystalline hB hc).IsCrystalline :=
-  (isCrystalline_iff _).2 rfl
+  (isCrystalline_iff _).2 (crystalline_ideal hB hc)
 
 namespace IsCrystalline
 
@@ -115,7 +115,7 @@ theorem isAdicComplete : IsAdicComplete (Ideal.span {(p : B)}) B :=
 
 /-- **A crystalline prism is the crystalline prism of its ring.** -/
 theorem eq_crystalline : P = crystalline h.isRegular_natCast h.isDerivedComplete :=
-  Prism.ext (P.isCrystalline_iff.mp h)
+  Prism.ext ((P.isCrystalline_iff.mp h).trans (crystalline_ideal _ _).symm)
 
 end IsCrystalline
 
