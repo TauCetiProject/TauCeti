@@ -195,7 +195,7 @@ compact sets. A classical pseudodifferential operator `P` of order `m` has a tra
 
 for all compactly supported smooth `u` and `v`, which is a classical pseudodifferential operator of
 order `m`, in particular properly supported, with principal symbol
-`σ_m(Q)(x, ξ) = σ_m(P)(x, -ξ)`. It is the conjugate of the formal adjoint of `P`
+`σ_m(Q)(x, ξ) = σ_m(P)(x, -ξ)`. The proof takes for `Q` the conjugate of a formal adjoint of `P`
 (`exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_inner_eq`, in
 the namespace `TauCeti`). -/
 theorem exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_mul_eq
