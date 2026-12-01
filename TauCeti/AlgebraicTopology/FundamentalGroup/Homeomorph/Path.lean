@@ -53,6 +53,7 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_fromPath (f : X ≃ₜ X)
   erw [fundamentalGroupMulEquivOfPath_symm_apply]
   rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
     Path.Homotopic.Quotient.mk_symm]
+  rfl
 
 /-- Transport back along a second path postcomposes the automorphism by conjugation with the
 loop traversing the first path and then reversing the second. -/
@@ -63,8 +64,9 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_change (f : X ≃ₜ X) (δ δ'
   rw [← fundamentalGroupMulEquivOfPath_eq_conj, fundamentalGroupMulEquivOfPath_trans,
     fundamentalGroupMulEquivOfPath_symm]
   ext g : 1
-  simp only [MulAut.mul_apply, Homeomorph.homeomorphMulAutOfPath_apply, MulEquiv.trans_apply,
-    MulEquiv.apply_symm_apply]
+  simp only [MulAut.mul_apply, Homeomorph.homeomorphMulAutOfPath_apply, MulEquiv.trans_apply]
+  -- The basepoint `f x` appears as `f.toContinuousMap x`, which `simp` no longer unifies.
+  erw [MulEquiv.apply_symm_apply]
 
 /-- The path for a composite traverses the chosen path for the first homeomorphism followed
 by its image of the path for the second homeomorphism. -/
@@ -102,7 +104,8 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_symm (f : X ≃ₜ X) (δ : Pat
       rw [homeomorphMulEquiv_symm_apply]
       have h := mapOfEq_fundamentalGroupMulEquivOfPath f.symm.toContinuousMap
         (rfl : f.symm x = f.symm x) (f.symm_apply_apply x) δ a
-      simpa only [mapOfEq_rfl, β] using h.symm
+      erw [mapOfEq_rfl] at h
+      exact h.symm
     _ = _ := rfl
 
 /-- For the identity homeomorphism, a loop used for the path gives conjugation by its inverse.
@@ -138,9 +141,9 @@ theorem _root_.ContinuousMap.Homotopy.homeomorphMulAutOfPath_homotopy {f g : X �
     (H : f.toContinuousMap.Homotopy g.toContinuousMap) (δ : Path x (f x)) :
     g.homeomorphMulAutOfPath (δ.trans (H.evalAt x)) = f.homeomorphMulAutOfPath δ := by
   ext a : 1
-  simp only [Homeomorph.homeomorphMulAutOfPath_apply, fundamentalGroupMulEquivOfPath_trans,
-    MulEquiv.symm_trans_apply]
-  rw [← H.fundamentalGroupMulEquivOfPath_evalAt_map x a, MulEquiv.symm_apply_apply]
+  simp only [Homeomorph.homeomorphMulAutOfPath_apply]
+  erw [fundamentalGroupMulEquivOfPath_trans, MulEquiv.symm_trans_apply,
+    ← H.fundamentalGroupMulEquivOfPath_evalAt_map x a, MulEquiv.symm_apply_apply]
 
 /-- The final homeomorphism of a homotopy from the identity induces the inner automorphism
 determined by the basepoint trace and the chosen return path. -/

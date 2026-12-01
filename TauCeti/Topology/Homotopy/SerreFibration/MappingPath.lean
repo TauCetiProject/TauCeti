@@ -62,8 +62,8 @@ theorem isWeakHomotopyEquivalence_ofFiber {E B : _root_.TopCat.{u}} {p : E ⟶ B
       eEnd.toContinuousMap.comp
         (MappingPathFiber.ofFiber p.hom b) = (sq.fiberMap b).hom := by
     ext x : 1; apply Subtype.ext
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, eEnd, Homeomorph.trans_apply,
-      Homeomorph.subtype_apply_coe, Homeomorph.refl_apply,
+    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, eEnd,
+      Homeomorph.trans_apply, Homeomorph.subtype_apply_coe, Homeomorph.refl_apply,
       MappingPathFiber.endpointHomeomorph_ofFiber_val]
     exact (sq.fiberMap_apply_coe b x).symm
   exact eEnd.isWeakHomotopyEquivalence.of_postcomp

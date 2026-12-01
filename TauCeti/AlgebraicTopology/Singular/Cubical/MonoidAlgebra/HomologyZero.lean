@@ -336,7 +336,6 @@ Its underlying linear equivalence is exactly `loopHomologyZeroIso`. -/
 def loopHomologyZeroAlgEquiv :
     loopHomologyZero X x R ≃ₐ[R] MonoidAlgebra R (FundamentalGroup X x) :=
   AlgEquiv.ofLinearEquiv (loopHomologyZeroIso X x R).toLinearEquiv
-    ((loopHomologyZeroIso X x R).toLinearEquiv.apply_symm_apply 1)
     (fun a b ↦ (loopHomologyZeroIso X x R).toLinearEquiv.apply_symm_apply
       ((loopHomologyZeroIso X x R).hom a * (loopHomologyZeroIso X x R).hom b))
 
