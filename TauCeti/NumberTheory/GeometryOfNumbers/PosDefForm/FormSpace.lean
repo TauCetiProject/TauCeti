@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
 # The Euclidean space of a form and its integral lattice
@@ -200,18 +201,25 @@ theorem toCoords_actGLIsometry (U : GL (Fin n) ℤ) (x : FormSpace (actGL U A)) 
       (U : Matrix (Fin n) (Fin n) ℤ).map ((↑) : ℤ → ℝ) *ᵥ toCoords (actGL U A) x := by
   simp [actGLIsometry]
 
+/-- In coordinates, the inverse of `actGLIsometry A U` is multiplication by `U⁻¹`. -/
+@[simp]
+theorem toCoords_actGLIsometry_symm (U : GL (Fin n) ℤ) (y : FormSpace A) :
+    toCoords (actGL U A) ((actGLIsometry A U).symm y) =
+      (U : Matrix (Fin n) (Fin n) ℤ)⁻¹.map ((↑) : ℤ → ℝ) *ᵥ toCoords A y := by
+  have hU := U.coe_map_inv_mul_map (Int.castRingHom ℝ)
+  rw [Int.coe_castRingHom] at hU
+  conv_rhs => rw [← (actGLIsometry A U).apply_symm_apply y, toCoords_actGLIsometry]
+  rw [mulVec_mulVec, hU, one_mulVec]
+
 /-- `x ↦ Ux` carries `ℤⁿ ⊆ FormSpace (UᵀAU)` onto `ℤⁿ ⊆ FormSpace A`. -/
 theorem actGLIsometry_mem_stdLattice_iff (U : GL (Fin n) ℤ) {x : FormSpace (actGL U A)} :
     actGLIsometry A U x ∈ stdLattice A ↔ x ∈ stdLattice (actGL U A) := by
-  have hcast (M : Matrix (Fin n) (Fin n) ℤ) (v : Fin n → ℤ) :
-      M.map ((↑) : ℤ → ℝ) *ᵥ (fun i ↦ (v i : ℝ)) = fun i ↦ ((M *ᵥ v) i : ℝ) :=
-    funext fun i ↦ ((Int.castRingHom ℝ).map_mulVec M v i).symm
   simp only [mem_stdLattice_iff, toCoords_actGLIsometry]
   refine ⟨fun ⟨w, hw⟩ ↦ ⟨(U : Matrix (Fin n) (Fin n) ℤ)⁻¹ *ᵥ w, ?_⟩, fun ⟨v, hv⟩ ↦
-    ⟨(U : Matrix (Fin n) (Fin n) ℤ) *ᵥ v, by rw [hv, hcast]⟩⟩
+    ⟨(U : Matrix (Fin n) (Fin n) ℤ) *ᵥ v, by rw [hv, map_intCast_mulVec]⟩⟩
   have hU := U.coe_map_inv_mul_map (Int.castRingHom ℝ)
   rw [Int.coe_castRingHom] at hU
-  rw [← hcast, ← hw, mulVec_mulVec, hU, one_mulVec]
+  rw [← map_intCast_mulVec, ← hw, mulVec_mulVec, hU, one_mulVec]
 
 /-- The isometry `x ↦ Ux` maps `stdLattice (UᵀAU)` onto `stdLattice A`. -/
 theorem map_stdLattice_actGLIsometry (U : GL (Fin n) ℤ) :
@@ -236,16 +244,24 @@ theorem toCoords_smulPosEquiv (c : ℝ) (hc : 0 < c) (x : FormSpace A) :
     toCoords (smulPos c hc A) (smulPosEquiv A c hc x) = toCoords A x := by
   simp [smulPosEquiv]
 
+/-- The inverse of `smulPosEquiv` does not change coordinates. -/
+@[simp]
+theorem toCoords_smulPosEquiv_symm (c : ℝ) (hc : 0 < c) (y : FormSpace (smulPos c hc A)) :
+    toCoords A ((smulPosEquiv A c hc).symm y) = toCoords (smulPos c hc A) y := by
+  simp [smulPosEquiv]
+
 /-- Scaling a form by `c > 0` multiplies inner products by `c`. -/
+@[simp]
 theorem inner_smulPosEquiv (c : ℝ) (hc : 0 < c) (x y : FormSpace A) :
     ⟪smulPosEquiv A c hc x, smulPosEquiv A c hc y⟫_ℝ = c * ⟪x, y⟫_ℝ := by
   simp [inner_eq_pairing]
 
 /-- Scaling a form by `c > 0` multiplies lengths by `√c`. -/
+@[simp]
 theorem norm_smulPosEquiv (c : ℝ) (hc : 0 < c) (x : FormSpace A) :
     ‖smulPosEquiv A c hc x‖ = √c * ‖x‖ := by
-  rw [← Real.sqrt_sq (norm_nonneg _), ← real_inner_self_eq_norm_sq, inner_smulPosEquiv,
-    real_inner_self_eq_norm_sq, Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg _)]
+  rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner x, inner_smulPosEquiv,
+    Real.sqrt_mul hc.le]
 
 /-- `smulPosEquiv` carries `ℤⁿ ⊆ FormSpace A` onto `ℤⁿ ⊆ FormSpace (c • A)`. -/
 theorem smulPosEquiv_mem_stdLattice_iff (c : ℝ) (hc : 0 < c) {x : FormSpace A} :
