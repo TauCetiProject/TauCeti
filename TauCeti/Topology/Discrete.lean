@@ -41,10 +41,14 @@ near it in a discrete subgroup, such as a lattice, this says the map is constant
 Similarly, a real family converging along a filter and eventually in the discrete lattice `c ℤ`,
 `c > 0`, is eventually constant
 (`Filter.Tendsto.exists_eventually_eq_mul_intCast`); this is how convergent integer-valued
-charges stabilize.
+charges stabilize. Finally, a function into a discrete space is continuous within a set at a point
+if and only if it is eventually equal to its value there along the within-neighbourhood filter
+(`TauCeti.continuousWithinAt_iff_eventually_eq`, `ContinuousWithinAt.eventually_eq`).
 -/
 
 public section
+
+open scoped Topology
 
 namespace TauCeti
 
@@ -104,7 +108,21 @@ theorem nhds_induced_bot {X Y : Type*} (g : X → Y) (x : X) :
   rw [nhds_induced, nhds_discrete]
   exact Filter.comap_pure
 
+/-- A function into a discrete space is continuous within a set `s` at `a` if and only if it
+eventually takes its value there along `𝓝[s] a`. -/
+theorem continuousWithinAt_iff_eventually_eq {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} {s : Set X} {a : X} :
+    ContinuousWithinAt f s a ↔ ∀ᶠ x in 𝓝[s] a, f x = f a := by
+  simp only [ContinuousWithinAt, nhds_discrete, Filter.tendsto_pure]
+
 end TauCeti
+
+/-- A function into a discrete space that is continuous within a set `s` at `a` eventually takes
+the value `f a` along `𝓝[s] a`. -/
+theorem ContinuousWithinAt.eventually_eq {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} {s : Set X} {a : X}
+    (hf : ContinuousWithinAt f s a) : ∀ᶠ x in 𝓝[s] a, f x = f a :=
+  TauCeti.continuousWithinAt_iff_eventually_eq.1 hf
 
 open Topology
 

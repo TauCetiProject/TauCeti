@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Instances.Nat
+import TauCeti.Topology.Discrete
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -101,7 +102,7 @@ eventually takes its value there on the right. -/
 theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [Preorder X]
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} :
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
-  simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
+  simp only [IsRightContinuous, continuousWithinAt_iff_eventually_eq]
 
 end TauCeti
 
