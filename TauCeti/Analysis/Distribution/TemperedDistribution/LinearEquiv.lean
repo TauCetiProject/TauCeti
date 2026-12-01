@@ -256,8 +256,13 @@ theorem exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm
     exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq μ e u
   refine ⟨v, hv, hae, ?_⟩
   have he' : (e : E →ₗ[ℝ] E) = c • LinearMap.id := LinearMap.ext fun x ↦ by simp [he]
-  rw [hnorm, he', LinearMap.det_smul, LinearMap.det_id, mul_one, abs_pow, ← Real.rpow_natCast,
-    ← Real.rpow_neg (abs_nonneg c), ← Real.rpow_mul (abs_nonneg c), neg_mul, div_eq_mul_inv]
+  have hdet : |LinearMap.det (e : E →ₗ[ℝ] E)| = |c| ^ (Module.finrank ℝ E : ℝ) := by
+    simp [he', LinearMap.det_smul]
+  -- `(|c|^n)⁻¹ ^ p⁻¹ = |c| ^ (n * (-1) * p⁻¹)`; the exponents agree.
+  rw [hnorm, hdet, ← Real.rpow_neg_one, ← Real.rpow_mul (abs_nonneg c),
+    ← Real.rpow_mul (abs_nonneg c)]
+  congr 2
+  ring
 
 open scoped ENNReal in
 /-- **Weighted `Lᵖ` norms under a dyadic dilation.** If `e` is the dilation `x ↦ 2^m x`, the
@@ -274,10 +279,12 @@ theorem exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_
   obtain ⟨v, hv, -, hnorm⟩ :=
     exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul μ he u
   refine ⟨v, hv, ?_⟩
-  -- The `Lᵖ` norm is multiplied by `(2^m)^{-n/p} = 2^{-mn/p}`.
+  -- The `Lᵖ` norm is multiplied by `(2^m)^{-n/p} = 2^{-mn/p}`; both sides are one power of `2`.
   rw [hnorm, abs_of_pos (zpow_pos two_pos m), ← Real.rpow_intCast_mul zero_le_two, ← mul_assoc,
-    ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos, hjk]
-  ring_nf
+    ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
+  congr 2
+  rw [hjk]
+  ring
 
 end Embedding
 

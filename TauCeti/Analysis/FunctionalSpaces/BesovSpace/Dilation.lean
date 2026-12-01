@@ -46,7 +46,7 @@ block `Δ₀ u` (`TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishi
 `n / p.toReal`, which is `0` for `p = ∞`. Such distributions exist in every Besov space
 (`TauCeti.BesovSpace.exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq`).
 So for `m ≥ 1` pullback along `x ↦ 2^m x`, which is bounded on `B^s_{p,q}` by the change of
-variables theorem (`TauCeti.BesovSpace.compCLE`), is not an isometry unless `s = n / p`, and its
+variables theorem (`TauCeti.BesovSpace.compCLE`), is not an isometry when `s ≠ n / p`, and its
 norm is at least `2^{m(s - n/p)}`.
 For instance on `ℝ` at `p = 1` and `m = 1` the factor `2^{s - 1}` is `1 / 2` for `s = 0` and `2`
 for `s = 2`.
@@ -98,8 +98,8 @@ theorem littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E} 
   congr 3
   ext ξ
   rw [← inv_inv ((2 : ℝ) ^ m), ← zpow_neg, φ.inhomogeneousLittlewoodPaley_of_ne_zero hj,
-    φ.inhomogeneousLittlewoodPaley_of_ne_zero hk, φ.littlewoodPaley_two_zpow_inv_smul, hjk]
-  ring_nf
+    φ.inhomogeneousLittlewoodPaley_of_ne_zero hk, φ.littlewoodPaley_two_zpow_inv_smul, hjk,
+    add_neg_cancel_right]
 
 /-- **The low blocks of a dilate without low frequencies.** Let `e` be the dilation `x ↦ 2^m x`
 with `m ≥ 0`, and let the Fourier transform of `u` vanish on a ball of radius `R > φ.rOut`. Then
@@ -114,8 +114,8 @@ theorem littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_zero {e : E ≃L[
   -- The symbol `ψⱼ (2^m ·)` is supported in the closed ball of radius `2^{j - m} φ.rOut`.
   refine (closure_mono fun ξ hξ ↦ ?_).trans (Metric.isClosed_closedBall.closure_subset.trans
     (Metric.closedBall_subset_ball hR))
-  have hξ' : (2 : ℝ) ^ m • ξ ∈ tsupport (φ.inhomogeneousLittlewoodPaley j) := by
-    exact subset_tsupport _ fun h ↦ hξ (by simp only [h, Complex.ofReal_zero])
+  have hξ' : (2 : ℝ) ^ m • ξ ∈ tsupport (φ.inhomogeneousLittlewoodPaley j) :=
+    subset_tsupport _ fun h ↦ hξ (by simp only [h, Complex.ofReal_zero])
   have hle :=
     Metric.mem_closedBall.1 (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall j hξ')
   rw [dist_zero_right, norm_smul, Real.norm_of_nonneg (by positivity)] at hle
