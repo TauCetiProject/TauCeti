@@ -57,7 +57,7 @@ The analogous characters of a number field, built from its complex embeddings, a
 
 Division of characters `Kˣ →* Eˣ` elaborates through the pointwise division `MonoidHom.instDiv`,
 which does not unify at instance transparency with the division of the group structure
-`MonoidHom.commGroup`. So `rw` and `simp` cannot use generic group lemmas about `/`, such as
+`MonoidHom.instCommGroup`. So `rw` and `simp` cannot use generic group lemmas about `/`, such as
 `div_eq_mul_inv`, on these characters; such lemmas are applied explicitly, with their arguments,
 instead.
 
