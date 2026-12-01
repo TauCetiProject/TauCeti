@@ -30,7 +30,8 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `ExteriorAlgebra.semilinearContraction_algebraMap`,
   `ExteriorAlgebra.semilinearContraction_ι`,
   `ExteriorAlgebra.semilinearContraction_ι_mul`,
-  `ExteriorAlgebra.semilinearContraction_mul`: semilinear contraction on exterior algebras
+  `ExteriorAlgebra.semilinearContraction_mul`,
+  `ExteriorAlgebra.semilinearContraction_inr`: semilinear contraction on exterior algebras
   and its graded Leibniz rule.
 
 ## Provenance
@@ -110,6 +111,16 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
   simp only [semilinearContraction_apply, map_mul, contractLeft_mul, map_add,
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
+
+/-- Semilinear contraction along `LinearMap.inr R R M` (`m ↦ (0, m)`) vanishes identically. -/
+@[simp]
+theorem semilinearContraction_inr (x : ExteriorAlgebra R M) :
+    semilinearContraction (LinearMap.inr R R M) x = 0 := by
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp
+  | add x y hx hy => simp [hx, hy]
+  | mul x y hx hy => simp [semilinearContraction_mul, hx, hy]
 
 end Contraction
 
