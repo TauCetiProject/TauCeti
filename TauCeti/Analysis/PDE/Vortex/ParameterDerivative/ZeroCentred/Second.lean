@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred
-import TauCeti.Analysis.PDE.Vortex.SecondParameterDerivative
-import TauCeti.MeasureTheory.Function.Lp.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -312,28 +309,8 @@ theorem
   obtain ⟨K, hK⟩ :=
     exists_forall_eLpNorm_exp_mul_infDist_smul_fderiv_fun_fderiv_orthogonalRightInverse_le m
       (c := -c) (by rwa [abs_neg])
-  refine ⟨K, fun x D hx hbound hsol hframe hD X _ _ a p₀ hax ha v w g ↦ ?_⟩
-  obtain ⟨-, hA2⟩ := contDiffAt_adjoint_orthogonalRightInverse hx hsol hframe hax ha
-  set A := fun p ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
-    orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p)))
-  -- `(Q†)''` is the operator `P = (P†)†`, and `P† = ι ∘ Q''` is estimated at the rate `-c`.
-  set P := fderiv ℝ (fun p ↦ fderiv ℝ A p v) p₀ w
-  have hP (g' : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) :
-      fderiv ℝ (fun p ↦ fderiv ℝ A p v g') p₀ w = P g' :=
-    fderiv_clm_apply_const_apply ((((hA2.fderiv_right (m := 1) le_rfl).differentiableAt
-      one_ne_zero).clm_apply (differentiableAt_const v))) g' w
-  have hP' (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) : ContinuousLinearMap.adjoint P f =
-      sobolevFieldValues (fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ orthogonalRightInverse
-        sobolevFieldValues (sobolevGaugeFixedOperator (a p))) p v f) p₀ w) :=
-    ext_inner_left ℝ fun g' ↦ by
-      rw [adjoint_inner_right, ← hP,
-        inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply hx hsol hframe hax ha]
-  rw [hP, ← ContinuousLinearMap.adjoint_adjoint P]
-  simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]
-  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le_of_aestronglyMeasurable
-    (by fun_prop) _ (fun f ↦ ?_) g
-  have h := hK x D hx hbound hsol hframe hD hax ha v w f
-  simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)] at h
-  simpa only [hP'] using h
+  exact ⟨K, fun x D hx hbound hsol hframe hD X _ _ a p₀ hax ha v w g ↦
+    eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le hx hsol hframe hax ha
+      v w (by fun_prop) (hK x D hx hbound hsol hframe hD hax ha v w) g⟩
 
 end TauCeti.Vortex
