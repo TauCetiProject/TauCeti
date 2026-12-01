@@ -22,24 +22,26 @@ integral linear combination** of `v : α → Z` (`TauCeti.IsBoundedCombination S
 equals `Finsupp.linearCombination R v r` for such an `r`.
 
 This packages the denominator-and-size calculus for linear combinations:
-- finite sums (`IsBoundedCombination.of_sum`), singletons (`IsBoundedCombination.smul_single`,
-  `IsBoundedCombination.single`), monotonicity (`IsBoundedCombination.mono`), linear maps
-  (`IsBoundedCombination.map`), submodule membership after clearing `d`
-  (`IsBoundedCombination.smul_mem`), and denominator clearing (`IsBoundedCombination.smul_denom`);
+- zero and addition (`HasBoundedCoeffs.zero`, `HasBoundedCoeffs.add`, `IsBoundedCombination.zero`,
+  `IsBoundedCombination.add`), finite sums (`IsBoundedCombination.of_sum`), singletons
+  (`IsBoundedCombination.smul_single`, `IsBoundedCombination.single`), monotonicity
+  (`IsBoundedCombination.mono`), linear maps (`IsBoundedCombination.map`), submodule membership
+  after clearing `d` (`IsBoundedCombination.smul_mem`), and denominator clearing
+  (`IsBoundedCombination.smul_denom`);
 - over a commutative ring `R`, substitution (`IsBoundedCombination.bind`,
   `IsBoundedCombination.bind_one`), scalar multiplication (`IsBoundedCombination.smul`,
-  `IsBoundedCombination.of_eq_smul`), bilinear maps (`IsBoundedCombination.map_bilinear`), and
+  `IsBoundedCombination.of_eq_smul`), bilinear maps (`IsBoundedCombination.map₂`), and
   multilinear maps (`MultilinearMap.isBoundedCombination`).
 
 ## Main definitions and results
 
 * `TauCeti.HasBoundedCoeffs`: finitely supported coefficients supported in `A` with denominator `d`
-  into `S` and `ν`-sum at most `B`.
-* `TauCeti.IsBoundedCombination`: vectors expressible as `Finsupp.linearCombination R v r` with
-  `HasBoundedCoeffs S ν A d B r`.
+  into `S` and `ν`-sum at most `B` (with `HasBoundedCoeffs.zero` and `HasBoundedCoeffs.add`).
+* `TauCeti.IsBoundedCombination` and `TauCeti.isBoundedCombination_iff`: vectors expressible as
+  `Finsupp.linearCombination R v r` with `HasBoundedCoeffs S ν A d B r`.
 * `TauCeti.IsBoundedCombination.bind`: substitution of bounded combinations multiplies denominators
   and bounds.
-* `TauCeti.IsBoundedCombination.map_bilinear`, `MultilinearMap.isBoundedCombination`:
+* `TauCeti.IsBoundedCombination.map₂`, `MultilinearMap.isBoundedCombination`:
   bilinear and multilinear maps send bounded combinations to bounded combinations with multiplied
   denominators and bounds.
 * `TauCeti.IsBoundedCombination.smul_mem`: clearing `d` lands in any `S`-submodule containing `v`
@@ -82,9 +84,74 @@ def IsBoundedCombination (S : Subring R) (ν : ι → RingSeminorm R) (v : α �
     (d : R) (B : ℝ) (z : Z) : Prop :=
   ∃ r : α →₀ R, HasBoundedCoeffs S ν A d B r ∧ z = Finsupp.linearCombination R v r
 
+/-- Characterization of `IsBoundedCombination` in terms of `HasBoundedCoeffs` and
+`Finsupp.linearCombination`. -/
+theorem isBoundedCombination_iff {S : Subring R} {ν : ι → RingSeminorm R} {v : α → Z}
+    {A : Set α} {d : R} {B : ℝ} {z : Z} :
+    IsBoundedCombination S ν v A d B z ↔
+      ∃ r : α →₀ R, HasBoundedCoeffs S ν A d B r ∧ z = Finsupp.linearCombination R v r :=
+  Iff.rfl
+
+namespace HasBoundedCoeffs
+
+variable {S : Subring R} {ν : ι → RingSeminorm R} {A : Set α} {d : R} {B B' : ℝ} {r r' : α →₀ R}
+
+/-- Zero coefficients are bounded for every `B` that is nonnegative whenever `ι` is nonempty. -/
+theorem zero (hB : ι → 0 ≤ B) : HasBoundedCoeffs S ν A d B (0 : α →₀ R) where
+  support_subset := by simp
+  mul_mem _ := by simp
+  sum_le i := by simpa using hB i
+
+/-- The sum of two bounded coefficient families has bound equal to the sum of their bounds. -/
+theorem add (hr : HasBoundedCoeffs S ν A d B r) (hr' : HasBoundedCoeffs S ν A d B' r') :
+    HasBoundedCoeffs S ν A d (B + B') (r + r') where
+  support_subset := by
+    classical
+    intro x hx
+    rcases Finset.mem_union.mp (Finsupp.support_add hx) with h | h
+    · exact hr.support_subset h
+    · exact hr'.support_subset h
+  mul_mem x := by
+    rw [Finsupp.add_apply, mul_add]
+    exact S.add_mem (hr.mul_mem x) (hr'.mul_mem x)
+  sum_le i := by
+    classical
+    let s : Finset α := r.support ∪ r'.support
+    have hsum_le (f : α →₀ R) (hf : f.support ⊆ s) :
+        ∑ x ∈ s, ν i (f x) = f.sum (fun _ c ↦ ν i c) := by
+      rw [Finsupp.sum]
+      exact (Finset.sum_subset hf fun x _ hx ↦ by simp [Finsupp.notMem_support_iff.mp hx]).symm
+    calc (r + r').sum (fun _ c ↦ ν i c)
+        ≤ ∑ x ∈ s, ν i (r x + r' x) := by
+            rw [Finsupp.sum]
+            exact Finset.sum_le_sum_of_subset_of_nonneg Finsupp.support_add
+              fun _ _ _ ↦ apply_nonneg _ _
+      _ ≤ ∑ x ∈ s, (ν i (r x) + ν i (r' x)) :=
+            Finset.sum_le_sum fun x _ ↦ map_add_le_add (ν i) _ _
+      _ = r.sum (fun _ c ↦ ν i c) + r'.sum (fun _ c ↦ ν i c) := by
+            rw [Finset.sum_add_distrib, hsum_le r Finset.subset_union_left,
+              hsum_le r' Finset.subset_union_right]
+      _ ≤ B + B' := add_le_add (hr.sum_le i) (hr'.sum_le i)
+
+end HasBoundedCoeffs
+
 namespace IsBoundedCombination
 
 variable {S : Subring R} {ν : ι → RingSeminorm R} {v : α → Z} {A : Set α} {d : R} {B : ℝ} {z : Z}
+
+/-- Zero is a bounded integral combination for every `B` that is nonnegative whenever `ι` is
+nonempty. -/
+theorem zero (hB : ι → 0 ≤ B) : IsBoundedCombination S ν v A d B (0 : Z) :=
+  ⟨0, .zero hB, by simp⟩
+
+/-- The sum of two bounded integral combinations is a bounded integral combination with the summed
+bound. -/
+theorem add {B' : ℝ} {z' : Z} (hz : IsBoundedCombination S ν v A d B z)
+    (hz' : IsBoundedCombination S ν v A d B' z') :
+    IsBoundedCombination S ν v A d (B + B') (z + z') := by
+  obtain ⟨r, hr, rfl⟩ := hz
+  obtain ⟨r', hr', rfl⟩ := hz'
+  exact ⟨r + r', hr.add hr', by simp⟩
 
 /-- A finite sum `∑ x ∈ s, c x • v x` is a bounded integral combination over `(s : Set α)` whenever
 each `d * c x ∈ S` and `∑ x ∈ s, ν i (c x) ≤ B` for every `i`. -/
@@ -150,11 +217,9 @@ theorem smul_denom (hz : IsBoundedCombination S ν v A d B z) {C : ℝ} (hC : �
   obtain ⟨r, hr, rfl⟩ := hz
   refine ⟨d • r, ⟨fun x hx ↦ hr.support_subset (Finsupp.support_smul hx),
     fun x ↦ by simpa using hr.mul_mem x, fun i ↦ ?_⟩, ?_⟩
-  · have hsum : (d • r).sum (fun _ a ↦ ν i a) ≤ ∑ x ∈ r.support, ν i (d * r x) := by
-      rw [Finsupp.sum]
-      exact Finset.sum_le_sum_of_subset_of_nonneg Finsupp.support_smul fun _ _ _ ↦ apply_nonneg _ _
-    calc (d • r).sum (fun _ a ↦ ν i a)
-        ≤ ∑ x ∈ r.support, ν i (d * r x) := hsum
+  · calc (d • r).sum (fun _ a ↦ ν i a)
+        = ∑ x ∈ r.support, ν i (d * r x) := by
+            rw [Finsupp.sum_smul_index' fun _ ↦ map_zero _]; simp [Finsupp.sum]
       _ ≤ ∑ x ∈ r.support, ν i d * ν i (r x) :=
             Finset.sum_le_sum fun x _ ↦ map_mul_le_mul (ν i) _ _
       _ = ν i d * ∑ x ∈ r.support, ν i (r x) := (Finset.mul_sum _ _ _).symm
@@ -262,7 +327,7 @@ theorem of_eq_smul {v' : α' → Z} {A' : Set α'} (hz : IsBoundedCombination S 
 /-- **Bilinear maps.** A bilinear map `b : Z →ₗ[R] Z' →ₗ[R] W` sends bounded integral combinations
 with denominators `d`, `d'` and bounds `B`, `B'` to a bounded integral combination over `A ×ˢ A'`
 with denominator `d * d'` and bound `B * B'`. -/
-theorem map_bilinear {v' : α' → Z'} {A' : Set α'} {d' : R} {B' : ℝ} {z' : Z'}
+theorem map₂ {v' : α' → Z'} {A' : Set α'} {d' : R} {B' : ℝ} {z' : Z'}
     (hz : IsBoundedCombination S ν v A d B z) (b : Z →ₗ[R] Z' →ₗ[R] W)
     (hz' : IsBoundedCombination S ν v' A' d' B' z') :
     IsBoundedCombination S ν (fun p : α × α' ↦ b (v p.1) (v' p.2)) (A ×ˢ A') (d * d') (B * B')
@@ -314,13 +379,6 @@ theorem _root_.MultilinearMap.isBoundedCombination {S : Subring R} {ν : ι → 
   classical
   choose r hr hf_eq using hf
   let s : Finset (∀ k, α k) := Fintype.piFinset fun k ↦ (r k).support
-  have hprod_le (i : ι) (g : κ → R) : ν i (∏ k, g k) ≤ ∏ k, ν i (g k) := by
-    induction (Finset.univ : Finset κ) using Finset.induction_on with
-    | empty => simpa using h1 i
-    | insert a t ha ih =>
-        rw [Finset.prod_insert ha, Finset.prod_insert ha]
-        exact (map_mul_le_mul (ν i) _ _).trans
-          (mul_le_mul_of_nonneg_left ih (apply_nonneg _ _))
   have hcomb :
       IsBoundedCombination S ν (fun y : ∀ k, α k ↦ M fun k ↦ v k (y k)) s
         (∏ k, d k) (∏ k, B k)
@@ -330,7 +388,9 @@ theorem _root_.MultilinearMap.isBoundedCombination {S : Subring R} {ν : ι → 
       exact prod_mem fun k _ ↦ (hr k).mul_mem (y k)
     · calc ∑ y ∈ s, ν i (∏ k, r k (y k))
           ≤ ∑ y ∈ s, ∏ k, ν i (r k (y k)) :=
-              Finset.sum_le_sum fun y _ ↦ hprod_le i _
+              Finset.sum_le_sum fun y _ ↦
+                Finset.le_prod_of_submultiplicative_of_nonneg (ν i) (apply_nonneg _) (h1 i)
+                  (map_mul_le_mul _) Finset.univ _
         _ = ∏ k, ∑ x ∈ (r k).support, ν i (r k x) :=
               (Finset.prod_univ_sum (t := fun k ↦ (r k).support)
                 (f := fun k x ↦ ν i (r k x))).symm
