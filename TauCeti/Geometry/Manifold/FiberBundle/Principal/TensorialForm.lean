@@ -43,7 +43,8 @@ The connection forms form an affine space over the tensorial one-forms; that is 
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_op_smul`: equivariance as the pullback
-  identity `R_g^* η = Ad(g⁻¹) ∘ η`.
+  identity `R_g^* η = Ad(g⁻¹) ∘ η`, with converse
+  `TauCeti.PrincipalBundle.IsAdTensorialForm.of_mpullback_op_smul`.
 * `TauCeti.PrincipalBundle.isAdTensorialForm_one_iff`: the two laws for one-forms.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic`: for a commutative structure group, a
   tensorial form is basic for the bundle projection.
@@ -160,6 +161,26 @@ theorem mpullback_op_smul [PrincipalBundle G P] (hη : IsAdTensorialForm η) (g 
   exact (RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)
     η.val x v).symm
 
+/-- A form that vanishes on fundamental vectors and satisfies the pullback identity
+`R_g^* η = Ad(g⁻¹) ∘ η` for every `g` is tensorial; this is the converse of
+`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_op_smul`. -/
+theorem of_mpullback_op_smul [PrincipalBundle G P]
+    (h₁ : ∀ (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) (i : Fin k)
+      (ξ : GroupLieAlgebra IG G),
+      η.val x (update v i (rightFundamentalVectorField (IB.prod IG) ξ x)) = 0)
+    (h₂ : ∀ g : G, SmoothForm.mpullback (fun x : ManifoldTotalSpace G P ↦ op g • x)
+        (contMDiff_const_smul (op g)) η =
+      SmoothForm.mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹) η) :
+    IsAdTensorialForm η where
+  apply_update_rightFundamentalVectorField := h₁
+  apply_mfderiv_op_smul g x v := by
+    have h := congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k ↦ φ.val x v)
+      (h₂ g)
+    rwa [SmoothForm.mpullback_apply,
+      SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹),
+      RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)]
+      at h
+
 /-- **Tensorial forms are horizontal**: a tensorial form vanishes as soon as one of its arguments is
 vertical, that is, lies in the kernel of the derivative of the bundle projection. -/
 theorem apply_eq_zero_of_mfderiv_proj_eq_zero [PrincipalBundle G P] (hη : IsAdTensorialForm η)
@@ -181,27 +202,16 @@ theorem isAdTensorialForm_one_iff {η : SmoothForm (IB.prod IG) (ManifoldTotalSp
       ∀ (g : G) (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x),
         η.val (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
           Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (η.val x ![v]) := by
-  refine ⟨fun hη ↦ ⟨fun x ξ ↦ ?_, fun g x v ↦ ?_⟩,
+  -- A family of one vector is constant, `![w] = fun _ ↦ w`, and so is any update of it.
+  simp only [Matrix.vec_single_eq_const]
+  refine ⟨fun hη ↦ ⟨fun x ξ ↦ ?_, fun g x v ↦ hη.apply_mfderiv_op_smul g x _⟩,
     fun ⟨h₁, h₂⟩ ↦ ⟨fun x v i ξ ↦ ?_, fun g x v ↦ ?_⟩⟩
-  · convert hη.apply_update_rightFundamentalVectorField x ![0] 0 ξ using 2
-    ext i
-    fin_cases i
-    simp
-  · refine Eq.trans (congrArg (η.val (op g • x)) ?_) (hη.apply_mfderiv_op_smul g x ![v])
-    ext i
-    fin_cases i
-    simp
-  -- In the converse, a family of one vector is a family `![w]`.
-  all_goals obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, by ext i; fin_cases i; simp⟩
-  · obtain rfl := Fin.fin_one_eq_zero i
-    convert h₁ x ξ using 2
-    ext j
-    fin_cases j
-    simp
-  · refine Eq.trans (congrArg (η.val (op g • x)) ?_) (h₂ g x w)
-    ext i
-    fin_cases i
-    simp
+  · have h := hη.apply_update_rightFundamentalVectorField x 0 0 ξ
+    rwa [update_eq_const_of_subsingleton, ← const_def] at h
+  · rw [update_eq_const_of_subsingleton, ← const_def]
+    exact h₁ x ξ
+  · rw [show v = fun _ ↦ v 0 from funext fun i ↦ congrArg v (Subsingleton.elim i 0)]
+    exact h₂ g x (v 0)
 
 /-! ### Commutative structure groups -/
 

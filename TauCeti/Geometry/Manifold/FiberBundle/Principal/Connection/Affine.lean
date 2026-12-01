@@ -134,19 +134,13 @@ equivariant. -/
 theorem isAdTensorialForm_gaugeCurvature [PrincipalBundle G P] [IB.Boundaryless]
     [IG.Boundaryless] [FiniteDimensional ℝ EG] {β : EG →L[ℝ] EG →L[ℝ] EG}
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) :
-    IsAdTensorialForm (gaugeCurvature β A) where
-  apply_update_rightFundamentalVectorField x v i ξ :=
-    hA.gaugeCurvature_apply_eq_zero_of_mfderiv_proj_eq_zero hβ _ (j := i) <| by
+    IsAdTensorialForm (gaugeCurvature β A) :=
+  have := FiniteDimensional.completeSpace ℝ EG
+  .of_mpullback_op_smul
+    (fun x v i ξ ↦ hA.gaugeCurvature_apply_eq_zero_of_mfderiv_proj_eq_zero hβ _ (j := i) <| by
       rw [update_self]
-      exact mfderiv_proj_rightFundamentalVectorField x ξ
-  apply_mfderiv_op_smul g x v := by
-    have := FiniteDimensional.completeSpace ℝ EG
-    have h := congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2 ↦ φ.val x v)
-      (hA.mpullback_op_smul_gaugeCurvature hβ g)
-    rwa [SmoothForm.mpullback_apply,
-      SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹),
-      RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)]
-      at h
+      exact mfderiv_proj_rightFundamentalVectorField x ξ)
+    (hA.mpullback_op_smul_gaugeCurvature hβ)
 
 end IsConnectionForm
 
