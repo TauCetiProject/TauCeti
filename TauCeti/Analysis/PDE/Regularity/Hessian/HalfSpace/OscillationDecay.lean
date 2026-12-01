@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -96,7 +97,7 @@ columns of the Hessian of a function vanishing on the hyperplane are normal ther
   `v` the Dirichlet problem on the ball with the reflected datum, bounded in `W^{2,γ}` by
   `TauCeti.exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball`. The decay
   applies to `D²h`, and the mean oscillations of the three Hessians are compared by
-  `TauCeti.PDE.setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add`.
+  `TauCeti.setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add`.
 
 ## Main declarations
 
@@ -182,14 +183,18 @@ private theorem reflField_hyperplaneReflection
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, map_sub, Submodule.reflection_reflection]
   abel
 
+/-- The reflection in the boundary hyperplane maps each point of `H = {x | c₀ < ⟪x, ν⟫}` outside
+`H`. -/
+private theorem hyperplaneReflection_notMem (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
+    {x : EuclideanSpace ℝ ι} (hx : x ∈ H) : hyperplaneReflection ν c₀ x ∉ H := by
+  rw [hH, inner_hyperplaneReflection hν]
+  linarith [(hH x).1 hx]
+
 private theorem reflField_of_mem (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     (D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) {x : EuclideanSpace ℝ ι}
     (hx : x ∈ H) : reflField ν c₀ H D x = D x := by
-  have hρx : hyperplaneReflection ν c₀ x ∉ H := by
-    rw [hH, inner_hyperplaneReflection hν]
-    linarith [(hH x).1 hx]
   ext v
-  simp [reflField, indicator_of_mem hx, indicator_of_notMem hρx]
+  simp [reflField, indicator_of_mem hx, indicator_of_notMem (hyperplaneReflection_notMem hν hH hx)]
 
 private theorem reflField_eq_zero_of_notMem
     (D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) {x : EuclideanSpace ℝ ι}
@@ -245,10 +250,8 @@ private theorem ae_sum_mul_inner_reflField_eq {B : Matrix ι ι ℝ}
     (mapsTo_hyperplaneReflection_ball hz R) measurableSet_ball).quasiMeasurePreserving.ae h1
   filter_upwards [h1, h2] with x hx1 hx2
   by_cases hx : x ∈ H
-  · have hρx : hyperplaneReflection ν c₀ x ∉ H := by
-      rw [hH, inner_hyperplaneReflection hν]
-      linarith [(hH x).1 hx]
-    rw [reflField_of_mem hν hH D hx, indicator_of_mem hx, indicator_of_notMem hρx, sub_zero]
+  · rw [reflField_of_mem hν hH D hx, indicator_of_mem hx,
+      indicator_of_notMem (hyperplaneReflection_notMem (H := (H : Set _)) hν hH hx), sub_zero]
     exact hx1 hx
   by_cases hρx : hyperplaneReflection ν c₀ x ∈ H
   · -- Off `H`, the field is `-R† D(ρ x) R`, and conjugating by `R` does not change `B`.
@@ -359,6 +362,105 @@ private theorem setAverage_ball_norm_rpow_eq (hν : ν ≠ 0) (hH : ∀ x, x ∈
   exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
     (ae_of_all _ fun x hx => by rw [hmemH x hx.2])
 
+omit [DecidableEq ι] in
+/-- The ball average of `|G'|^γ`, for the odd reflection `G'` of `G ∈ L^γ(B(z, R) ∩ H)` across the
+hyperplane, is the half-ball average of `|G|^γ`. -/
+private theorem setAverage_ball_norm_indicator_sub_indicator_rpow_eq (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) (hγ : 0 < γ)
+    {G : EuclideanSpace ℝ ι → ℝ}
+    (hG : MemLp G (ENNReal.ofReal γ) (volume.restrict (ball z R ∩ H))) :
+    ⨍ x in ball z R, ‖(H : Set (EuclideanSpace ℝ ι)).indicator G x -
+        (H : Set (EuclideanSpace ℝ ι)).indicator G (hyperplaneReflection ν c₀ x)‖ ^ γ =
+      ⨍ x in ball z R ∩ H, ‖G x‖ ^ γ := by
+  have hG' := memLp_indicator_sub_indicator_comp_hyperplaneReflection H.isOpen.measurableSet
+    measurableSet_ball (mapsTo_hyperplaneReflection_ball hz R) hG hG
+  rw [setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball hν hz (fun x => by
+      simp only [hyperplaneReflection_hyperplaneReflection]; rw [norm_sub_rev])
+    ((memLp_ofReal_iff_integrable_norm_rpow hγ hG'.aestronglyMeasurable).1 hG'),
+    ← ball_inter_eq_setOf_lt_inner_inter_ball hH]
+  exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
+    (ae_of_all _ fun x hx => by
+      simp [indicator_of_mem hx.2, indicator_of_notMem
+        (hyperplaneReflection_notMem (H := (H : Set _)) hν hH hx.2)])
+
+omit [DecidableEq ι] in
+/-- For `u ∈ W^{2,p}(H)` and `γ ≤ p`, the Hessian `D²u` lies in `L^γ` on `B(z, R) ∩ H`. -/
+private theorem memLp_iteratedGradient_ball_inter {u : Wkp volume H p 2}
+    (hγp : ENNReal.ofReal γ ≤ p) :
+    MemLp (Wkp.iteratedGradient 1 u) (ENNReal.ofReal γ) (volume.restrict (ball z R ∩ H)) := by
+  have : IsFiniteMeasure (volume.restrict (ball z R ∩ (H : Set (EuclideanSpace ℝ ι)))) :=
+    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
+  have h := (Lp.memLp (Wkp.iteratedGradient 1 u)).restrict (ball z R)
+  rw [Measure.restrict_restrict measurableSet_ball] at h
+  exact h.mono_exponent hγp
+
+/-- **The odd reflection on a ball centred on the hyperplane.** Let `w ∈ W^{2,p}(H)` have
+first-order part in `W^{1,p}_0(H)` and `D²w ∈ L^γ(B(z, R) ∩ H)`, `γ ≥ 1`, and let it solve
+`∑ᵢⱼ Bᵢⱼ ∂ᵢ∂ⱼw = G` on `B(z, R) ∩ H` for a matrix `B` whose form is invariant under the reflection
+in `ν⊥`. Then the odd reflection `V` of `w` has `D²V ∈ L^γ(B(z, R))` and solves the equation on
+`B(z, R)` with the odd reflection of `G` as right-hand side. For `s ≤ R` the `L^γ` distance of the
+tangential column `D²w τ` from some multiple of `ν` on `B(z, s) ∩ H` is at most `‖τ‖^γ` times the
+`L^γ` mean oscillation of `D²V` on `B(z, s)`, and
+`⨍_{B(z, R)} ‖D²V‖^γ = ⨍_{B(z, R) ∩ H} ‖D²w‖^γ`. -/
+private theorem exists_wkp_reflection {B : Matrix ι ι ℝ}
+    (hBR : ∀ ξ η : EuclideanSpace ℝ ι, matrixBilinearForm B ((ℝ ∙ ν)ᗮ.reflection ξ)
+      ((ℝ ∙ ν)ᗮ.reflection η) = matrixBilinearForm B ξ η)
+    (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) (hτ : ⟪τ, ν⟫_ℝ = 0)
+    (hγ : 1 ≤ γ) {w : Wkp volume H p 2} (hw0 : Wkp.firstOrder 1 w ∈ w1p0Submodule volume H p)
+    {G : EuclideanSpace ℝ ι → ℝ}
+    (heq : ∀ᵐ x ∂volume.restrict (ball z R ∩ H), ∑ i, ∑ j, B i j *
+      ⟪Wkp.iteratedGradient 1 w x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+        G x)
+    (hwγ : MemLp (Wkp.iteratedGradient 1 w) (ENNReal.ofReal γ) (volume.restrict (ball z R ∩ H)))
+    (hsR : s ≤ R) :
+    ∃ V : Wkp (volume : Measure (EuclideanSpace ℝ ι)) ⊤ p 2,
+      MemLp (Wkp.iteratedGradient 1 V) (ENNReal.ofReal γ) (volume.restrict (ball z R)) ∧
+      (∀ᵐ x ∂volume.restrict (ball z R), ∑ i, ∑ j, B i j *
+        ⟪Wkp.iteratedGradient 1 V x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+          (H : Set (EuclideanSpace ℝ ι)).indicator G x -
+            (H : Set (EuclideanSpace ℝ ι)).indicator G (hyperplaneReflection ν c₀ x)) ∧
+      (∃ t : ℝ, ⨍ x in ball z s ∩ H, ‖Wkp.iteratedGradient 1 w x τ - t • ν‖ ^ γ ≤
+        ‖τ‖ ^ γ * ⨍ x in ball z s, ‖Wkp.iteratedGradient 1 V x -
+          ⨍ y in ball z s, Wkp.iteratedGradient 1 V y‖ ^ γ) ∧
+      ⨍ x in ball z R, ‖Wkp.iteratedGradient 1 V x‖ ^ γ =
+        ⨍ x in ball z R ∩ H, ‖Wkp.iteratedGradient 1 w x‖ ^ γ := by
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  obtain ⟨V, -, hVG⟩ := Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection hν hH w hw0
+  -- `hVG` says that the Hessian of the reflection `V` is the reflected field.
+  replace hVG : (Wkp.iteratedGradient 1 V : EuclideanSpace ℝ ι → _) =ᵐ[volume]
+      reflField ν c₀ H (Wkp.iteratedGradient 1 w) := by rwa [reflField_eq]
+  -- The reflected field lies in `L^γ` on the ball, as the Hessian of `w` does on the half-ball.
+  have hGγR := memLp_reflField (H := H) hz hwγ
+  have hGint : IntegrableOn (fun x => ‖reflField ν c₀ H (Wkp.iteratedGradient 1 w) x‖ ^ γ)
+      (ball z R) := (memLp_ofReal_iff_integrable_norm_rpow hγ0 hGγR.aestronglyMeasurable).1 hGγR
+  have heqV : ∀ᵐ x ∂volume.restrict (ball z R), ∑ i, ∑ j, B i j *
+      ⟪Wkp.iteratedGradient 1 V x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+        (H : Set (EuclideanSpace ℝ ι)).indicator G x -
+          (H : Set (EuclideanSpace ℝ ι)).indicator G (hyperplaneReflection ν c₀ x) := by
+    filter_upwards [ae_restrict_of_ae hVG, ae_sum_mul_inner_reflField_eq hBR hν hH hz heq]
+      with x hx h
+    rw [hx, h]
+  -- Name the reflected field `Gf`.
+  have hfield := reflField_hyperplaneReflection (ν := ν) (c₀ := c₀) (H := (H : Set _))
+    (Wkp.iteratedGradient 1 w)
+  have hnorm := norm_reflField_hyperplaneReflection (ν := ν) (c₀ := c₀) (H := (H : Set _))
+    (Wkp.iteratedGradient 1 w)
+  have hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ ι)),
+      reflField ν c₀ H (Wkp.iteratedGradient 1 w) x = Wkp.iteratedGradient 1 w x :=
+    fun x hx => reflField_of_mem hν hH _ hx
+  generalize reflField ν c₀ H (Wkp.iteratedGradient 1 w) = Gf at hVG hGγR hGint hfield hnorm hmemH
+  obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le hν hH hz hτ hγ
+    hfield hmemH (hGγR.mono_measure (Measure.restrict_mono (ball_subset_ball hsR) le_rfl))
+  -- Back to the Hessian of the reflection.
+  have hae := ae_restrict_of_ae (s := ball z s) hVG
+  refine ⟨V, MemLp.ae_eq ((ae_restrict_of_ae hVG).mono fun x hx => hx.symm) hGγR, heqV,
+    ⟨t, ht.trans_eq ?_⟩, ?_⟩
+  · exact congrArg _ (average_congr (hae.mono fun x hx => by
+      dsimp only; rw [hx, average_congr hae]))
+  · rw [← setAverage_ball_norm_rpow_eq hν hH hz hnorm hmemH hGint]
+    exact average_congr ((ae_restrict_of_ae (s := ball z R) hVG).mono fun x hx => by
+      dsimp only; rw [hx])
+
 /-- **Decay at a flat boundary for coefficients compatible with the reflection.** If the form of
 `B` is invariant under the reflection in `ν⊥`, the decay of the `L^γ` mean oscillation of the
 Hessian for constant coefficients on balls passes, through the odd reflection, to the tangential
@@ -378,54 +480,18 @@ private theorem exists_setAverage_ball_inter_le_of_reflection {B : Matrix ι ι 
       (2 ^ (3 * Fintype.card ι + 4) * (Fintype.card ι + 1) * √(LB / lB) ^ (Fintype.card ι + 1) *
         (s / R)) ^ γ * ‖τ‖ ^ γ * ⨍ x in ball z R ∩ H, ‖Wkp.iteratedGradient 1 w x‖ ^ γ := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  obtain ⟨V, -, hVG⟩ := Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection hν hH w hw0
-  -- `hVG` says that the Hessian of the reflection `V` is the reflected field `G`.
-  replace hVG : (Wkp.iteratedGradient 1 V : EuclideanSpace ℝ ι → _) =ᵐ[volume]
-      reflField ν c₀ H (Wkp.iteratedGradient 1 w) := by rwa [reflField_eq]
-  -- The reflected field lies in `L^γ` on the ball, as the Hessian of `w` does on the half-ball.
-  have hGγR := memLp_reflField (H := H) hz ((memLp_ofReal_iff_integrable_norm_rpow hγ0
-    ((Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 w)).mono_measure
-      (Measure.restrict_mono inter_subset_right le_rfl))).2 hint)
-  have hGint : IntegrableOn (fun x => ‖reflField ν c₀ H (Wkp.iteratedGradient 1 w) x‖ ^ γ)
-      (ball z R) := (memLp_ofReal_iff_integrable_norm_rpow hγ0 hGγR.aestronglyMeasurable).1 hGγR
-  have heqV : ∀ᵐ x ∂volume.restrict (ball z R), ∑ i, ∑ j, B i j *
-      ⟪Wkp.iteratedGradient 1 V x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
-        0 := by
-    filter_upwards [ae_restrict_of_ae hVG, ae_sum_mul_inner_reflField_eq hBR hν hH hz heq]
-      with x hx h
-    rw [hx, h]
-    simp
-  have hintV : IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 V x - 0‖ ^ γ) (ball z R) := by
-    refine hGint.congr_fun_ae ?_
-    filter_upwards [ae_restrict_of_ae hVG] with x hx
-    rw [hx, sub_zero]
+  have : IsFiniteMeasure (volume.restrict (ball z R)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  obtain ⟨V, hVγ, heqV, ⟨t, ht⟩, hVw⟩ := exists_wkp_reflection (G := fun _ => 0) hBR hν hH hz hτ
+    hγ hw0 heq ((memLp_ofReal_iff_integrable_norm_rpow hγ0 ((Lp.aestronglyMeasurable _).mono_measure
+      (Measure.restrict_mono inter_subset_right le_rfl))).2 hint) hsR
+  -- The decay estimate for the Hessian of the reflection.
   have hdec := setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero
-    (mu := volume) (Omega := ⊤) (A := B) (c := 0) hlB hB hB' V (subset_univ _) heqV hγ hintV hs hsR
-  -- Name the reflected field `G`.
-  have hfield := reflField_hyperplaneReflection (ν := ν) (c₀ := c₀) (H := (H : Set _))
-    (Wkp.iteratedGradient 1 w)
-  have hnorm := norm_reflField_hyperplaneReflection (ν := ν) (c₀ := c₀) (H := (H : Set _))
-    (Wkp.iteratedGradient 1 w)
-  have hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ ι)),
-      reflField ν c₀ H (Wkp.iteratedGradient 1 w) x = Wkp.iteratedGradient 1 w x :=
-    fun x hx => reflField_of_mem hν hH _ hx
-  generalize reflField ν c₀ H (Wkp.iteratedGradient 1 w) = G at hVG hGγR hGint hfield hnorm hmemH
-  have hGγ := hGγR.mono_measure (Measure.restrict_mono (ball_subset_ball hsR) le_rfl)
-  obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le hν hH hz hτ hγ
-    hfield hmemH hGγ
+    (mu := volume) (Omega := ⊤) (A := B) (c := 0) hlB hB hB' V (subset_univ _)
+    (heqV.mono fun x hx => by simpa using hx) hγ (hVγ.integrable_norm_sub_const_rpow hγ0 0) hs hsR
+  simp only [sub_zero] at hdec
   refine ⟨t, ht.trans ?_⟩
-  -- Back to the Hessian of the reflection, where the decay estimate applies.
-  have hae := ae_restrict_of_ae (s := ball z s) hVG
-  have h3 : ⨍ x in ball z s, ‖G x - ⨍ y in ball z s, G y‖ ^ γ =
-      ⨍ x in ball z s, ‖Wkp.iteratedGradient 1 V x -
-        ⨍ y in ball z s, Wkp.iteratedGradient 1 V y‖ ^ γ := by
-    exact average_congr (hae.mono fun x hx => by dsimp only; rw [hx, average_congr hae])
-  have h4 : ⨍ x in ball z R, ‖Wkp.iteratedGradient 1 V x - 0‖ ^ γ =
-      ⨍ x in ball z R ∩ H, ‖Wkp.iteratedGradient 1 w x‖ ^ γ := by
-    rw [← setAverage_ball_norm_rpow_eq hν hH hz hnorm hmemH hGint]
-    exact average_congr ((ae_restrict_of_ae (s := ball z R) hVG).mono fun x hx => by
-      dsimp only; rw [hx, sub_zero])
-  rw [h3, ← h4, mul_comm ((_ : ℝ) ^ γ) (‖τ‖ ^ γ), mul_assoc]
+  rw [← hVw, mul_comm ((_ : ℝ) ^ γ) (‖τ‖ ^ γ), mul_assoc]
   exact mul_le_mul_of_nonneg_left hdec (by positivity)
 
 end Decay
@@ -608,6 +674,21 @@ end Shear
 section Main
 
 variable [DecidableEq ι] {ν z τ : EuclideanSpace ℝ ι} {c₀ : ℝ} {H : Opens (EuclideanSpace ℝ ι)}
+
+/-- Only the symmetric part of `A` enters the equation `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` on `B(z, r) ∩ H`,
+since the weak Hessian is symmetric. -/
+private theorem ae_sum_coefficientSymmetricPart_mul_inner_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {A : Matrix ι ι ℝ} {u : Wkp volume H p 2} {r : ℝ} {F : EuclideanSpace ℝ ι → ℝ}
+    (heq : ∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, A i j *
+      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+        F x) :
+    ∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, coefficientSymmetricPart A i j *
+      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+        F x := by
+  filter_upwards [heq, ae_restrict_of_ae_restrict_of_subset inter_subset_right
+    (Wkp.adjoint_iteratedGradient_one_ae_eq u)] with x h1 h2
+  rw [sum_coefficientSymmetricPart_mul_inner_apply_single A h2]
+  exact h1
 
 omit [DecidableEq ι] in
 /-- A half-ball centred on the boundary hyperplane has half the measure of a ball of the same
@@ -842,6 +923,63 @@ private theorem setAverage_ball_inter_le_of_transvectionL {s z' : EuclideanSpace
       (average_nonneg fun _ => by positivity))) le_rfl
   gcongr
 
+/-- **The shear along the conormal shear vector.** Let `S` be uniformly elliptic with constants
+`λ, Λ`, let `s` be its conormal shear vector, `L x = x + ⟪ν, x⟫ s` and `κ = 1 + Λ / λ`. Then
+`S ν ν ≠ 0`, `⟪ν, s⟫ = 0`, the maps `L`, `L⁻¹` and their transposes have norm at most `κ`, the
+point `z' = L⁻¹ z` lies on the hyperplane with `L z' = z`, and every `u ∈ W^{2,p}(H)` has a sheared
+counterpart `w = u ∘ L ∈ W^{2,p}(H)`, with zero boundary values when `u` has them and with Hessian
+`D²w = L† ∘ D²u (L ·) ∘ L`. -/
+private theorem exists_comp_transvectionL_conormalShearVector {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ⊤) {S : Matrix ι ι ℝ} {lam Lam : ℝ}
+    (hS : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ ι => S) lam Lam) (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) (u : Wkp volume H p 2) :
+    matrixBilinearForm S ν ν ≠ 0 ∧ ⟪ν, conormalShearVector S ν⟫_ℝ = 0 ∧
+      ‖transvectionL ν (conormalShearVector S ν)‖ ≤ 1 + Lam / lam ∧
+      ‖transvectionL ν (-conormalShearVector S ν)‖ ≤ 1 + Lam / lam ∧
+      ‖transvectionL (conormalShearVector S ν) ν‖ ≤ 1 + Lam / lam ∧
+      ‖transvectionL (-conormalShearVector S ν) ν‖ ≤ 1 + Lam / lam ∧
+      transvectionL ν (conormalShearVector S ν) (transvectionL ν (-conormalShearVector S ν) z) =
+        z ∧
+      ⟪transvectionL ν (-conormalShearVector S ν) z, ν⟫_ℝ = c₀ ∧
+      ∃ w : Wkp volume H p 2,
+        (Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
+          Wkp.firstOrder 1 w ∈ w1p0Submodule volume H p) ∧
+        ∀ᵐ y ∂volume.restrict H, Wkp.iteratedGradient 1 w y =
+          transvectionL (conormalShearVector S ν) ν ∘L
+            Wkp.iteratedGradient 1 u (transvectionL ν (conormalShearVector S ν) y) ∘L
+              transvectionL ν (conormalShearVector S ν) := by
+  have hlam := hS.pos
+  have hS₁ := hS.lower_bound (mem_univ 0)
+  have hS₂ := hS.upper_bound (mem_univ 0)
+  have hq := (matrixBilinearForm_self_pos hlam hν hS₁).ne'
+  have hs := inner_conormalShearVector_right_eq_zero hν hq
+  set s := conormalShearVector S ν
+  have hHH : (H : Set (EuclideanSpace ℝ ι)) = transvectionEquivL hs ⁻¹' H := by
+    ext x
+    simp only [mem_preimage, SetLike.mem_coe, hH, transvectionEquivL_apply]
+    rw [real_inner_comm ν (transvectionL ν s x), inner_transvectionL hs, real_inner_comm x ν]
+  obtain ⟨w, -, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp
+    (transvectionEquivL hs) hHH u
+  refine ⟨hq, hs, norm_transvectionL_conormalShearVector_right_le hlam hν hS₁ hS₂,
+    norm_transvectionL_neg_conormalShearVector_right_le hlam hν hS₁ hS₂,
+    norm_transvectionL_conormalShearVector_left_le hlam hν hS₁ hS₂,
+    norm_transvectionL_neg_conormalShearVector_left_le hlam hν hS₁ hS₂,
+    transvectionL_transvectionL_neg hs z, ?_, w, hw0, ?_⟩
+  · rw [real_inner_comm, inner_transvectionL (by rw [inner_neg_right, hs, neg_zero]),
+      real_inner_comm, hz]
+  · have hLe : ((transvectionEquivL hs : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι) :
+        EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) = transvectionL ν s := by
+      ext v; simp
+    filter_upwards [hwD] with y hy
+    rw [hy, hLe, adjoint_transvectionL, transvectionEquivL_apply]
+
+/-- For `κ > 0` and `ρ ≤ r / κ²`, the radii `κ ρ ≤ r / κ` are ordered. -/
+private theorem mul_le_div_of_le_div_sq {κ ρ r : ℝ} (hκ : 0 < κ) (h : ρ ≤ r / κ ^ 2) :
+    κ * ρ ≤ r / κ := by
+  rw [le_div_iff₀ hκ]
+  rw [le_div_iff₀ (by positivity)] at h
+  linarith
+
 /-- **The decay estimate at small radii, for a symmetric matrix.** In the coordinates of the
 shear along the conormal shear vector `s` of `S`, the pulled-back matrix is compatible with the
 reflection, and the decay estimate there transfers back, for `ρ ≤ r / κ²` with `κ = 1 + Λ / λ`. -/
@@ -861,51 +999,24 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
             (1 * lam / (1 + Lam / lam) ^ 2)) ^ (Fintype.card ι + 1)) * (ρ / r)) ^ γ *
         ‖τ‖ ^ γ * ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ := by
   have hlam := hS.pos
-  have hLam := hS.upper_nonneg
-  have hκ1 : 1 ≤ 1 + Lam / lam := le_add_of_nonneg_right (div_nonneg hLam hlam.le)
+  have hκ1 : 1 ≤ 1 + Lam / lam := le_add_of_nonneg_right (div_nonneg hS.upper_nonneg hlam.le)
   have hκ : 0 < 1 + Lam / lam := zero_lt_one.trans_le hκ1
-  have hS₁ := hS.lower_bound (mem_univ 0)
-  have hS₂ := hS.upper_bound (mem_univ 0)
-  have hq := (matrixBilinearForm_self_pos hlam hν hS₁).ne'
-  have hs := inner_conormalShearVector_right_eq_zero hν hq
-  have hL := norm_transvectionL_conormalShearVector_right_le hlam hν hS₁ hS₂
-  have hLi := norm_transvectionL_neg_conormalShearVector_right_le hlam hν hS₁ hS₂
-  have hLt := norm_transvectionL_conormalShearVector_left_le hlam hν hS₁ hS₂
-  have hM := norm_transvectionL_neg_conormalShearVector_left_le hlam hν hS₁ hS₂
-  set s := conormalShearVector S ν
+  -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`, around `z' = L⁻¹ z`.
+  obtain ⟨hq, hs, hL, hLi, hLt, hM, hzz, hz', w, hw0, hD⟩ :=
+    exists_comp_transvectionL_conormalShearVector hp hS hν hH hz u
   obtain ⟨hB, hB', hBR, -⟩ := pullbackPrincipal_transvectionL_spec hS hSs hν hq hs hL hLi
-  -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`.
-  have hHH : (H : Set (EuclideanSpace ℝ ι)) = transvectionEquivL hs ⁻¹' H := by
-    ext x
-    simp only [mem_preimage, SetLike.mem_coe, hH, transvectionEquivL_apply]
-    rw [real_inner_comm ν (transvectionL ν s x), inner_transvectionL hs, real_inner_comm x ν]
-  obtain ⟨w, -, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp
-    (transvectionEquivL hs) hHH u
-  have hD : ∀ᵐ y ∂volume.restrict H, Wkp.iteratedGradient 1 w y =
-      transvectionL s ν ∘L Wkp.iteratedGradient 1 u (transvectionL ν s y) ∘L transvectionL ν s := by
-    have hLe : ((transvectionEquivL hs : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι) :
-        EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) = transvectionL ν s := by
-      ext v; simp
-    filter_upwards [hwD] with y hy
-    rw [hy, hLe, adjoint_transvectionL, transvectionEquivL_apply]
-  -- The decay estimate in the sheared coordinates, around `z' = L⁻¹ z`.
-  have hzz : transvectionL ν s (transvectionL ν (-s) z) = z := transvectionL_transvectionL_neg hs z
-  have hz' : ⟪transvectionL ν (-s) z, ν⟫_ℝ = c₀ := by
-    rw [real_inner_comm, inner_transvectionL (by rw [inner_neg_right, hs, neg_zero]),
-      real_inner_comm, hz]
-  have hκρ : (1 + Lam / lam) * ρ ≤ r / (1 + Lam / lam) := by
-    rw [le_div_iff₀ hκ]
-    rw [le_div_iff₀ (by positivity)] at hsmall
-    linarith
+  have hκρ := mul_le_div_of_le_div_sq hκ hsmall
+  -- The decay estimate in the sheared coordinates, transferred back.
   rw [← hzz] at heq
   obtain ⟨hintw, -⟩ := integrableOn_and_setIntegral_ball_inter_norm_rpow_le hs hH hκ hL hLt hD
     (Lp.aestronglyMeasurable _) (zero_le_one.trans hγ) (by rwa [hzz])
   obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_reflection (by positivity) hB hB' hBR hν hH
     hz' hτ (hw0 hu0) (ae_sum_pullbackPrincipal_mul_inner_eq hs hH hκ hL hD heq) hγ hintw
     (by positivity) hκρ
-  refine ⟨t, ?_⟩
-  simpa using setAverage_ball_inter_le_of_transvectionL hν hH hz hz' hτ hs hκ1 (by positivity) hL
-    hLi hLt hM hzz hD (Lp.aestronglyMeasurable _) hγ hρ hκρ hint (X := 0) (by simpa using ht)
+  refine ⟨t, (setAverage_ball_inter_le_of_transvectionL hν hH hz hz' hτ hs hκ1 (by positivity) hL
+    hLi hLt hM hzz hD (Lp.aestronglyMeasurable _) hγ hρ hκρ hint
+    (ht.trans_eq (add_zero _).symm)).trans_eq ?_⟩
+  rw [mul_zero, add_zero]
 
 /-- **Decay of the `L^γ` mean oscillation of the Hessian at a flat boundary, for constant
 coefficients.** Let `0 < λ`. There is `C > 0`, depending only on the dimension `n`, `λ` and `Λ`,
@@ -945,13 +1056,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
   have hκ1 : 1 ≤ 1 + Lam / lam := le_add_of_nonneg_right (div_nonneg hA.upper_nonneg hlam.le)
   -- Only the symmetric part of `A` enters, since the weak Hessian is symmetric.
   have hS := hA.coefficientSymmetricPart.const_of_mem (mem_ball_self (hρ.trans_le hρr)) univ
-  have heqS : ∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, coefficientSymmetricPart A i j *
-      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
-        0 := by
-    filter_upwards [heq, ae_restrict_of_ae_restrict_of_subset inter_subset_right
-      (Wkp.adjoint_iteratedGradient_one_ae_eq u)] with x h1 h2
-    rw [sum_coefficientSymmetricPart_mul_inner_apply_single A h2]
-    exact h1
+  have heqS := ae_sum_coefficientSymmetricPart_mul_inner_eq heq
   rcases le_or_gt ρ (r / (1 + Lam / lam) ^ 2) with hsmall | hlarge
   · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le hp hS
       (coefficientSymmetricPart_isSymm A) hν hH hz hτ hu0 heqS hγ hint hρ hsmall
@@ -1073,56 +1178,18 @@ private theorem exists_setAverage_ball_inter_le_of_reflection_of_forcing {p : �
           ⨍ x in ball z R ∩ H, ‖G x‖ ^ γ) := by
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   have hR : 0 < R := hs.trans_le hsR
-  have hHm : MeasurableSet (H : Set (EuclideanSpace ℝ (Fin (n + 1)))) := H.isOpen.measurableSet
-  have : IsFiniteMeasure
-      (volume.restrict (ball z R ∩ (H : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :=
-    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
-  -- The odd reflection `V` of `w`, whose Hessian is the reflected field.
-  obtain ⟨V, -, hVG⟩ := Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection hν hH w hw0
-  replace hVG : (Wkp.iteratedGradient 1 V : EuclideanSpace ℝ (Fin (n + 1)) → _) =ᵐ[volume]
-      reflField ν c₀ H (Wkp.iteratedGradient 1 w) := by rwa [reflField_eq]
-  have hwγ : MemLp (Wkp.iteratedGradient 1 w) (ENNReal.ofReal γ)
-      (volume.restrict (ball z R ∩ H)) := by
-    have h := (Lp.memLp (Wkp.iteratedGradient 1 w)).restrict (ball z R)
-    rw [Measure.restrict_restrict measurableSet_ball] at h
-    exact h.mono_exponent hγp
-  have hGγR := memLp_reflField (H := H) hz hwγ
-  have hVγ : MemLp (Wkp.iteratedGradient 1 V) (ENNReal.ofReal γ) (volume.restrict (ball z R)) :=
-    MemLp.ae_eq ((ae_restrict_of_ae hVG).mono fun x hx => hx.symm) hGγR
-  -- The odd reflection `G'` of the datum is the right-hand side of the reflected equation.
-  set G' : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := fun x =>
-    (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G x -
-      (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G (hyperplaneReflection ν c₀ x)
-    with hG'
-  have hG'σ : ∀ x, ‖G' (hyperplaneReflection ν c₀ x)‖ ^ γ = ‖G' x‖ ^ γ := fun x => by
-    simp only [hG', hyperplaneReflection_hyperplaneReflection]
-    rw [norm_sub_rev]
-  have hG'H : ∀ x ∈ (H : Set (EuclideanSpace ℝ (Fin (n + 1)))), G' x = G x := fun x hx => by
-    have hρx : hyperplaneReflection ν c₀ x ∉ H := by
-      rw [hH, inner_hyperplaneReflection hν]
-      linarith [(hH x).1 hx]
-    simp [hG', indicator_of_mem hx, indicator_of_notMem hρx]
-  have hG'int : IntegrableOn (fun x => ‖G' x‖ ^ γ) (ball z R) := by
-    have h := memLp_indicator_sub_indicator_comp_hyperplaneReflection hHm measurableSet_ball
-      (mapsTo_hyperplaneReflection_ball hz R) hG hG
-    exact (memLp_ofReal_iff_integrable_norm_rpow hγ0 h.aestronglyMeasurable).1 h
-  have heqV : ∀ᵐ x ∂volume.restrict (ball z R),
-      Matrix.contraction B (Wkp.iteratedGradient 1 V x) = G' x := by
-    filter_upwards [ae_restrict_of_ae hVG, ae_sum_mul_inner_reflField_eq hBR hν hH hz heq]
-      with x hx h
-    rw [Matrix.contraction_apply, hx]
-    exact h
+  -- The odd reflection `V` of `w` solves the reflected equation with the reflected datum.
+  obtain ⟨V, hVγ, heqV, ⟨t, ht⟩, hVw⟩ := exists_wkp_reflection hBR hν hH hz hτ hγ.le hw0 heq
+    (memLp_iteratedGradient_ball_inter hγp) hsR
   -- Split `D²V = D²h + D²v` on `B(z, R)`.
   obtain ⟨h, v, hsplit, heqh, hv⟩ := exists_iteratedGradient_ae_eq_add hC0 hγ hC hγp V hB hBΛ z hR
   have hW : ⨍ x in ball z R, ‖Wkp.iteratedGradient 1 v x‖ ^ γ ≤
       C ^ γ * ⨍ x in ball z R ∩ H, ‖G x‖ ^ γ := by
     refine hv.trans_eq ?_
-    congr 1
-    rw [average_congr (g := fun x => ‖G' x‖ ^ γ) (heqV.mono fun x hx => by simp only [hx]),
-      setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball (f := fun y => ‖G' y‖ ^ γ) hν hz
-        hG'σ hG'int, ← ball_inter_eq_setOf_lt_inner_inter_ball hH]
-    exact setAverage_congr_fun (measurableSet_ball.inter hHm)
-      (ae_of_all _ fun x hx => by simp only [hG'H x hx.2])
+    rw [average_congr (g := fun x => ‖(H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G x -
+        (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G (hyperplaneReflection ν c₀ x)‖ ^ γ)
+        (heqV.mono fun x hx => by simp only [Matrix.contraction_apply, hx]),
+      setAverage_ball_norm_indicator_sub_indicator_rpow_eq hν hH hz hγ0 hG]
   -- The decay of the mean oscillation of `D²h`, and the comparison of the three Hessians.
   have hint : Integrable (fun x => ‖Wkp.iteratedGradient 1 h x - 0‖ ^ γ)
       (volume.restrict (ball z R)) := by
@@ -1136,37 +1203,13 @@ private theorem exists_setAverage_ball_inter_le_of_reflection_of_forcing {p : �
   simp only [sub_zero] at hdec
   obtain ⟨hT1, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hs hsR hVγ
     (Lp.memLp _) (Lp.memLp _) hsplit
-  -- The tangential column of `D²w` on the half-ball, through the reflected field.
-  have hfield := reflField_hyperplaneReflection (ν := ν) (c₀ := c₀)
-    (H := (H : Set (EuclideanSpace ℝ (Fin (n + 1))))) (Wkp.iteratedGradient 1 w)
-  have hnorm := norm_reflField_hyperplaneReflection (ν := ν) (c₀ := c₀)
-    (H := (H : Set (EuclideanSpace ℝ (Fin (n + 1))))) (Wkp.iteratedGradient 1 w)
-  have hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      reflField ν c₀ H (Wkp.iteratedGradient 1 w) x = Wkp.iteratedGradient 1 w x :=
-    fun x hx => reflField_of_mem hν hH _ hx
-  have hGint : IntegrableOn (fun x => ‖reflField ν c₀ H (Wkp.iteratedGradient 1 w) x‖ ^ γ)
-      (ball z R) := (memLp_ofReal_iff_integrable_norm_rpow hγ0 hGγR.aestronglyMeasurable).1 hGγR
-  generalize reflField ν c₀ H (Wkp.iteratedGradient 1 w) = Gf at hVG hGγR hGint hfield hnorm hmemH
-  obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le hν hH hz hτ hγ.le
-    hfield hmemH (hGγR.mono_measure (Measure.restrict_mono (ball_subset_ball hsR) le_rfl))
-  refine ⟨t, ht.trans ?_⟩
-  have hae := ae_restrict_of_ae (s := ball z s) hVG
-  have h3 : ⨍ x in ball z s, ‖Gf x - ⨍ y in ball z s, Gf y‖ ^ γ =
-      ⨍ x in ball z s, ‖Wkp.iteratedGradient 1 V x -
-        ⨍ y in ball z s, Wkp.iteratedGradient 1 V y‖ ^ γ :=
-    average_congr (hae.mono fun x hx => by dsimp only; rw [hx, average_congr hae])
-  have h4 : ⨍ x in ball z R, ‖Wkp.iteratedGradient 1 V x‖ ^ γ =
-      ⨍ x in ball z R ∩ H, ‖Wkp.iteratedGradient 1 w x‖ ^ γ := by
-    rw [← setAverage_ball_norm_rpow_eq hν hH hz hnorm hmemH hGint]
-    exact average_congr ((ae_restrict_of_ae (s := ball z R) hVG).mono fun x hx => by
-      dsimp only; rw [hx])
-  rw [h3]
-  rw [h4] at hT2
+  rw [finrank_euclideanSpace_fin] at hT1
+  rw [hVw] at hT2
   have hb := le_rpow_mul_add_mul_of_le hγ.le (by positivity) (div_nonneg hs.le hR.le)
     ((div_le_one hR).2 hsR) (one_le_pow₀ ((one_le_div hs).2 hsR))
     (average_nonneg fun _ => by positivity) (average_nonneg fun _ => by positivity) hT1 hdec
     hT2 hW
-  refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
+  refine ⟨t, ht.trans ((mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_)⟩
   ring
 
 /-- **The datum in sheared coordinates.** For the shear `L x = x + ⟪ν, x⟫ s` with `‖L‖ ≤ κ` and
@@ -1260,47 +1303,18 @@ private theorem exists_setAverage_ball_inter_le_of_le_of_forcing {p : ℝ≥0∞
             ((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) *
               ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ))) := by
   have hlam := hS.pos
-  have hLam := hS.upper_nonneg
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
-  have hκ1 : 1 ≤ 1 + Lam / lam := le_add_of_nonneg_right (div_nonneg hLam hlam.le)
+  have hκ1 : 1 ≤ 1 + Lam / lam := le_add_of_nonneg_right (div_nonneg hS.upper_nonneg hlam.le)
   have hκ : 0 < 1 + Lam / lam := zero_lt_one.trans_le hκ1
-  have hS₁ := hS.lower_bound (mem_univ 0)
-  have hS₂ := hS.upper_bound (mem_univ 0)
-  have hq := (matrixBilinearForm_self_pos hlam hν hS₁).ne'
-  have hs := inner_conormalShearVector_right_eq_zero hν hq
-  have hL := norm_transvectionL_conormalShearVector_right_le hlam hν hS₁ hS₂
-  have hLi := norm_transvectionL_neg_conormalShearVector_right_le hlam hν hS₁ hS₂
-  have hLt := norm_transvectionL_conormalShearVector_left_le hlam hν hS₁ hS₂
-  have hM := norm_transvectionL_neg_conormalShearVector_left_le hlam hν hS₁ hS₂
-  set s := conormalShearVector S ν
+  -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`, around `z' = L⁻¹ z`.
+  obtain ⟨hq, hs, hL, hLi, hLt, hM, hzz, hz', w, hw0, hD⟩ :=
+    exists_comp_transvectionL_conormalShearVector hp hS hν hH hz u
   obtain ⟨hB, -, hBR, hBΛ⟩ := pullbackPrincipal_transvectionL_spec hS hSs hν hq hs hL hLi
-  -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`.
-  have hHH : (H : Set (EuclideanSpace ℝ (Fin (n + 1)))) = transvectionEquivL hs ⁻¹' H := by
-    ext x
-    simp only [mem_preimage, SetLike.mem_coe, hH, transvectionEquivL_apply]
-    rw [real_inner_comm ν (transvectionL ν s x), inner_transvectionL hs, real_inner_comm x ν]
-  obtain ⟨w, -, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp
-    (transvectionEquivL hs) hHH u
-  have hD : ∀ᵐ y ∂volume.restrict H, Wkp.iteratedGradient 1 w y =
-      transvectionL s ν ∘L Wkp.iteratedGradient 1 u (transvectionL ν s y) ∘L transvectionL ν s := by
-    have hLe : ((transvectionEquivL hs : EuclideanSpace ℝ (Fin (n + 1)) ≃L[ℝ]
-        EuclideanSpace ℝ (Fin (n + 1))) : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ]
-          EuclideanSpace ℝ (Fin (n + 1))) = transvectionL ν s := by
-      ext v; simp
-    filter_upwards [hwD] with y hy
-    rw [hy, hLe, adjoint_transvectionL, transvectionEquivL_apply]
-  -- The estimate in the sheared coordinates, around `z' = L⁻¹ z`.
-  have hzz : transvectionL ν s (transvectionL ν (-s) z) = z := transvectionL_transvectionL_neg hs z
-  have hz' : ⟪transvectionL ν (-s) z, ν⟫_ℝ = c₀ := by
-    rw [real_inner_comm, inner_transvectionL (by rw [inner_neg_right, hs, neg_zero]),
-      real_inner_comm, hz]
-  have hκρ : (1 + Lam / lam) * ρ ≤ r / (1 + Lam / lam) := by
-    rw [le_div_iff₀ hκ]
-    rw [le_div_iff₀ (by positivity)] at hsmall
-    linarith
+  have hκρ := mul_le_div_of_le_div_sq hκ hsmall
   have hr : 0 < r := by
     have h := (mul_pos hκ hρ).trans_le hκρ
     rwa [div_pos_iff_of_pos_right hκ] at h
+  -- The estimate in the sheared coordinates, with the datum `F ∘ L`, transferred back.
   obtain ⟨hFw, hΦ⟩ := memLp_comp_transvectionL_and_setAverage_le hν hs hH hz hz' hzz hκ hL hγ0 hr hF
   rw [← hzz] at heq
   obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_reflection_of_forcing (by positivity) hB hBΛ
@@ -1340,7 +1354,9 @@ on `B_r⁺ = B(z, r) ∩ H`. Then for `0 < ρ ≤ r` there is a real `t` with
 `⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤`
 `  C (ρ / r)^γ ‖τ‖^γ ⨍_{B_r⁺} ‖D²u‖^γ + C (r / ρ)^(n+1) ‖τ‖^γ ⨍_{B_r⁺} |F|^γ`.
 
-For `F = 0` this is `exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le`.
+For `F = 0` this is a weaker form of
+`exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le`, which holds for every
+`γ ≥ 1` with a constant independent of `γ`.
 The estimate is the half-ball hypothesis of Krylov's sharp function method at a flat boundary
 (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le`) for the frozen
 problem, with mean oscillation in `L^γ`; exponents `γ` close to `1` are what the `W^{2,q}` theory
@@ -1392,22 +1408,9 @@ theorem
   have hr : 0 < r := hρ.trans_le hρr
   -- Only the symmetric part of `A` enters, since the weak Hessian is symmetric.
   have hS := hA.coefficientSymmetricPart.const_of_mem (mem_ball_self hr) univ
-  have heqS : ∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, coefficientSymmetricPart A i j *
-      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
-        F x := by
-    filter_upwards [heq, ae_restrict_of_ae_restrict_of_subset inter_subset_right
-      (Wkp.adjoint_iteratedGradient_one_ae_eq u)] with x h1 h2
-    rw [sum_coefficientSymmetricPart_mul_inner_apply_single A h2]
-    exact h1
+  have heqS := ae_sum_coefficientSymmetricPart_mul_inner_eq heq
   -- `‖D²u‖^γ` is integrable on the half-ball, since `γ ≤ p`.
-  have : IsFiniteMeasure (volume.restrict (ball z r ∩
-      (H : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :=
-    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
-  have huγ : MemLp (Wkp.iteratedGradient 1 u) (ENNReal.ofReal γ)
-      (volume.restrict (ball z r ∩ H)) := by
-    have h := (Lp.memLp (Wkp.iteratedGradient 1 u)).restrict (ball z r)
-    rw [Measure.restrict_restrict measurableSet_ball] at h
-    exact h.mono_exponent hγp
+  have huγ := memLp_iteratedGradient_ball_inter (z := z) (R := r) (u := u) hγp
   have hint : IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) :=
     (memLp_ofReal_iff_integrable_norm_rpow hγ0 huγ.aestronglyMeasurable).1 huγ
   -- The datum `F = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` lies in `L^γ` on the half-ball with `D²u`.
@@ -1418,7 +1421,6 @@ theorem
   have hY : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
     average_nonneg fun _ => by positivity
   have hΦ : 0 ≤ ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := average_nonneg fun _ => by positivity
-  have hκ1 : 1 ≤ 1 + Lam / lam := le_add_of_nonneg_right (div_nonneg hLam hlam.le)
   have hpow : (1 + Lam / lam) ^ (2 * Fintype.card (Fin (n + 1)) + 2) ≤
       (1 + Lam / lam) ^ (2 * Fintype.card (Fin (n + 1)) + 5) :=
     pow_le_pow_right₀ hκ1 (by omega)
