@@ -45,9 +45,9 @@ disconnected graph pairs in different components count as pairs at distance `0`.
 * `SimpleGraph.IsDistanceRegular.isRegularOfDegree`: a distance-regular graph is `b_0`-regular.
 * `SimpleGraph.IsDistanceRegular.intersectionA_add_intersectionB_add_intersectionC`:
   `a_i + b_i + c_i = b_0` for `i ≤ diam`.
-* `SimpleGraph.intersectionC_one`, `SimpleGraph.intersectionB_eq_zero`,
-  `SimpleGraph.intersectionC_pos`: `c_1 = 1` when `diam ≥ 1`, `b_i = 0` for `i ≥ diam`, and
-  `c_i > 0` for `0 < i ≤ diam`, for every graph.
+* `SimpleGraph.intersectionC_one`, `SimpleGraph.intersectionC_pos`: `c_1 = 1` when `diam ≥ 1`,
+  and `c_i > 0` for `0 < i ≤ diam`, for every graph.
+* `SimpleGraph.intersectionB_eq_zero`: `b_i = 0` for `i ≥ diam` on a graph of finite diameter.
 * `SimpleGraph.IsDistanceRegular.antitone_intersectionB`,
   `SimpleGraph.IsDistanceRegular.monotoneOn_intersectionC`: `b_(i+1) ≤ b_i`, and `c_i ≤ c_(i+1)`
   for `i < diam`.
@@ -71,40 +71,6 @@ open Finset
 
 namespace SimpleGraph
 
-section Metric
-
-variable {V : Type*} {G : SimpleGraph V}
-
-/-- A neighbour of `y` is at distance `dist x y - 1`, `dist x y` or `dist x y + 1` from `x`, with
-the first case written without subtraction. -/
-private theorem dist_cases_of_adj {x y z : V} (h : G.Adj y z) :
-    G.dist x z + 1 = G.dist x y ∨ G.dist x z = G.dist x y ∨ G.dist x z = G.dist x y + 1 := by
-  rcases h.diff_dist_adj (u := x) with h | h | h <;> omega
-
-/-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
-private theorem exists_adj_dist_add_one_eq {x v : V} (h : G.dist x v ≠ 0) :
-    ∃ u, G.Adj u v ∧ G.dist x u + 1 = G.dist x v := by
-  obtain ⟨p, hp⟩ := (Reachable.of_dist_ne_zero h).exists_walk_length_eq_dist
-  have hnil : ¬p.Nil := fun hn ↦ h (by rw [← hp, hn.length_eq_zero])
-  have hadj := p.adj_penultimate hnil
-  refine ⟨p.penultimate, hadj, ?_⟩
-  have h1 := G.dist_le p.dropLast
-  have h2 := hadj.reachable.dist_triangle_right x
-  rw [Walk.length_dropLast] at h1
-  rw [dist_eq_one_iff_adj.mpr hadj] at h2
-  omega
-
-/-- A neighbour `u` of `x` one step closer to `y`, for `x`, `y` at distance `i + 1`. -/
-private theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
-    ∃ u, G.Adj x u ∧ G.dist u y = i := by
-  obtain ⟨u, hu, hyu⟩ := exists_adj_dist_add_one_eq (G := G) (x := y) (v := x)
-    (by rw [dist_comm]; omega)
-  have h1 := dist_comm (G := G) (u := y) (v := x)
-  have h2 := dist_comm (G := G) (u := y) (v := u)
-  exact ⟨u, hu.symm, by omega⟩
-
-end Metric
-
 variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- A finite graph is **distance-regular** when it is connected and, for vertices `x`, `y` at
@@ -116,14 +82,6 @@ def IsDistanceRegular : Prop :=
         #{z | G.Adj y' z ∧ G.dist x' z + 1 = G.dist x' y'} ∧
       #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} =
         #{z | G.Adj y' z ∧ G.dist x' z = G.dist x' y' + 1}
-
-theorem isDistanceRegular_iff : G.IsDistanceRegular ↔
-    G.Connected ∧ ∀ x y x' y' : V, G.dist x y = G.dist x' y' →
-      #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} =
-          #{z | G.Adj y' z ∧ G.dist x' z + 1 = G.dist x' y'} ∧
-        #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} =
-          #{z | G.Adj y' z ∧ G.dist x' z = G.dist x' y' + 1} :=
-  Iff.rfl
 
 /-- The largest number, over the pairs `(x, y)` with `dist x y = i`, of neighbours of `y` at
 distance `j` from `x`, and `0` if no pair is at distance `i`. On a distance-regular graph the
@@ -190,7 +148,8 @@ private theorem card_adj_dist_add_card_add_card (x y : V) :
   rw [← card_union_of_disjoint, ← card_union_of_disjoint, ← card_neighborFinset_eq_degree,
     neighborFinset_eq_filter, ← filter_or, ← filter_or]
   · congr 1
-    exact filter_congr fun z _ ↦ ⟨by tauto, fun h ↦ by have := dist_cases_of_adj (x := x) h; tauto⟩
+    exact filter_congr fun z _ ↦ ⟨by tauto, fun h ↦ by
+      rcases h.diff_dist_adj (u := x) with h' | h' | h' <;> simp only [h, true_and] <;> omega⟩
   · rw [← filter_or, disjoint_filter]
     rintro z - (⟨-, h⟩ | ⟨-, h⟩) ⟨-, h'⟩ <;> omega
   · rw [disjoint_filter]
@@ -282,7 +241,7 @@ private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' 
       #{z | G.Adj y z ∧ G.dist x z = j} = 0 := fun x y h1 h2 h3 ↦
     card_eq_zero.2 <| filter_eq_empty_iff.2 fun z _ ⟨hz, hzj⟩ ↦ by
       subst hzj
-      rcases dist_cases_of_adj (x := x) hz with h | h | h <;> omega
+      rcases hz.diff_dist_adj (u := x) with h | h | h <;> omega
   by_cases h1 : j + 1 = G.dist x y
   · rw [hcj x y h1, hcj x' y' (h1.trans h), hc]
   by_cases h3 : j = G.dist x y + 1
