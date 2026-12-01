@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.Geometry.Manifold.Morse.Sphere.GradientFlow
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
@@ -42,7 +43,7 @@ The centre must be a unit vector: for `e` on the sphere, `{⟪x, 2e⟫ ≥ cos (
 `{⟪x, e⟫ ≥ 1/4}` of radius `arccos (1/4)` about `e`
 (`TauCeti.setOf_inner_two_smul_ge_eq_sphericalCap`), with `II = h/√15`
 (`TauCeti.boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four`), not
-`cot (π/3) · h = h/√3` (`TauCeti.cot_arccos_one_div_four_ne_cot_pi_div_three`).
+`cot (π/3) · h = h/√3`.
 
 ## References
 
@@ -306,24 +307,16 @@ theorem boundarySecondFundamentalForm_sphericalCap_pi_div_four
 
 /-! ### The centre must be a unit vector -/
 
-/-- The geodesic radius `arccos (1/4)` is positive. -/
-theorem arccos_one_div_four_pos : 0 < Real.arccos (1 / 4) :=
-  Real.arccos_pos.2 (by norm_num)
-
-/-- The geodesic radius `arccos (1/4)` is less than `π`. -/
-theorem arccos_one_div_four_lt_pi : Real.arccos (1 / 4) < Real.pi :=
-  Real.arccos_lt_pi.2 (by norm_num)
-
-/-- `cot (arccos (1/4)) = 1/√15`, since `sin (arccos (1/4)) = √15/4`. -/
-theorem cot_arccos_one_div_four : Real.cot (Real.arccos (1 / 4)) = (√15)⁻¹ := by
+/-- `cot (arccos (1/4)) = 1/√15`, since `√(1 - (1/4)²) = √15/4` (`Real.cot_arccos`). -/
+private theorem cot_arccos_one_div_four : Real.cot (Real.arccos (1 / 4)) = (√15)⁻¹ := by
   have hs : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
     rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
       Real.sqrt_sq (by norm_num)]
-  rw [Real.cot_eq_cos_div_sin, Real.cos_arccos (by norm_num) (by norm_num), Real.sin_arccos, hs]
+  rw [Real.cot_arccos, hs]
   field_simp
 
 /-- `cot (arccos (1/4)) = 1/√15` differs from `cot (π/3) = 1/√3`. -/
-theorem cot_arccos_one_div_four_ne_cot_pi_div_three :
+private theorem cot_arccos_one_div_four_ne_cot_pi_div_three :
     Real.cot (Real.arccos (1 / 4)) ≠ Real.cot (Real.pi / 3) := by
   rw [cot_arccos_one_div_four, Real.cot_eq_cos_div_sin, Real.cos_pi_div_three,
     Real.sin_pi_div_three, show (1 / 2 : ℝ) / (√3 / 2) = (√3)⁻¹ by field_simp, ne_eq, inv_inj,
@@ -344,9 +337,9 @@ theorem setOf_inner_two_smul_ge_eq_sphericalCap (e : sphere (0 : E) 1) :
   constructor <;> intro h <;> linarith
 
 /-- **Check: a non-unit centre, curvature.** The cap `{⟪x, e⟫ ≥ 1/4}` of geodesic radius
-`arccos (1/4)` (between `0` and `π` by `TauCeti.arccos_one_div_four_pos` and
-`TauCeti.arccos_one_div_four_lt_pi`) has `II = h/√15`, not the value `cot (π/3) · h = h/√3` of
-the cap of radius `π/3` (`TauCeti.cot_arccos_one_div_four_ne_cot_pi_div_three`). -/
+`arccos (1/4)` (between `0` and `π` by `Real.arccos_pos` and `Real.arccos_lt_pi`) has
+`II = h/√15`, not the value `cot (π/3) · h = h/√3` of the cap of radius `π/3`, as
+`cot (arccos (1/4)) ≠ cot (π/3)`. -/
 theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
     (hR : R = Real.arccos (1 / 4))
     (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
