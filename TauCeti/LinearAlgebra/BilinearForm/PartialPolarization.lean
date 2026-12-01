@@ -79,6 +79,8 @@ subtracting the element of `I` with the same pairings against `I'`.
   `I*`-coordinate of `v` is the functional `x ↦ B x v`.
 * `LinearMap.BilinForm.IsPartialPolarization.isometryEquiv_apply_mem_orthogonal_iff`: under the
   coordinate isometry, `I^⊥` is the subspace `V₀ × (I × 0)`.
+* `LinearMap.BilinForm.IsPartialPolarization.isometryEquiv_symm_apply_fst_of_mem_orthogonal`: the
+  `V₀`-coordinate of `v ∈ I^⊥` is the class of `v` in `I^⊥ ⧸ I`, read in `V₀`.
 * `LinearMap.BilinForm.IsPartialPolarization.finrank_eq`: `dim V = 2 dim I + dim V₀`.
 * `LinearMap.BilinForm.IsPartialPolarization.middle_eq_bot_iff`,
   `LinearMap.BilinForm.IsPartialPolarization.opposite_eq_orthogonal`: for `I` Lagrangian, `V₀`
@@ -184,6 +186,14 @@ private def toSymplecticNormal (hP : B.IsPartialPolarization I V₀ I') :
     V₀ →ₗ[R] SymplecticNormal B I :=
   (I.comap (I.orthogonalBilin B).subtype).mkQ ∘ₗ inclusion hP.middle_le_orthogonal
 
+/-- The quotient map restricted to `V₀` sends `w` to its class in `I^⊥ ⧸ I`. This is the one
+place that unfolds `toSymplecticNormal`: `mkQ ∘ₗ inclusion` applied to `w` is the class of `w`,
+and `B.orthogonal I` is by definition `I.orthogonalBilin B`, the submodule `I^⊥ ⧸ I` is built
+from. -/
+private theorem toSymplecticNormal_apply (hP : B.IsPartialPolarization I V₀ I') (w : V₀) :
+    hP.toSymplecticNormal w = Submodule.Quotient.mk ⟨w, hP.middle_le_orthogonal w.property⟩ :=
+  rfl
+
 /-- The middle summand maps isomorphically onto `I^⊥ ⧸ I`: it meets `I` trivially and spans
 `I^⊥` together with `I`. -/
 private theorem bijective_toSymplecticNormal (hP : B.IsPartialPolarization I V₀ I') :
@@ -208,15 +218,18 @@ polarization, with its restricted form, onto the symplectic normal space `I^⊥ 
 def isometryEquivSymplecticNormal (hP : B.IsPartialPolarization I V₀ I') (hB : B.IsRefl) :
     (B.restrict V₀).IsometryEquiv (LinearMap.IsRefl.symplecticNormalForm I hB) where
   toLinearEquiv := LinearEquiv.ofBijective _ hP.bijective_toSymplecticNormal
-  map_app' u v := IsRefl.symplecticNormalForm_mk hB (inclusion hP.middle_le_orthogonal u)
-    (inclusion hP.middle_le_orthogonal v)
+  map_app' u v := by
+    rw [LinearEquiv.toFun_eq_coe, LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply,
+      toSymplecticNormal_apply, toSymplecticNormal_apply, restrict_apply]
+    exact IsRefl.symplecticNormalForm_mk hB _ _
 
 @[simp]
 theorem isometryEquivSymplecticNormal_apply (hP : B.IsPartialPolarization I V₀ I')
     (hB : B.IsRefl) (w : V₀) :
     hP.isometryEquivSymplecticNormal hB w =
       Submodule.Quotient.mk ⟨w, hP.middle_le_orthogonal w.property⟩ :=
-  LinearEquiv.ofBijective_apply hP.toSymplecticNormal (hf := hP.bijective_toSymplecticNormal) w
+  (LinearEquiv.ofBijective_apply hP.toSymplecticNormal
+    (hf := hP.bijective_toSymplecticNormal) w).trans (hP.toSymplecticNormal_apply w)
 
 /-- The inverse of `LinearMap.BilinForm.IsPartialPolarization.isometryEquivSymplecticNormal`
 sends the class of `a ∈ I^⊥` to the vector of `V₀` congruent to `a` modulo `I`. -/
@@ -451,6 +464,46 @@ theorem isometryEquiv_apply_mem_orthogonal_iff (hP : B.IsPartialPolarization I V
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   have h0 := disjoint_def.mp hP.isCompl_opposite.disjoint _ h (Subtype.prop _)
   rwa [ZeroMemClass.coe_eq_zero, LinearEquiv.map_eq_zero_iff] at h0
+
+/-- A vector lies in `I^⊥` exactly when its `I*`-coordinate in the coordinates of a partial
+polarization vanishes. -/
+theorem mem_orthogonal_iff_isometryEquiv_symm_apply_snd_snd_eq_zero
+    (hP : B.IsPartialPolarization I V₀ I') (hB : B.IsAlt) (hnd : B.Nondegenerate) (v : V) :
+    v ∈ B.orthogonal I ↔ ((hP.isometryEquiv hB hnd).symm v).2.2 = 0 := by
+  have hv : hP.isometryEquiv hB hnd ((hP.isometryEquiv hB hnd).symm v) = v :=
+    (hP.isometryEquiv hB hnd).toLinearEquiv.apply_symm_apply v
+  rw [← hP.isometryEquiv_apply_mem_orthogonal_iff hB hnd, hv]
+
+/-- For `v ∈ I^⊥`, the `I`-coordinate of `v` in the coordinates of a partial polarization is `v`
+minus its `V₀`-coordinate. -/
+theorem coe_isometryEquiv_symm_apply_snd_fst_of_mem_orthogonal
+    (hP : B.IsPartialPolarization I V₀ I') (hB : B.IsAlt) (hnd : B.Nondegenerate) {v : V}
+    (hv : v ∈ B.orthogonal I) :
+    (((hP.isometryEquiv hB hnd).symm v).2.1 : V) = v - ((hP.isometryEquiv hB hnd).symm v).1 := by
+  have hu : hP.isometryEquiv hB hnd ((hP.isometryEquiv hB hnd).symm v) = v :=
+    (hP.isometryEquiv hB hnd).toLinearEquiv.apply_symm_apply v
+  rw [isometryEquiv_apply,
+    (hP.mem_orthogonal_iff_isometryEquiv_symm_apply_snd_snd_eq_zero hB hnd v).mp hv, map_zero,
+    ZeroMemClass.coe_zero, add_zero] at hu
+  exact eq_sub_of_add_eq' hu
+
+/-- **The `V₀`-coordinate of a vector of `I^⊥` is its class in `I^⊥ ⧸ I`.** For `v ∈ I^⊥`, the
+`V₀`-coordinate of `v` in the coordinates of a partial polarization is the image of the class of
+`v` under the inverse of the isometry `V₀ ≅ I^⊥ ⧸ I`
+(`LinearMap.BilinForm.IsPartialPolarization.isometryEquivSymplecticNormal`). -/
+theorem isometryEquiv_symm_apply_fst_of_mem_orthogonal (hP : B.IsPartialPolarization I V₀ I')
+    (hB : B.IsAlt) (hnd : B.Nondegenerate) {v : V} (hv : v ∈ B.orthogonal I) :
+    ((hP.isometryEquiv hB hnd).symm v).1 =
+      (hP.isometryEquivSymplecticNormal hB.isRefl).symm (Submodule.Quotient.mk ⟨v, hv⟩) := by
+  set u := (hP.isometryEquiv hB hnd).symm v
+  -- The class of `u.1` is the class of `v`, since `u.1 - v = -u.2.1 ∈ I`.
+  have h : hP.isometryEquivSymplecticNormal hB.isRefl u.1 = Submodule.Quotient.mk ⟨v, hv⟩ := by
+    rw [isometryEquivSymplecticNormal_apply, Submodule.Quotient.eq, mem_comap, map_sub,
+      subtype_apply, subtype_apply, ← sub_sub_cancel v (u.1 : V),
+      ← hP.coe_isometryEquiv_symm_apply_snd_fst_of_mem_orthogonal hB hnd hv, sub_sub_cancel_left]
+    exact neg_mem u.2.1.property
+  rw [← h]
+  exact ((hP.isometryEquivSymplecticNormal hB.isRefl).toLinearEquiv.symm_apply_apply u.1).symm
 
 end IsPartialPolarization
 
