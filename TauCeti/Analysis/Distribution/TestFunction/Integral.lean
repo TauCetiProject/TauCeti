@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.Holder
@@ -177,8 +178,7 @@ theorem norm_integral_le_measureReal_mul_norm (φ : 𝓓(Ω, F)) {K : Set E} (hK
 on compact sets. -/
 theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν : Measure Ω}
     [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
-  φ.toCompactlySupportedContinuousMap.continuous.integrable_of_hasCompactSupport
-    φ.toCompactlySupportedContinuousMap.hasCompactSupport
+  φ.toCompactlySupportedContinuousMap.integrable
 
 /-- A test function on `Ω` pairs integrably, through a continuous bilinear map `B`, with every
 function `g` that is locally integrable for a measure on the subspace `Ω`. -/

@@ -110,37 +110,17 @@ theorem derivativeMeasure_congr_ae (h : u =ᵐ[μ.restrict Ω] v) :
   exact WithDensityᵥEq.congr_ae (polarDensity_congr_ae h)
 
 /-- Against an additive Haar measure, `D(c - u) = -Du`. -/
+@[simp]
 theorem derivativeMeasure_const_sub [μ.IsAddHaarMeasure] (c : ℝ) :
     derivativeMeasure μ Ω (fun x => c - u x) = -derivativeMeasure μ Ω u := by
   rw [derivativeMeasure_def, derivativeMeasure_def, variationMeasure_const_sub (μ := μ),
     ← withDensityᵥ_neg]
   exact WithDensityᵥEq.congr_ae (polarDensity_const_sub c)
 
-omit [BorelSpace E] in
-/-- A function of finite total variation on `Ω` has locally finite variation on `Ω`. -/
-theorem forall_isCompact_exists_totalVariationOn_ne_top (hfin : totalVariationOn μ Ω u ≠ ∞) :
-    ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞ :=
-  fun _ _ hK => ⟨Ω, hK, hfin⟩
-
 section Finite
 
 variable (hu : LocallyIntegrableOn u Ω μ) (hfin : totalVariationOn μ Ω u ≠ ∞)
 include hfin
-
-/-- A function of finite total variation on `Ω` has a finite variation measure. -/
-theorem isFiniteMeasure_variationMeasure : IsFiniteMeasure (variationMeasure μ Ω u) := by
-  by_cases hu : LocallyIntegrableOn u Ω μ
-  · exact ⟨by
-      rw [variationMeasure_univ hu (forall_isCompact_exists_totalVariationOn_ne_top hfin)]
-      exact hfin.lt_top⟩
-  · rw [variationMeasure_eq_zero_of_not fun h => hu h.1]
-    infer_instance
-
-/-- The polar density of a function of finite total variation on `Ω` is integrable with respect
-to `|Du|`. -/
-theorem integrable_polarDensity : Integrable (polarDensity μ Ω u) (variationMeasure μ Ω u) :=
-  have := isFiniteMeasure_variationMeasure hfin
-  .of_bound measurable_polarDensity.aestronglyMeasurable 1 ae_norm_polarDensity_le_one
 
 /-- The value of the derivative measure on a measurable set `B ⊆ Ω` is `∫_B σ_u d|Du|`. -/
 theorem derivativeMeasure_apply {s : Set Ω} (hs : MeasurableSet s) :
