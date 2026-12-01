@@ -55,7 +55,8 @@ finite-dimensional cohomology `ker d₁ ⧸ range d₀`
 
 Let `f`, `g = P' f` and `h = Q f` be as above. Read `f` in `H⁰(M; F) ≃ L²(F, μ)`, and `g`, `h` in
 `H⁰(M; E)` and `H⁰(M; G)`. Pairing with a smooth section `v` of `F`, the extension of the formally
-self-adjoint `Δ` maps `f` to the element of `H^{-2m}(M; F)` with pairings
+self-adjoint `Δ` (`TauCeti.forall_integral_inner_comp_add_comp_eq`) maps `f` to the element of
+`H^{-2m}(M; F)` with pairings
 `⟪Δ v, f⟫ = ⟪P P' v, f⟫ + ⟪Q' Q v, f⟫ = ⟪P' v, g⟫ + ⟪Q v, h⟫`
 (`TauCeti.sectionChartSobolevPairing_comp_sectionChartSobolevExtension`), those of the element
 `P g + Q' h` of `H^{-m}(M; F)`. The pairings determine the elements of the Sobolev spaces
@@ -108,6 +109,42 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
   {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {m : ℝ}
+
+/-! ### Formal adjoints -/
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [BorelSpace M] [IsFiniteMeasure μ] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
+  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [ContinuousFiberNorm W F] in
+/-- **Formal adjoints are symmetric.** If `P'` is a formal adjoint of `P` for `μ`, that is
+`∫ ⟪P u, v⟫ dμ = ∫ ⟪u, P' v⟫ dμ` for all smooth sections `u` and `v`, then `P` is a formal adjoint
+of `P'`: conjugating the identity swaps the two factors of each inner product, since conjugation
+commutes with the integral (`integral_conj`). This is the bundle version of
+`TauCeti.integral_inner_symm_of_forall_integral_inner_eq`. -/
+theorem forall_integral_inner_eq_symm
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
+    ∀ u v, ∫ x, ⟪P' u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := fun u v ↦ by
+  simpa only [← integral_conj, inner_conj_symm] using congrArg (starRingEnd ℂ) (hPP' v u).symm
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
+  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [FiniteDimensional ℂ U] [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)]
+  [ContinuousFiberNorm U G] in
+/-- **The Laplacian is formally self-adjoint.** If `P'` and `Q'` are formal adjoints of `P` and `Q`
+for `μ`, then the Laplacian `P P' + Q' Q` is its own formal adjoint. -/
+theorem forall_integral_inner_comp_add_comp_eq
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) :
+    ∀ u v, ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ =
+      ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
+  intro u v
+  -- Expand in `L²`, then move `P`, `Q'` across with `hPP'`, `hQQ'` and their symmetric forms.
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ← ContMDiffSection.inner_toLp, map_add,
+    inner_add_left, inner_add_right]
+  simp only [ContMDiffSection.inner_toLp]
+  rw [hPP', ← forall_integral_inner_eq_symm hPP', forall_integral_inner_eq_symm hQQ', ← hQQ']
 
 /-! ### The Laplacian in the weak sense -/
 
@@ -165,28 +202,8 @@ private theorem sectionChartSobolevExtension_comp_add_comp_eq
           sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he ψ t ρ hρ b Q' 0 (0 - m)
             ((sectionChartSobolevSpaceZeroEquivLpSection μ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hμ hψ₂ hρψ₂).symm
               h)) := by
-  -- The formal adjoint relations, read as `L²` inner products of smooth sections.
-  have hPL (u v) : ⟪ContMDiffSection.toLp 2 μ (P u), ContMDiffSection.toLp 2 μ v⟫_ℂ =
-      ⟪ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ (P' v)⟫_ℂ := by
-    simpa only [ContMDiffSection.inner_toLp] using hPP' u v
-  have hQL (u v) : ⟪ContMDiffSection.toLp 2 μ (Q u), ContMDiffSection.toLp 2 μ v⟫_ℂ =
-      ⟪ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ (Q' v)⟫_ℂ := by
-    simpa only [ContMDiffSection.inner_toLp] using hQQ' u v
-  have hP'P (u v) : ∫ x, ⟪P' u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := by
-    simp only [← ContMDiffSection.inner_toLp]
-    rw [← inner_conj_symm, ← hPL, inner_conj_symm]
-  -- The Laplacian is formally self-adjoint, with `⟪Δ u, v⟫ = ⟪P' u, P' v⟫ + ⟪Q u, Q v⟫`.
-  have hΔL (u v) : ⟪ContMDiffSection.toLp 2 μ ((P ∘ₗ P' + Q' ∘ₗ Q) u),
-      ContMDiffSection.toLp 2 μ v⟫_ℂ = ⟪ContMDiffSection.toLp 2 μ (P' u),
-        ContMDiffSection.toLp 2 μ (P' v)⟫_ℂ + ⟪ContMDiffSection.toLp 2 μ (Q u),
-          ContMDiffSection.toLp 2 μ (Q v)⟫_ℂ := by
-    rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, map_add, inner_add_left,
-      hPL, ← inner_conj_symm (ContMDiffSection.toLp 2 μ (Q' (Q u))), ← hQL, inner_conj_symm]
-  have hΔΔ (u v) : ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ =
-      ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
-    simp only [← ContMDiffSection.inner_toLp]
-    rw [hΔL, ← inner_conj_symm (ContMDiffSection.toLp 2 μ u), hΔL, map_add, inner_conj_symm,
-      inner_conj_symm]
+  have hP'P := forall_integral_inner_eq_symm hPP'
+  have hΔΔ := forall_integral_inner_comp_add_comp_eq hPP' hQQ'
   -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hF` can be used as an instance, and
   -- compare the pairings of both sides with a smooth section `v` of `F`.
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
@@ -326,7 +343,9 @@ private theorem exists_norm_sectionChartSobolevExtension_comp_add_comp_le
       hg hh
   refine ⟨x, hx, ?_⟩
   -- `Δ x = T₁ g + T₂ h`, up to unfolding the composites `T₁` and `T₂`.
-  calc _ = ‖T₁ g + T₂ h‖ := by rw [hΔx, map_add]; rfl
+  calc _ = ‖T₁ g + T₂ h‖ := by
+        rw [hΔx, map_add]
+        simp only [T₁, T₂, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
     _ ≤ ‖T₁‖ * ‖g‖ + ‖T₂‖ * ‖h‖ :=
         (norm_add_le _ _).trans (add_le_add (T₁.le_opNorm g) (T₂.le_opNorm h))
     _ ≤ max ‖T₁‖ ‖T₂‖ * (‖g‖ + ‖h‖) := by
