@@ -45,35 +45,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.LieTestFunctionChecks
 
-/-- On `Multiplicative ℝ`, which keeps the charts of `ℝ` (`Multiplicative.chartedSpace`), the
-manifold derivative of `f` at `g` is the ordinary derivative of `f ∘ ofAdd` at `g.toAdd`. -/
-private theorem mfderiv_apply_eq_fderiv_apply {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (f : Multiplicative ℝ → F) (g : Multiplicative ℝ)
-    (v : TangentSpace 𝓘(ℝ) g) :
-    mfderiv 𝓘(ℝ) 𝓘(ℝ, F) f g v =
-      fderiv ℝ (fun x : ℝ ↦ f (Multiplicative.ofAdd x)) g.toAdd (@id ℝ v) :=
-  -- The charts of `Multiplicative ℝ` are those of `ℝ`, so `mfderiv` of `f` at `g` is by definition
-  -- `mfderiv` of `f ∘ ofAdd` at `g.toAdd` on the normed space `ℝ`.
-  congrArg (fun L : ℝ →L[ℝ] F ↦ L v)
-    (mfderiv_eq_fderiv (𝕜 := ℝ) (f := fun x : ℝ ↦ f (Multiplicative.ofAdd x)) (x := g.toAdd))
-
-/-- The self-map version of `mfderiv_apply_eq_fderiv_apply`: for `f : Multiplicative ℝ →
-Multiplicative ℝ`, the manifold derivative of `f` at `g` is the ordinary derivative of
-`toAdd ∘ f ∘ ofAdd` at `g.toAdd`. -/
-private theorem mfderiv_apply_eq_fderiv_apply_self (f : Multiplicative ℝ → Multiplicative ℝ)
-    (g : Multiplicative ℝ) (v : TangentSpace 𝓘(ℝ) g) :
-    (mfderiv 𝓘(ℝ) 𝓘(ℝ) f g v : ℝ) =
-      fderiv ℝ (fun x : ℝ ↦ (f (Multiplicative.ofAdd x)).toAdd) g.toAdd (@id ℝ v) :=
-  -- As in `mfderiv_apply_eq_fderiv_apply`, both charts are those of `ℝ`.
-  mfderiv_apply_eq_fderiv_apply (fun x ↦ (f x).toAdd) g v
-
-/-- On `Multiplicative ℝ`, the manifold derivative of `f` at `g` along `v` is `v` times the
-ordinary derivative of `f ∘ ofAdd` at `g.toAdd`. -/
-private theorem mvfderiv_apply_eq_smul_deriv (f : Multiplicative ℝ → ℂ) (g : Multiplicative ℝ)
-    (v : TangentSpace 𝓘(ℝ) g) :
-    mvfderiv 𝓘(ℝ) f g v = @id ℝ v • deriv (fun x : ℝ ↦ f (Multiplicative.ofAdd x)) g.toAdd := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_apply_eq_fderiv_apply, fderiv_eq_smul_deriv]
-
 /-- **Left differentiation on the real line.** On `G = (ℝ, +)`, written multiplicatively, the left
 derivative `L_v a` of a test function along `v ∈ Lie(G) = ℝ` is `v` times the ordinary derivative:
 `L_v a (g) = v · a'(g)`. -/
@@ -85,11 +56,11 @@ theorem leftDeriv_apply_eq_mul_deriv (v : GroupLieAlgebra 𝓘(ℝ) (Multiplicat
   -- The right-invariant vector field of `v` is the constant `v`: right multiplication by `g` is
   -- the translation `x ↦ x + g`.
   have hv : (mulRightInvariantVectorField v g : ℝ) = v := by
-    rw [mulRightInvariantVectorField_apply, mfderiv_apply_eq_fderiv_apply_self]
+    rw [mulRightInvariantVectorField_apply, Multiplicative.mfderiv_apply_eq_fderiv_apply_self]
     simp [toAdd_mul, fderiv_add_const]
     -- `@id ℝ v` is `v : GroupLieAlgebra 𝓘(ℝ) (Multiplicative ℝ)` read in its model space `ℝ`.
     rfl
-  rw [mvfderiv_apply_eq_smul_deriv, hv, Complex.real_smul]
+  rw [Multiplicative.mvfderiv_apply_eq_smul_deriv, hv, Complex.real_smul]
 
 /-- The unit vector `d/dx` of the Lie algebra `ℝ` of `(ℝ, +)`. -/
 def unitVector : GroupLieAlgebra 𝓘(ℝ) (Multiplicative ℝ) := (1 : ℝ)
