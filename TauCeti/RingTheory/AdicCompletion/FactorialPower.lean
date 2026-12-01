@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.Algebra.GroupWithZero.Idempotent
-import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Index
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Tactic.NoncommRing
@@ -21,6 +20,7 @@ import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.FiniteQuotient
 
 /-!
 # The factorial idempotent of an element of a complete algebra
@@ -399,35 +399,14 @@ section ResidueField
 
 variable {S : Type*} [CommRing S] [Algebra R S]
 
-/-- A finite residue field `S ⧸ 𝔪` with `p ^ f` elements, `f ∣ m ≠ 0`, has `1 < p`, `p ∈ 𝔪`,
-and its `p ^ m`-th power map is the identity: `t ^ p ^ m - t ∈ 𝔪`. -/
-private theorem one_lt_and_natCast_mem_and_pow_pow_sub_mem {𝔪 : Ideal S} [𝔪.IsMaximal]
-    [Finite (S ⧸ 𝔪)] {p m f : ℕ} (hm : m ≠ 0) (hf : f ∣ m) (hcard : Nat.card (S ⧸ 𝔪) = p ^ f)
-    (t : S) : 1 < p ∧ (p : S) ∈ 𝔪 ∧ t ^ p ^ m - t ∈ 𝔪 := by
-  let := Quotient.field 𝔪
-  have := Fintype.ofFinite (S ⧸ 𝔪)
-  have hf0 : f ≠ 0 := by rintro rfl; exact hm (zero_dvd_iff.mp hf)
-  rw [Nat.card_eq_fintype_card] at hcard
-  refine ⟨(one_lt_pow_iff hf0).mp (hcard ▸ Fintype.one_lt_card),
-    Quotient.eq_zero_iff_mem.mp ?_, Quotient.eq.mp ?_⟩
-  · have h := Nat.cast_card_eq_zero (S ⧸ 𝔪)
-    rw [hcard, Nat.cast_pow] at h
-    rw [map_natCast]
-    exact (pow_eq_zero_iff hf0).mp h
-  · obtain ⟨c, rfl⟩ := hf
-    rw [map_pow, pow_mul, ← hcard, FiniteField.pow_card_pow]
-
-/-- If `S ⧸ I S` is finite, an element of every maximal ideal over `I` is topologically nilpotent:
-every prime ideal over `I` has a finite domain as quotient, so it is maximal. -/
+/-- If `S ⧸ I S` is finite, an element of every maximal ideal over `I` is topologically nilpotent,
+since it lies in the Jacobson radical, which is the radical. -/
 private theorem exists_pow_mem_of_forall_isMaximal [Finite (S ⧸ I.map (algebraMap R S))] {x : S}
     (hx : ∀ 𝔪 : Ideal S, 𝔪.IsMaximal → I.map (algebraMap R S) ≤ 𝔪 → x ∈ 𝔪) (k : ℕ) :
     ∃ j, x ^ j ∈ I ^ k • (⊤ : Submodule R S) := by
-  have hrad : x ∈ (I.map (algebraMap R S)).radical := by
-    rw [radical_eq_sInf, Submodule.mem_sInf]
-    rintro P ⟨hIP, hP⟩
-    have : Finite (S ⧸ P) := Finite.of_surjective _ (Quotient.factor_surjective hIP)
-    exact hx P (Quotient.maximal_of_isField _ (Finite.isField_of_domain (S ⧸ P))) hIP
-  obtain ⟨j, hj⟩ := hrad
+  obtain ⟨j, hj⟩ : x ∈ (I.map (algebraMap R S)).radical := by
+    rw [← jacobson_eq_radical_of_finite, jacobson, Submodule.mem_sInf]
+    exact fun 𝔪 ⟨hI, h𝔪⟩ ↦ hx 𝔪 h𝔪 hI
   refine ⟨j * k, ?_⟩
   rw [pow_mul, ← mem_map_algebraMap_iff, Ideal.map_pow]
   exact pow_mem_pow hj k
@@ -455,7 +434,9 @@ theorem eventually_pow_pow_mul_pow_sub_one_sub_factorialIdempotent_mem
       1 < p ∧ (p : S) ∈ 𝔪 ∧ t ^ p ^ m - t ∈ 𝔪 := by
     obtain ⟨f, hf, hcard⟩ := hres 𝔪 h𝔪 hI
     have : Finite (S ⧸ 𝔪) := Finite.of_surjective _ (Quotient.factor_surjective hI)
-    exact one_lt_and_natCast_mem_and_pow_pow_sub_mem hm hf hcard t
+    have hf0 : f ≠ 0 := by rintro rfl; exact hm (zero_dvd_iff.mp hf)
+    exact ⟨(Nat.one_lt_pow_iff hf0).mp (hcard ▸ Finite.one_lt_card),
+      natCast_mem_of_card_quotient_eq_pow hcard, pow_pow_sub_mem_of_card_quotient_eq_pow hf hcard t⟩
   obtain hI | hI := eq_or_ne (I.map (algebraMap R S)) ⊤
   · -- If `I S = S`, then every `I ^ k • S` is the whole algebra.
     refine .of_forall fun _ ↦ ?_
