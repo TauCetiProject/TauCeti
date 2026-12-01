@@ -32,9 +32,6 @@ with `AddEquiv.toMultiplicative` and `MulAutMultiplicative` respectively.
 * `TauCeti.FreeGroup.elementaryNielsenSubgroup_eq_top_of_unique`: in rank one the elementary
   Nielsen subgroup is the whole automorphism group.
 * `TauCeti.FreeGroup.card_mulAut_of_unique`: the automorphism group has two elements.
-* `TauCeti.FreeGroup.mulEquivIntOfUnique_of`: `FreeGroup.mulEquivIntOfUnique` sends the basis
-  element to `ofAdd 1`; `TauCeti.FreeGroup.mulEquivIntOfUnique_symm_ofAdd_one` is the inverse
-  statement.
 -/
 
 public section
@@ -44,19 +41,6 @@ namespace TauCeti.FreeGroup
 open _root_.FreeGroup
 
 variable {α : Type*} [Unique α]
-
-/-- The isomorphism `FreeGroup.mulEquivIntOfUnique` sends the basis element to the generator
-`ofAdd 1` of `Multiplicative ℤ`. -/
-@[simp]
-theorem mulEquivIntOfUnique_of (a : α) : mulEquivIntOfUnique (of a) = .ofAdd 1 := by
-  simp [mulEquivIntOfUnique, equivIntOfUnique]
-
-/-- The inverse of `FreeGroup.mulEquivIntOfUnique` sends the generator `ofAdd 1` of
-`Multiplicative ℤ` to the basis element. -/
-@[simp]
-theorem mulEquivIntOfUnique_symm_ofAdd_one :
-    mulEquivIntOfUnique.symm (.ofAdd 1) = of (default : α) :=
-  mulEquivIntOfUnique.symm_apply_eq.mpr (mulEquivIntOfUnique_of _).symm
 
 /-- **Automorphisms of `F₁`.** Every automorphism of the free group on a one-element type is the
 identity or the inversion of the basis element. -/
