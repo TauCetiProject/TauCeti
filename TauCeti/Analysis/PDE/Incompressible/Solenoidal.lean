@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.TestFunction.Divergence
+public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.TangentSpace
@@ -19,6 +21,9 @@ In `Lᵖ`, the solenoidal fields form the intersection of the kernels of the con
 Hilbert space inner products, so the closed subspace is the orthogonal complement of the closed
 span of the test gradients, given by `TauCeti.wassersteinTangentSpace`, and its orthogonal
 complement is that closed span (`TauCeti.orthogonal_solenoidalLp_two`).
+
+The class in `Lᵖ` of a test field lies in the solenoidal subspace exactly when the test field has
+zero divergence (`TauCeti.ambientToLp_mem_solenoidalLp_iff`).
 -/
 
 public section
@@ -82,6 +87,16 @@ theorem mem_solenoidalLp_iff [CompleteSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   have hu : LocallyIntegrableOn (u : E → E) (⊤ : Opens E) μ :=
     ((Lp.memLp u).locallyIntegrable Fact.out).locallyIntegrableOn _
   rw [mem_solenoidalLp_iff_integral_inner_eq_zero, isSolenoidalOn_iff, and_iff_right hu]
+
+/-- The class in `Lᵖ` of a test field is solenoidal exactly when the test field is. -/
+theorem ambientToLp_mem_solenoidalLp_iff [FiniteDimensional ℝ E] [BorelSpace E] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {μ : Measure E} [μ.IsAddHaarMeasure] {φ : 𝓓((⊤ : Opens E), E)} :
+    TestFunction.ambientToLp ℝ p μ φ ∈ solenoidalLp E p μ ↔
+      φ ∈ TestFunction.solenoidalSubmodule ⊤ := by
+  have h := ae_restrict_of_ae (s := ((⊤ : Opens E) : Set E))
+    (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := μ) φ)
+  rw [mem_solenoidalLp_iff, TestFunction.mem_solenoidalSubmodule_iff_isSolenoidalOn (μ := μ)]
+  exact ⟨fun hφ ↦ hφ.congr_ae h, fun hφ ↦ hφ.congr_ae (.symm h)⟩
 
 /-- The solenoidal `L²(μ)` fields are orthogonal to the closed span of the test gradients,
 which is `wassersteinTangentSpace μ`. -/
