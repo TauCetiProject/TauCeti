@@ -20,8 +20,9 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 On a flat inner product space with its standard Riemannian metric, the manifold gradient agrees
 with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient `2x`, of
-length `2 ‖x‖`, the negated squared norm has gradient `-2x`, and the squared norm of an orthogonal
-projection `P` has gradient `2 P x`. For an arbitrary Riemannian metric on a normed space, the
+length `2 ‖x‖`, the negated squared norm has gradient `-2x`, the squared norm of an orthogonal
+projection `P` has gradient `2 P x`, and the quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has
+gradient `2 A x`, of length `2 ‖A x‖`. For an arbitrary Riemannian metric on a normed space, the
 gradient is read in linear coordinates through its pairing with constant vectors, and its squared
 length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric coefficient field `g`.
 
@@ -103,6 +104,25 @@ theorem _root_.Submodule.fromTangentSpace_mgradient_norm_sq_starProjection {F : 
       (2 : ℝ) • K.starProjection x := by
   rw [mgradient_eq_gradient_of_eq rfl, (K.hasGradientAt_norm_sq_starProjection x).gradient]
   exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- In the standard flat metric, the gradient of `x ↦ ⟪A x, x⟫` for a symmetric `A`, read in `F`,
+is `2 A x`. -/
+theorem _root_.LinearMap.IsSymmetric.fromTangentSpace_mgradient_inner_apply_self_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {A : F →L[ℝ] F} (hA : (A : F →ₗ[ℝ] F).IsSymmetric) (x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (A y) y) x) =
+      (2 : ℝ) • A x := by
+  rw [mgradient_eq_gradient_of_eq rfl, (hA.hasGradientAt_inner_apply_self x).gradient]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- In the standard flat metric, the gradient of `x ↦ ⟪A x, x⟫` for a symmetric `A` has length
+`2 ‖A x‖`. -/
+theorem _root_.LinearMap.IsSymmetric.norm_mgradient_inner_apply_self_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {A : F →L[ℝ] F}
+    (hA : (A : F →ₗ[ℝ] F).IsSymmetric) (x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (A y) y) x‖ = 2 * ‖A x‖ := by
+  rw [norm_tangentSpace_vectorSpace, hA.fromTangentSpace_mgradient_inner_apply_self_model_space,
+    norm_smul, Real.norm_two]
 
 /-- The gradient of the squared norm in the standard flat metric is the radial vector field: read
 in `F` through `NormedSpace.fromTangentSpace`, it is `2 • x`.
