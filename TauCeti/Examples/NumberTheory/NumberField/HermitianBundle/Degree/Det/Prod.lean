@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.DetProd
+public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Det.Prod
 
 /-!
 # Checks for the degree of the determinant of an orthogonal sum
