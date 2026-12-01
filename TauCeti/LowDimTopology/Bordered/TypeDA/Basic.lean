@@ -72,7 +72,11 @@ unit), which enters only with the morphisms it induces.
   `idemA y' ≠ idem x'` (`TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`). The
   elementary tensors of the second kind vanish over the idempotents, so restricting `P ⊠ N` to the
   matching generators gives the box tensor product `P ⊠_I N` over the idempotents, a type `D`
-  structure over `B` (`TauCeti.TypeDAStructure.boxTensorTypeD`).
+  structure over `B` (`TauCeti.TypeDAStructure.boxTensorTypeD`). The same holds for the box
+  `φ ⊠ N` of any family of coefficient matrices from `Y` to `Y'` that is right linear over the
+  idempotents (`TauCeti.IsRightIdemCompatibleFamily`,
+  `TauCeti.boxMatrix_eq_zero_of_isRightIdemCompatibleFamily`), such as the coefficients of a
+  homomorphism of type `DA` bimodules.
 * **The identity bimodule.** When the idempotents `ι s` of `A` are cycles summing to `1`, the
   identity bimodule `[I]` (`TauCeti.TypeDAStructure.identity`) has one generator at each
   idempotent and the single operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`. If the idempotents are
@@ -106,6 +110,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
   matrix of `P ⊠ N`, and `P ⊠ N` as a type `D` structure.
 * `TauCeti.TypeDAStructure.IsRightIdemCompatible`: the operations of `P` are right linear over
   idempotents of `A` attached to its generators.
+* `TauCeti.IsRightIdemCompatibleFamily`: a family of coefficient matrices is right linear over
+  idempotents of `A` attached to its source and target generators.
 * `TauCeti.TypeDAStructure.IsStrictlyUnital`: the operations of `P` with an idempotent input of `A`
   are those of a unit.
 * `TauCeti.TypeDAStructure.boxTensorTypeD`: the box tensor product `P ⊠_I N` over the idempotents.
@@ -128,8 +134,10 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
   `B ⊠ P` sends the generator `1 ⊗ p` to the row of `P ⊠ N` at `p`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_add_of_coeff_eq_zero`: for a bimodule whose operations
   vanish from arity three on, `δ¹(y ⊗ x) = δ¹₁(y) ⊗ x + ∑_z δ¹₂(y, δ x z) ⊗ z`.
-* `TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`: `δ¹` of `P ⊠ N` does not
-  lead from a generator with matching idempotents to one without.
+* `TauCeti.boxMatrix_eq_zero_of_isRightIdemCompatibleFamily` and
+  `TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`: the box of a compatible
+  family, in particular `δ¹` of `P ⊠ N`, does not lead from a generator with matching idempotents
+  to one without.
 * `TauCeti.TypeDAStructure.boxCoeff_identity`: the coefficients of `[I] ⊠ N` are those of `N` on
   the generators `(idem x, x)` and zero on the others.
 * `TauCeti.TypeDAStructure.isStrictlyUnital_identity`: the identity bimodule is strictly unital.
@@ -175,6 +183,29 @@ theorem typeDAComp_def [Fintype Y] (n : ℕ) (a : Fin n → A) :
   (rfl)
 
 end Relations
+
+/-! ### Right linearity over idempotents -/
+
+/-- A family `φ` of coefficient matrices from `Y` to `Y'` is **compatible with right idempotents**
+`idemA` on `Y` and `idemA'` on `Y'` when the maps `φ¹_{k+1}` it stands for are right linear over
+the idempotents of `A`: in length zero the coefficient from `y` to `y'` vanishes unless `y` and
+`y'` have the same right idempotent, and in positive length the coefficient to `y'` only sees the
+last input through its summand `aₖ * ιA (idemA' y')`. For the coefficients of a type `DA` bimodule
+`P`, with `idemA' = idemA`, this is `TauCeti.TypeDAStructure.IsRightIdemCompatible`
+(`TauCeti.TypeDAStructure.isRightIdemCompatibleFamily_coeff_iff`); for homomorphisms and
+homotopies of type `DA` bimodules it is the condition under which they act on box tensor products
+over the idempotents. -/
+structure IsRightIdemCompatibleFamily {Y Y' : Type*}
+    (φ : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) (Matrix Y Y' B)) {T : Type*}
+    (ιA : T → A) (idemA : Y → T) (idemA' : Y' → T) : Prop where
+  /-- In length zero, the coefficients preserve the right idempotents. -/
+  coeff_zero_eq_zero (a : Fin 0 → A) {y : Y} {y' : Y'} (h : idemA y ≠ idemA' y') :
+    φ 0 a y y' = 0
+  /-- The coefficient to `y'` in length `n + 1` only sees the summand `aₙ * ιA (idemA' y')` of its
+  last input. -/
+  coeff_update_last_mul (n : ℕ) (a : Fin (n + 1) → A) (y : Y) (y' : Y') :
+    φ (n + 1) (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA' y'))) y y' =
+      φ (n + 1) a y y'
 
 /-! ### Box tensor products of coefficient families -/
 
@@ -278,6 +309,35 @@ theorem boxMatrix_mul_idem {ι' : Y' → B} (h : ∀ k a y y', φ k a y y' * ι'
   | smul_tprod r a =>
     simp only [map_smul, PiTensorProduct.lift.tprod, Matrix.smul_apply, smul_mul_assoc, h]
   | add t t' ht ht' => simp only [map_add, Matrix.add_apply, add_mul, ht, ht']
+
+/-- **The box of a compatible family does not leave the generators with matching idempotents.**
+If `φ` is compatible with right idempotents `idemA` and `idemA'` and the idempotents of `A` are
+orthogonal, the coefficient of `φ ⊠ N` from a generator `(y, x)` with `idemA y = idem x` to a
+generator `(y', x')` with `idemA' y' ≠ idem x'` vanishes. -/
+theorem boxMatrix_eq_zero_of_isRightIdemCompatibleFamily {idemA : Y → T} {idemA' : Y' → T}
+    (hφ : IsRightIdemCompatibleFamily φ ιA idemA idemA') (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    {p : Y × X} {q : Y' × X} (hp : idemA p.1 = N.idem p.2) (hq : idemA' q.1 ≠ N.idem q.2) :
+    boxMatrix φ N p q = 0 := by
+  rw [boxMatrix_apply]
+  refine finsum_eq_zero_of_forall_eq_zero fun k => ?_
+  cases k with
+  | zero =>
+    -- `δ⁰` is the identity, and `φ₀` preserves right idempotents.
+    rw [N.iteratedCoeff_zero]
+    split_ifs with hx
+    · rw [PiTensorProduct.lift.tprod]
+      exact hφ.coeff_zero_eq_zero _ fun h' => hq (h'.symm.trans (hp.trans (congrArg N.idem hx)))
+    · rw [map_zero, Matrix.zero_apply]
+  | succ n =>
+    -- The last coefficient of each path ends at `x'`, so it lies in `A * ιA (idem x')`, which
+    -- `ιA (idemA' y')` annihilates on the right.
+    rw [N.lift_iteratedCoeff, Matrix.sum_apply]
+    refine Finset.sum_eq_zero fun r hr => ?_
+    rw [Finset.mem_filter] at hr
+    rw [← hφ.coeff_update_last_mul, MultilinearMap.map_coord_zero _ (Fin.last n),
+      Matrix.zero_apply]
+    simp only [Function.update_self, Fin.succ_last, hr.2.2]
+    rw [← N.coeff_mul_idem, mul_assoc, hιA _ _ (Ne.symm hq), mul_zero]
 
 end BoxMatrix
 
@@ -848,6 +908,14 @@ structure IsRightIdemCompatible (idemA : Y → T) : Prop where
     P.coeff (n + 1) (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA y'))) y y' =
       P.coeff (n + 1) a y y'
 
+variable {P ιA} in
+/-- A type `DA` bimodule is compatible with right idempotents `idemA` exactly when its family of
+coefficient matrices is, from `idemA` to itself. -/
+theorem isRightIdemCompatibleFamily_coeff_iff {idemA : Y → T} :
+    IsRightIdemCompatibleFamily P.coeff ιA idemA idemA ↔ P.IsRightIdemCompatible ιA idemA :=
+  ⟨fun h => ⟨h.coeff_zero_eq_zero, h.coeff_update_last_mul⟩,
+    fun h => ⟨h.coeff_zero_eq_zero, h.coeff_update_last_mul⟩⟩
+
 /-- A type `DA` bimodule `^B P_A` whose generator `y` lies on the right in the summand of the
 idempotent `ιA (idemA y)` of `A` is **strictly unital** when its operations with an idempotent
 input are those of a unit: `δ¹₂(y, ιA s) = ιB (idem y) ⊗ y` if `s = idemA y` and `0` otherwise,
@@ -874,25 +942,9 @@ and `δ¹` of `y ⊗ x` does not reach them. -/
 theorem boxCoeff_eq_zero_of_isRightIdemCompatible (hP : P.IsRightIdemCompatible ιA idemA)
     (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) {p q : Y × X} (hp : idemA p.1 = N.idem p.2)
     (hq : idemA q.1 ≠ N.idem q.2) : P.boxCoeff N p q = 0 := by
-  refine finsum_eq_zero_of_forall_eq_zero fun k => ?_
-  cases k with
-  | zero =>
-    -- `δ⁰` is the identity, and `δ¹₁` preserves right idempotents.
-    rw [N.iteratedCoeff_zero]
-    split_ifs with hx
-    · rw [PiTensorProduct.lift.tprod]
-      exact hP.coeff_zero_eq_zero _ fun h' => hq (h'.symm.trans (hp.trans (congrArg N.idem hx)))
-    · rw [map_zero, Matrix.zero_apply]
-  | succ n =>
-    -- The last coefficient of each path ends at `x'`, so it lies in `A * ιA (idem x')`, which
-    -- `ιA (idemA y')` annihilates on the right.
-    rw [N.lift_iteratedCoeff, Matrix.sum_apply]
-    refine Finset.sum_eq_zero fun r hr => ?_
-    rw [Finset.mem_filter] at hr
-    rw [← hP.coeff_update_last_mul, MultilinearMap.map_coord_zero _ (Fin.last n),
-      Matrix.zero_apply]
-    simp only [Function.update_self, Fin.succ_last, hr.2.2]
-    rw [← N.coeff_mul_idem, mul_assoc, hιA _ _ (Ne.symm hq), mul_zero]
+  rw [boxCoeff_eq_boxMatrix]
+  exact boxMatrix_eq_zero_of_isRightIdemCompatibleFamily P.coeff N
+    (isRightIdemCompatibleFamily_coeff_iff.mpr hP) hιA hp hq
 
 variable [DecidableEq T] [CharP R 2]
 
