@@ -93,7 +93,8 @@ theorem MemWkpLoc.exists_continuousOn_ae_eq_of_two_lt_mul_inter_setOf_im_nonneg 
       Complex.measurable_im))] with z hz hzS
   rw [← hz, planarReflection_of_nonneg _ _ hzS.2]
 
-/-- Local `W^{k,p}` functions up to the real axis are locally essentially bounded if `kp > 2`. -/
+/-- Local `W^{k,p}` functions up to the real axis are locally essentially bounded if `1 ≤ p`
+and `2 < k p`. -/
 theorem MemWkpLoc.memLpLoc_top_of_two_lt_mul_inter_setOf_im_nonneg (hp : 1 ≤ p)
     (hkp : 2 < (k : ℝ≥0∞) * p) (hu : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k u) :
     MemLpLoc ⊤ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) u := by

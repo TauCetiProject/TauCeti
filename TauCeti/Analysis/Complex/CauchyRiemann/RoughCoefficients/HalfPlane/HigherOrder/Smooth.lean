@@ -52,14 +52,14 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {J S : ℂ → V →L[ℝ] V} {u η : ℂ → V}
 
 /-- **All-order boundary Sobolev regularity for smooth data.** A weak solution at a finite
-exponent `q > 1` of a real Cauchy–Riemann equation with smooth coefficients, smooth right-hand side
-and a constant real boundary condition lies in `W^{k+1,q}` locally up to the real axis for every
-`k`. -/
+exponent `q > 1` of a real Cauchy–Riemann equation with a smooth coefficient `J`, a zeroth-order
+term and right-hand side smooth up to the real axis, and a constant real boundary condition lies
+in `W^{k+1,q}` locally up to the real axis for every `k`. -/
 theorem IsWeakCRSolutionHalf.memWkpLoc_of_contDiffOn {q : ℝ≥0} (hq : 1 < q)
     (hu : IsWeakCRSolutionHalf q Ω Λ J (fderiv ℝ J) S u η)
     (hR : Function.Involutive R) (hΩ : MapsTo (starRingEnd ℂ) Ω Ω)
     (hΛ : ∀ v, R v = v → v ∈ Λ)
-    (hJ : ContDiffOn ℝ ∞ J Ω) (hS : ContDiffOn ℝ ∞ S Ω)
+    (hJ : ContDiffOn ℝ ∞ J Ω) (hS : ContDiffOn ℝ ∞ S ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
     (hη : ContDiffOn ℝ ∞ η ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
     (hJR : ∀ s : ℝ, (s : ℂ) ∈ Ω → ∀ v, R (J s v) = -J s (R v))
     (hJ2 : ∀ z ∈ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1) (k : ℕ) :
@@ -82,8 +82,7 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_of_contDiffOn {q : ℝ≥0} (hq : 1 < q)
     ((hJ.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).mono inter_subset_left)
       |>.memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
   have hSk : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k S :=
-    ((hS.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).mono inter_subset_left)
-      |>.memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
+    (hS.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
   have hηk : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k η :=
     (hη.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
   exact hu.memWkpLoc_succ_of_hasWeakFDerivOn hR hΩ hΛ hJW hJC hJR hJD hp hJ2ae hrecip
@@ -110,13 +109,14 @@ theorem IsWeakCRSolutionHalf.exists_contDiffOn_ae_eq_of_contDiffOn {q : ℝ≥0}
   have h2 : (2 : ℝ≥0∞) < (2 : ℝ≥0∞) * q := by
     simpa only [mul_one] using (ENNReal.mul_lt_mul_right (by norm_num : (2 : ℝ≥0∞) ≠ 0)
       (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)) hq1
-  have horder := hu.memWkpLoc_of_contDiffOn hq hR hΩ hΛ hJ hS hη hJR hJ2 1
+  have horder :=
+    hu.memWkpLoc_of_contDiffOn hq hR hΩ hΛ hJ (hS.mono inter_subset_left) hη hJR hJ2 1
   have hb := horder.memLpLoc_top_of_two_lt_mul_inter_setOf_im_nonneg hq1.le (by simpa using h2)
   have hweak : IsWeakCRSolutionHalf (3 : ℝ≥0) Ω Λ J (fderiv ℝ J) S u η :=
     isWeakCRSolutionHalf_iff.2 ⟨hb.mono_exponent le_top, (isWeakCRSolutionHalf_iff.1 hu).2⟩
   have h3 (k : ℕ) : MemWkpLoc (3 : ℝ≥0∞) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) u := by
-    exact_mod_cast hweak.memWkpLoc_of_contDiffOn (by norm_num) hR hΩ hΛ hJ hS
-      hη hJR hJ2 k
+    exact_mod_cast hweak.memWkpLoc_of_contDiffOn (by norm_num) hR hΩ hΛ hJ
+      (hS.mono inter_subset_left) hη hJR hJ2 k
   obtain ⟨U, hHU, hUΩ, g, hg, heq⟩ :=
     (h3 1).exists_contDiffOn_ae_eq_inter_setOf_im_nonneg (by norm_num)
   have hgc : ContinuousOn g ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) := hg.continuousOn.mono hHU
