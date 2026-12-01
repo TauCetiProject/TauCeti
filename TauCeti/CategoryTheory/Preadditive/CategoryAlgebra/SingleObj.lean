@@ -36,8 +36,9 @@ noncomputable def categoryAlgebraSingleObjRingEquiv (A : Type*) [Ring A] :
     exact single_apply_same _ _
   right_inv a := congrArg MulOpposite.unop (single_apply_same _ _)
   map_mul' a b := by
-    rw [CategoryAlgebra.mul_apply, Fintype.sum_unique, SingleObj.comp_as_mul, MulOpposite.unop_mul]
-    rfl
+    have hstar : (default : SingleObj Aᵐᵒᵖ) = SingleObj.star _ := Subsingleton.elim _ _
+    rw [CategoryAlgebra.mul_apply, Fintype.sum_unique, hstar, SingleObj.comp_as_mul,
+      MulOpposite.unop_mul]
   map_add' a b := by rw [CategoryAlgebra.add_apply, MulOpposite.unop_add]
 
 /-- The one-object comparison sends a matrix to the unop of its unique entry. -/

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Countable.Small
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.Data.DFinsupp.BigOperators
@@ -26,6 +25,8 @@ the category makes this ring an algebra over the scalar ring.
 
 See Harada, *Perfect categories I*, pp. 338–339, for the finite-support construction and
 Mitchell, *Rings with several objects*, §7, p. 33, for the finite-object ring.
+The multiplication adapts the bilinear extension of composition on single entries from
+Haruhisa Enomoto's [Tau Ceti PR #47945](https://github.com/TauCetiProject/TauCeti/pull/47945).
 -/
 
 public section
@@ -111,6 +112,15 @@ theorem single_add (p : C × C) (f g : p.1 ⟶ p.2) :
   (singleAddHom p.1 p.2).map_add f g
 
 @[simp]
+theorem single_neg (p : C × C) (f : p.1 ⟶ p.2) : single p (-f) = -single p f :=
+  (singleAddHom p.1 p.2).map_neg f
+
+@[simp]
+theorem single_sub (p : C × C) (f g : p.1 ⟶ p.2) :
+    single p (f - g) = single p f - single p g :=
+  (singleAddHom p.1 p.2).map_sub f g
+
+@[simp]
 theorem single_apply_same (p : C × C) (f : p.1 ⟶ p.2) : single p f p = f := by
   classical
   exact DFinsupp.single_eq_same (β := fun q : C × C ↦ q.1 ⟶ q.2)
@@ -129,15 +139,15 @@ theorem addHom_ext {M : Type*} [AddZeroClass M] {f g : CategoryAlgebra C →+ M}
   exact DFinsupp.addHom_ext h
 
 /-- Extend a family of additive maps on morphism groups to an additive map on matrices. -/
-noncomputable def liftAddHom {M : Type*} [AddCommMonoid M]
+noncomputable def sumAddHom {M : Type*} [AddCommMonoid M]
     (f : ∀ p : C × C, (p.1 ⟶ p.2) →+ M) : CategoryAlgebra C →+ M := by
   classical
   exact DFinsupp.sumAddHom f
 
 @[simp]
-theorem liftAddHom_single {M : Type*} [AddCommMonoid M]
+theorem sumAddHom_single {M : Type*} [AddCommMonoid M]
     (f : ∀ p : C × C, (p.1 ⟶ p.2) →+ M) (p : C × C) (a : p.1 ⟶ p.2) :
-    liftAddHom f (single p a) = f p a := by
+    sumAddHom f (single p a) = f p a := by
   classical
   exact DFinsupp.sumAddHom_single f p a
 
@@ -149,8 +159,8 @@ private noncomputable def mulEntry (p q : C × C) :
   else 0
 
 private noncomputable def mulHom : CategoryAlgebra C →+ CategoryAlgebra C →+ CategoryAlgebra C :=
-  liftAddHom fun p ↦
-    { toFun := fun f ↦ liftAddHom fun q ↦ mulEntry p q f
+  sumAddHom fun p ↦
+    { toFun := fun f ↦ sumAddHom fun q ↦ mulEntry p q f
       map_zero' := addHom_ext fun q g ↦ by simp
       map_add' := fun f f' ↦ addHom_ext fun q g ↦ by simp }
 
@@ -168,12 +178,12 @@ noncomputable instance : NonUnitalNonAssocRing (CategoryAlgebra C) where
 
 private theorem single_mul_single_eq (p q : C × C) (f : p.1 ⟶ p.2) (g : q.1 ⟶ q.2) :
     single p f * single q g = mulEntry p q f g := by
-  rw [mul_def, mulHom, liftAddHom_single]
-  exact liftAddHom_single (fun q ↦ mulEntry p q f) q g
+  rw [mul_def, mulHom, sumAddHom_single]
+  exact sumAddHom_single (fun q ↦ mulEntry p q f) q g
 
 /-- Single entries at composable positions multiply by composing the morphisms. -/
 @[simp]
-theorem single_mul_single {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+theorem single_mul_single_same {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
     single (X, Y) f * single (Y, Z) g = single (X, Z) (f ≫ g) := by
   calc
     _ = singleAddHom X Z (f ≫ g) := by
@@ -195,11 +205,11 @@ private theorem single_mul_assoc {X Y Z W U V : C} (f : X ⟶ Y) (g : Z ⟶ W) (
   · subst Z
     by_cases h₂ : W = U
     · subst U
-      simp only [single_mul_single, Category.assoc]
-    · simp only [single_mul_single, single_mul_single_of_ne h₂, mul_zero]
+      simp only [single_mul_single_same, Category.assoc]
+    · simp only [single_mul_single_same, single_mul_single_of_ne h₂, mul_zero]
   · by_cases h₂ : W = U
     · subst U
-      simp only [single_mul_single, single_mul_single_of_ne h₁, zero_mul]
+      simp only [single_mul_single_same, single_mul_single_of_ne h₁, zero_mul]
     · simp only [single_mul_single_of_ne h₁, single_mul_single_of_ne h₂, zero_mul, mul_zero]
 
 noncomputable instance : NonUnitalRing (CategoryAlgebra C) where
@@ -217,7 +227,7 @@ noncomputable instance : NonUnitalRing (CategoryAlgebra C) where
 
 /-- Left multiplication by a single entry composes with the row at its target. -/
 @[simp]
-theorem single_mul_apply {X Y Z : C} (f : X ⟶ Y) (b : CategoryAlgebra C) :
+theorem single_mul_apply_same {X Y Z : C} (f : X ⟶ Y) (b : CategoryAlgebra C) :
     (single (X, Y) f * b) (X, Z) = f ≫ b (Y, Z) := by
   let lhs := (evalAddHom X Z).comp (AddMonoidHom.mulLeft (single (X, Y) f))
   let rhs := (leftComp Z f).comp (evalAddHom Y Z)
@@ -275,27 +285,28 @@ theorem mul_apply_eq_sum_of_notMem (a b : CategoryAlgebra C) (X Z : C) (s : Fins
     (hs : ∀ Y ∉ s, a (X, Y) ≫ b (Y, Z) = 0) :
     (a * b) (X, Z) = ∑ Y ∈ s, a (X, Y) ≫ b (Y, Z) := by
   classical
-  let row : C ↪ C × C := ⟨(X, ·), fun _ _ h ↦ congrArg Prod.snd h⟩
   conv_lhs => rw [← sum_single_support a]
   rw [Finset.sum_mul, ← evalAddHom_apply, map_sum]
-  have hrow : (∑ p ∈ s.map row, a (X, p.2) ≫ b (p.2, Z)) = ∑ Y ∈ s, a (X, Y) ≫ b (Y, Z) :=
-    Finset.sum_map s row _
+  have hrow : (∑ p ∈ s.map (Function.Embedding.sectR X C), a (X, p.2) ≫ b (p.2, Z)) =
+      ∑ Y ∈ s, a (X, Y) ≫ b (Y, Z) := by
+    rw [Finset.sum_map]
+    exact Finset.sum_congr rfl fun Y _ ↦ by rw [Function.Embedding.sectR_apply]
   rw [← hrow]
   refine Finset.sum_congr_of_eq_on_inter ?_ ?_ ?_
   · rintro ⟨U, Y⟩ _ hout
     by_cases h : X = U
     · subst U
-      rw [evalAddHom_apply, single_mul_apply]
-      exact hs Y (fun hy ↦ hout (Finset.mem_map.mpr ⟨Y, hy, rfl⟩))
-    · exact single_mul_apply_of_ne h _ _
+      rw [evalAddHom_apply, single_mul_apply_same]
+      exact hs Y (fun hy ↦ hout (Finset.mem_map.mpr ⟨Y, hy, Function.Embedding.sectR_apply ..⟩))
+    · rw [evalAddHom_apply, single_mul_apply_of_ne h]
   · rintro p hp hout
     obtain ⟨Y, _, rfl⟩ := Finset.mem_map.mp hp
+    rw [Function.Embedding.sectR_apply] at hout ⊢
     have hy : a (X, Y) = 0 := not_ne_iff.mp (mt mem_support_iff.mpr hout)
-    have hzero : a (X, (row Y).2) = 0 := hy
-    rw [hzero, zero_comp]
+    rw [hy, zero_comp]
   · rintro p _ hp
     obtain ⟨Y, _, rfl⟩ := Finset.mem_map.mp hp
-    exact single_mul_apply _ _
+    rw [Function.Embedding.sectR_apply, evalAddHom_apply, single_mul_apply_same]
 
 /-- Product entries for a category with a finite object type. -/
 theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
@@ -304,7 +315,7 @@ theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
 
 /-- Right multiplication by a single entry composes with the column at its source. -/
 @[simp]
-theorem mul_single_apply {X Y Z : C} (a : CategoryAlgebra C) (f : Y ⟶ Z) :
+theorem mul_single_apply_same {X Y Z : C} (a : CategoryAlgebra C) (f : Y ⟶ Z) :
     (a * single (Y, Z) f) (X, Z) = a (X, Y) ≫ f := by
   rw [mul_apply_eq_sum_of_notMem _ _ _ _ {Y}]
   · simp
@@ -353,14 +364,18 @@ private theorem diagonalIdentity_apply_of_ne {X Y : C} (h : X ≠ Y) :
 
 @[no_expose] noncomputable instance : One (CategoryAlgebra C) := ⟨diagonalIdentity⟩
 
-private theorem diagonalIdentity_mul (a : CategoryAlgebra C) : diagonalIdentity * a = a := by
+private theorem one_def : (1 : CategoryAlgebra C) = diagonalIdentity := (rfl)
+
+private theorem one_mul_aux (a : CategoryAlgebra C) : 1 * a = a := by
+  rw [one_def]
   apply ext
   rintro ⟨X, Z⟩
   rw [mul_apply_eq_sum_of_notMem _ _ _ _ {X}
     (fun Y h ↦ by simp [diagonalIdentity_apply_of_ne (by simpa [ne_comm] using h)])]
   simp [diagonalIdentity_apply_diag]
 
-private theorem mul_diagonalIdentity (a : CategoryAlgebra C) : a * diagonalIdentity = a := by
+private theorem mul_one_aux (a : CategoryAlgebra C) : a * 1 = a := by
+  rw [one_def]
   apply ext
   rintro ⟨X, Z⟩
   rw [mul_apply_eq_sum_of_notMem _ _ _ _ {Z}
@@ -370,8 +385,8 @@ private theorem mul_diagonalIdentity (a : CategoryAlgebra C) : a * diagonalIdent
 noncomputable instance : Ring (CategoryAlgebra C) where
   __ := (inferInstance : NonUnitalRing (CategoryAlgebra C))
   __ := (inferInstance : One (CategoryAlgebra C))
-  one_mul a := by exact diagonalIdentity_mul a
-  mul_one a := by exact mul_diagonalIdentity a
+  one_mul := by exact one_mul_aux
+  mul_one := by exact mul_one_aux
   natCast := fun n ↦ n • (1 : CategoryAlgebra C)
   natCast_zero := zero_nsmul _
   natCast_succ := fun n ↦ succ_nsmul _ n
@@ -385,7 +400,7 @@ theorem one_eq_sum_single [Fintype C] : (1 : CategoryAlgebra C) = ∑ X : C, sin
 
 /-- At a diagonal position, the unit matrix has the identity morphism. -/
 @[simp]
-theorem one_apply_diag (X : C) : (1 : CategoryAlgebra C) (X, X) = 𝟙 X :=
+theorem one_apply_eq (X : C) : (1 : CategoryAlgebra C) (X, X) = 𝟙 X :=
   diagonalIdentity_apply_diag X
 
 /-- The unit matrix vanishes off the diagonal. -/
@@ -395,9 +410,9 @@ theorem one_apply_of_ne {X Y : C} (h : X ≠ Y) : (1 : CategoryAlgebra C) (X, Y)
 
 /-- A natural-number cast has the corresponding multiple of the identity on the diagonal. -/
 @[simp]
-theorem natCast_apply_diag (n : ℕ) (X : C) : (n : CategoryAlgebra C) (X, X) = n • 𝟙 X := by
+theorem natCast_apply_eq (n : ℕ) (X : C) : (n : CategoryAlgebra C) (X, X) = n • 𝟙 X := by
   rw [← nsmul_one, ← evalAddHom_apply]
-  simp only [map_nsmul, evalAddHom_apply, one_apply_diag]
+  simp only [map_nsmul, evalAddHom_apply, one_apply_eq]
 
 /-- A natural-number cast vanishes off the diagonal. -/
 @[simp]
@@ -408,9 +423,9 @@ theorem natCast_apply_of_ne (n : ℕ) {X Y : C} (h : X ≠ Y) :
 
 /-- An integer cast has the corresponding multiple of the identity on the diagonal. -/
 @[simp]
-theorem intCast_apply_diag (n : ℤ) (X : C) : (n : CategoryAlgebra C) (X, X) = n • 𝟙 X := by
+theorem intCast_apply_eq (n : ℤ) (X : C) : (n : CategoryAlgebra C) (X, X) = n • 𝟙 X := by
   rw [← zsmul_one, ← evalAddHom_apply]
-  simp only [map_zsmul, evalAddHom_apply, one_apply_diag]
+  simp only [map_zsmul, evalAddHom_apply, one_apply_eq]
 
 /-- An integer cast vanishes off the diagonal. -/
 @[simp]
@@ -461,7 +476,7 @@ noncomputable instance : Algebra R (CategoryAlgebra C) :=
 
 /-- A scalar is represented by its multiple of the identity at each diagonal position. -/
 @[simp]
-theorem algebraMap_apply_diag (r : R) (X : C) :
+theorem algebraMap_apply_eq (r : R) (X : C) :
     (algebraMap R (CategoryAlgebra C) r) (X, X) = r • 𝟙 X := by
   simp [Algebra.algebraMap_eq_smul_one]
 

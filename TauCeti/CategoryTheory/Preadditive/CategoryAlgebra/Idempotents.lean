@@ -11,8 +11,8 @@ public import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra.Basic
 /-!
 # Diagonal idempotents of category algebras
 
-The complete family of diagonal idempotents recovers the object components
-from a module over the ring of a finite-object preadditive category.
+For a preadditive category with finitely many objects, the diagonal identities
+`single (X, X) (𝟙 X)` form a complete family of orthogonal idempotents.
 See Mitchell, *Rings with several objects*, §7, pp. 33–34.
 -/
 
