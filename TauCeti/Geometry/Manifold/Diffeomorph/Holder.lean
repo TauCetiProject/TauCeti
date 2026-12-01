@@ -19,8 +19,8 @@ They come with the identity `HolderDiffeomorph.refl` (for `α ≤ 1`), the inver
 `HolderDiffeomorph.symm`, and, for `1 ≤ k` and `α ≤ 1`, the composite `HolderDiffeomorph.trans`,
 which uses the composition of `C^{k,α}` maps `TauCeti.ContMDiffHolder.comp`. For `k = 0` and
 `0 < α < 1` the composite of two `α`-Hölder maps is in general only `α²`-Hölder, so no `trans` is
-defined there. Every `C^{k+1}` diffeomorphism is a `C^{k,α}` diffeomorphism for `α ≤ 1`
-(`Diffeomorph.toHolderDiffeomorph`).
+defined there. Every `C^n` diffeomorphism with `k + 1 ≤ n` (for instance a smooth one) is a
+`C^{k,α}` diffeomorphism for `α ≤ 1` (`Diffeomorph.toHolderDiffeomorph`).
 -/
 
 public noncomputable section
@@ -191,22 +191,25 @@ diffeomorphisms. -/
 
 end HolderDiffeomorph
 
-/-- A `C^{k+1}` diffeomorphism is a `C^{k,α}` diffeomorphism for every `α ≤ 1`. -/
-def _root_.Diffeomorph.toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N) (hα : α ≤ 1) :
-    HolderDiffeomorph I J M N k α where
+/-- A `C^n` diffeomorphism with `k + 1 ≤ n` is a `C^{k,α}` diffeomorphism for every `α ≤ 1`. -/
+def _root_.Diffeomorph.toHolderDiffeomorph {n : WithTop ℕ∞} (e : M ≃ₘ^n⟮I, J⟯ N)
+    (hn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) (hα : α ≤ 1) : HolderDiffeomorph I J M N k α where
   toEquiv := e.toEquiv
-  contMDiff_toFun := e.contMDiff.of_le (by simp)
-  contMDiff_invFun := e.symm.contMDiff.of_le (by simp)
-  contMDiffHolder_toFun := e.contMDiff.contMDiffHolder_one.of_le le_rfl hα (by gcongr)
-  contMDiffHolder_invFun := e.symm.contMDiff.contMDiffHolder_one.of_le le_rfl hα (by gcongr)
+  contMDiff_toFun := e.contMDiff.of_le (le_trans (by simp) hn)
+  contMDiff_invFun := e.symm.contMDiff.of_le (le_trans (by simp) hn)
+  contMDiffHolder_toFun := (e.contMDiff.of_le hn).contMDiffHolder_one.of_le le_rfl hα (by gcongr)
+  contMDiffHolder_invFun :=
+    (e.symm.contMDiff.of_le hn).contMDiffHolder_one.of_le le_rfl hα (by gcongr)
 
-/-- The `C^{k,α}` diffeomorphism of a `C^{k+1}` diffeomorphism is the same map. -/
-@[simp] theorem _root_.Diffeomorph.coe_toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N)
-    (hα : α ≤ 1) : ⇑(e.toHolderDiffeomorph hα) = e := (rfl)
+/-- The `C^{k,α}` diffeomorphism of a `C^n` diffeomorphism is the same map. -/
+@[simp] theorem _root_.Diffeomorph.coe_toHolderDiffeomorph {n : WithTop ℕ∞}
+    (e : M ≃ₘ^n⟮I, J⟯ N) (hn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) (hα : α ≤ 1) :
+    ⇑(e.toHolderDiffeomorph hn hα) = e := (rfl)
 
-/-- The inverse of the `C^{k,α}` diffeomorphism of a `C^{k+1}` diffeomorphism is the
+/-- The inverse of the `C^{k,α}` diffeomorphism of a `C^n` diffeomorphism is the
 `C^{k,α}` diffeomorphism of its inverse. -/
-@[simp] theorem _root_.Diffeomorph.toHolderDiffeomorph_symm (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N)
-    (hα : α ≤ 1) : (e.toHolderDiffeomorph hα).symm = e.symm.toHolderDiffeomorph hα := (rfl)
+@[simp] theorem _root_.Diffeomorph.toHolderDiffeomorph_symm {n : WithTop ℕ∞}
+    (e : M ≃ₘ^n⟮I, J⟯ N) (hn : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ n) (hα : α ≤ 1) :
+    (e.toHolderDiffeomorph hn hα).symm = e.symm.toHolderDiffeomorph hn hα := (rfl)
 
 end TauCeti
