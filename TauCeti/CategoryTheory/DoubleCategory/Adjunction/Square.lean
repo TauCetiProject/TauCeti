@@ -52,8 +52,9 @@ theorem cellEquiv_representation_hId {a b : B} (l : Adj.Hom a b) :
   erw [cellEquiv_changeBottom, cellEquiv_changeTop]
   dsimp only [representation]
   erw [horizontalRepresentation_unitIso_inv, horizontalRepresentation_unitIso_hom, cellEquiv_hId]
-  erw [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
-  rfl
+  -- Give the identity whiskers ambient boundary types; the evaluated types prevent simp matching.
+  change (𝟙 (𝟙 a) ▷ l.l ≫ (λ_ l.l).hom ≫ (ρ_ l.l).inv) ≫ l.l ◁ 𝟙 (𝟙 b) = _
+  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
 
 /-- The represented vertical identity evaluates to the usual left-adjoint identity square. -/
 @[simp]
@@ -71,9 +72,10 @@ theorem cellEquiv_representation_vId {a b : B} (p : a ⟶ b) :
   have hb := congrArg (fun α ↦ α.unop.τl) (verticalRepresentation_unitIso_hom (B := B) b)
   have ha := congrArg (fun α ↦ α.unop.τl) (verticalRepresentation_unitIso_inv (B := B) a)
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at hb ha
-  erw [hb, ha, whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id,
-    cellEquiv_vId]
-  rfl
+  erw [hb, ha, cellEquiv_vId]
+  -- Normalize the dependent evaluation and opposite-category types before simplifying.
+  change p ◁ 𝟙 (𝟙 b) ≫ ((ρ_ p).hom ≫ (λ_ p).inv) ≫ 𝟙 (𝟙 a) ▷ p = _
+  simp only [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
 
 /-- Represented horizontal pasting evaluates to the usual pasting, with no remaining
 path comparison factors. -/
@@ -97,8 +99,13 @@ theorem cellEquiv_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
   erw [Path.evalComp_toPath, Path.evalComp_toPath]
   -- Singleton paths are snoc constructors; expose them to apply the evaluation formula.
   erw [Path.evalCons_cons, Path.evalCons_cons]
-  erw [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
-  erw [Category.id_comp, Category.comp_id]
+  let γ : (p ≫ q) ≫ n.l ⟶ l.l ≫ r ≫ t :=
+    leftAdjointSquare.vcomp (cellEquiv p.toPath r.toPath _ _ α)
+      (cellEquiv q.toPath t.toPath _ _ β)
+  -- Normalize the dependent evaluation types so simp sees ambient identity whiskers.
+  change (𝟙 (p ≫ q) ▷ n.l ≫ 𝟙 (p ≫ q) ▷ n.l ≫ γ ≫ l.l ◁ 𝟙 (r ≫ t)) ≫
+    l.l ◁ 𝟙 (r ≫ t) = γ
+  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
 
 /-- Represented vertical pasting evaluates to the usual pasting with the full specified
 composite adjunctions on its vertical boundaries. -/
@@ -127,8 +134,13 @@ theorem cellEquiv_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at hmt hln
   erw [hmt, hln, Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath]
   simp only [Adj.lIso, Iso.refl_hom, Iso.refl_inv]
-  erw [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
-  erw [Category.id_comp, Category.comp_id]
+  let γ : p ≫ m.l ≫ t.l ⟶ (l.l ≫ n.l) ≫ r :=
+    leftAdjointSquare.hcomp (cellEquiv p.toPath q.toPath _ _ α)
+      (cellEquiv q.toPath r.toPath _ _ β)
+  -- Normalize the dependent evaluation and adjunction-component types before simplifying.
+  change p ◁ 𝟙 (m.l ≫ t.l) ≫ (p ◁ 𝟙 (m.l ≫ t.l) ≫ γ ≫
+    𝟙 (l.l ≫ n.l) ▷ r) ≫ 𝟙 (l.l ≫ n.l) ▷ r = γ
+  simp only [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 
