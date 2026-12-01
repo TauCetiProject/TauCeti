@@ -31,8 +31,9 @@ open Bundle Filter Set
 open scoped ContDiff NNReal Manifold Topology
 namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [BoundarylessManifold I M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M} {S : Set M} {b : ℝ}
