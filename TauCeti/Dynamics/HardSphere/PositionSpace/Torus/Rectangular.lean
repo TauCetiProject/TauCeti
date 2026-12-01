@@ -80,10 +80,8 @@ theorem normalized_volume_image_mk_ball_twoZTimesZ :
         (LatticeTorus.mk twoZTimesZ '' ball (0 : E[2]) (1 / 4)) =
       ENNReal.ofReal (π / 32) := by
   rw [smul_apply, volume_image_mk_ball_twoZTimesZ, volume_univ_twoZTimesZ, smul_eq_mul,
-    ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_inv_of_pos (by norm_num),
-    ← ENNReal.ofReal_mul (by norm_num)]
-  congr 1
-  ring
+    show π / 32 = 2⁻¹ * (π / 16) by ring, ENNReal.ofReal_mul (by norm_num)]
+  simp
 
 /-- The measure of the lattice torus of `2ℤ × ℤ` normalised to total mass one violates the local
 measure axiom of a flat position space: the class of the ball `B(0, 1/4)`, on which the covering

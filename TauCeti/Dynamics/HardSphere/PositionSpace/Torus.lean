@@ -102,6 +102,14 @@ theorem isOpenMap_mk : IsOpenMap (mk L) := by
   rw [coe_mk]
   exact QuotientAddGroup.isOpenMap_coe
 
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The image of Lebesgue measure restricted to a set `s` under the covering homomorphism has
+total mass the volume of `s`. -/
+theorem map_restrict_apply_univ (s : Set E[d]) :
+    (volume.restrict s).map (mk L) univ = volume s := by
+  rw [Measure.map_apply (by rw [coe_mk]; exact measurable_quotient_mk'') MeasurableSet.univ,
+    preimage_univ, Measure.restrict_apply_univ]
+
 /-- The torus measure has total mass equal to the lattice covolume. -/
 theorem volume_univ : volume (univ : Set (LatticeTorus L)) =
     ENNReal.ofReal (ZLattice.covolume L (volume : Measure E[d])) :=

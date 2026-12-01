@@ -19,9 +19,9 @@ of a point near `(1/2, 1/2, 0, …, 0)` lies in the ball, since such a point is 
 `√2 · 2/5 > 1/2` from every point of `ℤ^d`. So the image of Lebesgue measure restricted to the
 ball is not the torus measure for `d ≥ 2`
 (`TauCeti.HardSphere.UnitFlatTorus.map_restrict_ball_half_ne_volume`): its total mass is the
-volume of the ball (`TauCeti.HardSphere.UnitFlatTorus.map_restrict_ball_half_univ`), which is `π/4`
-in dimension two, and it gives no mass to the class of a small ball about
-`(1/2, 1/2, 0, …, 0)`. By contrast the image of
+volume of the ball (`TauCeti.HardSphere.LatticeTorus.map_restrict_apply_univ`), which is `π/4` in
+dimension two (`TauCeti.HardSphere.UnitFlatTorus.map_restrict_ball_half_univ_two`), and it gives
+no mass to the class of a small ball about `(1/2, 1/2, 0, …, 0)`. By contrast the image of
 Lebesgue measure restricted to any fundamental domain is the torus measure
 (`TauCeti.HardSphere.LatticeTorus.map_restrict_eq_volume`).
 -/
@@ -107,20 +107,13 @@ theorem not_isAddFundamentalDomain_ball_half (hd : 2 ≤ d) :
   exact (measure_ball_pos volume c (by norm_num : (0 : ℝ) < 1 / 10)).ne'
     (measure_mono_null hsub h.ae_covers)
 
-/-- The image of Lebesgue measure restricted to the ball `B(0, 1/2)` under the covering map of the
-unit flat torus has total mass the volume of the ball. -/
-theorem map_restrict_ball_half_univ :
-    (volume.restrict (ball (0 : E[d]) (1 / 2))).map (LatticeTorus.mk (FlatTorus.lattice d))
-      univ = volume (ball (0 : E[d]) (1 / 2)) := by
-  rw [Measure.map_apply (LatticeTorus.continuous_mk _).measurable MeasurableSet.univ,
-    preimage_univ, Measure.restrict_apply_univ]
-
 /-- In dimension two the image of Lebesgue measure restricted to the ball `B(0, 1/2)` under the
 covering map of the unit flat torus has total mass `π/4`. -/
 theorem map_restrict_ball_half_univ_two :
     (volume.restrict (ball (0 : E[2]) (1 / 2))).map (LatticeTorus.mk (FlatTorus.lattice 2))
       univ = ENNReal.ofReal (π / 4) := by
-  rw [map_restrict_ball_half_univ, EuclideanSpace.volume_ball_fin_two_eq_ofReal _ (by norm_num)]
+  rw [LatticeTorus.map_restrict_apply_univ,
+    EuclideanSpace.volume_ball_fin_two_eq_ofReal _ (by norm_num)]
   congr 1
   ring
 
