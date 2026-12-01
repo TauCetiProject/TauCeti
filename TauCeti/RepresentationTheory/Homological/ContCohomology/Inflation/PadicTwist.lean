@@ -8,9 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Procyclic
 public import TauCeti.NumberTheory.Padics.IntegerQuotient
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Cyclic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Cyclic
 import TauCeti.RingTheory.Localization.FractionRing
-import TauCeti.RingTheory.Localization.QuotientTorsion
+import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 
 /-!
 # Restriction for a twisted p-adic quotient
@@ -65,10 +66,12 @@ theorem isAddCyclic_fixedPoints_padicQuotient (χ : G →ₜ* ℤ_[p]ˣ) (N : Su
   obtain ⟨n, hn⟩ := hχ
   let a := (χ n : ℤ_[p]) - 1
   have ha : a ≠ 0 := sub_ne_zero.mpr fun h ↦ hn (Units.ext h)
-  let e := IsFractionRing.quotientSpanEquivTorsionBy (K := ℚ_[p]) a ha
   let := PadicInt.isAddCyclic_quotient_span ha
-  let : IsAddCyclic (Submodule.torsionBy ℤ_[p] (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) a) :=
-    isAddCyclic_of_surjective e.toAddMonoidHom e.surjective
+  -- The `a`-torsion of `ℚ_p/ℤ_p` is `ℤ_p/(a)`, by division by `a`.
+  have : IsAddCyclic (Submodule.torsionBy ℤ_[p] (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) a) := by
+    rw [Submodule.one_eq_range, ← Submodule.torsionBySet_span_singleton_eq]
+    exact isAddCyclic_of_surjective (quotientEquivTorsionBySet (K := ℚ_[p]) ha).toAddMonoidHom
+      (quotientEquivTorsionBySet ha).surjective
   let f := (PadicQuotientTwist.equiv χ).toAddMonoidHom.comp
     (FixedPoints.addSubgroup N (PadicQuotientTwist χ)).subtype
   have hf (x : FixedPoints.addSubgroup N (PadicQuotientTwist χ)) :

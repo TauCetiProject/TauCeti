@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
-import Mathlib.GroupTheory.Index
 import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Cyclic
 
 /-!
 # Restriction across cyclic quotients
 
-When the quotient `G ⧸ N` and the additive group of `N`-fixed coefficients are cyclic,
+When the first cohomology of the quotient `G ⧸ N` with `N`-fixed coefficients is cyclic, for
+instance when the quotient and the additive group of the fixed coefficients are both cyclic,
 inflation–restriction bounds the kernel of restriction by the index of `N`. The same bound
 applies on any subgroup of `H¹(G, M)`, including one cut out by local Selmer conditions.
 
@@ -32,10 +32,11 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
   (N : Subgroup G) [N.Normal] [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
 
 /-- The order of the kernel of restriction in degree one divides the index of a normal
-subgroup with cyclic quotient and cyclic fixed coefficients. For finite index, the kernel
-is finite. -/
+subgroup whose quotient has cyclic first cohomology with fixed coefficients; by
+`isAddCyclic_H1` this holds for a cyclic quotient and cyclic fixed coefficients. For finite
+index, the kernel is finite. -/
 theorem natCard_ker_explicitRes1_dvd_index_of_isAddCyclic
-    [IsCyclic (G ⧸ N)] [IsAddCyclic (FixedPoints.addSubgroup N M)] :
+    [IsAddCyclic (H1 (G ⧸ N) (FixedPoints.addSubgroup N M))] :
     Nat.card (explicitRes1 G M N).ker ∣ N.index := by
   rw [← explicitInfRes_exact G M N]
   let f := explicitInfl1 G M N
@@ -48,7 +49,7 @@ theorem natCard_ker_explicitRes1_dvd_index_of_isAddCyclic
 on the order of the kernel. In particular, a local condition cannot enlarge the loss from
 restriction across a finite cyclic quotient. -/
 theorem natCard_ker_explicitRes1_comp_subtype_dvd_index_of_isAddCyclic
-    [IsCyclic (G ⧸ N)] [IsAddCyclic (FixedPoints.addSubgroup N M)]
+    [IsAddCyclic (H1 (G ⧸ N) (FixedPoints.addSubgroup N M))]
     (S : AddSubgroup (H1 G M)) :
     Nat.card ((explicitRes1 G M N).comp S.subtype).ker ∣ N.index := by
   by_cases hN : N.index = 0
