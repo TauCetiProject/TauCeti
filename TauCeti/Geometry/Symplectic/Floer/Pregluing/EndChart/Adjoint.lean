@@ -392,31 +392,12 @@ private theorem setIntegral_sobolev_le_of_norm_le_det_mul_add {F F' : Type*}
       ((fderiv ℝ ψ ζ).det * ‖D' (ψ ζ)‖) ^ 2) a (b - L) L (Icc 0 1)
     rw [sub_add_cancel] at hshift
     rw [← hshift]
-    have hs : MeasurableSet (Ioo (a + L) b ×ˢ Ioo (0 : ℝ) 1) :=
-      measurableSet_Ioo.prod measurableSet_Ioo
     have hpos {ζ : ℝ × ℝ} (hζ : ζ ∈ Ioo (a + L) b ×ˢ Ioo (0 : ℝ) 1) : R₁ < ζ.1 :=
       haL.trans hζ.1.1
-    -- The boundary of the band is negligible.
-    rw [setIntegral_congr_set (s := Icc (a + L) b ×ˢ Icc (0 : ℝ) 1)
-      (t := Ioo (a + L) b ×ˢ Ioo (0 : ℝ) 1) (by
-        rw [Measure.volume_eq_prod]
-        exact Measure.set_prod_ae_eq Ioo_ae_eq_Icc.symm Ioo_ae_eq_Icc.symm)]
-    refine (setIntegral_mono_on ?_ ?_ hs fun ζ hζ ↦ ?_).trans
-      (setIntegral_det_mul_comp_le_integral hs
-        (hψinj.mono (prod_mono (fun s hs ↦ haL.trans hs.1) subset_rfl))
-        (fun ζ _ ↦ (hψ.differentiable one_ne_zero) ζ) (fun ζ hζ ↦ hdet ζ (hpos hζ))
-        (fun z ↦ mul_nonneg (hw₀ z) (sq_nonneg _)) hD'i)
-    · exact (Continuous.integrableOn_Icc_prod_Icc (by fun_prop)).mono_set
-        (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self)
-    · exact (integrableOn_image_iff_of_eq_abs_det_smul hs
-        (hψinj.mono (prod_mono (fun s hs ↦ haL.trans hs.1) subset_rfl))
-        (fun ζ _ ↦ (hψ.differentiable one_ne_zero) ζ)
-        fun ζ hζ ↦ by rw [abs_of_nonneg (hdet ζ (hpos hζ)), smul_eq_mul]).1 hD'i.integrableOn
-    · -- `(det dψ ‖D' ∘ ψ‖)² ≤ det dψ · w (ψ) ‖D' ∘ ψ‖²`.
-      have h := hdet ζ (hpos hζ)
-      rw [mul_pow, sq ((fderiv ℝ ψ ζ).det), mul_assoc]
-      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hw ζ (hpos hζ))
-        (sq_nonneg _)) h
+    exact setIntegral_Icc_prod_Icc_det_mul_norm_comp_sq_le_integral
+      (hψinj.mono (prod_mono (fun s hs ↦ haL.trans hs.1) subset_rfl))
+      (fun ζ _ ↦ (hψ.differentiable one_ne_zero) ζ) (fun ζ hζ ↦ hdet ζ (hpos hζ))
+      (fun ζ hζ ↦ hw ζ (hpos hζ)) hw₀ hD'i
   -- Absorb the `δ ‖ξ‖` part of the defect into the energy, reading `‖D‖` as a real function.
   have h := Floer.setIntegral_sobolev_le_of_norm_le_add (C := 4 * C) (ε := |δ|) hξ
     ((hdetc.comp (continuous_id.add continuous_const)).mul
