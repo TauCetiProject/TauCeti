@@ -41,6 +41,7 @@ the transvection replaces `t a` by `t a * t b ^ n`.
 * `TauCeti.FreeGroup.permAut_mul_invertAut_mul_inv`,
   `TauCeti.FreeGroup.permAut_mul_nielsenMul_mul_inv`: conjugation by a permutation automorphism.
 * `TauCeti.FreeGroup.nielsenMul_eq_zpow`: `nielsenMul a b hab n = (nielsenMul a b hab 1) ^ n`.
+* `TauCeti.FreeGroup.nielsenMulLeft_eq_zpow`: the same for left multiplications.
 * `TauCeti.FreeGroup.nielsenMulLeft_eq`: a left multiplication is the conjugate of a transvection by
   two inversions.
 * `TauCeti.FreeGroup.noncommProd_invertAut_of`,
@@ -249,6 +250,25 @@ theorem nielsenMulLeft_zero {a b : α} (hab : a ≠ b) : nielsenMulLeft a b hab 
   · subst hc
     simp
   · simp [hc]
+
+/-- Left multiplications along the same pair of basis elements add their exponents. -/
+theorem nielsenMulLeft_add {a b : α} (hab : a ≠ b) (m k : ℤ) :
+    nielsenMulLeft a b hab (m + k) = nielsenMulLeft a b hab m * nielsenMulLeft a b hab k := by
+  ext c
+  by_cases hc : c = a
+  · subst hc
+    simp [hab.symm, ← mul_assoc, ← zpow_add, add_comm]
+  · simp [hc]
+
+/-- A left multiplication with exponent `n` is the `n`-th power of the left multiplication with
+exponent one. -/
+theorem nielsenMulLeft_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
+    nielsenMulLeft a b hab n = nielsenMulLeft a b hab 1 ^ n := by
+  induction n using Int.induction_on with
+  | zero => rw [nielsenMulLeft_zero, zpow_zero]
+  | succ k ih => rw [nielsenMulLeft_add, ih, zpow_add_one]
+  | pred k ih =>
+    rw [zpow_sub_one, ← ih, eq_mul_inv_iff_mul_eq, ← nielsenMulLeft_add, sub_add_cancel]
 
 section Invert
 
