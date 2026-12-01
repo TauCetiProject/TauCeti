@@ -44,7 +44,7 @@ labels, `μHE[q - 2]`-almost every point of a translated closed face is a simple
   `TauCeti.modelInterfaceConormal_add_cyclic` — the normal and conormal conventions;
 * `TauCeti.euclideanHausdorffMeasure_model_tripleTie_eq_zero` — triple ties of distinct labels
   are `μHE[q - 2]`-null;
-* `TauCeti.ae_vadd_modelInterface_simple_tie` — for distinct labels, `μHE[q - 2]`-almost every
+* `TauCeti.ae_vadd_modelInterface_simpleTie` — for distinct labels, `μHE[q - 2]`-almost every
   point of a translated closed face is a simple tie.
 
 ## References
@@ -107,7 +107,7 @@ theorem isClosed_modelInterface (q : ℕ) (i j : Fin q) : IsClosed (modelInterfa
   exact isClosed_closure.inter isClosed_closure
 
 /-- Distinct cells share a point of the closed face where no third coordinate is maximal. -/
-theorem exists_simple_tie_modelInterface {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
+theorem exists_simpleTie_modelInterface {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
     ∃ z ∈ modelInterface q i j, ∀ k, k ≠ i → k ≠ j → z.val k < z.val i := by
   let z := modelCellRay i + modelCellRay j
   have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
@@ -265,7 +265,7 @@ theorem inner_modelInterfaceConormal_modelInterfaceNormal_eq_zero_iff {q : ℕ} 
 
 /-- For pairwise distinct labels, the conormal lies in the equality hyperplane of the face, the
 direction orthogonal to the interface normal. -/
-theorem inner_modelInterfaceConormal_modelInterfaceNormal {q : ℕ} {i j k : Fin q}
+theorem inner_modelInterfaceConormal_modelInterfaceNormal_eq_zero {q : ℕ} {i j k : Fin q}
     (hik : i ≠ k) (hjk : j ≠ k) :
     ⟪modelInterfaceConormal i j k, modelInterfaceNormal i j⟫ = 0 :=
   inner_modelInterfaceConormal_modelInterfaceNormal_eq_zero_iff.2 (Or.inr ⟨hik, hjk⟩)
@@ -365,7 +365,7 @@ theorem euclideanHausdorffMeasure_model_tripleTie_eq_zero {q : ℕ}
 /-- For distinct labels, `μHE[q - 2]`-almost every point of the translated closed face
 `x +ᵥ modelInterface q i j` is a simple tie: no third translated coordinate attains the
 maximum. -/
-theorem ae_vadd_modelInterface_simple_tie {q : ℕ} (x : simplexTangent (Fin q))
+theorem ae_vadd_modelInterface_simpleTie {q : ℕ} (x : simplexTangent (Fin q))
     {i j : Fin q} (hij : i ≠ j) :
     ∀ᵐ z ∂(μHE[q - 2]).restrict (x +ᵥ modelInterface q i j),
       ∀ k, k ≠ i → k ≠ j → (z - x).val k < (z - x).val i := by

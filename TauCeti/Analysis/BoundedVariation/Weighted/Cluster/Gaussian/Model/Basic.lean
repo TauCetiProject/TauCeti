@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Euclidean.SimplexTangent
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
 import TauCeti.Analysis.Convex.Halfspace
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Single
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Topology.Order.OrderClosed
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -26,7 +26,7 @@ polyhedral cone, cut out by the half-spaces with normals `e_j - e_i`
 (`TauCeti.modelCellNormal`). Near a point `z` where coordinates `i` and `j` are the only
 maximal coordinates of `z - x`, the translate `x + Ω^i` agrees with the open half-space
 `{y | ⟪y, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`
-(`TauCeti.translatedModelCell_eventuallyEq_halfSpace_of_simple_tie`). For a fixed apex the
+(`TauCeti.translatedModelCell_eventuallyEq_halfSpace_of_simpleTie`). For a fixed apex the
 translates are pairwise disjoint and cover the space up to the null set of ties. For `2 ≤ q` each
 translate has finite Gaussian perimeter
 (`TauCeti.gaussianPerimeter_translatedModelCell_lt_top`). Together they form the Gaussian
@@ -116,7 +116,7 @@ theorem modelCellNormal_ne_zero {q : ℕ} {i j : Fin q} (hij : j ≠ i) :
 
 theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent (Fin q)) (i j : Fin q) :
     ⟪z, modelCellNormal i j⟫ = z.val j - z.val i := by
-  simp [modelCellNormal, Submodule.coe_inner, inner_sub_right, EuclideanSpace.inner_single_right]
+  simp [modelCellNormal, Submodule.coe_inner, inner_sub_right]
 
 /-- The normal between a label and itself vanishes. -/
 @[simp]
@@ -195,7 +195,7 @@ theorem translatedModelCell_eq_iInter {q : ℕ} (x : simplexTangent (Fin q)) (i 
 
 /-- Near a point where coordinates `i` and `j` are the only maximal coordinates, model cell `i`
 agrees with the open half-space on its side of the equality hyperplane of `i` and `j`. -/
-theorem modelCell_eventuallyEq_halfSpace_of_simple_tie {q : ℕ} {i j : Fin q}
+theorem modelCell_eventuallyEq_halfSpace_of_simpleTie {q : ℕ} {i j : Fin q}
     {z : simplexTangent (Fin q)} (hij : j ≠ i)
     (hz : ∀ k, k ≠ i → k ≠ j → z.val k < z.val i) :
     modelCell q i =ᶠ[nhds z] {y | ⟪y, modelCellNormal i j⟫ < 0} := by
@@ -219,14 +219,14 @@ theorem modelCell_eventuallyEq_halfSpace_of_simple_tie {q : ℕ} {i j : Fin q}
 
 /-- Near a point where coordinates `i` and `j` of `z - x` are the only maximal coordinates, the
 translated cell `i` agrees with an open affine half-space. -/
-theorem translatedModelCell_eventuallyEq_halfSpace_of_simple_tie {q : ℕ} {i j : Fin q}
+theorem translatedModelCell_eventuallyEq_halfSpace_of_simpleTie {q : ℕ} {i j : Fin q}
     {x z : simplexTangent (Fin q)} (hij : j ≠ i)
     (hz : ∀ k, k ≠ i → k ≠ j → (z - x).val k < (z - x).val i) :
     translatedModelCell x i =ᶠ[nhds z]
       {y | ⟪y, modelCellNormal i j⟫ < ⟪x, modelCellNormal i j⟫} := by
   have hT : Filter.Tendsto (fun y : simplexTangent (Fin q) ↦ y - x) (nhds z) (nhds (z - x)) :=
     (continuous_id.sub continuous_const).continuousAt
-  filter_upwards [hT.eventually (modelCell_eventuallyEq_halfSpace_of_simple_tie hij hz)] with y hy
+  filter_upwards [hT.eventually (modelCell_eventuallyEq_halfSpace_of_simpleTie hij hz)] with y hy
   rw [mem_translatedModelCell]
   exact hy.trans (by simp only [inner_sub_left, sub_neg])
 
