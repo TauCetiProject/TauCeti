@@ -34,6 +34,8 @@ minimal over the extension of `I`.
 
 * `Ideal.exists_comap_eq_of_isIntegral`: a prime of `S` containing the kernel of `g` is the
   contraction along `g` of a prime of `T`.
+* `Ideal.exists_isPrime_injective_algebraMap_quotient`: an integral algebra with injective
+  structure map over a domain has a prime quotient into which the domain still embeds.
 * `Ideal.primesOver_eq_singleton_under_of_primesOver_eq_singleton`: a prime alone above `p` in
   `T` contracts to a prime alone above `p` in any intermediate ring over which `T` is integral.
 * `Ideal.comap_eq_maximalIdeal_of_isIntegral`: along an integral algebra over a local ring, every
@@ -77,6 +79,19 @@ theorem exists_comap_eq_of_isIntegral (P : Ideal S) [P.IsPrime]
   obtain ⟨Q, -, hQ, hQP⟩ := exists_ideal_over_prime_of_isIntegral P (⊥ : Ideal T)
     (by rwa [under_def, RingHom.algebraMap_toAlgebra, ← RingHom.ker_eq_comap_bot])
   exact ⟨Q, hQ, hQP⟩
+
+/-- An integral algebra `T` with injective structure map over a domain `S` has a prime `Q` such
+that `S → T ⧸ Q` is still injective: take `Q` lying over the zero ideal of `S`. -/
+theorem exists_isPrime_injective_algebraMap_quotient [IsDomain S] [Algebra S T]
+    [Algebra.IsIntegral S T] (hinj : Function.Injective (algebraMap S T)) :
+    ∃ Q : Ideal T, Q.IsPrime ∧ Function.Injective (algebraMap S (T ⧸ Q)) := by
+  have : FaithfulSMul S T := (faithfulSMul_iff_algebraMap_injective S T).2 hinj
+  obtain ⟨Q, -, hQ, hQS⟩ :=
+    exists_ideal_over_prime_of_isIntegral (⊥ : Ideal S) (⊥ : Ideal T) (under_bot S T).le
+  refine ⟨Q, hQ, (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_⟩
+  have : a ∈ Q.under S :=
+    (mem_under S Q).2 ((Quotient.eq_zero_iff_mem (a := algebraMap S T a)).1 ha)
+  simpa [hQS] using this
 
 /-- If `P` is the only prime of `T` above an ideal `p` of `R`, then `P.under S` is the only prime
 of `S` above `p`, for any intermediate ring `S` over which `T` is integral and faithful. -/
