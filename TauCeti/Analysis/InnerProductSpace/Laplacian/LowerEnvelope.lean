@@ -38,6 +38,15 @@ section `γ` through `s` with `y ↦ q y (γ y)` `C²` at `x` and a drift vector
 and concludes `q ≥ min m (-k / c₀)` on `K × S`. At a minimizing point the Laplacian is nonnegative
 and the derivative vanishes, so a negative minimum `μ` satisfies `0 ≤ c₀ μ + k`.
 
+The **weak** form (`TauCeti.ge_of_laplacian_add_fderiv_nonpos_of_isMinOn`) needs no positive
+coefficient: on a nontrivial space, if at minimizing parameters with `q x s < m` some section `γ`
+through `s` and some drift vector `b` with `‖b‖ ≤ β` satisfy only `Δ (q · γ) x + D (q · γ) x b ≤ 0`,
+then `q ≥ m` on `K × S`. The proof applies the strict form to `q - ε w` for the exponential barrier
+`w = exp ((β + 1) ⟪u, ·⟫)` of `TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple`,
+which does not depend on the parameter, and lets `ε → 0`. This is the form that applies where the
+coefficient `c x` of the quantitative form may vanish, as long as `c x ≥ 0` and `k = 0`, with the
+level `min m 0`.
+
 The main application is to a field of bilinear forms `B : E → BilinForm ℝ V` on a proper real
 normed space `V`. The quadratic form `(x, v) ↦ B x v v` restricted to the unit sphere of `V` is a
 family as above, and the conclusion is the lower bound `B x v v ≥ min m (-k / c₀) ‖v‖²` for every
@@ -56,9 +65,12 @@ large-parameter Seiberg–Witten solutions from below.
 * `TauCeti.min_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn`: the quantitative minimum
   principle for lower envelopes over compact `K` and `S`, tested along sections `γ` with
   `y ↦ q y (γ y)` `C²`.
+* `TauCeti.ge_of_laplacian_add_fderiv_nonpos_of_isMinOn`: the weak minimum principle for lower
+  envelopes, with a bounded drift.
 * `TauCeti.min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn`: the minimum principle
   for the quadratic form of a field of bilinear forms, a lower bound on the least eigenvalue when
   the forms are symmetric.
+* `TauCeti.mul_norm_sq_le_of_laplacian_add_fderiv_nonpos_of_isMinOn`: its weak form.
 
 ## References
 
@@ -135,6 +147,56 @@ theorem min_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn {K : Set E} (hK : I
   rw [lt_neg, div_lt_iff₀ hc₀] at hμ
   linarith
 
+open scoped RealInnerProductSpace in
+/-- **The weak minimum principle for lower envelopes.** Let `K` and `S` be compact, in a nontrivial
+space `E`, and let `q` be jointly continuous on `K × S`. Suppose that `q ≥ m` on `frontier K × S`,
+and that at each interior point `x` and each parameter `s` minimizing `q x` over `S` with
+`q x s < m`, there are a local section `γ` of `S` through `s`, with `y ↦ q y (γ y)` `C²` at `x`,
+and a drift vector `b` with `‖b‖ ≤ β` such that `Δ (q · γ) x + D (q · γ) x b ≤ 0`. Then `q ≥ m`
+on `K × S`. -/
+theorem ge_of_laplacian_add_fderiv_nonpos_of_isMinOn [Nontrivial E] {K : Set E}
+    (hK : IsCompact K) {S : Set ι} (hS : IsCompact S) {q : E → ι → ℝ} {m β : ℝ}
+    (hcont : ContinuousOn (fun p : E × ι ↦ q p.1 p.2) (K ×ˢ S))
+    (hsuper : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃s⦄, s ∈ S → IsMinOn (q x) S s → q x s < m →
+      ∃ γ : E → ι, γ x = s ∧ (∀ᶠ y in 𝓝 x, γ y ∈ S) ∧ ContDiffAt ℝ 2 (fun y ↦ q y (γ y)) x ∧
+        ∃ b : E, ‖b‖ ≤ β ∧ Δ (fun y ↦ q y (γ y)) x + fderiv ℝ (fun y ↦ q y (γ y)) x b ≤ 0)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃s⦄, s ∈ S → m ≤ q x s) :
+    ∀ ⦃x⦄, x ∈ K → ∀ ⦃s⦄, s ∈ S → m ≤ q x s := by
+  intro x hx s hs
+  -- The barrier `w = exp ((β + 1) ⟪u, ·⟫)`, for a unit vector `u`, is a positive strict
+  -- subsolution of `Δ + b·∇` for every drift `‖b‖ ≤ β`, bounded by some `W` on `K`.
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
+  have hu : ‖(‖v₀‖⁻¹ : ℝ) • v₀‖ = 1 := norm_smul_inv_norm hv₀
+  set w : E → ℝ := fun y ↦ Real.exp ((β + 1) * ⟪(‖v₀‖⁻¹ : ℝ) • v₀, y⟫)
+  have hwCD : ContDiff ℝ 2 w := (contDiff_exp_inner (β + 1) _).of_le (by norm_cast)
+  obtain ⟨W, hW⟩ := hK.bddAbove_image hwCD.continuous.continuousOn
+  have hwW : ∀ y ∈ K, w y ≤ W := fun y hy ↦ hW (mem_image_of_mem w hy)
+  -- For every `ε > 0`, the strict principle bounds `q - ε w` below by `m - ε W`.
+  have key (ε : ℝ) (hε : 0 < ε) : m - ε * W ≤ q x s - ε * w x := by
+    refine ge_of_laplacian_add_fderiv_neg_of_isMinOn (q := fun y t ↦ q y t - ε * w y) hK hS
+      (hcont.sub ((hwCD.continuous.comp continuous_fst).continuousOn.const_smul ε))
+      (fun y hy t ht hmin hlt ↦ ?_) (fun y hy t ht ↦ ?_) hx hs
+    · -- The perturbation does not depend on the parameter, so `t` minimizes `q y` too.
+      have hmin' : IsMinOn (q y) S t := fun t' ht' ↦ by
+        simpa using isMinOn_iff.1 hmin t' ht'
+      have hlt' : q y t < m := by
+        have := mul_le_mul_of_nonneg_left (hwW y (interior_subset hy)) hε.le
+        linarith
+      obtain ⟨γ, hγy, hγ, hcd, b, hb, hle⟩ := hsuper hy ht hmin' hlt'
+      have hfun : (fun z ↦ q z (γ z) - ε * w z) = fun z ↦ q z (γ z) + (-ε) • w z := by
+        funext z
+        rw [smul_eq_mul, neg_mul, ← sub_eq_add_neg]
+      refine ⟨γ, hγy, hγ, ?_, b, ?_⟩
+      · rw [hfun]
+        exact hcd.add (hwCD.contDiffAt.const_smul (-ε))
+      · rw [hfun, laplacian_add_fderiv_add_const_smul _ w b (-ε) y hcd hwCD.contDiffAt]
+        have := mul_pos hε (laplacian_add_fderiv_exp_inner_pos_of_norm_le hu hb y)
+        linarith
+    · have := mul_le_mul_of_nonneg_left (hwW y (hK.isClosed.frontier_subset hy)) hε.le
+      linarith [hbdry hy ht]
+  -- Letting `ε → 0` gives `m ≤ q x s`.
+  exact le_of_forall_pos_mul_le (C := W - w x) fun ε hε ↦ by linarith [key ε hε]
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [ProperSpace V]
 
 /-- **The minimum principle for the quadratic form of a field of bilinear forms.** Let `B` be a
@@ -164,6 +226,32 @@ theorem min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn {K : Se
   intro x hx v
   have hunit := min_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn (q := fun y u ↦ B y u u) hK
     (isCompact_sphere 0 1) hc₀ hk hcont hc hsuper hbdry hx
+  have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
+  simpa using mul_norm_sq_le_of_forall_mem_sphere (b := (B x).toContinuousBilinearMap)
+    (fun u hu ↦ by simpa using hunit hu) v
+
+/-- **The weak minimum principle for the quadratic form of a field of bilinear forms.** Let `B` be
+a field of bilinear forms on `V` over a compact set `K` in a nontrivial space `E`, with
+`(x, v) ↦ B x v v` continuous on `K × sphere 0 1`. Suppose that `B x v v ≥ m` for
+`x ∈ frontier K` and unit `v`, and that at each interior point `x` and each unit `v` minimizing
+`B x u u` over the unit sphere with `B x v v < m`, there are a local section `w` of the unit sphere
+through `v`, with `y ↦ B y (w y) (w y)` `C²` at `x`, and a drift vector `b` with `‖b‖ ≤ β` such
+that `Δ (B · (w ·) (w ·)) x + D (B · (w ·) (w ·)) x b ≤ 0`. Then `B x v v ≥ m ‖v‖²` on `K` for
+every `v`. -/
+theorem mul_norm_sq_le_of_laplacian_add_fderiv_nonpos_of_isMinOn [Nontrivial E] {K : Set E}
+    (hK : IsCompact K) {B : E → LinearMap.BilinForm ℝ V} {m β : ℝ}
+    (hcont : ContinuousOn (fun p : E × V ↦ B p.1 p.2 p.2) (K ×ˢ sphere 0 1))
+    (hsuper : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      IsMinOn (fun u ↦ B x u u) (sphere 0 1) v → B x v v < m →
+      ∃ w : E → V, w x = v ∧ (∀ᶠ y in 𝓝 x, w y ∈ sphere (0 : V) 1) ∧
+        ContDiffAt ℝ 2 (fun y ↦ B y (w y) (w y)) x ∧
+        ∃ b : E, ‖b‖ ≤ β ∧
+          Δ (fun y ↦ B y (w y) (w y)) x + fderiv ℝ (fun y ↦ B y (w y) (w y)) x b ≤ 0)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 → m ≤ B x v v) :
+    ∀ ⦃x⦄, x ∈ K → ∀ v, m * ‖v‖ ^ 2 ≤ B x v v := by
+  intro x hx v
+  have hunit := ge_of_laplacian_add_fderiv_nonpos_of_isMinOn (q := fun y u ↦ B y u u) hK
+    (isCompact_sphere 0 1) hcont hsuper hbdry hx
   have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
   simpa using mul_norm_sq_le_of_forall_mem_sphere (b := (B x).toContinuousBilinearMap)
     (fun u hu ↦ by simpa using hunit hu) v
