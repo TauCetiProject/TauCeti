@@ -31,10 +31,12 @@ spatially `K`-Lipschitz field `w`, it bounds their distance on `[a, b]` by
 `dist (γ₁ a) (γ₂ a) exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) δ s` whenever the defect
 `dist (u s (γ₁ s)) (w s (γ₁ s))` of `w` along `γ₁` is at most `δ s`
 (`IsIntegralCurveOn.dist_le_mul_exp_add_integral`). It suffices that `w` be `K`-Lipschitz on
-sets containing both curves (`IsIntegralCurveOn.dist_le_mul_exp_add_integral_of_mem`). No
-Lipschitz condition is placed on `u`, and the defect is measured along `γ₁` only. This is the form
-of Grönwall's inequality behind error bounds for perturbed differential equations, such as the
-comparison of the flows of an exact and an approximate vector field.
+sets containing both curves (`IsIntegralCurveOn.dist_le_mul_exp_add_integral_of_mem`). These two
+results follow Mathlib's `dist_le_of_approx_trajectories_ODE_of_mem` and
+`dist_le_of_approx_trajectories_ODE`, generalizing them from a constant to a time-dependent
+defect. No Lipschitz condition is placed on `u`, and the defect is measured along `γ₁` only. This
+is the form of Grönwall's inequality behind error bounds for perturbed differential equations,
+such as the comparison of the flows of an exact and an approximate vector field.
 
 ## References
 
