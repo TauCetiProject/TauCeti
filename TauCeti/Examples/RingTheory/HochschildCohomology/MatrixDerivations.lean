@@ -10,12 +10,12 @@ public import TauCeti.RingTheory.HochschildCohomology.Separable
 /-!
 # Hochschild cohomology and derivations of `k` and `M₂(k)`
 
-For a field `k`, the algebras `k` and `M₂(k)` are Morita equivalent and their full Hochschild
-cohomologies agree: both are separable, so `HHⁿ⁺¹ = 0`, and `HH⁰` is the centre, one-dimensional
-in both cases. The examples below prove each of these statements. The degree-one cocycles, the
-derivations, are different: `k` has no nonzero `k`-linear derivations, while the derivations of
-`M₂(k)` form a three-dimensional space. They are all inner, and `m ↦ (a ↦ a m - m a)` identifies
-them with `M₂(k)/k`.
+For a field `k`, the algebras `k` and `M₂(k)` are Morita equivalent, so their full Hochschild
+cohomologies agree; neither fact is proved here. The examples below prove, for both algebras,
+that `HHⁿ⁺¹ = 0` (both are separable) and that `HH⁰`, the centre, is one-dimensional. The
+degree-one cocycles, the derivations, are different: `k` has no nonzero `k`-linear derivations,
+while the derivations of `M₂(k)` form a three-dimensional space. They are all inner, and
+`m ↦ (a ↦ a m - m a)` identifies them with `M₂(k)/k`.
 
 The derivations are the degree-one cohomology of the positive-arity Hochschild complex, which has
 no cochains of arity zero; so this is the computation behind the statement that the
