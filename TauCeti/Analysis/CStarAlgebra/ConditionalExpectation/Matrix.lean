@@ -67,6 +67,12 @@ private theorem inner_toMatrix_mul_left (π : A →⋆ₐ[ℂ] CStarMatrix n n �
   rw [map_mul, map_star, Matrix.star_eq_conjTranspose,
     Matrix.frobenius_inner_conjTranspose_mul_left]
 
+/-- The Frobenius inner product of two images of `π` only depends on their product:
+`⟪π c, π b⟫ = ⟪π (star b * c), 1⟫`. -/
+private theorem inner_toMatrix (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) (b c : A) :
+    ⟪toMatrix π c, toMatrix π b⟫_ℂ = ⟪toMatrix π (star b * c), 1⟫_ℂ := by
+  rw [← inner_toMatrix_mul_left, mul_one]
+
 /-- Multiplying the right argument by `π b` on the right is adjoint to multiplying the left
 argument by `π (star b)` on the right. -/
 private theorem inner_toMatrix_mul_right (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) (b c : A)
@@ -86,8 +92,8 @@ private theorem toMatrix_expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n �
     (hπ : Function.Injective π) (x : CStarMatrix n n ℂ) :
     toMatrix π (expectationₗ π hπ x) =
       (LinearMap.range (toMatrix π).toLinearMap).starProjection (ofMatrix.symm x) := by
-  rw [Submodule.starProjection_apply, expectationₗ, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe, ofMatrixₗ_symm_apply]
+  simp only [expectationₗ, Submodule.starProjection_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe, ofMatrixₗ_symm_apply]
   -- `ofInjective_symm_apply` is stated for the linear map `(toMatrix π).toLinearMap`, whose
   -- application is `toMatrix π` itself.
   exact LinearEquiv.ofInjective_symm_apply (f := (toMatrix π).toLinearMap)
@@ -152,9 +158,9 @@ private theorem inner_toMatrix_negPart (π : A →⋆ₐ[ℂ] CStarMatrix n n �
     ⟪toMatrix π a⁻, toMatrix π a⟫_ℂ = -(‖toMatrix π a⁻‖ : ℂ) ^ 2 := by
   have hdecomp : toMatrix π a = toMatrix π a⁺ - toMatrix π a⁻ := by
     rw [← map_sub, CFC.posPart_sub_negPart a ha]
-  rw [hdecomp, inner_sub_right, ← mul_one (toMatrix π a⁺), inner_toMatrix_mul_left,
-    (CFC.posPart_nonneg a).isSelfAdjoint.star_eq, CFC.posPart_mul_negPart, map_zero,
-    inner_zero_left, zero_sub]
+  -- `⟪π a⁻, π a⁺⟫ = ⟪π (a⁺ * a⁻), 1⟫` vanishes because `a⁺ * a⁻ = 0`.
+  rw [hdecomp, inner_sub_right, inner_toMatrix π a⁺, (CFC.posPart_nonneg a).isSelfAdjoint.star_eq,
+    CFC.posPart_mul_negPart, map_zero, inner_zero_left, zero_sub]
   -- `inner_self_eq_norm_sq_to_K` is stated over a general `RCLike` field; unification matches its
   -- norm and coercion to `ℂ` with the `Complex` instances of the statement.
   exact congrArg Neg.neg (inner_self_eq_norm_sq_to_K _)
