@@ -8,6 +8,7 @@ module
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Basic
 public import TauCeti.KnotTheory.Grid.Differential.Square.Repartition
+import TauCeti.Data.Finset.Basic
 import TauCeti.KnotTheory.Grid.Commutation.Decomposition
 
 /-!
@@ -451,17 +452,6 @@ theorem initialPentagonRectangleWeight_eq_of_val_add_val_eq {x z : GridState n}
   simp only [← swapSquareWeight_def, Finset.prod_eq_multiset_prod, ← Multiset.prod_add,
     ← Multiset.map_add, h]
 
-/-- If two pairs of finsets have the same sum of underlying multisets and the second pair avoids a
-finset `X`, then so does the first. -/
-private theorem disjoint_of_val_add_val_eq {α : Type*} {s t u v X : Finset α}
-    (h : s.val + t.val = u.val + v.val) (hu : Disjoint u X) (hv : Disjoint v X) :
-    Disjoint s X ∧ Disjoint t X := by
-  have key : ∀ p ∈ s.val + t.val, p ∉ X := fun p hp hpX => by
-    rcases Multiset.mem_add.mp (h ▸ hp) with hp' | hp'
-    exacts [Finset.disjoint_left.mp hu hp' hpX, Finset.disjoint_left.mp hv hp' hpX]
-  exact ⟨Finset.disjoint_left.mpr fun p hp => key p (Multiset.mem_add.mpr (Or.inl hp)),
-    Finset.disjoint_left.mpr fun p hp => key p (Multiset.mem_add.mpr (Or.inr hp))⟩
-
 /-- An initial-side pentagon followed by a rectangle of the commuted diagram is counted when its
 two underlying rectangles are empty and its composite domain covers, with multiplicity, the
 squares of a counted rectangle followed by an initial-side pentagon, the rectangle of the commuted
@@ -481,7 +471,7 @@ theorem mem_initialPentagonRectangleDecompositions_of_val_add_val_eq {x z : Grid
   rw [mem_rectangleInitialPentagonDecompositions, mem_unblockedRectangles,
     mem_initialPentagons] at hD
   -- A square of the new domain is a square of the original domain, which avoids `X`.
-  have hX := disjoint_of_val_add_val_eq h hD.1.2 hD.2.2
+  have hX := Finset.disjoint_of_val_add_val_subset (Multiset.subset_of_le h.le) hD.1.2 hD.2.2
   rw [mem_initialPentagonRectangleDecompositions, mem_initialPentagons,
     GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween,
     (G.swapColumns C.column (finRotate n C.column)).mem_unblockedRectangles,
@@ -506,7 +496,7 @@ theorem mem_rectangleInitialPentagonDecompositions_of_val_add_val_eq_initialPent
   rw [mem_initialPentagonRectangleDecompositions, mem_initialPentagons,
     (G.swapColumns C.column (finRotate n C.column)).mem_unblockedRectangles,
     ← G.disjoint_map_swapColumns_XSet_iff] at hE
-  have hX := disjoint_of_val_add_val_eq h hE.1.2 hE.2.2
+  have hX := Finset.disjoint_of_val_add_val_subset (Multiset.subset_of_le h.le) hE.1.2 hE.2.2
   rw [mem_rectangleInitialPentagonDecompositions, mem_unblockedRectangles, mem_initialPentagons,
     GridRectangleInitialPentagonDecomposition.pentagon_toGridRectangleBetween]
   exact ⟨⟨hfirst, hX.1⟩, hsecond, hX.2⟩
@@ -532,7 +522,7 @@ theorem mem_initialPentagonRectangleDecompositions_of_val_add_val_eq_initialPent
     GridInitialPentagonRectangleDecomposition.pentagon_toGridRectangleBetween,
     (G.swapColumns C.column (finRotate n C.column)).mem_unblockedRectangles,
     ← G.disjoint_map_swapColumns_XSet_iff] at hD ⊢
-  have hX := disjoint_of_val_add_val_eq h hD.1.2 hD.2.2
+  have hX := Finset.disjoint_of_val_add_val_subset (Multiset.subset_of_le h.le) hD.1.2 hD.2.2
   exact ⟨⟨hfirst, hX.1⟩, hsecond, hX.2⟩
 
 /-- A rectangle followed by an initial-side pentagon is counted when its two domains are empty
@@ -549,7 +539,7 @@ theorem mem_rectangleInitialPentagonDecompositions_of_val_add_val_eq {x z : Grid
   rw [mem_rectangleInitialPentagonDecompositions, mem_unblockedRectangles,
     mem_initialPentagons] at hD ⊢
   -- A square of the new domain is a square of the original domain, which avoids `X`.
-  have hX := disjoint_of_val_add_val_eq h hD.1.2 hD.2.2
+  have hX := Finset.disjoint_of_val_add_val_subset (Multiset.subset_of_le h.le) hD.1.2 hD.2.2
   exact ⟨⟨hfirst, hX.1⟩, hpentagon, hX.2⟩
 
 /-- The matrix product for the initial-side pentagon map after the original differential is the
