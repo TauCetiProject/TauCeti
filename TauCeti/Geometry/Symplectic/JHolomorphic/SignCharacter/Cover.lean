@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.GroupTheory.IndexNSmul
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import TauCeti.GroupTheory.Index.DomRestrict
 public import TauCeti.LinearAlgebra.FreeModule.Int
+public import TauCeti.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.CharP.Two
 
 /-!
@@ -246,7 +248,7 @@ theorem torusWeightSeries_eq_mul_expand_coverTwistSign [DecidableEq (Λ →+ ZMo
     torusWeightSeries (decide (s 0 = 1)) (twistLabel h s) =
       torusWeightSeries (decide (s 0 = 1)) (twistLabel h (Function.update s ι (-s ι))) *
         expand 2 two_ne_zero (torusWeightSeries (decide (coverTwistSign ι.ker s 0 = 1))
-          (twistLabel ((AddMonoidHom.finrank_ker_of_finite ι).trans h)
+          (twistLabel ((AddSubgroup.finrank_eq_of_finiteIndex ι.ker).trans h)
             (coverTwistSign ι.ker s))) := by
   obtain ⟨χ, hχ₀, hχι⟩ := exists_ne_zero_ne_of_finrank_eq_two h ι
   have hχι' : χ + ι ≠ ι := by simpa using hχ₀
@@ -257,7 +259,7 @@ theorem torusWeightSeries_eq_mul_expand_coverTwistSign [DecidableEq (Λ →+ ZMo
   have hlabel (t : (Λ →+ ZMod 2) → SignType) (ht : t χ = s χ) (ht' : t (χ + ι) = s (χ + ι)) :
       (twistLabel h t : ℕ) = (if t ι = -1 then 1 else 0) + j := by
     rw [val_twistLabel, twistIndex_eq_of_finrank_eq_two h hι hχ₀ hχι, ht, ht', hj, add_assoc]
-  have hcover : twistLabel ((AddMonoidHom.finrank_ker_of_finite ι).trans h)
+  have hcover : twistLabel ((AddSubgroup.finrank_eq_of_finiteIndex ι.ker).trans h)
       (coverTwistSign ι.ker s) = (j % 2).castSucc := by
     refine Fin.ext ?_
     rw [val_twistLabel, twistIndex_coverTwistSign_ker h hι hχ₀ hχι, Fin.val_castSucc,

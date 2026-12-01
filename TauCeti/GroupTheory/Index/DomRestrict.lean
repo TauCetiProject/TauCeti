@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Index
-public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.Data.ZMod.Two
 import Mathlib.GroupTheory.OrderOfElement
@@ -52,8 +51,6 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
   is bijective when `[G : H]` is prime to `n`.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
 * `AddMonoidHom.index_ker_zmod`: a nonzero homomorphism to `ℤ/p` has kernel of index `p`.
-* `AddMonoidHom.finrank_ker_of_finite`: the kernel of a homomorphism from a lattice to a finite
-  group is a lattice of the same rank.
 * `AddMonoidHom.domRestrict_eq_zero_iff_of_index_eq`: for `H` of index `p`, a homomorphism to
   `ℤ/p` vanishes on `H` iff it is zero or has kernel `H`.
 * `AddMonoidHom.eq_of_ker_eq_zmod_two`: homomorphisms to `ℤ/2` with equal kernels are equal.
@@ -143,13 +140,6 @@ theorem exists_domRestrict_ker_eq_iff_zmod_two {ι : G →+ ZMod 2} {g₀ : G} (
     rw [e, map_add, map_nsmul, h, smul_zero, add_zero, map_add]
   · ext ⟨g, hg⟩
     simp [mem_ker.1 hg]
-
-/-- The kernel of a homomorphism from a finitely generated torsion-free abelian group to a finite
-group has finite index, so it has the same rank. For `G = H₁(C; ℤ)` of a torus and a sign
-character `χ`, it is `H₁` of the cover of `C` defined by `χ`, again a lattice of rank two. -/
-theorem finrank_ker_of_finite [Module.Finite ℤ G] [Module.IsTorsionFree ℤ G] {A : Type*}
-    [AddGroup A] [Finite A] (χ : G →+ A) : Module.finrank ℤ χ.ker = Module.finrank ℤ G :=
-  AddSubgroup.finrank_eq_of_finiteIndex _
 
 end Comm
 

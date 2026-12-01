@@ -33,8 +33,7 @@ abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a non
 `χ` other than `0` and `ι`, they are `0`, `ι`, `χ` and `χ + ι`.
 
 A subgroup of a finitely generated abelian group, viewed as a `ℤ`-module, is again finitely
-generated, and free when the group is free (`TauCeti.finite_int_addSubgroup`,
-`TauCeti.free_int_addSubgroup`).
+generated (`TauCeti.finite_int_addSubgroup`).
 
 ## Main results
 
@@ -279,10 +278,5 @@ end RankTwo
 instance finite_int_addSubgroup {M : Type*} [AddCommGroup M] [Module.Finite ℤ M]
     (H : AddSubgroup M) : Module.Finite ℤ H :=
   inferInstanceAs (Module.Finite ℤ H.toIntSubmodule)
-
-/-- A subgroup of a free abelian group of finite rank is free. -/
-instance free_int_addSubgroup {M : Type*} [AddCommGroup M] [Module.Free ℤ M] [Module.Finite ℤ M]
-    (H : AddSubgroup M) : Module.Free ℤ H :=
-  inferInstanceAs (Module.Free ℤ H.toIntSubmodule)
 
 end TauCeti
