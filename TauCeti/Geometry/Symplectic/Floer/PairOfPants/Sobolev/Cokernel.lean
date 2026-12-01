@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
-import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
@@ -48,10 +47,13 @@ operator is then onto.
 * **The `L²` norm from the energies.** The truncation `S_T` and the images of the bands
   `(T, ∞) × [0, 1)` under the end charts cover `S`
   (`TauCeti.Floer.subset_preimage_truncation_union_iUnion_image_positiveEndChart`). The end charts
-  are holomorphic, so changing variables along them bounds `∫_S ‖g‖²` by `(1 + B)²` times the
-  energies on the ends plus the energy on `S_T`, for a bound `B` of `J` along `u`. Such a bound
-  exists because `J` is the leading coefficient of `D_u`, whose coefficient field is essentially
-  bounded, and `J` is continuous along `u`.
+  are holomorphic (`TauCeti.Floer.abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart`), so
+  changing variables along them
+  (`MeasureTheory.setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image`)
+  bounds `∫_S ‖g‖²` by `(1 + B)²` times the energies on the ends plus the energy on `S_T`, for a
+  bound `B` of `J` along `u`. Such a bound exists because `J` is the leading coefficient of `D_u`,
+  whose coefficient field is essentially bounded, and `J` is continuous along `u`
+  (`TauCeti.SymplecticForm.exists_forall_norm_le_of_memLp_floerConformalJetCoeff`).
 * **Cutoffs.** The weight satisfies `ρ^{-1/2} ≤ |w|` and `ρ^{-1/2} ≤ |w - 1|`, so the cutoffs of
   the plane minus the centers `0` and `1` (`TauCeti.exists_cutoff_puncturedPlaneHeight`) have
   `ρ^{-1/2} |dχ_n|` bounded uniformly in `n`. Applying the estimate to the cut-off fields `χ_n η`
@@ -81,57 +83,7 @@ open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-! ### `J` is bounded along `u` -/
-
-/-- **`J` is bounded along `u` when the coefficients are.** On an open set `U` on which `J` is
-continuous along `u`, an essentially bounded coefficient field of `D_u` on conformal jets bounds
-`‖J(z, u z)‖` at every point of `U`: `J(z, u z)` is the leading coefficient of `D_u`. -/
-private theorem exists_forall_norm_le_of_memLp_floerConformalJetCoeff (ω : SymplecticForm V)
-    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} (hJ : ContinuousOn (fun z ↦ J z (u z)) U)
-    (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)) :
-    ∃ B, ∀ z ∈ U, ‖J z (u z)‖ ≤ B := by
-  set B := (eLpNorm (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)).toReal
-  -- Almost everywhere on `U`, the leading coefficient is bounded by the essential supremum.
-  have hae : ∀ᵐ z ∂volume.restrict U, ‖J z (u z)‖ ≤ B := by
-    filter_upwards [ae_le_eLpNormEssSup (f := ω.floerConformalJetCoeff ρ J Ks Kt u)
-      (μ := volume.restrict U)] with z hz
-    rw [← eLpNorm_exponent_top hM.aestronglyMeasurable] at hz
-    refine (norm_le_norm_firstOrderJetCoeff_left _
-      ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z)).trans ?_
-    rw [← floerConformalJetCoeff_def]
-    exact (toReal_eNorm _).symm.trans_le (ENNReal.toReal_mono hM.eLpNorm_ne_top hz)
-  -- The points of `U` where the bound fails form an open null set, hence an empty one.
-  have hae' : ∀ᵐ z, z ∈ U → ‖J z (u z)‖ ≤ B := (ae_restrict_iff' hU.measurableSet).1 hae
-  have hnull : volume (U ∩ (fun z ↦ ‖J z (u z)‖) ⁻¹' Ioi B) = 0 := by
-    refine measure_mono_null ?_ (ae_iff.1 hae')
-    intro z hz hle
-    exact not_le.2 hz.2 (hle hz.1)
-  have hempty := (hJ.norm.isOpen_inter_preimage hU isOpen_Ioi).eq_empty_of_measure_zero hnull
-  exact ⟨B, fun z hz ↦ not_lt.1 fun h ↦ hempty.subset ⟨hz, h⟩⟩
-
 /-! ### The `L²` norm from the energies on the ends -/
-
-/-- **The `L²` density on the band of an end.** If `‖J(z, u z)‖ ≤ B` on `S` and `ζ` lies beyond the
-height `0` of the end `q`, then `|det dφ'_q(ζ)| ‖g(φ'_q ζ)‖²` is at most `(1 + B)²` times the energy
-density at `ζ` of the pulled-back form: the positive end chart `φ'_q` is the real chart of a
-holomorphic map. -/
-private theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {B : ℝ}
-    (hB : ∀ z ∈ thricePuncturedSphereReal, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
-    (g : ℝ × ℝ → V →L[ℝ] ℝ) (q : Puncture) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    |(fderiv ℝ (positiveEndChart q) ζ).det| * ‖g (positiveEndChart q ζ)‖ ^ 2 ≤
-      (1 + B) ^ 2 * sobolevDensity (covectorPullback (positiveEndChart q)
-        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ := by
-  have hφ := positiveEndChart_eq_realChart q
-  have hf : HasDerivAt (fun w ↦ q.cylindricalEndLift ((q.endSign : ℂ) * w)) _
-      (Complex.equivRealProdCLM.symm ζ) :=
-    (q.hasDerivAt_cylindricalEndLift _).comp _
-      ((hasDerivAt_id (Complex.equivRealProdCLM.symm ζ)).const_mul (q.endSign : ℂ))
-  have h := abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart hf
-    (by rw [← hφ]; exact det_fderiv_positiveEndChart_pos q ζ) J u g (B := B)
-    (by rw [← hφ]; exact hB _ (positiveEndChart_mem_thricePuncturedSphereReal hζ))
-  rwa [← hφ] at h
 
 /-- **The `L²` norm on the pair of pants from the energies.** Let `J` and `u` be `C¹` along `u` on
 `S`, with `‖J(z, u z)‖ ≤ B` there, and let `T ≥ 0`. Then for every `C¹` covector field `g` with
@@ -150,56 +102,26 @@ private theorem setIntegral_norm_sq_le_of_pairOfPants {J : ℝ × ℝ → V → 
       (1 + B) ^ 2 * (∑ q, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback
           (positiveEndChart q) (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity g z := by
-  set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
-  set S : Set (ℝ × ℝ) := Ioi T ×ˢ Ico 0 1
-  have hS : MeasurableSet S := measurableSet_Ioi.prod measurableSet_Ico
-  have hTr := isCompact_preimage_truncation T
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  -- The energies on the bands and on the truncation are finite and nonnegative.
-  set E : Puncture → ℝ := fun q ↦ ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-    sobolevDensity (covectorPullback (positiveEndChart q) J' u g) ζ
-  set Ec : ℝ := ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity g z
-  have hP : MeasurableSet (Ioi T ×ˢ Icc (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Icc
-  have hE0 (q : Puncture) : 0 ≤ E q := setIntegral_nonneg hP fun ζ _ ↦ sobolevDensity_nonneg _ ζ
-  have hEs0 : 0 ≤ ∑ q, (1 + B) ^ 2 * E q :=
-    Finset.sum_nonneg fun q _ ↦ mul_nonneg (sq_nonneg _) (hE0 q)
-  have hEc0 : 0 ≤ Ec := setIntegral_nonneg hTr.measurableSet fun z _ ↦ sobolevDensity_nonneg _ z
-  have hlint {G : ℝ × ℝ → ℝ} (hG : IntegrableOn G (Ioi T ×ˢ Icc 0 1)) (hG0 : ∀ ζ, 0 ≤ G ζ) :
-      ∫⁻ ζ in S, ENNReal.ofReal ((1 + B) ^ 2 * G ζ) ≤
-        ENNReal.ofReal ((1 + B) ^ 2 * ∫ ζ in Ioi T ×ˢ Icc 0 1, G ζ) := by
-    rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hG.const_mul _)
-      (ae_of_all _ fun ζ ↦ by have := hG0 ζ; positivity)]
-    exact lintegral_mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
-  -- Cover `S` by the truncation and the bands, and compare the lower integrals.
-  have hFi : Integrable fun z ↦ ‖g z‖ ^ 2 := (memLp_two_iff_integrable_sq_norm
-    hg.continuous.aestronglyMeasurable).1 (hg.continuous.memLp_of_hasCompactSupport hgc)
-  have hlin : ENNReal.ofReal (∫ z in thricePuncturedSphereReal, ‖g z‖ ^ 2) ≤
-      ENNReal.ofReal Ec + ∑ q, ENNReal.ofReal ((1 + B) ^ 2 * E q) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hFi.integrableOn (ae_of_all _ fun z ↦ by positivity)]
-    refine (lintegral_mono_set (subset_preimage_truncation_union_iUnion_image_positiveEndChart
-      T)).trans <| (lintegral_union_le _ _ _).trans (add_le_add ?_
-        ((lintegral_iUnion_le _ _).trans ?_))
-    · rw [ofReal_integral_eq_lintegral_ofReal
-        ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hTr)
-        (ae_of_all _ fun z ↦ sobolevDensity_nonneg _ z)]
-      exact lintegral_mono fun z ↦ ENNReal.ofReal_le_ofReal (norm_sq_le_sobolevDensity g z)
-    · rw [tsum_fintype]
-      refine Finset.sum_le_sum fun q _ ↦ (lintegral_image_ofReal_le_of_abs_det_mul_le volume
-        hS.nullMeasurableSet
-        (fun ζ _ ↦ ((contDiff_positiveEndChart q 1).differentiable one_ne_zero
-          ζ).hasFDerivAt.hasFDerivWithinAt)
-        ((injOn_positiveEndChart q 0).mono (prod_mono (subset_univ _) (by norm_num)))
-        fun ζ hζ ↦ abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart hB g q
-          (hT.trans_lt hζ.1)).trans ?_
-      exact hlint (integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord
-        (fun z hz ↦ by simpa only [uncurry_def] using hJ z hz) hu
-        hg hgc hgS (contDiff_positiveEndChart q 2)
-        (fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart q ζ).ge) T) (sobolevDensity_nonneg _)
-  rw [← ENNReal.ofReal_sum_of_nonneg fun q _ ↦ mul_nonneg (sq_nonneg _) (hE0 q),
-    ← ENNReal.ofReal_add hEc0 hEs0] at hlin
-  have hle := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hlin
-  rw [← Finset.mul_sum] at hle
-  linarith
+  have hTr := isCompact_preimage_truncation T
+  -- Change variables along the end charts on the bands, which cover `S` with the truncation.
+  refine (setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image volume
+    (subset_preimage_truncation_union_iUnion_image_positiveEndChart T) hTr.measurableSet
+    (measurableSet_Ioi.prod measurableSet_Ico).nullMeasurableSet
+    (prod_mono subset_rfl Ico_subset_Icc_self)
+    (fun q ζ _ ↦ ((contDiff_positiveEndChart q 1).differentiable one_ne_zero
+      ζ).hasFDerivAt.hasFDerivWithinAt)
+    (fun q ↦ (injOn_positiveEndChart q 0).mono (prod_mono (subset_univ _) (by norm_num)))
+    (fun z ↦ sq_nonneg ‖g z‖) (fun z _ ↦ norm_sq_le_sobolevDensity g z)
+    ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hTr)
+    (fun q ζ hζ ↦ abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart J u g q
+      (hB _ (positiveEndChart_mem_thricePuncturedSphereReal (hT.trans_lt hζ.1))))
+    (fun q ζ ↦ mul_nonneg (sq_nonneg _) (sobolevDensity_nonneg _ ζ))
+    fun q ↦ (integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord
+      (fun z hz ↦ by simpa only [uncurry_def] using hJ z hz) hu hg hgc hgS
+      (contDiff_positiveEndChart q 2) (fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart q ζ).ge)
+      T).const_mul _).trans_eq ?_
+  simp only [integral_const_mul, Finset.mul_sum]
 
 /-! ### Cutoffs on the pair of pants -/
 
