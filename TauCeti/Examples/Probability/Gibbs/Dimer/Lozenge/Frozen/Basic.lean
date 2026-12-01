@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Frozen
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Frozen.Basic
 
 /-!
 # Checks for row codes and frozen tilings
@@ -141,6 +141,10 @@ theorem not_isLozengeGibbs_two_smul_dirac_frozen :
 def frozenAverage : Measure (TriEdge → Bool) :=
   (3 : ℝ≥0∞)⁻¹ • (Measure.dirac (frozen 0) + Measure.dirac (frozen 1) + Measure.dirac (frozen 2))
 
+theorem frozenAverage_def : frozenAverage = (3 : ℝ≥0∞)⁻¹ •
+    (Measure.dirac (frozen 0) + Measure.dirac (frozen 1) + Measure.dirac (frozen 2)) :=
+  (rfl)
+
 /-- `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3` is an invariant lozenge Gibbs measure. -/
 theorem frozenAverage_mem_lozengeGibbsInvariant : frozenAverage ∈ lozengeGibbsInvariant := by
   have hprob : IsProbabilityMeasure frozenAverage := ⟨by
@@ -154,25 +158,14 @@ theorem frozenAverage_mem_lozengeGibbsInvariant : frozenAverage ∈ lozengeGibbs
   · unfold frozenAverage
     infer_instance
 
-theorem frozen_injective : Function.Injective frozen := fun k j h => by
-  simpa [frozen] using congrFun h ⟨0, k⟩
-
 /-- `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3` is not ergodic: the invariant event `{M₁}` has mass `1/3`. -/
 theorem not_ergodicVAdd_frozenAverage :
     ¬ ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) frozenAverage := by
   intro h
-  have hpre : ∀ w : ℤ × ℤ,
-      (w +ᵥ ·) ⁻¹' ({frozen 0} : Set (TriEdge → Bool)) = {frozen 0} := fun w => by
-    ext ω
-    simp only [mem_preimage, mem_singleton_iff]
-    constructor
-    · intro hω
-      simpa [vadd_decide_k_eq] using congrArg (-w +ᵥ ·) hω
-    · rintro rfl
-      exact vadd_decide_k_eq w 0
   have hc := aeconst_of_forall_preimage_vadd_ae_eq (μ := frozenAverage) (ℤ × ℤ)
-    (measurableSet_singleton (frozen 0)).nullMeasurableSet fun w => by rw [hpre w]
-  have h01 : frozen 0 ≠ frozen 1 := frozen_injective.ne (by decide)
+    (measurableSet_singleton (frozen 0)).nullMeasurableSet fun w => by
+      rw [preimage_vadd_singleton_decide_k_eq w 0]
+  have h01 : frozen 0 ≠ frozen 1 := decide_k_eq_injective.ne (by decide)
   rcases Filter.eventuallyEmptyOrUniv_iff.1 hc with h1 | h1
   · have := measure_mono_null (show ({frozen 1} : Set (TriEdge → Bool)) ⊆
       {x | ¬ x ∈ ({frozen 0} : Set (TriEdge → Bool))} by simpa using h01.symm) (ae_iff.1 h1)

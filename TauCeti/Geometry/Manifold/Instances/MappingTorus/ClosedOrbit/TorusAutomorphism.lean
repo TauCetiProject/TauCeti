@@ -305,14 +305,11 @@ private theorem sign_det_id_sub_fixedPointDerivative_iterate (m : ℕ)
     SignType.sign (LinearMap.det (LinearMap.id -
         fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[m] y)) =
       SignType.sign (1 - (A : Matrix ι ι ℤ) ^ m).det := by
-  suffices key : ∀ (f : (ι → AddCircle p) → ι → AddCircle p), f = (fun y ↦ (A ^ m) • y) →
-      ∀ y : {y // f y = y}, SignType.sign (LinearMap.det (LinearMap.id -
-        fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) f y)) =
-        SignType.sign (1 - (A : Matrix ι ι ℤ) ^ m).det from
-    key _ (by rw [hφ, smul_iterate]) y
-  rintro f rfl y
-  rw [AddCircle.det_id_sub_fixedPointDerivative_generalLinearGroup_smul, sign_intCast,
-    Units.val_pow_eq_pow_val]
+  revert y
+  rw [hφ]
+  intro y
+  rw [AddCircle.det_id_sub_fixedPointDerivative_iterate_generalLinearGroup_smul p A m y,
+    sign_intCast]
 
 include hφ hA hxd hd hrep in
 /-- The orbit zeta function of the mapping torus is the pushforward along
