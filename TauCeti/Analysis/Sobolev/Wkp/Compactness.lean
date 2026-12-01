@@ -51,6 +51,8 @@ Rellich theorem.
   inequality `‖D^{k+1} u‖ ≤ ε ‖D^{k+2} u‖ + C ‖u‖_{Lᵖ}`.
 * `TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator`: absorption of the
   lower-order terms in an estimate of the top derivative.
+* `TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_one_le_of_isCompactOperator`: the same
+  absorption at second order, for an estimate that holds only for some functions.
 
 ## References
 
@@ -241,5 +243,45 @@ theorem exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator {k : ℕ
   have h := hle u
   rw [ContinuousLinearMap.coe_coe, hval] at h
   nlinarith [norm_nonneg (T u), norm_nonneg (value (k + 1) u), mul_nonneg hA hC]
+
+/-- **Absorbing lower-order terms in a second-order estimate for some functions.** Suppose that
+forgetting the highest weak derivative `W^{2,p}(Ω) → W^{1,p}(Ω)` is compact. For every `C₀` there
+is `D` such that every `u ∈ W^{2,p}(Ω)` and `a ≥ 0` with
+`‖D²u‖ ≤ C₀ (a + ‖∇u‖_{Lᵖ} + ‖u‖_{Lᵖ})` satisfy `‖u‖_{W^{2,p}} ≤ D (a + ‖u‖_{Lᵖ})`. Unlike
+`TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator`, the estimate need
+only hold for the functions in question, such as solutions with zero boundary values, with `a` the
+norm of the right-hand side. The proof is Ehrling's inequality
+`‖u‖_{W^{1,p}} ≤ ε ‖D²u‖ + C₁ ‖u‖_{Lᵖ}` with `4 max C₀ 0 ε ≤ 1`. -/
+theorem exists_norm_le_of_norm_iteratedGradient_one_le_of_isCompactOperator
+    (hK : IsCompactOperator (lowerOrderL (mu := mu) (Omega := Omega) (p := p) 1)) (C₀ : ℝ) :
+    ∃ D, 0 ≤ D ∧ ∀ (u : Wkp mu Omega p 2) (a : ℝ), 0 ≤ a →
+      ‖iteratedGradient 1 u‖ ≤ C₀ * (a + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) →
+      ‖u‖ ≤ D * (a + ‖value 2 u‖) := by
+  set C := max C₀ 0
+  have hC : 0 ≤ C := le_max_right _ _
+  obtain ⟨C₁, hC₁, hE⟩ := exists_norm_lowerOrder_le_of_isCompactOperator hK
+    (by positivity : (0 : ℝ) < (4 * (C + 1))⁻¹)
+  refine ⟨4 * C + 8 * C * C₁ + C₁, by positivity, fun u a ha h => ?_⟩
+  have h1 := h.trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0) (by positivity))
+  have hgrad : C * ‖iteratedGradient 0 (lowerOrder 1 u)‖ ≤ C * ‖lowerOrder 1 u‖ :=
+    mul_le_mul_of_nonneg_left (norm_iteratedGradient_le 0 _) hC
+  have hval : ‖value 2 u‖ ≤ ‖lowerOrder 1 u‖ := by
+    rw [value_succ]
+    exact norm_value_le 1 _
+  have hlo : C * ‖lowerOrder 1 u‖ ≤
+      C * (4 * (C + 1))⁻¹ * ‖iteratedGradient 1 u‖ + C * C₁ * ‖value 2 u‖ := by
+    linarith [mul_le_mul_of_nonneg_left (hE u) hC]
+  have hε : C * (4 * (C + 1))⁻¹ * ‖iteratedGradient 1 u‖ ≤ 1 / 4 * ‖iteratedGradient 1 u‖ := by
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    rw [mul_inv_le_iff₀ (by positivity)]
+    linarith
+  have hε1 : (4 * (C + 1))⁻¹ * ‖iteratedGradient 1 u‖ ≤ ‖iteratedGradient 1 u‖ :=
+    mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (by linarith))
+  -- `‖D²u‖ ≤ 2 C a + 4 C C₁ ‖u‖_{Lᵖ}`, after absorbing the lower-order part.
+  have hD : ‖iteratedGradient 1 u‖ ≤ 2 * C * a + 4 * C * C₁ * ‖value 2 u‖ := by
+    linarith [mul_le_mul_of_nonneg_left hval hC]
+  have := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  linarith [hE u, mul_nonneg (mul_nonneg hC hC₁) ha, mul_nonneg hC (norm_nonneg (value 2 u)),
+    mul_nonneg hC₁ ha]
 
 end TauCeti.Wkp
