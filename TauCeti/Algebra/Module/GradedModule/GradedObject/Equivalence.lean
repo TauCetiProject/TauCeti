@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Module.GradedModule.GradedObject
 # Internal gradings and graded objects
 
 The category `InternalGradedModule` of modules with an `InternalGrading` is equivalent to
-Mathlib’s `GradedObject` category via `InternalGrading.toGradedObjectEquivalence`.
+Mathlib’s `GradedObject` category via `InternalGradedModule.toGradedObjectEquivalence`.
 The functors use the object comparisons from `InternalGrading.toGradedObject` and
 `InternalGrading.ofGradedObjectToGradedObjectIso`.
 -/
@@ -49,14 +49,24 @@ instance : Category (InternalGradedModule.{u, v, w} R ι) where
   id _ := ⟨LinearMap.id, fun _ _ hx ↦ hx⟩
   comp f g := ⟨g.hom.comp f.hom, fun i _ hx ↦ g.map_mem i (f.map_mem i hx)⟩
 
-end InternalGradedModule
+/-- The identity of an internally graded module acts by the identity linear map. -/
+@[simp] theorem id_hom (X : InternalGradedModule.{u, v, w} R ι) :
+    (𝟙 X : X ⟶ X).hom = LinearMap.id := (rfl)
 
-namespace InternalGrading
+/-- Composition of internally graded morphisms composes their underlying linear maps. -/
+@[simp] theorem comp_hom {X Y Z : InternalGradedModule.{u, v, w} R ι}
+    (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom.comp f.hom := (rfl)
 
-variable (R : Type u) [Ring R] (ι : Type w) [DecidableEq ι]
+/-- Internally graded morphisms are determined by their underlying linear maps. -/
+@[ext] theorem hom_ext {X Y : InternalGradedModule.{u, v, w} R ι}
+    {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g := Hom.ext h
+
+open InternalGrading
+
+variable (R ι)
 
 /-- Take homogeneous pieces and restrict degree-preserving maps to them. -/
-def toGradedObjectFunctor :
+abbrev toGradedObjectFunctor :
     InternalGradedModule.{u, v, w} R ι ⥤ GradedObject ι (ModuleCat.{v} R) where
   obj X := X.grading.toGradedObject
   map f i := ModuleCat.ofHom (f.hom.restrict fun _ hx ↦ f.map_mem i hx)
@@ -67,6 +77,12 @@ def toGradedObjectFunctor :
 @[simp] theorem toGradedObjectFunctor_obj (X : InternalGradedModule.{u, v, w} R ι) :
     (toGradedObjectFunctor R ι).obj X = X.grading.toGradedObject := (rfl)
 
+/-- On degree `i`, the forward functor restricts the linear map to the `i`th piece. -/
+@[simp] theorem toGradedObjectFunctor_map
+    {X Y : InternalGradedModule.{u, v, w} R ι} (f : X ⟶ Y) (i : ι) :
+    (toGradedObjectFunctor R ι).map f i =
+      ModuleCat.ofHom (f.hom.restrict fun _ hx ↦ f.map_mem i hx) := (rfl)
+
 /-- Bundle the external direct sum of `X` with its canonical internal grading. -/
 noncomputable abbrev _root_.CategoryTheory.GradedObject.toInternalGradedModule
     {R : Type u} [Ring R] {ι : Type w} [DecidableEq ι]
@@ -75,115 +91,97 @@ noncomputable abbrev _root_.CategoryTheory.GradedObject.toInternalGradedModule
   ⟨ModuleCat.of R (⨁ i : ι, X i), ofGradedObject R X⟩
 
 /-- Take the external direct sum with its canonical internal grading. -/
-noncomputable def ofGradedObjectFunctor :
+noncomputable abbrev ofGradedObjectFunctor :
     GradedObject ι (ModuleCat.{max v w} R) ⥤ InternalGradedModule.{u, max v w, w} R ι where
   obj X := X.toInternalGradedModule
   map {X} {Y} f :=
     ⟨DirectSum.lmap fun i ↦ (f i).hom, by
       intro i x hx
-      have hx' : x ∈ (ofGradedObject R X).piece i := hx
-      rw [ofGradedObject_piece] at hx'
-      obtain ⟨y, rfl⟩ := hx'
-      have hy : DirectSum.lmap (fun j ↦ (f j).hom) (DirectSum.lof R ι (fun j ↦ X j) i y) ∈
-          gradedObjectPiece R Y i :=
-        ⟨f i y, (DirectSum.lmap_lof (fun j ↦ (f j).hom) i y).symm⟩
-      exact (ofGradedObject_piece R Y i).symm ▸ hy⟩
-  map_id _ := InternalGradedModule.Hom.ext DirectSum.lmap_id
-  map_comp f g :=
-    InternalGradedModule.Hom.ext (DirectSum.lmap_comp (fun i ↦ (f i).hom) (fun i ↦ (g i).hom))
+      obtain ⟨y, rfl⟩ := (mem_ofGradedObject_piece_iff R X).1 hx
+      rw [DirectSum.lmap_lof]
+      exact lof_mem_ofGradedObject_piece R Y i (f i y)⟩
+  map_id _ := hom_ext DirectSum.lmap_id
+  map_comp f g := hom_ext (DirectSum.lmap_comp (fun i ↦ (f i).hom) (fun i ↦ (g i).hom))
 
 /-- The object part of `ofGradedObjectFunctor` is the canonically graded direct sum. -/
-@[simp] theorem ofGradedObjectFunctor_obj (X : GradedObject ι (ModuleCat.{max v w} R)) :
+@[simp] theorem _root_.CategoryTheory.GradedObject.ofGradedObjectFunctor_obj
+    (X : GradedObject ι (ModuleCat.{max v w} R)) :
     (ofGradedObjectFunctor R ι).obj X = X.toInternalGradedModule := (rfl)
 
-end InternalGrading
+/-- The sum functor acts on morphisms by the direct sum of their component maps. -/
+@[simp] theorem ofGradedObjectFunctor_map_hom {X Y : GradedObject ι (ModuleCat.{max v w} R)}
+    (f : X ⟶ Y) : ((ofGradedObjectFunctor R ι).map f).hom =
+      DirectSum.lmap fun i ↦ (f i).hom := (rfl)
 
-open InternalGrading in
+variable {R ι} in
 /-- Recomposition identifies the external sum of the homogeneous pieces with the original
 internally graded module. -/
-noncomputable def InternalGradedModule.recomposeIso
-    {R : Type u} [Ring R] {ι : Type w} [DecidableEq ι]
+noncomputable def recomposeIso
     (X : InternalGradedModule.{u, max v w, w} R ι) :
     X.grading.toGradedObject.toInternalGradedModule ≅ X :=
   let e := DirectSum.decomposeLinearEquiv X.grading.piece
   { hom := ⟨e.symm.toLinearMap, by
       intro i x hx
-      have hx' : x ∈ (ofGradedObject R X.grading.toGradedObject).piece i := hx
-      rw [ofGradedObject_piece] at hx'
-      obtain ⟨y, rfl⟩ := hx'
-      have he : e.symm (DirectSum.lof R ι (fun j ↦ X.grading.piece j) i y) = y :=
-        DirectSum.decomposeLinearEquiv_symm_lof X.grading.piece i y
-      exact he ▸ y.property⟩
+      obtain ⟨y, rfl⟩ := (mem_ofGradedObject_piece_iff R X.grading.toGradedObject).1 hx
+      dsimp only [e]
+      rw [LinearEquiv.coe_coe, DirectSum.decomposeLinearEquiv_symm_lof]
+      exact y.property⟩
     inv := ⟨e.toLinearMap, by
       intro i x hx
-      have he : e x = DirectSum.lof R ι (fun j ↦ X.grading.piece j) i ⟨x, hx⟩ :=
-        DirectSum.decomposeLinearEquiv_apply_coe X.grading.piece i ⟨x, hx⟩
-      have hm : e x ∈ gradedObjectPiece R X.grading.toGradedObject i := ⟨⟨x, hx⟩, he.symm⟩
-      exact (ofGradedObject_piece R X.grading.toGradedObject i).symm ▸ hm⟩
-    hom_inv_id := InternalGradedModule.Hom.ext (LinearMap.ext e.apply_symm_apply)
-    inv_hom_id := InternalGradedModule.Hom.ext (LinearMap.ext e.symm_apply_apply) }
+      dsimp only [e]
+      rw [LinearEquiv.coe_coe, DirectSum.decomposeLinearEquiv_apply_coe
+        X.grading.piece i ⟨x, hx⟩]
+      exact lof_mem_ofGradedObject_piece R X.grading.toGradedObject i ⟨x, hx⟩⟩
+    hom_inv_id := hom_ext (LinearMap.ext e.apply_symm_apply)
+    inv_hom_id := hom_ext (LinearMap.ext e.symm_apply_apply) }
 
+variable {R ι} in
 /-- The underlying linear map of `recomposeIso` is recomposition in the internal direct sum. -/
-@[simp] theorem InternalGradedModule.recomposeIso_hom
-    {R : Type u} [Ring R] {ι : Type w} [DecidableEq ι]
+@[simp] theorem recomposeIso_hom
     (X : InternalGradedModule.{u, max v w, w} R ι) :
     X.recomposeIso.hom.hom =
       (DirectSum.decomposeLinearEquiv X.grading.piece).symm.toLinearMap := by rfl
 
-namespace InternalGrading
-
-variable (R : Type u) [Ring R] (ι : Type w) [DecidableEq ι]
-
-/-- Recomposition is natural for degree-preserving linear maps. -/
-private noncomputable def toGradedObjectFunctorCompIso :
-    toGradedObjectFunctor R ι ⋙ ofGradedObjectFunctor R ι ≅ 𝟭 _ :=
-  NatIso.ofComponents InternalGradedModule.recomposeIso (by
-    intro X Y f
-    apply InternalGradedModule.Hom.ext
-    apply DirectSum.linearMap_ext R
-    intro i
-    apply LinearMap.ext
-    intro x
-    let φ (j : ι) : X.grading.piece j →ₗ[R] Y.grading.piece j :=
-      f.hom.restrict fun _ hx ↦ f.map_mem j hx
-    suffices h :
-        (DirectSum.decomposeLinearEquiv Y.grading.piece).symm
-          (DirectSum.lmap φ (DirectSum.lof R ι (fun j ↦ X.grading.piece j) i x)) =
-          f.hom ((DirectSum.decomposeLinearEquiv X.grading.piece).symm
-            (DirectSum.lof R ι (fun j ↦ X.grading.piece j) i x)) from h
-    calc
-      _ = (DirectSum.decomposeLinearEquiv Y.grading.piece).symm
-          (DirectSum.lof R ι (fun j ↦ Y.grading.piece j) i (φ i x)) :=
-        congrArg _ (DirectSum.lmap_lof φ i x)
-      _ = (φ i x : Y.toModuleCat) :=
-        DirectSum.decomposeLinearEquiv_symm_lof Y.grading.piece i (φ i x)
-      _ = f.hom (x : X.grading.piece i).val := rfl
-      _ = _ := congrArg f.hom
-        (DirectSum.decomposeLinearEquiv_symm_lof X.grading.piece i x).symm)
-
-/-- The canonical inclusions into the external sum are natural in the graded object. -/
-private noncomputable def ofGradedObjectFunctorCompIso :
-    𝟭 _ ≅ ofGradedObjectFunctor R ι ⋙ toGradedObjectFunctor R ι :=
-  NatIso.ofComponents (fun X ↦ (ofGradedObjectToGradedObjectIso R X).symm) (by
-    intro X Y f
-    apply GradedObject.hom_ext
-    intro i
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    apply Subtype.ext
-    suffices h :
-        ((ofGradedObjectToGradedObjectIso R Y).inv i (f i x) : ⨁ j : ι, Y j) =
-          DirectSum.lmap (fun j ↦ (f j).hom) ((ofGradedObjectToGradedObjectIso R X).inv i x) from h
-    rw [ofGradedObjectToGradedObjectIso_inv_apply R Y i (f i x),
-      ofGradedObjectToGradedObjectIso_inv_apply R X i x, DirectSum.lmap_lof])
+variable {R ι} in
+/-- The inverse of `recomposeIso` decomposes an element into its homogeneous pieces. -/
+@[simp] theorem recomposeIso_inv (X : InternalGradedModule.{u, max v w, w} R ι) :
+    X.recomposeIso.inv.hom = (DirectSum.decomposeLinearEquiv X.grading.piece).toLinearMap := (rfl)
 
 /-- Degreewise restriction and external direct sum give an equivalence when the module universe
 contains the index universe, so the external sum stays in that universe. -/
-noncomputable def toGradedObjectEquivalence :
-    InternalGradedModule.{u, max v w, w} R ι ≌ GradedObject ι (ModuleCat.{max v w} R) :=
-  CategoryTheory.Equivalence.mk _ _ (toGradedObjectFunctorCompIso R ι).symm
-    (ofGradedObjectFunctorCompIso R ι).symm
+noncomputable abbrev toGradedObjectEquivalence :
+    InternalGradedModule.{u, max v w, w} R ι ≌ GradedObject ι (ModuleCat.{max v w} R) where
+  functor := toGradedObjectFunctor R ι
+  inverse := ofGradedObjectFunctor R ι
+  unitIso := (NatIso.ofComponents recomposeIso (by
+    intro X Y f
+    refine hom_ext (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ ?_)
+    simp only [comp_hom, Functor.comp_map, Functor.id_map, recomposeIso_hom,
+      LinearMap.comp_apply, LinearEquiv.coe_coe, ModuleCat.hom_ofHom]
+    rw [DirectSum.lmap_lof (fun j ↦ f.hom.restrict fun _ hx ↦ f.map_mem j hx) i x,
+      DirectSum.decomposeLinearEquiv_symm_lof, DirectSum.decomposeLinearEquiv_symm_lof,
+      LinearMap.coe_restrict_apply])).symm
+  counitIso := (NatIso.ofComponents (fun X ↦ (ofGradedObjectToGradedObjectIso R X).symm) (by
+    intro X Y f
+    apply GradedObject.hom_ext
+    intro i
+    ext x
+    apply Subtype.ext
+    simp only [GradedObject.categoryOfGradedObjects_comp, Functor.id_map, Functor.comp_map,
+      Iso.symm_hom, ModuleCat.comp_apply]
+    rw [ModuleCat.ofHom_apply, LinearMap.coe_restrict_apply,
+      ofGradedObjectToGradedObjectIso_inv_apply, ofGradedObjectToGradedObjectIso_inv_apply,
+      DirectSum.lmap_lof])).symm
+  functor_unitIso_comp X := by
+    let e := ofGradedObjectToGradedObjectIso R X.grading.toGradedObject
+    have h : (toGradedObjectFunctor R ι).map X.recomposeIso.inv = e.inv := by
+      refine GradedObject.hom_ext _ _ fun i ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+      apply Subtype.ext
+      rw [toGradedObjectFunctor_map]
+      simp only [ModuleCat.hom_ofHom, LinearMap.coe_restrict_apply, recomposeIso_inv,
+        LinearEquiv.coe_coe]
+      rw [DirectSum.decomposeLinearEquiv_apply_coe, ofGradedObjectToGradedObjectIso_inv_apply]
+    exact (congrArg (· ≫ e.hom) h).trans e.inv_hom_id
 
 /-- The forward functor of `toGradedObjectEquivalence` takes homogeneous pieces. -/
 @[simp] theorem toGradedObjectEquivalence_functor :
@@ -193,6 +191,16 @@ noncomputable def toGradedObjectEquivalence :
 @[simp] theorem toGradedObjectEquivalence_inverse :
     (toGradedObjectEquivalence.{u, v, w} R ι).inverse = ofGradedObjectFunctor R ι := (rfl)
 
-end InternalGrading
+/-- The unit of the equivalence decomposes a module into its homogeneous pieces. -/
+@[simp] theorem toGradedObjectEquivalence_unitIso_app
+    (X : InternalGradedModule.{u, max v w, w} R ι) :
+    (toGradedObjectEquivalence R ι).unitIso.app X = X.recomposeIso.symm := (rfl)
+
+/-- The counit of the equivalence recovers the original graded object degreewise. -/
+@[simp] theorem _root_.CategoryTheory.GradedObject.toGradedObjectEquivalence_counitIso_app
+    (X : GradedObject ι (ModuleCat.{max v w} R)) :
+    (toGradedObjectEquivalence R ι).counitIso.app X = ofGradedObjectToGradedObjectIso R X := (rfl)
+
+end InternalGradedModule
 
 end TauCeti
