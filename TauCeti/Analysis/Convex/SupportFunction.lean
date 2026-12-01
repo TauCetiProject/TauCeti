@@ -23,14 +23,17 @@ whenever each functional `B x` is continuous; it is subadditive and positively h
 does not see the difference between `C` and its convex hull, nor, when each functional `B · y` is
 continuous, its closed convex hull (`TauCeti.supportFunction_closure_convexHull`).
 
-On a real Hilbert space with the inner product pairing, the Fenchel–Moreau theorem identifies the
-conjugate of `σ_C` with the indicator of the closed convex hull of `C`
-(`TauCeti.fenchelConjugate_supportFunction`). Hence the support function determines the closed
-convex hull: a point lies in `closure (convexHull ℝ C)` exactly when `⟪x, y⟫ ≤ σ_C y` for every
-`y` (`TauCeti.mem_closure_convexHull_iff_forall_inner_le_supportFunction`), and two sets have the
+When `E` is locally convex, `B` represents every continuous linear functional on `E` and each
+functional `B · y` is continuous, the Fenchel–Moreau theorem identifies the conjugate of `σ_C`
+with the indicator of the closed convex hull of `C`
+(`TauCeti.fenchelConjugate_flip_supportFunction`). Hence the support function determines the
+closed convex hull: a point lies in `closure (convexHull ℝ C)` exactly when `B x y ≤ σ_C y` for
+every `y` (`TauCeti.mem_closure_convexHull_iff_forall_le_supportFunction`), and two sets have the
 same support function exactly when their closed convex hulls agree
-(`TauCeti.supportFunction_eq_supportFunction_iff`). Under the conventions of `EReal` both
-identities hold for empty `C`, where `σ_C = ⊥` and its conjugate is `⊤`.
+(`TauCeti.supportFunction_eq_supportFunction_iff`). The inner product pairing of a real Hilbert
+space satisfies these hypotheses (`TauCeti.fenchelConjugate_supportFunction`,
+`TauCeti.mem_closure_convexHull_iff_forall_inner_le_supportFunction`). Under the conventions of
+`EReal` both identities hold for empty `C`, where `σ_C = ⊥` and its conjugate is `⊤`.
 
 ## Main declarations
 
@@ -39,11 +42,13 @@ identities hold for empty `C`, where `σ_C = ⊥` and its conjugate is `⊤`.
 * `TauCeti.supportFunction_add_le` and `TauCeti.supportFunction_smul`: sublinearity.
 * `TauCeti.convex_epigraph_supportFunction` and `TauCeti.lowerSemicontinuous_supportFunction`.
 * `TauCeti.supportFunction_closure_convexHull`: `σ` of the closed convex hull of `C` is `σ_C`.
-* `TauCeti.fenchelConjugate_supportFunction`: on a Hilbert space, `σ_C⋆` is the indicator of the
-  closed convex hull of `C`.
-* `TauCeti.mem_closure_convexHull_iff_forall_inner_le_supportFunction` and
+* `TauCeti.fenchelConjugate_flip_supportFunction`: for a pairing representing the continuous
+  dual, `σ_C⋆` is the indicator of the closed convex hull of `C`;
+  `TauCeti.fenchelConjugate_supportFunction` is the Hilbert space case.
+* `TauCeti.mem_closure_convexHull_iff_forall_le_supportFunction` and
   `TauCeti.supportFunction_eq_supportFunction_iff`: the support function determines the closed
-  convex hull.
+  convex hull; `TauCeti.mem_closure_convexHull_iff_forall_inner_le_supportFunction` is the
+  Hilbert space case of the former.
 
 ## References
 
@@ -186,6 +191,49 @@ theorem supportFunction_closure_convexHull [TopologicalSpace E]
 
 end Pairing
 
+section DualPairing
+
+variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [AddCommGroup F] [Module ℝ F]
+  {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ}
+
+/-- **Support–indicator duality**: for a pairing `B` that represents every continuous linear
+functional on the locally convex space `E` and makes every functional `B · y` continuous, the
+conjugate of the support function of `C` is the indicator of the closed convex hull of `C`. -/
+theorem fenchelConjugate_flip_supportFunction (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x)
+    (hBc : ∀ y, Continuous fun x ↦ B x y) (C : Set E) :
+    fenchelConjugate B.flip (supportFunction B C) =
+      constraintIndicator (closure (convexHull ℝ C)) := by
+  rw [← supportFunction_closure_convexHull B hBc, ← fenchelConjugate_constraintIndicator]
+  exact fenchelConjugate_flip_fenchelConjugate_eq hB
+    (convex_epigraph_constraintIndicator (convex_convexHull ℝ C).closure)
+    (lowerSemicontinuous_constraintIndicator isClosed_closure) (constraintIndicator_ne_bot _)
+
+/-- For a pairing `B` that represents every continuous linear functional on the locally convex
+space `E` and makes every functional `B · y` continuous, a point lies in the closed convex hull of
+`C` exactly when it satisfies every inequality `B x y ≤ σ_C y`. -/
+theorem mem_closure_convexHull_iff_forall_le_supportFunction
+    (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x) (hBc : ∀ y, Continuous fun x ↦ B x y)
+    {C : Set E} {x : E} :
+    x ∈ closure (convexHull ℝ C) ↔ ∀ y, (B x y : EReal) ≤ supportFunction B C y := by
+  rw [← constraintIndicator_nonpos_iff, ← fenchelConjugate_flip_supportFunction hB hBc,
+    fenchelConjugate_le_iff]
+  simp only [LinearMap.flip_apply, EReal.sub_nonpos]
+
+/-- For a pairing `B` that represents every continuous linear functional on the locally convex
+space `E` and makes every functional `B · y` continuous, two sets have the same support function
+exactly when they have the same closed convex hull. -/
+theorem supportFunction_eq_supportFunction_iff (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x)
+    (hBc : ∀ y, Continuous fun x ↦ B x y) {C D : Set E} :
+    supportFunction B C = supportFunction B D ↔
+      closure (convexHull ℝ C) = closure (convexHull ℝ D) := by
+  refine ⟨fun h ↦ constraintIndicator_injective ?_, fun h ↦ ?_⟩
+  · rw [← fenchelConjugate_flip_supportFunction hB hBc, h,
+      fenchelConjugate_flip_supportFunction hB hBc]
+  · rw [← supportFunction_closure_convexHull B hBc, h, supportFunction_closure_convexHull B hBc]
+
+end DualPairing
+
 section Hilbert
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -196,35 +244,27 @@ private theorem continuous_innerₗ_apply (y : H) : Continuous fun x ↦ inner�
 
 variable [CompleteSpace H]
 
-/-- **Support–indicator duality**: on a real Hilbert space, the conjugate of the support function
+/-- By the Fréchet–Riesz theorem, the inner product pairing represents every continuous linear
+functional. -/
+private theorem exists_innerₗ_eq (ℓ : H →L[ℝ] ℝ) : ∃ y, ∀ x, innerₗ H x y = ℓ x :=
+  ⟨(InnerProductSpace.toDual ℝ H).symm ℓ, fun x ↦ by
+    rw [innerₗ_apply_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]⟩
+
+/-- **Support–indicator duality** on a real Hilbert space: the conjugate of the support function
 of `C` is the indicator of the closed convex hull of `C`. -/
 @[simp]
 theorem fenchelConjugate_supportFunction (C : Set H) :
     fenchelConjugate (innerₗ H) (supportFunction (innerₗ H) C) =
       constraintIndicator (closure (convexHull ℝ C)) := by
-  rw [← supportFunction_closure_convexHull (innerₗ H) continuous_innerₗ_apply,
-    ← fenchelConjugate_constraintIndicator]
-  exact fenchelConjugate_innerₗ_fenchelConjugate_innerₗ
-    (convex_epigraph_constraintIndicator (convex_convexHull ℝ C).closure)
-    (lowerSemicontinuous_constraintIndicator isClosed_closure) (constraintIndicator_ne_bot _)
+  rw [← fenchelConjugate_flip_supportFunction exists_innerₗ_eq continuous_innerₗ_apply,
+    flip_innerₗ]
 
 /-- On a real Hilbert space, a point lies in the closed convex hull of `C` exactly when it satisfies
 every inequality `⟪x, y⟫ ≤ σ_C y`. -/
 theorem mem_closure_convexHull_iff_forall_inner_le_supportFunction {C : Set H} {x : H} :
     x ∈ closure (convexHull ℝ C) ↔ ∀ y, (⟪x, y⟫ : EReal) ≤ supportFunction (innerₗ H) C y := by
-  rw [← constraintIndicator_nonpos_iff, ← fenchelConjugate_supportFunction, fenchelConjugate_le_iff]
-  refine forall_congr' fun y ↦ ?_
-  rw [innerₗ_apply_apply, real_inner_comm, EReal.sub_nonpos]
-
-/-- On a real Hilbert space, two sets have the same support function exactly when they have the
-same closed convex hull. -/
-theorem supportFunction_eq_supportFunction_iff {C D : Set H} :
-    supportFunction (innerₗ H) C = supportFunction (innerₗ H) D ↔
-      closure (convexHull ℝ C) = closure (convexHull ℝ D) := by
-  refine ⟨fun h ↦ constraintIndicator_injective ?_, fun h ↦ ?_⟩
-  · rw [← fenchelConjugate_supportFunction, h, fenchelConjugate_supportFunction]
-  · rw [← supportFunction_closure_convexHull (innerₗ H) continuous_innerₗ_apply, h,
-      supportFunction_closure_convexHull (innerₗ H) continuous_innerₗ_apply]
+  simpa only [innerₗ_apply_apply] using
+    mem_closure_convexHull_iff_forall_le_supportFunction exists_innerₗ_eq continuous_innerₗ_apply
 
 end Hilbert
 
