@@ -265,7 +265,7 @@ theorem isIso_homologyMap_of_isIso_spectralSequence_page_of_exhaustive
       (isZero_homology_cokernel_arrow_of_exhaustive G hG (hGex m hm₀ hm₁)
         fun j hj ↦ hGb m hm₀ hm₁ j (hi.trans hj))
   isIso_homologyMap_app_top_of_isIso_abutment α n <|
-    isIso_hom_app_abutment_of_hasConvergenceBounds (spectralObjectMap α)
+    isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α)
       (.of_isZero (hbot n le_rfl (by lia)) (hbot (n + 1) (by lia) le_rfl)
         (htop (n - 1) le_rfl (by lia)) (htop n (by lia) le_rfl))
       (.of_isZero (hbot' n le_rfl (by lia)) (hbot' (n + 1) (by lia) le_rfl)

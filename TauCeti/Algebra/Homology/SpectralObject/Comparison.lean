@@ -28,7 +28,7 @@ one on every later page, so it gives an isomorphism on the abutment.
 ## Main results
 
 * `CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment`: the comparison theorem on `E∞`.
-* `CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment_of_hasConvergenceBounds`: the
+* `CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment_of_isIso_page`: the
   comparison theorem on a page, under convergence bounds.
 
 ## References
@@ -89,7 +89,7 @@ theorem isIso_hom_app_abutment {a b n : ℤ}
 `a` and `b` is needed; endpoint vanishing gives such bounds by `HasConvergenceBounds.of_isZero`).
 If the induced morphism of spectral sequences is an isomorphism on every object of some page
 `r ≥ 2`, then `φ` is an isomorphism on the abutments `H^n(⊥ ≤ ⊤)`. -/
-theorem isIso_hom_app_abutment_of_hasConvergenceBounds {a b n : ℤ}
+theorem isIso_hom_app_abutment_of_isIso_page {a b n : ℤ}
     (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a b)
     (r : ℤ) (hr : 2 ≤ r)
     (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological φ).hom r hr).f pq)) :

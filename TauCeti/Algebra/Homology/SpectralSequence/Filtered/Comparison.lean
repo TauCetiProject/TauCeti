@@ -93,7 +93,7 @@ theorem isIso_spectralObjectMap_hom_app_abutment_of_isIso_spectralSequence_page
     ((F i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hFb ▸ hF hi)) m)
   have htop' (m i : ℤ) (hi : b ≤ i) := isZero_spectralObject_H_top G hG i m
     ((G i).isZero_homology_cokernel_of_eq_top (top_le_iff.mp (hGb ▸ hG hi)) m)
-  isIso_hom_app_abutment_of_hasConvergenceBounds (spectralObjectMap α)
+  isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α)
     (.of_isZero (hbot n) (hbot (n + 1)) (htop (n - 1)) (htop n))
     (.of_isZero (hbot' n) (hbot' (n + 1)) (htop' (n - 1)) (htop' n)) r hr h
 
