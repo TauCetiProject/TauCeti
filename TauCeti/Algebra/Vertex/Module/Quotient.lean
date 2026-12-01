@@ -195,15 +195,23 @@ theorem quotientLift_comp_quotientProjection (p : Submodule R M) (hB : B.IsStabl
   ext x
   simp only [Hom.comp_apply, quotientProjection_apply, quotientLift_mkQ]
 
+/-- Morphisms from a quotient agree if their compositions with the projection agree. -/
+@[ext high]
+theorem quotient_hom_ext (p : Submodule R M) (hB : B.IsStable p)
+    {g h : Hom (B.quotient p hB) C}
+    (H : g.comp (B.quotientProjection p hB) = h.comp (B.quotientProjection p hB)) : g = h := by
+  apply Hom.toLinearMap_injective
+  apply p.linearMap_qext
+  simpa only [Hom.toLinearMap_comp, toLinearMap_quotientProjection] using
+    congrArg Hom.toLinearMap H
+
 /-- A morphism vanishing on the stable subspace has a unique quotient factorization. -/
-theorem existsUnique_quotientLift (p : Submodule R M) (hB : B.IsStable p)
+theorem existsUnique_comp_quotientProjection_eq (p : Submodule R M) (hB : B.IsStable p)
     (f : Hom B C) (hf : p ≤ LinearMap.ker f.toLinearMap) :
     ∃! g : Hom (B.quotient p hB) C, g.comp (B.quotientProjection p hB) = f := by
   refine ⟨quotientLift p hB f hf, quotientLift_comp_quotientProjection p hB f hf, ?_⟩
   intro g hg
-  ext q
-  obtain ⟨x, rfl⟩ := p.mkQ_surjective q
-  have hx := DFunLike.congr_fun hg x
-  simpa only [Hom.comp_apply, quotientProjection_apply, quotientLift_mkQ] using hx
+  apply quotient_hom_ext p hB
+  rw [hg, quotientLift_comp_quotientProjection]
 
 end TauCeti.FormalVertexAxioms.WeakModule
