@@ -43,6 +43,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   unit exactly when its diagonal is.
 * `TauCeti.isUnit_diagonal_snoc_one_iff`: `diagonal (1, …, 1, x)` is a unit exactly when `x` is.
 * `TauCeti.diagonal_vec2_one_mul_eq_one`: `diag(1, a) diag(1, b) = 1` when `a b = 1`.
+* `TauCeti.isUnit_diagonal_intCast_units`: the diagonal matrix `diag(s)` of a sign vector
+  `s : n → ℤˣ` is a unit over any ring.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
@@ -129,6 +131,12 @@ theorem diagonal_vec2_one_mul_eq_one {R : Type*} [Semiring R] {a b : R} (h : a *
   congr 1
   ext i
   fin_cases i <;> simp [h]
+
+/-- **A diagonal matrix of signs is invertible**: for a sign vector `s : n → ℤˣ`, the diagonal
+matrix `diag(s)` over any ring is invertible, as each `s i` is. -/
+theorem isUnit_diagonal_intCast_units {R : Type*} [Ring R] (s : n → ℤˣ) :
+    IsUnit (diagonal fun i ↦ ((s i : ℤ) : R)) :=
+  isUnit_diagonal_iff.2 (Pi.isUnit_iff.2 fun i ↦ (s i).isUnit.map (Int.castRingHom R))
 
 /-- Conjugating a `2 × 2` matrix by `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and
 its lower left entry by `c`. -/

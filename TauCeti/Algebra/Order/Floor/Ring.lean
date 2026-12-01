@@ -11,7 +11,10 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Card
 
 import Mathlib.Basic.Finite.Prod
-import Mathlib.Data.Set.Finite.Range
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Floor.Abs
+import TauCeti.Data.Int.Interval
 
 /-!
 # Floors and decompositions into intervals
@@ -20,24 +23,33 @@ A point of `[0, n)` in an ordered ring with a floor operation is the sum of an i
 `Fin n` and a remainder in `[0, 1)`. This describes, for example, time along one of the
 finitely many edges in a polygonal boundary parametrization. In the same way, a `1`-periodic
 function is determined by its values on `[0, 1)`: it takes the same value at `t` and at the
-fractional part of `t`. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed
-interval `[a, b]` with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only
-finitely many points `q` of a closed interval have `N q` an integer.
+fractional part of `t`, and a function constant on each interval `[i - 1, i]` with `i : ℤ` is
+constant. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed interval `[a, b]`
+with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only finitely many points
+`q` of a closed interval have `N q` an integer.
 
 For a step `δ > 0` in a linearly ordered field with an integer floor, the multiples of `δ` cut
 the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every point `x` lies in the
 interval indexed by `⌊x / δ⌋`, and an interval meeting `[-R, R]` has its index between
 `⌈-R / δ⌉ - 1` and `⌊R / δ⌋`. Two points with no multiple of `δ` between them lie in the same
 interval, and an open interval of length `L` contains at most `⌈L / δ⌉₊` multiples of `δ`.
-Rounding up to the multiples of `δ` moves a point by less than `δ`, and on a finite index type
-only finitely many rounded families have entries in `[-R, R]`.
+A point `x` that is not a multiple of `δ` lies strictly inside its interval, `x / δ` is then not
+an integer, so `⌈x / δ⌉ = ⌊x / δ⌋ + 1`, and shifting `x` by `δ d` with `d : ℤ` keeps it off the
+multiples of `δ` and moves its index by `d`. Rounding up to the multiples of `δ` moves a point by
+less than `δ`. For inputs in `[-R, R]`,
+the grid uses only multiples indexed by the integers in `[-⌈R / δ⌉₊, ⌈R / δ⌉₊]`, an
+interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`.
 
 ## Main results
 
+* `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
+  off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
   a remainder in `[0, 1)`.
 * `Function.Periodic.apply_fract`: a `1`-periodic function takes the same value at `t` and at
   its fractional part `Int.fract t`.
+* `TauCeti.apply_eq_apply_zero_of_forall_mem_Icc_intCast_sub_one`: a function constant on every
+  interval `[i - 1, i]` with `i : ℤ` is constant.
 * `Int.fract_sub_eq_sub_iff`, `Int.fract_sub_eq_sub_add_one_iff`: the fractional part of
   `a - b` is `fract a - fract b` exactly when `fract b ≤ fract a`, and `fract a - fract b + 1`
   exactly when `fract a < fract b`.
@@ -53,10 +65,14 @@ only finitely many rounded families have entries in `[-R, R]`.
   `[a, b]` with `N q` an integer form a finite set.
 * `TauCeti.fract_inv_two`: `{1/2} = 1/2`.
 * `TauCeti.mem_Icc_mul_floor_div`: `x ∈ [δ ⌊x / δ⌋, δ (⌊x / δ⌋ + 1)]`.
+* `TauCeti.mem_Ioo_mul_floor_div`: for `x ∉ δ ℤ`, `x ∈ (δ ⌊x / δ⌋, δ (⌊x / δ⌋ + 1))`.
+* `TauCeti.ceil_div_eq_floor_div_add_one`: for `x ∉ δ ℤ`, `⌈x / δ⌉ = ⌊x / δ⌋ + 1`.
+* `TauCeti.floor_add_mul_intCast_div`: `⌊(x + δ d) / δ⌋ = ⌊x / δ⌋ + d` for `δ ≠ 0` and `d : ℤ`.
 * `TauCeti.mem_Icc_ceil_floor_of_mem_Icc`: if `x ∈ [δ m, δ (m + 1)]` and `|x| ≤ R`, then
   `m ∈ [⌈-R / δ⌉ - 1, ⌊R / δ⌋]`.
-* `TauCeti.exists_finset_forall_exists_le_lt_add`: finitely many families round up, by less
-  than `δ` in each entry, every family with entries in `[-R, R]`.
+* `TauCeti.exists_finset_forall_exists_le_lt_add`: at most `(2 * ⌈R / δ⌉₊ + 1) ^ Nat.card κ`
+  families suffice to round up every family on `κ` with entries in `[-R, R]`, by less than
+  `δ` per entry.
 * `TauCeti.floor_div_eq_of_forall_intCast_mul_notMem_uIcc`: if no multiple of `δ > 0` lies
   between `a` and `b`, then `⌊a / δ⌋ = ⌊b / δ⌋`.
 * `TauCeti.encard_setOf_intCast_mul_mem_Ioo_le`: an open interval of length `L` contains at most
@@ -70,6 +86,12 @@ only finitely many rounded families have entries in `[-R, R]`.
 public section
 
 namespace TauCeti
+
+/-- Shifting an element `c` that is not an integer multiple of `p` by `p d`, with `d : ℤ`, gives
+again an element that is not an integer multiple of `p`. -/
+theorem add_mul_intCast_ne {R : Type*} [CommRing R] {c p : R} (hc : ∀ k : ℤ, c ≠ p * k) (d : ℤ) :
+    ∀ k : ℤ, c + p * d ≠ p * k :=
+  fun k h ↦ hc (k - d) (by push_cast; linear_combination h)
 
 /-- A point of `[0, n)` is an index in `Fin n` plus a remainder in `[0, 1)`. -/
 theorem exists_eq_natCast_add_of_mem_Ico {R : Type*} [Ring R] [LinearOrder R]
@@ -197,6 +219,29 @@ theorem finite_setOf_mem_Icc_natCast_mul_eq_intCast {R : Type*} [Ring R] [Linear
   · rw [← Int.ceil_intCast (R := R) m, ← hm]
     exact Int.ceil_mono (mul_le_mul_of_nonneg_left hb hN'.le)
 
+/-- A function constant on every interval `[i - 1, i]` with `i : ℤ` is constant: since the
+intervals overlap at the integers and cover the line, it takes the same value everywhere as at
+`0`. -/
+theorem apply_eq_apply_zero_of_forall_mem_Icc_intCast_sub_one {R β : Type*} [Ring R]
+    [LinearOrder R] [IsStrictOrderedRing R] [FloorRing R] {f : R → β}
+    (h : ∀ (i : ℤ), ∀ x ∈ Set.Icc ((i : R) - 1) i, f x = f ((i : R) - 1)) (x : R) :
+    f x = f 0 := by
+  -- `f` takes the value `f 0` at every integer, by induction in both directions.
+  have hint (i : ℤ) : f i = f 0 := by
+    induction i using Int.induction_on with
+    | zero => simp
+    | succ i ih =>
+      have hi := h (i + 1) ((i + 1 : ℤ) : R) ⟨sub_le_self _ zero_le_one, le_rfl⟩
+      push_cast at hi ih ⊢
+      rw [hi, add_sub_cancel_right, ih]
+    | pred i ih =>
+      have hi := h (-i) ((-i : ℤ) : R) ⟨sub_le_self _ zero_le_one, le_rfl⟩
+      push_cast at hi ih ⊢
+      rw [← hi, ih]
+  -- `x` lies in the interval `[⌈x⌉ - 1, ⌈x⌉]`.
+  rw [h ⌈x⌉ x ⟨sub_le_iff_le_add.2 (Int.ceil_lt_add_one x).le, Int.le_ceil x⟩, ← Int.cast_one,
+    ← Int.cast_sub, hint]
+
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K] {δ : K}
 
 /-- The fractional part of `1/2` is `1/2`. -/
@@ -213,6 +258,27 @@ theorem mem_Icc_mul_floor_div (hδ : 0 < δ) (x : K) :
     exact Int.floor_le _
   · rw [mul_comm, ← div_le_iff₀ hδ]
     exact (Int.lt_floor_add_one _).le
+
+/-- For a step `δ > 0`, a point `x` that is not an integer multiple of `δ` lies strictly between
+`δ ⌊x / δ⌋` and `δ (⌊x / δ⌋ + 1)`. -/
+theorem mem_Ioo_mul_floor_div (hδ : 0 < δ) {x : K} (hx : ∀ k : ℤ, x ≠ δ * k) :
+    x ∈ Set.Ioo (δ * ⌊x / δ⌋) (δ * (⌊x / δ⌋ + 1)) := by
+  have h := mem_Icc_mul_floor_div hδ x
+  exact ⟨h.1.lt_of_ne (hx _).symm, h.2.lt_of_ne (by exact_mod_cast hx (⌊x / δ⌋ + 1))⟩
+
+omit [IsStrictOrderedRing K] in
+/-- For a point `x` that is not an integer multiple of `δ`, `x / δ` is not an integer, so its
+ceiling is its floor plus one. -/
+theorem ceil_div_eq_floor_div_add_one (hδ : δ ≠ 0) {x : K} (hx : ∀ k : ℤ, x ≠ δ * k) :
+    ⌈x / δ⌉ = ⌊x / δ⌋ + 1 := by
+  rw [Int.ceil_eq_floor_add_one_iff_notMem]
+  rintro ⟨k, hk⟩
+  exact hx k (by rw [hk, mul_div_cancel₀ _ hδ])
+
+/-- Shifting `x` by `δ d`, with `δ ≠ 0` and `d : ℤ`, shifts the index `⌊x / δ⌋` by `d`. -/
+theorem floor_add_mul_intCast_div (hδ : δ ≠ 0) (x : K) (d : ℤ) :
+    ⌊(x + δ * d) / δ⌋ = ⌊x / δ⌋ + d := by
+  rw [add_div, mul_div_cancel_left₀ _ hδ, Int.floor_add_intCast]
 
 /-- For a step `δ > 0`, an interval `[δ m, δ (m + 1)]` that meets `[-R, R]` has its index `m`
 in the finite range `[⌈-R / δ⌉ - 1, ⌊R / δ⌋]`. -/
@@ -266,24 +332,33 @@ theorem encard_setOf_intCast_mul_mem_Ioo_le (hδ : 0 < δ) (c L : K) :
 
 /-- **Rounding up to a grid.** For a step `δ > 0` and a bound `R`, finitely many families on a
 finite index type round up every family `a` with entries in `[-R, R]`: some `c` among them has
-`a k ≤ c k < a k + δ` for every `k`. The families are those with entries `δ m`,
-`m ∈ [⌈-R / δ⌉, ⌈R / δ⌉]`, and `c k = δ ⌈a k / δ⌉`. -/
+`a k ≤ c k < a k + δ` for every `k`. There are at most `(2 * m + 1) ^ Nat.card κ` families,
+where `m = ⌈R / δ⌉₊`, by using multiples `δ z` with `z ∈ [-m, m]`. -/
 theorem exists_finset_forall_exists_le_lt_add {κ : Type*} [Finite κ] (hδ : 0 < δ) (R : K) :
-    ∃ T : Finset (κ → K), ∀ a : κ → K, (∀ k, |a k| ≤ R) →
-      ∃ c ∈ T, ∀ k, a k ≤ c k ∧ c k < a k + δ := by
+    ∃ T : Finset (κ → K), T.card ≤ (2 * ⌈R / δ⌉₊ + 1) ^ Nat.card κ ∧
+      ∀ a : κ → K, (∀ k, |a k| ≤ R) → ∃ c ∈ T, ∀ k, a k ≤ c k ∧ c k < a k + δ := by
   classical
-  refine ⟨(Set.finite_range fun (g : κ → Set.Icc ⌈-R / δ⌉ ⌈R / δ⌉) k ↦ δ * (g k : ℤ)).toFinset,
-    fun a ha ↦ ⟨fun k ↦ δ * ⌈a k / δ⌉, ?_, fun k ↦ ⟨?_, ?_⟩⟩⟩
-  · -- rounding up preserves the bounds `-R ≤ a k ≤ R`
-    refine (Set.Finite.mem_toFinset _).2 ⟨fun k ↦ ⟨⌈a k / δ⌉, ?_, ?_⟩, rfl⟩ <;>
-      refine Int.ceil_mono (div_le_div_of_nonneg_right ?_ hδ.le)
-    exacts [(abs_le.1 (ha k)).1, (abs_le.1 (ha k)).2]
-  · dsimp only
-    rw [mul_comm, ← div_le_iff₀ hδ]
-    exact Int.le_ceil _
-  · dsimp only
-    rw [mul_comm, ← lt_div_iff₀ hδ, add_div, div_self hδ.ne']
-    exact Int.ceil_lt_add_one _
+  let inst := Fintype.ofFinite κ
+  let m := ⌈R / δ⌉₊
+  let I := Finset.Icc (-(m : ℤ)) (m : ℤ)
+  let round (g : κ → I) (k : κ) : K := (g k : ℤ) * δ
+  refine ⟨Finset.univ.image round, ?_, ?_⟩
+  · refine Finset.card_image_le.trans_eq ?_
+    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_coe, Int.card_Icc_neg_natCast_natCast,
+      Nat.card_eq_fintype_card]
+  · intro a ha
+    let g (k : κ) : I := ⟨⌈a k / δ⌉, Finset.mem_Icc.mpr (by
+      have hfloor := Int.natAbs_floor_le_natCeil_abs (-(a k / δ))
+      simp only [Int.floor_neg, Int.natAbs_neg, abs_neg, abs_div, abs_of_pos hδ] at hfloor
+      have hceil : ⌈|a k| / δ⌉₊ ≤ m :=
+        Nat.ceil_mono (div_le_div_of_nonneg_right (ha k) hδ.le)
+      have hbound := hfloor.trans hceil
+      omega)⟩
+    refine ⟨round g, Finset.mem_image_of_mem _ (Finset.mem_univ _), fun k ↦ ?_⟩
+    have hlo := Int.sub_floor_div_mul_nonneg (-a k) hδ
+    have hhi := Int.sub_floor_div_mul_lt (-a k) hδ
+    simp only [neg_div, Int.floor_neg, Int.cast_neg, neg_mul, neg_sub_neg] at hlo hhi
+    exact ⟨sub_nonneg.mp hlo, sub_lt_iff_lt_add'.mp hhi⟩
 
 /-- For `t > 0`, two nonnegative elements `a`, `b` of an ordered field with the same natural
 floor of `x * t` differ by less than `1 / t`: on the nonnegative half-line the cells of the grid of

@@ -359,7 +359,8 @@ theorem exists_eLpNorm_rieszTransform_le [Nontrivial E] {p : ℝ≥0∞} (hp : 1
   choose A hA using hA
   refine ⟨C * ∑ i, A i, fun v f ↦ ?_⟩
   have hi : ∀ i, eLpNorm (rieszTransform F (b i) f) p volume ≤ C * A i * eLpNorm f p volume :=
-    fun i ↦ hC (contDiffOn_rieszSymbol (b i)) (hA i) _ (coeFn_rieszSymbolLp (b i)) f
+    fun i ↦ hC ((contDiffOn_rieszSymbol (b i)).of_le (by exact_mod_cast le_top)) (hA i) _
+      (coeFn_rieszSymbolLp (b i)) f
   have hsum : ⇑(rieszTransform F v f) =ᵐ[volume]
       ∑ i, (⟪b i, v⟫ : ℂ) • ⇑(rieszTransform F (b i) f) := by
     have h : rieszTransform F v f = ∑ i, (⟪b i, v⟫ : ℂ) • rieszTransform F (b i) f := by
