@@ -832,8 +832,7 @@ theorem eq_classicalPoint_zero (x : spa (powerBoundedSubring K)) (v : closedPoly
     closedPolydisc_vle_weightedC_iff, classicalPoint_vle, evalAtHom_weightedC,
     evalAtHom_weightedC, vle_iff_norm_le_of_mem_spa x.property]
 
-/-- In dimension `0`, `closedPolydisc 0 K` has exactly one point, the classical point at
-`normSpaPoint K`. -/
+/-- In dimension `0`, `closedPolydisc 0 K` has at most one point. -/
 instance subsingleton_closedPolydisc_zero : Subsingleton (closedPolydisc 0 K) where
   allEq v w := by
     let x : spa (powerBoundedSubring K) := ⟨_, comap_weightedC_mem_spa v⟩
