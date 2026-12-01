@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.OddGluedBasis
-import Mathlib.Data.Matrix.Basis
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # The projection defect of an odd glued string
@@ -19,8 +17,9 @@ last coefficient modulo the level detects whether a projected lattice vector alr
 belongs to the lattice. This is the obstruction between the projected and intersected
 string lattices.
 
-This obstruction is used in `New.Grading.SpansLattice.odd_and_exists_place_of_notMem_latticeMinus`
-in [lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/UpperBound/Seesaw/StandardLines.lean).
+For the residue obstruction in the glued string lattice, see
+`New.Grading.SpansLattice.odd_and_exists_place_of_notMem_latticeMinus` in
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/UpperBound/Seesaw/StandardLines.lean).
 -/
 
 public section
@@ -38,6 +37,26 @@ def oddGluedStringProjection [Zero R] [One R] (r : ℕ) :
     | .inr (.inl (.inl _)) => 0
     | .inr (.inl (.inr i)) => if i = 0 then 1 else 0
     | _ => 1
+
+/-- The diagonal mask for string projection in the split layout. -/
+theorem oddGluedStringProjection_def [Zero R] [One R] (r : ℕ) :
+    oddGluedStringProjection (X := X) (R := R) r = diagonal fun
+      | .inr (.inl (.inl _)) => 0
+      | .inr (.inl (.inr i)) => if i = 0 then 1 else 0
+      | _ => 1 := by
+  rfl
+
+/-- A projection entry is `1` on the string diagonal and `0` elsewhere. -/
+@[simp]
+theorem oddGluedStringProjection_apply [Zero R] [One R] (r : ℕ)
+    (i j : SplitIndex r (X ⊕ Fin 2)) :
+    oddGluedStringProjection (R := R) r i j = if i = j then
+      match i with
+      | .inr (.inl (.inl _)) => 0
+      | .inr (.inl (.inr k)) => if k = 0 then 1 else 0
+      | _ => 1
+    else 0 := by
+  rw [oddGluedStringProjection_def, diagonal_apply]
 
 /-- In split coordinates, projection keeps the two outer blocks and the middle string
 coordinate and erases the entire definite block. -/
@@ -59,7 +78,8 @@ local notation "mid" => Sum.inr (Sum.inl (Sum.inr (0 : Fin 2)))
 local notation "last" => Sum.inr (Sum.inl (Sum.inr (1 : Fin 2)))
 
 /-- Expressing the string projection in the glued basis adds one off-diagonal entry:
-`(π * star π)⁻¹` in the middle-string row and last-definite column. -/
+`↑π⁻¹ * star (↑π⁻¹ : R)` in the middle-string row and last-definite column. -/
+@[simp]
 theorem oddGluedStringProjection_mul_oddGluedBasis [Semiring R] [StarMul R]
     (r : ℕ) (u : unitary R) (π : Rˣ) :
     oddGluedStringProjection r * oddGluedBasis (X := X) r u π =
@@ -101,14 +121,18 @@ theorem exists_oddGluedBasis_mulVec_eq_projection_iff_dvd [CommRing R] [StarMul 
   let M := oddGluedBasis (X := X) r u π
   let P : Matrix (SplitIndex r (X ⊕ Fin 2)) _ R := oddGluedStringProjection r
   let z : SplitIndex r (X ⊕ Fin 2) → R := fun i ↦ v i
+  have hsingle : Matrix.single (mid : SplitIndex r (X ⊕ Fin 2)) last d *ᵥ z =
+      Pi.single mid (d * v last) := by
+    simp only [single_mulVec_eq, ← Pi.single_smul', smul_eq_mul, mul_one, z]
   have hproj : P *ᵥ (M *ᵥ z) = M *ᵥ (P *ᵥ z + Pi.single mid (d * v last)) := by
-    rw [mulVec_mulVec, oddGluedStringProjection_mul_oddGluedBasis, ← mulVec_mulVec,
-      add_mulVec, single_mulVec_eq, ← Pi.single_smul']
-    simp [M, P, d, z]
-  have hM : Function.Injective (M.mulVec) := by
-    have hinv : M⁻¹ * M = 1 := Matrix.nonsing_inv_mul _ (isUnit_det_oddGluedBasis r u π)
-    intro x y he
-    simpa only [mulVec_mulVec, hinv, one_mulVec] using congrArg (M⁻¹ *ᵥ ·) he
+    calc
+      _ = (P * M) *ᵥ z := mulVec_mulVec z P M
+      _ = (M * (P + Matrix.single mid last d)) *ᵥ z :=
+        congrArg (· *ᵥ z) (oddGluedStringProjection_mul_oddGluedBasis r u π)
+      _ = _ := by rw [← mulVec_mulVec, add_mulVec, hsingle]
+  have hM : Function.Injective (M.mulVec) :=
+    Matrix.mulVec_injective_of_isUnit
+      ((Matrix.isUnit_iff_isUnit_det M).2 (isUnit_det_oddGluedBasis r u π))
   have hcoord (i : SplitIndex r (X ⊕ Fin 2)) : (P *ᵥ z) i ∈ O := by
     rcases i with _ | (_ | i) | _ <;> (try fin_cases i) <;> simp [P, z]
   rw [hproj]

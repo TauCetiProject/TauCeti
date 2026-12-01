@@ -50,14 +50,18 @@ theorem not_exists_oddGluedBasis_mulVec_eq_projection_iff_exists_residue_ne_zero
   refine (not_congr (exists_oddGluedBasis_mulVec_eq_projection_iff_dvd
     (O := (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring) r u π ha v)).trans ?_
   rw [FiniteAdeleRing.dvd_iff_forall_integralProj_dvd, not_forall]
+  have hres (w : HeightOneSpectrum (𝓞 E))
+      (hm : Ideal.span {FiniteAdeleRing.integralProj E w a} = IsLocalRing.maximalIdeal _) :
+      IsLocalRing.residue _ (FiniteAdeleRing.integralProj E w (v (.inr (.inl (.inr 1))))) = 0 ↔
+        FiniteAdeleRing.integralProj E w a ∣
+          FiniteAdeleRing.integralProj E w (v (.inr (.inl (.inr 1)))) := by
+    rw [IsLocalRing.residue_eq_zero_iff, ← hm, Ideal.mem_span_singleton]
   constructor
   · rintro ⟨w, hw⟩
     rcases hsq w with hu | hm
     · exact (hw hu.dvd).elim
-    · refine ⟨w, hm, ?_⟩
-      rwa [ne_eq, IsLocalRing.residue_eq_zero_iff, ← hm, Ideal.mem_span_singleton]
+    · exact ⟨w, hm, (not_congr (hres w hm)).2 hw⟩
   · rintro ⟨w, hm, hw⟩
-    refine ⟨w, ?_⟩
-    rwa [ne_eq, IsLocalRing.residue_eq_zero_iff, ← hm, Ideal.mem_span_singleton] at hw
+    exact ⟨w, (not_congr (hres w hm)).1 hw⟩
 
 end TauCeti
