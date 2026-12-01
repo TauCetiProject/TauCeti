@@ -8,8 +8,11 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Profinite
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 public import TauCeti.NumberTheory.Cyclotomic.Surjectivity
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import Mathlib.GroupTheory.QuotientGroup.Finite
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 
 /-!
 # Surjectivity of rational cyclotomic characters
@@ -23,9 +26,11 @@ The `p`-adic statements cover both `localCyclotomicCharacter` on the absolute Ga
 and Mathlib's `cyclotomicCharacter` on ring automorphisms of `AlgebraicClosure ℚ`.
 
 These statements concern the full rational absolute Galois group. They do not assert
-surjectivity over arbitrary number fields. Simultaneous realization of independently specified
-`p`-adic units at different primes is the profinite statement, since `(Additive zHat)ˣ` is the
-product of the groups `ℤ_[p]ˣ` (`TauCeti.zHat.unitsEquivPiPadicInt`).
+surjectivity over arbitrary number fields, though over any finite extension `E / ℚ` inside
+`AlgebraicClosure ℚ` the image of `E.fixingSubgroup` under `localCyclotomicCharacter p ℚ`
+has finite index in `ℤ_[p]ˣ` and is therefore infinite. Simultaneous realization of independently
+specified `p`-adic units at different primes is the profinite statement, since `(Additive zHat)ˣ`
+is the product of the groups `ℤ_[p]ˣ` (`TauCeti.zHat.unitsEquivPiPadicInt`).
 
 ## References
 
@@ -66,5 +71,29 @@ theorem surjective_profiniteCyclotomicCharacter_rat :
     Function.Surjective (profiniteCyclotomicCharacter ℚ) :=
   profiniteCyclotomicCharacter_surjective_of_irreducible fun n ↦
     Polynomial.cyclotomic.irreducible_rat n.pos
+
+/-- For a finite-degree intermediate field `E / ℚ` inside `AlgebraicClosure ℚ`, the image of
+`Gal(ℚᵃˡᵍ/E)` under the `p`-adic cyclotomic character has finite index in `ℤ_[p]ˣ`. -/
+theorem finiteIndex_map_localCyclotomicCharacter_fixingSubgroup (p : ℕ) [Fact p.Prime]
+    (E : IntermediateField ℚ (AlgebraicClosure ℚ)) [FiniteDimensional ℚ E] :
+    (E.fixingSubgroup.map (localCyclotomicCharacter p ℚ)).FiniteIndex := by
+  have : E.fixingSubgroup.FiniteIndex :=
+    ⟨E.finrank_eq_fixingSubgroup_index ▸ (Module.finrank_pos : 0 < Module.finrank ℚ E).ne'⟩
+  exact Subgroup.FiniteIndex.map_of_surjective E.fixingSubgroup
+    (surjective_localCyclotomicCharacter_rat p)
+
+/-- For a finite-degree intermediate field `E / ℚ` inside `AlgebraicClosure ℚ`, the image of
+`Gal(ℚᵃˡᵍ/E)` under the `p`-adic cyclotomic character is infinite. -/
+theorem infinite_map_localCyclotomicCharacter_fixingSubgroup (p : ℕ) [Fact p.Prime]
+    (E : IntermediateField ℚ (AlgebraicClosure ℚ)) [FiniteDimensional ℚ E] :
+    Infinite (E.fixingSubgroup.map (localCyclotomicCharacter p ℚ)) := by
+  have : (E.fixingSubgroup.map (localCyclotomicCharacter p ℚ)).FiniteIndex :=
+    finiteIndex_map_localCyclotomicCharacter_fixingSubgroup p E
+  have : Infinite ℤ_[p]ˣ :=
+    Infinite.of_injective (fun x : unitsPrincipal p 1 ↦ (x : ℤ_[p]ˣ)) Subtype.val_injective
+  rw [← not_finite_iff_infinite]
+  intro h
+  exact not_finite_iff_infinite.mpr (inferInstance : Infinite ℤ_[p]ˣ)
+    ((finite_iff_subgroup_quotient _).mpr ⟨h, inferInstance⟩)
 
 end TauCeti
