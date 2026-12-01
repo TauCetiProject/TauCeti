@@ -40,8 +40,8 @@ namespace TauCeti
 
 /-- Gluing two analytic functions along a vertical strip where they agree: if `Q` is analytic on
 `θ < re s < σ₂`, `G` is analytic on `α < re s`, and they agree on `max α θ < re s < σ₂` with
-`max α θ < σ₂`, then `Q` on `re s < σ₂` and `G` elsewhere define a function analytic on
-`θ < re s` that agrees with `G` on `max α θ < re s`. -/
+`max α θ < σ₂`, then there is a function analytic on `θ < re s` that agrees with `G` on
+`max α θ < re s`. -/
 theorem exists_analyticOnNhd_glue {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {Q G : ℂ → E} {α θ σ₂ : ℝ} (hασ : max α θ < σ₂)
     (hQ : ∀ s : ℂ, θ < s.re → s.re < σ₂ → AnalyticAt ℂ Q s)

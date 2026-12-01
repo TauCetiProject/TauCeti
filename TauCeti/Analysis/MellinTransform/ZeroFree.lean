@@ -54,10 +54,7 @@ namespace TauCeti
 `α < re s`, and dominated on the closed strip `σ₁ ≤ re s ≤ σ₂` by an integrable function `φ` of
 `im s` tending to `0` at infinity, where `α < σ₁ < σ₂`. If the Mellin inverse of `G` on the line
 `re s = σ₁` is `O(x^{-θ})` as `x → 0+`, then `G` continues holomorphically to `θ < re s`: some
-function analytic on `θ < re s` agrees with `G` on `max α θ < re s`.
-
-When `θ < σ₁` the continuation is, on `θ < re s < σ₂`, the Mellin transform of the Mellin inverse
-of `G`; when `σ₁ ≤ θ` it is `G` itself. -/
+function analytic on `θ < re s` agrees with `G` on `max α θ < re s`. -/
 theorem exists_analyticOnNhd_eqOn_of_mellinInv_isBigO {G : ℂ → ℂ} {φ : ℝ → ℝ}
     {α θ σ₁ σ₂ : ℝ} (hα : α < σ₁) (hσ : σ₁ < σ₂)
     (hG : ∀ s : ℂ, α < s.re → AnalyticAt ℂ G s)

@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.Meromorphic.ZeroFree
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.ZeroFree
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -58,18 +58,6 @@ private theorem norm_cexp_sq_le {s : ℂ} (hs : s.re ∈ Icc (2 : ℝ) 3) :
     simp [sq]
   rw [this]
   nlinarith [hs.1, hs.2]
-
-/-- The Gaussian profile `t ↦ exp (a - t²) K` is integrable and tends to `0` at infinity. -/
-private theorem integrable_and_tendsto_exp_sub_sq_mul (a K : ℝ) :
-    Integrable (fun t : ℝ ↦ Real.exp (a - t ^ 2) * K) ∧
-      Tendsto (fun t : ℝ ↦ Real.exp (a - t ^ 2) * K) (cocompact ℝ) (𝓝 0) := by
-  have he (t : ℝ) : Real.exp (a - t ^ 2) * K = Real.exp a * K * Real.exp (-1 * t ^ 2) := by
-    rw [neg_one_mul, Real.exp_sub, Real.exp_neg]
-    ring
-  simp_rw [he]
-  refine ⟨(integrable_exp_neg_mul_sq one_pos).const_mul _, ?_⟩
-  simpa using (tendsto_rpow_abs_mul_exp_neg_mul_sq_cocompact one_pos 0).const_mul
-    (Real.exp a * K)
 
 /-- **The continuation principle.** Let `L : ι → ℂ → ℂ` be a family each of whose members is
 meromorphic on `θ < re s` and analytic and nonzero on `1 < re s`, where `1/2 ≤ θ`. For each `η`
@@ -124,8 +112,11 @@ theorem zeroAbscissa_le_of_isBigO {ι : Type*} {L D H : ι → ℂ → ℂ} {J :
     (fun s hs ↦ div_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) (hH0 η s (hθ'θ s hs)))
       (hD0 η s (hθ'θ s hs)))
     (fun s hs ↦ by field_simp [hL0 η s hs]) ?_ ?_ ?_ ?_
-  · exact (integrable_and_tendsto_exp_sub_sq_mul _ K).1
-  · exact (integrable_and_tendsto_exp_sub_sq_mul _ K).2
+  · refine (((integrable_exp_neg_mul_sq one_pos).const_mul (Real.exp ((13 / 6) ^ 2))).mul_const
+      K).congr (Eventually.of_forall fun t ↦ ?_)
+    simp only [← Real.exp_add]
+    ring_nf
+  · simpa using (tendsto_exp_sub_mul_sq_cocompact one_pos _).mul_const K
   · intro s hs
     rw [mul_div_assoc, norm_mul]
     exact mul_le_mul (norm_cexp_sq_le hs) (hK s hs.1) (norm_nonneg _) (Real.exp_pos _).le
