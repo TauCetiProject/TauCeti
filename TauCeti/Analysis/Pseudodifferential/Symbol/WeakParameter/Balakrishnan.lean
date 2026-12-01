@@ -19,6 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Measurable
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 
 /-!
@@ -598,16 +599,14 @@ theorem coefficient_balakrishnanIntegral_normalizedResolvent_besselPotential
   have hw : 0 < w := by positivity
   obtain ⟨r, hr⟩ : ∃ r : NNReal, (r : ℝ) = w ^ (d / 2) := ⟨⟨_, by positivity⟩, rfl⟩
   have hr0 : 0 < r := by rw [← NNReal.coe_pos, hr]; positivity
-  have hmap (r : NNReal) : algebraMap NNReal (V →L[ℂ] V) r = (r : ℝ) • (1 : V →L[ℂ] V) := by
-    rw [Algebra.algebraMap_eq_smul_one, NNReal.smul_def]
   have hcoef : (Symbol.besselPotential d : Symbol n V V d).coefficient q =
       algebraMap NNReal (V →L[ℂ] V) r := by
-    rw [Symbol.coefficient_besselPotential, hmap, hr, Complex.coe_smul,
+    rw [Symbol.coefficient_besselPotential, algebraMap_nnreal_eq_smul_one, hr, Complex.coe_smul,
       ContinuousLinearMap.one_def]
   rw [coefficient_balakrishnanIntegral_normalizedResolvent hR hσ0 hσ1 h
-      (hcoef ▸ isStrictlyPositive_algebraMap hr0), hcoef, CFC.rpow_algebraMap, hmap,
+      (hcoef ▸ isStrictlyPositive_algebraMap hr0), hcoef, CFC.rpow_algebraMap_eq_smul_one,
     Symbol.coefficient_besselPotential]
-  simp only [NNReal.coe_rpow, hr, ← Real.rpow_mul hw.le, Complex.coe_smul,
+  simp only [hr, ← Real.rpow_mul hw.le, Complex.coe_smul,
     ContinuousLinearMap.one_def]
   congr 2
   ring
