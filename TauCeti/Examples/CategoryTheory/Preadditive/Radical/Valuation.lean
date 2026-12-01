@@ -71,7 +71,7 @@ nonzero element of square zero, over any ring `S` acting linearly on `FGModuleCa
 theorem irreducibleMorphismValuation_residueFG_self (hm : maximalIdeal R = .span {ε})
     (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     irreducibleMorphismValuation S (residueFG R) (FGModuleCat.of R R) = (1, 1) := by
-  have := TauCeti.isNoetherianRing_of_sq_eq_zero hm hε
+  have := TauCeti.IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
   have hS := isAlmostSplit_residueSequence hm hε hε₀
   refine irreducibleMorphismValuation_eq_one_one_of_forall_sub_smul_mem S (A := R)
     (f := (residueSequence hm hε).f) ?_ fun u _ => ?_
@@ -84,7 +84,7 @@ nonzero element of square zero, over any ring `S` acting linearly on `FGModuleCa
 theorem irreducibleMorphismValuation_self_residueFG (hm : maximalIdeal R = .span {ε})
     (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     irreducibleMorphismValuation S (FGModuleCat.of R R) (residueFG R) = (1, 1) := by
-  have := TauCeti.isNoetherianRing_of_sq_eq_zero hm hε
+  have := TauCeti.IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
   have hS := isAlmostSplit_residueSequence hm hε hε₀
   refine irreducibleMorphismValuation_eq_one_one_of_forall_sub_smul_mem S (A := R)
     (f := (residueSequence hm hε).g) ?_ fun u _ => ?_

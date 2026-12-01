@@ -100,7 +100,7 @@ theorem exists_eq_smul_residueSequence_f (hm : maximalIdeal R = .span {ε}) (hε
 /-- The residue sequence is short exact when the generator `ε` is nonzero. -/
 theorem shortExact_residueSequence (hm : maximalIdeal R = .span {ε})
     (hε : ε * ε = 0) (hε₀ : ε ≠ 0) : (residueSequence hm hε).ShortExact := by
-  have := isNoetherianRing_of_sq_eq_zero hm hε
+  have := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
   refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
   · rw [← ShortComplex.exact_map_iff_of_faithful _ (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)),
       ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
@@ -113,9 +113,9 @@ viewed as a Yoneda extension. Such a ring is Noetherian by
 `TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent`, which supplies the abelian structure. -/
 noncomputable def residueExtension (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0)
     (hε₀ : ε ≠ 0) :
-    letI := isNoetherianRing_of_sq_eq_zero hm hε
+    letI := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
     (ExactStructure.abelian (FGModuleCat.{u} R)).Extension (residueFG R) (residueFG R) :=
-  letI := isNoetherianRing_of_sq_eq_zero hm hε
+  letI := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
   ⟨_, (residueSequence hm hε).f, (residueSequence hm hε).g, (residueSequence hm hε).zero,
     (ExactStructure.abelian_conflation _).mpr (shortExact_residueSequence hm hε hε₀)⟩
 
@@ -123,14 +123,14 @@ noncomputable def residueExtension (hm : maximalIdeal R = .span {ε}) (hε : ε 
 @[simp]
 theorem residueExtension_shortComplex (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0)
     (hε₀ : ε ≠ 0) :
-    letI := isNoetherianRing_of_sq_eq_zero hm hε
+    letI := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
     (residueExtension hm hε hε₀).shortComplex = residueSequence hm hε :=
   (rfl)
 
 /-- The middle term of the residue extension is the ring itself. -/
 @[simp]
 theorem residueExtension_obj (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
-    letI := isNoetherianRing_of_sq_eq_zero hm hε
+    letI := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
     (residueExtension hm hε hε₀).obj = FGModuleCat.of R R :=
   congrArg ShortComplex.X₂ (residueExtension_shortComplex hm hε hε₀)
 
@@ -138,7 +138,7 @@ theorem residueExtension_obj (hm : maximalIdeal R = .span {ε}) (hε : ε * ε =
 `residueExtension_obj`. -/
 @[reassoc (attr := simp)]
 theorem residueExtension_f (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
-    letI := isNoetherianRing_of_sq_eq_zero hm hε
+    letI := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
     (residueExtension hm hε hε₀).f ≫ eqToHom (residueExtension_obj hm hε hε₀) =
       (residueSequence hm hε).f := by
   simp only [residueExtension]
@@ -148,7 +148,7 @@ theorem residueExtension_f (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0
 `residueExtension_obj`. -/
 @[reassoc (attr := simp)]
 theorem residueExtension_g (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
-    letI := isNoetherianRing_of_sq_eq_zero hm hε
+    letI := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
     eqToHom (residueExtension_obj hm hε hε₀).symm ≫ (residueExtension hm hε hε₀).g =
       (residueSequence hm hε).g := by
   simp only [residueExtension]
