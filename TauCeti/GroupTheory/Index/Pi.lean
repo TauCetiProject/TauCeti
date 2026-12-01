@@ -6,35 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-import TauCeti.Logic.Function.Extend
+import TauCeti.GroupTheory.QuotientGroup.Pi
 
 /-!
-# Index and coset spaces of product subgroups
+# Index of product subgroups
 
 For a family of subgroups `H : ∀ i, Subgroup (G i)` of a dependent family of groups `G : ι → Type*`
-and a set of coordinates `I : Set ι`, the coset space `(∀ i, G i) ⧸ Subgroup.pi I H` is equivalent
-via coordinate restriction to the product of local coset spaces `∀ i : I, G i.val ⧸ H i.val`
-(`Set.quotientPiEquiv`, with additive counterpart `Set.quotientAddPiEquiv`). For the reduction
+and a finite set of coordinates `I : Set ι`, if each `H i` (`i ∈ I`) has finite index then
+`Subgroup.pi I H` has finite index (`Subgroup.instFiniteIndexPi`). More precisely, for any
+`s : Finset ι`, the index of `Subgroup.pi s H` is the product `∏ i ∈ s, (H i).index` (with infinite
+index read as `0`, `Finset.subgroup_index_pi`), generalizing Mathlib's `Subgroup.index_pi` from
+constant to dependent families of groups and to arbitrary finite index subsets.
+
+For the underlying coordinate-restriction coset equivalence `Set.quotientPiEquiv`, see
+`TauCeti/GroupTheory/QuotientGroup/Pi.lean`. For the reduction
 `Subgroup.pi Set.univ H = Subgroup.pi I H` when `H i = ⊤` outside `I`, see
-`Set.subgroup_pi_univ_eq_pi` in `TauCeti/Algebra/Group/Subgroup/Pi.lean`.
-
-When `I` is finite and each `H i` (`i ∈ I`) has finite index, `Subgroup.pi I H` has finite index
-(`Subgroup.instFiniteIndexPi`). More precisely, for any `s : Finset ι`, the index of
-`Subgroup.pi s H` is the product `∏ i ∈ s, (H i).index` (with infinite index read as `0`,
-`Finset.subgroup_index_pi`), generalizing Mathlib's `Subgroup.index_pi` from constant to dependent
-families of groups and to arbitrary finite index subsets.
-
-## Main definitions
-
-* `Set.quotientPiEquiv`, `Set.quotientAddPiEquiv`: coordinate-restriction equivalence
-  `((∀ i, G i) ⧸ Subgroup.pi I H) ≃ ∀ i : I, G i.val ⧸ H i.val` for any `I : Set ι`.
+`TauCeti/Algebra/Group/Subgroup/Pi.lean`.
 
 ## Main results
 
 * `Subgroup.instFiniteIndexPi`, `AddSubgroup.instFiniteIndexPi`: `Subgroup.pi I H` has finite index
   whenever `I` is finite and `H i` has finite index for each `i ∈ I`.
-* `Set.quotientPiEquiv_mk`, `Set.quotientAddPiEquiv_mk`: evaluating the coset equivalence on a
-  representative `g` gives `fun i ↦ (g i.val : G i.val ⧸ H i.val)`.
 * `Finset.subgroup_index_pi`, `Finset.addSubgroup_index_pi`: for `s : Finset ι`,
   `(Subgroup.pi (s : Set ι) H).index = ∏ i ∈ s, (H i).index`.
 * `TauCeti.subgroup_index_pi_univ`, `TauCeti.addSubgroup_index_pi_univ`: for `[Fintype ι]`,
@@ -45,8 +37,7 @@ families of groups and to arbitrary finite index subsets.
 `TauCeti.subgroup_index_pi_univ` is adapted from `New.Seesaw.index_pi_univ` in
 `grh/src/Lib/General/Groups/IndexOfProduct.lean`
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Groups/IndexOfProduct.lean)
-of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to a coset equivalence over
-an arbitrary coordinate set `I : Set ι` (`Set.quotientPiEquiv`) and to arbitrary `s : Finset ι`
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary `s : Finset ι`
 (`Finset.subgroup_index_pi`, without `[Fintype ι]`), paired with `@[to_additive]`.
 -/
 
@@ -70,36 +61,6 @@ instance instFiniteIndexPi (I : Set ι) [Finite I] (H : ∀ i, Subgroup (G i))
   exact finiteIndex_iInf fun i ↦ inferInstance
 
 end Subgroup
-
-namespace Set
-
-/-- Coordinate-restriction equivalence between cosets of `Subgroup.pi I H` in `∀ i, G i` and the
-product of local coset spaces `∀ i : I, G i.val ⧸ H i.val`. -/
-@[to_additive quotientAddPiEquiv
-/-- Coordinate-restriction equivalence between cosets of `AddSubgroup.pi I H` in `∀ i, G i` and
-the product of local coset spaces `∀ i : I, G i.val ⧸ H i.val`. -/]
-noncomputable def quotientPiEquiv (I : Set ι) (H : ∀ i, Subgroup (G i)) :
-    ((∀ i, G i) ⧸ Subgroup.pi I H) ≃ ∀ i : I, G i.val ⧸ H i.val :=
-  let f : (∀ i, G i) → ∀ i : I, G i.val ⧸ H i.val := fun g i ↦ (g i.val : G i.val ⧸ H i.val)
-  (Quotient.congrRight (r := QuotientGroup.leftRel (Subgroup.pi I H)) (r' := Setoid.ker f)
-    fun a b ↦ by
-      rw [Setoid.ker_def, QuotientGroup.leftRel_apply, funext_iff]
-      exact ⟨fun h i ↦ QuotientGroup.eq.mpr (h i.val i.property),
-        fun h i hi ↦ QuotientGroup.eq.mp (h ⟨i, hi⟩)⟩).trans
-    (Setoid.quotientKerEquivOfSurjective f
-      ((Function.Surjective.piMap fun _ : I ↦ QuotientGroup.mk_surjective).comp
-        (Subtype.coe_injective.surjective_pi_comp_right (1 : ∀ i, G i)) : Function.Surjective f))
-
-/-- Evaluating `Set.quotientPiEquiv` on the coset of `g` restricts `g` coordinatewise to the
-local cosets. -/
-@[to_additive (attr := simp) quotientAddPiEquiv_mk
-/-- Evaluating `Set.quotientAddPiEquiv` on the coset of `g` restricts `g` coordinatewise to the
-local cosets. -/]
-theorem quotientPiEquiv_mk (I : Set ι) (H : ∀ i, Subgroup (G i)) (g : ∀ i, G i) (i : I) :
-    quotientPiEquiv I H (g : (∀ j, G j) ⧸ Subgroup.pi I H) i = (g i.val : G i.val ⧸ H i.val) := by
-  rfl
-
-end Set
 
 /-- The index of a product subgroup `Subgroup.pi (s : Set ι) H` constrained on a finite set `s` of
 coordinates is the product `∏ i ∈ s, (H i).index` (with infinite index read as `0`). -/
