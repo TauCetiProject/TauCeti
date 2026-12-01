@@ -25,13 +25,13 @@ Let `W` be a compact Hausdorff manifold with boundary, modelled on the half-spac
 with a one-form `α` whose exterior derivative is nondegenerate, and let `Z` be its Liouville field,
 `ι_Z dα = α`, pointing outward along `∂W`. This is an abstract Liouville domain, not a subset of
 a given ambient manifold. Its **completion** `W ∪ ([0, ∞) × ∂W)` attaches the cylindrical end
-along the boundary, with the form `eᵗ β` on `ℝ × ∂W` for a one-form `β` on `∂W`. This file
-constructs it: a smooth manifold `M = TauCeti.IsOutwardPointingField.liouvilleCompletion`, a
-one-form `θ = TauCeti.IsOutwardPointingField.liouvilleCompletionForm` on `M` and a smooth map
+along the boundary, with the form `eᵗ β` on `ℝ × ∂W` for the restriction `β = α|_{∂W}` of `α` to
+the boundary. This file constructs it: a smooth manifold
+`M = TauCeti.IsOutwardPointingField.liouvilleCompletion`, a one-form
+`θ = TauCeti.IsOutwardPointingField.liouvilleCompletionForm` on `M` and a smooth map
 `j = TauCeti.IsOutwardPointingField.liouvilleCompletionMap : W → M`, a closed embedding, that is a
-local diffeomorphism on the interior of `W` and pulls `θ` back to `α` there, such that the image of
-`W` is a Liouville domain in `M` with completion `M` in the sense of
-`TauCeti.IsLiouvilleCompletion`.
+local diffeomorphism on the interior of `W` and pulls `θ` back to `α`, such that the image of `W`
+is a Liouville domain in `M` with completion `M` in the sense of `TauCeti.IsLiouvilleCompletion`.
 
 The construction glues the interior of `W` and the cylinder `ℝ × ∂W` along the backward flow
 collar `Φ (t, s) = φ_t (s)`, `t < 0`, of `Z`
@@ -52,6 +52,13 @@ collar `Φ (t, s) = φ_t (s)`, `t < 0`, of `Z`
   for which the identity of the interior is a diffeomorphism
   (`Diffeomorph.chartedSpaceCompDiffeomorph`).
 
+The form `β` the gluing produces is `e · Φ (-1, ·)^* α`, read off the collar. It is the restriction
+of `α` to the boundary
+(`TauCeti.IsOutwardPointingField.liouvilleCompletionBoundaryForm_eq_mpullback`). Indeed `j` pulls
+`θ` back to `α` on all of `W`, because both are smooth and agree on the dense interior
+(`TauCeti.IsOutwardPointingField.mpullback_liouvilleCompletionMap`), and on the boundary `j` is the
+slice `s ↦ (0, s)` of the end, which pulls `eᵗ β` back to `β`.
+
 The map `j` sends an interior point to itself and a boundary point `s` to the point `(0, s)` of the
 cylinder. Its image is the complement of the open end `(0, ∞) × ∂W`. It is continuous, and smooth,
 at a boundary point because, read through the forward flow-out `(s, u) ↦ φ_{-u} (s)` of the
@@ -68,7 +75,8 @@ embedding into the Hausdorff gluing (`TauCeti.IsOutwardPointingField.t2Space_glu
 * `TauCeti.IsOutwardPointingField.liouvilleCompletionMap`: the inclusion of `W`.
 * `TauCeti.IsOutwardPointingField.liouvilleCompletionEnd`: the inclusion of the cylindrical end
   `ℝ × ∂W`.
-* `TauCeti.IsOutwardPointingField.liouvilleCompletionBoundaryForm`: the one-form `β` on `∂W`.
+* `TauCeti.IsOutwardPointingField.liouvilleCompletionBoundaryForm`: the one-form `β = α|_{∂W}` on
+  `∂W`.
 
 ## Main results
 
@@ -80,10 +88,14 @@ embedding into the Hausdorff gluing (`TauCeti.IsOutwardPointingField.t2Space_glu
 * `TauCeti.IsOutwardPointingField.isLocalDiffeomorph_liouvilleCompletionMap_comp_subtypeVal`,
   `TauCeti.IsOutwardPointingField.mpullback_liouvilleCompletionMap_comp_subtypeVal`: on the
   interior of `W`, it is a local diffeomorphism pulling the Liouville form back to `α`.
+* `TauCeti.IsOutwardPointingField.mpullback_liouvilleCompletionMap`: it pulls the Liouville form
+  back to `α` on all of `W`.
 * `TauCeti.IsOutwardPointingField.isOpenEmbedding_liouvilleCompletionEnd`,
   `TauCeti.IsOutwardPointingField.isLocalDiffeomorph_liouvilleCompletionEnd`,
   `TauCeti.IsOutwardPointingField.mpullback_liouvilleCompletionEnd`: the cylindrical end is an open
   embedded local diffeomorphism, on which the Liouville form is `eᵗ β`.
+* `TauCeti.IsOutwardPointingField.liouvilleCompletionBoundaryForm_eq_mpullback`: `β` is the
+  restriction `α|_{∂W}`, so the Liouville form on the end is `eᵗ α|_{∂W}`.
 * `TauCeti.IsOutwardPointingField.liouvilleCompletionMap_boundary`,
   `TauCeti.IsOutwardPointingField.liouvilleCompletionMap_forwardIntegralCurve`,
   `TauCeti.IsOutwardPointingField.range_liouvilleCompletionMap`: the inclusion of `W` sends a
@@ -535,7 +547,8 @@ private noncomputable def completionCollar :
 /-- **The boundary form of the completion** of a Liouville domain with boundary: the one-form `β`
 on `∂W` such that the backward Liouville flow collar of the boundary pulls `α` back to `eᵗ β`. The
 Liouville form of the completion is `eᵗ β` on its cylindrical end
-(`TauCeti.IsOutwardPointingField.mpullback_liouvilleCompletionEnd`). -/
+(`TauCeti.IsOutwardPointingField.mpullback_liouvilleCompletionEnd`), and `β` is the restriction
+`α|_{∂W}` (`TauCeti.IsOutwardPointingField.liouvilleCompletionBoundaryForm_eq_mpullback`). -/
 noncomputable def IsOutwardPointingField.liouvilleCompletionBoundaryForm :
     SmoothForm (𝓡 n) ((𝓡∂ (n + 1)).boundary W) ℝ 1 :=
   (exists_liouvilleCollar hZ hZα).choose_spec.choose
@@ -755,6 +768,42 @@ theorem IsOutwardPointingField.range_liouvilleCompletionMap :
       (hZ.liouvilleCompletionEnd hZα '' (Prod.fst ⁻¹' Ioi 0))ᶜ :=
   range_collarGlueMap (completionCollar_spec hZ hZα).1
 
+/-- **The inclusion of `W` into its completion pulls the Liouville form back to `α`**, on all of
+`W`, boundary included. -/
+@[simp]
+theorem IsOutwardPointingField.mpullback_liouvilleCompletionMap :
+    SmoothForm.mpullback (hZ.liouvilleCompletionMap hZα) (hZ.contMDiff_liouvilleCompletionMap hZα)
+      (hZ.liouvilleCompletionForm hZα) = α := by
+  -- Both are smooth forms, so it suffices that they agree on the dense interior, where the
+  -- inclusion of the interior has invertible differential.
+  refine SmoothBundleForm.eq_of_forall_mem_dense
+    ((𝓡∂ (n + 1)).dense_interior (M := W) (n := ∞) (by simp)) fun x hx ↦ ?_
+  have hval := (𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (M := W) (n := ∞)
+  refine (mpullback_apply_eq_mpullback_apply_iff (x := (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior W))
+    (hval.isInvertible_mfderiv (by simp) _).surjective).1 ?_
+  rw [SmoothForm.coe_mpullback, ← mpullback_comp_at ((hval.contMDiff.mdifferentiable (by simp)) _)
+    ((hZ.contMDiff_liouvilleCompletionMap hZα).mdifferentiable (by simp) _)]
+  exact congrFun (hZ.mpullback_liouvilleCompletionMap_comp_subtypeVal hZα) _
+
+/-- **The boundary form of the completion is the restriction of `α` to the boundary**: the
+Liouville form of the completion is `eᵗ α|_{∂W}` on its cylindrical end. -/
+@[simp]
+theorem IsOutwardPointingField.liouvilleCompletionBoundaryForm_eq_mpullback :
+    hZ.liouvilleCompletionBoundaryForm hZα =
+      SmoothForm.mpullback Subtype.val (isSmoothEmbedding_subtypeVal_boundary W).contMDiff α := by
+  -- A boundary point `s` goes to the point `(0, s)` of the end, and the slice at height `0` pulls
+  -- `eᵗ β` back to `β`.
+  have hcomp : hZ.liouvilleCompletionMap hZα ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary W → W) =
+      hZ.liouvilleCompletionEnd hZα ∘ Prod.mk 0 :=
+    funext (hZ.liouvilleCompletionMap_boundary hZα)
+  have hend := congrArg (SmoothForm.mpullback (Prod.mk (0 : ℝ))
+    (contMDiff_const.prodMk contMDiff_id)) (hZ.mpullback_liouvilleCompletionEnd hZα)
+  rw [SmoothForm.mpullback_prodMk_symplectization, Real.exp_zero, one_smul] at hend
+  have hW := congrArg (SmoothForm.mpullback Subtype.val
+    (isSmoothEmbedding_subtypeVal_boundary W).contMDiff) (hZ.mpullback_liouvilleCompletionMap hZα)
+  rw [← hend, ← hW]
+  exact SmoothForm.mpullback_mpullback_of_comp_eq _ _ _ _ hcomp.symm _
+
 end Completion
 
 /-- **The completion of a Liouville domain with boundary.** Let `W` be a compact Hausdorff manifold
@@ -770,8 +819,8 @@ and a map `j : W → M` such that
 
 The completion `TauCeti.IsOutwardPointingField.liouvilleCompletion` with its Liouville form and
 the inclusion of `W` is such a triple: `M` is `W ∪ ([0, ∞) × ∂W)`, glued along the backward
-Liouville flow collar of the boundary, and on the cylinder `ℝ × ∂W` the form `θ` is `eᵗ β` for a
-one-form `β` on `∂W`. -/
+Liouville flow collar of the boundary, and on the cylinder `ℝ × ∂W` the form `θ` is `eᵗ β` for the
+restriction `β = α|_{∂W}` of `α` to the boundary. -/
 theorem IsOutwardPointingField.exists_isLiouvilleCompletion
     [Nonempty ((𝓡∂ (n + 1)).boundary W)] (hZ : IsOutwardPointingField Z)
     (hα : SmoothTwoForm.IsNondegenerate (mextDerivₗ (𝓡∂ (n + 1)) 1 α))
