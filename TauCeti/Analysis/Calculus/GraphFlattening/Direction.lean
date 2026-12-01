@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.MetricSpace.Holder
@@ -34,8 +35,9 @@ splitting `E = ℝ × ν^⊥` used by `TauCeti.graphFlattening`.
 This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.contDiff_shearAlong`), its derivative is `id + Dγ(y) ν`
 (`TauCeti.hasFDerivAt_shearAlong`), of norm at most `1 + ‖Dγ(y)‖` when `‖ν‖ ≤ 1`
-(`TauCeti.norm_fderiv_shearAlong_le`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
-along `ν`, this derivative is a transvection, of Jacobian determinant one
+(`TauCeti.norm_fderiv_shearAlong_le`), and on a complete inner product space so is its adjoint
+(`TauCeti.norm_adjoint_fderiv_shearAlong_apply_le`). When `Dγ(y) ν = 0`, for instance when `γ` is
+invariant along `ν`, this derivative is a transvection, of Jacobian determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
 and invariant along `ν`). The derivative is Lipschitz with the constant of `Dγ`
 (`TauCeti.lipschitzWith_fderiv_shearAlong`), which makes the shear a `C^{1,1}` chart when `γ` is
@@ -405,5 +407,20 @@ theorem norm_fderiv_fderiv_comp_shearAlong_le (hν : ‖ν‖ ≤ 1) {w : E → 
     gcongr
 
 end Derivative
+
+section Adjoint
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {γ : E → ℝ} {ν : E}
+
+/-- The adjoint of the derivative of the shear `shearAlong γ ν` at `y` increases norms by at most
+the factor `1 + K` when `‖Dγ(y)‖ ≤ K` and `‖ν‖ ≤ 1`. -/
+theorem norm_adjoint_fderiv_shearAlong_apply_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : E}
+    (hγ : DifferentiableAt ℝ γ y) (hK : ‖fderiv ℝ γ y‖ ≤ K) (w : E) :
+    ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ ≤ (1 + K) * ‖w‖ :=
+  ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
+    (norm_fderiv_shearAlong_le hν hγ hK)) _
+
+end Adjoint
 
 end TauCeti

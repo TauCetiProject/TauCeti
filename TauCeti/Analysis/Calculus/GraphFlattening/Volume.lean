@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Prod
 
 /-!
@@ -26,9 +29,12 @@ therefore maps the measure on the half-space `{0 < ⟪y, ν⟫}` to the measure 
 `{γ x < ⟪x, ν⟫}` above the graph of `γ` (`TauCeti.measurePreserving_shearAlong_restrict`).
 
 This is what makes precomposition with the shear that flattens the region above a graph an
-isometry of the Lebesgue spaces. For a Lipschitz `γ` the shear and its inverse are Lipschitz
-(`TauCeti.lipschitzWith_shearAlong`), so precomposition with the shear is also bounded on the
-Sobolev space `W^{1,p}`, with the chain rule for the weak gradient
+isometry of the Lebesgue spaces. Pointwise bounds between a function on one side of the shear and
+the composite of another with the shear therefore transfer to `L^q` norms on sets and their
+preimages (`TauCeti.eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le`,
+`TauCeti.memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong`). For a Lipschitz `γ` the
+shear and its inverse are Lipschitz (`TauCeti.lipschitzWith_shearAlong`), so precomposition with
+the shear is also bounded on the Sobolev space `W^{1,p}`, with the chain rule for the weak gradient
 (`TauCeti.W1p.compMeasurePreservingL`, on an inner product space). With
 `E = EuclideanSpace ℝ (Fin n)`, `ν` a standard basis vector and `γ` a Lipschitz function of the
 other coordinates, this covers the shear that moves one coordinate by a Lipschitz function of the
@@ -38,7 +44,7 @@ others.
 public section
 
 open MeasureTheory Measure Module Set
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
@@ -86,6 +92,45 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
   rw [show shearAlong γ ν = L.symm ∘ (fun p : E' × ℝ => (p.1, p.2 + g p.1)) ∘ L from
     funext hshear]
   exact hLs.comp (hS.comp hL')
+
+section Lp
+
+variable {F F' : Type*} [NormedAddCommGroup F] [NormedAddCommGroup F'] {μ : Measure E}
+  [μ.IsAddHaarMeasure]
+
+/-- **Norms through the shear, from the curved side.** If `‖f (Φ y)‖ ≤ c ‖g y‖` almost everywhere
+on a set `t` containing `Φ⁻¹(S)`, for the shear `Φ = shearAlong γ ν`, then
+`‖f‖_{L^q(S)} ≤ c ‖g‖_{L^q(t)}`, since `Φ` preserves every additive Haar measure. -/
+theorem eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le (hγ : Measurable γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {f : E → F} {g : E → F'} {S t : Set E}
+    (hS : MeasurableSet S) (hSt : shearAlong γ ν ⁻¹' S ⊆ t)
+    (hf : AEStronglyMeasurable f (μ.restrict S)) {c : ℝ}
+    (hfg : ∀ᵐ y ∂μ.restrict t, ‖f (shearAlong γ ν y)‖ ≤ c * ‖g y‖) (q : ℝ≥0∞) :
+    eLpNorm f q (μ.restrict S) ≤ ENNReal.ofReal c * eLpNorm g q (μ.restrict t) := by
+  have hmp := (measurePreserving_shearAlong μ hγ hγν).restrict_preimage hS
+  rw [← eLpNorm_comp_measurePreserving hf hmp]
+  exact (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hf.comp_measurePreserving hmp)
+    (ae_restrict_of_ae_restrict_of_subset hSt hfg) q).trans
+      (mul_le_mul_right (eLpNorm_mono_measure _ (Measure.restrict_mono hSt le_rfl)) _)
+
+/-- **Norms through the shear, from the flat side.** If `‖g y‖ ≤ c ‖f (Φ y)‖` almost everywhere
+on a set `t` contained in `Φ⁻¹(S)`, for the shear `Φ = shearAlong γ ν`, and `f ∈ L^q(S)`, then
+`g ∈ L^q(t)` and `‖g‖_{L^q(t)} ≤ c ‖f‖_{L^q(S)}`, since `Φ` preserves every additive Haar
+measure. -/
+theorem memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
+    (hγ : Measurable γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {f : E → F} {g : E → F'}
+    {S t : Set E} (hS : MeasurableSet S) (htS : t ⊆ shearAlong γ ν ⁻¹' S) {q : ℝ≥0∞}
+    (hf : MemLp f q (μ.restrict S)) (hg : AEStronglyMeasurable g (μ.restrict t)) {c : ℝ}
+    (hgf : ∀ᵐ y ∂μ.restrict t, ‖g y‖ ≤ c * ‖f (shearAlong γ ν y)‖) :
+    MemLp g q (μ.restrict t) ∧
+      eLpNorm g q (μ.restrict t) ≤ ENNReal.ofReal c * eLpNorm f q (μ.restrict S) := by
+  have hmp := measurePreserving_shearAlong μ hγ hγν
+  exact ⟨((hf.comp_measurePreserving (hmp.restrict_preimage hS)).mono_measure
+      (Measure.restrict_mono htS le_rfl)).of_le_mul hg hgf,
+    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hg hgf q).trans
+      (mul_le_mul_right (hmp.eLpNorm_comp_restrict_le_of_mapsTo hS htS f q) _)⟩
+
+end Lp
 
 /-- **The shear flattens the measure above a graph.** For a unit vector `ν` and a measurable `γ`
 invariant along `ν`, the shear `shearAlong γ ν` maps an additive Haar measure restricted to the
