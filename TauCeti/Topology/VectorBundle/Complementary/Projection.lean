@@ -10,7 +10,7 @@ public import Mathlib.Topology.VectorBundle.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.LinearAlgebra.Projection.SplittingEquiv
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.Topology.ContinuousOn.ClosedGraph
 import TauCeti.Analysis.Normed.Operator.IdempotentRange
 import TauCeti.Topology.VectorBundle.Coordinates
@@ -112,7 +112,10 @@ theorem isIdempotentElem_projectionInCoordinates
     e.symmL_continuousLinearMapAt hx,
     Submodule.projection_apply_of_mem_left _ (Submodule.projection_apply_mem _ _)]
 
-private theorem projectionInCoordinates_eq_iff
+/-- Characterization of a coordinate projection over the base set: an operator `A` is the
+coordinate projection exactly when, back in the fibre, every `A v` lies in the first subspace and
+every `v - A v` in the second. -/
+theorem projectionInCoordinates_eq_iff
     (e : Trivialization F (π F E)) [e.IsLinear ℝ]
     {x : Λ} (hx : (x : B) ∈ e.baseSet) (A : F →L[ℝ] F) :
     projectionInCoordinates V W hcompl e x = A ↔ ∀ v : F,
