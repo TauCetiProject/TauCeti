@@ -70,9 +70,10 @@ Seeley's resolvent parametrix of `P - z` on all of `Λ`, including `z = 0`:
   namespace `TauCeti.ParameterSymbol`), because `ψ` only contributes terms of arbitrarily low
   order and the composition expansion with the polynomial `p - z` on the left stops after three
   terms;
-* the Balakrishnan integral `(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt` of an asymptotic sum
-  `B ∼ ∑ⱼ qⱼ`, Seeley's symbol of the negative power `P ^ (-σ)` for `0 < σ < 1`, is a classical
-  symbol of order `-2 σ` whose principal symbol is `q(x, ξ) ^ (-σ) • id` at frequencies `‖ξ‖ > 2`
+* for `0 < σ < 1` there is an asymptotic sum `B ∼ ∑ⱼ qⱼ` whose Balakrishnan integral
+  `(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt`, Seeley's candidate symbol for `P ^ (-σ)`, is a
+  classical symbol of order `-2 σ` whose principal symbol is `q(x, ξ) ^ (-σ) • id` at frequencies
+  `‖ξ‖ > 2`
   (`TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`).
 
 Comparing the quantization of this symbol with the spectral power of a realization of `P`, which
@@ -94,8 +95,9 @@ not done here.
   `TauCeti.ParameterSymbol.isQuasiHomogeneousAbove_cutoffExpansion`.
 * `exists_sum_coefficient_sharpTerm_expansionRightParametrix_cutoffExpansion_eq_add` (namespace
   `TauCeti.ParameterSymbol`): the truncated Seeley parametrix inverts `P - z` up to order `-N`.
-* `TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`: Seeley's
-  symbol of `P ^ (-σ)` is classical of order `-2 σ`, with principal symbol `q ^ (-σ) • id`.
+* `TauCeti.ParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion`: some
+  asymptotic sum of Seeley's resolvent parametrix has a Balakrishnan integral which is classical of
+  order `-2 σ`, with principal symbol `q ^ (-σ) • id`.
 
 ## References
 
@@ -596,11 +598,11 @@ be a differential operator of order at most `2` whose principal symbol is `q(x, 
 real and positive at nonzero frequencies, and whose cut-off expansion has a leading term elliptic
 with parameter on a set `Λ` of spectral parameters containing the closed negative real axis, as
 for an operator of Laplace type (`TauCeti.ParameterSymbol.isElliptic_cutoffExpansion_zero`). Let
-`0 < σ < 1` (the hypothesis `-2 - 2 σ + 2 < 0`). Then Seeley's resolvent symbol `B`, an asymptotic
-sum of the formal right inverse of the cut-off expansion of `P - z`, has a Balakrishnan integral
-`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt` which is a classical symbol `c` of order `-2 σ`,
-Seeley's candidate symbol for `P ^ (-σ)`, with principal symbol `q(x, ξ) ^ (-σ) • id` at
-frequencies `‖ξ‖ > 2`. -/
+`0 < σ < 1` (the hypothesis `-2 - 2 σ + 2 < 0`). Then there are an asymptotic sum `B` of the
+formal right inverse of the cut-off expansion of `P - z` (Seeley's resolvent symbol) and a
+classical symbol `c` of order `-2 σ` equal to the Balakrishnan integral
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt` of `B`. This `c` is Seeley's candidate symbol for
+`P ^ (-σ)`, with principal symbol `q(x, ξ) ^ (-σ) • id` at frequencies `‖ξ‖ > 2`. -/
 theorem exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion
     (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : -2 - 2 * σ + 2 < 0)
     (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic)
