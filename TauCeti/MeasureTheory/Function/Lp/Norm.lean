@@ -36,8 +36,8 @@ bounds.
 
 * `MeasureTheory.Lp.normLp`: the pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`.
 * `MeasureTheory.Lp.norm_le_add_of_ae_norm_le`: an `Lᵖ` norm bound from pointwise domination by a
-  two-term linear combination; `MeasureTheory.Lp.norm_le_add_add_of_ae_norm_le` is the three-term
-  form.
+  two-term linear combination; `MeasureTheory.Lp.norm_le_add_add_of_ae_norm_le` and
+  `MeasureTheory.Lp.norm_le_add_add_add_of_ae_norm_le` are the three- and four-term forms.
 * `MeasureTheory.Lp.ofReal_norm_add_mul_norm` and `MeasureTheory.memLp_of_eLpNorm_add_mul_ne_top`:
   the cost `‖g‖ + t ‖h‖` of a pair of `Lᵖ` functions in terms of `eLpNorm`, and a pair of
   functions of finite cost `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`, `t > 0`, lies in `L^{p₀} × L^{p₁}`.
@@ -305,6 +305,29 @@ theorem Lp.norm_le_add_add_of_ae_norm_le {alpha E F G H : Type*} [MeasurableSpac
     _ = a * ‖g‖ + b * ‖h‖ + c * ‖k‖ := by
         simp only [norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb,
           Real.norm_of_nonneg hc, Lp.norm_normLp]
+
+/-- The norm of an `Lᵖ` function dominated pointwise by a four-term combination of four other
+`Lᵖ` functions obeys the same bound in norm. -/
+theorem Lp.norm_le_add_add_add_of_ae_norm_le {alpha E F G H I : Type*} [MeasurableSpace alpha]
+    [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G] [NormedAddCommGroup H]
+    [NormedAddCommGroup I] {m : Measure alpha} {q : ℝ≥0∞} [Fact (1 ≤ q)] {f : Lp E q m}
+    {g : Lp F q m} {h : Lp G q m} {k : Lp H q m} {l : Lp I q m} {a b c d : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (hle : ∀ᵐ z ∂m, ‖f z‖ ≤ a * ‖g z‖ + b * ‖h z‖ + c * ‖k z‖ + d * ‖l z‖) :
+    ‖f‖ ≤ a * ‖g‖ + b * ‖h‖ + c * ‖k‖ + d * ‖l‖ := by
+  -- The last two terms are the norm of the single function `c ‖k‖ + d ‖l‖`.
+  have key := Lp.norm_le_add_add_of_ae_norm_le (f := f) (g := g) (h := h)
+    (k := c • Lp.normLp k + d • Lp.normLp l) ha hb zero_le_one (by
+      filter_upwards [hle, Lp.coeFn_normLp k, Lp.coeFn_normLp l,
+        Lp.coeFn_add (c • Lp.normLp k) (d • Lp.normLp l), Lp.coeFn_smul c (Lp.normLp k),
+        Lp.coeFn_smul d (Lp.normLp l)] with z hz hk hl hadd hsk hsl
+      rw [hadd, Pi.add_apply, hsk, hsl, Pi.smul_apply, Pi.smul_apply, hk, hl, smul_eq_mul,
+        smul_eq_mul, Real.norm_of_nonneg (by positivity), one_mul, ← add_assoc]
+      exact hz)
+  have hcd : ‖c • Lp.normLp k + d • Lp.normLp l‖ ≤ c * ‖k‖ + d * ‖l‖ := by
+    refine (norm_add_le _ _).trans_eq ?_
+    simp only [norm_smul, Real.norm_of_nonneg hc, Real.norm_of_nonneg hd, Lp.norm_normLp]
+  linarith
 
 /-- The norm of an `Lᵖ` function dominated pointwise by a two-term combination of two other
 `Lᵖ` functions obeys the same bound in norm. -/
