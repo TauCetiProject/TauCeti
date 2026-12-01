@@ -27,7 +27,8 @@ conditioning on the future of the label, `⨆ j, σ(a ∘ T^[j + 1]) ≤ T⁻¹�
 On a standard Borel space the conditional law of a point given its image is the kernel
 `K = condDistrib id T μ`, the conditional distribution of the predecessors. The conditional entropy
 given `T⁻¹𝔅` is the average over `y` of the entropy of the label under the fibre law `K y`
-(`TauCeti.condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib`):
+(`TauCeti.condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib`, stated for any
+measurable map `f : X → Y` with the average taken against `μ.map f`):
 
 `H(a | T⁻¹𝔅) = ∫⁻ y, H_{K y}(a) ∂μ`.
 
@@ -75,19 +76,21 @@ theorem condExpCountablePartitionEntropy_comap_le_measureEntropy (hT : MeasurePr
     (partitionEntropyRate_le_measureEntropy_of_countable T ha hfin)
 
 /-- **Fibre formula.** On a standard Borel space, the conditional entropy of a measurable
-countable label given `T⁻¹𝔅` is the average of its entropies under the conditional laws
-`condDistrib id T μ y` of the predecessors of `y`. -/
+countable label given `f⁻¹𝔅` for a measurable map `f` is the average, against the image measure
+`μ.map f`, of its entropies under the conditional laws `condDistrib id f μ y` of the points over
+`y`. -/
 theorem condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib [StandardBorelSpace X]
-    [Nonempty X] (hT : MeasurePreserving T μ μ) (ha : Measurable a) :
-    condExpCountablePartitionEntropy μ (mX.comap T) a =
-      ∫⁻ y, countablePartitionEntropy (condDistrib id T μ y) a ∂μ := by
-  have hp (i : ι) : (fun x ↦ (condDistrib id T μ (T x)).real (a ⁻¹' {i})) =ᵐ[μ]
-      condAtomProb μ (mX.comap T) a i := by
+    [Nonempty X] {Y : Type*} [mY : MeasurableSpace Y] {f : X → Y} (hf : Measurable f)
+    (ha : Measurable a) :
+    condExpCountablePartitionEntropy μ (mY.comap f) a =
+      ∫⁻ y, countablePartitionEntropy (condDistrib id f μ y) a ∂(μ.map f) := by
+  have hp (i : ι) : (fun x ↦ (condDistrib id f μ (f x)).real (a ⁻¹' {i})) =ᵐ[μ]
+      condAtomProb μ (mY.comap f) a i := by
     rw [condAtomProb_def]
-    exact condDistrib_ae_eq_condExp hT.measurable measurable_id (ha (measurableSet_singleton i))
+    exact condDistrib_ae_eq_condExp hf measurable_id (ha (measurableSet_singleton i))
   rw [condExpCountablePartitionEntropy_congr hp]
   simp only [← countablePartitionEntropy_def]
-  exact hT.lintegral_comp ((condDistrib id T μ).measurable_countablePartitionEntropy ha)
+  exact (lintegral_map ((condDistrib id f μ).measurable_countablePartitionEntropy ha) hf).symm
 
 /-- **Uniform fibres of size `d` give entropy at least `log d`.** On a standard Borel space, if
 for almost every `y` the conditional law `condDistrib id T μ y` of the predecessors of `y` is
@@ -130,8 +133,9 @@ theorem ofReal_log_le_measureEntropy_of_ae_condDistrib [StandardBorelSpace X] [N
         lintegral_liminf_le fun n ↦ (condDistrib id T μ).measurable_countablePartitionEntropy (hP n)
     _ ≤ measureEntropy μ T := by
         refine Filter.liminf_le_of_frequently_le' (Filter.Frequently.of_forall fun n ↦ ?_)
-        rw [← condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib hT (hP n)]
-        exact condExpCountablePartitionEntropy_comap_le_measureEntropy hT (hP n)
+        have h := condExpCountablePartitionEntropy_comap_le_measureEntropy hT (hP n)
           (countablePartitionEntropy_ne_top μ _)
+        rwa [condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib hT.measurable (hP n),
+          hT.map_eq] at h
 
 end TauCeti
