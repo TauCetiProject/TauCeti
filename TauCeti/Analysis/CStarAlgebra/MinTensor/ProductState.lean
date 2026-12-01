@@ -24,6 +24,11 @@ bundled as `TauCeti.MinTensorProduct.tensorPositiveFunctional`). With
 `TauCeti.MinTensorProduct.norm_tensorFunctionalCP` this shows that the tensor product of two
 states is a state
 (`TauCeti.MinTensorProduct.tensorFunctionalCP_mem_stateSpace`).
+
+## References
+
+* B. Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*, II.9.7.
+* M. Takesaki, *Theory of Operator Algebras I*, Chapter IV, §4.
 -/
 
 public section
