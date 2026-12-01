@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Influence
-public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # The edge-isoperimetric inequality on the Boolean cube
@@ -133,21 +133,6 @@ private lemma card_cubeFiber_insert (A : Finset (ι → ZMod 2)) {s : Finset ι}
     have h₁ := (mem_cubeFiber.1 hy).2 j hj
     have h₂ := (mem_cubeFiber.1 hy').2 j hj
     simp_all
-
-/-- The chord bound `min 1 t ≤ logb 2 (1 + t)` for `0 ≤ t`: on `[0, 1]` the concave function
-`t ↦ logb 2 (1 + t)` lies above its chord from `(0, 0)` to `(1, 1)`, and it is at least `1` for
-`t ≥ 1`. -/
-private lemma min_one_le_logb_two_one_add {t : ℝ} (ht : 0 ≤ t) : min 1 t ≤ logb 2 (1 + t) := by
-  rcases le_total t 1 with h | h
-  · rw [min_eq_right h, logb, le_div_iff₀ (log_pos one_lt_two)]
-    have := strictConcaveOn_log_Ioi.concaveOn.2 (Set.mem_Ioi.2 one_pos) (Set.mem_Ioi.2 two_pos)
-      (sub_nonneg.2 h) ht (sub_add_cancel 1 t)
-    simp only [log_one, smul_eq_mul, mul_zero, zero_add, mul_one] at this
-    convert this using 2
-    ring
-  · rw [min_eq_left h]
-    exact (logb_self_eq_one one_lt_two).symm.le.trans
-      (logb_le_logb_of_le one_lt_two two_pos (by linarith))
 
 /-- The edges in a new direction `j` are paid for by the growth of the fibres. -/
 private lemma card_filter_add_single_mem_le_sum_logb_sub (A : Finset (ι → ZMod 2))
