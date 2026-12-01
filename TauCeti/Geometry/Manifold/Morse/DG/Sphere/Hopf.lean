@@ -190,8 +190,8 @@ private theorem op_m_smul_eq {α : 𝓕} (hdα : DGRightModuleCat.differential �
       a • op (sphereAttachingChain h k) • α +
         DGRightModuleCat.differential 𝓕 (op y •
           (InternalGrading.ofDecomposition (DGRightModuleCat.grading 𝓕)).koszulTwist 1 α) := by
-  rw [hS, op_add, add_smul, (DGRightModuleCat.isDGRightModule 𝓕).op_map_smul_eq_add y α, hdα,
-    map_zero, smul_zero, add_zero, op_smul, smul_assoc]
+  rw [hS, op_add, add_smul, (DGRightModuleCat.isDGRightModule 𝓕).op_map_smul_eq_add y α]
+  simp [hdα, smul_assoc]
 
 /-- The attaching cycle acting on the point `x₀` is a cycle of degree `-1`. -/
 private theorem α₁_mem : α₁ ∈ DGRightModuleCat.grading 𝓕 (-1) := by
@@ -268,7 +268,7 @@ private theorem exists_op_m_smul_add_eq {j : ℤ} (hj : j ≠ 0) {β : 𝓕}
     have hdα : DGRightModuleCat.differential 𝓕 (((↑ha.unit⁻¹ : k) * r) • α₀) = 0 := by
       rw [map_smul, cubicalChainModuleDifferential_lof_zero, smul_zero]
     refine ⟨((↑ha.unit⁻¹ : k) * r) • α₀, e - op y • κ (((↑ha.unit⁻¹ : k) * r) • α₀), hdα, ?_⟩
-    rw [op_m_smul_eq hS hdα, map_sub, smul_comm (op _) _ α₀, smul_smul, ← mul_assoc,
+    simp only [op_m_smul_eq hS hdα, map_sub, smul_comm (op _) _ α₀, smul_smul, ← mul_assoc,
       ha.mul_val_inv, one_mul]
     abel
   · exact ⟨0, 0, map_zero _, by
