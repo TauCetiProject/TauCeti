@@ -470,8 +470,17 @@ private lemma coord_mk {n : ℕ} (f : ∀ a : Fin (n + 1) → ι, P.obj (op (∏
 private lemma coord_eq_π_cechXIso_hom {n : ℕ} (a : Fin (n + 1) → ι) (x : (K P U).X n) :
     coord P U a x = Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
       ((CategoryTheory.cechXIso U P n).hom x) := by
-  rw [← ConcreteCategory.comp_apply, CategoryTheory.cechXIso_hom_π]
+  rw [← ConcreteCategory.comp_apply, CategoryTheory.cechXIso_hom_π, coord]
+  -- Both sides apply the projection `Pi.π _ a`: as a linear map on the left, as a morphism of
+  -- `ModuleCat` on the right.
   rfl
+
+/-- A Čech cochain is determined by its coordinates. -/
+private lemma ext_coord {n : ℕ} {x y : (K P U).X n} (h : ∀ a, coord P U a x = coord P U a y) :
+    x = y :=
+  CategoryTheory.cechComplexFunctor_obj_X_ext U P fun a ↦ by
+    rw [← coord_eq_π_cechXIso_hom, ← coord_eq_π_cechXIso_hom]
+    exact h a
 
 /-- The morphism to a categorical product of members from an open contained in each of them. -/
 private def liftHom {n : ℕ} (a : Fin (n + 1) → ι) {W : Opens X} (h : ∀ j, W ≤ U (a j)) :
@@ -561,8 +570,7 @@ private lemma toCochains₁_ofCochains₁ (c : ∀ i j, P.obj (op (U i ⊓ U j))
 
 private lemma ofCochains₁_toCochains₁ (x : (K P U).X 1) :
     ofCochains₁ P U (toCochains₁ P U x) = x := by
-  refine CategoryTheory.cechComplexFunctor_obj_X_ext U P fun a ↦ ?_
-  rw [← coord_eq_π_cechXIso_hom, ← coord_eq_π_cechXIso_hom]
+  refine ext_coord P U fun a ↦ ?_
   rw [coord_ofCochains₁, toCochains₁_apply]
   exact map_map_coord_eq_self P U (funext fun j ↦ by fin_cases j <;> rfl) _ _ x
 
@@ -572,8 +580,7 @@ private lemma toCochains₁_injective : Function.Injective (toCochains₁ P U) :
 private lemma toCochains₂_injective : Function.Injective (toCochains₂ P U) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro x hx
-  refine CategoryTheory.cechComplexFunctor_obj_X_ext U P fun a ↦ ?_
-  rw [← coord_eq_π_cechXIso_hom, ← coord_eq_π_cechXIso_hom]
+  refine ext_coord P U fun a ↦ ?_
   have h := congrFun (congrFun (congrFun hx (a 0)) (a 1)) (a 2)
   rw [toCochains₂_apply, Pi.zero_apply, Pi.zero_apply, Pi.zero_apply] at h
   have h' := congrArg (P.map (homOfLE (le_inf (le_inf (le_π U a 0) (le_π U a 1))
@@ -657,9 +664,7 @@ theorem toHomology_eq_homologyπ (c : cocycles₁ P U) (z : ((cechComplexFunctor
   congr 1
   refine (K P U).moduleCat_iCycles_injective 1 ?_
   rw [HomologicalComplex.iCycles_moduleCatCyclesMk]
-  refine CategoryTheory.cechComplexFunctor_obj_X_ext U P fun a ↦ ?_
-  rw [← coord_eq_π_cechXIso_hom, ← coord_eq_π_cechXIso_hom]
-  exact (coord_ofCochains₁ P U c a).trans (hz a).symm
+  exact ext_coord P U fun a ↦ (coord_ofCochains₁ P U c a).trans (hz a).symm
 
 /-- Every degree one Čech cohomology class is the class of a cocycle. -/
 theorem toHomology_surjective : Function.Surjective (toHomology P U) :=
