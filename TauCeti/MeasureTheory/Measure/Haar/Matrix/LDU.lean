@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
-public import TauCeti.MeasureTheory.Integral.Prod
-public import TauCeti.LinearAlgebra.Matrix.Triangular
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Lebesgue integration in complex LDU coordinates
@@ -43,23 +42,6 @@ private abbrev UpperEntries (n : ℕ) := UpperIndex n → ℂ
 private abbrev upperMatrix {n : ℕ} : UpperEntries n → CMat n :=
   TauCeti.unitDiagonalMatrixOfEntries (fun p : Fin n × Fin n ↦ p.1 < p.2)
 
-@[local fun_prop]
-private theorem measurable_upperMatrix {n : ℕ} : Measurable (@upperMatrix n) := by
-  apply Matrix.measurable_iff.mpr
-  intro i j
-  by_cases h : i < j
-  · simpa only [upperMatrix, TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem
-      (fun p : Fin n × Fin n ↦ p.1 < p.2) _ h.ne h] using
-      (measurable_pi_apply (⟨(i, j), h⟩ : UpperIndex n) :
-        Measurable fun x : UpperEntries n ↦ x ⟨(i, j), h⟩)
-  · by_cases e : i = j
-    · subst j
-      simp only [upperMatrix, TauCeti.unitDiagonalMatrixOfEntries_apply_self]
-      exact measurable_const
-    · simp only [upperMatrix, TauCeti.unitDiagonalMatrixOfEntries_apply_of_notMem
-        (fun p : Fin n × Fin n ↦ p.1 < p.2) _ e h]
-      exact measurable_const
-
 -- The strict upper positions consist of the first row off the diagonal and the trailing positions.
 private def headSplit (n : ℕ) : Fin n ⊕ UpperIndex n ≃ UpperIndex (n + 1) :=
   Equiv.ofBijective
@@ -87,13 +69,37 @@ private def headSplit (n : ℕ) : Fin n ⊕ UpperIndex n ≃ UpperIndex (n + 1) 
           | succ j => exact ⟨Sum.inr ⟨(i, j), Fin.succ_lt_succ_iff.mp h⟩, rfl⟩)
 
 private def splitUpper (n : ℕ) : UpperEntries (n + 1) ≃ᵐ CVec n × UpperEntries n :=
-  (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (headSplit n).symm).trans
-    (MeasurableEquiv.sumPiEquivProdPi (fun _ ↦ ℂ))
+  ((MeasurableEquiv.sumPiEquivProdPi (fun _ ↦ ℂ)).symm.trans
+    (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (headSplit n))).symm
 
 private theorem measurePreserving_splitUpper (n : ℕ) :
-    MeasurePreserving (splitUpper n) volume volume :=
-  (volume_measurePreserving_sumPiEquivProdPi _).comp
-    (volume_measurePreserving_piCongrLeft _ (headSplit n).symm)
+    MeasurePreserving (splitUpper n) volume volume := by
+  apply MeasurePreserving.symm
+  exact (volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (headSplit n)).comp
+    (volume_measurePreserving_sumPiEquivProdPi_symm (fun _ : Fin n ⊕ UpperIndex n ↦ ℂ))
+
+private theorem splitUpper_symm_apply_inl {n : ℕ} (v : CVec n) (x : UpperEntries n) (j : Fin n) :
+    (splitUpper n).symm (v, x) ⟨(0, j.succ), Fin.succ_pos j⟩ = v j := by
+  have hj : headSplit n (.inl j) = ⟨(0, j.succ), Fin.succ_pos j⟩ := by
+    unfold headSplit
+    exact Equiv.ofBijective_apply _ _ _
+  rw [← hj]
+  simpa only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
+    MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm] using
+    Equiv.piCongrLeft_sumInl (fun _ ↦ ℂ) (headSplit n) v x j
+
+private theorem splitUpper_symm_apply_inr {n : ℕ} (v : CVec n) (x : UpperEntries n)
+    (i j : Fin n) (h : i < j) :
+    (splitUpper n).symm (v, x) ⟨(i.succ, j.succ), Fin.succ_lt_succ_iff.mpr h⟩ =
+      x ⟨(i, j), h⟩ := by
+  have hij : headSplit n (.inr ⟨(i, j), h⟩) =
+      ⟨(i.succ, j.succ), Fin.succ_lt_succ_iff.mpr h⟩ := by
+    unfold headSplit
+    exact Equiv.ofBijective_apply _ _ _
+  rw [← hij]
+  simpa only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
+    MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm] using
+    Equiv.piCongrLeft_sumInr (fun _ ↦ ℂ) (headSplit n) v x ⟨(i, j), h⟩
 
 private def pivotMatrix (n : ℕ) (p : ℂ × CVec n × CVec n × CMat n) : CMat (n + 1) :=
   Matrix.of (Fin.cons (Fin.cons p.1 p.2.1) fun i ↦ Fin.cons (p.2.2.1 i) (p.2.2.2 i))
@@ -236,50 +242,23 @@ private theorem measurable_ldu {n : ℕ} :
     Measurable fun p : CVec n × (UpperEntries n × UpperEntries n) ↦ ldu p.1 p.2 := by
   apply Matrix.measurable_iff.mpr
   intro i j
-  simp only [ldu, Matrix.mul_apply, Matrix.conjTranspose_apply]
+  simp only [ldu, upperMatrix, Matrix.mul_apply, Matrix.conjTranspose_apply]
   fun_prop
 
 private theorem upperMatrix_split {n : ℕ} (v : CVec n) (x : UpperEntries n) :
     upperMatrix ((splitUpper n).symm (v, x)) = pivotMatrix n (1, v, 0, upperMatrix x) := by
   ext i j
-  simp only [pivotMatrix, upperMatrix]
-  let P (p : Fin (n + 1) × Fin (n + 1)) := p.1 < p.2
-  -- At strict upper entries, unfold the reindexing enough to cancel the index equivalence.
-  induction i using Fin.cases with
-  | zero =>
-    induction j using Fin.cases with
-    | zero => simp
-    | succ j =>
-      rw [TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem P _ (Fin.succ_pos j).ne
-        (Fin.succ_pos j)]
-      change (Equiv.sumPiEquivProdPi (fun _ ↦ ℂ)).symm (v, x)
-        ((headSplit n).symm (headSplit n (.inl j))) = v j
-      rw [Equiv.symm_apply_apply]
-      rfl
-  | succ i =>
-    induction j using Fin.cases with
-    | zero =>
-      rw [TauCeti.unitDiagonalMatrixOfEntries_apply_of_notMem P _ (Fin.succ_pos i).ne'
-        (Fin.not_lt_zero _)]
-      rfl
-    | succ j =>
-      simp only [Matrix.of_apply, Fin.cons_succ]
-      by_cases e : i = j
-      · subst j
-        simp
-      · by_cases h : i < j
-        · rw [TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem P _
-            (fun h' ↦ e (Fin.succ_inj.mp h')) (Fin.succ_lt_succ_iff.mpr h),
-            TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem
-              (fun p : Fin n × Fin n ↦ p.1 < p.2) _ e h]
-          change (Equiv.sumPiEquivProdPi (fun _ ↦ ℂ)).symm (v, x)
-            ((headSplit n).symm (headSplit n (.inr ⟨(i, j), h⟩))) = x ⟨(i, j), h⟩
-          rw [Equiv.symm_apply_apply]
-          rfl
-        · rw [TauCeti.unitDiagonalMatrixOfEntries_apply_of_notMem P _
-            (fun h' ↦ e (Fin.succ_inj.mp h')) (fun h' ↦ h (Fin.succ_lt_succ_iff.mp h')),
-            TauCeti.unitDiagonalMatrixOfEntries_apply_of_notMem
-              (fun p : Fin n × Fin n ↦ p.1 < p.2) _ e h]
+  simp only [upperMatrix, TauCeti.unitDiagonalMatrixOfEntries_apply, pivotMatrix, Matrix.of_apply]
+  induction i using Fin.cases <;> induction j using Fin.cases
+  · simp
+  · rename_i j
+    simpa [(Fin.succ_ne_zero j).symm] using splitUpper_symm_apply_inl v x j
+  · simp
+  · rename_i i j
+    by_cases h : i < j
+    · simpa [h, h.ne, TauCeti.unitDiagonalMatrixOfEntries_apply] using
+        splitUpper_symm_apply_inr v x i j h
+    · simp [h, TauCeti.unitDiagonalMatrixOfEntries_apply]
 
 private theorem ldu_split {n : ℕ} (a : ℂ) (c : CVec n) (v u : CVec n)
     (q : UpperEntries n × UpperEntries n) :
@@ -384,10 +363,10 @@ namespace MeasureTheory
 upper-entry families are independent, and the diagonal integral includes zero entries. -/
 theorem lintegral_bruhat_coords {n : ℕ} {f : Matrix (Fin n) (Fin n) ℂ → ℝ≥0∞}
     (hf : Measurable f) :
-    let E := {p : Fin n × Fin n // p.1 < p.2} → ℂ
-    let U := TauCeti.unitDiagonalMatrixOfEntries (fun p : Fin n × Fin n ↦ p.1 < p.2)
     (∫⁻ c : Fin n → ℂ, (∏ i : Fin n, ‖c i‖ₑ ^ (4 * i.rev.val)) *
-      ∫⁻ q : E × E, f ((U q.1)ᴴ * Matrix.diagonal c * U q.2)) = ∫⁻ M, f M := by
+      ∫⁻ q : ({p : Fin n × Fin n // p.1 < p.2} → ℂ) × ({p : Fin n × Fin n // p.1 < p.2} → ℂ),
+        f ((TauCeti.unitDiagonalMatrixOfEntries (fun p ↦ p.1 < p.2) q.1)ᴴ * Matrix.diagonal c *
+          TauCeti.unitDiagonalMatrixOfEntries (fun p ↦ p.1 < p.2) q.2)) = ∫⁻ M, f M := by
   -- Use the private names in the induction without exposing them in the public statement.
   change (∫⁻ c : CVec n, density c * ∫⁻ q : UpperEntries n × UpperEntries n, f (ldu c q)) = _
   induction n with

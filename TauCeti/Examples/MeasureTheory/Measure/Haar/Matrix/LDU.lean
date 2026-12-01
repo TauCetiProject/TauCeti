@@ -33,25 +33,20 @@ example (f : Matrix (Fin 0) (Fin 0) ℂ → ℝ≥0∞) :
 example {f : Matrix (Fin 1) (Fin 1) ℂ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ M, f M = ∫⁻ z : ℂ, f (diagonal fun _ ↦ z) := by
   let I := {p : Fin 1 × Fin 1 // p.1 < p.2}
-  let U : (I → ℂ) → Matrix (Fin 1) (Fin 1) ℂ :=
-    TauCeti.unitDiagonalMatrixOfEntries (fun p : Fin 1 × Fin 1 ↦ p.1 < p.2)
   have : IsEmpty I := ⟨fun p ↦ p.prop.ne (Subsingleton.elim _ _)⟩
-  have hU (x : I → ℂ) : U x = 1 := by
+  have hU (x : I → ℂ) :
+      TauCeti.unitDiagonalMatrixOfEntries (fun p : Fin 1 × Fin 1 ↦ p.1 < p.2) x = 1 := by
     ext i j
     have h : i = j := Subsingleton.elim _ _
     subst j
-    simp [U]
+    simp
   have hu : volume (Set.univ : Set ((I → ℂ) × (I → ℂ))) = 1 := by
     rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod]
     simp [volume_pi]
-  have h := lintegral_bruhat_coords hf
-  -- Match the theorem's local coordinate type and constructor to `I` and `U` for rewriting.
-  change (∫⁻ c : Fin 1 → ℂ, (∏ i : Fin 1, ‖c i‖ₑ ^ (4 * i.rev.val)) *
-    ∫⁻ q : (I → ℂ) × (I → ℂ), f ((U q.1)ᴴ * diagonal c * U q.2)) = _ at h
+  rw [← lintegral_bruhat_coords hf]
   simp only [Fin.isValue, Fin.val_rev, Nat.reduceSubDiff, Fin.prod_univ_one,
     Fin.coe_ofNat_eq_mod, Nat.mod_succ, tsub_self, mul_zero, pow_zero,
-    hU, Matrix.conjTranspose_one, one_mul, mul_one, lintegral_const, hu] at h
-  rw [← h]
+    hU, Matrix.conjTranspose_one, one_mul, mul_one, lintegral_const, hu]
   let e := MeasurableEquiv.funUnique (Fin 1) ℂ
   exact ((volume_preserving_funUnique (Fin 1) ℂ).symm e).lintegral_comp_emb
     e.symm.measurableEmbedding (fun c ↦ f (diagonal c)) |>.symm
@@ -76,11 +71,7 @@ example {f : Matrix (Fin 2) (Fin 2) ℂ → ℝ≥0∞} (hf : Measurable f) :
     rfl⟩
   let e := MeasurableEquiv.funUnique I ℂ
   have hpres := (volume_preserving_funUnique I ℂ).symm e
-  have h := lintegral_bruhat_coords hf
-  -- This form exposes the two copies of `I → ℂ` to the product equivalence below.
-  change (∫⁻ c : Fin 2 → ℂ, (∏ i : Fin 2, ‖c i‖ₑ ^ (4 * i.rev.val)) *
-    ∫⁻ q : (I → ℂ) × (I → ℂ), f ((U q.1)ᴴ * diagonal c * U q.2)) = _ at h
-  rw [← h]
+  rw [← lintegral_bruhat_coords hf]
   refine lintegral_congr fun c ↦ ?_
   simp only [Fin.isValue, Fin.val_rev, Nat.reduceSubDiff, Fin.prod_univ_two,
     Fin.coe_ofNat_eq_mod, Nat.zero_mod, tsub_zero, mul_one, Nat.mod_succ, tsub_self, mul_zero,
