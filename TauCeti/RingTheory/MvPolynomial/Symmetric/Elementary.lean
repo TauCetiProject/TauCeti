@@ -65,6 +65,7 @@ product in elementary symmetric polynomials.
   `μ` set to zero, is `e_k` of the entries other than the `i`-th.
 * `TauCeti.aeval_esymm_succ_eq_mul_add`: `σ_{k+1} = μ_i σ_{k;i} + σ_{k+1;i}`, for values in any
   algebra; at `μ = X` it is the decomposition of `e_{k+1}` along `X_i`.
+* `TauCeti.eval_esymm_succ_eq_mul_add`: the same recurrence for values in the coefficient ring.
 * `TauCeti.eval_add_smul_single_esymm_succ`: on the line `μ + t eᵢ`, `σ_{k+1}` is affine with
   slope `σ_{k;i}(μ)`.
 * `TauCeti.sum_eval_update_zero_esymm`: `∑_i σ_{k;i}(μ) = (n - k) σ_k(μ)` in `n` variables.
@@ -519,6 +520,14 @@ theorem aeval_esymm_succ_eq_mul_add {S : Type*} [CommSemiring S] [Algebra R S] (
   rw [aeval_update_zero_esymm, aeval_update_zero_esymm, aeval_esymm_eq_multiset_esymm,
     ← Multiset.cons_erase (mem_univ i), Multiset.map_cons, erase_val, Multiset.esymm_cons,
     add_comm]
+
+/-- **The evaluated recurrence along one entry**: `σ_{k+1}(f) = f_i σ_{k;i}(f) + σ_{k+1;i}(f)`
+for a family `f` of values in the coefficient ring, the `eval` form of
+`aeval_esymm_succ_eq_mul_add`. -/
+theorem eval_esymm_succ_eq_mul_add (f : σ → R) (i : σ) (k : ℕ) :
+    eval f (esymm σ R (k + 1)) =
+      f i * eval (update f i 0) (esymm σ R k) + eval (update f i 0) (esymm σ R (k + 1)) := by
+  simpa using aeval_esymm_succ_eq_mul_add (R := R) f i k
 
 /-- **`σ_{k+1}` is affine along a coordinate line**: on the line `f + t eᵢ`,
 `σ_{k+1}(f + t eᵢ) = (f_i + t) σ_{k;i}(f) + σ_{k+1;i}(f)`, so its slope is `σ_{k;i}(f)`. -/

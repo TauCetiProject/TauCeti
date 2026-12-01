@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
+public import Mathlib.Algebra.GradedMonoid
 
 /-!
 # Total Chern polynomials of finite coefficient families
@@ -57,6 +58,19 @@ def chernPolynomial {R : Type*} [Semiring R] {a : ℕ} (c : Fin a → R) : Polyn
   | zero => simp
   | succ i => simp [chernPolynomial_coeff_eq_zero _ (Nat.succ_pos i), Polynomial.coeff_one]
 
+/-- A family of vanishing positive Chern classes has total Chern polynomial one. -/
+@[simp] theorem chernPolynomial_zero {R : Type*} [Semiring R] (a : ℕ) :
+    chernPolynomial (fun _ : Fin a ↦ (0 : R)) = 1 := by
+  ext n
+  cases n with
+  | zero => simp
+  | succ n =>
+    by_cases hn : n < a
+    · simp only [chernPolynomial_coeff_succ _ ⟨n, hn⟩, Polynomial.coeff_one,
+        Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte]
+    · simp only [chernPolynomial_coeff_eq_zero _ (by omega : a < n + 1),
+        Polynomial.coeff_one, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte]
+
 /-- A total Chern polynomial has degree at most the length of its coefficient family. -/
 theorem natDegree_chernPolynomial_le {R : Type*} [Semiring R] {a : ℕ}
     (c : Fin a → R) : (chernPolynomial c).natDegree ≤ a := by
@@ -83,6 +97,36 @@ theorem _root_.RingHom.map_coeff_mul_chernPolynomial {R S : Type*}
       (chernPolynomial (fun i ↦ f (c i)) * chernPolynomial (fun j ↦ f (d j))).coeff n := by
   rw [← Polynomial.coeff_map, Polynomial.map_mul,
     f.map_chernPolynomial, f.map_chernPolynomial]
+
+/-- If the `i`th Chern class has degree `(i+1) • d`, coefficient `n` of the total
+Chern polynomial has degree `n • d`, including its constant and vanishing coefficients. -/
+theorem coeff_chernPolynomial_mem {A S Γ : Type*} [Semiring A] [AddCommMonoid Γ]
+    [SetLike S A] [AddSubmonoidClass S A] (𝒜 : Γ → S) [SetLike.GradedMonoid 𝒜]
+    {a : ℕ} {c : Fin a → A} (d : Γ) (hc : ∀ i, c i ∈ 𝒜 ((i.val + 1) • d)) (n : ℕ) :
+    (chernPolynomial c).coeff n ∈ 𝒜 (n • d) := by
+  cases n with
+  | zero => simpa using (SetLike.GradedOne.one_mem (A := 𝒜))
+  | succ n =>
+    by_cases hn : n < a
+    · simpa only [chernPolynomial_coeff_succ c ⟨n, hn⟩] using hc ⟨n, hn⟩
+    · rw [chernPolynomial_coeff_eq_zero _ (by omega : a < n + 1)]
+      exact zero_mem _
+
+/-- Convolution of two homogeneous Chern families adds their degrees. -/
+theorem coeff_mul_chernPolynomial_mem {A S Γ : Type*} [Semiring A] [AddCommMonoid Γ]
+    [SetLike S A] [AddSubmonoidClass S A] (𝒜 : Γ → S) [SetLike.GradedMonoid 𝒜]
+    {a b : ℕ} {c : Fin a → A} {e : Fin b → A} (d : Γ)
+    (hc : ∀ i, c i ∈ 𝒜 ((i.val + 1) • d))
+    (he : ∀ i, e i ∈ 𝒜 ((i.val + 1) • d)) (n : ℕ) :
+    (chernPolynomial c * chernPolynomial e).coeff n ∈ 𝒜 (n • d) := by
+  classical
+  rw [Polynomial.coeff_mul]
+  apply sum_mem
+  intro ij hij
+  have h := SetLike.mul_mem_graded (coeff_chernPolynomial_mem 𝒜 d hc ij.1)
+    (coeff_chernPolynomial_mem 𝒜 d he ij.2)
+  have hij' : ij.1 + ij.2 = n := by simpa using hij
+  simpa only [← add_nsmul, hij'] using h
 
 /-- The elementary coefficient with integer index: coefficient zero is one, coefficients
 one through `a` are the specified family, and all other coefficients vanish.

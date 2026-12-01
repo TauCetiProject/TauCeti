@@ -50,6 +50,18 @@ theorem naturalExtensionCoordinate_mk (n : ℕ) (x : ℕ → X)
     naturalExtensionCoordinate n (⟨x, hx⟩ : NaturalExtensionSpace T) = x n := by
   rfl
 
+/-- A history coordinate is the corresponding evaluation of its underlying sequence. -/
+theorem naturalExtensionCoordinate_eq_eval (n : ℕ) (x : NaturalExtensionSpace T) :
+    naturalExtensionCoordinate n x = x.val n := by
+  obtain ⟨y, hy⟩ := x
+  exact naturalExtensionCoordinate_mk n y hy
+
+/-- Two histories are equal when their coordinates are. -/
+@[ext]
+theorem naturalExtensionSpace_ext {x y : NaturalExtensionSpace T}
+    (h : ∀ k, naturalExtensionCoordinate k x = naturalExtensionCoordinate k y) : x = y :=
+  Subtype.ext (funext fun k ↦ by simpa only [naturalExtensionCoordinate_eq_eval] using h k)
+
 /-- Compatibility of adjacent coordinates of a history. -/
 theorem naturalExtensionCoordinate_succ_apply (x : NaturalExtensionSpace T) (n : ℕ) :
     T (naturalExtensionCoordinate (n + 1) x) = naturalExtensionCoordinate n x :=
@@ -94,6 +106,11 @@ theorem naturalExtensionForward_backward (x : NaturalExtensionSpace T) :
   cases n with
   | zero => exact mem_naturalExtensionHistories.1 x.property 0
   | succ n => rfl
+
+/-- The backward shift commutes with the forward shift of histories. -/
+theorem commute_naturalExtensionBackward_forward :
+    Function.Commute (naturalExtensionBackward (T := T)) naturalExtensionForward := fun x ↦ by
+  rw [naturalExtensionBackward_forward, naturalExtensionForward_backward]
 
 @[simp]
 theorem naturalExtensionCoordinate_zero_forward (x : NaturalExtensionSpace T) :
@@ -141,6 +158,12 @@ theorem naturalExtensionProjection_iterate_backward (x : NaturalExtensionSpace T
       rw [Function.iterate_succ_apply', naturalExtensionCoordinate_backward, ih]
       rw [Nat.succ_add, Nat.add_succ]
   simpa [naturalExtensionProjection] using h 0
+
+/-- The coordinate `n` of a history is its present coordinate after `n` backward shifts. -/
+theorem naturalExtensionCoordinate_eq_comp (n : ℕ) :
+    naturalExtensionCoordinate (T := T) n =
+      naturalExtensionProjection ∘ naturalExtensionBackward^[n] :=
+  funext fun x ↦ (naturalExtensionProjection_iterate_backward x n).symm
 
 section Measurable
 
@@ -221,6 +244,18 @@ theorem iSup_naturalExtensionHistoryEvents :
     (⨆ n, naturalExtensionHistoryEvents (T := T) n) =
       (inferInstance : MeasurableSpace (NaturalExtensionSpace T)) :=
   (MeasurableSpace.comap_process_pi (naturalExtensionCoordinate (T := T))).symm
+
+/-- The forward history equivalence is the forward shift as a function. -/
+@[simp]
+theorem coe_naturalExtensionEquiv (hT : Measurable T) :
+    ⇑(naturalExtensionEquiv hT) = naturalExtensionForward :=
+  funext (naturalExtensionEquiv_apply hT)
+
+/-- The inverse history equivalence is the backward shift as a function. -/
+@[simp]
+theorem coe_naturalExtensionEquiv_symm (hT : Measurable T) :
+    ⇑(naturalExtensionEquiv hT).symm = naturalExtensionBackward :=
+  funext (naturalExtensionEquiv_symm_apply hT)
 
 end Measurable
 

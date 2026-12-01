@@ -115,13 +115,13 @@ noncomputable section
 open Bundle CategoryTheory Limits Metric Set
 open scoped unitInterval ContinuousMap
 
-universe w v u
+universe w v u uE
 
 namespace TauCeti
 
 section Sets
 
-variable {B : Type w} {F : Type*} {E : B → Type w}
+variable {B : Type w} {F : Type*} {E : B → Type uE}
 
 /-- The disc bundle `D_ρ(E) = {ρ ≤ 1}` of a function `ρ` on the total space of a bundle, typically
 a fibre gauge (`TauCeti.IsFiberGauge`). -/
@@ -226,7 +226,12 @@ variable {F E} in
 abbrev unitSphereOfSphereBundle (q : sphereBundle F E) : sphere (0 : E q.val.proj) 1 :=
   ⟨q.val.snd, mem_sphere_zero_iff_norm.2 (mem_sphereBundle.1 q.property)⟩
 
-variable {F E} [TopologicalSpace (TotalSpace F E)]
+end Sets
+
+section Pairs
+
+variable {B : Type w} {F : Type*} {E : B → Type w}
+  [∀ b, NormedAddCommGroup (E b)] [TopologicalSpace (TotalSpace F E)]
 
 /-- The disc-sphere pair `(D_ρ(E), S_ρ(E))` of a function `ρ` on the total space of a bundle. -/
 abbrev gaugeDiscSpherePair (ρ : TotalSpace F E → ℝ) : TopPair.{w} :=
@@ -256,7 +261,7 @@ theorem discSpherePair_eq_gaugeDiscSpherePair :
     discSpherePair F E = gaugeDiscSpherePair fun v : TotalSpace F E ↦ ‖v.snd‖ :=
   TopPair.ofInclusion_congr _ _ sphereBundle_def discBundle_def
 
-end Sets
+end Pairs
 
 section Gauge
 
@@ -398,7 +403,7 @@ end Subsingleton
 section Proj
 
 variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F]
-  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  (E : B → Type uE) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [FiberBundle F E]
 
 /-- The projection `S(E) → B` of the unit sphere bundle of a bundle with normed fibres. -/
@@ -409,13 +414,6 @@ def sphereBundleProj : C(sphereBundle F E, B) :=
 theorem sphereBundleProj_apply (v : sphereBundle F E) :
     sphereBundleProj F E v = (v : TotalSpace F E).proj :=
   (rfl)
-
-/-- The inclusion `S(E) → E₀` followed by the projection `π₀ : E₀ → B` is the projection of the
-sphere bundle. -/
-@[reassoc (attr := simp)]
-theorem sphereBundleInclusion_comp_zeroSectionComplProjHom :
-    sphereBundleInclusion F E ≫ zeroSectionComplProjHom F E = TopCat.ofHom (sphereBundleProj F E) :=
-  TopCat.ext fun v ↦ (zeroSectionComplProjHom_apply F E _).trans (sphereBundleProj_apply F E v).symm
 
 /-- The inclusion `S(E_b) → S(E)` of the unit sphere of the fibre over `b` into the unit sphere
 bundle. -/
@@ -451,10 +449,26 @@ theorem isEmbedding_sphereBundleFiberIncl (b : B) :
 
 end Proj
 
+section ProjectionToBase
+
+variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F]
+  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  [FiberBundle F E]
+
+/-- The inclusion `S(E) → E₀` followed by the projection `π₀ : E₀ → B` is the projection of the
+sphere bundle. -/
+@[reassoc (attr := simp)]
+theorem sphereBundleInclusion_comp_zeroSectionComplProjHom :
+    sphereBundleInclusion F E ≫ zeroSectionComplProjHom F E = TopCat.ofHom (sphereBundleProj F E) :=
+  TopCat.ext fun v ↦ (zeroSectionComplProjHom_apply F E _).trans (sphereBundleProj_apply F E v).symm
+
+end ProjectionToBase
+
+
 section Neg
 
 variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  (E : B → Type uE) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [∀ b, NormedSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- Fibrewise negation `v ↦ -v` of the unit sphere bundle: a fixed-point-free involution over the

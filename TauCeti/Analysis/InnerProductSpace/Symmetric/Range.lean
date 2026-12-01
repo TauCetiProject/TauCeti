@@ -80,6 +80,12 @@ theorem rangeEquiv_toLinearMap (hT : T.IsSymmetric) :
 theorem rangeEquiv_apply (hT : T.IsSymmetric) (x : T.range) :
     (hT.rangeEquiv x : E) = T x := (rfl)
 
+/-- The range automorphism of a symmetric operator is symmetric. -/
+theorem rangeEquiv_isSymmetric (hT : T.IsSymmetric) :
+    hT.rangeEquiv.toLinearMap.IsSymmetric := by
+  rw [rangeEquiv_toLinearMap]
+  exact hT.restrict_invariant fun x (_ : x ∈ T.range) ↦ T.mem_range_self x
+
 /-- Applying the operator to its range inverse recovers the input. -/
 @[simp]
 theorem apply_rangeEquiv_symm (hT : T.IsSymmetric) (x : T.range) :
