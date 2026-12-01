@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
-public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.Algebra.BigOperators.Field
@@ -22,15 +21,14 @@ import TauCeti.RingTheory.NoetherNormalization
 /-!
 # Lattice points on affine varieties in dilated regions
 
-For a closed subvariety of affine space over `ℚ` of dimension at most `d`, the
-integer points in a dilate `r • B` of a bounded region number at most `C * r ^ d`.
-This bounds the integer points already in the zero locus when counting points
-whose reductions lie in it at large primes.
+If the coordinate ring of an affine zero locus over `ℚ` has Krull dimension at most `d`,
+the number of integer points of the locus in a dilate `r • B` of a bounded region is at most
+`C * r ^ d` for `r ≥ 1`. The bound includes nonreduced coordinate rings and empty zero loci.
+It controls the points already on the rational zero locus in large-prime sieve estimates.
 
-Linear Noether normalization gives a projection with uniformly bounded fibers.
-Clearing one fixed denominator puts its image on an integer lattice of dimension
-at most `d`. The bound applies to arbitrary coordinate ideals, including nonreduced
-and empty zero loci.
+## Main results
+
+* `exists_ncard_intCast_mem_smul_zeroLocus_le`: the uniform lattice-point bound.
 
 ## References
 
@@ -132,15 +130,13 @@ theorem exists_ncard_intCast_mem_smul_zeroLocus_le [Finite ι]
   let L : (ι → ℝ) →ₗ[ℝ] (Fin e → ℝ) := (M.map (Int.castRingHom ℝ)).mulVecLin
   let B' := L '' B
   have hB' : Bornology.IsBounded B' := hB.image L.toContinuousLinearMap
-  -- Modulus one gives the unrestricted integer-point bound on the projected region.
-  obtain ⟨K, hK, hcount⟩ := hB'.exists_ncard_reduction_mem_le
+  obtain ⟨K, hK, hcount⟩ := hB'.exists_ncard_intCast_mem_smul_le
   have hed : e ≤ d := by exact_mod_cast (hdim ▸ hd)
   refine ⟨K * N, by positivity, fun r hr ↦ ?_⟩
   let S := {b : Fin e → ℤ | (fun i ↦ (b i : ℝ)) ∈ r • B'}
   have hS : S.Finite := (hB'.smul₀ r).finite_setOf_intCast_mem
   have hs : (S.ncard : ℝ) ≤ K * r ^ e := by
-    simpa [S, Set.ncard_univ, Nat.card_fun, Nat.card_zmod] using
-      hcount r 1 Set.univ Nat.one_pos (by simpa using hr)
+    simpa only [Fintype.card_fin] using hcount r hr
   let T := {a : ι → ℤ | (fun j ↦ (a j : ℝ)) ∈ r • B ∧
     (fun j ↦ (a j : ℚ)) ∈ zeroLocus ℚ I}
   let F := fun b : Fin e → ℤ ↦

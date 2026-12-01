@@ -174,8 +174,8 @@ theorem ncard_setOf_comp_eq_le {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ
   rw [← Nat.card_coe_set_eq]
   exact (Nat.card_congr (fiberPointsEquiv f y)).trans_le (card_algHom_le_finrank k _ Ω)
 
-/-- The dimensions of the fiber algebras over rational points of a finite map are uniformly
-bounded by the size of any finite set of module generators. -/
+/-- For a finite map of `k`-algebras, the fiber dimensions over `k`-rational points
+have a uniform upper bound. -/
 theorem exists_finrank_quotient_map_ker_le {f : A →ₐ[k] B} (hf : f.Finite) :
     ∃ N : ℕ, ∀ y : A →ₐ[k] k,
       finrank k (B ⧸ (RingHom.ker y).map f) ≤ N := by
@@ -187,6 +187,10 @@ theorem exists_finrank_quotient_map_ker_le {f : A →ₐ[k] B} (hf : f.Finite) :
   let q := Ideal.Quotient.mkₐ k J
   have hcomp : q.comp f = (Algebra.ofId k (B ⧸ J)).comp y :=
     comp_eq_ofId_comp_iff_map_ker_le.mpr (Ideal.Quotient.mkₐ_ker k J).ge
+  have hq_smul (a : A) (b : B) : q (a • b) = y a • q b := by
+    have ha : q (f a) = algebraMap k (B ⧸ J) (y a) := DFunLike.congr_fun hcomp a
+    change q (f a * b) = y a • q b
+    rw [map_mul, ha, Algebra.smul_def]
   have hspan : Submodule.span k (Set.range fun i : s ↦ q i) = ⊤ := by
     rw [eq_top_iff]
     rintro z -
@@ -196,11 +200,7 @@ theorem exists_finrank_quotient_map_ker_le {f : A →ₐ[k] B} (hf : f.Finite) :
     | mem b hb => exact Submodule.subset_span ⟨⟨b, hb⟩, rfl⟩
     | zero => simp
     | add b c _ _ hb hc => exact map_add q b c ▸ Submodule.add_mem _ hb hc
-    | smul a b _ hb =>
-      have ha : q (f a) = algebraMap k (B ⧸ J) (y a) := DFunLike.congr_fun hcomp a
-      rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
-        AlgHom.coe_toRingHom, map_mul, ha, ← Algebra.smul_def]
-      exact Submodule.smul_mem _ _ hb
+    | smul a b _ hb => exact (hq_smul a b).symm ▸ Submodule.smul_mem _ _ hb
   simpa using finrank_le_of_span_eq_top hspan
 
 end Finite
