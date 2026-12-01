@@ -323,11 +323,8 @@ theorem paths_eq_nil_iff : D.paths = [] ↔ IsCirculation f := by
 /-- A path–cycle decomposition has a path component whenever the decomposed assignment has
 nonzero excess at some vertex. -/
 theorem paths_ne_nil_of_excessAt_ne_zero {v : V} (hv : excessAt f v ≠ 0) : D.paths ≠ [] := by
-  classical
   intro hpaths
-  apply hv
-  rw [D.excessAt_eq_sum_sub_sum v, hpaths]
-  simp
+  exact hv ((isCirculation_iff f).1 (D.paths_eq_nil_iff.1 hpaths) v)
 
 /-- Every path of a decomposition of an assignment conserved away from `s` and `t`, with
 nonnegative excess at `t`, starts at `s`. -/
@@ -713,9 +710,15 @@ theorem BoundedFlow.exists_pathCycleDecomposition_of_val_neg [LinearOrder K]
     ∃ D : PathCycleDecomposition f.toFun, D.paths ≠ [] ∧
       (∀ p ∈ D.paths, p.source = t ∧ p.target = s) ∧
       (D.paths.map WeightedWalk.weight).sum = -f.val := by
-  simpa only [BoundedFlow.val_def] using
-    Assignment.exists_pathCycleDecomposition_of_excessAt_neg f.toFun
-      (fun _ _ e ↦ f.lower_le e) f.conserve (by simpa only [← f.val_def] using hf)
+  let g := f.swapFlow hf.le
+  have htoFun : g.toFun = f.toFun := by simp [g]
+  rw [← htoFun]
+  obtain ⟨D⟩ := nonempty_pathCycleDecomposition (fun _ _ e ↦ g.lower_le e)
+  refine ⟨D, D.paths_ne_nil_of_excessAt_ne_zero (v := s) ?_, fun p hp ↦ ⟨?_, ?_⟩, ?_⟩
+  · simpa only [← g.val_def] using (by simpa [g] using (neg_pos.mpr hf).ne')
+  · exact D.source_eq_of_mem_paths (f := g) hp
+  · exact D.target_eq_of_mem_paths (f := g) hp
+  · simpa [g] using D.sum_weight_paths_eq_val (f := g)
 
 /-! ### Decompositions of assignments carrying at most one unit on every arrow -/
 
