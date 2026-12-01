@@ -27,17 +27,23 @@ R-series equals its variance.
 ## Main definitions
 
 * `MeasureTheory.Measure.freeCumulant`: the `n`-th free cumulant `κₙ(μ)` of a real Borel
-  measure `μ`.
+  measure `μ` (totalized via Bochner integration, so nonintegrable moments evaluate to `0`; it
+  gives the usual order-`n` free cumulant when `μ` is a probability measure with finite moments
+  through order `n`).
 * `MeasureTheory.Measure.rSeries`: the formal R-series `∑_{n ≥ 0} κ_{n+1}(μ) z ^ n` of a real
-  Borel measure `μ`.
+  Borel measure `μ` (totalized via Bochner integration, so nonintegrable moments evaluate to `0`;
+  it gives the usual formal R-series when `μ` is a probability measure with finite moments of all
+  orders).
 
 ## Main results
 
 * `TauCeti.momentSeries_integral_map`,
   `TauCeti.freeCumulantSeries_integral_map`,
   `MeasureTheory.Measure.rSeries_map`,
-  `MeasureTheory.Measure.freeCumulant_map`: pushforward transport of formal series and free
-  cumulants for an a.e. measurable real random variable.
+  `MeasureTheory.Measure.freeCumulant_map`: pushforward transport of the totalized
+  Bochner-integral formal series and free cumulants for an a.e. measurable real random variable
+  (agreeing with the usual order-`n` cumulant when `μ` is a probability measure with moments
+  through order `n`, and with the usual formal series when all moments exist).
 * `PositiveLinearMap.map_ofReal_momentSeries_integral_law`,
   `PositiveLinearMap.map_ofReal_freeCumulantSeries_integral_law`,
   `PositiveLinearMap.ofReal_freeCumulant_integral_law`,
@@ -85,25 +91,34 @@ open scoped ComplexOrder
 
 namespace MeasureTheory.Measure
 
-/-- The `n`-th **free cumulant** `κₙ(μ)` of a real Borel measure `μ` (`κ₀(μ) = 1`,
-`κ₁(μ) = ∫ x, x ∂μ`, and `κ₂(μ) = variance id μ` for probability measures with finite second
-moment). -/
+/-- The `n`-th **free cumulant** `κₙ(μ)` of a real Borel measure `μ`, totalized on all Borel
+measures by passing the Bochner-integral functional `f ↦ ∫ x, f x ∂μ` to `TauCeti.freeCumulant`
+(`κ₀(μ) = 1`, `κ₁(μ) = ∫ x, x ∂μ`, and `κ₂(μ) = variance id μ` for probability measures with
+finite second moment). Under Mathlib's Bochner integral convention, any nonintegrable monomial
+`x ↦ x ^ k` integrates to `0`. Thus `μ.freeCumulant n` agrees with the usual order-`n` free
+cumulant when `μ` is a probability measure with finite moments through order `n` (i.e. `x ↦ x ^ k`
+is `μ`-integrable for `1 ≤ k ≤ n`). -/
 def freeCumulant (μ : Measure ℝ) (n : ℕ) : ℝ :=
   TauCeti.freeCumulant (fun f : ℝ → ℝ => ∫ x, f x ∂μ) (fun _ : Fin n => (id : ℝ → ℝ)) univ
 
 /-- Characterization of `μ.freeCumulant n` as the `n`-th word free cumulant of `id : ℝ → ℝ` under
-integration against `μ`. -/
+Bochner integration against `μ`. -/
 theorem freeCumulant_def (μ : Measure ℝ) (n : ℕ) :
     μ.freeCumulant n =
       TauCeti.freeCumulant (fun f : ℝ → ℝ => ∫ x, f x ∂μ) (fun _ : Fin n => (id : ℝ → ℝ)) univ := by
   rfl
 
-/-- The **formal R-series** `R_μ(z) = ∑_{n ≥ 0} κ_{n+1}(μ) z ^ n` of a real Borel measure `μ`. -/
+/-- The **formal R-series** `R_μ(z) = ∑_{n ≥ 0} κ_{n+1}(μ) z ^ n` of a real Borel measure `μ`,
+totalized on all Borel measures by passing the Bochner-integral functional `f ↦ ∫ x, f x ∂μ` to
+`TauCeti.rSeries`. Under Mathlib's Bochner integral convention, nonintegrable moments
+`∫ x, x ^ k ∂μ` evaluate to `0`. Thus `μ.rSeries` agrees with the usual formal R-series when `μ`
+is a probability measure with finite moments of all orders (`x ↦ x ^ k` is `μ`-integrable for
+every `k ≥ 1`). -/
 def rSeries (μ : Measure ℝ) : ℝ⟦X⟧ :=
   TauCeti.rSeries (fun f : ℝ → ℝ => ∫ x, f x ∂μ) id
 
-/-- Characterization of `μ.rSeries` as the formal R-series of `id : ℝ → ℝ` under integration
-against `μ`. -/
+/-- Characterization of `μ.rSeries` as the formal R-series of `id : ℝ → ℝ` under Bochner
+integration against `μ`. -/
 theorem rSeries_def (μ : Measure ℝ) :
     μ.rSeries = TauCeti.rSeries (fun f : ℝ → ℝ => ∫ x, f x ∂μ) id := by rfl
 
@@ -118,7 +133,8 @@ theorem freeCumulant_eq_coeff_freeCumulantSeries (μ : Measure ℝ) (n : ℕ) :
     PowerSeries.coeff n μ.rSeries = μ.freeCumulant (n + 1) := by
   rw [rSeries_def, TauCeti.coeff_rSeries, freeCumulant_def]
 
-/-- The zeroth free cumulant of any real Borel measure is `1`. -/
+/-- The zeroth free cumulant of any real Borel measure is `1` (by the unconditional normalization
+`κ₀ = 1` of `TauCeti.freeCumulant`, even when `μ` is not a probability measure). -/
 @[simp] theorem freeCumulant_zero (μ : Measure ℝ) : μ.freeCumulant 0 = 1 := by
   rw [freeCumulant_eq_coeff_freeCumulantSeries, PowerSeries.coeff_zero_eq_constantCoeff_apply,
     TauCeti.constantCoeff_freeCumulantSeries]
@@ -137,12 +153,16 @@ theorem freeCumulant_eq_coeff_freeCumulantSeries (μ : Measure ℝ) (n : ℕ) :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [← coeff_rSeries, rSeries_zero_measure, map_zero]
 
-/-- The first free cumulant of any real Borel measure is its mean `∫ x, x ∂μ`. -/
+/-- The first free cumulant of any real Borel measure is the Bochner integral `∫ x, x ∂μ` (which
+equals the mean of `μ` when `μ` is a probability measure with finite first moment, and defaults to
+`0` when `id` is not `μ`-integrable). -/
 @[simp] theorem freeCumulant_one (μ : Measure ℝ) : μ.freeCumulant 1 = ∫ x, x ∂μ := by
   rw [freeCumulant_eq_coeff_freeCumulantSeries, TauCeti.coeff_one_freeCumulantSeries]
   simp only [id_eq]
 
-/-- The constant coefficient of `μ.rSeries` is its mean `∫ x, x ∂μ`. -/
+/-- The constant coefficient of `μ.rSeries` is the Bochner integral `∫ x, x ∂μ` (which equals the
+mean of `μ` when `μ` is a probability measure with finite first moment, and defaults to `0` when
+`id` is not `μ`-integrable). -/
 @[simp] theorem constantCoeff_rSeries (μ : Measure ℝ) :
     PowerSeries.constantCoeff μ.rSeries = ∫ x, x ∂μ := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_rSeries, Nat.zero_add,
@@ -193,7 +213,9 @@ end MeasureTheory.Measure
 namespace TauCeti
 
 /-- Pushing a measure `μ` forward along an a.e. measurable real random variable `X` preserves the
-formal moment series. -/
+formal Bochner-integral moment series (where nonintegrable moments default to `0`; this agrees with
+the usual formal moment series when `μ` is a probability measure and `X ^ k` is `μ`-integrable for
+all `k ≥ 1`). -/
 theorem momentSeries_integral_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
     (hX : AEMeasurable X μ) :
     momentSeries (fun f : ℝ → ℝ => ∫ x, f x ∂μ.map X) id =
@@ -203,7 +225,9 @@ theorem momentSeries_integral_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measur
     MeasureTheory.integral_map hX (continuous_pow n).aestronglyMeasurable
 
 /-- Pushing a measure `μ` forward along an a.e. measurable real random variable `X` preserves the
-formal free cumulant series. -/
+formal Bochner-integral free cumulant series (where nonintegrable moments default to `0`; this
+agrees with the usual formal free cumulant series when `μ` is a probability measure and `X ^ k` is
+`μ`-integrable for all `k ≥ 1`). -/
 theorem freeCumulantSeries_integral_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X : Ω → ℝ} (hX : AEMeasurable X μ) :
     freeCumulantSeries (fun f : ℝ → ℝ => ∫ x, f x ∂μ.map X) id =
@@ -214,16 +238,21 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-/-- The formal R-series of the pushforward `μ.map X` of an a.e. measurable real random variable `X`
-equals the formal R-series of `X` under integration against `μ`. -/
+/-- The totalized formal R-series `(μ.map X).rSeries` of the pushforward of an a.e. measurable
+real random variable `X` equals the formal R-series of `X` under Bochner integration against `μ`
+(where nonintegrable moments default to `0`; this agrees with the usual formal R-series when `μ` is
+a probability measure and `X` has finite moments of all orders). -/
 theorem rSeries_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
     (hX : AEMeasurable X μ) :
     (μ.map X).rSeries = TauCeti.rSeries (fun f : Ω → ℝ => ∫ ω, f ω ∂μ) X := by
   rw [rSeries_def]
   exact TauCeti.rSeries_congr _ _ (TauCeti.momentSeries_integral_map hX)
 
-/-- The `n`-th free cumulant of the pushforward `μ.map X` of an a.e. measurable real random
-variable `X` equals the `n`-th word free cumulant of `X` under integration against `μ`. -/
+/-- The `n`-th totalized free cumulant `(μ.map X).freeCumulant n` of the pushforward of an a.e.
+measurable real random variable `X` equals the `n`-th word free cumulant of `X` under Bochner
+integration against `μ` (where nonintegrable moments default to `0`; this agrees with the usual
+order-`n` free cumulant when `μ` is a probability measure and `X ^ k` is `μ`-integrable for
+`1 ≤ k ≤ n`). -/
 theorem freeCumulant_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
     (hX : AEMeasurable X μ) (n : ℕ) :
     (μ.map X).freeCumulant n =
