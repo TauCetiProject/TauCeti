@@ -37,6 +37,8 @@ height cochain, so `R` is tileable if and only if such an `h` exists.
   function `H` on `R`.
 * `TauCeti.isHeightFunctionOn_thurstonHeight`, `TauCeti.thurstonHeight_eqOn`,
   `TauCeti.isTiling_tilingOfHeightOn_thurstonHeight`: the construction.
+* `TauCeti.IsHeightFunctionOn.le_thurstonHeight`: on a finite connected region, Thurston's height
+  is the greatest height function with the given boundary values.
 * `TauCeti.exists_isTiling_isExactCochainOn_iff`: a finite connected region has a tiling with
   exact height cochain if and only if it has a boundary height satisfying the inequalities.
 * `TauCeti.thurston_tileable_iff`: **Thurston's criterion**, a finite simply connected region is
@@ -154,6 +156,17 @@ theorem isHeightFunctionOn_thurstonHeight (hR : R.Finite) (h : ℤ × ℤ → �
   have h₃ := orientedDist_le_add_of_adj (u := u) hadj
   have h₄ := orientedDist_le_add_of_adj (u := u') hadj.symm
   simp only [hpos, hpos.asymm, ite_true, ite_false, add_zero] at h₃ h₄
+  omega
+
+/-- **Thurston's height is the greatest.** On a finite connected region, every height function
+agreeing with `h` on the boundary vertices lies below Thurston's height of `h`. -/
+theorem IsHeightFunctionOn.le_thurstonHeight {H : ℤ × ℤ → ℤ} (hH : IsHeightFunctionOn R H)
+    (hR : R.Finite) (hc : IsConnectedRegion R) (heq : Set.EqOn H h (boundaryVertices R))
+    (hv : v ∈ regionVertices R) : H v ≤ thurstonHeight R h v := by
+  obtain ⟨u, hu, hHu⟩ := exists_thurstonHeight_eq (h := h) hR (hR.boundaryVertices_nonempty hv) v
+  have := hH.sub_le_orientedDist
+    (isConnectedRegion_def.1 hc u (boundaryVertices_subset_regionVertices hu) v hv)
+  rw [heq hu] at this
   omega
 
 /-- **Thurston's height extends `h`**: if `h(v) − h(u) ≤ ρ_R(u, v)` for all boundary vertices `u`,
