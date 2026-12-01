@@ -18,8 +18,8 @@ unital algebra carrying a continuous functional calculus, the *operator mean*
 is the element obtained by applying `f` through the functional calculus to the congruence of `b`
 by the inverse square root of `a`, and congruencing back. For positive definite matrices this is
 the formula mean `A^{1/2} f(A^{-1/2} B A^{-1/2}) A^{1/2}` of Kubo and Ando. The *weighted
-geometric mean* `wgm t a b` is the operator mean of the power function `x ↦ x ^ t`; at weight
-`1 / 2` it is the geometric mean `TauCeti.geometricMean a b`.
+geometric mean* `wgm t a b` is the operator mean of the power function `x ↦ x ^ t`; for
+nonnegative `b`, at weight `1 / 2` it is the geometric mean `TauCeti.geometricMean a b`.
 
 The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geometricMean`.
 
@@ -41,8 +41,8 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
 * `TauCeti.wgm_zero`, `TauCeti.wgm_one`, `TauCeti.wgm_self`: the endpoint weights and the
   diagonal; `TauCeti.zero_wgm`, `TauCeti.one_wgm`, `TauCeti.wgm_zero_right`: the arguments `0`
   and `1`; `TauCeti.isSelfAdjoint_wgm`, `TauCeti.isStrictlyPositive_wgm`.
-* `TauCeti.wgm_half_eq_geometricMean`: at weight `1 / 2` the weighted geometric mean is
-  `TauCeti.geometricMean`.
+* `TauCeti.wgm_half_eq_geometricMean`: for nonnegative `b`, at weight `1 / 2` the weighted
+  geometric mean is `TauCeti.geometricMean`.
 
 ## References
 
