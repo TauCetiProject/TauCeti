@@ -36,8 +36,8 @@ finiteness of algebraic integers with bounded conjugates.
   `(⌊2r⌋₊ + 1) ^ (#ι · [K : ℚ])` elements.
 * `NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow`: such a set has at most
   `(1 + 2r) ^ (2 · #ι · f′)` elements.
-* `NumberField.finite_bounded_of_fg`: finitely generated submodules have finite subsets of
-  elements bounded at every infinite place.
+* `Submodule.FG.finite_setOf_forall_infinitePlace_le`: finitely generated submodules have finite
+  subsets of elements bounded at every infinite place.
 
 ## References
 
@@ -137,13 +137,15 @@ theorem ncard_le_one_add_two_mul_pow (hS : ∀ v ∈ S, ∀ i (w : InfinitePlace
 
 end NumberField.RingOfIntegers
 
-namespace NumberField
+namespace Submodule.FG
+
+open NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
 /-- Within a finitely generated submodule over the ring of integers, bounds at all infinite
 places leave only finitely many elements. -/
-theorem finite_bounded_of_fg {M : Submodule (𝓞 K) K} (hM : M.FG)
+theorem finite_setOf_forall_infinitePlace_le {M : Submodule (𝓞 K) K} (hM : M.FG)
     (C : InfinitePlace K → ℝ) : {x ∈ M | ∀ w, w x ≤ C w}.Finite := by
   classical
   obtain ⟨r, hr, hclear⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors (𝓞 K)) hM
@@ -165,4 +167,4 @@ theorem finite_bounded_of_fg {M : Submodule (𝓞 K) K} (hM : M.FG)
       _ ≤ B := Finset.single_le_sum (fun w _ ↦ le_max_right (w d * C w) 0)
         (Finset.mem_univ w)
 
-end NumberField
+end Submodule.FG

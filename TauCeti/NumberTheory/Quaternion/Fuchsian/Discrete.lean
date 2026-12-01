@@ -143,7 +143,7 @@ private theorem finite_unitary_preimage [NumberField k] [NumberField.IsTotallyRe
   let C (w : NumberField.InfinitePlace k) := S.coordinateBound
     (NumberField.InfinitePlace.embedding_of_isReal (NumberField.IsTotallyReal.isReal w))
   have hfin (i : Fin 4) : {t ∈ M i | ∀ w, w t ≤ C w}.Finite :=
-    NumberField.finite_bounded_of_fg ((Module.Finite.iff_fg.1 hΛ.finite).map _) C
+    ((Module.Finite.iff_fg.1 hΛ.finite).map (c i)).finite_setOf_forall_infinitePlace_le C
   refine Set.Finite.of_injOn (f := fun x : unitary ℍ[k,a,b] => fun i => B.coord i x)
     (t := {f : Fin 4 → k | ∀ i, f i ∈ {t ∈ M i | ∀ w, w t ≤ C w}}) ?_ ?_
     (Set.Finite.pi' hfin)
