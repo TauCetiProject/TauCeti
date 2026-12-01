@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.Convex.Uniform
 public import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Holder
-import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Exponent
@@ -56,6 +57,12 @@ identifies the continuous dual of `Lᵠ` with `Lᵖ` for `1 ≤ q < ∞`, includ
 `L¹(μ)⋆ = L^∞(μ)`. This representation passes distributional test-function bounds to actual `Lᵖ`
 weak derivatives.
 
+For a Hilbert space `H`, the covectors of `H` are inner products by the Riesz representation, so
+for `1 < p, q < ∞` a continuous functional on `Lᵠ(μ; H)` is `f ↦ ∫ ⟪g, f⟫ dμ` for some
+`g ∈ Lᵖ(μ; H)` (`MeasureTheory.Lp.exists_innerLpCLM_eq`). Similarly, for a complex inner product
+space `F`, a continuous real functional on `Lᵠ(μ; F)` is `f ↦ ∫ Re ⟪f, g⟫ dμ` for some
+`g ∈ Lᵖ(μ; F)` (`MeasureTheory.Lp.exists_memLp_forall_integral_re_inner_eq`).
+
 For a real inner product space `E` with a finite orthonormal basis `b`, the dual of the product
 `(Lᵠ)ᶥ` is represented by `Lᵖ(α; E)`: a functional `Λ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a field
 `H ∈ Lᵖ` with `‖H‖_{Lᵖ} ≤ |ι| ‖Λ‖` (`MeasureTheory.Lp.exists_memLp_forall_dual_pi_apply_eq`).
@@ -70,8 +77,12 @@ For a real inner product space `E` with a finite orthonormal basis `b`, the dual
 * `MeasureTheory.Lp.toDual_surjective`: for `1 ≤ q < ∞`, every continuous linear functional on
   `Lᵠ(μ)` is integration against some `g ∈ Lᵖ(μ)`.
 * `MeasureTheory.Lp.dualEquiv`: the isometric isomorphism `Lᵖ(μ) ≃ (Lᵠ(μ))⋆` for `1 ≤ q < ∞`.
+* `MeasureTheory.Lp.exists_innerLpCLM_eq`: the representation of functionals on `Lᵠ(μ; H)`, for a
+  Hilbert space `H` and `1 < q < ∞`, by the inner product pairing with `Lᵖ(μ; H)`.
 * `MeasureTheory.Lp.exists_memLp_forall_dual_pi_apply_eq`: the representation of functionals on
   `(Lᵠ)ᶥ` by `Lᵖ(α; E)`.
+* `MeasureTheory.Lp.exists_memLp_forall_integral_re_inner_eq`: the representation of real
+  functionals on `Lᵠ(μ; F)`, for a complex inner product space `F`, by `Lᵖ(μ; F)`.
 
 ## References
 
@@ -150,6 +161,43 @@ theorem integral_strongDualEquiv_symm_apply (hq : 1 < q) (hq_top : q ≠ ∞)
   rw [← strongDualEquiv_apply hq hq_top, LinearIsometryEquiv.apply_symm_apply]
 
 end StrongDual
+
+/-- **Real functionals on `Lᵠ` with values in a complex inner product space.** On an arbitrary
+measure space, for Hölder conjugate exponents `1 < p, q < ∞` and a complete complex inner product
+space `F`, every continuous real-linear functional `Λ` on `Lᵠ(μ; F)` is `f ↦ ∫ Re ⟪f, g⟫ dμ` for
+some `g ∈ Lᵖ(μ; F)`. -/
+theorem exists_memLp_forall_integral_re_inner_eq {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℂ F] [CompleteSpace F] (hq : 1 < q) (hq_top : q ≠ ∞)
+    (Λ : StrongDual ℝ (Lp F q μ)) :
+    ∃ g : α → F, MemLp g p μ ∧ ∀ f : Lp F q μ, ∫ x, (inner ℂ (f x) (g x)).re ∂μ = Λ f := by
+  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  -- `Λ` is integration against a field `η ∈ Lᵖ` of covectors, the fields `Re ⟪·, g⟫` by Riesz.
+  set η := (strongDualEquiv ℝ μ p q hq hq_top).symm Λ
+  refine ⟨fun x ↦ (InnerProductSpace.toDual ℝ F).symm (η x),
+    (Lp.memLp η).of_le ((InnerProductSpace.toDual ℝ F).symm.continuous.comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable η)) (ae_of_all _ fun x ↦ by simp), fun f ↦ ?_⟩
+  rw [← integral_strongDualEquiv_symm_apply (p := p) hq hq_top Λ f]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  dsimp only
+  rw [← RCLike.re_to_complex, ← real_inner_eq_re_inner, real_inner_comm,
+    InnerProductSpace.toDual_symm_apply]
+
+/-- **Duality of Lebesgue spaces with values in a Hilbert space.** For Hölder conjugate exponents
+`1 < p, q < ∞`, every continuous functional on `Lᵠ(μ; H)` is `f ↦ ∫ ⟪g, f⟫` for some
+`g ∈ Lᵖ(μ; H)`. -/
+theorem exists_innerLpCLM_eq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    [CompleteSpace H] (hq : 1 < q) (hq_top : q ≠ ∞) (Λ : StrongDual 𝕜 (Lp H q μ)) :
+    ∃ g : Lp H p μ, (Lp.memLp g).innerLpCLM 𝕜 = Λ := by
+  let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal 𝕜 H
+  let w := (strongDualEquiv 𝕜 μ p q hq hq_top).symm Λ
+  have hw : MemLp (fun x ↦ (InnerProductSpace.toDual 𝕜 H).symm (w x)) p μ :=
+    (Lp.memLp w).of_le ((InnerProductSpace.toDual 𝕜 H).symm.continuous.comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable w)) (ae_of_all _ fun x ↦ (LinearIsometryEquiv.norm_map _ _).le)
+  refine ⟨hw.toLp _, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  rw [MemLp.innerLpCLM_apply, ← integral_strongDualEquiv_symm_apply (p := p) hq hq_top Λ f]
+  refine integral_congr_ae ?_
+  filter_upwards [hw.coeFn_toLp] with x hx
+  rw [hx, InnerProductSpace.toDual_symm_apply]
 
 /-! ### The dual of `L¹(μ; H)` for a Hilbert space `H` -/
 

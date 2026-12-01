@@ -93,7 +93,9 @@ power `x ^ r` (`r < 0`) is `o((log x)⁻¹)`.
 
 Any fixed multiple of a power of `log x` is eventually at most any positive power of `x`
 (`TauCeti.eventually_mul_log_pow_le_rpow`), the inequality form of Mathlib's
-`isLittleO_log_rpow_rpow_atTop`.
+`isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ` and `β < δ`, an exponential
+`exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
+coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`).
 
 ## Powers outgrowing geometric sequences
 
@@ -449,6 +451,49 @@ theorem eventually_mul_log_pow_le_rpow (c : ℝ) (k : ℕ) {δ : ℝ} (hδ : 0 <
   rw [one_mul, norm_of_nonneg (rpow_nonneg hx₀ δ), rpow_natCast] at hx
   exact (le_norm_self _).trans hx
 
+/-- A power prefactor and a logarithmic summand are absorbed by an exponential of a larger
+positive power: for `0 < δ` and `β < δ`, eventually
+`x ^ κ * (A * log x + B * exp (D * x ^ β)) ≤ exp (x ^ δ)`. The coefficients and the exponent
+of the prefactor may be signed. -/
+theorem eventually_rpow_mul_log_add_exp_le_exp_rpow {β δ : ℝ} (hδ : 0 < δ) (hβ : β < δ)
+    (A B D κ : ℝ) :
+    ∀ᶠ x : ℝ in atTop, x ^ κ * (A * log x + B * exp (D * x ^ β)) ≤ exp (x ^ δ) := by
+  let C := |A| + |B| + 1
+  have hC : 1 ≤ C := by dsimp only [C]; linarith [abs_nonneg A, abs_nonneg B]
+  filter_upwards [eventually_ge_atTop (exp 1),
+    eventually_mul_log_pow_le_rpow (2 * (|log C| + |κ + 1|)) 1 hδ,
+    eventually_const_mul_rpow_le_rpow hβ (2 * max D 0)] with x hx hsmall hpow
+  rw [pow_one] at hsmall
+  have hx1 : 1 ≤ x := (one_le_exp (by norm_num)).trans hx
+  have hx0 : 0 < x := zero_lt_one.trans_le hx1
+  have hlogx : 1 ≤ log x := (le_log_iff_exp_le hx0).mpr hx
+  have hlog_le : log x ≤ x := (log_le_sub_one_of_pos hx0).trans (by linarith)
+  have hexp : 1 ≤ exp (max D 0 * x ^ β) := one_le_exp (by positivity)
+  have hsum : A * log x + B * exp (D * x ^ β) ≤ C * x * exp (max D 0 * x ^ β) := by
+    have hA : A * log x ≤ |A| * x * exp (max D 0 * x ^ β) := calc
+      _ ≤ |A| * x := mul_le_mul (le_abs_self _) hlog_le (by linarith) (abs_nonneg _)
+      _ ≤ _ := le_mul_of_one_le_right (by positivity) hexp
+    have hB : B * exp (D * x ^ β) ≤ |B| * x * exp (max D 0 * x ^ β) := by
+      gcongr
+      · exact (le_abs_self B).trans (le_mul_of_one_le_right (abs_nonneg _) hx1)
+      · exact le_max_left _ _
+    dsimp only [C]
+    nlinarith [mul_nonneg hx0.le (exp_nonneg (max D 0 * x ^ β))]
+  have hlogsum : log C + log x * (κ + 1) ≤ (|log C| + |κ + 1|) * log x := calc
+    _ ≤ |log C| * log x + |κ + 1| * log x := add_le_add
+      ((le_abs_self _).trans (le_mul_of_one_le_right (abs_nonneg _) hlogx))
+      ((mul_comm _ _).trans_le (mul_le_mul_of_nonneg_right (le_abs_self _) (by linarith)))
+    _ = _ := (add_mul ..).symm
+  calc
+    _ ≤ x ^ κ * (C * x * exp (max D 0 * x ^ β)) :=
+      mul_le_mul_of_nonneg_left hsum (rpow_nonneg hx0.le κ)
+    _ = C * x ^ (κ + 1) * exp (max D 0 * x ^ β) := by
+      rw [rpow_add hx0, rpow_one]
+      ring
+    _ = exp (log C + log x * (κ + 1) + max D 0 * x ^ β) := by
+      rw [exp_add, exp_add, exp_log (by linarith), ← rpow_def_of_pos hx0]
+    _ ≤ exp (x ^ δ) := exp_le_exp.mpr (by linarith [hlogsum, hsmall, hpow])
+
 end TauCeti
 
 namespace Asymptotics
@@ -613,6 +658,18 @@ theorem tendsto_natCeil_mul_log_div_rpow_atTop_nhds_zero (B : ℝ) {s : ℝ} (hs
   calc (⌈B * log x⌉₊ : ℝ) / x ^ s ≤ (|B| * log x + 1) / x ^ s :=
         div_le_div_of_nonneg_right hceil (rpow_nonneg (zero_le_one.trans hx) _)
     _ = |B| * (log x / x ^ s) + (x ^ s)⁻¹ := by ring
+
+/-- For every real `B`, the rounded-up order `⌈B * log x⌉₊` times `log x / x` tends to zero
+as `x → ∞`. -/
+theorem tendsto_natCeil_mul_log_div_mul_log_atTop_nhds_zero (B : ℝ) :
+    Tendsto (fun x : ℝ ↦ (⌈B * log x⌉₊ : ℝ) / x * log x) atTop (𝓝 0) := by
+  have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
+  have hlim := (tendsto_natCeil_mul_log_div_rpow_atTop_nhds_zero B hhalf).mul
+    (isLittleO_log_rpow_atTop hhalf).tendsto_div_nhds_zero
+  rw [zero_mul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+  rw [div_mul_div_comm, ← rpow_add hx, add_halves, rpow_one, div_mul_eq_mul_div]
 
 /-- Shifting the logarithm keeps rounded-up logarithmic orders negligible against every positive
 power: for all reals `B` and `c` and every `s > 0`, `⌈B * log (x + c)⌉₊ / x ^ s` tends to zero as
