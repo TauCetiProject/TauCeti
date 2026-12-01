@@ -34,6 +34,8 @@ every nonempty closed oriented manifold of positive dimension `k` has a map of d
   tube around a point is a local homeomorphism on the tube.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one`: the collapse
   of a point of a compact oriented manifold onto the sphere has degree `±1`.
+* `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_localIndex`: this degree is the
+  local index of the collapse at the point.
 * `TauCeti.exists_degree_eq_one_or_eq_neg_one_sphere`: a nonempty compact oriented `k`-manifold,
   `k ≥ 1`, has a map of degree `±1` onto `Sᵏ`.
 
@@ -112,6 +114,19 @@ theorem degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one {x : M}
         (singleton_subset_iff.2 hx)
   simpa using h.degree_pontryaginThomSphereMap_comp_eq_one_or_eq_neg_one o o' hE s₀ hk
     (ContinuousMap.id M) (x := x) (by simp) (by simpa using hloc)
+
+/-- **The degree of the collapse of a framed point is its local index.** For a framed tube around
+a single point `x` of a compact oriented `k`-manifold, `k ≥ 1`, the degree of the collapse
+`M → Sᵏ` is its local index at `x`. -/
+theorem degree_pontryaginThomSphereMap_point_eq_localIndex {x : M} {τ : Unit × (Fin k → ℝ) → M}
+    (h : IsFramedTube (fun _ : Unit ↦ x) τ) (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
+    (hk : 1 ≤ k) :
+    o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) =
+      o.localIndex o' (pontryaginThomSphereMap h.isOpenEmbedding s₀) x := by
+  have hfin : (ContinuousMap.id M ⁻¹' range fun _ : Unit ↦ x).Finite := by simp
+  have hset : hfin.toFinset = {x} := by simp
+  simpa [hset] using h.degree_pontryaginThomSphereMap_comp_eq_sum_localIndex o o' hE s₀ hk
+    (ContinuousMap.id M) hfin
 
 end Degree
 
