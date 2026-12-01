@@ -26,7 +26,7 @@ complex of `M × N` is compared to the tensor product of the Morse complexes of 
 
 Near a critical point `(x, y)` the product field is linear in the product of Morse charts at `x`
 and at `y`, whose coordinates and weights are those of the two factors placed side by side
-(`TauCeti.MorseChart.prod`, `TauCeti.MorseChart.coord_mfderiv_prod`). Away from the critical
+(`TauCeti.MorseChart.prod`, `TauCeti.MorseChart.forall_coord_mfderiv_prod`). Away from the critical
 points `f ∘ Prod.fst + g ∘ Prod.snd` strictly decreases along `(X, Y)`, because neither summand
 increases and one of them strictly decreases.
 
@@ -39,8 +39,8 @@ along `modelWithCornersSelf_prod`.
 
 ## Main declarations
 
-* `TauCeti.MorseChart.coord_mfderiv_prod` and `TauCeti.MorseChart.forall_coord_mfderiv_prod`: the
-  product of fields linear in Morse charts is linear in the product Morse chart.
+* `TauCeti.MorseChart.forall_coord_mfderiv_prod`: the product of fields linear in Morse charts is
+  linear in the product Morse chart.
 * `TauCeti.IsAdaptedPseudoGradient.prod`: the product field is a pseudo-gradient adapted to the
   separated sum.
 * `TauCeti.IsAdaptedPseudoGradient.prod_chartedSpaceSelf`: the same on a product `E × E'` of normed
@@ -78,51 +78,13 @@ attribute [local instance] isManifold_chartedSpaceProd
 
 /-! ### Product fields in product Morse charts -/
 
-namespace MorseChart
-
-variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E') ∞ N] {f : M → ℝ} {g : N → ℝ} {x : M}
-  {y : N}
-
-variable (φ : MorseChart E f x) (ψ : MorseChart E' g y)
-
-/-- **The product of linear fields is linear in the product of Morse charts.** If, at `p.1`, `X`
-is the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart `φ`, and `Y` is the linear field in the
-Morse chart `ψ` at `p.2`, then the product field `(X, Y)` is the linear field in the product chart
-at `p`. -/
-theorem coord_mfderiv_prod {X : (z : M) → TangentSpace 𝓘(ℝ, E) z}
-    {Y : (z : N) → TangentSpace 𝓘(ℝ, E') z} {p : M × N} (hp : p ∈ (φ.prod ψ).toChart.source)
-    (hφ : φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart p.1 (X p.1)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart p.1) i))
-    (hψ : ψ.coord (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') ψ.toChart p.2 (Y p.2)) =
-      fun i ↦ -(ψ.weight i * ψ.coord (ψ.toChart p.2) i)) :
-    (φ.prod ψ).coord (mfderiv 𝓘(ℝ, E × E') 𝓘(ℝ, E × E') (φ.prod ψ).toChart p
-      (Manifold.prodVectorField X Y p)) =
-      fun i ↦ -((φ.prod ψ).weight i * (φ.prod ψ).coord ((φ.prod ψ).toChart p) i) := by
-  have := φ.finiteDimensional
-  have := ψ.finiteDimensional
-  rw [prod_toChart] at hp ⊢
-  obtain ⟨hp₁, hp₂⟩ := hp
-  have hD : mfderiv 𝓘(ℝ, E × E') 𝓘(ℝ, E × E') (φ.toChart.prod ψ.toChart) p
-      (Manifold.prodVectorField X Y p) =
-      ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart p.1 (X p.1),
-        mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') ψ.toChart p.2 (Y p.2)) : E × E') := by
-    -- Mathlib's `mfderiv_prodMap` is stated for the product model and product charts; the
-    -- product model is `𝓘(ℝ, E × E')` and the product charts on `E × E'` are its own chart.
-    have h := mfderiv_prodMap (φ.mdifferentiableAt_toChart hp₁) (ψ.mdifferentiableAt_toChart hp₂)
-    rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
-    rw [← Manifold.prodVectorField_fst X Y p, ← Manifold.prodVectorField_snd X Y p]
-    exact congr($h (Manifold.prodVectorField X Y p))
-  ext i
-  rw [hD, prod_coord_apply, prod_weight_apply, prod_coord_apply]
-  rcases prodIndexEquiv E E' i with j | j
-  · exact congrFun hφ j
-  · exact congrFun hψ j
-
 /-- **The product of linear fields is linear in the product of Morse charts**, at every point of
 its source, when `X` is the linear field in `φ` and `Y` the linear field in `ψ` at every point of
-their sources. -/
-theorem forall_coord_mfderiv_prod {X : (z : M) → TangentSpace 𝓘(ℝ, E) z}
-    {Y : (z : N) → TangentSpace 𝓘(ℝ, E') z}
+their sources: the Morse–Bott statement `TauCeti.MorseBottChart.forall_coord_mfderiv_prod`, read
+for the underlying Morse–Bott charts. -/
+theorem MorseChart.forall_coord_mfderiv_prod [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E') ∞ N]
+    {f : M → ℝ} {g : N → ℝ} {x : M} {y : N} (φ : MorseChart E f x) (ψ : MorseChart E' g y)
+    {X : (z : M) → TangentSpace 𝓘(ℝ, E) z} {Y : (z : N) → TangentSpace 𝓘(ℝ, E') z}
     (hφ : ∀ z ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart z (X z)) =
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart z) i))
     (hψ : ∀ z ∈ ψ.toChart.source, ψ.coord (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') ψ.toChart z (Y z)) =
@@ -130,12 +92,8 @@ theorem forall_coord_mfderiv_prod {X : (z : M) → TangentSpace 𝓘(ℝ, E) z}
     ∀ p ∈ (φ.prod ψ).toChart.source, (φ.prod ψ).coord (mfderiv 𝓘(ℝ, E × E') 𝓘(ℝ, E × E')
       (φ.prod ψ).toChart p (Manifold.prodVectorField X Y p)) =
       fun i ↦ -((φ.prod ψ).weight i * (φ.prod ψ).coord ((φ.prod ψ).toChart p) i) := by
-  intro p hp
-  have hp' := hp
-  rw [prod_toChart] at hp'
-  exact φ.coord_mfderiv_prod ψ hp (hφ p.1 hp'.1) (hψ p.2 hp'.2)
-
-end MorseChart
+  rw [MorseChart.toMorseBottChart_prod]
+  exact φ.toMorseBottChart.forall_coord_mfderiv_prod ψ.toMorseBottChart hφ hψ
 
 /-! ### Products of adapted pseudo-gradients -/
 
