@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
 import Mathlib.RingTheory.MvPowerSeries.LexOrder
+import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 
 /-!
 # Convolution of power series with coefficient families
@@ -49,8 +50,8 @@ carrying only `zero_smul`, `one_smul` or `smul_add`, so these laws take them as 
 hypotheses instead. The faithfulness statements likewise take `r • x = 0 → r = 0 ∨ x = 0` as
 an explicit hypothesis rather than `NoZeroSMulDivisors`, which Mathlib deprecates in favour of
 `Module.IsTorsionFree`. Every antidiagonal is nonempty, so sums over it commute with maps that
-preserve binary sums but not necessarily `0`; this is why `MvPowerSeries.mul_convSMul` and
-`MvPowerSeries.convSMul_comp` need no zero laws.
+preserve binary sums but not necessarily `0` (`TauCeti.map_sum_of_nonempty`); this is why
+`MvPowerSeries.mul_convSMul` and `MvPowerSeries.convSMul_comp` need no zero laws.
 
 The reindexing bijection in `MvPowerSeries.mul_convSMul` is the one Mathlib uses to prove
 associativity of multiplication, `MvPowerSeries.mul_assoc`, and that `HahnModule` uses for its
@@ -75,18 +76,6 @@ noncomputable def convSMul [SMul R E] (f : MvPowerSeries σ R) (a : (σ →₀ �
 theorem convSMul_apply [SMul R E] [DecidableEq σ] (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)
     (t : σ →₀ ℕ) : convSMul f a t = ∑ p ∈ antidiagonal t, coeff p.1 f • a p.2 := by
   rw [convSMul, Subsingleton.elim (Classical.decEq σ) ‹DecidableEq σ›]
-
-/-- A map preserving binary sums commutes with sums over an antidiagonal. The antidiagonal is
-never empty, so the map need not preserve `0`. -/
-private theorem map_sum_antidiagonal [DecidableEq σ] {M N : Type*} [AddCommMonoid M]
-    [AddCommMonoid N] (φ : M → N) (hφ : ∀ x y, φ (x + y) = φ x + φ y) (t : σ →₀ ℕ)
-    (g : (σ →₀ ℕ) × (σ →₀ ℕ) → M) :
-    φ (∑ p ∈ antidiagonal t, g p) = ∑ p ∈ antidiagonal t, φ (g p) := by
-  have hs : (antidiagonal t).Nonempty := ⟨(0, t), by simp⟩
-  generalize antidiagonal t = s at hs ⊢
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton => simp
-  | cons i s hi _ ih => rw [sum_cons, sum_cons, hφ, ih]
 
 /-- Convolution with the zero series is zero when the zero scalar annihilates, for instance
 `zero_convSMul a (zero_smul R)` for a module. -/
@@ -159,10 +148,12 @@ theorem mul_convSMul [SMul R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) 
   -- scalar multiplication, without `zero_smul` or `smul_zero`.
   have sum_smul (p : σ →₀ ℕ) (r : (σ →₀ ℕ) × (σ →₀ ℕ) → R) (x : E) :
       (∑ i ∈ antidiagonal p, r i) • x = ∑ i ∈ antidiagonal p, r i • x :=
-    map_sum_antidiagonal (· • x) (hadd · · x) p r
+    TauCeti.map_sum_of_nonempty (⟨(· • x), (hadd · · x)⟩ : R →ₙ+ E) r
+      (HasAntidiagonal.nonempty_antidiagonal p)
   have smul_sum (p : σ →₀ ℕ) (r : R) (x : (σ →₀ ℕ) × (σ →₀ ℕ) → E) :
       r • ∑ i ∈ antidiagonal p, x i = ∑ i ∈ antidiagonal p, r • x i :=
-    map_sum_antidiagonal (r • ·) (hsmul_add r) p x
+    TauCeti.map_sum_of_nonempty (⟨(r • ·), hsmul_add r⟩ : E →ₙ+ E) x
+      (HasAntidiagonal.nonempty_antidiagonal p)
   ext t
   simp only [convSMul_apply, coeff_mul, sum_smul, smul_sum, hmul, Finset.sum_sigma']
   apply Finset.sum_nbij' (fun ⟨⟨_i, j⟩, ⟨k, l⟩⟩ ↦ ⟨(k, l + j), (l, j)⟩)
@@ -175,7 +166,8 @@ theorem convSMul_comp {Φ : Type*} [SMul R E] [AddCommMonoid F] [SMul R F] [FunL
     (a : (σ →₀ ℕ) → E) : convSMul f (φ ∘ a) = φ ∘ convSMul f a := by
   classical
   ext t
-  simp [convSMul_apply, map_sum_antidiagonal φ (map_add φ)]
+  simp [convSMul_apply,
+    TauCeti.map_sum_of_nonempty φ _ (HasAntidiagonal.nonempty_antidiagonal t)]
 
 /-- For coefficients in the ring itself, convolution with the coefficients of `g` gives the
 coefficients of the product `f * g`. -/
