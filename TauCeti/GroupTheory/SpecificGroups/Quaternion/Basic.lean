@@ -80,6 +80,9 @@ form used by its explicit Dixon-prime certificate.
   `QuaternionGroup (2 ^ k)` contains `QuaternionGroup.a (2 ^ k)`, so only `⊥` and `⊤` admit
   complements.
 * `TauCeti.exponent_quaternionGroup_two`: `QuaternionGroup 2` has exponent four.
+* `TauCeti.commutatorElement_quaternionGroup_a_xa`,
+  `TauCeti.quaternionGroup_a_two_mul_mem_commutator`: `⁅a i, xa j⁆ = a (2 * i)`, so `a (2 * i)`
+  is a commutator; in `QuaternionGroup 2`, so is `-1 = a 2`.
 * `QuaternionGroup.semiconjBy_of_generators`, `QuaternionGroup.monoidHom_ext`: for nonzero `n`,
   homomorphisms out of `QuaternionGroup n` are determined by their values on `a 1` and `xa 0`.
 
@@ -274,6 +277,27 @@ theorem inv_quaternionGroup_a (i : ZMod (2 * n)) :
 theorem inv_quaternionGroup_xa (i : ZMod (2 * n)) :
     (QuaternionGroup.xa i : QuaternionGroup n)⁻¹ = QuaternionGroup.xa ((n : ZMod (2 * n)) + i) :=
   inv_eq_of_mul_eq_one_left (by simp [sub_self])
+
+open scoped commutatorElement in
+/-- The commutator of `a i` and `xa j` is `a (2 * i)`. -/
+theorem commutatorElement_quaternionGroup_a_xa (i j : ZMod (2 * n)) :
+    ⁅(QuaternionGroup.a i : QuaternionGroup n), (QuaternionGroup.xa j : QuaternionGroup n)⁆ =
+      QuaternionGroup.a (2 * i) := by
+  have hn : ((n : ZMod (2 * n)) + n) = 0 := by
+    rw [← two_mul]
+    exact_mod_cast ZMod.natCast_self (2 * n)
+  simp only [commutatorElement_def, QuaternionGroup.a_mul_xa, QuaternionGroup.xa_mul_a,
+    QuaternionGroup.xa_mul_xa, inv_quaternionGroup_a, inv_quaternionGroup_xa]
+  congr 1
+  rw [← add_assoc, hn]
+  ring
+
+/-- The rotation `a (2 * i)` is the commutator of `a i` and `xa 0`; for `n = 2` and `i = 1` this is
+`-1 = a 2` as the commutator of `i = a 1` and `j = xa 0`. -/
+theorem quaternionGroup_a_two_mul_mem_commutator (i : ZMod (2 * n)) :
+    (QuaternionGroup.a (2 * i) : QuaternionGroup n) ∈ commutator (QuaternionGroup n) := by
+  rw [commutator_def, ← commutatorElement_quaternionGroup_a_xa i 0]
+  exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
 
 /-- `QuaternionGroup n` has cardinality `4 * n` for every `n : ℕ`, including `n = 0` where both
 sides are zero. -/

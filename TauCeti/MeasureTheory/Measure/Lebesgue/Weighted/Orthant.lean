@@ -151,6 +151,22 @@ theorem map_volume_restrict_pi_Ici_sum_mul [Nonempty ι] {a : ι → ℝ} (ha : 
     field_simp
   · fun_prop
 
+/-- The weighted simplex `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` is the part of the closed positive
+orthant where the weighted sum is at most `c`. -/
+theorem setOf_forall_nonneg_and_sum_mul_le_eq_preimage_inter_pi {a : ι → ℝ} {c : ℝ} :
+    {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
+      (fun x ↦ ∑ i, a i * x i) ⁻¹' Iic c ∩ univ.pi fun _ : ι ↦ Ici (0 : ℝ) := by
+  ext x
+  simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_Iic, mem_univ_pi, mem_Ici]
+  exact and_comm
+
+/-- The weighted simplex `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` is measurable. -/
+theorem measurableSet_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} {c : ℝ} :
+    MeasurableSet {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} := by
+  rw [setOf_forall_nonneg_and_sum_mul_le_eq_preimage_inter_pi]
+  exact (measurableSet_Iic.preimage (by fun_prop)).inter
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ici)
+
 /-- **The volume of a weighted simplex.** For positive weights `a` and `c ≥ 0`, the region
 `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` has volume `c^n / (n! ∏ i, a i)`, where `n` is the number of
 elements of `ι`. -/
@@ -164,11 +180,6 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} (ha : ∀ i, 
     Nat.exists_eq_add_one_of_ne_zero Fintype.card_ne_zero
   have hpos : 0 < ∏ i, a i := Finset.prod_pos fun i _ ↦ ha i
   have hsum : Measurable fun x : ι → ℝ ↦ ∑ i, a i * x i := by fun_prop
-  have hset : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
-      (fun x ↦ ∑ i, a i * x i) ⁻¹' Iic c ∩ univ.pi fun _ : ι ↦ Ici (0 : ℝ) := by
-    ext x
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_Iic, mem_univ_pi, mem_Ici]
-    exact and_comm
   set f : ℝ → ℝ := fun s ↦ s ^ (Fintype.card ι - 1) / ((Fintype.card ι - 1).factorial * ∏ i, a i)
   have hf : Continuous f := by fun_prop
   have hf_nonneg : ∀ s ∈ Icc 0 c, 0 ≤ f s := fun s hs ↦
@@ -177,7 +188,8 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} (ha : ∀ i, 
   -- of the pushforward density over `[0, c]`.
   have hpush : volume {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
       ∫⁻ s in Icc 0 c, ENNReal.ofReal (f s) := by
-    rw [hset, ← Measure.restrict_apply (hsum measurableSet_Iic), ← Measure.map_apply hsum
+    rw [setOf_forall_nonneg_and_sum_mul_le_eq_preimage_inter_pi,
+      ← Measure.restrict_apply (hsum measurableSet_Iic), ← Measure.map_apply hsum
       measurableSet_Iic, map_volume_restrict_pi_Ici_sum_mul ha, withDensity_apply _
       measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ici]
   -- The density is a multiple of a power, integrated as an interval integral.

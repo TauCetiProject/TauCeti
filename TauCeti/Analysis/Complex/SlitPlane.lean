@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Complex.Basic
 
@@ -48,7 +50,8 @@ it meets the real axis exactly in `S`. The principal cut plane `{z : ℂ | 1 - z
 contains the open unit disc and is open, star-convex about every real point `x < 1` (in
 particular about `0`), and preconnected, and is preserved under scaling by `[0, 1]`. So, for
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
-connected for `0 < m`.
+connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
+that agree on the open unit disc agree on all of it.
 
 The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞)) = {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane}` is
 exactly where `1 - z²` lies in the slit plane, so it is open and connected; the Möbius map
@@ -72,6 +75,7 @@ half-plane.
   `Complex.starConvex_ofReal_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
+* `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
 * `Complex.isOpen_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_pow_mem_slitPlane`
@@ -607,6 +611,16 @@ theorem starConvex_zero_setOf_one_sub_mem_slitPlane :
 theorem isPreconnected_setOf_one_sub_mem_slitPlane :
     IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} :=
   (starConvex_zero_setOf_one_sub_mem_slitPlane.isPathConnected (by simp)).isConnected.isPreconnected
+
+/-- Identity theorem on the principal cut plane: two functions analytic on
+`{w : ℂ | 1 - w ∈ slitPlane}` that agree on the open unit disc agree on the whole cut plane. -/
+theorem eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f {w | 1 - w ∈ slitPlane})
+    (hg : AnalyticOnNhd ℂ g {w | 1 - w ∈ slitPlane})
+    (h : Set.EqOn f g (Metric.ball 0 1)) : Set.EqOn f g {w | 1 - w ∈ slitPlane} :=
+  hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_setOf_one_sub_mem_slitPlane (by simp)
+    (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
 
 /-- The pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open for every `m : ℕ`. -/
 theorem isOpen_setOf_one_sub_pow_mem_slitPlane (m : ℕ) : IsOpen {z : ℂ | 1 - z ^ m ∈ slitPlane} :=

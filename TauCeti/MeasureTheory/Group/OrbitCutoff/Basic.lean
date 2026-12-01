@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Prod
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Probability.IdentDistrib
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Integration over orbit spaces by cutoffs
@@ -261,12 +262,9 @@ values in a real Banach space, `x ↦ ∫_H f (h • x) dν(h)` is integrable fo
 theorem IsOrbitCutoff.integral_integral_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hβ : IsOrbitCutoff ν β) {f : X → E} (hf : Integrable f μ) :
     Integrable (fun x ↦ ∫ h, f (h • x) ∂ν) (μ.withDensity β) ∧
-      ∫ x, ∫ h, f (h • x) ∂ν ∂μ.withDensity β = ∫ x, f x ∂μ := by
-  have h_int : Integrable (fun p : X × H ↦ f (p.2 • p.1)) ((μ.withDensity β).prod ν) :=
-    hβ.measurePreserving_smul.integrable_comp_of_integrable hf
-  refine ⟨h_int.integral_prod_left, ?_⟩
-  rw [← integral_prod _ h_int]
-  exact hβ.measurePreserving_smul.hasLaw.integral_comp hf.aestronglyMeasurable
+      ∫ x, ∫ h, f (h • x) ∂ν ∂μ.withDensity β = ∫ x, f x ∂μ :=
+  ⟨(hβ.measurePreserving_smul.integrable_comp_of_integrable hf).integral_prod_left,
+    hβ.measurePreserving_smul.integral_integral_comp hf⟩
 
 /-- **Independence of the cutoff.** For two orbit cutoffs `β` and `β'`, a measurable
 `H`-invariant function has the same distribution under `β μ` and under `β' μ`. -/

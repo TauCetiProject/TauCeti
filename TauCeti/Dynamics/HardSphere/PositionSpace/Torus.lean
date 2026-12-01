@@ -69,6 +69,16 @@ theorem coe_mk : ⇑(mk L) = ((↑) : E[d] → E[d] ⧸ L.toAddSubgroup) := by
   exact QuotientAddGroup.coe_mk' _
 
 omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The function induced on a lattice torus by an `L`-periodic function `g` on `ℝ^d` takes the
+value `g a` at the class `mk L a`. -/
+@[simp]
+theorem liftPeriodic_mk {α : Type*} (g : E[d] → α)
+    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (a : E[d]) :
+    QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg (mk L a) = g a := by
+  rw [coe_mk]
+  exact QuotientAddGroup.liftPeriodic_mk _ _ _ a
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
 /-- Two torus positions are equal exactly when the difference of their lifts is a lattice vector. -/
 theorem mk_eq_mk_iff {a b : E[d]} : mk L a = mk L b ↔ a - b ∈ L := by
   exact QuotientAddGroup.eq_iff_sub_mem

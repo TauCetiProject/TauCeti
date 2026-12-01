@@ -89,7 +89,7 @@ theorem integral_exp_mul_sub_one_sub_mul_sin_stableLevyMeasure_of_ne_one {α β 
     · simp [zero_rpow hα.1.ne']
     have ha : 0 < -u := by linarith
     have h := integral_compensatedLevy_eq_mellin hα ha.le
-    rw [integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq hα.1 hα.2 hα1 ha] at h
+    rw [integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq (Or.inr ⟨hα.1, hα.2, hα1⟩) ha.le] at h
     have hsin : sin (π * α / 2) ≠ 0 :=
       (sin_pos_of_pos_of_lt_pi (by nlinarith [pi_pos, hα.1])
         (by nlinarith [pi_pos, hα.2])).ne'

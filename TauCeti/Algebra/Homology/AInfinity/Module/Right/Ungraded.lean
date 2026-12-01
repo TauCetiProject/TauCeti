@@ -298,29 +298,30 @@ theorem ungradedStasheffCompMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M
 
 end StasheffMultilinear
 
-/-! The differential and product terms are multilinear for a family with values in `M →ₗ[R] N`,
-as for the relations of a morphism (`TauCeti.UngradedAInfinityRightModuleHom`). -/
+/-! The differential and product terms are multilinear for a family with values in any module
+`V`: in `M →ₗ[R] N` for the relations of a morphism (`TauCeti.UngradedAInfinityRightModuleHom`),
+and in matrices for the structure relations of a type `DA` bimodule (`TauCeti.TypeDAStructure`). -/
 
 section StasheffTermsMultilinear
 
-variable {N : Type*} [AddCommGroup N] [Module R N]
-  (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
+variable {V : Type*} [AddCommGroup V] [Module R V]
+  (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V)
   (d : A →ₗ[R] A)
 
 /-- The **differential terms** of the `A∞` relation of length `n`,
 `∑_l m_{n+1}(·, a₁, …, d aₗ, …, aₙ)`, as a multilinear map in the algebra inputs
 (`TauCeti.ungradedStasheffDiffMultilinear_apply`). -/
 noncomputable def ungradedStasheffDiffMultilinear (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) :=
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V :=
   ∑ l : Fin n, (act n).compLinearMap (Function.update (fun _ => LinearMap.id) l d)
 
 @[simp]
-theorem ungradedStasheffDiffMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M) :
-    ungradedStasheffDiffMultilinear act d n a m = ungradedStasheffDiff act d n a m := by
-  simp only [ungradedStasheffDiffMultilinear, _root_.sum_apply, LinearMap.sum_apply,
+theorem ungradedStasheffDiffMultilinear_apply (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffDiffMultilinear act d n a = ungradedStasheffDiff act d n a := by
+  simp only [ungradedStasheffDiffMultilinear, _root_.sum_apply,
     MultilinearMap.compLinearMap_apply, ungradedStasheffDiff_def]
   refine Finset.sum_congr rfl fun l _ => ?_
-  congr 2
+  congr 1
   funext i
   by_cases h : i = l
   · subst h; simp
@@ -330,18 +331,16 @@ theorem ungradedStasheffDiffMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M
 `∑_l m_n(·, a₁, …, aₗ aₗ₊₁, …, aₙ)`, as a multilinear map in the algebra inputs
 (`TauCeti.ungradedStasheffMulMultilinear_apply`). -/
 noncomputable def ungradedStasheffMulMultilinear : (n : ℕ) →
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V
   | 0 => 0
   | n + 1 => ∑ l : Fin n, (act n).compContractNth l
 
 @[simp]
-theorem ungradedStasheffMulMultilinear_apply (n : ℕ) (a : Fin n → A) (m : M) :
-    ungradedStasheffMulMultilinear act n a m = ungradedStasheffMul act n a m := by
+theorem ungradedStasheffMulMultilinear_apply (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMulMultilinear act n a = ungradedStasheffMul act n a := by
   cases n with
   | zero => simp [ungradedStasheffMulMultilinear]
-  | succ n =>
-    simp [ungradedStasheffMulMultilinear, ungradedStasheffMul_succ, _root_.sum_apply,
-      LinearMap.sum_apply]
+  | succ n => simp [ungradedStasheffMulMultilinear, ungradedStasheffMul_succ, _root_.sum_apply]
 
 end StasheffTermsMultilinear
 

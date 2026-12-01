@@ -16,6 +16,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 * `Real.abs_log_sub_log_le_log`: two positive reals within a factor `c` of each other have
   logarithms within `log c`.
 * `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
+* `NNReal.log_units_mul`: the logarithm of a product of units of `ℝ≥0` is the sum of the
+  logarithms.
 * `TauCeti.one_le_mul_abs_log_div_of_le_abs_sub`: a lower bound on `|log (x / y)|` when
   positive `x` and `y` are separated by at least `d > 0`.
 * `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
@@ -64,6 +66,12 @@ theorem mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 �
   · exact Or.inr ⟨h1, sub_nonpos.mpr ((log_le_log_iff hb ha).mpr (sub_nonpos.mp h2))⟩
 
 end Real
+
+open scoped NNReal in
+/-- The logarithm of a product of units of `ℝ≥0` is the sum of the logarithms. -/
+theorem NNReal.log_units_mul (u v : ℝ≥0ˣ) :
+    Real.log ((u * v : ℝ≥0ˣ) : ℝ≥0) = Real.log (u : ℝ≥0) + Real.log (v : ℝ≥0) := by
+  rw [Units.val_mul, NNReal.coe_mul, Real.log_mul (by simp) (by simp)]
 
 namespace TauCeti
 
