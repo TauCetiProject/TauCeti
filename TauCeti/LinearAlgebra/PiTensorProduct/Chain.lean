@@ -33,9 +33,9 @@ specializes this to the ordinary composite of the evaluated double steps `liftIn
 
 * `TauCeti.TensorChain.liftₗ`, `TauCeti.TensorChain.lift`: the linear extension of
   `TauCeti.MultilinearMap.compUpTo` to `⨂[R] i : Fin j, S i` (linear in the starting vector
-  `x : M 0`), with `lift_tprod`, `lift_tprod_nat`, `lift_length_zero_apply`, `lift_zero`,
-  `lift_add`, `lift_smul`, `lift_sub`, `lift_finSnoc`, `lift_finSnoc_id`, `lift_comp_map`,
-  `map_eq_lift_finSnoc`, and stagewise equivariance `lift_intertwine`.
+  `x : M 0`), with `lift_tprod`, `lift_tprod_nat`, `lift_zero_apply`, `lift_zero_left`,
+  `lift_add_left`, `lift_smul_left`, `lift_sub_left`, `lift_finSnoc`, `lift_finSnoc_id`,
+  `lift_comp_map`, `map_eq_lift_finSnoc`, and stagewise equivariance `lift_intertwine`.
 * `TauCeti.TensorChain.liftInPairs`, `TauCeti.TensorChain.liftInPairs_tmul`,
   `TauCeti.TensorChain.liftInPairs_comp_map`: composing adjacent steps `b (2 * i)` and
   `b (2 * i + 1)` into a double step on `S (2 * i) ⊗[R] S (2 * i + 1)`.
@@ -111,7 +111,7 @@ theorem lift_tprod_nat (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) 
 /-- On the empty tensor product `⨂[R] i : Fin 0, S i` (length zero), `lift b x 0` scales `x` by
 `PiTensorProduct.isEmptyEquiv (Fin 0) z`. -/
 @[simp]
-theorem lift_length_zero_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0)
+theorem lift_zero_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0)
     (z : ⨂[R] i : Fin 0, S i) :
     lift b x 0 z = PiTensorProduct.isEmptyEquiv (Fin 0) z • x := by
   have h : lift b x 0 =
@@ -125,33 +125,33 @@ theorem lift_length_zero_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (
 
 /-- `lift` vanishes when the starting vector is `0`. -/
 @[simp]
-theorem lift_zero (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ)
+theorem lift_zero_left (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ)
     (z : ⨂[R] i : Fin j, S i) :
     lift b (0 : M 0) j z = 0 := by
   rw [← liftₗ_apply, map_zero, LinearMap.zero_apply]
 
 /-- `lift` is additive in the starting vector `x`. -/
 @[simp]
-theorem lift_add (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x y : M 0) (j : ℕ)
+theorem lift_add_left (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x y : M 0) (j : ℕ)
     (z : ⨂[R] i : Fin j, S i) :
     lift b (x + y) j z = lift b x j z + lift b y j z := by
   rw [← liftₗ_apply, map_add, LinearMap.add_apply, liftₗ_apply, liftₗ_apply]
 
 /-- `lift` is `R`-homogeneous in the starting vector `x`. -/
 @[simp]
-theorem lift_smul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (c : R) (x : M 0) (j : ℕ)
+theorem lift_smul_left (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (c : R) (x : M 0) (j : ℕ)
     (z : ⨂[R] i : Fin j, S i) :
     lift b (c • x) j z = c • lift b x j z := by
   rw [← liftₗ_apply, map_smul, LinearMap.smul_apply, liftₗ_apply]
 
-/-- Evaluating `lift b x (j + 1)` on `TauCeti.PiTensorProduct.finSnoc R _ s z` applies `b j s` to
+/-- Evaluating `lift b x (j + 1)` on `PiTensorProduct.finSnoc R _ s z` applies `b j s` to
 `lift b x j z`. -/
 @[simp]
 theorem lift_finSnoc (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (j : ℕ) (s : S j)
     (z : ⨂[R] i : Fin j, S i) :
-    lift b x (j + 1) (TauCeti.PiTensorProduct.finSnoc R (fun i : Fin (j + 1) ↦ S i) s z) =
+    lift b x (j + 1) (PiTensorProduct.finSnoc R (fun i : Fin (j + 1) ↦ S i) s z) =
       b j s (lift b x j z) := by
-  have h : lift b x (j + 1) ∘ₗ TauCeti.PiTensorProduct.finSnoc R (fun i : Fin (j + 1) ↦ S i) s =
+  have h : lift b x (j + 1) ∘ₗ PiTensorProduct.finSnoc R (fun i : Fin (j + 1) ↦ S i) s =
       b j s ∘ₗ lift b x j := by
     apply PiTensorProduct.ext
     ext f
@@ -163,7 +163,7 @@ gives the identity map on `⨂[R] i : Fin j, S i`. -/
 @[simp]
 theorem lift_finSnoc_id (j : ℕ) :
     lift (R := R) (S := S) (M := fun k ↦ ⨂[R] i : Fin k, S i)
-        (fun i ↦ TauCeti.PiTensorProduct.finSnoc R (fun k : Fin (i + 1) ↦ S k))
+        (fun i ↦ PiTensorProduct.finSnoc R (fun k : Fin (i + 1) ↦ S k))
         (PiTensorProduct.tprod R isEmptyElim) j = LinearMap.id := by
   induction j with
   | zero =>
@@ -173,8 +173,8 @@ theorem lift_finSnoc_id (j : ℕ) :
   | succ j ih =>
     apply PiTensorProduct.ext; ext f
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.id_apply]
-    rw [← Fin.snoc_init_self f, ← TauCeti.PiTensorProduct.finSnoc_tprod, lift_finSnoc, ih,
-      LinearMap.id_apply, TauCeti.PiTensorProduct.finSnoc_tprod]
+    rw [← Fin.snoc_init_self f, ← PiTensorProduct.finSnoc_tprod, lift_finSnoc, ih,
+      LinearMap.id_apply, PiTensorProduct.finSnoc_tprod]
 
 /-- Precomposing `lift b x j` with `PiTensorProduct.map (fun i : Fin j ↦ t i)` replaces each
 bilinear step `b i` by `b i ∘ₗ t i`. -/
@@ -192,7 +192,7 @@ from the empty tensor. -/
 theorem map_eq_lift_finSnoc (t : ∀ j : ℕ, S j →ₗ[R] S' j) (j : ℕ) :
     PiTensorProduct.map (fun i : Fin j ↦ t i) =
       lift (M := fun k ↦ ⨂[R] i : Fin k, S' i)
-        (fun i ↦ TauCeti.PiTensorProduct.finSnoc R (fun k : Fin (i + 1) ↦ S' k) ∘ₗ t i)
+        (fun i ↦ PiTensorProduct.finSnoc R (fun k : Fin (i + 1) ↦ S' k) ∘ₗ t i)
         (PiTensorProduct.tprod R isEmptyElim) j := by
   rw [← lift_comp_map, lift_finSnoc_id (S := S') j, LinearMap.id_comp]
 
@@ -259,7 +259,7 @@ theorem lift_finSnocPair (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
     simp only [TauCeti.PiTensorProduct.finSnocPair_tmul, liftInPairs_tmul, LinearMap.comp_apply]
     exact (lift_finSnoc b x (2 * p + 1) s'
-        (TauCeti.PiTensorProduct.finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s r)).trans
+        (PiTensorProduct.finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s r)).trans
       (congrArg (b (2 * p + 1) s') (lift_finSnoc b x (2 * p) s r))
   | add τ₁ τ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
 
@@ -326,7 +326,7 @@ variable {R : Type*} [CommSemiring R]
 
 /-- `lift` preserves subtraction in the starting vector `x`. -/
 @[simp]
-theorem lift_sub (b : ∀ k : ℕ, S k →ₗ[R] M k →ₗ[R] M (k + 1)) (j : ℕ)
+theorem lift_sub_left (b : ∀ k : ℕ, S k →ₗ[R] M k →ₗ[R] M (k + 1)) (j : ℕ)
     (x y : M 0) (z : ⨂[R] i : Fin j, S i) :
     lift b (x - y) j z = lift b x j z - lift b y j z := by
   rw [← liftₗ_apply, map_sub, LinearMap.sub_apply, liftₗ_apply, liftₗ_apply]

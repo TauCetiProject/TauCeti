@@ -23,10 +23,10 @@ This is the `Fin`-indexed counterpart of `PiTensorProduct.optionEquiv`, oriented
 `LinearMap.uncurryLeft` without auxiliary index reindexings or decidable-equality assumptions. It
 supplies the inductive step for tensor products indexed by ordered lists.
 
-Symmetrically, `TauCeti.PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.last n)` along
+Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.last n)` along
 `Fin.snoc` and `Fin.init`, `(⨂ᵢ M i.castSucc) ⊗ M (Fin.last n) ≃ ⨂ᵢ Mᵢ`, with curried bilinear map
-`TauCeti.PiTensorProduct.finSnoc` sending `x` and `⨂ₜ mᵢ` to `⨂ₜ (Fin.snoc m x)ᵢ`. Iterating two
-appends at a time gives the linear pair-flattening map
+`PiTensorProduct.finSnoc` sending `x` and `⨂ₜ mᵢ` to `⨂ₜ (Fin.snoc m x)ᵢ`. Iterating two appends
+at a time gives the linear pair-flattening map
 `TauCeti.PiTensorProduct.ofPairsMap : (⨂ᵢ (S (2 * i) ⊗ S (2 * i + 1))) →ₗ ⨂ₖ S k` and its
 evaluation `TauCeti.PiTensorProduct.ofPairs` on pure tensors of pairs.
 
@@ -34,8 +34,8 @@ evaluation `TauCeti.PiTensorProduct.ofPairs` on pure tensors of pairs.
 
 * `PiTensorProduct.finConsEquiv`: prepending a factor at `0` to a tensor product indexed by `Fin n`
   to obtain one indexed by `Fin (n + 1)`.
-* `TauCeti.PiTensorProduct.finSnocEquiv`, `TauCeti.PiTensorProduct.finSnoc`: appending a factor at
-  `Fin.last n` to a tensor product indexed by `Fin n` to obtain one indexed by `Fin (n + 1)`.
+* `PiTensorProduct.finSnocEquiv`, `PiTensorProduct.finSnoc`: appending a factor at `Fin.last n` to
+  a tensor product indexed by `Fin n` to obtain one indexed by `Fin (n + 1)`.
 * `TauCeti.PiTensorProduct.ofPairsMap`, `TauCeti.PiTensorProduct.ofPairs`: flattening a `Fin p`-
   indexed tensor product of adjacent pairs `S (2 * i) ⊗[R] S (2 * i + 1)` into
   `⨂[R] k : Fin (2 * p), S k`.
@@ -44,14 +44,13 @@ evaluation `TauCeti.PiTensorProduct.ofPairs` on pure tensors of pairs.
 
 * `PiTensorProduct.finConsEquiv_tmul` and `PiTensorProduct.finConsEquiv_symm_tprod`: the formula on
   pure tensors in both directions.
-* `TauCeti.PiTensorProduct.finSnocEquiv_tmul`, `TauCeti.PiTensorProduct.finSnocEquiv_symm_tprod`,
-  `TauCeti.PiTensorProduct.finSnoc_apply`, `TauCeti.PiTensorProduct.finSnoc_tprod`, and
-  `TauCeti.PiTensorProduct.map_finSnoc`: pure-tensor formulas and naturality for appending at
-  `Fin.last n`.
-* `TauCeti.PiTensorProduct.ofPairsMap_tprod_tmul`, `TauCeti.PiTensorProduct.map_ofPairsMap`,
-  `TauCeti.PiTensorProduct.ofPairs_zero`, `TauCeti.PiTensorProduct.ofPairs_succ`,
-  `TauCeti.PiTensorProduct.ofPairs_tmul`, and `TauCeti.PiTensorProduct.map_ofPairs`: evaluation and
-  naturality of pair flattening.
+* `PiTensorProduct.finSnocEquiv_tmul`, `PiTensorProduct.finSnocEquiv_symm_tprod`,
+  `PiTensorProduct.finSnoc_apply`, `PiTensorProduct.finSnoc_tprod`, and
+  `PiTensorProduct.map_finSnoc`: pure-tensor formulas and naturality for appending at `Fin.last n`.
+* `TauCeti.PiTensorProduct.ofPairsMap_tprod_tmul`, `TauCeti.PiTensorProduct.map_comp_ofPairsMap`,
+  `TauCeti.PiTensorProduct.map_ofPairsMap_apply`, `TauCeti.PiTensorProduct.ofPairs_zero`,
+  `TauCeti.PiTensorProduct.ofPairs_succ`, `TauCeti.PiTensorProduct.ofPairs_tmul`, and
+  `TauCeti.PiTensorProduct.map_ofPairs`: evaluation and naturality of pair flattening.
 -/
 
 public section
@@ -94,16 +93,6 @@ theorem finConsEquiv_symm_tprod (M : Fin (n + 1) → Type v)
     [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (m : ∀ i, M i) :
     (finConsEquiv R M).symm (tprod R m) = m 0 ⊗ₜ[R] tprod R (Fin.tail m) :=
   lift.tprod _
-
-end PiTensorProduct
-
-namespace TauCeti.PiTensorProduct
-
-open _root_.PiTensorProduct
-
-universe u v
-
-variable (R : Type u) [CommSemiring R] {n : ℕ}
 
 /-- Appending a final factor `M (Fin.last n)` to the tensor product of the preceding factors
 `M i.castSucc` gives the tensor product indexed by `Fin (n + 1)`. -/
@@ -179,10 +168,16 @@ theorem map_finSnoc {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
     refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
   exact LinearMap.congr_fun h z
 
+end PiTensorProduct
+
+namespace TauCeti.PiTensorProduct
+
+open _root_.PiTensorProduct
+
 section OfPairs
 
-variable {R} {S : ℕ → Type*} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-  {S' : ℕ → Type*} [∀ j, AddCommMonoid (S' j)] [∀ j, Module R (S' j)]
+variable {R : Type*} [CommSemiring R] {S : ℕ → Type*} [∀ j, AddCommMonoid (S j)]
+  [∀ j, Module R (S j)] {S' : ℕ → Type*} [∀ j, AddCommMonoid (S' j)] [∀ j, Module R (S' j)]
 
 /-- Appending a pair `τ : S (2 * p) ⊗[R] S (2 * p + 1)` to a tensor in
 `⨂[R] k : Fin (2 * p), S k`. -/
@@ -218,13 +213,22 @@ theorem map_finSnocPair (t : ∀ j : ℕ, S j →ₗ[R] S' j) (p : ℕ)
   | tmul s s' =>
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
     simp only [TensorProduct.map_tmul, finSnocPair_tmul, LinearMap.comp_apply]
-    exact (map_finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ t k) s'
-        (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s z)).trans
-      (by
-        simp only [Fin.val_last, Fin.val_castSucc]
-        exact congrArg (finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S' k) (t (2 * p + 1) s'))
-          (by simpa only [Fin.val_last, Fin.val_castSucc] using
-            map_finSnoc R (fun k : Fin (2 * p + 1) ↦ t k) s z))
+    calc
+      map (fun k : Fin (2 * p + 1 + 1) ↦ t k)
+          (finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S k) s'
+            (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s z))
+        = finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S' k) (t (2 * p + 1) s')
+            (map (fun k : Fin (2 * p + 1) ↦ t k)
+              (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s z)) := by
+          simpa only [Fin.val_last, Fin.val_castSucc] using
+            map_finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ t k) s'
+              (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s z)
+      _ = finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S' k) (t (2 * p + 1) s')
+            (finSnoc R (fun k : Fin (2 * p + 1) ↦ S' k) (t (2 * p) s)
+              (map (fun k : Fin (2 * p) ↦ t k) z)) := by
+          congr 1
+          simpa only [Fin.val_last, Fin.val_castSucc] using
+            map_finSnoc R (fun k : Fin (2 * p + 1) ↦ t k) s z
   | add τ₁ τ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
 
 /-- The linear map flattening a `Fin p`-indexed tensor product of adjacent pairs
@@ -241,21 +245,19 @@ noncomputable def ofPairsMap (R : Type*) [CommSemiring R] (S : ℕ → Type*)
       (finSnocEquiv R (fun i : Fin (p + 1) ↦ S (2 * i) ⊗[R] S (2 * i + 1))).symm.toLinearMap
 
 /-- At `p = 0`, `ofPairsMap` transfers along `PiTensorProduct.isEmptyEquiv (Fin 0)`. -/
-@[simp]
-theorem _root_.PiTensorProduct.ofPairsMap_zero_apply
-    (z : ⨂[R] i : Fin 0, (S (2 * i) ⊗[R] S (2 * i + 1))) :
-    ofPairsMap R S 0 z =
-      (isEmptyEquiv (Fin 0) (R := R) (s := fun k : Fin 0 ↦ S k)).symm
-        (isEmptyEquiv (Fin 0) z) := by
-  simp only [ofPairsMap, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+theorem ofPairsMap_zero :
+    ofPairsMap R S 0 =
+      ((isEmptyEquiv (Fin 0) (R := R)
+          (s := fun i : Fin 0 ↦ S (2 * i) ⊗[R] S (2 * i + 1))).trans
+        (isEmptyEquiv (Fin 0) (R := R) (s := fun k : Fin 0 ↦ S k)).symm).toLinearMap := by
+  simp [ofPairsMap]
 
 /-- At `p = 0`, `ofPairsMap` sends any empty pure tensor to `tprod R isEmptyElim`. -/
 @[simp]
 theorem ofPairsMap_zero_tprod (τ : ∀ i : Fin 0, S (2 * i) ⊗[R] S (2 * i + 1)) :
     ofPairsMap R S 0 (tprod R τ) = tprod R (isEmptyElim : ∀ k : Fin 0, S k) := by
   apply (isEmptyEquiv (Fin 0)).injective
-  rw [_root_.PiTensorProduct.ofPairsMap_zero_apply]
-  simp
+  simp [ofPairsMap_zero]
 
 /-- Flattening after appending a pair `τ` to an arbitrary prefix tensor `z` appends `τ` via
 `finSnocPair` to `ofPairsMap R S p z`. -/
