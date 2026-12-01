@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Contact.Legendrian
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -67,7 +66,6 @@ is an explicit formula in its data.
 
 ## Main declarations
 
-* `Module.Dual.IsIsotropic`: isotropic linear maps.
 * `TauCeti.isotropicContactCovector`, `TauCeti.isotropicContactBilinForm`: the linear model.
 * `TauCeti.isContact_isotropicContactCovector_iff`: the model is contact exactly when `ω` is
   nondegenerate.
@@ -89,52 +87,6 @@ is an explicit formula in its data.
 public section
 
 open Module
-
-namespace Module.Dual
-
-variable {K U V : Type*} [Field K] [AddCommGroup U] [Module K U] [AddCommGroup V] [Module K V]
-  {a : Module.Dual K V} {B : LinearMap.BilinForm K V} {f : U →ₗ[K] V}
-
-/-- A linear map `f : U → V` is **isotropic** for a covector `a` and a bilinear form `B` on `V`
-when it is injective, takes values in `ker a`, and `B` vanishes on its image. For an isotropic
-submanifold `N` of a contact manifold `(M, α)`, the differential of the inclusion at `x` is
-isotropic for `α_x` and `dα_x`. -/
-structure IsIsotropic (a : Module.Dual K V) (B : LinearMap.BilinForm K V) (f : U →ₗ[K] V) :
-    Prop where
-  /-- An isotropic map is injective. -/
-  injective : Function.Injective f
-  /-- An isotropic map takes values in `ker a`. -/
-  apply_eq_zero (u : U) : a (f u) = 0
-  /-- The bilinear form vanishes on the image of an isotropic map. -/
-  apply_apply_eq_zero (u u' : U) : B (f u) (f u') = 0
-
-/-- A Legendrian map is isotropic. -/
-theorem IsLegendrian.isIsotropic (hf : a.IsLegendrian B f) : a.IsIsotropic B f :=
-  ⟨hf.injective, hf.apply_eq_zero, hf.apply_apply_eq_zero⟩
-
-/-- **Legendrian maps are the isotropic maps of maximal dimension**: a linear map is Legendrian
-exactly when it is isotropic and `2 dim U + 1 = dim V`. -/
-theorem isLegendrian_iff_isIsotropic :
-    a.IsLegendrian B f ↔ a.IsIsotropic B f ∧ 2 * finrank K U + 1 = finrank K V :=
-  ⟨fun hf ↦ ⟨hf.isIsotropic, hf.two_mul_finrank_add_one⟩,
-    fun ⟨hf, hd⟩ ↦ ⟨hf.injective, hf.apply_eq_zero, hf.apply_apply_eq_zero, hd⟩⟩
-
-/-- **The dimension bound for isotropic maps.** If `a` is contact for `B`, an isotropic map has a
-source of dimension at most `(dim V - 1) / 2`. -/
-theorem IsIsotropic.two_mul_finrank_add_one_le [FiniteDimensional K V] (h : a.IsContact B)
-    (hf : a.IsIsotropic B f) : 2 * finrank K U + 1 ≤ finrank K V := by
-  have hle := h.two_mul_finrank_add_one_le (W := LinearMap.range f)
-    (by rintro _ ⟨u, rfl⟩; exact LinearMap.mem_ker.2 (hf.apply_eq_zero u))
-    (by rintro _ ⟨u, rfl⟩ _ ⟨u', rfl⟩; exact hf.apply_apply_eq_zero u u')
-  rwa [LinearMap.finrank_range_of_inj hf.injective] at hle
-
-/-- The contact pairing of an isotropic map vanishes on its image. -/
-theorem IsIsotropic.contactPairing_apply (hf : a.IsIsotropic B f) (u : U) :
-    a.contactPairing B f (f u) = 0 :=
-  Prod.ext (LinearMap.ext fun u' ↦ by simpa using hf.apply_apply_eq_zero u' u)
-    (by simpa using hf.apply_eq_zero u)
-
-end Module.Dual
 
 namespace TauCeti
 
@@ -248,8 +200,7 @@ theorem IsIsotropic.injective_coprod (hB : B.IsAlt) (hf : a.IsIsotropic B f)
     (hω : ω.Nondegenerate) : Function.Injective (f.coprod t) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   have htf (w : S) (u : U) : B (t w) (f u) = 0 := by
-    rw [← hB.neg_eq, neg_eq_zero]
-    simpa using LinearMap.congr_fun (congrArg Prod.fst (ht w)) u
+    rw [← hB.neg_eq, (contactPairing_eq_zero_iff.1 (ht w)).1 u, neg_zero]
   -- Pairing with `t w'` kills `f x.1` and leaves `ω w' x.2`.
   have h2 : x.2 = 0 := hω.2 x.2 fun w' ↦ by
     simpa [htf, htt] using congrArg (B (t w')) hx
@@ -268,7 +219,7 @@ theorem IsIsotropic.exists_contactPairing_eq_and_apply_eq_zero [FiniteDimensiona
       (∀ p, a.contactPairing B f (s p) = (p, 0)) ∧ ∀ w p, B (t w) (s p) = 0 := by
   -- `f` and `t` embed `U × S` into `ker a`, so every functional on `U × S` extends to `ker a`.
   set g : U × S →ₗ[K] LinearMap.ker a := (f.coprod t).codRestrict _ fun x ↦ by
-    simpa [hf.apply_eq_zero] using congrArg Prod.snd (ht x.2)
+    simpa [hf.apply_eq_zero] using (contactPairing_eq_zero_iff.1 (ht x.2)).2
   have hg : Function.Injective g := fun x y hxy ↦
     hf.injective_coprod hB ht htt hω (congrArg Subtype.val hxy)
   obtain ⟨R, hR⟩ := g.dualMap.exists_rightInverse_of_surjective
@@ -285,9 +236,8 @@ theorem IsIsotropic.exists_contactPairing_eq_and_apply_eq_zero [FiniteDimensiona
     rw [← h1]
     simp [g, T]
   refine ⟨(LinearMap.ker a).subtype ∘ₗ T.toLinearMap ∘ₗ R ∘ₗ (LinearMap.fst K U S).dualMap,
-    fun p ↦ Prod.ext (LinearMap.ext fun u ↦ ?_) ?_, fun w p ↦ ?_⟩
+    fun p ↦ contactPairing_eq_iff.2 ⟨fun u ↦ ?_, by simp⟩, fun w p ↦ ?_⟩
   · simpa using key (u, 0) ((LinearMap.fst K U S).dualMap p)
-  · simp
   · simpa using key (0, w) ((LinearMap.fst K U S).dualMap p)
 
 /-! ### The explicit normal form -/
@@ -331,20 +281,15 @@ include hs ht
 theorem IsIsotropic.apply_isotropicJetMap [FiniteDimensional K V] (h : a.IsContact B)
     (hf : a.IsIsotropic B f) (x : (U × Module.Dual K U × K) × S) :
     a (a.isotropicJetMap B f s t x) = x.1.2.2 := by
-  have hsa : a (s x.1.2.1) = 0 := by simpa using congrArg Prod.snd (hs x.1.2.1)
-  have hta : a (t x.2) = 0 := by simpa using congrArg Prod.snd (ht x.2)
-  simp [isotropicJetMap_apply, jetMap_apply, hf.apply_eq_zero, hsa, hta, h.apply_reebVector]
+  rw [isotropicJetMap_apply, map_add, hf.apply_jetMap hs h,
+    (contactPairing_eq_zero_iff.1 (ht x.2)).2, add_zero]
 
 /-- The isotropic normal form carries the contact pairing to the projection
 `((q, p, z), w) ↦ (p, z)`. -/
 theorem IsIsotropic.contactPairing_isotropicJetMap [FiniteDimensional K V] (hB : B.IsAlt)
     (h : a.IsContact B) (hf : a.IsIsotropic B f) (x : (U × Module.Dual K U × K) × S) :
     a.contactPairing B f (a.isotropicJetMap B f s t x) = x.1.2 := by
-  rw [isotropicJetMap_apply, jetMap_apply, map_add, map_add, map_add, hf.contactPairing_apply,
-    zero_add, hs, ht, add_zero, map_smul]
-  refine Prod.ext (LinearMap.ext fun u ↦ ?_) ?_
-  · simp [h.apply_reebVector_right hB]
-  · simp [h.apply_reebVector]
+  rw [isotropicJetMap_apply, map_add, hf.contactPairing_jetMap hs hB h, ht, add_zero]
 
 /-- **The isotropic normal form pulls `B` back to `dq ∧ dp + ω`.** The Reeb vector is
 `B`-orthogonal to everything, `B (f u) (s p) = p u`, the normal data `t` is orthogonal to `f` and
@@ -355,24 +300,16 @@ theorem IsIsotropic.apply_isotropicJetMap_isotropicJetMap [FiniteDimensional K V
     (x y : (U × Module.Dual K U × K) × S) :
     B (a.isotropicJetMap B f s t x) (a.isotropicJetMap B f s t y) =
       isotropicContactBilinForm K U ω x y := by
-  have hsB (u : U) (p : Module.Dual K U) : B (f u) (s p) = p u := by
-    simpa using LinearMap.congr_fun (congrArg Prod.fst (hs p)) u
-  have hsB' (u : U) (p : Module.Dual K U) : B (s p) (f u) = -p u := by
-    rw [← hB.neg_eq, hsB]
-  have htB (u : U) (w : S) : B (f u) (t w) = 0 := by
-    simpa using LinearMap.congr_fun (congrArg Prod.fst (ht w)) u
-  have htB' (u : U) (w : S) : B (t w) (f u) = 0 := by
-    rw [← hB.neg_eq, htB, neg_zero]
-  have hst (p : Module.Dual K U) (w : S) : B (s p) (t w) = 0 := by
-    rw [← hB.neg_eq, hts, neg_zero]
-  have hβ : B (s y.1.2.1) (s x.1.2.1) = -B (s x.1.2.1) (s y.1.2.1) := (hB.neg_eq _ _).symm
-  have h2 : (2 : K)⁻¹ * 2 = 1 := inv_mul_cancel₀ two_ne_zero
-  simp only [isotropicJetMap_apply, jetMap_apply, map_add, map_smul, LinearMap.add_apply,
-    LinearMap.smul_apply, hf.apply_apply_eq_zero, hsB, hsB', htB, htB', hst, hts, htt,
-    h.apply_reebVector_left hB, h.apply_reebVector_right hB, apply_evalEquiv_symm_apply,
-    LinearMap.compl₁₂_apply, smul_eq_mul, mul_zero, add_zero, zero_add,
-    isotropicContactBilinForm_apply, jetContactBilinForm_apply]
-  linear_combination (2 : K)⁻¹ * hβ - B (s x.1.2.1) (s y.1.2.1) * h2
+  -- The normal data `t` is `B`-orthogonal to `f`, to `s` and to the Reeb vector.
+  have htJ (w : S) (x : U × Module.Dual K U × K) : B (t w) (a.jetMap B f s x) = 0 := by
+    have htf (u : U) : B (t w) (f u) = 0 := by
+      rw [← hB.neg_eq, (contactPairing_eq_zero_iff.1 (ht w)).1 u, neg_zero]
+    simp [jetMap_apply, htf, hts, h.apply_reebVector_right hB]
+  have hJt (w : S) (x : U × Module.Dual K U × K) : B (a.jetMap B f s x) (t w) = 0 := by
+    rw [← hB.neg_eq, htJ, neg_zero]
+  simp only [isotropicJetMap_apply, map_add, LinearMap.add_apply,
+    hf.apply_jetMap_jetMap hs hB h, htJ, hJt, htt, add_zero, zero_add,
+    isotropicContactBilinForm_apply]
 
 /-- The isotropic normal form is injective when `ω` is nondegenerate, since it pulls `a` and `B`
 back to the isotropic model, which is then contact. -/
@@ -463,8 +400,6 @@ theorem IsIsotropic.exists_linearEquiv_symplecticNormal [FiniteDimensional K V] 
             B.compl₁₂ e.toLinearMap e.toLinearMap =
               isotropicContactBilinForm K U
                 ((hB.isRefl.domRestrict (LinearMap.ker a)).symplecticNormalForm W) := by
-  have hNalt : (B.domRestrict₁₂ (LinearMap.ker a) (LinearMap.ker a)).IsAlt := fun x ↦ by
-    simpa [LinearMap.domRestrict₁₂_apply] using hB x
   have hN := hB.isRefl.domRestrict (LinearMap.ker a)
   -- `B` is nondegenerate on `ker a`, and `W` is isotropic there.
   have hinj : Function.Injective (B.domRestrict₁₂ (LinearMap.ker a) (LinearMap.ker a)) :=
@@ -476,17 +411,15 @@ theorem IsIsotropic.exists_linearEquiv_symplecticNormal [FiniteDimensional K V] 
     obtain ⟨u, hu⟩ := hy
     obtain ⟨u', hu'⟩ := hx
     simpa [LinearMap.domRestrict₁₂_apply, ← hu, ← hu'] using hf.apply_apply_eq_zero u' u
-  have hω' : ((hN.symplecticNormalForm W)).Nondegenerate :=
-    (hNalt.isAlt_symplecticNormalForm.isRefl.nondegenerate_iff_separatingLeft).2
-      (LinearMap.separatingLeft_iff_linear_nontrivial.2 fun x hx ↦
-        hN.injective_symplecticNormalForm hinj (finrank_self K) (hx.trans (map_zero _).symm))
+  have hω' : (hN.symplecticNormalForm W).Nondegenerate := by
+    simpa [LinearMap.compr₂_id] using hN.nondegenerate_compr₂_symplecticNormalForm (W := W) hinj
+      (finrank_self K) (e := LinearMap.id) Function.injective_id
   -- The representatives `l w` lie in the Levi orthogonal of `f` and pull `B` back to `ω_W`.
   have ht (w) : a.contactPairing B f
       (((LinearMap.ker a).subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l) w) = 0 := by
-    refine Prod.ext (LinearMap.ext fun u ↦ ?_) ?_
-    · have := (l w).property ⟨f u, LinearMap.mem_ker.2 (hf.apply_eq_zero u)⟩ (by simp [hW])
-      simpa [LinearMap.domRestrict₁₂_apply] using this
-    · simp
+    refine contactPairing_eq_zero_iff.2 ⟨fun u ↦ ?_, by simp⟩
+    have := (l w).property ⟨f u, LinearMap.mem_ker.2 (hf.apply_eq_zero u)⟩ (by simp [hW])
+    simpa [LinearMap.domRestrict₁₂_apply] using this
   have htt (w w') : B (((LinearMap.ker a).subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l) w)
       (((LinearMap.ker a).subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l) w') =
         hN.symplecticNormalForm W w w' := by
