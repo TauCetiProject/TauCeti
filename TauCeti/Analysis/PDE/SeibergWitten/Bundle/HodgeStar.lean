@@ -32,10 +32,12 @@ for the orientation of `E x` induced by `s` from `o`
 (`TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv`). It is an involution, and its
 fixed vectors correspond to the self-dual forms `Λ⁺_x` of the fibre
 (`TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv_eq_self_iff`). The self-dual part
-`P⁺ α = (α + ⋆α) / 2` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle`) is self-dual, and it
-fixes exactly the self-dual vectors. Since the quadratic two-form is self-dual
-(`TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`), the Hodge star of `Λ²_s` fixes its
-values read through `twoFormEquiv`.
+`P⁺ α = (α + ⋆α) / 2` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle`) is
+`P⁺ [p, α] = [p, (α + ⋆α) / 2]` in every frame, and through `twoFormEquiv` it is the self-dual part
+of `⋀² (E x)` (`TauCeti.SpinCStructure.selfDualPartTwoFormBundle_twoFormEquiv`), with values in
+`Λ⁺_x`. It is self-dual, and it fixes exactly the self-dual vectors. Since the quadratic two-form
+is self-dual (`TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`), the Hodge star of
+`Λ²_s` fixes its values read through `twoFormEquiv`.
 
 **Smoothness.** In every associated chart both maps are the constant model maps, so they are
 `C^n` sections of the Hom bundle of `Λ²_s` for every `n`
@@ -58,6 +60,9 @@ the charts of the associated bundles, which are those of the principal bundle `P
   of the fibre.
 * `TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv_eq_self_iff`: its fixed vectors are
   the self-dual forms of the fibre.
+* `TauCeti.SpinCStructure.selfDualPartTwoFormBundle_twoFormEquiv`,
+  `TauCeti.SpinCStructure.twoFormEquiv_symm_selfDualPartTwoFormBundle_mem_selfDualForms`: the
+  self-dual part is that of the fibre, with values in the self-dual forms.
 * `TauCeti.SpinCStructure.contMDiff_hodgeStarTwoFormBundle`,
   `ContMDiff.hodgeStarTwoFormBundle`: the Hodge star is a smooth bundle map.
 * `TauCeti.SpinCStructure.contMDiff_selfDualPartTwoFormBundle`,
@@ -125,17 +130,12 @@ theorem hodgeStar_hodgeStar (α : TwoFormModel hQ b) :
 theorem hodgeStar_smul (g : SpinC) (α : TwoFormModel hQ b) :
     hodgeStar o hQ b (g • α) = g • hodgeStar o hQ b α := by
   set φ := SpinCStructure.vectorRepresentationIsometryEquiv hQ b g
-  -- The rotation `π(g)` has determinant one, so it preserves `o`.
   have hφ : (φ.toLinearEquiv : V →ₗ[ℝ] V) = vectorRepresentation hQ b g :=
     vectorRepresentationIsometryEquiv_toLinearMap hQ b g
-  have ho : Orientation.map (Fin 4) φ.toLinearEquiv o = o := by
-    rw [Orientation.map_eq_iff_det_pos _ _ (by simp [Fact.out (p := finrank ℝ V = 4)]), hφ,
-      vectorRepresentation_apply, ← LinearEquiv.coe_det,
-      QuadraticMap.det_coe_specialOrthogonalGroup]
-    exact one_pos
   apply (toExteriorPower (hQ := hQ) (b := b)).injective
   have h := o.hodgeStar_map (k := 2) (l := 2) φ hkl hkl (toExteriorPower α)
-  rw [ho, hφ] at h
+  -- The rotation `π(g)` preserves `o`.
+  rw [orientation_map_vectorRepresentationIsometryEquiv, hφ] at h
   simpa [toExteriorPower_smul] using h
 
 end TauCeti.SpinCStructure.TwoFormModel
@@ -200,6 +200,14 @@ theorem selfDualPartTwoFormBundle_apply (s : SpinCStructure F E 4) {x : X}
     LinearIsometryEquiv.coe_toContinuousLinearEquiv]
   rw [AssociatedBundle.mk_smul_scalar, AssociatedBundle.mk_add]
 
+/-- **The self-dual part in a frame**: `P⁺ [p, α] = [p, (α + ⋆α) / 2]`. -/
+@[simp]
+theorem selfDualPartTwoFormBundle_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (α : TwoFormModel hQ b) :
+    s.selfDualPartTwoFormBundle o hQ b x (AssociatedBundle.mk SpinC p α) =
+      AssociatedBundle.mk SpinC p ((2⁻¹ : ℝ) • (α + hodgeStar o hQ b α)) :=
+  AssociatedBundle.continuousLinearMap_mk _ _ p α
+
 /-- **The self-dual part is self-dual**: `⋆ P⁺ α = P⁺ α`. -/
 @[simp]
 theorem hodgeStarTwoFormBundle_selfDualPartTwoFormBundle (s : SpinCStructure F E 4) {x : X}
@@ -260,6 +268,25 @@ theorem hodgeStarTwoFormBundle_twoFormEquiv_eq_self_iff (s : SpinCStructure F E 
       α ∈ s.selfDualForms o b x := by
   rw [hodgeStarTwoFormBundle_twoFormEquiv, (s.twoFormEquiv hQ b x).injective.eq_iff,
     mem_selfDualForms_iff]
+
+/-- **The self-dual part of `Λ²_s` is the self-dual part of the fibre**: through
+`⋀² (E x) ≃ Λ²_s x`, `P⁺` is `α ↦ (α + ⋆α) / 2` for the Hodge star of `⋀² (E x)`. -/
+@[simp]
+theorem selfDualPartTwoFormBundle_twoFormEquiv (s : SpinCStructure F E 4) {x : X}
+    (α : ⋀[ℝ]^2 (E x)) :
+    s.selfDualPartTwoFormBundle o hQ b x (s.twoFormEquiv hQ b x α) =
+      s.twoFormEquiv hQ b x ((2⁻¹ : ℝ) • (α + ⋆[s, x] α)) := by
+  rw [selfDualPartTwoFormBundle_apply, hodgeStarTwoFormBundle_twoFormEquiv, map_smul, map_add]
+
+/-- **The self-dual part takes values in the self-dual forms**: read on `⋀² (E x)`, `P⁺ β` lies in
+`Λ⁺_x`. -/
+theorem twoFormEquiv_symm_selfDualPartTwoFormBundle_mem_selfDualForms
+    (s : SpinCStructure F E 4) {x : X} (β : s.twoFormBundle hQ b x) :
+    (s.twoFormEquiv hQ b x).symm (s.selfDualPartTwoFormBundle o hQ b x β) ∈
+      s.selfDualForms o b x := by
+  rw [← hodgeStarTwoFormBundle_twoFormEquiv_eq_self_iff (hQ := hQ),
+    LinearEquiv.apply_symm_apply]
+  exact hodgeStarTwoFormBundle_selfDualPartTwoFormBundle s β
 
 end TauCeti.SpinCStructure
 

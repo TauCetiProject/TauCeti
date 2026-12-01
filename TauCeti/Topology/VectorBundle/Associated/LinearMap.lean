@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.FiberBundle.Associated.Map
 public import TauCeti.Topology.VectorBundle.Associated.Basic
 public import TauCeti.Topology.VectorBundle.Hom
 
@@ -14,14 +15,16 @@ public import TauCeti.Topology.VectorBundle.Hom
 An equivariant continuous linear map `L : F₁ →L[𝕜] F₂` between two representations of `G`
 induces a continuous linear map on the fibres of the associated bundles,
 `[p, v] ↦ [p, L v]` (`TauCeti.AssociatedBundle.continuousLinearMap`), whatever principal frame `p`
-is used (`TauCeti.AssociatedBundle.continuousLinearMap_mk`). In the preferred charts of the
-associated bundles it is the model map `L` itself
+is used (`TauCeti.AssociatedBundle.continuousLinearMap_mk`). Its underlying function is the
+equivariant fibre map `TauCeti.AssociatedBundle.map` of `L`
+(`TauCeti.AssociatedBundle.coe_continuousLinearMap`), from which it inherits its frame formula,
+functoriality (`TauCeti.AssociatedBundle.continuousLinearMap_id`,
+`TauCeti.AssociatedBundle.continuousLinearMap_comp`) and chart formula. In the preferred charts of
+the associated bundles it is the model map `L` itself
 (`TauCeti.AssociatedBundle.trivializationAt_continuousLinearMap_snd`,
-`TauCeti.AssociatedBundle.inCoordinates_continuousLinearMap`), so it is a continuous section of the
-Hom bundle (`TauCeti.AssociatedBundle.continuous_continuousLinearMap`). The construction is
-functorial: it sends the identity to the identity and composites to composites
-(`TauCeti.AssociatedBundle.continuousLinearMap_id`,
-`TauCeti.AssociatedBundle.continuousLinearMap_comp`).
+`TauCeti.AssociatedBundle.inCoordinates_continuousLinearMap`), so it preserves continuous families
+(`Continuous.associatedBundleContinuousLinearMap`) and is a continuous section of the Hom bundle
+(`TauCeti.AssociatedBundle.continuous_continuousLinearMap`).
 
 This is the one-variable counterpart of `TauCeti.AssociatedBundle.bilinearMap`. It descends
 fibrewise operators built from the frames of a principal bundle, such as the Hodge star of the
@@ -54,56 +57,60 @@ variable {𝕜 B G F₁ F₂ F₃ : Type*} [NontriviallyNormedField 𝕜]
   (L : F₁ →L[𝕜] F₂) (hL : ∀ (g : G) v, L (g • v) = g • L v)
 
 /-- The continuous linear map on associated fibres induced by an equivariant continuous linear map
-of the models. It is characterized in every principal frame by
-`TauCeti.AssociatedBundle.continuousLinearMap_mk`. -/
-def continuousLinearMap (_hL : ∀ (g : G) v, L (g • v) = g • L v) (b : B) :
+of the models. Its underlying function is the equivariant fibre map `TauCeti.AssociatedBundle.map`
+of `L` (`TauCeti.AssociatedBundle.coe_continuousLinearMap`), so it is characterized in every
+principal frame by `TauCeti.AssociatedBundle.continuousLinearMap_mk`. -/
+def continuousLinearMap (hL : ∀ (g : G) v, L (g • v) = g • L v) (b : B) :
     AssociatedBundle G P F₁ b →L[𝕜] AssociatedBundle G P F₂ b :=
+  -- Linearity and continuity are read in one frame, where the map is `L` itself.
   let p := (FiberBundle.homeomorphAt G P b).symm 1
-  (mkContinuousLinearEquiv 𝕜 G (F := F₁) p).arrowCongr (mkContinuousLinearEquiv 𝕜 G (F := F₂) p) L
+  let e₁ := mkContinuousLinearEquiv 𝕜 G (F := F₁) p
+  (e₁.arrowCongr (mkContinuousLinearEquiv 𝕜 G (F := F₂) p) L).copy
+    (map (⟨L, hL⟩ : F₁ →[G] F₂)) <| funext fun v ↦ by
+      obtain ⟨u, rfl⟩ := e₁.surjective v
+      rw [ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_apply_apply,
+        mkContinuousLinearEquiv_apply, mkContinuousLinearEquiv_apply]
+      exact map_mk _ p u
+
+/-- The descended linear map is the equivariant fibre map of `L`. -/
+theorem coe_continuousLinearMap (b : B) :
+    ⇑(continuousLinearMap (P := P) L hL b) = map (⟨L, hL⟩ : F₁ →[G] F₂) :=
+  (rfl)
 
 /-- **The descended map in a frame**: `[p, v] ↦ [p, L v]` for every point `p` of the principal
 fibre. -/
 @[simp]
 theorem continuousLinearMap_mk {b : B} (p : P b) (v : F₁) :
     continuousLinearMap L hL b (mk G p v) = mk G p (L v) := by
-  simp only [continuousLinearMap, ContinuousLinearEquiv.arrowCongr_apply,
-    mkContinuousLinearEquiv_symm_apply_mk, hL, mkContinuousLinearEquiv_apply]
-  exact (mk_eq_mk_iff (G := G) (F := F₂)
-    (p := (FiberBundle.homeomorphAt G P b).symm 1) (q := p)).mpr rfl
-
-/-- The frame formula in a single frame determines the descended map. -/
-theorem continuousLinearMap_unique {b : B} (p : P b)
-    (T : AssociatedBundle G P F₁ b →L[𝕜] AssociatedBundle G P F₂ b)
-    (hT : ∀ v, T (mk G p v) = mk G p (L v)) :
-    T = continuousLinearMap L hL b := by
-  ext v
-  obtain ⟨v, rfl⟩ := (mkContinuousLinearEquiv 𝕜 G (F := F₁) p).surjective v
-  simpa only [mkContinuousLinearEquiv_apply, continuousLinearMap_mk] using hT v
+  rw [coe_continuousLinearMap]
+  exact map_mk _ p v
 
 /-- The identity of the model descends to the identity. -/
 @[simp]
 theorem continuousLinearMap_id (b : B) :
     continuousLinearMap (P := P) (ContinuousLinearMap.id 𝕜 F₁) (fun (_ : G) _ ↦ rfl) b =
-      ContinuousLinearMap.id 𝕜 _ :=
-  (continuousLinearMap_unique _ _ ((FiberBundle.homeomorphAt G P b).symm 1) _
-    fun _ ↦ rfl).symm
+      ContinuousLinearMap.id 𝕜 _ := by
+  ext v
+  exact map_id v
 
 /-- Descent is compatible with composition. -/
 theorem continuousLinearMap_comp (L' : F₂ →L[𝕜] F₃) (hL' : ∀ (g : G) v, L' (g • v) = g • L' v)
     (b : B) :
     continuousLinearMap (P := P) (L'.comp L) (fun g v ↦ by simp [hL, hL']) b =
-      (continuousLinearMap L' hL' b).comp (continuousLinearMap L hL b) :=
-  (continuousLinearMap_unique _ _ ((FiberBundle.homeomorphAt G P b).symm 1) _
-    fun v ↦ by simp).symm
+      (continuousLinearMap L' hL' b).comp (continuousLinearMap L hL b) := by
+  ext v
+  exact map_comp (⟨L, hL⟩ : F₁ →[G] F₂) ⟨L', hL'⟩ v
 
 /-- In preferred associated charts, the descended map is the model map. -/
 theorem trivializationAt_continuousLinearMap_snd {b b' : B}
     (hb : b ∈ (trivializationAt G P b').baseSet) (v : AssociatedBundle G P F₁ b) :
     (trivializationAt F₂ (AssociatedBundle G P F₂) b' ⟨b, continuousLinearMap L hL b v⟩).2 =
       L (trivializationAt F₁ (AssociatedBundle G P F₁) b' ⟨b, v⟩).2 := by
-  obtain ⟨p, v, rfl⟩ := exists_mk v
-  simp only [continuousLinearMap_mk, trivializationAt_mk hb]
-  exact (hL _ v).symm
+  obtain ⟨p, w, rfl⟩ := exists_mk v
+  have h := congrArg Prod.snd (trivializationAt_totalSpaceMap (⟨L, hL⟩ : F₁ →[G] F₂) hb (mk G p w))
+  rw [totalSpaceMap_mk] at h
+  rw [continuousLinearMap_mk]
+  exact h
 
 section Hom
 
@@ -132,3 +139,56 @@ theorem continuous_continuousLinearMap :
 end Hom
 
 end TauCeti.AssociatedBundle
+
+open Filter Set TauCeti TauCeti.AssociatedBundle
+open scoped Topology
+
+variable {𝕜 B G F₁ F₂ X : Type*} [NontriviallyNormedField 𝕜]
+  [TopologicalSpace B] [Group G] [TopologicalSpace G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  [DistribMulAction G F₁] [SMulCommClass G 𝕜 F₁] [ContinuousSMul G F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  [DistribMulAction G F₂] [SMulCommClass G 𝕜 F₂] [ContinuousSMul G F₂]
+  [TopologicalSpace X] (L : F₁ →L[𝕜] F₂) (hL : ∀ (g : G) v, L (g • v) = g • L v)
+  {f : X → B} {v : ∀ x, AssociatedBundle G P F₁ (f x)} {s : Set X} {x₀ : X}
+
+/-- A descended linear map preserves families continuous within a set at a point. -/
+theorem ContinuousWithinAt.associatedBundleContinuousLinearMap
+    (hv : ContinuousWithinAt
+      (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) s x₀) :
+    ContinuousWithinAt (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
+      TotalSpace F₂ (AssociatedBundle G P F₂))) s x₀ := by
+  rw [FiberBundle.continuousWithinAt_totalSpace] at hv ⊢
+  refine ⟨hv.1, ?_⟩
+  have h := L.continuous.continuousAt.comp_continuousWithinAt hv.2
+  have h₀ := mem_baseSet_trivializationAt G P (f x₀)
+  refine h.congr_of_eventuallyEq ?_ (trivializationAt_continuousLinearMap_snd L hL h₀ _)
+  filter_upwards [hv.1 ((trivializationAt G P (f x₀)).open_baseSet.mem_nhds h₀)] with x hx
+  exact trivializationAt_continuousLinearMap_snd L hL hx _
+
+/-- A descended linear map preserves families continuous at a point. -/
+theorem ContinuousAt.associatedBundleContinuousLinearMap
+    (hv : ContinuousAt
+      (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) x₀) :
+    ContinuousAt (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
+      TotalSpace F₂ (AssociatedBundle G P F₂))) x₀ := by
+  rw [← continuousWithinAt_univ] at hv ⊢
+  exact ContinuousWithinAt.associatedBundleContinuousLinearMap L hL hv
+
+/-- A descended linear map preserves continuous families on a set. -/
+theorem ContinuousOn.associatedBundleContinuousLinearMap
+    (hv : ContinuousOn
+      (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) s) :
+    ContinuousOn (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
+      TotalSpace F₂ (AssociatedBundle G P F₂))) s :=
+  fun x hx ↦ (hv x hx).associatedBundleContinuousLinearMap L hL
+
+/-- A descended linear map preserves continuous families, including sections. -/
+theorem Continuous.associatedBundleContinuousLinearMap
+    (hv : Continuous (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁)))) :
+    Continuous (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
+      TotalSpace F₂ (AssociatedBundle G P F₂))) :=
+  continuous_iff_continuousAt.mpr fun _ ↦
+    hv.continuousAt.associatedBundleContinuousLinearMap L hL

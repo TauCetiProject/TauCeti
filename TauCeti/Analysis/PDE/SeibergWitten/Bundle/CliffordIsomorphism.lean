@@ -31,10 +31,10 @@ model orientation `o` read through `b`
 (`TauCeti.SpinCStructure.fiberOrientation_map_repr`), and `⋀² κ_p` intertwines the Hodge star of
 this orientation with that of `o` (`TauCeti.SpinCStructure.map_vectorFrame_hodgeStar`). The
 self-dual forms `Λ⁺_x` are the `1`-eigenspace of this Hodge star on `⋀² (E x)`
-(`TauCeti.SpinCStructure.selfDualForms`), and the quadratic two-form takes values in them
-(`TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`). Hence, on the fibres,
-`C_x(⋆α) = C_x(α)`, anti-self-dual forms act by zero, and the trace pairing is
-`tr (C_x(α) C_x(β)) = (⟪α, β⟫ + ⟪⋆α, β⟫) dim W⁺_x`.
+(`TauCeti.SpinCStructure.selfDualForms`). Hence, on the fibres, `C_x(⋆α) = C_x(α)`, anti-self-dual
+forms act by zero, and the trace pairing is
+`tr (C_x(α) C_x(β)) = (⟪α, β⟫ + ⟪⋆α, β⟫) dim W⁺_x`. Separately, the quadratic two-form takes values
+in the self-dual forms (`TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`).
 
 **The adjoint and the isomorphism.** The adjoint `τ_x : End_ℂ (W⁺_x) → Λ⁺_x` is the model `τ` in a
 frame, `τ_x(T) = ⋀² κ_p⁻¹ τ([p, -]⁻¹ T [p, -])`

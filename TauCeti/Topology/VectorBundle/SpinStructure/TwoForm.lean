@@ -152,6 +152,19 @@ theorem vectorRepresentationIsometryEquiv_toLinearMap (g : SpinC) :
     (vectorRepresentationIsometryEquiv hQ b g).toLinearMap = vectorRepresentation hQ b g :=
   (rfl)
 
+/-- **The rotations preserve orientations**: `π(g)` has determinant one, so it maps every
+orientation of `V` to itself. -/
+theorem orientation_map_vectorRepresentationIsometryEquiv (o : Orientation ℝ V (Fin 4))
+    (g : SpinC) :
+    o.map (Fin 4) (vectorRepresentationIsometryEquiv hQ b g).toLinearEquiv = o := by
+  have hφ : ((vectorRepresentationIsometryEquiv hQ b g).toLinearEquiv : V →ₗ[ℝ] V) =
+      vectorRepresentation hQ b g :=
+    vectorRepresentationIsometryEquiv_toLinearMap hQ b g
+  rw [Orientation.map_eq_iff_det_pos _ _ (by simp [Fact.out (p := finrank ℝ V = 4)]), hφ,
+    vectorRepresentation_apply, ← LinearEquiv.coe_det,
+    QuadraticMap.det_coe_specialOrthogonalGroup]
+  exact one_pos
+
 /-- **The model two-vectors** `⋀² V`, as a type on which `Spinᶜ(4)` acts through its rotation of
 `V`, compared with the coordinate group through the orthonormal basis `b`: `g` acts by `⋀² π(g)`
 (`TauCeti.SpinCStructure.TwoFormModel.toExteriorPower_smul`). The form `Q v = -‖v‖²` is recorded
