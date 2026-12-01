@@ -20,7 +20,8 @@ The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylin
 `K = H_t dt` and `J_t` independent of `s` it commutes with translations in `s`
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
-`floerOperator_eq_add_floerZerothOrder`), which is `Cⁿ` in `(z, y)` when `J` is `Cⁿ` and the
+`floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
+(`floerZerothOrder_add_sum_mul`) and `Cⁿ` in `(z, y)` when `J` is `Cⁿ` and the
 Hamiltonians are `Cⁿ⁺¹` (`contDiff_uncurry_floerZerothOrder`). We differentiate it along
 jointly `C²` families of maps and Hamiltonians and differentiable families of endomorphisms.
 The formula includes the target derivative of `J`, both Hamiltonian linearizations, and the
@@ -257,6 +258,36 @@ theorem floerOperator_eq_add_floerZerothOrder (ω : SymplecticForm V)
         ω.floerZerothOrder J Ks Kt z (u z) := by
   rw [floerOperator_def, floerZerothOrder_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
     map_sub]
+  abel
+
+/-- **The zeroth-order term of the Floer operator is affine in `K_s`.** If `K_s(z)` and the
+variations `δKᵢ(z)` are differentiable at `y`, then the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of the data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` at `(z, y)` is
+`G + ∑ cᵢ (Gᵢ - G)`, where `Gᵢ` is the zeroth-order term of `(J, K_s + δKᵢ, K_t)`. -/
+theorem floerZerothOrder_add_sum_mul {ι : Type*} [Fintype ι] (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ)
+    {δK : ι → ℝ × ℝ → V → ℝ} (c : ι → ℝ) {z : ℝ × ℝ} {y : V}
+    (hKs : DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i, DifferentiableAt ℝ (δK i z) y) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z y =
+      ω.floerZerothOrder J Ks Kt z y + ∑ i, c i •
+        (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z y -
+          ω.floerZerothOrder J Ks Kt z y) := by
+  have hc (i : ι) : DifferentiableAt ℝ (fun y ↦ c i * δK i z y) y := (hδK i).const_mul (c i)
+  have hX : ω.hamiltonianVectorField (fun y ↦ Ks z y + ∑ i, c i * δK i z y) y =
+      ω.hamiltonianVectorField (Ks z) y + ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
+    rw [← Pi.add_def (Ks z) fun y ↦ ∑ i, c i * δK i z y,
+      ω.hamiltonianVectorField_add hKs (DifferentiableAt.fun_sum fun i _ ↦ hc i),
+      ω.hamiltonianVectorField_fun_sum fun i _ ↦ hc i]
+    simp only [hamiltonianVectorField_const_mul]
+  have hXi (i : ι) : ω.hamiltonianVectorField (fun y ↦ Ks z y + δK i z y) y =
+      ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK i z) y :=
+    ω.hamiltonianVectorField_add hKs (hδK i)
+  have hi (i : ι) : -(ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK i z) y) -
+        J z y (ω.hamiltonianVectorField (Kt z) y) -
+      (-ω.hamiltonianVectorField (Ks z) y - J z y (ω.hamiltonianVectorField (Kt z) y)) =
+        -ω.hamiltonianVectorField (δK i z) y := by
+    abel
+  simp only [floerZerothOrder_def, hX, hXi, hi, smul_neg, Finset.sum_neg_distrib]
   abel
 
 /-- **Smoothness of the zeroth-order term.** If `J` is `Cⁿ` and the Hamiltonians `K_s` and `K_t`
