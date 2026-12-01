@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import Mathlib.Algebra.Order.Module.Rat
 
 /-!
 # The class-integral pairing of smooth coinduced functions
@@ -45,6 +47,9 @@ algebraic modular forms.
 * `Representation.isInvariantSesqForm_coindPairing`: the pairing is invariant under right
   translation by `G`.
 * `Representation.isSymm_coindPairing`: the pairing is hermitian when `B` is.
+* `LinearMap.re_classIntegral_apply_coindV_self_pos_iff`: for positive definite complex coefficients
+  and `(φ.range, K)` of finite type, the integrated diagonal has positive real part exactly on
+  nonzero smooth vectors. This does not require the coefficient form to be invariant.
 
 ## References
 
@@ -57,7 +62,10 @@ The pairing follows `New.smoothPairing`, `New.smoothPairing_apply`,
 `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), there stated for
 algebraic modular forms on a definite unitary group; here it is stated for smooth vectors of any
-coinduced representation.
+coinduced representation. The integrated-diagonal criterion generalises the positivity part of
+`New.Space.exists_isUnitary_formTranslation` in
+`grh/src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1).
 -/
 
 public section
@@ -188,3 +196,39 @@ theorem isSymm_coindPairing (hK : HasFiniteType φ.range K) (hB : IsInvariantSes
 end Pairing
 
 end Representation
+
+namespace LinearMap
+
+open Representation TauCeti
+
+/-- For `(φ.range, K)` of finite type, the real part of the class integral of the pointwise
+diagonal of a positive definite coefficient form is positive exactly for nonzero smooth coinduced
+vectors. The coefficient form need not be invariant: its positive diagonal detects the invariant
+nonzero locus. -/
+@[simp]
+theorem re_classIntegral_apply_coindV_self_pos_iff {H G V : Type*} [Group H] [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module ℂ V]
+    {φ : H →* G} {ρ : Representation ℂ H V} (B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ)
+    (hpos : ∀ v ≠ 0, 0 < (B v v).re)
+    {K : Subgroup G} (hK : HasFiniteType φ.range K) {f : coindV φ ρ}
+    (hf : f ∈ (coind φ ρ).smoothVectors) :
+    0 < (classIntegral φ.range K (fun g ↦ B (f.val g) (f.val g))).re ↔ f ≠ 0 := by
+  let d : G → ℂ := fun g ↦ B (f.val g) (f.val g)
+  have hd : IsOpen (rightTranslationStabilizer d : Set G) :=
+    isOpen_rightTranslationStabilizer_apply_coindV hf hf
+  have hpoint (v : V) : 0 < (B v v).re ↔ v ≠ 0 := by
+    refine ⟨fun hv hz ↦ ?_, hpos v⟩
+    simp [hz] at hv
+  have hn (g : G) : 0 ≤ (d g).re := by
+    rcases eq_or_ne (f.val g) 0 with h | h
+    · simp [d, h]
+    · exact (hpos _ h).le
+  have hl : ∀ γ ∈ φ.range, ∀ g, 0 < (d (γ * g)).re ↔ 0 < (d g).re := by
+    rintro γ ⟨h, rfl⟩ g
+    simp only [d, hpoint, f.property h g]
+    exact not_congr ((ρ h).map_eq_zero_iff (ρ.apply_bijective h).injective)
+  rw [← Complex.coe_reAddGroupHom, map_classIntegral_pos_iff hK Complex.reAddGroupHom hl hd hn]
+  simp only [Complex.coe_reAddGroupHom, d, hpoint, Ne, Subtype.ext_iff, funext_iff,
+    Submodule.coe_zero, Pi.zero_apply, not_forall]
+
+end LinearMap

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Rat
+public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.DoubleCoset.Mass
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Module.Field
 import TauCeti.Algebra.Module.Rat
 import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -41,7 +44,10 @@ integral** `I_{Γ,K}(f) = [K : J]⁻¹ S_{Γ,J}(f)` (`TauCeti.classIntegral`), c
 `J ⊂ K` fixing `f` (`TauCeti.classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum`), is the
 integral of `f` over `Γ \ G` for the Haar measure with `vol K = 1`. It is additive, commutes with
 additive maps of the values, and is invariant under right translation
-(`TauCeti.classIntegral_comp_mul_right`).
+(`TauCeti.classIntegral_comp_mul_right`). If the right stabiliser of `f` is open and the pair has
+finite type, an additive map of the integral is positive exactly when some mapped value is positive,
+provided the mapped values are nonnegative and their positive locus is left `Γ`-invariant
+(`TauCeti.map_classIntegral_pos_iff`).
 
 ## Main definitions
 
@@ -196,6 +202,44 @@ theorem map_doubleCosetClassSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (
   simp only [doubleCosetClassSum_def, φ.map_finsum (Set.toFinite _), map_rat_smul,
     Function.comp_apply]
 
+/-- A class sum of a nonnegative function is nonnegative, including when a stabiliser
+is infinite or the sum has infinite support. -/
+theorem doubleCosetClassSum_nonneg [Preorder W] [IsOrderedAddMonoid W] [PosSMulMono ℚ W]
+    {f : G → W} (hf : ∀ g, 0 ≤ f g) : 0 ≤ doubleCosetClassSum Γ K f := by
+  rw [doubleCosetClassSum_def]
+  exact finsum_nonneg fun q ↦ smul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (hf q.out)
+
+/-- A nonnegative function whose positive locus is constant on double cosets has positive class
+sum exactly when it is positive somewhere, provided the weighted summand has finite support and
+the stabiliser at each positive value is finite. The implication from a positive value to a
+positive sum generalises `New.classSum_pos` in `grh/src/Lib/Adelic/Hecke/ClassSums.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1). -/
+theorem doubleCosetClassSum_pos_iff [PartialOrder W] [IsOrderedAddMonoid W] [PosSMulMono ℚ W]
+    {f : G → W}
+    (hs : Function.HasFiniteSupport fun q : DoubleCoset.Quotient (Γ : Set G) K ↦
+      (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ • f q.out)
+    (hfin : ∀ g, 0 < f g → Finite (mackeySubgroup g K Γ))
+    (hl : ∀ γ ∈ Γ, ∀ g, 0 < f (γ * g) ↔ 0 < f g)
+    (hr : ∀ k ∈ K, ∀ g, 0 < f (g * k) ↔ 0 < f g)
+    (hf : ∀ g, 0 ≤ f g) : 0 < doubleCosetClassSum Γ K f ↔ ∃ g, 0 < f g := by
+  classical
+  let w (q : DoubleCoset.Quotient (Γ : Set G) K) := (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹
+  let : PosSMulStrictMono ℚ W := PosSMulMono.toPosSMulStrictMono
+  have hw (q : DoubleCoset.Quotient (Γ : Set G) K) : 0 ≤ w q :=
+    inv_nonneg.mpr (Nat.cast_nonneg _)
+  rw [doubleCosetClassSum_def, finsum_eq_sum _ hs,
+    Finset.sum_pos_iff_of_nonneg (fun q _ ↦ smul_nonneg (hw q) (hf q.out))]
+  constructor
+  · rintro ⟨q, _, hq⟩
+    exact ⟨q.out, pos_of_smul_pos_left hq (hw q)⟩
+  · rintro ⟨g, hg⟩
+    let q := DoubleCoset.mk Γ K g
+    obtain ⟨γ, hγ, k, hk, hout⟩ := DoubleCoset.mk_out_eq_mul Γ K g
+    have hq : 0 < f q.out := by simpa only [q, hout, hr k hk, hl γ hγ] using hg
+    have := hfin q.out hq
+    have hp : 0 < w q • f q.out := smul_pos (inv_pos.mpr (Nat.cast_pos.mpr Nat.card_pos)) hq
+    exact ⟨q, hs.mem_toFinset.mpr hp.ne', hp⟩
+
 end ClassSum
 
 /-! ### Pairs of finite type -/
@@ -278,6 +322,70 @@ theorem classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum {f : G → W}
 theorem classIntegral_eq_doubleCosetClassSum {f : G → W} (hK : K ≤ rightTranslationStabilizer f) :
     classIntegral Γ K f = doubleCosetClassSum Γ K f := by
   simp [classIntegral_def, inf_eq_right.2 hK]
+
+/-- A class integral of a nonnegative function is nonnegative, regardless of the index
+of its right-translation stabiliser. -/
+theorem classIntegral_nonneg [Preorder W] [IsOrderedAddMonoid W] [PosSMulMono ℚ W]
+    {f : G → W} (hf : ∀ g, 0 ≤ f g) : 0 ≤ classIntegral Γ K f := by
+  rw [classIntegral_def]
+  exact smul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (doubleCosetClassSum_nonneg hf)
+
+section Positivity
+
+variable [PartialOrder W'] [IsOrderedAddMonoid W'] [PosSMulMono ℚ W'] {f : G → W}
+
+/-- An additive map of a class integral is positive exactly when some mapped value is positive,
+if the mapped values are nonnegative and their positive locus is left `Γ`-invariant. At the level
+`J = rightTranslationStabilizer f ⊓ K`, there must be finitely many double cosets, `J` must have
+finite index in `K`, and the stabilisers at positive mapped values must be finite. -/
+theorem map_classIntegral_pos_iff_of_finiteRelIndex
+    [(rightTranslationStabilizer f ⊓ K).IsFiniteRelIndex K]
+    [Finite (DoubleCoset.Quotient (Γ : Set G) (rightTranslationStabilizer f ⊓ K : Subgroup G))]
+    (p : W →+ W') (hfin : ∀ g, 0 < p (f g) → Finite (mackeySubgroup g
+      (rightTranslationStabilizer f ⊓ K) Γ))
+    (hl : ∀ γ ∈ Γ, ∀ g, 0 < p (f (γ * g)) ↔ 0 < p (f g)) (hf : ∀ g, 0 ≤ p (f g)) :
+    0 < p (classIntegral Γ K f) ↔ ∃ g, 0 < p (f g) := by
+  let J := rightTranslationStabilizer f ⊓ K
+  let : PosSMulStrictMono ℚ W' := PosSMulMono.toPosSMulStrictMono
+  have hindex : 0 < (J.relIndex K : ℚ) := Nat.cast_pos.mpr Subgroup.relIndex_pos
+  rw [classIntegral_def, map_rat_smul, map_doubleCosetClassSum,
+    smul_pos_iff_of_pos_left (inv_pos.mpr hindex)]
+  refine doubleCosetClassSum_pos_iff (Set.toFinite _) hfin hl (fun k hk g ↦ ?_) hf
+  simp only [Function.comp_apply, mem_rightTranslationStabilizer.mp (Subgroup.mem_inf.mp hk).1 g]
+
+variable [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- For a pair of finite type, an additive map of a class integral is positive exactly when some
+mapped value is positive. The mapped values must be nonnegative and their positive locus must be
+left `Γ`-invariant; the integrand must have open right-translation stabiliser. -/
+theorem map_classIntegral_pos_iff (hK : HasFiniteType Γ K) (p : W →+ W')
+    (hl : ∀ γ ∈ Γ, ∀ g, 0 < p (f (γ * g)) ↔ 0 < p (f g))
+    (ho : IsOpen (rightTranslationStabilizer f : Set G)) (hf : ∀ g, 0 ≤ p (f g)) :
+    0 < p (classIntegral Γ K f) ↔ ∃ g, 0 < p (f g) := by
+  let J := rightTranslationStabilizer f ⊓ K
+  have hJK : J ≤ K := inf_le_right
+  have : J.IsFiniteRelIndex K :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (ho.inter hK.isOpen) hK.isCompact
+  have := hK.finite_doubleCoset
+  have := finite_doubleCoset_of_le (Γ := Γ) hJK
+  refine map_classIntegral_pos_iff_of_finiteRelIndex p (fun g _ ↦ ?_) hl hf
+  have := hK.finite_mackeySubgroup g
+  have hle : mackeySubgroup g J Γ ≤ mackeySubgroup g K Γ := by
+    intro x hx
+    rw [mem_mackeySubgroup_iff] at hx ⊢
+    exact ⟨hx.1, hJK hx.2⟩
+  exact Finite.of_injective (Subgroup.inclusion hle) (Subgroup.inclusion_injective hle)
+
+/-- For a pair of finite type, a nonnegative integrand with open right-translation stabiliser and
+left `Γ`-invariant positive locus has positive class integral exactly when it is positive
+somewhere. -/
+theorem classIntegral_pos_iff (hK : HasFiniteType Γ K) {f : G → W'}
+    (hl : ∀ γ ∈ Γ, ∀ g, 0 < f (γ * g) ↔ 0 < f g)
+    (ho : IsOpen (rightTranslationStabilizer f : Set G)) (hf : ∀ g, 0 ≤ f g) :
+    0 < classIntegral Γ K f ↔ ∃ g, 0 < f g :=
+  map_classIntegral_pos_iff hK (AddMonoidHom.id W') hl ho hf
+
+end Positivity
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
