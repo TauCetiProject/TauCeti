@@ -36,8 +36,8 @@ is that of the based path space. The degree-zero truncation induces an `R`-linea
 `H(C_*(Ω_b B; R)) → R[π₁(B, b)]` on its cohomology
 (`TauCeti.loopChainRightCohomologyToGroupAlgebra`), which is bijective when `B` is aspherical
 (`TauCeti.loopChainRightCohomologyToGroupAlgebra_bijective`). Read degree by degree, this
-cohomology vanishes outside degree zero (`TauCeti.cohomologyGrading_loopChain_eq_bot`) and is the
-group ring in degree zero (`TauCeti.loopChainCohomologyGradingZeroEquiv`).
+cohomology vanishes outside degree zero (`TauCeti.cohomologyGrading_loopChainRight_eq_bot`) and is
+the group ring in degree zero (`TauCeti.loopChainRightCohomologyGradingZeroEquiv`).
 
 ## Main results
 
@@ -50,8 +50,8 @@ group ring in degree zero (`TauCeti.loopChainCohomologyGradingZeroEquiv`).
   degree-zero truncation `C_*(Ω_b B; R) → R[π₁(B, b)]` is a quasi-isomorphism.
 * `TauCeti.exists_cubicalChainDifferential_eq_of_loopChainToGroupAlgebra_eq_zero`: for an
   aspherical space, a cycle whose truncation vanishes is a boundary.
-* `TauCeti.cohomologyGrading_loopChain_eq_bot`,
-  `TauCeti.loopChainCohomologyGradingZeroEquiv`: for an aspherical space, the cohomology of the
+* `TauCeti.cohomologyGrading_loopChainRight_eq_bot`,
+  `TauCeti.loopChainRightCohomologyGradingZeroEquiv`: for an aspherical space, the cohomology of the
   loop chains as a right module over themselves is the group ring, concentrated in degree zero.
 
 ## References
@@ -267,8 +267,8 @@ theorem loopChainRightCohomologyToGroupAlgebra_bijective
 /-- **The cohomology of the loop chains of an aspherical space vanishes outside degree zero.** If
 `π_(n + 2)(B, b)` vanishes for every `n`, the cohomology of `C_*(Ω_b B; R)` as a right module over
 itself has no nonzero class of degree `k ≠ 0`. -/
-theorem cohomologyGrading_loopChain_eq_bot (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) {k : ℤ}
-    (hk : k ≠ 0) : (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading k = ⊥ :=
+theorem cohomologyGrading_loopChainRight_eq_bot (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
+    {k : ℤ} (hk : k ≠ 0) : (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading k = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun c hc ↦
     (loopChainRightCohomologyToGroupAlgebra_bijective R hB).injective <| by
       rw [loopChainRightCohomologyToGroupAlgebra_eq_zero_of_mem R hk hc, map_zero]
@@ -276,7 +276,7 @@ theorem cohomologyGrading_loopChain_eq_bot (hB : ∀ n : ℕ, Subsingleton (π_ 
 /-- **The cohomology of the loop chains of an aspherical space in degree zero is the group
 ring.** If `π_(n + 2)(B, b)` vanishes for every `n`, the truncation identifies the degree-zero
 cohomology of `C_*(Ω_b B; R)`, as a right module over itself, with `R[π₁(B, b)]`. -/
-def loopChainCohomologyGradingZeroEquiv (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) :
+def loopChainRightCohomologyGradingZeroEquiv (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) :
     (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading 0 ≃ₗ[R]
       MonoidAlgebra R (FundamentalGroup B b) :=
   LinearEquiv.ofBijective (loopChainRightCohomologyToGroupAlgebra B b R ∘ₗ
@@ -289,9 +289,10 @@ def loopChainCohomologyGradingZeroEquiv (hB : ∀ n : ℕ, Subsingleton (π_ (n 
 
 /-- The identification of the degree-zero cohomology with the group ring is the truncation. -/
 @[simp]
-theorem loopChainCohomologyGradingZeroEquiv_apply (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
+theorem loopChainRightCohomologyGradingZeroEquiv_apply (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
     (c : (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading 0) :
-    loopChainCohomologyGradingZeroEquiv R hB c = loopChainRightCohomologyToGroupAlgebra B b R c :=
+    loopChainRightCohomologyGradingZeroEquiv R hB c =
+      loopChainRightCohomologyToGroupAlgebra B b R c :=
   (rfl)
 
 end TauCeti

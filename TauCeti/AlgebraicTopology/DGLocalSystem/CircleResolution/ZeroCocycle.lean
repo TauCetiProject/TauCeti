@@ -27,8 +27,8 @@ multiplication, is `K₀` itself
 differential of `C_*(Ω_b B; R)` on each summand. So its cohomology in degree `k` is
 `Hᵏ(Ω_b B) × H^{k + 1}(Ω_b B)` (`TauCeti.cycleCellCocycleHomologyEquivOfOpSmulEqZero`). When `B` is
 aspherical, as the circle is, the cohomology of the loop chains is the group ring `R[π₁(B, b)]`,
-concentrated in degree zero (`TauCeti.cohomologyGrading_loopChain_eq_bot`,
-`TauCeti.loopChainCohomologyGradingZeroEquiv`). Hence, in the cohomological grading
+concentrated in degree zero (`TauCeti.cohomologyGrading_loopChainRight_eq_bot`,
+`TauCeti.loopChainRightCohomologyGradingZeroEquiv`). Hence, in the cohomological grading
 `C^{-q} = C_q`:
 
 * `H⁰(K₀)` is `R[π₁(B, b)]`, read off the coefficient of `e₀` of a cycle
@@ -133,8 +133,8 @@ of the coefficient of `e₀` of a cycle
 def zeroCycleCellCocycleHomologyZeroEquiv :
     (𝒦₀).homology 0 ≃ₗ[R] MonoidAlgebra R (FundamentalGroup B b) :=
   zeroCycleCellCocycleProdEquiv 0 ≪≫ₗ
-    (loopChainCohomologyGradingZeroEquiv R hB).prodCongr
-      (LinearEquiv.ofEq _ ⊥ (cohomologyGrading_loopChain_eq_bot R hB (by norm_num))) ≪≫ₗ
+    (loopChainRightCohomologyGradingZeroEquiv R hB).prodCongr
+      (LinearEquiv.ofEq _ ⊥ (cohomologyGrading_loopChainRight_eq_bot R hB (by norm_num))) ≪≫ₗ
     LinearEquiv.prodUnique
 
 /-- **The degree-`-1` cohomology of the zero cocycle on the cells of a circle.** For `B` aspherical
@@ -145,8 +145,9 @@ homological terms this is `H₀(Ω_b B) e₁` in degree `1`. -/
 def zeroCycleCellCocycleHomologyNegOneEquiv :
     (𝒦₀).homology (-1) ≃ₗ[R] MonoidAlgebra R (FundamentalGroup B b) :=
   zeroCycleCellCocycleProdEquiv (-1) ≪≫ₗ
-    (LinearEquiv.ofEq _ ⊥ (cohomologyGrading_loopChain_eq_bot R hB (by norm_num))).prodCongr
-      ((LinearEquiv.ofEq _ _ (by norm_num)).trans (loopChainCohomologyGradingZeroEquiv R hB)) ≪≫ₗ
+    (LinearEquiv.ofEq _ ⊥ (cohomologyGrading_loopChainRight_eq_bot R hB (by norm_num))).prodCongr
+      ((LinearEquiv.ofEq _ _ (by norm_num)).trans
+        (loopChainRightCohomologyGradingZeroEquiv R hB)) ≪≫ₗ
     LinearEquiv.uniqueProd
 
 /-- The identification `TauCeti.zeroCycleCellCocycleHomologyZeroEquiv` sends the class of a cycle
@@ -159,7 +160,7 @@ theorem zeroCycleCellCocycleHomologyZeroEquiv_homologyπ (x : (𝒦₀).X 0)
       loopChainToGroupAlgebra B b R ((𝒦₀e 0 x : Unit ⊕ Unit →₀ _) (Sum.inl ())) := by
   rw [zeroCycleCellCocycleHomologyZeroEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.prodUnique_apply, LinearEquiv.prodCongr_apply,
-    loopChainCohomologyGradingZeroEquiv_apply,
+    loopChainRightCohomologyGradingZeroEquiv_apply,
     coe_cycleCellCocycleHomologyEquivOfOpSmulEqZero_apply_fst,
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
     shiftedModuleComplexHomologyEquiv_homologyπ, loopChainRightCohomologyToGroupAlgebra_mk,
@@ -175,7 +176,7 @@ theorem zeroCycleCellCocycleHomologyNegOneEquiv_homologyπ (x : (𝒦₀).X (-1)
       loopChainToGroupAlgebra B b R ((𝒦₀e (-1) x : Unit ⊕ Unit →₀ _) (Sum.inr ())) := by
   rw [zeroCycleCellCocycleHomologyNegOneEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.uniqueProd_apply, LinearEquiv.prodCongr_apply, LinearEquiv.trans_apply,
-    loopChainCohomologyGradingZeroEquiv_apply, LinearEquiv.coe_ofEq_apply,
+    loopChainRightCohomologyGradingZeroEquiv_apply, LinearEquiv.coe_ofEq_apply,
     coe_cycleCellCocycleHomologyEquivOfOpSmulEqZero_apply_snd,
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
     shiftedModuleComplexHomologyEquiv_homologyπ, loopChainRightCohomologyToGroupAlgebra_mk,
@@ -188,9 +189,9 @@ theorem isZero_zeroCycleCellCocycle_homology {k : ℤ} (h₀ : k ≠ 0) (h₁ : 
   -- Both factors `Hᵏ(Ω_b B)` and `H^{k + 1}(Ω_b B)` vanish, since `k` and `k + 1` are not `0`.
   have : Subsingleton ((𝒦₀).homology k) :=
     ((zeroCycleCellCocycleProdEquiv k).trans
-      ((LinearEquiv.ofEq _ ⊥ (cohomologyGrading_loopChain_eq_bot R hB h₀)).prodCongr
+      ((LinearEquiv.ofEq _ ⊥ (cohomologyGrading_loopChainRight_eq_bot R hB h₀)).prodCongr
         (LinearEquiv.ofEq _ ⊥
-          (cohomologyGrading_loopChain_eq_bot R hB (by omega))))).toEquiv.subsingleton
+          (cohomologyGrading_loopChainRight_eq_bot R hB (by omega))))).toEquiv.subsingleton
   exact ModuleCat.isZero_of_subsingleton _
 
 /-- **The zero cocycle on the cells of a circle has homology in positive homological degree.** For
