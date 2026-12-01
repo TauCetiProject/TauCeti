@@ -210,8 +210,7 @@ theorem exists_ideal_eq_map_iff (hf : IsDeltaMap p (algebraMap A B))
 theorem eq_zero_of_forall_mul_eq_zero (Q : Prism p B) (hf : IsDeltaMap p (algebraMap A B))
     (h : P.ideal.map (algebraMap A B) ≤ Q.ideal) {b : B}
     (hb : ∀ a ∈ P.ideal, algebraMap A B a * b = 0) : b = 0 :=
-  (P.exists_ideal_eq_map_iff hf (map_ideal_eq P Q hf h ▸ Q.isDerivedComplete)).mp
-    ⟨Q, (map_ideal_eq P Q hf h).symm⟩ b hb
+  (Ideal.invertible_map_iff B).mp ((map_ideal_eq P Q hf h).symm ▸ Q.invertible) b hb
 
 end TorsionFree
 
