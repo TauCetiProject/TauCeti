@@ -355,6 +355,16 @@ theorem Memℓp.comp_injective {α : Type*} {β : Type*} {E : β → Type*}
   rw [← memℓp_norm_iff]
   simpa [Function.comp_def] using hf.norm.indicator_comp (s := Set.univ) hg.injOn
 
+/-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
+preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
+statement `∃ a, e a = j`. -/
+theorem Function.extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonempty α]
+    (e : α → β) (f : α → γ) (g : β → γ) {j : β} (h : j ∈ Set.range e) :
+    Function.extend e f g j = f (Function.invFun e j) := by
+  classical
+  have h' : ∃ a, e a = j := Set.mem_range.1 h
+  simp [Function.extend_def, Function.invFun, h']
+
 /-- Extending a sequence in `ℓᵖ` by zero along a map (possibly between different universes)
 preserves membership in `ℓᵖ`: the extension takes the value at a chosen preimage on the range of
 `e`, and `0` off it. -/
@@ -368,7 +378,7 @@ theorem Memℓp.extend_zero {α : Type*} {β : Type*} {H : Type*} [NormedAddComm
       rw [← Function.invFun_eq (Set.mem_range.1 hj), ← Function.invFun_eq (Set.mem_range.1 hk), h]
     have heq : Function.extend e f 0 = (Set.range e).indicator (f ∘ Function.invFun e) := by
       ext j; by_cases h : j ∈ Set.range e
-      · simp [Function.extend_def, Function.invFun, Set.mem_range.1 h]
+      · simp [Function.extend_apply_of_mem_range _ _ _ h, h]
       · simp [h, Function.extend_apply' _ _ _ h]
     rw [heq]; exact hf.indicator_comp hinv
 
