@@ -127,8 +127,8 @@ theorem span_image_charFiltration_le (f : U →ₗ[R] V) (hf : ∀ g u, f (ρ g 
     (n i : ℕ) :
     Submodule.span S (f '' ρ.charFiltration χ n i) ≤
       σ.charFiltration ((Units.map (algebraMap R S : R →* S)).comp χ) n i :=
-  Submodule.span_le.2 fun _ ⟨u, hu, hfu⟩ ↦
-    map_charFiltration_le_restrictScalars f hf n i ⟨u, hu, hfu⟩
+  Submodule.span_le.2 fun _ ⟨u, hu, hfu⟩ ↦ (Submodule.restrictScalars_mem _ _ _).1
+    (map_charFiltration_le_restrictScalars f hf n i (Submodule.mem_map.2 ⟨u, hu, hfu⟩))
 
 /-- Let `f : U → V` be an `R`-linear map intertwining `ρ` with a representation `σ` over an
 `R`-algebra `S`, whose image spans `V` over `S`. If the character filtration of `U` has `i`-th

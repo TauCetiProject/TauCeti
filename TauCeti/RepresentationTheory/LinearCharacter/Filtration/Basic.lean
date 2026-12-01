@@ -240,6 +240,7 @@ theorem map_charFiltration_le_restrictScalars {S V : Type*} [CommRing S] [Algebr
   | succ k ih =>
     have hi : i < n := by omega
     rintro _ ⟨u, hu, rfl⟩
+    rw [Submodule.restrictScalars_mem]
     refine (mem_charFiltration_of_lt hi).2 fun g ↦ ?_
     have key := ih (i + 1) (by omega)
       (Submodule.mem_map_of_mem (f := f) ((mem_charFiltration_of_lt hi).1 hu g))
