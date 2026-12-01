@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.JointEigenspace
 public import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Cons
 
 /-!
-# The real normal form of commuting skew-symmetric maps
+# The real normal form of skew-symmetric maps
 
 Let `E` be a finite-dimensional real inner product space and let `(A i)` be a family of pairwise
 commuting skew-symmetric linear maps of `E`, `⟪A i x, y⟫ = -⟪x, A i y⟫`. Over `ℂ` such a family is
@@ -31,11 +32,15 @@ dimension.
 
 When the family is the image of a linear map `ρ : V → End(E)`, the coefficients are linear in the
 parameter: there are nonzero linear functionals `α_k` on `V` with `ρ X = α_k(X) J_k` on the `k`-th
-plane (`TauCeti.exists_orthonormal_apply_eq_smul_of_skew_of_linearMap`). This is the real form of
-the weight decomposition. For an abelian Lie subalgebra `𝔱` of a Lie algebra `𝔤` with an invariant
-inner product, applied to `ρ = ad|𝔱`, it splits `𝔤` into the centralizer of `𝔱` and the *real root
-planes*, on which `ad H` acts as `α(H) J` for a nonzero root `α`; for the Lie algebra of a maximal
-torus of a compact Lie group, the centralizer is that Lie algebra itself.
+plane (`TauCeti.exists_orthonormal_apply_eq_smul_of_skew_of_linearMap`).
+
+For a single skew-adjoint endomorphism `A : E →ₗ[ℝ] E` in even dimension `2 * r`, pairing the
+nonzero invariant planes with an orthonormal pairing of `ker A` yields a complete orthonormal basis
+`(b (j, 0), b (j, 1))` and nonnegative scalars `μ j` with `A (b (j, 0)) = μ j • b (j, 1)` and
+`A (b (j, 1)) = -(μ j • b (j, 0))` (`LinearMap.exists_orthonormalBasis_skew_normalForm`). The
+odd-dimensional determinant and kernel properties live in
+`TauCeti.Analysis.InnerProductSpace.Adjoint`, and the application to two-vectors and Pfaffian
+powers lives in `TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormalForm`.
 
 ## Main results
 
@@ -46,6 +51,8 @@ torus of a compact Lie group, the centralizer is that Lie algebra itself.
 * `TauCeti.isInternal_planeDecomposition`, `TauCeti.pairwise_isOrtho_planeDecomposition`: the
   planes `span(q_k, p_k)` of an orthonormal family `(q_k, p_k)`, together with the orthogonal
   complement of their span, form an orthogonal internal direct sum.
+* `LinearMap.exists_orthonormalBasis_skew_normalForm`: the real block-diagonal normal form of a
+  skew-adjoint endomorphism in even dimension `2 * r`.
 
 ## References
 
@@ -58,7 +65,7 @@ torus of a compact Lie group, the centralizer is that Lie algebra itself.
 public section
 
 open Module
-open scoped InnerProductSpace Function
+open scoped InnerProductSpace RealInnerProductSpace Function
 
 namespace TauCeti
 
@@ -320,3 +327,131 @@ theorem isInternal_planeDecomposition (hon : Orthonormal ℝ (Sum.elim q p)) :
 end Decomposition
 
 end TauCeti
+
+namespace LinearMap
+
+section SkewNormalFormHelpers
+
+private theorem orthonormal_skewNormalPair {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {r₀ : ℕ} {q p : Fin r₀ → E} (hon : Orthonormal ℝ (Sum.elim q p))
+    {s : Fin r₀ → ℝ} (hs : ∀ k, s k * s k = 1) :
+    Orthonormal ℝ (fun kt : Fin r₀ × Fin 2 ↦ if kt.2 = 0 then q kt.1 else s kt.1 • p kt.1) := by
+  have hon_ite := orthonormal_iff_ite.1 hon
+  have hqp (k₁ k₂ : Fin r₀) : ⟪q k₁, p k₂⟫ = 0 := hon.2 (i := .inl k₁) (j := .inr k₂) (by simp)
+  have hpq (k₁ k₂ : Fin r₀) : ⟪p k₁, q k₂⟫ = 0 := hon.2 (i := .inr k₁) (j := .inl k₂) (by simp)
+  have hqq (k₁ k₂ : Fin r₀) : ⟪q k₁, q k₂⟫ = if k₁ = k₂ then 1 else 0 := by
+    simpa using hon_ite (.inl k₁) (.inl k₂)
+  have hpp (k₁ k₂ : Fin r₀) : ⟪p k₁, p k₂⟫ = if k₁ = k₂ then 1 else 0 := by
+    simpa using hon_ite (.inr k₁) (.inr k₂)
+  rw [orthonormal_iff_ite]
+  rintro ⟨k₁, t₁⟩ ⟨k₂, t₂⟩
+  fin_cases t₁ <;> fin_cases t₂
+  · simpa using hqq k₁ k₂
+  · simp [real_inner_smul_right, hqp]
+  · simp [real_inner_smul_left, hpq]
+  · by_cases hk : k₁ = k₂
+    · subst hk
+      rw [ite_eq_right (fun h ↦ by simp at h), real_inner_smul_left, real_inner_smul_right, hpp]
+      simp [hs k₁]
+    · simp [hk, real_inner_smul_left, real_inner_smul_right, hpp]
+
+private theorem span_skewNormalPair_eq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {r₀ : ℕ} (q p : Fin r₀ → E) {s : Fin r₀ → ℝ}
+    (hs : ∀ k, s k * s k = 1) :
+    Submodule.span ℝ (Set.range (fun kt : Fin r₀ × Fin 2 ↦
+        if kt.2 = 0 then q kt.1 else s kt.1 • p kt.1)) =
+      Submodule.span ℝ (Set.range (Sum.elim q p)) := by
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨⟨k, t⟩, rfl⟩
+    fin_cases t
+    · exact Submodule.subset_span ⟨.inl k, rfl⟩
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨.inr k, rfl⟩)
+  · rintro _ ⟨k | k, rfl⟩
+    · exact Submodule.subset_span ⟨(k, 0), rfl⟩
+    · dsimp only [Sum.elim_inr]
+      have hpk : p k = s k • if (1 : Fin 2) = 0 then q k else s k • p k := by
+        simp [smul_smul, hs]
+      rw [hpk]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(k, 1), rfl⟩)
+
+end SkewNormalFormHelpers
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Real normal form of a skew-adjoint endomorphism**: on a `2r`-dimensional real inner product
+space, every skew-adjoint endomorphism `A` is block-diagonal in some orthonormal basis
+`(b (j, 0), b (j, 1))`, with `A (b (j, 0)) = μ j • b (j, 1)` and
+`A (b (j, 1)) = -(μ j • b (j, 0))` for nonnegative scalars `μ j`. -/
+theorem exists_orthonormalBasis_skew_normalForm {r : ℕ}
+    (hdim : finrank ℝ E = 2 * r) (A : E →ₗ[ℝ] E)
+    (hA : ∀ x y, ⟪A x, y⟫ = -⟪x, A y⟫) :
+    ∃ (b : OrthonormalBasis (Fin r × Fin 2) ℝ E) (μ : Fin r → ℝ),
+      (∀ j, 0 ≤ μ j) ∧
+      (∀ j, A (b (j, 0)) = μ j • b (j, 1)) ∧
+      (∀ j, A (b (j, 1)) = -(μ j • b (j, 0))) := by
+  -- Decompose `A` into invariant planes `(q k, p k)` and the kernel `(span (q, p))ᗮ`.
+  obtain ⟨r₀, q, p, a, hon, hact, _, hker⟩ :=
+    TauCeti.exists_orthonormal_apply_eq_smul_of_skew (fun _ : Unit ↦ A) (fun _ x y ↦ hA x y)
+      (fun _ _ h ↦ (h rfl).elim)
+  -- Sign-normalize `p k` by `s k = ±1` so each block weight `|a k ()|` is nonnegative.
+  let s (k : Fin r₀) : ℝ := if 0 ≤ a k () then 1 else -1
+  have hs_mul_sq (k : Fin r₀) : s k * s k = 1 := by dsimp [s]; split_ifs <;> norm_num
+  have hs_mul_a (k : Fin r₀) : s k * a k () = |a k ()| := by
+    dsimp [s]
+    split_ifs with h
+    · simp [abs_of_nonneg h]
+    · simp [abs_of_neg (not_le.mp h)]
+  have hs_mul_abs (k : Fin r₀) : s k * |a k ()| = a k () := by
+    dsimp [s]
+    split_ifs with h
+    · simp [abs_of_nonneg h]
+    · simp [abs_of_neg (not_le.mp h)]
+  let vP : Fin r₀ × Fin 2 → E := fun kt ↦ if kt.2 = 0 then q kt.1 else s kt.1 • p kt.1
+  have hvP : Orthonormal ℝ vP := orthonormal_skewNormalPair hon hs_mul_sq
+  let P : Submodule ℝ E := Submodule.span ℝ (Set.range vP)
+  have hP_eq : P = Submodule.span ℝ (Set.range (Sum.elim q p)) :=
+    span_skewNormalPair_eq q p hs_mul_sq
+  -- Complete `P` with an arbitrary paired orthonormal basis of its even-dimensional kernel `Pᗮ`.
+  have hP_dim : finrank ℝ P = 2 * r₀ := by
+    simpa [mul_comm] using finrank_span_eq_card hvP.linearIndependent
+  have hadd := Submodule.finrank_add_finrank_orthogonal P
+  have hr₀ : r₀ ≤ r := by omega
+  have hK_dim : finrank ℝ Pᗮ = 2 * (r - r₀) := by omega
+  let bP : OrthonormalBasis (Fin r₀ × Fin 2) ℝ P :=
+    (Basis.span hvP.linearIndependent).toOrthonormalBasis (by
+      convert orthonormal_span hvP
+      simp [Basis.span_apply])
+  let bK : OrthonormalBasis (Fin (r - r₀) × Fin 2) ℝ Pᗮ :=
+    (stdOrthonormalBasis ℝ Pᗮ).reindex (Fintype.equivOfCardEq (by simp [hK_dim, mul_comm]))
+  have hker' : Pᗮ = LinearMap.ker A := by simpa [hP_eq] using hker
+  have hbK_ker (j : Fin (r - r₀)) (t : Fin 2) : A (bK (j, t) : E) = 0 :=
+    LinearMap.mem_ker.1 (hker' ▸ (bK (j, t)).property)
+  -- Assemble the full orthonormal basis `b` on `Fin r × Fin 2` and verify the action of `A`.
+  let eSum : Fin r₀ ⊕ Fin (r - r₀) ≃ Fin r :=
+    finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hr₀))
+  let e : ((Fin r₀ × Fin 2) ⊕ (Fin (r - r₀) × Fin 2)) ≃ Fin r × Fin 2 :=
+    (Equiv.sumProdDistrib (Fin r₀) (Fin (r - r₀)) (Fin 2)).symm.trans
+      (eSum.prodCongr (Equiv.refl (Fin 2)))
+  let b : OrthonormalBasis (Fin r × Fin 2) ℝ E :=
+    ((bP.prod bK).map P.orthogonalDecomposition.symm).reindex e
+  have hb_inl (k : Fin r₀) (t : Fin 2) : b (eSum (.inl k), t) = vP (k, t) := by
+    simp [b, e, bP, Basis.span_apply]
+  have hb_inr (j : Fin (r - r₀)) (t : Fin 2) : b (eSum (.inr j), t) = (bK (j, t) : E) := by
+    simp [b, e]
+  let μ₀ : Fin r₀ ⊕ Fin (r - r₀) → ℝ := Sum.elim (fun k ↦ |a k ()|) (fun _ ↦ 0)
+  refine ⟨b, μ₀ ∘ eSum.symm, fun j ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
+  · rcases hj : eSum.symm j with k | j' <;> simp [μ₀, hj]
+  · obtain ⟨jk, rfl⟩ := eSum.surjective j
+    rcases jk with k | j'
+    · simp only [Function.comp_apply, Equiv.symm_apply_apply, μ₀, Sum.elim_inl, hb_inl, vP,
+        ↓reduceIte, Fin.isValue, one_ne_zero]
+      rw [(hact k ()).1, smul_smul, mul_comm |a k ()|, hs_mul_abs]
+    · simp [μ₀, hb_inr, hbK_ker]
+  · obtain ⟨jk, rfl⟩ := eSum.surjective j
+    rcases jk with k | j'
+    · simp only [Function.comp_apply, Equiv.symm_apply_apply, μ₀, Sum.elim_inl, hb_inl, vP,
+        ↓reduceIte, Fin.isValue, one_ne_zero]
+      rw [map_smul, (hact k ()).2, smul_smul, mul_neg, hs_mul_a, neg_smul]
+    · simp [μ₀, hb_inr, hbK_ker]
+
+end LinearMap
