@@ -143,18 +143,17 @@ Theorem 2 (b), p. 1470, through `TauCeti.canonicalExtension_values`): `χ₂` ta
 `2, -2, 0`, so `ℚ(ψ) = ℚ(χ₂) = ℚ`. -/
 example (x : SL23) : ∃ q : ℚ, naturalRep.character x = q := by
   have hψ := isCanonicalExtension_character naturalRep naturalRep_inl det_naturalRep_inr
-  have hχ : IntermediateField.adjoin ℚ (Set.range χ₂) = ⊥ := by
-    refine le_bot_iff.1 (IntermediateField.adjoin_le_iff.2 ?_)
-    rintro _ ⟨g, rfl⟩
-    rw [χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
+  have hχ : quaternionGroupTwoRep.characterField ℚ = ⊥ := by
+    refine le_bot_iff.1 ((quaternionGroupTwoRep.characterField_le_iff ℚ ⊥).2 fun g ↦ ?_)
+    rw [character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
     split_ifs
     · exact ⟨2, by simp⟩
     · exact ⟨-2, by simp⟩
     · exact ⟨0, by simp⟩
-  have hx : naturalRep.character x ∈ IntermediateField.adjoin ℚ (Set.range naturalRep.character) :=
-    IntermediateField.subset_adjoin _ _ ⟨x, rfl⟩
-  rw [((canonicalExtension_values coprime_card χ₂_mem_irreducibleCharacters hψ).1).trans hχ,
-    IntermediateField.mem_bot] at hx
+  have hx := naturalRep.character_mem_characterField ℚ x
+  rw [Representation.characterField_def,
+    (canonicalExtension_values coprime_card χ₂_mem_irreducibleCharacters hψ).1, χ₂,
+    ← Representation.characterField_def, hχ, IntermediateField.mem_bot] at hx
   obtain ⟨q, hq⟩ := hx
   exact ⟨q, hq.symm⟩
 
