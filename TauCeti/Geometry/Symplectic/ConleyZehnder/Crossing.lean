@@ -117,27 +117,6 @@ section Basis
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (ω : SymplecticForm V)
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The coordinates of a basis `b` carry the fixed vectors of a linear map `A` onto the fixed
-vectors of its matrix in `b`. -/
-private def eigenspaceEquivKer (b : Basis ι ℝ V) (A : V →ₗ[ℝ] V) :
-    End.eigenspace A 1 ≃ₗ[ℝ] LinearMap.ker (LinearMap.toMatrix b b A - 1).mulVecLin :=
-  (b.eigenspaceEquivKer A 1).trans (LinearEquiv.ofEq _ _ (by rw [one_smul]))
-
-private theorem coe_eigenspaceEquivKer (b : Basis ι ℝ V) (A : V →ₗ[ℝ] V)
-    (v : End.eigenspace A 1) : (eigenspaceEquivKer b A v : ι → ℝ) = b.repr v := by
-  simp [eigenspaceEquivKer]
-
-private theorem crossingForm_eigenspaceEquivKer {b : Basis (ι ⊕ ι) ℝ V}
-    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ) (A A' : V →ₗ[ℝ] V)
-    (v : End.eigenspace A 1) :
-    Matrix.crossingForm (LinearMap.toMatrix b b A - 1) (-(J ι ℝ * LinearMap.toMatrix b b A'))
-      (eigenspaceEquivKer b A v) = ω.crossingForm A A' v := by
-  -- In the basis `b` the symplectic form `ω` reads `x ⬝ᵥ J y`.
-  have hω (u w : V) : ω u w = b.repr u ⬝ᵥ J ι ℝ *ᵥ b.repr w :=
-    hb ▸ LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec b ω.toBilinForm u w
-  simp [coe_eigenspaceEquivKer, neg_mulVec, ← mulVec_mulVec, LinearMap.toMatrix_mulVec_repr,
-    ← hω, ω.isAlt.neg_eq v (A' v)]
-
 /-- **The crossing form in a symplectic basis.** In a basis `b` in which `ω` has the matrix `J`,
 the coordinates of `b` are an isometry from the crossing form `v ↦ ω (A' v) v` of `A` and `A'` to
 the crossing form `x ↦ -x ⬝ᵥ J [A']_b x` of the matrices of `A` and `A'`, on the fixed vectors of
@@ -147,7 +126,12 @@ def crossingFormIsometryEquivMatrix {b : Basis (ι ⊕ ι) ℝ V}
     (ω.crossingForm A A').IsometryEquiv
       (Matrix.crossingForm (LinearMap.toMatrix b b A - 1)
         (-(J ι ℝ * LinearMap.toMatrix b b A'))) :=
-  ⟨eigenspaceEquivKer b A, ω.crossingForm_eigenspaceEquivKer hb A A'⟩
+  ⟨(b.eigenspaceEquivKer A 1).trans (LinearEquiv.ofEq _ _ (by rw [one_smul])), fun v ↦ by
+    -- In the basis `b` the symplectic form `ω` reads `x ⬝ᵥ J y`.
+    have hω (u w : V) : ω u w = b.repr u ⬝ᵥ J ι ℝ *ᵥ b.repr w :=
+      hb ▸ LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec b ω.toBilinForm u w
+    simp [neg_mulVec, ← mulVec_mulVec, LinearMap.toMatrix_mulVec_repr, ← hω,
+      ω.isAlt.neg_eq v (A' v)]⟩
 
 /-- The coordinates of `b` on the fixed vectors of `A`, as an isometry of crossing forms. -/
 @[simp]
@@ -155,8 +139,8 @@ theorem crossingFormIsometryEquivMatrix_apply {b : Basis (ι ⊕ ι) ℝ V}
     (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ) (A A' : V →ₗ[ℝ] V)
     (v : End.eigenspace A 1) :
     ((ω.crossingFormIsometryEquivMatrix hb A A' v : LinearMap.ker _) : ι ⊕ ι → ℝ) =
-      b.equivFun v :=
-  coe_eigenspaceEquivKer b A v
+      b.repr v :=
+  b.coe_eigenspaceEquivKer_apply A 1 v
 
 /-- The crossing forms of a linear map and of its matrix in a symplectic basis have the same
 signature. -/

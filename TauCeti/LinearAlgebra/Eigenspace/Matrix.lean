@@ -125,4 +125,12 @@ theorem coe_eigenspaceEquivKer_apply (b : Basis n R M) (f : Module.End R M) (μ 
     (v : Module.End.eigenspace f μ) : (b.eigenspaceEquivKer f μ v : n → R) = b.repr v :=
   (rfl)
 
+/-- The inverse of `Module.Basis.eigenspaceEquivKer` takes coordinates to the corresponding linear
+combination of the basis vectors. -/
+@[simp]
+theorem coe_eigenspaceEquivKer_symm_apply (b : Basis n R M) (f : Module.End R M) (μ : R)
+    (x : LinearMap.ker (LinearMap.toMatrix b b f - μ • 1).mulVecLin) :
+    ((b.eigenspaceEquivKer f μ).symm x : M) = ∑ i, (x : n → R) i • b i :=
+  b.equivFun_symm_apply x
+
 end Module.Basis
