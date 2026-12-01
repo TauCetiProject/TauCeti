@@ -113,9 +113,8 @@ theorem setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ �
   -- `∫⁻_s ‖g‖^γ` is `‖g‖_{L^γ(s)}^γ`.
   have hconv : ∀ g : X → F, AEStronglyMeasurable g (μ.restrict s) →
       ∫⁻ x in s, ‖g x‖ₑ ^ γ ∂μ = eLpNorm g (ENNReal.ofReal γ) (μ.restrict s) ^ γ := fun g hg ↦ by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hγ0).ne'
-      ENNReal.ofReal_ne_top hg, ENNReal.toReal_ofReal hγ0.le, ← ENNReal.rpow_mul,
-      one_div_mul_cancel hγ0.ne', ENNReal.rpow_one]
+    rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.2 hγ0).ne' ENNReal.ofReal_ne_top hg,
+      ENNReal.toReal_ofReal hγ0.le, lintegral_rpow_eNorm_eq_rpow_eLpNorm' hγ0]
   rw [hconv (fun x ↦ f x - ⨍ y in s, f y ∂μ) (hf.sub aestronglyMeasurable_const),
     hconv (fun x ↦ f x - c) (hf.sub aestronglyMeasurable_const),
     ← ENNReal.mul_rpow_of_nonneg _ _ hγ0.le]
