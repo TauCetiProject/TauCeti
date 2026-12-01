@@ -26,6 +26,8 @@ of its residues `h % p` has fewer than `p` elements.
 
 * `Nat.not_dvd_mul_add_sub`: for distinct `a, b < p` with `b ≤ p * m + a`, `p` does not divide
   `p * m + a - b`.
+* `Nat.eq_and_eq_of_mul_add_eq`, `Nat.mul_add_le_mul_add_iff_of_lt`: uniqueness and
+  lexicographic order for `n * q + r` with `r < n`.
 * `Nat.eq_of_dvd_sub_one_mul_add`: for residues `a, b < p`, `p ∣ (p - 1) * a + b` forces `b = a`.
 * `Nat.modEq_div_two_sub_one_iff`: for even `q ≠ 0`, `d ≡ q / 2 - 1 (mod q)` if and only if
   `q ∣ 2 (d + 1)` and `q ∤ d + 1`.
@@ -44,6 +46,36 @@ of its residues `h % p` has fewer than `p` elements.
 public section
 
 namespace Nat
+
+/-- Uniqueness of quotient and remainder in `n * q + r` when `r < n`. -/
+theorem eq_and_eq_of_mul_add_eq {n q₁ r₁ q₂ r₂ : ℕ}
+    (hr₁ : r₁ < n) (hr₂ : r₂ < n) (heq : n * q₁ + r₁ = n * q₂ + r₂) :
+    q₁ = q₂ ∧ r₁ = r₂ := by
+  have hn : 0 < n := (Nat.zero_le r₁).trans_lt hr₁
+  have h1 := (Nat.div_mod_unique (a := n * q₂ + r₂) hn).mpr ⟨by rw [add_comm, heq], hr₁⟩
+  have h2 := (Nat.div_mod_unique (a := n * q₂ + r₂) hn).mpr ⟨by rw [add_comm], hr₂⟩
+  exact ⟨h1.1.symm.trans h2.1, h1.2.symm.trans h2.2⟩
+
+/-- A quotient-remainder expression `n * q₁ + r₁` (`r₁, r₂ < n`) is at most `n * q₂ + r₂` if
+and only if `(q₁, r₁) ≤ (q₂, r₂)` lexicographically. -/
+theorem mul_add_le_mul_add_iff_of_lt {n q₁ r₁ q₂ r₂ : ℕ}
+    (hr₁ : r₁ < n) (hr₂ : r₂ < n) :
+    n * q₁ + r₁ ≤ n * q₂ + r₂ ↔ q₁ < q₂ ∨ (q₁ = q₂ ∧ r₁ ≤ r₂) := by
+  constructor
+  · intro h
+    have hq : q₁ ≤ q₂ := by
+      by_contra! hlt
+      have := Nat.mul_le_mul_left n (by omega : q₂ + 1 ≤ q₁)
+      rw [Nat.mul_add_one] at this
+      omega
+    rcases hq.lt_or_eq with hlt | rfl
+    · exact .inl hlt
+    · exact .inr ⟨rfl, by omega⟩
+  · rintro (hlt | ⟨rfl, hle⟩)
+    · have := Nat.mul_le_mul_left n (by omega : q₁ + 1 ≤ q₂)
+      rw [Nat.mul_add_one] at this
+      omega
+    · omega
 
 /-- Two distinct residues modulo `p` do not differ by a multiple of `p`. -/
 theorem not_dvd_mul_add_sub {p m a b : ℕ} (ha : a < p) (hb : b < p) (hab : a ≠ b)

@@ -52,10 +52,11 @@ choice of bundles: an operator from the sections of `W` to the distributional se
 `E` over `M` (`TauCeti.BundleDistribution`) is a map into the functionals on the tests of the bundle
 `Hom(E, |Λ|)` of `E`-dual densities, and its kernel is a functional on the tests of
 `Hom(E, |Λ|) ⊠ W`. Through `|Λ_{M×N}| ≅ |Λ_M| ⊠ |Λ_N|` this corresponds to the kernel with
-coefficients in `E ⊠ (W* ⊗ |Λ_N|)` of Hörmander, §6.3. That correspondence is not formalized here:
-only the fibrewise identification of density lines by the product of densities is available
-(`TauCeti.DensityBundle.externalTensorEquiv`), and carrying kernels across it needs a smooth bundle
-isomorphism built from it.
+coefficients in `E ⊠ (W* ⊗ |Λ_N|)` of Hörmander, §6.3. That correspondence is not formalized here.
+For operators from densities on `N` to distributions on `M`, the smooth isomorphism
+`|Λ_M| ⊠ |Λ_N| ≅ |Λ_{M×N}|` carries the kernel to a distribution on `M × N`
+(`LinearMap.existsUnique_schwartzKernel_densityProd_of_continuous` in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Density`).
 
 ## Proof
 
