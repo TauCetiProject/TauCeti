@@ -93,12 +93,16 @@ theorem besselZonal_eq_gamma_mul_regularizedHGFun_mul_I (n : ℕ) (lam : ℂ) (r
   rw [besselZonal_eq_gamma_mul_regularizedHGFun, mul_pow _ I, I_sq]
   ring_nf
 
+/-- `Γ(n/2) ≠ 0` for `n ≥ 1`. -/
+private theorem Gamma_natCast_div_two_ne_zero {n : ℕ} (hn : 1 ≤ n) : Gamma ((n : ℂ) / 2) ≠ 0 :=
+  Gamma_ne_zero_of_re_pos (by
+    rw [div_ofNat_re, natCast_re]
+    exact div_pos (by exact_mod_cast hn) two_pos)
+
 /-- `Ω_n(λ, 0) = 1` for `n ≥ 1`. -/
 @[simp]
 theorem besselZonal_zero_right {n : ℕ} (hn : 1 ≤ n) (lam : ℂ) : besselZonal n lam 0 = 1 := by
-  have hG : Gamma ((n : ℂ) / 2) ≠ 0 := Gamma_ne_zero_of_re_pos (by
-    rw [div_ofNat_re, natCast_re]
-    exact div_pos (by exact_mod_cast hn) two_pos)
+  have hG := Gamma_natCast_div_two_ne_zero hn
   rw [besselZonal_eq_gamma_mul_regularizedHGFun]
   simp [hG]
 
@@ -184,8 +188,8 @@ theorem hasDerivAt_besselZonal (n : ℕ) (lam : ℂ) (r : ℝ) :
       (-(lam ^ 2 * r) / 2 *
         (Gamma (n / 2) * regularizedHGFun 0 {(n : ℂ) / 2 + 1} (-(lam * r) ^ 2 / 4))) r := by
   rw [besselZonal_eq_fun]
-  convert ((hasDerivAt_regularizedHGFun_zero_singleton_mul_ofReal_sq ((n : ℂ) / 2)
-    (-(lam ^ 2) / 4) r).const_mul (Gamma (n / 2))) using 1
+  convert ((hasDerivAt_regularizedHGFun_zero_singleton_mul_sq ((n : ℂ) / 2)
+    (-(lam ^ 2) / 4) r).comp_ofReal.const_mul (Gamma (n / 2))) using 1
   rw [show -(lam * r) ^ 2 / 4 = -(lam ^ 2) / 4 * (r : ℂ) ^ 2 by ring]
   ring
 
@@ -212,11 +216,12 @@ private theorem hasDerivAt_deriv_besselZonal (n : ℕ) (lam : ℂ) (r : ℝ) :
       regularizedHGFun 0 {(n : ℂ) / 2 + 1} (-(lam ^ 2) / 4 * (t : ℂ) ^ 2)) := by
     rw [besselZonal_eq_fun]
     funext t
-    exact ((hasDerivAt_regularizedHGFun_zero_singleton_mul_ofReal_sq _ _ t).const_mul _).deriv
+    exact ((hasDerivAt_regularizedHGFun_zero_singleton_mul_sq _ _ t).comp_ofReal.const_mul
+      _).deriv
   have hlin : HasDerivAt (fun t : ℝ ↦ 2 * (-(lam ^ 2) / 4) * (t : ℂ)) (2 * (-(lam ^ 2) / 4)) r := by
     simpa using ((hasDerivAt_id (r : ℂ)).const_mul (2 * (-(lam ^ 2) / 4))).comp_ofReal
-  have h := (hlin.mul (hasDerivAt_regularizedHGFun_zero_singleton_mul_ofReal_sq
-    ((n : ℂ) / 2 + 1) (-(lam ^ 2) / 4) r)).const_mul (Gamma (n / 2))
+  have h := (hlin.mul (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq
+    ((n : ℂ) / 2 + 1) (-(lam ^ 2) / 4) r).comp_ofReal).const_mul (Gamma (n / 2))
   -- normalize the parameter `n / 2 + 1 + 1` of the second factor to `n / 2 + 2`
   rw [show (n : ℂ) / 2 + 1 + 1 = n / 2 + 2 by ring] at h
   rw [hd]
@@ -227,9 +232,7 @@ reads `n Ω''(0) = -λ²`. -/
 theorem deriv_deriv_besselZonal_zero {n : ℕ} (hn : 1 ≤ n) (lam : ℂ) :
     deriv (deriv (besselZonal n lam)) 0 = -lam ^ 2 / n := by
   have hn' : (n : ℂ) / 2 ≠ 0 := div_ne_zero (Nat.cast_ne_zero.mpr (by omega)) two_ne_zero
-  have hG : Gamma ((n : ℂ) / 2) ≠ 0 := Gamma_ne_zero_of_re_pos (by
-    rw [div_ofNat_re, natCast_re]
-    exact div_pos (by exact_mod_cast hn) two_pos)
+  have hG := Gamma_natCast_div_two_ne_zero hn
   rw [(hasDerivAt_deriv_besselZonal n lam 0).deriv]
   simp only [ofReal_zero, zero_pow two_ne_zero, mul_zero, zero_mul, add_zero,
     regularizedHGFun_zero, regularizedHGFunCoeff_zero_singleton, Nat.factorial_zero,

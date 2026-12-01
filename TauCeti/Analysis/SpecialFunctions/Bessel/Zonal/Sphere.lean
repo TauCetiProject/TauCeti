@@ -80,7 +80,9 @@ theorem besselZonal_finrank_eq_integral_uniformSphereMeasure (lam : ℂ) (a : E)
     simp only [mgf, X, ← real_inner_smul_left]
     rw [Probability.integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun, ofReal_mul,
       ← Gamma_ofReal, hre, hnorm]
+    simp only [G, n]
     push_cast
+    -- the two sides agree up to definitional unfolding of the casts of `finrank ℝ E`
     rfl
   have h := eqOn_complexMGF_of_eqOn_mgf isOpen_univ convex_univ hsub hG hmgf
     (x := I * lam) (mem_univ _)

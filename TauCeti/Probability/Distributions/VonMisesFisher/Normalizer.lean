@@ -43,6 +43,8 @@ Bessel function `Real.hasSum_besselI`.
 
 * `integral_exp_inner_uniformSphereMeasure_eq_besselI` — the normalizer relative to the uniform
   sphere probability;
+* `integral_exp_inner_uniformSphereMeasure_eq_cosh_norm` — in dimension one the normalizer
+  is `cosh ‖η‖`;
 * `integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun` — the same normalizer as
   `Γ(d / 2) ₀F₁(; d / 2; ‖η‖² / 4)`, in every dimension `d`: in dimension one it is
   `cosh ‖η‖` (the coordinate has a scaled Rademacher law), and in dimension zero both sides
@@ -156,6 +158,24 @@ theorem integral_exp_inner_uniformSphereMeasure_eq_besselI (hd : 2 ≤ Module.fi
   simp_rw [hF, ← cosh_eq_tsum, ← hcosh, integral_inner_pow_div_uniformSphereMeasure hd hη] at hsum
   simpa only [neg_sub, mul_assoc] using hsum.unique hseries
 
+/-- In dimension one the sphere normalizer is `cosh ‖η‖`: the coordinate `⟪η, x⟫` has the law
+of `‖η‖ ε` for a Rademacher sign `ε`. (`integral_exp_inner_uniformSphereMeasure_of_finrank_eq_one`
+gives it as `cosh ⟪η, e⟫` for a chosen unit vector `e`.) -/
+theorem integral_exp_inner_uniformSphereMeasure_eq_cosh_norm
+    (h : Module.finrank ℝ E = 1) (η : E) :
+    ∫ x : sphere (0 : E) 1, exp ⟪η, (x : E)⟫ ∂uniformSphereMeasure E = cosh ‖η‖ := by
+  have hX : AEMeasurable (fun x : sphere (0 : E) 1 ↦ ⟪η, (x : E)⟫)
+      (uniformSphereMeasure E) := by fun_prop
+  calc ∫ x : sphere (0 : E) 1, exp ⟪η, (x : E)⟫ ∂uniformSphereMeasure E
+      = mgf (fun x : sphere (0 : E) 1 ↦ ⟪η, (x : E)⟫) (uniformSphereMeasure E) 1 := by
+        simp only [mgf, one_mul]
+    _ = mgf (fun y ↦ ‖η‖ * id y) rademacherMeasure 1 := by
+        rw [← mgf_id_map hX,
+          map_inner_uniformSphereMeasure_eq_map_rademacher_of_finrank_eq_one h η,
+          mgf_id_map (by fun_prop)]
+        simp only [id_eq]
+    _ = cosh ‖η‖ := by rw [mgf_const_mul, mul_one, mgf_id_rademacherMeasure]
+
 /-- The sphere normalizer in regularized hypergeometric form, in every dimension `d`:
 `∫ exp ⟪η, x⟫ dσ(x) = Γ(d / 2) ₀F₁(; d / 2; ‖η‖² / 4)`. Its argument is the squared norm divided
 by four, which permits differentiation without differentiating the norm. In dimension one both
@@ -173,25 +193,12 @@ theorem integral_exp_inner_uniformSphereMeasure_eq_regularizedHGFun (η : E) :
       have : IsEmpty (sphere (0 : E) 1) := ⟨fun x ↦ by
         simpa [Subsingleton.elim (x : E) 0] using x.property⟩
       simp [h, integral_of_isEmpty]
-    · -- Dimension one: `⟪η, x⟫` has the law of `‖η‖ ε` for a Rademacher sign `ε`.
-      have hX : AEMeasurable (fun x : sphere (0 : E) 1 ↦ ⟪η, (x : E)⟫)
-          (uniformSphereMeasure E) := by fun_prop
-      have hcosh : ∫ x : sphere (0 : E) 1, exp ⟪η, (x : E)⟫ ∂uniformSphereMeasure E =
-          cosh ‖η‖ := by
-        calc ∫ x : sphere (0 : E) 1, exp ⟪η, (x : E)⟫ ∂uniformSphereMeasure E
-            = mgf (fun x : sphere (0 : E) 1 ↦ ⟪η, (x : E)⟫) (uniformSphereMeasure E) 1 := by
-              simp only [mgf, one_mul]
-          _ = mgf (fun y ↦ ‖η‖ * id y) rademacherMeasure 1 := by
-              rw [← mgf_id_map hX,
-                map_inner_uniformSphereMeasure_eq_map_rademacher_of_finrank_eq_one h η,
-                mgf_id_map (by fun_prop)]
-              rfl
-          _ = cosh ‖η‖ := by rw [mgf_const_mul, mul_one, mgf_id_rademacherMeasure]
+    · -- Dimension one: the normalizer is `cosh ‖η‖`.
       have hc := congrArg Complex.re
         (Complex.Gamma_one_half_mul_regularizedHGFun_sq_div_four (‖η‖ : ℂ))
       rw [Complex.cosh_ofReal_re, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring,
         Complex.Gamma_ofReal, Complex.re_ofReal_mul] at hc
-      rw [hcosh, ← hc, h]
+      rw [integral_exp_inner_uniformSphereMeasure_eq_cosh_norm h, ← hc, h]
       push_cast
       ring_nf
   by_cases hη : η = 0
