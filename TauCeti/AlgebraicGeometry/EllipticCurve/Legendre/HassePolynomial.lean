@@ -18,9 +18,10 @@ coefficient of `X^(2*m)` in `(X * (X - 1) * (X - T))^m`. For an odd prime `p` an
 `m = (p - 1) / 2`, this is the coefficient used in the Hasse criterion for the Legendre
 curve `y² = x(x - 1)(x - T)`.
 
-We prove the coefficient formula over any commutative ring. In characteristic `p`, the
-polynomial has degree `m`, takes nonzero values at `0` and `1`, and has a nonempty finite
-zero set over an algebraically closed field. Thus its roots are admissible Legendre parameters.
+We prove the coefficient formula over any commutative ring. For an odd prime `p` and
+`m = (p - 1) / 2`, the polynomial has degree `m`, takes nonzero values at `0` and `1`
+in characteristic `p`, and has a root over an algebraically closed field of characteristic `p`.
+Thus its roots are admissible Legendre parameters.
 These results concern the polynomial; they do not identify its roots with supersingular curves.
 
 ## References
@@ -80,7 +81,7 @@ theorem eval_zero_legendreHassePolynomial (m : ℕ) :
   rw [← coeff_zero_eq_eval_zero, coeff_legendreHassePolynomial]
   simp
 
-/-- Vandermonde's identity gives the value at one. -/
+/-- The value at one is the central binomial coefficient `(2 * m).choose m`. -/
 @[simp]
 theorem eval_one_legendreHassePolynomial (m : ℕ) :
     (legendreHassePolynomial R m).eval 1 = ((2 * m).choose m : R) := by
@@ -129,10 +130,8 @@ theorem coeff_legendre_cubic_pow (m : ℕ) (t : R) :
   intro i hi
   have him : i ≤ m := by simpa using hi
   -- Expand both binomials; the signs together have total exponent `m`.
-  rw [← C_1]
-  simp only [sub_eq_add_neg]
-  rw [← map_neg C 1, ← map_neg C t]
-  simp only [coeff_X_add_C_pow, Nat.sub_sub_self him, Nat.choose_symm him]
+  simp only [← C_1, sub_eq_add_neg, ← map_neg C, coeff_X_add_C_pow,
+    Nat.sub_sub_self him, Nat.choose_symm him]
   rw [neg_pow]
   have hsign : (-1 : R) ^ (m - i) * (-1) ^ i = (-1) ^ m := by
     rw [← pow_add, Nat.sub_add_cancel him]
