@@ -58,7 +58,8 @@ inner product. Pairing with `ψ` turns the rough Laplacian into the Laplacian of
 
 `Δ |ψ|² / 2 = Re ⟪ψ, ∑ₖ ∇_{eₖ} ∇_{eₖ} ψ⟫ + ∑ₖ |∇_{eₖ} ψ|²`
 
-(`laplacian_norm_sq_eq`), with `Δ = div ∘ grad`. On the positive half-spinors of an oriented
+(`laplacian_norm_sq_eq`, and along a single direction `fderiv_fderiv_norm_sq_apply_self`), with
+`Δ = div ∘ grad`. On the positive half-spinors of an oriented
 four-space the Clifford action of `db` pairs with `ψ` through the quadratic two-form `q`,
 `Re ⟪ψ, i c₂(db) ψ⟫ = 4 ⟪q(ψ), db⟫` (`TauCeti.SeibergWitten.inner_quadraticTwoForm_eq_re_inner`),
 so a solution of the Dirac equation `D ψ = 0` taking a value in `W⁺` at `x` satisfies, at `x`,
@@ -281,6 +282,25 @@ private theorem re_inner_add_norm_sq_covariantDeriv (hψ : DifferentiableAt ℝ 
   linear_combination (2 * b x fun _ ↦ v) * h₂ (ψ x) (fderiv ℝ ψ x v) +
     (b x fun _ ↦ v) * real_inner_comm (fderiv ℝ ψ x v) (I • ψ x)
 
+/-- **The second derivative of `|ψ|²` through the covariant derivative**: for a `C²` spinor field
+and a differentiable connection form, along every vector `v`,
+
+`D² |ψ|² (v, v) = 2 (Re ⟪ψ, ∇_v ∇_v ψ⟫ + |∇_v ψ|²)`.
+
+The connection terms cancel because `|ψ|²` is gauge invariant. -/
+theorem fderiv_fderiv_norm_sq_apply_self (hψ : ContDiffAt ℝ 2 ψ x) (hb : DifferentiableAt ℝ b x)
+    (v : V) :
+    fderiv ℝ (fderiv ℝ fun y ↦ ‖ψ y‖ ^ 2) x v v =
+      2 * ((⟪ψ x, covariantDeriv b (fun y ↦ covariantDeriv b ψ y v) x v⟫_ℂ).re +
+        ‖covariantDeriv b ψ x v‖ ^ 2) := by
+  have hψ₁ : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
+  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
+    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  rw [re_inner_add_norm_sq_covariantDeriv hψ₁ hψ₂ hb]
+  let := InnerProductSpace.complexToReal (G := W)
+  simpa [real_inner_eq_re_inner ℂ, real_inner_self_eq_norm_sq, add_comm] using
+    fderiv_fderiv_norm_sq_sub_comp_apply (a := (0 : W)) hψ v v
+
 /-- **The Laplacian of `|ψ|²` through the covariant derivative**: for a `C²` spinor field and a
 differentiable connection form, in any orthonormal basis `(eₖ)`,
 
@@ -292,15 +312,9 @@ theorem laplacian_norm_sq_eq [FiniteDimensional ℝ V] (hψ : ContDiffAt ℝ 2 �
     Δ (fun y ↦ ‖ψ y‖ ^ 2) x =
       2 * ∑ k, ((⟪ψ x, covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x
         (e k)⟫_ℂ).re + ‖covariantDeriv b ψ x (e k)‖ ^ 2) := by
-  have hψ₁ : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
-  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
-    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ e, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [re_inner_add_norm_sq_covariantDeriv hψ₁ hψ₂ hb, iteratedFDeriv_two_apply]
-  let := InnerProductSpace.complexToReal (G := W)
-  simpa [real_inner_eq_re_inner ℂ, real_inner_self_eq_norm_sq, add_comm] using
-    fderiv_fderiv_norm_sq_sub_comp_apply (a := (0 : W)) hψ (e k) (e k)
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    simpa [iteratedFDeriv_two_apply] using fderiv_fderiv_norm_sq_apply_self hψ hb (e k)
 
 /-! ### The Dirac operator and the Weitzenböck formula -/
 
