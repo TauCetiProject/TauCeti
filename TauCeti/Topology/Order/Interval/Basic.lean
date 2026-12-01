@@ -80,6 +80,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   as `δ → 0⁺`.
 * `TauCeti.continuous_neg_Ioo` — negation maps the symmetric open interval `(-a, a)` continuously
   to itself.
+* `TauCeti.homeomorphNegIoo`: negation as a homeomorphism of the symmetric open interval
+  `(-a, a)`.
 * `IsCompact.exists_Icc_between` — a nonempty compact subset of `Ioo a b` lies in the interior of
   a closed interval contained in `Ioo a b`.
 * `IsOpen.exists_Ioo_subset_of_uIcc_subset` — an open set containing `[[a, b]]` contains an open
@@ -478,6 +480,26 @@ theorem continuous_neg_Ioo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrde
     Continuous fun v : Ioo (-a) a ↦
       (⟨-v, neg_lt_neg v.property.2, neg_lt.1 v.property.1⟩ : Ioo (-a) a) :=
   continuous_subtypeVal.neg.subtype_mk _
+
+/-- Negation `v ↦ -v` as an involutive homeomorphism of the symmetric open interval `(-a, a)`. -/
+def homeomorphNegIoo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
+    [TopologicalSpace G] [ContinuousNeg G] (a : G) : Ioo (-a) a ≃ₜ Ioo (-a) a where
+  toFun v := ⟨-v, neg_lt_neg v.property.2, neg_lt.1 v.property.1⟩
+  invFun v := ⟨-v, neg_lt_neg v.property.2, neg_lt.1 v.property.1⟩
+  left_inv v := Subtype.ext (neg_neg (v : G))
+  right_inv v := Subtype.ext (neg_neg (v : G))
+  continuous_toFun := continuous_neg_Ioo a
+  continuous_invFun := continuous_neg_Ioo a
+
+/-- `TauCeti.homeomorphNegIoo` negates the underlying point. -/
+@[simp] theorem coe_homeomorphNegIoo_apply {G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] (a : G) (v : Ioo (-a) a) :
+    (homeomorphNegIoo a v : G) = -(v : G) := (rfl)
+
+/-- `TauCeti.homeomorphNegIoo` is its own inverse. -/
+@[simp] theorem homeomorphNegIoo_symm {G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [TopologicalSpace G] [ContinuousNeg G] (a : G) :
+    (homeomorphNegIoo a).symm = homeomorphNegIoo a := (rfl)
 
 /-- A continuous function on `[a, b]` that is injective on `[a, b)` takes different values at the
 two endpoints. -/
