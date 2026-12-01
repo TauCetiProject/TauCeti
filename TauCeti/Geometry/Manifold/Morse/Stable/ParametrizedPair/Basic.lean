@@ -71,6 +71,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `mem_parametrizedPairSlice_neg_iff` and `IsParametrizedMorseSmalePair.neg`: reversing both fields
   and inverting the family, `(λ, y) ↦ (λ, Φ λ y)` carries the parametrized intersections from `a`
   to `b` onto the reversed ones from `b` to `a`, and the reversed family is again Morse–Smale.
+* `mk_apply_mem_parametrizedPairSlice_neg_iff`: the same reversal of parametrized intersections
+  for a family `Ψ` of left inverses of `Φ`.
 * `IsParametrizedMorseSmalePair.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmalePair.parametrizedPairSlice_eq_empty`: the index rises by at most one.
 * `IsParametrizedMorseSmalePair.isDiscrete_parametrizedPairSlice`: rigid parametrized intersections
@@ -158,6 +160,20 @@ theorem mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ 
   rw [mem_parametrizedPairSlice, mem_parametrizedPairSlice, hΦΨ,
     ← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₀.unstableSet_eq_stableSet_neg hf₀]
   exact and_congr_right fun _ ↦ and_comm
+
+/-- **Reversing a parametrized intersection, along a left inverse.** Let `Ψ λ` be a left inverse
+of `Φ λ` for every `λ`. Reversing both fields, `(λ, y)` lies in the parametrized intersection from
+`a` to `b` of `(X₀, X₁)` along `Φ` exactly when `(λ, Φ λ y)` lies in the one from `b` to `a` of
+`(-X₁, -X₀)` along `Ψ`. Unlike `mem_parametrizedPairSlice_neg_iff`, only `Ψ λ ∘ Φ λ = id` is
+needed. -/
+theorem mk_apply_mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    {Ψ : ℝ → M → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) {s : ℝ} {y : M} :
+    (s, Φ s y) ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ b a ↔
+      (s, y) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b := by
+  simp only [mem_parametrizedPairSlice, hΨΦ, ← hX₁.stableSet_eq_unstableSet_neg hf₁,
+    ← hX₀.unstableSet_eq_stableSet_neg hf₀]
+  tauto
 
 /-- A limit `z` of points of the parametrized intersection from `p` to `q` has its point in the
 closure of `W^u_{X₀}(p)` and its image under `(λ, y) ↦ Φ λ y` in the closure of `W^s_{X₁}(q)`. -/
