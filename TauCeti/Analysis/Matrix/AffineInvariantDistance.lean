@@ -144,7 +144,7 @@ theorem riemDist_inv {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
   rw [riemDist_eq_norm_cfc_log_inv hA hB]
   refine riemDist_eq_norm_cfc_log_of_charpoly_eq hA.inv.posSemidef hB.inv.isHermitian
     (hA.inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian ?_
-  rw [hA.charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt B,
+  rw [hA.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt B,
     nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hA.isUnit), charpoly_mul_comm]
 
 /-- **Symmetry**: `δ(A, B) = δ(B, A)`. -/
@@ -153,7 +153,7 @@ theorem riemDist_comm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
   rw [riemDist_eq_norm_cfc_log_inv hA hB]
   exact (riemDist_eq_norm_cfc_log_of_charpoly_eq hB.posSemidef hA.isHermitian
     (hA.inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian
-    (hA.charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt B)).symm
+    (hA.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt B)).symm
 
 /-- The scalar inequality behind the infinitesimal bound: `e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1` for
 the divided difference `[x, y; exp]`. For `x ≠ y` the left side is `sinh u / u` with

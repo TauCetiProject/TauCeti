@@ -53,14 +53,14 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
 * `Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin` — the quadratic form of `Θ` at
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
 * `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
-* `Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt` and
-  `Matrix.PosSemidef.charpoly_inv_sqrt_mul_mul_inv_sqrt` — the sandwich
-  `(CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹` of a Hermitian `Θ` is Hermitian, and for
-  positive-semidefinite `S` it has the characteristic polynomial of `S⁻¹ * Θ`;
 * `Matrix.PosSemidef.norm_sq_toEuclideanLin_inv_sqrt` — the squared length of `(CFC.sqrt S)⁻¹ x`
   is the quadratic form of `S⁻¹` at `x` (in these two results `⁻¹` is Lean's totalized matrix
   inverse, which is `0` on a singular matrix; for singular `S` the square root is singular too,
   and both identities reduce to `0 = 0`);
+* `Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt` and
+  `Matrix.PosSemidef.charpoly_inv_sqrt_mul_mul_inv_sqrt` — the sandwich
+  `(CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹` of a Hermitian `Θ` is Hermitian, and for
+  positive-semidefinite `S` it has the characteristic polynomial of `S⁻¹ * Θ`;
 * `Matrix.PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul` — for
   positive-semidefinite `S`, the pencil determinants of the sandwich and of `Θ * S` agree;
 * `Matrix.PosSemidef.trace_sqrt_mul_mul_sqrt`,
@@ -74,7 +74,7 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `Matrix.PosDef.conjTranspose_inv_sqrt_mul_mul_inv_sqrt` and the transpose form
   `Matrix.PosDef.inv_sqrt_mul_mul_transpose_inv_sqrt` over a field with trivial star such as `ℝ`;
 * `Matrix.PosDef.inv_sqrt_mul_mul_inv_sqrt` and
-  `Matrix.PosDef.charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt` — for positive-definite `S`, the
+  `Matrix.PosDef.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt` — for positive-definite `S`, the
   sandwich of a positive-definite `Θ` by the inverse square root is positive definite, and the
   inverse of the sandwich has the characteristic polynomial of `Θ⁻¹ * S`;
 * `Matrix.PosDef.rank_mul_mul_conjTranspose` — `M * S * Mᴴ` has the rank of `M` when `S` is
@@ -273,7 +273,7 @@ theorem PosDef.inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) {Θ : Matrix ι ι 𝕜
 
 /-- For positive-definite `S`, the inverse of the sandwich `(CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹`
 has the characteristic polynomial of `Θ⁻¹ * S`. -/
-theorem PosDef.charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) (Θ : Matrix ι ι 𝕜) :
+theorem PosDef.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) (Θ : Matrix ι ι 𝕜) :
     ((CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹)⁻¹.charpoly = (Θ⁻¹ * S).charpoly := by
   rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hS.isUnit_det_sqrt,
     charpoly_mul_comm, Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self S hS.posSemidef.nonneg]
