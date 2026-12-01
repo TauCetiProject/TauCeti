@@ -431,13 +431,11 @@ private lemma tendsto_sum_map_roots_newtonPolynomial_sub {ι : Type*} {L : Filte
     {f : ι → ℂ → ℝ} (hf : ∀ i, LipschitzWith 1 (f i)) :
     Tendsto (fun i => ((newtonPolynomial (M i) m).roots.map (f i)).sum -
       ((newtonPolynomial (M' i) m).roots.map (f i)).sum) L (𝓝 0) := by
-  have hcoeff : ∀ j ≤ m, ContinuousAt (fun M : ℕ → ℂ => (newtonPolynomial M m).coeff j) M₀ := by
-    intro j hj
-    have h (M : ℕ → ℂ) :
-        (newtonPolynomial M m).coeff j = (-1) ^ (m - j) * newtonCoeff M (m - j) := by
-      simpa [Nat.sub_sub_self hj] using coeff_newtonPolynomial_sub M (Nat.sub_le m j)
-    simp_rw [h]
-    exact (continuous_const.mul (continuous_newtonCoeff _)).continuousAt
+  have hcoeff : ∀ j ≤ m, ContinuousAt (fun M : ℕ → ℂ => (newtonPolynomial M m).coeff j) M₀ :=
+    fun j _ => by
+      simp_rw [newtonPolynomial_eq_monicOfCoeff]
+      exact ((Polynomial.continuous_coeff_monicOfCoeff j).comp
+        (continuous_newtonPolynomial_lowerCoeff m)).continuousAt
   have hdeg : ∀ᶠ M in 𝓝 M₀, (newtonPolynomial M m).degree = m := .of_forall fun M => by
     rw [degree_eq_natDegree (monic_newtonPolynomial M m).ne_zero, natDegree_newtonPolynomial]
   rw [Metric.tendsto_nhds]

@@ -165,6 +165,43 @@ private theorem norm_prod_sq_mul_le_sum {D : Multiset ℂ} {m : ℕ} (hm : Multi
           Real.exp (-(1 / 8 * d)) := by ring
     _ ≤ _ := by gcongr
 
+/-- The modulus defect `1 - |α|²` of a vortex with `|α| → 1` at infinity is nonnegative. -/
+private theorem one_sub_normSq_nonneg_of_tendsto {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
+    (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (w : ℂ) :
+    0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
+  sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
+
+/-- **Domination of the variance integrand.** For every degree `m` and radius `R` there is
+`A ≥ 0` with the following property. Let `x` be a smooth plane vortex with the degree-`m` end
+framing and zero divisor `D`, and let `0 ≤ ε ≤ 1` with `ε |a| ≤ R` for every zero `a`. Then
+`|∏_{a ∈ D} (ε w - ε a)|² (1 - |α(w)|²)` is nonnegative and at most the integrable function
+`ε² A ∑_{a ∈ D} exp (-|w - a| / 8)`. -/
+private theorem exists_norm_prod_sq_mul_one_sub_normSq_le_sum (m : ℕ) (R : ℝ) :
+    ∃ A, 0 ≤ A ∧ ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ ε : ℝ, 0 ≤ ε → ε ≤ 1 → (∀ a ∈ D, ε * ‖a‖ ≤ R) →
+        (Integrable fun w ↦ ε ^ 2 * A * (D.map fun a ↦ Real.exp (-(1 / 8 * ‖w - a‖))).sum) ∧
+        ∀ w, 0 ≤ ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 *
+            (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ∧
+          ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 * (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ≤
+            ε ^ 2 * A * (D.map fun a ↦ Real.exp (-(1 / 8 * ‖w - a‖))).sum := by
+  obtain ⟨K, hK₀, hK⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m
+    (c := 1 / 4) (by norm_num) (by norm_num)
+  refine ⟨K * ((2 * m).factorial / (1 / 8) ^ (2 * m) * Real.exp (R / 4)), by positivity,
+    fun x D hx hsol hframe hD ε hε₀ hε₁ hR ↦
+      ⟨(integrable_sum_map_exp_neg_mul_norm_sub volume (by norm_num) D).const_mul _, fun w ↦ ?_⟩⟩
+  classical
+  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := ((contDiff_piLp 2).1 hx i).of_le (by simp)
+  have hu₀ := one_sub_normSq_nonneg_of_tendsto (hxi 2) (hxi 3) hsol
+    (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
+  exact ⟨mul_nonneg (by positivity) hu₀,
+    norm_prod_sq_mul_le_sum (hD.card_eq_of_tendsto_mul_inv_pow hframe) hK₀ hε₀ hε₁ hR hu₀
+      fun ρ hρ ↦ hK x D hx hsol hframe hD w ρ hρ⟩
+
 /-! ### The variance bound -/
 
 /-- **The variance of the zero polynomial against a dilated plane vortex.** For every degree `m`
@@ -184,29 +221,18 @@ theorem exists_integral_norm_prod_sq_mul_one_sub_normSq_le (m : ℕ) (R : ℝ) :
       ∀ ε : ℝ, 0 ≤ ε → ε ≤ 1 → (∀ a ∈ D, ε * ‖a‖ ≤ R) →
         ∫ w, ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 *
           (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ≤ C * ε ^ 2 := by
-  obtain ⟨K, hK₀, hK⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m
-    (c := 1 / 4) (by norm_num) (by norm_num)
+  obtain ⟨A, hA, hdom⟩ := exists_norm_prod_sq_mul_one_sub_normSq_le_sum m R
   set I := ∫ w : ℂ, Real.exp (-(1 / 8 * ‖w‖))
   have hI : 0 ≤ I := integral_nonneg fun _ ↦ (Real.exp_pos _).le
-  set A := K * ((2 * m).factorial / (1 / 8) ^ (2 * m) * Real.exp (R / 4))
-  have hA : 0 ≤ A := by positivity
   refine ⟨A * m * I, mul_nonneg (mul_nonneg hA m.cast_nonneg) hI,
     fun x D hx hsol hframe hD ε hε₀ hε₁ hR ↦ ?_⟩
-  classical
-  have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
-  have hu₀ (w : ℂ) : 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) := by
-    rw [← sq_norm_sectionValue]
-    exact one_sub_sq_norm_sectionValue_nonneg (hx.of_le (by simp)) hsol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
   -- The integrand is dominated by `ε² A ∑_{a ∈ D} exp (-|w - a| / 8)`, of integral at most
   -- `ε² A m I`.
-  have hGint : Integrable fun w ↦
-      ε ^ 2 * A * (D.map fun a ↦ Real.exp (-(1 / 8 * ‖w - a‖))).sum :=
-    (integrable_sum_map_exp_neg_mul_norm_sub volume (by norm_num) D).const_mul _
-  refine (integral_mono_of_nonneg (.of_forall fun w ↦ mul_nonneg (by positivity) (hu₀ w)) hGint
-    (.of_forall fun w ↦ norm_prod_sq_mul_le_sum hm hK₀ hε₀ hε₁ hR (hu₀ w)
-      fun ρ hρ ↦ hK x D hx hsol hframe hD w ρ hρ)).trans ?_
-  rw [integral_const_mul, integral_sum_map_exp_neg_mul_norm_sub volume (by norm_num) D, hm]
+  obtain ⟨hGint, hF⟩ := hdom x D hx hsol hframe hD ε hε₀ hε₁ hR
+  refine (integral_mono_of_nonneg (.of_forall fun w ↦ (hF w).1) hGint
+    (.of_forall fun w ↦ (hF w).2)).trans ?_
+  rw [integral_const_mul, integral_sum_map_exp_neg_mul_norm_sub volume (by norm_num) D,
+    hD.card_eq_of_tendsto_mul_inv_pow hframe]
   exact (by ring : ε ^ 2 * A * (m * I) = A * m * I * ε ^ 2).le
 
 /-- **The Newton variance of a dilated plane vortex.** For every degree `m` and radius `R` there is
@@ -309,13 +335,8 @@ private theorem integrable_norm_prod_sq_mul_one_sub_normSq {m : ℕ}
     (hε₁ : ε ≤ 1) (hR : ∀ a ∈ D, ε * ‖a‖ ≤ R) :
     Integrable fun w ↦ ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 *
       (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) := by
-  obtain ⟨K, hK₀, hK⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m
-    (c := 1 / 4) (by norm_num) (by norm_num)
-  have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
-  have hu₀ (w : ℂ) : 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) := by
-    rw [← sq_norm_sectionValue]
-    exact one_sub_sq_norm_sectionValue_nonneg (hx.of_le (by simp)) hsol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
+  obtain ⟨A, -, hdom⟩ := exists_norm_prod_sq_mul_one_sub_normSq_le_sum m R
+  obtain ⟨hGint, hF⟩ := hdom x D hx hsol hframe hD ε hε₀ hε₁ hR
   have hcont : Continuous fun w ↦ ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 *
       (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) := by
     have hxi (i : Fin 4) : Continuous fun w ↦ x w i := ((contDiff_piLp _).1 hx i).continuous
@@ -324,12 +345,8 @@ private theorem integrable_norm_prod_sq_mul_one_sub_normSq {m : ℕ}
     have := hxi 2
     have := hxi 3
     fun_prop
-  refine ((integrable_sum_map_exp_neg_mul_norm_sub volume (by norm_num : (0 : ℝ) < 1 / 8)
-    D).const_mul (ε ^ 2 * (K * ((2 * m).factorial / (1 / 8) ^ (2 * m) *
-      Real.exp (R / 4))))).mono' hcont.aestronglyMeasurable (.of_forall fun w ↦ ?_)
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (hu₀ w))]
-  exact norm_prod_sq_mul_le_sum hm hK₀ hε₀ hε₁ hR (hu₀ w)
-    fun ρ hρ ↦ hK x D hx hsol hframe hD w ρ hρ
+  exact hGint.mono' hcont.aestronglyMeasurable
+    (.of_forall fun w ↦ (Real.norm_of_nonneg (hF w).1).trans_le (hF w).2)
 
 /-- **The tail of a dilated density.** Let `u ≥ 0` be at most `K exp (-ρ / 4)` at distance at least
 `ρ` from every point of `D`, where `ε |a| ≤ R` for every `a ∈ D`, `0 < ε ≤ 1` and `R ≥ 0`. If the
@@ -435,11 +452,6 @@ variable (hb₁ : ContDiff ℝ 2 (fun w ↦ x w 0)) (hb₂ : ContDiff ℝ 2 (fun
   (hsol : ∀ z, equation x z = 0)
   (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
 include hp hq hsol hlim
-
-/-- The modulus defect `1 - |α|²` of a vortex with `|α| → 1` at infinity is nonnegative. -/
-private theorem one_sub_normSq_nonneg_of_tendsto (w : ℂ) :
-    0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
-  sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
 
 /-- The dilated flux density of a vortex with `|α| → 1` at infinity is a finite measure. -/
 private theorem isFiniteMeasure_dilatedFlux (ε : ℝ) : IsFiniteMeasure (dilatedFlux x ε) := by
