@@ -656,6 +656,21 @@ theorem isComplexLinearMap_movedAlmostComplex_of_eq {ω : SymplecticForm V}
     hKt']
   exact hF
 
+/-- Where a family `d` of maps vanishes near `w` at the parameter `μ`, a map `u` solving the Floer
+equation of the original data at `w` solves that of the moved data. -/
+theorem isComplexLinearMap_movedAlmostComplex_of_eventuallyEq_zero {ω : SymplecticForm V}
+    {J : P × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : P × (ℝ × ℝ) → V → ℝ}
+    {u : ℝ × ℝ → V} {d : P × (ℝ × ℝ) → V} {μ : P} {w : ℝ × ℝ}
+    (hd : (fun w' ↦ d (μ, w')) =ᶠ[𝓝 w] 0)
+    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (μ, w) (u w))
+      (ω.perturbedFDeriv (fun w ↦ Ks (μ, w)) (fun w ↦ Kt (μ, w)) u w : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (movedAlmostComplex J d (μ, w) (u w))
+      (ω.perturbedFDeriv (fun w ↦ movedHamiltonian Ks d (μ, w))
+        (fun w ↦ ω.movedTimeHamiltonian Kt d (μ, w)) u w : ℝ × ℝ →ₗ[ℝ] V) :=
+  isComplexLinearMap_movedAlmostComplex_of_eq ⟨movedAlmostComplex_eq_of_eq_zero J hd.eq_of_nhds,
+    movedHamiltonian_eq_of_eq_zero Ks hd.eq_of_nhds,
+    ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt hd⟩ hF
+
 variable [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup P] [NormedSpace ℝ P]
   {n : WithTop ℕ∞}
 

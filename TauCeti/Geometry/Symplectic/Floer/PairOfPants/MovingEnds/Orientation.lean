@@ -644,19 +644,15 @@ private theorem movingEnds_moved (ω : SymplecticForm V) {H : ι → ℝ → V �
         (movingEndsWeight c)
         (fun z y ↦ (movedAlmostComplex J d (μ, z) y).toLinearMap.toContinuousLinearMap)
         (fun z ↦ movedHamiltonian Ks d (μ, z)) (fun z ↦ movedTimeHamiltonian ω Kt d (μ, z)) u) := by
-  have hmv {μ : ℝ} {w : ℝ × ℝ} (hw : (fun w' ↦ d (μ, w')) =ᶠ[𝓝 w] 0) :
-      movedAlmostComplex J d (μ, w) = J (μ, w) ∧ movedHamiltonian Ks d (μ, w) = Ks (μ, w) ∧
-        movedTimeHamiltonian ω Kt d (μ, w) = Kt (μ, w) :=
-    ⟨movedAlmostComplex_eq_of_eq_zero J hw.eq_of_nhds,
-      movedHamiltonian_eq_of_eq_zero Ks hw.eq_of_nhds,
-      ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt hw⟩
   refine ⟨fun μ hμ i ζ hζ ↦ ?_, fun μ hμ ζ hζ ↦ ?_, fun μ hμ i ζ hζ ↦ ?_, fun μ hμ ζ hζ ↦ ?_,
     fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
-  · rw [(hmv (hd₀ μ hμ i ζ hζ)).1, hJeq μ hμ i ζ hζ]
-  · rw [(hmv (hd₀out μ hμ ζ hζ)).1, hJoutq μ hμ ζ hζ]
-  · rw [(hmv (hd₀ μ hμ i ζ hζ)).2.1, (hmv (hd₀ μ hμ i ζ hζ)).2.2]
+  · rw [movedAlmostComplex_eq_of_eq_zero J (hd₀ μ hμ i ζ hζ).eq_of_nhds, hJeq μ hμ i ζ hζ]
+  · rw [movedAlmostComplex_eq_of_eq_zero J (hd₀out μ hμ ζ hζ).eq_of_nhds, hJoutq μ hμ ζ hζ]
+  · rw [movedHamiltonian_eq_of_eq_zero Ks (hd₀ μ hμ i ζ hζ).eq_of_nhds,
+      ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt (hd₀ μ hμ i ζ hζ)]
     exact hK μ hμ i ζ hζ
-  · rw [(hmv (hd₀out μ hμ ζ hζ)).2.1, (hmv (hd₀out μ hμ ζ hζ)).2.2]
+  · rw [movedHamiltonian_eq_of_eq_zero Ks (hd₀out μ hμ ζ hζ).eq_of_nhds,
+      ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt (hd₀out μ hμ ζ hζ)]
     exact hKout μ hμ ζ hζ
   · exact contDiffAt_movedAlmostComplex (hJ μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
   · exact contDiffAt_movedHamiltonian (hKs μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
@@ -830,14 +826,6 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun
     movingEnds_moved ω hJeq₁ hJoutq₁ hK₁ hKout₁ hd₁ hd₁₀ hd₁₀out hJ₁ hKs₁ hKt₁ hu
   obtain ⟨hJeq₂', hJoutq₂', hK₂', hKout₂', hJ₂', hKs₂', hKt₂', heq₂⟩ :=
     movingEnds_moved ω hJeq₂ hJoutq₂ hK₂ hKout₂ hd₂ hd₂₀ hd₂₀out hJ₂ hKs₂ hKt₂ hu
-  -- Where `d₁(μ, ·)` vanishes nearby, the moved data are the original data.
-  have hmv₁ {μ : ℝ} {w : ℝ × ℝ} (hw : (fun w' ↦ d₁ (μ, w')) =ᶠ[𝓝 w] 0) :
-      movedAlmostComplex J₁ d₁ (μ, w) = J₁ (μ, w) ∧
-        movedHamiltonian Ks₁ d₁ (μ, w) = Ks₁ (μ, w) ∧
-          movedTimeHamiltonian ω Kt₁ d₁ (μ, w) = Kt₁ (μ, w) :=
-    ⟨movedAlmostComplex_eq_of_eq_zero J₁ hw.eq_of_nhds,
-      movedHamiltonian_eq_of_eq_zero Ks₁ hw.eq_of_nhds,
-      ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt₁ hw⟩
   -- Along `u`, transport along the two moved paths of data agrees.
   have key := detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr ω hH hHs
     hHout hHouts ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx
@@ -849,10 +837,10 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun
     (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₂ p _)
     (fun μ hμ z hz ↦ by rw [movedAlmostComplex_apply]; exact hc₁ μ hμ z hz)
     (fun μ hμ z hz ↦ by rw [movedAlmostComplex_apply]; exact hc₂ μ hμ z hz) hu
-    (fun μ hμ i ζ hζ ↦ isComplexLinearMap_movedAlmostComplex_of_eq (hmv₁ (hd₁₀ μ hμ i ζ hζ))
-      (hF₁ μ hμ i ζ hζ))
-    (fun μ hμ ζ hζ ↦ isComplexLinearMap_movedAlmostComplex_of_eq (hmv₁ (hd₁₀out μ hμ ζ hζ))
-      (hFout₁ μ hμ ζ hζ))
+    (fun μ hμ i ζ hζ ↦ isComplexLinearMap_movedAlmostComplex_of_eventuallyEq_zero
+      (hd₁₀ μ hμ i ζ hζ) (hF₁ μ hμ i ζ hζ))
+    (fun μ hμ ζ hζ ↦ isComplexLinearMap_movedAlmostComplex_of_eventuallyEq_zero
+      (hd₁₀out μ hμ ζ hζ) (hFout₁ μ hμ ζ hζ))
     hux hδ huxout hδout
     (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJa, hda])
     (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsa, hda])
