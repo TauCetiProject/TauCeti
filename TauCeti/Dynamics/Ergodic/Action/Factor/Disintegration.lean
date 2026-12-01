@@ -92,8 +92,8 @@ theorem factorDisintegration_id_ae_eq :
 /-- Over a one-point factor, the fibre measure is the probability measure `μ` itself. -/
 theorem factorDisintegration_const_apply [MeasurableSingletonClass Z] [IsProbabilityMeasure μ]
     (c : Z) : factorDisintegration (fun _ : X ↦ c) μ c = μ := by
-  rw [factorDisintegration_def, condDistrib_const_right_apply aemeasurable_id c, measure_univ,
-    inv_one, one_smul, Measure.map_id]
+  rw [factorDisintegration_def, condDistrib_const_right_apply aemeasurable_id c]
+  simp
 
 variable [MeasurableEq Z]
 
@@ -138,11 +138,14 @@ theorem IsFactorMapSMul.ae_map_smul_factorDisintegration [SMulInvariantMeasure G
   let η : Kernel Z X := (κ.comap (g⁻¹ • ·) hgi).map (g • ·)
   have hη : ∀ z, η z = (κ (g⁻¹ • z)).map (g • ·) := fun z ↦ by
     simp [η, Kernel.map_apply _ hg, Kernel.comap_apply]
-  have hcomp : η ∘ₘ ρ = μ := by
-    rw [← Measure.map_comp _ _ hg, ← Kernel.comp_deterministic_eq_comap _ hgi,
-      ← Measure.comp_assoc, Measure.deterministic_comp_eq_map,
-      (measurePreserving_smul g⁻¹ ρ).map_eq, factorDisintegration_comp hmp,
-      (measurePreserving_smul g μ).map_eq]
+  -- `ρ` is invariant under `g⁻¹` and `μ` under `g`, so `η` averages to `μ`.
+  have hcomp : η ∘ₘ ρ = μ := calc
+    η ∘ₘ ρ = (κ ∘ₘ ρ.map (g⁻¹ • ·)).map (g • ·) := by
+      rw [← Measure.map_comp _ _ hg, ← Kernel.comp_deterministic_eq_comap _ hgi,
+        ← Measure.comp_assoc, Measure.deterministic_comp_eq_map]
+    _ = (κ ∘ₘ ρ).map (g • ·) := by rw [(measurePreserving_smul g⁻¹ ρ).map_eq]
+    _ = μ.map (g • ·) := by rw [factorDisintegration_comp hmp]
+    _ = μ := (measurePreserving_smul g μ).map_eq
   have hfib : ∀ᵐ z ∂ρ, ∀ᵐ x ∂η z, π x = z := by
     have h₂ : ∀ᵐ z ∂ρ, ∀ᵐ x ∂κ z, π (g • x) = g • π x := by
       have h := hπ.comp_smul_ae_eq g
