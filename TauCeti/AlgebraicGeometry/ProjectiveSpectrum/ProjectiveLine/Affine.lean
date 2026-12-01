@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 
 /-!
@@ -33,26 +33,39 @@ namespace Scheme
 
 local notation "πℤ" => (projectiveLine (ULift ℤ) ↘ Spec (CommRingCat.of (ULift ℤ)))
 
-/-- Any pullback of `ℙ¹_ℤ ⟶ Spec ℤ` to `Spec A` induces an isomorphism on global sections. -/
+/-- A pullback of `ℙ¹_ℤ ⟶ Spec ℤ` to an affine scheme induces an isomorphism on
+global sections. -/
 private theorem isIso_appTop_of_isPullback_projectiveLine
-    {X : AlgebraicGeometry.Scheme.{u}} {A : Type u} [CommRing A]
-    {l : X ⟶ projectiveLine (ULift ℤ)} {p : X ⟶ Spec (.of A)}
-    {t : Spec (.of A) ⟶ Spec (CommRingCat.of (ULift ℤ))}
+    {X S : AlgebraicGeometry.Scheme.{u}} [IsAffine S]
+    {l : X ⟶ projectiveLine (ULift ℤ)} {p : X ⟶ S}
+    {t : S ⟶ Spec (CommRingCat.of (ULift ℤ))}
     (h : IsPullback l p πℤ t) : IsIso p.appTop := by
+  let e := S.isoSpec
+  let A : Type u := Γ(S, ⊤)
+  have hSpec :
+      IsPullback l (p ≫ e.hom) πℤ (e.inv ≫ t) :=
+    h.of_iso (Iso.refl _) (Iso.refl _) e (Iso.refl _)
+      (by simp) (by simp) (by simp) (by simp)
   let πA := (projectiveLine A ↘ Spec (.of A))
+  have hπ : IsIso πA.appTop := by
+    dsimp only [πA]
+    infer_instance
   let : Algebra (ULift.{u} ℤ) A :=
     ((Int.castRingHom A).comp ULift.ringEquiv.toRingHom).toAlgebra
-  have ht : Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) A)) = t :=
+  have ht : Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) A)) = e.inv ≫ t :=
     specULiftZIsTerminal.hom_ext _ _
-  have hA : IsPullback (projectiveLine.baseChangeProjection (ULift.{u} ℤ) A) πA πℤ t :=
+  have hA : IsPullback (projectiveLine.baseChangeProjection (ULift.{u} ℤ) A) πA πℤ (e.inv ≫ t) :=
     ht ▸ projectiveLine.isPullback_baseChangeProjection (ULift.{u} ℤ) A
-  let e := hA.isoIsPullback _ _ h
-  have he : e.hom ≫ p = πA := hA.isoIsPullback_hom_snd _ _ h
-  have : IsIso (p.appTop ≫ e.hom.appTop) := by
-    rw [← AlgebraicGeometry.Scheme.Hom.comp_appTop, he]
-    exact projectiveLine.isIso_appTop_over A
+  let i := hA.isoIsPullback _ _ hSpec
+  have hi : i.hom ≫ p ≫ e.hom = πA := hA.isoIsPullback_hom_snd _ _ hSpec
+  have : IsIso ((p ≫ e.hom).appTop ≫ i.hom.appTop) := by
+    rw [← AlgebraicGeometry.Scheme.Hom.comp_appTop, hi]
+    exact hπ
+  have : IsIso i.hom.appTop := AlgebraicGeometry.Scheme.Γ.map_isIso i.hom.op
+  have hcomp : IsIso (p ≫ e.hom).appTop := IsIso.of_isIso_comp_right _ i.hom.appTop
+  rw [AlgebraicGeometry.Scheme.Hom.comp_appTop] at hcomp
   have : IsIso e.hom.appTop := AlgebraicGeometry.Scheme.Γ.map_isIso e.hom.op
-  exact IsIso.of_isIso_comp_right _ e.hom.appTop
+  exact IsIso.of_isIso_comp_left e.hom.appTop p.appTop
 
 /-- Every map over `S` from the relative projective line (the base change of `ℙ¹_ℤ`)
 to an affine `S`-scheme factors through a unique section of the target over `S`.
@@ -73,34 +86,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.existsUnique_section_of_projectiveLi
   let g : S ⟶ Y := s ≫ f
   have hg : g ≫ q = 𝟙 S := by simpa only [g, Category.assoc, hf] using hs
   refine ⟨g, ⟨hg, ?_⟩, ?_⟩
-  · have hpg : (p ≫ g) ≫ q = p := by simp only [Category.assoc, hg, Category.comp_id]
-    let 𝒰 := S.affineOpenCover
-    refine AlgebraicGeometry.Scheme.Cover.hom_ext (𝒰.openCover.pullback₁ p) _ _ fun i ↦ ?_
-    let A := 𝒰.X i
-    let j : Spec (.of A) ⟶ S := 𝒰.f i
-    let p' := pullback.snd p j
-    let i' := pullback.fst p j
-    have hc : i' ≫ p = p' ≫ j := pullback.condition
-    let σ : Spec (.of A) ⟶ pullback p j := pullback.lift (j ≫ s) (𝟙 _)
-      (by simp only [Category.assoc, hs, Category.comp_id, Category.id_comp])
-    have hσ : σ ≫ p' = 𝟙 _ := pullback.lift_snd _ _ _
-    have hlift (k : pullback πℤ t ⟶ Y) (hk : k ≫ q = p) :
-        (i' ≫ k) ≫ q = p' ≫ j := by rw [Category.assoc, hk, hc]
-    let a := pullback.lift (i' ≫ p ≫ g) p' (hlift (p ≫ g) hpg)
-    let b := pullback.lift (i' ≫ f) p' (hlift f hf)
-    have habσ : σ ≫ a = σ ≫ b := by
-      apply pullback.hom_ext
-      · simp only [Category.assoc, a, b, pullback.lift_fst, i', σ,
-          pullback.lift_fst_assoc, reassoc_of% hs, g]
-      · simp only [Category.assoc, a, b, pullback.lift_snd]
-    have hcover := (IsPullback.of_hasPullback p j).paste_horiz (IsPullback.of_hasPullback πℤ t)
-    have hπ : IsIso p'.appTop := isIso_appTop_of_isPullback_projectiveLine hcover
-    have : IsIso σ.appTop := isIso_of_hom_comp_eq_id p'.appTop (by
-      rw [← AlgebraicGeometry.Scheme.Hom.comp_appTop, hσ, AlgebraicGeometry.Scheme.Hom.id_appTop])
-    have hab : a = b := σ.eq_of_comp_eq_of_mono_appTop habσ
-    have hi : i' ≫ p ≫ g = i' ≫ f := by
-      simpa only [a, b, pullback.lift_fst] using congrArg (· ≫ pullback.fst q j) hab
-    exact hi
+  · let U (i : S.affineOpens) : S.Opens := i
+    let 𝒰 := (pullback πℤ t).openCoverOfIsOpenCover (fun i ↦ p ⁻¹ᵁ U i)
+      (p.iSup_preimage_eq_top (iSup_affineOpens_eq_top S))
+    refine AlgebraicGeometry.Scheme.Cover.hom_ext 𝒰 _ _ fun i ↦ ?_
+    have hU : IsAffineOpen (U i) := i.property
+    have : IsAffine (U i).toScheme := hU
+    have : IsIso (p ∣_ U i).appTop :=
+      isIso_appTop_of_isPullback_projectiveLine
+        ((isPullback_morphismRestrict p (U i)).flip.paste_horiz (IsPullback.of_hasPullback πℤ t))
+    have hle : p ⁻¹ᵁ U i ≤ f ⁻¹ᵁ q ⁻¹ᵁ U i := by
+      rw [← AlgebraicGeometry.Scheme.Hom.comp_preimage, hf]
+    exact (p.comp_eq_comp_section_of_preimage_le hs f (hU.preimage q) hle).symm
   · intro g' hg'
     have h : p ≫ g' = f := hg'.2
     simpa only [← Category.assoc, hs, Category.id_comp, g] using congrArg (s ≫ ·) h

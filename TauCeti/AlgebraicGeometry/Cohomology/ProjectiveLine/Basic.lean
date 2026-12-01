@@ -330,7 +330,7 @@ theorem bijective_baseRingToGlobalSections :
 
 /-- The pullback on global sections along `ℙ¹_R ⟶ Spec R` is an isomorphism, by the
 computation of global sections of the projective line. -/
-theorem isIso_appTop_over : IsIso ((projectiveLine R ↘ Spec (.of R)).appTop) := by
+instance isIso_appTop_over : IsIso ((projectiveLine R ↘ Spec (.of R)).appTop) := by
   let p := (projectiveLine R ↘ Spec (.of R))
   have : IsIso ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop) :=
     (ConcreteCategory.isIso_iff_bijective _).mpr (by
@@ -338,6 +338,7 @@ theorem isIso_appTop_over : IsIso ((projectiveLine R ↘ Spec (.of R)).appTop) :
       funext r
       simp only [ConcreteCategory.comp_apply, baseRingToGlobalSections_apply, p])
   exact IsIso.of_isIso_comp_left (Scheme.ΓSpecIso (.of R)).inv p.appTop
+
 /-- Over a Noetherian ring, the functions on a standard chart form a Noetherian ring. -/
 private theorem isNoetherianRing_basicOpen_coord [IsNoetherianRing R] (i : Fin 2) :
     IsNoetherianRing Γ(projectiveLine R, Proj.basicOpen 𝒜 (coord R i)) :=
