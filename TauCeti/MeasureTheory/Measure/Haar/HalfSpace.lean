@@ -240,6 +240,15 @@ theorem _root_.MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_ball
   rw [← measure_congr (Filter.EventuallyEqSet.rfl.inter (μ.addHaar_closedBall_ae_eq_ball x r)),
     μ.addHaar_setOf_lt_inner_inter_closedBall hν hx, μ.addHaar_closedBall_eq_addHaar_ball]
 
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` cuts every open ball centred on its boundary
+hyperplane into two parts of equal real measure, for any additive Haar measure. -/
+theorem _root_.MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0)
+    (hx : ⟪x, ν⟫ = c) :
+    μ.real ({y | c < ⟪y, ν⟫} ∩ ball x r) = μ.real (ball x r) / 2 := by
+  rw [measureReal_def, μ.addHaar_setOf_lt_inner_inter_ball hν hx, ENNReal.toReal_div,
+    ← measureReal_def, ENNReal.toReal_ofNat]
+
 /-- An open half-ball centred on the boundary hyperplane of the upper half-space
 `{y | c < ⟪y, ν⟫}` has positive measure, for any additive Haar measure. -/
 theorem _root_.MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_pos
@@ -260,10 +269,9 @@ theorem _root_.MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_eq_d
     μ.real ({y | c < ⟪y, ν⟫} ∩ ball x ρ) =
       (ρ / r) ^ Module.finrank ℝ E * μ.real ({y | c < ⟪y, ν⟫} ∩ ball x r) := by
   have : Nontrivial E := ⟨⟨ν, 0, hν⟩⟩
-  have half (t : ℝ) : μ.real ({y | c < ⟪y, ν⟫} ∩ ball x t) = μ.real (ball x t) / 2 := by
-    rw [measureReal_def, μ.addHaar_setOf_lt_inner_inter_ball hν hx, ENNReal.toReal_div,
-      ← measureReal_def, ENNReal.toReal_ofNat]
-  rw [half, half, ← μ.addHaar_real_closedBall_eq_addHaar_real_ball,
+  rw [μ.addHaar_real_setOf_lt_inner_inter_ball hν hx,
+    μ.addHaar_real_setOf_lt_inner_inter_ball hν hx,
+    ← μ.addHaar_real_closedBall_eq_addHaar_real_ball,
     ← μ.addHaar_real_closedBall_eq_addHaar_real_ball, μ.addHaar_real_closedBall x hρ,
     μ.addHaar_real_closedBall x hr.le, div_pow]
   field_simp
