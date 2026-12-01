@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
@@ -16,10 +17,15 @@ inequality of orbit relations `MulAction.orbitRel_subgroup_le` gives a projectio
 `MulActionHom.orbitRelQuotientMap` induced by the identity of `X`, which is equivariant along the
 inclusion `K → G`, so that general results about induced maps of orbit spaces apply to it.
 
+Finiteness of orbit spaces passes to subgroups of finite relative index: each `K`-orbit is a finite
+union of `(H ⊓ K)`-orbits, and each of those lies in an `H`-orbit.
+
 ## Main declarations
 
 * `Setoid.map_of_le_orbitRel_subgroup_le`: the projection `X ⧸ K → X ⧸ G` is the map of orbit
   spaces induced by the identity of `X`.
+* `MulAction.finite_orbitRel_quotient_of_relIndex_ne_zero`: if `H ⊓ K` has finite index in `K`
+  and `K` has finitely many orbits, then so does `H`.
 -/
 
 public section
@@ -45,3 +51,22 @@ theorem map_of_le_orbitRel_subgroup_le {G X : Type*} [Group G] [MulAction G X]
   exact (Function.comp_id _).symm
 
 end Setoid
+
+namespace MulAction
+
+/-- If `H ⊓ K` has finite index in `K` and `K` has finitely many orbits on `X`, then `H` has
+finitely many orbits on `X`. -/
+@[to_additive /-- If `H ⊓ K` has finite index in `K` and `K` has finitely many orbits on `X`,
+then `H` has finitely many orbits on `X`. -/]
+theorem finite_orbitRel_quotient_of_relIndex_ne_zero {G X : Type*} [Group G] [MulAction G X]
+    {H K : Subgroup G} [Finite (orbitRel.Quotient K X)] (h : H.relIndex K ≠ 0) :
+    Finite (orbitRel.Quotient H X) := by
+  have : Finite (orbitRel.Quotient (H.subgroupOf K) X) :=
+    Subgroup.finite_quotient_of_finite_quotient_of_index_ne_zero h
+  refine .of_surjective (α := orbitRel.Quotient (H.subgroupOf K) X)
+    (Quotient.map' id fun x y hxy ↦ ?_) fun q ↦
+    Quotient.inductionOn' q fun x ↦ ⟨Quotient.mk'' x, rfl⟩
+  obtain ⟨k, hk⟩ := hxy
+  exact ⟨⟨k, Subgroup.mem_subgroupOf.1 k.property⟩, hk⟩
+
+end MulAction

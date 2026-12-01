@@ -20,6 +20,9 @@ the inverse determinant corrects the lift without changing its image.
 Since the correction only rescales one row, it keeps every entry that vanishes in the original
 lift; in particular, upper-triangular determinant-one matrices lift to upper-triangular ones.
 
+Along an injective ring homomorphism, such as the inclusion of a domain into its fraction field, a
+determinant-one matrix whose entries all lie in the range lifts with no correction at all.
+
 ## Main declarations
 
 * `Matrix.SpecialLinearGroup.toGL_map`: entrywise scalar change is compatible with the
@@ -28,6 +31,8 @@ lift; in particular, upper-triangular determinant-one matrices lift to upper-tri
   corrects to a determinant-one lift with at least the same vanishing entries.
 * `Matrix.SpecialLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
   is surjective on special-linear groups.
+* `Matrix.SpecialLinearGroup.exists_map_eq_of_injective`: along an injective ring homomorphism, a
+  determinant-one matrix with entries in the range lifts to a determinant-one matrix.
 * `Matrix.SpecialLinearGroup.exists_isUpperTriangular_map_eq`: the same holds for
   upper-triangular determinant-one matrices.
 
@@ -89,6 +94,17 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
   choose m hm using fun i j ↦ hφ (A i j)
   obtain ⟨N, hN, -⟩ := exists_map_eq_of_map_eq φ A (of m) (Matrix.ext hm)
   exact ⟨N, hN⟩
+
+/-- Along an injective ring homomorphism, a determinant-one matrix all of whose entries lie in the
+range lifts to a determinant-one matrix: lift the entries, and the determinant of the lift is one
+because it maps to one. -/
+theorem exists_map_eq_of_injective (φ : R →+* S) (hφ : Function.Injective φ)
+    (A : SpecialLinearGroup n S) (hA : ∀ i j, A i j ∈ φ.range) :
+    ∃ N : SpecialLinearGroup n R, map φ N = A := by
+  choose m hm using fun i j ↦ RingHom.mem_range.1 (hA i j)
+  have hmA : (of m).map φ = A := Matrix.ext hm
+  refine ⟨⟨of m, hφ ?_⟩, Subtype.ext hmA⟩
+  rw [map_one, RingHom.map_det, RingHom.mapMatrix_apply, hmA, det_coe]
 
 /-- Along a surjective ring homomorphism that reflects units, every upper-triangular
 determinant-one matrix lifts to an upper-triangular determinant-one matrix. -/
