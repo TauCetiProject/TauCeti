@@ -45,6 +45,8 @@ every shift is `MeasureTheory.MeasurePreserving.shift_zsmul`.
   `σ`-invariant measures of density `s`.
 * `TauCeti.ergodicVAdd_iff_ergodic_map_rowCode`: it preserves and reflects ergodicity.
 * `TauCeti.slopeEdge_ergodicGibbs_equiv`: the two together, for the measures of slope `(s, 0)`.
+* `TauCeti.slopeEdgeHomeomorph`: the bijection is a homeomorphism for convergence in
+  distribution, with inverse the push-forward along `rowTiling`.
 
 ## References
 
@@ -226,5 +228,51 @@ theorem slopeEdge_ergodicGibbs_equiv (s : ℝ) :
   have := (mem_lozengeGibbsInvariant_iff.1 hμ).2
   exact ergodicVAdd_iff_ergodic_map_rowCode
     ((lozengeSlope_eq_mk_zero_iff_of_mem_lozengeGibbsInvariant hμ s).1 hslope).1
+
+/-! ### The row code as a homeomorphism -/
+
+/-- **The row code bijection is a homeomorphism.** For every `s`, the push-forward along the row
+code is a homeomorphism, for the topologies of convergence in distribution, from the invariant
+lozenge Gibbs probability measures of slope `(s, 0)` onto the probability measures on `ℤ → Bool`
+preserved by `σ = shift (-1)` in which `ε 0` holds with probability `s`. Its inverse is the
+push-forward along `rowTiling`, and both are continuous since `rowCode` and `rowTiling` are. Both
+are restrictions of push-forwards of measures, so they are affine (`Measure.map_add`,
+`Measure.map_smul`). -/
+def slopeEdgeHomeomorph (s : ℝ) :
+    {μ : ProbabilityMeasure (TriEdge → Bool) //
+      (μ : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant ∧ lozengeSlope μ = (s, 0)} ≃ₜ
+    {ν : ProbabilityMeasure (ℤ → Bool) //
+      MeasurePreserving (shift (-1)) (ν : Measure (ℤ → Bool)) ν ∧
+        (ν : Measure (ℤ → Bool)).real {ε | ε 0 = true} = s} where
+  toFun μ := ⟨μ.val.map rowCode, ((bijOn_map_rowCode s).mapsTo μ.prop).2⟩
+  invFun ν := ⟨ν.val.map rowTiling, by
+    obtain ⟨μ, hμ, hμν⟩ := (bijOn_map_rowCode s).surjOn
+      (show (ν.val : Measure (ℤ → Bool)) ∈ _ from ⟨inferInstance, ν.prop⟩)
+    have hΦ := ((lozengeSlope_eq_mk_zero_iff_of_mem_lozengeGibbsInvariant hμ.1 s).1 hμ.2).1
+    rw [ProbabilityMeasure.toMeasure_map, ← hμν, map_rowTiling_map_rowCode hΦ]
+    exact hμ⟩
+  left_inv μ := by
+    have hΦ := ((lozengeSlope_eq_mk_zero_iff_of_mem_lozengeGibbsInvariant μ.prop.1 s).1 μ.prop.2).1
+    refine Subtype.ext (Subtype.ext ?_)
+    exact map_rowTiling_map_rowCode hΦ
+  right_inv ν := Subtype.ext (Subtype.ext (map_rowCode_map_rowTiling ν.val))
+  continuous_toFun := ((ProbabilityMeasure.continuous_map continuous_rowCode).comp
+    continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((ProbabilityMeasure.continuous_map continuous_rowTiling).comp
+    continuous_subtypeVal).subtype_mk _
+
+@[simp] theorem coe_slopeEdgeHomeomorph_apply (s : ℝ)
+    (μ : {μ : ProbabilityMeasure (TriEdge → Bool) //
+      (μ : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant ∧ lozengeSlope μ = (s, 0)}) :
+    ((slopeEdgeHomeomorph s μ).val : Measure (ℤ → Bool)) = (μ.val : Measure _).map rowCode :=
+  (rfl)
+
+@[simp] theorem coe_slopeEdgeHomeomorph_symm_apply (s : ℝ)
+    (ν : {ν : ProbabilityMeasure (ℤ → Bool) //
+      MeasurePreserving (shift (-1)) (ν : Measure (ℤ → Bool)) ν ∧
+        (ν : Measure (ℤ → Bool)).real {ε | ε 0 = true} = s}) :
+    (((slopeEdgeHomeomorph s).symm ν).val : Measure (TriEdge → Bool)) =
+      (ν.val : Measure _).map rowTiling :=
+  (rfl)
 
 end TauCeti
