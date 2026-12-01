@@ -10,10 +10,7 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -64,11 +61,10 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   `mgf (X + Y) μ θ ≤ √(mgf X μ (2θ) * mgf Y μ (2θ))` without independence.
 * `TauCeti.mgf_add_le_of_mgf_two_mul_le`, `TauCeti.mgf_add_le_exp_half_add`: its AM-GM and
   exponential consequences.
-* `TauCeti.ofReal_exp_sub_sub_one_le` and `TauCeti.lintegral_exp_sub_sub_one_le`: pointwise and
-  Lebesgue-integral exponential remainder series bounds for `0 < t`.
-* `TauCeti.integrable_of_lintegral_sq_le`: an a.e. measurable variable with finite lower second
-  moment on a finite measure space is integrable.
-* `TauCeti.mgf_sub_integral_le_exp_phi`: centred MGF bound by `exp (E (exp (t * Y) - t * Y - 1))`.
+* `TauCeti.lintegral_exp_sub_sub_one_le`: Lebesgue-integral exponential remainder series bound
+  for `0 ≤ t`.
+* `TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one`: centred MGF bound by
+  `exp (E (exp (t * Y) - t * Y - 1))`.
 -/
 
 public section
@@ -299,43 +295,7 @@ end AddBounds
 
 section ExpRemainder
 
-open scoped Nat ENNReal NNReal
-
-/-- Pointwise `ENNReal.ofReal` series bound for `exp (t * x) - t * x - 1` when `0 ≤ t`. -/
-theorem ofReal_exp_sub_sub_one_le {x t : ℝ} (ht : 0 ≤ t) :
-    ENNReal.ofReal (Real.exp (t * x) - t * x - 1) ≤
-      ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (x ^ 2) +
-        ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
-          ENNReal.ofReal (max x 0 ^ (k + 3)) := by
-  rcases ht.eq_or_lt with rfl | htpos
-  · simp
-  have hmax : max (t * x) 0 = t * max x 0 := by
-    simpa [zero_mul] using (mul_max_of_nonneg x 0 htpos.le).symm
-  have hexp : HasSum (fun n : ℕ ↦ (max (t * x) 0) ^ n / (n ! : ℝ))
-      (Real.exp (max (t * x) 0)) := by
-    rw [Real.exp_eq_exp_ℝ]
-    exact NormedSpace.expSeries_div_hasSum_exp _
-  have hs' : Summable (fun k : ℕ ↦ (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3)) := by
-    refine ((hasSum_nat_add_iff' 3).2 hexp).summable.congr fun k ↦ ?_
-    rw [hmax, mul_pow]
-    ring
-  have h1 : Real.exp (t * x) - t * x - 1 ≤
-      (t ^ 2 / 2) * x ^ 2 + ∑' k : ℕ, (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3) := by
-    refine (Real.exp_sub_sub_one_le_half_sq_add_tsum (t * x)).trans_eq ?_
-    congr 1
-    · ring
-    · refine tsum_congr fun k ↦ ?_
-      rw [hmax, mul_pow]
-      ring
-  have htsum :
-      ENNReal.ofReal (∑' k : ℕ, (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3)) =
-        ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
-          ENNReal.ofReal (max x 0 ^ (k + 3)) := by
-    rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hs']
-    exact tsum_congr fun k ↦ ENNReal.ofReal_mul (by positivity)
-  refine (ENNReal.ofReal_le_ofReal h1).trans_eq ?_
-  rw [ENNReal.ofReal_add (by positivity) (tsum_nonneg fun k ↦ by positivity),
-    ENNReal.ofReal_mul (by positivity), htsum]
+open scoped Nat ENNReal
 
 /-- Lebesgue-integral exponential remainder series bound for an almost everywhere measurable
 random variable at any `0 ≤ t`. -/
@@ -357,7 +317,7 @@ theorem lintegral_exp_sub_sub_one_le (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 
       ≤ ∫⁻ ω, ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (X ω ^ 2) +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ :=
-          lintegral_mono fun ω ↦ ofReal_exp_sub_sub_one_le ht
+          lintegral_mono fun ω ↦ Real.ofReal_exp_mul_sub_sub_one_le ht
     _ = ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∫⁻ ω, ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ := by
@@ -367,19 +327,10 @@ theorem lintegral_exp_sub_sub_one_le (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 
         exact tsum_congr fun k ↦
           lintegral_const_mul'' _ (hmeas_max.pow_const (k + 3)).ennreal_ofReal
 
-/-- On a finite measure space, an almost everywhere measurable real variable with finite lower
-second moment is integrable. -/
-theorem integrable_of_lintegral_sq_le [IsFiniteMeasure μ] {Y : Ω → ℝ} (hY : AEMeasurable Y μ)
-    {v : ℝ≥0} (hsq : ∫⁻ ω, ENNReal.ofReal (Y ω ^ 2) ∂μ ≤ v) : Integrable Y μ := by
-  have hfin : ∫⁻ ω, ‖Y ω ^ 2‖ₑ ∂μ < ⊤ := by
-    simpa [Real.eNorm_eq_ofReal (sq_nonneg _)] using hsq.trans_lt ENNReal.coe_lt_top
-  have hint_sq : Integrable (fun ω ↦ Y ω ^ 2) μ := ⟨(hY.pow_const 2).aestronglyMeasurable, hfin⟩
-  exact ((memLp_two_iff_integrable_sq hY.aestronglyMeasurable).2 hint_sq).integrable one_le_two
-
 /-- For an integrable real variable `Y` on a probability space, the moment-generating function
 of `Y - E Y` at `t` is bounded above by `exp (E (exp (t * Y) - t * Y - 1))`. -/
-theorem mgf_sub_integral_le_exp_phi [IsProbabilityMeasure μ] {Y : Ω → ℝ} {t : ℝ}
-    (hY : Integrable Y μ) :
+theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one [IsProbabilityMeasure μ] {Y : Ω → ℝ}
+    {t : ℝ} (hY : Integrable Y μ) :
     mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ) := by
   by_cases hexp : Integrable (fun ω ↦ Real.exp (t * Y ω)) μ

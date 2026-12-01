@@ -29,8 +29,8 @@ parameter `c : ℝ≥0` under a measure `μ` (`TauCeti.HasSubgammaMGF X v c μ`)
   moment-generating function;
 * `TauCeti.HasSubgammaMGF.congr` and `TauCeti.HasSubgammaMGF.mono`: stability under a.e. equality
   and monotonicity in the parameters;
-* `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le` and `TauCeti.HasSubgammaMGF.measureReal_ge_le`:
-  sub-gamma tail bounds;
+* `TauCeti.HasSubgammaMGF.measureReal_ge_le_exp`, `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le`,
+  and `TauCeti.HasSubgammaMGF.measureReal_ge_le`: sub-gamma Chernoff and tail bounds;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: stability under finite independent sums;
 * `TauCeti.HasSubgammaMGF.integral_sup'_le`: expected maximum of finitely many sub-gamma
   variables, without independence;
@@ -129,26 +129,18 @@ theorem aemeasurable {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c 
   exact Real.aemeasurable_of_aemeasurable_exp_mul ht.ne'
     (h.integrable_exp_mul ht.le hct).aemeasurable
 
-private theorem measureReal_gt_sqrt_le_zero_zero {X : Ω → ℝ} (h : HasSubgammaMGF X 0 0 μ) :
-    μ.real {ω | (0 : ℝ) < X ω} = 0 := by
+/-- Chernoff upper-tail bound for a sub-gamma variable at any admissible nonnegative rate
+`s ≥ 0` with `c * s < 1`. -/
+theorem measureReal_ge_le_exp {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ)
+    {s : ℝ} (hs : 0 ≤ s) (hcs : (c : ℝ) * s < 1) (ε : ℝ) :
+    μ.real {ω | ε ≤ X ω} ≤ Real.exp (-s * ε + v * s ^ 2 / (2 * (1 - c * s))) := by
   have : IsFiniteMeasure μ := h.isFiniteMeasure
-  have hnull (δ : ℝ) (hδ : 0 < δ) : μ.real {ω | δ ≤ X ω} = 0 := by
-    refine le_antisymm (ge_of_tendsto (f := fun s : ℝ ↦ Real.exp (-(s * δ))) ?_
-        (eventually_atTop.2 ⟨(0 : ℝ), fun s hs ↦ ?_⟩)) measureReal_nonneg
-    · exact tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.atTop_mul_const hδ)
-    · have hmgf : mgf X μ s ≤ 1 := by simpa using h.mgf_le hs (by simp)
-      have hmarkov := measure_ge_le_exp_mul_mgf δ hs (h.integrable_exp_mul hs (by simp))
-      rw [neg_mul] at hmarkov
-      exact hmarkov.trans (mul_le_of_le_one_right (exp_pos _).le hmgf)
-  have hEq : {ω | (0 : ℝ) < X ω} = ⋃ n : ℕ, {ω | 1 / ((n : ℝ) + 1) ≤ X ω} := by
-    ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-    exact ⟨fun hω ↦ let ⟨n, hn⟩ := exists_nat_one_div_lt hω; ⟨n, hn.le⟩,
-      fun ⟨n, hn⟩ ↦ lt_of_lt_of_le (by positivity) hn⟩
-  have hm0 : μ {ω | (0 : ℝ) < X ω} = 0 := by
-    rw [hEq, measure_iUnion_null_iff]
-    intro n
-    exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (hnull _ (by positivity))
-  simp [Measure.real, hm0]
+  calc μ.real {ω | ε ≤ X ω}
+      ≤ Real.exp (-s * ε) * mgf X μ s :=
+        measure_ge_le_exp_mul_mgf ε hs (h.integrable_exp_mul hs hcs)
+    _ ≤ Real.exp (-s * ε) * Real.exp (v * s ^ 2 / (2 * (1 - c * s))) :=
+        mul_le_mul_of_nonneg_left (h.mgf_le hs hcs) (exp_pos _).le
+    _ = Real.exp (-s * ε + v * s ^ 2 / (2 * (1 - c * s))) := (Real.exp_add _ _).symm
 
 private theorem measureReal_gt_sqrt_le_zero {X : Ω → ℝ} {c : ℝ≥0} (h : HasSubgammaMGF X 0 c μ)
     (t : ℝ) :
@@ -157,9 +149,6 @@ private theorem measureReal_gt_sqrt_le_zero {X : Ω → ℝ} {c : ℝ≥0} (h : 
   rcases lt_or_ge t 0 with ht | ht
   · exact (measureReal_mono (Set.subset_univ _)).trans
       (h.measureReal_univ_le_one.trans (Real.one_le_exp (by linarith)))
-  by_cases hc : c = 0
-  · subst hc
-    simpa [measureReal_gt_sqrt_le_zero_zero h] using (exp_pos (-t)).le
   have hbd (n : ℕ) : μ.real {ω | (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ X ω} ≤ Real.exp (-t) := by
     set δ : ℝ := 1 / ((n : ℝ) + 1)
     set s : ℝ := t / ((c : ℝ) * t + δ)
@@ -167,12 +156,10 @@ private theorem measureReal_gt_sqrt_le_zero {X : Ω → ℝ} {c : ℝ≥0} (h : 
     have hs : 0 ≤ s := by positivity
     have hcs : (c : ℝ) * s < 1 := by
       rw [mul_div_assoc', div_lt_one (by positivity)]; linarith
-    have hmgf : mgf X μ s ≤ 1 := by simpa using h.mgf_le hs hcs
-    calc μ.real {ω | (c : ℝ) * t + δ ≤ X ω}
-        ≤ Real.exp (-s * ((c : ℝ) * t + δ)) * mgf X μ s :=
-          measure_ge_le_exp_mul_mgf _ hs (h.integrable_exp_mul hs hcs)
-      _ ≤ Real.exp (-s * ((c : ℝ) * t + δ)) * 1 := mul_le_mul_of_nonneg_left hmgf (exp_pos _).le
-      _ = Real.exp (-t) := by rw [mul_one]; congr 1; simp only [s]; field_simp
+    refine (h.measureReal_ge_le_exp hs hcs ((c : ℝ) * t + δ)).trans_eq ?_
+    congr 1
+    simp only [s, NNReal.coe_zero, zero_mul, zero_div, add_zero]
+    field_simp
   have hEq : {ω | (c : ℝ) * t < X ω} =
       ⋃ n : ℕ, {ω | (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ X ω} := by
     ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
@@ -210,12 +197,10 @@ theorem measureReal_gt_sqrt_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgamma
   have hu2 : u ^ 2 = 2 * v * t := Real.sq_sqrt (by positivity)
   calc μ.real {ω | u + c * t < X ω}
       ≤ μ.real {ω | u + c * t ≤ X ω} := measureReal_mono fun _ (hω : _ < _) ↦ hω.le
-    _ ≤ Real.exp (-s * (u + c * t)) * mgf X μ s :=
-        measure_ge_le_exp_mul_mgf _ hs (h.integrable_exp_mul hs hcs)
-    _ ≤ Real.exp (-s * (u + c * t)) * Real.exp (v * s ^ 2 / (2 * (1 - c * s))) :=
-        mul_le_mul_of_nonneg_left (h.mgf_le hs hcs) (exp_pos _).le
+    _ ≤ Real.exp (-s * (u + c * t) + v * s ^ 2 / (2 * (1 - c * s))) :=
+        h.measureReal_ge_le_exp hs hcs (u + c * t)
     _ = Real.exp (-t) := by
-        rw [← Real.exp_add]; congr 1
+        congr 1
         have h1cs : 1 - (c : ℝ) * s = v / (v + c * u) := by simp only [s]; field_simp; ring
         have hvc : (v : ℝ) + u * c ≠ 0 := by positivity
         rw [h1cs]
@@ -239,34 +224,24 @@ theorem measureReal_ge_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X
       have hs : 0 ≤ s := by positivity
       have hcs : (c : ℝ) * s < 1 := by
         rw [← div_eq_mul_inv, div_lt_one (by positivity)]; linarith
-      calc μ.real {ω | ε ≤ X ω}
-          ≤ Real.exp (-s * ε) * mgf X μ s :=
-            measure_ge_le_exp_mul_mgf ε hs (h.integrable_exp_mul hs hcs)
-        _ ≤ Real.exp (-s * ε) * 1 := by
-            gcongr; simpa using h.mgf_le hs hcs
-        _ = Real.exp (-(ε ^ 2 / (2 * ((0 : ℝ≥0) + c * ε)))) := by
-            rw [mul_one]; congr 1
-            simp only [s, NNReal.coe_zero, zero_add]
-            field_simp
+      refine (h.measureReal_ge_le_exp hs hcs ε).trans_eq ?_
+      congr 1
+      simp only [s, NNReal.coe_zero, zero_mul, zero_div, add_zero, zero_add]
+      field_simp
   · have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
     have hD : 0 < (v : ℝ) + c * ε := by positivity
     set s : ℝ := ε / (v + c * ε)
     have hs : 0 ≤ s := by positivity
     have hcs : (c : ℝ) * s < 1 := by
       rw [mul_div_assoc', div_lt_one hD]; linarith
-    calc μ.real {ω | ε ≤ X ω}
-        ≤ Real.exp (-s * ε) * mgf X μ s :=
-          measure_ge_le_exp_mul_mgf ε hs (h.integrable_exp_mul hs hcs)
-      _ ≤ Real.exp (-s * ε) * Real.exp (v * s ^ 2 / (2 * (1 - c * s))) :=
-          mul_le_mul_of_nonneg_left (h.mgf_le hs hcs) (exp_pos _).le
-      _ = Real.exp (-(ε ^ 2 / (2 * (v + c * ε)))) := by
-          rw [← Real.exp_add]; congr 1
-          have h1cs : 1 - (c : ℝ) * s = v / (v + c * ε) := by
-            simp only [s]; field_simp; ring
-          rw [h1cs]
-          simp only [s]
-          field_simp
-          ring
+    refine (h.measureReal_ge_le_exp hs hcs ε).trans_eq ?_
+    congr 1
+    have h1cs : 1 - (c : ℝ) * s = v / (v + c * ε) := by
+      simp only [s]; field_simp; ring
+    rw [h1cs]
+    simp only [s]
+    field_simp
+    ring
 
 /-- A finite sum of independent sub-gamma variables is sub-gamma, with the sum of the variance
 factors and any common upper bound of the scale parameters. -/

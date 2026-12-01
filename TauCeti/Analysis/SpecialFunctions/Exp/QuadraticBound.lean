@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.ENNReal.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Quadratic upper bounds for the real exponential
@@ -34,6 +36,8 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
 * `Real.exp_sub_sub_one_le_half_sq_add_tsum`: for every real `u`,
   `exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / (k + 3)!`.
+* `Real.ofReal_exp_mul_sub_sub_one_le`: pointwise `ENNReal.ofReal` series bound for
+  `exp (t * x) - t * x - 1` when `0 ≤ t`.
 
 The Bernstein bound applied to `t X` for a centred random variable `X ≤ b` controls the
 moment-generating function by the second moment, while the two-sided remainder bound and the
@@ -57,9 +61,15 @@ In the other direction, the lower bound gives
 
 public section
 
-open scoped Nat
+open scoped Nat ENNReal
 
 namespace Real
+
+private theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
+    HasSum (fun n : ℕ ↦ x ^ (n + 2) / ((n + 2)! : ℝ)) (exp x - 1 - x) := by
+  have hs := (hasSum_nat_add_iff' 2).2 (exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x)
+  rw [Finset.sum_range_succ, Finset.sum_range_one] at hs
+  simpa [Nat.factorial_zero, Nat.factorial_one, sub_sub] using hs
 
 /-- For `x ≤ 0`, the exponential lies below its second-order Taylor polynomial at `0`. -/
 theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
@@ -78,12 +88,7 @@ theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
 private theorem exp_le_one_add_add_sq_div_of_nonneg_of_le {x c : ℝ} (hx : 0 ≤ x) (hxc : x ≤ c)
     (hc : c < 3) : exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
   have hc0 : 0 ≤ c := hx.trans hxc
-  have hs : HasSum (fun n : ℕ ↦ x ^ n / n !) (exp x) := by
-    rw [exp_eq_exp_ℝ]
-    exact NormedSpace.expSeries_div_hasSum_exp x
-  have hs2 : HasSum (fun n : ℕ ↦ x ^ (n + 2) / (n + 2)!) (exp x - 1 - x) := by
-    have := (hasSum_nat_add_iff' 2).2 hs
-    simpa [Finset.sum_range_succ, sub_sub] using this
+  have hs2 := hasSum_pow_add_two_div_factorial x
   have hg : HasSum (fun n : ℕ ↦ x ^ 2 / 2 * (c / 3) ^ n) (x ^ 2 / 2 * (1 - c / 3)⁻¹) :=
     (hasSum_geometric_of_lt_one (by positivity) (by linarith)).mul_left _
   have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ x ^ 2 / 2 * (c / 3) ^ n := by
@@ -138,8 +143,7 @@ theorem exp_le_one_add_add_sq_div_two_mul_exp_abs (x : ℝ) :
   · rw [abs_of_nonneg hx]
     have hs : HasSum (fun n : ℕ ↦ x ^ n / n !) (exp x) :=
       exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x
-    have hs2 : HasSum (fun n : ℕ ↦ x ^ (n + 2) / (n + 2)!) (exp x - 1 - x) := by
-      simpa [Finset.sum_range_succ, sub_sub] using (hasSum_nat_add_iff' 2).2 hs
+    have hs2 := hasSum_pow_add_two_div_factorial x
     have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ x ^ 2 / 2 * (x ^ n / n !) := by
       have hnat : 2 * n ! ≤ (n + 2) * ((n + 1) * n !) := by
         rw [← mul_assoc]; exact Nat.mul_le_mul_right _ (by lia)
@@ -266,31 +270,26 @@ theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0)
       mul_le_mul_of_nonneg_left hb2 (sq_nonneg _)
     have hxb2 : (x / b) ^ 2 * (b ^ 2 / 2) = x ^ 2 / 2 := by field_simp
     linarith
-  have hs (y : ℝ) : HasSum (fun n : ℕ ↦ y ^ (n + 2) / (n + 2)!) (exp y - 1 - y) := by
-    have hexp : HasSum (fun n : ℕ ↦ y ^ n / n !) (exp y) := by
-      rw [exp_eq_exp_ℝ]; exact NormedSpace.expSeries_div_hasSum_exp y
-    simpa [Finset.sum_range_succ, sub_sub] using (hasSum_nat_add_iff' 2).2 hexp
   have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by
     have hn : x ^ n ≤ b ^ n := pow_le_pow_left₀ hx0.le hxb n
     calc x ^ (n + 2) / (n + 2)!
         = x ^ 2 * (x ^ n / (n + 2)!) := by rw [pow_add]; ring
       _ ≤ x ^ 2 * (b ^ n / (n + 2)!) := by gcongr
       _ = (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by rw [pow_add]; field_simp
-  have hsum := hasSum_le hterm (hs x) ((hs b).mul_left ((x / b) ^ 2))
+  have hsum := hasSum_le hterm (hasSum_pow_add_two_div_factorial x)
+    ((hasSum_pow_add_two_div_factorial b).mul_left ((x / b) ^ 2))
   linarith
+
+private theorem hasSum_pow_add_three_div_factorial (x : ℝ) :
+    HasSum (fun k : ℕ ↦ x ^ (k + 3) / ((k + 3)! : ℝ)) (exp x - 1 - x - x ^ 2 / 2) := by
+  simpa [Finset.sum_range_one, Nat.factorial_two, sub_sub] using
+    (hasSum_nat_add_iff' 1).2 (hasSum_pow_add_two_div_factorial x)
 
 /-- For every real `u`, `exp u - u - 1` is bounded above by `u ^ 2 / 2` plus the positive-part
 exponential tail series starting at degree `3`. -/
 theorem exp_sub_sub_one_le_half_sq_add_tsum (u : ℝ) :
     exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / ((k + 3)! : ℝ) := by
-  have hexp : HasSum (fun n : ℕ ↦ (max u 0) ^ n / (n ! : ℝ)) (exp (max u 0)) := by
-    rw [exp_eq_exp_ℝ]
-    exact NormedSpace.expSeries_div_hasSum_exp (max u 0)
-  have hs3 : HasSum (fun k : ℕ ↦ (max u 0) ^ (k + 3) / ((k + 3)! : ℝ))
-      (exp (max u 0) - 1 - max u 0 - (max u 0) ^ 2 / 2) := by
-    simpa [Finset.sum_range_succ, Nat.factorial_succ, sub_sub] using
-      (hasSum_nat_add_iff' 3).2 hexp
-  rw [hs3.tsum_eq]
+  rw [(hasSum_pow_add_three_div_factorial (max u 0)).tsum_eq]
   rcases le_or_gt u 0 with hu | hu
   · rw [max_eq_right hu]
     have h0 : exp 0 - 1 - 0 - (0 : ℝ) ^ 2 / 2 = 0 := by norm_num
@@ -298,5 +297,37 @@ theorem exp_sub_sub_one_le_half_sq_add_tsum (u : ℝ) :
     linarith [exp_le_one_add_add_sq_div_two_of_nonpos hu]
   · simp only [max_eq_left hu.le]
     linarith
+
+/-- Pointwise `ENNReal.ofReal` series bound for `exp (t * x) - t * x - 1` when `0 ≤ t`. -/
+theorem ofReal_exp_mul_sub_sub_one_le {x t : ℝ} (ht : 0 ≤ t) :
+    ENNReal.ofReal (exp (t * x) - t * x - 1) ≤
+      ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (x ^ 2) +
+        ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+          ENNReal.ofReal (max x 0 ^ (k + 3)) := by
+  rcases ht.eq_or_lt with rfl | htpos
+  · simp
+  have hmax : max (t * x) 0 = t * max x 0 := by
+    simpa [zero_mul] using (mul_max_of_nonneg x 0 htpos.le).symm
+  have hs' : Summable (fun k : ℕ ↦ (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3)) := by
+    refine (hasSum_pow_add_three_div_factorial (max (t * x) 0)).summable.congr fun k ↦ ?_
+    rw [hmax, mul_pow]
+    ring
+  have h1 : exp (t * x) - t * x - 1 ≤
+      (t ^ 2 / 2) * x ^ 2 + ∑' k : ℕ, (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3) := by
+    refine (exp_sub_sub_one_le_half_sq_add_tsum (t * x)).trans_eq ?_
+    congr 1
+    · ring
+    · refine tsum_congr fun k ↦ ?_
+      rw [hmax, mul_pow]
+      ring
+  have htsum :
+      ENNReal.ofReal (∑' k : ℕ, (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3)) =
+        ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+          ENNReal.ofReal (max x 0 ^ (k + 3)) := by
+    rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hs']
+    exact tsum_congr fun k ↦ ENNReal.ofReal_mul (by positivity)
+  refine (ENNReal.ofReal_le_ofReal h1).trans_eq ?_
+  rw [ENNReal.ofReal_add (by positivity) (tsum_nonneg fun k ↦ by positivity),
+    ENNReal.ofReal_mul (by positivity), htsum]
 
 end Real

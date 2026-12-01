@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Probability.Moments.SubGamma
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -120,7 +121,7 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     TauCeti.HasSubgammaMGF (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) v c μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   have hXi_int (i : ι) (hi : i ∈ s) : Integrable (X i) μ :=
-    TauCeti.integrable_of_lintegral_sq_le (hX i hi)
+    MeasureTheory.integrable_of_lintegral_ofReal_sq_le (hX i hi)
       ((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2)
   rw [TauCeti.hasSubgammaMGF_iff]
   intro t ht hct
@@ -132,10 +133,9 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
   have hphi_int (i : ι) (hi : i ∈ s) :
       Integrable (fun ω ↦ Real.exp (t * X i ω) - t * X i ω - 1) μ := by
     have hle := (Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans hlin_sum
-    refine ⟨(((Real.measurable_exp.comp_aemeasurable ((hX i hi).const_mul t)).sub
-      ((hX i hi).const_mul t)).sub_const 1).aestronglyMeasurable, ?_⟩
-    simpa [hasFiniteIntegral_def, Real.eNorm_eq_ofReal (hnn i _)] using
-      hle.trans_lt ENNReal.ofReal_lt_top
+    exact ⟨(((Real.measurable_exp.comp_aemeasurable ((hX i hi).const_mul t)).sub
+      ((hX i hi).const_mul t)).sub_const 1).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (.of_forall (hnn i))).2 (hle.trans_lt ENNReal.ofReal_lt_top)⟩
   have hexp_int (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ Real.exp (t * X i ω)) μ := by
     have heq : (fun ω ↦ Real.exp (t * X i ω)) =
         fun ω ↦ (Real.exp (t * X i ω) - t * X i ω - 1) + (t * X i ω + 1) := by ext ω; ring
@@ -149,7 +149,7 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     simpa [mul_sub, Real.exp_sub] using (hexp_int i hi).div_const _, ?_⟩
   have hcoord (i : ι) (hi : i ∈ s) : mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) :=
-    TauCeti.mgf_sub_integral_le_exp_phi (hXi_int i hi)
+    TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one (hXi_int i hi)
   refine (hcent.mgf_sum_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
   have hofReal : ENNReal.ofReal (∑ i ∈ s, ∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) =
       ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ := by

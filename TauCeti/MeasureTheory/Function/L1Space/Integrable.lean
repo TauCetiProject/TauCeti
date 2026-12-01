@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
@@ -73,6 +74,8 @@ measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
+An almost everywhere measurable real variable on a finite measure space with finite lower second
+moment is integrable (`MeasureTheory.integrable_of_lintegral_ofReal_sq_le`).
 
 Mathlib's real-linear isometry `MeasureTheory.withDensitySMulLI`, multiplication by a weight
 `w : α → ℝ≥0` from `L¹(w μ)` to `L¹(μ)`, is `w • u` almost everywhere
@@ -88,7 +91,7 @@ as a linear isometric equivalence, which simplifies to `withDensitySMulLI`
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -325,6 +328,17 @@ theorem integrable_smul_of_integrable_withDensity_enorm {α 𝕜 E : Type*} [Mea
   refine hf.mono (hfm.smul hh) (.of_forall fun x ↦ ?_)
   rw [norm_smul, NNReal.smul_def, norm_smul, coe_nnNorm, Real.norm_of_nonneg (norm_nonneg _),
     mul_comm]
+
+/-- On a finite measure space, an almost everywhere measurable real variable with finite lower
+second moment is integrable. -/
+theorem integrable_of_lintegral_ofReal_sq_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {Y : Ω → ℝ} (hY : AEMeasurable Y μ) {v : ℝ≥0}
+    (hsq : ∫⁻ ω, ENNReal.ofReal (Y ω ^ 2) ∂μ ≤ v) : Integrable Y μ := by
+  have hint_sq : Integrable (fun ω ↦ Y ω ^ 2) μ :=
+    ⟨(hY.pow_const 2).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (.of_forall fun ω ↦ sq_nonneg (Y ω))).2
+        (hsq.trans_lt ENNReal.coe_lt_top)⟩
+  exact ((memLp_two_iff_integrable_sq hY.aestronglyMeasurable).2 hint_sq).integrable one_le_two
 
 /-! ### Multiplication by a weight between `L¹` spaces -/
 
