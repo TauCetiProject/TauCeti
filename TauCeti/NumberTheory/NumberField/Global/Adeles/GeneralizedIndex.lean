@@ -143,6 +143,20 @@ theorem cardQuot_span_singleton_ne_zero {g : integralAdeles (𝓞 K) K} (hg : Is
   rw [genIndex_eq_cardQuot hg] at h
   exact_mod_cast h
 
+/-- If an integral finite idele belongs to a completed ideal, its index is at least the
+absolute norm of that ideal. -/
+theorem absNorm_le_genIndex_of_mem_completedIdeal {I : Ideal (𝓞 K)}
+    {a : integralAdeles (𝓞 K) K} (ha : IsUnit (a : 𝔸ᶠ[K])) (h : a ∈ completedIdeal K I) :
+    (Ideal.absNorm I : ℚ) ≤ genIndex K a := by
+  by_cases hI : I = ⊥
+  · simpa [hI] using genIndex_nonneg (a : 𝔸ᶠ[K])
+  have hle : Ideal.span {a} ≤ completedIdeal K I := (Ideal.span_singleton_le_iff_mem _).mpr h
+  have hdvd : (completedIdeal K I).cardQuot ∣ (Ideal.span {a}).cardQuot :=
+    AddSubgroup.index_dvd_of_le (H := (Ideal.span {a}).toAddSubgroup)
+      (K := (completedIdeal K I).toAddSubgroup) hle
+  rw [genIndex_eq_cardQuot ha, Ideal.absNorm_apply, ← cardQuot_completedIdeal K hI]
+  exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero (cardQuot_span_singleton_ne_zero ha)) hdvd
+
 /-- Some positive integer multiple of a finite adele is integral. -/
 theorem exists_natCast_mul_mem_integralAdeles (a : 𝔸ᶠ[K]) :
     ∃ m : ℕ, m ≠ 0 ∧ (m : 𝔸ᶠ[K]) * a ∈ integralAdeles (𝓞 K) K := by
