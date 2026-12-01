@@ -10,13 +10,14 @@ public import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 
 /-!
-# Rational Gram matrices for unweighted class sums
+# Gram matrices for unweighted class sums
 
 Evaluate a level form at the chosen double coset representatives and record each value in
-coefficient coordinates. If the coefficient pairing has a positive definite rational Gram
-matrix, its sum over the classes has one copy of that matrix in each diagonal block.
-This gives rational coordinates for the class-sum product at a free level, where every
-stabilizer has order one and no stabilizer weights enter the product.
+coefficient coordinates. If `Q` represents the coefficient pairing over an `RCLike` field,
+the unweighted class sum is the conjugated coordinate dot product with Gram matrix
+`1 ⊗ₖ Q`, with one copy of `Q` per class. This identity does not require `Q` to be
+positive definite.
+At a free level every stabilizer has order one, so no stabilizer weights enter the product.
 
 The construction follows `New.LevelPlaces.LevelForm.valueCoord`, `valueMetric` and
 `inner_eq_valueCoord` in `grh/src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
