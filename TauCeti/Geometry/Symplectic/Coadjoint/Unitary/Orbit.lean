@@ -100,7 +100,7 @@ theorem finrank_quotientModelSpace_stabilizer_comp_unitaryLieAlgebraEquiv
         (lieAnnihilator ℝ (unitaryLieAlgebra ι) ν).toSubmodule) := by
   rw [Module.Dual.finrank_quotientModelSpace_eq_finrank_quotient_lieAnnihilator]
   exact (Module.Dual.quotientLieAnnihilatorEquiv ν (unitaryLieAlgebraEquiv ι).surjective
-    rfl).finrank_eq
+    (by ext; simp)).finrank_eq
 
 variable (s : ι → ℝ)
 
