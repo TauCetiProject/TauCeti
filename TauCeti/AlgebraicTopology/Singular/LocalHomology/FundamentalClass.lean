@@ -861,6 +861,14 @@ def uliftIntSingularHomologyIso (P : TopPair.{0}) (k : ℕ) :
     (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).mapIso TauCeti.uliftIntIso).app
       (toSSetPair.obj P))
 
+/-- The change of coefficients from `ULift ℤ` to `ℤ` is the map of relative singular homology
+induced by the coefficient isomorphism `TauCeti.uliftIntIso`. -/
+lemma uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    (uliftIntSingularHomologyIso P k).hom = HomologicalComplex.homologyMap
+      (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).app
+        (toSSetPair.obj P)) k :=
+  (rfl)
+
 /-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps induced by maps of pairs. -/
 @[reassoc]
 theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair.{0}} (f : P ⟶ P')
