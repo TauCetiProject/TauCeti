@@ -23,7 +23,7 @@ defines these signs and reads `(σ, i)` off them at regular data.
 
 **The twisted operators.** A real linear form `c` lifts the sign character `χ` when
 `exp (2π i c ω) = (-1) ^ χ ω` for every `ω ∈ Λ`. Every sign character of a full lattice has such
-a lift (`TauCeti.exists_cexp_eq_hilbertSign`): half the dual basis of a basis of `Λ`, weighted by
+a lift (`TauCeti.exists_cexp_eq_neg_one_uzpow`): half the dual basis of a basis of `Λ`, weighted by
 the values of `χ`. In the phase frame `e_c (z) = exp (2π i c z)` (`TauCeti.phaseKernelEquiv`) the
 operator `D` twisted by `χ` is the operator on `C` with coefficients `ν + π i (c 1 + i c i)` and
 `μ e_(-2c)`. With the lift `TauCeti.signCharacterLift χ` chosen once for every `χ`, and `0` for the
@@ -103,7 +103,7 @@ determinant sign of the realization `W^{1,p} → Lᵖ` is `0` exactly when
 `∂bar v + ν₀ v + μ₀ conj v = 0` has a nonzero `C¹` solution twisted by `χ`. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_eq_zero_iff_of_signTwisted
     (c : ℂ →L[ℝ] ℝ) {χ : Λ →+ ZMod 2}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign = 0 ↔
