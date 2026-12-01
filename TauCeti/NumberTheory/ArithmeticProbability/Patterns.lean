@@ -82,8 +82,11 @@ private lemma ite_forall_dvd_and_forall_not_dvd_eq_sum (S T : Finset ℕ) (n : �
   have hT : (∏ q ∈ T, (1 - if q ∣ n then (1 : ℝ) else 0)) =
       ∏ q ∈ T, if ¬q ∣ n then (1 : ℝ) else 0 :=
     prod_congr rfl fun q _ => by split_ifs <;> simp
-  rw [← one_mul (1 : ℝ), ← ite_zero_mul_ite_zero, one_mul, ← prod_boole, ← prod_boole, ← hT,
-    prod_sub, mul_sum]
+  -- The indicator of the conjunction is the product of the indicators of its two halves.
+  have hST : (if (∀ p ∈ S, p ∣ n) ∧ ∀ q ∈ T, ¬q ∣ n then (1 : ℝ) else 0) =
+      (∏ p ∈ S, if p ∣ n then (1 : ℝ) else 0) * ∏ q ∈ T, (1 - if q ∣ n then (1 : ℝ) else 0) := by
+    rw [hT, prod_boole, prod_boole, ite_zero_mul_ite_zero, mul_one]
+  rw [hST, prod_sub, mul_sum]
   refine sum_congr rfl fun U _ => ?_
   simp only [prod_const_one, mul_one, prod_boole, Finset.lcm_dvd_iff, id, forall_mem_union]
   rw [mul_left_comm, ite_zero_mul_ite_zero, one_mul]
@@ -150,9 +153,7 @@ theorem abs_empiricalMeasure_add_one_real_forall_dvd_and_forall_not_dvd_sub_prod
   calc _ ≤ ∑ U ∈ T.powerset, (m + 1 : ℝ)⁻¹ := sum_le_sum fun U _ => by
           rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
           exact abs_empiricalMeasure_add_one_real_dvd_sub_inv_le m _
-    _ = 2 ^ #T / (m + 1 : ℝ) := by
-          rw [sum_const, card_powerset, nsmul_eq_mul, div_eq_mul_inv, Nat.cast_pow,
-            Nat.cast_ofNat]
+    _ = 2 ^ #T / (m + 1 : ℝ) := by simp [div_eq_mul_inv]
 
 /-- Over a complete period, when every member of `S ∪ T` divides `N`, the probability under the
 uniform measure on `{1, …, N}` that every `p ∈ S` divides the sample and no `q ∈ T` does is exactly

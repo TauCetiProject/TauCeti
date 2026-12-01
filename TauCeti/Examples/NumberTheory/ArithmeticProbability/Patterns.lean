@@ -60,7 +60,7 @@ example : (empiricalMeasure (· + 1) 3 : Measure ℕ).real {n | ∀ d ∈ ({2, 4
 example : (empiricalMeasure (· + 1) 4 : Measure ℕ).real
     {n | (∀ p ∈ ({2} : Finset ℕ), p ∣ n) ∧ ∀ q ∈ ({3} : Finset ℕ), ¬q ∣ n} = 2 / 5 := by
   rw [empiricalMeasure_add_one_real_forall_dvd_and_forall_not_dvd,
-    ← LawfulSingleton.insert_empty_eq, sum_powerset_insert (notMem_empty _)]
+    show ({3} : Finset ℕ).powerset = {∅, {3}} by decide]
   norm_num [lcm_eq_nat_lcm]
 
 -- Over the complete period `N = 6`, the atom "`2` divides, `3` does not" has the Bernoulli
@@ -84,12 +84,12 @@ example : (empiricalMeasure (· + 1) 5 : Measure ℕ).real
 example : (empiricalMeasure (· + 1) 4 : Measure ℕ).real
     {n | (∀ p ∈ ({3} : Finset ℕ), p ∣ n) ∧ ∀ q ∈ ({2} : Finset ℕ), ¬q ∣ n} = 1 / 5 := by
   rw [empiricalMeasure_add_one_real_forall_dvd_and_forall_not_dvd,
-    ← LawfulSingleton.insert_empty_eq, sum_powerset_insert (notMem_empty _)]
+    show ({2} : Finset ℕ).powerset = {∅, {2}} by decide]
   norm_num [lcm_eq_nat_lcm]
 
 -- Requiring and excluding `2` at once gives the empty event, whatever `N` is.
 example (m : ℕ) : (empiricalMeasure (· + 1) m : Measure ℕ).real
     {n | (∀ p ∈ ({2} : Finset ℕ), p ∣ n) ∧ ∀ q ∈ ({2} : Finset ℕ), ¬q ∣ n} = 0 := by
   rw [empiricalMeasure_add_one_real_forall_dvd_and_forall_not_dvd,
-    ← LawfulSingleton.insert_empty_eq, sum_powerset_insert (notMem_empty _)]
+    show ({2} : Finset ℕ).powerset = {∅, {2}} by decide]
   simp [lcm_eq_nat_lcm]
