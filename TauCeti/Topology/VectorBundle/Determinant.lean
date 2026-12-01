@@ -702,9 +702,9 @@ theorem continuousOn_lineEquiv_conj {F' : Type*} [NormedAddCommGroup F'] [Normed
   refine ((lineHomeomorph hF').symm.continuous.comp_continuousOn
     (hφ.comp (lineHomeomorph hF).continuous.continuousOn fun v hv ↦ ?_)).congr fun v _ ↦ ?_
   · simpa [lineHomeomorph_apply] using hv
-  · rw [Function.comp_apply, Function.comp_apply, lineHomeomorph_apply,
-      lineHomeomorph_symm_apply, ContinuousLinearEquiv.trans_apply,
-      ContinuousLinearEquiv.trans_apply]
+  · -- `simp` cannot rewrite `lineHomeomorph hF v` itself: the fibre depends on its base point.
+    rw [Function.comp_apply, Function.comp_apply, lineHomeomorph_apply]
+    simp
 
 end Line
 

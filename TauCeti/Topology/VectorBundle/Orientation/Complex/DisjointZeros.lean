@@ -195,12 +195,11 @@ theorem firstChernClass_eq_add_of_disjoint (hF₁ : finrank ℂ F₁ = 1)
     (DetBundle.continuous_lineEquiv_symm_section hF₃ hs₃)
     (DetBundle.continuousOn_lineEquiv_conj hF₁ hF₃ hφ₁) ?_
     (DetBundle.continuousOn_lineEquiv_conj hF₂ hF₃ hφ₂) ?_
+  -- `simp` must not unfold `(lineEquiv hFᵢ b).symm (sᵢ b)`, so that `apply_symm_apply` cancels it.
   · intro b hb
-    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
-      ContinuousLinearEquiv.apply_symm_apply, hs₁₃ b hb]
+    simp [hs₁₃ b hb, -DetBundle.lineEquiv_symm_apply]
   · intro b hb
-    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
-      ContinuousLinearEquiv.apply_symm_apply, hs₂₃ b hb]
+    simp [hs₂₃ b hb, -DetBundle.lineEquiv_symm_apply]
 
 end FirstChernClass
 
