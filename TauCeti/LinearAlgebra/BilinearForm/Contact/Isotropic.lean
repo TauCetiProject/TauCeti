@@ -380,8 +380,7 @@ theorem IsIsotropic.exists_linearEquiv_symplecticNormal [FiniteDimensional K V] 
   have hN := hB.isRefl.domRestrict (LinearMap.ker a)
   -- `B` is nondegenerate on `ker a`, and `W` is isotropic there.
   have hinj : Function.Injective (B.domRestrict₁₂ (LinearMap.ker a) (LinearMap.ker a)) :=
-    (injective_iff_map_eq_zero _).2 fun x hx ↦ h.nondegenerate_restrict.1 x fun y ↦ by
-      simpa [LinearMap.domRestrict₁₂_apply] using LinearMap.congr_fun hx y
+    LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 h.nondegenerate_restrict.1)
   have hWle : W ≤ W.orthogonalBilin (B.domRestrict₁₂ (LinearMap.ker a) (LinearMap.ker a)) := by
     intro y hy x hx
     simp only [hW, Submodule.mem_comap, Submodule.coe_subtype] at hy hx
