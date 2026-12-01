@@ -35,9 +35,7 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 
-/-- The tensor product derived in the right module. Its first argument is the fixed left module.
-The slices reduce to the partial derived functors for use with the projective resolution API. -/
-@[expose]
+/-- The tensor product derived in the right module. Its first argument is the fixed left module. -/
 def torRight (n : ℕ) : ModCat.{w} C ⥤ ModCat.{w} Cᵒᵖ ⥤ AddCommGrpCat.{w} where
   obj F := (tensor.flip.obj F).leftDerived n
   map f := NatTrans.leftDerived (tensor.flip.map f) n
@@ -47,10 +45,32 @@ theorem torRight_obj (n : ℕ) (F : ModCat.{w} C) :
     (torRight n).obj F = (tensor.flip.obj F).leftDerived n :=
   (rfl)
 
+/-- After identifying the slices, maps of left modules induce the left derived natural
+transformation of the corresponding tensor map. -/
 @[simp]
 theorem torRight_map (n : ℕ) {F F' : ModCat.{w} C} (f : F ⟶ F') :
-    (torRight n).map f = NatTrans.leftDerived (tensor.flip.map f) n :=
-  (rfl)
+    (torRight n).map f = eqToHom (torRight_obj n F) ≫
+      NatTrans.leftDerived (tensor.flip.map f) n ≫ eqToHom (torRight_obj n F').symm := by
+  have hF := eqToHom_refl ((torRight n).obj F) (torRight_obj n F)
+  have hF' := eqToHom_refl ((torRight n).obj F') (torRight_obj n F').symm
+  simpa only [id_comp, comp_id] using!
+    (congrArg₂ (fun a b ↦ a ≫ NatTrans.leftDerived (tensor.flip.map f) n ≫ b) hF hF').symm
+
+/-- The right-derived Tor bifunctor is additive in the left module. -/
+instance (n : ℕ) : (torRight (C := C) n).Additive where
+  map_add := by
+    have (G : ModCat.{w} Cᵒᵖ) : ((tensor (C := C)).flip.flip.obj G).Additive := by
+      rw [Functor.flip_flip]
+      infer_instance
+    have := (tensor (C := C)).flip.additive_of_flip_obj
+    intro F F' f g
+    simp only [torRight_map, Functor.map_add, NatTrans.leftDerived_add,
+      Preadditive.comp_add, Preadditive.add_comp]
+
+/-- For a fixed left module, the right-derived Tor functor is additive in the right module. -/
+instance (n : ℕ) (F : ModCat.{w} C) : ((torRight n).obj F).Additive := by
+  rw [torRight_obj]
+  infer_instance
 
 /-- The two partial derived functors of the coend tensor product agree naturally in both modules. -/
 def torIsoTorRightFlip (n : ℕ) : tor (C := C) n ≅ (torRight n).flip := by
@@ -81,8 +101,12 @@ theorem torIsoTorRightFlip_app_app (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCa
     ((torIsoTorRightFlip n).app G).app F =
       ProjectiveResolution.leftDerivedBalanceIso tensor
         (projectiveResolution G) (projectiveResolution F) n
-        (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) :=
-  (rfl)
+        (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) ≪≫
+          eqToIso (congrArg (Functor.obj · G) (torRight_obj n F)).symm := by
+  have h := eqToIso_refl (X := ((tensor.flip.obj F).leftDerived n).obj G)
+    (congrArg (Functor.obj · G) (torRight_obj n F)).symm
+  simpa only [Iso.trans_refl] using!
+    (congrArg (((torIsoTorRightFlip n).app G).app F ≪≫ ·) h).symm
 
 /-- Compute Tor using any projective resolution of the right module and tensoring it with the
 fixed left module. -/
@@ -97,8 +121,11 @@ derived functor on the chosen resolution. -/
 theorem torIsoHomologyRight_hom {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G)
     (F : ModCat.{w} C) (n : ℕ) :
     (torIsoHomologyRight P F n).hom =
-      ((torIsoTorRightFlip n).hom.app G).app F ≫ (P.isoLeftDerivedObj (tensor.flip.obj F) n).hom :=
-  (rfl)
+      ((torIsoTorRightFlip n).hom.app G).app F ≫
+        eqToHom (congrArg (Functor.obj · G) (torRight_obj n F)) ≫
+        (P.isoLeftDerivedObj (tensor.flip.obj F) n).hom := by
+  simp [torIsoHomologyRight, torRight, Iso.app_hom]
+  rfl
 
 /-- A morphism of left modules acts on the right-resolution computation of Tor by the induced
 map on the homology of the tensor complexes. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.BifunctorFlip
 public import TauCeti.Algebra.Homology.Bifunctor.Augmentation
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
+public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # Balance for left derived functors of a bifunctor
@@ -35,12 +36,7 @@ variable {A B D : Type*} [Category A] [Abelian A]
   (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] [∀ Y, (T.flip.obj Y).Additive]
   {X X' : A} {Y Y' : B} (P : ProjectiveResolution X) (Q : ProjectiveResolution Y) (n : ℕ)
 
-local instance : T.Additive where
-  map_add := by
-    intro U V f g
-    apply NatTrans.ext
-    funext Y
-    exact (T.flip.obj Y).map_add
+local instance : T.Additive := T.additive_of_flip_obj
 
 section DeriveSecond
 
