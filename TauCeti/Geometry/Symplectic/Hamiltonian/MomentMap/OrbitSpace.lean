@@ -46,8 +46,8 @@ over `F_s` is fixed by `T_s`. Conversely, near a point `y` over `F_s` the facets
 are among those through `μ(y)`, whose normals are linearly independent for a Delzant polytope; so a
 point `z` near `y` fixed by `T_s` has every facet of `s` through `μ(z)`, and lies over `F_s`. Thus
 `μ⁻¹(F_s)` is closed and relatively open in `M^{T_s}`, and it is connected, as is the preimage of
-every closed connected subset of the moment image
-(`TauCeti.SmoothTwoForm.IsMomentMap.isConnected_preimage_of_isClosed`). A component, rather than
+every connected subset of the moment image
+(`TauCeti.SmoothTwoForm.IsMomentMap.isConnected_preimage`). A component, rather than
 all of `M^{T_s}`, is the right statement: for the product `S² × S²` of two rotated spheres, with
 moment polytope a square, the two opposite facets `{y₁ = 0}` and `{y₁ = 1}` have the same normal
 line, so the same circle fixes the preimages of both.
@@ -273,10 +273,9 @@ theorem preimage_facetFace_eq_connectedComponentIn
         Toric.facetFace i u c s =
       connectedComponentIn {y : M | ∀ ξ ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s),
         mulInvariantExp (I := I) (G := G) ξ • y = y} x := by
-  have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
   -- The preimage of `F_s` is connected, closed, and relatively open in the fixed set.
-  have hconn := h.isConnected_preimage_of_isClosed hσ hG
-    ⟨⟨_, hx⟩, (Toric.convex_facetFace s).isPreconnected⟩ (Toric.isClosed_facetFace s) (by
+  have hconn := h.isConnected_preimage hσ hG
+    ⟨⟨_, hx⟩, (Toric.convex_facetFace s).isPreconnected⟩ (by
       rw [← (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq, ← hΔ]
       exact Toric.facetFace_subset_facetPolyhedron s)
   set Z : Set M := {y : M | ∀ ξ ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s),
