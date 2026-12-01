@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Height
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Compact
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Symmetry
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
@@ -36,6 +38,15 @@ The edge densities, hence the slope, are additive and homogeneous in `μ`
 `TauCeti.lozengeSlope_smul`), hence affine on probability measures, and they are weakly continuous
 on probability measures, since they evaluate clopen cylinder events
 (`TauCeti.continuous_lozengeEdgeDensity`, `TauCeti.continuous_lozengeSlope`).
+
+The rotation `ρ`, which carries `𝒢_inv` to itself, permutes the three densities
+(`TauCeti.lozengeEdgeDensity_map_edgePermConfig_rot`), so it turns the slope `(s, t)` of a
+translation-invariant probability measure carried by plane tilings into `(1 − s − t, s)`
+(`TauCeti.lozengeSlope_map_edgePermConfig_rot`).
+
+For every `p`, the slope fibre of the invariant lozenge Gibbs measures over `p` is weakly compact
+(`TauCeti.isCompact_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq`) and convex
+(`TauCeti.convex_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq`).
 
 ## References
 
@@ -350,5 +361,65 @@ theorem lozengeSlope_add_smul (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeas
 theorem continuous_lozengeSlope :
     Continuous fun μ : ProbabilityMeasure (TriEdge → Bool) => lozengeSlope μ :=
   (continuous_lozengeEdgeDensity 0).prodMk (continuous_lozengeEdgeDensity 1)
+
+/-! ### The rotation -/
+
+/-- The rotation `ρ` turns the density of the direction `k` of a translation-invariant measure into
+that of the direction `k + 1`. -/
+theorem lozengeEdgeDensity_map_edgePermConfig_rot (μ : Measure (TriEdge → Bool))
+    [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] (k : Fin 3) :
+    lozengeEdgeDensity (μ.map (edgePermConfig TriEdge.rot)) (k + 1) = lozengeEdgeDensity μ k := by
+  rw [lozengeEdgeDensity_def, map_measureReal_apply (edgePermConfig TriEdge.rot).measurable
+    (measurableSet_setOf_apply_eq_true _)]
+  have h : edgePermConfig TriEdge.rot ⁻¹' {ω | ω ⟨0, k + 1⟩ = true} =
+      {ω | ω (TriEdge.rot.symm ⟨0, k + 1⟩) = true} := by
+    ext ω
+    simp
+  rw [h, measureReal_setOf_apply_eq_true_eq_lozengeEdgeDensity μ, TriEdge.rot_symm_apply]
+  congr 1
+  simp only
+  abel
+
+/-- **The slope of a rotated measure.** For a translation-invariant probability measure carried by
+plane tilings with `lozengeSlope μ = (s, t)`, the slope of `ρ_* μ` is `(1 − s − t, s)`. -/
+theorem lozengeSlope_map_edgePermConfig_rot {μ : Measure (TriEdge → Bool)}
+    [IsProbabilityMeasure μ] [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) :
+    lozengeSlope (μ.map (edgePermConfig TriEdge.rot)) =
+      (1 - (lozengeSlope μ).1 - (lozengeSlope μ).2, (lozengeSlope μ).1) := by
+  have h := sum_lozengeEdgeDensity hμ
+  simp only [Fin.sum_univ_three] at h
+  have h0 := lozengeEdgeDensity_map_edgePermConfig_rot μ 2
+  have h1 := lozengeEdgeDensity_map_edgePermConfig_rot μ 0
+  simp only [show (2 : Fin 3) + 1 = 0 from rfl, zero_add] at h0 h1
+  rw [lozengeSlope, h0, h1, lozengeSlope_fst, lozengeSlope_snd]
+  congr 1
+  linarith
+
+/-! ### Slope fibres -/
+
+/-- **The slope fibres are weakly compact.** For every `p`, the invariant lozenge Gibbs probability
+measures of slope `p` form a weakly compact set: a closed subset of the compact set
+`𝒢_inv`, the slope being continuous. -/
+theorem isCompact_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq (p : ℝ × ℝ) :
+    IsCompact {μ : ProbabilityMeasure (TriEdge → Bool) |
+      (μ : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant ∧ lozengeSlope μ = p} :=
+  isCompact_setOf_mem_lozengeGibbsInvariant.inter_right
+    (isClosed_eq continuous_lozengeSlope continuous_const)
+
+/-- **The slope fibres are convex.** For every `p`, the invariant lozenge Gibbs measures of slope
+`p` form a convex set: the slope is affine on probability measures. -/
+theorem convex_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq (p : ℝ × ℝ) :
+    Convex ℝ≥0∞
+      {μ : Measure (TriEdge → Bool) | μ ∈ lozengeGibbsInvariant ∧ lozengeSlope μ = p} := by
+  intro μ hμ ν hν a b ha hb hab
+  refine ⟨convex_lozengeGibbsInvariant hμ.1 hν.1 ha hb hab, ?_⟩
+  have := (mem_lozengeGibbsInvariant_iff.1 hμ.1).1.isProbabilityMeasure
+  have := (mem_lozengeGibbsInvariant_iff.1 hν.1).1.isProbabilityMeasure
+  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
+  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  have hab' : (a : ℝ) + b = 1 := by exact_mod_cast hab
+  rw [Measure.coe_nnreal_smul, Measure.coe_nnreal_smul, lozengeSlope_add_smul, hμ.2, hν.2,
+    ← add_smul, hab', one_smul]
 
 end TauCeti

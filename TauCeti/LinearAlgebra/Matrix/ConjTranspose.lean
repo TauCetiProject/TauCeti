@@ -32,6 +32,11 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_zero_of_starMul` and `Matrix.conjTranspose_smul_one_of_starMul`:
   conjugate transpose fixes zero and conjugates scalar matrices using
   `TauCeti.star_zero_of_starMul`.
+* `Matrix.transpose_map_mul`, `Matrix.transpose_map_transpose_map`: for an entrywise map `σ`,
+  `M ↦ (M.map σ)ᵀ` reverses products when `σ` is a non-unital ring homomorphism into a commutative
+  non-unital semiring, and is an involution when `σ` is.
+* `Matrix.map_det_eq_det_of_transpose_map_eq`: over a commutative ring, a `σ`-hermitian matrix has
+  a `σ`-fixed determinant, for a ring endomorphism `σ`.
 * `Matrix.conjTranspose_mul_diagonal_mul_apply`:
   `(Aᴴ * diagonal d * B) i j = ∑ k, star (A k i) * d k * B k j`.
 * `Matrix.conjTranspose_reindex_mul_diagonal_mul_reindex`: reindexing the rows of `A` and `B`
@@ -40,6 +45,8 @@ weights `d` by `d ∘ e`.
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
+* `Matrix.conjTranspose_mul_inv_mul_mul_mul_inv`: for invertible `b` with
+  `bᴴ * B * b = Mᴴ * A * M`, `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
 -/
 
 public section
@@ -93,6 +100,30 @@ theorem conjTranspose_map_mul_mul {n q r R S : Type*} [Fintype n] [NonAssocSemir
     (F : Matrix n q R) (G : Matrix n r R) :
     (F.map f)ᴴ * A.map f * G.map f = (Fᴴ * A * G).map f := by
   rw [← conjTranspose_map f hf, ← Matrix.map_mul, ← Matrix.map_mul]
+
+/-- The `σ`-twisted transpose reverses products: `((M N) ^ σ)ᵀ = (N ^ σ)ᵀ (M ^ σ)ᵀ`, where `^ σ`
+applies `σ` to every entry, for `σ : R → T` in any type of non-unital ring homomorphisms into a
+commutative non-unital semiring `T`. -/
+theorem transpose_map_mul {m n R T S : Type*} [Fintype m] [NonUnitalNonAssocSemiring R]
+    [NonUnitalNonAssocCommSemiring T] [FunLike S R T] [NonUnitalRingHomClass S R T] (σ : S)
+    (M : Matrix l m R) (N : Matrix m n R) : ((M * N).map σ)ᵀ = (N.map σ)ᵀ * (M.map σ)ᵀ := by
+  rw [Matrix.map_mul, Matrix.transpose_mul]
+
+/-- For an involution `σ`, the `σ`-twisted transpose is an involution on matrices. -/
+@[simp]
+theorem transpose_map_transpose_map {n R : Type*} {σ : R → R} (hσ : Function.Involutive σ)
+    (M : Matrix l n R) : (((M.map σ)ᵀ).map σ)ᵀ = M := by
+  rw [transpose_map, transpose_transpose]
+  exact map_involutive hσ M
+
+/-- Over a commutative ring, a square matrix that is `σ`-hermitian, `(M ^ σ)ᵀ = M`, for a ring
+endomorphism `σ`, has a `σ`-fixed determinant. -/
+theorem map_det_eq_det_of_transpose_map_eq {n R S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [FunLike S R R] [RingHomClass S R R] {σ : S} {M : Matrix n n R}
+    (hM : (M.map σ)ᵀ = M) : σ M.det = M.det :=
+  calc σ M.det
+    _ = (M.map σ).det := by simpa using RingHom.map_det (σ : R →+* R) M
+    _ = M.det := by rw [← det_transpose, hM]
 
 section DiagonalForm
 
@@ -148,5 +179,19 @@ theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {
   simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
 
 end CommRing
+
+/-- If `b` is invertible and `bᴴ * B * b = Mᴴ * A * M`, then `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
+In particular, when `B = A`, `M * b⁻¹` preserves the sesquilinear form with Gram matrix `A`. -/
+theorem conjTranspose_mul_inv_mul_mul_mul_inv {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] [CommRing R] [StarRing R]
+    {A : Matrix m m R} {B b : Matrix n n R} {M : Matrix m n R}
+    (hb : IsUnit b.det) (h : bᴴ * B * b = Mᴴ * A * M) :
+    (M * b⁻¹)ᴴ * A * (M * b⁻¹) = B := by
+  have hx := conjTranspose_inv_mul_mul_mul_inv_mul (A := B) (B := Mᴴ * A * M)
+    (x := (Matrix.isUnit_iff_isUnit_det b |>.mpr hb).unit)
+    (by simp only [IsUnit.unit_spec, star_eq_conjTranspose]; exact h)
+    (1 : Matrix n n R) (1 : Matrix n n R)
+  simpa only [IsUnit.unit_spec, Matrix.mul_one, conjTranspose_one, Matrix.one_mul,
+    conjTranspose_mul, Matrix.mul_assoc] using hx
 
 end Matrix
