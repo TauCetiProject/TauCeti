@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.CategoryTheory.ObjectProperty.Presented
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.Projective.FiniteProducts
@@ -183,6 +184,22 @@ theorem proj_iff_projective_and_isFinitelyPresentedFunctor {F : ModCat.{v} C} :
   obtain ⟨P, hP, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 h
   exact ((isFinitelyPresentedFunctor C).inverseImage (inclusion C)).prop_of_retract r
     (isFinitelyPresentedFunctor_of_isFiniteFree hP)
+
+/-- A module has a finite presentation exactly when it is a cokernel of a morphism between
+finitely generated projective modules. -/
+theorem isFinitelyPresentedFunctor_iff_presented_proj (F : ModCat.{v} C) :
+    IsFinitelyPresentedFunctor F.obj ↔ (proj C).presented F := by
+  constructor
+  · intro hF
+    obtain ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩ :=
+      isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.mp hF
+    have hproj {W : ModCat.{v} C} (hW : isFiniteFree C W) : proj C W :=
+      proj_iff_exists_retract_finiteFree.2 ⟨W, hW, ⟨Retract.refl W⟩⟩
+    exact .of_isColimit d (CokernelCofork.ofπ p hp) hc ⟨hproj hU, hproj hV⟩
+  · rintro ⟨d, c, hc, h₁, h₀⟩
+    exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork hc
+      (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h₁).2.isFinitelyGeneratedFunctor
+      (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h₀).2
 
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
