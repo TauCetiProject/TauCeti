@@ -37,8 +37,8 @@ compared with distributions on open sets.
   derivatives (`TestFunction.toSchwartzMapCLM_lineDerivOp`), also iterated
   (`TestFunction.toSchwartzMapCLM_iteratedLineDerivOp`), and with postcomposition by continuous
   linear maps (`TestFunction.toSchwartzMapCLM_postcompCLM`); postcomposition with an injective one
-  keeps the support (`TestFunction.tsupport_postcompCLM_toSchwartzMapCLM`), and scalar maps evaluate
-  on a real test function lifted to `ℂ` by
+  keeps the support (`TestFunction.tsupport_postcompCLM_toSchwartzMapCLM`), and continuous
+  `ℂ`-linear maps on `ℂ` evaluate on a real test function lifted to `ℂ` by
   `TestFunction.clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM`.
 * `TestFunction.integral_bilinear_iteratedLineDerivOp_left_eq_neg_one_pow_smul_right`: iterated
   integration by parts `∫ L (∂^{m} u) φ = (-1) ^ k ∫ L u (∂^{m ∘ rev} φ)` for test functions,
@@ -201,10 +201,10 @@ theorem tsupport_postcompCLM_toSchwartzMapCLM {G : Type*} [NormedAddCommGroup G]
   rw [hcoe]
   exact tsupport_comp_eq (fun {_} ↦ map_eq_zero_iff L hL) φ
 
-/-- A scalar continuous linear map `k`, applied to the lift `(ψ x : ℂ)` of a real test function
-`ψ` read as a Schwartz function, gives `ψ x` times its value at `1`. -/
-theorem clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM (k : ℂ →L[ℂ] ℂ) (ψ : 𝓓(Ω, ℝ))
-    (x : E) :
+/-- A continuous `ℂ`-linear map `k` on `ℂ`, applied to the lift `(ψ x : ℂ)` of a real test
+function `ψ` read as a Schwartz function, gives `ψ x` times its value at `1`. -/
+theorem clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] (k : ℂ →L[ℂ] G) (ψ : 𝓓(Ω, ℝ)) (x : E) :
     k ((toSchwartzMapCLM ℝ ψ).postcompCLM Complex.ofRealCLM x) = ψ x • k 1 := by
   rw [SchwartzMap.postcompCLM_apply, toSchwartzMapCLM_apply, Complex.ofRealCLM_apply,
     ← Complex.coe_smul, ← map_smul, smul_eq_mul, mul_one]
