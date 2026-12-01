@@ -100,6 +100,8 @@ submodule.
   `S`-torsion, its negation, and extracting a witness from a torsion implication.
 * `Module.isTorsion'_of_zero_mem`: every module is `S`-torsion when `0 ∈ S`.
 * `Submodule.isTorsion'_quotient_iff`: elementwise characterization of `S`-torsion quotients.
+* `IsNilpotent.exists_isTorsionBy_pow_and_pow_sub_one_smul_ne_zero`: a nilpotent scalar acting on
+  a nontrivial module has an exponent `m > 0`, attained at some element.
 -/
 
 public section
@@ -622,3 +624,17 @@ theorem isTorsion'_quotient_iff {R N : Type*} [CommRing R] [AddCommGroup N] [Mod
     exact ⟨⟨s, hs⟩, by simpa [Submonoid.mk_smul, ← Submodule.Quotient.mk_smul] using hsy⟩
 
 end Submodule
+
+/-- **Elements of maximal order.** If a nilpotent scalar `ϖ` acts on a nontrivial module, then for
+some `m > 0` the power `ϖ ^ m` kills the module while `ϖ ^ (m - 1)` does not kill some element. -/
+theorem IsNilpotent.exists_isTorsionBy_pow_and_pow_sub_one_smul_ne_zero {R M : Type*}
+    [CommSemiring R] [AddCommMonoid M] [Module R M] [Nontrivial M] {ϖ : R} (hn : IsNilpotent ϖ) :
+    ∃ m, 0 < m ∧ Module.IsTorsionBy R M (ϖ ^ m) ∧ ∃ x : M, ϖ ^ (m - 1) • x ≠ 0 := by
+  classical
+  have hex : ∃ m, Module.IsTorsionBy R M (ϖ ^ m) := hn.imp fun _ hm _ ↦ by rw [hm, zero_smul]
+  have hpos : 0 < Nat.find hex := Nat.pos_of_ne_zero fun h0 ↦ by
+    obtain ⟨x, hx⟩ := exists_ne (0 : M)
+    exact hx (by simpa [h0] using Nat.find_spec hex (x := x))
+  refine ⟨Nat.find hex, hpos, Nat.find_spec hex, ?_⟩
+  by_contra! h
+  exact Nat.find_min hex (Nat.sub_lt hpos one_pos) h
