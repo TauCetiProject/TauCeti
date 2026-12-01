@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import Mathlib.RingTheory.Polynomial.Quotient
+public import TauCeti.RingTheory.Polynomial.Distinguished
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
 
@@ -42,7 +43,6 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 * `Polynomial.IsDistinguishedAt.aevalRoot_subst`: evaluating `φ(ψ)` at `s` is evaluating `φ` at
   the value of `ψ` at `s`, when that value is again a root of `g`.
 * `Polynomial.IsDistinguishedAt.exists_aevalRoot_eq_aeval`: every value is a polynomial in `s`.
-* `TauCeti.Polynomial.isDistinguishedAt_X_sub_C`: `X - a` is distinguished at `I` when `a ∈ I`.
 * `TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv_mk`: `A⟦X⟧ ⧸ (X - a) ≃ A` is the evaluation
   `Polynomial.IsDistinguishedAt.aevalRoot` at `a`.
 -/
@@ -135,17 +135,9 @@ end Polynomial.IsDistinguishedAt
 
 namespace TauCeti
 
-open Polynomial
+open _root_.Polynomial
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {a : A}
-
-/-- `X - a` is distinguished at every ideal containing `a`. -/
-theorem Polynomial.isDistinguishedAt_X_sub_C (ha : a ∈ I) :
-    (Polynomial.X - Polynomial.C a).IsDistinguishedAt I where
-  mem {n} hn := by
-    obtain rfl : n = 0 := by have := natDegree_X_sub_C_le a; omega
-    simpa using ha
-  monic := monic_X_sub_C a
 
 variable [IsAdicComplete I A]
 

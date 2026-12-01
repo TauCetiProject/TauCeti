@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.WittVector.Frobenius
-public import TauCeti.RingTheory.DeltaRing.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 
