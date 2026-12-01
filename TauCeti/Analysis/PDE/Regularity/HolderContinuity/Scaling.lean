@@ -17,9 +17,9 @@ constant of a weak solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = 0` on 
 
 `C R^(-α - n/2) ‖u‖_{L²(Ω)}`,
 
-with `α` and `C` depending only on the ellipticity constants and the dimension `n`. This file shows
-that the power `R^(-α - n/2)` of the distance to the boundary cannot be changed, and in
-particular cannot be dropped.
+with `α` and `C` depending only on `λ`, `Λ`, the dimension `n` and the normalization of the
+additive Haar measure `mu`. This file shows that the power `R^(-α - n/2)` of the distance to the
+boundary cannot be changed, and in particular cannot be dropped.
 
 * On the balls `B(0, r)` with `K` the closed ball of radius `r/2` about `0`, for every exponent
   `α ≥ 0` and every power `β ≠ α + n/2` there is no constant `C` such that every weak solution on
@@ -66,8 +66,7 @@ private theorem sqrt_setIntegral_ball_apply_sq_le {r : ℝ} (hr : 0 < r) (i : ι
       r ^ (1 + (Fintype.card ι : ℝ) / 2) * √(mu.real (ball 0 1)) := by
   have hmeas : mu.real (ball (0 : EuclideanSpace ℝ ι) r) =
       r ^ Fintype.card ι * mu.real (ball 0 1) := by
-    rw [measureReal_def, Measure.addHaar_ball_of_pos mu 0 hr, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), finrank_euclideanSpace, measureReal_def]
+    simp [measureReal_def, Measure.addHaar_ball_of_pos mu 0 hr, hr.le]
   have hint : ∫ x in ball (0 : EuclideanSpace ℝ ι) r, x i ^ 2 ∂mu ≤
       r ^ 2 * (r ^ Fintype.card ι * mu.real (ball 0 1)) := by
     rw [← hmeas]
@@ -78,9 +77,10 @@ private theorem sqrt_setIntegral_ball_apply_sq_le {r : ℝ} (hr : 0 < r) (i : ι
     exact pow_le_pow_left₀ (abs_nonneg _) hxi 2
   have hsq : √(r ^ 2 * (r ^ Fintype.card ι * mu.real (ball 0 1))) =
       r ^ (1 + (Fintype.card ι : ℝ) / 2) * √(mu.real (ball 0 1)) := by
-    rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity), Real.sqrt_sq hr.le,
-      Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hr.le, Real.rpow_add hr,
-      Real.rpow_one, mul_one_div, mul_assoc]
+    rw [← mul_assoc, Real.sqrt_mul (by positivity), ← pow_add, Real.sqrt_eq_rpow,
+      ← Real.rpow_natCast, ← Real.rpow_mul hr.le]
+    push_cast
+    ring_nf
   exact hsq ▸ Real.sqrt_le_sqrt hint
 
 /-- **The coordinate function as a weak solution.** On the ball `B(0, r)`, `r > 0`, the coordinate
@@ -99,7 +99,7 @@ private theorem exists_w1p_eqOn_preciseRepresentative_apply {r : ℝ} (hr : 0 < 
       √(∫ y in ball 0 r, W1p.value u y ^ 2 ∂mu) ≤
         r ^ (1 + (Fintype.card ι : ℝ) / 2) * √(mu.real (ball 0 1)) := by
   let ℓ : EuclideanSpace ℝ ι →L[ℝ] ℝ := EuclideanSpace.proj i
-  have hℓ : (fun x : EuclideanSpace ℝ ι ↦ x i) = ℓ := rfl
+  have hℓ : (fun x : EuclideanSpace ℝ ι ↦ x i) = ℓ := (EuclideanSpace.coe_proj ℝ).symm
   have hDℓ : fderiv ℝ ℓ = fun _ ↦ ℓ := funext fun _ ↦ ℓ.fderiv
   -- The coefficients are constant and the second derivative of a linear function vanishes.
   have heq (x : EuclideanSpace ℝ ι) :
@@ -158,7 +158,8 @@ theorem not_exists_forall_holderOnWith_preciseRepresentative_closedBall [Nonempt
   have hr : 0 < r := Real.rpow_pos_of_pos hK1 _
   have hlt : K * r ^ γ < 1 := by
     rw [← Real.rpow_mul hK1.le, neg_mul, inv_mul_cancel₀ (sub_ne_zero.2 hβ.symm),
-      Real.rpow_neg_one, ← div_eq_mul_inv, div_lt_one hK1]
+      Real.rpow_neg_one]
+    field_simp
     linarith
   obtain ⟨u, hweak, ha, hrep, hI⟩ := exists_w1p_eqOn_preciseRepresentative_apply (mu := mu) hr lam i
   have hhol := hC hr (uniformlyEllipticOn_const_smul_one _ hlam le_rfl hlamLam) ha hweak
@@ -173,10 +174,10 @@ theorem not_exists_forall_holderOnWith_preciseRepresentative_closedBall [Nonempt
   have hball : closedBall (0 : EuclideanSpace ℝ ι) (r / 2) ⊆ ball 0 r :=
     closedBall_subset_ball (by linarith)
   have hval : dist (x₀ i) ((-x₀) i) = r := by
-    rw [PiLp.neg_apply, show x₀ i = r / 2 by simp [x₀], Real.dist_eq, sub_neg_eq_add, add_halves,
-      abs_of_pos hr]
+    simp [x₀, Real.dist_eq, abs_of_pos hr]
   have hdx : dist x₀ (-x₀) = r := by
-    rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul, hnorm, Real.norm_two]
+    rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul, hnorm]
+    norm_num
     ring
   have hdist := hhol.dist_le hmem hmem'
   rw [hrep (hball hmem), hrep (hball hmem'), hdx, hval, Real.coe_toNNReal'] at hdist
