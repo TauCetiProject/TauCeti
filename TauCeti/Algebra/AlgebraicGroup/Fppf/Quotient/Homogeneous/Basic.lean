@@ -99,6 +99,13 @@ theorem homogeneousQuotientPresheafObjEquiv_mk (A : ((CommAlgCat.{u} R)ᵒᵖ)�
     homogeneousQuotientPresheafObjEquiv H I A (homogeneousQuotientPresheafMk H I A g) =
       QuotientGroup.mk g := (rfl)
 
+/-- The inverse native-coset equivalence preserves representatives. -/
+@[simp]
+theorem homogeneousQuotientPresheafObjEquiv_symm_mk (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
+    (homogeneousQuotientPresheafObjEquiv H I A).symm (QuotientGroup.mk g) =
+      homogeneousQuotientPresheafMk H I A g := (rfl)
+
 /-- To prove a property of a coset section, it suffices to prove it for representatives. -/
 @[elab_as_elim]
 theorem homogeneousQuotientPresheaf_induction_on
