@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 public import TauCeti.Geometry.Manifold.TangentCone.Prod
 public import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 
 /-!
@@ -68,7 +69,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `W^s_{X₁}(b)` under `Φ λ`, `λ ∈ [0, 1]`.
 * `IsParametrizedMorseSmalePair`: the Morse–Smale condition for the family.
 * `mem_parametrizedPairSlice_neg_iff` and `IsParametrizedMorseSmalePair.neg`: reversing both fields
-  and inverting the family preserves the parametrized intersections and the Morse–Smale condition.
+  and inverting the family, `(λ, y) ↦ (λ, Φ λ y)` carries the parametrized intersections from `a`
+  to `b` onto the reversed ones from `b` to `a`, and the reversed family is again Morse–Smale.
 * `IsParametrizedMorseSmalePair.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmalePair.parametrizedPairSlice_eq_empty`: the index rises by at most one.
 * `IsParametrizedMorseSmalePair.isDiscrete_parametrizedPairSlice`: rigid parametrized intersections
@@ -156,28 +158,6 @@ theorem mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ 
   rw [mem_parametrizedPairSlice, mem_parametrizedPairSlice, hΦΨ,
     ← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₀.unstableSet_eq_stableSet_neg hf₀]
   exact and_congr_right fun _ ↦ and_comm
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The derivatives of two families inverse to each other at each parameter: if
-`Ψ λ (Φ λ y) = y` for all `λ` and `y`, then the derivative of `(λ, w) ↦ Ψ λ w` at `(λ, Φ λ y)`
-undoes that of `(λ, y) ↦ Φ λ y` at `(λ, y)`, keeping the parameter direction `μ`. -/
-private theorem mfderiv_uncurry_apply_mfderiv_uncurry_apply {Ψ : ℝ → M → M}
-    (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) {x : ℝ × M} {w : M} (hw : Φ x.1 x.2 = w)
-    (hΦ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) x)
-    (hΨ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Ψ) (x.1, w))
-    (μ : ℝ) (v : E) :
-    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Ψ) (x.1, w)
-      (μ, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) x (μ, v)) = v := by
-  subst hw
-  -- `uncurry Ψ ∘ (λ, y) ↦ (λ, Φ λ y)` is the second projection; compare their derivatives.
-  have hG : HasMFDerivAt (𝓘(ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ).prod 𝓘(ℝ, E))
-      (fun x : ℝ × M ↦ (x.1, Φ x.1 x.2)) x
-      ((ContinuousLinearMap.fst ℝ ℝ E).prod (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) x)) :=
-    (hasMFDerivAt_fst x).prodMk hΦ.hasMFDerivAt
-  have hc := hΨ.hasMFDerivAt.comp x hG
-  rw [show uncurry Ψ ∘ (fun x : ℝ × M ↦ (x.1, Φ x.1 x.2)) = Prod.snd from
-    funext fun x ↦ hΨΦ x.1 x.2] at hc
-  exact congrArg (· (μ, v)) (hc.mfderiv.symm.trans (hasMFDerivAt_snd x).mfderiv)
 
 /-- A limit `z` of points of the parametrized intersection from `p` to `q` has its point in the
 closure of `W^u_{X₀}(p)` and its image under `(λ, y) ↦ Φ λ y` in the closure of `W^s_{X₁}(q)`. -/
@@ -274,8 +254,7 @@ theorem neg (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse �
   simp only [hΦΨ] at htr
   rw [← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₀.unstableSet_eq_stableSet_neg hf₀]
   refine Submodule.map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top (fun μ v ↦ ?_) htr
-  exact mfderiv_uncurry_apply_mfderiv_uncurry_apply (x := (z.1, Ψ z.1 z.2)) hΨΦ
-    (hΦΨ z.1 z.2) (hΦ _) (hΨ z) μ v
+  exact (hΨ z).mfderiv_uncurry_apply_mfderiv_uncurry_apply (hΦ _) hΨΦ (hΦΨ z.1 z.2) μ v
 
 /-- Transversality makes the derivative of `(λ, y) ↦ Φ λ y` on `ℝ × T W^u(a)`, followed by the
 quotient by `T W^s(b)`, onto. -/

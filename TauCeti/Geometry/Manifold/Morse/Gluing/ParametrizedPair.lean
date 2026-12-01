@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold
+import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Topology.Instances.Real.IcoScale
 
 /-!
@@ -167,33 +168,10 @@ theorem mem_closure_parametrizedPairSlice_of_source (h : IsParametrizedMorseSmal
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hz₁ : z.1 ∈ Ioo 0 1) :
     z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p b) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_source h₀ hf₀ hΦ hpa hab ha₁ hz hz₁
-  -- Away from `0`, the arc lies in the parametrized intersection, and it starts at `z`.
-  have hmem := mem_closure_of_forall_ne_zero hδ
-    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous))
-    (P := hX₀.parametrizedPairSlice hX₁ Φ p b) fun s hs ↦ by
-      rcases hN (e s).property with h0 | hR
-      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
-      · exact hR.1
-  simpa [he] using hmem
-
-/-- The homeomorphism `(w₁, (λ, w)) ↦ (w₁, (λ, Ψ λ w))` of `M × (ℝ × M)`, for families `Φ` and `Ψ`
-inverse to each other at each parameter and jointly continuous; its inverse applies `Φ λ`. It
-carries the records of the reversed family to those of `Φ` in
-`IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_target`. -/
-private def familyRecordHomeomorph (hΦ : Continuous (uncurry Φ)) (hΨ : Continuous (uncurry Ψ))
-    (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) (hΦΨ : ∀ s w, Φ s (Ψ s w) = w) :
-    M × (ℝ × M) ≃ₜ M × (ℝ × M) :=
-  (Homeomorph.refl M).prodCongr
-    { toEquiv := (Equiv.refl ℝ).prodShear fun s ↦ ⟨Ψ s, Φ s, hΦΨ s, hΨΦ s⟩
-      continuous_toFun := continuous_fst.prodMk hΨ
-      continuous_invFun := continuous_fst.prodMk hΦ }
-
-omit [CompactSpace M] [T2Space M] in
-private theorem familyRecordHomeomorph_apply (hΦ : Continuous (uncurry Φ))
-    (hΨ : Continuous (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
-    (u : M × (ℝ × M)) :
-    familyRecordHomeomorph hΦ hΨ hΨΦ hΦΨ u = (u.1, (u.2.1, Ψ u.2.1 u.2.2)) :=
-  rfl
+  -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
+  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
+    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
+    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
 
 /-- **Half-open charts at the target.** Let the family be Morse–Smale with `(λ, y) ↦ Φ λ y`
 differentiable, and let `Ψ λ` be inverse to `Φ λ` for every `λ`, with `(λ, w) ↦ Ψ λ w` smooth, as
@@ -241,9 +219,11 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
           omega)
       (hX₁.unstableSet_inter_stableSet_eq_neg hX₁ hf₁ hf₁ b r ▸ ha₂) hz' hz₁
   -- Carry the reversed records to the records of `Φ` by `(w₁, (λ, w)) ↦ (w₁, (λ, Ψ λ w))`.
-  set κ := familyRecordHomeomorph hΦ.continuous hΨ.continuous hΨΦ hΦΨ
+  set κ := (Homeomorph.refl M).prodCongr (Homeomorph.prodShear (Homeomorph.refl ℝ)
+    (fun s ↦ ⟨Ψ s, Φ s, hΦΨ s, hΨΦ s⟩) hΨ.continuous hΦ.continuous)
+  have hκ : ∀ u, κ u = (u.1, (u.2.1, Ψ u.2.1 u.2.2)) := fun _ ↦ rfl
   have hκ₀ : κ (a₂, (z.1, Φ z.1 z.2)) = (a₂, z) := by
-    rw [familyRecordHomeomorph_apply, hΨΦ]
+    rw [hκ, hΨΦ]
   have hset : insert (a₂, (z.1, Φ z.1 z.2)) {w : M × (ℝ × M) |
       w.2 ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ r p ∧
         (-f₁) w.1 = (-f₁) a₂ ∧ ∃ t, (hX₁.neg hf₁).flow t w.1 = w.2.2} =
@@ -252,7 +232,7 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
     ext u
     rw [mem_preimage, mem_insert_iff, mem_insert_iff, ← hκ₀, κ.injective.eq_iff]
     refine or_congr_right ?_
-    simp only [mem_ofPred_eq, κ, familyRecordHomeomorph_apply, hΦΨ,
+    simp only [mem_ofPred_eq, hκ, hΦΨ,
       mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ, hX₁.neg_flow hf₁, Pi.neg_apply,
       neg_inj, Flow.reverse_apply]
     refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
@@ -280,14 +260,10 @@ theorem mem_closure_parametrizedPairSlice_of_target (h : IsParametrizedMorseSmal
     z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p r) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
     h.exists_homeomorph_Ico_of_target h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hbr hpb ha₂ hz hz₁
-  -- Away from `0`, the arc lies in the parametrized intersection, and it starts at `z`.
-  have hmem := mem_closure_of_forall_ne_zero hδ
-    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous))
-    (P := hX₀.parametrizedPairSlice hX₁ Φ p r) fun s hs ↦ by
-      rcases hN (e s).property with h0 | hR
-      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
-      · exact hR.1
-  simpa [he] using hmem
+  -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
+  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
+    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
+    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
 
 end IsParametrizedMorseSmalePair
 
