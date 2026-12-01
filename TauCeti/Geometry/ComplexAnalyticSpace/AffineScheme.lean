@@ -7,9 +7,16 @@ module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Polynomial.ClosedSubspace
+public import Mathlib.Topology.JacobsonSpace
+public import Mathlib.Algebra.Field.ULift
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
+import TauCeti.FieldTheory.IsAlgClosed.ULift
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import Mathlib.AlgebraicGeometry.AlgClosed.Basic
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Finiteness.Ideal
+import Mathlib.RingTheory.Nullstellensatz
 
 /-!
 # Analytic models of affine complex schemes
@@ -25,6 +32,20 @@ so the construction retains the equations of nonreduced schemes.
 `Ideal.toSpecQuotient_mem_asIdeal_iff` computes the image prime by vanishing, and
 `Ideal.toSpecQuotient_Γ` identifies pullback with `Ideal.polynomialQuotientToGlobalSections` using
 `AlgebraicGeometry.LocallyRingedSpace.Γ_map_toΓSpec_comp`.
+
+On points, the comparison sends a complex zero `z` of `I` to the maximal ideal of polynomial
+classes vanishing at `z`. It is injective (`Ideal.toSpecQuotient_base_injective`), and its image is
+exactly the set of closed points of the spectrum (`Ideal.range_toSpecQuotient_base`); surjectivity
+onto the closed points is Hilbert's Nullstellensatz
+(`MvPolynomial.isMaximal_iff_eq_vanishingIdeal_singleton`). The preimage of the basic open set of
+a polynomial class is the set where the polynomial does not vanish
+(`Ideal.preimage_toSpecQuotient_base_basicOpen`).
+
+Since `ULift ℂ` is algebraically closed, Mathlib's `AlgebraicGeometry.pointEquivClosedPoint`
+identifies the closed points of the spectrum with its complex points, the sections of its
+structure morphism to `Spec (ULift ℂ)`. Composing, `Ideal.toComplexAnalyticSpacePointEquiv`
+identifies the points of the analytic model with these complex points, the section attached to a
+point `x` sending the point of `Spec (ULift ℂ)` to the image of `x` under the comparison.
 
 See SGA 1, Exposé XII, Theorem and Definition 1.1, for the affine construction.
 -/
@@ -182,5 +203,135 @@ theorem toSpecQuotient_Γ (I : Ideal 𝒫) :
     (congrArg LocallyRingedSpace.Γ.map op_comp).trans (Functor.map_comp _ _ _)
   rw [hleft]
   exact (congrArg (toSpecΓ _ ≫ ·) hmap).trans (A.Γ_map_toΓSpec_comp_assoc f _)
+
+/-- Evaluation of polynomial classes at the complex zero of `I` underlying a point `x` of the
+affine analytic model. -/
+private def evalAtPoint (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    ULift.{u} (𝒫 ⧸ I) →+* ℂ :=
+  (Ideal.Quotient.lift I (MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val)
+    fun p hp ↦ mem_zeroLocus_toHolomorphic_iff.mp
+      (toComplexAnalyticSpaceHomeomorph I x).down.property p hp).comp
+    ULift.ringEquiv.toRingHom
+
+private theorem evalAtPoint_up_mk (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left)
+    (p : 𝒫) :
+    evalAtPoint I x (ULift.up (Ideal.Quotient.mk I p)) =
+      MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p :=
+  (RingHom.comp_apply _ _ _).trans (Ideal.Quotient.lift_mk _ _ _)
+
+/-- The prime ideal of the comparison point of `x` is the kernel of evaluation at the complex
+point of `x`. -/
+private theorem asIdeal_toSpecQuotient_base (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    ((toSpecQuotient I).left.base x).asIdeal = RingHom.ker (evalAtPoint I x) := by
+  ext ⟨q⟩
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [toSpecQuotient_mem_asIdeal_iff, RingHom.mem_ker, evalAtPoint_up_mk]
+
+/-- The comparison sends every point of the affine analytic model to a maximal ideal: the ideal
+of polynomial classes vanishing at the corresponding complex point. -/
+theorem isMaximal_toSpecQuotient_base (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    ((toSpecQuotient I).left.base x).asIdeal.IsMaximal := by
+  rw [asIdeal_toSpecQuotient_base]
+  refine RingHom.ker_isMaximal_of_surjective _ fun c ↦
+    ⟨ULift.up (Ideal.Quotient.mk I (MvPolynomial.C c)), ?_⟩
+  rw [evalAtPoint_up_mk, MvPolynomial.eval_C]
+
+/-- The comparison sends every point of the affine analytic model to a closed point of the
+spectrum. -/
+theorem toSpecQuotient_base_mem_closedPoints (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    (toSpecQuotient I).left.base x ∈ closedPoints (PrimeSpectrum (ULift.{u} (𝒫 ⧸ I))) :=
+  (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mpr (isMaximal_toSpecQuotient_base I x)
+
+/-- **The comparison is injective on points.** Distinct complex zeros of `I` are separated by a
+linear polynomial `X i - C (z i)`, so they give distinct maximal ideals. -/
+theorem toSpecQuotient_base_injective (I : Ideal 𝒫) :
+    Function.Injective (toSpecQuotient.{u} I).left.base := by
+  intro x y hxy
+  let z := (toComplexAnalyticSpaceHomeomorph I x).down
+  have hwz : (toComplexAnalyticSpaceHomeomorph I y).down.val.val = z.val.val := funext fun i ↦ by
+    have hx : ULift.up (Ideal.Quotient.mk I (MvPolynomial.X i - MvPolynomial.C (z.val.val i))) ∈
+        ((toSpecQuotient I).left.base x).asIdeal := by
+      simp [toSpecQuotient_mem_asIdeal_iff, z]
+    rw [hxy] at hx
+    simpa [toSpecQuotient_mem_asIdeal_iff, sub_eq_zero] using hx
+  exact (toComplexAnalyticSpaceHomeomorph I).injective
+    (ULift.ext (Subtype.ext (Subtype.ext hwz.symm)))
+
+/-- **The complex points are the closed points.** The image of the comparison on points is the
+set of closed points of the spectrum of the polynomial quotient. Every closed point is a maximal
+ideal of `ℂ[X] ⧸ I`, which by Hilbert's Nullstellensatz is the ideal of a complex zero of `I`. -/
+@[simp]
+theorem range_toSpecQuotient_base (I : Ideal 𝒫) :
+    Set.range (toSpecQuotient.{u} I).left.base =
+      closedPoints (PrimeSpectrum (ULift.{u} (𝒫 ⧸ I))) := by
+  refine (Set.range_subset_iff.mpr (toSpecQuotient_base_mem_closedPoints I)).antisymm
+    fun P hP ↦ ?_
+  let f : 𝒫 →+* ULift.{u} (𝒫 ⧸ I) := ULift.ringEquiv.symm.toRingHom.comp (Ideal.Quotient.mk I)
+  have : P.asIdeal.IsMaximal := (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp hP
+  have : (P.asIdeal.comap f).IsMaximal := Ideal.comap_isMaximal_of_surjective f
+    (ULift.ringEquiv.symm.surjective.comp Ideal.Quotient.mk_surjective)
+  obtain ⟨z, hz⟩ := (MvPolynomial.isMaximal_iff_eq_vanishingIdeal_singleton (K := ℂ)).mp this
+  -- `f p` is `ULift.up (Ideal.Quotient.mk I p)` by definition of `ULift.ringEquiv`.
+  have hmem (p : 𝒫) : p ∈ P.asIdeal.comap f ↔ ULift.up (Ideal.Quotient.mk I p) ∈ P.asIdeal :=
+    Ideal.mem_comap
+  have hzI : ⟨z, trivial⟩ ∈ closedAnalyticSubspace.zeroLocus (toHolomorphic I) := by
+    refine mem_zeroLocus_toHolomorphic_iff.mpr fun p hp ↦ ?_
+    have hp' : p ∈ P.asIdeal.comap f := by
+      rw [hmem, ULift.up_inj.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr hp)]
+      exact P.asIdeal.zero_mem
+    rw [hz, MvPolynomial.mem_vanishingIdeal_iff] at hp'
+    simpa using hp' z rfl
+  refine ⟨(toComplexAnalyticSpaceHomeomorph I).symm (ULift.up ⟨⟨z, trivial⟩, hzI⟩),
+    PrimeSpectrum.ext (Ideal.ext fun a ↦ ?_)⟩
+  obtain ⟨q⟩ := a
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [toSpecQuotient_mem_asIdeal_iff, Homeomorph.apply_symm_apply, ← hmem, hz]
+  simp
+
+/-- **The preimage of a basic open set is the nonvanishing locus.** The preimage under the
+comparison of the basic open set of a polynomial class is the set of points where the polynomial
+does not vanish. -/
+theorem preimage_toSpecQuotient_base_basicOpen (I : Ideal 𝒫) (p : 𝒫) :
+    (toSpecQuotient.{u} I).left.base ⁻¹'
+        (PrimeSpectrum.basicOpen (ULift.up (Ideal.Quotient.mk I p)) :
+          Set (PrimeSpectrum (ULift.{u} (𝒫 ⧸ I)))) =
+      {x | MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p ≠ 0} :=
+  Set.ext fun x ↦ not_congr (toSpecQuotient_mem_asIdeal_iff I x p)
+
+/-- **The points of the affine analytic model are the complex points of the scheme.** The points
+of the analytic model of `I` correspond to the sections of the structure morphism
+`Spec (ℂ[X] ⧸ I) → Spec ℂ`, lifted to universe `u`: a point `x` goes to the unique section whose
+image is the comparison point of `x`. -/
+def toComplexAnalyticSpacePointEquiv (I : Ideal 𝒫) :
+    (toComplexAnalyticSpace.{u} I).obj.left ≃
+      {p : Spec (CommRingCat.of (ULift.{u} ℂ)) ⟶ Spec (CommRingCat.of (ULift.{u} (𝒫 ⧸ I))) //
+        p ≫ Spec.map (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift) = 𝟙 _} :=
+  (Equiv.ofInjective _ (toSpecQuotient_base_injective I)).trans
+    ((Set.equivOfEq (range_toSpecQuotient_base I)).trans
+      (pointEquivClosedPoint (Spec.map (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift))).symm)
+
+/-- The complex point attached to `x` sends the point of `Spec (ULift ℂ)` to the comparison point
+of `x`. -/
+@[simp]
+theorem toComplexAnalyticSpacePointEquiv_apply_closedPoint (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    (toComplexAnalyticSpacePointEquiv I x).val (IsLocalRing.closedPoint (ULift.{u} ℂ)) =
+      (toSpecQuotient I).left.base x :=
+  -- The section attached to `x` is, by definition, Mathlib's `pointOfClosedPoint` at the
+  -- comparison point of `x`.
+  pointOfClosedPoint_apply _ _ _ _
+
+/-- A complex point `p` of `Spec (ℂ[X] ⧸ I)` is the comparison point of the corresponding point of
+the analytic model. -/
+@[simp]
+theorem toSpecQuotient_base_toComplexAnalyticSpacePointEquiv_symm (I : Ideal 𝒫)
+    (p : {p : Spec (CommRingCat.of (ULift.{u} ℂ)) ⟶ Spec (CommRingCat.of (ULift.{u} (𝒫 ⧸ I))) //
+        p ≫ Spec.map (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift) = 𝟙 _}) :
+    (toSpecQuotient I).left.base ((toComplexAnalyticSpacePointEquiv I).symm p) =
+      p.val (IsLocalRing.closedPoint (ULift.{u} ℂ)) := by
+  rw [← toComplexAnalyticSpacePointEquiv_apply_closedPoint, Equiv.apply_symm_apply]
 
 end Ideal

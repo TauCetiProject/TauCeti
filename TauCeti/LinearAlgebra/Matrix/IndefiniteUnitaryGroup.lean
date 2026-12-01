@@ -414,6 +414,16 @@ theorem star_diagonal_mul_indefiniteDiagonal_mul_diagonal_eq_iff {d : p ⊕ q �
 
 namespace indefiniteUnitaryGroup
 
+/-- The identity element of the indefinite unitary group has the identity matrix. -/
+theorem val_one :
+    ((1 : indefiniteUnitaryGroup p q R).val : Matrix (p ⊕ q) (p ⊕ q) R) = 1 := by
+  rw [Subgroup.coe_one, GeneralLinearGroup.coe_one]
+
+/-- Multiplication in the indefinite unitary group is matrix multiplication on the values. -/
+theorem val_mul (g h : indefiniteUnitaryGroup p q R) :
+    ((g * h).val : Matrix (p ⊕ q) (p ⊕ q) R) = (g.val : Matrix (p ⊕ q) (p ⊕ q) R) * h.val := by
+  rw [Subgroup.coe_mul, GeneralLinearGroup.coe_mul]
+
 variable (p q R) in
 /-- The **block-diagonal embedding** `(A, D) ↦ diag(A, D)` of `U(p) × U(q)` in `U(p, q)`. Its
 image is the stabilizer of the positive coordinate subspace (`mem_range_fromBlocksHom_iff`); for

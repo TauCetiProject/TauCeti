@@ -58,7 +58,8 @@ the theorem assumes `f` locally `α`-Hölder.
   (`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`), so `ū` is `C¹` on `Ω` and its
   derivative is the precise representative of `∇u`.
 * **The frozen coefficient is `C^{1,α}`.** By the chain rule, the derivative of
-  `x ↦ A(x, ū(x))` is `DA(x, ū(x)) ∘ (id, Dū(x))`, a product of two locally `α`-Hölder fields.
+  `x ↦ A(x, ū(x))` is `DA(x, ū(x)) ∘ (id, Dū(x))`, a product of two locally `α`-Hölder fields
+  (`TauCeti.PDE.exists_holderOnWith_fderiv_comp`, on any bounded set).
 * **Linear `C^{2,α}` regularity.** On an open neighbourhood of the closure of `V` with compact
   closure in `Ω`, `u` solves the linear equation with the `C^{1,α}` coefficient
   `x ↦ A(x, ū(x))` and the bounded datum `f`, and the linear theorem applies.
@@ -276,6 +277,36 @@ private theorem fderiv_comp_eq
       ((Omega.isOpen.prod isOpen_univ).mem_nhds ⟨hy, trivial⟩)).hasFDerivAt
   exact (hA.comp y ((hasFDerivAt_id y).prodMk hv)).fderiv
 
+/-- **The frozen coefficient is `C^{1,α}` on a bounded set.** Let `S ⊆ Ω` be bounded and let `v` be
+Lipschitz on `S`, with derivative `⟪g(y), ·⟫` at each `y ∈ S` for a field `g` that is `α`-Hölder on
+`S`. If the derivatives of the entries of `A` are `α`-Hölder on a set `T` containing `(y, v(y))` for
+every `y ∈ S`, then the derivatives of the entries of `x ↦ A(x, v(x))` are `α`-Hölder on `S`, with
+one constant for all entries. -/
+theorem exists_holderOnWith_fderiv_comp
+    (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : E × ℝ => A p.1 p.2 i j) ((Omega : Set E) ×ˢ univ))
+    {S : Set E} (hSb : Bornology.IsBounded S) (hSΩ : S ⊆ Omega) {T : Set (E × ℝ)}
+    {K Kv Kg : ℝ≥0} (hdA : ∀ i j, HolderOnWith K α (fderiv ℝ fun p : E × ℝ => A p.1 p.2 i j) T)
+    {v : E → ℝ} {g : E → E} (hST : MapsTo (fun y => (y, v y)) S T) (hvL : LipschitzOnWith Kv v S)
+    (hder : ∀ y ∈ S, HasFDerivAt v (innerSL ℝ (g y)) y) (hg : HolderOnWith Kg α g S) :
+    ∃ C : ℝ≥0, ∀ i j, HolderOnWith C α (fderiv ℝ fun x => A x (v x) i j) S := by
+  -- `y ↦ DA(y, v(y))` is `α`-Hölder on `S`: `y ↦ (y, v(y))` is Lipschitz from `S` into `T`.
+  have hDA : ∀ i j, HolderOnWith (K * max 1 Kv ^ (α : ℝ)) α
+      (fun y => fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (y, v y)) S := fun i j => by
+    have h := (hdA i j).comp (LipschitzWith.id.lipschitzOnWith.prodMk hvL).holderOnWith hST
+    rw [mul_one] at h
+    exact h
+  -- `y ↦ (id, Dv(y))` is `α`-Hölder on `S`.
+  have hDv := ((ContinuousLinearMap.prodₗᵢ ℝ :
+      (E →L[ℝ] E) × (E →L[ℝ] ℝ) ≃ₗᵢ[ℝ] E →L[ℝ] E × ℝ).lipschitzWith.comp
+    (LipschitzWith.prodMk_left (ContinuousLinearMap.id ℝ E))).comp_holderOnWith
+      ((innerSL ℝ).lipschitzWith.comp_holderOnWith hg)
+  choose C hC using fun i j => ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded
+    (ContinuousLinearMap.compL ℝ E (E × ℝ) ℝ) hSb (hDA i j) hDv
+  refine ⟨∑ i, ∑ j, C i j, fun i j => ((hC i j).congr fun y hy =>
+      (fderiv_comp_eq hAC (hSΩ hy) (hder y hy) i j).symm).mono_const ?_⟩
+  exact (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j)).trans
+    (Finset.single_le_sum (f := fun i => ∑ j, C i j) (fun _ _ => zero_le) (Finset.mem_univ i))
+
 /-- **The frozen coefficient is `C^{1,α}`.** The entries of `x ↦ A(x, ū(x))` are `C¹` on `Ω`, and
 their derivatives are `α`-Hölder near each point of `Ω`. -/
 private theorem contDiffOn_comp_and_exists_holderOnWith_fderiv (hα : 0 < α) (hα1 : α < 1)
@@ -306,32 +337,11 @@ private theorem contDiffOn_comp_and_exists_holderOnWith_fderiv (hα : 0 < α) (h
   obtain ⟨r, hr, hrS⟩ := nhds_basis_closedBall.mem_iff.1
     (Filter.inter_mem (Filter.inter_mem ht (Omega.isOpen.mem_nhds hx))
       (Filter.inter_mem (hgc.preimage_mem_nhds (ball_mem_nhds _ hρ)) (ball_mem_nhds x hr₁)))
-  have hSt : closedBall x r ⊆ t := fun y hy => (hrS hy).1.1
   have hSΩ : closedBall x r ⊆ Omega := fun y hy => (hrS hy).1.2
-  have hSρ : MapsTo (fun y => (y, ub y)) (closedBall x r) (ball (x, ub x) ρ) :=
-    fun y hy => (hrS hy).2.1
-  have hSr₁ : closedBall x r ⊆ ball x r₁ := fun y hy => (hrS hy).2.2
-  -- `y ↦ DA(y, ū(y))` and `y ↦ (id, Dū(y))` are `α`-Hölder on `S`, hence so is their composite.
-  have hDA : ∀ i j, HolderOnWith (L₁ * max 1 K ^ (α : ℝ)) α
-      (fun y => fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (y, ub y)) (closedBall x r) :=
-    fun i j => by
-      have h := (hL₁ i j).comp
-        (LipschitzWith.id.lipschitzOnWith.prodMk (hKt.mono hSt)).holderOnWith hSρ
-      rw [mul_one] at h
-      exact h
-  have hDu := ((ContinuousLinearMap.prodₗᵢ ℝ :
-      (E →L[ℝ] E) × (E →L[ℝ] ℝ) ≃ₗᵢ[ℝ] E →L[ℝ] E × ℝ).lipschitzWith.comp
-    (LipschitzWith.prodMk_left (ContinuousLinearMap.id ℝ E))).comp_holderOnWith
-      ((innerSL ℝ).lipschitzWith.comp_holderOnWith (hC₁.mono hSr₁))
-  choose C hC using fun i j => ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact
-    (ContinuousLinearMap.compL ℝ E (E × ℝ) ℝ) (isCompact_closedBall x r) hα (hDA i j) hDu
-  refine ⟨r, hr, ∑ i, ∑ j, C i j, fun i j => ?_⟩
-  refine (((hC i j).mono ball_subset_closedBall).congr fun y hy =>
-      (fderiv_comp_eq hAC (hSΩ (ball_subset_closedBall hy))
-        (hder y (hSΩ (ball_subset_closedBall hy))) i j).symm).mono_const
-    ((Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j)).trans
-      (Finset.single_le_sum (f := fun i => ∑ j, C i j) (fun _ _ => zero_le)
-        (Finset.mem_univ i)))
+  obtain ⟨C, hC⟩ := exists_holderOnWith_fderiv_comp hAC isBounded_closedBall hSΩ hL₁
+    (fun y hy => (hrS hy).2.1) (hKt.mono fun y hy => (hrS hy).1.1)
+    (fun y hy => hder y (hSΩ hy)) (hC₁.mono fun y hy => (hrS hy).2.2)
+  exact ⟨r, hr, C, fun i j => (hC i j).mono ball_subset_closedBall⟩
 
 /-- **Interior `C^{2,α}` regularity for quasilinear divergence-form equations.** Let `0 < α < 1`,
 let `Ω ⊆ ℝⁿ⁺¹` be open, and let `A(x, s)` be a field of matrices, uniformly elliptic with constants
