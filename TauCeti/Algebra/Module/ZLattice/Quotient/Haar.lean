@@ -174,14 +174,8 @@ theorem integral_quotientHaar_liftPeriodic {F : Type*} [NormedAddCommGroup F] [N
     (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : StronglyMeasurable g) :
     ∫ x, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x ∂quotientHaar L μ =
       ∫ a in 𝓕, g a ∂μ := by
-  borelize F
-  have hrange : range (QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg) = range g := by
-    rw [← QuotientAddGroup.mk_surjective.range_comp, QuotientAddGroup.liftPeriodic_comp_mk]
-  have hG : StronglyMeasurable (QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg) :=
-    stronglyMeasurable_iff_measurable_separable.2
-      ⟨QuotientAddGroup.measurable_liftPeriodic _ hg hm.measurable,
-        hrange ▸ hm.isSeparable_range⟩
-  rw [integral_quotientHaar_eq_setIntegral L h𝓕 hG.aestronglyMeasurable]
+  rw [integral_quotientHaar_eq_setIntegral L h𝓕
+    (QuotientAddGroup.stronglyMeasurable_liftPeriodic _ hg hm).aestronglyMeasurable]
   simp only [QuotientAddGroup.liftPeriodic_mk]
 
 end FundamentalDomain

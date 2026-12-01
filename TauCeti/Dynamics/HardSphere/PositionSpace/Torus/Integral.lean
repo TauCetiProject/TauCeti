@@ -34,9 +34,9 @@ These specialise the statements for the lattice quotient measure `ZLattice.quoti
   over a fundamental domain.
 * `TauCeti.HardSphere.LatticeTorus.lintegral_eq_setLIntegral_fundamentalDomain`: the same over the
   parallelepiped of a lattice basis.
-* `TauCeti.HardSphere.LatticeTorus.lintegral_lift`, `TauCeti.HardSphere.LatticeTorus.integral_lift`:
-  the integral over the torus of the function induced by a measurable `L`-periodic function is
-  its integral over a fundamental domain.
+* `TauCeti.HardSphere.LatticeTorus.lintegral_liftPeriodic`,
+  `TauCeti.HardSphere.LatticeTorus.integral_liftPeriodic`: the integral over the torus of the
+  function induced by a measurable `L`-periodic function is its integral over a fundamental domain.
 -/
 
 public noncomputable section
@@ -98,7 +98,7 @@ theorem integral_eq_setIntegral_fundamentalDomain {F : Type*} [NormedAddCommGrou
 
 /-- The integral over a lattice torus of the function induced by a measurable `L`-periodic
 function `g ≥ 0` on `ℝ^d` is the integral of `g` over any fundamental domain of the lattice. -/
-theorem lintegral_lift (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 volume)
+theorem lintegral_liftPeriodic (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 volume)
     {g : E[d] → ℝ≥0∞} (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : Measurable g) :
     ∫⁻ x : LatticeTorus L, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x = ∫⁻ a in 𝓕, g a :=
   ZLattice.lintegral_quotientHaar_liftPeriodic L h𝓕 hg hm
@@ -106,7 +106,7 @@ theorem lintegral_lift (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 volu
 /-- The integral over a lattice torus of the function induced by a strongly measurable
 `L`-periodic function `g` on `ℝ^d` is the integral of `g` over any fundamental domain of the
 lattice. -/
-theorem integral_lift {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem integral_liftPeriodic {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 volume) {g : E[d] → F}
     (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : StronglyMeasurable g) :
     ∫ x : LatticeTorus L, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x = ∫ a in 𝓕, g a :=
