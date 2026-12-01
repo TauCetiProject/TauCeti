@@ -51,27 +51,6 @@ open Set Topology
 
 namespace TauCeti.AmbientIsotopy
 
-variable {Y : Type*} [TopologicalSpace Y]
-
-/-- If an ambient isotopy fixes a point at time `t`, so does its inverse. -/
-theorem symm_apply_eq_self {Φ : AmbientIsotopy Y} {t : unitInterval} {y : Y}
-    (h : Φ.toContinuousMap (t, y) = y) : Φ.symm.toContinuousMap (t, y) = y := by
-  conv_lhs => rw [← h]
-  exact Φ.symm_apply_apply_slice t y
-
-/-- An ambient isotopy fixing every point outside `K ⊆ W` at all times maps `W` into itself at
-the final time. -/
-theorem mapsTo_final_of_forall_not_mem {Φ : AmbientIsotopy Y} {K W : Set Y} (hKW : K ⊆ W)
-    (hΦK : ∀ t x, x ∉ K → Φ.toContinuousMap (t, x) = x) : MapsTo Φ.final W W := by
-  intro x hx
-  by_cases hxK : x ∈ K
-  · by_contra hy
-    have hyK : Φ.final x ∉ K := fun h ↦ hy (hKW h)
-    have h := Φ.finalHomeomorph.injective (a₁ := Φ.final x) (a₂ := x) (by
-      simpa only [finalHomeomorph_apply, final_apply] using hΦK 1 _ hyK)
-    exact hyK (by rw [h]; exact hxK)
-  · simpa only [final_apply, hΦK 1 x hxK] using hx
-
 /-- **Homogeneity lemma.** For two points `p` and `q` of a preconnected open subset `W` of a
 finite-dimensional Hausdorff topological manifold, some ambient isotopy fixing every point outside
 a compact subset of `W` at all times has final map sending `p` to `q`. -/
@@ -132,7 +111,7 @@ theorem exists_final_eqOn_of_isPreconnected {ι : Type*}
       ih (hf.mono hs) (hg.mono hs) (hfW.mono_left hs) (hgW.mono_left hs)
     let P : Set M := g '' (s : Set ι)
     have hP : P.Finite := s.finite_toSet.image g
-    have hfaW : Φ.final (f a) ∈ W := mapsTo_final_of_forall_not_mem hKW hΦK (hfW (by simp))
+    have hfaW : Φ.final (f a) ∈ W := mapsTo_final_of_forall_notMem hKW hΦK (hfW (by simp))
     have hfaP : Φ.final (f a) ∉ P := by
       rintro ⟨i, hi, heq⟩
       have hai := hf (by simp : a ∈ (↑(insert a s) : Set ι)) (hs hi)
