@@ -129,7 +129,8 @@ estimates do not see the boundary.
 * `TauCeti.PDE.energyFormH1_le_energyFormH1_of_mass_nonneg_ae`: an almost everywhere
   nonnegative mass coefficient increases the energy on the diagonal.
 * `TauCeti.PDE.UniformlyEllipticOn.integrable_matrixBilinearForm_gradient`: the principal
-  density `⟨a ∇u, ∇w⟩` of two Sobolev functions is integrable.
+  density `⟨a ∇u, ∇w⟩` of `u ∈ W^{1,p}(Ω)` and `w ∈ W^{1,q}(Ω)`, `p` and `q` Hölder conjugate, is
+  integrable.
 * `TauCeti.PDE.UniformlyEllipticOn.continuous_energyFormIntegral_jetField_left`: for
   `v ∈ W^{1,q}(Ω)` the drift- and mass-free form `u ↦ a(u, v)` is continuous on `W^{1,p}(Ω)`,
   `p` and `q` Hölder conjugate.
@@ -1203,16 +1204,18 @@ theorem memLp_energyIntegrand_zero_zero
     h.upper_nonneg ha aestronglyMeasurable_const aestronglyMeasurable_const
     (fun _x hx eta xi => h.upper_bound hx eta xi) (fun _ _ => by simp) (fun _ _ => by simp)
 
+open scoped ENNReal in
 /-- The density `⟨a ∇u, ∇w⟩` of the principal energy form is integrable on `Ω` for a measurable
-uniformly elliptic `a` and `u, w ∈ H¹(Ω)`. -/
-theorem integrable_matrixBilinearForm_gradient
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (u w : W1p mu Omega 2) :
+uniformly elliptic `a`, `u ∈ W^{1,p}(Ω)` and `w ∈ W^{1,q}(Ω)` with Hölder conjugate exponents `p`
+and `q`: it is bounded by `Λ ‖∇u‖ ‖∇w‖`, which is integrable by Hölder's inequality. -/
+theorem integrable_matrixBilinearForm_gradient {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (u : W1p mu Omega p) (w : W1p mu Omega q) :
     Integrable (fun x => matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x))
-      (mu.restrict Omega) := by
-  simpa using h.integrable_energyIntegrand_jetField ha (b := 0) (c := 0) (beta := 0)
-    (gamma := 0) aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
-    (fun _ _ => by simp) u w
+      (mu.restrict Omega) :=
+  (memLp_top_matrixBilinearForm ha (ae_restrict_of_forall_mem Omega.isOpen.measurableSet
+    fun _ hx => h.opNorm_matrixBilinearForm_le hx)).integrable_bilinear_apply
+      (Lp.memLp (W1p.gradient w)) (Lp.memLp (W1p.gradient u))
 
 open scoped ENNReal in
 /-- **Continuity of the energy form across Hölder conjugate exponents.** For a measurable
