@@ -118,14 +118,14 @@ noncomputable def recomposeIso
 
 variable {R ι} in
 /-- The underlying linear map of `recomposeIso` is recomposition in the internal direct sum. -/
-@[simp] theorem recomposeIso_hom
+@[simp] theorem recomposeIso_hom_hom
     (X : InternalGradedModule.{u, max v w, w} R ι) :
     X.recomposeIso.hom.hom =
       (DirectSum.decomposeLinearEquiv X.grading.piece).symm.toLinearMap := by rfl
 
 variable {R ι} in
 /-- The inverse of `recomposeIso` decomposes an element into its homogeneous pieces. -/
-@[simp] theorem recomposeIso_inv (X : InternalGradedModule.{u, max v w, w} R ι) :
+@[simp] theorem recomposeIso_inv_hom (X : InternalGradedModule.{u, max v w, w} R ι) :
     X.recomposeIso.inv.hom = (DirectSum.decomposeLinearEquiv X.grading.piece).toLinearMap := (rfl)
 
 /-- Degreewise restriction and external direct sum give an equivalence when the module universe
@@ -137,31 +137,22 @@ noncomputable abbrev toGradedObjectEquivalence :
   unitIso := (NatIso.ofComponents recomposeIso (by
     intro X Y f
     refine hom_ext (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ ?_)
-    simp only [comp_hom, Functor.comp_map, Functor.id_map, recomposeIso_hom,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, ModuleCat.hom_ofHom]
-    rw [DirectSum.lmap_lof (fun j ↦ f.hom.restrict fun _ hx ↦ f.map_mem j hx) i x,
-      DirectSum.decomposeLinearEquiv_symm_lof, DirectSum.decomposeLinearEquiv_symm_lof,
-      LinearMap.coe_restrict_apply])).symm
+    simp)).symm
   counitIso := (NatIso.ofComponents (fun X ↦ (ofGradedObjectToGradedObjectIso R X).symm) (by
     intro X Y f
     apply GradedObject.hom_ext
     intro i
-    ext x
+    apply ConcreteCategory.ext_apply
+    intro (x : X i)
     apply Subtype.ext
-    simp only [GradedObject.categoryOfGradedObjects_comp, Functor.id_map, Functor.comp_map,
-      Iso.symm_hom, ModuleCat.comp_apply]
-    rw [ModuleCat.ofHom_apply, LinearMap.coe_restrict_apply,
-      ofGradedObjectToGradedObjectIso_inv_apply, ofGradedObjectToGradedObjectIso_inv_apply,
-      DirectSum.lmap_lof])).symm
+    simp [ofGradedObjectToGradedObjectIso_inv_apply R Y i (f i x),
+      ofGradedObjectToGradedObjectIso_inv_apply R X i x])).symm
   functor_unitIso_comp X := by
     let e := ofGradedObjectToGradedObjectIso R X.grading.toGradedObject
     have h : (toGradedObjectFunctor R ι).map X.recomposeIso.inv = e.inv := by
-      refine GradedObject.hom_ext _ _ fun i ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+      refine GradedObject.hom_ext _ _ fun i ↦ ConcreteCategory.ext_apply (fun x ↦ ?_)
       apply Subtype.ext
-      rw [toGradedObjectFunctor_map]
-      simp only [ModuleCat.hom_ofHom, LinearMap.coe_restrict_apply, recomposeIso_inv,
-        LinearEquiv.coe_coe]
-      rw [DirectSum.decomposeLinearEquiv_apply_coe, ofGradedObjectToGradedObjectIso_inv_apply]
+      simp [e, ofGradedObjectToGradedObjectIso_inv_apply R X.grading.toGradedObject i x]
     simp only [Iso.symm_hom, Iso.symm_inv, NatIso.ofComponents_inv_app]
     exact (congrArg (· ≫ e.hom) h).trans e.inv_hom_id
 
