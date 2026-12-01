@@ -28,8 +28,10 @@ explicitly.
 * Its eigenvalues are the numbers `1 + (2πn/T)²`, `n ∈ ℤ`
   (`TauCeti.CircleSobolev.exists_oneAddLaplacian_eq_smul_iff`), with the Fourier monomials as
   eigenvectors (`TauCeti.CircleSobolev.oneAddLaplacian_single`).
-* For real `s ≥ 0` the spectral power `L^{-s}` is the Fourier multiplier with symbol
-  `(1 + (2πn/T)²)^{-s}`, which maps `H⁰` into `H^{2s}`
+* For real `s ≥ 0` the Fourier monomials are eigenvectors of `L^{-s}` and `L^s`, for the
+  eigenvalues `(1 + (2πn/T)²)^{∓s}` (`TauCeti.CircleSobolev.negPow_oneAddLaplacian_single`,
+  `TauCeti.CircleSobolev.posPow_oneAddLaplacian_single`), and `L^{-s}` is the Fourier multiplier
+  with symbol `(1 + (2πn/T)²)^{-s}`, which maps `H⁰` into `H^{2s}`
   (`TauCeti.CircleSobolev.negPow_oneAddLaplacian_eq`,
   `TauCeti.CircleSobolev.coeff_negPow_oneAddLaplacian`). This symbol is elliptic of order `-2s`
   (`TauCeti.CircleSobolev.isTheta_one_add_laplacianSymbol_rpow`), so the domain of `L^s` is
@@ -233,6 +235,15 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
 
+/-- `L^{-s}` multiplies the Fourier monomial `x e^{2πinx/T}` by `(1 + (2πn/T)²)^{-s}`. -/
+theorem negPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
+    {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
+    (oneAddLaplacian F T).negPow hA h s (single n x) =
+      (((1 + (2 * π * n / T) ^ 2) ^ (-(s : ℝ)) : ℝ) : ℂ) • single n x :=
+  LinearPMap.negPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg s
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
+    (oneAddLaplacian_single n x)
+
 /-- **The negative powers of `1 - ∂²` are Fourier multipliers.** For `T ≠ 0` and real `s ≥ 0`,
 `L^{-s}` multiplies the `n`-th Fourier coefficient by `(1 + (2πn/T)²)^{-s}`; it maps `H⁰` into
 `H^{2s}`, gaining `2s` orders. -/
@@ -243,9 +254,7 @@ theorem negPow_oneAddLaplacian_eq (hT : T ≠ 0) (s : ℝ≥0) :
         (fourierMultiplier (fun n : ℤ ↦ (((1 + (2 * π * n / T) ^ 2) ^ (-(s : ℝ)) : ℝ) : ℂ))
           (isTheta_one_add_laplacianSymbol_rpow hT _).1 (by linarith)) := by
   refine continuousLinearMap_ext_single fun n x ↦ ?_
-  rw [LinearPMap.negPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg s
-    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
-    (oneAddLaplacian_single n x)]
+  rw [negPow_oneAddLaplacian_single]
   simp
 
 /-- `L^{-s}` multiplies the `n`-th Fourier coefficient by `(1 + (2πn/T)²)^{-s}`. -/
@@ -287,6 +296,24 @@ theorem coeff_posPow_oneAddLaplacian (hT : T ≠ 0) (s : ℝ≥0)
   conv_rhs => rw [← hu, coeff_negPow_oneAddLaplacian hT,
     rpow_smul_rpow_smul_of_add_eq_zero n (add_neg_cancel _)]
 
+/-- Every Fourier monomial lies in the domain of `L^s`. -/
+theorem single_mem_domain_posPow_oneAddLaplacian {hA : IsSelfAdjoint (oneAddLaplacian F T)}
+    {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
+    single n x ∈ ((oneAddLaplacian F T).posPow hA h s).domain :=
+  (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
+    (oneAddLaplacian_single n x)).1
+
+/-- `L^s` multiplies the Fourier monomial `x e^{2πinx/T}` by `(1 + (2πn/T)²)^s`. -/
+theorem posPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
+    {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
+    (oneAddLaplacian F T).posPow hA h s
+        ⟨single n x, single_mem_domain_posPow_oneAddLaplacian s n x⟩ =
+      (((1 + (2 * π * n / T) ^ 2) ^ (s : ℝ) : ℝ) : ℂ) • single n x :=
+  (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
+    (oneAddLaplacian_single n x)).2
+
 /-! ### The circle of length `2π` -/
 
 variable {hA : IsSelfAdjoint (oneAddLaplacian F (2 * π))}
@@ -296,12 +323,7 @@ variable {hA : IsSelfAdjoint (oneAddLaplacian F (2 * π))}
 theorem negPow_oneAddLaplacian_two_pi_single (s : ℝ≥0) (k : ℤ) (x : F) :
     (oneAddLaplacian F (2 * π)).negPow hA h s (single k x) =
       (((1 + (k : ℝ) ^ 2) ^ (-(s : ℝ)) : ℝ) : ℂ) • single k x := by
-  refine CircleSobolev.ext (funext fun m ↦ ?_)
-  rw [coeff_negPow_oneAddLaplacian two_pi_pos.ne',
-    mul_div_cancel_left₀ _ two_pi_pos.ne']
-  rcases eq_or_ne m k with rfl | hm
-  · simp
-  · simp [hm]
+  rw [negPow_oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
 
 /-- On the circle of length `2π`, `L^{-1/2}` multiplies `x e^{ikx}` by `1 / √(1 + k²)`. -/
 theorem negPow_one_half_oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
