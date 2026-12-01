@@ -7,10 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
 public import TauCeti.Topology.Algebra.Ring.Subring.ResidueClass
-public import Mathlib.Analysis.Complex.Circle
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
-public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.Fourier.HermitianPhase
 public import TauCeti.Analysis.Fourier.ResidueClass
@@ -41,17 +38,19 @@ nontrivial on the lattice `g R^ι` (`Subring.integral_addChar_dotProduct_residue
 When `R` is self-dual for `ψ` and `J` has an inverse with entries in `R`, this nontriviality
 holds unless `d` lies in the lattice `g w R^ι`, where `w` measures the denominators of
 `g (star g) b`; hermitian invertibility of `J` alone does not suffice. Under these hypotheses,
-those of `Subring.norm_classGaussSum_sq_le_measureReal_mul`, `|G|²` is at most the volume of
-`g w R^ι` times that of the class, for any translation-invariant measure. For normalized Haar
-measure this is `|G_J(g, x₀; α, b)|² ≤ |g|^#ι (|g| |w|)^#ι` (`Subring.norm_classGaussSum_sq_le`).
+those of `Subring.norm_setIntegral_addChar_quadratic_residueClass_sq_le`, the squared absolute
+value of the class phase integral is at most the volume of `g w R^ι` times that of the class, for
+any translation-invariant, sigma-finite measure on `ι → A` that is finite on compact sets. For the
+product of normalized Haar measures this is `|G_J(g, x₀; α, b)|² ≤ |g|^#ι (|g| |w|)^#ι`
+(`Subring.norm_classGaussSum_sq_le`).
 Such bounds control the integrals over the frequencies that compute local densities of hermitian
 forms.
 
 ## Main results
 
 * `Subring.classGaussSum`: the quadratic Gauss integral over a class.
-* `Subring.norm_classGaussSum_sq_le_measureReal_mul`: the Weyl differencing bound for class Gauss
-  sums, by class volumes.
+* `Subring.norm_setIntegral_addChar_quadratic_residueClass_sq_le`: the Weyl differencing bound
+  for class phase integrals, by class volumes.
 * `Subring.norm_classGaussSum_sq_le`: the Weyl differencing bound for normalized Haar measure.
 
 ## References
@@ -68,7 +67,7 @@ vanishing of nontrivial character integrals), the classical Weyl differencing ar
 public section
 
 open MeasureTheory Matrix
-open scoped ENNReal ComplexConjugate
+open scoped ENNReal ComplexConjugate Pointwise
 
 namespace Subring
 
@@ -250,19 +249,20 @@ variable [TopologicalSpace A] [IsTopologicalRing A] [ContinuousStar A] [T2Space 
 
 section Volume
 
-variable [SigmaFinite μ] [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+variable (ν : Measure (ι → A)) [SigmaFinite ν] [ν.IsAddLeftInvariant]
+  [IsFiniteMeasureOnCompacts ν]
 
-/-- **Weyl differencing for class Gauss sums.** Substituting `x' = x + d` with `d ∈ g R^ι`
-writes `conj G · G` as an integral over `d` of `ψ(τ b d* J d)` times the integral over the class
-of the linear character `x ↦ ψ(b (d* J) ⬝ᵥ x)`. -/
-private theorem conj_mul_classGaussSum_eq_integral (hR : IsCompact (R : Set A))
+/-- **Weyl differencing for class phase integrals.** Substituting `x' = x + d` with
+`d ∈ g R^ι` writes `conj G · G`, for the integral `G` of the phase over the class, as an integral
+over `d` of `ψ(τ b d* J d)` times the integral over the class of the linear character
+`x ↦ ψ(b (d* J) ⬝ᵥ x)`. -/
+private theorem conj_mul_setIntegral_addChar_quadratic_eq_integral (hR : IsCompact (R : Set A))
     (hψ : Continuous ψ) (hψstar : ∀ z, ψ (z + star z) = 1) (hτ : τ + star τ = 1)
     (hb : star b = -b) (hJ : J.IsHermitian) :
-    conj (classGaussSum R μ ψ τ J g x₀ α b) * classGaussSum R μ ψ τ J g x₀ α b =
+    conj (∫ x in R.residueClass g x₀, (ψ (τ * b * (star x ⬝ᵥ J *ᵥ x - α)) : ℂ) ∂ν) *
+        ∫ x in R.residueClass g x₀, (ψ (τ * b * (star x ⬝ᵥ J *ᵥ x - α)) : ℂ) ∂ν =
       ∫ d in R.residueClass g (0 : ι → A), (ψ (τ * b * (star d ⬝ᵥ J *ᵥ d)) : ℂ) *
-        ∫ x in R.residueClass g x₀, (ψ ((b • (star d ᵥ* J)) ⬝ᵥ x) : ℂ)
-          ∂Measure.pi (fun _ : ι ↦ μ) ∂Measure.pi (fun _ : ι ↦ μ) := by
-  set ν := Measure.pi (fun _ : ι ↦ μ)
+        ∫ x in R.residueClass g x₀, (ψ ((b • (star d ᵥ* J)) ⬝ᵥ x) : ℂ) ∂ν ∂ν := by
   set C := R.residueClass g x₀
   set L := R.residueClass g (0 : ι → A)
   set f : (ι → A) → ℂ := fun x ↦ ψ (τ * b * (star x ⬝ᵥ J *ᵥ x - α))
@@ -273,9 +273,9 @@ private theorem conj_mul_classGaussSum_eq_integral (hR : IsCompact (R : Set A))
     intro x hx
     have hpre : (x + ·) ⁻¹' C = L := by
       simp only [C, L]
-      rw [← R.residueClass_eq_of_mem g hx, R.residueClass_eq_vadd, R.residueClass_eq_vadd]
-      ext d
-      simp [mem_leftAddCoset_iff]
+      rw [← R.residueClass_eq_of_mem g hx, R.residueClass_eq_vadd, R.residueClass_eq_vadd,
+        zero_vadd]
+      exact (Set.preimage_vadd x _).trans (neg_vadd_vadd x _)
     have := setIntegral_map_equiv (μ := ν) (MeasurableEquiv.addLeft x) f C
     rwa [MeasurableEquiv.coe_addLeft, map_add_left_eq_self, hpre] at this
   have hint : Integrable (Function.uncurry fun x d ↦ conj (f x) * f (x + d))
@@ -290,26 +290,27 @@ private theorem conj_mul_classGaussSum_eq_integral (hR : IsCompact (R : Set A))
     rw [← integral_integral_swap hint, ← integral_conj, ← integral_mul_const]
     refine setIntegral_congr_fun hCc.isClosed.measurableSet fun x hx ↦ ?_
     rw [htrans x hx, ← integral_const_mul]
-  rw [classGaussSum, hdouble]
+  rw [hdouble]
   simp_rw [f, ψ.conj_mul_quadratic_add τ J α b hψstar hτ hb hJ, integral_const_mul]
 
-/-- **Weyl differencing bound for class Gauss sums, by class volumes.** Let `R` be a compact
-subring, stable under the involution, and let `ψ` be a continuous character with
+/-- **Weyl differencing bound for class phase integrals, by class volumes.** Let `R` be a
+compact subring, stable under the involution, and let `ψ` be a continuous character with
 `ψ(z + star z) = 1` for which `R` is self-dual in the sense that `ψ(a R) = 1` forces `a ∈ R`.
 Let `τ + star τ = 1`, let `b` be skew, and let `J` be hermitian with an inverse whose entries
 lie in `R`. If `w` is a unit such that `w⁻¹ c ∈ R` for every `c ∈ R` with
-`g (star g) b c ∈ R`, then for every translation-invariant sigma-finite `μ` finite on compact
-sets, `|G_J(g, x₀; α, b)|²` is at most the volume of the lattice `g w R^ι` times the volume of
-the class `x₀ + g R^ι`. -/
-theorem norm_classGaussSum_sq_le_measureReal_mul [DecidableEq ι] (hR : IsCompact (R : Set A))
+`g (star g) b c ∈ R`, then for every translation-invariant sigma-finite measure `ν` on `ι → A`
+finite on compact sets, the squared absolute value of `∫_{x₀ + g R^ι} ψ(τ b (x* J x - α)) dν`
+is at most the volume of the lattice `g w R^ι` times the volume of the class `x₀ + g R^ι`.
+For the product measure this is a bound on the class Gauss sum `Subring.classGaussSum`. -/
+theorem norm_setIntegral_addChar_quadratic_residueClass_sq_le [DecidableEq ι]
+    (hR : IsCompact (R : Set A))
     (hRstar : ∀ r ∈ R, star r ∈ R) (hψ : Continuous ψ) (hψstar : ∀ z, ψ (z + star z) = 1)
     (hdual : ∀ a, (∀ r ∈ R, ψ (a * r) = 1) → a ∈ R) (hτ : τ + star τ = 1) (hb : star b = -b)
     (hJ : J.IsHermitian) {K : Matrix ι ι A} (hKR : ∀ i j, K i j ∈ R) (hJK : J * K = 1)
     (w : Aˣ) (hw : ∀ c ∈ R, ↑g * star (g : A) * b * c ∈ R → (↑w⁻¹ : A) * c ∈ R) :
-    ‖classGaussSum R μ ψ τ J g x₀ α b‖ ^ 2 ≤
-      (Measure.pi fun _ : ι ↦ μ).real (R.residueClass (g * w) 0) *
-        (Measure.pi fun _ : ι ↦ μ).real (R.residueClass g x₀) := by
-  set ν := Measure.pi (fun _ : ι ↦ μ)
+    ‖∫ x in R.residueClass g x₀, (ψ (τ * b * (star x ⬝ᵥ J *ᵥ x - α)) : ℂ) ∂ν‖ ^ 2 ≤
+      ν.real (R.residueClass (g * w) 0) * ν.real (R.residueClass g x₀) := by
+  set G := ∫ x in R.residueClass g x₀, (ψ (τ * b * (star x ⬝ᵥ J *ᵥ x - α)) : ℂ) ∂ν
   set C := R.residueClass g x₀
   set L := R.residueClass g (0 : ι → A)
   set M := R.residueClass (g * w) (0 : ι → A)
@@ -328,15 +329,14 @@ theorem norm_classGaussSum_sq_le_measureReal_mul [DecidableEq ι] (hR : IsCompac
       refine mul_eq_zero_of_right _ (by_contra fun hI ↦ hdM ?_)
       refine mem_residueClass_mul_of_vecMul_mem R J g b hRstar hb hKR hJK w hw hd
         fun i ↦ hdual _ fun r hr ↦ by_contra fun hne ↦ hI ?_
-      exact integral_addChar_dotProduct_residueClass_eq_zero R μ ψ g x₀ _ hr
+      exact integral_addChar_dotProduct_residueClass_eq_zero R ν ψ g x₀ _ hr
         (by rwa [← mul_assoc])
   have hfinL : IsFiniteMeasure (ν.restrict L) := isFiniteMeasure_restrict.2 hLc.measure_lt_top.ne
   have hM := hMc.isClosed.measurableSet
-  calc ‖classGaussSum R μ ψ τ J g x₀ α b‖ ^ 2
-      = ‖conj (classGaussSum R μ ψ τ J g x₀ α b) * classGaussSum R μ ψ τ J g x₀ α b‖ := by
-        rw [norm_mul, RCLike.norm_conj, sq]
+  calc ‖G‖ ^ 2 = ‖conj G * G‖ := by rw [norm_mul, RCLike.norm_conj, sq]
     _ ≤ ∫ d in L, M.indicator (fun _ ↦ ν.real C) d ∂ν := by
-        rw [conj_mul_classGaussSum_eq_integral R ψ τ J g α b μ x₀ hR hψ hψstar hτ hb hJ]
+        rw [conj_mul_setIntegral_addChar_quadratic_eq_integral R ψ τ J g α b x₀ ν hR hψ hψstar hτ
+          hb hJ]
         exact norm_integral_le_of_norm_le ((integrable_const _).indicator hM)
           (ae_restrict_of_forall_mem hLc.isClosed.measurableSet hbound)
     _ = ν.real (M ∩ L) * ν.real C := by
@@ -366,8 +366,8 @@ theorem norm_classGaussSum_sq_le [LocallyCompactSpace A] [μ.IsAddHaarMeasure] [
   -- a Haar measure on a second countable locally compact space is sigma-finite; the instance
   -- is not found under `Measure.pi`, so it is recorded here
   have : SigmaFinite μ := inferInstance
-  refine (norm_classGaussSum_sq_le_measureReal_mul R ψ τ J g α b μ x₀ hR hRstar hψ hψstar hdual
-    hτ hb hJ hKR hJK w hw).trans_eq ?_
+  refine (norm_setIntegral_addChar_quadratic_residueClass_sq_le R ψ τ J g α b x₀
+    (Measure.pi fun _ : ι ↦ μ) hR hRstar hψ hψstar hdual hτ hb hJ hKR hJK w hw).trans_eq ?_
   simp only [Measure.real, R.measure_residueClass_of_measure_eq_one μ hμ, map_mul]
   simp [mul_comm]
 

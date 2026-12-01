@@ -15,8 +15,9 @@ Let `ψ : AddChar A Circle` be a character of a commutative star ring with `ψ(z
 let `J` be a hermitian matrix with hermitian form `Q(x) = x* J x`, and let `τ + star τ = 1` and
 `star b = -b`. Then the phase `x ↦ ψ(τ b (Q(x) - α))` has a quadratic-plus-linear difference:
 its quotient between `x + d` and `x` is the constant `ψ(τ b Q(d))` times the linear character
-`x ↦ ψ(b (d* J) ⬝ᵥ x)`. The cross term `τ b d* J x` and its conjugate combine, after removing the
-linear part, into a trace `z + star z` that `ψ` kills.
+`x ↦ ψ(b (d* J) ⬝ᵥ x)`. Writing `u = d* J x`, hermitian symmetry makes the two cross terms
+of `τ b (Q(x + d) - Q(x))` equal to `τ b u` and `τ b (star u)`; after removing the linear part
+`b u`, they combine into a trace `z + star z` with `z = τ b (star u)`, which `ψ` kills.
 
 This is the phase identity behind Weyl differencing of quadratic Gauss integrals of hermitian
 forms.
@@ -44,7 +45,8 @@ namespace AddChar
 variable {A ι : Type*} [CommRing A] [StarRing A] [Fintype ι]
   (ψ : AddChar A Circle) (τ : A) (J : Matrix ι ι A) (α b : A)
 
-/-- **Weyl differencing for a hermitian phase.** For hermitian `J` and skew `b`, the quotient
+/-- **Weyl differencing for a hermitian phase.** Let `ψ` be trivial on every `z + star z`, let
+`τ + star τ = 1`, let `J` be hermitian and `b` skew. Then the quotient
 `ψ(τ b (Q(x + d) - α)) / ψ(τ b (Q(x) - α))`, with `Q(x) = x* J x`, is `ψ(τ b Q(d))` times the
 linear character `x ↦ ψ(b (d* J) ⬝ᵥ x)`. -/
 theorem conj_mul_quadratic_add (hψ : ∀ z, ψ (z + star z) = 1) (hτ : τ + star τ = 1)
@@ -52,8 +54,8 @@ theorem conj_mul_quadratic_add (hψ : ∀ z, ψ (z + star z) = 1) (hτ : τ + st
     conj (ψ (τ * b * (star x ⬝ᵥ J *ᵥ x - α)) : ℂ) *
         ψ (τ * b * (star (x + d) ⬝ᵥ J *ᵥ (x + d) - α)) =
       ψ (τ * b * (star d ⬝ᵥ J *ᵥ d)) * ψ ((b • (star d ᵥ* J)) ⬝ᵥ x) := by
-  have hp : star x ⬝ᵥ J *ᵥ d = star (star d ⬝ᵥ J *ᵥ x) := by
-    rw [star_dotProduct, star_mulVec, hJ.eq, dotProduct_mulVec]
+  have hp : star x ⬝ᵥ J *ᵥ d = star (star d ⬝ᵥ J *ᵥ x) :=
+    (hJ.star_dotProduct_mulVec_comm d x).symm
   have hexp : star (x + d) ⬝ᵥ J *ᵥ (x + d) = star x ⬝ᵥ J *ᵥ x +
       star (star d ⬝ᵥ J *ᵥ x) + star d ⬝ᵥ J *ᵥ x + star d ⬝ᵥ J *ᵥ d := by
     simp only [star_add, add_dotProduct, mulVec_add, dotProduct_add, hp]
