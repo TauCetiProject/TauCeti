@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.Algebra.Homology.Linear
+public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -17,7 +18,9 @@ import TauCeti.CategoryTheory.Linear.Endomorphism
 This file evaluates Mathlib's pullbacks `groupCohomology.mapCocycles₁` and
 `groupCohomology.mapCocycles₂` of a `1`-cocycle and a `2`-cocycle along a compatible pair
 `(f, φ)` at group elements, without unfolding the cochain map, and characterises the classes in
-`H¹(G, A)` that restrict to zero on a subgroup.
+`H¹(G, A)` that restrict to zero on a subgroup. For a trivial representation `A`, under Mathlib's
+identification `H¹(G, A) ≅ Hom(G, A)` the map induced by a group homomorphism `f` is precomposition
+with `f`; in particular restriction to a subgroup is restriction of characters.
 
 It also records that `cochainsFunctor k G` and `Hⁿ(G, -)` are additive, `k`-linear functors on
 `Rep k G`, so that the map `groupCohomology.map (MonoidHom.id G) φ n` induced by a morphism `φ` of
@@ -43,6 +46,10 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
 * `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
   subgroup `S` iff a representing cocycle is a coboundary on `S`.
+* `groupCohomology.H1IsoOfIsTrivial_hom_map`: for trivial coefficients, the map on `H¹`
+  induced by `f : G →* H` is precomposition of characters with `f`.
+* `groupCohomology.map₁_eq_zero_iff_of_isTrivial`: for trivial coefficients, a class maps
+  to zero along `f` iff its character vanishes on the image of `f`.
 * `CategoryTheory.Limits.BinaryBicone.IsBilimit.groupCohomologyProdEquiv`: the cohomology of a
   biproduct is the product of the cohomologies.
 -/
@@ -187,6 +194,32 @@ theorem resNatTrans_app_H1π_eq_zero_iff {S : Subgroup G} (A : Rep k G) (f : coc
     refine ⟨v, funext fun g ↦ ?_⟩
     rw [d₀₁_hom_apply, mapCocycles₁_apply]
     exact hv g g.property
+
+/-- For a trivial representation `A` of `H`, the map `H¹(H, A) → H¹(G, Res(f)(A))` induced by a
+group homomorphism `f : G →* H` is precomposition with `f` under the identifications
+`H¹(-, A) ≅ Hom(-, A)` of `groupCohomology.H1IsoOfIsTrivial`. For the inclusion of a subgroup this
+says that restriction in `H¹` is restriction of characters. -/
+@[simp]
+theorem H1IsoOfIsTrivial_hom_map {H : Type u} [Group H] (f : G →* H) (A : Rep k H) [A.IsTrivial]
+    (x : H1 A) :
+    (H1IsoOfIsTrivial (res f A)).hom (map f (𝟙 (res f A)) 1 x) =
+      ((H1IsoOfIsTrivial A).hom x).comp f.toAdditive := by
+  induction x using H1_induction_on with
+  | h y =>
+    refine AddMonoidHom.ext fun g ↦ ?_
+    rw [H1π_comp_map_apply, H1IsoOfIsTrivial_H1π_apply_apply, AddMonoidHom.comp_apply,
+      H1IsoOfIsTrivial_H1π_apply_apply, mapCocycles₁_apply]
+    simp
+
+/-- For a trivial representation `A` of `H`, a class in `H¹(H, A)` maps to zero in
+`H¹(G, Res(f)(A))` along `f : G →* H` iff its character vanishes on the image of `f`. -/
+theorem map₁_eq_zero_iff_of_isTrivial {H : Type u} [Group H] (f : G →* H) (A : Rep k H)
+    [A.IsTrivial] (x : H1 A) :
+    map f (𝟙 (res f A)) 1 x = 0 ↔
+      ∀ g : G, (H1IsoOfIsTrivial A).hom x (Additive.ofMul (f g)) = 0 := by
+  rw [← (H1IsoOfIsTrivial (res f A)).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    H1IsoOfIsTrivial_hom_map, AddMonoidHom.ext_iff]
+  simp
 
 end groupCohomology
 

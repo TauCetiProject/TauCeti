@@ -62,7 +62,10 @@ derivative `L`, multiplies the local index of the difference by `sign (det L)`
 (`TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_apply_eq_sub`). Here `Ψ ∘ a - Ψ ∘ b`
 is not a composite of `F` with a map of the target, but it is `L ∘ F` up to an error which is small
 compared with `F`, so Rouché's principle
-`TauCeti.HomologicalOrientation.localIndex_eq_of_norm_sub_le` and the chain rule apply.
+`TauCeti.HomologicalOrientation.localIndex_eq_of_norm_sub_le` and the chain rule apply. More
+generally, a map agreeing with `L ∘ F` up to `o(‖F‖)` at a zero of `F` has local index
+`sign (det L)` times that of `F`
+(`TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_isLittleO`).
 
 ## Main results
 
@@ -330,6 +333,42 @@ variable {M G V : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup G] 
   (o' : HomologicalOrientation V V n) (hV : finrank ℝ V = n)
 
 include hV in
+/-- **The local index at a zero of a map close to a linear image.** Let `x` be a zero of `F`, and
+let `L` be a linear map of `V` of nonzero determinant. If `G'` agrees with `L ∘ F` up to an error
+`o(‖F‖)` at `x`, then the local index of `G'` at `x` is `sign (det L)` times that of `F`. -/
+theorem localIndex_eq_sign_det_mul_of_isLittleO {F G' : C(M, V)} {L : V →L[ℝ] V} {x : M}
+    (hF : F x = 0) (hL : L.det ≠ 0) (hG' : (fun p ↦ G' p - L (F p)) =o[𝓝 x] F) :
+    o.localIndex o' G' x = SignType.sign L.det * o.localIndex o' F x := by
+  set e := L.toContinuousLinearEquivOfDetNeZero hL
+  have he : (e : V →L[ℝ] V) = L := L.coe_toContinuousLinearEquivOfDetNeZero hL
+  set LF : C(M, V) := (⟨L, L.continuous⟩ : C(V, V)).comp F
+  -- By the chain rule, `L ∘ F` has local index `sign (det L)` times that of `F`.
+  have hcomp : o.localIndex o' LF x = SignType.sign L.det * o.localIndex o' F x := by
+    rw [o.localIndex_comp o' o' hV (eventually_nhdsWithin_of_forall fun z hz ↦ ?_), hF,
+      o'.localIndex_eq_sign_det hV L.hasFDerivAt hL]
+    rw [← he]
+    exact e.injective.ne hz
+  rw [← hcomp]
+  -- `G'` differs from `L ∘ F` by `o(‖F‖)`, which is small compared with `‖L ∘ F‖`, so Rouché's
+  -- principle applies.
+  refine (o.localIndex_eq_of_norm_sub_le o' hV (c := 1 / 2) (by norm_num) ?_).symm
+  set C := ‖(e.symm : V →L[ℝ] V)‖ + 1
+  have hC : 0 < C := by positivity
+  filter_upwards [hG'.def (c := 1 / (2 * C)) (by positivity)] with p hp
+  have hinv : ‖F p‖ ≤ C * ‖L (F p)‖ := by
+    calc ‖F p‖ = ‖(e.symm : V →L[ℝ] V) (e (F p))‖ := by simp
+      _ ≤ ‖(e.symm : V →L[ℝ] V)‖ * ‖e (F p)‖ := ContinuousLinearMap.le_opNorm _ _
+      _ ≤ C * ‖L (F p)‖ := by
+        rw [← he]
+        exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
+  calc ‖G' p - LF p‖ = ‖G' p - L (F p)‖ := rfl
+    _ ≤ 1 / (2 * C) * ‖F p‖ := hp
+    _ ≤ 1 / (2 * C) * (C * ‖L (F p)‖) := by gcongr
+    _ = 1 / 2 * ‖LF p - LF x‖ := by
+      simp only [LF, ContinuousMap.comp_apply, ContinuousMap.coe_mk, hF, map_zero, sub_zero]
+      field_simp
+
+include hV in
 /-- **The local index of a difference under a change of coordinates of the target.** Let
 `F p = a p - b p` for maps `a, b : M → V` continuous at `x` with `a x = b x`, so that `x` is a
 point of `F⁻¹(0)`, such as an intersection point of two maps into `V` when `F` is their difference.
@@ -342,37 +381,11 @@ theorem localIndex_eq_sign_det_mul_of_apply_eq_sub {F G' : C(M, V)} {a b : M →
     (ha : ContinuousAt a x) (hb : ContinuousAt b x) (hab : a x = b x)
     (hΨ : HasStrictFDerivAt Ψ L (a x)) (hL : L.det ≠ 0) :
     o.localIndex o' G' x = SignType.sign L.det * o.localIndex o' F x := by
-  set e := L.toContinuousLinearEquivOfDetNeZero hL
-  have he : (e : V →L[ℝ] V) = L := L.coe_toContinuousLinearEquivOfDetNeZero hL
-  have hF0 : F x = 0 := by rw [hF, hab, sub_self]
-  set LF : C(M, V) := (⟨L, L.continuous⟩ : C(V, V)).comp F
-  -- By the chain rule, `L ∘ F` has local index `sign (det L)` times that of `F`.
-  have hcomp : o.localIndex o' LF x = SignType.sign L.det * o.localIndex o' F x := by
-    rw [o.localIndex_comp o' o' hV (eventually_nhdsWithin_of_forall fun z hz ↦ ?_), hF0,
-      o'.localIndex_eq_sign_det hV L.hasFDerivAt hL]
-    rw [← he]
-    exact e.injective.ne hz
-  rw [← hcomp]
-  -- `G'` differs from `L ∘ F` by `o(‖F‖)`, which is small compared with `‖L ∘ F‖`, so Rouché's
-  -- principle applies.
-  refine (o.localIndex_eq_of_norm_sub_le o' hV (c := 1 / 2) (by norm_num) ?_).symm
-  set C := ‖(e.symm : V →L[ℝ] V)‖ + 1
-  have hC : 0 < C := by positivity
   have hT : Tendsto (fun p ↦ (a p, b p)) (𝓝 x) (𝓝 (a x, a x)) := by
     simpa [hab] using ha.prodMk_nhds hb
-  filter_upwards [hT.eventually (hΨ.isLittleO.def (c := 1 / (2 * C)) (by positivity))] with p hp
-  have hinv : ‖F p‖ ≤ C * ‖L (F p)‖ := by
-    calc ‖F p‖ = ‖(e.symm : V →L[ℝ] V) (e (F p))‖ := by simp
-      _ ≤ ‖(e.symm : V →L[ℝ] V)‖ * ‖e (F p)‖ := ContinuousLinearMap.le_opNorm _ _
-      _ ≤ C * ‖L (F p)‖ := by
-        rw [← he]
-        exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
-  calc ‖G' p - LF p‖ = ‖Ψ (a p) - Ψ (b p) - L (a p - b p)‖ := by simp [LF, hG', hF]
-    _ ≤ 1 / (2 * C) * ‖F p‖ := by rw [hF]; exact hp
-    _ ≤ 1 / (2 * C) * (C * ‖L (F p)‖) := by gcongr
-    _ = 1 / 2 * ‖LF p - LF x‖ := by
-      simp only [LF, ContinuousMap.comp_apply, ContinuousMap.coe_mk, hF0, map_zero, sub_zero]
-      field_simp
+  -- `G' - L ∘ F` is the error of the strict derivative of `Ψ` along `(a, b)`.
+  refine o.localIndex_eq_sign_det_mul_of_isLittleO o' hV (by rw [hF, hab, sub_self]) hL ?_
+  convert hΨ.isLittleO.comp_tendsto hT using 1 <;> ext p <;> simp [hF, hG']
 
 end TargetChange
 

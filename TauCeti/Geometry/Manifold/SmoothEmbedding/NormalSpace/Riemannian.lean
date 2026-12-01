@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Representati
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Topology.VectorBundle.Riemannian
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 
 /-!
 # Orthogonal representatives of normal classes

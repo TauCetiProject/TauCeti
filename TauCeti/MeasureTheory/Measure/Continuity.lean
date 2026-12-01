@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Continuity
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import TauCeti.Data.Set.BoolIndicator
 import Mathlib.Topology.Order.AtTopBotIxx
 import Mathlib.Topology.Order.DenselyOrdered
 import Mathlib.Topology.Order.LeftRight
 
 /-!
-# Continuity of the measure of strict superlevel sets
+# Continuity of measures
 
 For a measure `μ` and a function `f` into a linear order `β` with the order topology, the map
 `s ↦ μ {y | s < f y}` is the distribution function of `f`. We assume that `β` is first countable
@@ -25,12 +27,19 @@ along the sets `{s < f}` for `s ↓ t`, which increase to `{t < f}`. In a densel
 point `t` with `c < μ {y | t < f y}` is not maximal, hence is a right accumulation point, which
 gives a strictly higher level `s > t` with `c < μ {y | s < f y}`.
 
+For a finite measure, the Boolean indicators of finite partial unions converge to the indicator
+of the countable union in measure. More generally, for an increasing family of measurable sets
+whose union has finite measure, the measure of the symmetric difference of each set with the union
+tends to zero.
+
 ## Main statements
 
 * `MeasureTheory.Measure.continuousWithinAt_Ici_measure_setOf_lt`: right continuity of
   `s ↦ μ {y | s < f y}`.
 * `MeasureTheory.Measure.exists_lt_lt_measure_setOf_lt`: if `c < μ {y | t < f y}`, then
   `c < μ {y | s < f y}` for some `s > t`, when the order is dense.
+* `TauCeti.tendsto_measure_symmDiff_iUnion_of_monotone`: the sets of an increasing family whose
+  union has finite measure converge in measure to the union.
 -/
 
 @[expose] public section
@@ -77,4 +86,66 @@ theorem exists_lt_lt_measure_setOf_lt [DenselyOrdered β] {c : ℝ≥0∞} (h : 
     (t := t))).tendsto.eventually_const_lt h
   exact (hc.and self_mem_nhdsWithin).exists.imp fun s hs ↦ ⟨hs.2, hs.1⟩
 
+section BoolIndicator
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- The real measure of disagreement between the indicators of a countable union and its
+finite partial unions tends to zero. -/
+theorem tendsto_measureReal_ne_boolIndicator (s : ℕ → Set X)
+    [IsFiniteMeasure μ] (hs : ∀ n, MeasurableSet (s n)) :
+    Tendsto (fun n ↦ μ.real {x | (⋃ i, s i).boolIndicator x ≠ (accumulate s n).boolIndicator x})
+      atTop (𝓝 0) := by
+  have hset (n : ℕ) :
+      {x | (⋃ i, s i).boolIndicator x ≠ (accumulate s n).boolIndicator x} =
+        (⋃ i, s i) \ accumulate s n := by
+    classical
+    ext x
+    have hsub : accumulate s n ⊆ ⋃ i, s i := by
+      rw [← iUnion_accumulate]
+      exact subset_iUnion _ n
+    simp only [Set.mem_ofPred_eq, Set.mem_sdiff]
+    by_cases ha : x ∈ accumulate s n
+    · simp [Set.boolIndicator, ha, hsub ha]
+    · by_cases hu : x ∈ ⋃ i, s i <;> simp [Set.boolIndicator, ha, hu]
+  have hmeas (n : ℕ) : MeasurableSet (accumulate s n) := by
+    rw [accumulate_def]
+    exact MeasurableSet.iUnion fun i ↦ MeasurableSet.iUnion fun _ ↦ hs i
+  have hsub (n : ℕ) : accumulate s n ⊆ ⋃ i, s i := by
+    rw [← iUnion_accumulate]
+    exact subset_iUnion _ n
+  have hprob : Tendsto (fun n ↦ μ {x | (⋃ i, s i).boolIndicator x ≠
+      (accumulate s n).boolIndicator x}) atTop (𝓝 0) := by
+    simp_rw [hset, measure_sdiff (hsub _) (hmeas _).nullMeasurableSet (measure_ne_top _ _)]
+    exact (ENNReal.tendsto_const_sub_nhds_zero_iff (measure_ne_top μ _)
+      (fun n ↦ measure_mono (hsub n))).2 tendsto_measure_iUnion_accumulate
+  simpa only [measureReal_def, ENNReal.toReal_zero, Function.comp_def] using
+    (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hprob
+
+end BoolIndicator
+
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open MeasureTheory
+open scoped symmDiff
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- For an increasing family of measurable sets whose union has finite measure, the measure of
+the symmetric difference of each set with the union tends to zero. -/
+theorem tendsto_measure_symmDiff_iUnion_of_monotone {ι : Type*} [Preorder ι]
+    [IsCountablyGenerated (atTop : Filter ι)] {t : ι → Set X} (ht : ∀ i, MeasurableSet (t i))
+    (hmono : Monotone t) (hμ : μ (⋃ i, t i) ≠ ∞) :
+    Tendsto (fun i ↦ μ (t i ∆ ⋃ j, t j)) atTop (𝓝 0) := by
+  have hdiff (i : ι) : μ (t i ∆ ⋃ j, t j) = μ (⋃ j, t j) - μ (t i) := by
+    rw [symmDiff_of_le (Set.subset_iUnion t i),
+      measure_sdiff (Set.subset_iUnion t i) (ht i).nullMeasurableSet
+        (ne_top_of_le_ne_top hμ (measure_mono (Set.subset_iUnion t i)))]
+  simp_rw [hdiff]
+  have := ENNReal.Tendsto.sub tendsto_const_nhds (tendsto_measure_iUnion_atTop (μ := μ) hmono)
+    (.inl hμ)
+  rwa [tsub_self] at this
+
+end TauCeti

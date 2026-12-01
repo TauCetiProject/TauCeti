@@ -38,6 +38,8 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
   complex matrix.
 * `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
+* `Matrix.det_ne_zero_of_forall_eq_mul_ofReal`: a nonzero complex multiple of a real matrix with
+  nonzero determinant has nonzero determinant.
 * `Matrix.map_re_conjTranspose_mul_self_mul_map_ofReal`: the real Gram matrix of `M N` for a real
   matrix `N` is `Nᵀ Re (Mᴴ M) N`.
 * `Matrix.map_im_conjTranspose_mul_self_mul_map_ofReal`: likewise, the imaginary part of the Gram
@@ -48,6 +50,8 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
   matrix.
 * `Matrix.PosDef.map_re_conjTranspose_mul_self`: the real Gram matrix of a complex matrix with
   independent columns is positive definite.
+* `Matrix.PosSemidef.map_re`: the real part of a positive semidefinite complex matrix, over any
+  index type, is positive semidefinite.
 -/
 
 public section
@@ -120,6 +124,14 @@ theorem isUnit_map_ofReal_iff [Fintype n] [DecidableEq n] {M : Matrix n n ℝ} :
 theorem det_map_ofReal [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) :
     (M.map ((↑) : ℝ → ℂ)).det = M.det :=
   (Complex.ofRealHom.map_det M).symm
+
+/-- A complex matrix whose entries are `c ≠ 0` times those of a real matrix with nonzero
+determinant has nonzero determinant. -/
+theorem det_ne_zero_of_forall_eq_mul_ofReal [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+    {B : Matrix n n ℝ} {c : ℂ} (hc : c ≠ 0) (h : ∀ i j, A i j = c * B i j) (hB : B.det ≠ 0) :
+    A.det ≠ 0 := by
+  rw [show A = c • B.map ((↑) : ℝ → ℂ) from ext fun i j ↦ by simp [h], det_smul, det_map_ofReal]
+  exact mul_ne_zero (pow_ne_zero _ hc) (Complex.ofReal_ne_zero.2 hB)
 
 /-- The real Gram matrix `Re ((M N)ᴴ (M N))` of the columns of `M N`, for a real matrix `N`, is
 `Nᵀ Re (Mᴴ M) N`. -/
@@ -209,5 +221,21 @@ positive definite. -/
 theorem PosDef.map_re_conjTranspose_mul_self [Fintype m] [Fintype n] (M : Matrix m n ℂ)
     (hM : Function.Injective M.mulVec) : ((Mᴴ * M).map Complex.re).PosDef :=
   (PosDef.conjTranspose_mul_self M hM).map_re
+
+/-- The real part of a positive semidefinite complex matrix is positive semidefinite. The index type
+is arbitrary, so this applies to positive-definite kernels on any set. -/
+theorem PosSemidef.map_re {K : Matrix n n ℂ} (hK : K.PosSemidef) :
+    (K.map Complex.re).PosSemidef := by
+  -- Positive semidefiniteness is checked on finite principal submatrices.
+  refine posSemidef_iff_submatrix_finset.2 fun s ↦ ?_
+  have hs := posSemidef_iff_submatrix_finset.1 hK s
+  rw [submatrix_map]
+  refine .of_dotProduct_mulVec_nonneg (hs.isHermitian.map _ fun _ ↦ Complex.conj_re _)
+    fun x ↦ ?_
+  -- The real quadratic form at `x` is the real part of the complex one at `x` viewed in `ℂ`.
+  have hre : (star (fun i ↦ (x i : ℂ)) ⬝ᵥ (K.submatrix (↑) (↑) *ᵥ fun i ↦ (x i : ℂ))).re =
+      star x ⬝ᵥ ((K.submatrix (↑) (↑)).map Complex.re *ᵥ x) := by
+    simp [dotProduct, mulVec, Complex.re_sum, Finset.mul_sum]
+  exact hre ▸ (Complex.nonneg_iff.1 (hs.dotProduct_mulVec_nonneg _)).1
 
 end Matrix

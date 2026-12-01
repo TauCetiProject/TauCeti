@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Data.Nat.Multiplicity
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 import Mathlib.RingTheory.IntegralClosure.GoingDown
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # The polynomial `(1 + X) ^ n - 1`
@@ -45,6 +47,9 @@ polynomials at `I` are closed under finite products, including the empty product
 * `Polynomial.isDistinguishedAt_one`, `Polynomial.IsDistinguishedAt.pow`,
   `Polynomial.isDistinguishedAt_prod`: `1`, powers and finite products of distinguished
   polynomials are distinguished.
+* `Polynomial.coeff_mem_maximalIdeal_of_map_residue_eq_X_pow`,
+  `Polynomial.IsDistinguishedAt.of_monic_of_map_residue_eq_X_pow`: over a local ring, a monic
+  polynomial reducing to `X ^ natDegree` is distinguished at the maximal ideal.
 -/
 
 public section
@@ -118,6 +123,27 @@ theorem isDistinguishedAt_prod {ι : Type*} {s : Finset ι} {f : ι → R[X]}
     (hf : ∀ i ∈ s, (f i).IsDistinguishedAt I) : (∏ i ∈ s, f i).IsDistinguishedAt I :=
   Finset.prod_induction f (·.IsDistinguishedAt I) (fun _ _ ↦ IsDistinguishedAt.mul)
     isDistinguishedAt_one hf
+
+section IsLocalRing
+
+open IsLocalRing
+
+variable [IsLocalRing R] {p : R[X]}
+
+/-- Over a local ring, every coefficient below `n` of a polynomial reducing to `X ^ n` lies in the
+maximal ideal. -/
+theorem coeff_mem_maximalIdeal_of_map_residue_eq_X_pow {n i : ℕ}
+    (hp : p.map (residue R) = X ^ n) (hi : i < n) : p.coeff i ∈ maximalIdeal R := by
+  rw [← residue_eq_zero_iff, ← coeff_map, hp, coeff_X_pow]
+  simp [hi.ne]
+
+/-- Over a local ring, a monic polynomial reducing to `X ^ natDegree` is distinguished at the
+maximal ideal. This is the converse of Mathlib's `Polynomial.IsDistinguishedAt.map_eq_X_pow`. -/
+theorem IsDistinguishedAt.of_monic_of_map_residue_eq_X_pow (hm : p.Monic)
+    (hp : p.map (residue R) = X ^ p.natDegree) : p.IsDistinguishedAt (maximalIdeal R) :=
+  ⟨⟨fun hi ↦ coeff_mem_maximalIdeal_of_map_residue_eq_X_pow hp hi⟩, hm⟩
+
+end IsLocalRing
 
 end Polynomial
 

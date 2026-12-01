@@ -86,7 +86,7 @@ theorem exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure (hΩ : IsOpen Ω)
   obtain ⟨v, hva⟩ := exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter (μ := μ) hLm hcompat
   refine ⟨v, fun K hK hKΩ => ?_, φ, hφ, fun K hK hKΩ => ?_⟩ <;>
     obtain ⟨m, hKm⟩ := hLsup K hK hKΩ
-  · exact ((Lp.memLp (a m)).ae_eq (hva m).symm).mono_measure
+  · exact ((Lp.memLp (a m)).ae_eq (Filter.EventuallyEq.symm (hva m))).mono_measure
       (Measure.restrict_mono hKm le_rfl)
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hconv m)
       (fun _ => zero_le) fun j => ?_

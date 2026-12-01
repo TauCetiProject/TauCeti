@@ -34,6 +34,9 @@ So the set of nonzero covectors where `P` fails, such as the wave front set, tra
 transpose of the derivative
 (`Distribution.IsInvariantMicrolocalRegularity.setOf_compCLMOfOpenPartialHomeomorph`).
 
+Every such `P` holds at all covectors over points outside the support of a distribution
+(`Distribution.IsInvariantMicrolocalRegularity.of_notMem_dsupport`).
+
 This is the microlocal analogue of `Distribution.IsInvariantLocalRegularity`.
 
 ## References
@@ -96,6 +99,15 @@ theorem sum (hP : IsInvariantMicrolocalRegularity P) {Ω : Opens E} {ι : Type*}
     {T : ι → 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω) {ξ : E} (h : ∀ i ∈ t, P Ω (T i) x ξ) :
     P Ω (∑ i ∈ t, T i) x ξ :=
   Finset.sum_induction _ (fun S ↦ P Ω S x ξ) (fun _ _ ↦ hP.add) (hP.zero hx ξ) h
+
+/-- **Regularity off the support.** A distribution satisfies an invariant notion of microlocal
+regularity `P` at every covector over a point of `Ω` outside its support: there it restricts to the
+zero distribution on a neighbourhood. -/
+theorem of_notMem_dsupport (hP : IsInvariantMicrolocalRegularity P) {Ω : Opens E} {T : 𝓓'(Ω, ℂ)}
+    {x : E} (hx : x ∈ Ω) (hxT : x ∉ dsupport T) (ξ : E) : P Ω T x ξ := by
+  obtain ⟨Ω', hΩ', hxΩ', h0⟩ := exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport hx hxT
+  rw [← hP.restrictCLM_iff hΩ' hxΩ', h0]
+  exact hP.zero hxΩ' ξ
 
 /-- An invariant notion of microlocal regularity depends only on the ray through the covector. -/
 theorem smul_covector_iff (hP : IsInvariantMicrolocalRegularity P) {Ω : Opens E} {T : 𝓓'(Ω, ℂ)}

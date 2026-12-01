@@ -47,6 +47,10 @@ defines the same spaces as using finitely generated ideal sheaves.
 
 * `TauCeti.closedAnalyticSubspace.toOverStalkEquiv`: the stalk of the local model in universe `u`
   at a point `z` of `V(J)` is `𝒪_{X,z} ⧸ J_z`.
+* `TauCeti.closedAnalyticSubspace.isUnit_germ_toOver_restrictRingHom_iff`: a holomorphic
+  section restricted to the lifted trace of an open set has a unit germ exactly where it is
+  nonzero, by the quotient-stalk
+  criterion `TauCeti.closedAnalyticSubspace.isUnit_quotient_mk_stalkIdeal_iff`.
 * `TauCeti.closedAnalyticSubspace.not_isReduced_stalk_toOver_span_sq`: nilpotents survive in the
   local models; the ideal `(f²)` cuts out a nonreduced space wherever the germ of `f` is nonzero.
 * `TauCeti.isComplexAnalyticSpace_iff`: the local-model condition, unfolded.
@@ -125,6 +129,46 @@ theorem toOverStalkEquiv_germ {z : zeroLocus J} {W : Opens (toOver.{u} J).left.c
     ((closedAnalyticSubspace J).uliftStalkRingEquiv_germ.{u} W z hz f)).trans
       (stalkEquiv_germ hz f.down)
 
+variable {J} in
+/-- The restriction of a holomorphic section on `U` to its lifted trace on the closed analytic
+model has a unit germ at `z` exactly when its value at `z` is nonzero. -/
+@[simp↓]
+theorem isUnit_germ_toOver_restrictRingHom_iff {U : Opens X} {z : zeroLocus J}
+    (hz : z.val ∈ U) {g : (holomorphicStructureSheaf I X).presheaf.obj (op U)} :
+    IsUnit ((toOver.{u} J).left.presheaf.germ
+      (Opens.comap ⟨fun w : ULift.{u} (zeroLocus J) ↦ w.down.val,
+        continuous_subtypeVal.comp continuous_uliftDown⟩ U)
+      (ULift.up z) hz
+      (ULift.up (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom
+        (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) U g))) ↔
+      holomorphicStructureSheaf.toFun I X (op U) g ⟨z.val, hz⟩ ≠ 0 := by
+  let F := (holomorphicStructureSheaf I X).presheaf
+  let W : Opens (toOver.{u} J).left.carrier :=
+    Opens.comap ⟨fun w : ULift.{u} (zeroLocus J) ↦ w.down.val,
+      continuous_subtypeVal.comp continuous_uliftDown⟩ U
+  let s := TopCat.Presheaf.quotientIdealSheaf.restrictRingHom F J (zeroLocus J) U g
+  have hclass : toOverStalkEquiv J z ((toOver.{u} J).left.presheaf.germ W (ULift.up z) hz
+      (ULift.up s)) = Ideal.Quotient.mk _ (F.germ U z.val hz g) :=
+    (toOverStalkEquiv_germ (W := W) (z := z) hz (ULift.up s)).trans
+      (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
+        (F := F) (J := J) (Z := zeroLocus J) U g ⟨z, hz⟩)
+  rw [← isUnit_map_iff (toOverStalkEquiv J z)]
+  refine (congrArg IsUnit hclass).to_iff.trans ?_
+  rw [isUnit_quotient_mk_stalkIdeal_iff]
+  exact not_congr (congrArg (· = 0) (holomorphicStructureSheaf.eval_germ I X U z.val hz g)).to_iff
+
+variable {J} in
+/-- A global holomorphic section restricted to the lifted closed analytic model has a unit germ
+at `z` exactly when its value at `z` is nonzero. -/
+@[simp↓]
+theorem isUnit_Γgerm_toOver_restrictRingHom_iff {z : zeroLocus J}
+    {g : (holomorphicStructureSheaf I X).presheaf.obj (op ⊤)} :
+    IsUnit ((toOver.{u} J).left.presheaf.Γgerm (ULift.up z)
+      (ULift.up (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom
+        (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) ⊤ g))) ↔
+      holomorphicStructureSheaf.toFun I X (op ⊤) g ⟨z.val, trivial⟩ ≠ 0 :=
+  isUnit_germ_toOver_restrictRingHom_iff (J := J) (z := z) (Opens.mem_top _) (g := g)
+
 /-- **Nilpotents survive in the local model.** If `f` has a nonzero germ at a point `z` of the
 zero locus of `f ^ 2`, then the stalk at `z` of the local model cut out by `f ^ 2` in universe `u`
 is not reduced. -/
@@ -197,6 +241,13 @@ def ofClosedAnalyticSubspace {n : ℕ} {U : Opens (Fin n → ℂ)}
     (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
     (hJ : J.FG) : ComplexAnalyticSpace.{u} :=
   ⟨closedAnalyticSubspace.toOver.{u} J, isComplexAnalyticSpace_toOver hJ⟩
+
+/-- The underlying object of the closed analytic model over the complex base. -/
+@[simp]
+theorem ofClosedAnalyticSubspace_obj {n : ℕ} {U : Opens (Fin n → ℂ)}
+    (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
+    (hJ : J.FG) : (ofClosedAnalyticSubspace.{u} J hJ).obj = closedAnalyticSubspace.toOver.{u} J :=
+  (rfl)
 
 end ComplexAnalyticSpace
 

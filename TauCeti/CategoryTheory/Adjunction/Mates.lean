@@ -41,6 +41,13 @@ Both coherence statements are instances of
 left side agrees with a square whiskered on its right side exactly when their mates, whiskered on
 the top and the bottom by the conjugate transformations, agree.
 
+`CategoryTheory.Adjunction.isIso_mateEquiv_symm_of_isEquivalence` says that an invertible
+two-square `R₁ ⋙ G ⟶ H ⋙ R₂` of right adjoints has an invertible inverse mate when `G` and `H`
+are equivalences. Mating it once more along `G` and `H` makes it a conjugate, by
+`CategoryTheory.iterated_mateEquiv_conjugateEquiv_symm`. For instance, an isomorphism of direct
+image functors across equivalences of sites gives an isomorphism of the corresponding inverse
+image functors, whose unit compatibility is `CategoryTheory.unit_mateEquiv_symm`.
+
 ## Main declarations
 
 * `CategoryTheory.mateEquiv_adjunction_id`;
@@ -49,7 +56,10 @@ the top and the bottom by the conjugate transformations, agree.
 * `CategoryTheory.Adjunction.app_comp_map_app_eq_app_of_mateEquiv`: compatibility with a
   comparison of the left adjoint with the identity functor;
 * `CategoryTheory.Adjunction.app_comp_map_app_eq_app_comp_map_app_comp_app_of_mateEquiv`:
-  compatibility with a comparison of a left adjoint with a composite of left adjoints.
+  compatibility with a comparison of a left adjoint with a composite of left adjoints;
+* `CategoryTheory.Adjunction.isIso_mateEquiv_symm_of_isEquivalence`: the inverse mate of an
+  invertible two-square of right adjoints is invertible when the horizontal functors are
+  equivalences.
 -/
 
 public section
@@ -172,5 +182,37 @@ theorem app_comp_map_app_eq_app_comp_map_app_comp_app_of_mateEquiv {C₁ : Type 
 end Adjunction
 
 end MateCoherence
+
+section Equivalence
+
+namespace Adjunction
+
+variable {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄} [Category.{v₁} A]
+  [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F] {L₁ : A ⥤ B} {R₁ : B ⥤ A}
+  {L₂ : E ⥤ F} {R₂ : F ⥤ E}
+
+/-- The inverse mate of an invertible two-square `R₁ ⋙ G ⟶ H ⋙ R₂` of right adjoints is invertible
+when the horizontal functors `G` and `H` are equivalences. -/
+instance isIso_mateEquiv_symm_of_isEquivalence (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
+    {G : A ⥤ E} {H : B ⥤ F} [G.IsEquivalence] [H.IsEquivalence] (α : TwoSquare R₁ H G R₂)
+    [IsIso α] : IsIso ((mateEquiv adj₁ adj₂).symm α) := by
+  -- Mating `α` once more, along the adjunctions `G ⊣ G.inv` and `H ⊣ H.inv`, gives a square whose
+  -- components are composites of `α`, units and counits of equivalences, so it is invertible.
+  -- The inverse mate of `α` is the conjugate of that square, hence invertible as well.
+  let adjG := G.asEquivalence.toAdjunction
+  let adjH := H.asEquivalence.toAdjunction
+  have : IsIso (mateEquiv adjH adjG α) := by
+    rw [NatTrans.isIso_iff_isIso_app]
+    intro X
+    simp only [mateEquiv_apply, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Functor.whiskerRight_app, Equivalence.toAdjunction_unit, Equivalence.toAdjunction_counit,
+      adjG, adjH]
+    infer_instance
+  rw [← (mateEquiv adjH adjG).symm_apply_apply α, iterated_mateEquiv_conjugateEquiv_symm]
+  infer_instance
+
+end Adjunction
+
+end Equivalence
 
 end CategoryTheory

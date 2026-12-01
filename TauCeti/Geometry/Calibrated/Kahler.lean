@@ -83,6 +83,30 @@ theorem volumeForm_kahlerTwoForm_apply (r : ℕ) (x : M) :
   rw [SmoothTwoForm.volumeForm_apply, kahlerTwoForm_apply,
     AlmostComplexStructure.kahlerPowerForm_def]
 
+/-- The normalized top power of an orthogonal almost complex structure's fundamental form
+is the Riemannian volume form for its complex orientation. -/
+theorem volumeForm_kahlerTwoForm_eq_riemannianVolumeForm {r : ℕ}
+    (hr : finrank ℝ E = 2 * r) :
+    (SmoothTwoForm.volumeForm (J.kahlerTwoForm hJ) r).val =
+      riemannianVolumeForm (J.orientation hr) := by
+  funext x
+  let _ : FiniteDimensional ℝ (TangentSpace I x) :=
+    VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
+  have hJx (u w : TangentSpace I x) :
+      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
+    simpa only [almostComplexStructureAt_apply] using hJ x u w
+  have hdim : finrank ℝ (TangentSpace I x) = 2 * r := (finrank_tangentSpace x).trans hr
+  obtain ⟨b, hb, hcal⟩ :=
+    AlmostComplexStructure.exists_basis_orientation_eq_and_isCalibratedFrame_kahlerPowerForm
+      hJx (J.almostComplexStructureAt x) hdim (L := LinearMap.id)
+      Function.injective_id (fun _ ↦ rfl)
+  have hframe : ((J.almostComplexStructureAt x).kahlerPowerForm r).IsCalibratedFrame b := by
+    simpa only [LinearMap.id_coe, Function.id_comp] using hcal
+  refine eq_riemannianVolumeForm_of_apply_of_orthonormal _ x _ b
+    (by rw [orientationAt_orientation, hb]) hframe.orthonormal ?_
+  rw [volumeForm_kahlerTwoForm_apply hJ]
+  exact hframe.apply_eq_one
+
 /-- **Kähler calibrations.** When the Kähler two-form `ω` of an orthogonal smooth almost complex
 structure is closed, `ω ^ r / r!` is a calibration. -/
 theorem isCalibration_volumeForm_kahlerTwoForm (hω : (J.kahlerTwoForm hJ).IsClosed) (r : ℕ) :

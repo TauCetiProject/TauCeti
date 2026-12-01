@@ -20,8 +20,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 This file extends Mathlib's improper-integral estimates with an asymptotic estimate for weighted
 integrals, an Abelian limit for the averages `ε ∫_1^∞ t ^ (-ε - 1) g t`, integrability of
 `(x ^ 2 + c ^ 2)⁻¹` for `c ≠ 0`, integrability at infinity of `(t (1 + log t) ^ 2)⁻¹`, and the
-closed forms `∫_A^∞ dy / y² = 1 / A` and `∫_{-∞}^0 e^{a s} ds = ∫_0^∞ e^{-a s} ds = 1 / a` as
-Lebesgue integrals, and `∫_0^∞ e^{-a s} ds = 1 / a` and `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` as
+closed forms `∫_A^∞ dy / y² = 1 / A`, `∫_{-∞}^0 e^{a s} ds = ∫_0^∞ e^{-a s} ds = 1 / a`,
+`∫_c^∞ e^{a s} ds = -e^{a c} / a` and `∫_c^∞ t ^ a dt = -c ^ (a + 1) / (a + 1)` as Lebesgue
+integrals, and `∫_0^∞ e^{-a s} ds = 1 / a` and `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` as
 Bochner integrals.
 
 It also evaluates the power-weighted sine integral on the positive half-line for exponents between
@@ -41,9 +42,16 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ` and `TauCeti.integrableOn_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and integrability, for `k ≥ 1` and `0 < c`.
+* `TauCeti.integrableOn_Ioi_inv_sq`, `TauCeti.integral_Ioi_inv_sq` and
+  `TauCeti.integral_Ioc_inv_sq`: the case `k = 1`, `∫_c^∞ dx / x ^ 2 = 1 / c` (for `0 ≤ c`),
+  and its windowed form `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` for `0 < a ≤ b`.
 * `TauCeti.lintegral_Iic_ofReal_exp_mul`, `TauCeti.lintegral_Ioi_ofReal_exp_neg_mul`:
   `∫⁻ s in Iic 0, ofReal (exp (a s)) = ∫⁻ s in Ioi 0, ofReal (exp (-a s)) = ofReal a⁻¹`
   for `0 < a`.
+* `TauCeti.lintegral_Ioi_ofReal_exp_mul`: `∫⁻ s in Ioi c, ofReal (exp (a s)) =
+  ofReal (-exp (a c) / a)` for `a < 0`.
+* `TauCeti.lintegral_Ioi_ofReal_rpow_of_lt`: `∫⁻ t in Ioi c, ofReal (t ^ a) =
+  ofReal (-c ^ (a + 1) / (a + 1))` for `a < -1` and `0 < c`.
 * `TauCeti.integral_Ioi_exp_neg_mul`: the Bochner integral `∫ s in Ioi 0, exp (-a s) = a⁻¹`
   for `0 < a`.
 
@@ -407,6 +415,29 @@ theorem integrableOn_Ioi_inv_pow_succ {k : ℕ} (hk : 1 ≤ k) {c : ℝ} (hc : 0
   exact (integrableOn_Ioi_rpow_of_lt (by linarith) hc).congr_fun (eqOn_rpow_neg_inv_pow k hc)
     measurableSet_Ioi
 
+/-- For `0 < c`, the function `x ↦ 1 / x ^ 2` is integrable on `(c, ∞)`: the case `k = 1` of
+`TauCeti.integrableOn_Ioi_inv_pow_succ`. -/
+theorem integrableOn_Ioi_inv_sq {c : ℝ} (hc : 0 < c) :
+    IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) := by
+  simpa using integrableOn_Ioi_inv_pow_succ le_rfl hc
+
+/-- **The improper integral of `1 / x ^ 2`**: `∫_c^∞ dx / x ^ 2 = 1 / c` for `0 ≤ c`, the case
+`k = 1` of `TauCeti.integral_Ioi_inv_pow_succ`. At `c = 0` both sides are `0`, the integrand
+not being integrable near `0`. -/
+theorem integral_Ioi_inv_sq {c : ℝ} (hc : 0 ≤ c) : ∫ x in Ioi c, (x ^ 2)⁻¹ = c⁻¹ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · refine (integral_undef fun h ↦ not_integrableOn_Ioi_rpow (-2) ?_).trans inv_zero.symm
+    refine IntegrableOn.congr_fun h (fun x (hx : 0 < x) ↦ ?_) measurableSet_Ioi
+    simp [Real.rpow_neg hx.le]
+  · simpa using integral_Ioi_inv_pow_succ le_rfl hc
+
+/-- `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` over `(a, b]` for `0 < a ≤ b`. -/
+theorem integral_Ioc_inv_sq {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∫ x in Ioc a b, (x ^ 2)⁻¹ = a⁻¹ - b⁻¹ := by
+  rw [← intervalIntegral.integral_of_le hab,
+    ← intervalIntegral.integral_Ioi_sub_Ioi (integrableOn_Ioi_inv_sq ha) hab,
+    integral_Ioi_inv_sq ha.le, integral_Ioi_inv_sq (ha.le.trans hab)]
+
 /-- `∫_{-∞}^0 e^{a s} ds = 1 / a` for `0 < a`, as a Lebesgue integral. -/
 theorem lintegral_Iic_ofReal_exp_mul {a : ℝ} (ha : 0 < a) :
     ∫⁻ s in Iic 0, ENNReal.ofReal (Real.exp (a * s)) = ENNReal.ofReal a⁻¹ := by
@@ -414,11 +445,17 @@ theorem lintegral_Iic_ofReal_exp_mul {a : ℝ} (ha : 0 < a) :
     (ae_of_all _ fun _ => (Real.exp_pos _).le), integral_exp_mul_Iic ha]
   simp
 
+/-- `∫_c^∞ e^{a s} ds = -e^{a c} / a` for `a < 0`, as a Lebesgue integral. -/
+theorem lintegral_Ioi_ofReal_exp_mul {a : ℝ} (ha : a < 0) (c : ℝ) :
+    ∫⁻ s in Ioi c, ENNReal.ofReal (Real.exp (a * s)) =
+      ENNReal.ofReal (-Real.exp (a * c) / a) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_mul_Ioi ha c)
+    (ae_of_all _ fun _ => (Real.exp_pos _).le), integral_exp_mul_Ioi ha]
+
 /-- `∫_0^∞ e^{-a s} ds = 1 / a` for `0 < a`, as a Lebesgue integral. -/
 theorem lintegral_Ioi_ofReal_exp_neg_mul {a : ℝ} (ha : 0 < a) :
     ∫⁻ s in Ioi 0, ENNReal.ofReal (Real.exp (-a * s)) = ENNReal.ofReal a⁻¹ := by
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_mul_Ioi (neg_neg_of_pos ha) 0)
-    (ae_of_all _ fun _ => (Real.exp_pos _).le), integral_exp_mul_Ioi (neg_neg_of_pos ha)]
+  rw [lintegral_Ioi_ofReal_exp_mul (neg_neg_of_pos ha)]
   simp
 
 /-- `∫_0^∞ e^{-a s} ds = 1 / a` for `0 < a`, as a Bochner integral. -/
@@ -426,6 +463,14 @@ theorem integral_Ioi_exp_neg_mul {a : ℝ} (ha : 0 < a) :
     ∫ s in Ioi 0, Real.exp (-a * s) = a⁻¹ := by
   rw [integral_exp_mul_Ioi (neg_neg_of_pos ha)]
   simp
+
+/-- `∫_c^∞ t ^ a dt = -c ^ (a + 1) / (a + 1)` for `a < -1` and `0 < c`, as a Lebesgue
+integral. -/
+theorem lintegral_Ioi_ofReal_rpow_of_lt {a c : ℝ} (ha : a < -1) (hc : 0 < c) :
+    ∫⁻ t in Ioi c, ENNReal.ofReal (t ^ a) = ENNReal.ofReal (-c ^ (a + 1) / (a + 1)) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_rpow_of_lt ha hc)
+    ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun t ht =>
+      (Real.rpow_pos_of_pos (hc.trans ht) _).le)), integral_Ioi_rpow_of_lt ha hc]
 
 /-- For `a < -1` and `0 < c`, the function `t ↦ t ^ a * log t` is integrable on `(c, ∞)`. -/
 theorem integrableOn_Ioi_rpow_mul_log_of_lt {a c : ℝ} (ha : a < -1) (hc : 0 < c) :

@@ -18,7 +18,8 @@ A recurrence is nondegenerate when its characteristic polynomial has nonzero con
 coefficient and no quotient of distinct characteristic roots is a root of unity.
 Roots are taken in the algebraic closure of the coefficient field, not just in that field:
 in particular, irreducible characteristic polynomials do not satisfy the condition vacuously.
-Repeated roots are allowed.
+Repeated roots are allowed. Quotients of distinct characteristic roots have infinite order in
+any extension field containing those roots.
 
 The power characterization says precisely that distinct roots remain distinct on every
 positive-step arithmetic progression. Nondegeneracy passes to characteristic-polynomial
@@ -82,6 +83,26 @@ theorem IsNondegenerate.not_isOfFinOrder_div (h : E.IsNondegenerate)
     (hθ' : θ' ∈ E.charPoly.rootSet (AlgebraicClosure K)) (hne : θ ≠ θ') :
     ¬IsOfFinOrder (θ / θ') :=
   h.2 hθ hθ' hne
+
+/-- In any extension field, distinct characteristic roots of a nondegenerate recurrence have a
+quotient of infinite multiplicative order. -/
+theorem IsNondegenerate.not_isOfFinOrder_div_of_mem_rootSet (h : E.IsNondegenerate)
+    {L : Type*} [Field L] [Algebra K L] {θ θ' : L}
+    (hθ : θ ∈ E.charPoly.rootSet L) (hθ' : θ' ∈ E.charPoly.rootSet L) (hne : θ ≠ θ') :
+    ¬IsOfFinOrder (θ / θ') := by
+  let f : AlgebraicClosure K →ₐ[K] AlgebraicClosure L := IsAlgClosed.lift
+  let g : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L (AlgebraicClosure L)
+  have himage : f '' E.charPoly.rootSet (AlgebraicClosure K) =
+      E.charPoly.rootSet (AlgebraicClosure L) := (IsAlgClosed.splits _).image_rootSet f
+  obtain ⟨x, hx, heq⟩ := himage ▸ rootSet_mapsTo g hθ
+  obtain ⟨y, hy, heq'⟩ := himage ▸ rootSet_mapsTo g hθ'
+  have hxy : x ≠ y := fun hxy ↦ hne (g.injective (heq.symm.trans (congrArg f hxy |>.trans heq')))
+  intro hfin
+  apply h.not_isOfFinOrder_div hx hy hxy
+  have hmap : IsOfFinOrder (f (x / y)) := by
+    rw [map_div₀, heq, heq', ← map_div₀]
+    exact (g : L →* AlgebraicClosure L).isOfFinOrder hfin
+  exact (Function.Injective.isOfFinOrder_iff (f := f.toMonoidHom') f.injective).mp hmap
 
 /-- Nondegeneracy is equivalent to the nonzero constant coefficient condition together
 with separation of all distinct characteristic roots by every positive natural power. -/

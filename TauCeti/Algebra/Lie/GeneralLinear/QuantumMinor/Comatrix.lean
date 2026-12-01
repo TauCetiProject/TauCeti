@@ -17,6 +17,9 @@ shift, give the full minor on the diagonal and zero off the diagonal. The proof 
 minor along its last column after moving the column to be replaced there. A duplicate column
 accounts for the zero terms. The Capelli comatrix is the case of the full row and column tuples.
 
+`Matrix.quantumComatrix` packages the transposed signed cofactors of the full minor as a matrix,
+and `Matrix.quantumComatrix_mul_add_scalar` states the comatrix identity in matrix form.
+
 The quantum comatrix convention is that of L. Alpöge's `Formalism.REAL.QComatrix`.
 -/
 
@@ -75,5 +78,34 @@ theorem quantumMinor_comatrix (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelat
       have hkl : k.castSucc = Fin.last n := hb' (by simp [b', Fin.removeNth, hk])
       exact k.castSucc_lt_last.ne hkl
     rw [E.quantumMinor_eq_zero_of_not_injective_right hE u a b' hrepeat, smul_zero]
+
+/-- The comatrix of the quantum minor on all rows and columns, with the cofactors transposed. -/
+noncomputable def quantumComatrix (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (u : K) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) A :=
+  of fun i j ↦ (-1 : ℤ) ^ (i.val + j.val) • E.quantumMinor u (j.removeNth id) (i.removeNth id)
+
+/-- The `(i,j)` entry deletes row `j` and column `i` and applies the cofactor sign. -/
+@[simp] theorem quantumComatrix_apply (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (u : K)
+    (i j : Fin (n + 1)) :
+    E.quantumComatrix u i j =
+      (-1 : ℤ) ^ (i.val + j.val) • E.quantumMinor u (j.removeNth id) (i.removeNth id) := (rfl)
+
+/-- The comatrix multiplied on the right by the final shifted generator matrix is the scalar
+matrix of the full quantum determinant. -/
+theorem quantumComatrix_mul_add_scalar (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
+    (hE : E.HasMatrixUnitLieRelations) (u : K) :
+    E.quantumComatrix u * (E + scalar _ (algebraMap K A (u - (n : K)))) =
+      scalar _ (E.quantumMinor u id id) := by
+  ext i l
+  simpa only [Matrix.mul_apply, Matrix.add_apply, scalar_apply, diagonal_apply,
+    quantumComatrix_apply, smul_mul_assoc, add_comm, id_eq]
+    using E.quantumMinor_comatrix hE u id id i l
+
+/-- Quantum cofactors commute with algebra homomorphisms on the coefficient algebra. -/
+@[simp] theorem _root_.AlgHom.map_quantumComatrix {B : Type*} [Ring B] [Algebra K B]
+    (f : A →ₐ[K] B) (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (u : K) :
+    (E.quantumComatrix u).map f = (E.map f).quantumComatrix u := by
+  ext i j
+  simp
 
 end Matrix

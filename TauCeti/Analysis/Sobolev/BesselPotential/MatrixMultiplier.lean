@@ -66,6 +66,8 @@ functions and changes of frame bounded on the Sobolev scale of a vector bundle.
   multiplies `H^{s,p}` into itself, for every real `s`, and
   `BesselPotentialSpace.smulLeftCLMOfOneLt` is this multiplication as a bounded operator on
   `H^{s,p}(E, F)`.
+* `BesselPotentialSpace.smulLeftCLM_toBesselPotentialSpaceCLM`: on Schwartz functions,
+  multiplication by a Schwartz function on `H^s` is their multiplication as Schwartz functions.
 * `SchwartzMap.hasSobolevExtension_bilinLeftCLM_apply`: multiplication by a matrix-valued `A` of
   temperate growth with bounded derivatives extends to a bounded operator `H^s(E, F) → H^s(E, G)`.
 * `TemperedDistribution.MemSobolev.mulLeftCLM_of_norm_iteratedFDeriv_le_natCeil`: for `A` of class
@@ -193,7 +195,7 @@ theorem MemSobolev.smulLeftCLM_of_norm_iteratedFDeriv_le_natCeil (hp : 1 < p) (h
     (hbd : ∀ n ≤ ⌈|s|⌉₊, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)
     {f : 𝓢'(E, F)} (hf : MemSobolev s p f) :
     MemSobolev s p (TemperedDistribution.smulLeftCLM F g f) :=
-  hf.map_of_forall_intCast hp hp_top _ fun _ hk _ hu ↦
+  hf.map_of_forall_intCast hp hp_top hp hp_top _ fun _ hk _ hu ↦
     hu.smulLeftCLM_of_norm_iteratedFDeriv_le_intCast hp hp_top fun n hn ↦ hbd n (hn.trans hk)
 
 /-- **Schwartz multipliers preserve `H^{s,p}`, for every real `s`.** For `1 < p < ∞`,
@@ -251,5 +253,14 @@ theorem smulLeftCLMOfOneLt_two_eq_smulLeftCLM (φ : 𝓢(E, ℂ)) :
     (smulLeftCLMOfOneLt ENNReal.one_lt_two ENNReal.ofNat_ne_top φ :
       H^{s, 2}(E, F) →L[ℂ] H^{s, 2}(E, F)) = smulLeftCLM s φ :=
   ContinuousLinearMap.ext fun _ ↦ ext (by simp)
+
+/-- On Schwartz functions, multiplication `BesselPotentialSpace.smulLeftCLM` by a Schwartz
+function `φ` on `H^s` is the multiplication `SchwartzMap.smulLeftCLM` by `φ` of Schwartz
+functions. -/
+@[simp]
+theorem smulLeftCLM_toBesselPotentialSpaceCLM (φ : 𝓢(E, ℂ)) (u : 𝓢(E, F)) :
+    smulLeftCLM s φ (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) =
+      SchwartzMap.toBesselPotentialSpaceCLM s 2 (SchwartzMap.smulLeftCLM F (φ : E → ℂ) u) :=
+  ext (by simp [smulLeftCLM_toTemperedDistributionCLM_eq])
 
 end BesselPotentialSpace

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Sign
@@ -94,6 +95,8 @@ Poincaré duality on a nonorientable manifold takes coefficients twisted by `o(T
 ## Main results
 
 * `TauCeti.Manifold.OrientationCover.mapFundamentalClass_deck`: `τ_*[M'] = -[M']`.
+* `TauCeti.Manifold.OrientationCover.isFundamentalClass_coverFundamentalClass`: the fundamental
+  class `[M']` of the orientation cover with coefficients in `ℤ` is a fundamental class.
 * `TauCeti.Manifold.OrientationCover.singularHomologyPermutationIso_inv_twistedFundamentalClass`:
   returning to the cover carries `[M]_or` to `[M']`.
 * `TauCeti.Manifold.OrientationCover.eq_twistedFundamentalClass`: `[M]_or` is the only class
@@ -128,7 +131,7 @@ open scoped Manifold
 
 namespace TauCeti.Manifold.OrientationCover
 
-variable {E M : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M] {n : ℕ}
   (hE : finrank ℝ E = n + 1)
 
@@ -224,6 +227,14 @@ theorem coverFundamentalClass_def :
     coverFundamentalClass M hE =
       (uliftIntHomologyIso _ (n + 1)).hom.hom ((homologicalOrientation hE).fundamentalClass hE) :=
   (rfl)
+
+/-- The fundamental class `[M']` of the orientation cover, with coefficients in `ℤ`, is a
+fundamental class: its image in the local homology of the cover at every point generates it. -/
+theorem isFundamentalClass_coverFundamentalClass :
+    IsFundamentalClass (coverFundamentalClass M hE) := by
+  rw [coverFundamentalClass_def, uliftIntHomologyIso_hom]
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
+    ((homologicalOrientation hE).isFundamentalClass_fundamentalClass hE)
 
 omit [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] in
 /-- The deck involution of the orientation cover lies over the base. -/

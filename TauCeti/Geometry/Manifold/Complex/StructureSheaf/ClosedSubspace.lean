@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
+public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.RingedSpace
 public import TauCeti.Topology.Sheaves.IdealQuotient
 public import Mathlib.Geometry.RingedSpace.LocallyRingedSpace
 
@@ -29,7 +30,8 @@ The structure sheaf is the sheaf `TopCat.Presheaf.quotientIdealSheaf` of the hol
 sheaf, `J` and `V(J)`, which reads the stalks as the quotients `𝒪_{X,x} ⧸ J_x`
 (`TauCeti.closedAnalyticSubspace.stalkEquiv`). What is specific to holomorphic functions is
 that `J_x` is proper exactly at the points of `V(J)` (`stalkIdeal_ne_top_iff`), so that these
-stalks are local rings.
+stalks are local rings. The criterion `isUnit_quotient_mk_stalkIdeal_iff` uses
+`holomorphicStructureSheaf.isUnit_stalk_iff` to detect units by evaluation on the zero locus.
 
 ## Main definitions
 
@@ -37,6 +39,8 @@ stalks are local rings.
 * `TauCeti.closedAnalyticSubspace J`: the locally ringed space `(V(J), (𝒪_X ⧸ J 𝒪_X)|_{V(J)})`.
 * `TauCeti.closedAnalyticSubspace.stalkEquiv J z`: its stalk at `z` is `𝒪_{X,z} ⧸ J_z`.
 * `TauCeti.closedAnalyticSubspace.constRingHom J`: the constant functions on it.
+* `TauCeti.closedAnalyticSubspace.ι J`: its inclusion into `X` as a morphism of locally ringed
+  spaces, restricting holomorphic functions to their classes on `V(J)`.
 
 ## Main results
 
@@ -49,6 +53,10 @@ stalks are local rings.
 * `TauCeti.closedAnalyticSubspace.zeroLocus_bot` and `TopCat.Presheaf.stalkIdeal_bot`: the zero
   ideal cuts out all of `X`, with zero stalk ideals; `TauCeti.closedAnalyticSubspace.zeroLocus_top`:
   the unit ideal cuts out the empty set.
+* `TauCeti.closedAnalyticSubspace.stalkEquiv_stalkMap_ι`: the stalk maps of the inclusion are the
+  quotient maps `𝒪_{X,z} → 𝒪_{X,z} ⧸ J_z`; for the zero ideal they are bijective
+  (`TauCeti.closedAnalyticSubspace.stalkMap_ι_bot_bijective`), so that it is an open immersion
+  (`TauCeti.closedAnalyticSubspace.isOpenImmersion_ι_bot`).
 * `TauCeti.closedAnalyticSubspace.not_isReduced_stalk_span_sq`: the ideal `(f²)` cuts out a
   nonreduced space wherever the germ of `f` is nonzero.
 * `TauCeti.closedAnalyticSubspace.zeroLocus_span_sq_of_apply_eq` and
@@ -158,6 +166,22 @@ theorem stalkIdeal_ne_top_iff {x : X} :
     rw [RingHom.mem_ker, map_one] at h1
     exact one_ne_zero h1
 
+variable {J} in
+/-- At a point of the zero locus of `J`, the class of an ambient germ in the quotient
+by `J_z` is a unit exactly when the germ has nonzero value at the point. -/
+-- Use the rule with a zero-locus witness, which the quotient expression alone does not give.
+theorem isUnit_quotient_mk_stalkIdeal_iff {z : zeroLocus J}
+    {g : (holomorphicStructureSheaf I X).presheaf.stalk z.val} :
+    IsUnit (Ideal.Quotient.mk ((holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val) g) ↔
+      holomorphicStructureSheaf.eval I X z.val g ≠ 0 := by
+  let K := (holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val
+  have : Nontrivial ((holomorphicStructureSheaf I X).presheaf.stalk z.val ⧸ K) :=
+    Ideal.Quotient.nontrivial_iff.mpr (stalkIdeal_ne_top_iff.mpr z.property)
+  have : IsLocalHom (Ideal.Quotient.mk K) :=
+    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
+  exact (isUnit_map_iff (Ideal.Quotient.mk K) g).trans
+    (holomorphicStructureSheaf.isUnit_stalk_iff I X g)
+
 end closedAnalyticSubspace
 
 /-- **The closed analytic subspace cut out by an ideal of holomorphic functions.** The locally
@@ -254,6 +278,105 @@ theorem constRingHom_apply (c : ℂ) :
   (rfl)
 
 end
+
+/-! ### The inclusion into the ambient manifold -/
+
+section Inclusion
+
+variable (J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))
+
+/-- The stalk maps of a morphism of presheafed spaces which is the inclusion on points and the
+restriction on sections are the quotient maps. This describes the stalk maps of `ι` before `ι`
+itself is defined, since their locality is a field of `ι`. -/
+private theorem stalkEquiv_stalkMap_mk
+    (c : (holomorphicStructureSheaf.locallyRingedSpace I X).presheaf ⟶
+      (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
+        (closedAnalyticSubspace J).carrier ⟶ TopCat.of X) _* (closedAnalyticSubspace J).presheaf)
+    (hc : ∀ U : Opens X, c.app (op U) = CommRingCat.ofHom
+      (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom _ J (zeroLocus J) U))
+    (z : zeroLocus J) (s : (holomorphicStructureSheaf I X).presheaf.stalk z.val) :
+    stalkEquiv J z ((PresheafedSpace.Hom.stalkMap
+      (X := (closedAnalyticSubspace J).toPresheafedSpace)
+      (Y := (holomorphicStructureSheaf.locallyRingedSpace I X).toPresheafedSpace)
+      ⟨TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩, c⟩ z).hom s) =
+      Ideal.Quotient.mk _ s := by
+  obtain ⟨U, hz, g, rfl⟩ := (holomorphicStructureSheaf I X).presheaf.exists_germ_eq s
+  -- The points of `closedAnalyticSubspace J` are only definitionally those of `zeroLocus J`.
+  erw [PresheafedSpace.stalkMap_germ_apply, hc]
+  exact (stalkEquiv_germ (J := J) (W := (Opens.map
+    (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
+      (closedAnalyticSubspace J).carrier ⟶ TopCat.of X)).obj U) hz _).trans
+    (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply U g ⟨z, hz⟩)
+
+/-- **The inclusion of a closed analytic subspace.** The morphism of locally ringed spaces
+`(V(J), (𝒪_X ⧸ J 𝒪_X)|_{V(J)}) ⟶ (X, 𝒪_X)` which on points is the inclusion of `V(J)` and on
+sections restricts a holomorphic function to its class on `V(J)`.
+
+Its points and sections are the inclusion and the restriction (`ι_base_apply`, `ι_c_app`).
+
+The body is exposed because the statement of `stalkEquiv_stalkMap_ι` feeds a germ at `z.val` to the
+stalk map at `(ι J).base z`, which typechecks only when the points of `ι J` are definitionally the
+inclusion. -/
+@[expose] def ι : closedAnalyticSubspace J ⟶ holomorphicStructureSheaf.locallyRingedSpace I X where
+  base := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+  c :=
+    { app U := CommRingCat.ofHom
+        (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom _ J (zeroLocus J) U.unop)
+      naturality _ _ i := by
+        ext g
+        exact TopCat.Presheaf.quotientIdealSheaf.restrictRingHom_map i.unop.le g }
+  prop z := ⟨fun a ha ↦ (holomorphicStructureSheaf.isUnit_stalk_iff I X a).mpr fun h0 ↦ by
+    refine isUnit_quotient_mk_stalkIdeal_iff.mp ?_ h0
+    exact (congrArg IsUnit (stalkEquiv_stalkMap_mk J _ (fun _ ↦ rfl) z a)).mp
+      ((isUnit_map_iff (stalkEquiv J z) _).mpr ha)⟩
+
+/-- On points, the inclusion of a closed analytic subspace is the inclusion of `V(J)`. -/
+@[simp]
+theorem ι_base_apply (z : zeroLocus J) : (ι J).base z = z.val :=
+  (rfl)
+
+/-- On sections, the inclusion of a closed analytic subspace restricts a holomorphic function to
+its class on `V(J)`. -/
+theorem ι_c_app (U : Opens X) :
+    (ι J).c.app (op U) = CommRingCat.ofHom
+      (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom _ J (zeroLocus J) U) :=
+  (rfl)
+
+/-- On stalks, the inclusion of a closed analytic subspace is the quotient map
+`𝒪_{X,z} → 𝒪_{X,z} ⧸ J_z`. -/
+theorem stalkEquiv_stalkMap_ι (z : zeroLocus J)
+    (s : (holomorphicStructureSheaf I X).presheaf.stalk z.val) :
+    stalkEquiv J z (((ι J).stalkMap z).hom s) = Ideal.Quotient.mk _ s :=
+  stalkEquiv_stalkMap_mk J _ (fun _ ↦ rfl) z s
+
+end Inclusion
+
+/-- For the zero ideal, the stalk maps of the inclusion are bijective. -/
+theorem stalkMap_ι_bot_bijective (z : zeroLocus (⊥ : Ideal
+    ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))) :
+    Function.Bijective ((ι ⊥).stalkMap z).hom := by
+  have hmk : Function.Bijective (Ideal.Quotient.mk
+      ((holomorphicStructureSheaf I X).presheaf.stalkIdeal ⊥ z.val)) := by
+    rw [TopCat.Presheaf.stalkIdeal_bot]
+    exact (RingEquiv.quotientBot _).symm.bijective
+  have h : ((ι ⊥).stalkMap z).hom = (stalkEquiv ⊥ z).symm.toRingHom.comp
+      (Ideal.Quotient.mk _) :=
+    RingHom.ext fun s ↦ (stalkEquiv ⊥ z).eq_symm_apply.mpr (stalkEquiv_stalkMap_ι ⊥ z s)
+  rw [h]
+  exact (stalkEquiv ⊥ z).symm.bijective.comp hmk
+
+/-- For the zero ideal, the inclusion is an open immersion: it is the identity on points, and its
+stalk maps are bijective. -/
+instance isOpenImmersion_ι_bot :
+    LocallyRingedSpace.IsOpenImmersion (ι (⊥ : Ideal
+      ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))) := by
+  refine LocallyRingedSpace.IsOpenImmersion.of_stalk_iso _ ?_ (stalk_iso := fun z ↦
+    (ConcreteCategory.isIso_iff_bijective _).mpr (stalkMap_ι_bot_bijective z))
+  have hopen : IsOpen (zeroLocus (⊥ : Ideal
+      ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))) := by
+    rw [zeroLocus_bot]
+    exact isOpen_univ
+  exact hopen.isOpenEmbedding_subtypeVal
 
 /-! ### Nilpotents survive -/
 

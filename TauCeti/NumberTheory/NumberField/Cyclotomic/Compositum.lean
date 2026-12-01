@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -43,7 +44,9 @@ The two general prerequisites this rests on are stated where they belong rather 
 the degree identity `[M : K] = φ m` is `IsCyclotomicExtension.finrank_eq_totient` in
 `TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank`, and the compositum step
 `K(ζ) ⊔ L = ⊤` is `TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top` in
-`TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop`.
+`TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop`, with its form `K(μ_S) ⊔ L = ⊤` for
+`M = L(μ_S)` being `IsCyclotomicExtension.adjoin_sup_fieldRange_eq_top` in
+`TauCeti.NumberTheory.Cyclotomic.Basic`.
 
 ## Implementation notes
 
@@ -169,6 +172,17 @@ theorem restrictNormalHom_prod_autToPow_injective {ζ : M} (hζ : IsPrimitiveRoo
   rw [htop, IntermediateField.fixingSubgroup_top, Subgroup.mem_bot] at hmem
   exact hmem
 
+variable {K L M m} in
+/-- An automorphism of `M = L(ζ)` over `K` is determined by its restriction to `L` and by the
+image of the primitive root `ζ`. -/
+theorem _root_.IsPrimitiveRoot.algEquiv_eq_of_restrictNormal_eq_of_apply_eq {ζ : M}
+    (hζ : IsPrimitiveRoot ζ m) {σ τ : M ≃ₐ[K] M}
+    (hL : σ.restrictNormal L = τ.restrictNormal L) (h : σ ζ = τ ζ) : σ = τ := by
+  apply restrictNormalHom_prod_autToPow_injective K L M m hζ
+  refine Prod.ext hL (Units.ext (ZMod.val_injective m ?_))
+  apply hζ.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+  simpa only [MonoidHom.prod_apply, hζ.autToPow_spec K] using h
+
 end Faithful
 
 variable [IsGalois K L]
@@ -189,10 +203,7 @@ theorem isGalois_of_isGalois_of_isCyclotomicExtension (S : Set ℕ) [IsCyclotomi
   have : Algebra.IsIntegral K M := Algebra.IsIntegral.trans L
   -- The roots of unity of the orders in `S` generate an `S`-cyclotomic, hence Galois,
   -- extension of `K` inside `M`.
-  have : IsCyclotomicExtension S K
-      (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}) :=
-    IntermediateField.isCyclotomicExtension_adjoin_of_exists_isPrimitiveRoot S K M
-      fun _ hn hn0 ↦ IsCyclotomicExtension.exists_isPrimitiveRoot L M hn hn0
+  have := isCyclotomicExtension_adjoin S K L (F := M)
   have : IsGalois K (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}) :=
     IsCyclotomicExtension.isGalois S K _
   have : Normal K ((IsScalarTower.toAlgHom K L M).fieldRange) :=
@@ -201,9 +212,7 @@ theorem isGalois_of_isGalois_of_isCyclotomicExtension (S : Set ℕ) [IsCyclotomi
       (IntermediateField.adjoin K {b : M | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1} ⊔
         (IsScalarTower.toAlgHom K L M).fieldRange : IntermediateField K M) :=
     IntermediateField.normal_sup K M _ _
-  rw [TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top K L M
-    (IntermediateField.adjoin_eq_top_of_algebra _ _
-      ((IsCyclotomicExtension.iff_adjoin_eq_top S L M).1 ‹_›).2)] at hsup
+  rw [adjoin_sup_fieldRange_eq_top S K L M] at hsup
   have : Normal K M := Normal.of_algEquiv (h := hsup) IntermediateField.topEquiv
   have : Algebra.IsSeparable L M := IsCyclotomicExtension.isSeparable S L M
   have : Algebra.IsSeparable K M := Algebra.IsSeparable.trans K L M

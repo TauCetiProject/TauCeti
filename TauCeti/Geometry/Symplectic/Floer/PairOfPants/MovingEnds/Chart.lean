@@ -17,19 +17,29 @@ nonzero scales `a i`, and an output end at `∞`. In real coordinates its ends a
 output end. This file records how these charts sit relative to the centers and to the truncation
 `Σ_T` (`TauCeti.ThricePuncturedSphere.puncturedSphereTruncation`).
 
+Both kinds of chart are the positive end chart `φ'_q` of a puncture `q` of the pair of pants,
+followed by an affine map `A(w) = c + a w` of the domain: `q = 0` with `A(w) = c i + a i w` for the
+input end `i` (`TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine`), and `q = ∞` with `A = id` for the
+output end. Far enough out, the end read through `A` avoids any given finite set of points
+(`TauCeti.Floer.exists_forall_realChart_add_mul_positiveEndChart_notMem`), such as the centers of
+the other ends and the bubbling points of a limit of Floer solutions.
+
 ## Main results
 
 In the namespace `TauCeti.Floer`:
 
 * `subset_preimage_puncturedSphereTruncation_union`: the sphere is covered by `Σ_T` and the images
   of the bands `(T, ∞) × [0, 1)` of its ends.
+* `exists_forall_realChart_add_mul_positiveEndChart_notMem`: an end read through an affine map
+  avoids a finite set of points beyond some height.
 -/
 
 public section
 
 open Set Function Real TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
-open TauCeti.Complex (realChart realChart_apply)
+open TauCeti.Complex (realChart realChart_apply realChart_sub_div_realChart_add_mul)
 
 namespace TauCeti.Floer
 
@@ -76,5 +86,22 @@ theorem subset_preimage_puncturedSphereTruncation_union (ha : ∀ i, a i ≠ 0) 
       exact (lt_fst_positiveEndCoord_inf_iff hw0).2 hout
     · rw [endCenter_inf]
       exact norm_pos_iff.1 (lt_of_le_of_lt (by positivity) hout)
+
+/-! ### Ends read through affine maps far out -/
+
+/-- **Far out, an end read through an affine map avoids a finite set.** For `a ≠ 0` and a finite
+set `P` of points, there is a height `b` such that the part `s > b` of the end of `q`, read through
+`A(w) = c + a w`, avoids `P`. -/
+theorem exists_forall_realChart_add_mul_positiveEndChart_notMem (q : Puncture) {c a : ℂ}
+    (ha : a ≠ 0) {P : Set (ℝ × ℝ)} (hP : P.Finite) :
+    ∃ b : ℝ, ∀ ζ : ℝ × ℝ, b < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∉ P := by
+  -- A point `A(φ'_q(ζ))` of `P` has longitudinal coordinate `ζ.1` equal to the positive
+  -- longitudinal coordinate of `A⁻¹` of that point, so a bound on these coordinates works.
+  obtain ⟨b, hb⟩ :=
+    (hP.image fun p ↦ (positiveEndCoord q (realChart (fun w ↦ (w - c) / a) p)).1).bddAbove
+  refine ⟨b, fun ζ hζ hζP ↦ ?_⟩
+  have h := hb (mem_image_of_mem _ hζP)
+  rw [realChart_sub_div_realChart_add_mul ha, fst_positiveEndCoord_positiveEndChart] at h
+  linarith
 
 end TauCeti.Floer

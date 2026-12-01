@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 import Mathlib.Algebra.Category.ModuleCat.Ulift
@@ -13,6 +14,7 @@ import Mathlib.Algebra.Homology.Additive
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
 import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
+import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
 /-!
@@ -156,6 +158,19 @@ theorem gradedCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
     ((gradedCochainComplex ℳ dM hdeg hsq).d p q).hom x = 0 ↔
       dM (gradedCochainComplexXEquiv p x) = 0 := by
   rw [gradedCochainComplex_d_eq_iff hpq, map_zero, Submodule.coe_zero]
+
+/-- A term `x` of degree `q` of `gradedCochainComplex` is a boundary as soon as its element of `M`
+is `dM v` for some `v : M`, homogeneous or not: when `ℳ` is a decomposition, the component of `v`
+of degree `p` is then a preimage. -/
+theorem mem_range_gradedCochainComplex_d_of_eq [DirectSum.Decomposition ℳ] {p q : ℤ}
+    (hpq : p + 1 = q) (x : (gradedCochainComplex ℳ dM hdeg hsq).X q) {v : M}
+    (hv : dM v = gradedCochainComplexXEquiv q x) :
+    x ∈ LinearMap.range ((gradedCochainComplex ℳ dM hdeg hsq).d p q).hom := by
+  subst hpq
+  refine ⟨(gradedCochainComplexXEquiv p).symm ⟨_, SetLike.coe_mem (DirectSum.decompose ℳ v p)⟩,
+    (gradedCochainComplexXEquiv (p + 1)).injective (Subtype.ext ?_)⟩
+  rw [gradedCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply, hdeg.map_decompose, hv,
+    DirectSum.decompose_of_mem_same _ (SetLike.coe_mem _)]
 
 section Hom
 

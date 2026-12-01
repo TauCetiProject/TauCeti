@@ -28,10 +28,15 @@ all of which a construction transporting a group of matrices along a change of s
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
   invertible matrix comes from the source exactly when its entries and those of its inverse lie in
-  the range of `f`.
+  the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is the case of the
+  inclusion of a subring, and `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares
+  the subrings on the two sides of a ring hom.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
+* `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
+  undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
   units congruent to `1` modulo `I`.
 * `Matrix.GeneralLinearGroup.map_upperRightHom`: change of scalars sends the unipotent matrix
@@ -89,6 +94,22 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
     · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
         Units.inv_mul]
 
+/-- **Which invertible matrices come from a subring** `s`: those whose entries, and whose
+inverse's entries, all lie in `s`. -/
+theorem mem_range_map_subtype_iff (s : Subring S) {g : GL n S} :
+    g ∈ (Matrix.GeneralLinearGroup.map (n := n) s.subtype).range ↔
+      (∀ i j, (g : Matrix n n S) i j ∈ s) ∧ ∀ i j, (↑g⁻¹ : Matrix n n S) i j ∈ s := by
+  rw [mem_range_map_iff_of_injective s.subtype_injective, Subring.range_subtype]
+
+/-- **Change of scalars matches invertible matrices from two subrings** `r ⊆ R` and `s ⊆ S` when
+`f : R →+* S` carries exactly the elements of `r` into `s`, for instance when `r` is the preimage
+of `s`: then `map f g` comes from `s` exactly when `g` comes from `r`. -/
+theorem map_mem_range_map_subtype_iff {f : R →+* S} {r : Subring R} {s : Subring S}
+    (h : ∀ x, f x ∈ s ↔ x ∈ r) {g : GL n R} :
+    Matrix.GeneralLinearGroup.map f g ∈ (Matrix.GeneralLinearGroup.map (n := n) s.subtype).range ↔
+      g ∈ (Matrix.GeneralLinearGroup.map (n := n) r.subtype).range := by
+  simp only [mem_range_map_subtype_iff, ← map_inv, Matrix.GeneralLinearGroup.map_apply, h]
+
 /-- Change of scalars commutes with negation. Together with Mathlib's `map_one`, `map_mul` and
 `map_inv`, this lets subgroup constructions involving `-1`, such as `Subgroup.adjoinNegOne`, be
 transported along `Matrix.GeneralLinearGroup.map f`. -/
@@ -97,6 +118,13 @@ protected theorem map_neg (f : R →+* S) (g : GL n R) :
     Matrix.GeneralLinearGroup.map f (-g) = -Matrix.GeneralLinearGroup.map f g := by
   ext i j
   simp [Matrix.GeneralLinearGroup.map_apply]
+
+/-- After change of scalars along `f`, multiplying a vector by `g` and then by `g⁻¹` returns it;
+this is Mathlib's `coe_map_inv_mul_map` for vectors. Not a simp lemma: `simp` already proves it
+with `Matrix.mulVec_mulVec` and `coe_map_inv_mul_map`. -/
+theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S) :
+    g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
+  rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
 
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/
@@ -107,6 +135,13 @@ theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
   refine forall₂_congr fun i j ↦ ?_
   rw [Matrix.GeneralLinearGroup.map_apply, Matrix.GeneralLinearGroup.coe_one, ← Ideal.Quotient.eq,
     Matrix.one_apply, Matrix.one_apply, apply_ite (Ideal.Quotient.mk I), map_one, map_zero]
+
+/-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
+`ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/
+theorem ker_map_quotientMk_mono {I J : Ideal R} (h : I ≤ J) :
+    (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ≤
+      (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk J)).ker := fun _ hg ↦
+  (mem_ker_map_quotientMk_iff J).2 fun i j ↦ h ((mem_ker_map_quotientMk_iff I).1 hg i j)
 
 /-- **The determinants of the principal level are the units congruent to `1`**: for a nonempty
 finite index type `n`, the image under `det` of `ker(GL_n(R) → GL_n(R ⧸ I))` is
@@ -175,6 +210,14 @@ ordered ring. -/
 theorem det_coe_mapGL_pos [PartialOrder S] [IsStrictOrderedRing S] (g : SpecialLinearGroup n R) :
     0 < ((mapGL S g : GL n S) : Matrix n n S).det := by
   rw [det_coe_mapGL]
+  exact one_pos
+
+/-- The image of an element of `SL(n, R)` in `GL n S` has positive determinant as a unit, when `S`
+is an ordered ring. This is the form `0 < g.det.val` taken as a hypothesis by Mathlib's
+`UpperHalfPlane.coe_smul_of_det_pos`. -/
+theorem val_det_mapGL_pos [PartialOrder S] [IsStrictOrderedRing S] (g : SpecialLinearGroup n R) :
+    0 < ((mapGL S g : GL n S).det : S) := by
+  rw [det_mapGL, Units.val_one]
   exact one_pos
 
 section Int

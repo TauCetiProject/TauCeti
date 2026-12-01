@@ -44,6 +44,8 @@ Fourier transform of a Schwartz function lies in every `L^q` for any normed comp
   `BesselPotentialSpace.toDistr_toLpₗᵢ_zero_symm_apply`: the identification `H^{0,p} = Lᵖ`.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_zero`: on `H^{0,p}` the inclusion is isometric for
   the `Lᵖ` norm.
+* `SchwartzMap.norm_toBesselPotentialSpaceCLM_of_subsingleton`: on a point every `H^{s,p}` norm
+  of `u` is `‖u 0‖` times a power of the measure of the point.
 * `SchwartzMap.eLpNorm_le_of_toBesselPotentialSpaceCLM_eq`: the `Lᵖ` bound of an operator on
   `H^{0,p}` that sends one Schwartz function to another.
 * `BesselPotentialSpace.continuousLinearMap_ext`: continuous linear maps out of `H^{s,p}`,
@@ -172,6 +174,20 @@ theorem toLp_toBesselPotentialSpaceCLM_zero (u : 𝓢(E, F)) :
 theorem norm_toBesselPotentialSpaceCLM_zero (u : 𝓢(E, F)) :
     ‖toBesselPotentialSpaceCLM 0 p u‖ = (eLpNorm u p volume).toReal := by
   rw [← BesselPotentialSpace.norm_toLp_eq, toLp_toBesselPotentialSpaceCLM_zero, norm_toLp]
+
+/-- On a point, the `H^{s,p}` norm of a Schwartz function `u` is `‖u 0‖` times the `1 / p`-th power
+of the measure of the point, whatever the order `s`: the Bessel potentials are the identity. -/
+theorem norm_toBesselPotentialSpaceCLM_of_subsingleton [Subsingleton E] (s : ℝ) (u : 𝓢(E, F)) :
+    ‖toBesselPotentialSpaceCLM s p u‖ =
+      ‖u 0‖ * ((volume : Measure E) Set.univ ^ (1 / p.toReal)).toReal := by
+  have hJ : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) = fun _ ↦ 1 := by
+    ext x
+    simp [Subsingleton.elim x 0]
+  have hu : (u : E → F) = fun _ ↦ u 0 := funext fun x ↦ by rw [Subsingleton.elim x 0]
+  rw [norm_toBesselPotentialSpaceCLM_eq_eLpNorm, hJ, fourierMultiplierCLM_const, one_smul,
+    ContinuousLinearMap.id_apply, hu,
+    eLpNorm_const _ (zero_lt_one.trans_le Fact.out).ne' (NeZero.ne volume), ENNReal.toReal_mul,
+    toReal_eNorm]
 
 /-- If a bounded operator `A` on `H^{0,p} = Lᵖ` sends the Schwartz function `u` to the Schwartz
 function `w`, then `‖w‖_{Lᵖ} ≤ ‖A‖ ‖u‖_{Lᵖ}`. -/
