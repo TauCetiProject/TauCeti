@@ -22,14 +22,16 @@ degree `i` and next degree `k`. Suppose that `K.X i` is finite, `K.X j` finitely
   of the fibre homology at `p`
   (`HomologicalComplex.rankAtStalk_homology_eq_finrank_fiber_homology_of_isLocallyConstant`);
 * its formation commutes with every base change: for every `R`-algebra `S`,
-  `S ⊗_R H_j(K) ≅ H_j(S ⊗_R K)` (`HomologicalComplex.nonempty_linearEquiv_tensor_homology`);
+  `S ⊗_R H_j(K) ≅ H_j(S ⊗_R K)`
+  (`HomologicalComplex.homologyBaseChange_bijective_of_isLocallyConstant`);
 * so does the homology in the previous degree `i`, when `K.X j` is flat:
-  `S ⊗_R H_i(K) ≅ H_i(S ⊗_R K)` (`HomologicalComplex.nonempty_linearEquiv_tensor_homology_prev`);
+  `S ⊗_R H_i(K) ≅ H_i(S ⊗_R K)`
+  (`HomologicalComplex.homologyBaseChange_bijective_prev_of_isLocallyConstant`);
   if moreover `K.X i` is flat and the differential into degree `i` is zero, `H_i(K)` is flat
   (`HomologicalComplex.flat_homology_prev_of_isLocallyConstant`).
 
 The last two hold whenever the cokernel `K.X j ⧸ range d` of the differential into degree `j` is
-flat (`HomologicalComplex.nonempty_linearEquiv_tensor_homology_prev_of_flat_quotient`,
+flat (`HomologicalComplex.homologyBaseChange_bijective_of_flat_quotient`,
 `HomologicalComplex.flat_homology_prev_of_flat_quotient` in
 `TauCeti.Algebra.Homology.ModuleCat.FlatQuotient`), with no hypothesis on `R`.
 
@@ -39,8 +41,8 @@ complex in `ModuleCat R`, whose base change is taken with `ModuleCat.extendScala
 finite projective complex computing the cohomology of every base change of a flat family of
 coherent sheaves (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`).
 The homology of `K` and of `S ⊗_R K` is identified with kernels modulo images by
-`HomologicalComplex.nonempty_linearEquiv_homology` and
-`HomologicalComplex.nonempty_linearEquiv_homology_extendScalars`.
+`HomologicalComplex.homologyLinearEquiv` and
+`HomologicalComplex.homologyExtendScalarsLinearEquiv`.
 
 ## References
 
@@ -83,7 +85,7 @@ lemma isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant :
 constant dimension, then the homology of `K` in degree `j` is a finite `R`-module. -/
 theorem finite_homology_of_isLocallyConstant [Module.Finite R (K.X j)] [Module.Finite R (K.X k)]
     [Module.Projective R (K.X k)] : Module.Finite R (K.homology j) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi hk
+  let e := K.homologyLinearEquiv hi hk
   have := LinearMap.finite_homology_of_isLocallyConstant_finrank_fiber_homology
     K.hom_d_comp_hom_d
     (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h)
@@ -96,7 +98,7 @@ is a projective `R`-module. -/
 theorem projective_homology_of_isLocallyConstant [Module.Finite R (K.X i)]
     [Module.FinitePresentation R (K.X j)] [Module.Finite R (K.X k)]
     [Module.Projective R (K.X k)] : Module.Projective R (K.homology j) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi hk
+  let e := K.homologyLinearEquiv hi hk
   have := LinearMap.projective_homology_of_isLocallyConstant_finrank_fiber_homology
     K.hom_d_comp_hom_d
     (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h)
@@ -104,18 +106,16 @@ theorem projective_homology_of_isLocallyConstant [Module.Finite R (K.X i)]
 
 /-- **Grauert's theorem: homology commutes with base change.** Over a reduced ring, if `K.X j` is
 finite and `K.X k` finite projective, and the homology of the fibres `κ(p) ⊗_R K` in degree `j`
-has locally constant dimension, then for every `R`-algebra `S` the homology of `S ⊗_R K` in
-degree `j` is `S ⊗_R H_j(K)`. -/
-theorem nonempty_linearEquiv_tensor_homology [Module.Finite R (K.X j)] [Module.Finite R (K.X k)]
+has locally constant dimension, then for every `R`-algebra `S` the canonical comparison
+`S ⊗_R H_j(K) → H_j(S ⊗_R K)` is bijective. -/
+theorem homologyBaseChange_bijective_of_isLocallyConstant
+    [Module.Finite R (K.X j)] [Module.Finite R (K.X k)]
     [Module.Projective R (K.X k)] (S : Type u) [CommRing S] [Algebra R S] :
-    Nonempty (S ⊗[R] K.homology j ≃ₗ[S]
-      (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K).homology j) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi hk
-  obtain ⟨e'⟩ := K.nonempty_linearEquiv_homology_extendScalars S hi hk
-  exact ⟨LinearEquiv.baseChange R S _ _ e ≪≫ₗ LinearEquiv.ofBijective _
+    Function.Bijective (K.homologyBaseChange hi hk S) :=
+  (K.homologyBaseChange_bijective_iff hi hk S).2
     (LinearMap.homologyBaseChange_bijective_of_isLocallyConstant_finrank_fiber_homology S
       K.hom_d_comp_hom_d
-      (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h)) ≪≫ₗ e'.symm⟩
+      (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h))
 
 /-- **Grauert's theorem: the rank of homology.** Over a reduced ring, if `K.X j` is finite and
 `K.X k` finite projective, and the homology of the fibres `κ(p) ⊗_R K` in degree `j` has locally
@@ -127,7 +127,7 @@ theorem rankAtStalk_homology_eq_finrank_fiber_homology_of_isLocallyConstant
     rankAtStalk (K.homology j) p = finrank p.asIdeal.ResidueField
       ((((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
         c).obj K).homology j) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi hk
+  let e := K.homologyLinearEquiv hi hk
   rw [rankAtStalk_eq_of_equiv e, K.finrank_homology_extendScalars_eq hi hk p]
   exact LinearMap.rankAtStalk_homology_eq_finrank_fiber_homology K.hom_d_comp_hom_d
     (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h) p
@@ -135,19 +135,18 @@ theorem rankAtStalk_homology_eq_finrank_fiber_homology_of_isLocallyConstant
 /-- **Grauert's theorem: the previous homology commutes with base change.** Over a reduced ring,
 if `K.X j` is finite and `K.X k` finite projective, and the homology of the fibres `κ(p) ⊗_R K` in
 degree `j` has locally constant dimension and `K.X j` is flat, then for every `R`-algebra `S` the
-homology of `S ⊗_R K` in the degree `i` before `j` is `S ⊗_R H_i(K)`. No finiteness is needed in
-degree `i` or below. -/
-theorem nonempty_linearEquiv_tensor_homology_prev {i' : ι} (hi' : c.prev i = i')
+canonical comparison `S ⊗_R H_i(K) → H_i(S ⊗_R K)` in the degree `i` before `j` is bijective.
+No finiteness is needed in degree `i` or below. -/
+theorem homologyBaseChange_bijective_prev_of_isLocallyConstant {i' : ι} (hi' : c.prev i = i')
     (hij : c.next i = j) [Module.Finite R (K.X j)] [Module.Flat R (K.X j)]
     [Module.Finite R (K.X k)] [Module.Projective R (K.X k)]
     (S : Type u) [CommRing S] [Algebra R S] :
-    Nonempty (S ⊗[R] K.homology i ≃ₗ[S]
-      (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K).homology i) := by
+    Function.Bijective (K.homologyBaseChange hi' hij S) := by
   -- The cokernel of `K.X i → K.X j` is flat by the algebraic Grauert theorem.
   have := LinearMap.flat_quotient_range_of_isLocallyConstant_finrank_fiber_homology
     K.hom_d_comp_hom_d
     (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h)
-  exact K.nonempty_linearEquiv_tensor_homology_prev_of_flat_quotient hi' hij S
+  exact K.homologyBaseChange_bijective_of_flat_quotient hi' hij S
 
 /-- **Grauert's theorem: the previous homology is flat when it is a kernel.** Over a reduced ring,
 if `K.X j` is finite and `K.X k` finite projective, and the homology of the fibres `κ(p) ⊗_R K` in
