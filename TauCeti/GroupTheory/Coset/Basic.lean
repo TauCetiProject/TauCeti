@@ -528,9 +528,9 @@ theorem iUnion_out_smul_subgroupOf_eq (hKH : K ≤ H) :
   refine (iUnion_out_smul_eq (G := H) (V := (K : Set G))
     fun h hh ↦ smul_coe_set (Subgroup.mem_subgroupOf.mp hh)).trans ?_
   refine Set.Subset.antisymm (Set.iUnion_subset fun h ↦ ?_) fun x hx ↦
-    Set.mem_iUnion.mpr ⟨⟨x, hx⟩, 1, K.one_mem, mul_one x⟩
+    Set.mem_iUnion.mpr ⟨⟨x, hx⟩, 1, K.one_mem, by simp [Subgroup.smul_def]⟩
   rintro _ ⟨k, hk, rfl⟩
-  exact H.mul_mem h.property (hKH hk)
+  simpa [Subgroup.smul_def] using H.mul_mem h.property (hKH hk)
 
 /-- For subgroups `K ≤ H`, the left cosets `q.out • K` of `K` for distinct
 `q : H ⧸ K.subgroupOf H` are disjoint. -/
