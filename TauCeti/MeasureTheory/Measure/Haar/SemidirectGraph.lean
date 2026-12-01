@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Topology.Algebra.Group.SemidirectGraph
 
 /-!
-# Bi-invariant Haar measures on semidirect graph subgroups
+# Haar measures on semidirect graph subgroups
 
 Given topological groups `G` and `H`, a continuous group homomorphism `ι : H →* G`, and a subgroup
 `U : Subgroup G` normalized by the image of `ι`, pushing a product measure `μU.prod μH` forward
@@ -22,9 +22,10 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
   `μU` or `μH`;
 * a left-invariant measure when `μU` and `μH` are left-invariant, `μU` is s-finite, and the skewed
   left action is measurable (`TauCeti.isMulLeftInvariant_map_semidirectGraphHomeomorph`);
-* a Haar measure when `μU` and `μH` are s-finite Haar measures
+* a (left) Haar measure when `μU` and `μH` are s-finite Haar measures
   (`TauCeti.isHaarMeasure_map_semidirectGraphHomeomorph`; s-finiteness of `μH` is required because
-  `μU.prod μH` is zero by definition when `μH` is not s-finite).
+  `μU.prod μH` is zero by definition when `μH` is not s-finite). Bi-invariance follows when the
+  additional hypotheses of `TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph` hold.
 
 Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*`) are
 provided via `@[to_additive]`.
