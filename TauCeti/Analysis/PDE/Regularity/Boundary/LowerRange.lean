@@ -313,8 +313,8 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph
           filter_upwards [W1p.gradient_sub_ae (u₁ : W1p volume Ω p) u₂] with x hx
           rw [Submodule.coe_sub, hx, Pi.sub_apply, map_sub]
       _ = 0 := by
-          rw [integral_sub (hell'.integrable_matrixBilinearForm_gradient_of_holderConjugate ha _ _)
-            (hell'.integrable_matrixBilinearForm_gradient_of_holderConjugate ha _ _), h₁, h₂,
+          rw [integral_sub (hell'.integrable_matrixBilinearForm_gradient ha _ _)
+            (hell'.integrable_matrixBilinearForm_gradient ha _ _), h₁, h₂,
             sub_self]
       _ = _ := by simp
   -- Its gradient vanishes, and then so does its value, by the Poincaré inequality.
