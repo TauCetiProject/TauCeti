@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.UnitaryLift
 public import TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Anticanonical
 public import TauCeti.Topology.VectorBundle.SpinStructure.HalfSpinorSplitting
 import TauCeti.Topology.FiberBundle.Prod
-import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!
@@ -387,8 +386,9 @@ When `u` lies on the canonical line, `u₀` does not depend on the unitary frame
 and the components of the splitting are continuous on total spaces
 (`TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorEquivProd`,
 `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorEquivProd`); for any other `u`
-the section `u₀` is read in a chosen frame. Only these forward components are shown continuous; no
-bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` is constructed. -/
+the section `u₀` is read in a chosen frame. The bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` they assemble
+into, with continuous inverse, is
+`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorProdHomeomorph`. -/
 def canonicalHalfSpinorEquivProd (x : X) :
     (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 x ≃L[ℂ]
       ℂ × DetBundle ℂ G Jc.Fiber x :=
@@ -521,10 +521,9 @@ def canonicalHalfSpinorProdHomeomorph :
         ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) ≃ₜ
       TotalSpace (ℂ × ℂ) (Trivial X ℂ ×ᵇ DetBundle ℂ G Jc.Fiber) :=
   bundleHomeomorph (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀) <|
-    FiberBundle.Prod.continuous_iff.2
-      ⟨(Trivial.isInducing_toProd X ℂ).continuous_iff.2 <| (FiberBundle.continuous_proj _ _).prodMk
-          (continuous_fst_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu),
-        continuous_snd_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu⟩
+    FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨FiberBundle.continuous_proj _ _,
+      continuous_fst_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu,
+      continuous_snd_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu⟩
 
 /-- The bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` is the fibrewise splitting `W⁺_x ≃ ℂ × K⁻¹_x`. -/
 @[simp]
@@ -559,16 +558,12 @@ theorem continuous_totalSpaceMk_iff_canonicalHalfSpinorEquivProd
         (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x (ψ x)).1) ∧
         Continuous (fun x ↦ TotalSpace.mk' ℂ x
           (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x
-            (ψ x)).2) := by
-  -- Read `ψ` through the bundle isomorphism, whose two components are the two sections.
-  have h : ⇑(canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀
-      hJV hu) ∘ (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (ψ x)) =
-        fun x ↦ ⟨x,
-          canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x (ψ x)⟩ :=
-    funext fun x ↦ canonicalHalfSpinorProdHomeomorph_apply hJc hrank hω hu₀ hJV hu _
-  rw [← (canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV
-    hu).comp_continuous_iff, h, FiberBundle.Prod.continuous_iff]
-  exact and_congr Trivial.continuous_section_iff Iff.rfl
+            (ψ x)).2) :=
+  (continuous_totalSpaceMk_iff_bundleHomeomorph _
+    ((canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV
+      hu).continuous.congr
+        (canonicalHalfSpinorProdHomeomorph_apply hJc hrank hω hu₀ hJV hu))).trans <|
+    FiberBundle.Prod.continuous_trivial_prod_iff.trans (and_iff_right continuous_id)
 
 include hJV hu in
 /-- **Continuous components give a continuous positive spinor field**: a continuous function `a`
@@ -581,9 +576,9 @@ theorem continuous_canonicalHalfSpinorEquivProd_symm {a : X → ℂ}
     Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x
       ((canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x).symm
         (a x, β x)) :=
-  ((canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV
-    hu).symm.continuous.comp
-      (FiberBundle.Prod.continuous_iff.2 ⟨Trivial.continuous_section_iff.2 ha, hβ⟩)).congr
-    fun x ↦ canonicalHalfSpinorProdHomeomorph_symm_apply hJc hrank hω hu₀ hJV hu ⟨x, (a x, β x)⟩
+  continuous_totalSpaceMk_bundle_symm _
+    ((canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV
+      hu).continuous.congr (canonicalHalfSpinorProdHomeomorph_apply hJc hrank hω hu₀ hJV hu))
+    (FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨continuous_id, ha, hβ⟩)
 
 end TauCeti.OrthonormalFrameBundle
