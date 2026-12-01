@@ -67,6 +67,17 @@ theorem padicPhi_pow_left (k : ℕ) : (padicPhi p ^ k).left = 1 := by
 theorem coe_padicPhi_pow_right (k : ℕ) : ((padicPhi p ^ k).right : ℚ_[p]) = (p : ℚ_[p]) ^ k := by
   simp [padicPhi, ← map_pow]
 
+/-- `φ^m` has no translation part, for every integer `m`. -/
+@[simp]
+theorem padicPhi_zpow_left (m : ℤ) : (padicPhi p ^ m).left = 1 := by
+  simp [padicPhi, ← map_zpow]
+
+/-- `φ^m` is the dilation by `p^m`, for every integer `m`. -/
+@[simp]
+theorem coe_padicPhi_zpow_right (m : ℤ) :
+    ((padicPhi p ^ m).right : ℚ_[p]) = (p : ℚ_[p]) ^ m := by
+  simp [padicPhi, ← map_zpow]
+
 /-- `φ^k` acts on `ℚ_p` by `x ↦ p^k x`. -/
 @[simp]
 theorem padicPhi_pow_smul (k : ℕ) (x : ℚ_[p]) : padicPhi p ^ k • x = (p : ℚ_[p]) ^ k * x := by
