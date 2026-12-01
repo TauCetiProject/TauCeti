@@ -299,10 +299,14 @@ theorem mem_localCone_prod_iff
     obtain ⟨h₁, h₂⟩ := (hiso ξ).1 hξ
     have hξ : dinl (dfst ξ) + dinr (dsnd ξ) = ξ := by
       simp [dinl, dfst, dinr, dsnd]
+    -- `hv` and `hw` evaluate `l` on the images of the two factors.
+    have hv' : l (dinl (dfst ξ)) = _ := hv _ h₁
+    have hw' : l (dinr (dsnd ξ)) = _ := hw _ h₂
+    -- `l` is typed on `E × E₂` and `ξ` on the Lie algebra, so `rw [map_add]` fails its motive
+    -- check; the additivity step is stated by unification instead.
     have hsplit : l ξ = l (dinl (dfst ξ)) + l (dinr (dsnd ξ)) :=
       (congrArg l hξ).symm.trans (map_add l _ _)
-    exact hsplit.trans ((congrArg₂ (· + ·) (hv _ h₁) (hw _ h₂)).trans
-      ((add_div _ _ _).symm.trans (congrArg (· / 2) (hH ξ v w).symm)))
+    rw [hsplit, hv', hw', hH, add_div]
 
 end Prod
 
