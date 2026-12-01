@@ -220,10 +220,10 @@ theorem norm_eval_newtonPolynomial_le {M : ℕ → K} {V R : ℝ} (hV : 0 ≤ V)
     hw).trans_eq ?_
   rw [mul_pow, mul_assoc]
 
-/-- **The Newton polynomial is uniformly Lipschitz on a disc.** If `‖M k‖ ≤ V Rᵏ` and
-`‖M' k - M k‖ ≤ δ Rᵏ` for every `1 ≤ k ≤ m`, with `V ≥ 0` and `0 ≤ δ ≤ 1`, then on the closed
-disc of radius `R` the Newton polynomials of degree `m` of `M` and `M'` differ by at most
-`(m + 1) δ ((2V + 3) R)ᵐ`. -/
+/-- **Values of the Newton polynomial are Lipschitz on bounded sequences, uniformly on a disc.**
+If `‖M k‖ ≤ V Rᵏ` and `‖M' k - M k‖ ≤ δ Rᵏ` for every `1 ≤ k ≤ m`, with `V ≥ 0` and `0 ≤ δ ≤ 1`,
+then at every point `w` of the closed disc of radius `R` the values of the Newton polynomials of
+degree `m` of `M` and `M'` differ by at most `(m + 1) δ ((2V + 3) R)ᵐ`. -/
 theorem norm_eval_newtonPolynomial_sub_eval_newtonPolynomial_le {M M' : ℕ → K} {V R δ : ℝ}
     (hV : 0 ≤ V) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1) {m : ℕ}
     (hM : ∀ k ≠ 0, k ≤ m → ‖M k‖ ≤ V * R ^ k) (hM' : ∀ k ≠ 0, k ≤ m → ‖M' k - M k‖ ≤ δ * R ^ k)

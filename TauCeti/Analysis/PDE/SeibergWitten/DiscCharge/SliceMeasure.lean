@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Basic
 public import TauCeti.MeasureTheory.Measure.NewtonMoments
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -201,7 +202,8 @@ theorem integrable_posSliceMeasure {F : Type*} [NormedAddCommGroup F]
     (hf : IntegrableOn f (closedBall 0 R)) {h : ℂ → F} (hh : ContinuousOn h (closedBall 0 R)) :
     Integrable h (posSliceMeasure f R) :=
   have := isFiniteMeasure_posSliceMeasure hf
-  integrable_of_continuousOn_of_measure_compl_closedBall_eq_zero posSliceMeasure_compl_closedBall hh
+  integrable_of_continuousOn_of_measure_compl_eq_zero (isCompact_closedBall 0 R)
+    posSliceMeasure_compl_closedBall hh
 
 /-- A function continuous on the closed disc of radius `R` is integrable against the negative slice
 measure of a density integrable on that disc. -/
@@ -317,8 +319,8 @@ theorem norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le {F : Type*
   have := isFiniteMeasure_negSliceMeasure hf
   rw [← measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hf, mul_add]
   exact (norm_sub_le _ _).trans (add_le_add
-    (norm_integral_le_of_measure_compl_closedBall_eq_zero posSliceMeasure_compl_closedBall hC)
-    (norm_integral_le_of_measure_compl_closedBall_eq_zero negSliceMeasure_compl_closedBall hC))
+    (norm_integral_le_of_measure_compl_eq_zero posSliceMeasure_compl_closedBall hC)
+    (norm_integral_le_of_measure_compl_eq_zero negSliceMeasure_compl_closedBall hC))
 
 /-! ### Domination of the positive slice measure -/
 
@@ -370,7 +372,7 @@ theorem integral_posSliceMeasure_le_integral_posSliceMeasure_add
     simp [d]
   rw [← hmass]
   exact (Real.le_norm_self _).trans
-    (norm_integral_le_of_measure_compl_closedBall_eq_zero posSliceMeasure_compl_closedBall hbd)
+    (norm_integral_le_of_measure_compl_eq_zero posSliceMeasure_compl_closedBall hbd)
 
 /-! ### The compact moment lemma for slices -/
 

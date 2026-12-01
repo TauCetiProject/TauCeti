@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 
 /-!

@@ -13,7 +13,9 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Holder
 import TauCeti.Analysis.Polynomial.PrescribedPowerSums
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
@@ -83,10 +85,6 @@ plus `2 μ(ℂ) ((m + 1) δ ((2V + 3) R)ᵐ)²` (`TauCeti.integral_norm_eval_new
   bounded-Lipschitz distance.
 * `TauCeti.exists_forall_norm_integral_sub_sum_roots_le`: the same against a fixed continuous
   test function.
-* `TauCeti.integrable_of_continuousOn_of_measure_compl_closedBall_eq_zero`,
-  `TauCeti.norm_integral_le_of_measure_compl_closedBall_eq_zero`: functions continuous on the disc
-  are integrable against finite measures carried by it, and a bound on the disc bounds the
-  integral by the mass.
 * `TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le`: the compact
   moment lemma for measures with small tails outside the disc.
 * `TauCeti.norm_integral_pow_sub_le`: the moments of `σ` are bounded by `(μ(ℂ) + ν(ℂ)) Rᵏ`.
@@ -150,29 +148,6 @@ private lemma tendstoUniformlyOn_norm_eval_newtonPolynomial_sq {ι : Type*} {L :
     (Φ := fun M w => ‖(newtonPolynomial M m).eval w‖ ^ 2) ((continuous_norm.comp hΦ).pow 2)
     (isCompact_closedBall 0 B) hM
 
-/-- On the disc of radius `R`, the powers `wᵏ` are bounded by `Rᵏ`. -/
-theorem norm_pow_le_of_mem_closedBall {R : ℝ} {w : ℂ} (hw : w ∈ closedBall (0 : ℂ) R)
-    (k : ℕ) : ‖w ^ k‖ ≤ R ^ k := by
-  rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (mem_closedBall_zero_iff.1 hw) k
-
-/-- A function continuous on the closed disc of radius `R` is integrable against every finite
-measure carried by that disc. -/
-theorem integrable_of_continuousOn_of_measure_compl_closedBall_eq_zero {F : Type*}
-    [NormedAddCommGroup F] {μ : Measure ℂ} [IsFiniteMeasure μ] {R : ℝ}
-    (hμR : μ (closedBall 0 R)ᶜ = 0) {h : ℂ → F} (hh : ContinuousOn h (closedBall 0 R)) :
-    Integrable h μ := by
-  rw [← Measure.restrict_eq_self_of_ae_mem (s := closedBall 0 R) (mem_ae_iff.2 hμR)]
-  exact hh.integrableOn_compact (isCompact_closedBall 0 R)
-
-/-- A function bounded by `C` on the closed disc of radius `R` integrates against a finite
-measure `μ` carried by that disc to at most `C μ(ℂ)`. -/
-theorem norm_integral_le_of_measure_compl_closedBall_eq_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {μ : Measure ℂ} [IsFiniteMeasure μ] {R : ℝ}
-    (hμR : μ (closedBall 0 R)ᶜ = 0) {h : ℂ → F} {C : ℝ} (hC : ∀ w ∈ closedBall 0 R, ‖h w‖ ≤ C) :
-    ‖∫ w, h w ∂μ‖ ≤ C * μ.real univ :=
-  norm_integral_le_of_norm_le_const <|
-    (show ∀ᵐ w ∂μ, w ∈ closedBall (0 : ℂ) R from mem_ae_iff.2 hμR).mono hC
-
 /-- The moments of `σ = μ - ν`, for finite measures carried by the closed disc of radius `R`,
 satisfy `|∫ wᵏ dσ| ≤ (μ(ℂ) + ν(ℂ)) Rᵏ`. -/
 theorem norm_integral_pow_sub_le {μ ν : Measure ℂ} [IsFiniteMeasure μ]
@@ -180,7 +155,7 @@ theorem norm_integral_pow_sub_le {μ ν : Measure ℂ} [IsFiniteMeasure μ]
     (k : ℕ) : ‖∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂ν‖ ≤ (μ.real univ + ν.real univ) * R ^ k := by
   have hbound {ρ : Measure ℂ} [IsFiniteMeasure ρ] (hρ : ρ (closedBall 0 R)ᶜ = 0) :
       ‖∫ w, w ^ k ∂ρ‖ ≤ R ^ k * ρ.real univ :=
-    norm_integral_le_of_measure_compl_closedBall_eq_zero hρ fun _ hw =>
+    norm_integral_le_of_measure_compl_eq_zero hρ fun _ hw =>
       norm_pow_le_of_mem_closedBall hw k
   calc ‖∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂ν‖ ≤ ‖∫ w, w ^ k ∂μ‖ + ‖∫ w, w ^ k ∂ν‖ := norm_sub_le _ _
     _ ≤ R ^ k * μ.real univ + R ^ k * ν.real univ := add_le_add (hbound hμR) (hbound hνR)
@@ -272,8 +247,8 @@ private lemma measure_eq_of_integral_pow_eq_of_integral_norm_eval_newtonPolynomi
   have hroots₀ {ρ₀ : Measure ℂ} [IsFiniteMeasure ρ₀] (hρ₀B : ρ₀ (closedBall 0 B)ᶜ = 0)
       (hρ₀var : ∫ w, ‖P₀.eval w‖ ^ 2 ∂ρ₀ = 0) : ρ₀ (↑P₀.roots.toFinset)ᶜ = 0 := by
     exact MeasureTheory.measure_compl_roots_eq_zero_of_integral_norm_eval_sq_eq_zero hP₀
-      (integrable_of_continuousOn_of_measure_compl_closedBall_eq_zero hρ₀B hP₀cont.continuousOn)
-      hρ₀var
+      (integrable_of_continuousOn_of_measure_compl_eq_zero (isCompact_closedBall 0 B) hρ₀B
+        hP₀cont.continuousOn) hρ₀var
   exact Measure.ext_of_forall_lt_card_integral_pow_eq_of_support
     P₀.roots.toFinset (hroots₀ hρB hρvar) (hroots₀ hρ'B hρ'var) fun k hk => by
       rw [hρmom k (by omega), hρ'mom k (by omega)]
@@ -746,7 +721,7 @@ theorem integral_norm_eval_newtonPolynomial_sq_le {μ : Measure ℂ} [IsFiniteMe
   set E := (m + 1) * δ * ((2 * V + 3) * R) ^ m
   have hae : ∀ᵐ w ∂μ, w ∈ closedBall (0 : ℂ) R := mem_ae_iff.2 (by rwa [compl_def] at hμR)
   have hint : Integrable (fun w => ‖(newtonPolynomial M' m).eval w‖ ^ 2) μ :=
-    integrable_of_continuousOn_of_measure_compl_closedBall_eq_zero hμR
+    integrable_of_continuousOn_of_measure_compl_eq_zero (isCompact_closedBall 0 R) hμR
       ((newtonPolynomial M' m).continuous.norm.pow 2).continuousOn
   -- On the disc, `|P|² ≤ 2 |P'|² + 2 |P - P'|²` and `|P - P'| ≤ E`.
   have hpt : ∀ᵐ w ∂μ, ‖(newtonPolynomial M m).eval w‖ ^ 2 ≤
