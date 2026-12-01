@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
-import TauCeti.Algebra.Homology.Embedding.Restriction.Sequence
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Sequence
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 
@@ -23,8 +23,15 @@ differential on the lower band, the sum of the trajectory correspondences `F_CD 
 components `C` of the upper band to the components `D` of the lower one
 (`TauCeti.BottChainData.chainComplexOnShortComplex_δ_homologyπ`).
 
-For monotone cut values `a`, the first page of the critical-value spectral sequence has at `(p, q)`
-the homology of the band `Ioc (a q) (a (q + 1))`
+For monotone cut values `a`, let `G_i` be the stage of the components with value at most `a i`.
+For `i ≤ j ≤ k` the quotients `G_j/G_i` and `G_k/G_j` are the Bott complexes of the bands
+`Ioc (a i) (a j)` and `Ioc (a j) (a k)` (`TauCeti.BottChainData.filtrationCokernelIsoOfLE`), and the
+connecting map of the short exact sequence `G_j/G_i → G_k/G_i → G_k/G_j` is the connecting map of
+these two adjacent bands
+(`TauCeti.BottChainData.cokernelCompSequence_δ_comp_homologyMap_filtrationCokernelIsoOfLE_hom`).
+
+The first page of the critical-value spectral sequence has at `(p, q)` the homology of the band
+`Ioc (a q) (a (q + 1))`
 (`TauCeti.BottChainData.spectralSequenceFirstPageXIso`). This file shows that, under these
 identifications, the differential of the first page from `(p, q + 1)` to `(p + 2, q)` is the
 connecting map of the two adjacent bands `Ioc (a q) (a (q + 1))` and `Ioc (a (q + 1)) (a (q + 2))`
@@ -45,6 +52,8 @@ differential sends a chain of the upper band to the part of its Bott differentia
 
 ## Main results
 
+* `TauCeti.BottChainData.cokernelCompSequence_δ_comp_homologyMap_filtrationCokernelIsoOfLE_hom`:
+  the connecting maps of three stages are those of two adjacent bands.
 * `TauCeti.BottChainData.spectralSequence_first_page_d_eq_δ`: the first differential of the
   critical-value spectral sequence is the connecting map of adjacent bands.
 * `TauCeti.BottChainData.spectralSequence_first_page_d_homologyπ`: the first differential sends the
@@ -81,84 +90,105 @@ variable {R : Type*} [Ring R] {ι : Type*} {M : ι → Type*} [∀ C, AddCommGro
 
 variable {a : ℤ → ℝ} (ha : Monotone a)
 
-/-! ### Comparison of the graded pieces with the bands -/
+/-! ### The connecting maps of three stages -/
 
-/-- The stage `m` of the critical-value filtration, as an object of the functor of the filtration,
-is the regraded Bott complex of the components with value at most `a m`. -/
-private noncomputable abbrev stageIso (m : ℤ) :=
-  CochainComplex.filtrationFunctorObjIsoOfEqMk _
-    (B.monotone_filtration v hv hboundary hpushforward ha)
-    (B.filtrationι v hv hboundary hpushforward (a m))
-    (B.filtration_eq_mk v hv hboundary hpushforward a m)
-
-/-- Under `stageIso`, the transition maps of the functor of the filtration are the inclusions of
-sublevel complexes. -/
-@[reassoc]
-private theorem filtrationFunctor_map_comp_stageIso_hom (m : ℤ) :
+/-- The stage `a i` restricts to zero on the bands above `a i`. -/
+private theorem filtrationFunctor_map_comp_map_comp_stageIso_hom_comp_eq_zero {i j k : ℤ}
+    (hij : i ≤ j) (hjk : j ≤ k) :
     (CochainComplex.filtrationFunctor _ (B.monotone_filtration v hv hboundary hpushforward ha)).map
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : m = m) rfl)) ≫
-      (B.stageIso v hv hboundary hpushforward ha (m + 1)).hom =
-    (B.stageIso v hv hboundary hpushforward ha m).hom ≫
-      restrictionMap
-        (B.sublevelInclusion v hv hboundary hpushforward (ha.imp (Int.le_add_one le_rfl)))
-        ComplexShape.embeddingUpIntDownInt :=
-  CochainComplex.filtrationFunctor_map_comp_objIsoOfEqMk_hom _ _ _
-    (B.filtration_eq_mk v hv hboundary hpushforward a) m _
-    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward _)
-
-/-- The stage `q` of the filtration restricts to zero on the two bands above `a q`. -/
-private theorem filtrationFunctor_map_comp_stageIso_hom_comp_eq_zero (q : ℤ) :
-    (CochainComplex.filtrationFunctor _ (B.monotone_filtration v hv hboundary hpushforward ha)).map
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q = q) rfl)) ≫
+        (eIntHomOfLE hij) ≫
       (CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-          (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q + 1 = q + 1) rfl)) ≫
-      (B.stageIso v hv hboundary hpushforward ha (q + 1 + 1)).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward
-          ((ha.imp (Int.le_add_one le_rfl)).trans (ha.imp (Int.le_add_one le_rfl)))).g
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hjk) ≫
+      (B.stageIso v hv hboundary hpushforward ha k).hom ≫
+        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha (hij.trans hjk))).g
           ComplexShape.embeddingUpIntDownInt = 0 := by
-  simp only [B.filtrationFunctor_map_comp_stageIso_hom_assoc, ← restrictionMap_comp]
-  rw [B.sublevelInclusion_comp_bandSequence_g_eq_zero]
+  rw [B.filtrationFunctor_map_comp_stageIso_hom_assoc v hv hboundary hpushforward ha,
+    B.filtrationFunctor_map_comp_stageIso_hom_assoc v hv hboundary hpushforward ha,
+    ← restrictionMap_comp, ← restrictionMap_comp,
+    B.sublevelInclusion_comp_bandSequence_g_eq_zero v hv hboundary hpushforward (ha hij) (ha hjk)]
   simp [← ComplexShape.Embedding.restrictionFunctor_map]
 
-/-- The first square of the comparison of the sequence of graded pieces with the regraded sequence
-of adjacent bands. -/
-private theorem π_filtrationCokernelIso_hom_comp_adjacentBandSequence_f (q : ℤ) :
+/-- The first square of the comparison of the sequence of quotients of three stages with the
+sequence of two adjacent bands. -/
+private theorem π_filtrationCokernelIsoOfLE_hom_comp_adjacentBandSequence_f {i j k : ℤ}
+    (hij : i ≤ j) (hjk : j ≤ k) :
     cokernel.π ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-          (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q = q) rfl))) ≫
-      (B.filtrationCokernelIso v hv hboundary hpushforward ha q).hom ≫
-        restrictionMap (B.adjacentBandSequence v hv hboundary hpushforward
-          (ha.imp (Int.le_add_one le_rfl)) (ha.imp (Int.le_add_one le_rfl))).f
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) ≫
+      (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom ≫
+        restrictionMap (B.adjacentBandSequence v hv hboundary hpushforward (ha hij) (ha hjk)).f
           ComplexShape.embeddingUpIntDownInt =
     (CochainComplex.filtrationFunctor _ (B.monotone_filtration v hv hboundary hpushforward ha)).map
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q + 1 = q + 1) rfl)) ≫
-      (B.stageIso v hv hboundary hpushforward ha (q + 1 + 1)).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward
-          ((ha.imp (Int.le_add_one le_rfl)).trans (ha.imp (Int.le_add_one le_rfl)))).g
+        (eIntHomOfLE hjk) ≫
+      (B.stageIso v hv hboundary hpushforward ha k).hom ≫
+        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha (hij.trans hjk))).g
           ComplexShape.embeddingUpIntDownInt := by
-  simp only [π_filtrationCokernelIso_hom_assoc, ← restrictionMap_comp,
-    B.filtrationFunctor_map_comp_stageIso_hom_assoc]
-  rw [B.bandSequence_g_comp_adjacentBandSequence_f v hv hboundary hpushforward
-    (ha.imp (Int.le_add_one le_rfl)) (ha.imp (Int.le_add_one le_rfl))]
+  simp only [π_filtrationCokernelIsoOfLE_hom_assoc, ← restrictionMap_comp,
+    B.filtrationFunctor_map_comp_stageIso_hom_assoc v hv hboundary hpushforward ha]
+  rw [B.bandSequence_g_comp_adjacentBandSequence_f v hv hboundary hpushforward (ha hij) (ha hjk)]
 
-/-- The second square of the comparison of the sequence of graded pieces with the regraded
-sequence of adjacent bands. -/
-private theorem stageIso_hom_comp_adjacentBandSequence_g (q : ℤ) :
-    (B.stageIso v hv hboundary hpushforward ha (q + 1 + 1)).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward
-          ((ha.imp (Int.le_add_one le_rfl)).trans (ha.imp (Int.le_add_one le_rfl)))).g
+/-- The second square of the comparison of the sequence of quotients of three stages with the
+sequence of two adjacent bands. -/
+private theorem stageIso_hom_comp_adjacentBandSequence_g {i j k : ℤ} (hij : i ≤ j)
+    (hjk : j ≤ k) :
+    (B.stageIso v hv hboundary hpushforward ha k).hom ≫
+        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha (hij.trans hjk))).g
           ComplexShape.embeddingUpIntDownInt ≫
-        restrictionMap (B.adjacentBandSequence v hv hboundary hpushforward
-          (ha.imp (Int.le_add_one le_rfl)) (ha.imp (Int.le_add_one le_rfl))).g
+        restrictionMap (B.adjacentBandSequence v hv hboundary hpushforward (ha hij) (ha hjk)).g
           ComplexShape.embeddingUpIntDownInt =
     cokernel.π ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-          (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q + 1 = q + 1) rfl))) ≫
-      (B.filtrationCokernelIso v hv hboundary hpushforward ha (q + 1)).hom := by
-  simp only [π_filtrationCokernelIso_hom, ← restrictionMap_comp]
-  rw [B.bandSequence_g_comp_adjacentBandSequence_g v hv hboundary hpushforward
-    (ha.imp (Int.le_add_one le_rfl)) (ha.imp (Int.le_add_one le_rfl))]
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hjk)) ≫
+      (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hjk).hom := by
+  simp only [π_filtrationCokernelIsoOfLE_hom, ← restrictionMap_comp]
+  rw [B.bandSequence_g_comp_adjacentBandSequence_g v hv hboundary hpushforward (ha hij) (ha hjk)]
+
+/-- **The connecting maps of three stages are those of two adjacent bands.** For `i ≤ j ≤ k`,
+under the identifications of the quotients of stages with band complexes
+(`TauCeti.BottChainData.filtrationCokernelIsoOfLE`), the connecting map of the short exact
+sequence `G_j/G_i → G_k/G_i → G_k/G_j` of quotients of stages is the connecting map of the
+sequence of the two adjacent bands `Ioc (a i) (a j)` and `Ioc (a j) (a k)`
+(`TauCeti.BottChainData.adjacentBandSequence`), regraded along `n ↦ -n`. -/
+theorem cokernelCompSequence_δ_comp_homologyMap_filtrationCokernelIsoOfLE_hom {i j k : ℤ}
+    (hij : i ≤ j) (hjk : j ≤ k) (m m' : ℤ) (hm : m + 1 = m') :
+    (cokernelCompSequence_shortExact
+        ((CochainComplex.filtrationFunctor _
+          (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij))
+        ((CochainComplex.filtrationFunctor _
+          (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hjk))).δ
+          m m' hm ≫
+        homologyMap (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom m' =
+      homologyMap (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hjk).hom m ≫
+        ((B.adjacentBandSequence_shortExact v hv hboundary hpushforward (ha hij)
+          (ha hjk)).restriction ComplexShape.embeddingUpIntDownInt).δ m m' hm :=
+  HomologicalComplex.HomologySequence.δ_naturality
+    (S₁ := cokernelCompSequence
+      ((CochainComplex.filtrationFunctor _
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij))
+      ((CochainComplex.filtrationFunctor _
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hjk)))
+    (S₂ := (B.adjacentBandSequence v hv hboundary hpushforward (ha hij) (ha hjk)).map
+      (ComplexShape.embeddingUpIntDownInt.restrictionFunctor (ModuleCat R)))
+    { τ₁ := (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom
+      τ₂ := cokernel.desc _ ((B.stageIso v hv hboundary hpushforward ha k).hom ≫
+        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha (hij.trans hjk))).g
+          ComplexShape.embeddingUpIntDownInt)
+        ((Category.assoc _ _ _).trans
+          (B.filtrationFunctor_map_comp_map_comp_stageIso_hom_comp_eq_zero v hv hboundary
+            hpushforward ha hij hjk))
+      τ₃ := (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hjk).hom
+      comm₁₂ := by
+        apply coequalizer.hom_ext
+        simp only [cokernel.π_desc_assoc, Category.assoc, cokernel.π_desc, ShortComplex.map_f,
+          ComplexShape.Embedding.restrictionFunctor_map]
+        exact B.π_filtrationCokernelIsoOfLE_hom_comp_adjacentBandSequence_f v hv hboundary
+          hpushforward ha hij hjk
+      comm₂₃ := by
+        apply coequalizer.hom_ext
+        simp only [cokernel.π_desc_assoc, Category.assoc, Category.id_comp, ShortComplex.map_g,
+          ComplexShape.Embedding.restrictionFunctor_map]
+        exact B.stageIso_hom_comp_adjacentBandSequence_g v hv hboundary hpushforward ha hij hjk }
+    (cokernelCompSequence_shortExact _ _)
+    ((B.adjacentBandSequence_shortExact v hv hboundary hpushforward _ _).restriction _)
+    m m' hm
 
 /-! ### The first differential -/
 
@@ -181,44 +211,13 @@ theorem spectralSequence_first_page_d_eq_δ (p q k : ℤ) (hn : p + (q + 1) = -(
     (p, q + 1) (p + 2, q) (by simp) q (q + 1) (q + 1 + 1) rfl rfl rfl (p + (q + 1)) (p + 2 + q) rfl
     (by lia)
   -- the comparison of the sequence of graded pieces with the regraded sequence of adjacent bands
-  have hnat := HomologicalComplex.HomologySequence.δ_naturality
-    (S₁ := TauCeti.cokernelCompSequence
-      ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-          (TauCeti.eIntHomOfLE (show q ≤ q + 1 by lia)))
-      ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-          (TauCeti.eIntHomOfLE (show q + 1 ≤ q + 1 + 1 by lia))))
-    (S₂ := (B.adjacentBandSequence v hv hboundary hpushforward (ha.imp (Int.le_add_one le_rfl))
-      (ha.imp (Int.le_add_one le_rfl))).map
-        (ComplexShape.embeddingUpIntDownInt.restrictionFunctor (ModuleCat R)))
-    { τ₁ := (B.filtrationCokernelIso v hv hboundary hpushforward ha q).hom
-      τ₂ := cokernel.desc _ ((B.stageIso v hv hboundary hpushforward ha (q + 1 + 1)).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward
-          ((ha.imp (Int.le_add_one le_rfl)).trans (ha.imp (Int.le_add_one le_rfl)))).g
-          ComplexShape.embeddingUpIntDownInt)
-        ((Category.assoc _ _ _).trans
-          (B.filtrationFunctor_map_comp_stageIso_hom_comp_eq_zero v hv hboundary hpushforward ha q))
-      τ₃ := (B.filtrationCokernelIso v hv hboundary hpushforward ha (q + 1)).hom
-      comm₁₂ := by
-        apply coequalizer.hom_ext
-        simp only [Category.assoc, cokernel.π_desc_assoc, cokernel.π_desc, ShortComplex.map_f,
-          ComplexShape.Embedding.restrictionFunctor_map]
-        exact B.π_filtrationCokernelIso_hom_comp_adjacentBandSequence_f v hv hboundary hpushforward
-          ha q
-      comm₂₃ := by
-        apply coequalizer.hom_ext
-        simp only [Category.assoc, cokernel.π_desc_assoc, Category.id_comp, ShortComplex.map_g,
-          ComplexShape.Embedding.restrictionFunctor_map]
-        exact B.stageIso_hom_comp_adjacentBandSequence_g v hv hboundary hpushforward ha q }
-    (TauCeti.cokernelCompSequence_shortExact _ _)
-    ((B.adjacentBandSequence_shortExact v hv hboundary hpushforward _ _).restriction _)
-    (p + (q + 1)) (p + 2 + q) (by simp; lia)
+  have hnat := B.cokernelCompSequence_δ_comp_homologyMap_filtrationCokernelIsoOfLE_hom v hv
+    hboundary hpushforward ha (show q ≤ q + 1 by lia) (show q + 1 ≤ q + 1 + 1 by lia)
+    (p + (q + 1)) (p + 2 + q) (by lia)
   rw [spectralSequenceFirstPageXIso_def, spectralSequenceFirstPageXIso_def]
   simp only [Iso.trans_inv, Iso.trans_hom, Category.assoc, Functor.mapIso_inv, Functor.mapIso_hom]
   rw [hd]
   simp only [Category.assoc, Iso.inv_hom_id_assoc, homologyFunctor_map]
-  dsimp only at hnat
   rw [reassoc_of% hnat, ← homologyMap_comp_assoc, Iso.inv_hom_id, homologyMap_id,
     Category.id_comp]
   exact (Iso.inv_comp_eq _).2 ((B.adjacentBandSequence_shortExact v hv hboundary hpushforward _ _
@@ -257,6 +256,21 @@ theorem spectralSequence_first_page_d_homologyπ (p q k : ℤ) (hn : p + (q + 1)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
   rw [h]
   exact B.chainComplexOnShortComplex_δ_homologyπ _ _ _ _ _ _ _ _ _ _ k z z' hz'
+
+include hboundary hpushforward in
+/-- The part on a band `t` of the Bott differential of a chain of total degree `k + 1` is a chain
+of total degree `k` on the band. -/
+theorem restrictProj_differential_mem_totalDegree (t : Set ℝ) [t.OrdConnected]
+    [DecidablePred (· ∈ t)] {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.totalDegree S (k + 1)) :
+    restrictProj R (fun C ↦ v C ∈ t) (B.differential x) ∈
+      (B.restrict (fun C ↦ v C ∈ t)
+        (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv t)).totalDegree
+          (restrictGrading (fun C ↦ v C ∈ t) S) k := by
+  have hdx := B.differential_mem_totalDegree hboundary hpushforward hx
+  refine (mem_totalDegree_iff _ _).2 fun C ↦ restrictProj_apply_mem_restrictGrading
+    (q := fun _ ↦ True) _ ?_ fun _ _ ↦ trivial
+  rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
+  simpa using (mem_totalDegree_iff _ _).1 hdx C
 
 /-! ### Bott data with zero boundary -/
 
@@ -323,13 +337,9 @@ private theorem spectralSequenceFirstPageXIsoX_hom_page_two_d_aux (p q k : ℤ)
   -- the part of the Bott differential of `x` on the lower band, as a chain of the lower band
   obtain ⟨y, hy⟩ : ∃ y : (B.complexOn v hv hboundary hpushforward (Ioc (a q) (a (q + 1)))).X k,
       y.val =
-      restrictProj R (fun C ↦ v C ∈ Ioc (a q) (a (q + 1))) (B.differential x.val) := by
-    have hx := B.differential_mem_totalDegree hboundary hpushforward
-      (B.restrict_totalDegree_le_totalDegree _ _ (k + 1) x.property)
-    refine ⟨⟨_, (mem_totalDegree_iff _ _).2 fun C ↦ restrictProj_apply_mem_restrictGrading
-      (q := fun _ ↦ True) _ ?_ fun _ _ ↦ trivial⟩, rfl⟩
-    rw [restrictGrading_of_pos (p := fun _ ↦ True) _ trivial]
-    simpa using (mem_totalDegree_iff _ _).1 hx C
+      restrictProj R (fun C ↦ v C ∈ Ioc (a q) (a (q + 1))) (B.differential x.val) :=
+    ⟨⟨_, B.restrictProj_differential_mem_totalDegree v hv hboundary hpushforward
+      (Ioc (a q) (a (q + 1))) (B.restrict_totalDegree_le_totalDegree _ _ (k + 1) x.property)⟩, rfl⟩
   -- the cycle `z'` of the lower band with underlying chain `y`
   set z' := ((B.complexOn v hv hboundary hpushforward
     (Ioc (a q) (a (q + 1)))).iCyclesIso k _ rfl

@@ -51,8 +51,13 @@ Heegaard diagrams on the torus `ℝ² / ℤ²`, with `α = (1, 0)` and `β = (q,
 
 * `TauCeti.DehnFilling.firstHomologyEquivZMod`: `H₁(Y; ℤ) ≅ ℤ / b` for a filling of a solid torus
   whose gluing carries the meridian of the filling solid torus to the `(a, b)` curve.
+* `TauCeti.DehnFilling.firstHomologyEquivZModOfHomologous`: the same when the gluing followed by
+  the boundary map `σ` of `e` carries the meridian only to a curve homologous to the `(a, b)` curve.
 * `TauCeti.DehnFilling.unknotFirstHomologyEquivZMod`: the `p / q`-surgery on the unknot has
   `H₁ ≅ ℤ / p`.
+* `TauCeti.DehnFilling.unknotFirstHomologyEquivZModOfSlope`: every Dehn filling of the exterior of
+  the unknot along the slope of value `p / q`, `p` and `q` coprime, has `H₁ ≅ ℤ / p`, whatever its
+  gluing.
 * `TauCeti.circleProdSphereFirstHomologyEquiv`: `H₁(S¹ × S²; ℤ) ≅ ℤ`.
 * `TauCeti.LensSpace.nonempty_linearEquiv_homology_one`: `H₁(L(p; ℓ₀, ℓ₁); ℤ) ≅ ℤ / p`.
 
@@ -179,6 +184,130 @@ theorem firstHomologyEquivZMod_singularHomologyMap_torusClass (c d : ℤ) :
 
 end SolidTorus
 
+/-! ### Fillings of a solid torus, from the homology class of the filling meridian -/
+
+section Homologous
+
+variable (F : DehnFilling h s Y) {e : knotExterior (Φ := Φ) ≃ₜ SolidTorus}
+  {σ : C(Circle × Circle, Circle × Circle)}
+  (hσ : ∀ r, e (h.exteriorBoundaryInclusion r) = SolidTorus.boundaryInclusion (σ r))
+  (hE : finrank ℝ E = 3)
+
+omit [T2Space X] in
+include hσ in
+private theorem exteriorBoundaryInclusion_mem_range (r : Circle × Circle) :
+    e (h.exteriorBoundaryInclusion r) ∈ range SolidTorus.boundaryInclusion :=
+  ⟨σ r, (hσ r).symm⟩
+
+/-- In the coordinates of the two solid tori, the Heegaard torus is glued by `σ ∘ g`. -/
+private theorem rightTorusHomeomorph_eq_comp :
+    ((F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).rightTorusHomeomorph hE
+        (F.rightHandlebodyHomeomorph e (exteriorBoundaryInclusion_mem_range hσ)) :
+        C(Circle × Circle,
+          ↥((F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).left ∩
+            (F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).right))) =
+      ((F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).leftTorusHomeomorph hE
+          (F.leftHandlebodyHomeomorph e (exteriorBoundaryInclusion_mem_range hσ)) :
+          C(Circle × Circle,
+            ↥((F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).left ∩
+              (F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).right))).comp
+        (σ.comp (F.gluing : C(Circle × Circle, Circle × Circle))) := by
+  ext r : 2
+  simp only [ContinuousMap.coe_ofClass, ContinuousMap.comp_apply,
+    HeegaardSplitting.coe_rightTorusHomeomorph_apply,
+    HeegaardSplitting.coe_leftTorusHomeomorph_apply, coe_leftHandlebodyHomeomorph_symm_apply,
+    coe_rightHandlebodyHomeomorph_symm_apply, ← hσ, Homeomorph.symm_apply_apply,
+    F.exteriorEmbedding_exteriorBoundaryInclusion]
+
+/-- If `σ ∘ g` sends the `(1, 0)` curve to the class of the `(a, b)` curve, the `β` curve, the
+meridian of the filling solid torus, is the `(a, b)` curve of the Heegaard surface parametrized
+through the exterior. -/
+private theorem rightMeridian_eq_torusCurveClass_of_singularHomologyMap {a b : ℤ}
+    (hg : singularHomologyMap ℤ 1 (σ.comp (F.gluing : C(Circle × Circle, Circle × Circle)))
+      (torusClass 1 0) = torusClass a b) :
+    (F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).rightMeridian hE
+        (F.rightHandlebodyHomeomorph e (exteriorBoundaryInclusion_mem_range hσ)) =
+      FramedBoundaryTorus.torusCurveClass
+        ((F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).leftTorusHomeomorph hE
+          (F.leftHandlebodyHomeomorph e (exteriorBoundaryInclusion_mem_range hσ))) a b := by
+  rw [HeegaardSplitting.rightMeridian_def,
+    FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
+    FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
+    F.rightTorusHomeomorph_eq_comp hσ hE, singularHomologyMap_comp, hg]
+
+/-- **The first homology of a Dehn filling of a solid torus, from the homology class of the
+filling meridian.** Let the knot exterior be a solid torus, through a homeomorphism `e` onto
+`D² × S¹` which is `σ` on the boundary tori. If the gluing `g` of the filling followed by `σ` sends
+the meridian `(1, 0)` of the filling solid torus to a curve homologous to the `(a, b)` curve, then
+the filled space `Y` has first homology `H₁(Y; ℤ) ≃ ℤ / b`. Unlike
+`TauCeti.DehnFilling.firstHomologyEquivZMod`, the gluing need only carry the meridian to the
+`(a, b)` curve up to homology. -/
+def firstHomologyEquivZModOfHomologous {a b : ℤ}
+    (hg : singularHomologyMap ℤ 1 (σ.comp (F.gluing : C(Circle × Circle, Circle × Circle)))
+      (torusClass 1 0) = torusClass a b) :
+    ((singularChains ℤ).obj (TopCat.of Y)).homology 1 ≃ₗ[ℤ] ZMod b.natAbs :=
+  (F.heegaardSplitting e (exteriorBoundaryInclusion_mem_range hσ)).firstHomologyEquivZMod hE _ _
+    (F.rightMeridian_eq_torusCurveClass_of_singularHomologyMap hσ hE hg)
+
+/-- The isomorphism `H₁(Y; ℤ) ≃ ℤ / b` reads the class of the `(c, d)` curve
+`t ↦ e⁻¹ (exp (2πict), exp (2πidt))` on the boundary torus of the exterior as `d` modulo `b`. -/
+@[simp]
+theorem firstHomologyEquivZModOfHomologous_singularHomologyMap_torusClass {a b : ℤ}
+    (hg : singularHomologyMap ℤ 1 (σ.comp (F.gluing : C(Circle × Circle, Circle × Circle)))
+      (torusClass 1 0) = torusClass a b) (c d : ℤ) :
+    F.firstHomologyEquivZModOfHomologous hσ hE hg
+        (singularHomologyMap ℤ 1 (F.exteriorBoundaryTorusMap e) (torusClass c d)) =
+      (d : ZMod b.natAbs) := by
+  rw [← F.subtypeVal_comp_leftTorusHomeomorph e (exteriorBoundaryInclusion_mem_range hσ) hE,
+    singularHomologyMap_comp, firstHomologyEquivZModOfHomologous,
+    HeegaardSplitting.firstHomologyEquivZMod_singularHomologyMap,
+    circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
+  simp
+
+end Homologous
+
+/-! ### The filling meridian in the coordinates of the knot -/
+
+section Coordinates
+
+variable (F : DehnFilling h s Y)
+
+/-- The coordinates of the image under the gluing of the meridian `(1, 0)` of the filling solid
+torus. -/
+private def gluingCoord : Fin 2 → ℤ :=
+  circleProdFirstHomologyEquiv (Homeomorph.refl _)
+    (singularHomologyMap ℤ 1 (F.gluing : C(Circle × Circle, Circle × Circle)) (torusClass 1 0))
+
+private theorem singularHomologyMap_gluing_torusClass :
+    singularHomologyMap ℤ 1 (F.gluing : C(Circle × Circle, Circle × Circle)) (torusClass 1 0) =
+      torusClass (F.gluingCoord 0) (F.gluingCoord 1) :=
+  (torusClass_circleProdFirstHomologyEquiv _).symm
+
+/-- If the filling slope has value `p / q`, for coprime `p` and `q`, the gluing sends the meridian
+of the filling solid torus to `±(p, q)`, so its meridian coordinate is `±p`. -/
+private theorem natAbs_gluingCoord_zero {p q : ℤ} (hpq : IsCoprime p q)
+    (hs : h.framedBoundaryTorus.value s = slopeValue (p, q)) :
+    (F.gluingCoord 0).natAbs = p.natAbs := by
+  have hclass : FramedBoundaryTorus.torusCurveClass (F.gluing.trans h.exteriorFrontierHomeomorph)
+      1 0 = FramedBoundaryTorus.torusCurveClass h.exteriorFrontierHomeomorph (F.gluingCoord 0)
+        (F.gluingCoord 1) := by
+    rw [FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
+      FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap, Homeomorph.coe_trans,
+      ← F.singularHomologyMap_gluing_torusClass, ← singularHomologyMap_comp]
+  have hcoord : h.framedBoundaryTorus.coord
+      (FramedBoundaryTorus.torusCurveClass (F.gluing.trans h.exteriorFrontierHomeomorph) 1 0) =
+        (F.gluingCoord 0, F.gluingCoord 1) := by
+    rw [hclass, FramedBoundaryTorus.coord_torusCurveClass]
+  rcases h.coord_torusCurveClass_eq_or_eq_neg_of_value_fillingSlope hpq
+      (by rw [F.fillingSlope_gluing, hs]) with h' | h' <;>
+    rw [hcoord] at h'
+  · rw [Prod.mk.injEq] at h'
+    rw [h'.1]
+  · rw [Prod.neg_mk, Prod.mk.injEq] at h'
+    rw [h'.1, Int.natAbs_neg]
+
+end Coordinates
+
 /-! ### Surgery on the unknot -/
 
 section Unknot
@@ -198,6 +327,18 @@ theorem unknotBoundaryTorusMap_apply (q : Circle × Circle) :
     F.unknotBoundaryTorusMap q =
       F.exteriorEmbedding (isSolidTorusNeighborhood_unknotSolidTorus.exteriorBoundaryInclusion q) :=
   (rfl)
+
+/-- The `(c, d)` curve of the boundary torus of the unknot is the `(d, c)` curve of the boundary
+torus read through `TauCeti.unknotExteriorHomeomorph`, which exchanges the circle factors. -/
+private theorem singularHomologyMap_unknotBoundaryTorusMap_torusClass (c d : ℤ) :
+    singularHomologyMap ℤ 1 F.unknotBoundaryTorusMap (torusClass c d) =
+      singularHomologyMap ℤ 1 (F.exteriorBoundaryTorusMap unknotExteriorHomeomorph)
+        (torusClass d c) := by
+  refine singularHomologyMap_torusClass_eq_of_apply_torusCurve _ _ fun t ↦ ?_
+  rw [unknotBoundaryTorusMap_apply, exteriorBoundaryTorusMap_apply]
+  refine congrArg F.exteriorEmbedding ?_
+  rw [Homeomorph.eq_symm_apply, unknotExteriorHomeomorph_exteriorBoundaryInclusion]
+  simp [torusCurve_apply]
 
 variable (hE : finrank ℝ E = 3) {p q : ℤ}
   (hpq : ∀ t, F.gluing (torusCurve 1 0 t) = torusCurve p q t)
@@ -229,17 +370,58 @@ theorem unknotFirstHomologyEquivZMod_singularHomologyMap_torusClass (c d : ℤ) 
     F.unknotFirstHomologyEquivZMod hE hpq
         (singularHomologyMap ℤ 1 F.unknotBoundaryTorusMap (torusClass c d)) =
       (c : ZMod p.natAbs) := by
-  have h : singularHomologyMap ℤ 1 F.unknotBoundaryTorusMap (torusClass c d) =
-      singularHomologyMap ℤ 1 (F.exteriorBoundaryTorusMap unknotExteriorHomeomorph)
-        (torusClass d c) := by
-    refine singularHomologyMap_torusClass_eq_of_apply_torusCurve _ _ fun t ↦ ?_
-    rw [unknotBoundaryTorusMap_apply, exteriorBoundaryTorusMap_apply]
-    refine congrArg F.exteriorEmbedding ?_
-    rw [Homeomorph.eq_symm_apply, unknotExteriorHomeomorph_exteriorBoundaryInclusion]
-    simp [torusCurve_apply]
-  rw [h, unknotFirstHomologyEquivZMod, firstHomologyEquivZMod_singularHomologyMap_torusClass]
+  rw [singularHomologyMap_unknotBoundaryTorusMap_torusClass, unknotFirstHomologyEquivZMod,
+    firstHomologyEquivZMod_singularHomologyMap_torusClass]
 
 end Unknot
+
+/-! ### Surgery on the unknot along a slope, whatever the gluing -/
+
+section UnknotSlope
+
+variable {s : Slope isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.H}
+  (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus s Y) (hE : finrank ℝ E = 3)
+
+private theorem singularHomologyMap_prodSwap_comp_gluing_torusClass :
+    singularHomologyMap ℤ 1
+        (ContinuousMap.prodSwap.comp (F.gluing : C(Circle × Circle, Circle × Circle)))
+        (torusClass 1 0) =
+      torusClass (F.gluingCoord 1) (F.gluingCoord 0) := by
+  rw [singularHomologyMap_comp, F.singularHomologyMap_gluing_torusClass,
+    singularHomologyMap_prodSwap_torusClass]
+
+variable {p q : ℤ} (hpq : IsCoprime p q)
+  (hs : isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.value s = slopeValue (p, q))
+
+/-- **The first homology of a surgery on the unknot along a slope.** For coprime `p` and `q`, a
+Dehn filling `Y` of the exterior of the unknot along the slope of value `p / q` in the framing of
+its standard solid torus neighbourhood, which is the preferred framing, has first homology
+`H₁(Y; ℤ) ≃ ℤ / p`. Unlike `TauCeti.DehnFilling.unknotFirstHomologyEquivZMod`, this holds whatever
+the gluing of the filling. The isomorphism sends the meridian of the unknot to `1`
+(`TauCeti.DehnFilling.unknotFirstHomologyEquivZModOfSlope_singularHomologyMap_torusClass`). -/
+def unknotFirstHomologyEquivZModOfSlope :
+    ((singularChains ℤ).obj (TopCat.of Y)).homology 1 ≃ₗ[ℤ] ZMod p.natAbs :=
+  (F.firstHomologyEquivZModOfHomologous (σ := ContinuousMap.prodSwap)
+      unknotExteriorHomeomorph_exteriorBoundaryInclusion hE
+      F.singularHomologyMap_prodSwap_comp_gluing_torusClass).trans
+    (ZMod.ringEquivCongr (F.natAbs_gluingCoord_zero hpq hs)).toAddEquiv.toIntLinearEquiv
+
+/-- The isomorphism `H₁(Y; ℤ) ≃ ℤ / p` of a surgery on the unknot along the slope of value `p / q`
+reads a class on the boundary torus of the unknot by its meridian coordinate: the class of the
+`(c, d)` curve `t ↦ Φ (exp (2πict), exp (2πidt))` goes to `c` modulo `p`. -/
+@[simp]
+theorem unknotFirstHomologyEquivZModOfSlope_singularHomologyMap_torusClass (c d : ℤ) :
+    F.unknotFirstHomologyEquivZModOfSlope hE hpq hs
+        (singularHomologyMap ℤ 1 F.unknotBoundaryTorusMap (torusClass c d)) =
+      (c : ZMod p.natAbs) := by
+  rw [singularHomologyMap_unknotBoundaryTorusMap_torusClass, unknotFirstHomologyEquivZModOfSlope,
+    LinearEquiv.trans_apply]
+  calc _ = (ZMod.ringEquivCongr (F.natAbs_gluingCoord_zero hpq hs)).toAddEquiv.toIntLinearEquiv
+        (c : ZMod (F.gluingCoord 0).natAbs) :=
+      congrArg _ (F.firstHomologyEquivZModOfHomologous_singularHomologyMap_torusClass _ hE _ d c)
+    _ = c := by simp
+
+end UnknotSlope
 
 end DehnFilling
 
