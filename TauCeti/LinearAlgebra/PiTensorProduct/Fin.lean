@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
-import Mathlib.LinearAlgebra.Multilinear.Curry
 
 /-!
 # Prepending, appending, and pair-flattening on `Fin`-indexed tensor products
@@ -133,8 +132,9 @@ theorem finSnocEquiv_tmul (M : Fin (n + 1) → Type v)
 @[simp]
 theorem finSnocEquiv_symm_tprod (M : Fin (n + 1) → Type v)
     [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (m : ∀ i, M i) :
-    (finSnocEquiv R M).symm (tprod R m) = tprod R (Fin.init m) ⊗ₜ[R] m (Fin.last n) :=
-  lift.tprod _
+    (finSnocEquiv R M).symm (tprod R m) = tprod R (Fin.init m) ⊗ₜ[R] m (Fin.last n) := by
+  rw [finSnocEquiv, LinearEquiv.symm_ofLinearMap]
+  simp
 
 /-- Appending a final factor `M (Fin.last n)` to the tensor product of `M i.castSucc` (`i : Fin n`),
 as a curried bilinear map. -/
@@ -197,15 +197,35 @@ noncomputable def finSnocPair (R : Type*) [CommSemiring R] (S : ℕ → Type*)
       (finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S k))
       (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k))).flip
 
-/-- Appending a pure pair `s ⊗ₜ s'` applies `finSnoc` twice. -/
+/-- Appending a pure pair `s ⊗ₜ s'` is the composite of two `finSnoc` appends. -/
 @[simp]
-theorem finSnocPair_tmul (p : ℕ) (s : S (2 * p)) (s' : S (2 * p + 1))
-    (z : ⨂[R] k : Fin (2 * p), S k) :
-    finSnocPair R S p (s ⊗ₜ[R] s') z =
+theorem finSnocPair_tmul (p : ℕ) (s : S (2 * p)) (s' : S (2 * p + 1)) :
+    finSnocPair R S p (s ⊗ₜ[R] s') =
       -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
-      finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S k) s'
-        (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s z) := by
+      finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S k) s' ∘ₗ
+        finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s := by
+  ext z
   simp [finSnocPair]
+
+/-- `PiTensorProduct.map` commutes with `finSnocPair`. -/
+@[simp]
+theorem map_finSnocPair (t : ∀ j : ℕ, S j →ₗ[R] S' j) (p : ℕ)
+    (τ : S (2 * p) ⊗[R] S (2 * p + 1)) (z : ⨂[R] k : Fin (2 * p), S k) :
+    map (fun k : Fin (2 * (p + 1)) ↦ t k) (finSnocPair R S p τ z) =
+      finSnocPair R S' p (TensorProduct.map (t (2 * p)) (t (2 * p + 1)) τ)
+        (map (fun k : Fin (2 * p) ↦ t k) z) := by
+  induction τ with
+  | tmul s s' =>
+    -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
+    simp only [TensorProduct.map_tmul, finSnocPair_tmul, LinearMap.comp_apply]
+    exact (map_finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ t k) s'
+        (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s z)).trans
+      (by
+        simp only [Fin.val_last, Fin.val_castSucc]
+        exact congrArg (finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S' k) (t (2 * p + 1) s'))
+          (by simpa only [Fin.val_last, Fin.val_castSucc] using
+            map_finSnoc R (fun k : Fin (2 * p + 1) ↦ t k) s z))
+  | add τ₁ τ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
 
 /-- The linear map flattening a `Fin p`-indexed tensor product of adjacent pairs
 `S (2 * i) ⊗[R] S (2 * i + 1)` into `⨂[R] k : Fin (2 * p), S k`. -/
@@ -222,11 +242,32 @@ noncomputable def ofPairsMap (R : Type*) [CommSemiring R] (S : ℕ → Type*)
 
 /-- At `p = 0`, `ofPairsMap` transfers along `PiTensorProduct.isEmptyEquiv (Fin 0)`. -/
 @[simp]
-theorem ofPairsMap_zero (z : ⨂[R] i : Fin 0, (S (2 * i) ⊗[R] S (2 * i + 1))) :
+theorem _root_.PiTensorProduct.ofPairsMap_zero_apply
+    (z : ⨂[R] i : Fin 0, (S (2 * i) ⊗[R] S (2 * i + 1))) :
     ofPairsMap R S 0 z =
       (isEmptyEquiv (Fin 0) (R := R) (s := fun k : Fin 0 ↦ S k)).symm
         (isEmptyEquiv (Fin 0) z) := by
   simp only [ofPairsMap, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+
+/-- At `p = 0`, `ofPairsMap` sends any empty pure tensor to `tprod R isEmptyElim`. -/
+@[simp]
+theorem ofPairsMap_zero_tprod (τ : ∀ i : Fin 0, S (2 * i) ⊗[R] S (2 * i + 1)) :
+    ofPairsMap R S 0 (tprod R τ) = tprod R (isEmptyElim : ∀ k : Fin 0, S k) := by
+  apply (isEmptyEquiv (Fin 0)).injective
+  rw [_root_.PiTensorProduct.ofPairsMap_zero_apply]
+  simp
+
+/-- Flattening after appending a pair `τ` to an arbitrary prefix tensor `z` appends `τ` via
+`finSnocPair` to `ofPairsMap R S p z`. -/
+@[simp]
+theorem ofPairsMap_finSnoc (p : ℕ) (τ : S (2 * p) ⊗[R] S (2 * p + 1))
+    (z : ⨂[R] i : Fin p, (S (2 * i) ⊗[R] S (2 * i + 1))) :
+    ofPairsMap R S (p + 1)
+        (finSnoc R (fun i : Fin (p + 1) ↦ S (2 * i) ⊗[R] S (2 * i + 1)) τ z) =
+      finSnocPair R S p τ (ofPairsMap R S p z) := by
+  simp only [ofPairsMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, finSnoc_apply,
+    LinearEquiv.symm_apply_apply, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply,
+    LinearMap.flip_apply, LinearMap.id_apply]
 
 /-- On a pure tensor of `p + 1` pairs, `ofPairsMap` appends the last pair `τ (Fin.last p)` to the
 flattening of `Fin.init τ`. -/
@@ -234,9 +275,8 @@ theorem ofPairsMap_succ_tprod (p : ℕ)
     (τ : ∀ i : Fin (p + 1), S (2 * i) ⊗[R] S (2 * i + 1)) :
     ofPairsMap R S (p + 1) (tprod R τ) =
       finSnocPair R S p (τ (Fin.last p)) (ofPairsMap R S p (tprod R (Fin.init τ))) := by
-  simp only [ofPairsMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    finSnocEquiv_symm_tprod, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply,
-    LinearMap.flip_apply, LinearMap.id_apply, Fin.val_last]
+  simpa only [finSnoc_tprod, Fin.snoc_init_self] using
+    ofPairsMap_finSnoc p (τ (Fin.last p)) (tprod R (Fin.init τ))
 
 /-- On a pure tensor of pure pairs `f (2 * i) ⊗ₜ f (2 * i + 1)`, `ofPairsMap` recovers
 `PiTensorProduct.tprod R (fun k : Fin (2 * p) ↦ f k)`. -/
@@ -247,70 +287,49 @@ theorem ofPairsMap_tprod_tmul (f : ∀ j : ℕ, S j) (p : ℕ) :
   induction p with
   | zero =>
     -- `2 * 0` is definitionally `0`.
-    rw [ofPairsMap_zero]
-    apply (isEmptyEquiv (Fin 0)).injective
-    simp
+    rw [ofPairsMap_zero_tprod]
+    congr 1; ext k; exact Fin.elim0 k
   | succ p ih =>
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
     rw [ofPairsMap_succ_tprod]
-    have hinit : Fin.init (fun i : Fin (p + 1) ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) =
-        fun i : Fin p ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1) := by
-      ext i; simp [Fin.init_def]
-    rw [hinit, ih]
-    simp only [Fin.val_last, finSnocPair_tmul, finSnoc_tprod]
+    simp only [Fin.init_def, Fin.val_castSucc, Fin.val_last, ih, finSnocPair_tmul,
+      LinearMap.comp_apply, finSnoc_tprod]
     congr 1
     ext k
     refine Fin.lastCases ?_ (fun l ↦ Fin.lastCases ?_ (fun m ↦ ?_) l) k <;> simp
 
 /-- Naturality of `ofPairsMap`: mapping each factor by `t k` after flattening agrees with mapping
 each pair by `t (2 * i) ⊗ t (2 * i + 1)` before flattening. -/
-@[simp]
-theorem map_ofPairsMap (t : ∀ j : ℕ, S j →ₗ[R] S' j) (p : ℕ) :
+theorem map_comp_ofPairsMap (t : ∀ j : ℕ, S j →ₗ[R] S' j) (p : ℕ) :
     map (fun k : Fin (2 * p) ↦ t k) ∘ₗ ofPairsMap R S p =
       ofPairsMap R S' p ∘ₗ
         map (fun i : Fin p ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1))) := by
   induction p with
   | zero =>
     apply PiTensorProduct.ext; ext τ
-    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, map_tprod]
     -- `2 * 0` is definitionally `0`.
-    have h0 : ofPairsMap R S 0 (tprod R τ) = tprod R (isEmptyElim : ∀ k : Fin 0, S k) := by
-      apply (isEmptyEquiv (Fin 0)).injective
-      rw [ofPairsMap_zero]; simp
-    have h0' : ofPairsMap R S' 0 (tprod R fun i : Fin 0 ↦
-          TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (τ i)) =
-        tprod R (isEmptyElim : ∀ k : Fin 0, S' k) := by
-      apply (isEmptyEquiv (Fin 0)).injective
-      rw [ofPairsMap_zero]; simp
-    rw [h0, h0', map_tprod]
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, map_tprod,
+      ofPairsMap_zero_tprod]
     congr 1; ext k; exact Fin.elim0 k
   | succ p ih =>
     apply PiTensorProduct.ext; ext τ
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, map_tprod,
-      ofPairsMap_succ_tprod]
-    have hinit : Fin.init (fun i : Fin (p + 1) ↦
-          TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (τ i)) =
-        fun i : Fin p ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (Fin.init τ i) := by
-      ext i; simp [Fin.init_def]
-    rw [hinit, ← map_tprod, ← LinearMap.comp_apply (f := ofPairsMap R S' p), ← ih,
-      LinearMap.comp_apply]
-    set z := ofPairsMap R S p (tprod R (Fin.init τ))
-    induction τ (Fin.last p) with
-    | tmul s s' =>
-      -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
-      simp only [Fin.val_last, TensorProduct.map_tmul, finSnocPair_tmul]
-      exact (map_finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ t k) s'
-          (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s z)).trans
-        (by
-          simp only [Fin.val_last, Fin.val_castSucc]
-          exact congrArg (finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S' k) (t (2 * p + 1) s'))
-            (by simpa only [Fin.val_last, Fin.val_castSucc] using
-              map_finSnoc R (fun k : Fin (2 * p + 1) ↦ t k) s z))
-    | add τ₁ τ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
+      ofPairsMap_succ_tprod, map_finSnocPair, Fin.val_last, Fin.init_def, Fin.val_castSucc]
+    have hprev := LinearMap.congr_fun ih (tprod R fun i : Fin p ↦ τ i.castSucc)
+    simp only [LinearMap.comp_apply, map_tprod] at hprev
+    rw [hprev]
 
-/-- For a sequence of pair elements `τ i : S (2 * i) ⊗[R] S (2 * i + 1)`, the flattened tensor in
-`⨂[R] k : Fin (2 * p), S k` whose factors `2 * i`, `2 * i + 1` carry `τ i`, i.e.,
-`τ 0 ⊗ ⋯ ⊗ τ (p - 1)`. -/
+/-- Pointwise naturality of `ofPairsMap` on an arbitrary grouped tensor `z`. -/
+@[simp]
+theorem map_ofPairsMap_apply (t : ∀ j : ℕ, S j →ₗ[R] S' j) (p : ℕ)
+    (z : ⨂[R] i : Fin p, (S (2 * i) ⊗[R] S (2 * i + 1))) :
+    map (fun k : Fin (2 * p) ↦ t k) (ofPairsMap R S p z) =
+      ofPairsMap R S' p
+        (map (fun i : Fin p ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1))) z) :=
+  LinearMap.congr_fun (map_comp_ofPairsMap t p) z
+
+/-- `ofPairsMap R S p` applied to the pure tensor `tprod R (fun i : Fin p ↦ τ i)` of the first `p`
+pair elements from a sequence `τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)`. -/
 noncomputable def ofPairs (R : Type*) [CommSemiring R] {S : ℕ → Type*}
     [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
     (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
@@ -326,21 +345,22 @@ theorem ofPairs_eq_ofPairsMap (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1))
 @[simp]
 theorem ofPairs_zero (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) :
     ofPairs R τ 0 = (isEmptyEquiv (Fin 0)).symm 1 := by
-  rw [ofPairs, ofPairsMap_zero]
+  rw [ofPairs_eq_ofPairsMap, ofPairsMap_zero_tprod]
   simp
 
 /-- Flattening `p + 1` pairs appends the `p`-th pair `τ p` to `ofPairs R τ p`. -/
 theorem ofPairs_succ (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
     ofPairs R τ (p + 1) = finSnocPair R S p (τ p) (ofPairs R τ p) := by
-  simp only [ofPairs, ofPairsMap_succ_tprod, Fin.val_last, Fin.init_def, Fin.val_castSucc]
+  simp only [ofPairs_eq_ofPairsMap, ofPairsMap_succ_tprod, Fin.val_last, Fin.init_def,
+    Fin.val_castSucc]
 
 /-- Flattening pure pairs `f (2 * i) ⊗ₜ f (2 * i + 1)` recovers
 `PiTensorProduct.tprod R (fun k : Fin (2 * p) ↦ f k)`. -/
 @[simp]
 theorem ofPairs_tmul (f : ∀ j : ℕ, S j) (p : ℕ) :
     ofPairs R (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p =
-      tprod R (fun k : Fin (2 * p) ↦ f k) :=
-  ofPairsMap_tprod_tmul f p
+      tprod R (fun k : Fin (2 * p) ↦ f k) := by
+  rw [ofPairs_eq_ofPairsMap, ofPairsMap_tprod_tmul]
 
 /-- Acting by `t j` on each factor of `ofPairs R τ p` is acting by `t (2 * i) ⊗ t (2 * i + 1)`
 on each `τ i`. -/
@@ -349,8 +369,7 @@ theorem map_ofPairs (t : ∀ j : ℕ, S j →ₗ[R] S' j)
     (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
     map (fun k : Fin (2 * p) ↦ t k) (ofPairs R τ p) =
       ofPairs R (fun i ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (τ i)) p := by
-  have h := LinearMap.congr_fun (map_ofPairsMap t p) (tprod R fun i : Fin p ↦ τ i)
-  simpa only [ofPairs, LinearMap.comp_apply, map_tprod] using h
+  simp only [ofPairs_eq_ofPairsMap, map_ofPairsMap_apply, map_tprod]
 
 end OfPairs
 

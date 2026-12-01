@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 
@@ -92,19 +91,23 @@ theorem compUpTo_comp (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))
   | succ j ih =>
     simp only [compUpTo_succ, Fin.val_last, Fin.val_castSucc, LinearMap.comp_apply, ih]
 
-/-- Stagewise equivariance: if `a (i + 1) ∘ₗ b i s = b' i (t i s) ∘ₗ a i` at each step, then
-`a j ∘ₗ compUpTo b j f = compUpTo b' j (fun i ↦ t i (f i)) ∘ₗ a 0`. -/
+/-- Stagewise equivariance: if `a (i + 1) ∘ₗ b i (f i) = b' i (t i (f i)) ∘ₗ a i` for every
+`i : Fin j`, then `a j ∘ₗ compUpTo b j f = compUpTo b' j (fun i ↦ t i (f i)) ∘ₗ a 0`. -/
 theorem compUpTo_intertwine (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (b' : ∀ j : ℕ, S' j →ₗ[R] M' j →ₗ[R] M' (j + 1))
     (t : ∀ j : ℕ, S j →ₗ[R] S' j) (a : ∀ j : ℕ, M j →ₗ[R] M' j)
-    (h : ∀ (i : ℕ) (s : S i), a (i + 1) ∘ₗ b i s = b' i (t i s) ∘ₗ a i)
-    (j : ℕ) (f : ∀ i : Fin j, S i) :
+    (j : ℕ) (f : ∀ i : Fin j, S i)
+    (h : ∀ i : Fin j, a (i + 1) ∘ₗ b i (f i) = b' i (t i (f i)) ∘ₗ a i) :
     a j ∘ₗ compUpTo b j f = compUpTo b' j (fun i : Fin j ↦ t i (f i)) ∘ₗ a 0 := by
   induction j with
   | zero => simp [compUpTo_zero]
   | succ j ih =>
     simp only [compUpTo_succ, Fin.val_last, Fin.val_castSucc]
-    rw [← LinearMap.comp_assoc, h j (f (Fin.last j)), LinearMap.comp_assoc, ih,
+    have hlast := h (Fin.last j)
+    simp only [Fin.val_last] at hlast
+    rw [← LinearMap.comp_assoc, hlast, LinearMap.comp_assoc,
+      ih (fun k : Fin j ↦ f k.castSucc)
+        (fun k ↦ by simpa only [Fin.val_castSucc] using h k.castSucc),
       ← LinearMap.comp_assoc]
 
 end TauCeti.MultilinearMap
