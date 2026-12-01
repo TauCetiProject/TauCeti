@@ -41,7 +41,7 @@ open ContinuousLinearMap
 variable {A H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- Let `E` and `P` be commuting idempotents and let `F` commute with `E`, with `F² E = E`. If `F`
-carries the range of `P` to that of `Q`, in the form `F Q = P F`, then `F (E Q) F (E P) = E P`. -/
+carries the range of `Q` into that of `P`, in the form `F Q = P F`, then `F (E Q) F (E P) = E P`. -/
 private theorem mul_mul_mul_mul_eq {R : Type*} [Ring R] {E F P Q : R} (hE : IsIdempotentElem E)
     (hP : IsIdempotentElem P) (hEP : Commute E P) (hFE : Commute F E) (hFF : F * F * E = E)
     (hFQ : F * Q = P * F) : F * (E * Q) * F * (E * P) = E * P :=
