@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Kernel.CondDistrib
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Probability.Kernel.CondDistrib
+import TauCeti.Probability.Kernel.Sub
 
 /-!
 # Conditional entropy of standard-Borel labels
@@ -120,6 +121,15 @@ noncomputable def conditionalLabelEntropy (μ : Measure X) [IsFiniteMeasure μ] 
 theorem conditionalLabelEntropy_def (a : X → Y) (b : X → Z) :
     conditionalLabelEntropy μ a b = ∫⁻ x, atomInformation (condDistrib a b μ (b x) {a x}) ∂μ :=
   (rfl)
+
+/-- The information of the atom `{a x}` under the conditional distribution of `a` given `b = b x`,
+the integrand of `conditionalLabelEntropy`, is almost everywhere measurable in `x`. -/
+theorem aemeasurable_atomInformation_condDistrib {a : X → Y} {b : X → Z}
+    (ha : AEMeasurable a μ) (hb : AEMeasurable b μ) :
+    AEMeasurable (fun x ↦ atomInformation (condDistrib a b μ (b x) {a x})) μ := by
+  simpa only [Kernel.comap_apply, Function.comp_def] using (measurable_atomInformation.comp
+    (((condDistrib a b μ).comap Prod.fst measurable_fst).measurable_apply_singleton
+      measurable_snd)).comp_aemeasurable (hb.prodMk ha)
 
 /-- **Independence of the kernel.** Replacing the conditional distribution by a kernel that agrees
 with it almost everywhere for the law of `b` does not change the conditional entropy. -/
