@@ -22,6 +22,8 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
 `aₙ(X†) = aₙ(X)`, this gives, for bounded operators between Hilbert spaces in any universes:
 
 * `‖V X W‖_p ≤ ‖V‖ ‖X‖_p ‖W‖` (`TauCeti.schattenGauge_comp_comp_le`);
+* `‖A X B‖_p ≤ ‖X‖_p` for contractions `A`, `B`
+  (`TauCeti.schattenGauge_comp_comp_le_of_norm_le_one`);
 * `‖X†‖_p = ‖X‖_p` (`TauCeti.schattenGauge_adjoint`);
 * `‖U X W†‖_p = ‖X‖_p` for isometries `U`, `W`, in particular `‖U X U†‖_p = ‖X‖_p`
   (`TauCeti.schattenGauge_linearIsometry_comp_comp_adjoint`): `X = U†(U X W†)W`;
@@ -87,19 +89,11 @@ theorem schattenGauge_le_of_singularValue_le {X : E →L[𝕜] F} {Y : E' →L[�
   by_cases hp' : p = ∞
   · subst hp'
     exact schattenGauge_top_le_of_singularValue_le h
-  have hr : 0 < p.toReal :=
-    zero_lt_one.trans_le ((ENNReal.dichotomy p).resolve_left hp')
-  rw [schattenGauge_eq_tsum_of_ne_top p hp', schattenGauge_eq_tsum_of_ne_top p hp']
-  calc (∑' n, (Y.singularValue n : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal)
-      ≤ (∑' n, ((c : ℝ≥0∞) * X.singularValue n) ^ p.toReal) ^ (1 / p.toReal) := by
-        gcongr with n
-        exact_mod_cast h n
-    _ = ((c : ℝ≥0∞) ^ p.toReal * ∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal) ^
-          (1 / p.toReal) := by
-        simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ENNReal.tsum_mul_left]
-    _ = c * (∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-          mul_one_div_cancel hr.ne', ENNReal.rpow_one]
+  rw [schattenGauge_of_ne_top p hp', schattenGauge_of_ne_top p hp',
+    OperatorIdealFamily.schatten_def, OperatorIdealFamily.schatten_def,
+    SymmetricGauge.operatorIdealFamily_gauge, SymmetricGauge.operatorIdealFamily_gauge,
+    SymmetricGauge.opGauge_def, SymmetricGauge.opGauge_def, ← SymmetricGauge.extend_smul]
+  exact SymmetricGauge.extend_mono _ fun n ↦ by simpa using ENNReal.coe_le_coe.2 (h n)
 
 /-- Operators with the same approximation numbers have the same extended Schatten gauges. -/
 theorem schattenGauge_eq_of_singularValue_eq {X : E →L[𝕜] F} {Y : E' →L[𝕜] F'}
@@ -123,6 +117,14 @@ theorem schattenGauge_comp_comp_le (V : F →L[𝕜] F') (X : E →L[𝕜] F) (W
 theorem schattenGauge_adjoint (X : E →L[𝕜] F) : schattenGauge p (X†) = schattenGauge p X :=
   schattenGauge_eq_of_singularValue_eq p (singularValue_adjoint X)
 
+/-- Composition on both sides by contractions does not increase the extended Schatten gauge:
+`‖A X B‖_p ≤ ‖X‖_p` when `‖A‖ ≤ 1` and `‖B‖ ≤ 1`. -/
+theorem schattenGauge_comp_comp_le_of_norm_le_one {A : F →L[𝕜] F'} {B : E' →L[𝕜] E}
+    (hA : ‖A‖ ≤ 1) (hB : ‖B‖ ≤ 1) (X : E →L[𝕜] F) :
+    schattenGauge p (A ∘L X ∘L B) ≤ schattenGauge p X := by
+  simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by
+    simpa using singularValue_comp_comp_le_of_norm_le_one hA hB X n
+
 /-- **Isometry invariance.** For isometries `U` and `W`, `‖U X W†‖_p = ‖X‖_p`; in particular
 `‖U X U†‖_p = ‖X‖_p`. -/
 theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F') (X : E →L[𝕜] F)
@@ -131,25 +133,22 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
       schattenGauge p X := by
   have hU := (norm_map_iff_adjoint_comp_self U.toContinuousLinearMap).1 U.norm_map
   have hW := (norm_map_iff_adjoint_comp_self W.toContinuousLinearMap).1 W.norm_map
-  refine le_antisymm ?_ ?_
-  · simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by
-      simpa using singularValue_comp_comp_le_of_norm_le_one
-        U.norm_toContinuousLinearMap_le
-        ((LinearIsometryEquiv.norm_map adjoint _).trans_le W.norm_toContinuousLinearMap_le) X n
-  · have hX : X = U.toContinuousLinearMap† ∘L
-        (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
-          W.toContinuousLinearMap := by
-      simp only [← comp_assoc, hU]
-      rw [comp_assoc, hW, one_def, one_def, id_comp, comp_id]
-    calc schattenGauge p X
-        = schattenGauge p (U.toContinuousLinearMap† ∘L
-            (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
-              W.toContinuousLinearMap) := congrArg _ hX
-      _ ≤ _ := by
-        simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by
-          simpa using singularValue_comp_comp_le_of_norm_le_one
-            ((LinearIsometryEquiv.norm_map adjoint _).trans_le U.norm_toContinuousLinearMap_le)
-            W.norm_toContinuousLinearMap_le _ n
+  have hU' : ‖U.toContinuousLinearMap†‖ ≤ 1 :=
+    (LinearIsometryEquiv.norm_map adjoint _).trans_le U.norm_toContinuousLinearMap_le
+  have hW' : ‖W.toContinuousLinearMap†‖ ≤ 1 :=
+    (LinearIsometryEquiv.norm_map adjoint _).trans_le W.norm_toContinuousLinearMap_le
+  refine le_antisymm
+    (schattenGauge_comp_comp_le_of_norm_le_one p U.norm_toContinuousLinearMap_le hW' X) ?_
+  have hX : X = U.toContinuousLinearMap† ∘L
+      (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
+        W.toContinuousLinearMap := by
+    simp only [← comp_assoc, hU]
+    simp [comp_assoc, hW, one_def]
+  calc schattenGauge p X
+      = schattenGauge p (U.toContinuousLinearMap† ∘L
+          (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
+            W.toContinuousLinearMap) := congrArg _ hX
+    _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p hU' W.norm_toContinuousLinearMap_le _
 
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
