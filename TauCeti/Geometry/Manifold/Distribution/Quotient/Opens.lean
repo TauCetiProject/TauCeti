@@ -107,6 +107,27 @@ theorem quotientOpensEquiv_symm_mk (x : U) (v : TangentSpace I (x : M)) :
         v :=
   ((quotientOpensEquiv D x).symm_apply_eq).2 (quotientOpensEquiv_mk D x v).symm
 
+/-- **Restricting a map that carries `D` onto `D'`.** If `Φ : M → M'` carries `D` onto `D'` and
+restricts to a map `Ψ` between open subsets `U` and `U'`, then `Ψ` carries the restriction of `D` to
+`U` onto that of `D'` to `U'`, the differentials of `Ψ` and `Φ` agreeing on the common model
+space. -/
+theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+    {D' : Π y : M', Submodule 𝕜 (TangentSpace I' y)} {U' : Opens M'} {Φ : M → M'} {Ψ : U → U'}
+    (hΦD : ∀ x v, v ∈ D x ↔ mfderiv I I' Φ x v ∈ D' (Φ x))
+    (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
+    v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
+      mfderiv I I' Ψ x v ∈
+        (D' (Ψ x)).comap (mfderiv I' I' (Subtype.val : U' → M') (Ψ x)).toLinearMap := by
+  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val,
+    Manifold.mfderiv_apply_of_subtype_val_comp_eq hΨ v]
+  -- The base points `Ψ x` and `Φ x` agree by `hΨ`.
+  generalize hy : ((Ψ x : U') : M') = y
+  obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
+  exact hΦD x v
+
 end Fibre
 
 namespace IsContMDiffDistribution
@@ -268,9 +289,6 @@ isomorphism `TM ⧸ D ≃ TM' ⧸ D'` induced by `Φ`. -/
 theorem coe_quotientOpensDiffeomorph_quotientDiffeomorph (Φ : M ≃ₘ^(n + 1)⟮I, I'⟯ M')
     (hΦD : ∀ x v, v ∈ D x ↔ mfderiv I I' Φ x v ∈ D' (Φ x)) (Ψ : U ≃ₘ^(n + 1)⟮I, I'⟯ U')
     (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val)
-    (hΨD : ∀ (x : U) v, v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
-      mfderiv I I' Ψ x v ∈
-        (D' (Ψ x)).comap (mfderiv I' I' (Subtype.val : U' → M') (Ψ x)).toLinearMap)
     (p : TotalSpace (Fin r → 𝕜) fun x : U ↦ TangentSpace I x ⧸
       (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) :
     letI := ((hD.comap_mfderiv_subtypeVal U).quotientPrebundle hr).totalSpaceTopology
@@ -282,7 +300,8 @@ theorem coe_quotientOpensDiffeomorph_quotientDiffeomorph (Φ : M ≃ₘ^(n + 1)�
     letI := (hD'.quotientPrebundle hr').totalSpaceTopology
     letI := (hD'.quotientPrebundle hr').toFiberBundle
     (hD'.quotientOpensDiffeomorph hr' U' ((hD.comap_mfderiv_subtypeVal U).quotientDiffeomorph hr
-        (hD'.comap_mfderiv_subtypeVal U') hr' Ψ hΨD p) :
+        (hD'.comap_mfderiv_subtypeVal U') hr' Ψ
+        (mem_comap_mfderiv_subtypeVal_iff_of_comp_eq D hΦD hΨ) p) :
         TotalSpace (Fin r' → 𝕜) fun y : M' ↦ TangentSpace I' y ⧸ D' y) =
       hD.quotientDiffeomorph hr hD' hr' Φ hΦD (hD.quotientOpensDiffeomorph hr U p) := by
   obtain ⟨x, a⟩ := p

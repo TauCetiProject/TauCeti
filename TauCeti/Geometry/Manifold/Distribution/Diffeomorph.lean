@@ -207,6 +207,10 @@ theorem IsContMDiffDistribution.comap_mfderiv_subtypeVal {m : ℕ∞ω} {k : ℕ
     fun x : U ↦ D x from funext fun x ↦ Submodule.comap_mfderiv_subtype_val (D x)]
   refine isContMDiffDistribution_iff.2 fun x ↦ ?_
   obtain ⟨W, hW, hxW, X, hX⟩ := isContMDiffDistribution_iff.1 hD x
+  -- A local frame `X` of `D` restricts to one of `y ↦ D y` on `U`: the vector `X j y` of
+  -- `TangentSpace I (y : M)` is read as a vector of `TangentSpace I y` on `U`, and its linear
+  -- independence and span carry over unchanged, as both tangent spaces are `E` by definition of
+  -- `TangentSpace`. Only its smoothness needs `Manifold.contMDiffAt_tangentBundle_opens_iff`.
   refine ⟨Subtype.val ⁻¹' W, hW.preimage continuous_subtypeVal, hxW, fun j y ↦ X j y,
     ⟨fun j y hy ↦ ?_, fun hy ↦ hX.linearIndependent hy, fun hy ↦ hX.span_eq hy⟩⟩
   exact (Manifold.contMDiffAt_tangentBundle_opens_iff (g := id) (V := fun y : U ↦ X j y)).2
