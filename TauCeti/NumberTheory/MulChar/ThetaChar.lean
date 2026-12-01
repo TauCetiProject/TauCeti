@@ -32,6 +32,15 @@ polynomials `P` (with `n = Q - 1`).
 * `MulChar.thetaChar_mul`: multiplicativity in the indexing root `x`.
 * `MulChar.thetaChar_eq_apply_norm_pow`: base-change formula relating `Q - 1` and `Q ^ r - 1`
   via the norm exponent `∑ i ∈ Finset.range r, Q ^ i`.
+* `MulChar.thetaChar_pow_apply_eq_apply_pow`: `θ_{x ^ a} z = θ_x (z ^ a)` for `n`-th roots of
+  unity `x` and `z`.
+* `MulChar.eq_of_forall_thetaChar_apply_eq`: if `T` is injective on the `n`-th roots of unity,
+  then `θ_x` determines `x` already on a group of `n`-th roots of unity of order `n`, such as the
+  units of a finite field with `n + 1` elements.
+* `MulChar.expect_conj_thetaChar_mul_thetaChar`: the orthogonality relation
+  `𝔼 g, conj (θ_x g) θ_y g = [x = y]` over such a group.
+* `MulChar.expect_units_conj_thetaChar_mul_thetaChar`: the orthogonality relation over the units
+  of a finite field `L` embedded in `K`, with `n = |L| - 1`.
 
 ## References
 
@@ -44,6 +53,9 @@ polynomials `P` (with `n = Q - 1`).
   PBC), file `src/Lib/LocalGL/Green/TauFunctions.lean` (`New.thetaExponent`,
   `New.apply_eq_exp_pow_thetaExponent`, `New.thetaChar`, `New.thetaChar_apply_pow`,
   `New.thetaChar_mul`, `New.thetaChar_eq_apply_norm_pow`).
+* The orthogonality relation follows the step `finMean_conj_mul_eq_ite` of `New.rankInner_greenTau`
+  in the same file; there the characters are named through `New.charName`, while here `θ_x` is
+  shown to determine `x` from the order of `T` at a generator.
 -/
 
 public section
@@ -164,5 +176,98 @@ theorem thetaChar_eq_apply_norm_pow (hQ : 2 ≤ Q) {r : ℕ} (hr : r ≠ 0) (a :
     simp [pow_right_comm x a, h_geom, pow_mul, hx]
   rw [T.thetaChar_comm hQr_sub hxa hz, thetaChar_def,
     T.thetaChar_apply_pow hx hQr_sub h_geom hTz, map_pow]
+
+/-- Powering the indexing root of `MulChar.thetaChar` is powering its argument: for `n ≠ 0` and
+`n`-th roots of unity `x, z ∈ K`, `T.thetaChar n (x ^ a) z = T.thetaChar n x (z ^ a)`. -/
+theorem thetaChar_pow_apply_eq_apply_pow (hn : n ≠ 0) (hx : x ^ n = 1) (hz : z ^ n = 1) (a : ℕ) :
+    T.thetaChar n (x ^ a) z = T.thetaChar n x (z ^ a) := by
+  have hxa : (x ^ a) ^ n = 1 := by rw [pow_right_comm, hx, one_pow]
+  rw [T.thetaChar_comm hn hxa hz, map_pow, T.thetaChar_comm hn hz hx, map_pow]
+
+section Cyclic
+
+open ComplexConjugate
+open scoped BigOperators
+
+variable {G : Type*} [Group G] (φ : G →* K)
+
+/-- Let `φ` embed a finite group `G` of order `n` into `K` (for instance the units of a finite field
+with `n + 1` elements), and let `T` be injective on the `n`-th roots of unity of `K`. If the
+characters `θ_x` and `θ_y` of two `n`-th roots of unity agree on the image of `φ`, then `x = y`.
+The group `G` is cyclic, being a finite group of roots of unity of `ℂ` through `T ∘ φ`. -/
+theorem eq_of_forall_thetaChar_apply_eq [Finite G] (hφ : Function.Injective φ)
+    (hT : Set.InjOn T {x | x ^ Nat.card G = 1}) (hx : x ^ Nat.card G = 1)
+    (hy : y ^ Nat.card G = 1)
+    (h : ∀ g : G, T.thetaChar (Nat.card G) x (φ g) = T.thetaChar (Nat.card G) y (φ g)) :
+    x = y := by
+  have hn : Nat.card G ≠ 0 := Nat.card_pos.ne'
+  -- `T ∘ φ` is injective, as `φ` takes values in the `n`-th roots of unity. So `G` is cyclic, and
+  -- `T (φ g)` has order `n` for an element `g` of order `n`.
+  have h_root (a : G) : φ a ^ Nat.card G = 1 := by rw [← map_pow, pow_card_eq_one', map_one]
+  have h_inj : Function.Injective (T.toMonoidHom.comp φ) :=
+    fun a b hab ↦ hφ (hT (h_root a) (h_root b) hab)
+  have := isCyclic_of_injective_ringHom _ h_inj
+  obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := G)
+  have h_order : orderOf (T (φ g)) = Nat.card G := (orderOf_injective _ h_inj g).trans hg
+  -- `θ_x (φ g) = T (φ g) ^ e(x)` with `e(x) < n`, so the exponents of `x` and `y` agree.
+  have hu : IsUnit (φ g) := (Group.isUnit g).map φ
+  have h_pow := h g
+  rw [← hu.unit_spec, thetaChar_def, thetaChar_def, pow_apply_coe, pow_apply_coe] at h_pow
+  have h_exp : T.thetaExponent (Nat.card G) x = T.thetaExponent (Nat.card G) y :=
+    pow_injOn_Iio_orderOf (by simpa [h_order] using T.thetaExponent_lt hn hx)
+      (by simpa [h_order] using T.thetaExponent_lt hn hy) h_pow
+  refine hT hx hy ?_
+  rw [T.apply_eq_exp_pow_thetaExponent hn hx, T.apply_eq_exp_pow_thetaExponent hn hy, h_exp]
+
+/-- **Orthogonality of the characters `θ_x`.** Let `φ` embed a finite group `G` of order `n` into
+`K`, and let `T` be injective on the `n`-th roots of unity of `K`. For `n`-th roots of
+unity `x` and `y`, the mean over `g ∈ G` of `conj (θ_x (φ g)) · θ_y (φ g)` is `1` if `x = y` and
+`0` otherwise. -/
+theorem expect_conj_thetaChar_mul_thetaChar [Fintype G] [DecidableEq K]
+    (hφ : Function.Injective φ) (hT : Set.InjOn T {x | x ^ Nat.card G = 1})
+    (hx : x ^ Nat.card G = 1) (hy : y ^ Nat.card G = 1) :
+    𝔼 g : G, conj (T.thetaChar (Nat.card G) x (φ g)) * T.thetaChar (Nat.card G) y (φ g) =
+      if x = y then 1 else 0 := by
+  classical
+  -- The values of `θ_x` on the image of `φ` have finite order, so conjugation inverts them.
+  have h_norm (z : K) (g : G) : ‖T.thetaChar (Nat.card G) z (φ g)‖ = 1 :=
+    (((T.thetaChar (Nat.card G) z).toMonoidHom.comp φ).isOfFinOrder
+      (isOfFinOrder_of_finite g)).norm_eq_one
+  -- The summand is the character `θ_x⁻¹ θ_y ∘ φ` of `G`, which is trivial exactly when `x = y`.
+  let f : G →* ℂ :=
+    ((T.thetaChar (Nat.card G) x)⁻¹ * T.thetaChar (Nat.card G) y).toMonoidHom.comp φ
+  have hf (g : G) :
+      f g = (T.thetaChar (Nat.card G) x (φ g))⁻¹ * T.thetaChar (Nat.card G) y (φ g) := by
+    simp [f, mul_apply, inv_apply_eq_inv']
+  have hf_one : f = 1 ↔ x = y := by
+    refine ⟨fun h_one ↦ eq_of_forall_thetaChar_apply_eq T φ hφ hT hx hy fun g ↦ ?_,
+      fun h_eq ↦ MonoidHom.ext fun g ↦ ?_⟩
+    · have h_one_g := DFunLike.congr_fun h_one g
+      rw [hf, MonoidHom.one_apply] at h_one_g
+      exact (inv_mul_eq_one₀ (norm_ne_zero_iff.1 (by rw [h_norm]; exact one_ne_zero))).1 h_one_g
+    · subst h_eq
+      simpa [f] using MulChar.one_apply ((Group.isUnit g).map φ)
+  simp_rw [← Complex.inv_eq_conj (h_norm x _), ← hf]
+  rw [Finset.expect_eq_sum_div_card, Finset.card_univ, sum_hom_units f]
+  by_cases h : x = y
+  · simp [hf_one.2 h, h, Fintype.card_ne_zero]
+  · simp [mt hf_one.1 h, h]
+
+/-- **Orthogonality of the characters `θ_x` on a finite field.** Let `φ` embed a group with zero
+`L` with finitely many units, for instance a finite field, into `K`, and let `T` be injective on the
+`n`-th roots of unity of `K`, `n = |L| - 1`. For `n`-th roots of unity `x` and `y`, the mean over
+`z ∈ Lˣ` of `conj (θ_x (φ z)) · θ_y (φ z)` is `1` if `x = y` and `0` otherwise. -/
+theorem expect_units_conj_thetaChar_mul_thetaChar {L : Type*} [GroupWithZero L] [Fintype Lˣ]
+    [DecidableEq K] (φ : L →* K) (hφ : Function.Injective φ)
+    (hT : Set.InjOn T {x | x ^ (Nat.card L - 1) = 1}) (hx : x ^ (Nat.card L - 1) = 1)
+    (hy : y ^ (Nat.card L - 1) = 1) :
+    𝔼 z : Lˣ, conj (T.thetaChar (Nat.card L - 1) x (φ z)) *
+        T.thetaChar (Nat.card L - 1) y (φ z) =
+      if x = y then 1 else 0 := by
+  rw [← Nat.card_units] at hT hx hy ⊢
+  exact T.expect_conj_thetaChar_mul_thetaChar (φ.comp (Units.coeHom L))
+    (fun a b hab ↦ Units.ext (hφ hab)) hT hx hy
+
+end Cyclic
 
 end MulChar

@@ -59,9 +59,9 @@ subgroups is not proved here.
   and its quotient, and on block diagonal maps.
 * `TauCeti.HallAlgebra.eigenvalueSum_comp_algHom`, `TauCeti.HallAlgebra.greenCuspidal_comp_algHom`,
   `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow`,
-  `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: for algebraically closed `K`, precomposing
-  `η` with any `k`-algebra endomorphism of `K` (in particular a power of the `|k|`-Frobenius map)
-  leaves `β_η` and `C_η` unchanged.
+  `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: precomposing `η` with any `k`-algebra
+  endomorphism of `K` (in particular a power of the `|k|`-Frobenius map) leaves `β_η` and `C_η`
+  unchanged.
 
 ## References
 
@@ -691,39 +691,41 @@ theorem greenCuspidal_ofEnd [Finite k] (η : K → ℂ) {V : Type*} [AddCommGrou
   simp [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c)
     fun _ ↦ rfl, mul_ofEnd, constOne_apply]
 
-/-- For an algebraically closed extension `K` of `k`, precomposing `η : K → ℂ` with any
-`k`-algebra endomorphism `σ : K →ₐ[k] K` leaves `eigenvalueSum K η` unchanged. -/
-theorem eigenvalueSum_comp_algHom [IsAlgClosed K] (σ : K →ₐ[k] K) (η : K → ℂ) :
+/-- Precomposing `η : K → ℂ` with any `k`-algebra endomorphism `σ : K →ₐ[k] K` leaves
+`eigenvalueSum K η` unchanged. -/
+theorem eigenvalueSum_comp_algHom (σ : K →ₐ[k] K) (η : K → ℂ) :
     eigenvalueSum (k := k) K (η ∘ σ) = eigenvalueSum K η := by
   ext c
   have h_map : (c.charpoly.map (algebraMap k K)).map σ.toRingHom =
       c.charpoly.map (algebraMap k K) := by
     rw [Polynomial.map_map, AlgHom.toRingHom_eq_coe, σ.comp_algebraMap]
-  have h_res := (IsAlgClosed.splits (c.charpoly.map (algebraMap k K))).roots_map σ.toRingHom
-  rw [h_map] at h_res
-  have h_roots : (c.charpoly.aroots K).map σ = c.charpoly.aroots K := by
-    simpa [Polynomial.aroots_def] using h_res.symm
+  -- The injective `σ` maps the roots of the charpoly into themselves, with multiplicity.
+  have h_le := Polynomial.map_roots_le_of_injective (c.charpoly.map (algebraMap k K))
+    σ.toRingHom.injective
+  rw [h_map] at h_le
+  have h_roots : (c.charpoly.aroots K).map σ = c.charpoly.aroots K :=
+    Multiset.eq_of_le_of_card_le h_le (Multiset.card_map _ _).ge
   simpa [eigenvalueSum, Multiset.map_map] using congrArg (fun s ↦ (s.map η).sum) h_roots
 
-/-- For an algebraically closed extension `K` of a finite field `k`, precomposing `η : K → ℂ` with
-any `k`-algebra endomorphism `σ : K →ₐ[k] K` leaves `greenCuspidal K η` unchanged. -/
-theorem greenCuspidal_comp_algHom [Finite k] [IsAlgClosed K] (σ : K →ₐ[k] K) (η : K → ℂ) :
+/-- Precomposing `η : K → ℂ` with any `k`-algebra endomorphism `σ : K →ₐ[k] K` leaves
+`greenCuspidal K η` unchanged. -/
+theorem greenCuspidal_comp_algHom [Finite k] (σ : K →ₐ[k] K) (η : K → ℂ) :
     greenCuspidal (k := k) K (η ∘ σ) = greenCuspidal K η := by
   have h_eig (c : SimilarityClass k) : eigenvalueSum K (η ∘ σ) c = eigenvalueSum K η c :=
     congrFun (eigenvalueSum_comp_algHom K σ η) c
   simp_rw [greenCuspidal, h_eig]
 
-/-- For an algebraically closed extension `K` of a finite field `k`, precomposing `η : K → ℂ` with
-the `i`-th power of the `|k|`-Frobenius map leaves `eigenvalueSum K η` unchanged. -/
-theorem eigenvalueSum_comp_pow_card_pow [Finite k] [IsAlgClosed K] (η : K → ℂ) (i : ℕ) :
+/-- For a finite field `k`, precomposing `η : K → ℂ` with the `i`-th power of the `|k|`-Frobenius
+map leaves `eigenvalueSum K η` unchanged. -/
+theorem eigenvalueSum_comp_pow_card_pow [Finite k] (η : K → ℂ) (i : ℕ) :
     eigenvalueSum (k := k) K (fun z : K ↦ η (z ^ Nat.card k ^ i)) = eigenvalueSum K η := by
   have := Fintype.ofFinite k
   simpa [Function.comp_def, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card]
     using eigenvalueSum_comp_algHom K (_root_.FiniteField.frobeniusAlgHom k K ^ i) η
 
-/-- For an algebraically closed extension `K` of a finite field `k`, precomposing `η : K → ℂ` with
-the `i`-th power of the `|k|`-Frobenius map leaves `greenCuspidal K η` unchanged. -/
-theorem greenCuspidal_comp_pow_card_pow [Finite k] [IsAlgClosed K] (η : K → ℂ) (i : ℕ) :
+/-- For a finite field `k`, precomposing `η : K → ℂ` with the `i`-th power of the `|k|`-Frobenius
+map leaves `greenCuspidal K η` unchanged. -/
+theorem greenCuspidal_comp_pow_card_pow [Finite k] (η : K → ℂ) (i : ℕ) :
     greenCuspidal (k := k) K (fun z : K ↦ η (z ^ Nat.card k ^ i)) = greenCuspidal K η := by
   have := Fintype.ofFinite k
   simpa [Function.comp_def, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card]
