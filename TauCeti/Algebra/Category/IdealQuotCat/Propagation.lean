@@ -17,10 +17,12 @@ produces a subfunctor on `IdealQuotCat R M`. This is the functoriality of propag
 conditions: a scalar-induced coefficient map preserves the images defining the conditions.
 
 The functor receives representations and equivariant maps. The resulting subfunctor consists
-of the underlying sets of the image submodules. The construction applies, for example, to
-group cohomology in any degree; it does not require that the functor preserve injections or
-surjections. A general construction accepts any module-valued functor on coefficient quotients
-and a family of projections satisfying the scalar compatibility square.
+of the underlying sets of the image submodules. `propagatedCondition` and
+`map_propagatedCondition_scalarHom_one` work for any module-valued functor on representations.
+The subfunctor construction requires an `R`-linear functor, such as the forgetful functor
+`forget₂ (Rep R G) (ModuleCat R)`; no preservation of injections or surjections is required.
+A general construction accepts any module-valued functor on coefficient quotients and a family
+of projections satisfying the scalar compatibility square.
 
 ## References
 
@@ -40,6 +42,18 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
   (H : IdealQuotCat R M ⥤ ModuleCat.{v'} R) {V : ModuleCat.{v'} R}
   (q : ∀ X, V ⟶ H.obj X) (L : Submodule R V)
 
+/-- A scalar compatibility square makes every coefficient morphism preserve the images of
+any fixed submodule under the coefficient projections. -/
+theorem map_map_le_of_scalar_square
+    (hq : ∀ {X Y} (r : R) (h : X.ideal ≤ Y.ideal.colon {r}),
+      q X ≫ H.map (scalarHom r h) = (r • 𝟙 V) ≫ q Y)
+    {X Y : IdealQuotCat R M} (f : X ⟶ Y) :
+    (L.map (q X).hom).map (H.map f).hom ≤ L.map (q Y).hom := by
+  obtain ⟨r, h, rfl⟩ := exists_eq_scalarHom f
+  simp only [← Submodule.map_comp, ← ModuleCat.hom_comp, hq,
+    Linear.smul_comp, Category.id_comp, ModuleCat.hom_smul]
+  exact Submodule.map_smul_le_map _ _ _
+
 /-- Images under a family of coefficient projections form a subfunctor when the projections
 commute with scalar-induced coefficient maps. This applies independently of the category
 used to construct `H`, including continuous coefficient representations. -/
@@ -48,13 +62,9 @@ def propagatedSubfunctor
       q X ≫ H.map (scalarHom r h) = (r • 𝟙 V) ≫ q Y) :
     Subfunctor (H ⋙ forget (ModuleCat R)) where
   obj X := (L.map (q X).hom : Set (H.obj X))
-  map {X Y} f _ hx := by
-    obtain ⟨r, h, rfl⟩ := exists_eq_scalarHom f
-    have he : (L.map (q X).hom).map (H.map (scalarHom r h)).hom ≤ L.map (q Y).hom := by
-      simp only [← Submodule.map_comp, ← ModuleCat.hom_comp, hq,
-        Linear.smul_comp, Category.id_comp, ModuleCat.hom_smul]
-      exact Submodule.map_smul_le_map _ _ _
-    exact he (Submodule.mem_map_of_mem hx)
+  map f _ hx := by
+    -- Forgetting to types expresses submodule preservation as pointwise membership.
+    exact H.map_map_le_of_scalar_square q L hq f (Submodule.mem_map_of_mem hx)
 
 /-- The fibre of the general propagated subfunctor is the underlying set of the image. -/
 @[simp]
@@ -99,22 +109,26 @@ theorem map_propagatedCondition_scalarHom_one {X Y : IdealQuotCat R M}
 
 variable [Functor.Linear R F]
 
-/-- The images defining propagated conditions form a subfunctor on coefficient quotients.
-The scalar compatibility required by the general construction follows from equivariance and
-the linearity of `F`. -/
-def propagatedSubfunctor : Subfunctor (toRep ρ ⋙ F ⋙ forget (ModuleCat R)) :=
-  (toRep ρ ⋙ F).propagatedSubfunctor (fun X ↦ F.map (idealQuotientProjection ρ X)) L (by
-    intro X Y r h
-    dsimp only [Functor.comp_map]
-    rw [← F.map_comp]
-    simp [idealQuotientProjection_comp_map_scalarHom])
-
 /-- Every morphism of coefficient quotients preserves the propagated condition. -/
 theorem map_propagatedCondition_le {X Y : IdealQuotCat R M} (f : X ⟶ Y) :
     (propagatedCondition ρ F L X).map (F.map ((toRep ρ).map f)).hom ≤
       propagatedCondition ρ F L Y := by
-  apply Submodule.map_le_iff_le_comap.mpr
-  exact fun _ hx ↦ (propagatedSubfunctor ρ F L).map f hx
+  simpa only [propagatedCondition_def, Functor.comp_map] using
+    (toRep ρ ⋙ F).map_map_le_of_scalar_square
+      (fun X ↦ F.map (idealQuotientProjection ρ X)) L (by
+        intro X Y r h
+        dsimp only [Functor.comp_map]
+        rw [← F.map_comp]
+        simp [idealQuotientProjection_comp_map_scalarHom]) f
+
+/-- The images defining propagated conditions form a subfunctor on coefficient quotients.
+The scalar compatibility required by the general construction follows from equivariance and
+the linearity of `F`. -/
+def propagatedSubfunctor : Subfunctor (toRep ρ ⋙ F ⋙ forget (ModuleCat R)) where
+  obj X := (propagatedCondition ρ F L X : Set (F.obj ((toRep ρ).obj X)))
+  map f _ hx := by
+    -- Forgetting to types expresses submodule preservation as pointwise membership.
+    exact map_propagatedCondition_le ρ F L f (Submodule.mem_map_of_mem hx)
 
 /-- The fibre of the propagated subfunctor is the underlying set of the propagated submodule. -/
 @[simp]
