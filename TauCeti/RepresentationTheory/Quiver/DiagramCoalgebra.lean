@@ -22,7 +22,8 @@ coalgebra map `End(T|s)^∨ → End(T|t)^∨`, and Nori's *diagram coalgebra* is
 `A(D,T) = colim_s End(T|s)^∨`.
 
 The restriction maps need not be surjective, so the transition maps need not be injective, and
-`A(D,T)` is in general not a union of subcoalgebras of a fixed coalgebra.
+the stages `End(T|s)^∨` need not embed into `A(D,T)`: `A(D,T)` is the union of their images, not of
+the stages themselves.
 
 Each vertex module `T v` is a module over `End(T|s)` for `v ∈ s`, hence a right comodule over
 `End(T|s)^∨`; these comodules are compatible with the transition maps, so `T v` is a finite right
@@ -103,6 +104,7 @@ noncomputable def diagramTransition {s t : Finset D} (h : s ≤ t) :
   ConvolutionDual.coalgMap K (T.compatibleEndRestrict (Finset.coe_subset.2 h) subset_rfl)
 
 /-- A transition map evaluates a functional on `End(T|s)` by precomposing with restriction. -/
+@[grind =]
 theorem diagramTransition_apply_apply {s t : Finset D} (h : s ≤ t) (φ : T.DiagramStage s)
     (x : T.compatibleEnd (t : Set D) Set.univ) :
     (T.diagramTransition h φ).ofConv x =
@@ -192,6 +194,42 @@ theorem exists_toDiagramCoalgebra_eq (a : T.DiagramCoalgebra) :
   obtain ⟨s, φ, rfl⟩ := Module.DirectLimit.exists_of a
   exact ⟨s, φ, Module.DirectLimit.ofCoalgHom_apply (C := T.DiagramStage) _ s φ⟩
 
+/-- Two elements coming from the stages `s` and `t` are equal in the diagram coalgebra if and only
+if they have the same image at some stage containing both `s` and `t`. -/
+theorem toDiagramCoalgebra_eq_toDiagramCoalgebra_iff {s t : Finset D} (φ : T.DiagramStage s)
+    (ψ : T.DiagramStage t) :
+    T.toDiagramCoalgebra s φ = T.toDiagramCoalgebra t ψ ↔
+      ∃ (r : Finset D) (hs : s ≤ r) (ht : t ≤ r),
+        T.diagramTransition hs φ = T.diagramTransition ht ψ := by
+  classical
+  constructor
+  · intro h
+    have hsu : s ≤ s ∪ t := Finset.subset_union_left
+    have htu : t ≤ s ∪ t := Finset.subset_union_right
+    rw [← T.toDiagramCoalgebra_diagramTransition_apply hsu,
+      ← T.toDiagramCoalgebra_diagramTransition_apply htu] at h
+    -- `toDiagramCoalgebra` is `Module.DirectLimit.ofCoalgHom`, which agrees with
+    -- `Module.DirectLimit.of`.
+    have hof := Module.DirectLimit.ofCoalgHom_apply (C := T.DiagramStage)
+      (fun _ _ h ↦ T.diagramTransition h) (s ∪ t)
+    obtain ⟨r, hr, h⟩ :=
+      Module.DirectLimit.exists_eq_of_of_eq (((hof _).symm.trans h).trans (hof _))
+    refine ⟨r, hsu.trans hr, htu.trans hr, ?_⟩
+    rw [← T.diagramTransition_comp hsu hr, ← T.diagramTransition_comp htu hr,
+      CoalgHom.comp_apply, CoalgHom.comp_apply]
+    exact h
+  · rintro ⟨r, hs, ht, h⟩
+    rw [← T.toDiagramCoalgebra_diagramTransition_apply hs, h,
+      T.toDiagramCoalgebra_diagramTransition_apply]
+
+/-- An element coming from the stage `s` vanishes in the diagram coalgebra if and only if it
+vanishes at some larger stage. -/
+theorem toDiagramCoalgebra_eq_zero_iff {s : Finset D} (φ : T.DiagramStage s) :
+    T.toDiagramCoalgebra s φ = 0 ↔ ∃ (t : Finset D) (h : s ≤ t), T.diagramTransition h φ = 0 := by
+  rw [← map_zero (T.toDiagramCoalgebra s), toDiagramCoalgebra_eq_toDiagramCoalgebra_iff]
+  simp only [map_zero]
+  exact ⟨fun ⟨t, h, _, ht⟩ ↦ ⟨t, h, ht⟩, fun ⟨t, h, ht⟩ ↦ ⟨t, h, h, ht⟩⟩
+
 /-- **The empty diagram.** A quiver without vertices has the zero diagram coalgebra: its only stage
 is the dual of the zero algebra of families indexed by the empty set. -/
 theorem subsingleton_diagramCoalgebra [IsEmpty D] : Subsingleton T.DiagramCoalgebra := by
@@ -256,6 +294,10 @@ theorem lTensor_diagramTransition_comp_coact {s t : Finset D} (hst : s ≤ t) {v
     (hv : v ∈ s) :
     (T.diagramTransition hst).toLinearMap.lTensor (T.obj v) ∘ₗ
         (T.diagramStageComodule hv).coact = (T.diagramStageComodule (hst hv)).coact := by
+  -- `Comodule.corestrict_ofAlgebraAction` is stated for `ConvolutionDual` and
+  -- `ConvolutionDual.coalgMap`, so the stage comodule is restated there. The final `exact` uses
+  -- that `DiagramStage s` is by definition `ConvolutionDual K End(T|s)` and that
+  -- `diagramTransition hst` is by definition `ConvolutionDual.coalgMap` of the restriction.
   let : Comodule K (ConvolutionDual K (T.compatibleEnd (s : Set D) Set.univ)) (T.obj v) :=
     T.diagramStageComodule hv
   have hc := congrArg (·.coact) (Comodule.corestrict_ofAlgebraAction
@@ -302,9 +344,10 @@ theorem diagramComodule_coact {s : Finset D} {v : D} (hv : v ∈ s) :
         (T.diagramStageComodule hv).coact := by
   classical
   let := T.diagramStageComodule (Finset.mem_singleton_self v)
-  exact (Comodule.corestrictCoact_eq_lTensor _).trans
-    ((T.lTensor_comp_coact_of_le Finset.subset_union_left _).trans
-      (T.lTensor_comp_coact_of_le (Finset.subset_union_right (s₁ := {v})) hv).symm)
+  -- `diagramComodule v` is the corestriction of the comodule at the stage `{v}`.
+  rw [diagramComodule, Comodule.corestrict_coact, Comodule.corestrictCoact_eq_lTensor]
+  exact (T.lTensor_comp_coact_of_le Finset.subset_union_left _).trans
+    (T.lTensor_comp_coact_of_le (Finset.subset_union_right (s₁ := {v})) hv).symm
 
 /-- **Edges are colinear.** For every edge `f : a ⟶ b`, the map `T f` commutes with the
 `A(D,T)`-coactions of `T a` and `T b`. -/
@@ -339,6 +382,7 @@ diagram coalgebra: a vertex `v` goes to `T v` with the coaction `diagramComodule
         map_coact := T.map_comp_diagramComodule_coact f }
 
 /-- The comodule attached to a vertex `v` has the coaction `diagramComodule T v`. -/
+@[simp]
 theorem coact_diagramLift_obj (v : D) :
     Comodule.coact (R := K) (C := T.DiagramCoalgebra) (M := T.diagramLift.obj v) =
       (T.diagramComodule v).coact :=
@@ -363,7 +407,9 @@ isomorphism, then so is the comodule morphism attached to `f`. -/
 theorem isIso_diagramLift_map {a b : D} (f : a ⟶ b) [IsIso (T.map f)] :
     IsIso (T.diagramLift.map f) := by
   -- Reflect the isomorphism `T f` through the forgetful functor of all comodules, then through
-  -- the fully faithful inclusion of finite comodules.
+  -- the fully faithful inclusion of finite comodules. The underlying function of the lifted
+  -- morphism is `T f` by definition (`diagramLift_map_apply`): `FGComoduleCat.ofHom`,
+  -- `FGComoduleCat.incl` and the forgetful functors keep the underlying linear map.
   have : IsIso ((forget (ComoduleCat.{u', max u w u', w} K T.DiagramCoalgebra)).map
       (FGComoduleCat.incl.map (T.diagramLift.map f))) :=
     inferInstanceAs (IsIso ((forget (ModuleCat.{w} K)).map (T.map f)))
