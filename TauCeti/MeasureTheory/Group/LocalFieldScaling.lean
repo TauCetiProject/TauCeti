@@ -55,6 +55,8 @@ integers of an extension of `K` in an integral basis and `k` is the valuation of
 
 ## Main results
 
+* `TauCeti.image_diagonal_mulVec_integerBox`: a diagonal matrix scales each factor of the
+  integer box by its corresponding diagonal entry.
 * `TauCeti.isOpen_integerBox`, `TauCeti.isCompact_integerBox`,
   `TauCeti.exists_addHaarMeasure_integerBox_eq_one`: the integer box is open and compact, and on a
   finite product there is an additive Haar measure giving it volume `1`.
@@ -110,6 +112,15 @@ theorem mem_integerBox {ι : Type*} {a : ι → K} : a ∈ integerBox K ι ↔ �
 /-- The integer box is the product of copies of `𝒪[K]`. -/
 theorem integerBox_def {ι : Type*} : integerBox K ι = univ.pi fun _ ↦ (𝒪[K] : Set K) :=
   (rfl)
+
+/-- The image of the integer box under a diagonal matrix is the product of the valuation rings
+scaled by the respective diagonal entries. -/
+theorem image_diagonal_mulVec_integerBox {ι : Type*} [Fintype ι] [DecidableEq ι] (d : ι → K) :
+    (Matrix.diagonal d).mulVec '' (integerBox K ι) = univ.pi fun i ↦ d i • (𝒪[K] : Set K) := by
+  have hdiag : (Matrix.diagonal d).mulVec = Pi.map fun i (y : K) ↦ d i • y :=
+    funext fun _ ↦ funext fun _ ↦ Matrix.mulVec_diagonal ..
+  rw [hdiag, integerBox_def, piMap_image_univ_pi]
+  simp only [image_smul]
 
 /-- Boxes of ideal powers shrink as the exponents grow. -/
 theorem univ_pi_image_maximalIdeal_pow_subset {ι : Type*} {e e' : ι → ℕ} (h : e' ≤ e) :
@@ -319,15 +330,10 @@ theorem measure_univ_pi_image_maximalIdeal_pow (μ : Measure (ι → K)) [μ.IsA
     (A := Matrix.diagonal fun i ↦ ϖ ^ e i) (by rw [Matrix.det_diagonal, Finset.prod_pow_eq_pow_sum])
   rw [Matrix.diagonal_map (map_zero _)] at h
   refine Eq.trans (congrArg μ ?_) h
-  -- A diagonal matrix acts coordinatewise, so its image of a box is again a box.
-  have hdiag : (Matrix.diagonal fun i ↦ algebraMap 𝒪[K] K (ϖ ^ e i)).mulVec =
-      Pi.map fun i y ↦ algebraMap 𝒪[K] K (ϖ ^ e i) * y :=
-    funext fun _ ↦ funext fun _ ↦ Matrix.mulVec_diagonal ..
-  rw [hdiag, integerBox_def, piMap_image_univ_pi]
+  rw [image_diagonal_mulVec_integerBox]
   refine pi_congr rfl fun i _ ↦ ?_
-  rw [hϖ.image_maximalIdeal_pow_eq_smul, ← image_smul, Algebra.algebraMap_ofSubsemiring_apply,
+  rw [hϖ.image_maximalIdeal_pow_eq_smul, Algebra.algebraMap_ofSubsemiring_apply,
     SubmonoidClass.coe_pow]
-  simp only [smul_eq_mul]
 
 /-- For a left-invariant measure on `ι → K`, removing from an ideal box the subbox where coordinate
 `k` is deepened by `1` leaves `q ^ (-∑ i, d i) * (1 - q⁻¹)` times the volume of the integer box,
