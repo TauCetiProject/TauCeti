@@ -55,6 +55,12 @@ of functions of class `Cⁿ` (`Submodule.mixedIteratedFDeriv_neg`,
 `Submodule.mixedIteratedFDeriv_sum`). Left composition with a linear isometry equivalence, such as
 complex conjugation, preserves their norms (`Submodule.norm_mixedIteratedFDeriv_comp_left`).
 
+**Isometries and the whole space.** Right composition with a linear isometry equivalence `L`
+reads the mixed derivatives along `V` as those along the image `L V`
+(`Submodule.mixedIteratedFDeriv_comp_right`). When every direction is normal, `V = ⊤`, the mixed
+derivative of order `(0, n)` is the full derivative and those with a horizontal slot vanish
+(`Submodule.mixedIteratedFDeriv_top_zero`, `Submodule.mixedIteratedFDeriv_top_eq_zero_of_pos`).
+
 **Derivatives.** A normal derivative `∂_v f`, `v ∈ V`, raises the normal order of a mixed
 derivative by one (`Submodule.mixedIteratedFDeriv_fderiv_apply_of_mem`), and a horizontal
 derivative `∂_e f`, `e ∈ Vᗮ`, raises the horizontal order by one
@@ -197,6 +203,47 @@ theorem norm_mixedIteratedFDeriv_comp_left {G : Type*} [NormedAddCommGroup G]
       ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
   rw [hcomp]
   exact LinearIsometry.norm_compContinuousMultilinearMap g.toLinearIsometry _
+
+/-- **Mixed derivatives under a linear isometry.** For a linear isometry equivalence
+`L : E ≃ₗᵢ[ℝ] E'`, the mixed derivatives of `f ∘ L` along `V` are those of `f` along the image
+`L V`, read through `L` in every slot, since `L` carries `V` and `Vᗮ` onto `L V` and `(L V)ᗮ`. -/
+theorem mixedIteratedFDeriv_comp_right {E' : Type*} [NormedAddCommGroup E']
+    [InnerProductSpace ℝ E'] (L : E ≃ₗᵢ[ℝ] E')
+    [(V.map (L.toLinearEquiv : E →ₗ[ℝ] E')).HasOrthogonalProjection] (n a : ℕ) (f : E' → F)
+    (x : E) :
+    V.mixedIteratedFDeriv n a (f ∘ L) x =
+      ((V.map (L.toLinearEquiv : E →ₗ[ℝ] E')).mixedIteratedFDeriv n a f
+        (L x)).compContinuousLinearMap fun _ ↦ (L : E →L[ℝ] E') := by
+  have hP (y : E) : L (V.starProjection y) =
+      (V.map (L.toLinearEquiv : E →ₗ[ℝ] E')).starProjection (L y) := by
+    rw [starProjection_map_apply, LinearIsometryEquiv.symm_apply_apply]
+  ext m
+  -- `L` and its underlying continuous linear equivalence coerce to the same function.
+  rw [mixedIteratedFDeriv_apply, ContinuousMultilinearMap.compContinuousLinearMap_apply,
+    mixedIteratedFDeriv_apply, ← L.coe_toContinuousLinearEquiv,
+    L.toContinuousLinearEquiv.iteratedFDeriv_comp_right,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  congr 1
+  ext i
+  split_ifs
+  · simp [starProjection_orthogonal_val, hP]
+  · simp [hP]
+
+/-- Along the whole space `⊤`, every direction is normal: the mixed derivative of order `(0, n)` is
+the full derivative. -/
+@[simp]
+theorem mixedIteratedFDeriv_top_zero (n : ℕ) (f : E → F) (x : E) :
+    (⊤ : Submodule ℝ E).mixedIteratedFDeriv n 0 f x = iteratedFDeriv ℝ n f x := by
+  ext m
+  simp [mixedIteratedFDeriv_apply, starProjection_top]
+
+/-- Along the whole space `⊤` there are no horizontal directions: a mixed derivative of positive
+order with a horizontal slot vanishes. -/
+theorem mixedIteratedFDeriv_top_eq_zero_of_pos {n a : ℕ} (hn : 0 < n) (ha : 0 < a) (f : E → F)
+    (x : E) : (⊤ : Submodule ℝ E).mixedIteratedFDeriv n a f x = 0 := by
+  ext m
+  rw [mixedIteratedFDeriv_apply, zero_apply]
+  exact ContinuousMultilinearMap.map_coord_zero _ ⟨0, hn⟩ (by simp [ha])
 
 /-- Dilating the arguments of a multilinear map in the slots of a mixed derivative of order
 `(a, n - a)` gives the factor `t ^ (n - a)`: the `n - a` normal slots each contribute `t`. -/
