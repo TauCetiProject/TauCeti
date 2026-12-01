@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Basic
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Index
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Analysis.Calculus.Morse.Pi
@@ -46,6 +47,8 @@ statements here apply to Morse charts as well.
   the number of negative weights.
 * `TauCeti.MorseBottChart.finrank_stableSubspace_add_manifoldMorseIndex`: the stable subspace has
   dimension `n - λ`.
+* `TauCeti.MorseBottChart.mem_criticalPoints`: the centre of a Morse–Bott chart is a critical
+  point of `f`.
 
 ## References
 
@@ -156,6 +159,10 @@ at the centre. -/
 theorem finrank_stableSubspace_add_manifoldMorseIndex :
     Module.finrank ℝ φ.stableSubspace + manifoldMorseIndex 𝓘(ℝ, E) f x = Module.finrank ℝ E := by
   rw [φ.manifoldMorseIndex_eq_ncard_weight_neg, φ.finrank_stableSubspace_add_ncard_weight_neg]
+
+/-- The centre of a Morse–Bott chart is a critical point of `f`. -/
+theorem mem_criticalPoints (φ : MorseBottChart E f x) : x ∈ criticalPoints 𝓘(ℝ, E) f :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.2 φ.mfderiv_self
 
 end MorseBottChart
 

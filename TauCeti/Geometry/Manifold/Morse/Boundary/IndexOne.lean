@@ -63,6 +63,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedTrajectoryCount_eq_zero_of_mem_stableSet`: if both trajectories leaving a critical point
   of index `1` end at `q`, the signed count of the trajectories to `q` is zero.
+* `exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_stableSet`: if both trajectories leaving a
+  critical point of index `1` end at `m`, they carry opposite signs `+1` and `-1`.
 * `IsMorseSmale.signedMorseBoundary_single_eq_zero_of_unique_index_zero`: with a unique critical
   point of index `0`, the integral boundary of every critical point of index `1` vanishes.
 
@@ -222,6 +224,32 @@ theorem signedTrajectoryCount_eq_zero_of_mem_stableSet (hf : IsMorse 𝓘(ℝ, E
     trajectorySign_eq_neg_of_mem_stableSet hφ hf hp hza' hzb' hsep', add_neg_cancel]
 
 end Sign
+
+/-- **Opposite trajectory signs into an index-zero critical point.** Let `q` have Morse index `1`,
+`m` have Morse index `0`, and suppose that every point of `W^u(q) - {q}` lies in `W^s(m)`. Then for
+any Morse charts at `q` and `m` in which `X` is linear and any orientations `oq` and `om`, the two
+trajectories from `q` to `m` carry opposite signs `+1` and `-1`. No orientability of `M` is
+needed. -/
+theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_stableSet
+    {q m : M} {φq : MorseChart E f q} {φm : MorseChart E f m}
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    (hφm : ∀ y ∈ φm.toChart.source,
+      φm.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φm.toChart y (X y)) =
+        fun i ↦ -(φm.weight i * φm.coord (φm.toChart y) i))
+    (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
+    (om : Orientation ℝ ({i // φm.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f m)))
+    (hm0 : manifoldMorseIndex 𝓘(ℝ, E) f m = 0)
+    (hqm : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f m + 1)
+    (hW : ∀ y ∈ hX.flow.unstableSet q, y ≠ q → y ∈ hX.flow.stableSet m) :
+    ∃ y₁ ∈ hX.morseTrajectorySlice q m, ∃ y₂ ∈ hX.morseTrajectorySlice q m,
+      hX.trajectorySign φq φm oq om hqm y₁ = 1 ∧ hX.trajectorySign φq φm oq om hqm y₂ = -1 := by
+  exact exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero hφq hφm hMS hf
+    (hX.ncard_morseTrajectorySlice_eq_two_of_mem_stableSet hf φq.mfderiv_self (by omega) hW)
+    (hX.signedTrajectoryCount_eq_zero_of_mem_stableSet (φ := φq) (φq := φm) (op := oq) (oq := om)
+      (hpq := hqm) hφq hf (by omega) hW)
 
 namespace IsMorseSmale
 

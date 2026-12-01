@@ -48,8 +48,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `ncard_unstableSet_inter_stableSet_inter_level_eq_two`: if the stable manifold of a critical
   point `q` of index `n - 1` lies, away from `q`, in the unstable manifold of `p`, then each
   intermediate level meets `W^u(p) ∩ W^s(q)` in exactly two points.
-* `ncard_morseTrajectorySlice_eq_two_of_stableSet` and
-  `ncard_morseTrajectorySlice_eq_two_of_unstableSet`: under `W^s(q) - {q} ⊆ W^u(p)` at index
+* `ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet` and
+  `ncard_morseTrajectorySlice_eq_two_of_mem_stableSet`: under `W^s(q) - {q} ⊆ W^u(p)` at index
   `n - 1` or `W^u(q) - {q} ⊆ W^s(m)` at index `1`, the middle-level trajectory slice has
   cardinality two.
 * `IsMorseSmale.mem_stableSet_of_unique_index_zero` and
@@ -153,7 +153,7 @@ theorem ncard_unstableSet_inter_stableSet_inter_level_eq_two
 /-- **Two trajectories on the middle level into a critical point of index `n - 1`.** If every point
 of `W^s(q)` other than `q` lies in `W^u(p)` and `ind q = n - 1`, then the middle-level slice of
 trajectories from `p` to `q` consists of two points. -/
-theorem ncard_morseTrajectorySlice_eq_two_of_stableSet {p q : M}
+theorem ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet {p q : M}
     (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f q + 1 = Module.finrank ℝ E)
     (hW : ∀ y ∈ hX.flow.stableSet q, y ≠ q → y ∈ hX.flow.unstableSet p) :
@@ -174,7 +174,7 @@ theorem ncard_morseTrajectorySlice_eq_two_of_stableSet {p q : M}
 /-- **Two trajectories on the middle level out of a critical point of index `1`.** If every point
 of `W^u(q)` other than `q` lies in `W^s(m)` and `ind q = 1`, then the middle-level slice of
 trajectories from `q` to `m` consists of two points. -/
-theorem ncard_morseTrajectorySlice_eq_two_of_unstableSet (hf : IsMorse 𝓘(ℝ, E) f) {q m : M}
+theorem ncard_morseTrajectorySlice_eq_two_of_mem_stableSet (hf : IsMorse 𝓘(ℝ, E) f) {q m : M}
     (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f q = 1)
     (hW : ∀ y ∈ hX.flow.unstableSet q, y ≠ q → y ∈ hX.flow.stableSet m) :
     (hX.morseTrajectorySlice q m).ncard = 2 := by
@@ -187,10 +187,10 @@ theorem ncard_morseTrajectorySlice_eq_two_of_unstableSet (hf : IsMorse 𝓘(ℝ,
   have hWn (y : M) (hys : y ∈ hXn.flow.stableSet q) (hyq : y ≠ q) :
       y ∈ hXn.flow.unstableSet m := by
     rw [← hX.unstableSet_eq_stableSet_neg hf] at hys
-    rw [hX.neg_flow hf, Flow.unstableSet_reverse]
+    rw [← hX.stableSet_eq_unstableSet_neg hf]
     exact hW y hys hyq
   rw [← hX.neg_morseTrajectorySlice hf]
-  exact hXn.ncard_morseTrajectorySlice_eq_two_of_stableSet hqn hindn hWn
+  exact hXn.ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet hqn hindn hWn
 
 namespace IsMorseSmale
 
@@ -245,7 +245,7 @@ theorem ncard_morseTrajectorySlice_eq_two_of_unique_index_finrank {p q : M}
     (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 →
       manifoldMorseIndex 𝓘(ℝ, E) f y = Module.finrank ℝ E → y = p) :
     (hX.morseTrajectorySlice p q).ncard = 2 :=
-  hX.ncard_morseTrajectorySlice_eq_two_of_stableSet hq hind fun _ ↦
+  hX.ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet hq hind fun _ ↦
     h.mem_unstableSet_of_unique_index_finrank hf hind huniq
 
 /-- **Two trajectories to the only critical point of index zero.** Under the Morse–Smale
@@ -256,7 +256,7 @@ theorem ncard_morseTrajectorySlice_eq_two_of_unique_index_zero {q m : M}
     (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f q = 1)
     (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → manifoldMorseIndex 𝓘(ℝ, E) f y = 0 → y = m) :
     (hX.morseTrajectorySlice q m).ncard = 2 :=
-  hX.ncard_morseTrajectorySlice_eq_two_of_unstableSet hf hq hind fun _ ↦
+  hX.ncard_morseTrajectorySlice_eq_two_of_mem_stableSet hf hq hind fun _ ↦
     h.mem_stableSet_of_unique_index_zero hf hind huniq
 
 /-- At the only critical point `p` of index `n`, every coefficient of the mod-two Morse boundary

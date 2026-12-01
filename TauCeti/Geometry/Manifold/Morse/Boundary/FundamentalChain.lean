@@ -81,6 +81,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `1`, the sign of a trajectory from a critical point of index `1` to one of index `0`, weighted by
   the fundamental sign of its source and the augmentation sign of its end, is the sign of the
   derivative of `f` in the positive direction at any of its points.
+* `IsMorseSmale.fundamentalSign_mul_trajectorySign_eq_neg`: two different trajectories into a
+  critical point of index `n - 1`, weighted by the fundamental signs of their sources, carry
+  opposite signs.
 * `IsMorseSmale.finsum_fundamentalSign_mul_signedMorseBoundaryCoeff`: the boundary coefficients of
   a critical point, weighted by the fundamental signs of their sources, add up to zero.
 * `IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain`: `∂ [M] = 0`.
