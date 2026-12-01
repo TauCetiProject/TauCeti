@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Hom
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Prism
@@ -13,6 +12,7 @@ public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Module
 public import TauCeti.Algebra.Homology.DG.Module.Right.Derived.Restriction
 public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
 public import TauCeti.Algebra.Homology.DG.Module.TensorProduct.Differential
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Homotopy
 
 /-!
 # Homotopic monoid homomorphisms induce isomorphic derived restrictions
@@ -55,12 +55,15 @@ quasi-isomorphism of DG algebras is an equivalence of derived categories, but th
 resolves modules by semi-free ones. The homotopy through monoid homomorphisms instead gives the
 explicit natural zigzag above, with no resolution.
 
+The proof of `TauCeti.MonoidHomotopy.isQuasiIso_tensorCylinderPoint` adapts to the cylinder the
+homotopy-retract argument of `TauCeti.isQuasiIso_tensorBimoduleMap_pathChainBimodule`
+(`TauCeti/AlgebraicTopology/DGLocalSystem/Path/BasepointChange.lean`), and shares with it the
+retraction `TauCeti.DGRightModuleCat.tensorBimoduleAct` and its homotopy
+`TauCeti.DGRightModuleCat.tmul_tensorBimoduleAct`.
+
 ## Main definitions
 
-* `TauCeti.MonoidHomotopy f₀ f₁`: a homotopy between continuous monoid homomorphisms through
-  monoid homomorphisms.
-* `TauCeti.MonoidHomotopy.Cylinder H`: the cylinder `G' × I` with its two actions.
-* `TauCeti.MonoidHomotopy.cylinderBimodule H R`: its chains, a DG bimodule.
+* `TauCeti.MonoidHomotopy.cylinderBimodule H R`: the chains of the cylinder, a DG bimodule.
 * `TauCeti.MonoidHomotopy.tensorCylinderPoint H M hf`: the morphism `M|_{f_t} → M ⊗ B`,
   `m ↦ m ⊗ [(1, t)]`, at an end `t` where `H` is `f`, and
   `TauCeti.MonoidHomotopy.tensorCylinderPointNatTrans H R hf` the same as a natural
@@ -93,89 +96,11 @@ universe u v w uM
 variable {G : Type u} {G' : Type v} [Monoid G] [TopologicalSpace G] [Monoid G']
   [TopologicalSpace G']
 
-/-- A **homotopy of continuous monoid homomorphisms** from `f₀` to `f₁ : G →ₜ* G'` through monoid
-homomorphisms: a homotopy each of whose time slices `H(t, ·)` is a monoid homomorphism. -/
-abbrev MonoidHomotopy (f₀ f₁ : G →ₜ* G') :=
-  ContinuousMap.HomotopyWith (f₀ : C(G, G')) f₁ fun f ↦ f 1 = 1 ∧ ∀ x y, f (x * y) = f x * f y
-
 namespace MonoidHomotopy
 
 variable {f₀ f₁ : G →ₜ* G'} (H : MonoidHomotopy f₀ f₁)
 
-/-- Each time slice of a monoid homotopy sends the unit to the unit. -/
-@[simp]
-theorem apply_mk_one (t : I) : H (t, 1) = 1 := by
-  simpa only [ContinuousMap.Homotopy.curry_apply, ContinuousMap.HomotopyWith.coe_toHomotopy]
-    using (H.prop t).1
-
-/-- Each time slice of a monoid homotopy is multiplicative. -/
-theorem apply_mk_mul (t : I) (x y : G) : H (t, x * y) = H (t, x) * H (t, y) := by
-  simpa only [ContinuousMap.Homotopy.curry_apply, ContinuousMap.HomotopyWith.coe_toHomotopy]
-    using (H.prop t).2 x y
-
-/-- The **cylinder** of a monoid homotopy `H` from `f₀` to `f₁ : G →ₜ* G'`: the space `G' × I`,
-with `G'` acting on the left on the first factor, `g' · (x, s) = (g' x, s)`, and `G` acting on the
-right through the slice of `H` at the second coordinate, `(x, s) · g = (x H(s, g), s)`. -/
-@[ext]
-structure Cylinder (H : MonoidHomotopy f₀ f₁) where
-  /-- The point `(x, s)` of the cylinder. -/
-  mk ::
-  /-- The coordinate in `G'`. -/
-  fst : G'
-  /-- The time coordinate. -/
-  snd : I
-
 namespace Cylinder
-
-variable {H}
-
-/-- The cylinder is the product `G' × I` as a set. -/
-def equivProd : H.Cylinder ≃ G' × I where
-  toFun p := (p.fst, p.snd)
-  invFun q := ⟨q.1, q.2⟩
-
-instance : TopologicalSpace H.Cylinder := TopologicalSpace.induced equivProd inferInstance
-
-/-- The cylinder is homeomorphic to the product `G' × I`. -/
-def homeomorphProd : H.Cylinder ≃ₜ G' × I where
-  toEquiv := equivProd
-  continuous_toFun := continuous_induced_dom
-  continuous_invFun := continuous_induced_rng.2 continuous_id
-
-theorem continuous_fst : Continuous (fst (H := H)) :=
-  _root_.continuous_fst.comp homeomorphProd.continuous
-
-theorem continuous_snd : Continuous (snd (H := H)) :=
-  _root_.continuous_snd.comp homeomorphProd.continuous
-
-theorem continuous_mk {X : Type*} [TopologicalSpace X] {f : X → G'} {g : X → I}
-    (hf : Continuous f) (hg : Continuous g) : Continuous fun x ↦ (⟨f x, g x⟩ : H.Cylinder) :=
-  homeomorphProd.symm.continuous.comp (hf.prodMk hg)
-
-variable (H)
-
-/-- `G'` acts on the left on the first factor. -/
-instance : MulAction G' H.Cylinder where
-  smul g p := ⟨g * p.fst, p.snd⟩
-  one_smul _ := Cylinder.ext (one_mul _) rfl
-  mul_smul _ _ _ := Cylinder.ext (mul_assoc _ _ _) rfl
-
-@[simp]
-theorem smul_mk (g x : G') (s : I) : g • (⟨x, s⟩ : H.Cylinder) = ⟨g * x, s⟩ := (rfl)
-
-/-- `G` acts on the right through the slice of `H` at the second coordinate. -/
-instance : MulAction Gᵐᵒᵖ H.Cylinder where
-  smul g p := ⟨p.fst * H (p.snd, g.unop), p.snd⟩
-  one_smul p := Cylinder.ext ((congrArg (p.fst * ·) (H.apply_mk_one p.snd)).trans (mul_one _)) rfl
-  mul_smul g g' p := Cylinder.ext
-    ((congrArg (p.fst * ·) (H.apply_mk_mul p.snd g'.unop g.unop)).trans (mul_assoc _ _ _).symm) rfl
-
-@[simp]
-theorem op_smul_mk (g : G) (x : G') (s : I) :
-    op g • (⟨x, s⟩ : H.Cylinder) = ⟨x * H (s, g), s⟩ := (rfl)
-
-instance : SMulCommClass G' Gᵐᵒᵖ H.Cylinder where
-  smul_comm _ _ _ := Cylinder.ext (mul_assoc _ _ _).symm rfl
 
 /-- The inclusion `x ↦ (x, t)` of the slice at time `t`, which commutes with the left actions. -/
 private def inclusion (t : I) : C(G', H.Cylinder) :=
@@ -207,20 +132,6 @@ private def sliceHomotopy (t : I) :
 private theorem sliceHomotopy_smul (t τ : I) (g : G') (p : H.Cylinder) :
     sliceHomotopy H t (τ, g • p) = g • sliceHomotopy H t (τ, p) :=
   (rfl)
-
-variable [ContinuousMul G']
-
-instance : ContinuousSMul G' H.Cylinder where
-  continuous_smul := continuous_mk
-    (_root_.continuous_fst.mul (continuous_fst.comp _root_.continuous_snd))
-    (continuous_snd.comp _root_.continuous_snd)
-
-instance : ContinuousSMul Gᵐᵒᵖ H.Cylinder where
-  continuous_smul := continuous_mk
-    ((continuous_fst.comp _root_.continuous_snd).mul (H.continuous.comp
-      ((continuous_snd.comp _root_.continuous_snd).prodMk
-        (continuous_unop.comp _root_.continuous_fst))))
-    (continuous_snd.comp _root_.continuous_snd)
 
 end Cylinder
 
@@ -323,6 +234,8 @@ private theorem projectionChain_smul_cylinderPoint (t : I) (x : cubicalChainModu
       cubicalChainModuleLinearMap_lof, NormalizedCubicalChain.leftAct_ofCube_point_right _ _
         (Cylinder.inclusion H t) (fun g ↦ by simp), NormalizedCubicalChain.map_comp,
       LinearMap.comp_apply]
+    -- The two sides differ only in the degree index, `q + 0` against `q`, and `q + 0` reduces to
+    -- `q` by the definition of addition on `ℕ`.
     rfl
 
 /-- The slice homotopy is graded linear for the chains of `G'` acting in front. -/
@@ -354,6 +267,8 @@ private theorem cubicalChainDGAlgHom_smul_cylinderPoint {t : I} {f : G →ₜ* G
         f.toContinuousMap) (fun g ↦ by simp [hf]),
       NormalizedCubicalChain.leftAct_ofCube_point_right _ _ (Cylinder.inclusion H t)
         (fun g ↦ by simp), NormalizedCubicalChain.map_comp, LinearMap.comp_apply]
+    -- The two sides differ only in the degree index, `p + 0` against `p`, and `p + 0` reduces to
+    -- `p` by the definition of addition on `ℕ`.
     rfl
 
 end Chains
@@ -388,34 +303,10 @@ local instance (N : DGRightModuleCat.{w, max v w, uM} (cubicalChain_isDGAlgebra 
 
 /-- The map `M ⊗ C_*(G' × I) → M`, `m ⊗ c ↦ m · pr_*(c)`, for the projection `pr` of the cylinder
 onto `G'`. It is linear over the ground ring only. -/
-private def tensorCylinderAct : tensorBimoduleObj M (cylinderBimodule H R) →ₗ[R] M :=
-  (rid R (normalizedCubicalChainAlgebra G' R) M).toLinearMap ∘ₗ
-    map LinearMap.id (projectionChain H R) (fun _ _ ↦ rfl) (projectionChain_smul H)
-
-/-- On pure tensors the map is `m ⊗ c ↦ m · pr_*(c)`. -/
-@[simp]
-private theorem tensorCylinderAct_tmul (m : M) (c : cubicalChainModule H.Cylinder G R) :
-    tensorCylinderAct H M (tmul R (normalizedCubicalChainAlgebra G' R) m c) =
-      op (projectionChain H R c) • m := by
-  rw [tensorCylinderAct, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_coe, rid_tmul,
-    LinearMap.id_apply]
+private abbrev tensorCylinderAct : tensorBimoduleObj M (cylinderBimodule H R) →ₗ[R] M :=
+  tensorBimoduleAct M (cylinderBimodule H R) (projectionChain H R) (projectionChain_smul H)
 
 variable {M}
-
-/-- The map `m ⊗ c ↦ m · pr_*(c)` commutes with the differentials. -/
-private theorem differential_tensorCylinderAct (z : tensorBimoduleObj M (cylinderBimodule H R)) :
-    M.differential (tensorCylinderAct H M z) =
-      tensorCylinderAct H M ((tensorBimoduleObj M (cylinderBimodule H R)).differential z) := by
-  have h := LinearMap.congr_fun
-    (rid_comp_differential (cubicalChain_isDGAlgebra G' R) M.isDGRightModule)
-    (map LinearMap.id (projectionChain H R) (fun _ _ ↦ rfl) (projectionChain_smul H) z)
-  have h' := LinearMap.congr_fun (differential_naturality M.isDGRightModule
-    (cylinderBimodule H R).isDGLeftModule M.isDGRightModule
-    (cubicalChain_isDGAlgebra G' R).isDGLeftModule LinearMap.id (projectionChain H R)
-    (fun _ _ ↦ rfl) (projectionChain_smul H) (LinearMap.isHomogeneous_id _) rfl
-    (LinearMap.ext fun x ↦ (projectionChain_differential H x).symm)) z
-  simp only [LinearMap.comp_apply] at h h'
-  rw [tensorCylinderAct, LinearMap.comp_apply, LinearMap.comp_apply, ← h, h']
 
 variable (M) in
 /-- The chain homotopy `m ⊗ c ↦ (-1) ^ |m| m ⊗ K c` on `M ⊗ C_*(G' × I)`, for the homotopy `K`
@@ -423,34 +314,6 @@ from the identity of the chains of the cylinder to the push-forward onto the sli
 private def tensorCylinderHomotopy (t : I) :
     tensorBimoduleObj M (cylinderBimodule H R) →ₗ[R] tensorBimoduleObj M (cylinderBimodule H R) :=
   koszulMapRight M.grading (fun hα x ↦ sliceChainHomotopy_smul H t hα x)
-
-/-- **Tensoring with `[(1, t)]` after `m ⊗ c ↦ m · pr_*(c)` is homotopic to the identity.** -/
-private theorem tmul_tensorCylinderAct (t : I) (z : tensorBimoduleObj M (cylinderBimodule H R)) :
-    tmul R (normalizedCubicalChainAlgebra G' R) (tensorCylinderAct H M z)
-        (cylinderPoint H R t) =
-      z + (tensorBimoduleObj M (cylinderBimodule H R)).differential
-          (tensorCylinderHomotopy H M t z) +
-        tensorCylinderHomotopy H M t
-          ((tensorBimoduleObj M (cylinderBimodule H R)).differential z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ha z z' hz hz' =>
-    simp only [map_add, add_tmul, hz, hz']
-    abel
-  | ht m c =>
-    have h := tmul_sub_tmul_eq_add_koszulMapRight (ℳ := M.grading)
-      (N := (cylinderBimodule H R).carrier) (N' := (cylinderBimodule H R).carrier)
-      (dN := (cylinderBimodule H R).differential) (dN' := (cylinderBimodule H R).differential)
-      (D := (tensorBimoduleObj M (cylinderBimodule H R)).differential)
-      (D' := (tensorBimoduleObj M (cylinderBimodule H R)).differential)
-      M.isDGRightModule.isHomogeneous (fun hα x ↦ sliceChainHomotopy_smul H t hα x)
-      (g₁ := cubicalChainModuleLinearMap R
-        ((Cylinder.inclusion H t).comp (Cylinder.projection H)))
-      (g₂ := LinearMap.id) (fun x ↦ sliceChainHomotopy_spec H t x)
-      (fun hm x ↦ tensorBimoduleObj_differential_tmul hm x)
-      (fun hm x ↦ tensorBimoduleObj_differential_tmul hm x) m c
-    rw [LinearMap.id_apply, sub_eq_iff_eq_add'] at h
-    rw [tensorCylinderAct_tmul, balance, projectionChain_smul_cylinderPoint, h, add_assoc,
-      tensorCylinderHomotopy]
 
 /-- **Tensoring with the point chain `[(1, t)]`** at an end `t` where `H` is the homomorphism `f`:
 the morphism of right DG modules over `C^□_*(G; R)` from the restriction of `M` along `f` to
@@ -504,14 +367,15 @@ theorem isQuasiIso_tensorCylinderPoint
   · apply (restrictScalarsEquiv (cubicalChainDGAlgHom R f) M).injective
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, restrictScalarsEquiv_differential,
       LinearEquiv.apply_symm_apply]
-    exact differential_tensorCylinderAct H y
+    exact differential_tensorBimoduleAct _ (projectionChain_differential H) y
   · rw [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorCylinderPoint_apply,
-      tensorCylinderAct_tmul, projectionChain_cylinderPoint, MulOpposite.op_one, one_smul,
+      tensorBimoduleAct_tmul, projectionChain_cylinderPoint, MulOpposite.op_one, one_smul,
       LinearEquiv.symm_apply_apply, LinearMap.zero_apply, map_zero, add_zero, LinearMap.zero_apply,
       add_zero]
   · rw [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorCylinderPoint_apply,
       LinearEquiv.apply_symm_apply]
-    exact tmul_tensorCylinderAct H t y
+    exact tmul_tensorBimoduleAct _ (fun hα x ↦ sliceChainHomotopy_smul H t hα x)
+      (sliceChainHomotopy_spec H t) (projectionChain_smul_cylinderPoint H t) y
 
 /-- **Tensoring with `[(1, t)]` is natural** in the module. -/
 theorem tensorCylinderPoint_naturality

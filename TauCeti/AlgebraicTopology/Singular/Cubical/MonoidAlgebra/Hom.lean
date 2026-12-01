@@ -306,7 +306,10 @@ theorem cubicalChainDGAlgHom_one :
     cubicalChainDGAlgHom R (1 : G →ₜ* G) =
       (cubicalChain_isDGAlgebra G R).unitHom.comp (cubicalChainAugmentation G R) :=
   cubicalChain_dgAlgHom_ext fun n y ↦ by
-    have hc : (1 : G →ₜ* G).toContinuousMap = ContinuousMap.const G 1 := rfl
+    have hc : (1 : G →ₜ* G).toContinuousMap = ContinuousMap.const G 1 :=
+      ContinuousMap.ext fun g ↦ by
+        rw [ContinuousMonoidHom.coe_toContinuousMap, ContinuousMap.coe_ofClass,
+          ContinuousMonoidHom.coe_one, Pi.one_apply, ContinuousMap.const_apply]
     rw [cubicalChainDGAlgHom_lof, DGAlgHom.comp_apply, cubicalChainAugmentation_lof,
       IsDGAlgebra.unitHom_apply, hc]
     rcases n with _ | n
