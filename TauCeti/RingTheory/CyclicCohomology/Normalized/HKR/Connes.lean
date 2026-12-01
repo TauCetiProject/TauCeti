@@ -66,10 +66,7 @@ theorem homologyB_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) :
   | zero => rw [map_zero, map_zero, map_zero, map_zero]
   | add ω η hω hη => rw [map_add, map_add, hω, hη, map_add, map_add]
   | elem a₀ a =>
-    have hcons : (Fin.cons (KaehlerDifferential.D R A a₀) fun i ↦ KaehlerDifferential.D R A (a i)) =
-        fun i ↦ KaehlerDifferential.D R A ((Fin.cons a₀ a : Fin (n + 1) → A) i) :=
-      (Fin.comp_cons (KaehlerDifferential.D R A) a₀ a).symm
-    rw [TauCeti.DeRham.d_elementary, hcons, hkrAntisymmetrization_ιMulti,
+    rw [TauCeti.DeRham.d_elementary_cons, hkrAntisymmetrization_ιMulti,
       TauCeti.DeRham.elementary_def, hkrAntisymmetrization_smul_ιMulti,
       homologyB_antisymmetrizedClass]
 
@@ -90,10 +87,8 @@ theorem hkrProjection_B (n : ℕ) (x : normalizedHochschildChains R A n) :
       simp
     have hd : TauCeti.DeRham.d R A n (hkrProjection R A n (tensor R A n a)) =
         exteriorPower.ιMulti A (n + 1) (fun i ↦ KaehlerDifferential.D R A (a i)) := by
-      rw [hkrProjection_tensor, ← TauCeti.DeRham.elementary_def, TauCeti.DeRham.d_elementary]
-      congr 1
-      exact ((Fin.comp_cons (KaehlerDifferential.D R A) (a 0) (Fin.tail a)).symm.trans
-        (congrArg (KaehlerDifferential.D R A ∘ ·) (Fin.cons_self_tail a)))
+      rw [hkrProjection_tensor, ← TauCeti.DeRham.elementary_def,
+        TauCeti.DeRham.d_elementary_cons, ← Fin.tail_def, Fin.cons_self_tail]
     rw [LinearMap.comp_apply, B_tensor, map_sum, LinearMap.smul_apply, LinearMap.comp_apply, hd]
     simp only [map_zsmul, hrot, ← mul_zsmul, ← mul_pow, neg_one_mul, neg_neg, one_pow,
       one_zsmul, Finset.sum_const, Finset.card_range]
