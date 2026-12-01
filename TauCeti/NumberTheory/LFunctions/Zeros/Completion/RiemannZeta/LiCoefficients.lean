@@ -27,45 +27,15 @@ Reindexing one half gives the equivalent formula `liCoeff_eq_tsum` with summand
 
 public section
 
-open Asymptotics Bornology Complex Filter Topology
+open Bornology Complex Filter
 
 namespace TauCeti.LFunctions
-
-private theorem abs_inv_re_le_of_abs_re_le_one {z : ℂ} (hz : |z.re| ≤ 1) :
-    |z⁻¹.re| ≤ 1 / ‖z‖ ^ 2 := by
-  rw [Complex.inv_re]
-  simpa [abs_div, normSq_eq_norm_sq, abs_of_nonneg (sq_nonneg ‖z‖)] using
-    div_le_div_of_nonneg_right hz (sq_nonneg ‖z‖)
-
-/-- The real part of the linear term and the binomial remainder both decay quadratically as
-`‖ρ‖ → ∞` within the strip `|ρ.re| ≤ 1`. -/
-private theorem exists_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le (n : ℕ) :
-    ∃ A : ℝ, 0 < A ∧ ∀ᶠ ρ : ℂ in cobounded ℂ,
-      |ρ.re| ≤ 1 → |(1 - (1 - ρ⁻¹) ^ n).re| ≤ A / ‖ρ‖ ^ 2 := by
-  have hinv : Tendsto (fun ρ : ℂ ↦ -ρ⁻¹) (cobounded ℂ) (𝓝 0) := by
-    simpa only [neg_zero] using (tendsto_inv₀_cobounded (α := ℂ)).neg
-  obtain ⟨C, hC, hrem⟩ := ((isBigO_one_add_pow_sub_one_add_mul n).comp_tendsto hinv).exists_pos
-  refine ⟨(n : ℝ) + C, by positivity, ?_⟩
-  filter_upwards [hrem.bound] with ρ hremρ hρ
-  have hsign : (1 + -ρ⁻¹) ^ n - (1 + (n : ℂ) * -ρ⁻¹) =
-      -(1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹) := by ring
-  have herror : ‖1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹‖ ≤ C / ‖ρ‖ ^ 2 := by
-    simpa only [Function.comp_def, hsign, norm_neg, norm_pow, norm_inv, inv_pow,
-      div_eq_mul_inv] using hremρ
-  have hlinear : |(n : ℝ) * ρ⁻¹.re| ≤ (n : ℝ) / ‖ρ‖ ^ 2 := by
-    simpa only [abs_mul, Nat.abs_cast, mul_div_assoc', mul_one] using
-      mul_le_mul_of_nonneg_left (abs_inv_re_le_of_abs_re_le_one hρ) (Nat.cast_nonneg n)
-  have hsplit : (1 - (1 - ρ⁻¹) ^ n).re =
-      (n : ℝ) * ρ⁻¹.re + (1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹).re := by
-    simp [Complex.sub_re, Complex.mul_re]
-  rw [hsplit, add_div]
-  exact (abs_add_le _ _).trans (add_le_add hlinear ((abs_re_le_norm _).trans herror))
 
 /-- The multiplicity-weighted real parts of `1 - (1 - 1 / ρ) ^ n` sum absolutely over the zeros of
 the completed Riemann zeta function. -/
 theorem summable_zetaZeroMult_mul_re_one_sub_one_sub_one_div_pow (n : ℕ) :
     Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re := by
-  obtain ⟨A, hA, hdecay⟩ := exists_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le n
+  obtain ⟨A, hA, hdecay⟩ := exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le n 1
   obtain ⟨R, -, hR⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : ℂ)).eventually_iff.1
     (hdecay.and (eventually_cobounded_le_norm (E := ℂ) 1))
   refine (summable_zetaZeroMult_div_one_add_norm_sq.mul_left (4 * A))
