@@ -39,20 +39,17 @@ private theorem liftDiagram_lowColumns_le (D : AdmissibleData P v x) {j aτ κ :
     let k := r + 1 - 2 ^ D.e
     (ThetaLift.liftDiagram k (5 * r + 1) j aτ κ (r ^ 8)).rowLen 1 ≤ κ + x ^ 60 := by
   intro r k
-  have hx : 3 ≤ x := by
-    have h : (3 : ℝ) ≤ x := (by norm_num : (3 : ℝ) ≤ 64).trans
-      (D.sixty_four_le_log_b.trans ((le_self_pow₀ (by linarith [D.sixty_four_le_log_b])
-        (by decide : (100 : ℕ) ≠ 0)).trans D.log_b_pow_le))
-    exact_mod_cast h
-  have hr : r ≤ x ^ 6 := calc
+  have hx : 2 ≤ x := (Nat.pow_le_pow_right (by decide) D.e_pos).trans D.chainLength_le_cutoff
+  have hx₂ : 3 ≤ x ^ 2 := (by decide : 3 ≤ 2 ^ 2).trans (Nat.pow_le_pow_left hx 2)
+  have hr : r ≤ x ^ 7 := calc
     _ ≤ 3 * x ^ 5 := D.rank_mem.2
-    _ ≤ x ^ 6 := (Nat.mul_le_mul_right (x ^ 5) hx).trans_eq (pow_succ' x 5).symm
-  have hc : 2 * j + 3 ≤ x ^ 2 := calc
+    _ ≤ x ^ 7 := (Nat.mul_le_mul_right (x ^ 5) hx₂).trans_eq (pow_add x 2 5).symm
+  have hc : 2 * j + 3 ≤ x ^ 3 := calc
     _ ≤ 3 * x := by have := hj.trans_le D.chainLength_le_cutoff; omega
-    _ ≤ x ^ 2 := by rw [sq]; gcongr
+    _ ≤ x ^ 3 := (Nat.mul_le_mul_right x hx₂).trans_eq (pow_succ x 2).symm
   have hslack : (2 * j + 3) * r ^ 8 ≤ x ^ 60 := calc
-    _ ≤ x ^ 2 * (x ^ 6) ^ 8 := Nat.mul_le_mul hc (Nat.pow_le_pow_left hr 8)
-    _ = x ^ 50 := by rw [← pow_mul, ← pow_add]
+    _ ≤ x ^ 3 * (x ^ 7) ^ 8 := Nat.mul_le_mul hc (Nat.pow_le_pow_left hr 8)
+    _ = x ^ 59 := by rw [← pow_mul, ← pow_add]
     _ ≤ _ := pow_le_pow_right₀ D.x_pos (by decide)
   by_cases hi : 1 < k + j * (5 * r + 1)
   · have h := ThetaLift.rowLen_liftDiagram_le (aτ := aτ) (κ := κ) (g := r ^ 8)
@@ -65,10 +62,12 @@ private theorem liftDiagram_lowColumns_le (D : AdmissibleData P v x) {j aτ κ :
 
 open Classical in
 /-- The total transfer charge per lift at a marked prime fits the unamplified loss per lift,
-plus one low cutoff weight for each inducing label of base class `1`. The column count is taken
-from the actual lift diagrams. The fiber premise is the signed Frobenius orbit description of
-marked induced primes; no separate rank, weight, or cutoff-scale estimates are required. -/
-theorem markedTransfer_budget (D : AdmissibleData P v x) {ι : Type*} {p j : ℕ}
+plus one low cutoff weight `a / x₁` for each marked inducing place of base class `1`.
+The column count is taken from the actual lift diagrams. The fiber premise is the signed
+Frobenius orbit description of marked induced primes; no separate rank, weight, or cutoff-scale
+estimates are required. -/
+theorem card_mul_transferExponent_add_sum_lowColumns_le
+    (D : AdmissibleData P v x) {ι : Type*} {p j : ℕ}
     (hpx : p ≤ D.x₁) (hj : j < 2 ^ D.e)
     {g : (ZMod (P.q₁ (22 * D.e)))ˣ}
     {w : (ZMod (P.q₁ (22 * D.e)))ˣ → ι} {Λ : Finset ι}
