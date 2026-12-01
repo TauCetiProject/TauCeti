@@ -136,15 +136,19 @@ section DividedPowers
 
 variable [HasUniqueDiv (ExteriorAlgebra R M)]
 
+/-- The factorials are regular in the even exterior algebra, which has no `ℤ`-torsion. -/
+private theorem isSMulRegular_factorial (n : ℕ) :
+    IsSMulRegular (CliffordAlgebra.even (0 : QuadraticForm R M))
+      (n ! : CliffordAlgebra.even (0 : QuadraticForm R M)) :=
+  (isLeftRegular_natCast.2 (.nat_of_hasUniqueDiv (factorial_ne_zero n))).isSMulRegular
+
 variable (R M) in
 /-- **Divided powers on the even exterior algebra.** When `⋀ M` has no `ℤ`-torsion, the ideal of
 elements of positive degree of its even part carries the divided powers `γₖ(u) = uᵏ / k!`
 (`TauCeti.ExteriorAlgebra.evenDividedPowers_dpow_eq_iff`), integral since the ideal is generated
 by the products of two vectors, which square to zero. -/
 noncomputable def evenDividedPowers : DividedPowers (evenAugmentationIdeal R M) :=
-  DividedPowers.ofIsSMulRegularFactorial
-    (fun n ↦ (isLeftRegular_natCast.2 (.nat_of_hasUniqueDiv (factorial_ne_zero n))).isSMulRegular)
-    fun _ hx _ hn ↦ by
+  DividedPowers.ofIsSMulRegularFactorial isSMulRegular_factorial fun _ hx _ hn ↦ by
       rw [evenAugmentationIdeal_eq_span] at hx ⊢
       exact exists_factorial_mul_eq_pow_of_mem_span_of_mul_self_eq_zero
         (Set.forall_mem_range.2 fun p ↦ even_ι_bilin_mul_self_eq_zero p.1 p.2) hx hn
@@ -161,16 +165,14 @@ degree of the even exterior algebra is `TauCeti.ExteriorAlgebra.evenDividedPower
 has no `ℤ`-torsion. -/
 theorem eq_evenDividedPowers (γ : DividedPowers (evenAugmentationIdeal R M)) :
     γ = evenDividedPowers R M :=
-  DividedPowers.eq_of_isSMulRegular_factorial
-    (fun n ↦ (isLeftRegular_natCast.2 (.nat_of_hasUniqueDiv (factorial_ne_zero n))).isSMulRegular)
-    _ _
+  DividedPowers.eq_of_isSMulRegular_factorial isSMulRegular_factorial _ _
 
 /-- The divided powers `γₖ(m₁ ∧ m₂)`, `k ≥ 2`, of a product of two vectors vanish. -/
 @[simp]
 theorem evenDividedPowers_dpow_even_ι_bilin_eq_zero {k : ℕ} (hk : 2 ≤ k) (m₁ m₂ : M) :
     (evenDividedPowers R M).dpow k ((CliffordAlgebra.even.ι (0 : QuadraticForm R M)).bilin m₁ m₂) =
       0 :=
-  DividedPowers.ofIsSMulRegularFactorial_dpow_eq_zero_of_mul_self_eq_zero _ _
+  (evenDividedPowers R M).dpow_eq_zero_of_mul_self_eq_zero (isSMulRegular_factorial k)
     (even_ι_bilin_mem_evenAugmentationIdeal m₁ m₂) (even_ι_bilin_mul_self_eq_zero m₁ m₂) hk
 
 /-- **The second divided power of a sum of two decomposable two-forms.**
