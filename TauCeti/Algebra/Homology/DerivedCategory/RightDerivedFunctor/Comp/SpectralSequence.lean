@@ -25,9 +25,10 @@ and it strongly converges to the filtration of the abutment defined by the trunc
 `RF(X[0])`.
 
 For direct images `f_*`, `g_*` of sheaves along morphisms of sites this is the relative form
-`Rᵖg_* Rᵠf_* F ⇒ H^{p+q}(Rg_*(Rf_* F))` of the Leray spectral sequence; identifying the
-abutment with `R^{p+q}(g ∘ f)_* F` needs the composite of the derived functors,
-`R(g ∘ f)_* ≅ Rg_* ∘ Rf_*`.
+`Rᵖg_* Rᵠf_* F ⇒ H^{p+q}(Rg_*(Rf_* F))` of the Leray spectral sequence. The abutment is
+identified with `R^{p+q}(g ∘ f)_* F` in
+`CategoryTheory.Functor.rightDerivedCompSpectralObjectAbutmentIso`, through the composite
+isomorphism `CategoryTheory.Functor.rightDerivedCompHomologyIso`.
 
 ## Main definitions and results
 
