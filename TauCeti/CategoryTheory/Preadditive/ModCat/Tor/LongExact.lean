@@ -43,10 +43,10 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 
-/-- Tensoring a right module degreewise with a complex of left modules. Its slices are
-definitionally the complexes used by `ProjectiveResolution.isoLeftDerivedObj`, so the
-resolution formula for the connecting map can compose the comparison maps with the boundary
-directly. -/
+-- The value at `G` is definitionally the complex used by `ProjectiveResolution.isoLeftDerivedObj`,
+-- allowing the comparison maps in `torConnecting_eq` to compose directly with the boundary.
+/-- The functor sending a right module `G` to the chain complex obtained by tensoring `G`
+with each term and differential of `K`. -/
 @[expose]
 def tensorChainComplex (K : ChainComplex (ModCat.{w} C) ℕ) :
     ModCat.{w} Cᵒᵖ ⥤ ChainComplex AddCommGrpCat.{w} ℕ :=
