@@ -14,9 +14,9 @@ public import Mathlib.Data.Finsupp.BigOperators
 Estimates for the coefficient sum `f.sum (fun _ c ↦ μ c)` of a finitely supported function
 `f : α →₀ R` under a zero-preserving subadditive or submultiplicative map `μ : R → ℝ`:
 
-* `Finsupp.sum_map_add_le`: subadditivity under `f + g`.
-* `Finsupp.sum_map_finsetSum_le`: subadditivity under a finite sum `∑ j ∈ s, f j`.
-* `Finsupp.sum_map_smul_le`: submultiplicativity under scalar multiplication `c • f`.
+* `Finsupp.sum_add_index_le`: subadditivity under `f + g`.
+* `Finsupp.sum_finset_sum_index_le`: subadditivity under a finite sum `∑ j ∈ s, f j`.
+* `Finsupp.sum_smul_index_le`: submultiplicativity under scalar multiplication `c • f`.
 -/
 
 public section
@@ -25,7 +25,7 @@ namespace Finsupp
 
 /-- The `μ`-sum of the coefficients of a `Finsupp` is subadditive for any zero-preserving
 subadditive function `μ : R → ℝ`. -/
-theorem sum_map_add_le {α R F : Type*} [AddCommMonoid R] [FunLike F R ℝ]
+theorem sum_add_index_le {α R F : Type*} [AddCommMonoid R] [FunLike F R ℝ]
     [ZeroHomClass F R ℝ] [SubadditiveHomClass F R ℝ] (μ : F) (f g : α →₀ R) :
     (f + g).sum (fun _ c ↦ μ c) ≤ f.sum (fun _ c ↦ μ c) + g.sum (fun _ c ↦ μ c) := by
   classical
@@ -39,14 +39,14 @@ theorem sum_map_add_le {α R F : Type*} [AddCommMonoid R] [FunLike F R ℝ]
 
 /-- The `μ`-sum of the coefficients of a finite sum of `Finsupp`s is at most the sum of their
 `μ`-sums. -/
-theorem sum_map_finsetSum_le {α β R F : Type*} [AddCommMonoid R] [FunLike F R ℝ]
+theorem sum_finset_sum_index_le {α β R F : Type*} [AddCommMonoid R] [FunLike F R ℝ]
     [ZeroHomClass F R ℝ] [SubadditiveHomClass F R ℝ] (μ : F) (s : Finset β) (f : β → α →₀ R) :
     (∑ j ∈ s, f j).sum (fun _ c ↦ μ c) ≤ ∑ j ∈ s, (f j).sum (fun _ c ↦ μ c) :=
   Finset.le_sum_of_subadditive (fun g : α →₀ R ↦ g.sum fun _ c ↦ μ c) (by simp)
-    (Finsupp.sum_map_add_le μ) s f
+    (Finsupp.sum_add_index_le μ) s f
 
 /-- Scaling the coefficients of a `Finsupp` by `c` scales their `μ`-sum by at most `μ c`. -/
-theorem sum_map_smul_le {α R F : Type*} [Semiring R] [FunLike F R ℝ]
+theorem sum_smul_index_le {α R F : Type*} [Semiring R] [FunLike F R ℝ]
     [ZeroHomClass F R ℝ] [SubmultiplicativeHomClass F R ℝ] (μ : F) (c : R) (f : α →₀ R) :
     (c • f).sum (fun _ a ↦ μ a) ≤ μ c * f.sum (fun _ a ↦ μ a) := by
   rw [Finsupp.sum_smul_index' fun _ ↦ map_zero μ]
