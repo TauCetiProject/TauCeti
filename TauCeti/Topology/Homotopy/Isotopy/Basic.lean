@@ -50,6 +50,10 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   continuous map `ρ : T → I`.
 * `TauCeti.AmbientIsotopy.trans` / `TauCeti.AmbientIsotopy.symm`: the composition and inverse of
   ambient isotopies, the closure operations that make ambient isotopy an equivalence relation.
+* `TauCeti.Isotopy.totalMap`: the level-preserving total map `(t, y) ↦ (t, F (t, f₀⁻¹ y))` of an
+  isotopy `F` starting at a homeomorphism `f₀`.
+* `TauCeti.AmbientIsotopy.ofIsotopy`: the ambient isotopy induced by an isotopy starting at a
+  homeomorphism whose total map is a homeomorphism.
 
 ## Main results
 
@@ -67,6 +71,9 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
 * `TauCeti.AmbientIsotopy.symm_apply_apply_slice` /
   `TauCeti.AmbientIsotopy.apply_symm_apply_slice`: at every time `t`, the slices of an ambient
   isotopy and of its inverse undo each other on both sides.
+* `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map of an
+  isotopy starting at a homeomorphism onto a compact Hausdorff space, with onto slices, is a
+  homeomorphism.
 -/
 
 public section
@@ -416,5 +423,77 @@ theorem finalHomeomorph_symm : Φ.symm.finalHomeomorph = Φ.finalHomeomorph.symm
   rw [finalHomeomorph, finalHomeomorph, homeomorph_symm]
 
 end AmbientIsotopy
+
+/-! ### Isotopies starting at a homeomorphism -/
+
+section OfHomeomorph
+
+open Function
+
+variable (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
+
+namespace Isotopy
+
+/-- The level-preserving total map `(t, y) ↦ (t, F (t, f₀⁻¹ y))` of an isotopy starting at a
+homeomorphism `f₀`. -/
+def totalMap : C(I × Y, I × Y) where
+  toFun p := (p.1, F (p.1, f₀.symm p.2))
+  continuous_toFun := continuous_fst.prodMk (F.continuous.comp (by fun_prop))
+
+@[simp]
+theorem totalMap_apply (p : I × Y) : F.totalMap f₀ p = (p.1, F (p.1, f₀.symm p.2)) := (rfl)
+
+/-- The level-preserving total map is injective, since every time slice is. -/
+theorem injective_totalMap : Injective (F.totalMap f₀) := by
+  rintro ⟨t, y⟩ ⟨t', y'⟩ h
+  obtain ⟨rfl, h⟩ := Prod.mk.inj h
+  exact Prod.ext rfl (f₀.symm.injective ((F.isEmbedding_apply t).injective h))
+
+/-- Onto time slices give a surjective level-preserving total map. -/
+theorem surjective_totalMap (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+    Surjective (F.totalMap f₀) := by
+  rintro ⟨t, y⟩
+  obtain ⟨x, hx⟩ := hF t y
+  exact ⟨(t, f₀ x), by simpa using hx⟩
+
+/-- If the target is compact Hausdorff and the slices are onto, the level-preserving
+total map is a homeomorphism by compactness. -/
+theorem isHomeomorph_totalMap_of_compactSpace [CompactSpace Y] [T2Space Y]
+    (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+    IsHomeomorph (F.totalMap f₀) :=
+  isHomeomorph_iff_continuous_bijective.2
+    ⟨(F.totalMap f₀).continuous, F.injective_totalMap f₀, F.surjective_totalMap f₀ hF⟩
+
+end Isotopy
+
+namespace AmbientIsotopy
+
+variable (htotal : IsHomeomorph (F.totalMap f₀))
+
+/-- An isotopy starting at a homeomorphism induces an ambient isotopy if its
+level-preserving total map is a homeomorphism. -/
+def ofIsotopy : AmbientIsotopy Y where
+  toFun p := F (p.1, f₀.symm p.2)
+  continuous_toFun := F.continuous.comp (by fun_prop)
+  isHomeomorph_total' := htotal
+  map_zero_left' := fun y ↦ by simp
+
+@[simp]
+theorem ofIsotopy_apply (p : I × Y) :
+    (ofIsotopy f₀ F htotal).toContinuousMap p = F (p.1, f₀.symm p.2) := by
+  rfl
+
+/-- The total map of the induced ambient isotopy is the total map of the isotopy. -/
+@[simp]
+theorem totalMap_ofIsotopy : (ofIsotopy f₀ F htotal).totalMap = F.totalMap f₀ :=
+  ContinuousMap.ext fun p ↦ by simp
+
+/-- The ambient isotopy traced by an isotopy carries its starting map to its endpoint. -/
+theorem final_ofIsotopy_apply (x : X) : (ofIsotopy f₀ F htotal).final (f₀ x) = f₁ x := by
+  simp
+
+end AmbientIsotopy
+
+end OfHomeomorph
 
 end TauCeti

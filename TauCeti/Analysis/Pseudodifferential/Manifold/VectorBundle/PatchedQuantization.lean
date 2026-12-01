@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Patching pseudodifferential operators between bundles from chart quantizations
@@ -206,26 +207,13 @@ theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodiffer
               (((e x).symm_image_tsupport_subset_source (φ x)).trans (hF x))
               (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hE x)) (a x) ∈
             sectionSmoothingPseudodifferentialOperators := by
-  -- The chart at `x`, restricted to the base sets of the trivializations of `E` and `F` at `x`.
-  set U : M → Set M := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet
-  have hU (x : M) : IsOpen (U x) :=
-    (trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet
-  set e : M → OpenPartialHomeomorph M (CoordinateSpace n) := fun x ↦ (chartAt _ x).restr (U x)
-  have he (x : M) : e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) (hU x)
-  have hsource (x : M) : (e x).source = (chartAt _ x).source ∩ U x :=
-    (chartAt _ x).restr_source' _ (hU x)
-  have hE (x : M) : (e x).source ⊆ (trivializationAt V E x).baseSet :=
-    (hsource x).subset.trans (inter_subset_right.trans inter_subset_left)
-  have hF (x : M) : (e x).source ⊆ (trivializationAt W F x).baseSet :=
-    (hsource x).subset.trans (inter_subset_right.trans inter_subset_right)
+  -- At each `x`, a chart `e x` of the maximal atlas at `x` over which both bundles are trivial.
+  choose e he hx hE hF using fun x : M ↦
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
   -- Cutoffs `ρ x` in the charts `e x` at the finitely many `x ∈ s` whose pullbacks add up to `1`;
   -- `χ x` and `ψ x` are cutoffs equal to `1` near the supports of `ρ x` and `χ x`, and `a x` is
   -- the chart symbol of `P`.
-  obtain ⟨s, ρ, hρ⟩ := exists_sum_complexCutoffPullback_eq_one e he fun x ↦ by
-    rw [hsource x]
-    exact ⟨mem_chart_source _ x, mem_baseSet_trivializationAt V E x,
-      mem_baseSet_trivializationAt W F x⟩
+  obtain ⟨s, ρ, hρ⟩ := exists_sum_complexCutoffPullback_eq_one e he hx
   choose χ hχ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
     (ρ x).hasCompactSupport.isCompact (ρ x).tsupport_subset
   choose ψ hψ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
