@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
+public import TauCeti.NumberTheory.ModularForms.Order.Cusp.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!

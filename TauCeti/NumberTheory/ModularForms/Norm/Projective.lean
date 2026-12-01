@@ -107,6 +107,22 @@ theorem geometricOrderAtCusp_nonneg [SlashInvariantFormClass F (Γ : Subgroup (G
     0 ≤ geometricOrderAtCusp f c :=
   orderAtCusp_nonneg _ _
 
+/-- The zero form has geometric order `0` at every cusp translation orbit of `±Γ`. -/
+@[simp] theorem geometricOrderAtCusp_zero
+    [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] [Zero F] [IsZeroApply F]
+    (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
+    geometricOrderAtCusp (0 : F) c = 0 := by
+  rw [geometricOrderAtCusp, _root_.SlashInvariantForm.quotientFunc_mk, FunLike.coe_zero,
+    SlashAction.zero_slash, orderAtCusp_def]
+  simp
+
+/-- The geometric order at every cusp translation orbit of `±Γ` is a half-integer `m / 2`. -/
+theorem exists_geometricOrderAtCusp_eq_natCast_div_two
+    [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
+    (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
+    ∃ m : ℕ, geometricOrderAtCusp f c = (m : ℚ) / 2 :=
+  exists_orderAtCusp_eq_natCast_div_two _ _
+
 /-- **The width of a cusp translation orbit of `Γ` divides twice the width of the cusp translation
 orbit of `±Γ` below it**: if `x⁻¹ T ^ h x = ±γ` with `γ ∈ Γ`, then `x⁻¹ T ^ (2h) x = γ²`. -/
 theorem cuspTranslationOrbitWidth_dvd_two_mul_cuspTranslationOrbitWidth_adjoinNegOne (x : 𝒮ℒ) :

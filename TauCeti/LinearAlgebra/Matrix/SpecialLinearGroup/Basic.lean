@@ -117,9 +117,8 @@ proof is independent of the source's.
   `SL₂(ℤ)` with even first entry, the second entry is odd.
 * `Matrix.SpecialLinearGroup.coe_GL_eq_mapGL`: the coercion of `SL(n, ℤ)` into `GL(n, S)` is
   `mapGL S`.
-* `Matrix.SpecialLinearGroup.coe_mapGL_int` and `Matrix.SpecialLinearGroup.mapGL_map_intCast`:
-  the matrix of `mapGL S` on `SL(n, ℤ)` is the entrywise integer cast, and `mapGL S` absorbs
-  base change from `ℤ`.
+* `Matrix.SpecialLinearGroup.coe_mapGL_int`: the matrix of `mapGL S` on `SL(n, ℤ)` is the
+  entrywise integer cast.
 * `Matrix.SpecialLinearGroup.coe_mapGL_fin_two`: the entrywise matrix of `mapGL S` on `SL₂(R)`,
   with `coe_mapGL_int_rat_fin_two` its `ℤ`-to-`ℚ` specialization.
 * `Matrix.SpecialLinearGroup.mul_sub_mul_eq_one_of_lowerRow`: a bottom row `(c, d)` of an
@@ -342,12 +341,6 @@ lemma coe_mapGL_int {n : Type*} [Fintype n] [DecidableEq n] {S : Type*} [CommRin
     (↑(mapGL S σ) : Matrix n n S) = (σ : Matrix n n ℤ).map (Int.cast : ℤ → S) := by
   simp [mapGL_coe_matrix, algebraMap_int_eq]
 
-/-- `mapGL S` absorbs entrywise base change from `ℤ` to an intermediate coefficient ring `R`. -/
-lemma mapGL_map_intCast {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
-    [Algebra R S] (g : SpecialLinearGroup n ℤ) :
-    mapGL S (map (Int.castRingHom R) g) = mapGL S g := by
-  ext i j; simp [mapGL_coe_matrix]
-
 /-- The matrix of `mapGL S σ`, written entrywise for `σ ∈ SL₂(R)`. -/
 lemma coe_mapGL_fin_two {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     (σ : SL(2, R)) :
@@ -543,7 +536,7 @@ theorem card_center_le_two [NoZeroDivisors R] :
 /-- `-I ≠ I` in `SL₂` is exactly `(2 : R) ≠ 0`, read off the `(0,0)` entry. Stated as a helper so
 the `@[simp]` lemmas below can take `[NeZero (2 : R)]`, which simp's discharger can settle by
 typeclass synthesis, rather than an explicit hypothesis, which it cannot. -/
-theorem neg_one_ne_one_of_neZero_two [NeZero (2 : R)] :
+private theorem neg_one_ne_one_of_neZero_two [NeZero (2 : R)] :
     (-1 : SpecialLinearGroup (Fin 2) R) ≠ 1 := fun h ↦ by
   have h00 := congrArg (fun g : SpecialLinearGroup (Fin 2) R ↦
     (g : Matrix (Fin 2) (Fin 2) R) 0 0) h

@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Cusps
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
 # Regularity of cusp orbits
@@ -49,11 +50,6 @@ private lemma isRegularAtInfty_conj_of_cuspOrbitOfSL2Z_eq {γ γ' : SL(2, ℤ)}
   obtain ⟨g₀, hg₀, hc⟩ := (Γ.cuspOrbitOfSL2Z_eq_iff γ γ').mp h
   set m : SL(2, ℤ) := γ⁻¹ * g₀ * γ' with hm_def
   have hm_10 : (mapGL ℝ m) 1 0 = 0 := by simpa [mapGL_coe_matrix] using hc
-  have hm_div : (mapGL ℝ m) 0 0 / (mapGL ℝ m) 1 1 = 1 := by
-    have had := apply_zero_zero_mul_apply_one_one_of_apply_one_zero_eq_zero hc
-    rcases Int.eq_one_or_neg_one_of_mul_eq_one had with h1 | h1 <;>
-      · have hm11 : m 1 1 = m 0 0 := by rw [h1] at had ⊢; omega
-        simp [mapGL_coe_matrix, h1, hm11]
   have hconj_elt : ConjAct.toConjAct (mapGL ℝ γ')⁻¹ =
       ConjAct.toConjAct (mapGL ℝ m)⁻¹ * ConjAct.toConjAct (mapGL ℝ γ)⁻¹ *
         ConjAct.toConjAct (mapGL ℝ g₀) := by
@@ -65,10 +61,7 @@ private lemma isRegularAtInfty_conj_of_cuspOrbitOfSL2Z_eq {γ γ' : SL(2, ℤ)}
     rw [hconj_elt, mul_smul, mul_smul,
       Subgroup.conjAct_pointwise_smul_eq_self
         (Subgroup.le_normalizer (Subgroup.mem_map_of_mem _ hg₀))]
-  have hsp (H : Subgroup (GL (Fin 2) ℝ)) :
-      (ConjAct.toConjAct (mapGL ℝ m)⁻¹ • H).strictPeriods = H.strictPeriods := by
-    ext x; rw [Subgroup.mem_strictPeriods_conj_of_upperTriangular hm_10, hm_div, one_mul]
-  simp only [hconj, Subgroup.IsRegularAtInfty, Subgroup.periods, Subgroup.adjoinNegOne_conj, hsp]
+  rw [hconj, Subgroup.isRegularAtInfty_conj_iff_of_upperTriangular _ hm_10]
 
 /-- Regularity of `Γ.cuspOrbitOfSL2Z γ` is regularity at `∞` of `γ⁻¹ Γ γ`. -/
 @[simp] theorem isRegularCusp_cuspOrbitOfSL2Z (γ : SL(2, ℤ)) :

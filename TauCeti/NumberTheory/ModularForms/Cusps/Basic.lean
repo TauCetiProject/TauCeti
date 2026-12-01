@@ -39,6 +39,8 @@ its slash action gives the weight-parity sign under translation.
 * `TauCeti.ModularForm.slash_T_zpow_apply`: slashing by a power of `T` is an integer shift.
 * `Subgroup.neg_upperRightHom_widthInfty_mem_of_not_isRegularAtInfty`: the negative shift
   belonging to the group when it is irregular at `∞`.
+* `Subgroup.isRegularAtInfty_conj_iff_of_upperTriangular`: conjugation by an upper-triangular
+  matrix in `GL(2, ℝ)` preserves regularity at `∞`.
 * `TauCeti.SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem`: a negative
   shift in the group gives translation by the weight-parity sign.
 * `TauCeti.natCast_mem_strictPeriods_conjAct_of_Gamma_le`: a level `N` with `Γ(N) ≤ Γ` is a
@@ -132,7 +134,8 @@ def Subgroup.integerCuspWidth (𝒢 : Subgroup (GL (Fin 2) ℝ)) : ℕ :=
   MulAction.period ((mapGL ℝ).rangeRestrict (ModularGroup.T : SL(2, ℤ)))
     (QuotientGroup.mk 1 : 𝒮ℒ ⧸ (𝒢.subgroupOf 𝒮ℒ))
 
-lemma Subgroup.integerCuspWidth_def (𝒢 : Subgroup (GL (Fin 2) ℝ)) :
+/-- Unfolding `TauCeti.Subgroup.integerCuspWidth` across module boundaries. -/
+lemma _root_.Subgroup.integerCuspWidth_def (𝒢 : Subgroup (GL (Fin 2) ℝ)) :
     Subgroup.integerCuspWidth 𝒢 =
       MulAction.period ((mapGL ℝ).rangeRestrict (ModularGroup.T : SL(2, ℤ)))
         (QuotientGroup.mk 1 : 𝒮ℒ ⧸ (𝒢.subgroupOf 𝒮ℒ)) :=
@@ -144,7 +147,7 @@ integer cusp width. -/
 -- through `Subgroup.mem_strictPeriods_iff`.
 lemma Subgroup.natCast_mem_strictPeriods_iff {n : ℕ} :
     (n : ℝ) ∈ 𝒢.strictPeriods ↔ Subgroup.integerCuspWidth 𝒢 ∣ n := by
-  rw [← Subgroup.mk_T_pow_eq_iff, Subgroup.integerCuspWidth_def,
+  rw [← Subgroup.mk_T_pow_eq_iff, _root_.Subgroup.integerCuspWidth_def,
     ← MulAction.pow_smul_eq_iff_period_dvd, MulAction.Quotient.smul_mk,
     smul_eq_mul, mul_one]
 
@@ -236,6 +239,17 @@ theorem _root_.Subgroup.neg_upperRightHom_widthInfty_mem_of_not_isRegularAtInfty
     Subgroup.mem_adjoinNegOne_iff] at hmem
   exact hmem.resolve_left fun h ↦ hΓ (Γ.isRegularAtInfty_iff.mpr
     (Subgroup.mem_strictPeriods_iff.mpr h))
+
+/-- Conjugation by an upper-triangular matrix `m ∈ GL(2, ℝ)` preserves regularity at `∞`. -/
+theorem _root_.Subgroup.isRegularAtInfty_conj_iff_of_upperTriangular
+    (𝒢 : Subgroup (GL (Fin 2) ℝ)) {m : GL (Fin 2) ℝ} (hm : m 1 0 = 0) :
+    (ConjAct.toConjAct m⁻¹ • 𝒢).IsRegularAtInfty ↔ 𝒢.IsRegularAtInfty := by
+  have hmul : m 0 0 / m 1 1 ≠ 0 :=
+    div_ne_zero (m.a_ne_zero_of_c_eq_zero hm) (m.d_ne_zero_of_c_eq_zero hm)
+  simp only [Subgroup.IsRegularAtInfty, Subgroup.periods, Subgroup.adjoinNegOne_conj,
+    AddSubgroup.ext_iff, Subgroup.mem_strictPeriods_conj_of_upperTriangular hm]
+  exact (Equiv.mulLeft₀ (m 0 0 / m 1 1) hmul).forall_congr_right
+    (q := fun x ↦ x ∈ 𝒢.strictPeriods ↔ x ∈ 𝒢.adjoinNegOne.strictPeriods)
 
 /-! ### The strict period `1` of `Γ₀(N)` and `Γ₁(N)` -/
 

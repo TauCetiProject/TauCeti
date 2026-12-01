@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.LevelOne.FundamentalDomainBoundary.Basic
-public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
+public import TauCeti.NumberTheory.ModularForms.Order.Cusp.Basic
 
 import Mathlib.NumberTheory.ModularForms.LevelOne.Basic
 import TauCeti.NumberTheory.ModularForms.Basic

@@ -128,26 +128,26 @@ theorem weightedOrderOfVanishingOnEffectiveOrbit_smul [SMul ℂ F] [IsSMulApply 
   simp [weightedOrderOfVanishingOnEffectiveOrbit_def, hc]
 
 /-- **Local comparison**: `2 · ord f / |Stab_Γ o| = [±Γ : Γ] · (ord f / e_P)`. -/
-theorem weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_withCenter_mul (f : F)
+theorem weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_adjoinNegOne_mul (f : F)
     (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
     weightedOrderOfVanishingOnSubgroupOrbit f o =
-      (Γ.relIndex Γ.withCenter : ℚ) *
+      (Γ.relIndex Γ.adjoinNegOne : ℚ) *
         weightedOrderOfVanishingOnEffectiveOrbit f (Γ.subgroupOrbitEquivEffectiveOrbit o) := by
   open TauCeti.ModularGroup in
   rw [weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div,
-    ← Subgroup.withCenter_eq_adjoinNegOne, weightedOrderOfVanishingOnEffectiveOrbit_def,
+    weightedOrderOfVanishingOnEffectiveOrbit_def,
     orderOfVanishingOnEffectiveOrbit_subgroupOrbitEquivEffectiveOrbit,
     ← cardStabilizerOnOrbit_subgroupOrbitEquivEffectiveOrbit_eq_ellipticOrderOnSubgroupOrbit,
     mul_div_assoc]
 
 /-- **Global comparison**: the matrix interior sum is `[±Γ : Γ]` times the projective sum. -/
-theorem finsum_weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_withCenter_mul (f : F) :
+theorem finsum_weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_adjoinNegOne_mul (f : F) :
     (∑ᶠ o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ,
         weightedOrderOfVanishingOnSubgroupOrbit f o) =
-      (Γ.relIndex Γ.withCenter : ℚ) *
+      (Γ.relIndex Γ.adjoinNegOne : ℚ) *
         ∑ᶠ P : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ,
           weightedOrderOfVanishingOnEffectiveOrbit f P := by
-  simp_rw [weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_withCenter_mul f]
+  simp_rw [weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_adjoinNegOne_mul f]
   rw [← finsum_comp_equiv Γ.subgroupOrbitEquivEffectiveOrbit, mul_finsum]
 
 end Slash

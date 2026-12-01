@@ -217,7 +217,7 @@ noncomputable instance fintypeCuspTranslationOrbit [𝒢.IsFiniteRelIndex 𝒮�
 lemma minimalPeriod_TSL_mk_one :
     minimalPeriod (TSL • ·) (QuotientGroup.mk 1 : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) =
       Subgroup.integerCuspWidth 𝒢 := by
-  rw [Subgroup.integerCuspWidth_def, ← TSL, MulAction.period_eq_minimalPeriod]
+  rw [_root_.Subgroup.integerCuspWidth_def, ← TSL, MulAction.period_eq_minimalPeriod]
 
 /-- The width of the cusp translation orbit of the base coset is `Subgroup.integerCuspWidth 𝒢`. -/
 @[simp 1100] lemma cuspTranslationOrbitWidth_mk_one :

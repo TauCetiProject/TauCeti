@@ -75,9 +75,6 @@ compact is `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided b
   `ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul`: for `Φ` continuous and nonzero at `z` and
   `σ` analytic at `z` of finite order `n`, `Φ • σ` factors with exponent `n` and a factor
   continuous and nonzero at `z`, and every such factorization off `z` has exponent `n`.
-* `TauCeti.analyticOrderAt_const_smul_comp_const_mul` and
-  `TauCeti.analyticOrderAt_const_mul_comp_const_mul`: scaling both argument and value by nonzero
-  scalars preserves the analytic order at `0`.
 
 ## References
 
@@ -388,32 +385,6 @@ theorem _root_.ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul {E : Type*}
   refine hv.eq_of_eventually_sub_zpow_smul_eq hv₀ hu hu₀ ?_
   filter_upwards [h, nhdsWithin_le_nhds hσu] with w hw hw'
   rw [← hw, hw', zpow_natCast]
-
-/-- Scaling the argument and value of an analytic function by nonzero scalars preserves its
-analytic order at `0`. -/
-theorem analyticOrderAt_const_smul_comp_const_mul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {g : 𝕜 → E} (hg : AnalyticAt 𝕜 g 0) {c ζ : 𝕜} (hc : c ≠ 0) (hζ : ζ ≠ 0) :
-    analyticOrderAt (fun q : 𝕜 ↦ c • g (ζ * q)) 0 = analyticOrderAt g 0 := by
-  have hmul : AnalyticAt 𝕜 (fun q : 𝕜 ↦ ζ * q) 0 := analyticAt_const.mul analyticAt_id
-  have hg' : AnalyticAt 𝕜 g (ζ * 0) := by rwa [mul_zero]
-  have hsmul : (fun q : 𝕜 ↦ c • g (ζ * q)) = (fun _ : 𝕜 ↦ c) • (g ∘ fun q : 𝕜 ↦ ζ * q) := by
-    ext q; simp [Function.comp_apply]
-  have hζo : analyticOrderAt (fun q : 𝕜 ↦ ζ * q - 0) 0 = 1 := by
-    have h1 := analyticOrderAt_fun_mul (𝕜 := 𝕜) (z₀ := 0) (analyticAt_const (v := ζ))
-      analyticAt_id
-    rw [(analyticOrderAt_eq_zero (f := fun _ : 𝕜 ↦ ζ)).mpr (.inr hζ), analyticOrderAt_id,
-      zero_add] at h1
-    simpa only [sub_zero, id_eq] using h1
-  rw [hsmul, analyticOrderAt_smul analyticAt_const (hg.comp_of_eq hmul (mul_zero ζ)),
-    analyticOrderAt_eq_zero.mpr (.inr hc), zero_add, hg'.analyticOrderAt_comp hmul,
-    mul_zero, hζo, mul_one]
-
-/-- Scaling the argument and value of a scalar-valued analytic function by nonzero scalars
-preserves its analytic order at `0`. -/
-theorem analyticOrderAt_const_mul_comp_const_mul {g : 𝕜 → 𝕜} (hg : AnalyticAt 𝕜 g 0)
-    {c ζ : 𝕜} (hc : c ≠ 0) (hζ : ζ ≠ 0) :
-    analyticOrderAt (fun q : 𝕜 ↦ c * g (ζ * q)) 0 = analyticOrderAt g 0 := by
-  simpa only [smul_eq_mul] using analyticOrderAt_const_smul_comp_const_mul hg hc hζ
 
 end TauCeti
 

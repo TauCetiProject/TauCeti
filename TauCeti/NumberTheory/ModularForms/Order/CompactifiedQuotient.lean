@@ -34,7 +34,7 @@ variable {F F₁ F₂ F₃ : Type*} [FunLike F ℍ ℂ] [FunLike F₁ ℍ ℂ] [
 
 section Slash
 
-variable [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
+variable [Γ.FiniteIndex] [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
 
 /-- **Geometric vanishing order on `(Γ.map sl2zToPSL2R).CompactifiedQuotient`**:
 `orderOfVanishingOnEffectiveOrbit` on interior orbits and `orderAtCuspOrbit` at cusps. -/
@@ -103,7 +103,7 @@ end Slash
 
 section Modular
 
-variable [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
+variable [Γ.FiniteIndex] [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
 
 /-- The geometric vanishing order of a modular form is nonnegative on the compactified quotient. -/
 theorem orderOnCompactifiedQuotient_nonneg (f : F)
@@ -114,10 +114,6 @@ theorem orderOnCompactifiedQuotient_nonneg (f : F)
 theorem weightedOrderOnCompactifiedQuotient_nonneg (f : F)
     (x : (Γ.map sl2zToPSL2R).CompactifiedQuotient) : 0 ≤ weightedOrderOnCompactifiedQuotient f x :=
   div_nonneg (orderOnCompactifiedQuotient_nonneg f x) (by positivity)
-
-section FiniteIndex
-
-variable [Γ.FiniteIndex]
 
 /-- Nonzero complex scalar multiples have the same geometric order on the compactified quotient. -/
 @[simp] theorem orderOnCompactifiedQuotient_smul [SMul ℂ F] [IsSMulApply ℂ F] {c : ℂ} (hc : c ≠ 0)
@@ -187,8 +183,6 @@ theorem finsum_weightedOrderOnCompactifiedQuotient_eq_add (f : F) :
       hasFiniteSupport_weightedOrderOfVanishingOnEffectiveOrbit f)
     (by simpa [Function.comp_def, e] using hasFiniteSupport_orderAtCuspOrbit f)]
   simp [e]
-
-end FiniteIndex
 
 end Modular
 

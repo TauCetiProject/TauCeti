@@ -25,12 +25,11 @@ and closes the general-level valence formula (`valence_formula_finiteIndex`).
 The coset of `x` contributes the factor `f ∣[k] x⁻¹`, which is `f` read at the cusp `x⁻¹ ∞`, and
 two cosets contribute at the same cusp orbit of `𝒢 ⊓ 𝒮ℒ` when they differ by left multiplication
 by an element of the stabiliser `⟨T, -I⟩` of `∞` in `SL(2, ℤ)`. Here the cusp term is indexed by
-the orbits of `⟨T⟩` alone (`CuspTranslationOrbit`), so a projective cusp orbit of `𝒢 ⊓ 𝒮ℒ` (and
-in particular of an integral subgroup `Γ ≤ SL(2, ℤ)`, see
-`cuspOrbitOfTranslationOrbit_eq_cuspOrbitOfSL2Z_iff`) corresponds to one cusp translation orbit or
-two, according as its `⟨T⟩`-orbit is stable under `-I` or not. That is the **full**-coset
-convention that `Norm/Valence.lean` already makes on the interior term — the weight there is read
-on the matrix stabiliser, and the norm's weight is `k · [𝒮ℒ : 𝒢 ⊓ 𝒮ℒ]` for the full relative index
+the orbits of `⟨T⟩` alone (`CuspTranslationOrbit`), so a projective cusp orbit of `𝒢 ⊓ 𝒮ℒ`
+corresponds to one cusp translation orbit or two, according as its `⟨T⟩`-orbit is stable under
+`-I` or not. That is the **full**-coset convention that `Norm/Valence.lean` already makes on the
+interior term — the weight there is read on the matrix stabiliser, and the norm's weight is
+`k · [𝒮ℒ : 𝒢 ⊓ 𝒮ℒ]` for the full relative index
 (equal to `k · [SL(2, ℤ) : Γ]` when `𝒢` is the image of `Γ ≤ SL(2, ℤ)`) — so both halves of the
 identity are read for the full coset space, which is what makes them match.
 
@@ -115,6 +114,15 @@ variable [𝒢.IsFiniteRelIndex 𝒮ℒ]
 
 variable [SlashInvariantFormClass F 𝒢 k]
 
+-- Distinct `NeZero` proofs on equal periods give non-defeq `Fintype (ZMod _)` instances;
+-- `subst` turns the equality of periods into definitional equality so `Fintype.prod_equiv`
+-- closes it.
+private lemma prod_zmod_cast_congr {n m : ℕ} [NeZero n] [NeZero m] (h : n = m)
+    {α : Type*} [CommMonoid α] (f : ℤ → α) :
+    (∏ x : ZMod n, f (ZMod.cast x)) = ∏ x : ZMod m, f (ZMod.cast x) := by
+  subst h
+  exact Fintype.prod_equiv (Equiv.refl _) _ _ fun _ ↦ rfl
+
 /-- **The norm, decomposed over the cusp translation orbits**: the coset factors of one orbit
 multiply to the Galois product of that orbit's factor, taken over a full period. -/
 lemma slashInvariantForm_norm_apply_eq_prod_galoisProd (f : F) (τ : ℍ) :
@@ -128,15 +136,9 @@ lemma slashInvariantForm_norm_apply_eq_prod_galoisProd (f : F) (τ : ℍ) :
       (fun q ↦ quotientFunc f q τ), Fintype.prod_sigma]
   refine Finset.prod_congr rfl fun c _ ↦ ?_
   rw [← prod_cuspTranslationOrbit_quotientFunc f c τ]
-  have h : ∀ (m : ℕ) [NeZero m], minimalPeriod (TSL • ·) c.out = m →
-      (∏ x : ZMod (minimalPeriod (TSL • ·) c.out),
-          quotientFunc f
-            ((Subgroup.quotientEquivSigmaZMod (𝒢.subgroupOf 𝒮ℒ) TSL).symm ⟨c, x⟩) τ) =
-        ∏ x : ZMod m, quotientFunc f (TSL ^ (ZMod.cast x : ℤ) • c.out) τ := by
-    rintro m _ rfl
-    convert Finset.prod_congr rfl fun x _ ↦ ?_
-    rw [Subgroup.quotientEquivSigmaZMod_symm_apply]
-  exact h (cuspTranslationOrbitWidth c) (cuspTranslationOrbitWidth_def c).symm
+  simp_rw [Subgroup.quotientEquivSigmaZMod_symm_apply]
+  exact prod_zmod_cast_congr (cuspTranslationOrbitWidth_def c).symm
+    fun j ↦ quotientFunc f (TSL ^ j • c.out) τ
 
 end Decomposition
 

@@ -35,38 +35,6 @@ section CuspOrderComparison
 variable {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] {k : ℤ}
 variable {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
 
-/-- Under `Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit`, `orderAtCuspOrbit` agrees with
-`Norm/Projective.lean`'s `geometricOrderAtCusp`. -/
-@[simp]
-theorem orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp
-    (f : F) (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
-    orderAtCuspOrbit f (Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit c) =
-      geometricOrderAtCusp f c := by
-  induction c using CuspTranslationOrbit.induction_on with | h γ =>
-  rw [Subgroup.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_mk, orderAtCuspOrbit_cuspOrbitOfSL2Z,
-    geometricOrderAtCusp_mk, MonoidHom.coe_rangeRestrict]
-  have hw : (minimalPeriod (TSL • ·) (QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ) :
-      𝒮ℒ ⧸ (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) : ℝ) =
-      (ConjAct.toConjAct (mapGL ℝ γ⁻¹)⁻¹ • (Γ : Subgroup (GL (Fin 2) ℝ))).widthInfty := by
-    have hnat := natCast_cuspTranslationOrbitWidth_mk_inv_eq_strictWidthInfty
-      (Γ := Γ.adjoinNegOne) γ⁻¹
-    rw [inv_inv, cuspTranslationOrbitWidth_mk] at hnat
-    conv_rhs at hnat =>
-      rw [Subgroup.map_mapGL_adjoinNegOne, ← Subgroup.adjoinNegOne_conj, ← Subgroup.widthInfty]
-    exact hnat
-  rw [hw, map_inv (mapGL ℝ) γ]
-
-/-- Under `Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit.symm`, `geometricOrderAtCusp` agrees
-with `orderAtCuspOrbit`. -/
-@[simp]
-theorem
-    geometricOrderAtCusp_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_symm_eq_orderAtCuspOrbit
-    (f : F) (C : (Γ.map sl2zToPSL2R).CuspOrbit) :
-    geometricOrderAtCusp f (Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit.symm C) =
-      orderAtCuspOrbit f C := by
-  rw [← orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp,
-    Equiv.apply_symm_apply]
-
 /-- At a regular cusp, the translation orbit of `γ⁻¹` has the same order as the cusp orbit. -/
 theorem intCast_orderAtCuspTranslationOrbit_mk_inv_eq_orderAtCuspOrbit_of_isRegularCusp
     (f : F) {γ : SL(2, ℤ)} (hreg : Γ.IsRegularCusp (Γ.cuspOrbitOfSL2Z γ)) :
@@ -91,53 +59,18 @@ theorem intCast_orderAtCuspTranslationOrbit_mk_inv_eq_two_mul_orderAtCuspOrbit_o
     orderAtCuspOrbit_cuspOrbitOfSL2Z, TauCeti.orderAtCusp_def]
   ring
 
-/-- **Local cusp-fibre comparison**: orders on the fibre over `C` sum to `[±Γ : Γ] · ord_C f`. -/
-theorem sum_orderAtCuspTranslationOrbit_filter_eq_relIndex_withCenter_mul
-    [DecidableEq (Γ.map sl2zToPSL2R).CuspOrbit] (f : F) (C : (Γ.map sl2zToPSL2R).CuspOrbit) :
-    (∑ c ∈ Finset.univ.filter (fun c ↦ Γ.cuspOrbitOfTranslationOrbit c = C),
-        (orderAtCuspTranslationOrbit f c : ℚ)) =
-      (Γ.relIndex Γ.withCenter : ℚ) * orderAtCuspOrbit f C := by
-  classical
-  obtain ⟨γ, rfl⟩ := Γ.cuspOrbitOfSL2Z_surjective C
-  set c₀ : CuspTranslationOrbit (Γ : Subgroup (GL (Fin 2) ℝ)) :=
-    ⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹)⟧
-  set c₁ : CuspTranslationOrbit (Γ : Subgroup (GL (Fin 2) ℝ)) :=
-    ⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict (-γ⁻¹))⟧
-  have hfilter : Finset.univ.filter
-      (fun c ↦ Γ.cuspOrbitOfTranslationOrbit c = Γ.cuspOrbitOfSL2Z γ) = {c₀, c₁} := by
-    ext c; simp [c₀, c₁, cuspOrbitOfTranslationOrbit_eq_cuspOrbitOfSL2Z_iff]
-  rw [hfilter]
-  by_cases hneg : (-1 : SL(2, ℤ)) ∈ Γ
-  · have hc : c₀ = c₁ := (cuspTranslationOrbit_mk_inv_eq_mk_neg_inv_iff γ).mpr (Or.inl hneg)
-    rw [hc, Finset.pair_eq_singleton, Finset.sum_singleton, ← hc,
-      intCast_orderAtCuspTranslationOrbit_mk_inv_eq_orderAtCuspOrbit_of_isRegularCusp f
-        (Γ.isRegularCusp_of_neg_one_mem hneg _),
-      Subgroup.withCenter_eq_self_iff.mpr (Matrix.SpecialLinearGroup.center_le_iff_neg_one_mem.mpr
-        hneg), Subgroup.relIndex_self, Nat.cast_one, one_mul]
-  · rw [Matrix.SpecialLinearGroup.relIndex_withCenter_eq_two_of_neg_one_notMem hneg, Nat.cast_ofNat]
-    by_cases hreg : Γ.IsRegularCusp (Γ.cuspOrbitOfSL2Z γ)
-    · rw [Finset.sum_pair fun hc ↦ ((cuspTranslationOrbit_mk_inv_eq_mk_neg_inv_iff γ).mp hc).elim
-        hneg (· hreg), orderAtCuspTranslationOrbit_mk_neg_inv f γ,
-        intCast_orderAtCuspTranslationOrbit_mk_inv_eq_orderAtCuspOrbit_of_isRegularCusp f hreg]
-      ring
-    · have hc : c₀ = c₁ := (cuspTranslationOrbit_mk_inv_eq_mk_neg_inv_iff γ).mpr (Or.inr hreg)
-      rw [hc, Finset.pair_eq_singleton, Finset.sum_singleton, ← hc,
-        intCast_orderAtCuspTranslationOrbit_mk_inv_eq_two_mul_orderAtCuspOrbit_of_not_isRegularCusp
-          f hreg]
-
 /-- **Global cusp-sum comparison**: translation-orbit sum is `[±Γ : Γ]` times cusp-orbit sum. -/
-theorem sum_orderAtCuspTranslationOrbit_eq_relIndex_withCenter_mul (f : F) :
+theorem sum_orderAtCuspTranslationOrbit_eq_relIndex_adjoinNegOne_mul (f : F) :
     (∑ c : CuspTranslationOrbit (Γ : Subgroup (GL (Fin 2) ℝ)),
         (orderAtCuspTranslationOrbit f c : ℚ)) =
-      (Γ.relIndex Γ.withCenter : ℚ) *
+      (Γ.relIndex Γ.adjoinNegOne : ℚ) *
         ∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C := by
   classical
   let _ : Fintype (Γ.map sl2zToPSL2R).CuspOrbit := Fintype.ofFinite _
   rw [sum_orderAtCuspTranslationOrbit_eq_relIndex_mul_sum_geometricOrderAtCusp,
     ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
     finsum_eq_sum_of_fintype]
-  rw (occs := [1]) [← Subgroup.withCenter_eq_adjoinNegOne]
-  simp [orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp]
+  simp
 
 /-- **The projective valence formula on effective and cusp orbits**: for nonzero modular `f` of
 weight `k` on finite-index `Γ`,
@@ -152,9 +85,7 @@ theorem valence_formula_effectiveOrbit_add_cuspOrbit (f : F) (hf : (⇑f : ℍ �
   rw [← finsum_comp_equiv Γ.subgroupOrbitEquivEffectiveOrbit,
     ← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit]
   conv_lhs => arg 2; rw [finsum_eq_sum_of_fintype]
-  simpa [weightedOrderOfVanishingOnEffectiveOrbit_def,
-    orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp] using
-    valence_formula_projective f hf
+  simpa [weightedOrderOfVanishingOnEffectiveOrbit_def] using valence_formula_projective f hf
 
 end CuspOrderComparison
 
