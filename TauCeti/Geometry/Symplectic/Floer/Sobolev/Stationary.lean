@@ -93,7 +93,7 @@ unitary frame (`J_t = i`) it is an isomorphism onto `L²(ℝ × S¹, V)`, has de
   an isomorphism as soon as the shifted field has a nondegenerate return map
   (`TauCeti.SymplecticForm.isInvertible_floerWeightedSobolevOperator_comp_snd`); along an orbit of
   `H` this says that `δ` is not an eigenvalue of the asymptotic operator. Without weight, the
-  operator `D_u` at the stationary cylinder is an isomorphism on `W^{1,p}` for every `2 < p < ∞`
+  operator `D_u` at the stationary cylinder is an isomorphism on `W^{1,p}` for every `2 ≤ p < ∞`
   as soon as `dX_{H_t}(x(t))` has a nondegenerate return map
   (`TauCeti.SymplecticForm.isInvertible_floerSobolevOperator_comp_snd`).
 
@@ -704,7 +704,7 @@ theorem isInvertible_floerWeightedSobolevOperator_comp_snd (ω : SymplecticForm 
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, let `H` be
 a one-periodic, jointly `C³` time-dependent Hamiltonian and `x` a one-periodic `C¹` loop such that
 `dX_{H_t}(x(t))` has a nondegenerate return map, `det (1 - Ψ(1)) ≠ 0`, as it does along a
-nondegenerate orbit of `H`. Then for every `2 < p < ∞`, at the stationary cylinder
+nondegenerate orbit of `H`. Then for every `2 ≤ p < ∞`, at the stationary cylinder
 `u(s, t) = x(t)` with Floer data `(i, 0, H_t)`, the realization
 `D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` of the linearized Floer operator is an isomorphism of
 Banach spaces.
@@ -717,7 +717,7 @@ theorem isInvertible_floerSobolevOperator_comp_snd (ω : SymplecticForm F)
     (hx : ContDiff ℝ 1 x) (hxp : Function.Periodic x 1)
     (hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t ↦
       fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0)
-    {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 2 < p) :
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     (ω.floerSobolevOperator p
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).IsInvertible := by
@@ -735,8 +735,7 @@ theorem isInvertible_floerSobolevOperator_comp_snd (ω : SymplecticForm F)
     simpa [hSf] using ω.floerJetCoeff_sub_smul_fst_eq_stationaryJetCoeff H x 0 z
   rw [← hSf] at hdet
   rw [floerSobolevOperator_def, hM]
-  exact Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hS₁ hSω hdet
-    (by exact_mod_cast hp.le) ENNReal.coe_ne_top
+  exact Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hS₁ hSω hdet hp hpt
 
 end Weighted
 
