@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralObject.Basic
+public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
 public import TauCeti.Algebra.Homology.SpectralObject.Tower.FirstPage
 public import TauCeti.Algebra.Homology.SpectralObject.Stabilization
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
@@ -23,6 +24,11 @@ cycles from page `q - i + 2` on. If `H^n(i' ≤ j) ⟶ H^n(i' ≤ ⊤)` is a mon
 `i' ≤ q`, for instance `i' = ⊥`, and an integer `j ≥ q + 1`, the boundaries equal the terminal
 boundaries from page `j - q + 1` on. Together these give the page `max (q - i + 2) (j - q + 1)`
 from which the spectral sequence stabilises at `(p, q)` (`stabilisesAt_of_vanishing_of_mono`).
+
+A morphism `φ : X ⟶ Y` of spectral objects maps the terminal presentation of `X.EInfty q n` to
+that of `Y.EInfty q n` through the morphism of initial pages, over `EMap φ`
+(`terminalPresentation_mapsTo`); in particular it maps terminal cycles and boundaries into
+terminal cycles and boundaries (`terminalCycles_le_pullback`, `terminalBoundaries_le_pullback`).
 
 See the Stacks Project, Tags 012Q and 012V, for filtered complexes.
 -/
@@ -398,5 +404,85 @@ theorem terminalCyclesInLimitPage_arrow_limitPageIsoEInfty_hom
   simp [limitPageIsoEInfty]
 
 end Comparison
+
+section Naturality
+
+variable {X} {Y : SpectralObject C EInt} (φ : X ⟶ Y) (pq : ℤ × ℤ)
+
+/-- The morphism of terminal short complexes induced by a morphism `φ` of spectral objects. -/
+noncomputable abbrev terminalShortComplexMap :
+    X.terminalShortComplex pq ⟶ Y.terminalShortComplex pq :=
+  shortComplexMapOfHom φ (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2))
+    (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤))
+    (pq.1 + pq.2 - 1) (pq.1 + pq.2) (pq.1 + pq.2 + 1) (by lia) (by lia)
+
+/-- On the initial page, the morphism of spectral sequences induced by `φ` is the component of
+`φ` on `H^n(q ≤ q + 1)`, through the terminal middle isomorphisms. -/
+@[reassoc]
+theorem spectralSequencePageXMap_comp_terminalMiddleIso_hom :
+    spectralSequencePageXMap E₂ φ 2 le_rfl pq ≫ (Y.terminalMiddleIso pq).hom =
+      (X.terminalMiddleIso pq).hom ≫ (terminalShortComplexMap φ pq).τ₂ := by
+  rw [shortComplexMapOfHom_τ₂]
+  exact spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom E₂ φ pq _ _ rfl rfl _ rfl
+
+/-- The morphism of terminal page complexes induced by `φ`: the page map in the middle. -/
+private noncomputable def terminalPageComplexMap :
+    X.terminalPageComplex pq ⟶ Y.terminalPageComplex pq where
+  τ₁ := (terminalShortComplexMap φ pq).τ₁
+  τ₂ := spectralSequencePageXMap E₂ φ 2 le_rfl pq
+  τ₃ := (terminalShortComplexMap φ pq).τ₃
+  comm₁₂ := by
+    dsimp only [terminalPageComplex]
+    rw [← cancel_mono (Y.terminalMiddleIso pq).hom]
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id,
+      spectralSequencePageXMap_comp_terminalMiddleIso_hom, Iso.inv_hom_id_assoc]
+    exact (terminalShortComplexMap φ pq).comm₁₂
+  comm₂₃ := by
+    dsimp only [terminalPageComplex]
+    simp only [Category.assoc,
+      spectralSequencePageXMap_comp_terminalMiddleIso_hom_assoc]
+    exact congrArg ((X.terminalMiddleIso pq).hom ≫ ·) (terminalShortComplexMap φ pq).comm₂₃
+
+/-- **Naturality of the terminal presentation.** The morphism of initial pages induced by `φ` maps
+the terminal presentation of `X.EInfty q n` to that of `Y.EInfty q n`, over `EMap φ`. -/
+theorem terminalPresentation_mapsTo :
+    (X.terminalPresentation pq).MapsTo (Y.terminalPresentation pq)
+      (spectralSequencePageXMap E₂ φ 2 le_rfl pq)
+      (EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2)) (homOfLE (coe_le_coe_add_one pq.2))
+        (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) (pq.1 + pq.2 - 1) (pq.1 + pq.2)
+        (pq.1 + pq.2 + 1) (by lia) (by lia)) := by
+  refine ((X.terminalPageComplex pq).homologyPresentation_mapsTo
+    (terminalPageComplexMap φ pq)).mapIso ?_
+  rw [EMap_eq_homologyMap]
+  -- `terminalPageComplexIso` lands in `terminalShortComplex`, which is `X.shortComplex …` only
+  -- after unfolding a definition, so `Functor.mapIso_hom` cannot rewrite the goal; restate it.
+  change ShortComplex.homologyMap _ ≫ ShortComplex.homologyMap (Y.terminalPageComplexIso pq).hom =
+    ShortComplex.homologyMap (X.terminalPageComplexIso pq).hom ≫
+      ShortComplex.homologyMap (terminalShortComplexMap φ pq)
+  rw [← ShortComplex.homologyMap_comp, ← ShortComplex.homologyMap_comp]
+  congr 1
+  -- For the same reason the `simps` lemmas of `ShortComplex.isoMk` do not fire on the components
+  -- of `terminalPageComplexIso`; these are `𝟙`, `terminalMiddleIso` and `𝟙` by definition.
+  ext
+  · exact (Category.comp_id _).trans (Category.id_comp _).symm
+  · exact spectralSequencePageXMap_comp_terminalMiddleIso_hom φ pq
+  · exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- **Naturality of the terminal cycles**: the morphism of initial pages induced by `φ` maps the
+terminal cycles of `X` into those of `Y`. -/
+theorem terminalCycles_le_pullback :
+    X.terminalCycles pq ≤
+      (Subobject.pullback (spectralSequencePageXMap E₂ φ 2 le_rfl pq)).obj (Y.terminalCycles pq) :=
+  by simpa using (terminalPresentation_mapsTo φ pq).Z_le_pullback
+
+/-- **Naturality of the terminal boundaries**: the morphism of initial pages induced by `φ` maps
+the terminal boundaries of `X` into those of `Y`. -/
+theorem terminalBoundaries_le_pullback :
+    X.terminalBoundaries pq ≤
+      (Subobject.pullback (spectralSequencePageXMap E₂ φ 2 le_rfl pq)).obj
+        (Y.terminalBoundaries pq) :=
+  by simpa using (terminalPresentation_mapsTo φ pq).B_le_pullback
+
+end Naturality
 
 end CategoryTheory.Abelian.SpectralObject

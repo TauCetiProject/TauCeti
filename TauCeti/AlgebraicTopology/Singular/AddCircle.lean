@@ -30,7 +30,8 @@ particular the circuit class does not depend on the starting point of the circui
 For `p > 0` the circuit class generates `H₁(ℝ / pℤ; ℤ) ≅ ℤ`: the Hurewicz map and the winding
 number of loops give an equivalence `AddCircle.firstHomologyAddEquiv p` sending the circuit class to
 `1`, so every class is its winding number times the circuit class
-(`AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass`).
+(`AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass`), and every surjective additive map
+`H₁(ℝ / pℤ; ℤ) → ℤ` sends it to `±1` (`AddCircle.isUnit_apply_fundamentalClass`).
 
 We use Mathlib's `AddCircle.zsmulLoop` and winding-number isomorphism, and the degree-one
 Hurewicz map. The homological convention is the class of the loop itself. The ordered cross
@@ -274,6 +275,16 @@ theorem eq_firstHomologyAddEquiv_zsmul_fundamentalClass
     (c : ((singularChains ℤ).obj (TopCat.of (AddCircle p))).homology 1) :
     c = firstHomologyAddEquiv p c • fundamentalClass p := by
   rw [← firstHomologyAddEquiv_symm_apply, AddEquiv.symm_apply_apply]
+
+/-- **A surjective additive map `H₁(ℝ / pℤ; ℤ) → ℤ` sends the circuit class to `±1`**: the circuit
+class generates, so its image generates `ℤ`. -/
+theorem isUnit_apply_fundamentalClass {F : Type*}
+    [FunLike F (((singularChains ℤ).obj (TopCat.of (AddCircle p))).homology 1) ℤ]
+    [AddMonoidHomClass F (((singularChains ℤ).obj (TopCat.of (AddCircle p))).homology 1) ℤ]
+    (f : F) (hf : Function.Surjective f) : IsUnit (f (fundamentalClass p)) := by
+  obtain ⟨c, hc⟩ := hf 1
+  rw [eq_firstHomologyAddEquiv_zsmul_fundamentalClass p c, map_zsmul, smul_eq_mul] at hc
+  exact IsUnit.of_mul_eq_one_right _ hc
 
 end WindingNumber
 

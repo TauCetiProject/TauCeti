@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
+import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev
+import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv
 import TauCeti.MeasureTheory.Function.Lp.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -35,9 +37,16 @@ instead. Let `D` be the zero divisor of `x` and `d_D(z)` the distance from `z` t
   `π''` (`exists_forall_eLpNorm_exp_mul_infDist_smul_fderiv_fun_fderiv_orthogonalRightInverse_le`,
   `exists_forall_eLpNorm_exp_mul_infDist_smul_fderiv_fun_fderiv_orthogonalKerProjection_le`), where
   `a''` is the derivative along `w` of `p ↦ Da(p) v`,
-* and `‖exp(c d_D) (Q†)' g‖₂ ≤ K ‖Da(p₀) v‖∞ ‖exp(c d_D) g‖₂` for the derivative of the adjoints
+* `‖exp(c d_D) (Q†)' g‖₂ ≤ K ‖Da(p₀) v‖∞ ‖exp(c d_D) g‖₂` for the derivative of the adjoints
   `Q†` of `Q`, read as operators on `L²(ℂ; ℝ⁴)`
-  (`exists_forall_eLpNorm_exp_mul_infDist_smul_fderiv_adjoint_orthogonalRightInverse_le`).
+  (`exists_forall_eLpNorm_exp_mul_infDist_smul_fderiv_adjoint_orthogonalRightInverse_le`),
+* and, along a curve of coefficients `t ↦ a(t)` with `j`-th derivatives `aⱼ` at `t₀` bounded by
+  `‖aⱼ‖∞ ≤ Mʲ` for `1 ≤ j ≤ n`, the estimates for the `n`-th derivatives `Qₙ`, `πₙ` and `(Q†)ₙ` at
+  `t₀`, `‖exp(c d_D) Qₙ f‖₂ ≤ K Mⁿ ‖exp(c d_D) f‖₂` and the same for `πₙ` and `(Q†)ₙ`, with `K`
+  depending only on `m`, `c` and `n`
+  (`exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalRightInverse_le`,
+  `exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalKerProjection_le`,
+  `exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`).
 
 These hold uniformly over the whole noncompact moduli space, including clusters of zeros that
 collide, separate or move off to infinity.
@@ -48,8 +57,10 @@ estimate for the weak solutions of `L_x y = f` orthogonal to it
 (`exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_integral_inner_gaugeFixedAdjoint_eq`).
 They give the zero-centred estimates for the kernel of the realization, for `Q`, for `π` and for
 `Q†` at `p₀`, at both rates `c` and `-c`. From these the derivative estimates follow by the
-arguments of `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ExpWeight`, which hold for every
-exponential weight.
+arguments of `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ExpWeight` and, for the derivatives
+of every order, of `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv`
+(`exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`),
+which hold for every exponential weight.
 
 ## References
 
@@ -426,5 +437,124 @@ theorem exists_forall_eLpNorm_exp_mul_infDist_smul_fderiv_adjoint_orthogonalRigh
   have h := hK x D hx hbound hsol hframe hD hax ha v f
   simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)] at h
   simpa only [ContinuousLinearMap.comp_apply] using h
+
+/-! ### The parameter derivatives of every order -/
+
+/-- **The weighted estimate centred on the zeros for the derivatives of every order of the
+orthogonal right inverses, uniformly over the moduli space.** For every degree `m`, rate
+`|c| < 1/2` and order `n` there is a constant `K` with the following property, where `d_D(z)` is
+the distance from `z` to the zeros. Let `x` be a smooth plane vortex with the degree-`m` end
+framing and zero divisor `D` whose coordinates have bounded derivatives of every order. Let `a` be
+a curve of `L∞` coefficients, `Cⁿ` at `t₀`, with `a t₀` the class of `x` and `‖aⱼ‖∞ ≤ Mʲ` for
+`1 ≤ j ≤ n`, where `aⱼ` is the `j`-th derivative of `a` at `t₀`, and let `Q t` be the right inverse
+of the realization `L_(a t)` with values `L²`-orthogonal to its kernel. Then the `n`-th derivative
+`Qₙ` of `Q` at `t₀` satisfies
+
+`‖exp(c d_D) Qₙ f‖₂ ≤ K Mⁿ ‖exp(c d_D) f‖₂`
+
+for every `f ∈ L²`, where either side may be infinite. -/
+theorem exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalRightInverse_le
+    (m : ℕ) {c : ℝ} (hc : |c| < 1 / 2) (n : ℕ) :
+    ∃ K : ℝ≥0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ (a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (t₀ : ℝ), a t₀ =ᵐ[μ⊤] x →
+      ContDiffAt ℝ n a t₀ → ∀ M : ℝ≥0, (∀ j ∈ Finset.Icc 1 n, ‖iteratedDeriv j a t₀‖₊ ≤ M ^ j) →
+      ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤,
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) • sobolevFieldValues
+          (iteratedDeriv n (fun t ↦ orthogonalRightInverse sobolevFieldValues
+            (sobolevGaugeFixedOperator (a t))) t₀ f) z) 2 volume ≤
+          K * M ^ n * eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) • f z) 2
+            volume := by
+  obtain ⟨kc, kn, qc, qn, hest⟩ := exists_forall_ker_and_orthogonalRightInverse_infDist_le m hc
+  obtain ⟨K, hK⟩ :=
+    exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+      n kc kn qc qn
+  refine ⟨K, fun x D hx hbound hsol hframe hD a t₀ hax ha M hb f ↦ ?_⟩
+  obtain ⟨hkc, hkn, hqc, hqn⟩ := hest x D hx hbound hsol hframe hD (a t₀) hax
+  simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]
+  exact (hK (by fun_prop) hx hsol hframe hax ha hb hkc hkn hqc hqn).1 f
+
+/-- **The weighted estimate centred on the zeros for the derivatives of every order of the
+orthogonal kernel projections, uniformly over the moduli space.** For every degree `m`, rate
+`|c| < 1/2` and order `n` there is a constant `K` with the following property, where `d_D(z)` is
+the distance from `z` to the zeros. Let `x` be a smooth plane vortex with the degree-`m` end
+framing and zero divisor `D` whose coordinates have bounded derivatives of every order. Let `a` be
+a curve of `L∞` coefficients, `Cⁿ` at `t₀`, with `a t₀` the class of `x` and `‖aⱼ‖∞ ≤ Mʲ` for
+`1 ≤ j ≤ n`, where `aⱼ` is the `j`-th derivative of `a` at `t₀`, and let `π t` be the projection of
+`H¹(ℂ)⁴` onto the kernel of the realization `L_(a t)` along its `L²`-orthogonal complement. Then
+the `n`-th derivative `πₙ` of `π` at `t₀` satisfies
+
+`‖exp(c d_D) πₙ e‖₂ ≤ K Mⁿ ‖exp(c d_D) e‖₂`
+
+for every `e ∈ H¹(ℂ)⁴`, where either side may be infinite. -/
+theorem exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalKerProjection_le
+    (m : ℕ) {c : ℝ} (hc : |c| < 1 / 2) (n : ℕ) :
+    ∃ K : ℝ≥0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ (a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (t₀ : ℝ), a t₀ =ᵐ[μ⊤] x →
+      ContDiffAt ℝ n a t₀ → ∀ M : ℝ≥0, (∀ j ∈ Finset.Icc 1 n, ‖iteratedDeriv j a t₀‖₊ ≤ M ^ j) →
+      ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) • sobolevFieldValues
+          (iteratedDeriv n (fun t ↦ orthogonalKerProjection sobolevFieldValues
+            (sobolevGaugeFixedOperator (a t))) t₀ e) z) 2 volume ≤
+          K * M ^ n * eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) •
+            sobolevFieldValues e z) 2 volume := by
+  obtain ⟨kc, kn, qc, qn, hest⟩ := exists_forall_ker_and_orthogonalRightInverse_infDist_le m hc
+  obtain ⟨K, hK⟩ :=
+    exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+      n kc kn qc qn
+  refine ⟨K, fun x D hx hbound hsol hframe hD a t₀ hax ha M hb e ↦ ?_⟩
+  obtain ⟨hkc, hkn, hqc, hqn⟩ := hest x D hx hbound hsol hframe hD (a t₀) hax
+  simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]
+  exact (hK (by fun_prop) hx hsol hframe hax ha hb hkc hkn hqc hqn).2 e
+
+/-- **The weighted estimate centred on the zeros for the derivatives of every order of the adjoints
+of the orthogonal right inverses, uniformly over the moduli space.** For every degree `m`, rate
+`|c| < 1/2` and order `n` there is a constant `K` with the following property, where `d_D(z)` is
+the distance from `z` to the zeros. Let `x` be a smooth plane vortex with the degree-`m` end
+framing and zero divisor `D` whose coordinates have bounded derivatives of every order. Let `a` be
+a curve of `L∞` coefficients, `Cⁿ` at `t₀`, with `a t₀` the class of `x` and `‖aⱼ‖∞ ≤ Mʲ` for
+`1 ≤ j ≤ n`, where `aⱼ` is the `j`-th derivative of `a` at `t₀`, and let `Q t` be the right inverse
+of the realization `L_(a t)` with values `L²`-orthogonal to its kernel, read as an operator on
+`L²(ℂ; ℝ⁴)` through the values of the fields. Then the `n`-th derivative `(Q†)ₙ` of the adjoints at
+`t₀` satisfies
+
+`‖exp(c d_D) (Q†)ₙ g‖₂ ≤ K Mⁿ ‖exp(c d_D) g‖₂`
+
+for every `g ∈ L²`, where either side may be infinite. -/
+theorem exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le
+    (m : ℕ) {c : ℝ} (hc : |c| < 1 / 2) (n : ℕ) :
+    ∃ K : ℝ≥0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ (a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (t₀ : ℝ), a t₀ =ᵐ[μ⊤] x →
+      ContDiffAt ℝ n a t₀ → ∀ M : ℝ≥0, (∀ j ∈ Finset.Icc 1 n, ‖iteratedDeriv j a t₀‖₊ ≤ M ^ j) →
+      ∀ g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤,
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) •
+          iteratedDeriv n (fun t ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+            orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a t)))) t₀ g z)
+            2 volume ≤
+          K * M ^ n * eLpNorm (fun z ↦ Real.exp (c * infDist z (D.toFinset : Set ℂ)) • g z) 2
+            volume := by
+  obtain ⟨K, hK⟩ :=
+    exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalRightInverse_le m
+      (c := -c) (by rwa [abs_neg]) n
+  refine ⟨K, fun x D hx hbound hsol hframe hD a t₀ hax ha M hb g ↦ ?_⟩
+  -- `(Q†)ₙ = (ι ∘ Qₙ)†`, and `ι ∘ Qₙ` is estimated at the rate `-c`.
+  rw [iteratedDeriv_adjoint_orthogonalRightInverse hx hsol hframe hax ha]
+  simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]
+  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le_of_aestronglyMeasurable
+    (by fun_prop) _ (fun f ↦ ?_) g
+  have h := hK x D hx hbound hsol hframe hD a t₀ hax ha M hb f
+  simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)] at h
+  simpa only [ContinuousLinearMap.comp_apply, ENNReal.coe_mul, ENNReal.coe_pow] using h
 
 end TauCeti.Vortex

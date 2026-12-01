@@ -113,6 +113,17 @@ theorem extendByZero_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : 
         Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)]
       exact zero_mem _
 
+/-- The generator `x`, with unit coefficient, has total degree `-ind x`. -/
+theorem single_one_mem_twistedTotalGrading [DecidableEq P] [One M] {ℳ : ℤ → Submodule R M}
+    [SetLike.GradedOne ℳ] (x : P) :
+    Pi.single x (1 : M) ∈ twistedTotalGrading ℳ ind (-ind x) := by
+  refine mem_twistedTotalGrading_iff.2 fun y ↦ ?_
+  rcases eq_or_ne y x with rfl | hy
+  · rw [Pi.single_eq_same, neg_add_cancel]
+    exact SetLike.one_mem_graded ℳ
+  · rw [Pi.single_eq_of_ne hy]
+    exact zero_mem _
+
 section GradedSMul
 
 variable {A : Type uA} [AddCommMonoid A] [Module R A] [SMul A M]
