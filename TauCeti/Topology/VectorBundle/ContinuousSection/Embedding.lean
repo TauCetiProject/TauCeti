@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.RepresentationTheory.Compact.UnitaryModel
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.Topology.VectorBundle.ContinuousSection.Action
+public import TauCeti.Topology.VectorBundle.Riemannian.Adjoint
+import Mathlib.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Equivariant embeddings of vector bundles into trivial bundles
@@ -43,14 +44,13 @@ with a representation as fibre; the representation `V` need not be trivial.
 
 ## Main results
 
-* `TauCeti.IsContinuousBundleMap.adjoint`: the adjoint of a bundle map out of a trivial bundle with
-  finite-dimensional inner product fibre is continuous in charts.
 * `TauCeti.IsometricBundleAction.adjoint_apply_apply`: the adjoint of an equivariant bundle map
   `M × V → E` is equivariant.
 * `TauCeti.IsometricBundleAction.exists_surjective_equivariant_bundleMap`: an equivariant bundle
   map from a trivial bundle with a unitary representation as fibre onto `E`.
 * `TauCeti.IsometricBundleAction.exists_injective_equivariant_bundleMap`: an equivariant bundle map
-  from `E` into such a trivial bundle, injective on every fibre.
+  from `E` into such a trivial bundle, injective on every fibre: the adjoint of such a surjection,
+  whose range is the orthogonal complement of its kernel.
 
 ## References
 
@@ -68,7 +68,7 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-/-! ### The adjoint of a bundle map out of a trivial bundle -/
+/-! ### The adjoint of an equivariant bundle map -/
 
 section Adjoint
 
@@ -77,39 +77,6 @@ variable {𝕜 M F V : Type*} [RCLike 𝕜] [TopologicalSpace M] [NormedAddCommG
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace 𝕜 (E x)] [∀ x, CompleteSpace (E x)]
   [FiberBundle F E] [VectorBundle 𝕜 F E]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
-
-/-- **The adjoint of a bundle map out of a trivial bundle.** Let `A y : V →L[𝕜] E y` be a bundle map
-from the trivial bundle `M × V`, whose fibre `V` is a finite-dimensional inner product space, to a
-vector bundle `E` whose fibres are inner product spaces with a continuous norm. If `A` is continuous
-in charts, so are the fibrewise adjoints `(A y)† : E y →L[𝕜] V`, a bundle map from `E` to `M × V`.
--/
-theorem IsContinuousBundleMap.adjoint [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 V]
-    {A : ∀ y, V →L[𝕜] E y} (hA : IsContinuousBundleMap 𝕜 V F id (E := Trivial M V) A) :
-    IsContinuousBundleMap 𝕜 F V id (E' := Trivial M V)
-      fun y ↦ ContinuousLinearMap.adjoint (A y) := by
-  -- In the chart `e` of `E` and the chart of the trivial bundle, the chart expression applied to
-  -- `u` is `y ↦ (A y)† (e.symm y u)`. In an orthonormal basis `b` of `V` its coordinates are the
-  -- inner products `⟪A y (b i), e.symm y u⟫` of two families of vectors continuous into the total
-  -- space of `E`, which are continuous since the fibre norm is.
-  refine isContinuousBundleMap_iff.2 fun e _ e' _ u ↦ ?_
-  obtain rfl := Trivial.eq_trivialization M V e'
-  simp only [Trivial.trivialization_baseSet, preimage_id_eq, id_eq, inter_univ,
-    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_apply]
-  have hu : ContinuousOn (fun y ↦ TotalSpace.mk' F y (e.symmL 𝕜 y u)) e.baseSet :=
-    (e.continuousOn_symm.comp (continuousOn_id.prodMk continuousOn_const)
-      fun y hy ↦ ⟨hy, mem_univ u⟩).congr fun y hy ↦ by
-        simp only [Function.comp_apply, id_eq, e.symmL_apply (R := 𝕜) hy]
-  let b := stdOrthonormalBasis 𝕜 V
-  have hb (i : Fin (Module.finrank 𝕜 V)) :
-      Continuous fun y ↦ TotalSpace.mk' F y (A y (b i)) :=
-    hA.continuous_section continuous_id
-      (Trivial.continuous_section_iff.2 (continuous_const (y := b i)))
-  refine (continuousOn_finsetSum Finset.univ fun i _ ↦
-    (ContinuousOn.inner_bundle_of_continuousFiberNorm (𝕜 := 𝕜) (b := id)
-      (hb i).continuousOn hu).smul (continuousOn_const (c := b i))).congr
-    fun y _ ↦ ?_
-  conv_lhs => rw [← b.sum_repr' (ContinuousLinearMap.adjoint (A y) (e.symmL 𝕜 y u))]
-  simp only [ContinuousLinearMap.adjoint_inner_right, Pi.smul_apply']
 
 namespace IsometricBundleAction
 
@@ -187,33 +154,46 @@ theorem exists_surjective_equivariant_bundleMap [∀ x, NormedSpace 𝕜 (E x)] 
 /-- **The equivariant embedding of a vector bundle into a trivial bundle with a unitary
 representation as fibre.** For a compact group acting continuously on a vector bundle `E` of finite
 rank over a compact Hausdorff space, by isometries of a continuous Hermitian metric, there are a
-continuous unitary representation `σ` of `G` on some `EuclideanSpace 𝕜 (Fin n)` and a bundle map
-`j y : E y →L[𝕜] EuclideanSpace 𝕜 (Fin n)` into the trivial bundle, continuous in charts, injective
-on every fibre, and intertwining the action on `E` with the diagonal action
-`g • (x, v) = (g • x, σ g v)`: `j y (Φ g y u) = σ g (j (g⁻¹ • y) u)`. -/
+continuous unitary representation `σ` of `G` on some `EuclideanSpace 𝕜 (Fin n)`, an equivariant
+surjection `A` from the trivial bundle onto `E` as in `exists_surjective_equivariant_bundleMap`, and
+its fibrewise adjoint `j y = (A y)† : E y →L[𝕜] EuclideanSpace 𝕜 (Fin n)`, characterized by
+`⟪j y u, v⟫ = ⟪u, A y v⟫`. The bundle map `j` is
+continuous in charts, injective on every fibre, and intertwines the action on `E` with the diagonal
+action `g • (x, v) = (g • x, σ g v)`: `j y (Φ g y u) = σ g (j (g⁻¹ • y) u)`. Its range is the
+orthogonal complement of the kernel of `A y`, so `j` identifies `E` with the Hermitian complement of
+the kernel of `A`. -/
 theorem exists_injective_equivariant_bundleMap [∀ x, InnerProductSpace 𝕜 (E x)]
     [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
     (Φ : IsometricBundleAction 𝕜 F E G)
     (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
       Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2)))) :
     ∃ (n : ℕ) (σ : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin n)))
-      (j : ∀ y, E y →L[𝕜] EuclideanSpace 𝕜 (Fin n)),
+      (A : ∀ y, EuclideanSpace 𝕜 (Fin n) →L[𝕜] E y) (j : ∀ y, E y →L[𝕜] EuclideanSpace 𝕜 (Fin n)),
       Continuous σ ∧ σ.IsUnitary ∧
+      IsContinuousBundleMap 𝕜 (EuclideanSpace 𝕜 (Fin n)) F id
+        (E := Trivial M (EuclideanSpace 𝕜 (Fin n))) A ∧
+      (∀ y, Function.Surjective (A y)) ∧ (∀ g y v, A y (σ g v) = Φ g y (A (g⁻¹ • y) v)) ∧
+      (∀ y u v, ⟪j y u, v⟫_𝕜 = ⟪u, A y v⟫_𝕜) ∧
       IsContinuousBundleMap 𝕜 F (EuclideanSpace 𝕜 (Fin n)) id
         (E' := Trivial M (EuclideanSpace 𝕜 (Fin n))) j ∧
-      (∀ y, Function.Injective (j y)) ∧ ∀ g y u, j y (Φ g y u) = σ g (j (g⁻¹ • y) u) := by
+      (∀ y, Function.Injective (j y)) ∧ (∀ g y u, j y (Φ g y u) = σ g (j (g⁻¹ • y) u)) ∧
+      ∀ y, (j y).range = (A y).kerᗮ := by
   -- The fibres have finite dimension, hence are complete, so the adjoints are defined.
   have (x : M) : CompleteSpace (E x) :=
-    have := ((trivializationAt F E x).continuousLinearEquivAt 𝕜 x
-      (FiberBundle.mem_baseSet_trivializationAt' x)).symm.toLinearEquiv.finiteDimensional
+    have := VectorBundle.finiteDimensional 𝕜 F E x
     FiniteDimensional.completeSpace 𝕜 (E x)
   obtain ⟨n, σ, A, hσ, hunit, hA, hsurj, hequiv⟩ :=
     Φ.exists_surjective_equivariant_bundleMap hcont
-  refine ⟨n, σ, fun y ↦ ContinuousLinearMap.adjoint (A y), hσ, hunit, hA.adjoint, fun y ↦ ?_,
-    Φ.adjoint_apply_apply hunit hequiv⟩
-  -- The kernel of the adjoint is the orthogonal complement of the range, which is everything.
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot, ← ContinuousLinearMap.orthogonal_range,
-    LinearMap.range_eq_top.2 (hsurj y), Submodule.top_orthogonal_eq_bot]
+  refine ⟨n, σ, A, fun y ↦ ContinuousLinearMap.adjoint (A y), hσ, hunit, hA, hsurj, hequiv,
+    fun y u v ↦ (A y).adjoint_inner_left v u, hA.adjoint, fun y ↦ ?_,
+    Φ.adjoint_apply_apply hunit hequiv, fun y ↦ ?_⟩
+  · -- The kernel of the adjoint is the orthogonal complement of the range, which is everything.
+    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
+      ← ContinuousLinearMap.orthogonal_range, LinearMap.range_eq_top.2 (hsurj y),
+      Submodule.top_orthogonal_eq_bot]
+  · -- The range of the adjoint is closed, being finite-dimensional.
+    rw [ContinuousLinearMap.orthogonal_ker,
+      (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq]
 
 end IsometricBundleAction
 
