@@ -59,6 +59,8 @@ The multiplicity of `0` is exactly `2`. The Neumann Laplacian `-Δ_∅` has a ke
   `W^{1,p}(Ω) → Lᵖ(Ω)` is compact.
 * `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero_iff`:
   `λₖ(∅) = 0` exactly when `k < 2`.
+* `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_pos`:
+  `λₖ(∅) > 0` for `k ≥ 2`.
 -/
 
 public section
@@ -296,8 +298,9 @@ theorem finrank_ker_mixedOperator_laplacian_empty_twoIntervals :
     finrank_ker_gradientL_twoIntervals]
 
 /-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the first two mixed eigenvalues of `-Δ` vanish:**
-`λ₀ = λ₁ = 0`, so `0` occurs at least twice in the min–max sequence. On a nonempty connected
-domain of finite measure with the Rellich property, `λ₁(∅) > 0`
+`λ₀ = λ₁ = 0`, so `0` occurs at least twice in the min–max sequence, and exactly twice by
+`TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_pos`. On a
+nonempty connected domain of finite measure with the Rellich property, `λ₁(∅) > 0`
 (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
 theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k ≤ 1) :
     PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 := by
@@ -322,17 +325,21 @@ theorem isCompactOperator_valueL_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] 
   W1p.isCompactOperator_valueL_sup PDE.isCompactOperator_valueL_intervalDomain
     PDE.isCompactOperator_valueL_intervalDomain
 
-/-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the eigenvalue `0` occurs exactly twice in the min–max
-sequence:** `λₖ(∅) = 0` if and only if `k < 2`, the number of connected components. So
-`λ₀ = λ₁ = 0 < λ₂`. The bound `λ₂ > 0` uses the Rellich property of `Ω`
-(`TauCeti.Examples.NeumannTwoIntervals.isCompactOperator_valueL_twoIntervals`). -/
+/-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the mixed eigenvalues of `-Δ` from `λ₂` on are
+positive:** `Ω` has two connected components, so the functions of vanishing gradient span only
+two dimensions of `H¹(Ω)`. -/
+theorem mixedEigenvalue_laplacian_empty_twoIntervals_pos {k : ℕ} (hk : 2 ≤ k) :
+    0 < PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k :=
+  PDE.mixedEigenvalue_laplacian_pos_of_card_le (empty_disjoint _)
+    isCompactOperator_valueL_twoIntervals
+    ⟨_, intervalDomain_zero_one_subset half_mem_intervalDomain⟩
+    (card_connectedComponents_twoIntervals.trans_le hk)
+
+/-- **On `(0, 1) ∪ (2, 3)` the Neumann eigenvalue `0` has multiplicity two in the min–max
+sequence:** `λₖ(∅) = 0` exactly for `k < 2`, the number of connected components of `Ω`. -/
 theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero_iff (k : ℕ) :
-    PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 ↔ k < 2 := by
-  refine ⟨fun h => not_le.1 fun hk => ?_,
-    fun hk => mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero (by omega)⟩
-  refine (PDE.mixedEigenvalue_laplacian_pos_of_card_le (empty_disjoint _)
-    isCompactOperator_valueL_twoIntervals ⟨_, intervalDomain_two_three_subset
-      fiveHalves_mem_intervalDomain⟩ ?_).ne' h
-  rwa [card_connectedComponents_twoIntervals]
+    PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 ↔ k < 2 :=
+  ⟨fun h => not_le.1 fun hk => (mixedEigenvalue_laplacian_empty_twoIntervals_pos hk).ne' h,
+    fun hk => mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero (Nat.lt_succ_iff.1 hk)⟩
 
 end TauCeti.Examples.NeumannTwoIntervals
