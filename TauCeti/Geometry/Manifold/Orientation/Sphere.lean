@@ -232,7 +232,7 @@ theorem _root_.Orientation.mpullback_unitSphereEquiv_sphereVolumeForm
     mpullback (𝓡 n) (𝓡 n) e.unitSphereEquiv o.sphereVolumeForm.val u =
       LinearMap.det (e.toLinearEquiv : E →ₗ[ℝ] E) • o.sphereVolumeForm.val u := by
   ext v
-  rw [mpullback_apply, Orientation.sphereVolumeForm_apply, ContinuousAlternatingMap.smul_apply,
+  rw [mpullback_apply, Orientation.sphereVolumeForm_apply, _root_.smul_apply,
     Orientation.sphereVolumeForm_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply,
     smul_eq_mul, ← Orientation.volumeForm_comp_linearMap, Fin.comp_cons]
   simp_rw [LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv, Function.comp_def,

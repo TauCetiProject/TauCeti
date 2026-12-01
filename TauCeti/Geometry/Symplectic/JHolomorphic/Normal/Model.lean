@@ -115,7 +115,7 @@ open Complex ComplexConjugate
 open scoped InnerProductSpace
 
 /-- The real-linear map `ξ ↦ -(c conj ξ)`, the shear of the normal model. -/
-private def normalModelShear (c : ℂ) : ℂ →ₗ[ℝ] ℂ :=
+private noncomputable def normalModelShear (c : ℂ) : ℂ →ₗ[ℝ] ℂ :=
   (-c) • Complex.conjAe.toLinearMap
 
 /-- The almost complex structure `J_N` on the total space `ℂ × ℂ` of a trivialized complex line

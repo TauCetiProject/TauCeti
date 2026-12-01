@@ -232,7 +232,7 @@ theorem eq_zero_of_mem_compactlySupportedClosedForms_zero [PreconnectedSpace M]
     simp
   · refine absurd (hφ.1.of_isClosed_subset isClosed_univ fun x _ ↦ ?_) (noncompact_univ M)
     refine subset_tsupport _ (RoughForm.mem_support_iff.mpr fun h ↦ h0 ?_)
-    rw [← hφc x, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [← hφc x, h, FunLike.coe_zero, Pi.zero_apply]
 
 variable (M) in
 /-- **Compactly supported cohomology in degree zero.** On a preconnected noncompact manifold,

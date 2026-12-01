@@ -483,7 +483,7 @@ private theorem planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed {U : Opens �
     planarTwoFormCoeff_apply,
     mextDeriv_wedgeWith B (mdifferentiableAt_ofFunction hf) (αU.mdifferentiableAt z),
     hαU, RoughForm.wedgeWith_zero_right]
-  simp only [Pi.zero_apply, ContinuousAlternatingMap.coe_zero, smul_zero, add_zero,
+  simp only [Pi.zero_apply, FunLike.coe_zero, smul_zero, add_zero,
     Function.comp_def, Fin.cast_eq_self, RoughForm.wedgeWith_apply_one_one,
     hderiv, hα_eval]
 
@@ -593,7 +593,7 @@ theorem planarTwoFormCoeff_mextDeriv_wedgeWith_complexDx_add_complexDy {U : Open
   rw [planarTwoFormCoeff_apply,
     mextDeriv_add_wedgeWith_ofFunction_mpullback _ _ ha hb SmoothForm.complexDx
       SmoothForm.complexDy,
-    ContinuousAlternatingMap.add_apply, ← planarTwoFormCoeff_apply, ← planarTwoFormCoeff_apply,
+    _root_.add_apply, ← planarTwoFormCoeff_apply, ← planarTwoFormCoeff_apply,
     planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed _ ha_eq ha
       ((SmoothForm.isClosed_def _).2 SmoothForm.mextDeriv_complexDx),
     planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed _ hb_eq hb

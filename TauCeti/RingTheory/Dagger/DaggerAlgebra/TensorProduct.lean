@@ -401,7 +401,7 @@ theorem washnitzerAlgebraEquiv_inr_X (j : σ₂) :
 
 @[simp]
 theorem washnitzerAlgebraEquiv_symm_X_inl (i : σ₁) :
-    (washnitzerAlgebraEquiv σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inl i) : W (σ₁ ⊕ σ₂)) =
+    (washnitzerAlgebraEquiv σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inl i)) =
       inl K K (W σ₁) (W σ₂) (X σ₁ K i) := by
   simp only [washnitzerAlgebraEquiv]
   erw [AlgEquiv.ofAlgHom_symm_apply]
@@ -409,7 +409,7 @@ theorem washnitzerAlgebraEquiv_symm_X_inl (i : σ₁) :
 
 @[simp]
 theorem washnitzerAlgebraEquiv_symm_X_inr (j : σ₂) :
-    (washnitzerAlgebraEquiv σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inr j) : W (σ₁ ⊕ σ₂)) =
+    (washnitzerAlgebraEquiv σ₁ σ₂).symm (X (σ₁ ⊕ σ₂) K (.inr j)) =
       inr K K (W σ₁) (W σ₂) (X σ₂ K j) := by
   simp only [washnitzerAlgebraEquiv]
   erw [AlgEquiv.ofAlgHom_symm_apply]

@@ -399,7 +399,7 @@ private theorem injective_mfderiv_cotangentToContactElementAnnihilator :
     SmoothForm.coe_mpullback, mpullback_subtype_val_apply] at h₁
   -- The right side is `-ω(v, w)`.
   have hω := symplecticForm_apply (I := 𝓘(ℝ, ℝ × ℝ)) (M := ℝ × ℝ) z.val ![v, w]
-  rw [symplecticForm_eq_neg_mextDeriv, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  rw [symplecticForm_eq_neg_mextDeriv, Pi.neg_apply, _root_.neg_apply,
     ← mextDerivₗ_apply] at hω
   -- `v` and `w` are tangent vectors at `z` of `T*ℝ² ∖ 0`, hence at `z` of `T*ℝ²`.
   have h₂ := (congrArg Neg.neg h₁).symm.trans hω

@@ -406,7 +406,7 @@ private theorem clutchingFunction_frame {y : Fin 2 → I} (hy : y ∈ Cube.bound
         -((2 * squareCenterOffset y) ^ (n + 2))⁻¹ := by
     have h : (((frame y).trans ((triv n 1).continuousLinearEquivAt ℂ _ hb)).toLinearEquiv :
         (Fin (n + 1) → ℂ) →ₗ[ℂ] (Fin (n + 1) → ℂ)) =
-          Matrix.toLin' (Matrix.diagonal (outerCoeff y)) :=
+          Matrix.mulVecLin (Matrix.diagonal (outerCoeff y)) :=
       LinearMap.ext fun v ↦ by
         ext j
         simp [triv_one_frame hc, Matrix.mulVec_diagonal]
@@ -420,7 +420,6 @@ private theorem clutchingFunction_frame {y : Fin 2 → I} (hy : y ∈ Cube.bound
   have hphase : (-((2 * squareCenterOffset y) ^ (n + 2))⁻¹ /
       (((2 * ‖squareCenterOffset y‖) ^ (n + 2))⁻¹ : ℝ))⁻¹ =
         -(squareCenterOffset y / (‖squareCenterOffset y‖ : ℂ)) ^ (n + 2) := by
-    have hn : ((‖squareCenterOffset y‖ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hc
     push_cast
     simp only [mul_pow, div_pow]
     field_simp

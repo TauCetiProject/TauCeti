@@ -504,7 +504,7 @@ theorem mextDerivₗ_mem_exactCompactlySupportedForms_of_mpullback_mem_closedFor
       simp only [SmoothForm.coe_mpullback, mpullback_inclusion_apply, Function.const_apply] at hcx
       exact hcx
     refine hx (ContinuousAlternatingMap.ext fun v ↦ ?_)
-    rw [Subsingleton.elim v 0, Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+    rw [Subsingleton.elim v 0, Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
       hγ, RoughForm.ofFunction_apply, hηx, sub_self]
     -- The right-hand side is the zero alternating map evaluated at the empty tuple.
     rfl
@@ -541,7 +541,8 @@ theorem equivOfDiffeomorph_extendByZeroTop (U : Opens M) (k : ℕ)
     (x : compactlySupportedDeRhamCohomology I U k) :
     equivOfDiffeomorph (Diffeomorph.ofTop ⊤ rfl) k (extendByZeroTop U k x) =
       extendByZero le_top k x := by
-  rw [extendByZeroTop, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  rw [extendByZeroTop, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply]
 
 /-- Extension by zero into `M` sends the class of a compactly supported closed form on `U` to the
 class of the pullback, along the identification of `M` with the open subset `⊤`, of its extension
