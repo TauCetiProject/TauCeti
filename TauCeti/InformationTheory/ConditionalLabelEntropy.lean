@@ -27,6 +27,7 @@ conditional probability given `b x` is integrated over `x`.
 
 * `TauCeti.atomInformation_zero`, `TauCeti.atomInformation_one`, `TauCeti.atomInformation_half`:
   the values `∞`, `0` and `log 2`.
+* `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
 * `TauCeti.conditionalLabelEntropy_eq_of_ae_eq`: the value is unchanged when the conditional
   distribution is replaced by a kernel agreeing with it almost everywhere for the law of `b`.
 * `TauCeti.conditionalLabelEntropy_comp_self`, `TauCeti.conditionalLabelEntropy_self`: a
@@ -82,6 +83,23 @@ theorem atomInformation_eq_top_iff {p : ℝ≥0∞} : atomInformation p = ∞ �
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ atomInformation_zero⟩
   by_contra h0
   simp [atomInformation_of_ne_zero h0] at h
+
+/-- **Information is additive.** The information of the product of two probabilities is the sum
+of their informations; both sides are `∞` when either probability is zero. -/
+theorem atomInformation_mul {p q : ℝ≥0∞} (hp : p ≤ 1) (hq : q ≤ 1) :
+    atomInformation (p * q) = atomInformation p + atomInformation q := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 (ne_top_of_le_ne_top ENNReal.one_ne_top hp)
+  have hq' : 0 < q.toReal := ENNReal.toReal_pos hq0 (ne_top_of_le_ne_top ENNReal.one_ne_top hq)
+  have hp1 : p.toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hp)
+  have hq1 : q.toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hq)
+  rw [atomInformation_of_ne_zero (mul_ne_zero hp0 hq0), atomInformation_of_ne_zero hp0,
+    atomInformation_of_ne_zero hq0, ENNReal.toReal_mul, log_mul hp'.ne' hq'.ne', neg_add,
+    ENNReal.ofReal_add (neg_nonneg.2 (log_nonpos hp'.le hp1))
+      (neg_nonneg.2 (log_nonpos hq'.le hq1))]
 
 /-- The information `atomInformation` is a measurable function of the probability. -/
 @[fun_prop]
