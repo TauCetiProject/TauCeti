@@ -24,10 +24,12 @@ which `P` acts on distributions: `⟨P T, φ⟩ = ⟨T, ᵗP φ⟩`.
 
 The two notions differ by complex conjugation: `Q` is a transpose of `P` exactly when its conjugate
 `Qᶜ : v ↦ conj (Q (conj v))` (`ContMDiffMap.intrinsicConj`) is a formal adjoint of `P`
-(`TauCeti.forall_integral_mul_eq_iff_forall_integral_inner_eq`). Since conjugation preserves the
-class of classical pseudodifferential operators of order `m` and reverses the sign of the frequency
-in their principal symbols (`TauCeti.classicalPrincipalSymbol_intrinsicConj`), the results on formal
-adjoints transfer:
+(`TauCeti.forall_integral_mul_eq_iff_forall_integral_inner_eq`). Conjugation preserves the class
+of classical pseudodifferential operators of order `m` and sends the principal symbol
+`σ_m(P)(x, ξ)` to `conj σ_m(P)(x, -ξ)` (`TauCeti.classicalPrincipalSymbol_intrinsicConj`). This
+conjugation of the value cancels the one in the principal symbol `conj σ_m(P)(x, ξ)` of the formal
+adjoint, leaving only the sign change of the frequency, and the results on formal adjoints
+transfer:
 
 * a properly supported transpose `Q` of a classical pseudodifferential operator `P` of order `m` is
   a classical pseudodifferential operator of order `m`
