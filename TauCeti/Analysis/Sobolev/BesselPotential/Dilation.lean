@@ -53,6 +53,7 @@ normal disc of a curve at the scale of the large parameter, is measured in a fix
   (`BesselPotentialSpace.dilate_symm`) and its composition law (`BesselPotentialSpace.dilate_one`,
   `BesselPotentialSpace.dilate_dilate`); for `s ≥ 0` its `Lᵖ` function is `x ↦ u (c • x)`
   (`BesselPotentialSpace.coeFn_inclusionLp_dilate`).
+* `BesselPotentialSpace.lineDerivCLM_dilate`: the chain rule `∂_v (u (c • ·)) = c (∂_v u) (c • ·)`.
 * `BesselPotentialSpace.norm_dilate_toBesselPotentialSpaceCLM_sq`: the norm of the dilate of a
   Schwartz function on the Fourier side.
 * `BesselPotentialSpace.norm_dilate_sq_le`,
@@ -145,6 +146,17 @@ theorem coeFn_inclusionLp_dilate (hs : 0 ≤ s) (u : H^{s, p}(E, F)) :
     ⇑(inclusionLp hs (dilate F hp hp_top s hc u)) =ᵐ[volume] fun x ↦ inclusionLp hs u (c • x) :=
   (coeFn_inclusionLp_compContinuousLinearEquiv hs _ u).trans
     (.of_forall fun x ↦ by simp [Units.smul_def])
+
+/-- **Derivatives of a dilate.** For `c ≠ 0`, the derivative of `u (c • ·)` in the direction `v` is
+`c` times the dilate of `∂_v u`: `∂_v (u (c • ·)) = c (∂_v u) (c • ·)`. -/
+theorem lineDerivCLM_dilate (v : E) (u : H^{s + 1, p}(E, F)) :
+    lineDerivCLM hp hp_top v (dilate F hp hp_top (s + 1) hc u) =
+      (c : ℂ) • dilate F hp hp_top s hc (lineDerivCLM hp hp_top v u) := by
+  rw [dilate, dilate, lineDerivCLM_compContinuousLinearEquiv]
+  refine ext ?_
+  rw [toDistr_smul, toDistr_compContinuousLinearEquiv, toDistr_compContinuousLinearEquiv,
+    toDistr_lineDerivCLM, toDistr_lineDerivCLM, ContinuousLinearEquiv.smulLeft_apply_apply,
+    Units.smul_def, Units.val_mk0, LineDeriv.lineDerivOp_left_smul, ← Complex.coe_smul, map_smul]
 
 /-! ### The norm of a dilate in `H^s` -/
 
