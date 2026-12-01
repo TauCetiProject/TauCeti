@@ -41,7 +41,7 @@ variable {K L : Type u} [Field K] [Field L] (W : WeierstrassCurve K) [W.IsEllipt
 transporting coordinates and then projecting to the original model agrees with extending
 the original section along `Spec f`. -/
 @[reassoc (attr := simp)]
-theorem projModelPointsEquiv_symm_mapAlong (P : W.toAffine.Point) :
+theorem projModelPointsEquiv_symm_mapAlong_projModelBaseChange (P : W.toAffine.Point) :
     ((W.map f).projModelPointsEquiv.symm (P.mapAlong f f.injective)).val ≫
         W.projModelBaseChange f =
       Spec.map (CommRingCat.ofHom f) ≫ (W.projModelPointsEquiv.symm P).val := by
@@ -74,7 +74,7 @@ theorem projModelPointsEquiv_eq_mapAlong_of_comp_eq
   simp only [Equiv.symm_apply_apply]
   apply Subtype.ext
   apply (W.isPullback_projModelBaseChange f).hom_ext
-  · rw [hQ, projModelPointsEquiv_symm_mapAlong, Equiv.symm_apply_apply]
+  · rw [hQ, projModelPointsEquiv_symm_mapAlong_projModelBaseChange, Equiv.symm_apply_apply]
   · exact Q.property.trans ((W.map f).projModelPointsEquiv.symm _).property.symm
 
 variable [DecidableEq K] [DecidableEq L]
