@@ -45,9 +45,11 @@ A continuous section of `L` along a path is a lift of it, so monodromy carries i
 start to its value at the end (`TauCeti.latticeMonodromy_mk_of_continuousOn`). More generally,
 transport follows every continuous lift of a path with values in `L`, which may take different
 values over a point that a loop visits twice (`TauCeti.latticeMonodromy_mk_of_continuous`).
-Consequently a
-lattice family spanned by a global continuous frame has trivial monodromy
-(`TauCeti.latticeMonodromyHom_eq_one`).
+Consequently transport around a loop in a set `U` is trivial when finitely many sections which are
+continuous on `U` span `L` at every point of `U`
+(`TauCeti.latticeMonodromy_mk_eq_self_of_continuousOn`,
+`TauCeti.latticeMonodromyHom_fromPath_eq_one_of_continuousOn`), and a lattice family spanned by a
+global continuous frame has trivial monodromy (`TauCeti.latticeMonodromyHom_eq_one`).
 
 Two continuous sections with values in `L` which agree at one point agree on every preconnected
 set on which they are continuous (`TauCeti.eqOn_of_continuousOn_of_mem_lattice`).
@@ -443,31 +445,54 @@ theorem latticeMonodromy_mk_of_continuousOn {s : ∀ b, E b} {U : Set B}
     (fun t ↦ hsL _ (hγ t)) (congrArg (fun z ↦ TotalSpace.mk' F z (s z)) γ.source)
     (congrArg (fun z ↦ TotalSpace.mk' F z (s z)) γ.target)
 
+/-- **A lattice family spanned by a continuous frame on a set has trivial monodromy around the
+loops in that set.** If finitely many sections of `E`, continuous on a set `U`, span `L b` over `ℤ`
+at every `b ∈ U`, then transport around every loop `γ` in `U` fixes every element of the lattice
+at its base point: transport follows each section of the frame. -/
+theorem latticeMonodromy_mk_eq_self_of_continuousOn {ι : Type*} [Finite ι] {s : ι → ∀ b, E b}
+    {U : Set B} (hs : ∀ i, ContinuousOn (fun b ↦ TotalSpace.mk' F b (s i b)) U)
+    (hLs : ∀ b ∈ U, L b = AddSubgroup.closure (range fun i ↦ s i b)) {x : B} (γ : Path x x)
+    (hγ : ∀ t, γ t ∈ U) (a : L x) :
+    latticeMonodromy hL (.mk γ) a = a := by
+  have := Fintype.ofFinite ι
+  have hsL (i : ι) (b : B) (hb : b ∈ U) : s i b ∈ L b := by
+    rw [hLs b hb]
+    exact AddSubgroup.subset_closure (mem_range_self (f := fun i ↦ s i b) i)
+  have hx : x ∈ U := γ.source ▸ hγ 0
+  obtain ⟨k, hk⟩ := (AddSubgroup.mem_closure_range_iff_of_fintype (f := fun i ↦ s i x)).1
+    ((hLs x hx).le a.property)
+  have ha : a = ∑ i, k i • (⟨s i x, hsL i x hx⟩ : L x) := Subtype.ext (by simpa using hk)
+  calc latticeMonodromy hL (.mk γ) a
+      = latticeMonodromy hL (.mk γ) (∑ i, k i • (⟨s i x, hsL i x hx⟩ : L x)) := congrArg _ ha
+    _ = ∑ i, k i • (⟨s i x, hsL i x hx⟩ : L x) := by
+      rw [map_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [map_zsmul, latticeMonodromy_mk_of_continuousOn hL (hs i) (hsL i) γ hγ]
+    _ = a := ha.symm
+
+/-- **A lattice family spanned by a continuous frame on a set has trivial monodromy around the
+loops in that set**, as an element of the linear monodromy representation: see
+`TauCeti.latticeMonodromy_mk_eq_self_of_continuousOn`. -/
+theorem latticeMonodromyHom_fromPath_eq_one_of_continuousOn {ι : Type*} [Finite ι]
+    {s : ι → ∀ b, E b} {U : Set B} (hs : ∀ i, ContinuousOn (fun b ↦ TotalSpace.mk' F b (s i b)) U)
+    (hLs : ∀ b ∈ U, L b = AddSubgroup.closure (range fun i ↦ s i b)) {x : B} (γ : Path x x)
+    (hγ : ∀ t, γ t ∈ U) :
+    latticeMonodromyHom hL x (FundamentalGroup.fromPath (.mk γ)) = 1 :=
+  Units.ext (LinearMap.ext fun a ↦ (latticeMonodromyHom_apply hL x _ a).trans
+    (latticeMonodromy_mk_eq_self_of_continuousOn hL hs hLs γ hγ a))
+
 /-- **A lattice family spanned by a global continuous frame has trivial monodromy.** -/
 theorem latticeMonodromyHom_eq_one {ι : Type*} [Finite ι] {s : ι → ∀ b, E b}
     (hs : ∀ i, Continuous fun b ↦ TotalSpace.mk' F b (s i b))
     (hLs : ∀ b, L b = AddSubgroup.closure (range fun i ↦ s i b)) (x : B) :
     latticeMonodromyHom hL x = 1 := by
-  have := Fintype.ofFinite ι
-  have hsL (i : ι) (b : B) : s i b ∈ L b := by
-    rw [hLs b]
-    exact AddSubgroup.subset_closure (mem_range_self (f := fun i ↦ s i b) i)
   refine MonoidHom.ext fun γ ↦ Units.ext (LinearMap.ext fun a ↦ ?_)
   rw [latticeMonodromyHom_apply, MonoidHom.one_apply, Units.val_one, Module.End.one_eq_id,
     LinearMap.id_apply]
-  obtain ⟨k, hk⟩ := (AddSubgroup.mem_closure_range_iff_of_fintype (f := fun i ↦ s i x)).1
-    ((hLs x).le a.property)
-  have ha : a = ∑ i, k i • (⟨s i x, hsL i x⟩ : L x) := Subtype.ext (by simpa using hk)
   generalize γ.asHom = q
   obtain ⟨q⟩ := q
-  calc latticeMonodromy hL (.mk q) a
-      = latticeMonodromy hL (.mk q) (∑ i, k i • (⟨s i x, hsL i x⟩ : L x)) := congrArg _ ha
-    _ = ∑ i, k i • (⟨s i x, hsL i x⟩ : L x) := by
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_zsmul, latticeMonodromy_mk_of_continuousOn hL (hs i).continuousOn
-        (fun b _ ↦ hsL i b) q fun _ ↦ mem_univ _]
-    _ = a := ha.symm
+  exact latticeMonodromy_mk_eq_self_of_continuousOn hL (fun i ↦ (hs i).continuousOn)
+    (fun b _ ↦ hLs b) q (fun _ ↦ mem_univ _) a
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
   [FiberBundle F E] [VectorBundle ℝ F E] in
