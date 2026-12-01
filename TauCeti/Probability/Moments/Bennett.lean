@@ -29,8 +29,8 @@ function of the centred sum `S = ∑ᵢ (Xᵢ - E Xᵢ)` at `t ≥ 0` by
   `h (u) = (1 + u) * log (1 + u) - u`;
 * `Real.bennettH_nonneg` and `Real.sq_div_le_bennettH`: nonnegativity on `[-1, ∞)` and the
   Bernstein lower bound `u² / (2 * (1 + u / 3)) ≤ u.bennettH` for `u ≥ 0`;
-* `TauCeti.mgf_sum_sub_le_bennett`: Bennett's MGF bound;
-* `TauCeti.measureReal_sum_sub_ge_le_bennett`: Bennett's tail inequality.
+* `ProbabilityTheory.iIndepFun.mgf_sum_sub_le_bennett`: Bennett's MGF bound;
+* `ProbabilityTheory.iIndepFun.measureReal_sum_sub_ge_le_bennett`: Bennett's tail inequality.
 
 ## References
 
@@ -158,27 +158,29 @@ theorem sq_div_le_bennettH {u : ℝ} (hu : 0 ≤ u) :
 
 end Real
 
-namespace TauCeti
+namespace ProbabilityTheory.iIndepFun
 
 section Bennett
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
 private theorem mgf_sub_integral_le_bennett_single {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {Y : Ω → ℝ} {b t : ℝ} (hb : b ≠ 0) (ht : 0 < t) (hY : MemLp Y 2 μ) (hle : ∀ᵐ ω ∂μ, Y ω ≤ b) :
+    {Y : Ω → ℝ} {b t : ℝ} (hb : b ≠ 0) (ht : 0 ≤ t) (hY : MemLp Y 2 μ) (hle : ∀ᵐ ω ∂μ, Y ω ≤ b) :
     mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
       Real.exp ((∫ ω, Y ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1)) := by
+  rcases ht.eq_or_lt with rfl | htpos
+  · simp
   have hYi : Integrable Y μ := hY.integrable one_le_two
   have hYi2 : Integrable (fun ω ↦ Y ω ^ 2) μ := hY.integrable_sq
   have hexp : Integrable (fun ω ↦ Real.exp (t * Y ω)) μ :=
-    integrable_exp_mul_of_le t b ht.le hYi.aemeasurable hle
+    integrable_exp_mul_of_le t b ht hYi.aemeasurable hle
   have hpt : ∀ᵐ ω ∂μ, Real.exp (t * Y ω) - t * Y ω - 1 ≤
       (Y ω ^ 2 / b ^ 2) * (Real.exp (b * t) - b * t - 1) := by
     filter_upwards [hle] with ω hω
-    have h := Real.exp_sub_sub_one_le_div_sq_mul (mul_le_mul_of_nonneg_left hω ht.le)
-      (mul_ne_zero ht.ne' hb)
+    have h := Real.exp_sub_sub_one_le_div_sq_mul (mul_le_mul_of_nonneg_left hω ht)
+      (mul_ne_zero htpos.ne' hb)
     have hdiv : (t * Y ω / (t * b)) ^ 2 = Y ω ^ 2 / b ^ 2 := by
-      rw [mul_div_mul_left _ _ ht.ne', div_pow]
+      rw [mul_div_mul_left _ _ htpos.ne', div_pow]
     rwa [hdiv, mul_comm t b] at h
   have hint1 : Integrable (fun ω ↦ Real.exp (t * Y ω) - t * Y ω - 1) μ :=
     (hexp.sub (hYi.const_mul t)).sub (integrable_const 1)
@@ -191,25 +193,7 @@ private theorem mgf_sub_integral_le_bennett_single {μ : Measure Ω} [IsProbabil
         (∫ ω, Y ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1) := by
       rw [integral_mul_const, integral_div]
     linarith
-  have hL : ∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ =
-      mgf Y μ t - t * ∫ ω, Y ω ∂μ - 1 := by
-    rw [integral_sub (f := fun ω ↦ Real.exp (t * Y ω) - t * Y ω) (g := fun _ ↦ (1 : ℝ))
-        (hexp.sub (hYi.const_mul t)) (integrable_const 1),
-      integral_sub (f := fun ω ↦ Real.exp (t * Y ω)) (g := fun ω ↦ t * Y ω)
-        hexp (hYi.const_mul t),
-      integral_const_mul, integral_const, probReal_univ, smul_eq_mul, mul_one, mgf]
-  rw [hL] at hint_le
-  set m := ∫ ω', Y ω' ∂μ
-  set a := (∫ ω, Y ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1)
-  have hmgf_m : mgf (fun ω ↦ Y ω - m) μ t = Real.exp (-(t * m)) * mgf Y μ t := by
-    have hsub : (fun ω ↦ Y ω - m) = fun ω ↦ Y ω + -m := funext fun ω ↦ sub_eq_add_neg _ _
-    rw [hsub, mgf_add_const (-m), mul_comm, mul_neg]
-  have h1 : mgf Y μ t ≤ Real.exp (t * m + a) := by linarith [Real.add_one_le_exp (t * m + a)]
-  rw [hmgf_m]
-  calc Real.exp (-(t * m)) * mgf Y μ t
-      ≤ Real.exp (-(t * m)) * Real.exp (t * m + a) :=
-        mul_le_mul_of_nonneg_left h1 (exp_pos _).le
-    _ = Real.exp a := by rw [← Real.exp_add]; ring_nf
+  exact (TauCeti.mgf_sub_integral_le_exp_phi hYi).trans (Real.exp_le_exp.2 hint_le)
 
 /-- Bennett's inequality at the level of the moment-generating function. -/
 theorem mgf_sum_sub_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measure Ω}
@@ -219,8 +203,6 @@ theorem mgf_sum_sub_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measur
     mgf (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) μ t ≤
       Real.exp (v / b ^ 2 * (Real.exp (b * t) - b * t - 1)) := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  rcases ht.eq_or_lt with rfl | htpos
-  · simp
   have hφ : 0 ≤ Real.exp (b * t) - b * t - 1 := by linarith [Real.add_one_le_exp (b * t)]
   have hcent : iIndepFun (fun i ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ :=
     h_indep.comp (fun i y ↦ y - ∫ ω', X i ω' ∂μ) fun _ ↦ measurable_id.sub_const _
@@ -229,24 +211,28 @@ theorem mgf_sum_sub_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {μ : Measur
   have hcoord (i : ι) (hi : i ∈ s) :
       mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
         Real.exp ((∫ ω, X i ω ^ 2 ∂μ) / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
-    mgf_sub_integral_le_bennett_single hb htpos (hX i hi) (hle i hi)
+    mgf_sub_integral_le_bennett_single hb ht (hX i hi) (hle i hi)
   refine (hcent.mgf_sum_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
   rw [← Finset.sum_mul, ← Finset.sum_div]
   gcongr
 
-private theorem measureReal_sum_sub_ge_le_bennett_of_pos {ι : Type*} {X : ι → Ω → ℝ}
-    {μ : Measure Ω} (h_indep : iIndepFun X μ) {s : Finset ι} {b v : ℝ} (hb : b ≠ 0)
-    (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hle : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ b)
-    (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v) {ε : ℝ} (hε : 0 < ε) (hvpos : 0 < v)
+private theorem bennett_chernoff_eval {b v ε : ℝ} (hε : 0 ≤ ε) (hv : 0 ≤ v)
     (h1u : 0 < 1 + b * ε / v) :
-    μ.real {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)} ≤
-      Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
-  have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  set t : ℝ := Real.log (1 + b * ε / v) / b
-  have ht : 0 ≤ t := by
-    rcases hb.lt_or_gt with hbneg | hbpos
+    0 ≤ Real.log (1 + b * ε / v) / b ∧
+      -(Real.log (1 + b * ε / v) / b * ε) +
+          v / b ^ 2 * (Real.exp (b * (Real.log (1 + b * ε / v) / b)) -
+            b * (Real.log (1 + b * ε / v) / b) - 1) =
+        -(v / b ^ 2 * (b * ε / v).bennettH) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  rcases hε.eq_or_lt with rfl | hεpos
+  · simp
+  rcases hv.eq_or_lt with rfl | hvpos
+  · simp
+  refine ⟨?_, ?_⟩
+  · rcases hb.lt_or_gt with hbneg | hbpos
     · have hle1 : 1 + b * ε / v ≤ 1 := by
-        have hbn : b * ε ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hbneg.le hε.le
+        have hbn : b * ε ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hbneg.le hεpos.le
         have hdn : b * ε / v ≤ 0 := div_nonpos_of_nonpos_of_nonneg hbn hvpos.le
         linarith
       exact div_nonneg_of_nonpos (Real.log_nonpos h1u.le hle1) hbneg.le
@@ -254,55 +240,44 @@ private theorem measureReal_sum_sub_ge_le_bennett_of_pos {ι : Type*} {X : ι �
         have : 0 ≤ b * ε / v := by positivity
         linarith)
       exact div_nonneg hlog hbpos.le
-  have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ) ≤
-      ∑ i ∈ s, (b - ∫ ω', X i ω' ∂μ) := by
-    filter_upwards [(Filter.eventually_all_finset s).2 hle] with ω hω
-    exact Finset.sum_le_sum fun i hi ↦ sub_le_sub_right (hω i hi) _
-  have hS_meas : AEMeasurable (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) μ :=
-    Finset.aemeasurable_fun_sum s fun i hi ↦
-      (hX i hi).aestronglyMeasurable.aemeasurable.sub_const _
-  calc μ.real {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)}
-      ≤ Real.exp (-t * ε) * mgf (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) μ t :=
-        measure_ge_le_exp_mul_mgf ε ht (integrable_exp_mul_of_le t _ ht hS_meas hS_le)
-    _ ≤ Real.exp (-t * ε) * Real.exp (v / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
-        mul_le_mul_of_nonneg_left (mgf_sum_sub_le_bennett h_indep hb hX hle hv ht) (exp_pos _).le
-    _ = Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
-        rw [← Real.exp_add]; congr 1
-        have hbt : b * t = Real.log (1 + b * ε / v) := mul_div_cancel₀ _ hb
-        rw [hbt, Real.exp_log h1u, Real.bennettH_def]
-        have ht_mul : t = Real.log (1 + b * ε / v) / b := rfl
-        rw [ht_mul]
-        field_simp
-        ring
+  · have hbt : b * (Real.log (1 + b * ε / v) / b) = Real.log (1 + b * ε / v) :=
+      mul_div_cancel₀ _ hb
+    rw [hbt, Real.exp_log h1u, Real.bennettH_def]
+    field_simp
+    ring
 
 private theorem ae_sum_sub_lt_of_nonpos {ι : Type*} {X : ι → Ω → ℝ} {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {s : Finset ι} {b v : ℝ} (hbneg : b < 0)
-    (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hle : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ b)
-    (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v) {ε : ℝ} (hε : 0 < ε) (hvpos : 0 < v)
-    (h1u : 1 + b * ε / v ≤ 0) :
+    [IsProbabilityMeasure μ] {s : Finset ι} {b v : ℝ} (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
+    (hle : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ b) (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v)
+    {ε : ℝ} (hε : 0 < ε) (h1u : 1 + b * ε / v ≤ 0) :
     ∀ᵐ ω ∂μ, ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ) < ε := by
   rcases s.eq_empty_or_nonempty with rfl | hsne
   · exact ae_of_all _ fun _ ↦ by simpa using hε
+  have hv0 : 0 ≤ ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ :=
+    Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
+  have hvpos : 0 < v := (hv0.trans hv).lt_of_ne' fun hv0' ↦ by
+    rw [hv0', div_zero, add_zero] at h1u; linarith
+  have hbneg : b < 0 := by
+    by_contra hbn
+    have : 0 ≤ b * ε / v := div_nonneg (mul_nonneg (not_lt.1 hbn) hε.le) hvpos.le
+    linarith
   have hterm (i : ι) (hi : i ∈ s) :
       ∀ᵐ ω ∂μ, X i ω - ∫ ω', X i ω' ∂μ < (∫ ω, X i ω ^ 2 ∂μ) / (-b) := by
     have hXi : Integrable (X i) μ := (hX i hi).integrable one_le_two
     have hXi2 : Integrable (fun ω ↦ X i ω ^ 2) μ := (hX i hi).integrable_sq
     have hle_sq : ∀ᵐ ω ∂μ, (-b) * (-X i ω) ≤ X i ω ^ 2 := by
-      filter_upwards [hle i hi] with ω hω
-      nlinarith
+      filter_upwards [hle i hi] with ω hω; nlinarith
     have hint_le : (-b) * (-∫ ω, X i ω ∂μ) ≤ ∫ ω, X i ω ^ 2 ∂μ := by
       simpa [integral_const_mul, integral_neg] using
         integral_mono_ae ((hXi.neg).const_mul (-b)) hXi2 hle_sq
     have hm_le : -∫ ω, X i ω ∂μ ≤ (∫ ω, X i ω ^ 2 ∂μ) / (-b) :=
       (le_div_iff₀' (neg_pos.2 hbneg)).2 hint_le
-    filter_upwards [hle i hi] with ω hω
-    linarith
+    filter_upwards [hle i hi] with ω hω; linarith
   filter_upwards [(Filter.eventually_all_finset s).2 hterm] with ω hω
   have hsum_lt : ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ) < ∑ i ∈ s, (∫ ω, X i ω ^ 2 ∂μ) / (-b) :=
     Finset.sum_lt_sum_of_nonempty hsne hω
   have hv_le : ∑ i ∈ s, (∫ ω, X i ω ^ 2 ∂μ) / (-b) ≤ v / (-b) := by
-    rw [← Finset.sum_div]
-    exact div_le_div_of_nonneg_right hv (neg_pos.2 hbneg).le
+    rw [← Finset.sum_div]; exact div_le_div_of_nonneg_right hv (neg_pos.2 hbneg).le
   have hve : v / (-b) ≤ ε := by
     rw [div_le_iff₀ (neg_pos.2 hbneg)]
     have := mul_le_mul_of_nonneg_left h1u hvpos.le
@@ -323,21 +298,31 @@ theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {
   · simp [measureReal_le_one]
   have hv0 : 0 ≤ ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ :=
     Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
-  have hvnonneg : 0 ≤ v := hv0.trans hv
-  rcases hvnonneg.eq_or_lt with rfl | hvpos
+  rcases (hv0.trans hv).eq_or_lt with rfl | hvpos
   · simp [measureReal_le_one]
   by_cases h1u : 0 < 1 + b * ε / v
-  · exact measureReal_sum_sub_ge_le_bennett_of_pos h_indep hb hX hle hv hεpos hvpos h1u
-  have hbneg : b < 0 := by
-    by_contra hbn
-    have : 0 ≤ b * ε / v := div_nonneg (mul_nonneg (not_lt.1 hbn) hεpos.le) hvpos.le
-    exact h1u (by linarith)
-  have hS_lt := ae_sum_sub_lt_of_nonpos hbneg hX hle hv hεpos hvpos (not_lt.1 h1u)
-  have hnull : μ {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)} = 0 :=
-    measure_mono_null (fun _ (hω : _ ≤ _) ↦ not_lt.2 hω) (ae_iff.1 hS_lt)
-  rw [Measure.real, hnull, ENNReal.toReal_zero]
-  positivity
+  · obtain ⟨ht, hexp_eq⟩ := bennett_chernoff_eval hεpos.le hvpos.le h1u
+    set t : ℝ := Real.log (1 + b * ε / v) / b
+    have hS_le : ∀ᵐ ω ∂μ, ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ) ≤
+        ∑ i ∈ s, (b - ∫ ω', X i ω' ∂μ) := by
+      filter_upwards [(Filter.eventually_all_finset s).2 hle] with ω hω
+      exact Finset.sum_le_sum fun i hi ↦ sub_le_sub_right (hω i hi) _
+    have hS_meas : AEMeasurable (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) μ :=
+      Finset.aemeasurable_fun_sum s fun i hi ↦
+        (hX i hi).aestronglyMeasurable.aemeasurable.sub_const _
+    calc μ.real {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)}
+        ≤ Real.exp (-t * ε) * mgf (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) μ t :=
+          measure_ge_le_exp_mul_mgf ε ht (integrable_exp_mul_of_le t _ ht hS_meas hS_le)
+      _ ≤ Real.exp (-t * ε) * Real.exp (v / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
+          mul_le_mul_of_nonneg_left (h_indep.mgf_sum_sub_le_bennett hb hX hle hv ht) (exp_pos _).le
+      _ = Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
+          rw [← Real.exp_add, neg_mul, hexp_eq]
+  · have hS_lt := ae_sum_sub_lt_of_nonpos hX hle hv hεpos (not_lt.1 h1u)
+    have hnull : μ {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)} = 0 :=
+      measure_mono_null (fun _ (hω : _ ≤ _) ↦ not_lt.2 hω) (ae_iff.1 hS_lt)
+    rw [Measure.real, hnull, ENNReal.toReal_zero]
+    positivity
 
 end Bennett
 
-end TauCeti
+end ProbabilityTheory.iIndepFun

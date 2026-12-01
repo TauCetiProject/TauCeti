@@ -151,9 +151,12 @@ private theorem measureReal_gt_sqrt_le_zero_zero {X : Ω → ℝ} (h : HasSubgam
   simp [Measure.real, hm0]
 
 private theorem measureReal_gt_sqrt_le_zero {X : Ω → ℝ} {c : ℝ≥0} (h : HasSubgammaMGF X 0 c μ)
-    {t : ℝ} (ht : 0 ≤ t) :
+    (t : ℝ) :
     μ.real {ω | (c : ℝ) * t < X ω} ≤ Real.exp (-t) := by
   have : IsFiniteMeasure μ := h.isFiniteMeasure
+  rcases lt_or_ge t 0 with ht | ht
+  · exact (measureReal_mono (Set.subset_univ _)).trans
+      (h.measureReal_univ_le_one.trans (Real.one_le_exp (by linarith)))
   by_cases hc : c = 0
   · subst hc
     simpa [measureReal_gt_sqrt_le_zero_zero h] using (exp_pos (-t)).le
@@ -197,7 +200,7 @@ theorem measureReal_gt_sqrt_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgamma
   · exact (measureReal_mono (Set.subset_univ _)).trans
       (h.measureReal_univ_le_one.trans (Real.one_le_exp (by linarith)))
   rcases eq_or_ne v 0 with rfl | hv
-  · simpa using measureReal_gt_sqrt_le_zero h ht
+  · simpa using measureReal_gt_sqrt_le_zero h t
   have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
   set u : ℝ := Real.sqrt (2 * v * t)
   set s : ℝ := u / (v + c * u)
@@ -285,11 +288,17 @@ theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepF
 
 private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι]
     [Nonempty ι] {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) v c μ)
-    (hM : Integrable (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω)) μ)
     {t : ℝ} (ht : 0 < t) (hct : (c : ℝ) * t < 1) :
     ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤
       Real.log (Fintype.card ι) / t + v * t / (2 * (1 - c * t)) := by
   let M : Ω → ℝ := fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω)
+  by_cases hM : Integrable M μ
+  swap
+  · rw [integral_undef hM]
+    have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
+    have : 0 ≤ Real.log (Fintype.card ι) := Real.log_nonneg hcard
+    have : 0 < 1 - (c : ℝ) * t := sub_pos.2 hct
+    positivity
   have hpt (ω : Ω) : Real.exp (t * M ω) ≤ ∑ i : ι, Real.exp (t * Z i ω) := by
     obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i ↦ Z i ω)
     dsimp only [M]
@@ -325,7 +334,6 @@ private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} 
 
 private theorem integral_sup'_le_of_log_eq_zero [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι]
     [Nonempty ι] {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) v c μ)
-    (hM : Integrable (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω)) μ)
     (hlog : Real.log (Fintype.card ι) = 0) :
     ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤ 0 := by
   have hlim : Tendsto (fun t : ℝ ↦ (v : ℝ) * t / (2 * (1 - c * t))) (𝓝[>] 0) (𝓝 0) := by
@@ -340,11 +348,10 @@ private theorem integral_sup'_le_of_log_eq_zero [IsProbabilityMeasure μ] {ι : 
     have h2 : (c : ℝ) * (1 + (c : ℝ))⁻¹ < 1 := by
       rw [← div_eq_mul_inv, div_lt_one (by linarith [c.coe_nonneg])]; linarith
     exact h1.trans_lt h2
-  simpa [hlog] using integral_sup'_le_div_add h hM ht0 hct
+  simpa [hlog] using integral_sup'_le_div_add h ht0 hct
 
 private theorem integral_sup'_le_v_zero [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι]
-    [Nonempty ι] {Z : ι → Ω → ℝ} {c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) 0 c μ)
-    (hM : Integrable (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω)) μ) :
+    [Nonempty ι] {Z : ι → Ω → ℝ} {c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) 0 c μ) :
     ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤
       c * Real.log (Fintype.card ι) := by
   by_cases hc : c = 0
@@ -353,7 +360,7 @@ private theorem integral_sup'_le_v_zero [IsProbabilityMeasure μ] {ι : Type*} [
     have hlim : Tendsto (fun t : ℝ ↦ Real.log (Fintype.card ι) / t) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop tendsto_id
     refine ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun t ht ↦ ?_⟩)
-    simpa using integral_sup'_le_div_add h hM (by linarith) (by simp)
+    simpa using integral_sup'_le_div_add h (by linarith) (by simp)
   · have hcpos : 0 < (c : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
     have hlim : Tendsto (fun t : ℝ ↦ Real.log (Fintype.card ι) / t)
         (𝓝[<] (c : ℝ)⁻¹) (𝓝 (c * Real.log (Fintype.card ι))) := by
@@ -363,23 +370,19 @@ private theorem integral_sup'_le_v_zero [IsProbabilityMeasure μ] {ι : Type*} [
     refine ge_of_tendsto hlim (eventually_nhdsWithin_iff.2 ?_)
     filter_upwards [eventually_gt_nhds (by positivity : (0 : ℝ) < (c : ℝ)⁻¹)] with t ht0 ht1
     have hct : (c : ℝ) * t < 1 := by rwa [← lt_div_iff₀' hcpos, one_div]
-    simpa using integral_sup'_le_div_add h hM ht0 hct
+    simpa using integral_sup'_le_div_add h ht0 hct
 
 /-- The expected maximum of finitely many sub-gamma variables, with no independence assumed. -/
 theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι] [Nonempty ι]
     {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) v c μ) :
     ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤
       Real.sqrt (2 * v * Real.log (Fintype.card ι)) + c * Real.log (Fintype.card ι) := by
-  let M : Ω → ℝ := fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω)
   have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
   have hlog0 : 0 ≤ Real.log (Fintype.card ι) := Real.log_nonneg hcard
-  by_cases hM : Integrable M μ
-  swap
-  · rw [integral_undef hM]; positivity
   rcases hlog0.eq_or_lt with hlog | hlog
-  · simpa [← hlog] using integral_sup'_le_of_log_eq_zero h hM hlog.symm
+  · simpa [← hlog] using integral_sup'_le_of_log_eq_zero h hlog.symm
   rcases eq_or_ne v 0 with rfl | hv
-  · simpa using integral_sup'_le_v_zero h hM
+  · simpa using integral_sup'_le_v_zero h
   have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
   set u : ℝ := Real.sqrt (2 * Real.log (Fintype.card ι) / v)
   have hu : 0 < u := Real.sqrt_pos.2 (by positivity)
@@ -387,7 +390,7 @@ theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι] [No
   have ht : 0 < t := by positivity
   have hct : (c : ℝ) * t < 1 := by rw [mul_div_assoc', div_lt_one (by positivity)]; linarith
   have hu2 : u ^ 2 = 2 * Real.log (Fintype.card ι) / v := Real.sq_sqrt (by positivity)
-  refine (integral_sup'_le_div_add h hM ht hct).trans_eq ?_
+  refine (integral_sup'_le_div_add h ht hct).trans_eq ?_
   have h1ct : 1 - (c : ℝ) * t = 1 / (1 + c * u) := by simp only [t]; field_simp; ring
   have hsq : Real.sqrt (2 * v * Real.log (Fintype.card ι)) = v * u := by
     calc Real.sqrt (2 * v * Real.log (Fintype.card ι))
@@ -445,7 +448,7 @@ theorem not_hasSubgammaMGF_gammaMeasure_of_lt {a r : ℝ} (ha : 0 < a) (v : ℝ�
   have hint_id : Integrable (fun x ↦ Real.exp (r * x)) (gammaMeasure a r) := by
     have heq : (fun x ↦ Real.exp (r * x)) =
         fun x ↦ Real.exp (r * (x - a / r)) * Real.exp (r * (a / r)) := by
-      ext x; rw [← Real.exp_add]; ring_nf
+      ext x; rw [← Real.exp_add]; congr 1; ring
     rw [heq]
     exact hint.mul_const _
   exact TauCeti.Probability.not_integrable_exp_mul_id_gammaMeasure ha hr le_rfl hint_id

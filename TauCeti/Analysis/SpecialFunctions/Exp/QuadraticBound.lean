@@ -32,6 +32,8 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
 * `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
   `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
+* `Real.exp_sub_sub_one_le_half_sq_add_tsum`: for every real `u`,
+  `exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / (k + 3)!`.
 
 The Bernstein bound applied to `t X` for a centred random variable `X ≤ b` controls the
 moment-generating function by the second moment, while the two-sided remainder bound and the
@@ -276,5 +278,25 @@ theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0)
       _ = (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by rw [pow_add]; field_simp
   have hsum := hasSum_le hterm (hs x) ((hs b).mul_left ((x / b) ^ 2))
   linarith
+
+/-- For every real `u`, `exp u - u - 1` is bounded above by `u ^ 2 / 2` plus the positive-part
+exponential tail series starting at degree `3`. -/
+theorem exp_sub_sub_one_le_half_sq_add_tsum (u : ℝ) :
+    exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / ((k + 3)! : ℝ) := by
+  have hexp : HasSum (fun n : ℕ ↦ (max u 0) ^ n / (n ! : ℝ)) (exp (max u 0)) := by
+    rw [exp_eq_exp_ℝ]
+    exact NormedSpace.expSeries_div_hasSum_exp (max u 0)
+  have hs3 : HasSum (fun k : ℕ ↦ (max u 0) ^ (k + 3) / ((k + 3)! : ℝ))
+      (exp (max u 0) - 1 - max u 0 - (max u 0) ^ 2 / 2) := by
+    simpa [Finset.sum_range_succ, Nat.factorial_succ, sub_sub] using
+      (hasSum_nat_add_iff' 3).2 hexp
+  rw [hs3.tsum_eq]
+  rcases le_or_gt u 0 with hu | hu
+  · rw [max_eq_right hu]
+    have h0 : exp 0 - 1 - 0 - (0 : ℝ) ^ 2 / 2 = 0 := by norm_num
+    rw [h0]
+    linarith [exp_le_one_add_add_sq_div_two_of_nonpos hu]
+  · simp only [max_eq_left hu.le]
+    linarith
 
 end Real
