@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Simplification
+public import TauCeti.Combinatorics.Graph.Connectivity.Walk.OfSimpleGraph
 
 /-!
 # Basic multigraph walk examples
@@ -28,7 +28,8 @@ open Graph
 
 /-- The unique length-one traversal of the graph with one vertex and one loop. -/
 def loopWalk : (bouquet () (Set.univ : Set Unit)).Walk () () :=
-  (show (bouquet () (Set.univ : Set Unit)).IsLink () () () by simp).toWalk
+  have h : (bouquet () (Set.univ : Set Unit)).IsLink () () () := by simp
+  h.toWalk
 
 /-- A walk in the one-loop graph is its distinguished loop traversal exactly when it has length
 one. -/
@@ -40,13 +41,17 @@ theorem eq_loopWalk_iff_length_eq_one
     simp [loopWalk]
   · intro hp
     apply Graph.Walk.ext_edges
-    have hp' : p.edges.length = 1 := by simp [hp]
-    have hedges : p.edges = [()] := by
-      simpa using List.eq_cons_of_length_one hp'
-    simpa [loopWalk] using hedges
+    apply List.length_injective
+    simp [loopWalk, hp]
+
+/-- The distinguished loop walk has length one. -/
+@[simp]
+theorem loopWalk_length : loopWalk.length = 1 :=
+  (eq_loopWalk_iff_length_eq_one loopWalk).mp rfl
 
 /-- The unique length-one walk around a loop is a cycle. -/
-example : loopWalk.IsCycle := by
+@[simp]
+theorem isCycle_loopWalk : loopWalk.IsCycle := by
   simp [loopWalk]
 
 /-! ### Two parallel edges -/
@@ -54,30 +59,30 @@ example : loopWalk.IsCycle := by
 /-- The closed walk that goes from `false` to `true` along the edge `false` and returns along the
 distinct edge `true`. -/
 def parallelCycle : (banana false true (Set.univ : Set Bool)).Walk false false :=
-  .cons false (show (banana false true (Set.univ : Set Bool)).IsLink false false true by simp)
-    (.cons true
-      (show (banana false true (Set.univ : Set Bool)).IsLink true true false by simp) .nil)
+  .cons (y := true) false (by simp) (.cons (y := false) true (by simp) .nil)
 
 /-- The closed walk that traverses the edge `false` in both directions. -/
 def repeatedEdgeWalk : (banana false true (Set.univ : Set Bool)).Walk false false :=
-  .cons false (show (banana false true (Set.univ : Set Bool)).IsLink false false true by simp)
-    (.cons false
-      (show (banana false true (Set.univ : Set Bool)).IsLink false true false by simp) .nil)
+  .cons (y := true) false (by simp) (.cons (y := false) false (by simp) .nil)
 
 /-- The walk on the two distinct parallel edges has length two. -/
-example : parallelCycle.length = 2 := by
+@[simp]
+theorem parallelCycle_length : parallelCycle.length = 2 := by
   simp [parallelCycle]
 
 /-- The two distinct parallel edges form a cycle. -/
-example : parallelCycle.IsCycle := by
+@[simp]
+theorem isCycle_parallelCycle : parallelCycle.IsCycle := by
   simp [Graph.Walk.isCycle_def, parallelCycle]
 
 /-- Traversing one parallel edge out and back also has length two. -/
-example : repeatedEdgeWalk.length = 2 := by
+@[simp]
+theorem repeatedEdgeWalk_length : repeatedEdgeWalk.length = 2 := by
   simp [repeatedEdgeWalk]
 
 /-- Traversing one edge in both directions is not a cycle because its edge identity repeats. -/
-example : ¬repeatedEdgeWalk.IsCycle := by
+@[simp]
+theorem not_isCycle_repeatedEdgeWalk : ¬repeatedEdgeWalk.IsCycle := by
   simp [Graph.Walk.isCycle_def, repeatedEdgeWalk]
 
 /-- The closed walk in the simplification with the common vertex sequence of `parallelCycle` and
@@ -85,36 +90,31 @@ example : ¬repeatedEdgeWalk.IsCycle := by
 def simplifiedClosedWalk :
     (banana false true (Set.univ : Set Bool)).toSimpleGraph.Walk
       ⟨false, by simp⟩ ⟨false, by simp⟩ :=
-  .cons (show (banana false true (Set.univ : Set Bool)).toSimpleGraph.Adj
-      ⟨false, by simp⟩ ⟨true, by simp⟩ by simp)
-    (.cons (show (banana false true (Set.univ : Set Bool)).toSimpleGraph.Adj
-      ⟨true, by simp⟩ ⟨false, by simp⟩ by simp) .nil)
+  .cons (v := ⟨true, by simp⟩) (by simp) (.cons (v := ⟨false, by simp⟩) (by simp) .nil)
 
-/-- Simplification forgets the parallel-edge choice: both multigraph walks have the same vertex
-sequence as `simplifiedClosedWalk`. -/
-example :
-    simplifiedClosedWalk.support.unattach = parallelCycle.support ∧
-      simplifiedClosedWalk.support.unattach = repeatedEdgeWalk.support := by
-  simp [simplifiedClosedWalk, parallelCycle, repeatedEdgeWalk]
+/-- Simplification gives `parallelCycle` the vertex sequence of `simplifiedClosedWalk`. -/
+@[simp]
+theorem simplifiedClosedWalk_support_unattach_eq_parallelCycle_support :
+    simplifiedClosedWalk.support.unattach = parallelCycle.support := by
+  simp [simplifiedClosedWalk, parallelCycle]
 
-/-- The simplified closed walk is not a cycle, since it traverses its single simple edge twice. -/
-example : ¬simplifiedClosedWalk.IsCycle := by
-  simp [SimpleGraph.Walk.isCycle_def, simplifiedClosedWalk]
+/-- Simplification gives `repeatedEdgeWalk` the vertex sequence of `simplifiedClosedWalk`. -/
+theorem simplifiedClosedWalk_support_unattach_eq_repeatedEdgeWalk_support :
+    simplifiedClosedWalk.support.unattach = repeatedEdgeWalk.support := by
+  simp [simplifiedClosedWalk, repeatedEdgeWalk]
+
+/-- The simplified closed walk is not a cycle, since its source walk has length less than three. -/
+@[simp]
+theorem not_isCycle_simplifiedClosedWalk : ¬simplifiedClosedWalk.IsCycle :=
+  simplifiedClosedWalk.not_isCycle_of_support_unattach_eq_of_length_lt_three parallelCycle
+    (by simp) simplifiedClosedWalk_support_unattach_eq_parallelCycle_support
 
 /-- No cycle in the simplification has the vertex sequence of the parallel-edge cycle. -/
-theorem not_exists_isCycle_support_eq_parallelCycle :
+theorem not_exists_isCycle_support_eq_parallelCycle_support :
     ¬∃ p : (banana false true (Set.univ : Set Bool)).toSimpleGraph.Walk
         ⟨false, by simp⟩ ⟨false, by simp⟩,
       p.IsCycle ∧ p.support.unattach = parallelCycle.support := by
   rintro ⟨p, hp, hsupp⟩
-  have hsupp' : p.support.unattach = simplifiedClosedWalk.support.unattach :=
-    hsupp.trans (by simp [simplifiedClosedWalk, parallelCycle])
-  have hp_eq : p = simplifiedClosedWalk := by
-    apply SimpleGraph.Walk.ext_support
-    apply List.map_injective_iff.mpr Subtype.val_injective
-    simpa only [List.unattach] using hsupp'
-  have : ¬simplifiedClosedWalk.IsCycle := by
-    simp [SimpleGraph.Walk.isCycle_def, simplifiedClosedWalk]
-  exact this (hp_eq ▸ hp)
+  exact p.not_isCycle_of_support_unattach_eq_of_length_lt_three parallelCycle (by simp) hsupp hp
 
 end TauCeti.Examples.MultigraphWalk

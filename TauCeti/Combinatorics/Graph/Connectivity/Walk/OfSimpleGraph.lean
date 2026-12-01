@@ -380,6 +380,18 @@ theorem length_liftToGraph (p : G.toSimpleGraph.Walk x y) :
     p.liftToGraph.length = p.length := by
   induction p <;> simp_all
 
+/-- A closed walk of length less than three cannot have the vertex sequence of a cycle in the
+underlying simple graph. -/
+theorem not_isCycle_of_support_unattach_eq_of_length_lt_three
+    (q : G.toSimpleGraph.Walk x x) (p : G.Walk x x) (hp : p.length < 3)
+    (hsupport : q.support.unattach = p.support) : ¬q.IsCycle := by
+  intro hq
+  have hlength := congrArg List.length hsupport
+  simp only [List.length_unattach, SimpleGraph.Walk.length_support,
+    Graph.Walk.length_support] at hlength
+  have hthree := hq.three_le_length
+  omega
+
 /-- A lifted walk is a path exactly when the simplified walk is a path. -/
 @[simp]
 theorem isPath_liftToGraph_iff (p : G.toSimpleGraph.Walk x y) :
