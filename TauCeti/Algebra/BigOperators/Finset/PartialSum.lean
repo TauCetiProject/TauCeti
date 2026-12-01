@@ -53,6 +53,8 @@ This file contains basic facts about finite partial sums.
   prefix sums.
 * `TauCeti.eq_zero_of_forall_sum_Iic_eq_zero`: a function on a locally finite order whose sums
   over all lower intervals `Iic k` vanish is zero.
+* `TauCeti.sum_range_ite_sum_le_le`: stopping a sum of nonnegative terms before its partial sums
+  first exceed `δ ≥ 0` gives at most `δ`.
 -/
 
 public section
@@ -349,5 +351,22 @@ theorem eq_zero_of_forall_sum_Iic_eq_zero {ι M : Type*} [PartialOrder ι] [Loca
     have h := hy k
     rw [Iic_eq_cons_Iio, sum_cons, sum_eq_zero fun j hj ↦ ih j (mem_Iio.mp hj), add_zero] at h
     exact h
+
+/-- **A stopped sum is at most its threshold.** For nonnegative terms `p j` and `0 ≤ δ`, the terms
+whose partial sum `∑_{i ≤ j} p i` is still at most `δ` add up to at most `δ`. -/
+theorem sum_range_ite_sum_le_le {M : Type*} [AddCommMonoid M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {p : ℕ → M} {δ : M} (hp : ∀ j, 0 ≤ p j) (hδ : 0 ≤ δ) (N : ℕ) :
+    ∑ j ∈ range N, (if ∑ i ∈ range (j + 1), p i ≤ δ then p j else 0) ≤ δ := by
+  induction N with
+  | zero => simpa using hδ
+  | succ N ih =>
+    rw [sum_range_succ]
+    split_ifs with h
+    · calc _ ≤ ∑ j ∈ range N, p j + p N := by
+            gcongr with j
+            split_ifs
+            exacts [le_rfl, hp j]
+        _ ≤ δ := by rwa [← sum_range_succ]
+    · simpa using ih
 
 end TauCeti
