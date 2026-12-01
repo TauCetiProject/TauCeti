@@ -151,9 +151,8 @@ theorem zetaEntireCompletion_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
     rintro rfl
     norm_num at hs
   rw [zetaEntireCompletion_eq_mul hs0 hs1]
-  refine mul_ne_zero (mul_ne_zero hs0 (sub_ne_zero.mpr hs1)) fun hΛ ↦ ?_
-  apply riemannZeta_ne_zero_of_one_le_re hs
-  rw [riemannZeta_def_of_ne_zero hs0, hΛ, zero_div]
+  exact mul_ne_zero (mul_ne_zero hs0 (sub_ne_zero.mpr hs1))
+    (completedRiemannZeta_ne_zero_of_one_le_re hs)
 
 /-- `zetaEntireCompletion` has no zeros on `Re s ≤ 0`. -/
 theorem zetaEntireCompletion_ne_zero_of_re_nonpos {s : ℂ} (hs : s.re ≤ 0) :

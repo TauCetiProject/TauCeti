@@ -104,37 +104,12 @@ theorem glCasimir_def :
     glCasimir K n = ∑ i, ∑ j, ι K (Matrix.single i j 1) * ι K (Matrix.single j i 1) :=
   (rfl)
 
-private theorem ι_lie_single_single (a b i j : n) :
-    ι K ⁅Matrix.single a b (1 : K), Matrix.single i j (1 : K)⁆ =
-      (if b = i then ι K (Matrix.single a j (1 : K)) else 0) -
-        if j = a then ι K (Matrix.single i b (1 : K)) else 0 := by
-  rw [Matrix.lie_single_single a b i j 1 1]
-  by_cases hbi : b = i <;> by_cases hja : j = a <;> simp [hbi, hja]
-
 private theorem ι_single_mul_glCasimir (a b : n) :
     ι K (Matrix.single a b (1 : K)) * glCasimir K n =
       glCasimir K n * ι K (Matrix.single a b (1 : K)) := by
-  rw [← sub_eq_zero, glCasimir_def, Finset.mul_sum, Finset.sum_mul,
-    ← Finset.sum_sub_distrib]
-  simp_rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  have hcomm : ∀ x y : Matrix n n K,
-      ι K x * ι K y - ι K y * ι K x = ι K (⁅x, y⁆ : Matrix n n K) :=
-    fun x y => by
-      simpa using UniversalEnvelopingAlgebra.mul_sub_mul_eq_map_ι_lie
-        (AlgHom.id K Ugl) x y
-  have hleibniz : ∀ x y : Matrix n n K,
-      ι K (Matrix.single a b (1 : K)) * (ι K x * ι K y) -
-          ι K x * ι K y * ι K (Matrix.single a b (1 : K)) =
-        ι K ⁅Matrix.single a b (1 : K), x⁆ * ι K y +
-          ι K x * ι K ⁅Matrix.single a b (1 : K), y⁆ := by
-    intro x y
-    rw [← hcomm (Matrix.single a b (1 : K)) x,
-      ← hcomm (Matrix.single a b (1 : K)) y]
-    noncomm_ring
-  simp_rw [hleibniz, ι_lie_single_single]
-  simp only [sub_mul, zero_mul, mul_sub, mul_zero, ite_mul, mul_ite, add_sub]
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-  simp [eq_comm]
+  rw [glCasimir_def]
+  exact ((ι K).commute_map_single_sum_mul_single Finset.univ
+    (Finset.mem_univ a) (Finset.mem_univ b)).eq
 
 /-- Every canonical Lie generator commutes with the trace-form Casimir element of `gl n`. -/
 theorem ι_mul_glCasimir (X : Matrix n n K) :

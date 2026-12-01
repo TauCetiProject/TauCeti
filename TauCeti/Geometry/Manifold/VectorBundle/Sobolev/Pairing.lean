@@ -91,6 +91,8 @@ functions.
 * `TauCeti.sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEquivLpSection`:
   for Hermitian fibres, the pairing of order `0` is the `L²(E, μ)` inner product, through
   `H⁰(M; E) ≃ L²(E, μ)`.
+* `TauCeti.eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero`: for
+  Hermitian fibres, a smooth section pairing to zero with itself is zero.
 * `TauCeti.sectionChartSobolevPairing_comp_of_isFormalAdjoint`: transposition of an operator with a
   formal adjoint.
 * `TauCeti.sectionChartSobolevPairing_apply_eq_zero_of_mem_range`: the range of an extension of `P`
@@ -596,5 +598,23 @@ theorem sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEq
         sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ] LpSection ℂ V E 2 μ))
       fun u ↦ by simp [ContMDiffSection.inner_toLp, extendRCLike_innerₗ_eq_inner],
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, innerSL_apply_apply]
+
+omit [SecondCountableTopology M] [ContinuousFiberNorm V E] in
+include hμ hψ hρψ in
+/-- **Positivity of the pairing.** For Hermitian fibres whose real parts form a smooth Riemannian
+metric, a smooth section `v` whose pairing with its own element of `H^s(M; E)` vanishes is zero, as
+`μ` is positive on nonempty open sets. -/
+theorem eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {s : ℝ}
+    (h : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      sectionChartSobolevPairing μ he ψ t ρ hρ b v s
+        (toSectionChartSobolevSpace he ψ t ρ hρ b s v) = 0) :
+    v = 0 := by
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
+  exact (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hψ hρψ).1 h
 
 end TauCeti
