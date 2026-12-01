@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.MeanInequalities.Pow
@@ -223,7 +224,7 @@ of the `W^{2,γ}` estimate for constant coefficients on balls, and let `A` be el
 `B_r` the Hessian of `u` splits as `D²u = D²h + D²w` with `h, w ∈ W^{2,γ}(B_r)`, where `h` solves
 the homogeneous equation `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼh = 0` and `w` solves the Dirichlet problem with datum
 `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`, so that `⨍_{B_r} ‖D²w‖^γ ≤ C^γ ⨍_{B_r} |∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu|^γ`. -/
-private theorem exists_iteratedGradient_ae_eq_add {lam Lam C γ : ℝ} (hC0 : 0 ≤ C) (hγ : 1 < γ)
+theorem exists_iteratedGradient_ae_eq_add {lam Lam C γ : ℝ} (hC0 : 0 ≤ C) (hγ : 1 < γ)
     [Fact (1 ≤ ENNReal.ofReal γ)]
     (hC : ∀ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
       (∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
@@ -311,10 +312,10 @@ with all three in `L^γ(B_r)` and `γ ≥ 1`, then for `0 < ρ ≤ r` the mean o
 `L^γ` on `B_ρ` is at most `2^γ 2^(γ - 1)` times the sum of that of `Hh` and of
 `(r / ρ)^(n + 1) ⨍_{B_r} ‖Hw‖^γ`, and
 `⨍_{B_r} ‖Hh‖^γ ≤ 2^(γ - 1) (⨍_{B_r} ‖H‖^γ + ⨍_{B_r} ‖Hw‖^γ)`. -/
-private theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {γ : ℝ} (hγ : 1 ≤ γ)
+theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [CompleteSpace V] {γ : ℝ} (hγ : 1 ≤ γ)
     {c : EuclideanSpace ℝ (Fin (n + 1))} {ρ r : ℝ} (hρ : 0 < ρ) (hρr : ρ ≤ r)
-    {H Hh Hw : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))}
+    {H Hh Hw : EuclideanSpace ℝ (Fin (n + 1)) → V}
     (hH : MemLp H (ENNReal.ofReal γ) (volume.restrict (ball c r)))
     (hHh : MemLp Hh (ENNReal.ofReal γ) (volume.restrict (ball c r)))
     (hHw : MemLp Hw (ENNReal.ofReal γ) (volume.restrict (ball c r)))
@@ -327,8 +328,7 @@ private theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {γ : ℝ} (
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have : IsFiniteMeasure (volume.restrict (ball c r)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hrp : ∀ {g : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))},
+  have hrp : ∀ {g : EuclideanSpace ℝ (Fin (n + 1)) → V},
       MemLp g (ENNReal.ofReal γ) (volume.restrict (ball c r)) →
         IntegrableOn (fun x => ‖g x‖ ^ γ) (ball c r) := fun hg =>
     (memLp_ofReal_iff_integrable_norm_rpow hγ0 hg.aestronglyMeasurable).1 hg
