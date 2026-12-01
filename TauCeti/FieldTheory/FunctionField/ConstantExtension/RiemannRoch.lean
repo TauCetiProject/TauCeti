@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.IntegralBasis
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Conorm
 
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Fibre
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint.Basic
 
 /-!
 # Riemann–Roch spaces under a constant field extension
@@ -53,6 +54,8 @@ extension. Multiples of a pole divisor also admit a statement without any fibre 
 * `TauCeti.Divisor.dim_nsmul_poles_le_of_linearDisjoint`: if `F` and `k'` are linearly disjoint
   over `k`, then `ℓ(n (z)_∞)` of `F / k` is at most that of `F' / k'`, with no separability or
   exactness hypothesis.
+* `TauCeti.Divisor.degree_poles_eq_of_linearDisjoint`: under linear disjointness, the pole divisor
+  of a transcendental element `x : F` retains degree `[F : k(x)]` in `F' = F · k'`.
 * `TauCeti.finrank_span_image_riemannRochSpace_of_linearDisjoint`: if `F` and `k'` are linearly
   disjoint over `k`, then `L(D) · k'` has `k'`-dimension `ℓ(D)`.
 
@@ -65,6 +68,7 @@ Theorem 3.6.3(d).
 public section
 
 open Module
+open scoped IntermediateField
 
 namespace TauCeti
 
@@ -346,6 +350,21 @@ theorem Divisor.dim_nsmul_poles_le_of_linearDisjoint [Algebra.IsIntegral F F']
   have hv : LinearIndependent k' v := .of_comp (riemannRochSpace D').subtype hli
   simpa [Divisor.dim_def] using hv.fintype_card_le_finrank
 
+omit [Algebra.IsSeparable k k'] in
+/-- Under linear disjointness, the pole divisor of a transcendental element `x : F` retains degree
+`[F : k(x)]` in `F' = F · k'`. -/
+theorem Divisor.degree_poles_eq_of_linearDisjoint (hF : IsFunctionField k F)
+    (h : constantCompositum F k' F' = ⊤)
+    (H : (IsScalarTower.toAlgHom k k' F').fieldRange.LinearDisjoint F)
+    (hF' : IsFunctionField k' F') {x : F} (hx : Transcendental k x) :
+    Divisor.degree (Divisor.poles hF'
+      (Units.map (algebraMap F F' : F →* F') (Units.mk0 x hx.ne_zero))) =
+      Module.finrank k⟮x⟯ F := by
+  have := hF.finiteDimensional_adjoin hx
+  have hx' : Transcendental k' (algebraMap F F' x) := H.transcendental_algebraMap hx
+  have := hF'.finiteDimensional_adjoin hx'
+  exact (Divisor.degree_poles hF' _ (by simpa [Transcendental] using hx')).trans
+    (by exact_mod_cast finrank_over_adjoin_simple_eq_of_linearDisjoint H h x)
 
 omit [Algebra.IsSeparable k k'] in
 /-- **Under linear disjointness `L(D) · k'` has dimension `ℓ(D)`**: if the image of `k'` in `F'`

@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
+public import Mathlib.FieldTheory.Relrank
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 -- Proof-only: separability is transitive in towers.
 import Mathlib.FieldTheory.SeparableDegree
--- Proof-only: relative degrees of intermediate fields along an algebra map.
-import Mathlib.FieldTheory.Relrank
 
 /-!
 # Intermediate fields along algebra equivalences and algebra maps
