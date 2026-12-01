@@ -30,7 +30,7 @@ This file defines `TauCeti.HallAlgebra.greenTau` and proves its basic structural
 vanishing off degree `deg P` (`greenTau_eq_zero_of_dim_ne`), cuspidality (`isCuspidal_greenTau`),
 compatibility of `greenCuspidal` in any positive rank `n` with powering a `(q ^ n - 1)`-th root of
 unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from the choice of root
-`x ∈ K` when `K` is algebraically closed and `P` is irreducible with `P(0) ≠ 0` (`greenTau_eq`).
+`x ∈ K` when `K` is algebraically closed and `P` is irreducible (`greenTau_eq`).
 
 ## Main definitions
 
@@ -44,7 +44,7 @@ unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from 
 * `TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow`: in rank `n ≠ 0`, for any
   `(q ^ n - 1)`-th root of unity `x ∈ K` and `a ≠ 0`, replacing `x` by `x ^ a` agrees with
   composing `θ_x` with `z ↦ z ^ a`.
-* `TauCeti.HallAlgebra.greenTau_eq`: for irreducible `P` with `P(0) ≠ 0` and algebraically closed
+* `TauCeti.HallAlgebra.greenTau_eq`: for irreducible `P` and algebraically closed
   `K`, any root `x ∈ K` of `P` yields the same function `τ_P`.
 
 ## References
@@ -73,7 +73,7 @@ variable {k : Type*} [Field k] [Finite k] {K : Type*} [Field K] [Algebra k K]
 /-- Green's cuspidal function `τ_P`: `(-1) ^ deg P` times the rank-`deg P` part of
 `greenCuspidal K (T.thetaChar (|k| ^ deg P - 1) x)`, where `x ∈ K` is chosen by `Classical.epsilon`
 among the roots of `P` in `K`. This is meaningful when `P` has a root in `K` (for example, when `K`
-is algebraically closed and `P` is nonconstant; for irreducible `P` with `P(0) ≠ 0`, `greenTau_eq`
+is algebraically closed and `P` is nonconstant; for irreducible `P`, `greenTau_eq`
 shows it is independent of the chosen root); otherwise the value is unspecified. -/
 noncomputable def greenTau (T : MulChar K ℂ) (P : k[X]) : HallAlgebra k :=
   (-1 : ℂ) ^ P.natDegree •
@@ -112,25 +112,19 @@ theorem rankPart_greenCuspidal_thetaChar_pow (T : MulChar K ℂ) {n : ℕ} (hn :
     · have hz_fix' : z ^ Nat.card k ^ n = z := by
         simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
       have hz_pow : z ^ (Nat.card k ^ n - 1) = 1 :=
-        pow_sub_one_eq_one_of_pow_eq_self hz (by omega) hz_fix'
+        pow_sub_one_eq_one_of_pow_eq_self hz hz_fix'
       have h_theta := T.thetaChar_eq_apply_norm_pow hQ one_ne_zero a hx (by simpa using hz_pow)
       simp only [pow_one, Finset.range_one, Finset.sum_singleton, pow_zero] at h_theta
       rw [one_mul, h_theta, ← map_pow]
   · simp only [hc, ↓reduceIte]
 
-/-- For an irreducible polynomial `P ∈ k[X]` with `P(0) ≠ 0` and an algebraically closed extension
-`K`, any root `x ∈ K` of `P` may replace the chosen root in `TauCeti.HallAlgebra.greenTau T P`. -/
+/-- For an irreducible polynomial `P ∈ k[X]` and an algebraically closed extension `K`, any root
+`x ∈ K` of `P` may replace the chosen root in `TauCeti.HallAlgebra.greenTau T P`. -/
 theorem greenTau_eq [IsAlgClosed K] (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P)
-    (h0 : P.coeff 0 ≠ 0) {x : K} (hx : aeval x P = 0) :
+    {x : K} (hx : aeval x P = 0) :
     greenTau T P = (-1 : ℂ) ^ P.natDegree •
       rankPart P.natDegree (greenCuspidal K (T.thetaChar (Nat.card k ^ P.natDegree - 1) x)) := by
   have := Fintype.ofFinite k
-  have hx0 : x ≠ 0 := fun h ↦ h0 (by simpa [h, aeval_def] using hx)
-  have hx_fix : x ^ Nat.card k ^ P.natDegree = x := by
-    rw [Nat.card_eq_fintype_card]
-    exact (TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx).mpr dvd_rfl
-  have hx_pow : x ^ (Nat.card k ^ P.natDegree - 1) = 1 :=
-    pow_sub_one_eq_one_of_pow_eq_self hx0 (pow_ne_zero _ Nat.card_pos.ne') hx_fix
   set y : K := Classical.epsilon fun z : K ↦ aeval z P = 0 with hy_def
   have hy : aeval y P = 0 := Classical.epsilon_spec (p := fun z : K ↦ aeval z P = 0) ⟨x, hx⟩
   have hy_mem : y ∈ P.aroots K := mem_aroots.mpr ⟨hP.ne_zero, hy⟩
@@ -138,8 +132,15 @@ theorem greenTau_eq [IsAlgClosed K] (T : MulChar K ℂ) {P : k[X]} (hP : Irreduc
   obtain ⟨i, -, hi⟩ := hy_mem
   have hi' : x ^ Nat.card k ^ i = y := by simpa [Nat.card_eq_fintype_card] using hi
   have h_pow_ne : Nat.card k ^ i ≠ 0 := pow_ne_zero i Nat.card_pos.ne'
-  rw [greenTau, ← hy_def, ← hi',
-    rankPart_greenCuspidal_thetaChar_pow T hP.natDegree_pos.ne' hx_pow h_pow_ne,
-    greenCuspidal_comp_pow_card_pow]
+  rcases eq_or_ne x 0 with rfl | hx0
+  · rw [greenTau, ← hy_def, ← hi', zero_pow h_pow_ne]
+  · have hx_fix : x ^ Nat.card k ^ P.natDegree = x := by
+      rw [Nat.card_eq_fintype_card]
+      exact (TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx).mpr dvd_rfl
+    have hx_pow : x ^ (Nat.card k ^ P.natDegree - 1) = 1 :=
+      pow_sub_one_eq_one_of_pow_eq_self hx0 hx_fix
+    rw [greenTau, ← hy_def, ← hi',
+      rankPart_greenCuspidal_thetaChar_pow T hP.natDegree_pos.ne' hx_pow h_pow_ne,
+      greenCuspidal_comp_pow_card_pow]
 
 end TauCeti.HallAlgebra

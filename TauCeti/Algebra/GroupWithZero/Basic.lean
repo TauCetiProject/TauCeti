@@ -27,7 +27,7 @@ a group with zero, integer powers of an `n`-th root of unity depend only on the 
 * `TauCeti.zpow_eq_zpow_of_modEq`: in a group with zero, if `η ^ n = 1` and `l ≡ m [ZMOD n]`,
   then `η ^ l = η ^ m`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
-  `z ≠ 0`, `m ≠ 0`, and `z ^ m = z`, then `z ^ (m - 1) = 1`.
+  `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 -/
 
 public section
@@ -71,10 +71,12 @@ theorem zpow_eq_zpow_of_modEq {G₀ : Type*} [GroupWithZero G₀] {n : ℕ} {η 
   have hm : m = l + n * c := by omega
   simp [hm, zpow_add₀ h₀, zpow_mul, hη]
 
-/-- In a right-cancellative monoid with zero, if `z ≠ 0`, `m ≠ 0`, and `z ^ m = z`, then
+/-- In a right-cancellative monoid with zero, if `z ≠ 0` and `z ^ m = z`, then
 `z ^ (m - 1) = 1`. -/
 theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRightCancelMulZero M]
-    {z : M} {m : ℕ} (hz : z ≠ 0) (hm : m ≠ 0) (h : z ^ m = z) : z ^ (m - 1) = 1 :=
-  mul_right_cancel₀ hz (by rw [pow_sub_one_mul hm, h, one_mul])
+    {z : M} {m : ℕ} (hz : z ≠ 0) (h : z ^ m = z) : z ^ (m - 1) = 1 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  · exact mul_right_cancel₀ hz (by rw [pow_sub_one_mul hm, h, one_mul])
 
 end TauCeti
