@@ -291,11 +291,9 @@ theorem map_comp_standardRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 3 = 1)
 for `f ζ = 1` this is its reduction modulo `π`. -/
 theorem map_comp_adaptedRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 2 + ζ + 1 = 0)
     (hξ : ξ ^ 2 + ξ + 1 = 0) :
-    (Matrix.GeneralLinearGroup.map f).comp (adaptedRep hζ) = adaptedRep hξ := by
-  ext
-  · simp only [MonoidHom.comp_apply, adaptedRep, dihedralHom_sr_zero, map_adaptedFrob f hf]
-  · simp only [MonoidHom.comp_apply, adaptedRep, dihedralHom_sr_one, map_mul,
-      map_adaptedFrob f hf, map_adaptedInertia f hf hζ hξ]
+    (Matrix.GeneralLinearGroup.map f).comp (adaptedRep hζ) = adaptedRep hξ :=
+  MonoidHom.comp_dihedralHom _ _ _ _ _ _ _ (map_adaptedFrob f hf)
+    (by rw [map_mul, map_adaptedFrob f hf, map_adaptedInertia f hf hζ hξ])
 
 /-- The standard lattice commutes with change of coefficients, evaluated at a group element. -/
 @[simp]
