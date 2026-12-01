@@ -22,16 +22,24 @@ open Finset
 
 namespace TauCeti
 
-/-- The sum of `m / p` over a finite subset of `2 ≤ p < B` with `m ∣ p + δ`,
+/-- The sum of `m / p` over a finite subset of `2 ≤ p ≤ B` with `m ∣ p + δ`,
 for `-1 ≤ δ ≤ 1`, is at most twice the `B`-th harmonic number. -/
 theorem sum_natCast_div_le_two_mul_harmonic_of_dvd_add {S : Finset ℕ} {m B : ℕ} {δ : ℤ}
-    (hδ : δ ∈ Set.Icc (-1) 1) (hS : ∀ p ∈ S, 2 ≤ p ∧ p < B ∧ (m : ℤ) ∣ (p : ℤ) + δ) :
+    (hδ : δ ∈ Set.Icc (-1) 1) (hS : ∀ p ∈ S, 2 ≤ p ∧ p ≤ B ∧ (m : ℤ) ∣ (p : ℤ) + δ) :
     ∑ p ∈ S, (m : ℝ) / p ≤ 2 * (harmonic B : ℝ) := by
+  rw [cast_harmonic_eq_sum_Ioc, mul_sum]
+  by_cases hm : m ≤ 1
+  · have hm' : (m : ℝ) ≤ 2 := by exact_mod_cast hm.trans (by decide : 1 ≤ 2)
+    have hsub : S ⊆ Ioc 0 B := fun p hp ↦
+      mem_Ioc.mpr ⟨zero_lt_two.trans_le (hS p hp).1, (hS p hp).2.1⟩
+    refine (sum_le_sum fun p _ ↦ ?_).trans (sum_le_sum_of_subset_of_nonneg hsub
+      (fun _ _ _ ↦ by positivity))
+    rw [← div_eq_mul_inv]
+    exact div_le_div_of_nonneg_right hm' (by positivity)
   let c (p : ℕ) := ((p : ℤ) + δ).toNat / m
   have hbounds (p : ℕ) (hp : p ∈ S) :
-      0 < ((p : ℤ) + δ).toNat ∧ ((p : ℤ) + δ).toNat ≤ B ∧
-        ((p : ℤ) + δ).toNat ≤ 2 * p := by
-    obtain ⟨hp₂, hpB, _⟩ := hS p hp
+      0 < ((p : ℤ) + δ).toNat ∧ ((p : ℤ) + δ).toNat ≤ 2 * p := by
+    have hp₂ := (hS p hp).1
     obtain ⟨hlo, hhi⟩ := hδ
     omega
   have hmul (p : ℕ) (hp : p ∈ S) : m * c p = ((p : ℤ) + δ).toNat := by
@@ -44,7 +52,6 @@ theorem sum_natCast_div_le_two_mul_harmonic_of_dvd_add {S : Finset ℕ} {m B : �
     apply Nat.pos_of_ne_zero
     intro hc
     exact (hbounds p hp).1.ne' (by simpa [hc] using (hmul p hp).symm)
-  rw [cast_harmonic_eq_sum_Ioc, mul_sum]
   refine sum_le_sum_of_injOn c ?_ ?_ ?_ (by intros; positivity)
   · intro p hp q hq heq
     have h := (hmul p hp).symm.trans (congrArg (m * ·) heq) |>.trans (hmul q hq)
@@ -52,10 +59,11 @@ theorem sum_natCast_div_le_two_mul_harmonic_of_dvd_add {S : Finset ℕ} {m B : �
     omega
   · intro i hi
     obtain ⟨p, hp, rfl⟩ := mem_image.mp hi
-    exact mem_Ioc.mpr ⟨hcpos p hp, (Nat.le_of_dvd (hbounds p hp).1
-      ⟨m, by rw [mul_comm, hmul p hp]⟩).trans (hbounds p hp).2.1⟩
+    have hc : 2 * c p ≤ 2 * p := (Nat.mul_le_mul_right _ (by omega : 2 ≤ m)).trans
+      ((hmul p hp).trans_le (hbounds p hp).2)
+    exact mem_Ioc.mpr ⟨hcpos p hp, (show c p ≤ p by omega).trans (hS p hp).2.1⟩
   · intro p hp
-    have h : m * c p ≤ 2 * p := (hmul p hp).trans_le (hbounds p hp).2.2
+    have h : m * c p ≤ 2 * p := (hmul p hp).trans_le (hbounds p hp).2
     have hp' : 0 < (p : ℝ) := by exact_mod_cast (zero_lt_two.trans_le (hS p hp).1)
     have hc' : 0 < (c p : ℝ) := by exact_mod_cast hcpos p hp
     rw [← div_eq_mul_inv, div_le_div_iff₀ hp' hc']

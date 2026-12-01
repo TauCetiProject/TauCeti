@@ -118,13 +118,13 @@ private theorem sum_primeLoss_mul_log_le (U : Finset ℕ) (x₁ m f a b : ℕ) :
     (S := S.filter fun p ↦ m ∣ p - 1) (δ := -1) (by norm_num) fun p hp ↦ by
       obtain ⟨hp, hd⟩ := mem_filter.mp hp
       obtain ⟨h₂, hlt⟩ := hS p hp
-      refine ⟨h₂, hlt, ?_⟩
+      refine ⟨h₂, hlt.le, ?_⟩
       simpa [Int.natCast_sub (by omega : 1 ≤ p), sub_eq_add_neg] using
         (Int.natCast_dvd_natCast.mpr hd)
   have hplus := sum_natCast_div_le_two_mul_harmonic_of_dvd_add (m := m) (B := x₁)
     (S := S.filter fun p ↦ m ∣ p + 1) (δ := 1) (by norm_num) fun p hp ↦ by
       obtain ⟨hp, hd⟩ := mem_filter.mp hp
-      exact ⟨(hS p hp).1, (hS p hp).2, by exact_mod_cast hd⟩
+      exact ⟨(hS p hp).1, (hS p hp).2.le, by exact_mod_cast hd⟩
   have hbase : ∑ p ∈ S, (p : ℝ)⁻¹ ≤ (harmonic x₁ : ℝ) := by
     rw [cast_harmonic_eq_sum_Ioc]
     exact sum_le_sum_of_subset_of_nonneg (fun p hp ↦ mem_Ioc.mpr

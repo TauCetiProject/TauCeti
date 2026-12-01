@@ -112,6 +112,27 @@ theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : Measurabl
     (hh.comp measurable_fst).aemeasurable]
   simp
 
+/-- **A pointwise bound in `s` bounds the `Lᵖ` norm on the strip.** If `‖f (s, t)‖ ≤ g s` for
+every `s` and every `t ∈ [0, 1]`, then the `Lᵖ` norm of `f` on the strip `ℝ × [0, 1]` is at most
+the `Lᵖ` norm of `g` on the line, since `[0, 1]` has length one. -/
+theorem eLpNorm_le_eLpNorm_of_norm_le {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E}
+    {g : ℝ → ℝ} (p : ℝ≥0∞) (hf : AEStronglyMeasurable f stripMeasure)
+    (hfg : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖f (s, t)‖ ≤ g s) :
+    eLpNorm f p stripMeasure ≤ eLpNorm g p volume := by
+  -- A function that is not almost everywhere strongly measurable has infinite `Lᵖ` norm.
+  by_cases hg : AEStronglyMeasurable g volume
+  swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hg]
+    exact le_top
+  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  have hfst : MeasurePreserving Prod.fst stripMeasure volume := by
+    rw [stripMeasure_eq_prod]
+    exact measurePreserving_fst
+  rw [← eLpNorm_comp_measurePreserving hg hfst]
+  refine eLpNorm_mono_ae_real hf ?_
+  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
+  exact hfg z.1 z.2 hz.2
+
 /-- On a window `s × [0, 1]`, the strip measure is the product of Lebesgue measure on `s` and on
 `[0, 1]`. -/
 theorem stripMeasure_restrict_prod_Icc (s : Set ℝ) :
