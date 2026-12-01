@@ -487,7 +487,10 @@ theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
     hshift]
 
 /-- The reflection of a rising factorial: `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`. Its
-second factor is `(x + j)ₘ₋ⱼ = (x + j) ⋯ (x + m − 1)` read backwards with the signs changed. -/
+second factor is `(x + j)ₘ₋ⱼ = (x + j) ⋯ (x + m − 1)` read backwards with the signs changed.
+Adapted from `pochhammerProduct_reflect_mul` in
+`DLMF/GeneralizedHypergeometric/Basic/SeriesProperties.lean` of B. Braams' lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). -/
 theorem ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub [Ring R] (x : R) {m j : ℕ}
     (hj : j ≤ m) :
     (ascPochhammer R j).eval x * (ascPochhammer R (m - j)).eval (1 - m - x) =
@@ -695,7 +698,9 @@ namespace List
 open Polynomial
 
 /-- The reflection `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`, multiplied over a list
-`l` of parameters in a commutative ring. -/
+`l` of parameters in a commutative ring. Adapted from `pochhammerProduct_reflect_mul` in
+`DLMF/GeneralizedHypergeometric/Basic/SeriesProperties.lean` of B. Braams' lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). -/
 theorem prod_map_ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub {R : Type*} [CommRing R]
     (l : List R) {m j : ℕ} (hj : j ≤ m) :
     (l.map fun x => (ascPochhammer R j).eval x).prod *
