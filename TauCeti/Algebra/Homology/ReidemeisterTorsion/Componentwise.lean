@@ -78,7 +78,10 @@ monomials. So the componentwise torsion is well defined as a class modulo signed
 (`TauCeti.TorsionClass`): if every determinant `[c'ᵢ / cᵢ]` has trivial class, the torsions in
 the two bases have the same class, whether or not some of their components vanish
 (`TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`,
-`TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`).
+`TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`). The
+componentwise inverse `a ↦ a⁺` of `Q` (`IsArtinianRing.componentwiseInv`), which inverts each
+nonzero field component and keeps the zero ones, descends to these classes, since it sends
+`± m g * a` to `± m g⁻¹ * a⁺` (`TauCeti.TorsionClass.componentwiseInv`).
 
 ## Main definitions
 
@@ -86,6 +89,8 @@ the two bases have the same class, whether or not some of their components vanis
   reduced Artinian ring.
 * `HomologicalComplex.componentwiseParityTorsion c f`: the componentwise torsion of a based
   two-periodic complex in a reduced Artinian ring.
+* `TauCeti.TorsionClass.componentwiseInv`: the componentwise inverse of `Q`, on classes modulo
+  signed deck monomials.
 
 ## Main results
 

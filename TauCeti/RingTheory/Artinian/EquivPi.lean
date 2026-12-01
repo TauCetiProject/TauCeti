@@ -143,7 +143,7 @@ theorem componentwiseInv_involutive : Function.Involutive (componentwiseInv (Q :
 /-- **The componentwise inverse is a weak inverse**: `x * x⁺ * x = x` for the componentwise inverse
 `x⁺` of `x`. -/
 @[simp]
-theorem mul_componentwiseInv_mul_self (x : Q) : x * componentwiseInv x * x = x :=
+theorem mul_componentwiseInv_mul_cancel (x : Q) : x * componentwiseInv x * x = x :=
   (equivPi Q).injective <| funext fun m ↦ by
     simp only [map_mul, equivPi_apply, mk_componentwiseInv, mul_inv_mul_cancel]
 
@@ -151,14 +151,14 @@ theorem mul_componentwiseInv_mul_self (x : Q) : x * componentwiseInv x * x = x :
 @[simp]
 theorem componentwiseInv_mul_self_mul_componentwiseInv (x : Q) :
     componentwiseInv x * x * componentwiseInv x = componentwiseInv x := by
-  simpa using mul_componentwiseInv_mul_self (componentwiseInv x)
+  simpa using mul_componentwiseInv_mul_cancel (componentwiseInv x)
 
 /-- **Uniqueness of the weak inverse**: `y` is the componentwise inverse of `x` exactly when
 `x * y * x = x` and `y * x * y = y`. In particular the componentwise inverse does not depend on the
 decomposition of `Q` into fields. -/
 theorem componentwiseInv_eq_iff {x y : Q} :
     componentwiseInv x = y ↔ x * y * x = x ∧ y * x * y = y := by
-  refine ⟨fun h ↦ h ▸ ⟨mul_componentwiseInv_mul_self x,
+  refine ⟨fun h ↦ h ▸ ⟨mul_componentwiseInv_mul_cancel x,
     componentwiseInv_mul_self_mul_componentwiseInv x⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   refine (eq_componentwiseInv_iff.2 fun m ↦ ?_).symm
   have h₁ := congrArg (Ideal.Quotient.mk m.asIdeal) h₁

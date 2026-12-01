@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Periodic.ModuleCat
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Transpose
 
@@ -51,8 +52,6 @@ class of the torsion of an odd shift is the componentwise inverse of the class o
 
 * `HomologicalComplex.componentwiseParityTorsion_eq_componentwiseInv_of_toMatrix_eq_transpose`:
   the componentwise torsion of the dual complex is the componentwise inverse of the torsion.
-* `HomologicalComplex.toMatrix_shift_d`: the matrices of the differentials of a shifted periodic
-  complex of modules.
 * `HomologicalComplex.componentwiseParityTorsion_shift_of_even`,
   `HomologicalComplex.componentwiseParityTorsion_shift_of_odd`: the componentwise torsion of a
   parity shift.
@@ -118,16 +117,6 @@ end Dual
 
 section Shift
 
-/-- The matrices of the differentials of the shift `C⟦k⟧` of a periodic complex of modules, in the
-bases `c (i + k)` of its terms `C⟦k⟧ᵢ = Cᵢ₊ₖ`, are those of `C` multiplied by the sign
-`(-1) ^ k`. -/
-theorem toMatrix_shift_d {p : ℕ} {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod p))}
-    {r : ZMod p → ℕ} (c : ∀ i, Basis (Fin (r i)) A (C.X i)) (k : ℤ) (i j : ZMod p) :
-    LinearMap.toMatrix (c (i + k)) (c (j + k)) ((C⟦k⟧).d i j).hom =
-      ((k.negOnePow : ℤ) • LinearMap.toMatrix (c (i + k)) (c (j + k))
-        (C.d (i + k) (j + k)).hom) := by
-  rw [TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul, map_zsmul]
-
 variable {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))}
   {c : ∀ i, Basis (Fin (n i)) A (C.X i)}
 
@@ -162,9 +151,9 @@ theorem componentwiseParityTorsion_shift_of_odd {k : ℤ} (hk : Odd k) (f : A �
     (C⟦k⟧).componentwiseParityTorsion (fun i ↦ c (i + k)) f =
       (-1) ^ n 0 * IsArtinianRing.componentwiseInv (C.componentwiseParityTorsion c f) :=
   (eq_componentwiseParityTorsion_iff.2 fun m ↦ by
-    rw [map_mul, map_pow, map_neg, map_one, IsArtinianRing.mk_componentwiseInv,
-      mk_componentwiseParityTorsion, parityTorsion_matrixBaseChange_shift,
-      parityTorsion_shift_of_odd _ hk]).symm
+    simp only [map_mul, map_pow, map_neg, map_one, IsArtinianRing.mk_componentwiseInv,
+      mk_componentwiseParityTorsion]
+    rw [parityTorsion_matrixBaseChange_shift, parityTorsion_shift_of_odd _ hk]).symm
 
 end Shift
 
@@ -185,7 +174,6 @@ componentwise torsion of the complex: the sign `(-1) ^ n₀` of
 theorem mk_componentwiseParityTorsion_shift_of_odd {k : ℤ} (hk : Odd k) (f : A →+* Q) :
     mk m' ((C⟦k⟧).componentwiseParityTorsion (fun i ↦ c (i + k)) f) =
       componentwiseInv m' (mk m' (C.componentwiseParityTorsion c f)) := by
-  rw [componentwiseParityTorsion_shift_of_odd hk, componentwiseInv_mk, map_mul, map_pow, mk_neg,
-    map_one, one_pow, one_mul]
+  simp [componentwiseParityTorsion_shift_of_odd hk]
 
 end TauCeti.TorsionClass
