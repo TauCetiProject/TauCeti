@@ -23,10 +23,12 @@ the fundamental classes relative to the boundary.
 In general the existence and uniqueness of such representing chain systems rest on the corner
 structure of the compactified trajectory spaces, which gives existence in index differences at
 most two
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`) and
-uniqueness in index differences at most three
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`). This file
-treats, in every index difference, the case in which no trajectory breaks: the boundary
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`),
+uniqueness up to homotopy of chain systems representing the same classes in index differences at
+most three (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`),
+and uniqueness of chain systems representing the fundamental classes in index differences at most
+two (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`).
+This file treats, in every index difference, the case in which no trajectory breaks: the boundary
 `∂L(x, y)` is empty whenever `ind y < ind x`, as it is when no critical value lies strictly
 between two others
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem`).
