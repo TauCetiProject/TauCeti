@@ -68,6 +68,8 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 
 * `ContinuousLinearMap.norm_completion`: `‖f.completion‖ = ‖f‖`.
 * `ContinuousLinearMap.norm_fromCompletion`: `‖f.fromCompletion‖ = ‖f‖`.
+* `ContinuousLinearMap.kerToCompletion`: the isometric inclusion of `ker f` into the kernel
+  of its extension; it has dense range when `f` has a continuous linear right inverse.
 * `ContinuousLinearMap.norm_toComplL_comp` and `ContinuousLinearMap.eNorm_toComplL_comp`:
   composing with the embedding of the codomain into its completion preserves the operator norm.
 * `ContinuousLinearMap.ball_subset_image_completion_ball` and
@@ -524,3 +526,41 @@ variable {𝕜 E}
   (completionSeparationQuotientₗᵢ 𝕜 E).symm.injective <| by simp
 
 end UniformSpace.Completion
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- The canonical linear isometry from the kernel of an operator into the kernel of its
+extension to the completion. -/
+noncomputable def kerToCompletion (f : E →L[𝕜] F) :
+    f.ker →ₗᵢ[𝕜] f.fromCompletion.ker where
+  toFun x := ⟨(x : E), by simp⟩
+  map_add' x y := Subtype.ext (Completion.coe_add _ _)
+  map_smul' c x := Subtype.ext (Completion.coe_smul c (x : E))
+  norm_map' x := Completion.norm_coe (x : E)
+
+/-- The kernel inclusion is the usual completion coercion on underlying vectors. -/
+@[simp]
+theorem coe_kerToCompletion (f : E →L[𝕜] F) (x : f.ker) :
+    (f.kerToCompletion x : Completion E) = (x : E) := (rfl)
+
+/-- A split continuous linear map has dense algebraic kernel in the kernel of its extension.
+This permits extending bounded operators defined on the original kernel. -/
+theorem denseRange_kerToCompletion (f : E →L[𝕜] F) (s : F →L[𝕜] E)
+    (hs : Function.RightInverse s f) : DenseRange f.kerToCompletion := by
+  have hs' : Function.RightInverse ((Completion.toComplL : E →L[𝕜] Completion E).comp s)
+      f.fromCompletion := fun y ↦ by simp [hs y]
+  let π := f.fromCompletion.projKerOfRightInverse
+    ((Completion.toComplL : E →L[𝕜] Completion E).comp s) hs'
+  have hπ : Function.Surjective π := fun y ↦
+    ⟨y, f.fromCompletion.projKerOfRightInverse_apply_idem _ hs' y⟩
+  have hd := hπ.denseRange.comp (Completion.denseRange_coe (α := E)) π.continuous
+  refine hd.mono ?_
+  rintro _ ⟨x, rfl⟩
+  refine ⟨f.projKerOfRightInverse s hs x, ?_⟩
+  apply Subtype.ext
+  simp [π, ← Completion.coe_sub]
+
+end ContinuousLinearMap
