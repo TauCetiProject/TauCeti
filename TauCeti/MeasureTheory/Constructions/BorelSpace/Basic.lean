@@ -178,6 +178,19 @@ theorem IsOpenUnits.measurable_ringInverse {R : Type*} [MonoidWithZero R]
 
 namespace MeasureTheory.Measure
 
+/-- Finiteness on compact sets of a continuous measurable pushforward implies finiteness
+on compact sets of the original measure. -/
+theorem isFiniteMeasureOnCompacts_of_map {X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [T2Space Y]
+    (μ : Measure X) {f : X → Y} (hf : Continuous f) (hfm : Measurable f)
+    [IsFiniteMeasureOnCompacts (μ.map f)] : IsFiniteMeasureOnCompacts μ where
+  lt_top_of_isCompact K hK := by
+    calc
+      μ K ≤ μ (f ⁻¹' (f '' K)) := measure_mono (Set.subset_preimage_image _ _)
+      _ = μ.map f (f '' K) := (Measure.map_apply hfm (hK.image hf).measurableSet).symm
+      _ < ⊤ := (hK.image hf).measure_lt_top
+
 /-- A proper continuous pushforward preserves finiteness on compact sets. -/
 theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
     [TopologicalSpace X] [MeasurableSpace X]

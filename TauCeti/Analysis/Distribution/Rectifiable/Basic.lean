@@ -235,6 +235,24 @@ theorem frameCurrent_zero (τ : V → Fin k → V) :
   ext ω
   simp [frameCurrent, frameDensity]
 
+/-- Scaling the multiplicity scales its frame current, including the convention of zero
+for a nonintegrable frame density. -/
+theorem frameCurrent_smul (θ : V → ℝ) (τ : V → Fin k → V) (a : ℝ) :
+    (frameCurrent (a • θ) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      a • frameCurrent θ τ := by
+  by_cases ha : a = 0
+  · simp [ha]
+  have hd : frameDensity (a • θ) τ = a • frameDensity θ τ := by
+    funext x
+    simp [frameDensity, smul_smul]
+  ext ω
+  by_cases h : LocallyIntegrableOn (frameDensity θ τ) Ω μHE[k]
+  · simp [frameCurrent, hd, integralAgainstBilinCLM_eq_integral h,
+      integralAgainstBilinCLM_eq_integral (h.smul a), integral_const_mul]
+  · have h' : ¬LocallyIntegrableOn (frameDensity (a • θ) τ) Ω μHE[k] := by
+      simpa only [hd, locallyIntegrableOn_smul_iff, ha, false_or] using h
+    simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
+
 /-- **The frame current depends only on the pairings on `Ω`.** If the pairings
 `θ(x) ω(τ(x))` and `θ'(x) ω(τ'(x))` agree for almost every `x ∈ Ω` and every form `ω`, the two
 frame currents agree. -/

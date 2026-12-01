@@ -43,8 +43,8 @@ theorem frameVarifold_comap_inclusion (μ : Measure Ω) {τ : E → Fin k → E}
   let e' : Ω' × G → Ω' × (E →L[ℝ] E) := Prod.map id Subtype.val
   have hi : MeasurableEmbedding i := Ω'.isOpen.measurableSet.measurableEmbedding_inclusion h
   have hj : MeasurableEmbedding j := Euclidean.measurableEmbedding_inclusion_prodMap h
-  have he : MeasurableEmbedding e := measurableEmbedding_prodMap_id_subtypeVal
-  have he' : MeasurableEmbedding e' := measurableEmbedding_prodMap_id_subtypeVal
+  have he : MeasurableEmbedding e := Euclidean.measurableEmbedding_prodMap_id_subtypeVal
+  have he' : MeasurableEmbedding e' := Euclidean.measurableEmbedding_prodMap_id_subtypeVal
   ext s hs
   rw [Euclidean.restrictOpens_apply h, frameVarifold_def, frameVarifold_def]
   -- Name the four product maps in the unfolded comap equation; only their coordinates differ.
@@ -112,35 +112,22 @@ theorem IsIntegerRectifiable.toVarifold_zsmul {T : C(Ω)} (hT : IsIntegerRectifi
   let θ' : E → ℤ := fun x ↦ (n : ℤ) * θ x
   have hθ'm : Measurable θ' := measurable_const.mul hθm
   have hθ' : LocallyIntegrableOn (fun x ↦ (θ' x : ℝ)) Ω μHE[k] := by
-    convert hθ.smul (n : ℝ) using 1
-    funext x
-    simp [θ', smul_eq_mul]
+    simpa only [θ', Int.cast_mul, Pi.smul_def, smul_eq_mul] using hθ.smul (n : ℝ)
   have hτo' (x : E) (hx : θ' x ≠ 0) : Orthonormal ℝ (τ x) :=
-    hτo x fun hz ↦ hx (by simp [θ', hz])
-  have hS' : CountablyRectifiable k {x | θ' x ≠ 0} := by
+    hτo x (mul_ne_zero_iff.mp hx).2
+  have hdata : CountablyRectifiable k {x | θ' x ≠ 0} ∧
+      (∀ᵐ x ∂μHE[k], x ∈ Ω → θ' x ≠ 0 →
+        DensityZeroOutsideCones k {y | θ' y ≠ 0} x (Submodule.span ℝ (range (τ x)))) := by
     by_cases hn : n = 0
-    · simp [hn, θ', CountablyRectifiable.empty]
-    · simpa [θ', hn] using hS
-  have hc' : ∀ᵐ x ∂μHE[k], x ∈ Ω → θ' x ≠ 0 →
-      DensityZeroOutsideCones k {y | θ' y ≠ 0} x (Submodule.span ℝ (range (τ x))) := by
-    by_cases hn : n = 0
-    · simp [hn, θ']
-    · simpa [θ', hn] using hc
+    · simp [θ', hn, CountablyRectifiable.empty]
+    · simpa [θ', hn] using And.intro hS hc
   have hT' : n • T = (frameCurrent (fun x ↦ (θ' x : ℝ)) τ : C(Ω)) := by
-    ext ω
-    rw [hTf, FunLike.coe_smul, Pi.smul_apply,
-      frameCurrent_apply hθ hτ (fun x hx ↦ hτo x (by exact_mod_cast hx)),
-      frameCurrent_apply hθ' hτ (fun x hx ↦ hτo' x (by exact_mod_cast hx))]
-    simp only [θ', Int.cast_mul, zsmul_eq_mul, mul_assoc,
-      integral_const_mul]
-  rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf,
-    (hT.zsmul n).toVarifold_eq_frameVarifold hθ'm hτ hS' hθ' hτo' hc' hT',
-    ← frameVarifold_smul _ hτ, hT', hTf, massMeasure_frameCurrent_intCast hθ' hτ hτo',
-    massMeasure_frameCurrent_intCast hθ hτ hτo, ← Measure.comap_smul,
-    ← withDensity_smul' (n.natAbs : ℝ≥0∞) (fun x ↦ ((θ x).natAbs : ℝ≥0∞)) (by simp)]
-  congr 3
-  funext x
-  simp [θ', Int.natAbs_mul, Nat.cast_mul, smul_eq_mul]
+    rw [hTf, ← Int.cast_smul_eq_zsmul ℝ]
+    simpa only [θ', Int.cast_mul, Pi.smul_def, smul_eq_mul] using
+      (frameCurrent_smul (fun x ↦ (θ x : ℝ)) τ (n : ℝ)).symm
+  rw [(hT.zsmul n).toVarifold_eq_frameVarifold hθ'm hτ hdata.1 hθ' hτo' hdata.2 hT',
+    hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf,
+    hT', hTf, massMeasure_frameCurrent_intCast_mul hθ hτ hτo n, frameVarifold_smul _ hτ]
 
 /-- Integer scaling multiplies the varifold by the absolute value of the scalar. -/
 @[simp]
@@ -152,7 +139,9 @@ theorem IsLocallyIntegral.toVarifold_zsmul {T : C(Ω)} (hT : IsLocallyIntegral T
 @[simp]
 theorem IsIntegerRectifiable.toVarifold_neg {T : C(Ω)} (hT : IsIntegerRectifiable T) :
     hT.neg.toVarifold = hT.toVarifold := by
-  simpa using hT.toVarifold_zsmul (-1)
+  rw [← (hT.zsmul (-1)).toVarifold_congr hT.neg (neg_one_zsmul T)]
+  simpa only [Int.natAbs_neg, Int.natAbs_one, Nat.cast_one, one_smul] using
+    hT.toVarifold_zsmul (-1)
 
 /-- Reversing orientation preserves a locally integral current's varifold. -/
 @[simp]
@@ -164,7 +153,8 @@ theorem IsLocallyIntegral.toVarifold_neg {T : C(Ω)} (hT : IsLocallyIntegral T) 
 @[simp]
 theorem IsIntegerRectifiable.toVarifold_nsmul {T : C(Ω)} (hT : IsIntegerRectifiable T) (n : ℕ) :
     (hT.nsmul n).toVarifold = (n : ℝ≥0∞) • hT.toVarifold := by
-  simpa using hT.toVarifold_zsmul (n : ℤ)
+  rw [← (hT.zsmul (n : ℤ)).toVarifold_congr (hT.nsmul n) (natCast_zsmul T n)]
+  simpa only [Int.natAbs_natCast] using hT.toVarifold_zsmul (n : ℤ)
 
 /-- Natural scaling multiplies a locally integral current's varifold by the scalar. -/
 @[simp]
