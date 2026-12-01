@@ -411,13 +411,11 @@ private lemma norm_integral_pow_sub_integral_restrict_add_smul_dirac_le {k : ℕ
         ∫ w, w ^ k ∂(μ.restrict (closedBall 0 R) + (μ (closedBall 0 R)ᶜ).toNNReal •
           Measure.dirac 0)‖ ≤
       μ.real (closedBall 0 R)ᶜ + ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ := by
-  rw [integral_restrict_add_smul_dirac hk.integrableOn,
-    ← integral_add_compl measurableSet_closedBall hk, add_sub_add_left_eq_sub]
-  refine (norm_sub_le _ _).trans ?_
+  refine (norm_integral_sub_integral_restrict_add_smul_dirac_le
+    measurableSet_closedBall hk).trans ?_
   rw [add_comm]
   refine add_le_add ?_ ?_
-  · rw [norm_smul, Real.norm_of_nonneg measureReal_nonneg]
-    exact mul_le_of_le_one_right measureReal_nonneg (by rcases k with _ | k <;> simp)
+  · exact mul_le_of_le_one_right measureReal_nonneg (by rcases k with _ | k <;> simp)
   · simpa only [norm_pow] using
       norm_integral_le_integral_norm (μ := μ.restrict (closedBall 0 R)ᶜ) fun w : ℂ => w ^ k
 
@@ -565,13 +563,8 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_setIntegral_compl {ι 
       (mem_closedBall_self hR₀)
   have hνR₀ (i : ι) : ν i (closedBall 0 (max R 0))ᶜ = 0 :=
     measure_mono_null (compl_subset_compl.2 hBR₀) (hνR i)
-  have hμ'univ (i : ι) : (μ' i).real univ = (μ i).real univ := by
-    have h := integral_restrict_add_smul_dirac (μ := μ i) (s := closedBall 0 R) (a := 0)
-      (f := fun _ => (1 : ℝ))
-      (integrableOn_const (measure_ne_top _ _))
-    simp only [integral_const, smul_eq_mul, mul_one, measureReal_restrict_apply_univ] at h
-    rw [h, measureReal_add_measureReal_compl measurableSet_closedBall]
-  have hmass' (i : ι) : (μ' i).real univ - (ν i).real univ = m := by rw [hμ'univ, hmass]
+  have hmass' (i : ι) : (μ' i).real univ - (ν i).real univ = m := by
+    rw [hμ', measureReal_univ_restrict_add_smul_dirac measurableSet_closedBall, hmass]
   have hν₁ : ∀ᶠ i in U, (ν i).real univ ≤ 1 := hν.eventually (eventually_le_nhds one_pos)
   have ht : Tendsto (fun i => (μ i).real (closedBall 0 R)ᶜ) U (𝓝 0) := by
     simpa using htail 0 (Nat.zero_le m)
@@ -596,7 +589,7 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_setIntegral_compl {ι 
   have hfμ : Tendsto (fun i => ∫ w, f i w ∂μ i - ∫ w, f i w ∂μ' i) U (𝓝 0) := by
     refine squeeze_zero_norm (a := fun i => 2 * 1 * (μ i).real (closedBall 0 R)ᶜ)
       (fun i => ?_) (by simpa using ht.const_mul 2)
-    exact norm_integral_sub_integral_restrict_add_smul_dirac_le measurableSet_closedBall
+    exact norm_integral_sub_integral_restrict_add_smul_dirac_le_of_norm_le measurableSet_closedBall
       ((integrable_const (1 : ℝ)).mono' (hfL i).continuous.aestronglyMeasurable
         (.of_forall fun w => hfb i w)) fun w => (Real.norm_eq_abs _).trans_le (hfb i w)
   have h := (hmain.add hfμ).add

@@ -21,10 +21,14 @@ origin in this way gives a measure carried by a disc, which is how the compact m
 
 * `TauCeti.restrict_add_smul_dirac_apply_compl_eq_zero`: `μ|_s + c δₐ` vanishes outside every
   measurable set containing `s` and `a`.
+* `TauCeti.measureReal_univ_restrict_add_smul_dirac`: `μ|_s + μ(sᶜ) δₐ` has the same total mass
+  as `μ`.
 * `TauCeti.integral_restrict_add_smul_dirac`:
   `∫ f d(μ|_s + μ(sᶜ) δₐ) = ∫_s f dμ + μ(sᶜ) f(a)`.
-* `TauCeti.norm_integral_sub_integral_restrict_add_smul_dirac_le`: for `‖f‖ ≤ C`, the integrals of
-  `f` against `μ` and against `μ|_s + μ(sᶜ) δₐ` differ by at most `2 C μ(sᶜ)`.
+* `TauCeti.norm_integral_sub_integral_restrict_add_smul_dirac_le`: the integrals of `f` against `μ`
+  and against `μ|_s + μ(sᶜ) δₐ` differ by at most `‖∫_{sᶜ} f dμ‖ + μ(sᶜ) ‖f(a)‖`.
+* `TauCeti.norm_integral_sub_integral_restrict_add_smul_dirac_le_of_norm_le`: for `‖f‖ ≤ C`, they
+  differ by at most `2 C μ(sᶜ)`.
 -/
 
 public section
@@ -44,6 +48,12 @@ theorem restrict_add_smul_dirac_apply_compl_eq_zero (c : ℝ≥0) {t : Set α} (
     add_zero, Measure.restrict_apply ht.compl]
   exact measure_mono_null (fun w hw => hw.1 (hst hw.2)) measure_empty
 
+/-- Moving the mass of a finite measure `μ` outside a measurable set `s` to a point preserves the
+total mass: `(μ|_s + μ(sᶜ) δₐ)(univ) = μ(univ)`. -/
+theorem measureReal_univ_restrict_add_smul_dirac [IsFiniteMeasure μ] (hs : MeasurableSet s) :
+    (μ.restrict s + (μ sᶜ).toNNReal • Measure.dirac a).real univ = μ.real univ := by
+  simp [measureReal_def, ENNReal.coe_toNNReal (measure_ne_top μ _), measure_add_measure_compl hs]
+
 variable [MeasurableSingletonClass α] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {f : α → E}
 
@@ -56,17 +66,26 @@ theorem integral_restrict_add_smul_dirac (hf : IntegrableOn f s μ) :
     integral_smul_nnreal_measure, integral_dirac, NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal,
     measureReal_def]
 
+/-- Moving the mass of `μ` outside a measurable set `s` to the point `a` changes the integral of
+`f` by at most `‖∫_{sᶜ} f dμ‖ + μ(sᶜ) ‖f(a)‖`. -/
+theorem norm_integral_sub_integral_restrict_add_smul_dirac_le (hs : MeasurableSet s)
+    (hf : Integrable f μ) :
+    ‖∫ x, f x ∂μ - ∫ x, f x ∂(μ.restrict s + (μ sᶜ).toNNReal • Measure.dirac a)‖ ≤
+      ‖∫ x in sᶜ, f x ∂μ‖ + μ.real sᶜ * ‖f a‖ := by
+  rw [integral_restrict_add_smul_dirac hf.integrableOn, ← integral_add_compl hs hf,
+    add_sub_add_left_eq_sub]
+  refine (norm_sub_le _ _).trans_eq ?_
+  rw [norm_smul, Real.norm_of_nonneg measureReal_nonneg]
+
 /-- If `‖f‖ ≤ C`, moving the mass of a finite measure `μ` outside a measurable set `s` to a point
 changes the integral of `f` by at most `2 C μ(sᶜ)`. -/
-theorem norm_integral_sub_integral_restrict_add_smul_dirac_le [IsFiniteMeasure μ]
+theorem norm_integral_sub_integral_restrict_add_smul_dirac_le_of_norm_le [IsFiniteMeasure μ]
     (hs : MeasurableSet s) {C : ℝ} (hf : Integrable f μ) (hfC : ∀ x, ‖f x‖ ≤ C) :
     ‖∫ x, f x ∂μ - ∫ x, f x ∂(μ.restrict s + (μ sᶜ).toNNReal • Measure.dirac a)‖ ≤
       2 * C * μ.real sᶜ := by
-  rw [integral_restrict_add_smul_dirac hf.integrableOn, ← integral_add_compl hs hf,
-    add_sub_add_left_eq_sub, two_mul, add_mul]
-  refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-  · exact norm_setIntegral_le_of_norm_le_const (measure_lt_top μ _) fun x _ => hfC x
-  · rw [norm_smul, Real.norm_of_nonneg measureReal_nonneg, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hfC a) measureReal_nonneg
+  refine (norm_integral_sub_integral_restrict_add_smul_dirac_le hs hf).trans ?_
+  rw [two_mul, add_mul]
+  exact add_le_add (norm_setIntegral_le_of_norm_le_const (measure_lt_top μ _) fun x _ => hfC x)
+    ((mul_le_mul_of_nonneg_left (hfC a) measureReal_nonneg).trans_eq (mul_comm _ _))
 
 end TauCeti
