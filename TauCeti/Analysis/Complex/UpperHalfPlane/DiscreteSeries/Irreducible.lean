@@ -159,7 +159,7 @@ theorem representative_mul_add_I_pow_eq_of_forall_rotation (w : discreteSeriesSp
     · rw [hzI, hderivI, Pi.zero_apply]
     · exact deriv_representative_mul_add_I_pow_eq_zero w hw ⟨z, hz⟩ hzI
   have := hopen.is_const_of_deriv_eq_zero (convex_halfSpace_im_gt 0).isPreconnected hHd hEq
-    (show z ∈ upperHalfPlaneSet from hz) hI
+    (Set.mem_ofPred.mpr hz) hI
   simpa [hH_def, two_mul] using this
 
 /-! ### The kernel vector of `i` -/
@@ -209,7 +209,7 @@ private theorem holomorphicDiscreteSeries_rotation_kerI (θ : ℝ) :
       holomorphicDiscreteSeries n (rotation θ)⁻¹ := by
     rw [map_inv, LinearIsometryEquiv.inv_def]
   have hconj : conj (-(n * θ * I) : ℂ) = -(n * -(θ * I)) := by
-    simp
+    simp only [map_neg, map_mul, map_natCast, conj_ofReal, conj_I]
     ring
   have hexp : (exp (-(θ * I)) ^ n)⁻¹ = conj (exp (-(n * θ * I))) := by
     rw [← exp_conj, hconj, ← exp_natCast_mul, exp_neg]
