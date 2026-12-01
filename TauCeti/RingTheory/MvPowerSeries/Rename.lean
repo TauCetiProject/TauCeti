@@ -86,7 +86,8 @@ and disjointness lemmas are likewise gaps in that API. All of them are recorded 
 inside their callers because they carry no content beyond `rename`.
 
 `MvPowerSeries.coeff_prod_rename` adapts `New.coeff_prod_rename_copyEmbedding` in
-`src/New/Derivatives/Sharpness/BoundAttained.lean` of
+`src/New/Derivatives/Sharpness/BoundAttained.lean` of the Lean proof of the Riemann hypothesis by
+Levent Alpöge with Claude, as published under Apache 2.0 at
 <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, where the copies
 are `X × Fin k × Unit` with the embeddings `New.copyEmbedding b` and the exponent
 `New.copyExponent α`, over a commutative ring and for finitely many variables. Here the blocks are
