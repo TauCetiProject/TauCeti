@@ -103,7 +103,6 @@ theorem map_card_filter_uniformOn_powersetCard [DecidableEq β] (s : Finset α) 
       multivariateHypergeometricMeasure (fun j ↦ #(s.filter (f · = j))) n := by
   classical
   let : MeasurableSpace (Finset s) := ⊤
-  let : MeasurableSingletonClass (Finset s) := ⟨fun _ ↦ trivial⟩
   let e := Function.Embedding.subtype (· ∈ s)
   have he : (univ : Finset s).map e = s := s.attach_map_val
   have hmap := e.map_finsetMap_uniformOn_powersetCard (univ : Finset s) n
@@ -116,7 +115,9 @@ theorem map_card_filter_uniformOn_powersetCard [DecidableEq β] (s : Finset α) 
   have hfiber (u : Finset s) (j : β) :
       #((u.map e).filter (f · = j)) = #(u.filter (fun i : s ↦ f i = j)) := by
     rw [filter_map, card_map]
-    exact congrArg card (filter_congr fun _ _ ↦ Iff.rfl)
+    apply congrArg card (filter_congr ?_)
+    intro i _
+    simp only [Function.comp_apply, e, Function.Embedding.coe_subtype]
   have hcard (j : β) : #(s.filter (f · = j)) = #(univ.filter (fun i : s ↦ f i = j)) := by
     calc
       _ = #(((univ : Finset s).map e).filter (f · = j)) :=
