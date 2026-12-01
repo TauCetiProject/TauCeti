@@ -207,10 +207,10 @@ theorem ringEquivWittVector_frobenius (hq : Nat.card (ResidueField O) = p)
     ringEquivWittVector hq (frobenius x) =
       _root_.WittVector.frobenius (ringEquivWittVector hq x) := by
   ext n
-  rw [coeff_ringEquivWittVector, coeff_frobenius, _root_.WittVector.coeff_frobenius,
-    ramifiedFrobeniusPoly_natCast_self hq, ← algebraMap_int_eq, aeval_map_algebraMap]
-  exact congrArg (fun v ↦ aeval v (_root_.WittVector.frobeniusPoly p n))
-    (funext fun i ↦ (coeff_ringEquivWittVector hq x i).symm)
+  have hcoeff : (ringEquivWittVector hq x).coeff = x.coeff :=
+    funext (coeff_ringEquivWittVector hq x)
+  simp [coeff_frobenius, _root_.WittVector.coeff_frobenius, ramifiedFrobeniusPoly_natCast_self hq,
+    ← algebraMap_int_eq, aeval_map_algebraMap, hcoeff]
 
 end RamifiedWittVector
 

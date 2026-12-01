@@ -175,9 +175,9 @@ theorem teichmuller_mul_coeff (a : A) (x : W A) (n : ℕ) :
   let f : MvPolynomial (Option ℕ) O →ₐ[O] A := aeval (Option.elim' a x.coeff)
   have hfc : f c = a := by simp [f, c]
   have hfy : map (π := π) f y = x := by ext j; simp [f, y]
-  have h := congrArg (fun z : W (MvPolynomial (Option ℕ) O) ↦ f (z.coeff n))
-    (teichmuller_mul_aux c y)
-  simpa only [← coeff_map, map_mul, map_teichmuller, hfc, hfy, coeff_mk, map_mul, map_pow] using h
+  have hyc : f (y.coeff n) = x.coeff n := by simp [f, y]
+  have h := congrArg (map (π := π) f) (teichmuller_mul_aux c y)
+  simpa [map_teichmuller, hfc, hfy, hyc] using congrArg (·.coeff n) h
 
 /-- Multiplying a ramified Witt vector on the right by `teichmuller π a` scales its `n`-th
 coordinate by `a ^ (q ^ n)`. -/

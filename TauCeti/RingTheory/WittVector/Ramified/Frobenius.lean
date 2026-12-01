@@ -39,6 +39,9 @@ and `Mathlib.RingTheory.WittVector.Complete`.
 
 * `TauCeti.ramifiedFrobeniusPoly`: the universal polynomials computing Witt Frobenius coordinates.
 * `TauCeti.RamifiedWittVector.frobenius`: the Frobenius `O`-algebra endomorphism on `W A`.
+* `TauCeti.RamifiedWittVector.quotientSpanPiEquiv`: when `algebraMap O A π = 0` and
+  `a ↦ a ^ q` is surjective on `A`, the `O`-algebra isomorphism
+  `(W A ⧸ Ideal.span {algebraMap O (W A) π}) ≃ₐ[O] A`.
 * `TauCeti.RamifiedWittVector.frobeniusEquiv`: when `algebraMap O A π = 0` and `a ↦ a ^ q` is
   bijective on `A`, Frobenius as an `O`-algebra automorphism of `W A`.
 
@@ -408,9 +411,7 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨d, hd⟩ := dvd_ramifiedFrobeniusPoly_sub_X_pow
     (Fact.out : maximalIdeal O = Ideal.span {π}) (Fact.out : π ∈ nonZeroDivisors O) n
   have h := congrArg (aeval x.coeff) hd
-  rw [map_sub, map_pow, map_mul, aeval_C, hπ, zero_mul, sub_eq_zero, aeval_X] at h
-  rw [coeff_frobenius]
-  exact h
+  simpa [coeff_frobenius, hπ, sub_eq_zero] using h
 
 /-- When `π` maps to `0` in `A`, Witt Frobenius is the map induced by
 `TauCeti.IsLocalRing.frobeniusAlgHom`. -/

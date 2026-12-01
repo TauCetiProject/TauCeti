@@ -227,11 +227,9 @@ theorem mem_range_iterate_verschiebung_iff (k : ℕ) (x : W A) :
   refine ⟨fun ⟨y, hy⟩ n hn ↦ by rw [← hy, iterate_verschiebung_coeff_eq_zero k hn], fun hx ↦ ?_⟩
   refine ⟨mk (fun n ↦ x.coeff (n + k)), ?_⟩
   ext n
-  rw [iterate_verschiebung_coeff_eq_ite]
-  split_ifs with h
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    simp
-  · exact (hx n (Nat.lt_of_not_le h)).symm
+  by_cases h : k ≤ n
+  · simp [iterate_verschiebung_coeff_eq_ite, h, Nat.sub_add_cancel h]
+  · simp [iterate_verschiebung_coeff_eq_ite, h, hx n (Nat.lt_of_not_le h)]
 
 private theorem teichmuller_add_verschiebung_aux (a : MvPolynomial (Option ℕ) O)
     (y : W (MvPolynomial (Option ℕ) O)) :
