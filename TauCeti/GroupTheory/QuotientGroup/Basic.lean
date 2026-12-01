@@ -66,6 +66,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
   contains a nontrivial subgroup meeting `Z` trivially.
 * `QuotientGroup.out_mul_out_mul_inv_mem`: the defect of the representatives chosen by
   `Quotient.out` from preserving multiplication lies in the subgroup.
+* `QuotientGroup.op_out_inv_smul_injective`: distinct left cosets `t` of `H` give distinct right
+  cosets `H t.out⁻¹`.
 * `QuotientGroup.mk_list_prod`: the class of a list product is the product of the classes.
 * `QuotientGroup.inv_mul_mul_list_prod_map_mul_mem`: central corrections can be absorbed into the
   two tail products of a word, modulo a normal subgroup.
@@ -263,6 +265,15 @@ theorem _root_.QuotientGroup.out_mul_out_mul_inv_mem (N : Subgroup G) [N.Normal]
   rw [← div_eq_mul_inv, ← QuotientGroup.eq_iff_div_mem, QuotientGroup.mk_mul,
     QuotientGroup.out_eq', QuotientGroup.out_eq', QuotientGroup.out_eq']
 
+/-- Distinct left cosets `t` of `H` give distinct right cosets `H t.out⁻¹`. -/
+theorem _root_.QuotientGroup.op_out_inv_smul_injective (H : Subgroup G) :
+    Function.Injective fun t : G ⧸ H ↦ MulOpposite.op ((t.out)⁻¹ : G) • (H : Set G) := by
+  intro t s hts
+  have h := (rightCoset_eq_iff H).1 hts
+  rw [inv_inv] at h
+  rw [← QuotientGroup.out_eq' t, ← QuotientGroup.out_eq' s]
+  exact (QuotientGroup.eq.2 h).symm
+
 /-- The class modulo a normal subgroup of a list product is the product of the classes. -/
 @[simp]
 theorem _root_.QuotientGroup.mk_list_prod (K : Subgroup G) [K.Normal] (l : List G) :
@@ -285,7 +296,8 @@ theorem _root_.QuotientGroup.inv_mul_mul_list_prod_map_mul_mem {ι : Type*} (K :
   have hprod : ∀ l : List ι, (((l.map fun i ↦ t i * u i).prod : G) : G ⧸ K) =
       ((l.map t).prod : G ⧸ K) * ((l.map u).prod : G ⧸ K) := fun l ↦ by
     simpa [Function.comp_def] using
-      List.prod_map_mul_of_mem_center l (fun i ↦ ((t i : G) : G ⧸ K)) _ fun i _ ↦ hu i
+      List.prod_map_mul_of_pairwise_commute (l := l) (f := fun i ↦ ((t i : G) : G ⧸ K))
+        (List.pairwise_of_forall fun i j ↦ (Submonoid.mem_center_iff.mp (hu i) _).symm)
   have hUcen : ∀ l : List ι, (((l.map u).prod : G) : G ⧸ K) ∈ Submonoid.center _ := fun l ↦ by
     rw [QuotientGroup.mk_list_prod, List.map_map]
     exact Submonoid.list_prod_mem _ fun x hx ↦ by

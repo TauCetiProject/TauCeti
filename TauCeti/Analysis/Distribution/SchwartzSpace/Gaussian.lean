@@ -45,6 +45,7 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
   `exp (-b.re ‖x‖²)` and squared modulus `exp (-2 b.re ‖x‖²)`.
 * `SchwartzMap.fourierInv_gaussian`: its inverse Fourier transform
   `(π / b)^(n/2) exp (-π² ‖x‖² / b)`, where `n` is the dimension.
+* `SchwartzMap.fourier_gaussian_pi`: at `b = π`, the Gaussian is fixed by Fourier transform.
 * `SchwartzMap.eLpNorm_gaussian`, `SchwartzMap.eLpNorm_gaussian_top`: its `Lᵖ` norms
   `(π / (p b.re))^(n/(2p))`, `0 < p < ∞`, and its `L^∞` norm `1`.
 * `TauCeti.norm_toLp_gaussian_sq`: its squared `L²` norm `(π / (2 b.re))^(n/2)`.
@@ -158,6 +159,20 @@ theorem fourierInv_gaussian [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
       (Real.pi / b) ^ (Module.finrank ℝ V / 2 : ℂ) * cexp (-Real.pi ^ 2 * ‖x‖ ^ 2 / b) := by
   rw [fourierInv_coe, Real.fourierInv_eq_fourier_neg, coe_gaussian,
     fourier_gaussian_innerProductSpace hb, norm_neg]
+
+/-- The unit-scale Schwartz Gaussian `exp (-π ‖x‖²)` is its own Fourier transform. -/
+@[simp]
+theorem fourier_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] :
+    𝓕 (gaussian (b := Real.pi) (by simpa using Real.pi_pos) : 𝓢(V, ℂ)) =
+      gaussian (b := Real.pi) (by simpa using Real.pi_pos) := by
+  have hπ : 0 < (Real.pi : ℂ).re := by simpa using Real.pi_pos
+  have hπ₀ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  ext x
+  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hπ]
+  have hexponent : -((Real.pi : ℂ) ^ 2 * (‖x‖ : ℂ) ^ 2) / Real.pi =
+      -((Real.pi : ℂ) * (‖x‖ : ℂ) ^ 2) := by
+    field_simp
+  simp [hπ₀, hexponent]
 
 open MeasureTheory Filter in
 open scoped ENNReal in

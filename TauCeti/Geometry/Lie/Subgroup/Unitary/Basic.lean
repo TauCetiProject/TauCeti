@@ -85,9 +85,6 @@ section Algebra
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R] [StarRing R]
   [ContinuousStar R]
 
-local instance finiteDimensionalCompleteSpaceUnitary : CompleteSpace R :=
-  FiniteDimensional.completeSpace ℝ R
-
 /-- In the canonical algebra coordinates of the Lie algebra of `Rˣ`, an element generates a
 one-parameter subgroup of unitaries exactly when it is skew-adjoint. -/
 -- Normalize the whole exponential-line predicate before subgroup membership expands.

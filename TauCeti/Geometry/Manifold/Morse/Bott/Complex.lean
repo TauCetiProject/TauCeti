@@ -62,7 +62,12 @@ empty) and `F_CD` off it (`TauCeti.BottChainData.differential`), and `D² = 0`
 (`TauCeti.BottChainData.differential_comp_differential`). If each `M C` is graded so that `∂`
 lowers degree by one and `P_CD` shifts it by `d_CD`, then `D` lowers the total degree
 `chain degree + λ_C` by one (`TauCeti.BottChainData.differential_mem_totalDegree`), and the
-total-degree pieces form a chain complex (`TauCeti.BottChainData.chainComplex`).
+total-degree pieces form a chain complex (`TauCeti.BottChainData.chainComplex`). In finite models,
+where the chains on a component of dimension `d` are its homology `Fin (d + 1) → R`, the grading is
+by coordinates (`TauCeti.coordinateGrading`,
+`TauCeti.BottChainData.mem_totalDegree_coordinateGrading_iff`). A linear equivalence of the chains
+that preserves the total degree and intertwines two Bott differentials is an isomorphism of their
+Bott chain complexes (`TauCeti.BottChainData.chainComplexIsoOfLinearEquiv`).
 
 **Orientations.** The chains on `C` have coefficients in the orientation line of its negative
 normal bundle, so reversing that orientation negates them. Reversing the orientations of the
@@ -83,6 +88,12 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   correspondences and the total differential.
 * `TauCeti.BottChainData.totalDegree`, `TauCeti.BottChainData.chainComplex`: the total-degree
   pieces and the Bott chain complex.
+* `TauCeti.BottChainData.chainComplexIsoOfLinearEquiv`: the isomorphism of Bott chain complexes
+  given by a change of chains that preserves the total degree and intertwines the differentials.
+* `TauCeti.coordinateGrading`: the grading of `Fin (d + 1) → R` by coordinates, and
+  `TauCeti.coordinateGradingEquiv`: its piece of degree `i` is `R`, by the coordinate `i`.
+* `TauCeti.circleCellGrading`: the grading of the cellular chains `V × E` of a circle, vertices in
+  degree `0` and edges in degree `1`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
   (`TauCeti.BottChainData.differential_ofBoundary_apply`).
@@ -273,6 +284,98 @@ theorem negOnePow_bottBrokenFaceExponent_of_eq_add_one {C E D : ι} (hrank : ran
 
 end Signs
 
+/-! ### The coordinate grading -/
+
+section CoordinateGrading
+
+variable (R : Type*) [Semiring R]
+
+/-- **The grading of `Fin (d + 1) → R` by coordinates**: the elements of degree `j` are those
+supported on the coordinate `j`. It grades the chains of finite Bott models whose chains on a
+component are its homology, free of rank one in each degree `0, …, d`. -/
+def coordinateGrading (d : ℕ) (j : ℤ) : Submodule R (Fin (d + 1) → R) :=
+  Submodule.pi {i | (i : ℤ) ≠ j} fun _ ↦ ⊥
+
+variable {R}
+
+/-- An element of `Fin (d + 1) → R` has degree `j` exactly when it vanishes off the coordinate
+`j`. -/
+@[simp]
+theorem mem_coordinateGrading_iff {d : ℕ} {j : ℤ} {x : Fin (d + 1) → R} :
+    x ∈ coordinateGrading R d j ↔ ∀ i : Fin (d + 1), (i : ℤ) ≠ j → x i = 0 := by
+  simp [coordinateGrading]
+
+/-- The map moving the coordinate `a` to the coordinate `b` shifts the coordinate grading by
+`b - a`. -/
+theorem single_comp_proj_mem_coordinateGrading {d e : ℕ} {j : ℤ} (a : Fin (d + 1))
+    (b : Fin (e + 1)) {x : Fin (d + 1) → R} (hx : x ∈ coordinateGrading R d j) :
+    (LinearMap.single R (fun _ ↦ R) b ∘ₗ LinearMap.proj a) x ∈
+      coordinateGrading R e (j + (b - a)) := by
+  rw [mem_coordinateGrading_iff] at hx ⊢
+  intro i hi
+  by_cases ha : (a : ℤ) = j
+  · have : i ≠ b := fun h ↦ hi (by rw [h]; omega)
+    simp [this]
+  · simp [hx a ha]
+
+/-- **The piece of degree `j` of the coordinate grading is `R`.** For `j = i`, the elements of
+`Fin (d + 1) → R` of degree `j` are the multiples of the coordinate `i`, and the coefficient of that
+coordinate is a linear isomorphism onto `R`. -/
+def coordinateGradingEquiv {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j) :
+    coordinateGrading R d j ≃ₗ[R] R where
+  toFun x := x.val i
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun r := ⟨Pi.single i r, mem_coordinateGrading_iff.2 fun k hk ↦
+    Pi.single_eq_of_ne (M := fun _ ↦ R) (fun hki : k = i ↦ hk (hki ▸ h)) r⟩
+  left_inv x := Subtype.ext (funext fun k ↦ by
+    by_cases hk : k = i
+    · subst hk
+      simp
+    · simp [hk, mem_coordinateGrading_iff.1 x.property k fun hkj ↦ hk (Fin.ext (by omega))])
+  right_inv r := by simp
+
+@[simp]
+theorem coordinateGradingEquiv_apply {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j)
+    (x : coordinateGrading R d j) : coordinateGradingEquiv i h x = x.val i :=
+  (rfl)
+
+@[simp]
+theorem coordinateGradingEquiv_symm_apply_coe {d : ℕ} (i : Fin (d + 1)) {j : ℤ} (h : (i : ℤ) = j)
+    (r : R) : ((coordinateGradingEquiv i h).symm r).val = Pi.single i r :=
+  (rfl)
+
+end CoordinateGrading
+
+/-! ### The cellular grading of the circle -/
+
+section CircleCellGrading
+
+variable (R : Type*) [Semiring R] (V E : Type*) [AddCommMonoid V] [Module R V] [AddCommMonoid E]
+  [Module R E]
+
+/-- **The grading of the cellular chains of the circle**: in `V × E`, the first factor, the
+coefficients of the vertices, has degree `0`, and the second, the coefficients of the edges, has
+degree `1`. -/
+def circleCellGrading (j : ℤ) : Submodule R (V × E) :=
+  (if j = 0 then ⊤ else ⊥ : Submodule R V).prod (if j = 1 then ⊤ else ⊥)
+
+variable {R V E}
+
+/-- A cellular chain of the circle has degree `j` exactly when its vertex coefficients vanish
+unless `j = 0` and its edge coefficients vanish unless `j = 1`. -/
+theorem mem_circleCellGrading_iff {j : ℤ} {x : V × E} :
+    x ∈ circleCellGrading R V E j ↔ (j ≠ 0 → x.1 = 0) ∧ (j ≠ 1 → x.2 = 0) := by
+  rw [circleCellGrading, Submodule.mem_prod]
+  split_ifs <;> simp_all
+
+/-- The cellular chains of the circle have no nonzero piece of degree `j ∉ {0, 1}`. -/
+theorem circleCellGrading_eq_bot {j : ℤ} (h0 : j ≠ 0) (h1 : j ≠ 1) :
+    circleCellGrading R V E j = ⊥ := by
+  simp [circleCellGrading, h0, h1]
+
+end CircleCellGrading
+
 /-! ### The total differential -/
 
 /-- **The algebraic data of a Bott complex** over the finite set `ι` of critical components. Each
@@ -397,6 +500,28 @@ theorem mem_totalDegree_iff {k : ℤ} {x : ∀ C, M C} :
     x ∈ B.totalDegree S k ↔ ∀ C, x C ∈ S C (k - B.rank C) := by
   simp [totalDegree]
 
+/-- For Bott data whose chains on `C` are `Fin (d C + 1) → R`, graded by coordinates, a chain has
+total degree `k` exactly when its coordinate `i` on `C` vanishes unless `i = k - λ_C`. -/
+theorem mem_totalDegree_coordinateGrading_iff {d : ι → ℕ}
+    {B : BottChainData R ι fun C ↦ Fin (d C + 1) → R} {k : ℤ} {x : ∀ C, Fin (d C + 1) → R} :
+    x ∈ B.totalDegree (fun C ↦ coordinateGrading R (d C)) k ↔
+      ∀ C (i : Fin (d C + 1)), (i : ℤ) ≠ k - B.rank C → x C i = 0 := by
+  simp only [mem_totalDegree_iff, mem_coordinateGrading_iff]
+
+/-- For Bott data graded by coordinates, a chain of total degree `k` vanishes when no coordinate
+`i` on any component `C` has chain degree `k - λ_C`. -/
+theorem eq_zero_of_mem_totalDegree_coordinateGrading {d : ι → ℕ}
+    {B : BottChainData R ι fun C ↦ Fin (d C + 1) → R} {k : ℤ} {x : ∀ C, Fin (d C + 1) → R}
+    (hx : x ∈ B.totalDegree (fun C ↦ coordinateGrading R (d C)) k)
+    (h : ∀ C (i : Fin (d C + 1)), (i : ℤ) ≠ k - B.rank C) : x = 0 :=
+  funext fun C ↦ funext fun i ↦ mem_totalDegree_coordinateGrading_iff.1 hx C i (h C i)
+
+/-- For Bott data graded by coordinates, every chain of negative total degree vanishes. -/
+theorem eq_zero_of_mem_totalDegree_coordinateGrading_of_neg {d : ι → ℕ}
+    {B : BottChainData R ι fun C ↦ Fin (d C + 1) → R} {k : ℤ} {x : ∀ C, Fin (d C + 1) → R}
+    (hx : x ∈ B.totalDegree (fun C ↦ coordinateGrading R (d C)) k) (hk : k < 0) : x = 0 :=
+  eq_zero_of_mem_totalDegree_coordinateGrading hx fun _ _ ↦ by omega
+
 variable {S}
 
 /-- **The Bott differential has total degree `-1`**: if the boundary of each component lowers the
@@ -452,6 +577,30 @@ theorem chainComplex_d_apply
   simp only [chainComplex, ChainComplex.of_d, ModuleCat.hom_ofHom]
   exact LinearMap.coe_restrict_apply _ _
 
+/-- The differential of the Bott chain complex from total degree `i` to total degree `j`, for
+`i = j + 1`, is the Bott differential. -/
+theorem chainComplex_d_apply_of_eq_add_one
+    (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
+    (hpushforward : ∀ C D j, ∀ x ∈ S C j,
+      B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
+    {i j : ℤ} (hij : i = j + 1) (x : B.totalDegree S i) :
+    (((B.chainComplex hboundary hpushforward).d i j).hom x : B.totalDegree S j).val =
+      B.differential x.val := by
+  subst hij
+  exact B.chainComplex_d_apply hboundary hpushforward j x
+
+/-- A chain of total degree `i = j + 1` lies in the kernel of the differential of the Bott chain
+complex to total degree `j` exactly when its Bott differential vanishes. -/
+theorem mem_ker_chainComplex_d_iff
+    (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
+    (hpushforward : ∀ C D j, ∀ x ∈ S C j,
+      B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
+    {i j : ℤ} (hij : i = j + 1) (x : (B.chainComplex hboundary hpushforward).X i) :
+    x ∈ LinearMap.ker ((B.chainComplex hboundary hpushforward).d i j).hom ↔
+      B.differential (x : B.totalDegree S i).val = 0 := by
+  rw [LinearMap.mem_ker, ← B.chainComplex_d_apply_of_eq_add_one hboundary hpushforward hij x]
+  exact Subtype.ext_iff
+
 /-- The object of the Bott chain complex in total degree `k` is the total-degree piece. -/
 @[simp]
 theorem chainComplex_X
@@ -463,6 +612,60 @@ theorem chainComplex_X
   (rfl)
 
 end Grading
+
+/-! ### Isomorphisms of Bott chain complexes -/
+
+section IsoOfLinearEquiv
+
+universe v
+
+variable {R : Type*} [Ring R] {M M' : ι → Type v} [∀ C, AddCommGroup (M C)] [∀ C, Module R (M C)]
+  [∀ C, AddCommGroup (M' C)] [∀ C, Module R (M' C)]
+  (B : BottChainData R ι M) (B' : BottChainData R ι M') {S : ∀ C, ℤ → Submodule R (M C)}
+  {S' : ∀ C, ℤ → Submodule R (M' C)}
+  (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
+  (hpushforward : ∀ C D j, ∀ x ∈ S C j,
+    B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
+  (hboundary' : ∀ C j, ∀ x ∈ S' C j, B'.boundary C x ∈ S' C (j - 1))
+  (hpushforward' : ∀ C D j, ∀ x ∈ S' C j,
+    B'.pushforward C D x ∈ S' D (j + bottDegreeShift B'.rank C D))
+  (e : (∀ C, M C) ≃ₗ[R] ∀ C, M' C)
+  (he : ∀ k, (B.totalDegree S k).map (e : (∀ C, M C) →ₗ[R] ∀ C, M' C) = B'.totalDegree S' k)
+  (hd : ∀ x, B'.differential (e x) = e (B.differential x))
+
+/-- **An isomorphism of Bott chain complexes from a change of chains**: a linear equivalence `e`
+of the chains that maps the total-degree pieces of `B` onto those of `B'` and intertwines the two
+Bott differentials is an isomorphism from the Bott chain complex of `B` to that of `B'`. -/
+noncomputable def chainComplexIsoOfLinearEquiv :
+    B.chainComplex hboundary hpushforward ≅ B'.chainComplex hboundary' hpushforward' :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun k ↦ ((e.ofSubmodules _ _ (he k)).toModuleIso :
+      (B.chainComplex hboundary hpushforward).X k ≅ _)) <| by
+    rintro _ k rfl
+    ext x : 2
+    refine Subtype.ext ?_
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+    -- The terms of `chainComplex` are the total-degree pieces only by definition, so the
+    -- differentials are evaluated through `chainComplex_d_apply` on the underlying chains, on
+    -- which the restriction of `e` is `e`.
+    exact (B'.chainComplex_d_apply hboundary' hpushforward' k _).trans
+      ((hd x.val).trans (congrArg e (B.chainComplex_d_apply hboundary hpushforward k x).symm))
+
+/-- The isomorphism of Bott chain complexes is `e` on chains. -/
+@[simp]
+theorem chainComplexIsoOfLinearEquiv_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
+    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
+        hd).hom.f k).hom x : B'.totalDegree S' k).val = e x.val :=
+  (rfl)
+
+/-- The inverse of the isomorphism of Bott chain complexes is `e.symm` on chains. -/
+@[simp]
+theorem chainComplexIsoOfLinearEquiv_inv_f_apply (k : ℤ) (x : B'.totalDegree S' k) :
+    (((B.chainComplexIsoOfLinearEquiv B' hboundary hpushforward hboundary' hpushforward' e he
+        hd).inv.f k).hom x : B.totalDegree S k).val = e.symm x.val :=
+  (rfl)
+
+end IsoOfLinearEquiv
 
 /-! ### Reversing the orientations of the negative-normal lines -/
 
@@ -549,26 +752,6 @@ theorem reorient_pushforward_mem
   rw [reorient_pushforward, LinearMap.smul_apply, reorient_rank]
   exact (S D _).smul_of_tower_mem _ (hpushforward C D j x hx)
 
-/-- The negation of the chains on the components with `ε C = -1`, on the total-degree piece `k`. -/
-private noncomputable def reorientTotalDegreeEquiv (k : ℤ) :
-    B.totalDegree S k ≃ₗ[R] (B.reorient ε).totalDegree S k :=
-  (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C)).ofSubmodules _ _
-    (by
-      ext x
-      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, totalDegree_reorient]
-      simp [mem_totalDegree_iff, Submodule.smul_mem_iff'])
-
-private theorem coe_reorientTotalDegreeEquiv_apply {k : ℤ} (x : B.totalDegree S k) :
-    (B.reorientTotalDegreeEquiv ε k x : ∀ C, M C) = fun C ↦ ε C • (x : ∀ C, M C) C :=
-  funext fun C ↦ by simp [reorientTotalDegreeEquiv]
-
-private theorem coe_reorientTotalDegreeEquiv_symm_apply {k : ℤ}
-    (x : (B.reorient ε).totalDegree S k) :
-    ((B.reorientTotalDegreeEquiv ε k).symm x : ∀ C, M C) = fun C ↦ ε C • (x : ∀ C, M C) C :=
-  funext fun C ↦ by
-    simp [reorientTotalDegreeEquiv, LinearEquiv.ofSubmodules_symm_apply,
-      LinearEquiv.piCongrRight_symm, Int.units_inv_eq_self]
-
 variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
   (hpushforward : ∀ C D j, ∀ x ∈ S C j,
     B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
@@ -580,29 +763,20 @@ noncomputable def chainComplexReorientIso :
     B.chainComplex hboundary hpushforward ≅
       (B.reorient ε).chainComplex (by simpa only [reorient_boundary] using hboundary)
         (reorient_pushforward_mem ε hpushforward) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun k ↦ ((B.reorientTotalDegreeEquiv ε k).toModuleIso :
-      (B.chainComplex hboundary hpushforward).X k ≅ _)) <| by
-    rintro _ k rfl
-    ext x : 2
-    refine Subtype.ext (funext fun D ↦ ?_)
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    -- The terms of `chainComplex` are the total-degree pieces only by definition, so the
-    -- differentials are evaluated through `chainComplex_d_apply` on the underlying chains.
-    have hd := congrFun (B.chainComplex_d_apply hboundary hpushforward k x) D
-    refine (congrFun ((B.reorient ε).chainComplex_d_apply _ _ k
-      (B.reorientTotalDegreeEquiv ε (k + 1) x)) D).trans ?_
-    refine (congrArg (fun y ↦ (B.reorient ε).differential y D)
-      (B.coe_reorientTotalDegreeEquiv_apply ε x)).trans ?_
-    rw [differential_reorient_apply, ← hd]
-    exact (congrFun (B.coe_reorientTotalDegreeEquiv_apply ε _) D).symm
+  B.chainComplexIsoOfLinearEquiv (B.reorient ε) hboundary hpushforward _ _
+    (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C))
+    (fun k ↦ by
+      ext x
+      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, totalDegree_reorient]
+      simp [mem_totalDegree_iff, Submodule.smul_mem_iff'])
+    (fun x ↦ funext fun D ↦ B.differential_reorient_apply ε x D)
 
 /-- The orientation-change isomorphism negates the chains on the components with `ε C = -1`. -/
 @[simp]
 theorem chainComplexReorientIso_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
     (((B.chainComplexReorientIso ε hboundary hpushforward).hom.f k).hom x :
         (B.reorient ε).totalDegree S k).val = fun C ↦ ε C • x.val C :=
-  B.coe_reorientTotalDegreeEquiv_apply ε x
+  funext fun C ↦ by simp [chainComplexReorientIso]
 
 /-- The inverse of the orientation-change isomorphism also negates the chains on the components
 with `ε C = -1`. -/
@@ -610,7 +784,8 @@ with `ε C = -1`. -/
 theorem chainComplexReorientIso_inv_f_apply (k : ℤ) (x : (B.reorient ε).totalDegree S k) :
     (((B.chainComplexReorientIso ε hboundary hpushforward).inv.f k).hom x :
         B.totalDegree S k).val = fun C ↦ ε C • x.val C :=
-  B.coe_reorientTotalDegreeEquiv_symm_apply ε x
+  funext fun C ↦ by
+    simp [chainComplexReorientIso, LinearEquiv.piCongrRight_symm, Int.units_inv_eq_self]
 
 end ReorientGrading
 

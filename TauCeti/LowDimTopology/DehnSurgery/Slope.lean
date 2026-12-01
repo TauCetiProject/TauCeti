@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import Mathlib.Topology.Instances.AddCircle.Real
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
 
 /-!
 # Slopes on a framed boundary torus
@@ -327,6 +327,13 @@ theorem slopeEquivStd_apply (s : Slope (ℤ × ℤ)) : slopeEquivStd s = Slope.v
 /-- The inverse of the standard slope parametrisation is `slopeOfValue`. -/
 @[simp]
 theorem slopeEquivStd_symm_apply (x : OnePoint ℚ) : slopeEquivStd.symm x = slopeOfValue x := (rfl)
+
+/-- Two primitive classes of `ℤ × ℤ` have the same value in `ℚ ∪ {∞}` exactly when they agree up
+to sign. -/
+theorem slopeValue_eq_slopeValue_iff {v w : ℤ × ℤ} (hv : IsPrimitive v) (hw : IsPrimitive w) :
+    slopeValue v = slopeValue w ↔ v = w ∨ v = -w := by
+  rw [← Slope.value_mk v hv, ← Slope.value_mk w hw, ← slopeEquivStd_apply, ← slopeEquivStd_apply,
+    slopeEquivStd.apply_eq_iff_eq, Slope.mk_eq_mk_iff]
 
 /-! ### Change of basis
 

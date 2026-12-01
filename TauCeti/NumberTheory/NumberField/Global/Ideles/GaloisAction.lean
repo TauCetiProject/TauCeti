@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.FiniteAdele
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Galois action on ideles, idele classes and `S`-ideles
@@ -182,6 +184,35 @@ scoped[AdeleGaloisAction] attribute [instance]
 theorem ideleClass_smul_mk (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     σ • (x : IdeleClassGroup (𝓞 L) L) = ((σ • x : IdeleGroup (𝓞 L) L) : IdeleClassGroup (𝓞 L) L) :=
   (rfl)
+
+/-- The Galois action of `σ ^ i` on bundled finite ideles equals the `i`-th iterate of the action
+of `σ`. -/
+theorem units_map_finiteAdeleGaloisAction_pow (σ : L ≃ₐ[K] L) (i : ℕ)
+    (z : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) z =
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))^[i] z := by
+  apply Units.ext
+  have hsc : Function.Semiconj Units.val
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))
+      (finiteAdeleGaloisAction K L σ) :=
+    fun u ↦ by simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  rw [Units.coe_map, MonoidHom.coe_ofClass, map_pow, RingAut.coe_pow, ← hsc.iterate_right i]
+
+/-- The twisted norm product of a finite idele over `Finset.range (orderOf σ)` equals `1` in the
+finite idele group iff the corresponding product equals `1` in the finite adele ring. -/
+theorem prod_range_units_map_finiteAdeleGaloisAction_eq_one_iff (σ : L ≃ₐ[K] L)
+    (x : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    ∏ i ∈ Finset.range (orderOf σ),
+        Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
+          FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) x = 1 ↔
+      ∏ i ∈ Finset.range (orderOf σ.toRingEquiv),
+        finiteAdeleEquiv L L (σ.toRingEquiv ^ i) (x : FiniteAdeleRing (𝓞 L) L) = 1 := by
+  rw [Units.ext_iff, Units.coe_prod, Units.val_one]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
+    AlgEquiv.toRingEquiv_pow, AlgEquiv.orderOf_toRingEquiv]
 
 /-! ### Transport of idele classes along field isomorphisms -/
 
@@ -456,10 +487,13 @@ private theorem valued_ideleFiniteCoord_smul [NumberField K] (σ : L ≃ₐ[K] L
     ← hw, valued_completionCongr, coe_ideleFiniteCoord]
 
 /-- The order of the finite component of `σ • x` at `w` is the order of `x` at `σ⁻¹ • w`. -/
-theorem adicOrd_toFiniteIdele_smul [NumberField K] (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L)
+@[simp]
+theorem adicOrd_toFiniteIdele_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L)
     (w : HeightOneSpectrum (𝓞 L)) :
     FiniteAdeleRing.adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L (σ • x)) w =
       FiniteAdeleRing.adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L x) (σ⁻¹ • w) := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
   let v := w.under (𝓞 K)
   have hv : (σ⁻¹ • w).under (𝓞 K) = v := under_smul _ _
   let w' : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal} :=
@@ -468,6 +502,23 @@ theorem adicOrd_toFiniteIdele_smul [NumberField K] (σ : L ≃ₐ[K] L) (x : Ide
     simp [w', ← asIdeal_smul, smul_inv_smul])
   simpa only [FiniteAdeleRing.adicOrd_def, IdeleGroup.coe_toFiniteIdele, coe_ideleFiniteCoord] using
     congrArg (fun a ↦ -WithZero.log a) h
+
+open IsDedekindDomain.FiniteAdeleRing in
+/-- An idele with opposite orders at Galois-translated places is a quotient by a Galois
+translate modulo ideles that are units at every finite place. Only the finite orders are
+constrained, not the idele itself. -/
+theorem exists_div_smul_div_mem_sIdeles_empty (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L)
+    (hx : ∀ w, adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L x) w +
+      adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L x) (σ⁻¹ • w) = 0) :
+    ∃ y : IdeleGroup (𝓞 L) L, x / (y / σ • y) ∈ sIdeles L (∅ : Set (HeightOneSpectrum (𝓞 K))) := by
+  obtain ⟨y, hy⟩ := x.exists_adicOrd_toFiniteIdele_eq_max
+  refine ⟨y, mem_sIdeles_iff.mpr fun w _ ↦ ?_⟩
+  have hz : adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L (x / (y / σ • y))) w = 0 := by
+    simp only [div_eq_mul_inv, map_mul, map_inv, adicOrd_mul, adicOrd_inv,
+      adicOrd_toFiniteIdele_smul, hy]
+    have := hx w
+    omega
+  simpa only [adicOrd_eq_zero_iff, IdeleGroup.coe_toFiniteIdele, coe_ideleFiniteCoord] using hz
 
 /-- **The `S`-ideles are stable under the Galois action.** Since `S` is a set of places of `K`,
 the places of `L` not above `S` are permuted by `Aut(L/K)`. -/

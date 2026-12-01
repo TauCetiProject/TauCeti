@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
 public import TauCeti.Topology.Algebra.Group.Profinite.FiniteQuotients
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
 /-!
 # The universal property of profinite completion
 
 This file restates the categorical universal property of Mathlib's profinite completion for
 unbundled groups and continuous monoid homomorphisms. It also proves that the canonical map from
-a finite group to its profinite completion is bijective, and exposes the projections of the
+a finite group to its profinite completion is bijective, so that the unit of Mathlib's completion
+adjunction is an isomorphism at a finite group
+(`ProfiniteGrp.ProfiniteCompletion.isIso_adjunction_unit_app`), and exposes the projections of the
 profinite completion onto the finite quotients it is the limit of.
 
 The correspondence `continuousMonoidHomEquiv` allows the group and the profinite target to live
@@ -484,3 +487,30 @@ end FamilyKernel
 end ProfiniteCompletion
 
 end TauCeti
+
+namespace ProfiniteGrp.ProfiniteCompletion
+
+open CategoryTheory
+
+universe u
+
+/-- The unit of the profinite completion adjunction at `X` is the canonical map `etaFn X` from
+`X` to its profinite completion. -/
+theorem adjunction_unit_app_apply (X : GrpCat.{u}) (x : X) :
+    adjunction.unit.app X x = etaFn X x :=
+  -- `adjunction.unit.app X` is `homEquiv X _ (𝟙 _)`, that is `eta X ≫ (forget₂ _ _).map (𝟙 _)`.
+  rfl
+
+/-- The profinite completion of a finite group is finite. -/
+instance finite_profiniteCompletion_obj (X : GrpCat.{u}) [Finite X] :
+    Finite (profiniteCompletion.obj X) :=
+  Finite.of_surjective _ (TauCeti.ProfiniteCompletion.etaFn_bijective_of_finite X).2
+
+/-- A finite group is its own profinite completion: the unit of the completion adjunction is an
+isomorphism at a finite group. -/
+instance isIso_adjunction_unit_app (X : GrpCat.{u}) [Finite X] :
+    IsIso (adjunction.unit.app X) := by
+  rw [ConcreteCategory.isIso_iff_bijective, funext (adjunction_unit_app_apply X)]
+  exact TauCeti.ProfiniteCompletion.etaFn_bijective_of_finite X
+
+end ProfiniteGrp.ProfiniteCompletion

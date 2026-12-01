@@ -93,7 +93,7 @@ omit [NormedSpace ℝ F] in
 /-- **Absorbing a comparison error.** If the `W^{1,2}` energy of `η` is controlled by the `L²` norm
 of `g`, and `g` differs from `f` pointwise by at most `ε (‖∂t η‖ + ‖η‖)` with `8 C ε² ≤ 1`, then
 the `W^{1,2}` energy of `η` is controlled by the `L²` norm of `f`, with the constant `4 C`. -/
-private theorem setIntegral_sobolev_le_of_norm_le_add {η : ℝ × ℝ → E} (hη : ContDiff ℝ 1 η)
+theorem setIntegral_sobolev_le_of_norm_le_add {η : ℝ × ℝ → E} (hη : ContDiff ℝ 1 η)
     {f g : ℝ × ℝ → F} (hf : Continuous f) (hg : Continuous g) {C ε a b : ℝ} (hC : 0 ≤ C)
     (hε : 8 * C * ε ^ 2 ≤ 1)
     (hest : ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, (‖fderiv ℝ η z stdComplexLineReal‖ ^ 2 +
@@ -327,7 +327,9 @@ theorem setIntegral_sobolev_le_mul_setIntegral_of_splice {P P₁ P₂ : (ℝ × 
     (fun s hs ↦ by rw [hβm s (le_of_lt (not_le.1 hs)), sub_self])
     (fun s hs ↦ by rw [(hγd s).deriv, hβ'0 s fun h ↦ hs (le_of_lt h.1), neg_zero])
   have hsplit := setIntegral_sobolev_le_add_of_cutoff hξ hβc a b
-  have hL := setIntegral_norm_sq_le_setIntegral_sobolevDensity (hξ.of_le one_le_two) a b
+  have hL := setIntegral_norm_sq_le_setIntegral_sobolevDensity (s := Icc a b ×ˢ Icc (0 : ℝ) 1)
+    (isCompact_Icc.prod isCompact_Icc) (hξ.continuous.norm.pow 2).integrableOn_Icc_prod_Icc
+    (hξ.of_le one_le_two) (eqOn_refl ξ _)
   simp only [sobolevDensity_apply] at hL
   -- The cutoff error `32 C (‖σ‖ / T)²` is at most `1 / 2`, and is absorbed.
   have hk : 64 * C * (1 / T * ‖σ‖) ^ 2 ≤ 1 := by
