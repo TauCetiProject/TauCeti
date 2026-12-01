@@ -160,7 +160,8 @@ theorem exists_bohr_subset_add_sub {G : Type*} [AddCommGroup G] [Fintype G] [Dec
     have hRsub : R ⊆ univ.erase (0 : AddChar G ℂ) := fun ψ hψ ↦
       mem_erase.mpr ⟨(mem_filter.mp hψ).2.1, mem_univ _⟩
     rw [← add_sum_erase _ _ (mem_univ (0 : AddChar G ℂ)), h0, mul_add, mul_sum,
-      ← sum_sdiff hRsub, add_comm (∑ ψ ∈ _ \ R, _), add_assoc]
+      ← sum_sdiff hRsub]
+    ring
   rw [hre', mul_zero] at hsplit
   have hApos : (0 : ℝ) < (#A : ℝ) ^ 5 := pow_pos (Nat.cast_pos.mpr hA.card_pos) 5
   linarith
