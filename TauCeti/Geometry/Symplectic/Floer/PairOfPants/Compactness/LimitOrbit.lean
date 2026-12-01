@@ -190,8 +190,7 @@ theorem
     (fun D hD hDS ↦ by
       obtain ⟨c, hc, h⟩ := hJc D hD hDS
       exact ⟨c, hc, h p₀ hp₀⟩) (hJe p₀ hp₀ q)
-  have hE_v := ((lintegral_ofReal_le_lintegral_eNorm _).trans_lt
-    (hasFiniteIntegral_iff_eNorm.1 hint_v.2)).ne
+  have hE_v := hint_v.lintegral_lt_top.ne
   obtain ⟨y, hy, -, h⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset q
       (hKH p₀ hp₀ q) (hH q) ((hHs q).of_le (by norm_num)) he isCompact_univ he_inj.injOn
