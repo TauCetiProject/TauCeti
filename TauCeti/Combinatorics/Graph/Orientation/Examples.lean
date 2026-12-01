@@ -147,37 +147,34 @@ private theorem triangle_indegree_eq_card_filter (o : triangle.Orientation)
     (f : Fin 3 → Fin 3) (hhead : ∀ i, o.head (triangleEdge i) = triangleVertex (f i))
     (v : V(triangle)) : o.indegree v = #{i | f i = v.val} := by
   rw [Orientation.indegree_def]
-  symm
-  apply Finset.card_bij (fun i _ ↦ triangleEdge i)
-  · intro i hi
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-    rw [hhead]
-    exact Subtype.ext hi
-  · intro i _ j _ hij
-    exact triangleEdge_bijective.1 hij
-  · intro e he
-    have heq : triangleEdge (triangleEdgeEquiv.symm e) = e :=
-      triangleEdgeEquiv.apply_symm_apply e
-    refine ⟨triangleEdgeEquiv.symm e, ?_, heq⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
-    rw [← heq, hhead] at he
-    exact congrArg Subtype.val he
+  exact (Finset.card_bijective triangleEdge triangleEdge_bijective fun i ↦ by
+    simp [hhead, Subtype.ext_iff]).symm
+
+private noncomputable def triangleOrientationOfHead (f : Fin 3 → Fin 3)
+    (hf : ∀ i, triangle.Inc (triangleEdge i).val (f i)) : triangle.Orientation :=
+  Orientation.ofHead
+    (fun e ↦ triangleVertex (f (triangleEdgeEquiv.symm e))) fun e ↦ by
+      obtain ⟨i, rfl⟩ := triangleEdgeEquiv.surjective e
+      rw [triangleEdgeEquiv.symm_apply_apply, triangleEdgeEquiv, Equiv.ofBijective_apply]
+      exact hf i
+
+private theorem triangleOrientationOfHead_head (f : Fin 3 → Fin 3)
+    (hf : ∀ i, triangle.Inc (triangleEdge i).val (f i)) (i : Fin 3) :
+    (triangleOrientationOfHead f hf).head (triangleEdge i) = triangleVertex (f i) := by
+  rw [triangleOrientationOfHead, Orientation.ofHead_head, triangleEdgeEquiv,
+    ← Equiv.ofBijective_apply triangleEdge triangleEdge_bijective i,
+    Equiv.symm_apply_apply]
 
 /-- Orient the triangle cyclically: `0 → 1 → 2 → 0`. -/
 noncomputable def cyclicTriangleOrientation : triangle.Orientation :=
-  Orientation.ofHead
-    (fun e ↦ triangleVertex (![1, 2, 0] (triangleEdgeEquiv.symm e))) fun e ↦ by
-      obtain ⟨i, rfl⟩ := triangleEdgeEquiv.surjective e
-      rw [triangleEdgeEquiv.symm_apply_apply]
-      fin_cases i <;> simp [Graph.Inc, triangle, triangleEdgeEquiv, triangleEdge]
+  triangleOrientationOfHead ![1, 2, 0] fun i ↦ by
+    fin_cases i <;> simp [Graph.Inc, triangle]
 
 /-- The head chosen for each cyclically oriented triangle edge. -/
 @[simp]
 theorem cyclicTriangleOrientation_head (i : Fin 3) :
     cyclicTriangleOrientation.head (triangleEdge i) = triangleVertex (![1, 2, 0] i) := by
-  rw [cyclicTriangleOrientation, Orientation.ofHead_head]
-  change triangleVertex (![1, 2, 0] (triangleEdgeEquiv.symm (triangleEdgeEquiv i))) = _
-  rw [triangleEdgeEquiv.symm_apply_apply]
+  exact triangleOrientationOfHead_head ![1, 2, 0] _ i
 
 /-- The cyclic orientation gives every vertex of the triangle indegree one. -/
 theorem cyclicTriangleOrientation_indegree (v : V(triangle)) :
@@ -187,30 +184,20 @@ theorem cyclicTriangleOrientation_indegree (v : V(triangle)) :
       triangle_indegree_eq_card_filter cyclicTriangleOrientation ![1, 2, 0]
         cyclicTriangleOrientation_head v
     _ = 1 := by
-      rcases v with ⟨v, hv⟩
-      fin_cases v
-      · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Fin.zero_eta]
-        decide
-      · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Fin.mk_one]
-        decide
-      · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Fin.reduceFinMk]
-        decide
+      have hcard (w : Fin 3) : #{i | ![1, 2, 0] i = w} = 1 := by
+        fin_cases w <;> decide
+      exact hcard v.val
 
 /-- Orient every edge of the triangle towards its lower-numbered endpoint. -/
 noncomputable def transitiveTriangleOrientation : triangle.Orientation :=
-  Orientation.ofHead
-    (fun e ↦ triangleVertex (![0, 1, 0] (triangleEdgeEquiv.symm e))) fun e ↦ by
-      obtain ⟨i, rfl⟩ := triangleEdgeEquiv.surjective e
-      rw [triangleEdgeEquiv.symm_apply_apply]
-      fin_cases i <;> simp [Graph.Inc, triangle, triangleEdgeEquiv, triangleEdge]
+  triangleOrientationOfHead ![0, 1, 0] fun i ↦ by
+    fin_cases i <;> simp [Graph.Inc, triangle]
 
 /-- The head chosen for each transitively oriented triangle edge. -/
 @[simp]
 theorem transitiveTriangleOrientation_head (i : Fin 3) :
     transitiveTriangleOrientation.head (triangleEdge i) = triangleVertex (![0, 1, 0] i) := by
-  rw [transitiveTriangleOrientation, Orientation.ofHead_head]
-  change triangleVertex (![0, 1, 0] (triangleEdgeEquiv.symm (triangleEdgeEquiv i))) = _
-  rw [triangleEdgeEquiv.symm_apply_apply]
+  exact triangleOrientationOfHead_head ![0, 1, 0] _ i
 
 /-- The transitive orientation realizes the indegree vector `(2, 1, 0)`. -/
 theorem transitiveTriangleOrientation_indegree (v : V(triangle)) :
@@ -220,18 +207,9 @@ theorem transitiveTriangleOrientation_indegree (v : V(triangle)) :
       triangle_indegree_eq_card_filter transitiveTriangleOrientation ![0, 1, 0]
         transitiveTriangleOrientation_head v
     _ = ![2, 1, 0] v.val := by
-      rcases v with ⟨v, hv⟩
-      fin_cases v
-      · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Fin.zero_eta,
-          Matrix.cons_val_zero]
-        decide
-      · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Fin.mk_one,
-          Matrix.cons_val_one, Matrix.cons_val_zero]
-        decide
-      · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Fin.reduceFinMk,
-          Matrix.cons_val, Finset.card_eq_zero, Finset.filter_eq_empty_iff, Finset.mem_univ,
-          forall_const]
-        decide
+      have hcard (w : Fin 3) : #{i | ![0, 1, 0] i = w} = ![2, 1, 0] w := by
+        fin_cases w <;> decide
+      exact hcard v.val
 
 /-- No orientation of the triangle has indegree vector `(3, 0, 0)`. The vertices `1` and `2`
 span an edge, so their total indegree cannot be zero. -/
