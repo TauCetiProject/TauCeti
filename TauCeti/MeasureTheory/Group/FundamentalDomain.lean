@@ -51,6 +51,8 @@ only along a null frontier, is itself a fundamental domain.
   `MeasureTheory.IsAddFundamentalDomain.of_existsUnique_sub`: in a commutative group, a
   null-measurable set meeting each coset of the subgroup swept out by a map `φ` exactly once, in
   the form `a / φ x` (`a - φ x`), is a fundamental domain.
+* `MeasureTheory.ae_exists_smul_mem_of_ae_eq`: almost-everywhere orbit coverage is preserved under
+  a.e. equality of sets for a countable quasi-measure-preserving action.
 * `MeasureTheory.IsFundamentalDomain.congr_set`: a set a.e. equal to a fundamental domain is one.
 * `MeasureTheory.IsFundamentalDomain.measure_le_of_aedisjoint_smul`: a set a.e. disjoint from its
   nonidentity translates has measure at most that of a fundamental domain.
@@ -340,6 +342,19 @@ theorem IsFundamentalDomain.of_disjoint_smul_interior {G α : Type*} [Group G] [
       exact hint hxg hx.1
     exact measure_mono_null hsub (measure_union_null (h_frontier g) (h_frontier h))
 
+/-- Almost-everywhere orbit coverage is preserved under a.e. equality of sets when the action of
+the countable type `G` is by quasi-measure-preserving maps. -/
+@[to_additive /-- Almost-everywhere orbit coverage is preserved under a.e. equality of sets when
+the additive action of the countable type `G` is by quasi-measure-preserving maps. -/]
+theorem ae_exists_smul_mem_of_ae_eq {G α : Type*} [SMul G α] [MeasurableSpace α] [Countable G]
+    {μ : Measure α} {s t : Set α} (hs : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s) (hst : s =ᵐ[μ] t)
+    (h_qmp : ∀ g : G, QuasiMeasurePreserving (g • · : α → α) μ μ) :
+    ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ t := by
+  have hmem : ∀ᵐ x ∂μ, ∀ g : G, (g • x ∈ s ↔ g • x ∈ t) :=
+    ae_all_iff.2 fun g ↦ ((h_qmp g).preimage_ae_eq hst).mem_iff
+  filter_upwards [hs, hmem] with x ⟨g, hg⟩ hx
+  exact ⟨g, (hx g).1 hg⟩
+
 /-- **A set a.e. equal to a fundamental domain is a fundamental domain.** Fundamental domains are
 determined only up to null sets: changing `s` on a null set, for instance by choosing which
 boundary points of a polygon to keep, gives another fundamental domain, provided the translations
@@ -352,11 +367,7 @@ theorem IsFundamentalDomain.congr_set {G α : Type*} [Group G] [MulAction G α]
     (h_qmp : ∀ g : G, QuasiMeasurePreserving (g • · : α → α) μ μ) :
     IsFundamentalDomain G t μ where
   nullMeasurableSet := h.nullMeasurableSet.congr hst
-  ae_covers := by
-    have hmem : ∀ᵐ x ∂μ, ∀ g : G, (g • x ∈ s ↔ g • x ∈ t) :=
-      ae_all_iff.2 fun g ↦ ((h_qmp g).preimage_ae_eq hst).mem_iff
-    filter_upwards [h.ae_covers, hmem] with x ⟨g, hg⟩ hx
-    exact ⟨g, (hx g).1 hg⟩
+  ae_covers := ae_exists_smul_mem_of_ae_eq h.ae_covers hst h_qmp
   aedisjoint g g' hne := by
     have key (g : G) : g • t =ᵐ[μ] g • s := by
       simpa only [preimage_smul_inv] using (h_qmp g⁻¹).preimage_ae_eq hst.symm

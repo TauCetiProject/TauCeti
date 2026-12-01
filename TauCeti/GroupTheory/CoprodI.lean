@@ -45,9 +45,6 @@ decompositions with trivial factors are trimmed to their nontrivial factors.
 * `Monoid.CoprodI.instUniqueOfIsEmpty`: the free product of an empty family is trivial.
 * `MulEquiv.coprodIUnique`: the free product of a family indexed by a type with a unique element
   is isomorphic to the monoid at the single index.
-* `Monoid.CoprodI.optionEquivCoprod`, `Monoid.CoprodI.coprodLift_option_injective_iff`:
-  `CoprodI M ≃* Coprod (M none) (CoprodI fun i => M (some i))` for a family `M` indexed by
-  `Option ι`, and the induced injectivity equivalence.
 * `Monoid.CoprodI.optionEquivOfSubsingleton`: `CoprodI M ≃* CoprodI fun i => M (some i)` for a
   family `M` indexed by `Option ι` whose member at `none` is trivial.
 * `Monoid.CoprodI.subtypeEquivOfSubsingleton`: `CoprodI M ≃* CoprodI fun i : {i // p i} => M i`
@@ -276,69 +273,9 @@ theorem lift_comp_finTwoEquivCoprod_symm :
 
 end FinTwo
 
-section Option
+end Monoid.CoprodI
 
-variable {ι : Type*} (M : Option ι → Type*) [∀ o, Monoid (M o)]
-
-/-- The free product of a family of monoids indexed by `Option ι` is the binary free product of
-its `none` member and the free product of its `some i` members: `of (i := none)` corresponds to
-`Monoid.Coprod.inl` and `of (i := some i)` to `Monoid.Coprod.inr (of i)`. -/
-def optionEquivCoprod : CoprodI M ≃* Coprod (M none) (CoprodI fun i => M (some i)) :=
-  MonoidHom.toMulEquiv
-    (lift fun
-      | none => Coprod.inl
-      | some i => Coprod.inr.comp (of (M := fun j => M (some j)) (i := i)))
-    (Coprod.lift (of (i := none)) (lift fun i => of (i := some i)))
-    (by ext (_ | i) m <;> simp)
-    (by ext <;> simp)
-
-variable {M}
-
-/-- `optionEquivCoprod` maps the `none` factor inclusion to `Coprod.inl`. -/
-@[simp]
-theorem optionEquivCoprod_of_none (m : M none) :
-    optionEquivCoprod M (of m) = Coprod.inl m :=
-  lift_of _ _
-
-/-- `optionEquivCoprod` maps the `some i` factor inclusion to `Coprod.inr (of i)`. -/
-@[simp]
-theorem optionEquivCoprod_of_some {i : ι} (m : M (some i)) :
-    optionEquivCoprod M (of m) = Coprod.inr (of (i := i) m) :=
-  lift_of _ _
-
-/-- `(optionEquivCoprod M).symm` maps `Coprod.inl` to the `none` factor inclusion. -/
-@[simp]
-theorem optionEquivCoprod_symm_inl (m : M none) :
-    (optionEquivCoprod M).symm (Coprod.inl m) = of m := by
-  simp [optionEquivCoprod]
-
-/-- `(optionEquivCoprod M).symm` maps `Coprod.inr (of i)` to the `some i` factor inclusion. -/
-@[simp]
-theorem optionEquivCoprod_symm_inr_of {i : ι} (m : M (some i)) :
-    (optionEquivCoprod M).symm (Coprod.inr (of (i := i) m)) = of m := by
-  simp [optionEquivCoprod]
-
-variable {N : Type*} [Monoid N] (f : ∀ o, M o →* N)
-
-/-- Under `optionEquivCoprod`, the homomorphism `CoprodI M →* N` induced by homomorphisms `f o`
-on the factors is `Monoid.Coprod.lift (f none) (CoprodI.lift fun i => f (some i))`. -/
-@[simp]
-theorem lift_comp_optionEquivCoprod_symm :
-    (lift f).comp ((optionEquivCoprod M).symm :
-        Coprod (M none) (CoprodI fun i => M (some i)) →* CoprodI M) =
-      Coprod.lift (f none) (lift fun i => f (some i)) := by
-  ext <;> simp
-
-/-- Homomorphisms `f none` and `f (some i)` induce an injective homomorphism
-`Coprod (M none) (CoprodI fun i => M (some i)) →* N` if and only if they induce an injective
-homomorphism `CoprodI M →* N`. -/
-theorem coprodLift_option_injective_iff :
-    Function.Injective (Coprod.lift (f none) (lift fun i => f (some i))) ↔
-      Function.Injective (lift f) := by
-  rw [← lift_comp_optionEquivCoprod_symm, MonoidHom.coe_comp, MonoidHom.coe_ofClass]
-  exact EquivLike.injective_comp _ _
-
-end Option
+namespace Monoid.CoprodI
 
 variable {ι : Type*} (M : Option ι → Type*) [∀ o, Monoid (M o)] [Subsingleton (M none)]
 

@@ -230,14 +230,9 @@ theorem disjoint_smul_fdo {γ δ : SL(2, ℤ)} (h₁ : γ⁻¹ * δ ≠ 1) (h₂
 
 /-- **Almost every orbit of `SL(2, ℤ)` on `ℍ` meets `𝒟ᵒ`.** The points never carried into `𝒟ᵒ`
 lie in the translates of the null set `𝒟 \ 𝒟ᵒ`. -/
-theorem ae_exists_smul_mem_fdo : ∀ᵐ τ : ℍ, ∃ γ : SL(2, ℤ), γ • τ ∈ fdo := by
-  rw [MeasureTheory.ae_iff]
-  refine measure_mono_null (t := ⋃ γ : SL(2, ℤ), (γ • ·) ⁻¹' ((fd : Set ℍ) \ fdo))
-    (fun τ hτ ↦ ?_) (measure_iUnion_null fun γ ↦
-      (measurePreserving_smul γ (volume : Measure ℍ)).quasiMeasurePreserving.preimage_null
-        (MeasureTheory.ae_eq_set.mp fd_ae_eq_fdo).1)
-  obtain ⟨γ, hγ⟩ := exists_smul_mem_fd τ
-  exact Set.mem_iUnion.mpr ⟨γ, hγ, not_exists.mp hτ γ⟩
+theorem ae_exists_smul_mem_fdo : ∀ᵐ τ : ℍ, ∃ γ : SL(2, ℤ), γ • τ ∈ fdo :=
+  MeasureTheory.ae_exists_smul_mem_of_ae_eq (ae_of_all _ exists_smul_mem_fd) fd_ae_eq_fdo
+    fun γ ↦ (measurePreserving_smul γ (volume : Measure ℍ)).quasiMeasurePreserving
 
 open Matrix.SpecialLinearGroup in
 /-- **The open standard domain `𝒟ᵒ` is a fundamental domain for `PSL(2, ℤ)` acting on `ℍ`**,

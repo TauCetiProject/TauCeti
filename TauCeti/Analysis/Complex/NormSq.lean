@@ -23,7 +23,6 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
-* `Complex.re_mem_Ioo_of_normSq_sub_lt`: real-part bounds for points inside a disc.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -64,17 +63,6 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
-
-/-- A complex point `z` with `normSq (z - c) < r ^ 2` for `0 ≤ r` has real part in
-`(c.re - r, c.re + r)`. -/
-theorem re_mem_Ioo_of_normSq_sub_lt (z : ℂ) {c : ℂ} {r : ℝ} (hr : 0 ≤ r)
-    (h : normSq (z - c) < r ^ 2) : z.re ∈ Set.Ioo (c.re - r) (c.re + r) := by
-  rw [normSq_apply, sub_re, sub_im] at h
-  have hsq : (z.re - c.re) ^ 2 < r ^ 2 := by nlinarith [mul_self_nonneg (z.im - c.im)]
-  have habs : |z.re - c.re| < r := by
-    rwa [← Real.sqrt_sq hr, ← Real.sqrt_sq_eq_abs, Real.sqrt_lt_sqrt_iff (sq_nonneg _)]
-  rw [abs_sub_lt_iff] at habs
-  exact ⟨by linarith, by linarith⟩
 
 /-- The "radical line" identity: for real centres `c₁` and `c₂`, the difference of the two power
 functions `|z - c|² - |C - c|²` of `z` is affine in `z.re` and vanishes at `C.re`. -/
