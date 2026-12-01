@@ -26,9 +26,38 @@ analytic at `z` and no completeness assumptions are required.
 
 * `AnalyticAt.exists_analyticAt_bilinear_add_pow_smul`: finite-order Taylor expansion for a
   continuous bilinear pairing of two analytic functions.
+* `TauCeti.pow_inv_sum_range_eq_rev`: reindexing a scaled Taylor polynomial
+  `(x ^ n)⁻¹ • ∑ k ∈ Finset.range n, x ^ k • C k` as a reverse-ordered principal part sum over
+  `Fin n`.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- Reindex a scaled Taylor polynomial `(x ^ n)⁻¹ • ∑ k ∈ Finset.range n, x ^ k • C k` as a
+reverse-ordered sum over `Fin n` with negative powers `(x ^ (j + 1))⁻¹`. -/
+theorem pow_inv_sum_range_eq_rev {𝕜 E : Type*} [GroupWithZero 𝕜] [AddCommMonoid E]
+    [DistribMulAction 𝕜 E] {x : 𝕜} (hx : x ≠ 0) (n : ℕ) (C : ℕ → E) :
+    (x ^ n)⁻¹ • ∑ k ∈ Finset.range n, x ^ k • C k =
+      ∑ j : Fin n, (x ^ (j.val + 1))⁻¹ • C (n - 1 - j.val) := by
+  rw [Finset.smul_sum]
+  have hsum_range :
+      ∑ k ∈ Finset.range n, (x ^ n)⁻¹ • x ^ k • C k =
+        ∑ k ∈ Finset.range n, (x ^ (n - k))⁻¹ • C k := by
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [smul_smul]
+    congr 1
+    have hkn : k ≤ n := (Finset.mem_range.mp hk).le
+    rw [pow_sub₀ _ hx hkn, mul_inv_rev, inv_inv, ((Commute.refl x).pow_pow n k).inv_left₀.eq]
+  rw [hsum_range, ← Fin.sum_univ_eq_sum_range, ← Equiv.sum_comp Fin.revPerm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hj_lt : j.val < n := j.isLt
+  have h2 : (j.rev : ℕ) = n - 1 - j.val := by rw [Fin.val_rev]; omega
+  have h1 : n - (n - 1 - j.val) = j.val + 1 := by omega
+  simp only [Fin.revPerm_apply, h2, h1]
+
+end TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 

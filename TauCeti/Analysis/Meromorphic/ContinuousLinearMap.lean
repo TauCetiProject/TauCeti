@@ -29,7 +29,7 @@ globally, with no completeness assumptions on the source or target normed spaces
 * `MeromorphicAt.clm_apply`, `MeromorphicAt.clm_comp`, `MeromorphicAt.smulRight` (and their
   `MeromorphicOn` and `Meromorphic` variants): meromorphy is preserved under pointwise evaluation,
   operator composition, and the pointwise `smulRight` operator `z ↦ (f z).smulRight (g z)` (which
-  is rank one when `S = 𝕜`).
+  has rank at most one when `S = 𝕜`).
 -/
 
 public section
@@ -113,7 +113,7 @@ theorem clm_comp {f : 𝕜 → F →L[𝕜] G} {g : 𝕜 → E →L[𝕜] F} {x 
   (ContinuousLinearMap.compL 𝕜 E F G).meromorphicAt_bilinear hf hg
 
 /-- The pointwise `smulRight` operator `z ↦ (f z).smulRight (g z)` of two meromorphic families
-(rank one when `S = 𝕜`) is meromorphic at the point. -/
+(rank at most one when `S = 𝕜`) is meromorphic at the point. -/
 @[fun_prop]
 theorem smulRight {S : Type*} [NormedRing S] [NormedAlgebra 𝕜 S] [Module S F]
     [IsBoundedSMul S F] [IsScalarTower 𝕜 S F] [SMulCommClass S 𝕜 F]
@@ -142,7 +142,7 @@ theorem clm_comp {f : 𝕜 → F →L[𝕜] G} {g : 𝕜 → E →L[𝕜] F} {U 
   fun x hx ↦ (hf x hx).clm_comp (hg x hx)
 
 /-- The pointwise `smulRight` operator `z ↦ (f z).smulRight (g z)` of two meromorphic families
-(rank one when `S = 𝕜`) is meromorphic on the set. -/
+(rank at most one when `S = 𝕜`) is meromorphic on the set. -/
 @[fun_prop]
 theorem smulRight {S : Type*} [NormedRing S] [NormedAlgebra 𝕜 S] [Module S F]
     [IsBoundedSMul S F] [IsScalarTower 𝕜 S F] [SMulCommClass S 𝕜 F]
@@ -171,7 +171,7 @@ theorem clm_comp {f : 𝕜 → F →L[𝕜] G} {g : 𝕜 → E →L[𝕜] F}
   fun x ↦ (hf x).clm_comp (hg x)
 
 /-- The pointwise `smulRight` operator `z ↦ (f z).smulRight (g z)` of two globally meromorphic
-families (rank one when `S = 𝕜`) is globally meromorphic. -/
+families (rank at most one when `S = 𝕜`) is globally meromorphic. -/
 @[fun_prop]
 theorem smulRight {S : Type*} [NormedRing S] [NormedAlgebra 𝕜 S] [Module S F]
     [IsBoundedSMul S F] [IsScalarTower 𝕜 S F] [SMulCommClass S 𝕜 F]

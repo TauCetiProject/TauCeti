@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -25,6 +26,11 @@ Cramer identities `S z ∘ J z = det (S z) • 1` and `J z ∘ S z = det (S z) �
 
 ## Main results
 
+* `ContinuousLinearMap.isUnit_iff_det_ne_zero`: a continuous endomorphism on a finite-dimensional
+  topological vector space is a unit if and only if its determinant is nonzero.
+* `ContinuousLinearMap.isUnit_of_comp_eq_smul_one`,
+  `ContinuousLinearMap.ringInverse_of_comp_eq_smul_one`: invertibility and explicit `Ring.inverse`
+  from two-sided Cramer identities `S ∘ J = d • 1` and `J ∘ S = d • 1` with `d ≠ 0`.
 * `AnalyticAt.toMatrix_entry_clm`: matrix entries of an analytic endomorphism family in a finite
   basis are analytic.
 * `AnalyticAt.adjugate_entry_clm`: adjugate matrix entries of an analytic endomorphism family in a
@@ -36,6 +42,40 @@ Cramer identities `S z ∘ J z = det (S z) • 1` and `J z ∘ S z = det (S z) �
 -/
 
 public section
+
+namespace ContinuousLinearMap
+
+section FiniteDimUnit
+
+variable {𝕜 W : Type*} [Field 𝕜] [AddCommGroup W] [Module 𝕜 W]
+  [TopologicalSpace W] [IsTopologicalAddGroup W] [ContinuousConstSMul 𝕜 W]
+
+/-- A continuous endomorphism on a finite-dimensional topological vector space is a unit if and
+only if its determinant is nonzero. -/
+theorem isUnit_iff_det_ne_zero [FiniteDimensional 𝕜 W] (S : W →L[𝕜] W) :
+    IsUnit S ↔ LinearMap.det (S : W →ₗ[𝕜] W) ≠ 0 :=
+  isUnit_iff_isUnit_toLinearMap_of_finiteDimensional.trans
+    ((LinearMap.isUnit_iff_isUnit_det _).trans isUnit_iff_ne_zero)
+
+/-- If `S.comp J = d • 1` and `J.comp S = d • 1` with `d ≠ 0`, then `S` is a unit. -/
+theorem isUnit_of_comp_eq_smul_one {S J : W →L[𝕜] W} {d : 𝕜}
+    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) :
+    IsUnit S :=
+  ⟨⟨S, d⁻¹ • J,
+    by rw [mul_def, comp_smul, hSJ, smul_smul, inv_mul_cancel₀ hd, one_smul],
+    by rw [mul_def, smul_comp, hJS, smul_smul, inv_mul_cancel₀ hd, one_smul]⟩, rfl⟩
+
+/-- If `S.comp J = d • 1` and `J.comp S = d • 1` with `d ≠ 0`, then `Ring.inverse S = d⁻¹ • J`. -/
+theorem ringInverse_of_comp_eq_smul_one {S J : W →L[𝕜] W} {d : 𝕜}
+    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) :
+    Ring.inverse S = d⁻¹ • J := by
+  have hS : IsUnit S := isUnit_of_comp_eq_smul_one hSJ hJS hd
+  rw [← mul_one (Ring.inverse S), Ring.inverse_mul_eq_iff_eq_mul _ _ _ hS, mul_def, comp_smul,
+    hSJ, smul_smul, inv_mul_cancel₀ hd, one_smul]
+
+end FiniteDimUnit
+
+end ContinuousLinearMap
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
@@ -99,17 +139,13 @@ private theorem eq_det_smul_one_of_toMatrix_adjugate
     S.comp J = LinearMap.det (S : W →ₗ[𝕜] W) • 1 ∧
       J.comp S = LinearMap.det (S : W →ₗ[𝕜] W) • 1 := by
   refine ⟨ContinuousLinearMap.coe_injective <| (LinearMap.toMatrix b b).injective ?_,
-    ContinuousLinearMap.coe_injective <| (LinearMap.toMatrix b b).injective ?_⟩
-  · simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix_comp b b b, hJ,
+    ContinuousLinearMap.coe_injective <| (LinearMap.toMatrix b b).injective ?_⟩ <;>
+    simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix_comp b b b, hJ,
       LinearMap.toMatrix_toLin, ContinuousLinearMap.toLinearMap_smul,
       ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, map_smul,
       LinearMap.toMatrix_id, ← LinearMap.det_toMatrix b (S : W →ₗ[𝕜] W)]
-    exact Matrix.mul_adjugate _
-  · simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix_comp b b b, hJ,
-      LinearMap.toMatrix_toLin, ContinuousLinearMap.toLinearMap_smul,
-      ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, map_smul,
-      LinearMap.toMatrix_id, ← LinearMap.det_toMatrix b (S : W →ₗ[𝕜] W)]
-    exact Matrix.adjugate_mul _
+  · exact Matrix.mul_adjugate _
+  · exact Matrix.adjugate_mul _
 
 /-- An analytic family of continuous endomorphisms on a finite-dimensional normed space over a
 complete nontrivially normed field admits an analytic family of adjugate continuous endomorphisms

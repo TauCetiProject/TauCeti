@@ -82,75 +82,32 @@ private theorem sub_comp_inv_eq {W : Type*} [NormedAddCommGroup W] [NormedSpace 
     _ = ((1 - K).comp A).comp T := (ContinuousLinearMap.comp_assoc _ _ _).symm
     _ = (1 - ι.comp (P.comp A)).comp T := by rw [hKA]
 
-private theorem inv_of_comp_eq_smul_one
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-    {S J : W →L[𝕜] W} {d : 𝕜}
-    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) :
-    S.comp (d⁻¹ • J) = 1 ∧ (d⁻¹ • J).comp S = 1 :=
-  ⟨by rw [ContinuousLinearMap.comp_smul, hSJ, smul_smul, inv_mul_cancel₀ hd, one_smul],
-   by rw [ContinuousLinearMap.smul_comp, hJS, smul_smul, inv_mul_cancel₀ hd, one_smul]⟩
-
 private theorem isUnit_sub_iff_det_ne_zero
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-    (K T A : V →L[𝕜] V) (ι : W →L[𝕜] V) (P : V →L[𝕜] W) (J : W →L[𝕜] W)
-    (hT_unit : IsUnit T) (hK_from_B : 1 - K = (1 - ι.comp (P.comp A)).comp T)
-    (hSJ : (1 - (P.comp A).comp ι).comp J =
-      LinearMap.det ((1 - (P.comp A).comp ι : W →L[𝕜] W) : W →ₗ[𝕜] W) • 1)
-    (hJS : J.comp (1 - (P.comp A).comp ι) =
-      LinearMap.det ((1 - (P.comp A).comp ι : W →L[𝕜] W) : W →ₗ[𝕜] W) • 1) :
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
+    (K T A : V →L[𝕜] V) (ι : W →L[𝕜] V) (P : V →L[𝕜] W)
+    (hT_unit : IsUnit T) (hK_from_B : 1 - K = (1 - ι.comp (P.comp A)).comp T) :
     IsUnit (1 - K) ↔ LinearMap.det ((1 - (P.comp A).comp ι : W →L[𝕜] W) : W →ₗ[𝕜] W) ≠ 0 := by
-  let S : W →L[𝕜] W := 1 - (P.comp A).comp ι
   have h1 : IsUnit (1 - K) ↔ IsUnit (1 - ι.comp (P.comp A)) := by
     rw [hK_from_B, ← ContinuousLinearMap.mul_def]
     exact IsUnit.mul_right_iff hT_unit
-  have h2 : IsUnit (1 - ι.comp (P.comp A)) ↔ IsUnit S :=
-    ContinuousLinearMap.isUnit_one_sub_comp_comm ι (P.comp A)
-  have h3 : IsUnit S ↔ LinearMap.det (S : W →ₗ[𝕜] W) ≠ 0 := by
-    constructor
-    · intro hS hd0
-      obtain ⟨u, hu⟩ := hS
-      have hmul :
-          LinearMap.det (S : W →ₗ[𝕜] W) * LinearMap.det ((↑u⁻¹ : W →L[𝕜] W) : W →ₗ[𝕜] W) = 1 := by
-        rw [← map_mul, ← ContinuousLinearMap.toLinearMap_mul, ← hu, Units.mul_inv,
-          ContinuousLinearMap.toLinearMap_one, map_one]
-      rw [hd0, zero_mul] at hmul
-      exact zero_ne_one hmul
-    · intro hd
-      obtain ⟨hSQ, hQS⟩ := inv_of_comp_eq_smul_one hSJ hJS hd
-      exact ⟨⟨S, (LinearMap.det (S : W →ₗ[𝕜] W))⁻¹ • J, hSQ, hQS⟩, rfl⟩
-  exact h1.trans (h2.trans h3)
+  exact h1.trans ((ContinuousLinearMap.isUnit_one_sub_comp_comm ι (P.comp A)).trans
+    (1 - (P.comp A).comp ι).isUnit_iff_det_ne_zero)
 
 private theorem ring_inverse_sub_eq
     {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
     (K T A : V →L[𝕜] V) (ι : W →L[𝕜] V) (P : V →L[𝕜] W) (J : W →L[𝕜] W) (d : 𝕜)
-    (hTA : T.comp A = 1) (hAT : A.comp T = 1)
+    (hT_unit : IsUnit T) (hA : Ring.inverse T = A)
     (hK_from_B : 1 - K = (1 - ι.comp (P.comp A)).comp T)
     (hSJ : (1 - (P.comp A).comp ι).comp J = d • 1)
     (hJS : J.comp (1 - (P.comp A).comp ι) = d • 1) (hd : d ≠ 0) :
     Ring.inverse (1 - K) = A + d⁻¹ • ((A.comp ι).comp (J.comp (P.comp A))) := by
-  obtain ⟨hSQ, hQS⟩ := inv_of_comp_eq_smul_one hSJ hJS hd
-  let uS : (W →L[𝕜] W)ˣ := ⟨1 - (P.comp A).comp ι, d⁻¹ • J, hSQ, hQS⟩
-  have hS_unit : IsUnit (1 - (P.comp A).comp ι) := ⟨uS, rfl⟩
-  have hS_inv : Ring.inverse (1 - (P.comp A).comp ι) = d⁻¹ • J := by
-    simpa [uS] using Ring.inverse_unit uS
-  have hB_unit : IsUnit (1 - ι.comp (P.comp A)) :=
-    (ContinuousLinearMap.isUnit_one_sub_comp_comm ι (P.comp A)).mpr hS_unit
-  let M : V →L[𝕜] V := Ring.inverse (1 - ι.comp (P.comp A))
-  have hBM : (1 - ι.comp (P.comp A)).comp M = 1 := Ring.mul_inverse_cancel _ hB_unit
-  have hMB : M.comp (1 - ι.comp (P.comp A)) = 1 := Ring.inverse_mul_cancel _ hB_unit
-  let uK : (V →L[𝕜] V)ˣ :=
-    ⟨1 - K, A.comp M,
-      by rw [hK_from_B, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc,
-        ← ContinuousLinearMap.comp_assoc T, hTA, ContinuousLinearMap.one_def,
-        ContinuousLinearMap.id_comp, ← ContinuousLinearMap.one_def, hBM],
-      by rw [hK_from_B, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc,
-        ← ContinuousLinearMap.comp_assoc M, hMB, ContinuousLinearMap.one_def,
-        ContinuousLinearMap.id_comp, ← ContinuousLinearMap.one_def, hAT]⟩
-  have hR_eq : Ring.inverse (1 - K) = A.comp M := by
-    simpa [uK] using Ring.inverse_unit uK
-  have hM_eq : M = 1 + ι.comp ((d⁻¹ • J).comp (P.comp A)) := by
-    simpa [M, hS_inv] using ContinuousLinearMap.ringInverse_one_sub_comp ι (P.comp A) hS_unit
-  rw [hR_eq, hM_eq]
+  have hS_unit : IsUnit (1 - (P.comp A).comp ι) :=
+    ContinuousLinearMap.isUnit_of_comp_eq_smul_one hSJ hJS hd
+  have hS_inv : Ring.inverse (1 - (P.comp A).comp ι) = d⁻¹ • J :=
+    ContinuousLinearMap.ringInverse_of_comp_eq_smul_one hSJ hJS hd
+  rw [hK_from_B, ← ContinuousLinearMap.mul_def, Ring.inverse_mul (Or.inr hT_unit),
+    ContinuousLinearMap.mul_def, hA,
+    ContinuousLinearMap.ringInverse_one_sub_comp ι (P.comp A) hS_unit, hS_inv]
   simp [ContinuousLinearMap.comp_add, ContinuousLinearMap.smul_comp,
     ContinuousLinearMap.comp_assoc, ContinuousLinearMap.one_def]
 
@@ -175,7 +132,8 @@ private theorem local_fredholm_model {K : 𝕜 → V →L[𝕜] V} {z : 𝕜}
   have hW_fin : FiniteDimensional 𝕜 W := Module.Finite.of_fg hF_rank.fg_range
   let ι : W →L[𝕜] V := W.subtypeL
   let P : V →L[𝕜] W := F.codRestrict W (fun v ↦ LinearMap.mem_range_self _ v)
-  have hιP : ι.comp P = F := ContinuousLinearMap.ext fun _ ↦ rfl
+  have hιP : ι.comp P = F :=
+    ContinuousLinearMap.subtypeL_comp_codRestrict F W (fun v ↦ LinearMap.mem_range_self _ v)
   let T : 𝕜 → V →L[𝕜] V := fun w ↦ 1 - K w + F
   have hTz_unit : IsUnit (T z) := by
     simpa [T, F] using ContinuousLinearMap.isInvertible_iff_isUnit.mp hT₀_inv
@@ -204,10 +162,9 @@ private theorem local_fredholm_model {K : 𝕜 → V →L[𝕜] V} {z : 𝕜}
   have hAT : (A w).comp (T w) = 1 := Ring.inverse_mul_cancel (T w) hwT
   obtain ⟨_, hK_from_B⟩ :=
     sub_comp_inv_eq (K w) (T w) (A w) ι P (by simp [T, hιP]) hTA hAT
-  exact ⟨isUnit_sub_iff_det_ne_zero (K w) (T w) (A w) ι P (J w) hwT hK_from_B
-      (hSJ_JS w).1 (hSJ_JS w).2,
-    fun hdw ↦ ring_inverse_sub_eq (K w) (T w) (A w) ι P (J w) (d w) hTA hAT hK_from_B
-      (hSJ_JS w).1 (hSJ_JS w).2 hdw⟩
+  exact ⟨isUnit_sub_iff_det_ne_zero (K w) (T w) (A w) ι P hwT hK_from_B,
+    fun hdw ↦ ring_inverse_sub_eq (K w) (T w) (A w) ι P (J w) (d w) hwT (by simp only [A])
+      hK_from_B (hSJ_JS w).1 (hSJ_JS w).2 hdw⟩
 
 private theorem analytic_fredholm_open_splitting
     (U : Set 𝕜) (hU : IsOpen U) (hconn : IsPreconnected U)
@@ -256,33 +213,6 @@ private theorem analytic_fredholm_open_splitting
   · exact Or.inl fun z hzU ↦ (hUA hzU).2.self_of_nhds
   · exact Or.inr fun z hzU ↦ (hUB hzU).2
 
-omit [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜] [CompleteSpace V] in
-private theorem pow_inv_sum_range_eq_rev (w z : 𝕜) (hwz : w - z ≠ 0) (n : ℕ)
-    (C : ℕ → V →L[𝕜] V) :
-    ((w - z) ^ n)⁻¹ • ∑ k ∈ Finset.range n, (w - z) ^ k • C k =
-      ∑ j : Fin n, ((w - z) ^ (j.val + 1))⁻¹ • C (n - 1 - j.val) := by
-  rw [Finset.smul_sum]
-  have hsum_range :
-      ∑ k ∈ Finset.range n, ((w - z) ^ n)⁻¹ • (w - z) ^ k • C k =
-        ∑ k ∈ Finset.range n, ((w - z) ^ (n - k))⁻¹ • C k := by
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [smul_smul]
-    congr 1
-    have hkn : k ≤ n := (Finset.mem_range.mp hk).le
-    calc ((w - z) ^ n)⁻¹ * (w - z) ^ k
-        = ((w - z) ^ (n - k) * (w - z) ^ k)⁻¹ * (w - z) ^ k := by
-          rw [← pow_add, Nat.sub_add_cancel hkn]
-      _ = ((w - z) ^ (n - k))⁻¹ * (((w - z) ^ k)⁻¹ * (w - z) ^ k) := by
-          rw [mul_inv_rev, mul_comm ((w - z) ^ k)⁻¹ _, mul_assoc]
-      _ = ((w - z) ^ (n - k))⁻¹ := by
-          rw [inv_mul_cancel₀ (pow_ne_zero k hwz), mul_one]
-  rw [hsum_range, ← Fin.sum_univ_eq_sum_range, ← Equiv.sum_comp Fin.revPerm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj_lt : j.val < n := j.isLt
-  have h2 : (j.rev : ℕ) = n - 1 - j.val := by rw [Fin.val_rev]; omega
-  have h1 : n - (n - 1 - j.val) = j.val + 1 := by omega
-  simp only [Fin.revPerm_apply, h2, h1]
-
 private theorem analytic_fredholm_laurent_at {K : 𝕜 → V →L[𝕜] V} {z : 𝕜}
     (hKz : AnalyticAt 𝕜 K z) (hcomp : IsCompactOperator (K z))
     (hB_loc : ∀ᶠ w in 𝓝[≠] z, IsUnit (1 - K w)) :
@@ -328,7 +258,7 @@ private theorem analytic_fredholm_laurent_at {K : 𝕜 → V →L[𝕜] V} {z : 
       ∑ k ∈ Finset.range n, (w - z) ^ k • C k + (w - z) ^ n • g_rem w := by
     simpa only [ContinuousLinearMap.compL_apply] using hprod w
   rw [hR_w, hprod_w, smul_add, inv_smul_smul₀ (pow_ne_zero n hwz_sub),
-    pow_inv_sum_range_eq_rev w z hwz_sub n C]
+    TauCeti.pow_inv_sum_range_eq_rev hwz_sub n C]
   abel
 
 /-- **Analytic Fredholm dichotomy**: for an analytic family of compact operators `K` on an open
