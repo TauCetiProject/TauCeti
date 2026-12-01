@@ -108,8 +108,8 @@ values on compactly supported functions, and hence by its chart compressions.
   Grothendieck's sense, is a classical pseudodifferential operator of order `m`. Its symbol in a
   chart is the polynomial symbol of the compression, with no smoothing remainder
   (`ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperator_eq_complexChartCompression`).
-  Applied to a function `(θ w) ∘ e` pulled back from a chart, it is the pullback of the
-  quantization of the symbol of its chart compression by `θ`
+  Applied to a function `(θ w) ∘ e` pulled back from a chart, when `θ = 1` on the support of `w`,
+  it is the pullback of the quantization of the symbol of its chart compression by `θ`
   (`TauCeti.complexifyLinearMap_complexCutoffPullback_eq_quantizeSchwartzValue`).
 * `TauCeti.mem_classicalPseudodifferentialOperators_of_mem_differentialOperators`: more generally,
   a complex-linear differential operator of order at most `m` on the complex-valued smooth

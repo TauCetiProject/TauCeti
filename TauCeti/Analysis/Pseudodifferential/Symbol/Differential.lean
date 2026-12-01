@@ -576,12 +576,6 @@ theorem mem_coordinateIndices {m : ℕ} {α : Fin n → ℕ} :
   ⟨sum_le_of_mem_biUnion_piAntidiag, fun h ↦ mem_biUnion.2
     ⟨_, mem_range.2 (Nat.lt_succ_iff.2 h), mem_piAntidiag.2 ⟨rfl, by simp⟩⟩⟩
 
-/-- The multi-indices of the coordinate expression of an operator of order at most `m` have total
-degree at most `m`. -/
-theorem sum_le_of_mem_coordinateIndices {m : ℕ} {α : Fin n → ℕ}
-    (hα : α ∈ coordinateIndices n m) : ∑ i, α i ≤ m :=
-  mem_coordinateIndices.1 hα
-
 /-- The directions of the derivative `∂^α` in the coordinate expression of a differential
 operator: the `i`-th vector of the standard basis of `ℝⁿ`, listed `α i` times
 (`multiIndexWord`). -/
@@ -647,7 +641,7 @@ def ofDifferentialOperator {m : ℕ}
     ClassicalSymbol n V V m :=
   ofDifferentialSymbol (k := fun α ↦ ∑ i, α i) m (coordinateIndices n m) coordinateWord
     (coordinateCoeffMap V D) (fun α _ ↦ contDiff_coordinateCoeffMap V D α)
-    fun α hα ↦ sum_le_of_mem_coordinateIndices (α := α) hα
+    fun α hα ↦ (mem_coordinateIndices (α := α)).1 hα
 
 variable {m : ℕ}
   (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
@@ -666,7 +660,7 @@ theorem ofDifferentialOperator_eq_ofDifferentialSymbol :
     ofDifferentialOperator V D = ofDifferentialSymbol (k := fun α ↦ ∑ i, α i) m
       (coordinateIndices n m) coordinateWord (coordinateCoeffMap V D)
       (fun α _ ↦ contDiff_coordinateCoeffMap V D α)
-      fun α hα ↦ sum_le_of_mem_coordinateIndices (α := α) hα :=
+      fun α hα ↦ (mem_coordinateIndices (α := α)).1 hα :=
   (rfl)
 
 /-- The full symbol of `ofDifferentialOperator V D` is the differential symbol of the coordinate

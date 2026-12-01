@@ -53,8 +53,9 @@ these local parametrices is a right parametrix of `P - z`:
 
 and the remainder gains `N` orders uniformly in `z`: for every real `r` there is `C` with
 `‖∑ᵢ (Op(Tᵢ(z)) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ‖_{H^{r + N}(M)} ≤ C ‖u‖_{H^r(M)}` for all `z ∈ Λ` and all
-smooth `u`, in the norms of the chart readings through the `φᵢ` (`TauCeti.chartReading`). For
-`z = -t` with `t ≥ R`, this is the smooth-function form of the identity `(A + t) B t = 1 + R t`
+smooth `u`, in the norms of the chart readings through the `φᵢ` (`TauCeti.chartReading`). Taking
+`-1 < c < 1` and `Λ` an open set of such parameters containing the ray `{-t : t ≥ R}`, for
+`z = -t` this is the smooth-function form of the identity `(A + t) B t = 1 + R t`
 through which approximate resolvents compute the negative powers of a strictly positive elliptic
 operator (`TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`).
 That theorem needs more than this file provides: `B t` and the remainder `R t` must still be
@@ -64,10 +65,14 @@ measurable dependence on `t`.
 ## Main results
 
 * `TauCeti.exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add`: the right parametrix of
-  `P - z` in one chart. It reads `P` on functions pulled back from the chart through
-  `TauCeti.complexifyLinearMap_complexCutoffPullback_eq_quantizeSchwartzValue`, and the symbol of
-  its chart compression as a differential symbol through
-  `TauCeti.ClassicalSymbol.ofDifferentialOperator_eq_ofDifferentialSymbol`.
+  `P - z` in one chart `e`. For cutoffs `φ`, `ψ`, `θ` in the chart with `ψ = 1` near the support
+  of `φ`, `θ = 1` on that of `ψ` and `σ(D) < 0` over the support of `ψ`, and for `c < 1` and
+  `N ≥ 1`, there is `R` such that on every open set `Λ` of parameters with `Re z ≤ c ‖z‖` and
+  `R ≤ ‖z‖` there are a symbol `a` elliptic with parameter, equal to `p - z` near the support of
+  `ψ`, and symbols `T(z)` of order `-N` vanishing outside the support of `ψ`, with seminorms and
+  Sobolev operator norms bounded uniformly in `z ∈ Λ`, such that
+  `(P - z) ((ψ · Op(Bₙ(z)) (φ · (u ∘ e⁻¹))) ∘ e) = (φ ∘ e) u + (Op(T(z)) (ψ · (u ∘ e⁻¹))) ∘ e`
+  for every smooth `u`, where `Bₙ(z)` is the truncated right parametrix of `a`.
 * `TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`: the right parametrix of
   `P - z` on a compact manifold, with remainder bounded `H^r(M) → H^{r + N}(M)` uniformly in `z`.
 
@@ -332,7 +337,7 @@ theorem exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add
       (ClassicalSymbol.coordinateIndices n 2) ClassicalSymbol.coordinateWord
       (ClassicalSymbol.coordinateCoeffMap ℂ (e.chartCompressionDifferentialOperators he θ θ 2 D))
       (fun α _ ↦ ClassicalSymbol.contDiff_coordinateCoeffMap ℂ _ α)
-      (fun α hα ↦ ClassicalSymbol.sum_le_of_mem_coordinateIndices (α := α) hα) hU hμ hc hprin
+      (fun α hα ↦ (ClassicalSymbol.mem_coordinateIndices (α := α)).1 hα) hU hμ hc hprin
       φ.contDiff φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport hψU hφψ hN
   refine ⟨R, fun Λ hΛ ↦ ?_⟩
   obtain ⟨a, ha, T, haeq, hTψ, hTb, hTs, hT⟩ := hR Λ hΛ
@@ -437,13 +442,16 @@ theorem exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add
   · -- Sum the chart bounds, with the uniform bounds on `‖Op(Tᵢ(z))‖`.
     choose C hC0 hC using fun i ↦
       exists_norm_chartReading_complexCutoffPullback_quantizeSchwartzValue_le he hφ (he i) (ψ i)
-        (θ i) (N := N) r
+        (θ i) (m := -N) r
     choose B hB using fun i ↦ hTs i r
     refine ⟨∑ i, C i * |B i|, fun z hz u ↦ ?_⟩
     have hTc (i : ι) : (T i z).HasCompactSpatialSupport :=
       Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (ψ i).hasCompactSupport.isCompact, hTψ i z hz⟩
     rw [map_sum, sum_mul]
-    refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ (hC i (T i z) (hTc i) u).trans ?_)
+    refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
+    have hCi := hC i (T i z) (hTc i) u
+    conv at hCi => lhs; rw [sub_neg_eq_add]
+    refine hCi.trans ?_
     gcongr
     · exact hC0 i
     · exact (hB i z hz (hTc i)).trans (le_abs_self _)
