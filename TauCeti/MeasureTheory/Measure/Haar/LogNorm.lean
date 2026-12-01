@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Pushforward of Haar measure on `(ι → 𝕜)ˣ` under coordinatewise `log ‖·‖`
@@ -25,9 +27,12 @@ When `ι` is finite, uniqueness of additive Haar measure identifies this pushfor
 `addHaarScalarFactor (μ.map fun a x ↦ Real.log ‖a.val x‖) volume • volume`
 (`MeasureTheory.Measure.map_units_pi_log_norm_eq_smul_volume`). Consequently, pulling back any
 Lebesgue-integrable function `f : (ι → ℝ) → E` along coordinatewise `log ‖·‖` yields a
-`μ`-integrable function (`MeasureTheory.Measure.integrable_comp_units_pi_log_norm`). For the
-specific archimedean radial majorant `∏ x, (1 + Real.log ‖a x‖ ^ 2)⁻¹` on `ℂ^Φ` and `(ℂˣ)^Φ`
-against the normalized multiplicative Haar measures, see
+`μ`-integrable function (`MeasureTheory.Measure.integrable_comp_units_pi_log_norm`), and in
+particular the radial majorant `a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` is `μ`-integrable on
+`(ι → 𝕜)ˣ` (`MeasureTheory.Measure.integrable_prod_inv_one_add_log_norm_sq`), including for
+`Measure.haar` on `(ι → ℂ)ˣ`. For the exact integral `(4π²) ^ #Φ` on `ℂ^Φ` and `(ℂˣ)^Φ` against the
+normalized product measures `Measure.pi (fun _ ↦ complexMultHaar)` and
+`Measure.pi (fun _ ↦ complexUnitsMultHaar)`, see
 `TauCeti/MeasureTheory/Measure/Haar/ArchimedeanMultHaar/Radial.lean`.
 
 ## Main results
@@ -43,6 +48,9 @@ against the normalized multiplicative Haar measures, see
   log-norm pushforward equals its `addHaarScalarFactor` times Lebesgue measure on `ι → ℝ`.
 * `MeasureTheory.Measure.integrable_comp_units_pi_log_norm`: pullback of a Lebesgue-integrable
   function on `ι → ℝ` along coordinatewise `log ‖·‖` is integrable on `(ι → 𝕜)ˣ`.
+* `MeasureTheory.Measure.integrable_prod_inv_one_add_log_norm_sq`: the radial majorant
+  `a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` is integrable on `(ι → 𝕜)ˣ` for any left-invariant
+  measure finite on compacts (in particular, `Measure.haar` on `(ι → ℂ)ˣ`).
 
 ## Provenance
 
@@ -130,9 +138,8 @@ instance isAddLeftInvariant_map_units_pi_log_norm {μ : Measure (ι → 𝕜)ˣ}
       one_mul, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
       Real.log_mul (Real.exp_ne_zero _) ha, Real.log_exp]
   have h_mul : MeasurePreserving (h_unit.unit * ·) μ μ := measurePreserving_mul_left μ _
-  have h_add : Measurable fun s : ι → ℝ ↦ t + s :=
-    measurable_pi_iff.2 fun x ↦ measurable_const.add (measurable_pi_apply x)
-  exact ((Units.measurable_pi_log_norm.measurePreserving μ).of_semiconj h_mul h_conj h_add).map_eq
+  exact ((Units.measurable_pi_log_norm.measurePreserving μ).of_semiconj h_mul h_conj
+    (measurable_const_add t)).map_eq
 
 /-- Pushing a measure finite on compacts on `(ι → 𝕜)ˣ` forward along coordinatewise `log ‖·‖`
 yields a measure finite on compacts on `ι → ℝ`, whenever `𝕜` is proper and `ι` is countable. -/
@@ -173,6 +180,14 @@ theorem integrable_comp_units_pi_log_norm (μ : Measure (ι → 𝕜)ˣ)
     rw [μ.map_units_pi_log_norm_eq_smul_volume]
     exact hf.smul_measure_nnreal
   exact h_int.comp_measurable Units.measurable_pi_log_norm
+
+/-- The radial majorant `a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` on `(ι → 𝕜)ˣ` is integrable for
+any left-invariant measure `μ` finite on compacts (in particular, `Measure.haar` on
+`(ι → ℂ)ˣ`). -/
+theorem integrable_prod_inv_one_add_log_norm_sq (μ : Measure (ι → 𝕜)ˣ)
+    [MeasurableMul (ι → 𝕜)ˣ] [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] :
+    Integrable (fun a : (ι → 𝕜)ˣ ↦ ∏ x : ι, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹) μ :=
+  μ.integrable_comp_units_pi_log_norm (Integrable.fintype_prod fun _ ↦ integrable_inv_one_add_sq)
 
 end Fintype
 
