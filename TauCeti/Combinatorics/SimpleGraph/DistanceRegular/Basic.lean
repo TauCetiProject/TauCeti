@@ -117,6 +117,13 @@ omit [DecidableRel G.Adj] in
 theorem sphereCount_def (i : ℕ) :
     G.sphereCount i = #{p : V × V | G.dist p.1 p.2 = i} / Fintype.card V := (rfl)
 
+theorem isDistanceRegular_def :
+    G.IsDistanceRegular ↔ G.Connected ∧ ∀ x y x' y' : V, G.dist x y = G.dist x' y' →
+      #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} =
+          #{z | G.Adj y' z ∧ G.dist x' z + 1 = G.dist x' y'} ∧
+        #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} =
+          #{z | G.Adj y' z ∧ G.dist x' z = G.dist x' y' + 1} := (Iff.rfl)
+
 variable {G}
 
 /-- Each pair at distance `i` has at most `intersectionCount i j` neighbours of its second vertex
@@ -138,42 +145,6 @@ theorem intersectionCount_le_iff {i j n : ℕ} :
   split_ifs with hp
   · exact h p.1 p.2 hp
   · exact Nat.zero_le n
-
-/-- The neighbours of `y` split by their distance from `x` into those one step closer, those at
-the same distance and those one step further away. -/
-private theorem card_adj_dist_add_card_add_card (x y : V) :
-    #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} + #{z | G.Adj y z ∧ G.dist x z = G.dist x y} +
-      #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} = G.degree y := by
-  classical
-  rw [← card_union_of_disjoint, ← card_union_of_disjoint, ← card_neighborFinset_eq_degree,
-    neighborFinset_eq_filter, ← filter_or, ← filter_or]
-  · congr 1
-    exact filter_congr fun z _ ↦ ⟨by tauto, fun h ↦ by
-      rcases h.diff_dist_adj (u := x) with h' | h' | h' <;> simp only [h, true_and] <;> omega⟩
-  · rw [← filter_or, disjoint_filter]
-    rintro z - (⟨-, h⟩ | ⟨-, h⟩) ⟨-, h'⟩ <;> omega
-  · rw [disjoint_filter]
-    rintro z - ⟨-, h⟩ ⟨-, h'⟩
-    omega
-
-/-- In any graph, the neighbours of `y` at distance `dist y y + 1 = 1` from `y` are all its
-neighbours. -/
-private theorem card_adj_dist_self_add_one (y : V) :
-    #{z | G.Adj y z ∧ G.dist y z = G.dist y y + 1} = G.degree y := by
-  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, dist_self, zero_add]
-  exact congrArg card (filter_congr fun z _ ↦ by simp [dist_eq_one_iff_adj])
-
-/-- On a preconnected graph, the neighbours of `y` one step closer to `x` are those at distance
-`dist x y - 1` from `x`; for `x = y` both sets are empty. -/
-private theorem card_adj_dist_add_one_eq_card_sub_one (hG : G.Preconnected) (x y : V) :
-    #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} =
-      #{z | G.Adj y z ∧ G.dist x z = G.dist x y - 1} := by
-  refine congrArg card (filter_congr fun z _ ↦ and_congr_right fun hyz ↦ ⟨by omega, fun h ↦ ?_⟩)
-  obtain hxy | hxy := eq_or_ne (G.dist x y) 0
-  · rw [hxy, Nat.zero_sub, (hG x z).dist_eq_zero_iff] at h
-    rw [(hG x y).dist_eq_zero_iff] at hxy
-    exact absurd (hxy ▸ h) hyz.ne
-  · omega
 
 /-- On a preconnected graph, `c_0 = 0`: no neighbour of `x` is at distance `0` from `x`. -/
 theorem Preconnected.intersectionC_zero (hG : G.Preconnected) : G.intersectionC 0 = 0 := by
@@ -228,8 +199,8 @@ private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' 
     #{z | G.Adj y z ∧ G.dist x z = j} = #{z | G.Adj y' z ∧ G.dist x' z = j} := by
   obtain ⟨hc, hb⟩ := hG.2 x y x' y' h
   have hdeg : G.degree y = G.degree y' := by
-    rw [← card_adj_dist_self_add_one, ← card_adj_dist_self_add_one]
-    exact (hG.2 y y y' y' (by simp)).2
+    rw [← card_adj_dist_eq_one, ← card_adj_dist_eq_one]
+    simpa only [dist_self, zero_add] using (hG.2 y y y' y' (by simp)).2
   -- Rewrite the count at `j` as the count `c` (if `j + 1` is the distance) or `b` (if `j` is one
   -- more than the distance).
   have hcj : ∀ x y : V, j + 1 = G.dist x y → #{z | G.Adj y z ∧ G.dist x z = j} =
@@ -282,7 +253,7 @@ theorem card_adj_dist_sub_one_eq_intersectionC (x y : V) :
 
 /-- A distance-regular graph is regular of degree `b_0`. -/
 theorem isRegularOfDegree : G.IsRegularOfDegree (G.intersectionB 0) := fun v ↦ by
-  rw [← card_adj_dist_self_add_one, hG.card_adj_dist_add_one_eq_intersectionB, dist_self]
+  rw [← card_adj_dist_eq_one, hG.card_adj_dist_eq_intersectionCount, dist_self, intersectionB_def]
 
 /-- **Parameter identities.** In a distance-regular graph `a_i + b_i + c_i = b_0` for every
 `i ≤ diam`. -/

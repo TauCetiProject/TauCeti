@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Diam
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Distances along shortest walks
@@ -15,13 +16,20 @@ distance from `x` has a neighbour one step closer to `x`. Every natural number u
 of a graph on a nonempty type is the distance of some pair of vertices: the vertices of a shortest
 walk between two vertices at distance `diam` realise all the smaller distances from its start.
 This complements `Mathlib.Combinatorics.SimpleGraph.Diam`, which provides a pair at distance
-`diam` (`SimpleGraph.exists_dist_eq_diam`).
+`diam` (`SimpleGraph.exists_dist_eq_diam`). On a finite vertex type, the neighbours of `y`
+split by their distance from `x` into those one step closer, at the same distance and one step
+further away.
 
 ## Main results
 
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.exists_dist_eq_of_le_diam`: for `i ≤ G.diam` there are vertices at distance `i`.
+* `SimpleGraph.card_adj_dist_add_card_add_card`: the degree of `y` is the number of its
+  neighbours at distance `dist x y - 1`, `dist x y` and `dist x y + 1` from `x`.
+* `SimpleGraph.card_adj_dist_eq_one`: the neighbours of `y` are the vertices at distance `1`.
+* `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: on a preconnected graph, the neighbours of
+  `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
 -/
 
 public section
@@ -66,5 +74,47 @@ theorem exists_dist_eq_of_le_diam [Nonempty V] {i : ℕ} (hi : i ≤ G.diam) :
     have htri := (p.take i).reachable.dist_triangle_left v
     rw [Walk.drop_length] at hdrop
     omega
+
+section Count
+
+open Finset
+
+variable [Fintype V] [DecidableRel G.Adj]
+
+/-- The neighbours of `y` split by their distance from `x` into those one step closer, those at
+the same distance and those one step further away. -/
+theorem card_adj_dist_add_card_add_card (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} + #{z | G.Adj y z ∧ G.dist x z = G.dist x y} +
+      #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} = G.degree y := by
+  classical
+  rw [← card_union_of_disjoint, ← card_union_of_disjoint, ← card_neighborFinset_eq_degree,
+    neighborFinset_eq_filter, ← filter_or, ← filter_or]
+  · congr 1
+    exact filter_congr fun z _ ↦ ⟨by tauto, fun h ↦ by
+      rcases h.diff_dist_adj (u := x) with h' | h' | h' <;> simp only [h, true_and] <;> omega⟩
+  · rw [← filter_or, disjoint_filter]
+    rintro z - (⟨-, h⟩ | ⟨-, h⟩) ⟨-, h'⟩ <;> omega
+  · rw [disjoint_filter]
+    rintro z - ⟨-, h⟩ ⟨-, h'⟩
+    omega
+
+/-- The neighbours of `y` are exactly the vertices at distance `1` from `y`. -/
+theorem card_adj_dist_eq_one (y : V) : #{z | G.Adj y z ∧ G.dist y z = 1} = G.degree y := by
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+  exact congrArg card (filter_congr fun z _ ↦ by simp [dist_eq_one_iff_adj])
+
+/-- On a preconnected graph, the neighbours of `y` one step closer to `x` are those at distance
+`dist x y - 1` from `x`; for `x = y` both sets are empty. -/
+theorem card_adj_dist_add_one_eq_card_sub_one (hG : G.Preconnected) (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} =
+      #{z | G.Adj y z ∧ G.dist x z = G.dist x y - 1} := by
+  refine congrArg card (filter_congr fun z _ ↦ and_congr_right fun hyz ↦ ⟨by omega, fun h ↦ ?_⟩)
+  obtain hxy | hxy := eq_or_ne (G.dist x y) 0
+  · rw [hxy, Nat.zero_sub, (hG x z).dist_eq_zero_iff] at h
+    rw [(hG x y).dist_eq_zero_iff] at hxy
+    exact absurd (hxy ▸ h) hyz.ne
+  · omega
+
+end Count
 
 end SimpleGraph
