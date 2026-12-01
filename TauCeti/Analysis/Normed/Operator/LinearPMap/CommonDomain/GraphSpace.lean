@@ -5,36 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import Mathlib.Analysis.Normed.Operator.Banach
-import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
-# Cores and the graph space of the operator of a common domain
+# The graph space of the operator of a common domain
 
 Let `ι : D →L H` be injective and `A : D →L K`, and let `T` be the partial operator
 `LinearMap.domainOperator ι A hι` from `H` to `K`, with domain `range ι`, acting by `ι x ↦ A x`.
-When `T` is closed, it is determined by `D` in two ways.
-
-* **Cores.** The image under `ι` of a dense submodule `S` of `D` is a core of `T`
-  (`ContinuousLinearMap.hasCore_domainOperator_map`): `T` is the closure of its restriction to
-  `ι(S)` (`LinearPMap.HasCore`), because `x ↦ (ι x, A x)` is continuous and maps `S` onto the
-  graph of that restriction.
-* **The graph space.** If `D`, `H` and `K` are Banach spaces, `x ↦ (ι x, A x)` is an isomorphism
-  from `D` onto the graph space of `T` (`ContinuousLinearMap.domainOperatorGraphSpaceEquiv`), by
-  the open mapping theorem, so the graph norm of `T` is equivalent to the norm of `D`. Read through
-  this isomorphism, `T` as a bounded operator on its graph space (`LinearPMap.graphSnd`) is `A`
-  (`ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceEquiv`).
+If `D`, `H` and `K` are Banach spaces and `T` is closed, then `x ↦ (ι x, A x)` is an isomorphism
+from `D` onto the graph space of `T` (`ContinuousLinearMap.domainOperatorGraphSpaceEquiv`), by the
+open mapping theorem, so the graph norm of `T` is equivalent to the norm of `D`. Read through this
+isomorphism, `T` as a bounded operator on its graph space (`LinearPMap.graphSnd`) is `A`
+(`ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceEquiv`). In particular it is Fredholm
+exactly when `A` is (`ContinuousLinearMap.isFredholm_graphSnd_domainOperator_iff`), with the same
+index (`ContinuousLinearMap.index_graphSnd_domainOperator`).
 
 For a differential or pseudodifferential operator of order `m` realized in `L²` with domain a
-Sobolev space `H^m`, these say that a dense space of smooth functions is a core and that the graph
-norm is equivalent to the `H^m` norm.
+Sobolev space `H^m`, this says that the graph norm is equivalent to the `H^m` norm. That a dense
+space of smooth functions is a core is `ContinuousLinearMap.hasCore_domainOperator_map`, in
+`TauCeti.Topology.Algebra.Module.LinearPMap.CommonDomain`.
 
 ## References
 
-* T. Kato, *Perturbation Theory for Linear Operators*, Section III.5.3 (cores of closed
-  operators) and Section IV.1.1 (the graph norm of a closed operator).
+* T. Kato, *Perturbation Theory for Linear Operators*, Section IV.1.1 (the graph norm of a closed
+  operator).
 -/
 
 public section
@@ -44,42 +42,6 @@ noncomputable section
 open Function
 
 namespace ContinuousLinearMap
-
-/-! ### Cores -/
-
-section Core
-
-variable {R D H K : Type*} [CommRing R] [TopologicalSpace R] [AddCommGroup D] [Module R D]
-  [TopologicalSpace D] [AddCommGroup H] [Module R H] [TopologicalSpace H] [ContinuousAdd H]
-  [ContinuousSMul R H] [AddCommGroup K] [Module R K] [TopologicalSpace K] [ContinuousAdd K]
-  [ContinuousSMul R K] {ι : D →L[R] H} {A : D →L[R] K} {hι : Injective ι}
-
-/-- **Dense submodules give cores.** If the partial operator `LinearMap.domainOperator ι A hι`,
-with domain `range ι` and acting by `ι x ↦ A x`, is closed, then the image under `ι` of a dense
-submodule `S` of `D` is a core of it: the operator is the closure of its restriction to `ι(S)`. -/
-theorem hasCore_domainOperator_map
-    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed) {S : Submodule R D}
-    (hS : Dense (S : Set D)) :
-    (ι.toLinearMap.domainOperator A.toLinearMap hι).HasCore (S.map ι.toLinearMap) := by
-  refine (hcl.hasCore_iff_graph_subset_closure
-    ((LinearMap.domain_domainOperator ι.toLinearMap A.toLinearMap hι).symm ▸
-      LinearMap.map_le_range)).2 ?_
-  rintro ⟨_, _⟩ hp
-  obtain ⟨x, rfl, rfl⟩ := (LinearMap.mem_graph_domainOperator_iff _ _ _).1 hp
-  -- `(ι x, A x)` is a limit of the points `(ι y, A y)`, `y ∈ S`, of the graph of the restriction.
-  have hx : (ι.prod A) x ∈ closure ((ι.prod A) '' S) :=
-    mem_closure_image (ι.prod A).continuous.continuousAt (by rw [hS.closure_eq]; trivial)
-  rw [prod_apply] at hx
-  refine closure_mono ?_ hx
-  rintro _ ⟨y, hy, rfl⟩
-  rw [prod_apply]
-  have hyT := LinearMap.apply_mem_domain_domainOperator ι.toLinearMap A.toLinearMap hι y
-  refine (LinearPMap.mem_graph_iff _).2
-    ⟨⟨ι y, Submodule.mem_inf.2 ⟨Submodule.mem_map_of_mem hy, hyT⟩⟩, rfl, ?_⟩
-  exact (LinearPMap.domRestrict_apply (y := ⟨ι y, hyT⟩) rfl).trans
-    (LinearMap.domainOperator_apply_mk _ _ _ y hyT)
-
-end Core
 
 /-! ### The graph space -/
 
@@ -158,6 +120,23 @@ theorem graphFst_comp_domainOperatorGraphSpaceEquiv
       (domainOperatorGraphSpaceEquiv hcl : D →L[𝕜] _) = ι := by
   ext x
   simp
+
+variable [CompleteSpace 𝕜] in
+/-- The operator `LinearMap.domainOperator ι A hι`, as a bounded operator on its graph space, is
+Fredholm exactly when `A` is. -/
+theorem isFredholm_graphSnd_domainOperator_iff
+    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed) :
+    (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSnd.IsFredholm ↔ A.IsFredholm := by
+  rw [← isFredholm_comp_equiv (f := domainOperatorGraphSpaceEquiv hcl),
+    graphSnd_comp_domainOperatorGraphSpaceEquiv]
+
+/-- The operator `LinearMap.domainOperator ι A hι`, as a bounded operator on its graph space, has
+the index of `A`. -/
+theorem index_graphSnd_domainOperator
+    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed) :
+    (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSnd.index = A.index := by
+  rw [← index_comp_equiv _ (domainOperatorGraphSpaceEquiv hcl),
+    graphSnd_comp_domainOperatorGraphSpaceEquiv]
 
 end GraphSpace
 

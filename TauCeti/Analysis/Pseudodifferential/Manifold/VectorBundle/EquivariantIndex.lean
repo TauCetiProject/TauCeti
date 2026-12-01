@@ -216,12 +216,7 @@ theorem IsSectionClassicalElliptic.isFredholm_graphSnd_sectionChartSobolevRealiz
     (hχ := hχ) (b' := b') hP hψ hρψ hφ hχφ m
   rw [sub_self] at hext
   rw [sectionChartSobolevRealization_def] at hcl ⊢
-  have hA := hext.equiv_comp
-    (sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ)
-  rw [← ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceEquiv hcl] at hA
-  have h := hA.comp_equiv (ContinuousLinearMap.domainOperatorGraphSpaceEquiv hcl).symm
-  rwa [ContinuousLinearMap.comp_assoc, ContinuousLinearEquiv.coe_comp_coe_symm,
-    ContinuousLinearMap.comp_id] at h
+  exact (ContinuousLinearMap.isFredholm_graphSnd_domainOperator_iff hcl).2 (hext.equiv_comp _)
 
 /-- **The index of the realization.** For an elliptic classical pseudodifferential operator
 `P : Γ(E) → Γ(F)` of order `m ≥ 0` on a compact manifold, the index of the realization of `P`,
@@ -236,9 +231,7 @@ theorem IsSectionClassicalElliptic.index_graphSnd_sectionChartSobolevRealization
   have hcl := hPe.isClosed_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
     hφ hχφ hm hP
   rw [sectionChartSobolevRealization_def] at hcl ⊢
-  set e := ContinuousLinearMap.domainOperatorGraphSpaceEquiv hcl
-  rw [← ContinuousLinearMap.index_comp_equiv _ e,
-    ContinuousLinearMap.graphSnd_comp_domainOperatorGraphSpaceEquiv,
+  rw [ContinuousLinearMap.index_graphSnd_domainOperator hcl,
     ContinuousLinearMap.index_equiv_comp]
 
 /-! ### The equivariant index -/
