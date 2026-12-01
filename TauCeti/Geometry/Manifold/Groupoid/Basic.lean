@@ -55,7 +55,8 @@ From these axioms this file derives:
   (`IsLieGroupoid.isLocalDiffeomorph_source_iff_finrank_eq`), and source is a local diffeomorphism
   if and only if target is (`IsLieGroupoid.isLocalDiffeomorph_source_iff_target`);
 * composable pairs form a smooth manifold with the universal property of the fibre product
-  (`IsLieGroupoid.contMDiff_composablePairs_iff`), so composing arrows that depend smoothly on a
+  (`IsLieGroupoid.contMDiff_composablePairs_iff`, and on a set
+  `IsLieGroupoid.contMDiffOn_composablePairs_iff`), so composing arrows that depend smoothly on a
   point gives an arrow that depends smoothly on the point (`ContMDiff.totalComp`, and on a set
   `ContMDiffOn.totalComp`); conversely, composition is smooth on composable pairs as soon as it is
   the restriction of a smooth map on `Quiver.Total C × Quiver.Total C`
@@ -426,6 +427,22 @@ theorem isSubmersion_snd_composablePairs :
       (isSubmersion_source (I := I) (J := J) (C := C)) p)
     (isSubmersion_target I J C)
 
+/-- **The universal property of the composable pairs, on a set.** A map into the manifold of
+composable pairs is `C^n` on a set, for `n ≤ ∞`, exactly when both of its arrows are `C^n` functions
+of the point on that set. -/
+theorem contMDiffOn_composablePairs_iff {F G X : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace G] {K : ModelWithCorners ℝ F G} [TopologicalSpace X]
+    [ChartedSpace G X] {n : ℕ∞ω} (hn : n ≤ ∞)
+    {f : X → {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left}} {s : Set X} :
+    letI := composablePairsChartedSpace I J C
+    ContMDiffOn K 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) n f s ↔
+      ContMDiffOn K J n (fun x ↦ (f x).val.1) s ∧ ContMDiffOn K J n (fun x ↦ (f x).val.2) s := by
+  let := composablePairsChartedSpace I J C
+  have := isManifold_composablePairs I J C
+  rw [((isSmoothEmbedding_coe_composablePairs I J C).of_le hn).contMDiffOn_iff_comp,
+    contMDiffOn_prod_iff]
+  rfl
+
 /-- **The universal property of the composable pairs.** A map into the manifold of composable
 pairs is `C^n`, for `n ≤ ∞`, exactly when both of its arrows are `C^n` functions of the point. -/
 theorem contMDiff_composablePairs_iff {F G X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -437,9 +454,8 @@ theorem contMDiff_composablePairs_iff {F G X : Type*} [NormedAddCommGroup F] [No
       ContMDiff K J n (fun x ↦ (f x).val.1) ∧ ContMDiff K J n (fun x ↦ (f x).val.2) := by
   let := composablePairsChartedSpace I J C
   have := isManifold_composablePairs I J C
-  rw [((isSmoothEmbedding_coe_composablePairs I J C).of_le hn).contMDiff_iff_comp,
-    contMDiff_prod_iff]
-  rfl
+  rw [← contMDiffOn_univ, contMDiffOn_composablePairs_iff I J C hn, contMDiffOn_univ,
+    contMDiffOn_univ]
 
 /-- The smooth manifold atlas on pairs of arrows `{p : Quiver.Total C × Quiver.Total C //
 p.1.left = p.2.left}` sharing a source, constructed as the self-fibre-product of source. -/
@@ -847,12 +863,8 @@ theorem _root_.ContMDiffOn.totalComp {E H E' H' : Type*}
     (hb : ContMDiffOn K J n b s) (h : ∀ x, (a x).right = (b x).left) :
     ContMDiffOn K J n (fun x ↦ (a x).comp (b x) (h x)) s := by
   let := IsLieGroupoid.composablePairsChartedSpace I J C
-  have := IsLieGroupoid.isManifold_composablePairs I J C
-  have hp : ContMDiffOn K 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) n
-      (fun x ↦ (⟨(a x, b x), h x⟩ :
-        {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})) s :=
-    ((IsLieGroupoid.isSmoothEmbedding_coe_composablePairs I J C).of_le hn).contMDiffOn_iff_comp.2
-      (ha.prodMk hb)
+  have hp := (IsLieGroupoid.contMDiffOn_composablePairs_iff I J C hn
+    (f := fun x ↦ ⟨(a x, b x), h x⟩)).2 ⟨ha, hb⟩
   exact ((IsLieGroupoid.contMDiff_comp_composablePairs I J C).of_le hn).comp_contMDiffOn hp
 
 /-- In a Lie groupoid, composing arrows which depend `C^n` (`n ≤ ∞`) on a point gives an arrow
