@@ -38,6 +38,8 @@ inner product space `ℝ³`, as the Lie algebra of its orthogonal group does
 
 * `EuclideanSpace.volumeForm_basisFun_orientation_three`: the volume form is the triple product.
 * `TauCeti.euclideanCrossProduct`: the infinitesimal rotation `v ↦ u ⨯₃ v`, linear in `u`.
+* `TauCeti.inner_euclideanCrossProduct_map_map`: a linear map multiplies the triple product by its
+  determinant.
 * `TauCeti.euclideanSoThreeEquiv`: the hat map `ℝ³ ≃ₗ[ℝ] so(3)`.
 * `TauCeti.coe_euclideanSoThreeEquiv`: the hat map sends `u` to the infinitesimal rotation
   `TauCeti.euclideanCrossProduct u`.
@@ -78,6 +80,25 @@ noncomputable def euclideanCrossProduct :
 theorem euclideanCrossProduct_apply (u v : EuclideanSpace ℝ (Fin 3)) :
     euclideanCrossProduct u v = toLp 2 (ofLp u ⨯₃ ofLp v) :=
   (rfl)
+
+/-- **A linear map multiplies the triple product by its determinant**:
+`⟪T u × T v, T w⟫ = det T ⟪u × v, w⟫`. -/
+theorem inner_euclideanCrossProduct_map_map
+    (T : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3))
+    (u v w : EuclideanSpace ℝ (Fin 3)) :
+    ⟪euclideanCrossProduct (T u) (T v), T w⟫_ℝ =
+      LinearMap.det T * ⟪euclideanCrossProduct u v, w⟫_ℝ := by
+  -- The triple product is the determinant in the standard basis.
+  have hdet (u v w : EuclideanSpace ℝ (Fin 3)) : ⟪euclideanCrossProduct u v, w⟫_ℝ =
+      (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.det ![u, v, w] := by
+    rw [Module.Basis.det_apply, det_fin_three]
+    simp [Module.Basis.toMatrix_apply, EuclideanSpace.inner_eq_star_dotProduct, cross_apply,
+      dotProduct, Fin.sum_univ_three]
+    ring
+  have h : ![T u, T v, T w] = T ∘ ![u, v, w] := by
+    ext i
+    fin_cases i <;> rfl
+  rw [hdet, hdet, h, Module.Basis.det_comp]
 
 /-- The **hat map** of Euclidean three-space: the linear isomorphism from `ℝ³` onto the orthogonal
 Lie algebra `so(3)` of skew-adjoint endomorphisms sending the axis `u` to the infinitesimal
