@@ -31,7 +31,7 @@ The fixed points of open normal subgroups form a directed family, growing as the
 shrinks. Together with quotient-action continuity, this gives the coefficient system used in
 finite-quotient descriptions of continuous cohomology.
 
-Pairings and quotient-action continuity on discrete fixed points have both additive-submonoid
+Pairings, and quotient-action continuity on discrete fixed points, have both additive-submonoid
 and additive-subgroup forms. The subgroup forms retain the coefficient groups' additive inverses
 and match the subgroup carrier used by group cohomology. A discrete quotient also acts continuously
 on arbitrary fixed points.
