@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
 import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.Measure.PositiveDensity
@@ -60,7 +61,7 @@ That the conditions are necessary is
 `TauCeti.sectionChartSobolevPairing_apply_eq_zero_of_mem_range`, read for the real parts of the
 Hermitian metrics, for which `Q` is a formal adjoint of `P` in the sense of
 `LinearMap.IsFormalAdjoint`
-(`LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq`); so `Q` is also an
+(`LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq`); so `Q` is also an
 elliptic classical pseudodifferential operator of order `m`
 (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
 `TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_inner_eq`). For the converse, first let
@@ -98,9 +99,12 @@ This step holds for any closed subspace and pairing
 
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevExtension`: the Sobolev solutions of
   `P x = 0` are the smooth ones.
+* `TauCeti.IsSectionClassicalElliptic.exists_eq_toLp_of_forall_inner_eq_zero`: for an elliptic
+  `Q` of any real order and any formal adjoint `P` of `Q`, an element of `L²(F, μ)` orthogonal to
+  the range of `P` on smooth sections is a smooth solution of `Q v = 0`; only the metric of `E`
+  needs to be smooth.
 * `IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq_of_forall_inner_toLp_eq_zero`:
-  an element of `L²(F, μ)` orthogonal to the range of `P` on smooth sections is a smooth solution
-  of `Q v = 0`.
+  the same for an elliptic `P` and its formal adjoint `Q`, read in `H⁰(M; F)`.
 * `TauCeti.IsSectionClassicalElliptic.exists_eq_iff_forall_integral_inner_eq_zero`: `P u = f` has a
   smooth solution exactly when `f` is `L²`-orthogonal to the kernel of the formal adjoint.
 * `TauCeti.IsSectionClassicalElliptic.mem_range_sectionChartSobolevExtension_iff`: the same on the
@@ -118,6 +122,8 @@ This step holds for any closed subspace and pairing
   484–530, §6, pp. 517–519 (the cokernel of an elliptic operator as the kernel of its adjoint).
 * M. E. Taylor, *Partial Differential Equations I*, 2nd ed., Springer, 2011, Chapter 5, §11
   (solvability of elliptic equations on compact manifolds).
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985,
+  Theorem 19.2.1.
 -/
 
 public section
@@ -225,6 +231,71 @@ variable [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Me
   {t' : ι' → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
 
+include hρ hχ in
+/-- **Weak solutions of the adjoint equation are smooth, for given chart data.** The statement of
+`TauCeti.IsSectionClassicalElliptic.exists_eq_toLp_of_forall_inner_eq_zero`, proved with given
+charts, cutoffs and trivializations of `E` and `F`, the chart cutoffs adding up to `1`. -/
+private theorem
+    IsSectionClassicalElliptic.exists_eq_toLp_of_forall_inner_eq_zero_of_sum_eq_one
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    {f : LpSection ℂ W F 2 μ} (hf : ∀ u, ⟪ContMDiffSection.toLp 2 μ (P u), f⟫_ℂ = 0) :
+    ∃ v, Q v = 0 ∧ ContMDiffSection.toLp 2 μ v = f := by
+  set b := Module.finBasis ℂ V
+  set b' := Module.finBasis ℂ W
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
+  set J₀' := sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ
+  -- The extension `Q f ∈ H^{-m}(M; E)` pairs with every smooth `w` as `f` pairs with `P w`.
+  have hQf : sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q 0 (0 - m)
+      (J₀'.symm f) = 0 := by
+    refine eq_of_forall_sectionChartSobolevPairing_eq hμ hψ hρψ fun w ↦ ?_
+    rw [map_zero, ← ContinuousLinearMap.comp_apply,
+      sectionChartSobolevPairing_comp_sectionChartSobolevExtension hμ he ψ t ρ hρ b hψ hρψ he' φ t'
+        χ hχ b' hφ hχφ hE hQ hPQ, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply, innerSL_apply_apply, hf]
+  -- So `f` lies in the kernel of the extension of `Q`, which consists of smooth sections.
+  have hker : J₀'.symm f ∈ LinearMap.ker
+      (sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q 0 (0 - m)).toLinearMap :=
+    LinearMap.mem_ker.2 hQf
+  rw [hQe.ker_sectionChartSobolevExtension hQ hφ hχφ hψ hρψ 0] at hker
+  obtain ⟨v, hv, hvf⟩ := hker
+  refine ⟨v, hv, ?_⟩
+  rw [← sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace he' φ t' χ hχ b' hμ
+    hφ hχφ, hvf, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **Weak solutions of the adjoint equation are smooth.** On a compact manifold with a finite
+measure `μ` with a smooth positive density, let `E` be a bundle with a smooth Hermitian metric, `F`
+a bundle with a continuous Hermitian metric, `Q : Γ(F) → Γ(E)` an elliptic classical
+pseudodifferential operator of order `m` and `P` a formal adjoint of `Q`. A section
+`f ∈ L²(F, μ)` orthogonal to `P u` for every smooth `u`, that is a weak solution of `Q f = 0`, is
+the class of a smooth section `v` with `Q v = 0`. -/
+theorem IsSectionClassicalElliptic.exists_eq_toLp_of_forall_inner_eq_zero
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
+    {f : LpSection ℂ W F 2 μ} (hf : ∀ u, ⟪ContMDiffSection.toLp 2 μ (P u), f⟫_ℂ = 0) :
+    ∃ v, Q v = 0 ∧ ContMDiffSection.toLp 2 μ v = f := by
+  -- Chart and frame data of `E` and `F`.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := W) (V := F)
+  exact hQe.exists_eq_toLp_of_forall_inner_eq_zero_of_sum_eq_one (hρ := hρ)
+    (hχ := hχ) hμ hE hQ hPQ hψ hρψ hφ hχφ hf
+
 /-- **Weak solutions of the adjoint equation are smooth.** Let `P : Γ(E) → Γ(F)` be an elliptic
 classical pseudodifferential operator of order `m`, for any real `m`, between bundles with smooth
 Hermitian metrics on a compact manifold, with formal adjoint `Q : Γ(F) → Γ(E)` for a finite measure
@@ -247,34 +318,10 @@ theorem IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq_of_foral
   have hQ := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF hP
     hPQ
   have hQe := (isSectionClassicalElliptic_iff_of_forall_integral_inner_eq hμ hE hF hP hPQ).2 hPe
-  have hPQ' := LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq hE hF hPQ
-  -- Chart and frame data of `E` to read `Q g` in `H^{-m}(M; E)`.
-  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
-      (F := V) (V := E)
-  have he (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) (c i)
-  set t : Fin N → Trivialization V (π V E) := fun i ↦ trivializationAt V E (c i)
-  set b := Module.finBasis ℂ V
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F := hF
-  -- The extension `Q g ∈ H^{-m}(M; E)` pairs with every smooth `w` as `g` pairs with `P w`, and the
-  -- pairing of order `0` is the `L²` inner product.
-  have hg0 : sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q 0 (0 - m) g = 0 := by
-    refine eq_of_forall_sectionChartSobolevPairing_eq hμ hψ hρψ fun w ↦ ?_
-    rw [map_zero, ← ContinuousLinearMap.comp_apply,
-      sectionChartSobolevPairing_comp_of_isFormalAdjoint hμ hφ hχφ hψ hρψ hPQ'.symm
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ hφ hχφ le_rfl),
-      sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEquivLpSection hμ hφ hχφ
-        hF, hg]
-  have hker : g ∈ LinearMap.ker
-      (sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q 0 (0 - m)).toLinearMap :=
-    LinearMap.mem_ker.2 hg0
-  rw [hQe.ker_sectionChartSobolevExtension hQ hφ hχφ hψ hρψ 0] at hker
-  obtain ⟨v, hv, rfl⟩ := hker
-  exact ⟨v, hv, rfl⟩
+  obtain ⟨v, hv, hvg⟩ := hQe.exists_eq_toLp_of_forall_inner_eq_zero hμ hE hQ hPQ hg
+  refine ⟨v, hv, (sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ).injective
+    ?_⟩
+  rw [sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace, hvg]
 
 /-- **The smooth case, in `H^{m - m}(M; F)`.** A smooth section `f` that is `L²`-orthogonal to every
 smooth solution of `Q v = 0` is, read in `H^{m - m}(M; F)`, in the range of the extension
@@ -385,26 +432,6 @@ theorem IsSectionClassicalElliptic.exists_eq_iff_forall_integral_inner_eq_zero
     (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ le_rfl]
   exact hx
 
-omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- The pairing of order `r` of a smooth section `v` with its own element of `H^r(M; F)`, for the
-real parts of the Hermitian metrics, vanishes only for `v = 0`, as `μ` is positive on nonempty open
-sets. -/
-private theorem eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {r : ℝ}
-    {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hv : (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x);
-      sectionChartSobolevPairing μ he' φ t' χ hχ b' v r
-        (toSectionChartSobolevSpace he' φ t' χ hχ b' r v)) = 0) : v = 0 := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  rw [sectionChartSobolevPairing_toSectionChartSobolevSpace_eq_integral_inner hμ hφ hχφ hF,
-    ← ContMDiffSection.inner_toLp, inner_self_eq_zero,
-    ← map_zero (ContMDiffSection.toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ)] at hv
-  exact ContMDiffSection.toLp_injective 2 μ hv
-
 /-- **Solvability on the Sobolev scale.** Let `P : Γ(E) → Γ(F)` be an elliptic classical
 pseudodifferential operator of order `m` between bundles with smooth Hermitian metrics on a compact
 manifold, with formal adjoint `Q : Γ(F) → Γ(E)` for a finite measure `μ` with a smooth positive
@@ -428,7 +455,7 @@ theorem IsSectionClassicalElliptic.mem_range_sectionChartSobolevExtension_iff
         (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).toLinearMap ↔
       ∀ v, Q v = 0 → (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
         sectionChartSobolevPairing μ he' φ t' χ hχ b' v (s - m) f) = 0 := by
-  have hPQ' := LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq hE hF hPQ
+  have hPQ' := (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hE hF).2 hPQ
   refine ⟨fun ⟨x, hx⟩ v hv ↦ ?_, fun hf ↦ ?_⟩
   · let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
     let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
@@ -447,7 +474,7 @@ theorem IsSectionClassicalElliptic.mem_range_sectionChartSobolevExtension_iff
     (B := sectionChartSobolevPairingₛₗ hμ hφ hχφ hIF (s - m)) (K := LinearMap.ker Q)
     (sectionChartReading he' φ t' χ hχ b' (s - m)).denseRange_toRangeClosure
     (fun v _ hv ↦ eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero hμ
-      hF hφ hχφ (by simpa using hv))
+      hφ hχφ hF (by simpa using hv))
     (hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s).isClosed_range
     (fun g hg ↦ ?_) fun v hv ↦ by simpa using hf v hv
   obtain ⟨u, hu⟩ := (hPe.exists_eq_iff_forall_integral_inner_eq_zero hμ hE hF hP hPQ g).2
@@ -489,7 +516,7 @@ theorem IsSectionClassicalElliptic.finrank_quotient_range_sectionChartSobolevExt
     (D := toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m))
     (B := sectionChartSobolevPairingₛₗ hμ hφ hχφ hIF (s - m))
     (fun v _ hv ↦ eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero hμ
-      hF hφ hχφ (by simpa using hv))
+      hφ hχφ hF (by simpa using hv))
     fun f ↦ by
       simpa using hPe.mem_range_sectionChartSobolevExtension_iff hμ hE hF hP hPQ hψ hρψ hφ hχφ s f
 
