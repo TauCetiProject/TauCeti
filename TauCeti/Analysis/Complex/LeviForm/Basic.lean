@@ -380,6 +380,16 @@ theorem _root_.ContinuousLinearMap.abs_re_leviForm_toBilinForm_apply_self_le
   rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
   nlinarith [abs_add_le (B v v) (B (I • v) (I • v))]
 
+/-- The diagonal of the real part of the Levi form, `(B, v) ↦ re (L_B(v, v))`, is jointly continuous
+in the continuous real bilinear form `B` and the vector `v`. -/
+theorem continuous_re_leviForm_toBilinForm_apply_self :
+    Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ (z.1.toBilinForm.leviForm z.2 z.2).re := by
+  simp only [LinearMap.BilinForm.re_leviForm_apply]
+  have hvI : Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ I • z.2 :=
+    continuous_const_smul I |>.comp continuous_snd
+  exact ((continuous_fst.clm_apply continuous_snd).clm_apply continuous_snd).add
+    ((continuous_fst.clm_apply hvI).clm_apply hvI) |>.div_const 4
+
 private theorem re_leviForm_toBilinForm_apply_self_sub (B B' : V →L[ℝ] V →L[ℝ] ℝ) (v : V) :
     (B.toBilinForm.leviForm v v).re - (B'.toBilinForm.leviForm v v).re =
       ((B - B').toBilinForm.leviForm v v).re := by
@@ -421,11 +431,8 @@ theorem _root_.IsCompact.exists_pos_mul_sq_norm_le_re_leviForm [FiniteDimensiona
   have hφ : ContinuousOn φ (K ×ˢ sphere (0 : V) 1) := by
     have h₁ : ContinuousOn (fun p : X × V ↦ B p.1) (K ×ˢ sphere (0 : V) 1) :=
       hB.comp continuousOn_fst fun p hp ↦ hp.1
-    simp only [φ, LinearMap.BilinForm.re_leviForm_apply, ContinuousLinearMap.toBilinForm_apply]
-    refine ContinuousOn.div_const (ContinuousOn.add ?_ ?_) _
-    · exact (h₁.clm_apply continuousOn_snd).clm_apply continuousOn_snd
-    · exact (h₁.clm_apply (continuousOn_snd.const_smul I)).clm_apply
-        (continuousOn_snd.const_smul I)
+    exact continuous_re_leviForm_toBilinForm_apply_self.comp_continuousOn
+      (h₁.prodMk continuousOn_snd)
   -- The Levi diagonal is homogeneous of degree two, so a bound on unit vectors suffices.
   have hhom (c : ℝ) (x : X) (h : ∀ u ∈ sphere (0 : V) 1, c ≤ φ (x, u)) (v : V) :
       c * ‖v‖ ^ 2 ≤ ((B x).toBilinForm.leviForm v v).re := by
@@ -435,9 +442,8 @@ theorem _root_.IsCompact.exists_pos_mul_sq_norm_le_re_leviForm [FiniteDimensiona
     have hu : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv'.ne']
     have hsmul : φ (x, ‖v‖⁻¹ • v) = (‖v‖ ^ 2)⁻¹ * ((B x).toBilinForm.leviForm v v).re := by
-      simp only [φ, LinearMap.BilinForm.re_leviForm_apply, ContinuousLinearMap.toBilinForm_apply,
-        map_smul, smul_apply, smul_eq_mul, smul_comm I ‖v‖⁻¹]
-      ring
+      simp only [φ]
+      rw [LinearMap.BilinForm.re_leviForm_smul_smul, inv_pow]
     have := h _ hu
     rw [hsmul, inv_mul_eq_div, le_div_iff₀ (by positivity)] at this
     linarith
