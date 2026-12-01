@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
 import TauCeti.Geometry.Manifold.Morse.Boundary.UniqueExtremum
+import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
 
 /-!
 # The integral Morse boundary and trajectory signs at a unique maximum and a unique minimum
@@ -93,6 +94,41 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsAdaptedPseudoGradient
 
+/-- Given a critical point `q` of index `n - 1` whose two stable branches lie in `W^u(p)`, there
+is a pair of middle-level crossings on the two distinct trajectories from `p` to `q`. -/
+private theorem exists_slice_pair_of_mem_unstableSet (hX : IsAdaptedPseudoGradient f X)
+    {p q : M} (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (hqs : manifoldMorseIndex 𝓘(ℝ, E) f q + 1 = finrank ℝ E)
+    (hW : ∀ y ∈ hX.flow.stableSet q, y ≠ q → y ∈ hX.flow.unstableSet p) :
+    ∃ w : Fin 2 → M, (∀ i, w i ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) ∧
+      (∀ i, w i ∈ hX.morseTrajectorySlice p q) ∧ w 1 ∉ hX.flow.orbit (w 0) := by
+  have hne : p ≠ q := ne_of_apply_ne (manifoldMorseIndex 𝓘(ℝ, E) f) (by omega)
+  obtain ⟨y₁, y₂, hy₁q, hy₂q, hdisj, hWs⟩ := hX.exists_stableSet_eq_insert_union_orbit hq hqs
+  have hy₁s : y₁ ∈ hX.flow.stableSet q :=
+    hWs ▸ mem_insert_of_mem _ (Or.inl (hX.flow.mem_orbit_self y₁))
+  have hy₂s : y₂ ∈ hX.flow.stableSet q :=
+    hWs ▸ mem_insert_of_mem _ (Or.inr (hX.flow.mem_orbit_self y₂))
+  have hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := ⟨hW y₁ hy₁s hy₁q, hy₁s⟩
+  have hy₂ : y₂ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := ⟨hW y₂ hy₂s hy₂q, hy₂s⟩
+  obtain ⟨τ₁, hτ₁, -⟩ :=
+    hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hne hy₁
+  obtain ⟨τ₂, hτ₂, -⟩ :=
+    hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hne hy₂
+  set w : Fin 2 → M := ![hX.flow τ₁ y₁, hX.flow τ₂ y₂]
+  have hwmem (i : Fin 2) : w i ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := by
+    fin_cases i
+    · exact ⟨(Flow.apply_mem_unstableSet_iff _ _).2 hy₁.1,
+        (Flow.apply_mem_stableSet_iff _ _).2 hy₁.2⟩
+    · exact ⟨(Flow.apply_mem_unstableSet_iff _ _).2 hy₂.1,
+        (Flow.apply_mem_stableSet_iff _ _).2 hy₂.2⟩
+  refine ⟨w, hwmem, fun i ↦ ?_, fun hmem ↦ Set.disjoint_left.1 hdisj
+    (hX.flow.orbit_eq_iff.2 ((hX.flow.mem_orbit_iff).2 ⟨τ₁, rfl⟩) ▸ hmem)
+    ((hX.flow.mem_orbit_iff).2 ⟨τ₂, rfl⟩)⟩
+  rw [hX.mem_morseTrajectorySlice]
+  refine ⟨(hwmem i).1, (hwmem i).2, ?_⟩
+  fin_cases i <;> assumption
+
 /-- **Opposite trajectory signs from a top-index critical point.** On an orientable compact
 manifold `M` of dimension `n`, let `p` have index `n`, `q` have index `n - 1`, and suppose that
 every point of `W^s(q) - {q}` lies in `W^u(p)`. Then for any Morse charts at `p` and `q` in which
@@ -107,7 +143,7 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_unstableSet [Orientab
     (hφq : ∀ y ∈ φq.toChart.source,
       φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X y)) =
         fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
-    (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hf : IsMorse 𝓘(ℝ, E) f)
     (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)))
     (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
     (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E)
@@ -115,21 +151,8 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_unstableSet [Orientab
     (hW : ∀ y ∈ hX.flow.stableSet q, y ≠ q → y ∈ hX.flow.unstableSet p) :
     ∃ y₁ ∈ hX.morseTrajectorySlice p q, ∃ y₂ ∈ hX.morseTrajectorySlice p q,
       hX.trajectorySign φp φq op oq hpq y₁ = 1 ∧ hX.trajectorySign φp φq op oq hpq y₂ = -1 := by
-  have hne : p ≠ q := by rintro rfl; omega
-  obtain ⟨w, a, ha, hwmem, hw1, -, hslice⟩ :=
-    hMS.exists_morseTrajectorySlice_eq_image_of_add_one_eq_finrank hf φq.mfderiv_self (by omega)
-  have ha_eq (i : Fin 2) : a i = p := by
-    have haq : a i ≠ q := ne_of_apply_ne (manifoldMorseIndex 𝓘(ℝ, E) f) (by rw [(ha i).2]; omega)
-    have hwiq : w i ≠ q := fun h ↦
-      haq (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero φq.mfderiv_self (h ▸ (hwmem i).1)).symm
-    by_contra hne_ap
-    exact (Flow.disjoint_unstableSet hne_ap).le_bot
-      ⟨(hwmem i).1, hW (w i) (hwmem i).2 hwiq⟩
-  have hwmem' (i : Fin 2) : w i ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q :=
-    ha_eq i ▸ hwmem i
-  have hmem_slice (i : Fin 2) : w i ∈ hX.morseTrajectorySlice p q := by
-    rw [hslice p hne]
-    exact ⟨i, ha_eq i, rfl⟩
+  obtain ⟨w, hwmem, hmem_slice, hw1⟩ :=
+    exists_slice_pair_of_mem_unstableSet hX φq.mfderiv_self hpq (by omega) hW
   obtain ⟨oM⟩ := Orientable.nonempty_orientation (I := 𝓘(ℝ, E)) (M := M)
   obtain ⟨𝔬, hsign, -⟩ := hX.exists_morseOrientation_trajectorySign_eq hφp hφq op oq hpq
   let pc : criticalPoints 𝓘(ℝ, E) f := ⟨p, φp.mem_criticalPoints⟩
@@ -137,8 +160,8 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_unstableSet [Orientab
   have hqc : manifoldMorseIndex 𝓘(ℝ, E) f qc + 1 = finrank ℝ E := by
     simp only [qc]
     omega
-  have hmul := hMS.fundamentalSign_mul_trajectorySign_eq_neg hf 𝔬 oM (q := qc) hqc
-    (a := fun _ ↦ pc) (w := w) hwmem' hw1 (fun _ ↦ hpq)
+  have hmul := hX.fundamentalSign_mul_trajectorySign_eq_neg hf 𝔬 oM (q := qc) hqc
+    (a := fun _ ↦ pc) (w := w) hwmem hw1 (fun _ ↦ hpq)
   rw [← hsign (w 1), ← hsign (w 0)] at hmul
   have hfsign : hX.trajectorySign φp φq op oq hpq (w 1) =
       -hX.trajectorySign φp φq op oq hpq (w 0) := by
@@ -147,8 +170,12 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_unstableSet [Orientab
     · simpa [hf1] using hmul
     · rw [hf1] at hmul
       linarith
-  rcases hX.trajectorySign_eq_one_or_eq_neg_one (op := op) (oq := oq) (hpq := hpq)
-      hφp hφq hMS hf (hwmem' 0) with h₀ | h₀
+  have hC : Function.Bijective (hX.trajectoryComparison φp φq (w 0)) :=
+    hX.bijective_trajectoryComparison_of_span_mtangentConeAt_sup_eq_top hφp hφq hf hpq (hwmem 0)
+      (by rw [Submodule.eq_top_of_finrank_eq
+        ((hX.finrank_span_mtangentConeAt_unstableSet hf (hwmem 0).1).trans hp), top_sup_eq])
+  rcases hX.trajectorySign_eq_one_or_eq_neg_one_of_bijective (op := op) (oq := oq) (hpq := hpq)
+      hC with h₀ | h₀
   · exact ⟨w 0, hmem_slice 0, w 1, hmem_slice 1, h₀, hfsign.trans (by rw [h₀])⟩
   · exact ⟨w 1, hmem_slice 1, w 0, hmem_slice 0, hfsign.trans (by rw [h₀, neg_neg]), h₀⟩
 
@@ -165,7 +192,7 @@ theorem signedTrajectoryCount_eq_zero_of_mem_unstableSet [Orientable 𝓘(ℝ, E
     (hφq : ∀ y ∈ φq.toChart.source,
       φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X y)) =
         fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
-    (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hf : IsMorse 𝓘(ℝ, E) f)
     (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)))
     (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
     (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E)
@@ -175,7 +202,7 @@ theorem signedTrajectoryCount_eq_zero_of_mem_unstableSet [Orientable 𝓘(ℝ, E
   hX.signedTrajectoryCount_eq_zero_of_exists_trajectorySign
     (hX.ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet φq.mfderiv_self (by omega) hW)
     (exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_unstableSet
-      hφp hφq hMS hf op oq hp hpq hW)
+      hφp hφq hf op oq hp hpq hW)
 
 namespace IsMorseSmale
 

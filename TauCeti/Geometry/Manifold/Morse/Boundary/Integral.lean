@@ -420,8 +420,8 @@ private structure ChartOrient {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   orient : Orientation ℝ ({i // chart.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f r))
 
 /-- Given Morse charts and orientations at two critical points `p` and `q` of consecutive index,
-there exist global `MorseOrientation` data agreeing with them at `p` and `q`, so both
-`trajectorySign` and `signedTrajectoryCount` coincide with those of the global data. -/
+there exist global `MorseOrientation` data with the same trajectory signs and signed count from
+`p` to `q`. -/
 theorem exists_morseOrientation_trajectorySign_eq (hX : IsAdaptedPseudoGradient f X) {p q : M}
     {φp : MorseChart E f p} {φq : MorseChart E f q}
     (hφp : ∀ y ∈ φp.toChart.source,

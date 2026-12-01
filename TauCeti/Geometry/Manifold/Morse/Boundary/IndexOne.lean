@@ -227,18 +227,15 @@ end Sign
 
 /-- **Opposite trajectory signs into an index-zero critical point.** Let `q` have Morse index `1`,
 `m` have Morse index `0`, and suppose that every point of `W^u(q) - {q}` lies in `W^s(m)`. Then for
-any Morse charts at `q` and `m` in which `X` is linear and any orientations `oq` and `om`, the two
-trajectories from `q` to `m` carry opposite signs `+1` and `-1`. No orientability of `M` is
-needed. -/
+any Morse chart at `q` in which `X` is linear, any Morse chart at `m`, and any orientations `oq` and
+`om`, the two trajectories from `q` to `m` carry opposite signs `+1` and `-1`. No orientability of
+`M` or Morse–Smale condition is needed. -/
 theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_stableSet
     {q m : M} {φq : MorseChart E f q} {φm : MorseChart E f m}
     (hφq : ∀ y ∈ φq.toChart.source,
       φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X y)) =
         fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
-    (hφm : ∀ y ∈ φm.toChart.source,
-      φm.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φm.toChart y (X y)) =
-        fun i ↦ -(φm.weight i * φm.coord (φm.toChart y) i))
-    (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hf : IsMorse 𝓘(ℝ, E) f)
     (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
     (om : Orientation ℝ ({i // φm.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f m)))
     (hm0 : manifoldMorseIndex 𝓘(ℝ, E) f m = 0)
@@ -246,10 +243,32 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_mem_stableSet
     (hW : ∀ y ∈ hX.flow.unstableSet q, y ≠ q → y ∈ hX.flow.stableSet m) :
     ∃ y₁ ∈ hX.morseTrajectorySlice q m, ∃ y₂ ∈ hX.morseTrajectorySlice q m,
       hX.trajectorySign φq φm oq om hqm y₁ = 1 ∧ hX.trajectorySign φq φm oq om hqm y₂ = -1 := by
-  exact exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero hφq hφm hMS hf
+  refine hX.exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero
     (hX.ncard_morseTrajectorySlice_eq_two_of_mem_stableSet hf φq.mfderiv_self (by omega) hW)
     (hX.signedTrajectoryCount_eq_zero_of_mem_stableSet (φ := φq) (φq := φm) (op := oq) (oq := om)
-      (hpq := hqm) hφq hf (by omega) hW)
+      (hpq := hqm) hφq hf (by omega) hW) fun y hy ↦ ?_
+  have hne : q ≠ m := ne_of_apply_ne (manifoldMorseIndex 𝓘(ℝ, E) f) (by omega)
+  have hyu : y ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet m :=
+    ⟨(hX.mem_morseTrajectorySlice.1 hy).1, (hX.mem_morseTrajectorySlice.1 hy).2.1⟩
+  obtain ⟨T, hT⟩ := (hX.eventually_mem_linearBackwardTimes hφq hf hyu.1).exists
+  set v := Real.exp T • φq.negativeCoord (φq.toChart (hX.flow (-T) y))
+  have hd : mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φq y v) < 0 := by
+    rw [unstableFrame_exp_smul_negativeCoord hφq hf hyu.1 hT]
+    exact hX.mvfderiv_apply_lt_zero y
+      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hyu)
+  have : Subsingleton ({i // φm.weight i < 0} → ℝ) :=
+    Module.finrank_zero_iff.1 (φm.finrank_negativeWeight_fun.trans hm0)
+  have hsurj : Function.Surjective (hX.trajectoryComparison φq φm y) := fun w ↦
+    ⟨(w.1 / mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φq y v)) • v, Prod.ext
+      (by rw [map_smul, trajectoryComparison_apply, Prod.smul_fst, smul_eq_mul,
+        div_mul_cancel₀ _ hd.ne])
+      (Subsingleton.elim _ _)⟩
+  have hbij : Function.Bijective (hX.trajectoryComparison φq φm y) :=
+    ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
+      rw [Module.finrank_prod, Module.finrank_self, φq.finrank_negativeWeight_fun,
+        φm.finrank_negativeWeight_fun, hqm, add_comm])).2 hsurj, hsurj⟩
+  rcases hX.trajectorySign_eq_one_or_eq_neg_one_of_bijective (op := oq) (oq := om) (hpq := hqm)
+      hbij with h1 | h1 <;> simp [h1]
 
 namespace IsMorseSmale
 
