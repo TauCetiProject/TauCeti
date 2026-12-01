@@ -388,6 +388,12 @@ theorem numClasses_eq_card_conjClasses : d.numClasses = Nat.card (ConjClasses G)
   classical
   simpa only [Nat.card_fin] using Nat.card_congr d.equivConjClasses
 
+/-- **An automorphism moves the `i`-th class to the class numbered by the image of its
+representative.** -/
+theorem smul_classOf (σ : MulAut G) (i : Fin d.numClasses) :
+    σ • d.classOf i = d.classOf (d.index (σ (d.rep i))) := by
+  rw [classOf_index, classOf_eq_mk, MulAut.smul_conjClasses_mk]
+
 /-! ### Reindexing numbered tables -/
 
 /-- Map the entries of a numbered table with `f`, reindexing its rows by the cardinality of the

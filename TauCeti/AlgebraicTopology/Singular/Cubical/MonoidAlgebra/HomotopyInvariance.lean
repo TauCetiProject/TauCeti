@@ -33,6 +33,9 @@ sum; they are linear over the ground ring and need not be equivariant.
   quasi-isomorphism.
 * `TauCeti.isQuasiIso_restrictScalars_of_apply_eq`: the same for a morphism into a restriction of
   scalars, such as a map intertwining the actions through a map of the acting monoids.
+* `ContinuousMap.HomotopyEquiv.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq`:
+  the same on elements, for the push-forward along any homotopy equivalence: every relative cycle
+  is a relative boundary.
 
 ## References
 
@@ -214,5 +217,53 @@ theorem isQuasiIso_restrictScalars_of_apply_eq
 end Restriction
 
 end TauCeti
+
+namespace ContinuousMap.HomotopyEquiv
+
+open TauCeti
+
+universe uY
+
+variable {Y Y' : Type uY} {G : Type*} [TopologicalSpace Y] [TopologicalSpace Y'] {R : Type uY}
+  [CommRing R]
+
+/-- **Pushing chains forward along a homotopy equivalence is a quasi-isomorphism, on elements**:
+every relative cycle `(x, w)` of the push-forward along `e`, with `d x = 0` and `e x = d w`, is a
+relative boundary `(d x', e x' + d w')`. -/
+theorem exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq
+    (e : Y ≃ₕ Y') {x : cubicalChainModule Y G R} {w : cubicalChainModule Y' G R}
+    (hx : cubicalChainModuleDifferential Y G R x = 0)
+    (hw : cubicalChainModuleLinearMap (G' := G) R e.toFun x =
+      cubicalChainModuleDifferential Y' G R w) :
+    ∃ x' w', cubicalChainModuleDifferential Y G R x' = x ∧
+      cubicalChainModuleLinearMap (G' := G) R e.toFun x' +
+        cubicalChainModuleDifferential Y' G R w' = w := by
+  -- `x₁ = e⁻¹ w - K x` bounds `x`, and `r = w - e x₁` is a cycle, which is `e (e⁻¹ r)` up to the
+  -- boundary of `K' r`, for the homotopies `K` and `K'` of `e` and of its inverse.
+  have hgf := cubicalChainModuleHomotopy_spec (G := G) R e x
+  rw [hx, map_zero, add_zero, hw, ← cubicalChainModuleDifferential_linearMap] at hgf
+  set x₁ := cubicalChainModuleLinearMap (G' := G) R e.invFun w -
+    cubicalChainModuleHomotopy (G := G) R e x
+  have hx₁ : cubicalChainModuleDifferential Y G R x₁ = x := by
+    rw [map_sub, hgf, add_sub_cancel_right]
+  set r := w - cubicalChainModuleLinearMap (G' := G) R e.toFun x₁
+  have hr : cubicalChainModuleDifferential Y' G R r = 0 := by
+    rw [map_sub, cubicalChainModuleDifferential_linearMap, hx₁, ← hw, sub_self]
+  have hfg := cubicalChainModuleHomotopy_spec (G := G) R e.symm r
+  rw [hr, map_zero, add_zero] at hfg
+  refine ⟨x₁ + cubicalChainModuleLinearMap (G' := G) R e.invFun r,
+    -cubicalChainModuleHomotopy (G := G) R e.symm r, ?_, ?_⟩
+  · rw [map_add, hx₁, cubicalChainModuleDifferential_linearMap, hr, map_zero, add_zero]
+  · -- The inverse of `e.symm` is `e`, and its map is the inverse of `e`.
+    have hfg' : cubicalChainModuleLinearMap (G' := G) R e.toFun
+        (cubicalChainModuleLinearMap (G' := G) R e.invFun r) =
+          r + cubicalChainModuleDifferential Y' G R
+            (cubicalChainModuleHomotopy (G := G) R e.symm r) := hfg
+    rw [map_add, hfg', map_neg]
+    simp only [r]
+    abel
+
+end ContinuousMap.HomotopyEquiv
+
 
 end

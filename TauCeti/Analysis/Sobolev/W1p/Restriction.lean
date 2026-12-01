@@ -38,8 +38,8 @@ interior regularity arguments pass from a weak solution on `Ω` to smaller open 
 * `TauCeti.W1p.norm_restrictL_eq_of_value_ae_eq_zero_of_isClosed`: restriction preserves the norm
   of a function vanishing off a closed set `K` with `Ω ∩ K ⊆ U`.
 * `TauCeti.W1p.restrictL_self` and `TauCeti.W1p.restrictL_restrictL`: restriction is functorial.
-* `TauCeti.W1p.norm_gradient_restrictL_le`: restriction does not increase the `Lᵖ` norm of the
-  weak gradient.
+* `TauCeti.W1p.norm_value_restrictL_le` and `TauCeti.W1p.norm_gradient_restrictL_le`: restriction
+  does not increase the `Lᵖ` norms of the value and of the weak gradient.
 * `TauCeti.W1p.setIntegral_norm_gradient_rpow_eq_norm_gradient_restrictL_rpow` and
   `TauCeti.W1p.setIntegral_norm_value_rpow_eq_norm_value_restrictL_rpow`: powers of restricted `Lᵖ`
   norms as integrals over the smaller open set, for finite `p`.
@@ -286,6 +286,13 @@ theorem W1p.gradient_restrictL_ofTestFunctionₗ_ae (hU : U ≤ Omega) (φ : �
   rw [W1p.gradient_ofTestFunctionₗ]
   exact gradientTestFunctionLp_apply_ae p φ
 
+/-- Restriction does not increase the `Lᵖ` norm of the value. -/
+theorem W1p.norm_value_restrictL_le (hU : U ≤ Omega) (u : W1p mu Omega p) :
+    ‖W1p.value (W1p.restrictL hU u)‖ ≤ ‖W1p.value u‖ := by
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ae hU u)]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) (eLpNorm_mono_measure _
+    (Measure.restrict_mono_set mu (SetLike.coe_subset_coe.mpr hU)))
+
 /-- Restriction does not increase the `Lᵖ` norm of the weak gradient. -/
 theorem W1p.norm_gradient_restrictL_le (hU : U ≤ Omega) (u : W1p mu Omega p) :
     ‖W1p.gradient (W1p.restrictL hU u)‖ ≤ ‖W1p.gradient u‖ := by
@@ -320,7 +327,7 @@ theorem W1p.norm_restrictL_eq_of_value_ae_eq_zero_of_isClosed (hU : U ≤ Omega)
     exact (WithLp.ext_iff _).2 (Prod.ext (hv'.symm.trans (hv hxK)) (hg'.symm.trans (hg hxK)))
   rw [← Submodule.norm_coe, ← Submodule.norm_coe u, W1p.coe_restrictL]
   exact Lp.norm_eq_norm_of_ae_eq_restrict (SetLike.coe_subset_coe.2 hU)
-    U.isOpen.measurableSet.nullMeasurableSet (Sobolev1JetLp.coeFn_restrictL hU _) hJ
+    (Sobolev1JetLp.coeFn_restrictL hU _) hJ
 
 /-- Restricting a Sobolev function to its original domain does nothing. -/
 @[simp]

@@ -230,6 +230,12 @@ theorem isRegularPoint_iff_mvfderiv_ne_zero {g : M → 𝕜} :
     IsRegularPoint I 𝓘(𝕜) g x ↔ mvfderiv I g x ≠ 0 := by
   rw [isRegularPoint_iff_surjective_mvfderiv, ContinuousLinearMap.surjective_iff_ne_zero]
 
+/-- The manifold derivative of a scalar function does not vanish on a regular level. -/
+theorem IsRegularValue.mfderiv_ne_zero {g : M → 𝕜} {c : 𝕜} (hc : IsRegularValue I 𝓘(𝕜) g c)
+    (hx : g x = c) : mfderiv I 𝓘(𝕜) g x ≠ 0 := fun h ↦
+  isRegularPoint_iff_mvfderiv_ne_zero.1 (hc.isRegularPoint hx) (by simp only [mvfderiv, h,
+    ContinuousLinearMap.comp_zero])
+
 /-- For a map between normed spaces, a regular point is a point at which the Fréchet derivative
 is surjective. -/
 theorem isRegularPoint_iff_surjective_fderiv {f : E → E'} {x : E} :
@@ -599,5 +605,13 @@ theorem isRegularValue_transContinuousLinearEquiv_left_iff (e : E ≃L[𝕜] E')
       one_ne_zero (J := J) (f := f) (y := y)
 
 end LocalDiffeomorph
+
+/-- A value is regular for the negative of a vector-valued map exactly when its negative
+is regular for the original map. -/
+@[simp]
+theorem isRegularValue_neg_iff {g : M → E'} {c : E'} :
+    IsRegularValue I 𝓘(𝕜, E') (-g) c ↔ IsRegularValue I 𝓘(𝕜, E') g (-c) := by
+  simpa [Pi.neg_comp] using
+    (ContinuousLinearEquiv.neg 𝕜 : E' ≃L[𝕜] E').comp_isRegularValue_iff (g := g) (z := -c)
 
 end TauCeti

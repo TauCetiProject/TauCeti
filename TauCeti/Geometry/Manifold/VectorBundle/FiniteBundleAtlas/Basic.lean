@@ -376,6 +376,31 @@ theorem isCompact_chart_image_of_isClosed {i : Fin A.n} {L : Set M} (hL : IsClos
     (hLi.trans subset_closure)).image_of_continuousOn
       ((A.chart i).continuousOn.mono (hLi.trans (A.dom_subset_chart_source i)))
 
+/-- The points of the closure of the domain of chart `i` that chart `i` reads in a closed set `K`
+form a closed set. -/
+theorem isClosed_closure_dom_inter_preimage (i : Fin A.n) {K : Set E} (hK : IsClosed K) :
+    IsClosed (closure (A.dom i) ∩ A.chart i ⁻¹' K) :=
+  ((A.chart i).continuousOn.mono (A.closure_dom_subset_source i)).preimage_isClosed_of_isClosed
+    isClosed_closure hK
+
+/-- For `K` inside the image of chart `i`, the points of the closure of the domain read in `K` lie
+in the domain itself, since the chart is injective on its source. -/
+theorem closure_dom_inter_preimage_subset_dom {i : Fin A.n} {K : Set E}
+    (hKi : K ⊆ A.image i) : closure (A.dom i) ∩ A.chart i ⁻¹' K ⊆ A.dom i := by
+  rintro x ⟨hx, hxK⟩
+  obtain ⟨x', hx', hxx'⟩ := A.mem_image.1 (hKi hxK)
+  rwa [← (A.chart i).injOn (A.dom_subset_chart_source i hx') (A.closure_dom_subset_source i hx)
+    hxx']
+
+/-- The inverse chart takes the points of `K ⊆ A.image i` to points of the closure of the domain
+read in `K`. -/
+theorem symm_mem_closure_dom_inter_preimage {i : Fin A.n} {K : Set E}
+    (hKi : K ⊆ A.image i) {y : E} (hy : y ∈ K) :
+    (A.chart i).symm y ∈ closure (A.dom i) ∩ A.chart i ⁻¹' K := by
+  obtain ⟨x, hx, rfl⟩ := A.mem_image.1 (hKi hy)
+  rw [mem_inter_iff, mem_preimage, (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
+  exact ⟨subset_closure hx, hy⟩
+
 /-- The image of chart `i` lies in the image of the closure of the chart domain. -/
 theorem image_subset_chart_image_closure_dom (i : Fin A.n) :
     (A.image i : Set E) ⊆ A.chart i '' closure (A.dom i) := fun _ hy ↦
@@ -471,13 +496,29 @@ theorem transition_ofBaseSet (i i' : Fin A.n) :
   funext y
   rfl
 
-/-- The charts of `A.ofBaseSet h`, taken back as an atlas of the original bundle, are `A`. -/
+/-- The charts of `A` taken as an atlas of the same bundle are `A`. -/
 @[simp]
-theorem ofBaseSet_ofBaseSet
-    (h' : ∀ i, closure ((A.ofBaseSet h).dom i) ⊆
-      (trivializationAt F V ((A.ofBaseSet h).center i)).baseSet) :
-    (A.ofBaseSet h).ofBaseSet h' = A :=
+theorem ofBaseSet_self
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F V (A.center i)).baseSet) :
+    A.ofBaseSet h = A :=
   (rfl)
+
+/-- The charts of `A.ofBaseSet h`, taken as an atlas of a third bundle `V''`, are the charts of
+`A` taken as an atlas of `V''`. -/
+@[simp]
+theorem ofBaseSet_ofBaseSet {F'' : Type*} [TopologicalSpace F''] {V'' : M → Type*}
+    [TopologicalSpace (TotalSpace F'' V'')] [∀ x, TopologicalSpace (V'' x)] [FiberBundle F'' V'']
+    (h' : ∀ i, closure ((A.ofBaseSet h).dom i) ⊆
+      (trivializationAt F'' V'' ((A.ofBaseSet h).center i)).baseSet) :
+    (A.ofBaseSet h).ofBaseSet h' = A.ofBaseSet h' :=
+  (rfl)
+
+variable (A) in
+/-- The chart domains of a finite bundle atlas lie in the base sets of the trivial bundle with any
+fibre, so its charts are also an atlas of that bundle (`TauCeti.FiniteBundleAtlas.ofBaseSet`). -/
+theorem closure_dom_subset_baseSet_trivial (G : Type*) [TopologicalSpace G] (i : Fin A.n) :
+    closure (A.dom i) ⊆ (trivializationAt G (Bundle.Trivial M G) (A.center i)).baseSet := by
+  simp [Bundle.Trivial.fiberBundle_trivializationAt']
 
 end OfBaseSet
 
@@ -768,6 +809,30 @@ end FiniteBundleAtlas
 
 end Coordinates
 
+section ScalarLinear
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type u} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+
+namespace FiniteBundleAtlas
+
+variable (A : FiniteBundleAtlas E M F V)
+
+/-- The trivializations of a `𝕜`-vector bundle are `𝕜`-linear: on the image of chart `i`, the
+reading of `c • s` is `c` times the reading of `s`, for every scalar `c : 𝕜`. -/
+theorem coord_smul (i : Fin A.n) (c : 𝕜) (s : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
+    A.coord i (c • s) y = c • A.coord i s y := by
+  have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
+  rw [coord_def, coord_def, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := 𝕜) h,
+    ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := 𝕜) h, Pi.smul_apply, map_smul]
+
+end FiniteBundleAtlas
+
+end ScalarLinear
+
 section Linear
 
 variable {E : Type u} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
@@ -792,12 +857,8 @@ theorem coord_fun_smul (i : Fin A.n) (φ : M → ℝ) (s : ∀ x, V x) {y : E} (
   have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
   simp only [coord, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h, map_smul]
 
-theorem coord_smul (i : Fin A.n) (c : ℝ) (s : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
-    A.coord i (c • s) y = c • A.coord i s y :=
-  A.coord_fun_smul i (fun _ ↦ c) s hy
-
 theorem coord_zero (i : Fin A.n) {y : E} (hy : y ∈ A.image i) : A.coord i (0 : ∀ x, V x) y = 0 := by
-  simpa using A.coord_smul i 0 0 hy
+  simpa using A.coord_smul i (0 : ℝ) 0 hy
 
 /-- At a point of the base set of bundle chart `i`, a section is recovered from its reading in
 chart `i` by the inverse of the trivialization. -/
@@ -805,6 +866,29 @@ theorem symmL_coord {i : Fin A.n} {y : E} (hb : (A.chart i).symm y ∈ (A.triv i
     (s : ∀ x, V x) :
     (A.triv i).symmL ℝ ((A.chart i).symm y) (A.coord i s y) = s ((A.chart i).symm y) := by
   rw [coord_def, Trivialization.symmL_apply _ hb, Trivialization.symm_apply_apply_mk _ hb]
+
+/-- At a point of the chart source and the base set of bundle chart `i`, a section is recovered
+from its reading at the chart point by the inverse of the trivialization. -/
+theorem symmL_coord_chart {i : Fin A.n} {x : M} (hx : x ∈ (A.chart i).source)
+    (hb : x ∈ (A.triv i).baseSet) (s : ∀ x, V x) :
+    (A.triv i).symmL ℝ x (A.coord i s (A.chart i x)) = s x := by
+  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx
+  have h := A.symmL_coord (i := i) (hxy.symm ▸ hb) s
+  rwa [hxy] at h
+
+/-- At the points read from the base set of bundle chart `i`, the reading of a section is the
+trivialization at the point applied to its value. -/
+theorem coord_eq_continuousLinearMapAt {i : Fin A.n} {y : E}
+    (hb : (A.chart i).symm y ∈ (A.triv i).baseSet) (s : ∀ x, V x) :
+    A.coord i s y = (A.triv i).continuousLinearMapAt ℝ ((A.chart i).symm y)
+      (s ((A.chart i).symm y)) := by
+  rw [coord_def, (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) hb]
+
+/-- At the points read from the base set of bundle chart `i`, the section given by a constant
+vector in the trivialization reads as that vector. -/
+theorem coord_symmL {i : Fin A.n} {y : E} (hb : (A.chart i).symm y ∈ (A.triv i).baseSet)
+    (v : F) : A.coord i (fun x ↦ (A.triv i).symmL ℝ x v) y = v := by
+  rw [coord_def, Trivialization.symmL_apply _ hb, Trivialization.apply_mk_symm _ hb]
 
 /-- At a point over the domain of chart `i` of `A` and the base set of bundle chart `i'` of another
 atlas `A'`, the reading of a section in chart `i'` of `A'` is the coordinate change of the bundle

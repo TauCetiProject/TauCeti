@@ -14,19 +14,25 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Matrix.Trace.Rank
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 
 /-!
 # Derivative of a matrix resolvent
 
-For Hermitian `A` and `B`, differentiating the resolvent of `A + t • B` along a real parameter
-gives `-R * B * R`, where `R = (A + t • B - z • 1)⁻¹` and `z` is nonreal.
+For a matrix family `A` differentiable at `x`, the Fréchet derivative of the resolvent is
+`v ↦ -R * A' v * R`, where `R = (A x - z • 1)⁻¹` and the shifted matrix is invertible at
+`x`. For Hermitian `A` and `B`, the resolvent of `A + t • B` at a nonreal shift has
+derivative `-R * B * R` along the real parameter `t`.
 
 ## Main results
 
+* `HasFDerivAt.matrix_inv_sub_smul_one` gives the Fréchet derivative at an invertible shift.
+* `HasFDerivAt.matrix_inv_sub_smul_one_apply` gives the corresponding entrywise derivative.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_sub_smul_one` gives the matrix derivative.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_sub_smul_one_apply` gives the entrywise derivative.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_single_sub_smul_one_apply` specializes to a
   diagonal matrix unit: the derivative of entry `(i,j)` is `-R i k * R k j`.
+* `ContDiff.matrix_inv_sub_smul_one` gives smoothness for families at invertible shifts.
 * `Matrix.IsHermitian.iteratedDeriv_inv_add_smul_sub_smul_one` gives the derivative of every
   order: `R⁽ᵏ⁾ = (-1)ᵏ k! R (B R)ᵏ`.
 * `Matrix.IsHermitian.norm_iteratedDeriv_inv_add_smul_sub_smul_one_le` bounds it uniformly by
@@ -49,6 +55,34 @@ open scoped Matrix.Norms.L2Operator ContDiff Nat
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
+/-- The Fréchet derivative of the resolvent of a matrix family is `v ↦ -R * A' v * R`,
+where `R = (A x - z • 1)⁻¹`. The shifted matrix need only be invertible at `x`. -/
+theorem HasFDerivAt.matrix_inv_sub_smul_one {𝕜 K n E : Type*} [RCLike K]
+    [Fintype n] [DecidableEq n] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAlgebra 𝕜 (Matrix n n K)] {A : E → Matrix n n K}
+    {A' : E →L[𝕜] Matrix n n K} {x : E} {z : K} (hA : HasFDerivAt A A' x)
+    (hz : IsUnit (A x - z • 1)) :
+    HasFDerivAt (fun y ↦ (A y - z • 1)⁻¹)
+      (-(ContinuousLinearMap.mulLeftRight 𝕜 _ (A x - z • 1)⁻¹ (A x - z • 1)⁻¹ ∘L A')) x := by
+  simpa only [Matrix.nonsing_inv_eq_ringInverse] using (hA.sub_const (z • 1)).ringInverse hz
+
+/-- The real Fréchet derivative of an entry of a matrix resolvent at an invertible shifted
+matrix is the corresponding entry of the matrix derivative. -/
+theorem HasFDerivAt.matrix_inv_sub_smul_one_apply {K n E : Type*} [RCLike K]
+    [Fintype n] [DecidableEq n] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {A : E → Matrix n n K} {A' : E →L[ℝ] Matrix n n K} {x : E} {z : K}
+    (hA : HasFDerivAt A A' x) (hz : IsUnit (A x - z • 1)) (i j : n) :
+    HasFDerivAt (fun y ↦ (A y - z • 1)⁻¹ i j)
+      ((Matrix.entryLinearMap ℝ K i j).toContinuousLinearMap ∘L
+        (-(ContinuousLinearMap.mulLeftRight ℝ _ (A x - z • 1)⁻¹ (A x - z • 1)⁻¹ ∘L A'))) x := by
+  let e := (Matrix.entryLinearMap ℝ K i j).toContinuousLinearMap
+  have heq : (fun y ↦ (A y - z • 1)⁻¹ i j) = e ∘ (fun y ↦ (A y - z • 1)⁻¹) := by
+    funext y
+    simp only [Function.comp_apply, e, LinearMap.coe_toContinuousLinearMap',
+      Matrix.entryLinearMap_apply]
+  rw [heq]
+  exact e.hasFDerivAt.comp x (hA.matrix_inv_sub_smul_one hz)
+
 namespace Matrix
 
 /-- The matrix resolvent is smooth near any matrix where its shifted value is invertible. -/
@@ -57,6 +91,23 @@ theorem contDiffAt_inv_sub_smul_one {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [
     ContDiffAt 𝕜 k (fun M : Matrix n n 𝕜 ↦ (M - z • 1)⁻¹) A := by
   have hd : ContDiffAt 𝕜 k (fun M : Matrix n n 𝕜 ↦ M - z • 1) A := by fun_prop
   simpa only [Matrix.nonsing_inv_eq_ringInverse] using hd.inverse h
+
+end Matrix
+
+/-- The resolvent of a smooth matrix family is smooth if every shifted matrix is invertible.
+This applies to Hermitian families at a nonreal parameter. -/
+theorem ContDiff.matrix_inv_sub_smul_one {𝕜 K n E : Type*} [RCLike K]
+    [Fintype n] [DecidableEq n] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAlgebra 𝕜 (Matrix n n K)] {k : ℕ∞ω}
+    {A : E → Matrix n n K} (hA : ContDiff 𝕜 k A) {z : K}
+    (hz : ∀ x, IsUnit (A x - z • 1)) :
+    ContDiff 𝕜 k (fun x ↦ (A x - z • 1)⁻¹) := by
+  rw [contDiff_iff_contDiffAt]
+  intro x
+  simpa only [Matrix.nonsing_inv_eq_ringInverse] using
+    (hA.sub contDiff_const).contDiffAt.inverse (hz x)
+
+namespace Matrix
 
 /-- Every positive-order derivative of the inverse of an affine matrix pencil has rank at most
 that of the perturbation. Invertibility is needed only at the evaluation point. -/
@@ -111,13 +162,10 @@ theorem hasDerivAt_inv_add_smul_sub_smul_one_apply (t : ℝ) {z : ℂ} (hz : z.i
 finite or infinite order, whenever the spectral parameter is nonreal. -/
 theorem contDiff_inv_add_smul_sub_smul_one {z : ℂ} (hz : z.im ≠ 0) (k : ℕ∞ω) :
     ContDiff ℝ k (fun t : ℝ ↦ (A + t • B - z • 1)⁻¹) := by
-  rw [contDiff_iff_contDiffAt]
+  refine ContDiff.matrix_inv_sub_smul_one (A := fun t : ℝ ↦ A + t • B) (by fun_prop) ?_
   intro t
   have h : (A + t • B).IsHermitian := hA.add (hB.smul (by simp [IsSelfAdjoint]))
-  have hd : ContDiffAt ℝ k (fun s : ℝ ↦ A + s • B) t := by fun_prop
-  simpa only [Function.comp_def] using
-    ((Matrix.contDiffAt_inv_sub_smul_one
-      (h.isUnit_sub_smul_one_of_im_ne_zero hz) k).restrict_scalars ℝ).comp t hd
+  exact h.isUnit_sub_smul_one_of_im_ne_zero hz
 
 /-- All real derivatives of a Hermitian resolvent along a Hermitian perturbation, in their
 noncommutative order. No commutation of `A` and `B` is assumed. -/
