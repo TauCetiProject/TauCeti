@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Distributions.GeneralizedPareto.Basic
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.HasLaw
 
 /-!
 # Cumulative distribution functions of generalized Pareto laws
@@ -20,7 +19,7 @@ when `ξ < 0`. At zero shape it is the exponential cdf.
 The proofs use the increasing exponential-variable transformation. Its cdf identity at a
 transformed point also gives a direct way to compute probabilities without choosing a shape
 branch. The corresponding `ProbabilityTheory.HasLaw` theorem gives the threshold probability of
-every random variable with this law.
+every random variable with a positive-scale generalized Pareto law.
 
 ## References
 
