@@ -14,6 +14,8 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Matrix.PosDef
 -- Private: `ContinuousLinearMap.dual_finrank_eq` is used only inside proofs.
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+-- Private: `TauCeti.ModuleTopology.t2Space` is used only inside a proof.
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -74,6 +76,8 @@ use.
 * `TauCeti.isInvertible_toContinuousBilinearMap_iff_separatingLeft`:
   contraction with a bilinear form is invertible exactly when it is left-separating in
   finite dimensions, identifying covectors with vectors for local contraction equations.
+* `LinearMap.SeparatingLeft.isClosedEmbedding`: in finite dimensions, a left-separating form is a
+  closed embedding into the algebraic dual with its module topology.
 * `ContinuousLinearMap.isInvertible_iff_separatingLeft` and
   `ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm`: in finite dimensions, a map
   into the dual is invertible exactly when its bilinear form is left-separating, respectively
@@ -248,6 +252,18 @@ theorem isInvertible_toContinuousBilinearMap_iff_separatingLeft
     b.toContinuousBilinearMap.IsInvertible ↔ b.SeparatingLeft := by
   rw [ContinuousLinearMap.isInvertible_iff_separatingLeft,
     LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap]
+
+/-- **A left-separating form is a closed embedding into the dual.** For a form `B` with trivial
+left radical on a finite-dimensional Hausdorff topological vector space over a complete field, the
+covector map `E → Dual 𝕜 E`, `v ↦ B v`, is a closed embedding for the module topology on the
+algebraic dual: it is an injective linear map out of a finite-dimensional space. Composing with
+the inclusion of a subspace, which is closed, gives the same for the restriction to a subspace. -/
+theorem _root_.LinearMap.SeparatingLeft.isClosedEmbedding [TopologicalSpace (Module.Dual 𝕜 E)]
+    [IsModuleTopology 𝕜 (Module.Dual 𝕜 E)] {B : LinearMap.BilinForm 𝕜 E}
+    (hsep : B.SeparatingLeft) : Topology.IsClosedEmbedding B :=
+  have := IsModuleTopology.isTopologicalAddGroup 𝕜 (Module.Dual 𝕜 E)
+  have := ModuleTopology.t2Space (Module.finBasis 𝕜 (Module.Dual 𝕜 E))
+  LinearMap.isClosedEmbedding_of_injective (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
 
 end FiniteDimensional
 

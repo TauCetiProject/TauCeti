@@ -176,8 +176,9 @@ theorem isCompact_closedChamber_inter_preimage_range [TopologicalSpace M] [Compa
     [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] {ι : Type*} (α : ι → Dual ℝ t) (X : t)
     (hsep : B.SeparatingLeft) {μ : M → Dual ℝ (GroupLieAlgebra I G)} (hμ : Continuous μ) :
     IsCompact (closedChamber α X ∩ (fun p : t ↦ B p) ⁻¹' range μ) :=
-  ((hsep.isClosedEmbedding_comp_subtype t).isCompact_preimage (isCompact_range hμ)).inter_left
-    (isClosed_closedChamber α X)
+  (t.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isCompact_preimage
+    (hsep.isClosedEmbedding.isCompact_preimage (isCompact_range hμ))).inter_left
+      (isClosed_closedChamber α X)
 
 end TauCeti
 

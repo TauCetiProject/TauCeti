@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Weyl.OrbitSpace
 public import TauCeti.Geometry.Convex.Cone.ClosedChamber
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Algebra.Field.ULift
-import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Closed Weyl chambers parametrize coadjoint orbits
@@ -56,8 +56,8 @@ this gives:
 * **The chamber quotient homeomorphism.** `p ↦ G · B p` is a homeomorphism from `C_X` onto the
   coadjoint orbit space `𝔤* / Ad* G` (`chamberCoadjointOrbitHomeomorph`). It is a continuous
   bijection, and it is proper: `p ↦ B p` is an injective linear map out of the finite-dimensional
-  space `t`, hence a closed embedding (`LinearMap.SeparatingLeft.isClosedEmbedding_comp_subtype`),
-  and the orbit map of the compact group `G` is proper
+  space `t`, hence a closed embedding (`LinearMap.SeparatingLeft.isClosedEmbedding`), and the orbit
+  map of the compact group `G` is proper
   (`Representation.isProperMap_orbitRel_mk`).
 
 The chamber depends on `X` only through the signs of the roots at `X`, that is, through the open
@@ -68,10 +68,7 @@ compact connected Lie group.
 
 ## Main results
 
-All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the first:
-
-* `LinearMap.SeparatingLeft.isClosedEmbedding_comp_subtype`: for a form with trivial left radical,
-  the covector map `t → 𝔤*` of a subspace is a closed embedding.
+All in the namespace `TauCeti.IsRootPlaneDecomposition`:
 
 * `existsUnique_mem_range_weylOrbitPoint_and_mem_closedChamber`: every Weyl orbit in `t` meets the
   closed chamber of a regular element in exactly one point.
@@ -104,20 +101,6 @@ universe u
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   isClosed_stabilizer_coadjointRepresentation
-
-/-- **The covector map of a subspace is a closed embedding.** For a form `B` with trivial left
-radical on a finite-dimensional real topological vector space `V` and a subspace `t`, the covector
-map `t → V*`, `p ↦ B p`, is a closed embedding for the module topology on `V*`: it is an injective
-linear map out of a finite-dimensional space. -/
-theorem LinearMap.SeparatingLeft.isClosedEmbedding_comp_subtype {V : Type*} [AddCommGroup V]
-    [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
-    [FiniteDimensional ℝ V] [TopologicalSpace (Dual ℝ V)] [IsModuleTopology ℝ (Dual ℝ V)]
-    {B : LinearMap.BilinForm ℝ V} (hsep : B.SeparatingLeft) (t : Submodule ℝ V) :
-    IsClosedEmbedding (B ∘ₗ t.subtype) :=
-  have := IsModuleTopology.isTopologicalAddGroup ℝ (Dual ℝ V)
-  have := ModuleTopology.t2Space (Module.finBasis ℝ (Dual ℝ V))
-  LinearMap.isClosedEmbedding_of_injective <| LinearMap.ker_eq_bot.mpr fun _ _ hpq ↦
-    Subtype.ext <| LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep) hpq
 
 namespace TauCeti.IsRootPlaneDecomposition
 
@@ -239,9 +222,10 @@ def chamberCoadjointOrbitHomeomorph
     closedChamber α X ≃ₜ Quotient (coadjointRepresentation ℝ I G).orbitRel :=
   have hp : IsProperMap fun p : closedChamber α X ↦
       Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (B p) :=
-    ((Representation.isProperMap_orbitRel_mk _ continuous_coadjointRepresentation_apply).comp
-      (hsep.isClosedEmbedding_comp_subtype t).isProperMap).comp
-        (isClosed_closedChamber α X).isClosedEmbedding_subtypeVal.isProperMap
+    (((Representation.isProperMap_orbitRel_mk _ continuous_coadjointRepresentation_apply).comp
+      hsep.isClosedEmbedding.isProperMap).comp
+        t.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isProperMap).comp
+          (isClosed_closedChamber α X).isClosedEmbedding_subtypeVal.isProperMap
   have hbij : Bijective fun p : closedChamber α X ↦
       Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (B p) := by
     refine ⟨fun p q hpq ↦ Subtype.ext ?_, fun y ↦ ?_⟩
