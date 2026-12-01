@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
 # Solvability of elliptic equations between vector bundles on a compact manifold
@@ -59,9 +57,8 @@ extensions are the smooth kernels
 
 So both inequalities are equalities. Then `Ψ` induces a surjection from the cokernel of `P` onto
 `ℂᵈ` between spaces of the same dimension, which is injective: the range of `P` is the kernel of
-`Ψ`. In the smooth case a solution `u ∈ H^m(M; E)` lies in every `H^a(M; E)` by elliptic regularity
-(`TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`), hence is a smooth
-section (`TauCeti.mem_range_toSectionChartSobolevSpace_iff`).
+`Ψ`. In the smooth case a solution `u ∈ H^m(M; E)` is a smooth section by elliptic regularity
+(`TauCeti.IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq`).
 
 ## Main results
 
@@ -180,9 +177,6 @@ private theorem bijective_compatibilityCLM_toSectionChartSobolevSpace {d : Type*
   have := Fintype.ofFinite d
   have : FiniteDimensional ℂ (LinearMap.ker Q) := c.finiteDimensional_of_finite
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have : IsContinuousRiemannianBundle W F :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
   have hinj : Function.Injective ((compatibilityCLM μ (he' := he') (φ := φ) (t' := t') (hχ := hχ)
       (b' := b') c r).toLinearMap ∘ₗ toSectionChartSobolevSpace he' φ t' χ hχ b' r ∘ₗ
         (LinearMap.ker Q).subtype) := by
@@ -192,16 +186,8 @@ private theorem bijective_compatibilityCLM_toSectionChartSobolevSpace {d : Type*
     -- `v` is orthogonal to the kernel of `Q`, in particular to itself.
     have h := (compatibilityCLM_eq_zero_iff hμ hF hφ hχφ c).1 hv _ v.property
     rw [sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hφ hχφ] at h
-    have hv0 : (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) = 0 := by
-      have hc := (ContMDiffSection.isClosed_tsupport
-        (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)).isCompact
-      refine ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ) hc ?_
-      have h' := congrArg Complex.re h
-      rw [← RCLike.re_to_complex, ← integral_re
-        (ContMDiffSection.integrable_complexInnerSection (μ := μ) (Or.inl hc))] at h'
-      simpa [ContMDiffSection.complexInnerSection_apply, extendRCLike_innerₗ_apply,
-        ← Complex.ofReal_pow] using h'
-    exact Subtype.ext hv0
+    exact Subtype.ext (ContMDiffSection.eq_zero_of_integral_complexInnerSection_self_eq_zero
+      (ContMDiffSection.isClosed_tsupport _).isCompact h)
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by simp [Module.finrank_eq_card_basis c])).1 hinj⟩
 
@@ -267,12 +253,12 @@ private theorem finrank_ker_le_finrank_quotient_range
     hφ hχφ (Module.finBasis ℂ (LinearMap.ker Q))
     (range_le_ker_compatibilityCLM hμ hF hPQ hψ hρψ hφ hχφ _ hL))
 
-/-- **The cokernel of an elliptic operator between bundles is the kernel of its formal adjoint.**
-On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator
-of order `m` with a formal adjoint `Q` for a measure `μ` with a smooth positive density and fibre
-inner products invariant under multiplication by `i`. For every real `s`, the cokernel of the
-extension `P : H^s(M; E) → H^{s - m}(M; F)` has the dimension of the space of smooth solutions of
-`Q v = 0`. -/
+/-- **The cokernel of an elliptic operator between bundles has the dimension of the kernel of its
+formal adjoint.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical
+pseudodifferential operator of order `m` with a formal adjoint `Q` for a measure `μ` with a smooth
+positive density and fibre inner products invariant under multiplication by `i`. For every real
+`s`, the cokernel of the extension `P : H^s(M; E) → H^{s - m}(M; F)` has the dimension of the
+space of smooth solutions of `Q v = 0`. -/
 theorem IsSectionClassicalElliptic.finrank_quotient_range_sectionChartSobolevExtension
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
@@ -416,23 +402,15 @@ theorem IsSectionClassicalElliptic.exists_eq_iff_forall_integral_complexInnerSec
   set t' : Fin N' → Trivialization W (π W F) := fun j ↦ trivializationAt W F (c' j)
   set b := Module.finBasis ℂ V
   set b' := Module.finBasis ℂ W
-  have hT := sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he := he)
-    (he' := he') (φ := φ) (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ
-    (le_refl (m - m))
   -- A solution `x ∈ H^m(M; E)` of `P x = f`.
-  obtain ⟨x, hx⟩ := (hPe.mem_range_sectionChartSobolevExtension_iff (t := t) (hρ := hρ) (b := b) hμ
-    hE hF hP hPQ hψ hρψ hφ hχφ m (toSectionChartSobolevSpace he' φ t' χ hχ b' (m - m) f)).2
-      fun v hv ↦ by
+  obtain ⟨x, hx⟩ := (hPe.mem_range_sectionChartSobolevExtension_iff (he := he) (t := t) (hρ := hρ)
+    (b := b) hμ hE hF hP hPQ hψ hρψ hφ hχφ m
+      (toSectionChartSobolevSpace he' φ t' χ hχ b' (m - m) f)).2 fun v hv ↦ by
       rw [sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hφ hχφ]
       exact hf v hv
   rw [ContinuousLinearMap.coe_coe] at hx
-  -- By elliptic regularity `x` lies in every `H^a(M; E)`, so it is smooth.
-  obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a ha ↦
-    hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ ha
-      (y := toSectionChartSobolevSpace he' φ t' χ hχ b' (a - m) f)
-      (by rw [LinearMap.rangeClosureMap_toRangeClosure]; exact hx)
-  refine ⟨u, toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ (m - m) ?_⟩
-  rw [← hT]
-  exact hx
+  -- By elliptic regularity `x` is a smooth solution.
+  obtain ⟨u, -, hu⟩ := hPe.exists_toSectionChartSobolevSpace_eq hP hψ hρψ hφ hχφ hx
+  exact ⟨u, hu⟩
 
 end TauCeti

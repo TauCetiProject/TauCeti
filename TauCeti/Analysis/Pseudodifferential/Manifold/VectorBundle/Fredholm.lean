@@ -53,10 +53,11 @@ Sobolev scale: if `x ∈ H^s(M; E)` and `P x ∈ H^{u - m}(M; F)`, then `x = Q (
 `H^u(M; E)` (`TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`). The
 inclusions `H^u ⊆ H^s` are injective with dense range and intertwine the two extensions of `P`, so
 the abstract comparison `ContinuousLinearMap.IsFredholm.index_eq_of_regularity` applies: the
-inclusion identifies the kernels, the ranges correspond, and the index does not depend on `s`. An
-element of the kernel lies in every `H^u(M; E)`, so it is a smooth section
-(`TauCeti.mem_range_toSectionChartSobolevSpace_iff`): the kernel of
-`P : H^s(M; E) → H^{s - m}(M; F)` is the space of smooth solutions of `P u = 0`
+inclusion identifies the kernels, the ranges correspond, and the index does not depend on `s`. A
+solution `x ∈ H^s(M; E)` of `P x = f` for a smooth section `f` lies in every `H^u(M; E)`, so it is
+a smooth section (`TauCeti.mem_range_toSectionChartSobolevSpace_iff`,
+`TauCeti.IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq`); in particular the
+kernel of `P : H^s(M; E) → H^{s - m}(M; F)` is the space of smooth solutions of `P u = 0`
 (`TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevExtension`).
 
 **Independence of the chart and frame data.** The Sobolev spaces of two families of data are
@@ -76,6 +77,8 @@ to the other, so the index does not depend on the data either.
   the elliptic estimate `‖x‖_{H^s} ≤ C (‖P x‖_{H^{s - m}} + ‖x‖_{H^r})` for `r ≤ s`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`: elliptic regularity,
   if `x ∈ H^s(M; E)` and `P x ∈ H^{u - m}(M; F)` for `s ≤ u`, then `x ∈ H^u(M; E)`.
+* `TauCeti.IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq`: if `x ∈ H^s(M; E)`
+  and `P x` is a smooth section `f`, then `x` is a smooth solution of `P u = f`.
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevExtension`: the kernel of
   `P : H^s(M; E) → H^{s - m}(M; F)` consists of the smooth solutions of `P u = 0`.
 * `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`: the smooth solutions of `P u = 0`
@@ -299,6 +302,30 @@ theorem IsSectionClassicalElliptic.map_ker_sectionChartSobolevExtension [Compact
     (sectionChartSobolevInclusion_injective he' φ t' χ hχ b' _)
     fun _ _ h ↦ hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ hsu h
 
+/-- **Sobolev solutions of `P u = f` are smooth for smooth `f`.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`. If
+`x ∈ H^s(M; E)` and `P x` is a smooth section `f` of `F`, then `x` is a smooth section `u` of `E`
+with `P u = f`. -/
+theorem IsSectionClassicalElliptic.exists_toSectionChartSobolevSpace_eq [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {s : ℝ}
+    {x : sectionChartSobolevSpace he ψ t ρ hρ b s} {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hx : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) x =
+      toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m) f) :
+    ∃ u, toSectionChartSobolevSpace he ψ t ρ hρ b s u = x ∧ P u = f := by
+  have hT := sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he' := he') (φ := φ)
+    (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ (le_refl (s - m))
+  -- `P x = f` lies in every `H^{a - m}(M; F)`, so `x` lies in every `H^a(M; E)` and is smooth.
+  obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a ha ↦
+    hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ ha
+      (y := toSectionChartSobolevSpace he' φ t' χ hχ b' (a - m) f)
+      (by rw [LinearMap.rangeClosureMap_toRangeClosure]; exact hx)
+  exact ⟨u, rfl, toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ (s - m)
+    ((hT u).symm.trans hx)⟩
+
 /-- **Sobolev solutions of `P u = 0` are smooth.** On a compact manifold, the kernel of the
 extension `H^s(M; E) → H^{s - m}(M; F)` of an elliptic classical pseudodifferential operator
 `P : Γ(E) → Γ(F)` of order `m` consists of the smooth sections `u` with `P u = 0`, for every real
@@ -311,18 +338,15 @@ theorem IsSectionClassicalElliptic.ker_sectionChartSobolevExtension [CompactSpac
     (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
     (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).ker =
       (LinearMap.ker P).map (toSectionChartSobolevSpace he ψ t ρ hρ b s) := by
-  have hT := sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he' := he') (φ := φ)
-    (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ (le_refl (s - m))
   refine le_antisymm (fun x hx ↦ ?_) ?_
   · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
-    -- `P x = 0` lies in every `H^{u - m}(M; F)`, so `x` lies in every `H^u(M; E)` and is smooth.
-    obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a ha ↦
-      hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ ha (y := 0) (by rw [hx, map_zero])
-    refine ⟨u, ?_, rfl⟩
-    refine toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ (s - m) ?_
-    rw [← hT, hx, map_zero]
+    obtain ⟨u, hu, hPu⟩ := hPe.exists_toSectionChartSobolevSpace_eq hP hψ hρψ hφ hχφ
+      (hx.trans (map_zero _).symm)
+    exact ⟨u, LinearMap.mem_ker.2 hPu, hu⟩
   · rintro _ ⟨u, hu, rfl⟩
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hT, LinearMap.mem_ker.1 hu, map_zero]
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ le_rfl,
+      LinearMap.mem_ker.1 hu, map_zero]
 
 /-- On a compact manifold, the kernel of the extension `H^s(M; E) → H^{s - m}(M; F)` of an
 elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` has the dimension of
