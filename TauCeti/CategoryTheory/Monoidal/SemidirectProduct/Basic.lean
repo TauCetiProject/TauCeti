@@ -56,6 +56,7 @@ The morphism `hom : G ⊗ N ⟶ N` is required to induce a left group action on 
 points, and each element of `G(X)` must act multiplicatively on `N(X)`. The latter condition makes
 the action one by group automorphisms; its inverse is the action of the inverse generalized point.
 -/
+@[ext]
 structure Action (G N : C) [GrpObj G] [GrpObj N] where
   /-- The action morphism `G ⊗ N ⟶ N`. -/
   hom : G ⊗ N ⟶ N
@@ -69,12 +70,10 @@ structure Action (G N : C) [GrpObj G] [GrpObj N] where
     lift g (n * m) ≫ hom = (lift g n ≫ hom) * (lift g m ≫ hom) := by cat_disch
 
 /-- Internal actions are determined by their action morphisms. -/
-@[ext]
-theorem Action.ext (A B : Action G N) (h : A.hom = B.hom) : A = B := by
-  cases A
-  cases B
-  subst h
-  rfl
+add_decl_doc Action.ext
+
+/-- Two internal actions are equal exactly when their action morphisms are equal. -/
+add_decl_doc Action.ext_iff
 
 namespace Action
 
@@ -203,40 +202,37 @@ noncomputable def pointMulEquiv (X : C) :
   letI := A.semidirectProductGrpObj
   exact (A.pointIso.app (op X)).groupIsoToMulEquiv
 
+/-- The point equivalence is the representing bijection, which pairs the two projections. -/
 private theorem pointMulEquiv_apply {X : C} (f : X ⟶ N ⊗ G) :
     letI := A.semidirectProductGrpObj
-    A.pointMulEquiv X f =
-      (⟨f ≫ fst N G, f ≫ snd N G⟩ :
-        (X ⟶ N) ⋊[A.toMulAutHom X] (X ⟶ G)) :=
-  rfl
-
-private theorem pointMulEquiv_symm_apply_aux {X : C}
-    (f : (X ⟶ N) ⋊[A.toMulAutHom X] (X ⟶ G)) :
-    letI := A.semidirectProductGrpObj
-    (A.pointMulEquiv X).symm f = lift f.left f.right :=
-  rfl
+    A.pointMulEquiv X f = ⟨f ≫ fst N G, f ≫ snd N G⟩ :=
+  -- `pointMulEquiv X` is the component at `X` of Mathlib's `yonedaGrpObjIsoOfRepresentableBy`,
+  -- whose underlying map is `homEquiv` (`yonedaGrpObjIsoOfRepresentableBy_hom`). Its domain
+  -- `yonedaGrp.obj A.semidirectProduct` agrees with `X ⟶ N ⊗ G` only definitionally, so neither
+  -- `rw` nor `simp` can reach that component; this is the one place the reduction is used.
+  (rfl)
 
 @[simp]
 theorem pointMulEquiv_left {X : C} (f : X ⟶ N ⊗ G) :
     letI := A.semidirectProductGrpObj
-    (A.pointMulEquiv X f).left = f ≫ fst N G :=
-  by
-    exact congrArg SemidirectProduct.left (A.pointMulEquiv_apply f)
+    (A.pointMulEquiv X f).left = f ≫ fst N G := by
+  rw [pointMulEquiv_apply]
 
 @[simp]
 theorem pointMulEquiv_right {X : C} (f : X ⟶ N ⊗ G) :
     letI := A.semidirectProductGrpObj
-    (A.pointMulEquiv X f).right = f ≫ snd N G :=
-  by
-    exact congrArg SemidirectProduct.right (A.pointMulEquiv_apply f)
+    (A.pointMulEquiv X f).right = f ≫ snd N G := by
+  rw [pointMulEquiv_apply]
 
 @[simp]
 theorem pointMulEquiv_symm_apply {X : C}
     (f : (X ⟶ N) ⋊[A.toMulAutHom X] (X ⟶ G)) :
     letI := A.semidirectProductGrpObj
-    (A.pointMulEquiv X).symm f = lift f.left f.right :=
-  by
-    exact A.pointMulEquiv_symm_apply_aux f
+    (A.pointMulEquiv X).symm f = lift f.left f.right := by
+  let _ := A.semidirectProductGrpObj
+  ext
+  · rw [lift_fst, ← pointMulEquiv_left, MulEquiv.apply_symm_apply]
+  · rw [lift_snd, ← pointMulEquiv_right, MulEquiv.apply_symm_apply]
 
 /-- The natural inclusion of the normal factor into the pointwise semidirect product. -/
 private def inlNatTrans : (yonedaGrp (C := C)).obj (Grp.mk N) ⟶

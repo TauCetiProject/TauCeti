@@ -134,6 +134,20 @@ def orbitRelQuotientChartedSpaceOfIsClosed (hK : IsClosed (K : Set G)) :
   ProperSMul.orbitRelQuotientChartedSpace
     𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) K I' M
 
+/-- The charts `Subgroup.orbitRelQuotientChartedSpaceOfIsClosed` of `M ⧸ K` are those of the
+quotient manifold theorem `ProperSMul.orbitRelQuotientChartedSpace` for the closed-subgroup
+structure of `K`. This transfers results about the orbit space of a Lie group action to `K`. -/
+theorem orbitRelQuotientChartedSpaceOfIsClosed_eq (hK : IsClosed (K : Set G)) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK).chartedSpace
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK).lieGroup
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK).contMDiffSMul
+      (I'' := I') (M := M)
+    orbitRelQuotientChartedSpaceOfIsClosed I I' M hK =
+      ProperSMul.orbitRelQuotientChartedSpace
+        𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) K I' M :=
+  (rfl)
+
 /-- **The quotient manifold theorem for a closed subgroup.** The orbit space of a free proper
 action of a closed subgroup `K` is a smooth manifold for the charts
 `Subgroup.orbitRelQuotientChartedSpaceOfIsClosed`. -/
