@@ -85,7 +85,8 @@ theorem coe_regularCondition (p : P) :
 with `p`, that is, when `r` is below `p` in the separative preorder. -/
 theorem mem_regularCondition_iff :
     r ∈ (regularCondition p : LowerSet P) ↔ ∀ s ≤ r, ∃ t, t ≤ s ∧ t ≤ p := by
-  simp only [coe_regularCondition, LowerSet.mem_compl_compl_iff, LowerSet.mem_Iic_iff]
+  simp only [coe_regularCondition, LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem,
+    LowerSet.mem_Iic_iff]
 
 /-- Every strengthening of `p` lies in the image of `p`. -/
 theorem mem_regularCondition_of_le (h : r ≤ p) : r ∈ (regularCondition p : LowerSet P) :=
@@ -152,11 +153,11 @@ theorem nontrivial_regularCompletion_iff : Nontrivial (RegularCompletion P) ↔ 
 instance [Nonempty P] : Nontrivial (RegularCompletion P) :=
   nontrivial_regularCompletion_iff.2 ‹_›
 
-/-- An element of `RO(P)` contains a condition `p` as soon as every strengthening of `p` can be
+/-- An element of `RO(P)` contains a condition `p` if and only if every strengthening of `p` can be
 strengthened into it. -/
-theorem mem_regularCompletion_iff (b : RegularCompletion P) :
+theorem RegularCompletion.mem_iff_forall_le_exists_le_mem (b : RegularCompletion P) :
     p ∈ (b : LowerSet P) ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ∈ (b : LowerSet P) := by
-  rw [← LowerSet.mem_compl_compl_iff, b.prop.eq]
+  rw [← LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem, b.prop.eq]
 
 end Preorder
 
@@ -278,7 +279,8 @@ theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
 /-- The regular lower set of conditions whose image lies below `b`. -/
 def regularLowerSet (b : B) : RegularCompletion P :=
   ⟨⟨{p | e p ≤ b}, fun _ _ h hp ↦ (OrderHomClass.mono e h).trans hp⟩, le_antisymm
-    (fun _ hp ↦ e.le_of_forall_le_exists_le (LowerSet.mem_compl_compl_iff.1 hp)) le_compl_compl⟩
+    (fun _ hp ↦ e.le_of_forall_le_exists_le
+      (LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem.1 hp)) le_compl_compl⟩
 
 @[simp]
 theorem mem_regularLowerSet : p ∈ (e.regularLowerSet b : LowerSet P) ↔ e p ≤ b :=
@@ -313,7 +315,7 @@ theorem regularLowerSet_iSup₂ (U : RegularCompletion P) :
     e.regularLowerSet (⨆ p ∈ (U : LowerSet P), e p) = U := by
   refine Regular.coe_injective <| SetLike.ext fun p ↦
     ⟨fun h ↦ ?_, fun hp ↦ e.mem_regularLowerSet.2 (le_iSup₂_of_le p hp le_rfl)⟩
-  rw [mem_regularCompletion_iff]
+  rw [RegularCompletion.mem_iff_forall_le_exists_le_mem]
   intro r hr
   have hr' : ¬Disjoint (e r) (⨆ q ∈ (U : LowerSet P), e q) := fun hd ↦
     e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans (e.mem_regularLowerSet.1 h)) hd.eq_bot

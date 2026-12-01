@@ -26,8 +26,8 @@ which is an upper set.
 * `IsUpperSet.biUnion_Ici_minimal`: an upper set in a preorder with `WellFoundedLT` equals
   `⋃ a ∈ {a | Minimal (· ∈ D) a}, Set.Ici a`.
 * `LowerSet.mem_compl_iff_forall_le_notMem`: `a ∈ sᶜ` if and only if no `b ≤ a` lies in `s`.
-* `LowerSet.mem_compl_compl_iff`: `a ∈ sᶜᶜ` if and only if every `b ≤ a` lies above an element
-  of `s`.
+* `LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem`: `a ∈ sᶜᶜ` if and only if every
+  `b ≤ a` lies above an element of `s`.
 -/
 
 public section
@@ -57,7 +57,7 @@ theorem mem_compl_iff_forall_le_notMem : a ∈ sᶜ ↔ ∀ b ≤ a, b ∉ s := 
 
 /-- The double pseudocomplement of a lower set `s` consists of the elements each of whose lower
 bounds lies above some element of `s`. -/
-theorem mem_compl_compl_iff : a ∈ sᶜᶜ ↔ ∀ b ≤ a, ∃ c ≤ b, c ∈ s := by
+theorem mem_compl_compl_iff_forall_le_exists_le_mem : a ∈ sᶜᶜ ↔ ∀ b ≤ a, ∃ c ≤ b, c ∈ s := by
   simp only [mem_compl_iff_forall_le_notMem, not_forall, not_not, exists_prop]
 
 end LowerSet
