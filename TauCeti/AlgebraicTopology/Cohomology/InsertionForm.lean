@@ -211,17 +211,15 @@ private theorem cupInsertionForm_integralCohomologyOne_eq_zero (f : C(N, X)) (h 
       ((TopCat.of X).integralCup 1 1 2 rfl c d) = 0) :
     o.cupInsertionForm hn f (TopCat.of X).integralCohomologyOne 4 (by omega) = 0 := by
   ext v
-  have hv : v = ![v 0, v 1, v 2, v 3] := by
-    ext i
-    fin_cases i <;> rfl
-  rw [hv, ← cupPairing_integralCup_integralCup, H, _root_.zero_apply]
+  rw [show v = ![v 0, v 1, v 2, v 3] from (FinVec.etaExpand_eq v).symm,
+    ← cupPairing_integralCup_integralCup, H, _root_.zero_apply]
 
 open scoped TensorProduct in
-/-- **Fourfold cup products vanish when `b₂⁺ ≤ 2`.** Let `f : N → X` be a compact oriented
-four-manifold, and suppose that the extension of scalars of the cup pairing on `H²(X; ℤ)` to an
-ordered field `K` has positive index of inertia at most two. Then the fourfold insertion form
-`(a, b, c, d) ↦ ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩` on `H¹(X; ℤ)` vanishes: a nonzero value would produce a
-three-dimensional positive definite subspace of `K ⊗[ℤ] H²(X; ℤ)`
+/-- **Fourfold cup products vanish when `b₂⁺ ≤ 2`.** Let `N` be a compact oriented
+four-manifold and `f : N → X` a continuous map, and suppose that the extension of scalars of the
+cup pairing on `H²(X; ℤ)` to an ordered field `K` has positive index of inertia at most two. Then
+the fourfold insertion form `(a, b, c, d) ↦ ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩` on `H¹(X; ℤ)` vanishes: a
+nonzero value would produce a three-dimensional positive definite subspace of `K ⊗[ℤ] H²(X; ℤ)`
 (`LinearMap.BilinForm.three_le_sigPos_toQuadraticMap_baseChange_of_alternatingMap`). For `f = id`
 and `K = ℝ` the hypothesis says that the real extension of the intersection form of `N` has
 positive index at most two, as for every four-manifold with `b₂⁺ = 1`. -/
@@ -235,10 +233,10 @@ theorem cupInsertionForm_integralCohomologyOne_eq_zero_of_sigPos_lt_three (f : C
       (o.cupPairing_integralCup_integralCup hn f h) hsig)
 
 open scoped TensorProduct in
-/-- **Fourfold cup products vanish when `b₂⁻ ≤ 2`.** Let `f : N → X` be a compact oriented
-four-manifold, and suppose that the extension of scalars of the cup pairing on `H²(X; ℤ)` to an
-ordered field `K` has negative index of inertia at most two. Then the fourfold insertion form
-`(a, b, c, d) ↦ ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩` on `H¹(X; ℤ)` vanishes. -/
+/-- **Fourfold cup products vanish when `b₂⁻ ≤ 2`.** Let `N` be a compact oriented
+four-manifold and `f : N → X` a continuous map, and suppose that the extension of scalars of the
+cup pairing on `H²(X; ℤ)` to an ordered field `K` has negative index of inertia at most two. Then
+the fourfold insertion form `(a, b, c, d) ↦ ⟨a ⌣ b ⌣ c ⌣ d, f_*[N]⟩` on `H¹(X; ℤ)` vanishes. -/
 theorem cupInsertionForm_integralCohomologyOne_eq_zero_of_sigNeg_lt_three (f : C(N, X))
     (h : 2 + 2 = n) (K : Type*) [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     [FiniteDimensional K (K ⊗[ℤ] (TopCat.of X).integralCohomology 2)]
