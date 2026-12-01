@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ModulusRefinement
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
-import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.ClassOfOne
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Conductor
 
 /-!
 # Non-depletion when a Jacobi exceptional term survives
@@ -49,12 +49,11 @@ theorem one_le_gap_mul_log_of_jacobi_correction {m s : ℕ} [NeZero m] [NeZero s
       congrArg Prod.fst (huniq (x := (φ, γ)) (y := (_, β)) hφ hψ)
     have hψdesc := (factorsThrough_ringHomComp_iff ψ Complex.ofRealHom Complex.ofReal_injective).mp
       (he ▸ hdesc)
-    apply not_factorsThrough_changeLevel_jacobiChar (R := ℝ) (by norm_num) hs hs₁ hsq hsm
-    refine (factorsThrough_iff_ker_unitsMap d).2 fun u hu ↦ ?_
-    have h₁ := (factorsThrough_iff_ker_unitsMap d).mp hJψ hu
-    have h₂ : ψ u = 1 := by
-      simpa [Units.ext_iff] using (factorsThrough_iff_ker_unitsMap d).mp hψdesc hu
-    simpa [Units.ext_iff, MulChar.mul_apply, h₂] using h₁
+    have h := ψ.conductor_div_gcd_eq_of_mul_jacobiChar_factorsThrough (by norm_num) hs hsq
+      hsm.symm hJψ
+    rw [Nat.gcd_eq_left (ψ.conductor_dvd_of_mem_conductorSet hψdesc),
+      Nat.div_self (Nat.pos_of_ne_zero ψ.conductor_ne_zero)] at h
+    exact hs₁ h.symm
   exact (hχ.min_one_gap_mul_log_eq_one d hno hU).ge.trans (min_le_right ..)
 
 end TauCeti
