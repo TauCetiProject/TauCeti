@@ -22,6 +22,7 @@ import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
@@ -1231,6 +1232,27 @@ theorem hessian_norm_sq_model_space
       2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
   simpa [Submodule.starProjection_top] using
     (⊤ : Submodule ℝ F).hessian_norm_sq_starProjection x v w
+
+/-- In the standard flat metric, the Hessian of the squared distance to `c` is twice the inner
+product. -/
+theorem hessian_norm_sub_sq_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (c x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x v w =
+      2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
+  have hgrad : ∇ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • (y - c) :=
+    funext (gradient_norm_sq_sub c)
+  have hd : fderiv ℝ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) =
+      fun y ↦ ((2 : ℝ) • innerSL ℝ) y - ((2 : ℝ) • innerSL ℝ) c := by
+    funext y
+    rw [(hasFDerivAt_norm_sq_sub c y).fderiv]
+    ext v
+    simp [mul_sub]
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; fun_prop),
+    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd, fderiv_sub_const,
+    ContinuousLinearMap.fderiv]
+  simp only [smul_apply, smul_eq_mul, Matrix.cons_val_zero]
+  rw [innerSL_apply_apply]
 
 /-- At a point `x` where `∇ f` is differentiable, the Laplace–Beltrami operator of the standard
 Riemannian metric equals Mathlib's flat Laplacian `Δ f`. This fixes the sign convention as

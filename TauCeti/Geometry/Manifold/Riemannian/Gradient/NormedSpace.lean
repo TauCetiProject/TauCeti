@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Gradient
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
@@ -20,7 +21,8 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 On a flat inner product space with its standard Riemannian metric, the manifold gradient agrees
 with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient `2x`, of
-length `2 ‖x‖`, the negated squared norm has gradient `-2x`, and the squared norm of an orthogonal
+length `2 ‖x‖`, the squared distance `‖x - c‖²` to a point `c` has gradient `2 (x - c)`, of length
+`2 ‖x - c‖`, the negated squared norm has gradient `-2x`, and the squared norm of an orthogonal
 projection `P` has gradient `2 P x`. For an arbitrary Riemannian metric on a normed space, the
 gradient is read in linear coordinates through its pairing with constant vectors, and its squared
 length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric coefficient field `g`.
@@ -127,6 +129,23 @@ theorem norm_mgradient_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
   dsimp only
   rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_norm_sq_model_space, norm_smul,
     Real.norm_two]
+
+/-- In the standard flat metric, the gradient of the squared distance to `c`, read in `F`, is
+`2 (x - c)`. -/
+theorem fromTangentSpace_mgradient_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x) =
+      (2 : ℝ) • (x - c) := by
+  rw [mgradient_eq_gradient_of_eq rfl, gradient_norm_sq_sub]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- In the standard flat metric, the gradient of the squared distance to `c` has length
+`2 ‖x - c‖`. -/
+theorem norm_mgradient_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x‖ = 2 * ‖x - c‖ := by
+  rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_norm_sub_sq_model_space,
+    norm_smul, Real.norm_two]
 
 /-- The gradient of the negated squared norm in the standard flat metric is `-2x`. -/
 @[simp]

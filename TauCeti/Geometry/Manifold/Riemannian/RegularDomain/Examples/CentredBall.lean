@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.RegularValue.NormSq
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
-import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
@@ -25,8 +24,7 @@ The function `x ↦ ‖x - c‖²` has derivative `v ↦ 2 ⟪x - c, v⟫`
 (`TauCeti.hasFDerivAt_norm_sq_sub`), gradient `2 (x - c)`
 (`TauCeti.Manifold.fromTangentSpace_mgradient_norm_sub_sq_model_space`) and Hessian `2 g`
 (`TauCeti.Manifold.hessian_norm_sub_sq_model_space`). At a boundary point `x`, where
-`‖x - c‖ = R` (`TauCeti.norm_sub_eq_of_mem_boundary_closedBallSublevel`), this gives, as in
-RiemannianManifoldsWithConvexBoundary §6.1:
+`‖x - c‖ = R` (`TauCeti.norm_sub_eq_of_mem_boundary_closedBallSublevel`), this gives:
 
 * `dj(ν_in) = -(x - c) / R` (`TauCeti.mfderiv_inwardUnitNormal_closedBallSublevel`);
 * `II = h / R` for the induced metric `h` of the boundary sphere
@@ -56,75 +54,8 @@ noncomputable section
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-! ### Calculus of `x ↦ ‖x - c‖²` -/
-
-/-- The squared distance to `c` is smooth. -/
-theorem contMDiff_norm_sub_sq (c : E) :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun x : E ↦ ‖x - c‖ ^ (2 : ℕ)) :=
-  ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contMDiff
-
-/-- Every nonzero value of the squared distance to `c` is a regular value: the derivative
-`v ↦ 2 ⟪x - c, v⟫` at a point `x ≠ c` is onto. -/
-theorem isRegularValue_norm_sub_sq (c : E) {a : ℝ} (ha : a ≠ 0) :
-    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ‖x - c‖ ^ (2 : ℕ)) a := by
-  rw [isRegularValue_iff]
-  intro x hx
-  have hx2 : ‖x - c‖ ^ 2 ≠ 0 := fun h ↦ ha (hx.symm.trans h)
-  rw [isRegularPoint_iff_surjective_fderiv, (hasFDerivAt_norm_sq_sub c x).fderiv]
-  intro t
-  refine ⟨(t / (2 * ‖x - c‖ ^ 2)) • (x - c), ?_⟩
-  have hx1 : ‖x - c‖ ≠ 0 := fun h ↦ hx2 (by rw [h]; ring)
-  simp only [FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, inner_smul_right,
-    real_inner_self_eq_norm_sq, nsmul_eq_mul, Nat.cast_ofNat]
-  field_simp
-
-namespace Manifold
-
-variable [FiniteDimensional ℝ E]
-
-/-- In the standard flat metric, the gradient of the squared distance to `c`, read in `E`, is
-`2 (x - c)`. -/
-theorem fromTangentSpace_mgradient_norm_sub_sq_model_space (c x : E) :
-    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, E) (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) x) =
-      (2 : ℝ) • (x - c) := by
-  rw [mgradient_eq_gradient_of_eq rfl, gradient_norm_sq_sub]
-  exact NormedSpace.fromTangentSpace_apply _ _
-
-/-- In the standard flat metric, the gradient of the squared distance to `c` has length
-`2 ‖x - c‖`. -/
-theorem norm_mgradient_norm_sub_sq_model_space (c x : E) :
-    ‖mgradient 𝓘(ℝ, E) (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) x‖ = 2 * ‖x - c‖ := by
-  rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_norm_sub_sq_model_space,
-    norm_smul, Real.norm_two]
-
-/-- In the standard flat metric, the Hessian of the squared distance to `c` is twice the inner
-product. -/
-theorem hessian_norm_sub_sq_model_space (c x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    hessian 𝓘(ℝ, E) (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) x v w =
-      2 * ⟪NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w⟫ := by
-  have hgrad : gradient (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • (y - c) :=
-    funext (gradient_norm_sq_sub c)
-  have hd : fderiv ℝ (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) =
-      fun y ↦ (2 : ℝ) • innerSL ℝ y - (2 : ℝ) • innerSL ℝ c := by
-    funext y
-    rw [(hasFDerivAt_norm_sq_sub c y).fderiv, ← ofNat_smul_eq_nsmul (R := ℝ), map_sub, smul_sub]
-  have hdd : HasFDerivAt (fun y : E ↦ (2 : ℝ) • innerSL ℝ y - (2 : ℝ) • innerSL ℝ c)
-      ((2 : ℝ) • innerSL ℝ) x :=
-    ((innerSL ℝ).hasFDerivAt.const_smul (2 : ℝ)).sub_const _
-  rw [hessian_eq_iteratedFDeriv_model_space (by
-      rw [hgrad]
-      exact ((differentiableAt_id.sub_const c).const_smul (2 : ℝ))),
-    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd, hdd.fderiv]
-  simp only [smul_apply, smul_eq_mul, Matrix.cons_val_zero]
-  exact congrArg (2 * ·) (innerSL_apply_apply ℝ _ _)
-
-end Manifold
-
-/-! ### The closed ball `D(c, R)` -/
-
-variable [FiniteDimensional ℝ E] {n : ℕ} (c : E) {R : ℝ} (hR : 0 < R) (hn : finrank ℝ E = n + 1)
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {n : ℕ} (c : E) {R : ℝ} (hR : 0 < R) (hn : finrank ℝ E = n + 1)
 
 /-- The half-space atlas of the closed ball `D(c, R) = {‖x - c‖² ≤ R²}`:
 `TauCeti.scalarRegularSublevelChartedSpace` for the squared distance to `c` at its regular value
