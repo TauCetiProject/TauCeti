@@ -68,7 +68,7 @@ theorem monomialCount_le_pow (q n : ℕ) (d : ℝ) : monomialCount q n d ≤ q ^
 /-- For a nonnegative real degree bound `d`, `monomialCount` does not change when `d` is replaced
 by `⌊d⌋₊`. -/
 @[simp]
-theorem monomialCount_floor_eq {q n : ℕ} {d : ℝ} (hd : 0 ≤ d) :
+theorem monomialCount_natFloor {q n : ℕ} {d : ℝ} (hd : 0 ≤ d) :
     monomialCount q n (Nat.floor d) = monomialCount q n d := by
   simp only [monomialCount_def]
   congr 1
@@ -77,7 +77,7 @@ theorem monomialCount_floor_eq {q n : ℕ} {d : ℝ} (hd : 0 ≤ d) :
 
 /-- For a negative degree bound `d`, `monomialCount q n d = 0`. -/
 @[simp]
-theorem monomialCount_eq_zero_of_lt_zero {q n : ℕ} {d : ℝ} (hd : d < 0) :
+theorem monomialCount_eq_zero_of_neg {q n : ℕ} {d : ℝ} (hd : d < 0) :
     monomialCount q n d = 0 := by
   rw [monomialCount_def, card_eq_zero, filter_eq_empty_iff]
   intro e _
@@ -258,7 +258,7 @@ theorem monomialCount_mul_rpow_le (q n : ℕ) (D : ℝ) {x : ℝ} (hx : 0 ≤ x)
   by_cases hx0 : x = 0
   · subst hx0
     rcases lt_trichotomy D 0 with hD | rfl | hD
-    · rw [monomialCount_eq_zero_of_lt_zero hD, Nat.cast_zero, zero_mul]
+    · rw [monomialCount_eq_zero_of_neg hD, Nat.cast_zero, zero_mul]
       exact pow_nonneg (sum_nonneg fun _ _ => pow_nonneg le_rfl _) _
     · rcases eq_or_ne q 0 with rfl | hq0
       · rcases eq_or_ne n 0 with rfl | hn0

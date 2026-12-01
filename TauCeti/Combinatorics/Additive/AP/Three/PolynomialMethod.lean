@@ -135,7 +135,7 @@ theorem rank_matrix_eval_le {F : Type*} [Field F] [Finite F] {n : ℕ}
       ≤ (∑ m ∈ M, Matrix.vecMulVec (u₁ m) (v₁ m)).rank +
           (∑ m ∈ M, Matrix.vecMulVec (u₂ m) (v₂ m)).rank := Matrix.rank_add_le _ _
     _ ≤ #M + #M := Nat.add_le_add
-        (TauCeti.rank_sum_vecMulVec_le M u₁ v₁) (TauCeti.rank_sum_vecMulVec_le M u₂ v₂)
+        (Matrix.rank_sum_vecMulVec_le M u₁ v₁) (Matrix.rank_sum_vecMulVec_le M u₂ v₂)
     _ = 2 * monomialCount (Nat.card F) n ((d : ℝ) / 2) := by
         rw [two_mul, monomialCount_def]
 
@@ -243,7 +243,7 @@ theorem _root_.Finset.card_le_three_mul_monomialCount {F : Type*} [Field F] [Fin
       monomialCount_mono (by have := Nat.floor_le hD0; dsimp only [D] at this; linarith)
     have hm2 : Nat.card F ^ n - monomialCount (Nat.card F) n d ≤
         monomialCount (Nat.card F) n (((Nat.card F : ℝ) - 1) * n / 3) := by
-      rw [monomialCount_floor_eq hD0]
+      rw [monomialCount_natFloor hD0]
       exact (pow_sub_monomialCount_le _ n D).trans
         (monomialCount_mono (by dsimp only [D]; linarith))
     omega
