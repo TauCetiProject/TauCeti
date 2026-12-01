@@ -46,6 +46,8 @@ Each `b_k` is a polynomial in `M₁, …, M_k`, so it depends continuously on `M
 * `TauCeti.newtonCoeff_sum_map_pow`: the Newton coefficients of the power sums of a multiset are
   its elementary symmetric functions.
 * `TauCeti.continuous_newtonCoeff`: `b_k` depends continuously on `M`.
+* `TauCeti.newtonCoeff_congr`, `TauCeti.newtonPolynomial_congr`: `b_k` depends only on
+  `M 1, …, M k`, and `newtonPolynomial M m` only on `M 1, …, M m`.
 * `TauCeti.newtonPolynomial_eq_monicOfCoeff`: `newtonPolynomial M m` is the monic polynomial with
   lower coefficients `(-1)^(m-i) b_{m-i}`, so the `TauCeti.Polynomial.monicOfCoeff` API applies.
 * `TauCeti.monic_newtonPolynomial`, `TauCeti.natDegree_newtonPolynomial`,
@@ -103,6 +105,19 @@ theorem newtonCoeff_one (M : ℕ → K) : newtonCoeff M 1 = M 1 := by
     show ({a ∈ antidiagonal 1 | a.1 < 1} : Finset (ℕ × ℕ)) = {(0, 1)} by decide]
   simp
 
+/-- The Newton coefficient `b_j` depends only on `M 1, …, M j`. -/
+theorem newtonCoeff_congr {M M' : ℕ → K} {j : ℕ} (h : ∀ k, 0 < k → k ≤ j → M k = M' k) :
+    newtonCoeff M j = newtonCoeff M' j := by
+  induction j using Nat.strong_induction_on with
+  | _ j ih =>
+  rcases eq_or_ne j 0 with rfl | hj
+  · simp
+  rw [newtonCoeff_of_ne_zero M hj, newtonCoeff_of_ne_zero M' hj]
+  refine congrArg _ (congrArg _ (sum_congr rfl fun a ha => ?_))
+  obtain ⟨hak, hlt⟩ := mem_filter.1 ha
+  rw [mem_antidiagonal] at hak
+  rw [ih a.1 hlt fun k hk₀ hk => h k hk₀ (by omega), h a.2 (by omega) (by omega)]
+
 /-- Each Newton coefficient is a continuous function of the sequence, for the product topology. -/
 theorem continuous_newtonCoeff [TopologicalSpace K] [IsTopologicalRing K] (k : ℕ) :
     Continuous fun M : ℕ → K => newtonCoeff M k := by
@@ -144,6 +159,14 @@ theorem coeff_newtonPolynomial_sub (M : ℕ → K) {m j : ℕ} (hj : j ≤ m) :
   have h := Polynomial.coeff_monicOfCoeff
     (fun i : Fin m => (-1) ^ (m - i) * newtonCoeff M (m - i)) ⟨m - j, by omega⟩
   rwa [Nat.sub_sub_self hj] at h
+
+/-- The polynomial `newtonPolynomial M m` depends only on `M 1, …, M m`. -/
+theorem newtonPolynomial_congr {M M' : ℕ → K} {m : ℕ} (h : ∀ k, 0 < k → k ≤ m → M k = M' k) :
+    newtonPolynomial M m = newtonPolynomial M' m := by
+  simp_rw [newtonPolynomial_eq_monicOfCoeff]
+  congr 1
+  funext i
+  rw [newtonCoeff_congr fun k hk₀ hk => h k hk₀ (by omega)]
 
 section CharZero
 
