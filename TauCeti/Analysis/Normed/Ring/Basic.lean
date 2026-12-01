@@ -15,7 +15,9 @@ This file records elementary consequences of the submultiplicativity of the norm
 nonzero idempotent has norm at least `1`: `IsIdempotentElem.one_le_norm`, forcing an idempotent
 of norm `< 1` to be `0` and one within `< 1` of `1` to be `1`), including its form
 `‖a * b‖ₑ ≤ ‖a‖ₑ * ‖b‖ₑ` for the extended norm (`TauCeti.eNorm_mul_le`), `‖1‖ ≤ 1`
-(`TauCeti.norm_one_le_one`) and exact positive-power norms for multiplicative norms without
+(`TauCeti.norm_one_le_one`) and, for a multiplicative norm, `‖1‖ ∈ {0, 1}`
+(`TauCeti.norm_one_eq_zero_or_eq_one`), so that a bound `‖x‖ ≤ 1` may assume `NormOneClass`
+(`TauCeti.norm_le_one_of_normOneClass`), exact positive-power norms for multiplicative norms without
 `NormOneClass` (so `‖qⁿ‖ < 1 ↔ ‖q‖ < 1` for `n ≠ 0`, `TauCeti.norm_pow_lt_one_iff`),
 an estimate for `‖w - 1‖` with `‖w‖ = 1` when the norm is
 multiplicative, convergence to `0` of finite partial products when factors tend to `0` cofinitely
@@ -261,15 +263,27 @@ theorem _root_.Finset.norm_mul_prod_pow_le {ι R : Type*} [SeminormedCommRing R]
     rw [Finset.prod_insert ht, Finset.prod_insert ht, ← mul_assoc, ← mul_assoc]
     exact (ih _).trans (by gcongr; exact norm_mul_pow_le _ _ _)
 
-/-- Without the normalisation `‖1‖ = 1`, a multiplicative norm still satisfies `‖(1 : M)‖ ≤ 1`
-(since `‖1‖ * ‖1‖ = ‖1‖` forces `‖1‖ = 0` or `‖1‖ = 1`). -/
+/-- Without the normalisation `‖1‖ = 1`, a multiplicative norm has `‖(1 : M)‖ = 0` or
+`‖(1 : M)‖ = 1`, since `‖1‖ * ‖1‖ = ‖1‖`. -/
+theorem norm_one_eq_zero_or_eq_one {M : Type*} [Norm M] [MulOneClass M] [NormMulClass M] :
+    ‖(1 : M)‖ = 0 ∨ ‖(1 : M)‖ = 1 := by
+  have hmul : ‖(1 : M)‖ * ‖(1 : M)‖ = ‖(1 : M)‖ := by simpa using (norm_mul (1 : M) 1).symm
+  exact (eq_or_ne ‖(1 : M)‖ 0).imp_right fun h0 ↦ (mul_eq_right₀ h0).mp hmul
+
+/-- Without the normalisation `‖1‖ = 1`, a multiplicative norm still satisfies `‖(1 : M)‖ ≤ 1`. -/
 @[simp]
 theorem norm_one_le_one {M : Type*} [Norm M] [MulOneClass M] [NormMulClass M] :
-    ‖(1 : M)‖ ≤ 1 := by
-  have hmul : ‖(1 : M)‖ * ‖(1 : M)‖ = ‖(1 : M)‖ := by simpa using (norm_mul (1 : M) 1).symm
-  rcases eq_or_ne ‖(1 : M)‖ 0 with h0 | h0
-  · exact h0.trans_le zero_le_one
-  · exact ((mul_eq_right₀ h0).mp hmul).le
+    ‖(1 : M)‖ ≤ 1 :=
+  norm_one_eq_zero_or_eq_one.elim (fun h0 ↦ h0.trans_le zero_le_one) le_of_eq
+
+/-- Under a multiplicative norm, a bound `‖x‖ ≤ 1` may be proved assuming `‖1‖ = 1`: otherwise
+`‖1‖ = 0`, and then `‖x‖ = ‖x‖ ‖1‖ = 0`. -/
+theorem norm_le_one_of_normOneClass {M : Type*} [Norm M] [MulOneClass M] [NormMulClass M] {x : M}
+    (h : NormOneClass M → ‖x‖ ≤ 1) : ‖x‖ ≤ 1 := by
+  rcases norm_one_eq_zero_or_eq_one (M := M) with h₀ | h₁
+  · rw [← mul_one x, norm_mul, h₀, mul_zero]
+    exact zero_le_one
+  · exact h ⟨h₁⟩
 
 /-- Without the normalisation `‖1‖ = 1`, positive powers under a multiplicative norm satisfy
 `‖x ^ (n + 1)‖ = ‖x‖ ^ (n + 1)`. -/
