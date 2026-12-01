@@ -13,7 +13,7 @@ public import TauCeti.Logic.Equiv.Pi
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Permutation
-import TauCeti.LinearAlgebra.Determinant.Semilinear
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -612,7 +612,7 @@ public theorem det_funLeft_perm {R M ι : Type*} [CommRing R] [AddCommGroup M] [
     refine LinearMap.ext fun u => funext fun ⟨i, j⟩ => ?_
     simp [E, τ, LinearEquiv.conj_apply, funLeft_apply, Matrix.permMatrix_mulVec,
       Finsupp.single_apply]
-  rw [← det_linearEquiv_conj E, hconj, det_toLin', Matrix.det_permutation,
+  rw [← det_conj' _ E, hconj, det_toLin', Matrix.det_permutation,
     Equiv.Perm.sign_prodCongrLeft, Finset.prod_const, Finset.card_univ,
     Module.finrank_eq_card_chooseBasisIndex, Units.val_pow_eq_pow_val, Int.cast_pow]
 

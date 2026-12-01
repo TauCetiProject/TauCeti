@@ -10,8 +10,9 @@ public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.Induction.Determinant
 
 import TauCeti.GroupTheory.Transfer.Basic
-import TauCeti.LinearAlgebra.Determinant.Semilinear
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RepresentationTheory.Coinduced
+import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 
 /-!
 # The determinant of a continuously induced representation
@@ -130,7 +131,7 @@ theorem det_ind_apply (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) [H.F
     [Module.Free A U] [Module.Finite A U] (g : Γ) :
     LinearMap.det (ind H σ g : indV H σ →ₗ[A] indV H σ) =
       ((H.quotientSign g : ℤ) : A) ^ finrank A U * (MonoidHom.transfer σ.det g : A) := by
-  rw [← LinearMap.det_linearEquiv_conj (indVLinearEquivCoindV σ hH),
+  rw [← LinearMap.det_conj' _ (indVLinearEquivCoindV σ hH),
     indVLinearEquivCoindV_conj_ind, Representation.det_coind_apply, det_eq_detChar]
 
 /-- **The determinant character of an induced continuous representation**,
