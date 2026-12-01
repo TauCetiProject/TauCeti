@@ -48,7 +48,7 @@ is a junk value.
 * `Projectivization.crossRatio_infty_one`, `Projectivization.crossRatio_zero_one` and
   `Projectivization.crossRatio_zero_infty`: the cross-ratios of the faces of `(0, ∞, 1, x, y)`.
 * `Projectivization.smul_eq_mk_crossRatio`: if `g` carries `a`, `b`, `c` to `0`, `∞`, `1`, it
-  carries `d` to the point with coordinate `crossRatio a b c d`.
+  carries every `d` other than `b` and `c` to the point with coordinate `crossRatio a b c d`.
 * `Projectivization.crossRatio_eq_crossRatio_iff`: two ordered quadruples of pairwise distinct
   points have the same cross-ratio exactly when an element of `GL(2, K)` carries one to the other.
 
