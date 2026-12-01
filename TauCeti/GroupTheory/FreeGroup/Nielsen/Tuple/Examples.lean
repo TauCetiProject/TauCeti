@@ -41,8 +41,7 @@ theorem card_monoidHom_freeGroup_fin_two_perm_fin_three :
 conjugation by the elements of `S₃` sum to `66`. -/
 private theorem sum_card_fixedBy_pair_perm_fin_three :
     ∑ k : ConjAct (Equiv.Perm (Fin 3)),
-      Nat.card (MulAction.fixedBy (Fin 2 → Equiv.Perm (Fin 3)) k) = 66 := by
-  simp only [Nat.card_eq_fintype_card]
+      Fintype.card (MulAction.fixedBy (Fin 2 → Equiv.Perm (Fin 3)) k) = 66 := by
   decide
 
 /-- There are `11` conjugacy classes of homomorphisms from the free group of rank two to `S₃`. -/
@@ -52,11 +51,10 @@ theorem card_conjugacyClass_freeGroup_fin_two_perm_fin_three :
   rw [Nat.card_congr (conjugacyClassEquivTuple (Fin 2) (Equiv.Perm (Fin 3)))]
   have h := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group
     (ConjAct (Equiv.Perm (Fin 3))) (Fin 2 → Equiv.Perm (Fin 3))
-  simp only [Fintype.card_eq_nat_card, sum_card_fixedBy_pair_perm_fin_three] at h
-  rw [Nat.card_eq_fintype_card (α := ConjAct _), ConjAct.card, Fintype.card_perm,
-    Fintype.card_fin, Nat.factorial_succ, Nat.factorial_two] at h
+  rw [sum_card_fixedBy_pair_perm_fin_three] at h
   -- Burnside's lemma counts `Quotient (orbitRel _ _)`, which `orbitRel.Quotient` abbreviates.
   unfold MulAction.orbitRel.Quotient
+  simp [ConjAct.card, Fintype.card_perm, Nat.factorial] at h ⊢
   omega
 
 end TauCeti.FreeGroup
