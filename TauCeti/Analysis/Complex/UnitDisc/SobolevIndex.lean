@@ -10,11 +10,9 @@ public import TauCeti.Analysis.Complex.Wirtinger.Weak
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Holder
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Holder.MeanValue
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Sobolev.W1p.RotatedGradient
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
