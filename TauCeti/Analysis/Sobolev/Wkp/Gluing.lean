@@ -187,7 +187,7 @@ theorem exists_glue_of_restrictL_eq [Fintype ι] {V : ι → Opens E} (hle : ∀
           rw [← h₁, ← h₂, hnm]
       refine ⟨u, fun i => ?_⟩
       obtain ⟨n, rfl⟩ := hf i
-      exact (hu n).symm
+      exact Filter.EventuallyEq.symm (hu n)
   obtain ⟨v, -, hv, hvn⟩ := exists_glue hle hcov k w hu
   exact ⟨v, hv, hvn⟩
 

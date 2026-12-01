@@ -10,10 +10,13 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
+
+import Mathlib.CategoryTheory.Sites.LocalProperties
 
 /-!
 # Direct and inverse image of sheaves on the small étale site
@@ -26,7 +29,9 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
 * **Pseudofunctoriality**: `smallEtalePullbackId`, `smallEtalePullbackComp`,
   `smallEtalePullbackSquareIso`, `smallEtalePullbackCongr`, `smallEtalePullbackConstantSheafIso`
   (with naturality `smallEtalePullbackConstantSheafIso_hom_naturality`, `_inv_naturality`), and
-  `yonedaCompSmallEtalePullbackIso`.
+  `yonedaCompSmallEtalePullbackIso`. Under the direct-image adjunctions, the conjugate of
+  `smallEtalePullbackSquareIso` is the matching composite of direct-image comparisons
+  (`conjugateEquiv_smallEtalePullbackSquareIso_hom`).
 * **Étale morphism case**: for étale `j : X ⟶ Y`, `j.smallEtaleMap ⊣ j.smallEtaleBaseChange`
   yields `isRightAdjoint_smallEtalePushforward_of_etale`, `smallEtalePullbackIsoMapPushforward`,
   `smallEtalePullbackCompSectionsIso`, `yonedaCompSmallEtaleMapPushforwardIso`, and
@@ -37,11 +42,18 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
   left exactness from the conservative family of geometric points. For an étale monomorphism
   `j`, `smallEtaleMapCompFiberIso` identifies the fibre at `s ≫ j` of an étale `X`-scheme regarded
   over `Y` with its fibre at `s`.
+* **Lifts of geometric points**: a lift `s` of a geometric point `t` along `f` gives
+  `pointSmallEtaleFiberMapOfLift`, sending each lift of `t` to an étale neighbourhood to its
+  pullback. It is compatible with `smallEtaleBaseChangeComp` (`pointSmallEtaleFiberMapOfLift_comp`),
+  `smallEtaleBaseChangeCongr` (`pointSmallEtaleFiberMapOfLift_congr`) and
+  `smallEtaleBaseChangeCommSq` (`pointSmallEtaleFiberMapOfLift_commSq`), as in the proof of
+  Stacks Lemma 59.55.3.
 
 ## References
 
 * M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §3–4 and Exposé VIII, §3.
 * The Stacks Project, [Tag 0400](https://stacks.math.columbia.edu/tag/0400).
+* The Stacks Project, [Tag 0959](https://stacks.math.columbia.edu/tag/0959).
 -/
 
 public section
@@ -307,6 +319,42 @@ theorem smallEtalePullbackSquareIso_def (h : f' ≫ g = g' ≫ f) :
   unfold smallEtalePullbackSquareIso
   rfl
 
+/-- The conjugate of the inverse-image square comparison is the corresponding composite
+of direct-image comparison maps. -/
+@[simp]
+theorem conjugateEquiv_smallEtalePullbackSquareIso_hom (h : f' ≫ g = g' ≫ f) :
+    conjugateEquiv ((f.smallEtaleAdjunction A).comp (g'.smallEtaleAdjunction A))
+        ((g.smallEtaleAdjunction A).comp (f'.smallEtaleAdjunction A))
+        (f.smallEtalePullbackSquareIso g f' g' A h).hom =
+      (g'.smallEtalePushforwardComp f A).inv ≫
+        (smallEtalePushforwardCongr h.symm A).hom ≫ (f'.smallEtalePushforwardComp g A).hom := by
+  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
+  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
+  let adjF := (f' ≫ g).smallEtaleAdjunction A
+  let adjG := (g' ≫ f).smallEtaleAdjunction A
+  let adjF' := (g.smallEtaleAdjunction A).comp (f'.smallEtaleAdjunction A)
+  let adjG' := (f.smallEtaleAdjunction A).comp (g'.smallEtaleAdjunction A)
+  have h₁ : conjugateEquiv adjF' adjF (f'.smallEtalePullbackComp g A).hom =
+      (f'.smallEtalePushforwardComp g A).inv :=
+    Functor.conjugateEquiv_sheafPullbackComp'_inv
+      (smallEtaleBaseChangeComp f' g).symm A _ _ _
+  have h₁' : conjugateEquiv adjF adjF' (f'.smallEtalePullbackComp g A).inv =
+      (f'.smallEtalePushforwardComp g A).hom :=
+    congrArg Iso.inv (Iso.ext h₁ :
+      conjugateIsoEquiv adjF' adjF (f'.smallEtalePullbackComp g A) =
+        (f'.smallEtalePushforwardComp g A).symm)
+  have h₂ : conjugateEquiv adjG adjF (smallEtalePullbackCongr h A).hom =
+      (smallEtalePushforwardCongr h.symm A).hom := by
+    rw [smallEtalePushforwardCongr, smallEtaleBaseChangeCongr_symm]
+    exact Functor.conjugateEquiv_sheafPullbackIso_hom (smallEtaleBaseChangeCongr h) A _ _
+  have h₃ : conjugateEquiv adjG' adjG (g'.smallEtalePullbackComp f A).hom =
+      (g'.smallEtalePushforwardComp f A).inv :=
+    Functor.conjugateEquiv_sheafPullbackComp'_inv
+      (smallEtaleBaseChangeComp g' f).symm A _ _ _
+  rw [smallEtalePullbackSquareIso_def]
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ← conjugateEquiv_comp _ adjF _,
+    ← conjugateEquiv_comp _ adjG _, h₁', h₂, h₃, Category.assoc]
+
 end CommSq
 
 /-- Pulling back a constant sheaf along any morphism of schemes `f : X ⟶ Y` recovers the constant
@@ -497,6 +545,22 @@ instance isLeftAdjoint_overPullback :
 
 end Etale
 
+/-- Inverse image along a covering family on the small étale site jointly detects
+isomorphisms of sheaves. -/
+theorem jointlyReflectIsomorphisms_smallEtalePullback {S : Scheme.{u}} {ι : Type*}
+    (U : ι → S.Etale) (hU : (smallEtaleTopology S).CoversTop U) (A : Type*) [Category* A] :
+    JointlyReflectIsomorphisms (C := Sheaf (smallEtaleTopology S) A)
+      (D := fun i ↦ Sheaf (smallEtaleTopology (U i).left) A)
+      (fun i ↦ Hom.smallEtalePullback (X := (U i).left) (Y := S) (U i).hom A) where
+  isIso f hf := by
+    apply (Sheaf.isIso_iff_of_coversTop hU f).2
+    intro i
+    let e := (U i).smallEtalePullbackIsoOver A
+    have : IsIso (((smallEtaleTopology S).overPullback A (U i) ⋙
+        ((U i).overSheafEquiv A).functor).map f) :=
+      (NatIso.isIso_map_iff e f).1 (hf i)
+    exact (isIso_iff_of_reflects_iso _ ((U i).overSheafEquiv A).functor).1 this
+
 namespace Hom
 
 section StalksAndExactness
@@ -589,6 +653,106 @@ lemma smallEtaleMapCompFiberIso_inv_app_left [Etale f] [Mono f] (V : X.Etale)
     dsimp% ((f.smallEtaleMapCompFiberIso s).inv.app V t).left = t.left :=
   -- The components of `smallEtaleMapCompFiberIso` are `Over.homMk t.left _`.
   (rfl)
+
+section PointLift
+
+variable {X Y Z : Scheme.{u}} (f : X ⟶ Y)
+    {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (s : Spec (.of Ω) ⟶ X) (t : Spec (.of Ω) ⟶ Y)
+
+/-- A lift `s` of the geometric point `t` along `f` sends each lift of `t` to an étale
+neighbourhood to its pullback over `s`. -/
+noncomputable def pointSmallEtaleFiberMapOfLift (h : s ≫ f = t) :
+    (pointSmallEtale t).fiber ⟶ f.smallEtaleBaseChange ⋙ (pointSmallEtale s).fiber :=
+  eqToHom (congrArg (fun q ↦ (pointSmallEtale q).fiber) h.symm) ≫
+    (f.pointSmallEtaleFiberCompIso s).inv
+
+/-- The underlying lift is the unique scheme morphism into the pullback with the given
+projections. -/
+@[simp]
+theorem pointSmallEtaleFiberMapOfLift_app_left (h : s ≫ f = t) (V : Y.Etale)
+    (y : (pointSmallEtale t).fiber.obj V) :
+    dsimp% ((f.pointSmallEtaleFiberMapOfLift s t h).app V y).left =
+      pullback.lift y.left s ((Over.w y).trans h.symm) := by
+  subst t
+  simpa [pointSmallEtaleFiberMapOfLift] using
+    f.pointSmallEtaleFiberCompIso_inv_app_left s V y
+
+/-- Pulling back lifts along two consecutive morphisms agrees with pulling back once along
+the composite and applying the small étale composition comparison. -/
+theorem pointSmallEtaleFiberMapOfLift_comp
+    (g : Y ⟶ Z) (r : Spec (.of Ω) ⟶ Z) (h : s ≫ f = t) (k : t ≫ g = r) :
+    (f ≫ g).pointSmallEtaleFiberMapOfLift s r ((Category.assoc _ _ _).symm.trans
+        ((congrArg (· ≫ g) h).trans k)) ≫
+        Functor.whiskerRight (f.smallEtaleBaseChangeComp g).hom (pointSmallEtale s).fiber =
+      g.pointSmallEtaleFiberMapOfLift t r k ≫
+        Functor.whiskerLeft g.smallEtaleBaseChange (f.pointSmallEtaleFiberMapOfLift s t h) ≫
+          (Functor.associator _ _ _).inv := by
+  apply NatTrans.ext
+  funext V
+  apply ConcreteCategory.hom_ext
+  intro y
+  apply Over.OverMorphism.ext
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_inv_app, ConcreteCategory.id_apply]
+  let hfg : s ≫ (f ≫ g) = r := (Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ g) h).trans k)
+  let y₁ := (g.pointSmallEtaleFiberMapOfLift t r k).app V y
+  -- The point fibre acts on a morphism of étale objects by postcomposing the underlying lift.
+  change (((f ≫ g).pointSmallEtaleFiberMapOfLift s r hfg).app V y).left ≫
+      ((f.smallEtaleBaseChangeComp g).hom.app V).left =
+    ((f.pointSmallEtaleFiberMapOfLift s t h).app (g.smallEtaleBaseChange.obj V) y₁).left
+  rw [pointSmallEtaleFiberMapOfLift_app_left, pointSmallEtaleFiberMapOfLift_app_left]
+  have hy : y₁.left = pullback.lift y.left t ((Over.w y).trans k.symm) :=
+    g.pointSmallEtaleFiberMapOfLift_app_left t r k V y
+  have hy₁ : y₁.left ≫ pullback.fst V.hom g = y.left :=
+    (congrArg (· ≫ pullback.fst V.hom g) hy).trans (pullback.lift_fst _ _ _)
+  exact pullback_lift_smallEtaleBaseChangeComp_hom_app_left f g V y.left s y₁.left hy₁
+    ((Over.w y₁).trans h.symm) ((Over.w y).trans hfg.symm)
+
+/-- Pulling back lifts is compatible with the comparison for equal scheme morphisms. -/
+theorem pointSmallEtaleFiberMapOfLift_congr
+    {f' : X ⟶ Y} (e : f = f') (h : s ≫ f = t) :
+    f.pointSmallEtaleFiberMapOfLift s t h ≫
+        Functor.whiskerRight (smallEtaleBaseChangeCongr e).hom (pointSmallEtale s).fiber =
+      f'.pointSmallEtaleFiberMapOfLift s t (e ▸ h) := by
+  subst f'
+  simp
+
+/-- Pulling a geometric lift back along either path in a commutative square agrees under the
+canonical comparison of the two iterated small étale pullbacks. These are the geometric component
+equations in the proof of [Stacks, Tag 0959](https://stacks.math.columbia.edu/tag/0959). -/
+theorem pointSmallEtaleFiberMapOfLift_commSq
+    {X' Y' : Scheme.{u}} (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
+    (w : f' ≫ g = g' ≫ f) (x' : Spec (.of Ω) ⟶ X') :
+    (g.pointSmallEtaleFiberMapOfLift (x' ≫ f') (x' ≫ f' ≫ g) (Category.assoc _ _ _) ≫
+          Functor.whiskerLeft g.smallEtaleBaseChange
+            (f'.pointSmallEtaleFiberMapOfLift x' (x' ≫ f') rfl) ≫
+          (Functor.associator _ _ _).inv) ≫
+        Functor.whiskerRight (smallEtaleBaseChangeCommSq w).hom (pointSmallEtale x').fiber =
+      f.pointSmallEtaleFiberMapOfLift (x' ≫ g') (x' ≫ f' ≫ g)
+          ((Category.assoc _ _ _).trans (congrArg (x' ≫ ·) w.symm)) ≫
+        Functor.whiskerLeft f.smallEtaleBaseChange
+          (g'.pointSmallEtaleFiberMapOfLift x' (x' ≫ g') rfl) ≫
+        (Functor.associator _ _ _).inv := by
+  let y := x' ≫ f' ≫ g
+  have h₁ : (x' ≫ f') ≫ g = y := Category.assoc _ _ _
+  have h₂ : (x' ≫ g') ≫ f = y :=
+    (Category.assoc _ _ _).trans (congrArg (x' ≫ ·) w.symm)
+  have hfg : x' ≫ (f' ≫ g) = y := rfl
+  rw [← pointSmallEtaleFiberMapOfLift_comp f' x' (x' ≫ f') g y rfl h₁,
+    ← pointSmallEtaleFiberMapOfLift_comp g' x' (x' ≫ g') f y rfl h₂,
+    smallEtaleBaseChangeCommSq_def, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom]
+  simp only [Functor.whiskerRight_comp, Category.assoc]
+  let a := f'.smallEtaleBaseChangeComp g
+  let Φ := (pointSmallEtale x').fiber
+  have ha : Functor.whiskerRight a.hom Φ ≫ Functor.whiskerRight a.inv Φ = 𝟙 _ := by
+    rw [← Functor.whiskerRight_comp, Iso.hom_inv_id, Functor.whiskerRight_id']
+  rw [reassoc_of% ha]
+  exact (reassoc_of% (pointSmallEtaleFiberMapOfLift_congr (f' ≫ g) x' y w hfg))
+    (Functor.whiskerRight (g'.smallEtaleBaseChangeComp f).hom Φ)
+
+end PointLift
 
 end PointFiber
 
