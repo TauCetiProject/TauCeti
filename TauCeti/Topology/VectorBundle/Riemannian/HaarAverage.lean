@@ -198,8 +198,8 @@ theorem inner_averageMetric_apply_apply [MeasurableMul G] [μ.IsMulLeftInvariant
   rw [averageMetric_inner_apply, averageMetric_inner_apply]
   -- Substitute `k * g` for `g`, and move back by `k * g` in two steps.
   refine (integral_mul_left_eq_self _ k).symm.trans (integral_congr_ae (ae_of_all _ fun g ↦ ?_))
-  have hu := Φ.mk_symm_mul k g y (Φ k y u)
-  have hv := Φ.mk_symm_mul k g y (Φ k y v)
+  have hu := Φ.totalSpaceMk_symm_mul k g y (Φ k y u)
+  have hv := Φ.totalSpaceMk_symm_mul k g y (Φ k y v)
   rw [ContinuousLinearEquiv.symm_apply_apply] at hu hv
   -- Read the metric `h` as the inner product of the copy of `E` carrying it.
   have huv := inner_eq_of_totalSpaceMk_eq (𝕜 := ℝ) (V := WithFiberMetric h) hu hv

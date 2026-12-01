@@ -34,10 +34,10 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
 
 ## Main results
 
-* `TauCeti.LinearBundleAction.mk_symm_mul`: the inverse fibre maps of `g * h` are those of `g`
-  followed by those of `h`, as points of the total space.
-* `TauCeti.LinearBundleAction.mk_apply`: the fibre map of `g` is the inverse fibre map of `g⁻¹`, as
-  points of the total space.
+* `TauCeti.LinearBundleAction.totalSpaceMk_symm_mul`: the inverse fibre maps of `g * h` are those
+  of `g` followed by those of `h`, as points of the total space.
+* `TauCeti.LinearBundleAction.totalSpaceMk_apply`: the fibre map of `g` is the inverse fibre map of
+  `g⁻¹`, as points of the total space.
 * `TauCeti.LinearBundleAction.continuous_inv_smul`: the map `(g, y) ↦ g⁻¹ • y` on the base is
   continuous.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
@@ -112,7 +112,7 @@ theorem continuous_symm : Continuous fun q : G × TotalSpace F E ↦
   Φ.continuous_symm'
 
 /-- The identity element acts trivially on vectors, as points of the total space. -/
-theorem mk_symm_one (y : M) (u : E y) :
+theorem totalSpaceMk_symm_one (y : M) (u : E y) :
     TotalSpace.mk' F ((1 : G)⁻¹ • y) ((Φ 1 y).symm u) = TotalSpace.mk' F y u := by
   classical
   -- Extend `u` to a section `s` and use the identity law for `s`.
@@ -126,7 +126,7 @@ theorem mk_symm_one (y : M) (u : E y) :
 
 /-- **The cocycle law for the inverse fibre maps.** Moving a vector `u` over `y` back by `g * h`
 is moving it back by `g` and then by `h`, as points of the total space. -/
-theorem mk_symm_mul (g h : G) (y : M) (u : E y) :
+theorem totalSpaceMk_symm_mul (g h : G) (y : M) (u : E y) :
     TotalSpace.mk' F ((g * h)⁻¹ • y) ((Φ (g * h) y).symm u) =
       TotalSpace.mk' F (h⁻¹ • g⁻¹ • y) ((Φ h (g⁻¹ • y)).symm ((Φ g y).symm u)) := by
   classical
@@ -141,11 +141,11 @@ theorem mk_symm_mul (g h : G) (y : M) (u : E y) :
     (by simp [s])
 
 /-- The fibre map of `g` is the inverse fibre map of `g⁻¹`, as points of the total space. -/
-theorem mk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
+theorem totalSpaceMk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
     TotalSpace.mk' F y (Φ g y u) =
       TotalSpace.mk' F (g⁻¹⁻¹ • g⁻¹ • y) ((Φ g⁻¹ (g⁻¹ • y)).symm u) := by
-  have h := Φ.mk_symm_mul g g⁻¹ y (Φ g y u)
-  rw [mul_inv_cancel, Φ.mk_symm_one, ContinuousLinearEquiv.symm_apply_apply] at h
+  have h := Φ.totalSpaceMk_symm_mul g g⁻¹ y (Φ g y u)
+  rw [mul_inv_cancel, Φ.totalSpaceMk_symm_one, ContinuousLinearEquiv.symm_apply_apply] at h
   exact h
 
 variable [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiberBundle F E]
@@ -173,7 +173,7 @@ theorem isContinuousBundleMap (g : G) :
   have h₂ : ContinuousOn (fun y ↦ TotalSpace.mk' F y (Φ g y (e.symm (g⁻¹ • y) v)))
       ((g⁻¹ • ·) ⁻¹' e.baseSet ∩ e'.baseSet) :=
     (Φ.continuous_symm.comp_continuousOn (continuousOn_const.prodMk h₁)).congr fun y _ ↦
-      Φ.mk_apply g y _
+      Φ.totalSpaceMk_apply g y _
   refine ((e'.continuousOn_section_iff inter_subset_right).1 h₂).congr fun y hy ↦ ?_
   simp [e'.continuousLinearMapAt_apply_of_mem 𝕜 hy.2, e.symmL_apply hy.1]
 
