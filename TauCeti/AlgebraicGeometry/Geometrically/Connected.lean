@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# Geometric connectedness: affine products and rational points
+# Geometric connectedness: affine products, rational points and surjective descent
 
 This file proves that the spectrum of a tensor product of commutative algebras is geometrically
 connected when the spectra of both factors are geometrically connected and universally open over
@@ -27,6 +27,11 @@ section of its structure morphism, is geometrically connected. The rational poin
 separable quadratic extension `L` of `k`, the connected scheme `Spec L` becomes two points over
 `L`. Smooth connected schemes with a rational point are therefore geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`).
+
+Finally, it proves that geometric connectedness descends along surjective morphisms: if `f ≫ g`
+is geometrically connected and `f` is surjective, then `g` is geometrically connected. In
+particular a retract over `S` of a geometrically connected scheme over `S` is geometrically
+connected.
 
 ## Implementation notes
 

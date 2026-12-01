@@ -28,19 +28,17 @@ group laws, and the base is arbitrary:
   `G` is the image of the connected geometric fibre of `A`
   (`AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`).
 
-As a consequence, **idempotent endomorphisms of abelian schemes split**: for a homomorphism
-`e : A ⟶ A` with `e ≫ e = e`, the equalizer of `e` and `𝟙 A` computed among group schemes over
-`S`, that is the subgroup scheme of points fixed by `e`, is a retract of `A` and hence an abelian
-scheme, and `e` factors through it as a retraction followed by the inclusion. The category of
-abelian schemes over `S` is therefore idempotent complete
-(`TauCeti.AlgebraicGeometry.AbelianScheme.instIsIdempotentComplete`), and by
-`CategoryTheory.Idempotents.isIdempotentComplete_iff_hasEqualizer_of_id_and_idempotent` the
-equalizer of `𝟙 A` and `e` exists in it.
+As a consequence, **idempotent endomorphisms of abelian schemes split**: every homomorphism
+`e : A ⟶ A` with `e ≫ e = e` factors as a retraction `A ⟶ B` followed by a section `B ⟶ A`,
+both homomorphisms, for some abelian scheme `B` over `S`. The category of abelian schemes over
+`S` is therefore idempotent complete
+(`TauCeti.AlgebraicGeometry.AbelianScheme.instIsIdempotentComplete`). The splitting is obtained
+in the category of group schemes over `S` and then made an abelian scheme by `ofRetract`; this
+file does not identify the splitting object with a particular subgroup scheme of `A`.
 
-Abelian schemes are cut out of finite powers `Aⁿ` by projectors in this way. For a ring `R`
-acting on a commutative `A` and a finite projective right `R`-module `M` with a splitting
-`M ⊕ N ≅ Rⁿ`, the Serre tensor construction `M ⊗_R A` is the image of the corresponding projector
-on `Aⁿ`, the scheme-theoretic kernel of `𝟙 - e`.
+This is the geometric input for realising the Serre tensor construction `M ⊗_R A`, for a
+finite projective right `R`-module `M`, as the image of a projector on a finite power `Aⁿ`
+(Conrad, §7); that construction is not part of this file.
 
 ## Main declarations
 
@@ -125,12 +123,9 @@ lemma baseChange_ofRetract (A : AbelianScheme S) {G : Over S} [GrpObj G]
 
 /-! ### Splitting idempotents -/
 
-/-- **Idempotent homomorphisms of abelian schemes split.** For a homomorphism `e : A ⟶ A` with
-`e ≫ e = e`, the equalizer of `e` and `𝟙 A` among group schemes over `S`, the subgroup scheme of
-points fixed by `e`, is a retract of `A` and therefore an abelian scheme (`ofRetract`); `e` is the
-composite of the retraction onto it and the inclusion. By
-`CategoryTheory.Idempotents.isIdempotentComplete_iff_hasEqualizer_of_id_and_idempotent`, the
-equalizer of `𝟙 A` and `e` then exists in the category of abelian schemes over `S`. -/
+/-- **Idempotent homomorphisms of abelian schemes split.** Every homomorphism `e : A ⟶ A` of
+abelian schemes over `S` with `e ≫ e = e` factors as a retraction `A ⟶ B` followed by a section
+`B ⟶ A`, both homomorphisms, for some abelian scheme `B` over `S`. -/
 instance instIsIdempotentComplete : IsIdempotentComplete (AbelianScheme S) := by
   refine ⟨fun A e he ↦ ?_⟩
   -- Group schemes over `S` have equalizers, so idempotents split there.
