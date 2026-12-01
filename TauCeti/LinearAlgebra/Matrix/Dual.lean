@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 -- `LinearMap.IsPerfPair` occurs in the statement below.
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -28,7 +29,10 @@ acts on orthogonal complements for the dot product, for instance on the dual of 
 For general bases, a linear map `g` whose matrix is the transpose of the matrix of `f` is the dual
 map of `f` once the bases of the source and target of `g` are identified with the dual bases of
 those of `f` (`LinearMap.toMatrix_eq_transpose_iff`). This is the converse reading of Mathlib's
-`LinearMap.toMatrix_transpose`, and describes a based dual complex in coordinates.
+`LinearMap.toMatrix_transpose`, and describes a based dual complex in coordinates. In the same
+way, over a field the row space of a matrix is the orthogonal complement of its kernel for the dot
+product; for the incidence matrix of a graph, this says that the cut space is the orthogonal
+complement of the cycle space.
 
 ## Main results
 
@@ -45,6 +49,8 @@ those of `f` (`LinearMap.toMatrix_eq_transpose_iff`). This is the converse readi
   between possibly different coordinate spaces over a commutative semiring.
 * `LinearMap.toMatrix_eq_transpose_iff`: a map whose matrix is the transpose of the matrix of `f`
   is the dual map of `f` under the identifications of the bases with dual bases.
+* `Matrix.mem_range_mulVecLin_transpose_iff`: over a field, the range of `Aᵀ` consists of the
+  vectors orthogonal to the kernel of `A` for the dot product.
 -/
 
 public section
@@ -220,3 +226,33 @@ theorem toMatrix_eq_transpose_iff (c : Basis ι R V) (c' : Basis ι' R V') (e : 
     (ext fun y ↦ (e.equiv c.dualBasis (Equiv.refl ι)).injective (LinearMap.congr_fun hg y))
 
 end LinearMap
+
+/-! ### The row space and the kernel -/
+
+namespace Matrix
+
+/-- **The row space is the orthogonal complement of the kernel.** Over a field, a vector lies in
+the range of `Aᵀ` exactly when its dot product with every vector of the kernel of `A` vanishes.
+This is Mathlib's `LinearMap.range_dualMap_eq_dualAnnihilator_ker` read through
+`dotProductEquiv`. -/
+theorem mem_range_mulVecLin_transpose_iff {K m n : Type*} [Field K] [Fintype m] [Fintype n]
+    (A : Matrix m n K) (f : n → K) :
+    f ∈ LinearMap.range Aᵀ.mulVecLin ↔ ∀ g ∈ LinearMap.ker A.mulVecLin, f ⬝ᵥ g = 0 := by
+  classical
+  -- Under `dotProductEquiv`, the dual map of `A` is multiplication by `Aᵀ`.
+  have key (h : m → K) :
+      A.mulVecLin.dualMap (dotProductEquiv K m h) = dotProductEquiv K n (Aᵀ *ᵥ h) := by
+    refine LinearMap.ext fun g => ?_
+    simp [dotProduct_mulVec, mulVec_transpose]
+  have hrange : f ∈ LinearMap.range Aᵀ.mulVecLin ↔
+      dotProductEquiv K n f ∈ LinearMap.range A.mulVecLin.dualMap := by
+    constructor
+    · rintro ⟨h, rfl⟩
+      exact ⟨dotProductEquiv K m h, key h⟩
+    · rintro ⟨φ, hφ⟩
+      refine ⟨(dotProductEquiv K m).symm φ, (dotProductEquiv K n).injective ?_⟩
+      rw [mulVecLin_apply, ← key, LinearEquiv.apply_symm_apply, hφ]
+  rw [hrange, LinearMap.range_dualMap_eq_dualAnnihilator_ker, Submodule.mem_dualAnnihilator]
+  simp
+
+end Matrix
