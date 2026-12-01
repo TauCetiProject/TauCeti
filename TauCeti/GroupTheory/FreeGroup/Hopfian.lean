@@ -25,12 +25,16 @@ Free groups are residually finite, and a finitely generated residually finite gr
 the surjection is an isomorphism. This is the usual way to recognise that a generating family of
 the right cardinality is a free basis. Together with the Nielsen–Schreier theorem, it shows that a
 homomorphism from `FreeGroup α` to a free group is injective as soon as every homomorphism
-`FreeGroup α →* ℤ/2` factors through it.
+`FreeGroup α →* ℤ/2` factors through it. Hopficity also gives the automorphism criterion: for a
+finite free basis, an endomorphism is an automorphism exactly when the images of the basis
+elements generate.
 
 ## Main results
 
 * `FreeGroupBasis.injective_of_surjective_of_card_le`: a surjection from `FreeGroup α` onto a group
   with a free basis `ι`, where `#α ≤ #ι`, is injective.
+* `FreeGroupBasis.bijective_iff_closure_range_eq_top`: for a finite free basis `b`, an
+  endomorphism is bijective iff the images of the basis elements `b i` generate.
 * `IsFreeGroup.injective_of_forall_exists_comp_eq`: a homomorphism from `FreeGroup α` to a free
   group is injective if every homomorphism `FreeGroup α →* ℤ/2` factors through it.
 * `PresentedGroup.not_isFreeGroup`: a group presented on finitely many generators, with a

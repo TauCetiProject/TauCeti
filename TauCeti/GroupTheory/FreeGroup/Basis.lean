@@ -14,6 +14,11 @@ import Mathlib.GroupTheory.FreeGroup.Reduce
 
 Elementary consequences of the universal property of a free basis `b : FreeGroupBasis ι H`.
 
+## Main definitions
+
+* `FreeGroupBasis.mulAutEquiv`: the automorphisms of `H` correspond to the free bases of `H`
+  indexed by `ι`, via `γ ↦ b.map γ`.
+
 ## Main results
 
 * `FreeGroupBasis.closure_range_eq_top`: a free basis generates the group.
