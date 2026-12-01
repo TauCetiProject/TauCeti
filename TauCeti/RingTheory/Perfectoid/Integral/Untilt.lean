@@ -39,15 +39,6 @@ variable {p : ℕ} [hp : Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [Per
 -- `WQ[ξ]` denotes the Witt-vector quotient `W(S) ⧸ (ξ)`.
 local notation "WQ[" x "]" => _ ⧸ Ideal.span (Singleton.singleton x)
 
-/-- The prime `p` is a nonunit in the quotient of `W(S)` by a distinguished element whose zeroth
-coordinate is a nonunit. -/
-theorem not_isUnit_natCast_quotient (hξ : ξ.IsDistinguished) (hξ₀ : ¬IsUnit (ξ.coeff 0)) :
-    ¬IsUnit (p : WQ[ξ]) := by
-  have : Nontrivial (S ⧸ span {ξ.coeff 0}) :=
-    Ideal.Quotient.nontrivial_iff.mpr (mt span_singleton_eq_top.mp hξ₀)
-  have hq : Nontrivial (ModP WQ[ξ] p) := hξ.quotientNatCastEquiv.symm.injective.nontrivial
-  exact fun hu ↦ Ideal.Quotient.nontrivial_iff.mp hq (span_singleton_eq_top.mpr hu)
-
 section Tilt
 
 variable [IsAdicComplete (span {ξ.coeff 0}) S] [Fact ¬IsUnit (p : WQ[ξ])]

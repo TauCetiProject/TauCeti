@@ -50,6 +50,9 @@ zeroth Witt coordinate is divisible by `ϖ`; so these results apply to every pri
 * `WittVector.IsDistinguished.exists_mk_teichmuller_sub_mem`: `a ↦ [a]` is uniformly continuous
   from the `ϖ`-adic topology on `S` to the `[ϖ]`-adic topology on `A⁺`.
 * `WittVector.IsDistinguished.quotientTeichmullerEquiv`: `A⁺ ⧸ ([ϖ]) ≃+* S ⧸ (ϖ)`.
+* `WittVector.IsDistinguished.quotientNatCastEquiv`: `A⁺ ⧸ (p) ≃+* S ⧸ (ξ₀)`.
+* `WittVector.IsDistinguished.not_isUnit_natCast_quotient`: `p` is a nonunit in `A⁺` if `ξ₀` is
+  a nonunit in `S`.
 * `WittVector.IsDistinguished.comap_map_algebraMap`: `ξ 𝕎 S [1/[ϖ]] ∩ 𝕎 S = ξ 𝕎 S`.
 
 ## References
@@ -249,6 +252,24 @@ theorem quotientNatCastEquiv_mk_mk (hξ : ξ.IsDistinguished) (x : 𝕎 S) :
     hξ.quotientNatCastEquiv (Ideal.Quotient.mk _ (Ideal.Quotient.mk _ x)) =
       Ideal.Quotient.mk _ (x.coeff 0) := by
   simp [quotientNatCastEquiv]
+
+/-- The inverse of `quotientNatCastEquiv` sends the class of `a` to the class of its
+Teichmüller lift modulo `ξ` and `p`. -/
+@[simp]
+theorem quotientNatCastEquiv_symm_mk (hξ : ξ.IsDistinguished) (a : S) :
+    hξ.quotientNatCastEquiv.symm (Ideal.Quotient.mk _ a) =
+      Ideal.Quotient.mk _ (Ideal.Quotient.mk _ (teichmuller p a)) := by
+  rw [RingEquiv.symm_apply_eq, quotientNatCastEquiv_mk_mk, teichmuller_coeff_zero]
+
+/-- The prime `p` is a nonunit in the quotient of `W(S)` by a distinguished element whose zeroth
+coordinate is a nonunit. -/
+theorem not_isUnit_natCast_quotient (hξ : ξ.IsDistinguished) (hξ₀ : ¬IsUnit (ξ.coeff 0)) :
+    ¬IsUnit (p : 𝕎 S ⧸ span {ξ}) := by
+  have : Nontrivial (S ⧸ span {ξ.coeff 0}) :=
+    Ideal.Quotient.nontrivial_iff.mpr (mt span_singleton_eq_top.mp hξ₀)
+  have hq : Nontrivial ((𝕎 S ⧸ span {ξ}) ⧸ span {(p : 𝕎 S ⧸ span {ξ})}) :=
+    hξ.quotientNatCastEquiv.symm.injective.nontrivial
+  exact fun hu ↦ Ideal.Quotient.nontrivial_iff.mp hq (span_singleton_eq_top.mpr hu)
 
 /-- **`ξ 𝕎 S [1/[ϖ]] ∩ 𝕎 S = ξ 𝕎 S`.** Over a perfect ring `S` of characteristic `p` and for a
 nonzerodivisor `ϖ`, if `ξ` is distinguished with zeroth Witt coordinate in the radical of `(ϖ)`,
