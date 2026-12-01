@@ -387,18 +387,17 @@ theorem exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
     ∃ K > 0, ∀ᶠ t in atTop,
       Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t) p ≤
         ENNReal.ofReal (K * √(f (maximalIntegralCurve (-mgradient I f) x t) - f p)) := by
-  obtain ⟨lam, hlam, hloj⟩ := hloj
-  -- This is the bound with exponent `1 / 2` and constant `√lam`, which is
-  -- `2 / √lam * √(f (γ t) - f p)`.
-  refine ⟨2 / √lam, by positivity, ?_⟩
-  filter_upwards [eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow hf hp
-    (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
-    (hloj.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy) hconv]
-    with t ht
-  refine ht.trans_eq ?_
-  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow]
-  congr 1
-  field_simp
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  obtain ⟨K, hK, hlen⟩ := exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
+    hp hloj hconv hf
+  have hx := Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hconv
+  refine ⟨K, hK, ?_⟩
+  filter_upwards [hlen, eventually_ge_atTop 0] with t ht ht0
+  exact Manifold.riemannianEDist_le_of_tendsto_of_forall_pathELength_le
+    ((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).mono fun u hu ↦ hx (ht0.trans hu)) hconv
+    ht
 
 /-- **A trajectory converging to a critical point with a Łojasiewicz inequality converges
 exponentially fast in the Riemannian distance.** If the maximal integral curve `γ` of `-grad f`
