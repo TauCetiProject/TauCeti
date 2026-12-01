@@ -13,7 +13,6 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Order.Filter.ENNReal
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.Probability.LargeDeviations.Weak
 
 /-!
@@ -68,10 +67,16 @@ theorem limsup_coe_mul_log_measure_le_of_lintegral_exp (hpos : ∀ᶠ i in l, 0 
     limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i {x | a ≤ f x})) l ≤
       ((-a : ℝ) : EReal) + limsup (fun i ↦ ((ε i : ℝ) : EReal) *
         ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l := by
-  rw [ENNReal.limsup_coe_mul_log, ENNReal.limsup_coe_mul_log, ← EReal.log_exp ((-a : ℝ) : EReal),
-    EReal.exp_coe, ← ENNReal.log_mul_add,
-    ← ENNReal.limsup_const_mul_of_ne_top ENNReal.ofReal_ne_top]
-  refine ENNReal.log_monotone (limsup_le_limsup ?_)
+  -- It suffices to bound `μ {a ≤ f} ^ ε` by `exp (-a) * (∫⁻ exp (f / ε)) ^ ε` eventually.
+  suffices h : ∀ᶠ i in l, μ i {x | a ≤ f x} ^ (ε i : ℝ) ≤ ENNReal.ofReal (Real.exp (-a)) *
+      (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i) ^ (ε i : ℝ) by
+    -- Both limsups are `log` of a limsup of `ε`-th powers, and `-a = log (exp (-a))` moves inside
+    -- the right one as the constant factor `exp (-a)`: the goal becomes
+    -- `log (limsup μ {a ≤ f} ^ ε) ≤ log (limsup (exp (-a) * (∫⁻ exp (f / ε)) ^ ε))`.
+    rw [ENNReal.limsup_coe_mul_log, ENNReal.limsup_coe_mul_log,
+      ← EReal.log_exp ((-a : ℝ) : EReal), EReal.exp_coe, ← ENNReal.log_mul_add,
+      ← ENNReal.limsup_const_mul_of_ne_top ENNReal.ofReal_ne_top]
+    exact ENNReal.log_monotone (limsup_le_limsup h)
   filter_upwards [hpos, hf] with i hi hfi
   have hε : (0 : ℝ) < ε i := NNReal.coe_pos.mpr hi
   set I := ∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i
