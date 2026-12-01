@@ -104,7 +104,7 @@ namespace TauCeti
 
 open _root_.Quiver
 
-universe u v w
+universe u v w t
 
 /-! ### The path algebra -/
 
@@ -648,10 +648,11 @@ instance module_finite_pathAlgebra [Finite (Quiver.TotalPath Q)] :
     Module.Finite k (pathAlgebra k Q) :=
   Module.Finite.of_basis (pathAlgebraBasis k Q)
 
-/-- The path algebra of a quiver with finitely many paths is small in the universe of `k`, since
-it is a finite `k`-module. -/
-instance small_pathAlgebra [Finite (Quiver.TotalPath Q)] : Small.{w} (pathAlgebra k Q) :=
-  Module.Finite.small.{w} k _
+/-- The path algebra of a quiver with finitely many paths is small in any universe in which `k`
+is small, since it is a finite `k`-module. -/
+instance small_pathAlgebra [Small.{t} k] [Finite (Quiver.TotalPath Q)] :
+    Small.{t} (pathAlgebra k Q) :=
+  Module.Finite.small.{t} k _
 
 /-- **The path algebra is a finite module exactly when the quiver has finitely many paths**, over a
 nonzero base ring. Over the zero ring the path algebra is the zero module however many paths `Q`
