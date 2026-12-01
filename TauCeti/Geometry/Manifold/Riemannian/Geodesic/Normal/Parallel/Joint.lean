@@ -160,6 +160,14 @@ theorem radialParallelEndpoint_apply (h : IsNormalDomain I M p U)
       b.normalFrameExpansion (U := U) (riemannianExp I M p x)
         (h.radialParallelEndpointCoefficients b x a) := by rfl
 
+/-- The auxiliary extension of radial parallel transport vanishes outside its domain. -/
+@[simp]
+theorem radialParallelEndpoint_apply_eq_zero_of_notMem (h : IsNormalDomain I M p U)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (x : TangentSpace I p) (hx : x ∉ U)
+    (a : TangentSpace I p) : h.radialParallelEndpoint b x a = 0 := by
+  simp only [h.radialParallelEndpoint_apply, h.radialParallelEndpointCoefficients_of_notMem
+    b hx, zero_apply, OrthonormalBasis.normalFrameExpansion_zero]
+
 /-- Transporting a fixed initial tangent vector gives a smooth section along the exponential
 map on the normal domain. -/
 theorem contMDiffOn_radialParallelEndpoint_apply (h : IsNormalDomain I M p U)
@@ -260,7 +268,7 @@ theorem radialParallelEndpoint_eq (h : IsNormalDomain I M p U)
     rw [one_smul] at hb hb'
     exact hb.trans (heq.trans hb'.symm)
   · ext a
-    simp [radialParallelEndpoint_apply, hx]
+    simp [hx]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A ray through a normal domain admits a prescribed segment containing the centre and a
