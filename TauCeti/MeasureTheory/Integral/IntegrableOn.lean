@@ -60,27 +60,19 @@ theorem AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn {α : Type
       f =ᵐ[ν.restrict (⋃ n, D n)ᶜ] 0 ∧ ∀ n, IntegrableOn f (D n) ν := by
   obtain ⟨t, ht, hft, htσ⟩ := hf.exists_set_sigmaFinite
   have hg := hf.finStronglyMeasurable_mk.stronglyMeasurable
-  -- The pieces of `t` within the `n`-th spanning set where a representative is bounded by `n`.
-  set P : ℕ → Set α :=
-    fun n ↦ t ∩ spanningSets (ν.restrict t) n ∩ {a | ‖hf.mk f a‖ ≤ n}
-  have hPm : ∀ n, MeasurableSet (P n) := fun n ↦
-    (ht.inter (measurableSet_spanningSets _ n)).inter (hg.norm.measurable measurableSet_Iic)
-  have hPt : ⋃ n, P n = t := by
-    refine Subset.antisymm (iUnion_subset fun n ↦ inter_subset_left.trans inter_subset_left)
-      fun a ha ↦ ?_
-    obtain ⟨n₁, hn₁⟩ := mem_iUnion.1 (iUnion_spanningSets (ν.restrict t) ▸ mem_univ a)
-    obtain ⟨n₂, hn₂⟩ := exists_nat_ge ‖hf.mk f a‖
-    refine mem_iUnion.2 ⟨max n₁ n₂, ⟨ha, monotone_spanningSets _ (le_max_left _ _) hn₁⟩, ?_⟩
-    exact hn₂.trans (Nat.cast_le.2 (le_max_right _ _))
+  -- Spanning sets of finite `ν.restrict t`-measure on which a representative is bounded by `n`.
+  obtain ⟨s, hs, hsU⟩ := exists_spanning_measurableSet_le hg.nnNorm.measurable (ν.restrict t)
+  set P : ℕ → Set α := fun n ↦ t ∩ s n
+  have hPm : ∀ n, MeasurableSet (P n) := fun n ↦ ht.inter (hs n).1
+  have hPt : ⋃ n, P n = t := by rw [← inter_iUnion, hsU, inter_univ]
   refine ⟨disjointed P, MeasurableSet.disjointed hPm, disjoint_disjointed P, by
     rwa [iUnion_disjointed, hPt], fun n ↦ (IntegrableOn.mono_set ?_ (disjointed_subset P n))⟩
   -- Each piece has finite measure, and `f` is bounded by `n` almost everywhere on it.
-  refine Measure.integrableOn_of_bounded (M := n) (ne_top_of_le_ne_top
-    (measure_spanningSets_lt_top (ν.restrict t) n).ne ?_)
+  refine Measure.integrableOn_of_bounded (M := n) ?_
     (hg.aestronglyMeasurable.congr hf.ae_eq_mk.symm) ?_
-  · rw [Measure.restrict_apply (measurableSet_spanningSets _ n), inter_comm]
-    exact measure_mono inter_subset_left
+  · rw [show P n = s n ∩ t from inter_comm _ _, ← Measure.restrict_apply (hs n).1]
+    exact (hs n).2.1.ne
   · filter_upwards [ae_restrict_of_ae hf.ae_eq_mk, ae_restrict_mem (hPm n)] with a ha haP
-    exact ha ▸ haP.2
+    exact ha ▸ NNReal.coe_le_coe.2 ((hs n).2.2 a haP.2)
 
 end MeasureTheory
