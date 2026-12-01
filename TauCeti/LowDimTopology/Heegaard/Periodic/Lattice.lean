@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.AlphaComponent
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.LowDimTopology.Heegaard.BetaComponent
-public import TauCeti.LowDimTopology.Heegaard.PeriodicNorm
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
 /-!
 # The `α`-multiplicities detect the periodic domains
@@ -15,18 +16,23 @@ public import TauCeti.LowDimTopology.Heegaard.PeriodicNorm
 Let `(Σ, α, β, z₁, …, z_b)` be a pointed Heegaard diagram in which every component of `Σ - β`
 contains a basepoint, as in every balanced diagram of a closed `3`-manifold. The boundary of a
 periodic domain `P` is a combination `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` of whole attaching curves. This file
-shows that the `α`-multiplicities `aᵢ(P)` determine `P`: if they all vanish, then `P` takes the
-same value on the two sides of every `α`-arc, so it is constant on each component of `Σ - β`,
-and it vanishes at the basepoint of that component. So the periodic domains form a lattice of rank
-at most the number `n` of `α`-curves, embedded in `ℤⁿ` by their `α`-multiplicities.
+shows that the `α`-multiplicities `aᵢ(P)` determine `P`: if they all vanish, then `P` has no
+`α`-boundary, so it is constant on each component of `Σ - β`
+(`TauCeti.HeegaardRegionSystem.eq_zero_of_alphaBoundary_eq_zero`), and it vanishes at the
+basepoint of that component. So the periodic domains form a lattice of rank at most the number `n`
+of `α`-curves, embedded in `ℤⁿ` by their `α`-multiplicities.
 
 This is the detection hypothesis of the admissibility criteria by winding along curves dual to
 the `α`-curves: crossing `αᵢ` changes the multiplicity of `P` by `aᵢ(P)`, and the criteria of
-`TauCeti.LowDimTopology.Heegaard.Winding` and `TauCeti.LowDimTopology.Heegaard.PeriodicNorm` ask
+`TauCeti.LowDimTopology.Heegaard.Winding` and `TauCeti.LowDimTopology.Heegaard.Periodic.Norm` ask
 for coordinates of the periodic domains, or a norm on them, that vanish only at `0`. The
-`α`-multiplicities provide both. In particular, the Maslov index of a periodic domain at a
-generator, which on an actual diagram is the pairing of `c₁` of its spin^c structure with the
-homology class of the domain, is bounded by a constant times the largest `α`-multiplicity.
+`α`-multiplicities provide both: the coordinates `a` of the winding criteria are
+`TauCeti.HeegaardRegionSystem.periodicAlphaMultiplicity`, detected by
+`TauCeti.HeegaardRegionSystem.eq_zero_of_periodicAlphaMultiplicity_eq_zero`, and the norm `ν` of
+the criteria of `TauCeti.LowDimTopology.Heegaard.Periodic.Norm`, including the bound
+`TauCeti.HeegaardRegionSystem.exists_abs_maslovIndex_le_mul_norm` of the Maslov index, is
+`TauCeti.HeegaardRegionSystem.alphaMultiplicity`, detected by
+`TauCeti.HeegaardRegionSystem.eq_zero_of_alphaMultiplicity_eq_zero`.
 
 The incidence data `TauCeti.HeegaardRegionSystem` records the `α`-boundary of a domain on the
 `α`-arcs, indexed by their starting points. On a periodic domain it is constant along each
@@ -38,21 +44,19 @@ generator, reads off the multiplicities (`TauCeti.HeegaardRegionSystem.alphaMult
 * `TauCeti.HeegaardRegionSystem.alphaMultiplicity`: the coefficients of the `α`-boundary of a
   domain at chosen points `s i`, the multiplicities `aᵢ(P)` of the `α`-curves in the boundary of a
   periodic domain `P` when `s i` lies on `αᵢ`.
+* `TauCeti.HeegaardRegionSystem.periodicAlphaMultiplicity`: the multiplicity `aᵢ(P)` as an
+  additive map on the periodic domains, one for each `α`-curve.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.eq_zero_of_alphaBoundary_eq_zero`: a domain with no `α`-boundary
-  and multiplicity zero at the basepoints vanishes, when every component of `Σ - β` contains a
-  basepoint; `TauCeti.HeegaardRegionSystem.eq_zero_of_betaBoundary_eq_zero` is the same statement
-  with `α` and `β` exchanged.
 * `TauCeti.HeegaardRegionSystem.alphaBoundary_eq_alphaMultiplicity_alpha`: the `α`-boundary of a
   periodic domain is `∑ aᵢ(P) αᵢ`.
-* `TauCeti.HeegaardRegionSystem.eq_zero_of_alphaMultiplicity_eq_zero`: the `α`-multiplicities
-  detect the periodic domains, the hypothesis of the admissibility criteria by winding.
+* `TauCeti.HeegaardRegionSystem.eq_zero_of_alphaMultiplicity_eq_zero` and
+  `TauCeti.HeegaardRegionSystem.eq_zero_of_periodicAlphaMultiplicity_eq_zero`: the
+  `α`-multiplicities detect the periodic domains, the hypothesis of the admissibility criteria by
+  winding.
 * `TauCeti.HeegaardRegionSystem.finrank_periodicDomains_le`: the periodic domains form a lattice of
   rank at most `n`.
-* `TauCeti.HeegaardRegionSystem.exists_abs_maslovIndex_le_mul_norm_alphaMultiplicity`: the Maslov
-  indices of periodic domains are bounded by a constant times their largest `α`-multiplicity.
 
 ## References
 
@@ -71,34 +75,6 @@ namespace HeegaardRegionSystem
 variable {n : ℕ} {Point Region Basepoint : Type*}
   {H : HeegaardRegionSystem n Point Region Basepoint}
 
-section Detection
-
-/-- **A domain without `α`-boundary vanishes.** When every component of `Σ - β` contains a
-basepoint, a domain with no `α`-boundary and multiplicity zero at the basepoints is zero: it is
-constant on each component of `Σ - β`. -/
-theorem eq_zero_of_alphaBoundary_eq_zero
-    (hcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z)) {D : Region → ℤ}
-    (hz : ∀ z, D (H.basepoint z) = 0) (hD : H.alphaBoundary D = 0) : D = 0 := by
-  funext r
-  obtain ⟨z, hr⟩ := hcover r
-  rw [Pi.zero_apply, ← hz z]
-  exact hr.apply_eq fun p => sub_eq_zero.mp (by simpa using congrFun hD p)
-
-/-- **A domain without `β`-boundary vanishes.** When every component of `Σ - α` contains a
-basepoint, a domain with no `β`-boundary and multiplicity zero at the basepoints is zero: it is
-constant on each component of `Σ - α`. -/
-theorem eq_zero_of_betaBoundary_eq_zero
-    (hcover : ∀ r, ∃ z, H.SameAlphaComponent r (H.basepoint z)) {D : Region → ℤ}
-    (hz : ∀ z, D (H.basepoint z) = 0) (hD : H.betaBoundary D = 0) : D = 0 := by
-  funext r
-  obtain ⟨z, hr⟩ := hcover r
-  rw [Pi.zero_apply, ← hz z]
-  exact hr.apply_eq fun p => sub_eq_zero.mp (by simpa using congrFun hD p)
-
-end Detection
-
-section Multiplicity
-
 variable (H) in
 /-- The coefficients of the `α`-boundary of a domain on the `α`-arcs starting at the points
 `s i`. When `s i` lies on the `α`-curve `αᵢ` and `P` is a periodic domain, this is the multiplicity
@@ -114,6 +90,21 @@ theorem alphaMultiplicity_apply (s : Fin n → Point) (D : Region → ℤ) (i : 
     H.alphaMultiplicity s D i = H.alphaBoundary D (s i) :=
   (rfl)
 
+variable (H) in
+/-- The multiplicity `aᵢ(P)` of the `α`-curve `αᵢ` in the boundary of a periodic domain `P`, as an
+additive map on the periodic domains: the `i`-th coordinate of
+`TauCeti.HeegaardRegionSystem.alphaMultiplicity`. These are the coordinates `a` of the
+admissibility criteria by winding of `TauCeti.LowDimTopology.Heegaard.Winding`, for the lattice of
+periodic domains. -/
+def periodicAlphaMultiplicity (s : Fin n → Point) (i : Fin n) : H.periodicDomains →+ ℤ :=
+  (Pi.evalAddMonoidHom _ i).comp ((H.alphaMultiplicity s).comp H.periodicDomains.subtype)
+
+@[simp]
+theorem periodicAlphaMultiplicity_apply (s : Fin n → Point) (i : Fin n)
+    (P : H.periodicDomains) :
+    H.periodicAlphaMultiplicity s i P = H.alphaBoundary (P : Region → ℤ) (s i) :=
+  (rfl)
+
 variable {s : Fin n → Point}
 
 /-- **The `α`-boundary of a periodic domain is a combination of whole `α`-curves.** Its
@@ -127,8 +118,8 @@ theorem alphaBoundary_eq_alphaMultiplicity_alpha (hs : ∀ i, H.alpha (s i) = i)
 
 /-- **The `α`-multiplicities detect the periodic domains.** When every component of `Σ - β`
 contains a basepoint and `s i` lies on `αᵢ` for each `i`, a periodic domain whose `α`-curves all
-have multiplicity zero in its boundary vanishes. This is the hypothesis on the winding
-coordinates in the admissibility criteria of `TauCeti.LowDimTopology.Heegaard.Winding`. -/
+have multiplicity zero in its boundary vanishes. This is the hypothesis on the norm in the
+admissibility criteria of `TauCeti.LowDimTopology.Heegaard.Periodic.Norm`. -/
 theorem eq_zero_of_alphaMultiplicity_eq_zero
     (hcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z)) (hs : ∀ i, H.alpha (s i) = i)
     {P : Region → ℤ} (hP : P ∈ H.periodicDomains) (h : H.alphaMultiplicity s P = 0) : P = 0 :=
@@ -136,9 +127,19 @@ theorem eq_zero_of_alphaMultiplicity_eq_zero
     funext fun p => by
       rw [alphaBoundary_eq_alphaMultiplicity_alpha hs hP, h, Pi.zero_apply, Pi.zero_apply]
 
+/-- **The `α`-multiplicities are coordinates detecting the periodic domains.** When every
+component of `Σ - β` contains a basepoint and `s i` lies on `αᵢ` for each `i`, a periodic domain
+on which every coordinate `TauCeti.HeegaardRegionSystem.periodicAlphaMultiplicity` vanishes is
+zero. This is the hypothesis on the winding coordinates in the admissibility criteria of
+`TauCeti.LowDimTopology.Heegaard.Winding`. -/
+theorem eq_zero_of_periodicAlphaMultiplicity_eq_zero
+    (hcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z)) (hs : ∀ i, H.alpha (s i) = i)
+    (P : H.periodicDomains) (h : ∀ i, H.periodicAlphaMultiplicity s i P = 0) : P = 0 :=
+  Subtype.ext <| eq_zero_of_alphaMultiplicity_eq_zero hcover hs P.property (funext h)
+
 /-- The `α`-multiplicities embed the periodic domains in `ℤⁿ`, when every component of `Σ - β`
 contains a basepoint and `s i` lies on `αᵢ` for each `i`. -/
-theorem injective_alphaMultiplicity_comp_subtype
+theorem alphaMultiplicity_comp_subtype_injective
     (hcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z)) (hs : ∀ i, H.alpha (s i) = i) :
     Function.Injective ((H.alphaMultiplicity s).comp H.periodicDomains.subtype) :=
   (injective_iff_map_eq_zero _).mpr fun P hP =>
@@ -152,23 +153,7 @@ theorem finrank_periodicDomains_le
     Module.finrank ℤ H.periodicDomains ≤ n := by
   simpa using LinearMap.finrank_le_finrank_of_injective
     (f := ((H.alphaMultiplicity s).comp H.periodicDomains.subtype).toIntLinearMap)
-    (injective_alphaMultiplicity_comp_subtype hcover hs)
-
-/-- **The Maslov index of periodic domains is bounded by their `α`-multiplicities.** When every
-component of `Σ - β` contains a basepoint and `s i` lies on `αᵢ` for each `i`, there is a constant
-`C ≥ 0` with `|μ_x(P)| ≤ C * maxᵢ |aᵢ(P)|` for every periodic domain `P` and every generator `x`. On
-an actual diagram `μ_x(P)` is the pairing of `c₁(s_z(x))` with the homology class of `P`, so this
-bounds the Chern class pairing by the `α`-multiplicities, as the winding argument for strong
-admissibility requires. -/
-theorem exists_abs_maslovIndex_le_mul_norm_alphaMultiplicity [Fintype Point] [Fintype Region]
-    [DecidableEq Region] (hcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z))
-    (hs : ∀ i, H.alpha (s i) = i) (χ : Region → ℤ) :
-    ∃ C, 0 ≤ C ∧ ∀ (x : H.Generator), ∀ P ∈ H.periodicDomains,
-      |(H.maslovIndex χ x x P : ℝ)| ≤ C * ‖H.alphaMultiplicity s P‖ :=
-  exists_abs_maslovIndex_le_mul_norm
-    (fun _ hP => eq_zero_of_alphaMultiplicity_eq_zero hcover hs hP) χ
-
-end Multiplicity
+    (alphaMultiplicity_comp_subtype_injective hcover hs)
 
 end HeegaardRegionSystem
 
