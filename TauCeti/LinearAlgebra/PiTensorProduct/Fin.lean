@@ -51,6 +51,15 @@ evaluation `TauCeti.PiTensorProduct.ofPairs` on pure tensors of pairs.
   `TauCeti.PiTensorProduct.map_ofPairsMap_apply`, `TauCeti.PiTensorProduct.ofPairs_zero`,
   `TauCeti.PiTensorProduct.ofPairs_succ`, `TauCeti.PiTensorProduct.ofPairs_tmul`, and
   `TauCeti.PiTensorProduct.map_ofPairs`: evaluation and naturality of pair flattening.
+
+## Provenance
+
+The `PiTensorProduct.finSnocEquiv`/`PiTensorProduct.finSnoc` append API and the
+`TauCeti.PiTensorProduct.{finSnocPair,ofPairsMap,ofPairs}` pair-flattening API (and their lemmas)
+are adapted from `grh-lean` (`https://github.com/lsernau/grh-lean`, Apache 2.0, Copyright 2026
+Anthropic PBC), `grh/src/Lib/General/LinearAlgebra/TensorChains.lean` (`New.TensorChain` and its
+API), rebuilt on Mathlib's `PiTensorProduct` and generalized to modules over an arbitrary
+commutative semiring `R`.
 -/
 
 public section
