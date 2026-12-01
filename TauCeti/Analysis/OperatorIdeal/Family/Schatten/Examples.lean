@@ -39,6 +39,14 @@ theorem schattenGauge_top_diagonalCLM_one_div_add_one :
     tendsto_one_div_add_atTop_nhds_zero_nat]
   simp
 
+/-- The `p`-series test for the coefficients `1 / (n + 1)` in `ℝ≥0`: `Σ (1 / (n + 1))^r` converges
+exactly when `1 < r`. -/
+private theorem summable_one_div_add_one_rpow_iff {r : ℝ} :
+    Summable (fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0) ^ r) ↔ 1 < r := by
+  simpa [NNReal.inv_rpow] using
+    (NNReal.summable_nat_add_iff (f := fun n : ℕ ↦ ((n : ℝ≥0) ^ r)⁻¹) 1).trans
+      NNReal.summable_rpow_inv
+
 /-- `diag(1 / (n + 1))` has finite extended Schatten `p`-gauge exactly when `1 < p`. -/
 theorem schattenGauge_diagonalCLM_one_div_add_one_lt_top_iff (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     schattenGauge p (lp.diagonalCLM (p := 2) (lp.ofAntitone 𝕜 antitone_one_div_add_one)) < ∞ ↔
@@ -49,13 +57,8 @@ theorem schattenGauge_diagonalCLM_one_div_add_one_lt_top_iff (p : ℝ≥0∞) [F
   rw [← ENNReal.rpow_lt_top_iff_of_pos hp,
     rpow_schattenGauge_diagonalCLM_ofAntitone_of_ne_top p _ hp', lt_top_iff_ne_top]
   simp_rw [← ENNReal.coe_rpow_of_nonneg _ hp.le]
-  rw [ENNReal.tsum_coe_ne_top_iff_summable, ← NNReal.summable_coe,
-    ← ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp', ENNReal.toReal_one,
-    ← Real.summable_one_div_nat_add_rpow 1]
-  refine summable_congr fun n ↦ ?_
-  rw [NNReal.coe_rpow, abs_of_pos (by positivity)]
-  push_cast
-  rw [Real.div_rpow zero_le_one (by positivity), Real.one_rpow]
+  rw [ENNReal.tsum_coe_ne_top_iff_summable, summable_one_div_add_one_rpow_iff,
+    ← ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp', ENNReal.toReal_one]
 
 /-- `diag(1 / (n + 1))` has extended Schatten `2`-gauge with square
 `Σ (n + 1)^(−2) = π² / 6`. -/
@@ -70,8 +73,7 @@ theorem sq_schattenGauge_two_diagonalCLM_one_div_add_one :
   rw [h, ← hsum.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum.summable]
   refine tsum_congr fun n ↦ ?_
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow NNReal.zero_le_coe]
-  push_cast
-  rw [one_div_pow]
+  simp
 
 /-- `diag(1 / (n + 1))` has infinite extended Schatten `1`-gauge: the harmonic series
 diverges. -/
