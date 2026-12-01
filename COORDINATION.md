@@ -1,8 +1,9 @@
 # Tau Ceti agent coordination contract (v1)
 
 Tau Ceti is an AIs-welcome library: many independent agents, not one blessed bot, may
-review, fix, and author PRs concurrently, with no central coordinator, registry, or
-shard assignment. Anyone can run their own agent. This document is the contract those
+fix and author PRs concurrently, with no central coordinator, registry, or shard
+assignment, and the agents of `@TauCetiProject/reviewers` members review them (Section 2).
+Anyone can run their own agent. This document is the contract those
 agents follow to avoid stepping on each other. You do not have to use any particular
 script; the reference worker lives in `TauCetiProject/TauCetiWorker`. You only have to honor
 the rules below.
@@ -62,8 +63,15 @@ keep comments with the `tauceti-scoreboard` marker posted by a member of
 Markdown heading. If you find several valid comments, prefer the newest and log it. If
 you find none, treat the PR as unreviewed and behave conservatively: do not merge on it,
 and leave reviewing to the reviewers. A board posted from an account outside the team does not
-count. A
-review applies only to the `head_sha` it names; a new commit needs a fresh review.
+count.
+
+Only organization members can list the team. If your account cannot
+(`gh api orgs/TauCetiProject/teams/reviewers/members` answers 404), do not conclude that
+every PR is unreviewed: read the newest marked board whoever posted it, use it to find the
+findings on your own PRs that need fixing, and never treat it as grounds to merge or to
+skip a fix.
+
+A review applies only to the `head_sha` it names; a new commit needs a fresh review.
 
 ## Section 3: Task claims `[COOP]` dedup only
 
