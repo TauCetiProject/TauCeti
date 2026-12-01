@@ -17,7 +17,6 @@ public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Wirtinger
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Basic
 
 /-!
 # The standard compatible triple on the complex line
@@ -52,9 +51,6 @@ conjugating the coordinates exchanges them.
 * `TauCeti.stdComplexSymplecticForm_wedgeNorm`: in real dimension two the metric area
   `|v ∧ w|_g` of the standard triple is `|ω(v, w)|`, so the Wirtinger inequality
   `ω(v, w) ≤ |v ∧ w|_g` is an equality exactly when `ω(v, w) ≥ 0`.
-* `TauCeti.stdComplexSymplecticForm_stdComplexLineEnergyDensity`: the energy density of a
-  real-linear map `F` out of the standard complex line for the standard triple is
-  `|F ∂s|² + |F ∂t|²`.
 * `TauCeti.stdComplexSymplecticForm_smul_sub_smul`: a real-linear map `v ↦ α v - β ⟪z, v⟫ z`
   scales the area form by its determinant.
 * `TauCeti.stdComplexSymplecticForm_mul_mul`: multiplication by `u` scales the area form by
@@ -198,17 +194,6 @@ theorem stdComplexSymplecticForm_wedgeNorm (v w : ℂ) :
   congr 1
   simp only [stdComplexSymplecticForm_associatedBilinForm, stdComplexSymplecticForm_apply]
   ring
-
-/-- For the standard triple on `ℂ`, the energy density of a real-linear map `F` out of the
-standard complex line is `|F ∂s|² + |F ∂t|²`. -/
-@[simp]
-lemma stdComplexSymplecticForm_stdComplexLineEnergyDensity (F : (ℝ × ℝ) →ₗ[ℝ] ℂ) :
-    stdComplexSymplecticForm.stdComplexLineEnergyDensity
-        (AlmostComplexStructure.ofComplexModule ℂ) F =
-      ‖F stdComplexLineReal‖ ^ 2 + ‖F stdComplexLineImag‖ ^ 2 := by
-  rw [SymplecticForm.stdComplexLineEnergyDensity_def, stdComplexSymplecticForm_associatedBilinForm,
-    stdComplexSymplecticForm_associatedBilinForm, Complex.sq_norm, Complex.sq_norm,
-    Complex.normSq_apply, Complex.normSq_apply]
 
 /-- A real-linear map `v ↦ α v - β ⟪z, v⟫ z` of `ℂ` scales the area form by its determinant
 `α (α - β |z|²)`. -/
