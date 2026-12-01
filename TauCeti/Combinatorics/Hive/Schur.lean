@@ -27,8 +27,8 @@ in `N` variables (`MvPolynomial (Fin N) R`). Non-polynomial weights `γ` and wei
 distinct from `|λ| + |μ|` have zero hive count, while Young diagrams of more than `n` rows vanish in
 `N ≤ n` variables (`TauCeti.diagramSchurPoly_eq_zero_of_lt_colLen`) without requiring rational Weyl
 modules or `FDRep`; sharpness of the `N ≤ n` bound is recorded here as
-`TauCeti.Hive.schur_mul_two_vars_ne_finsum_hiveCount_one`, and input-swap symmetry of `hiveCount`
-is `TauCeti.Hive.hiveCount_comm` (via `TauCeti.natCard_lrTableau_comm`).
+`TauCeti.Hive.diagramSchurPoly_mul_diagramSchurPoly_ne_finsum_hiveCount_two_one`, and input-swap
+symmetry of `hiveCount` is `TauCeti.Hive.hiveCount_comm` (via `TauCeti.natCard_lrTableau_comm`).
 
 ## Main results
 
@@ -43,7 +43,8 @@ is `TauCeti.Hive.hiveCount_comm` (via `TauCeti.natCard_lrTableau_comm`).
   `TauCeti.Hive.finsum_hiveCount_smul_diagramSchurPoly_eq_zero`:
   finite support, coefficient-ring transport, evaluation transport, rank comparison and
   vanishing, and last-variable specialization along `Fin.snoc · 0`.
-* `TauCeti.Hive.schur_mul_two_vars_ne_finsum_hiveCount_one`: **sharpness** of the `N ≤ n` bound.
+* `TauCeti.Hive.diagramSchurPoly_mul_diagramSchurPoly_ne_finsum_hiveCount_two_one`:
+  **sharpness** of the `N ≤ n` bound.
 * `TauCeti.Hive.hiveCount_comm`: **input symmetry** `hiveCount (productBoundary l m p) =
   hiveCount (productBoundary m l p)`, without requiring rational Weyl modules or `FDRep`.
 
@@ -202,7 +203,7 @@ theorem finsum_hiveCount_smul_diagramSchurPoly_eq_zero {n N : ℕ} {R : Type*}
 `diagramSchurPoly_mul_diagramSchurPoly_eq_finsum_hiveCount`: for rank `1` weights
 `λ = μ = (1)` evaluated in `2` variables, `s_{(1)}² = s_{(2)} + s_{(1, 1)}`, whereas the rank-`1`
 hive sum produces only `s_{(2)}` and omits the nonzero term `s_{(1, 1)}`. -/
-theorem schur_mul_two_vars_ne_finsum_hiveCount_one :
+theorem diagramSchurPoly_mul_diagramSchurPoly_ne_finsum_hiveCount_two_one :
     let ω : DominantWeight 1 := ⟨![1], by decide⟩
     diagramSchurPoly 2 ℤ ω.shape * diagramSchurPoly 2 ℤ ω.shape ≠
       ∑ᶠ γ : DominantWeight 1,
