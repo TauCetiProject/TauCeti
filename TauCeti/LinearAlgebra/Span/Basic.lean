@@ -13,6 +13,7 @@ import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Finite spans and singleton spans
@@ -347,12 +348,6 @@ noncomputable def spanSingletonHomEquiv (hx : Function.Injective fun r : R ↦ r
   (LinearEquiv.congrLeft M S (LinearEquiv.toSpanSingletonOfInjective x hx)).symm.trans
     (LinearMap.ringLmapEquivSelf R S M)
 
-/-- Evaluation form of the inverse of Mathlib's `LinearEquiv.congrLeft`: it precomposes with `e`. -/
-private theorem congrLeft_symm_apply_apply {M₂ M₃ : Type*} [AddCommMonoid M₂] [AddCommMonoid M₃]
-    [Module R M₂] [Module R M₃] (e : M₂ ≃ₗ[R] M₃) (f : M₃ →ₗ[R] M) (y : M₂) :
-    (LinearEquiv.congrLeft M S e).symm f y = f (e y) := by
-  simp [LinearEquiv.congrLeft]
-
 /-- `Submodule.spanSingletonHomEquiv` sends a linear map to its value at the generator `x`. -/
 @[simp]
 theorem spanSingletonHomEquiv_apply (hx : Function.Injective fun r : R ↦ r • x)
@@ -360,7 +355,7 @@ theorem spanSingletonHomEquiv_apply (hx : Function.Injective fun r : R ↦ r •
   have h : LinearEquiv.toSpanSingletonOfInjective x hx 1 = ⟨x, mem_span_singleton_self x⟩ :=
     Subtype.ext (by simp)
   rw [spanSingletonHomEquiv, LinearEquiv.trans_apply, LinearMap.ringLmapEquivSelf_apply,
-    congrLeft_symm_apply_apply, h]
+    LinearEquiv.congrLeft_symm_apply_apply, h]
 
 /-- The inverse of `Submodule.spanSingletonHomEquiv` sends `m` to the map `c • x ↦ c • m`. -/
 theorem spanSingletonHomEquiv_symm_apply_smul (hx : Function.Injective fun r : R ↦ r • x)
