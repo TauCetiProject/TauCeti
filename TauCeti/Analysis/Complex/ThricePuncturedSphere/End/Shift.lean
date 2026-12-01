@@ -40,7 +40,11 @@ that do not depend on `L`.
 * `TauCeti.ThricePuncturedSphere.Puncture.cylindricalEndLift_add_endSign_mul`: the end lift of a
   translated end coordinate.
 * `TauCeti.ThricePuncturedSphere.Puncture.endCoord_endShift`: the end coordinate of a translated
-  point.
+  point; `TauCeti.ThricePuncturedSphere.Puncture.im_endCoord_endShift`: its angular coordinate is
+  unchanged.
+* `endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos` in the namespace
+  `TauCeti.ThricePuncturedSphere.Puncture`: translating by `L ≥ 0` keeps the part `±s > 0` of an
+  end inside the thrice-punctured sphere.
 * `TauCeti.ThricePuncturedSphere.Puncture.hasDerivAt_endShift`: the translation is affine with the
   positive real derivative `e^{-2π (±L)}`.
 -/
@@ -151,5 +155,20 @@ theorem endSign_mul_re_endCoord_endShift (q : Puncture) (L : ℝ) {w : ℂ} (hw 
     q.endSign * (q.endCoord (q.endShift L w)).re = q.endSign * (q.endCoord w).re + L := by
   rw [endCoord_endShift q L hw, Complex.add_re, Complex.ofReal_re, mul_add,
     endSign_mul_endSign_mul]
+
+/-- Translating a point along the end `q` does not change its angular coordinate `t`. -/
+theorem im_endCoord_endShift (q : Puncture) (L : ℝ) {w : ℂ} (hw : w ≠ q.endCenter) :
+    (q.endCoord (q.endShift L w)).im = (q.endCoord w).im := by
+  rw [endCoord_endShift q L hw, Complex.add_im, Complex.ofReal_im, add_zero]
+
+/-- Translating by `L ≥ 0` along the end `q` keeps the part `±s > 0` of the end inside the
+thrice-punctured sphere: the translate of a point with positive signed longitudinal coordinate is
+neither `0` nor `1`. -/
+theorem endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (q : Puncture) {L : ℝ}
+    (hL : 0 ≤ L) {w : ℂ} (hw : 0 < q.endSign * (q.endCoord w).re) :
+    q.endShift L w ≠ 0 ∧ q.endShift L w ≠ 1 :=
+  q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos <| by
+    rw [q.endSign_mul_re_endCoord_endShift L (q.ne_endCenter_of_endSign_mul_re_endCoord_pos hw)]
+    exact add_pos_of_pos_of_nonneg hw hL
 
 end TauCeti.ThricePuncturedSphere.Puncture

@@ -71,6 +71,10 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   invertible real matrix `A` is the chart subspace of `A⁻¹`.
 * `Matrix.lagrangianChart_fromBlocks_diagonal`: the chart subspace of a block-diagonal matrix is the
   direct sum of the chart subspaces of its blocks.
+* `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` of two real
+  matrices, on which `Im ⟪·, ·⟫` reads `⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`
+  (`Matrix.im_inner_complexFrame`). The frame `x ↦ x + i A x` sends exactly the kernel of `A` into
+  `ℝⁿ` (`Matrix.comap_complexFrame_one_realSubspace`).
 
 ## References
 
@@ -688,5 +692,45 @@ theorem lagrangianChart_fromBlocks_diagonal (S : Matrix n n ℝ) (T : Matrix m m
     · simpa [Fintype.sum_sum_type] using h₂ i
 
 end Sum
+
+end Matrix
+
+/-! ### Frames `X + i Y` in `ℂⁿ` -/
+
+namespace Matrix
+
+open TauCeti
+
+variable {n : Type*} [Fintype n]
+
+/-- The real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` given by two real matrices: a frame
+of the real subspace it spans, read in real and imaginary parts. -/
+def complexFrame (X Y : Matrix n n ℝ) : (n → ℝ) →ₗ[ℝ] EuclideanSpace ℂ n where
+  toFun x := WithLp.toLp 2 fun i ↦ ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩
+  map_add' x y := PiLp.ext fun i ↦ Complex.ext (by simp [mulVec_add]) (by simp [mulVec_add])
+  map_smul' c x := PiLp.ext fun i ↦ Complex.ext (by simp [mulVec_smul]) (by simp [mulVec_smul])
+
+/-- The coordinates of `X x + i Y x`. -/
+@[simp]
+theorem complexFrame_apply (X Y : Matrix n n ℝ) (x : n → ℝ) (i : n) :
+    complexFrame X Y x i = ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩ :=
+  (rfl)
+
+/-- **The symplectic form `Im ⟪·, ·⟫` in frames.**
+`Im ⟪X u + i Y u, X' u' + i Y' u'⟫ = ⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`. -/
+theorem im_inner_complexFrame (X Y X' Y' : Matrix n n ℝ) (u u' : n → ℝ) :
+    (inner ℂ (complexFrame X Y u) (complexFrame X' Y' u')).im =
+      X *ᵥ u ⬝ᵥ Y' *ᵥ u' - Y *ᵥ u ⬝ᵥ X' *ᵥ u' := by
+  simp only [PiLp.inner_apply, Complex.im_sum, dotProduct, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [Complex.mul_im]
+  ring
+
+/-- The frame `x ↦ x + i A x` of the graph of `A` sends exactly the kernel of `A` into the real
+subspace `ℝⁿ`. -/
+theorem comap_complexFrame_one_realSubspace [DecidableEq n] (A : Matrix n n ℝ) :
+    (realSubspace n).comap (complexFrame 1 A) = LinearMap.ker A.mulVecLin := by
+  ext x
+  simp [mem_realSubspace, funext_iff]
 
 end Matrix

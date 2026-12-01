@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Volume
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The relative volume of a compactly supported variation of a metric
@@ -28,6 +29,8 @@ the derivatives of `J` being taken at `t = t₀`. The integrands vanish outside 
 
 ## Main results
 
+* `Bundle.ContMDiffRiemannianMetric.continuousOn_integral_riemannianVolume_of_isCompact`:
+  continuity of compactly supported integrals against an evolving volume.
 * `Bundle.ContMDiffRiemannianMetric.contDiffAt_relativeVolume_of_isCompact`: the relative volume
   of a compactly supported variation of a metric is `C^k`.
 * `Bundle.ContMDiffRiemannianMetric.hasDerivAt_relativeVolume_of_isCompact` and
@@ -55,6 +58,33 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
   {g : ℝ → ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)} {t₀ : ℝ}
   {K : Set M}
+
+/-- Compactly supported integration against an evolving Riemannian volume is continuous
+when the integrand and the density relative to a fixed metric are jointly continuous. -/
+theorem continuousOn_integral_riemannianVolume_of_isCompact
+    (g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    {P : Type*} [TopologicalSpace P]
+    {g : P → ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)}
+    {u : P → M → ℝ} {s : Set P} (hK : IsCompact K)
+    (hρ : ContinuousOn (fun p : P × M ↦ relativeVolumeDensity g₀ (g p.1) p.2) (s ×ˢ univ))
+    (hu : ContinuousOn (uncurry u) (s ×ˢ univ))
+    (hzero : ∀ t ∈ s, ∀ x ∉ K, u t x = 0) :
+    ContinuousOn (fun t ↦ ∫ x, u t x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) s := by
+  let F (t : P) (x : WithMetric g₀) :=
+    relativeVolumeDensity g₀ (g t) x.ofWithMetric * u t x.ofWithMetric
+  let K₀ : Set (WithMetric g₀) := WithMetric.ofWithMetric ⁻¹' K
+  have hK₀ : IsCompact K₀ := (WithMetric.isCompact_preimage_ofWithMetric g₀).mpr hK
+  have hp : Continuous (fun p : P × WithMetric g₀ ↦ (p.1, p.2.ofWithMetric)) :=
+    continuous_fst.prodMk (WithMetric.continuous_ofWithMetric.comp continuous_snd)
+  have hF : ContinuousOn (uncurry F) (s ×ˢ univ) :=
+    (hρ.mul hu).comp hp.continuousOn (fun _ hx ↦ ⟨hx.1, mem_univ _⟩)
+  have hc := continuousOn_integral_of_compact_support
+    (μ := riemannianVolume I (WithMetric g₀)) hK₀ hF
+    (fun t x ht hx ↦ by simp only [F, hzero t ht x.ofWithMetric hx, mul_zero])
+  apply hc.congr
+  intro t _
+  simpa only [F, smul_eq_mul] using
+    integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul g₀ (g t) (u t)
 
 omit [LindelofSpace M] in
 /-- The integrand `J(g₀, g_t) - 1` of the relative volume vanishes outside `K` for `t` near `t₀`

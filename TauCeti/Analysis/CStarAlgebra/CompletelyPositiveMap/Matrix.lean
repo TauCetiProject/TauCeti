@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
@@ -12,6 +13,7 @@ public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.FiniteSpectrum
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.CStarAlgebra.State.Space
+import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 
 /-!
 # Completely positive maps into matrix algebras
@@ -39,7 +41,9 @@ into a unital C⋆-algebra in which `φ 1` has finite spectrum.
   family of vectors, which is the map `T ↦ V⋆TV` for `V x = Σ xᵢ eᵢ`. It is unital when the family
   is orthonormal (`CompletelyPositiveMap.compression_map_one`), and its normalized trace is
   `n⁻¹ Σᵢ ⟪eᵢ, T eᵢ⟫` (`CompletelyPositiveMap.normalizedTrace_compression`). For an orthonormal
-  basis of the range of a finite-rank projection `P` this is the compression `T ↦ PTP`.
+  basis of the range `K` of a finite-rank projection `P` this is the compression `T ↦ PTP`, and
+  its normalized trace is `Tr(TP) / Tr(P)`, the trace of `T` compressed to `K` divided by `dim K`
+  (`CompletelyPositiveMap.normalizedTrace_compression_orthonormalBasis`).
 * `CompletelyPositiveMap.exists_unital_eq_sqrt_mul_mul_sqrt`: the **Choi–Effros factorization**.
   A completely positive map `φ` from a nonzero unital C⋆-algebra into a matrix algebra factors
   as `φ(a) = h ψ(a) h` with `h = φ(1)^{1/2}` and `ψ` unital completely positive. The general form
@@ -275,6 +279,18 @@ theorem normalizedTrace_compression (e : n → H) (T : H →L[ℂ] H) :
     CStarMatrix.normalizedTrace (compression e T) =
       (Fintype.card n : ℂ)⁻¹ * ∑ i, ⟪e i, T (e i)⟫_ℂ := by
   simp [CStarMatrix.normalizedTrace_eq_sum]
+
+/-- **The trace formula for compressions by finite-rank projections.** For an orthonormal basis `b`
+of a subspace `K`, the normalized trace of the compression of `T` by `b` is the trace of `T`
+compressed to `K`, divided by `dim K`: with `P` the orthogonal projection onto `K`, this is
+`Tr(TP) / Tr(P)`. -/
+theorem normalizedTrace_compression_orthonormalBasis (K : Submodule ℂ H)
+    [K.HasOrthogonalProjection] (b : OrthonormalBasis n ℂ K) (T : H →L[ℂ] H) :
+    CStarMatrix.normalizedTrace (compression (fun i => (b i : H)) T) =
+      (Module.finrank ℂ K : ℂ)⁻¹ *
+        LinearMap.trace ℂ K (K.orthogonalProjectionOnto ∘L T ∘L K.subtypeL : K →L[ℂ] K) := by
+  rw [normalizedTrace_compression, Module.finrank_eq_card_basis b.toBasis]
+  simp [LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner _ K b]
 
 end Compression
 

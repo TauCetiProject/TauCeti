@@ -695,7 +695,7 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
     Q ∈ sectionClassicalPseudodifferentialOperators m := by
-  have hPQ' := LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq hG hG' hPQ
+  have hPQ' := (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG').2 hPQ
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
@@ -719,7 +719,7 @@ theorem isSectionClassicalElliptic_iff_of_forall_integral_inner_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
     IsSectionClassicalElliptic m Q ↔ IsSectionClassicalElliptic m P := by
-  have hPQ' := LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq hG hG' hPQ
+  have hPQ' := (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG').2 hPQ
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
