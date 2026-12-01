@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Character.Twist
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -65,8 +64,6 @@ those components.
   injectively on `V`, then `V^χ = 0`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
   spanning a `G`-stable line lies in `V^χ` for some linear character `χ`.
-* `Representation.linearIndependent_of_mem_charEigenspace`: over a field, nonzero vectors in the
-  eigensubmodules of pairwise distinct characters are linearly independent.
 * `Representation.charSum_apply_mem`, `Representation.charSum_apply_of_mem`,
   `Representation.charSum_comp_charSum`: `S_χ` lands in `V^χ`, is `#G` on `V^χ`, and squares to
   `#G • S_χ`.
@@ -367,32 +364,5 @@ theorem exists_mem_charEigenspace_of_apply_mem_span {v : V} (hv : v ≠ 0)
   exact (mem_charEigenspace_iff _ _).2 fun g ↦ (hc g).symm
 
 end StableLine
-
-section Independence
-
-variable {K : Type*} [Field K] [Module K V] [Monoid G] (ρ : Representation K G V)
-
-/-- **Eigenvectors for distinct characters are linearly independent.** Over a field, nonzero
-vectors `vᵢ ∈ V^{χᵢ}` for pairwise distinct linear characters `χᵢ` are linearly independent. This
-is Dedekind's independence of characters with coefficients in `V`. -/
-theorem linearIndependent_of_mem_charEigenspace {ι : Type*} {χ : ι → G →* Kˣ}
-    (hχ : Function.Injective χ) {v : ι → V} (hv0 : ∀ i, v i ≠ 0)
-    (hv : ∀ i, v i ∈ ρ.charEigenspace (χ i)) : LinearIndependent K v := by
-  rw [linearIndependent_iff']
-  intro t c hc i hi
-  obtain ⟨φ, hφ⟩ : ∃ φ : Module.Dual K V, φ (v i) ≠ 0 := by
-    by_contra! h
-    exact hv0 i ((Module.forall_dual_apply_eq_zero_iff K (v i)).mp h)
-  have hχ' : Function.Injective fun j ↦ (Units.coeHom K).comp (χ j) := fun j j' h ↦
-    hχ (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun h g))
-  -- Applying `φ ∘ ρ g` to the relation gives a relation between the characters `χⱼ`.
-  refine (mul_eq_zero.mp (linearIndependent_iff'.mp ((linearIndependent_monoidHom G K).comp _ hχ')
-    t (fun j ↦ c j * φ (v j)) ?_ i hi)).resolve_right hφ
-  funext g
-  have := congrArg (fun x ↦ φ (ρ g x)) hc
-  simpa [Finset.sum_apply, (mem_charEigenspace_iff _ _).mp (hv _), mul_comm, mul_left_comm]
-    using this
-
-end Independence
 
 end Representation

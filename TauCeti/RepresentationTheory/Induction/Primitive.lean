@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Pi.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.GroupTheory.Index.CommutePow
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.RepresentationTheory.Irreducible
@@ -290,9 +291,10 @@ theorem isWeaklyPrimitive_pi_ofLinearCharacter {ι : Type*} [Fintype ι] [Nonemp
   have hmem (i : ι) : f i ∈ σ.dual.charEigenspace ((χ i).comp H.subtype)⁻¹ :=
     (mem_charEigenspace_iff _ _).mpr fun s ↦ LinearMap.ext fun w ↦ by
       simp [Module.Dual.transpose_apply, hfσ]
-  have hcard := (linearIndependent_of_mem_charEigenspace σ.dual
-    (χ := fun i ↦ ((χ i).comp H.subtype)⁻¹) (fun _ _ h ↦ hinj (inv_injective h)) hf
-    hmem).fintype_card_le_finrank
+  have hli : LinearIndependent k f := TauCeti.iSupIndep_iInf_eigenspace_unitHom.comp
+    (fun _ _ h ↦ hinj (inv_injective h) : Function.Injective fun i ↦ ((χ i).comp H.subtype)⁻¹)
+    |>.linearIndependent _ (fun i ↦ charEigenspace_def σ.dual _ ▸ hmem i) hf
+  have hcard := hli.fintype_card_le_finrank
   rw [Subspace.dual_finrank_eq, hdim] at hcard
   exact Subgroup.index_eq_one.mp (le_antisymm
     (Nat.le_of_mul_le_mul_right (by simpa using hcard) hW)
