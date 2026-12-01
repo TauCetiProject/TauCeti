@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
-public import TauCeti.LinearAlgebra.SemilinearPair
-import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+public import TauCeti.LinearAlgebra.LinearMap.SemilinearPair
 
 /-!
-# Cocycle composition and scaling laws for semilinear exterior contraction
+# Cocycle composition law for semilinear exterior contraction
 
 This module establishes the 1-cocycle identity for `ExteriorAlgebra.semilinearContraction` under
-the twisted pair-map composition `LinearMap.pairComp` and the weight-1 equivariance of
-`semilinearContraction` under `ExteriorAlgebra.map (r • LinearMap.id)`.
+the twisted pair-map composition `LinearMap.pairComp`.
 
 ## Main results
 
@@ -24,14 +22,10 @@ the twisted pair-map composition `LinearMap.pairComp` and the weight-1 equivaria
   `semilinearContraction (ψ.pairComp φ) x =
     semilinearMap (snd ∘ₛₗ ψ) (semilinearContraction φ x) +
       semilinearContraction ψ (semilinearMap (snd ∘ₛₗ φ) x)`.
-* `ExteriorAlgebra.semilinearContraction_map_smul`: weight-1 scaling equivariance
-  `semilinearContraction φ (ExteriorAlgebra.map (r • LinearMap.id) x) =
-    a r • ExteriorAlgebra.map (a r • LinearMap.id) (semilinearContraction φ x)`.
 
 ## Provenance
 
-Adapted and generalized from `New.Variety.HodgeTatePair.contractionCocycle` and
-`New.Variety.HodgeTatePair.scaleModule_comp_contractionPow` in
+Adapted and generalized from `New.Variety.HodgeTatePair.contractionCocycle` in
 `src/Lib/PadicComparison/HodgeTate/Map.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -73,21 +67,5 @@ theorem semilinearContraction_pairComp {a : R →+* R'} {b : R' →+* R''} {c : 
     simp only [semilinearContraction_mul, semilinearMap_snd_pairComp, map_mul,
       semilinearMap_involute, map_add, hx, hy, mul_add, add_mul]
     abel
-
-/-- **Weight-1 scaling equivariance for semilinear exterior contraction.** Precomposing
-`semilinearContraction φ` with the exterior algebra endomorphism induced by `m ↦ r • m` equals
-postcomposing with `a r • ExteriorAlgebra.map (a r • LinearMap.id)`. -/
-@[simp]
-theorem semilinearContraction_map_smul {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') (r : R)
-    (x : ExteriorAlgebra R M) :
-    semilinearContraction φ (ExteriorAlgebra.map (r • LinearMap.id) x) =
-      a r • ExteriorAlgebra.map (a r • LinearMap.id) (semilinearContraction φ x) := by
-  induction x using ExteriorAlgebra.induction with
-  | algebraMap s => simp
-  | ι m => simp [Algebra.algebraMap_eq_smul_one]
-  | add x₁ x₂ hx₁ hx₂ => simp [hx₁, hx₂, smul_add]
-  | mul x y hx hy =>
-    simp only [map_mul, semilinearContraction_mul, semilinearMap_map_smul, hx, hy, map_add,
-      ExteriorAlgebra.map_involute, smul_add, mul_smul_comm, smul_mul_assoc]
 
 end ExteriorAlgebra

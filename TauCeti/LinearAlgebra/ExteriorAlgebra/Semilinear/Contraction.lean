@@ -31,15 +31,20 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `ExteriorAlgebra.semilinearContraction_ι`,
   `ExteriorAlgebra.semilinearContraction_ι_mul`,
   `ExteriorAlgebra.semilinearContraction_mul`,
-  `ExteriorAlgebra.semilinearContraction_inr`: semilinear contraction on exterior algebras
-  and its graded Leibniz rule.
+  `ExteriorAlgebra.semilinearContraction_eq_zero_of_fst_eq_zero`,
+  `ExteriorAlgebra.semilinearContraction_inr_comp`,
+  `ExteriorAlgebra.semilinearContraction_inr`,
+  `ExteriorAlgebra.semilinearContraction_map_smul`: semilinear contraction on exterior algebras,
+  its graded Leibniz rule, vanishing when the scalar component is zero, and weight-1 scaling
+  equivariance.
 
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
-Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
+Copyright 2026 Anthropic, PBC), files `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
 (`New.Variety.contraction`, `New.Variety.contraction_one`, `New.Variety.contraction_ι_mul`,
-`New.Variety.contraction_mul`).
+`New.Variety.contraction_mul`) and `src/Lib/PadicComparison/HodgeTate/Map.lean`
+(`New.Variety.HodgeTatePair.scaleModule_comp_contractionPow`).
 -/
 
 public section
@@ -112,15 +117,44 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
 
+/-- Semilinear contraction vanishes whenever the scalar component `(φ m).fst` vanishes
+for all `m`. -/
+theorem semilinearContraction_eq_zero_of_fst_eq_zero (φ : M →ₛₗ[a] R' × M')
+    (hφ : ∀ m, (φ m).fst = 0) (x : ExteriorAlgebra R M) :
+    semilinearContraction φ x = 0 := by
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp [hφ m]
+  | add x y hx hy => simp [hx, hy]
+  | mul x y hx hy => simp [semilinearContraction_mul, hx, hy]
+
+/-- Semilinear contraction along `LinearMap.inr R' R' M' ∘ₛₗ f` vanishes identically. -/
+@[simp]
+theorem semilinearContraction_inr_comp (f : M →ₛₗ[a] M') (x : ExteriorAlgebra R M) :
+    semilinearContraction (LinearMap.inr R' R' M' ∘ₛₗ f) x = 0 :=
+  semilinearContraction_eq_zero_of_fst_eq_zero _ (fun _ ↦ rfl) x
+
 /-- Semilinear contraction along `LinearMap.inr R R M` (`m ↦ (0, m)`) vanishes identically. -/
 @[simp]
 theorem semilinearContraction_inr (x : ExteriorAlgebra R M) :
-    semilinearContraction (LinearMap.inr R R M) x = 0 := by
+    semilinearContraction (LinearMap.inr R R M) x = 0 :=
+  semilinearContraction_eq_zero_of_fst_eq_zero _ (fun _ ↦ rfl) x
+
+/-- **Weight-1 scaling equivariance for semilinear exterior contraction.** Precomposing
+`semilinearContraction φ` with the exterior algebra endomorphism induced by `m ↦ r • m` equals
+postcomposing with `a r • ExteriorAlgebra.map (a r • LinearMap.id)`. -/
+@[simp]
+theorem semilinearContraction_map_smul (φ : M →ₛₗ[a] R' × M') (r : R)
+    (x : ExteriorAlgebra R M) :
+    semilinearContraction φ (ExteriorAlgebra.map (r • LinearMap.id) x) =
+      a r • ExteriorAlgebra.map (a r • LinearMap.id) (semilinearContraction φ x) := by
   induction x using ExteriorAlgebra.induction with
-  | algebraMap r => simp
-  | ι m => simp
-  | add x y hx hy => simp [hx, hy]
-  | mul x y hx hy => simp [semilinearContraction_mul, hx, hy]
+  | algebraMap s => simp
+  | ι m => simp [Algebra.algebraMap_eq_smul_one]
+  | add x₁ x₂ hx₁ hx₂ => simp [hx₁, hx₂, smul_add]
+  | mul x y hx hy =>
+    simp only [map_mul, semilinearContraction_mul, semilinearMap_map_smul, hx, hy, map_add,
+      ExteriorAlgebra.map_involute, smul_add, mul_smul_comm, smul_mul_assoc]
 
 end Contraction
 
