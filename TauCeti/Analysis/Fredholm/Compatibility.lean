@@ -242,8 +242,8 @@ theorem isTopCompl_map_iInf_ker [CompleteSpace 𝕜] [IsTopologicalAddGroup Y] [
       have h0 : (Ψ.toLinearMap ∘ₗ D ∘ₗ K.subtype) ⟨v, hv⟩ = 0 := by
         simpa [A, hvy] using hy
       have hv0 := hbij.1 (h0.trans (map_zero _).symm)
-      rw [Subtype.ext_iff, ← hvy, show v = 0 from congrArg Subtype.val hv0, map_zero]
-      rfl
+      rw [Subtype.ext_iff, ← hvy, show v = 0 from congrArg Subtype.val hv0, map_zero,
+        ZeroMemClass.coe_zero]
     · obtain ⟨v, hv⟩ := hbij.2 z
       exact ⟨⟨D v, v, v.property, rfl⟩, hv⟩
   rw [hΨ, ← Submodule.range_subtype (K.map D)]
