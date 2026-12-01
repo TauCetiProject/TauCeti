@@ -77,12 +77,6 @@ theorem ncoeff_quotientField (B : A.WeakModule M) (p : Submodule R M)
   congr 1
   omega
 
-/-- Field coefficients commute with the quotient projection. -/
-theorem ncoeff_quotientField_mkQ (B : A.WeakModule M) (p : Submodule R M)
-    (hB : B.IsStable p) (a : V) (n : ℤ) (x : M) :
-    ((quotientField B p hB a)[[n]]) (p.mkQ x) = p.mkQ (((B.field a)[[n]]) x) := by
-  simp only [ncoeff_quotientField, Submodule.mkQ_apply, quotientMode_mk]
-
 private theorem jacobi_left_finite (B : A.WeakModule M) (a b : V) (x : M)
     (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
       Ring.choose m i • ((B.field (((A.field a)[[n + i]]) b))[[m + r - i]]) x) := by
@@ -122,7 +116,8 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
     rw [map_sum _ (jacobi_left_finite B a b x m n r),
       map_sum _ (jacobi_right_finite B a b x m n r)] at h
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, ncoeff_quotientField_mkQ]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, ncoeff_quotientField,
+      Submodule.mkQ_apply, quotientMode_mk]
     simpa only [map_zsmul, map_sub] using h
 
 /-- Each field of the quotient weak module is the field with descended ambient modes. -/
@@ -136,7 +131,7 @@ theorem quotient_field_apply (B : A.WeakModule M) (p : Submodule R M)
 theorem ncoeff_quotient_mkQ (B : A.WeakModule M) (p : Submodule R M)
     (hB : B.IsStable p) (a : V) (n : ℤ) (x : M) :
     (((B.quotient p hB).field a)[[n]]) (p.mkQ x) = p.mkQ (((B.field a)[[n]]) x) := by
-  simp only [quotient_field_apply, ncoeff_quotientField_mkQ]
+  simp only [quotient_field_apply, ncoeff_quotientField, Submodule.mkQ_apply, quotientMode_mk]
 
 /-- The canonical quotient projection is a weak-module morphism. -/
 def quotientProjection (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
@@ -202,7 +197,7 @@ end Hom
 
 /-- Morphisms from a quotient agree if their compositions with the projection agree. -/
 @[ext high]
-theorem quotient_hom_ext (p : Submodule R M) (hB : B.IsStable p)
+theorem _root_.Submodule.weakModuleHom_qext (p : Submodule R M) (hB : B.IsStable p)
     {g h : Hom (B.quotient p hB) C}
     (H : g.comp (B.quotientProjection p hB) = h.comp (B.quotientProjection p hB)) : g = h := by
   apply Hom.toLinearMap_injective
@@ -212,14 +207,25 @@ theorem quotient_hom_ext (p : Submodule R M) (hB : B.IsStable p)
 
 namespace Hom
 
-/-- A morphism vanishing on a stable subspace factors uniquely through its quotient. -/
-theorem existsUnique_comp_quotientProjection_eq (f : Hom B C) (p : Submodule R M)
-    (hB : B.IsStable p) (hf : p ≤ LinearMap.ker f.toLinearMap) :
-    ∃! g : Hom (B.quotient p hB) C, g.comp (B.quotientProjection p hB) = f := by
-  refine ⟨f.quotientLift p hB hf, f.quotientLift_comp_quotientProjection p hB hf, ?_⟩
-  intro g hg
-  apply quotient_hom_ext p hB
-  rw [hg, quotientLift_comp_quotientProjection]
+/-- A morphism vanishes on a stable subspace exactly when it factors uniquely through its quotient. -/
+theorem le_ker_iff_existsUnique_comp_quotientProjection_eq (f : Hom B C)
+    (p : Submodule R M) (hB : B.IsStable p) :
+    p ≤ LinearMap.ker f.toLinearMap ↔
+      ∃! g : Hom (B.quotient p hB) C, g.comp (B.quotientProjection p hB) = f := by
+  constructor
+  · intro hf
+    refine ⟨f.quotientLift p hB hf, f.quotientLift_comp_quotientProjection p hB hf, ?_⟩
+    intro g hg
+    apply p.weakModuleHom_qext hB
+    rw [hg, quotientLift_comp_quotientProjection]
+  · rintro ⟨g, hg, -⟩ x hx
+    have hzero : p.mkQ x = 0 := by
+      rw [Submodule.mkQ_apply]
+      exact Submodule.Quotient.mk_eq_zero.mpr hx
+    have hx' := DFunLike.congr_fun hg x
+    have hf : f x = 0 := by
+      simpa only [Hom.comp_apply, quotientProjection_apply, hzero, map_zero] using hx'.symm
+    simpa only [LinearMap.mem_ker, Hom.coe_toLinearMap] using hf
 
 end Hom
 
