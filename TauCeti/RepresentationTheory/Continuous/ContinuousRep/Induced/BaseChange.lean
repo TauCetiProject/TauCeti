@@ -57,6 +57,7 @@ noncomputable def baseChangeIndLinearEquiv :
 
 /-- **Base change of the induced module on pure tensors**: `b ⊗ f ↦ (x ↦ b ⊗ f(x))`; in
 particular the map does not depend on the transversal. -/
+@[simp]
 theorem baseChangeIndLinearEquiv_tmul_apply (b : B) (f : indV H σ) (x : Γ) :
     (baseChangeIndLinearEquiv B hH hS σ (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x = b ⊗ₜ (f : C(Γ, U)) x := by
   classical
@@ -70,10 +71,13 @@ theorem baseChangeIndLinearEquiv_tmul_apply (b : B) (f : indV H σ) (x : Γ) :
 
 /-- **Continuous induction commutes with extension of scalars**: for `H` open of finite index,
 `(Ind_H^Γ σ)_B ≅ Ind_H^Γ (σ_B)`, `b ⊗ f ↦ (x ↦ b ⊗ f(x))`. -/
-noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [Module.Finite A (indV H σ)]
-    [IsModuleTopology A (indV H σ)] [TopologicalSpace (B ⊗[A] indV H σ)]
+noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [TopologicalSpace (B ⊗[A] indV H σ)]
     [IsModuleTopology B (B ⊗[A] indV H σ)] :
+    haveI := isModuleTopology_indV σ hH hS
+    haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hS).symm.toLinearEquiv
     Iso ((ind H σ).baseChange B) (ind H (σ.baseChange B)) :=
+  haveI := isModuleTopology_indV σ hH hS
+  haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hS).symm.toLinearEquiv
   haveI := isModuleTopology_indV (σ.baseChange B) hH hS
   Iso.ofEquiv (Representation.Equiv.mk (baseChangeIndLinearEquiv B hH hS σ) fun g ↦
     LinearMap.ext fun y ↦ by
@@ -86,8 +90,8 @@ noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [Module.Finite A (in
           ind_apply_apply])
 
 /-- `baseChangeIndIso` on pure tensors: `b ⊗ f ↦ (x ↦ b ⊗ f(x))`. -/
-theorem baseChangeIndIso_tmul_apply [LocallyCompactSpace Γ] [Module.Finite A (indV H σ)]
-    [IsModuleTopology A (indV H σ)] [TopologicalSpace (B ⊗[A] indV H σ)]
+@[simp]
+theorem baseChangeIndIso_tmul_apply [LocallyCompactSpace Γ] [TopologicalSpace (B ⊗[A] indV H σ)]
     [IsModuleTopology B (B ⊗[A] indV H σ)] (b : B) (f : indV H σ) (x : Γ) :
     (baseChangeIndIso B hH hS σ (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x = b ⊗ₜ (f : C(Γ, U)) x := by
   have := isModuleTopology_indV (σ.baseChange B) hH hS
