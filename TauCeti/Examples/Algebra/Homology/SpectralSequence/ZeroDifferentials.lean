@@ -103,8 +103,7 @@ noncomputable abbrev pointConverging :
       isZero_gr n _ s h := (h ⟨(s, n - s), rfl, by simp⟩).elim }
 
 /-- **The compatibility with `β` is a real condition.** The pair of `−1` on every page and the
-identity of `H^0` is not a morphism `pointConverging ⟶ pointConverging`: at `(0, 0)` it would give
-`−β = β`, so `−1 = 1` in `ℤ`. -/
+identity of `H^0` is not a morphism `pointConverging ⟶ pointConverging`. -/
 theorem not_exists_hom_neg_one_id :
     ¬ ∃ φ : pointConverging ⟶ pointConverging,
       φ.f = ofZeroDifferentialsMap _ 2 (fun pq ↦ -𝟙 (pointObj pq)) ∧ φ.h 0 = 𝟙 _ := by

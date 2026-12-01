@@ -33,9 +33,11 @@ namespace CategoryTheory.SpectralSequence
 variable {C : Type*} [Category* C] [Abelian C] {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
 
 variable (c r₀) in
-/-- The spectral sequence with every page `X` and zero differentials. It is exposed so that its
-pages are `HomologicalComplex.graded (c r) X` by definition, which the statements of
-`ofZeroDifferentialsMap_hom` and `limitPageIsoOfZeroDifferentials` use. -/
+-- Exposed so that its pages are `HomologicalComplex.graded (c r) X` by definition, which the
+-- statements of `ofZeroDifferentialsMap_hom` and `limitPageIsoOfZeroDifferentials` use.
+/-- The spectral sequence with every page `X` and zero differentials: every page is
+`HomologicalComplex.graded (c r) X`, and the homology of each page is identified with `X` through
+`HomologicalComplex.XIsoHomologyOfDEqZero`. -/
 @[expose]
 noncomputable def ofZeroDifferentials (X : κ → C) : SpectralSequence C c r₀ where
   page r _ := HomologicalComplex.graded (c r) X
@@ -61,9 +63,12 @@ noncomputable def ofZeroDifferentialsMap {X Y : κ → C} (f : ∀ pq, X pq ⟶ 
     subst hrr'
     have h := HomologicalComplex.XIsoHomologyOfDEqZero_hom_naturality
       (HomologicalComplex.gradedMap (c r) f) pq rfl rfl rfl rfl
-    rw [HomologicalComplex.gradedMap_f] at h
-    simp only [ofZeroDifferentials, Iso.symm_hom, HomologicalComplex.gradedMap_f]
-    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, h]
+    rw [HomologicalComplex.gradedMap_f, ← Iso.inv_comp_eq, ← Category.assoc,
+      ← Iso.eq_comp_inv] at h
+    rw [ofZeroDifferentials_iso, ofZeroDifferentials_iso, Iso.symm_hom, Iso.symm_hom,
+      HomologicalComplex.gradedMap_f]
+    -- the page `r` of `ofZeroDifferentials c r₀ X` is `HomologicalComplex.graded (c r) X`
+    exact h.symm
 
 @[simp]
 lemma ofZeroDifferentialsMap_hom {X Y : κ → C} (f : ∀ pq, X pq ⟶ Y pq) (r : ℤ) (hr : r₀ ≤ r) :
@@ -114,7 +119,9 @@ lemma limitPageMap_ofZeroDifferentialsMap {X Y : κ → C} (f : ∀ pq, X pq ⟶
     (ofZeroDifferentialsMap c r₀ f).limitPageMap pq =
       (limitPageIsoOfZeroDifferentials X pq).hom ≫ f pq ≫
         (limitPageIsoOfZeroDifferentials Y pq).inv := by
-  rw [← Category.assoc, Iso.eq_comp_inv, ← HomologicalComplex.gradedMap_f (c r₀) f pq]
+  rw [← Category.assoc, Iso.eq_comp_inv, limitPageIsoOfZeroDifferentials,
+    limitPageIsoOfZeroDifferentials, ← HomologicalComplex.gradedMap_f (c r₀) f pq,
+    ← ofZeroDifferentialsMap_hom (c := c) f r₀ le_rfl]
   exact (ofZeroDifferentialsMap c r₀ f).limitPageMap_comp_limitPageIsoPageX_hom pq r₀ le_rfl
     (stabilisesAt_ofZeroDifferentials X pq) (stabilisesAt_ofZeroDifferentials Y pq)
 
