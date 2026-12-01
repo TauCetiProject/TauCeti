@@ -66,6 +66,8 @@ space by them.
 * `IsPreconnected.connectedComponentIn_eq_of_closure_inter_subset`: a preconnected set which is
   closed in a set `F` and is the part of `F` in an open set is the connected component in `F` of
   each of its points.
+* `Continuous.range_eq_connectedComponentIn_of_eq_inter`: a continuous image of a compact
+  preconnected space that is relatively open in a set is a connected component of that set.
 * `IsPreconnected.subset_connectedComponentIn_of_inter_closure_subset`: a preconnected set through
   a point of an open set `U` lies in the component of that point in `U`, as soon as it meets the
   closure of that component only inside `U`.
@@ -566,6 +568,17 @@ theorem _root_.IsPreconnected.connectedComponentIn_eq_of_closure_inter_subset
         hwS (subset_closure (hUF ▸ ⟨hwU, connectedComponentIn_subset F x hw⟩))) with hCU | hCS
   · exact hUF ▸ ⟨hCU hz, hzF⟩
   · exact absurd (subset_closure hx) (hCS (mem_connectedComponentIn (hUF ▸ hx).2))
+
+/-- In a Hausdorff space, a continuous image of a compact preconnected space that is
+relatively open in a set is the connected component of each of its points in that set. -/
+theorem _root_.Continuous.range_eq_connectedComponentIn_of_eq_inter
+    {P : Type*} [TopologicalSpace P] [CompactSpace P] [PreconnectedSpace P] [T2Space X]
+    {e : P → X} (he : Continuous e) {F U : Set X} (hU : IsOpen U)
+    (hrange : range e = U ∩ F) (q : P) : range e = connectedComponentIn F (e q) := by
+  refine ((isPreconnected_range he).connectedComponentIn_eq_of_closure_inter_subset
+    (mem_range_self q) hU hrange.symm ?_).symm
+  rw [(isCompact_range he).isClosed.closure_eq]
+  exact inter_subset_left
 
 /-- The closure of a connected component in a set meets that set exactly in the component. -/
 @[simp]
