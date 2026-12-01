@@ -147,7 +147,6 @@ theorem glBlockFiltration_zero (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) 
   (rfl)
 
 /-- Degree `s + 1` of `glBlockFiltration` adjoins all matrix-unit images of degree `s`. -/
-@[simp]
 theorem glBlockFiltration_succ (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Bool) (x : M)
     (s : ℕ) :
     glBlockFiltration ρ ε x (s + 1) =
