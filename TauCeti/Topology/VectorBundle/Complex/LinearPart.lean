@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Complex.Clutching
 public import TauCeti.Topology.VectorBundle.Complex.Structure
+public import TauCeti.Topology.VectorBundle.Complex.TorusClutching
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.Smul
@@ -26,8 +27,9 @@ isomorphism of complex vector bundles from `J.Fiber` to `K.Fiber`
 (`TauCeti.Bundle.ContinuousComplexStructure.complexLinearPartEquiv`), continuous on total spaces
 (`TauCeti.Bundle.ContinuousComplexStructure.continuous_complexLinearPartEquiv`). So `J.Fiber` and
 `K.Fiber` have the same clutching number on every sphere
-(`TauCeti.Bundle.ContinuousComplexStructure.clutchingNumber_fiber_eq`): the first Chern number of
-`(V, J)` on spheres does not change when `J` is replaced by such a `K`.
+(`TauCeti.Bundle.ContinuousComplexStructure.clutchingNumber_fiber_eq`) and on every map of the
+torus (`TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq`): the first Chern
+number of `(V, J)` on spheres and on tori does not change when `J` is replaced by such a `K`.
 
 The hypothesis holds when `J` and `K` are tamed by a common family of bilinear forms `ω_b`, that is,
 `ω_b (v, J_b v) > 0` and `ω_b (v, K_b v) > 0` for `v ≠ 0`. Indeed `K (J v) = v` gives
@@ -48,6 +50,8 @@ it. With `K = J` the hypothesis always holds, and the result says that the clutc
 * `TauCeti.Bundle.ContinuousComplexStructure.clutchingNumber_fiber_eq`,
   `TauCeti.Bundle.ContinuousComplexStructure.clutchingNumberHom_fiber_eq`: `J.Fiber` and `K.Fiber`
   have the same clutching numbers.
+* `TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq`: `J.Fiber` and
+  `K.Fiber` have the same torus clutching numbers.
 
 ## References
 
@@ -108,6 +112,8 @@ private theorem continuous_complexLinearPartTo :
   rw [complexLinearPartTo_apply]
   congr 1
   module
+
+section Injective
 
 variable {J K} (h : ∀ b (v : V b), K b (J b v) = v → v = 0)
 include h
@@ -198,5 +204,50 @@ theorem clutchingNumberHom_fiber_eq (x : B) :
     clutchingNumberHom G' K.Fiber x = clutchingNumberHom G J.Fiber x :=
   clutchingNumberHom_eq_of_continuousLinearEquiv (complexLinearPartEquiv h)
     (continuous_complexLinearPartEquiv h G G') x
+
+/-- **Changing the complex structure does not change the torus clutching number.** If no nonzero
+vector satisfies `K b (J b v) = v`, then the complex vector bundles `J.Fiber` and `K.Fiber` have
+the same clutching number on every map `u` of the torus, for any complex model fibres `G` and
+`G'`. -/
+theorem torusClutchingNumber_fiber_eq (u : C(Fin 2 → unitInterval, B))
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
+  simpa using torusClutchingNumber_map_of_continuousLinearEquiv (ContinuousMap.id B)
+    (complexLinearPartEquiv h) (continuous_complexLinearPartEquiv h G G') u hR hT
+
+end Injective
+
+section Tames
+
+variable {J K} (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
+  [FiniteDimensional ℂ G'] [Fact (finrank ℝ F = 2 * finrank ℂ G')]
+
+omit [FiniteDimensional ℝ F] in
+/-- **Tame structures are nowhere inverse to each other.** If on every fibre `V b` the complex
+structures `J b` and `K b` are both tamed by a symplectic form `ω b`, then no nonzero vector
+satisfies `K b (J b v) = v`: it would satisfy `K b v = -J b v`, while `ω b (v, J b v)` and
+`ω b (v, K b v)` are both positive. -/
+theorem eq_zero_of_apply_apply_eq_of_tames (ω : ∀ b, SymplecticForm (V b))
+    (hJ : ∀ b, (ω b).Tames (J.almostComplexStructureAt b))
+    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) {b : B} {v : V b}
+    (hv : K b (J b v) = v) : v = 0 := by
+  have hKv : K b v = -J b v := by simpa using (congrArg (K b) hv).symm
+  refine (SymplecticForm.Tames.injective_add (hJ b) (hK b)) ?_
+  simp [hKv]
+
+/-- **The torus clutching number of a tame complex structure.** If on every fibre `V b` the
+complex structures `J b` and `K b` are both tamed by a symplectic form `ω b`, then `J.Fiber` and
+`K.Fiber` have the same clutching number on every map `u` of the torus, for any complex model
+fibres `G` and `G'`. -/
+theorem torusClutchingNumber_fiber_eq_of_tames (ω : ∀ b, SymplecticForm (V b))
+    (hJ : ∀ b, (ω b).Tames (J.almostComplexStructureAt b))
+    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) (u : C(Fin 2 → unitInterval, B))
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u :=
+  torusClutchingNumber_fiber_eq (fun _ _ ↦ eq_zero_of_apply_apply_eq_of_tames ω hJ hK) G G' u
+    hR hT
+
+end Tames
 
 end TauCeti.Bundle.ContinuousComplexStructure
