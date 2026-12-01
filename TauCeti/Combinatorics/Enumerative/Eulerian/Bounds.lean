@@ -60,14 +60,20 @@ open Finset
 namespace TauCeti
 
 /-- Computable row-based Pascal recurrence for `eulerianNumber n q`. -/
+-- The `Nat.rec` step is inlined here rather than calling `private` `eulerianRowStep` /
+-- `eulerianRow` because Lean 4's `module` system forbids `@[expose]` definitions from
+-- referencing `private` helpers, while `decide` requires `@[expose]` for kernel reduction.
 @[expose] def eulerianRec (n q : ℕ) : ℕ :=
   (@Nat.rec (fun _ => List ℕ) [1] (fun _ row =>
     1 :: List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
       (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)) n).getD q 0
 
-private def eulerianRowStep (row : List ℕ) : List ℕ :=
-  1 :: List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
+private def eulerianRowTail (row : List ℕ) : List ℕ :=
+  List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
     (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)
+
+private def eulerianRowStep (row : List ℕ) : List ℕ :=
+  1 :: eulerianRowTail row
 
 private def eulerianRow (n : ℕ) : List ℕ :=
   @Nat.rec (fun _ => List ℕ) [1] (fun _ => eulerianRowStep) n
@@ -75,18 +81,17 @@ private def eulerianRow (n : ℕ) : List ℕ :=
 private lemma eulerianRow_succ (n : ℕ) :
     eulerianRow (n + 1) = eulerianRowStep (eulerianRow n) := rfl
 
-private lemma eulerianRowStep_tail_length (row : List ℕ) :
-    (List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
-      (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)).length = row.length := by
-  simp only [List.length_zipWith, List.length_range, List.length_zip, List.length_append,
-    List.length_drop, List.length_singleton]
+private lemma eulerianRowTail_length (row : List ℕ) :
+    (eulerianRowTail row).length = row.length := by
+  simp only [eulerianRowTail, List.length_zipWith, List.length_range, List.length_zip,
+    List.length_append, List.length_drop, List.length_singleton]
   omega
 
 private lemma eulerianRow_length (n : ℕ) : (eulerianRow n).length = n + 1 := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [eulerianRow_succ, eulerianRowStep, List.length_cons, eulerianRowStep_tail_length, ih]
+    rw [eulerianRow_succ, eulerianRowStep, List.length_cons, eulerianRowTail_length, ih]
 
 private lemma eulerianRow_succ_getD_succ (n k : ℕ) :
     (eulerianRow (n + 1)).getD (k + 1) 0 =
@@ -99,12 +104,14 @@ private lemma eulerianRow_succ_getD_succ (n k : ℕ) :
   dsimp only [eulerianRowStep]
   simp only [List.getD_eq_getElem?_getD, List.getElem?_cons_succ]
   split_ifs with hk
-  · have hk' : k < (List.zipWith _ _ _).length := (eulerianRowStep_tail_length row).symm ▸ hk
-    rw [List.getElem?_eq_getElem hk', Option.getD_some, List.getElem_zipWith]
+  · have hk' : k < (eulerianRowTail row).length := (eulerianRowTail_length row).symm ▸ hk
+    rw [List.getElem?_eq_getElem hk', Option.getD_some]
+    dsimp only [eulerianRowTail] at hk' ⊢
+    rw [List.getElem_zipWith]
     simp only [List.getElem_range, List.getElem_zip]
     rw [List.getElem_drop_one_append_singleton, List.getD_eq_getElem?_getD,
       List.getElem?_eq_getElem hk, Option.getD_some]
-  · rw [List.getElem?_eq_none (by rw [eulerianRowStep_tail_length]; exact Nat.le_of_not_lt hk),
+  · rw [List.getElem?_eq_none (by rw [eulerianRowTail_length]; exact Nat.le_of_not_lt hk),
       Option.getD_none]
 
 private lemma eulerianRow_getD (n q : ℕ) :
@@ -120,14 +127,9 @@ private lemma eulerianRow_getD (n q : ℕ) :
       · rw [ih (k + 1), ih k, Nat.add_sub_cancel, eulerianNumber_succ_succ]
       · exact (eulerianNumber_eq_zero_of_le (by omega) (by omega)).symm
 
+-- Holds definitionally because `eulerianRec` inlines the same `Nat.rec` step as `eulerianRow`.
 private lemma eulerianRec_eq_eulerianRow_getD (n q : ℕ) :
-    eulerianRec n q = (eulerianRow n).getD q 0 := by
-  refine congrArg (fun l : List ℕ => l.getD q 0) ?_
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [eulerianRow_succ]
-    exact congrArg eulerianRowStep ih
+    eulerianRec n q = (eulerianRow n).getD q 0 := rfl
 
 /-- `eulerianNumber` agrees with the computable row-based recurrence `eulerianRec`. -/
 theorem eulerianNumber_eq_eulerianRec (n q : ℕ) : eulerianNumber n q = eulerianRec n q := by
@@ -150,7 +152,7 @@ private lemma eulerianNumber_two_ge_66 {n : ℕ} (hn : 5 ≤ n) : 66 ≤ euleria
     rw [eulerianNumber_eq_eulerianRec]
     decide
   | succ m _hm ih =>
-    rw [eulerianNumber_succ_succ]
+    simp only [eulerianNumber_succ_succ, Nat.reduceAdd]
     calc
       66 ≤ 3 * 66 := by omega
       _ ≤ 3 * eulerianNumber m 2 := Nat.mul_le_mul_left 3 ih
@@ -183,10 +185,11 @@ theorem mul_eulerianNumber_two_lt_sq {n : ℕ} (hn : 11 ≤ n) :
     | succ m _hm ih =>
       rcases ih with ⟨ha, hb⟩
       have ha_succ : eulerianNumber (m + 1) 1 = 2 * eulerianNumber m 1 + m := by
-        rw [eulerianNumber_succ_succ, eulerianNumber_zero_right, mul_one, Nat.sub_zero]
+        simp only [eulerianNumber_succ_succ, Nat.reduceAdd, eulerianNumber_zero_right, mul_one,
+          Nat.sub_zero]
       have hb_succ : eulerianNumber (m + 1) 2 =
           3 * eulerianNumber m 2 + (m - 1) * eulerianNumber m 1 := by
-        rw [eulerianNumber_succ_succ]
+        simp only [eulerianNumber_succ_succ, Nat.reduceAdd]
       refine ⟨?_, ?_⟩
       · rw [ha_succ]
         omega
@@ -307,7 +310,7 @@ private lemma two_mul_eulerianNumber_lt_of_large_r {n r : ℕ} (hn : 21 ≤ n) (
     calc
       2 * 66 * 64 * n.factorial = 1408 * (6 * n.factorial) := by ring
       _ ≤ 1408 * n ^ n := Nat.mul_le_mul_left 1408 h6
-      _ < 1625 * n ^ n := Nat.mul_lt_mul_of_pos_right (by omega) (Nat.pow_pos (by omega))
+      _ < 65 * 25 * n ^ n := Nat.mul_lt_mul_of_pos_right (by omega) (Nat.pow_pos (by omega))
   have hnum : (1 : ℝ) * (eulerianNumber n (3 * r - 2) : ℝ) ≤ (n.factorial : ℝ) := by
     rw [one_mul]; exact_mod_cast eulerianNumber_le_factorial n _
   have hconst : (2 : ℝ) * 66 * 64 * (n.factorial : ℝ) < 65 * 25 * 1 * (n : ℝ) ^ n := by
