@@ -72,7 +72,8 @@ the sign of the permutation. -/
 theorem signReindexRepresentation_tprod (σ : Equiv.Perm ι) (v : ι → M) :
     signReindexRepresentation R M ι σ (tprod R v) =
       ((Equiv.Perm.sign σ : ℤ) : R) • tprod R fun t => v (σ.symm t) := by
-  rw [signReindexRepresentation_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, reindex_tprod]
+  rw [signReindexRepresentation_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
+      reindex_tprod]
 
 /-- A transposition of two distinct factors acts by minus the reindexing. -/
 theorem signReindexRepresentation_swap {i j : ι} (hij : i ≠ j) :

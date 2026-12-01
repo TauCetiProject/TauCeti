@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 /-!
 # Base change of quasicoherent sections
 

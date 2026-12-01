@@ -212,7 +212,7 @@ def unitaryMap (A : unitaryGroup (Fin N) 𝕜) (f : finiteOrthonormalFrame 𝕜 
     refine orthonormal_iff_ite.2 fun i j ↦ ?_
     have h := mem_unitaryGroup_iff_inner_toEuclideanCLM.1 A.property (WithLp.toLp 2 (f.val i))
       (WithLp.toLp 2 (f.val j))
-    simp only [toEuclideanCLM_apply, toLpLin_toLp, toLin'_apply] at h
+    simp only [toEuclideanCLM_apply, toLpLin_toLp] at h
     rw [h, orthonormal_iff_ite.1 f.property i j]⟩
 
 @[simp]

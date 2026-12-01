@@ -77,7 +77,7 @@ already rewrite the left-hand side to `exteriorPower.map n (Matrix.mulVecLin ↑
 `Module.Basis.map_exteriorPower_top_eq_det_smul`, applied here to `Pi.basisFun k (Fin n)`. -/
 theorem extPowerRep_self_apply (g : GL (Fin n) k) :
     extPowerRep k n n g = Matrix.det (g : Matrix (Fin n) (Fin n) k) • LinearMap.id := by
-  rw [Representation.exteriorPower_apply, stdRep_apply, ← Matrix.toLin'_apply',
+  rw [Representation.exteriorPower_apply, stdRep_apply,
     (Pi.basisFun k (Fin n)).map_exteriorPower_top_eq_det_smul, Matrix.det_mulVecLin]
 
 /-- **The top exterior power of the standard representation is the determinant representation.**
