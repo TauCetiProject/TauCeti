@@ -208,14 +208,15 @@ theorem slComplexRealDiagonal_le_cartanP :
 theorem isMaximalAbelianInP_slComplexRealDiagonal :
     (slComplexNegConjTranspose n).IsMaximalAbelianInP
       (slComplexRealDiagonal n) := by
-  refine LieEquiv.isMaximalAbelianInP_iff.mpr ⟨⟨slComplexRealDiagonal_le_cartanP,
-    fun _ hX _ hY ↦ Subtype.ext (lie_eq_zero_of_isDiag hX.1 hY.1)⟩, fun 𝔟 h𝔟 hle Y hY ↦ ?_⟩
+  refine LieEquiv.isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <|
+    .mk slComplexRealDiagonal_le_cartanP
+      (fun _ hX _ hY ↦ Subtype.ext (lie_eq_zero_of_isDiag hX.1 hY.1)) fun 𝔟 h𝔟 h𝔟ab hle Y hY ↦ ?_
   have hdiag : (Y : Matrix n n ℂ).IsDiag :=
     mem_restrictedRootSpace_zero_slComplexRealDiagonal_iff.mp
-      (mem_restrictedRootSpace_zero.mpr fun H ↦ h𝔟.2 _ (hle H.property) Y hY)
+      (mem_restrictedRootSpace_zero.mpr fun H ↦ h𝔟ab _ (hle H.property) Y hY)
   refine ⟨hdiag, fun k ↦ ?_⟩
   simpa [Complex.conj_eq_iff_im] using congrFun (congrFun
-    ((LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff _ _).mp (h𝔟.1 hY)) k) k
+    ((LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff _ _).mp (h𝔟 hY)) k) k
 
 variable (n) in
 /-- The real trace-zero diagonal matrices in `𝔰𝔩_n(ℂ)` viewed as real, as a Lie subalgebra (it
