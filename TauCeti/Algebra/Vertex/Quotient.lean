@@ -41,9 +41,10 @@ def quotient (A : VertexOperator R M) (hA : ∀ n : ℤ, ∀ x ∈ p, (A[[n]]) x
 
 /-- A quotient field acts on a projected vector by projecting the ambient mode action. -/
 @[simp]
-theorem ncoeff_quotient_mkQ_apply (A : VertexOperator R M)
+theorem ncoeff_quotient_mk_apply (A : VertexOperator R M)
     (hA : ∀ n : ℤ, ∀ x ∈ p, (A[[n]]) x ∈ p) (n : ℤ) (x : M) :
-    ((A.quotient hA)[[n]]) (p.mkQ x) = p.mkQ ((A[[n]]) x) := by
+    ((A.quotient hA)[[n]]) (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ((A[[n]]) x) := by
   rw [quotient, ncoeff_of_coeff]
   have hi : -(-n - 1) - 1 = n := by omega
   simp only [hi, Submodule.mkQ_apply, Submodule.mapQ_apply]
