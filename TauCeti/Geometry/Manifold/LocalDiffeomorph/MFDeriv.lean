@@ -412,10 +412,9 @@ theorem fderiv_comp_symm_eq_comp (ψ : PartialDiffeomorph I 𝓘(𝕜, G'') M G'
 boundaryless `C¹` manifold, if `f` is `C¹` at `x` and `ψ` is a partial diffeomorphism of nonzero
 regularity from `M` to a normed space whose source contains `x`, then near `x` the Fréchet
 derivative of the coordinate expression `f ∘ ψ⁻¹` at `ψ y` has norm at most a fixed multiple of
-that of the coordinate expression of `f` in the preferred extended chart at `x`. This is the
-counterpart of
-`TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm` for
-coordinates that need not be a chart of the atlas. -/
+that of the coordinate expression of `f` in the preferred extended chart at `x`. Its special case
+for maximal-atlas charts is
+`TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`. -/
 theorem exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm [IsManifold I 1 M]
     [I.Boundaryless] (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) (hn : n ≠ 0) {f : M → G}
     {x : M} (hx : x ∈ ψ.source) (hf : ContMDiffAt I 𝓘(𝕜, G) 1 f x) :
