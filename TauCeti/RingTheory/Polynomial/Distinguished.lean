@@ -40,6 +40,8 @@ polynomials at `I` are closed under finite products, including the empty product
   to `n` (at `n = 0` the polynomial is `0`, whose `natDegree` is `0` by convention).
 * `TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one`: `(1 + X) ^ (p ^ m) - 1` is
   distinguished at every ideal containing `p`.
+* `TauCeti.Polynomial.isDistinguishedAt_X_sub_C`: `X - a` is distinguished at every ideal
+  containing `a`.
 * `Polynomial.IsDistinguishedAt.natCast_dvd_pow_of_aeval_eq_zero`: a root `t` of a polynomial `F`
   distinguished at `I`, with `I ^ e ⊆ (p)`, satisfies `p ∣ t ^ (deg F * e)`.
 * `Polynomial.IsDistinguishedAt.of_dvd`: a monic divisor of a polynomial distinguished at a radical
@@ -98,6 +100,14 @@ theorem isDistinguishedAt_one_add_X_pow_sub_one {p : ℕ} (hp : p.Prime) {I : Id
   · simp [coeff_one_add_X_pow]
   · rw [coeff_sub, coeff_one_add_X_pow, coeff_one, ite_eq_right hk0.ne', sub_zero]
     exact I.mem_of_dvd (Nat.cast_dvd_cast (hp.dvd_choose_pow hk0.ne' hk.ne)) hI
+
+/-- `X - a` is distinguished at every ideal containing `a`. -/
+theorem isDistinguishedAt_X_sub_C {I : Ideal R} {a : R} (ha : a ∈ I) :
+    (X - C a).IsDistinguishedAt I where
+  mem {n} hn := by
+    obtain rfl : n = 0 := by have := natDegree_X_sub_C_le a; omega
+    simpa using ha
+  monic := monic_X_sub_C a
 
 end Polynomial
 

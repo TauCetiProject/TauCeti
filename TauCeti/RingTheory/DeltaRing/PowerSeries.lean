@@ -25,6 +25,9 @@ Breuil–Kisin ring `𝔖 = W(k)⟦u⟧`, with `φ(u) = u ^ p`.
 
 Modulo `p` the claim is the identity `(∑ bₙ Xⁿ) ^ p = ∑ bₙ ^ p X ^ (p n)` in characteristic `p`
 (Mathlib's `PowerSeries.map_frobenius_expand`).
+
+This Frobenius lift is not surjective: `X` is not in its image
+(`PowerSeries.X_notMem_range_map_comp_expand`), so the Breuil–Kisin prism is not perfect.
 -/
 
 public section
