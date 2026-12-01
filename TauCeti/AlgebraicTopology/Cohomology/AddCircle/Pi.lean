@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Exterior
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.Topology.Homeomorph.Pi
 
 /-!
 # The degree-`q` integral cohomology of a torus is the `q`-th exterior power of its `H¹`
@@ -83,10 +84,7 @@ section Split
 private def piSplitIso (n : ℕ) :
     TopCat.of (Fin (n + 1) → AddCircle p) ≅
       TopCat.of (AddCircle p) ⊗ TopCat.of (Fin n → AddCircle p) :=
-  TopCat.isoOfHomeo
-    { (Fin.consEquiv fun _ : Fin (n + 1) ↦ AddCircle p).symm with
-      continuous_toFun := by dsimp [Fin.consEquiv]; fun_prop
-      continuous_invFun := by dsimp [Fin.consEquiv]; fun_prop }
+  TopCat.isoOfHomeo (Fin.consHomeomorph fun _ : Fin (n + 1) ↦ AddCircle p).symm
 
 /-- Splitting off the first circle factor identifies the cohomology of `(ℝ / pℤ) × Tⁿ` with that
 of `Tⁿ⁺¹`. -/

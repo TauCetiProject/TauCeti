@@ -121,7 +121,7 @@ theorem singularCohomologyMap_singularCupMultilinear {Y : TopCat.{w}} (f : Y ⟶
   | succ n ih =>
     rw [singularCupMultilinear_succ_apply, singularCupMultilinear_succ_apply,
       ← singularCup_naturality, ih]
-    rfl
+    simp only [Fin.tail_def]
 
 /-- Pulling back along a continuous map `f` sends cup products of classes of degree one to cup
 products of classes of degree one, so it maps their span into their span. -/
@@ -178,9 +178,11 @@ private lemma singularCup_singularCupMultilinear_eq_zero (n : ℕ)
         (by omega) (add_comm 1 n) (add_comm 1 (n + 1)), hX, map_zero, LinearMap.zero_apply]
     | succ j =>
       -- `a ⌣ (c ⌣ b) = -(c ⌣ (a ⌣ b))`, and `a ⌣ b = 0` as `a` occurs in `b`
+      have h := ih (Fin.tail w) j
+      simp only [Fin.tail_def] at h ⊢
       rw [X.singularCup_left_comm_tensorUnit k (μ := (λ_ _).hom) (IsCommMonObj.mul_comm _)
         (MonObj.mul_assoc _) (add_comm 1 n) (add_comm 1 (n + 1)) (add_comm 1 n)
-        (add_comm 1 (n + 1)), show w j.succ = Fin.tail w j from rfl, ih, map_zero, smul_zero]
+        (add_comm 1 (n + 1)), h, map_zero, smul_zero]
 
 /-- If the squares of the classes of degree one vanish, an iterated cup product of classes of
 degree one with a repeated factor vanishes. -/
@@ -267,7 +269,7 @@ theorem integralCohomologyEquiv_integralCupProd (r : ℕ) (v : Fin r → X.integ
   | succ r ih =>
     rw [integralCupProd_succ, integralCohomologyEquiv_integralCup, ih,
       singularCupMultilinear_succ_apply]
-    rfl
+    simp only [Fin.tail_def]
 
 end Integral
 
