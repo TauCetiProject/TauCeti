@@ -10,20 +10,21 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.MeasureTheory.Integral.IntervalAverage
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Convex.IntervalIntegral
 
 /-!
-# Cosecant sums on a uniform grid
+# Cosecant sums and integrals
 
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
 by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
-Pólya–Vinogradov bounds for character interval sums.
+Pólya–Vinogradov bounds for character interval sums. The convexity and integral formula for
+squared cosecant are used in bounds with individual spacing weights.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -33,8 +34,6 @@ bounded directly by `x < tan x`, so no positive inverse-square correction is nee
 public section
 
 open Set MeasureTheory intervalIntegral
-open scoped Interval
-
 namespace Real
 
 /-- Cosecant is convex on `(0, π)`: it is the decreasing convex reciprocal composed with
@@ -80,25 +79,26 @@ private theorem intervalIntegrable_inv_sin_of_mem_Ioo {a b : ℝ}
     IntervalIntegrable (fun x ↦ (sin x)⁻¹) volume a b :=
   (continuousOn_inv_sin_Ioo.mono (ordConnected_Ioo.uIcc_subset ha hb)).intervalIntegrable
 
-private theorem mul_inv_sin_midpoint_le {a b : ℝ} (ha : a ∈ Ioo 0 π) (hb : b ∈ Ioo 0 π)
-    (hab : a ≤ b) : (b - a) * (sin ((a + b) / 2))⁻¹ ≤ ∫ x in a..b, (sin x)⁻¹ := by
-  rcases hab.eq_or_lt with rfl | hab
-  · simp
-  have hsub : Icc a b ⊆ Ioo 0 π := ordConnected_Ioo.out ha hb
-  have hf : ∀ᵐ x ∂volume.restrict (Ioc a b), x ∈ Icc a b :=
-    (ae_restrict_mem measurableSet_Ioc).mono fun _ hx ↦ Ioc_subset_Icc_self hx
-  have h := (convexOn_inv_sin_Ioo.subset hsub (convex_Icc _ _)).map_set_average_le
-    (f := fun x : ℝ ↦ x) (continuousOn_inv_sin_Ioo.mono hsub) isClosed_Icc
-    (by simp [hab.not_ge]) (by simp) hf ((continuous_id.intervalIntegrable _ _).1)
-    (intervalIntegrable_inv_sin_of_mem_Ioo ha hb).1
-  have havg : (⨍ x : ℝ in a..b, x) = (a + b) / 2 := by
-    rw [interval_average_eq_div, integral_id]
-    field_simp
-    ring
-  have h' : (sin (⨍ x : ℝ in a..b, x))⁻¹ ≤ ⨍ x in a..b, (sin x)⁻¹ := by
-    simpa only [uIoc_of_le hab.le, Function.comp_apply] using h
-  rw [havg, interval_average_eq_div] at h'
-  simpa only [mul_comm (b - a)] using (le_div_iff₀ (sub_pos.mpr hab)).mp h'
+/-- The squared cosecant is convex between `0` and `π`. -/
+theorem convexOn_inv_sin_sq_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ 2)⁻¹) := by
+  convert convexOn_inv_sin_Ioo.pow
+    (fun x hx ↦ inv_nonneg.mpr (sin_pos_of_pos_of_lt_pi hx.1 hx.2).le) 2 using 1
+  ext x
+  simp only [Pi.pow_apply, inv_pow]
+
+/-- Integrating squared cosecant away from the poles gives a difference of cotangents. -/
+theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
+    (∫ x in a..b, (sin x ^ 2)⁻¹) = cot a - cot b := by
+  rw [← neg_sub_neg]
+  have hc : ContinuousOn (fun x ↦ (sin x ^ 2)⁻¹) (uIcc a b) :=
+    (continuous_sin.pow 2).continuousOn.inv₀ fun x hx ↦ pow_ne_zero _ (h x hx)
+  refine integral_eq_sub_of_hasDerivAt (f := fun x ↦ -cot x) (fun x hx ↦ ?_)
+    hc.intervalIntegrable
+  have hd := ((hasDerivAt_cos x).div (hasDerivAt_sin x) (h x hx)).neg
+  convert hd using 1
+  · ext t
+    simp only [Pi.neg_apply, Pi.div_apply, cot_eq_cos_div_sin]
+  · simp only [neg_mul, ← sq, ← neg_add', sin_sq_add_cos_sq, neg_div, neg_neg, one_div]
 
 private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤
@@ -131,7 +131,10 @@ private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     ← sum_integral_adjacent_intervals_Ico (a := a) (by omega : 1 ≤ q)]
   · refine Finset.sum_le_sum fun k hk ↦ ?_
     obtain ⟨ha, hb, hab⟩ := hends k hk
-    simpa only [hstep k, hmid k] using mul_inv_sin_midpoint_le ha hb hab
+    have hsub : Icc (a k) (a (k + 1)) ⊆ Ioo 0 π := ordConnected_Ioo.out ha hb
+    have hconv := convexOn_inv_sin_Ioo.subset hsub (convex_Icc _ _)
+    simpa only [hstep k, hmid k] using
+      hconv.sub_mul_le_intervalIntegral_midpoint (continuousOn_inv_sin_Ioo.mono hsub) hab
   · intro k hk
     obtain ⟨ha, hb, _⟩ := hends k (Finset.mem_Ico.mpr hk)
     exact intervalIntegrable_inv_sin_of_mem_Ioo ha hb
