@@ -8,8 +8,13 @@ module
 public import Mathlib.GroupTheory.Transfer
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RepresentationTheory.Coinduced
+public import TauCeti.GroupTheory.Index.Indicator
+public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Transfer.Basic
+import TauCeti.LinearAlgebra.Determinant.Semilinear
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The determinant of an induced representation
@@ -21,30 +26,28 @@ module `V` of rank `r` over a commutative ring `k`. The induced (coinduced) repr
 
 `det (Ind_S^G ρ) (g) = sgn_{G/S}(g) ^ r · det ρ (Ver g)`,
 
-where `sgn_{G/S}(g)` is the sign of the permutation of `G ⧸ S` by left multiplication by `g` and
-`Ver = MonoidHom.transfer` is the transfer `G → S^ab`, applied here to the determinant character of
-`ρ`. In particular the determinant of `Ind_S^G 1` is `sgn_{G/S}`.
+where `sgn_{G/S}(g)` (`Subgroup.quotientSign`) is the sign of the permutation of `G ⧸ S` by left
+multiplication by `g` and `Ver = MonoidHom.transfer` is the transfer `G → S^ab`, applied here to the
+determinant character of `ρ`. In particular the determinant of `Ind_S^G 1` is `sgn_{G/S}`.
 
-The proof evaluates `f` at the inverses `q.out⁻¹` of the chosen representatives of the cosets `q`
-(`Representation.coindVEquivPi`): in these coordinates `g` acts by permuting the coordinates along
-`q ↦ g⁻¹ • q` and then applying the block-diagonal operator with blocks `ρ (q.out⁻¹ g (g⁻¹ q).out)`
-(`Representation.coindVEquivPi_conj_coind`). The permutation contributes the sign to the power `r`
-(`LinearMap.det_funLeft_perm`), and the product of the block determinants is Mathlib's formula for
-the transfer through the transversal of representatives.
+The proof uses the right-coset model `TauCeti.Rep.coindSubtypeEquivPi`, which evaluates `f` at the
+chosen representatives `t_q` of the right cosets, relabelled by the left cosets `q = t_q⁻¹ S`
+(`Representation.coindVEquivPi`). In these coordinates `g` acts by permuting the coordinates along
+`q ↦ g⁻¹ • q` and then applying the block-diagonal operator with blocks
+`ρ (t_q g t_{g⁻¹ q}⁻¹)` (`Representation.coindVEquivPi_conj_coind`). The permutation contributes
+the sign to the power `r` (`LinearMap.det_funLeft_perm`), and the product of the block
+determinants is the transfer computed with the left transversal `t_q⁻¹`
+(`MonoidHom.transfer_eq_prod_of_bijective`).
 
 ## Main definitions
 
-* `Subgroup.quotientSign`: the character `g ↦ sgn_{G/S}(g)` of the permutation action of `G` on
-  `G ⧸ S`.
 * `Representation.detChar`: the determinant character `g ↦ det ρ(g)` of a representation, valued
   in the units of the coefficient ring.
-* `Representation.coindVEquivPi`: evaluation of a coinduced vector at the inverses of the chosen
-  coset representatives, a linear equivalence `coindV S.subtype ρ ≃ (G ⧸ S → V)`.
+* `Representation.coindVEquivPi`: the right-coset model of a coinduced vector, indexed by left
+  cosets, a linear equivalence `coindV S.subtype ρ ≃ (G ⧸ S → V)`.
 
 ## Main results
 
-* `LinearMap.det_funLeft_perm`: permuting the coordinates of `ι → M` by `σ` has determinant
-  `sign σ ^ rank M`.
 * `Representation.det_coind_apply`: **the determinant of an induced representation**,
   `det (Ind_S^G ρ)(g) = sgn_{G/S}(g) ^ r · det ρ (Ver g)`, and `Representation.detChar_coind`, the
   same identity of characters `G →* kˣ`.
@@ -59,59 +62,6 @@ the transfer through the transversal of representatives.
 public section
 
 open Module
-
-namespace LinearMap
-
-variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
-
-/-- **Permuting coordinates.** The map `u ↦ u ∘ σ` on `ι → M`, for a permutation `σ` of `ι` and a
-finite free module `M`, has determinant `sign σ ^ rank M`. -/
-theorem det_funLeft_perm [Module.Free R M] [Module.Finite R M] (σ : Equiv.Perm ι) :
-    LinearMap.det (LinearMap.funLeft R M σ) = (Equiv.Perm.sign σ : R) ^ finrank R M := by
-  classical
-  nontriviality R
-  let b := Module.Free.chooseBasis R M
-  let κ := Module.Free.ChooseBasisIndex R M
-  -- Coordinates `(ι → M) ≃ (ι × κ → R)`, in which `funLeft σ` permutes the first coordinate.
-  let E : (ι → M) ≃ₗ[R] (ι × κ → R) :=
-    (LinearEquiv.piCongrRight fun _ : ι => b.equivFun).trans (LinearEquiv.curry R R ι κ).symm
-  let τ : Equiv.Perm (ι × κ) := Equiv.prodCongrLeft fun _ : κ => σ
-  have hconj : E.conj (LinearMap.funLeft R M σ) = LinearMap.funLeft R R τ := by
-    refine LinearMap.ext fun u => funext fun ⟨i, j⟩ => ?_
-    simp [E, τ, LinearEquiv.conj_apply, LinearMap.funLeft_apply, Finsupp.single_apply]
-  have hτ : LinearMap.funLeft R R τ = Matrix.toLin' (τ.permMatrix R) := by
-    have h1 : τ.permMatrix R = (1 : Matrix (ι × κ) (ι × κ) R).submatrix τ (Equiv.refl _) := by
-      rw [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_eq]
-      rfl
-    rw [h1, Matrix.toLin'_submatrix, Matrix.toLin'_one]
-    rfl
-  rw [← LinearMap.det_conj _ E, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply, hconj, hτ,
-    LinearMap.det_toLin', Matrix.det_permutation, Equiv.Perm.sign_prodCongrLeft,
-    Finset.prod_const, Finset.card_univ, Module.finrank_eq_card_chooseBasisIndex]
-  push_cast
-  rfl
-
-end LinearMap
-
-namespace Subgroup
-
-variable {G : Type*} [Group G] (S : Subgroup G) [S.FiniteIndex]
-
-/-- The **sign character of `G ⧸ S`**: `g` goes to the sign of the permutation `q ↦ g • q` of the
-finite set `G ⧸ S`. -/
-noncomputable def quotientSign : G →* ℤˣ :=
-  letI := S.fintypeQuotientOfFiniteIndex
-  letI := Classical.decEq (G ⧸ S)
-  Equiv.Perm.sign.comp (MulAction.toPermHom G (G ⧸ S))
-
-/-- The sign character of `G ⧸ S` at `g`, for any choice of the finiteness and decidability
-instances. -/
-theorem quotientSign_apply [Fintype (G ⧸ S)] [DecidableEq (G ⧸ S)] (g : G) :
-    S.quotientSign g = Equiv.Perm.sign (MulAction.toPerm g : Equiv.Perm (G ⧸ S)) := by
-  simp only [quotientSign, MonoidHom.comp_apply, MulAction.toPermHom_apply]
-  congr!
-
-end Subgroup
 
 namespace Representation
 
@@ -130,82 +80,67 @@ theorem coe_detChar_apply (ρ : Representation k G V) (g : G) :
 
 variable (S : Subgroup G) (ρ : Representation k S V)
 
-open QuotientGroup
+open QuotientGroup TauCeti.Rep
 
-/-- For `x : G`, the element `x · out(x⁻¹ S)` of `S`. -/
-private theorem mul_out_mem (x : G) : x * ((x⁻¹ : G) : G ⧸ S).out ∈ S := by
-  simpa using QuotientGroup.eq.mp (QuotientGroup.out_eq' ((x⁻¹ : G) : G ⧸ S)).symm
+/-- **The coset coordinates of a coinduced vector.** The right-coset model
+`TauCeti.Rep.coindSubtypeEquivPi`, which evaluates `f` at the chosen representative of each right
+coset `S t`, relabelled by the left coset `t⁻¹ S` through
+`QuotientGroup.quotientRightRelEquivQuotientLeftRel`. -/
+noncomputable def coindVEquivPi : coindV S.subtype ρ ≃ₗ[k] (G ⧸ S → V) :=
+  (coindSubtypeEquivPi (Rep.of ρ)).trans
+    (LinearEquiv.funCongrLeft k V (quotientRightRelEquivQuotientLeftRel S).symm)
 
-/-- The element `x · out(x⁻¹ S)` of `S`, which moves `out(x⁻¹ S)⁻¹` to `x`. -/
-private noncomputable def coindCoord (x : G) : S :=
-  ⟨x * ((x⁻¹ : G) : G ⧸ S).out, mul_out_mem S x⟩
+/-- The coordinate of `f` at the left coset `q` is its coordinate at the matching right coset in
+the right-coset model, by definition of `Representation.coindVEquivPi`. -/
+private theorem coindVEquivPi_apply_eq (f : coindV S.subtype ρ) (q : G ⧸ S) :
+    coindVEquivPi S ρ f q =
+      coindSubtypeEquivPi (Rep.of ρ) f ((quotientRightRelEquivQuotientLeftRel S).symm q) :=
+  (rfl)
 
-private theorem mk_inv_mul (s : S) (x : G) :
-    (((s * x)⁻¹ : G) : G ⧸ S) = ((x⁻¹ : G) : G ⧸ S) := by
-  rw [mul_inv_rev]
-  exact QuotientGroup.mk_mul_of_mem _ (inv_mem s.property)
-
-private theorem coindCoord_mul (s : S) (x : G) :
-    coindCoord S (s * x) = s * coindCoord S x := by
-  ext
-  simp only [coindCoord, Subgroup.coe_mul, mk_inv_mul, mul_assoc]
-
-private theorem coindCoord_out_inv (q : G ⧸ S) : coindCoord S (q.out⁻¹) = 1 := by
-  ext
-  simp [coindCoord]
-
-/-- **The transversal coordinates of a coinduced vector.** Evaluation of `f` at the inverses
-`q.out⁻¹` of the chosen representatives of the cosets `q ∈ G ⧸ S` is a linear equivalence between
-the coinduced module and `G ⧸ S → V`. -/
-noncomputable def coindVEquivPi : coindV S.subtype ρ ≃ₗ[k] (G ⧸ S → V) where
-  toFun f q := f.val q.out⁻¹
-  invFun u := ⟨fun x => ρ (coindCoord S x) (u ((x⁻¹ : G) : G ⧸ S)), fun s x => by
-    simp only [Subgroup.subtype_apply]
-    rw [coindCoord_mul, map_mul, mul_apply_eq_comp, mk_inv_mul]⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv f := by
-    ext x
-    simp only
-    have hx : x = S.subtype (coindCoord S x) * ((x⁻¹ : G) : G ⧸ S).out⁻¹ := by
-      simp [coindCoord]
-    conv_rhs => rw [hx, f.property]
-  right_inv u := by
-    ext q
-    simp [coindCoord_out_inv]
-
+/-- The coordinate of `f` at the left coset `q` is its value at the chosen representative of the
+right coset `S t` with `t⁻¹ S = q`. -/
 @[simp]
 theorem coindVEquivPi_apply (f : coindV S.subtype ρ) (q : G ⧸ S) :
-    coindVEquivPi S ρ f q = f.val q.out⁻¹ :=
-  (rfl)
+    coindVEquivPi S ρ f q = f.val ((quotientRightRelEquivQuotientLeftRel S).symm q).out :=
+  (coindVEquivPi_apply_eq S ρ f q).trans (coindSubtypeEquivPi_apply (Rep.of ρ) f _)
 
-/-- The **block of `g` at the coset `q`** in the transversal coordinates: the element
-`out(q)⁻¹ · g · out(g⁻¹ • q)` of `S`. -/
-noncomputable def coindBlock (g : G) (q : G ⧸ S) : S :=
-  ⟨q.out⁻¹ * (g * (g⁻¹ • q).out), QuotientGroup.eq.mp <| by
-    rw [QuotientGroup.out_eq', ← smul_eq_mul, ← MulAction.Quotient.smul_coe,
-      QuotientGroup.out_eq', smul_inv_smul]⟩
-
+/-- The coinduced vector with coordinates `u` takes at `x` the value at the left coset of `x⁻¹`,
+moved by the right-coset factor of `x`. -/
 @[simp]
-theorem coe_coindBlock (g : G) (q : G ⧸ S) :
-    (coindBlock S g q : G) = q.out⁻¹ * (g * (g⁻¹ • q).out) :=
-  (rfl)
+theorem coindVEquivPi_symm_apply (u : G ⧸ S → V) (x : G) :
+    ((coindVEquivPi S ρ).symm u).val x = ρ (rightCosetFactor x) (u ((x⁻¹ : G) : G ⧸ S)) :=
+  coindSubtypeEquivPi_symm_apply (Rep.of ρ) _ x
 
-/-- **Induction in transversal coordinates.** In the coordinates `Representation.coindVEquivPi`,
-`g` permutes the cosets by `q ↦ g⁻¹ • q` and then acts on the coordinate at `q` by its block
-`ρ (out(q)⁻¹ · g · out(g⁻¹ • q))`. -/
+/-- The inverse of the representative used for the left coset `q` lies in `q`. -/
+private theorem mk_inv_out_symm (q : G ⧸ S) :
+    ((((quotientRightRelEquivQuotientLeftRel S).symm q).out⁻¹ : G) : G ⧸ S) = q := by
+  rw [← quotientRightRelEquivQuotientLeftRel_apply]
+  exact (quotientRightRelEquivQuotientLeftRel S).apply_symm_apply q
+
+/-- The right coset of `t * g`, for `t` the representative used for `q`, corresponds to the left
+coset `g⁻¹ • q`. -/
+private theorem quotientRightRelEquivQuotientLeftRel_symm_smul (g : G) (q : G ⧸ S) :
+    (quotientRightRelEquivQuotientLeftRel S).symm (g⁻¹ • q) =
+      Quotient.mk'' (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g) := by
+  rw [Equiv.symm_apply_eq, quotientRightRelEquivQuotientLeftRel_mk, mul_inv_rev, ← smul_eq_mul,
+    ← MulAction.Quotient.smul_coe, mk_inv_out_symm]
+
+/-- **Induction in coset coordinates.** In the coordinates `Representation.coindVEquivPi`, `g`
+permutes the cosets by `q ↦ g⁻¹ • q` and then acts on the coordinate at `q` by the right-coset
+factor of `t * g`, where `t` is the representative used for `q`. -/
 theorem coindVEquivPi_conj_coind (g : G) :
     (coindVEquivPi S ρ).conj (coind S.subtype ρ g) =
-      (LinearMap.pi fun q : G ⧸ S => (ρ (coindBlock S g q)).comp (LinearMap.proj q)) ∘ₗ
+      (LinearMap.pi fun q : G ⧸ S => (ρ (rightCosetFactor
+        (((quotientRightRelEquivQuotientLeftRel S).symm q).out * g))).comp (LinearMap.proj q)) ∘ₗ
         LinearMap.funLeft k V (g⁻¹ • · : G ⧸ S → G ⧸ S) := by
   ext u q
   obtain ⟨f, rfl⟩ := (coindVEquivPi S ρ).surjective u
   simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
-    Function.comp_apply, LinearEquiv.symm_apply_apply, coindVEquivPi_apply, coind_apply,
-    LinearMap.funLeft_apply, LinearMap.pi_apply, LinearMap.proj_apply]
-  have h := f.property (coindBlock S g q) (g⁻¹ • q).out⁻¹
-  simp only [Subgroup.subtype_apply, coe_coindBlock, mul_assoc, mul_inv_cancel, mul_one] at h
-  exact h
+    Function.comp_apply, LinearEquiv.symm_apply_apply, LinearMap.funLeft_apply,
+    LinearMap.pi_apply, LinearMap.proj_apply]
+  rw [coindVEquivPi_apply_eq, coindVEquivPi_apply_eq,
+    quotientRightRelEquivQuotientLeftRel_symm_smul]
+  exact coindSubtypeEquivPi_ρ_apply (Rep.of ρ) g f _
 
 variable [S.FiniteIndex]
 
@@ -217,24 +152,31 @@ theorem det_coind_apply [Module.Free k V] [Module.Finite k V] (g : G) :
       ((S.quotientSign g : ℤ) : k) ^ finrank k V * (MonoidHom.transfer ρ.detChar g : k) := by
   classical
   let _ : Fintype (G ⧸ S) := S.fintypeQuotientOfFiniteIndex
-  let T : S.LeftTransversal :=
-    ⟨Set.range Quotient.out, Subgroup.isComplement_range_left Quotient.out_eq'⟩
-  rw [← LinearMap.det_conj _ (coindVEquivPi S ρ), ← LinearMap.comp_assoc,
-    ← LinearEquiv.conj_apply, coindVEquivPi_conj_coind, LinearMap.det_comp, LinearMap.det_pi]
-  have hperm : (g⁻¹ • · : G ⧸ S → G ⧸ S) = ⇑(MulAction.toPerm g⁻¹ : Equiv.Perm (G ⧸ S)) := rfl
-  rw [hperm, LinearMap.det_funLeft_perm, mul_comm, ← MulAction.toPermHom_apply, map_inv,
-    Equiv.Perm.sign_inv, MulAction.toPermHom_apply, ← S.quotientSign_apply,
-    MonoidHom.transfer_def _ T, Subgroup.leftTransversals.diff, Units.coe_prod]
-  congr 1
-  refine Finset.prod_congr rfl fun q _ => ?_
-  rw [coe_detChar_apply]
-  congr 2
-  ext
-  have hT (q : G ⧸ S) : (T.property.leftQuotientEquiv q : G) = q.out :=
-    Subgroup.IsComplement.leftQuotientEquiv_apply Quotient.out_eq' q
-  have hgT : ((g • T).property.leftQuotientEquiv q : G) = g * (g⁻¹ • q).out := by
-    rw [Subgroup.smul_apply_eq_smul_apply_inv_smul, hT, smul_eq_mul]
-  simp only [coe_coindBlock, hT, hgT]
+  -- The representatives `t q` of the right cosets used for the coordinates.
+  let t (q : G ⧸ S) : G := ((quotientRightRelEquivQuotientLeftRel S).symm q).out
+  -- The permutation of the coordinates contributes the sign.
+  have hsign : LinearMap.det (LinearMap.funLeft k V (g⁻¹ • · : G ⧸ S → G ⧸ S)) =
+      ((S.quotientSign g : ℤ) : k) ^ finrank k V := by
+    have hperm : (g⁻¹ • · : G ⧸ S → G ⧸ S) = ⇑(MulAction.toPerm g⁻¹ : Equiv.Perm (G ⧸ S)) :=
+      funext fun q => (MulAction.toPerm_apply g⁻¹ q).symm
+    rw [hperm, LinearMap.det_funLeft_perm, S.quotientSign_apply, ← MulAction.toPermHom_apply,
+      map_inv, Equiv.Perm.sign_inv]
+  -- The blocks contribute the transfer, computed with the left transversal `(t q)⁻¹`.
+  have htransfer : (MonoidHom.transfer ρ.detChar g : k) =
+      ∏ q, LinearMap.det (ρ (rightCosetFactor (t q * g))) := by
+    have hπ (q : G ⧸ S) : (((t (g • q))⁻¹ : G) : G ⧸ S) = (g * (t q)⁻¹ : G) := by
+      rw [mk_inv_out_symm, ← smul_eq_mul, ← MulAction.Quotient.smul_coe, mk_inv_out_symm]
+    rw [MonoidHom.transfer_eq_prod_of_bijective ρ.detChar (fun q => (t q)⁻¹)
+      (by simp only [t, mk_inv_out_symm]; exact Function.bijective_id) g (g • ·) hπ, Units.coe_prod]
+    refine Fintype.prod_equiv (MulAction.toPerm g) _ _ fun q => ?_
+    rw [coe_detChar_apply, MulAction.toPerm_apply]
+    congr 2
+    ext
+    rw [eq_mul_inv_of_mul_eq (rightCosetFactor_mul_out _),
+      ← quotientRightRelEquivQuotientLeftRel_symm_smul, inv_smul_smul]
+    simp only [t, inv_inv, mul_assoc]
+  rw [← LinearMap.det_linearEquiv_conj (coindVEquivPi S ρ), coindVEquivPi_conj_coind,
+    LinearMap.det_comp, LinearMap.det_pi, hsign, htransfer, mul_comm]
 
 /-- **The determinant character of an induced representation**,
 `det (Ind_S^G ρ) = sgn_{G/S} ^ r · (det ρ ∘ Ver)`, as characters `G →* kˣ`. -/
@@ -250,14 +192,11 @@ theorem detChar_coind [Module.Free k V] [Module.Finite k V] :
 theorem detChar_coind_trivial :
     (coind S.subtype (trivial k S k)).detChar =
       (Units.map (Int.castRingHom k).toMonoidHom).comp S.quotientSign := by
-  have h1 : MonoidHom.transfer (trivial k S k).detChar = 1 := by
-    have : (trivial k S k).detChar = 1 := by
-      ext s
-      simp
-    ext g
-    simp [this, MonoidHom.transfer, Subgroup.leftTransversals.diff]
+  have h1 : (trivial k S k).detChar = 1 := by
+    ext s
+    simp
   ext g
-  rw [coe_detChar_apply, det_coind_apply, h1, CommSemiring.finrank_self]
+  rw [coe_detChar_apply, det_coind_apply, h1, MonoidHom.transfer_one, CommSemiring.finrank_self]
   simp
 
 end Representation

@@ -23,11 +23,22 @@ The proof writes `K` as the linear isomorphism `K ∘ K₀⁻¹`, whose conjugat
 `LinearMap.det_conj`, composed with the coordinatewise conjugation `K₀` of a basis of `M`.
 Conjugating by `K₀` conjugates every matrix entry, and the determinant of the conjugated matrix
 is the conjugate of the determinant (`RingHom.map_det`).
+
+For the linear case, `LinearMap.det_linearEquiv_conj` restates `LinearMap.det_conj` for the
+conjugate `LinearEquiv.conj e A` of `A` by a linear isomorphism `e`.
 -/
 
 public section
 
 namespace LinearMap
+
+/-- **Conjugation by a linear isomorphism.** The conjugate `e.conj A` of an endomorphism `A` by a
+linear isomorphism `e : M ≃ N` has the same determinant as `A`. -/
+@[simp]
+theorem det_linearEquiv_conj {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] N) (A : M →ₗ[R] M) :
+    LinearMap.det (e.conj A) = LinearMap.det A := by
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
 
 variable {R M : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M]
 
