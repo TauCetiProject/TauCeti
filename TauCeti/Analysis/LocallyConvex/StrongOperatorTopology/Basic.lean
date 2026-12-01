@@ -10,9 +10,14 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 public import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
-# Bounded composition in the strong operator topology
+# Strong operator convergence
+
+On finite-dimensional domains, strong convergence is operator-norm convergence
+(`ContinuousLinearMap.tendsto_pointwise_iff_tendsto_opNorm_of_finiteDimensional`), using
+the finite-generator estimate `Finset.exists_norm_apply_le_of_mem_span`.
 
 Composition preserves pointwise convergence when the outer operators are uniformly bounded
 in operator norm. Only that family needs a bound, and neither space needs completeness.
@@ -44,6 +49,21 @@ variable {𝕜 E F G ι : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
   [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- For a finite-dimensional domain, pointwise convergence of `ContinuousLinearMap`s is
+equivalent to convergence in the operator norm topology. The pointwise side is strong operator
+convergence by `PointwiseConvergenceCLM.tendsto_iff_forall_tendsto`. -/
+theorem tendsto_pointwise_iff_tendsto_opNorm_of_finiteDimensional [FiniteDimensional 𝕜 E]
+    {l : Filter ι} {T : ι → E →L[𝕜] F} {T₀ : E →L[𝕜] F} :
+    (∀ x, Tendsto (fun i ↦ T i x) l (𝓝 (T₀ x))) ↔ Tendsto T l (𝓝 T₀) := by
+  constructor
+  · intro h
+    have hzero (x : E) : Tendsto (fun i ↦ (T i - T₀) x) l (𝓝 0) := by
+      simpa only [sub_apply, sub_self] using (h x).sub (tendsto_const_nhds (x := T₀ x))
+    exact tendsto_iff_norm_sub_tendsto_zero.2 (tendsto_opNorm_zero_of_forall_tendsto_zero hzero)
+  · intro h x
+    simpa only [Function.comp_def, apply_apply] using
+      ((ContinuousLinearMap.apply 𝕜 F x).continuous.tendsto T₀).comp h
 
 /-- A strongly convergent sequence of operators on a Banach space is uniformly norm bounded. -/
 theorem exists_norm_le_of_tendsto_pointwise [CompleteSpace E]
