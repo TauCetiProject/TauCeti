@@ -25,7 +25,8 @@ when `du` is conformal, the second exactly when `du` has rank at most one or its
 file tests these statements and their equality cases on explicit vectors and maps into `ℂ`, with
 the standard area form `ω = dx ∧ dy` (`TauCeti.stdComplexSymplecticForm`), `J = i` and the
 Euclidean metric. The energy density `TauCeti.SymplecticForm.stdComplexLineEnergyDensity` is the
-full `|du|²`, so `½ |du|²` is half of it. On `ℂ` the metric area is `|ω|`
+full `|du|²`, so `½ |du|²` is half of it. On `ℂ` the energy density is `|∂ₛu|² + |∂ₜu|²`
+(`TauCeti.stdComplexSymplecticForm_stdComplexLineEnergyDensity`) and the metric area is `|ω|`
 (`TauCeti.stdComplexSymplecticForm_wedgeNorm`).
 
 * **Witnesses for the Wirtinger equality case.** For `v = 1` the vector `w = i` gives the equality
@@ -68,18 +69,6 @@ namespace TauCeti
 open Complex MeasureTheory SymplecticForm
 open scoped ComplexConjugate
 
-/-! ### Densities on the complex line -/
-
-/-- On `ℂ`, the energy density of a real-linear map out of the standard complex line is
-`|∂ₛu|² + |∂ₜu|²`. -/
-private lemma stdComplexLineEnergyDensity_eq_sq_norm_add_sq_norm (F : (ℝ × ℝ) →ₗ[ℝ] ℂ) :
-    stdComplexSymplecticForm.stdComplexLineEnergyDensity
-        (AlmostComplexStructure.ofComplexModule ℂ) F =
-      ‖F stdComplexLineReal‖ ^ 2 + ‖F stdComplexLineImag‖ ^ 2 := by
-  rw [stdComplexLineEnergyDensity_def, stdComplexSymplecticForm_associatedBilinForm,
-    stdComplexSymplecticForm_associatedBilinForm, Complex.sq_norm, Complex.sq_norm,
-    Complex.normSq_apply, Complex.normSq_apply]
-
 /-! ### Witnesses for the equality case of the Wirtinger inequality -/
 
 /-- For `v = 1` and `w = i` the Wirtinger inequality is the equality `ω(v, w) = 1 = |v ∧ w|`, and
@@ -89,7 +78,7 @@ theorem stdComplexSymplecticForm_one_I :
       stdComplexSymplecticForm.wedgeNorm (AlmostComplexStructure.ofComplexModule ℂ) 1 I = 1 ∧
       I = (0 : ℝ) • (1 : ℂ) + (1 : ℝ) • AlmostComplexStructure.ofComplexModule ℂ 1 := by
   refine ⟨by simp, ?_, ?_⟩
-  · simp [stdComplexSymplecticForm_wedgeNorm]
+  · simp
   · simp [AlmostComplexStructure.ofComplexModule_apply]
 
 /-- For `v = 1` and `w = -i` the Wirtinger inequality is strict, `ω(v, w) = -1 < 1 = |v ∧ w|`,
@@ -100,7 +89,7 @@ theorem stdComplexSymplecticForm_one_neg_I :
       stdComplexSymplecticForm.wedgeNorm (AlmostComplexStructure.ofComplexModule ℂ) 1 (-I) = 1 ∧
       -I = (0 : ℝ) • (1 : ℂ) + (1 : ℝ) • (-AlmostComplexStructure.ofComplexModule ℂ) 1 := by
   refine ⟨by simp, ?_, ?_⟩
-  · simp [stdComplexSymplecticForm_wedgeNorm]
+  · simp
   · simp [AlmostComplexStructure.ofComplexModule_apply]
 
 /-- For `v = 1` the Wirtinger inequality is not an equality at `w = -i`. -/
@@ -122,7 +111,7 @@ theorem stdComplexSymplecticForm_one_one_add_I :
         (1 + I) = 1 ∧
       1 + I = (1 : ℝ) • (1 : ℂ) + (1 : ℝ) • AlmostComplexStructure.ofComplexModule ℂ 1 := by
   refine ⟨by simp, ?_, ?_, ?_⟩
-  · simp [stdComplexSymplecticForm_wedgeNorm]
+  · simp
   · simp
   · simp [AlmostComplexStructure.ofComplexModule_apply]
 
@@ -152,7 +141,7 @@ theorem fderiv_ofReal_fst_densities (p : ℝ × ℝ) :
         (fderiv ℝ (fun q : ℝ × ℝ => (q.1 : ℂ)) p stdComplexLineImag) = 0 := by
   obtain ⟨hs, ht⟩ := fderiv_ofReal_fst_apply p
   refine ⟨?_, ?_, ?_⟩
-  · rw [stdComplexLineEnergyDensity_eq_sq_norm_add_sq_norm]
+  · rw [stdComplexSymplecticForm_stdComplexLineEnergyDensity]
     simp [hs, ht]
   · simp [hs, ht]
   · simp [hs, ht]
@@ -186,7 +175,7 @@ theorem fderiv_const_densities (c : ℂ) (p : ℝ × ℝ) :
         (AlmostComplexStructure.ofComplexModule ℂ)
         (fderiv ℝ (fun _ : ℝ × ℝ => c) p).toLinearMap := by
   refine ⟨?_, by simp, by simp, ?_⟩
-  · rw [stdComplexLineEnergyDensity_eq_sq_norm_add_sq_norm]
+  · rw [stdComplexSymplecticForm_stdComplexLineEnergyDensity]
     simp
   · rw [isComplexLinearMap_stdComplexLine_iff]
     simp
@@ -232,7 +221,7 @@ theorem fderiv_sq_densities (p : ℝ × ℝ) :
       Complex.im_ofNat]
     ring
   refine ⟨?_, ?_, ?_⟩
-  · rw [stdComplexLineEnergyDensity_eq_sq_norm_add_sq_norm]
+  · rw [stdComplexSymplecticForm_stdComplexLineEnergyDensity]
     simp only [ContinuousLinearMap.coe_coe, hs, ht, norm_mul, Complex.norm_I, Complex.norm_ofNat]
     ring
   · rw [hs, ht, stdComplexSymplecticForm_wedgeNorm, hω, abs_of_nonneg (by positivity)]
@@ -264,10 +253,10 @@ theorem fderiv_conj_densities (p : ℝ × ℝ) :
         -1 := by
   obtain ⟨hs, ht⟩ := fderiv_conj_apply p
   refine ⟨?_, ?_, ?_⟩
-  · rw [stdComplexLineEnergyDensity_eq_sq_norm_add_sq_norm]
+  · rw [stdComplexSymplecticForm_stdComplexLineEnergyDensity]
     simp only [ContinuousLinearMap.coe_coe, hs, ht]
     norm_num
-  · simp [hs, ht, stdComplexSymplecticForm_wedgeNorm]
+  · simp [hs, ht]
   · simp [hs, ht]
 
 /-- The image planes of `z ↦ conj z` are complex lines with the opposite orientation:
@@ -299,8 +288,10 @@ theorem stdComplexLineArea_fderiv_conj {X : Type*} [MeasurableSpace X] (μ : Mea
   simp_rw [ContinuousLinearMap.coe_coe, (fderiv_conj_densities _).2.1]
   simp
 
-/-- The symplectic area density of `z ↦ conj z` is `-1` everywhere, so its positive part integrates
-to zero over every measure, while the energy and the metric area are the mass of the measure. -/
+/-- The positive part of the symplectic area density `u^*ω` of `z ↦ conj z` integrates to zero
+over every measure. Compare `TauCeti.stdComplexLineEnergy_fderiv_conj` and
+`TauCeti.stdComplexLineArea_fderiv_conj`, by which its energy and metric area are the mass of the
+measure. -/
 theorem lintegral_symplecticForm_fderiv_conj {X : Type*} [MeasurableSpace X] (μ : Measure X)
     (x : X → ℝ × ℝ) :
     ∫⁻ a, ENNReal.ofReal (stdComplexSymplecticForm
@@ -339,10 +330,10 @@ theorem fderiv_stretch_densities (p : ℝ × ℝ) :
         (fderiv ℝ (fun q : ℝ × ℝ => (q.1 : ℂ) + 2 * q.2 * I) p stdComplexLineImag) = 2 := by
   obtain ⟨hs, ht⟩ := fderiv_stretch_apply p
   refine ⟨?_, ?_, ?_⟩
-  · rw [stdComplexLineEnergyDensity_eq_sq_norm_add_sq_norm]
+  · rw [stdComplexSymplecticForm_stdComplexLineEnergyDensity]
     simp only [ContinuousLinearMap.coe_coe, hs, ht, norm_mul, Complex.norm_I, Complex.norm_ofNat]
     norm_num
-  · simp [hs, ht, stdComplexSymplecticForm_wedgeNorm]
+  · simp [hs, ht]
   · simp [hs, ht]
 
 /-- The image planes of the stretch `x + i y ↦ x + 2 i y` are `J`-complex lines with their
