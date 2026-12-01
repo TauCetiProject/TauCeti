@@ -227,7 +227,7 @@ private theorem exists_lipschitzOnWith_forall_setIntegral_matrixBilinearForm_eq
           ∫ x in ball y R,
             ⟪e x, W1p.gradient (ψ : W1p volume (⟨ball y R, isOpen_ball⟩ : Opens 𝔼) 2) x⟫_ℝ := by
   have : Fact (Module.finrank ℝ 𝔼 = n + 1) := ⟨finrank_euclideanSpace_fin⟩
-  set U : Opens 𝔼 := ⟨ball y R, isOpen_ball⟩
+  set U : Opens 𝔼 := ⟨ball y R, isOpen_ball⟩ with hU
   have hcl : closure (U : Set 𝔼) = closedBall y R := closure_ball y hR.ne'
   -- A common exponent `α₁ ≤ 1/2` for the coefficients and the field.
   set α₁ : ℝ≥0 := min α (1 / 2)
@@ -260,7 +260,7 @@ private theorem exists_lipschitzOnWith_forall_setIntegral_matrixBilinearForm_eq
   obtain ⟨C, -, HS⟩ := exists_holderOnWith_gradient_closure_of_isBounded (n := n)
     (E := EuclideanSpace ℝ (Fin n)) hα₁ hα₁1 le_rfl (q := ⊤) le_top (by simp [hα₁1.le])
     (Ω := U) isBounded_ball (fun x hx => by
-      rw [show (U : Set 𝔼) = ball y R from rfl, frontier_ball y hR.ne'] at hx
+      rw [hU, Opens.coe_mk, frontier_ball y hR.ne'] at hx
       obtain ⟨ch, γ, Kγ, h0, hγ0, hγ, hK, hgraph⟩ :=
         exists_affineIsometryEquiv_graph_ball (n := n) hR hx hα₁1.le
       exact ⟨ch, γ, R / 4, R / 4, Kγ, h0, by positivity, by positivity, hγ0, hγ, hK, hgraph⟩)
