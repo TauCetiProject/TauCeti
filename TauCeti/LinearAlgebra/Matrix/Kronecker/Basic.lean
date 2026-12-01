@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 /-!
-# Kronecker products: distributivity, entrywise maps, and matrix units
+# Kronecker products: distributivity, entrywise maps, and block identities
 
 The Kronecker product `⊗ₖₜ[R]` of matrices with entries in two different `R`-modules distributes
 over addition in the left factor (`Matrix.add_kroneckerTMul'`); Mathlib states this only when both
@@ -24,6 +24,8 @@ the single block of the product of the `X t`.
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
+* `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
+  pairings for `A` on its blocks.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
 -/
@@ -47,6 +49,13 @@ theorem map_kronecker {R S l m n p F : Type*} [Mul R] [Mul S] [FunLike F R S]
     [MulHomClass F R S] (A : Matrix l m R) (B : Matrix n p R) (f : F) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f :=
   Matrix.ext fun ⟨i, k⟩ ⟨j, l⟩ ↦ map_mul f (A i j) (B k l)
+
+/-- Pairing two vectors against `1 ⊗ₖ A` sums the pairings against `A` on the blocks. -/
+theorem dotProduct_one_kronecker_mulVec {R m n : Type*} [NonAssocSemiring R]
+    [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix n n R) (x y : m × n → R) :
+    x ⬝ᵥ (((1 : Matrix m m R) ⊗ₖ A) *ᵥ y) =
+      ∑ i, (fun j ↦ x (i, j)) ⬝ᵥ (A *ᵥ fun j ↦ y (i, j)) := by
+  simp [dotProduct, mulVec, Fintype.sum_prod_type, Matrix.one_apply, ite_mul, Finset.sum_ite_eq]
 
 variable {R l m : Type*} [Semiring R] [Fintype l] [DecidableEq l] [Fintype m] [DecidableEq m]
 

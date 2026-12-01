@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
 
 /-!
 # Rational Gram matrices for class-sum pairings
