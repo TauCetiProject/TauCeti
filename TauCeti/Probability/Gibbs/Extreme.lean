@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Gibbs.Specification
 public import Mathlib.Probability.ConditionalProbability
 import TauCeti.Probability.Process.Tail.Subshift
-import TauCeti.MeasureTheory.Group.Action
 import Mathlib.Dynamics.Ergodic.RadonNikodym
 
 /-!
@@ -21,7 +20,7 @@ subshift `X` of configurations `I → S`. The invariant Gibbs measures `𝒢_inv
 (`TauCeti.Specification.gibbsInvariant`) form a face of the convex set `𝔓_inv(X)` of invariant
 probability measures (`TauCeti.Specification.isExtreme_gibbsInvariant`): if a convex combination
 with positive weights of two invariant probability measures is Gibbs, then so are both. Hence, for
-a countable group, an invariant Gibbs measure is an extreme point of `𝒢_inv(γ)` if and only if it
+any group, an invariant Gibbs measure is an extreme point of `𝒢_inv(γ)` if and only if it
 is ergodic (`TauCeti.Specification.mem_extremePoints_gibbsInvariant_iff_ergodicSMul`), and
 conditioning an invariant Gibbs measure on a null-measurable, almost invariant event of positive
 mass gives an invariant Gibbs measure (`TauCeti.Specification.cond_mem_gibbsInvariant`). No
@@ -98,10 +97,10 @@ theorem isExtreme_gibbsInvariant (hmove : ∀ F Λ : Finset I, ∃ g : Γ, ∀ i
     exact mem_gibbsInvariant_iff.2 ⟨hμ₁, hγμ.of_absolutelyContinuous hmove
       ((Measure.absolutelyContinuous_smul ha.ne').add_right _)⟩
 
-/-- **Ergodic invariant Gibbs measures are the extreme ones.** If the countable group `Γ` can move
+/-- **Ergodic invariant Gibbs measures are the extreme ones.** If the group `Γ` can move
 every finite subset of the countable index set off every finite subset, then an invariant Gibbs
 measure is an extreme point of the invariant Gibbs measures if and only if it is ergodic. -/
-theorem mem_extremePoints_gibbsInvariant_iff_ergodicSMul [Countable Γ]
+theorem mem_extremePoints_gibbsInvariant_iff_ergodicSMul
     (hmove : ∀ F Λ : Finset I, ∃ g : Γ, ∀ i ∈ F, g • i ∉ Λ) (hμ : μ ∈ γ.gibbsInvariant) :
     μ ∈ extremePoints ℝ≥0∞ γ.gibbsInvariant ↔ ErgodicSMul Γ X μ := by
   have : IsProbabilityMeasure μ :=
@@ -117,22 +116,8 @@ null-measurable, almost invariant event of positive mass is an invariant Gibbs m
 theorem cond_mem_gibbsInvariant (hmove : ∀ F Λ : Finset I, ∃ g : Γ, ∀ i ∈ F, g • i ∉ Λ)
     (hμ : μ ∈ γ.gibbsInvariant) {t : Set X} (ht : NullMeasurableSet t μ)
     (htg : ∀ g : Γ, (fun ω => g • ω) ⁻¹' t =ᵐ[μ] t) (ht₀ : μ t ≠ 0) :
-    μ[|t] ∈ γ.gibbsInvariant := by
-  obtain ⟨hinv, hγμ⟩ := mem_gibbsInvariant_iff.1 hμ
-  obtain ⟨_, hμu⟩ := mem_invariantMeasuresOfMeasureUnivEq_iff.1 hinv
-  have : IsProbabilityMeasure μ := ⟨hμu⟩
-  -- Replace `t` by a measurable version `t'`; the conditioned measure does not change.
-  obtain ⟨t', -, ht', htt'⟩ := ht.exists_measurable_subset_ae_eq
-  have hcond_eq : μ[|t] = μ[|t'] := by
-    simp only [ProbabilityTheory.cond, measure_congr htt', Measure.restrict_congr_set htt']
-  rw [hcond_eq]
-  rw [← measure_congr htt'] at ht₀
-  have := cond_isProbabilityMeasure (μ := μ) ht₀
-  have hcond := SMulInvariantMeasure.cond ht' fun g : Γ =>
-    preimage_smul_ae_eq_self_of_ae_eq htt' (htg g)
-  exact mem_gibbsInvariant_iff.2
-    ⟨mem_invariantMeasuresOfMeasureUnivEq_iff.2 ⟨hcond, measure_univ⟩,
-      hγμ.of_absolutelyContinuous hmove cond_absolutelyContinuous⟩
+    μ[|t] ∈ γ.gibbsInvariant :=
+  (γ.isExtreme_gibbsInvariant hmove).cond_mem hμ ht htg ht₀
 
 end Specification
 

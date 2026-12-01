@@ -487,6 +487,78 @@ theorem typeABoxMap_apply_eq_sum_of_act_eq_zero (N : TypeDStructure d ι X)
   typeABoxMap_apply_eq_sum N N' Mm F (fun n hn => by
     rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]) φ z
 
+section FromBlocks
+
+variable {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'}
+  {Mm : UngradedAInfinityRightModule d M} {G : Matrix X X' A} {K : ℕ}
+
+/-- The operations of the matrix module of `X` along `δ` vanish from arity `K` on when those of the
+matrix module of `X ⊕ X'` along `fromBlocks δ G 0 δ'` do: they are its components on `X`. -/
+private theorem matrix_act_coeff_eq_zero
+    (hK : ∀ n, K ≤ n →
+      ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0) :
+    ∀ n, K ≤ n → ((Mm.matrix X).act n fun _ => N.coeff) = 0 := fun n hn => by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  have h := Mm.matrixAct_apply_inl (n := n) (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff)
+    (fun _ _ _ => by simp) (Sum.elim φ 0) z
+  simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl,
+    ← UngradedAInfinityRightModule.matrix_act, hK n hn] at h
+  simpa using h.symm
+
+/-- The operations of the matrix module of `X'` along `δ'` vanish from arity `K` on when those of
+the matrix module of `X ⊕ X'` along `fromBlocks δ G 0 δ'` do: they are its components on `X'`, on
+row vectors supported on `X'`. -/
+private theorem matrix_act_coeff_eq_zero'
+    (hK : ∀ n, K ≤ n →
+      ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0) :
+    ∀ n, K ≤ n → ((Mm.matrix X').act n fun _ => N'.coeff) = 0 := fun n hn => by
+  refine LinearMap.ext fun ψ => funext fun z => ?_
+  have h := Mm.matrixAct_sumElim_zero_apply_inr (n := n)
+    (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) (fun _ _ _ => by simp) ψ z
+  simp only [Matrix.toBlocks_fromBlocks₂₂, ← UngradedAInfinityRightModule.matrix_act,
+    hK n hn] at h
+  simpa using h.symm
+
+/-- The `X`-components of the box tensor differential of `fromBlocks δ G 0 δ'` are the box tensor
+differential of `N` on the `X`-components, when the operations of the matrix module of `X ⊕ X'`
+along `fromBlocks δ G 0 δ'` vanish from some arity on. -/
+theorem twistedDifferential_fromBlocks_apply_inl
+    (hK : ∀ n, K ≤ n →
+      ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0)
+    (ψ : X ⊕ X' → M) (z : X) :
+    (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff G 0 N'.coeff) ψ
+      (Sum.inl z) = N.typeABoxDifferential Mm (ψ ∘ Sum.inl) z := by
+  rw [typeABoxDifferential_def, UngradedAInfinityRightModule.twistedDifferential_eq_sum _ hK,
+    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (matrix_act_coeff_eq_zero hK)]
+  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
+  refine sum_congr rfl fun n _ => ?_
+  rw [Mm.matrixAct_apply_inl _ (fun _ _ _ => by simp)]
+  simp only [Matrix.toBlocks_fromBlocks₁₁]
+
+/-- The `X'`-components of the box tensor differential of `fromBlocks δ G 0 δ'` are the induced map
+of `G` on the `X`-components plus the box tensor differential of `N'` on the `X'`-components, when
+the operations of the matrix module of `X ⊕ X'` along `fromBlocks δ G 0 δ'` vanish from some arity
+on. -/
+theorem twistedDifferential_fromBlocks_apply_inr
+    (hK : ∀ n, K ≤ n →
+      ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0)
+    (a : X → M) (b : X' → M) (z : X') :
+    (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff G 0 N'.coeff)
+      (Sum.elim a b) (Sum.inr z) =
+      typeABoxMap N N' Mm G a z + N'.typeABoxDifferential Mm b z := by
+  have hab : Sum.elim a b = Sum.elim a (0 : X' → M) + Sum.elim (0 : X → M) b := by
+    funext w
+    cases w <;> simp
+  rw [hab, map_add, Pi.add_apply, ← typeABoxMap_apply, typeABoxDifferential_def,
+    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ hK,
+    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (matrix_act_coeff_eq_zero' hK)]
+  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
+  refine congrArg _ (sum_congr rfl fun n _ => ?_)
+  rw [Mm.matrixAct_sumElim_zero_apply_inr _ (fun _ _ _ => by simp)]
+  simp only [Matrix.toBlocks_fromBlocks₂₂]
+
+end FromBlocks
+
 section Core
 
 variable {U : Set (Matrix (X ⊕ X') (X ⊕ X') A)} {K : ℕ}
@@ -512,60 +584,6 @@ private theorem Bound.act_fromBlocks (hB : Bound N N' Mm U K) (G : Matrix X X' A
   fun n hn => by
     rw [UngradedAInfinityRightModule.matrix_act]
     exact hB.act_eq_zero n hn _ fun _ => hB.fromBlocks_mem G
-
-private theorem Bound.act_coeff (hB : Bound N N' Mm U K) :
-    ∀ n, K ≤ n → ((Mm.matrix X).act n fun _ => N.coeff) = 0 := by
-  intro n hn
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  have h := Mm.matrixAct_apply_inl (n := n) (fun _ => Matrix.fromBlocks N.coeff 0 0 N'.coeff)
-    (fun _ _ _ => by simp) (Sum.elim φ 0) z
-  simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl] at h
-  rw [UngradedAInfinityRightModule.matrix_act, ← h, hB.act_eq_zero n hn _
-    fun _ => hB.fromBlocks_mem 0]
-  simp
-
-private theorem Bound.act_coeff' (hB : Bound N N' Mm U K) :
-    ∀ n, K ≤ n → ((Mm.matrix X').act n fun _ => N'.coeff) = 0 := by
-  intro n hn
-  refine LinearMap.ext fun ψ => funext fun z => ?_
-  have h := Mm.matrixAct_sumElim_zero_apply_inr (n := n)
-    (fun _ => Matrix.fromBlocks N.coeff 0 0 N'.coeff) (fun _ _ _ => by simp) ψ z
-  simp only [Matrix.toBlocks_fromBlocks₂₂] at h
-  rw [UngradedAInfinityRightModule.matrix_act, ← h, hB.act_eq_zero n hn _
-    fun _ => hB.fromBlocks_mem 0]
-  simp
-
-/-- The `X`-components of the box tensor differential of `fromBlocks δ G 0 δ'` are the box tensor
-differential of `N` on the `X`-components. -/
-private theorem Bound.twistedDifferential_apply_inl (hB : Bound N N' Mm U K) (G : Matrix X X' A)
-    (ψ : X ⊕ X' → M) (z : X) :
-    (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff G 0 N'.coeff) ψ
-      (Sum.inl z) = N.typeABoxDifferential Mm (ψ ∘ Sum.inl) z := by
-  rw [typeABoxDifferential_def, UngradedAInfinityRightModule.twistedDifferential_eq_sum _
-    (hB.act_fromBlocks G), UngradedAInfinityRightModule.twistedDifferential_eq_sum _
-    hB.act_coeff]
-  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine sum_congr rfl fun n _ => ?_
-  rw [Mm.matrixAct_apply_inl _ (fun _ _ _ => by simp)]
-  simp only [Matrix.toBlocks_fromBlocks₁₁]
-
-/-- The `X'`-components of the box tensor differential of `fromBlocks δ G 0 δ'` are the induced map
-of `G` on the `X`-components plus the box tensor differential of `N'` on the `X'`-components. -/
-private theorem Bound.twistedDifferential_apply_inr (hB : Bound N N' Mm U K) (G : Matrix X X' A)
-    (a : X → M) (b : X' → M) (z : X') :
-    (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff G 0 N'.coeff)
-      (Sum.elim a b) (Sum.inr z) =
-      typeABoxMap N N' Mm G a z + N'.typeABoxDifferential Mm b z := by
-  have hab : Sum.elim a b = Sum.elim a (0 : X' → M) + Sum.elim (0 : X → M) b := by
-    funext w
-    cases w <;> simp
-  rw [hab, map_add, Pi.add_apply, ← typeABoxMap_apply, typeABoxDifferential_def,
-    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (hB.act_fromBlocks G),
-    UngradedAInfinityRightModule.twistedDifferential_eq_sum _ hB.act_coeff']
-  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine congrArg _ (sum_congr rfl fun n _ => ?_)
-  rw [Mm.matrixAct_sumElim_zero_apply_inr _ (fun _ _ _ => by simp)]
-  simp only [Matrix.toBlocks_fromBlocks₂₂]
 
 /-- The induced map of `G` as a sum of insertions of the off-diagonal block `fromBlocks 0 G 0 0`
 into the block upper-triangular matrix `fromBlocks δ F 0 δ'`, for any `F`. -/
@@ -612,10 +630,12 @@ private theorem Bound.typeABoxDifferential_typeABoxMap [CharP R 2] (hB : Bound N
       Sum.elim (N.typeABoxDifferential Mm φ) (typeABoxMap N N' Mm F φ) := by
     funext w
     rcases w with a | b
-    · rw [hB.twistedDifferential_apply_inl, Sum.elim_comp_inl, Sum.elim_inl]
-    · rw [hB.twistedDifferential_apply_inr, map_zero, Pi.zero_apply, add_zero, Sum.elim_inr]
+    · rw [twistedDifferential_fromBlocks_apply_inl (hB.act_fromBlocks F), Sum.elim_comp_inl,
+        Sum.elim_inl]
+    · rw [twistedDifferential_fromBlocks_apply_inr (hB.act_fromBlocks F), map_zero,
+        Pi.zero_apply, add_zero, Sum.elim_inr]
   have h := congrFun hsq (Sum.inr z)
-  rw [h₁, hB.twistedDifferential_apply_inr] at h
+  rw [h₁, twistedDifferential_fromBlocks_apply_inr (hB.act_fromBlocks F)] at h
   simp only [Finset.sum_apply, UngradedAInfinityRightModule.matrix_act] at h
   rw [Pi.add_apply, add_comm, h, hB.typeABoxMap_apply_eq_sum F]
 
@@ -918,7 +938,8 @@ private theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul [CharP R 2]
     rcases w with y | y
     · exact typeABoxMap_cone_fromCols_apply_inl hB hB₁ F 0 φ y
     · exact (typeABoxCompHomotopy_apply_eq_typeABoxMap N Mm F hG hG' φ y).symm
-  rw [Pi.add_apply, hT, typeABoxDifferential_def, cone_coeff, hB₃.twistedDifferential_apply_inr,
+  rw [Pi.add_apply, hT, typeABoxDifferential_def, cone_coeff,
+    twistedDifferential_fromBlocks_apply_inr (hB₃.act_fromBlocks G),
     ← typeABoxCompHomotopy_apply_eq_typeABoxMap N Mm F hG hG'] at key
   rw [Pi.add_apply, Pi.add_apply, ← key]
   calc _ = (typeABoxMap N' N'' Mm G (typeABoxMap N N' Mm F φ) z +

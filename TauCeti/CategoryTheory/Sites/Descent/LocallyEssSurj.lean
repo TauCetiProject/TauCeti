@@ -37,6 +37,7 @@ of the stackification (`TauCeti.Stack.stackificationUniversal`).
 * `CategoryTheory.Pseudofunctor.StrongTrans.localImageSieve`: the sieve of arrows along which an
   object of `G` lifts along `η` up to isomorphism; `η` is locally essentially surjective exactly
   when these sieves are covering (`isLocallyEssSurj_iff_localImageSieve_mem`).
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_comp`: closure under composition.
 * `CategoryTheory.Pseudofunctor.StrongTrans.faithful_precomp`,
   `CategoryTheory.Pseudofunctor.StrongTrans.full_precomp`: precomposition with a locally
   essentially surjective strong transformation, respectively one whose components are also full,
@@ -150,22 +151,24 @@ instance isLocallyEssSurj_id (J : GrothendieckTopology C) :
     dsimp only [StrongTrans.id, Cat.Hom.id_toFunctor]
     infer_instance
 
-open scoped StrongTrans in
-/-- Local essential surjectivity is stable under composition of strong transformations. -/
+/-- The composite of locally essentially surjective strong transformations for the same
+Grothendieck topology is locally essentially surjective. -/
 instance isLocallyEssSurj_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
-    (η : F ⟶ G) (θ : G ⟶ H) (J : GrothendieckTopology C)
-    [η.IsLocallyEssSurj J] [θ.IsLocallyEssSurj J] : (η ≫ θ).IsLocallyEssSurj J := by
-  apply (isLocallyEssSurj_iff_localImageSieve_mem _).2
-  intro U z
-  refine J.transitive (θ.localImageSieve_mem J z) _ fun V f hf ↦ ?_
-  obtain ⟨y, ⟨e⟩⟩ := (θ.mem_localImageSieve_iff z f).1 hf
-  refine J.superset_covering (fun W g hg ↦ ?_) (η.localImageSieve_mem J y)
-  obtain ⟨x, ⟨d⟩⟩ := (η.mem_localImageSieve_iff y g).1 hg
-  refine ⟨x, ⟨?_⟩⟩
-  simpa only [comp_app, Cat.Hom.comp_toFunctor, Functor.comp_obj] using
-    (θ.app (.mk (op W))).toFunctor.mapIso d ≪≫ θ.naturalityObjIso g.op.toLoc y ≪≫
-      (H.map g.op.toLoc).toFunctor.mapIso e ≪≫
-        (H.compIso f.op g.op (g ≫ f).op op_comp.symm z).symm
+    (α : F ⟶ G) (β : G ⟶ H) {J : GrothendieckTopology C}
+    [α.IsLocallyEssSurj J] [β.IsLocallyEssSurj J] :
+    (α ≫ β).IsLocallyEssSurj J where
+  exists_covering_lift {U} z := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := β) (J := J) z
+    choose y e using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦ h f hf
+    choose S hS hLift using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦
+      IsLocallyEssSurj.exists_covering_lift (η := α) (J := J) (y hf)
+    -- Bind the cover for lifting along β with the covers for the local lifts along α.
+    refine ⟨Sieve.bind R S, J.bind_covering hR hS, ?_⟩
+    rintro W _ ⟨V, g, f, hf, hg, rfl⟩
+    obtain ⟨x, ⟨a⟩⟩ := hLift hf g hg
+    obtain ⟨b⟩ := e hf
+    exact ⟨x, ⟨(β.app (.mk (op W))).toFunctor.mapIso a ≪≫
+      β.restrictImageIso g ((H.map g.op.toLoc).toFunctor.mapIso b)⟩⟩
 
 variable {P : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {η : F ⟶ P} {Φ Φ' : P ⟶ G} (Γ : η ≫ Φ ⟶ η ≫ Φ')

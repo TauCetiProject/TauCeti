@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
@@ -52,7 +53,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
-* `TauCeti.Fock.cocycle_multiplier`: the cocycle of `Δ_∞` is trivial.
+* `TauCeti.Fock.cocycle_multiplier`: the cocycle of `Δ_∞` is trivial, so `Δ_∞` does not vanish
+  (`TauCeti.Fock.multiplier_ne_zero`).
 * `TauCeti.Fock.norm_multiplier_le`, `TauCeti.Fock.norm_weilRep_le`,
   `TauCeti.Fock.continuous_weilRep`: the bounds `|Δ_∞(u)| ≤ ‖u‖^{|ι|}` and
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
@@ -338,14 +340,31 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem negBlock_apply (u : Matrix ι ι ℂ) (i j : {i // ε i = -1}) : negBlock ε u i j = u i j :=
   (rfl)
 
+variable (ε) in
+/-- The block `u₊₊` of a square matrix on the indices of sign other than `-1`, that is, of
+sign `1`. -/
+def posBlock (u : Matrix ι ι ℂ) : Matrix {i // ε i ≠ -1} {i // ε i ≠ -1} ℂ :=
+  u.submatrix Subtype.val Subtype.val
+
+omit [Fintype ι] [DecidableEq ι] in
+@[simp]
+theorem posBlock_apply (u : Matrix ι ι ℂ) (i j : {i // ε i ≠ -1}) : posBlock ε u i j = u i j :=
+  (rfl)
+
+/-- The inverse of a signed unitary matrix is `J gᴴ J`, where `J = signMatrix ε`. -/
+theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
+    (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
+      signMatrix ε * ((g : GL ι ℂ) : Matrix ι ι ℂ)ᴴ * signMatrix ε := by
+  rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix,
+    star_eq_conjTranspose]
+
 /-- The negative block of `g⁻¹` is the conjugate transpose of that of `g`, for `g ∈ U(ε)`. -/
 theorem negBlock_inv (g : unitaryGroup ε) :
     negBlock ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
       (negBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ))ᴴ := by
-  rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix]
+  rw [val_inv_unitaryGroup]
   ext i j
-  simp [negBlock, signMatrix, diagonal_mul, mul_diagonal, i.property, j.property,
-    star_eq_conjTranspose]
+  simp [negBlock, signMatrix, diagonal_mul, mul_diagonal, i.property, j.property]
 
 theorem continuous_negBlock_det :
     Continuous fun g : unitaryGroup ε ↦ (negBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det :=
@@ -354,8 +373,7 @@ theorem continuous_negBlock_det :
 theorem measurePreserving_smul (g : unitaryGroup ε) :
     MeasurePreserving (g • · : (ι → ℂ) → ι → ℂ) (measure ι) (measure ι) := by
   have h_norm : ‖((g : GL ι ℂ) : Matrix ι ι ℂ).det‖ = 1 :=
-    CStarRing.norm_of_mem_unitary
-      (det_mem_unitary_of_mem_unitaryGroupOf isUnit_signMatrix g.property)
+    norm_det_eq_one_of_mem_unitaryGroupOf isUnit_signMatrix g.property
   refine ⟨(continuous_const.matrix_mulVec continuous_id).measurable, ?_⟩
   rw [funext (smul_def g), map_mulVec_addHaar_eq_smul fun h ↦ by simp [h] at h_norm]
   simp [h_norm]
@@ -420,8 +438,7 @@ private theorem conjTranspose_posProj : (posProj ε)ᴴ = posProj ε := by
 /-- The determinant of `P₊ + P₋ x` is the minor of `x` on the indices of sign `-1`. -/
 private theorem det_posProjAdd (x : Matrix ι ι ℂ) : (posProjAdd ε x).det = (negBlock ε x).det := by
   let e := Equiv.sumCompl fun i ↦ ε i = -1
-  have h_pos (i : {i // ¬ ε i = -1}) : ε i = 1 :=
-    (Int.units_eq_one_or (ε i)).resolve_right i.property
+  have h_pos (i : {i // ¬ ε i = -1}) : ε i = 1 := Int.units_eq_one_of_ne_neg_one i.property
   have h_blocks : (posProjAdd ε x).submatrix e e =
       fromBlocks (negBlock ε x) (x.submatrix Subtype.val Subtype.val) 0 1 := by
     ext (i | i) (j | j)
@@ -524,8 +541,7 @@ private theorem det_cocycleMatrix (g h : unitaryGroup ε) :
   set k : unitaryGroup ε := g * h
   have h_det_k : conj (((k : GL ι ℂ) : Matrix ι ι ℂ)).det * (((k : GL ι ℂ) : Matrix ι ι ℂ)).det =
       1 := by
-    rw [conj_mul', CStarRing.norm_of_mem_unitary
-      (det_mem_unitary_of_mem_unitaryGroupOf isUnit_signMatrix k.property)]
+    rw [conj_mul', norm_det_eq_one_of_mem_unitaryGroupOf isUnit_signMatrix k.property]
     simp
   have h_middle : posProj ε - (posProj ε - 1) * 1 = 1 := by simp
   rw [cocycleMatrix_eq_mul, det_mul, det_mul, det_conjTranspose, det_fromBlocks_zero₂₁,
@@ -605,6 +621,12 @@ theorem cocycle_multiplier (g h : unitaryGroup ε) :
   field_simp
   rw [one_div, inv_pow, inv_pow, ← pow_mul, ← mul_two]
   exact inv_mul_cancel₀ (pow_ne_zero _ (by exact_mod_cast Real.pi_ne_zero))
+
+/-- `Δ_∞(g) ≠ 0` for `g ∈ U(ε)`, since the cocycle of `Δ_∞` is trivial. -/
+theorem multiplier_ne_zero (g : unitaryGroup ε) : multiplier ε g ≠ 0 := by
+  intro hzero
+  have h := cocycle_multiplier (ε := ε) g 1
+  simp [HeisenbergDatum.Multiplier.cocycle_def, hzero] at h
 
 /-! ### The Fock space and the Weil representation -/
 

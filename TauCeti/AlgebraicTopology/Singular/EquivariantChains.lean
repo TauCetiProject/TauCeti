@@ -31,6 +31,12 @@ With `L` the dual orientation line of an obstruction representation, these invar
 deformation spaces of an implicit atlas are the partial virtual complexes of Pardon's construction
 of virtual fundamental classes (`TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic`).
 
+The relative chains are additive in the coefficient object (the `Functor.Additive` instances on
+`SSetPair.chainComplexFunctor` and `TopPair.singularChainComplexFunctor`). So if `g` acts on the
+coefficients by an integer `n`, it acts on the chains by `n` times the chain map of its action on
+the pair (`TopPair.diagonalChainAction_map_comp_eqToHom_of_map_eq_zsmul`); for the dual orientation
+line of a representation, `n` is the sign of a determinant.
+
 ## Main definitions
 
 * `TopPair.diagonalChainAction L P`: the diagonal action of `G` on the relative singular chains of
@@ -149,5 +155,27 @@ def diagonalChainActionFunctor :
     (SingleObj G ⥤ TopPair.{w}) ⥤ (SingleObj G ⥤ ChainComplex C ℕ) where
   obj := diagonalChainAction L
   map := diagonalChainActionMap L
+
+/-- The underlying complex of the diagonal action is the relative singular chain complex
+`TopPair.singularChainComplex` of the pair with coefficients in `L`. -/
+lemma diagonalChainAction_obj_eq (Y : SingleObj G) :
+    (diagonalChainAction L P).obj Y = (P.obj Y).singularChainComplex (L.obj Y) :=
+  singularChainComplexFunctor_obj_obj _ _
+
+/-- **The diagonal action of a coefficient acting by an integer.** If `g` acts on the coefficient
+object by multiplication by an integer `n`, then it acts on the relative chains of the pair by `n`
+times the chain map of its action on the pair. -/
+@[reassoc]
+lemma diagonalChainAction_map_comp_eqToHom_of_map_eq_zsmul (g : G) (n : ℤ)
+    (hg : L.map (X := SingleObj.star G) (Y := SingleObj.star G) g = n • 𝟙 _) :
+    (diagonalChainAction L P).map (X := SingleObj.star G) (Y := SingleObj.star G) g ≫
+        eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)) =
+      eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)) ≫
+        (n • singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
+          (L.obj (SingleObj.star G))) := by
+  rw [diagonalChainAction_map, hg, Functor.map_zsmul, CategoryTheory.Functor.map_id,
+    NatTrans.app_zsmul, NatTrans.id_app, Preadditive.zsmul_comp, Category.id_comp]
+  exact (Preadditive.zsmul_comp ..).trans ((congrArg (n • ·)
+    (singularChainComplexFunctor_obj_map_comp_eqToHom _ _)).trans (Preadditive.comp_zsmul ..).symm)
 
 end TopPair

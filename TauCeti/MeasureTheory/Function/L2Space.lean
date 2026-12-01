@@ -10,13 +10,13 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-public import TauCeti.MeasureTheory.Integral.PiSystem
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Algebra.Order.Ring.PosPart.Sq
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -32,21 +32,27 @@ integrable (`MeasureTheory.MemLp.integrable_sq_mul_norm_sq`), and the squared no
 element `u` of `L²` is integrable (`MeasureTheory.Lp.integrable_sq_norm`). The `L²` seminorm of
 `V • g` is the square root of `∫⁻ V² ‖g‖²` (`TauCeti.eLpNorm_two_smul_eq_lintegral_ofReal_rpow`),
 so a bound `∫⁻ V² ‖g‖² ≤ K ∫ ‖g‖²` gives `‖V • g‖₂ ≤ √K ‖g‖₂`
-(`MeasureTheory.MemLp.eLpNorm_two_smul_le_of_lintegral_le`). The `Lᵖ` seminorm of the pairing
+(`MeasureTheory.MemLp.eLpNorm_two_smul_le_of_lintegral_le`), and a bound
+`∫⁻ W² ‖y‖² ≤ K₀ ∫⁻ W² ‖f‖²` passes to any weight `w` comparable to `W`
+(`TauCeti.eLpNorm_two_smul_le_of_lintegral_le_of_sq_le`). The `Lᵖ` seminorm of the pairing
 `x ↦ ⟪f x, c⟫` of a function with a constant vector is at most `‖c‖ₑ` times that of `f`
 (`MeasureTheory.eLpNorm_inner_const_le`).
 For counting measure, singleton-supported vectors separate L² functions and determine
 continuous linear maps out of L². On a compact space with a finite measure, the L² pairing of an
 L² function with a continuous function is an integral
 (`MeasureTheory.L2.inner_toLp_continuousMap`), extending Mathlib's `ContinuousMap.inner_toLp`.
+For real continuous functions the square of the L² norm is the integral of the square
+(`ContinuousMap.norm_toLp_two_sq`), and the integral of a product is bounded in absolute
+value by the product of their L² norms (`ContinuousMap.abs_integral_mul_le_norm_toLp_two`).
 More generally, the L² pairing of an L² function with the class of any square-integrable
 function is the integral of their pointwise inner product (`MeasureTheory.L2.inner_toLp`), also
 in the other order for an L² function given by an almost-everywhere representative
 (`MeasureTheory.L2.toLp_inner_of_ae_eq`). Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
-constant class `c` with `f` is `⟪c, ∫ f⟫` (`MeasureTheory.L2.inner_const_left`), and in the other
-order `⟪∫ f, c⟫` (`MeasureTheory.L2.inner_const_right`). The zero class pairs to zero with every
+constant class `c` with `f` is `⟪c, ∫ f⟫` (`MeasureTheory.L2.inner_const_left`), in the other
+order `⟪∫ f, c⟫` (`MeasureTheory.L2.inner_const_right`), and for the scalar constant `1` it
+equals `∫ f ∂μ` (`MeasureTheory.L2.inner_const_one`). The zero class pairs to zero with every
 function
 (`MeasureTheory.Lp.integral_inner_coeFn_zero_left`), and composition with a measure-preserving map
 preserves the L² inner product (`MeasureTheory.Lp.inner_compMeasurePreserving`).
@@ -171,6 +177,41 @@ theorem MemLp.eLpNorm_two_smul_le_of_lintegral_le {F : Type*} [NormedAddCommGrou
   rw [hg.eLpNorm_two_eq_ofReal_sqrt_integral,
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow,
     Real.sqrt_mul hK, ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
+
+/-- **Changing a weight to a comparable one in a weighted `L²` bound.** If the real weights `w`
+and `W` satisfy `w² ≤ E W²` and `W² ≤ E w²`, a bound `∫⁻ W² ‖y‖² ≤ K₀ ∫⁻ W² ‖f‖²` gives
+`‖w • y‖₂ ≤ √(E² K₀) ‖w • f‖₂`, where either side may be infinite. -/
+theorem _root_.TauCeti.eLpNorm_two_smul_le_of_lintegral_le_of_sq_le {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {w W : α → ℝ} (hw : AEStronglyMeasurable w μ)
+    {E K₀ : ℝ} (hE : 0 ≤ E) (hK₀ : 0 ≤ K₀) (hwW : ∀ x, w x ^ 2 ≤ E * W x ^ 2)
+    (hWw : ∀ x, W x ^ 2 ≤ E * w x ^ 2) {f y : α → F} (hf : AEStronglyMeasurable f μ)
+    (hy : AEStronglyMeasurable y μ)
+    (h : ∫⁻ x, ENNReal.ofReal (W x ^ 2 * ‖y x‖ ^ 2) ∂μ ≤
+      ENNReal.ofReal K₀ * ∫⁻ x, ENNReal.ofReal (W x ^ 2 * ‖f x‖ ^ 2) ∂μ) :
+    eLpNorm (fun x ↦ w x • y x) 2 μ ≤
+      Real.toNNReal √(E * E * K₀) * eLpNorm (fun x ↦ w x • f x) 2 μ := by
+  have hcmp {u v : α → ℝ} (huv : ∀ x, u x ^ 2 ≤ E * v x ^ 2) (g : α → F) :
+      ∫⁻ x, ENNReal.ofReal (u x ^ 2 * ‖g x‖ ^ 2) ∂μ ≤
+        ENNReal.ofReal E * ∫⁻ x, ENNReal.ofReal (v x ^ 2 * ‖g x‖ ^ 2) ∂μ := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun x ↦ ?_
+    rw [← ENNReal.ofReal_mul hE, ← mul_assoc]
+    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (huv x) (sq_nonneg _))
+  -- Convert to `L²` norms.
+  rw [TauCeti.eLpNorm_two_smul_eq_lintegral_ofReal_rpow (hw.smul hy),
+    TauCeti.eLpNorm_two_smul_eq_lintegral_ofReal_rpow (hw.smul hf)]
+  have hK : (Real.toNNReal √(E * E * K₀) : ℝ≥0∞) = ENNReal.ofReal (E * E * K₀) ^ (1 / 2 : ℝ) := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+      ← Real.sqrt_eq_rpow, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (Real.sqrt_nonneg _)]
+  rw [hK, ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+  gcongr
+  calc ∫⁻ x, ENNReal.ofReal (w x ^ 2 * ‖y x‖ ^ 2) ∂μ
+      ≤ ENNReal.ofReal E * (ENNReal.ofReal K₀ *
+          (ENNReal.ofReal E * ∫⁻ x, ENNReal.ofReal (w x ^ 2 * ‖f x‖ ^ 2) ∂μ)) :=
+        (hcmp hwW y).trans (by gcongr; exact h.trans (by gcongr; exact hcmp hWw f))
+    _ = ENNReal.ofReal (E * E * K₀) * ∫⁻ x, ENNReal.ofReal (w x ^ 2 * ‖f x‖ ^ 2) ∂μ := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hE]
+        ring
 
 /-- A counting-measure L² function orthogonal to every singleton-supported vector is zero.
 No countability of the underlying measurable space is needed. -/
@@ -343,6 +384,13 @@ theorem Lp.integral_inner_coeFn_zero_left {p : ℝ≥0∞} (g : α → E) :
     ∫ x, ⟪(0 : Lp E p μ) x, g x⟫_𝕜 ∂μ = 0 := by
   rw [integral_congr_ae ((Lp.coeFn_zero E p μ).mono fun x hx ↦ by
     rw [hx, Pi.zero_apply, inner_zero_left]), integral_zero]
+
+/-- On a finite measure space, the `L²` inner product of the constant function `1` with a scalar
+`L²` function `f` is its integral. -/
+theorem L2.inner_const_one [IsFiniteMeasure μ] (f : Lp 𝕜 2 μ) :
+    ⟪Lp.const 2 μ (1 : 𝕜), f⟫_𝕜 = ∫ x, f x ∂μ := by
+  rw [L2.inner_const_left]
+  simp
 
 /-- Composition with a measure-preserving map preserves the `L²` inner product. -/
 @[simp]
@@ -536,20 +584,15 @@ theorem topologicalClosure_span_indicatorConstLp_eq_top_of_isPiSystem
     (Submodule.span ℝ {g : Lp ℝ 2 μ | ∃ (s : Set X) (hs : s ∈ S),
       g = indicatorConstLp 2 (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs)
         (hfin s hs) 1}).topologicalClosure = ⊤ := by
-  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.orthogonal_closure]
-  apply bot_unique
-  intro f hf
-  apply Lp.ext
-  have hfi : ∀ s ∈ S, IntegrableOn f s μ := fun s hs =>
-    integrableOn_Lp_of_measure_ne_top f (by norm_num) (hfin s hs)
-  obtain ⟨v, hv, hcover⟩ := hcover
-  refine (ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem hgen hpi v hv hcover
-    (fun n ↦ hfi _ (hv n)) ?_).trans (Lp.coeFn_zero ℝ 2 μ).symm
-  intro s hs
-  rw [← L2.inner_indicatorConstLp_one
-    (hgen ▸ MeasurableSpace.measurableSet_generateFrom hs) (hfin s hs) f]
-  exact (Submodule.mem_orthogonal _ f).mp hf _
-    (Submodule.subset_span ⟨s, hs, rfl⟩)
+  obtain ⟨v, hv, hspan⟩ := hcover
+  have hD : (Submodule.span ℝ ({1} : Set ℝ)).topologicalClosure = ⊤ := by
+    rw [(Submodule.span_singleton_eq_top_iff ℝ (1 : ℝ)).2 fun v ↦ ⟨v, mul_one v⟩]
+    exact top_unique (Submodule.le_topologicalClosure _)
+  refine top_unique ((hpi.topologicalClosure_span_indicatorConstLp_eq_top hgen
+    ⟨v, hv, fun n ↦ (hfin _ (hv n)).lt_top, hspan⟩ (by norm_num) hD).symm.trans_le
+    (Submodule.topologicalClosure_mono (Submodule.span_le.2 ?_)))
+  rintro _ ⟨s, hs, -, -, c, rfl, rfl⟩
+  exact Submodule.subset_span ⟨s, hs, rfl⟩
 
 /-- Initial-interval indicators have dense real linear span in `L²` for a Borel measure
 finite on initial intervals of a second-countable linearly ordered space. -/
@@ -620,3 +663,32 @@ theorem aestronglyMeasurable_of_indicatorConstLp_Iic
     (Submodule.mem_comap.1 (htop Submodule.mem_top))
 
 end TauCeti
+
+namespace ContinuousMap
+
+open MeasureTheory
+open scoped InnerProductSpace
+
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
+  [BorelSpace X]
+
+/-- The squared L² norm of a real continuous function is its integral of squares. -/
+theorem norm_toLp_two_sq (v : C(X, ℝ)) (μ : Measure X) [IsFiniteMeasure μ] :
+    ‖ContinuousMap.toLp 2 μ ℝ v‖ ^ 2 = ∫ x, v x ^ 2 ∂μ := by
+  rw [← real_inner_self_eq_norm_sq, ContinuousMap.inner_toLp]
+  simp only [conj_trivial, sq]
+
+/-- Cauchy–Schwarz for the integral of two real continuous functions on a compact space. -/
+theorem abs_integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
+    [IsFiniteMeasure μ] (b : C(X, ℝ)) :
+    |∫ x, a x * b x ∂μ| ≤ ‖ContinuousMap.toLp 2 μ ℝ a‖ * ‖ContinuousMap.toLp 2 μ ℝ b‖ := by
+  simpa only [ContinuousMap.inner_toLp, conj_trivial, mul_comm (b _)] using
+    (abs_real_inner_le_norm (ContinuousMap.toLp 2 μ ℝ a) (ContinuousMap.toLp 2 μ ℝ b))
+
+/-- The integral of the product is bounded by the product of the L² norms. -/
+theorem integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
+    [IsFiniteMeasure μ] (b : C(X, ℝ)) :
+    (∫ x, a x * b x ∂μ) ≤ ‖ContinuousMap.toLp 2 μ ℝ a‖ * ‖ContinuousMap.toLp 2 μ ℝ b‖ :=
+  (le_abs_self _).trans (a.abs_integral_mul_le_norm_toLp_two μ b)
+
+end ContinuousMap

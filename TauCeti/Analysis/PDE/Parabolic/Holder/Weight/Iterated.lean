@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Bilinear
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Solvability
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.TimeIndependent
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.UniformlyContinuousData
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Weight.Basic
 import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.Sigmoid
@@ -57,6 +58,17 @@ of `ℓ`, and a bound on the horizon. The weighted solution operators of both pr
 uniformly in the same quantities, and for a fixed weight they depend Lipschitz continuously on the
 coefficients in operator norm, since `b_w` and `c_w` are linear in `a`, `b`, `c`.
 
+For data `F / w = f ∈ C_{par,b}^{k+α}` and `G / w = g` only bounded and uniformly continuous, the
+conjugated problems are solved away from the data time by the solution operators for uniformly
+continuous data (`TauCeti.ParabolicCkHolderSpace.euclideanCauchySolutionBUCRestrictL` and
+`TauCeti.ParabolicCkHolderSpace.euclideanTerminalSolutionBUCRestrictL`) with the coefficients
+`a`, `b_w`, `c_w`. So the weighted solutions with uniformly continuous data of order two, `w` times
+`TauCeti.ParabolicC2HolderSpace.euclideanCauchySolutionBUC` or
+`TauCeti.ParabolicC2HolderSpace.euclideanTerminalSolutionBUC` with the conjugated coefficients, lie
+in the weighted class of order `k` on `ℝⁿ × [δ, T]`, respectively `ℝⁿ × [0, T - δ]`, are classical
+solutions of `P u = w f`, respectively `P_back u = w f`, there, and satisfy
+`‖u / w‖_{k+2+α} ≤ C max (‖f‖_{k+α}, sup |g|)` there, with `C` uniform as above.
+
 The conjugation identity is the pointwise computation
 `TauCeti.PDE.exp_mul_sum_mul_fderiv_fderiv_add_fderiv_add_mul_eq` applied to the time slices of
 `v`, together with `∂ₜ(w v) = w ∂ₜv`, since `w` does not depend on time; the values of the
@@ -89,6 +101,17 @@ All declarations are in the `TauCeti.ParabolicCkHolderSpace` namespace.
 * `exists_norm_euclideanTerminalDataCLE_weighted_symm_le` and
   `exists_norm_euclideanTerminalDataCLE_weighted_symm_sub_le`: the same for the weighted
   terminal-value problem.
+* `restrictL_euclideanWeightedFirstOrderCoeff` and `restrictL_euclideanWeightedZerothOrderCoeff`:
+  restriction to a smaller slab commutes with the conjugation of the coefficients.
+* `derivWithin_sub_eq_exp_mul_of_eq_exp_mul_euclideanCauchySolutionBUCRestrictL` and
+  `derivWithin_add_eq_exp_mul_of_eq_exp_mul_euclideanTerminalSolutionBUCRestrictL`: with uniformly
+  continuous data, the weighted solutions are classical solutions away from the data time.
+* `euclideanCauchySolutionBUCRestrictL_weightedCoeff_apply` and
+  `euclideanTerminalSolutionBUCRestrictL_weightedCoeff_apply`: they are the weighted solutions of
+  order two with uniformly continuous data.
+* `exists_norm_euclideanCauchySolutionBUCRestrictL_weighted_le` and
+  `exists_norm_euclideanTerminalSolutionBUCRestrictL_weighted_le`: their Schauder estimates of
+  order `k` away from the data time.
 * `existsUnique_one_add_exp_mul` and `existsUnique_one_add_exp_mul_backward`: on the line, both
   problems are uniquely solvable at every order in the class `u / (1 + exp x) ∈ C_{par,b}^{k+2+α}`,
   since the derivatives of `log (1 + exp x)` of every positive order, the derivatives of the
@@ -98,7 +121,8 @@ All declarations are in the `TauCeti.ParabolicCkHolderSpace` namespace.
 
 * A. Friedman, *Partial Differential Equations of Parabolic Type*, Chapter 2 (the substitution
   `u = w v` by a positive weight).
-* A. Lunardi, *Linear and nonlinear diffusion problems*, Cortona lecture notes, 2004, Chapter 4.
+* A. Lunardi, *Linear and nonlinear diffusion problems*, Cortona lecture notes, 2004, Chapter 4
+  (solutions with continuous data as limits of solutions with smooth data).
 -/
 
 public section
@@ -202,6 +226,26 @@ theorem euclideanWeightedZerothOrderCoeff_sub (hα : α ≤ 1)
     simp only [euclideanWeightedZerothOrderCoeff_apply, coe_sub, Pi.sub_apply, sub_mul,
       Finset.sum_sub_distrib]
     ring
+
+/-- Restricting the conjugated first-order coefficient to a smaller slab gives the conjugated
+first-order coefficient of the restricted coefficients. -/
+@[simp]
+theorem restrictL_euclideanWeightedFirstOrderCoeff (hα : α ≤ 1) {t₀' t₁' : ℝ} (h₀ : t₀ ≤ t₀')
+    (h₁ : t₁' ≤ t₁) (ht' : t₀' < t₁') (i : ι) :
+    restrictL h₀ h₁ ht' (euclideanWeightedFirstOrderCoeff hα a b dℓ i) =
+      euclideanWeightedFirstOrderCoeff hα (fun i j ↦ restrictL h₀ h₁ ht' (a i j))
+        (fun i ↦ restrictL h₀ h₁ ht' (b i)) dℓ i :=
+  ext fun p ↦ by simp
+
+/-- Restricting the conjugated zeroth-order coefficient to a smaller slab gives the conjugated
+zeroth-order coefficient of the restricted coefficients. -/
+@[simp]
+theorem restrictL_euclideanWeightedZerothOrderCoeff (hα : α ≤ 1) {t₀' t₁' : ℝ} (h₀ : t₀ ≤ t₀')
+    (h₁ : t₁' ≤ t₁) (ht' : t₀' < t₁') :
+    restrictL h₀ h₁ ht' (euclideanWeightedZerothOrderCoeff hα a b c dℓ d2ℓ) =
+      euclideanWeightedZerothOrderCoeff hα (fun i j ↦ restrictL h₀ h₁ ht' (a i j))
+        (fun i ↦ restrictL h₀ h₁ ht' (b i)) (restrictL h₀ h₁ ht' c) dℓ d2ℓ :=
+  ext fun p ↦ by simp
 
 variable (a b c dℓ d2ℓ) in
 /-- **Bound on the conjugated first-order coefficient.**
@@ -910,6 +954,219 @@ theorem exists_norm_euclideanTerminalDataCLE_weighted_symm_sub_le (hα₀ : 0 < 
     (by ring)
 
 end Estimates
+
+/-! ### Uniformly continuous data away from the data time
+
+For bounded uniformly continuous data, the conjugated problems are solved on `ℝⁿ × [δ, T]` by
+`euclideanCauchySolutionBUCRestrictL` and on `ℝⁿ × [0, T - δ]` by
+`euclideanTerminalSolutionBUCRestrictL`, with the coefficients `aⁱʲ`, `b_w`, `c_w`. -/
+
+section UniformlyContinuousData
+
+open BoundedContinuousFunction
+
+variable [Fintype ι] [DecidableEq ι] (hα₀ : 0 < α) (hα₁ : α < 1) {T : ℝ≥0} {hT : (0 : ℝ) < T}
+  {a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT}
+  (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+  (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+  (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+    lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+  {dℓ : ι → CkHolderSpace k α (EuclideanSpace ℝ ι) ℝ}
+  {d2ℓ : ι → ι → CkHolderSpace k α (EuclideanSpace ℝ ι) ℝ} {ℓ : EuclideanSpace ℝ ι → ℝ}
+  {δ : ℝ} (hδ : 0 < δ) (hδT : δ < T)
+
+/-- **The weighted Cauchy problem with uniformly continuous initial data at positive times, at
+every order.** Let `w = exp ℓ` be a weight with `∂ᵢℓ`, `∂ᵢ∂ⱼℓ ∈ C_b^{k,α}`, let
+`f ∈ C_{par,b}^{k+α}(ℝⁿ × [0, T])`, let `g` be bounded and uniformly continuous, and let
+`v ∈ C_{par,b}^{k+2+α}(ℝⁿ × [δ, T])` be the solution at positive times of the conjugated Cauchy
+problem `P_w v = f`, `v(·, 0) = g`. Then `u = exp ℓ * v` is a classical solution of
+`P u = exp ℓ * f` on `ℝⁿ × [δ, T]`, with the time derivative of `u` taken within `[δ, T]`. -/
+theorem derivWithin_sub_eq_exp_mul_of_eq_exp_mul_euclideanCauchySolutionBUCRestrictL
+    (hℓ : ContDiff ℝ 2 ℓ) (hdℓ : ∀ i x, fderiv ℝ ℓ x (EuclideanSpace.single i 1) = dℓ i x)
+    (hd2ℓ : ∀ i j x, fderiv ℝ (fderiv ℝ ℓ) x (EuclideanSpace.single i 1)
+      (EuclideanSpace.single j 1) = d2ℓ i j x)
+    (f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (w : uniformContinuousSubmodule ℝ (EuclideanSpace ℝ ι) ℝ) {u : EuclideanSpace ℝ ι → ℝ → ℝ}
+    (hu : ∀ y (s : Icc δ (T : ℝ)), u y s = exp (ℓ y) *
+      euclideanCauchySolutionBUCRestrictL hα₀ hα₁ a
+        (euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+        (euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ha hδ hδT (f, w) (slabMk y s))
+    (x : EuclideanSpace ℝ ι) (t : Icc δ (T : ℝ)) :
+    derivWithin (u x) (Icc δ T) t -
+        (∑ i, ∑ j, a i j (inclusion (slab_subset_slab hδ.le le_rfl) (slabMk x t)) *
+            fderiv ℝ (fderiv ℝ fun y ↦ u y t) x (EuclideanSpace.single i 1)
+              (EuclideanSpace.single j 1) +
+          ∑ i, b i (inclusion (slab_subset_slab hδ.le le_rfl) (slabMk x t)) *
+            fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1) +
+          c (inclusion (slab_subset_slab hδ.le le_rfl) (slabMk x t)) * u x t) =
+      exp (ℓ x) * f (inclusion (slab_subset_slab hδ.le le_rfl) (slabMk x t)) := by
+  have h := parabolicOperatorL_euclideanCauchySolutionBUCRestrictL hα₀ hα₁
+    (b := euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+    (c := euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ha hδ hδT f w
+  simp only [restrictL_euclideanWeightedFirstOrderCoeff,
+    restrictL_euclideanWeightedZerothOrderCoeff] at h
+  simpa only [restrictL_apply] using
+    (parabolicOperatorL_euclideanWeightedCoeff_eq_iff hα₁.le hℓ hdℓ hd2ℓ _ hu _).1 h x t
+
+/-- **The weighted solution with uniformly continuous initial data is of order `k + 2` at positive
+times.** The values of the solution at positive times of the conjugated Cauchy problem of order
+`k` are those of the conjugated solution of order two with uniformly continuous initial data, for
+coefficients `a'`, `b'`, `c'`, derivatives `dℓ'`, `d2ℓ'` and a forcing `f'` of order zero with the
+same values. -/
+theorem euclideanCauchySolutionBUCRestrictL_weightedCoeff_apply
+    {a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {dℓ' : ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ}
+    {d2ℓ' : ι → ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ}
+    (ha' : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ)
+    (haa' : ∀ i j, ⇑(a' i j) = ⇑(a i j)) (hbb' : ∀ i, ⇑(b' i) = ⇑(b i)) (hcc' : ⇑c' = ⇑c)
+    (hdℓ' : ∀ i, ⇑(dℓ' i) = ⇑(dℓ i)) (hd2ℓ' : ∀ i j, ⇑(d2ℓ' i j) = ⇑(d2ℓ i j))
+    {f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT}
+    {f' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ} (hff' : ⇑f' = ⇑f)
+    (w : uniformContinuousSubmodule ℝ (EuclideanSpace ℝ ι) ℝ)
+    (p : slab (E := EuclideanSpace ℝ ι) δ T) :
+    euclideanCauchySolutionBUCRestrictL hα₀ hα₁ a (euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+        (euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ha hδ hδT (f, w) p =
+      ParabolicC2HolderSpace.euclideanCauchySolutionBUC hα₀ hα₁ hT a'
+        (ParabolicC2HolderSpace.euclideanWeightedFirstOrderCoeff a' b' dℓ')
+        (ParabolicC2HolderSpace.euclideanWeightedZerothOrderCoeff a' b' c' dℓ' d2ℓ') ha' (f', w)
+        (inclusion (slab_subset_slab hδ.le le_rfl) p) :=
+  euclideanCauchySolutionBUCRestrictL_apply hα₀ hα₁ ha hδ hδT ha' haa'
+    (fun i ↦ by ext q; simp [haa', hbb', hdℓ'])
+    (by ext q; simp [haa', hbb', hcc', hdℓ', hd2ℓ']) hff' w p
+
+/-- **The weighted terminal-value problem with uniformly continuous terminal data before the
+terminal time, at every order.** Let `w = exp ℓ` be a weight with `∂ᵢℓ`, `∂ᵢ∂ⱼℓ ∈ C_b^{k,α}`, let
+`f ∈ C_{par,b}^{k+α}(ℝⁿ × [0, T])`, let `g` be bounded and uniformly continuous, and let
+`v ∈ C_{par,b}^{k+2+α}(ℝⁿ × [0, T - δ])` be the solution before the terminal time of the conjugated
+terminal-value problem `P_back,w v = f`, `v(·, T) = g`. Then `u = exp ℓ * v` is a classical solution
+of `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = exp ℓ * f` on `ℝⁿ × [0, T - δ]`, with the time derivative of
+`u` taken within `[0, T - δ]`. -/
+theorem derivWithin_add_eq_exp_mul_of_eq_exp_mul_euclideanTerminalSolutionBUCRestrictL
+    (hℓ : ContDiff ℝ 2 ℓ) (hdℓ : ∀ i x, fderiv ℝ ℓ x (EuclideanSpace.single i 1) = dℓ i x)
+    (hd2ℓ : ∀ i j x, fderiv ℝ (fderiv ℝ ℓ) x (EuclideanSpace.single i 1)
+      (EuclideanSpace.single j 1) = d2ℓ i j x)
+    (f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+    (w : uniformContinuousSubmodule ℝ (EuclideanSpace ℝ ι) ℝ) {u : EuclideanSpace ℝ ι → ℝ → ℝ}
+    (hu : ∀ y (s : Icc (0 : ℝ) (T - δ)), u y s = exp (ℓ y) *
+      euclideanTerminalSolutionBUCRestrictL hα₀ hα₁ a
+        (euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+        (euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ha hδ hδT (f, w) (slabMk y s))
+    (x : EuclideanSpace ℝ ι) (t : Icc (0 : ℝ) (T - δ)) :
+    derivWithin (u x) (Icc 0 (T - δ)) t +
+        (∑ i, ∑ j, a i j
+              (inclusion (slab_subset_slab le_rfl (sub_le_self (T : ℝ) hδ.le)) (slabMk x t)) *
+            fderiv ℝ (fderiv ℝ fun y ↦ u y t) x (EuclideanSpace.single i 1)
+              (EuclideanSpace.single j 1) +
+          ∑ i, b i (inclusion (slab_subset_slab le_rfl (sub_le_self (T : ℝ) hδ.le)) (slabMk x t)) *
+            fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1) +
+          c (inclusion (slab_subset_slab le_rfl (sub_le_self (T : ℝ) hδ.le)) (slabMk x t)) *
+            u x t) =
+      exp (ℓ x) *
+        f (inclusion (slab_subset_slab le_rfl (sub_le_self (T : ℝ) hδ.le)) (slabMk x t)) := by
+  have h := backwardParabolicOperatorL_euclideanTerminalSolutionBUCRestrictL hα₀ hα₁
+    (b := euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+    (c := euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ha hδ hδT f w
+  simp only [restrictL_euclideanWeightedFirstOrderCoeff,
+    restrictL_euclideanWeightedZerothOrderCoeff] at h
+  simpa only [restrictL_apply] using
+    (backwardParabolicOperatorL_euclideanWeightedCoeff_eq_iff hα₁.le hℓ hdℓ hd2ℓ _ hu _).1 h x t
+
+/-- **The weighted solution with uniformly continuous terminal data is of order `k + 2` before the
+terminal time.** The values of the solution before the terminal time of the conjugated
+terminal-value problem of order `k` are those of the conjugated solution of order two with
+uniformly continuous terminal data, for coefficients `a'`, `b'`, `c'`, derivatives `dℓ'`, `d2ℓ'` and
+a forcing `f'` of order zero with the same values. -/
+theorem euclideanTerminalSolutionBUCRestrictL_weightedCoeff_apply
+    {a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    {dℓ' : ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ}
+    {d2ℓ' : ι → ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ}
+    (ha' : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ)
+    (haa' : ∀ i j, ⇑(a' i j) = ⇑(a i j)) (hbb' : ∀ i, ⇑(b' i) = ⇑(b i)) (hcc' : ⇑c' = ⇑c)
+    (hdℓ' : ∀ i, ⇑(dℓ' i) = ⇑(dℓ i)) (hd2ℓ' : ∀ i j, ⇑(d2ℓ' i j) = ⇑(d2ℓ i j))
+    {f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT}
+    {f' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ} (hff' : ⇑f' = ⇑f)
+    (w : uniformContinuousSubmodule ℝ (EuclideanSpace ℝ ι) ℝ)
+    (p : slab (E := EuclideanSpace ℝ ι) 0 (T - δ)) :
+    euclideanTerminalSolutionBUCRestrictL hα₀ hα₁ a
+        (euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+        (euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ha hδ hδT (f, w) p =
+      ParabolicC2HolderSpace.euclideanTerminalSolutionBUC hα₀ hα₁ hT a'
+        (ParabolicC2HolderSpace.euclideanWeightedFirstOrderCoeff a' b' dℓ')
+        (ParabolicC2HolderSpace.euclideanWeightedZerothOrderCoeff a' b' c' dℓ' d2ℓ') ha' (f', w)
+        (inclusion (slab_subset_slab le_rfl (sub_le_self (T : ℝ) hδ.le)) p) :=
+  euclideanTerminalSolutionBUCRestrictL_apply hα₀ hα₁ ha hδ hδT ha' haa'
+    (fun i ↦ by ext q; simp [haa', hbb', hdℓ'])
+    (by ext q; simp [haa', hbb', hcc', hdℓ', hd2ℓ']) hff' w p
+
+/-- **Schauder estimate at positive times for the weighted Cauchy problem with uniformly
+continuous initial data, at every order.** For `0 < α < 1`, `k : ℕ`, an ellipticity constant
+`λ > 0`, a bound `K` on the norms of the coefficients in `C_{par,b}^{k+α}`, a bound `L` on the norms
+of the derivatives `∂ᵢℓ`, `∂ᵢ∂ⱼℓ` of the logarithm of the weight in `C_b^{k,α}`, a bound `T₀` on the
+horizon and a time `δ > 0`, there is a constant `C` such that the solution `v` at positive times of
+the conjugated Cauchy problem with data `(f, g) ∈ C_{par,b}^{k+α} × BUC(ℝⁿ)` satisfies
+`‖v‖_{k+2+α;[δ,T]} ≤ C max (‖f‖_{k+α}, sup |g|)` whenever `δ < T ≤ T₀`. Since `v = u / exp ℓ`
+(`derivWithin_sub_eq_exp_mul_of_eq_exp_mul_euclideanCauchySolutionBUCRestrictL`), this bounds the
+weighted solution `u` in the weighted class of order `k` on `ℝⁿ × [δ, T]`. -/
+theorem exists_norm_euclideanCauchySolutionBUCRestrictL_weighted_le {lam : ℝ} (hlam : 0 < lam)
+    (k : ℕ) (K L T₀ : ℝ≥0) (hδ : 0 < δ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T), T ≤ T₀ → ∀ hδT : δ < T,
+      ∀ (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (dℓ : ι → CkHolderSpace k α (EuclideanSpace ℝ ι) ℝ)
+        (d2ℓ : ι → ι → CkHolderSpace k α (EuclideanSpace ℝ ι) ℝ)
+        (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
+          lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ),
+        (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
+        (∀ i, ‖dℓ i‖ ≤ L) → (∀ i j, ‖d2ℓ i j‖ ≤ L) →
+        ∀ d : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ×
+            uniformContinuousSubmodule ℝ (EuclideanSpace ℝ ι) ℝ,
+          ‖euclideanCauchySolutionBUCRestrictL hα₀ hα₁ a
+              (euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+              (euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ⟨lam, hlam, ha⟩ hδ hδT d‖ ≤
+            C * ‖d‖ := by
+  obtain ⟨C, hC, hest⟩ := exists_norm_euclideanCauchySolutionBUCRestrictL_le (ι := ι) hα₀ hα₁
+    hlam k (weightedCoeffBound ι k K L) T₀ hδ
+  refine ⟨C, hC, fun T hT hTT₀ hδT a b c dℓ d2ℓ ha hak hbk hck hdℓ hd2ℓ ↦ ?_⟩
+  obtain ⟨ha', hb, hc⟩ := norm_weightedCoeff_le hα₁.le hak hbk hck hdℓ hd2ℓ
+  exact hest T hT hTT₀ hδT a _ _ ha ha' hb hc
+
+/-- **Schauder estimate before the terminal time for the weighted terminal-value problem with
+uniformly continuous terminal data, at every order.** Under the bounds of
+`exists_norm_euclideanCauchySolutionBUCRestrictL_weighted_le`, the solution `v` before the terminal
+time of the conjugated terminal-value problem with data `(f, g) ∈ C_{par,b}^{k+α} × BUC(ℝⁿ)`
+satisfies `‖v‖_{k+2+α;[0,T-δ]} ≤ C max (‖f‖_{k+α}, sup |g|)` whenever `δ < T ≤ T₀`. -/
+theorem exists_norm_euclideanTerminalSolutionBUCRestrictL_weighted_le {lam : ℝ} (hlam : 0 < lam)
+    (k : ℕ) (K L T₀ : ℝ≥0) (hδ : 0 < δ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T), T ≤ T₀ → ∀ hδT : δ < T,
+      ∀ (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (c : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
+        (dℓ : ι → CkHolderSpace k α (EuclideanSpace ℝ ι) ℝ)
+        (d2ℓ : ι → ι → CkHolderSpace k α (EuclideanSpace ℝ ι) ℝ)
+        (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
+          lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ),
+        (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
+        (∀ i, ‖dℓ i‖ ≤ L) → (∀ i j, ‖d2ℓ i j‖ ≤ L) →
+        ∀ d : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT ×
+            uniformContinuousSubmodule ℝ (EuclideanSpace ℝ ι) ℝ,
+          ‖euclideanTerminalSolutionBUCRestrictL hα₀ hα₁ a
+              (euclideanWeightedFirstOrderCoeff hα₁.le a b dℓ)
+              (euclideanWeightedZerothOrderCoeff hα₁.le a b c dℓ d2ℓ) ⟨lam, hlam, ha⟩ hδ hδT d‖ ≤
+            C * ‖d‖ := by
+  obtain ⟨C, hC, hest⟩ := exists_norm_euclideanTerminalSolutionBUCRestrictL_le (ι := ι) hα₀ hα₁
+    hlam k (weightedCoeffBound ι k K L) T₀ hδ
+  refine ⟨C, hC, fun T hT hTT₀ hδT a b c dℓ d2ℓ ha hak hbk hck hdℓ hd2ℓ ↦ ?_⟩
+  obtain ⟨ha', hb, hc⟩ := norm_weightedCoeff_le hα₁.le hak hbk hck hdℓ hd2ℓ
+  exact hest T hT hTT₀ hδT a _ _ ha ha' hb hc
+
+end UniformlyContinuousData
 
 /-! ### The weight `1 + exp x` on the line -/
 

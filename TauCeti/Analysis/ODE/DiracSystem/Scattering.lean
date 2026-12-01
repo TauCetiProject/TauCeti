@@ -87,6 +87,26 @@ theorem diracScatteringCoeff_def (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
       !![0, exp (-2 * I * (t * z)) * conj (q t); exp (2 * I * (t * z)) * q t, 0] :=
   (rfl)
 
+/-- The top-left entry of the scattering coefficient vanishes. -/
+@[simp] theorem diracScatteringCoeff_apply_zero_zero (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringCoeff q z t 0 0 = 0 :=
+  (rfl)
+
+/-- The top-right entry `e^{-2itz} conj q(t)` of the scattering coefficient. -/
+@[simp] theorem diracScatteringCoeff_apply_zero_one (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringCoeff q z t 0 1 = exp (-2 * I * (t * z)) * conj (q t) :=
+  (rfl)
+
+/-- The bottom-left entry `e^{2itz} q(t)` of the scattering coefficient. -/
+@[simp] theorem diracScatteringCoeff_apply_one_zero (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringCoeff q z t 1 0 = exp (2 * I * (t * z)) * q t :=
+  (rfl)
+
+/-- The bottom-right entry of the scattering coefficient vanishes. -/
+@[simp] theorem diracScatteringCoeff_apply_one_one (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringCoeff q z t 1 1 = 0 :=
+  (rfl)
+
 /-- The scattering matrix `G_q(t, z)` of the potential `q`: the matrix in the standard basis of the
 propagator `N(t, 0)` of the coefficient `[[0, e^{-2isz} conj q(s)], [e^{2isz} q(s), 0]]` acting on
 `EuclideanSpace ℂ (Fin 2)`. -/
@@ -213,7 +233,7 @@ private theorem toEuclideanCLM_diracScatteringCoeff (q : ℝ → ℂ) (z : ℂ) 
   simp only [← map_smul, ← map_add]
   congr 1
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [diracScatteringCoeff_def]
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- The scattering coefficient, as an operator on `EuclideanSpace ℂ (Fin 2)`, is integrable on
 every compact interval on which the potential is integrable. -/
@@ -388,36 +408,37 @@ theorem diracScatteringMatrix_congr_ae {q' : ℝ → ℂ} (h : ∀ᵐ u, u ∈ �
   filter_upwards [h] with u hu hmem
   simp [diracScatteringCoeff_def, hu hmem]
 
-/-- The scattering matrix of `q` up to time `t ≥ 0` is that of the truncation `1_{[0, t]} q`,
-which is locally integrable on `[0, ∞)` when `q` is integrable on `[0, t]`. -/
-private theorem diracScatteringMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
+/-- Finite transmission depends only on the almost-everywhere potential between the endpoints. -/
+theorem diracScatteringA_congr_ae {q' : ℝ → ℂ}
+    (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q' u) (z : ℂ) :
+    diracScatteringA q t z = diracScatteringA q' t z := by
+  simp only [diracScatteringA_def, diracScatteringMatrix_congr_ae h z]
+
+/-- The finite scattering numerator depends only on the almost-everywhere potential. -/
+theorem diracScatteringB_congr_ae {q' : ℝ → ℂ}
+    (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q' u) (z : ℂ) :
+    diracScatteringB q t z = diracScatteringB q' t z := by
+  simp only [diracScatteringB_def, diracScatteringMatrix_congr_ae h z]
+
+/-- **Truncation.** The scattering matrix of `q` up to time `t ≥ 0` is that of the truncation
+`1_{[0, t]} q`, which is locally integrable on `[0, ∞)` when `q` is integrable on `[0, t]`. -/
+theorem diracScatteringMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
     diracScatteringMatrix ((Icc 0 t).indicator q) t z = diracScatteringMatrix q t z :=
   diracScatteringMatrix_congr_ae (ae_of_all _ fun _ hu ↦ indicator_of_mem
     (Ioc_subset_Icc_self (uIoc_of_le ht ▸ hu)) q) z
 
-/-- The reflection formulas for the top row, for a potential locally integrable on `[0, ∞)`. -/
-private theorem diracScatteringMatrix_apply_zero_of_locallyIntegrableOn
-    (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) (z : ℂ) :
+/-- The reflection formulas for the top row, for a potential integrable on `[0, t]` with
+`t ≥ 0`. -/
+private theorem diracScatteringMatrix_apply_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
+    (z : ℂ) :
     diracScatteringMatrix q t z 0 0 = conj (diracScatteringA q t (conj z)) ∧
       diracScatteringMatrix q t z 0 1 = conj (diracScatteringB q t (conj z)) := by
-  have hqt : IntegrableOn q (uIcc 0 t) := by
-    rw [uIcc_of_le ht]
-    exact hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+  have hqt : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht ▸ hq
   rw [diracScatteringA_def, diracScatteringB_def,
     diracScatteringMatrix_eq_mul_diracFundamentalMatrix_mul hqt,
     diracScatteringMatrix_eq_mul_diracFundamentalMatrix_mul hqt, diracFundamentalMatrix_conj hq ht]
   constructor <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, dotProduct, ← exp_conj, map_ofNat]
-
-/-- The reflection formulas for the top row, for a potential integrable on `[0, t]`. -/
-private theorem diracScatteringMatrix_apply_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
-    (z : ℂ) :
-    diracScatteringMatrix q t z 0 0 = conj (diracScatteringA q t (conj z)) ∧
-      diracScatteringMatrix q t z 0 1 = conj (diracScatteringB q t (conj z)) := by
-  have hq' : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
-    ((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _
-  simpa only [diracScatteringA_def, diracScatteringB_def, diracScatteringMatrix_indicator ht] using
-    diracScatteringMatrix_apply_zero_of_locallyIntegrableOn hq' ht z
 
 /-- The upper left entry of the scattering matrix is `a#(t, z) = conj a(t, conj z)`, for `q`
 integrable on `[0, t]` with `t ≥ 0`. -/
@@ -471,6 +492,31 @@ theorem norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq (hq : IntegrableOn
   rw [conj_ofReal, mul_conj, mul_conj, normSq_eq_norm_sq, normSq_eq_norm_sq] at h
   exact_mod_cast h
 
+/-- Each entry of the scattering matrix is absolutely continuous in the final time. -/
+theorem absolutelyContinuousOnInterval_diracScatteringMatrix_apply
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
+    (i j : Fin 2) :
+    AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringMatrix q s z i j) 0 t := by
+  have hP := absolutelyContinuousOnInterval_propagator_left
+    (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z) (⟨le_rfl, ht⟩ : (0 : ℝ) ∈ Icc 0 t)
+  simpa only [← toEuclideanCLM_diracScatteringMatrix, Function.comp_def,
+    euclideanEntryCLM_toEuclideanCLM] using
+      (euclideanEntryCLM ℂ i j).lipschitzWith.comp_absolutelyContinuousOnInterval hP
+
+/-- Each entry of the scattering matrix satisfies the scattering differential equation almost
+everywhere in the final time. -/
+theorem ae_hasDerivAt_diracScatteringMatrix_apply (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+    ∀ᵐ s, s ∈ Ioo 0 t → ∀ i j : Fin 2,
+      HasDerivAt (fun r ↦ diracScatteringMatrix q r z i j)
+        ((diracScatteringCoeff q z s * diracScatteringMatrix q s z) i j) s := by
+  filter_upwards [ae_hasDerivAt_propagator_left
+    (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z) (⟨le_rfl, ht⟩ : (0 : ℝ) ∈ Icc 0 t)]
+    with s hs hs' i j
+  rw [← toEuclideanCLM_diracScatteringMatrix, ← ContinuousLinearMap.mul_def, ← map_mul] at hs
+  simpa only [ContinuousLinearMap.coe_restrictScalars', Function.comp_def,
+    euclideanEntryCLM_toEuclideanCLM, ← toEuclideanCLM_diracScatteringMatrix] using
+      (((euclideanEntryCLM ℂ i j).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt s (hs hs'))
+
 /-- **The integral equation of the scattering matrix**, entrywise. If `q` is integrable between
 `0` and `t`, then `G_q(t, z) = 1 + ∫₀ᵗ P(s) G_q(s, z) ds` with `P` the scattering coefficient. -/
 theorem diracScatteringMatrix_apply_eq_add_integral (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ)
@@ -482,11 +528,8 @@ theorem diracScatteringMatrix_apply_eq_add_integral (hq : IntegrableOn q (uIcc 0
     fun s ↦ T (diracScatteringCoeff q z s)
   have hP : IntegrableOn P (uIcc 0 t) := integrableOn_toEuclideanCLM_diracScatteringCoeff hq z
   -- The entry functional `X ↦ (X e_j)_i` on operators.
-  let L : (EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) →L[ℂ] ℂ :=
-    (EuclideanSpace.proj i).comp
-      (ContinuousLinearMap.apply ℂ (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace.single j 1))
-  have hL (A : Matrix (Fin 2) (Fin 2) ℂ) : L (T A) = A i j := by
-    simp [L, T]
+  set L := euclideanEntryCLM ℂ i j
+  have hL (A : Matrix (Fin 2) (Fin 2) ℂ) : L (T A) = A i j := euclideanEntryCLM_toEuclideanCLM i j A
   have hI : IntervalIntegrable (fun u ↦ P u ∘L propagator P u 0) volume 0 t :=
     hP.intervalIntegrable_clm_comp (continuousOn_propagator_left hP left_mem_uIcc)
       left_mem_uIcc right_mem_uIcc
