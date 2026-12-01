@@ -112,8 +112,7 @@ theorem hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
         (Submonoid.mem_center_iff.mpr fun _ ↦ mul_comm _ _), mul_one]
   have hclass : Nat.card (ConjClasses.mk (e.symm (σ, τ))).carrier =
       Nat.card (ConjClasses.mk σ).carrier := by
-    rw [← hprod, Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← MulEquiv.conjClassesEquiv_mk,
-      MulEquiv.ncard_carrier_conjClassesEquiv]
+    rw [← hprod, ← MulEquiv.conjClassesEquiv_mk, MulEquiv.card_carrier_conjClassesEquiv]
   have hcard : Nat.card Gal(M/K) = Nat.card Gal(L/K) * Nat.totient m := by
     rw [Nat.card_congr e.toEquiv, Nat.card_prod, Nat.card_eq_fintype_card (α := (ZMod m)ˣ),
       ZMod.card_units_eq_totient]
@@ -140,7 +139,7 @@ Galois extension, `m` a positive integer coprime to the discriminant of `L`, `σ
 `a` a unit modulo `m`. Infinitely many rational primes `r ≡ a (mod m)` have every arithmetic
 Frobenius at every prime of `𝓞 L` above `r` conjugate to `σ`.
 
-For `σ = 1` the conclusion says that every such Frobenius is trivial (`isConj_one_right`), so `r`
+For `σ = 1` the conclusion says that every such Frobenius is trivial (`isConj_one_left`), so `r`
 splits completely in `L`. Coprimality to the discriminant for a prime `m = p` is unramifiedness
 of `p` in `L`, by `NumberField.coprime_natAbs_discr_iff_isUnramifiedIn`. -/
 theorem infinite_setOf_prime_natCast_eq_forall_isArithFrobAt_isConj [IsGalois ℚ L]

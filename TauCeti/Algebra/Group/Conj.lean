@@ -44,8 +44,9 @@ conjugation action.
 * `ConjClasses.ncard_carrier_mk` and `ConjClasses.card_carrier_mk`: the size of a
   conjugacy class is the index of the centralizer of any of its members, in `Set.ncard` and in
   `Nat.card` form.
-* `ConjClasses.card_carrier_mk_prod`: the class of `(g, h)` in a product of groups has the
-  product of the sizes of the classes of `g` and `h`.
+* `ConjClasses.ncard_carrier_mk_prod` and `ConjClasses.card_carrier_mk_prod`: the class of
+  `(g, h)` in a product of groups has the product of the sizes of the classes of `g` and `h`, in
+  `Set.ncard` and in `Nat.card` form.
 * `ConjClasses.card_carrier_mk_pow`: a power coprime to the order of an element preserves the
   size of its conjugacy class.
 * `ConjClasses.ncard_carrier_mk_of_mem_center`: the class of a central element is a single
@@ -79,8 +80,8 @@ conjugation action.
 * `MulEquiv.conjClassesEquiv`: a multiplicative equivalence induces an equivalence of
   conjugacy classes, compatible with representatives, powers, inversion, composition, and
   multiplicative automorphisms acting on conjugacy classes.
-* `MulEquiv.ncard_carrier_conjClassesEquiv`: that equivalence preserves the size of a class of a
-  group.
+* `MulEquiv.ncard_carrier_conjClassesEquiv` and `MulEquiv.card_carrier_conjClassesEquiv`: that
+  equivalence preserves the size of a class, in `Set.ncard` and in `Nat.card` form.
 * `MulEquiv.isConj_apply_iff`: a multiplicative equivalence preserves and reflects conjugacy.
 * `MulAut.smul_conjClasses_mk`: an automorphism acts on a conjugacy class by
   mapping its representative; inner automorphisms fix every class.
@@ -229,15 +230,23 @@ theorem card_carrier_mk (g : G) :
   rw [Nat.card_coe_set_eq, ncard_carrier_mk]
 
 /-- **The size of a conjugacy class in a product is the product of the sizes.** The centralizer of
-`(g, h)` in `G × H` is the product of the centralizers of `g` and `h`. -/
-theorem card_carrier_mk_prod {H : Type*} [Group H] (g : G) (h : H) :
-    Nat.card (ConjClasses.mk (g, h)).carrier =
-      Nat.card (ConjClasses.mk g).carrier * Nat.card (ConjClasses.mk h).carrier := by
+`(g, h)` in `G × H` is the product of the centralizers of `g` and `h`. See
+`ConjClasses.card_carrier_mk_prod` for the `Nat.card` form. -/
+theorem ncard_carrier_mk_prod {H : Type*} [Group H] (g : G) (h : H) :
+    (ConjClasses.mk (g, h)).carrier.ncard =
+      (ConjClasses.mk g).carrier.ncard * (ConjClasses.mk h).carrier.ncard := by
   have hcent : Subgroup.centralizer {(g, h)} =
       (Subgroup.centralizer {g}).prod (Subgroup.centralizer {h}) := by
     ext ⟨x, y⟩
     simp [Subgroup.mem_centralizer_singleton_iff, Subgroup.mem_prod, Prod.commute_iff]
-  rw [card_carrier_mk, card_carrier_mk, card_carrier_mk, hcent, Subgroup.index_prod]
+  rw [ncard_carrier_mk, ncard_carrier_mk, ncard_carrier_mk, hcent, Subgroup.index_prod]
+
+/-- **The size of a conjugacy class in a product is the product of the sizes**, in `Nat.card`
+form; the `Set.ncard` form is `ConjClasses.ncard_carrier_mk_prod`. -/
+theorem card_carrier_mk_prod {H : Type*} [Group H] (g : G) (h : H) :
+    Nat.card (ConjClasses.mk (g, h)).carrier =
+      Nat.card (ConjClasses.mk g).carrier * Nat.card (ConjClasses.mk h).carrier :=
+  ncard_carrier_mk_prod g h
 
 /-- Raising an element to a power coprime to its order preserves the size of its conjugacy class.
 The statement also covers infinite groups, using `Nat.card`. -/
@@ -594,13 +603,28 @@ theorem conjClassesEquiv_inv {G H : Type*} [Group G] [Group H] (e : G ≃* H)
   obtain ⟨a, rfl⟩ := ConjClasses.exists_rep C
   simp
 
-/-- An equivalence induced on conjugacy classes of groups preserves the size of a class: the
-carrier of the image is the image of the carrier under the bijection `e`. -/
+/-- An equivalence induced on conjugacy classes preserves the size of a class: the carrier of the
+image is the image of the carrier under the bijection `e`. See
+`MulEquiv.card_carrier_conjClassesEquiv` for the `Nat.card` form. -/
 @[simp]
-theorem ncard_carrier_conjClassesEquiv {G H : Type*} [Group G] [Group H] (e : G ≃* H)
-    (C : ConjClasses G) : (e.conjClassesEquiv C).carrier.ncard = C.carrier.ncard := by
-  rw [conjClassesEquiv_apply, ConjClasses.carrier_map_of_surjective e.surjective]
-  exact Set.ncard_image_of_injective _ e.injective
+theorem ncard_carrier_conjClassesEquiv (e : M ≃* N) (C : ConjClasses M) :
+    (e.conjClassesEquiv C).carrier.ncard = C.carrier.ncard := by
+  obtain ⟨a, rfl⟩ := ConjClasses.exists_rep C
+  rw [conjClassesEquiv_mk, ← Set.ncard_image_of_injective _ e.injective]
+  congr 1
+  ext x
+  obtain ⟨y, rfl⟩ := e.surjective x
+  simp only [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj, isConj_apply_iff,
+    Set.mem_image, e.injective.eq_iff, exists_eq_right]
+
+/-- An equivalence induced on conjugacy classes preserves the size of a class, in `Nat.card` form.
+
+Not `@[simp]`: Mathlib's `Nat.card_coe_set_eq` is itself `simp`, so the left-hand side simplifies
+to `(e.conjClassesEquiv C).carrier.ncard`; that normalized form is
+`MulEquiv.ncard_carrier_conjClassesEquiv`. -/
+theorem card_carrier_conjClassesEquiv (e : M ≃* N) (C : ConjClasses M) :
+    Nat.card (e.conjClassesEquiv C).carrier = Nat.card C.carrier :=
+  ncard_carrier_conjClassesEquiv e C
 
 end MulEquiv
 
