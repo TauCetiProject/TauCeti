@@ -91,52 +91,42 @@ theorem fourier_indicator_Ioi_cpow_mul_exp_neg_mul {s a : ℂ} (hs : 0 < s.re) (
   rw [hrewrite, integral_indicator measurableSet_Ioi]
   exact Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hre
 
+private theorem norm_add_two_pi_I_mul_eq {a : ℂ} (ha : a.re ≠ 0) (ω : ℝ) :
+    ‖a + 2 * Real.pi * Complex.I * ω‖ =
+      |a.re| * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ ((1 : ℝ) / 2) := by
+  have ha_pos : 0 < |a.re| := abs_pos.mpr ha
+  have hsq : ‖a + 2 * Real.pi * Complex.I * ω‖ ^ 2 =
+      |a.re| ^ 2 * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) := by
+    rw [Complex.sq_norm, Complex.normSq_apply, Real.norm_eq_abs, sq_abs]
+    simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+      Complex.re_ofNat, Complex.im_ofNat, mul_zero, mul_one, zero_mul, sub_zero, add_zero,
+      zero_add, sq_abs]
+    field_simp [ha_pos.ne']
+    rw [sq_abs]
+    ring
+  have hsqrt := congrArg Real.sqrt hsq
+  rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (sq_nonneg _),
+    Real.sqrt_sq ha_pos.le, Real.sqrt_eq_rpow] at hsqrt
+  exact hsqrt
+
 private theorem norm_add_two_pi_I_mul_cpow_neg_le {s a : ℂ} (ha : a.re ≠ 0) (ω : ℝ) :
     ‖(a + 2 * Real.pi * Complex.I * ω) ^ (-s)‖ ≤
       |a.re| ^ (-s.re) * Real.exp (|s.im| * Real.pi) *
         (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ (-s.re / 2) := by
   have ha_pos : 0 < |a.re| := abs_pos.mpr ha
-  rw [Complex.norm_cpow_of_ne_zero (add_two_pi_I_mul_ne_zero ha ω)]
-  simp only [Complex.neg_re, Complex.neg_im]
-  have hnorm_eq : ‖a + 2 * Real.pi * Complex.I * ω‖ =
-      |a.re| * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ ((1 : ℝ) / 2) := by
-    have hsq : ‖a + 2 * Real.pi * Complex.I * ω‖ ^ 2 =
-        |a.re| ^ 2 * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) := by
-      have hterm : |a.re| ^ 2 * ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2 =
-          (2 * Real.pi * ω + a.im) ^ 2 := by
-        rw [Real.norm_eq_abs, ← mul_pow, ← abs_of_pos ha_pos, ← abs_mul, abs_of_pos ha_pos,
-          sq_abs, mul_add, ← mul_assoc, mul_div_cancel₀ _ ha_pos.ne', mul_div_cancel₀ _ ha_pos.ne']
-      rw [Complex.sq_norm, Complex.normSq_apply, mul_add, mul_one, hterm, sq_abs]
-      simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-        Complex.re_ofNat, Complex.im_ofNat, mul_zero, mul_one, zero_mul, sub_zero, add_zero,
-        zero_add]
-      ring
-    have hsqrt := congrArg Real.sqrt hsq
-    rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (sq_nonneg |a.re|),
-      Real.sqrt_sq ha_pos.le, Real.sqrt_eq_rpow] at hsqrt
-    exact hsqrt
-  rw [hnorm_eq, Real.mul_rpow ha_pos.le (by positivity), ← Real.rpow_mul (by positivity),
-    div_eq_mul_inv, ← Real.exp_neg]
-  have hneg : -((a + 2 * Real.pi * Complex.I * ω).arg * -s.im) =
-      s.im * (a + 2 * Real.pi * Complex.I * ω).arg := by ring
-  rw [hneg]
-  have hexp_le : Real.exp (s.im * (a + 2 * Real.pi * Complex.I * ω).arg) ≤
-      Real.exp (|s.im| * Real.pi) := by
-    refine Real.exp_le_exp.mpr ?_
-    calc s.im * (a + 2 * Real.pi * Complex.I * ω).arg
-        ≤ |s.im * (a + 2 * Real.pi * Complex.I * ω).arg| := le_abs_self _
-      _ = |s.im| * |(a + 2 * Real.pi * Complex.I * ω).arg| := abs_mul _ _
-      _ ≤ |s.im| * Real.pi := by gcongr; exact Complex.abs_arg_le_pi _
-  calc |a.re| ^ (-s.re) *
-        (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ (1 / 2 * -s.re) *
-        Real.exp (s.im * (a + 2 * Real.pi * Complex.I * ω).arg)
-      ≤ |a.re| ^ (-s.re) *
-          (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ (1 / 2 * -s.re) *
-          Real.exp (|s.im| * Real.pi) := by gcongr
-    _ = |a.re| ^ (-s.re) * Real.exp (|s.im| * Real.pi) *
-          (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ (-s.re / 2) := by
-        ring_nf
+  rw [Complex.norm_cpow_of_ne_zero (add_two_pi_I_mul_ne_zero ha ω), norm_add_two_pi_I_mul_eq ha ω,
+    Real.mul_rpow ha_pos.le (by positivity), ← Real.rpow_mul (by positivity), div_eq_mul_inv,
+    ← Real.exp_neg]
+  simp only [Complex.neg_re, Complex.neg_im, mul_neg, neg_neg, one_div, inv_mul_eq_div, ← neg_div]
+  rw [mul_right_comm]
+  have harg : (a + 2 * Real.pi * Complex.I * ω).arg * s.im ≤ |s.im| * Real.pi := by
+    rw [mul_comm]
+    refine (le_abs_self _).trans ?_
+    rw [abs_mul]
+    gcongr
+    exact Complex.abs_arg_le_pi _
+  gcongr
 
 /-- For `1 < s.re` and `a.re ≠ 0`, the function `ω ↦ (a + 2πiω) ^ (-s)` is integrable on `ℝ`. -/
 theorem integrable_add_two_pi_I_mul_cpow_neg {s a : ℂ} (hs : 1 < s.re) (ha : a.re ≠ 0) :
@@ -246,11 +236,15 @@ private theorem not_integrable_fourierChar_smul_inv_add_two_pi_I_mul {a : ℂ} (
         _ ≤ ‖a‖ * ω + 2 * Real.pi * ω := by
             gcongr; exact le_mul_of_one_le_right (norm_nonneg a) (le_of_lt (mem_Ioi.mp hω))
         _ = (‖a‖ + 2 * Real.pi) * ω := by ring
-    rw [← div_eq_mul_inv, le_div_iff₀ (norm_pos_iff.mpr hne), inv_mul_eq_div, div_le_iff₀ hω0]
-    exact hle
+    have hpos : 0 < ‖a + 2 * Real.pi * Complex.I * ω‖ := norm_pos_iff.mpr hne
+    field_simp
+    linarith
   exact (integrableOn_Ioi_rpow_iff zero_lt_one).mp hinv_int |>.not_ge le_rfl
 
-/-- For `0 < a.re`, any `n : ℕ`, and `α ≤ 0`, the inverse-power Fourier integral vanishes. -/
+/-- For `0 < a.re`, any `n : ℕ`, and `α ≤ 0`, the Bochner integral of
+`ω ↦ 𝐞 (ω * α) • ((a + 2πiω) ^ n)⁻¹` over `ℝ` equals `0`: for `2 ≤ n` this comes from Fourier
+inversion (the one-sided Gamma kernel vanishes on `(-∞, 0]`), while for `n ≤ 1` the integrand is
+not integrable on `ℝ` and `0` is the default Bochner value of an undefined integral. -/
 theorem integral_fourierChar_smul_inv_pow_of_nonpos {a : ℂ} (ha : 0 < a.re) (n : ℕ)
     {α : ℝ} (hα : α ≤ 0) :
     ∫ ω : ℝ, Real.fourierChar (ω * α) • ((a + 2 * Real.pi * Complex.I * ω) ^ n)⁻¹ = 0 := by

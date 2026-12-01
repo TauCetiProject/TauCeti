@@ -44,11 +44,12 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
   `Complex.norm_cpow_mul_log_pow_mul_exp_neg_mul`,
   `Complex.integrableOn_cpow_mul_log_pow_mul_exp_neg_mul_Ioi`,
   `Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi`,
-  `Complex.continuous_indicator_Ioi_cpow_mul_exp_neg_mul`,
   `Complex.summable_integral_norm_mul_cpow_mul_exp_neg_mul_Ioi`,
   `IsCompact.exists_integrableOn_Ioi_norm_cpow_mul_log_pow_mul_exp_neg_mul_le`:
   `(0, ∞)` integrability, weighted series-norm summability, and compact real majorant for
   `t^s (log t)^k e^{-wt}`-type integrands.
+* `Complex.continuous_indicator_Ioi_cpow_mul_exp_neg_mul`: continuity on `ℝ` of the one-sided
+  Gamma kernel `t ↦ 1_{(0, ∞)}(t) t^{s-1} e^{-at}` for `1 < Re s`.
 * `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos`: the Gamma integral with complex rate.
 * `Complex.differentiableOn_integral_cpow_mul_exp_neg_mul_Ioi`: holomorphy in the rate on the
   right half-plane.

@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
-import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 
 /-!
-# Archimedean Gaussian-character norm-density integral
+# Complex Gaussian norm-density integral
 
 For a finite index type `ι` with `n = Fintype.card ι`, this file evaluates the complex
 Gaussian-character integral on `ι → ℂ`
@@ -20,22 +19,25 @@ Gaussian-character integral on `ι → ℂ`
 ∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2) = π ^ n * ((1 - πit) ^ n)⁻¹
 ```
 via `TauCeti.integral_cexp_neg_sum_mul_norm_sq_add`, and applies Fourier inversion
-(`TauCeti.integral_fourierChar_smul_inv_pow`) to evaluate the archimedean Siegel norm-density
-integral
+(`TauCeti.integral_fourierChar_smul_inv_pow`) to evaluate the Fourier-inverted Gaussian
+norm-density integral
 ```text
 ∫ t : ℝ, 𝐞 (-t * α / 2) • ∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2)
   = 2 * π ^ n * α ^ (n - 1) * exp (-α) / (n - 1)!
 ```
-for `2 ≤ n` and `0 < α`.
+for `2 ≤ n` and `0 < α` (equal to twice the density of `∑ j, ‖x j‖ ^ 2` against the Gaussian
+`exp (-∑ j, ‖x j‖ ^ 2)` on `ι → ℂ`, with the factor `2` arising from the `t / 2` scaling in the
+character).
 
 ## Main results
 
-* `TauCeti.integral_gaussian_mul_fourierChar_complex`: for `n = Fintype.card ι`,
+* `TauCeti.integral_cexp_neg_sum_norm_sq_mul_fourierChar`: for `n = Fintype.card ι`,
   `∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2) = π ^ n * ((1 - πit) ^ n)⁻¹`.
-* `TauCeti.integral_fourierChar_smul_integral_gaussian_complex`: for `n = Fintype.card ι ≥ 2` and
-  `0 < α`,
-  `∫ t, 𝐞 (-tα / 2) • ∫ x : ι → ℂ, exp (-‖x‖²) 𝐞 (t‖x‖² / 2) = 2 π^n α^(n-1) e^(-α) / (n-1)!`,
-  the density of `‖x‖²` against the Gaussian on `ℂ^ι` obtained by Fourier inversion.
+* `TauCeti.integral_fourierChar_smul_integral_cexp_neg_sum_norm_sq_mul_fourierChar`: for
+  `n = Fintype.card ι ≥ 2` and `0 < α`,
+  `∫ t, 𝐞 (-t * α / 2) • ∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2)`
+  equals `2 * π ^ n * α ^ (n - 1) * exp (-α) / (n - 1)!`, twice the density of `∑ j, ‖x j‖ ^ 2`
+  against the Gaussian on `ι → ℂ` (the factor `2` coming from the `t / 2` normalization).
 
 ## Provenance
 
@@ -53,7 +55,7 @@ namespace TauCeti
 
 /-- The Gaussian-character integral on `ι → ℂ` at real frequency `t`: with `n = Fintype.card ι`,
 `∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2) = π ^ n * ((1 - πit) ^ n)⁻¹`. -/
-theorem integral_gaussian_mul_fourierChar_complex {ι : Type*} [Fintype ι] (t : ℝ) :
+theorem integral_cexp_neg_sum_norm_sq_mul_fourierChar {ι : Type*} [Fintype ι] (t : ℝ) :
     ∫ x : ι → ℂ, cexp (-(∑ j, ‖x j‖ ^ 2 : ℝ)) *
         Real.fourierChar (t * (∑ j, ‖x j‖ ^ 2) / 2) =
       (Real.pi : ℂ) ^ Fintype.card ι * ((1 - Real.pi * Complex.I * t) ^ Fintype.card ι)⁻¹ := by
@@ -76,16 +78,17 @@ theorem integral_gaussian_mul_fourierChar_complex {ι : Type*} [Fintype ι] (t :
 
 /-- With `n = Fintype.card ι ≥ 2` and `0 < α`,
 `∫ t : ℝ, 𝐞 (-t * α / 2) • ∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2)`
-equals `2 * π ^ n * α ^ (n - 1) * exp (-α) / (n - 1)!`, the density of `∑ j, ‖x j‖ ^ 2` against
-the Gaussian on `ℂ^ι` obtained by Fourier inversion. -/
-theorem integral_fourierChar_smul_integral_gaussian_complex {ι : Type*} [Fintype ι]
-    (hι : 2 ≤ Fintype.card ι) {α : ℝ} (hα : 0 < α) :
+equals `2 * π ^ n * α ^ (n - 1) * exp (-α) / (n - 1)!`, twice the density of `∑ j, ‖x j‖ ^ 2`
+against the Gaussian on `ι → ℂ` (with the factor `2` coming from the `t / 2` scaling in the
+character). -/
+theorem integral_fourierChar_smul_integral_cexp_neg_sum_norm_sq_mul_fourierChar {ι : Type*}
+    [Fintype ι] (hι : 2 ≤ Fintype.card ι) {α : ℝ} (hα : 0 < α) :
     ∫ t : ℝ, Real.fourierChar (-t * α / 2) •
         (∫ x : ι → ℂ, cexp (-(∑ j, ‖x j‖ ^ 2 : ℝ)) *
           Real.fourierChar (t * (∑ j, ‖x j‖ ^ 2) / 2)) =
       2 * (Real.pi : ℂ) ^ Fintype.card ι * (α : ℂ) ^ (Fintype.card ι - 1) * cexp (-α) /
         ((Fintype.card ι - 1).factorial : ℂ) := by
-  simp_rw [integral_gaussian_mul_fourierChar_complex]
+  simp_rw [integral_cexp_neg_sum_norm_sq_mul_fourierChar]
   have hconst : (fun t : ℝ ↦ Real.fourierChar (-t * α / 2) •
         ((Real.pi : ℂ) ^ Fintype.card ι * ((1 - Real.pi * Complex.I * t) ^ Fintype.card ι)⁻¹)) =
       fun t : ℝ ↦ (Real.pi : ℂ) ^ Fintype.card ι *
