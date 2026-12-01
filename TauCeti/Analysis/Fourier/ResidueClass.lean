@@ -19,7 +19,7 @@ input of Weyl differencing for quadratic Gauss integrals over residue classes.
 
 ## Main results
 
-* `Subring.integral_addChar_dotProduct_residueClass_eq_zero`: integrals over a residue class of
+* `Subring.setIntegral_addChar_dotProduct_residueClass_eq_zero`: integrals over a residue class of
   linear characters that are nontrivial on its lattice vanish.
 
 ## References
@@ -45,7 +45,7 @@ variable {A ι : Type*} [Ring A] [Fintype ι] [MeasurableSpace A] [MeasurableAdd
 /-- **Integrals of linear characters over a class.** If the character `x ↦ ψ(ℓ ⬝ᵥ x)` is
 nontrivial on the lattice `g R^ι`, as witnessed by `ψ(ℓ_i g r) ≠ 1` for some `r ∈ R`, then its
 integral over every class `x₀ + g R^ι` vanishes, for any right-invariant measure `ν`. -/
-theorem integral_addChar_dotProduct_residueClass_eq_zero (ℓ : ι → A) {i : ι} {r : A}
+theorem setIntegral_addChar_dotProduct_residueClass_eq_zero (ℓ : ι → A) {i : ι} {r : A}
     (hr : r ∈ R) (hψ : ψ (ℓ i * (g * r)) ≠ 1) :
     ∫ x in R.residueClass g x₀, (ψ (ℓ ⬝ᵥ x) : ℂ) ∂ν = 0 := by
   classical

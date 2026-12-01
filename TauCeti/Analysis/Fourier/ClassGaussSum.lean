@@ -34,7 +34,7 @@ Weyl differencing bounds the Gauss sum itself. Writing `|G|²` as a double integ
 substituting `x' = x + d` with `d ∈ g R^ι`, the quadratic phase becomes, for hermitian `J` and
 skew `b`, a constant times the linear character `x ↦ ψ(b (d* J) ⬝ᵥ x)`
 (`AddChar.conj_mul_quadratic_add`). Its integral over the class vanishes as soon as it is
-nontrivial on the lattice `g R^ι` (`Subring.integral_addChar_dotProduct_residueClass_eq_zero`).
+nontrivial on the lattice `g R^ι` (`Subring.setIntegral_addChar_dotProduct_residueClass_eq_zero`).
 When `R` is self-dual for `ψ` and `J` has an inverse with entries in `R`, this nontriviality
 holds unless `d` lies in the lattice `g w R^ι`, where `w` measures the denominators of
 `g (star g) b`; hermitian invertibility of `J` alone does not suffice. Under these hypotheses,
@@ -329,7 +329,7 @@ theorem norm_setIntegral_addChar_quadratic_residueClass_sq_le [DecidableEq ι]
       refine mul_eq_zero_of_right _ (by_contra fun hI ↦ hdM ?_)
       refine mem_residueClass_mul_of_vecMul_mem R J g b hRstar hb hKR hJK w hw hd
         fun i ↦ hdual _ fun r hr ↦ by_contra fun hne ↦ hI ?_
-      exact integral_addChar_dotProduct_residueClass_eq_zero R ν ψ g x₀ _ hr
+      exact setIntegral_addChar_dotProduct_residueClass_eq_zero R ν ψ g x₀ _ hr
         (by rwa [← mul_assoc])
   have hfinL : IsFiniteMeasure (ν.restrict L) := isFiniteMeasure_restrict.2 hLc.measure_lt_top.ne
   have hM := hMc.isClosed.measurableSet
