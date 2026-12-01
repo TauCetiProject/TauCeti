@@ -34,7 +34,8 @@ splitting `E = ℝ × ν^⊥` used by `TauCeti.graphFlattening`.
 This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.contDiff_shearAlong`), its derivative is `id + Dγ(y) ν`
 (`TauCeti.hasFDerivAt_shearAlong`), of norm at most `1 + ‖Dγ(y)‖` when `‖ν‖ ≤ 1`
-(`TauCeti.norm_fderiv_shearAlong_le`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
+(`TauCeti.norm_fderiv_shearAlong_le`), and Lipschitz in `y` with the Lipschitz constant of `Dγ`
+(`TauCeti.lipschitzWith_fderiv_shearAlong`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
 along `ν`, this derivative is a transvection, of Jacobian determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
 and invariant along `ν`). For `γ` invariant along `ν` the derivative of the inverse shear at
@@ -236,6 +237,22 @@ theorem norm_fderiv_shearAlong_neg_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : 
     (hγ : DifferentiableAt ℝ γ y) (hK : ‖fderiv ℝ γ y‖ ≤ K) :
     ‖fderiv ℝ (shearAlong (-γ) ν) y‖ ≤ 1 + K :=
   norm_fderiv_shearAlong_le hν hγ.neg (by rwa [fderiv_neg, norm_neg])
+
+/-- The derivative of the shear `shearAlong γ ν`, `‖ν‖ ≤ 1`, by a differentiable function with
+`G`-Lipschitz derivative is `G`-Lipschitz: it is `id + Dγ(y) ν`, whose dependence on `y` is through
+`Dγ(y)` alone. -/
+theorem lipschitzWith_fderiv_shearAlong (hν : ‖ν‖ ≤ 1) {G : ℝ≥0} (hγ : Differentiable ℝ γ)
+    (hG : LipschitzWith G (fderiv ℝ γ)) : LipschitzWith G (fderiv ℝ (shearAlong γ ν)) := by
+  refine LipschitzWith.of_dist_le_mul fun y z => ?_
+  rw [fderiv_shearAlong (hγ y), fderiv_shearAlong (hγ z), dist_eq_norm, add_sub_add_left_eq_sub]
+  refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (fderiv ℝ γ y - fderiv ℝ γ z))
+    fun h => ?_).trans (by rw [← dist_eq_norm]; exact hG.dist_le_mul y z)
+  simp only [FunLike.coe_sub, Pi.sub_apply, ContinuousLinearMap.smulRight_apply, ← sub_smul,
+    norm_smul]
+  calc ‖fderiv ℝ γ y h - fderiv ℝ γ z h‖ * ‖ν‖ ≤ ‖(fderiv ℝ γ y - fderiv ℝ γ z) h‖ * 1 := by
+        simp only [FunLike.coe_sub, Pi.sub_apply]; gcongr
+    _ ≤ ‖fderiv ℝ γ y - fderiv ℝ γ z‖ * ‖h‖ := by
+        rw [mul_one]; exact ContinuousLinearMap.le_opNorm _ _
 
 /-- For `γ` invariant along `ν`, the derivative of the inverse shear `shearAlong (-γ) ν` at
 `shearAlong γ ν y` is a left inverse of the derivative of the shear `shearAlong γ ν` at `y`. -/
