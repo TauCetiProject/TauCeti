@@ -50,9 +50,12 @@ reduced equation depends on `κ` only through `κ² = -1/ε`, either sign of `κ
 ## Main declarations
 
 * `TauCeti.coulombEnergyCoeff`: the coefficients `α_k` (DLMF 33.19.2).
-* `TauCeti.coulombEnergyF`: the regular Coulomb function `f(ε, ℓ; r)` (DLMF 33.19.1).
+* `TauCeti.coulombEnergyF`: the regular Coulomb function `f(ε, ℓ; r)` (DLMF 33.19.1), real
+  analytic (`TauCeti.analyticOnNhd_coulombEnergyF`, `TauCeti.contDiff_coulombEnergyF`).
 * `TauCeti.coulombEnergyA`: the product `A(ε, ℓ)` (DLMF 33.14.11).
-* `TauCeti.coulombKappa`: the parameter `κ` of DLMF 33.14.6.
+* `TauCeti.coulombKappa`: the parameter `κ` of DLMF 33.14.6, with its three cases
+  (`TauCeti.coulombKappa_of_neg_of_pos`, `TauCeti.coulombKappa_of_neg_of_nonpos`,
+  `TauCeti.coulombKappa_of_nonneg`).
 * `TauCeti.coulombEnergyFReduced`: the entire function `ψ(z) = ∑ α_k z^k`.
 * `TauCeti.coulombEnergyFReduced_ode`: the reduced equation for `ψ`.
 * `TauCeti.hasSum_coulombEnergyCoeff_of_ode`: uniqueness of entire solutions of the reduced
@@ -180,6 +183,21 @@ theorem coulombKappa_def (ε r : ℝ) :
     coulombKappa ε r =
       if ε < 0 then (if 0 < r then ((Real.sqrt (-ε))⁻¹ : ℂ) else -((Real.sqrt (-ε))⁻¹ : ℂ))
       else I * ((Real.sqrt ε)⁻¹ : ℂ) := (rfl)
+
+/-- `κ = (-ε)^{-1/2}` for `ε < 0` and `r > 0`. -/
+theorem coulombKappa_of_neg_of_pos {ε r : ℝ} (hε : ε < 0) (hr : 0 < r) :
+    coulombKappa ε r = ((Real.sqrt (-ε))⁻¹ : ℂ) := by
+  rw [coulombKappa, ite_eq_left hε, ite_eq_left hr]
+
+/-- `κ = -(-ε)^{-1/2}` for `ε < 0` and `r ≤ 0`. -/
+theorem coulombKappa_of_neg_of_nonpos {ε r : ℝ} (hε : ε < 0) (hr : r ≤ 0) :
+    coulombKappa ε r = -((Real.sqrt (-ε))⁻¹ : ℂ) := by
+  rw [coulombKappa, ite_eq_left hε, ite_eq_right (not_lt.2 hr)]
+
+/-- `κ = i ε^{-1/2}` for `ε ≥ 0`, whatever `r`. -/
+theorem coulombKappa_of_nonneg {ε : ℝ} (hε : 0 ≤ ε) (r : ℝ) :
+    coulombKappa ε r = I * ((Real.sqrt ε)⁻¹ : ℂ) := by
+  rw [coulombKappa, ite_eq_right (not_lt.2 hε)]
 
 /-- `κ² = -1/ε` (DLMF 33.14.6); both sides vanish at the junk value `ε = 0`. -/
 theorem coulombKappa_sq (ε r : ℝ) : coulombKappa ε r ^ 2 = -(ε : ℂ)⁻¹ := by
@@ -499,6 +517,28 @@ theorem ofReal_coulombEnergyF (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
     (coulombEnergyF ε ℓ r : ℂ) = (r : ℂ) ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ r := by
   simp [coulombEnergyF, coulombEnergyFReduced, ofReal_tsum]
 
+/-- On `ℝ`, `f(ε, ℓ; ·)` is the real part of the entire function `Φ(z) = z^{ℓ+1} ψ(z)`. -/
+private theorem coulombEnergyF_eq_re (ε : ℝ) (ℓ : ℕ) :
+    coulombEnergyF ε ℓ = fun x : ℝ ↦ ((x : ℂ) ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ x).re :=
+  funext fun x ↦ by rw [← ofReal_coulombEnergyF, ofReal_re]
+
+/-- The regular Coulomb function `f(ε, ℓ; ·)` is real analytic on `ℝ`. -/
+theorem analyticOnNhd_coulombEnergyF (ε : ℝ) (ℓ : ℕ) :
+    AnalyticOnNhd ℝ (coulombEnergyF ε ℓ) univ := by
+  rw [coulombEnergyF_eq_re]
+  exact fun x _ ↦ AnalyticAt.re_ofReal
+    ((analyticAt_id.pow (ℓ + 1)).mul (analyticOnNhd_coulombEnergyFReduced ε ℓ x (mem_univ _)))
+
+/-- The regular Coulomb function `f(ε, ℓ; ·)` is smooth. -/
+theorem contDiff_coulombEnergyF (ε : ℝ) (ℓ : ℕ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (coulombEnergyF ε ℓ) :=
+  contDiff_iff_contDiffAt.2 fun x ↦ (analyticOnNhd_coulombEnergyF ε ℓ x (mem_univ x)).contDiffAt
+
+/-- The regular Coulomb function `f(ε, ℓ; ·)` is differentiable. -/
+theorem differentiable_coulombEnergyF (ε : ℝ) (ℓ : ℕ) :
+    Differentiable ℝ (coulombEnergyF ε ℓ) := fun x ↦
+  (analyticOnNhd_coulombEnergyF ε ℓ x (mem_univ x)).differentiableAt
+
 /-- **The Kummer form of `f`** (DLMF 33.14.5): for `ε ≠ 0`, with `κ` of DLMF 33.14.6,
 `f(ε, ℓ; r) = (2r)^{ℓ+1} e^{-r/κ} 𝐌(ℓ + 1 - κ, 2ℓ + 2, 2r/κ)`. -/
 theorem coulombEnergyF_eq_kummer {ε : ℝ} (hε : ε ≠ 0) (ℓ : ℕ) (r : ℝ) :
@@ -546,14 +586,11 @@ theorem hasDerivAt_deriv_pow_mul_coulombEnergyFReduced (ε : ℝ) (ℓ : ℕ) {z
 theorem coulombEnergyF_equation (ε : ℝ) (ℓ : ℕ) {r : ℝ} (hr : r ≠ 0) :
     deriv (deriv (coulombEnergyF ε ℓ)) r +
         (ε + 2 / r - (ℓ : ℝ) * (ℓ + 1) / r ^ 2) * coulombEnergyF ε ℓ r = 0 := by
-  set Φ := fun z : ℂ ↦ z ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ z with hΦ
+  set Φ := fun z : ℂ ↦ z ^ (ℓ + 1) * coulombEnergyFReduced ε ℓ z
   have hΦd : Differentiable ℂ Φ := by
     have := differentiable_coulombEnergyFReduced ε ℓ
     fun_prop
-  have hf : coulombEnergyF ε ℓ = fun x : ℝ ↦ (Φ x).re :=
-    funext fun x ↦ by
-      simp only [hΦ]
-      rw [← ofReal_coulombEnergyF, ofReal_re]
+  have hf : coulombEnergyF ε ℓ = fun x : ℝ ↦ (Φ x).re := coulombEnergyF_eq_re ε ℓ
   have hf' : deriv (coulombEnergyF ε ℓ) = fun x : ℝ ↦ (deriv Φ x).re := by
     rw [hf]
     exact funext fun x ↦ (hΦd x).hasDerivAt.real_of_complex.deriv
