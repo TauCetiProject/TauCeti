@@ -13,7 +13,6 @@ public import TauCeti.Probability.Kernel.PMF
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.MarkovChain.TransientLaw
-import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # An absorbing two-state chain

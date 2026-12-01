@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.Examples.Absorbing
 public import TauCeti.Probability.MarkovChain.Examples.Cycle
-public import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # Examples: long-run occupation frequencies

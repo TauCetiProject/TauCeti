@@ -17,9 +17,7 @@ state, simultaneously for all pairs of times. This connects the kernel's reachab
 relation to pathwise arguments about closed sets and communicating classes.
 
 In particular a path that has reached an absorbing state stays there, so the probabilities of
-being at that state at time `n` increase to the probability of ever reaching it. Started at an
-absorbing state, the path law is the point mass at the constant path; this holds on every
-measurable state space.
+being at that state at time `n` increase to the probability of ever reaching it.
 
 The initial measure can be arbitrary. The assertion also transfers to any realization
 with the same path law.
@@ -76,25 +74,6 @@ theorem ae_markovChainLaw_eq_of_le {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
   rw [hm, pow_apply_eq_dirac_of_apply_eq_dirac ha,
     Measure.dirac_apply' _ (measurableSet_singleton _), indicator_of_notMem (Ne.symm hne)] at hk
   exact hk.false
-
-omit [Countable S] [MeasurableSingletonClass S] in
-/-- Started at an absorbing state, the chain stays there: if one step of `κ` keeps the state `a`
-fixed, the path law from `a` is the point mass at the constant path. Neither countability nor
-measurable singletons are needed. -/
-@[simp]
-theorem markovChainLaw_dirac_of_apply_eq_dirac {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
-    (ha : κ a = Measure.dirac a) :
-    markovChainLaw (Measure.dirac a) κ = Measure.dirac (fun _ => a) := by
-  symm
-  refine Measure.eq_markovChainLaw (Measure.dirac a) κ
-    (Measure.map_dirac' (measurable_pi_apply 0) _) fun n => ?_
-  rw [Measure.map_dirac' (by fun_prop), Measure.map_dirac' (by fun_prop)]
-  ext s hs
-  rw [Measure.compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs),
-    Kernel.comap_apply, ha, Measure.dirac_apply' _ (measurable_prodMk_left hs),
-    Measure.dirac_apply' _ hs]
-  -- The constant `1` composed with `Prod.mk` is `1` by definition (`Pi.one_comp`).
-  exact (Set.indicator_comp_right _ (g := 1)).symm
 
 /-- If one step of `κ` keeps the state `a` fixed, the probabilities of being at `a` at time `n`
 increase to the probability of ever reaching `a`. -/
