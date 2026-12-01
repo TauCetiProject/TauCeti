@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 import TauCeti.Geometry.Manifold.Sobolev.ChartReading
 
 /-!
@@ -54,7 +56,8 @@ between bundles on a compact manifold. They are the bundle forms of the scalar s
   (`TauCeti.finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`),
   since it lies in the eigenspace of `1 - Q ∘ P` at `1`. This is how the kernel of an elliptic
   operator `P` of order `m` is shown to be finite-dimensional, with `Q` a parametrix of order `-m`
-  for which `Q ∘ P - 1` has order `-1`.
+  for which `Q ∘ P - 1` has order `-1`
+  (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`).
 
 ## Main results
 
@@ -65,6 +68,8 @@ between bundles on a compact manifold. They are the bundle forms of the scalar s
   eigenspaces of an operator of negative order at nonzero eigenvalues are finite-dimensional.
 * `TauCeti.finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`:
   an operator with a left inverse modulo negative order has a finite-dimensional kernel.
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`: the smooth solutions of `P u = 0`
+  for an elliptic classical pseudodifferential operator `P` form a finite-dimensional space.
 
 ## References
 
@@ -235,5 +240,17 @@ theorem finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferent
   have hle : LinearMap.ker P ≤ Module.End.eigenspace (LinearMap.id - Q ∘ₗ P) 1 := fun u hu ↦
     Module.End.mem_eigenspace_iff.2 (by simp [LinearMap.mem_ker.1 hu])
   exact Submodule.finiteDimensional_of_le hle
+
+/-- **The kernel of an elliptic operator between bundles is finite-dimensional.** On a compact
+manifold, the smooth solutions of `P u = 0` for an elliptic classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` form a finite-dimensional complex vector space. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker [CompactSpace M] [FiniteDimensional ℂ W]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) : FiniteDimensional ℂ (LinearMap.ker P) := by
+  -- A parametrix `Q` with `Q ∘ P - 1` of order `-1` inverts `P` on the left up to negative order.
+  obtain ⟨Q, -, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
+  exact finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
+    (hN 1).2 (by norm_num)
 
 end TauCeti
