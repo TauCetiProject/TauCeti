@@ -131,7 +131,7 @@ theorem exists_cmOmega_eq_complexGenerator_add_natCast (hd : Odd d) :
   ring
 
 /-- For `d ≡ 3 mod 4`, `ω` lies in the embedded order `ℤ[(-d + √-d) / 2]` of discriminant `-d`. -/
-theorem cmOmega_mem_complexOrder (hd : d % 4 = 3) :
+@[simp] theorem cmOmega_mem_complexOrder (hd : d % 4 = 3) :
     cmOmega d ∈ QuadraticOrder.complexOrder (-d) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d))
       (Or.inr (by omega)) := by
   obtain ⟨j, hj⟩ :=

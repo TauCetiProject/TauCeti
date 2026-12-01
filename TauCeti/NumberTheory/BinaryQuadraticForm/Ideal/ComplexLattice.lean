@@ -280,23 +280,28 @@ theorem leftOrder_lattice_periodPair_root_eq_complexOrder_of_isPrimitive (f : po
     (complexOrderIdeal_le_complexOrder f.val (-n) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg n))
       (mem_posDef.mp f.property).1 (a_mul_root_mem_complexOrderIdeal f)))
 
+/-- The primitive part of `f ∈ posDef n` is a primitive positive definite form, of some
+discriminant `-m`, with the same root as `f`. -/
+private theorem exists_posDef_eq_primPart (f : posDef n) :
+    ∃ (m : ℕ) (_ : NeZero m) (g : posDef m), g.val = f.val.primPart ∧ g.val.IsPrimitive ∧
+      root g = root f := by
+  obtain ⟨_, hfa⟩ := mem_posDef.mp f.property
+  have hdneg := discrim_primPart_neg_of_posDef f
+  have : NeZero (-f.val.primPart.discrim).toNat := ⟨by omega⟩
+  let g : posDef (-f.val.primPart.discrim).toNat :=
+    ⟨f.val.primPart, mem_posDef.mpr ⟨by omega, (a_primPart_pos_iff f.val).mpr hfa⟩⟩
+  exact ⟨_, inferInstance, g, rfl, f.val.isPrimitive_primPart fun h ↦ by simp [h] at hfa,
+    root_eq_root_of_eq_primPart rfl⟩
+
 /-- **Exact multiplier order of any positive definite form**: for `f ∈ posDef n` (not necessarily
 primitive), `(root f).periodPair.lattice.leftOrder` is `complexOrder f.1.primPart.discrim`. -/
 theorem leftOrder_lattice_periodPair_root_eq_complexOrder_discrim_primPart (f : posDef n) :
     (root f).periodPair.lattice.leftOrder =
       QuadraticOrder.complexOrder f.val.primPart.discrim (discrim_primPart_neg_of_posDef f).le
         f.val.primPart.discrim_emod_four_eq_zero_or_one := by
-  obtain ⟨_, hfa⟩ := mem_posDef.mp f.property
-  have hf0 : f.val ≠ 0 := fun h ↦ by simp [h] at hfa
-  have hdneg := discrim_primPart_neg_of_posDef f
-  set m : ℕ := (-f.val.primPart.discrim).toNat
-  have : NeZero m := ⟨by omega⟩
-  have hg_disc : f.val.primPart.discrim = -m := by omega
-  let g : posDef m := ⟨f.val.primPart, mem_posDef.mpr ⟨hg_disc, (a_primPart_pos_iff f.val).mpr hfa⟩⟩
-  rw [← root_eq_root_of_eq_primPart (f := f) (g := g) rfl,
-    leftOrder_lattice_periodPair_root_eq_complexOrder_of_isPrimitive g
-      (f.val.isPrimitive_primPart hf0)]
-  exact QuadraticOrder.complexOrder_eq_iff.mpr hg_disc.symm
+  obtain ⟨m, _, g, hg, hprim, hroot⟩ := exists_posDef_eq_primPart f
+  rw [← hroot, leftOrder_lattice_periodPair_root_eq_complexOrder_of_isPrimitive g hprim]
+  exact QuadraticOrder.complexOrder_eq_iff.mpr (hg ▸ (mem_posDef.mp g.property).1).symm
 
 end PosDef
 
@@ -399,15 +404,9 @@ theorem exists_root_eq_of_leftOrder_lattice_periodPair_ne_bot {τ : ℍ}
   have : NeZero (-f₀.discrim).toNat := ⟨by omega⟩
   let fp : posDef (-f₀.discrim).toNat := ⟨f₀, mem_posDef.mpr ⟨by omega, ha⟩⟩
   -- Dividing `f₀` by its content gives a primitive form with the same root.
-  have hdp : f₀.primPart.discrim < 0 := discrim_primPart_neg_of_posDef fp
-  have : NeZero (-f₀.primPart.discrim).toNat := ⟨by omega⟩
-  let g : posDef (-f₀.primPart.discrim).toNat :=
-    ⟨f₀.primPart, mem_posDef.mpr ⟨by omega, (a_primPart_pos_iff f₀).mpr ha⟩⟩
-  have hg : g.val.IsPrimitive :=
-    f₀.isPrimitive_primPart fun h ↦ ha.ne' (by simpa [f₀] using congrArg BinaryQuadraticForm.a h)
-  have hroot : root g = τ :=
-    (root_eq_root_of_eq_primPart (f := fp) rfl).trans ((eq_root_iff fp τ).mpr hrel).symm
-  refine ⟨_, inferInstance, g, hg, hroot, ?_⟩
+  obtain ⟨m, _, g, -, hg, hroot⟩ := exists_posDef_eq_primPart fp
+  replace hroot : root g = τ := hroot.trans ((eq_root_iff fp τ).mpr hrel).symm
+  refine ⟨m, inferInstance, g, hg, hroot, ?_⟩
   rw [← hroot]
   exact leftOrder_lattice_periodPair_root_eq_complexOrder_of_isPrimitive g hg
 

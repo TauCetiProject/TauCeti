@@ -144,13 +144,9 @@ theorem isInIdealClass_iff_cmHomothetyClassEquivPic_eq
     refine Eq.trans ?_ (cmHomothetyClassEquivPic_mk_of_lattice_eq d hn hL𝔞)
     exact congrArg _ (Subtype.ext hmk)
   · intro h
-    -- Pick an ideal `𝔞` in `𝒞`; the dictionary is injective, so `L` is homothetic to `ι(𝔞)`.
-    obtain ⟨𝔞, h𝔞⟩ := (numberFieldOrder (-d : ℤ) hn).mkPic_surjective 𝒞
-    obtain ⟨L𝔞, hL𝔞⟩ := exists_periodPair_lattice_eq_complexFractionalIdeal d hn 𝔞
-    have hmk := congrArg Subtype.val ((cmHomothetyClassEquivPic d hn).injective
-      ((cmHomothetyClassEquivPic_mk_of_lattice_eq d hn hL𝔞).trans (h𝔞.trans h.symm)))
-    obtain ⟨c, hc⟩ := homothetic_def.mp (PeriodPairHomothetyClass.mk_eq_mk_iff.mp hmk)
-    exact ⟨𝔞, c, h𝔞, by rw [hc, lattice_smul, hL𝔞]⟩
+    obtain ⟨𝔞, c, h𝔞, hc⟩ := exists_lattice_eq_map_mulLeft_complexFractionalIdeal d hn
+      (x := ⟨PeriodPairHomothetyClass.mk L, (PeriodPairHomothetyClass.leftOrder_mk L).trans hL⟩) rfl
+    exact ⟨𝔞, c, h𝔞.symm.trans h, hc⟩
 
 /-- **The lattices in some ideal class.** A lattice lies in some ideal class of the order `O` of
 discriminant `-d` exactly when its multiplier order is `O = complexOrder (-d)`. -/
@@ -160,13 +156,19 @@ theorem exists_isInIdealClass_iff_leftOrder_eq :
   ⟨fun ⟨_, h⟩ ↦ h.leftOrder_eq,
     fun hO ↦ ⟨_, (isInIdealClass_iff_cmHomothetyClassEquivPic_eq hO).mpr rfl⟩⟩
 
-/-- **A CM lattice lies in an ideal class.** For squarefree `d` with `d ≡ 3 mod 4` (forced by
-`-d ≡ 0, 1 mod 4`), a lattice stable under `ω = (1 + √-d) / 2` lies in some ideal class of the
-order of discriminant `-d`: it is `c ι(𝔞)` for some `c ∈ ℂˣ` and some invertible ideal `𝔞`. -/
+omit [NeZero d] in
+/-- **A CM lattice lies in an ideal class.** For squarefree `d`, a lattice stable under
+`ω = (1 + √-d) / 2` lies in some ideal class of the order of discriminant `-d` (here `d ≡ 3 mod 4`
+is forced by the stability under `ω`): it is `c ι(𝔞)` for some `c ∈ ℂˣ` and some invertible ideal
+`𝔞`. -/
 theorem exists_isInIdealClass (hd : Squarefree d)
     (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice) :
-    ∃ 𝒞 : Pic (numberFieldOrder (-d : ℤ) hn), L.IsInIdealClass 𝒞 :=
-  exists_isInIdealClass_iff_leftOrder_eq.mpr ((leftOrder_lattice_eq_complexOrder_iff hd hn).mpr hL)
+    haveI : NeZero d := ⟨hd.ne_zero⟩
+    ∃ 𝒞 : Pic (numberFieldOrder (-d : ℤ)
+        (Or.inr (by have := mod_four_eq_three_of_cmOmega_mul_mem hL; omega))),
+      L.IsInIdealClass 𝒞 :=
+  haveI : NeZero d := ⟨hd.ne_zero⟩
+  exists_isInIdealClass_iff_leftOrder_eq.mpr ((leftOrder_lattice_eq_complexOrder_iff hd _).mpr hL)
 
 /-- A lattice lies in at most one ideal class. -/
 theorem IsInIdealClass.unique (h : L.IsInIdealClass 𝒞) (h' : L.IsInIdealClass 𝒞') : 𝒞 = 𝒞' :=
