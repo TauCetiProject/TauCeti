@@ -49,7 +49,7 @@ value can vanish when a Gamma factor has a pole.
 ## Main results
 
 * `Complex.eulerIntegral` — Euler's normalized integral representation.
-* `Complex.analyticOnNhd_eulerIntegral`, `Complex.analyticOnNhd_eulerIntegral_right` —
+* `Complex.analyticOnNhd_eulerIntegral`, `Complex.analyticOnNhd_eulerIntegral_z` —
   holomorphy in `(a, z)` and in `z` on `{p | 1 - p.2 ∈ slitPlane}` when `0 < b.re < c.re`.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
   terminating polynomial `regularizedGaussHGFun (-n) b c z` (regularized form of DLMF 15.2.4) at
@@ -177,7 +177,7 @@ theorem analyticOnNhd_eulerIntegral {b c : ℂ} (hb : 0 < b.re)
 
 /-- For fixed `a` and `0 < b.re < c.re`, `z ↦ eulerIntegral a b c z` is holomorphic on the
 principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
-theorem analyticOnNhd_eulerIntegral_right (a : ℂ) {b c : ℂ} (hb : 0 < b.re)
+theorem analyticOnNhd_eulerIntegral_z (a : ℂ) {b c : ℂ} (hb : 0 < b.re)
     (hbc : b.re < c.re) :
     AnalyticOnNhd ℂ (eulerIntegral a b c) {z | 1 - z ∈ slitPlane} :=
   (analyticOnNhd_eulerIntegral hb hbc).comp (analyticOnNhd_const.prod analyticOnNhd_id)
@@ -326,11 +326,11 @@ theorem eulerIntegral_eq_sub_mul_add_mul (a : ℂ) {b c z : ℂ}
       (c - a) * eulerIntegral a b (c + 1) z + a * eulerIntegral (a + 1) b (c + 1) z := by
   have hbc1 : b.re < (c + 1).re := by simp only [add_re, one_re]; linarith
   have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    analyticOnNhd_eulerIntegral_right a hb hbc
+    analyticOnNhd_eulerIntegral_z a hb hbc
   have hR : AnalyticOnNhd ℂ (fun ζ => (c - a) * eulerIntegral a b (c + 1) ζ +
       a * eulerIntegral (a + 1) b (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_right a hb hbc1)).add
-      (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_right (a + 1) hb hbc1))
+    (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_z a hb hbc1)).add
+      (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_z (a + 1) hb hbc1))
   refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
   rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc hζ,
     ← regularizedGaussHGFun_eq_eulerIntegral a hb hbc1 hζ,
@@ -348,12 +348,12 @@ theorem eulerIntegral_eq_eulerIntegral_sub_mul_mul (a : ℂ) {b c z : ℂ}
   have hbc0 : b.re < c.re := by simp only [add_re, one_re] at hbc; linarith
   have hbc1 : (b + 1).re < (c + 1).re := by simp only [add_re, one_re] at hbc ⊢; linarith
   have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    analyticOnNhd_eulerIntegral_right a hb hbc0
+    analyticOnNhd_eulerIntegral_z a hb hbc0
   have hR : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a (b + 1) c ζ -
       a * ζ * eulerIntegral (a + 1) (b + 1) (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_eulerIntegral_right a hb1 hbc).sub
+    (analyticOnNhd_eulerIntegral_z a hb1 hbc).sub
       ((analyticOnNhd_const.mul analyticOnNhd_id).mul
-        (analyticOnNhd_eulerIntegral_right (a + 1) hb1 hbc1))
+        (analyticOnNhd_eulerIntegral_z (a + 1) hb1 hbc1))
   refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
   rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc0 hζ,
     ← regularizedGaussHGFun_eq_eulerIntegral a hb1 hbc hζ,

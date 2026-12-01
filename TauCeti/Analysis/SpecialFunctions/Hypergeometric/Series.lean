@@ -108,7 +108,7 @@ theorem hasSum_gaussHypergeometric (a b : ℂ) {c z : ℂ}
 /-- Gamma-quotient series form of `Complex.gaussHypergeometric` on the open unit disk (DLMF 15.2.1):
 `Γ(c)/(Γ(a)Γ(b)) ∑ Γ(a + s)Γ(b + s)/(Γ(c + s) s!) zˢ` for `a, b ∉ {0, -1, -2, …}` and
 `‖z‖ < 1`. -/
-theorem hasSum_gaussHypergeometric_gamma {a b c z : ℂ} (ha : ∀ k : ℕ, a ≠ -k)
+theorem hasSum_gaussHypergeometric_Gamma {a b c z : ℂ} (ha : ∀ k : ℕ, a ≠ -k)
     (hb : ∀ k : ℕ, b ≠ -k) (hz : ‖z‖ < 1) :
     HasSum (fun s : ℕ => Gamma c / (Gamma a * Gamma b) *
         (Gamma (a + s) * Gamma (b + s) / (Gamma (c + s) * (s ! : ℂ)) * z ^ s))
