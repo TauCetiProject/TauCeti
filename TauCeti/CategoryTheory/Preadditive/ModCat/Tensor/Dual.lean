@@ -165,6 +165,7 @@ theorem linearTensorDualHomEquiv_symm_tmul (k : G ⟶ D) (X : C)
   dualToTensor_tmul R E k X x y
 
 /-- The tensor–dual comparison commutes with precomposition in the right module. -/
+@[simp↓]
 theorem linearTensorDualHomEquiv_symm_naturality (i : G ⟶ G') (k : G' ⟶ D) :
     (linearTensorDualHomEquiv R E).symm (i ≫ k) =
       (T).map i ≫ (linearTensorDualHomEquiv R E).symm k := by
@@ -183,6 +184,7 @@ theorem linearTensorDualHomEquiv_symm_naturality (i : G ⟶ G') (k : G' ⟶ D) :
 
 /-- Currying a linear map after precomposition by a tensor map gives precomposition
 by the original morphism of right modules. -/
+@[simp↓]
 theorem linearTensorDualHomEquiv_naturality (i : G ⟶ G') (h : (T).obj G' ⟶ E) :
     linearTensorDualHomEquiv R E ((T).map i ≫ h) = i ≫ linearTensorDualHomEquiv R E h := by
   apply (linearTensorDualHomEquiv R E (F := F) (G := G)).symm.injective
