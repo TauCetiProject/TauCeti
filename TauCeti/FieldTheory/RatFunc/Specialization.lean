@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.NumDenom
+import TauCeti.FieldTheory.RatFunc.Map
 
 /-!
 # Specializing the parameter of polynomials over `K(T)`
@@ -404,20 +405,16 @@ theorem specialize_map_ratFunc {L : Type*} [Field L] [Algebra K L]
     (t : K) (p : (RatFunc K)[X]) :
     specialize (algebraMap K L t) (p.map (algebraMap (RatFunc K) (RatFunc L))) =
       (specialize t p).map (algebraMap K L) := by
+  have hmap : algebraMap (RatFunc K) (RatFunc L) = ratFuncMapRingHom K L := by
+    refine IsFractionRing.ringHom_ext (A := K[X]) fun q ↦ ?_
+    rw [ratFuncMapRingHom_algebraMap,
+      ← IsScalarTower.algebraMap_apply K[X] (RatFunc K) (RatFunc L),
+      IsScalarTower.algebraMap_apply K[X] L[X] (RatFunc L), Polynomial.algebraMap_def]
+    rfl
   ext n
-  simp only [coeff_specialize, coeff_map, RatFunc.eval_id_eq_div, map_div₀]
-  let x := p.coeff n
-  let f := algebraMap K L
-  have hx : algebraMap (RatFunc K) (RatFunc L) x =
-      algebraMap L[X] (RatFunc L) (x.num.map f) /
-        algebraMap L[X] (RatFunc L) (x.denom.map f) := by
-    conv_lhs => rw [← RatFunc.num_div_denom x]
-    simp only [map_div₀, f, ← Polynomial.coe_mapRingHom, ← Polynomial.algebraMap_def,
-      ← IsScalarTower.algebraMap_apply]
-  obtain ⟨hn, hd⟩ := (RatFunc.num_eq_and_denom_eq_iff_eq_div
-    ((RatFunc.isCoprime_num_denom x).map (Polynomial.mapRingHom f))
-    ((RatFunc.monic_denom x).map f)).mpr hx
-  simp only [hn, hd, Polynomial.coe_mapRingHom, eval_map_apply, f, x]
+  simp only [coeff_specialize, coeff_map, RatFunc.eval_id_eq_div, map_div₀, hmap,
+    ratFuncMapRingHom_eq_mapRingHom, RatFunc.num_mapRingHom, RatFunc.denom_mapRingHom,
+    eval_map_apply]
 
 /-- Specialization preserves `p.comp q` when both polynomials have regular coefficients at `t`. -/
 theorem specialize_comp {t : K} {p q : (RatFunc K)[X]}
