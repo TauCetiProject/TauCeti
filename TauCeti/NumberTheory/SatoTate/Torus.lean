@@ -14,6 +14,7 @@ import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Weyl
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.NumberTheory.SatoTate.Coefficients
 
 /-!
 # The diagonal torus of `USp(2g)` and the conjugacy classes of `USp(2g)`
@@ -366,13 +367,6 @@ theorem exists_mem_USp_conj_uSpTorusHom_eq {u v : Fin g → Circle}
   refine ⟨w, hw, mul_inv_eq_iff_eq_mul.2 <| Subtype.ext ?_⟩
   rw [Submonoid.coe_mul, Submonoid.coe_mul]
   exact (EquivLike.injective (toSum g) hW).symm
-
-/-- Conjugate elements of `U(d)` have the same reversed characteristic polynomial. -/
-private theorem charpolyRev_conj {d : ℕ} (h x : U d) :
-    ((h * x * h⁻¹ : U d) : Matrix (Fin d) (Fin d) ℂ).charpolyRev =
-      (x : Matrix (Fin d) (Fin d) ℂ).charpolyRev := by
-  simpa [inv_eq_left_inv (Unitary.coe_star_mul_self h)] using
-    charpolyRev_units_conj (Unitary.toUnits h) x
 
 /-- **Conjugacy in `USp(g + g)` is detected by the characteristic polynomial.** Two elements of
 `USp(g + g)` are conjugate by an element of `USp(g + g)` exactly when they have the same reversed

@@ -115,8 +115,8 @@ theorem exists_mem_unitaryGroup_mem_symplecticGroup_star_mul_mul_eq_diagonal
   have he_mem (x : Fin m ⊕ Fin m) : e x ∈ unitary ℂ := by
     refine Unitary.mem_iff_star_mul_self.2 <| star_mul_self_eq_one_of_mem_unitaryGroup hMu
       (x := P *ᵥ Pi.single x 1) ?_ ?_
-    · rw [mulVec_mulVec, hPv, ← mulVec_mulVec, diagonal_mulVec_single, mul_one, ← mulVec_smul,
-        ← Pi.single_smul', smul_eq_mul, mul_one]
+    · rw [mulVec_mulVec, hPv, ← mulVec_mulVec]
+      simp
     · intro h0
       simpa using mulVec_injective_iff_isUnit.2 hPu (h0.trans (mulVec_zero P).symm)
   have hD : diagonal e ∈ unitaryGroup (Fin m ⊕ Fin m) ℂ :=

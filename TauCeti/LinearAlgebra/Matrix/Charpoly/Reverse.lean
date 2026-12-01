@@ -319,6 +319,7 @@ theorem charpolyRev_mul_comm (A : Matrix ι κ R) (B : Matrix κ ι R) :
     det_one_sub_mul_comm, Matrix.mul_smul]
 
 /-- Conjugation by an invertible matrix preserves `det (1 - X A)`. -/
+@[simp]
 theorem charpolyRev_units_conj (M : (Matrix ι ι R)ˣ) (N : Matrix ι ι R) :
     (M.val * N * M.val⁻¹).charpolyRev = N.charpolyRev := by
   rw [charpolyRev_mul_comm, ← mul_assoc]
