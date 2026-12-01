@@ -156,7 +156,8 @@ section Transfer
 
 /-- Transfer a `FiberBundle F E` structure to `E'` along `e : ∀ b, E' b ≃L[𝕜] E b` inducing the
 total-space topology on `TotalSpace F E'`. -/
-@[instance_reducible]
+-- Exposed so downstream `VectorBundle` transports match `FiberBundle.ofHomeomorph` across modules.
+@[expose, instance_reducible]
 def FiberBundle.ofContinuousLinearEquiv {B : Type*} [TopologicalSpace B] {𝕜 : Type*} [Semiring 𝕜]
     (F : Type*) [TopologicalSpace F] {E : B → Type*} [∀ b, AddCommMonoid (E b)]
     [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
@@ -229,6 +230,28 @@ theorem VectorBundle.ofContinuousLinearEquiv {B : Type*} [TopologicalSpace B]
     exact (continuousOn_coordChange 𝕜 t₁ t₂).congr fun b _ ↦ congrArg
       ContinuousLinearEquiv.toContinuousLinearMap
       (Trivialization.coordChangeL_compContinuousLinearEquiv t₁ t₂ e h_ind b)
+
+/-- Under `VectorBundle.ofContinuousLinearEquiv`, the preferred chart equivalence at `b` factors
+through `e b`. -/
+theorem VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv {B : Type*}
+    [TopologicalSpace B] {𝕜 : Type*} [NontriviallyNormedField 𝕜] (F : Type*)
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [∀ b, AddCommMonoid (E b)]
+    [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
+    [FiberBundle F E] [VectorBundle 𝕜 F E] {E' : B → Type*} [∀ b, AddCommMonoid (E' b)]
+    [∀ b, Module 𝕜 (E' b)] [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
+    (e : ∀ b : B, E' b ≃L[𝕜] E b)
+    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))
+    (b : B) :
+    letI := FiberBundle.ofContinuousLinearEquiv F e h_ind
+    letI := VectorBundle.ofContinuousLinearEquiv F e h_ind
+    VectorBundle.continuousLinearEquivAt 𝕜 F E' b =
+      (e b).trans (VectorBundle.continuousLinearEquivAt 𝕜 F E b) := by
+  let _ := FiberBundle.ofContinuousLinearEquiv F e h_ind
+  let _ := VectorBundle.ofContinuousLinearEquiv F e h_ind
+  refine DFunLike.ext _ _ fun v ↦ ?_
+  simp only [VectorBundle.continuousLinearEquivAt_apply, ContinuousLinearEquiv.trans_apply,
+    FiberBundle.trivializationAt_ofContinuousLinearEquiv,
+    Bundle.Trivialization.compContinuousLinearEquiv_apply]
 
 end Transfer
 

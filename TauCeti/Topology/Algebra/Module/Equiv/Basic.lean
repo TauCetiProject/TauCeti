@@ -23,7 +23,10 @@ It also evaluates Mathlib's `ContinuousLinearEquiv.ulift : ULift M ≃L[R] M` an
 
 Finally, it records that continuous linear equivalences `e` and `e'` intertwine continuous linear
 maps `f` and `g`, `g ∘ e = e' ∘ f`, exactly when their inverses intertwine them the other way
-round, `f ∘ e⁻¹ = e'⁻¹ ∘ g` (`ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff`).
+round, `f ∘ e⁻¹ = e'⁻¹ ∘ g` (`ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff`), and provides
+pointwise evaluation lemmas for `LinearEquiv.arrowCongr` on continuous linear equivalences
+(`ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply` and
+`ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_symm_apply`).
 -/
 
 public section
@@ -81,5 +84,36 @@ theorem comp_symm_eq_symm_comp_iff (e : N₁ ≃L[R] N₂) (e' : P₁ ≃L[R] P�
     simpa using congr($h (e.symm y)).symm
 
 end Intertwine
+
+section ArrowCongr
+
+variable {R₁ R₂ R₁' R₂' : Type*} [Semiring R₁] [Semiring R₂] [CommSemiring R₁'] [CommSemiring R₂']
+  {M₁ M₂ M₁' M₂' : Type*}
+  [TopologicalSpace M₁] [AddCommMonoid M₁] [Module R₁ M₁]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R₂ M₂]
+  [TopologicalSpace M₁'] [AddCommMonoid M₁'] [Module R₁' M₁']
+  [TopologicalSpace M₂'] [AddCommMonoid M₂'] [Module R₂' M₂']
+  {σ₁₂ : R₁ →+* R₂} {σ₂₁ : R₂ →+* R₁} {σ₁'₂' : R₁' →+* R₂'} {σ₂'₁' : R₂' →+* R₁'}
+  {σ₁₁' : R₁ →+* R₁'} {σ₂₂' : R₂ →+* R₂'} {σ₂₁' : R₂ →+* R₁'} {σ₁₂' : R₁ →+* R₂'}
+  [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
+  [RingHomInvPair σ₁'₂' σ₂'₁'] [RingHomInvPair σ₂'₁' σ₁'₂']
+  [RingHomCompTriple σ₁₁' σ₁'₂' σ₁₂'] [RingHomCompTriple σ₂₁ σ₁₂' σ₂₂']
+  [RingHomCompTriple σ₂₂' σ₂'₁' σ₂₁'] [RingHomCompTriple σ₁₂ σ₂₁' σ₁₁']
+
+/-- Evaluating `LinearEquiv.arrowCongr` on the underlying linear equivalences of two continuous
+linear equivalences. -/
+theorem linearEquivArrowCongr_toLinearEquiv_apply (e₁ : M₁ ≃SL[σ₁₂] M₂) (e₂ : M₁' ≃SL[σ₁'₂'] M₂')
+    (f : M₁ →ₛₗ[σ₁₁'] M₁') (x : M₂) :
+    LinearEquiv.arrowCongr e₁.toLinearEquiv e₂.toLinearEquiv f x = e₂ (f (e₁.symm x)) := by
+  simp only [LinearEquiv.arrowCongr_apply, coe_toLinearEquiv, ← toLinearEquiv_symm]
+
+/-- Evaluating the inverse of `LinearEquiv.arrowCongr` on the underlying linear equivalences of
+two continuous linear equivalences. -/
+theorem linearEquivArrowCongr_toLinearEquiv_symm_apply (e₁ : M₁ ≃SL[σ₁₂] M₂)
+    (e₂ : M₁' ≃SL[σ₁'₂'] M₂') (f : M₂ →ₛₗ[σ₂₂'] M₂') (x : M₁) :
+    (LinearEquiv.arrowCongr e₁.toLinearEquiv e₂.toLinearEquiv).symm f x = e₂.symm (f (e₁ x)) := by
+  simp only [LinearEquiv.arrowCongr_symm_apply, coe_toLinearEquiv, ← toLinearEquiv_symm]
+
+end ArrowCongr
 
 end ContinuousLinearEquiv

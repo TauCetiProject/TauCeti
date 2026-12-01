@@ -258,8 +258,9 @@ variable (𝕜) (r : LocallyConstant X ℕ)
 
 /-- Encode actual bundles on the clopen rank strata by small point-indexed cores.
 The original fibre universe does not appear in the resulting atlas type. -/
--- Expose the rank projection to identify the reconstructed dependent coordinate fibres.
-@[expose] noncomputable def ofBundles : FiniteRankAtlas 𝕜 X where
+-- Expose the rank projection to identify the reconstructed dependent coordinate fibres, also
+-- during implicit-argument matching.
+@[expose, implicit_reducible] noncomputable def ofBundles : FiniteRankAtlas 𝕜 X where
   rank := r
   charts n := pointIndexedCore 𝕜 (Fin n → 𝕜) (E n)
   indexAt_eq n := pointIndexedCore_indexAt 𝕜 (Fin n → 𝕜) (E n)
@@ -320,9 +321,6 @@ by the canonical inclusion of that stratum into the reconstructed total space. -
     pointIndexedCoreHomeomorph 𝕜 (Fin n → 𝕜) (E n)).symm p = _
   rw [Homeomorph.sigmaCongrRight_symm, Homeomorph.sigmaCongrRight_apply,
     pointIndexedCoreHomeomorph_symm_apply]
-  -- `Sigma.mk` on `(ofBundles 𝕜 r E).GluedTotalSpace` identifies `(pointIndexedCore ...).Fiber`
-  -- with `(ofBundles 𝕜 r E).charts p.1 |>.Fiber`.
-  rfl
 
 /-- The reconstruction comparison covers the identity map on the original base. -/
 @[simp] theorem proj_reconstructionHomeomorph
