@@ -28,7 +28,7 @@ and both pull their ambient forms back to zero on `Q`
 embedding theorem
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`) therefore compares the
 germs of `σ` along `i(Q)` and of `ω` along the zero section. The zero section is a smooth embedding
-because the bundle projection is a smooth left inverse, and it is Lagrangian
+(`Bundle.isSmoothEmbedding_zeroSection`), and it is Lagrangian
 (`TauCeti.CotangentBundle.isLagrangianMap_zeroSection`); the total space `T*Q` is Hausdorff and
 second countable because `Q` is, being embedded in `M`.
 
@@ -92,10 +92,10 @@ theorem exists_diffeomorph_opens_cotangent_of_isLagrangianEmbedding [I.Boundaryl
   -- The Lagrangian embedding `i` and the zero section `j`, as bundled smooth embeddings.
   let i' : SmoothEmbedding I J ∞ Q M := ⟨⟨i, hi.isImmersion.contMDiff⟩, hi.isSmoothEmbedding⟩
   let ζ := zeroSection (E →L[ℝ] ℝ) (fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ)
-  have hζ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ζ := contMDiff_zeroSection ℝ _
+  have hζ : IsSmoothEmbedding I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ζ :=
+    isSmoothEmbedding_zeroSection _ (by simp)
   let j : SmoothEmbedding I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ Q (CotangentBundle I Q) :=
-    ⟨⟨ζ, hζ⟩, hζ.isSmoothEmbedding_of_leftInverse (by simp)
-      ((contMDiff_proj (n := ∞) _).of_le (by simp)) fun q ↦ by simp [ζ]⟩
+    ⟨⟨ζ, hζ.contMDiff⟩, hζ⟩
   have hω := CotangentBundle.isSymplectic_symplecticForm (I := I) (M := Q)
   have hj : hω.isNondegenerate.IsLagrangianMap I j := CotangentBundle.isLagrangianMap_zeroSection
   -- Both embeddings pull their ambient forms back to zero, since they are isotropic.
