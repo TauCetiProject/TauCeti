@@ -33,8 +33,9 @@ definition: for finitely many colours the number is `0` exactly when some demand
 * `TauCeti.RamseyProp.exists_isNClique_subset`: the property on `m` vertices gives a monochromatic
   clique inside every set of at least `m` vertices of a coloured complete graph, on any vertex
   type; in particular the property is upward closed (`TauCeti.RamseyProp.mono`).
-* `TauCeti.RamseyProp.exists_isNClique_of_le_degree`: a large enough neighbourhood in colour `k`
-  for the lowered Ramsey property yields a clique for the original demand.
+* `TauCeti.RamseyProp.exists_isNClique_of_le_encard_neighborSet`: for a complete-graph colouring,
+  a large enough neighbourhood in colour `k` extends the Ramsey property with the demand for
+  colour `k` lowered by one to a clique for the original demand.
 * `TauCeti.ramseyProp_succ_of_sum_lt`: the recursive step of Greenwood and Gleason, stated for the
   property: if `RamseyProp (f − eₖ) (n k)` for each colour `k`, then `RamseyProp f (N + 1)` as soon
   as `∑ₖ (n k − 1) < N`.
@@ -112,23 +113,28 @@ theorem RamseyProp.exists_isNClique {V : Type*} [Fintype V] (h : RamseyProp f m)
   let ⟨k, s, _, hs⟩ := h.exists_isNClique_subset C (A := univ) (by simpa using hV)
   ⟨k, s, hs⟩
 
-/-- If the lowered Ramsey property holds on `m` vertices and the `k`-coloured neighbourhood of `v`
-has at least `m` vertices, then the colouring contains a monochromatic clique meeting `f`. -/
-theorem RamseyProp.exists_isNClique_of_le_degree {V : Type*} [DecidableEq K]
+/-- In a colouring of a complete graph, suppose the neighbourhood of `v` in colour `k` has at
+least `m` vertices. If the Ramsey property on `m` vertices holds after lowering only the demand
+for colour `k` by one, then the colouring has a monochromatic clique meeting the original
+demand `f`. -/
+theorem RamseyProp.exists_isNClique_of_le_encard_neighborSet {V : Type*} [DecidableEq K]
     {k : K} (h : RamseyProp (Function.update f k (f k - 1)) m)
-    (C : TopEdgeLabeling V K) {v : V} [Fintype ((C.labelGraph k).neighborSet v)]
-    (hv : m ≤ (C.labelGraph k).degree v) :
+    (C : TopEdgeLabeling V K) {v : V} (hv : (m : ℕ∞) ≤ ((C.labelGraph k).neighborSet v).encard) :
     ∃ j s, (C.labelGraph j).IsNClique (f j) s := by
   classical
-  rw [← card_neighborFinset_eq_degree] at hv
-  obtain ⟨j, s, hsA, hs⟩ := h.exists_isNClique_subset C (A := (C.labelGraph k).neighborFinset v) hv
+  obtain ⟨A, hA, hm⟩ := Set.exists_subset_encard_eq hv
+  have hfinite := Set.finite_of_encard_eq_coe hm
+  have hcard : hfinite.toFinset.card = m := by
+    rw [hfinite.encard_eq_coe_toFinset_card, Nat.cast_inj] at hm
+    exact hm
+  obtain ⟨j, s, hsA, hs⟩ := h.exists_isNClique_subset C hcard.ge
   obtain rfl | hjk := eq_or_ne j k
   · obtain hj | hj := eq_or_ne (f j) 0
     · exact ⟨j, ∅, by simp [hj]⟩
     rw [Function.update_self] at hs
     refine ⟨j, insert v s, ?_⟩
     rw [← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hj)]
-    exact hs.insert fun w hw ↦ by simpa using hsA hw
+    exact hs.insert fun w hw ↦ hA (hfinite.mem_toFinset.1 (hsA hw))
   · rw [Function.update_of_ne hjk] at hs
     exact ⟨j, s, hs⟩
 
@@ -167,11 +173,11 @@ theorem ramseyProp_succ_of_sum_lt [Fintype K] [DecidableEq K] {n : K → ℕ} {N
     (h : ∀ k, RamseyProp (Function.update f k (f k - 1)) (n k)) (hN : ∑ k, (n k - 1) < N) :
     RamseyProp f (N + 1) := by
   intro C
-  have hcard : ∑ k, (C.labelGraph k).degree 0 = N := by
-    rw [TopEdgeLabeling.sum_degree_labelGraph]
-    simp
+  have hcard : ∑ k, (C.labelGraph k).degree 0 = N := by simp
   obtain ⟨k, -, hk⟩ := exists_lt_of_sum_lt (hN.trans_eq hcard.symm)
-  exact (h k).exists_isNClique_of_le_degree (v := 0) C (by omega)
+  refine (h k).exists_isNClique_of_le_encard_neighborSet (v := 0) C ?_
+  rw [encard_neighborSet, ENat.natCast_le_natCast]
+  omega
 
 /-- **Ramsey's theorem** for complete graphs, in finitely many colours: for every demand, the
 Ramsey property holds on some number of vertices. -/

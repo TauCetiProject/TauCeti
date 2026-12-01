@@ -12,9 +12,9 @@ import Mathlib.Data.Set.Finite.Lattice
 # Colour graphs of edge labellings
 
 For an edge labelling `C` of a graph and a label `k`, Mathlib's `C.labelGraph k` is the graph of
-the edges labelled `k`. The degrees of these graphs at a vertex sum to its degree in the original
-graph (`SimpleGraph.EdgeLabeling.sum_degree_labelGraph`); for a labelling of a complete graph this
-gives `Fintype.card V - 1` (`SimpleGraph.TopEdgeLabeling.sum_degree_labelGraph`).
+the edges labelled `k`. The degrees of these graphs at a vertex sum to the size of its
+neighbourhood in the original graph (`SimpleGraph.EdgeLabeling.sum_degree_labelGraph`), which is
+`Fintype.card V - 1` for a complete graph on a finite vertex type.
 
 This file also computes colour graphs for two operations on labellings: pulling a labelling back
 along a graph homomorphism (`SimpleGraph.EdgeLabeling.pullback`), which gives the pulled-back graph
@@ -33,28 +33,24 @@ namespace SimpleGraph
 
 variable {V V' : Type*} {G : SimpleGraph V} {G' : SimpleGraph V'} {K K' : Type*}
 
-/-- The degrees at a vertex of all colour graphs of an edge labelling sum to its degree in the
-original graph. -/
+/-- The degrees at a vertex of all colour graphs of an edge labelling sum to the cardinality of
+its neighbourhood in the original graph. -/
 @[simp]
 theorem EdgeLabeling.sum_degree_labelGraph [Fintype K] (C : EdgeLabeling G K) (v : V)
-    [Fintype (G.neighborSet v)] [∀ k, Fintype ((C.labelGraph k).neighborSet v)] :
-    ∑ k, (C.labelGraph k).degree v = G.degree v := by
+    [∀ k, Fintype ((C.labelGraph k).neighborSet v)] :
+    ∑ k, (C.labelGraph k).degree v = (G.neighborSet v).ncard := by
   classical
-  simp only [← card_neighborFinset_eq_degree]
+  have hfinite : (G.neighborSet v).Finite := by
+    rw [← C.iSup_labelGraph, neighborSet_iSup]
+    exact Set.finite_iUnion fun k ↦ Set.toFinite ((C.labelGraph k).neighborSet v)
+  let := hfinite.fintype
+  simp only [ncard_neighborSet, ← card_neighborFinset_eq_degree]
   rw [← card_biUnion fun k _ l _ hkl ↦
     SimpleGraph.disjoint_neighborFinset_of_disjoint (C.labelGraph k) (C.labelGraph l) v
       (EdgeLabeling.pairwise_disjoint_labelGraph hkl)]
   congr 1
   simp only [neighborFinset_def, ← Set.toFinset_iUnion, ← SimpleGraph.neighborSet_iSup,
     C.iSup_labelGraph]
-
-/-- The degrees at a vertex of all colour graphs of a complete-graph edge labelling sum to one less
-than the number of vertices. -/
-theorem TopEdgeLabeling.sum_degree_labelGraph [Fintype V] [Fintype K]
-    (C : TopEdgeLabeling V K) (v : V) [∀ k, Fintype ((C.labelGraph k).neighborSet v)] :
-    ∑ k, (C.labelGraph k).degree v = Fintype.card V - 1 := by
-  classical
-  simp [complete_graph_degree]
 
 /-- Relabelling the edges along an injective map of labels does not change the graph of the edges
 of a given label. -/

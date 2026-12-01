@@ -40,11 +40,9 @@ gives a strict improvement when both smaller Ramsey numbers are even.
 
 * R. E. Greenwood and A. M. Gleason, *Combinatorial relations and chromatic graphs*, Canadian
   Journal of Mathematics 7 (1955), 1–7: Theorem 2 (two-colour recurrence), Corollary 1 (binomial
-  bound), Theorem 3 (parity refinement), and Theorem 6 (multicolour triangle case).
+  bound), and Theorem 3 (parity refinement).
 * S. P. Radziszowski, *Small Ramsey numbers*, Electronic Journal of Combinatorics, Dynamic Survey
   DS1, §6.1(a): the general multicolour recurrence, which is implicit in Greenwood–Gleason.
-* P. Erdős, *Some remarks on the theory of graphs*, Bulletin of the American Mathematical Society
-  53 (1947), 292–294: the contrasting probabilistic lower-bound method.
 -/
 
 public section
@@ -75,6 +73,24 @@ theorem ramseyNumber_add_card_le {K : Type*} [Fintype K] [DecidableEq K]
   dsimp only [n] at h hsum
   omega
 
+private theorem ramseyNumber_update_fin_two (s t : ℕ) :
+    (fun k : Fin 2 ↦
+      ramseyNumber (Function.update ![s + 2, t + 2] k (![s + 2, t + 2] k - 1))) =
+    ![ramseyNumber ![s + 1, t + 2], ramseyNumber ![s + 2, t + 1]] := by
+  apply funext
+  rw [Fin.forall_fin_two]
+  constructor
+  · simp only [Matrix.cons_val_zero]
+    congr 1
+    apply funext
+    rw [Fin.forall_fin_two]
+    simp
+  · simp only [Matrix.cons_val_one]
+    congr 1
+    apply funext
+    rw [Fin.forall_fin_two]
+    simp
+
 /-- The two-colour recurrence
 `R(s + 2, t + 2) ≤ R(s + 1, t + 2) + R(s + 2, t + 1)`. -/
 theorem ramseyNumber_fin_two_le_add (s t : ℕ) :
@@ -82,12 +98,8 @@ theorem ramseyNumber_fin_two_le_add (s t : ℕ) :
       ramseyNumber ![s + 1, t + 2] + ramseyNumber ![s + 2, t + 1] := by
   have h := ramseyNumber_add_card_le ![s + 2, t + 2]
     (Fin.forall_fin_two.2 ⟨by simp, by simp⟩)
-  have hlower (n : ℕ) : n + 2 - 1 = n + 1 := by omega
-  have hone : (1 : Fin 2) = (0 : Fin 1).succ := rfl
-  simp only [Fintype.card_fin, Fin.sum_univ_two, Matrix.vecCons, Fin.cons_zero, Fin.cons_succ,
-    hone, ← Fin.cons_update, Fin.update_cons_zero,
-    hlower] at h
-  simp only [Matrix.vecCons]
+  rw [ramseyNumber_update_fin_two] at h
+  simp only [Fintype.card_fin, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
   omega
 
 /-- The binomial upper bound `R(s + 1, t + 1) ≤ (s + t).choose s` for two colours. -/
@@ -130,7 +142,8 @@ theorem ramseyProp_one_add_sum_of_even_of_odd {K : Type*} [Fintype K] [Decidable
   have hlt (v : Fin (1 + ∑ k, (n k - 1))) (k : K) : (C.labelGraph k).degree v < n k := by
     rw [← not_le]
     intro hk
-    exact hC ((h k).exists_isNClique_of_le_degree C hk)
+    exact hC ((h k).exists_isNClique_of_le_encard_neighborSet C
+      (by simpa only [encard_neighborSet, ENat.natCast_le_natCast] using hk))
   have hle (v : Fin (1 + ∑ k, (n k - 1))) (k : K) :
       (C.labelGraph k).degree v ≤ n k - 1 := by
     have := hlt v k
@@ -169,14 +182,8 @@ theorem ramseyNumber_fin_two_lt_add_of_even_of_even (s t : ℕ)
   have hprop : RamseyProp ![s + 2, t + 2] (A + B - 1) := by
     rw [← horder]
     refine ramseyProp_one_add_sum_of_even_of_odd (n := ![A, B]) (k₀ := 0) ?_ hs hodd
-    have hlower (n : ℕ) : n + 2 - 1 = n + 1 := by omega
-    have hone : (1 : Fin 2) = (0 : Fin 1).succ := rfl
-    exact Fin.forall_fin_two.2
-      ⟨by simpa only [A, Matrix.vecCons, Fin.cons_zero, Fin.update_cons_zero,
-          hlower] using
-          ramseyProp_ramseyNumber ![s + 1, t + 2],
-        by simpa only [B, Matrix.vecCons, Fin.cons_succ, Fin.cons_zero, hone, ← Fin.cons_update,
-          Fin.update_cons_zero, hlower] using ramseyProp_ramseyNumber ![s + 2, t + 1]⟩
+    rw [show ![A, B] = _ from (ramseyNumber_update_fin_two s t).symm]
+    exact fun k ↦ ramseyProp_ramseyNumber _
   have hle := hprop.ramseyNumber_le
   dsimp only [A, B] at hle ⊢
   omega
