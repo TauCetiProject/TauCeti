@@ -183,11 +183,12 @@ with the coefficient inverse limit in the next degree. -/
 theorem cohomologyToLim_bijective_of_isMittagLeffler (n : ℕ)
     (h : (cohomologyTower X n).IsMittagLeffler) :
     Function.Bijective (cohomologyToLim X (n + 1)) := by
-  have := (cohomologyTower X n).subsingleton_limOne_of_isMittagLeffler h
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_,
-    cohomologyToLim_surjective X hX hπ (n + 1)⟩
-  obtain ⟨y, rfl⟩ := (exact_limOneToCohomology_cohomologyToLim X hX hπ n x).1 hx
-  rw [Subsingleton.elim y 0, _root_.map_zero]
+  have : Subsingleton ((cochainTower X).homology n).limOne :=
+    (ModuleTower.limOneEquivOfIso (cochainTowerHomologyIso X n)).toEquiv.subsingleton_congr.2
+      ((cohomologyTower X n).subsingleton_limOne_of_isMittagLeffler h)
+  exact (ModuleTower.limEquivOfIso (cochainTowerHomologyIso X (n + 1))).bijective.comp
+    (((cochainTower X).homologyToLim_bijective (cochainTower_shift_surjective X hX hπ) rfl).comp
+      (limitCohomologyEquiv X (n + 1)).bijective)
 
 include hX hπ in
 /-- If each preceding continuous cohomology group is finite, continuous cohomology commutes
@@ -269,14 +270,20 @@ def cohomologyLimitEquivOfFinite (n : ℕ)
   LinearEquiv.ofBijective (cohomologyToLim X (n + 1))
     (cohomologyToLim_bijective_of_finite X hX hπ n)
 
-/-- The finite-cohomology comparison sends a class to its coefficient projections. -/
+/-- The finite-cohomology equivalence has the projection of Tate's sequence as its
+underlying function. -/
 @[simp]
+theorem coe_cohomologyLimitEquivOfFinite (n : ℕ)
+    [∀ i, Finite (continuousCohomology n (X.obj i))] :
+    ⇑(cohomologyLimitEquivOfFinite X hX hπ n) = cohomologyToLim X (n + 1) := (rfl)
+
+/-- The finite-cohomology comparison sends a class to its coefficient projections. -/
 theorem cohomologyLimitEquivOfFinite_apply (n i : ℕ)
     [∀ i, Finite (continuousCohomology n (X.obj i))]
     (x : continuousCohomology (n + 1) (limit X)) :
     (cohomologyLimitEquivOfFinite X hX hπ n x).val i =
-      coeffMap (limit.π X (op i)) (n + 1) x :=
-  cohomologyToLim_apply X (n + 1) i x
+      coeffMap (limit.π X (op i)) (n + 1) x := by
+  rw [coe_cohomologyLimitEquivOfFinite, cohomologyToLim_apply]
 
 /-- The inverse finite-cohomology comparison recovers a class with the prescribed
 coefficient projections. -/
