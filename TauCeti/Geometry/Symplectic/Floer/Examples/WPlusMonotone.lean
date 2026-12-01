@@ -199,7 +199,8 @@ theorem area_single_sub_single [DecidableEq ι] (a : ι → ℝ) (i j : ι) :
   rw [map_sub, area_single, area_single, Int.cast_one, mul_one, mul_one]
 
 /-- **Equal areas make a product of two-spheres monotone**: if all the areas are equal, the area is
-a fixed multiple `κ` of the first Chern number, half the common area (`area_const_eq_mul_chern`). -/
+a fixed multiple `κ` of the first Chern number. For a common area `τ`, `area_const_eq_mul_chern`
+gives the multiple `τ / 2`. -/
 theorem exists_area_eq_mul_chern_of_forall_eq {a : ι → ℝ} (h : ∀ i j, a i = a j) :
     ∃ κ : ℝ, ∀ A, area a A = κ * chern A := by
   cases isEmpty_or_nonempty ι with
@@ -224,8 +225,7 @@ theorem ker_chern_le_ker_area_iff {a : ι → ℝ} :
     exact PeriodGroup.ker_le_ker_of_area_eq_mul_chern hκ
 
 /-- **A product of two-spheres is monotone exactly when its areas are equal**: the area is a
-fixed multiple `κ` of the first Chern number exactly when all the areas are equal, and then `κ` is
-half the common area (`area_const_eq_mul_chern`), positive when the areas are. -/
+fixed multiple `κ` of the first Chern number exactly when all the areas are equal. -/
 theorem exists_area_eq_mul_chern_iff {a : ι → ℝ} :
     (∃ κ : ℝ, ∀ A, area a A = κ * chern A) ↔ ∀ i j, a i = a j :=
   ⟨fun ⟨_, hκ⟩ ↦ ker_chern_le_ker_area_iff.1 (PeriodGroup.ker_le_ker_of_area_eq_mul_chern hκ),
