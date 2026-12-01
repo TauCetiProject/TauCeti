@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.AlgebraicTopology.Sphere.Zero
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -241,53 +242,6 @@ private theorem coe_bubbleAffineHomeomorph {n : ℕ} {t : ℝ} (ht : 0 < t)
     ⇑(bubbleAffineHomeomorph ht b) = fun x ↦ (2 / t) • (x - b) :=
   rfl
 
-/-- Pushing `U_{t,b} ^ pₙ dx` forward along `x ↦ (2 / t) • (x - b)` gives
-`(4 / (‖y‖² + 4)) ^ n dy`. -/
-private theorem map_smul_sub_withDensity_bubble_rpow_criticalExponent {n : ℕ} (hn : n ≠ 2)
-    {t : ℝ} (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n)) :
-    Measure.map (fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b))
-        (volume.withDensity fun x : EuclideanSpace ℝ (Fin n) ↦
-          ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
-      volume.withDensity fun y : EuclideanSpace ℝ (Fin n) ↦
-        ENNReal.ofReal ((4 / (‖y‖ ^ 2 + 4)) ^ n) := by
-  let c : ℝ := 2 / t
-  have hc : c ≠ 0 := by positivity
-  let A : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
-    ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)
-  have hAlin : (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) =
-      c • LinearMap.id :=
-    LinearMap.ext fun x ↦ by simp [A, c]
-  have hAsymm : ∀ z : EuclideanSpace ℝ (Fin n), A.symm z = c⁻¹ • z := fun z ↦
-    A.symm_apply_eq.mpr <| by simp [A, smul_smul, hc]
-  have hAfun : (fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) =
-      fun x ↦ (-(c • b)) + A x := by
-    funext x
-    simp [A, c, sub_eq_neg_add]
-  rw [hAfun, Measure.map_affine_withDensity volume A (-(c • b))]
-  refine withDensity_congr_ae (.of_forall fun y ↦ ?_)
-  dsimp only
-  have hdet : |(LinearMap.det (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)))⁻¹| =
-      (t / 2) ^ n := by
-    rw [hAlin, LinearMap.det_smul, LinearMap.det_id, mul_one, finrank_euclideanSpace_fin,
-      ← inv_pow, abs_pow, abs_of_pos (by positivity : 0 < c⁻¹)]
-    simp [c]
-  have hsub : A.symm (y - -(c • b)) - b = (t / 2) • y := by
-    rw [sub_neg_eq_add, hAsymm, smul_add, smul_smul, inv_mul_cancel₀ hc, one_smul,
-      add_sub_cancel_right]
-    simp [c]
-  have hb : bubble t b (A.symm (y - -(c • b))) ^ criticalExponent n =
-      (2 / t) ^ n * (4 / (‖y‖ ^ 2 + 4)) ^ n := by
-    have hpow := bubble_rpow_criticalExponent (E := EuclideanSpace ℝ (Fin n))
-      (by simpa using hn) ht b (A.symm (y - -(c • b)))
-    rw [finrank_euclideanSpace_fin, hsub, norm_smul, Real.norm_of_nonneg (by positivity)] at hpow
-    rw [hpow, ← mul_pow]
-    refine congrArg (fun z : ℝ ↦ z ^ n) ?_
-    field_simp
-    ring
-  rw [← ENNReal.ofReal_mul (abs_nonneg _), hdet, hb, ← mul_assoc, ← mul_pow]
-  have hmul : t / 2 * (2 / t) = 1 := by field_simp
-  rw [hmul, one_pow, one_mul]
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
   [LindelofSpace (sphere (0 : E) 1)]
@@ -302,11 +256,20 @@ theorem map_stereographic'_symm_smul_sub_withDensity_eq_restrict_riemannianVolum
         (volume.withDensity fun x : EuclideanSpace ℝ (Fin n) ↦
           ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
       (riemannianVolume (𝓡 n) (sphere (0 : E) 1)).restrict {v}ᶜ := by
-  rw [← Measure.map_map
-      ((stereographic' n v).symm.isOpenEmbedding (by simp)).measurableEmbedding.measurable
-      (f := fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) (by fun_prop),
-    map_smul_sub_withDensity_bubble_rpow_criticalExponent hn ht b,
-    map_stereographic'_symm_withDensity_eq_restrict_riemannianVolume v]
+  have hinj : Function.Injective ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) :=
+    (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.comp
+      (bubbleAffineHomeomorph ht b).injective
+  have hmap :=
+    (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.map_withDensity_riemannianJacobian_of_injOn
+      (I := 𝓡 n) (M := sphere (0 : E) 1) rfl MeasurableSet.univ hinj.injOn
+      fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub (k := 1) v t b).mdifferentiable
+        one_ne_zero x
+  rw [Measure.restrict_univ, OrthonormalBasis.addHaar_eq_volume,
+    funext (riemannianJacobian_stereographic'_symm_smul_sub hn v ht b),
+    image_univ, range_comp, ← coe_bubbleAffineHomeomorph ht b,
+    (bubbleAffineHomeomorph ht b).surjective.range_eq, image_univ, range_stereographic'_symm]
+    at hmap
+  exact hmap
 
 /-- **Rescaled stereographic pushforward onto the round sphere.** In positive dimension `n ≠ 2`,
 for `t > 0`, `x ↦ σ⁻¹((2 / t) (x - b))` pushes Lebesgue measure weighted by `U_{t,b} ^ pₙ` forward
@@ -317,11 +280,10 @@ theorem map_stereographic'_symm_smul_sub_withDensity_eq_riemannianVolume (hn₀ 
         (volume.withDensity fun x : EuclideanSpace ℝ (Fin n) ↦
           ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
       riemannianVolume (𝓡 n) (sphere (0 : E) 1) := by
-  rw [← Measure.map_map
-      ((stereographic' n v).symm.isOpenEmbedding (by simp)).measurableEmbedding.measurable
-      (f := fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) (by fun_prop),
-    map_smul_sub_withDensity_bubble_rpow_criticalExponent hn ht b,
-    map_stereographic'_symm_withDensity_eq_riemannianVolume hn₀ v]
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn₀)
+  rw [map_stereographic'_symm_smul_sub_withDensity_eq_restrict_riemannianVolume hn v ht b,
+    restrict_compl_singleton v]
 
 private theorem measurableEmbedding_stereographic'_symm_smul_sub {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
