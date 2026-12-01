@@ -105,11 +105,8 @@ theorem transpose_kroneckerPi {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix 
 theorem conjTranspose_kroneckerPi {R : Type*} [CommMonoid R] [StarMul R]
     (A : ∀ s : S, Matrix (a s) (b s) R) :
     (kroneckerPi A)ᴴ = kroneckerPi fun s : S ↦ (A s)ᴴ := by
-  have h₁ : (kroneckerPi A)ᴴ = (kroneckerPi A)ᵀ.map (starMulAut (R := R)) := by
-    ext β α; simp [Matrix.conjTranspose_apply]
-  have h₂ : (fun s : S ↦ (A s)ᴴ) = fun s : S ↦ (A s)ᵀ.map (starMulAut (R := R)) :=
-    funext fun s ↦ by ext i j; simp [Matrix.conjTranspose_apply]
-  rw [h₁, h₂, transpose_kroneckerPi, map_kroneckerPi]
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.conjTranspose_apply, star_prod]
 
 /-- Reindexing the rows and columns of `kroneckerPi A` along `Equiv.piCongrRight` is the
 Kronecker product of the reindexed factor matrices. -/
