@@ -60,6 +60,13 @@ theorem altBlock_apply (L : ℕ) (k : Fin 1 → ℤ) :
       if 0 ≤ k 0 ∧ k 0 < L then (fun _ ↦ (-1 : ℝ) ^ (k 0).toNat : Fin 1 → ℝ) else 0 := by
   rw [altBlock, Finsupp.onFinset_apply]
 
+/-- Inside the block, at the point `j < L`, the alternating block is `(-1)^j`. -/
+@[simp] theorem altBlock_const_of_lt {L j : ℕ} (hj : j < L) :
+    altBlock L (Function.const (Fin 1) (j : ℤ)) = fun _ ↦ (-1 : ℝ) ^ j := by
+  have hjL : (j : ℤ) < L := by exact_mod_cast hj
+  rw [altBlock_apply, ite_eq_left ⟨Int.natCast_nonneg j, hjL⟩]
+  simp only [Function.const_apply, Int.toNat_natCast]
+
 /-- The alternating block of length `L` is supported in `{0, …, L - 1}`. -/
 theorem support_altBlock_subset (L : ℕ) :
     (altBlock L).support ⊆ (Finset.range L).map latticePt := by
@@ -72,10 +79,8 @@ theorem gridNormSq_altBlock (h : ℝ) (L : ℕ) : gridNormSq h (altBlock L) = h 
   have h1 (j : ℕ) (hj : j ∈ Finset.range L) :
       altBlock L (Function.const (Fin 1) (j : ℤ)) ⬝ᵥ altBlock L (Function.const (Fin 1) (j : ℤ)) =
         1 := by
-    have hjL : (j : ℤ) < L := by exact_mod_cast Finset.mem_range.1 hj
-    rw [altBlock_apply, ite_eq_left (by exact ⟨Int.natCast_nonneg j, hjL⟩)]
-    simp only [Function.const_apply, Int.toNat_natCast, dotProduct, Finset.univ_unique,
-      Finset.sum_singleton]
+    rw [altBlock_const_of_lt (Finset.mem_range.1 hj)]
+    simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
     exact neg_one_pow_mul_self j
   simp only [latticePt_apply]
   rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
@@ -89,11 +94,7 @@ theorem fwdQuot_altBlock_apply (h : ℝ) {L j : ℕ} (hj : j + 1 < L) :
       Function.const (Fin 1) ((j + 1 : ℕ) : ℤ) := by
     funext i
     simp
-  have hj' : (j : ℤ) < L := by omega
-  have hj'' : ((j + 1 : ℕ) : ℤ) < L := by exact_mod_cast hj
-  rw [fwdQuot_apply, hadd, altBlock_apply, altBlock_apply]
-  simp only [Function.const_apply, Nat.cast_nonneg, hj', hj'', and_self, ite_true,
-    Int.toNat_natCast]
+  rw [fwdQuot_apply, hadd, altBlock_const_of_lt hj, altBlock_const_of_lt (by omega)]
   funext c
   simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, pow_succ]
   ring
