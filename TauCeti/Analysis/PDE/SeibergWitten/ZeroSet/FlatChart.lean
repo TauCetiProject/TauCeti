@@ -63,11 +63,13 @@ By the maximal disjoint half-ball argument a set `Z` of points where `|α|² ≤
 the equations hold, is then covered by `N(σ) ≤ 4 E_r(Z_{σ/2}) / (c σ²)` balls of radius `σ`
 centred in `Z`, for `r ≥ (2 c₀ / σ)²`
 (`TauCeti.SeibergWitten.exists_forall_coveringNumber_le_of_add_hodgeStar_eq`). With `s₀ = 0` this
-covers the zeros of `α`, and with `s₀ = 1 / 2` the support `{|α|² ≤ 1 / 2}` of the cutoff current
-(`TauCeti.SeibergWitten.tsupport_cutoffCurrent_subset`). The constants `c₀`, `c` and `ρ₀` depend
-only on `K`, `C`, `H`, `s₀`, the radius `R` of the balls on which the equations hold, and the volume
-of the unit ball; they depend neither on `r` nor on the solution. The factor `1 + C r^(-1/2)` is
-absorbed into the constants, since it is integrated only over the range `σ ≥ c₀ r^(-1/2)`
+covers the zeros of `α`. With `s₀ = c` for a threshold `0 ≤ c < 1` it covers the set
+`{|α|² ≤ c}`, which contains the support of a cutoff current built with a cutoff `χ` equal to `1`
+on `(c, ∞)` (`TauCeti.SeibergWitten.tsupport_cutoffCurrent_subset`). The constants `c₀`, `c` and
+`ρ₀` depend only on `K`, `C`, `H`, `s₀`, the radius `R` of the balls on which the equations hold,
+and the volume of the unit ball; they depend neither on `r` nor on the solution. The factor
+`1 + C r^(-1/2)` is absorbed into the constants, since it is integrated only over the range
+`σ ≥ c₀ r^(-1/2)`
 (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le`).
 
 The curvature geometry of the manifold, which turns the factor `1` in front of `E_r'(σ)` into
@@ -275,8 +277,8 @@ threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0` with the followin
 with `8 K ≤ (1 - s₀) r`, and let the fields `F`, `φ`, `β`, `α`, `b`, `η` satisfy the hypotheses of
 `TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq` on a
 set `U`. Let `Z` be a set of points with `|α|² ≤ s₀`, such as zeros of `α` (`s₀ = 0`) or points of
-the support `{|α|² ≤ 1 / 2}` of the cutoff current (`s₀ = 1 / 2`), with `ball x R ⊆ U` for every
-`x ∈ Z`. Then for every
+a set `{|α|² ≤ c}`, `0 ≤ c < 1`, containing the support of a cutoff current whose cutoff `χ` equals
+`1` on `(c, ∞)` (`s₀ = c`), with `ball x R ⊆ U` for every `x ∈ Z`. Then for every
 `σ > 0` with `σ ≤ 2 ρ₀`, as soon as `r ≥ (2 c₀ / σ)²`, the set `Z` is covered by at most
 `4 ν(Z_{σ/2}) / (c σ²)` closed balls of radius `σ` centred in `Z`, where `ν = δ dμ` is the defect
 energy, `δ = (r / 4) |1 - |φ|² - |β|²|`, and `Z_{σ/2}` is the closed `σ / 2`-thickening of `Z`. -/

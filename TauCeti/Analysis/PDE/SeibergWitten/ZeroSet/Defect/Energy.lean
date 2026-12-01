@@ -31,9 +31,10 @@ Since `w₊ ≤ 1`, the last bound gives `|∇_a α| = O(√r)`. By the gauge-in
 and the mean value inequality, `|α|²` therefore grows at most linearly, at rate `O(√r)`
 (`TauCeti.SeibergWitten.norm_sq_le_norm_sq_add_mul_dist`). Fix a threshold `s₀ < 1` and a centre
 `x₀` with `|α(x₀)|² ≤ s₀`: a zero of `α` (`s₀ = 0`), a point where `|α| ≤ 1 / 2` as in Taubes's
-monotonicity argument (`s₀ = 1 / 4`), or a point of the support `{|α|² ≤ 1 / 2}` of the cutoff
-current (`s₀ = 1 / 2`). On the ball of radius `ρ = c₀ / √r` about `x₀`, with
-`256 C c₀² ≤ (1 - s₀)²`, the growth bound keeps `|α|² ≤ s₀ + (1 - s₀) / 4`, while
+monotonicity argument (`s₀ = 1 / 4`), or a point of a set `{|α|² ≤ c}`, `0 ≤ c < 1`, containing
+the support of a cutoff current whose cutoff `χ` equals `1` on `(c, ∞)` (`s₀ = c`,
+`TauCeti.SeibergWitten.tsupport_cutoffCurrent_subset`). On the ball of radius `ρ = c₀ / √r` about
+`x₀`, with `256 C c₀² ≤ (1 - s₀)²`, the growth bound keeps `|α|² ≤ s₀ + (1 - s₀) / 4`, while
 `|β|² ≤ (1 - s₀) / 4` once `8 C ≤ (1 - s₀) r`, so the defect density is at least `(1 - s₀) / 2`
 there (`TauCeti.SeibergWitten.one_sub_div_two_le_one_sub_norm_sq_sub_norm_sq_of_norm_sq_le`).
 Hence
@@ -347,12 +348,12 @@ theorem ofReal_div_le_withDensity_closedBall_of_norm_sq_le {G : Type*} [NormedAd
 an additive Haar measure on a space of dimension four, and fix constants `K, C, C₁, K' ≥ 0`, a
 radius `R > 0` and a threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0` with the following
 property. Let `r ≥ 1` with `8 K ≤ (1 - s₀) r`, and let `x₀` be a point with `|α(x₀)|² ≤ s₀`, such
-as a zero of `α` (`s₀ = 0`) or a point of the support `{|α|² ≤ 1 / 2}` of the cutoff current
-(`s₀ = 1 / 2`). Suppose that on the ball `ball x₀ R` the fields `φ` and `β` are continuous, `α` is
-differentiable with `|α| = |φ|`, and Taubes's coarse bounds `|φ|² + |β|² ≤ 1 + K / r`,
-`|β|² ≤ (K / r) w₊ + K / r²` and `|∇_a α|² ≤ K r w₊ + K` hold, where `w₊ = max (1 - |φ|²) 0`. If
-the defect energy `ν = δ dμ`, `δ = (r / 4) |1 - |φ|² - |β|²|`, satisfies Taubes's monotonicity
-inequality
+as a zero of `α` (`s₀ = 0`) or a point of a set `{|α|² ≤ c}`, `0 ≤ c < 1`, containing the
+support of a cutoff current whose cutoff `χ` equals `1` on `(c, ∞)` (`s₀ = c`). Suppose that on
+the ball `ball x₀ R` the fields `φ` and `β` are continuous, `α` is differentiable with
+`|α| = |φ|`, and Taubes's coarse bounds `|φ|² + |β|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²` and
+`|∇_a α|² ≤ K r w₊ + K` hold, where `w₊ = max (1 - |φ|²) 0`. If the defect energy `ν = δ dμ`,
+`δ = (r / 4) |1 - |φ|² - |β|²|`, satisfies Taubes's monotonicity inequality
 
 `ν(B_σ) ≤ (σ / 2) (1 + C σ) (1 + C₁ / √r) d/dσ ν(B_σ) + K' σ⁴`
 
