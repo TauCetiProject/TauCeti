@@ -412,13 +412,20 @@ theorem W1p.setAverage_norm_sub_setAverage_le_of_convex
         ring
 
 /-- **The Poincaré–Wirtinger inequality for functions of mean zero.** On a bounded convex open set
-`Ω` of positive measure, an element of `W^{1,p}(Ω)` with vanishing integral over `Ω` has norm at
+`Ω`, an element of `W^{1,p}(Ω)` with vanishing integral over `Ω` has norm at
 most a constant times the `Lᵖ` norm of its weak gradient. -/
 theorem W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex
     [IsFiniteMeasure (mu.restrict (Omega : Set E))] (hconv : Convex ℝ (Omega : Set E))
-    (hb : Bornology.IsBounded (Omega : Set E)) (h0 : mu Omega ≠ 0) :
+    (hb : Bornology.IsBounded (Omega : Set E)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ v : W1p mu Omega p, W1p.integralL v = 0 →
       ‖v‖ ≤ C * ‖W1p.gradient v‖ := by
+  rcases eq_or_ne (mu Omega) 0 with h0 | h0
+  · -- On a null set every class in `Lᵖ(Ω)` vanishes, so every element has norm zero.
+    have hfalse : ∀ᵐ _ ∂mu.restrict (Omega : Set E), False := ae_iff.2 (by simp [h0])
+    refine ⟨0, le_rfl, fun v _ ↦ ?_⟩
+    have h₁ : W1p.value v = 0 := Lp.ext (hfalse.mono fun _ h ↦ h.elim)
+    have h₂ : W1p.gradient v = 0 := Lp.ext (hfalse.mono fun _ h ↦ h.elim)
+    simpa [h₁, h₂] using W1p.norm_le_norm_value_add_norm_gradient v
   set C : ℝ := mu.real (ball 0 1) * diam (Omega : Set E) ^ (finrank ℝ E + 1) / mu.real Omega
   have hC : 0 ≤ C := by positivity
   refine ⟨C + 1, by positivity, fun v hv ↦ ?_⟩
@@ -453,7 +460,7 @@ theorem W1p.isClosed_range_gradientL_of_convex (hconv : Convex ℝ (Omega : Set 
       ← mul_assoc, mul_inv_cancel₀ hR, one_mul, sub_self]
   -- The Poincaré–Wirtinger inequality for functions of mean zero.
   obtain ⟨C, hC, hbound⟩ :=
-    W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex (p := p) hconv hb h0
+    W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex (mu := mu) (p := p) hconv hb
   -- On the closed set of mean-zero functions the gradient map is antilipschitz by `hbound`,
   -- so its range is closed, and subtracting the mean shows that this range is the whole range.
   set S : Set (W1p mu Omega p) := {v | W1p.integralL v = 0}

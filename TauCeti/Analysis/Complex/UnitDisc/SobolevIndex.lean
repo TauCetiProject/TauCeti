@@ -166,8 +166,7 @@ private theorem exists_norm_sobolevConjWirtingerDerivL_le_of_meanZero :
     ∃ K : ℝ≥0, ∀ w : X, W1p.integralL w.1 = 0 →
       ‖w‖ ≤ K * ‖sobolevConjWirtingerDerivL w‖ := by
   obtain ⟨C, hC, hp⟩ := W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex
-    (p := 2) (convex_unitBallOpens ℂ) (isBounded_unitBallOpens ℂ)
-    (measure_unitBallOpens_ne_zero ℂ volume)
+    (mu := volume) (p := 2) (convex_unitBallOpens ℂ) (isBounded_unitBallOpens ℂ)
   let K : ℝ≥0 := ⟨2 * max C 2, by positivity⟩
   have hK : (K : ℝ) = 2 * max C 2 := rfl
   refine ⟨K, fun w hmean ↦ ?_⟩
