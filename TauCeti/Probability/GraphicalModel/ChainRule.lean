@@ -67,18 +67,8 @@ private theorem CondIndep.mono_right_of_disjoint (h : CondIndep p A C S) (hBC : 
     fun y hy => dependsOn_margin (hagree y hy)
   have hout : ∀ v ∈ C, v ∉ B → v ∉ A ∧ v ∉ S := fun v hC hB => by
     simpa using disjoint_left.1 hdisj (mem_sdiff.2 ⟨hC, hB⟩)
-  have hABS : (A ∪ C ∪ S) \ (C \ B) = A ∪ B ∪ S := by
-    ext v
-    have := hout v
-    have := @hBC v
-    simp only [mem_sdiff, mem_union]
-    tauto
-  have hBS : (C ∪ S) \ (C \ B) = B ∪ S := by
-    ext v
-    have := hout v
-    have := @hBC v
-    simp only [mem_sdiff, mem_union]
-    tauto
+  obtain ⟨hABS, hBS⟩ : (A ∪ C ∪ S) \ (C \ B) = A ∪ B ∪ S ∧ (C ∪ S) \ (C \ B) = B ∪ S := by
+    constructor <;> ext v <;> grind [hout v, @hBC v]
   calc margin p S x * margin p (A ∪ B ∪ S) x
       = margin p S x * ∑ y ∈ F, margin p (A ∪ C ∪ S) y := by
         rw [sum_margin_eq_margin_sdiff
@@ -111,7 +101,7 @@ theorem CondIndep.mono_right (h : CondIndep p A C S) (hBC : B ⊆ C) : CondIndep
       h.mono_right_of_disjoint inter_subset_left (by simpa using hdisj ∅)
     rcases eq_or_ne (margin p (A ∪ S) x) 0 with h0 | h0
     · have : margin p (A ∪ B ∪ S) x = 0 :=
-        nonpos_iff_eq_zero.1 (h0 ▸ margin_anti (union_subset_union_left subset_union_left))
+        margin_eq_zero_of_subset (union_subset_union_left subset_union_left) h0
       rw [h0, this, mul_zero, zero_mul]
     · -- Given the variables in `S`, those in `F` almost surely take their values at `x`.
       have e₂ := condIndep_iff.1 h₂ x
@@ -121,13 +111,8 @@ theorem CondIndep.mono_right (h : CondIndep p A C S) (hBC : B ⊆ C) : CondIndep
           (fun v hv => hy v (mem_union_right B hv)) hp
       have s₁ : A ∪ (B ∪ F) ∪ S = A ∪ B ∪ S := by
         ext v
-        have := @hF v
-        simp only [mem_union] at this ⊢
-        tauto
-      have s₂ : B ∪ F ∪ S = F ∪ (B ∪ S) := by
-        ext v
-        simp only [mem_union]
-        tauto
+        grind [@hF v]
+      have s₂ : B ∪ F ∪ S = F ∪ (B ∪ S) := by ac_rfl
       have e₁ := condIndep_iff.1 h₁ x
       rwa [s₁, s₂, hFBS] at e₁
 
@@ -142,9 +127,9 @@ theorem condIndep_union_iff :
     CondIndep p A (B ∪ D) S ↔ CondIndep p A B S ∧ CondIndep p A D (S ∪ B) := by
   -- The sets of variables in the three identities, in a common form.
   have e₁ : S ∪ B = B ∪ S := union_comm S B
-  have e₂ : A ∪ D ∪ (S ∪ B) = A ∪ (B ∪ D) ∪ S := by ext; simp only [mem_union]; tauto
-  have e₃ : A ∪ (S ∪ B) = A ∪ B ∪ S := by ext; simp only [mem_union]; tauto
-  have e₄ : D ∪ (S ∪ B) = B ∪ D ∪ S := by ext; simp only [mem_union]; tauto
+  have e₂ : A ∪ D ∪ (S ∪ B) = A ∪ (B ∪ D) ∪ S := by ac_rfl
+  have e₃ : A ∪ (S ∪ B) = A ∪ B ∪ S := by ac_rfl
+  have e₄ : D ∪ (S ∪ B) = B ∪ D ∪ S := by ac_rfl
   have hBS : B ∪ S ⊆ A ∪ (B ∪ D) ∪ S := by
     intro v
     simp only [mem_union]
@@ -156,10 +141,8 @@ theorem condIndep_union_iff :
     have h₂ := condIndep_iff.1 (h.mono_right subset_union_left) x
     rw [e₂, e₃, e₄, e₁]
     rcases eq_or_ne (margin p S x) 0 with h0 | h0
-    · have hBS : margin p (B ∪ S) x = 0 :=
-        nonpos_iff_eq_zero.1 (h0 ▸ margin_anti subset_union_right)
-      have hABS' : margin p (A ∪ B ∪ S) x = 0 :=
-        nonpos_iff_eq_zero.1 (h0 ▸ margin_anti subset_union_right)
+    · have hBS : margin p (B ∪ S) x = 0 := margin_eq_zero_of_subset subset_union_right h0
+      have hABS' : margin p (A ∪ B ∪ S) x = 0 := margin_eq_zero_of_subset subset_union_right h0
       rw [hBS, hABS', zero_mul, zero_mul]
     · refine mul_left_cancel₀ h0 ?_
       calc margin p S x * (margin p (B ∪ S) x * margin p (A ∪ (B ∪ D) ∪ S) x)
@@ -173,10 +156,9 @@ theorem condIndep_union_iff :
     have h₂ := condIndep_iff.1 hD x
     rw [e₂, e₃, e₄, e₁] at h₂
     rcases eq_or_ne (margin p (B ∪ S) x) 0 with h0 | h0
-    · have hABDS : margin p (A ∪ (B ∪ D) ∪ S) x = 0 :=
-        nonpos_iff_eq_zero.1 (h0 ▸ margin_anti hBS)
+    · have hABDS : margin p (A ∪ (B ∪ D) ∪ S) x = 0 := margin_eq_zero_of_subset hBS h0
       have hBDS : margin p (B ∪ D ∪ S) x = 0 :=
-        nonpos_iff_eq_zero.1 (h0 ▸ margin_anti (union_subset_union_left subset_union_left))
+        margin_eq_zero_of_subset (union_subset_union_left subset_union_left) h0
       rw [hABDS, hBDS, mul_zero, mul_zero]
     · refine mul_left_cancel₀ h0 ?_
       calc margin p (B ∪ S) x * (margin p S x * margin p (A ∪ (B ∪ D) ∪ S) x)

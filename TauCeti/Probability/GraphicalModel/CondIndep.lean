@@ -36,6 +36,8 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
   variable is the total mass, and the margin on all variables is the law itself.
 * `TauCeti.GraphicalModel.margin_anti`: the margin does not increase when the set of variables
   grows.
+* `TauCeti.GraphicalModel.margin_eq_zero_of_subset`: a margin that vanishes on `A` vanishes on
+  every larger set of variables.
 * `TauCeti.GraphicalModel.margin_union_eq_iff`: adding `A` to `T` does not change the margin at
   `x` exactly when, given the variables in `T`, those in `A` almost surely take their values at
   `x`.
@@ -101,6 +103,10 @@ theorem dependsOn_margin : DependsOn (margin p A) (A : Set V) := fun x x' h => b
 /-- The margin does not increase when the set of variables grows. -/
 theorem margin_anti (h : A ⊆ B) : margin p B x ≤ margin p A x :=
   sum_le_sum_of_subset (monotone_filter_right _ fun _ _ hy v hv => hy v (h hv))
+
+/-- A margin that vanishes on `A` vanishes on every larger set of variables. -/
+theorem margin_eq_zero_of_subset (h : A ⊆ B) (h0 : margin p A x = 0) : margin p B x = 0 :=
+  nonpos_iff_eq_zero.1 ((margin_anti h).trans_eq h0)
 
 /-- The law at `x` is at most each of its margins at `x`. -/
 theorem le_margin : p x ≤ margin p A x :=
