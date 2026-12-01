@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.FlatTrace
 public import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 
 /-!
 # Pullback of the flat trace under a change of source coordinates
@@ -39,23 +39,6 @@ namespace TauCeti
 
 local notation "Plane" => WithLp 2 (ℝ × ℝ)
 
-/-- On an open interval, a nowhere zero derivative gives differentiability and injectivity. -/
-private theorem differentiableOn_injOn_Ioo_of_deriv_ne_zero {g : ℝ → ℝ} {a b : ℝ}
-    (hderiv : ∀ t ∈ Ioo a b, deriv g t ≠ 0) :
-    DifferentiableOn ℝ g (Ioo a b) ∧ InjOn g (Ioo a b) := by
-  have hg : DifferentiableOn ℝ g (Ioo a b) := fun t ht =>
-    (differentiableAt_of_deriv_ne_zero (hderiv t ht)).differentiableWithinAt
-  have hne {x y : ℝ} (hx : x ∈ Ioo a b) (hy : y ∈ Ioo a b) (hxy : x < y) : g x ≠ g y := by
-    intro heq
-    have hsub : Icc x y ⊆ Ioo a b := fun _ hz => ⟨hx.1.trans_le hz.1, hz.2.trans_lt hy.2⟩
-    obtain ⟨t, ht, ht0⟩ := exists_deriv_eq_zero hxy (hg.continuousOn.mono hsub) heq
-    exact hderiv t (hsub ⟨ht.1.le, ht.2.le⟩) ht0
-  refine ⟨hg, fun x hx y hy hxy => ?_⟩
-  rcases lt_trichotomy x y with h | h | h
-  · exact (hne hx hy h hxy).elim
-  · exact h
-  · exact (hne hy hx h hxy.symm).elim
-
 /-- Suppose `Φ (0,t) = (0,g t)` and `g t ∈ [-r,r]` for `-ρ < t < ρ`. If the absolute derivative
 of `g` on this interval is bounded below by `c > 0`, the pushforward along `Φ` of the radius-`ρ`
 flat-segment measure is at most `c⁻¹` times the radius-`r` flat-segment measure. -/
@@ -67,8 +50,10 @@ theorem map_euclideanHausdorffMeasure_restrict_halfDiscFlatSegment_le_smul_of_le
       WithLp.toLp 2 ((0 : ℝ), g t)) :
     ((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ)).map Φ ≤
       (ENNReal.ofReal c)⁻¹ • (μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r) := by
-  obtain ⟨hg, hinj⟩ := differentiableOn_injOn_Ioo_of_deriv_ne_zero fun t ht =>
-    abs_pos.mp (hc.trans_le (hderiv t ht))
+  have hne : ∀ t ∈ Ioo (-ρ) ρ, deriv g t ≠ 0 := fun t ht => abs_pos.mp (hc.trans_le (hderiv t ht))
+  have hg : DifferentiableOn ℝ g (Ioo (-ρ) ρ) := fun t ht =>
+    (differentiableAt_of_deriv_ne_zero (hne t ht)).differentiableWithinAt
+  have hinj : InjOn g (Ioo (-ρ) ρ) := ordConnected_Ioo.injOn_of_deriv_ne_zero hne
   set ι : ℝ → Plane := fun t => WithLp.toLp 2 ((0 : ℝ), t) with hι_def
   have hι : MeasurableEmbedding ι :=
     (WithLp.isometry_toLp_prodMk_left 2 (β := ℝ) (0 : ℝ)).isClosedEmbedding.measurableEmbedding
