@@ -1,0 +1,266 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Matrix.PosDef
+public import TauCeti.Algebra.Module.ZLattice.Covolume
+public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
+
+/-!
+# The Euclidean space of a form and its integral lattice
+
+A positive definite form `A` of rank `n` turns `ℝⁿ` into a Euclidean space in which the integer
+vectors form a lattice whose Gram matrix in the standard basis is `A`. This is the metric model
+of `A` used for its geometric invariants: the norm `‖x‖² = xᵀAx`, the lattice `ℤⁿ`, its covolume
+`√(det A)`, and the comparison of these data across a similarity class. The inner product is
+Mathlib's `Matrix.toInnerProductSpace` of the positive definite matrix `A`, placed on the type
+synonym `FormSpace A` so that different forms give different metrics on the same coordinates.
+
+## Main definitions
+
+* `TauCeti.PosDefForm.FormSpace A`: the coordinate space `ℝⁿ` with `⟪x, y⟫ = xᵀAy`.
+* `TauCeti.PosDefForm.FormSpace.toCoords A`: the coordinates of a point of `FormSpace A`.
+* `TauCeti.PosDefForm.stdBasis A`: the standard basis of `FormSpace A`, with Gram matrix `A`.
+* `TauCeti.PosDefForm.stdLattice A`: the lattice `ℤⁿ ⊆ FormSpace A`, a `ZLattice`.
+* `TauCeti.PosDefForm.stdLatticeEquiv A`: the identification of `ℤⁿ` with `stdLattice A`.
+* `TauCeti.PosDefForm.actGLIsometry A U`: for `U ∈ GL_n(ℤ)`, the linear isometry `x ↦ Ux` from
+  `FormSpace (UᵀAU)` onto `FormSpace A`, carrying `ℤⁿ` onto `ℤⁿ`.
+* `TauCeti.PosDefForm.smulPosEquiv A c hc`: the identity on coordinates from `FormSpace A` to
+  `FormSpace (c • A)`, a homothety of ratio `√c` carrying `ℤⁿ` onto `ℤⁿ`.
+
+## Main results
+
+* `TauCeti.PosDefForm.FormSpace.norm_sq_eq_eval`: `‖x‖² = xᵀAx`.
+* `TauCeti.PosDefForm.gram_stdBasis`: the Gram matrix of the standard basis is `A`.
+* `TauCeti.PosDefForm.covolume_stdLattice`: the covolume of `ℤⁿ` in `FormSpace A`, for the volume
+  of its inner product, is `√(det A)`; this is `ZLattice.covolume_span_sq_eq_det_gram` applied
+  to the standard basis.
+
+## References
+
+* J. Martinet, *Perfect Lattices in Euclidean Spaces*, Grundlehren 327, Springer, 2003, §1.1.
+* J. H. Conway, N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, 3rd ed., Springer, 1999,
+  Ch. 1 §1.
+-/
+
+public section
+
+open Matrix Module Submodule
+open scoped InnerProductSpace
+
+namespace TauCeti
+
+namespace PosDefForm
+
+variable {n : ℕ}
+
+/-- The coordinate space `ℝⁿ` with the inner product `⟪x, y⟫ = xᵀAy` of the form `A`. -/
+@[expose] def FormSpace (_A : PosDefForm n) : Type := Fin n → ℝ
+
+namespace FormSpace
+
+variable (A : PosDefForm n)
+
+/-- The norm `‖x‖ = √(xᵀAx)` of `FormSpace A`, induced by the positive definite matrix `A`. -/
+noncomputable instance : NormedAddCommGroup (FormSpace A) := A.val.toNormedAddCommGroup A.prop
+
+/-- The inner product `⟪x, y⟫ = xᵀAy` of `FormSpace A`. -/
+noncomputable instance : InnerProductSpace ℝ (FormSpace A) :=
+  A.val.toInnerProductSpace A.prop.posSemidef
+
+instance : FiniteDimensional ℝ (FormSpace A) := inferInstanceAs (FiniteDimensional ℝ (Fin n → ℝ))
+
+/-- The Borel σ-algebra of `FormSpace A`; with it, `FormSpace A` carries the volume of its inner
+product. -/
+noncomputable instance : MeasurableSpace (FormSpace A) := borel _
+
+instance : BorelSpace (FormSpace A) := ⟨rfl⟩
+
+/-- The coordinates of a point of `FormSpace A`, a linear equivalence with `ℝⁿ`. -/
+noncomputable def toCoords : FormSpace A ≃ₗ[ℝ] (Fin n → ℝ) := LinearEquiv.refl ℝ (Fin n → ℝ)
+
+/-- The inner product of `FormSpace A` is the pairing `xᵀAy` of the coordinates. -/
+theorem inner_eq_pairing (x y : FormSpace A) :
+    ⟪x, y⟫_ℝ = A.pairing (toCoords A x) (toCoords A y) := by
+  rw [pairing_apply, dotProduct_comm]
+  -- `Matrix.toInnerProductSpace` defines the inner product as `(A *ᵥ y) ⬝ᵥ star x`, and
+  -- `toCoords` is the identity of the type synonym.
+  rfl
+
+/-- The squared norm of `FormSpace A` is the value `xᵀAx` of the form at the coordinates. -/
+theorem norm_sq_eq_eval (x : FormSpace A) : ‖x‖ ^ 2 = A.eval (toCoords A x) := by
+  rw [← real_inner_self_eq_norm_sq, inner_eq_pairing, pairing_self]
+
+end FormSpace
+
+open FormSpace
+
+variable (A : PosDefForm n)
+
+/-- The standard basis of `FormSpace A`; it is orthonormal only when `A = 1`. -/
+noncomputable def stdBasis : Basis (Fin n) ℝ (FormSpace A) :=
+  (Pi.basisFun ℝ (Fin n)).map (toCoords A).symm
+
+@[simp]
+theorem toCoords_stdBasis (i : Fin n) : toCoords A (stdBasis A i) = Pi.single i 1 := by
+  simp [stdBasis]
+
+@[simp]
+theorem stdBasis_repr_apply (x : FormSpace A) (i : Fin n) :
+    (stdBasis A).repr x i = toCoords A x i := by
+  simp [stdBasis]
+
+@[simp]
+theorem inner_stdBasis (i j : Fin n) : ⟪stdBasis A i, stdBasis A j⟫_ℝ = A.val i j := by
+  simp [inner_eq_pairing, pairing_apply]
+
+/-- The Gram matrix of the standard basis of `FormSpace A` is `A`. -/
+@[simp]
+theorem gram_stdBasis : Matrix.gram ℝ (stdBasis A) = A.val := by
+  ext i j
+  simp [Matrix.gram_apply, inner_stdBasis]
+
+/-- The integral lattice `ℤⁿ` in `FormSpace A`: the `ℤ`-span of the standard basis. -/
+noncomputable def stdLattice : Submodule ℤ (FormSpace A) :=
+  span ℤ (Set.range (stdBasis A))
+
+/-- `stdLattice A` is the `ℤ`-span of the standard basis, so Mathlib's `ZSpan` theory applies. -/
+theorem stdLattice_eq_span : stdLattice A = span ℤ (Set.range (stdBasis A)) :=
+  (rfl)
+
+/-- A point of `FormSpace A` lies in `stdLattice A` exactly when its coordinates are integers. -/
+theorem mem_stdLattice_iff {x : FormSpace A} :
+    x ∈ stdLattice A ↔ ∃ v : Fin n → ℤ, toCoords A x = fun i ↦ (v i : ℝ) := by
+  rw [stdLattice_eq_span, (stdBasis A).mem_span_iff_repr_mem ℤ]
+  simp only [stdBasis_repr_apply, Set.mem_range, algebraMap_int_eq, eq_intCast]
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv⟩ i ↦ ⟨v i, by rw [hv]⟩⟩
+  choose v hv using h
+  exact ⟨v, funext fun i ↦ (hv i).symm⟩
+
+instance : DiscreteTopology (stdLattice A) :=
+  inferInstanceAs (DiscreteTopology (span ℤ (Set.range (stdBasis A))))
+
+instance : IsZLattice ℝ (stdLattice A) :=
+  inferInstanceAs (IsZLattice ℝ (span ℤ (Set.range (stdBasis A))))
+
+/-- The covolume of `ℤⁿ` in `FormSpace A` is `√(det A)`. -/
+theorem covolume_stdLattice : ZLattice.covolume (stdLattice A) = √A.val.det := by
+  rw [← gram_stdBasis A, ← ZLattice.covolume_span_sq_eq_det_gram,
+    Real.sqrt_sq (ZLattice.covolume_nonneg _ _), stdLattice_eq_span]
+
+/-- The `ℤ`-basis of `stdLattice A` given by the standard basis vectors. -/
+noncomputable def stdLatticeBasis : Basis (Fin n) ℤ (stdLattice A) :=
+  (stdBasis A).restrictScalars ℤ
+
+@[simp]
+theorem coe_stdLatticeBasis (i : Fin n) :
+    (stdLatticeBasis A i : FormSpace A) = stdBasis A i :=
+  (stdBasis A).restrictScalars_apply ℤ i
+
+/-- The integer vectors `ℤⁿ` are identified with `stdLattice A`. -/
+noncomputable def stdLatticeEquiv : (Fin n → ℤ) ≃ₗ[ℤ] stdLattice A :=
+  (stdLatticeBasis A).equivFun.symm
+
+/-- The integer vector `v` sits in `FormSpace A` with coordinates `v`. -/
+@[simp]
+theorem toCoords_stdLatticeEquiv (v : Fin n → ℤ) :
+    toCoords A (stdLatticeEquiv A v) = fun i ↦ (v i : ℝ) := by
+  ext i
+  simp [stdLatticeEquiv, Basis.equivFun_symm_apply, Pi.single_apply]
+
+/-- The integer coordinates of a point of `stdLattice A` are its coordinates in `FormSpace A`. -/
+@[simp]
+theorem intCast_stdLatticeEquiv_symm_apply (x : stdLattice A) (i : Fin n) :
+    ((stdLatticeEquiv A).symm x i : ℝ) = toCoords A x i := by
+  conv_rhs => rw [← (stdLatticeEquiv A).apply_symm_apply x]
+  rw [toCoords_stdLatticeEquiv]
+
+/-- The squared length of the lattice vector with coordinates `v ∈ ℤⁿ` is `vᵀAv`. -/
+theorem norm_sq_stdLatticeEquiv (v : Fin n → ℤ) :
+    ‖(stdLatticeEquiv A v : FormSpace A)‖ ^ 2 = A.eval fun i ↦ (v i : ℝ) := by
+  rw [norm_sq_eq_eval, toCoords_stdLatticeEquiv]
+
+/-! ### The action of `GL_n(ℤ)` -/
+
+/-- For `U ∈ GL_n(ℤ)`, the map `x ↦ Ux` is a linear isometry from `FormSpace (UᵀAU)` onto
+`FormSpace A`. -/
+noncomputable def actGLIsometry (U : GL (Fin n) ℤ) : FormSpace (actGL U A) ≃ₗᵢ[ℝ] FormSpace A :=
+  (((toCoords (actGL U A)).trans (Matrix.GeneralLinearGroup.toLin
+    (Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) U)).toLinearEquiv).trans
+      (toCoords A).symm).isometryOfInner fun x y ↦ by
+    simp [inner_eq_pairing]
+
+/-- In coordinates, `actGLIsometry A U` is multiplication by `U`. -/
+@[simp]
+theorem toCoords_actGLIsometry (U : GL (Fin n) ℤ) (x : FormSpace (actGL U A)) :
+    toCoords A (actGLIsometry A U x) =
+      (U : Matrix (Fin n) (Fin n) ℤ).map ((↑) : ℤ → ℝ) *ᵥ toCoords (actGL U A) x := by
+  simp [actGLIsometry]
+
+/-- `x ↦ Ux` carries `ℤⁿ ⊆ FormSpace (UᵀAU)` onto `ℤⁿ ⊆ FormSpace A`. -/
+theorem actGLIsometry_mem_stdLattice_iff (U : GL (Fin n) ℤ) {x : FormSpace (actGL U A)} :
+    actGLIsometry A U x ∈ stdLattice A ↔ x ∈ stdLattice (actGL U A) := by
+  have hcast (M : Matrix (Fin n) (Fin n) ℤ) (v : Fin n → ℤ) :
+      M.map ((↑) : ℤ → ℝ) *ᵥ (fun i ↦ (v i : ℝ)) = fun i ↦ ((M *ᵥ v) i : ℝ) :=
+    funext fun i ↦ ((Int.castRingHom ℝ).map_mulVec M v i).symm
+  simp only [mem_stdLattice_iff, toCoords_actGLIsometry]
+  refine ⟨fun ⟨w, hw⟩ ↦ ⟨(U : Matrix (Fin n) (Fin n) ℤ)⁻¹ *ᵥ w, ?_⟩, fun ⟨v, hv⟩ ↦
+    ⟨(U : Matrix (Fin n) (Fin n) ℤ) *ᵥ v, by rw [hv, hcast]⟩⟩
+  have hU := U.coe_map_inv_mul_map (Int.castRingHom ℝ)
+  rw [Int.coe_castRingHom] at hU
+  rw [← hcast, ← hw, mulVec_mulVec, hU, one_mulVec]
+
+/-- The isometry `x ↦ Ux` maps `stdLattice (UᵀAU)` onto `stdLattice A`. -/
+theorem map_stdLattice_actGLIsometry (U : GL (Fin n) ℤ) :
+    (stdLattice (actGL U A)).map
+        ((actGLIsometry A U).toLinearEquiv.restrictScalars ℤ : FormSpace _ →ₗ[ℤ] FormSpace A) =
+      stdLattice A := by
+  ext y
+  rw [Submodule.mem_map_equiv, ← actGLIsometry_mem_stdLattice_iff A U]
+  simp
+
+/-! ### Positive scaling -/
+
+/-- The identity on coordinates, from `FormSpace A` to `FormSpace (c • A)`; it multiplies lengths
+by `√c`. -/
+noncomputable def smulPosEquiv (c : ℝ) (hc : 0 < c) :
+    FormSpace A ≃ₗ[ℝ] FormSpace (smulPos c hc A) :=
+  (toCoords A).trans (toCoords (smulPos c hc A)).symm
+
+/-- `smulPosEquiv` does not change coordinates. -/
+@[simp]
+theorem toCoords_smulPosEquiv (c : ℝ) (hc : 0 < c) (x : FormSpace A) :
+    toCoords (smulPos c hc A) (smulPosEquiv A c hc x) = toCoords A x := by
+  simp [smulPosEquiv]
+
+/-- Scaling a form by `c > 0` multiplies inner products by `c`. -/
+theorem inner_smulPosEquiv (c : ℝ) (hc : 0 < c) (x y : FormSpace A) :
+    ⟪smulPosEquiv A c hc x, smulPosEquiv A c hc y⟫_ℝ = c * ⟪x, y⟫_ℝ := by
+  simp [inner_eq_pairing]
+
+/-- Scaling a form by `c > 0` multiplies lengths by `√c`. -/
+theorem norm_smulPosEquiv (c : ℝ) (hc : 0 < c) (x : FormSpace A) :
+    ‖smulPosEquiv A c hc x‖ = √c * ‖x‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg _), ← real_inner_self_eq_norm_sq, inner_smulPosEquiv,
+    real_inner_self_eq_norm_sq, Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg _)]
+
+/-- `smulPosEquiv` carries `ℤⁿ ⊆ FormSpace A` onto `ℤⁿ ⊆ FormSpace (c • A)`. -/
+theorem smulPosEquiv_mem_stdLattice_iff (c : ℝ) (hc : 0 < c) {x : FormSpace A} :
+    smulPosEquiv A c hc x ∈ stdLattice (smulPos c hc A) ↔ x ∈ stdLattice A := by
+  simp only [mem_stdLattice_iff, toCoords_smulPosEquiv]
+
+/-- Scaling maps `stdLattice A` onto `stdLattice (c • A)`. -/
+theorem map_stdLattice_smulPosEquiv (c : ℝ) (hc : 0 < c) :
+    (stdLattice A).map
+        ((smulPosEquiv A c hc).restrictScalars ℤ : FormSpace A →ₗ[ℤ] FormSpace _) =
+      stdLattice (smulPos c hc A) := by
+  ext y
+  rw [Submodule.mem_map_equiv, ← smulPosEquiv_mem_stdLattice_iff A c hc]
+  simp
+
+end PosDefForm
+
+end TauCeti
