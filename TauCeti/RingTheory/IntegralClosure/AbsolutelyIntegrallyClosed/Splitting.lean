@@ -186,6 +186,27 @@ theorem exists_mem_extendedIdeal_dvd [PreValuationRing D] (J : Ideal D)
       ((J.map_map (toRingHom B) ψ).le hx)
   exact ⟨toRingHom B d, Ideal.mem_map_of_mem _ hd, hdx⟩
 
+private theorem quotientMap_inclusion_refl (J : Ideal D)
+    (B : absolutelyIntegrallyClosedSubrings γ) :
+    Ideal.quotientMap (extendedIdeal J B) (Subring.inclusion (le_refl B))
+        (extendedIdeal_le_comap J (le_refl B)) = RingHom.id _ :=
+  Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ by
+    simp [Ideal.quotientMap_mk, Subring.inclusion_rfl])
+
+private theorem quotientMap_inclusion_trans (J : Ideal D)
+    {B B' B'' : absolutelyIntegrallyClosedSubrings γ} (h₁ : B ≤ B') (h₂ : B' ≤ B'') :
+    Ideal.quotientMap (extendedIdeal J B'') (Subring.inclusion (h₁.trans h₂))
+        (extendedIdeal_le_comap J (h₁.trans h₂)) =
+      (Ideal.quotientMap (extendedIdeal J B'') (Subring.inclusion h₂)
+          (extendedIdeal_le_comap J h₂)).comp
+        (Ideal.quotientMap (extendedIdeal J B') (Subring.inclusion h₁)
+          (extendedIdeal_le_comap J h₁)) := by
+  refine Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ ?_)
+  have hinc : Subring.inclusion (h₁.trans h₂) x =
+      Subring.inclusion h₂ (Subring.inclusion h₁ x) :=
+    Subtype.ext (by simp [Subring.coe_inclusion])
+  simp [Ideal.quotientMap_mk, hinc]
+
 /-- The functor `B ↦ B / J B` on `absolutelyIntegrallyClosedSubrings γ`, ordered by inclusion. -/
 -- Exposed so `obj` is definitionally visible in `quotientFunctor_map` without `eqToHom` under
 -- Lean's `module` system.
@@ -198,15 +219,10 @@ def quotientFunctor (J : Ideal D) (γ : D →+* K) :
       (extendedIdeal_le_comap J l.le))
   map_id B := by
     apply CommRingCat.hom_ext
-    refine Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ ?_)
-    simp [Ideal.quotientMap_mk, Subring.inclusion_rfl]
+    exact quotientMap_inclusion_refl J B
   map_comp {B B' B''} f g := by
     apply CommRingCat.hom_ext
-    refine Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ ?_)
-    have hinc : Subring.inclusion (f.le.trans g.le) x =
-        Subring.inclusion g.le (Subring.inclusion f.le x) :=
-      Subtype.ext (by simp [Subring.coe_inclusion])
-    simp [Ideal.quotientMap_mk, hinc]
+    exact quotientMap_inclusion_trans J f.le g.le
 
 /-- On objects, `quotientFunctor J γ` sends `B` to `B / J B`. -/
 @[simp]
@@ -545,30 +561,15 @@ def locallyConstantFunctor (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommG
   map_id B := by
     apply AddCommGrpCat.hom_ext
     ext f p : 2
-    have hq : Ideal.quotientMap (extendedIdeal J B) (Subring.inclusion (le_refl B))
-        (extendedIdeal_le_comap J (le_refl B)) = RingHom.id _ :=
-      Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ by
-        simp [Ideal.quotientMap_mk, Subring.inclusion_rfl])
     simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_id, AddMonoidHom.id_apply,
       LocallyConstant.comapAddMonoidHom_apply, LocallyConstant.coe_comap, ContinuousMap.coe_mk,
-      Function.comp_apply, hq, PrimeSpectrum.comap_id]
+      Function.comp_apply, quotientMap_inclusion_refl, PrimeSpectrum.comap_id]
   map_comp {B B' B''} f g := by
     apply AddCommGrpCat.hom_ext
     ext h p : 2
-    have hq : Ideal.quotientMap (extendedIdeal J B'') (Subring.inclusion (f.le.trans g.le))
-        (extendedIdeal_le_comap J (f.le.trans g.le)) =
-        (Ideal.quotientMap (extendedIdeal J B'') (Subring.inclusion g.le)
-            (extendedIdeal_le_comap J g.le)).comp
-          (Ideal.quotientMap (extendedIdeal J B') (Subring.inclusion f.le)
-            (extendedIdeal_le_comap J f.le)) := by
-      refine Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ ?_)
-      have hinc : Subring.inclusion (f.le.trans g.le) x =
-          Subring.inclusion g.le (Subring.inclusion f.le x) :=
-        Subtype.ext (by simp [Subring.coe_inclusion])
-      simp [Ideal.quotientMap_mk, hinc]
     simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
       LocallyConstant.comapAddMonoidHom_apply, LocallyConstant.coe_comap, ContinuousMap.coe_mk,
-      Function.comp_apply, hq, PrimeSpectrum.comap_comp]
+      Function.comp_apply, quotientMap_inclusion_trans J f.le g.le, PrimeSpectrum.comap_comp]
 
 /-- On objects, `locallyConstantFunctor J γ Λ` sends `B` to
 `LocallyConstant (PrimeSpectrum (B / J B)) Λ`. -/

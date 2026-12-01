@@ -80,6 +80,11 @@ private theorem quotient_mk_map_eq_zero {E' : Type*} [CommRing E'] (ψ : A →+*
     (hi : i ∈ I) : Ideal.Quotient.mk (I.map ψ) (ψ i) = 0 :=
   Ideal.Quotient.eq_zero_iff_mem.mpr (I.mem_map_of_mem ψ hi)
 
+private theorem quotient_mk_one_add_smul_eq_one {E' : Type*} [CommRing E'] [Algebra A E']
+    {ϖ : A} (hϖ : ϖ ∈ I) (a : E') :
+    Ideal.Quotient.mk (I.map (algebraMap A E')) (1 + ϖ • a) = 1 := by
+  simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A E') hϖ]
+
 private theorem exists_pow_le_of_mul_le {S R : Type*} [CommRing S] [CommRing R] [Algebra S R]
     (M : ℤ → ℤ → Submodule S R) (k : ℤ) (h_one : (1 : R) ∈ M (-k) k)
     (h_mul : ∀ a b c d : ℤ, M a b * M c d ≤ M (a + c + -k) (b + d + k)) (n : ℕ) :
@@ -682,9 +687,8 @@ theorem exists_locallyConstant_eq_comap_sub_comap_of_isLocalRing
       obtain ⟨a, b, c, h_pow_eq⟩ := exists_pow_eq_mul_of_local t s hts hD hℓ hϖ_nonunit
         (by rw [Algebra.smul_def, ← hG, add_sub_cancel])
       exact ⟨1 + ϖ • a, 1 + ϖ • b, w * (1 + ϖ • c), h_pow_eq,
-        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A B) hϖ],
-        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A C) hϖ],
-        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A D) hϖ]⟩) u
+        quotient_mk_one_add_smul_eq_one I hϖ a, quotient_mk_one_add_smul_eq_one I hϖ b,
+        by rw [map_mul, quotient_mk_one_add_smul_eq_one I hϖ c, mul_one]⟩) u
 
 omit [IsLocalization.Away s D] in
 /-- Away-localization Kummer surjectivity for two charts of a line modulo `I`: assuming `D` is a
@@ -715,8 +719,7 @@ theorem exists_locallyConstant_eq_comap_sub_comap_of_away
     (fun h_unit w G ϖ hϖ hG ↦ by
       obtain ⟨e, f, h_pow_eq⟩ := exists_pow_eq_mul_of_away I t s ha ha_sub h_case h_unit hϖ hG
       exact ⟨1 + ϖ • e, 1 + ϖ • f, w, h_pow_eq,
-        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A B) hϖ],
-        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A C) hϖ], rfl⟩) u
+        quotient_mk_one_add_smul_eq_one I hϖ e, quotient_mk_one_add_smul_eq_one I hϖ f, rfl⟩) u
 
 end LineCharts
 
