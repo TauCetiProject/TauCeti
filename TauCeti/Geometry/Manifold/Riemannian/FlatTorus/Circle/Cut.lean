@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Circle
+public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Circle.Basic
 public import TauCeti.Topology.MetricSpace.CyclicDistanceCut
 public import Mathlib.Topology.Connected.PathConnected
 import Mathlib.Analysis.Convex.PathConnected
@@ -54,15 +54,16 @@ and the cut has a single path component.
 
 ## Main results
 
-* `TauCeti.FlatTorus.cyclicDistanceCutWinding_eq_iff`: the winding number is the integer `k` of
-  any lift.
-* `TauCeti.FlatTorus.continuous_cyclicDistanceCutWinding`: it is continuous on the cut.
-* `TauCeti.FlatTorus.joinedIn_cyclicDistanceCut_iff`: two tuples of the cut are joined in the cut
-  exactly when they have the same winding number.
-* `TauCeti.FlatTorus.exists_cyclicDistanceCutWinding_eq_iff`: for nonnegative cut-offs, the
-  winding number `k` occurs exactly when `|k| ≤ ∑ᵢ δᵢ`.
-* `TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`: the path components of the cut are
-  indexed by these integers.
+* `TauCeti.FlatTorus.cyclicDistanceCutWinding_eq_iff`: when every `δᵢ < 1 / 2`, the winding
+  number is the integer `k` of any lift.
+* `TauCeti.FlatTorus.continuous_cyclicDistanceCutWinding`: when every `δᵢ < 1 / 2`, it is
+  continuous on the cut.
+* `TauCeti.FlatTorus.joinedIn_cyclicDistanceCut_iff`: when every `δᵢ < 1 / 2`, two tuples of the
+  cut are joined in the cut exactly when they have the same winding number.
+* `TauCeti.FlatTorus.exists_cyclicDistanceCutWinding_eq_iff`: when `0 ≤ δᵢ < 1 / 2` for every
+  `i`, the winding number `k` occurs exactly when `|k| ≤ ∑ᵢ δᵢ`.
+* `TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`: when `0 ≤ δᵢ < 1 / 2` for every `i`,
+  the path components of the cut are indexed by these integers.
 
 ## References
 
