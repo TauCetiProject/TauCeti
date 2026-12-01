@@ -97,10 +97,8 @@ theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subty
     (hj.contMDiff.of_le (by simp)).comp_subtypeVal_boundary q
   have hinj : Function.Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J
       (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) q) := by
-    intro u₁ u₂ h
-    rw [mfderiv_comp_apply q hj1 hι, mfderiv_comp_apply q hj1 hι] at h
-    exact injective_mfderiv_subtypeVal_boundary q
-      ((hj.isInvertible_mfderiv q).injective h)
+    rw [mfderiv_comp q hj1 hι]
+    exact hj.injective_mfderiv_comp_mfderiv_subtypeVal q
   have hF : finrank ℝ F = n + 1 := by
     rw [← finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 1)]
     exact (hj.isInvertible_mfderiv q).choose.toLinearEquiv.finrank_eq.symm
@@ -110,9 +108,8 @@ theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subty
       continuous_subtypeVal.continuousAt.preimage_mem_nhds (hρU.isOpen.mem_nhds hqU)
     filter_upwards [hU] with y hy
     exact (hρU.eq_zero _ hy y.property).trans (hρU.eq_zero _ hqU q.property).symm
-  have hpos := hρU.norm_mvfderiv_pos hqU q.property
-  rw [hj.norm_mvfderiv_comp_eq_norm_mgradient (hρ.mdifferentiableAt (by norm_num))] at hpos
-  have hne : Manifold.mgradient J ρ (j q) ≠ 0 := norm_pos_iff.1 hpos
+  have hne : Manifold.mgradient J ρ (j q) ≠ 0 :=
+    norm_pos_iff.1 (hρU.norm_mgradient_pos_of_comp hj hqU (hρ.mdifferentiableAt (by norm_num)))
   rw [immersionSecondFundamentalFormAt_eq_smul_mgradient hg hline hρ hlevel hne,
     hρU.mfderiv_inwardUnitNormal_of_comp hj hqU (hρ.mdifferentiableAt (by norm_num)),
     hρU.boundarySecondFundamentalForm_apply_of_comp hj hqU hρ, smul_smul,
