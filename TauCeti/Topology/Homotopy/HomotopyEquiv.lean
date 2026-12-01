@@ -29,8 +29,7 @@ Finally, the file records that a cylinder `X × [a, b]` is homotopy equivalent t
 through any of its slices `X × {t}`: the interval deforms linearly onto the point `t`. This is how
 the two ends of a cylinder are seen to induce isomorphisms on homology.
 In the same way, a product `X × E` with a real vector space `E` deforms onto its zero section
-`X × {0}`, and a product `X × [0, 1]^N` with a cube onto its slice through the vertex `0`, by
-scaling the second factor.
+`X × {0}` by scaling the second factor.
 
 It also records that inverting a homotopy equivalence twice gives it back, and that a left and
 a right homotopy inverse of the same map are homotopic, so that a left homotopy inverse of a
@@ -62,8 +61,6 @@ homotopy equivalence is one too, with the same homotopy inverse.
   `X ≃ₕ X × [a, b]`, with homotopy inverse the projection.
 * `ContinuousMap.HomotopyEquiv.prodZeroSection`: for a real vector space `E`, the zero section
   `x ↦ (x, 0)` is a homotopy equivalence `X ≃ₕ X × E`, with homotopy inverse the projection.
-* `ContinuousMap.HomotopyEquiv.prodCube`: the slice `x ↦ (x, 0)` is a homotopy equivalence
-  `X ≃ₕ X × [0, 1]^N`, with homotopy inverse the projection.
 * `ContinuousMap.Homotopic.homotopic_of_comp_homotopic_id`: a left and a right homotopy inverse
   of the same map are homotopic.
 * `ContinuousMap.Homotopic.comp_homotopic_id_of_comp_homotopic_id`: a left homotopy inverse that
@@ -303,42 +300,6 @@ theorem HomotopyEquiv.prodZeroSection_symm_apply (p : X × E) :
   (rfl)
 
 end ZeroSection
-
-section Cube
-
-open unitInterval
-
-variable (X) (N : Type*)
-
-/-- **A product with a cube deforms onto its slice at the vertex `0`.** The slice `x ↦ (x, 0)` is
-a homotopy equivalence `X ≃ₕ X × [0, 1]^N`, with homotopy inverse the projection: at time `t` a
-point `(x, v)` is sent to `(x, t v)`. -/
-def HomotopyEquiv.prodCube : X ≃ₕ X × (N → I) where
-  toFun := ⟨fun x ↦ (x, 0), by fun_prop⟩
-  invFun := .fst
-  left_inv := ⟨.refl _⟩
-  right_inv := ⟨
-    { toFun p := (p.2.1, fun i ↦
-        ⟨p.1 * p.2.2 i, mul_mem p.1.property (p.2.2 i).property⟩)
-      continuous_toFun := (continuous_fst.comp continuous_snd).prodMk <| continuous_pi fun i ↦
-        ((continuous_subtypeVal.comp continuous_fst).mul (continuous_subtypeVal.comp
-          ((continuous_apply i).comp (continuous_snd.comp continuous_snd)))).subtype_mk _
-      map_zero_left p := Prod.ext rfl (funext fun i ↦ Subtype.ext (zero_mul _))
-      map_one_left p := Prod.ext rfl (funext fun i ↦ Subtype.ext (one_mul _)) }⟩
-
-/-- The slice homotopy equivalence of a product with a cube sends `x` to `(x, 0)`. -/
-@[simp]
-theorem HomotopyEquiv.prodCube_apply (x : X) : HomotopyEquiv.prodCube X N x = (x, 0) :=
-  (rfl)
-
-/-- The homotopy inverse of the slice homotopy equivalence of a product with a cube is the
-projection. -/
-@[simp]
-theorem HomotopyEquiv.prodCube_symm_apply (p : X × (N → I)) :
-    (HomotopyEquiv.prodCube X N).symm p = p.1 :=
-  (rfl)
-
-end Cube
 
 /-- **Left and right homotopy inverses are homotopic.** If `l ∘ f ≃ id` and `f ∘ r ≃ id`, then
 `l ≃ l f r ≃ r`. In particular `f` is then a homotopy equivalence, with `l` and `r` both two-sided

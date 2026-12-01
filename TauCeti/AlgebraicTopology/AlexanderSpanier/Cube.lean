@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Suspension.Relative
 public import TauCeti.Topology.Homotopy.Cube.Basic
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Pair
 import TauCeti.Topology.Homotopy.HomotopyEquiv
 import Mathlib.Data.Fintype.Option
 
@@ -239,11 +240,7 @@ theorem exists_bijective_relativeCohomologyCup_preimage_cubeBoundary
   -- The homotopies of the fibre homotopy equivalence preserve the preimage of every base subset.
   have hgf : (Φ.invFun.comp p).HomotopicWith (.id E)
       fun k ↦ Set.MapsTo k (p ⁻¹' A) (p ⁻¹' A) := by
-    obtain ⟨H⟩ := Φ.left_inv
-    rw [hp] at H
-    have hH (t : I) : Set.MapsTo (fun e ↦ H (t, e)) (p ⁻¹' A) (p ⁻¹' A) := fun e he ↦ by
-      rwa [Set.mem_preimage, apply_homotopyWith H t e]
-    exact ⟨{ H.toHomotopy with prop' := hH }⟩
+    simpa only [hp] using Φ.invFun_comp_toFun_homotopicWith_mapsTo_preimage A
   have hfg : (p.comp Φ.invFun).HomotopicWith (.id _) fun k ↦ Set.MapsTo k A A := by
     rw [hpinv]
     exact .refl _ (Set.mapsTo_id _)
@@ -259,11 +256,9 @@ theorem exists_bijective_relativeCohomologyCup_preimage_cubeBoundary
   have hp' := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R Λ
     Φ.toHomotopyEquiv j).hom
   have hfst := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R Λ
-    (ContinuousMap.HomotopyEquiv.prodCube Y N).symm j).hom
+    (ContinuousMap.HomotopyEquiv.prodContractible Y (N → I)) j).hom
   rw [cohomologyIsoOfHomotopyEquiv_hom, hΦ] at hp'
-  rw [cohomologyIsoOfHomotopyEquiv_hom,
-    show (ContinuousMap.HomotopyEquiv.prodCube Y N).symm.toFun = .fst from
-      ContinuousMap.ext (ContinuousMap.HomotopyEquiv.prodCube_symm_apply Y N)] at hfst
+  rw [cohomologyIsoOfHomotopyEquiv_hom, ContinuousMap.HomotopyEquiv.prodContractible_toFun] at hfst
   have h₂ : Function.Bijective (cohomologyMap R Λ (ContinuousMap.fst.comp p) j).hom := by
     convert hp'.comp hfst using 1
     exact funext (cohomologyMap_comp_apply (R := R) (M := Λ) ContinuousMap.fst p j)
