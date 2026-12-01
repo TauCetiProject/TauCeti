@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
-public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+public import TauCeti.RingTheory.MvPolynomial.Block.Subst
 
 /-!
 # Two-sided matrix substitutions and stacked determinants
@@ -36,7 +34,7 @@ transform by `∏ τ, (det (c τ) * det (g τ)) ^ Fintype.card (ι τ)`
 * `MvPolynomial.stackedDet`: the determinant of a constant matrix `B` stacked over the variable
   matrix `Matrix.mvPolynomialX N L R`.
 * `MvPolynomial.familyTwoSidedSubst`: the simultaneous substitution `x_τ ↦ (c τ)ᵀ * x_τ * (g τ)ᵀ`
-  on `MvPolynomial (Φ × N × L) R`.
+  on `MvPolynomial (Φ × N × L) R`, defined via `MvPolynomial.blockLinearForm`.
 * `MvPolynomial.stackedDetAt`, `MvPolynomial.stackedDetProd`: a stacked determinant in block `τ`
   and a product of stacked determinants over `τ : Φ` and `k : ι τ`.
 
@@ -47,7 +45,7 @@ transform by `∏ τ, (det (c τ) * det (g τ)) ^ Fintype.card (ι τ)`
 * `MvPolynomial.aeval_stackedDet`, `MvPolynomial.matrixTwoSidedSubst_stackedDet`: evaluation and
   determinant scaling of `stackedDet`.
 * `MvPolynomial.aeval_familyTwoSidedSubst`, `MvPolynomial.aeval_stackedDetAt`,
-  `MvPolynomial.familyTwoSidedSubst_stackedDetAt`,
+  `MvPolynomial.aeval_stackedDetProd`, `MvPolynomial.familyTwoSidedSubst_stackedDetAt`,
   `MvPolynomial.familyTwoSidedSubst_stackedDetProd`: evaluation and determinant scaling for
   families and products of stacked determinants.
 
@@ -185,6 +183,7 @@ private theorem map_matrixTwoSidedSubst_stackedMatrix [Fintype a] [Fintype N] [F
 
 /-- Substituting `x ↦ cᵀ * x * gᵀ` sends `stackedDet (B * gᵀ) e` to
 `(det c * det g) • stackedDet B e`. -/
+@[simp]
 theorem matrixTwoSidedSubst_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     [Fintype L] [DecidableEq L]
     (e : a ⊕ N ≃ L) (B : Matrix a L R) (c : Matrix N N R) (g : Matrix L L R) :
@@ -204,20 +203,21 @@ section FamilySubst
 variable {R Φ N L : Type*} [CommSemiring R]
 
 /-- The `R`-algebra endomorphism of `MvPolynomial (Φ × N × L) R` substituting
-`x_τ ↦ (c τ)ᵀ * x_τ * (g τ)ᵀ` simultaneously in each block `τ : Φ`. -/
+`x_τ ↦ (c τ)ᵀ * x_τ * (g τ)ᵀ` simultaneously in each block `τ : Φ`, defined via
+`MvPolynomial.blockLinearForm`. -/
 noncomputable def familyTwoSidedSubst [Fintype N] [Fintype L]
     (c : Φ → Matrix N N R) (g : Φ → Matrix L L R) :
     MvPolynomial (Φ × N × L) R →ₐ[R] MvPolynomial (Φ × N × L) R :=
-  aeval (R := R) fun (τ, p, q) ↦
-    ∑ i : N, ∑ j : L, (c τ i p * g τ q j) • X (R := R) (τ, i, j)
+  aeval (blockLinearForm fun τ p q ↦ ((c τ)ᵀ ⊗ₖ g τ) p q)
 
 /-- Action of `familyTwoSidedSubst c g` on a single indeterminate `X (τ, p, q)`. -/
 @[simp]
 theorem familyTwoSidedSubst_X [Fintype N] [Fintype L]
     (c : Φ → Matrix N N R) (g : Φ → Matrix L L R) (τ : Φ) (p : N) (q : L) :
     familyTwoSidedSubst c g (X (τ, p, q)) =
-      ∑ i : N, ∑ j : L, (c τ i p * g τ q j) • X (R := R) (τ, i, j) :=
-  aeval_X _ (τ, p, q)
+      ∑ i : N, ∑ j : L, (c τ i p * g τ q j) • X (R := R) (τ, i, j) := by
+  rw [familyTwoSidedSubst, aeval_X, blockLinearForm_apply, Fintype.sum_prod_type]
+  simp only [kroneckerMap_apply, transpose_apply, smul_eq_C_mul]
 
 /-- Substituting the identity matrices in every block is the identity endomorphism. -/
 @[simp]
@@ -307,6 +307,7 @@ theorem aeval_stackedDetAt [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq 
 
 /-- Substituting `x_τ ↦ (c τ)ᵀ * x_τ * (g τ)ᵀ` sends `stackedDetAt τ (B * (g τ)ᵀ) e` to
 `(det (c τ) * det (g τ)) • stackedDetAt τ B e`. -/
+@[simp]
 theorem familyTwoSidedSubst_stackedDetAt [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     [Fintype L] [DecidableEq L]
     (e : a ⊕ N ≃ L) (τ : Φ) (B : Matrix a L R)
@@ -329,8 +330,20 @@ theorem stackedDetProd_def [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq 
     stackedDetProd j M = ∏ τ : Φ, ∏ k : ι τ, stackedDetAt τ (M τ k) j :=
   (rfl)
 
+/-- Evaluating `stackedDetProd j M` at a family of matrices `Y` over an `R`-algebra `S` gives the
+product of the stacked determinants of `M τ k` over `Y τ` with columns selected by `j`. -/
+theorem aeval_stackedDetProd [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
+    [Fintype Φ] {ι : Φ → Type*} [∀ τ : Φ, Fintype (ι τ)]
+    {S : Type*} [CommRing S] [Algebra R S]
+    (j : a ⊕ N → L) (M : (τ : Φ) → ι τ → Matrix a L R) (Y : Φ → Matrix N L S) :
+    aeval (fun v : Φ × N × L ↦ Y v.1 v.2.1 v.2.2) (stackedDetProd j M) =
+      ∏ τ : Φ, ∏ k : ι τ,
+        ((((M τ k).map (algebraMap R S)).fromRows (Y τ)).submatrix id j).det := by
+  simp only [stackedDetProd_def, map_prod, aeval_stackedDetAt]
+
 /-- Substituting `x_τ ↦ (c τ)ᵀ * x_τ * (g τ)ᵀ` sends the product of stacked determinants for
 `M τ k * (g τ)ᵀ` to `(∏ τ, (det (c τ) * det (g τ)) ^ Fintype.card (ι τ)) • stackedDetProd e M`. -/
+@[simp]
 theorem familyTwoSidedSubst_stackedDetProd [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     [Fintype L] [DecidableEq L] [Fintype Φ] {ι : Φ → Type*} [∀ τ : Φ, Fintype (ι τ)]
     (e : a ⊕ N ≃ L) (M : (τ : Φ) → ι τ → Matrix a L R)
