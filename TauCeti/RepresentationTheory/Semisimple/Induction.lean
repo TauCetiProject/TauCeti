@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Semisimple.Restriction
 public import TauCeti.RepresentationTheory.Semisimplification
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Semisimplicity of induced representations
@@ -129,12 +130,9 @@ theorem nonempty_equiv_semisimplification_ind (ρ : Representation k H U) (hNH :
   obtain ⟨eX⟩ := ih _ (hn ▸ Submodule.finrank_lt hX₁') X.toRepresentation rfl
   obtain ⟨eQ⟩ := ih _ (by omega) X.quotient rfl
   -- Induce the short exact sequence `0 → X → U → U / X → 0` and compare semisimplifications.
-  let π : IntertwiningMap ρ X.quotient := ⟨X.toSubmodule.mkQ, fun g ↦ by ext; rfl⟩
   obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_prod_of_exact (X.subtype.ind H.subtype)
-    (π.ind H.subtype) (X.subtype.ind_injective X.subtype_injective)
-    (π.ind_surjective X.toSubmodule.mkQ_surjective)
-    (X.subtype.ind_exact π (by
-      rw [Subrepresentation.coe_subtype]; exact LinearMap.exact_subtype_mkQ X.toSubmodule))
+    (X.mkQ.ind H.subtype) (X.subtype.ind_injective X.subtype_injective)
+    (X.mkQ.ind_surjective X.mkQ_surjective) (X.subtype.ind_exact X.mkQ X.exact_subtype_mkQ)
   obtain ⟨e₂⟩ := X.nonempty_equiv_semisimplification_prod_quotient
   exact ⟨e₁.trans ((eX.prodCongr eQ).trans ((indProdEquiv _ _ _).symm.trans
     (Equiv.ind H.subtype e₂.symm)))⟩
