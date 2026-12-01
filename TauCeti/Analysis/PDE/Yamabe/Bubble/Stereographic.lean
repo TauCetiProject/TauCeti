@@ -62,8 +62,11 @@ on `Sⁿ`, become integrals over `ℝⁿ` weighted by bubbles.
   `n ≠ 2`, the stereographic change of variables on the round sphere, for nonnegative and for
   vector-valued functions against `U_{t,b} ^ pₙ dx`.
 * `TauCeti.Yamabe.integrable_riemannianVolume_sphere_iff_integrable_bubble_rpow_smul`:
-  integrability of `f` on `Sⁿ` is equivalent to integrability of the plain pullback `f ∘ Φ` against
-  `U_{t,b} ^ pₙ dx` on `ℝⁿ`.
+  for `n ≠ 2` (including `n = 0`), integrability of `f` on `Sⁿ` is equivalent to unweighted
+  Lebesgue integrability on `ℝⁿ` of the density-scaled pullback
+  `x ↦ U_{t,b}(x) ^ pₙ • (f ∘ Φ)(x)` (equivalently, integrability of the plain pullback `f ∘ Φ`
+  against the weighted measure `U_{t,b} ^ pₙ dx`; distinct from the critical-power pullback
+  `U_{t,b} · (u ∘ Φ)` below).
 * `TauCeti.Yamabe.integral_abs_rpow_criticalExponent_sphere_eq_integral_abs_bubble_mul_rpow`:
   for `n > 0` (`n ≠ 2`), the critical power-integral identity equating `∫_{Sⁿ} |u| ^ pₙ dV` with
   `∫_{ℝⁿ} |U_{t,b} · (u ∘ Φ)| ^ pₙ dx` against unweighted Lebesgue measure `dx` (expressing an
