@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.WeakIntegralConvex
 
 /-!
@@ -48,8 +49,7 @@ theorem ae_mem_of_set_averages
     ∀ᵐ x ∂μ, f x ∈ C :=
   ae_mem_of_weak_set_averages (𝕜 := ℝ) hμ hf.aestronglyMeasurable
     (fun ℓ ↦ ℓ.integrable_comp hf) hC hCc fun s hs h0 hfin ↦
-      ⟨_, hav s hs h0 hfin, fun ℓ ↦ by
-        rw [setAverage_eq, setAverage_eq, map_smul, ℓ.integral_comp_comm hf.integrableOn]⟩
+      ⟨_, hav s hs h0 hfin, fun ℓ ↦ (ℓ.average_comp_comm hf.integrableOn).symm⟩
 
 /-- For an arbitrary measure, set averages detect a closed convex constraint containing zero.
 The zero condition handles the complement of the integrable function's sigma-finite support. -/
@@ -59,8 +59,7 @@ theorem ae_mem_of_set_averages_of_zero_mem
     ∀ᵐ x ∂μ, f x ∈ C :=
   ae_mem_of_weak_set_averages_of_zero_mem (𝕜 := ℝ) hf.aestronglyMeasurable
     (fun ℓ ↦ ℓ.integrable_comp hf) hC hCc hzero fun s hs h0 hfin ↦
-      ⟨_, hav s hs h0 hfin, fun ℓ ↦ by
-        rw [setAverage_eq, setAverage_eq, map_smul, ℓ.integral_comp_comm hf.integrableOn]⟩
+      ⟨_, hav s hs h0 hfin, fun ℓ ↦ (ℓ.average_comp_comm hf.integrableOn).symm⟩
 
 end TauCeti
 
