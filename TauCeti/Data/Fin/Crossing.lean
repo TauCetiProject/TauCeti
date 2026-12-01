@@ -17,6 +17,9 @@ at most one step crosses `c` (`Monotone.eq_of_castSucc_le_and_lt_succ`). So such
 a decreasing step or crosses `c` in exactly one step
 (`Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ`).
 
+For a tuple in any type, a path whose values at two steps `i ≤ j` differ changes value at some
+step between them (`Fin.exists_le_castSucc_and_succ_le_and_ne`).
+
 A nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ xₖ = n` cuts a tuple `a₁, …, aₙ` into the consecutive,
 possibly empty, blocks between the `xⱼ`; these two statements say that each input lies in
 exactly one block.
@@ -64,5 +67,25 @@ theorem exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ {α : Ty
     obtain ⟨l, hl⟩ := exists_castSucc_le_and_lt_succ f h0 hk
     exact Or.inr ⟨l, hl, fun l' hl' =>
       (monotone_iff_le_succ.mpr hdec).eq_of_castSucc_le_and_lt_succ hl' hl⟩
+
+end Fin
+
+namespace Fin
+
+/-- **A path whose values at two steps differ changes value at a step in between.** If
+`f i ≠ f j` for `i ≤ j`, some step `l` between `i` and `j` has `f l.castSucc ≠ f l.succ`. -/
+theorem exists_le_castSucc_and_succ_le_and_ne {α : Type*} {k : ℕ} (f : Fin (k + 1) → α)
+    {i j : Fin (k + 1)} (hij : i ≤ j) (h : f i ≠ f j) :
+    ∃ l : Fin k, i ≤ l.castSucc ∧ l.succ ≤ j ∧ f l.castSucc ≠ f l.succ := by
+  by_contra! hc
+  -- Every step from `i` to `j` preserves the value of `f`.
+  have key (m : ℕ) (hm : (i : ℕ) + m ≤ j) : f ⟨i + m, by omega⟩ = f i := by
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      have hl : (i : ℕ) + m < k := by omega
+      exact (hc ⟨i + m, hl⟩ (le_def.mpr (by simp)) (le_def.mpr (by simp; omega))).symm.trans
+        (ih (by omega))
+  exact h ((key (j - i) (by omega)).symm.trans (congrArg f (Fin.ext (by simp; omega))))
 
 end Fin
