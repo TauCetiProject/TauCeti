@@ -19,8 +19,10 @@ measurable set `B` whose first `n` images `B, T B, …, T^(n-1) B` are pairwise 
 for every `n ≥ 1` and `ε > 0` there is a tower of height `n` whose union misses a set of measure
 less than `ε`. No ergodicity is assumed.
 
-A measurable set `A` is a *complete section* when almost every point visits `A` in forward or
-backward time. The lemma combines two results.
+A set `A` is a *complete section* (`MeasurableEquiv.IsCompleteSection`) when its orbit saturation
+`⋃ k : ℤ, T^k A` (`MeasurableEquiv.orbitSaturation`) is conull, that is, when almost every point
+visits `A` in forward or backward time (`MeasurableEquiv.isCompleteSection_iff`). The lemma
+combines two results.
 
 * `MeasureTheory.MeasurePreserving.exists_rokhlinTower`: if almost every point visits `A` in
   backward time, then for every `n ≥ 1` there is a tower of height `n` whose union misses a set of
@@ -168,37 +170,73 @@ private theorem mem_iUnion_image_rokhlinBase {n : ℕ} (hn : n ≠ 0) {x : X}
   · rw [← iterate_add_apply]
     exact hk.2 _ (by omega)
 
-/-- The points whose forward orbit meets the forward orbit of a point of `s`; for an equivalence
-these are the points whose orbit meets `s`. -/
-private def orbitSaturation (T : X ≃ᵐ X) (s : Set X) : Set X :=
-  ⋃ a : ℕ, ⋃ b : ℕ, (fun x ↦ T.symm^[b] (T^[a] x)) ⁻¹' s
+end TauCeti
 
-private theorem mem_orbitSaturation_iff {s : Set X} {x : X} :
-    x ∈ orbitSaturation T s ↔ ∃ y ∈ s, ∃ a b, T^[a] x = T^[b] y := by
+open TauCeti
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {T : X ≃ᵐ X} {A : Set X}
+
+namespace MeasurableEquiv
+
+/-- The *orbit saturation* of `s` under `T`: the set `⋃ k : ℤ, T^(-k) s` of the points whose orbit
+meets `s`. It is also the union of the images `T^k s`, `k : ℤ`. -/
+def orbitSaturation (T : X ≃ᵐ X) (s : Set X) : Set X :=
+  ⋃ k : ℤ, (T.toEquiv ^ k) ⁻¹' s
+
+@[simp]
+theorem mem_orbitSaturation_iff {s : Set X} {x : X} :
+    x ∈ T.orbitSaturation s ↔ ∃ k : ℤ, (T.toEquiv ^ k) x ∈ s := by
+  simp [orbitSaturation]
+
+/-- A point lies in the orbit saturation of `s` iff it visits `s` in forward or backward time. -/
+theorem mem_orbitSaturation_iff_exists_iterate {s : Set X} {x : X} :
+    x ∈ T.orbitSaturation s ↔ ∃ k : ℕ, T^[k] x ∈ s ∨ T.symm^[k] x ∈ s := by
+  simp only [mem_orbitSaturation_iff]
+  constructor
+  · rintro ⟨k, hk⟩
+    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+    · exact ⟨n, .inl (by simpa [Equiv.Perm.coe_pow] using hk)⟩
+    · exact ⟨n, .inr (by
+        simpa [zpow_neg, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def] using hk)⟩
+  · rintro ⟨n, hn | hn⟩
+    · exact ⟨n, by simpa [Equiv.Perm.coe_pow] using hn⟩
+    · exact ⟨-n, by simpa [zpow_neg, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def] using hn⟩
+
+/-- A point lies in the orbit saturation of `s` iff its forward orbit meets the forward orbit of a
+point of `s`. -/
+private theorem mem_orbitSaturation_iff_exists_iterate_eq {s : Set X} {x : X} :
+    x ∈ T.orbitSaturation s ↔ ∃ y ∈ s, ∃ a b, T^[a] x = T^[b] y := by
   have hl : LeftInverse T.symm T := T.symm_apply_apply
   have hr : LeftInverse T T.symm := T.apply_symm_apply
-  simp only [orbitSaturation, mem_iUnion, mem_preimage]
+  rw [mem_orbitSaturation_iff_exists_iterate]
   constructor
-  · rintro ⟨a, b, h⟩
-    exact ⟨_, h, a, b, (hr.iterate b _).symm⟩
+  · rintro ⟨k, hk | hk⟩
+    · exact ⟨_, hk, k, 0, rfl⟩
+    · exact ⟨_, hk, 0, k, (hr.iterate k x).symm⟩
   · rintro ⟨y, hy, a, b, h⟩
-    exact ⟨a, b, by rwa [h, hl.iterate b]⟩
+    have h' : T.symm^[b] (T^[a] x) ∈ s := by rwa [h, hl.iterate b]
+    rcases le_total b a with hba | hab
+    · exact ⟨a - b, .inl (by rwa [hl.iterate_iterate_of_le hba] at h')⟩
+    · exact ⟨b - a, .inr (by rwa [hl.iterate_iterate_of_ge hab] at h')⟩
 
-private theorem measurableSet_orbitSaturation {s : Set X} (hs : MeasurableSet s) :
-    MeasurableSet (orbitSaturation T s) :=
-  .iUnion fun a ↦ .iUnion fun b ↦
-    ((T.symm.measurable.iterate b).comp (T.measurable.iterate a)) hs
+/-- The orbit saturation of a measurable set is measurable. -/
+theorem measurableSet_orbitSaturation {s : Set X} (hs : MeasurableSet s) :
+    MeasurableSet (T.orbitSaturation s) := by
+  have : T.orbitSaturation s = ⋃ k : ℕ, (T^[k] ⁻¹' s ∪ T.symm^[k] ⁻¹' s) := by
+    ext x
+    simp [mem_orbitSaturation_iff_exists_iterate, -mem_orbitSaturation_iff]
+  rw [this]
+  exact .iUnion fun k ↦ (T.measurable.iterate k hs).union (T.symm.measurable.iterate k hs)
 
-/-- A point of the orbit saturation of `s` visits `s` in forward or backward time. -/
-private theorem exists_iterate_mem_of_mem_orbitSaturation {s : Set X} {x : X}
-    (hx : x ∈ orbitSaturation T s) : ∃ k, T^[k] x ∈ s ∨ T.symm^[k] x ∈ s := by
-  have hl : LeftInverse T.symm T := T.symm_apply_apply
-  simp only [orbitSaturation, mem_iUnion, mem_preimage] at hx
-  obtain ⟨a, b, h⟩ := hx
-  rcases le_total b a with hba | hab
-  · exact ⟨a - b, .inl (by rwa [hl.iterate_iterate_of_le hba] at h)⟩
-  · refine ⟨b - a, .inr ?_⟩
-    rwa [hl.iterate_iterate_of_ge hab] at h
+/-- A set `A` is a *complete section* of `T` for `μ` when its orbit saturation `⋃ k : ℤ, T^k A`
+is conull. -/
+def IsCompleteSection (T : X ≃ᵐ X) (μ : Measure X) (A : Set X) : Prop :=
+  ∀ᵐ x ∂μ, x ∈ T.orbitSaturation A
+
+/-- `A` is a complete section iff almost every point visits `A` in forward or backward time. -/
+theorem isCompleteSection_iff :
+    T.IsCompleteSection μ A ↔ ∀ᵐ x ∂μ, ∃ k : ℕ, T^[k] x ∈ A ∨ T.symm^[k] x ∈ A := by
+  simp only [IsCompleteSection, mem_orbitSaturation_iff_exists_iterate]
 
 /-- From countably many measurable sets none of whose points returns to the set at the times
 `1, …, N - 1`, keep on each orbit the points of the first set that the orbit meets. The result is
@@ -207,25 +245,28 @@ sets. -/
 private theorem exists_separated_subset_orbitSaturation {N : ℕ} {C : ℕ → Set X}
     (hC : ∀ m, MeasurableSet (C m)) (hsep : ∀ m, ∀ x ∈ C m, ∀ j ∈ Ioo 0 N, T^[j] x ∉ C m) :
     ∃ E, MeasurableSet E ∧ (∀ x ∈ E, ∀ j ∈ Ioo 0 N, T^[j] x ∉ E) ∧
-      ⋃ m, C m ⊆ orbitSaturation T E := by
+      ⋃ m, C m ⊆ T.orbitSaturation E := by
   classical
-  refine ⟨⋃ m, C m \ orbitSaturation T (⋃ i < m, C i),
+  refine ⟨⋃ m, C m \ T.orbitSaturation (⋃ i < m, C i),
     .iUnion fun m ↦ (hC m).diff (measurableSet_orbitSaturation (.iUnion fun i ↦ .iUnion
       fun _ ↦ hC i)), fun y hy j hj hTy ↦ ?_, fun x hx ↦ ?_⟩
   · simp only [mem_iUnion, Set.mem_sdiff] at hy hTy
     obtain ⟨m, hym, hyo⟩ := hy
     obtain ⟨m', hTm, hTo⟩ := hTy
     rcases lt_trichotomy m m' with h | rfl | h
-    · exact hTo (mem_orbitSaturation_iff.2 ⟨y, mem_iUnion₂.2 ⟨m, h, hym⟩, 0, j, rfl⟩)
+    · exact hTo <| mem_orbitSaturation_iff_exists_iterate_eq.2
+        ⟨y, mem_iUnion₂.2 ⟨m, h, hym⟩, 0, j, rfl⟩
     · exact hsep m y hym j hj hTm
-    · exact hyo (mem_orbitSaturation_iff.2 ⟨T^[j] y, mem_iUnion₂.2 ⟨m', h, hTm⟩, j, 0, rfl⟩)
+    · exact hyo <| mem_orbitSaturation_iff_exists_iterate_eq.2
+        ⟨T^[j] y, mem_iUnion₂.2 ⟨m', h, hTm⟩, j, 0, rfl⟩
   -- The orbit of `x` meets some `C m`; take the least such `m` and a point `z` of `C m` on it.
   have hP : ∃ m, ∃ z ∈ C m, ∃ a b, T^[a] x = T^[b] z := by
     obtain ⟨m, hm⟩ := mem_iUnion.1 hx
     exact ⟨m, x, hm, 0, 0, rfl⟩
   obtain ⟨z, hz, a, b, hab⟩ := Nat.find_spec hP
-  refine mem_orbitSaturation_iff.2 ⟨z, mem_iUnion.2 ⟨Nat.find hP, hz, fun hzo ↦ ?_⟩, a, b, hab⟩
-  obtain ⟨w, hw, c, d, hcd⟩ := mem_orbitSaturation_iff.1 hzo
+  refine mem_orbitSaturation_iff_exists_iterate_eq.2
+    ⟨z, mem_iUnion.2 ⟨Nat.find hP, hz, fun hzo ↦ ?_⟩, a, b, hab⟩
+  obtain ⟨w, hw, c, d, hcd⟩ := mem_orbitSaturation_iff_exists_iterate_eq.1 hzo
   obtain ⟨i, hi, hwi⟩ := mem_iUnion₂.1 hw
   refine Nat.find_min hP hi ⟨w, hwi, c + a, b + d, ?_⟩
   rw [iterate_add_apply, hab, ← iterate_add_apply, add_comm c b, iterate_add_apply, hcd,
@@ -269,24 +310,16 @@ private theorem exists_separated_cover [MeasurableSpace.CountablySeparated X] (T
     obtain ⟨m, rfl⟩ := he u
     exact mem_iUnion.2 ⟨m, hD.2 hu⟩
 
-end TauCeti
-
-open TauCeti
-
-variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {T : X ≃ᵐ X} {A : Set X}
-
-namespace MeasurableEquiv
-
 /-- **Separated complete sections.** Let `T` be a measurable equivalence of a countably separated
 measurable space (for instance a standard Borel space), and `N : ℕ`. There is a measurable set `A`
 none of whose points returns to `A` at the times `1, …, N - 1` and which meets the orbit of every
-point `x` with `T^[j] x ≠ x` for `0 < j < N`. -/
+point `x` with `T^[j] x ≠ x` for `0 < j < N`: such `x` lie in the orbit saturation of `A`. -/
 theorem exists_separated_completeSection [MeasurableSpace.CountablySeparated X] (T : X ≃ᵐ X)
     (N : ℕ) : ∃ A, MeasurableSet A ∧ (∀ x ∈ A, ∀ j ∈ Ioo 0 N, T^[j] x ∉ A) ∧
-      ∀ x, (∀ j ∈ Ioo 0 N, T^[j] x ≠ x) → ∃ k, T^[k] x ∈ A ∨ T.symm^[k] x ∈ A := by
+      ∀ x, (∀ j ∈ Ioo 0 N, T^[j] x ≠ x) → x ∈ T.orbitSaturation A := by
   obtain ⟨C, hCm, hCsep, hCcover⟩ := exists_separated_cover T N
   obtain ⟨E, hEm, hEsep, hEsat⟩ := exists_separated_subset_orbitSaturation hCm hCsep
-  exact ⟨E, hEm, hEsep, fun x hx ↦ exists_iterate_mem_of_mem_orbitSaturation (hEsat (hCcover x hx))⟩
+  exact ⟨E, hEm, hEsep, fun x hx ↦ hEsat (hCcover x hx)⟩
 
 end MeasurableEquiv
 
@@ -334,22 +367,21 @@ theorem ae_exists_symm_iterate_mem_of_exists_iterate_mem [IsFiniteMeasure μ]
     rwa [hl.iterate_iterate_of_ge hkm] at hm
   filter_upwards [ae_all_iff.2 hk] with x hx ⟨k, hkx⟩ using hx k hkx
 
-/-- For a finite measure, almost every point visits a complete section `A` (a set visited by
-almost every point in forward or backward time) in backward time. -/
+/-- For a finite measure, almost every point visits a complete section `A` in backward time. -/
 theorem ae_exists_symm_iterate_mem [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
-    (hA : NullMeasurableSet A μ) (hcs : ∀ᵐ x ∂μ, ∃ k, T^[k] x ∈ A ∨ T.symm^[k] x ∈ A) :
+    (hA : NullMeasurableSet A μ) (hcs : T.IsCompleteSection μ A) :
     ∀ᵐ x ∂μ, ∃ k, T.symm^[k] x ∈ A := by
-  filter_upwards [hcs, hT.ae_exists_symm_iterate_mem_of_exists_iterate_mem hA]
-    with x ⟨k, hk⟩ hx
+  filter_upwards [T.isCompleteSection_iff.1 hcs,
+    hT.ae_exists_symm_iterate_mem_of_exists_iterate_mem hA] with x ⟨k, hk⟩ hx
   exact hk.elim (fun h ↦ hx ⟨k, h⟩) fun h ↦ ⟨k, h⟩
 
 /-- **Small complete sections.** Let `T` preserve `μ` on a countably separated measurable space
 (for instance a standard Borel space), and let `T` be aperiodic: for every `n ≥ 1` the points
 with `T^[n] x = x` form a null set. Then for every `N` there is a measurable set `A` with
-`N μ(A) ≤ μ(X)` that almost every point visits in forward or backward time. -/
+`N μ(A) ≤ μ(X)` that is a complete section of `T`. -/
 theorem exists_completeSection_mul_measure_le [MeasurableSpace.CountablySeparated X]
     (hT : MeasurePreserving T μ μ) (haperiodic : ∀ n, 0 < n → μ {x | T^[n] x = x} = 0) (N : ℕ) :
-    ∃ A, MeasurableSet A ∧ N * μ A ≤ μ univ ∧ ∀ᵐ x ∂μ, ∃ k, T^[k] x ∈ A ∨ T.symm^[k] x ∈ A := by
+    ∃ A, MeasurableSet A ∧ N * μ A ≤ μ univ ∧ T.IsCompleteSection μ A := by
   obtain ⟨E, hEm, hEsep, hEcs⟩ := T.exists_separated_completeSection N
   refine ⟨E, hEm, not_lt.1 fun hlt ↦ ?_, ?_⟩
   · obtain ⟨x, hx, j, hj, hjx⟩ :=
@@ -360,17 +392,16 @@ theorem exists_completeSection_mul_measure_le [MeasurableSpace.CountablySeparate
       by_cases hn : 0 < n
       · exact measure_eq_zero_iff_ae_notMem.1 (haperiodic n hn) |>.mono fun x hx _ ↦ hx
       · exact .of_forall fun x h ↦ absurd h hn
-    filter_upwards [hper] with x hx
-    exact hEcs x fun j hj ↦ hx j hj.1
+    exact hper.mono fun x hx ↦ hEcs x fun j hj ↦ hx j hj.1
 
 /-- **Small complete sections.** Let `T` preserve a finite measure `μ` on a countably separated
 measurable space (for instance a standard Borel space), and let `T` be aperiodic: for every
 `n ≥ 1` the points with `T^[n] x = x` form a null set. Then for every `ε > 0` there is a measurable
-set `A` with `μ(A) < ε` that almost every point visits in forward or backward time. -/
+set `A` with `μ(A) < ε` that is a complete section of `T`. -/
 theorem exists_small_completeSection [IsFiniteMeasure μ] [MeasurableSpace.CountablySeparated X]
     (hT : MeasurePreserving T μ μ) (haperiodic : ∀ n, 0 < n → μ {x | T^[n] x = x} = 0)
     {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ A, MeasurableSet A ∧ μ A < ε ∧ ∀ᵐ x ∂μ, ∃ k, T^[k] x ∈ A ∨ T.symm^[k] x ∈ A := by
+    ∃ A, MeasurableSet A ∧ μ A < ε ∧ T.IsCompleteSection μ A := by
   obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt hε (measure_ne_top μ univ)
   obtain ⟨A, hAm, hAN, hAcs⟩ := hT.exists_completeSection_mul_measure_le haperiodic N
   have hN0 : (N : ℝ≥0∞) ≠ 0 := by
