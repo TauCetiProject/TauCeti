@@ -21,12 +21,14 @@ An element `γ : Γ` **generates `Γ` modulo the kernel** of a homomorphism `κ 
 
 For a continuous homomorphism `κ : Γ →* A` from a compact group `Γ` into a Hausdorff topological
 group `A`, any `γ : Γ` whose image `κ γ` topologically generates `κ.range` generates `Γ` modulo
-`κ.ker` (`MonoidHom.isGeneratorModKer_of_topologicalClosure_zpowers_eq_range`). When `Γ` is a
-compact topological group with closed `κ.ker`, every element factors as `h * q` with `h ∈ κ.ker`
-and `q ∈ (Subgroup.zpowers γ).topologicalClosure` (`MonoidHom.IsGeneratorModKer.exists_mul_eq`).
-For a continuous homomorphism `κ : Γ →* Rˣ` into the units of a compact Hausdorff commutative
-topological ring `R`, `(κ γ ^ a : R) - 1` divides `(κ g ^ a : R) - 1` for every `a : ℕ` and
-`g : Γ` (`MonoidHom.IsGeneratorModKer.pow_sub_one_dvd`).
+`κ.ker` (`MonoidHom.isGeneratorModKer_of_topologicalClosure_zpowers_eq_range`). If `γ` generates
+`Γ` modulo `κ.ker` (`κ.IsGeneratorModKer γ`) and `Γ` is a compact topological group with closed
+`κ.ker`, then every element factors as `h * q` with `h ∈ κ.ker` and
+`q ∈ (Subgroup.zpowers γ).topologicalClosure` (`MonoidHom.IsGeneratorModKer.exists_mul_eq`). If
+`γ` generates `Γ` modulo `κ.ker` (`κ.IsGeneratorModKer γ`) for a continuous homomorphism
+`κ : Γ →* Rˣ` into the units of a compact Hausdorff commutative topological ring `R`, then
+`(κ γ ^ a : R) - 1` divides `(κ g ^ a : R) - 1` for every `a : ℕ` and `g : Γ`
+(`MonoidHom.IsGeneratorModKer.pow_sub_one_dvd`).
 
 For the existence of a generator modulo the kernel of a continuous `ℓ`-adic character
 `κ : Γ →* ℤ_[ℓ]ˣ`, see `TauCeti/Topology/Algebra/Group/Generation/PadicCharacter.lean`.

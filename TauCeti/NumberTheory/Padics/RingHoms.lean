@@ -118,8 +118,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   `ZMod (p ^ n)` lifts to a unit of `ℤ_[p]` (`PadicInt.unitsToZModPow_surjective`),
   compatible with the reductions `ZMod.unitsMap` between levels
   (`PadicInt.unitsMap_unitsToZModPow`), trivial at level `0`
-  (`PadicInt.unitsToZModPow_zero_apply`), and determines convergence of sequences in `ℤ_[p]ˣ`
-  (`PadicInt.tendsto_of_forall_unitsToZModPow_eq`).
+  (`PadicInt.unitsToZModPow_zero_apply`), and a sequence agreeing with `a` modulo `p ^ k` at step
+  `k` converges to `a` (`PadicInt.tendsto_of_forall_unitsToZModPow_eq`).
 * `PadicInt.finite_residueField`, `PadicInt.card_residueField`: the residue field of `ℤ_[p]` is
   finite of cardinality `p`.
 * `PadicInt.ringHom_eq_id`, `PadicInt.RingHom.unique`: the identity is the unique ring
