@@ -77,9 +77,7 @@ theorem contMDiff_fixedPointSection (v : MulAction.fixedPoints G F) :
       fun b ↦ TotalSpace.mk' F b (fixedPointSection (P := P) v b) := by
   intro x
   rw [contMDiffAt_section_iff]
-  refine (contMDiffAt_const (c := (v : F))).congr_of_eventuallyEq ?_
-  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
-    (mem_baseSet_trivializationAt G P x)] with y hy
-  exact trivializationAt_fixedPointSection_snd v hy
+  exact (contMDiffAt_const (c := (v : F))).congr_of_eventuallyEq
+    (eventually_trivializationAt_fixedPointSection_snd v x)
 
 end TauCeti.AssociatedBundle

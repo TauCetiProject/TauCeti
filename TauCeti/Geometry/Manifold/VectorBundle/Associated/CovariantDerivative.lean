@@ -75,9 +75,7 @@ potential at `x`. Equivariant operations on the model therefore pass to the indu
   (`TauCeti.AssociatedBundle.fixedPointSection`) is parallel,
   `∇[p, v] = 0` (`TauCeti.AssociatedBundle.covariantDerivative_fixedPointSection`): in the chart its
   coordinate is constant, and the Lie algebra acts trivially on `v`
-  (`TauCeti.fundamentalVectorField_eq_zero_of_forall_smul_eq`). Taubes's canonical spinor
-  has this form: it is the class `[p, u]` of a model spinor `u` fixed by the unitary group, in
-  every unitary frame `p` (`TauCeti.OrthonormalFrameBundle.canonicalSpinor_eq_mk`). Through the
+  (`TauCeti.fundamentalVectorField_eq_zero_of_forall_smul_eq`). Through the
   Leibniz rule above, multiplication by such a section commutes with the induced connection
   (`TauCeti.AssociatedBundle.covariantDerivative_bilinearMap_fixedPointSection`).
 
@@ -409,13 +407,9 @@ covariant derivative induced by `A`: in the preferred chart at `x` its coordinat
 theorem covariantDerivative_fixedPointSection
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (v : MulAction.fixedPoints G F)
     (x : B) : covariantDerivative A (fixedPointSection v) x = 0 := by
-  have hcoord : ∀ᶠ y in 𝓝 x,
-      (trivializationAt F (AssociatedBundle G P F) x ⟨y, fixedPointSection v y⟩).2 = v := by
-    filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt G P x)] with y hy
-    exact trivializationAt_fixedPointSection_snd v hy
   ext w
-  rw [covariantDerivative_apply_eq_symmL A mdifferentiableAt_const hcoord, mvfderiv_const,
+  rw [covariantDerivative_apply_eq_symmL A mdifferentiableAt_const
+      (eventually_trivializationAt_fixedPointSection_snd v x), mvfderiv_const,
     zero_apply, zero_add]
   -- Read the local potential, a vector of `EG`, as an element of the Lie algebra of `G`; its
   -- infinitesimal action on `v` is the fundamental vector field at the fixed point `v`.

@@ -165,7 +165,7 @@ theorem eq_fixedPointSection_iff {s : ∀ b, AssociatedBundle G P F b}
   refine ⟨fun h b p ↦ h ▸ fixedPointSection_apply v p, fun h ↦ funext fun b ↦ ?_⟩
   rw [h b ((FiberBundle.homeomorphAt G P b).symm 1), fixedPointSection_apply]
 
-/-- The sections of distinct fixed vectors are distinct. -/
+/-- Over a nonempty base, the sections of distinct fixed vectors are distinct. -/
 theorem fixedPointSection_injective [Nonempty B] :
     Function.Injective (fixedPointSection (G := G) (P := P) (F := F)) := by
   intro v w h
@@ -182,6 +182,15 @@ theorem trivializationAt_fixedPointSection_snd (v : MulAction.fixedPoints G F) {
   rw [fixedPointSection_apply v ((FiberBundle.homeomorphAt G P b).symm 1),
     trivializationAt_mk_snd hb]
   exact MulAction.mem_fixedPoints.1 v.property _
+
+/-- Near `x`, the section of a fixed vector `v` has coordinate `v` in the preferred trivialization
+of `P ×_G F` at `x`. -/
+theorem eventually_trivializationAt_fixedPointSection_snd (v : MulAction.fixedPoints G F) (x : B) :
+    ∀ᶠ y in 𝓝 x,
+      (trivializationAt F (AssociatedBundle G P F) x ⟨y, fixedPointSection v y⟩).2 = v := by
+  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt G P x)] with y hy
+  exact trivializationAt_fixedPointSection_snd v hy
 
 variable [ContinuousInv G]
 
