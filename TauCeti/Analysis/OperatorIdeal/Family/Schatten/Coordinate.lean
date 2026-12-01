@@ -9,11 +9,16 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Projection
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-import Mathlib.Order.Interval.Set.Fin
+import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 /-!
 # Coordinate projections and the compact endpoint
+
+For a Hilbert basis `b` of `E` and a finite set `s` of indices, the coordinate projection
+`b.projection s` has extended Schatten gauge `(s.ncard)^(1/p)` for `p < ∞`
+(`HilbertBasis.schattenGauge_projection_of_ne_top`) and `1` at `p = ∞` when `s` is nonempty
+(`HilbertBasis.schattenGauge_top_projection`).
 
 For a Hilbert basis `(bⱼ)_{j ∈ ℕ}` of `E`, for instance the standard basis of `ℓ²(ℕ)`, the
 coordinate projections `P_k = b.projection (Set.Iio k)` onto the first `k` basis vectors are
@@ -42,13 +47,6 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*}
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-
-/-- An orthogonal projection onto a finite-dimensional subspace has extended Schatten
-`∞`-gauge at most `1`. -/
-theorem schattenGauge_top_starProjection_le_one (U : Submodule 𝕜 E) [FiniteDimensional 𝕜 U] :
-    schattenGauge ∞ U.starProjection ≤ 1 := by
-  rw [schattenGauge_starProjection]
-  split_ifs <;> simp
 
 /-- **The compression bound stops at `p < ∞`.** On an infinite-dimensional space, the identity
 has extended Schatten `∞`-gauge `∞`, while its compressions `P_i 1 P_i` by orthogonal
@@ -79,39 +77,42 @@ namespace HilbertBasis
 
 open TauCeti
 
-variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*}
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] (b : HilbertBasis ℕ 𝕜 E)
+variable {ι 𝕜 : Type*} [RCLike 𝕜] {E : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
 
-omit [CompleteSpace E] in
-private theorem finrank_span_image_Iio (k : ℕ) :
-    finrank 𝕜 (Submodule.span 𝕜 (b '' Set.Iio k)) = k := by
-  rw [← Fin.range_val, ← Set.range_comp,
-    finrank_span_eq_card (b.orthonormal.linearIndependent.comp _ Fin.val_injective),
-    Fintype.card_fin]
+section Finite
 
-private instance (k : ℕ) : FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' Set.Iio k)) :=
-  FiniteDimensional.span_of_finite 𝕜 ((Set.finite_Iio k).image b)
+variable (b : HilbertBasis ι 𝕜 E)
 
-private theorem projection_Iio_eq_starProjection (k : ℕ) :
-    b.projection (Set.Iio k) = (Submodule.span 𝕜 (b '' Set.Iio k)).starProjection := by
-  rw [b.projection_eq_starProjection]
-  congr 1
-  exact (Submodule.span 𝕜 (b '' Set.Iio k)).isClosed_of_finiteDimensional
-    |>.submodule_topologicalClosure_eq
+/-- For `p < ∞`, the coordinate projection onto a finite set `s` of basis vectors of a Hilbert
+basis has extended Schatten `p`-gauge `(s.ncard)^(1/p)`. -/
+theorem schattenGauge_projection_of_ne_top (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp' : p ≠ ∞) (s : Set ι)
+    [Finite s] : schattenGauge p (b.projection s) = (s.ncard : ℝ≥0∞) ^ (1 / p.toReal) := by
+  rw [projection_eq_starProjection_of_finite, schattenGauge_starProjection, finrank_span_image]
+  simp only [hp', ↓reduceIte]
+
+/-- The coordinate projection onto a finite nonempty set `s` of basis vectors of a Hilbert basis
+has extended Schatten `∞`-gauge `1`. -/
+theorem schattenGauge_top_projection {s : Set ι} [Finite s] (hs : s.Nonempty) :
+    schattenGauge ∞ (b.projection s) = 1 := by
+  rw [projection_eq_starProjection_of_finite, schattenGauge_starProjection, finrank_span_image]
+  simp only [↓reduceIte, (Set.ncard_pos s.toFinite).2 hs]
+
+end Finite
+
+variable (b : HilbertBasis ℕ 𝕜 E)
 
 /-- For `p < ∞`, the coordinate projection onto the first `k` vectors of a Hilbert basis has
 extended Schatten `p`-gauge `k^(1/p)`. -/
 theorem schattenGauge_projection_Iio_of_ne_top (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp' : p ≠ ∞)
     (k : ℕ) : schattenGauge p (b.projection (Set.Iio k)) = (k : ℝ≥0∞) ^ (1 / p.toReal) := by
-  rw [projection_Iio_eq_starProjection, schattenGauge_starProjection, finrank_span_image_Iio]
-  simp only [hp', ↓reduceIte]
+  rw [schattenGauge_projection_of_ne_top b p hp', Set.ncard_Iio_nat]
 
 /-- For `k ≥ 1`, the coordinate projection onto the first `k` vectors of a Hilbert basis has
 extended Schatten `∞`-gauge `1`. -/
 theorem schattenGauge_top_projection_Iio {k : ℕ} (hk : 0 < k) :
-    schattenGauge ∞ (b.projection (Set.Iio k)) = 1 := by
-  rw [projection_Iio_eq_starProjection, schattenGauge_starProjection, finrank_span_image_Iio]
-  simp only [↓reduceIte, hk]
+    schattenGauge ∞ (b.projection (Set.Iio k)) = 1 :=
+  b.schattenGauge_top_projection ⟨0, hk⟩
 
 /-- For `p < ∞`, the extended Schatten `p`-gauges `k^(1/p)` of the coordinate projections onto
 the first `k` basis vectors tend to `∞`, the gauge of the identity. -/
@@ -129,7 +130,7 @@ theorem not_schattenGauge_top_id_le_liminf_projection_Iio :
     ¬schattenGauge ∞ (ContinuousLinearMap.id 𝕜 E) ≤
       liminf (fun k ↦ schattenGauge ∞ ((b.projection (Set.Iio k)).comp
         ((ContinuousLinearMap.id 𝕜 E).comp (b.projection (Set.Iio k))))) atTop := by
-  simp only [projection_Iio_eq_starProjection]
+  simp only [projection_eq_starProjection_of_finite]
   exact not_schattenGauge_top_id_le_liminf (b.infinite_iff_not_finiteDimensional.1 inferInstance)
     (fun k ↦ Submodule.span 𝕜 (b '' Set.Iio k))
 

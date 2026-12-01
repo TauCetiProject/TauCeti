@@ -94,6 +94,14 @@ theorem schattenGauge_starProjection (U : Submodule 𝕜 E) [FiniteDimensional �
   schattenGauge_eq_of_singularValue_eq_ite p fun n ↦ by
     simp only [Submodule.singularValue_starProjection, ← finrank_eq_rank, Nat.cast_lt]
 
+omit [Fact (1 ≤ p)] in
+/-- An orthogonal projection onto a finite-dimensional subspace has extended Schatten
+`∞`-gauge at most `1`. -/
+theorem schattenGauge_top_starProjection_le_one (U : Submodule 𝕜 E) [FiniteDimensional 𝕜 U] :
+    schattenGauge ∞ U.starProjection ≤ 1 := by
+  rw [schattenGauge_starProjection]
+  split_ifs <;> simp
+
 /-- A rank-one orthogonal projection has extended Schatten gauge `1` for every `p`. -/
 theorem schattenGauge_starProjection_of_finrank_eq_one (U : Submodule 𝕜 E)
     [FiniteDimensional 𝕜 U] (hU : finrank 𝕜 U = 1) : schattenGauge p U.starProjection = 1 := by
