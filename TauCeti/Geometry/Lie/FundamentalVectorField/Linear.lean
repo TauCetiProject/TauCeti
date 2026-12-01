@@ -52,6 +52,8 @@ group, it is moreover equivariant, `g • ξ_V(v) = (Ad_g ξ)_V(g • v)`
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
 * `TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`: the Leibniz rule for
   `y ↦ g y • u y`.
+* `ContMDiffOn.fundamentalLinearMap_apply`: on a finite-dimensional `V`, the infinitesimal action
+  `(ξ y)_V (u y)` is `C^n` in `y` when `ξ` and `u` are.
 
 ## References
 
@@ -151,6 +153,23 @@ theorem mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap [ContMDiffMul I 1 G
   rw [hgroup, mvfderiv_smul_left, mvfderiv_smul_left,
     ← fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply,
     ← mvfderiv_apply_eq_mfderiv_apply, smul_add, add_comm]
+
+/-- **The infinitesimal action is jointly smooth.** For a linear action of `G` on a
+finite-dimensional space `V`, if `ξ : M → 𝔤` and `u : M → V` are `C^n` on `s`, then so is
+`y ↦ (ξ y)_V (u y)`. -/
+theorem _root_.ContMDiffOn.fundamentalLinearMap_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V]
+    {n : WithTop ℕ∞} {ξ : M → E} {u : M → V} {s : Set M}
+    (hξ : ContMDiffOn IM 𝓘(𝕜, E) n ξ s) (hu : ContMDiffOn IM 𝓘(𝕜, V) n u s) :
+    ContMDiffOn IM 𝓘(𝕜, V) n (fun y ↦ fundamentalLinearMap I G V (ξ y) (u y)) s := by
+  -- The derivatives `d_1(g ↦ g • v)` of the orbit maps depend linearly on `v`, hence continuously
+  -- since `V` is finite-dimensional. Their values on `ξ` are `fundamentalLinearMap I G V ξ v` by
+  -- definition (`TauCeti.fundamentalLinearMap_apply`).
+  let L : V →ₗ[𝕜] E →L[𝕜] V :=
+    { toFun v := mvfderiv I (fun g : G ↦ g • v) 1
+      map_add' v w := ContinuousLinearMap.ext fun ξ ↦ map_add (fundamentalLinearMap I G V ξ) v w
+      map_smul' c v := ContinuousLinearMap.ext fun ξ ↦ map_smul (fundamentalLinearMap I G V ξ) c v }
+  exact (((LinearMap.toContinuousLinearMap L).contMDiff.comp_contMDiffOn hu).clm_apply hξ).congr
+    fun y _ ↦ TauCeti.fundamentalLinearMap_apply _ _
 
 end TauCeti
 
