@@ -21,17 +21,17 @@ The thick places of `u` are the left translate `(c * σ * u) • S` of the thick
 is the ramified involution. This file computes the elements whose partner is a thick place: they
 form the translate `σ * u * S * t⁻¹` used in the thick part of the Frobenius average
 (`TauCeti.FrobeniusRiesz.coe_notMemEquivOfIndexTwo_mem_smul_finset_iff`, from the group-level
-`Finset.mul_mul_mem_smul_finset_iff`). When `u`, `S` and `t` lie in a subgroup `A`, the thick
-places lie in the coset `(c * σ) • A` (`Finset.coe_smul_finset_subset_smul_coe`) and these
-Frobenius elements in `σ • A` (`Subgroup.mul_mul_mul_inv_mem_smul_coe`); for `A = K` and `σ ∉ K`
-they lie in the nontrivial coset (`Subgroup.mul_mul_mul_inv_notMem_of_notMem`).
+`Finset.mul_mul_mem_smul_finset_iff` with `a = σ * u`). When `u`, `S` and `t` lie in a subgroup
+`A`, the thick places lie in the coset `(c * σ) • A` (`Finset.coe_smul_finset_subset_smul_coe`
+with `a = c * σ`) and these Frobenius elements in `σ • A`
+(`Subgroup.mul_mul_mul_inv_mem_smul_coe`); for `A = K` and `σ ∉ K` they lie in the nontrivial
+coset (`Subgroup.mul_mul_mul_inv_notMem_of_notMem`).
 
-The separation of thick places from tops is not automatic. In the cyclic-host application of
-FrobeniusRestrictedRieszSums §0.6, the place character is trivial on `c * σ`, the second
-auxiliary character is nontrivial on `c * σ`, and the tops lie in the joint kernel of the two
-characters. Taking `A` to be each of the two kernels then shows that the thick places are places
-but not tops. The factor of two between the places and the joint kernel is
-`MonoidHom.card_ker_eq_two_mul_card_inf_ker`.
+The separation of thick places from tops is not automatic. In the cyclic-host application, the
+place character is trivial on `c * σ`, the second auxiliary character is nontrivial on `c * σ`,
+and the tops lie in the joint kernel of the two characters. Taking `A` to be each of the two
+kernels then shows that the thick places are places but not tops. The factor of two between
+the places and the joint kernel is `MonoidHom.card_ker_eq_two_mul_card_inf_ker`.
 
 The place convention is that of Levent Alpöge's `Formalism.HC.Frame.placeOf`; the thick
 translate occurs in `Deduction.CharacterBalanceMoves.core` in `ChCore.lean` in the
@@ -53,6 +53,6 @@ theorem coe_notMemEquivOfIndexTwo_mem_smul_finset_iff [DecidableEq G] {K : Subgr
     (S : Finset G) :
     (K.notMemEquivOfIndexTwo hK hc t g : G) ∈ (c * σ * u) • S ↔
       ∃ s ∈ S, σ * u * s * (t : G)⁻¹ = g := by
-  rw [Subgroup.coe_notMemEquivOfIndexTwo_apply, Finset.mul_mul_mem_smul_finset_iff]
+  rw [Subgroup.coe_notMemEquivOfIndexTwo_apply, mul_assoc c σ u, Finset.mul_mul_mem_smul_finset_iff]
 
 end TauCeti.FrobeniusRiesz
