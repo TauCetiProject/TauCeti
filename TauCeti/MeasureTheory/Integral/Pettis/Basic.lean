@@ -274,9 +274,8 @@ exactly when `f` is Pettis integrable for the restriction of the measure to `B`.
 theorem pettisIntegrable_indicator_iff (hB : MeasurableSet B) :
     PettisIntegrable 𝕜 (B.indicator f) μ ↔ PettisIntegrable 𝕜 f (μ.restrict B) := by
   have htest (x' : StrongDual 𝕜 X) :
-      (fun s ↦ x' (B.indicator f s)) = B.indicator fun s ↦ x' (f s) := by
-    ext s
-    by_cases hs : s ∈ B <;> simp [hs]
+      (fun s ↦ x' (B.indicator f s)) = B.indicator fun s ↦ x' (f s) :=
+    (indicator_comp_of_zero (map_zero x')).symm
   simp only [pettisIntegrable_iff, weaklyIntegrable_iff, htest, integrable_indicator_iff hB,
     setIntegral_indicator hB]
   refine and_congr Iff.rfl (forall₂_congr fun A hA ↦ ?_)
@@ -293,11 +292,8 @@ theorem pettisIntegral_indicator (hB : MeasurableSet B) :
     pettisIntegral 𝕜 μ (B.indicator f) = pettisIntegral 𝕜 (μ.restrict B) f := by
   by_cases hf : PettisIntegrable 𝕜 f (μ.restrict B)
   · refine (((pettisIntegrable_indicator_iff hB).2 hf).pettisIntegral_eq_iff).2 fun x' ↦ ?_
-    rw [hf.strongDual_apply_pettisIntegral]
-    simp_rw [← integral_indicator hB]
-    congr 1
-    ext s
-    by_cases hs : s ∈ B <;> simp [hs]
+    rw [hf.strongDual_apply_pettisIntegral, ← integral_indicator hB]
+    exact congr_arg (∫ s, · s ∂μ) (indicator_comp_of_zero (map_zero x'))
   · rw [pettisIntegral_undef hf,
       pettisIntegral_undef ((pettisIntegrable_indicator_iff hB).not.2 hf)]
 
@@ -318,13 +314,16 @@ theorem _root_.ContinuousLinearMap.pettisIntegral_comp_comm (T : X →L[𝕜] W)
 
 /-! ### Comparison with the Bochner integral -/
 
-variable [NormedSpace ℝ X] [CompleteSpace X]
+variable [CompleteSpace X]
 
 /-- A Bochner-integrable function into a Banach space is Pettis integrable. -/
 theorem _root_.MeasureTheory.Integrable.pettisIntegrable (hf : Integrable f μ) :
     PettisIntegrable 𝕜 f μ :=
+  letI := NormedSpace.restrictScalars ℝ 𝕜 X
   ⟨hf.weaklyIntegrable, fun A _ ↦
     ⟨∫ s in A, f s ∂μ, fun x' ↦ (x'.integral_comp_comm hf.integrableOn).symm⟩⟩
+
+variable [NormedSpace ℝ X]
 
 /-- The Pettis integral of a Bochner-integrable function into a Banach space is its Bochner
 integral. -/
