@@ -46,7 +46,9 @@ is additive in fields differentiable at the point (`flatDirac_add`) and affine i
 `D_{b + b'} ψ = D_b ψ + i c(b') ψ` (`flatDirac_add_connection`), where the Clifford multiplication
 `i c(b') φ` is the flat Dirac operator of the constant field `φ` for the connection `b'`
 (`flatDirac_const_eq_smul_ι`); it has norm `‖b'‖ ‖φ‖` (`norm_flatDirac_const`) and is
-locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Since the `c(eₖ)`
+locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Pulling a pair
+back along a dilation `z ↦ x₀ + c • z`, with connection form `z ↦ c • b (x₀ + c • z)`, multiplies
+the Dirac operator by `c` (`flatDirac_comp_add_smul`). Since the `c(eₖ)`
 satisfy the Clifford relations and the commutator of covariant derivatives is the
 curvature, `∇_v ∇_w ψ - ∇_w ∇_v ψ = i db(v, w) ψ` (`covariantDeriv_sub_swap`), the square of `D` is
 
@@ -385,6 +387,16 @@ theorem flatDirac_const_eq_smul_ι (φ : W) :
   conv_rhs => rw [← e.sum_repr' v]
   simp [covariantDeriv_apply, hv, map_sum, Finset.smul_sum, real_inner_comm,
     LinearMap.map_smul_of_tower, smul_comm I]
+
+/-- **The flat Dirac operator under an affine dilation.** Pulling a pair `(b, ψ)` back along
+`z ↦ x₀ + c • z`, which turns the connection form into `z ↦ c • b (x₀ + c • z)`, multiplies the flat
+Dirac operator by `c`. No differentiability is needed. -/
+theorem flatDirac_comp_add_smul (x₀ : V) (c : ℝ)
+    (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (y : V) :
+    flatDirac ρ (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ ψ (x₀ + c • z)) y =
+      c • flatDirac ρ b ψ (x₀ + c • y) := by
+  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_comp_add_smul,
+    smul_apply, LinearMap.map_smul_of_tower, Finset.smul_sum]
 
 variable [FiniteDimensional ℂ W]
 
