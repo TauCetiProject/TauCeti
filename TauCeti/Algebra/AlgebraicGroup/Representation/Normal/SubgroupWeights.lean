@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-public import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
