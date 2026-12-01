@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.Topology.Algebra.InfiniteSum.Group
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
-import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
+import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 
 /-!
