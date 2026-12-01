@@ -376,16 +376,6 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
 
 variable [CompactSpace M] [T2Space M]
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ E] [I.Boundaryless]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M]
-  [T2Space M] in
-/-- The radial field is the Liouville field of the primitive `-λ` of `ω`, in the form of the
-hypotheses of the Liouville-graph results. -/
-private theorem interior_vectorBundleEulerField_symplecticForm :
-    RoughForm.interior (vectorBundleEulerField I) (symplecticForm I M).val =
-      (-liouvilleForm I M).val := by
-  rw [NegMemClass.coe_neg, symplecticForm_interior_vectorBundleEulerField]
-
 /-- **The defining function of a Liouville graph over `S*M` is `K`.** Outside the unit codisc
 bundle, the defining function `r / f` of the Liouville graph of `f` over the unit cosphere bundle,
 with `r` the radial coordinate of the completion `T*M`, is `K(z) = ‖z‖ / f(z / ‖z‖)`. -/
@@ -398,33 +388,11 @@ theorem liouvilleGraphFunction_codiscBundle [Nonempty (cosphereBundle I M)]
   have hz0 : z.snd ≠ 0 := (norm_pos_iff (a := z.snd)).1 hzpos
   have hF := (isLiouvilleCompletion_codiscBundle (I := I) (M := M)).liouvilleGraphFunction_flowOf
     (f := f)
-    interior_vectorBundleEulerField_symplecticForm
-    (fun s : cosphereBundle I M ↦ by rw [frontier_codiscBundle]; exact s.property)
+    symplecticForm_interior_vectorBundleEulerField_eq_coe_neg coe_mem_frontier_codiscBundle
     Subtype.val_injective
     (Real.log_pos hz) ⟨normalize z, normalize_mem_cosphereBundle hz0⟩
   rw [flowOf_vectorBundleEulerField, Real.exp_log hzpos, mk_norm_smul_normalize] at hF
   rw [hF, cosphereGraphFunction_of_snd_ne_zero hz0]
-
-omit [I.Boundaryless] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M]
-  [T2Space M] in
-/-- When the unit cosphere bundle is not empty, it has one dimension less than the cotangent
-bundle. -/
-private theorem finrank_add_one_of_nonempty [Nonempty (cosphereBundle I M)] :
-    finrank ℝ (Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) + 1 = finrank ℝ (E × (E →L[ℝ] ℝ)) := by
-  obtain ⟨z⟩ := ‹Nonempty (cosphereBundle I M)›
-  -- A unit covector exists, so the dimension of `T*M` is positive.
-  have : Nontrivial (E →L[ℝ] ℝ) := ⟨⟨z.val.snd, 0, snd_ne_zero_of_mem_cosphereBundle z.property⟩⟩
-  rw [finrank_fin_fun]
-  exact Nat.sub_add_cancel finrank_pos
-
-omit [CompactSpace M] [T2Space M] in
-/-- The unit cosphere bundle is the boundary of the unit codisc bundle, as the range of its
-inclusion. -/
-private theorem range_coe_cosphereBundle :
-    range (Subtype.val : cosphereBundle I M → CotangentBundle I M) =
-      frontier (codiscBundle I M) := by
-  rw [Subtype.range_coe, frontier_codiscBundle]
 
 /-- **Closed Reeb orbits of `f · (-λ|S*M)` and closed characteristics of `K = 1`.** Let `f > 1` be
 smooth on the unit cosphere bundle. The Hamiltonian vector field of `K(z) = ‖z‖ / f(z / ‖z‖)` has
@@ -445,10 +413,11 @@ theorem exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff
         Periodic γ T := by
   have h := isLiouvilleCompletion_codiscBundle (I := I) (M := M)
   rw [← h.exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
-    interior_vectorBundleEulerField_symplecticForm isSmoothEmbedding_coe_cosphereBundle.contMDiff
+    symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
+    isSmoothEmbedding_coe_cosphereBundle.contMDiff
     (isSmoothEmbedding_coe_cosphereBundle.isImmersion.mfderiv_injective (by simp))
-    Subtype.val_injective range_coe_cosphereBundle (finrank_add_one_of_nonempty (I := I) (M := M))
-    hf hf₁]
+    Subtype.val_injective (Subtype.range_coe.trans frontier_codiscBundle.symm)
+    (finrank_add_one_of_nonempty_cosphereBundle (I := I) (M := M)) hf hf₁]
   -- Outside `D*M`, an open set containing both levels `1`, the two defining functions agree, and
   -- so do their Hamiltonian vector fields.
   have hloc (x : CotangentBundle I M) (hx : x ∉ codiscBundle I M) :
@@ -462,8 +431,8 @@ theorem exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff
   have hF (x : CotangentBundle I M)
       (hx : liouvilleGraphFunction (vectorBundleEulerField I) (codiscBundle I M)
         (Subtype.val : cosphereBundle I M → _) f x = 1) : x ∉ codiscBundle I M := fun hxW ↦
-    (h.liouvilleGraphFunction_lt_one_of_mem interior_vectorBundleEulerField_symplecticForm hf₁
-      hxW).ne hx
+    (h.liouvilleGraphFunction_lt_one_of_mem
+      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg hf₁ hxW).ne hx
   refine ⟨fun ⟨δ, hδ, hper, hlev⟩ ↦ ⟨δ, ?_, hper, fun τ ↦ ?_⟩,
     fun ⟨δ, hδ, hper, hlev⟩ ↦ ⟨δ, ?_, hper, fun τ ↦ ?_⟩⟩
   · exact (isMIntegralCurve_congr_vectorField fun τ ↦
@@ -512,11 +481,12 @@ theorem exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField_cosphereBun
     exact isEmptyElim s
   obtain ⟨f, hf, hf₁, hE⟩ :=
     isLiouvilleDomain_codiscBundle.exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField
-      interior_vectorBundleEulerField_symplecticForm isCompleteVectorField_vectorBundleEulerField
-      isSmoothEmbedding_coe_cosphereBundle.contMDiff Subtype.val_injective
+      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
+      isCompleteVectorField_vectorBundleEulerField isSmoothEmbedding_coe_cosphereBundle.contMDiff
+      Subtype.val_injective
       (isSmoothEmbedding_coe_cosphereBundle.isImmersion.mfderiv_injective (by simp))
-      (fun s ↦ by rw [frontier_codiscBundle]; exact s.property)
-      (finrank_add_one_of_nonempty (I := I) (M := M)) hβ hker
+      coe_mem_frontier_codiscBundle (finrank_add_one_of_nonempty_cosphereBundle (I := I) (M := M))
+      hβ hker
   refine ⟨f, hf, hf₁, fun hK hreg hlevel hV ↦ hE hK hreg ?_ hV⟩
   rw [hlevel, setOf_cosphereGraphFunction_eq_one fun s ↦ one_pos.trans (hf₁ s)]
 

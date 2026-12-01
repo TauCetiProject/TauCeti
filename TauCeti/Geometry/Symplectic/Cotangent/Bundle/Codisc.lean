@@ -237,6 +237,16 @@ instance [CompactSpace M] : CompactSpace (cosphereBundle I M) :=
 
 end Topology
 
+/-- When the unit cosphere bundle is not empty, its model space has one dimension less than the
+cotangent bundle: a unit covector exists, so `dim T*M` is positive. -/
+theorem finrank_add_one_of_nonempty_cosphereBundle [Nonempty (cosphereBundle I M)] :
+    Module.finrank ℝ (Fin (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) + 1 =
+      Module.finrank ℝ (E × (E →L[ℝ] ℝ)) := by
+  obtain ⟨z⟩ := ‹Nonempty (cosphereBundle I M)›
+  have : Nontrivial (E →L[ℝ] ℝ) := ⟨⟨z.val.snd, 0, snd_ne_zero_of_mem_cosphereBundle z.property⟩⟩
+  rw [Module.finrank_fin_fun]
+  exact Nat.sub_add_cancel Module.finrank_pos
+
 section Manifold
 
 variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
