@@ -142,8 +142,8 @@ theorem mem_complFixedPoint {a : α} {ha : ∀ g : M, g • a = a} {b : α} :
 `Units.nonZeroSubMul`. -/
 @[simp]
 theorem complFixedPoint_units_zero (R B : Type*) [Monoid R] [AddCommMonoid B]
-    [DistribMulAction R B] (h : ∀ g : Rˣ, g • (0 : B) = 0) :
-    complFixedPoint Rˣ (0 : B) h = Units.nonZeroSubMul R B :=
+    [DistribMulAction R B] :
+    complFixedPoint Rˣ (0 : B) smul_zero = Units.nonZeroSubMul R B :=
   SubMulAction.ext fun _ ↦ Iff.rfl
 
 end SubMulAction
