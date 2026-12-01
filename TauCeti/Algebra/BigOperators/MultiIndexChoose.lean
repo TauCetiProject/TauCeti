@@ -20,11 +20,12 @@ import TauCeti.Data.Finsupp.Choose
 # The multi-index binomial coefficient
 
 For multi-indices `α β : ι → ℕ` over a finite type, `TauCeti.multiIndexChoose α β` is the
-binomial coefficient `(α choose β) = ∏ᵢ (αᵢ choose βᵢ)`. It vanishes unless `β ≤ α`
-(`TauCeti.multiIndexChoose_eq_zero_of_not_le`) and satisfies Pascal's rule in each coordinate
-(`TauCeti.multiIndexChoose_add_single`); both are transported from the finitely supported form
-`Finsupp.prod_choose_eq_zero_iff` and `Finsupp.prod_choose_add_single` through
-`Finsupp.equivFunOnFinite`. Summed against an arbitrary family, Pascal's rule reads
+binomial coefficient `(α choose β) = ∏ᵢ (αᵢ choose βᵢ)`. It vanishes exactly when `¬β ≤ α`
+(`TauCeti.multiIndexChoose_eq_zero_iff`, `TauCeti.multiIndexChoose_pos_iff`) and satisfies
+Pascal's rule in each coordinate (`TauCeti.multiIndexChoose_add_single`); both are transported
+from the finitely supported form `Finsupp.prod_choose_eq_zero_iff` and
+`Finsupp.prod_choose_add_single` through `Finsupp.equivFunOnFinite`. Summed against an arbitrary
+family, Pascal's rule reads
 `Σ_{β ≤ α + eᵢ} (α + eᵢ choose β) T β = Σ_{β ≤ α} (α choose β) (T (β + eᵢ) + T β)`
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
 -/
@@ -63,11 +64,19 @@ private theorem multiIndexChoose_eq_finsupp_prod (α β : ι → ℕ) :
   rw [multiIndexChoose_def, Finsupp.prod_fintype _ _ fun _ ↦ Nat.choose_zero_right _]
   simp
 
+/-- The multi-index binomial coefficient vanishes exactly when `¬β ≤ α`. -/
+theorem multiIndexChoose_eq_zero_iff {α β : ι → ℕ} : multiIndexChoose α β = 0 ↔ ¬β ≤ α := by
+  rw [multiIndexChoose_eq_finsupp_prod, Finsupp.prod_choose_eq_zero_iff]
+  simp [Finsupp.le_def, Pi.le_def]
+
+/-- The multi-index binomial coefficient is positive exactly when `β ≤ α`. -/
+theorem multiIndexChoose_pos_iff {α β : ι → ℕ} : 0 < multiIndexChoose α β ↔ β ≤ α := by
+  rw [Nat.pos_iff_ne_zero, Ne, multiIndexChoose_eq_zero_iff, not_not]
+
 /-- The multi-index binomial coefficient vanishes unless `β ≤ α`. -/
 theorem multiIndexChoose_eq_zero_of_not_le {α β : ι → ℕ} (h : ¬β ≤ α) :
-    multiIndexChoose α β = 0 := by
-  rw [multiIndexChoose_eq_finsupp_prod]
-  exact Finsupp.prod_choose_eq_zero_iff.2 (by simpa [Finsupp.le_def, Pi.le_def] using h)
+    multiIndexChoose α β = 0 :=
+  multiIndexChoose_eq_zero_iff.2 h
 
 variable [DecidableEq ι]
 
