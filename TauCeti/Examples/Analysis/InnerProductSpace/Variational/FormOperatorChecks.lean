@@ -20,7 +20,7 @@ checks compute the solution operator `S` of a shift `B = Q + c ⟪J·, J·⟫` a
   instead.
 * `Q(u, v) = -u v`: the shift `c = 1` gives `B = 0`, which is not coercive; `c = 2` gives
   `B(u, v) = u v`, `S = Id` and `A = S⁻¹ - 2 = -Id`; `c = 3` gives `S = ½ Id` and the same
-  `A = 2 - 3 = -Id`. The sign error `S⁻¹ + c` would give `3 Id`.
+  `A = 2 - 3 = -Id`. The sign error `S⁻¹ + c` would give `3 Id` for `c = 2` and `5 Id` for `c = 3`.
 -/
 
 public section
@@ -39,11 +39,8 @@ private theorem formOperator_eq_of_mul {B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ} (hB
       (q • (LinearMap.id : ℝ →ₗ[ℝ] ℝ)).toPMap ⊤ := by
   refine (hB.eq_formOperator_of_mem_graph_iff (Q := q • ContinuousLinearMap.mul ℝ ℝ)
     denseRange_id (fun u v ↦ by simpa using hBQ u v) fun x ↦ ?_).symm
-  simp only [ContinuousLinearMap.id_apply, exists_eq_left]
-  simp only [_root_.smul_apply, ContinuousLinearMap.mul_apply', smul_eq_mul, RCLike.inner_apply,
-    conj_trivial, mem_graph_iff, LinearMap.toPMap_domain, LinearMap.toPMap_apply,
-    LinearMap.smul_apply, LinearMap.id_coe, id_eq, Subtype.exists, Submodule.mem_top,
-    exists_const, exists_eq_left]
+  suffices q * x.1 = x.2 ↔ ∀ v : ℝ, q * (x.1 * v) = v * x.2 by
+    simpa [mem_graph_iff, RCLike.inner_apply] using this
   constructor
   · intro h v
     rw [← h]
