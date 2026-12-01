@@ -75,30 +75,33 @@ noncomputable def mk : MonoidAlgebra A N →ₐ[A] PrelogPushout α ι :=
 noncomputable def of : N →* PrelogPushout α ι :=
   ((mk α ι : MonoidAlgebra A N →* PrelogPushout α ι)).comp (MonoidAlgebra.of A N)
 
+/-- Every element of `A ⊗_{ℤ[M]} ℤ[N]` is the image of an element of `A[N]`. -/
+theorem mk_surjective : Function.Surjective (mk α ι) :=
+  Ideal.Quotient.mk_surjective
+
 /-- The prelog structure is the image of the monomials `single n 1`. -/
 theorem mk_of (n : N) : mk α ι (MonoidAlgebra.of A N n) = of α ι n :=
   (rfl)
 
 /-- The image of a monomial: `mk (single n a) = a ⊗ n`. -/
+@[simp]
 theorem mk_single (n : N) (a : A) :
     mk α ι (single n a) = algebraMap A (PrelogPushout α ι) a * of α ι n := by
-  rw [← mk_of, ← AlgHom.commutes (mk α ι), ← map_mul, MonoidAlgebra.coe_algebraMap,
-    Function.comp_apply, Algebra.algebraMap_self_apply, MonoidAlgebra.of_apply, single_mul_single,
-    one_mul, mul_one]
+  rw [← mk_of, ← AlgHom.commutes (mk α ι), ← map_mul]
+  simp [single_mul_single]
 
 /-- The defining relation: the prelog structures agree on the image of `M`,
 `1 ⊗ ι m = α m ⊗ 1`. -/
 @[simp]
-theorem of_apply (m : M) : of α ι (ι m) = algebraMap A (PrelogPushout α ι) (α m) := by
+theorem of_comp_apply (m : M) : of α ι (ι m) = algebraMap A (PrelogPushout α ι) (α m) := by
   have h : mk α ι (MonoidAlgebra.of A N (ι m) - single 1 (α m)) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨m, rfl⟩)
-  rw [map_sub, sub_eq_zero, mk_single, map_one, mul_one] at h
-  exact h
+  simpa [sub_eq_zero] using h
 
 /-- The defining relation as an equality of monoid homomorphisms `M →* A ⊗_{ℤ[M]} ℤ[N]`. -/
 theorem of_comp :
     (of α ι).comp ι = (algebraMap A (PrelogPushout α ι) : A →* PrelogPushout α ι).comp α :=
-  MonoidHom.ext (of_apply α ι)
+  MonoidHom.ext (of_comp_apply α ι)
 
 variable {α ι}
 
@@ -112,7 +115,7 @@ theorem ringHom_ext {B : Type*} [Semiring B] {f g : PrelogPushout α ι →+* B}
       (fun n => by simpa [mk_single] using h₂ n)
   exact Ideal.Quotient.ringHom_ext h
 
-variable {B : Type*} [CommRing B]
+variable {B : Type*} [CommSemiring B]
 
 /-- The ring homomorphism `A ⊗_{ℤ[M]} ℤ[N] → B` attached to a ring homomorphism `f : A →+* B`
 and a monoid homomorphism `g : N →* B` with `g ∘ ι = f ∘ α`. -/
@@ -121,7 +124,13 @@ noncomputable def lift (f : A →+* B) (g : N →* B) (h : ∀ m, g (ι m) = f (
   Ideal.Quotient.lift _ (liftNCRingHom f g fun _ _ => .all _ _) fun x hx => by
     refine RingHom.mem_ker.mp ((Ideal.span_le (I := RingHom.ker _)).mpr ?_ hx)
     rintro _ ⟨m, rfl⟩
-    simp [MonoidAlgebra.of_apply, h]
+    have hm : liftNCRingHom f g (fun _ _ => .all _ _) (MonoidAlgebra.of A N (ι m)) =
+        liftNCRingHom f g (fun _ _ => .all _ _) (single 1 (α m)) := by
+      simp [h]
+    rw [SetLike.mem_coe, RingHom.mem_ker]
+    dsimp only
+    rw [sub_eq_add_neg, map_add, hm, ← map_add,
+      add_neg_cancel, map_zero]
 
 /-- On the image of `A[N]`, `lift f g h` is the ring homomorphism `A[N] →+* B` induced by `f`
 and `g`. -/
@@ -133,14 +142,13 @@ theorem lift_mk (f : A →+* B) (g : N →* B) (h : ∀ m, g (ι m) = f (α m)) 
 @[simp]
 theorem lift_algebraMap (f : A →+* B) (g : N →* B) (h : ∀ m, g (ι m) = f (α m)) (a : A) :
     lift f g h (algebraMap A _ a) = f a := by
-  rw [← AlgHom.commutes (mk α ι), lift_mk, MonoidAlgebra.coe_algebraMap, Function.comp_apply,
-    Algebra.algebraMap_self_apply, liftNCRingHom_single, map_one, mul_one]
+  simpa using lift_mk f g h (single 1 a)
 
 /-- `lift f g h` restricts to `g` on the prelog structure. -/
 @[simp]
 theorem lift_of (f : A →+* B) (g : N →* B) (h : ∀ m, g (ι m) = f (α m)) (n : N) :
     lift f g h (of α ι n) = g n := by
-  rw [← mk_of, lift_mk, MonoidAlgebra.of_apply, liftNCRingHom_single, map_one, one_mul]
+  simpa using lift_mk f g h (single n 1)
 
 theorem lift_comp_algebraMap (f : A →+* B) (g : N →* B) (h : ∀ m, g (ι m) = f (α m)) :
     (lift f g h).comp (algebraMap A _) = f :=
@@ -172,6 +180,12 @@ noncomputable def liftEquiv :
 @[simp]
 theorem liftEquiv_apply (fg : {fg : (A →+* B) × (N →* B) // ∀ m, fg.2 (ι m) = fg.1 (α m)}) :
     liftEquiv α ι B fg = lift fg.val.1 fg.val.2 fg.property :=
+  (rfl)
+
+@[simp]
+theorem liftEquiv_symm_apply (F : PrelogPushout α ι →+* B) :
+    (liftEquiv α ι B).symm F =
+      ⟨(F.comp (algebraMap A _), (F : PrelogPushout α ι →* B).comp (of α ι)), fun m => by simp⟩ :=
   (rfl)
 
 end PrelogPushout

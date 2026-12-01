@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
+public import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 public import TauCeti.RingTheory.DeltaRing.Log.MonoidFrobenius
 
 /-!
@@ -38,7 +38,7 @@ input for the `δ_log`-structure on `A ⊗_{ℤ[M]} ℤ[N]` for submonoids `M �
 
 * `TauCeti.DeltaLogStructure.deltaLogGp_of`: `deltaLogGp` extends `δ_log`.
 * `TauCeti.DeltaLogStructure.deltaLogGp_mul`: the cocycle identity on `M^gp`.
-* `TauCeti.DeltaLogStructure.deltaLogGp_div_of_mul_correction`: the formula on fractions.
+* `TauCeti.DeltaLogStructure.deltaLogGp_div_mul_correction`: the formula on fractions.
 * `TauCeti.DeltaLogStructure.eq_deltaLogGp`: uniqueness of the extension.
 
 ## References
@@ -76,20 +76,16 @@ variable (D : DeltaLogStructure p α) (hp : (p : A) ∈ Ring.jacobson A)
 /-- `wittLogGp` extends `w_log`. -/
 theorem coe_wittLogGp_of (m : M) :
     (D.wittLogGp hp (GrothendieckGroup.of m) : TruncatedWittVector p 2 A) = D.wittLog m := by
-  have h := DFunLike.congr_fun (GrothendieckGroup.lift.symm_apply_apply
-    (IsUnit.liftRight D.wittLog (D.isUnit_wittLog hp))) m
-  rw [GrothendieckGroup.lift_symm_apply, MonoidHom.comp_apply] at h
-  rw [wittLogGp, h, IsUnit.coe_liftRight]
+  rw [wittLogGp, GrothendieckGroup.lift_of, IsUnit.coe_liftRight]
 
 /-- The values of `wittLogGp` have zeroth coordinate `1`. -/
 @[simp]
-theorem coeff_zero_wittLogGp (x : GrothendieckGroup M) :
+theorem wittLogGp_coeff_zero (x : GrothendieckGroup M) :
     (D.wittLogGp hp x : TruncatedWittVector p 2 A).coeff 0 = 1 := by
-  obtain ⟨a, b, h⟩ : ∃ a b : M, x * GrothendieckGroup.of b = GrothendieckGroup.of a :=
-    ⟨_, _, (Localization.monoidOf ⊤).sec_spec x⟩
+  obtain ⟨a, b, h⟩ := GrothendieckGroup.exists_mul_of_eq_of x
   have h' := congr(((D.wittLogGp hp $h : TruncatedWittVector p 2 A)).coeff 0)
-  rwa [map_mul, Units.val_mul, mul_coeff_zero, coe_wittLogGp_of, coe_wittLogGp_of,
-    wittLog_coeff_zero, wittLog_coeff_zero, mul_one] at h'
+  simpa only [map_mul, Units.val_mul, mul_coeff_zero, coe_wittLogGp_of, wittLog_coeff_zero,
+    mul_one] using h'
 
 /-- The extension `M^gp → A` of `δ_log` to the group completion of `M`, for `p` in the Jacobson
 radical of `A` (Koshikawa, Proposition 2.16). It satisfies the cocycle identity of `δ_log`
@@ -99,7 +95,7 @@ noncomputable def deltaLogGp (x : GrothendieckGroup M) : A :=
 
 /-- The first coordinate of `wittLogGp x` is `deltaLogGp x`. -/
 @[simp]
-theorem coeff_one_wittLogGp (x : GrothendieckGroup M) :
+theorem wittLogGp_coeff_one (x : GrothendieckGroup M) :
     (D.wittLogGp hp x : TruncatedWittVector p 2 A).coeff 1 = D.deltaLogGp hp x :=
   (rfl)
 
@@ -115,7 +111,7 @@ theorem deltaLogGp_one : D.deltaLogGp hp 1 = 0 := by
 theorem deltaLogGp_mul (x y : GrothendieckGroup M) :
     D.deltaLogGp hp (x * y) =
       D.deltaLogGp hp x + D.deltaLogGp hp y + p * D.deltaLogGp hp x * D.deltaLogGp hp y := by
-  simp only [deltaLogGp, map_mul, Units.val_mul, mul_coeff_one, coeff_zero_wittLogGp, one_pow,
+  simp only [deltaLogGp, map_mul, Units.val_mul, mul_coeff_one, wittLogGp_coeff_zero, one_pow,
     one_mul]
   ring
 
@@ -131,7 +127,7 @@ theorem deltaLogGp_mul_correction {x : GrothendieckGroup M} {a b : M}
 
 /-- The formula for `deltaLogGp` on fractions:
 `δ_log (a / b) * (1 + p * δ_log b) = δ_log a - δ_log b`. -/
-theorem deltaLogGp_div_of_mul_correction (a b : M) :
+theorem deltaLogGp_div_mul_correction (a b : M) :
     D.deltaLogGp hp (GrothendieckGroup.of a / GrothendieckGroup.of b) * D.correction b =
       D.deltaLog a - D.deltaLog b :=
   D.deltaLogGp_mul_correction hp (div_mul_cancel _ _)
@@ -142,8 +138,7 @@ theorem eq_deltaLogGp (f : GrothendieckGroup M → A)
     (hf : ∀ m, f (GrothendieckGroup.of m) = D.deltaLog m)
     (hmul : ∀ x y, f (x * y) = f x + f y + p * f x * f y) : f = D.deltaLogGp hp := by
   funext x
-  obtain ⟨a, b, h⟩ : ∃ a b : M, x * GrothendieckGroup.of b = GrothendieckGroup.of a :=
-    ⟨_, _, (Localization.monoidOf ⊤).sec_spec x⟩
+  obtain ⟨a, b, h⟩ := GrothendieckGroup.exists_mul_of_eq_of x
   refine (D.isUnit_correction hp b).mul_right_cancel ?_
   have hfx := congrArg f h
   rw [hmul, hf, hf] at hfx

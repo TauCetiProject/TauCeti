@@ -83,9 +83,9 @@ private noncomputable def extensionWittSection :
       TruncatedWittVector p 2 (PrelogPushout α (GrothendieckGroup.of.codRestrict N hN)) :=
   PrelogPushout.lift ((TruncatedWittVector.map 2 (algebraMap A _)).comp (wittSection p A))
     (extensionWittLog D hp hN) fun m => by
-      rw [extensionWittLog_apply, PrelogPushout.of_apply, ← map_teichmuller, RingHom.comp_apply,
-        D.wittSection_eq_teichmuller_mul_wittLog, map_mul, wittVector_truncate_teichmuller,
-        MonoidHom.codRestrict_apply, coe_wittLogGp_of]
+      rw [extensionWittLog_apply, PrelogPushout.of_comp_apply, MonoidHom.codRestrict_apply,
+        coe_wittLogGp_of]
+      simp [D.wittSection_eq_teichmuller_mul_wittLog]
 
 private theorem extensionWittSection_algebraMap (a : A) :
     extensionWittSection D hp hN (algebraMap A _ a) =
@@ -112,29 +112,11 @@ Proposition 2.16). It is the only `δ`-structure for which `A → A ⊗_{ℤ[M]}
 @[instance_reducible]
 noncomputable def extensionDeltaRing :
     DeltaRing p (PrelogPushout α (GrothendieckGroup.of.codRestrict N hN)) :=
-  let d := (equivWittSection p _).symm
-    ⟨extensionWittSection D hp hN, constantCoeff_comp_extensionWittSection D hp hN⟩
-  have hd (x) : d.delta x = (extensionWittSection D hp hN x).coeff 1 :=
-    delta_equivWittSection_symm p _ _ x
-  { delta x := (extensionWittSection D hp hN x).coeff 1
-    delta_zero := by simpa only [hd] using d.delta_zero
-    delta_one := by simpa only [hd] using d.delta_one
-    delta_add x y := by simpa only [hd] using d.delta_add x y
-    delta_mul x y := by simpa only [hd] using d.delta_mul x y }
-
-private theorem delta_extensionDeltaRing
-    (x : PrelogPushout α (GrothendieckGroup.of.codRestrict N hN)) :
-    (D.extensionDeltaRing hp hN).delta x = (extensionWittSection D hp hN x).coeff 1 :=
-  rfl
+  ofWittSection (extensionWittSection D hp hN) (constantCoeff_comp_extensionWittSection D hp hN)
 
 private theorem wittSection_extensionDeltaRing :
-    @wittSection p _ _ _ (D.extensionDeltaRing hp hN) = extensionWittSection D hp hN := by
-  let := D.extensionDeltaRing hp hN
-  ext x i
-  fin_cases i
-  · simpa [constantCoeff_apply] using
-      congr($(constantCoeff_comp_extensionWittSection D hp hN) x).symm
-  · exact (wittSection_coeff_one p _ x).trans (delta_extensionDeltaRing D hp hN x)
+    @wittSection p _ _ _ (D.extensionDeltaRing hp hN) = extensionWittSection D hp hN :=
+  wittSection_ofWittSection _ _
 
 /-- The structure map `A → A ⊗_{ℤ[M]} ℤ[N]` is a `δ`-map for the extended `δ`-structure. -/
 theorem isDeltaMap_algebraMap_extensionDeltaRing :
@@ -157,8 +139,8 @@ theorem delta_extensionDeltaRing_algebraMap (a : A) :
 theorem delta_extensionDeltaRing_of (n : N) :
     (D.extensionDeltaRing hp hN).delta (PrelogPushout.of α _ n) =
       PrelogPushout.of α _ n ^ p * algebraMap A _ (D.deltaLogGp hp n) := by
-  rw [delta_extensionDeltaRing, extensionWittSection_of, extensionWittLog_apply,
-    teichmuller_mul_coeff, map_coeff, coeff_one_wittLogGp]
+  rw [extensionDeltaRing, delta_ofWittSection, extensionWittSection_of, extensionWittLog_apply,
+    teichmuller_mul_coeff, map_coeff, wittLogGp_coeff_one]
   simp
 
 /-- Uniqueness of the extended `δ`-structure: a `δ`-structure on `A ⊗_{ℤ[M]} ℤ[N]` for which
@@ -222,7 +204,7 @@ noncomputable def toExtension :
   { ringHom := algebraMap A _
     monoidHom := GrothendieckGroup.of.codRestrict N hN
     map_delta a := (D.delta_extensionDeltaRing_algebraMap hp hN a).symm
-    apply_monoidHom m := PrelogPushout.of_apply _ _ m
+    apply_monoidHom m := PrelogPushout.of_comp_apply _ _ m
     deltaLog_monoidHom m := by
       rw [deltaLog_extension, MonoidHom.codRestrict_apply, deltaLogGp_of] }
 
@@ -249,9 +231,7 @@ monoid map, `δ_log (g n) = f (δ_log n)` for the extension of `δ_log` to `M^gp
 theorem deltaLog_apply_eq_deltaLogGp (f : Hom D E) {g : N →* L}
     (hg : ∀ m, g (GrothendieckGroup.of.codRestrict N hN m) = f.monoidHom m) (n : N) :
     E.deltaLog (g n) = f.ringHom (D.deltaLogGp hp n) := by
-  obtain ⟨a, b, h⟩ : ∃ a b : M,
-      (n : GrothendieckGroup M) * GrothendieckGroup.of b = GrothendieckGroup.of a :=
-    ⟨_, _, (Localization.monoidOf ⊤).sec_spec (n : GrothendieckGroup M)⟩
+  obtain ⟨a, b, h⟩ := GrothendieckGroup.exists_mul_of_eq_of (n : GrothendieckGroup M)
   have hN' : n * GrothendieckGroup.of.codRestrict N hN b =
       GrothendieckGroup.of.codRestrict N hN a :=
     Subtype.ext h
@@ -262,6 +242,25 @@ theorem deltaLog_apply_eq_deltaLogGp (f : Hom D E) {g : N →* L}
   refine ((D.isUnit_correction hp b).map f.ringHom).mul_right_cancel ?_
   rw [hD, map_sub, ← hE, ← f.correction_monoidHom, correction_apply, f.deltaLog_monoidHom]
   ring
+
+/-- The Witt section of `(A ⊗_{ℤ[M]} ℤ[N], N)` is compatible with a ring map `F` out of it that
+restricts to the ring map of a morphism `f : (A, M) → (B, L)` on `A` and to `β ∘ g` on `N`. -/
+private theorem map_comp_extensionWittSection (f : Hom D E) {g : N →* L}
+    (hg : ∀ m, g (GrothendieckGroup.of.codRestrict N hN m) = f.monoidHom m)
+    (F : PrelogPushout α (GrothendieckGroup.of.codRestrict N hN) →+* B)
+    (hF₁ : ∀ a, F (algebraMap A _ a) = f.ringHom a)
+    (hF₂ : ∀ n, F (PrelogPushout.of α _ n) = β (g n)) :
+    (TruncatedWittVector.map 2 F).comp (extensionWittSection D hp hN) =
+      (wittSection p B).comp F := by
+  refine PrelogPushout.ringHom_ext (fun a => ?_) (fun n => ?_)
+  · ext i
+    fin_cases i <;> simp [extensionWittSection_algebraMap, hF₁]
+  · rw [RingHom.comp_apply, RingHom.comp_apply, extensionWittSection_of, extensionWittLog_apply,
+      hF₂, E.wittSection_eq_teichmuller_mul_wittLog]
+    ext i
+    fin_cases i
+    · simp [hF₂]
+    · simp [hF₁, hF₂, D.deltaLog_apply_eq_deltaLogGp hp hN f hg]
 
 variable {D hp hN}
 
@@ -279,22 +278,8 @@ noncomputable def extensionLift (f : Hom D E) (g : N →* L)
     map_delta := by
       refine ((isDeltaMap_iff_wittSection_comp _).mpr ?_).map_delta
       rw [wittSection_extensionDeltaRing]
-      refine PrelogPushout.ringHom_ext (fun a => ?_) (fun n => ?_)
-      · rw [RingHom.comp_apply, RingHom.comp_apply, PrelogPushout.lift_algebraMap,
-          extensionWittSection_algebraMap, ← RingHom.comp_apply (TruncatedWittVector.map 2 _),
-          ← TruncatedWittVector.map_comp, PrelogPushout.lift_comp_algebraMap]
-        exact congr($((isDeltaMap_iff_wittSection_comp f.ringHom).mp ⟨f.map_delta⟩) a)
-      · rw [RingHom.comp_apply, RingHom.comp_apply, PrelogPushout.lift_of, extensionWittSection_of,
-          extensionWittLog_apply, map_mul, map_teichmuller, PrelogPushout.lift_of,
-          MonoidHom.comp_apply, E.wittSection_eq_teichmuller_mul_wittLog,
-          wittVector_truncate_teichmuller, ← RingHom.comp_apply (TruncatedWittVector.map 2 _),
-          ← TruncatedWittVector.map_comp,
-          PrelogPushout.lift_comp_algebraMap]
-        congr 1
-        ext i
-        fin_cases i
-        · simp
-        · simp [D.deltaLog_apply_eq_deltaLogGp hp hN f hg]
+      exact (map_comp_extensionWittSection D hp hN f hg _ (PrelogPushout.lift_algebraMap _ _ _)
+        (PrelogPushout.lift_of _ _ _)).symm
     apply_monoidHom n := by rw [PrelogPushout.lift_of, MonoidHom.comp_apply]
     deltaLog_monoidHom n := by
       rw [D.deltaLog_apply_eq_deltaLogGp hp hN f hg, deltaLog_extension,
