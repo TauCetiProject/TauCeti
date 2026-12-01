@@ -12,12 +12,16 @@ public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.Data.ZMod.Two
+public import TauCeti.LinearAlgebra.FixedSubmodule.OddOrder
+public import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.CharP.Invertible
 import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.LinearAlgebra.Determinant.Basic
+import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Maps twisted by sign characters and their splitting on double covers
+# Maps twisted by sign characters on double covers and covers of odd degree
 
 Let `j : G →+ A` be a homomorphism from a commutative group `G` to a monoid `A`, such as the
 inclusion of a lattice `Λ` in `ℂ`, and let `χ : G →+ ZMod 2` be a sign character. A map
@@ -67,6 +71,15 @@ submodule twisted by `φ` (`TauCeti.signTwistedTranslate_mul_self`). Over a fiel
 not a square, such as `ℝ`, these maps therefore form a space of even dimension
 (`TauCeti.even_finrank_signTwisted_domRestrict_ker_inf`). For the kernel of a translation-invariant
 operator, the translation is a complex structure commuting with the operator.
+
+For a subgroup `H` of odd index, such as the lattice of a cover of odd degree, there is no such
+splitting, but the dimensions still agree modulo `2` over a real closed field such as `ℝ`:
+the maps of a translation-invariant submodule twisted along `H` by the restriction of `χ`
+have, when finite-dimensional, the dimension of those twisted by `χ` along `G` modulo `2`
+(`TauCeti.finrank_signTwisted_inf_modEq_of_odd_index`). For `g` of odd order `n` modulo `H`, the
+translation by `g`, twisted by the sign of `χ g`, has order `n` on the maps twisted along `H`, and
+its fixed vectors are the maps twisted along `H ⊔ ℤ g`
+(`LinearMap.finrank_fixedSubmodule_modEq_of_pow_eq_one`).
 
 ## References
 
@@ -391,5 +404,141 @@ theorem signTwisted_zero_domRestrict_ker_domRestrict_ker_inf_eq_bot_iff {ι κ :
   rw [zero_add, hz₀] at h₀
   rw [zero_add, hz] at h
   rw [h, h₀, signTwisted_domRestrict_ker_inf_eq_bot_iff hS, and_assoc]
+
+/-! ### Covers of odd degree
+
+For a subgroup `H` of odd index, such as the lattice of a torus cover of odd degree, the maps of a
+translation-invariant submodule twisted along `H` by the restriction of `χ` differ from those
+twisted by `χ` along all of `G` by a space of even dimension, over a real closed field such as
+`ℝ`. For `H ⊔ ℤ g` the twisted translation by `g` has odd order on the maps twisted along
+`H`, and its fixed vectors are the maps twisted along `H ⊔ ℤ g`; induction on the index does the
+rest. -/
+
+section OddIndex
+
+open Module
+
+variable {K : Type*} [Field K] [Module K E]
+
+/-- The elements of `G` along which `v` satisfies the twisting law of `χ` form a subgroup. -/
+private def twistSubgroup (j : G →+ A) (χ : G →+ ZMod 2) (v : A → E) : AddSubgroup G where
+  carrier := {g | ∀ z, v (z + j g) = hilbertSign (χ g) • v z}
+  add_mem' {a b} ha hb z := by
+    rw [map_add, ← add_assoc, hb, ha, smul_smul, map_add, hilbertSign_add, mul_comm]
+  zero_mem' z := by simp
+  neg_mem' {a} ha z := by
+    have h := ha (z + j (-a))
+    rw [add_assoc, ← map_add, neg_add_cancel, map_zero, add_zero] at h
+    rw [h, smul_smul, map_neg χ a, ZMod.neg_eq_self_mod_two, Int.units_mul_self, one_smul]
+
+private theorem mem_twistSubgroup {g : G} :
+    g ∈ twistSubgroup j χ v ↔ ∀ z, v (z + j g) = hilbertSign (χ g) • v z :=
+  Iff.rfl
+
+private theorem mem_signTwisted_domRestrict_iff_le {H : AddSubgroup G} :
+    v ∈ signTwisted K (j.domRestrict H) (χ.domRestrict H) ↔ H ≤ twistSubgroup j χ v :=
+  ⟨fun hv g hg ↦ hv ⟨g, hg⟩, fun h g ↦ h g.property⟩
+
+/-- The step `H ≤ H ⊔ ℤ g` for `g` of odd order modulo `H`: the twisted translation by `g` has odd
+order on the maps twisted along `H`, with fixed vectors the maps twisted along `H ⊔ ℤ g`. -/
+private theorem finrank_signTwisted_sup_zmultiples_inf_modEq [IsRealClosed K]
+    {S : Submodule K (A → E)} (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
+    {H : AddSubgroup G} {g : G} {n : ℕ}
+    (hn : Odd n) (hng : n • g ∈ H)
+    [FiniteDimensional K ↥(signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S)] :
+    finrank K ↥(signTwisted K (j.domRestrict (H ⊔ AddSubgroup.zmultiples g))
+        (χ.domRestrict (H ⊔ AddSubgroup.zmultiples g)) ⊓ S) ≡
+      finrank K ↥(signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S) [MOD 2] := by
+  set V := signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S
+  -- The translation by `g` twisted by the sign of `χ g`.
+  set T : Module.End K V := hilbertSign (χ g) • signTwistedTranslate (χ.domRestrict H) hS g
+  have hT : ∀ (v : V) z, (T v : A → E) z = hilbertSign (χ g) • (v : A → E) (z + j g) :=
+    fun v z ↦ by
+      simp only [T, LinearMap.smul_apply, Submodule.coe_smul_of_tower, Pi.smul_apply]
+      exact congrArg (hilbertSign (χ g) • ·) (coe_signTwistedTranslate_apply _ hS g v z)
+  have hpow : ∀ (k : ℕ) (v : V) z,
+      ((T ^ k) v : A → E) z = hilbertSign (χ (k • g)) • (v : A → E) (z + j (k • g)) := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      intro v z
+      rw [pow_succ', mul_apply_eq_comp, hT, ih, succ_nsmul', map_add, map_add, hilbertSign_add,
+        mul_smul, add_assoc]
+  -- It has order `n`, since `n • g ∈ H`.
+  have hTn : T ^ n = 1 := by
+    refine LinearMap.ext fun v ↦ Subtype.ext (funext fun z ↦ ?_)
+    rw [hpow, one_apply_eq_self,
+      mem_twistSubgroup.1 (mem_signTwisted_domRestrict_iff_le.1 v.property.1 hng) z, smul_smul,
+      Int.units_mul_self, one_smul]
+  -- Its fixed vectors are the maps twisted along `H ⊔ ℤ g`.
+  have hfix : T.fixedSubmodule.map V.subtype =
+      signTwisted K (j.domRestrict (H ⊔ AddSubgroup.zmultiples g))
+        (χ.domRestrict (H ⊔ AddSubgroup.zmultiples g)) ⊓ S := by
+    ext w
+    simp only [Submodule.mem_map, LinearMap.mem_fixedSubmodule_iff, Submodule.mem_inf,
+      Submodule.coe_subtype, mem_signTwisted_domRestrict_iff_le]
+    constructor
+    · rintro ⟨v, hv, rfl⟩
+      refine ⟨sup_le (mem_signTwisted_domRestrict_iff_le.1 v.property.1)
+        (AddSubgroup.zmultiples_le.2 fun z ↦ ?_), v.property.2⟩
+      have h := congrFun (congrArg Subtype.val hv) z
+      rw [hT] at h
+      rw [← h, smul_smul, Int.units_mul_self, one_smul]
+    · rintro ⟨hw, hwS⟩
+      refine ⟨⟨w, mem_signTwisted_domRestrict_iff_le.2 (le_sup_left.trans hw), hwS⟩,
+        Subtype.ext (funext fun z ↦ ?_), rfl⟩
+      rw [hT]
+      dsimp only
+      rw [mem_twistSubgroup.1 (hw (AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples g))) z,
+        smul_smul, Int.units_mul_self, one_smul]
+  rw [← hfix, ← (Submodule.equivMapOfInjective _ V.injective_subtype _).finrank_eq]
+  exact LinearMap.finrank_fixedSubmodule_modEq_of_pow_eq_one hn hTn
+
+/-- **Twisted maps on a cover of odd degree.** Let `H` be a subgroup of `G` of odd index and `S` a
+submodule of `A → E` invariant under the translations by `j`, such as the solutions of a
+translation-invariant linear equation, over a real closed field `K` such as `ℝ`. If the maps
+of `S` twisted along `H` by the restriction of `χ` form a finite-dimensional space, its
+dimension is that of the maps of `S` twisted by `χ` along all of `G`, modulo `2`. For the lattice
+`G = Λ` of a torus, `H` is the lattice of a cover of odd degree. -/
+theorem finrank_signTwisted_inf_modEq_of_odd_index [IsRealClosed K] {S : Submodule K (A → E)}
+    (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
+    {H : AddSubgroup G} (hH : Odd H.index)
+    [FiniteDimensional K ↥(signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S)] :
+    finrank K ↥(signTwisted K j χ ⊓ S) ≡
+      finrank K ↥(signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S) [MOD 2] := by
+  obtain ⟨k, hk⟩ : ∃ k, H.index = k := ⟨_, rfl⟩
+  induction k using Nat.strong_induction_on generalizing H with
+  | _ k ih =>
+  by_cases htop : H = ⊤
+  · -- Along `⊤` the twisted maps are those along `G`.
+    subst htop
+    have h : signTwisted K (j.domRestrict (⊤ : AddSubgroup G)) (χ.domRestrict ⊤) =
+        (signTwisted K j χ : Submodule K (A → E)) :=
+      signTwisted_comp_of_surjective (R := K) (E := E) (j := j) (χ := χ)
+        (f := (⊤ : AddSubgroup G).subtype)
+        fun g ↦ ⟨⟨g, AddSubgroup.mem_top g⟩, rfl⟩
+    rw [h]
+  -- Otherwise enlarge `H` by some `g ∉ H`, whose order modulo `H` divides the odd index.
+  obtain ⟨g, hg⟩ : ∃ g, g ∉ H := by
+    by_contra! hcon
+    exact htop (eq_top_iff.2 fun g _ ↦ hcon g)
+  have hlt : H < H ⊔ AddSubgroup.zmultiples g := lt_of_le_of_ne le_sup_left fun h ↦
+    hg (h ▸ AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples g))
+  have : H.FiniteIndex := AddSubgroup.finiteIndex_iff.2 hH.pos.ne'
+  have hodd : Odd (addOrderOf (g : G ⧸ H)) :=
+    hH.of_dvd_nat (AddSubgroup.index_eq_card H ▸ addOrderOf_dvd_natCard (g : G ⧸ H))
+  have hng : addOrderOf (g : G ⧸ H) • g ∈ H := by
+    rw [← QuotientAddGroup.eq_zero_iff, QuotientAddGroup.mk_nsmul, addOrderOf_nsmul_eq_zero]
+  have : FiniteDimensional K ↥(signTwisted K (j.domRestrict (H ⊔ AddSubgroup.zmultiples g))
+      (χ.domRestrict (H ⊔ AddSubgroup.zmultiples g)) ⊓ S) :=
+    Submodule.finiteDimensional_of_le <| inf_le_inf_right S fun v hv ↦
+      mem_signTwisted_domRestrict_iff_le.2 (le_sup_left.trans
+        (mem_signTwisted_domRestrict_iff_le.1 hv))
+  exact (ih _ (hk ▸ AddSubgroup.index_strictAnti hlt)
+    (hH.of_dvd_nat (AddSubgroup.index_dvd_of_le hlt.le)) rfl).trans
+    (finrank_signTwisted_sup_zmultiples_inf_modEq hS hodd hng)
+
+end OddIndex
 
 end TauCeti

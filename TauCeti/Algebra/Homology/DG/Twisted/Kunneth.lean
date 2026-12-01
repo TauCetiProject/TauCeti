@@ -374,7 +374,7 @@ open scoped Classical in
 private def degreeIso (n : ℤ) : (𝒞 ⊗ 𝒦).X n ≅ (𝒯).X n where
   hom := toTwisted hM m c hc hcc n
   inv := fromTwisted hM m c hc hcc n
-  hom_inv_id := HomologicalComplex.tensorObj_X_hom_ext _ _ fun p q hpq a b ↦ by
+  hom_inv_id := HomologicalComplex.tensorObj_X_hom_ext fun p q hpq a b ↦ by
       rw [ModuleCat.hom_comp, LinearMap.comp_apply, fromTwisted_apply]
       simp_rw [ιTensorObj_coord_tmul_unitVector hM m c hc hcc hpq a b]
       have key : ∑ x, (⟨(eK q b : P → R) x • Pi.single x 1,
@@ -412,7 +412,7 @@ twisted differential is the tensor sign of the cochain complexes indexed by `ℤ
 private theorem toTwisted_comm (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
     toTwisted hM m c hc hcc n ≫ (𝒯).d n (n + 1) =
       (HomologicalComplex.tensorObj 𝒞 𝒦).d n (n + 1) ≫ toTwisted hM m c hc hcc (n + 1) := by
-  refine HomologicalComplex.tensorObj_X_hom_ext _ _ fun p q hpq a b ↦
+  refine HomologicalComplex.tensorObj_X_hom_ext fun p q hpq a b ↦
     (eT (n + 1)).injective (Subtype.ext ?_)
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
     twistedCochainComplexXEquiv_d, eT_toTwisted_ιTensorObj_tmul,
