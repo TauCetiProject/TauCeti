@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
@@ -25,8 +26,6 @@ evaluation `C(Γ, -) × Γ → -` is continuous for locally compact `Γ`.
 
 ## Main definitions
 
-* `TauCeti.ContinuousRep.subgroupOfHom`: the identification of `K.subgroupOf H` with `K`, as a
-  continuous homomorphism.
 * `TauCeti.ContinuousRep.indIndIso`: transitivity `Ind_H^Γ Ind_K^H σ ≅ Ind_K^Γ σ`.
 
 ## Main results
@@ -42,30 +41,20 @@ namespace TauCeti
 
 namespace ContinuousRep
 
+open Subgroup (subgroupOfContinuousMulEquivOfLe)
+
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {K H : Subgroup Γ}
-
-/-- The subgroup `K.subgroupOf H` of `H` is `K`, for `K ≤ H`, as a continuous isomorphism onto
-`K`, used to restrict representations of `K` to `K.subgroupOf H`. -/
-def subgroupOfHom (hKH : K ≤ H) : K.subgroupOf H →ₜ* K where
-  toMonoidHom := (Subgroup.subgroupOfEquivOfLe hKH).toMonoidHom
-  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-
-@[simp]
-theorem coe_subgroupOfHom_apply (hKH : K ≤ H) (k : K.subgroupOf H) :
-    (subgroupOfHom hKH k : Γ) = (k : H) :=
-  (rfl)
-
-variable [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] [LocallyCompactSpace H]
+  [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] [LocallyCompactSpace H]
   {A U : Type*} [Ring A] [TopologicalSpace A] [AddCommGroup U] [Module A U] [TopologicalSpace U]
   [IsTopologicalAddGroup U] [ContinuousSMul A U]
 
 /-- The vector `h ↦ f (h * x)` of `Ind_K^H σ` attached to `f ∈ Ind_K^Γ σ` and `x : Γ`. -/
 private def indIndInv (hKH : K ≤ H) (σ : ContinuousRep K A U) (f : indV K σ) (x : Γ) :
-    indV (K.subgroupOf H) (σ.res (subgroupOfHom hKH)) :=
+    indV (K.subgroupOf H) (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K)) :=
   ⟨⟨fun h => (f : C(Γ, U)) (h * x),
     (f : C(Γ, U)).continuous.comp ((continuous_subtypeVal.mul continuous_const))⟩,
     (mem_indV _).2 fun k h => by
-      have := (mem_indV _).1 f.property (subgroupOfHom hKH k) (h * x)
+      have := (mem_indV _).1 f.property (subgroupOfContinuousMulEquivOfLe hKH k) (h * x)
       simpa [mul_assoc] using this⟩
 
 omit [LocallyCompactSpace H] in
@@ -78,7 +67,7 @@ private theorem continuous_indIndInv_uncurry (hKH : K ≤ H) (σ : ContinuousRep
 
 /-- The vector `x ↦ (h ↦ f (h * x))` of `Ind_H^Γ Ind_K^H σ` attached to `f ∈ Ind_K^Γ σ`. -/
 private def indIndSymm (hKH : K ≤ H) (σ : ContinuousRep K A U) (f : indV K σ) :
-    indV H (ind (K.subgroupOf H) (σ.res (subgroupOfHom hKH))) :=
+    indV H (ind (K.subgroupOf H) (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K))) :=
   ⟨⟨indIndInv hKH σ f, (continuous_indIndInv_uncurry hKH σ).comp
       (continuous_const.prodMk continuous_id)⟩,
     (mem_indV _).2 fun h x => Subtype.ext <| ContinuousMap.ext fun h' => by
@@ -87,11 +76,13 @@ private def indIndSymm (hKH : K ≤ H) (σ : ContinuousRep K A U) (f : indV K σ
 /-- **Transitivity of continuous induction.** For `K ≤ H ≤ Γ`, `Ind_H^Γ Ind_K^H σ ≅ Ind_K^Γ σ`
 by `F ↦ (x ↦ F x 1)`, with inverse `f ↦ (x ↦ (h ↦ f (h * x)))`. -/
 noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
-    Iso (ind H (ind (K.subgroupOf H) (σ.res (subgroupOfHom hKH)))) (ind K σ) where
+    Iso (ind H (ind (K.subgroupOf H) (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K))))
+      (ind K σ) where
   toFun F := ⟨⟨fun x => (F.val x).val 1,
       (continuous_eval_const (1 : H)).comp (continuous_subtypeVal.comp F.val.continuous)⟩,
     (mem_indV _).2 fun k x => by
-      have h1 := congrArg (fun φ : indV (K.subgroupOf H) (σ.res (subgroupOfHom hKH)) =>
+      have h1 := congrArg (fun φ : indV (K.subgroupOf H)
+          (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K)) =>
         (φ : C(H, U)) 1) ((mem_indV _).1 F.property ⟨k, hKH k.property⟩ x)
       have h2 := (mem_indV _).1 (F.val x).property
         ⟨⟨k, hKH k.property⟩, k.property⟩ 1
@@ -104,7 +95,8 @@ noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
   map_smul' _ _ := (rfl)
   left_inv F := Subtype.ext <| ContinuousMap.ext fun x => Subtype.ext <| ContinuousMap.ext
     fun h => by
-      have h1 := congrArg (fun φ : indV (K.subgroupOf H) (σ.res (subgroupOfHom hKH)) =>
+      have h1 := congrArg (fun φ : indV (K.subgroupOf H)
+          (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K)) =>
         (φ : C(H, U)) 1) ((mem_indV _).1 F.property h x)
       simp only [ind_apply_apply, one_mul] at h1
       simpa [indIndSymm, indIndInv] using h1
@@ -114,7 +106,8 @@ noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
     simp
   continuous_toFun := by
     refine continuous_induced_rng.2 (ContinuousMap.continuous_of_continuous_uncurry _ ?_)
-    have hF : Continuous fun p : indV H (ind (K.subgroupOf H) (σ.res (subgroupOfHom hKH))) × Γ =>
+    have hF : Continuous fun p : indV H (ind (K.subgroupOf H)
+        (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K))) × Γ =>
         ((p.1.val p.2).val : C(H, U)) :=
       continuous_subtypeVal.comp
         (continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd))
@@ -125,7 +118,8 @@ noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
 
 @[simp]
 theorem indIndIso_apply_apply (hKH : K ≤ H) (σ : ContinuousRep K A U)
-    (F : indV H (ind (K.subgroupOf H) (σ.res (subgroupOfHom hKH)))) (x : Γ) :
+    (F : indV H (ind (K.subgroupOf H) (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K))))
+    (x : Γ) :
     (indIndIso hKH σ F : C(Γ, U)) x = (F.val x).val 1 :=
   (rfl)
 
