@@ -175,11 +175,10 @@ namespace Module
 variable {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] [Flat R M]
 
 /-- **Flat modules over a local ring with left T-nilpotent maximal ideal are free**, of arbitrary
-rank: any lifts of a basis of `M ⧸ 𝔪 M` over the residue field form a basis of `M`. Unlike
-`Module.free_of_flat_of_isLocalRing`, `M` need not be finitely generated. Independence of the lifts
-needs no hypothesis on `𝔪` (Mathlib's `IsLocalRing.linearIndependent_of_flat`); here it comes from
-the case `S = R`, `I = J = 𝔪` of `Module.Flat.linearIndependent_of_isLeftTNilpotent`, and left
-T-nilpotence of `𝔪` is what makes the lifts span. -/
+rank. Unlike `Module.free_of_flat_of_isLocalRing`, `M` need not be finitely generated. For an
+explicit basis of `M` lifting a basis of `M ⧸ 𝔪 M` over the residue field, see
+`Module.Basis.liftOfIsLeftTNilpotent` with `S = R` and `I = J = 𝔪`. Independence of such lifts holds
+over any local ring by Mathlib's `IsLocalRing.linearIndependent_of_flat`. -/
 theorem free_of_flat_of_isLeftTNilpotent_maximalIdeal
     (h : IsLeftTNilpotent (maximalIdeal R : Set R)) : Free R M := by
   let := Ideal.Quotient.field (maximalIdeal R)
