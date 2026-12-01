@@ -292,12 +292,9 @@ theorem exists_trans_eq_of_mem_atlas [CompactSpace S] [PreconnectedSpace S] [T2S
     ∀ e ∈ atlas ℂ (regularLocus I u),
       ∃ (s : OpenPartialHomeomorph (regularLocus I u) (regularSource I u))
         (z : regularSource I u), s.trans (chartAt ℂ z) = e ∧
-          ∀ q ∈ s.source, regularMk I u (s q) = q := by
-  have hf := isLocalHomeomorph_regularMk hu hJu hne
-  intro e he
-  rw [hf.atlas_chartedSpaceOfRightInverse regularMk_surjective.hasRightInverse.choose_spec] at he
-  obtain ⟨q, rfl⟩ := he
-  exact ⟨_, _, rfl, fun x hx ↦ hf.apply_localInverseAt_of_mem hx⟩
+          ∀ q ∈ s.source, regularMk I u (s q) = q :=
+  (isLocalHomeomorph_regularMk hu hJu hne).exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse
+    regularMk_surjective.hasRightInverse.choose_spec
 
 end regularLocus
 
