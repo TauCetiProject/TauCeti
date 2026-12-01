@@ -123,7 +123,8 @@ independent universes. -/
 theorem trivialF2Map2Equiv_trans {P : Type w} [Group P] [TopologicalSpace P]
     [IsTopologicalGroup P] [LocallyCompactSpace P] (ψ : P ≃ₜ* H) (φ : H ≃ₜ* G) :
     trivialF2Map2Equiv (ψ.trans φ) = (trivialF2Map2Equiv φ).trans (trivialF2Map2Equiv ψ) := by
-  have hcomp := continuousCohomologyMap2_comp G (trivialF2 G).V H (trivialF2 H).V φ.toContinuousMonoidHom
+  have hcomp := continuousCohomologyMap2_comp G (trivialF2 G).V H (trivialF2 H).V
+    φ.toContinuousMonoidHom
     ((trivialF2Equiv G).trans (trivialF2Equiv H).symm).toAddMonoidHom
     (trivialF2_map_smul _ _) P (trivialF2 P).V ψ.toContinuousMonoidHom
     ((trivialF2Equiv H).trans (trivialF2Equiv P).symm).toAddMonoidHom
@@ -133,7 +134,8 @@ theorem trivialF2Map2Equiv_trans {P : Type w} [Group P] [TopologicalSpace P]
       ((trivialF2Equiv G).trans (trivialF2Equiv H).symm).toAddMonoidHom =
         ((trivialF2Equiv G).trans (trivialF2Equiv P).symm).toAddMonoidHom :=
     AddMonoidHom.ext fun m ↦ by simp
-  have hgrp : φ.toContinuousMonoidHom.comp ψ.toContinuousMonoidHom = (ψ.trans φ).toContinuousMonoidHom :=
+  have hgrp :
+      φ.toContinuousMonoidHom.comp ψ.toContinuousMonoidHom = (ψ.trans φ).toContinuousMonoidHom :=
     ContinuousMonoidHom.ext fun _ ↦ by simp
   simp only [hcoeff, hgrp] at hcomp
   ext x

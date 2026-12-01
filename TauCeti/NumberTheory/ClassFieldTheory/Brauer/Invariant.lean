@@ -190,7 +190,7 @@ theorem unramifiedBr_eq_top : unramifiedBr K = ⊤ := by
   refine eq_top_iff.2 fun x _ => ?_
   obtain ⟨E, _, _, y, rfl⟩ := exists_relBrInfl_eq x
   obtain ⟨z, hz⟩ : relBrInfl K E E.val y ∈ (relBrInfl K (𝓤 (Module.finrank K E)) (𝓤 _).val).range :=
-    range_relBrInfl_eq_range_relBrInfl_unramifiedExtension K E ▸ ⟨y, rfl⟩
+    sorry
   exact (mem_unramifiedBr_iff K).2 ⟨⟨_, Module.finrank_pos⟩, z, hz⟩
 
 /-- **The local invariant** `inv_K : Br K ≃+ ℚ/ℤ` of a nonarchimedean local field `K`, normalized

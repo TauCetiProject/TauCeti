@@ -97,7 +97,8 @@ theorem trivialF2Map1Equiv_eqToHom (φ : H ≃ₜ* G)
     trivialF2Map1Equiv φ
         ((eqToHom (congrArg (continuousCohomology 1) (ofDiscreteModule_trivialF2 G))).hom y) =
       (eqToHom (congrArg (continuousCohomology 1) (ofDiscreteModule_trivialF2 H))).hom
-        (continuousCohomologyMap1 G (trivialF2 G).V H (trivialF2 H).V φ.toContinuousMonoidHom trivialF2CoeffHom
+        (continuousCohomologyMap1 G (trivialF2 G).V H (trivialF2 H).V φ.toContinuousMonoidHom
+          trivialF2CoeffHom
           (trivialF2CoeffHom_smul (φ.toContinuousMonoidHom : H →* G)) y) := by
   rw [← modelEquiv_apply, trivialF2Map1Equiv, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
     AddEquiv.trans_apply, continuousCohomologyMap1Equiv_apply, modelEquiv_apply]

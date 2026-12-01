@@ -584,12 +584,13 @@ class of `o`. -/
 @[simp]
 theorem mapFundamentalClass_comap {N : Type} [TopologicalSpace N] [T2Space N] [ChartedSpace E N]
     [CompactSpace N] (e : N ≃ₜ M) :
-    (o.comap e.isOpenEmbedding).mapFundamentalClass hn (e : C(N, M)) = o.fundamentalClass hn := by
+    (o.comap e.isOpenEmbedding).mapFundamentalClass hn e.toContinuousMap =
+      o.fundamentalClass hn := by
   -- `f_*[N]` lies in the singular homology of `TopCat.of M`, read as `SSet.homology` here.
   refine o.eq_fundamentalClass hn
-    (γ := (o.comap e.isOpenEmbedding).mapFundamentalClass hn (e : C(N, M))) fun y ↦ ?_
-  obtain ⟨x, rfl⟩ : ∃ x, (e : C(N, M)) x = y := e.surjective y
-  have hx : (e : C(N, M)) ⁻¹' {(e : C(N, M)) x} ⊆ {x} := fun z hz ↦ e.injective hz
+    (γ := (o.comap e.isOpenEmbedding).mapFundamentalClass hn e.toContinuousMap) fun y ↦ ?_
+  obtain ⟨x, rfl⟩ : ∃ x, e.toContinuousMap x = y := e.surjective y
+  have hx : e.toContinuousMap ⁻¹' {e.toContinuousMap x} ⊆ {x} := fun z hz ↦ e.injective hz
   rw [mapFundamentalClass_def, singularHomologyFunctor_obj_map_hom_apply,
     singularHomologyToLocalHomology_singularHomologyMap _ _ hx,
     singularHomologyToLocalHomology_fundamentalClass, comap_apply]
@@ -601,7 +602,7 @@ theorem mapFundamentalClass_comap {N : Type} [TopologicalSpace N] [T2Space N] [C
 @[simp]
 theorem mapFundamentalClass_comap_comp {N : Type} [TopologicalSpace N] [T2Space N]
     [ChartedSpace E N] [CompactSpace N] (e : N ≃ₜ M) (f : C(M, X)) :
-    (o.comap e.isOpenEmbedding).mapFundamentalClass hn (f.comp (e : C(N, M))) =
+    (o.comap e.isOpenEmbedding).mapFundamentalClass hn (f.comp e.toContinuousMap) =
       o.mapFundamentalClass hn f := by
   rw [mapFundamentalClass_comp, mapFundamentalClass_comap, mapFundamentalClass_def]
 

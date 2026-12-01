@@ -127,7 +127,7 @@ private def endProdMulOppositeEquiv :
   right_inv x := by rcases x with ⟨x, y⟩; cases x; cases y; rfl
   map_mul' x y := by ext <;> simp
   map_add' x y := by ext <;> simp
-  commutes' r := by ext <;> rfl
+  map_smul' r x := by ext <;> rfl
 
 private noncomputable def reverseEvenToSecondAlgHom
     (e : even Q ≃ₐ[K] Module.End K M × Module.End K N) :

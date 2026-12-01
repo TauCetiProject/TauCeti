@@ -327,9 +327,8 @@ theorem fractionRingEquiv_algebraMap_tmul (y : M.pair) (c : k) :
       M.embedding y * algebraMap k X c := by
   let _ := constAlgebra K X
   let _ := M.tensorProductAlgebra
-  rw [fractionRingEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, tensorProductAlgebra,
-    RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    M.tensorProductMap_tmul]
+  rw [fractionRingEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
+  exact M.tensorProductMap_tmul y c
 
 @[simp]
 theorem fractionRingEquiv_symm_embedding (y : M.pair) :

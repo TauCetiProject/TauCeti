@@ -67,9 +67,9 @@ theorem tendsto_weak_iff_jointFiniteProjection {ι : Type*} {l : Filter ι}
     @Tendsto _ _ μ l (@nhds _ (WeakTopology (X := ℤ_[p]ˣ) (R := ℤ_[p]) (E := ℤ_[p])) ν) ↔
       ∀ r n : ℕ, ∀ᶠ i in l,
         jointFiniteProjection r
-          (↑(PadicInt.unitsToZModPow (p := p) n) : C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) (μ i) =
+          (PadicInt.unitsToZModPow (p := p) n).toContinuousMap (μ i) =
           jointFiniteProjection r
-            (↑(PadicInt.unitsToZModPow (p := p) n) : C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) ν := by
+            (PadicInt.unitsToZModPow (p := p) n).toContinuousMap ν := by
   let : TopologicalSpace D(ℤ_[p]ˣ, ℤ_[p]) := WeakTopology
   rw [isClosedEmbedding_jointUnitCoordinates_weak.tendsto_nhds_iff]
   simp only [tendsto_pi_nhds, Function.comp_apply]

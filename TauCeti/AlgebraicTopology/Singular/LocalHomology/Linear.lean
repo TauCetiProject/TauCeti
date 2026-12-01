@@ -79,14 +79,14 @@ variable {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 sends nonzero vectors to nonzero vectors. -/
 private abbrev complZeroMap (f : E →L[ℝ] E) (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) :
     TopPair.ofSubset ({0}ᶜ : Set (TopCat.of E)) ⟶ TopPair.ofSubset ({0}ᶜ : Set (TopCat.of E)) :=
-  TopPair.ofSubsetMap (TopCat.ofHom (f : C(E, E))) hf
+  TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass (ContinuousMap.ofClass (ContinuousMap.ofClass (ContinuousMap.ofClass (f : C(E, E))))))) hf
 
 /-- The subspace component of `complZeroMap f hf` is the restriction of `f` to `E ∖ {0}`. -/
 private lemma snd_complZeroMap (f : E →L[ℝ] E) (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) :
     TopPair.Hom.snd (complZeroMap f hf) =
       TopCat.ofHom ⟨hf.restrict, (map_continuous f).restrict hf⟩ := by
   ext x
-  exact Subtype.ext (TopPair.ofSubsetMap_snd_apply (TopCat.ofHom (f : C(E, E))) hf x)
+  exact Subtype.ext (TopPair.ofSubsetMap_snd_apply (TopCat.ofHom (ContinuousMap.ofClass (ContinuousMap.ofClass (ContinuousMap.ofClass (ContinuousMap.ofClass (f : C(E, E))))))) hf x)
 
 /-- **A linear map of positive determinant acts trivially on local homology at the origin.** A
 path of maps of positive determinant from the identity to `f` is a homotopy of maps of pairs
@@ -95,14 +95,14 @@ private lemma singularHomologyMap_complZeroMap_of_det_pos [FiniteDimensional ℝ
     (f : E →L[ℝ] E) (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) (hdet : 0 < f.det) (k : ℕ) :
     TopPair.singularHomologyMap (complZeroMap f hf) R k = 𝟙 _ := by
   obtain ⟨γ, hγ, hγ0, hγ1, hγdet⟩ := f.exists_contDiff_det_pos hdet
-  let H : ContinuousMap.Homotopy (ContinuousMap.id E) (f : C(E, E)) :=
+  let H : ContinuousMap.Homotopy (ContinuousMap.id E) (ContinuousMap.ofClass (ContinuousMap.ofClass (ContinuousMap.ofClass (ContinuousMap.ofClass (f : C(E, E)))))) :=
     { toFun p := γ p.1 p.2
       continuous_toFun :=
         (hγ.continuous.comp (continuous_subtypeVal.comp continuous_fst)).clm_apply continuous_snd
       map_zero_left x := by simp [hγ0]
       map_one_left x := by simp [hγ1] }
   have h := (TopPair.ofSubsetHomotopy (g₀ := 𝟙 (TopCat.of E))
-    (g₁ := TopCat.ofHom (f : C(E, E))) (B := ({0}ᶜ : Set E)) (B' := ({0}ᶜ : Set E)) H fun τ _ hx ↦
+    (g₁ := TopCat.ofHom (ContinuousMap.ofClass (f : C(E, E)))) (B := ({0}ᶜ : Set E)) (B' := ({0}ᶜ : Set E)) H fun τ _ hx ↦
       ((γ τ).toContinuousLinearEquivOfDetNeZero (hγdet τ).ne').map_ne_zero_iff.2 hx
     ).congr_singularHomologyMap R k
   rw [TopPair.ofSubsetMap_id (X := TopCat.of E) (B := ({0}ᶜ : Set E)) fun _ hx ↦ hx,
@@ -233,7 +233,7 @@ nonzero vectors to nonzero vectors, that is, an invertible one. Then the map of 
 every degree `k`. -/
 theorem singularHomologyMap_continuousLinearMap_compl_zero (f : E →L[ℝ] E)
     (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) (k : ℕ) :
-    TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom (f : C(E, E))) hf) R k =
+    TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass (f : C(E, E)))) hf) R k =
       (SignType.sign f.det : ℤ) • 𝟙 _ := by
   -- Since `f` is injective, its determinant is nonzero.
   have hker : LinearMap.ker (f : E →ₗ[ℝ] E) = ⊥ :=
@@ -295,9 +295,9 @@ theorem localHomologyMap_affine_eq_sign_det_smul {U : Set E} {x : E} (hx : x ∈
   let τ : C(E, E) := ⟨fun z ↦ c + z, by fun_prop⟩
   have hσ : σ ⁻¹' {0} ⊆ {⟨x, hx⟩} := fun y hy ↦ Subtype.ext (sub_eq_zero.1 hy)
   have hτ : τ ⁻¹' {c} ⊆ {0} := fun z hz ↦ add_eq_left.1 hz
-  have hf' : (f' : C(E, E)) ⁻¹' {0} ⊆ {0} := fun z hz ↦
+  have hf' : (ContinuousMap.ofClass (f' : C(E, E))) ⁻¹' {0} ⊆ {0} := fun z hz ↦
     (f'.toContinuousLinearEquivOfDetNeZero hdet).map_eq_zero_iff.1 hz
-  have hτf'σ : (τ.comp (f' : C(E, E))).comp σ = ⟨fun y : U ↦ c + f' (y - x), by fun_prop⟩ := by
+  have hτf'σ : (τ.comp (ContinuousMap.ofClass (f' : C(E, E)))).comp σ = ⟨fun y : U ↦ c + f' (y - x), by fun_prop⟩ := by
     ext y
     simp [σ, τ]
   have hτσ : τ.comp σ = ⟨fun y : U ↦ c + (y - x), by fun_prop⟩ := by
