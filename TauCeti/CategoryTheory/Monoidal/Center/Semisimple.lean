@@ -406,53 +406,51 @@ theorem globalDim_f [IsFiniteSemisimpleCategory (Center C)]
 
 /-- **Global dimension of the Drinfeld centre (scalar form, nondegenerate global dimension)**:
 whenever `globalDim C ≠ 0`, `dim(Center C) = dim(C)²`. -/
-theorem endAlgEquivOfSimple_globalDim_of_globalDim_ne_zero (hdim : globalDim C ≠ 0) :
-    letI := @Fintype.ofFinite _ (finite_simpleClasses_of_globalDim_ne_zero k hdim)
+theorem endAlgEquivOfSimple_globalDim_of_globalDim_ne_zero
+    [Fintype (SimpleClasses (Center C))] (hdim : globalDim C ≠ 0) :
     endAlgEquivOfSimple k (𝟙_ (Center C)) (End.of (globalDim (Center C))) =
       endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 := by
   have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  let := @Fintype.ofFinite _ (finite_simpleClasses_of_globalDim_ne_zero k hdim)
   exact endAlgEquivOfSimple_globalDim k C
 
 /-- **Global dimension of the Drinfeld centre (scalar multiplication form, nondegenerate global
 dimension)**: whenever `globalDim C ≠ 0`, `globalDim (Center C) = (dim C)² • 𝟙 (𝟙_ (Center C))`. -/
-theorem globalDim_eq_smul_id_of_globalDim_ne_zero (hdim : globalDim C ≠ 0) :
-    letI := @Fintype.ofFinite _ (finite_simpleClasses_of_globalDim_ne_zero k hdim)
+theorem globalDim_eq_smul_id_of_globalDim_ne_zero
+    [Fintype (SimpleClasses (Center C))] (hdim : globalDim C ≠ 0) :
     globalDim (Center C) =
       endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) := by
   have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  let := @Fintype.ofFinite _ (finite_simpleClasses_of_globalDim_ne_zero k hdim)
   exact globalDim_eq_smul_id k C
 
+include k in
 /-- **Global dimension of the Drinfeld centre (morphism form, nondegenerate global dimension)**:
 whenever `globalDim C ≠ 0`, `(globalDim (Center C)).f = globalDim C ≫ globalDim C`. -/
-theorem globalDim_f_of_globalDim_ne_zero (hdim : globalDim C ≠ 0) :
-    letI := @Fintype.ofFinite _ (finite_simpleClasses_of_globalDim_ne_zero k hdim)
+theorem globalDim_f_of_globalDim_ne_zero
+    [Fintype (SimpleClasses (Center C))] (hdim : globalDim C ≠ 0) :
     (globalDim (Center C)).f = globalDim C ≫ globalDim C := by
   have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  let := @Fintype.ofFinite _ (finite_simpleClasses_of_globalDim_ne_zero k hdim)
   exact globalDim_f k C
 
 /-- **Global dimension of the Drinfeld centre in characteristic zero (scalar form)**:
 `dim(Center C) = dim(C)²`. -/
-theorem endAlgEquivOfSimple_globalDim_of_charZero [CharZero k] :
-    letI := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
+theorem endAlgEquivOfSimple_globalDim_of_charZero
+    [Fintype (SimpleClasses (Center C))] [CharZero k] :
     endAlgEquivOfSimple k (𝟙_ (Center C)) (End.of (globalDim (Center C))) =
       endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 :=
   endAlgEquivOfSimple_globalDim_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
 
 /-- **Global dimension of the Drinfeld centre in characteristic zero (scalar multiplication
 form)**: `globalDim (Center C) = (dim C)² • 𝟙 (𝟙_ (Center C))`. -/
-theorem globalDim_eq_smul_id_of_charZero [CharZero k] :
-    letI := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
+theorem globalDim_eq_smul_id_of_charZero
+    [Fintype (SimpleClasses (Center C))] [CharZero k] :
     globalDim (Center C) =
       endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) :=
   globalDim_eq_smul_id_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
 
 /-- **Global dimension of the Drinfeld centre in characteristic zero (morphism form)**:
 `(globalDim (Center C)).f = globalDim C ≫ globalDim C`. -/
-theorem globalDim_f_of_charZero [CharZero k] :
-    letI := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
+theorem globalDim_f_of_charZero
+    [Fintype (SimpleClasses (Center C))] [CharZero k] :
     (globalDim (Center C)).f = globalDim C ≫ globalDim C :=
   globalDim_f_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
 

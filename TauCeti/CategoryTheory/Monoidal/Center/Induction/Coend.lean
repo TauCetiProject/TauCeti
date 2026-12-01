@@ -218,14 +218,10 @@ inclusion of the `S`-summand. -/
 @[reassoc] -- Not `@[simp]` because `k` cannot be inferred from the LHS.
 theorem inductionCoendι_repr (X : C) (S : SimpleClasses C) :
     inductionCoendι X S.repr = biproduct.ι (inductionSummand X) S := by
-  have hcls : SimpleClasses.classOf
-      (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default) = S :=
-    (IsFiniteSemisimpleCategory.classOf_chosenSimpleFamily S.repr).trans
-      (SimpleClasses.classOf_repr S)
   have h : inductionEndπ X S.repr ≫ inductionCoendι X S.repr =
       biproduct.π (inductionSummand X) S ≫ biproduct.ι (inductionSummand X) S := by
     rw [inductionEndπ_of_simple, inductionCoendι_of_simple, Category.assoc,
-      Iso.inv_hom_id_assoc, hcls]
+      Iso.inv_hom_id_assoc, IsFiniteSemisimpleCategory.classOf_chosenSimpleFamily_repr]
   have h' := congrArg (biproduct.ι (inductionSummand X) S ≫ ·) h
   simpa only [← Category.assoc, inductionEndπ_repr k X S, biproduct.ι_π_self,
     Category.id_comp] using h'
@@ -354,14 +350,10 @@ theorem inductionObj_map_hom_ext_coendι {D : Type*} [Category* D]
     f₁ = f₂ := by
   refine inductionObj_map_hom_ext_ι fun S ↦ ?_
   let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
-  have hcls : SimpleClasses.classOf
-      (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default) = S :=
-    (IsFiniteSemisimpleCategory.classOf_chosenSimpleFamily S.repr).trans
-      (SimpleClasses.classOf_repr S)
   have hS := h S.repr
   rw [inductionCoendι_of_simple X S.repr, F.map_comp_assoc, F.map_comp_assoc] at hS
   have hR := (cancel_epi (F.mapIso (inductionSummandTransport X u)).hom).1 hS
-  exact hcls ▸ hR
+  rwa [IsFiniteSemisimpleCategory.classOf_chosenSimpleFamily_repr] at hR
 
 /-- Two morphisms out of `inductionObj X` agree once they agree after every coend coprojection
 `inductionCoendι X Y`. -/
@@ -372,6 +364,31 @@ theorem inductionObj_hom_ext_coendι {X W : C}
   inductionObj_map_hom_ext_coendι (F := 𝟭 C) h
 
 variable [MonoidalPreadditive C]
+
+/-- Precomposing `inductionCoendι X Y` with the `i`-th decomposition inclusion of `Y` (whiskered
+on the right by `X ⊗ Yᘁ`) isolates the mate followed by the `classOf (chosenSimpleFamily Y i)`
+summand inclusion. -/
+@[reassoc]
+theorem decompIncl_whiskerRight_comp_inductionCoendι (X Y : C)
+    (i : IsFiniteSemisimpleCategory.chosenSimpleIndex Y) :
+    SimpleClasses.decompIncl (IsFiniteSemisimpleCategory.chosenSimpleFamily Y)
+          (IsFiniteSemisimpleCategory.chosenSimpleIso Y) i ▷ (X ⊗ Yᘁ) ≫
+        inductionCoendι X Y =
+      (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)).repr ◁ X ◁
+          (SimpleClasses.decompIncl (IsFiniteSemisimpleCategory.chosenSimpleFamily Y)
+            (IsFiniteSemisimpleCategory.chosenSimpleIso Y) i)ᘁ ≫
+        biproduct.ι (inductionSummand X)
+          (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)) := by
+  rw [inductionCoendι_eq_coendιAux]
+  dsimp only [coendιAux]
+  simp only [Preadditive.comp_sum, ← comp_whiskerRight_assoc]
+  rw [Finset.sum_eq_single i]
+  · rw [SimpleClasses.decompIncl_comp_decompProj_self, id_whiskerRight, Category.id_comp]
+  · intro j _ hji
+    rw [SimpleClasses.decompIncl_comp_decompProj_ne _ _ hji.symm,
+      MonoidalPreadditive.zero_whiskerRight, zero_comp]
+  · intro hi
+    exact absurd (Finset.mem_univ i) hi
 
 /-- Universal property of `inductionCoendι` under a coproduct-preserving functor `F : C ⥤ D`: any
 dinatural family `w : ∀ Y : C, F.obj (Y ⊗ X ⊗ Yᘁ) ⟶ W` factors through
@@ -384,39 +401,24 @@ theorem map_coendι_comp_inductionMapDesc {D : Type*} [Category* D]
     (hw : ∀ {Y Y' : C} (g : Y ⟶ Y'),
       F.map (g ▷ (X ⊗ Y'ᘁ)) ≫ w Y' = F.map (Y ◁ X ◁ gᘁ) ≫ w Y)
     (Y : C)
-    [PreservesColimit (Discrete.functor fun i ↦
-      (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)).repr ⊗
-        X ⊗ Yᘁ) F] :
+    [PreservesColimit (Discrete.functor ((tensorRight (X ⊗ Yᘁ)).obj ∘ fun i ↦
+      (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)).repr)) F] :
     F.map (inductionCoendι X Y) ≫ inductionMapDesc (fun S ↦ w S.repr) = w Y := by
   let a := IsFiniteSemisimpleCategory.chosenSimpleFamily Y
   let e := IsFiniteSemisimpleCategory.chosenSimpleIso Y
   have hB : ((tensorRight (X ⊗ Yᘁ)).mapBicone (SimpleClasses.decompBicone a e)).IsBilimit :=
     isBilimitOfPreserves (tensorRight (X ⊗ Yᘁ)) (SimpleClasses.isBilimitDecompBicone a e)
-  let : PreservesColimit
-      (Discrete.functor ((tensorRight (X ⊗ Yᘁ)).obj ∘ fun i ↦
-        (SimpleClasses.classOf (a i)).repr)) F :=
-    ‹PreservesColimit (Discrete.functor fun i ↦
-      (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily Y i)).repr ⊗
-        X ⊗ Yᘁ) F›
   refine (isColimitOfPreserves F hB.isColimit).hom_ext fun ⟨i⟩ ↦ ?_
-  have hι : SimpleClasses.decompIncl a e i ▷ (X ⊗ Yᘁ) ≫ inductionCoendι X Y =
-      (SimpleClasses.classOf (a i)).repr ◁ X ◁ (SimpleClasses.decompIncl a e i)ᘁ ≫
-        biproduct.ι (inductionSummand X) (SimpleClasses.classOf (a i)) := by
-    rw [inductionCoendι_eq_coendιAux]
-    dsimp only [coendιAux]
-    simp only [Preadditive.comp_sum, ← comp_whiskerRight_assoc]
-    rw [Finset.sum_eq_single i]
-    · rw [SimpleClasses.decompIncl_comp_decompProj_self, id_whiskerRight, Category.id_comp]
-    · intro j _ hji
-      rw [SimpleClasses.decompIncl_comp_decompProj_ne a e hji.symm,
-        MonoidalPreadditive.zero_whiskerRight, zero_comp]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  change F.map (SimpleClasses.decompIncl a e i ▷ (X ⊗ Yᘁ)) ≫
-      F.map (inductionCoendι X Y) ≫ inductionMapDesc (fun S ↦ w S.repr) =
-    F.map (SimpleClasses.decompIncl a e i ▷ (X ⊗ Yᘁ)) ≫ w Y
-  rw [← F.map_comp_assoc, hι, F.map_comp, Category.assoc, map_ι_comp_inductionMapDesc,
-    hw (SimpleClasses.decompIncl a e i)]
+  have hi : F.map (SimpleClasses.decompIncl a e i ▷ (X ⊗ Yᘁ)) ≫
+        F.map (inductionCoendι X Y) ≫ inductionMapDesc (fun S ↦ w S.repr) =
+      F.map (SimpleClasses.decompIncl a e i ▷ (X ⊗ Yᘁ)) ≫ w Y := by
+    rw [← F.map_comp_assoc, decompIncl_whiskerRight_comp_inductionCoendι, F.map_comp,
+      Category.assoc, map_ι_comp_inductionMapDesc, hw (SimpleClasses.decompIncl a e i)]
+  rw [Functor.mapCocone_ι_app, Bicone.toCocone_ι_app_mk, Functor.mapBicone_ι,
+    SimpleClasses.decompBicone_ι]
+  simp only [Functor.comp_obj, Discrete.functor_obj_eq_as, Function.comp_apply,
+    Functor.flip_obj_obj, curriedTensor_obj_obj]
+  exact hi
 
 /-- Composing `inductionCoendι X Y` with
 `biproduct.desc (f := inductionSummand X) fun S ↦ w S.repr` recovers `w Y` whenever `w` is

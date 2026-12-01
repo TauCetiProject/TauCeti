@@ -252,21 +252,21 @@ simple biproduct decomposition `e : Y ≅ ⨁ a`. -/
 theorem decompBicone_pt {D : Type u₁} [Category.{v₁} D] [Preadditive D]
     {Y : D} {ι : Type*} (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
     (e : Y ≅ ⨁ a) : (decompBicone a e).pt = Y :=
-  rfl
+  (rfl)
 
 /-- The `i`-th projection of `decompBicone a e` is `decompProj a e i`. -/
 @[simp]
 theorem decompBicone_π {D : Type u₁} [Category.{v₁} D] [Preadditive D]
     {Y : D} {ι : Type*} (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
     (e : Y ≅ ⨁ a) (i : ι) : (decompBicone a e).π i = decompProj a e i :=
-  rfl
+  (rfl)
 
 /-- The `i`-th inclusion of `decompBicone a e` is `decompIncl a e i`. -/
 @[simp]
 theorem decompBicone_ι {D : Type u₁} [Category.{v₁} D] [Preadditive D]
     {Y : D} {ι : Type*} (a : ι → D) [∀ i, Simple (a i)] [HasBiproduct a]
     (e : Y ≅ ⨁ a) (i : ι) : (decompBicone a e).ι i = decompIncl a e i :=
-  rfl
+  (rfl)
 
 /-- `decompBicone a e` is a bilimit bicone. -/
 noncomputable def isBilimitDecompBicone {D : Type u₁} [Category.{v₁} D] [Preadditive D]
