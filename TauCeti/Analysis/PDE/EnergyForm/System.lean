@@ -103,8 +103,7 @@ theorem UniformlyEllipticOn.exists_sum_norm_le_of_system [DecidableEq ι]
       ∑ β, ‖u β‖ ≤ C * (∑ β, ‖W1p.value (u β)‖ + ∑ β, ‖f β‖) := by
   have hlam : 0 < lam := ha.pos
   set M := ∑ α, ∑ β, ‖lowerOrderL (hb α β) (hc α β)‖
-  have hM0 : 0 ≤ M := Finset.sum_nonneg fun α _ ↦ Finset.sum_nonneg fun β' _ ↦
-    norm_nonneg (lowerOrderL (hb α β') (hc α β'))
+  have hM0 : 0 ≤ M := by positivity
   set q := lam / (2 * (Fintype.card κ + 1))
   have hq : 0 < q := by positivity
   refine ⟨(M + (lam / 2 + 1)) / q + 1, fun {f u} hu0 hu ↦ ?_⟩

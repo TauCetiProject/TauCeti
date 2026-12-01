@@ -27,20 +27,20 @@ Since `u_α ∈ H¹(Ω)` and the coefficients are bounded, the coupling terms li
 (`TauCeti.PDE.exists_forcing_energyFormH1_principal_eq_of_system`), so each component solves a
 scalar equation with an `L²` right-hand side, and the scalar boundary regularity theory applies
 to it. The imported `TauCeti.Analysis.PDE.EnergyForm.System` also supplies the first-order
-energy estimate. This file proves:
+energy estimate. In namespace `UniformlyEllipticOn`, this file proves:
 
-* `UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_halfSpace_of_system`: every
+* `exists_lowerOrder_eq_restrictL_of_halfSpace_of_system`: every
   component is `H²` up to a flat boundary portion on which it vanishes;
-* `UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph_of_system`:
-  every component is `H²` near a `C²` boundary portion on which all components vanish, on a
+* `exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph_of_system`:
+  every component is `H²` near a `C¹,¹` boundary portion on which all components vanish, on a
   common neighbourhood;
-* `UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system`: on a
-  bounded domain with `C²` boundary, every component of a solution with `u_β ∈ H¹₀(Ω)` lies in
+* `exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph_of_system`: on a
+  bounded domain with `C¹,¹` boundary, every component of a solution with `u_β ∈ H¹₀(Ω)` lies in
   `H²(Ω)`;
-* `UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_of_system`:
+* `exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph_of_system`:
   the estimate `‖u_β‖_{H²(Ω)} ≤ C (∑_α ‖u_α‖_{H¹(Ω)} + ‖f_β‖_{L²(Ω)})`, with `C` depending only
   on `Ω` and the coefficients;
-* `UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contDiff_graph_of_system`:
+* `exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph_of_system`:
   the two combined, `‖u_β‖_{H²(Ω)} ≤ C (∑_α ‖u_α‖_{L²(Ω)} + ∑_α ‖f_α‖_{L²(Ω)})`.
 
 ## References
@@ -96,18 +96,21 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_halfSpace_of_syste
   exact ha.exists_lowerOrder_eq_restrictL_of_halfSpace hν hH hΩU hK MemLp.zero MemLp.zero hg hu0
     hV hVU
 
-/-- **Local `H²` regularity of a weakly coupled system near a `C²` boundary portion.** Suppose
+namespace UniformlyEllipticOn
+
+/-- **Local `H²` regularity of a weakly coupled system near a `C¹,¹` boundary portion.** Suppose
 that in rigid coordinates `e` centred at `x₀ = e⁻¹ 0`, inside the normal cylinder of half-height
-`h₀` and radius `r₀`, the open set `Ω` is the region above the graph of a `C²` function `γ` with
+`h₀` and radius `r₀`, the open set `Ω` is the region above the graph of a `C¹,¹` function `γ` with
 `γ 0 = 0`. Let `W` be an open neighbourhood of `x₀`, let `a` be uniformly elliptic and Lipschitz
 on `Ω ∩ W`, let `b_{αβ}, c_{αβ} ∈ L∞(Ω)` and `f_β ∈ L²(Ω)`, and let `u_β ∈ H¹(Ω)` solve
 `-∂ᵢ(aⁱʲ ∂ⱼu_β) = f_β + ∑_α (⟪b_{αβ}, ∇u_α⟫ + c_{αβ} u_α)` weakly in `Ω`, every component
 vanishing on `∂Ω ∩ W`. Then there is one open neighbourhood `V` of `x₀` such that the
 restriction of every `u_β` to `Ω ∩ V` lies in `W^{2,2}(Ω ∩ V)`. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph_of_system
+theorem exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph_of_system
     {W : Opens (EuclideanSpace ℝ ι)} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {h₀ r₀ : ℝ} (hh₀ : 0 < h₀)
-    (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ 2 γ)
+    (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : Differentiable ℝ γ)
+    (hDγ : LocallyLipschitz (fderiv ℝ γ))
     (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (hW : e.symm 0 ∈ W)
     (ha : UniformlyEllipticOn ((Omega : Set (EuclideanSpace ℝ ι)) ∩ W) a lam Lam)
@@ -125,8 +128,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph_of_
       ∃ w : Wkp mu (Omega ⊓ V) 2 2, Wkp.lowerOrder 1 w = W1p.restrictL inf_le_left (u β) := by
   choose V hV w hw using fun β ↦
     ha.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph hh₀ hr₀ hγ0
-    (hγ.differentiable two_ne_zero) (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz
-    hgraph hW hK MemLp.zero MemLp.zero
+    hγ hDγ hgraph hW hK MemLp.zero MemLp.zero
     (exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β).choose_spec.1
     (hu0 β)
   refine ⟨Finset.univ.inf V, ?_, fun β ↦ ?_⟩
@@ -138,9 +140,9 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph_of_
     rw [Wkp.lowerOrder_restrictL, hw, Wkp.restrictL_one]
     exact W1p.restrictL_restrictL _ _ _
 
-/-- **`H²` regularity up to a `C²` boundary for weakly coupled systems.** Let `Ω` be a bounded
+/-- **`H²` regularity up to a `C¹,¹` boundary for weakly coupled systems.** Let `Ω` be a bounded
 open set such that at every `x ∈ ∂Ω`, rigid coordinates `e` with `e x = 0` identify `Ω` inside a
-normal cylinder with the region above the graph of a `C²` function `γ` with `γ 0 = 0`.
+normal cylinder with the region above the graph of a `C¹,¹` function `γ` with `γ 0 = 0`.
 Let `a` be uniformly elliptic and Lipschitz on `Ω`, let `b_{αβ}, c_{αβ} ∈ L∞(Ω)` and
 `f_β ∈ L²(Ω)`, and let
 `u_β ∈ H¹₀(Ω)` solve the Dirichlet problem
@@ -148,12 +150,13 @@ Let `a` be uniformly elliptic and Lipschitz on `Ω`, let `b_{αβ}, c_{αβ} ∈
 `-∂ᵢ(aⁱʲ ∂ⱼu_β) = f_β + ∑_α (⟪b_{αβ}, ∇u_α⟫ + c_{αβ} u_α)` in `Ω`, `u_β = 0` on `∂Ω`.
 
 Then every `u_β` lies in `H²(Ω)`. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system
+theorem exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph_of_system
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hK : LipschitzOnWith K (fun x ↦ matrixBilinearForm (a x)) Omega)
@@ -166,23 +169,20 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system
     (β : κ) :
     ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u β := by
   exact ha.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph hΩ
-    (fun x hx ↦ by
-      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
-      exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.differentiable two_ne_zero,
-        (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
-    hK MemLp.zero MemLp.zero (hu0 β)
+    hbdry hK MemLp.zero MemLp.zero (hu0 β)
     (exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β).choose_spec.1
 
 /-- With a single component and no coupling,
-`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system` recovers the
-`C²` case of the scalar theorem
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph_of_system`
+recovers the scalar theorem
 `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph` with
-`b = c = 0`; that scalar theorem assumes only a `C¹,¹` boundary. -/
+`b = c = 0`, at the same `C¹,¹` boundary regularity. -/
 example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hK : LipschitzOnWith K (fun x ↦ matrixBilinearForm (a x)) Omega)
@@ -190,13 +190,14 @@ example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hw : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) =
       ∫ x in Omega, g x * W1p.value (v : W1p mu Omega 2) x ∂mu) :
     ∃ W : Wkp mu Omega 2 2, Wkp.lowerOrder 1 W = w :=
-  ha.exists_lowerOrder_eq_of_contDiff_graph_of_system (κ := Unit) (b := 0) (c := 0)
+  ha.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph_of_system (κ := Unit) (b := 0) (c := 0)
     (f := fun _ ↦ g) (u := fun _ ↦ w) hΩ hbdry hK (fun _ _ ↦ MemLp.zero)
     (fun _ _ ↦ MemLp.zero) (fun _ ↦ hw0) (fun _ v ↦ by simpa using hw v) ()
 
-/-- **The `H²` estimate up to a `C²` boundary for weakly coupled systems.** Under the hypotheses
-of `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system`, there is a
-constant `C`, depending only on `Ω` and the coefficients, such that for every family
+/-- **The `H²` estimate up to a `C¹,¹` boundary for weakly coupled systems.** Under the hypotheses
+of
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph_of_system`,
+there is a constant `C`, depending only on `Ω` and the coefficients, such that for every family
 `f_β ∈ L²(Ω)` and every weak solution `u_β ∈ H¹₀(Ω)` of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu_β) = f_β + ∑_α (⟪b_{αβ}, ∇u_α⟫ + c_{αβ} u_α)` in `Ω`, `u_β = 0` on `∂Ω`,
@@ -204,12 +205,13 @@ constant `C`, depending only on `Ω` and the coefficients, such that for every f
 every `u_β` is the first-order part of some `w_β ∈ W^{2,2}(Ω)` with
 
 `‖w_β‖_{W^{2,2}(Ω)} ≤ C (∑_α ‖u_α‖_{H¹(Ω)} + ‖f_β‖_{L²(Ω)})`. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_of_system
+theorem exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph_of_system
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hK : LipschitzOnWith K (fun x ↦ matrixBilinearForm (a x)) Omega)
@@ -223,11 +225,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_o
       ∀ β, ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u β ∧
         ‖w‖ ≤ C * (∑ α, ‖u α‖ + ‖f β‖) := by
   obtain ⟨C, hC⟩ := ha.exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph hΩ
-    (fun x hx ↦ by
-      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
-      exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.differentiable two_ne_zero,
-        (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
-    hK (mu := mu) MemLp.zero MemLp.zero
+    hbdry hK (mu := mu) MemLp.zero MemLp.zero
   set M := ∑ α, ∑ β, ‖lowerOrderL (hb α β) (hc α β)‖
   refine ⟨max C 0 * (1 + M), fun {f u} hu0 hu β ↦ ?_⟩
   obtain ⟨g, hg, hgle⟩ := exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β
@@ -236,8 +234,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_o
   have hM := sum_norm_lowerOrderL_mul_le hb hc u β
   have huβ : ‖u β‖ ≤ ∑ α, ‖u α‖ :=
     Finset.single_le_sum (fun α _ ↦ norm_nonneg (u α)) (Finset.mem_univ β)
-  have hM0 : 0 ≤ M := Finset.sum_nonneg fun α _ ↦ Finset.sum_nonneg fun β' _ ↦
-    norm_nonneg (lowerOrderL (hb α β') (hc α β'))
+  have hM0 : 0 ≤ M := by positivity
   calc ‖w‖ ≤ C * (‖u β‖ + ‖g‖) := hwle
     _ ≤ max C 0 * (‖u β‖ + ‖g‖) := by gcongr; exact le_max_left _ _
     _ ≤ max C 0 * (∑ α, ‖u α‖ + (‖f β‖ + M * ∑ α, ‖u α‖)) := by
@@ -248,10 +245,10 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_o
       gcongr
       nlinarith [norm_nonneg (f β)]
 
-/-- **The global `H²` estimate up to a `C²` boundary for weakly coupled systems** (Evans, §6.3.2,
+/-- **The global `H²` estimate up to a `C¹,¹` boundary for weakly coupled systems** (Evans, §6.3.2,
 Theorem 4, for systems coupled in lower order). Let `Ω` be a bounded open set such that at every
 `x ∈ ∂Ω`, rigid coordinates `e` with `e x = 0` identify `Ω` inside a normal cylinder with the
-region above the graph of a `C²` function `γ` with `γ 0 = 0`.
+region above the graph of a `C¹,¹` function `γ` with `γ 0 = 0`.
 Let `a` be uniformly elliptic and Lipschitz on `Ω`, and let `b_{αβ}, c_{αβ} ∈ L∞(Ω)`. There is a
 constant `C`, depending only on `Ω` and the coefficients, such that for every family
 `f_β ∈ L²(Ω)` and every weak solution `u_β ∈ H¹₀(Ω)` of the Dirichlet problem
@@ -261,12 +258,13 @@ constant `C`, depending only on `Ω` and the coefficients, such that for every f
 every `u_β` is the first-order part of some `w_β ∈ W^{2,2}(Ω)` with
 
 `‖w_β‖_{W^{2,2}(Ω)} ≤ C (∑_α ‖u_α‖_{L²(Ω)} + ∑_α ‖f_α‖_{L²(Ω)})`. -/
-theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contDiff_graph_of_system
+theorem exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph_of_system
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hK : LipschitzOnWith K (fun x ↦ matrixBilinearForm (a x)) Omega)
@@ -280,7 +278,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contD
       ∀ β, ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u β ∧
         ‖w‖ ≤ C * (∑ α, ‖W1p.value (u α)‖ + ∑ α, ‖f α‖) := by
   obtain ⟨C₁, hC₁⟩ :=
-    ha.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_of_system hΩ hbdry hK hb hc
+    ha.exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph_of_system hΩ hbdry hK hb hc
   obtain ⟨C₂, hC₂⟩ := ha.exists_sum_norm_le_of_system
     ((continuousOn_of_continuousOn_matrixBilinearForm hK.continuousOn).aestronglyMeasurable
       Omega.isOpen.measurableSet) hb hc
@@ -302,5 +300,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_norm_value_of_contD
       rw [mul_assoc]
       gcongr
       nlinarith [le_max_right C₂ 0]
+
+end UniformlyEllipticOn
 
 end TauCeti.PDE
