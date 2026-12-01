@@ -44,19 +44,12 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [HasPullbac
   [(actionCategory G X).IsPrestack J] {T : C}
 
 /-- The isomorphisms between the points of two maps `x, y : T ⟶ X` in `[X/G]` are the sections
-`g` of the group object `G` with `g • x = y`. -/
+`g` of the group object `G` with `g • x = y`: the fibres of `[X/G]` are groupoids, so this is
+`homEquiv` on the underlying morphisms. -/
 def isoEquiv (x y : T ⟶ X) :
-    (point J (G := G) x ≅ point J y) ≃ {g : T ⟶ G // g • x = y} where
-  toFun e := homEquiv J x y e.hom
-  invFun g :=
-    { hom := (homEquiv J x y).symm g
-      inv := (homEquiv J y x).symm ⟨g.val⁻¹, by
-        obtain ⟨g, rfl⟩ := g
-        rw [smul_smul, inv_mul_cancel, _root_.one_smul]⟩
-      hom_inv_id := (homEquiv J x x).injective (Subtype.ext (by simp))
-      inv_hom_id := (homEquiv J y y).injective (Subtype.ext (by simp)) }
-  left_inv e := Iso.ext (by simp)
-  right_inv g := by simp
+    (point J (G := G) x ≅ point J y) ≃ {g : T ⟶ G // g • x = y} :=
+  letI := Groupoid.ofIsGroupoid (C := (actionQuotient G X J).obj (.mk (op T)))
+  (Groupoid.isoEquivHom _ _).trans (homEquiv J x y)
 
 @[simp]
 theorem isoEquiv_apply (x y : T ⟶ X) (e : point J (G := G) x ≅ point J y) :
@@ -85,6 +78,19 @@ def πIsoEquiv (x y : T ⟶ X) :
         {g : T ⟶ G // g • x = y} :=
   (Iso.isoCongr (πAppIso J x) (πAppIso J y)).trans (isoEquiv J x y)
 
+@[simp]
+theorem πIsoEquiv_apply (x y : T ⟶ X)
+    (e : ((π J (G := G) (X := X)).app (.mk (op T))).toFunctor.obj ((discreteObjEquiv T).symm x) ≅
+      ((π J (G := G) (X := X)).app (.mk (op T))).toFunctor.obj ((discreteObjEquiv T).symm y)) :
+    πIsoEquiv J x y e = homEquiv J x y ((πAppIso J x).inv ≫ e.hom ≫ (πAppIso J y).hom) :=
+  (rfl)
+
+@[simp]
+theorem πIsoEquiv_symm_apply_hom (x y : T ⟶ X) (g : {g : T ⟶ G // g • x = y}) :
+    ((πIsoEquiv J x y).symm g).hom =
+      (πAppIso J x).hom ≫ (homEquiv J x y).symm g ≫ (πAppIso J y).inv :=
+  (rfl)
+
 /-- The section of `G` labelling an object `(x, y, e)` of the fibre of `X ×_{[X/G]} X`: the
 section `g` with `g • x = y` corresponding to `e`. -/
 def twoFiberProductLabel (o : TwoFiberProductFiber J (G := G) (X := X) T) :
@@ -96,14 +102,13 @@ label. -/
 theorem twoFiberProduct_obj_ext {o o' : TwoFiberProductFiber J (G := G) (X := X) T}
     (h₁ : discreteObjEquiv T o.fst = discreteObjEquiv T o'.fst)
     (h₂ : (twoFiberProductLabel J o).val = (twoFiberProductLabel J o').val) : o = o' := by
-  obtain ⟨⟨⟨x⟩⟩, ⟨⟨y⟩⟩, e⟩ := o
-  obtain ⟨⟨⟨x'⟩⟩, ⟨⟨y'⟩⟩, e'⟩ := o'
-  obtain rfl : x = x' := h₁
-  have hy := (twoFiberProductLabel J (G := G) (X := X) (T := T) ⟨⟨⟨x⟩⟩, ⟨⟨y⟩⟩, e⟩).property
-  have hy' := (twoFiberProductLabel J (G := G) (X := X) (T := T) ⟨⟨⟨x⟩⟩, ⟨⟨y'⟩⟩, e'⟩).property
-  obtain rfl : y = y' :=
-    hy.symm.trans ((congrArg (fun g : T ⟶ G ↦ g • (show T ⟶ X from x)) h₂).trans hy')
-  obtain rfl : e = e' := (πIsoEquiv J x y).injective (Subtype.ext h₂)
+  have h₃ : discreteObjEquiv T o.snd = discreteObjEquiv T o'.snd := by
+    rw [← (twoFiberProductLabel J o).property, ← (twoFiberProductLabel J o').property, h₂, h₁]
+  obtain ⟨x, y, e⟩ := o
+  obtain ⟨x', y', e'⟩ := o'
+  obtain rfl := (discreteObjEquiv T).injective h₁
+  obtain rfl := (discreteObjEquiv T).injective h₃
+  obtain rfl := (πIsoEquiv J _ _).injective (Subtype.ext h₂)
   rfl
 
 /-- The objects of the fibre over `T` of `X ×_{[X/G]} X` are the pairs `(g, x)` of sections of
@@ -118,22 +123,25 @@ def twoFiberProductObjEquiv :
   right_inv p := Prod.ext (congrArg Subtype.val ((πIsoEquiv J p.2 (p.1 • p.2)).apply_symm_apply
     ⟨p.1, rfl⟩)) rfl
 
-/-- The fibre over `T` of `X ×_{[X/G]} X` is a discrete category: a morphism `(x, y, e) ⟶
-(x', y', e')` forces `x = x'` and `y = y'` in the discrete fibres of `X`, and then `e = e'`. -/
-instance isDiscrete_twoFiberProductFiber :
-    IsDiscrete (TwoFiberProductFiber J (G := G) (X := X) T) where
-  subsingleton _ _ := ⟨fun _ _ ↦ CategoricalPullback.hom_ext (Subsingleton.elim _ _)
-    (Subsingleton.elim _ _)⟩
-  eq_of_hom {o o'} φ := by
-    obtain ⟨⟨⟨x⟩⟩, ⟨⟨y⟩⟩, e⟩ := o
-    obtain ⟨⟨⟨x'⟩⟩, ⟨⟨y'⟩⟩, e'⟩ := o'
-    obtain rfl : x = x' := Pseudofunctor.ofPresheaf.eq_of_hom φ.fst
-    obtain rfl : y = y' := Pseudofunctor.ofPresheaf.eq_of_hom φ.snd
-    have hw := φ.w
-    rw [Subsingleton.elim φ.fst (𝟙 _), Subsingleton.elim φ.snd (𝟙 _)] at hw
-    erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id] at hw
-    obtain rfl : e = e' := Iso.ext hw.symm
-    rfl
+@[simp]
+theorem twoFiberProductObjEquiv_apply (o : TwoFiberProductFiber J (G := G) (X := X) T) :
+    twoFiberProductObjEquiv J o = ((twoFiberProductLabel J o).val, discreteObjEquiv T o.fst) :=
+  (rfl)
+
+@[simp]
+theorem discreteObjEquiv_twoFiberProductObjEquiv_symm_apply_fst (p : (T ⟶ G) × (T ⟶ X)) :
+    discreteObjEquiv T ((twoFiberProductObjEquiv J (G := G) (X := X)).symm p).fst = p.2 :=
+  (rfl)
+
+@[simp]
+theorem discreteObjEquiv_twoFiberProductObjEquiv_symm_apply_snd (p : (T ⟶ G) × (T ⟶ X)) :
+    discreteObjEquiv T ((twoFiberProductObjEquiv J (G := G) (X := X)).symm p).snd = p.1 • p.2 :=
+  (rfl)
+
+@[simp]
+theorem twoFiberProductLabel_twoFiberProductObjEquiv_symm_apply (p : (T ⟶ G) × (T ⟶ X)) :
+    (twoFiberProductLabel J ((twoFiberProductObjEquiv J (G := G) (X := X)).symm p)).val = p.1 :=
+  congrArg Subtype.val ((πIsoEquiv J p.2 (p.1 • p.2)).apply_symm_apply ⟨p.1, rfl⟩)
 
 /-- The fibre over `T` of `X ×_{[X/G]} X` is the discrete category on the pairs `(g, x)` of
 sections of `G` and of `X`: the 2-fibre product is `G × X` over `T` (Stacks, Lemma 78.22.2
@@ -158,6 +166,15 @@ theorem twoFiberProductFiberEquivalence_functor_obj (p : (T ⟶ G) × (T ⟶ X))
       (twoFiberProductObjEquiv J (G := G) (X := X) (T := T)).symm p :=
   (rfl)
 
+/-- The inverse of `twoFiberProductFiberEquivalence` sends an object `(x, y, e)` to the pair of
+its label and `x`. -/
+@[simp]
+theorem twoFiberProductFiberEquivalence_inverse_obj
+    (o : TwoFiberProductFiber J (G := G) (X := X) T) :
+    (twoFiberProductFiberEquivalence J).inverse.obj o = ⟨twoFiberProductObjEquiv J o⟩ :=
+  Discrete.ext ((twoFiberProductObjEquiv J).symm_apply_eq.mp
+    (IsDiscrete.eq_of_hom ((twoFiberProductFiberEquivalence J).counitIso.hom.app o)))
+
 /-- **`pt ×_{BG} pt = G`, fibrewise.** When `X` has a unique map from `T`, for instance when `X`
 is terminal, the fibre over `T` of `X ×_{[X/G]} X` is the discrete category on the sections of
 `G`. -/
@@ -165,5 +182,13 @@ def twoFiberProductFiberEquivalenceOfUnique [Unique (T ⟶ X)] :
     Discrete (T ⟶ G) ≌ TwoFiberProductFiber J (G := G) (X := X) T :=
   (Discrete.equivalence (Equiv.prodUnique (T ⟶ G) (T ⟶ X)).symm).trans
     (twoFiberProductFiberEquivalence J)
+
+/-- The equivalence `twoFiberProductFiberEquivalenceOfUnique` sends `g` to the object
+`(x, g • x, e)` with `e` labelled by `g`, for the unique `x : T ⟶ X`. -/
+@[simp]
+theorem twoFiberProductFiberEquivalenceOfUnique_functor_obj [Unique (T ⟶ X)] (g : T ⟶ G) :
+    (twoFiberProductFiberEquivalenceOfUnique J).functor.obj ⟨g⟩ =
+      (twoFiberProductObjEquiv J (G := G) (X := X) (T := T)).symm (g, default) :=
+  (rfl)
 
 end CategoryTheory.ModObj.actionQuotient
