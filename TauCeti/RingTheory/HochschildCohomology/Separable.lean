@@ -36,8 +36,10 @@ In degree one, the vanishing of `HH¹(A, M)` for separable `A` says that every d
 finite-dimensional `M`, rank-nullity for `m ↦ (a ↦ a m - m a)` then gives
 `dim Der(A, M) + dim Z(M) = dim M`, where the centre `Z(M)` is `HH⁰(A, M)`. Over a nontrivial
 commutative ring `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and, for
-nonempty `ι`, its centre, the scalar matrices, is one-dimensional. For a commutative ring `R`,
-every `R`-linear derivation `R → R` is zero.
+nonempty `ι`, its centre, the scalar matrices, is one-dimensional. If the two actions on `M`
+agree, every inner derivation vanishes, so a separable algebra has no nonzero derivations into
+such an `M`; in particular, for a commutative ring `R`, every `R`-linear derivation `R → R` is
+zero.
 
 ## Main results
 
@@ -53,6 +55,8 @@ every `R`-linear derivation `R → R` is zero.
   `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a nontrivial commutative ring
   `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and, for nonempty `ι`,
   its centre has dimension `1`.
+* `TauCeti.IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_bot`: a separable algebra
+  has no nonzero derivations into a bimodule whose two actions agree.
 * `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring `R` has no nonzero
   `R`-linear derivations `R → R`.
 
@@ -197,6 +201,22 @@ theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_range {e : A 
   exact le_antisymm (he.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries R A M 0)
     (hochschildBimoduleCoboundaries_le_hochschildBimoduleCocycles R A M 1)
 
+variable (M) in
+/-- **A separable algebra has no derivations into a symmetric bimodule.** If `A` has a
+separability idempotent and the two actions on `M` agree, `op a • m = a • m`, then every derivation
+`A → M` (degree-one cocycle) is inner, and every inner derivation `a ↦ a • m - op a • m` is zero. -/
+theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_bot {e : A ⊗[R] A}
+    (he : IsSeparabilityIdempotent R A e) (hM : ∀ (a : A) (m : M), op a • m = a • m) :
+    hochschildBimoduleCocycles R A M 1 = ⊥ := by
+  rw [he.hochschildBimoduleCocycles_one_eq_range M, ← hochschildBimoduleCoboundaries_succ,
+    eq_bot_iff]
+  intro ψ hψ
+  obtain ⟨m, hm⟩ := (mem_hochschildBimoduleCoboundaries_one_iff ψ).mp hψ
+  rw [Submodule.mem_bot]
+  ext x
+  rw [show x = fun _ ↦ x 0 from funext fun i ↦ congrArg x (Subsingleton.elim i 0), hm]
+  simp [hM]
+
 end DegreeOne
 
 section Finrank
@@ -281,14 +301,8 @@ end Matrix
 /-- A commutative ring `R` has no nonzero `R`-linear derivations `R → R`: its degree-one
 Hochschild cocycles vanish. -/
 theorem hochschildBimoduleCocycles_one_self_eq_bot (R : Type*) [CommRing R] :
-    hochschildBimoduleCocycles R R R 1 = ⊥ := by
-  rw [(isSeparabilityIdempotent_one_tmul_one R).hochschildBimoduleCocycles_one_eq_range R,
-    ← hochschildBimoduleCoboundaries_succ, eq_bot_iff]
-  intro ψ hψ
-  obtain ⟨m, hm⟩ := (mem_hochschildBimoduleCoboundaries_one_iff ψ).mp hψ
-  rw [Submodule.mem_bot]
-  ext
-  rw [hm]
-  simp [mul_comm]
+    hochschildBimoduleCocycles R R R 1 = ⊥ :=
+  (isSeparabilityIdempotent_one_tmul_one R).hochschildBimoduleCocycles_one_eq_bot R
+    fun a m => by simp [mul_comm]
 
 end TauCeti
