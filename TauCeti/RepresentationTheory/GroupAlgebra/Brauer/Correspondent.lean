@@ -83,7 +83,7 @@ variable {R G : Type*} [CommSemiring R] [Group G] {D H : Subgroup G}
 `C_G(D) ≤ H`: the Brauer projection `Br_D(e) ∈ R[C_G(D)]`, read in `R[H]` through the inclusion
 `C_G(D) ≤ H`. The main case is `H = N_G(D)`. When `R` is a field of characteristic `p`, `G` is
 finite and `D` is a defect group of a block idempotent `e_B`, Brauer's first main theorem
-(`TauCeti.brauerCorrespondence`, over an algebraically closed field) identifies it at
+(`TauCeti.brauerCorrespondence`, over a field splitting `N_G(D)`) identifies it at
 `H = N_G(D)` with the block idempotent of the Brauer correspondent of the block. -/
 noncomputable def brauerCorrespondent (hCH : Subgroup.centralizer (D : Set G) ≤ H) :
     MonoidAlgebra R G →ₗ[R] MonoidAlgebra R H :=
