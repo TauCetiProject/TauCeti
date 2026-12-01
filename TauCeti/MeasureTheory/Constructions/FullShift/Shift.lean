@@ -7,24 +7,28 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
+public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Probability.Process.PathLaw.Basic
 import TauCeti.Dynamics.SymbolicDynamics.Shift
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.Probability.ProductMeasure
 
 /-!
 # The shift of the full shift: measurability and Bernoulli measure preservation
 
 Mathlib's shift `SymbolicDynamics.FullShift.mulShift g x = fun h ↦ x (g * h)` on configurations
-`G → A` is measurable for the product σ-algebra, and on a group it is a measurable automorphism
-with inverse `mulShift g⁻¹` (`SymbolicDynamics.FullShift.mulShiftEquiv`). The additive versions are
-`SymbolicDynamics.FullShift.measurable_shift` and `SymbolicDynamics.FullShift.shiftEquiv`. On a
-left-cancellative monoid the shift reindexes coordinates injectively, so it preserves every
-Bernoulli measure `p^{⊗G}` (`SymbolicDynamics.FullShift.measurePreserving_mulShift`). For
-`G = ℤ`, the shift `shift 1`, `x ↦ (n ↦ x (n + 1))`, is invertible with inverse the right shift
-`x ↦ (n ↦ x (n - 1))` (`SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`). For any measure
+`G → A` is measurable for the product σ-algebra, it pulls the events depending on the coordinates
+in `Δ` back to the events depending on the coordinates in `(g * ·) '' Δ`, and on a group it is a
+measurable automorphism with inverse `mulShift g⁻¹` (`SymbolicDynamics.FullShift.mulShiftEquiv`).
+The additive versions are `SymbolicDynamics.FullShift.measurable_shift` and
+`SymbolicDynamics.FullShift.shiftEquiv`. On a left-cancellative monoid the shift reindexes
+coordinates injectively, so it preserves every Bernoulli measure `p^{⊗G}`
+(`SymbolicDynamics.FullShift.measurePreserving_mulShift`). For `G = ℤ`, the shift `shift 1`,
+`x ↦ (n ↦ x (n + 1))`, is invertible with inverse the right shift `x ↦ (n ↦ x (n - 1))`
+(`SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`). For any measure
 on `G → A`, the shift by `g⁻¹` is ergodic whenever the shift by `g` is (`Ergodic.mulShift_inv`,
 additively `Ergodic.shift_neg`). Reading a two-sided configuration from a fixed coordinate on
 (`TauCeti.restrictNat`) is measurable and intertwines the two-sided shift with the one-sided shift
@@ -34,7 +38,15 @@ on `ℕ → A`.
 ## Main results
 
 * `SymbolicDynamics.FullShift.measurable_mulShift`: the shift is measurable.
+* `SymbolicDynamics.FullShift.comap_mulShift_cylinderEvents`: the pullback of
+  `cylinderEvents Δ` along the shift by `g` is `cylinderEvents ((g * ·) '' Δ)`
+  (additively `SymbolicDynamics.FullShift.comap_shift_cylinderEvents`).
 * `SymbolicDynamics.FullShift.mulShiftEquiv`: the shift of a group as a measurable automorphism.
+* `SymbolicDynamics.FullShift.comap_mulShiftEquiv_iterate_cylinderEvents`,
+  `SymbolicDynamics.FullShift.comap_mulShiftEquiv_symm_iterate_cylinderEvents`: the pullbacks of
+  `cylinderEvents Δ` along the iterates of `mulShiftEquiv g` and of its inverse (additively
+  `SymbolicDynamics.FullShift.comap_shiftEquiv_iterate_cylinderEvents` and
+  `SymbolicDynamics.FullShift.comap_shiftEquiv_symm_iterate_cylinderEvents`).
 * `SymbolicDynamics.FullShift.measurePreserving_mulShift`: the shift preserves the Bernoulli
   measure `p^{⊗G}` (additively `SymbolicDynamics.FullShift.measurePreserving_shift`).
 * `SymbolicDynamics.FullShift.measurePreserving_mulShiftEquiv`: on a group, the shift automorphism
@@ -63,6 +75,17 @@ variable {A G : Type*} [MeasurableSpace A]
 theorem measurable_mulShift [Monoid G] (g : G) : Measurable (mulShift (A := A) g) :=
   measurable_pi_iff.2 fun h ↦ measurable_pi_apply (g * h)
 
+/-- The shift by `g` pulls the events depending on the coordinates in `Δ` back to the events
+depending on the coordinates in `(g * ·) '' Δ`. -/
+@[to_additive (attr := simp) /-- The shift by `g` pulls the events depending on the coordinates in
+`Δ` back to the events depending on the coordinates in `(g + ·) '' Δ`. -/]
+theorem comap_mulShift_cylinderEvents [Monoid G] (g : G) (Δ : Set G) :
+    (cylinderEvents (X := fun _ : G ↦ A) Δ).comap (mulShift g) = cylinderEvents ((g * ·) '' Δ) := by
+  have h : mulShift (A := A) g = fun x ↦ x ∘ (g * ·) := by
+    funext x h
+    rw [mulShift_apply, Function.comp_apply]
+  rw [h, TauCeti.MeasureTheory.comap_comp_cylinderEvents]
+
 /-- The shift of a group by `g` as a measurable automorphism of `G → A`, with inverse the shift by
 `g⁻¹`. -/
 @[to_additive /-- The shift of an additive group by `g` as a measurable automorphism of `G → A`,
@@ -89,6 +112,35 @@ theorem coe_mulShiftEquiv [Group G] (g : G) : ⇑(mulShiftEquiv (A := A) g) = mu
 theorem coe_mulShiftEquiv_symm [Group G] (g : G) :
     ⇑(mulShiftEquiv (A := A) g).symm = mulShift g⁻¹ :=
   (rfl)
+
+/-- The automorphism `mulShiftEquiv g` pulls the events depending on the coordinates in `Δ` back to
+the events depending on the coordinates in `(g * ·) '' Δ`. -/
+@[to_additive /-- The automorphism `shiftEquiv g` pulls the events depending on the coordinates in
+`Δ` back to the events depending on the coordinates in `(g + ·) '' Δ`. -/]
+theorem comap_mulShiftEquiv_cylinderEvents [Group G] (g : G) (Δ : Set G) :
+    (cylinderEvents (X := fun _ : G ↦ A) Δ).comap (mulShiftEquiv g).toEquiv =
+      cylinderEvents ((g * ·) '' Δ) := by
+  rw [MeasurableEquiv.coe_toEquiv, coe_mulShiftEquiv, comap_mulShift_cylinderEvents]
+
+/-- The `n`th iterate of `mulShiftEquiv g` pulls the events depending on the coordinates in `Δ`
+back to the events depending on the coordinates in `(g ^ n * ·) '' Δ`. -/
+@[to_additive /-- The `n`th iterate of `shiftEquiv g` pulls the events depending on the
+coordinates in `Δ` back to the events depending on the coordinates in `(n • g + ·) '' Δ`. -/]
+theorem comap_mulShiftEquiv_iterate_cylinderEvents [Group G] (g : G) (n : ℕ) (Δ : Set G) :
+    (cylinderEvents (X := fun _ : G ↦ A) Δ).comap (⇑(mulShiftEquiv g).toEquiv)^[n] =
+      cylinderEvents ((g ^ n * ·) '' Δ) := by
+  rw [MeasurableEquiv.coe_toEquiv, coe_mulShiftEquiv, mulShift_iterate,
+    comap_mulShift_cylinderEvents]
+
+/-- The `n`th iterate of the inverse of `mulShiftEquiv g` pulls the events depending on the
+coordinates in `Δ` back to the events depending on the coordinates in `(g⁻¹ ^ n * ·) '' Δ`. -/
+@[to_additive /-- The `n`th iterate of the inverse of `shiftEquiv g` pulls the events depending on
+the coordinates in `Δ` back to the events depending on the coordinates in `(n • -g + ·) '' Δ`. -/]
+theorem comap_mulShiftEquiv_symm_iterate_cylinderEvents [Group G] (g : G) (n : ℕ) (Δ : Set G) :
+    (cylinderEvents (X := fun _ : G ↦ A) Δ).comap (⇑(mulShiftEquiv g).toEquiv.symm)^[n] =
+      cylinderEvents ((g⁻¹ ^ n * ·) '' Δ) := by
+  rw [MeasurableEquiv.coe_toEquiv_symm, coe_mulShiftEquiv_symm, mulShift_iterate,
+    comap_mulShift_cylinderEvents]
 
 /-- **Check.** The two-sided shift on `ℤ → A` is invertible, and its inverse is the right shift
 `x ↦ (n ↦ x (n - 1))`. -/

@@ -42,7 +42,8 @@ Additively, the differences of consecutive entries sum to `b - a`
 
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
-entries are multiplied together first (`Fin.contractNth`), by associativity.
+entries are multiplied together first (`Fin.contractNth`), by associativity. Multiplying its last
+entry on the right by `e` multiplies the ordered product on the right by `e`.
 
 ## Main results
 
@@ -67,6 +68,8 @@ entries are multiplied together first (`Fin.contractNth`), by associativity.
   entries.
 * `List.prod_ofFn_contractNth`: contracting two adjacent entries of a tuple by multiplication does
   not change its ordered product.
+* `List.prod_ofFn_update_last_mul`: multiplying the last entry of a tuple on the right by `e`
+  multiplies its ordered product on the right by `e`.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 -/
@@ -251,6 +254,13 @@ theorem prod_ofFn_contractNth {n : ℕ} (b : Fin (n + 1) → M) (l : Fin n) :
     (ofFn (Fin.contractNth l.castSucc (· * ·) b)).prod = (ofFn b).prod := by
   rw [← Fin.partialProd_last_eq_prod_ofFn, ← Fin.partialProd_last_eq_prod_ofFn,
     Fin.partialProd_contractNth_castSucc]
+
+/-- **Multiplying the last entry of a tuple on the right** multiplies its ordered product on the
+right: `b₀ ⋯ bₙ₋₁ (bₙ e) = (b₀ ⋯ bₙ) e`. -/
+theorem prod_ofFn_update_last_mul {n : ℕ} (b : Fin (n + 1) → M) (e : M) :
+    (ofFn (Function.update b (Fin.last n) (b (Fin.last n) * e))).prod = (ofFn b).prod * e := by
+  rw [ofFn_succ', ofFn_succ' b, prod_concat, prod_concat, Function.update_self, ← mul_assoc]
+  simp only [ne_eq, Fin.castSucc_ne_last, not_false_eq_true, Function.update_of_ne]
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as
