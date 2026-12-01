@@ -42,7 +42,7 @@ namespace Submodule
 
 /-- An element of `span A (range f)` eventually lies in `span (Subring.closure S) (f '' T)` for
 sufficiently large finite sets `T` and `S`. -/
-theorem eventually_mem_span_subringClosure {A D κ : Type*} [CommRing A] [CommRing D] [Algebra A D]
+theorem eventually_mem_span_subringClosure {A D κ : Type*} [Ring A] [AddCommMonoid D] [Module A D]
     (f : κ → D) (z : D) (hz : z ∈ span A (range f)) :
     ∀ᶠ (T : Finset κ) (S : Finset A) in atTop,
       z ∈ span (Subring.closure (S : Set A)) (f '' T) := by
@@ -57,7 +57,7 @@ theorem eventually_mem_span_subringClosure {A D κ : Type*} [CommRing A] [CommRi
 
 /-- Eventually in `k : ℤ`, a finite family of elements in `span A (range T)` has all coefficients
 supported in `[-k, k]` over a finitely generated subring of `A`. -/
-theorem eventually_mem_span_Icc {A D ι : Type*} [CommRing A] [CommRing D] [Algebra A D] [Finite ι]
+theorem eventually_mem_span_Icc {A D ι : Type*} [Ring A] [AddCommMonoid D] [Module A D] [Finite ι]
     (T : ℤ → D) (f : ι → D) (hf : ∀ i : ι, f i ∈ span A (range T)) :
     ∀ᶠ k : ℤ in atTop, ∀ i : ι, ∀ᶠ U : Finset A in atTop,
       f i ∈ span (Subring.closure (U : Set A)) (T '' Finset.Icc (-k) k) := by
