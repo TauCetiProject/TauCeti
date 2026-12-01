@@ -22,7 +22,8 @@ zero increments before the `(k + 1)`-st positive increment, so its law is that o
 `k + NegativeBinomial(k + 1, q)`. In particular, arrivals at time zero are counted.
 
 The renewal measure gives `[0,t]` mass `(k + 1) / q`, and the renewal function is
-`(k + 1) / q - 1`. These formulas include deterministic increments at `q = 1`.
+`(k + 1) / q - 1`. These formulas include deterministic increments at `q = 1`, whose renewal
+function is `⌊t / a⌋₊` (`TauCeti.Probability.renewalFunction_dirac`).
 
 ## References
 
@@ -197,5 +198,15 @@ theorem renewalMeasure_bernoulliMeasure_real_Iic (ha : 0 < a) (hq : 0 < (q : ℝ
       (Measure.renewalFunction_lt_top _ hzero t).ne, ENNReal.toReal_one,
     toReal_renewalFunction_bernoulliMeasure ha hq]
   ring
+
+/-- Deterministic increments `a > 0` have renewal function `⌊t / a⌋₊`: the expected number of
+arrivals `a, 2a, …` in `[0, t]`, with no artificial arrival at zero. -/
+@[simp]
+theorem renewalFunction_dirac (ha : 0 < a) (t : ℝ≥0) :
+    (Measure.dirac a).renewalFunction t = ⌊t / a⌋₊ := by
+  have hzero : Measure.dirac a {0} < 1 := by simp [ha.ne']
+  rw [← ENNReal.ofReal_toReal (Measure.renewalFunction_lt_top _ hzero t).ne,
+    ← bernoulliMeasure_one a 0, toReal_renewalFunction_bernoulliMeasure ha (by simp) t]
+  simp
 
 end TauCeti.Probability
