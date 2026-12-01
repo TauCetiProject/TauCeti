@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.KacMoody.Integrable
+public import TauCeti.Algebra.Lie.KacMoody.Integrable.Basic
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Standard
 import TauCeti.LinearAlgebra.Basis.Basic
 

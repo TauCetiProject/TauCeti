@@ -28,7 +28,8 @@ zero, every nonzero submodule of a module in `IsCategoryO` already contains a no
 vector; at any node `i` with `A i i = 2`, a nonzero weight vector killed by `eᵢ` and by a power of
 `fᵢ` pairs with `R.coroot i` in `ℕ`, and hence when `∀ i, A i i = 2` every nonzero submodule of a
 module in `IsIntegrableO` contains a nonzero dominant integral primitive vector. Concrete simple
-models (`OneDimModule` and `RankOneModule`) live in `TauCeti.Algebra.Lie.KacMoody.IntegrableModel`.
+models (`OneDimModule` and `RankOneModule`) live in
+`TauCeti.Algebra.Lie.KacMoody.Integrable.Model`.
 
 Three structural mechanisms govern integrable Kac–Moody representations here:
 
