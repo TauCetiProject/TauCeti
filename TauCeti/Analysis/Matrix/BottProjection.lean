@@ -78,7 +78,7 @@ theorem trace_bottProjection (z : ℂ) : (bottProjection z).trace = 1 :=
   trace_rankOneHermitianProjector (dotProduct_star_self_eq_zero.not.mpr (by simp))
 
 /-- The Bott projection fixes `(z, 1)`, so its range contains the line through `(z, 1)`. -/
-theorem bottProjection_mulVec_vec_z_one (z : ℂ) : bottProjection z *ᵥ ![z, 1] = ![z, 1] :=
+theorem bottProjection_mulVec_vec2_one (z : ℂ) : bottProjection z *ᵥ ![z, 1] = ![z, 1] :=
   rankOneHermitianProjector_mulVec_self (dotProduct_star_self_eq_zero.not.mpr (by simp))
 
 /-- The range of the Bott projection is the line through `(z, 1)`. -/
@@ -89,7 +89,7 @@ theorem range_toLin'_bottProjection (z : ℂ) :
     rw [Matrix.toLin'_apply, bottProjection_def, rankOneHermitianProjector_mulVec]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   · rintro _ rfl
-    exact ⟨![z, 1], by rw [Matrix.toLin'_apply, bottProjection_mulVec_vec_z_one]⟩
+    exact ⟨![z, 1], by rw [Matrix.toLin'_apply, bottProjection_mulVec_vec2_one]⟩
 
 /-- At the origin the Bott projection is `diag(0, 1)`. -/
 @[simp]
