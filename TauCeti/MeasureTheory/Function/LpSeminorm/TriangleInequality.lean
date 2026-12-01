@@ -24,6 +24,10 @@ If `f` differs from `g` by at most `M` on a measurable set `s` and `‖g‖_{L�
 inequality gives `‖f‖_{Lᵖ(s)} ≤ μ(s)^(1/p) M + B` (`TauCeti.eLpNorm_restrict_le_of_norm_sub_le`).
 This bounds a function in `Lᵖ` when it equals an `Lᵖ`-bounded function up to bounded
 zeroth-order terms.
+
+Finally, for `1 ≤ c`, a perturbation `h` with `‖h‖_{Lᵖ} ≤ c R ‖f‖_{Lᵖ}` is absorbed into the
+constant of a bound `C (‖g + h‖_{Lᵖ} + R⁻¹ U)`, which becomes at most
+`c C (‖g‖_{Lᵖ} + R ‖f‖_{Lᵖ} + R⁻¹ U)` (`TauCeti.mul_eLpNorm_add_le_of_eLpNorm_le`).
 -/
 
 public section
@@ -84,5 +88,27 @@ theorem eLpNorm_restrict_le_of_norm_sub_le (hp : 1 ≤ p) {s : Set α} (hs : Mea
       refine add_le_add ((eLpNorm_le_of_ae_bound (hf.sub hg) ((ae_restrict_iff' hs).2
         (Eventually.of_forall hM))).trans_eq ?_) hB
       rw [Measure.restrict_apply_univ]
+
+/-- **Absorbing a bounded perturbation into the constant.** Let `1 ≤ p` and `1 ≤ c`. If
+`‖h‖_{Lᵖ} ≤ c R ‖f‖_{Lᵖ}`, then `C (‖g + h‖_{Lᵖ} + R⁻¹ U) ≤ c C (‖g‖_{Lᵖ} + R ‖f‖_{Lᵖ} + R⁻¹ U)`. -/
+theorem mul_eLpNorm_add_le_of_eLpNorm_le (hp1 : 1 ≤ p) {R : ℝ} (C c : ℝ≥0) (hc1 : 1 ≤ c)
+    {g h : α → E} {f : α → F} {U : ℝ≥0∞}
+    (hh : eLpNorm h p μ ≤ ENNReal.ofReal (c * R) * eLpNorm f p μ) :
+    (C : ℝ≥0∞) * (eLpNorm (fun x => g x + h x) p μ + ENNReal.ofReal R⁻¹ * U) ≤
+      ((C * c : ℝ≥0) : ℝ≥0∞) *
+        (eLpNorm g p μ + ENNReal.ofReal R * eLpNorm f p μ + ENNReal.ofReal R⁻¹ * U) := by
+  have hc1' : (1 : ℝ≥0∞) ≤ c := ENNReal.one_le_coe_iff.2 hc1
+  rw [ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal] at hh
+  calc (C : ℝ≥0∞) * (eLpNorm (fun x => g x + h x) p μ + ENNReal.ofReal R⁻¹ * U)
+      ≤ C * (c * eLpNorm g p μ + c * (ENNReal.ofReal R * eLpNorm f p μ) +
+          c * (ENNReal.ofReal R⁻¹ * U)) := by
+        refine mul_le_mul_right (add_le_add ?_ (le_mul_of_one_le_left' hc1')) _
+        refine (eLpNorm_add_le (f := g) (g := h) hp1).trans ?_
+        rw [← mul_assoc]
+        exact add_le_add (le_mul_of_one_le_left' hc1') hh
+    _ = ((C * c : ℝ≥0) : ℝ≥0∞) *
+          (eLpNorm g p μ + ENNReal.ofReal R * eLpNorm f p μ + ENNReal.ofReal R⁻¹ * U) := by
+        rw [ENNReal.coe_mul]
+        ring
 
 end TauCeti

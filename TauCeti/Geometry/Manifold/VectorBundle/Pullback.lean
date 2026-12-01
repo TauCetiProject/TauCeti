@@ -151,6 +151,19 @@ theorem contMDiffAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
   ((contMDiffAt_iff f hf).1 contMDiffAt_id).2
 
 /-- The canonical map `Pullback.lift f` from the total space of a pullback bundle to the original
+total space is differentiable at every point over which `f` is differentiable. -/
+theorem mdifferentiableAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
+    (hf : MDifferentiableAt I' I f p.proj) :
+    MDifferentiableAt (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) (Pullback.lift f) p := by
+  have h := (mdifferentiableAt_totalSpace I' (IM := I'.prod 𝓘(𝕜, F))
+    (id : TotalSpace F ((f : B' → B) *ᵖ E) → _)).1 (mdifferentiableAt_id (x := p))
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_apply] at h
+  rw [mdifferentiableAt_totalSpace I]
+  simp only [Pullback.lift_proj]
+  exact ⟨hf.comp p h.1, h.2⟩
+
+/-- The canonical map `Pullback.lift f` from the total space of a pullback bundle to the original
 total space is `C^n` when `f` is. -/
 theorem contMDiff_lift (f : K) (hf : ContMDiff I' I n f) :
     ContMDiff (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) n
