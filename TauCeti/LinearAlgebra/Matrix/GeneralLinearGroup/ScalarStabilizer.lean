@@ -20,21 +20,20 @@ public section
 
 namespace Matrix
 
-/-- A matrix annihilated by a scalar squares to zero if the product of any two scalars
-annihilated by it is zero. -/
-theorem sq_eq_zero_of_smul_eq_zero {R r : Type*} [Semiring R] [Fintype r] [DecidableEq r]
-    {varpi : R}
+/-- The product of two matrices annihilated by a scalar is zero when the product of
+any two elements annihilated by that scalar is zero. -/
+theorem mul_eq_zero_of_smul_eq_zero {R p q s : Type*} [Mul R] [AddCommMonoid R]
+    [Fintype q] {varpi : R}
     (h_ann : ∀ {x y : R}, varpi * x = 0 → varpi * y = 0 → x * y = 0)
-    {Y : Matrix r r R} (hY : varpi • Y = 0) : Y ^ 2 = 0 := by
+    {X : Matrix p q R} {Y : Matrix q s R} (hX : varpi • X = 0) (hY : varpi • Y = 0) :
+    X * Y = 0 := by
   ext i k
-  simp only [pow_two, Matrix.mul_apply, Matrix.zero_apply]
+  simp only [Matrix.mul_apply, Matrix.zero_apply]
   apply Finset.sum_eq_zero
   intro j _
   apply h_ann
-  · have h := congrFun₂ hY i j
-    simpa [Matrix.smul_apply] using h
-  · have h := congrFun₂ hY j k
-    simpa [Matrix.smul_apply] using h
+  · simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] using congrFun₂ hX i j
+  · simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] using congrFun₂ hY j k
 
 end Matrix
 
