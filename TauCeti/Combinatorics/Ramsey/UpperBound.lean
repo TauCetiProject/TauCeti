@@ -79,17 +79,12 @@ private theorem ramseyNumber_update_fin_two (s t : ℕ) :
     ![ramseyNumber ![s + 1, t + 2], ramseyNumber ![s + 2, t + 1]] := by
   apply funext
   rw [Fin.forall_fin_two]
-  constructor
-  · simp only [Matrix.cons_val_zero]
-    congr 1
-    apply funext
-    rw [Fin.forall_fin_two]
-    simp
-  · simp only [Matrix.cons_val_one]
-    congr 1
-    apply funext
-    rw [Fin.forall_fin_two]
-    simp
+  constructor <;>
+    (simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+     congr 1
+     apply funext
+     rw [Fin.forall_fin_two]
+     simp)
 
 /-- The two-colour recurrence
 `R(s + 2, t + 2) ≤ R(s + 1, t + 2) + R(s + 2, t + 1)`. -/
@@ -182,7 +177,8 @@ theorem ramseyNumber_fin_two_lt_add_of_even_of_even (s t : ℕ)
   have hprop : RamseyProp ![s + 2, t + 2] (A + B - 1) := by
     rw [← horder]
     refine ramseyProp_one_add_sum_of_even_of_odd (n := ![A, B]) (k₀ := 0) ?_ hs hodd
-    rw [show ![A, B] = _ from (ramseyNumber_update_fin_two s t).symm]
+    dsimp only [A, B]
+    rw [← ramseyNumber_update_fin_two s t]
     exact fun k ↦ ramseyProp_ramseyNumber _
   have hle := hprop.ramseyNumber_le
   dsimp only [A, B] at hle ⊢
