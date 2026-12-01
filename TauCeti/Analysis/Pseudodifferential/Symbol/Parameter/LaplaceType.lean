@@ -597,8 +597,9 @@ with parameter on a set `Λ` of spectral parameters containing the closed negati
 for an operator of Laplace type (`TauCeti.ParameterSymbol.isElliptic_cutoffExpansion_zero`). Let
 `0 < σ < 1` (the hypothesis `-2 - 2 σ + 2 < 0`). Then Seeley's resolvent symbol `B`, an asymptotic
 sum of the formal right inverse of the cut-off expansion of `P - z`, has a Balakrishnan integral
-`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt` which is a classical symbol `c` of order `-2 σ`, the
-symbol of `P ^ (-σ)`, with principal symbol `q(x, ξ) ^ (-σ) • id` at frequencies `‖ξ‖ > 2`. -/
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B(-t) dt` which is a classical symbol `c` of order `-2 σ`,
+Seeley's candidate symbol for `P ^ (-σ)`, with principal symbol `q(x, ξ) ^ (-σ) • id` at
+frequencies `‖ξ‖ > 2`. -/
 theorem exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion
     (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : -2 - 2 * σ + 2 < 0)
     (he : (cutoffExpansion (Λ := Λ) s v b hb hk 0).IsElliptic)
@@ -620,20 +621,23 @@ theorem exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion
     simp at hξ
     linarith
   -- `q(x, ξ) • id` is the image of a positive real under `algebraMap`, a strictly positive
-  -- operator.
+  -- operator, whose power is the scalar `q(x, ξ) ^ (-σ)`.
   obtain ⟨r, hr⟩ : ∃ r : NNReal, (r : ℝ) = q (x, ξ) := ⟨⟨_, (hq x ξ hξ0).le⟩, rfl⟩
   have hr0 : 0 < r := by rw [← NNReal.coe_pos, hr]; exact hq x ξ hξ0
-  have hmap (r : NNReal) : algebraMap NNReal (V →L[ℂ] V) r = (r : ℝ) • (1 : V →L[ℂ] V) := by
-    rw [Algebra.algebraMap_eq_smul_one, NNReal.smul_def]
-  rw [hprincipal x ξ hξ hξ0 _ (isStrictlyPositive_algebraMap hr0) fun t ht => ?_,
-    CFC.rpow_algebraMap, hmap, NNReal.coe_rpow, hr, ContinuousLinearMap.one_def]
+  have hmap (r : NNReal) :
+      algebraMap NNReal (V →L[ℂ] V) r = (r : ℝ) • ContinuousLinearMap.id ℂ V := by
+    simp [Algebra.algebraMap_eq_smul_one, NNReal.smul_def, ContinuousLinearMap.one_def]
+  have hpow : algebraMap NNReal (V →L[ℂ] V) r ^ (-σ) =
+      (q (x, ξ) ^ (-σ) : ℝ) • ContinuousLinearMap.id ℂ V := by
+    rw [CFC.rpow_algebraMap, hmap]
+    simp [hr]
+  rw [hprincipal x ξ hξ hξ0 _ (isStrictlyPositive_algebraMap hr0) fun t ht => ?_, hpow]
   -- Along the negative real axis, at `‖ξ‖ ≥ 2`, the leading term is `q(x, ξ) + t`.
   have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith)
-  rw [coefficient_cutoffExpansion_zero,
+  simp [coefficient_cutoffExpansion_zero,
     coefficient_sub_spectralParameter_add_originCutoff_of_two_le_norm x hξ.le hmem,
     coefficient_ofDifferentialSymbol _ _ _ _ _ _ x ξ hmem, hprin, hmap, hr,
-    ← ContinuousLinearMap.one_def]
-  simp [Complex.coe_smul]
+    ContinuousLinearMap.one_def, Complex.coe_smul]
 
 end ParameterSymbol
 
