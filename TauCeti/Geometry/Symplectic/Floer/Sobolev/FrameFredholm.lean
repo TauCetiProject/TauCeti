@@ -15,10 +15,9 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
-import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The linearized Floer operator in unitary frames: every compatible structure
@@ -82,8 +81,8 @@ as a Floer trajectory does. Then for every `2 ≤ p < ∞` the realization
   (`TauCeti.Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL`).
 * **The frames.** For the same reason the frames, their derivatives and their inverses converge
   uniformly at the ends, so they are bounded on the cylinder
-  (`TauCeti.exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn`), as reading in a frame
-  requires (`TauCeti.CylinderSobolev.isFredholm_jetOperator_firstOrderJetCoeff_frame_iff`).
+  (`TauCeti.CylinderSobolev.exists_forall_norm_le_of_tendstoUniformlyOn_fderiv`), as reading in a
+  frame requires (`TauCeti.CylinderSobolev.isFredholm_jetOperator_firstOrderJetCoeff_frame_iff`).
 * **The parametrix.** Read in the frames, the operator has the principal part `∂s + i ∂t` of its
   models and converges to them at the ends, so the parametrix of the cylinder on `W^{1,p}`
   (`TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`) makes it
@@ -120,21 +119,6 @@ namespace TauCeti.SymplecticForm
 
 open CylinderSobolev
 open StripSobolev (stripMeasure frameJetCoeff)
-
-section Helpers
-
-/-- The derivative of a family `Φ` of the cylinder equal near `z` to `w ↦ G(w.2, u w)`, by the
-chain rule through `w ↦ (w.2, u w)`. -/
-private theorem fderiv_eq_of_eventuallyEq_comp_jet {V E : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [NormedAddCommGroup E] [NormedSpace ℝ E] {Φ : ℝ × ℝ → E}
-    {G : ℝ × V → E} {u : ℝ × ℝ → V} {z : ℝ × ℝ} (hΦ : Φ =ᶠ[𝓝 z] fun w ↦ G (w.2, u w))
-    (hG : DifferentiableAt ℝ G (z.2, u z)) (hu : DifferentiableAt ℝ u z) :
-    fderiv ℝ Φ z =
-      (fderiv ℝ G (z.2, u z)).comp ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (fderiv ℝ u z)) := by
-  rw [hΦ.fderiv_eq]
-  exact (hG.hasFDerivAt.comp z (hasFDerivAt_snd.prodMk hu.hasFDerivAt)).fderiv
-
-end Helpers
 
 section EndModel
 
@@ -629,7 +613,7 @@ private theorem frame_floerJetCoeff_eq_endFrameJetCoeff (ω : SymplecticForm F)
       (Kt' := fun w ↦ He w.2) (by simp only [hJz]) hKs hKt]
     refine ContinuousLinearMap.ext fun v ↦ ?_
     simp [floerLinearizationCoeff_apply, hamiltonianVectorField_const, stdComplexLineImag_eq]
-  rw [hΦz, fderiv_eq_of_eventuallyEq_comp_jet hΦ hG hu, hcoeff, hJz, endFrameJetCoeff]
+  rw [hΦz, hΦ.fderiv_eq, fderiv_comp_snd_prodMk hG hu, hcoeff, hJz, endFrameJetCoeff]
   simp
 
 /-- **Continuity of the coefficient field on an end.** For `C¹` frames `G` of invertible maps,
@@ -665,22 +649,6 @@ private theorem continuous_endFrameJetCoeff (ω : SymplecticForm F) {G : ℝ × 
   have hC' := hC.add (hJ₀.clm_comp (hdG.clm_apply ((hc 1).prodMk (hL (0, 1)))))
   exact continuous_iff_continuousAt.2 fun q ↦ continuousAt_firstOrderJetCoeff
     (hGinv.clm_comp (hJ₀.clm_comp hGc)).continuousAt (hGinv.clm_comp hC').continuousAt
-
-omit [FiniteDimensional ℂ F] in
-/-- Along maps whose loops and derivatives converge uniformly to a `C¹` loop `x` and to the
-derivative of the stationary cylinder over it, a continuous function of `(t, u, du)` converges
-uniformly on `[0, 1]`. -/
-private theorem tendstoUniformlyOn_comp_jet {E : Type*} [UniformSpace E]
-    {g : ℝ × F × (ℝ × ℝ →L[ℝ] F) → E} (hg : Continuous g) {x : ℝ → F} (hx : ContDiff ℝ 1 x)
-    {u : ℝ × ℝ → F} {l : Filter ℝ}
-    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1))
-    (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) l (Icc 0 1)) :
-    TendstoUniformlyOn (fun s t ↦ g (t, u (s, t), fderiv ℝ u (s, t)))
-      (fun t ↦ g (t, x t, (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ))) l (Icc 0 1) :=
-  (isCompact_Icc.image (continuous_id.prodMk (hx.continuous.prodMk
-    ((hx.continuous_fderiv one_ne_zero).clm_comp continuous_const)))).comp_tendstoUniformlyOn
-      (fun _ _ ↦ hg.continuousAt) (hux.prodMk_same hdux).graph
 
 end EndJet
 
@@ -751,8 +719,11 @@ private theorem exists_loop_tendstoUniformlyOn_frame_floerJetCoeff (ω : Symplec
       ((hx₂.comp contDiff_snd).differentiable (by norm_num) _)]
     rw [← Function.comp_def x Prod.snd, fderiv_comp_snd]
   simp only [hmodel]
-  refine (tendstoUniformlyOn_comp_jet (continuous_endFrameJetCoeff ω (hG.of_le one_le_two) hGi
-    (hJe.of_le one_le_two) (hHe.of_le (by norm_num))) (hx₂.of_le one_le_two) hux hdux).congr ?_
+  refine (isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous
+    (continuous_endFrameJetCoeff ω (hG.of_le one_le_two) hGi (hJe.of_le one_le_two)
+      (hHe.of_le (by norm_num)))
+    (hx₂.continuous.prodMk ((hx₂.continuous_fderiv two_ne_zero).clm_comp
+      continuous_const)).continuousOn (hux.prodMk_same hdux)).congr ?_
   filter_upwards [hend] with s hs t _
   obtain ⟨hJz, hKs, hKt, -⟩ := (hs t).self_of_nhds
   exact (frame_floerJetCoeff_eq_endFrameJetCoeff ω hJz hKs hKt
@@ -771,85 +742,20 @@ private theorem tendstoUniformlyOn_sliceDefect_of_fderiv (ω : SymplecticForm F)
     TendstoUniformlyOn
       (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 l (Icc 0 1) := by
   have hX := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (K := H) hH).continuous
-  have h := tendstoUniformlyOn_comp_jet
-    (g := fun q : ℝ × F × (ℝ × ℝ →L[ℝ] F) ↦ q.2.2 (0, 1) - ω.hamiltonianVectorField (H q.1) q.2.1)
+  have hx₁ : ContDiff ℝ 1 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0)
+    (by simpa using hH.of_le one_le_two) hx
+  have h := isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous
+    (P := fun q : ℝ × F × (ℝ × ℝ →L[ℝ] F) ↦ q.2.2 (0, 1) - ω.hamiltonianVectorField (H q.1) q.2.1)
     ((continuous_snd.snd.clm_apply continuous_const).sub
       (hX.comp (continuous_fst.prodMk continuous_snd.fst)))
-    (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0) (by simpa using hH.of_le one_le_two)
-      hx) hux hdux
+    (hx₁.continuous.prodMk ((hx₁.continuous_fderiv one_ne_zero).clm_comp
+      continuous_const)).continuousOn (hux.prodMk_same hdux)
   -- At the stationary cylinder over the orbit the slice defect vanishes.
   have hzero (t : ℝ) : (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ) (0, 1) -
       ω.hamiltonianVectorField (H t) (x t) = 0 := by
     simp [(hx t).deriv]
   simp only [hzero] at h
   exact h.congr (.of_forall fun s t _ ↦ by simp [sliceDefect_def])
-
-omit [FiniteDimensional ℂ F] in
-/-- A function of the cylinder, of period one in `t`, equal on each end to a continuous function of
-`(t, u, du)`, is bounded when the loops of `u` and its derivative converge uniformly at the ends to
-`C¹` loops and to the derivatives of the stationary cylinders over them. -/
-private theorem exists_forall_norm_le_of_eventually_eq_comp_jet {u : ℝ × ℝ → F} {xm xp : ℝ → F}
-    (hxm : ContDiff ℝ 1 xm) (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
-    (hduxm : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (fderiv ℝ xm t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) atBot (Icc 0 1))
-    (hxp : ContDiff ℝ 1 xp) (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
-    (hduxp : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (fderiv ℝ xp t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) atTop (Icc 0 1))
-    {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E} (hf : Continuous f)
-    (hfp : ∀ s t, f (s, t + 1) = f (s, t)) {gm gp : ℝ × F × (ℝ × ℝ →L[ℝ] F) → E}
-    (hgm : Continuous gm) (hgp : Continuous gp)
-    (hfm : ∀ᶠ s in atBot, ∀ t, f (s, t) = gm (t, u (s, t), fderiv ℝ u (s, t)))
-    (hfp' : ∀ᶠ s in atTop, ∀ t, f (s, t) = gp (t, u (s, t), fderiv ℝ u (s, t))) :
-    ∃ C, ∀ z, ‖f z‖ ≤ C :=
-  exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn hf hfp
-    ((tendstoUniformlyOn_comp_jet hgm hxm huxm hduxm).congr
-      (hfm.mono fun _ hs t _ ↦ (hs t).symm))
-    ((tendstoUniformlyOn_comp_jet hgp hxp huxp hduxp).congr
-      (hfp'.mono fun _ hs t _ ↦ (hs t).symm))
-
-/-- **Bounds on frames along a map whose derivative converges.** Let `Φ` be a `C¹` family of
-invertible maps on the cylinder, of period one in `t`, equal near the points of each end to
-`G±(t, u)` for `C¹` families `G±` of invertible maps. If the loops of `u` and its derivative
-converge uniformly at the ends to `C¹` loops `x±` and to the derivatives of the stationary
-cylinders over them, then `Φ` is bounded together with its derivative and its inverses. -/
-private theorem exists_forall_norm_le_of_frame {Φ : ℝ × ℝ → F →L[ℝ] F} (hΦ : ContDiff ℝ 1 Φ)
-    (hΦi : ∀ z, (Φ z).IsInvertible) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t)) {u : ℝ × ℝ → F}
-    (hu : ContDiff ℝ 1 u) {Gm Gp : ℝ × F → F →L[ℝ] F} (hGm : ContDiff ℝ 1 Gm)
-    (hGmi : ∀ q, (Gm q).IsInvertible) (hGp : ContDiff ℝ 1 Gp) (hGpi : ∀ q, (Gp q).IsInvertible)
-    (hm : ∀ᶠ s in atBot, ∀ t, ∀ᶠ w in 𝓝 (s, t), Φ w = Gm (w.2, u w))
-    (hp : ∀ᶠ s in atTop, ∀ t, ∀ᶠ w in 𝓝 (s, t), Φ w = Gp (w.2, u w)) {xm xp : ℝ → F}
-    (hxm : ContDiff ℝ 1 xm) (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
-    (hduxm : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (fderiv ℝ xm t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) atBot (Icc 0 1))
-    (hxp : ContDiff ℝ 1 xp) (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
-    (hduxp : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (fderiv ℝ xp t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) atTop (Icc 0 1)) :
-    ∃ B B' D : ℝ, (∀ z, ‖Φ z‖ ≤ B) ∧ (∀ z, ‖fderiv ℝ Φ z‖ ≤ B') ∧
-      ∀ z, ‖(Φ z).inverse‖ ≤ D := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  have hpr : Continuous fun q : ℝ × F × (ℝ × ℝ →L[ℝ] F) ↦ (q.1, q.2.1) :=
-    continuous_fst.prodMk continuous_snd.fst
-  have hdc {G : ℝ × F → F →L[ℝ] F} (hG : ContDiff ℝ 1 G) :
-      Continuous fun q : ℝ × F × (ℝ × ℝ →L[ℝ] F) ↦
-        (fderiv ℝ G (q.1, q.2.1)).comp ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod q.2.2) :=
-    ((hG.continuous_fderiv one_ne_zero).comp hpr).clm_comp
-      ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp (continuous_const.prodMk continuous_snd.snd))
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_eventually_eq_comp_jet hxm huxm hduxm hxp huxp hduxp
-    hΦ.continuous hΦp (hGm.continuous.comp hpr) (hGp.continuous.comp hpr)
-    (hm.mono fun s hs t ↦ (hs t).self_of_nhds) (hp.mono fun s hs t ↦ (hs t).self_of_nhds)
-  obtain ⟨D, hD⟩ := exists_forall_norm_le_of_eventually_eq_comp_jet hxm huxm hduxm hxp huxp hduxp
-    (hΦ.clm_inverse hΦi).continuous (fun s t ↦ by simp only [hΦp])
-    ((hGm.clm_inverse hGmi).continuous.comp hpr) ((hGp.clm_inverse hGpi).continuous.comp hpr)
-    (hm.mono fun s hs t ↦ by simp only [(hs t).self_of_nhds, Function.comp_apply])
-    (hp.mono fun s hs t ↦ by simp only [(hs t).self_of_nhds, Function.comp_apply])
-  obtain ⟨B', hB'⟩ := exists_forall_norm_le_of_eventually_eq_comp_jet hxm huxm hduxm hxp huxp hduxp
-    (hΦ.continuous_fderiv one_ne_zero) (fun s t ↦ fderiv_add_snd_of_periodic_snd hΦp s t)
-    (hdc hGm) (hdc hGp)
-    (hm.mono fun s hs t ↦ fderiv_eq_of_eventuallyEq_comp_jet (hs t)
-      (hGm.differentiable one_ne_zero _) (hu.differentiable one_ne_zero _))
-    (hp.mono fun s hs t ↦ fderiv_eq_of_eventuallyEq_comp_jet (hs t)
-      (hGp.differentiable one_ne_zero _) (hu.differentiable one_ne_zero _))
-  exact ⟨B, B', D, hB, hB', hD⟩
 
 /-- Uniform convergence on `[0, 1]` to a stationary cylinder coefficient field gives the
 asymptotics on the strip that the parametrix of the cylinder needs. -/
@@ -945,9 +851,9 @@ theorem isFredholm_floerSobolevOperator_of_tendstoUniformlyOn_fderiv
     (by simpa using hHm.of_le (by norm_num)) hxm
   have hxp₁ := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0)
     (by simpa using hHp.of_le (by norm_num)) hxp
-  obtain ⟨B, B', D, hB, hB', hD⟩ := exists_forall_norm_le_of_frame (hΦ.of_le one_le_two) hΦi hΦp
-    hu₁ (hGm.of_le one_le_two) (fun q ↦ (hG _ (hJmc q.1 q.2)).1) (hGp.of_le one_le_two)
-    (fun q ↦ (hG _ (hJpc q.1 q.2)).1)
+  obtain ⟨B, B', D, hB, hB', hD⟩ := exists_forall_norm_le_of_tendstoUniformlyOn_fderiv
+    (hΦ.of_le one_le_two) hΦi hΦp hu₁ (hGm.of_le one_le_two) (fun q ↦ (hG _ (hJmc q.1 q.2)).1)
+    (hGp.of_le one_le_two) (fun q ↦ (hG _ (hJpc q.1 q.2)).1)
     (hendm.mono fun s hs t ↦ (hs t).mono fun w hw ↦ hw.2.2.2)
     (hendp.mono fun s hs t ↦ (hs t).mono fun w hw ↦ hw.2.2.2) hxm₁ huxm hduxm hxp₁ huxp hduxp
   -- The coefficient field of `D_u` is bounded.
