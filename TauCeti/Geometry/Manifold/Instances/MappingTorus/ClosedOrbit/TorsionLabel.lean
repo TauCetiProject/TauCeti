@@ -233,6 +233,11 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
     Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
   abel
 
+/-- Every iterate of `φ(x) = A • x` fixes `0`. -/
+theorem isPeriodicPt_zero_of_coe_eq_smul (hφ : ⇑φ = fun y ↦ A • y) (m : ℕ) :
+    Function.IsPeriodicPt φ m 0 :=
+  hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A m
+
 /-- **The torsion label is the class of the closed orbit relative to the orbit through `0`.** For
 a point `x` of period `d` of `x ↦ A • x`, the class of its closed orbit minus that of the closed
 orbit of period `d` through `0` is minus the image of its torsion label `τ_d x` under the map
@@ -259,8 +264,7 @@ theorem closedOrbitHomologyClass_eq_nsmul_sub_fiberCokernelHom (hφ : ⇑φ = fu
     closedOrbitHomologyClass hy = d • closedOrbitHomologyClass h0 -
       fiberCokernelHom φ hφ (Matrix.torsionLabel p (A : Matrix ι ι ℤ) d hd (Fact.out : 0 < p).ne'
         ⟨y, AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hy)⟩) := by
-  have h0d : Function.IsPeriodicPt φ d 0 :=
-    hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A d
+  have h0d := isPeriodicPt_zero_of_coe_eq_smul hφ d
   -- The closed orbit of period `d` through `0` is the `d`-fold cover of the one of period `1`;
   -- `simp` transports its class along the propositional equality `d * 1 = d` of periods.
   have hcover : closedOrbitHomologyClass h0d = d • closedOrbitHomologyClass h0 := by
@@ -280,8 +284,7 @@ theorem closedOrbitHomologyClass_eq_closedOrbitHomologyClass_iff (hφ : ⇑φ = 
           ⟨x, AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hx)⟩ =
         Matrix.torsionLabel p (A : Matrix ι ι ℤ) d hd (Fact.out : 0 < p).ne'
           ⟨x', AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hx')⟩ := by
-  have h0 : Function.IsPeriodicPt φ d 0 :=
-    hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A d
+  have h0 := isPeriodicPt_zero_of_coe_eq_smul hφ d
   rw [← sub_left_inj (a := closedOrbitHomologyClass h0),
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hx h0,
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hx' h0, neg_inj,
