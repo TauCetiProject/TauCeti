@@ -213,14 +213,6 @@ section Continuous
 
 variable [IsManifold I 1 M]
 
-/-- The inner integral of a rectangle integral of a continuous form over a `C¹` map is a
-continuous function of the first coordinate. -/
-theorem continuous_integral_mpullback {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (a₂ b₂ : ℝ) :
-    Continuous fun s ↦ ∫ t in a₂..b₂, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)] :=
-  intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (μ := volume)
-    ((hφ.continuous_mpullback_apply hu ![(1, 0), (0, 1)]).congr fun _ ↦ rfl) a₂ b₂
-
 /-- The integral of a sum of continuous forms over a `C¹` map is the sum of the integrals. -/
 theorem rectangleIntegral_add_of_isSmoothForm {φ ψ : RoughForm I M F 2}
     (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ) {u : ℝ × ℝ → M}

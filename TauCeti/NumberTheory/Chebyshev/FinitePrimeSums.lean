@@ -17,6 +17,17 @@ This bounds the total error when rounding exponents costs at most `log p` at eac
 
 public section
 
+namespace Chebyshev
+
+/-- The logarithmic sum over any subset of the primes at most `X` is bounded by `θ(X)`. -/
+theorem sum_log_le_theta_of_subset_primesLE {s : Finset ℕ} {X : ℝ}
+    (hs : s ⊆ Nat.primesLE ⌊X⌋₊) :
+    ∑ p ∈ s, Real.log (p : ℝ) ≤ theta X := by
+  rw [theta_eq_sum_primesLE]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hs fun p _ _ ↦ Real.log_natCast_nonneg p
+
+end Chebyshev
+
 namespace Finset
 
 /-- The logarithmic sum over any finite set of primes at most `X` is bounded by `θ(X)`. -/
@@ -26,10 +37,7 @@ theorem sum_prime_log_le_theta (S : Finset Nat.Primes) {X : ℝ}
   let e : Nat.Primes ↪ ℕ := ⟨Subtype.val, Nat.Primes.coe_nat_injective⟩
   calc
     _ = ∑ n ∈ S.map e, Real.log (n : ℝ) := (Finset.sum_map S e _).symm
-    _ ≤ Chebyshev.theta X := by
-      rw [Chebyshev.theta_eq_sum_primesLE]
-      refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun p _ _ ↦ Real.log_natCast_nonneg p)
-      intro p hp
+    _ ≤ Chebyshev.theta X := Chebyshev.sum_log_le_theta_of_subset_primesLE fun p hp ↦ by
       obtain ⟨q, hq, rfl⟩ := Finset.mem_map.mp hp
       exact Nat.mem_primesLE.mpr ⟨Nat.le_floor (hS q hq), q.property⟩
 

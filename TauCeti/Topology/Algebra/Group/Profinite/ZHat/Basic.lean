@@ -41,6 +41,12 @@ dense, `ℤ̂` is commutative. The identification of the maximal pro-`p` quotien
 ## Main results
 
 * `TauCeti.zHat.hom_ext`, `TauCeti.zHat.existsUnique_lift`: the universal property of `ℤ̂`.
+* `TauCeti.zHat.exists_hom_gen_mul`: if `n ↦ a ^ n` and `n ↦ b ^ n` extend continuously to `ℤ̂`
+  in a commutative monoid, then so does `n ↦ (a * b) ^ n`.
+* `TauCeti.zHat.exists_hom_gen_map`: if `n ↦ a ^ n` extends continuously to `ℤ̂`, then so does
+  `n ↦ f a ^ n` for a continuous homomorphism `f`.
+* `TauCeti.zHat.exists_hom_gen_pow`: if `n ↦ a ^ n` extends continuously to `ℤ̂`, then so does
+  `n ↦ (a ^ m) ^ n`.
 * `TauCeti.zHat.denseRange_ofInt`, `TauCeti.zHat.denseRange_zpow_gen`,
   `TauCeti.zHat.topologicalClosure_zpowers_gen`,
   `TauCeti.zHat.topologicalClosure_closure_gen`, and the `IsMulCommutative zHat` instance: the
@@ -162,6 +168,24 @@ theorem hom_ext {φ ψ : zHat.{u} →ₜ* Q} (h : φ gen = ψ gen) : φ = ψ := 
 
 end HomExt
 
+/-- If `n ↦ a ^ n` and `n ↦ b ^ n` extend to continuous homomorphisms `ℤ̂ → N` into a commutative
+topological monoid, then so does `n ↦ (a * b) ^ n`, as the pointwise product of the two
+extensions. -/
+theorem exists_hom_gen_mul {N : Type v} [CommMonoid N] [TopologicalSpace N] [ContinuousMul N]
+    {a b : N} (ha : ∃ ψ : zHat.{u} →ₜ* N, ψ gen = a) (hb : ∃ ψ : zHat.{u} →ₜ* N, ψ gen = b) :
+    ∃ ψ : zHat.{u} →ₜ* N, ψ gen = a * b := by
+  obtain ⟨ψa, rfl⟩ := ha
+  obtain ⟨ψb, rfl⟩ := hb
+  exact ⟨ψa * ψb, ContinuousMonoidHom.mul_apply ψa ψb gen⟩
+
+/-- If `n ↦ a ^ n` extends to a continuous homomorphism `ℤ̂ → M`, then for a continuous
+homomorphism `f : M → N`, `n ↦ f a ^ n` extends to `ℤ̂ → N`, as the composite with `f`. -/
+theorem exists_hom_gen_map {M : Type v} {N : Type w} [Monoid M] [TopologicalSpace M] [Monoid N]
+    [TopologicalSpace N] (f : M →ₜ* N) {a : M} (ha : ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a) :
+    ∃ ψ : zHat.{u} →ₜ* N, ψ gen = f a := by
+  obtain ⟨ψ, rfl⟩ := ha
+  exact ⟨f.comp ψ, ContinuousMonoidHom.comp_toFun f ψ gen⟩
+
 section Lift
 
 variable {P : Type v} [Group P] [TopologicalSpace P] [IsTopologicalGroup P] [CompactSpace P]
@@ -185,6 +209,14 @@ theorem lift_ofInt (a : P) (z : Multiplicative ℤ) :
 @[simp]
 theorem lift_gen (a : P) : (lift a : zHat.{u} →ₜ* P) gen = a := by
   rw [gen, lift_ofInt, toAdd_ofAdd, zpow_one]
+
+/-- If `n ↦ a ^ n` extends to a continuous homomorphism `ℤ̂ → M`, then so does `n ↦ (a ^ m) ^ n`,
+as the composite with the continuous endomorphism of `ℤ̂` sending `zHat.gen` to `zHat.gen ^ m`. -/
+theorem exists_hom_gen_pow {M : Type w} [Monoid M] [TopologicalSpace M] {a : M}
+    (ha : ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a) (m : ℕ) :
+    ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a ^ m := by
+  obtain ⟨ψ, rfl⟩ := ha
+  exact ⟨ψ.comp (lift (gen ^ m)), by rw [ContinuousMonoidHom.comp_toFun, lift_gen, map_pow]⟩
 
 /-- A continuous homomorphism sending the generator to `a` is the lift of `a`. -/
 theorem lift_unique (a : P) (φ : zHat.{u} →ₜ* P) (hφ : φ gen = a) : φ = lift a :=

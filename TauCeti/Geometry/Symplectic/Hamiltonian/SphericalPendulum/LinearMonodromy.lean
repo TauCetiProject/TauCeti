@@ -35,7 +35,9 @@ of the flow action of `F`
   the rotation angle `Θ` (`TauCeti.mem_periodLattice_sphericalPendulum_period`).
 
 Let `γ(t) = (1 + r cos t, r sin t)` be the counterclockwise circle of radius `r > 0` about `(1, 0)`,
-lying in `U`, and let `ℓ` be the loop at `x₀ = γ(π/2) = (1, r)` that runs once around it. Then
+lying in `U`, and let `ℓ` be the loop at `x₀ = γ(π/2) = (1, r)` that runs once around it
+(`TauCeti.sphericalPendulumCircleLoop`). At `x₀`, `γ₂` is a period and `γ_J ≠ 0`
+(`TauCeti.exists_mem_periodLattice_sphericalPendulum_period_and_ne_zero`). Then
 transport around `ℓ` fixes `γ_J` and sends `γ₂` to `γ₂ + γ_J`
 (`TauCeti.latticeMonodromy_sphericalPendulum_rotation`,
 `TauCeti.latticeMonodromy_sphericalPendulum_period`): in the basis `(γ_J, γ₂)` the monodromy is
@@ -66,6 +68,7 @@ loop form a continuous lift of `ℓ` to the period lattice bundle, which transpo
 * `TauCeti.latticeMonodromy_sphericalPendulum_rotation`: transport fixes `γ_J`.
 * `TauCeti.latticeMonodromy_sphericalPendulum_period`: transport around the focus–focus value
   sends `γ₂` to `γ₂ + γ_J`.
+* `TauCeti.sphericalPendulumCircleLoop`: the loop running once around the circle from `(1, r)`.
 * `TauCeti.latticeMonodromyHom_sphericalPendulum_ne_one`: the linear monodromy is nontrivial.
 
 ## References
@@ -368,6 +371,44 @@ theorem latticeMonodromy_sphericalPendulum_period (hr : 0 < r)
     rw [hδ, hW1', add_dotProduct]
     exact (congrArg₂ (· + ·) (hα₂ w) (hαJ w)).symm
 
+/-- The loop `s ↦ (1 + r cos (π/2 + 2πs), r sin (π/2 + 2πs))` in an open set `U` containing the
+circle `γ(t) = (1 + r cos t, r sin t)`, running once counterclockwise around it from
+`x₀ = γ(π/2) = (1, r)`. -/
+noncomputable def sphericalPendulumCircleLoop (hγU : ∀ t, ![1 + r * cos t, r * sin t] ∈ U)
+    {x₀ : U} (hx₀ : (x₀ : Fin 2 → ℝ) = ![1, r]) : Path x₀ x₀ where
+  toFun s := ⟨_, hγU (π / 2 + 2 * π * s)⟩
+  continuous_toFun := Continuous.subtype_mk (by fun_prop) _
+  source' := Subtype.ext <| by simp [hx₀]
+  target' := Subtype.ext <| by simp [hx₀]
+
+@[simp]
+theorem coe_sphericalPendulumCircleLoop_apply (hγU : ∀ t, ![1 + r * cos t, r * sin t] ∈ U)
+    {x₀ : U} (hx₀ : (x₀ : Fin 2 → ℝ) = ![1, r]) (s : unitInterval) :
+    (sphericalPendulumCircleLoop hγU hx₀ s : Fin 2 → ℝ) =
+      ![1 + r * cos (π / 2 + 2 * π * s), r * sin (π / 2 + 2 * π * s)] :=
+  (rfl)
+
+/-- **The periods `γ₂` and `γ_J` at `(1, r)`.** At the point `x₀ = (1, r)`, `r ≠ 0`, of an open set
+`U` of regular values, there are covectors `γ₂ : w ↦ (T(1, r), -Θ(1, r)) ⬝ᵥ w` and
+`γ_J : w ↦ (0, 2π) ⬝ᵥ w`; the first is a period at `x₀` and the second is not zero. -/
+theorem exists_mem_periodLattice_sphericalPendulum_period_and_ne_zero (hr : r ≠ 0)
+    (hU : U ≤ sphericalPendulumRegularValues) {x₀ : U} (hx₀ : (x₀ : Fin 2 → ℝ) = ![1, r]) :
+    ∃ α₂ αJ : (Fin 2 → ℝ) →L[ℝ] ℝ,
+      (∀ w, α₂ w = ![sphericalPendulumPeriod 1 r, -sphericalPendulumRotationAngle 1 r] ⬝ᵥ w) ∧
+      (∀ w, αJ w = ![0, 2 * π] ⬝ᵥ w) ∧ αJ ≠ 0 ∧
+      α₂ ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+        (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x₀ := by
+  -- The covector `w ↦ v ⬝ᵥ w`.
+  let α : (Fin 2 → ℝ) → (Fin 2 → ℝ) →L[ℝ] ℝ := fun v ↦
+    LinearMap.toContinuousLinearMap (dotProductEquiv ℝ (Fin 2) v)
+  have hα (v : Fin 2 → ℝ) (w : Fin 2 → ℝ) : α v w = v ⬝ᵥ w := by simp [α, dotProductEquiv]
+  refine ⟨α ![sphericalPendulumPeriod 1 r, -sphericalPendulumRotationAngle 1 r], α ![0, 2 * π],
+    hα _, hα _, fun h ↦ ?_, mem_periodLattice_sphericalPendulum_period hU (by simpa [hx₀] using hr)
+      fun w ↦ by rw [hα, hx₀]; simp⟩
+  -- `γ_J` takes the value `2π` on `(0, 1)`.
+  have h0 := congrArg (fun a : (Fin 2 → ℝ) →L[ℝ] ℝ ↦ a ![0, 1]) h
+  simp [hα, dotProduct, Fin.sum_univ_two, pi_ne_zero] at h0
+
 /-- **The linear monodromy of the spherical pendulum is nontrivial.** Let `U` be an open set of
 regular values of the energy–momentum map of the spherical pendulum containing a circle
 `γ(t) = (1 + r cos t, r sin t)` of radius `r > 0` about the focus–focus value `(1, 0)`. Then the
@@ -381,38 +422,18 @@ theorem latticeMonodromyHom_sphericalPendulum_ne_one (hr : 0 < r)
           (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
           (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
         x₀ ≠ 1 := by
-  -- The loop `ℓ(s) = γ(π/2 + 2πs)` at `x₀`.
-  have hγ0 : (![1 + r * cos (π / 2 + 2 * π * 0), r * sin (π / 2 + 2 * π * 0)] : Fin 2 → ℝ) =
-      x₀ := by
-    rw [hx₀]
-    simp
-  have hγ1 : (![1 + r * cos (π / 2 + 2 * π * 1), r * sin (π / 2 + 2 * π * 1)] : Fin 2 → ℝ) =
-      x₀ := by
-    rw [hx₀, mul_one, cos_add_two_pi, sin_add_two_pi]
-    simp
-  let ℓ : Path x₀ x₀ :=
-    { toFun s := ⟨_, hγU (π / 2 + 2 * π * s)⟩
-      continuous_toFun := Continuous.subtype_mk (by fun_prop) _
-      source' := Subtype.ext hγ0
-      target' := Subtype.ext hγ1 }
-  -- The periods `γ₂` and `γ_J` at `x₀`.
-  let α : (Fin 2 → ℝ) → (Fin 2 → ℝ) →L[ℝ] ℝ := fun v ↦
-    LinearMap.toContinuousLinearMap (dotProductEquiv ℝ (Fin 2) v)
-  set v₂ : Fin 2 → ℝ := ![sphericalPendulumPeriod 1 r, -sphericalPendulumRotationAngle 1 r]
-  have hα (v : Fin 2 → ℝ) (w : Fin 2 → ℝ) : α v w = v ⬝ᵥ w := by simp [α, dotProductEquiv]
-  have h₂ := mem_periodLattice_sphericalPendulum_period hU (b := x₀)
-    (by rw [hx₀]; simpa using hr.ne') (α := α v₂) fun w ↦ by rw [hα v₂ w, hx₀]; simp [v₂]
+  obtain ⟨α₂, αJ, hα₂, hαJ, hJ, h₂⟩ :=
+    exists_mem_periodLattice_sphericalPendulum_period_and_ne_zero hr.ne' hU hx₀
   intro h1
-  have h := latticeMonodromy_sphericalPendulum_period hr hU hγU ℓ (fun _ ↦ rfl)
-    (α₂ := α v₂) (hα v₂) (hα ![0, 2 * π]) h₂
+  have h := latticeMonodromy_sphericalPendulum_period hr hU hγU
+    (sphericalPendulumCircleLoop hγU hx₀) (coe_sphericalPendulumCircleLoop_apply hγU hx₀) hα₂ hαJ
+    h₂
   have hid := latticeMonodromyHom_apply (isCoveringMap_latticeProj_periodLattice
     (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed) x₀
-    (FundamentalGroup.fromPath (.mk ℓ)) ⟨_, h₂⟩
+    (FundamentalGroup.fromPath (.mk (sphericalPendulumCircleLoop hγU hx₀))) ⟨_, h₂⟩
   simp only [h1] at hid
-  -- Then `γ₂ = γ₂ + γ_J`, so `γ_J = 0`, but `γ_J` takes the value `2π` on `(0, 1)`.
-  have h0 := congrArg (fun a : (Fin 2 → ℝ) →L[ℝ] ℝ ↦ a ![0, 1])
-    (left_eq_add.1 ((congrArg Subtype.val hid).trans h))
-  simp [hα, dotProduct, Fin.sum_univ_two, pi_ne_zero] at h0
+  -- Then `γ₂ = γ₂ + γ_J`, so `γ_J = 0`.
+  exact hJ (left_eq_add.1 ((congrArg Subtype.val hid).trans h))
 
 end TauCeti
