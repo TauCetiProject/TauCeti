@@ -164,6 +164,24 @@ theorem ae_intervalIntegrable_slice {E : Type*} [NormedAddCommGroup E] {f : ℝ 
   filter_upwards [ae_integrable_slice hf] with s hs
   exact (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hs
 
+/-- **Fubini for the zero set.** A section of the strip that vanishes almost everywhere on almost
+every segment `{s} × [0, 1]` vanishes almost everywhere on the strip. -/
+theorem ae_eq_zero_of_ae_ae_eq_zero {E : Type*} [NormedAddCommGroup E] {η : ℝ × ℝ → E}
+    (hη : AEStronglyMeasurable η stripMeasure)
+    (h : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), η (s, t) = 0) :
+    η =ᵐ[stripMeasure] 0 := by
+  rw [stripMeasure_eq_prod] at hη ⊢
+  -- Pass to a strongly measurable representative to apply Fubini's theorem to the zero set.
+  have h' : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), hη.mk η (s, t) = 0 := by
+    filter_upwards [Measure.ae_ae_of_ae_prod hη.ae_eq_mk, h] with s h1 h2
+    filter_upwards [h1, h2] with t ht1 ht2
+    rw [← ht1, ht2]
+  have hmeas : MeasurableSet {z : ℝ × ℝ | hη.mk η z = 0} :=
+    hη.stronglyMeasurable_mk.measurableSet_eq_fun stronglyMeasurable_const
+  filter_upwards [hη.ae_eq_mk, (Measure.ae_prod_mem_iff_ae_ae_mem hmeas).2 h'] with z h1 h2
+  rw [h1]
+  exact h2
+
 section NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]

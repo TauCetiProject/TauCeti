@@ -45,8 +45,6 @@ shown to have dense range. The statements specific to loops on the cylinder are 
   is locally integrable.
 * `TauCeti.StripSobolev.integral_abs_slice_re_inner_le`: the integral of the absolute value of the
   slice pairing over `[a, b]` is at most `B ∫_{[a, b] × [0, 1]} ‖η‖` when `‖ψ‖ ≤ B` on `[0, 1]`.
-* `TauCeti.StripSobolev.ae_eq_zero_of_ae_ae_eq_zero`: Fubini's theorem for the zero set, a section
-  vanishing on almost every segment `{s} × [0, 1]` vanishes almost everywhere.
 * `TauCeti.StripSobolev.ae_eq_zero_of_forall_slice_inner_ae_eq_zero`: if the slice pairings of a
   real `η` with the members of a Hilbert basis of `L²((0, 1], V)` vanish almost everywhere, then
   `η` vanishes almost everywhere.
@@ -204,24 +202,6 @@ theorem locallyIntegrable_slice_re_inner (hη : LocallyIntegrable η stripMeasur
   exact ⟨by linarith [neg_abs_le x, le_abs_self R], by linarith [le_abs_self x, le_abs_self R]⟩
 
 end RCLike
-
-/-- **Fubini for the zero set.** A section of the strip that vanishes almost everywhere on almost
-every segment `{s} × [0, 1]` vanishes almost everywhere on the strip. -/
-theorem ae_eq_zero_of_ae_ae_eq_zero {E : Type*} [NormedAddCommGroup E] {η : ℝ × ℝ → E}
-    (hη : AEStronglyMeasurable η stripMeasure)
-    (h : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), η (s, t) = 0) :
-    η =ᵐ[stripMeasure] 0 := by
-  rw [stripMeasure_eq_prod] at hη ⊢
-  -- Pass to a strongly measurable representative to apply Fubini's theorem to the zero set.
-  have h' : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), hη.mk η (s, t) = 0 := by
-    filter_upwards [Measure.ae_ae_of_ae_prod hη.ae_eq_mk, h] with s h1 h2
-    filter_upwards [h1, h2] with t ht1 ht2
-    rw [← ht1, ht2]
-  have hmeas : MeasurableSet {z : ℝ × ℝ | hη.mk η z = 0} :=
-    hη.stronglyMeasurable_mk.measurableSet_eq_fun stronglyMeasurable_const
-  filter_upwards [hη.ae_eq_mk, (Measure.ae_prod_mem_iff_ae_ae_mem hmeas).2 h'] with z h1 h2
-  rw [h1]
-  exact h2
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {η : ℝ × ℝ → V}
 
