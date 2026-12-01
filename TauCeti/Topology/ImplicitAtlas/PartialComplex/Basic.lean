@@ -337,14 +337,6 @@ omit [DecidableEq A] [∀ α, Finite (Γ α)]
 
 variable (ρ)
 
-/-- The sign `(-1)^d (-1)^(q (-d))` of the reindexing of the invariant chains in degree `q` is
-`(-1)^(d (q - d))`: the exponents differ by `d (d + 1) - 2 d q`, which is even. -/
-private theorem negOnePow_mul_negOnePow_mul_neg (d q : ℤ) :
-    d.negOnePow * (q * -d).negOnePow = (d * (q - d)).negOnePow :=
-  negOnePow_mul_negOnePow_of_even <| by
-    rw [show d + q * -d - d * (q - d) = d * (d + 1) - 2 * (d * q) by ring]
-    exact (Int.even_mul_succ_self d).sub (even_two_mul _)
-
 /-- **Reindexing the invariant chains** (Pardon, (4.2.12)). The invariant chains of a pair in the
 cochain degrees `n' - •` are the native shift by `-d` of the invariant chains in the degrees
 `n - •`, when `n + d = n'`, naturally in the pair: both have the invariant chains of dimension
@@ -386,7 +378,7 @@ theorem invariantChainsFunctorReindexIso_hom_app_f (B : Finset A) {n n' : ℤ} (
             _ hq').inv) := by
   rw [invariantChainsFunctorReindexIso_hom_app, Units.smul_def, HomologicalComplex.zsmul_f_apply,
     CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift_hom_app_f _ _ _ _ hq hq',
-    ← negOnePow_mul_negOnePow_mul_neg]
+    ← Int.negOnePow_mul_negOnePow_mul_neg]
   simp only [mul_smul, Units.smul_def]
   -- Both sides now agree, but the left one is typed with the values of `invariantChainsFunctor`
   -- and the right one with the extensions of the invariant chains, which they are by definition
@@ -411,7 +403,7 @@ theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_comp_shiftIso_hom_a
           (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)) _
             hq').inv) := by
   have hsign : (d * q').negOnePow = d.negOnePow * (q * -d).negOnePow := by
-    rw [negOnePow_mul_negOnePow_mul_neg, ← hqq', neg_add_eq_sub]
+    rw [Int.negOnePow_mul_negOnePow_mul_neg, ← hqq', neg_add_eq_sub]
   rw [invariantChainsFunctorReindexIso_hom_app, Units.smul_def]
   refine (congrArg (· ≫ _) (HomologicalComplex.homologyMap_smul _ _ q)).trans ?_
   rw [Linear.smul_comp, hsign, mul_smul, Units.smul_def, Units.smul_def]
