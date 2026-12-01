@@ -21,8 +21,8 @@ squared residuals `T⁻¹ ∫₀ᵀ r(t)² dt → 0` is equivalent
 (`MeasureTheory.Measure.isWeaklyMixing_iff_tendsto_average_sq`).
 
 The residual is continuous in `t` (`TauCeti.continuous_measureReal_preimage_vadd_inter`) and
-bounded by `C = μ(X) + μ(X)²`. Hence `r² ≤ C |r|`, which gives one direction, and
-`|r| ≤ ε + ε⁻¹ r²` for every `ε > 0`, which gives the other.
+bounded by `C = μ(X) + μ(X)²`, so both results follow from the equivalence of the two Cesàro
+conditions for bounded functions (`TauCeti.tendsto_average_abs_iff_tendsto_average_sq`).
 
 ## Main results
 
@@ -73,22 +73,10 @@ preserving a finite measure `μ`, and measurable sets `A` and `B`, the squared r
 theorem IsWeaklyMixing.tendsto_average_sq (h : IsWeaklyMixing μ) {A B : Set X}
     (hA : MeasurableSet A) (hB : MeasurableSet B) :
     Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T,
-        (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2) atTop (𝓝 0) := by
-  set C := μ.real univ + μ.real univ ^ 2
-  have hr := continuous_residual (μ := μ) hA hB
-  refine TauCeti.tendsto_average_of_forall_le (fun T => (hr.pow 2).intervalIntegrable 0 T)
-    (fun t => sq_nonneg _) fun ε hε => ⟨fun t => C * |μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) -
-      μ.real A * μ.real B|, fun T => (hr.abs.const_mul C).intervalIntegrable 0 T, ?_, ?_⟩
-  · simp only [intervalIntegral.integral_const_mul]
-    simpa [mul_left_comm _ C] using (isWeaklyMixing_def.1 h A B hA hB).const_mul C
-  · intro t
-    have hle := abs_residual_le (μ := μ) A B t
-    have hsq : (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2 =
-        |μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B| *
-          |μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B| := by
-      rw [pow_two, abs_mul_abs_self]
-    rw [hsq]
-    nlinarith [abs_nonneg (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B)]
+        (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2) atTop (𝓝 0) :=
+  (TauCeti.tendsto_average_abs_iff_tendsto_average_sq
+    (fun T => (continuous_residual hA hB).intervalIntegrable 0 T) (abs_residual_le A B)).1
+    (isWeaklyMixing_def.1 h A B hA hB)
 
 /-- **Weak mixing is equivalent to its form with squared residuals.** A jointly measurable action
 of `ℝ` preserving a finite measure `μ` is weakly mixing exactly when, for all measurable sets `A`
@@ -96,21 +84,9 @@ and `B`, the squared residuals `(μ((t +ᵥ ·)⁻¹' A ∩ B) − μ(A)μ(B))²
 theorem isWeaklyMixing_iff_tendsto_average_sq :
     IsWeaklyMixing μ ↔ ∀ A B : Set X, MeasurableSet A → MeasurableSet B →
       Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T,
-        (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2) atTop (𝓝 0) := by
-  refine ⟨fun h A B hA hB => h.tendsto_average_sq hA hB, fun h => ?_⟩
-  refine isWeaklyMixing_def.2 fun A B hA hB => ?_
-  have hr := continuous_residual (μ := μ) hA hB
-  refine TauCeti.tendsto_average_of_forall_le (fun T => hr.abs.intervalIntegrable 0 T)
-    (fun t => abs_nonneg _) fun ε hε => ⟨fun t => ε⁻¹ *
-      (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2,
-      fun T => ((hr.pow 2).const_mul ε⁻¹).intervalIntegrable 0 T, ?_, ?_⟩
-  · simp only [intervalIntegral.integral_const_mul]
-    simpa [mul_left_comm _ ε⁻¹] using (h A B hA hB).const_mul ε⁻¹
-  · intro t
-    set r := μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B
-    have key : ε * |r| ≤ r ^ 2 + ε ^ 2 := by
-      nlinarith [sq_nonneg (|r| - ε), sq_abs r, abs_nonneg r]
-    rw [← mul_le_mul_iff_of_pos_left hε, mul_add, ← mul_assoc, mul_inv_cancel₀ hε.ne', one_mul]
-    nlinarith
+        (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ B) - μ.real A * μ.real B) ^ 2) atTop (𝓝 0) :=
+  isWeaklyMixing_def.trans <| forall₄_congr fun A B hA hB =>
+    TauCeti.tendsto_average_abs_iff_tendsto_average_sq
+      (fun T => (continuous_residual hA hB).intervalIntegrable 0 T) (abs_residual_le A B)
 
 end MeasureTheory.Measure
