@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle
+public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.Algebra.Module.BigOperators
@@ -154,12 +154,8 @@ hypothesis of `TauCeti.BottChainData.chainComplex`. -/
 theorem pushforward_morseProd_mem {T : ℤ → Submodule R N} (C D : ι) {j : ℤ} {x : N}
     (hx : x ∈ T j) :
     (morseProd rank c hc hcc n boundary hboundary).pushforward C D x ∈
-      T (j + bottDegreeShift (morseProd rank c hc hcc n boundary hboundary).rank C D) := by
-  rw [morseProd_pushforward, morseProd_rank, LinearMap.smul_apply, LinearMap.id_apply]
-  by_cases h : c C D = 0
-  · simp [h]
-  · rw [bottDegreeShift_eq_zero_of_eq_add_one rank (hc C D h), add_zero]
-    exact (T j).smul_mem _ hx
+      T (j + bottDegreeShift (morseProd rank c hc hcc n boundary hboundary).rank C D) :=
+  pushforward_morseBundle_mem (S := fun _ ↦ T) (fun _ _ j _ hx ↦ (T j).smul_mem _ hx) C D j x hx
 
 end morseProd
 

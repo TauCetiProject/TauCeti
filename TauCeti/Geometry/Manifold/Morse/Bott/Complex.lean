@@ -381,6 +381,7 @@ spaces: the boundary of `P_CD σ` consists of the input-boundary face `(-1)^d_CD
 broken faces `(-1)^s_CED P_ED P_CE σ` through the components `E`. The sum runs over all
 components, including `E = C` and `E = D`; for geometric data the self-pushforwards `P_CC` vanish,
 so only the intermediate components contribute. -/
+@[ext]
 structure BottChainData (R : Type*) [Semiring R] (ι : Type*) [Fintype ι] (M : ι → Type*)
     [∀ C, AddCommGroup (M C)] [∀ C, Module R (M C)] where
   /-- The negative-normal rank `λ_C` of each critical component. -/

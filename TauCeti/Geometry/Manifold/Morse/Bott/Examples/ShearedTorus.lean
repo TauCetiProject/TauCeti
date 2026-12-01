@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle
+public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.Tactic.LinearCombination
@@ -173,16 +173,7 @@ theorem differential_shearedTorus_apply_one (x : Fin 2 → N) :
 theorem shearedTorus_zero :
     shearedTorus boundary hboundary 0 (by simp) =
       ofBoundary (fun C : Fin 2 ↦ (C : ℕ)) (fun _ ↦ 1) (fun _ ↦ boundary) fun _ ↦ hboundary := by
-  -- Bott data are determined by their ranks, dimensions, boundaries and pushforwards
-  have key (B B' : BottChainData R (Fin 2) fun _ ↦ N) (hr : B.rank = B'.rank)
-      (hd : B.dim = B'.dim) (hb : B.boundary = B'.boundary)
-      (hp : B.pushforward = B'.pushforward) : B = B' := by
-    obtain ⟨r, d, b, _, p, _⟩ := B
-    obtain ⟨r', d', b', _, p', _⟩ := B'
-    simp only at hr hd hb hp
-    subst hr hd hb hp
-    rfl
-  refine key _ _ (by simp) (by simp) (by funext C; simp) (by funext C D; simp)
+  ext <;> simp
 
 end Data
 
