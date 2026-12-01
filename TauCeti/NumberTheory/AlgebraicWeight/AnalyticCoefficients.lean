@@ -95,15 +95,6 @@ theorem algWeightToRestricted_injective (n : Fin k → ℕ) :
   Subtype.ext <| MvPolynomial.coe_injective _ _ <| by
     simpa only [coe_algWeightToRestricted_apply] using congrArg Subtype.val h
 
-/-- The polynomial `a z_i + b` is the numerator of the Möbius series of `!![a, b; c, d]`. -/
-private theorem polynomialToRestricted_C_mul_X_add_C (g : Matrix (Fin 2) (Fin 2) R) (i : Fin k)
-    (r : Fin 2) :
-    polynomialToRestricted (fun _ : Fin k ↦ (1 : ℝ)) (C (g r 0) * X i + C (g r 1)) =
-      g r 0 • ⟨_root_.MvPowerSeries.X i, isRestricted_monomial _ (Finsupp.single i 1) 1⟩ +
-        algebraMap R _ (g r 1) := by
-  rw [map_add, map_mul, polynomialToRestricted_X, Algebra.smul_def, ← MvPolynomial.algebraMap_eq]
-  simp only [AlgHom.commutes]
-
 end Inclusion
 
 section Moebius
@@ -125,17 +116,16 @@ theorem algWeightToRestricted_algWeightMatrixRep (γ : Fin k → moebiusSubmonoi
   refine (basisRestrictSupport R _).ext fun m ↦ ?_
   have hm : ∀ i, (m : Fin k →₀ ℕ) i ≤ n i := m.property
   -- both sides of the monomial `z^m` are products over the variables
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, basisRestrictSupport_apply,
-    algWeightToRestricted_apply, coe_algWeightMatrixRep_monomial _ hm, ContinuousLinearMap.coe_coe,
-    algWeightToRestricted_apply, RestrictedAutomorphyFactor.slash_apply,
-    restrictedAnalyticSubst_polynomialToRestricted, aeval_monomial, map_one, one_mul,
-    Finsupp.prod_pow, moebiusAutomorphyFactor_factor, ← Finset.prod_mul_distrib, map_prod]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  simp only [LinearMap.comp_apply, basisRestrictSupport_apply, algWeightToRestricted_apply,
+    coe_algWeightMatrixRep_monomial _ hm, ContinuousLinearMap.coe_coe,
+    RestrictedAutomorphyFactor.slash_apply, restrictedAnalyticSubst_polynomialToRestricted,
+    aeval_monomial, map_one, one_mul, Finsupp.prod_pow, moebiusAutomorphyFactor_factor,
+    ← Finset.prod_mul_distrib, map_prod, map_mul, map_pow, unop_op,
+    polynomialToRestricted_C_mul_X_add_C_eq_moebiusNum,
+    polynomialToRestricted_C_mul_X_add_C_eq_moebiusDenom, moebiusAutomorphyFactor_subst]
   -- `d^n w^m = (w d)^m d^(n - m)`, and `w d` is the numerator `a z + b`
-  rw [map_mul, map_pow, map_pow, unop_op, polynomialToRestricted_C_mul_X_add_C,
-    polynomialToRestricted_C_mul_X_add_C, moebiusAutomorphyFactor_subst, ← moebiusNum_def,
-    ← moebiusDenom_def, ← moebius_mul_moebiusDenom (γ i).property, mul_pow, mul_assoc, ← pow_add,
-    Nat.add_sub_cancel' (hm i), mul_comm]
+  exact Finset.prod_congr rfl fun i _ ↦
+    (moebiusDenom_pow_mul_moebius_pow (γ i).property (hm i)).symm
 
 variable (R n) in
 /-- The inclusion of `L_n(R)` into `R⟨z⟩` as an intertwining map from the untwisted algebraic slash
