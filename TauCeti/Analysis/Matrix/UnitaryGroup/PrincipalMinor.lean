@@ -16,16 +16,17 @@ Let `k` be a square matrix over `ℝ` or `ℂ`, `s` a finite set of its indices 
 `A = k.toBlock (· ∈ s) (· ∈ s)` the principal submatrix on `s`, so that the principal minor
 `k.principalMinor s` is `det A`. Let `B = k.toBlock (· ∈ s) (· ∉ s)` be the off-diagonal block on
 the same rows. Each row of `k` indexed by `s` is the concatenation of the corresponding rows of `A`
-and `B`, so if these rows of `k` are orthonormal, then their Gram matrix is `A Aᴴ + B Bᴴ = 1`.
-Applying `λ ≤ exp (λ - 1)` to the eigenvalues of `A Aᴴ` gives
+and `B`, so the Gram matrix of these rows of `k` is `A Aᴴ + B Bᴴ`. If its real trace, the sum of the
+squared norms of these rows, is at most the number `#s` of these rows (as for orthonormal rows,
+whose Gram matrix is `1`), then applying `λ ≤ exp (λ - 1)` to the eigenvalues of `A Aᴴ` gives
 
 `‖det A‖ ^ 2 ≤ exp (-‖B‖ ^ 2)`,
 
 with the Frobenius norm on the right. So a principal minor of a matrix with orthonormal rows is
 exponentially small in the mass that these rows carry outside the block.
 
-For a unitary matrix `k` both off-diagonal blocks have the same Frobenius norm
-(`Matrix.frobenius_norm_toBlock_not_left_eq_toBlock_not_right_of_mem_unitaryGroup`), and the
+For a unitary, or more generally normal, matrix `k` both off-diagonal blocks have the same
+Frobenius norm (`Matrix.frobenius_norm_toBlock_not_left_eq_toBlock_not_right`), and the
 squared Frobenius norm of the commutator `⁅P, k⁆` of `k` with the coordinate projection `P` onto
 `s` is the sum of the squared Frobenius norms of the two off-diagonal blocks
 (`Matrix.frobenius_norm_lie_diagonal_ite_sq`). Hence
@@ -39,8 +40,9 @@ minors.
 
 ## Main results
 
-* `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq`: if the rows of `k` indexed
-  by `s` are orthonormal, `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖k.toBlock (· ∈ s) (· ∉ s)‖ ^ 2)`.
+* `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq`: if the squared norms of
+  the rows of `k` indexed by `s` sum to at most `#s`, for instance if these rows are orthonormal,
+  `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖k.toBlock (· ∈ s) (· ∉ s)‖ ^ 2)`.
 * `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two`: for unitary `k`,
   `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖⁅P, k⁆‖ ^ 2 / 2)`.
 
@@ -61,33 +63,32 @@ namespace Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
-/-- **Principal minors of matrices with orthonormal rows.** If the rows of `k` indexed by `s` are
-orthonormal, the principal minor of `k` on `s` satisfies
-`‖k.principalMinor s‖ ^ 2 ≤ exp (-‖B‖ ^ 2)`, where `B` is the block of `k` on the rows in `s` and
-the columns not in `s`, with its Frobenius norm. -/
+/-- **Principal minors of matrices with short rows.** If the rows of `k` indexed by `s` have
+squared norms summing to at most the number `#s` of these rows, as for orthonormal rows, the
+principal minor of `k` on `s` satisfies `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖B‖ ^ 2)`, where `B` is
+the block of `k` on the rows in `s` and the columns not in `s`, with its Frobenius norm. -/
 theorem norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq {k : Matrix n n 𝕜}
-    {s : Finset n} (hk : (k * kᴴ).toBlock (· ∈ s) (· ∈ s) = 1) :
+    {s : Finset n} (hk : RCLike.re ((k * kᴴ).toBlock (· ∈ s) (· ∈ s)).trace ≤ s.card) :
     ‖k.principalMinor s‖ ^ 2 ≤ Real.exp (-‖k.toBlock (· ∈ s) (· ∉ s)‖ ^ 2) := by
-  -- Concatenating corresponding rows of `A` and `B` gives the orthonormal rows of `k` in `s`.
-  have hAB : k.toBlock (· ∈ s) (· ∈ s) * (k.toBlock (· ∈ s) (· ∈ s))ᴴ =
-      1 - k.toBlock (· ∈ s) (· ∉ s) * (k.toBlock (· ∈ s) (· ∉ s))ᴴ := by
-    rw [eq_sub_iff_add_eq, ← hk, toBlock_mul_eq_add (· ∈ s) (· ∈ s) (· ∈ s) k kᴴ]
-    simp only [toBlock, ← conjTranspose_submatrix]
-    -- The products use two `Fintype` instances on `{i // i ∈ s}`: the one of `Finset` and the one
-    -- of `Subtype`.
-    congr!
-  rw [principalMinor_def]
+  rw [principalMinor_def, ← toBlock.eq_1 k (· ∈ s) (· ∈ s)]
   set A := k.toBlock (· ∈ s) (· ∈ s)
   set B := k.toBlock (· ∈ s) (· ∉ s)
+  -- Each row of `k` in `s` is the concatenation of the corresponding rows of `A` and `B`.
+  have hAB : RCLike.re (A * Aᴴ).trace + ‖B‖ ^ 2 =
+      RCLike.re ((k * kᴴ).toBlock (· ∈ s) (· ∈ s)).trace := by
+    rw [toBlock_mul_eq_add (· ∈ s) (· ∈ s) (· ∈ s) k kᴴ]
+    simp only [A, B, toBlock, ← conjTranspose_submatrix, trace_add, map_add,
+      re_trace_mul_conjTranspose_self, ← frobenius_norm_sq_eq_sum_norm_sq]
+    -- The norms use two `Fintype` instances on `{i // i ∈ s}`: the one of `Finset` and the one
+    -- of `Subtype`.
+    congr!
   have hdet : RCLike.re (A * Aᴴ).det = ‖A.det‖ ^ 2 := by
     rw [det_mul, det_conjTranspose, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow,
       RCLike.ofReal_re]
-  have htr : RCLike.re (A * Aᴴ).trace - Fintype.card s = -‖B‖ ^ 2 := by
-    rw [hAB, trace_sub, trace_one, map_sub, RCLike.natCast_re,
-      re_trace_mul_conjTranspose_self_eq_frobenius_norm_sq]
-    ring
-  rw [show k.submatrix (Subtype.val : s → n) Subtype.val = A from rfl, ← hdet, ← htr]
-  exact (posSemidef_self_mul_conjTranspose A).re_det_le_exp_re_trace_sub_card
+  rw [← hdet]
+  refine (posSemidef_self_mul_conjTranspose A).re_det_le_exp_re_trace_sub_card.trans ?_
+  rw [Fintype.card_coe, Real.exp_le_exp]
+  linarith
 
 /-- **Principal minors of unitary matrices.** For a unitary matrix `k` and the coordinate
 projection `P` onto a finite set `s` of indices, the principal minor of `k` on `s` satisfies
@@ -96,11 +97,12 @@ theorem norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two {k : Mat
     (hk : k ∈ unitaryGroup n 𝕜) (s : Finset n) :
     ‖k.principalMinor s‖ ^ 2 ≤
       Real.exp (-‖⁅diagonal fun i ↦ if i ∈ s then (1 : 𝕜) else 0, k⁆‖ ^ 2 / 2) := by
-  have hrow : (k * kᴴ).toBlock (· ∈ s) (· ∈ s) = 1 := by
-    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hk, toBlock_one_self]
+  have hrow : RCLike.re ((k * kᴴ).toBlock (· ∈ s) (· ∈ s)).trace ≤ s.card := by
+    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hk, toBlock_one_self, trace_one,
+      Fintype.card_coe, RCLike.natCast_re]
+  have := isStarNormal_of_mem_unitary hk
   rw [frobenius_norm_lie_diagonal_ite_sq k (· ∈ s),
-    frobenius_norm_toBlock_not_left_eq_toBlock_not_right_of_mem_unitaryGroup hk, neg_div,
-    add_self_div_two]
+    frobenius_norm_toBlock_not_left_eq_toBlock_not_right, neg_div, add_self_div_two]
   -- The Frobenius norms differ only in the `Fintype` instances on `{i // i ∈ s}`; unfolding them
   -- to sums of entries exposes these instances to `congr!`.
   convert norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq hrow using 4
