@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
@@ -20,7 +20,6 @@ import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Plane
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.FixedPoints
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Inversions
 
@@ -44,10 +43,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Inversions
      `natCard_eq_card_support_mul_orderOf`,
      `orderOf_eq_natCard_div_card_support` (when `[Nonempty ι]`),
      `two_mul_ncard_posRoots_eq_card_support_mul_orderOf`,
-     `ncard_posRoots_eq_card_support_mul_orderOf_div_two`), plus `_of_isFiniteType` forms and
-     `TauCeti.HasCartanType` versions (`natCard_eq_card_support_mul_orderOf_wordProd`,
-     `orderOf_wordProd_eq_natCard_div_card_support`,
-     `two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd`).
+     `ncard_posRoots_eq_card_support_mul_orderOf_div_two`), plus `_of_isFiniteType` forms.
 
 ## References
 * R. Steinberg, *Finite reflection groups*, Trans. Amer. Math. Soc. **91** (1959), 493–504.
@@ -403,47 +399,5 @@ end Irreducible
 end Orbits
 
 end RootPairing.Base
-
-section HasCartanType
-
-namespace TauCeti
-
-open RootPairing
-
-variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
-  [Module R N] {P : RootPairing ι R M N}
-
-/-- **Root-count formula `|Φ| = r * h`** for a base of valid Cartan type `t`. -/
-theorem HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd [Finite ι] [CharZero R]
-    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
-    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
-    (hall : ∀ i, i ∈ l) :
-    Nat.card ι = b.support.card * orderOf (wordProd P b l) :=
-  b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
-    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
-    (b.isCoxeterElement_wordProd hnd hall)
-
-/-- **The order of any Coxeter element of a base of valid Cartan type `t` equals `|Φ| / r`.** -/
-theorem HasCartanType.orderOf_wordProd_eq_natCard_div_card_support [Finite ι] [CharZero R]
-    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
-    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
-    (hall : ∀ i, i ∈ l) :
-    orderOf (wordProd P b l) = Nat.card ι / b.support.card :=
-  have : Nonempty ι := ⟨(h.connected_diagramGraph_cartanMatrix ht).nonempty.some.val⟩
-  b.orderOf_eq_natCard_div_card_support_of_isFiniteType
-    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
-    (b.isCoxeterElement_wordProd hnd hall)
-
-/-- **Positive-root count `2 * |Φ⁺| = r * h`** for a base of valid Cartan type `t`. -/
-theorem HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd [Finite ι]
-    [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
-    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
-    (hall : ∀ i, i ∈ l) :
-    2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l) :=
-  (two_mul_ncard_posRoots P b).trans (h.natCard_eq_card_support_mul_orderOf_wordProd ht hnd hall)
-
-end TauCeti
-
-end HasCartanType
 
 end

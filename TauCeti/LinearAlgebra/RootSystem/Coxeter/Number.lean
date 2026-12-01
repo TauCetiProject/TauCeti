@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Eigen
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.DynkinType
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
@@ -31,11 +32,14 @@ reduced crystallographic finite root systems:
 * **Order of any Coxeter element**:
   `orderOf (wordProd P b l) = (classifiedDynkinType b).coxeterNumber`, independent of both the base
   `b` and the ordering `l` of its simple reflections.
-* **Exponent-sum formula**:
+* **Root-count and exponent-sum formulas**:
+  `TauCeti.HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd`,
+  `TauCeti.HasCartanType.orderOf_wordProd_eq_natCard_div_card_support`,
+  `TauCeti.HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd`, and
   `(classifiedDynkinType b).exponents.sum = (posRoots P b).ncard`, alongside the `HasCartanType`
-  identities using `coxeterNumber` and `degrees` (the `HasCartanType` `wordProd` root-count
-  formulas and the unconditional `RootPairing.Base` element-level formulas
-  `natCard_eq_card_support_mul_orderOf`, `orderOf_eq_natCard_div_card_support`, and
+  identities using `coxeterNumber` and `degrees` (the unconditional `RootPairing.Base`
+  element-level formulas `natCard_eq_card_support_mul_orderOf`,
+  `orderOf_eq_natCard_div_card_support`, and
   `two_mul_ncard_posRoots_eq_card_support_mul_orderOf`, used via `isCoxeterElement_wordProd`,
   live in `TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit`).
 * **Eigenvalues with multiplicity**: over `ℂ`, the root multiset of
@@ -62,7 +66,10 @@ reduced crystallographic finite root systems:
   `TauCeti.DynkinType.coxeterNumber_sub_one_mem_exponents`: `|Φ| = r * h`, `h = |Φ| / r`,
   `2 * ∑ mᵢ = |Φ|`, `∑ dᵢ = |Φ⁺| + r`, the duality permutation `mᵢ ↦ h - mᵢ`, and
   `h - 1 ∈ exponents`.
-* `TauCeti.HasCartanType.sum_exponents_eq_ncard_posRoots`,
+* `TauCeti.HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd`,
+  `TauCeti.HasCartanType.orderOf_wordProd_eq_natCard_div_card_support`,
+  `TauCeti.HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd`,
+  `TauCeti.HasCartanType.sum_exponents_eq_ncard_posRoots`,
   `TauCeti.HasCartanType.sum_degrees_eq_ncard_posRoots_add_card_support`,
   `TauCeti.HasCartanType.natCard_eq_card_support_mul_coxeterNumber`, and
   `TauCeti.HasCartanType.coxeterNumber_eq_natCard_div_card_support`: root-count and degree-sum
@@ -400,6 +407,37 @@ theorem HasCartanType.coxeterNumber_eq_natCard_div_card_support [Finite ι] [Cha
     t.coxeterNumber = Nat.card ι / b.support.card := by
   rw [h.natCard_eq_numRoots ht, h.card_support]
   exact t.coxeterNumber_eq_numRoots_div_rank ht
+
+/-- **Root-count formula `|Φ| = r * h`** for a base of valid Cartan type `t`. -/
+theorem HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) :
+    Nat.card ι = b.support.card * orderOf (wordProd P b l) :=
+  b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
+
+/-- **The order of any Coxeter element of a base of valid Cartan type `t` equals `|Φ| / r`.** -/
+theorem HasCartanType.orderOf_wordProd_eq_natCard_div_card_support [Finite ι] [CharZero R]
+    [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) :
+    orderOf (wordProd P b l) = Nat.card ι / b.support.card :=
+  have : Nonempty ι := ⟨(h.connected_diagramGraph_cartanMatrix ht).nonempty.some.val⟩
+  b.orderOf_eq_natCard_div_card_support_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
+
+/-- **Positive-root count `2 * |Φ⁺| = r * h`** for a base of valid Cartan type `t`. -/
+theorem HasCartanType.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_wordProd [Finite ι]
+    [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) :
+    2 * (posRoots P b).ncard = b.support.card * orderOf (wordProd P b l) :=
+  b.two_mul_ncard_posRoots_eq_card_support_mul_orderOf_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    (b.isCoxeterElement_wordProd hnd hall)
 
 /-- **The exponents of a base of valid Cartan type `t` sum to its number of positive roots**:
 `∑ mᵢ = |Φ⁺|`. -/
