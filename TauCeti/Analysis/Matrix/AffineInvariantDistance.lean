@@ -136,14 +136,14 @@ theorem riemDist_conjTranspose_mul_mul {A B X : Matrix n n 𝕜} (hA : A.PosSemi
 private theorem riemDist_eq_norm_cfc_log_inv {A B : Matrix n n 𝕜} (hA : A.PosDef)
     (hB : B.PosDef) :
     riemDist A B = ‖cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)⁻¹‖ := by
-  rw [riemDist_def, (hA.inv_sqrt_mul_mul_inv_sqrt hB).cfc_log_inv, norm_neg]
+  rw [riemDist_def, (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).cfc_log_inv, norm_neg]
 
 /-- **Inversion invariance**: `δ(A⁻¹, B⁻¹) = δ(A, B)`. -/
 theorem riemDist_inv {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
     riemDist A⁻¹ B⁻¹ = riemDist A B := by
   rw [riemDist_eq_norm_cfc_log_inv hA hB]
   refine riemDist_eq_norm_cfc_log_of_charpoly_eq hA.inv.posSemidef hB.inv.isHermitian
-    (hA.inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian ?_
+    (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian ?_
   rw [hA.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt B,
     nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hA.isUnit), charpoly_mul_comm]
 
@@ -152,7 +152,7 @@ theorem riemDist_comm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
     riemDist A B = riemDist B A := by
   rw [riemDist_eq_norm_cfc_log_inv hA hB]
   exact (riemDist_eq_norm_cfc_log_of_charpoly_eq hB.posSemidef hA.isHermitian
-    (hA.inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian
+    (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian
     (hA.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt B)).symm
 
 /-- The scalar inequality behind the infinitesimal bound: `e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1` for

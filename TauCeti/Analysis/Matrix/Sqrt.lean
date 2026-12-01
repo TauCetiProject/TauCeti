@@ -73,7 +73,7 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᴴ = 1`, with the mirror form
   `Matrix.PosDef.conjTranspose_inv_sqrt_mul_mul_inv_sqrt` and the transpose form
   `Matrix.PosDef.inv_sqrt_mul_mul_transpose_inv_sqrt` over a field with trivial star such as `ℝ`;
-* `Matrix.PosDef.inv_sqrt_mul_mul_inv_sqrt` and
+* `Matrix.PosDef.posDef_inv_sqrt_mul_mul_inv_sqrt` and
   `Matrix.PosDef.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt` — for positive-definite `S`, the
   sandwich of a positive-definite `Θ` by the inverse square root is positive definite, and the
   inverse of the sandwich has the characteristic polynomial of `Θ⁻¹ * S`;
@@ -264,7 +264,8 @@ theorem PosDef.isUnit_det_sqrt (hS : S.PosDef) : IsUnit (CFC.sqrt S).det :=
 
 /-- For positive-definite `S` and `Θ`, the sandwich `(CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹` is
 positive definite. -/
-theorem PosDef.inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) {Θ : Matrix ι ι 𝕜} (hΘ : Θ.PosDef) :
+theorem PosDef.posDef_inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) {Θ : Matrix ι ι 𝕜}
+    (hΘ : Θ.PosDef) :
     ((CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹).PosDef := by
   have hunit : IsUnit (CFC.sqrt S)⁻¹ :=
     isUnit_nonsing_inv_iff.2 ((isUnit_iff_isUnit_det _).2 hS.isUnit_det_sqrt)
