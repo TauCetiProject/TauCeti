@@ -116,10 +116,10 @@ theorem coe_realOperator_stokesSemigroup_apply (hp : p ≠ ∞) (ν : ℝ≥0) (
     (u : (solenoidalLp E p (volume : Measure E)).toSubmodule) :
     ((stokesSemigroup E hp ν).realOperator t u : Lp E p (volume : Measure E)) =
       (heatSemigroup hp).realOperator (ν * t) u := by
-  rw [StronglyContinuousSemigroup.realOperator_def, StronglyContinuousSemigroup.realOperator_def,
-    ContractionSemigroup.toStronglyContinuousSemigroup_apply,
-    ContractionSemigroup.toStronglyContinuousSemigroup_apply, coe_stokesSemigroup_apply,
-    Real.toNNReal_mul ν.coe_nonneg, Real.toNNReal_coe]
+  rw [stokesSemigroup, ContractionSemigroup.toStronglyContinuousSemigroup_restrict,
+    StronglyContinuousSemigroup.coe_realOperator_restrict_apply,
+    ContractionSemigroup.toStronglyContinuousSemigroup_rescale,
+    StronglyContinuousSemigroup.realOperator_rescale]
 
 /-! ### The generator -/
 

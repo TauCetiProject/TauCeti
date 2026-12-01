@@ -159,14 +159,6 @@ theorem toStronglyContinuousSemigroup_rescale (S : ContractionSemigroup X) (c : 
 theorem rescale_apply (S : ContractionSemigroup X) (c t : ℝ≥0) : S.rescale c t = S (c * t) :=
   S.toStronglyContinuousSemigroup.rescale_apply c t
 
-/-- In real time the rescaled contraction semigroup is `t ↦ S (c * t)` as well.
-
-This is not a `simp` lemma: `simp` proves it from `toStronglyContinuousSemigroup_rescale` and
-`StronglyContinuousSemigroup.realOperator_rescale`. -/
-theorem realOperator_rescale (S : ContractionSemigroup X) (c : ℝ≥0) (t : ℝ) :
-    (S.rescale c).realOperator t = S.realOperator (c * t) := by
-  rw [toStronglyContinuousSemigroup_rescale, StronglyContinuousSemigroup.realOperator_rescale]
-
 /-- Rescaling a contraction semigroup by `1` does nothing. -/
 @[simp]
 theorem rescale_one (S : ContractionSemigroup X) : S.rescale 1 = S :=

@@ -16,8 +16,8 @@ For `a > 0` and `r ≥ 0`, the function `x ↦ x^r exp(-a x)` on `[0, ∞)` atta
 
 The second function is the Fourier weight of `r` derivatives of the heat flow, so its maximum is
 the constant in the `L²` smoothing estimates of the heat semigroup. At `r = 1` and `a = νt` it is
-`(2eνt)^{-1/2}`. The existence of some bound on the first function, without a formula for it, is
-`TauCeti.exists_rpow_mul_exp_neg_mul_le`.
+`(2eνt)^{-1/2}`. `TauCeti.exists_rpow_mul_exp_neg_mul_le` deduces that the first function is
+bounded, for uses that do not need the constant.
 
 ## Main results
 
