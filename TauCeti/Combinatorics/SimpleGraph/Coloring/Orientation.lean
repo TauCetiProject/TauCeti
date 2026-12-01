@@ -146,17 +146,9 @@ theorem exists_path_chromaticNumber_le [Nonempty V] {n : ℕ} (hG : G.Colorable 
     (o : Orientation G) :
     ∃ (a b : OrientedQuiver G o) (p : Quiver.Path a b), p.vertices.Nodup ∧
       G.chromaticNumber ≤ p.vertices.length := by
-  -- The chromatic number is `m + 1` for a natural number `m`, and `G` is not `m`-colourable.
-  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp
-    (hG.chromaticNumber_le.trans_lt (ENat.natCast_lt_top n)).ne
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := k) (by
-    rintro rfl
-    simpa [← hk] using hG.chromaticNumber_pos)
-  have hm : ¬G.Colorable m :=
-    (chromaticNumber_eq_iff_colorable_not_colorable.mp (hk.symm.trans (Nat.cast_succ m))).2
-  -- So, by the theorem of Gallai, Roy and Vitaver, some directed path has at least `m` arcs.
-  contrapose! hm
-  exact colorable_of_forall_length_lt o fun a b p hp ↦ by
-    simpa [← hk, p.vertices_length] using hm a b p hp
+  have : Nonempty (OrientedQuiver G o) := (OrientedQuiver.vertexEquiv G o).symm.nonempty
+  simpa only [chromaticNumber_congr (OrientedQuiver.underlyingGraphIso G o)] using
+    TauCeti.Quiver.exists_path_chromaticNumber_underlyingGraph_le
+      (hG.of_hom (OrientedQuiver.underlyingGraphIso G o).symm.toEmbedding.toHom)
 
 end SimpleGraph
