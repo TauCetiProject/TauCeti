@@ -41,8 +41,8 @@ smooth over a regular ring is regular.
 * `TauCeti.IsRegularLocalRing.of_hasGoingDown_of_quotient_map_maximalIdeal`: regularity ascends
   along a local homomorphism of Noetherian local rings with going down, for instance a flat one,
   with regular closed fibre;
-* `TauCeti.IsRegularLocalRing.of_flat_of_isRegularLocalRing_fiber`: the flat local case
-  stated for the tensor-product fibre via `Ideal.Fiber.algEquivQuotientMap`;
+* `TauCeti.IsRegularLocalRing.of_hasGoingDown_of_isRegularLocalRing_fiber`: the local case
+  with going down stated for the tensor-product fibre via `Ideal.Fiber.algEquivQuotientMap`;
 * `TauCeti.IsRegularRing.of_flat_of_isRegularRing_fiber`: a flat Noetherian algebra with regular
   fibres over a regular ring is a regular ring;
 * `TauCeti.isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq`: along a flat homomorphism of
@@ -121,10 +121,11 @@ theorem of_hasGoingDown_of_quotient_map_maximalIdeal [IsRegularLocalRing R] [IsL
   rw [ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal R (S := S),
     ← _root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := R), add_comm]
 
-/-- A flat Noetherian local algebra over a regular local ring is regular if its closed fibre
-`(maximalIdeal R).Fiber S` is regular local (Matsumura, Theorem 23.7 (ii)). -/
-theorem of_flat_of_isRegularLocalRing_fiber [IsRegularLocalRing R] [IsLocalRing S]
-    [IsNoetherianRing S] [Module.Flat R S]
+/-- A Noetherian local algebra over a regular local ring with going down is regular if its
+closed fibre `(maximalIdeal R).Fiber S` is regular local. The flat case is Matsumura,
+Theorem 23.7 (ii). -/
+theorem of_hasGoingDown_of_isRegularLocalRing_fiber [IsRegularLocalRing R] [IsLocalRing S]
+    [IsNoetherianRing S] [Algebra.HasGoingDown R S]
     [IsRegularLocalRing ((maximalIdeal R).Fiber S)] : IsRegularLocalRing S := by
   have : IsRegularLocalRing (S ⧸ (maximalIdeal R).map (algebraMap R S)) :=
     .of_ringEquiv (Ideal.Fiber.algEquivQuotientMap (B := S) (maximalIdeal R)).toRingEquiv
