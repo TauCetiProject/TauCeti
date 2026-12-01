@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Closed
 
 /-!
@@ -28,21 +28,21 @@ limit parameter: `v` is `C¹` on `S \ Z`, it solves `(dv - X_{K_{L(p₀)}})^{0,1
 coordinate expressions in every chart of `M` converge locally uniformly. In the same namespace,
 this is `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsContinuation`.
 
-Each `uₖ` is smooth, so its energy density is continuous and hence bounded on every compact set;
-together with the eventual local bounds, the energy densities along the subsequence are then
-uniformly bounded on every compact subset of `S \ Z`
-(`IsCompact.exists_forall_le_of_eventually_nhds`). The data of the family are `C²` in the charts
-of `M` jointly in the parameter, the domain point and the chart coordinate: the structures by
-hypothesis, and the Hamiltonian vector fields of the components of `K_{L(p)}` because these are
-`C³` jointly in `(p, z, x)`
+Over the compact window `C` the neck positions are bounded, so beyond a fixed height the
+perturbations are the cylindrical data `H_q(t) dt` of the outer Hamiltonians
+(`TauCeti.Floer.exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm`), and the
+family is cylindrical on the ends with data independent of `p`. The data of the family are `C²` in
+the charts of `M` jointly in the parameter, the domain point and the chart coordinate: the
+structures by hypothesis, and the Hamiltonian vector fields of the components of `K_{L(p)}`
+because these are `C³` jointly in `(p, z, x)`
 (`IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation` in the namespace
-`TauCeti.SmoothTwoForm`).
-So the elliptic `C¹` convergence theorem over converging parameters applies near every point of
-`S \ Z`, in its form for smooth solutions with eventually bounded energy densities, which also
-supplies the uniform bounds (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`), and the
-limit solves the equation of the limit data `K_{L(p₀)}`, `J_{p₀}`. Since the convergence off `Z`
-was obtained on all of `S` at once, no new bubbling point appears in this step.
+`TauCeti.SmoothTwoForm`). So the `C¹` convergence theorem for families of Floer pairs of pants
+cylindrical in the fixed end charts applies (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_of_cylindrical`, of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regularity`), with the Floer energy
+bounded by `A + ∑ q, (B_q + Δ_q)` whatever the neck positions
+(`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le`).
 
 The bubbles at the points of `Z`, the Floer cylinders breaking off along the three ends, the
 energy of the limit and the broken limits as the neck positions go to infinity are not treated
@@ -186,38 +186,33 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
               (fun z x ↦ pairOfPantsContinuationPerturbation G H (L p₀) (equivRealProdCLM.symm z)
                 x Complex.I)
               v y).toLinearMap := by
-  set S := thricePuncturedSphereReal
-  have hS : IsOpen S := isOpen_thricePuncturedSphereReal
+  have hWS : IsOpen (W ∩ univ ×ˢ thricePuncturedSphereReal) :=
+    hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
+  -- Over `C` the necks stay below a fixed height `T`, beyond which the perturbations are
+  -- `H_q(t) dt`, so the family is cylindrical on the ends with data independent of `p`.
+  obtain ⟨T, hT⟩ := exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm G H hC
+    hL.continuous.continuousOn
   -- The Hamiltonian vector field of each component `(p, z) ↦ K_{L(p)}(z)(w)` of the perturbations
   -- is `C²` in every chart, jointly in the parameter, the domain point of `S` and the target point.
   have hX (w : ℂ) (α : M) :=
     contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL w α
-  -- The whole-domain compactness theorem for the family; its name fills a line on its own.
-  obtain ⟨δ, hδ, h0⟩ :=
- exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pantsContinuation_global
-      hω hG hH hGs hHs hGB hHB hΔ hL hW hC hCW hJ hJt hJe he he_inj hJc hLB
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
-  obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 hpC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hint harea htop
-  -- Off the bubbling points, the limit is a `C¹` solution for the limit parameter, and the
-  -- energy densities are bounded on compact sets along the whole subsequence.
-  obtain ⟨hvC1, hdconv, hvfl, hbd'⟩ :=
-    hω.contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
-      (Ks := fun p z x ↦
-        pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x 1)
-      (Kt := fun p z x ↦
-        pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x Complex.I)
-      (hS.sdiff Z.finite_toSet.isClosed) isCompact_univ (hW.inter (isOpen_univ.prod hS))
-      (subset_inter ((prod_mono subset_rfl sdiff_subset).trans hCW)
-        (prod_mono (subset_univ _) sdiff_subset))
-      (fun α _ ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
+  obtain ⟨δ, hδ, hconv⟩ :=
+    hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_of_cylindrical
+      (K := fun p ↦ pairOfPantsContinuationPerturbation G H (L p)) hWS hC
+      (subset_inter hCW (prod_mono (subset_univ _) subset_rfl))
+      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
       (fun α ↦ (hX 1 α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hX Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
-      he.continuous.continuousOn he_inj.injOn (fun p hp z hz ↦ hJt p hp z hz.1)
-      (p := fun n ↦ p (φ n)) (fun n ↦ hpC (φ n)) hp₀ hpφ
-      (fun n ↦ (hu (φ n)).mono sdiff_subset) (fun _ ↦ mapsTo_univ _ _)
-      (fun n z hz ↦ hfl (φ n) z hz.1) hbd hv (mapsTo_univ _ _) hconv hpt
-  exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hbd', hvC1, hconv, hpt,
-    fun α ↦ hdconv α (mem_univ α), hvfl⟩
+      (fun α ↦ (hX Complex.I α).mono (prod_mono inter_subset_right subset_rfl)) hJt hJc hLB
+      (T₀ := max T₀ T)
+      (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw)) hH hHs
+      (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
+  -- The Floer energy over `S` exceeds the topological energy by at most `∑ q, (B_q + Δ_q)`,
+  -- whatever the neck positions.
+  exact hconv hpC hu hfl hint fun k ↦
+    hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
+      ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+      (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) subset_rfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -77,7 +77,8 @@ one above with the suffix `_global` added gives a subsequence converging on all 
 cylindrical on the ends, `J_p = J_q(t)` beyond some height for every `p ∈ C`. Over the compact
 window `C` the neck positions are bounded, so beyond a fixed height the perturbations are the
 cylindrical data `H_q(t) dt` of the outer Hamiltonians
-(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le`), and the theorem
+(`TauCeti.Floer.exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm`, from
+`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le`), and the theorem
 for families with cylindrical ends of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global` applies.
 
@@ -97,6 +98,27 @@ public section
 
 open Bundle Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold
+
+namespace TauCeti.Floer
+
+/-- **Over a compact window of parameters the necks stay below a fixed height.** If the neck
+positions `L(p)` depend continuously on `p` over a compact set `C`, there is a height `T` beyond
+which, on every end `q`, each perturbation `K_{L(p)}` with `p ∈ C` is the cylindrical datum
+`H_q(t) dt` of the outer Hamiltonians. -/
+theorem exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm {M P : Type*}
+    [TopologicalSpace P] (G H : Puncture → ℝ → M → ℝ) {L : P → Puncture → ℝ} {C : Set P}
+    (hC : IsCompact C) (hL : ContinuousOn L C) :
+    ∃ T, ∀ p ∈ C, ∀ q w x, T ≤ q.endSign * (q.endCoord w).re →
+      pairOfPantsContinuationPerturbation G H (L p) w x =
+        H q (q.endCoord w).im x • q.endAngularForm w := by
+  obtain ⟨b, hb⟩ := hC.exists_bound_of_continuousOn (f := fun p ↦ ∑ q, |L p q|)
+    (continuousOn_finsetSum _ fun q _ ↦ ((continuous_apply q).comp_continuousOn hL).abs)
+  refine ⟨2 + b, fun p hp q w x hw ↦ ?_⟩
+  refine pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le ?_ x
+  have hbp := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hb p hp)
+  linarith
+
+end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm
 
@@ -341,18 +363,10 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S := thricePuncturedSphereReal
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
-  -- Over `C` the necks stay below a fixed height `b`, beyond which the perturbations are
+  -- Over `C` the necks stay below a fixed height `T`, beyond which the perturbations are
   -- `H_q(t) dt`.
-  have hLc := hL.continuous
-  obtain ⟨b, hb⟩ := hC.exists_bound_of_continuousOn (f := fun p ↦ ∑ q, |L p q|)
-    (by fun_prop : Continuous fun p ↦ ∑ q, |L p q|).continuousOn
-  have hKH (p : P) (hp : p ∈ C) (q : Puncture) (w : ℂ) (x : M)
-      (hw : max T₀ (2 + b) ≤ q.endSign * (q.endCoord w).re) :
-      pairOfPantsContinuationPerturbation G H (L p) w x =
-        H q (q.endCoord w).im x • q.endAngularForm w := by
-    refine pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le ?_ x
-    have hbp := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hb p hp)
-    linarith [le_max_right T₀ (2 + b)]
+  obtain ⟨T, hT⟩ := exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm G H hC
+    hL.continuous.continuousOn
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_cylindrical
       (K := fun p ↦ pairOfPantsContinuationPerturbation G H (L p)) hWS hC
@@ -362,8 +376,8 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
         1 α).mono (prod_mono inter_subset_right subset_rfl))
       (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
         Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
-      hJt hJc hLB hKH hH hHs (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs))
-      he he_inj
+      hJt hJc hLB (T₀ := max T₀ T) (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw))
+      hH hHs (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
   refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
   -- The Floer energy over `S` exceeds the topological energy by at most `∑ q, (B_q + Δ_q)`,
   -- whatever the neck positions.
