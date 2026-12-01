@@ -54,7 +54,9 @@ related to `z`, every point near `z` off the finite set `B` has a coincident bra
 so `π` is injective near `z`.
 
 The holomorphic charts on `S / Γ`, which make it a Riemann surface and `π` and `v` holomorphic and
-pseudoholomorphic, are not constructed here.
+pseudoholomorphic, are not constructed here. Off the finite set `π(B)` they are the charts pushed
+forward from `S` along local inverses of `π`
+(`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Regular`).
 
 ## Main definitions
 
