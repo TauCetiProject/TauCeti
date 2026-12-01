@@ -56,6 +56,8 @@ tangent bundle of the quotient of a vector bundle by a subbundle with local fram
   `C^n`.
 * `TauCeti.IsContMDiffDistribution.exists_contMDiffOn_mk_eq`: `C^n` sections of `TM ⧸ D` lift
   locally to `C^n` vector fields.
+* `TauCeti.IsContMDiffDistribution.contMDiffAt_totalSpace_iff_exists_mk_eq`: a map into
+  `TM ⧸ D` is `C^n` exactly when it is locally the class of a `C^n` map into `TM`.
 * `TauCeti.IsContMDiffDistribution.contMDiff_totalSpace_mapQ_mfderiv`: the map of quotient bundles
   induced by the differential of a `C^(n+1)` map is `C^n`.
 * `TauCeti.IsContMDiffDistribution.quotientDiffeomorph_mk`,
@@ -76,7 +78,7 @@ public section
 noncomputable section
 
 open Bundle Module
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti.IsContMDiffDistribution
 
@@ -157,6 +159,30 @@ theorem exists_contMDiffOn_mk_eq {W : Set M} (hW : IsOpen W)
       CMDiff[U] n (T% σ) ∧ ∀ x ∈ U, Submodule.Quotient.mk (σ x) = s x :=
   have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
   hD.hasLocalContMDiffSubbundleFrames.exists_contMDiffOn_mk_eq (by simpa using hr) hW hs hx₀
+
+section Lift
+
+variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN]
+  {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners 𝕜 EN HN}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
+
+/-- **`C^n` maps into `TM ⧸ D`.** A map `f` into the quotient bundle `TM ⧸ D` is `C^n` at `q`
+exactly when, near `q`, it is the class of a map into `TM` over the same base points which is
+`C^n` at `q`. -/
+theorem contMDiffAt_totalSpace_iff_exists_mk_eq
+    {f : N → TotalSpace (Fin r → 𝕜) fun x ↦ TangentSpace I x ⧸ D x} {q : N} :
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    ContMDiffAt J (I.prod 𝓘(𝕜, Fin r → 𝕜)) n f q ↔
+      ∃ g : Π q, TangentSpace I (f q).proj,
+        ContMDiffAt J (I.prod 𝓘(𝕜, E)) n
+          (fun q ↦ (⟨(f q).proj, g q⟩ : TangentBundle I M)) q ∧
+          ∀ᶠ q' in 𝓝 q, Submodule.Quotient.mk (g q') = (f q').snd :=
+  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
+  hD.hasLocalContMDiffSubbundleFrames.contMDiffAt_totalSpace_iff_exists_mk_eq
+    (κ := Fin r) (by simpa using hr)
+
+end Lift
 
 /-! ### Maps of quotient bundles induced by differentials -/
 
