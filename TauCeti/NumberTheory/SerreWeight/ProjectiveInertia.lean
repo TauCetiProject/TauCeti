@@ -10,9 +10,8 @@ public import TauCeti.NumberTheory.SerreWeight
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Zify
 import TauCeti.Data.Nat.GCD
-import TauCeti.Data.ZMod.Basic
+import TauCeti.Data.ZMod.OrderOf
 
 /-!
 # The projective image of inertia and the bad-dihedral weights
@@ -214,8 +213,7 @@ theorem addOrderOf_ratioExponent_niveauOne (hp : 2 ≤ p) {a b : ℕ} {hab : a �
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab]
   have hmod : p ^ 2 - 1 = (p - 1) * (p + 1) := by
-    zify [Nat.one_le_pow 2 p (by omega), (by omega : 1 ≤ p)]
-    ring
+    simpa [Nat.mul_comm] using Nat.sq_sub_sq p 1
   rw [hcast, hmod, ZMod.addOrderOf_natCast_mul _ (by omega) (by omega)]
 
 /-- On tame data of niveau two with exponents `(a, b)`, the projective image of inertia has order
@@ -225,9 +223,7 @@ theorem addOrderOf_ratioExponent_niveauTwo {a b : ℕ} {hab : a < b} {hb : b ≤
   have hcast : (niveauTwo a b hab hb).ratioExponent = (((b - a) * (p - 1) : ℕ) :
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab.le, Nat.cast_sub (show 1 ≤ p by omega)]
-  have hmod : p ^ 2 - 1 = (p + 1) * (p - 1) := by
-    zify [Nat.one_le_pow 2 p (by omega), (by omega : 1 ≤ p)]
-    ring
+  have hmod : p ^ 2 - 1 = (p + 1) * (p - 1) := by simpa using Nat.sq_sub_sq p 1
   rw [hcast, hmod, ZMod.addOrderOf_natCast_mul _ (by omega) (by omega)]
 
 /-- On tame data of niveau one, the projective image of inertia has order two exactly when the

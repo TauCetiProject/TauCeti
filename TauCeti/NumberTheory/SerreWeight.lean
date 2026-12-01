@@ -15,6 +15,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Digits
+import TauCeti.Data.ZMod.OrderOf
 
 /-!
 # Serre's weight table on classified local data
@@ -645,10 +646,7 @@ theorem charExponents_twist (hp : 2 ≤ p) (d : SerreWeightData p) :
     · simp [key b (by omega), Sym2.eq_swap]
     · simp [key a (by omega), key b (by omega)]
   | niveauTwo a b hab hb =>
-    have hsq : ((p : ZMod (p ^ 2 - 1))) ^ 2 = 1 := by
-      have := ZMod.natCast_self (p ^ 2 - 1)
-      rwa [Nat.cast_sub (Nat.one_le_pow _ _ (by omega)), Nat.cast_pow, Nat.cast_one,
-        sub_eq_zero] at this
+    have hsq := ZMod.natCast_pow_eq_one (n := p) (by omega) 2
     simp only [twist_niveauTwo]
     split_ifs
     · simp only [charExponents_niveauTwo, twistCharExponents_inr_inl, Sym2.map_mk]
