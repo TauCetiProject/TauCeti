@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.PrimeCounting
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.NumberTheory.ThetaLift.GainLoss
+import TauCeti.NumberTheory.ThetaLift.GainLoss.Basic
 
 /-!
 # Summing the local losses in the Frobenius gain comparison

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import TauCeti.Analysis.BoxIntegral.Integrability
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -27,6 +28,8 @@ This file provides the algebraic and geometric calculus of `boxBoundarySum`:
   `boxBoundarySum_update_add_boxBoundarySum_update_of_continuousOn`) when a box is split along
   `x k = t`, with cancellation of the paired internal facets;
 * compatibility (`boxBoundarySum_eq_boxIntegral`) with `BoxIntegral.integral` on `Box.face`;
+* `integral_divergence_eq_boxBoundarySum`, expressing the integral of the divergence
+  of a field in terms of its boundary flux;
 * `boxBoundarySum_eq_zero_of_hasFDerivAt`, giving vanishing boundary flux for a continuous field
   with pointwise derivatives and zero divergence in the open box, without continuity of the
   derivatives and including degenerate boxes.
@@ -54,6 +57,18 @@ theorem boxBoundarySum_def (a b : Fin (n + 1) → ℝ)
     boxBoundarySum a b F =
       ∑ i, ((∫ x in Icc (a ∘ i.succAbove) (b ∘ i.succAbove), F i (i.insertNth (b i) x)) -
         ∫ x in Icc (a ∘ i.succAbove) (b ∘ i.succAbove), F i (i.insertNth (a i) x)) := (rfl)
+
+/-- The boundary sum depends only on the component fields on the closed box. -/
+theorem boxBoundarySum_congr {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    {F G : Fin (n + 1) → (Fin (n + 1) → ℝ) → E}
+    (h : ∀ i, EqOn (F i) (G i) (Icc a b)) :
+    boxBoundarySum a b F = boxBoundarySum a b G := by
+  simp only [boxBoundarySum_def]
+  refine Finset.sum_congr rfl fun i _ ↦ congrArg₂ (· - ·) ?_ ?_
+  · exact setIntegral_congr_fun measurableSet_Icc fun _ hx ↦
+      h i (Fin.insertNth_mem_Icc.mpr ⟨right_mem_Icc.mpr (hab i), hx⟩)
+  · exact setIntegral_congr_fun measurableSet_Icc fun _ hx ↦
+      h i (Fin.insertNth_mem_Icc.mpr ⟨left_mem_Icc.mpr (hab i), hx⟩)
 
 /-- On the unit cube, the boundary flux is the sum of front-minus-back integrals over
 unit cubes of one lower dimension. -/
@@ -267,6 +282,21 @@ theorem boxBoundarySum_eq_boxIntegral [CompleteSpace E] (I : BoxIntegral.Box (Fi
   rw [I.integral_face_eq_setIntegral_Icc (hFu i) l,
     I.integral_face_eq_setIntegral_Icc (hFl i) l]
 
+/-- For a field continuous on a closed box and differentiable in the open box outside a
+countable set, the integral of its integrable divergence equals its oriented boundary flux.
+This is the `boxBoundarySum` form of
+`MeasureTheory.integral_divergence_of_hasFDerivAt_off_countable'`. -/
+theorem integral_divergence_eq_boxBoundarySum {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    {F : Fin (n + 1) → (Fin (n + 1) → ℝ) → E}
+    {D : Fin (n + 1) → (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ) →L[ℝ] E}
+    {s : Set (Fin (n + 1) → ℝ)} (hs : s.Countable)
+    (hc : ∀ i, ContinuousOn (F i) (Icc a b))
+    (hd : ∀ x ∈ (pi univ fun i ↦ Ioo (a i) (b i)) \ s, ∀ i, HasFDerivAt (F i) (D i x) x)
+    (hi : IntegrableOn (fun x ↦ ∑ i, D i x (Pi.single i 1)) (Icc a b)) :
+    (∫ x in Icc a b, ∑ i, D i x (Pi.single i 1)) = boxBoundarySum a b F := by
+  rw [boxBoundarySum_def]
+  exact integral_divergence_of_hasFDerivAt_off_countable' a b hab F D s hs hc hd hi
+
 /-- A continuous field with pointwise derivatives of zero divergence in the open box has
 zero boundary flux. Continuity of the derivatives is not assumed. -/
 theorem boxBoundarySum_eq_zero_of_hasFDerivAt {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
@@ -276,15 +306,12 @@ theorem boxBoundarySum_eq_zero_of_hasFDerivAt {a b : Fin (n + 1) → ℝ} (hab :
     (hd : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), ∀ i, HasFDerivAt (F i) (D i x) x)
     (hzero : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), ∑ i, D i x (Pi.single i 1) = 0) :
     boxBoundarySum a b F = 0 := by
-  have hae : (fun x ↦ ∑ i, D i x (Pi.single i 1)) =ᵐ[volume.restrict (Icc a b)] 0 := by
-    rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-    exact (ae_restrict_mem (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet).mono
-      fun x hx ↦ hzero x hx
+  have hae : (fun x ↦ ∑ i, D i x (Pi.single i 1)) =ᵐ[volume.restrict (Icc a b)] 0 :=
+    ae_restrict_Icc_mem_pi_Ioo.mono hzero
   have hi : IntegrableOn (fun x ↦ ∑ i, D i x (Pi.single i 1)) (Icc a b) :=
     (integrable_zero _ E _).congr hae.symm
-  have h := integral_divergence_of_hasFDerivAt_off_countable' a b hab F D ∅ countable_empty hc
-    (fun x hx ↦ hd x hx.1) hi
+  have h := integral_divergence_eq_boxBoundarySum hab countable_empty hc (fun x hx ↦ hd x hx.1) hi
   rw [integral_congr_ae hae] at h
-  simpa only [Pi.zero_apply, integral_zero, boxBoundarySum_def] using h.symm
+  simpa only [Pi.zero_apply, integral_zero] using h.symm
 
 end TauCeti
