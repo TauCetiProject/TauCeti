@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Data.Finsupp.Sigma
 
 /-!
 # Renaming the variables of a multivariate power series
@@ -21,7 +22,9 @@ series along `unitSumUnitEquivFinTwo` carries an associativity identity with it.
 where a renamed series *vanishes*: at every exponent that is nonzero at a variable outside the
 image of the renaming. The third is about two renamings at once — along embeddings with disjoint
 images, a common value forces both series to be the same constant, and the coefficients of
-their product split along the two images. Finally, renaming along an
+their product split along the two images; for finitely many series renamed into the blocks
+`σ i` of `Σ i, σ i`, the coefficients of the product are the products of the coefficients at the
+blocks `d.split i`. Finally, renaming along an
 equivalence moves each coefficient to the transported exponent, and so reindexes the weighted
 coefficient norms from which Gauss norms and restrictedness are computed.
 
@@ -70,6 +73,8 @@ reindexing the three-variable ambient ring as well, along
 * `MvPowerSeries.coeff_embDomain_add_embDomain_rename_mul_rename`: along embeddings with disjoint
   images, the coefficient of a product of renamings at an exponent split along the two images is
   the product of the coefficients.
+* `MvPowerSeries.coeff_prod_rename`: for finitely many series `p i` renamed into the blocks of
+  `Σ i, σ i`, the coefficient of the product at `d` is `∏ i, coeff (d.split i) (p i)`.
 
 ## Provenance
 
@@ -78,6 +83,13 @@ proof is a few steps of that same API; the fourth is the reindexing they were ex
 its proof rewrites both sides of the identity through the three-variable renaming. The vanishing
 and disjointness lemmas are likewise gaps in that API. All of them are recorded here rather than
 inside their callers because they carry no content beyond `rename`.
+
+`MvPowerSeries.coeff_prod_rename` adapts `New.coeff_prod_rename_copyEmbedding` in
+`src/New/Derivatives/Sharpness/BoundAttained.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, where the copies
+are `X × Fin k × Unit` with the embeddings `New.copyEmbedding b` and the exponent
+`New.copyExponent α`, over a commutative ring and for finitely many variables. Here the blocks are
+the summands of an arbitrary sigma type, over every commutative semiring.
 -/
 
 public section
@@ -225,6 +237,39 @@ theorem coeff_embDomain_add_embDomain_rename_mul_rename (hdisj : ∀ i j, e₁ i
   · exact fun h ↦ (h (by simp)).elim
 
 end Disjoint
+
+/-- **The coefficients of a product of series in disjoint blocks of variables** are products of
+coefficients. For finitely many blocks `σ i`, with each series `p i` renamed into the block `i` of
+the variables `Σ i, σ i`, the coefficient of the product at `d` is the product over `i` of the
+coefficients of `p i` at the block `d.split i` of `d`. -/
+theorem coeff_prod_rename {ι : Type*} [Fintype ι] {σ : ι → Type*}
+    (p : ∀ i, MvPowerSeries (σ i) R) (d : (Σ i, σ i) →₀ ℕ) :
+    coeff d (∏ i, rename (Function.Embedding.sigmaMk i) (p i)) = ∏ i, coeff (d.split i) (p i) := by
+  classical
+  -- The only nonzero term of `coeff_prod` takes the block `i` of `d` from the factor `i`.
+  let l₀ : ι →₀ ((Σ i, σ i) →₀ ℕ) :=
+    equivFunOnFinite.symm fun i ↦ (d.split i).embDomain (Function.Embedding.sigmaMk i)
+  have h_l₀ (i : ι) : l₀ i = (d.split i).embDomain (Function.Embedding.sigmaMk i) := by
+    simp [l₀]
+  have h_mem : l₀ ∈ Finset.univ.finsuppAntidiag d := by
+    refine Finset.mem_finsuppAntidiag.2 ⟨?_, Finset.subset_univ _⟩
+    simp only [h_l₀]
+    exact sum_embDomain_sigmaMk_split d
+  -- In a nonzero term every exponent lies in its block, and then the sum fixes the blocks.
+  have h_other (l : ι →₀ ((Σ i, σ i) →₀ ℕ)) (hl : l ∈ Finset.univ.finsuppAntidiag d)
+      (hne : l ≠ l₀) : ∏ i, coeff (l i) (rename (Function.Embedding.sigmaMk i) (p i)) = 0 := by
+    by_contra h_prod
+    have h_range (i : ι) : l i ∈ Set.range (embDomain (Function.Embedding.sigmaMk i)) := by
+      by_contra hi
+      refine h_prod (Finset.prod_eq_zero (Finset.mem_univ i) (coeff_rename_eq_zero _ _ ?_))
+      exact fun ⟨v, hv⟩ ↦ hi ⟨v, by rw [embDomain_eq_mapDomain, hv]⟩
+    choose a ha using h_range
+    have h_sum : ∑ i, (a i).embDomain (Function.Embedding.sigmaMk i) = d := by
+      simpa only [ha] using (Finset.mem_finsuppAntidiag.1 hl).1
+    refine hne (Finsupp.ext fun i ↦ ?_)
+    rw [h_l₀, ← ha, ← h_sum, split_sum_embDomain_sigmaMk a (Finset.mem_univ i)]
+  rw [coeff_prod, Finset.sum_eq_single_of_mem l₀ h_mem h_other]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [h_l₀, coeff_embDomain_rename]
 
 end CommSemiring
 
