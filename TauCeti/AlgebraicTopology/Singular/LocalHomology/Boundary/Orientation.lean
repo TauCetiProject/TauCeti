@@ -86,6 +86,7 @@ def boundary : HomologicalOrientation ↥(range ι)ᶜ E m :=
 
 /-- The local orientation of the boundary orientation at `a` is the image of the boundary
 `∂[X, ∂X]` of the relative fundamental class in the local homology of `∂X` at `a`. -/
+@[simp]
 theorem coe_boundary_apply (a : ↥(range ι)ᶜ) :
     (o.boundary hn hι hιf hf hnm (E := E) a).val =
       singularHomologyToLocalHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) a m

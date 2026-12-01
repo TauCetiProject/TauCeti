@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FaceGluing
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Orientation
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 
 /-!
@@ -155,14 +154,10 @@ private theorem singularHomologyKunnethPair_localHomologyRestriction_uliftInt_fu
             ({r.2}ᶜ : Set (TopCat.of N₂)) (p + q)).hom
           ((TopPair.uliftIntSingularHomologyIso _ p).hom (o₁ r.1).val ⊗ₜ
             (TopPair.uliftIntSingularHomologyIso _ q).hom (o₂ r.2).val)) := by
-  have h₁ : (⟨ι₁, hι₁.continuous⟩ : C(N₁, X₁)) ⁻¹' {ι₁ r.1} ⊆ {r.1} := by
-    rw [ContinuousMap.coe_mk, ← image_singleton, hι₁.injective.preimage_image]
-  have h₂ : (⟨ι₂, hι₂.continuous⟩ : C(N₂, X₂)) ⁻¹' {ι₂ r.2} ⊆ {r.2} := by
-    rw [ContinuousMap.coe_mk, ← image_singleton, hι₂.injective.preimage_image]
   rw [o₁.localHomologyRestriction_uliftInt_fundamentalClassRel hp hι₁
-      (range_eq_compl_range_subtypeVal ι₁) hcol₁ r.1 h₁,
+      (range_eq_compl_range_subtypeVal ι₁) hcol₁ r.1,
     o₂.localHomologyRestriction_uliftInt_fundamentalClassRel hq hι₂
-      (range_eq_compl_range_subtypeVal ι₂) hcol₂ r.2 h₂]
+      (range_eq_compl_range_subtypeVal ι₂) hcol₂ r.2]
   -- The Künneth map is natural in the maps `ι₁` and `ι₂` of local pairs.
   have hK := GradedObject.Monoidal.ιTensorObj
       (fun p ↦ (ofSubset ({r.1}ᶜ : Set (TopCat.of N₁))).singularHomology (ModuleCat.of ℤ ℤ) p)

@@ -404,12 +404,14 @@ theorem fundamentalClassRel_neg :
 /-- **The relative fundamental class at an interior point, with coefficients `ℤ`.** Read with
 coefficients `ℤ`, the relative fundamental class `[X, ∂X]` restricts in the local homology at an
 interior point `ι x` to the image under `ι` of the local orientation of `o` at `x`. -/
-theorem localHomologyRestriction_uliftInt_fundamentalClassRel (x : M)
-    (h : (⟨ι, hι.continuous⟩ : C(M, X)) ⁻¹' {ι x} ⊆ {x}) :
+theorem localHomologyRestriction_uliftInt_fundamentalClassRel (x : M) :
     localHomologyRestriction (ModuleCat.of ℤ ℤ) (singleton_subset_iff.2 (mem_range_self x)) n
         ((TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf)) =
-      localHomologyMap (ModuleCat.of ℤ ℤ) ⟨ι, hι.continuous⟩ h n
+      localHomologyMap (ModuleCat.of ℤ ℤ) ⟨ι, hι.continuous⟩
+        (by rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]) n
         ((TopPair.uliftIntSingularHomologyIso _ n).hom (o x).val) := by
+  have h : (⟨ι, hι.continuous⟩ : C(M, X)) ⁻¹' {ι x} ⊆ {x} := by
+    rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]
   -- Change coefficients on both sides, and compare the classes with coefficients `ULift ℤ`.
   have e := congr(($(TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
     (TopPair.ofSubsetMap (𝟙 (TopCat.of X))
