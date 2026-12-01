@@ -35,8 +35,10 @@ Write `C = A† B = U |C|` with `U` unitary (the unitary polar decomposition) an
 singular vectors of `C` the quadratic form of `|C|` is at least `σⱼ(C) ‖x‖²`, so `M` stretches
 that `(j + 1)`-dimensional subspace by at least `2 √σⱼ(C)`, and Courant–Fischer gives
 `4 σⱼ(C) ≤ σⱼ(M)²`. On the other side `‖M† y‖² ≤ 2 (‖A† y‖² + ‖B† y‖²)`, that is,
-`M M† ≤ 2 (A A† + B B†)` in the Loewner order, and the monotonicity of sorted eigenvalues gives
-`σⱼ(M)² ≤ 2 σⱼ(A A† + B B†)`. This avoids the `2 × 2` block matrices of the textbook proof.
+`M M† ≤ 2 (A A† + B B†)` in the Loewner order (as `(A U)(A U)† = A A†`), and the
+monotonicity of sorted eigenvalues gives `σⱼ(M)² ≤ 2 σⱼ(A A† + B B†)`; this step holds for any
+sum of two maps (`LinearMap.sq_singularValues_add_le`). This avoids the `2 × 2` block matrices
+of the textbook proof.
 
 ## References
 
@@ -90,39 +92,35 @@ private theorem four_mul_singularValues_adjoint_comp_le_sq (A B : E →ₗ[𝕜]
   rw [hx] at this
   nlinarith [pow_le_pow_left₀ (norm_nonneg _) hMx 2]
 
-/-- For a unitary `U`, `(A U + B)(A U + B)† ≤ 2 (A A† + B B†)` in the Loewner order, so
-`σⱼ(A U + B)² ≤ 2 σⱼ(A A† + B B†)`. -/
-private theorem sq_singularValues_comp_add_le (A B : E →ₗ[𝕜] F) (U : E ≃ₗᵢ[𝕜] E) (j : ℕ) :
-    (A ∘ₗ (U : E →ₗ[𝕜] E) + B).singularValues j ^ 2 ≤
-      2 * (A ∘ₗ adjoint A + B ∘ₗ adjoint B).singularValues j := by
-  set M := A ∘ₗ (U : E →ₗ[𝕜] E) + B
+/-- `(A + B)(A + B)† ≤ 2 (A A† + B B†)` in the Loewner order, so the singular values of a sum
+satisfy `σⱼ(A + B)² ≤ 2 σⱼ(A A† + B B†)` for every `j`. -/
+theorem sq_singularValues_add_le (A B : E →ₗ[𝕜] F) (j : ℕ) :
+    (A + B).singularValues j ^ 2 ≤ 2 * (A ∘ₗ adjoint A + B ∘ₗ adjoint B).singularValues j := by
   set P := A ∘ₗ adjoint A + B ∘ₗ adjoint B
   have hP : P.IsPositive := A.isPositive_self_comp_adjoint.add B.isPositive_self_comp_adjoint
   have h2P : (P + P).IsPositive := hP.add hP
   have hσ := P.singularValues_nonneg j
   rcases lt_or_ge j (finrank 𝕜 F) with hj | hj
   swap
-  · rw [M.singularValues_of_finrank_le_right hj]
+  · rw [(A + B).singularValues_of_finrank_le_right hj]
     linarith
   set k : Fin (finrank 𝕜 F) := ⟨j, hj⟩
-  -- the quadratic form of `M M†` is dominated by that of `2 P = P + P`
+  -- the quadratic form of `(A + B)(A + B)†` is dominated by that of `2 P = P + P`
   have hle (x : F) :
-      RCLike.re ⟪(M ∘ₗ adjoint M) x, x⟫_𝕜 ≤ RCLike.re ⟪(P + P) x, x⟫_𝕜 := by
-    have hMM : RCLike.re ⟪(M ∘ₗ adjoint M) x, x⟫_𝕜 = ‖adjoint M x‖ ^ 2 := by
+      RCLike.re ⟪((A + B) ∘ₗ adjoint (A + B)) x, x⟫_𝕜 ≤ RCLike.re ⟪(P + P) x, x⟫_𝕜 := by
+    have hMM : RCLike.re ⟪((A + B) ∘ₗ adjoint (A + B)) x, x⟫_𝕜 = ‖adjoint (A + B) x‖ ^ 2 := by
       rw [comp_apply, ← adjoint_inner_right, inner_self_eq_norm_sq]
     have hPP : RCLike.re ⟪P x, x⟫_𝕜 = ‖adjoint A x‖ ^ 2 + ‖adjoint B x‖ ^ 2 := by
       simp only [P, LinearMap.add_apply, comp_apply]
       rw [inner_add_left, map_add, ← adjoint_inner_right A, ← adjoint_inner_right B,
         inner_self_eq_norm_sq, inner_self_eq_norm_sq]
-    have hMx : adjoint M x = U.symm (adjoint A x) + adjoint B x := by
-      simp [M, adjoint_comp, U.adjoint_coe_eq_symm]
-    rw [hMM, LinearMap.add_apply, inner_add_left, RCLike.re.map_add, hPP, hMx,
-      ← U.symm.norm_map (adjoint A x)]
-    nlinarith [norm_add_sq (𝕜 := 𝕜) (U.symm (adjoint A x)) (adjoint B x),
-      norm_sub_sq (𝕜 := 𝕜) (U.symm (adjoint A x)) (adjoint B x),
-      sq_nonneg ‖U.symm (adjoint A x) - adjoint B x‖]
-  have h := M.isSymmetric_self_comp_adjoint.eigenvalue_mono h2P.isSymmetric rfl hle k
-  rwa [← M.sq_singularValues_eq_eigenvalues_self_comp_adjoint rfl hj,
+    rw [hMM, LinearMap.add_apply, inner_add_left, RCLike.re.map_add, hPP, map_add,
+      LinearMap.add_apply]
+    nlinarith [norm_add_sq (𝕜 := 𝕜) (adjoint A x) (adjoint B x),
+      norm_sub_sq (𝕜 := 𝕜) (adjoint A x) (adjoint B x),
+      sq_nonneg ‖adjoint A x - adjoint B x‖]
+  have h := (A + B).isSymmetric_self_comp_adjoint.eigenvalue_mono h2P.isSymmetric rfl hle k
+  rwa [← (A + B).sq_singularValues_eq_eigenvalues_self_comp_adjoint rfl hj,
     h2P.eigenvalues_eq_singularValues rfl k, ← two_smul 𝕜 P, singularValues_smul,
     Finsupp.smul_apply, smul_eq_mul, RCLike.norm_two] at h
 
@@ -132,8 +130,12 @@ theorem two_mul_singularValues_adjoint_comp_le (A B : E →ₗ[𝕜] F) (j : ℕ
     2 * (adjoint A ∘ₗ B).singularValues j ≤
       (A ∘ₗ adjoint A + B ∘ₗ adjoint B).singularValues j := by
   obtain ⟨U, hU⟩ := (adjoint A ∘ₗ B).exists_linearIsometryEquiv_comp_operatorAbs_eq rfl
-  linarith [four_mul_singularValues_adjoint_comp_le_sq A B hU j,
-    sq_singularValues_comp_add_le A B U j]
+  have hAU : (A ∘ₗ (U : E →ₗ[𝕜] E)) ∘ₗ adjoint (A ∘ₗ (U : E →ₗ[𝕜] E)) = A ∘ₗ adjoint A := by
+    ext x
+    simp [adjoint_comp, U.adjoint_coe_eq_symm]
+  have h := sq_singularValues_add_le (A ∘ₗ (U : E →ₗ[𝕜] E)) B j
+  rw [hAU] at h
+  linarith [four_mul_singularValues_adjoint_comp_le_sq A B hU j]
 
 end LinearMap
 
