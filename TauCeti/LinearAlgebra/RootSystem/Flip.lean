@@ -369,8 +369,8 @@ theorem forwardCoweightHom_injective (P : RootPairing ι R M N) :
 /-- The forward coweight action of a root reflection is the corresponding coreflection. -/
 theorem forwardCoweightHom_reflection (P : RootPairing ι R M N) (i : ι) :
     forwardCoweightHom P (reflection P i) = P.coreflection i := by
-  change (autFlip P (reflection P i)).weightEquiv = P.coreflection i
-  rw [autFlip_reflection, reflection_weightEquiv, coreflection_eq_flip_reflection]
+  rw [forwardCoweightHom_apply, reflection_coweightEquiv]
+  exact LinearEquiv.ext fun x ↦ by rw [LinearEquiv.symm_apply_eq, coreflection_same]
 
 end Equiv
 

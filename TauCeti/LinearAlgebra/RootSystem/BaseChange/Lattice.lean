@@ -554,8 +554,9 @@ theorem coe_extendAutHom_apply (u : hXY.restrict.Aut) : (hXY.extendAutHom hX hY 
     hXY.extendAutHom hX hY (hXY.restrictAutHom g) = g := by
   refine Subtype.ext <| Equiv.weightHom_injective P <| LinearEquiv.toLinearMap_injective <|
     hX.algHom_ext _ _ fun x ↦ ?_
-  change (hXY.extendAutHom hX hY (hXY.restrictAutHom g) : P.Aut) • (x : M) = (g : P.Aut) • (x : M)
-  simp
+  -- `Equiv.weightHom P a m` is `a • m` by definition of `DistribMulAction P.Aut M`.
+  have hsmul (a : P.Aut) : (Equiv.weightHom P a : M →ₗ[S] M) (X₀.subtype x) = a • (x : M) := rfl
+  simp only [hsmul, extendAutHom_smul_coe, coe_restrictAutHom_smul]
 
 include hX hY in
 /-- **Scalar extension and lattice restriction give an isomorphism
@@ -792,16 +793,16 @@ noncomputable def autMulEquivLatticeAutBaseChange :
   have : Free R X := .of_isPerfPair D.toLinearMap
   refine Equiv.weightHom_injective (D.baseChange S) <| LinearEquiv.toLinearMap_injective <|
     (TensorProduct.isBaseChange R X S).algHom_ext _ _ fun x ↦ ?_
-  change (D.autMulEquivLatticeAutBaseChange S g : (D.baseChange S).Aut) • ((1 : S) ⊗ₜ[R] x) =
-    D.autBaseChangeHom S g • ((1 : S) ⊗ₜ[R] x)
-  conv_lhs => rw [← D.coe_unitTmulRootPairingEquiv_weightMap S x]
-  change (D.autMulEquivLatticeAutBaseChange S g : (D.baseChange S).Aut) •
-      ((D.unitTmulRootPairingEquiv S).weightEquiv x : S ⊗[R] X) =
-    D.autBaseChangeHom S g • ((1 : S) ⊗ₜ[R] x)
-  rw [autMulEquivLatticeAutBaseChange, MulEquiv.trans_apply,
+  -- `Equiv.weightHom (D.baseChange S) a m` is `a • m` by definition of `DistribMulAction`.
+  have hsmul (a : (D.baseChange S).Aut) (m : S ⊗[R] X) :
+      (Equiv.weightHom (D.baseChange S) a : (S ⊗[R] X) →ₗ[S] (S ⊗[R] X)) m = a • m := rfl
+  have hcoe (m : X) :
+      ((D.unitTmulRootPairingEquiv S).weightEquiv m : S ⊗[R] X) = (1 : S) ⊗ₜ[R] m := by
+    rw [Equiv.weightEquiv_apply, coe_unitTmulRootPairingEquiv_weightMap]
+  simp only [TensorProduct.mk_apply, hsmul, D.autBaseChangeHom_smul_tmul S]
+  rw [← hcoe x, autMulEquivLatticeAutBaseChange, MulEquiv.trans_apply,
     IsDualLatticePair.autMulEquiv_apply, IsDualLatticePair.extendAutHom_smul_coe,
-    (D.unitTmulRootPairingEquiv S).autCongr_smul, D.autBaseChangeHom_smul_tmul S]
-  simp
+    (D.unitTmulRootPairingEquiv S).autCongr_smul, hcoe (g • x)]
 
 /-- Restriction to the unit-tensor lattices and pullback along `unitTmulRootPairingEquiv` is the
 inverse of `autMulEquivLatticeAutBaseChange`. -/

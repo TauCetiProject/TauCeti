@@ -9,12 +9,17 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import Mathlib.LinearAlgebra.RootSystem.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.LinearAlgebra.RootSystem.CentralAut
 
 /-!
 # Root-free root pairings
 
 When the root index type `ι` is empty, a root pairing `P : RootPairing ι R M N` carries only the
-perfect pairing between `M` and `N`, as in the root data of algebraic tori.
+perfect pairing between `M` and `N`, as in the root data of algebraic tori. In particular, every
+automorphism is based, so `b.basedAut` can be infinite even for a finite reduced crystallographic
+integral root datum.
 
 ## Main definitions
 
@@ -28,6 +33,9 @@ perfect pairing between `M` and `N`, as in the root data of algebraic tori.
   root-free pairing has trivial Weyl group and unique base `Base.ofIsEmpty`.
 * `RootPairing.instIsReducedOfIsEmpty`, `RootPairing.instIsValuedInOfIsEmpty`, and
   `RootPairing.instIsBalancedOfIsEmpty`: vacuous instances for `[IsEmpty ι]`.
+* `RootPairing.Base.basedAut_eq_top_of_isEmpty` and `TauCeti.infinite_basedAut_empty_fin_two`:
+  every automorphism of a root-free pairing is based, and `basedAut` can be infinite for an
+  integral root datum.
 
 ## References
 
@@ -100,4 +108,28 @@ instance instIsBalancedOfIsEmpty : P.IsBalanced where
 
 end IsEmpty
 
+/-- **Every automorphism of a root-free pairing is based.** -/
+@[simp] theorem Base.basedAut_eq_top_of_isEmpty {P : RootPairing ι R M N} [IsEmpty ι]
+    (b : P.Base) : b.basedAut = ⊤ :=
+  eq_top_iff.mpr fun g _ ↦ b.ker_indexHom_le_basedAut (Subsingleton.elim (Equiv.indexHom P g) 1)
+
 end RootPairing
+
+namespace TauCeti
+
+/-- **The based automorphism group of a finite reduced crystallographic integral root datum can
+be infinite**: on the rank-2 root-free datum `RootPairing.empty ℤ (Fin 2 → ℤ)`, the based
+automorphism group is infinite. -/
+theorem infinite_basedAut_empty_fin_two :
+    Infinite (RootPairing.Base.ofIsEmpty (RootPairing.empty ℤ (Fin 2 → ℤ))).basedAut := by
+  -- The unipotent shears `(x₀, x₁) ↦ (x₀ + n x₁, x₁)` form an infinite family of automorphisms.
+  let P₀ := RootPairing.empty ℤ (Fin 2 → ℤ)
+  let shear (n : ℤ) : (Fin 2 → ℤ) ≃ₗ[ℤ] (Fin 2 → ℤ) := LinearEquiv.transvection
+    (f := LinearMap.proj (1 : Fin 2)) (v := Pi.single (0 : Fin 2) n) (by simp)
+  refine Infinite.of_injective (fun n : ℤ ↦ (⟨P₀.autMulEquivOfIsEmpty.symm (shear n), by simp⟩ :
+    (RootPairing.Base.ofIsEmpty P₀).basedAut)) fun m n hmn ↦ ?_
+  simpa [shear, LinearEquiv.transvection.apply, LinearMap.transvection.apply] using
+    congrArg (fun e : (Fin 2 → ℤ) ≃ₗ[ℤ] (Fin 2 → ℤ) ↦ e (Pi.single 1 1) 0) <|
+      P₀.autMulEquivOfIsEmpty.symm.injective (congrArg Subtype.val hmn)
+
+end TauCeti

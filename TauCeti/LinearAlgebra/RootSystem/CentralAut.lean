@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -12,8 +13,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 Without a spanning assumption, `RootPairing.Equiv.indexHom P : P.Aut →* Equiv.Perm ι` can have a
 nontrivial kernel. This file characterizes `(Equiv.indexHom P).ker` as the group of linear
-automorphisms of `M` fixing every root and preserving every coroot functional, and identifies
-`P.Aut ≃* (M ≃ₗ[R] M)` when `ι` is empty.
+automorphisms of `M` fixing every root and preserving every coroot functional, shows that every
+base stabilizer contains `(Equiv.indexHom P).ker`, and identifies `P.Aut ≃* (M ≃ₗ[R] M)` when `ι`
+is empty.
 
 ## Main definitions
 
@@ -25,6 +27,8 @@ automorphisms of `M` fixing every root and preserving every coroot functional, a
 
 * `RootPairing.mem_ker_indexHom_iff`, `RootPairing.coroot'_smul_of_mem_ker_indexHom`, and
   `RootPairing.map_weightHom_ker_indexHom`: characterizations of `(Equiv.indexHom P).ker`.
+* `RootPairing.Base.ker_indexHom_le_basedAut` and `RootPairing.Equiv.ofFixRootCoroot_mem_basedAut`:
+  every base stabilizer contains `(Equiv.indexHom P).ker`.
 
 ## References
 
@@ -127,5 +131,18 @@ noncomputable def autMulEquivOfIsEmpty [IsEmpty ι] : P.Aut ≃* (M ≃ₗ[R] M)
 /-- The inverse of `autMulEquivOfIsEmpty` lifts `e : M ≃ₗ[R] M` via `Equiv.ofFixRootCoroot`. -/
 @[simp] theorem autMulEquivOfIsEmpty_symm_apply [IsEmpty ι] (e : M ≃ₗ[R] M) :
     P.autMulEquivOfIsEmpty.symm e = Equiv.ofFixRootCoroot P e isEmptyElim isEmptyElim := (rfl)
+
+/-- **Every base stabilizer contains the kernel `(Equiv.indexHom P).ker` of automorphisms fixing
+every root.** -/
+theorem Base.ker_indexHom_le_basedAut {P : RootPairing ι R M N} (b : P.Base) :
+    (Equiv.indexHom P).ker ≤ b.basedAut := fun g hg ↦ by
+  rw [MonoidHom.mem_ker, Equiv.indexHom_apply] at hg; simp [Base.mem_basedAut_iff, hg]
+
+/-- Every compatible root-fixing automorphism `Equiv.ofFixRootCoroot` belongs to `b.basedAut`. -/
+theorem Equiv.ofFixRootCoroot_mem_basedAut (b : P.Base)
+    (e : M ≃ₗ[R] M) (hroot : ∀ i, e (P.root i) = P.root i)
+    (hcoroot : ∀ i x, P.coroot' i (e x) = P.coroot' i x) :
+    Equiv.ofFixRootCoroot P e hroot hcoroot ∈ b.basedAut :=
+  b.ker_indexHom_le_basedAut (Equiv.ofFixRootCoroot_mem_ker_indexHom P e hroot hcoroot)
 
 end RootPairing

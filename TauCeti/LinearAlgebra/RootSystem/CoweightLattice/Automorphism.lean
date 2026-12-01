@@ -115,8 +115,12 @@ weights. It carries the root functional `αᵢ` to `α_{g i}` (`RootPairing.Equi
 and the coroot `αᵢ^∨` to `α_{g i}^∨` (`RootPairing.Equiv.coweightEquiv_symm_coroot`). -/
 noncomputable def coweightAffineHom : P.Aut →* (N ≃ᵃ[R] N) where
   toFun g := (Equiv.forwardCoweightHom P g).toAffineEquiv
-  map_one' := by rw [map_one]; rfl
-  map_mul' g h := by rw [map_mul]; rfl
+  map_one' := AffineEquiv.ext fun x ↦ by
+    simp only [LinearEquiv.coe_toAffineEquiv, map_one, AffineEquiv.coe_one, FunLike.coe_one_eq_id,
+      id_eq]
+  map_mul' g h := AffineEquiv.ext fun x ↦ by
+    simp only [LinearEquiv.coe_toAffineEquiv, map_mul, AffineEquiv.coe_mul, mul_apply_eq_comp,
+      Function.comp_apply]
 
 /-- An automorphism `g` acts on the coweight space by `g.coweightEquiv.symm`. -/
 @[simp]
@@ -150,18 +154,15 @@ noncomputable def coweightQuotientHom : P.Aut →*
       ((g.coweightEquiv.symm.toLinearMap.restrictScalars ℤ).restrict
         fun _ hx ↦ g.coweightEquiv_symm_apply_mem_coweightLattice hx)
       fun _ hx ↦ g.coweightEquiv_symm_apply_mem_corootSpan hx
-    -- Both laws hold pointwise on representatives, by those of `RootPairing.coweightAffineHom`.
+    -- Both laws hold pointwise on representatives, by those of `Equiv.forwardCoweightHom P`.
     map_one' := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦
       congrArg Submodule.Quotient.mk <| Subtype.ext <| by
-        have h1 := congr($(map_one P.coweightAffineHom) x.val)
-        simp only [coweightAffineHom_apply, AffineEquiv.coe_one, id_eq] at h1
-        exact h1
+        simp only [LinearMap.restrict_apply, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+          ← Equiv.forwardCoweightHom_apply, map_one, FunLike.coe_one_eq_id, id_eq]
     map_mul' g h := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦
       congrArg Submodule.Quotient.mk <| Subtype.ext <| by
-        have hm := congr($(map_mul P.coweightAffineHom g h) x.val)
-        simp only [coweightAffineHom_apply, AffineEquiv.coe_mul, Function.comp_apply] at hm
-        exact hm
-          }
+        simp only [LinearMap.restrict_apply, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+          ← Equiv.forwardCoweightHom_apply, map_mul, mul_apply_eq_comp] }
 
 /-- An automorphism `g` acts on `P∨ / (P∨ ∩ Q∨)` by sending the class of `λ` to the class of
 `g λ`. -/

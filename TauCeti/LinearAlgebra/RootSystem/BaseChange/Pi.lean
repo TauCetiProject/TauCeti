@@ -239,17 +239,24 @@ noncomputable def rootPairingBaseChangeEquiv :
     (rootPairingBaseChangeEquiv S P hP).weightEquiv = TensorProduct.piScalarRight R S S κ :=
   LinearEquiv.toLinearMap_injective rfl
 
+/-- The contravariant coweight map of `rootPairingBaseChangeEquiv` sends `Pi.algebraMap κ R S y`
+to `1 ⊗ₜ[R] y`. -/
+@[simp] theorem rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap (y : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).coweightMap (Pi.algebraMap κ R S y) = 1 ⊗ₜ[R] y := by
+  classical
+  exact TensorProduct.piScalarRight_symm_algebraMap_comp (R := R) (S := S) y
+
 /-- The forward coweight equivalence of `rootPairingBaseChangeEquiv` is
 `TensorProduct.piScalarRight`. -/
 @[simp] theorem rootPairingBaseChangeEquiv_coweightEquiv_symm [DecidableEq κ] :
     (rootPairingBaseChangeEquiv S P hP).coweightEquiv.symm =
       TensorProduct.piScalarRight R S S κ := by
-  have h : (rootPairingBaseChangeEquiv S P hP).coweightEquiv =
-      (TensorProduct.piScalarRight R S S κ).symm := by
-    refine LinearEquiv.toLinearMap_injective ?_
-    change ((letI := Classical.decEq κ; TensorProduct.piScalarRight R S S κ)).symm.toLinearMap = _
-    congr!
-  rw [h, LinearEquiv.symm_symm]
+  refine LinearEquiv.toLinearMap_injective <| TensorProduct.AlgebraTensorModule.ext fun s y ↦ ?_
+  have hy : ⇑(algebraMap R S) ∘ y = Pi.algebraMap κ R S y := by ext; simp
+  simp only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_eq, RootPairing.Equiv.coweightEquiv_apply,
+    TensorProduct.piScalarRight_tmul_eq_smul, hy, map_smul,
+    rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap, TensorProduct.smul_tmul', smul_eq_mul,
+    mul_one]
 
 /-- `rootPairingBaseChangeEquiv` acts as the identity on root indices. -/
 @[simp] theorem rootPairingBaseChangeEquiv_indexEquiv :
@@ -274,16 +281,8 @@ theorem rootPairingBaseChangeEquiv_weightEquiv_one_tmul (x : κ → R) :
 @[simp] theorem rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul (y : κ → R) :
     (rootPairingBaseChangeEquiv S P hP).coweightEquiv.symm (1 ⊗ₜ[R] y) =
       Pi.algebraMap κ R S y := by
-  classical
-  rw [rootPairingBaseChangeEquiv_coweightEquiv_symm]
-  exact TensorProduct.piScalarRight_one_tmul R S κ y
-
-/-- The contravariant coweight map of `rootPairingBaseChangeEquiv` sends `Pi.algebraMap κ R S y`
-to `1 ⊗ₜ[R] y`. -/
-@[simp] theorem rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap (y : κ → R) :
-    (rootPairingBaseChangeEquiv S P hP).coweightMap (Pi.algebraMap κ R S y) = 1 ⊗ₜ[R] y := by
-  classical
-  exact TensorProduct.piScalarRight_symm_algebraMap_comp (R := R) (S := S) y
+  rw [LinearEquiv.symm_apply_eq, RootPairing.Equiv.coweightEquiv_apply,
+    rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap]
 
 end Equiv
 
