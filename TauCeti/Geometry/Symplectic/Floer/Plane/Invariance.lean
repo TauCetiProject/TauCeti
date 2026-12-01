@@ -194,7 +194,8 @@ theorem index_floerConformalSobolevOperator_eq_of_pssPlane_almostComplex (ω : S
   -- so does every `J_μ`.
   have hend (μ : ℝ) (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
       pathAlmostComplex h₀ hJt hJ't (μ, z) = J z :=
-    funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun ((hJr z hz).trans (hJr' z hz).symm) y)
+    pathAlmostComplex_eq_of_eqOn h₀ (S := {z | r < ‖Complex.equivRealProdCLM.symm z‖})
+      (fun z hz ↦ (hJr z hz).trans (hJr' z hz).symm) μ hz
   have hJμ (μ : ℝ) (z : ℝ × ℝ) : ContDiffAt ℝ 3 (fun q : (ℝ × ℝ) × V ↦
       (pathAlmostComplex h₀ hJt hJ't (μ, q.1) q.2).toLinearMap.toContinuousLinearMap) (z, u z) :=
     -- The structure at a fixed `μ` is the path composed with the slice `(z, y) ↦ ((μ, z), y)`;
