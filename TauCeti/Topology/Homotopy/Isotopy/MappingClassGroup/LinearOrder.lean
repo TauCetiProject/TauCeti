@@ -99,11 +99,11 @@ section ConditionallyCompleteLinearOrder
 variable {Y : Type*} [TopologicalSpace Y] [ConditionallyCompleteLinearOrder Y] [DenselyOrdered Y]
   [OrderTopology Y]
 
-/-- **Two ambient mapping classes.** If every strictly increasing homeomorphism of a nontrivial
-densely and completely ordered space is ambient isotopic to the identity, and some homeomorphism
-`g` is strictly decreasing, then there are two ambient mapping classes: those of the identity and
-of `g`. Every homeomorphism is strictly increasing or strictly decreasing, and the strictly
-increasing ones are exactly those ambient isotopic to the identity. -/
+/-- **Two ambient mapping classes.** If every strictly increasing homeomorphism of a nontrivial,
+densely and conditionally completely ordered space is ambient isotopic to the identity, and some
+homeomorphism `g` is strictly decreasing, then there are two ambient mapping classes: those of the
+identity and of `g`. Every homeomorphism is strictly increasing or strictly decreasing, and the
+strictly increasing ones are exactly those ambient isotopic to the identity. -/
 theorem natCard_ambientMappingClassGroup_eq_two [Nontrivial Y]
     (hmono : ∀ f : Y ≃ₜ Y, StrictMono f → f ∈ ambientIsotopicToIdSubgroup Y)
     {g : Y ≃ₜ Y} (hg : StrictAnti g) : Nat.card (AmbientMappingClassGroup Y) = 2 := by
@@ -168,8 +168,8 @@ end Real
 section UnitInterval
 
 /-- **The flip of the unit interval is not ambient isotopic to the identity**: an ambient isotopy
-preserves the order. Since the unit interval is simply connected, this shows that the outer
-action of the ambient mapping classes on the fundamental group need not be injective. -/
+preserves the order. So the flip represents a nontrivial ambient mapping class of the
+contractible space `I`. -/
 theorem symmHomeomorph_notMem_ambientIsotopicToIdSubgroup :
     symmHomeomorph ∉ ambientIsotopicToIdSubgroup I :=
   notMem_ambientIsotopicToIdSubgroup_of_strictAnti fun _ _ h ↦ symm_lt_symm.2 h
