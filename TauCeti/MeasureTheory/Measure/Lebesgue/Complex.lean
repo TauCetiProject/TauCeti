@@ -19,7 +19,6 @@ import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Complex.Isometry
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Planar area of coordinate lines, graphs and rectangles
@@ -52,8 +51,7 @@ integrals over the plane (`Complex.setIntegral_preimage_equivRealProdCLM_symm`).
 nonnegative function over the disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
 (`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`).
 Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
-(`Complex.integral_comp_mul_left_of_norm_eq_one`); multiplication by any complex number `c`
-multiplies planar measure by `‖c‖ ^ 2` (`Complex.integral_comp_mul_left`).
+(`Complex.integral_comp_mul_left_of_norm_eq_one`).
 Reflection across the imaginary axis transports integrability and integrals along preimages
 (`Complex.integrableOn_comp_negConj_preimage`, `Complex.setIntegral_preimage_negConj`).
 -/
@@ -265,28 +263,6 @@ theorem integral_comp_mul_left_of_norm_eq_one {E : Type*} [NormedAddCommGroup E]
     ∫ z, g (c * z) = ∫ z, g z := by
   set a : Circle := ⟨c, by simpa [Submonoid.unitSphere] using hc⟩
   simpa only [rotation_apply] using MeasureTheory.integral_comp (rotation a) g
-
-/-- Multiplication by a complex number `c` multiplies Lebesgue measure on `ℂ` by `‖c‖ ^ 2`, the
-determinant of `z ↦ c z` as a real-linear map: `∫ g (c z) dz = (‖c‖ ^ 2)⁻¹ ∫ g z dz`. For `c = 0`
-both sides vanish, as `ℂ` has infinite measure. This is the complex counterpart of
-`MeasureTheory.Measure.integral_comp_mul_left`. -/
-theorem integral_comp_mul_left {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g : ℂ → E)
-    (c : ℂ) : ∫ z, g (c * z) = (‖c‖ ^ 2)⁻¹ • ∫ z, g z := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp only [zero_mul, norm_zero, zero_pow two_ne_zero, inv_zero, zero_smul]
-    rcases eq_or_ne (g 0) 0 with h | h
-    · simp [h]
-    -- a nonzero constant is not integrable for the infinite measure of `ℂ`
-    exact integral_undef fun hg ↦ (integrable_const_iff.1 hg).elim h fun _ ↦
-      (measure_lt_top (volume : Measure ℂ) univ).ne (by simp)
-  have hr : ‖c‖ ≠ 0 := norm_ne_zero_iff.2 hc
-  set u : ℂ := c / ‖c‖
-  have hu : ‖u‖ = 1 := by simp [u, hr]
-  have hcz (z : ℂ) : c * z = u * (‖c‖ • z) := by
-    rw [real_smul, ← mul_assoc, div_mul_cancel₀ c (ofReal_ne_zero.2 hr)]
-  simp only [hcz]
-  rw [Measure.integral_comp_smul volume (fun z ↦ g (u * z)),
-    integral_comp_mul_left_of_norm_eq_one hu, finrank_real_complex, abs_inv, abs_pow, abs_norm]
 
 end Complex
 

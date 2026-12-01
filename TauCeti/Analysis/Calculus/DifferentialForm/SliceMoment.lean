@@ -20,7 +20,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm
 import Mathlib.Analysis.Calculus.FDeriv.ContinuousAlternatingMap
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -422,10 +422,13 @@ theorem sliceMoment_normalFramePullback (T : E × ℂ → (E × ℂ) [⋀^Fin 2]
       ‖f z‖ ^ 2 • (T (z, f z * w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * (f z * w))) := by
     rw [normalFramePullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, hframe,
       apply_vecCons_mk_zero_mul_I, inv_mul_cancel_left₀ hfz, mul_smul]
+  have hcov := integral_comp_smul_eq_inv_distribHaarChar_smul volume
+    (fun w ↦ T (z, w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * w)) (Units.mk0 (f z) hfz)
+  simp only [Units.smul_mk0, smul_eq_mul, distribHaarChar_complex_eq,
+    Complex.finrank_real_complex, Units.val_mk0, NNReal.coe_pow, coe_nnNorm] at hcov
   simp only [sliceMoment_def, hpt]
-  rw [integral_smul, Complex.integral_comp_mul_left
-      (fun w ↦ T (z, w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * w)),
-    smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hfz)), one_smul]
+  rw [integral_smul, hcov, smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hfz)),
+    one_smul]
 
 /-- **Moments in a new normal frame.** In the normal frame `W' = g W`, with `g` real
 differentiable at `z` and `g z ≠ 0`, the moment `M_k = ∫ Wᵏ dμ_z` of a two-form over `z` becomes
