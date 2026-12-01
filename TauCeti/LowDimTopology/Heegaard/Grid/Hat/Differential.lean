@@ -556,6 +556,14 @@ theorem hatDifferential_comp_domLCongr :
   simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply,
     hatCoefficient_gridStateEquivGenerator]
 
+/-- The hat differential of the Heegaard diagram of a grid diagram, applied to the chain of grid
+states `c`, is the fully blocked grid differential of `c`, read as a chain of generators. -/
+theorem hatDifferential_domLCongr (c : GridChain (ZMod 2) n) :
+    G.heegaardRegionSystem.hatDifferential 1
+        (Finsupp.domLCongr (R := ZMod 2) G.gridStateEquivGenerator c) =
+      Finsupp.domLCongr (R := ZMod 2) G.gridStateEquivGenerator (G.fullyBlockedDifferential c) :=
+  LinearMap.congr_fun G.hatDifferential_comp_domLCongr c
+
 /-- **The hat differential of a grid diagram squares to zero.** For the Heegaard diagram of a grid
 diagram, with Euler characteristic `1` on every square, this follows from the fully blocked grid
 complex (`TauCeti.GridDiagram.fullyBlockedDifferential_comp_self_eq_zero`). -/
