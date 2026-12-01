@@ -304,10 +304,10 @@ theorem regradeExactPairing_evaluation :
           (restrictionSingleIso (embeddingUpIntDownIntSub (-n + n)) (𝟙_ (ModuleCat.{u} R)) 0 0
             (by simp)).hom := by
   rw [regradeExactPairing, TauCeti.exactPairingCongrRight_evaluation,
-    TauCeti.exactPairing_evaluation_eq_linearHomComplexEvaluation, Preadditive.smul_iso_hom,
-    Iso.symm_hom, Units.smul_def, zsmul_whiskerRight, Preadditive.zsmul_comp, ← Units.smul_def,
-    regradeLinearDualIso_inv_whiskerRight_comp_linearHomComplexEvaluation, smul_smul,
-    Int.units_mul_self, one_smul]
+    TauCeti.exactPairing_evaluation_eq_linearHomComplexEvaluation]
+  simp only [Preadditive.smul_iso_hom, Iso.symm_hom, Units.smul_def, zsmul_whiskerRight,
+    Preadditive.zsmul_comp, regradeLinearDualIso_inv_whiskerRight_comp_linearHomComplexEvaluation,
+    smul_smul, ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
 
 /-- The coevaluation of the regraded exact pairing is the regrading of the coevaluation of `K`. -/
 @[simp]
@@ -319,10 +319,11 @@ theorem regradeExactPairing_coevaluation :
         restrictionMap (linearDualCoevaluation K) (embeddingUpIntDownIntSub (n + -n)) ≫
           (regradeTensorIso n (-n) K (linearDual K)).inv := by
   rw [regradeExactPairing, TauCeti.exactPairingCongrRight_coevaluation,
-    TauCeti.exactPairing_coevaluation_eq_linearHomComplexCoevaluation, Preadditive.smul_iso_inv,
-    Iso.symm_inv, reassoc_of% restrictionMap_linearDualCoevaluation K n, ← regradeTensorIso_hom,
-    Iso.hom_inv_id, Category.comp_id, Int.units_inv_eq_self, Units.smul_def, whiskerLeft_zsmul,
-    Preadditive.comp_zsmul, Linear.units_smul_comp, Units.smul_def]
+    TauCeti.exactPairing_coevaluation_eq_linearHomComplexCoevaluation,
+    reassoc_of% restrictionMap_linearDualCoevaluation K n]
+  simp only [Preadditive.smul_iso_inv, Iso.symm_inv, Int.units_inv_eq_self, Units.smul_def,
+    whiskerLeft_zsmul, Preadditive.comp_zsmul, Preadditive.zsmul_comp, ← regradeTensorIso_hom,
+    Iso.hom_inv_id, Category.comp_id]
 
 end Regrade
 
