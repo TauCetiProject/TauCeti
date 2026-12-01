@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Length
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.GradedAlgebra.FiniteType
 
@@ -28,7 +27,7 @@ generated `ℤ`-graded `B`-module (allowing generators of negative degree).
   elements of degree `≤ d` with homogeneous coefficients of degree `(d - p.1).toNat`
   (`TauCeti.GradedModule.exists_eq_sum_filter_decompose_smul`).
 * Consequently, the pieces `ℳ d` vanish for all `d` below some integer `d₀`
-  (`TauCeti.GradedModule.exists_forall_lt_piece_eq_bot`).
+  (`TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero`).
 * If every `ℬ i` is a finite `A`-module, then every `ℳ d` is a finite `A`-module
   (`TauCeti.GradedModule.moduleFinite_piece`), without any Noetherian hypothesis on `A`: each `ℳ d`
   is the finite sum of the images of `ℬ (d - deg g)` under right-multiplication by finitely many
@@ -42,8 +41,8 @@ generated `ℤ`-graded `B`-module (allowing generators of negative degree).
   module is spanned by finitely many homogeneous elements.
 * `TauCeti.GradedModule.exists_eq_sum_filter_decompose_smul`: homogeneous-coefficient expansion of
   a graded element lying in the span of finitely many homogeneous elements.
-* `TauCeti.GradedModule.exists_forall_lt_piece_eq_bot`: a finitely generated `ℤ`-graded module over
-  an `ℕ`-graded semiring vanishes below some degree `d₀`.
+* `TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero`: a finitely generated
+  `ℤ`-graded module over an `ℕ`-graded semiring vanishes below some degree `d₀`.
 * `TauCeti.GradedModule.moduleFinite_piece`: every graded piece of a finitely generated `ℤ`-graded
   module over an `ℕ`-graded semiring with finite pieces is finite over the base.
 * `TauCeti.GradedModule.gradedPiecesFinite`: every graded piece of a finitely generated `ℤ`-graded
@@ -59,25 +58,25 @@ open DirectSum
 
 namespace TauCeti.GradedModule
 
-/-- A finitely generated module with an internal `ι`-grading is spanned over the acting semiring by
-finitely many homogeneous elements. -/
-theorem exists_finset_homogeneous_span {A B M ι : Type*} [DecidableEq ι] [Semiring A] [Semiring B]
-    [AddCommMonoid M] [Module A M] [Module B M] [Module.Finite B M]
-    (ℳ : ι → Submodule A M) [DirectSum.Decomposition ℳ] :
+/-- A finitely generated module with an internal `ι`-grading by additive subobjects is spanned over
+the acting semiring by finitely many homogeneous elements. -/
+theorem exists_finset_homogeneous_span {B M ι σM : Type*} [DecidableEq ι] [Semiring B]
+    [AddCommMonoid M] [Module B M] [Module.Finite B M] [SetLike σM M] [AddSubmonoidClass σM M]
+    (ℳ : ι → σM) [DirectSum.Decomposition ℳ] :
     ∃ G : Finset (ι × M), (∀ p ∈ G, p.2 ∈ ℳ p.1) ∧
       Submodule.span B (Set.range fun p : G ↦ p.val.2) = ⊤ := by
   classical
-  obtain ⟨S, hS, hspan⟩ := (InternalGrading.ofDecomposition ℳ).exists_finset_span_eq_top B
-  rw [InternalGrading.ofDecomposition_piece] at hS
-  let G : Finset (ι × M) := S.attach.image fun x ↦ ((hS x.val x.property).choose, x.val)
-  refine ⟨G, ?_, ?_⟩
-  · rintro ⟨j, x⟩ hp
-    rcases Finset.mem_image.mp hp with ⟨⟨y, hy⟩, -, hxy⟩
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj hxy
-    exact (hS y hy).choose_spec
-  · convert hspan using 2
-    ext y
-    simp [G]
+  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := B) (M := M)
+  refine ⟨S.biUnion fun s ↦ (decompose ℳ s).support.image fun i ↦ (i, (decompose ℳ s i : M)),
+    ?_, ?_⟩
+  · intro p hp
+    obtain ⟨s, -, hp⟩ := Finset.mem_biUnion.mp hp
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hp
+    exact (decompose ℳ s i).property
+  · refine eq_top_iff.mpr (hS ▸ Submodule.span_le.mpr fun s hs ↦ ?_)
+    rw [← sum_support_decompose ℳ s]
+    refine Submodule.sum_mem _ fun i hi ↦ Submodule.subset_span ⟨⟨(i, _), ?_⟩, rfl⟩
+    exact Finset.mem_biUnion.mpr ⟨s, hs, Finset.mem_image_of_mem _ hi⟩
 
 /-- Any `m ∈ ℳ d` in the `B`-span of homogeneous elements `G` decomposes as a sum over those
 elements of degree `≤ d` with homogeneous coefficients of degree `(d - p.1).toNat`. Both gradings
@@ -110,18 +109,18 @@ theorem exists_eq_sum_filter_decompose_smul {B M σB σM : Type*} [Semiring B] [
     (fun i b hb ↦ hgraded i _ b hb _ (hGmem p.val p.property)) (Finset.mem_filter.mp hp).2 (c p)
 
 /-- **Vanishing in sufficiently negative degrees.** A finitely generated `ℤ`-graded module over an
-`ℕ`-graded semiring vanishes in all degrees below some integer `d₀`. The grading of the semiring
-may be by arbitrary additive subobjects. -/
-theorem exists_forall_lt_piece_eq_bot {A B M σB : Type*} [Semiring A] [Semiring B] [SetLike σB B]
+`ℕ`-graded semiring vanishes in all degrees below some integer `d₀`. Both gradings may be by
+arbitrary additive subobjects. -/
+theorem exists_forall_lt_forall_mem_piece_eq_zero {B M σB σM : Type*} [Semiring B] [SetLike σB B]
     [AddSubmonoidClass σB B] (ℬ : ℕ → σB) [DirectSum.Decomposition ℬ]
-    [AddCommMonoid M] [Module A M] [Module B M] [Module.Finite B M]
-    (ℳ : ℤ → Submodule A M) [DirectSum.Decomposition ℳ]
+    [AddCommMonoid M] [Module B M] [Module.Finite B M] [SetLike σM M] [AddSubmonoidClass σM M]
+    (ℳ : ℤ → σM) [DirectSum.Decomposition ℳ]
     (hgraded : ∀ (i : ℕ) (j : ℤ) (b : B), b ∈ ℬ i → ∀ m ∈ ℳ j, b • m ∈ ℳ (j + i)) :
-    ∃ d₀ : ℤ, ∀ d < d₀, ℳ d = ⊥ := by
+    ∃ d₀ : ℤ, ∀ d < d₀, ∀ m ∈ ℳ d, m = 0 := by
   classical
   obtain ⟨G, hGmem, hGspan⟩ := exists_finset_homogeneous_span (B := B) ℳ
   let d₀ : ℤ := if h : G.Nonempty then (G.image Prod.fst).min' (h.image _) else 0
-  refine ⟨d₀, fun d hd ↦ (Submodule.eq_bot_iff _).mpr fun m hm ↦ ?_⟩
+  refine ⟨d₀, fun d hd m hm ↦ ?_⟩
   obtain ⟨c, rfl⟩ :=
     exists_eq_sum_filter_decompose_smul ℬ ℳ hgraded hGmem hm (hGspan ▸ Submodule.mem_top)
   refine Finset.sum_eq_zero fun p hp ↦ ?_
@@ -181,7 +180,8 @@ theorem gradedPiecesFinite {A B M : Type*} [CommSemiring A] [CommSemiring B] [Al
     (∀ d, Module.Finite A (ℳ d)) ∧ ∃ d₀ : ℤ, ∀ d < d₀, ℳ d = ⊥ :=
   ⟨moduleFinite_piece ℬ (TauCeti.GradedAlgebra.moduleFinite_gradedPiece_of_finiteType ℬ) ℳ
       hgraded,
-    exists_forall_lt_piece_eq_bot ℬ ℳ hgraded⟩
+    (exists_forall_lt_forall_mem_piece_eq_zero ℬ ℳ hgraded).imp fun _ h d hd ↦
+      (Submodule.eq_bot_iff _).mpr (h d hd)⟩
 
 /-- Over an Artinian ring `A`, every graded piece of a finitely generated `ℤ`-graded module over an
 `ℕ`-graded semiring with finite pieces has finite `A`-length. -/
