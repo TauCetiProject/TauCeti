@@ -61,6 +61,20 @@ def baseRoot : P.baseField := ⟨_, mem_adjoin_simple_self ℚ _⟩
   apply (algebraMap P.baseField ℂ).injective
   simp [sq]
 
+/-- The square of the complex image of `P.baseRoot` is `-P.d`. -/
+theorem baseRoot_sq_complex : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
+  rw [P.coe_baseRoot, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
+  simp
+
+/-- The complex image of `P.baseRoot` is nonzero. -/
+theorem baseRoot_ne_zero : (P.baseRoot : ℂ) ≠ 0 := by
+  rw [P.coe_baseRoot, ne_eq, QuadraticAlgebra.sqrtRadicand_eq_zero_iff]
+  exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr P.prime_d.ne_zero)
+
+/-- Complex conjugation negates the complex image of `P.baseRoot`. -/
+theorem conj_baseRoot : starRingEnd ℂ (P.baseRoot : ℂ) = -(P.baseRoot : ℂ) := by
+  rw [P.coe_baseRoot, QuadraticAlgebra.conj_sqrtRadicand (neg_nonpos.mpr (Nat.cast_nonneg _))]
+
 /-- The imaginary quadratic base has degree two over `ℚ`. -/
 theorem finrank_baseField : Module.finrank ℚ P.baseField = 2 := by
   rw [baseField_eq_adjoin]
@@ -110,6 +124,14 @@ theorem isPrimitiveRoot_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s) (P.q
   (IsPrimitiveRoot.map_iff_of_injective (algebraMap (P.hostField s) ℂ).injective).mp <| by
     simpa only [IntermediateField.algebraMap_apply, coe_hostRoot] using
       isPrimitiveRoot_exp (P.q₁ s) (NeZero.ne _)
+
+/-- The complex image of `P.hostRoot s` is a primitive `P.q₁ s`-th root of unity. -/
+theorem isPrimitiveRoot_hostRoot_complex (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
+  (P.isPrimitiveRoot_hostRoot s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
+
+/-- Complex conjugation inverts the complex image of `P.hostRoot s`. -/
+theorem conj_hostRoot (s : ℕ) : starRingEnd ℂ (P.hostRoot s : ℂ) = (P.hostRoot s : ℂ)⁻¹ :=
+  (Complex.inv_eq_conj ((P.isPrimitiveRoot_hostRoot_complex s).norm'_eq_one (P.q₁_pos s).ne')).symm
 
 /-- The host is a cyclotomic extension of the quadratic base. -/
 instance instIsCyclotomicExtensionHostField (s : ℕ) :
