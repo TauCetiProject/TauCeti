@@ -407,8 +407,8 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_and_continuous_sectionChartSob
   · ext x ξ
     rw [sectionClassicalPrincipalSymbol_sub (add_mem (hQ _) hP₀) (hQ _),
       sectionClassicalPrincipalSymbol_add (hQ _) hP₀, hQa, hQa, hP₀a, add_sub_cancel_right]
-  · simp_rw [sectionChartSobolevExtension_sub_of_mem (add_mem (hQ _) hP₀) (hQ _) hψ hρψ hq,
-      sectionChartSobolevExtension_add_of_mem (hQ _) hP₀ hψ hρψ hq, sub_eq_add_neg]
+  · simp_rw [sectionChartSobolevExtension_sub_of_mem (add_mem (hQ _) hP₀) (hQ _) hψ hρψ hq hq,
+      sectionChartSobolevExtension_add_of_mem (hQ _) hP₀ hψ hρψ hq hq, sub_eq_add_neg]
     exact ((hQc hψ hρψ hq ha).add continuous_const).add continuous_const
 
 end TauCeti
