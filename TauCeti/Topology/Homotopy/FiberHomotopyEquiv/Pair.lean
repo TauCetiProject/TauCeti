@@ -48,7 +48,10 @@ theorem invFun_comp_toFun_homotopicWith_mapsTo_preimage :
     (Φ.invFun.comp Φ.toFun).HomotopicWith (.id E) fun k ↦ Set.MapsTo k (p ⁻¹' S) (p ⁻¹' S) :=
   let H := Φ.left_inv.some
   ⟨{ H.toHomotopy with
-    prop' t x hx := show p (H (t, x)) ∈ S by rwa [apply_homotopyWith H t x] }⟩
+    prop' t x hx := by
+      simpa only [Set.mem_preimage, ContinuousMap.coe_mk, ContinuousMap.toFun_eq_coe,
+        Homotopy.coe_toContinuousMap, HomotopyWith.coe_toHomotopy, apply_homotopyWith H t x]
+        using hx }⟩
 
 /-- The composite of the induced pair maps is homotopic to the identity as a map of pairs.
 The homotopy is chosen from the fibre homotopy equivalence, so it preserves the preimage
