@@ -52,6 +52,8 @@ algebra already acts on itself, and the wrapper keeps the two actions apart.
 * `TauCeti.NormalizedCubicalChain.boundary_act`: the Leibniz rule.
 * `TauCeti.NormalizedCubicalChain.cast_act_ofCube_point_left`: a point `y` acts on chains of `G`
   by push-forward along any map `f` with `f g = y · g`, such as its orbit map.
+* `TauCeti.NormalizedCubicalChain.act_ofCube_point_right`: a point `g` acts on chains of `Y` by
+  push-forward along any map `f` with `f y = y · g`, such as the action of `g`.
 * `TauCeti.cubicalChainModule_isDGRightModule`: the chains form a DG right module.
 * `TauCeti.cubicalChainModuleMap_id`, `TauCeti.cubicalChainModuleMap_comp`: functoriality.
 
@@ -135,6 +137,20 @@ theorem cast_act_ofCube_point_left (y : Y) {q : ℕ} (a : NormalizedCubicalChain
   -- (`crossProduct_point_left`), so `[y] · a` is the push-forward along the action map composed
   -- with it, which is `f`.
   rw [act_def, ← map_cast, crossProduct_point_left, ← h, map_comp, LinearMap.comp_apply]
+
+/-- **A point acts on the right by its action map**: the `0`-cube at `g` acts on a chain `c` of
+`Y` as the push-forward of `c` along any map `f` with `f y = y · g`, such as the action of `g`. -/
+theorem act_ofCube_point_right {p : ℕ} (c : NormalizedCubicalChain Y R p) (g : G) (f : C(Y, Y))
+    (hf : ∀ y, f y = op g • y) :
+    act Y G R p 0 c (ofCube G R (SingularCube.point g)) = map R f p c := by
+  have h : (actMap Y G).comp
+      (ContinuousMap.prodMk (ContinuousMap.id Y) (ContinuousMap.const Y g)) = f := by
+    ext y
+    simp [hf]
+  -- Crossing with the point `g` is the push-forward along `y ↦ (y, g)`
+  -- (`crossProduct_point_right`, up to the cast along `p + 0 = p`), so `c · [g]` is the
+  -- push-forward along the action map composed with it, which is `f`.
+  rw [← h, map_comp, LinearMap.comp_apply, ← crossProduct_point_right, map_cast, cast_rfl, act_def]
 
 /-- **The Leibniz rule for the action**: for `c` of degree `p + 1` and `a` of degree `q + 1`,
 `∂ (c · a) = ∂ c · a + (-1) ^ (p + 1) • (c · ∂ a)`, in degree `p + q + 1`. -/

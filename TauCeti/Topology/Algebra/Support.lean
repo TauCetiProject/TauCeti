@@ -49,6 +49,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.disjoint_tsupport_iff_eventuallyEq`: a set is disjoint from the topological support of
   `f` exactly when `f` vanishes near it, with multiplicative version
   `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
+* `TauCeti.eventuallyEq_zero_of_tsupport_subset_Ioi`: a function whose topological support lies
+  in `Set.Ioi a` vanishes near every point `r ≤ a`.
 * `HasCompactSupport.comp_of_forall_mem_imp_mem`: a function of `Ψ y` that vanishes outside `T` is
   compactly supported when the preimage of `T` under `Ψ` lies in a compact set.
 * `HasCompactSupport.comp_subtypeVal`: the restriction of a compactly supported function to a set
@@ -138,6 +140,13 @@ theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y]
     {f : Y → M} {s : Set Y} : Disjoint s (mulTSupport f) ↔ f =ᶠ[𝓝ˢ s] 1 := by
   simp only [Set.disjoint_left, Filter.EventuallyEq, eventually_nhdsSet_iff_forall,
     notMem_mulTSupport_iff_eventuallyEq]
+
+open scoped Topology in
+/-- A function whose topological support lies in `Set.Ioi a` vanishes near every point `r ≤ a`. -/
+theorem eventuallyEq_zero_of_tsupport_subset_Ioi {Y M : Type*} [TopologicalSpace Y] [Preorder Y]
+    [Zero M] {f : Y → M} {a : Y} (hf : tsupport f ⊆ Set.Ioi a) {r : Y} (hr : r ≤ a) :
+    f =ᶠ[𝓝 r] 0 :=
+  notMem_tsupport_iff_eventuallyEq.1 fun h ↦ (hf h).not_ge hr
 
 /-- A section of a family of normed groups vanishes off the closed support of its fibre norm. -/
 theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B → Type*}
