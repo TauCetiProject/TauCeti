@@ -161,19 +161,15 @@ theorem signedCrossingEvent_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i)
 
 /-- Reversal negates all crossing exponents while retaining the event's wall indices. -/
 theorem signedCrossingEvent_swap
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (e : x ⟶ y) (t : ℝ) :
     signedCrossingEvent ν y x t =
       (signedCrossingEvent ν x y (1 - t)).map
         (Equiv.prodCongr (Equiv.refl ι) (Equiv.neg ℤ)).toEmbedding := by
   classical
   ext ⟨i, s⟩
-  have hv (hi : (i, 1 - t) ∈ crossings x y) : ν i (y.val - x.val) ≠ 0 := by
-    intro hz
-    obtain ⟨ht, hi⟩ := (mem_crossings x y i (1 - t)).mp hi
-    apply e.down.transverse i ⟨_, ht, hi⟩
-    rw [← hν i]
-    exact hz
+  have hv (hi : (i, 1 - t) ∈ crossings x y) : ν i (y.val - x.val) ≠ 0 :=
+    e.down.apply_sub_ne_zero_of_mem_crossings hi (hν i)
   have he : ν i (x.val - y.val) = -ν i (y.val - x.val) := by simp [map_sub]
   simp only [Finset.mem_map, Prod.exists, Equiv.toEmbedding_apply, Equiv.prodCongr_apply,
     Prod.map_apply, Equiv.refl_apply, Equiv.neg_apply, Prod.mk.injEq, mem_signedCrossingEvent]
@@ -237,7 +233,7 @@ theorem exists_mem_segmentCrossingEvents_iff (e : x ⟶ y) (i : ι) (s : ℤ) :
 
 /-- A reversed segment traverses the events backwards with every exponent negated. -/
 theorem segmentCrossingEvents_reverse
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (e : x ⟶ y) :
     segmentCrossingEvents ν (Quiver.reverse e) =
       (segmentCrossingEvents ν e).reverse.map
@@ -328,7 +324,7 @@ theorem inter_nonempty_of_mem_signedCrossingEvents (p : AdmissiblePLPath x y)
 /-- Reversing a polygonal path reverses its events and negates their exponents. -/
 @[simp]
 theorem signedCrossingEvents_reverse (ν : ι → V →ₗ[ℝ] ℝ)
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (p : AdmissiblePLPath x y) :
     p.reverse.signedCrossingEvents ν =
       (p.signedCrossingEvents ν).reverse.map
