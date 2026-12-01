@@ -149,7 +149,10 @@ theorem leadingBlock_mul_of_isUpperTriangular [NonUnitalNonAssocSemiring α]
   rw [leadingBlock_apply, Matrix.mul_apply, Matrix.mul_apply]
   refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun l hl ↦ ?_)
     fun _ ↦ rfl).symm
-  rw [hB (show id (Fin.castLE hk j) < id l from castLE_lt_of_notMem_range hk hl j), mul_zero]
+  -- `IsUpperTriangular` is `BlockTriangular id`, so its hypothesis compares `id`-images
+  have hjl : id (Fin.castLE hk j) < id l := by
+    simpa only [id_eq] using castLE_lt_of_notMem_range hk hl j
+  rw [hB hjl, mul_zero]
 
 end LeadingBlock
 
@@ -206,10 +209,10 @@ variable [CommRing R] {n : ℕ} {A L U L' U' : Matrix (Fin n) (Fin n) R}
 principal minor of order `k` of `A` is the product of the first `k` diagonal entries of `U`. -/
 theorem IsLU.det_leadingBlock (h : IsLU A L U) (k : ℕ) (hk : k ≤ n) :
     (A.leadingBlock k hk).det = ∏ i : Fin k, U (Fin.castLE hk i) (Fin.castLE hk i) := by
-  rw [← h.mul_eq, ← Matrix.mul_one (L * U), leadingBlock_eq_submatrix,
-    det_submatrix_castLE_mul_mul h.blockUnitriangular blockUnitriangular_one hk,
-    ← leadingBlock_eq_submatrix, det_of_isUpperTriangular (h.isUpperTriangular.leadingBlock k hk)]
-  simp
+  rw [← (h.leadingBlock k hk).mul_eq, det_mul,
+    det_of_isLowerTriangular _ (h.isLowerTriangular.leadingBlock k hk),
+    det_of_isUpperTriangular (h.isUpperTriangular.leadingBlock k hk)]
+  simp [h.left_apply_self]
 
 /-- In an LU factorization `A = L * U`, the diagonal entry `U j j` is nonzero when the leading
 principal minor of order `j + 1` of `A` is. -/
@@ -352,8 +355,8 @@ theorem IsLU.conjTranspose [StarRing K] {A L U : Matrix (Fin n) (Fin n) K} (h : 
     (hA : A.det ≠ 0) :
     IsLU Aᴴ ((diagonal U.diag)⁻¹ * U)ᴴ ((diagonal U.diag)ᴴ * Lᴴ) := by
   have hdiag : ∀ i, U i i ≠ 0 := by
-    rw [← h.mul_eq, det_mul, h.blockUnitriangular.det_eq_one, one_mul,
-      det_of_isUpperTriangular h.isUpperTriangular] at hA
+    rw [← leadingBlock_self A, h.det_leadingBlock] at hA
+    simp only [Fin.castLE_rfl, id_eq] at hA
     exact fun i ↦ Finset.prod_ne_zero_iff.mp hA i (Finset.mem_univ i)
   have hD : IsUnit (diagonal U.diag).det := by
     rw [det_diagonal, isUnit_iff_ne_zero]
