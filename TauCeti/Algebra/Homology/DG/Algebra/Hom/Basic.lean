@@ -57,6 +57,19 @@ namespace DGAlgHom
 variable {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
   {hC : IsDGAlgebra 𝒞 dC}
 
+/-- Lift an algebra homomorphism to trivially graded DG algebras with zero differential. -/
+def ofTrivialGrading (f : A →ₐ[R] B) :
+    DGAlgHom (isDGAlgebra_zero (trivialGrading R A)) (isDGAlgebra_zero (trivialGrading R B)) where
+  toAlgHom := f
+  map_mem := by
+    intro p a ha
+    rcases (mem_trivialGrading_iff R A).1 ha with rfl | rfl <;> simp
+  map_d' _ := (map_zero f).symm
+
+@[simp]
+theorem ofTrivialGrading_toAlgHom (f : A →ₐ[R] B) :
+    (ofTrivialGrading f).toGradedAlgHom.toAlgHom = f := (rfl)
+
 /-- Two DG algebra morphisms are equal if their underlying graded algebra homomorphisms are equal.
 -/
 theorem toGradedAlgHom_injective :
@@ -86,6 +99,9 @@ theorem coe_toGradedAlgHom (f : DGAlgHom hA hB) : ⇑f.toGradedAlgHom = f := rfl
 
 @[simp]
 theorem coe_mk (f : 𝒜 →ₐᵍ[R] ℬ) (hf) : ⇑(DGAlgHom.mk f hf : DGAlgHom hA hB) = f := rfl
+
+@[simp]
+theorem ofTrivialGrading_apply (f : A →ₐ[R] B) (a : A) : ofTrivialGrading f a = f a := (rfl)
 
 /-- Two DG algebra morphisms are equal if they agree on every element. -/
 @[ext]

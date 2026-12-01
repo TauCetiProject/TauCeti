@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Monoidal
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
-# Balanced tensoring preserves coproducts of DG bimodules
+# Tensoring on either side preserves `Type`-indexed coproducts of DG `S`-bimodules
 
 The two distributivity isomorphisms for direct sums identify the image of each coproduct
 cofan with the direct sum of the balanced tensor products.

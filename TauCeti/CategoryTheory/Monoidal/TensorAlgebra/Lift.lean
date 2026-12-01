@@ -46,7 +46,7 @@ theorem ιTotal_tensorAlgebraLift_hom (f : X ⟶ A.X) (n : ℕ) :
   ιTotal_tensorAlgebraDesc_hom ..
 
 @[reassoc (attr := simp)]
-theorem tensorAlgebraι_lift (f : X ⟶ A.X) :
+theorem tensorAlgebraι_tensorAlgebraLift_hom (f : X ⟶ A.X) :
     tensorAlgebraι X ≫ (tensorAlgebraLift f).hom = f := by
   simp [tensorAlgebraι]
 
@@ -61,7 +61,7 @@ private def tensorAlgebraFamily (g : Mon.mk (tensorAlgebraObj X) ⟶ A) : Tensor
 def tensorAlgebraLiftEquiv : (X ⟶ A.X) ≃ (Mon.mk (tensorAlgebraObj X) ⟶ A) where
   toFun := tensorAlgebraLift
   invFun g := tensorAlgebraι X ≫ g.hom
-  left_inv := tensorAlgebraι_lift
+  left_inv := tensorAlgebraι_tensorAlgebraLift_hom
   right_inv g := by
     apply tensorAlgebra_hom_ext
     intro n
