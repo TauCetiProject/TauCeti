@@ -28,6 +28,8 @@ terminal-object comparison compatible with inverse image on sheaf cohomology.
 
 ## Main declarations
 
+* `TauCeti.CategoryTheory.extFunctorObjIsoFunctorH`: Mathlib's sheaf cohomology functor
+  `Sheaf.functorH` as the functor `Extⁿ(ℤ, -)` out of the constant integral sheaf;
 * `CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoFunctorH`: the comparison as a natural
   isomorphism in the coefficient sheaf;
 * `CategoryTheory.Sheaf.cohomologyPresheafObjIsoH`: its specialization
@@ -48,23 +50,34 @@ namespace TauCeti
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
 
 noncomputable section
 
 variable [HasSheafify J AddCommGrpCat.{v}] [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
--- Mathlib's `extFunctorObj` and `functorH` use definitionally equal object and map data.
--- Naming that identification here isolates the definitional coincidence used below.
-private def extFunctorObjIsoFunctorH (n : ℕ) :
+/-- Mathlib's sheaf cohomology functor `Sheaf.functorH J n` is the functor `Extⁿ(ℤ, -)` out of
+the constant integral sheaf: the components are identities, and `Sheaf.H.map` is postcomposition
+of `Ext` classes. -/
+def extFunctorObjIsoFunctorH (n : ℕ) :
     (_root_.CategoryTheory.Abelian.extFunctor n).obj
         (op ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))) ≅
       _root_.CategoryTheory.Sheaf.functorH J n :=
-  NatIso.ofComponents (fun _ => Iso.refl _)
-    (by
-      intros
-      ext
-      rfl)
+  NatIso.ofComponents (fun _ => Iso.refl _) (fun f => by
+    ext x
+    exact (_root_.CategoryTheory.Sheaf.H.map_apply f x).symm)
+
+/-- The comparison with `Sheaf.functorH` is the identity on `Ext` classes. -/
+lemma extFunctorObjIsoFunctorH_hom_app_apply (n : ℕ) {F : Sheaf J AddCommGrpCat.{v}}
+    (x : _root_.CategoryTheory.Sheaf.H F n) :
+    (extFunctorObjIsoFunctorH n).hom.app F x = x := by
+  rfl
+
+/-- The inverse comparison with `Sheaf.functorH` is the identity on cohomology classes. -/
+lemma extFunctorObjIsoFunctorH_inv_app_apply (n : ℕ) {F : Sheaf J AddCommGrpCat.{v}}
+    (x : _root_.CategoryTheory.Sheaf.H F n) :
+    (extFunctorObjIsoFunctorH n).inv.app F x = x := by
+  rfl
 
 end
 

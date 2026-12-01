@@ -448,8 +448,9 @@ theorem commute_of_product_eq_one (hc : ∀ g : G, ∀ x ∈ c, g * x * g⁻¹ �
 
 /-! ### Braid orbits -/
 
-/-- Two `c`-valued tuples related by one Hurwitz move represent the same element. -/
-private theorem ofTuple_eq_of_hurwitzMove {t t' : Fin r → c} (i : Fin (r - 1))
+/-- Two `c`-valued tuples related by one Hurwitz move represent the same element. No invariance
+of `c` is needed, since both tuples are `c`-valued by assumption. -/
+theorem ofTuple_eq_ofTuple_of_hurwitzMove {t t' : Fin r → c} (i : Fin (r - 1))
     (h : hurwitzMove i (fun k ↦ (t k : G)) = fun k ↦ (t' k : G)) : ofTuple t = ofTuple t' := by
   have ha : (t' (strand i) : G) = t (strand i) * t (strandSucc i) * (t (strand i) : G)⁻¹ :=
     (congrFun h _).symm.trans (hurwitzMove_apply_strand i _)
@@ -471,7 +472,7 @@ theorem ofTuple_eq_ofTuple_of_hurwitzAction (hc : ∀ g : G, ∀ x ∈ c, g * x 
     {t t' : Fin r → c} (b : BraidGroup r)
     (h : hurwitzAction b (fun k ↦ (t k : G)) = fun k ↦ (t' k : G)) : ofTuple t = ofTuple t' := by
   induction b using sigma_induction_on generalizing t t' with
-  | sigma i => exact ofTuple_eq_of_hurwitzMove i (by rwa [hurwitzAction_sigma] at h)
+  | sigma i => exact ofTuple_eq_ofTuple_of_hurwitzMove i (by rwa [hurwitzAction_sigma] at h)
   | one =>
     obtain rfl : t = t' := funext fun k ↦ Subtype.ext (by simpa using congrFun h k)
     rfl
