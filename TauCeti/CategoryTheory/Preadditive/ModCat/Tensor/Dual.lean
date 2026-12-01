@@ -70,22 +70,11 @@ private lemma tensorToDualApp_apply (h : (T).obj G ⟶ E) (X : Cᵒᵖᵒᵖ)
     ConcreteCategory.id_apply]
   exact linearTensorPairing_apply R E h _ x y
 
-omit [EssentiallySmall.{w} C] in
-private lemma dualValue_hom_ext {X : Cᵒᵖᵒᵖ} {A : AddCommGrpCat.{w}}
-    {f g : A ⟶ (D).obj.obj X}
-    (h : ∀ (x : A) (y : F.moduleObj R X.unop),
-      (dualValueIso R E F X).hom (f x) y = (dualValueIso R E F X).hom (g x) y) : f = g := by
-  apply AddCommGrpCat.ext
-  intro x
-  apply (AddCommGrpCat.mono_iff_injective _).mp
-    (inferInstance : Mono (dualValueIso R E F X).hom)
-  exact ModuleCat.hom_ext (LinearMap.ext (h x))
-
 private noncomputable def tensorToDual (h : (T).obj G ⟶ E) : G ⟶ D :=
   ObjectProperty.homMk
     { app X := tensorToDualApp R E h X
       naturality {X Y} f := by
-        apply dualValue_hom_ext R E
+        apply dual_obj_obj_hom_ext R E
         intro x y
         simp only [ConcreteCategory.comp_apply]
         rw [dual_obj_map_apply R E F f]
@@ -154,7 +143,7 @@ noncomputable def linearTensorDualHomEquiv :
     apply ObjectProperty.hom_ext
     apply NatTrans.ext
     funext X
-    apply dualValue_hom_ext R E
+    apply dual_obj_obj_hom_ext R E
     intro x y
     exact (tensorToDualApp_apply R E (dualToTensor R E k) X x y).trans
       (dualToTensor_tmul R E k X.unop.unop x y)
