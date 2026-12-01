@@ -43,9 +43,11 @@ path does not depend on the regularity level at which the operators are realized
   therefore the canonical
   orientations of compact perturbations of complex-linear Fredholm operators, transported from
   the complex orientation along the segment
-  (`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation`). So the
-  canonical orientation of a real Cauchy–Riemann operator, which orients its moduli spaces and
-  defines its determinant sign, does not depend on the Sobolev space on which it is realized.
+  (`TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation`). This
+  is the input for showing that canonical orientations of realizations of real Cauchy–Riemann
+  operators do not depend on the exponent; see
+  `TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation` for the normal operator
+  of a torus.
 
 ## Main definitions
 
@@ -134,24 +136,24 @@ variable {E F E' F' X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Compl
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F'] [TopologicalSpace X]
   {T : X → E →L[ℝ] F} {T' : X → E' →L[ℝ] F'} {i : E' →L[ℝ] E} {j : F' →ₗ[ℝ] F}
-  (hF : ∀ x, IsFredholm (T x)) (hcomm : ∀ x u, T x (i u) = j (T' x u))
   (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
-  (hreg : ∀ x u y, T x u = j y → ∃ u', i u' = u)
-  {v : ∀ x, (T' x : E' →ₗ[ℝ] F').detLine} {s : Set X} {x₀ : X}
+  {v : ∀ x, (T' x : E' →ₗ[ℝ] F').detLine} {w : ∀ x, (T x : E →ₗ[ℝ] F).detLine} {s : Set X}
+  {x₀ : X}
 
 omit [CompleteSpace E] [CompleteSpace F] [TopologicalSpace X] in
-include hcomm hj in
+include hj in
 /-- A kernel chart of `T x` stabilized by a subspace `S` of the range of `j` gives a kernel chart
 of `T' x`: the stabilizer `D₂'` with `j ∘ D₂' = S.subtypeL` and the coordinate `q ∘ (i × 1)`. The
 two charts read corresponding elements of the determinant lines in the same way. -/
 private theorem isInvertible_and_detLineChartEquiv_eq {S : Submodule ℝ F} [FiniteDimensional ℝ S]
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
     {q : E × S →L[ℝ] G} {D₂' : S →L[ℝ] F'} (hD₂' : ∀ l, j (D₂' l) = l) (x : X)
-    (hFx : IsFredholm (T x)) (hregx : ∀ u y, T x u = j y → ∃ u', i u' = u)
+    (hcommx : ∀ u, T x (i u) = j (T' x u)) (hFx : IsFredholm (T x))
+    (hregx : ∀ u y, T x u = j y → ∃ u', i u' = u)
     (h : (((T x).coprod S.subtypeL).prod q).IsInvertible) :
     ∃ h' : (((T' x).coprod D₂').prod (q ∘L (i.prodMap (ContinuousLinearMap.id ℝ S)))).IsInvertible,
       ∀ y, detLineChartEquiv (T x) S.subtypeL q h
-          (hFx.detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) (hcomm x) hi hj hjd hregx y) =
+          (hFx.detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) hcommx hi hj hjd hregx y) =
         detLineChartEquiv (T' x) D₂' (q ∘L (i.prodMap (ContinuousLinearMap.id ℝ S))) h' y := by
   -- The map `i × 1` of stabilized domains carries the exact sequence of the stabilization of
   -- `T' x` by `D₂'` to that of `T x` by `S`, with the identity on `S` and on `G`.
@@ -159,14 +161,14 @@ private theorem isInvertible_and_detLineChartEquiv_eq {S : Submodule ℝ F} [Fin
       (T x).coprod S.subtypeL ((i.prodMap (ContinuousLinearMap.id ℝ S)) y) = 0 := by
     obtain ⟨u, l⟩ := y
     have : T' x u + D₂' l = 0 := by simpa using hy
-    simp [hcomm, ← hD₂' l, ← map_add, this]
+    simp [hcommx, ← hD₂' l, ← map_add, this]
   have hK (u : LinearMap.ker (T' x : E' →ₗ[ℝ] F')) :
       (i.prodMap (ContinuousLinearMap.id ℝ S) : E' × S →ₗ[ℝ] E × S) ((u : E'), 0) =
-        ((LinearMap.kerEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) (hcomm x) hi hj hregx u : E),
+        ((LinearMap.kerEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) hcommx hi hj hregx u : E),
           0) := by
     simp
   have hC (l : S) :
-      LinearMap.cokerEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) (hcomm x) hj hregx
+      LinearMap.cokerEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) hcommx hj hregx
           ((hFx.range_sup_range_eq_top hjd))
           ((LinearMap.range (T' x : E' →ₗ[ℝ] F')).mkQ (D₂' l)) =
         (LinearMap.range (T x : E →ₗ[ℝ] F)).mkQ (S.subtypeL (LinearEquiv.refl ℝ S l)) := by
@@ -181,50 +183,61 @@ private theorem isInvertible_and_detLineChartEquiv_eq {S : Submodule ℝ F} [Fin
   rw [IsFredholm.detLineEquivOfRegularity_def]
   simpa [LinearEquiv.detLineCongr_refl] using this
 
-include hF hcomm hi hj hjd hreg in
+include hi hj hjd in
 /-- **The identifications of a regularity square preserve coherence.** Let `T x` and `T' x` be
-families of operators, continuous within `s` at `x₀`, related at every `x` by a regularity square
-`T x ∘ i = j ∘ T' x`, with `T x` Fredholm. If `v` is coherent for `T'` within `s` at `x₀`, then
-its image under the identifications of determinant lines
-(`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`) is coherent for `T`. -/
+families of operators, continuous within `s` at `x₀`, related at `x₀` and at every point of `s`
+by a regularity square `T x ∘ i = j ∘ T' x`, with `T x` Fredholm. If `v` is coherent for `T'`
+within `s` at `x₀`, then a family `w` which is the image of `v` under the identifications of
+determinant lines (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`) at these points is
+coherent for `T`. -/
 theorem IsDetLineCoherentWithinAt.detLineEquivOfRegularity
     (hv : IsDetLineCoherentWithinAt T' v s x₀) (hT : ContinuousWithinAt T s x₀)
-    (hT' : ContinuousWithinAt T' s x₀) :
-    IsDetLineCoherentWithinAt T (fun x ↦ (hF x).detLineEquivOfRegularity
-      (i := (i : E' →ₗ[ℝ] E)) (hcomm x) hi hj hjd (hreg x) (v x)) s x₀ := by
+    (hT' : ContinuousWithinAt T' s x₀) (hF : ∀ x ∈ insert x₀ s, IsFredholm (T x))
+    (hcomm : ∀ x ∈ insert x₀ s, ∀ u, T x (i u) = j (T' x u))
+    (hreg : ∀ x ∈ insert x₀ s, ∀ u y, T x u = j y → ∃ u', i u' = u)
+    (hw : ∀ x (hx : x ∈ insert x₀ s), w x = (hF x hx).detLineEquivOfRegularity
+      (i := (i : E' →ₗ[ℝ] E)) (hcomm x hx) hi hj hjd (hreg x hx) (v x)) :
+    IsDetLineCoherentWithinAt T w s x₀ := by
+  have hx₀ : x₀ ∈ insert x₀ s := mem_insert x₀ s
   -- A kernel chart of `T x₀`, valid near `T x₀`, stabilized inside the range of `j`.
   obtain ⟨S, hSj, -, hS, q, U, hU, hxU, hinv⟩ :=
-    (hF x₀).exists_stabilization_kernel_coordinates (T := fun A : E →L[ℝ] F ↦ A)
+    (hF x₀ hx₀).exists_stabilization_kernel_coordinates (T := fun A : E →L[ℝ] F ↦ A)
       continuousAt_id (D := LinearMap.range j) (by rwa [LinearMap.coe_range])
-  have := ((hF x₀).coprod_of_finiteDimensional S.subtypeL).finite_ker
+  have := ((hF x₀ hx₀).coprod_of_finiteDimensional S.subtypeL).finite_ker
   -- The stabilizing directions come from `F'`.
   let D₂' : S →L[ℝ] F' := LinearMap.toContinuousLinearMap
     ((LinearEquiv.ofInjective j hj).symm.toLinearMap ∘ₗ Submodule.inclusion hSj)
   have hD₂' (l : S) : j (D₂' l) = l := by
     simp [D₂', LinearEquiv.ofInjective_symm_apply]
-  obtain ⟨h₀', hρ₀⟩ := isInvertible_and_detLineChartEquiv_eq hcomm hi hj hjd hD₂' x₀ (hF x₀)
-    (hreg x₀) (hinv _ hxU)
-  refine isDetLineCoherentWithinAt_of_eventually_sameRay hT (hF x₀)
-    ((LinearEquiv.map_ne_zero_iff _).2 hv.ne_zero) (hinv _ hxU) ?_
-  filter_upwards [hv.eventually_sameRay hT' h₀', hT.tendsto.eventually (hU.mem_nhds hxU)]
-    with x hx hxU'
+  obtain ⟨h₀', hρ₀⟩ := isInvertible_and_detLineChartEquiv_eq hi hj hjd hD₂' x₀ (hcomm x₀ hx₀)
+    (hF x₀ hx₀) (hreg x₀ hx₀) (hinv _ hxU)
+  refine isDetLineCoherentWithinAt_of_eventually_sameRay hT (hF x₀ hx₀)
+    (by rw [hw x₀ hx₀]; exact (LinearEquiv.map_ne_zero_iff _).2 hv.ne_zero) (hinv _ hxU) ?_
+  filter_upwards [hv.eventually_sameRay hT' h₀', hT.tendsto.eventually (hU.mem_nhds hxU),
+    self_mem_nhdsWithin] with x hx hxU' hxs
+  have hxs' : x ∈ insert x₀ s := mem_insert_of_mem x₀ hxs
   obtain ⟨_, hsr⟩ := hx
-  obtain ⟨h', hρ⟩ := isInvertible_and_detLineChartEquiv_eq hcomm hi hj hjd hD₂' x (hF x) (hreg x)
-    (hinv _ hxU')
-  exact ⟨hinv _ hxU', by rwa [hρ, hρ₀]⟩
+  obtain ⟨h', hρ⟩ := isInvertible_and_detLineChartEquiv_eq hi hj hjd hD₂' x (hcomm x hxs')
+    (hF x hxs') (hreg x hxs') (hinv _ hxU')
+  exact ⟨hinv _ hxU', by rwa [hw x hxs', hw x₀ hx₀, hρ, hρ₀]⟩
 
-include hF hcomm hi hj hjd hreg in
+include hi hj hjd in
 /-- **The identifications of a regularity square preserve continuous orientations.** For
-families `T` and `T'` continuous on `s` and related by regularity squares, the image of a family
-coherent for `T'` on `s` under the identifications of determinant lines is coherent for `T` on
-`s`. -/
+families `T` and `T'` continuous on `s` and related by regularity squares at every point of `s`,
+a family which is the image on `s` of a family coherent for `T'` on `s` under the
+identifications of determinant lines is coherent for `T` on `s`. -/
 theorem IsDetLineCoherentOn.detLineEquivOfRegularity (hv : IsDetLineCoherentOn T' v s)
-    (hT : ContinuousOn T s) (hT' : ContinuousOn T' s) :
-    IsDetLineCoherentOn T (fun x ↦ (hF x).detLineEquivOfRegularity
-      (i := (i : E' →ₗ[ℝ] E)) (hcomm x) hi hj hjd (hreg x) (v x)) s :=
+    (hT : ContinuousOn T s) (hT' : ContinuousOn T' s) (hF : ∀ x ∈ s, IsFredholm (T x))
+    (hcomm : ∀ x ∈ s, ∀ u, T x (i u) = j (T' x u))
+    (hreg : ∀ x ∈ s, ∀ u y, T x u = j y → ∃ u', i u' = u)
+    (hw : ∀ x (hx : x ∈ s), w x = (hF x hx).detLineEquivOfRegularity
+      (i := (i : E' →ₗ[ℝ] E)) (hcomm x hx) hi hj hjd (hreg x hx) (v x)) :
+    IsDetLineCoherentOn T w s :=
   isDetLineCoherentOn_iff.2 fun x hx ↦
-    (isDetLineCoherentOn_iff.1 hv x hx).detLineEquivOfRegularity hF hcomm hi hj hjd hreg
-      (hT x hx) (hT' x hx)
+    have hs (y : X) (hy : y ∈ insert x s) : y ∈ s := by rwa [insert_eq_of_mem hx] at hy
+    (isDetLineCoherentOn_iff.1 hv x hx).detLineEquivOfRegularity hi hj hjd (hT x hx) (hT' x hx)
+      (fun y hy ↦ hF y (hs y hy)) (fun y hy ↦ hcomm y (hs y hy)) (fun y hy ↦ hreg y (hs y hy))
+      fun y hy ↦ hw y (hs y hy)
 
 end Coherent
 
@@ -237,32 +250,44 @@ variable {E F E' F' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Complet
   {T : ℝ → E →L[ℝ] F} {T' : ℝ → E' →L[ℝ] F'} {i : E' →L[ℝ] E} {j : F' →ₗ[ℝ] F} {a b : ℝ}
 
 /-- **Orientation transport does not depend on the regularity level.** Let `T t` and `T' t` be
-paths of operators, continuous between `a` and `b`, related at every `t` by a regularity square
-`T t ∘ i = j ∘ T' t`, with `T t` Fredholm. Then transporting an orientation along `T` from `a` to
-`b` is transporting it along `T'`, conjugated by the identifications of determinant lines
-(`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`) at `a` and at `b`. -/
+paths of operators, continuous between `a` and `b`, related at every `t` between `a` and `b` by a
+regularity square `T t ∘ i = j ∘ T' t`, with `T t` Fredholm. Then transporting an orientation
+along `T` from `a` to `b` is transporting it along `T'`, conjugated by the identifications of
+determinant lines (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`) at `a` and at
+`b`. -/
 theorem detLineOrientationTransport_map_detLineEquivOfRegularity (hT : ContinuousOn T (uIcc a b))
-    (hT' : ContinuousOn T' (uIcc a b)) (hF : ∀ t, IsFredholm (T t))
-    (hcomm : ∀ t u, T t (i u) = j (T' t u)) (hi : Function.Injective i)
+    (hT' : ContinuousOn T' (uIcc a b)) (hF : ∀ t ∈ uIcc a b, IsFredholm (T t))
+    (hcomm : ∀ t ∈ uIcc a b, ∀ u, T t (i u) = j (T' t u)) (hi : Function.Injective i)
     (hj : Function.Injective j) (hjd : DenseRange j)
-    (hreg : ∀ t u y, T t u = j y → ∃ u', i u' = u)
+    (hreg : ∀ t ∈ uIcc a b, ∀ u y, T t u = j y → ∃ u', i u' = u)
     (o : Module.Ray ℝ (T' a : E' →ₗ[ℝ] F').detLine) :
-    detLineOrientationTransport a b hT (fun t _ ↦ hF t)
-        (Module.Ray.map ((hF a).detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) (hcomm a) hi hj
-          hjd (hreg a)) o) =
-      Module.Ray.map ((hF b).detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) (hcomm b) hi hj hjd
-          (hreg b))
+    detLineOrientationTransport a b hT hF
+        (Module.Ray.map ((hF a left_mem_uIcc).detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E))
+          (hcomm a left_mem_uIcc) hi hj hjd (hreg a left_mem_uIcc)) o) =
+      Module.Ray.map ((hF b right_mem_uIcc).detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E))
+          (hcomm b right_mem_uIcc) hi hj hjd (hreg b right_mem_uIcc))
         (detLineOrientationTransport a b hT'
-          (fun t _ ↦ (hF t).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t) hi hj hjd (hreg t))
+          (fun t ht ↦ (hF t ht).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj hjd
+            (hreg t ht))
           o) := by
-  have hF' (t : ℝ) : IsFredholm (T' t) :=
-    (hF t).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t) hi hj hjd (hreg t)
+  have hF' (t : ℝ) (ht : t ∈ uIcc a b) : IsFredholm (T' t) :=
+    (hF t ht).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj hjd (hreg t ht)
   induction o using Module.Ray.ind with | h v₀ hv₀ => ?_
-  obtain ⟨v, rfl, hv⟩ := exists_isDetLineCoherentOn_Icc hT' (fun t _ ↦ hF' t) left_mem_uIcc hv₀
-  rw [Module.Ray.map_apply, detLineOrientationTransport_rayOfNeZero hT' (fun t _ ↦ hF' t) hv,
+  obtain ⟨v, rfl, hv⟩ := exists_isDetLineCoherentOn_Icc hT' hF' left_mem_uIcc hv₀
+  -- The image of `v` on `[[a, b]]`, extended by `0`.
+  classical
+  obtain ⟨w, hw⟩ : ∃ w : ∀ t, (T t : E →ₗ[ℝ] F).detLine, ∀ t (ht : t ∈ uIcc a b),
+      w t = (hF t ht).detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj hjd
+        (hreg t ht) (v t) :=
+    ⟨fun t ↦ if ht : t ∈ uIcc a b then (hF t ht).detLineEquivOfRegularity
+      (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj hjd (hreg t ht) (v t) else 0,
+      fun t ht ↦ dite_eq_left ht⟩
+  rw [Module.Ray.map_apply, detLineOrientationTransport_rayOfNeZero hT' hF' hv,
     Module.Ray.map_apply]
-  exact detLineOrientationTransport_rayOfNeZero hT (fun t _ ↦ hF t)
-    (hv.detLineEquivOfRegularity hF hcomm hi hj hjd hreg hT hT')
+  have key := detLineOrientationTransport_rayOfNeZero hT hF
+    (hv.detLineEquivOfRegularity hi hj hjd hT hT' hF hcomm hreg hw)
+  simp only [hw a left_mem_uIcc, hw b right_mem_uIcc] at key
+  exact key
 
 end Transport
 
@@ -306,22 +331,23 @@ theorem IsComplexLinearMap.map_detLineEquivOfRegularity_complexDetLineOrientatio
 operator intertwining almost complex structures `J` and `J'`, and `B` a compact perturbation of
 `A`, and let `A'`, `B'` be such operators at a higher regularity level: `A ∘ i = j ∘ A'` and
 `B ∘ i = j ∘ B'`, with `i` and `j` injective and intertwining the almost complex structures, `j`
-of dense range, and the regularity property for every operator `A + t (B - A)` of the segment.
-Then the identification of the determinant lines of `B'` and `B`
+of dense range, and the regularity property for every operator `A + t (B - A)`, `t ∈ [0, 1]`, of
+the segment. Then the identification of the determinant lines of `B'` and `B`
 (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`) carries the canonical orientation of
-`B'` to that of `B` (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). For instance, the
-canonical orientation of a real Cauchy–Riemann operator realized on `W^{1,p}` does not depend on
-`p`. -/
+`B'` to that of `B` (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). For instance,
+`TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation` applies this to the normal
+operator of a torus. -/
 theorem IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
     (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A')) (hBF : B.IsFredholm)
     (hcommA : ∀ u, A (i u) = j (A' u)) (hcommB : ∀ u, B (i u) = j (B' u))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
-    (hreg : ∀ t : ℝ, ∀ u y, (A + t • (B - A)) u = j y → ∃ u', i u' = u)
+    (hreg : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u y, (A + t • (B - A)) u = j y → ∃ u', i u' = u)
     (hiJ : ∀ u, i (J₁ u) = J (i u)) (hjJ : ∀ y, j (J₁' y) = J' (j y)) :
     Module.Ray.map (hBF.detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) hcommB hi hj hjd
-        (fun u y h ↦ hreg 1 u y (by rwa [one_smul, add_sub_cancel])))
+        (fun u y h ↦ hreg 1 (right_mem_Icc.2 zero_le_one) u y
+          (by rwa [one_smul, add_sub_cancel])))
       (hA'.canonicalDetLineOrientation hA'F hK') = hA.canonicalDetLineOrientation hAF hK := by
   have := hAF.finite_ker
   have := hAF.finite_coker
@@ -331,37 +357,47 @@ theorem IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientat
     hAF.add_of_isCompactOperator (by simpa using hK.smul t)
   have hcomm (t : ℝ) (u : E') : (A + t • (B - A)) (i u) = j ((A' + t • (B' - A')) u) := by
     simp [hcommA, hcommB]
-  have hregA (u : E) (y : F') (h : A u = j y) : ∃ u', i u' = u := hreg 0 u y (by simpa using h)
+  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+  have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
+  have hregA (u : E) (y : F') (h : A u = j y) : ∃ u', i u' = u := hreg 0 h0 u y (by simpa using h)
   -- The identification at `A` carries the complex orientation of `A'` to that of `A`.
   have hcx := hA.map_detLineEquivOfRegularity_complexDetLineOrientation hAF hA' hcommA hi hj hjd
     hregA hiJ hjJ
   rw [canonicalDetLineOrientation_def, canonicalDetLineOrientation_def, ← hcx]
   generalize hA'.complexDetLineOrientation = o
   induction o using Module.Ray.ind with | h z hz => ?_
-  have hF' (t : ℝ) : (A' + t • (B' - A')).IsFredholm :=
-    (hF t).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t) hi hj hjd (hreg t)
+  have hF' (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : (A' + t • (B' - A')).IsFredholm :=
+    (hF t).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t) hi hj hjd (hreg t ht)
   -- Move the identification at `A` to `A + 0 • (B - A)`.
   have h₀ := IsFredholm.detLineEquivOfRegularity_detLineCongrOfEq (i := (i : E' →ₗ[ℝ] E))
     (T := A) (T' := A') (T₂ := A + (0 : ℝ) • (B - A)) (T₂' := A' + (0 : ℝ) • (B' - A'))
-    (by simp) (by simp) hAF (hF 0) hcommA (hcomm 0) hi hj hjd hregA (hreg 0) z
+    (by simp) (by simp) hAF (hF 0) hcommA (hcomm 0) hi hj hjd hregA (hreg 0 h0) z
   simp only [Module.Ray.map_apply, ← h₀]
   -- A coherent family along the segment at the higher regularity level, and its image.
   obtain ⟨v, hv0, hv⟩ := exists_isDetLineCoherentOn_Icc (T := fun t : ℝ ↦ A' + t • (B' - A'))
-    (p := 0) (q := 1) (Continuous.continuousOn (by fun_prop)) (fun t _ ↦ hF' t)
-    (left_mem_Icc.2 zero_le_one) ((LinearEquiv.map_ne_zero_iff
+    (p := 0) (q := 1) (Continuous.continuousOn (by fun_prop)) hF' h0
+    ((LinearEquiv.map_ne_zero_iff
       (LinearMap.detLineCongrOfEq (congrArg (fun S : E' →L[ℝ] F' ↦ (S : E' →ₗ[ℝ] F'))
         (show A' = A' + (0 : ℝ) • (B' - A') by simp)))).2 hz)
-  rw [← uIcc_of_le zero_le_one] at hv
-  have hvT := hv.detLineEquivOfRegularity (T := fun t : ℝ ↦ A + t • (B - A)) hF hcomm hi hj hjd
-    hreg (Continuous.continuousOn (by fun_prop)) (Continuous.continuousOn (by fun_prop))
-  simp only [← hv0]
+  classical
+  obtain ⟨w, hw⟩ : ∃ w : ∀ t : ℝ, ((A + t • (B - A) : E →L[ℝ] F) : E →ₗ[ℝ] F).detLine, ∀ t
+      (ht : t ∈ Icc (0 : ℝ) 1), w t = (hF t).detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E))
+        (hcomm t) hi hj hjd (hreg t ht) (v t) :=
+    ⟨fun t ↦ if ht : t ∈ Icc (0 : ℝ) 1 then (hF t).detLineEquivOfRegularity
+      (i := (i : E' →ₗ[ℝ] E)) (hcomm t) hi hj hjd (hreg t ht) (v t) else 0,
+      fun t ht ↦ dite_eq_left ht⟩
+  have hvT := hv.detLineEquivOfRegularity (T := fun t : ℝ ↦ A + t • (B - A)) hi hj hjd
+    (Continuous.continuousOn (by fun_prop)) (Continuous.continuousOn (by fun_prop))
+    (fun t _ ↦ hF t) (fun t _ ↦ hcomm t) hreg hw
+  rw [← uIcc_of_le zero_le_one] at hv hvT
+  simp only [← hv0, ← hw 0 h0]
   rw [detLineOrientationTransport_rayOfNeZero _ _ hv,
     detLineOrientationTransport_rayOfNeZero _ _ hvT]
-  simp only [Module.Ray.map_apply]
+  simp only [Module.Ray.map_apply, hw 1 h1]
   -- Move the identification at `A + 1 • (B - A)` to `B`.
   simp only [IsFredholm.detLineEquivOfRegularity_detLineCongrOfEq (i := (i : E' →ₗ[ℝ] E))
-    (T₂ := B) (T₂' := B') (by simp) (by simp) (hF 1) hBF (hcomm 1) hcommB hi hj hjd (hreg 1)
-    (fun u y h ↦ hreg 1 u y (by rwa [one_smul, add_sub_cancel])) (v 1)]
+    (T₂ := B) (T₂' := B') (by simp) (by simp) (hF 1) hBF (hcomm 1) hcommB hi hj hjd (hreg 1 h1)
+    (fun u y h ↦ hreg 1 h1 u y (by rwa [one_smul, add_sub_cancel])) (v 1)]
 
 end Canonical
 

@@ -37,11 +37,29 @@ sign of a degenerate determinant.
   of the determinant lines of equal maps.
 * `Module.Ray.detLineSign_map_detLineCongrKerCoker`: the sign does not change under the
   identification of determinant lines induced by isomorphisms of kernels and cokernels.
+* `LinearMap.bijective_iff_of_kerCokerEquiv`: bijectivity is read off the kernel and the cokernel,
+  so it is invariant under isomorphisms of kernels and cokernels.
 -/
 
 public section
 
 noncomputable section
+
+namespace LinearMap
+
+/-- **Bijectivity is read off the kernel and the cokernel.** Given isomorphisms of the kernels and
+of the cokernels of `f` and `g`, the map `f` is bijective exactly when `g` is. -/
+theorem bijective_iff_of_kerCokerEquiv {R M N M' N' : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup M'] [Module R M'] [AddCommGroup N']
+    [Module R N'] {f : M →ₗ[R] N} {g : M' →ₗ[R] N'} (eK : ker f ≃ₗ[R] ker g)
+    (eC : (N ⧸ range f) ≃ₗ[R] N' ⧸ range g) :
+    Function.Bijective f ↔ Function.Bijective g := by
+  rw [Function.Bijective, Function.Bijective, ← ker_eq_bot, ← ker_eq_bot, ← range_eq_top,
+    ← range_eq_top, ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+    ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff,
+    eK.toEquiv.subsingleton_congr, eC.toEquiv.subsingleton_congr]
+
+end LinearMap
 
 namespace Module.Ray
 
@@ -111,13 +129,7 @@ theorem detLineSign_map_detLineCongrKerCoker {M' N' : Type*} [AddCommGroup M'] [
     [AddCommGroup N'] [Module K N'] {g : M' →ₗ[K] N'} (eK : LinearMap.ker f ≃ₗ[K] LinearMap.ker g)
     (eC : (N ⧸ LinearMap.range f) ≃ₗ[K] N' ⧸ LinearMap.range g) (o : Module.Ray K f.detLine) :
     (Module.Ray.map (LinearMap.detLineCongrKerCoker eK eC) o).detLineSign = o.detLineSign := by
-  -- Bijectivity is read off the kernel and the cokernel.
-  have hfg : Function.Bijective f ↔ Function.Bijective g := by
-    rw [Function.Bijective, Function.Bijective, ← LinearMap.ker_eq_bot, ← LinearMap.ker_eq_bot,
-      ← LinearMap.range_eq_top, ← LinearMap.range_eq_top, ← Submodule.subsingleton_iff_eq_bot,
-      ← Submodule.subsingleton_iff_eq_bot, ← Submodule.Quotient.subsingleton_iff,
-      ← Submodule.Quotient.subsingleton_iff, eK.toEquiv.subsingleton_congr,
-      eC.toEquiv.subsingleton_congr]
+  have hfg := LinearMap.bijective_iff_of_kerCokerEquiv eK eC
   by_cases hf : Function.Bijective f
   · have hg := hfg.1 hf
     induction o using Module.Ray.ind with | h x hx => ?_

@@ -456,8 +456,9 @@ theorem chartValueL_sobolevL_sub_ae
 include hD in
 /-- **The realization is affine in the operator.** If the smooth real Cauchy–Riemann operator
 `D''` is `D + t (D' - D)`, then its realization `W^{1,p} → Lᵖ` is that of `D` plus `t` times the
-difference of the realizations of `D'` and `D`. For instance, the segment from the realization of
-`D` to that of `D'` consists of realizations of smooth real Cauchy–Riemann operators. -/
+difference of the realizations of `D'` and `D`. So whenever `D + t (D' - D)` is a smooth real
+Cauchy–Riemann operator, its realization is the point at `t` of the segment between the
+realizations of `D` and `D'`. -/
 theorem sobolevL_eq_add_smul_sub
     {D' D'' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
     (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
@@ -486,10 +487,8 @@ theorem sobolevL_eq_add_smul_sub
       A.chartZeroOrder D i y v + t • (A.chartZeroOrder D' i y v - A.chartZeroOrder D i y v) := by
     rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD'' hy,
       A.chartZeroOrder_apply_eq_coord_tangentHom hD hy,
-      A.chartZeroOrder_apply_eq_coord_tangentHom hD' hy, h, sub_eq_add_neg,
-      A.tangentHom.coord_add i _ _ hy', A.tangentHom.coord_smul i _ _ hy',
-      A.tangentHom.coord_add i _ _ hy', ← neg_one_smul ℝ (D _),
-      A.tangentHom.coord_smul i _ _ hy', neg_one_smul, ← sub_eq_add_neg]
+      A.chartZeroOrder_apply_eq_coord_tangentHom hD' hy, h, A.tangentHom.coord_add i _ _ hy',
+      A.tangentHom.coord_smul i _ _ hy', A.tangentHom.coord_sub i _ _ hy']
   rw [h₁, Submodule.coe_smul, Submodule.coe_smul, map_smul, h₃, Pi.smul_apply, h₂, sub_apply,
     sub_apply, hZ, add_sub_cancel_left]
 

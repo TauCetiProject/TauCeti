@@ -197,7 +197,7 @@ theorem map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation (hp : 1 < 
     (torusCauchyRiemannSobolevL_ofExponentLEL A hν hμ p hpp')
     (SectionChartData.ofExponentLEL_injective hpp')
     (zeroOneOfExponentLEL_injective (A := A) (μ := volume) (k := 0) hpp')
-    (denseRange_zeroOneOfExponentLEL A volume 0 hpp') (fun t u y h ↦ ?_)
+    (denseRange_zeroOneOfExponentLEL A volume 0 hpp') (fun t _ u y h ↦ ?_)
     (fun u ↦ by simpa using SobolevSection.ofExponentLEL_complexStructureL hpp' u)
     (fun y ↦ by simpa using zeroOneSobolevSections.zeroOneOfExponentLEL_complexStructureL hpp' y)
   -- Each operator of the segment is the realization of a smooth real Cauchy–Riemann operator.
