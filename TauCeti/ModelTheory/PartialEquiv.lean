@@ -12,7 +12,8 @@ public import Mathlib.ModelTheory.PartialEquiv
 
 Partial equivalences `f : M ≃ₚ[L] N` and `g : N ≃ₚ[L] P` compose when the codomain of `f` lies in
 the domain of `g`. The composite has the domain of `f`, applies `f`, then `g`, and has as codomain
-the image under `g` of the codomain of `f`. It is monotone in both partial equivalences.
+the image under `g` of the codomain of `f`. It is monotone in both partial equivalences. The file
+also records the domain and codomain of the partial equivalence given by an embedding.
 
 ## Main definitions
 
@@ -114,6 +115,15 @@ namespace FirstOrder.Language
 variable {L : Language.{u, v}} {M : Type w} {N : Type w'} [L.Structure M] [L.Structure N]
 
 open PartialEquiv
+
+/-- The partial equivalence given by an embedding is defined on all of `M`. -/
+@[simp]
+theorem Embedding.toPartialEquiv_dom (f : M ↪[L] N) : f.toPartialEquiv.dom = ⊤ := (rfl)
+
+/-- The partial equivalence given by an embedding has the range of the embedding as codomain. -/
+@[simp]
+theorem Embedding.toPartialEquiv_cod (f : M ↪[L] N) : f.toPartialEquiv.cod = f.toHom.range :=
+  (rfl)
 
 /-- In a family of finitely generated partial equivalences closed under forth extensions, every
 member extends within the family to one whose domain contains a given finitely generated
