@@ -61,6 +61,8 @@ of linear maps between the ambient spaces.
   projection to the identity of the cone.
 * `TauCeti.Hodge.DolbeaultComplex.deligneHomotopyEquivCone`: the homotopy equivalence between the
   Deligne complex and the Deligne cone.
+* `TauCeti.Hodge.DolbeaultComplex.deligneConeMap`: the map of Deligne cones induced by a morphism
+  of real Dolbeault complexes, compatible with identities and composition.
 
 ## Main results
 
@@ -68,6 +70,10 @@ of linear maps between the ambient spaces.
   inclusion is the identity.
 * `TauCeti.Hodge.DolbeaultComplex.deligneToConeMap_coneToDeligneMap`: on the cone, the inclusion
   after the projection is `h d + d h + 1`, with `h` the contraction.
+* `TauCeti.Hodge.DolbeaultComplex.deligneMap_comp_deligneToCone`,
+  `TauCeti.Hodge.DolbeaultComplex.deligneConeMap_comp_coneToDeligne` and
+  `TauCeti.Hodge.DolbeaultComplex.Hom.map_deligneConeContraction`: the inclusion, the projection
+  and the contraction are natural in morphisms of real Dolbeault complexes.
 
 ## References
 
@@ -892,6 +898,125 @@ theorem deligneHomotopyEquivCone_inv (p : ℤ) :
   (rfl)
 
 end Decomposition
+
+/-! ### Functoriality -/
+
+section Hom
+
+variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Submodule ℂ B}
+  {Y : DolbeaultComplex ℬ}
+  {C : Type u} [AddCommGroup C] [Module ℂ C] {𝒞 : ℤ × ℤ → Submodule ℂ C}
+  {Z : DolbeaultComplex 𝒞}
+
+variable {X}
+
+/-- A morphism of real Dolbeault complexes, applied in each coordinate, carries each term of the
+Deligne cone into the corresponding one. -/
+theorem Hom.map_mem_deligneConePiece (f : Hom X Y) {p n : ℤ} {x : A × A × A}
+    (hx : x ∈ X.deligneConePiece p n) : (f x.1, f x.2.1, f x.2.2) ∈ Y.deligneConePiece p n := by
+  obtain ⟨⟨hr, hr'⟩, hf, hω⟩ := mem_deligneConePiece.1 hx
+  exact mem_deligneConePiece.2 ⟨⟨f.map_mem_iSup hr,
+    X.conj.map_mem_twist Y.conj (fun y ↦ (f.map_conj y).symm) hr'⟩, f.map_mem_iSup hf,
+    f.map_mem_iSup hω⟩
+
+/-- A morphism of real Dolbeault complexes, applied in each coordinate, commutes with the
+differentials of the Deligne cones. -/
+theorem Hom.map_deligneConeDiff (f : Hom X Y) (x : A × A × A) :
+    (f (X.deligneConeDiff x).1, f (X.deligneConeDiff x).2.1, f (X.deligneConeDiff x).2.2) =
+      Y.deligneConeDiff (f x.1, f x.2.1, f x.2.2) := by
+  simp [map_sub]
+
+/-- The map of Deligne cones induced by a morphism `φ` of real Dolbeault complexes: in each
+degree, `φ` applied in each coordinate, `(r, f, ω) ↦ (φ r, φ f, φ ω)`. -/
+noncomputable def deligneConeMap (f : Hom X Y) (p : ℤ) : X.deligneCone p ⟶ Y.deligneCone p :=
+  CochainComplex.ofHom
+    (fun n ↦ ModuleCat.ofHom (LinearMap.restrict (p := X.deligneConePiece p n)
+      (q := Y.deligneConePiece p n)
+      ((f.toLinearMap.prodMap (f.toLinearMap.prodMap f.toLinearMap)).restrictScalars ℝ)
+      fun _ hx ↦ f.map_mem_deligneConePiece hx))
+    fun n ↦ by
+      ext x
+      simp only [deligneCone, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
+      exact Subtype.ext (f.map_deligneConeDiff x.val).symm
+
+/-- In each degree, the map of Deligne cones induced by a morphism applies the morphism in each
+coordinate. -/
+@[simp]
+theorem deligneConeMap_f_apply (f : Hom X Y) (p n : ℤ) (x : X.deligneConePiece p n) :
+    Subtype.val (p := (· ∈ Y.deligneConePiece p n)) ((deligneConeMap f p).f n x) =
+      (f x.val.1, f x.val.2.1, f x.val.2.2) :=
+  (rfl)
+
+variable (X) in
+/-- The identity morphism induces the identity of the Deligne cone. -/
+@[simp]
+theorem deligneConeMap_id (p : ℤ) : deligneConeMap (Hom.id X) p = 𝟙 (X.deligneCone p) := by
+  ext n x
+  -- The terms of `deligneCone` are only definitionally the subtypes `deligneConePiece`, so
+  -- `deligneConeMap_f_apply` cannot be rewritten here and is applied up to that unfolding.
+  exact Subtype.ext ((deligneConeMap_f_apply (Hom.id X) p n x).trans (by simp))
+
+/-- The map of Deligne cones induced by a composite is the composite of the induced maps. -/
+@[reassoc, simp]
+theorem deligneConeMap_comp (g : Hom Y Z) (f : Hom X Y) (p : ℤ) :
+    deligneConeMap (g.comp f) p = deligneConeMap f p ≫ deligneConeMap g p := by
+  ext n x
+  -- As in `deligneConeMap_id`, `deligneConeMap_f_apply` is applied up to unfolding the terms.
+  exact Subtype.ext ((deligneConeMap_f_apply (g.comp f) p n x).trans
+    (by simp only [Hom.comp_apply]; rfl))
+
+variable [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+
+/-- A morphism of real Dolbeault complexes, applied in each coordinate, commutes with the
+inclusions of the Deligne complexes into the Deligne cones on the ambient spaces. -/
+theorem Hom.map_deligneToConeMap (f : Hom X Y) (p n : ℤ) (x : A) :
+    (f (X.deligneToConeMap p n x).1, f (X.deligneToConeMap p n x).2.1,
+        f (X.deligneToConeMap p n x).2.2) = Y.deligneToConeMap p n (f x) := by
+  by_cases h : n < 2 * p
+  · simp [deligneToConeMap_of_lt h, map_sub, f.map_supportedProj]
+  · simp [deligneToConeMap_of_le (not_lt.1 h)]
+
+/-- A morphism of real Dolbeault complexes commutes with the projections of the Deligne cones onto
+the Deligne complexes on the ambient spaces. -/
+theorem Hom.map_coneToDeligneMap (f : Hom X Y) (p n : ℤ) (x : A × A × A) :
+    f (X.coneToDeligneMap p n x) = Y.coneToDeligneMap p n (f x.1, f x.2.1, f x.2.2) := by
+  have hf : ∀ y, Y.conj.toEquiv (f y) = f (X.conj.toEquiv y) := fun y ↦ (f.map_conj y).symm
+  by_cases h : n < 2 * p
+  · simp [coneToDeligneMap_of_lt h, X.conj.map_twistProj Y.conj hf, f.map_supportedProj]
+  · simp [coneToDeligneMap_of_le (not_lt.1 h), X.conj.map_twistProj Y.conj hf,
+      f.map_supportedProj]
+
+/-- A morphism of real Dolbeault complexes, applied in each coordinate, commutes with the
+contractions of the Deligne cones. -/
+theorem Hom.map_deligneConeContraction (f : Hom X Y) (p : ℤ) (x : A × A × A) :
+    (f (X.deligneConeContraction p x).1, f (X.deligneConeContraction p x).2.1,
+        f (X.deligneConeContraction p x).2.2) =
+      Y.deligneConeContraction p (f x.1, f x.2.1, f x.2.2) := by
+  have hf : ∀ y, Y.conj.toEquiv (f y) = f (X.conj.toEquiv y) := fun y ↦ (f.map_conj y).symm
+  simp [deligneConeContraction_apply, X.conj.map_twistProj Y.conj hf, f.map_supportedProj,
+    map_sub]
+
+/-- The inclusions of the Deligne complexes into the Deligne cones are natural. -/
+@[reassoc]
+theorem deligneMap_comp_deligneToCone (f : Hom X Y) (p : ℤ) :
+    deligneMap f p ≫ Y.deligneToCone p = X.deligneToCone p ≫ deligneConeMap f p := by
+  ext n x
+  -- The terms of the complexes are only definitionally the subtypes, so the value lemmas are
+  -- applied up to that unfolding.
+  exact Subtype.ext (((deligneToCone_f_apply Y p n _).trans
+    (congrArg (Y.deligneToConeMap p n) (deligneMap_f_apply f p n x))).trans
+      (f.map_deligneToConeMap p n x.val).symm)
+
+/-- The projections of the Deligne cones onto the Deligne complexes are natural. -/
+@[reassoc]
+theorem deligneConeMap_comp_coneToDeligne (f : Hom X Y) (p : ℤ) :
+    deligneConeMap f p ≫ Y.coneToDeligne p = X.coneToDeligne p ≫ deligneMap f p := by
+  ext n x
+  -- As in `deligneMap_comp_deligneToCone`, the value lemmas are applied up to unfolding.
+  exact Subtype.ext ((f.map_coneToDeligneMap p n x.val).symm.trans
+    (deligneMap_f_apply f p n ((X.coneToDeligne p).f n x)).symm)
+
+end Hom
 
 end DolbeaultComplex
 
