@@ -174,8 +174,8 @@ generated ideal `I`, two `S`-algebra homomorphisms `R̂ →ₐ[S] T` into a ring
 an ideal `J`, which both carry `I R̂` into `J` and agree on `AdicCompletion.of I R`, are equal. -/
 theorem algHom_ext {S T : Type*} [CommRing S] [CommRing T] [Algebra S R] [Algebra S T]
     {J : Ideal T} [IsHausdorff J T] (fg : I.FG) {g h : AdicCompletion I R →ₐ[S] T}
-    (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g.toRingHom)
-    (hh : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap h.toRingHom)
+    (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g)
+    (hh : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap h)
     (H : ∀ r : R, g (of I R r) = h (of I R r)) : g = h :=
   AlgHom.toRingHom_injective <| ringHom_ext fg hg hh (RingHom.ext H)
 
