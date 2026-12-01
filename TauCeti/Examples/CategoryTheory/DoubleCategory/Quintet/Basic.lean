@@ -59,6 +59,11 @@ noncomputable def rows : (quintet Cat).Cell (squaring ≫ squaring) (squaring �
   ((quintet Cat).hComp (scalarSquare 2) (scalarSquare 3))
   ((quintet Cat).hComp (scalarSquare 5) (scalarSquare 7))
 
+/-- The row-first grid is built using both quintet pasting operations. -/
+theorem rows_def : rows = (quintet Cat).vComp
+    ((quintet Cat).hComp (scalarSquare 2) (scalarSquare 3))
+    ((quintet Cat).hComp (scalarSquare 5) (scalarSquare 7)) := (rfl)
+
 /-- Paste the columns of the same grid, then paste horizontally. -/
 noncomputable def columns : (quintet Cat).Cell (squaring ≫ squaring) (squaring ≫ squaring)
     (squaring ≫ squaring) (squaring ≫ squaring) := (quintet Cat).hComp
