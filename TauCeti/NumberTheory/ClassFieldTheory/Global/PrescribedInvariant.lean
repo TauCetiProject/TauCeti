@@ -975,7 +975,7 @@ theorem exists_ideleSumLocalInv_eq_apply_absoluteGaloisGroupMap
   -- The fixed field `F` of the ground `U` of the layer, a number field with `G_F = U`.
   obtain ⟨F, _, hF⟩ : ∃ F : IntermediateField K (SeparableClosure K),
       NumberField F ∧ L.ground.toSubgroup = F.fixingSubgroup :=
-    ⟨_, OpenSubgroup.numberField_fixedPoints L.ground,
+    ⟨_, OpenSubgroup.numberField_fixedField L.ground,
       toSubgroup_eq_fixingSubgroup_of_fixedField_eq rfl⟩
   -- On `F`, the embedding `τ` extends an embedding `τ'` of a completion `F_w` above `v`. The type
   -- ascription reads `τ'` with the ring structure of `K_vˢ` used in the statements below.

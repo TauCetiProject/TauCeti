@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.MazurFiniteness
-import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.NumberTheory.LocalField.Cohomology
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Explicit
@@ -44,7 +44,6 @@ theorem mazurFiniteness_absoluteGaloisGroup (p : ℕ) (K : Type*) [Field K] [Val
   refine (absoluteGaloisGroupRestrictEquiv K).mazurFiniteness_iff.mpr
     (mazurFiniteness_iff_forall_finite.mpr fun U ↦ ?_)
   let L := fixedField U.toSubgroup
-  have : FiniteDimensional K L := OpenSubgroup.finiteDimensional_fixedPoints U
   let := finiteIntermediateFieldValuativeRel K (SeparableClosure K) L
   let := finiteIntermediateFieldTopology K (SeparableClosure K) L
   have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) L

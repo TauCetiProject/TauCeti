@@ -195,8 +195,8 @@ theorem exists_surjective_absoluteGaloisGroupMap_of_degree_prime
   obtain ⟨F, hF⟩ : ∃ F, fixedField L.ground.toSubgroup = F := ⟨_, rfl⟩
   obtain ⟨E, hE⟩ : ∃ E, fixedField L.top.toSubgroup = E := ⟨_, rfl⟩
   have hle : F ≤ E := hF ▸ hE ▸ fixedField_le (OpenSubgroup.toSubgroup_le.2 L.top_le_ground)
-  have : NumberField F := hF ▸ OpenSubgroup.numberField_fixedPoints L.ground
-  have : NumberField E := hE ▸ OpenSubgroup.numberField_fixedPoints L.top
+  have : NumberField F := hF ▸ OpenSubgroup.numberField_fixedField L.ground
+  have : NumberField E := hE ▸ OpenSubgroup.numberField_fixedField L.top
   let := (IntermediateField.inclusion hle).toRingHom.toAlgebra
   have : IsScalarTower F E (SeparableClosure K) := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K F E := .of_algebraMap_eq fun _ ↦ rfl

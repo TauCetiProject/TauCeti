@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -233,18 +234,17 @@ theorem cocharacterFieldOfDefinition_le_iff {F : IntermediateField k (AlgebraicC
 
 /-- The field of definition of a geometric cocharacter is a finite extension of the base. -/
 instance instFiniteDimensionalCocharacterFieldOfDefinition (μ : cocharacterLattice T) :
-    FiniteDimensional k (cocharacterFieldOfDefinition T μ) :=
-  Subgroup.finiteDimensional_fixedPoints_of_isOpen (isOpen_cocharacterStabilizer μ)
+    FiniteDimensional k (cocharacterFieldOfDefinition T μ) := by
+  rw [cocharacterFieldOfDefinition_def, IntermediateField.fixedField_eq_fixedPoints]
+  exact Subgroup.finiteDimensional_fixedPoints_of_isOpen (isOpen_cocharacterStabilizer μ)
 
 /-- **The degree of the field of definition is the size of the Galois orbit** of the
 cocharacter. -/
 theorem finrank_cocharacterFieldOfDefinition (μ : cocharacterLattice T) :
     Module.finrank k (cocharacterFieldOfDefinition T μ) =
       Nat.card (MulAction.orbit (Field.absoluteGaloisGroup k) μ) := by
-  have : IsClosed (cocharacterStabilizer T μ : Set Gal(AlgebraicClosure k/k)) :=
-    Subgroup.isClosed_of_isOpen _ (isOpen_cocharacterStabilizer μ)
-  rw [cocharacterFieldOfDefinition_def]
-  exact (Subgroup.finrank_fixedPoints _).trans
+  rw [cocharacterFieldOfDefinition_def, IntermediateField.fixedField_eq_fixedPoints]
+  exact (Subgroup.finrank_fixedPoints_of_isOpen (isOpen_cocharacterStabilizer μ)).trans
     ((MulAction.index_stabilizer (Field.absoluteGaloisGroup k) μ).trans
       (Nat.card_coe_set_eq _).symm)
 

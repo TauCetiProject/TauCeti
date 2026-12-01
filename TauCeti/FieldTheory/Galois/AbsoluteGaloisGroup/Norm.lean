@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
-import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FiniteIndex
 
 /-!
 # The norm of a finite subextension as a product over the absolute Galois group
@@ -135,9 +135,6 @@ theorem coe_norm_eq_prod_quotient_out (hW : fixedField W.toSubgroup = E)
   -- `E'` is finite over `K`, and `K ⊆ E ⊆ E'` is a tower inside `Kˢ`, so `E'/E` is finite.
   have : FiniteDimensional K E' := by
     rw [← hW']
-    change FiniteDimensional K
-      (FixedPoints.intermediateField (F := K) W'.toSubgroup :
-        IntermediateField K (SeparableClosure K))
     infer_instance
   have : IsScalarTower K E E' := .of_algebraMap_eq fun x ↦
     (algebraMap E' (SeparableClosure K)).injective

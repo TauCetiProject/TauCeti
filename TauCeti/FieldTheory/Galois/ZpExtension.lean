@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -191,16 +192,15 @@ theorem layer_mono : Monotone E.layer := fun _ _ hmn ↦
 /-- Each layer is finite over the base field. -/
 instance finiteDimensional_layer (n : ℕ) : FiniteDimensional K (E.layer n) :=
   have := E.isGalois
-  Subgroup.finiteDimensional_fixedPoints_of_isOpen (E.layerSubgroup n).isOpen
+  OpenSubgroup.finiteDimensional_fixedField (E.layerSubgroup n).toOpenSubgroup
 
 /-- **The `n`-th layer has degree `pⁿ`** over the base field. -/
 @[simp]
 theorem finrank_layer (n : ℕ) : Module.finrank K (E.layer n) = p ^ n := by
   have := E.isGalois
-  have : IsClosed ((E.layerSubgroup n : Subgroup (L ≃ₐ[K] L)) : Set (L ≃ₐ[K] L)) :=
-    Subgroup.isClosed_of_isOpen _ (E.layerSubgroup n).isOpen
-  rw [layer]
-  exact (Subgroup.finrank_fixedPoints _).trans (E.index_layerSubgroup n)
+  rw [layer, IntermediateField.fixedField_eq_fixedPoints]
+  exact (Subgroup.finrank_fixedPoints_of_isOpen (E.layerSubgroup n).isOpen).trans
+    (E.index_layerSubgroup n)
 
 /-- The layers increase strictly. -/
 theorem layer_strictMono : StrictMono E.layer :=

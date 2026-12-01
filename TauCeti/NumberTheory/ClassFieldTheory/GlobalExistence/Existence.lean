@@ -95,7 +95,7 @@ private theorem IsOpenLevel.comap {W W' : OpenSubgroup (AbsoluteGaloisGroup K)} 
     {N : AddSubgroup ((globalFormation K).level W)} (hN : IsOpenLevel W N) :
     IsOpenLevel W' (N.comap ((globalFormation K).levelNorm h)) := by
   intro L _ hL
-  have : NumberField (fixedField W.toSubgroup) := OpenSubgroup.numberField_fixedPoints W
+  have : NumberField (fixedField W.toSubgroup) := OpenSubgroup.numberField_fixedField W
   have hFL : fixedField W.toSubgroup ≤ L :=
     hL ▸ fixedField_antitone (OpenSubgroup.toSubgroup_le.2 h)
   let _ := (inclusion hFL).toRingHom.toAlgebra

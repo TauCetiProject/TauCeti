@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Profinite
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Periods
 import Mathlib.FieldTheory.Galois.Infinite
-import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -139,7 +139,7 @@ theorem mem_iff_exists_finiteGaloisIntermediateField [IsLeftCancelAdd k]
     let H : ClosedSubgroup Gal(L/F) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
     let K : FiniteGaloisIntermediateField F L :=
       { toIntermediateField := IntermediateField.fixedField U.toSubgroup
-        finiteDimensional := Subgroup.finiteDimensional_fixedPoints_of_isOpen U.isOpen }
+        finiteDimensional := OpenSubgroup.finiteDimensional_fixedField U.toOpenSubgroup }
     have : FiniteDimensional F K := K.finiteDimensional
     let e : Gal(L/F) ⧸ U.toSubgroup ≃* Gal(K/F) := InfiniteGalois.normalAutEquivQuotient H
     have he (x : Gal(L/F)) : e x = AlgEquiv.restrictNormalHom K x :=

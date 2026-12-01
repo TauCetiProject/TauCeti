@@ -71,6 +71,8 @@ the closure of `H`.
 
 ## Main results
 
+* `IntermediateField.fixedField_eq_fixedPoints`: `fixedField H` is
+  `FixedPoints.intermediateField H`.
 * `Subgroup.fixedField_inf` and `Subgroup.fixedField_sup`
 * `Subgroup.fixedField_iInf` and `Subgroup.fixedField_iSup`
 * `Subgroup.fixedField_sup_eq_top_iff`
@@ -134,6 +136,12 @@ open IntermediateField
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
+
+/-- The fixed field of a subgroup `H ≤ Gal(M/K)` in the Galois correspondence is the fixed-points
+intermediate field of `H` acting on `M`. -/
+theorem fixedField_eq_fixedPoints (H : Subgroup (M ≃ₐ[K] M)) :
+    fixedField H = FixedPoints.intermediateField (F := K) H :=
+  rfl
 
 /-- Membership in the fixed field of a cyclic subgroup is fixedness under its generator. -/
 -- Not a simp lemma: `mem_fixedField_iff` normalizes the left-hand side first (`simpNF`).

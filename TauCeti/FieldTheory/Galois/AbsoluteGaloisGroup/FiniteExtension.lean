@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.Quotient
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -532,8 +532,6 @@ theorem exists_le_hasEnoughRootsOfUnity (p : ℕ) [NeZero (p : K)]
     exact NeZero.ne (p : K) (by simp only [hp, Nat.cast_zero])⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure K) p
   have : FiniteDimensional K K⟮ζ⟯ := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral ζ)
-  have : FiniteDimensional K (fixedField W.toSubgroup) :=
-    OpenSubgroup.finiteDimensional_fixedPoints W
   let E := fixedField W.toSubgroup ⊔ K⟮ζ⟯
   refine ⟨⟨E.fixingSubgroup, E.fixingSubgroup_isOpen⟩, E, ?_,
     InfiniteGalois.fixedField_fixingSubgroup E, inferInstance, ?_⟩

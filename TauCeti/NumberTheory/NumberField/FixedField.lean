@@ -9,8 +9,9 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.Galois.IsGaloisGroup
+import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.NumberTheory.RamificationInertia.Galois
-import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 
 /-!
@@ -51,6 +52,8 @@ Uniqueness is not inertness — it excludes splitting, not ramification.
   `𝓞 (L ^ H)`.
 * `OpenSubgroup.numberField_fixedPoints`: the fixed field of an open subgroup of a compact Galois
   group over a number field is a number field.
+* `OpenSubgroup.numberField_fixedField`: the `IntermediateField.fixedField` instance form for
+  open subgroups of `Gal(Ω/K)`.
 * `Ideal.eq_of_smul_eq_of_liesOver_under_fixedField`: `Q` is the only prime of `𝓞 L` lying over
   its contraction to `𝓞 (L ^ ⟨σ⟩)`.
 
@@ -152,6 +155,14 @@ instance numberField_fixedPoints {Γ K Ω : Type*} [Group Γ] [TopologicalSpace 
     [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] (U : OpenSubgroup Γ) :
     NumberField (FixedPoints.intermediateField (F := K) U.toSubgroup : IntermediateField K Ω) :=
   .of_module_finite K _
+
+/-- The fixed field of an open subgroup of `Gal(Ω/K)` over a number field `K` is a number
+field. -/
+instance numberField_fixedField {K Ω : Type*} [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
+    [IsGalois K Ω] (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
+    NumberField (fixedField U.toSubgroup) := by
+  rw [fixedField_eq_fixedPoints]
+  exact numberField_fixedPoints U
 
 end OpenSubgroup
 

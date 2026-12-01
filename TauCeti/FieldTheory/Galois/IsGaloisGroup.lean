@@ -25,6 +25,7 @@ form, which Mathlib's ring-of-integers instance then lifts to `𝓞 (M ^ H) ⊆ 
 
 * `IsGaloisGroup.index_eq_finrank`: `H.index = Module.finrank E F`.
 * `IsGaloisGroup.fixedField`: `H` is a Galois group of `M` over `IntermediateField.fixedField H`.
+* `IsGaloisGroup.fixedField_range_toAlgAut`: the image of `Γ` in `Gal(Ω/K)` has fixed field `⊥`.
 * `IsGaloisGroup.range_restrictScalarsHom`: the image of `Gal(M/L)` in `Gal(M/K)` under
   restriction of scalars is a Galois group of `M / L`.
 
@@ -76,5 +77,14 @@ theorem range_restrictScalarsHom (K L M : Type*) [Field K] [Field L] [Field M]
   exact of_mulEquiv_algEquiv (MonoidHom.ofInjective hf).symm fun h x ↦ by
     rw [Subgroup.smul_def, AlgEquiv.smul_def, ← MonoidHom.apply_ofInjective_symm hf h,
       AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
+
+/-- **The image of a Galois group fixes only the base field.** If `Γ` acts on `Ω / K` as a Galois
+group, the image of `Γ` in `Gal(Ω/K)` has fixed field `⊥`. -/
+theorem fixedField_range_toAlgAut (Γ K Ω : Type*) [Group Γ] [Field K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] :
+    IntermediateField.fixedField (MulSemiringAction.toAlgAut Γ K Ω).range = ⊥ := by
+  rw [← IsGaloisGroup.fixedPoints_eq_bot Γ K Ω]
+  ext x
+  simp [IntermediateField.mem_fixedField_iff, FixedPoints.mem_intermediateField_iff]
 
 end IsGaloisGroup
