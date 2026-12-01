@@ -49,18 +49,6 @@ theorem mk_single_one (i : Fin d) :
   rw [LatticeTorus.mk_eq_zero_iff]
   exact_mod_cast FlatTorus.single_mem_lattice i 1
 
-/-- A real number of absolute value at most `1/2` is at least as close to `0` as to any
-integer. -/
-private theorem sq_le_sq_sub_intCast {x : ℝ} (hx : |x| ≤ 1 / 2) (k : ℤ) :
-    x ^ 2 ≤ (x - k) ^ 2 := by
-  rw [abs_le] at hx
-  rcases lt_trichotomy k 0 with hk | rfl | hk
-  · have : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hk
-    nlinarith
-  · simp
-  · have : (1 : ℝ) ≤ k := by exact_mod_cast hk
-    nlinarith
-
 /-- In the unit flat torus `𝕋^d`, the class of a point of `[-1/2, 1/2]^d` has the Euclidean norm of
 the point. -/
 theorem norm_mk_of_abs_le_half {x : E[d]} (hx : ∀ i, |x i| ≤ 1 / 2) :
@@ -72,8 +60,13 @@ theorem norm_mk_of_abs_le_half {x : E[d]} (hx : ∀ i, |x i| ≤ 1 / 2) :
   obtain ⟨k, hk⟩ := Classical.axiomOfChoice (FlatTorus.mem_lattice_iff.1 hy)
   rw [EuclideanSpace.dist_eq, EuclideanSpace.norm_eq]
   refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [Real.dist_eq, sq_abs, Real.norm_eq_abs, sq_abs, hk i]
-  exact sq_le_sq_sub_intCast (hx i) (k i)
+  -- `|x i|` is the circle norm of `x i`, which is at most the norm `|x i - k i|` of a lift.
+  rw [Real.dist_eq, Real.norm_eq_abs, hk i,
+    ← (AddCircle.norm_coe_eq_abs_iff (p := (1 : ℝ)) one_ne_zero).2 (by simpa using hx i)]
+  have h : ((x i - k i : ℝ) : UnitAddCircle) = x i := by
+    rw [AddCircle.coe_sub, sub_eq_self, AddCircle.coe_eq_zero_iff]
+    exact ⟨k i, by simp⟩
+  exact pow_le_pow_left₀ (norm_nonneg _) (h ▸ QuotientAddGroup.norm_mk_le_norm) 2
 
 /-- **The centre of the unit cube.** In the unit flat torus `𝕋^d`, the class of
 `(1/2, …, 1/2)` has norm `√d / 2`. -/
