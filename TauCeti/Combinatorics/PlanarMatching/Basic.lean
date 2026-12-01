@@ -52,7 +52,7 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
   `TauCeti.PlanarMatching.reflect_mul_rotate_pow_mul_reflect` for powers of the rotation.
 * `TauCeti.PerfectMatching.noncrossingPairingEquiv_rotate`: the equivalence with noncrossing
   pair partitions intertwines `PlanarMatching.rotate` and `NoncrossingPartition.rotate`, which
-  preserves the pair condition by `TauCeti.NoncrossingPartition.rotate_isPairing`.
+  preserves the pair condition by `TauCeti.NoncrossingPartition.isPairing_rotate`.
 
 ## References
 
@@ -345,17 +345,6 @@ example (x : PlanarMatching 4) (hx : x.val.val = swap 0 3 * swap 1 2) :
   rw [PlanarMatching.coe_rotate_apply, PerfectMatching.congr_val, hx]
   decide
 
-namespace NoncrossingPartition
-
-/-- `rotate` preserves `Finpartition.IsPairing`: a noncrossing pair partition rotates to a
-noncrossing pair partition. -/
-theorem rotate_isPairing {k : ℕ} {P : NoncrossingPartition (Finset.univ : Finset (Fin k))}
-    (hP : P.val.IsPairing) : (rotate k P).val.IsPairing := by
-  simpa only [Finpartition.isPairing_iff, parts_rotate, Finset.forall_mem_image,
-    Finset.card_map] using hP
-
-end NoncrossingPartition
-
 namespace PerfectMatching
 
 /-- The equivalence `noncrossingPairingEquiv` takes rotation of a planar matching to rotation
@@ -364,7 +353,7 @@ of its noncrossing pair partition. -/
 theorem noncrossingPairingEquiv_rotate {k : ℕ} (D : PlanarMatching k) :
     noncrossingPairingEquiv (PlanarMatching.rotate k D) =
       ⟨NoncrossingPartition.rotate k (noncrossingPairingEquiv D).val,
-        NoncrossingPartition.rotate_isPairing (noncrossingPairingEquiv D).prop⟩ := by
+        NoncrossingPartition.isPairing_rotate (noncrossingPairingEquiv D).prop⟩ := by
   apply Subtype.ext
   apply Subtype.ext
   apply Finpartition.ext_of_part
