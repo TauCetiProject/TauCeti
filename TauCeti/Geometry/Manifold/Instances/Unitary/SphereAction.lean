@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 
 /-!
-# Smoothness of the action of the special orthogonal group on the sphere
+# Smoothness of the action of the special unitary group on the sphere
 
-The special unitary group `specialUnitaryGroup ι ℝ`, that is the special orthogonal group, acts on
-the unit sphere of `EuclideanSpace ℝ ι` by matrix-vector multiplication
-(`Matrix.instMulActionSpecialUnitaryGroupUnitSphere`). For each point `x` of the sphere, the orbit
+The special unitary group `specialUnitaryGroup ι 𝕜` acts on the unit sphere of `EuclideanSpace 𝕜 ι`
+by matrix-vector multiplication (`Matrix.instMulActionSpecialUnitaryGroupUnitSphere`); for `𝕜 = ℝ`
+this is the action of the special orthogonal group. For each point `x` of the sphere, the orbit
 map `g ↦ g • x` is smooth for the Lie group structure of the group and the manifold structure of
 the sphere (`Matrix.specialUnitaryGroup.contMDiff_smul_unitSphere`): read in the ambient space, it
 is the linear map `A ↦ A x` (`Matrix.applyEuclideanCLM`) composed with the inclusion of the group
@@ -59,19 +59,21 @@ end applyEuclideanCLM
 
 namespace specialUnitaryGroup
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
-/-- The orbit map `g ↦ g • x` of a point `x` of the unit sphere of `EuclideanSpace ℝ ι` under the
-special orthogonal group is smooth: read in `EuclideanSpace ℝ ι`, it is the linear map `A ↦ A x`
+variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
+
+/-- The orbit map `g ↦ g • x` of a point `x` of the unit sphere of `EuclideanSpace 𝕜 ι` under the
+special unitary group is smooth: read in `EuclideanSpace 𝕜 ι`, it is the linear map `A ↦ A x`
 composed with the inclusion of the group into the matrices. -/
-theorem contMDiff_smul_unitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpace ℝ ι) = m + 1)]
-    (x : sphere (0 : EuclideanSpace ℝ ι) 1) :
-    ContMDiff (model ι ℝ) (𝓡 m) ∞ fun g : specialUnitaryGroup ι ℝ ↦ g • x := by
-  let L := applyEuclideanCLM (κ := ι) (WithLp.ofLp (x : EuclideanSpace ℝ ι))
-  have h : ContMDiff (model ι ℝ) 𝓘(ℝ, EuclideanSpace ℝ ι) ∞
-      fun g : specialUnitaryGroup ι ℝ ↦ L g :=
+theorem contMDiff_smul_unitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpace 𝕜 ι) = m + 1)]
+    (x : sphere (0 : EuclideanSpace 𝕜 ι) 1) :
+    ContMDiff (model ι 𝕜) (𝓡 m) ∞ fun g : specialUnitaryGroup ι 𝕜 ↦ g • x := by
+  let L := (applyEuclideanCLM (κ := ι) (WithLp.ofLp (x : EuclideanSpace 𝕜 ι))).restrictScalars ℝ
+  have h : ContMDiff (model ι 𝕜) 𝓘(ℝ, EuclideanSpace 𝕜 ι) ∞
+      fun g : specialUnitaryGroup ι 𝕜 ↦ L g :=
     L.contDiff.contMDiff.comp contMDiff_val
-  have hL (g : specialUnitaryGroup ι ℝ) : L g = ((g • x : sphere _ 1) : EuclideanSpace ℝ ι) :=
+  have hL (g : specialUnitaryGroup ι 𝕜) : L g = ((g • x : sphere _ 1) : EuclideanSpace 𝕜 ι) :=
     (coe_specialUnitaryGroup_smul_unitSphere g x).symm
   convert h.codRestrict_sphere fun g ↦ hL g ▸ (g • x).property using 1
   ext g : 2
