@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The LU factorization
@@ -133,26 +134,18 @@ private theorem castLE_lt_of_notMem_range {k : ℕ} (hk : k ≤ n) {l : Fin n}
 lower triangular: the first `k` rows of `A` vanish outside the first `k` columns. -/
 theorem leadingBlock_mul_of_isLowerTriangular [NonUnitalNonAssocSemiring α]
     {A B : Matrix (Fin n) (Fin n) α} (hA : A.IsLowerTriangular) (k : ℕ) (hk : k ≤ n) :
-    (A * B).leadingBlock k hk = A.leadingBlock k hk * B.leadingBlock k hk := by
-  ext i j
-  rw [leadingBlock_apply, Matrix.mul_apply, Matrix.mul_apply]
-  refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun l hl ↦ ?_)
-    fun _ ↦ rfl).symm
-  rw [hA (toDual_lt_toDual.mpr (castLE_lt_of_notMem_range hk hl i)), zero_mul]
+    (A * B).leadingBlock k hk = A.leadingBlock k hk * B.leadingBlock k hk :=
+  submatrix_mul_of_injective A B _ _ _ (Fin.castLE_injective hk) fun i _ h ↦
+    by_contra fun hl ↦ h (hA (toDual_lt_toDual.mpr (castLE_lt_of_notMem_range hk hl i)))
 
 /-- The leading principal block of `A * B` is the product of the leading blocks when `B` is
 upper triangular: the first `k` columns of `B` vanish outside the first `k` rows. -/
 theorem leadingBlock_mul_of_isUpperTriangular [NonUnitalNonAssocSemiring α]
     {A B : Matrix (Fin n) (Fin n) α} (hB : B.IsUpperTriangular) (k : ℕ) (hk : k ≤ n) :
-    (A * B).leadingBlock k hk = A.leadingBlock k hk * B.leadingBlock k hk := by
-  ext i j
-  rw [leadingBlock_apply, Matrix.mul_apply, Matrix.mul_apply]
-  refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun l hl ↦ ?_)
-    fun _ ↦ rfl).symm
-  -- `IsUpperTriangular` is `BlockTriangular id`, so its hypothesis compares `id`-images
-  have hjl : id (Fin.castLE hk j) < id l := by
-    simpa only [id_eq] using castLE_lt_of_notMem_range hk hl j
-  rw [hB hjl, mul_zero]
+    (A * B).leadingBlock k hk = A.leadingBlock k hk * B.leadingBlock k hk :=
+  submatrix_mul_of_injective_right A B _ _ _ (Fin.castLE_injective hk) fun _ j h ↦
+    -- `IsUpperTriangular` is `BlockTriangular id`, so `hB` takes the comparison of `id`-images
+    by_contra fun hl ↦ h (hB (castLE_lt_of_notMem_range hk hl j))
 
 end LeadingBlock
 
