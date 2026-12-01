@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Algebra.Lie.SkewAdjoint.Star
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -61,7 +62,8 @@ Compression is its inverse on this corner, and extension preserves composition a
 
 * `ContinuousLinearMap.compression A X`: the compression `X† A X` of `A` along `X`.
 * `LinearIsometry.cornerEmbedding`: extension by zero `T ↦ e T e†`, an isometric embedding
-  of operator spaces along an isometric inclusion.
+  of operator spaces along an isometric inclusion; `LinearIsometry.cornerNonUnitalStarAlgHom` is
+  the same map bundled as a non-unital star homomorphism.
 * `ContinuousLinearEquiv.adjointEquiv`: the adjoint as a continuous linear equivalence, with the
   same operator norm (`ContinuousLinearEquiv.norm_adjointEquiv`), bounded below by `‖A⁻¹‖⁻¹`
   (`ContinuousLinearEquiv.norm_le_norm_symm_mul_norm_adjointEquiv`).
@@ -82,7 +84,9 @@ The adjoint commutes with real scalars whenever these act on operators through `
 (`ContinuousLinearMap.starModule_real`).
 A continuous endomorphism of a real Hilbert space lies in the Lie algebra
 `so(V) = skewAdjointLieSubalgebra (innerₗ V)` exactly when it is skew-adjoint, `A† = -A`
-(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`).
+(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`); in finite dimension this
+coercion is a Lie algebra isomorphism from the skew-adjoint elements of `V →L[ℝ] V` onto `so(V)`
+(`ContinuousLinearMap.skewAdjointLieSubalgebraInnerₗEquiv`).
 
 ## Further results
 
@@ -400,6 +404,40 @@ theorem coe_mem_skewAdjointLieSubalgebra_innerₗ_iff {V : Type*}
   · have h' : inner ℝ (A x) y = -inner ℝ x (A y) := by simpa using h x y
     linarith
   · simp [← h x y]
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The skew-adjoint operators are `so(V)`.** For a finite-dimensional real inner product space
+`V`, the coercion of the skew-adjoint elements `A† = -A` of the star algebra `V →L[ℝ] V` to
+`Module.End ℝ V` is a Lie algebra isomorphism onto `so(V) = skewAdjointLieSubalgebra (innerₗ V)`,
+both with the commutator bracket. -/
+noncomputable def skewAdjointLieSubalgebraInnerₗEquiv :
+    TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V) ≃ₗ⁅ℝ⁆ skewAdjointLieSubalgebra (innerₗ V) where
+  toFun A := ⟨((A : V →L[ℝ] V) : Module.End ℝ V),
+    coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.2
+      (TauCeti.skewAdjoint.mem_lieSubalgebra.1 A.property)⟩
+  map_add' A B := Subtype.ext (by simp)
+  map_smul' c A := Subtype.ext (by simp)
+  map_lie' {A B} := Subtype.ext (by simp [Ring.lie_def])
+  -- In finite dimension every endomorphism is continuous.
+  invFun A := ⟨LinearMap.toContinuousLinearMap (A : Module.End ℝ V),
+    TauCeti.skewAdjoint.mem_lieSubalgebra.2 <|
+      coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.1 (by simp)⟩
+  left_inv A := Subtype.ext (by ext; simp)
+  right_inv A := Subtype.ext (by simp)
+
+variable {V}
+
+/-- The element of `so(V)` attached to a skew-adjoint operator `A` is `A` itself, as an
+endomorphism. -/
+@[simp]
+theorem coe_skewAdjointLieSubalgebraInnerₗEquiv_apply
+    (A : TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V)) :
+    (skewAdjointLieSubalgebraInnerₗEquiv V A : Module.End ℝ V) =
+      ((A : V →L[ℝ] V) : Module.End ℝ V) :=
+  (rfl)
 
 end SkewAdjointLieSubalgebra
 
@@ -733,6 +771,21 @@ theorem cornerEmbedding_comp (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
 theorem cornerEmbedding_mul (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
     e.cornerEmbedding (T * S) = e.cornerEmbedding T * e.cornerEmbedding S := by
   simp only [ContinuousLinearMap.mul_def, cornerEmbedding_comp]
+
+/-- Extension by zero as a non-unital star homomorphism of operator algebras. -/
+def cornerNonUnitalStarAlgHom (e : E →ₗᵢ[𝕜] F) : (E →L[𝕜] E) →⋆ₙₐ[𝕜] (F →L[𝕜] F) where
+  toFun := e.cornerEmbedding
+  map_zero' := map_zero _
+  map_add' := map_add _
+  map_smul' := map_smul _
+  map_mul' := e.cornerEmbedding_mul
+  map_star' := e.cornerEmbedding_star
+
+/-- The bundled star homomorphism evaluates as extension by zero. -/
+@[simp]
+theorem cornerNonUnitalStarAlgHom_apply (e : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
+    e.cornerNonUnitalStarAlgHom T = e.cornerEmbedding T :=
+  (rfl)
 
 /-- The identity extends to the orthogonal projection onto the included space, not in general
  to the ambient identity. -/

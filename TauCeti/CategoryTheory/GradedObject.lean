@@ -26,12 +26,12 @@ evaluation in a single degree preserves finite limits and colimits, so that a sh
 of graded objects is short exact in every degree, and that totalizing a graded object,
 `X ↦ ∐ᵢ Xᵢ`, is left adjoint to the constant graded object
 (`TauCeti.gradedObjectTotalAdjunction`), and is the colimit functor of the corresponding discrete
-diagram (`TauCeti.gradedObjectTotalIso`). Totalizing is therefore additive and preserves finite
+diagram (`TauCeti.gradedObjectTotalIso`). Totalizing is therefore additive and preserves all
 colimits; it also preserves finite limits when coproducts in `C` are exact, as for modules, so that
 it is an exact functor. The total object of an object placed in a single degree is that object
-(`TauCeti.gradedObjectTotalSingleIso`). A natural number `e` with `e • 𝟙 = 0` on each summand
+(`TauCeti.gradedObjectTotalSingleIso`). A scalar `r` with `r • 𝟙 = 0` on each summand
 of a coproduct `X.mapObj p i` also kills the coproduct
-(`CategoryTheory.GradedObject.nsmul_id_mapObj_eq_zero`).
+(`CategoryTheory.GradedObject.smul_id_mapObj_eq_zero`).
 
 Mathlib provides the category of graded objects and its grading shift, but not these
 structures. They are what homological algebra needs: `Ext` groups, and hence the graded
@@ -45,7 +45,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Preadditive
 
-universe w v u t
+universe w w₁ w₂ v u t
 
 variable {C : Type u} [Category.{v} C]
 
@@ -109,14 +109,16 @@ theorem mono_of_mono_apply {β : Type w} {X Y : GradedObject β C} (f : X ⟶ Y)
     (_ : ∀ i, Mono (f i)) : Mono f :=
   ⟨fun _ _ h => funext fun i => (cancel_mono (f i)).1 (congr_fun h i)⟩
 
-/-- A natural number `e` kills the coproduct `X.mapObj p i`, in the sense that
-`e • 𝟙 (X.mapObj p i) = 0`, if it kills every summand `X j` with `p j = i`. -/
-theorem nsmul_id_mapObj_eq_zero {β : Type w} {γ : Type t} [Preadditive C] {X : GradedObject β C}
-    {p : β → γ} [X.HasMap p] {i : γ} {e : ℕ} (h : ∀ j, p j = i → e • 𝟙 (X j) = 0) :
-    e • 𝟙 (X.mapObj p i) = 0 :=
+/-- A scalar `r` kills the coproduct `X.mapObj p i`, in the sense that
+`r • 𝟙 (X.mapObj p i) = 0`, if it kills every summand `X j` with `p j = i`. This applies to
+natural numbers and integers through `CategoryTheory.Linear.preadditiveNatLinear` and
+`CategoryTheory.Linear.preadditiveIntLinear`. -/
+theorem smul_id_mapObj_eq_zero {β : Type w} {γ : Type*} {R : Type*} [Semiring R] [Preadditive C]
+    [Linear R C] {X : GradedObject β C} {p : β → γ} [X.HasMap p] {i : γ} {r : R}
+    (h : ∀ j, p j = i → r • 𝟙 (X j) = 0) : r • 𝟙 (X.mapObj p i) = 0 :=
   mapObj_ext _ _ _ _ fun j hj ↦ by
-    rw [Preadditive.comp_nsmul, Category.comp_id, comp_zero,
-      ← Category.id_comp (X.ιMapObj p j i hj), ← Preadditive.nsmul_comp, h j hj, zero_comp]
+    rw [Linear.comp_smul, Category.comp_id, comp_zero,
+      ← Category.id_comp (X.ιMapObj p j i hj), ← Linear.smul_comp, h j hj, zero_comp]
 
 end CategoryTheory.GradedObject
 
@@ -214,14 +216,14 @@ instance gradedObjectTotalAdditive (β : Type) (C : Type u) [Category.{v} C] [Pr
   have : (Functor.pi' fun _ : β ↦ 𝟭 C).Additive := ⟨rfl⟩
   (gradedObjectTotalAdjunction β C).left_adjoint_additive
 
-/-- Totalizing a graded object preserves finite colimits, being a left adjoint. -/
-instance gradedObjectTotalPreservesFiniteColimits (β : Type) (C : Type u) [Category.{v} C]
-    [HasCoproducts.{0} C] : PreservesFiniteColimits (GradedObject.total β C) :=
-  preservesFiniteColimits_of_natIso (gradedObjectTotalIso β C)
+/-- Totalizing a graded object preserves all colimits, being a left adjoint. -/
+instance gradedObjectTotalPreservesColimitsOfSize (β : Type) (C : Type u) [Category.{v} C]
+    [HasCoproducts.{0} C] : PreservesColimitsOfSize.{w₁, w₂} (GradedObject.total β C) :=
+  (gradedObjectTotalAdjunction β C).leftAdjoint_preservesColimits
 
 /-- **Totalizing a graded object preserves finite limits when coproducts indexed by the grading
 are exact**, as in a category of modules. Together with
-`TauCeti.gradedObjectTotalPreservesFiniteColimits` this makes totalizing an exact functor. -/
+`TauCeti.gradedObjectTotalPreservesColimitsOfSize` this makes totalizing an exact functor. -/
 instance gradedObjectTotalPreservesFiniteLimits (β : Type) (C : Type u) [Category.{v} C]
     [HasCoproducts.{0} C] [HasExactColimitsOfShape (Discrete β) C] :
     PreservesFiniteLimits (GradedObject.total β C) :=

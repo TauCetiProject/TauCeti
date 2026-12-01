@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
-public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian
+public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 public import TauCeti.Analysis.BoundedVariation.Weighted.VariationMeasure
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable

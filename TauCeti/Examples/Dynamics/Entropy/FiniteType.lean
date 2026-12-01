@@ -38,6 +38,10 @@ def goldenMean (i j : Fin 2) : Bool :=
 theorem goldenMean_row (i : Fin 2) : ∃ j, goldenMean i j :=
   ⟨0, by simp [goldenMean]⟩
 
+/-- Every symbol has a predecessor for the golden-mean relation. -/
+theorem goldenMean_col (j : Fin 2) : ∃ i, goldenMean i j :=
+  ⟨0, by simp [goldenMean]⟩
+
 /-- The transition matrix of the golden-mean relation is `!![1, 1; 1, 0]`. -/
 theorem sftTransitionMatrix_goldenMean : sftTransitionMatrix ℝ goldenMean = !![1, 1; 1, 0] := by
   ext i j
