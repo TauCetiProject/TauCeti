@@ -18,6 +18,7 @@ that users of the constructor need not unfold its definition.
 ## Main results
 
 * `RootPairing.Base.coe_support_mk'`: the support of `RootPairing.Base.mk' P s hli hsp` is `s`.
+* `RootPairing.Base.mem_support_mk'`: membership in the support of `RootPairing.Base.mk'`.
 -/
 
 public section
@@ -35,5 +36,14 @@ theorem Base.coe_support_mk' (s : Set ι) (hli : LinearIndepOn K P.root s)
       -P.root i ∈ AddSubmonoid.closure (P.root '' s)) :
     ((Base.mk' P s hli hsp).support : Set ι) = s := by
   simp [Base.mk']
+
+/-- An index lies in the support of the base `RootPairing.Base.mk' P s hli hsp` exactly when it
+lies in `s`. -/
+@[simp]
+theorem Base.mem_support_mk' (s : Set ι) (hli : LinearIndepOn K P.root s)
+    (hsp : ∀ i, P.root i ∈ AddSubmonoid.closure (P.root '' s) ∨
+      -P.root i ∈ AddSubmonoid.closure (P.root '' s)) {i : ι} :
+    i ∈ (Base.mk' P s hli hsp).support ↔ i ∈ s := by
+  rw [← Finset.mem_coe, coe_support_mk']
 
 end RootPairing

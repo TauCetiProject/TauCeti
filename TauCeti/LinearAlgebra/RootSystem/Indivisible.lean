@@ -363,10 +363,8 @@ theorem exists_base_indivisible_forall_pos_iff [P.IsRootSystem] (f : Dual K M)
   let b := Base.mk' P.indivisible s (P.indivisible.linearIndepOn_root_baseOf' f hf')
     fun i ↦ IsAddIndecomposable.mem_or_neg_mem_closure_baseOf P.indivisible.root _ i (hf' i)
       (by simp)
-  have hb : (b.support : Set {i // P.IsIndivisible i}) = s := Base.coe_support_mk' ..
   refine ⟨b, pos_apply_root_iff_mem_closure_indivisible fun j hj ↦ ?_⟩
-  rw [← Finset.mem_coe, hb] at hj
-  exact IsAddIndecomposable.baseOf_subset_pos _ _ hj
+  exact IsAddIndecomposable.baseOf_subset_pos _ _ ((Base.mem_support_mk' ..).mp hj)
 
 /-- **The positive system of a base.** Every base of the indivisible subsystem arises from a
 positive system: some linear form vanishing on no root is positive on a root exactly when the root
