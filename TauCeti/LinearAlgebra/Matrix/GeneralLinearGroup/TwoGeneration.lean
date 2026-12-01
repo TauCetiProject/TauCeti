@@ -26,7 +26,7 @@ by the two matrices contains every `x_{k, k+1}(d)`. The commutator relation
 `⁅x₀ⱼ(d), xⱼ,ⱼ₊₁(1)⁆ = x₀,ⱼ₊₁(d)` then gives every `x₀ⱼ(d)`, and shifting gives every elementary
 transvection. These generate the determinant-one matrices
 (`TauCeti.elementarySubgroup_eq_ker_det_of_euclideanDomain`), and choosing the single nontrivial
-diagonal entry of `t` so that the cyclic matrix has determinant a generator `ω` of `𝔽_p^×` gives
+entry of `t` so that the cyclic matrix has determinant a generator `ω` of `𝔽_p^×` gives
 every determinant.
 
 ## Main definitions
@@ -84,7 +84,7 @@ theorem coe_cycleGL_apply (t : ZMod n → kˣ) (i j : ZMod n) :
   simp
 
 /-- Conjugation by the twisted cyclic matrix shifts the indices of a transvection by one and
-rescales its parameter by the ratio of the diagonal entries. -/
+rescales its parameter by the ratio `t (i + 1) / t (j + 1)` of entries of `t`. -/
 theorem cycleGL_mul_transvectionUnit_mul_inv (t : ZMod n → kˣ) {i j : ZMod n}
     (hij : i ≠ j) (hij' : i + 1 ≠ j + 1) (c : k) :
     cycleGL t * transvectionUnit hij c * (cycleGL t)⁻¹ =
@@ -95,8 +95,9 @@ theorem cycleGL_mul_transvectionUnit_mul_inv (t : ZMod n → kˣ) {i j : ZMod n}
   rw [cycleGL_def, _root_.mul_inv_rev, inv_inv, ← diagGL_mul_transvectionUnit_mul_inv hij', ← hP]
   group
 
-/-- The determinant of the twisted cyclic matrix is the product of its diagonal entries times
-`(-1) ^ (n - 1)`, the sign of the shift (`ZMod.sign_addRight_one`). -/
+/-- The determinant of the twisted cyclic matrix is the product of the entries of `t` (the
+diagonal of the factor `diag(t)`, not of `cycleGL t` itself) times `(-1) ^ (n - 1)`, the sign of
+the shift (`ZMod.sign_addRight_one`). -/
 @[simp]
 theorem det_cycleGL (t : ZMod n → kˣ) :
     GeneralLinearGroup.det (cycleGL t) = (∏ i, t i) * (-1) ^ (n - 1) := by
@@ -211,7 +212,7 @@ theorem transvectionUnit_mem_of_cycleGL_mem
   exact transvectionUnit_add_natCast_mem H hY hji
     (transvectionUnit_zero_mem_of_cycleGL_mem H h01 hY _ (j - i) hji hval) i.val hne d
 
-/-- **Two-generation of `GL_r(𝔽_p)`.** If the diagonal entries `t` have product `ω` times
+/-- **Two-generation of `GL_r(𝔽_p)`.** If the entries of `t` have product `ω` times
 `(-1) ^ (m + 1)`, the sign of the shift, for a generator `ω` of `𝔽_p^×`, then the transvection
 `x₀₁(1)` and the twisted cyclic matrix `cycleGL t` generate `GL_{m+2}(𝔽_p)`. -/
 theorem closure_transvectionUnit_cycleGL_eq_top {ω : (ZMod p)ˣ}
