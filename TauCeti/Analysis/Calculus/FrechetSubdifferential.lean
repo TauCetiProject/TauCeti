@@ -48,7 +48,8 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   the derivative of `u` at `x` exactly when it lies in both sets, and
   `TauCeti.eq_of_mem_frechetSuperdifferential_of_mem_frechetSubdifferential` — the two sets have
   at most one common element, and any element of one equals any element of the other;
-* `differentiableAt_iff_nonempty_frechetSuperdifferential_and_nonempty_frechetSubdifferential`
+* differentiability criterion:
+`TauCeti.differentiableAt_iff_nonempty_frechetSuperdifferential_and_nonempty_frechetSubdifferential`
   and `DifferentiableAt.frechetSuperdifferential_eq` — `u` is differentiable at `x` exactly when
   both sets are nonempty, and then both are `{fderiv ℝ u x}`;
 * `TauCeti.mem_frechetSuperdifferential_iff_exists_isLocalMax` — **test-function
@@ -246,9 +247,11 @@ theorem _root_.ConvexOn.mem_frechetSubdifferential_iff_mem_subdifferential
   rw [hu.mem_frechetSubdifferential_iff univ_mem, mem_subdifferential_coe_iff]
   simp
 
-/-- On a real inner product space, the Fréchet subdifferential of a convex function `u` at `x`
-is the convex subdifferential `TauCeti.subdifferential` for the inner product pairing,
-identified with its image under `p ↦ ⟪p, ·⟫`. -/
+/-- On a real inner product space, for `u` convex on all of the space, the functional
+`⟪p, ·⟫ = innerSL ℝ p` lies in the Fréchet subdifferential of `u` at `x` exactly when `p` lies
+in the convex subdifferential `TauCeti.subdifferential` for the inner product pairing. This only
+describes the functionals of the form `⟪p, ·⟫`; on an incomplete space `D⁻u(x)` may contain
+others. -/
 theorem _root_.ConvexOn.innerSL_mem_frechetSubdifferential_iff {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ} {x p : E}
     (hu : ConvexOn ℝ univ u) :
