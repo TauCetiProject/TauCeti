@@ -34,14 +34,6 @@ disc-sphere pair `(D_{ρ'}(E'), S_{ρ'}(E'))` into `(D_ρ(E), S_ρ(E))`
 (`TauCeti.gaugeDiscSpherePairMapOfFiberwise`). For fibre gauges `ρ` and `ρ'`, followed by the
 inclusion of `(D_ρ(E), S_ρ(E))` into the Thom pair, this is the inclusion for `E'` followed by the
 map of Thom pairs (`TauCeti.gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap`).
-A fibrewise automorphism `A` of `E` over the identity need not preserve a fibre gauge `ρ`. If
-instead a self-map `σ` of `(D_ρ(E), S_ρ(E))` sends `v` to `c v • A v` in the fibre of `v`, with
-`c v > 0` on `S_ρ(E)`, then `σ` acts on homology as `A` acts on the Thom pair: the inclusion
-`ι : (D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` gives `σ_* ≫ ι_* = ι_* ≫ A_*`
-(`TauCeti.singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul`), so
-`σ_* = ι_* ≫ A_* ≫ ι_*⁻¹` (`TauCeti.gaugeDiscSpherePair_singularHomologyMap_eq_of_pos_smul`),
-and dually `σ^* = (ι^*)⁻¹ ≫ A^* ≫ ι^*`
-(`TauCeti.gaugeDiscSpherePair_singularCohomologyMap_eq_of_pos_smul`).
 
 Hence it pulls Thom classes of `E` back to Thom classes of `E'`
 (`TauCeti.IsThomClass.thomPairMapOfFiberwise`), and it intertwines the Euler class maps
@@ -53,6 +45,15 @@ original one (`TauCeti.eulerClass_thomPairMapOfFiberwise_id`).
 The pullback map of Thom pairs (`TauCeti.pullbackThomPairMap`) is the case where every `φ b'` is
 the identity of `E_{g b'}`. The oriented statements, for the integral Thom and Euler classes of
 oriented bundles, are in `TauCeti.Topology.VectorBundle.Orientation.FiberwiseEquiv`.
+
+A fibrewise automorphism `A` of `E` over the identity need not preserve a fibre gauge `ρ`. If
+instead a self-map `σ` of `(D_ρ(E), S_ρ(E))` sends `v` to `c v • A v` in the fibre of `v`, with
+`c v > 0` on `S_ρ(E)`, then `σ` acts on homology as `A` acts on the Thom pair: the inclusion
+`ι : (D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` gives `σ_* ≫ ι_* = ι_* ≫ A_*`
+(`TauCeti.singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul`), so
+`σ_* = ι_* ≫ A_* ≫ ι_*⁻¹` (`TauCeti.gaugeDiscSpherePair_singularHomologyMap_eq_of_pos_smul`),
+and dually `σ^* = (ι^*)⁻¹ ≫ A^* ≫ ι^*`
+(`TauCeti.gaugeDiscSpherePair_singularCohomologyMap_eq_of_pos_smul`).
 
 ## References
 
