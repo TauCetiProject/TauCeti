@@ -137,12 +137,9 @@ omit [LieModule K L N] in
 /-- Maps of `L`-modules out of `M(ζ, λ)` are determined by their value on the canonical
 generator. -/
 theorem ReductiveVermaModule.hom_ext {φ ψ : ReductiveVermaModule b ζ lam →ₗ⁅K,L⁆ N}
-    (h : φ (reductiveVermaGenerator b ζ lam) = ψ (reductiveVermaGenerator b ζ lam)) : φ = ψ := by
-  have key := LinearMap.ext_on_of_lieSpan_eq_top (lieSpan_reductiveVermaGenerator_eq_top b ζ lam)
-    id (f := (φ : ReductiveVermaModule b ζ lam →ₗ[K] N))
-    (g := (ψ : ReductiveVermaModule b ζ lam →ₗ[K] N))
-    (fun x m ↦ φ.map_lie x m) (fun x m ↦ ψ.map_lie x m) (by rintro _ rfl; exact h)
-  exact LieModuleHom.ext fun m ↦ LinearMap.congr_fun key m
+    (h : φ (reductiveVermaGenerator b ζ lam) = ψ (reductiveVermaGenerator b ζ lam)) : φ = ψ :=
+  LieModuleHom.ext_of_lieSpan_eq_top (lieSpan_reductiveVermaGenerator_eq_top b ζ lam)
+    (Set.eqOn_singleton.mpr h)
 
 /-- **The universal property of the Verma module `M(ζ, λ)`.** If the centre acts on a vector `v` of
 an `L`-module `N` through `ζ`, the Cartan subalgebra `H` through `λ`, and the positive nilradical
