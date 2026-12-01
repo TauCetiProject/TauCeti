@@ -90,8 +90,10 @@ theorem exists_isExponent_of_uOperator_eigenvector
     simp only [LinearMap.dualMap_apply]
     exact congrArg φ (LinearMap.congr_fun (hcomm t s).eq z)
   let ev : Dual K Inv →ₗ[K] K := LinearMap.applyₗ ⟨y, hy_inv⟩
-  have hev_ne : ¬S ≤ LinearMap.ker ev :=
-    fun h ↦ hB_aniso y hyW hy_inv hy₀ (h ⟨⟨y, hy_inv⟩, hyW, rfl⟩)
+  have hev_ne : ¬S ≤ LinearMap.ker ev := fun h ↦
+    hB_aniso y hyW hy_inv hy₀
+      (by simpa [ev, LinearMap.domRestrict₁₂_apply] using
+        LinearMap.mem_ker.mp (h ⟨⟨y, hy_inv⟩, hyW, rfl⟩))
   have hev_eig (t : T) (φ : Dual K Inv) (_ : φ ∈ S) :
       ev ((ρ.invariantsUOperator C hC t).dualMap φ) = ξ t * ev φ := by
     have hU : ρ.invariantsUOperator C hC t ⟨y, hy_inv⟩ = ξ t • ⟨y, hy_inv⟩ :=
