@@ -72,7 +72,7 @@ private theorem transitionMatrix_mem_rowStochastic {p q : ι → R}
   have hΔpos {i : ι} (hi : q i < p i) : 0 < Δ :=
     hbal ▸ sum_pos' (fun j _ ↦ le_max_right _ _)
       ⟨i, mem_univ i, lt_max_of_lt_left (sub_pos.2 hi)⟩
-  refine ⟨fun i j ↦ add_nonneg ?_ (mul_nonneg ?_ ?_), ?_⟩
+  refine mem_rowStochastic.2 ⟨fun i j ↦ add_nonneg ?_ (mul_nonneg ?_ ?_), ?_⟩
   · rw [diagonal_apply]
     split_ifs with hij hi
     exacts [div_nonneg (hq hi) ((hq hi).trans hi.le), zero_le_one, le_rfl]
