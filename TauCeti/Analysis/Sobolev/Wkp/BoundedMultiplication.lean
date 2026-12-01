@@ -9,17 +9,19 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
 
 /-!
 # Multiplication and division by functions with bounded derivatives in `W^{k,p}(Ω)`
 
 Let `Ω` be an open set, possibly unbounded, and let `ψ` be `Cᵏ` on `Ω` with derivatives of order
 at most `k` bounded on `Ω`. Multiplication by `ψ` preserves `W^{k,p}(Ω)`
-(`TauCeti.Wkp.exists_value_ae_eq_mul_of_bddDerivOn`): by the Leibniz rule
-`∂ᵥ(ψ u) = ψ ∂ᵥu + (∂ᵥψ) u`, and `∂ᵥψ` again has bounded derivatives, one order fewer. This is
-the form in which variable coefficients act on Sobolev functions on a half-space or on the whole
-space, where `closure Ω` is not compact and
-`TauCeti.Wkp.exists_value_ae_eq_mul_of_contDiffOn` does not apply.
+(`TauCeti.Wkp.exists_value_ae_eq_mul_of_bddDerivOn`): `ψ` represents an element of `W^{k,∞}(Ω)`
+(`TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn`), and multiplication by `W^{k,∞}(Ω)` preserves
+`W^{k,p}(Ω)` (`TauCeti.Wkp.exists_value_ae_eq_mul_top`). This is the form in which variable
+coefficients act on Sobolev functions on a half-space or on the whole space, where `closure Ω` is
+not compact and `TauCeti.Wkp.exists_value_ae_eq_mul_of_contDiffOn` does not apply.
 
 Conversely, a function `ρ` of this kind bounded below by `λ > 0` can be divided out: if
 `v ∈ Lᵖ(Ω)` and `ρ v ∈ W^{k,p}(Ω)`, then `v ∈ W^{k,p}(Ω)`
@@ -74,30 +76,17 @@ theorem exists_value_ae_eq_mul_of_bddDerivOn {k : ℕ} {psi : E → ℝ}
     (hpsi : BddDerivOn ℝ k psi Omega) (u : Wkp mu Omega p k) :
     ∃ w : Wkp mu Omega p k, (value k w : E → ℝ) =ᵐ[mu.restrict Omega]
       fun x => psi x * value k u x := by
-  induction k generalizing psi with
-  | zero =>
-    -- `ψ` is continuous and bounded on `Ω`, so multiplication by `ψ` preserves `Lᵖ(Ω)`.
-    obtain ⟨M, hM⟩ := hpsi.exists_norm_le
-    simpa only [value_zero] using
-      exists_coeFn_ae_eq_mul_of_continuousOn hpsi.contDiffOn.continuousOn hM (value 0 u)
-  | succ k ih =>
-    obtain ⟨M, hM⟩ := hpsi.exists_norm_le
-    obtain ⟨g, hg⟩ := exists_coeFn_ae_eq_mul_of_continuousOn hpsi.contDiffOn.continuousOn hM
-      (value (k + 1) u)
-    set b := stdOrthonormalBasis ℝ E
-    refine (exists_value_eq_of_forall_hasWeakLineDerivOn b g k fun i => ?_).imp
-      fun w (hw : value (k + 1) w = g) => hw ▸ hg
-    -- `∂ᵢ(ψ u) = ψ ∂ᵢu + (∂ᵢψ) u`, and both summands lie in `W^{k,p}(Ω)` by induction.
-    obtain ⟨d, hd⟩ := exists_hasWeakLineDerivOn_value k u (b i)
-    obtain ⟨w₁, hw₁⟩ := ih (hpsi.of_le (Nat.le_succ k)) d
-    obtain ⟨w₂, hw₂⟩ := ih (hpsi.fderiv_apply Omega.isOpen (b i)) (lowerOrder k u)
-    refine ⟨w₁ + w₂, ((hd.contDiffOn_smul_of_ne_zero hpsi.contDiffOn (by simp)).congr_ae
-      ?_).congr_ae_deriv ?_⟩
-    · filter_upwards [hg] with x hx
-      rw [hx, smul_eq_mul]
-    · filter_upwards [value_add_ae k w₁ w₂, hw₁, hw₂]
-        with x hx h₁ h₂
-      rw [hx, Pi.add_apply, h₁, h₂, ← value_succ, smul_eq_mul, smul_eq_mul]
+  -- `ψ` represents an element of `W^{k,∞}(Ω)`, and multiplication by it preserves `W^{k,p}(Ω)`.
+  obtain ⟨C, hC⟩ := hpsi.exists_bound
+  obtain ⟨P, hP⟩ := exists_value_ae_eq_of_contDiffOn (mu := mu) (p := ⊤) k hpsi.contDiffOn
+    fun i hi => memLp_top_of_bound
+      ((ContinuousOn.continuousOn_iteratedFDeriv hpsi.contDiffOn Omega.isOpen
+        (by exact_mod_cast hi)).aestronglyMeasurable Omega.isOpen.measurableSet) C
+      ((ae_restrict_mem Omega.isOpen.measurableSet).mono (hC i hi))
+  obtain ⟨w, hw⟩ := exists_value_ae_eq_mul_top k u P
+  refine ⟨w, ?_⟩
+  filter_upwards [hw, hP] with x hx hPx
+  rw [hx, hPx, mul_comm]
 
 /-- **Dividing out a function bounded below in `W^{k,p}`.** Let `ρ` be `Cᵏ` on the open set `Ω`,
 with every derivative of order at most `k` bounded on `Ω`, and with `λ ≤ ρ` on `Ω` for some

@@ -53,6 +53,13 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   exchanges the Mellin integrals over `(0, 1]` and `(1, ∞)`, with their absolute convergence.
 * `TauCeti.integrableOn_Ioc_cpow_smul_cpow_smul`, `TauCeti.integral_Ioc_cpow_smul_cpow_smul`: for
   `0 < Re (z + w)`, `∫₀¹ t^{z-1} t^w c dt = c / (z + w)`, with absolute convergence.
+* `MeasureTheory.IntegrableOn.pow_smul_Ioc`, `TauCeti.integrableOn_Ioc_pow_smul_cpow_smul`: on
+  `(0, 1]`, `t ^ m f(t)` is integrable for `f` integrable on `(0, 1]`, and so is
+  `t ^ m t ^ (-k-α) c` for `k + α < m + 1`.
+* `MeasureTheory.IntegrableOn.pow_smul_sub_sum_Ioc`, `TauCeti.integral_Ioc_pow_smul_sub_sum`: on
+  `(0, 1]`, `t ^ m` times the remainder after `j` terms of a power sum `∑ a_k t^{-k-α}`,
+  `j + α < m + 2`, is integrable when `t ^ m f(t)` is, and its integral subtracts the principal
+  parts `a_k / (m + 1 - k - α)`.
 * `TauCeti.continuousOn_sum_cpow_smul`, `TauCeti.locallyIntegrableOn_sum_cpow_smul`,
   `TauCeti.locallyIntegrableOn_cpow_smul`: finite power sums `∑_{k<n} t^{w_k} c_k` are continuous
   on `(0, ∞)`, and multiplying by `t^z` keeps local integrability there.
@@ -70,6 +77,9 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`,
   `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: absolute convergence and
   holomorphy of the Mellin integrals over `(0, 1]` and `(1, ∞)` from power bounds.
+* `TauCeti.integrableOn_Ioc_cpow_smul_of_le`, `TauCeti.continuousOn_integral_Ioc_cpow_smul`:
+  absolute convergence and continuity of the Mellin integral over `(0, 1]` on a closed half-plane
+  `σ ≤ Re z` where `t ^ (σ - 1) g(t)` is integrable.
 * `TauCeti.mellin_ofReal_zero`, `TauCeti.mellinConvergent_ofReal_zero_iff`: at `s = 0` the
   Mellin transform of a real function is the real integral `∫_{(0,∞)} f(x) dx/x`.
 * `MellinConvergent.of_support_inter_Ioi_subset_Icc`: for a function vanishing on `(0, ∞)` off a
@@ -234,6 +244,61 @@ theorem integral_Ioc_cpow_smul_cpow_smul [CompleteSpace E] {z w : ℂ}
   rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self] at h
   simp_rw [← smul_assoc]
   rw [integral_smul_const, h, one_div]
+
+/-- If `f` is integrable on `(0, 1]`, then so is `t ^ m f(t)`. -/
+theorem _root_.MeasureTheory.IntegrableOn.pow_smul_Ioc {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 1))
+    (m : ℕ) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1) := by
+  refine hf.bdd_smul 1
+    (by fun_prop : Continuous fun t : ℝ ↦ (t : ℂ) ^ m).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+  rw [norm_pow, norm_real, Real.norm_of_nonneg ht.1.le]
+  exact pow_le_one₀ ht.1.le ht.2
+
+/-- Near `0`, `t ^ m t ^ (-k-α) c` is integrable on `(0, 1]` for `k + α < m + 1`. -/
+theorem integrableOn_Ioc_pow_smul_cpow_smul {α : ℝ} {m k : ℕ} (hkm : (k : ℝ) + α < m + 1)
+    (c : E) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • ((t : ℂ) ^ (-((k : ℂ) + α)) • c)) (Ioc 0 1) := by
+  refine (integrableOn_Ioc_cpow_smul_cpow_smul (z := (m : ℂ) + 1) (w := -((k : ℂ) + α))
+    (by simp only [add_re, neg_re, natCast_re, ofReal_re, one_re]; linarith) c).congr_fun
+    (fun t _ ↦ ?_) measurableSet_Ioc
+  simp only [add_sub_cancel_right, cpow_natCast]
+
+/-- Near `0`, if `t ^ m f(t)` is integrable on `(0, 1]`, then so is `t ^ m` times the remainder
+after `j` terms, `j + α < m + 2`. -/
+theorem _root_.MeasureTheory.IntegrableOn.pow_smul_sub_sum_Ioc {α : ℝ} {f : ℝ → E} {a : ℕ → E}
+    {m : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1)) {j : ℕ}
+    (hj : (j : ℝ) + α < m + 2) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m •
+      (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioc 0 1) := by
+  simp_rw [smul_sub, Finset.smul_sum]
+  refine h₀.sub (integrable_finsetSum _ fun k hk ↦ integrableOn_Ioc_pow_smul_cpow_smul ?_ (a k))
+  have hk : (k : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.mp hk
+  linarith
+
+/-- Near `0`, integrating `t ^ m` times the remainder after `j` terms, `j + α < m + 2`, over
+`(0, 1]` subtracts from `∫₀¹ tᵐ f(t) dt` the principal parts `a_k / (m + 1 - k - α)`, `k < j`. -/
+theorem integral_Ioc_pow_smul_sub_sum [CompleteSpace E] {α : ℝ} {f : ℝ → E} {a : ℕ → E}
+    {m : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1)) {j : ℕ}
+    (hj : (j : ℝ) + α < m + 2) :
+    ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ m •
+        (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =
+      (∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ m • f t) -
+        ∑ k ∈ Finset.range j, ((m : ℂ) + 1 - ((k : ℂ) + α))⁻¹ • a k := by
+  have hk {k : ℕ} (hk : k ∈ Finset.range j) : (k : ℝ) + α < m + 1 := by
+    have hk : (k : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.mp hk
+    linarith
+  have hint (k : ℕ) (hk' : k ∈ Finset.range j) :=
+    integrableOn_Ioc_pow_smul_cpow_smul (hk hk') (a k)
+  simp_rw [smul_sub (_ : ℂ) (f _), Finset.smul_sum]
+  rw [integral_sub h₀ (integrable_finsetSum _ hint), integral_finsetSum _ hint]
+  refine congrArg _ (Finset.sum_congr rfl fun k hk' ↦ ?_)
+  -- each subtracted term integrates to its principal part
+  have h := integral_Ioc_cpow_smul_cpow_smul (z := (m : ℂ) + 1) (w := -((k : ℂ) + α))
+    (by simp only [add_re, neg_re, natCast_re, ofReal_re, one_re]; linarith [hk hk']) (a k)
+  simpa only [add_sub_cancel_right, cpow_natCast, ← sub_eq_add_neg] using h
 
 /-! ### Finite power sums and the split point -/
 
@@ -430,6 +495,44 @@ theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO (hg : LocallyIntegrabl
   have h := mellin_differentiableAt_of_isBigO_rpow h₁ h₂ (lt_add_one _) h₃ hz
   rwa [show mellin ((Ioc 0 1).indicator g) = _ from
     funext (mellin_indicator_of_subset_Ioi g measurableSet_Ioc Ioc_subset_Ioi_self)] at h
+
+/-- If `t ^ (σ - 1) g(t)` is integrable on `(0, 1]`, then `g` is a.e. strongly measurable there,
+since the weight vanishes nowhere on `(0, 1]`, and for `σ ≤ Re z` the Mellin integrand at `z` is
+dominated by `‖t ^ (σ - 1) g(t)‖`. -/
+private theorem aestronglyMeasurable_and_norm_cpow_smul_le {σ : ℝ}
+    (hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • g t) (Ioc 0 1)) :
+    AEStronglyMeasurable g (volume.restrict (Ioc 0 1)) ∧
+      ∀ z : ℂ, σ ≤ z.re → ∀ᵐ t : ℝ ∂volume.restrict (Ioc 0 1),
+        ‖(t : ℂ) ^ (z - 1) • g t‖ ≤ ‖(t : ℂ) ^ ((σ : ℂ) - 1) • g t‖ := by
+  refine ⟨(aestronglyMeasurable_fun_smul_iff₀ (by fun_prop : Measurable fun t : ℝ ↦
+    (t : ℂ) ^ ((σ : ℂ) - 1)).aestronglyMeasurable ?_).mp hσ.aestronglyMeasurable, fun z hz ↦ ?_⟩
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    exact cpow_ne_zero_iff.mpr (Or.inl (ofReal_ne_zero.mpr ht.1.ne'))
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
+    rw [norm_smul, norm_smul, norm_cpow_eq_rpow_re_of_pos ht0,
+      norm_cpow_eq_rpow_re_of_pos ht0, sub_re, sub_re, ofReal_re, one_re]
+    exact mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow_of_exponent_ge ht0 ht1 (by linarith)) (norm_nonneg _)
+
+/-- The Mellin integral over `(0, 1]` converges absolutely on the closed half-plane `σ ≤ Re z`
+when it does at `σ`: there `‖t ^ (z - 1) g(t)‖ ≤ ‖t ^ (σ - 1) g(t)‖`. -/
+theorem integrableOn_Ioc_cpow_smul_of_le {σ : ℝ}
+    (hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • g t) (Ioc 0 1)) {z : ℂ}
+    (hz : σ ≤ z.re) : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Ioc 0 1) :=
+  hσ.norm.mono' ((by fun_prop : Measurable fun t : ℝ ↦ (t : ℂ) ^ (z - 1)).aestronglyMeasurable.smul
+    (aestronglyMeasurable_and_norm_cpow_smul_le hσ).1)
+    ((aestronglyMeasurable_and_norm_cpow_smul_le hσ).2 z hz)
+
+/-- The Mellin integral over `(0, 1]` is continuous on the closed half-plane `σ ≤ Re z` when
+`t ^ (σ - 1) g(t)` is integrable on `(0, 1]`: there `‖t ^ (z - 1) g(t)‖ ≤ ‖t ^ (σ - 1) g(t)‖`. -/
+theorem continuousOn_integral_Ioc_cpow_smul {σ : ℝ}
+    (hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • g t) (Ioc 0 1)) :
+    ContinuousOn (fun z : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • g t) {z | σ ≤ z.re} := by
+  refine continuousOn_of_dominated (fun z hz ↦ (integrableOn_Ioc_cpow_smul_of_le hσ hz).1)
+    (fun z hz ↦ (aestronglyMeasurable_and_norm_cpow_smul_le hσ).2 z hz) hσ.norm ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+  exact ((continuous_id.sub continuous_const).const_cpow
+    (Or.inl (ofReal_ne_zero.mpr ht.1.ne'))).continuousOn.smul continuousOn_const
 
 /-- The Mellin integral over `(1, ∞)` is holomorphic on `Re z < a` when the function is locally
 integrable on `(0, ∞)` and `O(t^{-a})` as `t → +∞`. -/
