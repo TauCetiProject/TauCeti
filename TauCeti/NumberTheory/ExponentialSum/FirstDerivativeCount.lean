@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.NumberTheory.ExponentialSum.NearIntegerCount
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Data.Int.Interval
@@ -33,7 +32,7 @@ private theorem cast_card_filter_round_eq_le {s : Finset ℤ} {f : ℝ → ℝ} 
     (hlower : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → L * ((n : ℝ) - m) ≤ |f n - f m|)
     (k : ℤ) : (#{n ∈ s | round (f (n : ℤ)) = k} : ℝ) ≤ 2 * δ / L + 1 := by
   have hδL : 0 ≤ 2 * δ / L := by positivity
-  refine Int.cast_card_le_of_forall_sub_le _ (by linarith) ?_
+  refine Finset.cast_card_le_of_forall_sub_le _ (by linarith) ?_
   intro m hm n hn hmn
   obtain ⟨hm, em⟩ := mem_filter.mp hm
   obtain ⟨hn, en⟩ := mem_filter.mp hn
@@ -51,7 +50,7 @@ private theorem cast_card_image_round_le {s : Finset ℤ} {f : ℝ → ℝ} {δ 
     (hδ : δ ≤ 1 / 4) (hB : 0 ≤ B) (hclose : ∀ n ∈ s, distInt (f n) < δ)
     (hspan : ∀ m ∈ s, ∀ n ∈ s, |f n - f m| ≤ B) :
     (#(s.image fun n : ℤ ↦ round (f n)) : ℝ) ≤ 2 * B + 1 := by
-  refine Int.cast_card_le_of_forall_sub_le _ (by linarith) ?_
+  refine Finset.cast_card_le_of_forall_sub_le _ (by linarith) ?_
   intro j hj k hk hjk
   rcases eq_or_lt_of_le hjk with rfl | hjk
   · simpa using (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hB)
@@ -61,7 +60,8 @@ private theorem cast_card_image_round_le {s : Finset ℤ} {f : ℝ → ℝ} {δ 
   have hn' := hclose n hn
   rw [distInt_def, em] at hm'
   rw [distInt_def, en] at hn'
-  have hgap : (j : ℝ) + 1 ≤ k := by exact_mod_cast (show j + 1 ≤ k by omega)
+  have hgapInt : j + 1 ≤ k := by omega
+  have hgap : (j : ℝ) + 1 ≤ k := by exact_mod_cast hgapInt
   have hdiff := (le_abs_self (f n - f m)).trans (hspan m hm n hn)
   -- Distinct integer labels are at least one unit apart, so the rounding errors
   -- account for at most half of their separation.
@@ -115,7 +115,8 @@ theorem nearIntegerCount_le_of_abs_sub_bounds {f : ℝ → ℝ} {a N δ L U : �
     refine (nearIntegerCount_le f a δ (by linarith)).trans ?_
     have hratio : 1 ≤ 2 * U * (2 * δ / L) := by
       rw [← mul_div_assoc, le_div_iff₀ hL, one_mul]
-      nlinarith [mul_nonneg hU (show 0 ≤ δ - 1 / 4 by linarith)]
+      have hlarge : 0 ≤ δ - 1 / 4 := by linarith
+      nlinarith [mul_nonneg hU hlarge]
     have hδL : 0 ≤ 2 * δ / L := by positivity
     nlinarith [mul_le_mul_of_nonneg_right hratio hN, mul_nonneg hU hN]
 
