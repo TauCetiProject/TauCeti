@@ -34,36 +34,31 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
 
 /-- The value of `unitAtOrigin n` at the origin has squared length `1`. -/
 theorem unitAtOrigin_dotProduct_self (n : ℕ) : unitAtOrigin n 0 ⬝ᵥ unitAtOrigin n 0 = 1 := by
-  simp [unitAtOrigin_def, dotProduct]
-
-/-- The unit state `unitAtOrigin n` is supported at the origin. -/
-private theorem support_unitAtOrigin_subset (n : ℕ) : (unitAtOrigin n).support ⊆ {0} := by
-  rw [unitAtOrigin_def]
-  exact Finsupp.support_single_subset
+  simp [dotProduct]
 
 /-- The discrete squared norm of `unitAtOrigin n` is `hⁿ`. -/
 theorem gridNormSq_unitAtOrigin (n : ℕ) (h : ℝ) : gridNormSq h (unitAtOrigin n) = h ^ n := by
-  rw [gridNormSq_eq_sum_of_subset h (unitAtOrigin n) (support_unitAtOrigin_subset n)]
-  simp [unitAtOrigin_def, dotProduct]
+  rw [gridNormSq_eq_sum_of_subset h (unitAtOrigin n) (support_unitAtOrigin n).subset]
+  simp [dotProduct]
 
 /-- A forward difference of `unitAtOrigin n` in direction `d` is supported on `{-d, 0}`. -/
 private theorem support_fwdQuot_unitAtOrigin_subset {n : ℕ} (h : ℝ) (d : Fin n → ℤ) :
     (fwdQuot h d (unitAtOrigin n)).support ⊆ {-d, 0} := by
   simpa using (support_fwdQuot_subset h d (unitAtOrigin n)).trans
-    (Finset.union_subset_union (Finset.image_subset_image (support_unitAtOrigin_subset n))
-      (support_unitAtOrigin_subset n))
+    (Finset.union_subset_union (Finset.image_subset_image (support_unitAtOrigin n).subset)
+      (support_unitAtOrigin n).subset)
 
 /-- A forward difference of `unitAtOrigin n` in a direction `d ≠ 0` is `h⁻¹` at `-d`. -/
 private theorem fwdQuot_unitAtOrigin_apply_neg {n : ℕ} (h : ℝ) {d : Fin n → ℤ} (hd : d ≠ 0) :
     fwdQuot h d (unitAtOrigin n) (-d) = fun _ ↦ h⁻¹ := by
   funext
-  simp [unitAtOrigin_def, hd]
+  simp [hd]
 
 /-- A forward difference of `unitAtOrigin n` in a direction `d ≠ 0` is `-h⁻¹` at the origin. -/
 private theorem fwdQuot_unitAtOrigin_apply_zero {n : ℕ} (h : ℝ) {d : Fin n → ℤ} (hd : d ≠ 0) :
     fwdQuot h d (unitAtOrigin n) 0 = fun _ ↦ -h⁻¹ := by
   funext
-  simp [unitAtOrigin_def, hd]
+  simp [hd]
 
 /-- The discrete squared norm of a forward difference of `unitAtOrigin n` in a direction
 `d ≠ 0` is `2 hⁿ / h²`. -/
@@ -82,9 +77,8 @@ theorem sum_gridNormSq_fwdQuotPow_unitAtOrigin_one (h : ℝ) :
   have huniv : (Finset.univ : Finset (Fin 1)) = insert 0 ∅ := by decide
   rw [← Finset.powerset_univ, huniv, Finset.sum_powerset_insert (Finset.notMem_empty 0),
     Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton,
-    indicatorIdx_insert (Finset.notMem_empty 0), indicatorIdx_empty, zero_add,
-    fwdQuotPow_zero_apply, fwdQuotPow_single_apply, gridNormSq_unitAtOrigin,
-    gridNormSq_fwdQuot_unitAtOrigin h (by decide)]
+    Finset.insert_empty, indicatorIdx_singleton, indicatorIdx_empty, fwdQuotPow_zero_apply,
+    fwdQuotPow_single_apply, gridNormSq_unitAtOrigin, gridNormSq_fwdQuot_unitAtOrigin h (by decide)]
   rcases eq_or_ne h 0 with rfl | hh
   · simp
   · field_simp
@@ -115,7 +109,7 @@ private theorem fwdQuot_fwdQuot_unitAtOrigin_two_dotProduct_self (h : ℝ) {j : 
       fwdQuot h e₀ (fwdQuot h e₁ (unitAtOrigin 2)) j = h⁻¹ ^ 4 := by
   simp only [Finset.mem_insert, Finset.mem_singleton] at hj
   rcases hj with rfl | rfl | rfl | rfl <;>
-    simp +decide [unitAtOrigin_def, dotProduct] <;> ring
+    simp +decide [dotProduct] <;> ring
 
 /-- The discrete squared norm of the mixed difference `D₊₀ D₊₁ (unitAtOrigin 2)` is `4/h²`. -/
 private theorem gridNormSq_fwdQuot_fwdQuot_unitAtOrigin_two (h : ℝ) :
@@ -141,15 +135,12 @@ theorem sum_gridNormSq_fwdQuotPow_unitAtOrigin_two {h : ℝ} (hh : h ≠ 0) :
     ∑ s : Finset (Fin 2), gridNormSq h (fwdQuotPow h (indicatorIdx s) (unitAtOrigin 2)) =
       h ^ 2 + 4 + 4 / h ^ 2 := by
   have huniv : (Finset.univ : Finset (Finset (Fin 2))) = {∅, {0}, {1}, {0, 1}} := by decide
-  have hsingle (i : Fin 2) : indicatorIdx ({i} : Finset (Fin 2)) = Pi.single i 1 := by
-    rw [← Finset.insert_empty, indicatorIdx_insert (Finset.notMem_empty i), indicatorIdx_empty,
-      zero_add]
   have i01 : indicatorIdx ({0, 1} : Finset (Fin 2)) = Pi.single 1 1 + Pi.single 0 1 := by
-    rw [indicatorIdx_insert (by decide), hsingle]
+    rw [indicatorIdx_insert (by decide), indicatorIdx_singleton]
   rw [huniv, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
     Finset.sum_pair (by decide)]
-  simp only [indicatorIdx_empty, hsingle, i01, fwdQuotPow_zero_apply, fwdQuotPow_single_apply,
-    fwdQuotPow_add_single, gridNormSq_unitAtOrigin,
+  simp only [indicatorIdx_empty, indicatorIdx_singleton, i01, fwdQuotPow_zero_apply,
+    fwdQuotPow_single_apply, fwdQuotPow_add_single, gridNormSq_unitAtOrigin,
     gridNormSq_fwdQuot_unitAtOrigin h (Pi.single_ne_zero_iff.2 one_ne_zero),
     gridNormSq_fwdQuot_fwdQuot_unitAtOrigin_two]
   field_simp

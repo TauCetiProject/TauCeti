@@ -31,6 +31,16 @@ noncomputable def unitAtOrigin (n : ℕ) : State n 1 := Finsupp.single 0 fun _ �
 /-- `unitAtOrigin n` is the single state with value `1` at the origin. -/
 theorem unitAtOrigin_def (n : ℕ) : unitAtOrigin n = Finsupp.single 0 fun _ ↦ 1 := (rfl)
 
+/-- `unitAtOrigin n` is `1` at the origin and `0` elsewhere. -/
+@[simp] theorem unitAtOrigin_apply (n : ℕ) (j : Fin n → ℤ) :
+    unitAtOrigin n j = if j = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
+  simp [unitAtOrigin_def, Finsupp.single_apply, eq_comm]
+
+/-- The unit state `unitAtOrigin n` is supported at the origin. -/
+@[simp] theorem support_unitAtOrigin (n : ℕ) : (unitAtOrigin n).support = {0} := by
+  rw [unitAtOrigin_def]
+  exact Finsupp.support_single _ (Function.ne_iff.2 ⟨0, one_ne_zero⟩)
+
 /-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
 private theorem interp_one {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ)
     (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
@@ -48,7 +58,7 @@ private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
     unitAtOrigin 1 j = if j 0 = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
   have hj : j = 0 ↔ j 0 = 0 := ⟨fun h ↦ by simp [h], fun h ↦ funext fun i ↦ by
     rw [Subsingleton.elim i 0, h, Pi.zero_apply]⟩
-  simp [unitAtOrigin, Finsupp.single_apply, ← hj, eq_comm]
+  simp [← hj]
 
 /-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/|h|)`. -/
 theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
