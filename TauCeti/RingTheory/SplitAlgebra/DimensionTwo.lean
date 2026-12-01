@@ -9,8 +9,6 @@ public import TauCeti.RingTheory.Localization.ReflexiveHull
 public import TauCeti.RingTheory.Splinter.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.RingTheory.Ideal.GoingUp
-import TauCeti.RingTheory.RegularLocalRing.Basic
-import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 import TauCeti.RingTheory.SplitAlgebra.Descent
 import Mathlib.RingTheory.Flat.Localization
@@ -27,7 +25,7 @@ The proof reduces to the case where `S` is a domain, by passing to `S ⧸ q` for
 over `0`. Then the reflexive hull `S**` of `S` in its fraction field (`TauCeti.reflexiveHull`) is a
 finite `A`-algebra containing `S`, and a regular sequence `x, y` generating the maximal ideal of
 `A` is weakly regular on it, as on every dual module. Such a module is free
-(`TauCeti.IsRegularLocalRing.free_of_isWeaklyRegular`); in dimension at most one `A` is a
+(`TauCeti.IsRegularLocalRing.free_of_ringKrullDim_le_two`); in dimension at most one `A` is a
 discrete valuation ring or a field and `S**` is free because it is torsion free. A nonzero finite
 free algebra is split, and a splitting of `S**` restricts to one of `S`.
 
@@ -52,7 +50,7 @@ free algebra is split, and a splitting of `S**` restricts to one of `S`.
 
 public section
 
-open IsLocalRing Ideal RingTheory.Sequence
+open Ideal
 
 namespace TauCeti
 
@@ -66,16 +64,8 @@ theorem free_reflexiveHull (hdim : ringKrullDim A ≤ 2) (K S L : Type*) [Field 
     [IsFractionRing A K] [CommRing S] [IsDomain S] [Algebra A S] [FaithfulSMul A S]
     [Module.Finite A S] [Field L] [Algebra S L] [IsFractionRing S L] [Algebra A L]
     [IsScalarTower A S L] [Algebra K L] [IsScalarTower A K L] :
-    Module.Free A (reflexiveHull A K S L) := by
-  rcases hdim.lt_or_eq with hlt | hdim
-  · -- In dimension at most one, `A` is a principal ideal domain and the hull is torsion free.
-    have := valuationRing_of_ringKrullDim_le_one (Order.le_of_lt_succ hlt)
-    infer_instance
-  obtain ⟨x, y, hxy⟩ := exists_span_pair_eq_maximalIdeal hdim
-  have hreg : IsRegular A [x, y] := isRegular_of_ofList_eq_maximalIdeal
-    (by simpa [ofList_cons, ofList_singleton, ← span_insert] using hxy)
-    (by simp [spanFinrank_maximalIdeal_eq_two hdim])
-  exact free_of_isWeaklyRegular hxy (reflexiveHull.isWeaklyRegular hreg.toIsWeaklyRegular)
+    Module.Free A (reflexiveHull A K S L) :=
+  free_of_ringKrullDim_le_two hdim _ fun _ _ ↦ reflexiveHull.isWeaklyRegular
 
 /-- The direct summand theorem for finite extension domains of a regular local ring of dimension
 at most two. -/

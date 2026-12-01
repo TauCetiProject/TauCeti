@@ -81,18 +81,6 @@ theorem dualExtend_comp_mulLeft (f : Module.Dual A S) (x : S) (ℓ : L) :
       simp [← map_mul]
   exact LinearMap.congr_fun this ℓ
 
-/-- A functional `S → K` with integral values, viewed as a functional `S → A`. -/
-private noncomputable def liftDual (g : S →ₗ[A] K)
-    (hg : ∀ s, g s ∈ LinearMap.range (Algebra.linearMap A K)) : Module.Dual A S :=
-  (LinearEquiv.ofInjective _ (IsFractionRing.injective A K)).symm.toLinearMap ∘ₗ
-    g.codRestrict _ hg
-
-omit [IsDomain S] [FaithfulSMul A S] [Algebra.IsAlgebraic A S] in
-private theorem algebraMap_liftDual (g : S →ₗ[A] K)
-    (hg : ∀ s, g s ∈ LinearMap.range (Algebra.linearMap A K)) (s : S) :
-    algebraMap A K (liftDual g hg s) = g s :=
-  LinearEquiv.ofInjective_symm_apply (h := IsFractionRing.injective A K) _ (g.codRestrict _ hg s)
-
 variable (A K S L)
 
 /-- The *reflexive hull* of a domain `S` over a subring `A`, inside the fraction field `L` of `S`:
@@ -108,11 +96,11 @@ noncomputable def reflexiveHull : Subalgebra A L where
     have hg (s : S) : g s ∈ LinearMap.range (Algebra.linearMap A K) := by
       obtain ⟨a, ha⟩ := hℓ (f ∘ₗ LinearMap.mulLeft A s)
       exact ⟨a, by simpa [g, dualExtend_comp_mulLeft, mul_comm] using ha⟩
-    have hext : dualExtend A K S L (liftDual g hg) =
-        dualExtend A K S L f ∘ₗ LinearMap.mulLeft K ℓ :=
-      (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).algHom_ext _ _
-        fun s ↦ by simp [algebraMap_liftDual, g]
-    simpa [hext] using hℓ' (liftDual g hg)
+    let g' := g.codLift (Algebra.linearMap A K) (IsFractionRing.injective A K) hg
+    have hext : dualExtend A K S L g' = dualExtend A K S L f ∘ₗ LinearMap.mulLeft K ℓ :=
+      (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).algHom_ext _ _ fun s ↦ by
+        simpa [g, g'] using LinearMap.congr_fun (LinearMap.comp_codLift _ _ _ hg) s
+    simpa [hext] using hℓ' g'
   add_mem' hℓ hℓ' f := by
     simpa using IsLocalization.isInteger_add (hℓ f) (hℓ' f)
   algebraMap_mem' r f := ⟨f (algebraMap A S r), by
@@ -125,6 +113,7 @@ theorem mem_reflexiveHull_iff {ℓ : L} : ℓ ∈ reflexiveHull A K S L ↔
   Iff.rfl
 
 /-- The reflexive hull of `S` contains `S`. -/
+@[simp]
 theorem algebraMap_mem_reflexiveHull (s : S) : algebraMap S L s ∈ reflexiveHull A K S L :=
   fun f ↦ ⟨f s, (dualExtend_algebraMap f s).symm⟩
 
@@ -166,12 +155,12 @@ instance finite [IsNoetherianRing A] [Module.Finite A S] :
       LinearMap.range (Algebra.linearMap A K) := by
     obtain ⟨a, ha⟩ := hint _ (Submodule.mem_iSup_of_mem i ⟨s, rfl⟩)
     exact ⟨a, ha⟩
+  let g (i) : S →ₗ[A] K := d • (b.coord i).restrictScalars A ∘ₗ ι
   let f (i) : Module.Dual A S :=
-    liftDual (d • (b.coord i).restrictScalars A ∘ₗ ι) (hcoord i)
+    (g i).codLift (Algebra.linearMap A K) (IsFractionRing.injective A K) (hcoord i)
   have hf (i) : dualExtend A K S L (f i) = d • b.coord i :=
     (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).algHom_ext _ _ fun s ↦ by
-      simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', dualExtend_algebraMap]
-      exact (algebraMap_liftDual _ (hcoord i) s).trans (by simp [ι])
+      simpa [f, g, ι] using LinearMap.congr_fun ((g i).comp_codLift _ _ (hcoord i)) s
   -- Multiplication by `d` embeds the hull into the span of `b`.
   let span := Submodule.span A (Set.range b)
   have : IsNoetherian A span :=
@@ -185,17 +174,12 @@ instance finite [IsNoetherianRing A] [Module.Finite A S] :
     have : d • (b.repr ℓ i • b i) = a i • b i := by
       rw [← IsScalarTower.smul_assoc, ← algebraMap_smul K (a i), ha, Module.Basis.coord_apply]
     exact this ▸ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  have hd0 : algebraMap A L d ≠ 0 := by
-    rw [IsScalarTower.algebraMap_apply A K L]
-    exact (map_ne_zero _).2 (IsLocalization.map_units K ⟨d, hd⟩).ne_zero
   let φ : reflexiveHull A K S L →ₗ[A] span :=
     { toFun ℓ := ⟨d • (ℓ : L), hmem ℓ⟩
       map_add' _ _ := by ext; simp
       map_smul' _ _ := by ext; simp [smul_comm d] }
-  refine .of_injective φ fun ℓ ℓ' h ↦ Subtype.ext ?_
-  have h' : d • (ℓ : L) = d • (ℓ' : L) := congrArg Subtype.val h
-  rw [Algebra.smul_def, Algebra.smul_def] at h'
-  exact mul_left_cancel₀ hd0 h'
+  exact .of_injective φ fun ℓ ℓ' h ↦ (isRegular_iff_mem_nonZeroDivisors.2 hd).isSMulRegular
+    (Subtype.ext (congrArg Subtype.val h : d • (ℓ : L) = d • (ℓ' : L)))
 
 /-- A weakly regular pair on `A` is weakly regular on the reflexive hull of `S`, as it is on any
 dual module. -/
@@ -204,37 +188,28 @@ theorem isWeaklyRegular {x y : A} (h : IsWeaklyRegular A [x, y]) :
   obtain ⟨hx, hy⟩ := (isWeaklyRegular_cons_iff A x [y]).1 h
   rw [isWeaklyRegular_singleton_iff, isSMulRegular_quotSMulTop_iff] at hy
   have : Nontrivial A := (algebraMap A K).domain_nontrivial
-  have hx0 : algebraMap A K x ≠ 0 := by
-    refine (map_ne_zero_iff _ (IsFractionRing.injective A K)).2 fun h0 ↦ ?_
-    exact one_ne_zero (hx (by simp [h0] : x • (1 : A) = x • 0))
-  have hxL : algebraMap A L x ≠ 0 := by
-    rw [IsScalarTower.algebraMap_apply A K L]
-    exact (map_ne_zero _).2 hx0
-  refine (isWeaklyRegular_cons_iff _ x [y]).2 ⟨fun ℓ ℓ' hℓ ↦ Subtype.ext ?_, ?_⟩
-  · have h' : x • (ℓ : L) = x • (ℓ' : L) := congrArg Subtype.val hℓ
-    rw [Algebra.smul_def, Algebra.smul_def] at h'
-    exact mul_left_cancel₀ hxL h'
+  have hxreg : IsRegular x := isLeftRegular_iff_isRegular.1 hx
+  have hx0 : algebraMap A K x ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective A K)).2 hxreg.ne_zero
+  refine (isWeaklyRegular_cons_iff _ x [y]).2 ⟨hxreg.isSMulRegular, ?_⟩
   rw [isWeaklyRegular_singleton_iff, isSMulRegular_quotSMulTop_iff]
   intro m c hmc
   -- The quotient `m / x` lies in the hull, by regularity of `y` on `A ⧸ x A`.
-  have hmem : (algebraMap A L x)⁻¹ * (m : L) ∈ reflexiveHull A K S L := by
+  have hmem : (algebraMap A K x)⁻¹ • (m : L) ∈ reflexiveHull A K S L := by
     intro f
     obtain ⟨a, ha⟩ := m.property f
     obtain ⟨a', ha'⟩ := c.property f
-    have hmc' : x • (c : L) = y • (m : L) := congrArg Subtype.val hmc
+    -- Applying the `A`-linear extension of `f` to `x c = y m` gives `x a' = y a`.
+    have hmc' : x • dualExtend A K S L f c = y • dualExtend A K S L f m := by
+      simpa using congrArg (dualExtend A K S L f) (congrArg Subtype.val hmc)
     have : x * a' = y * a := IsFractionRing.injective A K <| by
-      have := congrArg (dualExtend A K S L f) hmc'
-      rw [← algebraMap_smul K x, ← algebraMap_smul K y, map_smul, map_smul, ← ha, ← ha'] at this
-      simpa only [smul_eq_mul, map_mul] using this
+      simpa [← ha, ← ha', Algebra.smul_def] using hmc'
     obtain ⟨b, -, hb⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
       (hy a a' (by simpa [smul_eq_mul] using this))
-    refine ⟨b, ?_⟩
-    rw [IsScalarTower.algebraMap_apply A K L, ← map_inv₀, ← Algebra.smul_def, map_smul, ← ha,
-      ← hb]
-    simp only [smul_eq_mul, map_mul, inv_mul_cancel_left₀ hx0]
+    exact ⟨b, by simp [← ha, ← hb, hx0]⟩
   refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).2 ⟨⟨_, hmem⟩, Submodule.mem_top, ?_⟩
   ext
-  simp [Algebra.smul_def, mul_inv_cancel_left₀ hxL]
+  simp [← algebraMap_smul K x, hx0]
 
 end reflexiveHull
 
