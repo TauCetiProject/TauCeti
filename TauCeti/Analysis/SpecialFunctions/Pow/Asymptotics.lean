@@ -95,7 +95,8 @@ Any fixed multiple of a power of `log x` is eventually at most any positive powe
 (`TauCeti.eventually_mul_log_pow_le_rpow`), the inequality form of Mathlib's
 `isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ` and `β < δ`, an exponential
 `exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
-coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`).
+coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real
+power `x ^ a` is eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
 Similarly a factor `1 + (log x) ^ 2` costs an arbitrarily small power
 (`TauCeti.eventually_rpow_mul_one_add_log_sq_le_rpow`), and a natural number whose logarithm is
 at least `x ^ a`, `a > 0`, eventually exceeds every `K * x ^ r + C`, uniformly in the number
@@ -505,6 +506,12 @@ theorem eventually_rpow_mul_log_add_exp_le_exp_rpow {β δ : ℝ} (hδ : 0 < δ)
       rw [exp_add, exp_add, exp_log (by linarith), ← rpow_def_of_pos hx0]
     _ ≤ exp (x ^ δ) := exp_le_exp.mpr (by linarith [hlogsum, hsmall, hpow])
 
+/-- Every real power is eventually at most `exp (x ^ δ)` for `0 < δ`. -/
+theorem eventually_rpow_le_exp_rpow (a : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, x ^ a ≤ exp (x ^ δ) := by
+  filter_upwards [eventually_rpow_mul_log_add_exp_le_exp_rpow hδ hδ 0 1 0 a] with x hx
+  simpa using hx
+
 /-- A factor `1 + (log x) ^ 2` costs an arbitrarily small power: for `δ > 0`, eventually
 `x ^ a * (1 + log x ^ 2) ≤ x ^ (a + δ)`. -/
 theorem eventually_rpow_mul_one_add_log_sq_le_rpow (a : ℝ) {δ : ℝ} (hδ : 0 < δ) :
@@ -522,29 +529,22 @@ theorem eventually_forall_natCast_gt_of_rpow_le_log {a : ℝ} (ha : 0 < a) (K r 
     ∀ᶠ x : ℝ in atTop, ∀ n : ℕ, x ^ a ≤ log (n : ℝ) → K * x ^ r + C < n := by
   let R := max r 0
   let B := |K| + |C| + 1
-  have hB : 1 ≤ B := by dsimp only [B]; linarith [abs_nonneg K, abs_nonneg C]
-  filter_upwards [eventually_ge_atTop (exp 1),
-    eventually_mul_log_pow_le_rpow (|log B| + R) 1 ha] with x hx hsmall n hn
-  rw [pow_one] at hsmall
-  have hx₁ : 1 ≤ x := (one_le_exp (by norm_num)).trans hx
-  have hx₀ : 0 < x := zero_lt_one.trans_le hx₁
-  have hlogx : 1 ≤ log x := (le_log_iff_exp_le hx₀).mpr hx
-  have hR₀ : 0 ≤ R := le_max_right ..
+  filter_upwards [eventually_ge_atTop (1 : ℝ),
+    eventually_rpow_mul_log_add_exp_le_exp_rpow ha ha 0 B 0 R] with x hx hcompare n hn
+  have hx₀ : 0 < x := zero_lt_one.trans_le hx
   have hpoly : K * x ^ r + C < B * x ^ R := by
-    have hR := one_le_rpow hx₁ hR₀
-    have hr := rpow_le_rpow_of_exponent_le hx₁ (show r ≤ R from le_max_left ..)
+    have hR := one_le_rpow hx (show 0 ≤ R from le_max_right ..)
+    have hr := rpow_le_rpow_of_exponent_le hx (show r ≤ R from le_max_left ..)
     have hK : K * x ^ r ≤ |K| * x ^ R :=
       mul_le_mul (le_abs_self K) hr (rpow_nonneg hx₀.le r) (abs_nonneg K)
     dsimp only [B]
     nlinarith [le_abs_self C, mul_nonneg (abs_nonneg C) (sub_nonneg.mpr hR)]
-  have hcompare : B * x ^ R ≤ exp (x ^ a) := by
-    rw [rpow_def_of_pos hx₀, ← exp_log (zero_lt_one.trans_le hB), ← exp_add]
-    refine exp_le_exp.mpr (le_trans ?_ hsmall)
-    nlinarith [le_abs_self (log B), abs_nonneg (log B)]
+  have hbound : B * x ^ R ≤ exp (x ^ a) := by
+    simpa [mul_comm (x ^ R) B] using hcompare
   have hpos : 0 < (n : ℝ) := (Nat.cast_nonneg n).lt_of_ne' fun he ↦ by
     rw [he, log_zero] at hn
     exact (rpow_pos_of_pos hx₀ _).not_ge hn
-  exact hpoly.trans_le (hcompare.trans (by simpa only [exp_log hpos] using exp_le_exp.mpr hn))
+  exact hpoly.trans_le (hbound.trans (by simpa only [exp_log hpos] using exp_le_exp.mpr hn))
 
 /-- A nonempty power window `[y, y ^ J]` with `1 < y` forces `0 < J`, and then every point `x`
 of the window satisfies `x ^ (1 / J) ≤ y`. -/
@@ -553,10 +553,9 @@ theorem pos_and_rpow_one_div_le_of_mem_Icc_rpow {J y x : ℝ} (hy : 1 < y)
   have hJ : 0 < J := by
     by_contra! h
     exact hy.not_ge (hx.1.trans (hx.2.trans (rpow_le_one_of_one_le_of_nonpos hy.le h)))
-  refine ⟨hJ, ?_⟩
-  calc
-    _ ≤ (y ^ J) ^ (1 / J) := rpow_le_rpow (by linarith [hx.1]) hx.2 (by positivity)
-    _ = y := by rw [← rpow_mul (by linarith), mul_one_div_cancel hJ.ne', rpow_one]
+  have hy₀ : 0 ≤ y := zero_le_one.trans hy.le
+  rw [one_div]
+  exact ⟨hJ, (rpow_inv_le_iff_of_pos (hy₀.trans hx.1) hy₀ hJ).2 hx.2⟩
 
 /-- Transfer across power windows: a statement holding eventually in `x` for all `y ≥ x ^ (1 / J)`
 holds eventually in `y` for all `x ∈ [y, y ^ J]`. The hypothesis is only needed for `0 < J`,

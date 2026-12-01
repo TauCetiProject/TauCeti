@@ -90,18 +90,6 @@ private theorem coe_dual_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
   rw [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val,
     ← FractionalIdeal.dual_eq_mul_inv]
 
-/-- The points of a fractional ideal `I`, as a subset of `K`, are in bijection with its lattice
-`σ(I)` by the mixed embedding. -/
-private def coeIdealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) ≃ idealLattice K I :=
-  (Equiv.subtypeEquivRight fun _ ↦
-    SetLike.mem_coe.trans FractionalIdeal.mem_coeToSubmodule.symm).trans (idealLatticeEquiv I)
-
-private theorem coe_coeIdealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (x : ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K)) :
-    (coeIdealLatticeEquiv I x : mixedSpace K) = mixedEmbedding K x := by
-  simp [coeIdealLatticeEquiv]
-
 /-- `|d_K|^(1/2) ≠ 0`. -/
 private theorem sqrt_abs_discr_ne_zero : √|(discr K : ℝ)| ≠ 0 :=
   (Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))).ne'
@@ -230,7 +218,7 @@ private theorem hasSum_adeleTensor_indicator_algebraMap (φ : 𝓢(mixedSpace K,
     rw [← (Equiv.addLeft b).hasSum_iff]
     simp only [comp_def, Equiv.coe_addLeft, adeleTensor_indicator_algebraMap_add]
     rw [← hasSum_subtype_iff_indicator]
-    simpa only [comp_def, coe_coeIdealLatticeEquiv] using
+    simpa only [comp_def, coe_coeIdealLatticeEquiv, SetLike.coe_sort_coe] using
       ((coeIdealLatticeEquiv I).hasSum_iff
         (f := fun ℓ : idealLattice K I ↦ φ (mixedEmbedding K b + ℓ))).2
         (ZLattice.summable_poisson_left (idealLattice K I) φ (mixedEmbedding K b)).hasSum
@@ -247,7 +235,7 @@ private theorem hasSum_adeleTensor_indicator_algebraMap (φ : 𝓢(mixedSpace K,
         (((finiteAdeleHaar K).real (finiteAdelicIdeal I) : ℂ) * 2 ^ nrComplexPlaces K))
     rw [← e.hasSum_iff] at h
     simpa only [comp_def, e, Equiv.trans_apply, Equiv.neg_apply, NegMemClass.coe_neg,
-      coe_idealLatticeEquivMixedDual, coe_coeIdealLatticeEquiv] using h
+      coe_idealLatticeEquivMixedDual, coe_coeIdealLatticeEquiv, SetLike.coe_sort_coe] using h
 
 open scoped Classical in
 /-- Poisson summation for `φ ⊗ 1_{y + I Ô}` with `y` any finite adele: since `K` is dense in

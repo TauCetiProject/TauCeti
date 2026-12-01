@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Logarithmic prime windows for cyclic hosts
@@ -47,12 +48,8 @@ private theorem eventually_auxiliary_prime_windows_log_lower {ε J : ℝ} (hε :
   have hx₀ : 0 < x := by positivity
   have hY₀ : 0 ≤ Y := (rpow_nonneg hx₀.le _).trans hY
   have hscale : x ^ (ε / (5 * J)) ≤ Y ^ (ε / 5) := by
-    calc
-      _ = (x ^ (1 / J)) ^ (ε / 5) := by
-        rw [← Real.rpow_mul hx₀.le]
-        congr 1
-        ring
-      _ ≤ _ := rpow_le_rpow (rpow_nonneg hx₀.le _) hY (by positivity)
+    rw [← div_div]
+    exact rpow_div_le_rpow_of_rpow_one_div_le hx₀.le hY (by positivity)
   have hsplit : x ^ (ε / (5 * J)) = x ^ (ε / (6 * J)) * x ^ (ε / (30 * J)) := by
     rw [← Real.rpow_add hx₀]
     congr 1
@@ -127,14 +124,13 @@ theorem eventually_auxiliary_prime_bounds_on_power_window {ε : ℝ} (hε : 0 < 
   have hx₀ : 0 ≤ x := hY₀.le.trans hx.1
   obtain ⟨-, hxY⟩ := pos_and_rpow_one_div_le_of_mem_Icc_rpow hY hx
   obtain ⟨-, hq', hd', -, -⟩ := hwin x hx q d hq hd
-  have transfer (s : ℝ) (hs : 0 ≤ s) : x ^ (s / J) ≤ Y ^ s := calc
-    _ = (x ^ (1 / J)) ^ s := by rw [← rpow_mul hx₀]; congr 1; ring
-    _ ≤ Y ^ s := rpow_le_rpow (rpow_nonneg hx₀ _) hxY hs
   have hcut : x ^ (ε / (5 * J)) ≤ Y ^ (ε / 5) := by
-    rw [← div_div]; exact transfer _ (by positivity)
+    rw [← div_div]
+    exact rpow_div_le_rpow_of_rpow_one_div_le hx₀ hxY (by positivity)
   have hq19 : x ^ (19 * ε / (100 * J)) ≤ log (q : ℝ) := by
     rw [← div_div]
-    exact (transfer _ (by positivity)).trans (by linarith only [hgap, hq.1])
+    exact (rpow_div_le_rpow_of_rpow_one_div_le hx₀ hxY (by positivity)).trans
+      (by linarith only [hgap, hq.1])
   have hsum : log (q : ℝ) + log (d : ℝ) ≤ x ^ (ε / 5 + ε / 100) := calc
     _ ≤ Y ^ (ε / 5) * (1 + log Y ^ 2) := by rw [mul_add, mul_one]; exact add_le_add hq.2 hd.2
     _ ≤ Y ^ (ε / 5 + ε / 100) := hbudget
