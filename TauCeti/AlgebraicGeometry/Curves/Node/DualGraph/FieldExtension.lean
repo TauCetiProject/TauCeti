@@ -17,7 +17,8 @@ import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 `CategoryTheory.IsPullback.dualGraphIso` identifies the unmarked dual graphs of a prestable curve
 over an algebraically closed field `K` and its scalar extension to a separably closed field `L`,
 using `IdealSheafData.isPullback_blowupMapOfEq_of_flat` for the node blowup and flat base change
-for `H¹`.
+for `H¹`. `CategoryTheory.IsPullback.dualGraphIsoOfMarking` is the same isomorphism between the
+dual graphs with markings, when `g` carries the marked points of `Y` to those of `X`.
 The componentwise invariance in `Scheme.isRationalTail_iff_of_isPullback` and
 `Scheme.isRationalBridge_iff_of_isPullback` uses `DualGraph.Iso.isRationalTail_vertexEquiv_iff`
 and `DualGraph.Iso.isRationalBridge_vertexEquiv_iff`.
@@ -217,6 +218,114 @@ theorem _root_.CategoryTheory.IsPullback.dualGraphIso_vertexEquiv_coe
       (X.dualGraphVertexEquiv Empty.elim (H.dualGraphIso.vertexEquiv w) : Set _) =
         (Y.dualGraphVertexEquiv Empty.elim w : Set _) :=
   ((vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).1 rfl).symm
+
+section Marking
+
+variable {ι : Type*} (pY : ι → (Y ↘ Spec (.of L)).smoothLocus)
+  (pX : ι → (X ↘ Spec (.of K)).smoothLocus)
+
+/-- The vertex map of `dualGraphIso`, between the dual graphs with markings `pY` and `pX`. -/
+private def markedVertexEquiv : (Y.dualGraph pY).Vertex ≃ (X.dualGraph pX).Vertex :=
+  (Y.dualGraphVertexEquiv pY).trans <| (Y.dualGraphVertexEquiv (K := L) Empty.elim).symm.trans <|
+    H.dualGraphIso.vertexEquiv.trans <|
+      (X.dualGraphVertexEquiv (K := K) Empty.elim).trans (X.dualGraphVertexEquiv pX).symm
+
+/-- The edge map of `dualGraphIso`, between the dual graphs with markings `pY` and `pX`. -/
+private def markedEdgeEquiv : (Y.dualGraph pY).Edge ≃ (X.dualGraph pX).Edge :=
+  (Y.dualGraphEdgeEquiv pY).trans <| (Y.dualGraphEdgeEquiv (K := L) Empty.elim).symm.trans <|
+    H.dualGraphIso.edgeEquiv.trans <|
+      (X.dualGraphEdgeEquiv (K := K) Empty.elim).trans (X.dualGraphEdgeEquiv pX).symm
+
+omit [IsAlgClosed K] in
+/-- The dual graphs of a curve with two choices of markings have the same components and nodes,
+so they have the same ends of corresponding edges. -/
+private theorem map_ends_dualGraph_eq {ι' : Type*} {Z : Scheme.{u}}
+    {M : Type u} [Field M] [IsSepClosed M] [Z.Over (Spec (.of M))]
+    [PrestableFamily (Z ↘ Spec (.of M))] (p : ι → (Z ↘ Spec (.of M)).smoothLocus)
+    (p' : ι' → (Z ↘ Spec (.of M)).smoothLocus) (e : (Z.dualGraph p).Edge) :
+    ((Z.dualGraph p).ends e).map (Z.dualGraphVertexEquiv p) =
+      ((Z.dualGraph p').ends ((Z.dualGraphEdgeEquiv p').symm (Z.dualGraphEdgeEquiv p e))).map
+        (Z.dualGraphVertexEquiv p') := by
+  simp only [DualGraph.ends_def, Sym2.map_mk, dualGraphVertexEquiv_endpoint]
+  rw [Equiv.apply_symm_apply]
+
+/-- The isomorphism `dualGraphIso` with markings: when `g` carries the marked points `pY i` of `Y`
+to the marked points `pX i` of `X`, it carries the component through the point over `pY i` to the
+component through the point over `pX i`, so it is an isomorphism of marked dual graphs. -/
+def _root_.CategoryTheory.IsPullback.dualGraphIsoOfMarking (hp : ∀ i, g (pY i) = pX i) :
+    (Y.dualGraph pY).Iso (X.dualGraph pX) :=
+  DualGraph.Iso.ofInjective
+    (fun w ↦ X.dualGraphVertexEquiv pX (markedVertexEquiv H pY pX w)) (X.dualGraphVertexEquiv pX)
+    (X.dualGraphVertexEquiv pX).injective (markedVertexEquiv H pY pX) (fun _ ↦ rfl)
+    (markedEdgeEquiv H pY pX)
+    (fun e ↦ by
+      let e' := (Y.dualGraphEdgeEquiv (K := L) Empty.elim).symm (Y.dualGraphEdgeEquiv pY e)
+      have hX := map_ends_dualGraph_eq pX (ι' := Empty) Empty.elim (markedEdgeEquiv H pY pX e)
+      have hY := map_ends_dualGraph_eq pY (ι' := Empty) Empty.elim e
+      have hf := congrArg (Sym2.map (X.dualGraphVertexEquiv (K := K) Empty.elim))
+        (H.dualGraphIso.ends_edgeEquiv e')
+      have he : (X.dualGraphEdgeEquiv (K := K) Empty.elim).symm
+          (X.dualGraphEdgeEquiv pX (markedEdgeEquiv H pY pX e)) = H.dualGraphIso.edgeEquiv e' := by
+        simp only [markedEdgeEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
+          Equiv.symm_apply_apply, e']
+      rw [hX, he, hf, Sym2.map_map]
+      have hp' : (fun w ↦ X.dualGraphVertexEquiv pX (markedVertexEquiv H pY pX w)) =
+          ((X.dualGraphVertexEquiv (K := K) Empty.elim) ∘ H.dualGraphIso.vertexEquiv ∘
+            (Y.dualGraphVertexEquiv (K := L) Empty.elim).symm) ∘ Y.dualGraphVertexEquiv pY := by
+        funext w
+        simp only [markedVertexEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
+          Function.comp_apply]
+      rw [hp']
+      conv_rhs => rw [← Sym2.map_map, hY]
+      simp only [Sym2.map_map]
+      congr 1
+      funext v
+      simp only [Function.comp_apply, Equiv.symm_apply_apply])
+    (fun w ↦ by
+      have h := H.dualGraphIso.genus_vertexEquiv
+        ((Y.dualGraphVertexEquiv (K := L) Empty.elim).symm (Y.dualGraphVertexEquiv pY w))
+      have hv : X.dualGraphVertexEquiv pX (markedVertexEquiv H pY pX w) =
+          X.dualGraphVertexEquiv (K := K) Empty.elim (H.dualGraphIso.vertexEquiv
+            ((Y.dualGraphVertexEquiv (K := L) Empty.elim).symm (Y.dualGraphVertexEquiv pY w))) := by
+        simp only [markedVertexEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
+      simp only [dualGraph_genus] at h ⊢
+      -- The genus of a component depends on it through instances, so the components are
+      -- replaced by `congrArg` rather than `rw`.
+      exact (congrArg (fun a ↦ (X.blowupComponent a).toScheme.genus K) hv).trans <| h.trans <|
+        congrArg (fun a ↦ (Y.blowupComponent a).toScheme.genus L) (Equiv.apply_symm_apply _ _))
+    (fun i ↦ by
+      obtain ⟨c, hc⟩ := (Y.surjective_blowupToBase_singularLocus (K := L)
+        PrestableFamily.atWorstNodalOfRelativeDimensionOne).surj (pY i).val
+      have hcw : c ∈ ((Y.dualGraphVertexEquiv (K := L) Empty.elim
+          ((Y.dualGraphVertexEquiv (K := L) Empty.elim).symm
+            (Y.dualGraphVertexEquiv pY ((Y.dualGraph pY).marking i))) :
+              irreducibleComponents (Y.singularLocus L).blowup) :
+                Set (Y.singularLocus L).blowup) := by
+        rw [Equiv.apply_symm_apply]
+        exact Y.mem_dualGraph_marking pY i hc
+      rw [← H.dualGraphIso_vertexEquiv_coe] at hcw
+      have hb : (X.singularLocus K).blowupToBase
+          ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H) c) =
+            pX i := by
+        rw [← Hom.comp_apply, IdealSheafData.blowupMapOfEq_blowupToBase, Hom.comp_apply, hc, hp]
+      simp only [markedVertexEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
+      exact (X.dualGraphVertexEquiv_marking_eq_iff pX i hb _).2 hcw)
+
+/-- The vertex map of `dualGraphIsoOfMarking` identifies components of the blowups by preimage
+under the induced map of blowups. -/
+@[simp]
+theorem _root_.CategoryTheory.IsPullback.dualGraphIsoOfMarking_vertexEquiv_coe
+    (hp : ∀ i, g (pY i) = pX i) (w : (Y.dualGraph pY).Vertex) :
+    ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H)) ⁻¹'
+      (X.dualGraphVertexEquiv pX ((H.dualGraphIsoOfMarking pY pX hp).vertexEquiv w) : Set _) =
+        (Y.dualGraphVertexEquiv pY w : Set _) := by
+  have h := H.dualGraphIso_vertexEquiv_coe
+    ((Y.dualGraphVertexEquiv (K := L) Empty.elim).symm (Y.dualGraphVertexEquiv pY w))
+  simp only [Equiv.apply_symm_apply] at h
+  simpa only [IsPullback.dualGraphIsoOfMarking, DualGraph.Iso.ofInjective_vertexEquiv,
+    markedVertexEquiv, Equiv.trans_apply, Equiv.apply_symm_apply] using h
+
+end Marking
 
 variable {w : (Y.dualGraph (K := L) Empty.elim).Vertex}
   {v : (X.dualGraph (K := K) Empty.elim).Vertex}
