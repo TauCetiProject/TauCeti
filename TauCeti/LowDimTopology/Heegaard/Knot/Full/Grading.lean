@@ -275,7 +275,7 @@ theorem isHomogeneous_fullDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
   · -- The term `X^d y` of the differential of `x` sends `X^m x` to `X^(m + d) y`.
     obtain ⟨d, rfl⟩ := exists_add_of_le hle
     rw [add_tsub_cancel_left] at hp
-    exact mk'_eq_mk'_add_neg_one_of_coe_sub_eq
+    exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
       (h.coe_sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero hp)
       (by push_cast [map_add]; ring)
   · exact absurd rfl hp
