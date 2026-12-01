@@ -606,8 +606,10 @@ theorem IsSimplyConnectedRegion.lozenge_correlation_eq_det
   obtain ⟨ε, hε⟩ := hR.exists_sign_trans_eq σ
   have hdet : A.det = ((ε : ℤ) : ℝ) * partitionFunction R w :=
     det_kasteleynMatrix_eq_mul_partitionFunction_of_sign hε w
+  -- `ε * ε = 1` in `ℤˣ` (`Int.units_mul_self`), cast to `ℝ`.
   have hε2 : ((ε : ℤ) : ℝ) * ((ε : ℤ) : ℝ) = 1 := by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
+    norm_cast
+    simp
   have hunit : IsUnit A.det :=
     hdet ▸ isUnit_iff_ne_zero.2 (mul_ne_zero (left_ne_zero_of_mul_eq_one hε2) hZ)
   -- The terms of the bijections `ρ` with `ρ (f i) = g i` are the restricted Leibniz sum of `A`,
