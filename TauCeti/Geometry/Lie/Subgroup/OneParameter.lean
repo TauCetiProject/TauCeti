@@ -270,10 +270,13 @@ omit [IsTopologicalGroup G] in
 exponential of an element of `𝔱`. -/
 theorem IsTorus.lieExpAddMonoidHom_surjective {T : Subgroup G} (hT : IsTorus T) :
     Function.Surjective (hT.lieExpAddMonoidHom I) := by
-  rintro ⟨g, hg⟩
-  rw [← SetLike.mem_coe, ← hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)] at hg
-  obtain ⟨X, hX, rfl⟩ := hg
-  exact ⟨⟨X, hX⟩, rfl⟩
+  intro g
+  have hg : ((Additive.toMul g : T) : G) ∈ (T : Set G) := (Additive.toMul g).property
+  rw [← hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)] at hg
+  obtain ⟨X, hX, hXg⟩ := hg
+  refine ⟨⟨X, hX⟩, ?_⟩
+  rw [IsTorus.lieExpAddMonoidHom_apply, ← ofMul_toMul g]
+  exact congrArg Additive.ofMul (Subtype.ext hXg)
 
 variable (I) in
 omit [IsTopologicalGroup G] in
