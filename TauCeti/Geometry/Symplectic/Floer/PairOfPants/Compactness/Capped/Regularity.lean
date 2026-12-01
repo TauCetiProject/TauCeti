@@ -101,22 +101,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `(R, z) ↦ K_R(z)(w)` of the capped comparison perturbations is `C³` jointly in
-the parameter, the point of the plane chart and the target point, so its Hamiltonian vector field
-read in the chart at any point of `M` is `C²`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation
-    (hω : σ.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (σ.hamiltonianVectorFieldInChartAt α fun (p : ℝ × (ℝ × ℝ)) y ↦
-      cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
-      (univ ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-    (fun _ _ _ ↦ (((contMDiff_cappedComparisonPerturbation (n := 3) hH hHs).comp
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))).clm_apply
-      contMDiff_const).contMDiffAt) α
-
 /-- **Solutions of the capped comparison family in a closed manifold converge in `C¹` off finitely
 many bubbling points of the plane chart, to a solution for the limit parameter.** Let `σ` be a
 two-form on a closed manifold `M` compatible with a smooth almost complex structure `J₀`, let the
@@ -208,7 +192,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComp
       ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
       contMDiff_snd).contMDiffAt) α
   have hX (w : ℂ) (α : M) :=
-    contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hω hH hHs w α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_univ h₀ J hJ hJp hJs
       hH hHs hB he he_inj hC hC₀ hc hJc
@@ -323,7 +307,7 @@ theorem
           v y) + ∑ z ∈ Z, m z ≤ A + 2 * ∑ q, B q := by
   have hω := h₀.isNondegenerate
   have hX (w : ℂ) (α : M) :=
-    contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hω hH hHs w α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cappedComparison_univ h₀ J hJ
       hJp hJs hH hHs hB he he_inj hC hC₀ hc hJc

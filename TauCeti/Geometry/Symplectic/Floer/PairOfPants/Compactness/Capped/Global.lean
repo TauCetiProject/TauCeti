@@ -111,11 +111,8 @@ private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedCompari
   have hL (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact
     (hC.prod hD) he (f := fun (p : ℝ × (ℝ × ℝ)) y ↦
       cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
-    fun p _ x ↦ (((contMDiff_cappedComparisonPerturbation (n := 1) hH
-      fun q ↦ (hHs q).of_le (by norm_num)).comp
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))).clm_apply
-      contMDiff_const).contMDiffAt
+    fun _ _ _ ↦ (contMDiff_uncurry_cappedComparisonPerturbation_apply (n := 1) hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) w).contMDiffAt
   obtain ⟨Ls, hLs⟩ := hL 1
   obtain ⟨Lt, hLt⟩ := hL Complex.I
   exact ⟨max Ls Lt, fun R hR z hz x ↦ ⟨(hLs (R, z) ⟨hR, hz⟩ x).trans (le_max_left _ _),
