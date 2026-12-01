@@ -18,10 +18,13 @@ import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 The chromatic number of a graph is at least its clique number
 (`SimpleGraph.cliqueNum_le_chromaticNumber`). A graph is *perfect* (`SimpleGraph.IsPerfect`) when
-equality holds for every subgraph induced on a finite set of vertices. On a finite vertex type
-these are all the induced subgraphs, and this is the usual definition; since only finite induced
-subgraphs are involved, the definition makes sense for every graph and the theorems about perfect
-graphs need no finiteness assumption.
+equality holds for every subgraph induced on a finite set of vertices. On a finite vertex type these
+are all the induced subgraphs, and this is the usual definition; since only finite induced subgraphs
+are involved, the definition makes sense for every graph. The closure results (induced containment,
+induced subgraphs, isomorphism) and the complete, edgeless, bipartite and cycle graph results need
+no finiteness assumption, while the characterisation through all induced subgraphs, the whole-graph
+equality of chromatic number and clique number, and the colouring with as many colours as the clique
+number need a finite vertex type.
 
 Perfection passes to graphs induced-contained in a perfect graph, in particular to induced
 subgraphs and to isomorphic graphs. A finite perfect graph can be coloured with as many colours
