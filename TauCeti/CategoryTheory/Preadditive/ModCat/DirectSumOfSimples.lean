@@ -9,8 +9,6 @@ public import TauCeti.CategoryTheory.Abelian.Semisimple
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CompactSubobjects
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 
-import TauCeti.CategoryTheory.Subobject.Image
-
 /-!
 # Direct sums of simple modules over a preadditive category
 
@@ -48,19 +46,7 @@ variable [EssentiallySmall.{v} C]
 theorem forall_complementedLattice_subobject_iff_yoneda :
     (∀ M : ModCat.{v} C, ComplementedLattice (Subobject M)) ↔
       (∀ Y : C, ComplementedLattice (Subobject ((yoneda C).obj Y))) := by
-  refine ⟨fun h Y ↦ h _, fun h M ↦ ?_⟩
-  apply complementedLattice_of_sSup_atoms_eq_top
-  let S := sSup {T : Subobject M | IsAtom T}
-  have hS : Epi S.arrow := by
-    constructor
-    intro N f g hfg
-    apply isSeparating_yoneda f g
-    rintro _ ⟨Y⟩ k
-    obtain ⟨ι, A, hA, ⟨e⟩⟩ := (isSemisimple_iff_exists_iso_sigma _).1 (h Y)
-    have hfac : S.Factors k := (S.factors_comp_iff_of_epi e.inv k).1
-      (Subobject.sSup_atoms_factors_of_sigma A hA (e.inv ≫ k))
-    have hk := S.factorThru_arrow k hfac
-    rw [← hk, Category.assoc, hfg, ← Category.assoc]
-  exact (Subobject.mk_arrow S).symm.trans ((Subobject.epi_iff_mk_eq_top S.arrow).1 hS)
+  rw [(isSeparating_yoneda (C := C)).forall_complementedLattice_subobject_iff]
+  exact ⟨fun h Y ↦ h _ ⟨Y⟩, fun h _ ⟨Y⟩ ↦ h Y⟩
 
 end TauCeti.ModCat

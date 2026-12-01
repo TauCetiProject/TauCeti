@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.CompactlyGenerated.Basic
 
 import TauCeti.CategoryTheory.Abelian.ImageSubobject
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
+import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
 import TauCeti.CategoryTheory.Subobject.Limits
 
@@ -22,6 +24,9 @@ With exact filtered colimits, an object with a compactly generated subobject lat
 coproduct of simple objects if and only if its subobject lattice is complemented. A
 supremum-independent family of subobjects embeds as a coproduct, by exactness of the
 filtered colimit of finite subsums.
+
+When every subobject lattice is compactly generated, it suffices to test complementedness
+on a separating family of objects.
 
 See B. Mitchell, *Rings with several objects*, §4, p. 19, for semisimple objects defined
 by coproduct decompositions. The ring-module criterion is in R. Wisbauer,
@@ -36,12 +41,13 @@ universe w v u
 
 namespace CategoryTheory.Subobject
 
-variable {D : Type u} [Category.{v} D] [Abelian D] {X : D}
+variable {D : Type u} [Category.{v} D] {X : D}
 variable [LocallySmall.{w} D] [WellPowered.{w} D] [HasCoproducts.{w} D]
 
 /-- Every map from a coproduct of simple objects factors through the supremum of the simple
 subobjects of its target. -/
-theorem sSup_atoms_factors_of_sigma {ι : Type w} (A : ι → D) (hA : ∀ i, Simple (A i))
+theorem sSup_atoms_factors_of_sigma [Preadditive D] [HasZeroObject D] [HasKernels D] [HasImages D]
+    {ι : Type w} (A : ι → D) (hA : ∀ i, Simple (A i))
     (f : (∐ A) ⟶ X) : (SupSet.sSup {T : Subobject X | IsAtom T}).Factors f := by
   let S := SupSet.sSup {T : Subobject X | IsAtom T}
   have h₁ (i : ι) : imageSubobject (Sigma.ι A i ≫ f) ≤ S := by
@@ -54,7 +60,7 @@ theorem sSup_atoms_factors_of_sigma {ι : Type w} (A : ι → D) (hA : ∀ i, Si
   have hg : g ≫ S.arrow = f := Sigma.hom_ext _ _ (fun i ↦ by simp [g])
   exact hg ▸ factors_comp_arrow g
 
-variable [HasWidePullbacks.{w} D]
+variable [Abelian D] [HasWidePullbacks.{w} D]
 
 /-- An epimorphic image of a small coproduct of simple objects has a complemented subobject
 lattice whenever its subobjects are compactly generated. -/
@@ -66,6 +72,31 @@ theorem complementedLattice_of_epi_sigma [IsCompactlyGenerated (Subobject X)]
   have hEpi : Epi S.arrow := epi_of_epi_fac
     (S.factorThru_arrow f (sSup_atoms_factors_of_sigma A hA f))
   exact (mk_arrow S).symm.trans ((epi_iff_mk_eq_top S.arrow).1 hEpi)
+
+/-- In an abelian category with compactly generated subobject lattices, it suffices to test
+complementedness on a separating family of objects. -/
+theorem _root_.CategoryTheory.ObjectProperty.IsSeparating.forall_complementedLattice_subobject_iff
+    [∀ X : D, IsCompactlyGenerated (Subobject X)] {P : ObjectProperty D} (hP : P.IsSeparating) :
+    (∀ X : D, ComplementedLattice (Subobject X)) ↔
+      (∀ G : D, P G → ComplementedLattice (Subobject G)) := by
+  refine ⟨fun h G _ ↦ h G, fun h X ↦ ?_⟩
+  apply complementedLattice_of_sSup_atoms_eq_top
+  let S := SupSet.sSup {T : Subobject X | IsAtom T}
+  have hS : Epi S.arrow := by
+    constructor
+    intro Y f g hfg
+    apply hP f g
+    intro G hG k
+    let := h G hG
+    let atoms : Set (Subobject G) := {T | IsAtom T}
+    let σ := smallCoproductDesc atoms
+    have hσ : Epi σ := (imageSubobject_eq_top_iff_epi _).1
+      (sSup_atoms_eq_top (α := Subobject G))
+    have hfac : S.Factors k := (S.factors_comp_iff_of_epi σ k).1
+      (sSup_atoms_factors_of_sigma _ (fun i ↦ (subobject_simple_iff_isAtom _).2
+        ((symm_apply_mem_iff_mem_image _ _ _).2 i.property)) (σ ≫ k))
+    rw [← S.factorThru_arrow k hfac, Category.assoc, hfg, ← Category.assoc]
+  exact (mk_arrow S).symm.trans ((epi_iff_mk_eq_top S.arrow).1 hS)
 
 variable [HasFilteredColimitsOfSize.{w, w} D] [AB5OfSize.{w, w} D]
 

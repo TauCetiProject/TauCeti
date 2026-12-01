@@ -27,21 +27,21 @@ universe w v u
 
 namespace CategoryTheory.Subobject
 
-variable {D : Type u} [Category.{v} D] [Abelian D] {X : D}
+variable {D : Type u} [Category.{v} D] {X : D}
 
-/-- Composing a subobject with the quotient by a disjoint subobject is monic. -/
-theorem mono_arrow_comp_cokernel_π_of_disjoint {S T : Subobject X} (h : Disjoint S T) :
-    Mono (S.arrow ≫ cokernel.π T.arrow) := by
+/-- A morphism is monic on a subobject disjoint from its kernel. -/
+theorem mono_arrow_comp_of_disjoint_kernelSubobject [Preadditive D] [HasZeroObject D]
+    [HasPullbacks D] {Y : D} (S : Subobject X) (q : X ⟶ Y) [HasKernel q]
+    (h : Disjoint S (kernelSubobject q)) : Mono (S.arrow ≫ q) := by
   apply Preadditive.mono_of_cancel_zero
   intro Y g hg
   apply zero_of_comp_mono S.arrow
-  have hT : T.Factors (g ≫ S.arrow) := by
-    have hker : kernelSubobject (cokernel.π T.arrow) = T := by simp
-    rw [← hker, kernelSubobject_factors_iff]
-    simpa only [Category.assoc] using hg
   apply (bot_factors_iff_zero _).mp
   rw [← h.eq_bot, inf_factors]
-  exact ⟨factors_comp_arrow g, hT⟩
+  exact ⟨factors_comp_arrow g,
+    kernelSubobject_factors _ _ (by simpa only [Category.assoc] using hg)⟩
+
+variable [Abelian D]
 
 /-- The coproduct map of a finite supremum-independent family of subobjects is monic. -/
 theorem mono_sigmaDesc_of_supIndep_univ {ι : Type*} [Fintype ι]
@@ -55,8 +55,8 @@ theorem mono_sigmaDesc_of_supIndep_univ {ι : Type*} [Fintype ι]
   have hcoord (i : ι) : g ≫ Sigma.π A i = 0 := by
     let T := (Finset.univ.erase i).sup S
     let q := cokernel.π T.arrow
-    have hmono : Mono ((S i).arrow ≫ q) := mono_arrow_comp_cokernel_π_of_disjoint
-      ((Finset.supIndep_iff_disjoint_erase.mp h) i (Finset.mem_univ i))
+    have hmono : Mono ((S i).arrow ≫ q) := (S i).mono_arrow_comp_of_disjoint_kernelSubobject q (by
+      simpa [q] using (Finset.supIndep_iff_disjoint_erase.mp h) i (Finset.mem_univ i))
     have hπ : f ≫ q = Sigma.π A i ≫ (S i).arrow ≫ q := by
       apply Sigma.hom_ext
       intro j

@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
 
-import Mathlib.CategoryTheory.Preadditive.Schur
-
 /-!
 # Image subobjects in abelian categories
 
@@ -47,14 +45,17 @@ universe v u
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : C}
+variable {C : Type u} [Category.{v} C] {X Y : C}
 
 /-- The image of a nonzero morphism from a simple object is a simple subobject. -/
-theorem Subobject.isAtom_imageSubobject_of_ne_zero [Simple X] (f : X ⟶ Y) (hf : f ≠ 0) :
+theorem Subobject.isAtom_imageSubobject_of_ne_zero [Preadditive C] [HasZeroObject C]
+    [Simple X] (f : X ⟶ Y) [HasKernel f] [HasImage f] (hf : f ≠ 0) :
     IsAtom (imageSubobject f) := by
-  have : Mono f := mono_of_ne_zero_from_simple hf
+  have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
   rw [imageSubobject_mono]
   exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (underlyingIso f))
+
+variable [Abelian C]
 
 /-- A morphism factors through the image subobject of `f` if and only if it lifts along `f`
 up to refinements. -/
