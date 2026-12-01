@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.ZMod.NegOnePow
 public import TauCeti.Geometry.Manifold.Morse.Bott.Complex
 
 /-!
@@ -293,12 +294,6 @@ theorem negOnePow_bottCorrespondenceExponent_bottCylinderRank_inl_inl (C E : ι)
   push_cast
   exact ⟨dim C - rank E - 1, by ring⟩
 
-/-- Integers with the same parity have the same sign: the parity identities below are checked
-on `ZMod 2`. -/
-private theorem negOnePow_eq_negOnePow_of_intCast {a b : ℤ} (h : (a : ZMod 2) = b) :
-    a.negOnePow = b.negOnePow := by
-  rw [Int.negOnePow_eq_iff, ← ZMod.intCast_eq_zero_iff_even, Int.cast_sub, h, sub_self]
-
 /-- **The parity at the start**: with `ψ` the continuation exponents and `g` the correspondence
 exponents of `f`,
 `(-1)^λ'_D (-1)^ψ_CD (-1)^s_CED = (-1)^ψ_ED (-1)^g_CE`.
@@ -310,7 +305,7 @@ theorem negOnePow_bottContinuationSourceFaceExponent (C E : ι) (D : ι') :
       (bottContinuationExponent rank rank' dim E D).negOnePow *
         (bottCorrespondenceExponent rank dim C E).negOnePow := by
   simp only [← Int.negOnePow_add]
-  apply negOnePow_eq_negOnePow_of_intCast
+  rw [Int.negOnePow_eq_negOnePow_iff_intCast]
   simp only [bottContinuationExponent, bottContinuationSourceFaceExponent,
     bottCorrespondenceExponent_def, bottTrajectoryDim_def, bottContinuationDim]
   push_cast
@@ -330,7 +325,7 @@ theorem negOnePow_bottContinuationTargetFaceExponent (C : ι) (E D : ι') :
       -((bottCorrespondenceExponent rank' dim' E D).negOnePow *
         (bottContinuationExponent rank rank' dim C E).negOnePow) := by
   simp only [← Int.negOnePow_add, ← Int.negOnePow_succ]
-  apply negOnePow_eq_negOnePow_of_intCast
+  rw [Int.negOnePow_eq_negOnePow_iff_intCast]
   simp only [bottContinuationExponent, bottContinuationTargetFaceExponent,
     bottCorrespondenceExponent_def, bottTrajectoryDim_def, bottContinuationDim]
   push_cast
@@ -349,7 +344,7 @@ theorem negOnePow_bottContinuationSourceFaceExponent_self (C D : ι) :
       -(bottContinuationTargetFaceExponent rank rank dim dim C C D +
         (rank C + dim C * (rank C + 1))).negOnePow := by
   rw [← Int.negOnePow_succ]
-  apply negOnePow_eq_negOnePow_of_intCast
+  rw [Int.negOnePow_eq_negOnePow_iff_intCast]
   simp only [bottContinuationSourceFaceExponent_def, bottContinuationTargetFaceExponent_def,
     bottTrajectoryDim_def, bottContinuationDim]
   push_cast
@@ -716,10 +711,18 @@ theorem differential_cylinder_apply_inl (x : ∀ i, N i) (D : ι) :
     LinearMap.smul_apply, LinearMap.map_smul_of_tower, smul_add, Finset.smul_sum, smul_smul,
     neg_add,
     Finset.sum_neg_distrib, ← Int.negOnePow_add]
-  congr 1
-  · rw [Nat.cast_add, Nat.cast_one, Int.negOnePow_succ, Units.neg_smul, Int.negOnePow_add,
-      Int.negOnePow_add, Int.units_mul_self, mul_one]
-  · simp_rw [add_comm (B.rank D : ℤ)]
+  -- The boundary of `D × {0}` carries the sign `(-1)^(λ_D + 1)`, and the shifted differential
+  -- of `B` carries `-(-1)^λ_D (-1)^λ_D (-1)^λ_D`: these agree, as `λ_D + 1` and
+  -- `λ_D + λ_D + λ_D + 1` have the same parity.
+  have hsign : ((B.rank D + 1 : ℕ) : ℤ).negOnePow =
+      -((B.rank D : ℤ) + (B.rank D + B.rank D)).negOnePow := by
+    rw [← Int.negOnePow_succ, Int.negOnePow_eq_negOnePow_iff_intCast]
+    push_cast
+    generalize (B.rank D : ZMod 2) = r
+    revert r
+    decide
+  rw [hsign, Units.neg_smul]
+  simp_rw [add_comm (B.rank D : ℤ)]
 
 end BottChainData.Continuation
 
