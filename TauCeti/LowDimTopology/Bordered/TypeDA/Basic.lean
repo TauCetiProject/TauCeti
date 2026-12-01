@@ -206,6 +206,30 @@ structure IsRightIdemCompatibleFamily {Y Y' : Type*}
     φ (n + 1) (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA' y'))) y y' =
       φ (n + 1) a y y'
 
+namespace IsRightIdemCompatibleFamily
+
+variable {Y Y' : Type*}
+  {φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)} {T : Type*}
+  {ιA : T → A} {idemA : Y → T} {idemA' : Y' → T}
+
+/-- The first condition of `TauCeti.IsRightIdemCompatibleFamily`, for a length that is `0`
+only propositionally. -/
+theorem coeff_eq_zero_of_eq_zero (hφ : IsRightIdemCompatibleFamily φ ιA idemA idemA') {j : ℕ}
+    (hj : j = 0) (b : Fin j → A) {y : Y} {y' : Y'} (h : idemA y ≠ idemA' y') : φ j b y y' = 0 := by
+  subst hj
+  exact hφ.coeff_zero_eq_zero b h
+
+/-- The second condition of `TauCeti.IsRightIdemCompatibleFamily`, for a positive length `j` and
+the input at the index `j - 1`. -/
+theorem coeff_update_mul_of_eq (hφ : IsRightIdemCompatibleFamily φ ιA idemA idemA') {j : ℕ}
+    (b : Fin j → A) (i : Fin j) (hi : (i : ℕ) + 1 = j) (y : Y) (y' : Y') :
+    φ j (Function.update b i (b i * ιA (idemA' y'))) y y' = φ j b y y' := by
+  obtain ⟨m, rfl⟩ : ∃ m, j = m + 1 := ⟨i, hi.symm⟩
+  obtain rfl : i = Fin.last m := Fin.ext (by simp only [Fin.val_last]; omega)
+  exact hφ.coeff_update_last_mul m b y y'
+
+end IsRightIdemCompatibleFamily
+
 /-! ### Box tensor products of coefficient families -/
 
 section BoxMatrix

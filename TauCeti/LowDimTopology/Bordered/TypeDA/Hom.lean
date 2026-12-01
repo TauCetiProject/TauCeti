@@ -887,9 +887,13 @@ homomorphism `f : P → P'` of type `DA` bimodules: the morphism `f ⊠ N`
 (`TauCeti.TypeDAHom.boxMorphism`) restricted to the generators `(y, x)` of `P ⊠ N` with
 `idemA y = idem x` and the generators `(y', x')` of `P' ⊠ N` with `idemA' y' = idem x'`, the
 generators of `P ⊠_I N` and `P' ⊠_I N` (`TauCeti.TypeDAStructure.boxTensorTypeD`). -/
-@[expose] noncomputable def boxTensorMorphism (f : TypeDAHom P P') :
+noncomputable def boxTensorMorphism (f : TypeDAHom P P') :
     Matrix {p : Y × X // idemA p.1 = N.idem p.2} {q : Y' × X // idemA' q.1 = N.idem q.2} B :=
   (f.boxMorphism N).submatrix Subtype.val Subtype.val
+
+theorem boxTensorMorphism_eq_submatrix (f : TypeDAHom P P') :
+    f.boxTensorMorphism N idemA idemA' = (f.boxMorphism N).submatrix Subtype.val Subtype.val :=
+  (rfl)
 
 @[simp]
 theorem boxTensorMorphism_apply (f : TypeDAHom P P') (p : {p : Y × X // idemA p.1 = N.idem p.2})
@@ -917,9 +921,13 @@ variable (idemA idemA') in
 `H` between homomorphisms of type `DA` bimodules: the morphism `H ⊠ N`
 (`TauCeti.TypeDAHom.Homotopy.boxMorphism`) restricted to the generators with matching
 idempotents. -/
-@[expose] noncomputable def boxTensorMorphism :
+noncomputable def boxTensorMorphism :
     Matrix {p : Y × X // idemA p.1 = N.idem p.2} {q : Y' × X // idemA' q.1 = N.idem q.2} B :=
   (H.boxMorphism N).submatrix Subtype.val Subtype.val
+
+theorem boxTensorMorphism_eq_submatrix :
+    H.boxTensorMorphism N idemA idemA' = (H.boxMorphism N).submatrix Subtype.val Subtype.val :=
+  (rfl)
 
 @[simp]
 theorem boxTensorMorphism_apply (p : {p : Y × X // idemA p.1 = N.idem p.2})

@@ -711,27 +711,6 @@ section BoxTensor
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X) {idemA : Y → T} {idemA' : Y' → T} {idemA'' : Y'' → T}
 
-/-- The first condition of `TauCeti.IsRightIdemCompatibleFamily`, for a length that is `0`
-only propositionally. -/
-private theorem _root_.TauCeti.IsRightIdemCompatibleFamily.coeff_eq_zero_of_eq_zero {Z Z' : Type*}
-    {φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Z Z' B)}
-    {idemZ : Z → T} {idemZ' : Z' → T} (hφ : IsRightIdemCompatibleFamily φ ιA idemZ idemZ')
-    {j : ℕ} (hj : j = 0) (b : Fin j → A) {z : Z} {z' : Z'} (h : idemZ z ≠ idemZ' z') :
-    φ j b z z' = 0 := by
-  subst hj
-  exact hφ.coeff_zero_eq_zero b h
-
-/-- The second condition of `TauCeti.IsRightIdemCompatibleFamily`, for a positive length `j` and
-the input at the index `j - 1`. -/
-private theorem _root_.TauCeti.IsRightIdemCompatibleFamily.coeff_update_mul_of_eq {Z Z' : Type*}
-    {φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Z Z' B)}
-    {idemZ : Z → T} {idemZ' : Z' → T} (hφ : IsRightIdemCompatibleFamily φ ιA idemZ idemZ')
-    {j : ℕ} (b : Fin j → A) (i : Fin j) (hi : (i : ℕ) + 1 = j) (z : Z) (z' : Z') :
-    φ j (Function.update b i (b i * ιA (idemZ' z'))) z z' = φ j b z z' := by
-  obtain ⟨m, rfl⟩ : ∃ m, j = m + 1 := ⟨i, hi.symm⟩
-  obtain rfl : i = Fin.last m := Fin.ext (by simp only [Fin.val_last]; omega)
-  exact hφ.coeff_update_last_mul m b z z'
-
 variable [CharP R 2]
 
 /-- The second condition of `TauCeti.IsRightIdemCompatibleFamily` for a composite. In each term
@@ -822,7 +801,7 @@ theorem boxTensorMorphism_comp (hdB : IsUngradedDGAlgebra dB)
     (hNg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
     (g.comp f hdB).boxTensorMorphism N idemA idemA'' =
       f.boxTensorMorphism N idemA idemA' * g.boxTensorMorphism N idemA' idemA'' := by
-  rw [boxTensorMorphism, boxMorphism_comp N hdB g f hNf hNg]
+  rw [boxTensorMorphism_eq_submatrix, boxMorphism_comp N hdB g f hNf hNg]
   exact f.submatrix_boxMorphism_mul_boxMorphism N g hf hιA
 
 namespace Homotopy
@@ -830,7 +809,8 @@ namespace Homotopy
 /-- **Homotopy invariance of the box tensor product over the idempotents, in the type `DA`
 bimodule.** Let `f : P → P'` and `g : P' → P` be homomorphisms of type `DA` bimodules and `H` a
 homotopy between `g ∘ f` and the identity of `P`, over a ring of characteristic two, with `dB` a
-differential whose idempotents `ιB s` are cycles and orthogonal idempotents of `A`. Suppose that
+differential with idempotents `ιB s` of `B` that are cycles of `dB`, and with orthogonal
+idempotents `ιA` of `A`. Suppose that
 `P` is compatible with right idempotents `idemA`, that the coefficients of `f` and of `H` are
 compatible with right idempotents (from `idemA` to `idemA'`, and from `idemA` to itself), and that
 `N` is bounded or the coefficients of `P`, `f`, `g` and `H` vanish from some arity on. Then
@@ -856,7 +836,7 @@ theorem morphismDifferential_boxTensorMorphism_eq_mul_add_idMorphism [DecidableE
         (P.boxTensorTypeD N hP hιA hdB hNP) (H.boxTensorMorphism N idemA idemA) =
       f.boxTensorMorphism N idemA idemA' * g.boxTensorMorphism N idemA' idemA +
         (P.boxTensorTypeD N hP hιA hdB hNP).idMorphism := by
-  rw [TypeDAStructure.boxTensorTypeD_eq_restrict, boxTensorMorphism,
+  rw [TypeDAStructure.boxTensorTypeD_eq_restrict, boxTensorMorphism_eq_submatrix,
     TypeDStructure.morphismDifferential_submatrix _ (F := H.boxMorphism N)
       (hF := fun _ _ hp hq => H.boxMorphism_eq_zero_of_isRightIdemCompatibleFamily N hH hιA hp hq),
     morphismDifferential_boxMorphism_eq_mul_add_idMorphism N hι hdι hdB H hNP hNf hNg hNH]
