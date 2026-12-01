@@ -460,7 +460,9 @@ variable (P) in
 `F₁` and `F₂` labelling the total space of the negative normal spaces, each with the topology of a
 subspace of the normal bundle, the identity on vectors
 (`TauCeti.subbundleTotalSpaceModelHomeomorph`) is an isomorphism between the disc-sphere pairs
-`(D_ρ(ν⁻), S_ρ(ν⁻))` of the gauges `ρ = IsCriticalSubmanifold.negativeNormalGauge` of size `ε`.
+`(D_ρ(ν⁻), S_ρ(ν⁻))` of the gauges `ρ = IsCriticalSubmanifold.negativeNormalGauge` of size `ε`:
+the isomorphism of disc-sphere pairs (`TauCeti.gaugeDiscSpherePairIsoOfFiberwise`) of the identity
+of every fibre.
 It carries the characteristic map of a Morse–Bott normal form for the label `F₁` to the one for
 `F₂`
 (`IsCriticalSubmanifold.negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap`).
@@ -475,22 +477,16 @@ def negativeDiscSpherePairModelIso (F₁ F₂ : Type*) (ε : ℝ) :
       gaugeDiscSpherePair (h.negativeNormalGauge hn g F₂ ε) :=
   letI := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
   letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
-  have h₁₂ : Continuous fun v : TotalSpace F₁ (fun s ↦ h.negativeNormalSpace hn g s) ↦
-      TotalSpace.mk' F₂ v.proj v.snd :=
-    (subbundleTotalSpaceModelHomeomorph P F₁ F₂ _).continuous.congr
-      (subbundleTotalSpaceModelHomeomorph_apply P F₁ F₂ _)
-  have h₂₁ : Continuous fun v : TotalSpace F₂ (fun s ↦ h.negativeNormalSpace hn g s) ↦
-      TotalSpace.mk' F₁ v.proj v.snd :=
-    (subbundleTotalSpaceModelHomeomorph P F₂ F₁ _).continuous.congr
-      (subbundleTotalSpaceModelHomeomorph_apply P F₂ F₁ _)
-  { hom := gaugeDiscSpherePairMapOfFiberwise (g := ContinuousMap.id _)
-      (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₁₂ (h.negativeNormalGauge_mk' hn g F₁ F₂ ε)
-    inv := gaugeDiscSpherePairMapOfFiberwise (g := ContinuousMap.id _)
-      (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₂₁ (h.negativeNormalGauge_mk' hn g F₂ F₁ ε)
-    hom_inv_id := gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMapOfFiberwise_symm
-      h₁₂ h₂₁ (h.negativeNormalGauge_mk' hn g F₁ F₂ ε) (h.negativeNormalGauge_mk' hn g F₂ F₁ ε)
-    inv_hom_id := gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMapOfFiberwise_symm
-      h₂₁ h₁₂ (h.negativeNormalGauge_mk' hn g F₂ F₁ ε) (h.negativeNormalGauge_mk' hn g F₁ F₂ ε) }
+  -- The hypotheses are elaborated against their expected types, which mention
+  -- `ContinuousLinearEquiv.refl`, so that the `_hom` and `_inv` simp lemmas of
+  -- `gaugeDiscSpherePairIsoOfFiberwise` match this isomorphism.
+  gaugeDiscSpherePairIsoOfFiberwise (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _)
+    ((subbundleTotalSpaceModelHomeomorph P F₁ F₂ _).continuous.congr
+      (subbundleTotalSpaceModelHomeomorph_apply P F₁ F₂ _))
+    ((subbundleTotalSpaceModelHomeomorph P F₂ F₁ _).continuous.congr
+      (subbundleTotalSpaceModelHomeomorph_apply P F₂ F₁ _))
+    (fun v ↦ Eq.trans rfl (h.negativeNormalGauge_mk' hn g F₁ F₂ ε v))
+    (fun v ↦ Eq.trans rfl (h.negativeNormalGauge_mk' hn g F₂ F₁ ε v))
 
 omit [FiniteDimensional ℝ E] in
 variable (P) in
@@ -500,11 +496,12 @@ theorem coe_negativeDiscSpherePairModelIso_hom_fst_apply (F₁ F₂ : Type*) (ε
     letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
     ∀ v : gaugeDiscBundle (h.negativeNormalGauge hn g F₁ ε),
       (TopPair.Hom.fst (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε).hom v).val =
-        TotalSpace.mk' F₂ v.val.proj v.val.snd :=
-  letI := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
-  letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
-  coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (g := ContinuousMap.id _)
-    (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) _ _
+        TotalSpace.mk' F₂ v.val.proj v.val.snd := by
+  let := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
+  let := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
+  intro v
+  rw [negativeDiscSpherePairModelIso, gaugeDiscSpherePairIsoOfFiberwise_hom]
+  exact coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply _ _ v
 
 omit [FiniteDimensional ℝ E] in
 variable (P) in
@@ -514,11 +511,12 @@ theorem coe_negativeDiscSpherePairModelIso_hom_snd_apply (F₁ F₂ : Type*) (ε
     letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
     ∀ v : gaugeSphereBundle (h.negativeNormalGauge hn g F₁ ε),
       (TopPair.Hom.snd (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε).hom v).val =
-        TotalSpace.mk' F₂ v.val.proj v.val.snd :=
-  letI := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
-  letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
-  coe_gaugeDiscSpherePairMapOfFiberwise_snd_apply (g := ContinuousMap.id _)
-    (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) _ _
+        TotalSpace.mk' F₂ v.val.proj v.val.snd := by
+  let := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
+  let := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
+  intro v
+  rw [negativeDiscSpherePairModelIso, gaugeDiscSpherePairIsoOfFiberwise_hom]
+  exact coe_gaugeDiscSpherePairMapOfFiberwise_snd_apply _ _ v
 
 omit [FiniteDimensional ℝ E] in
 variable (P) in
@@ -529,8 +527,11 @@ theorem negativeDiscSpherePairModelIso_inv (F₁ F₂ : Type*) (ε : ℝ) :
     letI := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
     letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
     (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε).inv =
-      (h.negativeDiscSpherePairModelIso hn P g F₂ F₁ ε).hom :=
-  (rfl)
+      (h.negativeDiscSpherePairModelIso hn P g F₂ F₁ ε).hom := by
+  let := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
+  let := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
+  simp only [negativeDiscSpherePairModelIso, gaugeDiscSpherePairIsoOfFiberwise_inv,
+    gaugeDiscSpherePairIsoOfFiberwise_hom, ContinuousLinearEquiv.refl_symm]
 
 omit [FiniteDimensional ℝ E] in
 variable (P) in
@@ -542,7 +543,7 @@ theorem negativeDiscSpherePairModelIso_symm (F₁ F₂ : Type*) (ε : ℝ) :
     letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
     (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε).symm =
       h.negativeDiscSpherePairModelIso hn P g F₂ F₁ ε :=
-  Iso.ext (rfl)
+  Iso.ext (h.negativeDiscSpherePairModelIso_inv hn P g F₁ F₂ ε)
 
 /-- **The characteristic map of a normal form for two model fibres.** The relabelling of the
 negative disc-sphere pair from the model fibre `F₁` to `F₂`
