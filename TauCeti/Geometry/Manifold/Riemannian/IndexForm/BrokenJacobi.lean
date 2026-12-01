@@ -432,11 +432,11 @@ theorem negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn (hn : 1 ≤ n)
 theorem finiteDimensional_comap_range_brokenJacobiSection :
     FiniteDimensional ℝ ((LinearMap.range (brokenJacobiSection hγ hτ hγp)).comap
       (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype) := by
-  have : FiniteDimensional ℝ (((LinearMap.range (brokenJacobiSection hγ hτ hγp)).comap
-      (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype).map
-        (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype) :=
-    Submodule.finiteDimensional_of_le (Submodule.map_comap_le _ _)
-  exact (Submodule.equivMapOfInjective _ (Submodule.injective_subtype _) _).symm.finiteDimensional
+  have : FiniteDimensional ℝ (LinearMap.ker (PiecewiseContMDiffSectionAlong.endpointZero
+      (F := E) (V := TangentSpace I) (hγ := hγp)).subtype) := by
+    rw [Submodule.ker_subtype]
+    infer_instance
+  infer_instance
 
 include hγ in
 /-- **Finiteness of the index.** If the fixed-endpoint index form is nonnegative on the
