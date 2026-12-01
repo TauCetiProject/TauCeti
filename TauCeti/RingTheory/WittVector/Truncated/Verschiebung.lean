@@ -89,8 +89,9 @@ theorem map_verschiebung (n : ℕ) (f : R →+* S) (x : TruncatedWittVector p n 
   simp only [verschiebung_wittVector_truncate, map_wittVector_truncate, WittVector.map_verschiebung]
 
 /-- Restricting the output of Verschiebung agrees with restricting its input. -/
-theorem truncate_verschiebung {n m : ℕ} (h : n ≤ m) (x : TruncatedWittVector p m R) :
-    truncate (Nat.succ_le_succ h) (verschiebung m x) = verschiebung n (truncate h x) := by
+@[simp]
+theorem truncate_verschiebung {n m : ℕ} (h : n + 1 ≤ m + 1) (x : TruncatedWittVector p m R) :
+    truncate h (verschiebung m x) = verschiebung n (truncate (Nat.le_of_succ_le_succ h) x) := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p m R x
   simp only [verschiebung_wittVector_truncate, truncate_wittVector_truncate]
 
