@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.ContinuousOn
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Algebra.Order.Floor.GridInterpolation
-import Mathlib.Topology.Algebra.Ring.Real
-import TauCeti.Algebra.Order.Floor.Semifield
+public import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.Topology.LocallyFinite.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -21,13 +21,13 @@ import TauCeti.Topology.Order.Interval.Basic
 For `τ > 0`, using the locally finite closed cover of `[0, ∞)` by `[n τ, (n + 1) τ]`
 (`TauCeti.locallyFinite_Icc_natCast_mul`), this file establishes right-neighborhood agreement on
 `[0, ∞)` and continuity on `[0, ∞)` for `TauCeti.gridPiecewise` (when the pieces are continuous
-on their closed cells and agree at shared grid endpoints) and `TauCeti.gridLinearInterpolant`,
-along with continuity of `TauCeti.stepWeight` on `ℝ` and joint continuity of
-`TauCeti.gridBilinearInterpolant` on `[0, ∞) × [0, ∞)` (for `τ, η > 0`).
+on their closed cells and agree at shared grid endpoints), `TauCeti.stepWeightDiffPrimitive`, and
+`TauCeti.gridLinearInterpolant`, along with continuity of `TauCeti.stepWeight` on `ℝ` and joint
+continuity of `TauCeti.gridBilinearInterpolant` on `[0, ∞) × [0, ∞)` (for `τ, η > 0`).
 
 ## Main results
 * `TauCeti.gridPiecewise_eventuallyEq_nhdsWithin_Ici`, `TauCeti.continuousOn_gridPiecewise`.
-* `TauCeti.continuous_stepWeight`.
+* `TauCeti.continuous_stepWeight`, `TauCeti.continuousOn_stepWeightDiffPrimitive`.
 * `TauCeti.continuousOn_gridLinearInterpolant`.
 * `TauCeti.continuousOn_gridBilinearInterpolant`.
 -/
@@ -63,6 +63,13 @@ theorem continuousOn_gridPiecewise {α : Type*} [TopologicalSpace α] {τ : ℝ}
 /-- `stepWeight τ n` is continuous on `ℝ`. -/
 @[fun_prop] theorem continuous_stepWeight (τ : ℝ) (n : ℕ) : Continuous (stepWeight τ n) := by
   simp only [funext (stepWeight_def τ n)]; fun_prop
+
+/-- For `τ > 0`, `stepWeightDiffPrimitive τ c` is continuous on `[0, ∞)`. -/
+theorem continuousOn_stepWeightDiffPrimitive {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+    {τ : ℝ} (hτ : 0 < τ) (c : ℕ → E) : ContinuousOn (stepWeightDiffPrimitive τ c) (Ici 0) := by
+  rw [stepWeightDiffPrimitive_eq_gridPiecewise]
+  exact continuousOn_gridPiecewise hτ (fun _ ↦ by simp [hτ.ne']) fun _ ↦ by fun_prop
 
 /-- For `τ > 0`, `gridLinearInterpolant τ c` is continuous on `[0, ∞)`. -/
 theorem continuousOn_gridLinearInterpolant {E : Type*} [AddCommMonoid E] [Module ℝ E]

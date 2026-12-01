@@ -119,8 +119,9 @@ theorem mono (h : IsEVISolution lam φ u) (hlam : lam' ≤ lam) : IsEVISolution 
   limsup_slope_add_le hy _ ht := (add_le_add_right (EReal.coe_le_coe_iff.2 <|
     mul_le_mul_of_nonneg_right hlam (by positivity)) _).trans (h.limsup_slope_add_le hy ht)
 
-/-- Transport of the `EVI_λ` differential inequality along `EqOn` of the squared-distance
-functions to `y` on `[0, ∞)`. -/
+/-- Transfers the `EVI_λ` differential inequality from `u` to `v` at a positive time `t` and a
+point `y` with `φ y ≠ ⊤`, given `EqOn` of the squared distances to `y` on `[0, ∞)` and the energy
+inequality `φ (v t) ≤ φ (u t)`. -/
 theorem limsup_slope_add_le_of_eqOn (h : IsEVISolution lam φ u)
     (hdist : EqOn (fun r ↦ dist (v r) y ^ 2) (fun r ↦ dist (u r) y ^ 2) (Ici 0))
     (hφ : φ (v t) ≤ φ (u t)) (hy : φ y ≠ ⊤) (ht : 0 < t) :
@@ -130,7 +131,9 @@ theorem limsup_slope_add_le_of_eqOn (h : IsEVISolution lam φ u)
       fun s ↦ ((slope (fun r ↦ dist (u r) y ^ 2 / 2) t s : ℝ) : EReal) := by
     filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
     simp only [slope_def_field, hdist (mem_Ici.2 ht.le), hdist (mem_Ici.2 (ht.trans hs).le)]
-  rw [limsup_congr hev, show dist (v t) y ^ 2 = dist (u t) y ^ 2 from hdist (mem_Ici.2 ht.le)]
+  have hdt := hdist (mem_Ici.2 ht.le)
+  dsimp only at hdt
+  rw [limsup_congr hev, hdt]
   exact (h.limsup_slope_add_le hy ht).trans (EReal.sub_le_sub le_rfl hφ)
 
 /-- Being an `EVI_λ` solution depends only on the values of the curve at nonnegative times. -/

@@ -10,7 +10,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.Calculus.GridInterpolation
-import TauCeti.Analysis.GradientFlow.MinimizingMovement
+import TauCeti.Analysis.GradientFlow.MinimizingMovement.Basic
 import TauCeti.Topology.ContinuousOn.GridInterpolation
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
@@ -41,6 +41,7 @@ to step `⌊t / η⌋₊ + 1`.
   bound for the discrete two-step comparison estimate.
 
 ## Main results
+* `TauCeti.exp_twoStepRate_mul_le`: uniform exponential growth bound for `twoStepRate`.
 * `TauCeti.dist_ceil_sq_le_of_penalizedConvex`: quantitative two-step error bound between two
   minimizing movement sequences under penalized convexity.
 
@@ -204,9 +205,20 @@ theorem twoStepErrorBound_le_of_exp_le {m τ η t d₀ B E : ℝ}
   have h1 : 2 * exp (twoStepRate m τ η * t) * d₀ ^ 2 ≤ 2 * E * d₀ ^ 2 := by gcongr
   have h2 : (2 * exp (twoStepRate m τ η * t) + 8) * (τ * B + η * B) ≤
       (2 * E + 8) * (B * (τ + η)) := by
-    rw [show τ * B + η * B = B * (τ + η) by ring]
+    rw [← add_mul, mul_comm (τ + η) B]
     gcongr
   exact add_le_add h1 h2
+
+/-- Bounds `exp (twoStepRate lam r₁ r₂ * t)` on `[0, T]` when `2 * lam ^ 2 * (r₁ + r₂) ≤ B`. -/
+theorem exp_twoStepRate_mul_le {lam r₁ r₂ B t T : ℝ} (ht0 : 0 ≤ t) (htT : t ≤ T)
+    (hr₁ : 0 ≤ r₁) (hr₂ : 0 ≤ r₂) (hr : 2 * lam ^ 2 * (r₁ + r₂) ≤ B) :
+    exp (twoStepRate lam r₁ r₂ * t) ≤
+      exp ((2 * |lam| + B) * T) := by
+  have : 0 ≤ B := (by positivity : 0 ≤ 2 * lam ^ 2 * (r₁ + r₂)).trans hr
+  have : 0 ≤ T := ht0.trans htT
+  rw [twoStepRate_def]
+  exact exp_le_exp.2 <| mul_le_mul
+    (max_le (by positivity) (by linarith [neg_le_abs lam])) htT ht0 (by positivity)
 
 /-- Matrix of half-squared distances `d(U n, V k)² / 2` between two discrete trajectories. -/
 private def halfDistSq {X : Type*} [PseudoMetricSpace X] (U V : ℕ → X) (n k : ℕ) : ℝ :=
@@ -244,14 +256,6 @@ private theorem bilin_deriv_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace
     (div_sub_half_dist_sq_le hτc hτ hU heU (heV (k + 1)) n) hVn hVn1
     (mul_half_dist_sq_sub_le (U n) (U (n + 1)) (V k) hτ hmτ hα)
     (mul_half_dist_sq_sub_le (U n) (U (n + 1)) (V (k + 1)) hτ hmτ hα) hs3 hs4
-
-/-- Along a minimizing movement sequence with real energies, the real energy sequence is
-antitone. -/
-private theorem antitone_of_forall_mem_moreauYosidaResolvent {X : Type*} [PseudoMetricSpace X]
-    {φ : X → EReal} {δ : ℝ≥0} {W : ℕ → X}
-    (hW : ∀ i, W (i + 1) ∈ moreauYosidaResolvent φ δ (W i)) {e : ℕ → ℝ} (he : ∀ i, φ (W i) = e i) :
-    Antitone e := fun i j hij ↦
-  EReal.coe_le_coe_iff.1 (he j ▸ he i ▸ antitone_comp_of_forall_mem_moreauYosidaResolvent hW hij)
 
 /-- Exponentially weighted bilinear distance-interpolation auxiliary function used in the
 right-derivative comparison. -/

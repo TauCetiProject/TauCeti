@@ -56,6 +56,9 @@ take energies with values in `(-∞, ∞]`; here `φ` may take the value `⊥`, 
   `|∂φ|(y) ≤ d(x, y) / τ` for `y ∈ J_τ x`.
 * `TauCeti.apply_add_sum_le_of_forall_mem_moreauYosidaResolvent`: the discrete energy estimate
   `φ (u N) + ∑_{n < N} d(u n, u (n + 1))² / (2τ) ≤ φ (u 0)` along a minimizing movement sequence.
+* `TauCeti.antitone_comp_of_forall_mem_moreauYosidaResolvent` and
+  `TauCeti.antitone_of_forall_mem_moreauYosidaResolvent`: energies along a minimizing movement
+  sequence are nonincreasing.
 * `TauCeti.moreauYosida_eq_iInf` and `TauCeti.mem_moreauYosidaResolvent_iff_isMinOn`: on a
   pseudometric space, `φ_τ(x)` is the infimum of the penalized energy over all points and `J_τ x`
   is its set of global minimizers; `TauCeti.apply_add_le_apply_add_of_mem_moreauYosidaResolvent`
@@ -193,8 +196,8 @@ theorem apply_ne_top_of_mem_moreauYosidaResolvent (hy : y ∈ moreauYosidaResolv
     (EReal.coe_ennreal_ne_bot _)] at hx
   exact hx rfl
 
-/-- A resolvent step `y ∈ J_τ x` with time step `τ > 0` has finite energy `φ y ≠ ⊤` whenever some
-point `v` at finite distance from `x` has `φ v ≠ ⊤`. -/
+/-- A resolvent step `y ∈ J_τ x` with time step `τ > 0` has energy strictly below `⊤` (`φ y ≠ ⊤`;
+energy `⊥` is allowed) whenever some point `v` at finite distance from `x` has `φ v ≠ ⊤`. -/
 theorem apply_ne_top_of_mem_moreauYosidaResolvent_of_ne_top (hτ : 0 < τ)
     (hy : y ∈ moreauYosidaResolvent φ τ x) {v : X} (hxv : edist x v ≠ ⊤) (hv : φ v ≠ ⊤) :
     φ y ≠ ⊤ :=
@@ -324,6 +327,13 @@ theorem apply_add_sum_le_of_forall_mem_moreauYosidaResolvent {u : ℕ → X}
 theorem antitone_comp_of_forall_mem_moreauYosidaResolvent {u : ℕ → X}
     (hu : ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n)) : Antitone (φ ∘ u) :=
   antitone_nat_of_succ_le fun n ↦ (apply_le_of_mem_moreauYosidaResolvent (hu n) :)
+
+/-- Along a minimizing movement sequence with real energies, the real energy sequence is
+nonincreasing. -/
+theorem antitone_of_forall_mem_moreauYosidaResolvent {u : ℕ → X}
+    (hu : ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n)) {e : ℕ → ℝ}
+    (he : ∀ n, φ (u n) = e n) : Antitone e := fun i j hij ↦
+  EReal.coe_le_coe_iff.1 (he j ▸ he i ▸ antitone_comp_of_forall_mem_moreauYosidaResolvent hu hij)
 
 /-- **Local decrease estimate for resolvent steps.** If `y ∈ J_τ x` is a resolvent step with time
 step `τ > 0`, then for every `z` the decrease `(φ y - φ z)⁺` is at most

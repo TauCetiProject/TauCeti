@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Order.Floor.GridInterpolation
 public import TauCeti.MeasureTheory.Function.CurveAction.Basic
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
-import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Order.Floor.UniformMesh
 
 /-!
 # Polygonal interpolation on a uniform grid and its action

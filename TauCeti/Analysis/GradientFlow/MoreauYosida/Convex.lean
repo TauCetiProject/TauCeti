@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.GradientFlow.GeodesicConvex
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Existence
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.LowerBound
 import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
@@ -85,11 +84,8 @@ has `φ_τ(x) ≠ ⊥` at every base point `x` when `1 + m τ > 0`
 ## Main definitions
 
 * `TauCeti.PenalizedConvex m τ φ`: the penalized energies `φ + d(w, ·)² / (2τ)` are
-  `(m + 1 / τ)`-convex along some curve between any two points of finite energy.
-* `TauCeti.ConvexWithDistSq m φ`: a pointwise relaxation implied by Ambrosio–Gigli
-  Assumption 3.24, requiring `m`-convexity of `φ` and `2`-convexity of `d(·, w)²` along a shared
-  interpolating map `γ : ℝ → X` (no continuity of `γ` is required, unlike Assumption 3.24's
-  connecting curves).
+  `(m + 1 / τ)`-convex along some curve between any two points of `{x | φ x ≠ ⊤}` (energy `⊥` is
+  allowed).
 
 ## Main results
 
@@ -122,9 +118,8 @@ has `φ_τ(x) ≠ ⊥` at every base point `x` when `1 + m τ > 0`
   `TauCeti.ConvexWithDistSq.exists_forall_mem_moreauYosidaResolvent`: penalized convexity,
   coercivity, existence, and uniqueness under `ConvexWithDistSq` (a pointwise relaxation implied
   by Ambrosio–Gigli Assumption 3.24).
-* `TauCeti.GeodesicallyConvex.convexWithDistSq` and `TauCeti.GeodesicallyConvex.penalizedConvex`:
-  pointwise distance-squared convexity (`ConvexWithDistSq`) and penalized convexity of
-  `m`-geodesically convex energies on CAT(0) spaces.
+* `TauCeti.GeodesicallyConvex.penalizedConvex`: penalized convexity of `m`-geodesically convex
+  energies on CAT(0) spaces.
 * `TauCeti.GeodesicallyConvex.moreauYosida_ne_bot` and
   `TauCeti.GeodesicallyConvex.exists_moreauYosida_ne_bot`: coercivity of geodesically convex
   energies.
@@ -177,36 +172,13 @@ theorem PenalizedConvex.mono (h : PenalizedConvex m τ φ) (hm : m' ≤ m) :
     PenalizedConvex m' τ φ := fun _ _ _ h₀ h₁ ↦
   (h h₀ h₁).imp fun _ hγ ↦ ⟨hγ.1, hγ.2.1, hγ.2.2.mono (by linarith)⟩
 
-/-- An energy `φ : X → EReal` satisfies `ConvexWithDistSq m φ` if for every base point `w` and
-any two points `v₀`, `v₁` of `{z | φ z ≠ ⊤}` there is an interpolating map `γ : ℝ → X` with
-`γ 0 = v₀` and `γ 1 = v₁` along which `φ` is `m`-convex and `z ↦ d(z, w)²` is `2`-convex. This
-is a pointwise relaxation implied by Ambrosio–Gigli Assumption 3.24 (which asks for connecting
-curves): it neither requires nor supplies continuity of `γ`. -/
-def ConvexWithDistSq (m : ℝ) (φ : X → EReal) : Prop :=
-  ∀ (w : X) ⦃v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ → ∃ γ : ℝ → X, γ 0 = v₀ ∧ γ 1 = v₁ ∧
-    ConvexAlong m φ γ ∧ ConvexAlong 2 (fun z ↦ ((dist z w ^ 2 : ℝ) : EReal)) γ
-
-/-- The defining pointwise interpolation condition of `ConvexWithDistSq` (no continuity of `γ` is
-required). -/
-theorem convexWithDistSq_def :
-    ConvexWithDistSq m φ ↔ ∀ (w : X) ⦃v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ →
-      ∃ γ : ℝ → X, γ 0 = v₀ ∧ γ 1 = v₁ ∧
-        ConvexAlong m φ γ ∧ ConvexAlong 2 (fun z ↦ ((dist z w ^ 2 : ℝ) : EReal)) γ :=
-  Iff.rfl
-
-/-- `ConvexWithDistSq` with a parameter `m` implies it for every smaller parameter. -/
-theorem ConvexWithDistSq.mono (h : ConvexWithDistSq m φ) (hm : m' ≤ m) :
-    ConvexWithDistSq m' φ := fun w _ _ h₀ h₁ ↦
-  (h w h₀ h₁).imp fun _ hγ ↦ ⟨hγ.1, hγ.2.1, hγ.2.2.1.mono hm, hγ.2.2.2⟩
-
 /-- Scaling `2`-convexity of `z ↦ d(z, w)²` by `1 / (2τ)` gives `τ⁻¹`-convexity of the
 Moreau–Yosida penalty `z ↦ d(w, z)² / (2τ)`. -/
 private lemma convexAlong_dist_sq_div {w : X} {τ : ℝ≥0} {γ : ℝ → X}
     (hdγ : ConvexAlong 2 (fun z ↦ ((dist z w ^ 2 : ℝ) : EReal)) γ) :
     ConvexAlong (τ : ℝ)⁻¹ (fun z ↦ ((dist w z ^ 2 / (2 * τ) : ℝ) : EReal)) γ := by
   have hscaled := hdγ.const_mul (c := 1 / (2 * (τ : ℝ))) (by positivity)
-  have hm : (1 / (2 * (τ : ℝ))) * 2 = (τ : ℝ)⁻¹ := by
-    rw [one_div, mul_inv_rev, mul_assoc, inv_mul_cancel₀ two_ne_zero, mul_one]
+  have hm : (1 / (2 * (τ : ℝ))) * 2 = (τ : ℝ)⁻¹ := by field_simp
   have hf : (fun z ↦ (((1 / (2 * (τ : ℝ))) : ℝ) : EReal) * ((dist z w ^ 2 : ℝ) : EReal)) =
       (fun z ↦ ((dist w z ^ 2 / (2 * τ) : ℝ) : EReal)) := by
     funext z; rw [← EReal.coe_mul, dist_comm]; congr 1; ring
@@ -218,17 +190,8 @@ private lemma convexAlong_dist_sq_div {w : X} {τ : ℝ≥0} {γ : ℝ → X}
 with parameter `m` for every time step `τ`. -/
 theorem ConvexWithDistSq.penalizedConvex (h : ConvexWithDistSq m φ) :
     PenalizedConvex m τ φ := fun w _ _ h₀ h₁ ↦
-  let ⟨γ, hγ0, hγ1, hφγ, hdγ⟩ := h w h₀ h₁
+  let ⟨γ, hγ0, hγ1, hφγ, hdγ⟩ := convexWithDistSq_def.1 h w h₀ h₁
   ⟨γ, hγ0, hγ1, hφγ.add (convexAlong_dist_sq_div hdγ)⟩
-
-/-- On a CAT(0) space, an `m`-geodesically convex energy satisfies `ConvexWithDistSq m φ` along
-its witnessing geodesics: the squared distance from any base point is `2`-convex along every
-geodesic. -/
-theorem GeodesicallyConvex.convexWithDistSq [IsCATZeroSpace X] (h : GeodesicallyConvex m φ) :
-    ConvexWithDistSq m φ := fun w _ _ h₀ h₁ ↦
-  let ⟨γ, hγ, hφγ⟩ := geodesicallyConvex_def.1 h h₀ h₁
-  ⟨γ, hγ.source, hγ.target, hφγ, convexAlongGeodesics_def.1 (convexAlongGeodesics_dist_sq w)
-    (EReal.coe_ne_top _) (EReal.coe_ne_top _) hγ⟩
 
 /-- On a CAT(0) space, an `m`-geodesically convex energy is penalized convex with parameter `m`
 for every time step. -/
@@ -617,7 +580,8 @@ theorem ConvexWithDistSq.moreauYosida_ne_bot (h : ConvexWithDistSq m φ)
     (hx₀ : LowerSemicontinuousAt φ x₀) (hx₀top : φ x₀ ≠ ⊤) (hx₀bot : φ x₀ ≠ ⊥)
     (hmτ : 0 < 1 + m * τ) (x : X) :
     moreauYosida φ τ x ≠ ⊥ :=
-  moreauYosida_ne_bot_of_convexAlong_dist_sq_at hx₀ hx₀top hx₀bot (fun _ h₁ ↦ h x₀ hx₀top h₁) hmτ x
+  moreauYosida_ne_bot_of_convexAlong_dist_sq_at hx₀ hx₀top hx₀bot
+    (fun _ h₁ ↦ convexWithDistSq_def.1 h x₀ hx₀top h₁) hmτ x
 
 /-- **Coercivity of geodesically convex energies** (Ambrosio–Gigli–Savaré, Lemma 2.4.8). Let `φ` be
 `m`-geodesically convex on a pseudometric space, and lower semicontinuous and finite at some point

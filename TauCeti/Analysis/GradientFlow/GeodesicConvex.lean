@@ -65,6 +65,8 @@ effective domain of a sum is the intersection of the effective domains.
 
 * `TauCeti.ConvexAlongGeodesics.geodesicallyConvex`: in a geodesic space, convexity along every
   geodesic implies geodesic convexity.
+* `TauCeti.GeodesicallyConvex.convexWithDistSq`: on a CAT(0) space, an `m`-geodesically convex
+  energy satisfies `ConvexWithDistSq m φ`.
 * `TauCeti.ConvexAlongGeodesics.add`, `TauCeti.ConvexAlongGeodesics.const_mul`,
   `TauCeti.ConvexAlongGeodesics.iSup` and `TauCeti.ConvexAlongGeodesics.of_tendsto`: convexity
   along geodesics is stable under sums, nonnegative multiples, suprema and pointwise limits.
@@ -156,6 +158,15 @@ theorem convexAlongGeodesics_dist_sq [IsCATZeroSpace X] (z : X) :
       (1 - t) * dist x z ^ 2 + t * dist y z ^ 2 - 2 / 2 * t * (1 - t) * dist x y ^ 2 := by
     linarith
   exact_mod_cast this
+
+/-- On a CAT(0) space, an `m`-geodesically convex energy satisfies `ConvexWithDistSq m φ` along
+its witnessing geodesics: the squared distance from any base point is `2`-convex along every
+geodesic. -/
+theorem GeodesicallyConvex.convexWithDistSq [IsCATZeroSpace X] (h : GeodesicallyConvex m φ) :
+    ConvexWithDistSq m φ := convexWithDistSq_def.2 fun w _ _ h₀ h₁ ↦
+  let ⟨γ, hγ, hφγ⟩ := geodesicallyConvex_def.1 h h₀ h₁
+  ⟨γ, hγ.source, hγ.target, hφγ, convexAlongGeodesics_def.1 (convexAlongGeodesics_dist_sq w)
+    (EReal.coe_ne_top _) (EReal.coe_ne_top _) hγ⟩
 
 /-! ### Endpoints, restriction and stability -/
 

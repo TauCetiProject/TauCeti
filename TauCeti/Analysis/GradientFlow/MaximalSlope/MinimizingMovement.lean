@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.GradientFlow.DeGiorgiInterpolation
-public import TauCeti.Analysis.GradientFlow.MinimizingMovement
+public import TauCeti.Analysis.GradientFlow.MinimizingMovement.Basic
 public import TauCeti.Analysis.GradientFlow.MaximalSlope.Basic
 public import TauCeti.Analysis.GradientFlow.RelaxedSlope
 import Mathlib.Topology.Instances.EReal.Lemmas
