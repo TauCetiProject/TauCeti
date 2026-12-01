@@ -132,7 +132,7 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
     {Q₂ : Type*} [TopologicalSpace Q₂] [ChartedSpace HQ₂ Q₂] [IsManifold IQ₂ ∞ Q₂]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-    {c : Module.Dual ℝ (GroupLieAlgebra I G)} {ι : K →* G} {p : G →* R} {n₁ n₂ n n₀ : ℕ}
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)} {ι : K →* G} {p : G →* R} {n₁ n₂ n : ℕ}
     [MulAction K (M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)]
     [ContMDiffSMul IK (I'.prod 𝓘(ℝ, Subgroup.QuotientModelSpace I
       ((Lie.coadjointRepresentation ℝ I G).stabilizer c))) ∞ K
@@ -144,8 +144,6 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
     [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)]
     (hn : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = n)
     (d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F)
-    (hn₀ : finrank ℝ (E' × Subgroup.QuotientModelSpace I
-      ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) - finrank ℝ (GroupLieAlgebra I G) = n₀)
     (hι : MDifferentiableAt IK I ι 1)
     (hsmul : ∀ (k : K) (q : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c),
       k • q = ι k • q)
@@ -206,6 +204,9 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
               ((x : M), ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)) →
             (y : Q₁) = π₁ z₁ → Φ (Quotient.mk _ x) = π₂ y) ∧
         SmoothForm.mpullback Φ Φ.contMDiff η₂ = η := by
+  obtain ⟨n₀, hn₀⟩ : ∃ n₀, finrank ℝ (E' × Subgroup.QuotientModelSpace I
+      ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) - finrank ℝ (GroupLieAlgebra I G) = n₀ :=
+    ⟨_, rfl⟩
   have hK := (h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι hsmul
   let _ := hK.levelSubMulActionChartedSpace 0 hreg₁ hn₁
   let _ := h₁.levelSubMulActionChartedSpace 0 hreg₂ hn₂
@@ -230,17 +231,13 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
     (h.isSubmersion_orbitFiberProductProj_comp_levelDiffeomorph hreg hn d hn₀ b) hη₁ hη₂
     (h.mpullback_orbitFiberProductProj_comp_levelDiffeomorph hreg hn d hn₀ b hG η hη)
   refine ⟨Φ, fun x z₁ y hz₁ hy ↦ ?_, hΦη⟩
-  -- The point `(x, G_c)` lies in `Ψ⁻¹(0)`, and the shifting map sends it to `[x]`.
-  let z : (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0 :=
-    ⟨((x : M), ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)),
-      h.mem_levelSubMulAction_prod_neg_coadjointOrbitForm.2 ((h.apply_eq_orbitMap_iff (g := 1)).2
-        (by simpa using h.mem_levelSubMulAction.1 x.property))⟩
-  have hz : h.orbitFiberProductProj c b (h.levelDiffeomorphOrbitFiberProduct hreg hn₀ b z) =
-      Quotient.mk _ x := by
-    rw [h.orbitFiberProductProj_eq b _ (g := 1)
-      (congrArg Prod.snd (h.coe_levelDiffeomorphOrbitFiberProduct hreg hn₀ b z)).symm]
-    exact congrArg _ (Subtype.ext (by simp [z]))
-  rw [← hz]
-  exact hΦ z z₁ y hz₁ hy
+  -- The point `(x, G_c)` lies in `Ψ⁻¹(0)`, and the shifting map sends it to `[1⁻¹ • x] = [x]`.
+  have hx := h.prodMk_one_mem_levelSubMulAction_prod_neg_coadjointOrbitForm x
+  have hz : Quotient.mk _ x =
+      h.orbitFiberProductProj c b (h.levelDiffeomorphOrbitFiberProduct hreg hn₀ b ⟨_, hx⟩) := by
+    rw [h.orbitFiberProductProj_levelDiffeomorphOrbitFiberProduct_mk]
+    exact congrArg _ (Subtype.ext (by simp))
+  rw [hz]
+  exact hΦ ⟨_, hx⟩ z₁ y hz₁ hy
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap
