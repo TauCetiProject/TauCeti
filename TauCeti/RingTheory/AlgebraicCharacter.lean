@@ -34,8 +34,8 @@ algebraic characters form a subgroup `TauCeti.algebraicCharacters F K E` of the 
 homomorphisms `Kˣ →* Eˣ`. When `K = F` the only embedding is the structure map, and the algebraic
 characters are its integer powers (`TauCeti.mem_algebraicCharacters_self_iff`).
 
-The analogous characters of a number field, built from its complex embeddings, are
-`TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCharacter`.
+For a number field `K`, the case `F = ℚ`, `E = ℂ` gives the characters built from the complex
+embeddings of `K`, `TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCharacter`.
 
 ## Main definitions
 
