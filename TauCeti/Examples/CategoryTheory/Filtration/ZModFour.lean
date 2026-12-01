@@ -24,11 +24,13 @@ Both filtrations are `ℤ`-modules with steps `M` in degrees `p ≤ 0`, a submod
 cardinalities (`CategoryTheory.FilteredObject.card_step_eq_card_mul_card_gr`): both modules have
 four elements and `N` two, so `gr^0` and `gr^1` have two elements and the others one, and
 `ℤ`-modules of the same prime order are isomorphic (`ModuleCat.nonempty_iso_of_card_eq_prime`).
+For both filtrations, `gr^p ≅ ℤ/2` for `p ∈ {0, 1}` (`nonempty_gr_zmodFour_iso`,
+`nonempty_gr_klein_iso`) and `gr^p = 0` otherwise (`isZero_gr_zmodFour`, `isZero_gr_klein`).
 -/
 
 public section
 
-open CategoryTheory FilteredObject
+open CategoryTheory Limits FilteredObject
 
 namespace TauCeti.Examples.ZModFourFiltration
 
@@ -123,6 +125,34 @@ theorem nonempty_gr_one_zmodFour_iso :
     Nonempty ((gr 1).obj zmodFourFiltration ≅ ModuleCat.of ℤ (ZMod 2)) :=
   ModuleCat.nonempty_iso_of_card_eq_prime Nat.prime_two (by simpa using card_zmodFour_gr 1)
     (by simp)
+
+/-- `gr^p = 0` for the filtration of `ℤ/4` when `p ∉ {0, 1}`. -/
+theorem isZero_gr_zmodFour {p : ℤ} (hp : ¬ (p = 0 ∨ p = 1)) :
+    IsZero ((gr p).obj zmodFourFiltration) := by
+  have h := card_zmodFour_gr p
+  rw [ite_eq_right hp] at h
+  have := (Nat.card_eq_one_iff_unique.1 h).1
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-- `gr^p = 0` for the filtration of `ℤ/2 ⊕ ℤ/2` by its first summand when `p ∉ {0, 1}`. -/
+theorem isZero_gr_klein {p : ℤ} (hp : ¬ (p = 0 ∨ p = 1)) :
+    IsZero ((gr p).obj kleinFiltration) := by
+  have h := card_klein_gr p
+  rw [ite_eq_right hp] at h
+  have := (Nat.card_eq_one_iff_unique.1 h).1
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-- `gr^p ≅ ℤ/2` for the filtration of `ℤ/4` when `p ∈ {0, 1}`. -/
+theorem nonempty_gr_zmodFour_iso {p : ℤ} (hp : p = 0 ∨ p = 1) :
+    Nonempty ((gr p).obj zmodFourFiltration ≅ ModuleCat.of ℤ (ZMod 2)) :=
+  ModuleCat.nonempty_iso_of_card_eq_prime Nat.prime_two
+    (by simpa only [ite_eq_left hp] using card_zmodFour_gr p) (by simp)
+
+/-- `gr^p ≅ ℤ/2` for the filtration of `ℤ/2 ⊕ ℤ/2` by its first summand when `p ∈ {0, 1}`. -/
+theorem nonempty_gr_klein_iso {p : ℤ} (hp : p = 0 ∨ p = 1) :
+    Nonempty ((gr p).obj kleinFiltration ≅ ModuleCat.of ℤ (ZMod 2)) :=
+  ModuleCat.nonempty_iso_of_card_eq_prime Nat.prime_two
+    (by simpa only [ite_eq_left hp] using card_klein_gr p) (by simp)
 
 /-- The filtrations of `ℤ/4` and of `ℤ/2 ⊕ ℤ/2` have isomorphic graded pieces in every degree. -/
 theorem nonempty_gr_iso (p : ℤ) :
