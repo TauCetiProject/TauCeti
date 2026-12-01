@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Convergence
 public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Invariant
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # The lazy symmetric walk on the integers
@@ -19,10 +20,13 @@ two neighbouring integers with probability `1 / 4`. Equivalently, it holds with 
 One step adds `B - 1` for a binomial variable `B` with two fair trials, so `n` steps add `B - n`
 for a binomial variable `B` with `2 * n` fair trials
 (`TauCeti.Probability.lazyIntegerWalk_pow_apply`): the mass of `x + k - n` after `n` steps from
-`x` is `(2n choose k) / 4 ^ n` (`TauCeti.Probability.lazyIntegerWalk_pow_apply_singleton`).
+`x` is `(2n choose k) / 4 ^ n` (`TauCeti.Probability.lazyIntegerWalk_pow_apply_singleton`), and
+every other state has mass zero (`TauCeti.Probability.lazyIntegerWalk_pow_apply_singleton_eq_zero`).
 
-The walk is irreducible, and the holding probability makes it aperiodic. Like the symmetric
-walk, it has no invariant probability: every finite invariant measure is zero, and every state
+The walk is irreducible, and the holding probability makes it aperiodic. Holding does not change
+the finite invariant measures
+(`ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`), so like the symmetric
+walk it has no invariant probability: every finite invariant measure is zero, and every state
 has infinite mean return time. By the convergence theorem for irreducible aperiodic chains,
 `ProbabilityTheory.Kernel.tendsto_pow_comp_real_singleton_of_isAperiodic`, the mass of every state
 therefore tends to zero from every initial probability
@@ -77,6 +81,11 @@ theorem lazyIntegerWalk_apply_sub_one (x : ℤ) : lazyIntegerWalk x {x - 1} = 4�
   have hx : x + 1 ≠ x - 1 := by omega
   simp [lazyIntegerWalk_apply, hx]
 
+/-- In one step the lazy walk gives no mass to a state other than `x - 1`, `x` and `x + 1`. -/
+theorem lazyIntegerWalk_apply_singleton_eq_zero {x y : ℤ} (hl : y ≠ x - 1) (hx : y ≠ x)
+    (hr : y ≠ x + 1) : lazyIntegerWalk x {y} = 0 := by
+  simp [lazyIntegerWalk_apply, hl.symm, hx.symm, hr.symm]
+
 /-- The lazy walk holds with probability `1 / 2` and otherwise takes a step of the symmetric
 nearest-neighbour walk. -/
 theorem lazyIntegerWalk_apply_eq_add {p : unitInterval} (hp : (p : ℝ) = 1 / 2) (x : ℤ) :
@@ -91,14 +100,18 @@ theorem lazyIntegerWalk_apply_eq_add {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
   have h4 : (2 : ℝ≥0∞)⁻¹ * ((2⁻¹ : NNReal) : ℝ≥0∞) = 4⁻¹ := by
     rw [ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat, ← ENNReal.mul_inv (by simp) (by simp)]
     norm_num
-  rw [lazyIntegerWalk_apply, integerWalk_apply, bernoulliMeasure_def, hp', hσ,
-    ENNReal.smul_def, ENNReal.smul_def, smul_add, smul_smul, smul_smul, h4]
+  simp only [lazyIntegerWalk_apply, integerWalk_apply, bernoulliMeasure_def, hp', hσ,
+    ENNReal.smul_def, smul_add, smul_smul, h4]
   abel
+
+/-- The fair coin, the parameter of the symmetric nearest-neighbour walk. -/
+private def fairCoin : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
+
+private theorem coe_fairCoin : (fairCoin : ℝ) = 1 / 2 := rfl
 
 instance : IsMarkovKernel lazyIntegerWalk := by
   refine ⟨fun x => ⟨?_⟩⟩
-  simp [lazyIntegerWalk_apply_eq_add (p := ⟨1 / 2, by norm_num, by norm_num⟩) rfl,
-    ENNReal.inv_two_add_inv_two]
+  simp [lazyIntegerWalk_apply_eq_add coe_fairCoin, ENNReal.inv_two_add_inv_two]
 
 /-- One step of the lazy walk adds `B - 1` for a binomial variable `B` with two fair trials. -/
 private theorem lazyIntegerWalk_apply_eq_map_binomial {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
@@ -116,8 +129,7 @@ private theorem lazyIntegerWalk_apply_eq_map_binomial {p : unitInterval} (hp : (
     rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.ofReal_ofNat]
   rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
   have hx : x + 2 - 1 = x + 1 := by ring
-  norm_num [h4, h2]
-  rw [hx, add_assoc]
+  norm_num [h4, h2, hx, add_assoc]
 
 /-- After `n` steps from `x`, the lazy walk is at `x + B - n`, where `B` has the binomial law
 with `2 * n` fair trials. -/
@@ -146,26 +158,37 @@ theorem lazyIntegerWalk_pow_apply {p : unitInterval} (hp : (p : ℝ) = 1 / 2) (n
 `(2n choose k) / 4 ^ n`. This also covers `k > 2 * n`, when the binomial coefficient vanishes. -/
 theorem lazyIntegerWalk_pow_apply_singleton (n k : ℕ) (x : ℤ) :
     (lazyIntegerWalk ^ n) x {x + k - n} = ((2 * n).choose k : ℝ≥0∞) / 4 ^ n := by
-  let p : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
-  have hp : (p : ℝ) = 1 / 2 := rfl
-  rw [lazyIntegerWalk_pow_apply hp, Measure.map_apply Measurable.of_discrete
+  rw [lazyIntegerWalk_pow_apply coe_fairCoin, Measure.map_apply Measurable.of_discrete
     (measurableSet_singleton _)]
   have hpre : (fun j : ℕ => x + (j : ℤ) - n) ⁻¹' {x + (k : ℤ) - n} = {k} := by
     ext j
     simp only [Set.mem_preimage, Set.mem_singleton_iff]
     omega
-  rw [hpre, binomial_singleton, hp]
+  rw [hpre, binomial_singleton, coe_fairCoin]
   rcases le_or_gt k (2 * n) with hk | hk
   · -- The `2 * n` fair trials contribute `2⁻¹ ^ (2 * n) = (4 ^ n)⁻¹` whatever `k` is.
     have hpow : (1 / 2 : ℝ) ^ k * (1 - 1 / 2) ^ (2 * n - k) = (4 ^ n)⁻¹ := by
       have hq : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
-      rw [hq, ← pow_add, Nat.add_sub_cancel' hk, pow_mul]
+      rw [hq, ← pow_add, Nat.add_sub_cancel' hk, pow_mul, one_div, inv_pow, inv_pow]
       norm_num
-      rw [one_div, inv_pow]
     rw [mul_assoc, hpow, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
       ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num),
       ENNReal.ofReal_ofNat, div_eq_mul_inv]
   · simp [Nat.choose_eq_zero_of_lt hk]
+
+/-- A state not of the form `x + k - n`, with `0 ≤ k ≤ 2 * n`, has zero mass after `n` steps
+from `x`. -/
+theorem lazyIntegerWalk_pow_apply_singleton_eq_zero (n : ℕ) (x y : ℤ)
+    (hy : ¬ ∃ k : ℕ, k ≤ 2 * n ∧ y = x + k - n) :
+    (lazyIntegerWalk ^ n) x {y} = 0 := by
+  rw [lazyIntegerWalk_pow_apply coe_fairCoin, Measure.map_apply Measurable.of_discrete
+    (measurableSet_singleton y)]
+  apply measure_mono_null (t := {k : ℕ | 2 * n < k})
+  · intro k hk
+    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hk
+    exact lt_of_not_ge fun hkn => hy ⟨k, hkn, hk.symm⟩
+  · have h := ae_le_of_hasLaw_binomial (HasLaw.id (μ := binomial (2 * n) fairCoin))
+    simpa only [ae_iff, Set.compl_ofPred, id_eq, not_le] using h
 
 /-- Every integer reaches every integer under the lazy walk. -/
 instance : Kernel.IsIrreducible Measure.count lazyIntegerWalk := by
@@ -194,25 +217,11 @@ open TauCeti.Probability
 
 /-- Every finite invariant measure of the lazy walk is zero. -/
 theorem eq_zero_of_lazyIntegerWalk {μ : Measure ℤ} [IsFiniteMeasure μ]
-    (hμ : lazyIntegerWalk.Invariant μ) : μ = 0 := by
-  let p : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
+    (hμ : lazyIntegerWalk.Invariant μ) : μ = 0 :=
   -- Half of the mass holds and half moves by the symmetric walk, so a finite `μ` is also
   -- invariant for the symmetric walk.
-  refine eq_zero_of_integerWalk (p := p) ?_
-  rw [Kernel.Invariant]
-  ext s hs
-  have h := congrArg (fun ν : Measure ℤ => ν s) hμ.def
-  simp only [Measure.bind_apply hs lazyIntegerWalk.aemeasurable,
-    lazyIntegerWalk_apply_eq_add (p := p) rfl, add_apply, smul_apply, smul_eq_mul] at h
-  rw [lintegral_add_left Measurable.of_discrete, lintegral_const_mul _ Measurable.of_discrete,
-    lintegral_const_mul _ Measurable.of_discrete,
-    ← Measure.bind_apply hs (integerWalk p).aemeasurable,
-    ← Measure.bind_apply hs Measure.measurable_dirac.aemeasurable, Measure.bind_dirac] at h
-  have h2 : 2⁻¹ * (μ.bind (integerWalk p)) s = 2⁻¹ * μ s := by
-    have hne : 2⁻¹ * μ s ≠ ∞ := ENNReal.mul_ne_top (by simp) (measure_ne_top μ s)
-    refine (ENNReal.add_right_inj hne).mp ?_
-    rw [h, ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
-  exact (ENNReal.mul_right_inj (by simp) (by simp)).mp h2
+  eq_zero_of_integerWalk <| (Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul
+    ENNReal.inv_two_add_inv_two (by simp) (lazyIntegerWalk_apply_eq_add coe_fairCoin)).mp hμ
 
 end ProbabilityTheory.Kernel.Invariant
 
