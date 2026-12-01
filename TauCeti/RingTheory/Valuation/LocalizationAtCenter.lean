@@ -181,7 +181,7 @@ instance : IsLocalization P.primeCompl (P.valuationSubringAtPrime L) :=
     rw [← ValuationSubring.mem_toSubring, valuationSubringAtPrime_toSubring]
     rfl
   IsLocalization.isLocalization_of_algEquiv P.primeCompl <| AlgEquiv.ofCommutes
-    (f := { Equiv.subtypeEquivRight hmem with
+    (e := { Equiv.subtypeEquivRight hmem with
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }) fun _ ↦ rfl
 
 /-- `B_P` is centred at `P`. -/
