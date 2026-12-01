@@ -35,8 +35,9 @@ the expectation growth theorem via Fekete's lemma in `EReal`.
   `TauCeti.subadditiveRate_birkhoffSum`: unfolding, order, finiteness, and Birkhoff-sum
   evaluation of `subadditiveRate`.
 * `TauCeti.isSubadditiveProcess_birkhoffSum`: Birkhoff sums form a subadditive process.
-* `TauCeti.IsSubadditiveProcess.add` and `TauCeti.IsSubadditiveProcess.max_const_mul`: closure of
-  subadditive processes under addition and lower truncation `max (f n) (c * n)`.
+* `TauCeti.IsSubadditiveProcess.add`, `TauCeti.IsSubadditiveProcess.max`, and
+  `TauCeti.IsSubadditiveProcess.max_const_mul`: closure of subadditive processes under addition,
+  pointwise maximum, and lower truncation `max (f n) (c * n)`.
 * `TauCeti.IsSubadditiveProcess.ae_le_birkhoffSum`,
   `TauCeti.IsSubadditiveProcess.ae_le_birkhoffSum_max`, and
   `TauCeti.IsSubadditiveProcess.ae_le_birkhoffSum_iterate`: `f n ≤ birkhoffSum T (f 1) n`,
@@ -130,7 +131,8 @@ theorem isSubadditiveProcess_birkhoffSum (hT : QuasiMeasurePreserving T μ μ) {
   aestronglyMeasurable _ _ := aestronglyMeasurable_birkhoffSum hT hφ
   ae_le m n _ _ := ae_of_all _ fun x ↦ (birkhoffSum_add_right_apply T φ m n x).le
 
-/-- The subadditive rate of a Birkhoff sum sequence `n ↦ birkhoffSum T φ n` equals `∫ φ`. -/
+/-- For a measure-preserving map `T` and an integrable function `φ`, the subadditive rate of the
+Birkhoff sum sequence `n ↦ birkhoffSum T φ n` equals `∫ φ`. -/
 @[simp]
 theorem subadditiveRate_birkhoffSum (hT : MeasurePreserving T μ μ) {φ : Ω → ℝ}
     (hφ : Integrable φ μ) :
@@ -150,16 +152,22 @@ theorem IsSubadditiveProcess.add {f g : ℕ → Ω → ℝ} (hf : IsSubadditiveP
   ae_le m n hm hn := by
     filter_upwards [hf.ae_le m n hm hn, hg.ae_le m n hm hn] with x hfx hgx; linarith
 
+/-- The pointwise maximum of two subadditive processes is a subadditive process. -/
+protected theorem IsSubadditiveProcess.max {f g : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f)
+    (hg : IsSubadditiveProcess μ T g) :
+    IsSubadditiveProcess μ T (fun n x ↦ max (f n x) (g n x)) where
+  aestronglyMeasurable n hn := (hf.aestronglyMeasurable n hn).sup (hg.aestronglyMeasurable n hn)
+  ae_le m n hm hn := by
+    filter_upwards [hf.ae_le m n hm hn, hg.ae_le m n hm hn] with x hfx hgx
+    exact max_le (hfx.trans (add_le_add (le_max_left _ _) (le_max_left _ _)))
+      (hgx.trans (add_le_add (le_max_right _ _) (le_max_right _ _)))
+
 /-- Truncating a subadditive process from below by `n ↦ c * n` yields a subadditive process. -/
 theorem IsSubadditiveProcess.max_const_mul {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f)
-    (c : ℝ) : IsSubadditiveProcess μ T (fun n x ↦ max (f n x) (c * n)) where
-  aestronglyMeasurable n hn := (hf.aestronglyMeasurable n hn).sup aestronglyMeasurable_const
-  ae_le m n hm hn := by
-    filter_upwards [hf.ae_le m n hm hn] with x hfx
-    refine max_le (hfx.trans (add_le_add (le_max_left _ _) (le_max_left _ _))) ?_
-    calc c * ((m + n : ℕ) : ℝ) = c * m + c * n := by push_cast; ring
-      _ ≤ max (f m x) (c * m) + max (f n (T^[m] x)) (c * n) :=
-          add_le_add (le_max_right _ _) (le_max_right _ _)
+    (c : ℝ) : IsSubadditiveProcess μ T (fun n x ↦ max (f n x) (c * n)) :=
+  hf.max
+    { aestronglyMeasurable := fun _ _ ↦ aestronglyMeasurable_const
+      ae_le := fun _ _ _ _ ↦ ae_of_all _ fun _ ↦ le_of_eq (by push_cast; ring) }
 
 /-- Every term `f n` (`n ≥ 1`) of a subadditive process is almost everywhere bounded above by the
 `n`-th Birkhoff sum of `f 1`. -/
@@ -197,7 +205,8 @@ theorem IsSubadditiveProcess.ae_le_birkhoffSum_iterate {f : ℕ → Ω → ℝ}
           exact hx }
   simpa only [one_mul] using fm.ae_le_birkhoffSum hq
 
-/-- The expectations of an integrable subadditive process grow at the rate `subadditiveRate μ f`. -/
+/-- Over a measure-preserving map `T`, the expectations of an integrable subadditive process grow at
+the rate `subadditiveRate μ f`. -/
 theorem IsSubadditiveProcess.tendsto_integral_div (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) (hint : ∀ n, 0 < n → Integrable (f n) μ) :
     Tendsto (fun n : ℕ ↦ (((∫ x, f n x ∂μ) / n : ℝ) : EReal)) atTop

@@ -19,7 +19,6 @@ semicontinuity lemmas for `EReal`-valued families:
   (allowing endpoint limits equal to `⊥`).
 * `EReal.limsup_mul_eq_of_tendsto_one`: multiplying an `EReal`-valued family by factors converging
   to `1` preserves its `limsup`.
-* `EReal.coe_max_mul_div`: `(max a (c * r) / r : EReal) = max (a / r : EReal) c` for `r > 0`.
 * `EReal.limsup_mul_add_eq_of_tendsto` and `EReal.liminf_mul_add_eq_of_tendsto`: scaling by factors
   converging to `1` and adding terms converging to `0` preserves `limsup` and `liminf`.
 * `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
@@ -156,12 +155,6 @@ theorem eq_top_of_tendsto_coe_sub_of_ne_bot_of_eq_top {α : Type*} {l : Filter �
   rw [eq_add_of_tendsto_coe_sub ha hb hc (.inr (by simp [hb'])) (.inl ha'), hb',
     add_top_of_ne_bot ha']
 
-/-- For `0 < r`, coercing `max a (c * r) / r` to `EReal` equals `max (a / r : EReal) c`. -/
-theorem coe_max_mul_div (a c : ℝ) {r : ℝ} (hr : 0 < r) :
-    ((max a (c * r) / r : ℝ) : EReal) = max ((a / r : ℝ) : EReal) (c : EReal) := by
-  rw [← max_div_div_right hr.le, mul_div_cancel_right₀ _ hr.ne',
-    EReal.coe_strictMono.monotone.map_max]
-
 /-- Multiplying an `EReal`-valued family by factors converging to `1` and adding a perturbation
 converging to `0` preserves its `limsup`. -/
 theorem limsup_mul_add_eq_of_tendsto {ι : Type*} {l : Filter ι} {u b a : ι → EReal}
@@ -182,18 +175,11 @@ theorem liminf_mul_add_eq_of_tendsto {ι : Type*} {l : Filter ι} {u b a : ι �
     liminf (u * b + a) l = liminf u l := by
   rcases l.eq_or_neBot with rfl | _
   · simp
-  have hneg : -(u * b + a) =ᶠ[l] (-u) * b + (-a) := by
-    filter_upwards [ha.eventually (Ioo_mem_nhds (by norm_num : (-1 : EReal) < 0)
-      (by norm_num : (0 : EReal) < 1))] with n hn
-    obtain ⟨r, hr⟩ : ∃ r : ℝ, a n = r :=
-      ⟨(a n).toReal, (EReal.coe_toReal hn.2.ne_top hn.1.ne_bot).symm⟩
-    simp only [Pi.neg_apply, Pi.add_apply, Pi.mul_apply, hr]
-    by_cases hbot : u n * b n = ⊥; · simp [hbot, ← EReal.coe_neg]
-    by_cases htop : u n * b n = ⊤; · simp [htop]
-    obtain ⟨s, hs⟩ : ∃ s : ℝ, u n * b n = s :=
-      ⟨(u n * b n).toReal, (EReal.coe_toReal htop hbot).symm⟩
-    simp only [EReal.neg_mul, hs, ← EReal.coe_add, ← EReal.coe_neg, EReal.coe_eq_coe_iff]
-    ring
+  have hneg : -(u * b + a) =ᶠ[l] (-u) * b + (-a) :=
+    (ha.eventually (Ioo_mem_nhds (by norm_num : (-1 : EReal) < 0)
+      (by norm_num : (0 : EReal) < 1))).mono fun n hn ↦ by
+      simp only [Pi.neg_apply, Pi.add_apply, Pi.mul_apply,
+        EReal.neg_add (.inr hn.2.ne_top) (.inr hn.1.ne_bot), sub_eq_add_neg, EReal.neg_mul]
   have ha' : Tendsto (-a) l (𝓝 0) :=
     ((continuous_neg.tendsto (0 : EReal)).comp ha).trans (by simp)
   rw [← neg_neg (liminf (u * b + a) l), ← EReal.limsup_neg, limsup_congr hneg]

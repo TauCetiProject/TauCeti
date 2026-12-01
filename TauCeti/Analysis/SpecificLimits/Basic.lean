@@ -107,7 +107,7 @@ theorem eventually_mul_inv_pow_le_inv_add_one_pow {θ : ℝ} (hθ : θ < 1) (m :
         field_simp [hk']
 
 /-- For every natural number `m`, the ratio `((n / m : ℕ) : ℝ) / n` converges to `1 / m` as
-`n → ∞` (using `0 / 0 = 0` and `1 / 0 = 0` when `m = 0`). -/
+`n → ∞` (using `n / 0 = 0` in `ℕ` and `1 / 0 = 0` in `ℝ` when `m = 0`). -/
 theorem tendsto_natDiv_div_atTop (m : ℕ) :
     Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (nhds (1 / (m : ℝ))) := by
   simpa [Function.comp_def, one_div, inv_mul_eq_div, Nat.floor_div_eq_div] using
