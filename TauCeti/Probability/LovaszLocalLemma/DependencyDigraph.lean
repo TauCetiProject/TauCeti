@@ -25,7 +25,7 @@ probabilities of the single events, which gives the general and symmetric Lovás
 
 ## Main results
 
-* `TauCeti.Probability.IsDependencyDigraph.measureReal_inter_biInter_compl`: an event is
+* `TauCeti.Probability.IsDependencyDigraph.measureReal_inter_biInter_compl_eq_mul`: an event is
   independent of each intersection of complements of events outside its neighbourhood.
 * `ProbabilityTheory.iIndepSet.isDependencyDigraph`: for mutually independent events every
   digraph, the empty one included, is a dependency digraph.
@@ -79,16 +79,9 @@ theorem isDependencyDigraph_univ [Fintype ι] [IsZeroOrProbabilityMeasure μ] :
 dependency digraph. -/
 theorem _root_.ProbabilityTheory.iIndepSet.isDependencyDigraph (h : iIndepSet A μ)
     (hA : ∀ i, MeasurableSet (A i)) (Γ : ι → Finset ι) : IsDependencyDigraph μ A Γ := fun i => by
-  have := indep_iSup_of_disjoint (m := fun j => generateFrom {A j})
-    (fun j => generateFrom_le <| by simpa using hA j) ((iIndepSet_iff_iIndep A μ).1 h)
-    (S := {i}) (T := {j | j ≠ i ∧ j ∉ Γ i})
-    (Set.disjoint_singleton_left.2 fun hi => hi.1 rfl)
-  refine indep_of_indep_of_le_left (indep_of_indep_of_le_right this ?_) ?_
-  · refine generateFrom_le ?_
-    rintro _ ⟨j, hj, rfl⟩
-    exact le_iSup₂ (f := fun j (_ : j ∈ {j | j ≠ i ∧ j ∉ Γ i}) => generateFrom {A j}) j hj _
-      (measurableSet_generateFrom rfl)
-  · simp
+  convert! h.indep_generateFrom_of_disjoint hA {i} {j | j ≠ i ∧ j ∉ Γ i}
+    (Set.disjoint_singleton_left.2 fun hi => hi.1 rfl) using 1
+  simp
 
 omit [MeasurableSpace Ω] in
 /-- The intersection of the complements of the events `A j`, `j ∈ S`, lies in the σ-algebra that
@@ -102,18 +95,18 @@ private lemma measurableSet_generateFrom_biInter_compl {i : ι} {S : Finset ι} 
 
 /-- For a dependency digraph, the event `A i` is independent of the intersection of the
 complements of the events `A j`, `j ∈ S`, whenever `S` avoids `i` and `Γ i`. -/
-theorem IsDependencyDigraph.measure_inter_biInter_compl (hΓ : IsDependencyDigraph μ A Γ) {i : ι}
-    {S : Finset ι} (hiS : i ∉ S) (hS : Disjoint S (Γ i)) :
+theorem IsDependencyDigraph.measure_inter_biInter_compl_eq_mul (hΓ : IsDependencyDigraph μ A Γ)
+    {i : ι} {S : Finset ι} (hiS : i ∉ S) (hS : Disjoint S (Γ i)) :
     μ (A i ∩ ⋂ j ∈ S, (A j)ᶜ) = μ (A i) * μ (⋂ j ∈ S, (A j)ᶜ) :=
   (Indep_iff _ _ μ).1 (hΓ i) _ _ (measurableSet_generateFrom rfl)
     (measurableSet_generateFrom_biInter_compl hiS hS)
 
 /-- For a dependency digraph, the event `A i` is independent of the intersection of the
 complements of the events `A j`, `j ∈ S`, whenever `S` avoids `i` and `Γ i`. -/
-theorem IsDependencyDigraph.measureReal_inter_biInter_compl (hΓ : IsDependencyDigraph μ A Γ)
-    {i : ι} {S : Finset ι} (hiS : i ∉ S) (hS : Disjoint S (Γ i)) :
+theorem IsDependencyDigraph.measureReal_inter_biInter_compl_eq_mul
+    (hΓ : IsDependencyDigraph μ A Γ) {i : ι} {S : Finset ι} (hiS : i ∉ S) (hS : Disjoint S (Γ i)) :
     μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) = μ.real (A i) * μ.real (⋂ j ∈ S, (A j)ᶜ) := by
-  simp only [measureReal_def, hΓ.measure_inter_biInter_compl hiS hS, ENNReal.toReal_mul]
+  simp only [measureReal_def, hΓ.measure_inter_biInter_compl_eq_mul hiS hS, ENNReal.toReal_mul]
 
 /-- **The Lovász local lemma**, general (asymmetric) form (Erdős–Lovász). If `Γ` is a dependency
 digraph for the measurable events `A i`, the weights satisfy `x i ≤ 1`, and
@@ -124,7 +117,7 @@ theorem prod_one_sub_le_measureReal_iInter_compl [Fintype ι] [IsProbabilityMeas
     (hx : ∀ i, x i ≤ 1) (h : ∀ i, μ.real (A i) ≤ x i * ∏ j ∈ Γ i, (1 - x j)) :
     ∏ i, (1 - x i) ≤ μ.real (⋂ i, (A i)ᶜ) :=
   prod_one_sub_le_measureReal_iInter_compl_of_lopsided hA hx fun i _ hiS hS => by
-    rw [hΓ.measureReal_inter_biInter_compl hiS hS]
+    rw [hΓ.measureReal_inter_biInter_compl_eq_mul hiS hS]
     exact mul_le_mul_of_nonneg_right (h i) measureReal_nonneg
 
 /-- **The symmetric Lovász local lemma** (Erdős–Lovász). If `Γ` is a dependency digraph for the
@@ -135,7 +128,7 @@ theorem measure_iInter_compl_pos_of_isDependencyDigraph [Finite ι] [IsProbabili
     (hd : ∀ i, #(Γ i) ≤ d) (hp : ∀ i, μ.real (A i) ≤ p) (h : Real.exp 1 * p * (d + 1) ≤ 1) :
     0 < μ (⋂ i, (A i)ᶜ) :=
   measure_iInter_compl_pos hA hd (fun i _ hiS hS => by
-    rw [hΓ.measureReal_inter_biInter_compl hiS hS]
+    rw [hΓ.measureReal_inter_biInter_compl_eq_mul hiS hS]
     exact mul_le_mul_of_nonneg_right (hp i) measureReal_nonneg) h
 
 end TauCeti.Probability

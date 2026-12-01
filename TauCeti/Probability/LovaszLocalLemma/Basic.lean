@@ -68,7 +68,7 @@ private lemma measureReal_biInter_compl_insert [DecidableEq ι] [IsFiniteMeasure
     μ.real (⋂ j ∈ insert i S, (A j)ᶜ) =
       μ.real (⋂ j ∈ S, (A j)ᶜ) - μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) := by
   have := measureReal_inter_add_sdiff (μ := μ) (s := ⋂ j ∈ S, (A j)ᶜ) hA
-  rw [set_biInter_insert, Set.inter_comm, ← Set.sdiff_eq, Set.inter_comm]
+  rw [set_biInter_insert, ← Set.sdiff_eq_compl_inter, Set.inter_comm (A i)]
   linarith
 
 /-- The chain rule, relative to a fixed set `W` of avoided events: if every event `A j` with
@@ -178,6 +178,7 @@ private lemma measure_iInter_compl_pos_of_le_mul_pow [Finite ι] [IsProbabilityM
         (pow_le_pow_of_le_one (by linarith) (by linarith) (hd i)) hy₀
   rw [prod_const] at hbound
   have hpos : 0 < μ.real (⋂ i, (A i)ᶜ) := (pow_pos (by linarith) _).trans_le hbound
+  rw [measureReal_def] at hpos
   exact (ENNReal.toReal_pos_iff.1 hpos).1
 
 /-- **The symmetric Lovász local lemma**, in lopsided form. If every `Γ i` has at most `d`
