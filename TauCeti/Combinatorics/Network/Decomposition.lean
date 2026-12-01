@@ -61,10 +61,12 @@ circulation there are no paths at all.
   component whenever the decomposed assignment has nonzero excess at some vertex.
 * `TauCeti.PathCycleDecomposition.pathAssignment_apply_le_val`: the path components of a
   decomposition of an ordinary flow carry at most its value on every arrow.
-* `TauCeti.PathCycleDecomposition.terminal_spec_of_excessAt_neg`: every decomposition of an
-  assignment conserved away from two terminals, with negative excess at the second, has a
-  nonempty family of paths from the second terminal back to the first, of total weight the
-  opposite of that excess. The existence variants are
+* `TauCeti.PathCycleDecomposition.source_eq_of_mem_paths_of_excessAt_neg`,
+  `TauCeti.PathCycleDecomposition.target_eq_of_mem_paths_of_excessAt_neg` and
+  `TauCeti.PathCycleDecomposition.sum_weight_paths_eq_neg_excessAt`: every decomposition of an
+  assignment conserved away from two terminals, with negative excess at the second, has paths
+  from the second terminal back to the first, of total weight the opposite of that excess. The
+  existence variants are
   `TauCeti.Assignment.exists_pathCycleDecomposition_of_excessAt_neg` and
   `TauCeti.BoundedFlow.exists_pathCycleDecomposition_of_val_neg`.
 * `TauCeti.PathCycleDecomposition.weight_eq_one_of_mem_paths` and
@@ -318,6 +320,43 @@ theorem paths_ne_nil_of_excessAt_ne_zero {v : V} (hv : excessAt f v ≠ 0) : D.p
   rw [D.excessAt_eq_sum_sub_sum v, hpaths]
   simp
 
+/-- Every path of a decomposition of an assignment conserved away from `s` and `t`, with
+nonnegative excess at `t`, starts at `s`. -/
+theorem source_eq_of_mem_paths_of_excessAt_nonneg {s t : V}
+    (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : 0 ≤ excessAt f t)
+    {p : WeightedWalk Q K} (hp : p ∈ D.paths) : p.source = s := by
+  by_contra hs
+  refine D.source_ne_of_mem_paths hp ?_ rfl
+  by_cases hpt : p.source = t
+  · simpa only [hpt] using ht
+  · exact (hconserve _ hs hpt).ge
+
+/-- Every path of a decomposition of an assignment conserved away from `s` and `t`, with
+nonnegative excess at `t`, ends at `t`. -/
+theorem target_eq_of_mem_paths_of_excessAt_nonneg {s t : V}
+    (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : 0 ≤ excessAt f t)
+    {p : WeightedWalk Q K} (hp : p ∈ D.paths) : p.target = t := by
+  by_contra hpt
+  have hps : p.target ≠ s := by
+    intro hps
+    have h : p.target = p.source :=
+      hps.trans (D.source_eq_of_mem_paths_of_excessAt_nonneg hconserve ht hp).symm
+    exact lt_asymm (D.excessAt_source_neg p hp) (h ▸ D.excessAt_target_pos p hp)
+  exact (D.excessAt_target_pos p hp).ne' (hconserve _ hps hpt)
+
+/-- The path weights of a decomposition of an assignment conserved away from `s` and `t`, with
+nonnegative excess at `t`, add up to the excess at `t`. -/
+theorem sum_weight_paths_eq_excessAt {s t : V}
+    (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : 0 ≤ excessAt f t) :
+    (D.paths.map WeightedWalk.weight).sum = excessAt f t := by
+  classical
+  have hsources : (D.paths.filter fun p ↦ p.source = t) = [] :=
+    List.filter_eq_nil_iff.2 fun p hp ↦ by simpa using D.source_ne_of_mem_paths hp ht
+  have htargets : (D.paths.filter fun p ↦ p.target = t) = D.paths :=
+    List.filter_eq_self.2 fun p hp ↦ decide_eq_true
+      (D.target_eq_of_mem_paths_of_excessAt_nonneg hconserve ht hp)
+  simpa [hsources, htargets] using (D.excessAt_eq_sum_sub_sum t).symm
+
 /-- A path component of a decomposition is nonnegative. -/
 theorem assignment_nonneg_of_mem_paths {p : WeightedWalk Q K} (hp : p ∈ D.paths) :
     0 ≤ p.assignment := by
@@ -339,49 +378,38 @@ section PartialOrder
 variable [PartialOrder K] [IsOrderedAddMonoid K] {f : Assignment Q K}
   (D : PathCycleDecomposition f)
 
-/-- Every decomposition of an assignment conserved away from `s` and `t`, with negative excess
-at `t`, has a nonempty family of paths from `t` to `s`, whose weights sum to the opposite of the
-excess at `t`. -/
-theorem terminal_spec_of_excessAt_neg {s t : V}
-    (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : excessAt f t < 0) :
-    D.paths ≠ [] ∧ (∀ p ∈ D.paths, p.source = t ∧ p.target = s) ∧
-      (D.paths.map WeightedWalk.weight).sum = -excessAt f t := by
+/-- Every path of a decomposition of an assignment conserved away from `s` and `t`, with negative
+excess at `t`, starts at `t`. -/
+theorem source_eq_of_mem_paths_of_excessAt_neg {s t : V}
+    (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : excessAt f t < 0)
+    {p : WeightedWalk Q K} (hp : p ∈ D.paths) : p.source = t := by
   have hs : 0 ≤ excessAt f s := by
     rw [excessAt_source_eq_neg_sink f hconserve]
     exact neg_nonneg.mpr ht.le
-  have hendpoints : ∀ p ∈ D.paths, p.source = t ∧ p.target = s := by
-    intro p hp
-    have hsource := D.excessAt_source_neg p hp
-    have htarget := D.excessAt_target_pos p hp
-    constructor
-    · by_contra hpt
-      have hps : p.source ≠ s := by
-        intro hps
-        rw [hps] at hsource
-        exact hsource.not_ge hs
-      rw [hconserve p.source hps hpt] at hsource
-      exact (lt_irrefl 0) hsource
-    · by_contra hps
-      have hpt : p.target ≠ t := by
-        intro hpt
-        rw [hpt] at htarget
-        exact (not_lt_of_ge ht.le) htarget
-      rw [hconserve p.target hps hpt] at htarget
-      exact (lt_irrefl 0) htarget
-  refine ⟨D.paths_ne_nil_of_excessAt_ne_zero ht.ne, hendpoints, ?_⟩
-  classical
-  have hst : s ≠ t := by
-    intro hst
-    rw [hst] at hs
-    exact ht.not_ge hs
-  have htargets : D.paths.filter (fun p ↦ p.target = t) = [] :=
-    List.filter_eq_nil_iff.2 fun p hp ↦ by
-      rw [(hendpoints p hp).2]
-      simp [hst]
-  have hsources : D.paths.filter (fun p ↦ p.source = t) = D.paths :=
-    List.filter_eq_self.2 fun p hp ↦ decide_eq_true (hendpoints p hp).1
-  rw [D.excessAt_eq_sum_sub_sum t, htargets, hsources]
-  simp
+  exact D.source_eq_of_mem_paths_of_excessAt_nonneg
+    (fun v hvt hvs ↦ hconserve v hvs hvt) hs hp
+
+/-- Every path of a decomposition of an assignment conserved away from `s` and `t`, with negative
+excess at `t`, ends at `s`. -/
+theorem target_eq_of_mem_paths_of_excessAt_neg {s t : V}
+    (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : excessAt f t < 0)
+    {p : WeightedWalk Q K} (hp : p ∈ D.paths) : p.target = s := by
+  have hs : 0 ≤ excessAt f s := by
+    rw [excessAt_source_eq_neg_sink f hconserve]
+    exact neg_nonneg.mpr ht.le
+  exact D.target_eq_of_mem_paths_of_excessAt_nonneg
+    (fun v hvt hvs ↦ hconserve v hvs hvt) hs hp
+
+/-- The path weights of a decomposition of an assignment conserved away from `s` and `t`, with
+negative excess at `t`, add up to the opposite of the excess at `t`. -/
+theorem sum_weight_paths_eq_neg_excessAt {s t : V}
+    (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : excessAt f t < 0) :
+    (D.paths.map WeightedWalk.weight).sum = -excessAt f t := by
+  have hs : 0 ≤ excessAt f s := by
+    rw [excessAt_source_eq_neg_sink f hconserve]
+    exact neg_nonneg.mpr ht.le
+  rw [D.sum_weight_paths_eq_excessAt (fun v hvt hvs ↦ hconserve v hvs hvt) hs,
+    excessAt_source_eq_neg_sink f hconserve]
 
 theorem pathAssignment_nonneg : 0 ≤ D.pathAssignment :=
   List.sum_nonneg <| by simpa using fun p hp ↦ D.assignment_nonneg_of_mem_paths hp
@@ -447,36 +475,19 @@ variable {cap : Assignment Q K} {s t : V}
 
 /-- Every path of a decomposition of an ordinary `s`–`t` flow starts at `s`. -/
 theorem source_eq_of_mem_paths [Preorder K] {f : Flow cap s t} (D : PathCycleDecomposition f.toFun)
-    {p : WeightedWalk Q K} (hp : p ∈ D.paths) : p.source = s := by
-  by_contra h
-  refine D.source_ne_of_mem_paths hp ?_ rfl
-  by_cases ht : p.source = t
-  · rw [ht]
-    exact f.excessAt_sink_nonneg
-  · exact (f.conserve _ h ht).ge
+    {p : WeightedWalk Q K} (hp : p ∈ D.paths) : p.source = s :=
+  D.source_eq_of_mem_paths_of_excessAt_nonneg f.conserve f.excessAt_sink_nonneg hp
 
 /-- Every path of a decomposition of an ordinary `s`–`t` flow ends at `t`. -/
 theorem target_eq_of_mem_paths [Preorder K] {f : Flow cap s t}
     (D : PathCycleDecomposition f.toFun) {p : WeightedWalk Q K} (hp : p ∈ D.paths) :
-    p.target = t := by
-  by_contra ht
-  have hs : p.target ≠ s := by
-    intro hs
-    have h : p.target = p.source := hs.trans (D.source_eq_of_mem_paths hp).symm
-    exact lt_asymm (D.excessAt_source_neg p hp) (h ▸ D.excessAt_target_pos p hp)
-  exact (D.excessAt_target_pos p hp).ne' (f.conserve _ hs ht)
+    p.target = t :=
+  D.target_eq_of_mem_paths_of_excessAt_nonneg f.conserve f.excessAt_sink_nonneg hp
 
 /-- The path weights of a decomposition of an ordinary `s`–`t` flow add up to its value. -/
 theorem sum_weight_paths_eq_val [Preorder K] {f : Flow cap s t}
-    (D : PathCycleDecomposition f.toFun) : (D.paths.map WeightedWalk.weight).sum = f.val := by
-  classical
-  have hs : (D.paths.filter fun p ↦ p.source = t) = [] :=
-    List.filter_eq_nil_iff.2 fun p hp ↦ by
-      simpa using D.source_ne_of_mem_paths hp f.excessAt_sink_nonneg
-  have ht : (D.paths.filter fun p ↦ p.target = t) = D.paths :=
-    List.filter_eq_self.2 fun p hp ↦ decide_eq_true (D.target_eq_of_mem_paths hp)
-  rw [f.val_def]
-  simpa [hs, ht] using (D.excessAt_eq_sum_sub_sum t).symm
+    (D : PathCycleDecomposition f.toFun) : (D.paths.map WeightedWalk.weight).sum = f.val :=
+  (D.sum_weight_paths_eq_excessAt f.conserve f.excessAt_sink_nonneg).trans f.val_def.symm
 
 /-- The path components of a decomposition of an ordinary `s`–`t` flow carry at most the value of
 the flow on every arrow. -/
@@ -679,7 +690,10 @@ theorem Assignment.exists_pathCycleDecomposition_of_excessAt_neg [LinearOrder K]
       (∀ p ∈ D.paths, p.source = t ∧ p.target = s) ∧
       (D.paths.map WeightedWalk.weight).sum = -excessAt f t := by
   obtain ⟨D⟩ := nonempty_pathCycleDecomposition hf
-  exact ⟨D, D.terminal_spec_of_excessAt_neg hconserve ht⟩
+  exact ⟨D, D.paths_ne_nil_of_excessAt_ne_zero ht.ne,
+    fun p hp ↦ ⟨D.source_eq_of_mem_paths_of_excessAt_neg hconserve ht hp,
+      D.target_eq_of_mem_paths_of_excessAt_neg hconserve ht hp⟩,
+    D.sum_weight_paths_eq_neg_excessAt hconserve ht⟩
 
 /-- A nonnegative bounded `s`–`t` assignment of negative value decomposes into paths from `t` to
 `s` and cycles. The path family is nonempty, and its total weight is the opposite of the original
@@ -690,9 +704,22 @@ theorem BoundedFlow.exists_pathCycleDecomposition_of_val_neg [LinearOrder K]
     ∃ D : PathCycleDecomposition f.toFun, D.paths ≠ [] ∧
       (∀ p ∈ D.paths, p.source = t ∧ p.target = s) ∧
       (D.paths.map WeightedWalk.weight).sum = -f.val := by
-  simpa only [BoundedFlow.val_def] using
-    Assignment.exists_pathCycleDecomposition_of_excessAt_neg f.toFun
-      (fun _ _ e ↦ f.lower_le e) f.conserve (f.val_def ▸ hf)
+  obtain ⟨D⟩ := nonempty_pathCycleDecomposition (fun _ _ e ↦ f.lower_le e)
+  let F := f.swapFlow hf.le
+  have hF : F.toFun = f.toFun := by
+    change (f.swapFlow hf.le).toBoundedFlow.toFun = f.toFun
+    rw [BoundedFlow.toBoundedFlow_swapFlow, BoundedFlow.swap_toFun]
+  rw [← hF] at D ⊢
+  have hne : excessAt F.toFun t ≠ 0 := by
+    rw [hF, ← f.val_def]
+    exact hf.ne
+  have hval : F.val = -f.val := by
+    change (f.swapFlow hf.le).toBoundedFlow.val = -f.val
+    rw [BoundedFlow.toBoundedFlow_swapFlow, BoundedFlow.val_swap]
+  refine ⟨D, D.paths_ne_nil_of_excessAt_ne_zero hne, ?_, ?_⟩
+  · exact fun p hp ↦ ⟨D.source_eq_of_mem_paths (f := F) hp,
+      D.target_eq_of_mem_paths (f := F) hp⟩
+  · exact (D.sum_weight_paths_eq_val (f := F)).trans hval
 
 /-! ### Decompositions of assignments carrying at most one unit on every arrow -/
 
