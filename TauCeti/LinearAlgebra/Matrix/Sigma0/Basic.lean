@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Jacobson.Ideal
 
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # The monoid `Σ₀(I)` of `2 × 2` matrices with lower left entry in `I`
@@ -70,6 +71,14 @@ theorem lowerLeft_mem_of_mem_sigma0Submonoid (hγ : γ ∈ sigma0Submonoid I hI)
 theorem isUnit_lowerRight_of_mem_sigma0Submonoid (hγ : γ ∈ sigma0Submonoid I hI) :
     IsUnit (γ 1 1) :=
   hγ.2
+
+/-- The denominator `c x + d` of an element of `Σ₀(I)` is a unit at every `x ∈ O`. -/
+theorem isUnit_lowerLeft_mul_add_lowerRight_of_mem_sigma0Submonoid
+    (hγ : γ ∈ sigma0Submonoid I hI) (x : O) : IsUnit (γ 1 0 * x + γ 1 1) := by
+  rw [add_comm]
+  exact (Ring.isUnit_add_iff_of_mem_jacobson
+    (hI (I.mul_mem_right x (lowerLeft_mem_of_mem_sigma0Submonoid hγ)))).2
+    (isUnit_lowerRight_of_mem_sigma0Submonoid hγ)
 
 /-- The lower right entry `d` of an element of `Σ₀(I)`, as a unit of `O`. -/
 noncomputable def sigma0LowerRightUnit (γ : sigma0Submonoid I hI) : Oˣ :=
