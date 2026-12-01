@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.LabelEntropy
 public import TauCeti.InformationTheory.PartitionEntropy
+public import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.PartitionEntropy.Conditional
 import TauCeti.MeasureTheory.Measure.Restrict
 import Mathlib.MeasureTheory.Measure.Real
@@ -41,8 +42,8 @@ conditioning label has conditional entropy at most `log N`.
 * `TauCeti.conditionalPartitionEntropy_le_ofReal_log_card`: under a probability (or zero)
   measure, if a measurable label `a` takes at most `N` values on every fibre of a measurable
   countable label `b`, then `H(a | b) ≤ log N`; the alphabet of `a` may be infinite.
-* `TauCeti.countablePartitionEntropy_inv_card_smul_count_id`: the uniform law
-  `(card ι)⁻¹ • count` on a finite alphabet `ι` has identity-label entropy `log (card ι)`.
+* `TauCeti.countablePartitionEntropy_uniformOn_univ_id`: the uniform law `uniformOn univ` on a
+  finite alphabet `ι` has identity-label entropy `log (card ι)`.
 -/
 
 public section
@@ -157,15 +158,15 @@ theorem conditionalPartitionEntropy_le_ofReal_log_card {A B : Type*}
       rw [ENNReal.tsum_mul_right, tsum_measure_preimage_singleton_eq_measure_univ hb]
       obtain rfl | _ := eq_zero_or_isProbabilityMeasure (μ := μ) <;> simp
 
-/-- The uniform law `(card ι)⁻¹ • count` on a finite alphabet `ι` has identity-label entropy
+/-- The uniform law `uniformOn univ` on a finite alphabet `ι` has identity-label entropy
 `log (card ι)`. -/
-theorem countablePartitionEntropy_inv_card_smul_count_id [MeasurableSpace ι]
+theorem countablePartitionEntropy_uniformOn_univ_id [MeasurableSpace ι]
     [MeasurableSingletonClass ι] :
-    countablePartitionEntropy ((Fintype.card ι : ℝ≥0∞)⁻¹ • Measure.count : Measure ι) id =
+    countablePartitionEntropy (ProbabilityTheory.uniformOn (Set.univ : Set ι)) id =
       ENNReal.ofReal (log (Fintype.card ι)) := by
-  have h (i : ι) : ((Fintype.card ι : ℝ≥0∞)⁻¹ • Measure.count : Measure ι).real {i} =
+  have h (i : ι) : (ProbabilityTheory.uniformOn (Set.univ : Set ι)).real {i} =
       (Fintype.card ι : ℝ)⁻¹ := by
-    simp [Measure.real]
+    simp [Measure.real, ProbabilityTheory.uniformOn_univ, ENNReal.toReal_inv]
   rw [countablePartitionEntropy_def, tsum_fintype]
   simp only [Set.preimage_id, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), negMulLog, log_inv]
