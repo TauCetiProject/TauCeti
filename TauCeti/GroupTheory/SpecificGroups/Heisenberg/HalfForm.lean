@@ -125,6 +125,8 @@ theorem heisenberg_inv (hω : ω.IsAlt) (p : ω.Heisenberg) :
 theorem heisenberg_commutatorElement_eq_inl (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0)
     (p q : ω.Heisenberg) :
     ⁅p, q⁆ = FactorSet.inl ω.heisenbergFactorSet (ofAdd (ω p.right.toAdd q.right.toAdd)) := by
+  -- `halfForm_commutatorElement_eq_inl` is stated for `⅟2 • ω`, while `H(V)` uses `2⁻¹ • ω`.
+  -- The types of `p` and `q` mention `2⁻¹`, so revert them before rewriting it to `⅟2`.
   let := invertibleOfNonzero h2
   revert p q
   unfold Heisenberg heisenbergFactorSet
@@ -138,6 +140,7 @@ when `ω` is nondegenerate. -/
 theorem heisenberg_center_eq_range_iff (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0) :
     Subgroup.center ω.Heisenberg = (FactorSet.inl ω.heisenbergFactorSet).range ↔
       ω.SeparatingLeft := by
+  -- As above, rewrite the `2⁻¹ • ω` of `H(V)` to the `⅟2 • ω` of `halfForm_center_eq_range_iff`.
   let := invertibleOfNonzero h2
   unfold Heisenberg heisenbergFactorSet
   rw [← invOf_eq_inv]
