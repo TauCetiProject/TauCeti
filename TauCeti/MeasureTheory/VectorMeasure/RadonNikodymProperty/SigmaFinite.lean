@@ -14,9 +14,11 @@ import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 /-!
 # The Radon–Nikodým property with respect to arbitrary measures
 
-The Radon–Nikodým property of a real normed space `X` with respect to a measure `μ`
-(`TauCeti.HasRNPWith X μ`) depends only on the intrinsic property of `X` when `μ` is σ-finite. For
-an arbitrary measure it also depends on `μ` itself. This file separates the two contributions.
+A real normed space `X` has the intrinsic Radon–Nikodým property exactly when it has the
+property `TauCeti.HasRNPWith X μ` with respect to every σ-finite measure `μ` (Hytönen, van Neerven,
+Veraar and Weis, Theorem 1.3.26). For a measure `μ` that is not σ-finite, the relative property
+also requires a condition on `μ` alone, the carrying condition below, and this file isolates that
+condition.
 
 The densities of vector measures are integrable, and an integrable function vanishes almost
 everywhere off a measurable set on which `μ` is σ-finite. So if `X` is nonzero and has the
@@ -24,10 +26,11 @@ property with respect to `μ`, every finite measure `ν ≪ μ` is *carried by a
 there is a measurable set `s` with `μ.restrict s` σ-finite and `ν sᶜ = 0`
 (`TauCeti.HasRNPWith.exists_sigmaFinite_restrict`); apply the property to the vector measure
 `A ↦ ν(A) • x` for some `x ≠ 0`. Conversely, a vector measure whose variation is carried by such
-a set `s` has a density as soon as it has one with respect to `μ.restrict s`. Hence, for nonzero
-`X`, the property with respect to `μ` is the conjunction of the scalar property, which is exactly
-the carrying condition (`TauCeti.hasRNPWith_rclike_iff`), and the property with respect to every
-σ-finite restriction of `μ` (`TauCeti.hasRNPWith_iff_real_and_forall_sigmaFinite_restrict`).
+a set `s` has a density as soon as it has one with respect to `μ.restrict s`
+(`TauCeti.HasRNPWith.exists_density_of_restrict`). Hence, for nonzero `X`, the property with
+respect to `μ` is the conjunction of the scalar property, which is exactly the carrying condition
+(`TauCeti.hasRNPWith_rclike_iff`), and the property with respect to every σ-finite restriction of
+`μ` (`TauCeti.hasRNPWith_iff_real_and_forall_sigmaFinite_restrict`).
 
 For an s-finite measure the carrying condition applied to the equivalent finite measure
 `μ.toFinite` forces σ-finiteness: a nonzero space has the Radon–Nikodým property with respect to
@@ -71,20 +74,6 @@ namespace TauCeti
 variable {S : Type*} [MeasurableSpace S] {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {μ : Measure S}
 
-/-- A vector measure of finite variation whose variation is absolutely continuous with respect to
-the restriction of `μ` to a measurable set `s` has a `μ`-integrable density as soon as `X` has the
-Radon–Nikodým property with respect to `μ.restrict s`. -/
-theorem HasRNPWith.exists_density_of_restrict {s : Set S} (hs : MeasurableSet s)
-    (h : HasRNPWith X (μ.restrict s)) (m : VectorMeasure S X) [IsFiniteMeasure m.variation]
-    (hac : m.variation ≪ μ.restrict s) :
-    ∃ f : S → X, Integrable f μ ∧ m = μ.withDensityᵥ f := by
-  obtain ⟨f, hf, rfl⟩ := h.exists_density m hac
-  have hfs : Integrable (s.indicator f) μ := (integrable_indicator_iff hs).2 hf
-  refine ⟨s.indicator f, hfs, ?_⟩
-  ext A hA
-  rw [withDensityᵥ_apply hf hA, withDensityᵥ_apply hfs hA, setIntegral_indicator hs,
-    Measure.restrict_restrict hA]
-
 /-- If a nonzero real normed space has the Radon–Nikodým property with respect to `μ`, then every
 finite measure `ν ≪ μ` is carried by a measurable set on which `μ` is σ-finite. -/
 theorem HasRNPWith.exists_sigmaFinite_restrict [Nontrivial X] (h : HasRNPWith X μ)
@@ -110,9 +99,7 @@ theorem HasRNPWith.exists_sigmaFinite_restrict [Nontrivial X] (h : HasRNPWith X 
   have h0 : m hfin.sigmaFiniteSetᶜ = 0 := by
     rw [hmf, withDensityᵥ_apply hf hc, integral_congr_ae hfin.ae_eq_zero_compl]
     exact integral_zero _ _
-  rw [VectorMeasure.mapRangeL_apply, Measure.toSignedMeasure_apply_measurable hc,
-    ContinuousLinearMap.toSpanSingleton_apply, smul_eq_zero, measureReal_eq_zero_iff] at h0
-  exact h0.resolve_right hx
+  simpa [m, Measure.toSignedMeasure_apply_measurable hc, hx, measureReal_eq_zero_iff] using h0
 
 /-- If every finite measure `ν ≪ μ` is carried by a measurable set on which `μ` is σ-finite, then
 the Radon–Nikodým property with respect to every σ-finite restriction of `μ` gives the property
@@ -159,9 +146,7 @@ theorem not_hasRNPWith_top_smul_dirac [Nontrivial X] (a : S) :
   set ρ := (∞ : ℝ≥0∞) • Measure.dirac a
   -- The spanning set containing `a` would have finite measure, but its measure is `∞`.
   have hn := measure_spanningSets_lt_top ρ (spanningSetsIndex ρ a)
-  rw [smul_apply, Measure.dirac_apply' a (measurableSet_spanningSets ρ _),
-    indicator_of_mem (mem_spanningSetsIndex ρ a), Pi.one_apply, smul_eq_mul, mul_one] at hn
-  exact lt_irrefl _ hn
+  simp [ρ, Measure.dirac_apply' a (measurableSet_spanningSets ρ _), mem_spanningSetsIndex ρ a] at hn
 
 section RCLike
 
