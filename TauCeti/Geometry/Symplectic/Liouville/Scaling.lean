@@ -30,7 +30,10 @@ Without completeness the same identities hold wherever the maximal flow `φ` of 
 `(φₜ^* σ)ₓ = e^t σₓ` and `(φₜ^* α)ₓ = e^t αₓ` whenever `φₜ(x)` is defined
 (`TauCeti.IsLiouvilleVectorField.mpullback_flowOf_apply_eq_exp_smul`,
 `TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_interior_eq`). These describe the Liouville flow
-near a hypersurface of contact type when the Liouville field is not complete.
+near a hypersurface of contact type when the Liouville field is not complete. Near such a
+hypersurface the field is often a Liouville field only on a neighbourhood of it; the first identity
+still holds at `x` as soon as `L_Z σ = σ` along the trajectory from `x` to `φₜ x`
+(`TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc`).
 
 The local identities integrate infinitesimal ones along the flow
 (`TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul`): `L_Z σ = σ` by definition, and
@@ -44,6 +47,8 @@ for a complete field are the case where the maximal flow is defined everywhere.
 * `TauCeti.IsLiouvilleVectorField.mpullback_flowOf_apply_eq_exp_smul`,
   `TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_interior_eq`: the same along the maximal flow,
   wherever it is defined.
+* `TauCeti.mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc`: `(φₜ^* σ)ₓ = e^t σₓ` for a
+  field that is a Liouville field only along the trajectory from `x` to `φₜ x`.
 
 ## References
 
@@ -72,6 +77,20 @@ section MaximalFlow
 
 variable (hZ : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, Z y⟩ : TangentBundle I M)))
 include hZ
+
+/-- **A field that is Liouville along a trajectory rescales the two-form there.** Let the maximal
+flow `φ` of a `C¹` vector field `Z` through `x` be defined at time `t`, and let the two-form `σ` be
+differentiable with `L_Z σ = σ` at each point `φₛ x` for times `s` between `0` and `t`. Then
+`(φₜ^* σ)ₓ = e^t σₓ`. Away from this trajectory `Z` need not be a Liouville field, as near a
+hypersurface of contact type. -/
+theorem mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc {σ : RoughForm I M ℝ 2} {t : ℝ}
+    {x : M} (hx : (t, x) ∈ flowDomain Z)
+    (hσ : ∀ s ∈ Set.uIcc 0 t, MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] ℝ))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] ℝ) y (σ y)) (flowOf Z s x))
+    (hZσ : ∀ s ∈ Set.uIcc 0 t, mlieDerivForm Z σ (flowOf Z s x) = σ (flowOf Z s x)) :
+    mpullback I I (flowOf Z t) σ x = Real.exp t • σ x := by
+  simpa using mpullback_flowOf_apply_eq_exp_integral_smul_of_forall_mem_uIcc hZ hx
+    (g := fun _ ↦ 1) continuousOn_const hσ fun s hs ↦ by rw [one_smul, hZσ s hs]
 
 /-- **The local Liouville flow rescales the two-form.** Wherever the maximal flow `φ` of a `C¹`
 Liouville vector field `Z` of a differentiable two-form `σ`, `L_Z σ = σ`, is defined at `(t, x)`,

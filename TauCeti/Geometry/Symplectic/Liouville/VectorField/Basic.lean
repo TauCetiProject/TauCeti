@@ -42,6 +42,8 @@ form `-dλ`, the radial field `p ∂_p` is the Liouville field of the primitive 
   Liouville vector field exactly when `d (ι_Z ω) = ω`.
 * `TauCeti.isLiouvilleVectorField_mextDeriv_of_interior_eq`: `ι_Z dλ = λ` implies
   `L_Z dλ = dλ`.
+* `TauCeti.mlieDerivForm_apply_eq_self_of_eventually_interior_eq`: if `ω` is closed and
+  `ι_Z ω` is a primitive of `ω` near a point, then `L_Z ω = ω` at that point.
 * `TauCeti.mlieDerivForm_eq_self_of_interior_eq`: `ι_Z dλ = λ` implies `L_Z λ = λ`.
 * `TauCeti.isLiouvilleVectorField_extDeriv_iff`: the characterization on a normed space.
 * `TauCeti.isLiouvilleVectorField_cotangentLiouvilleField`: the radial field of the linear
@@ -112,6 +114,20 @@ theorem isLiouvilleVectorField_mextDeriv_of_interior_eq [IsManifold I 2 M]
     (h : (mextDeriv α).interior Z = α) :
     IsLiouvilleVectorField (mextDeriv α) Z := by
   rw [isLiouvilleVectorField_mextDeriv_iff hα hZ, h]
+
+/-- **A Liouville field at a point, from a primitive near it.** Let `ω` be a two-form with
+`dω = 0` at `x`, and `α` a one-form with `dα = ω` at `x`. If `ι_Z ω = α` near `x`, then
+`L_Z ω = ω` at `x`, by Cartan's formula `L_Z ω = ι_Z dω + d (ι_Z ω)`. Nothing is assumed away from
+a neighbourhood of `x`, as for the Liouville field of a hypersurface of contact type. -/
+theorem mlieDerivForm_apply_eq_self_of_eventually_interior_eq [IsManifold I 1 M]
+    {ω : RoughForm I M ℝ 2} {α : RoughForm I M ℝ 1} {Z : (x : M) → TangentSpace I x} {x : M}
+    (hω : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] ℝ))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] ℝ) y (ω y)) x)
+    (hZ : MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x)
+    (hdω : mextDeriv ω x = 0) (hdα : mextDeriv α x = ω x)
+    (h : ∀ᶠ y in nhds x, ω.interior Z y = α y) :
+    mlieDerivForm Z ω x = ω x := by
+  rw [mlieDerivForm_eq_mextDeriv_interior_apply hω hZ hdω, mextDeriv_congr_of_eventuallyEq h, hdα]
 
 /-- **A primitive has Lie derivative equal to itself along its Liouville field.** If the
 differentiable vector field `Z` satisfies `ι_Z dλ = λ` for a differentiable one-form `λ`, then
