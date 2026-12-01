@@ -35,7 +35,14 @@ length `1 - cos² R = sin² R`, so length `sin R`, on the level
 * for `n ≥ 1`, `∂C_R` is strictly convex iff `R < π/2`
   (`TauCeti.isStrictlyConvexAt_sphericalCap_iff`), strictly concave iff `π/2 < R`
   (`TauCeti.isStrictlyConcaveAt_sphericalCap_iff`), and `II = 0` at `R = π/2`
-  (`TauCeti.boundarySecondFundamentalForm_sphericalCap_pi_div_two`).
+  (`TauCeti.boundarySecondFundamentalForm_sphericalCap_pi_div_two`), while `II = h` at `R = π/4`
+  (`TauCeti.boundarySecondFundamentalForm_sphericalCap_pi_div_four`).
+
+The centre must be a unit vector: for `e` on the sphere, `{⟪x, 2e⟫ ≥ cos (π/3)}` is the cap
+`{⟪x, e⟫ ≥ 1/4}` of radius `arccos (1/4)` about `e`
+(`TauCeti.setOf_inner_two_smul_ge_eq_sphericalCap`), with `II = h/√15`
+(`TauCeti.boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four`), not
+`cot (π/3) · h = h/√3` (`TauCeti.cot_arccos_one_div_four_ne_cot_pi_div_three`).
 
 ## References
 
@@ -276,5 +283,80 @@ theorem boundarySecondFundamentalForm_sphericalCap_pi_div_two
   have hcot : Real.cot R = 0 := by
     rw [hR, Real.cot_eq_cos_div_sin, Real.cos_pi_div_two, zero_div]
   rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot, zero_smul]
+
+/-- **Check: `R = π/4`.** The boundary of the cap of geodesic radius `π/4` has `II = h`, since
+`cot (π/4) = 1`. -/
+theorem boundarySecondFundamentalForm_sphericalCap_pi_div_four
+    (hR : R = Real.pi / 4)
+    (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+      (𝓡∂ (n + 1)).boundary {x : sphere (0 : E) 1 | sphereHeight (-p) x ≤ -Real.cos R}) :
+    letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+    haveI := isManifold_sphericalCap (n := n) p hR₀ hRπ
+    letI := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
+    haveI := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
+    boundarySecondFundamentalForm q = boundaryInducedForm q := by
+  let := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+  have := isManifold_sphericalCap (n := n) p hR₀ hRπ
+  let := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
+  have := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
+  have hcot : Real.cot R = 1 := by
+    rw [hR, Real.cot_eq_cos_div_sin, Real.cos_pi_div_four, Real.sin_pi_div_four,
+      div_self (by positivity)]
+  rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot, one_smul]
+
+/-! ### The centre must be a unit vector -/
+
+/-- The geodesic radius `arccos (1/4)` is positive. -/
+theorem arccos_one_div_four_pos : 0 < Real.arccos (1 / 4) :=
+  Real.arccos_pos.2 (by norm_num)
+
+/-- The geodesic radius `arccos (1/4)` is less than `π`. -/
+theorem arccos_one_div_four_lt_pi : Real.arccos (1 / 4) < Real.pi :=
+  Real.arccos_lt_pi.2 (by norm_num)
+
+/-- `cot (arccos (1/4)) = 1/√15`, since `sin (arccos (1/4)) = √15/4`. -/
+theorem cot_arccos_one_div_four : Real.cot (Real.arccos (1 / 4)) = (√15)⁻¹ := by
+  have hs : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
+    rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+      Real.sqrt_sq (by norm_num)]
+  rw [Real.cot_eq_cos_div_sin, Real.cos_arccos (by norm_num) (by norm_num), Real.sin_arccos, hs]
+  field_simp
+
+/-- `cot (arccos (1/4)) = 1/√15` differs from `cot (π/3) = 1/√3`. -/
+theorem cot_arccos_one_div_four_ne_cot_pi_div_three :
+    Real.cot (Real.arccos (1 / 4)) ≠ Real.cot (Real.pi / 3) := by
+  rw [cot_arccos_one_div_four, Real.cot_eq_cos_div_sin, Real.cos_pi_div_three,
+    Real.sin_pi_div_three, show (1 / 2 : ℝ) / (√3 / 2) = (√3)⁻¹ by field_simp, ne_eq, inv_inj,
+    Real.sqrt_inj (by norm_num) (by norm_num)]
+  norm_num
+
+/-- **Check: a non-unit centre.** For a point `e` of the unit sphere, the set
+`{⟪x, 2e⟫ ≥ 1/2} = {⟪x, e⟫ ≥ 1/4}` is the cap of geodesic radius `arccos (1/4)` about `e`, not the
+cap of radius `π/3` (`cos (π/3) = 1/2`) that the formula `{⟪x, p⟫ ≥ cos R}` gives for the
+non-unit `p = 2e`. -/
+theorem setOf_inner_two_smul_ge_eq_sphericalCap (e : sphere (0 : E) 1) :
+    {x : sphere (0 : E) 1 | Real.cos (Real.pi / 3) ≤ ⟪(x : E), (2 : ℝ) • (e : E)⟫} =
+      {x : sphere (0 : E) 1 | sphereHeight (-e) x ≤ -Real.cos (Real.arccos (1 / 4))} := by
+  ext x
+  simp only [mem_ofPred_eq, sphereHeight_apply, coe_neg_sphere, inner_neg_right,
+    real_inner_smul_right, Real.cos_pi_div_three,
+    Real.cos_arccos (by norm_num : (-1 : ℝ) ≤ 1 / 4) (by norm_num : (1 / 4 : ℝ) ≤ 1)]
+  constructor <;> intro h <;> linarith
+
+/-- **Check: a non-unit centre, curvature.** The cap `{⟪x, e⟫ ≥ 1/4}` of geodesic radius
+`arccos (1/4)` (between `0` and `π` by `TauCeti.arccos_one_div_four_pos` and
+`TauCeti.arccos_one_div_four_lt_pi`) has `II = h/√15`, not the value `cot (π/3) · h = h/√3` of
+the cap of radius `π/3` (`TauCeti.cot_arccos_one_div_four_ne_cot_pi_div_three`). -/
+theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
+    (hR : R = Real.arccos (1 / 4))
+    (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+      (𝓡∂ (n + 1)).boundary {x : sphere (0 : E) 1 | sphereHeight (-p) x ≤ -Real.cos R}) :
+    letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
+    haveI := isManifold_sphericalCap (n := n) p hR₀ hRπ
+    letI := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
+    haveI := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
+    boundarySecondFundamentalForm q = (√15)⁻¹ • boundaryInducedForm q := by
+  have hcot : Real.cot R = (√15)⁻¹ := by rw [hR, cot_arccos_one_div_four]
+  rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot]
 
 end TauCeti
