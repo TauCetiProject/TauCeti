@@ -24,7 +24,8 @@ are false for a monoid with an arbitrary topology. `ContinuousSMul A M` would do
 joint continuity, strictly more than these proofs use.
 
 Nothing here is Huber-specific, or even ring-specific: `A` needs only `[Monoid A]`, `[Zero A]`,
-and `[TopologicalSpace A]`. No compatibility between zero and multiplication is required.
+and `[TopologicalSpace A]`. No compatibility between zero and multiplication is required. The
+basic absorption step needs no multiplication on `A` at all, nor a sequence of units.
 The results act on a topological space `M` with `[Zero M]` and scalar multiplication by `A`.
 No additive structure on `M` is required, so `M` is not assumed to be a module.
 
@@ -53,10 +54,12 @@ pseudouniformiser, say — keeps it rather than trading it for an opaque choice.
 All three carry the continuity hypothesis described above; the covering needs it at every vector,
 the two pointwise results only at their own.
 
-* `TauCeti.exists_smul_mem_of_tendsto_zero`: along any zero sequence of units, some term carries a
-  given element of a space with `[SMul A M]` and `0 • x = 0` into a neighbourhood of zero.
-* `TauCeti.iUnion_inv_smul_eq_univ_of_tendsto_zero`: its dilates `uₙ⁻¹ • U` cover `M`, indexed
-  by `ℕ`. This needs `[MulAction A M]` and `0 • x = 0` for every vector.
+* `TauCeti.exists_smul_mem_of_tendsto_zero`: along any sequence in `A` tending to zero, units or
+  not, some term carries a given element of a space with `[SMul A M]` and `0 • x = 0` into a
+  neighbourhood of zero.
+* `TauCeti.iUnion_inv_smul_eq_univ_of_tendsto_zero`: for a zero sequence of units `u`, the
+  dilates `uₙ⁻¹ • U` cover `M`, indexed by `ℕ`. This needs `[MulAction A M]` and `0 • x = 0` for
+  every vector.
 * `TauCeti.HasZeroSequenceOfUnits.exists_unit_smul_mem`: the weaker unit-only form of absorption —
   it produces some `v : Aˣ`, with no sequence and no term index. Being an absorption result it too
   needs only `[SMul A M]` and `0 • x = 0` at the given vector.
@@ -82,6 +85,32 @@ open Filter Topology Pointwise
 
 namespace TauCeti
 
+section SMul
+
+variable {A M : Type*} [Zero A] [TopologicalSpace A] [Zero M] [TopologicalSpace M] [SMul A M]
+  {u : ℕ → A} (hu : Tendsto u atTop (𝓝 0))
+include hu
+
+/-- **Absorption.** Along any sequence in `A` tending to zero, every element of a space `M`
+carrying a scalar multiplication by `A` satisfying `0 • x = 0` is carried into every
+neighbourhood of zero by some term of the sequence.
+
+The terms need not be units, and `A` needs no multiplication: this is the step of the covering
+`iUnion_inv_smul_eq_univ_of_tendsto_zero` that does not invert anything. Stated for an arbitrary
+sequence rather than a chosen one, so a caller holding a concrete sequence — the powers of a
+pseudouniformiser, say — gets the conclusion for *that* sequence.
+
+The hypothesis `hc` requires continuity of `a ↦ a • x` at `0 : A`, with `x` fixed. This is
+weaker than the joint continuity required by `ContinuousSMul A M`. When `M = A`,
+`(continuous_mul_const x).continuousAt` supplies this hypothesis modulo `smul_eq_mul`. -/
+theorem exists_smul_mem_of_tendsto_zero (x : M) (h0 : (0 : A) • x = 0)
+    (hc : ContinuousAt (fun a : A ↦ a • x) 0)
+    {U : Set M} (hU : U ∈ 𝓝 (0 : M)) :
+    ∃ n : ℕ, u n • x ∈ U :=
+  ((hc.tendsto.comp hu).eventually_mem (h0 ▸ hU)).exists
+
+end SMul
+
 variable (A : Type*) [Monoid A] [Zero A] [TopologicalSpace A]
 
 /-- There is a sequence of units converging to zero. For a ring, this is Henkel's hypothesis.
@@ -104,31 +133,7 @@ theorem hasZeroSequenceOfUnits_iff :
 
 variable {A}
 
-section Absorption
-
-section SMul
-
-variable {M : Type*} [Zero M] [TopologicalSpace M] [SMul A M]
-  {u : ℕ → Aˣ} (hu : Tendsto (fun n ↦ ((u n : A))) atTop (𝓝 0))
-include hu
-
-/-- **Absorption.** Along a zero sequence of units in `A`, every element of a space `M` carrying a
-scalar multiplication by `A` satisfying `0 • x = 0` is carried into every neighbourhood of zero
-by some term of the sequence.
-
-Stated for an arbitrary such sequence rather than a chosen one, so a caller holding a concrete
-sequence — the powers of a pseudouniformiser, say — gets the conclusion for *that* sequence.
-
-The hypothesis `hc` requires continuity of `a ↦ a • x` at `0 : A`, with `x` fixed. This is
-weaker than the joint continuity required by `ContinuousSMul A M`. When `M = A`,
-`(continuous_mul_const x).continuousAt` supplies this hypothesis modulo `smul_eq_mul`. -/
-theorem exists_smul_mem_of_tendsto_zero (x : M) (h0 : (0 : A) • x = 0)
-    (hc : ContinuousAt (fun a : A ↦ a • x) 0)
-    {U : Set M} (hU : U ∈ 𝓝 (0 : M)) :
-    ∃ n : ℕ, ((u n : A)) • x ∈ U := by
-  exact ((hc.tendsto.comp hu).eventually_mem (h0 ▸ hU)).exists
-
-end SMul
+section Covering
 
 variable {M : Type*} [Zero M] [TopologicalSpace M] [MulAction A M]
   {u : ℕ → Aˣ} (hu : Tendsto (fun n ↦ ((u n : A))) atTop (𝓝 0))
@@ -146,7 +151,7 @@ theorem iUnion_inv_smul_eq_univ_of_tendsto_zero
   obtain ⟨n, hn⟩ := exists_smul_mem_of_tendsto_zero hu x (h0 x) (hc x) hU
   exact ⟨n, Set.mem_inv_smul_set_iff.mpr (by rwa [Units.smul_def])⟩
 
-end Absorption
+end Covering
 
 namespace HasZeroSequenceOfUnits
 

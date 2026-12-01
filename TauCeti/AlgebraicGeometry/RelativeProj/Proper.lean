@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Symm
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.AlgebraicGeometry.RelativeProj.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
 # Properness of the relative `Proj`
@@ -85,14 +86,7 @@ theorem relativeProjToBase_iff_forall_isAffineOpen (P : MorphismProperty Scheme.
       ∀ U : X.Opens, IsAffineOpen U → P (Proj.toSpecCoeff (A.gradedSectionsGrading U)) := by
   rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top X),
     Subtype.forall]
-  refine forall₂_congr fun U hU ↦ ?_
-  -- Over `U`, the chart `Proj (⨁ n, Γ(Aₙ, U))` and the preimage of `U` are both pullbacks of the
-  -- structure morphism along `U ⟶ X`, so the restriction is the chart's coefficient morphism up to
-  -- isomorphisms on both sides.
-  have h := A.isPullback_relativeProjCover ⟨U, hU⟩
-  have h' := isPullback_morphismRestrict A.relativeProjToBase U
-  rw [← P.cancel_left_of_respectsIso (h.isoIsPullback _ _ h').hom,
-    h.isoIsPullback_hom_fst _ _ h', P.cancel_right_of_respectsIso]
+  exact forall₂_congr fun _ hU ↦ A.relativeProjToBase_morphismRestrict_iff P hU
 
 /-- **The relative `Proj` is separated** over the base. -/
 instance isSeparated_relativeProjToBase : IsSeparated A.relativeProjToBase :=
@@ -105,12 +99,6 @@ quasi-compact over the base. -/
 theorem quasiCompact_relativeProjToBase (h : ∀ U : X.Opens, IsAffineOpen U →
       Algebra.FiniteType (A.gradedSectionsGrading U 0) (⨁ n, Γ(A.X n, U))) :
     QuasiCompact A.relativeProjToBase :=
-  -- Instance search cannot use Mathlib's instance `HasAffineProperty @QuasiCompact _`: its affine
-  -- property is stored at a dependent function type, not at `AffineTargetMorphismProperty`, so it
-  -- cannot be assigned to that out-parameter. The instance is therefore supplied explicitly.
-  have : IsZariskiLocalAtTarget @QuasiCompact.{u} :=
-    @HasAffineProperty.instIsZariskiLocalAtTarget _ _
-      instHasAffinePropertyQuasiCompactCompactSpaceCarrierCarrierCommRingCat
   (A.relativeProjToBase_iff_forall_isAffineOpen @QuasiCompact).mpr fun U hU ↦
     have := h U hU
     inferInstance

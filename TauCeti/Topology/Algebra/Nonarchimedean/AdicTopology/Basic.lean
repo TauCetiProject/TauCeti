@@ -28,7 +28,7 @@ nilpotence of the elements of `I` — so that a ring satisfying `IsAdic I` may b
 Closedness is the form these are wanted in: an infinite sum all of whose terms lie in `I ^ n`
 again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how a power
 series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
-`TauCeti.RingTheory.MvPowerSeries.Evaluation`.
+`TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
 
 ## Main results
 
@@ -219,6 +219,17 @@ theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R
     ∃ n : ℕ, I ^ (n + 1) ≤ J := by
   obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp (hJ.mem_nhds J.zero_mem)
   exact ⟨n, (Ideal.pow_le_pow_right n.le_succ).trans hn⟩
+
+/-- The product of an ideal of definition with an open ideal is an ideal of definition: it
+contains a power of the first, so it is open, and it lies in the first. -/
+theorem mul {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) : IsAdic (I * J) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  obtain ⟨n, hn⟩ := hI.exists_pow_succ_le hJ
+  refine hI.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨?_, 1, by simpa using Ideal.mul_le_left (I := I) (J := J)⟩
+  refine Submodule.isOpen_mono ?_ (hI.isOpen_pow (n + 2))
+  rw [pow_succ']
+  exact Ideal.mul_mono_right hn
 
 /-- A continuous ring homomorphism carries some positive power of an ideal of definition of its
 source into any open ideal of its target. -/

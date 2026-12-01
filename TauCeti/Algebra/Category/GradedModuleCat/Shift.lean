@@ -36,6 +36,13 @@ universe v uk uA
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A)
 
+/-- Transport along equality of internal shift amounts fixes the underlying module. -/
+@[simp]
+theorem hom_eqToHom_shiftObj (M : GradedModuleCat.{v} 𝒜) {a b : ℤ} (h : a = b) :
+    (eqToHom (congrArg M.shiftObj h)).hom = LinearMap.id := by
+  subst b
+  exact hom_id
+
 /-- The internal shift by zero is naturally isomorphic to the identity functor. -/
 def shiftFunctorZeroIso : shiftFunctor (𝒜 := 𝒜) 0 ≅ 𝟭 (GradedModuleCat.{v} 𝒜) :=
   NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by simp)

@@ -26,7 +26,8 @@ local orientations (`TauCeti.LocalOrientation.equivOfIso`), and isomorphisms of 
 compatibly with reversal, identities and composites. In the dimension of a manifold, every point
 has exactly two local orientations, which are reversals of each other
 (`TauCeti.LocalOrientation.nat_card_eq_two`, `TauCeti.LocalOrientation.eq_or_eq_neg_of_finrank_eq`,
-`TauCeti.LocalOrientation.neg_ne`).
+`TauCeti.LocalOrientation.neg_ne`), and each of them identifies `ℤ` with the local homology group
+(`TauCeti.LocalOrientation.linearEquiv`).
 
 The local orientation is the generator of `Hₙ(M, M ∖ {x}; ℤ)` described in Hatcher's
 *Algebraic Topology*, Section 3.3.
@@ -474,6 +475,32 @@ theorem neg_ne (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) : -
   exact fun h ↦ IsLocalOrientation.neg_ne
     (singularHomologyComplSingletonFinrankIso _ (chartAt E x) (mem_chart_source E x))
     z.property (congrArg Subtype.val h)
+
+/-- **The local homology in the dimension is infinite cyclic.** In the dimension `d` of the
+manifold, a local orientation `z` at `x` identifies `ℤ` with the local homology
+`H_d(M, M ∖ {x}; ℤ)`, by `c ↦ c • z`. -/
+def linearEquiv (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    ℤ ≃ₗ[ℤ] localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d :=
+  z.property.linearEquiv
+    (hd ▸ singularHomologyComplSingletonFinrankIso _ (chartAt E x) (mem_chart_source E x))
+
+@[simp]
+theorem linearEquiv_apply (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) (c : ℤ) :
+    linearEquiv hd z c = c • z.val :=
+  z.property.linearEquiv_apply _ c
+
+/-- The identification of `ℤ` with the local homology given by a local orientation `z` sends `1`
+to `z`. -/
+theorem linearEquiv_apply_one (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    linearEquiv hd z 1 = z.val :=
+  z.property.linearEquiv_apply_one _
+
+/-- The identification of `ℤ` with the local homology given by a local orientation `z` sends `z`
+back to `1`. -/
+@[simp]
+theorem linearEquiv_symm_apply_self (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    (linearEquiv hd z).symm z.val = 1 :=
+  z.property.linearEquiv_symm_self _
 
 end LocalOrientation
 

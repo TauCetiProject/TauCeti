@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.Combinatorics.PermutationTriple.GeometryType
+public import TauCeti.GroupTheory.Subgroup.IsSubnormal
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.NumberTheory.Modular.CosetTriple
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
-public import Mathlib.NumberTheory.Chebyshev
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.NumberTheory.LcmUpto
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Obstructions
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Principal
 
 /-!
 # The general level of a subgroup of the modular group
@@ -33,9 +37,13 @@ has general level `N`, although for `N ≥ 3` it does not contain `-1`.
 The general level is the modulus of Wohlfahrt's theorem for the full preimage: `±Γ'` is a
 congruence subgroup exactly when it contains `Γ(N)` for `N` the general level. This yields the
 **order obstruction** to congruence: if `±Γ'` is a congruence subgroup and `N` is the general
-level of `Γ'`, then the image of `Γ(N)` in `PSL(2, ℤ)` lies in the normal core of `Γ'`, so both
-the index `n` of `Γ'` and the order of its monodromy group divide the index of that image. A
-subgroup whose index does not divide that number is therefore not a congruence subgroup.
+level of `Γ'`, then `GammaProjective N` lies in the normal core of `Γ'`, so both the index `n` of
+`Γ'` and the order of its monodromy group divide the index of `GammaProjective N`. A subgroup
+whose index does not divide that number is therefore not a congruence subgroup. It also yields the
+**composition-factor obstruction**: when `±Γ'` (`Γ'.liftSL`) is a congruence subgroup, every
+nonabelian simple composition factor of the monodromy group of `Γ'` is isomorphic to
+`PSL(2, ZMod ℓ)` for some prime `ℓ ≥ 5` dividing `N`, ruling out `alternatingGroup α` and
+`Equiv.Perm α` monodromy for `Nat.card α ≥ 6`.
 
 ## Main declarations
 
@@ -51,13 +59,20 @@ subgroup whose index does not divide that number is therefore not a congruence s
   independence of the numbering and conjugation invariance.
 * `TauCeti.ModularGroup.strictLevel_eq_generalLevel_or_eq_two_mul`: the strict level of
   `Γ ≤ SL(2, ℤ)` is the general level of its image or twice it.
-* `TauCeti.ModularGroup.generalLevel_map_Gamma`: the image of `Γ(N)` has general level `N`.
-* `TauCeti.ModularGroup.isCongruenceSubgroup_liftSL_iff`: Wohlfahrt's theorem for `±Γ'`.
-* `TauCeti.ModularGroup.map_Gamma_generalLevel_le_normalCore`: for congruence `±Γ'`, the image of
-  `Γ(N)` lies in the normal core of `Γ'`.
-* `TauCeti.ModularGroup.dvd_index_map_Gamma_generalLevel`,
-  `TauCeti.ModularGroup.natCard_monodromyGroup_dvd_index_map_Gamma_generalLevel`,
+* `TauCeti.ModularGroup.generalLevel_GammaProjective`: `GammaProjective N` has general level `N`.
+* `TauCeti.ModularGroup.isCongruenceSubgroup_liftSL_iff`,
+  `TauCeti.ModularGroup.isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd`: Wohlfahrt's theorem for
+  `±Γ'`, at the general level and at any nonzero multiple of it.
+* `TauCeti.ModularGroup.GammaProjective_generalLevel_le_normalCore`: for congruence `±Γ'`,
+  `GammaProjective N` lies in the normal core of `Γ'`.
+* `TauCeti.ModularGroup.dvd_GammaProjective_generalLevel_index`,
+  `TauCeti.ModularGroup.natCard_monodromyGroup_dvd_GammaProjective_generalLevel_index`,
   `TauCeti.ModularGroup.not_isCongruenceSubgroup_liftSL_of_not_dvd`: the order obstruction.
+* `TauCeti.ModularGroup.compositionFactor_of_isCongruenceSubgroup`, and the `alternatingGroup` /
+  `Equiv.Perm` monodromy noncongruence corollaries
+  `not_isCongruenceSubgroup_liftSL_of_hasSubnormalSection_monodromyGroup_alternatingGroup`,
+  `not_isCongruenceSubgroup_liftSL_of_monodromyGroup_mulEquiv_alternatingGroup`,
+  `not_isCongruenceSubgroup_liftSL_of_monodromyGroup_mulEquiv_perm`.
 
 ## References
 
@@ -225,18 +240,6 @@ theorem strictLevel_eq_generalLevel_of_neg_one_mem (h : (-1 : SL(2, ℤ)) ∈ Γ
     Γ.strictLevel = generalLevel _ e := by
   rw [generalLevel_eq_strictLevel_liftSL, liftSL_map_of_neg_one_mem h]
 
-/-- The image of `Γ(N)` in `PSL(2, ℤ)` has general level `N`. For `N ≥ 3` the group
-`Γ(N)` does not contain `-1`, but neither `Tᵐ` nor `-Tᵐ` lies in `Γ(N)` unless `N ∣ m`. -/
-@[simp]
-theorem generalLevel_map_Gamma {N : ℕ}
-    (e : PSL(2, ℤ) ⧸ (Gamma N).map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ))) ≃ Fin n) :
-    generalLevel _ e = N := by
-  rw [generalLevel_map_eq_strictLevel_withCenter]
-  refine Nat.dvd_antisymm ?_ ?_
-  · simpa only [strictLevel_Gamma] using (Gamma N).strictLevel_withCenter_dvd
-  · simpa only [strictLevel_Gamma0] using
-      Subgroup.strictLevel_dvd_of_le (withCenter_le_Gamma0 (Gamma_le_Gamma0 N))
-
 end Comparison
 
 /-- The full modular group has general level `1`. -/
@@ -253,6 +256,19 @@ theorem generalLevel_Gamma0Projective (N : ℕ)
   rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.liftSL_Gamma0Projective,
     strictLevel_Gamma0]
 
+/-- `GammaProjective N`, the image of `Γ(N)` in `PSL(2, ℤ)`, has general level `N`. For `N ≥ 3`
+the group `Γ(N)` does not contain `-1`, but neither `Tᵐ` nor `-Tᵐ` lies in `Γ(N)` unless
+`N ∣ m`. -/
+@[simp]
+theorem generalLevel_GammaProjective (N : ℕ)
+    (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
+    generalLevel _ e = N := by
+  rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.liftSL_GammaProjective]
+  refine Nat.dvd_antisymm ?_ ?_
+  · simpa only [strictLevel_Gamma] using (Gamma N).strictLevel_withCenter_dvd
+  · simpa only [strictLevel_Gamma0] using
+      Subgroup.strictLevel_dvd_of_le (withCenter_le_Gamma0 (Gamma_le_Gamma0 N))
+
 /-! ### Wohlfahrt's theorem and the order obstruction -/
 
 /-- **Wohlfahrt's theorem for the full preimage**: `±Γ'` is a congruence subgroup exactly when it
@@ -265,44 +281,99 @@ theorem isCongruenceSubgroup_liftSL_iff :
   rw [generalLevel_eq_strictLevel_liftSL]
   exact isCongruenceSubgroup_iff_Gamma_strictLevel_le _
 
-/-- If `±Γ'` is a congruence subgroup, the image of `Γ(N)` in `PSL(2, ℤ)`, for `N` the general
-level, lies in the normal core of `Γ'`. -/
-theorem map_Gamma_generalLevel_le_normalCore
+variable {Γ' e} in
+/-- **Wohlfahrt's theorem for the full preimage, at a multiple of the level**: for `M ≠ 0` a
+multiple of the general level of `Γ'`, `±Γ'` is a congruence subgroup exactly when it contains
+`Γ(M)`. -/
+theorem isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd {M : ℕ} [NeZero M]
+    (hM : generalLevel Γ' e ∣ M) : IsCongruenceSubgroup Γ'.liftSL ↔ Gamma M ≤ Γ'.liftSL :=
+  isCongruenceSubgroup_iff_Gamma_le_of_dvd (generalLevel_eq_strictLevel_liftSL Γ' e ▸ hM)
+
+/-- If `±Γ'` is a congruence subgroup, `GammaProjective (generalLevel Γ' e)` lies in the normal
+core of `Γ'`. -/
+theorem GammaProjective_generalLevel_le_normalCore
     (h : IsCongruenceSubgroup Γ'.liftSL) :
-    (Gamma (generalLevel Γ' e)).map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ))) ≤
-      Γ'.normalCore := by
-  have : ((Gamma (generalLevel Γ' e)).map
-      (QuotientGroup.mk' (Subgroup.center SL(2, ℤ)))).Normal :=
-    (Gamma_normal _).map _ (QuotientGroup.mk'_surjective _)
-  rw [Subgroup.normal_le_normalCore]
-  exact (Subgroup.map_mono ((isCongruenceSubgroup_liftSL_iff Γ' e).mp h)).trans_eq
-    (Subgroup.map_liftSL Γ')
+    CongruenceSubgroup.GammaProjective (generalLevel Γ' e) ≤ Γ'.normalCore :=
+  Subgroup.normal_le_normalCore.mpr
+    (CongruenceSubgroup.GammaProjective_le_iff.mpr ((isCongruenceSubgroup_liftSL_iff Γ' e).mp h))
 
 /-- **The order obstruction**: if `±Γ'` is a congruence subgroup, the index `n` of `Γ'` divides
-the index in `PSL(2, ℤ)` of the image of `Γ(N)`, for `N` the general level of `Γ'`. -/
-theorem dvd_index_map_Gamma_generalLevel (h : IsCongruenceSubgroup Γ'.liftSL) :
-    n ∣ ((Gamma (generalLevel Γ' e)).map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ)))).index := by
-  have := Subgroup.index_dvd_of_le
-    ((map_Gamma_generalLevel_le_normalCore Γ' e h).trans Γ'.normalCore_le)
-  rwa [Subgroup.index_eq_card, Nat.card_eq_of_equiv_fin e] at this
+the index in `PSL(2, ℤ)` of `GammaProjective N`, for `N` the general level of `Γ'`. -/
+theorem dvd_GammaProjective_generalLevel_index (h : IsCongruenceSubgroup Γ'.liftSL) :
+    n ∣ (CongruenceSubgroup.GammaProjective (generalLevel Γ' e)).index := by
+  have hdvd := Subgroup.index_dvd_of_le
+    (CongruenceSubgroup.GammaProjective_le_iff.mpr ((isCongruenceSubgroup_liftSL_iff Γ' e).mp h))
+  rwa [Subgroup.index_eq_card, Nat.card_eq_of_equiv_fin e] at hdvd
 
 /-- **The order obstruction, group-theoretic form**: if `±Γ'` is a congruence subgroup, the order
-of the monodromy group of `Γ'` divides the index in `PSL(2, ℤ)` of the image of `Γ(N)`, for `N` the
-general level of `Γ'`. -/
-theorem natCard_monodromyGroup_dvd_index_map_Gamma_generalLevel
+of the monodromy group of `Γ'` divides the index in `PSL(2, ℤ)` of `GammaProjective N`, for `N`
+the general level of `Γ'`. -/
+theorem natCard_monodromyGroup_dvd_GammaProjective_generalLevel_index
     (h : IsCongruenceSubgroup Γ'.liftSL) :
     Nat.card (modularTriple Γ' e).monodromyGroup ∣
-      ((Gamma (generalLevel Γ' e)).map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ)))).index := by
-  rw [natCard_monodromyGroup_modularTriple]
-  exact Subgroup.index_dvd_of_le (map_Gamma_generalLevel_le_normalCore Γ' e h)
+      (CongruenceSubgroup.GammaProjective (generalLevel Γ' e)).index := by
+  rw [natCard_monodromyGroup_modularTriple, Subgroup.index_eq_card,
+    CongruenceSubgroup.GammaProjective_index_eq_card]
+  exact CongruenceSubgroup.card_quotient_normalCore_dvd_of_Gamma_le_liftSL
+    ((isCongruenceSubgroup_liftSL_iff Γ' e).mp h)
 
 /-- **Noncongruence from the order obstruction**: if the index `n` of `Γ'` does not divide the
-index in `PSL(2, ℤ)` of the image of `Γ(N)`, for `N` the general level of `Γ'`, then `±Γ'` is not
+index in `PSL(2, ℤ)` of `GammaProjective N`, for `N` the general level of `Γ'`, then `±Γ'` is not
 a congruence subgroup. -/
 theorem not_isCongruenceSubgroup_liftSL_of_not_dvd
-    (h : ¬ n ∣ ((Gamma (generalLevel Γ' e)).map
-      (QuotientGroup.mk' (Subgroup.center SL(2, ℤ)))).index) :
+    (h : ¬ n ∣ (CongruenceSubgroup.GammaProjective (generalLevel Γ' e)).index) :
     ¬ IsCongruenceSubgroup Γ'.liftSL :=
-  mt (dvd_index_map_Gamma_generalLevel Γ' e) h
+  mt (dvd_GammaProjective_generalLevel_index Γ' e) h
+
+/-! ### Composition-factor obstructions for the monodromy group -/
+
+/-- **The composition-factor obstruction**: if `±Γ'` is a congruence subgroup, every nonabelian
+simple composition factor `H ⧸ K.subgroupOf H` of `(modularTriple Γ' e).monodromyGroup` (`H`
+subnormal, `K ≤ H` normal in `H`) is isomorphic to `PSL(2, ZMod ℓ)` for some prime `ℓ ≥ 5`
+dividing `generalLevel Γ' e`. -/
+theorem compositionFactor_of_isCongruenceSubgroup
+    (h : IsCongruenceSubgroup Γ'.liftSL)
+    {H K : Subgroup (modularTriple Γ' e).monodromyGroup}
+    (hH : H.IsSubnormal) (hKH : K ≤ H) [(K.subgroupOf H).Normal]
+    [IsSimpleGroup (H ⧸ K.subgroupOf H)]
+    (hnc : ¬ IsMulCommutative (H ⧸ K.subgroupOf H)) :
+    ∃ ℓ : ℕ, ℓ.Prime ∧ 5 ≤ ℓ ∧ ℓ ∣ generalLevel Γ' e ∧
+      Nonempty ((H ⧸ K.subgroupOf H) ≃* PSL(2, ZMod ℓ)) :=
+  TauCeti.CongruenceSubgroup.exists_prime_dvd_and_mulEquiv_of_Gamma_le_liftSL
+    (NeZero.ne (generalLevel Γ' e)) ((isCongruenceSubgroup_liftSL_iff Γ' e).mp h) hnc
+    ((TauCeti.HasSubnormalSection.mk_quotient hH hKH).congr_left
+      (monodromyGroupModularTripleMulEquivQuotientNormalCore Γ' e))
+
+/-- **Alternating-section noncongruence theorem for the monodromy group:** if
+`(modularTriple Γ' e).monodromyGroup` admits `alternatingGroup α` (`6 ≤ Nat.card α`) as a
+subnormal section, then `±Γ'` is not a congruence subgroup. -/
+theorem not_isCongruenceSubgroup_liftSL_of_hasSubnormalSection_monodromyGroup_alternatingGroup
+    {α : Type*} [Fintype α] [DecidableEq α] (hα : 6 ≤ Nat.card α)
+    (hsec : TauCeti.HasSubnormalSection (modularTriple Γ' e).monodromyGroup (alternatingGroup α)) :
+    ¬ IsCongruenceSubgroup Γ'.liftSL :=
+  TauCeti.CongruenceSubgroup.not_isCongruenceSubgroup_liftSL_of_hasSubnormalSection_alternatingGroup
+    hα (hsec.congr_left (monodromyGroupModularTripleMulEquivQuotientNormalCore Γ' e))
+
+/-- **Alternating monodromy noncongruence theorem (`A_n`, `n ≥ 6`):** if
+`(modularTriple Γ' e).monodromyGroup ≃* alternatingGroup α` with `6 ≤ Nat.card α`, then `±Γ'` is
+not a congruence subgroup. -/
+theorem not_isCongruenceSubgroup_liftSL_of_monodromyGroup_mulEquiv_alternatingGroup
+    {α : Type*} [Fintype α] [DecidableEq α] (hα : 6 ≤ Nat.card α)
+    (hiso : (modularTriple Γ' e).monodromyGroup ≃* alternatingGroup α) :
+    ¬ IsCongruenceSubgroup Γ'.liftSL :=
+  open TauCeti.CongruenceSubgroup in
+  not_isCongruenceSubgroup_liftSL_of_quotient_normalCore_mulEquiv_alternatingGroup hα
+    ((monodromyGroupModularTripleMulEquivQuotientNormalCore Γ' e).symm.trans hiso)
+
+/-- **Symmetric monodromy noncongruence theorem (`S_n`, `n ≥ 6`):** if
+`(modularTriple Γ' e).monodromyGroup ≃* Equiv.Perm α` with `6 ≤ Nat.card α`, then `±Γ'` is not a
+congruence subgroup. -/
+theorem not_isCongruenceSubgroup_liftSL_of_monodromyGroup_mulEquiv_perm
+    {α : Type*} [Finite α] (hα : 6 ≤ Nat.card α)
+    (hiso : (modularTriple Γ' e).monodromyGroup ≃* Equiv.Perm α) :
+    ¬ IsCongruenceSubgroup Γ'.liftSL :=
+  open TauCeti.CongruenceSubgroup in
+  not_isCongruenceSubgroup_liftSL_of_quotient_normalCore_mulEquiv_perm hα
+    ((monodromyGroupModularTripleMulEquivQuotientNormalCore Γ' e).symm.trans hiso)
 
 end TauCeti.ModularGroup

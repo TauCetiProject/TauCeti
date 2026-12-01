@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Counit
 public import Mathlib.Algebra.Ring.Pi
 public import TauCeti.RingTheory.WittVector.Big.StructurePolynomial
 
 public import Mathlib.Data.Fin.VecNotation
 
 import Mathlib.Algebra.Module.Torsion.Free
-import Mathlib.Algebra.MvPolynomial.Counit
 import Mathlib.Algebra.Ring.InjSurj
 import Mathlib.RingTheory.MvPolynomial.Basic
 
@@ -51,6 +51,7 @@ Witt ring.
   element of `S` is a unit of `R`.
 * `TauCeti.BigWittVector.ghostMap_map` and `TauCeti.BigWittVector.ghostMap_restrict`: ghost
   components commute with coefficient maps and with restriction.
+* `TauCeti.BigWittVector.map_restrict`: coefficient maps commute with restriction.
 
 ## Implementation notes
 
@@ -527,6 +528,13 @@ theorem ghostMap_map (f : R →+* R') (x : BigWittVector S R) (n : S) :
   rw [ghostMap_apply, ghostMap_apply, map_ghostPolynomial]
   exact ghostPolynomial_congr fun d _ ↦ coeff_map f x d
 
+/-- Big Witt vectors over the integral polynomial ring with equal ghost components remain equal
+after specializing the variables by the polynomial counit. -/
+theorem map_counit_eq_of_ghostMap_eq {x y : BigWittVector S (MvPolynomial R ℤ)}
+    (h : ghostMap x = ghostMap y) : map (counit R) x = map (counit R) y :=
+  congrArg (map (counit R))
+    (ghostMap_injective (fun _ _ hp ↦ .of_ne_zero (Nat.cast_ne_zero.2 hp.ne_zero)) h)
+
 /-! ### Restriction to a smaller truncation set -/
 
 /-- Forgetting the coordinates outside a smaller truncation set, before the ring structure is
@@ -604,6 +612,11 @@ theorem map_comp_restrict (h : T ≤ S) (f : R →+* R') :
   by_cases hn : n ∈ T
   · simp [hn]
   · simp [coeff_eq_zero_of_notMem _ n hn]
+
+/-- Coefficient maps commute with restriction to smaller truncation sets. -/
+theorem map_restrict (h : T ≤ S) (f : R →+* R') (x : BigWittVector S R) :
+    map f (restrict h x) = restrict h (map f x) :=
+  DFunLike.congr_fun (map_comp_restrict h f) x
 
 end BigWittVector
 

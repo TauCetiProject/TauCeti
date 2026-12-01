@@ -7,7 +7,15 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.Fredholm
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Strip
+public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Distribution.DuBoisReymond
+import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Analysis.Sobolev.Strip.ProductSection
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ChordEigenbasis
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -26,7 +34,18 @@ global `L²` bound from the energy estimate, via
 `TauCeti.StripSobolev.exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL`. Hence it is
 injective with closed range. This is the linearized operator
 of the constant Floer strip at a transverse intersection point of two Lagrangian submanifolds, in
-a unitary trivialization. Its surjectivity is not proved here.
+a unitary trivialization.
+
+For transverse Lagrangian `L₀` and `L₁` it is moreover onto, hence an isomorphism
+(`TauCeti.StripSobolev.isInvertible_cauchyRiemann`). Its range has no orthogonal complement
+(`TauCeti.StripSobolev.eq_zero_of_forall_inner_cauchyRiemann_eq_zero`), by separation of
+variables: `J d/dt` on paths `[0, 1] → V` with boundary values in `L₀` and `L₁` has an orthonormal
+eigenbasis of smooth eigenfunctions with nonzero eigenvalues `λ`
+(`TauCeti.Floer.exists_hilbertBasis_hasDerivAt_eq_neg_smul`); on the product section
+`φ(s) e(t)` the operator acts as `(φ' + λ φ) e`, so the pairing of an orthogonal section `η` with
+`e` on the segments `{s} × [0, 1]` solves `A' = λ A` weakly with bounded local integrals, and
+vanishes; and these pairings with a Hilbert basis determine `η`
+(`TauCeti.Analysis.Sobolev.Strip.ProductSection`).
 
 Adding a continuous zeroth-order term `A` that vanishes for `|s|` large, the operator
 `∂s + J ∂t + A` (with coefficient field `TauCeti.StripSobolev.cauchyRiemannAddJetCoeff J A`) is no
@@ -35,7 +54,10 @@ longer bounded below in general, but the same energy estimate gives the semi-Fre
 lives (`TauCeti.StripSobolev.exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff`). With
 Rellich's theorem on the strip, Peetre's argument gives finite-dimensional kernel
 (`TauCeti.StripSobolev.finiteDimensional_ker_jetOperator_cauchyRiemannAddJetCoeff`) and closed
-range (`TauCeti.StripSobolev.isClosed_range_jetOperator_cauchyRiemannAddJetCoeff`).
+range (`TauCeti.StripSobolev.isClosed_range_jetOperator_cauchyRiemannAddJetCoeff`). Joined to the
+isomorphism `∂s + J ∂t` by the path `∂s + J ∂t + τ A`, it is Fredholm of index `0` at transverse
+Lagrangian boundary conditions
+(`TauCeti.StripSobolev.isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff`).
 
 ## Main results
 
@@ -48,6 +70,12 @@ range (`TauCeti.StripSobolev.isClosed_range_jetOperator_cauchyRiemannAddJetCoeff
 * `TauCeti.StripSobolev.finiteDimensional_ker_jetOperator_cauchyRiemannAddJetCoeff` and
   `TauCeti.StripSobolev.isClosed_range_jetOperator_cauchyRiemannAddJetCoeff`: its realization on
   `W^{1,2}` has finite-dimensional kernel and closed range.
+* `TauCeti.StripSobolev.cauchyRiemann_surjective` and
+  `TauCeti.StripSobolev.isInvertible_cauchyRiemann`: with transverse Lagrangian boundary subspaces
+  the Cauchy--Riemann operator is onto, hence an isomorphism `W^{1,2} ≃ L²`.
+* `TauCeti.StripSobolev.isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff`:
+  `∂s + J ∂t + A` with `A` compactly supported in `s` and transverse Lagrangian boundary subspaces
+  is Fredholm of index `0`.
 
 ## References
 
@@ -55,10 +83,15 @@ range (`TauCeti.StripSobolev.isClosed_range_jetOperator_cauchyRiemannAddJetCoeff
   on the energy identity, linear Lagrangian boundary integration by parts and the semi-Fredholm
   estimate (energy estimate plus a compact error term).
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
-  Math. Ser. 7 (1999), Lecture 2, on the semi-Fredholm estimate for the perturbed strip operator.
+  Math. Ser. 7 (1999), Lecture 2, on the semi-Fredholm estimate for the perturbed strip operator,
+  and the invertibility of `∂s + A` at a nondegenerate end via the spectral decomposition of `A`.
+* J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
+  **27** (1995), 1–33 (the operators `J d/dt` with Lagrangian boundary conditions).
 -/
 
 public section
+
+universe u
 
 namespace TauCeti.StripSobolev
 
@@ -90,13 +123,13 @@ boundary values in `L₀` and `L₁` (`TauCeti.StripSobolev.H1`) to `L²(ℝ × 
 first-order operator `TauCeti.jetOperator` of the constant coefficient field
 `TauCeti.StripSobolev.cauchyRiemannJetCoeff J`, restricted to `H1`. -/
 noncomputable def cauchyRiemann : H1 L₀ L₁ →L[ℝ] Lp V 2 stripMeasure :=
-  (jetOperator stripMeasure fun _ ↦ cauchyRiemannJetCoeff J).comp (H1 L₀ L₁).subtypeL
+  (jetOperator 2 stripMeasure fun _ ↦ cauchyRiemannJetCoeff J).comp (H1 L₀ L₁).subtypeL
 
 /-- The Cauchy--Riemann operator is the first-order operator of its constant coefficient field on
 `L²` jets, restricted to `H1`. -/
 theorem cauchyRiemann_apply (x : H1 L₀ L₁) :
     cauchyRiemann J L₀ L₁ x =
-      jetOperator stripMeasure (fun _ ↦ cauchyRiemannJetCoeff J)
+      jetOperator 2 stripMeasure (fun _ ↦ cauchyRiemannJetCoeff J)
         (x : Lp (V × V × V) 2 stripMeasure) :=
   (rfl)
 
@@ -111,17 +144,17 @@ theorem coeFn_cauchyRiemann (x : H1 L₀ L₁) :
 
 /-- On the jet of a test section `ξ`, the Cauchy--Riemann operator is `∂s ξ + J ∂t ξ`. -/
 theorem cauchyRiemann_jetLp_ae_eq (ξ : testSection L₀ L₁) :
-    cauchyRiemann J L₀ L₁ ⟨jetLp (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩ =ᵐ[stripMeasure]
+    cauchyRiemann J L₀ L₁ ⟨jetLp 2 (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩ =ᵐ[stripMeasure]
       fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineReal +
         J (fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineImag) := by
   filter_upwards [coeFn_cauchyRiemann (J := J)
-    ⟨jetLp (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩, coeFn_jetLp ξ] with z h₁ h₂
+    ⟨jetLp 2 (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩, coeFn_jetLp 2 ξ] with z h₁ h₂
   rw [h₁, h₂, ← cauchyRiemannJetCoeff_apply, cauchyRiemannJetCoeff_jet]
 
 /-- The squared `L²` norm of the Cauchy--Riemann operator on the jet of a test section `ξ` is the
 integral of `‖∂s ξ + J ∂t ξ‖²` over the strip. -/
 theorem sq_norm_cauchyRiemann_jetLp (ξ : testSection L₀ L₁) :
-    ‖cauchyRiemann J L₀ L₁ ⟨jetLp (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩‖ ^ 2 =
+    ‖cauchyRiemann J L₀ L₁ ⟨jetLp 2 (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩‖ ^ 2 =
       ∫ z in univ ×ˢ Icc (0 : ℝ) 1, ‖fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineReal +
         J (fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineImag)‖ ^ 2 := by
   rw [← Lp.integral_norm_sq_eq_norm_sq]
@@ -193,12 +226,13 @@ independent of `ξ`. -/
 theorem exists_norm_jetLp_le_mul_norm_cauchyRiemann_jetLp (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁) (hL : Disjoint L₀ L₁) :
     ∃ C, ∀ ξ : testSection L₀ L₁,
-      ‖jetLp (testSection L₀ L₁) ξ‖ ≤
-        C * ‖cauchyRiemann J L₀ L₁ ⟨jetLp (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩‖ := by
+      ‖jetLp 2 (testSection L₀ L₁) ξ‖ ≤
+        C * ‖cauchyRiemann J L₀ L₁ ⟨jetLp 2 (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩‖ := by
   obtain ⟨C, hC, hest⟩ := exists_setIntegral_energy_le_mul_setIntegral_cauchyRiemann hg hL₀ hL₁ hL
   refine ⟨√C, fun ξ ↦ ?_⟩
-  have hsq : ‖jetLp (testSection L₀ L₁) ξ‖ ^ 2 ≤
-      (√C * ‖cauchyRiemann J L₀ L₁ ⟨jetLp (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩‖) ^ 2 := by
+  have hsq : ‖jetLp 2 (testSection L₀ L₁) ξ‖ ^ 2 ≤
+      (√C * ‖cauchyRiemann J L₀ L₁
+        ⟨jetLp 2 (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩‖) ^ 2 := by
     rw [mul_pow, Real.sq_sqrt hC.le, sq_norm_cauchyRiemann_jetLp, stdComplexLineReal_eq,
       stdComplexLineImag_eq]
     exact (sq_norm_jetLp_le_integral ξ
@@ -365,7 +399,8 @@ theorem finiteDimensional_ker_jetOperator_cauchyRiemannAddJetCoeff
     (hL : Disjoint L₀ L₁) {A : ℝ × ℝ → V →L[ℝ] V} (hA : Continuous A) {T : ℝ}
     (hAT : ∀ z : ℝ × ℝ, T < |z.1| → A z = 0) :
     FiniteDimensional ℝ
-      ((jetOperator stripMeasure (cauchyRiemannAddJetCoeff J A)).comp (H1 L₀ L₁).subtypeL).ker := by
+      ((jetOperator 2 stripMeasure (cauchyRiemannAddJetCoeff J A)).comp
+        (H1 L₀ L₁).subtypeL).ker := by
   obtain ⟨C, hC⟩ := exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff hg hL₀ hL₁ hL hA hAT
   exact finiteDimensional_ker_jetOperator_comp_subtypeL (memLp_cauchyRiemannAddJetCoeff hA hAT) hC
 
@@ -376,7 +411,8 @@ theorem isClosed_range_jetOperator_cauchyRiemannAddJetCoeff
     (hL : Disjoint L₀ L₁) {A : ℝ × ℝ → V →L[ℝ] V} (hA : Continuous A) {T : ℝ}
     (hAT : ∀ z : ℝ × ℝ, T < |z.1| → A z = 0) :
     IsClosed
-      (((jetOperator stripMeasure (cauchyRiemannAddJetCoeff J A)).comp (H1 L₀ L₁).subtypeL).range :
+      (((jetOperator 2 stripMeasure (cauchyRiemannAddJetCoeff J A)).comp
+        (H1 L₀ L₁).subtypeL).range :
         Set (Lp V 2 stripMeasure)) := by
   obtain ⟨C, hC⟩ := exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff hg hL₀ hL₁ hL hA hAT
   exact isClosed_range_jetOperator_comp_subtypeL (memLp_cauchyRiemannAddJetCoeff hA hAT) hC
@@ -431,5 +467,192 @@ theorem isClosed_range_cauchyRiemann (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
   exact mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _)
 
 end InnerProductSpace
+
+/-! ### Surjectivity at transverse Lagrangian boundary conditions -/
+
+section Surjective
+
+variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+variable {ω : SymplecticForm V} {J : AlmostComplexStructure V} {L₀ L₁ : Submodule ℝ V}
+
+/-- **The slice pairing with an eigenmode vanishes.** If `e` solves `e' = -λ J e` with `λ ≠ 0`,
+`e 0 ∈ L₀` and `e 1 ∈ L₁`, and `η` is orthogonal to the range of `∂s + J ∂t`, then the slice
+pairing `A(s) = ∫₀¹ ⟪e, η(s, ·)⟫` vanishes almost everywhere: on the test sections `φ(s) e(t)` the
+orthogonality says that `A` solves `A' = λ A` weakly, and `A` has uniformly bounded integrals
+over unit intervals. -/
+private theorem slice_inner_ae_eq_zero_of_hasDerivAt {e : ℝ → V} {lam : ℝ} (hlam : lam ≠ 0)
+    (he : ∀ t, HasDerivAt e ((-lam) • J (e t)) t) (he₀ : e 0 ∈ L₀) (he₁ : e 1 ∈ L₁)
+    {η : Lp V 2 stripMeasure} (h : ∀ x, ⟪cauchyRiemann J L₀ L₁ x, η⟫ = 0) :
+    (fun s ↦ ∫ t in Icc (0 : ℝ) 1, ⟪e t, (η : ℝ × ℝ → V) (s, t)⟫) =ᵐ[volume] 0 := by
+  have hη : LocallyIntegrable (η : ℝ × ℝ → V) stripMeasure :=
+    (Lp.memLp η).locallyIntegrable one_le_two
+  have he2 : ContDiff ℝ 2 e := contDiff_succ_of_hasDerivAt_clm_apply (n := 1)
+    (A := fun _ ↦ (-lam) • LinearMap.toContinuousLinearMap J.toLinearMap) contDiff_const he
+  have hec : Continuous e := he2.continuous
+  obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) 1)
+    hec.continuousOn
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 ⟨le_rfl, zero_le_one⟩)
+  refine (locallyIntegrable_slice_re_inner (𝕜 := ℝ) hη
+    hec).ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero
+    hlam (M := B * (eLpNorm (η : ℝ × ℝ → V) 2 stripMeasure).toReal)
+    (fun a ↦ by
+      simpa [Real.norm_eq_abs] using (integral_abs_slice_re_inner_le (𝕜 := ℝ) hη hec hB a
+        (a + 1)).trans (mul_le_mul_of_nonneg_left
+          (setIntegral_norm_Icc_prod_Icc_le_toReal_eLpNorm one_le_two (Lp.memLp η) a) hB₀))
+    fun φ hφ hφc ↦ ?_
+  -- Test the orthogonality against the product section `φ(s) e(t)`.
+  obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
+  have hξ : (fun z : ℝ × ℝ ↦ φ z.1 • e z.2) ∈ testSection L₀ L₁ :=
+    mem_testSection_iff.2 ⟨((hφ.of_le (by simp)).comp contDiff_fst).smul (he2.comp contDiff_snd),
+      fun s ↦ L₀.smul_mem _ he₀, fun s ↦ L₁.smul_mem _ he₁, R,
+      fun s t hs ↦ by simp [hR s (by rwa [Real.norm_eq_abs])]⟩
+  have h0 := h ⟨jetLp 2 (testSection L₀ L₁) ⟨_, hξ⟩, jetLp_mem_jetClosure _⟩
+  rw [L2.inner_def, integral_congr_ae
+    (g := fun z ↦ ⟪(deriv φ z.1 + lam * φ z.1) • e z.2, (η : ℝ × ℝ → V) z⟫)
+    ((cauchyRiemann_jetLp_ae_eq (J := J) ⟨_, hξ⟩).mono fun z hz ↦ by
+      rw [hz]
+      exact congrArg (fun v ↦ ⟪v, (η : ℝ × ℝ → V) z⟫)
+        (by
+          simpa [Floer.stationaryCylinderOperator_def] using
+            Floer.stationaryCylinderOperator_smul_of_hasDerivAt (J := fun _ ↦ J) (S := 0)
+              (fun t ↦ by simpa using he t) (hφ.differentiable (by simp)) z))]
+    at h0
+  simp_rw [smul_eq_mul]
+  exact (integral_re_inner_smul_eq_integral_mul_slice (𝕜 := ℝ) hη
+    (φ := fun s ↦ deriv φ s + lam * φ s)
+    ((hφ.continuous_deriv (by simp)).add (continuous_const.mul hφ.continuous))
+    (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) hec).symm.trans h0
+
+/-- **The Cauchy--Riemann operator of the strip has no cokernel.** Let `J` be compatible with `ω`
+in the inner product of `V`, and let `L₀`, `L₁` be transverse Lagrangian subspaces. If a square
+integrable section `η` of the strip is `L²`-orthogonal to `(∂s + J ∂t) x` for every `x` in the
+Sobolev space `W^{1,2}` of the strip with boundary values in `L₀` and `L₁`, then `η = 0`.
+
+The proof separates variables. The operator `J d/dt` on paths `[0, 1] → V` with boundary values in
+`L₀` and `L₁` has an orthonormal eigenbasis of `L²((0, 1], V)` with nonzero eigenvalues `λ`
+whose members are smooth solutions `e` of `J e' = λ e` with `e 0 ∈ L₀`, `e 1 ∈ L₁`
+(`TauCeti.Floer.exists_hilbertBasis_hasDerivAt_eq_neg_smul`). On the test section
+`φ(s) e(t)` the operator acts as `(φ' + λ φ) e`, so the slice pairing `s ↦ ∫₀¹ ⟪e, η(s, ·)⟫` is a
+distributional solution of `A' = λ A` with uniformly bounded integrals over unit intervals, hence
+zero (`MeasureTheory.LocallyIntegrable.ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero`). The
+slice pairings with a Hilbert basis vanishing, `η` vanishes
+(`TauCeti.StripSobolev.ae_eq_zero_of_forall_slice_inner_ae_eq_zero`). -/
+theorem eq_zero_of_forall_inner_cauchyRiemann_eq_zero (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+    (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁)
+    {η : Lp V 2 stripMeasure} (h : ∀ x, ⟪cauchyRiemann J L₀ L₁ x, η⟫ = 0) : η = 0 := by
+  obtain ⟨ι, b, e, lam, he⟩ := Floer.exists_hilbertBasis_hasDerivAt_eq_neg_smul hg hL₀ hL₁ hL
+  refine Lp.ext ((ae_eq_zero_of_forall_slice_inner_ae_eq_zero (Lp.memLp η) b fun i ↦ ?_).trans
+    (Lp.coeFn_zero ..).symm)
+  obtain ⟨hlam, hde, he₀, he₁, hbe⟩ := he i
+  -- The slice pairings with `b i` and with `e i` agree.
+  have hbe' : (b i : ℝ → V) =ᵐ[volume.restrict (Icc (0 : ℝ) 1)] e i :=
+    (ae_restrict_congr_set Ioc_ae_eq_Icc).1 hbe
+  have hslice : (fun s ↦ ∫ t in Icc (0 : ℝ) 1, ⟪(b i : ℝ → V) t, (η : ℝ × ℝ → V) (s, t)⟫) =
+      fun s ↦ ∫ t in Icc (0 : ℝ) 1, ⟪e i t, (η : ℝ × ℝ → V) (s, t)⟫ :=
+    funext fun s ↦ integral_congr_ae (hbe'.mono fun t ht ↦
+      congrArg (fun v ↦ ⟪v, (η : ℝ × ℝ → V) (s, t)⟫) ht)
+  rw [hslice]
+  exact slice_inner_ae_eq_zero_of_hasDerivAt hlam hde he₀ he₁ h
+
+/-- **The Cauchy--Riemann operator of the strip is onto** at transverse Lagrangian boundary
+conditions: with `J` compatible with `ω` in the inner product, every `f ∈ L²(ℝ × [0, 1], V)` is
+`∂s ξ + J ∂t ξ` for some `ξ` in the Sobolev space `W^{1,2}` of the strip with boundary values in
+`L₀` and `L₁`. The range is closed (`TauCeti.StripSobolev.isClosed_range_cauchyRiemann`) and has
+no orthogonal complement (`TauCeti.StripSobolev.eq_zero_of_forall_inner_cauchyRiemann_eq_zero`). -/
+theorem cauchyRiemann_surjective (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+    (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁) :
+    Function.Surjective (cauchyRiemann J L₀ L₁) := by
+  set K := LinearMap.range (cauchyRiemann J L₀ L₁ : H1 L₀ L₁ →ₗ[ℝ] Lp V 2 stripMeasure)
+  have hK : Kᗮ = ⊥ := (Submodule.eq_bot_iff _).2 fun η hη ↦
+    eq_zero_of_forall_inner_cauchyRiemann_eq_zero hg hL₀ hL₁ hL fun x ↦
+      (Submodule.mem_orthogonal _ η).1 hη _ (LinearMap.mem_range_self _ x)
+  have hcl : IsClosed (K : Set (Lp V 2 stripMeasure)) := by
+    rw [LinearMap.coe_range, ContinuousLinearMap.coe_coe]
+    exact isClosed_range_cauchyRiemann hg hL₀.isIsotropic hL₁.isIsotropic hL
+  have hKtop : K = ⊤ := by
+    rw [← hcl.submodule_topologicalClosure_eq]
+    exact Submodule.topologicalClosure_eq_top_iff.2 hK
+  exact LinearMap.range_eq_top.1 hKtop
+
+/-- **The Cauchy--Riemann operator of the strip is an isomorphism** from the Sobolev space
+`W^{1,2}` of the strip with boundary values in transverse Lagrangian subspaces `L₀` and `L₁`
+onto `L²(ℝ × [0, 1], V)`, for `J` compatible with `ω` in the inner product. This is the
+linearized operator of the constant Floer strip at a transverse intersection point of two
+Lagrangian submanifolds, in a unitary trivialization. -/
+theorem isInvertible_cauchyRiemann (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+    (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁) :
+    (cauchyRiemann J L₀ L₁).IsInvertible :=
+  ContinuousLinearMap.isInvertible_iff_bijective.2
+    ⟨LinearMap.ker_eq_bot.1 (ker_cauchyRiemann_eq_bot hg hL₀.isIsotropic hL₁.isIsotropic hL),
+      cauchyRiemann_surjective hg hL₀ hL₁ hL⟩
+
+/-- The coefficient fields of `∂s + J ∂t + τ A` are Lipschitz in `τ` on the strip, with constant a
+bound `B` of `A` there. -/
+private theorem dist_cauchyRiemannAddJetCoeff_smul_le {A : ℝ × ℝ → V →L[ℝ] V} {B : ℝ}
+    (hB0 : 0 ≤ B) (hB : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ‖A z‖ ≤ B) (x y : ℝ) {z : ℝ × ℝ}
+    (hz : z.2 ∈ Icc (0 : ℝ) 1) :
+    dist (cauchyRiemannAddJetCoeff J (y • A) z) (cauchyRiemannAddJetCoeff J (x • A) z) ≤
+      |y - x| * B := by
+  have h : cauchyRiemannAddJetCoeff J (y • A) z - cauchyRiemannAddJetCoeff J (x • A) z =
+      ((y - x) • A z).comp (ContinuousLinearMap.fst ℝ V (V × V)) :=
+    ContinuousLinearMap.ext fun v ↦ by simp [cauchyRiemannAddJetCoeff_apply, sub_smul]
+  refine (dist_eq_norm (cauchyRiemannAddJetCoeff J (y • A) z)
+    (cauchyRiemannAddJetCoeff J (x • A) z)).le.trans ?_
+  rw [h]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  rw [norm_smul, Real.norm_eq_abs]
+  calc |y - x| * ‖A z‖ * ‖ContinuousLinearMap.fst ℝ V (V × V)‖ ≤ |y - x| * B * 1 :=
+        mul_le_mul (mul_le_mul_of_nonneg_left (hB z ⟨mem_univ _, hz⟩) (abs_nonneg _))
+          (ContinuousLinearMap.norm_fst_le ℝ V (V × V)) (ContinuousLinearMap.opNorm_nonneg _)
+          (mul_nonneg (abs_nonneg _) hB0)
+    _ = |y - x| * B := mul_one _
+
+/-- **Compactly supported perturbations are Fredholm of index zero.** Let `J` be compatible with
+`ω` in the inner product of `V`, let `L₀`, `L₁` be transverse Lagrangian subspaces, and let `A` be
+a continuous zeroth-order term vanishing for `|s| > T`. Then `∂s + J ∂t + A`, from the Sobolev
+space `W^{1,2}` of the strip with boundary values in `L₀` and `L₁` to `L²`, is Fredholm of index
+`0`. The operators `∂s + J ∂t + τ A`, `τ ∈ [0, 1]`, all satisfy the semi-Fredholm estimate
+(`TauCeti.StripSobolev.exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff`) and depend
+continuously on `τ` in `L^∞`, so they share the Fredholm property and the index
+(`TauCeti.StripSobolev.isFredholm_and_index_eq_of_hasSemiFredholmEstimate`) with the invertible
+operator at `τ = 0` (`TauCeti.StripSobolev.isInvertible_cauchyRiemann`). -/
+theorem isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+    (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁)
+    {A : ℝ × ℝ → V →L[ℝ] V} (hA : Continuous A) {T : ℝ}
+    (hAT : ∀ z : ℝ × ℝ, T < |z.1| → A z = 0) :
+    ((jetOperator 2 stripMeasure (cauchyRiemannAddJetCoeff J A)).comp
+        (H1 L₀ L₁).subtypeL).IsFredholm ∧
+      ((jetOperator 2 stripMeasure (cauchyRiemannAddJetCoeff J A)).comp
+        (H1 L₀ L₁).subtypeL).index = 0 := by
+  set M : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V := fun τ ↦ cauchyRiemannAddJetCoeff J (τ • A) with hM
+  have hτA (τ : ℝ) : Continuous (τ • A) := continuous_const.smul hA
+  have hτAT (τ : ℝ) (z : ℝ × ℝ) (hz : T < |z.1|) : (τ • A) z = 0 := by
+    simp [hAT z hz]
+  obtain ⟨B, hB0, hB⟩ := exists_forall_mem_strip_norm_le hA hAT
+  have hMm (τ : ℝ) : MemLp (M τ) ∞ stripMeasure :=
+    memLp_cauchyRiemannAddJetCoeff (hτA τ) (hτAT τ)
+  -- The coefficient fields depend on `τ` in `L^∞` with Lipschitz constant `B`.
+  have hcont (x : ℝ) (_ : x ∈ Icc (0 : ℝ) 1) :
+      Tendsto (fun y ↦ eLpNorm (M y - M x) ∞ stripMeasure) (𝓝[Icc 0 1] x) (𝓝 0) :=
+    tendsto_eLpNorm_sub_of_dist_le (M := M) (x := x) (B := B) (s := Icc 0 1)
+      (fun y ↦ ((hMm y).sub (hMm x)).aestronglyMeasurable) fun y z hz ↦
+        dist_cauchyRiemannAddJetCoeff_smul_le hB0 hB x y hz
+  -- At `τ = 0` the operator is the invertible Cauchy--Riemann operator.
+  have h0 : (jetOperator 2 stripMeasure (M 0)).comp (H1 L₀ L₁).subtypeL =
+      cauchyRiemann J L₀ L₁ := by
+    simp only [hM, zero_smul, cauchyRiemannAddJetCoeff_zero, cauchyRiemann]
+  obtain ⟨hF, hindex⟩ := isFredholm_and_index_eq_of_hasSemiFredholmEstimate (M := M)
+    isPreconnected_Icc (fun τ _ ↦ hMm τ) hcont
+    (fun τ _ ↦ (exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff hg hL₀.isIsotropic
+        hL₁.isIsotropic hL (hτA τ) (hτAT τ)).elim fun C hC ↦ ⟨C, T, hC⟩)
+    (x₀ := 0) (x := 1) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
+    (h0 ▸ (isInvertible_cauchyRiemann hg hL₀ hL₁ hL).isFredholm)
+  rw [h0] at hindex
+  simp only [hM, one_smul] at hF hindex
+  exact ⟨hF, hindex.trans (ContinuousLinearMap.index_eq_zero_of_bijective _
+    (isInvertible_cauchyRiemann hg hL₀ hL₁ hL).bijective)⟩
+
+end Surjective
 
 end TauCeti.StripSobolev

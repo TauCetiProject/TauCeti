@@ -18,6 +18,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.DirectSum.Basis
 public import Mathlib.RingTheory.Finiteness.Prod
+public import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # Reduced singular homology
@@ -55,7 +56,9 @@ by a unit that is constant along paths is an automorphism (`TauCeti.singularHomo
 `TauCeti.isIso_singularHomology₀UnitsSmul`). On a path-connected space the class of a
 point does not depend on the point. With module coefficients, augmentation returns the coefficient
 of a point section (`TauCeti.singularHomology₀Section_singularHomology₀ε_apply`), so a nonzero
-coefficient gives a nonzero class (`TauCeti.singularHomology₀Section_apply_ne_zero`).
+coefficient gives a nonzero class (`TauCeti.singularHomology₀Section_apply_ne_zero`). With any
+nonzero coefficients, zeroth homology of a nonempty space does not vanish
+(`TauCeti.not_isZero_singularHomology_zero`).
 With coefficients in a ring the class of a point spans zeroth homology
 (`TauCeti.singularHomology₀_eq_smul_singularHomology₀Section`). Since its augmentation is an
 isomorphism, every map out of a path-connected space is injective on zeroth homology
@@ -67,12 +70,20 @@ zeroth homology is therefore the number of path components other than that of th
 (`TauCeti.rank_reducedSingularHomologyFunctor_zero`). With coefficients in any nontrivial ring, a
 nonempty space with vanishing reduced zeroth homology is path-connected.
 
+In abelian coefficients, the class of a point and the augmentation commute with the maps induced by
+a morphism of coefficients `φ : R ⟶ R'` (`TauCeti.singularHomology₀Section_coefficient_naturality`,
+`TopCat.singularHomology₀ε_coefficient_naturality`), so reduced singular homology is functorial in
+the coefficients (`TauCeti.reducedSingularHomologyCoefficientMap`), compatibly with its inclusion
+into ordinary singular homology (`TauCeti.reducedSingularHomologyCoefficientMap_app_comp_ι`).
+
 With coefficients in a module `M`, the splitting shows that `H_q(X; M)` is free or finitely
 generated when the reduced homology in degree `q` is and `M` is, and that for nonempty `X` its
 rank is that of the reduced homology, plus the rank of `M` in degree zero
 (`ModuleCat.finrank_singularHomology_eq_finrank_reducedSingularHomology_add`). The zeroth
 homology `H₀(X; M)` itself is a direct sum of copies of `M`, so it is free whenever `M` is
-(`ModuleCat.free_singularHomology_zero`), with no assumption on `X`.
+(`ModuleCat.free_singularHomology_zero`), with no assumption on `X`; conversely, for a nonempty
+space `X` over a commutative ring, flatness of `H₀(X; M)` implies flatness of `M`
+(`TopCat.flat_of_flat_singularHomology_zero`).
 
 This follows Hatcher, *Algebraic Topology*, Section 2.1, using Mathlib's singular homology and
 augmentation and `ShortComplex.Splitting.isoBinaryBiproduct`.
@@ -120,6 +131,14 @@ theorem singularHomology₀Section_singularHomology₀ε_apply (k : Type v) [Rin
     X.singularHomology₀ε U (singularHomology₀Section U x r) = r := by
   simpa only [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] using
     ConcreteCategory.congr_hom (singularHomology₀Section_singularHomology₀ε U x) r
+
+/-- **Zeroth homology of a nonempty space does not vanish** for nonzero coefficients: the class of
+a point splits off a copy of `R`. -/
+theorem not_isZero_singularHomology_zero {X : TopCat.{w}} [Nonempty X] (hR : ¬IsZero R) :
+    ¬IsZero (((singularHomologyFunctor C 0).obj R).obj X) := fun h ↦ by
+  refine hR ?_
+  rw [IsZero.iff_id_eq_zero, ← singularHomology₀Section_singularHomology₀ε R
+    (Classical.arbitrary X), h.eq_of_src (X.singularHomology₀ε R) 0, Limits.comp_zero]
 
 /-- The section at any point is nonzero on a nonzero coefficient. -/
 theorem singularHomology₀Section_apply_ne_zero (k : Type v) [Ring k]
@@ -599,6 +618,96 @@ theorem pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero {K : Ty
 
 end TauCeti
 
+namespace TauCeti
+
+section CoefficientMap
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R R' : C}
+
+/-- The class of a point in zeroth singular homology is natural in the coefficients. -/
+@[reassoc (attr := simp)]
+lemma singularHomology₀Section_coefficient_naturality (φ : R ⟶ R') {X : TopCat.{w}} (x : X) :
+    singularHomology₀Section R x ≫ ((singularHomologyFunctor C 0).map φ).app X =
+      φ ≫ singularHomology₀Section R' x := by
+  rw [singularHomology₀Section_def, singularHomology₀Section_def]
+  exact SSet.ιHomology₀_coefficient_naturality φ _ _
+
+/-- The augmentation of zeroth singular homology is natural in the coefficients. -/
+@[reassoc]
+lemma _root_.TopCat.singularHomology₀ε_coefficient_naturality (φ : R ⟶ R') (X : TopCat.{w}) :
+    ((singularHomologyFunctor C 0).map φ).app X ≫ X.singularHomology₀ε R' =
+      X.singularHomology₀ε R ≫ φ :=
+  SSet.homology₀ε_coefficient_naturality φ _
+
+/-- In degree zero, the map `H~₀(X; R) ⟶ H~₀(X; R')` of augmentation kernels induced by a morphism
+of coefficients. -/
+private def reducedSingularHomologyCoefficientMapZeroApp (φ : R ⟶ R') (X : TopCat.{w}) :
+    (reducedSingularHomologyFunctor R 0).obj X ⟶ (reducedSingularHomologyFunctor R' 0).obj X :=
+  eqToHom (reducedSingularHomologyFunctor_zero_obj R X) ≫
+    kernel.map _ _ (((singularHomologyFunctor C 0).map φ).app X) φ
+      (TopCat.singularHomology₀ε_coefficient_naturality φ X).symm ≫
+    eqToHom (reducedSingularHomologyFunctor_zero_obj R' X).symm
+
+@[reassoc]
+private lemma reducedSingularHomologyCoefficientMapZeroApp_comp_ι (φ : R ⟶ R')
+    (X : TopCat.{w}) :
+    reducedSingularHomologyCoefficientMapZeroApp φ X ≫ (reducedSingularHomologyι R' 0).app X =
+      (reducedSingularHomologyι R 0).app X ≫ ((singularHomologyFunctor C 0).map φ).app X := by
+  simp [reducedSingularHomologyCoefficientMapZeroApp]
+
+/-- **Reduced singular homology is functorial in the coefficients.** The map
+`H~ₙ(X; R) ⟶ H~ₙ(X; R')` induced by a morphism of coefficients `φ : R ⟶ R'`, natural in `X`: in
+degree zero the restriction of the map of zeroth homology to the augmentation kernels, and in
+positive degrees the map of singular homology
+(`TauCeti.reducedSingularHomologyCoefficientMap_app_comp_ι`). -/
+def reducedSingularHomologyCoefficientMap (φ : R ⟶ R') (n : ℕ) :
+    reducedSingularHomologyFunctor R n ⟶ reducedSingularHomologyFunctor R' n :=
+  match n with
+  | 0 =>
+    { app X := reducedSingularHomologyCoefficientMapZeroApp φ X
+      naturality {X Y} f := by
+        rw [← cancel_mono ((reducedSingularHomologyι R' 0).app Y), Category.assoc,
+          Category.assoc, reducedSingularHomologyCoefficientMapZeroApp_comp_ι,
+          (reducedSingularHomologyι R' 0).naturality,
+          reducedSingularHomologyCoefficientMapZeroApp_comp_ι_assoc,
+          (reducedSingularHomologyι R 0).naturality_assoc]
+        exact congrArg ((reducedSingularHomologyι R 0).app X ≫ ·)
+          (((singularHomologyFunctor C 0).map φ).naturality f) }
+  | n + 1 => (reducedSingularHomologySuccIso R n).hom ≫ (singularHomologyFunctor C (n + 1)).map φ ≫
+      (reducedSingularHomologySuccIso R' n).inv
+
+/-- The coefficient map of reduced singular homology is the coefficient map of singular homology
+on the inclusion of reduced into ordinary homology. -/
+@[reassoc (attr := simp)]
+lemma reducedSingularHomologyCoefficientMap_app_comp_ι (φ : R ⟶ R') (n : ℕ) (X : TopCat.{w}) :
+    (reducedSingularHomologyCoefficientMap φ n).app X ≫ (reducedSingularHomologyι R' n).app X =
+      (reducedSingularHomologyι R n).app X ≫ ((singularHomologyFunctor C n).map φ).app X := by
+  cases n with
+  | zero => exact reducedSingularHomologyCoefficientMapZeroApp_comp_ι φ X
+  | succ n => simp [reducedSingularHomologyCoefficientMap, ← reducedSingularHomologySuccIso_hom]
+
+/-- The identity of the coefficients induces the identity of reduced singular homology. -/
+@[simp]
+lemma reducedSingularHomologyCoefficientMap_id (n : ℕ) :
+    reducedSingularHomologyCoefficientMap (𝟙 R) n = 𝟙 (reducedSingularHomologyFunctor.{w} R n) := by
+  ext X : 2
+  rw [← cancel_mono ((reducedSingularHomologyι R n).app X)]
+  simp
+
+/-- The coefficient maps of reduced singular homology compose like the morphisms of coefficients. -/
+@[reassoc]
+lemma reducedSingularHomologyCoefficientMap_comp {R'' : C} (φ : R ⟶ R') (φ' : R' ⟶ R'')
+    (n : ℕ) :
+    reducedSingularHomologyCoefficientMap.{w} (φ ≫ φ') n =
+      reducedSingularHomologyCoefficientMap φ n ≫ reducedSingularHomologyCoefficientMap φ' n := by
+  ext X : 2
+  rw [← cancel_mono ((reducedSingularHomologyι R'' n).app X)]
+  simp
+
+end CoefficientMap
+
+end TauCeti
+
 namespace ModuleCat
 
 open TauCeti
@@ -687,3 +796,20 @@ theorem finrank_singularHomology_eq_finrank_reducedSingularHomology_add [StrongR
 end Free
 
 end ModuleCat
+
+namespace TopCat
+
+/-- If `X` is nonempty and `H₀(X; M)` is flat, then `M` is a retract of `H₀(X; M)` via a connected
+component of `X`, hence flat. -/
+theorem flat_of_flat_singularHomology_zero {k : Type u} [CommRing k]
+    (X : TopCat.{w}) [Nonempty X] (M : ModuleCat.{max w v} k)
+    [Module.Flat k (((singularHomologyFunctor (ModuleCat.{max w v} k) 0).obj M).obj X)] :
+    Module.Flat k M := by
+  have : Module.Flat k (∐ fun _ : ZerothHomotopy X ↦ M : ModuleCat.{max w v} k) :=
+    Module.Flat.of_linearEquiv (X.singularHomology₀Iso M).symm.toLinearEquiv
+  let i : M ⟶ ∐ fun _ : ZerothHomotopy X ↦ M :=
+    Sigma.ι (fun _ : ZerothHomotopy X ↦ M) (Quot.mk _ (Classical.arbitrary X))
+  let r : (∐ fun _ : ZerothHomotopy X ↦ M) ⟶ M := Sigma.desc fun _ ↦ 𝟙 M
+  exact Module.Flat.of_retract i.hom r.hom (congrArg ModuleCat.Hom.hom (by simp [i, r]))
+
+end TopCat

@@ -6,6 +6,7 @@ Authors: Wentao Li
 module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Basic
+public import Mathlib.NumberTheory.FundamentalDiscriminant
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Data.Int.GCD
@@ -280,6 +281,11 @@ theorem discrim_eq_content_sq_mul (f : BinaryQuadraticForm ℤ) :
     f.discrim = (f.content : ℤ) ^ 2 * f.primPart.discrim := by
   rw [← discrim_smul', natCast_zsmul, content_smul_primPart]
 
+/-- A form of fundamental discriminant is primitive. -/
+theorem isPrimitive_of_isFundamentalDiscr {f : BinaryQuadraticForm ℤ}
+    (hf : Int.IsFundamentalDiscr f.discrim) : f.IsPrimitive :=
+  hf.eq_one_of_eq_sq_mul f.discrim_eq_content_sq_mul f.primPart.discrim_emod_four_eq_zero_or_one
+
 /-- The primitive part of an integral form has positive leading coefficient if and only if the form
 itself has positive leading coefficient. -/
 theorem a_primPart_pos_iff (f : BinaryQuadraticForm ℤ) : 0 < f.primPart.a ↔ 0 < f.a := by
@@ -352,7 +358,7 @@ def primitiveForms (D : ℤ) :
 
 /-- A form is primitive positive definite of discriminant `-n` exactly when it has discriminant
 `-n`, positive leading coefficient and coprime coefficients. -/
-@[simp] theorem mem_posDef_inf_primitiveForms (n : ℕ) [NeZero n] {f : BinaryQuadraticForm ℤ} :
+theorem mem_posDef_inf_primitiveForms (n : ℕ) [NeZero n] {f : BinaryQuadraticForm ℤ} :
     f ∈ posDef n ⊓ primitiveForms (-n) ↔ f.discrim = -n ∧ 0 < f.a ∧ f.IsPrimitive :=
   calc f ∈ posDef n ⊓ primitiveForms (-n) ↔ f ∈ posDef n ∧ f ∈ primitiveForms (-n) := Iff.rfl
     _ ↔ _ := by rw [mem_posDef, mem_primitiveForms]; tauto

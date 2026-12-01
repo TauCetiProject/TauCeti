@@ -11,7 +11,9 @@ public import TauCeti.GroupTheory.CoprodI
 public import TauCeti.Topology.WedgeSum
 public import TauCeti.Topology.Circle.Punctured
 
+import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
+import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.Topology.Homotopy.HomotopyEquiv
 
 /-!
@@ -45,6 +47,7 @@ counterclockwise around the `i`-th circle.
   `TauCeti.WedgeSum.circleFundamentalGroupMulEquiv_expLoop`: **the fundamental group of a wedge
   of circles is free on the circles**, with the loop around the `i`-th circle sent to the
   generator `i`.
+* `TauCeti.WedgeSum.isMulTorsionFree_circleFundamentalGroup`: in particular it is torsion-free.
 
 ## References
 
@@ -315,10 +318,13 @@ theorem circleFundamentalGroupMulEquiv_expLoop (i : ι) :
         (FundamentalGroup.mapOfEq (incl _ i) (incl_apply_self i)
           (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk Circle.expLoop))) =
       FreeGroup.of i := by
-  have h : FreeGroup.mulEquivIntOfUnique.symm (Multiplicative.ofAdd (1 : ℤ)) = FreeGroup.of () :=
-    (MulEquiv.symm_apply_eq _).2 (by simp [FreeGroup.mulEquivIntOfUnique,
-      FreeGroup.equivIntOfUnique])
-  simp [circleFundamentalGroupMulEquiv, h]
+  simp [circleFundamentalGroupMulEquiv]
+
+/-- The fundamental group of a wedge of circles is torsion-free, being a free group. -/
+instance isMulTorsionFree_circleFundamentalGroup :
+    IsMulTorsionFree (FundamentalGroup (WedgeSum fun _ : ι => (1 : Circle)) (base _)) :=
+  (circleFundamentalGroupMulEquiv ι).injective.isMulTorsionFree
+    (circleFundamentalGroupMulEquiv ι).toMonoidHom
 
 end Circle
 

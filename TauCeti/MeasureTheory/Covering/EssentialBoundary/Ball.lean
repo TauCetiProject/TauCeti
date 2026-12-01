@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.RationalPoints
 import TauCeti.Analysis.Normed.Affine.AddTorsor.TangentBall
 
 /-!
@@ -21,8 +22,9 @@ contain a ball of radius `ρ / 2` inside `ball x ρ`, so the density of the ball
 
 The essential boundary only depends on the set up to null sets, so the punctured ball
 `ball c r \ {c}` and, in `EuclideanSpace ℝ (Fin n)`, the union of `ball c r` with the countable set
-of points with rational coordinates, also have essential boundary `sphere c r`, although their
-frontiers are larger: unlike the frontier, the essential boundary ignores null sets.
+of points with rational coordinates (`TauCeti.EuclideanSpace.rationalPoints`, a null dense set),
+also have essential boundary `sphere c r`, although their frontiers are larger: unlike the
+frontier, the essential boundary ignores null sets.
 -/
 
 public section
@@ -50,18 +52,19 @@ theorem essentialBoundary_ball {c : E} {r : ℝ} (hr : r ≠ 0) :
   have hnm := (measurableSet_ball (x := c) (ε := r)).nullMeasurableSet (μ := μ)
   refine mem_essentialBoundary.2 ⟨fun h1 ↦ ?_, fun h0 ↦ ?_⟩
   · -- Outside: the ball of radius `ρ / 2` about `x - (ρ / 2r)(c - x)` misses `ball c r`.
-    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset ?_
+    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset (δ := 2⁻¹) (by norm_num) ?_
       ((hasDensityAt_compl_zero_iff hnm hball).2 (mem_essentialInterior.1 h1))
     filter_upwards with ρ
     have h := ball_lineMap_neg_subset_compl_ball_inter_ball (δ := ρ / 2) hx hr
     rw [two_mul, add_halves] at h
-    exact ⟨_, h⟩
+    exact ⟨_, by rwa [inv_mul_eq_div]⟩
   · -- Inside: the ball of radius `ρ / 2` about `x + (ρ / 2r)(c - x)` lies in `ball c r`.
-    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset ?_ (mem_essentialExterior.1 h0)
+    refine not_hasDensityAt_zero_of_eventually_exists_ball_subset (δ := 2⁻¹) (by norm_num) ?_
+      (mem_essentialExterior.1 h0)
     filter_upwards [Ioo_mem_nhdsGT hr] with ρ ⟨_, hρr⟩
     have h := ball_lineMap_subset_ball_inter_ball (δ := ρ / 2) hx (by linarith)
     rw [two_mul, add_halves] at h
-    exact ⟨_, h⟩
+    exact ⟨_, by rwa [inv_mul_eq_div]⟩
 
 /-- The punctured ball `ball c r \ {c}`, `r ≠ 0`, has essential boundary `sphere c r`. -/
 theorem essentialBoundary_ball_sdiff_singleton [Nontrivial E] {c : E} {r : ℝ} (hr : r ≠ 0) :
@@ -73,11 +76,8 @@ theorem essentialBoundary_ball_sdiff_singleton [Nontrivial E] {c : E} {r : ℝ} 
 rational coordinates has essential boundary `sphere c r`. -/
 theorem essentialBoundary_ball_union_rational {n : ℕ} [NeZero n]
     {c : EuclideanSpace ℝ (Fin n)} {r : ℝ} (hr : r ≠ 0) :
-    essentialBoundary volume
-        (ball c r ∪ range fun q : Fin n → ℚ ↦ WithLp.toLp 2 fun i ↦ (q i : ℝ)) = sphere c r := by
-  have hQ : (range fun q : Fin n → ℚ ↦ WithLp.toLp 2 fun i ↦ (q i : ℝ)) =ᵐ[volume]
-      (∅ : Set (EuclideanSpace ℝ (Fin n))) :=
-    ae_eq_empty.2 ((countable_range _).measure_zero _)
-  rw [essentialBoundary_congr_ae (union_ae_eq_left_of_ae_eq_empty hQ), essentialBoundary_ball hr]
+    essentialBoundary volume (ball c r ∪ EuclideanSpace.rationalPoints n) = sphere c r := by
+  rw [essentialBoundary_congr_ae (union_ae_eq_left_of_ae_eq_empty
+    (ae_eq_empty.2 EuclideanSpace.volume_rationalPoints)), essentialBoundary_ball hr]
 
 end TauCeti

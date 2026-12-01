@@ -1,0 +1,38 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import Mathlib.Algebra.Category.ModuleCat.Basic
+
+/-!
+# Module morphisms as semimodule morphisms
+
+The standard equivalence retains the underlying linear map in the forward direction.
+
+A submodule whose only element is zero is a zero object of `ModuleCat R`
+(`ModuleCat.isZero_of_forall_mem_eq_zero`).
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Limits
+
+namespace ModuleCat
+
+universe u v
+
+/-- The forward module-to-semimodule functor retains the underlying linear map. -/
+@[simp]
+theorem equivalenceSemimoduleCat_map_hom {R : Type u} [Ring R] {M N : ModuleCat.{v} R}
+    (f : M ⟶ N) : (equivalenceSemimoduleCat.functor.map f).hom = f.hom := (rfl)
+
+/-- A submodule whose only element is zero is a zero object of `ModuleCat R`. -/
+theorem isZero_of_forall_mem_eq_zero {R : Type u} [Ring R] {M : Type v} [AddCommGroup M]
+    [Module R M] {p : Submodule R M} (h : ∀ x ∈ p, x = 0) : IsZero (ModuleCat.of R p) :=
+  have : Subsingleton p := Submodule.subsingleton_iff_eq_bot.2 ((Submodule.eq_bot_iff p).2 h)
+  isZero_of_subsingleton _
+
+end ModuleCat

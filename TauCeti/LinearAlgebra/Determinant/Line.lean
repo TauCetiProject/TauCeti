@@ -77,6 +77,9 @@ the linear algebra itself is standard.
   is not finite, by the `finrank = 0` convention).
 * `TauCeti.instInvertibleDetLine`: the determinant line of a finite free module is an invertible
   module.
+* `TauCeti.exists_detLine_coe_eq_ιMulti`: an exterior product of `dim V` vectors, counted through
+  any `n = dim V`, is an element of `det V`; over a field, for independent vectors it is a nonzero
+  element at which some functional is `1` (`TauCeti.exists_detLine_coe_eq_ιMulti_and_apply_eq_one`).
 * `TauCeti.exteriorPower.alternatingMapLinearEquiv_bijective`: over a field, a nonzero alternating
   `n`-form on an `n`-dimensional space with values in a line induces an isomorphism of the top
   exterior power onto the line.
@@ -103,6 +106,8 @@ the linear algebra itself is standard.
   functorial.
 * `LinearMap.detLineEquivOfBijective_detLineCongrOfEq`: for equal bijective maps, that
   identification commutes with the identifications of the determinant lines with the scalars.
+* `LinearMap.detLineCongrOfEq_detLineCongr`: transport along commuting squares commutes with the
+  identifications of the determinant lines of equal maps.
 * `LinearMap.detLineCongr_apply_eq_det_smul`: automorphisms of source and target act on the
   determinant line by the determinant on the kernel times the inverse determinant on the cokernel.
 * `LinearMap.detLineCongr_apply_of_forall_eq_smul`: multiplication by a unit `c` on source and
@@ -314,6 +319,30 @@ theorem detLineEquivOfFinrankEqZero_smul_ιMulti (h : finrank R V = 0) (x : detL
     (v : Fin (finrank R V) → V) :
     detLineEquivOfFinrankEqZero h x • exteriorPower.ιMulti R _ v = x :=
   (detLineEquivOfFinrankEqZero h).injective (by simp)
+
+/-- An exterior product of `n` vectors, with `n = dim V` not necessarily definitionally, is an
+element of the determinant line `det V`. -/
+theorem exists_detLine_coe_eq_ιMulti {n : ℕ} (hn : finrank R V = n) (a : Fin n → V) :
+    ∃ γ : detLine R V, (γ : _root_.ExteriorAlgebra R V) = _root_.ExteriorAlgebra.ιMulti R n a :=
+  ⟨exteriorPower.ιMulti R _ (a ∘ Fin.cast hn), by
+    rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]⟩
+
+section Field
+
+variable {K : Type*} [Field K] {W : Type*} [AddCommGroup W] [Module K W]
+
+/-- An exterior product of `dim W` linearly independent vectors is a nonzero element of the
+determinant line `det W`, at which some functional takes the value `1`. -/
+theorem exists_detLine_coe_eq_ιMulti_and_apply_eq_one {n : ℕ} (hn : finrank K W = n)
+    {a : Fin n → W} (ha : LinearIndependent K a) :
+    ∃ (γ : detLine K W) (ξ : Dual K (detLine K W)),
+      (γ : _root_.ExteriorAlgebra K W) = _root_.ExteriorAlgebra.ιMulti K n a ∧ ξ γ = 1 := by
+  have hγ : exteriorPower.ιMulti K _ (a ∘ Fin.cast hn) ≠ 0 :=
+    (exteriorPower.ιMulti_ne_zero_iff _).2 (ha.comp _ (Fin.cast_injective hn))
+  obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one K hγ
+  exact ⟨_, ξ, by rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast], hξ⟩
+
+end Field
 
 end TauCeti
 
@@ -647,6 +676,18 @@ theorem detLineEquivOfBijective_detLineCongrOfEq [Nontrivial R] {g : M →ₗ[R]
     (hg : Function.Bijective g) (z : f.detLine) :
     detLineEquivOfBijective hg (detLineCongrOfEq h z) = detLineEquivOfBijective (h ▸ hg) z := by
   subst h
+  simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+
+/-- Transport along a commuting square followed by the identification of the determinant lines of
+equal targets `g = g'` is the identification of the determinant lines of equal sources `f = f'`
+followed by transport along the square with the identified maps. -/
+theorem detLineCongrOfEq_detLineCongr {f' : M →ₗ[R] N} {g g' : M' →ₗ[R] N'} (hf : f = f')
+    (hg : g = g') (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (h' : g' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f') (z : f.detLine) :
+    detLineCongrOfEq hg (f.detLineCongr e₁ e₂ h z) =
+      f'.detLineCongr e₁ e₂ h' (detLineCongrOfEq hf z) := by
+  subst hf hg
   simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
 
 /-- Transport along a commuting square of automorphisms `e₁` of `M` and `e₂` of `N` multiplies the

@@ -18,6 +18,8 @@ For a sesquilinear form `B : M →ₛₗ[I₁] M →ₛₗ[I₂] N`, this file d
   `B (e x) (e y) = B x y`;
 * the *similitude group* `B.similitudeGroup S`, the pairs `(e, λ)` of a linear automorphism `e`
   of `M` and a unit `λ` of a monoid `S` acting on `N`, with `B (e x) (e y) = λ • B x y`.
+* the additive group `B.skewAdjointAddSubgroup` of the endomorphisms `X` of `M` with
+  `B (X x) y = -B x (X y)`.
 
 For a nondegenerate hermitian form `h` on a module `V` over a quadratic étale algebra `E/F`, with
 `S = F`, these are the groups of rational points of the unitary group `U(V)` and of the unitary
@@ -41,6 +43,8 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.similitudeToLinearEquiv`, `LinearMap.similitudeMultiplier`: the action and the
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
+* `LinearMap.skewAdjointAddSubgroup`: the endomorphisms `X` with `B (X x) y = -B x (X y)`, the
+  infinitesimal counterpart of the isometry group.
 
 ## Main results
 
@@ -48,10 +52,13 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   multiplier `1`.
 * `LinearMap.isometryGroup_neg`, `LinearMap.similitudeGroup_neg`: the forms `B` and `-B` have the
   same isometries and the same similitudes.
+* `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
 * `LinearMap.similitudeToLinearEquiv_injective`: for a nonzero form, with multipliers in a
   cancellative ring acting on `N` without torsion, a similitude is determined by its action.
 * `LinearMap.similitudeMultiplier_surjective_of_eq_zero`: for the zero form every unit is a
   multiplier.
+* `LinearMap.neg_mem_isometryGroup`: negation is an isometry of every form.
+* `LinearMap.mem_skewAdjointAddSubgroup_iff_basis`: skew-adjointness can be checked on a basis.
 
 For a bilinear form `B : LinearMap.BilinForm R M`, the module
 `TauCeti.LinearAlgebra.BilinearForm.Isometry` develops an API for `B.isometryGroup` specific to
@@ -96,6 +103,23 @@ theorem mem_isometryGroup_iff {e : M ≃ₗ[R] M} :
 theorem isometryGroup_map_app (e : B.isometryGroup) (x y : M) :
     B ((e : M ≃ₗ[R] M) x) ((e : M ≃ₗ[R] M) y) = B x y :=
   e.property x y
+
+section SMul
+
+variable {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
+
+/-- An isometry of `B` is an isometry of every scalar multiple `c • B`. -/
+theorem isometryGroup_le_isometryGroup_smul (c : S) : B.isometryGroup ≤ (c • B).isometryGroup :=
+  fun e he x y ↦ by simp only [LinearMap.smul_apply, he x y]
+
+/-- Multiplying a form by a unit does not change its isometry group. -/
+@[simp]
+theorem isometryGroup_smul {c : S} (hc : IsUnit c) : (c • B).isometryGroup = B.isometryGroup :=
+  le_antisymm
+    (fun e he x y ↦ hc.smul_left_cancel.mp (by simpa only [LinearMap.smul_apply] using he x y))
+    (B.isometryGroup_le_isometryGroup_smul c)
+
+end SMul
 
 /-! ### The similitude group -/
 
@@ -222,5 +246,45 @@ theorem similitudeToLinearEquiv_injective (S : Type*) [Ring S] [IsCancelMulZero 
     _ = ((B.similitudeMultiplier S h : Sˣ) : S) • B x y := B.similitudeGroup_map_app S h x y
 
 end AddCommGroup
+
+end LinearMap
+
+/-! ### Skew-adjoint endomorphisms -/
+
+namespace LinearMap
+
+variable {R M N : Type*} [CommSemiring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] {I₁ I₂ : R →+* R} (B : M →ₛₗ[I₁] M →ₛₗ[I₂] N)
+
+/-- The endomorphisms `X` of `M` that are skew-adjoint for a sesquilinear form `B`:
+`B (X x) y = -B x (X y)`. For a bilinear form this is the carrier of Mathlib's
+`LinearMap.skewAdjointSubmodule`; for a form semilinear in its arguments, such as a hermitian
+form, it is in general only an additive subgroup. -/
+def skewAdjointAddSubgroup : AddSubgroup (M →ₗ[R] M) where
+  carrier := {X | ∀ x y, B (X x) y = -B x (X y)}
+  zero_mem' _ _ := by simp
+  add_mem' {X Y} hX hY x y := by simp [hX x y, hY x y, add_comm]
+  neg_mem' {X} hX x y := by simp [hX x y]
+
+variable {B} in
+@[simp]
+theorem mem_skewAdjointAddSubgroup_iff {X : M →ₗ[R] M} :
+    X ∈ B.skewAdjointAddSubgroup ↔ ∀ x y, B (X x) y = -B x (X y) := Iff.rfl
+
+/-! ### Negation -/
+
+/-- Negation `x ↦ -x` is an isometry of every sesquilinear form. -/
+theorem neg_mem_isometryGroup : LinearEquiv.neg R ∈ B.isometryGroup :=
+  mem_isometryGroup_iff.mpr fun x y ↦ by simp
+
+variable {B} in
+/-- An endomorphism is skew-adjoint exactly when it is so on a basis. -/
+theorem mem_skewAdjointAddSubgroup_iff_basis {ι : Type*} (b : Module.Basis ι R M)
+    {X : M →ₗ[R] M} :
+    X ∈ B.skewAdjointAddSubgroup ↔ ∀ i j, B (X (b i)) (b j) = -B (b i) (X (b j)) := by
+  refine ⟨fun h i j ↦ h _ _, fun h x y ↦ ?_⟩
+  have : B.comp X = -B.compl₂ X := Module.Basis.ext b fun i ↦ Module.Basis.ext b fun j ↦ by
+    simpa using h i j
+  simpa using LinearMap.congr_fun₂ this x y
 
 end LinearMap

@@ -30,6 +30,7 @@ renaming is the evaluation at the reindexed family: Mathlib has all these operat
 that lets them be compared — `rename_eq_subst`, which says a renaming *is* the substitution
 sending each variable to a variable — but not the comparisons themselves, which is what a caller
 reindexing a series needs.
+Conversely, `killCompl_eq_subst` and its sum specializations express restriction by substitution.
 
 Reading the coefficient of a single-variable monomial through a renaming along an embedding is
 likewise available only through `coeff_embDomain_rename`, which speaks about `Finsupp.embDomain`;
@@ -61,6 +62,8 @@ reindexing the three-variable ambient ring as well, along
   coefficient at `t` to the exponent `t` transported along the equivalence.
 * `MvPowerSeries.weightedCoeff_renameEquiv`: renaming along an equivalence reindexes the
   weighted coefficient norms `‖coeff t f‖ * ∏ cᵢ ^ tᵢ` along the induced equivalence of exponents.
+* `MvPowerSeries.killCompl_rename_of_disjoint`: restricting a renamed series to a disjoint
+  block of variables gives its constant term.
 * `MvPowerSeries.eq_C_of_rename_eq_rename` and
   `MvPowerSeries.right_eq_C_of_rename_eq_rename`: renamings along embeddings with disjoint images
   agree only when both series are the same constant.
@@ -135,10 +138,30 @@ theorem weightedCoeff_renameEquiv [Norm R] (e : σ ≃ τ) (c : τ → ℝ) (f :
   funext t
   simp [Finsupp.prod_equivMapDomain]
 
+/-- Restricting to an embedded set of variables preserves the constant coefficient. -/
+@[simp]
+theorem constantCoeff_killCompl (e : σ ↪ τ) (p : MvPowerSeries τ R) :
+    constantCoeff (killCompl e p) = constantCoeff p := by
+  simp only [← coeff_zero_eq_constantCoeff_apply, coeff_killCompl, embDomain_zero]
+
 section Disjoint
 
 variable {σ₁ σ₂ : Type*} {e₁ : σ₁ ↪ τ} {e₂ : σ₂ ↪ τ} {a : MvPowerSeries σ₁ R}
   {b : MvPowerSeries σ₂ R}
+
+/-- Restricting a series renamed along `e₁` to a disjoint block `e₂` leaves only its constant
+coefficient. -/
+theorem killCompl_rename_of_disjoint (hdisj : ∀ i j, e₁ i ≠ e₂ j) :
+    killCompl e₂ (rename e₁ a) = C (constantCoeff a) := by
+  classical
+  ext d
+  rw [coeff_killCompl, coeff_C]
+  split_ifs with hd
+  · rw [hd, embDomain_zero, coeff_zero_eq_constantCoeff_apply, constantCoeff_rename]
+  · obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp hd
+    apply coeff_rename_eq_zero_of_apply_ne_zero e₁ a (j := e₂ j)
+    · exact fun ⟨k, hk⟩ ↦ hdisj k j hk
+    · simpa only [embDomain_apply_self, Finsupp.zero_apply] using hj
 
 /-- **Renamings along embeddings with disjoint images agree only on constants**: if
 `rename e₁ a = rename e₂ b` and no `e₁ i` is an `e₂ j`, then `a` is the constant series at its own
@@ -209,6 +232,37 @@ section CommRing
 
 variable [CommRing R]
 
+/-- Restricting to an embedded set of variables substitutes zero for variables outside the
+image and reindexes variables in the image. -/
+theorem killCompl_eq_subst (e : σ ↪ τ)
+    (p : MvPowerSeries τ R) : killCompl e p = p.subst (fun j ↦ killCompl e (X j)) := by
+  have ha : HasSubst (fun j ↦ killCompl (R := R) e (X j)) :=
+    { const_coeff := fun j ↦ by simp
+      coeff_zero := fun d ↦ by
+        simpa only [coeff_killCompl] using (HasSubst.X (S := R)).coeff_zero (embDomain e d) }
+  have hp : p.subst (X (R := R)) = p := congrFun subst_self p
+  ext d
+  conv_lhs => rw [coeff_killCompl, ← hp, coeff_subst HasSubst.X]
+  rw [coeff_subst ha]
+  exact finsum_congr fun n ↦ by
+    simp only [← coeff_killCompl, map_finsuppProd, map_pow]
+
+/-- Setting the right variables of `p` to zero restricts it to the left summand. -/
+theorem subst_sumElim_X_zero (p : MvPowerSeries (σ ⊕ τ) R) :
+    p.subst (Sum.elim X (fun _ ↦ 0)) = killCompl Function.Embedding.inl p := by
+  refine (congrArg (fun a ↦ p.subst a) ?_).trans (killCompl_eq_subst _ _).symm
+  ext (j | j) : 1
+  · exact (killCompl_X (e := Function.Embedding.inl) j).symm
+  · exact (killCompl_X_eq_zero (e := Function.Embedding.inl) (by simp)).symm
+
+/-- Setting the left variables of `p` to zero restricts it to the right summand. -/
+theorem subst_sumElim_zero_X (p : MvPowerSeries (σ ⊕ τ) R) :
+    p.subst (Sum.elim (fun _ ↦ 0) X) = killCompl Function.Embedding.inr p := by
+  refine (congrArg (fun a ↦ p.subst a) ?_).trans (killCompl_eq_subst _ _).symm
+  ext (j | j) : 1
+  · exact (killCompl_X_eq_zero (e := Function.Embedding.inr) (by simp)).symm
+  · exact (killCompl_X (e := Function.Embedding.inr) j).symm
+
 private theorem rename_unitSumUnitEquivFinTwo_assoc_left_family
     (p : MvPowerSeries (Unit ⊕ Unit) R) :
     (![subst (![X 0, X 1] ∘ unitSumUnitEquivFinTwo) p, X 2] ∘
@@ -271,6 +325,18 @@ theorem subst_rename (e : σ → τ) [TendstoCofinite e] (p : MvPowerSeries σ R
     (rename e p).subst g = p.subst (g ∘ e) := by
   rw [rename_eq_subst, subst_comp_subst_apply (HasSubst.X_comp _) hg]
   simp [subst_X hg, Function.comp_def]
+
+/-- Renaming along a map with finite fibres preserves admissibility for substitution. -/
+theorem HasSubst.rename {ι : Type*} {a : ι → MvPowerSeries σ R} (ha : HasSubst a)
+    (e : σ → τ) [TendstoCofinite e] : HasSubst (fun i ↦ rename e (a i)) := by
+  simpa only [rename_eq_subst, substAlgHom_apply] using ha.comp (HasSubst.X_comp e)
+
+/-- Renaming the result of a substitution is the substitution of the renamed series. -/
+theorem rename_subst (e : τ → υ) [TendstoCofinite e] (p : MvPowerSeries σ R)
+    {g : σ → MvPowerSeries τ R} (hg : HasSubst g) :
+    rename e (p.subst g) = p.subst (fun i ↦ rename e (g i)) := by
+  simpa only [rename_eq_subst, Function.comp_def] using
+    (subst_comp_subst_apply hg (HasSubst.X_comp e) p)
 
 /-- Reindexing an associative two-variable series from `Unit ⊕ Unit` to `Fin 2` preserves
 associativity in Mathlib's three-variable convention.

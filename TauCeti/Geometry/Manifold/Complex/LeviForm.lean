@@ -10,6 +10,11 @@ public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
+import Mathlib.Geometry.Manifold.Algebra.SMul
+import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The Levi form on a complex manifold
@@ -50,6 +55,8 @@ index is at most `dim_ℂ E + q`.
 * `TauCeti.leviForm_comp_symm_apply_of_mem_maximalAtlas`: for `f` real `C²` at `x`, the Levi
   form of the coordinate expression in any holomorphic `C²` chart at `x` is the manifold Levi
   form.
+* `TauCeti.tendsto_manifoldLeviForm_tangentCoordChange`: for `f` real `C²` at `x₀`, the Levi form
+  read in the chart at `x₀` is continuous at `x₀`.
 * `TauCeti.re_manifoldLeviForm_apply`, `TauCeti.im_manifoldLeviForm_apply`: the real and imaginary
   parts of the Levi form in terms of the real critical Hessian.
 * `TauCeti.manifoldLeviForm_apply_self`: for `C²` `f`, its diagonal is the real number
@@ -60,6 +67,7 @@ index is at most `dim_ℂ E + q`.
   `TauCeti.manifoldLeviForm_mul_apply`, `TauCeti.manifoldLeviForm_scalar_comp_apply`: the sum,
   negation, scalar multiple, product and composition rules, and `TauCeti.manifoldLeviForm_const`:
   the Levi form of a constant function vanishes.
+* `TauCeti.manifoldLeviForm_mul_of_eq_zero_of_mvfderiv_eq_zero`: product rule at a first-order zero.
 * `TauCeti.manifoldLeviForm_I_smul_I_smul`: invariance under `I • ·` in both arguments.
 * `TauCeti.manifoldLeviForm_comp_apply`: the pullback rule under a complex `C²` map.
 * `TauCeti.le_re_manifoldLeviForm_scalar_comp_apply_self`: post-composition with an increasing
@@ -69,6 +77,9 @@ index is at most `dim_ℂ E + q`.
 * `TauCeti.IsManifoldStrictlyPlurisubharmonicAt.scalar_comp` and
   `TauCeti.IsManifoldStronglyPseudoconvexAt.scalar_comp`: increasing convex post-composition
   preserves the corresponding positivity conditions.
+* `TauCeti.IsManifoldStrictlyPlurisubharmonicAt.eventually_atTop_add_smul`: a large multiple
+  of a strictly plurisubharmonic function makes a sum strictly plurisubharmonic at a point,
+  by `IsCompact.eventually_exists_pos_forall_mul_norm_sq_le_mul_add`.
 * `TauCeti.IsManifoldStrictlyPlurisubharmonicAt.comp` and
   `TauCeti.IsManifoldStronglyPseudoconvexAt.comp`: the positivity conditions restrict along
   holomorphic immersions.
@@ -234,6 +245,22 @@ theorem manifoldLeviForm_mul_apply {g : M → ℝ} (hf : ContMDiffAt 𝓘(ℝ, E
     TauCeti.fderiv_comp_chartAt_symm (g := g), comp_apply, comp_apply,
     (chartAt E x).left_inv (mem_chart_source E x)] at h
 
+/-- For real `C²` functions `r` and `p`, at a first-order zero of `p` the Levi form of `r * p`
+is `r(x)` times that of `p`. -/
+theorem manifoldLeviForm_mul_of_eq_zero_of_mvfderiv_eq_zero
+    {p r : M → ℝ} (hr : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 r x)
+    (hp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 p x)
+    (h₀ : p x = 0) (h₁ : mvfderiv 𝓘(ℝ, E) p x = 0) :
+    manifoldLeviForm E (r * p) x = (r x : ℂ) • manifoldLeviForm E p x := by
+  ext v w
+  rw [manifoldLeviForm_mul_apply hr hp]
+  have hD : (StrongDual.extendRCLike (F := E) (mvfderiv 𝓘(ℝ, E) p x) : StrongDual ℂ E) = 0 := by
+    trans StrongDual.extendRCLike (0 : StrongDual ℝ E)
+    · exact congrArg StrongDual.extendRCLike h₁
+    · simpa only [StrongDual.extendRCLikeₗ_apply] using
+        (StrongDual.extendRCLikeₗ (𝕜 := ℂ) (F := E)).map_zero
+  simp [h₀, hD]
+
 /-- **The composition rule** for the Levi form on a complex manifold, for post-composition with a
 function of one real variable. Writing `∂f` for the complex-linear extension
 `StrongDual.extendRCLike` of `mvfderiv 𝓘(ℝ, E) f x`, the Levi form of `φ ∘ f` at `x` is
@@ -354,6 +381,64 @@ theorem leviForm_comp_symm_apply_of_mem_maximalAtlas
     leviForm_comp_apply (hφy ▸ hfe) hφ, hDφ, hφy]
   -- The two sides differ only in reading the model space `E` as the tangent spaces of `M`.
   rfl
+
+/-- The Levi form in the coordinates of a fixed holomorphic chart is the Levi form of the
+coordinate expression of the function. -/
+theorem manifoldLeviForm_tangentCoordChange [IsManifold 𝓘(ℂ, E) 2 M] {x₀ : M}
+    (hx : x ∈ (chartAt E x₀).source) (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f x)
+    (u v : E) :
+    manifoldLeviForm E f x (tangentCoordChange 𝓘(ℂ, E) x₀ x x u)
+      (tangentCoordChange 𝓘(ℂ, E) x₀ x x v) =
+        leviForm (f ∘ (chartAt E x₀).symm) (chartAt E x₀ x) u v := by
+  have hD (w : E) : mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (chartAt E x₀) x
+      (tangentCoordChange 𝓘(ℂ, E) x₀ x x w) = w := by
+    rw [mfderiv_chartAt_eq_tangentCoordChange (I := 𝓘(ℂ, E)) hx]
+    exact tangentCoordChange_tangentCoordChange (by simpa using hx) (mem_extChartAt_source x) w
+  rw [← leviForm_comp_symm_apply_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x₀)
+    hx hf, hD, hD]
+
+/-- The Levi coefficients in a fixed complex tangent chart are continuous when the function is
+real `C²` on the chart source. -/
+theorem continuousOn_manifoldLeviForm_tangentCoordChange [IsManifold 𝓘(ℂ, E) 2 M]
+    {x₀ : M} (hf : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ) 2 f (chartAt E x₀).source) (u v : E) :
+    ContinuousOn (fun x ↦ manifoldLeviForm E f x (tangentCoordChange 𝓘(ℂ, E) x₀ x x u)
+      (tangentCoordChange 𝓘(ℂ, E) x₀ x x v)) (chartAt E x₀).source := by
+  let c := chartAt E x₀
+  have ha : c ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) 2 M := IsManifold.chart_mem_maximalAtlas x₀
+  have hf_at {x : M} (hx : x ∈ c.source) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f x :=
+    hf.contMDiffAt (c.open_source.mem_nhds hx)
+  have hcont : ContinuousOn (fun y ↦ leviForm (f ∘ c.symm) y u v) c.target := by
+    intro y hy
+    have hcd := (hf_at (c.map_target hy)).contDiffAt_comp_symm_of_mem_maximalAtlas
+      (IsManifold.maximalAtlas_subset_restrictScalars ℝ ha) (c.map_target hy)
+    rw [c.right_inv hy] at hcd
+    exact (((hcd.fderiv_right (m := 1) (by norm_num)).fderiv_right
+      (m := 0) (by norm_num)).continuousAt.leviForm_apply u v).continuousWithinAt
+  exact (hcont.comp c.continuousOn c.mapsTo).congr fun _ hx ↦
+    manifoldLeviForm_tangentCoordChange hx (hf_at hx) u v
+
+/-- **The Levi form, read in the chart at `x₀`, is continuous at `x₀`** for a function that is
+real `C²` at `x₀`: `L_f(x)(B x u, B x v) → L_f(x₀)(u, v)`, where `B x` is the tangent coordinate
+change from the chart at `x₀` to the chart at `x`. -/
+theorem tendsto_manifoldLeviForm_tangentCoordChange [IsManifold 𝓘(ℂ, E) 2 M] {x₀ : M}
+    (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f x₀) (u v : E) :
+    Tendsto (fun x ↦ manifoldLeviForm E f x (tangentCoordChange 𝓘(ℂ, E) x₀ x x u)
+      (tangentCoordChange 𝓘(ℂ, E) x₀ x x v)) (𝓝 x₀) (𝓝 (manifoldLeviForm E f x₀ u v)) := by
+  have : IsManifold 𝓘(ℝ, E) 2 M := IsManifold.restrictScalars ℝ ‹_›
+  set c := chartAt E x₀
+  -- In the chart at `x₀`, the Levi form is that of the coordinate expression `f ∘ c.symm`.
+  have hL : ∀ᶠ x in 𝓝 x₀, manifoldLeviForm E f x (tangentCoordChange 𝓘(ℂ, E) x₀ x x u)
+      (tangentCoordChange 𝓘(ℂ, E) x₀ x x v) = leviForm (f ∘ c.symm) (c x) u v := by
+    filter_upwards [c.open_source.mem_nhds (mem_chart_source E x₀),
+      (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf] with x hx hfx
+    exact manifoldLeviForm_tangentCoordChange hx hfx u v
+  -- The Levi form of `f ∘ c.symm` is continuous at `c x₀`, as its second derivative is.
+  have hD2 : ContinuousAt (fderiv ℝ (fderiv ℝ (f ∘ c.symm))) (c x₀) :=
+    ((hf.contDiffAt_comp_chartAt_symm.fderiv_right (m := 1) (by norm_num)).fderiv_right
+      (m := 0) (by norm_num)).continuousAt
+  rw [manifoldLeviForm_def]
+  exact ((hD2.leviForm_apply u v).tendsto.comp
+    (c.continuousAt (mem_chart_source E x₀)).tendsto).congr' (hL.mono fun x hx ↦ hx.symm)
 
 end Chart
 
@@ -481,6 +566,42 @@ theorem IsManifoldStrictlyPlurisubharmonicAt.add {g : M → ℝ}
   intro v hv
   rw [manifoldLeviForm_add hf' hg']
   simpa using add_pos (hf v hv) (hg v hv)
+
+/-- At a point where `p` is strictly plurisubharmonic, adding a sufficiently large constant
+multiple of `p` to a `C²` function makes the sum strictly plurisubharmonic. -/
+theorem IsManifoldStrictlyPlurisubharmonicAt.eventually_atTop_add_smul
+    {p r : M → ℝ} {x : M} [FiniteDimensional ℂ E] (h : IsManifoldStrictlyPlurisubharmonicAt E p x)
+    (hp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 p x) (hr : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 r x) :
+    ∀ᶠ c : ℝ in atTop, IsManifoldStrictlyPlurisubharmonicAt E (r + c • p) x := by
+  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
+  let J : E →L[ℝ] E := ContinuousLinearMap.lsmul ℝ ℂ I
+  let H (u : M → ℝ) : E →L[ℝ] E →L[ℝ] ℝ := criticalHessian 𝓘(ℝ, E) u x
+  let B (u : M → ℝ) : E →L[ℝ] E →L[ℝ] ℝ :=
+    (4 : ℝ)⁻¹ • (H u + (H u).bilinearComp J J)
+  have hB (u : M → ℝ) (v w : E) : B u v w = (manifoldLeviForm E u x v w).re := by
+    simp only [B, J, re_manifoldLeviForm_apply, _root_.smul_apply, _root_.add_apply,
+      ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
+      div_eq_inv_mul]
+    rfl
+  have hpos (v : E) (hv : v ≠ 0) : 0 < B p v v := by
+    simpa only [hB] using isManifoldStrictlyPlurisubharmonicAt_iff.mp h v hv
+  have hnonneg (v : E) : 0 ≤ B p v v := by
+    by_cases hv : v = 0
+    · simp [hv]
+    · exact (hpos v hv).le
+  have hlarge := (isCompact_singleton (x := ())).eventually_exists_pos_forall_mul_norm_sq_le_mul_add
+    (a := fun _ ↦ B p) (b := fun _ ↦ B r) continuousOn_const continuousOn_const
+    (fun _ _ ↦ hnonneg) (fun _ _ v hv hz ↦ ((hpos v hv).ne' hz).elim)
+  filter_upwards [hlarge] with c hc
+  obtain ⟨δ, hδ, hbound⟩ := hc
+  rw [isManifoldStrictlyPlurisubharmonicAt_iff]
+  intro v hv
+  have hcp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (c • p) x :=
+    (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)) c).contMDiffAt.comp x hp
+  rw [manifoldLeviForm_add hr hcp, manifoldLeviForm_smul]
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, Complex.add_re, smul_eq_mul,
+    Complex.re_ofReal_mul, ← hB, add_comm (B r v v)]
+  exact (mul_pos hδ (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hv))).trans_le (hbound () rfl v)
 
 section Pullback
 

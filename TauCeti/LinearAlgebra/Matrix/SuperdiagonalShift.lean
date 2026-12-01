@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -24,6 +23,10 @@ the left by `superdiagonalShift n` moves its rows up by one place.
   shifts entries to the right.
 * `TauCeti.superdiagonalShift_mul_apply`: left multiplication by `superdiagonalShift` shifts rows
   up.
+* `TauCeti.not_isSquare_superdiagonalShift_two`: the size-two nilpotent Jordan block is not a
+  square over a nontrivial commutative semiring. In particular, a multiplicative map cannot
+  send an element with a square root to this block, even without preserving units or being
+  continuous.
 -/
 
 public section
@@ -94,6 +97,36 @@ theorem superdiagonalShift_mul_apply {k : ℕ} {l : Type*} (B : Matrix (Fin k) l
   · exact Finset.sum_eq_zero fun r _ ↦ ite_eq_right_iff.2 fun hr ↦ absurd (hr ▸ r.isLt) h
 
 end Semiring
+
+/-- The size-two superdiagonal shift (the nilpotent Jordan block) has no square root over
+a nontrivial commutative semiring. -/
+@[simp]
+theorem not_isSquare_superdiagonalShift_two [CommSemiring A] [Nontrivial A] :
+    ¬ IsSquare (superdiagonalShift 2 : Matrix (Fin 2) (Fin 2) A) := by
+  have hshift : (superdiagonalShift 2 : Matrix (Fin 2) (Fin 2) A) = single 0 1 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [superdiagonalShift_apply]
+  rw [hshift]
+  rintro ⟨M, hM⟩
+  have hcomm : Commute (single 0 1 1) M := by
+    rw [hM]
+    exact (Commute.refl M).mul_left (Commute.refl M)
+  have h10 : M 1 0 = 0 := row_eq_zero_of_commute_single hcomm (by decide)
+  have hdiag : M 0 0 = M 1 1 := diag_eq_of_commute_single hcomm
+  have h00 : M 0 0 * M 0 0 = 0 := by
+    have h := congrArg (fun N : Matrix (Fin 2) (Fin 2) A ↦ N 0 0) hM.symm
+    rw [single_apply_of_col_ne 0 0 (by decide : (1 : Fin 2) ≠ 0) 1] at h
+    simpa only [Matrix.mul_apply, Fin.sum_univ_two, h10, mul_zero, add_zero] using h
+  have h01 : M 0 0 * (M 0 1 + M 0 1) = 1 := by
+    have h := congrArg (fun N : Matrix (Fin 2) (Fin 2) A ↦ N 0 1) hM.symm
+    simpa only [Matrix.mul_apply, Fin.sum_univ_two, ← hdiag, mul_comm (M 0 1) (M 0 0),
+      single_apply_same, mul_add] using h
+  have h0 : M 0 0 = 0 := by
+    calc
+      M 0 0 = M 0 0 * 1 := (mul_one _).symm
+      _ = (M 0 0 * M 0 0) * (M 0 1 + M 0 1) := by rw [mul_assoc, h01]
+      _ = 0 := by rw [h00, zero_mul]
+  simp [h0] at h01
 
 section Ring
 

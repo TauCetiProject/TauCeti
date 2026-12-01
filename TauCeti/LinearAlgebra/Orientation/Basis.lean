@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Orientation.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The sign of a basis relative to an orientation
@@ -16,7 +17,11 @@ equivalence (`Orientation.signBasis_map`). Empty index types are included, so bo
 zero-dimensional orientations retain their sign. Two orientations are equal exactly when they
 agree on whether they are the orientation of a fixed basis
 (`Module.Basis.eq_iff_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
-opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`).
+opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), and two one-vector bases
+define the same orientation exactly when their vectors lie on the same ray
+(`Module.Basis.orientation_eq_iff_sameRay`). A basis `(t)` of the line `R` itself gives `u` times
+the standard orientation exactly when `u t > 0`
+(`Module.Basis.orientation_eq_units_smul_singleton_iff`).
 -/
 
 public section
@@ -45,6 +50,20 @@ theorem eq_iff_eq_orientation_iff (e : Basis ι R E) (x y : Orientation R E ι) 
   · rcases e.orientation_eq_or_eq_neg y with hy | hy
     · exact absurd (h.2 hy) (hx ▸ (Module.Ray.ne_neg_self _).symm)
     · rw [hx, hy]
+
+section Unique
+
+variable [Unique ι]
+
+/-- **Orientations of a line.** For an index type with a single element, two bases define the same
+orientation exactly when their vectors lie on the same ray. -/
+theorem orientation_eq_iff_sameRay (b b' : Basis ι R E) :
+    b.orientation = b'.orientation ↔ SameRay R (b default) (b' default) := by
+  have := b.isTorsionFree
+  rw [b.orientation_eq_iff_det_pos, ← b.det_unique_smul b',
+    sameRay_smul_right_iff_of_ne (b.ne_zero default) (b.isUnit_det b').ne_zero]
+
+end Unique
 
 end Module.Basis
 
@@ -215,3 +234,37 @@ theorem TauCeti.orientation_basisSingleton_neg {R V ι : Type*} [Field R] [Linea
   refine Module.Basis.eq_of_apply_eq fun i ↦ ?_
   rw [Module.Basis.unitsSMul_apply, Unique.eq_default i, Function.update_self]
   simp [FiniteDimensional.basisSingleton_apply]
+
+/-- In a line, the basis `(c • v)` for a positive scalar `c` gives the same orientation as the
+basis `(v)`. -/
+@[simp]
+theorem TauCeti.orientation_basisSingleton_smul_of_pos {R V ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup V] [Module R V] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (hV : Module.finrank R V = 1) {c : R} (hc : 0 < c) {v : V} (hv : c • v ≠ 0) :
+    (FiniteDimensional.basisSingleton ι hV (c • v) hv).orientation =
+      (FiniteDimensional.basisSingleton ι hV v (right_ne_zero_of_smul hv)).orientation := by
+  -- The basis `(c • v)` is the basis `(v)` rescaled by the positive unit `c`.
+  have hβ : FiniteDimensional.basisSingleton ι hV (c • v) hv =
+      (FiniteDimensional.basisSingleton ι hV v (right_ne_zero_of_smul hv)).isUnitSMul
+        (w := fun _ ↦ c) fun _ ↦ hc.ne'.isUnit :=
+    Module.Basis.eq_of_apply_eq fun i ↦ by
+      simp only [FiniteDimensional.basisSingleton_apply, Module.Basis.isUnitSMul_apply]
+  rw [hβ, Module.Basis.isUnitSMul, Module.Basis.orientation_unitsSMul, Fintype.prod_unique]
+  exact Module.Ray.units_smul_of_pos _ (by simpa using hc) _
+
+/-- **Orientations of the line `R`.** A basis `(t)` of `R` gives `u` times the orientation of the
+standard basis `(1)` exactly when `u t > 0`. -/
+theorem Module.Basis.orientation_eq_units_smul_singleton_iff {R ι : Type*} [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R R) (u : Rˣ) :
+    b.orientation = u • (Module.Basis.singleton ι R).orientation ↔
+      0 < (u : R) * b default := by
+  -- The basis `(t)` is the standard basis `(1)` rescaled by the unit `t`.
+  have ht : b default ≠ 0 := b.ne_zero default
+  have hb : b = (Module.Basis.singleton ι R).unitsSMul fun _ ↦ Units.mk0 _ ht :=
+    Module.Basis.eq_of_apply_eq fun i ↦ by
+      simp [Unique.eq_default i, Module.Basis.unitsSMul_apply, Module.Basis.singleton_apply]
+  -- So its orientation is `t⁻¹` times the standard one, which is `u` times it iff `u t > 0`.
+  conv_lhs => rw [hb, Module.Basis.orientation_unitsSMul, Fintype.prod_unique, inv_smul_eq_iff,
+    smul_smul, eq_comm, units_smul_eq_self_iff]
+  simp [mul_comm]

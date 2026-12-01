@@ -46,6 +46,8 @@ That the topology does not depend on the pair of definition is
 
 * `TauCeti.Huber.familyNumerators_unique`: for a one-element index type the numerators are those
   of the only index, recovering the ordinary presentation.
+* `TauCeti.Huber.range_divBy_familyNumerators`: `divBy_mul` and `Finset.mul_prod_erase`
+  identify the fractions over the common denominator with the individual fractions.
 * `TauCeti.Huber.PairOfDefinition.locSubring_familyNumerators`: the candidate ring of definition
   is `A₀[t/sᵢ : i ∈ ι, t ∈ Tᵢ]`, where `t/sᵢ` is the element whose product with `sᵢ` is `t`.
   Over the common denominator it is `(t · ∏_{j ≠ i} sⱼ) / ∏ⱼ sⱼ`.
@@ -119,6 +121,30 @@ theorem familyNumerators_unique [Unique ι] (T : ι → Set A) (s : ι → A) :
 
 end CommMonoid
 
+/-- In the localization away from `∏ i, s i`, the rescaled numerators over the common denominator
+give exactly the individual fractions `t / s i` with `t ∈ T i`. -/
+theorem range_divBy_familyNumerators {A : Type*} [CommSemiring A] (s : ι → A)
+    (S : Type*) [CommSemiring S] [Algebra A S] [IsLocalization.Away (∏ i, s i) S]
+    (T : ι → Set A) :
+    Set.range (fun t : familyNumerators T s ↦ (divBy (t : A) (∏ i, s i) : S)) =
+      {x | ∃ i, ∃ t ∈ T i, algebraMap A S (s i) * x = algebraMap A S t} := by
+  classical
+  have hmul (i : ι) (t : A) : algebraMap A S (s i) *
+      divBy (t * ∏ j ∈ Finset.univ.erase i, s j) (∏ j, s j) = algebraMap A S t := by
+    rw [← divBy_mul, mul_left_comm, Finset.mul_prod_erase _ _ (Finset.mem_univ i),
+      divBy_mul_cancel_right]
+  ext x
+  simp only [Set.mem_range, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨y, hy⟩, rfl⟩
+    obtain ⟨i, t, ht, rfl⟩ := mem_familyNumerators.mp hy
+    exact ⟨i, t, ht, hmul i t⟩
+  · rintro ⟨i, t, ht, hx⟩
+    have hu : IsUnit (algebraMap A S (s i)) :=
+      IsLocalization.Away.isUnit_of_dvd (∏ j, s j) (Finset.dvd_prod_of_mem s (Finset.mem_univ i))
+    exact ⟨⟨_, mul_prod_erase_mem_familyNumerators ht⟩,
+      hu.mul_left_cancel ((hmul i t).trans hx.symm)⟩
+
 variable {A : Type*} [CommRing A]
 variable (s : ι → A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away (∏ i, s i) S]
 
@@ -155,24 +181,7 @@ theorem locSubring_familyNumerators :
     locSubring P (familyNumerators T s) (∏ i, s i) S = Subring.closure
       ((algebraMap A S) '' (P.ringOfDefinition : Set A) ∪
         {x | ∃ i, ∃ t ∈ T i, algebraMap A S (s i) * x = algebraMap A S t}) := by
-  classical
-  -- over the common denominator, `t/sᵢ` is `(t · ∏_{j ≠ i} sⱼ) / ∏ⱼ sⱼ`
-  have hmul (i : ι) (t : A) : algebraMap A S (s i) *
-      divBy (t * ∏ j ∈ Finset.univ.erase i, s j) (∏ j, s j) = algebraMap A S t := by
-    rw [← divBy_mul, mul_left_comm, Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-      divBy_mul_cancel_right]
-  rw [locSubring_def]
-  congr 2
-  ext x
-  constructor
-  · rintro ⟨⟨y, hy⟩, rfl⟩
-    obtain ⟨i, t, ht, rfl⟩ := mem_familyNumerators.mp hy
-    exact ⟨i, t, ht, hmul i t⟩
-  · rintro ⟨i, t, ht, hx⟩
-    exact ⟨⟨_, mul_prod_erase_mem_familyNumerators ht⟩,
-      ((IsLocalization.Away.isUnit_of_dvd (∏ j, s j)
-        (Finset.dvd_prod_of_mem s (Finset.mem_univ i))).mul_left_cancel
-          (hx.trans (hmul i t).symm)).symm⟩
+  rw [locSubring_def, range_divBy_familyNumerators]
 
 /-- **The elimination rule for `A₀[t/sᵢ : i ∈ ι, t ∈ Tᵢ]`**: a subring of `S` contains the
 candidate ring of definition exactly when it contains the image of `A₀` and every fraction `t/sᵢ`

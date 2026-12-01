@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.Finsupp.MonomialOrder
 public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.MvPolynomial.Basic
@@ -50,7 +51,8 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
 * `MvPowerSeries.IsRestricted.of_norm_coeff_le` and
   `TauCeti.MvPowerSeries.norm_le_mul_of_norm_coeff_le`: a coefficientwise norm bound against a
   restricted series preserves restrictedness and gives the same Gauss-norm bound, even across
-  different coefficient rings.
+  different coefficient rings; `TauCeti.MvPowerSeries.norm_eq_of_norm_coeff_eq`: equal coefficient
+  norms give equal Gauss norms.
 * `MvPowerSeries.IsRestricted.of_X_mul`: dividing a restricted series by a variable of nonzero
   radius keeps it restricted.
 * `MvPowerSeries.norm_lt_iff`: since the norm is attained, the same holds for strict bounds.
@@ -249,12 +251,6 @@ theorem _root_.TauCeti.MvPowerSeries.exists_weighted_coefficient_limit {σ E : T
       exact mul_le_mul_of_nonneg_right (norm_le_norm_add_norm_sub _ _) (hw t)
     _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le ht (hN N le_rfl t)
     _ = ε := add_halves ε
-
-omit hc in
-/-- The weights of exponents are multiplicative. -/
-theorem prod_pow_add (s t : σ →₀ ℕ) :
-    (s + t).prod (c · ^ ·) = s.prod (c · ^ ·) * t.prod (c · ^ ·) :=
-  Finsupp.prod_add_index' (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add _ _ _
 
 /-- At positive polyradii the restricted-series subring carries its Gauss norm. -/
 noncomputable instance instNormedRingIsRestrictedSubring :
@@ -1096,5 +1092,15 @@ theorem norm_le_mul_of_norm_coeff_le {σ R S : Type*}
     have hg0 : ‖g‖ ≤ 0 := norm_le_iff.mpr fun t ↦ by simp [hg t]
     rw [le_antisymm hg0 (norm_nonneg g), mul_zero]
     exact hf0
+
+/-- Restricted series, possibly over different coefficient rings, whose coefficients have the same
+norms have the same Gauss norm at the same positive polyradii. -/
+theorem norm_eq_of_norm_coeff_eq {σ R S : Type*}
+    [NormedRing R] [IsUltrametricDist R] [NormedRing S] [IsUltrametricDist S]
+    {c : σ → ℝ} [∀ i, Fact (0 < c i)]
+    {f : IsRestricted.subring (R := R) c} {g : IsRestricted.subring (R := S) c}
+    (h : ∀ t, ‖coeff t (f : MvPowerSeries σ R)‖ = ‖coeff t (g : MvPowerSeries σ S)‖) :
+    ‖f‖ = ‖g‖ := by
+  simp only [norm_eq_gaussNorm, gaussNorm, h]
 
 end TauCeti.MvPowerSeries

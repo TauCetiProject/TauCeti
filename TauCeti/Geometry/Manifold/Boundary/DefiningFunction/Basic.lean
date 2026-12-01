@@ -43,10 +43,19 @@ along them (`TauCeti.IsBoundaryDefiningFunctionOn.comp_isLocalDiffeomorph`).
 * `TauCeti.IsBoundaryDefiningFunctionOn.isOutwardPointing_iff_mvfderiv_neg`,
   `TauCeti.IsBoundaryDefiningFunctionOn.isOutwardPointing_neg_iff_mvfderiv_pos` and
   `TauCeti.IsBoundaryDefiningFunctionOn.ker_mvfderiv`: the sign test.
+* `TauCeti.IsBoundaryDefiningFunctionOn.range_mfderiv_comp_eq_ker_mvfderiv`: if `ρ ∘ j` is a
+  boundary defining function, `j` and `ρ` are differentiable and `dj` is surjective, `dj` maps
+  `T_q∂M` onto the kernel of `dρ`.
+* `TauCeti.IsBoundaryDefiningFunctionOn.mvfderiv_ne_zero_of_comp`: if `ρ ∘ j` is a boundary
+  defining function and `j` and `ρ` are differentiable, then `dρ` is nonzero at the image of a
+  boundary point.
 * `TauCeti.isBoundaryDefiningFunctionOn_normal`: local existence, from the normal coordinate of a
   chart.
 * `TauCeti.isBoundaryDefiningFunctionOn_finsum_smul` and
   `TauCeti.exists_isBoundaryDefiningFunctionOn_univ`: gluing and global existence.
+* `TauCeti.IsBoundaryDefiningFunctionOn.mul_left`: a positive smooth multiple of a boundary
+  defining function is one; `TauCeti.IsBoundaryDefiningFunctionOn.not_mul_self` and
+  `TauCeti.IsBoundaryDefiningFunctionOn.not_neg`: its square and its negative are not.
 * `TauCeti.IsBoundaryDefiningFunctionOn.mono`, `TauCeti.IsBoundaryDefiningFunctionOn.congr`,
   `TauCeti.IsBoundaryDefiningFunctionOn.comp_isLocalDiffeomorph` and
   `TauCeti.IsBoundaryDefiningFunctionOn.comp_diffeomorph`: restriction to open subsets, congruence
@@ -160,6 +169,33 @@ theorem ker_mvfderiv (hρ : IsBoundaryDefiningFunctionOn n ρ U)
   ext v
   exact hρ.mvfderiv_eq_zero_iff hqU v
 
+/-- If `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, `j` is differentiable at `q` with
+`dj_q` surjective and `ρ` is differentiable at `j q`, then `dj ∘ dι` maps the tangent space of
+the boundary at `q` onto the kernel of `dρ` at `j q`, where `ι : ∂M → M` is the inclusion. -/
+theorem range_mfderiv_comp_eq_ker_mvfderiv {F H' N : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {j : M → N} {ρ : N → ℝ} (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) (hj : MDifferentiableAt (𝓡∂ (n + 1)) J j q)
+    (hsurj : Surjective (mfderiv (𝓡∂ (n + 1)) J j q)) (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) :
+    LinearMap.range ((mfderiv (𝓡∂ (n + 1)) J j q).toLinearMap ∘ₗ
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q).toLinearMap) =
+      LinearMap.ker (mvfderiv J ρ (j q)).toLinearMap := by
+  have hker := hρU.ker_mvfderiv hqU
+  rw [mvfderiv_comp (q : M) hρ hj, ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp] at hker
+  rw [LinearMap.range_comp, ← boundaryTangentSpace_def, ← hker,
+    Submodule.map_comap_eq_of_surjective hsurj]
+
+/-- If `ρ ∘ j` is a boundary defining function near `q ∈ ∂M` and `j` and `ρ` are differentiable at
+`q` and `j q`, then the differential of `ρ` at `j q` is nonzero. -/
+theorem mvfderiv_ne_zero_of_comp {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {j : M → N} {ρ : N → ℝ} (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) (hj : MDifferentiableAt (𝓡∂ (n + 1)) J j q)
+    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : mvfderiv J ρ (j q) ≠ 0 := fun h0 ↦
+  hρU.mvfderiv_ne_zero q hqU q.property
+    (by rw [mvfderiv_comp (q : M) hρ hj, h0, ContinuousLinearMap.zero_comp])
+
 /-- A boundary defining function restricts to a boundary defining function on every open subset of
 its domain. -/
 theorem mono (hρ : IsBoundaryDefiningFunctionOn n ρ U) {V : Set M} (hV : IsOpen V)
@@ -206,6 +242,41 @@ theorem comp_diffeomorph {M' : Type*} [TopologicalSpace M']
     (hρ : IsBoundaryDefiningFunctionOn n ρ U) :
     IsBoundaryDefiningFunctionOn n (ρ ∘ Φ) (Φ ⁻¹' U) :=
   hρ.comp_isLocalDiffeomorph Φ.isLocalDiffeomorph
+
+/-- The product `u ρ` of a boundary defining function `ρ` with a smooth function `u` that is
+positive on its domain is a boundary defining function: at a boundary point its differential is
+`u dρ`. -/
+theorem mul_left (hρ : IsBoundaryDefiningFunctionOn n ρ U) {u : M → ℝ}
+    (hu : ContMDiffOn (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ u U) (hpos : ∀ x ∈ U, 0 < u x) :
+    IsBoundaryDefiningFunctionOn n (fun x ↦ u x * ρ x) U where
+  isOpen := hρ.isOpen
+  contMDiffOn := hu.smul hρ.contMDiffOn
+  pos x hx hint := mul_pos (hpos x hx) (hρ.pos x hx hint)
+  eq_zero x hx hb := by rw [hρ.eq_zero x hx hb, mul_zero]
+  mvfderiv_ne_zero x hx hb := by
+    have hud : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) u x :=
+      ((hu x hx).contMDiffAt (hρ.isOpen.mem_nhds hx)).mdifferentiableAt (by simp)
+    rw [mvfderiv_fun_mul hud (hρ.mdifferentiableAt hx), hρ.eq_zero x hx hb, zero_smul, add_zero]
+    exact smul_ne_zero (hpos x hx).ne' (hρ.mvfderiv_ne_zero x hx hb)
+
+/-- The square `ρ²` of a boundary defining function is not a boundary defining function on a
+domain containing a boundary point `q`: its differential `2 ρ(q) dρ_q` vanishes there. -/
+theorem not_mul_self (hρ : IsBoundaryDefiningFunctionOn n ρ U) {q : M} (hqU : q ∈ U)
+    (hq : q ∈ (𝓡∂ (n + 1)).boundary M) :
+    ¬IsBoundaryDefiningFunctionOn n (fun x ↦ ρ x * ρ x) U := fun h ↦ by
+  have hd := h.mvfderiv_ne_zero q hqU hq
+  rw [mvfderiv_fun_mul (hρ.mdifferentiableAt hqU) (hρ.mdifferentiableAt hqU),
+    hρ.eq_zero q hqU hq, zero_smul, add_zero] at hd
+  exact hd rfl
+
+/-- The negative `-ρ` of a boundary defining function is not a boundary defining function on a
+domain containing an interior point, where it is negative. -/
+theorem not_neg (hρ : IsBoundaryDefiningFunctionOn n ρ U) {x : M} (hxU : x ∈ U)
+    (hx : x ∈ (𝓡∂ (n + 1)).interior M) :
+    ¬IsBoundaryDefiningFunctionOn n (fun y ↦ -ρ y) U := fun h ↦ by
+  have h₁ := h.pos x hxU hx
+  have h₂ := hρ.pos x hxU hx
+  linarith
 
 end IsBoundaryDefiningFunctionOn
 

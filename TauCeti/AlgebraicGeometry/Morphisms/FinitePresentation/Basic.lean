@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import Mathlib.RingTheory.RingHom.FinitePresentation
 
 /-!
@@ -21,10 +22,30 @@ This is the scheme version of `RingHom.FinitePresentation.of_comp_finiteType`, t
 reduces on affine opens. It parallels Mathlib's `AlgebraicGeometry.locallyOfFiniteType_of_comp`,
 which needs no hypothesis on `g`; for finite presentation the hypothesis on `g` cannot be dropped.
 
+In particular the diagonal of a morphism locally of finite type is locally of finite presentation
+(`AlgebraicGeometry.locallyOfFinitePresentation_diagonal`), as it is a section of a projection
+locally of finite type. Hence two morphisms `u v : Y ⟶ X` agreeing after a morphism locally of
+finite type have an equalizer whose inclusion is locally of finite presentation
+(`AlgebraicGeometry.locallyOfFinitePresentation_equalizer_ι`).
+
+A morphism `∐ᵢ Yᵢ ⟶ X` out of a coproduct is locally of finite presentation when each component is
+(`AlgebraicGeometry.locallyOfFinitePresentation_sigmaDesc`), the analogue of Mathlib's instance
+for flat morphisms.
+
 ## Main results
 
 * `AlgebraicGeometry.locallyOfFinitePresentation_of_comp`: if `f ≫ g` is locally of finite
   presentation and `g` is locally of finite type, then `f` is locally of finite presentation.
+
+* `AlgebraicGeometry.locallyOfFinitePresentation_diagonal`,
+  `AlgebraicGeometry.locallyOfFinitePresentation_equalizer_ι`: the diagonal of a morphism locally
+  of finite type, and the inclusion of an equalizer over one, are locally of finite presentation.
+
+* `AlgebraicGeometry.locallyOfFinitePresentation_SpecMap_algebraMap`: `Spec S ⟶ Spec R` is
+  locally of finite presentation for a finitely presented `R`-algebra `S`.
+
+* `AlgebraicGeometry.locallyOfFinitePresentation_sigmaDesc`: a morphism out of a coproduct whose
+  components are locally of finite presentation is locally of finite presentation.
 
 * `CommRingCat.locallyOfFinitePresentation_terminal_from_Spec_iff`: finite presentation over
   the terminal scheme for an affine scheme is equivalent to finite presentation over `ℤ`.
@@ -38,7 +59,7 @@ public section
 
 open CategoryTheory TopologicalSpace
 
-universe u
+universe v u
 
 namespace AlgebraicGeometry
 
@@ -64,6 +85,46 @@ theorem locallyOfFinitePresentation_of_comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (
     rw [Scheme.Hom.appLE_comp_appLE]
     exact HasRingHomProperty.appLE _ _ hfg ⟨W, hW⟩ ⟨V, hV⟩ _
   exact H.of_comp_finiteType _ (HasRingHomProperty.appLE _ g hg ⟨W, hW⟩ ⟨U, hU⟩ hUW)
+
+open Limits in
+/-- The diagonal `X ⟶ X ×_S X` of a morphism `f : X ⟶ S` locally of finite type is locally of
+finite presentation. -/
+@[stacks 0818]
+instance locallyOfFinitePresentation_diagonal {X S : Scheme.{u}} (f : X ⟶ S)
+    [LocallyOfFiniteType f] : LocallyOfFinitePresentation (pullback.diagonal f) := by
+  have : LocallyOfFinitePresentation (pullback.diagonal f ≫ pullback.fst f f) := by
+    rw [pullback.diagonal_fst]
+    infer_instance
+  exact locallyOfFinitePresentation_of_comp (pullback.diagonal f) (pullback.fst f f)
+
+open Limits in
+/-- The equalizer of two morphisms `u v : Y ⟶ X` that agree after a morphism `f : X ⟶ S` locally
+of finite type is cut out of `Y` by a morphism locally of finite presentation: it is the base
+change of the diagonal of `f`. -/
+theorem locallyOfFinitePresentation_equalizer_ι {X Y S : Scheme.{u}} {u v : Y ⟶ X} (f : X ⟶ S)
+    [LocallyOfFiniteType f] (h : u ≫ f = v ≫ f) :
+    LocallyOfFinitePresentation (equalizer.ι u v) :=
+  MorphismProperty.of_isPullback (isPullback_equalizer_diagonal f h).flip inferInstance
+
+/-- If `S` is a finitely presented `R`-algebra, then `Spec S ⟶ Spec R` is locally of finite
+presentation. -/
+instance locallyOfFinitePresentation_SpecMap_algebraMap (R S : Type u) [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.FinitePresentation R S] :
+    LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  HasRingHomProperty.Spec_iff.mpr (RingHom.finitePresentation_algebraMap.mpr inferInstance)
+
+/-- A morphism `∐ᵢ Yᵢ ⟶ X` out of a coproduct is locally of finite presentation if each of its
+components `Yᵢ ⟶ X` is. -/
+instance locallyOfFinitePresentation_sigmaDesc {X : Scheme.{u}} {ι : Type v} [Small.{u} ι]
+    {Y : ι → Scheme.{u}} {f : ∀ i, Y i ⟶ X} [∀ i, LocallyOfFinitePresentation (f i)] :
+    LocallyOfFinitePresentation (CategoryTheory.Limits.Sigma.desc f) :=
+  -- Instance search cannot apply `HasRingHomProperty.instIsZariskiLocalAtSource` here: under
+  -- instance transparency it fails to unify `@LocallyOfFinitePresentation` with the metavariable
+  -- `?P : MorphismProperty Scheme`. Mathlib's `Flat (Sigma.desc f)` instance avoids this by
+  -- relaxing the transparency option, which is not allowed here, so we supply the instance.
+  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource
+  IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
 
 end AlgebraicGeometry
 

@@ -813,7 +813,7 @@ private theorem NoOppositeCovectorsOn.exists_one_add_norm_pow_mul_localFourier_s
 
 /-- The integrand of `NoOppositeCovectorsOn.integral_localFourier_mul_localFourier_neg_eq`, as a
 function of `(ζ, η)`, is integrable for every Schwartz function `b`. -/
-private theorem NoOppositeCovectorsOn.integrable_mul_localFourier_mul_localFourier
+theorem NoOppositeCovectorsOn.integrable_mul_localFourier_mul_localFourier
     {φ g : 𝓓(Ω, ℂ)} (h : NoOppositeCovectorsOn S T (tsupport φ)) (hg : tsupport g ⊆ tsupport φ)
     (b : 𝓢(E, ℂ)) :
     Integrable (fun p : E × E ↦
@@ -988,7 +988,7 @@ private theorem exists_forall_apply_eq_cutoffProduct (h : ∀ x, NoOppositeCovec
   set P' : 𝓓'(Ω, ℂ) := ContinuousLinearMap.toUniformConvergenceCLM _ ℂ _ P
   have hPx (x : Ω) (ψ : 𝓓(Ω, ℝ)) (hψ : tsupport ψ ⊆ U x) :
       P' ψ = S.cutoffProduct T (φ x) (hφc x) ψ := by
-    obtain ⟨ψ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset (hUΩ x) hψ
+    obtain ⟨ψ', rfl⟩ := exists_monoCLM_eq_of_tsupport_subset ℝ (hUΩ x) hψ
     simpa [P'] using DFunLike.congr_fun (hP x) ψ'
   -- On an open set where `φ = 1`, the glued distribution is `φ² S T` near every point.
   refine ⟨P', fun φ' hφ' ψ hφ'ψ ↦ ?_⟩
