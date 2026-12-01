@@ -230,8 +230,6 @@ theorem exteriorPower_form_wedgeQuotient (σ : K →+* ℂ) {p q n : ℕ}
   rw [h.det_form_append F σ ((Codomain.finrank_baseChange σ F).trans hp)]
   simp only [hπ, LinearMap.baseChange_tmul, Submodule.subtype_apply]
 
-variable [Module.Projective (𝓞 K) E]
-
 /-- For a submodule `F` with `F` and `E ⧸ F` finitely generated projective of ranks `p` and `q`,
 and a section `s` of `E → E ⧸ F`, the map `x ⊗ y ↦ x ∧ s y` is an isometry
 `⋀ᵖ h|_F ⊗ ⋀^q (h on E ⧸ F) ≅ ⋀ⁿ h`, `n = p + q`, for the restricted and quotient metrics. -/
@@ -246,7 +244,6 @@ def isometryEquivWedgeQuotient {p q n : ℕ} (hp : Module.finrank (𝓞 K) F = p
       exteriorPower.wedgeTensorEquivOfFinrank_apply, tmul_form_tmul_tmul]
     exact h.exteriorPower_form_wedgeQuotient F s hs σ hp hpq x x' y y'
 
-omit [Module.Projective (𝓞 K) E] in
 @[simp]
 theorem isometryEquivWedgeQuotient_apply {p q n : ℕ} (hp : Module.finrank (𝓞 K) F = p)
     (hq : Module.finrank (𝓞 K) (E ⧸ F) = q) (hpq : p + q = n)
