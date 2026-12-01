@@ -141,9 +141,7 @@ theorem coeff_eq_exp_mul_fourierCoeffOn (f : HalfIntegralForm k Γ) (n : ℤ) :
   rw [mul_comm, ← mul_assoc, ← exp_add]
   congr 2
   push_cast
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination (-2 * π * n : ℂ) * I_sq
 
 /-! ### Period one -/
 
