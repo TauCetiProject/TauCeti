@@ -13,9 +13,13 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Probability.BorelCantelli
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Moments.Bernstein
 import TauCeti.Probability.Moments.KolmogorovExponential
 
 /-!
@@ -50,12 +54,6 @@ open scoped ENNReal Topology
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-
-private lemma memLp_two_of_ae_abs_le [IsFiniteMeasure μ] {f : Ω → ℝ}
-    (hf : AEMeasurable f μ) {M : ℝ} (hM : ∀ᵐ ω ∂μ, |f ω| ≤ M) : MemLp f 2 μ :=
-  MemLp.of_bound hf.aestronglyMeasurable M (by
-    filter_upwards [hM] with ω hω
-    simpa [Real.norm_eq_abs] using hω)
 
 private lemma sq_div_next_tendsto_zero_and_ratio [IsProbabilityMeasure μ]
     {X : ℕ → Ω → ℝ} {m B : ℕ → ℝ}
@@ -98,7 +96,9 @@ private lemma sq_div_next_tendsto_zero_and_ratio [IsProbabilityMeasure μ]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower tendsto_const_nhds ?_ ?_
     · filter_upwards [hB1_top.eventually_gt_atTop 0] with n hn0
       have hint_le : ∫ ω, X n ω ^ 2 ∂μ ≤ m n ^ 2 := by
-        have hint_sq := (memLp_two_of_ae_abs_le (hmeas n) (hm n)).integrable_sq
+        have hint_sq := (MemLp.of_bound (hmeas n).aestronglyMeasurable (m n) (by
+          filter_upwards [hm n] with ω hω
+          simpa [Real.norm_eq_abs] using hω)).integrable_sq
         have hle := integral_mono_ae hint_sq (integrable_const (m n ^ 2)) (by
           filter_upwards [hm n] with ω hω
           simpa [sq_abs] using sq_le_sq' (by linarith [abs_nonneg (X n ω), hm0 n, hω]) hω)
@@ -111,113 +111,6 @@ private lemma sq_div_next_tendsto_zero_and_ratio [IsProbabilityMeasure μ]
     · filter_upwards [hB1_top.eventually_gt_atTop 0] with n hn0
       exact (div_le_one hn0).2 (hBmono (Nat.le_succ n))
   exact ⟨hm0, hB0, hBmono, hmsq_tendsto, hBratio⟩
-
-private lemma geom_subseq_spec {B : ℕ → ℝ} (hBmono : Monotone B)
-    (hBtop : Tendsto B atTop atTop)
-    (hBratio : Tendsto (fun n ↦ B n / B (n + 1)) atTop (𝓝 1))
-    {q : ℝ} (hq : 1 < q) :
-    ∃ n : ℕ → ℕ, Monotone n ∧ Tendsto n atTop atTop ∧ (∀ k, q ^ k ≤ B (n k)) ∧
-      Tendsto (fun k ↦ B (n k) / q ^ k) atTop (𝓝 1) ∧
-      Tendsto (fun k ↦ B (n (k + 1)) / B (n k)) atTop (𝓝 q) := by
-  classical
-  have hex : ∀ k : ℕ, ∃ m, q ^ k ≤ B m :=
-    fun k ↦ (hBtop.eventually_ge_atTop (q ^ k)).exists
-  let n : ℕ → ℕ := fun k ↦ Nat.find (hex k)
-  have hq0 : 0 < q := zero_lt_one.trans hq
-  have hn_spec : ∀ k, q ^ k ≤ B (n k) := fun k ↦ Nat.find_spec (hex k)
-  have hn_mono : Monotone n := monotone_nat_of_le_succ fun k ↦
-    Nat.find_min' (hex k) ((pow_le_pow_right₀ hq.le (Nat.le_succ k)).trans (hn_spec (k + 1)))
-  have hpow_top : Tendsto (fun k : ℕ ↦ q ^ k) atTop atTop :=
-    tendsto_pow_atTop_atTop_of_one_lt hq
-  have hn_top : Tendsto n atTop atTop := by
-    rw [tendsto_atTop_atTop]
-    intro N
-    obtain ⟨K, hK⟩ := (hpow_top.eventually_gt_atTop (B N)).exists_forall_of_atTop
-    refine ⟨K, fun k hk ↦ ?_⟩
-    by_contra! hlt
-    have hle : B (n k) ≤ B N := hBmono hlt.le
-    linarith [hK k hk, hn_spec k]
-  have hpred : Tendsto (fun k ↦ n k - 1) atTop atTop := by
-    rw [tendsto_atTop_atTop] at hn_top ⊢
-    intro N
-    obtain ⟨K, hK⟩ := hn_top (N + 1)
-    exact ⟨K, fun k hk ↦ Nat.le_sub_of_add_le (hK k hk)⟩
-  have hratio_prev : Tendsto (fun k ↦ B (n k) / B (n k - 1)) atTop (𝓝 1) := by
-    have hinv : Tendsto (fun m ↦ (B m / B (m + 1))⁻¹) atTop (𝓝 1) := by
-      simpa using hBratio.inv₀ one_ne_zero
-    refine (hinv.comp hpred).congr' ?_
-    filter_upwards [hn_top.eventually_ge_atTop 1] with k hk
-    have hnk : n k - 1 + 1 = n k := Nat.sub_add_cancel hk
-    simp [hnk, inv_div]
-  have hdiv : Tendsto (fun k ↦ B (n k) / q ^ k) atTop (𝓝 1) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hratio_prev ?_ ?_
-    · filter_upwards with k
-      exact (one_le_div (pow_pos hq0 k)).2 (hn_spec k)
-    · filter_upwards [hn_top.eventually_ge_atTop 1,
-        (hBtop.comp hpred).eventually_gt_atTop 0] with k hk1 hpos
-      dsimp only [Function.comp_def] at hpos
-      have hk0 : n k - 1 < n k := Nat.sub_lt hk1 zero_lt_one
-      have hlt : B (n k - 1) < q ^ k := lt_of_not_ge (Nat.find_min (hex k) hk0)
-      exact div_le_div_of_nonneg_left ((pow_pos hq0 k).le.trans (hn_spec k)) hpos hlt.le
-  have hstep : Tendsto (fun k ↦ B (n (k + 1)) / B (n k)) atTop (𝓝 q) := by
-    have h1 : Tendsto (fun k ↦ B (n (k + 1)) / q ^ (k + 1) * q / (B (n k) / q ^ k)) atTop
-        (𝓝 (1 * q / 1)) :=
-      ((hdiv.comp (tendsto_add_atTop_nat 1)).mul_const q).div hdiv one_ne_zero
-    simp only [one_mul, div_one] at h1
-    refine h1.congr' ?_
-    filter_upwards with k
-    have hqpow : q ^ (k + 1) = q ^ k * q := pow_succ q k
-    have hBk : 0 < B (n k) := (pow_pos hq0 k).trans_le (hn_spec k)
-    rw [hqpow]
-    field_simp [(pow_pos hq0 k).ne', hq0.ne', hBk.ne']
-  exact ⟨n, hn_mono, hn_top, hn_spec, hdiv, hstep⟩
-
-private lemma tendsto_log_log_div_log_of_div_rpow {f : ℕ → ℝ} {r c : ℝ}
-    (hr : 1 < r) (hc : 0 < c) (hf : Tendsto (fun k ↦ f k / r ^ k) atTop (𝓝 c)) :
-    Tendsto (fun k ↦ log (log (f k)) / log (k : ℝ)) atTop (𝓝 1) := by
-  have hr0 : 0 < r := zero_lt_one.trans hr
-  have hlogr : 0 < log r := log_pos hr
-  have hlogf_div : Tendsto (fun k ↦ log (f k) / (k * log r)) atTop (𝓝 1) := by
-    have hlogc : Tendsto (fun k ↦ log (f k / r ^ k)) atTop (𝓝 (log c)) :=
-      (continuousAt_log hc.ne').tendsto.comp hf
-    have hdiv0 : Tendsto (fun k : ℕ ↦ log (f k / r ^ k) / (k * log r)) atTop (𝓝 0) :=
-      hlogc.div_atTop ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const hlogr)
-    have h1 : Tendsto (fun k : ℕ ↦ log (f k / r ^ k) / (k * log r) + 1) atTop (𝓝 (0 + 1)) :=
-      hdiv0.add tendsto_const_nhds
-    rw [zero_add] at h1
-    refine h1.congr' ?_
-    filter_upwards [hf.eventually (Ioi_mem_nhds (half_lt_self hc)),
-      eventually_ge_atTop 1] with k hfk hk1
-    have hk0 : (0 : ℝ) < k := Nat.cast_pos.mpr hk1
-    have hfk_pos : 0 < f k := (div_pos_iff_of_pos_right (pow_pos hr0 k)).1
-      (lt_trans (by positivity) hfk)
-    rw [log_div hfk_pos.ne' (pow_pos hr0 k).ne', log_pow]
-    field_simp [hk0.ne', hlogr.ne']
-    ring
-  have hlog_k_top : Tendsto (fun k : ℕ ↦ log (k : ℝ)) atTop atTop :=
-    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hlog_err : Tendsto (fun k ↦ log (log (f k) / (k * log r)) / log (k : ℝ))
-      atTop (𝓝 0) := by
-    have hlog1 : Tendsto (fun k ↦ log (log (f k) / (k * log r))) atTop (𝓝 0) := by
-      simpa only [Function.comp_def, log_one] using
-        (continuousAt_log one_ne_zero).tendsto.comp hlogf_div
-    exact hlog1.div_atTop hlog_k_top
-  have hlogr_err : Tendsto (fun k : ℕ ↦ log (log r) / log (k : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop hlog_k_top
-  have hsum : Tendsto (fun k ↦ log (log (f k) / (k * log r)) / log (k : ℝ) + 1 +
-      log (log r) / log (k : ℝ)) atTop (𝓝 (0 + 1 + 0)) :=
-    (hlog_err.add tendsto_const_nhds).add hlogr_err
-  simp only [zero_add, add_zero] at hsum
-  refine hsum.congr' ?_
-  filter_upwards [hlogf_div.eventually (Ioi_mem_nhds zero_lt_one),
-    eventually_ge_atTop 2] with k hratio hk2
-  have hk_gt1 : (1 : ℝ) < k := by exact_mod_cast hk2
-  have hk0 : (0 : ℝ) < k := zero_lt_one.trans hk_gt1
-  have hlogk_pos : 0 < log (k : ℝ) := log_pos hk_gt1
-  have hlogf_pos : 0 < log (f k) := (div_pos_iff_of_pos_right (by positivity)).1 hratio
-  rw [log_div hlogf_pos.ne' (by positivity), log_mul hk0.ne' hlogr.ne']
-  field_simp [hlogk_pos.ne']
-  ring
 
 private def maxBound (m : ℕ → ℝ) (N : ℕ) : ℝ :=
   if h : 0 < N then (Finset.range N).sup' (Finset.nonempty_range_iff.mpr h.ne') m else 0
@@ -246,7 +139,7 @@ private lemma maxBound_div_sqrt_tendsto_zero {m B : ℕ → ℝ} {K : ℕ → �
   set M₀ : ℝ := maxBound m I₀
   have hBK_top : Tendsto (fun k ↦ B (K k)) atTop atTop := hBtop.comp hK_top
   have hφ_top : Tendsto (fun k ↦ √(B (K k) / log (log (B (K k))))) atTop atTop :=
-    tendsto_sqrt_atTop.comp (TauCeti.tendsto_div_log_log_atTop.comp hBK_top)
+    tendsto_sqrt_atTop.comp (TauCeti.Real.tendsto_div_log_log_atTop.comp hBK_top)
   obtain ⟨k₀, hk₀⟩ := (Filter.eventually_atTop.1
     (hBK_top.eventually_gt_atTop (exp (exp 1)) |>.and
       (hφ_top.eventually_gt_atTop (M₀ / ε) |>.and (hK_top.eventually_gt_atTop 0))))
@@ -267,7 +160,7 @@ private lemma maxBound_div_sqrt_tendsto_zero {m B : ℕ → ℝ} {K : ℕ → �
       obtain ⟨hBi_ge, hmi_lt⟩ := hI₀ i hiI'
       have hBi1_le : B (i + 1) ≤ B (K k) := hBmono hi
       have hdiv_le : B (i + 1) / log (log (B (i + 1))) ≤ B (K k) / log (log (B (K k))) :=
-        TauCeti.div_log_log_le_div_log_log hBi_ge hBi1_le
+        TauCeti.Real.div_log_log_le_div_log_log hBi_ge hBi1_le
       have hφi_le : √(B (i + 1) / log (log (B (i + 1)))) ≤ φK := sqrt_le_sqrt hdiv_le
       have hBi_log : exp 1 ≤ log (B (i + 1)) := by simpa using log_le_log (exp_pos _) hBi_ge
       have hBi_ll : 1 ≤ log (log (B (i + 1))) := by simpa using log_le_log (exp_pos 1) hBi_log
@@ -300,7 +193,9 @@ private lemma kolmogorov_lil_limsup_le_one {X : ℕ → Ω → ℝ} {m B : ℕ �
   obtain ⟨hm0, _, hBmono, _, hBratio⟩ :=
     sq_div_next_tendsto_zero_and_ratio (fun n ↦ (hmeas n).aemeasurable) hm hB hBtop hm_lim
   have hX_memLp : ∀ n, MemLp (X n) 2 μ := fun n ↦
-    memLp_two_of_ae_abs_le (hmeas n).aemeasurable (hm n)
+    MemLp.of_bound (hmeas n).aestronglyMeasurable (m n) (by
+      filter_upwards [hm n] with ω hω
+      simpa [Real.norm_eq_abs] using hω)
   suffices hδ : ∀ δ : ℝ, 0 < δ →
       ∀ᵐ ω ∂μ, limsup (fun n ↦ (((∑ i ∈ Finset.range n, X i ω) /
         TauCeti.iteratedLogScale (B n) : ℝ) : EReal)) atTop ≤ ((1 + δ : ℝ) : EReal) by
@@ -324,7 +219,7 @@ private lemma kolmogorov_lil_limsup_le_one {X : ℕ → Ω → ℝ} {m B : ℕ �
   set q : ℝ := 1 + δ / 2
   have hq : 1 < q := by dsimp [q]; linarith
   obtain ⟨n, hn_mono, hn_top, _, hn_div, hn_step⟩ :=
-    geom_subseq_spec hBmono hBtop hBratio hq
+    TauCeti.exists_monotone_pow_le_tendsto_div_one hBtop hBratio hq
   have hn1_top : Tendsto (fun k ↦ n (k + 1)) atTop atTop :=
     hn_top.comp (tendsto_add_atTop_nat 1)
   let t : ℕ → ℝ := fun k ↦ (1 + δ) * TauCeti.iteratedLogScale (B (n k))
@@ -335,7 +230,7 @@ private lemma kolmogorov_lil_limsup_le_one {X : ℕ → Ω → ℝ} {m B : ℕ �
       atTop (𝓝 0) :=
     maxBound_div_sqrt_tendsto_zero hm0 hBmono hBtop hm_lim hn1_top
   have hll_k : Tendsto (fun k ↦ log (log (B (n k))) / log (k : ℝ)) atTop (𝓝 1) :=
-    tendsto_log_log_div_log_of_div_rpow hq zero_lt_one hn_div
+    TauCeti.Real.tendsto_log_log_div_log_of_tendsto_div_pow hq zero_lt_one hn_div
   have hrat_uv : Tendsto (fun k ↦ B (n k) / B (n (k + 1))) atTop (𝓝 q⁻¹) := by
     simpa using hn_step.inv₀ (zero_lt_one.trans hq).ne'
   have hMt_v : Tendsto (fun k ↦ M k * t k / B (n (k + 1))) atTop (𝓝 0) := by
@@ -352,22 +247,18 @@ private lemma kolmogorov_lil_limsup_le_one {X : ℕ → Ω → ℝ} {m B : ℕ �
       have htk_le : t k ≤ (1 + δ) * TauCeti.iteratedLogScale (B (n (k + 1))) :=
         mul_le_mul_of_nonneg_left
           (TauCeti.iteratedLogScale_le_iteratedLogScale (hge1.trans hk) hle_B) (by linarith)
-      have hk1 : exp (exp 1) ≤ B (n (k + 1)) := hk.trans hle_B
-      have hB1_pos : 0 < B (n (k + 1)) := (exp_pos _).trans_le hk1
-      have hlog1 : exp 1 ≤ log (B (n (k + 1))) := by simpa using log_le_log (exp_pos _) hk1
-      have hll1 : 1 ≤ log (log (B (n (k + 1)))) := by simpa using log_le_log (exp_pos 1) hlog1
-      have hll1_pos : 0 < log (log (B (n (k + 1)))) := zero_lt_one.trans_le hll1
+      have hB1_pos : 0 < B (n (k + 1)) := (exp_pos _).trans_le (hk.trans hle_B)
       have htB : t k / B (n (k + 1)) ≤
           (1 + δ) * √2 / √(B (n (k + 1)) / log (log (B (n (k + 1))))) := by
-        rw [div_le_div_iff₀ hB1_pos (sqrt_pos.mpr (div_pos hB1_pos hll1_pos))]
-        refine (mul_le_mul_of_nonneg_right htk_le (by positivity)).trans_eq ?_
-        rw [TauCeti.iteratedLogScale_def, mul_assoc, ← sqrt_mul (by positivity)]
-        have heq : 2 * B (n (k + 1)) * log (log (B (n (k + 1)))) *
-            (B (n (k + 1)) / log (log (B (n (k + 1))))) =
-            2 * B (n (k + 1)) ^ 2 := by
-          field_simp [hll1_pos.ne']
-        rw [heq, sqrt_mul (by positivity), sqrt_sq hB1_pos.le]
-        ring
+        calc t k / B (n (k + 1))
+            ≤ (1 + δ) * TauCeti.iteratedLogScale (B (n (k + 1))) / B (n (k + 1)) :=
+              div_le_div_of_nonneg_right htk_le hB1_pos.le
+          _ = (1 + δ) * (TauCeti.iteratedLogScale (B (n (k + 1))) / B (n (k + 1))) :=
+              mul_div_assoc _ _ _
+          _ = (1 + δ) * (√2 / √(B (n (k + 1)) / log (log (B (n (k + 1)))))) := by
+              rw [TauCeti.iteratedLogScale_div_self hB1_pos.le]
+          _ = (1 + δ) * √2 / √(B (n (k + 1)) / log (log (B (n (k + 1))))) :=
+              (mul_div_assoc _ _ _).symm
       calc M k * t k / B (n (k + 1))
           = M k * (t k / B (n (k + 1))) := by ring
         _ ≤ M k * ((1 + δ) * √2 / √(B (n (k + 1)) / log (log (B (n (k + 1)))))) :=
@@ -426,18 +317,19 @@ private lemma kolmogorov_lil_limsup_le_one {X : ℕ → Ω → ℝ} {m B : ℕ �
       rw [← hrewrite]
       exact mul_le_mul_of_nonneg_right hc_gt.le hlogk_pos.le
     refine hbern.trans ?_
-    rw [show (k : ℝ) ^ (-(1 + δ / 4)) = exp (-(1 + δ / 4) * log (k : ℝ)) by
-      rw [rpow_def_of_pos (zero_lt_one.trans hk_gt1)]; ring_nf]
+    have hrpow : (k : ℝ) ^ (-(1 + δ / 4)) = exp (-(1 + δ / 4) * log (k : ℝ)) := by
+      rw [rpow_def_of_pos (zero_lt_one.trans hk_gt1)]
+      ring_nf
+    rw [hrpow]
     refine exp_le_exp.mpr ?_
     rw [neg_div]
     linarith
   have hsummable_prob : Summable (fun k ↦ μ.real (E k)) := by
-    obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 hprob_bound
     have hsum_rpow : Summable (fun k : ℕ ↦ (k : ℝ) ^ (-(1 + δ / 4))) :=
       Real.summable_nat_rpow.2 (by linarith)
-    refine (summable_nat_add_iff K).1 ?_
-    exact Summable.of_nonneg_of_le (fun _ ↦ measureReal_nonneg)
-      (fun k ↦ hK (k + K) (Nat.le_add_left K k)) ((summable_nat_add_iff K).2 hsum_rpow)
+    refine hsum_rpow.of_norm_bounded_eventually_nat ?_
+    filter_upwards [hprob_bound] with k hk
+    simpa [Real.norm_of_nonneg measureReal_nonneg] using hk
   have hsum_ne_top : ∑' k, μ (E k) ≠ ∞ := by
     have heq : (fun k ↦ μ (E k)) = fun k ↦ ENNReal.ofReal (μ.real (E k)) :=
       funext fun k ↦ by
@@ -487,6 +379,35 @@ private lemma kolmogorov_lil_limsup_le_one {X : ℕ → Ω → ℝ} {m B : ℕ �
     exact hsum_lt.le.trans (mul_le_mul_of_nonneg_left hscale_le (by linarith))
   exact_mod_cast hdiv_le
 
+private lemma tendsto_div_of_div_log {a b : ℕ → ℝ}
+    (ha : Tendsto (fun k ↦ a k / log (k : ℝ)) atTop (𝓝 1))
+    (hb : Tendsto (fun k ↦ b k / log (k : ℝ)) atTop (𝓝 1)) :
+    Tendsto (fun k ↦ a k / b k) atTop (𝓝 1) := by
+  simpa [div_eq_mul_inv] using (ha.div hb one_ne_zero).congr' (by
+    filter_upwards [(tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_gt_atTop 0]
+      with k hk
+    dsimp at hk ⊢
+    field_simp [hk.ne'])
+
+private lemma tendsto_iteratedLogScale_div {u v : ℕ → ℝ} {c : ℝ}
+    (hu : Tendsto u atTop atTop) (hv : Tendsto v atTop atTop)
+    (huv : Tendsto (fun k ↦ u k / v k) atTop (𝓝 c))
+    (hll : Tendsto (fun k ↦ log (log (u k)) / log (log (v k))) atTop (𝓝 1)) :
+    Tendsto (fun k ↦ TauCeti.iteratedLogScale (u k) / TauCeti.iteratedLogScale (v k))
+      atTop (𝓝 √c) := by
+  have hprod := (continuous_sqrt.tendsto _).comp (huv.mul hll)
+  rw [mul_one] at hprod
+  refine hprod.congr' ?_
+  filter_upwards [hu.eventually_ge_atTop (exp 1), hv.eventually_gt_atTop (exp 1)] with k huk hvk
+  have huk_pos : 0 < u k := (exp_pos 1).trans_le huk
+  have hvk_pos : 0 < v k := (exp_pos 1).trans hvk
+  have hll_uk : 0 ≤ log (log (u k)) := log_nonneg (by simpa using log_le_log (exp_pos 1) huk)
+  have hll_vk_pos : 0 < log (log (v k)) := log_pos (by simpa using log_lt_log (exp_pos 1) hvk)
+  dsimp only [Function.comp_def]
+  rw [TauCeti.iteratedLogScale_def, TauCeti.iteratedLogScale_def, ← sqrt_div (by positivity)]
+  congr 1
+  field_simp [hvk_pos.ne', hll_vk_pos.ne']
+
 private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ → ℝ}
     (hindep : iIndepFun X μ)
     (hmeas : ∀ n, Measurable (X n))
@@ -528,7 +449,8 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
     · obtain ⟨z, hz, rfl⟩ : ∃ z : ℝ, z < 1 ∧ (z : EReal) = y := by
         lift y to ℝ using ⟨(hy.trans_le le_top).ne, hy_bot⟩
         exact ⟨y, by exact_mod_cast hy, rfl⟩
-      obtain ⟨r, hr⟩ := exists_nat_one_div_lt (show (0 : ℝ) < (1 - z) / 2 by linarith)
+      have hz2 : (0 : ℝ) < (1 - z) / 2 := by linarith
+      obtain ⟨r, hr⟩ := exists_nat_one_div_lt hz2
       have hle : (z : EReal) ≤ ((1 - 2 * ((1 : ℝ) / (r + 5)) : ℝ) : EReal) := by
         have hr5 : (1 : ℝ) / (r + 5) ≤ (1 : ℝ) / (r + 1) :=
           one_div_le_one_div_of_le (by positivity) (by linarith)
@@ -543,7 +465,7 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
     linarith
   have hC1 : 1 < C := by linarith
   obtain ⟨n, hn_mono, hn_top, _, hn_div, hn_step⟩ :=
-    geom_subseq_spec hBmono hBtop hBratio hC1
+    TauCeti.exists_monotone_pow_le_tendsto_div_one hBtop hBratio hC1
   have hn1_top : Tendsto (fun k ↦ n (k + 1)) atTop atTop :=
     hn_top.comp (tendsto_add_atTop_nat 1)
   let V : ℕ → ℝ := fun k ↦ B (n (k + 1)) - B (n k)
@@ -578,7 +500,7 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
     simp only [V, inv_div]
     rw [sub_div, div_self hk.ne']
   have hll_V_k : Tendsto (fun k ↦ log (log (V k)) / log (k : ℝ)) atTop (𝓝 1) :=
-    tendsto_log_log_div_log_of_div_rpow hC1 (by linarith) hV_div_C
+    TauCeti.Real.tendsto_log_log_div_log_of_tendsto_div_pow hC1 (by linarith) hV_div_C
   have hll_B1_k : Tendsto (fun k ↦ log (log (B (n (k + 1)))) / log (k : ℝ)) atTop (𝓝 1) := by
     have hdiv1 : Tendsto (fun k ↦ B (n (k + 1)) / C ^ k) atTop (𝓝 C) := by
       have h1 := (hn_div.comp (tendsto_add_atTop_nat 1)).mul_const C
@@ -588,9 +510,12 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
       dsimp [Function.comp_def]
       rw [pow_succ]
       field_simp [(pow_pos (zero_lt_one.trans hC1) k).ne', (zero_lt_one.trans hC1).ne']
-    exact tendsto_log_log_div_log_of_div_rpow hC1 (zero_lt_one.trans hC1) hdiv1
+    exact TauCeti.Real.tendsto_log_log_div_log_of_tendsto_div_pow hC1 (zero_lt_one.trans hC1) hdiv1
   have hll_B_k : Tendsto (fun k ↦ log (log (B (n k))) / log (k : ℝ)) atTop (𝓝 1) :=
-    tendsto_log_log_div_log_of_div_rpow hC1 zero_lt_one hn_div
+    TauCeti.Real.tendsto_log_log_div_log_of_tendsto_div_pow hC1 zero_lt_one hn_div
+  have hll_V_B1 :
+      Tendsto (fun k ↦ log (log (V k)) / log (log (B (n (k + 1))))) atTop (𝓝 1) :=
+    tendsto_div_of_div_log hll_V_k hll_B1_k
   have hM_lim_B1 : Tendsto (fun k ↦ M k / √(B (n (k + 1)) / log (log (B (n (k + 1))))))
       atTop (𝓝 0) :=
     maxBound_div_sqrt_tendsto_zero hm0 hBmono hBtop hm_lim hn1_top
@@ -610,19 +535,11 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
     have hV_ll_ratio : Tendsto (fun k ↦
         √(B (n (k + 1)) / log (log (B (n (k + 1))))) / √(V k / log (log (V k))))
         atTop (𝓝 (√(1 / (1 - C⁻¹)))) := by
-      have hratio_ll : Tendsto (fun k ↦ log (log (V k)) / log (log (B (n (k + 1))))) atTop
-          (𝓝 1) := by
-        simpa [div_eq_mul_inv] using (hll_V_k.div hll_B1_k one_ne_zero).congr' (by
-          filter_upwards
-            [(tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_gt_atTop 0]
-            with k hk
-          dsimp at hk ⊢
-          field_simp [hk.ne'])
       have hinner : Tendsto (fun k ↦
           (B (n (k + 1)) / log (log (B (n (k + 1))))) / (V k / log (log (V k)))) atTop
           (𝓝 (1 / (1 - C⁻¹))) := by
         have hC_lt : C⁻¹ < 1 := inv_lt_one_of_one_lt₀ hC1
-        have hBV := (hV_ratio_B.inv₀ (by linarith)).mul hratio_ll
+        have hBV := (hV_ratio_B.inv₀ (by linarith)).mul hll_V_B1
         rw [mul_one, ← one_div] at hBV
         refine hBV.congr' ?_
         filter_upwards [(hBtop.comp hn1_top).eventually_gt_atTop (exp (exp 1)),
@@ -666,13 +583,8 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
     have hφV_pos : 0 < √(V k / log (log (V k))) :=
       sqrt_pos.mpr (div_pos hV1_pos (zero_lt_one.trans hV1_ll))
     have hx_eq : x k / V k = (1 - δ) * √2 / √(V k / log (log (V k))) := by
-      rw [div_eq_div_iff hV1_pos.ne' hφV_pos.ne']
-      dsimp [x]
-      rw [TauCeti.iteratedLogScale_def, mul_assoc, ← sqrt_mul (by positivity)]
-      have heq : 2 * V k * log (log (V k)) * (V k / log (log (V k))) = 2 * V k ^ 2 := by
-        field_simp [(zero_lt_one.trans hV1_ll).ne']
-      rw [heq, sqrt_mul (by positivity), sqrt_sq hV1_pos.le]
-      ring
+      dsimp only [x]
+      rw [mul_div_assoc, TauCeti.iteratedLogScale_div_self hV1_pos.le, ← mul_div_assoc]
     calc (1 - δ) * √2 * (M k / √(B (n (k + 1)) / log (log (B (n (k + 1)))))) *
           (√(B (n (k + 1)) / log (log (B (n (k + 1))))) / √(V k / log (log (V k))))
         = M k * ((1 - δ) * √2 / √(V k / log (log (V k)))) := by
@@ -727,28 +639,25 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
           ≤ 1 * log (k : ℝ) := mul_le_mul_of_nonneg_right hcoeff1.le hlogk_pos.le
         _ = log (k : ℝ) := one_mul _
     have h1k_le : (1 : ℝ) / k ≤ exp (-(x k ^ 2 / (2 * V k)) * (1 + εk k)) := by
-      rw [show (1 : ℝ) / k = exp (-log (k : ℝ)) by
-        rw [exp_neg, exp_log (zero_lt_one.trans hk_gt1), one_div]]
+      have h1k : (1 : ℝ) / k = exp (-log (k : ℝ)) := by
+        rw [exp_neg, exp_log (zero_lt_one.trans hk_gt1), one_div]
+      rw [h1k]
       exact exp_le_exp.mpr (by linarith)
     exact h1k_le.trans_lt hkol
   have hsum_top : (∑' k, μ (E k)) = ∞ := by
     by_contra hne
     have hsum_real : Summable (fun k ↦ μ.real (E k)) := by
       simpa only [measureReal_def] using ENNReal.summable_toReal hne
-    obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 hdiv_prob
-    have h1k : Summable (fun k : ℕ ↦ (1 : ℝ) / ((k + K : ℕ) : ℝ)) :=
-      Summable.of_nonneg_of_le (fun _ ↦ by positivity)
-        (fun k ↦ by simpa [Nat.cast_add] using (hK (k + K) (Nat.le_add_left K k)).le)
-        ((summable_nat_add_iff K).2 hsum_real)
-    exact Real.not_summable_one_div_natCast ((summable_nat_add_iff K).1 h1k)
+    have h1k : Summable (fun k : ℕ ↦ (1 : ℝ) / k) := by
+      refine hsum_real.of_norm_bounded_eventually_nat ?_
+      filter_upwards [hdiv_prob] with k hk
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact hk.le
+    exact Real.not_summable_one_div_natCast h1k
   have hE_meas : ∀ k, MeasurableSet (E k) := fun k ↦
     measurableSet_lt measurable_const (Finset.measurable_sum _ fun i _ ↦ hmeas i)
-  have hdisj : Pairwise (Function.onFun Disjoint fun k ↦ Set.Ico (n k) (n (k + 1))) := by
-    intro j k hjk
-    wlog hlt : j < k generalizing j k
-    · exact (this hjk.symm (lt_of_le_of_ne (le_of_not_gt hlt) hjk.symm)).symm
-    refine Set.disjoint_left.2 fun i hij hik ↦ ?_
-    exact (lt_of_lt_of_le hij.2 (hn_mono hlt)).not_ge hik.1
+  have hdisj : Pairwise (Function.onFun Disjoint fun k ↦ Set.Ico (n k) (n (k + 1))) :=
+    Monotone.pairwise_disjoint_on_Ico_succ hn_mono
   have hE_indep : iIndepSet E μ := by
     have hind_block := hindep.iIndep_blockSigma (fun j i _ ↦ hmeas i) hdisj
     refine hind_block.iIndepSets'.iIndepSet_of_mem (fun k ↦ ?_) hE_meas
@@ -757,17 +666,11 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
       TauCeti.Probability.measurable_blockSigma_of_mem (Finset.mem_Ico.mp hi))
   have hlimsup_one : μ (limsup E atTop) = 1 :=
     ProbabilityTheory.measure_limsup_eq_one hE_meas hE_indep hsum_top
-  have hae_io : ∀ᵐ ω ∂μ, ∃ᶠ k in atTop, ω ∈ E k := by
-    rw [ae_iff]
-    have hcomp : {ω | ¬ ∃ᶠ k in atTop, ω ∈ E k} = (limsup E atTop)ᶜ := by
-      ext ω
-      simp [mem_limsup_iff_frequently_mem]
-    have hlimsup_meas : MeasurableSet (limsup E atTop) := by
-      rw [limsup_eq_iInf_iSup_of_nat]
-      exact MeasurableSet.iInter fun _ ↦
-        MeasurableSet.biUnion (Set.to_countable _) fun k _ ↦ hE_meas k
-    rw [hcomp, measure_compl hlimsup_meas (measure_ne_top _ _), hlimsup_one,
-      measure_univ, tsub_self]
+  have hae_io : ∀ᵐ ω ∂μ, ∃ᶠ k in atTop, ω ∈ E k :=
+    Filter.Eventually.mono
+      (mem_ae_iff.2 ((prob_compl_eq_zero_iff (MeasurableSet.measurableSet_limsup hE_meas)).2
+        hlimsup_one))
+      fun _ hω ↦ mem_limsup_iff_frequently_mem.1 hω
   -- Lower bound on the ratio at `n (k + 1)` from `ω ∈ E k` and `-X` upper bound.
   have hratio_lim : Tendsto (fun k ↦
       (1 - δ) * (TauCeti.iteratedLogScale (V k) / TauCeti.iteratedLogScale (B (n (k + 1)))) -
@@ -775,59 +678,15 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
       atTop (𝓝 ((1 - δ) * √(1 - C⁻¹) - 2 * √C⁻¹)) := by
     have hscale_V : Tendsto (fun k ↦
         TauCeti.iteratedLogScale (V k) / TauCeti.iteratedLogScale (B (n (k + 1))))
-        atTop (𝓝 (√(1 - C⁻¹))) := by
-      have hll_ratio : Tendsto (fun k ↦ log (log (V k)) / log (log (B (n (k + 1))))) atTop
-          (𝓝 1) := by
-        simpa [div_eq_mul_inv] using (hll_V_k.div hll_B1_k one_ne_zero).congr' (by
-          filter_upwards
-            [(tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_gt_atTop 0]
-            with k hk
-          dsimp at hk ⊢
-          field_simp [hk.ne'])
-      have hprod := continuous_sqrt.tendsto _ |>.comp (hV_ratio_B.mul hll_ratio)
-      rw [mul_one] at hprod
-      refine hprod.congr' ?_
-      filter_upwards [hV_top.eventually_ge_atTop (exp 1),
-        (hBtop.comp hn1_top).eventually_gt_atTop (exp 1)] with k hVk hB1k
-      have hV_pos : 0 < V k := (exp_pos 1).trans_le hVk
-      have hB1_pos : 0 < B (n (k + 1)) := (exp_pos 1).trans hB1k
-      have hll_Vk : 0 ≤ log (log (V k)) := log_nonneg (by simpa using log_le_log (exp_pos 1) hVk)
-      have hll_pos : 0 < log (log (B (n (k + 1)))) :=
-        log_pos (by simpa using log_lt_log (exp_pos 1) hB1k)
-      dsimp only [Function.comp_def]
-      rw [TauCeti.iteratedLogScale_def, TauCeti.iteratedLogScale_def,
-        ← sqrt_div (by positivity)]
-      congr 1
-      field_simp [hB1_pos.ne', hll_pos.ne']
+        atTop (𝓝 (√(1 - C⁻¹))) :=
+      tendsto_iteratedLogScale_div hV_top (hBtop.comp hn1_top) hV_ratio_B hll_V_B1
     have hscale_B : Tendsto (fun k ↦
         TauCeti.iteratedLogScale (B (n k)) / TauCeti.iteratedLogScale (B (n (k + 1))))
         atTop (𝓝 (√C⁻¹)) := by
-      have hll_ratio : Tendsto (fun k ↦ log (log (B (n k))) / log (log (B (n (k + 1))))) atTop
-          (𝓝 1) := by
-        simpa [div_eq_mul_inv] using (hll_B_k.div hll_B1_k one_ne_zero).congr' (by
-          filter_upwards
-            [(tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_gt_atTop 0]
-            with k hk
-          dsimp at hk ⊢
-          field_simp [hk.ne'])
       have hrat : Tendsto (fun k ↦ B (n k) / B (n (k + 1))) atTop (𝓝 C⁻¹) := by
         simpa using hn_step.inv₀ (zero_lt_one.trans hC1).ne'
-      have hprod := continuous_sqrt.tendsto _ |>.comp (hrat.mul hll_ratio)
-      rw [mul_one] at hprod
-      refine hprod.congr' ?_
-      filter_upwards [(hBtop.comp hn_top).eventually_ge_atTop (exp 1),
-        (hBtop.comp hn1_top).eventually_gt_atTop (exp 1)] with k hBk hB1k
-      have hBk_pos : 0 < B (n k) := (exp_pos 1).trans_le hBk
-      have hB1_pos : 0 < B (n (k + 1)) := (exp_pos 1).trans hB1k
-      have hll_Bk : 0 ≤ log (log (B (n k))) :=
-        log_nonneg (by simpa using log_le_log (exp_pos 1) hBk)
-      have hll_pos : 0 < log (log (B (n (k + 1)))) :=
-        log_pos (by simpa using log_lt_log (exp_pos 1) hB1k)
-      dsimp only [Function.comp_def]
-      rw [TauCeti.iteratedLogScale_def, TauCeti.iteratedLogScale_def,
-        ← sqrt_div (by positivity)]
-      congr 1
-      field_simp [hB1_pos.ne', hll_pos.ne']
+      exact tendsto_iteratedLogScale_div (hBtop.comp hn_top) (hBtop.comp hn1_top) hrat
+        (tendsto_div_of_div_log hll_B_k hll_B1_k)
     exact (hscale_V.const_mul (1 - δ)).sub (hscale_B.const_mul 2)
   have hlim_gt : 1 - 2 * δ < (1 - δ) * √(1 - C⁻¹) - 2 * √C⁻¹ := by
     have hC0 : 0 ≤ C := by linarith
@@ -883,7 +742,9 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
     have hsum_gt : x k + (-2 * TauCeti.iteratedLogScale (B (n k))) <
         ∑ i ∈ Finset.range (n (k + 1)), X i ω := by
       rw [hsplit]
-      linarith [hnegk, show x k < ∑ i ∈ Finset.Ico (n k) (n (k + 1)), X i ω from hkE]
+      have hblock : x k < ∑ i ∈ Finset.Ico (n k) (n (k + 1)), X i ω := by
+        simpa only [E, Set.mem_ofPred_eq] using hkE
+      linarith [hnegk, hblock]
     have hdiv_gt : (x k + -2 * TauCeti.iteratedLogScale (B (n k))) /
         TauCeti.iteratedLogScale (B (n (k + 1))) <
         (∑ i ∈ Finset.range (n (k + 1)), X i ω) / TauCeti.iteratedLogScale (B (n (k + 1))) :=
@@ -894,7 +755,7 @@ private lemma kolmogorov_lil_one_le_limsup {X : ℕ → Ω → ℝ} {m B : ℕ �
   exact le_limsup_of_frequently_le
     (hn1_top.frequently (hfreq.mono fun k hk ↦ by exact_mod_cast hk.le))
 
-private lemma kolmogorov_lil_measurable {X : ℕ → Ω → ℝ} {m B : ℕ → ℝ}
+private lemma kolmogorov_lil_of_measurable {X : ℕ → Ω → ℝ} {m B : ℕ → ℝ}
     (hindep : iIndepFun X μ)
     (hmeas : ∀ n, Measurable (X n))
     (hmean : ∀ n, μ[X n] = 0)
@@ -968,7 +829,7 @@ theorem kolmogorov_lil {X : ℕ → Ω → ℝ} {m B : ℕ → ℝ}
     refine (Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_).trans (hB n)
     filter_upwards [(hY_ae i).symm] with ω hω
     simp [hω]
-  have hY_lil := kolmogorov_lil_measurable hY_indep hY_meas hY_mean hY_m hY_B hBtop hm_lim
+  have hY_lil := kolmogorov_lil_of_measurable hY_indep hY_meas hY_mean hY_m hY_B hBtop hm_lim
   have hall_ae : ∀ᵐ ω ∂μ, ∀ n, X n ω = Y n ω := ae_all_iff.2 hY_ae
   filter_upwards [hY_lil, hall_ae] with ω hω heq
   have hsum_eq : ∀ n, ∑ i ∈ Finset.range n, X i ω = ∑ i ∈ Finset.range n, Y i ω :=
@@ -1006,7 +867,7 @@ theorem khinchin_lil {X : ℕ → Ω → ℝ}
       (1 : ℝ) / √(((n + 1 : ℕ) : ℝ) / log (log ((n + 1 : ℕ) : ℝ)))) atTop (𝓝 0) := by
     have htop : Tendsto (fun n : ℕ ↦
         √(((n + 1 : ℕ) : ℝ) / log (log ((n + 1 : ℕ) : ℝ)))) atTop atTop :=
-      tendsto_sqrt_atTop.comp (TauCeti.tendsto_div_log_log_atTop.comp
+      tendsto_sqrt_atTop.comp (TauCeti.Real.tendsto_div_log_log_atTop.comp
         (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
     exact tendsto_const_nhds.div_atTop htop
   simpa only [TauCeti.iteratedLogScale_def] using

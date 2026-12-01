@@ -27,11 +27,14 @@ below, and with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`.
   summable over `ℤ`.
 * `TauCeti.eventually_mul_inv_pow_le_inv_add_one_pow`: for `θ < 1` and every `m`,
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
+* `TauCeti.exists_monotone_pow_le_tendsto_div_one`: geometric threshold subsequence extraction
+  for a sequence `B → +∞` with `B n / B (n + 1) → 1`.
 -/
 
 public section
 
 open Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -103,5 +106,67 @@ theorem eventually_mul_inv_pow_le_inv_add_one_pow {θ : ℝ} (hθ : θ < 1) (m :
         rw [div_pow]
         push_cast
         field_simp [hk']
+
+/-- **Geometric threshold subsequence.** If `B n → +∞` and `B n / B (n + 1) → 1`, then for any
+`q > 1` there is a monotone sequence `n k → +∞` with `q ^ k ≤ B (n k)`, `B (n k) / q ^ k → 1`,
+and `B (n (k + 1)) / B (n k) → q`. -/
+theorem exists_monotone_pow_le_tendsto_div_one {B : ℕ → ℝ}
+    (hBtop : Tendsto B atTop atTop)
+    (hBratio : Tendsto (fun n ↦ B n / B (n + 1)) atTop (𝓝 1))
+    {q : ℝ} (hq : 1 < q) :
+    ∃ n : ℕ → ℕ, Monotone n ∧ Tendsto n atTop atTop ∧ (∀ k, q ^ k ≤ B (n k)) ∧
+      Tendsto (fun k ↦ B (n k) / q ^ k) atTop (𝓝 1) ∧
+      Tendsto (fun k ↦ B (n (k + 1)) / B (n k)) atTop (𝓝 q) := by
+  classical
+  have hex : ∀ k : ℕ, ∃ m, q ^ k ≤ B m :=
+    fun k ↦ (hBtop.eventually_ge_atTop (q ^ k)).exists
+  let n : ℕ → ℕ := fun k ↦ Nat.find (hex k)
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  have hn_spec : ∀ k, q ^ k ≤ B (n k) := fun k ↦ Nat.find_spec (hex k)
+  have hn_mono : Monotone n := monotone_nat_of_le_succ fun k ↦
+    Nat.find_min' (hex k) ((pow_le_pow_right₀ hq.le (Nat.le_succ k)).trans (hn_spec (k + 1)))
+  have hpow_top : Tendsto (fun k : ℕ ↦ q ^ k) atTop atTop :=
+    tendsto_pow_atTop_atTop_of_one_lt hq
+  have hn_top : Tendsto n atTop atTop := by
+    rw [tendsto_atTop_atTop]
+    intro N
+    set M := (Finset.range (N + 1)).sup' Finset.nonempty_range_add_one B
+    obtain ⟨K, hK⟩ := (hpow_top.eventually_gt_atTop M).exists_forall_of_atTop
+    refine ⟨K, fun k hk ↦ ?_⟩
+    by_contra! hlt
+    have hle : B (n k) ≤ M :=
+      Finset.le_sup' B (Finset.mem_range.mpr (Nat.lt_succ_of_lt hlt))
+    linarith [hK k hk, hn_spec k]
+  have hpred : Tendsto (fun k ↦ n k - 1) atTop atTop :=
+    (tendsto_sub_atTop_nat 1).comp hn_top
+  have hratio_prev : Tendsto (fun k ↦ B (n k) / B (n k - 1)) atTop (𝓝 1) := by
+    have hinv : Tendsto (fun m ↦ (B m / B (m + 1))⁻¹) atTop (𝓝 1) := by
+      simpa using hBratio.inv₀ one_ne_zero
+    refine (hinv.comp hpred).congr' ?_
+    filter_upwards [hn_top.eventually_ge_atTop 1] with k hk
+    have hnk : n k - 1 + 1 = n k := Nat.sub_add_cancel hk
+    simp [hnk, inv_div]
+  have hdiv : Tendsto (fun k ↦ B (n k) / q ^ k) atTop (𝓝 1) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hratio_prev ?_ ?_
+    · filter_upwards with k
+      exact (one_le_div (pow_pos hq0 k)).2 (hn_spec k)
+    · filter_upwards [hn_top.eventually_ge_atTop 1,
+        (hBtop.comp hpred).eventually_gt_atTop 0] with k hk1 hpos
+      dsimp only [Function.comp_def] at hpos
+      have hk0 : n k - 1 < n k := Nat.sub_lt hk1 zero_lt_one
+      have hlt : B (n k - 1) < q ^ k := lt_of_not_ge (Nat.find_min (hex k) hk0)
+      exact div_le_div_of_nonneg_left ((pow_pos hq0 k).le.trans (hn_spec k)) hpos hlt.le
+  have hstep : Tendsto (fun k ↦ B (n (k + 1)) / B (n k)) atTop (𝓝 q) := by
+    have h1 : Tendsto (fun k ↦ B (n (k + 1)) / q ^ (k + 1) * q / (B (n k) / q ^ k)) atTop
+        (𝓝 (1 * q / 1)) :=
+      ((hdiv.comp (tendsto_add_atTop_nat 1)).mul_const q).div hdiv one_ne_zero
+    simp only [one_mul, div_one] at h1
+    refine h1.congr' ?_
+    filter_upwards with k
+    have hqpow : q ^ (k + 1) = q ^ k * q := pow_succ q k
+    have hBk : 0 < B (n k) := (pow_pos hq0 k).trans_le (hn_spec k)
+    rw [hqpow]
+    field_simp [(pow_pos hq0 k).ne', hq0.ne', hBk.ne']
+  exact ⟨n, hn_mono, hn_top, hn_spec, hdiv, hstep⟩
 
 end TauCeti
