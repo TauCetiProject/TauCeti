@@ -104,6 +104,7 @@ noncomputable def prodDetOneSubgroup : Subgroup (Fin 3 → GL (Fin 2) R) :=
   (prodDet R).ker
 
 /-- A triple lies in `H` exactly when the determinants of its three matrices multiply to one. -/
+@[simp]
 theorem mem_prodDetOneSubgroup_iff {g : Fin 3 → GL (Fin 2) R} :
     g ∈ prodDetOneSubgroup R ↔ ∏ k, Matrix.GeneralLinearGroup.det (g k) = 1 := by
   rw [prodDetOneSubgroup, MonoidHom.mem_ker, prodDet_apply]
