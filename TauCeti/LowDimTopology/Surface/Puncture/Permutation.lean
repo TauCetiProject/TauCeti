@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Surface.OrientationMappingClass
 public import Mathlib.GroupTheory.Index
-import TauCeti.GroupTheory.Index.Ker
 
 /-!
 # The puncture permutation of an oriented mapping class
@@ -17,7 +16,9 @@ the marked compact surface with the corresponding subgroup of ambient mapping
 classes of the punctured carrier. The puncture permutation restricts to this
 subgroup, and its kernel consists of the classes with pointwise-fixed punctures
 (Farb and Margalit, *A Primer on Mapping Class Groups*, §4.2). Since the punctures form a finite
-set, the pure group has finite index, dividing the factorial of the number of punctures.
+set, the pure group has finite index; its index is exactly the factorial of the number of
+punctures (`TauCeti.PuncturedSurface.index_pureOrientationPreservingMappingClasses` in
+`TauCeti.LowDimTopology.Surface.Puncture.Realization`).
 -/
 
 public noncomputable section
@@ -51,12 +52,6 @@ theorem pureOrientationPreservingMappingClasses_eq_ker :
 /-- The pure group is normal, as the kernel of the puncture action. -/
 instance : S.pureOrientationPreservingMappingClasses.Normal :=
   MonoidHom.normal_ker _
-
-/-- The pure group has index dividing the factorial of the number of punctures. -/
-theorem index_pureOrientationPreservingMappingClasses_dvd :
-    S.pureOrientationPreservingMappingClasses.index ∣ (Nat.card S.punctures).factorial := by
-  rw [pureOrientationPreservingMappingClasses_eq_ker]
-  exact S.orientationPreservingPuncturePerm.index_ker_dvd_factorial
 
 /-- The pure group has finite index, as the kernel of an action on finitely many punctures. So
 `MulAction.finite_orbit_subgroup_iff_of_finiteIndex` compares finite orbits under the pure and

@@ -44,7 +44,7 @@ orientation-preserving mapping class of `S`. -/
 theorem orientationPreservingPuncturePerm_surjective :
     Function.Surjective S.orientationPreservingPuncturePerm := by
   have := S.compactSpace
-  have : ConnectedSpace X := (isCompactConnectedSurface_iff.mp S.isCompactConnectedSurface).2.2.2
+  have := S.connectedSpace
   intro σ
   obtain ⟨Φ, -, -, -, hΦ, -⟩ := exists_ambientIsotopy_final_eq_perm_of_subset_interior
     (E := EuclideanSpace ℝ (Fin 2)) (I := 𝓡∂ 2)
