@@ -196,7 +196,7 @@ private theorem fderiv_apply_base_eq {x : E × ℂ} (hdT : extDeriv T x = 0) (v 
   linear_combination -h
 
 /-- A coefficient of a continuous `T` is continuous along the fibre. -/
-private theorem continuous_coeff (hTc : Continuous T) (z : E) (A : Fin 2 → E × ℂ) :
+theorem continuous_coeff (hTc : Continuous T) (z : E) (A : Fin 2 → E × ℂ) :
     Continuous fun w ↦ T (z, w) A :=
   (ContinuousAlternatingMap.apply ℝ (E × ℂ) ℝ A).continuous.comp
     (hTc.comp (Continuous.prodMk_right z))
@@ -328,6 +328,22 @@ theorem norm_sliceMoment_le {B C : ℝ} (hK : IsCompact K) (hT : ∀ z, ∀ w �
   refine norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun w hw ↦ ?_
   rw [norm_smul, Real.norm_eq_abs]
   exact mul_le_mul (hC w hw) (hB w hw) (norm_nonneg _) ((abs_nonneg _).trans (hC w hw))
+
+/-- **The moments of a slice are bounded by its total variation.** If `T` vanishes outside `E × K`
+for a compact set `K` of the closed disc of radius `R`, then the moment `M_k(z) = ∫ wᵏ dμ_z` is at
+most `(∫ |T(z, w)(∂_x, ∂_y)| dw) Rᵏ`. -/
+theorem norm_sliceMoment_pow_le {R : ℝ} (hK : IsCompact K) (hKR : K ⊆ Metric.closedBall 0 R)
+    (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) (k : ℕ) :
+    ‖sliceMoment T (· ^ k) z‖ ≤ (∫ w, |T (z, w) ![(0, 1), (0, I)]|) * R ^ k := by
+  rw [sliceMoment_def, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le ((integrable_of_vanishing hK
+    (continuous_coeff hTc z _).abs fun w hw ↦ by simp [hT z w hw]).mul_const _)
+    (ae_of_all _ fun w ↦ ?_)
+  by_cases hw : w ∈ K
+  · rw [norm_smul, Real.norm_eq_abs, norm_pow]
+    gcongr
+    exact mem_closedBall_zero_iff.1 (hKR hw)
+  · simp [hT z w hw]
 
 /-! ### Dilation of the normal fibres -/
 
