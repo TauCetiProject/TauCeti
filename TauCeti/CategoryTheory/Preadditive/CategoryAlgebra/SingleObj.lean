@@ -33,8 +33,10 @@ noncomputable def categoryAlgebraSingleObjRingEquiv (A : Type*) [Ring A] :
     intro p
     have hp : p = (SingleObj.star _, SingleObj.star _) := Subsingleton.elim _ _
     subst p
-    exact single_apply_same _ _
-  right_inv a := congrArg MulOpposite.unop (single_apply_same _ _)
+    rw [single_apply_same, MulOpposite.op_unop]
+  right_inv a := by
+    beta_reduce
+    rw [single_apply_same, MulOpposite.unop_op]
   map_mul' a b := by
     have hstar : (default : SingleObj Aᵐᵒᵖ) = SingleObj.star _ := Subsingleton.elim _ _
     rw [CategoryAlgebra.mul_apply, Fintype.sum_unique, hstar, SingleObj.comp_as_mul,

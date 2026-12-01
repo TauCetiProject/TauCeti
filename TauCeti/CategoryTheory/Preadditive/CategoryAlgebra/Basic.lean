@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.LinearAlgebra.DFinsupp
 
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.Associator
 import Mathlib.Data.DFinsupp.Small
 
@@ -28,6 +26,11 @@ The multiplication adapts the bilinear extension of composition on single entrie
 Haruhisa Enomoto's [Tau Ceti PR #47945](https://github.com/TauCetiProject/TauCeti/pull/47945).
 It extends `Preadditive.compHom` in both arguments using `DFinsupp.sumAddHom`.
 Associativity compares `AddMonoidHom.mulLeft₃` and `AddMonoidHom.mulRight₃` on single entries.
+
+Product entries are computed without a finite object type by `mul_apply_eq_sum_of_notMem`,
+which sums over any finite set of intermediate objects containing the nonzero composite terms,
+and by `mul_apply_eq_sum_support_image`, which sums over the targets of the supported entries
+of the left factor. For a finite object type, `mul_apply` sums over all objects.
 -/
 
 public section
@@ -72,6 +75,11 @@ def evalAddHom (X Y : C) : CategoryAlgebra C →+ (X ⟶ Y) :=
 @[simp]
 theorem evalAddHom_apply (X Y : C) (a : CategoryAlgebra C) :
     evalAddHom X Y a = a (X, Y) := (rfl)
+
+@[simp]
+theorem sum_apply {ι : Type*} (s : Finset ι) (a : ι → CategoryAlgebra C) (p : C × C) :
+    (∑ i ∈ s, a i) p = ∑ i ∈ s, a i p := by
+  simpa only [evalAddHom_apply] using map_sum (evalAddHom p.1 p.2) a s
 
 @[simp]
 theorem zero_apply (p : C × C) : (0 : CategoryAlgebra C) p = 0 := by
@@ -180,6 +188,28 @@ private noncomputable def mulEntry (p q : C × C) :
     (AddMonoidHom.compr₂ compHom (singleAddHom p.1 q.2)).comp (rightComp _ (eqToHom h))
   else 0
 
+/-- Composition with a fixed left factor applies by definition; Mathlib states no
+application lemma for `Preadditive.leftComp`. -/
+private theorem leftComp_apply {X Y : C} (Z : C) (f : X ⟶ Y) (g : Y ⟶ Z) :
+    leftComp Z f g = f ≫ g := (rfl)
+
+/-- Composition with a fixed right factor applies by definition; Mathlib states no
+application lemma for `Preadditive.rightComp`. -/
+private theorem rightComp_apply (X : C) {Y Z : C} (g : Y ⟶ Z) (f : X ⟶ Y) :
+    rightComp X g f = f ≫ g := (rfl)
+
+/-- Bundled composition applies by definition; Mathlib states no application lemma for
+`Preadditive.compHom`. -/
+private theorem compHom_apply {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    compHom f g = f ≫ g := (rfl)
+
+/-- On composable positions, the entry product inserts the composite. -/
+private theorem mulEntry_same {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    mulEntry (X, Y) (Y, Z) f g = single (X, Z) (f ≫ g) := by
+  rw [mulEntry, dite_eq_left rfl]
+  simp only [AddMonoidHom.comp_apply, AddMonoidHom.compr₂_apply, rightComp_apply, eqToHom_refl,
+    Category.comp_id, compHom_apply, singleAddHom_apply]
+
 private noncomputable def mulHom : CategoryAlgebra C →+ CategoryAlgebra C →+ CategoryAlgebra C :=
   sumAddHom fun p ↦
     { toFun := fun f ↦ sumAddHom fun q ↦ mulEntry p q f
@@ -210,11 +240,7 @@ private theorem single_mul_single_eq (p q : C × C) (f : p.1 ⟶ p.2) (g : q.1 �
 @[simp]
 theorem single_mul_single_same {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
     single (X, Y) f * single (Y, Z) g = single (X, Z) (f ≫ g) := by
-  calc
-    _ = singleAddHom X Z (f ≫ g) := by
-      rw [single_mul_single_eq]
-      simp [mulEntry, compHom, rightComp, leftComp]
-    _ = _ := singleAddHom_apply _ _ _
+  rw [single_mul_single_eq, mulEntry_same]
 
 /-- Single entries at noncomposable positions multiply to zero. -/
 @[simp]
@@ -257,7 +283,6 @@ theorem single_mul_apply_same {X Y Z : C} (f : X ⟶ Y) (b : CategoryAlgebra C) 
     (single (X, Y) f * b) (X, Z) = f ≫ b (Y, Z) := by
   let lhs := (evalAddHom X Z).comp (AddMonoidHom.mulLeft (single (X, Y) f))
   let rhs := (leftComp Z f).comp (evalAddHom Y Z)
-  have leftComp_apply (g : Y ⟶ Z) : leftComp Z f g = f ≫ g := rfl
   have h : lhs = rhs := by
     apply addHom_ext
     rintro ⟨U, V⟩ g
@@ -377,6 +402,22 @@ theorem mul_single_apply_of_ne {X Y Z W : C} (h : W ≠ Z) (a : CategoryAlgebra 
   · intro U _
     have hn : (U, W) ≠ (Y, Z) := fun e ↦ h (congrArg Prod.snd e)
     simp [hn]
+
+/-- Multiplying by single entries on both sides keeps one entry, composed with both
+morphisms. With identity morphisms on diagonal positions, it cuts out the entry at `(X, Y)`. -/
+@[simp]
+theorem single_mul_mul_single {W X Y Z : C} (f : W ⟶ X) (a : CategoryAlgebra C) (g : Y ⟶ Z) :
+    single (W, X) f * a * single (Y, Z) g = single (W, Z) (f ≫ a (X, Y) ≫ g) := by
+  ext ⟨U, V⟩
+  by_cases hV : V = Z
+  · subst V
+    rw [mul_single_apply_same]
+    by_cases hU : U = W
+    · subst U
+      rw [single_mul_apply_same, single_apply_same, Category.assoc]
+    · rw [single_mul_apply_of_ne hU, zero_comp,
+        single_apply_of_ne (fun e ↦ hU (congrArg Prod.fst e))]
+  · rw [mul_single_apply_of_ne hV, single_apply_of_ne (fun e ↦ hV (congrArg Prod.snd e))]
 
 section Finite
 
@@ -518,6 +559,57 @@ noncomputable def singleLinearMap (X Y : C) : (X ⟶ Y) →ₗ[R] CategoryAlgebr
 theorem singleLinearMap_apply (X Y : C) (f : X ⟶ Y) :
     (singleLinearMap (R := R) X Y) f = single (X, Y) f := (rfl)
 
+/-- Extend a family of `R`-linear maps on morphism modules to an `R`-linear map on matrices. -/
+noncomputable def sumLinearMap {M : Type*} [AddCommMonoid M] [Module R M]
+    (f : ∀ p : C × C, (p.1 ⟶ p.2) →ₗ[R] M) : CategoryAlgebra C →ₗ[R] M := by
+  classical
+  exact DFinsupp.lsum ℕ f
+
+@[simp]
+theorem sumLinearMap_single {M : Type*} [AddCommMonoid M] [Module R M]
+    (f : ∀ p : C × C, (p.1 ⟶ p.2) →ₗ[R] M) (p : C × C) (a : p.1 ⟶ p.2) :
+    sumLinearMap f (single p a) = f p a := by
+  classical
+  exact DFinsupp.lsum_single ℕ f p a
+
+/-- An `R`-linear map out of the category algebra is determined by its values on single
+entries. -/
+@[ext]
+theorem linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : CategoryAlgebra C →ₗ[R] M} (h : ∀ p a, f (single p a) = g (single p a)) : f = g := by
+  classical
+  exact DFinsupp.lhom_ext h
+
+private theorem smul_mul_aux (r : R) (a b : CategoryAlgebra C) : r • a * b = r • (a * b) := by
+  classical
+  ext ⟨X, Z⟩
+  have hs : ∀ Y ∉ a.support.image Prod.snd, a (X, Y) = 0 := fun Y hY ↦
+    not_ne_iff.mp fun h ↦ hY (Finset.mem_image.mpr ⟨(X, Y), mem_support_iff.mpr h, rfl⟩)
+  rw [mul_apply_eq_sum_of_notMem (r • a) b X Z (a.support.image Prod.snd)
+      (fun Y hY ↦ by rw [smul_apply, hs Y hY, smul_zero, zero_comp]),
+    smul_apply, mul_apply_eq_sum_of_notMem a b X Z (a.support.image Prod.snd)
+      (fun Y hY ↦ by rw [hs Y hY, zero_comp]), Finset.smul_sum]
+  simp only [smul_apply, Linear.smul_comp]
+
+private theorem mul_smul_aux (r : R) (a b : CategoryAlgebra C) : a * r • b = r • (a * b) := by
+  classical
+  ext ⟨X, Z⟩
+  have hs : ∀ Y ∉ a.support.image Prod.snd, a (X, Y) = 0 := fun Y hY ↦
+    not_ne_iff.mp fun h ↦ hY (Finset.mem_image.mpr ⟨(X, Y), mem_support_iff.mpr h, rfl⟩)
+  rw [mul_apply_eq_sum_of_notMem a (r • b) X Z (a.support.image Prod.snd)
+      (fun Y hY ↦ by rw [hs Y hY, zero_comp]),
+    smul_apply, mul_apply_eq_sum_of_notMem a b X Z (a.support.image Prod.snd)
+      (fun Y hY ↦ by rw [hs Y hY, zero_comp]), Finset.smul_sum]
+  simp only [smul_apply, Linear.comp_smul]
+
+/-- Scalars pull out of a left factor, giving `smul_mul_assoc` for any object type. -/
+instance : IsScalarTower R (CategoryAlgebra C) (CategoryAlgebra C) :=
+  ⟨fun r a b ↦ by simpa only [smul_eq_mul] using smul_mul_aux r a b⟩
+
+/-- Scalars pull out of a right factor, giving `mul_smul_comm` for any object type. -/
+instance : SMulCommClass R (CategoryAlgebra C) (CategoryAlgebra C) :=
+  ⟨fun r a b ↦ by simpa only [smul_eq_mul] using (mul_smul_aux r a b).symm⟩
+
 end Linear
 
 section Algebra
@@ -527,17 +619,7 @@ variable [Finite C] {R : Type*} [CommSemiring R] [Linear R C]
 /-- For a finite object type, an `R`-linear structure over a commutative semiring `R`
 makes the category ring an `R`-algebra with entrywise scalar multiplication. -/
 noncomputable instance : Algebra R (CategoryAlgebra C) :=
-  Algebra.ofModule (A := CategoryAlgebra C)
-    (fun r a b ↦ by
-      let := Fintype.ofFinite C
-      apply ext
-      rintro ⟨X, Z⟩
-      simp only [mul_apply, smul_apply, Linear.smul_comp, Finset.smul_sum])
-    (fun r a b ↦ by
-      let := Fintype.ofFinite C
-      apply ext
-      rintro ⟨X, Z⟩
-      simp only [mul_apply, smul_apply, Linear.comp_smul, Finset.smul_sum])
+  Algebra.ofModule (A := CategoryAlgebra C) smul_mul_assoc mul_smul_comm
 
 /-- A scalar is represented by its multiple of the identity at each diagonal position. -/
 @[simp]

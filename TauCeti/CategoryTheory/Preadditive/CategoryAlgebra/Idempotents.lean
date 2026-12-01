@@ -13,6 +13,10 @@ public import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra.Basic
 
 For a preadditive category with finitely many objects, the diagonal identities
 `single (X, X) (𝟙 X)` form a complete family of orthogonal idempotents.
+Multiplying a matrix on the left by the idempotent at `X` keeps its row of entries with source
+`X`, and multiplying on the right by the idempotent at `Y` keeps its column of entries with
+target `Y` (`single_mul_apply_same`, `mul_single_apply_same`); multiplying on both sides keeps
+the single entry at `(X, Y)` (`single_mul_mul_single`).
 See Mitchell, *Rings with several objects*, §7, pp. 33–34.
 -/
 
