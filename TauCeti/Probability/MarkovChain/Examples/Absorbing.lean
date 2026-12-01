@@ -187,8 +187,7 @@ theorem ae_hittingAfter_true_absorbingChain (p : unitInterval) :
 /-- The state `false` is recurrent exactly when the chain never leaves it. -/
 @[simp] theorem absorbingChain_isRecurrent_false_iff (p : unitInterval) :
     (absorbingChain p).IsRecurrent false ↔ p = 1 := by
-  rw [Kernel.isRecurrent_iff, absorbingChain_return_probability, ENNReal.coe_eq_one,
-    ← NNReal.coe_eq_one, unitInterval.coe_toNNReal, Set.Icc.coe_eq_one]
+  simp [Kernel.isRecurrent_iff, absorbingChain_return_probability, ENNReal.coe_nnreal_eq]
 
 /-- The state `false` is transient as soon as absorption has positive probability. -/
 @[simp] theorem absorbingChain_isTransient_false_iff (p : unitInterval) :
@@ -260,16 +259,7 @@ theorem absorbingChain_hasLaw_ncard_setOf_succ_eq_false (p : unitInterval) :
     HasLaw (fun x : ℕ → Bool => {n | x (n + 1) = false}.ncard)
       (geometricMeasure (unitInterval.symm p))
       (markovChainLaw (Measure.dirac false) (absorbingChain p)) := by
-  by_cases hp : p = 1
-  · subst hp
-    rw [unitInterval.symm_one, geometricMeasure_zero]
-    refine hasLaw_dirac_of_ae_eq ?_
-    filter_upwards [Kernel.isRecurrent_iff_ae_encard_setOf_succ_eq_eq_top.mp
-      ((absorbingChain_isRecurrent_false_iff 1).mpr rfl)] with x hx
-    exact (Set.encard_eq_top_iff.mp hx).ncard
-  · refine Kernel.hasLaw_ncard_setOf_succ_eq_geometricMeasure _ _
-      (unitInterval.symm_eq_zero.not.mpr hp) ?_
-    rw [absorbingChain_return_probability, unitInterval.coe_symm_eq, sub_sub_cancel,
-      ← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
+  refine Kernel.hasLaw_ncard_setOf_succ_eq_geometricMeasure _ _ ?_
+  simp [absorbingChain_return_probability, ENNReal.coe_nnreal_eq]
 
 end TauCeti.Probability
