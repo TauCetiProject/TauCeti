@@ -43,7 +43,7 @@ carrying one finite family to another with the same equality pattern
 (`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
-cycle there (`Equiv.Perm.IsCycleOn.of_eqOn`), transport of cycle quotients along conjugating
+cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
 equivalences, and the factorization of an invariant function through a map on whose fibres the
 permutation is a single cycle, also stated for the difference `x ↦ c (σ⁻¹ x) - c x`
 (`Equiv.Perm.forall_comp_symm_sub_eq_zero_iff`), and a correction by a power of a cycle for a
@@ -408,7 +408,7 @@ theorem IsCycleOn.permCongr {σ : Perm α} {β : Type*} (e : α ≃ β) {s : Set
 
 /-- A permutation agreeing on `s` with a permutation that is one cycle on `s` is itself one cycle
 on `s`. -/
-theorem IsCycleOn.of_eqOn {σ τ : Perm α} {s : Set α} (h : σ.IsCycleOn s) (hστ : Set.EqOn τ σ s) :
+theorem IsCycleOn.congr {σ τ : Perm α} {s : Set α} (h : σ.IsCycleOn s) (hστ : Set.EqOn τ σ s) :
     τ.IsCycleOn s := by
   have hmem : ∀ x, τ x ∈ s ↔ x ∈ s := by
     intro x

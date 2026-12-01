@@ -219,7 +219,7 @@ theorem isCycleOn_sumCongr_one_mul_swap_mul_swap_fiber {ι : Type*} [DecidableEq
         Sum.inl '' {x | f x = i} := by
       ext (x | k) <;> simp [hi]
     rw [hset]
-    refine h₀.of_eqOn ?_
+    refine h₀.congr ?_
     rintro _ ⟨x, hx, rfl⟩
     have hxa : x ≠ a := fun h => hi (h ▸ hx)
     simp [swap_apply_of_ne_of_ne, hxa]
