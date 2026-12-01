@@ -74,8 +74,8 @@ and the inner product together.
   is `∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`; for the coordinate projection onto the indices
   satisfying `p` it is the sum of the squared norms of the two off-diagonal blocks of `A`
   (`Matrix.frobenius_norm_lie_diagonal_ite_sq`).
-* `Matrix.frobenius_norm_toBlock_not_left_eq_toBlock_not_right` — the two off-diagonal blocks
-  of a normal matrix have the same norm.
+* `Matrix.re_trace_toBlock_mul_conjTranspose_self` — the real trace of a diagonal block of the
+  Gram matrix `A * Aᴴ` is the sum of the squared norms of the blocks of `A` on the same rows.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
   the squared Frobenius norm of `A` is its number of columns plus the squared Frobenius norm of `B`.
 * `Matrix.abs_apply_le_sqrt_trace_mul_transpose` — each entry of a real matrix is bounded in
@@ -466,19 +466,16 @@ theorem frobenius_norm_lie_diagonal_ite_sq {K : Type*} [SeminormedRing K] [Decid
   by_cases hi : p i <;> by_cases hj : p j <;>
     simp [hi, hj, Ring.lie_def, diagonal_mul, mul_diagonal]
 
-/-- The two off-diagonal blocks of a normal matrix, on rows `p` and columns not in `p` and on
-rows not in `p` and columns `p`, have the same Frobenius norm. -/
-theorem frobenius_norm_toBlock_not_left_eq_toBlock_not_right {U : Matrix n n 𝕜}
-    [IsStarNormal U] (p : n → Prop) [DecidablePred p] :
-    ‖U.toBlock (fun i ↦ ¬p i) p‖ = ‖U.toBlock p fun i ↦ ¬p i‖ := by
-  -- Compare the real traces of the diagonal blocks on `p` of `Uᴴ * U = U * Uᴴ`.
-  have h := congrArg (fun M ↦ RCLike.re (M.toBlock p p).trace) (star_comm_self' U)
-  simp only [star_eq_conjTranspose, toBlock_mul_eq_add p p p] at h
+/-- The real part of the trace of the diagonal block on the rows `p` of the Gram matrix `A * Aᴴ`
+is the sum of the squared Frobenius norms of the blocks of `A` on the rows `p` and the columns in
+`q` and not in `q`. -/
+theorem re_trace_toBlock_mul_conjTranspose_self (A : Matrix m n 𝕜) (p : m → Prop) (q : n → Prop)
+    [DecidablePred p] [DecidablePred q] :
+    RCLike.re ((A * Aᴴ).toBlock p p).trace =
+      ‖A.toBlock p q‖ ^ 2 + ‖A.toBlock p fun j ↦ ¬q j‖ ^ 2 := by
+  rw [toBlock_mul_eq_add p q p A Aᴴ]
   simp only [toBlock, ← conjTranspose_submatrix, trace_add, map_add,
-    re_trace_conjTranspose_mul_self, re_trace_mul_conjTranspose_self,
-    ← frobenius_norm_sq_eq_sum_norm_sq] at h ⊢
-  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-  linarith
+    re_trace_mul_conjTranspose_self, ← frobenius_norm_sq_eq_sum_norm_sq]
 
 open scoped Matrix.Norms.Frobenius in
 /-- Each entry of a real matrix is bounded in absolute value by the square root of the trace of
