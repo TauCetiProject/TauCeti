@@ -59,25 +59,24 @@ private theorem symm_mem_real (j : ℕ) (z : ℂ) :
 
 /-- The positive-frequency coefficient gives real-linear coordinates in the real eigenspace. -/
 def realAntiperiodicLaplacianEigenspaceEquiv (j : ℕ) :
-    realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) ≃ₗ[ℝ] ℂ := by
-  let e := antiperiodicLaplacianEigenspaceEquiv j
-  let F : realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) →ₗ[ℝ] ℂ :=
-    ((coeffCLM (2 * (j : ℤ) + 1)).toLinearMap.restrictScalars ℝ).domRestrict _
-  refine { F with
-    invFun := fun z ↦ ⟨e.symm (z, star z), symm_mem_real j z⟩
-    left_inv := ?_
-    right_inv := ?_ }
-  · intro a
-    apply Subtype.ext
-    simpa only [F, e, LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
-      LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe, coeffCLM_apply,
-      antiperiodicLaplacianEigenspaceEquiv_symm_apply] using
-        (eq_opposite_single_of_mem j a.property).symm
-  · intro z
-    have he := (antiperiodicLaplacianEigenspaceEquiv j).apply_symm_apply (z, star z)
-    simpa only [F, e, LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
-      LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe, coeffCLM_apply,
-      antiperiodicLaplacianEigenspaceEquiv_apply] using congrArg Prod.fst he
+    realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) ≃ₗ[ℝ] ℂ :=
+  { ((coeffCLM (2 * (j : ℤ) + 1)).toLinearMap.restrictScalars ℝ).domRestrict _ with
+    invFun := fun z ↦ ⟨single (2 * (j : ℤ) + 1) z +
+      single (-(2 * (j : ℤ) + 1)) (star z), by
+        simpa only [antiperiodicLaplacianEigenspaceEquiv_symm_apply] using symm_mem_real j z⟩
+    left_inv := by
+      intro a
+      apply Subtype.ext
+      simp only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
+        LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe, coeffCLM_apply]
+      exact (eq_opposite_single_of_mem j a.property).symm
+    right_inv := by
+      intro z
+      have he := (antiperiodicLaplacianEigenspaceEquiv j).apply_symm_apply (z, star z)
+      simpa only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
+        LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe, coeffCLM_apply,
+        antiperiodicLaplacianEigenspaceEquiv_apply,
+        antiperiodicLaplacianEigenspaceEquiv_symm_apply] using congrArg Prod.fst he }
 
 /-- The real eigenspace coordinate is the positive-frequency Fourier coefficient. -/
 @[simp]
@@ -85,14 +84,15 @@ theorem realAntiperiodicLaplacianEigenspaceEquiv_apply (j : ℕ)
     (a : realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
     realAntiperiodicLaplacianEigenspaceEquiv j a =
       (a : H[2]).coeff (2 * (j : ℤ) + 1) := by
-  simp [realAntiperiodicLaplacianEigenspaceEquiv]
+  simp only [realAntiperiodicLaplacianEigenspaceEquiv, LinearEquiv.coe_mk,
+    LinearMap.domRestrict_apply, LinearMap.restrictScalars_apply,
+    ContinuousLinearMap.coe_coe, coeffCLM_apply]
 
 /-- The inverse real coordinate inserts two conjugate Fourier modes at opposite frequencies. -/
 @[simp]
 theorem realAntiperiodicLaplacianEigenspaceEquiv_symm_apply (j : ℕ) (z : ℂ) :
     ((realAntiperiodicLaplacianEigenspaceEquiv j).symm z : H[2]) =
-      single (2 * (j : ℤ) + 1) z + single (-(2 * (j : ℤ) + 1)) (star z) := by
-  simp [realAntiperiodicLaplacianEigenspaceEquiv]
+      single (2 * (j : ℤ) + 1) z + single (-(2 * (j : ℤ) + 1)) (star z) := (rfl)
 
 /-- Each antiperiodic half-integer frequency gives two real eigenmodes. -/
 theorem finrank_realAntiperiodicLaplacianEigenspace (j : ℕ) :

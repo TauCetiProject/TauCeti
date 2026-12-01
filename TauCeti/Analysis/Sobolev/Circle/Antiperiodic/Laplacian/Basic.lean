@@ -81,7 +81,8 @@ private theorem odd_half_sq (n : ℤ) (hn : Odd n) :
   obtain ⟨j, hj⟩ := hn.natAbs.exists_bit1
   refine ⟨j, ?_⟩
   have h : ((n.natAbs : ℝ) / 2) ^ 2 = ((n : ℝ) / 2) ^ 2 := by
-    rw [Nat.cast_natAbs, Int.cast_abs, div_pow, sq_abs, div_pow]
+    push_cast [Nat.cast_natAbs]
+    simp [div_pow, sq_abs]
   rw [← h, hj]
   push_cast
   ring
@@ -126,42 +127,55 @@ private theorem eq_or_eq_neg_of_half_sq_eq (n k : ℤ)
   · exact Or.inl (by exact_mod_cast (show (k : ℝ) = n by linarith only [h]))
   · exact Or.inr (by exact_mod_cast (show (k : ℝ) = -(n : ℝ) by linarith only [h]))
 
+/-- The two opposite odd Fourier modes belong to the same antiperiodic eigenspace. -/
+theorem single_add_single_mem_antiperiodicLaplacianEigenspace (j : ℕ) (z w : ℂ) :
+    single (2 * (j : ℤ) + 1) z + single (-(2 * (j : ℤ) + 1)) w ∈
+      antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) := by
+  have hp := single_mem_antiperiodicLaplacianEigenspace
+    (2 * (j : ℤ) + 1) (odd_two_mul_add_one (j : ℤ)) z
+  have hm := single_mem_antiperiodicLaplacianEigenspace
+    (-(2 * (j : ℤ) + 1)) (odd_two_mul_add_one (j : ℤ)).neg w
+  rw [odd_index_sq j] at hp
+  rw [Int.cast_neg, neg_div, even_two.neg_pow, odd_index_sq j] at hm
+  exact add_mem hp hm
+
 /-- The two Fourier coefficients at the opposite odd frequencies give coordinates in
 the antiperiodic eigenspace. -/
 def antiperiodicLaplacianEigenspaceEquiv (j : ℕ) :
-    antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) ≃ₗ[ℂ] ℂ × ℂ := by
-  let n : ℤ := 2 * (j : ℤ) + 1
-  have hn : n ≠ -n := by dsimp [n]; omega
-  let F : antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) →ₗ[ℂ] ℂ × ℂ :=
-    ((coeffCLM n).toLinearMap.prod (coeffCLM (-n)).toLinearMap).domRestrict _
-  have hsupport (a : antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) {k : ℤ}
-      (hk : (a : H[2]).coeff k ≠ 0) : k = n ∨ k = -n := by
-    have h := (mem_antiperiodicLaplacianEigenspace_iff.1 a.property k hk).2
-    exact eq_or_eq_neg_of_half_sq_eq n k (h.symm.trans (odd_index_sq j).symm)
-  have hinj : Function.Injective F := by
-    intro a b hab
-    apply Subtype.ext
-    apply coeff_injective
-    funext k
-    rcases eq_or_ne k n with rfl | hk
-    · simpa [F] using congrArg Prod.fst hab
-    rcases eq_or_ne k (-n) with rfl | hk'
-    · simpa [F] using congrArg Prod.snd hab
-    have hz (u : antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
-        (u : H[2]).coeff k = 0 :=
-      not_ne_iff.1 fun hu ↦ (hsupport u hu).elim hk hk'
-    rw [hz a, hz b]
-  let G (zw : ℂ × ℂ) : antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) := by
-    obtain ⟨z, w⟩ := zw
-    have hp := single_mem_antiperiodicLaplacianEigenspace n (odd_two_mul_add_one (j : ℤ)) z
-    have hm := single_mem_antiperiodicLaplacianEigenspace (-n) (odd_two_mul_add_one (j : ℤ)).neg w
-    rw [odd_index_sq j] at hp
-    rw [Int.cast_neg, neg_div, even_two.neg_pow, odd_index_sq j] at hm
-    exact ⟨single n z + single (-n) w, add_mem hp hm⟩
-  have hFG (zw : ℂ × ℂ) : F (G zw) = zw := by
-    obtain ⟨z, w⟩ := zw
-    simp [F, G, coeff_single, hn, hn.symm]
-  exact { F with invFun := G, left_inv := fun a ↦ hinj (hFG (F a)), right_inv := hFG }
+    antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) ≃ₗ[ℂ] ℂ × ℂ :=
+  { ((coeffCLM (2 * (j : ℤ) + 1)).toLinearMap.prod
+      (coeffCLM (-(2 * (j : ℤ) + 1))).toLinearMap).domRestrict _ with
+    invFun := fun zw ↦ ⟨single (2 * (j : ℤ) + 1) zw.1 +
+      single (-(2 * (j : ℤ) + 1)) zw.2,
+      single_add_single_mem_antiperiodicLaplacianEigenspace j zw.1 zw.2⟩
+    left_inv := by
+      intro a
+      simp only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
+        LinearMap.prod_apply, ContinuousLinearMap.coe_coe, Function.prod_apply, coeffCLM_apply]
+      have hn : 2 * (j : ℤ) + 1 ≠ -(2 * (j : ℤ) + 1) := by omega
+      apply Subtype.ext
+      apply coeff_injective
+      funext k
+      rcases eq_or_ne k (2 * (j : ℤ) + 1) with rfl | hk
+      · simp only [coeff_add, coeff_single, Pi.add_apply, Pi.single_apply,
+          hn, ↓reduceIte, add_zero]
+      rcases eq_or_ne k (-(2 * (j : ℤ) + 1)) with rfl | hk'
+      · simp only [coeff_add, coeff_single, Pi.add_apply, Pi.single_apply,
+          hn.symm, ↓reduceIte, zero_add]
+      have hz : (a : H[2]).coeff k = 0 := by
+        by_contra hne
+        have h := (mem_antiperiodicLaplacianEigenspace_iff.1 a.property k hne).2
+        exact (eq_or_eq_neg_of_half_sq_eq (2 * (j : ℤ) + 1) k
+          (h.symm.trans (odd_index_sq j).symm)).elim hk hk'
+      simp only [coeff_add, coeff_single, Pi.add_apply, Pi.single_apply,
+        hk, hk', ↓reduceIte, hz, add_zero]
+    right_inv := by
+      intro zw
+      have hn : 2 * (j : ℤ) + 1 ≠ -(2 * (j : ℤ) + 1) := by omega
+      simp only [LinearMap.toFun_eq_coe, LinearMap.domRestrict_apply,
+        LinearMap.prod_apply, ContinuousLinearMap.coe_coe, Function.prod_apply, coeffCLM_apply,
+        coeff_add, coeff_single, Pi.add_apply, Pi.single_apply, hn, hn.symm, ↓reduceIte,
+        add_zero, zero_add] }
 
 /-- The complex eigenspace coordinates are the coefficients at the two opposite frequencies. -/
 @[simp]
@@ -169,14 +183,15 @@ theorem antiperiodicLaplacianEigenspaceEquiv_apply (j : ℕ)
     (a : antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
     antiperiodicLaplacianEigenspaceEquiv j a =
       ((a : H[2]).coeff (2 * (j : ℤ) + 1), (a : H[2]).coeff (-(2 * (j : ℤ) + 1))) := by
-  simp [antiperiodicLaplacianEigenspaceEquiv]
+  simp only [antiperiodicLaplacianEigenspaceEquiv, LinearEquiv.coe_mk,
+    LinearMap.domRestrict_apply, LinearMap.prod_apply, ContinuousLinearMap.coe_coe,
+    Function.prod_apply, coeffCLM_apply]
 
 /-- The inverse complex coordinates insert the two opposite Fourier modes. -/
 @[simp]
 theorem antiperiodicLaplacianEigenspaceEquiv_symm_apply (j : ℕ) (z w : ℂ) :
     ((antiperiodicLaplacianEigenspaceEquiv j).symm (z, w) : H[2]) =
-      single (2 * (j : ℤ) + 1) z + single (-(2 * (j : ℤ) + 1)) w := by
-  simp [antiperiodicLaplacianEigenspaceEquiv]
+      single (2 * (j : ℤ) + 1) z + single (-(2 * (j : ℤ) + 1)) w := (rfl)
 
 /-- Every eigenvalue of the antiperiodic complex Fourier model has multiplicity two. -/
 theorem finrank_antiperiodicLaplacianEigenspace (j : ℕ) :
