@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
-public import TauCeti.Dynamics.HyperbolicSet.Conjugacy
 public import TauCeti.Dynamics.Flow.Conjugacy
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.Semiconj
 import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 
 /-!
@@ -59,28 +59,13 @@ variable {E F H G M N : Type*}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   [TopologicalSpace N] [ChartedSpace G N]
 
-/-- The family of tangent subspaces on `N` obtained by pushing a family on `M` through a
-diffeomorphism: at `y` it is the image of the subspace at `h⁻¹ y` under `Dh_(h⁻¹ y)`. -/
-private def pushFlowSubspace (h : M ≃ₘ^1⟮I, J⟯ N) (V : ∀ x : M, Submodule ℝ (TangentSpace I x))
-    (y : N) : Submodule ℝ (TangentSpace J y) :=
-  -- The image lies in the tangent space at `h (h⁻¹ y)`, which is the point `y`; every tangent
-  -- space `TangentSpace J z` is `F`, so it is used as a subspace at `y` directly.
-  (V (h.symm y)).map (mfderiv I J h (h.symm y)).toLinearMap
-
-private theorem pushFlowSubspace_apply_image (h : M ≃ₘ^1⟮I, J⟯ N)
-    (V : ∀ x : M, Submodule ℝ (TangentSpace I x)) (x : M) :
-    pushFlowSubspace h V (h x) = (V x).map (mfderiv I J h x).toLinearMap := by
-  -- As in `pushFlowSubspace`, the subspaces at the base points `h z` are read in the common
-  -- fibre `F` over `h x`.
-  let W (z : M) : Submodule ℝ (TangentSpace J (h x)) := (V z).map (mfderiv I J h z).toLinearMap
-  exact congrArg W (h.symm_apply_apply x)
-
-private theorem pushFlowSubspace_apply_of_eq (h : M ≃ₘ^1⟮I, J⟯ N)
-    (V : ∀ x : M, Submodule ℝ (TangentSpace I x)) {x : M} {y : N} (hxy : h x = y) :
-    pushFlowSubspace h V y = (V x).map (mfderiv I J h x).toLinearMap := by
-  -- The two sides are read in the common fibre `F` over `y`.
-  let W (z : M) : Submodule ℝ (TangentSpace J y) := (V z).map (mfderiv I J h z).toLinearMap
-  exact congrArg W (by rw [← hxy, h.symm_apply_apply])
+/-- `Dh_x` carries the generator line of `g` at `x` to the generator line of `ψ` at `h x`. -/
+private theorem span_generator_of_semiconj {g : Flow ℝ M} {ψ : Flow ℝ N} (h : M ≃ₘ^1⟮I, J⟯ N)
+    (hc : ∀ t, Semiconj h (g t) (ψ t)) (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun))
+    (x : M) :
+    ℝ ∙ ψ.generator J (h x) = (ℝ ∙ g.generator I x).map (mfderiv I J h x).toLinearMap := by
+  rw [Submodule.map_span_singleton, ContinuousLinearMap.coe_coe,
+    Flow.mfderiv_generator_of_semiconj hg (h.mdifferentiable one_ne_zero x) hc]
 
 namespace FlowHyperbolicSplitting
 
@@ -102,55 +87,54 @@ def map (S : FlowHyperbolicSplitting I g Λ) (h : M ≃ₘ^1⟮I, J⟯ N)
     FlowHyperbolicSplitting J ψ (h '' Λ) where
   C := A * S.C * B
   rate := S.rate
-  stable := pushFlowSubspace h S.stable
-  unstable := pushFlowSubspace h S.unstable
+  stable := h.pushTangentSubspace S.stable
+  unstable := h.pushTangentSubspace S.unstable
   C_pos := mul_pos (mul_pos hA S.C_pos) hB
   rate_pos := S.rate_pos
   stable_eq_bot y hy := by
     have hx : h.symm y ∉ Λ := fun hx ↦ hy ⟨h.symm y, hx, h.apply_symm_apply y⟩
-    rw [pushFlowSubspace, S.stable_eq_bot _ hx]
+    rw [h.pushTangentSubspace_apply_of_eq S.stable (h.apply_symm_apply y), S.stable_eq_bot _ hx]
     exact Submodule.map_bot _
   unstable_eq_bot y hy := by
     have hx : h.symm y ∉ Λ := fun hx ↦ hy ⟨h.symm y, hx, h.apply_symm_apply y⟩
-    rw [pushFlowSubspace, S.unstable_eq_bot _ hx]
+    rw [h.pushTangentSubspace_apply_of_eq S.unstable (h.apply_symm_apply y),
+      S.unstable_eq_bot _ hx]
     exact Submodule.map_bot _
   disjoint_span_generator y hy := by
     obtain ⟨x, hx, rfl⟩ := hy
-    rw [pushFlowSubspace_apply_image, ← Flow.mfderiv_generator_of_semiconj hg
-      (h.mdifferentiable one_ne_zero x) hc, ← ContinuousLinearMap.coe_coe,
-      ← Submodule.map_span_singleton, ← h.mfderivToContinuousLinearEquiv_toLinearMap one_ne_zero]
+    rw [h.pushTangentSubspace_apply_image, span_generator_of_semiconj h hc hg,
+      ← h.mfderivToContinuousLinearEquiv_toLinearMap one_ne_zero]
     exact Submodule.disjoint_map (LinearEquiv.injective _) (S.disjoint_span_generator x hx)
   isCompl y hy := by
     obtain ⟨x, hx, rfl⟩ := hy
-    rw [pushFlowSubspace_apply_image, pushFlowSubspace_apply_image,
-      ← Flow.mfderiv_generator_of_semiconj hg (h.mdifferentiable one_ne_zero x) hc,
-      ← ContinuousLinearMap.coe_coe, ← Submodule.map_span_singleton, ← Submodule.map_sup,
+    rw [h.pushTangentSubspace_apply_image, h.pushTangentSubspace_apply_image,
+      span_generator_of_semiconj h hc hg, ← Submodule.map_sup,
       ← h.mfderivToContinuousLinearEquiv_toLinearMap one_ne_zero]
     exact Submodule.isCompl_map _ (S.isCompl x hx)
   map_stable y hy t := by
     obtain ⟨x, hx, rfl⟩ := hy
-    rw [pushFlowSubspace_apply_image, pushFlowSubspace_apply_of_eq h S.stable (hc t x),
+    rw [h.pushTangentSubspace_apply_image, h.pushTangentSubspace_apply_of_eq S.stable (hc t x),
       ← S.map_stable x hx t]
     -- The two sides are subspaces of the tangent spaces at `ψ t (h x)` and `h (g t x)`, equal
     -- points; both tangent spaces are `F`.
-    exact map_mfderiv_map_mfderiv_of_semiconj (hc t) x (S.stable x)
+    exact h.map_mfderiv_map_mfderiv_of_semiconj one_ne_zero (hc t) x (S.stable x)
   map_unstable y hy t := by
     obtain ⟨x, hx, rfl⟩ := hy
-    rw [pushFlowSubspace_apply_image, pushFlowSubspace_apply_of_eq h S.unstable (hc t x),
+    rw [h.pushTangentSubspace_apply_image, h.pushTangentSubspace_apply_of_eq S.unstable (hc t x),
       ← S.map_unstable x hx t]
-    exact map_mfderiv_map_mfderiv_of_semiconj (hc t) x (S.unstable x)
+    exact h.map_mfderiv_map_mfderiv_of_semiconj one_ne_zero (hc t) x (S.unstable x)
   norm_stable_le y hy t ht v hv := by
     obtain ⟨x, hx, rfl⟩ := hy
-    rw [pushFlowSubspace_apply_image] at hv
+    rw [h.pushTangentSubspace_apply_image] at hv
     obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.mp hv
-    exact (norm_mfderiv_apply_le_of_semiconj (hc t) (hAB _ (hinv t hx))
+    exact (h.norm_mfderiv_apply_le_of_semiconj one_ne_zero (hc t) (hAB _ (hinv t hx))
       (hBA (h x) (mem_image_of_mem h hx)) (S.norm_stable_le x hx t ht w hw)).trans_eq
       (by simp only [ContinuousLinearMap.coe_coe]; ring)
   norm_unstable_le y hy t ht v hv := by
     obtain ⟨x, hx, rfl⟩ := hy
-    rw [pushFlowSubspace_apply_image] at hv
+    rw [h.pushTangentSubspace_apply_image] at hv
     obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.mp hv
-    exact (norm_mfderiv_apply_le_of_semiconj (hc (-t)) (hAB _ (hinv (-t) hx))
+    exact (h.norm_mfderiv_apply_le_of_semiconj one_ne_zero (hc (-t)) (hAB _ (hinv (-t) hx))
       (hBA (h x) (mem_image_of_mem h hx)) (S.norm_unstable_le x hx t ht w hw)).trans_eq
       (by simp only [ContinuousLinearMap.coe_coe]; ring)
 
@@ -175,7 +159,7 @@ subspace of `S` at `x` under `Dh_x`. -/
 theorem stable_map (x : M) :
     (S.map h hc hg hinv hA hB hAB hBA).stable (h x) =
       (S.stable x).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushFlowSubspace_apply_image h S.stable x
+  unfold map; exact h.pushTangentSubspace_apply_image S.stable x
 
 /-- The unstable subspace of `S.map h hc hg hinv hA hB hAB hBA` at `h x` is the image of the
 unstable subspace of `S` at `x` under `Dh_x`. -/
@@ -183,21 +167,21 @@ unstable subspace of `S` at `x` under `Dh_x`. -/
 theorem unstable_map (x : M) :
     (S.map h hc hg hinv hA hB hAB hBA).unstable (h x) =
       (S.unstable x).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushFlowSubspace_apply_image h S.unstable x
+  unfold map; exact h.pushTangentSubspace_apply_image S.unstable x
 
 /-- The stable subspace of `S.map h hc hg hinv hA hB hAB hBA` at any point `y = h x` is the image of
 the stable subspace of `S` at `x` under `Dh_x`. -/
 theorem stable_map_of_eq {x : M} {y : N} (hxy : h x = y) :
     (S.map h hc hg hinv hA hB hAB hBA).stable y =
       (S.stable x).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushFlowSubspace_apply_of_eq h S.stable hxy
+  unfold map; exact h.pushTangentSubspace_apply_of_eq S.stable hxy
 
 /-- The unstable subspace of `S.map h hc hg hinv hA hB hAB hBA` at any point `y = h x` is the image
 of the unstable subspace of `S` at `x` under `Dh_x`. -/
 theorem unstable_map_of_eq {x : M} {y : N} (hxy : h x = y) :
     (S.map h hc hg hinv hA hB hAB hBA).unstable y =
       (S.unstable x).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushFlowSubspace_apply_of_eq h S.unstable hxy
+  unfold map; exact h.pushTangentSubspace_apply_of_eq S.unstable hxy
 
 end Map
 
