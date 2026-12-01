@@ -6,16 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Filtration.Graded
+public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Hom
 
 /-!
 # Check: compatibility with the comparison isomorphisms is a real condition
 
 A family `X` of objects indexed by `κ` is a spectral sequence with zero differentials
-(`ofZeroDifferentials X`): every page is `X` with zero differentials, and the homology of a page
-is identified with `X` through the cycles. A family of morphisms `X pq ⟶ Y pq` is a morphism of
-such spectral sequences (`ofZeroDifferentialsMap`). Every position stabilises from the first
-page, so the limit page exists everywhere (`hasLimitPageAt_ofZeroDifferentials`).
+(`ofZeroDifferentials X`): every page is `HomologicalComplex.graded`, that is `X` with zero
+differentials, and the homology of a page is identified with `X` through
+`HomologicalComplex.XIsoHomologyOfDEqZero`. A family of morphisms `X pq ⟶ Y pq` is a morphism of
+such spectral sequences (`ofZeroDifferentialsMap`, through `HomologicalComplex.gradedMap`). Every
+position stabilises from the first page, so the limit page exists everywhere
+(`hasLimitPageAt_ofZeroDifferentials`).
 
 The Check (roadmap `SpectralSequencesAndConvergence`, §3.3, second Check): take `E` with
 `E^{0,0} = ℤ` and every other object zero, on every page, converging weakly in degree `0`
@@ -36,82 +39,32 @@ section General
 
 variable {C : Type*} [Category* C] [Abelian C] {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
 
-/-- The complex with objects `X` and zero differentials. -/
-noncomputable def zeroDifferentialsComplex (c' : ComplexShape κ) (X : κ → C) :
-    HomologicalComplex C c' where
-  X := X
-  d _ _ := 0
-
-lemma zeroDifferentialsComplex_d (c' : ComplexShape κ) (X : κ → C) (i j : κ) :
-    (zeroDifferentialsComplex c' X).d i j = 0 :=
-  rfl
-
-/-- The homology of a complex with zero differentials is its object. -/
-noncomputable def homologyIsoOfZeroDifferentials (c' : ComplexShape κ) (X : κ → C) (pq : κ) :
-    (zeroDifferentialsComplex c' X).homology pq ≅ (zeroDifferentialsComplex c' X).X pq :=
-  ((zeroDifferentialsComplex c' X).isoHomologyπ (c'.prev pq) pq rfl
-      (zeroDifferentialsComplex_d c' X _ _)).symm ≪≫
-    (zeroDifferentialsComplex c' X).iCyclesIso pq (c'.next pq) rfl
-      (zeroDifferentialsComplex_d c' X _ _)
-
 variable (c r₀) in
 /-- The spectral sequence with every page `X` and zero differentials. -/
 noncomputable def ofZeroDifferentials (X : κ → C) : SpectralSequence C c r₀ where
-  page r _ := zeroDifferentialsComplex (c r) X
-  iso r _ pq _ _ := homologyIsoOfZeroDifferentials (c r) X pq
-
-/-- The morphism of complexes with zero differentials induced by a family of morphisms. -/
-noncomputable def zeroDifferentialsComplexMap (c' : ComplexShape κ) {X Y : κ → C}
-    (f : ∀ pq, X pq ⟶ Y pq) : zeroDifferentialsComplex c' X ⟶ zeroDifferentialsComplex c' Y where
-  f := f
-  comm' _ _ _ := comp_zero.trans zero_comp.symm
-
-@[reassoc]
-lemma homologyMap_comp_homologyIsoOfZeroDifferentials_hom (c' : ComplexShape κ) {X Y : κ → C}
-    (f : ∀ pq, X pq ⟶ Y pq) (pq : κ) :
-    HomologicalComplex.homologyMap (zeroDifferentialsComplexMap c' f) pq ≫
-        (homologyIsoOfZeroDifferentials c' Y pq).hom =
-      (homologyIsoOfZeroDifferentials c' X pq).hom ≫
-        (zeroDifferentialsComplexMap c' f).f pq := by
-  open HomologicalComplex in
-  rw [← cancel_epi ((zeroDifferentialsComplex c' X).homologyπ pq), homologyπ_naturality_assoc,
-    homologyIsoOfZeroDifferentials, homologyIsoOfZeroDifferentials, Iso.trans_hom,
-    Iso.trans_hom, Iso.symm_hom, Iso.symm_hom, isoHomologyπ_hom_inv_id_assoc, Category.assoc,
-    isoHomologyπ_hom_inv_id_assoc, iCyclesIso_hom, iCyclesIso_hom, cyclesMap_i]
+  page r _ := HomologicalComplex.graded (c r) X
+  iso r _ pq _ _ := ((HomologicalComplex.graded (c r) X).XIsoHomologyOfDEqZero pq rfl rfl).symm
 
 variable (c r₀) in
 /-- The morphism of spectral sequences with zero differentials induced by a family of
 morphisms. -/
 noncomputable def ofZeroDifferentialsMap {X Y : κ → C} (f : ∀ pq, X pq ⟶ Y pq) :
     ofZeroDifferentials c r₀ X ⟶ ofZeroDifferentials c r₀ Y where
-  hom r _ := zeroDifferentialsComplexMap (c r) f
-  comm r _ pq _ _ := homologyMap_comp_homologyIsoOfZeroDifferentials_hom (c r) f pq
-
-@[simp]
-lemma ofZeroDifferentialsMap_hom_f {X Y : κ → C} (f : ∀ pq, X pq ⟶ Y pq) (r : ℤ) (hr : r₀ ≤ r)
-    (pq : κ) : ((ofZeroDifferentialsMap c r₀ f).hom r hr).f pq = f pq :=
-  rfl
-
-lemma dFrom_zeroDifferentialsComplex (c' : ComplexShape κ) (X : κ → C) (pq : κ) :
-    (zeroDifferentialsComplex c' X).dFrom pq = 0 := by
-  by_cases h : c'.Rel pq (c'.next pq)
-  · rw [HomologicalComplex.dFrom_eq _ h, zeroDifferentialsComplex_d]
-    exact zero_comp
-  · exact HomologicalComplex.dFrom_eq_zero _ h
-
-lemma dTo_zeroDifferentialsComplex (c' : ComplexShape κ) (X : κ → C) (pq : κ) :
-    (zeroDifferentialsComplex c' X).dTo pq = 0 := by
-  by_cases h : c'.Rel (c'.prev pq) pq
-  · rw [HomologicalComplex.dTo_eq _ h, zeroDifferentialsComplex_d]
-    exact comp_zero
-  · exact HomologicalComplex.dTo_eq_zero _ h
+  hom r _ := HomologicalComplex.gradedMap (c r) f
+  comm r _ pq hrr' _ := by
+    subst hrr'
+    have h := HomologicalComplex.XIsoHomologyOfDEqZero_hom_naturality
+      (HomologicalComplex.gradedMap (c r) f) pq rfl rfl rfl rfl
+    rw [HomologicalComplex.gradedMap_f] at h
+    simp only [ofZeroDifferentials, Iso.symm_hom, HomologicalComplex.gradedMap_f]
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, h]
 
 /-- A spectral sequence with zero differentials stabilises at every position from its first
 page. -/
 lemma stabilisesAt_ofZeroDifferentials (X : κ → C) (pq : κ) :
     (ofZeroDifferentials c r₀ X).StabilisesAt pq r₀ le_rfl :=
-  ((ofZeroDifferentials c r₀ X).stabilisesAt_iff pq r₀ le_rfl).mpr fun r _ ↦
-    ⟨dFrom_zeroDifferentialsComplex (c r) X pq, dTo_zeroDifferentialsComplex (c r) X pq⟩
+  ((ofZeroDifferentials c r₀ X).stabilisesAt_iff_forall_d_eq_zero pq r₀ le_rfl).mpr
+    fun _ _ _ ↦ ⟨rfl, rfl⟩
 
 /-- A spectral sequence with zero differentials has a limit page at every position. -/
 instance hasLimitPageAt_ofZeroDifferentials (X : κ → C) (pq : κ) :
@@ -131,7 +84,7 @@ lemma limitPageMap_ofZeroDifferentialsMap {X Y : κ → C} (f : ∀ pq, X pq ⟶
     (ofZeroDifferentialsMap c r₀ f).limitPageMap pq =
       (limitPageIsoOfZeroDifferentials X pq).hom ≫ f pq ≫
         (limitPageIsoOfZeroDifferentials Y pq).inv := by
-  rw [← Category.assoc, Iso.eq_comp_inv]
+  rw [← Category.assoc, Iso.eq_comp_inv, ← HomologicalComplex.gradedMap_f (c r₀) f pq]
   exact (ofZeroDifferentialsMap c r₀ f).limitPageMap_comp_limitPageIsoPageX_hom pq r₀ le_rfl
     (stabilisesAt_ofZeroDifferentials X pq) (stabilisesAt_ofZeroDifferentials Y pq)
 
