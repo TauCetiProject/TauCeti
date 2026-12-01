@@ -49,6 +49,8 @@ These are constructed on the bundles themselves, with no `φ`-invariant almost c
   the differential of `(s, y) ↦ (s, p y)`.
 * `TauCeti.SmoothMappingTorus.isContMDiffDistribution_suspensionVerticalSubspace`: `V_X` is a
   `C^m` distribution of rank `dim M` for every `m ≤ ∞`.
+* `TauCeti.SmoothMappingTorus.eval₂_suspensionForm_of_mem_suspensionVerticalSubspace`: on `V_X`
+  the suspension form `Ω = ds ∧ dt + σ_v` is `ω_v`.
 * `TauCeti.SmoothMappingTorus.nondegenerate_restrict_bilinFormAt_fiberForm`: `σ_v` is
   nondegenerate on `V_Y`.
 * `TauCeti.SmoothMappingTorus.ker_bilinFormAt_mpullback_snd_fiberForm`: the kernel of `ω_v` is the
@@ -113,9 +115,27 @@ theorem isContMDiffDistribution_suspensionVerticalSubspace [FiniteDimensional �
   rwa [finrank_prod, finrank_prod, finrank_prod, finrank_self,
     show 1 + (1 + finrank ℝ E) - (1 + 1) = finrank ℝ E by omega] at h
 
-/-! ### Nondegeneracy on the vertical bundles -/
-
 variable {φ} {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
+
+/-! ### The suspension form on the vertical bundle -/
+
+/-- On the vertical space `V_X`, the suspension form `Ω = ds ∧ dt + σ_v` is the pulled back fiber
+form `ω_v`. -/
+theorem eval₂_suspensionForm_of_mem_suspensionVerticalSubspace
+    {q : UnitAddCircle × SmoothMappingTorus φ} {v w : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
+    (hv : v ∈ suspensionVerticalSubspace φ q) (hw : w ∈ suspensionVerticalSubspace φ q) :
+    SmoothBundleForm.eval₂ (suspensionForm φ σ hσ) q v w =
+      SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q
+        v w := by
+  -- Both circle components vanish, so the `ds ∧ dt` term does.
+  rw [eval₂_suspensionForm, SmoothForm.eval₂_mpullback_snd, AddCircle.timeForm_apply,
+    AddCircle.timeForm_apply, Matrix.cons_val_zero, Matrix.cons_val_zero,
+    (mem_suspensionVerticalSubspace_iff.1 hv).1, (mem_suspensionVerticalSubspace_iff.1 hw).1]
+  -- The zero of `T_{q.1} (ℝ / ℤ)` is the real number `0`.
+  change (0 : ℝ) * _ - (0 : ℝ) * _ + _ = _
+  rw [zero_mul, zero_mul, sub_zero, zero_add]
+
+/-! ### Nondegeneracy on the vertical bundles -/
 
 /-- The fiber form `σ_v` of a nondegenerate two-form `σ` preserved by `φ` is nondegenerate on the
 vertical tangent space `ker dp` at every point of the mapping torus. -/

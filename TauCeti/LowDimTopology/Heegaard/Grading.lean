@@ -878,16 +878,6 @@ section Differential
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ} {Λ : AddSubgroup ℚ}
 
-/-- The degree count shared by the hat and minus differentials: when `p - q ≡ c (mod Λ)`, a degree
-`b` with `a - b - 1 = p - q - c` lies one below the degree `a` modulo `Λ`. -/
-private theorem mk'_eq_mk'_add_neg_one_of_coe_sub_eq {p q c a b : ℚ}
-    (h : ((p - q : ℚ) : ℚ ⧸ Λ) = (c : ℚ)) (hab : a - b - 1 = p - q - c) :
-    QuotientAddGroup.mk' Λ b = QuotientAddGroup.mk' Λ a + QuotientAddGroup.mk' Λ (-1) := by
-  rw [← map_add, QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply,
-    QuotientAddGroup.eq_iff_sub_mem]
-  convert neg_mem (QuotientAddGroup.eq_iff_sub_mem.mp h) using 1
-  linarith
-
 namespace IsMaslovGradingMod
 
 /-- **The hat differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
@@ -902,7 +892,7 @@ theorem isHomogeneous_hatDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
   rw [hatDifferential_apply, Finsupp.sum] at hy
   obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
   rw [← hc x (left_ne_zero_of_mul hx)]
-  exact mk'_eq_mk'_add_neg_one_of_coe_sub_eq
+  exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
     (h.coe_sub_eq_one_of_hatCoefficient_ne_zero (right_ne_zero_of_mul hx)) (by ring)
 
 /-- **The minus differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
@@ -920,7 +910,7 @@ theorem isHomogeneous_minusDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
   simp only [Finsupp.coe_basis, coe_basisMonomials, ← X_pow_eq_monomial,
     minusDifferential_single_apply, coeff_X_pow_mul'] at hj
   split_ifs at hj with hkj
-  · exact mk'_eq_mk'_add_neg_one_of_coe_sub_eq
+  · exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
       (h.coe_sub_eq_one_sub_two_mul_of_coeff_minusCoefficient_ne_zero hj)
       (by push_cast [hkj]; ring)
   · exact absurd rfl hj

@@ -17,7 +17,10 @@ Over a commutative star ring, conjugating the entries of a matrix is mapping it 
 homomorphism `starRingEnd`, so lemmas about ring homomorphisms apply to it. The entries of an
 integral matrix are fixed by conjugation, so over any star ring its conjugate transpose is its
 transpose. Over any star semiring, a matrix `x` pulling the sesquilinear form of Gram matrix `A`
-back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`.
+back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`. For a
+diagonal form, an entry of the pairing `Aᴴ * diagonal d * B` is the weighted sum of the products
+of the entries of `A` and `B`, and reindexing the rows of `A` and `B` along `e` replaces the
+weights `d` by `d ∘ e`.
 
 ## Main results
 
@@ -34,6 +37,10 @@ back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings 
   non-unital semiring, and is an involution when `σ` is.
 * `Matrix.map_det_eq_det_of_transpose_map_eq`: over a commutative ring, a `σ`-hermitian matrix has
   a `σ`-fixed determinant, for a ring endomorphism `σ`.
+* `Matrix.conjTranspose_mul_diagonal_mul_apply`:
+  `(Aᴴ * diagonal d * B) i j = ∑ k, star (A k i) * d k * B k j`.
+* `Matrix.conjTranspose_reindex_mul_diagonal_mul_reindex`: reindexing the rows of `A` and `B`
+  along `e` carries the pairing through `diagonal d` to the pairing through `diagonal (d ∘ e)`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
@@ -117,6 +124,30 @@ theorem map_det_eq_det_of_transpose_map_eq {n R S : Type*} [Fintype n] [Decidabl
   calc σ M.det
     _ = (M.map σ).det := by simpa using RingHom.map_det (σ : R →+* R) M
     _ = M.det := by rw [← det_transpose, hM]
+
+section DiagonalForm
+
+variable {k n p q R : Type*} [Fintype k] [DecidableEq k] [NonUnitalNonAssocSemiring R] [Star R]
+
+/-- An entry of the pairing `Aᴴ * diagonal d * B` through a diagonal form is the weighted sum
+`∑ k, star (A k i) * d k * B k j`. -/
+theorem conjTranspose_mul_diagonal_mul_apply (A : Matrix k p R) (d : k → R) (B : Matrix k q R)
+    (i : p) (j : q) : (Aᴴ * diagonal d * B) i j = ∑ l, star (A l i) * d l * B l j := by
+  rw [Matrix.mul_apply]
+  simp only [mul_diagonal, conjTranspose_apply]
+
+/-- Reindexing the rows of `A` and `B` along `e : k ≃ n`, and their columns along `f` and `g`,
+carries the pairing through `diagonal d` to the reindexed pairing through `diagonal (d ∘ e)`. -/
+theorem conjTranspose_reindex_mul_diagonal_mul_reindex {p' q' : Type*} [Fintype n]
+    [DecidableEq n] (A : Matrix k p R) (B : Matrix k q R) (d : n → R) (e : k ≃ n) (f : p ≃ p')
+    (g : q ≃ q') :
+    (reindex e f A)ᴴ * diagonal d * reindex e g B = reindex f g (Aᴴ * diagonal (d ∘ e) * B) := by
+  have hd : diagonal d = (diagonal (d ∘ e)).submatrix e.symm e.symm := by
+    rw [submatrix_diagonal_equiv, Function.comp_assoc, e.self_comp_symm, Function.comp_id]
+  rw [hd]
+  simp only [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv]
+
+end DiagonalForm
 
 section NonUnitalSemiring
 
