@@ -439,17 +439,6 @@ theorem complexifyLinearMap_apply (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N
     complexifyLinearMap D f = ofReal (D f.re) + Complex.I • ofReal (D f.im) :=
   (rfl)
 
-/-- The real part of the complexification of `D` at a point is `D` applied to the real part. -/
-theorem re_complexifyLinearMap_apply (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯)
-    (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : N) : (complexifyLinearMap D f x).re = D f.re x := by
-  simp
-
-/-- The imaginary part of the complexification of `D` at a point is `D` applied to the imaginary
-part. -/
-theorem im_complexifyLinearMap_apply (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯)
-    (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : N) : (complexifyLinearMap D f x).im = D f.im x := by
-  simp
-
 /-- The complexification of `D` extends `D` from real to complex functions. -/
 theorem complexifyLinearMap_ofReal (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯) (u : C^n⟮I, M; ℝ⟯) :
     complexifyLinearMap D (ofReal u) = ofReal (D u) := by
