@@ -164,16 +164,23 @@ theorem MeasurePreserving.integral_tsum_smul_of_prod
         (∫ z : Z₂, H z ∂ζ₂) • ∫ q : Y × Z₁, F q ∂(m.prod ζ₁) := by
   let e : Y × Z₁ × Z₂ ≃ᵐ Z₂ × Y × Z₁ :=
     MeasurableEquiv.prodAssoc.symm.trans MeasurableEquiv.prodComm
+  have he (q : Y × Z₁ × Z₂) : e q = (q.2.2, q.1, q.2.1) := by
+    simp [e, MeasurableEquiv.prodComm, MeasurableEquiv.prodAssoc]
   have hre : MeasurePreserving e (m.prod (ζ₁.prod ζ₂)) (ζ₂.prod (m.prod ζ₁)) :=
     (Measure.measurePreserving_swap (μ := m.prod ζ₁) (ν := ζ₂)).comp
       (measurePreserving_prodAssoc m ζ₁ ζ₂).symm
+  let g : Z₂ × Y × Z₁ → E := fun q ↦ H q.1 • F q.2
+  have hfg : (fun q : Y × Z₁ × Z₂ ↦ H q.2.2 • F (q.1, q.2.1)) = g ∘ e := by
+    ext q
+    simp [g, he]
   have hf : Integrable (fun q : Y × Z₁ × Z₂ ↦ H q.2.2 • F (q.1, q.2.1))
-      (m.prod (ζ₁.prod ζ₂)) :=
-    hre.integrable_comp_of_integrable (hH.smul_prod hF)
+      (m.prod (ζ₁.prod ζ₂)) := by
+    rw [hfg]
+    exact hre.integrable_comp_of_integrable (hH.smul_prod hF)
   obtain ⟨h₁, h₂⟩ := hφ.integral_tsum_param m hf
   refine ⟨h₁, h₂.trans ?_⟩
-  rw [← integral_prod_smul]
-  exact hre.integral_comp e.measurableEmbedding (fun q : Z₂ × Y × Z₁ ↦ H q.1 • F q.2)
+  rw [← integral_prod_smul, hfg]
+  exact hre.integral_comp e.measurableEmbedding g
 
 end Prod
 
