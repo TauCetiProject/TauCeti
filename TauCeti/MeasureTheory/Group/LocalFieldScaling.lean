@@ -55,8 +55,9 @@ integers of an extension of `K` in an integral basis and `k` is the valuation of
 
 ## Main results
 
-* `TauCeti.image_diagonal_mulVec_integerBox`: a diagonal matrix scales each factor of the
-  integer box by its corresponding diagonal entry.
+* `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product
+  set by its corresponding diagonal entry; in particular this computes the image of the integer
+  box.
 * `TauCeti.isOpen_integerBox`, `TauCeti.isCompact_integerBox`,
   `TauCeti.exists_addHaarMeasure_integerBox_eq_one`: the integer box is open and compact, and on a
   finite product there is an additive Haar measure giving it volume `1`.
@@ -113,13 +114,13 @@ theorem mem_integerBox {ι : Type*} {a : ι → K} : a ∈ integerBox K ι ↔ �
 theorem integerBox_def {ι : Type*} : integerBox K ι = univ.pi fun _ ↦ (𝒪[K] : Set K) :=
   (rfl)
 
-/-- The image of the integer box under a diagonal matrix is the product of the valuation rings
-scaled by the respective diagonal entries. -/
-theorem image_diagonal_mulVec_integerBox {ι : Type*} [Fintype ι] [DecidableEq ι] (d : ι → K) :
-    (Matrix.diagonal d).mulVec '' (integerBox K ι) = univ.pi fun i ↦ d i • (𝒪[K] : Set K) := by
-  have hdiag : (Matrix.diagonal d).mulVec = Pi.map fun i (y : K) ↦ d i • y :=
+/-- The image of a product set under a diagonal matrix is the product of the scaled sets. -/
+theorem _root_.Matrix.image_diagonal_mulVec_univ_pi {α ι : Type*} [NonUnitalNonAssocSemiring α]
+    [Fintype ι] [DecidableEq ι] (d : ι → α) (s : ι → Set α) :
+    (Matrix.diagonal d).mulVec '' univ.pi s = univ.pi fun i ↦ d i • s i := by
+  have hdiag : (Matrix.diagonal d).mulVec = Pi.map fun i (y : α) ↦ d i • y :=
     funext fun _ ↦ funext fun _ ↦ Matrix.mulVec_diagonal ..
-  rw [hdiag, integerBox_def, piMap_image_univ_pi]
+  rw [hdiag, piMap_image_univ_pi]
   simp only [image_smul]
 
 /-- Boxes of ideal powers shrink as the exponents grow. -/
@@ -330,7 +331,7 @@ theorem measure_univ_pi_image_maximalIdeal_pow (μ : Measure (ι → K)) [μ.IsA
     (A := Matrix.diagonal fun i ↦ ϖ ^ e i) (by rw [Matrix.det_diagonal, Finset.prod_pow_eq_pow_sum])
   rw [Matrix.diagonal_map (map_zero _)] at h
   refine Eq.trans (congrArg μ ?_) h
-  rw [image_diagonal_mulVec_integerBox]
+  rw [integerBox_def, Matrix.image_diagonal_mulVec_univ_pi]
   refine pi_congr rfl fun i _ ↦ ?_
   rw [hϖ.image_maximalIdeal_pow_eq_smul, Algebra.algebraMap_ofSubsemiring_apply,
     SubmonoidClass.coe_pow]
