@@ -90,6 +90,8 @@ depends on the cutoffs only through their values at the point.
 * `TauCeti.cpow_mem_homogeneousCotangentSymbols`: the real power `s ^ r`, `r ≠ 0`, of a smooth
   homogeneous function of degree `m` with values in the slit plane `ℂ \ (-∞, 0]` at nonzero
   covectors is smooth and homogeneous of degree `m * r`.
+* `TauCeti.mul_mem_homogeneousCotangentSymbols`: the product of smooth homogeneous functions of
+  degrees `m` and `m'` is smooth and homogeneous of degree `m + m'`.
 * `TauCeti.classicalPrincipalSymbol_complexifyLinearMap`: the principal symbol of the
   complexification of a differential operator `D` of order at most `m` is `i ^ m` times its
   geometric principal symbol (`TauCeti.smoothPrincipalSymbol`) at nonzero covectors, the
@@ -393,6 +395,21 @@ theorem cpow_mem_homogeneousCotangentSymbols
       (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hp.1)).not.2 hp.2
     exact ((analyticAt_id.cpow analyticAt_const (hslit _ _ hξ)).contDiffAt.restrict_scalars
       ℝ).comp_contDiffWithinAt p (hsmooth e he p hp)
+
+omit [T2Space M] in
+/-- **Products of homogeneous symbols.** The pointwise product of smooth positively homogeneous
+functions of degrees `m` and `m'` on the cotangent bundle is a smooth positively homogeneous
+function of degree `m + m'`. -/
+theorem mul_mem_homogeneousCotangentSymbols {m' : ℝ}
+    {s s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hs : s ∈ homogeneousCotangentSymbols n M m) (hs' : s' ∈ homogeneousCotangentSymbols n M m') :
+    (fun x ξ ↦ s x ξ * s' x ξ) ∈ homogeneousCotangentSymbols n M (m + m') := by
+  obtain ⟨h0, hhom, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
+  obtain ⟨-, hhom', hsmooth'⟩ := mem_homogeneousCotangentSymbols_iff.1 hs'
+  refine mem_homogeneousCotangentSymbols_iff.2 ⟨fun x ↦ by simp [h0 x], fun x ξ t ht ↦ ?_,
+    fun e he ↦ (hsmooth e he).mul (hsmooth' e he)⟩
+  rw [hhom x ξ t ht, hhom' x ξ t ht, Real.rpow_add ht, Complex.ofReal_mul]
+  ring
 
 /-! ### The principal symbol on the cotangent bundle -/
 
