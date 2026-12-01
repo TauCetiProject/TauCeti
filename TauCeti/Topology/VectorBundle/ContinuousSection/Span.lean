@@ -16,17 +16,17 @@ every vector of a fibre of a real or complex vector bundle of finite rank is the
 continuous section (`TauCeti.ContinuousSection.exists_apply_eq`): this is the Tietze extension of
 sections from the closed set `{x}` (`TauCeti.exists_continuous_section_extension`).
 
-Over a compact Hausdorff base the continuous sections form a Banach space for the sup norm, and the
-same holds for every dense submodule `S` of it, for instance the `G`-finite sections of an
-equivariant bundle: the values at `x` of the sections in `S` form a subspace of the
-finite-dimensional fibre, which is closed and contains the values of the closure of `S`
-(`TauCeti.ContinuousSection.exists_mem_apply_eq_of_dense`). Spanning a fibre is an open condition on
-the base point, since in a trivialization it is the linear independence of a basis of coordinate
-vectors, so by compactness finitely many sections of `S` span every fibre
-(`TauCeti.ContinuousSection.exists_finite_span_apply_eq_top_of_dense`). The evaluation map from the
-trivial bundle with fibre their span onto `E` is then a surjection of vector bundles; for the
-`G`-finite sections of an equivariant bundle this is the first step of the embedding of `E` in a
-trivial bundle whose fibre is a finite-dimensional representation.
+Over a compact Hausdorff base the continuous sections form a Banach space for the sup norm, and
+every vector of a fibre is also the value of a section in any dense submodule `S` of it, for
+instance the `G`-finite sections of an equivariant bundle: the values at `x` of the sections in `S`
+form a subspace of the finite-dimensional fibre, which is closed and so contains the values of the
+closure of `S` (`TauCeti.ContinuousSection.exists_mem_apply_eq_of_dense`). Spanning a fibre is an
+open condition on the base point, since in a trivialization it is the linear independence of a basis
+of coordinate vectors, so by compactness finitely many sections of `S` span every fibre
+(`TauCeti.ContinuousSection.exists_finite_span_apply_eq_top_of_dense`). For the `G`-finite sections
+of an equivariant bundle this gives a finite-dimensional subrepresentation of the continuous
+sections whose values fill every fibre
+(`TauCeti.IsometricBundleAction.exists_finiteDimensional_subrepresentation_forall_exists_apply_eq`).
 
 ## Main results
 
@@ -127,17 +127,13 @@ private theorem exists_finite_eventually_span_apply_eq_top_of_dense
     hcoord.eventually (hb ▸ b.linearIndependent.eventually)
   refine ⟨range s, finite_range s, range_subset_iff.2 hsS, ?_⟩
   filter_upwards [hind, e.open_baseSet.mem_nhds hx₀] with x hx hxe
-  -- At such a point the coordinates form a basis of `F`, so the values span the fibre.
+  -- At such a point the coordinates are the values read in the chart, so the values are
+  -- linearly independent, and as many as the rank: they span the fibre.
   let L : E x ≃L[𝕜] F := e.continuousLinearEquivAt 𝕜 x hxe
-  have hspan : Submodule.span 𝕜 (range fun i ↦ (e ⟨x, s i x⟩).2) = ⊤ :=
-    hx.span_eq_top_of_card_eq_finrank' (by simp)
-  have hmap := congrArg (Submodule.map (L.symm : F →ₗ[𝕜] E x)) hspan
-  rw [Submodule.map_span, ← range_comp, Submodule.map_top,
-    LinearMap.range_eq_top.2 L.symm.surjective] at hmap
-  rw [← range_comp, ← hmap]
-  congr 2
-  funext i
-  simp [L, e.symm_apply_apply_mk hxe]
+  have : FiniteDimensional 𝕜 (E x) := L.symm.toLinearEquiv.finiteDimensional
+  rw [← range_comp]
+  exact (hx.of_comp (L : E x →ₗ[𝕜] F)).span_eq_top_of_card_eq_finrank'
+    (by simp [L.toLinearEquiv.finrank_eq])
 
 /-- **Finitely many sections of a dense submodule span every fibre.** Over a compact Hausdorff
 base, for a submodule `S` of the continuous sections of a real or complex vector bundle of finite
