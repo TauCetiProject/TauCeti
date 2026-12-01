@@ -249,6 +249,14 @@ theorem inner_hyperplaneReflection_lt_iff {ν : F} (hν : ν ≠ 0) (c : ℝ) {x
   rw [inner_hyperplaneReflection hν]
   constructor <;> intro h <;> linarith
 
+/-- The hyperplane reflection maps a point of the open half-space `H = {x | c < ⟪x, ν⟫}` out
+of `H`. -/
+theorem hyperplaneReflection_notMem_of_mem {ν : F} (hν : ν ≠ 0) {c : ℝ} {H : Set F}
+    (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {x : F} (hx : x ∈ H) :
+    hyperplaneReflection ν c x ∉ H := by
+  rw [hH, not_lt]
+  exact ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx)).le
+
 /-- **Points on one side are closer than their mirror images.** If `x` and `z` both lie in the
 closed half-space `{y | c ≤ ⟪y, ν⟫}`, then `x` is at least as close to `z` as to the reflection of
 `z` in the hyperplane `{y | ⟪y, ν⟫ = c}`: indeed
@@ -569,11 +577,8 @@ theorem exists_eqOn_and_comp_hyperplaneReflection_eq_neg_and_memLp [NormedSpace 
     at hgp hgle
   refine ⟨fun x => H.indicator f x - H.indicator (fun y => T (f y)) (hyperplaneReflection ν c x),
     fun x hx => ?_, fun x => ?_, hgp, hgle⟩
-  · -- The reflection of a point of `H` lies outside `H`.
-    have hnotH : hyperplaneReflection ν c x ∉ H := by
-      rw [hH, not_lt]
-      exact ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx)).le
-    simp only [Set.indicator_of_mem hx, Set.indicator_of_notMem hnotH, sub_zero]
+  · simp only [Set.indicator_of_mem hx,
+      Set.indicator_of_notMem (hyperplaneReflection_notMem_of_mem hν hH hx), sub_zero]
   · simp only [hyperplaneReflection_hyperplaneReflection]
     by_cases h1 : x ∈ H <;> by_cases h2 : hyperplaneReflection ν c x ∈ H <;>
       simp [Set.indicator_of_mem, Set.indicator_of_notMem, h1, h2, hT]

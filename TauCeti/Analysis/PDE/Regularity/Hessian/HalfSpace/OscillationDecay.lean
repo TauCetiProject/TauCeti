@@ -181,13 +181,6 @@ private theorem reflField_hyperplaneReflection
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, map_sub, Submodule.reflection_reflection]
   abel
 
-/-- The reflection in the boundary hyperplane of `H = {x | c₀ < ⟪x, ν⟫}` maps `H` off itself. -/
-private theorem hyperplaneReflection_notMem_of_mem (hν : ν ≠ 0)
-    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) {x : EuclideanSpace ℝ ι} (hx : x ∈ H) :
-    hyperplaneReflection ν c₀ x ∉ H := by
-  rw [hH, inner_hyperplaneReflection hν]
-  linarith [(hH x).1 hx]
-
 private theorem reflField_of_mem (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     (D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) {x : EuclideanSpace ℝ ι}
     (hx : x ∈ H) : reflField ν c₀ H D x = D x := by
