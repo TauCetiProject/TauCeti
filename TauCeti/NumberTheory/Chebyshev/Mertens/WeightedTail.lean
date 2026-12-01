@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Chebyshev.WeightedError
 import Mathlib.NumberTheory.LSeries.WeakPNT
-import TauCeti.NumberTheory.Chebyshev.LogPsiAP
+public import TauCeti.NumberTheory.Chebyshev.LogPsiAP
 
 /-!
 # Weighted Chebyshev tails in Mertens' theorem
@@ -18,7 +18,9 @@ gives the main term `log x - γ` using the progression transfer
 `Chebyshev.integral_psi_sub_div_sq`. The endpoint
 and tail bounds then control the difference from that main term.
 `Chebyshev.tendsto_sum_vonMangoldt_div_sub_log` gives the limit `-γ` after subtracting
-`log x`, using Mathlib's `Chebyshev.tendsto_psi_div_atTop`.
+`log x`, using Mathlib's `Chebyshev.tendsto_psi_div_atTop`, and
+`Chebyshev.tendsto_sum_logPsiAP_isUnit_sub_log` gives the corresponding limit for the sum of
+`logPsiAP q a x` over all reduced residue classes modulo `q ≥ 1`.
 
 ## References
 
@@ -55,5 +57,17 @@ theorem tendsto_sum_vonMangoldt_div_sub_log :
     (tendsto_psi_div_atTop.sub_const 1)
   have hc : 1 + (-Real.eulerMascheroniConstant - 1) = -Real.eulerMascheroniConstant := by ring
   simpa only [sub_self, add_zero, sub_add_cancel, hc] using h
+
+/-- Subtracting `log x` from the sum of `logPsiAP q a x` over all reduced residue classes
+modulo `q ≥ 1` converges to `-γ - ∑_{p ∣ q} log p / (p - 1)`. -/
+theorem tendsto_sum_logPsiAP_isUnit_sub_log (q : ℕ) [NeZero q] :
+    Tendsto (fun x : ℝ ↦ (∑ a : ZMod q with IsUnit a, logPsiAP q a x) - Real.log x) atTop
+      (𝓝 (-Real.eulerMascheroniConstant - ∑ p ∈ q.primeFactors, Real.log p / (p - 1))) := by
+  have h := tendsto_sum_vonMangoldt_div_sub_log.sub (tendsto_sum_logPsiAP_not_isUnit q)
+  refine h.congr fun x ↦ ?_
+  rw [← sum_logPsiAP (q := q) x,
+    ← sum_filter_add_sum_filter_not (Finset.univ : Finset (ZMod q)) IsUnit
+      (fun a ↦ logPsiAP q a x)]
+  ring
 
 end Chebyshev
