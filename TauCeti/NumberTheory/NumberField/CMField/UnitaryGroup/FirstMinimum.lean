@@ -105,6 +105,43 @@ theorem archCoords_injective : Function.Injective V.archCoords := by
   funext i
   exact (algebraMap E w.Completion).injective (congrArg (fun a ↦ a i w) heq)
 
+/-- The change from mixed-embedding coordinates to Euclidean coordinates in the inverse
+archimedean frame. -/
+def archCoordsEquiv : (ι → mixedEmbedding.mixedSpace E) ≃L[ℝ]
+    EuclideanSpace ℂ (ι × InfinitePlace E) := by
+  letI : IsEmpty {w : InfinitePlace E // w.IsReal} :=
+    ⟨fun w ↦ InfinitePlace.not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val)
+      w.property⟩
+  let e : {w : InfinitePlace E // w.IsComplex} ≃ InfinitePlace E :=
+    Equiv.subtypeUnivEquiv fun w ↦ IsTotallyComplex.isComplex w
+  let c : mixedEmbedding.mixedSpace E ≃ₗ[ℝ] (InfinitePlace E → ℂ) :=
+    LinearEquiv.uniqueProd.trans (LinearEquiv.piCongrLeft' ℝ (fun _ ↦ ℂ) e)
+  let g := GeneralLinearGroup.map (InfiniteAdeleRing.ringEquiv_mixedSpace E).toRingHom V.frame.1⁻¹
+  exact (((GeneralLinearGroup.toLin g).toLinearEquiv.restrictScalars ℝ).trans
+    ((LinearEquiv.piCongrRight fun _ : ι ↦ c).trans
+      ((LinearEquiv.curry ℝ ℂ ι (InfinitePlace E)).symm.trans
+        (WithLp.linearEquiv 2 ℝ ((ι × InfinitePlace E) → ℂ)).symm))).toContinuousLinearEquiv
+
+/-- The coordinate change applies the inverse frame in the mixed space and reads the complex
+component at the given infinite place. -/
+theorem archCoordsEquiv_apply (z : ι → mixedEmbedding.mixedSpace E) (i : ι) (w : InfinitePlace E) :
+    V.archCoordsEquiv z (i, w) =
+      ((((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)).map
+        (InfiniteAdeleRing.ringEquiv_mixedSpace E)) *ᵥ z) i).2
+        ⟨w, IsTotallyComplex.isComplex w⟩ := (rfl)
+
+/-- On a rational vector, the coordinate change computes `archCoords`. -/
+@[simp] theorem archCoordsEquiv_mixedEmbedding (y : ι → E) :
+    V.archCoordsEquiv (fun i ↦ mixedEmbedding E (y i)) = V.archCoords y := by
+  ext ⟨i, w⟩
+  rw [archCoordsEquiv_apply, archCoords_apply]
+  have h := (InfiniteAdeleRing.ringEquiv_mixedSpace E).toRingHom.map_mulVec
+    (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) (algebraMap E _ ∘ y) i
+  simp only [Function.comp_def, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp] at h
+  rw [← h, InfiniteAdeleRing.ringEquiv_mixedSpace_apply]
+  rfl
+
 /-- The Euclidean length of a rational vector in the inverse archimedean frame. -/
 def vectorLength (y : ι → E) : ℝ := ‖V.archCoords y‖
 
