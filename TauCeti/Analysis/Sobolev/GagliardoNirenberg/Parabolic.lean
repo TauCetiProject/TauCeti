@@ -63,14 +63,10 @@ theorem W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_l
     rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ.2), ENNReal.mul_rpow_of_nonneg _ _ hθ.1,
       mul_mul_mul_comm, mul_comm ((C : ℝ≥0∞) ^ _), ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2,
       mul_assoc]
-  have hval : AEStronglyMeasurable (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ν := by
-    simpa only [W1p0.valueL_apply] using W1p0.valueL.continuous.comp_aestronglyMeasurable hu
-  have hgrad : AEStronglyMeasurable (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) ν := by
-    simpa only [Function.comp_apply, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
   have key := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (p₀ := ∞) (p₁ := 2) (p := r) hθ
     (by simpa [hr, div_eq_mul_inv] using ENNReal.ofReal_div_of_pos (x := θ) two_pos)
-    hg (hval.const_smul (C : ℝ)) (hgrad.const_smul (C : ℝ)) (h.mono fun t ht ↦ ?_)
+    hg ((W1p0.aestronglyMeasurable_value hu).const_smul (C : ℝ))
+    ((W1p0.aestronglyMeasurable_gradient hu).const_smul (C : ℝ)) (h.mono fun t ht ↦ ?_)
   · rwa [eLpNorm_const_smul, eLpNorm_const_smul, hC, hmul] at key
   · rwa [Pi.smul_apply, Pi.smul_apply, eNorm_smul, eNorm_smul, hC, hmul]
 

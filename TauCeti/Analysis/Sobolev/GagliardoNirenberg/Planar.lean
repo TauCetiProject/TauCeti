@@ -392,12 +392,11 @@ theorem
         eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ^ (2 / q : ℝ) *
         eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ^ (1 - 2 / q : ℝ) := by
   obtain ⟨hq, hr'⟩ := two_le_and_inv_eq_of_inv_add_inv_eq hr
-  have hval : AEStronglyMeasurable (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ν := by
-    simpa only [W1p0.valueL_apply] using W1p0.valueL.continuous.comp_aestronglyMeasurable hu
   have h := W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_le
     (C := planarGagliardoNirenbergConst q)
     (one_sub_two_div_mem_Icc hq) hr' hu
-    (hval.aemeasurable_eLpNorm_Lp .rfl (q : ℝ≥0∞)).aestronglyMeasurable (.of_forall fun t ↦ ?_)
+    ((W1p0.aestronglyMeasurable_value hu).aemeasurable_eLpNorm_Lp .rfl
+      (q : ℝ≥0∞)).aestronglyMeasurable (.of_forall fun t ↦ ?_)
   · rwa [sub_sub_cancel] at h
   · rw [eNorm_eq_self, sub_sub_cancel]
     exact W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow_of_finrank_eq_two

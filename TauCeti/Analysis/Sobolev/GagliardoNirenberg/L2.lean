@@ -268,11 +268,10 @@ theorem W1p0.eLpNorm_eLpNorm_value_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradien
       (sobolevConst (finrank ℝ E) 2 : ℝ≥0∞) ^ θ *
         eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ^ (1 - θ) *
         eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ^ θ := by
-  have hval : AEStronglyMeasurable (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ν := by
-    simpa only [W1p0.valueL_apply] using W1p0.valueL.continuous.comp_aestronglyMeasurable hu
   rw [← ENNReal.coe_rpow_of_nonneg _ hθ.1]
   refine W1p0.eLpNorm_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_ae_le hθ hr hu
-    (hval.aemeasurable_eLpNorm_Lp .rfl (q : ℝ≥0∞)).aestronglyMeasurable (.of_forall fun t ↦ ?_)
+    ((W1p0.aestronglyMeasurable_value hu).aemeasurable_eLpNorm_Lp .rfl
+      (q : ℝ≥0∞)).aestronglyMeasurable (.of_forall fun t ↦ ?_)
   rw [eNorm_eq_self, ENNReal.coe_rpow_of_nonneg _ hθ.1]
   exact W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow hd hθ hq
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (u t).property)
