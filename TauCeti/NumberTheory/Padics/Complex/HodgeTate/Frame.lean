@@ -74,7 +74,7 @@ then the rows of `Q` define a `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` w
 `b i ∈ hodgeTateMaps j ρ γ (k i)` and `b i (e l) = Q i l`. -/
 theorem exists_basis_hodgeTateMaps_of_rows (e : Basis ι R T)
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (Q : Matrix ι ι ℂ_[p]) (hQ : IsUnit Q) (k : ι → ℤ)
+    {Q : Matrix ι ι ℂ_[p]} (hQ : IsUnit Q) {k : ι → ℤ}
     (h_rows : ∀ᶠ g in comap j (𝓝 1), ∀ i l : ι,
       (Q * ((ρ g).toMatrix e e).map γ) i l = twist (-k i) (j g).toRingEquiv * j g • Q i l) :
     ∃ b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p]),
@@ -101,11 +101,11 @@ twist (-k i) (j g).toRingEquiv * j g • Q i l` near `1` (as in
 `exists_basis_hodgeTateMaps_of_rows`), then `HasHodgeTateJumps j ρ γ (Finset.univ.val.map k)`. -/
 theorem hasHodgeTateJumps_of_rows (hj : Set.range j ∈ 𝓝 1) (e : Basis ι R T)
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (Q : Matrix ι ι ℂ_[p]) (hQ : IsUnit Q) (k : ι → ℤ)
+    {Q : Matrix ι ι ℂ_[p]} (hQ : IsUnit Q) {k : ι → ℤ}
     (h_rows : ∀ᶠ g in comap j (𝓝 1), ∀ i l : ι,
       (Q * ((ρ g).toMatrix e e).map γ) i l = twist (-k i) (j g).toRingEquiv * j g • Q i l) :
     HasHodgeTateJumps j ρ γ (Finset.univ.val.map k) := by
-  obtain ⟨b, hb, -⟩ := exists_basis_hodgeTateMaps_of_rows e hγ Q hQ k h_rows
+  obtain ⟨b, hb, -⟩ := exists_basis_hodgeTateMaps_of_rows e hγ hQ h_rows
   exact hasHodgeTateJumps_of_basis hj b hb
 
 /-- An invertible matrix `P` over `ℂ_[p]` is a column Hodge–Tate frame of weights `k` for `ρ` in
@@ -124,22 +124,22 @@ theorem isHodgeTateFrame_iff (e : Basis ι R T) (P : Matrix ι ι ℂ_[p]) (k : 
       IsUnit P ∧ ∀ᶠ g in comap j (𝓝 1), ∀ i : ι,
         ((ρ g).toMatrix e e).map γ *ᵥ (j g • P.col i) =
           twist (-k i) (j g).toRingEquiv • P.col i :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- If `e` is a finite `R`-basis of `T`, every scalar `γ r` is eventually fixed by `j g` near `1`,
 and `P` is a column Hodge–Tate frame of weights `k` for `ρ` in `e` (`IsHodgeTateFrame`),
 then the rows of `P⁻¹` define a `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with
 `b i ∈ hodgeTateMaps j ρ γ (k i)` and `b i (e l) = P⁻¹ i l`. -/
-theorem exists_basis_hodgeTateMaps_of_cols (e : Basis ι R T)
+theorem exists_basis_hodgeTateMaps_of_cols {e : Basis ι R T}
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (P : Matrix ι ι ℂ_[p]) (k : ι → ℤ) (hP : IsHodgeTateFrame j ρ γ e P k) :
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     ∃ b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p]),
       (∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = P⁻¹ i l := by
   obtain ⟨hP, h_cols⟩ := hP
   have hdet : IsUnit P.det := (Matrix.isUnit_iff_isUnit_det P).mp hP
   have hPQ : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hdet
   have hQ : IsUnit P⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hP
-  refine exists_basis_hodgeTateMaps_of_rows e hγ P⁻¹ hQ k ?_
+  refine exists_basis_hodgeTateMaps_of_rows e hγ hQ ?_
   filter_upwards [h_cols] with g hg i l
   let φ := MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] (j g)
   let A : Matrix ι ι ℂ_[p] := ((ρ g).toMatrix e e).map γ
@@ -163,11 +163,11 @@ theorem exists_basis_hodgeTateMaps_of_cols (e : Basis ι R T)
 /-- Under `Set.range j ∈ 𝓝 1`, if `e` is a finite `R`-basis of `T`, every scalar `γ r` is
 eventually fixed by `j g` near `1`, and `P` is a column Hodge–Tate frame of weights `k` for `ρ`
 in `e` (`IsHodgeTateFrame`), then `HasHodgeTateJumps j ρ γ (Finset.univ.val.map k)`. -/
-theorem hasHodgeTateJumps_of_cols (hj : Set.range j ∈ 𝓝 1) (e : Basis ι R T)
+theorem hasHodgeTateJumps_of_cols (hj : Set.range j ∈ 𝓝 1) {e : Basis ι R T}
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (P : Matrix ι ι ℂ_[p]) (k : ι → ℤ) (hP : IsHodgeTateFrame j ρ γ e P k) :
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     HasHodgeTateJumps j ρ γ (Finset.univ.val.map k) := by
-  obtain ⟨b, hb, -⟩ := exists_basis_hodgeTateMaps_of_cols e hγ P k hP
+  obtain ⟨b, hb, -⟩ := exists_basis_hodgeTateMaps_of_cols hγ hP
   exact hasHodgeTateJumps_of_basis hj b hb
 
 end Frame
@@ -184,10 +184,10 @@ in `e`, every scalar `γ r` is eventually fixed by `j g` near `1`, and `b : T' �
 is a perfect pairing satisfying pointwise `b (σ g x) (ρ g y) = a g • b x y` with
 `γ (a g) = twist c (j g).toRingEquiv` near `1`, then `T' →ₛₗ[γ] ℂ_[p]` admits a `ℂ_[p]`-basis `d`
 with `d i ∈ hodgeTateMaps j σ γ (-c - k i)` and `d i (b.symm (e.dualBasis l)) = P l i`. -/
-theorem exists_basis_hodgeTateMaps_of_pairing (e : Basis ι R T)
+theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (P : Matrix ι ι ℂ_[p]) (k : ι → ℤ) (hP : IsHodgeTateFrame j ρ γ e P k)
-    (b : T' ≃ₗ[R] (T →ₗ[R] R)) (a : Γ → R) (c : ℤ)
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k)
+    (b : T' ≃ₗ[R] (T →ₗ[R] R)) {a : Γ → R} {c : ℤ}
     (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist c (j g).toRingEquiv)
     (h_equiv : ∀ (x : T') (y : T), ∀ᶠ g in comap j (𝓝 1), b (σ g x) (ρ g y) = a g • b x y) :
     ∃ d : Basis ι ℂ_[p] (T' →ₛₗ[γ] ℂ_[p]),
@@ -234,37 +234,36 @@ theorem exists_basis_hodgeTateMaps_of_pairing (e : Basis ι R T)
           rw [← mul_assoc, ← twist_add]
           have hidx : k i + c = -(-c - k i) := by ring
           rw [hidx, Matrix.transpose_apply]
-  obtain ⟨d, hd, hval⟩ := exists_basis_hodgeTateMaps_of_rows w hγ Pᵀ
-    (P.isUnit_transpose.mpr hP) (fun i ↦ -c - k i) hrows
+  obtain ⟨d, hd, hval⟩ := exists_basis_hodgeTateMaps_of_rows w hγ
+    (P.isUnit_transpose.mpr hP) hrows
   exact ⟨d, hd, fun i l ↦ by simpa [w] using hval i l⟩
 
 /-- Twisted duality for Hodge–Tate jump multisets: under `Set.range j ∈ 𝓝 1` and the hypotheses
 of `exists_basis_hodgeTateMaps_of_pairing`, `σ` has Hodge–Tate jump multiset
 `Finset.univ.val.map fun i ↦ -c - k i`. -/
-theorem hasHodgeTateJumps_of_pairing (hj : Set.range j ∈ 𝓝 1) (e : Basis ι R T)
+theorem hasHodgeTateJumps_of_pairing (hj : Set.range j ∈ 𝓝 1) {e : Basis ι R T}
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (P : Matrix ι ι ℂ_[p]) (k : ι → ℤ) (hP : IsHodgeTateFrame j ρ γ e P k)
-    (b : T' ≃ₗ[R] (T →ₗ[R] R)) (a : Γ → R) (c : ℤ)
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k)
+    (b : T' ≃ₗ[R] (T →ₗ[R] R)) {a : Γ → R} {c : ℤ}
     (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist c (j g).toRingEquiv)
     (h_equiv : ∀ (x : T') (y : T), ∀ᶠ g in comap j (𝓝 1), b (σ g x) (ρ g y) = a g • b x y) :
     HasHodgeTateJumps j σ γ (Finset.univ.val.map fun i ↦ -c - k i) := by
-  obtain ⟨d, hd, -⟩ :=
-    exists_basis_hodgeTateMaps_of_pairing e hγ P k hP b a c h_char h_equiv
+  obtain ⟨d, hd, -⟩ := exists_basis_hodgeTateMaps_of_pairing hγ hP b h_char h_equiv
   exact hasHodgeTateJumps_of_basis hj d hd
 
 /-- Twisted duality for individual Hodge–Tate jumps: under `Set.range j ∈ 𝓝 1` and the hypotheses
 of `exists_basis_hodgeTateMaps_of_pairing`,
 `hodgeTateJump j σ γ u = hodgeTateJump j ρ γ (-u - c)`. -/
-theorem hodgeTateJump_eq_of_pairing (hj : Set.range j ∈ 𝓝 1) (e : Basis ι R T)
+theorem hodgeTateJump_eq_of_pairing (hj : Set.range j ∈ 𝓝 1) {e : Basis ι R T}
     (hγ : ∀ r : R, ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r)
-    (P : Matrix ι ι ℂ_[p]) (k : ι → ℤ) (hP : IsHodgeTateFrame j ρ γ e P k)
-    (b : T' ≃ₗ[R] (T →ₗ[R] R)) (a : Γ → R) (c : ℤ)
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k)
+    (b : T' ≃ₗ[R] (T →ₗ[R] R)) {a : Γ → R} {c : ℤ}
     (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a g) = twist c (j g).toRingEquiv)
     (h_equiv : ∀ (x : T') (y : T), ∀ᶠ g in comap j (𝓝 1), b (σ g x) (ρ g y) = a g • b x y)
     (u : ℤ) :
     hodgeTateJump j σ γ u = hodgeTateJump j ρ γ (-u - c) := by
-  have hρ := hasHodgeTateJumps_of_cols hj e hγ P k hP
-  have hσ := hasHodgeTateJumps_of_pairing hj e hγ P k hP b a c h_char h_equiv
+  have hρ := hasHodgeTateJumps_of_cols hj hγ hP
+  have hσ := hasHodgeTateJumps_of_pairing hj hγ hP b h_char h_equiv
   rw [hasHodgeTateJumps_iff] at hρ hσ
   rw [hσ u, hρ (-u - c), Multiset.count_map, Multiset.count_map]
   exact congrArg Multiset.card (Multiset.filter_congr fun i _ ↦ by omega)
