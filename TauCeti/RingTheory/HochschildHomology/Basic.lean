@@ -1,0 +1,557 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import Mathlib.Data.Matrix.Basis
+public import Mathlib.LinearAlgebra.TensorPower.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
+public import TauCeti.LinearAlgebra.Multilinear.ContractNth
+public import TauCeti.LinearAlgebra.Multilinear.Curry
+public import TauCeti.RingTheory.HochschildCohomology.Coboundary
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Tuple.Basic
+
+/-!
+# The Hochschild simplicial module and Hochschild homology
+
+Let `A` be an algebra over a commutative ring `k` and `M` an `A`-bimodule, written as a left
+`A`-module and a left `Aᵐᵒᵖ`-module whose actions commute, the right action of `a` being
+`op a • m`. The Hochschild chains of `A` with coefficients in `M` are the `k`-modules
+`Cₙ(A, M) = M ⊗[k] A^{⊗n}`. Their faces `dᵢ : Cₙ₊₁(A, M) → Cₙ(A, M)` are
+
+* `d₀(m ⊗ a₀ ⊗ ⋯ ⊗ aₙ) = m a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ`,
+* `dᵢ(m ⊗ a₀ ⊗ ⋯ ⊗ aₙ) = m ⊗ ⋯ ⊗ aᵢ₋₁ aᵢ ⊗ ⋯` for `0 < i < n + 1`,
+* `dₙ₊₁(m ⊗ a₀ ⊗ ⋯ ⊗ aₙ) = aₙ m ⊗ a₀ ⊗ ⋯ ⊗ aₙ₋₁`,
+
+and their degeneracies `sⱼ : Cₙ(A, M) → Cₙ₊₁(A, M)` insert the unit `1` at position `j`. They
+satisfy the simplicial identities, so they form a simplicial `k`-module `X(A, M)`. The Hochschild
+chain complex is its alternating face map complex, whose differential is the Hochschild boundary
+`b = ∑ᵢ (-1)ⁱ dᵢ`, and Hochschild homology `HHₙ(A, M)` is the homology of this complex. In degree
+one, `b(m ⊗ a) = m a - a m`.
+
+On pure tensors the faces are the coface formulas `TauCeti.hochschildBimoduleCofaceFun` of the
+Hochschild coboundary, read with values in functions of `m`: the right and left actions of `A` on
+`M` act on such functions by precomposition. The face identities are therefore the cosimplicial
+identities `TauCeti.hochschildBimoduleCofaceFun_hochschildBimoduleCofaceFun` of the coboundary, and
+the identities between faces and degeneracies are their companions for insertions,
+`TauCeti.hochschildBimoduleCofaceFun_castSucc_insertNth_succ` and the lemmas following it. The
+simplicial module is assembled from its faces and degeneracies through Mathlib's presentation
+`SimplexCategoryGenRel` of the simplex category, as in `TauCeti.Comodule.hochschildCosimplicial`.
+
+Every element of `HHₙ(A, M)` is the class of a cycle (`HomologicalComplex.homologyπ` is surjective,
+`HomologicalComplex.moduleCat_homologyπ_surjective`), and two cycles have the same class exactly
+when their difference is the Hochschild boundary of a chain
+(`TauCeti.hochschildChainComplex_homologyπ_eq_iff`).
+
+## Main definitions
+
+* `TauCeti.hochschildChains`: the chains `M ⊗[k] A^{⊗n}`.
+* `TauCeti.hochschildChainFace`, `TauCeti.hochschildChainDegeneracy`: the faces and degeneracies.
+* `TauCeti.hochschildSimplicial`: the Hochschild simplicial module `X(A, M)`.
+* `TauCeti.hochschildChainComplex`: the Hochschild chain complex `C•(A, M)`.
+* `TauCeti.hochschildBoundary`: the Hochschild boundary `b`.
+* `TauCeti.hochschildHomology`: Hochschild homology `HHₙ(A, M)`.
+* `TauCeti.hochschildChainsZeroEquiv`: the identification `C₀(A, M) ≃ M`.
+
+## Main results
+
+* `TauCeti.hochschildChainFace_comp_hochschildChainFace`,
+  `TauCeti.hochschildChainDegeneracy_comp_hochschildChainDegeneracy` and the four lemmas
+  following the first one, which relate faces to degeneracies: the simplicial identities.
+* `TauCeti.hochschildChainComplex_d`: the differential of the chain complex is `b`.
+* `TauCeti.hochschildBoundary_tmul_tprod`: the explicit formula for `b` on pure tensors.
+* `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_zero`: `b(m ⊗ a) = m a - a m` in degree one.
+* `TauCeti.hochschildBoundary_hochschildBoundary`,
+  `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
+* `TauCeti.hochschildBoundary_zero_eq_zero`: for a symmetric bimodule, such as a commutative
+  algebra with coefficients in itself, the boundary out of degree one vanishes.
+* `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_matrix`: for `A = M = Mat₂(k)`,
+  `b(E₁₂ ⊗ E₂₁) = E₁₁ - E₂₂`, which is nonzero when `k` is nontrivial.
+
+## References
+
+* G. Hochschild, *On the cohomology groups of an associative algebra*, Ann. of Math. 46 (1945).
+* H. Cartan and S. Eilenberg, *Homological Algebra*, Chapter IX.
+* J.-L. Loday, *Cyclic Homology*, §1.1.
+* C. A. Weibel, *An Introduction to Homological Algebra*, §9.1.
+* V. Ginzburg, *Lectures on noncommutative geometry*, §5.1.
+-/
+
+public section
+
+open CategoryTheory MulOpposite PiTensorProduct
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u
+
+variable (k A M : Type u) [CommRing k] [Ring A] [Algebra k A] [AddCommGroup M] [Module k M]
+
+/-- The Hochschild `n`-chains `Cₙ(A, M) = M ⊗[k] A^{⊗n}` of a `k`-algebra `A` with coefficients in
+an `A`-bimodule `M`. -/
+abbrev hochschildChains (n : ℕ) : Type u :=
+  M ⊗[k] ⨂[k]^n A
+
+/-! ### Faces and degeneracies -/
+
+section Degeneracies
+
+/-- The pure chain `m ⊗ a₁ ⊗ ⋯ ⊗ aₙ`, multilinear in `(a₁, …, aₙ)` with values in linear maps
+of `m`. -/
+private noncomputable def pureChain (n : ℕ) :
+    (Fin n → A) →ₘₗ[k] (M →ₗ[k] hochschildChains k A M n) :=
+  (TensorProduct.mk k M (⨂[k]^n A)).flip.compMultilinearMap (tprod k)
+
+private theorem pureChain_apply {n : ℕ} (a : Fin n → A) (m : M) :
+    pureChain k A M n a m = m ⊗ₜ tprod k a :=
+  (rfl)
+
+/-- The `j`-th degeneracy `sⱼ : Cₙ(A, M) → Cₙ₊₁(A, M)` of the Hochschild chains, inserting the
+unit at position `j`. -/
+noncomputable def hochschildChainDegeneracy (n : ℕ) (j : Fin (n + 1)) :
+    hochschildChains k A M n →ₗ[k] hochschildChains k A M (n + 1) :=
+  LinearMap.lTensor M (PiTensorProduct.lift
+    ((tprod k : (Fin (n + 1) → A) →ₘₗ[k] ⨂[k]^(n + 1) A).compInsertNth j (1 : A)))
+
+variable {k A M}
+
+/-- The degeneracy `sⱼ` inserts the unit at position `j`. -/
+@[simp]
+theorem hochschildChainDegeneracy_tmul_tprod {n : ℕ} (j : Fin (n + 1)) (m : M) (a : Fin n → A) :
+    hochschildChainDegeneracy k A M n j (m ⊗ₜ tprod k a) =
+      m ⊗ₜ tprod k (j.insertNth (α := fun _ ↦ A) 1 a) := by
+  simp [hochschildChainDegeneracy]
+
+/-- Two linear maps out of the Hochschild chains agree once they agree on pure tensors. -/
+theorem hochschildChains_hom_ext {N : Type*} [AddCommGroup N] [Module k N] {n : ℕ}
+    {f g : hochschildChains k A M n →ₗ[k] N}
+    (h : ∀ (m : M) (a : Fin n → A), f (m ⊗ₜ tprod k a) = g (m ⊗ₜ tprod k a)) : f = g :=
+  TensorProduct.ext <| LinearMap.ext fun m ↦ PiTensorProduct.ext <| MultilinearMap.ext (h m)
+
+/-- The simplicial identity `sᵢ ∘ sⱼ = sⱼ₊₁ ∘ sᵢ` for `i ≤ j`. -/
+theorem hochschildChainDegeneracy_comp_hochschildChainDegeneracy {n : ℕ} {i j : Fin (n + 1)}
+    (hij : i ≤ j) :
+    hochschildChainDegeneracy k A M (n + 1) i.castSucc ∘ₗ hochschildChainDegeneracy k A M n j =
+      hochschildChainDegeneracy k A M (n + 1) j.succ ∘ₗ hochschildChainDegeneracy k A M n i := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildChainDegeneracy_tmul_tprod]
+  rw [Fin.insertNth_insertNth,
+    Fin.succAbove_of_le_castSucc _ _ (Fin.castSucc_le_castSucc_iff.2 hij),
+    Fin.predAbove_castSucc_of_le _ _ hij]
+
+variable (k A M) in
+/-- The Hochschild chains of degree zero are the coefficients: `C₀(A, M) = M ⊗[k] k ≃ M`. -/
+noncomputable def hochschildChainsZeroEquiv : hochschildChains k A M 0 ≃ₗ[k] M :=
+  (LinearEquiv.lTensor M (PiTensorProduct.isEmptyEquiv (Fin 0))) ≪≫ₗ TensorProduct.rid k M
+
+/-- The identification `C₀(A, M) ≃ M` sends `m ⊗ ()` to `m`. -/
+@[simp]
+theorem hochschildChainsZeroEquiv_tmul_tprod (m : M) (a : Fin 0 → A) :
+    hochschildChainsZeroEquiv k A M (m ⊗ₜ tprod k a) = m := by
+  simp [hochschildChainsZeroEquiv]
+
+/-- The inverse of the identification `C₀(A, M) ≃ M` sends `m` to `m ⊗ ()`. -/
+@[simp]
+theorem hochschildChainsZeroEquiv_symm_apply (m : M) :
+    (hochschildChainsZeroEquiv k A M).symm m = m ⊗ₜ tprod k (isEmptyElim : Fin 0 → A) :=
+  (LinearEquiv.symm_apply_eq _).2 (hochschildChainsZeroEquiv_tmul_tprod m _).symm
+
+end Degeneracies
+
+variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+
+section Faces
+
+/-- The zeroth face `m ⊗ a₀ ⊗ ⋯ ⊗ aₙ ↦ m a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ`, before tensoring. -/
+private noncomputable def leftFace (n : ℕ) :
+    (Fin (n + 1) → A) →ₘₗ[k] (M →ₗ[k] hochschildChains k A M n) :=
+  (multilinearCurryFirstEquiv (RingHom.id k) (fun _ : Fin (n + 1) ↦ A) _).symm
+    (((LinearMap.llcomp k M M (hochschildChains k A M n)).compl₂
+      ((Algebra.lsmul k k M).toLinearMap ∘ₗ (opLinearEquiv k (M := A)).toLinearMap)
+      ).compMultilinearMap (pureChain k A M n))
+
+/-- The last face `m ⊗ a₀ ⊗ ⋯ ⊗ aₙ ↦ aₙ m ⊗ a₀ ⊗ ⋯ ⊗ aₙ₋₁`, before tensoring. -/
+private noncomputable def rightFace (n : ℕ) :
+    (Fin (n + 1) → A) →ₘₗ[k] (M →ₗ[k] hochschildChains k A M n) :=
+  MultilinearMap.uncurryRight (M := fun _ : Fin (n + 1) ↦ A)
+    (((LinearMap.llcomp k M M (hochschildChains k A M n)).compl₂
+      (Algebra.lsmul k k M (A := A)).toLinearMap).compMultilinearMap (pureChain k A M n))
+
+/-- The `i`-th face, before tensoring: the zeroth and last faces act on the coefficient, and the
+inner faces multiply two adjacent entries. -/
+private noncomputable def faceMultilinear (n : ℕ) (i : Fin (n + 2)) :
+    (Fin (n + 1) → A) →ₘₗ[k] (M →ₗ[k] hochschildChains k A M n) :=
+  Fin.cases (leftFace k A M n)
+    (Fin.lastCases (rightFace k A M n) fun j ↦ (pureChain k A M n).compContractNth j) i
+
+/-- The `i`-th face `dᵢ : Cₙ₊₁(A, M) → Cₙ(A, M)` of the Hochschild chains: the zeroth face
+multiplies the coefficient on the right by the first entry, the last face multiplies it on the
+left by the last entry, and the others multiply two adjacent entries. -/
+noncomputable def hochschildChainFace (n : ℕ) (i : Fin (n + 2)) :
+    hochschildChains k A M (n + 1) →ₗ[k] hochschildChains k A M n :=
+  TensorProduct.lift (PiTensorProduct.lift (faceMultilinear k A M n i)).flip
+
+variable {k A M}
+
+/-- On pure tensors, the faces are the coface formulas of the Hochschild coboundary, with values in
+functions of the coefficient, on which `A` acts by precomposition with its actions on `M`. -/
+theorem hochschildChainFace_tmul_tprod {n : ℕ} (i : Fin (n + 2)) (m : M) (a : Fin (n + 1) → A) :
+    hochschildChainFace k A M n i (m ⊗ₜ tprod k a) =
+      hochschildBimoduleCofaceFun (M := M → hochschildChains k A M n)
+        (fun x φ m ↦ φ (op x • m)) (fun x φ m ↦ φ (x • m)) (fun b m ↦ m ⊗ₜ[k] tprod k b) i a m := by
+  simp only [hochschildChainFace, TensorProduct.lift.tmul, LinearMap.flip_apply,
+    PiTensorProduct.lift.tprod, faceMultilinear]
+  induction i using Fin.cases with
+  | zero => simp [leftFace, pureChain_apply]
+  | succ i =>
+    induction i using Fin.lastCases with
+    | last =>
+      rw [Fin.cases_succ, Fin.lastCases_last, Fin.succ_last, hochschildBimoduleCofaceFun_last]
+      simp [rightFace, pureChain_apply]
+    | cast j => simp [pureChain_apply]
+
+/-- The zeroth face multiplies the coefficient on the right by the first entry. -/
+@[simp]
+theorem hochschildChainFace_zero_tmul_tprod {n : ℕ} (m : M) (a : Fin (n + 1) → A) :
+    hochschildChainFace k A M n 0 (m ⊗ₜ tprod k a) = (op (a 0) • m) ⊗ₜ tprod k (Fin.tail a) := by
+  rw [hochschildChainFace_tmul_tprod, hochschildBimoduleCofaceFun_zero]
+
+/-- The last face multiplies the coefficient on the left by the last entry. -/
+@[simp]
+theorem hochschildChainFace_last_tmul_tprod {n : ℕ} (m : M) (a : Fin (n + 1) → A) :
+    hochschildChainFace k A M n (Fin.last (n + 1)) (m ⊗ₜ tprod k a) =
+      (a (Fin.last n) • m) ⊗ₜ tprod k (Fin.init a) := by
+  rw [hochschildChainFace_tmul_tprod, hochschildBimoduleCofaceFun_last]
+
+/-- The inner faces multiply two adjacent entries. -/
+@[simp]
+theorem hochschildChainFace_castSucc_succ_tmul_tprod {n : ℕ} (j : Fin n) (m : M)
+    (a : Fin (n + 1) → A) :
+    hochschildChainFace k A M n j.castSucc.succ (m ⊗ₜ tprod k a) =
+      m ⊗ₜ tprod k (Fin.contractNth j.castSucc (· * ·) a) := by
+  rw [hochschildChainFace_tmul_tprod, hochschildBimoduleCofaceFun_castSucc_succ]
+
+/-- A map applied to a coface formula with values in functions of the coefficient is the coface
+formula of the composite. -/
+private theorem apply_hochschildBimoduleCofaceFun {X Y : Type*} (g : X → Y) {p : ℕ}
+    (F : (Fin p → A) → M → X) (i : Fin (p + 2)) (a : Fin (p + 1) → A) (m : M) :
+    g (hochschildBimoduleCofaceFun (M := M → X) (fun x φ m ↦ φ (op x • m))
+        (fun x φ m ↦ φ (x • m)) F i a m) =
+      hochschildBimoduleCofaceFun (M := M → Y) (fun x φ m ↦ φ (op x • m))
+        (fun x φ m ↦ φ (x • m)) (fun b m ↦ g (F b m)) i a m :=
+  congrFun (congrFun (comp_hochschildBimoduleCofaceFun (fun φ ↦ g ∘ φ) (fun _ _ ↦ rfl)
+    (fun _ _ ↦ rfl) F i) a) m
+
+end Faces
+
+/-! ### The simplicial identities -/
+
+section SimplicialIdentities
+
+variable {k A M} [SMulCommClass A Aᵐᵒᵖ M] {n : ℕ}
+
+/-- The simplicial identity `dᵢ ∘ dⱼ₊₁ = dⱼ ∘ dᵢ` for `i ≤ j`. -/
+theorem hochschildChainFace_comp_hochschildChainFace {i j : Fin (n + 2)} (hij : i ≤ j) :
+    hochschildChainFace k A M n i ∘ₗ hochschildChainFace k A M (n + 1) j.succ =
+      hochschildChainFace k A M n j ∘ₗ hochschildChainFace k A M (n + 1) i.castSucc := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hochschildChainFace_tmul_tprod,
+    hochschildChainFace_tmul_tprod,
+    apply_hochschildBimoduleCofaceFun (hochschildChainFace k A M n i),
+    apply_hochschildBimoduleCofaceFun (hochschildChainFace k A M n j)]
+  simp only [hochschildChainFace_tmul_tprod]
+  -- The two composites are the two sides of the cosimplicial identity between coface formulas.
+  exact congrFun (congrFun (hochschildBimoduleCofaceFun_hochschildBimoduleCofaceFun
+    (M := M → hochschildChains k A M n) (l := fun x φ m ↦ φ (op x • m))
+    (r := fun x φ m ↦ φ (x • m)) _ (fun _ _ _ ↦ funext fun _ ↦ by simp [mul_smul])
+    (fun _ _ _ ↦ funext fun _ ↦ by simp [mul_smul])
+    (fun _ _ _ ↦ funext fun _ ↦ by simp [smul_comm]) hij) a) m
+
+omit [SMulCommClass A Aᵐᵒᵖ M] in
+/-- The simplicial identity `dᵢ ∘ sⱼ₊₁ = sⱼ ∘ dᵢ` for `i ≤ j`. -/
+theorem hochschildChainFace_comp_hochschildChainDegeneracy_of_le {i : Fin (n + 2)}
+    {j : Fin (n + 1)} (hij : i ≤ j.castSucc) :
+    hochschildChainFace k A M (n + 1) i.castSucc ∘ₗ hochschildChainDegeneracy k A M (n + 1) j.succ =
+      hochschildChainDegeneracy k A M n j ∘ₗ hochschildChainFace k A M n i := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hochschildChainDegeneracy_tmul_tprod,
+    hochschildChainFace_tmul_tprod, hochschildChainFace_tmul_tprod,
+    apply_hochschildBimoduleCofaceFun (hochschildChainDegeneracy k A M n j)]
+  simp only [hochschildChainDegeneracy_tmul_tprod]
+  exact congrFun (hochschildBimoduleCofaceFun_castSucc_insertNth_succ _ _ hij a) m
+
+omit [SMulCommClass A Aᵐᵒᵖ M] in
+/-- The simplicial identity `dⱼ ∘ sⱼ = id`. -/
+theorem hochschildChainFace_castSucc_comp_hochschildChainDegeneracy (j : Fin (n + 1)) :
+    hochschildChainFace k A M n j.castSucc ∘ₗ hochschildChainDegeneracy k A M n j =
+      LinearMap.id := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildChainDegeneracy_tmul_tprod,
+    hochschildChainFace_tmul_tprod, LinearMap.id_apply]
+  rw [hochschildBimoduleCofaceFun_castSucc_of_apply_eq_one _ (fun _ ↦ by simp)
+    (Fin.insertNth_apply_same _ _ _), Fin.removeNth_insertNth]
+
+omit [SMulCommClass A Aᵐᵒᵖ M] in
+/-- The simplicial identity `dⱼ₊₁ ∘ sⱼ = id`. -/
+theorem hochschildChainFace_succ_comp_hochschildChainDegeneracy (j : Fin (n + 1)) :
+    hochschildChainFace k A M n j.succ ∘ₗ hochschildChainDegeneracy k A M n j =
+      LinearMap.id := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildChainDegeneracy_tmul_tprod,
+    hochschildChainFace_tmul_tprod, LinearMap.id_apply]
+  rw [hochschildBimoduleCofaceFun_succ_of_apply_eq_one _ (fun _ ↦ by simp)
+    (Fin.insertNth_apply_same _ _ _), Fin.removeNth_insertNth]
+
+omit [SMulCommClass A Aᵐᵒᵖ M] in
+/-- The simplicial identity `dᵢ₊₁ ∘ sⱼ = sⱼ ∘ dᵢ` for `j < i`. -/
+theorem hochschildChainFace_comp_hochschildChainDegeneracy_of_gt {i : Fin (n + 2)}
+    {j : Fin (n + 1)} (hji : j.castSucc < i) :
+    hochschildChainFace k A M (n + 1) i.succ ∘ₗ
+        hochschildChainDegeneracy k A M (n + 1) j.castSucc =
+      hochschildChainDegeneracy k A M n j ∘ₗ hochschildChainFace k A M n i := by
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hochschildChainDegeneracy_tmul_tprod,
+    hochschildChainFace_tmul_tprod, hochschildChainFace_tmul_tprod,
+    apply_hochschildBimoduleCofaceFun (hochschildChainDegeneracy k A M n j)]
+  simp only [hochschildChainDegeneracy_tmul_tprod]
+  exact congrFun (hochschildBimoduleCofaceFun_succ_insertNth_castSucc _ _ hji a) m
+
+end SimplicialIdentities
+
+/-! ### The simplicial module -/
+
+section Simplicial
+
+/-- The Hochschild chains on the generating faces and degeneracies of the simplex category. -/
+-- Public and exposed because the exposed body of `hochschildSimplicial` refers to it, so that the
+-- terms of the simplicial module compute.
+@[expose] noncomputable def hochschildQuiver : FreeSimplexQuiver ⥤q (ModuleCat.{u} k)ᵒᵖ where
+  obj n := Opposite.op (ModuleCat.of k (hochschildChains k A M n.len))
+  map f := match f with
+    | .δ i => (ModuleCat.ofHom (hochschildChainFace k A M _ i)).op
+    | .σ i => (ModuleCat.ofHom (hochschildChainDegeneracy k A M _ i)).op
+
+/-- The lift of the quiver map to paths agrees with it on generators. -/
+private lemma hochschildPaths_map {a b : FreeSimplexQuiver} (f : a ⟶ b) :
+    (Paths.lift (hochschildQuiver k A M)).map ((Paths.of _).map f) =
+      (hochschildQuiver k A M).map f :=
+  Paths.lift_toPath _ f
+
+variable [SMulCommClass A Aᵐᵒᵖ M]
+
+/-- The faces and degeneracies satisfy the relations presenting the simplex category. -/
+private lemma hochschildPaths_respects : ∀ ⦃a b : Paths FreeSimplexQuiver⦄ (f g : a ⟶ b),
+    FreeSimplexQuiver.homRel f g →
+      (Paths.lift (hochschildQuiver k A M)).map f =
+        (Paths.lift (hochschildQuiver k A M)).map g := by
+  intro _ _ _ _ h
+  cases h
+  all_goals simp only [Functor.map_comp, hochschildPaths_map]
+  all_goals apply Quiver.Hom.unop_inj
+  -- Each relation is the image under `ModuleCat.ofHom` of the corresponding simplicial identity
+  -- of linear maps, read in the opposite category.
+  case δ_comp_δ h =>
+    exact congrArg ModuleCat.ofHom (hochschildChainFace_comp_hochschildChainFace h)
+  case δ_comp_σ_of_le h =>
+    exact congrArg ModuleCat.ofHom (hochschildChainFace_comp_hochschildChainDegeneracy_of_le h)
+  case δ_comp_σ_self i =>
+    exact congrArg ModuleCat.ofHom (hochschildChainFace_castSucc_comp_hochschildChainDegeneracy i)
+  case δ_comp_σ_succ i =>
+    exact congrArg ModuleCat.ofHom (hochschildChainFace_succ_comp_hochschildChainDegeneracy i)
+  case δ_comp_σ_of_gt h =>
+    exact congrArg ModuleCat.ofHom (hochschildChainFace_comp_hochschildChainDegeneracy_of_gt h)
+  case σ_comp_σ h =>
+    exact congrArg ModuleCat.ofHom (hochschildChainDegeneracy_comp_hochschildChainDegeneracy h)
+
+/-- The Hochschild simplicial module `X(A, M)` of a `k`-algebra `A` with coefficients in an
+`A`-bimodule `M`: its term of degree `n` is `M ⊗[k] A^{⊗n}`, its faces are the Hochschild faces
+and its degeneracies insert the unit. -/
+-- Exposed so that its terms unfold to the chain modules in the statements below.
+@[expose] noncomputable def hochschildSimplicial : SimplicialObject (ModuleCat.{u} k) :=
+  (SimplexCategoryGenRel.fromSimplexCategory ⋙
+    CategoryTheory.Quotient.lift _ (Paths.lift (hochschildQuiver k A M))
+      (by exact hochschildPaths_respects k A M)).leftOp
+
+/-- The term of degree `n` of the simplicial module is the module of `n`-chains. -/
+@[simp]
+theorem hochschildSimplicial_obj (n : ℕ) :
+    (hochschildSimplicial k A M).obj (Opposite.op (SimplexCategory.mk n)) =
+      ModuleCat.of k (hochschildChains k A M n) :=
+  (rfl)
+
+/-- The lifted presentation sends each generator to the corresponding face or degeneracy. -/
+private lemma hochschildPresentation_map {a b : FreeSimplexQuiver} (f : a ⟶ b) :
+    (CategoryTheory.Quotient.lift _ (Paths.lift (hochschildQuiver k A M))
+        (hochschildPaths_respects k A M)).map
+      ((CategoryTheory.Quotient.functor _).map ((Paths.of _).map f)) =
+      (hochschildQuiver k A M).map f :=
+  (CategoryTheory.Quotient.lift_map_functor_map ..).trans (hochschildPaths_map k A M f)
+
+/-- The faces of the simplicial module are the Hochschild faces. -/
+@[simp]
+theorem hochschildSimplicial_δ {n : ℕ} (i : Fin (n + 2)) :
+    (hochschildSimplicial k A M).δ i = ModuleCat.ofHom (hochschildChainFace k A M n i) :=
+  -- `X.δ i` unfolds to the unopposite of the lifted presentation applied to
+  -- `fromSimplexCategory.map (SimplexCategory.δ i)`, the generator `δ i`.
+  congrArg Quiver.Hom.unop <| (congrArg (CategoryTheory.Quotient.lift _
+      (Paths.lift (hochschildQuiver k A M)) (hochschildPaths_respects k A M)).map
+    (SimplexCategoryGenRel.fromSimplexCategory_map_δ i)).trans
+    (hochschildPresentation_map k A M (FreeSimplexQuiver.δ i))
+
+/-- The degeneracies of the simplicial module are the Hochschild degeneracies. -/
+@[simp]
+theorem hochschildSimplicial_σ {n : ℕ} (i : Fin (n + 1)) :
+    (hochschildSimplicial k A M).σ i = ModuleCat.ofHom (hochschildChainDegeneracy k A M n i) :=
+  -- As for the faces, through the generator `σ i`.
+  congrArg Quiver.Hom.unop <| (congrArg (CategoryTheory.Quotient.lift _
+      (Paths.lift (hochschildQuiver k A M)) (hochschildPaths_respects k A M)).map
+    (SimplexCategoryGenRel.fromSimplexCategory_map_σ i)).trans
+    (hochschildPresentation_map k A M (FreeSimplexQuiver.σ i))
+
+end Simplicial
+
+/-! ### The Hochschild boundary and the chain complex -/
+
+section Boundary
+
+/-- The Hochschild boundary `b = ∑ᵢ (-1)ⁱ dᵢ : Cₙ₊₁(A, M) → Cₙ(A, M)`. -/
+noncomputable def hochschildBoundary (n : ℕ) :
+    hochschildChains k A M (n + 1) →ₗ[k] hochschildChains k A M n :=
+  ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildChainFace k A M n i
+
+variable {k A M}
+
+/-- The Hochschild boundary of a chain is the alternating sum of its faces. -/
+theorem hochschildBoundary_apply (n : ℕ) (x : hochschildChains k A M (n + 1)) :
+    hochschildBoundary k A M n x =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildChainFace k A M n i x := by
+  simp [hochschildBoundary]
+
+/-- The Hochschild boundary on a pure tensor:
+`b(m ⊗ a₀ ⊗ ⋯ ⊗ aₙ) = m a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ + ∑ⱼ (-1)ʲ⁺¹ m ⊗ ⋯ ⊗ aⱼ aⱼ₊₁ ⊗ ⋯
+  + (-1)ⁿ⁺¹ aₙ m ⊗ a₀ ⊗ ⋯ ⊗ aₙ₋₁`. -/
+theorem hochschildBoundary_tmul_tprod (n : ℕ) (m : M) (a : Fin (n + 1) → A) :
+    hochschildBoundary k A M n (m ⊗ₜ tprod k a) =
+      (op (a 0) • m) ⊗ₜ tprod k (Fin.tail a) +
+        ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) •
+          m ⊗ₜ[k] tprod k (Fin.contractNth j.castSucc (· * ·) a) +
+        (-1 : ℤ) ^ (n + 1) • (a (Fin.last n) • m) ⊗ₜ tprod k (Fin.init a) := by
+  rw [hochschildBoundary_apply, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
+  simp [add_assoc]
+
+variable (k A M) [SMulCommClass A Aᵐᵒᵖ M]
+
+/-- The Hochschild chain complex `C•(A, M)` of a `k`-algebra `A` with coefficients in an
+`A`-bimodule `M`: the alternating face map complex of the Hochschild simplicial module. -/
+-- Exposed so that its terms unfold to the chain modules in the statements below.
+@[expose] noncomputable def hochschildChainComplex : ChainComplex (ModuleCat.{u} k) ℕ :=
+  (AlgebraicTopology.alternatingFaceMapComplex _).obj (hochschildSimplicial k A M)
+
+/-- The term of degree `n` of the Hochschild chain complex is `M ⊗[k] A^{⊗n}`. -/
+@[simp]
+theorem hochschildChainComplex_X (n : ℕ) :
+    (hochschildChainComplex k A M).X n = ModuleCat.of k (hochschildChains k A M n) :=
+  (rfl)
+
+/-- The differential of the Hochschild chain complex is the Hochschild boundary. -/
+@[simp]
+theorem hochschildChainComplex_d (n : ℕ) :
+    (hochschildChainComplex k A M).d (n + 1) n = ModuleCat.ofHom (hochschildBoundary k A M n) := by
+  -- The differential of the alternating face map complex is the alternating sum of the faces of
+  -- the simplicial module, which are the Hochschild faces.
+  refine (AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq _ n).trans
+    (ModuleCat.hom_ext ((ModuleCat.hom_sum _ _).trans ?_))
+  exact Finset.sum_congr rfl fun i _ ↦ (ModuleCat.hom_zsmul _ _).trans
+    (congrArg _ (congrArg ModuleCat.Hom.hom (hochschildSimplicial_δ k A M i)))
+
+variable {k A M} in
+/-- The Hochschild boundary squares to zero: `b (b x) = 0`. -/
+@[simp]
+theorem hochschildBoundary_hochschildBoundary (n : ℕ) (x : hochschildChains k A M (n + 2)) :
+    hochschildBoundary k A M n (hochschildBoundary k A M (n + 1) x) = 0 := by
+  have h := (hochschildChainComplex k A M).d_comp_d (n + 1 + 1) (n + 1) n
+  rw [hochschildChainComplex_d, hochschildChainComplex_d] at h
+  exact LinearMap.congr_fun ((ModuleCat.hom_comp _ _).symm.trans
+    ((congrArg ModuleCat.Hom.hom h).trans ModuleCat.hom_zero)) x
+
+variable {k A M} in
+/-- The Hochschild boundary squares to zero, as a composite of linear maps. -/
+@[simp]
+theorem hochschildBoundary_comp_hochschildBoundary (n : ℕ) :
+    hochschildBoundary k A M n ∘ₗ hochschildBoundary k A M (n + 1) = 0 :=
+  LinearMap.ext (hochschildBoundary_hochschildBoundary n)
+
+/-- Hochschild homology `HHₙ(A, M)` of a `k`-algebra `A` with coefficients in an `A`-bimodule `M`:
+the homology in degree `n` of the Hochschild chain complex. -/
+noncomputable abbrev hochschildHomology (n : ℕ) : ModuleCat.{u} k :=
+  (hochschildChainComplex k A M).homology n
+
+variable {k A M}
+
+/-- Two cycles of degree `n` have the same class in `HHₙ(A, M)` exactly when their difference is
+the Hochschild boundary of an `(n + 1)`-chain. -/
+theorem hochschildChainComplex_homologyπ_eq_iff {n : ℕ}
+    (z w : (hochschildChainComplex k A M).cycles n) :
+    (hochschildChainComplex k A M).homologyπ n z = (hochschildChainComplex k A M).homologyπ n w ↔
+      ∃ y : hochschildChains k A M (n + 1), hochschildBoundary k A M n y =
+        (hochschildChainComplex k A M).iCycles n z -
+          (hochschildChainComplex k A M).iCycles n w := by
+  -- The incoming differential is the Hochschild boundary, `hochschildChainComplex_d`. Applying
+  -- `ModuleCat.ofHom (hochschildBoundary k A M n)` is applying the boundary; the lemma
+  -- `ModuleCat.ofHom_apply` does not fire here because the morphism is typed between the terms
+  -- of the complex, which are only definitionally the modules of chains
+  -- (`hochschildChainComplex_X`).
+  rw [(hochschildChainComplex k A M).moduleCat_homologyπ_eq_iff (ChainComplex.prev ℕ n),
+    hochschildChainComplex_d]
+  exact Iff.rfl
+
+end Boundary
+
+/-! ### Low degrees -/
+
+section LowDegree
+
+/-- In degree one the Hochschild boundary is `m ⊗ a ↦ m a - a m`. -/
+theorem hochschildChainsZeroEquiv_hochschildBoundary_zero (m : M) (x : A) :
+    hochschildChainsZeroEquiv k A M (hochschildBoundary k A M 0 (m ⊗ₜ tprod k fun _ ↦ x)) =
+      op x • m - x • m := by
+  simp [hochschildBoundary_tmul_tprod, sub_eq_add_neg]
+
+/-- For a symmetric bimodule, one whose right action agrees with its left action, the Hochschild
+boundary out of degree one vanishes: `b(m ⊗ a) = m a - a m = 0`. This applies to a commutative
+algebra with coefficients in itself. -/
+theorem hochschildBoundary_zero_eq_zero [IsCentralScalar A M] : hochschildBoundary k A M 0 = 0 := by
+  refine hochschildChains_hom_ext fun m a ↦ (hochschildChainsZeroEquiv k A M).injective ?_
+  have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)
+  rw [ha, hochschildChainsZeroEquiv_hochschildBoundary_zero, op_smul_eq_smul, sub_self,
+    LinearMap.zero_apply, map_zero]
+
+/-- For `A = M = Mat₂(k)`, the Hochschild boundary of `E₁₂ ⊗ E₂₁` is `E₁₁ - E₂₂`. -/
+theorem hochschildChainsZeroEquiv_hochschildBoundary_matrix :
+    hochschildChainsZeroEquiv k (Matrix (Fin 2) (Fin 2) k) (Matrix (Fin 2) (Fin 2) k)
+        (hochschildBoundary k (Matrix (Fin 2) (Fin 2) k) (Matrix (Fin 2) (Fin 2) k) 0
+          (Matrix.single 0 1 1 ⊗ₜ tprod k fun _ ↦ Matrix.single 1 0 1)) =
+      Matrix.single 0 0 1 - Matrix.single 1 1 1 := by
+  rw [hochschildChainsZeroEquiv_hochschildBoundary_zero, op_smul_eq_mul, smul_eq_mul,
+    Matrix.single_mul_single_same, Matrix.single_mul_single_same, mul_one]
+
+/-- For `A = M = Mat₂(k)` over a nontrivial ring `k`, the Hochschild boundary of `E₁₂ ⊗ E₂₁` is
+nonzero. -/
+theorem hochschildBoundary_matrix_ne_zero [Nontrivial k] :
+    hochschildBoundary k (Matrix (Fin 2) (Fin 2) k) (Matrix (Fin 2) (Fin 2) k) 0
+      (Matrix.single 0 1 1 ⊗ₜ tprod k fun _ ↦ Matrix.single 1 0 1) ≠ 0 := by
+  intro h
+  have h₀ := hochschildChainsZeroEquiv_hochschildBoundary_matrix (k := k)
+  rw [h, map_zero] at h₀
+  have := congrFun (congrFun h₀ 0) 0
+  simp at this
+
+end LowDegree
+
+end TauCeti

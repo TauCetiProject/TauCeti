@@ -54,6 +54,9 @@ Small rectangles are combined by the concatenation and reversal laws of transpor
 * `TauCeti.detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn`: transport along paths
   which agree on the interval of transport commutes with the identifications of the determinant
   lines of equal operators.
+* `TauCeti.detLineOrientationTransport_comp_map_eq_of_eqOn`: the statement that transport along
+  two paths depends only on the endpoints passes to paths agreeing with them on the interval of
+  transport.
 
 ## References
 
@@ -490,6 +493,38 @@ theorem detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn {T₁ T₂ : �
     (fun s hs ↦ (hH (x := (s, b)) ⟨hs, right_mem_uIcc⟩).trans
       (hH (x := (0, b)) ⟨left_mem_uIcc, right_mem_uIcc⟩).symm)
     hT₁ hF₁ hT₂ hF₂ _ _ o
+
+/-- **Endpoint-only transport passes to paths agreeing on the interval of transport.** Let `T₁'`
+and `T₂'` be paths of operators, continuous and Fredholm between `a` and `b`, along which transport
+from `a` to `b` agrees once the determinant lines of the equal operators at the endpoints are
+identified by `LinearMap.detLineCongrOfEq`. Then the same holds for any paths `T₁` and `T₂` that
+agree with `T₁'` and `T₂'` on `[[a, b]]`. -/
+theorem detLineOrientationTransport_comp_map_eq_of_eqOn {T₁ T₂ T₁' T₂' : ℝ → E →L[ℝ] F}
+    (h₁ : EqOn T₁ T₁' (uIcc a b)) (h₂ : EqOn T₂ T₂' (uIcc a b))
+    (hT₁ : ContinuousOn T₁ (uIcc a b)) (hF₁ : ∀ t ∈ uIcc a b, IsFredholm (T₁ t))
+    (hT₂ : ContinuousOn T₂ (uIcc a b)) (hF₂ : ∀ t ∈ uIcc a b, IsFredholm (T₂ t))
+    {hT₁' : ContinuousOn T₁' (uIcc a b)} {hF₁' : ∀ t ∈ uIcc a b, IsFredholm (T₁' t)}
+    {hT₂' : ContinuousOn T₂' (uIcc a b)} {hF₂' : ∀ t ∈ uIcc a b, IsFredholm (T₂' t)}
+    (hTa : (T₁ a : E →ₗ[ℝ] F) = T₂ a) (hTb : (T₁ b : E →ₗ[ℝ] F) = T₂ b)
+    {hTa' : (T₁' a : E →ₗ[ℝ] F) = T₂' a} {hTb' : (T₁' b : E →ₗ[ℝ] F) = T₂' b}
+    (h : detLineOrientationTransport a b hT₂' hF₂' ∘
+        Module.Ray.map (LinearMap.detLineCongrOfEq hTa') =
+      Module.Ray.map (LinearMap.detLineCongrOfEq hTb') ∘
+        detLineOrientationTransport a b hT₁' hF₁') :
+    detLineOrientationTransport a b hT₂ hF₂ ∘ Module.Ray.map (LinearMap.detLineCongrOfEq hTa) =
+      Module.Ray.map (LinearMap.detLineCongrOfEq hTb) ∘
+        detLineOrientationTransport a b hT₁ hF₁ := by
+  funext o
+  have e₂ := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn h₂ hT₂ hF₂ hT₂' hF₂'
+    (Module.Ray.map (LinearMap.detLineCongrOfEq hTa) o)
+  have e₁ := congrFun h (Module.Ray.map
+    (LinearMap.detLineCongrOfEq (congrArg _ (h₁ left_mem_uIcc))) o)
+  rw [Function.comp_apply, Function.comp_apply,
+    detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn h₁ hT₁ hF₁] at e₁
+  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] at e₁ e₂
+  rw [e₂] at e₁
+  apply (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (h₂ right_mem_uIcc)))).injective
+  simp only [Function.comp_apply, e₁, LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
 
 end Square
 

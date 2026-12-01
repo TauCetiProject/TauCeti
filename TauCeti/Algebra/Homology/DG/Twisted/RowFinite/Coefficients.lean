@@ -403,13 +403,8 @@ vector is a coefficient boundary `D v` of any vector `v`, homogeneous or not. -/
 theorem mem_range_coefficientCochainComplex_d_of_coefficientDifferential_eq {p q : ℤ}
     (hpq : p + 1 = q) (x : (m.coefficientCochainComplex hM).X q) {v : P →₀ M}
     (hv : m.coefficientDifferential hM v = m.coefficientCochainComplexXEquiv hM q x) :
-    x ∈ LinearMap.range ((m.coefficientCochainComplex hM).d p q).hom := by
-  subst hpq
-  refine ⟨(m.coefficientCochainComplexXEquiv hM p).symm
-    ⟨_, SetLike.coe_mem (decompose (rowFiniteTotalGrading ℳ ind) v p)⟩,
-    (m.coefficientCochainComplexXEquiv hM (p + 1)).injective (Subtype.ext ?_)⟩
-  rw [m.coefficientCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply,
-    m.coefficientDifferential_decompose, hv, decompose_of_mem_same _ (SetLike.coe_mem _)]
+    x ∈ LinearMap.range ((m.coefficientCochainComplex hM).d p q).hom :=
+  mem_range_gradedCochainComplex_d_of_eq hpq x hv
 
 section CoefficientMap
 
