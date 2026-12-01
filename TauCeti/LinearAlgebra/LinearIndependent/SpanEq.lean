@@ -89,8 +89,9 @@ theorem LinearIndependent.span_range_eq_top_of_comp {ι κ K V : Type*} [Fintype
 /-- The vectors `v i` with `i ∈ s` of a linearly independent family span a subspace of dimension
 `s.ncard` (both sides being `0` when `s` is infinite). -/
 @[simp]
-theorem LinearIndependent.finrank_span_image {ι R M : Type*} [Ring R] [StrongRankCondition R]
-    [AddCommGroup M] [Module R M] {v : ι → M} (hv : LinearIndependent R v) (s : Set ι) :
+theorem LinearIndependent.finrank_span_image {ι R M : Type*} [Semiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M] {v : ι → M}
+    (hv : LinearIndependent R v) (s : Set ι) :
     finrank R (Submodule.span R (v '' s)) = s.ncard := by
   rw [finrank_span_set_eq_ncard (hv.linearIndepOn s).id_image,
     Set.ncard_image_of_injective s hv.injective]
