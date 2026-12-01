@@ -92,7 +92,7 @@ that ideal. -/
 theorem one_add_X_pow_sub_one_mem_comap_constantCoeff_pow {I : Ideal O} (hI : (p : O) ∈ I)
     (n : ℕ) : (1 + X : O⟦X⟧) ^ p ^ n - 1 ∈ I.comap constantCoeff ^ (n + 1) := by
   simpa using Ideal.pow_pow_sub_pow_pow_mem_pow_succ (I := I.comap constantCoeff) (b := 1)
-    (by simpa [Ideal.mem_comap] using hI) (by simp [Ideal.mem_comap]) n
+    (by simpa [Ideal.mem_comap] using hI) (Commute.one_right _) (by simp [Ideal.mem_comap]) n
 
 /-- The series `ω_n = (1 + X) ^ pⁿ - 1` lies in the `(n + 1)`-st power of the maximal ideal of
 `O⟦X⟧` when `p` is not a unit of the local ring `O`, since that maximal ideal consists of the

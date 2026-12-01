@@ -266,6 +266,22 @@ theorem principalUnitGroupPowQuotientEquiv_mk {I : Ideal R} [I.IsTwoSided]
       .ofAdd (Submodule.Quotient.mk ⟨((u : Rˣ) : R) - 1, mem_principalUnitGroup.mp u.property⟩) :=
   principalUnitGroupQuotientEquiv_mk _ _ u
 
+/-- If the integer `n` lies in `J`, then the `n ^ m`-th power of a principal unit of `J` is a
+principal unit of `J ^ (m + 1)`. -/
+theorem pow_pow_mem_principalUnitGroup_pow {J : Ideal R} {n : ℕ} (hn : (n : R) ∈ J)
+    {u : Rˣ} (hu : u ∈ J.principalUnitGroup) (m : ℕ) :
+    u ^ n ^ m ∈ (J ^ (m + 1)).principalUnitGroup := by
+  rw [mem_principalUnitGroup, Units.val_pow_eq_pow_val]
+  simpa using
+    pow_pow_sub_pow_pow_mem_pow_succ hn (Commute.one_right _) (mem_principalUnitGroup.mp hu) m
+
+/-- If the integer `n` lies in `J` and `J ^ (m + 1) = 0`, then every principal unit of `J` has
+order dividing `n ^ m`. For the maximal ideal of a local ring of residue characteristic `p` with
+`𝔪 ^ (m + 1) = 0`, this says that `1 + 𝔪` has exponent dividing `p ^ m`. -/
+theorem pow_pow_eq_one_of_mem_principalUnitGroup {J : Ideal R} {n m : ℕ} (hn : (n : R) ∈ J)
+    (hJ : J ^ (m + 1) = ⊥) {u : Rˣ} (hu : u ∈ J.principalUnitGroup) : u ^ n ^ m = 1 := by
+  simpa [hJ] using pow_pow_mem_principalUnitGroup_pow hn hu m
+
 section CommRing
 
 variable {R : Type*} [CommRing R]
@@ -276,21 +292,6 @@ theorem unitsMap_quotientMk_surjective_of_ne_top [IsLocalRing R] {I : Ideal R} (
     Function.Surjective (Units.map (Quotient.mk I).toMonoidHom) :=
   unitsMap_quotientMk_surjective ((IsLocalRing.le_maximalIdeal hI).trans_eq
     (IsLocalRing.ringJacobson_eq_maximalIdeal R).symm)
-
-/-- If the integer `n` lies in `J`, then the `n ^ m`-th power of a principal unit of `J` is a
-principal unit of `J ^ (m + 1)`. -/
-theorem pow_pow_mem_principalUnitGroup_pow {J : Ideal R} {n : ℕ} (hn : (n : R) ∈ J)
-    {u : Rˣ} (hu : u ∈ J.principalUnitGroup) (m : ℕ) :
-    u ^ n ^ m ∈ (J ^ (m + 1)).principalUnitGroup := by
-  rw [mem_principalUnitGroup, Units.val_pow_eq_pow_val]
-  simpa using pow_pow_sub_pow_pow_mem_pow_succ hn (mem_principalUnitGroup.mp hu) m
-
-/-- If the integer `n` lies in `J` and `J ^ (m + 1) = 0`, then every principal unit of `J` has
-order dividing `n ^ m`. For the maximal ideal of a local ring of residue characteristic `p` with
-`𝔪 ^ (m + 1) = 0`, this says that `1 + 𝔪` has exponent dividing `p ^ m`. -/
-theorem pow_pow_eq_one_of_mem_principalUnitGroup {J : Ideal R} {n m : ℕ} (hn : (n : R) ∈ J)
-    (hJ : J ^ (m + 1) = ⊥) {u : Rˣ} (hu : u ∈ J.principalUnitGroup) : u ^ n ^ m = 1 := by
-  simpa [hJ] using pow_pow_mem_principalUnitGroup_pow hn hu m
 
 end CommRing
 
