@@ -162,6 +162,10 @@ coordinate. -/
 noncomputable def truncatedWittVectorOneIso : truncatedWittVector.{u} p 1 ≅ 𝟭 CommRingCat :=
   NatIso.ofComponents (fun A ↦ (TruncatedWittVector.oneEquiv p A).toCommRingCatIso) fun f ↦ by
     ext (x : TruncatedWittVector p 1 _)
+    -- The components have type `of (TruncatedWittVector p 1 A) ≅ of A`, which is only
+    -- definitionally `(truncatedWittVector p 1).obj A ≅ (𝟭 _).obj A`, so the composites in the goal
+    -- are not type-correct at reducible transparency and `hom_comp`/`truncatedWittVector_map`
+    -- cannot rewrite them. We restate the goal as the equation of ring elements it unfolds to.
     change TruncatedWittVector.oneEquiv p _ (TruncatedWittVector.map 1 f.hom x) =
       f.hom (TruncatedWittVector.oneEquiv p _ x)
     simp only [TruncatedWittVector.oneEquiv_apply, TruncatedWittVector.map_coeff]
