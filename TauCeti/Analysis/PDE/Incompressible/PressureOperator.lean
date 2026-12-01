@@ -9,15 +9,15 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
-import Mathlib.Analysis.Complex.OperatorNorm
+public import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Fourier.RieszTransform.Distribution
 import TauCeti.Analysis.InnerProductSpace.Harmonic.LiouvilleLp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # The pressure operator
@@ -55,7 +55,7 @@ exponent nor on the basis, and that explicit pressures can be checked by differe
   constant.
 * `TauCeti.pressureOperator_ae_eq`: the pressure operators on different `Lᵖ` agree.
 * `TauCeti.pressureOperator_smul_id`: `Π(f · 1) = -f`.
-* `TauCeti.ofRealCLM_compLp_pressureOperator_eq_sum_rieszTransform`: on `L²`,
+* `TauCeti.ofRealLI_pressureOperator_eq_sum_rieszTransform`: on `L²`,
   `ΠF = ∑ⱼₖ Rⱼ Rₖ Fⱼₖ` in every orthonormal basis.
 * `TauCeti.norm_pressureOperator_le_of_ae_eq_rankOne` and
   `TauCeti.norm_pressureOperator_two_le_of_ae_eq_rankOne`: Hölder bounds for `Π(u ⊗ v)`; for
@@ -100,14 +100,21 @@ private theorem norm_entryCLM_apply_le {v w : E} (hv : ‖v‖ = 1) (hw : ‖w�
 /-- The composition `R_v R_w` of two Riesz transforms, as an operator on real functions. -/
 private def realRieszTransform₂ (v w : E) :
     Lp ℝ 2 (volume : Measure E) →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
-  Complex.reCLM.compLpL 2 volume ∘L
-    (rieszTransform ℂ v ∘L rieszTransform ℂ w).restrictScalars ℝ ∘L
-      Complex.ofRealCLM.compLpL 2 volume
+  Lp.reCLM ℂ 2 volume ∘L (rieszTransform ℂ v ∘L rieszTransform ℂ w).restrictScalars ℝ ∘L
+    (Lp.ofRealLI ℂ 2 volume).toContinuousLinearMap
 
 private theorem realRieszTransform₂_apply (v w : E) (f : Lp ℝ 2 (volume : Measure E)) :
-    realRieszTransform₂ v w f = Complex.reCLM.compLp
-      (rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f))) := by
+    realRieszTransform₂ v w f = Lp.reCLM ℂ 2 volume
+      (rieszTransform ℂ v (rieszTransform ℂ w (Lp.ofRealLI ℂ 2 volume f))) := by
   simp [realRieszTransform₂]
+
+/-- `R_v R_w` maps real functions to real functions: for real `f`, the complex function `R_v R_w f`
+equals its real part, `realRieszTransform₂ v w f`. -/
+private theorem ofRealLI_realRieszTransform₂ (v w : E) (f : Lp ℝ 2 (volume : Measure E)) :
+    Lp.ofRealLI ℂ 2 volume (realRieszTransform₂ v w f) =
+      rieszTransform ℂ v (rieszTransform ℂ w (Lp.ofRealLI ℂ 2 volume f)) := by
+  rw [realRieszTransform₂_apply]
+  exact Lp.ofRealLI_reCLM_of_mem_selfAdjoint ⟨_, by simp [selfAdjoint.mem_iff]⟩
 
 variable {ι : Type*} [Fintype ι]
 
@@ -126,20 +133,19 @@ private theorem exists_eLpNorm_realRieszTransform₂_le [Nontrivial E] (hp₁ : 
       eLpNorm (rieszTransform ℂ z g) p volume ≤ C * eLpNorm g p volume := by
     have hz' : ‖z‖₊ = 1 := NNReal.eq hz
     simpa [hz'] using hC z g
-  set g := Complex.ofRealCLM.compLp f
+  set g := Lp.ofRealLI ℂ 2 volume f
   calc eLpNorm (realRieszTransform₂ v w f) p volume
       ≤ eLpNorm (rieszTransform ℂ v (rieszTransform ℂ w g)) p volume := by
         refine eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_
-        filter_upwards [Complex.reCLM.coeFn_compLp
-          (rieszTransform ℂ v (rieszTransform ℂ w g))] with x hx
+        filter_upwards [Lp.coeFn_reCLM (rieszTransform ℂ v (rieszTransform ℂ w g))] with x hx
         rw [realRieszTransform₂_apply, hx]
-        exact Complex.abs_re_le_norm _
+        exact RCLike.norm_re_le_norm _
     _ ≤ C * (C * eLpNorm g p volume) := (hunit hv _).trans (by gcongr; exact hunit hw g)
     _ ≤ (C * C : ℝ≥0) * eLpNorm f p volume := by
         rw [ENNReal.coe_mul, mul_assoc]
         gcongr
         refine eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_
-        filter_upwards [Complex.ofRealCLM.coeFn_compLp f] with x hx
+        filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) f] with x hx
         simp [g, hx]
 
 /-- `‖ΠF‖_p ≤ C ‖F‖_p` for `F ∈ L²`. -/
@@ -189,7 +195,7 @@ def pressureOperator [Fact (1 ≤ p)] (hp₁ : 1 < p) (hp : p ≠ ∞) :
 private theorem integral_laplacian_mul_realRieszTransform₂ (v w : E)
     (f : Lp ℝ 2 (volume : Measure E)) (φ : 𝓓((⊤ : Opens E), ℝ)) :
     ∫ x, Δ (φ : E → ℝ) x * realRieszTransform₂ v w f x = -∫ x, (∂_{v} (∂_{w} φ)) x * f x := by
-  set g := Complex.ofRealCLM.compLp f
+  set g := Lp.ofRealLI ℂ 2 volume f
   set G := rieszTransform ℂ v (rieszTransform ℂ w g)
   have h := congrArg Complex.reCLM
     (integral_laplacian_smul_rieszTransform_rieszTransform v w g φ)
@@ -198,9 +204,9 @@ private theorem integral_laplacian_mul_realRieszTransform₂ (v w : E)
     ← Complex.reCLM.integral_comp_comm
       ((∂_{v} (∂_{w} φ)).integrable_smul_of_memLp (Lp.memLp g))] at h
   refine (integral_congr_ae ?_).trans (h.trans (congrArg Neg.neg (integral_congr_ae ?_)))
-  · filter_upwards [Complex.reCLM.coeFn_compLp G] with x hx
-    rw [realRieszTransform₂_apply, hx, map_smul, smul_eq_mul]
-  · filter_upwards [Complex.ofRealCLM.coeFn_compLp f] with x hx
+  · filter_upwards [Lp.coeFn_reCLM G] with x hx
+    simp [realRieszTransform₂_apply, g, G, hx]
+  · filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) f] with x hx
     simp [g, hx]
 
 variable [Fact (1 ≤ p)]
@@ -216,9 +222,10 @@ private theorem hessianPairingCLM_apply (b : OrthonormalBasis ι ℝ E) (φ : �
     (F : Lp (E →L[ℝ] E) p (volume : Measure E)) :
     hessianPairingCLM b φ F =
       ∫ x, LinearMap.trace ℝ E (fderiv ℝ (∇ (φ : E → ℝ)) x ∘L F x : E →L[ℝ] E) := by
-  have hint (j k) : Integrable fun x ↦ (∂_{b j} (∂_{b k} φ)) x * ⟪b j, F x (b k)⟫ :=
-    (∂_{b j} (∂_{b k} φ)).integrable_smul_of_memLp
-      ((entryCLM (b j) (b k)).comp_memLp' (Lp.memLp F))
+  have hint (j k) : Integrable fun x ↦ (∂_{b j} (∂_{b k} φ)) x * ⟪b j, F x (b k)⟫ := by
+    simpa only [smul_eq_mul, Function.comp_apply, entryCLM_apply] using
+      (∂_{b j} (∂_{b k} φ)).integrable_smul_of_memLp
+        ((entryCLM (b j) (b k)).comp_memLp' (Lp.memLp F))
   simp only [TestFunction.trace_fderiv_gradient_comp_eq_sum b]
   rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun k _ ↦ hint j k]
   simp only [hessianPairingCLM, sum_apply, ContinuousLinearMap.comp_apply,
@@ -227,7 +234,7 @@ private theorem hessianPairingCLM_apply (b : OrthonormalBasis ι ℝ E) (φ : �
   rw [integral_finsetSum _ fun k _ ↦ hint j k]
   refine Finset.sum_congr rfl fun k _ ↦ integral_congr_ae ?_
   filter_upwards [(entryCLM (b j) (b k)).coeFn_compLpL F] with x hx
-  exact congrArg _ hx
+  rw [hx, entryCLM_apply]
 
 /-- The Poisson equation for the pressure operator on `L²`. -/
 private theorem integral_laplacian_mul_pressureOperatorTwo (b : OrthonormalBasis ι ℝ E)
@@ -358,17 +365,14 @@ private theorem pressureOperator_two_eq (b : OrthonormalBasis ι ℝ E) :
 orthonormal basis `eⱼ`, `ΠF = ∑ⱼₖ Rⱼ Rₖ Fⱼₖ` with `Fⱼₖ = ⟪eⱼ, F eₖ⟫`. The Riesz transforms act on
 complex functions, and this identity of complex functions includes the statement that the sum
 is real. -/
-theorem ofRealCLM_compLp_pressureOperator_eq_sum_rieszTransform (b : OrthonormalBasis ι ℝ E)
+theorem ofRealLI_pressureOperator_eq_sum_rieszTransform (b : OrthonormalBasis ι ℝ E)
     (F : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-    Complex.ofRealCLM.compLp (pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top F) =
-      ∑ j, ∑ k, rieszTransform ℂ (b j) (rieszTransform ℂ (b k)
-        ((Complex.ofRealCLM ∘L innerSL ℝ (b j) ∘L
-          ContinuousLinearMap.apply ℝ E (b k)).compLp F)) := by
-  rw [pressureOperator_two_eq b, ← ContinuousLinearMap.compLpL_apply]
-  simp only [pressureOperatorTwo, sum_apply, map_sum, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.compLpL_apply, realRieszTransform₂_apply,
-    ofRealCLM_compLp_reCLM_compLp_rieszTransform_rieszTransform]
-  simp only [ContinuousLinearMap.compLp_compLp, entryCLM]
+    Lp.ofRealLI ℂ 2 volume (pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top F) =
+      ∑ j, ∑ k, rieszTransform ℂ (b j) (rieszTransform ℂ (b k) (Lp.ofRealLI ℂ 2 volume
+        ((innerSL ℝ (b j) ∘L ContinuousLinearMap.apply ℝ E (b k)).compLp F))) := by
+  simp only [pressureOperator_two_eq b, pressureOperatorTwo, sum_apply, map_sum,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.compLpL_apply,
+    ofRealLI_realRieszTransform₂, entryCLM]
 
 /-- The operator norm of the pressure operator on `L²` is at most `d²`, where `d` is the
 dimension of `E`. -/
@@ -381,14 +385,9 @@ theorem norm_pressureOperator_two_le :
     have hunit {z : E} (hz : ‖z‖ = 1) (g : Lp ℂ 2 (volume : Measure E)) :
         ‖rieszTransform ℂ z g‖ ≤ ‖g‖ := by
       simpa [hz] using (rieszTransform ℂ z).le_of_opNorm_le (norm_rieszTransform_le z) g
-    calc ‖realRieszTransform₂ v w f‖
-        ≤ ‖rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f))‖ := by
-          rw [realRieszTransform₂_apply]
-          simpa only [Complex.reCLM_norm, one_mul] using Complex.reCLM.norm_compLp_le
-            (rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f)))
-      _ ≤ ‖Complex.ofRealCLM.compLp f‖ := (hunit hv _).trans (hunit hw _)
-      _ ≤ ‖f‖ := by
-          simpa only [Complex.ofRealCLM_norm, one_mul] using Complex.ofRealCLM.norm_compLp_le f
+    rw [← (Lp.ofRealLI ℂ 2 volume).norm_map, ofRealLI_realRieszTransform₂,
+      ← (Lp.ofRealLI ℂ 2 volume).norm_map f]
+    exact (hunit hv _).trans (hunit hw _)
   rw [pressureOperator_two_eq b]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun F ↦ ?_
   have hterm (j k) : ‖realRieszTransform₂ (b j) (b k)

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 public import TauCeti.Analysis.PDE.Incompressible.PressureOperator
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
-import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.Basic
