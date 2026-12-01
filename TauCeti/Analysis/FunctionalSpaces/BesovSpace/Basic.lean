@@ -305,6 +305,11 @@ theorem MemBesov.add {u v : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (hv : v.MemB
   refine ⟨a + b, fun j ↦ ?_⟩
   rw [lp.coeFn_add, Pi.add_apply, Lp.toTemperedDistribution_add, ha, hb, map_add, smul_add]
 
+/-- A finite sum of tempered distributions in `B^s_{p,q}` lies in `B^s_{p,q}`. -/
+theorem MemBesov.sum {ι : Type*} {t : Finset ι} {g : ι → 𝓢'(E, F)}
+    (hg : ∀ i ∈ t, (g i).MemBesov φ s p q) : (∑ i ∈ t, g i).MemBesov φ s p q :=
+  Finset.sum_induction g (MemBesov φ s p q) (fun _ _ ↦ MemBesov.add) MemBesov.zero hg
+
 theorem MemBesov.smul {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (c : ℂ) :
     (c • u).MemBesov φ s p q := by
   obtain ⟨a, ha⟩ := hu
