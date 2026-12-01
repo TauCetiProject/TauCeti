@@ -163,9 +163,9 @@ theorem re_eq_I_smul_im_of_isLittleO_conjWirtingerDeriv (hk : 0 < k)
     (((hP.def hε).filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin :
       ∀ᶠ z in 𝓝[≠] z₀, _ ∧ z ≠ z₀).exists
   have hr : 0 < ‖z - z₀‖ ^ (k - 1) := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hz0)) _
-  rw [conjWirtingerDeriv_re_sub_pow_smul_apply_one, norm_smul, norm_div, RCLike.norm_conj,
-    norm_mul, norm_pow, Complex.norm_natCast, RCLike.norm_ofNat,
-    Real.norm_of_nonneg hr.le] at hz
+  rw [conjWirtingerDeriv_re_sub_pow_smul_apply_one] at hz
+  simp only [norm_smul, norm_div, norm_mul, norm_pow, RCLike.norm_conj, Complex.norm_natCast,
+    RCLike.norm_ofNat, Real.norm_of_nonneg hr.le] at hz
   nlinarith [norm_nonneg (c.re - I • c.im)]
 
 /-- **The Cauchy–Riemann coefficient-order estimate.** Let `u` have a Hartman–Wintner expansion
@@ -309,9 +309,15 @@ theorem
   -- The frozen structure is multiplication by `i`, so `T` is multiplication by `T 1 ≠ 0` and the
   -- leading polynomial `Re ((T (z - z₀)) ^ k • c')` is `Re ((z - z₀) ^ k • (T 1 ^ k • c'))`.
   rw [hb₀, ← hac] at hT
+  have hI (v : ℂ) : (T : ℂ →ₗ[ℝ] ℂ) (I • v) = I • (T : ℂ →ₗ[ℝ] ℂ) v := by
+    rw [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, smul_eq_mul, smul_eq_mul,
+      ← ellipticStructure_self_zero_self_apply ha₀]
+    exact hT v
+  -- `T` commutes with `i`, so it is complex linear: `T w = T (w • 1) = w • T 1`.
   have hT' (w : ℂ) : T w = T 1 * w := by
-    simpa [mul_comm] using (T : ℂ →ₗ[ℝ] ℂ).map_smul_of_map_I_smul (fun v ↦ by
-      simpa [ellipticStructure_self_zero_self_apply ha₀] using hT v) w 1
+    have h := (T : ℂ →ₗ[ℝ] ℂ).map_smul_of_map_I_smul hI w 1
+    rwa [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, smul_eq_mul, mul_one,
+      smul_eq_mul, mul_comm] at h
   have hT1 : T 1 ≠ 0 := fun h ↦ one_ne_zero (T.injective (h.trans T.map_zero.symm))
   have hP (w : ℂ) : ((T (w - z₀)) ^ k • c').re = ((w - z₀) ^ k • (T 1 ^ k • c')).re := by
     rw [hT', mul_pow, mul_comm, mul_smul]
