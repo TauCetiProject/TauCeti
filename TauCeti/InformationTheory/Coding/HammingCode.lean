@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import TauCeti.InformationTheory.Coding.Matrix
 public import TauCeti.InformationTheory.Coding.MinimumDistance.SpherePacking
+public import TauCeti.LinearAlgebra.Projectivization.Cardinality
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finiteness
-import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import TauCeti.InformationTheory.Coding.Tetracode
 
 /-!
@@ -41,6 +40,7 @@ Hamming code is perfect of radius `1`.
 * `TauCeti.finrank_hammingCode_add`: `Module.finrank F (hammingCode F r) + r = n`.
 * `TauCeti.finrank_hammingCode`: `Module.finrank F (hammingCode F r) = n - r`.
 * `TauCeti.natCard_hammingCode`: `Nat.card (hammingCode F r) = Nat.card F ^ (n - r)`.
+* `TauCeti.hammingCode_eq_bot_of_le_one`: for `r ≤ 1`, `hammingCode F r = ⊥`.
 * `TauCeti.three_le_hammingNorm_of_mem_hammingCode`: every nonzero codeword of `hammingCode F r` has
   weight at least `3`.
 * `TauCeti.hammingMinDist_hammingCode`: for `2 ≤ r`, the minimum distance is `3`.
@@ -84,14 +84,14 @@ theorem rank_hammingParityCheckMatrix (F : Type*) [DivisionRing F] (r : ℕ) :
       rw [eq_top_iff, ← (Pi.basisFun F (Fin r)).span_eq, Submodule.span_le]
       rintro _ ⟨i, rfl⟩
       rw [Pi.basisFun_apply]
-      let v : Fin r → F := Pi.single i 1
-      have hne : v ≠ 0 := fun h ↦ by have hc := congrFun h i; simp [v] at hc
-      let p : ℙ F (Fin r → F) := Projectivization.mk F v hne
-      obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep F v hne
-      have hcol : (hammingParityCheckMatrix F r).col p = p.rep := rfl
-      have hv : v = (a⁻¹ : Fˣ) • (hammingParityCheckMatrix F r).col p := by
+      have hne : (Pi.single i (1 : F) : Fin r → F) ≠ 0 := Pi.single_ne_zero_iff.2 one_ne_zero
+      let p : ℙ F (Fin r → F) := Projectivization.mk F (Pi.single i 1) hne
+      obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep F (Pi.single i 1) hne
+      have hcol : (hammingParityCheckMatrix F r).col p = p.rep :=
+        funext fun j ↦ by rw [Matrix.col_apply, hammingParityCheckMatrix_apply]
+      have hv : (Pi.single i (1 : F) : Fin r → F) =
+          (a⁻¹ : Fˣ) • (hammingParityCheckMatrix F r).col p := by
         rw [hcol, ← ha, smul_smul, inv_mul_cancel, one_smul]
-      change v ∈ Submodule.span F (Set.range (hammingParityCheckMatrix F r).col)
       rw [hv]
       exact Submodule.smul_mem _ (a⁻¹ : Fˣ).val (Submodule.subset_span (Set.mem_range_self p))
     rw [htop, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
@@ -135,40 +135,12 @@ theorem finrank_hammingCode_add (r : ℕ) [Fintype (ℙ F (Fin r → F))] :
   rw [finrank_hammingCode]
   omega
 
-private lemma finite_of_finite_projectivization {r : ℕ} (hr : 2 ≤ r)
-    [Finite (ℙ F (Fin r → F))] : Finite F := by
-  classical
-  let i₀ : Fin r := ⟨0, by omega⟩
-  let i₁ : Fin r := ⟨1, by omega⟩
-  have hi01 : i₀ ≠ i₁ := by simp [i₀, i₁, Fin.ext_iff]
-  let f : F → ℙ F (Fin r → F) := fun a ↦
-    Projectivization.mk F (Pi.single i₀ 1 + a • Pi.single i₁ 1) fun h ↦ by
-      have hc := congrFun h i₀
-      simp [hi01] at hc
-  refine Finite.of_injective f fun a b hab ↦ ?_
-  obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff' F _ _ _ _).mp hab
-  have hc0 := congrFun hc i₀
-  have hc1 := congrFun hc i₁
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
-    Pi.single_eq_of_ne hi01, Pi.single_eq_of_ne hi01.symm, mul_zero, mul_one,
-    add_zero, zero_add] at hc0 hc1
-  subst hc0
-  simpa using hc1.symm
-
-private lemma natCard_projectivization_of_le_one {r : ℕ} (hr : r ≤ 1) :
-    Nat.card (ℙ F (Fin r → F)) = r := by
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hr with rfl | rfl
-  · simp
-  · have hne : (fun _ : Fin 1 ↦ (1 : F)) ≠ 0 := fun h ↦ one_ne_zero (congrFun h 0)
-    have : Nonempty (ℙ F (Fin 1 → F)) := ⟨Projectivization.mk F _ hne⟩
-    have : Subsingleton (ℙ F (Fin 1 → F)) := ⟨fun p q ↦ by
-      induction p using Projectivization.ind with | h v hv =>
-      induction q using Projectivization.ind with | h w hw =>
-      have hw0 : w 0 ≠ 0 := fun h ↦ hw (funext fun i ↦ by fin_cases i; exact h)
-      refine (Projectivization.mk_eq_mk_iff' F v w hv hw).mpr ⟨v 0 * (w 0)⁻¹, funext fun i ↦ ?_⟩
-      fin_cases i
-      simp [inv_mul_cancel_right₀ hw0]⟩
-    exact Nat.card_unique
+/-- For `r ≤ 1`, the `q`-ary Hamming code of redundancy `r` is the zero code `⊥`. -/
+theorem hammingCode_eq_bot_of_le_one {r : ℕ} [Fintype (ℙ F (Fin r → F))] (hr : r ≤ 1) :
+    hammingCode F r = ⊥ := by
+  refine Submodule.finrank_eq_zero.mp ?_
+  rw [finrank_hammingCode, Projectivization.card_of_rank_le_one (by simp; omega),
+    Module.finrank_fintype_fun_eq_card, Fintype.card_fin, Nat.sub_self]
 
 /-- A `q`-ary Hamming code of redundancy `r` has `q ^ (n - r)` words, where
 `n = Nat.card (ℙ F (Fin r → F))`. -/
@@ -176,13 +148,13 @@ private lemma natCard_projectivization_of_le_one {r : ℕ} (hr : r ≤ 1) :
 theorem natCard_hammingCode (r : ℕ) [Fintype (ℙ F (Fin r → F))] :
     Nat.card (hammingCode F r) = Nat.card F ^ (Nat.card (ℙ F (Fin r → F)) - r) := by
   by_cases hr : 2 ≤ r
-  · have : Finite F := finite_of_finite_projectivization hr
+  · have : Finite F := Projectivization.finite_of_finite_of_two_le_finrank
+      (V := Fin r → F) (by simpa using hr)
     rw [Module.natCard_eq_pow_finrank (K := F), finrank_hammingCode]
-  · have hcard : Nat.card (ℙ F (Fin r → F)) = r :=
-      natCard_projectivization_of_le_one (by omega)
-    have hbot : hammingCode F r = ⊥ :=
-      Submodule.finrank_eq_zero.mp (by rw [finrank_hammingCode, hcard]; simp)
-    rw [hcard, Nat.sub_self, pow_zero, hbot]
+  · have hcard : Nat.card (ℙ F (Fin r → F)) = r := by
+      rw [Projectivization.card_of_rank_le_one (by simp; omega),
+        Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+    rw [hcard, Nat.sub_self, pow_zero, hammingCode_eq_bot_of_le_one (by omega)]
     exact Nat.card_unique
 
 /-- Every nonzero word of a Hamming code has weight at least `3`. -/
@@ -230,8 +202,8 @@ private lemma exists_mem_hammingCode_hammingNorm_eq_three {r : ℕ} [Fintype (�
   let v₀ : Fin r → F := Pi.single i₀ 1
   let v₁ : Fin r → F := Pi.single i₁ 1
   let v₀₁ : Fin r → F := v₀ + v₁
-  have hv₀ : v₀ ≠ 0 := fun h ↦ by simpa [v₀] using congrFun h i₀
-  have hv₁ : v₁ ≠ 0 := fun h ↦ by simpa [v₁] using congrFun h i₁
+  have hv₀ : v₀ ≠ 0 := Pi.single_ne_zero_iff.2 one_ne_zero
+  have hv₁ : v₁ ≠ 0 := Pi.single_ne_zero_iff.2 one_ne_zero
   have hv₀₁ : v₀₁ ≠ 0 := fun h ↦ by simpa [v₀₁, v₀, v₁, hi01] using congrFun h i₀
   let p₀ := Projectivization.mk F v₀ hv₀
   let p₁ := Projectivization.mk F v₁ hv₁
@@ -291,15 +263,15 @@ theorem isPerfect_hammingCode (F : Type*) [Field F] (r : ℕ) [Fintype (ℙ F (F
     [DecidableEq F] :
     Set.IsPerfect (hammingCode F r : Set (ℙ F (Fin r → F) → F)) 1 := by
   by_cases hr : 2 ≤ r
-  · have : Finite F := finite_of_finite_projectivization hr
+  · have : Finite F := Projectivization.finite_of_finite_of_two_le_finrank
+      (V := Fin r → F) (by simpa using hr)
     have hvol : (Nat.card F).hammingBallVolume (Fintype.card (ℙ F (Fin r → F))) 1 =
         Nat.card F ^ r := by
       rw [Nat.hammingBallVolume_one, ← Nat.card_eq_fintype_card, add_comm,
         ← Projectivization.card' F (Fin r → F), Nat.card_fun, Nat.card_fin]
     have hle : r ≤ Nat.card (ℙ F (Fin r → F)) := by
-      rw [Nat.card_eq_fintype_card]
-      have h := (hammingParityCheckMatrix F r).rank_le_card_width
-      rwa [rank_hammingParityCheckMatrix] at h
+      have := finrank_hammingCode_add (F := F) r
+      omega
     have hcard : Nat.card (hammingCode F r) *
         (Nat.card F).hammingBallVolume (Fintype.card (ℙ F (Fin r → F))) 1 =
         Nat.card F ^ Fintype.card (ℙ F (Fin r → F)) := by
@@ -308,10 +280,10 @@ theorem isPerfect_hammingCode (F : Type*) [Field F] (r : ℕ) [Fintype (ℙ F (F
     rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist
       (by rw [hammingMinDist_hammingCode hr]; omega)]
     exact hcard
-  · have hlen : Nat.card (ℙ F (Fin r → F)) = r :=
-      natCard_projectivization_of_le_one (by omega)
-    have hbot : hammingCode F r = ⊥ :=
-      Submodule.finrank_eq_zero.mp (by rw [finrank_hammingCode, hlen]; simp)
+  · have hlen : Nat.card (ℙ F (Fin r → F)) = r := by
+      rw [Projectivization.card_of_rank_le_one (by simp; omega),
+        Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+    have hbot : hammingCode F r = ⊥ := hammingCode_eq_bot_of_le_one (F := F) (by omega)
     rw [Set.isPerfect_def]
     intro y
     refine ⟨0, ⟨by simp [hbot], ?_⟩, fun c ⟨hc, _⟩ ↦ by simpa [hbot] using hc⟩
@@ -325,19 +297,6 @@ end Code
 /-! ### Checks -/
 
 section Checks
-
-private noncomputable local instance (F : Type*) [DivisionRing F] [Finite F] (r : ℕ) :
-    Fintype (ℙ F (Fin r → F)) :=
-  @Fintype.ofFinite _ (Projectivization.finite_of_finite F (Fin r → F))
-
-private noncomputable local instance (F : Type*) [Field F] :
-    Fintype (ℙ F (Fin 1 → F)) :=
-  @Fintype.ofFinite _ (Nat.finite_of_card_ne_zero
-    (by rw [natCard_projectivization_of_le_one (F := F) le_rfl]; decide))
-
-private noncomputable local instance (F : Type*) [DivisionRing F] :
-    Fintype (ℙ F (Fin 0 → F)) :=
-  Fintype.ofIsEmpty
 
 /-- The binary Hamming code with `r = 3` has parameters `[7, 4, 3]` and `16 · 8 = 128`. -/
 example :
@@ -435,16 +394,16 @@ example :
 
 /-- For `r = 1`, there is one projective point, the code is zero (with minimum distance `0`), and
 it is perfect of radius `1`. -/
-example (F : Type*) [Field F] [DecidableEq F] :
+example (F : Type*) [Field F] [Fintype (ℙ F (Fin 1 → F))] [DecidableEq F] :
     Nat.card (ℙ F (Fin 1 → F)) = 1 ∧
       Module.finrank F (hammingCode F 1) = 0 ∧
       Set.hammingMinDist (hammingCode F 1 : Set (ℙ F (Fin 1 → F) → F)) = 0 ∧
       Set.IsPerfect (hammingCode F 1 : Set (ℙ F (Fin 1 → F) → F)) 1 := by
   have hcard : Nat.card (ℙ F (Fin 1 → F)) = 1 :=
-    natCard_projectivization_of_le_one (F := F) le_rfl
+    Projectivization.card_of_finrank_one (by simp)
   have hdim : Module.finrank F (hammingCode F 1) = 0 := by
     rw [finrank_hammingCode, hcard]
-  have hbot : hammingCode F 1 = ⊥ := Submodule.finrank_eq_zero.mp hdim
+  have hbot : hammingCode F 1 = ⊥ := hammingCode_eq_bot_of_le_one le_rfl
   exact ⟨hcard, hdim, by rw [hbot]; simp, isPerfect_hammingCode F 1⟩
 
 /-- For `r = 0`, the projective space is empty and the code is perfect of radius `1`. -/
