@@ -19,11 +19,13 @@ import TauCeti.MeasureTheory.Integral.LayerCake
 A randomized algorithm on data sets of `n` records is a map `M : (Fin n → X) → Measure Y`. It is
 `(ε, δ)`-differentially private (`TauCeti.IsDifferentiallyPrivate M ε δ`) when, for any two data
 sets `D, D'` that differ in at most one record (`hammingDist D D' ≤ 1`) and every measurable event
-`A`, `P(M(D) ∈ A) ≤ e^ε P(M(D') ∈ A) + δ` (Dwork–Roth, *The algorithmic foundations of
+`A`, `(M D).real A ≤ e^ε (M D').real A + δ` (Dwork–Roth, *The algorithmic foundations of
 differential privacy*, 2014, Def 2.4, p. 17, with neighbours differing by substitution of a
 record). A release mechanism, a measure-valued map `Q : X → Measure Y`, is `ε`-locally private
-(`TauCeti.IsLocallyPrivate Q ε`) when `Q(B | x) ≤ e^ε Q(B | x')` for all inputs `x, x'` and
-measurable `B`; this is `ε`-differential privacy of `Q` on data sets of one record.
+(`TauCeti.IsLocallyPrivate Q ε`) when `(Q x).real B ≤ e^ε (Q x').real B` for all inputs `x, x'`
+and measurable `B`; this is `ε`-differential privacy of `Q` on data sets of one record. Neither
+predicate requires the values to be probability measures; when they are, these are the familiar
+inequalities between the probabilities `P(M(D) ∈ A)`, respectively `Q(B | x)`.
 
 The privacy inequality is stated for the real values `Measure.real` of the measures; for finite
 measures and `δ ≥ 0` it is equivalent to the same inequality in `ℝ≥0∞`
@@ -66,7 +68,7 @@ variable {X Y Y' : Type*} [MeasurableSpace Y] [MeasurableSpace Y'] {n : ℕ}
 
 /-- `(ε, δ)`-differential privacy of a randomized algorithm on data sets of `n` records: for data
 sets differing in at most one record and every measurable event,
-`P(M(D) ∈ A) ≤ e^ε P(M(D') ∈ A) + δ`. -/
+`(M D).real A ≤ e^ε (M D').real A + δ`. -/
 def IsDifferentiallyPrivate [DecidableEq X] (M : (Fin n → X) → Measure Y) (ε δ : ℝ) : Prop :=
   ∀ D D' : Fin n → X, hammingDist D D' ≤ 1 → ∀ A : Set Y, MeasurableSet A →
     (M D).real A ≤ Real.exp ε * (M D').real A + δ
@@ -192,7 +194,7 @@ end DifferentiallyPrivate
 /-! ### Local privacy -/
 
 /-- `ε`-local privacy of a release mechanism, a measure-valued map `Q : X → Measure Y`:
-`Q(B | x) ≤ e^ε Q(B | x')` for all inputs `x, x'` and measurable `B`. -/
+`(Q x).real B ≤ e^ε (Q x').real B` for all inputs `x, x'` and measurable `B`. -/
 def IsLocallyPrivate (Q : X → Measure Y) (ε : ℝ) : Prop :=
   ∀ x x' : X, ∀ B : Set Y, MeasurableSet B → (Q x).real B ≤ Real.exp ε * (Q x').real B
 
