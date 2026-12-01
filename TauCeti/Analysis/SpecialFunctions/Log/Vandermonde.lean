@@ -13,8 +13,10 @@ import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 # Logarithms of Vandermonde determinants on separated blocks
 
 When a small block of nodes is followed by a block whose magnitudes are close to positive
-weights, each cross difference contributes approximately the logarithm of its weight. The
-estimate keeps the second block's internal Vandermonde separate. This is the cross term in
+weights, each cross difference contributes approximately the logarithm of its weight.
+`Real.abs_sum_sum_log_sub_sub_le` bounds the sum of the cross logarithms directly, with no
+distinctness assumption. `Real.abs_log_det_vandermonde_append_sub_le` subtracts the internal log
+Vandermonde determinants of both blocks, leaving only this cross term. This is the cross term in
 estimating a Weyl dimension from the weights of successive theta lifts (cf. Levent Alpöge's
 [`Formalism.MainNotions.StandardLattice.part_five_all_of_explicit`][alpoege]).
 
@@ -44,16 +46,14 @@ theorem log_det_vandermonde_append {n m : ℕ} {u : Fin n → ℝ} {v : Fin m �
   congr 1
   exact sum_congr rfl fun i _ ↦ log_prod fun j _ ↦ h i j
 
-/-- A uniformly bounded first block and a second block with magnitudes close to prescribed
-weights give an explicit error for the cross term in the log Vandermonde determinant.
-If the weights are at least `W` and the total perturbation is at most `S + E < W`, every cross
-magnitude is at least `W - (S + E)`. Each weight contributes once per first-block node. -/
-theorem abs_log_det_vandermonde_append_sub_le {n m : ℕ} {u : Fin n → ℝ} {v w : Fin m → ℝ}
-    {S E W : ℝ} (hu : Function.Injective u) (hv : Function.Injective v)
+/-- If every `|u i|` is at most `S`, every `|v j|` is within `E` of a weight `w j ≥ W`, and
+`S + E < W`, then the sum of `log (v j - u i)` over all cross pairs is within
+`n * m * ((S + E) / (W - (S + E)))` of `n * ∑ j, log (w j)`. Neither block needs distinct
+entries, a sign, or an ordering. -/
+theorem abs_sum_sum_log_sub_sub_le {n m : ℕ} {u : Fin n → ℝ} {v w : Fin m → ℝ} {S E W : ℝ}
     (hS : ∀ i, |u i| ≤ S) (hE : ∀ j, |(|v j|) - w j| ≤ E) (hW : ∀ j, W ≤ w j)
     (hsep : S + E < W) :
-    |log (vandermonde (Fin.append u v)).det - log (vandermonde u).det -
-      log (vandermonde v).det - n * ∑ j, log (w j)| ≤
+    |∑ i, ∑ j, log (v j - u i) - n * ∑ j, log (w j)| ≤
       (n : ℝ) * m * ((S + E) / (W - (S + E))) := by
   have hgap (i : Fin n) (j : Fin m) : |(|v j - u i|) - w j| ≤ S + E := calc
     _ = |(|v j - u i| - |v j|) + (|v j| - w j)| := by rw [sub_add_sub_cancel]
@@ -63,23 +63,37 @@ theorem abs_log_det_vandermonde_append_sub_le {n m : ℕ} {u : Fin n → ℝ} {v
       simpa only [sub_sub_cancel_left, abs_neg] using hS i
   have hcross (i : Fin n) (j : Fin m) : W - (S + E) ≤ |v j - u i| := by
     linarith [(abs_le.mp (hgap i j)).1, hW j]
-  have huv (i : Fin n) (j : Fin m) : u i ≠ v j := by
-    intro heq
-    have h := (sub_pos.mpr hsep).trans_le (hcross i j)
-    simp [heq] at h
   have hlog (i : Fin n) (j : Fin m) :
       |log (v j - u i) - log (w j)| ≤ (S + E) / (W - (S + E)) := by
     have hnonneg : 0 ≤ S + E := (abs_nonneg _).trans (hgap i j)
     rw [← log_abs (v j - u i), le_div_iff₀ (sub_pos.mpr hsep), mul_comm]
     exact (mul_abs_log_sub_log_le (hcross i j) (by linarith [hW j])).trans (hgap i j)
   have hweight : (n : ℝ) * ∑ j, log (w j) = ∑ _i : Fin n, ∑ j, log (w j) := by simp
-  rw [log_det_vandermonde_append hu hv huv, add_assoc, add_sub_cancel_left, add_sub_cancel_left,
-    hweight]
+  rw [hweight]
   simp only [← sum_sub_distrib]
   calc
     _ ≤ ∑ i, |∑ j, (log (v j - u i) - log (w j))| := abs_sum_le_sum_abs _ _
     _ ≤ ∑ _i : Fin n, ∑ _j : Fin m, (S + E) / (W - (S + E)) :=
       sum_le_sum fun i _ ↦ (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ ↦ hlog i j)
     _ = _ := by simp [mul_assoc]
+
+/-- If every `|u i|` is at most `S`, every `|v j|` is within `E` of a weight `w j ≥ W`, and
+`S + E < W`, then for blocks of distinct nodes the log Vandermonde determinant of `Fin.append u v`,
+minus the log Vandermonde determinants of `u` and of `v` and minus `n * ∑ j, log (w j)`, has
+absolute value at most `n * m * ((S + E) / (W - (S + E)))`. -/
+theorem abs_log_det_vandermonde_append_sub_le {n m : ℕ} {u : Fin n → ℝ} {v w : Fin m → ℝ}
+    {S E W : ℝ} (hu : Function.Injective u) (hv : Function.Injective v)
+    (hS : ∀ i, |u i| ≤ S) (hE : ∀ j, |(|v j|) - w j| ≤ E) (hW : ∀ j, W ≤ w j)
+    (hsep : S + E < W) :
+    |log (vandermonde (Fin.append u v)).det - log (vandermonde u).det -
+      log (vandermonde v).det - n * ∑ j, log (w j)| ≤
+      (n : ℝ) * m * ((S + E) / (W - (S + E))) := by
+  have huv (i : Fin n) (j : Fin m) : u i ≠ v j := by
+    intro heq
+    have hu' := hS i
+    rw [heq] at hu'
+    linarith [(abs_le.mp (hE j)).1, hW j]
+  rw [log_det_vandermonde_append hu hv huv, add_assoc, add_sub_cancel_left, add_sub_cancel_left]
+  exact abs_sum_sum_log_sub_sub_le hS hE hW hsep
 
 end Real
