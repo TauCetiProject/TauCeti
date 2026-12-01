@@ -75,6 +75,8 @@ pseudoholomorphic, are not constructed here.
 * `TauCeti.CoincidentBranchQuotient.t2Space`: `S / Γ` is Hausdorff.
 * `TauCeti.CoincidentBranchQuotient.isClosedMap_mk`,
   `TauCeti.CoincidentBranchQuotient.finite_preimage_mk`: `π` is closed with finite fibres.
+* `TauCeti.CoincidentBranchQuotient.eventually_forall_ne_mk_of_isClosed`: a closed set
+  disjoint from the fibre at `z` stays disjoint from nearby fibres.
 * `TauCeti.CoincidentBranchQuotient.continuous_curve`,
   `TauCeti.CoincidentBranchQuotient.curve_comp_mk`: `u` descends to a continuous map on `S / Γ`.
 * `TauCeti.CoincidentBranchQuotient.preimage_image_mk_criticalValuePreimage`: `B` is saturated.
@@ -328,6 +330,20 @@ theorem isClosedMap_mk [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Spa
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : IsClosedMap (mk I u) :=
   have := t2Space hu hJu hne
   continuous_mk.isClosedMap
+
+/-- If a closed set misses the quotient fibre through `z`, it misses the quotient fibres
+through all points sufficiently close to `z`. -/
+theorem eventually_forall_ne_mk_of_isClosed
+    [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {C : Set S} (hC : IsClosed C) {z : S}
+    (hz : ∀ y ∈ C, mk I u y ≠ mk I u z) :
+    ∀ᶠ w in 𝓝 z, ∀ y ∈ C, mk I u y ≠ mk I u w := by
+  have h := (isClosedMap_mk hu hJu hne).eventually_nhds_fiber
+    (p := fun y ↦ y ∉ C) (mk I u z) fun y hy ↦
+      hC.compl_mem_nhds (fun hyC ↦ hz y hyC hy)
+  filter_upwards [continuous_mk.continuousAt.eventually h] with w hw y hy heq
+  exact hw y heq hy
 
 /-! ### The covering off the critical values -/
 

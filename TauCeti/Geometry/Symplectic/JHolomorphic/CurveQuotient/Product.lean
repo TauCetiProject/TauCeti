@@ -77,18 +77,6 @@ variable [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless]
 
 open SmoothAlmostComplexStructure RiemannSurface
 
-private theorem eventually_forall_ne_mk_frontier
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {V : Set S} {z : S}
-    (hfr : ∀ y ∈ frontier V, mk I u y ≠ mk I u z) :
-    ∀ᶠ w in 𝓝 z, ∀ y ∈ frontier V, mk I u y ≠ mk I u w := by
-  have h := (isClosedMap_mk hu hJu hne).eventually_nhds_fiber
-    (p := fun y ↦ y ∉ frontier V) (mk I u z) fun y hy ↦
-      isClosed_frontier.compl_mem_nhds (fun hyV ↦ hfr y hyV hy)
-  filter_upwards [continuous_mk.continuousAt.eventually h] with w hw y hy heq
-  exact hw y heq hy
-
 /-- Away from the critical values and fibres meeting the frontier of `V`, the pullback of the
 local product is holomorphic. -/
 theorem mdifferentiableAt_branchProduct_comp_mk_of_notMem
@@ -170,7 +158,7 @@ theorem mdifferentiableAt_branchProduct_comp_mk
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (branchProduct V φ ∘ mk I u) z := by
   have hc := (continuousAt_branchProduct hu hJu hne
     (hV.mem_nhds hz) (hφ z hz).continuousAt hφz hb).comp continuous_mk.continuousAt
-  have hfr' := eventually_forall_ne_mk_frontier hu hJu hne hfr
+  have hfr' := eventually_forall_ne_mk_of_isClosed hu hJu hne isClosed_frontier hfr
   have hB : ∀ᶠ w in 𝓝[≠] z, w ∉ criticalValuePreimage I u := eventually_nhdsWithin_iff.2
     (eventually_ne_imp_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z)
   refine mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE hc ?_
@@ -207,7 +195,7 @@ theorem exists_isOpen_branchProduct
     rw [hVo.interior_eq, hyz]
     exact hzV
   have hd := mdifferentiableAt_branchProduct_comp_mk hu hJu hne hVo hzV hVφ hφz hVb hfr
-  have hfr' := eventually_forall_ne_mk_frontier hu hJu hne hfr
+  have hfr' := eventually_forall_ne_mk_of_isClosed hu hJu hne isClosed_frontier hfr
   have hB := eventually_ne_imp_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z
   refine ⟨V, hVW, hVo, hzV, ?_, fun q ↦ ?_⟩
   · filter_upwards [hfr', hB] with w hfw hwB
