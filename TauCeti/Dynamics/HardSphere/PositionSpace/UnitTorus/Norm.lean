@@ -61,9 +61,9 @@ theorem norm_mk_half :
     ‖LatticeTorus.mk (FlatTorus.lattice d) (WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))‖ = √d / 2 := by
   set x : E[d] := WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)
   have hsq : √(∑ _ : Fin d, (1 / 2 : ℝ) ^ 2) = √d / 2 := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      show (d : ℝ) * (1 / 2) ^ 2 = d / 2 ^ 2 by ring, Real.sqrt_div' _ (by positivity),
-      Real.sqrt_sq (by norm_num)]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [show (d : ℝ) * (1 / 2) ^ 2 = (√d / 2) ^ 2 by
+      rw [div_pow √(d : ℝ), Real.sq_sqrt (Nat.cast_nonneg d)]; ring, Real.sqrt_sq (by positivity)]
   rw [LatticeTorus.coe_mk, QuotientAddGroup.norm_mk]
   refine le_antisymm ?_ ?_
   · refine (infDist_le_dist_of_mem (zero_mem (FlatTorus.lattice d).toAddSubgroup)).trans_eq ?_
@@ -85,7 +85,7 @@ theorem norm_coordEquiv_mk_half (hd : 0 < d) :
     ‖coordEquiv d (LatticeTorus.mk (FlatTorus.lattice d) (WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)))‖ =
       1 / 2 := by
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  rw [coordEquiv_mk]
+  rw [coordEquiv_mk, WithLp.ofLp_toLp]
   exact (pi_norm_const (ι := Fin d) ((1 / 2 : ℝ) : UnitAddCircle)).trans
     (by rw [AddCircle.norm_half_period_eq, abs_one])
 
@@ -95,8 +95,7 @@ the unit cube the Euclidean quotient norm is `√d / 2` and the supremum norm is
 theorem not_isometry_coordEquiv (hd : 2 ≤ d) : ¬Isometry (coordEquiv d) := by
   intro h
   set a := LatticeTorus.mk (FlatTorus.lattice d) (WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))
-  have hnorm : ‖coordEquiv d a‖ = ‖a‖ := by
-    rw [← dist_zero_right, ← dist_zero_right, ← map_zero (coordEquiv d), h.dist_eq]
+  have hnorm : ‖coordEquiv d a‖ = ‖a‖ := h.norm_map_of_map_zero (map_zero _) a
   rw [norm_coordEquiv_mk_half (by omega), norm_mk_half] at hnorm
   have h1 : √(d : ℝ) = 1 := by linarith
   have h2 : (d : ℝ) = 1 := by
