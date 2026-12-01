@@ -62,20 +62,11 @@ theorem slice_comp_pullbackCLM_of_measurable_comp {Φ : E → E'}
   have hA₁ : MeasurableSet {x : Ω | (u ∘ Φ) x < t} := measurableSet_lt huΦ measurable_const
   have heq {m : ℕ} (S : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F) →L[ℝ] ℝ) :
       massRestrict S hA₀ ∘L pullbackCLM Φ hΦ hΦp =
-        massRestrict S hA₁ ∘L pullbackCLM Φ hΦ hΦp := by
-    ext η
-    simp only [comp_apply, massRestrict_apply, TestFunction.indicatorToLp_apply]
-    refine congrArg (extendL1 S) (MemLp.toLp_congr _ _ (ae_of_all _ fun x => ?_))
-    by_cases hxΩ' : Φ x ∈ Ω'
-    · have hiff : x ∈ (Ω : Set E).domRestrict Φ ⁻¹' ((↑) '' {y : Ω' | u y < t} : Set E') ↔
-          (u ∘ Φ) x < t := by simp [Subtype.coe_image, hxΩ']
-      by_cases hx1 : (u ∘ Φ) x < t
-      · rw [Set.indicator_of_mem (hiff.2 hx1), Set.indicator_of_mem hx1]
-      · rw [Set.indicator_of_notMem (mt hiff.1 hx1), Set.indicator_of_notMem hx1]
-    · have h0 : pullbackCLM Φ hΦ hΦp η x = 0 := image_eq_zero_of_notMem_tsupport fun h =>
-        hxΩ' (η.tsupport_subset (tsupport_pullbackCLM_subset η h).2)
-      refine Eq.trans (b := 0) ?_ (Eq.symm ?_) <;>
-        (apply Set.indicator_apply_eq_zero.mpr; exact fun _ => h0)
+        massRestrict S hA₁ ∘L pullbackCLM Φ hΦ hΦp :=
+    ext fun η => massRestrict_apply_congr_ae hA₀ hA₁ <| ae_of_all _ fun x hx => by
+      have hxΩ' : Φ x ∈ Ω' :=
+        η.tsupport_subset (tsupport_pullbackCLM_subset η (subset_tsupport _ hx)).2
+      simp [Subtype.coe_image, hxΩ']
   calc
     slice (T ∘L pullbackCLM Φ hΦ hΦp) u t
       = massRestrict (T ∘L pullbackCLM Φ hΦ hΦp) hB ∘L extDerivCLM -

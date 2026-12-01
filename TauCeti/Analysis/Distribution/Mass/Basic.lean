@@ -401,7 +401,8 @@ theorem measurable_localMass {α : Type*} [MeasurableSpace α] [SecondCountableT
     have hcont : Continuous fun ψ : S m => ‖f t (TestFunction.ofSupportedIn (hC m) ψ.val)‖ₑ :=
       ((hfc t).comp
         ((TestFunction.continuous_ofSupportedIn (hC m)).comp continuous_subtypeVal)).eNorm
-    have hφ_eq : φ = TestFunction.ofSupportedIn (hC m) ψ₀ := TestFunction.ext fun _ => rfl
+    have hφ_eq : φ = TestFunction.ofSupportedIn (hC m) ψ₀ :=
+      TestFunction.ext fun x => (TestFunction.coe_ofSupportedIn (hC m) ψ₀ ▸ rfl)
     rw [hφ_eq]
     have hsub : (D m : Set (S m)) ⊆ {ψ : S m |
         ‖f t (TestFunction.ofSupportedIn (hC m) ψ.val)‖ₑ ≤

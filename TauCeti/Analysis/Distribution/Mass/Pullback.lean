@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.Mass.Extension
 public import TauCeti.Analysis.Distribution.TestFunction.Pullback
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Borel restriction and proper smooth pushforward
@@ -84,7 +85,7 @@ private theorem enorm_pullbackCLM_smulLeftCLM_sub_indicator_le
     rw [TestFunction.pullbackCLM_apply_of_mem _ x.property,
       TestFunction.pullbackCLM_apply_of_mem _ x.property, ← hy]; ext v; simp
   rw [hP1]
-  refine enorm_smul_sub_indicator_le_of_iff
+  refine TauCeti.enorm_smul_sub_indicator_le_of_iff
     (f := fun z : Ω => TestFunction.pullbackCLM Φ hΦ hΦp φ z) (by simpa [hyK] using hxAB) ?_ (χ y)
   rw [← ofReal_norm, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (BoundedContinuousFunction.norm_coe_le_norm
@@ -105,7 +106,9 @@ theorem massRestrict_comp_pullbackCLM [FiniteDimensional ℝ E'] [CompleteSpace 
         TestFunction.pullbackCLM Φ hΦ hΦp := by
   set P := TestFunction.pullbackCLM (F := F) (k := k) Φ hΦ hΦp
   by_cases hE : FiniteDimensional ℝ E; swap
-  · simp [show P = 0 by ext1 φ; exact TestFunction.eq_zero_of_not_finiteDimensional (P φ) hE]
+  · have hP0 : P = 0 := ContinuousLinearMap.ext fun φ =>
+      TestFunction.eq_zero_of_not_finiteDimensional (P φ) hE
+    simp [hP0]
   have hΦc : Continuous fun x : Ω => Φ x := hΦ.continuousOn.domRestrict
   set A : Set Ω := (Ω : Set E).domRestrict Φ ⁻¹' ((↑) '' B : Set E')
   have hA : MeasurableSet A := (Ω'.isOpen.measurableSet.subtype_image hB).preimage hΦc.measurable

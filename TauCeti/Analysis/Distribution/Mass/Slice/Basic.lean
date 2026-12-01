@@ -42,9 +42,10 @@ and slice is zero. See `Slice.Lipschitz` and `Slice.Pullback` for Lipschitz maps
 * `Distribution.tendsto_slice_apply_of_eventually_iff`, `Distribution.tendsto_slice_apply`:
   convergence of slices from a.e. sublevel agreement or pointwise convergence off level sets.
 * `Distribution.dsupport_slice_subset`, `Distribution.dsupport_slice_inter_subset`: support bounds.
-* `Distribution.measurable_slice_apply`, `Distribution.measurable_localMass_slice`,
-  `Distribution.measurable_mass_slice`, `Distribution.hasCompactSupport_slice_apply`,
-  `Distribution.integrable_mul_slice_apply`: measurability, compact support, and integrability.
+* `Distribution.isLeftContinuous_slice_apply`, `Distribution.measurable_slice_apply`,
+  `Distribution.measurable_localMass_slice`, `Distribution.measurable_mass_slice`,
+  `Distribution.hasCompactSupport_slice_apply`, `Distribution.integrable_mul_slice_apply`:
+  left-continuity, measurability, compact support, and integrability.
 * `Distribution.slice_comp_monoCLM`, `Distribution.localMass_slice_eq_mass_slice_comp_monoCLM`:
   compatibility with open restriction.
 * `Distribution.tendsto_neg_oneFormWedgeCLM_slice_apply`: convergence of `-T ⌞ dfₘ` to `⟨T, u, t⟩`.
@@ -304,13 +305,21 @@ theorem hasCompactSupport_slice_apply {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ]
     simpa [Real.norm_eq_abs] using hM x hx) fun htI => ht'.not_ge (abs_le.2 ⟨htI.1.le, htI.2⟩)
 
 /-- For every `(k + 1)`-current `T`, every `u : E → ℝ`, and every test form `φ`, the level-set
+pairing `t ↦ ⟨T, u, t⟩ φ` is left-continuous. -/
+theorem isLeftContinuous_slice_apply (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ)
+    (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) : IsLeftContinuous fun t : ℝ => slice T u t φ := by
+  by_cases hu : Measurable fun x : Ω => u x
+  · simp_rw [slice_apply T hu φ]
+    intro t
+    exact (isLeftContinuous_massRestrict_lt_apply T hu (extDerivCLM φ) t).sub
+      (isLeftContinuous_massRestrict_lt_apply (T ∘L extDerivCLM) hu φ t)
+  · simp [hu]
+
+/-- For every `(k + 1)`-current `T`, every `u : E → ℝ`, and every test form `φ`, the level-set
 pairing `t ↦ ⟨T, u, t⟩ φ` is Borel measurable. -/
 theorem measurable_slice_apply (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ)
-    (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) : Measurable fun t : ℝ => slice T u t φ := by
-  by_cases hu : Measurable fun x : Ω => u x
-  · simp_rw [slice_apply T hu φ]; exact (measurable_massRestrict_lt_apply T hu
-      (extDerivCLM φ)).sub (measurable_massRestrict_lt_apply (T ∘L extDerivCLM) hu φ)
-  · simp [hu]
+    (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) : Measurable fun t : ℝ => slice T u t φ :=
+  (isLeftContinuous_slice_apply T u φ).measurable
 
 /-- For a second countable codomain `F`, `t ↦ localMass ⟨T, u, t⟩ U` is Borel measurable for every
 set `U : Set E`. -/
@@ -367,18 +376,15 @@ theorem slice_comp_monoCLM {Ω' : Opens E} {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L
   let hA := measurableSet_lt hu (measurable_const (a := t))
   let hA' := measurableSet_lt hu' (measurable_const (a := t))
   have hset : Set.inclusion h ⁻¹' {x : Ω | u x < t} = {x : Ω' | u x < t} := rfl
-  have hdm : extDerivCLM ∘L (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, _)) =
-      (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] 𝓓(Ω, _)) ∘L extDerivCLM := by
-    ext φ; simp [extDerivCLM_monoCLM]
   calc
     slice T u t ∘L (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin k]→L[ℝ] F) →L[ℝ] _)
-      = massRestrict T hA ∘L (extDerivCLM ∘L monoCLM ℝ) -
+      = (massRestrict T hA ∘L extDerivCLM) ∘L monoCLM ℝ -
           massRestrict (T ∘L extDerivCLM) hA ∘L monoCLM ℝ := by
-        rw [slice_def T hu, sub_comp, comp_assoc]
+        rw [slice_def T hu, sub_comp]
     _ = (massRestrict T hA ∘L monoCLM ℝ) ∘L extDerivCLM -
           massRestrict ((T ∘L extDerivCLM) ∘L monoCLM ℝ)
             (hA.preimage (continuous_inclusion h).measurable) := by
-        rw [hdm, ← comp_assoc, massRestrict_comp_monoCLM hT₂ h hA]
+        rw [← comp_monoCLM_comp_extDerivCLM, massRestrict_comp_monoCLM hT₂ h hA]
     _ = massRestrict (T ∘L monoCLM ℝ) hA' ∘L extDerivCLM -
           massRestrict ((T ∘L monoCLM ℝ) ∘L extDerivCLM) hA' := by
         rw [massRestrict_comp_monoCLM hT₁ h hA, comp_monoCLM_comp_extDerivCLM,
@@ -470,13 +476,10 @@ theorem measurable_uncurry_slice_apply_of_contDiff {α : Type*} [MeasurableSpace
     {T : α → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
     (hTm : ∀ ψ, Measurable fun a => T a ψ) (hTn : ∀ a, IsLocallyNormal (T a))
     (hu : ContDiff ℝ ∞ u) (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
-    Measurable fun p : α × ℝ => slice (T p.1) u p.2 φ := by
-  have hum : Measurable fun x : Ω => u x := (hu.continuous.comp continuous_subtypeVal).measurable
-  refine TauCeti.measurable_uncurry_of_isLeftContinuous (f := fun a t => slice (T a) u t φ)
-    (fun t => measurable_slice_apply_of_contDiff hTm hTn hu t φ) fun a t => ?_
-  simp_rw [slice_apply _ hum]
-  exact (isLeftContinuous_massRestrict_lt_apply (T a) hum (extDerivCLM φ) t).sub
-    (isLeftContinuous_massRestrict_lt_apply (T a ∘L extDerivCLM) hum φ t)
+    Measurable fun p : α × ℝ => slice (T p.1) u p.2 φ :=
+  TauCeti.measurable_uncurry_of_isLeftContinuous (f := fun a t => slice (T a) u t φ)
+    (fun t => measurable_slice_apply_of_contDiff hTm hTn hu t φ) fun a =>
+      isLeftContinuous_slice_apply (T a) u φ
 
 private theorem exists_measurable_mass_slice_le_aux
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T) (hu : ContDiff ℝ ∞ u)

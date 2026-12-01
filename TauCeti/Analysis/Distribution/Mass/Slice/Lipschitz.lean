@@ -78,29 +78,20 @@ theorem exists_contDiff_lipschitzWith_slice_tendsto [FiniteDimensional ℝ E]
         (T : 𝓓(Ω, E [⋀^Fin (m + 1)]→L[ℝ] G) →L[ℝ] ℝ) (t : ℝ)
         (φ : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] G)),
         Tendsto (fun j => slice T (g j) t φ) atTop (𝓝 (slice T u t φ)) := by
-  obtain ⟨u_ext, hu_lip, hu_eq⟩ := hu.extend_real
-  choose w hw_smooth hw_lip hw_dist using fun j : ℕ =>
-    hu_lip.exists_contDiff_lipschitzWith_dist_lt (ε := ((j : ℝ) + 1)⁻¹ / 4) (by positivity)
-  let g : ℕ → E → ℝ := fun j x => w j x + ((j : ℝ) + 1)⁻¹ / 2
-  have hg_smooth (j : ℕ) : ContDiff ℝ ∞ (g j) := (hw_smooth j).add contDiff_const
-  have hg_lip (j : ℕ) : LipschitzWith K (g j) := LipschitzWith.of_dist_le_mul fun x y => by
-    simpa [g, add_sub_add_right_eq_sub] using (hw_lip j).dist_le_mul x y
-  have hg_bounds (x : Ω) (j : ℕ) : u x < g j x ∧ g j x - u x < ((j : ℝ) + 1)⁻¹ := by
-    have hdist : |w j x - u x| < ((j : ℝ) + 1)⁻¹ / 4 := by
-      simpa [Real.dist_eq, hu_eq x.property] using hw_dist j x
-    obtain ⟨hd1, hd2⟩ := abs_lt.1 hdist; exact ⟨by dsimp [g]; linarith, by dsimp [g]; linarith⟩
+  choose g hg_smooth hg_lip hg_bounds using fun j : ℕ =>
+    hu.exists_contDiff_lipschitzWith_lt_dist_lt (ε := ((j : ℝ) + 1)⁻¹) (by positivity)
   have hg_lim (x : Ω) : Tendsto (fun j => g j x) atTop (𝓝 (u x)) :=
-    tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ => dist_nonneg) (fun j => by
-      rw [Real.dist_eq, abs_of_pos (sub_pos.2 (hg_bounds x j).1)]; exact (hg_bounds x j).2.le)
+    tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ => dist_nonneg)
+      (fun j => (hg_bounds j x x.property).2.le)
       (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add
         (tendsto_const_nhds (x := (1 : ℝ)))))
   have hu_meas : Measurable fun x : Ω => u x := hu.continuousOn.domRestrict.measurable
   have hg_meas (j : ℕ) : Measurable fun x : Ω => g j x :=
     ((hg_smooth j).continuous.comp continuous_subtypeVal).measurable
-  refine ⟨g, hg_smooth, hg_lip, fun x j => (hg_bounds x j).1, hg_lim, fun T t φ => ?_⟩
+  refine ⟨g, hg_smooth, hg_lip, fun x j => (hg_bounds j x x.property).1, hg_lim, fun T t φ => ?_⟩
   have hiff (x : Ω) : ∀ᶠ j in atTop, g j x < t ↔ u x < t :=
     if hx : u x < t then ((tendsto_order.1 (hg_lim x)).2 t hx).mono fun j hj => iff_of_true hj hx
-    else .of_forall fun j => iff_of_false (fun hj => hx ((hg_bounds x j).1.trans hj)) hx
+    else .of_forall fun j => iff_of_false (fun hj => hx ((hg_bounds j x x.property).1.trans hj)) hx
   exact tendsto_slice_apply_of_eventually_iff T hg_meas hu_meas (ae_of_all _ hiff)
     (ae_of_all _ hiff) φ
 
@@ -113,9 +104,7 @@ theorem measurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measurab
     (hu : LipschitzOnWith K u Ω) (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
     Measurable fun p : α × ℝ => slice (T p.1) u p.2 φ := by
   by_cases hE : FiniteDimensional ℝ E; swap
-  · have hzero (p : α × ℝ) : slice (T p.1) u p.2 φ = 0 := by
-      rw [slice_eq_zero_of_not_finiteDimensional (T := T p.1) hE]; rfl
-    simp_rw [hzero]; exact measurable_const
+  · simp [slice_eq_zero_of_not_finiteDimensional _ hE, measurable_const]
   obtain ⟨g, hg_smooth, -, -, -, hg_slice⟩ := exists_contDiff_lipschitzWith_slice_tendsto hu
   exact measurable_of_tendsto_metrizable
     (fun j => measurable_uncurry_slice_apply_of_contDiff hTm hTn (hg_smooth j) φ)
@@ -138,10 +127,8 @@ theorem aemeasurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measur
   have hT'n (a : α) : IsLocallyNormal (T' a) :=
     if ha : a ∈ N then by simp [T', ha] else by simpa [T', ha] using notMem_subset hNT ha
   refine (measurable_uncurry_slice_apply_of_lipschitzOnWith hT'm hT'n hu φ).aemeasurable.congr ?_
-  rw [EventuallyEq, ae_iff]
-  exact measure_mono_null (fun p hp => by
-    by_contra h; exact hp (by simp [T', show p.1 ∉ N from fun hN => h (by simp [hN])]))
-    (by rw [Measure.prod_prod, hN0, zero_mul] : (ν.prod volume) (N ×ˢ (univ : Set ℝ)) = 0)
+  exact (Measure.quasiMeasurePreserving_fst.ae (measure_eq_zero_iff_ae_notMem.1 hN0)).mono
+    fun p hp => by simp [T', hp]
 
 /-! ### The slicing inequality for Lipschitz functions -/
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
 # Additional lemmas for the lower Lebesgue integral
@@ -102,14 +101,22 @@ theorem lintegral_eq_tsum_eapproxDiff_fibre {α : Type*} [MeasurableSpace α] (�
     ∫⁻ x, w x ∂ρ =
       ∑' p : Σ n : ℕ, {r : ℝ≥0 // r ∈ (SimpleFunc.eapproxDiff w n).range.erase 0},
         (p.snd.val : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w p.fst ⁻¹' {p.snd.val}) := by
-  rw [lintegral_congr (SimpleFunc.eapproxDiff_eq_tsum_indicator hw)]
-  have hmeas (p : Σ n : ℕ, {r : ℝ≥0 // r ∈ (SimpleFunc.eapproxDiff w n).range.erase 0}) :
-      MeasurableSet (SimpleFunc.eapproxDiff w p.fst ⁻¹' {p.snd.val}) :=
-    (SimpleFunc.eapproxDiff w p.fst).measurableSet_fiber p.snd.val
-  rw [lintegral_tsum fun p =>
-    ((measurable_one.indicator (hmeas p)).const_mul (p.snd.val : ℝ≥0∞)).aemeasurable]
-  refine tsum_congr fun p => ?_
-  rw [lintegral_const_mul _ (measurable_one.indicator (hmeas p)),
-    lintegral_indicator_one (hmeas p)]
+  rw [lintegral_congr fun x => (SimpleFunc.tsum_eapproxDiff w hw x).symm,
+    lintegral_tsum fun n => (SimpleFunc.eapproxDiff w n).measurable.coe_nnreal_ennreal.aemeasurable,
+    tsum_sigma']
+  refine tsum_congr fun n => ?_
+  have hmap : ∫⁻ x, (SimpleFunc.eapproxDiff w n x : ℝ≥0∞) ∂ρ =
+      ((SimpleFunc.eapproxDiff w n).map ((↑) : ℝ≥0 → ℝ≥0∞)).lintegral ρ := by
+    simpa [SimpleFunc.coe_map] using
+      SimpleFunc.lintegral_eq_lintegral ((SimpleFunc.eapproxDiff w n).map ((↑) : ℝ≥0 → ℝ≥0∞)) ρ
+  rw [hmap, SimpleFunc.map_lintegral]
+  calc ∑ r ∈ (SimpleFunc.eapproxDiff w n).range, (r : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r})
+      = ∑ r ∈ (SimpleFunc.eapproxDiff w n).range.erase 0,
+          (r : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r}) :=
+        (Finset.sum_erase _ (by simp)).symm
+    _ = ∑' r : {r : ℝ≥0 // r ∈ (SimpleFunc.eapproxDiff w n).range.erase 0},
+          (r.val : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r.val}) :=
+        (Finset.tsum_subtype' ((SimpleFunc.eapproxDiff w n).range.erase 0) fun r =>
+          (r : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r})).symm
 
 end MeasureTheory.Measure

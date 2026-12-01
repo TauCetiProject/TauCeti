@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Distribution.Mass.Restriction
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Topology.Instances.ENNReal
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -43,8 +44,8 @@ restriction, and equals `T` for `A = Ω`. Conversely, `T = R + R'` with `‖R‖
   restriction `T ⌞ A`, its mass measure, and uniqueness.
 * `Distribution.massRestrict_empty`, `Distribution.massRestrict_univ`,
   `Distribution.massRestrict_eq_zero_iff`, `Distribution.massRestrict_apply_eq_zero_of_ae`,
-  `Distribution.massRestrict_apply_eq_apply_of_ae`, `Distribution.dsupport_massRestrict_subset`:
-  basic identities and support bounds.
+  `Distribution.massRestrict_apply_eq_apply_of_ae`, `Distribution.massRestrict_apply_congr_ae`,
+  `Distribution.dsupport_massRestrict_subset`: basic identities and support bounds.
 * `Distribution.tendsto_apply_smulLeftCLM_massRestrict`, `Distribution.tendsto_massRestrict_apply`:
   smooth approximation and dominated convergence.
 * `Distribution.massRestrict_add`, `Distribution.massRestrict_smul`,
@@ -571,6 +572,20 @@ theorem massRestrict_congr_set {A₁ A₂ : Set Ω} (hA₁ : MeasurableSet A₁)
   subst h
   rfl
 
+/-- Evaluating a Borel restriction at a test `φ` depends only on the restricting set
+`‖T‖`-almost everywhere on the support of `φ`. -/
+theorem massRestrict_apply_congr_ae {A₁ A₂ : Set Ω} (hA₁ : MeasurableSet A₁)
+    (hA₂ : MeasurableSet A₂) {φ : 𝓓^{n}(Ω, F)}
+    (h : ∀ᵐ x : Ω ∂massMeasure T, φ x ≠ 0 → (x ∈ A₁ ↔ x ∈ A₂)) :
+    massRestrict T hA₁ φ = massRestrict T hA₂ φ := by
+  simp only [massRestrict_apply, TestFunction.indicatorToLp_apply]
+  refine congrArg (extendL1 T) (MemLp.toLp_congr _ _ (h.mono fun x hx => ?_))
+  by_cases hφ : φ x = 0
+  · simp [Set.indicator, hφ]
+  · by_cases h1 : x ∈ A₁
+    · simp [h1, (hx hφ).1 h1]
+    · simp [h1, mt (hx hφ).2 h1]
+
 /-- **Borel restrictions converge with their restricting sets.** If at `‖T‖`-almost every point
 `x`, eventually along `l` the point `x` lies in `Aᵢ` exactly when it lies in `B`, then
 `(T ⌞ Aᵢ) φ → (T ⌞ B) φ` for every test `φ`. -/
@@ -608,23 +623,12 @@ theorem tendsto_massRestrict_apply {ι : Type*} {l : Filter ι} [l.IsCountablyGe
     refine tendsto_const_nhds.congr' (hx.mono fun i hi => by simp [mem_symmDiff, hi])
 
 omit [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] in
-/-- Pointwise `eNorm` bound between a scalar multiple `c • f a` and an indicator `1_A f a`, when
-`a ∈ A ↔ b ∈ B` and `‖f a‖ₑ ≤ C`. -/
-theorem enorm_smul_sub_indicator_le_of_iff {α β G : Type*}
-    [SeminormedAddCommGroup G] [NormedSpace ℝ G] {A : Set α} {B : Set β} {a : α} {b : β}
-    (hab : a ∈ A ↔ b ∈ B) {f : α → G} {C : ℝ≥0∞} (hf : ‖f a‖ₑ ≤ C) (c : ℝ) :
-    ‖c • f a - A.indicator f a‖ₑ ≤ ‖c - B.indicator (1 : β → ℝ) b‖ₑ * C := by
-  have hpoint : c • f a - A.indicator f a = (c - B.indicator (1 : β → ℝ) b) • f a := by
-    by_cases hb : b ∈ B <;> simp [hab, hb, sub_smul]
-  rw [hpoint, eNorm_smul]; exact mul_le_mul_right hf _
-
-omit [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] in
 private theorem enorm_smul_sub_indicator_le {U : Opens E} (φ : 𝓓^{n}(U, F)) (B : Set U)
     (c : ℝ) (x : U) :
     ‖c • φ x - B.indicator (fun y : U => φ y) x‖ₑ ≤
       ‖c - (B ∩ (↑) ⁻¹' tsupport φ).indicator (1 : U → ℝ) x‖ₑ * ‖(φ : E →ᵇ F)‖ₑ := by
   by_cases hxK : (x : E) ∈ tsupport φ
-  · refine enorm_smul_sub_indicator_le_of_iff (f := fun y : U => φ y)
+  · refine TauCeti.enorm_smul_sub_indicator_le_of_iff (f := fun y : U => φ y)
       (by simp [mem_preimage.2 hxK]) ?_ c
     rw [← ofReal_norm, ← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
@@ -796,28 +800,30 @@ theorem massRestrict_comp_monoCLM {Ω' : Opens E} {T : 𝓓^{n}(Ω, F) →L[ℝ]
   let T' : 𝓓^{n}(Ω', F) →L[ℝ] ℝ := T ∘L TestFunction.monoCLM ℝ
   ext φ
   let φΩ : 𝓓^{n}(Ω, F) := TestFunction.monoCLM ℝ φ
+  have hφΩ_coe : (φΩ : E → F) = φ := TestFunction.coe_monoCLM_of_le le_rfl h φ
+  -- Approximate `1_{A' ∩ supp φ}` in `L¹(‖T'‖)` by smooth scalar test functions `χ m` on `Ω'`.
   obtain ⟨χ, hχ⟩ := TestFunction.exists_tendsto_lintegral_indicator (massMeasure T') hA'
     (TestFunction.isCompact_preimage_tsupport φ)
   have hχc (m : ℕ) : ContDiff ℝ n (χ m) := (χ m).contDiff.of_le (WithTop.coe_le_coe.2 le_top)
   refine tendsto_nhds_unique ?_
     (tendsto_apply_smulLeftCLM_of_tendsto_lintegral_indicator hA' φ hχ hT.comp_monoCLM le_rfl)
-  let χΩ (m : ℕ) : 𝓓(Ω, ℝ) := TestFunction.monoCLM ℝ (χ m)
-  have hχΩc (m : ℕ) : ContDiff ℝ n (χΩ m) := (χΩ m).contDiff.of_le (WithTop.coe_le_coe.2 le_top)
-  have heval (m : ℕ) : T' (TestFunction.smulLeftCLM (hχc m) φ) =
-      T (TestFunction.smulLeftCLM (hχΩc m) φΩ) := by
-    rw [ContinuousLinearMap.comp_apply]
-    exact congrArg T <| DFunLike.ext _ _ fun x => by simp [φΩ, χΩ, TestFunction.monoCLM_apply, h]
+  -- Compare `T' (χ m • φ) = T (χ m • φΩ)` against `(T ⌞ A) φΩ` via `L¹(‖T‖)`.
+  have heval (m : ℕ) :
+      T' (TestFunction.smulLeftCLM (hχc m) φ) = T (TestFunction.smulLeftCLM (hχc m) φΩ) := by
+    rw [ContinuousLinearMap.comp_apply, ← TestFunction.smulLeftCLM_monoCLM (hχc m) φ]
   rw [ContinuousLinearMap.comp_apply]
   refine (tendsto_congr heval).2 (tendsto_apply_of_lintegral_eNorm_sub_le hT hA _ φΩ hχ
     (C := ‖(φ : E →ᵇ F)‖ₑ) eNorm_ne_top fun m => ?_)
+  -- Localize the `‖T‖`-integral to `Ω'` and transport along the open inclusion `Ω' ↪ Ω`.
   rw [← lintegral_mul_const' _ _ eNorm_ne_top]
-  have hvanish : ∫⁻ x : Ω, ‖TestFunction.smulLeftCLM (hχΩc m) φΩ x -
+  have hvanish : ∫⁻ x : Ω, ‖TestFunction.smulLeftCLM (hχc m) φΩ x -
         A.indicator (fun z : Ω => φΩ z) x‖ₑ ∂massMeasure T =
-      ∫⁻ x in (↑) ⁻¹' (Ω' : Set E), ‖TestFunction.smulLeftCLM (hχΩc m) φΩ x -
+      ∫⁻ x in (↑) ⁻¹' (Ω' : Set E), ‖TestFunction.smulLeftCLM (hχc m) φΩ x -
         A.indicator (fun z : Ω => φΩ z) x‖ₑ ∂massMeasure T :=
     (setLIntegral_eq_of_support_subset fun x hx => by
-      by_contra hxΩ'; have hφ0 : φΩ x = 0 := image_eq_zero_of_notMem_tsupport fun hts => hxΩ' <|
-        φ.tsupport_subset (by simpa [φΩ, TestFunction.monoCLM_apply, h] using hts)
+      by_contra hxΩ'
+      have hφ0 : φΩ x = 0 := image_eq_zero_of_notMem_tsupport fun hts =>
+        hxΩ' (φ.tsupport_subset (hφΩ_coe ▸ hts))
       exact hx (by by_cases hxA : x ∈ A <;> simp [hxA, hφ0])).symm
   have hmap : (massMeasure T').map (Set.inclusion h) =
       (massMeasure T).restrict ((↑) ⁻¹' (Ω' : Set E)) := by
@@ -827,11 +833,10 @@ theorem massRestrict_comp_monoCLM {Ω' : Opens E} {T : 𝓓^{n}(Ω, F) →L[ℝ]
   rw [hvanish, ← hmap]
   refine ((Opens.isOpenEmbedding_of_le h).measurableEmbedding.lintegral_map (f := _)).trans_le
     (lintegral_mono fun (y : Ω') => ?_)
-  have hpt : TestFunction.smulLeftCLM (hχΩc m) φΩ (Set.inclusion h y) -
+  have hpt : TestFunction.smulLeftCLM (hχc m) φΩ (Set.inclusion h y) -
       A.indicator (fun z : Ω => φΩ z) (Set.inclusion h y) =
       χ m y • φ y - A'.indicator (fun z : Ω' => φ z) y := by
-    by_cases hyA : y ∈ A' <;>
-      simp [A', hyA, mem_preimage.symm, φΩ, χΩ, TestFunction.monoCLM_apply, h]
+    by_cases hyA : y ∈ A' <;> simp [A', hyA, mem_preimage.symm, hφΩ_coe]
   simpa only [hpt] using enorm_smul_sub_indicator_le φ A' (χ m y) y
 
 /-- For any functional `S` and `u : E → ℝ` measurable on `Ω`, `t ↦ (S ⌞ {u < t}) φ` is

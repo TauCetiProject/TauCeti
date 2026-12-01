@@ -437,9 +437,7 @@ theorem aemeasurable_massMeasure_apply {α : Type*} [MeasurableSpace α] {ν : M
     {A : Set Ω} (hA : MeasurableSet A) :
     AEMeasurable (fun t => massMeasure (S t) A) ν := by
   by_cases hE : FiniteDimensional ℝ E; swap
-  · simp_rw [show ∀ t, massMeasure (S t) A = 0 from fun t => by
-      rw [massMeasure_eq_zero_of_not_finiteDimensional hE]; rfl]
-    exact aemeasurable_const
+  · simp [massMeasure_eq_zero_of_not_finiteDimensional hE, aemeasurable_const]
   -- Exhaust `Ω` by relatively compact open sets `U m`, prove a.e. measurability of
   -- `t ↦ ‖S t‖ (B ∩ U m)` by Dynkin induction from open sets (where `‖S t‖ W = localMass (S t) W`
   -- is finite on `U m`, allowing `measure_sdiff` on complements), and pass to `A = ⋃ m, A ∩ U m`.
