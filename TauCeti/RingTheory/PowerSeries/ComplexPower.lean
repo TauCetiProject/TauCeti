@@ -125,7 +125,7 @@ theorem coeff_two_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P 
   have h2 : Complex.exp ((r - 2) * ℓ) = Complex.exp (r * ℓ) / Complex.exp ℓ ^ 2 := by
     simpa using Complex.exp_sub_natCast_mul r ℓ 2
   rw [formalCpow_def, coeff_C_mul, coeff_two_binomialPow (constantCoeff_C_cexp_neg_mul hP),
-    smul_eq_mul, smul_eq_mul, coeff_C_mul, coeff_C_mul, TauCeti.Ring.choose_two_eq, h1, h2,
+    smul_eq_mul, smul_eq_mul, coeff_C_mul, coeff_C_mul, TauCeti.Ring.choose_two_right, h1, h2,
     Complex.exp_neg]
   ring
 
