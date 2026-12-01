@@ -55,7 +55,7 @@ differential is the right action of `e + ∑_{n < K} p * q ^ n * r` on row vecto
 (`TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_apply`), whether or not `N` is
 bounded. When the coefficients have no idempotent component, the structure equation of `N` gives
 `r * p = 0`, and this differential squares to zero
-(`TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_comp_self`).
+(`TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_comp_self_eq_zero`).
 
 For the genus-one pointed matched circle, whose points `0, 1, 2, 3` are matched as `{0, 2}` and
 `{1, 3}`, the triples `(1, 2, 3)` and `(0, 1, 2)` give the operations
@@ -99,8 +99,8 @@ The proof runs by induction on the word, read as a list.
 * `TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_apply`: the box tensor differential
   as the right action of `e + ∑_{n < K} p * q ^ n * r`.
 * `TauCeti.StrandsAlgebra.coeff_map_oneStrandChordCoord_mul_coeff_map_oneStrandChordCoord_eq_zero`,
-  `TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_comp_self`: without idempotent
-  components, `r * p = 0` and the box tensor differential squares to zero.
+  `TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_comp_self_eq_zero`: without
+  idempotent components, `r * p = 0` and the box tensor differential squares to zero.
 
 ## References
 
@@ -685,7 +685,7 @@ theorem coeff_map_oneStrandChordCoord_mul_coeff_map_oneStrandChordCoord_eq_zero
 /-- **The box tensor differential with the module of three points squares to zero** when the
 coefficients of `N` have no idempotent component and `p * q ^ K = 0` for the matrices `p` and `q` of
 coordinates of the coefficients along `ρ_ij` and `ρ_kj`, whether or not `N` is bounded. -/
-theorem typeABoxDifferential_threePointTypeA_comp_self {K : ℕ}
+theorem typeABoxDifferential_threePointTypeA_comp_self_eq_zero {K : ℕ}
     (hI : ∀ x y p, oneStrandIdemCoord R M p (N.coeff x y) = 0)
     (hK : N.coeff.map (oneStrandChordCoord R M hij) *
       N.coeff.map (oneStrandChordCoord R M (hki.trans hij)) ^ K = 0) :
