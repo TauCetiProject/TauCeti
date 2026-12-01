@@ -20,11 +20,6 @@ the sphere (`Matrix.specialUnitaryGroup.contMDiff_smul_unitSphere`): read in the
 is the linear map `A ↦ A x` (`Matrix.applyEuclideanCLM`) composed with the inclusion of the group
 into the matrices.
 
-## Main definitions
-
-* `Matrix.applyEuclideanCLM`: evaluation `A ↦ A v` of matrices at a fixed vector, as a continuous
-  linear map to Euclidean space.
-
 ## Main results
 
 * `Matrix.specialUnitaryGroup.contMDiff_smul_unitSphere`: the orbit map `g ↦ g • x` of a point of
@@ -37,25 +32,6 @@ open Metric Module
 open scoped ContDiff Manifold Matrix.Norms.L2Operator
 
 namespace Matrix
-
-section applyEuclideanCLM
-
-variable {κ ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
-
-/-- Evaluation `A ↦ A v` of matrices at a fixed vector `v`, as a continuous linear map to
-`EuclideanSpace 𝕜 κ`. -/
-def applyEuclideanCLM (v : ι → 𝕜) : Matrix κ ι 𝕜 →L[𝕜] EuclideanSpace 𝕜 κ where
-  toFun A := WithLp.toLp 2 (A *ᵥ v)
-  map_add' A B := by rw [add_mulVec, WithLp.toLp_add]
-  map_smul' c A := by rw [smul_mulVec, WithLp.toLp_smul, RingHom.id_apply]
-  cont := (PiLp.continuous_toLp 2 _).comp (continuous_id.matrix_mulVec continuous_const)
-
-@[simp]
-theorem applyEuclideanCLM_apply (v : ι → 𝕜) (A : Matrix κ ι 𝕜) :
-    applyEuclideanCLM v A = WithLp.toLp 2 (A *ᵥ v) :=
-  (rfl)
-
-end applyEuclideanCLM
 
 namespace specialUnitaryGroup
 
@@ -74,7 +50,7 @@ theorem contMDiff_smul_unitSphere {m : ℕ} [Fact (finrank ℝ (EuclideanSpace �
       fun g : specialUnitaryGroup ι 𝕜 ↦ L g :=
     L.contDiff.contMDiff.comp contMDiff_val
   have hL (g : specialUnitaryGroup ι 𝕜) : L g = ((g • x : sphere _ 1) : EuclideanSpace 𝕜 ι) :=
-    (coe_specialUnitaryGroup_smul_unitSphere g x).symm
+    (applyEuclideanCLM_apply _ _).trans (coe_specialUnitaryGroup_smul_unitSphere g x).symm
   convert h.codRestrict_sphere fun g ↦ hL g ▸ (g • x).property using 1
   ext g : 2
   exact (hL g).symm

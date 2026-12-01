@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Orbit
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Manifold.Instances.Unitary.SphereAction
+import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 import TauCeti.Geometry.Sphere.Connected
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 import TauCeti.Geometry.Symplectic.Manifold.Rescale

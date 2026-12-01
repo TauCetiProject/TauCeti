@@ -14,7 +14,7 @@ public import TauCeti.Topology.Grassmannian.SphereBundle.SpecialUnitary
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.UnitaryGroup.Householder
-import TauCeti.Geometry.Manifold.Instances.Unitary.SphereAction
+import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
