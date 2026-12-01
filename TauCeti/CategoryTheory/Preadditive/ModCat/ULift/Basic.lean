@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
-import Mathlib.Algebra.Group.Shrink
-import Mathlib.CategoryTheory.EssentialImage
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
@@ -17,13 +15,15 @@ import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 The universe lift of a module applies Mathlib's additive group universe lift at every object.
 Its essential image consists of the modules whose values fit in the smaller universe.
+Mathlib's `Functor.essImage.liftFunctor` assembles these small values into a module, and
+`Functor.essImage.liftFunctorCompIso` identifies its lift with the original module.
 -/
 
 public section
 
 open CategoryTheory Functor Limits
 
-universe w v u t
+universe w v u t a b
 
 namespace TauCeti.ModCat
 
@@ -31,7 +31,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 /-- Raise the value universe of a module by applying the abelian-group universe lift
 pointwise. Evaluation computes to the lifted abelian group. -/
-@[expose] def uliftFunctor : ModCat.{w} C ⥤ ModCat.{max t w} C :=
+def uliftFunctor : ModCat.{w} C ⥤ ModCat.{max t w} C :=
   ObjectProperty.lift _
     ((additiveFunctor _ _).ι ⋙ (whiskeringRight _ _ _).obj AddCommGrpCat.uliftFunctor)
     fun F ↦ additiveFunctor_iff _ |>.2
@@ -46,7 +46,12 @@ theorem uliftFunctor_obj_obj (F : ModCat.{w} C) :
 @[simp]
 theorem uliftFunctor_map_hom {F G : ModCat.{w} C} (f : F ⟶ G) :
     (uliftFunctor.{w, v, u, t}.map f).hom =
-      whiskerRight f.hom AddCommGrpCat.uliftFunctor.{t, w} := (rfl)
+      eqToHom (uliftFunctor_obj_obj F) ≫ whiskerRight f.hom AddCommGrpCat.uliftFunctor.{t, w} ≫
+        eqToHom (uliftFunctor_obj_obj G).symm := by
+  -- Within this module the lift unfolds, so both equality transports are identities.
+  change whiskerRight f.hom _ =
+    eqToHom (rfl : _ = _) ≫ whiskerRight f.hom _ ≫ eqToHom (rfl : _ = _)
+  simp
 
 instance : (uliftFunctor.{w, v, u, t} (C := C)).Additive := by
   unfold uliftFunctor
@@ -60,28 +65,28 @@ instance : (uliftFunctor.{w, v, u, t} (C := C)).Faithful := by
   unfold uliftFunctor
   infer_instance
 
-noncomputable instance : PreservesFiniteLimits (uliftFunctor.{w, v, u, t} (C := C)) := by
-  let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
-  have : PreservesFiniteLimits (uliftFunctor.{w, v, u, t} ⋙ I) := by
-    change PreservesFiniteLimits
-      ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙
-        (whiskeringRight _ _ _).obj AddCommGrpCat.uliftFunctor.{t, w})
-    exact ⟨fun _ _ _ ↦ inferInstance⟩
-  exact preservesFiniteLimits_of_reflects_of_preserves _ I
+private def uliftFunctorCompιIso :
+    uliftFunctor.{w, v, u, t} (C := C) ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι ≅
+      (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙
+        (whiskeringRight _ _ _).obj AddCommGrpCat.uliftFunctor.{t, w} := by
+  unfold uliftFunctor
+  exact ObjectProperty.liftCompιIso _ _ _
 
-noncomputable instance : PreservesColimitsOfSize.{w, w} (uliftFunctor.{w, v, u, t} (C := C)) := by
-  let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
-  constructor
-  intro J _
-  have : PreservesColimitsOfShape J (uliftFunctor.{w, v, u, t} ⋙ I) := by
-    change PreservesColimitsOfShape J
-      ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙
-        (whiskeringRight _ _ _).obj AddCommGrpCat.uliftFunctor.{t, w})
-    infer_instance
-  exact preservesColimitsOfShape_of_reflects_of_preserves _ I
+noncomputable instance [UnivLE.{b, w}] :
+    PreservesLimitsOfSize.{a, b} (uliftFunctor.{w, v, u, t} (C := C)) where
+  preservesLimitsOfShape {J _} := by
+    let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
+    have := preservesLimitsOfShape_of_natIso (J := J)
+      (uliftFunctorCompιIso (C := C)).symm
+    exact preservesLimitsOfShape_of_reflects_of_preserves _ I
 
-noncomputable instance : PreservesFiniteColimits (uliftFunctor.{w, v, u, t} (C := C)) :=
-  PreservesColimitsOfSize.preservesFiniteColimits _
+noncomputable instance [UnivLE.{b, w}] :
+    PreservesColimitsOfSize.{a, b} (uliftFunctor.{w, v, u, t} (C := C)) where
+  preservesColimitsOfShape {J _} := by
+    let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
+    have := preservesColimitsOfShape_of_natIso (J := J)
+      (uliftFunctorCompιIso (C := C)).symm
+    exact preservesColimitsOfShape_of_reflects_of_preserves _ I
 
 /-- A module is in the essential image of the value-universe lift precisely when each
 of its values is small in the source value universe. -/
@@ -89,9 +94,11 @@ theorem uliftFunctor_mem_essImage_iff (F : ModCat.{max t w} C) :
     (uliftFunctor.{w, v, u, t} (C := C)).essImage F ↔ ∀ X, Small.{w} (F.obj.obj X) := by
   constructor
   · rintro ⟨G, ⟨e⟩⟩ X
-    let i : AddCommGrpCat.of (ULift.{t} (G.obj.obj X)) ≅ F.obj.obj X :=
+    have i : (uliftFunctor.{w, v, u, t}.obj G).obj.obj X ≅ F.obj.obj X :=
       ((additiveFunctor _ _).ι ⋙ (evaluation _ _).obj X).mapIso e
-    exact small_of_injective (f := (i.inv : F.obj.obj X → ULift.{t} (G.obj.obj X)))
+    rw [uliftFunctor_obj_obj, Functor.comp_obj] at i
+    let j : AddCommGrpCat.of (ULift.{t} (G.obj.obj X)) ≅ F.obj.obj X := i
+    exact small_of_injective (f := (j.inv : F.obj.obj X → ULift.{t} (G.obj.obj X)))
       ((AddCommGrpCat.mono_iff_injective _).1 inferInstance)
   · intro hF
     let L := AddCommGrpCat.uliftFunctor.{t, w}
@@ -103,6 +110,8 @@ theorem uliftFunctor_mem_essImage_iff (F : ModCat.{max t w} C) :
     let i : G ⋙ L ≅ F.obj := Functor.essImage.liftFunctorCompIso F.obj L h
     have : (G ⋙ L).Additive := Functor.additive_of_iso i.symm
     have : G.Additive := Functor.additive_of_comp_faithful G L
-    exact ⟨AdditiveFunctor.of G, ⟨ObjectProperty.isoMk _ i⟩⟩
+    refine ⟨AdditiveFunctor.of G, ⟨ObjectProperty.isoMk _ ?_⟩⟩
+    rw [uliftFunctor_obj_obj]
+    exact i
 
 end TauCeti.ModCat

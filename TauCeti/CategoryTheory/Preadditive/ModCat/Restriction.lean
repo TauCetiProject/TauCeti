@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EssentiallySmall
+public import Mathlib.CategoryTheory.Preadditive.Transfer
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.Opposite
 
@@ -21,7 +23,7 @@ public section
 
 open CategoryTheory
 
-universe w v u
+universe w v u s
 
 namespace CategoryTheory.Equivalence
 
@@ -58,3 +60,33 @@ lemma restrictModCat_inverse_map_hom {F F' : TauCeti.ModCat.{w} S} (f : F ⟶ F'
   (rfl)
 
 end CategoryTheory.Equivalence
+
+namespace TauCeti.ModCat
+
+section SmallModel
+
+variable (C : Type u) [Category.{v} C] [Preadditive C] [EssentiallySmall.{s} C]
+
+namespace SmallModel
+
+/-- The small model inherits its preadditive structure along the equivalence to `C`. -/
+noncomputable scoped instance : Preadditive (CategoryTheory.SmallModel.{s} C) :=
+  Preadditive.ofFullyFaithful (equivSmallModel.{s} C).fullyFaithfulInverse
+
+/-- The equivalence from the small model to `C` is additive for the transported structure. -/
+scoped instance : (equivSmallModel.{s} C).symm.functor.Additive :=
+  (equivSmallModel.{s} C).symm.fullyFaithfulFunctor.additive_ofFullyFaithful
+
+end SmallModel
+
+open scoped SmallModel
+
+/-- Restrict modules to an essentially small category's small model. The model universe
+and the module-value universe may be chosen independently. -/
+noncomputable abbrev restrictSmallModel :
+    ModCat.{w} C ≌ ModCat.{w} (CategoryTheory.SmallModel.{s} C) :=
+  (equivSmallModel.{s} C).symm.restrictModCat
+
+end SmallModel
+
+end TauCeti.ModCat

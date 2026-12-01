@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cyclic
-public import TauCeti.CategoryTheory.Preadditive.ModCat.ULift
+public import TauCeti.CategoryTheory.Preadditive.ModCat.ULift.ProjectiveDimension
 
-import Mathlib.CategoryTheory.Abelian.Transfer
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
-import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 
 /-!
 # Universe independence of global dimension
@@ -41,93 +39,25 @@ section Small
 
 variable {C : Type v} [SmallCategory C] [Preadditive C]
 
-private abbrev asSmallModEquiv :
-    ModCat.{max w v} C ≌ ModCat.{max w v} (AsSmall.{w} C) :=
-  let e : C ≌ AsSmall.{w} C := AsSmall.equiv
-  have : e.symm.functor.Additive := inferInstanceAs (AsSmall.down (C := C)).Additive
-  e.symm.restrictModCat
-
 private abbrev valueLift : ModCat.{v} C ⥤ ModCat.{max w v} C :=
   uliftFunctor.{v, v, v, w}
 
-/-- Restrict the lift of a representable to the larger small model. Its value is the
-lifted morphism group with the same precomposition action. -/
-private def asSmallYonedaIso (X : AsSmall.{w} C) :
-    asSmallModEquiv.{v, w}.functor.obj
-        (valueLift.{v, w}.obj ((yoneda C).obj (AsSmall.down.obj X))) ≅
-      (yoneda (AsSmall.{w} C)).obj X :=
-  ObjectProperty.isoMk _ <| NatIso.ofComponents
-    (fun _ ↦ AddEquiv.toAddCommGrpIso
-      { toFun := fun f ↦ ⟨f.down⟩
-        invFun := fun f ↦ ⟨f.down⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl
-        map_add' := fun f g ↦ by
-          apply ULift.ext
-          exact (AsSmall.down.map_add
-            (f := ⟨f.down⟩) (g := ⟨g.down⟩)).symm })
-    (fun _ ↦ AddCommGrpCat.ext fun _ ↦ rfl)
-
-private theorem projective_ulift_yoneda (X : C) :
-    Projective (valueLift.{v, w}.obj ((yoneda C).obj X)) :=
-  (asSmallModEquiv.{v, w}.map_projective_iff _).1
-    (Projective.of_iso (asSmallYonedaIso (AsSmall.up.obj X)).symm inferInstance)
-
-private theorem projective_ulift_iff (M : ModCat.{v} C) :
-    Projective (valueLift.{v, w}.obj M) ↔ Projective M := by
-  refine ⟨(valueLift.{v, w} (C := C)).projective_of_map_projective, fun _ ↦ ?_⟩
-  obtain ⟨ι, X, ⟨r⟩⟩ := exists_retract_coproduct_yoneda M
-  let L := valueLift.{v, w} (C := C)
-  let Y : ι → ModCat.{v} C := (yoneda C).obj ∘ X
-  have (i : ι) : Projective (L.obj (Y i)) := projective_ulift_yoneda (X i)
-  have : Projective (L.obj (∐ Y)) :=
-    Projective.of_isColimit_cofan (isColimitOfHasCoproductOfPreservesColimit L Y)
-  let r' : Retract M (∐ Y) := r
-  exact (r'.map L).projective
-
-private theorem hasProjectiveDimensionLT_ulift_iff (M : ModCat.{v} C) (n : ℕ) :
-    HasProjectiveDimensionLT (valueLift.{v, w}.obj M) n ↔ HasProjectiveDimensionLT M n := by
-  let L := valueLift.{v, w} (C := C)
-  induction n generalizing M with
-  | zero =>
-    simp only [hasProjectiveDimensionLT_zero_iff_isZero]
-    exact ⟨IsZero.of_full_of_faithful_of_isZero L M, L.map_isZero⟩
-  | succ n ih =>
-    cases n with
-    | zero =>
-      simpa only [Nat.zero_add, ← projective_iff_hasProjectiveDimensionLT_one] using
-        projective_ulift_iff.{v, w} M
-    | succ n =>
-      let S := Projective.kernelShortComplex M
-      have hS : S.ShortExact := Projective.kernelShortComplex_shortExact M
-      have hP : Projective S.X₂ := inferInstance
-      have hLP : Projective (L.obj S.X₂) := (projective_ulift_iff.{v, w} _).2 hP
-      exact ((hS.map L).hasProjectiveDimensionLT_X₃_iff n hLP).trans
-        ((ih S.X₁).trans (hS.hasProjectiveDimensionLT_X₃_iff n hP).symm)
-
-/-- Over a small preadditive category, lifting the values of a module preserves its
-projective dimension, including the bottom value for zero modules. -/
-private theorem projectiveDimension_uliftFunctor_obj_small (M : ModCat.{v} C) :
-    projectiveDimension (uliftFunctor.{v, v, v, w}.obj M) = projectiveDimension M := by
-  exact le_antisymm
-    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
-      (hasProjectiveDimensionLT_ulift_iff.{v, w} M n).2)
-    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
-      (hasProjectiveDimensionLT_ulift_iff.{v, w} M n).1)
-
 private theorem cyclic_mem_essImage (X : AsSmall.{w} C)
     (I : Subobject ((yoneda (AsSmall.{w} C)).obj X)) :
-    (valueLift.{v, w} (C := C)).essImage (asSmallModEquiv.inverse.obj (cokernel I.arrow)) := by
-  let p := asSmallModEquiv.inverse.map ((asSmallYonedaIso X).hom ≫ cokernel.π I.arrow)
+    (valueLift.{v, w} (C := C)).essImage (restrictAsSmall.inverse.obj (cokernel I.arrow)) := by
+  let p := restrictAsSmall.inverse.map
+    ((uliftFunctorYonedaRestrictAsSmallIso X).hom ≫ cokernel.π I.arrow)
   let R := valueLift.{v, w}.obj ((yoneda C).obj (AsSmall.down.obj X))
-  let q : R ⟶ _ := (asSmallModEquiv.unitIso.app R).hom ≫ p
-  have : Epi p := asSmallModEquiv.inverse.map_epi _
+  let q : R ⟶ _ := (restrictAsSmall.unitIso.app R).hom ≫ p
+  have : Epi p := restrictAsSmall.inverse.map_epi _
   have : Epi q := epi_comp _ _
   refine (uliftFunctor_mem_essImage_iff _).2 fun Y ↦ ?_
   have hq : Epi q.hom := (additiveFunctor _ _).ι.map_epi q
   have hqY := (NatTrans.epi_iff_epi_app _).1 hq Y
-  have : Small.{v} ((valueLift.{v, w}.obj ((yoneda C).obj (AsSmall.down.obj X))).obj.obj Y) :=
-    inferInstanceAs (Small.{v} (ULift.{w} (Y.unop ⟶ (AsSmall.down.obj X))))
+  have : Small.{v} (R.obj.obj Y) := by
+    dsimp only [R, valueLift]
+    rw [uliftFunctor_obj_obj, Functor.comp_obj]
+    exact inferInstanceAs (Small.{v} (ULift.{w} (Y.unop ⟶ AsSmall.down.obj X)))
   exact small_of_surjective (f := q.hom.app Y) ((AddCommGrpCat.epi_iff_surjective _).1 hqY)
 
 /-- The global dimension over a small source is unchanged when the value universe is raised. -/
@@ -135,60 +65,40 @@ private theorem globalDimension_ulift :
     Abelian.globalDimension (ModCat.{v} C) =
       Abelian.globalDimension (ModCat.{max v w} C) := by
   refine le_antisymm ((Abelian.globalDimension_le_iff _ _).2 fun M ↦ ?_) ?_
-  · rw [← projectiveDimension_uliftFunctor_obj_small.{v, w} M]
+  · rw [← projectiveDimension_uliftFunctor_obj.{v, v, v, w} M]
     exact Abelian.projectiveDimension_le_globalDimension _
-  · rw [asSmallModEquiv.{v, w}.globalDimension_eq, globalDimension_eq_iSup_cyclic]
+  · rw [restrictAsSmall.{v, w}.globalDimension_eq, globalDimension_eq_iSup_cyclic]
     refine iSup₂_le fun X I ↦ ?_
     obtain ⟨M, ⟨e⟩⟩ := cyclic_mem_essImage X I
     calc
       projectiveDimension (cokernel I.arrow) =
-          projectiveDimension (asSmallModEquiv.{v, w}.inverse.obj (cokernel I.arrow)) :=
-        ((asSmallModEquiv.{v, w} (C := C)).symm.projectiveDimension_functor_obj _).symm
+          projectiveDimension (restrictAsSmall.{v, w}.inverse.obj (cokernel I.arrow)) :=
+        ((restrictAsSmall.{v, w} (C := C)).symm.projectiveDimension_functor_obj _).symm
       _ = projectiveDimension (uliftFunctor.{v, v, v, w}.obj M) :=
         (projectiveDimension_eq_of_iso e).symm
-      _ = projectiveDimension M := projectiveDimension_uliftFunctor_obj_small.{v, w} M
+      _ = projectiveDimension M := projectiveDimension_uliftFunctor_obj.{v, v, v, w} M
       _ ≤ _ := Abelian.projectiveDimension_le_globalDimension M
 
 end Small
 
-/-- Lifting the values of a module preserves its projective dimension when the source is
-essentially small in the original value universe. -/
-theorem projectiveDimension_uliftFunctor_obj {C : Type u} [Category.{v} C] [Preadditive C]
-    [EssentiallySmall.{w} C] (M : ModCat.{w} C) :
-    projectiveDimension (uliftFunctor.{w, v, u, t}.obj M) = projectiveDimension M := by
-  let e := equivSmallModel.{w} C
-  let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulInverse
-  have : e.symm.functor.Additive := e.fullyFaithfulInverse.additive_ofFullyFaithful
-  let E₁ : ModCat.{w} C ≌ ModCat.{w} (SmallModel.{w} C) := e.symm.restrictModCat
-  let E₂ : ModCat.{max w t} C ≌ ModCat.{max w t} (SmallModel.{w} C) := e.symm.restrictModCat
-  let L := uliftFunctor.{w, v, u, t} (C := C)
-  let L' := uliftFunctor.{w, w, w, t} (C := SmallModel.{w} C)
-  let i : E₂.functor.obj (L.obj M) ≅ L'.obj (E₁.functor.obj M) :=
-    ObjectProperty.isoMk _ (Functor.associator e.symm.op.functor M.obj _).symm
-  calc
-    _ = projectiveDimension (E₂.functor.obj (L.obj M)) :=
-      (E₂.projectiveDimension_functor_obj _).symm
-    _ = projectiveDimension (L'.obj (E₁.functor.obj M)) := projectiveDimension_eq_of_iso i
-    _ = projectiveDimension (E₁.functor.obj M) := projectiveDimension_uliftFunctor_obj_small _
-    _ = _ := E₁.projectiveDimension_functor_obj M
+open scoped SmallModel
 
-private theorem globalDimension_eq_max (C : Type u) [Category.{v} C] [Preadditive C]
-    [EssentiallySmall.{w} C] :
+private theorem globalDimension_eq_of_valueUniverseLift (C : Type u) [Category.{v} C]
+    [Preadditive C] [EssentiallySmall.{w} C] :
     Abelian.globalDimension (ModCat.{w} C) =
       Abelian.globalDimension (ModCat.{max w t} C) := by
-  let e := equivSmallModel.{w} C
-  let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulInverse
-  have : e.symm.functor.Additive := e.fullyFaithfulInverse.additive_ofFullyFaithful
-  let E₁ : ModCat.{w} C ≌ ModCat.{w} (SmallModel.{w} C) := e.symm.restrictModCat
-  let E₂ : ModCat.{max w t} C ≌ ModCat.{max w t} (SmallModel.{w} C) := e.symm.restrictModCat
+  let E₁ := restrictSmallModel.{w, v, u, w} C
+  let E₂ := restrictSmallModel.{max w t, v, u, w} C
   exact E₁.globalDimension_eq.trans
-    ((globalDimension_ulift.{w, t} (C := SmallModel.{w} C)).trans E₂.globalDimension_eq.symm)
+    ((globalDimension_ulift.{w, t} (C := CategoryTheory.SmallModel.{w} C)).trans
+      E₂.globalDimension_eq.symm)
 
 /-- The global dimension does not depend on the value universe when the preadditive source
 is essentially small in both universes. -/
 theorem globalDimension_eq_globalDimension (C : Type u) [Category.{v} C] [Preadditive C]
     [EssentiallySmall.{w} C] [EssentiallySmall.{t} C] :
     Abelian.globalDimension (ModCat.{w} C) = Abelian.globalDimension (ModCat.{t} C) :=
-  (globalDimension_eq_max.{v, u, w, t} C).trans (globalDimension_eq_max.{v, u, t, w} C).symm
+  (globalDimension_eq_of_valueUniverseLift.{v, u, w, t} C).trans
+    (globalDimension_eq_of_valueUniverseLift.{v, u, t, w} C).symm
 
 end TauCeti.ModCat

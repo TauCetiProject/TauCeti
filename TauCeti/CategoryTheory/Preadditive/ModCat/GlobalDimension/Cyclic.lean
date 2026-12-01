@@ -53,8 +53,8 @@ theorem globalDimension_le_iff_cyclic [EnoughInjectives (ModCat.{v} C)] (n : ℕ
   have := h X I
   exact HasProjectiveDimensionLT.subsingleton _ _ _ le_rfl M
 
-/-- The global dimension of a module category is the supremum of the projective dimensions
-of the quotients of its representable modules. -/
+/-- If `ModCat.{v} C` has enough injectives, its global dimension is the supremum of the
+projective dimensions of the quotients of its representable modules. -/
 theorem globalDimension_eq_iSup_cyclic [EnoughInjectives (ModCat.{v} C)] :
     Abelian.globalDimension (ModCat.{v} C) =
       ⨆ (X : C) (I : Subobject ((yoneda C).obj X)), projectiveDimension (cokernel I.arrow) := by
