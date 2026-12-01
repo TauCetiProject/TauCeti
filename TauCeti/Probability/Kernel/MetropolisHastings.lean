@@ -419,7 +419,7 @@ theorem isReversible_deterministicMetropolisHastings_of_map_eq_withDensity {lam 
   have ha : Measurable a := measurable_const.min (((hp.comp hf).mul hj).div hp)
   rw [isReversible_deterministicMetropolisHastings_iff hf hff ha,
     ← withDensity_mul₀ hp.aemeasurable ha.aemeasurable,
-    Measure.map_withDensity_of_involutive_eq_withDensity hf hff hj.aemeasurable hlam
+    Measure.map_withDensity_of_involutive_map_eq_withDensity hf hff hj.aemeasurable hlam
       (hp.mul ha).aemeasurable]
   have hf_qmp : QuasiMeasurePreserving f lam lam :=
     ⟨hf.aemeasurable, by rw [hlam]; exact MeasureTheory.withDensity_absolutelyContinuous _ _⟩

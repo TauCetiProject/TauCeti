@@ -57,8 +57,9 @@ requiring the reference measure itself to be sigma-finite.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
-* `MeasureTheory.Measure.map_withDensity_of_involutive_eq_withDensity`: pushing a weighted measure
-  forward along a measurable involution whose image of the reference measure has density `j`.
+* `MeasureTheory.Measure.map_withDensity_of_involutive_map_eq_withDensity`: pushing a weighted
+  measure forward along a measurable involution whose image of the reference measure has
+  density `j`.
 * `MeasureTheory.Measure.ae_ne_zero_of_involutive_map_eq_withDensity`: the density `j` of an
   involutive pushforward is nonzero almost everywhere.
 * `MeasureTheory.Measure.exists_measurable_zero_or_top_partition_of_involutive_map_eq_withDensity`:
@@ -293,7 +294,7 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
 /-- **Change of density under an involution.** If `f` is a measurable involution satisfying
 `μ.map f = μ.withDensity j`, then pushing `μ.withDensity g` forward by `f` gives
 `μ.withDensity fun x ↦ g (f x) * j x`. -/
-theorem map_withDensity_of_involutive_eq_withDensity {μ : Measure α} {f : α → α}
+theorem map_withDensity_of_involutive_map_eq_withDensity {μ : Measure α} {f : α → α}
     {j g : α → ℝ≥0∞} (hf : Measurable f) (hff : Function.Involutive f)
     (hj : AEMeasurable j μ) (hμ : μ.map f = μ.withDensity j) (hg : AEMeasurable g μ) :
     (μ.withDensity g).map f = μ.withDensity fun x ↦ g (f x) * j x := by
@@ -350,7 +351,7 @@ theorem exists_measurable_zero_or_top_partition_of_involutive_map_eq_withDensity
       _ = (μ.map f).map f := (Measure.map_map hf hf).symm
       _ = (μ.withDensity j).map f := by rw [hμ]
       _ = μ.withDensity fun x ↦ j (f x) * j x :=
-        map_withDensity_of_involutive_eq_withDensity hf hff hj hμ hj
+        map_withDensity_of_involutive_map_eq_withDensity hf hff hj hμ hj
       _ = μ.withDensity fun x ↦ hj.mk j (f x) * hj.mk j x := by
         refine withDensity_congr_ae ?_
         filter_upwards [hj.ae_eq_mk, hf_qmp.ae hj.ae_eq_mk] with x hx hfx
