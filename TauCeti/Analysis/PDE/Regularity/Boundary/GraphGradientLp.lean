@@ -494,7 +494,8 @@ private theorem integrableOn_comp_shearAlong_and_setIntegral_le (hν : ‖ν‖ 
       ∫ y in ball c r ∩ H, f (shearAlong γ ν y) ≤
         ∫ x in ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω, f x := by
   set S' := ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω
-  have hLip : LipschitzWith K γ := lipschitzWith_of_norm_fderiv_le hγ hK
+  have hLip : LipschitzWith K γ :=
+    lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK
   -- The shear carries `B(c, r) ∩ H` into `S'`.
   have hmaps : ball c r ∩ H ⊆ shearAlong γ ν ⁻¹' S' := fun y hy =>
     ⟨dist_shearAlong_lt hν.le hLip hy.1, (Set.ext_iff.1 hpre y).2 hy.2⟩
@@ -915,7 +916,8 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph {p : ℝ≥0�
   exact eLpNorm_gradient_le_of_shearAlong hν hγd hγν hK hΩ (H := H) (fun _ => Iff.rfl) hbeq
     (fun v G' hv0 _ hvb hvp hG'p => hflat (H := H) (ν := ν) (c₀ := 0) (a := b)
       (fun h => by simp [h] at hν) (fun _ => Iff.rfl) hbm hbbd hbosc v G' hv0
-      (energyFormH1_ofTestFunctionₗ_eq_integral_of_forall_w1p0 hvb) hvp hG'p) hu0 hus hu hgp hGp
+      (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 hvb) hvp hG'p)
+    hu0 hus hu hgp hGp
 
 /-! ### The local estimate near a curved boundary portion -/
 
@@ -1021,7 +1023,7 @@ private theorem exists_w1p0_value_ae_eq_mul_of_shearAlong (hν : ‖ν‖ = 1)
   rw [h1, h2, h3, h4, h5]
   by_cases hy : y ∈ tsupport χ
   · have h := dist_shearAlong_lt hν.le
-      (lipschitzWith_of_norm_fderiv_le hγ hK) (hχs hy)
+      (lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK) (hχs hy)
     rw [shearAlong_shearAlong_neg hγν] at h
     rw [hψ1 (ball_subset_closedBall (h.trans_le hr)), Pi.one_apply, one_mul]
   · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul, zero_mul]
@@ -1038,7 +1040,7 @@ private theorem preimage_inter_ball_inter_ball_eq (hν : ‖ν‖ = 1) (hγ : Di
   refine Set.ext fun y => and_congr_left fun hy => ?_
   have hb : shearAlong γ ν y ∈ ball x₀ ρ := by
     have h := dist_shearAlong_lt hν.le
-      (lipschitzWith_of_norm_fderiv_le hγ hK) hy
+      (lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK) hy
     rw [shearAlong_shearAlong_neg hγν] at h
     exact h.trans_le hr
   rw [mem_preimage, mem_inter_iff, and_iff_left hb, SetLike.mem_coe, hΩ _ hb, mem_ofPred_eq,
@@ -1054,7 +1056,8 @@ private theorem preimage_inter_ball_subset (hν : ‖ν‖ = 1) (hγ : Different
       shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ) ∩ ball (shearAlong (-γ) ν x₀) s :=
   fun y ⟨hyΩ, hyb⟩ => by
     refine ⟨⟨hyΩ, ball_subset_ball hr hyb⟩, ?_⟩
-    have h := dist_shearAlong_lt hν.le (lipschitzWith_of_norm_fderiv_le hγ hK).neg hyb
+    have h := dist_shearAlong_lt hν.le
+      (lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK).neg hyb
     rw [shearAlong_neg_shearAlong hγν] at h
     exact h.trans_le hrs
 

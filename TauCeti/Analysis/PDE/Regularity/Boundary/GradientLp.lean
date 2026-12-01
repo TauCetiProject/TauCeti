@@ -160,7 +160,7 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
   refine h (a := b) hν hH
     (ham.restrict.piecewise (hs.inter H.isOpen.measurableSet).nullMeasurableSet
       aestronglyMeasurable_const) (fun x _ => ?_) (fun c r _ _ => ⟨A, ?_, ?_⟩) u G hu0
-    (energyFormH1_ofTestFunctionₗ_eq_integral_of_forall_w1p0 hub) hgp hGp
+    (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 hub) hgp hGp
   · -- `b x` is within `1` of `A`, whose form has norm at most `Λ`.
     exact hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((hbA x).trans (min_le_right _ _))
   · exact (hA.mono_set (subset_univ _)).mono_constants hA.pos le_rfl (by linarith)
