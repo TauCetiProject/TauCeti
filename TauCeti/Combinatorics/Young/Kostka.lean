@@ -38,6 +38,8 @@ highest-weight tableau `SemistandardYoungTableau.highestWeight μ` is `μ.rowLen
   tableau, `content T i` being the number of cells filled with `i`.
 * `TauCeti.BoundedSSYT`: the semistandard Young tableaux of a given shape whose entries lie below
   a given bound, that is, those written in a finite alphabet.
+* `TauCeti.BoundedSSYT.highestWeight`: the highest-weight tableau of a shape no taller than its
+  alphabet, as a tableau in that alphabet.
 * `TauCeti.diagramKostkaNumber`: the number of semistandard Young tableaux of a given shape and
   content.
 * `TauCeti.kostkaNumber`: the Kostka number of two partitions of the same natural number, the
@@ -219,6 +221,19 @@ column, so a column of more than `n` cells cannot be filled from an `n`-letter a
 theorem isEmpty_of_lt_colLen (h : n < μ.colLen 0) : IsEmpty (BoundedSSYT n μ) := by
   refine ⟨fun T => absurd (entry_lt T (YoungDiagram.mem_iff_lt_colLen.mpr h)) (not_lt.mpr ?_)⟩
   exact SemistandardYoungTableau.le_entry T.val (YoungDiagram.mem_iff_lt_colLen.mpr h)
+
+/-- **The highest-weight tableau of a shape with at most `n` rows**, row `i` filled with `i`, as a
+tableau in the alphabet `{0, …, n - 1}`. Such a shape thus admits a tableau, the counterpart of
+`TauCeti.BoundedSSYT.isEmpty_of_lt_colLen`. -/
+def highestWeight (h : μ.colLen 0 ≤ n) : BoundedSSYT n μ :=
+  ⟨_root_.SemistandardYoungTableau.highestWeight μ, fun i c hic => by
+    simp only [_root_.SemistandardYoungTableau.highestWeight_apply, hic, ↓reduceIte]
+    exact (YoungDiagram.mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le c) hic)).trans_le h⟩
+
+@[simp]
+theorem val_highestWeight (h : μ.colLen 0 ≤ n) :
+    (highestWeight h).val = _root_.SemistandardYoungTableau.highestWeight μ :=
+  (rfl)
 
 /-- The empty shape has a unique tableau, the empty one. -/
 instance (n : ℕ) : Unique (BoundedSSYT n (⊥ : YoungDiagram)) where
