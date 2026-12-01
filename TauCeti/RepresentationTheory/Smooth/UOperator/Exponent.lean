@@ -56,17 +56,21 @@ variable {K G V : Type*} [Field K] [StarRing K]
 /-- Let `B : V →ₗ⋆[K] V →ₗ[K] K` be a `ρ`-invariant sesquilinear form on a smooth representation
 `ρ` over a `⋆`-field `K`, anisotropic on `W ∩ V^C`, and suppose the operators `U_t` (`t ∈ T`)
 commute on `V^C`. If `W` is a subrepresentation with finite-dimensional `C`-invariants containing a
-nonzero `y ∈ V^C` with `U_t y = ξ t • y` for all `t ∈ T`, then there is `w ∈ W ∩ V^C` with
-`B w w ≠ 0` such that `B w` is an exponent for `ξ`. -/
+nonzero `y` with `U_t y = ξ t • y` for all `t ∈ T` (which in particular forces `y ∈ V^C` at
+`t = 1`), then there is `w ∈ W ∩ V^C` with `B w w ≠ 0` such that `B w` is an exponent for `ξ`. -/
 theorem exists_isExponent_of_uOperator_eigenvector
     {W : Subrepresentation ρ}
     [Module.Finite K (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)))]
     {B : V →ₗ⋆[K] V →ₗ[K] K} (hB_inv : ∀ g x y, B (ρ g x) (ρ g y) = B x y)
     (hB_aniso : ∀ z ∈ W, z ∈ invariants (ρ.comp C.subtype) → z ≠ 0 → B z z ≠ 0)
     (hcomm : ∀ s t : T, Commute (ρ.invariantsUOperator C hC s) (ρ.invariantsUOperator C hC t))
-    {y : V} (hyW : y ∈ W) (hy₀ : y ≠ 0) (hy_inv : y ∈ invariants (ρ.comp C.subtype))
+    {y : V} (hyW : y ∈ W) (hy₀ : y ≠ 0)
     (hy_eig : ∀ t : T, ρ.uOperator C hC t y = ξ t • y) :
     ∃ w ∈ W, w ∈ invariants (ρ.comp C.subtype) ∧ B w w ≠ 0 ∧ IsExponent ρ C hC T ξ (B w) := by
+  have hy_inv : y ∈ invariants (ρ.comp C.subtype) := by
+    have h1 : ρ.uOperator C hC 1 y = y := by simpa using hy_eig 1
+    rw [← h1]
+    exact ρ.uOperator_apply_mem_invariants C hC 1 y
   let Inv : Submodule K V := invariants (ρ.comp C.subtype)
   let S : Submodule K (Dual K Inv) :=
     (W.toSubmodule.submoduleOf Inv).map (B.domRestrict₁₂ Inv Inv)
