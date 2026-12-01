@@ -190,12 +190,6 @@ theorem exists_disc_subset {x : ℂ} {V : Set ℂ} (hV : V ∈ 𝓝 x) :
   push_cast at hw
   linarith
 
-private theorem mem_Ioo_symmInterval_iff {a s : ℚ} (hs : 0 ≤ s) {t : ℝ} :
-    t ∈ Set.Ioo ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| < s := by
-  simp only [fst_symmInterval, snd_symmInterval, Set.mem_Ioo, abs_sub_lt_iff]
-  push_cast
-  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-
 /-- Every neighbourhood of `x` contains a rectangle with rational sides containing `x` in its
 interior. -/
 theorem exists_box_subset {x : ℂ} {V : Set ℂ} (hV : V ∈ 𝓝 x) :

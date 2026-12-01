@@ -413,13 +413,12 @@ same embedding, has both sides of width at most `2⁻ⁿ`. -/
 theorem exists_refine_length_le (n : ℕ) :
     ∃ k, (c.refine k).embedding = c.embedding ∧ (c.refine k).re.length ≤ (2 ^ n)⁻¹ ∧
       (c.refine k).im.length ≤ (2 ^ n)⁻¹ := by
-  obtain ⟨k, hk⟩ := exists_div_pow_lt (max c.re.length c.im.length) one_lt_two
-    (by positivity : (0 : ℚ) < (2 ^ n)⁻¹)
-  refine ⟨k, c.embedding_refine k, ?_, ?_⟩
-  · rw [length_refine_re]
-    exact (div_le_div_of_nonneg_right (le_max_left _ _) (by positivity)).trans hk.le
-  · rw [length_refine_im]
-    exact (div_le_div_of_nonneg_right (le_max_right _ _) (by positivity)).trans hk.le
+  obtain ⟨k, hk⟩ := ComplexEnclosure.exists_hasPrecision_refine
+    (c.toRootIsolation.toComplexEnclosureOfBox c.toRootIsolation_region) n
+  rw [ComplexEnclosure.hasPrecision_iff, RealEnclosure.hasPrecision_iff,
+    RealEnclosure.hasPrecision_iff, ComplexEnclosure.refine_re, ComplexEnclosure.refine_im,
+    ← refine_re, ← refine_im] at hk
+  exact ⟨k, c.embedding_refine k, hk.1, hk.2⟩
 
 /-! ### Enclosures of the embedded values -/
 
@@ -440,12 +439,16 @@ center `c.center` and this half-width. -/
 def radius : ℚ :=
   max c.re.length c.im.length / 2
 
+/-- The radius of a datum is half the larger of the widths of the two sides of its rectangle. -/
+theorem radius_def : c.radius = max c.re.length c.im.length / 2 :=
+  (rfl)
+
 theorem radius_nonneg : 0 ≤ c.radius :=
   div_nonneg (le_max_of_le_left c.re.length_nonneg) zero_le_two
 
 @[simp]
 theorem radius_refine (k : ℕ) : (c.refine k).radius = c.radius / 2 ^ k := by
-  rw [radius, radius, length_refine_re, length_refine_im, max_div_div_right (by positivity)]
+  rw [radius_def, radius_def, length_refine_re, length_refine_im, max_div_div_right (by positivity)]
   ring
 
 /-- The approximation `Σ_j a_j w^j ∈ ℚ(i)` of `σ_c α`, where `a_j` are the power-basis
@@ -459,6 +462,19 @@ def errorBound (α : K) : ℚ :=
   2 * c.radius * ∑ j : Fin pb.dim, (j : ℚ) * |pb.basis.repr α j| *
     (|c.center.re| + |c.center.im| + 2 * c.radius) ^ ((j : ℕ) - 1)
 
+/-- The approximation of `σ_c α` is `Σ_j a_j w^j`, computed in `ℚ(i)` from the power-basis
+coordinates `a_j` of `α` and the center `w` of the rectangle. -/
+theorem approx_def (α : K) :
+    c.approx α = ∑ j : Fin pb.dim, pb.basis.repr α j • c.center ^ (j : ℕ) :=
+  (rfl)
+
+/-- The error bound is `2r · Σ_j j·|a_j|·M^(j-1)` with `r` the radius, `w₁ + w₂ i` the center and
+`M = |w₁| + |w₂| + 2r`; every term is a rational computed from the datum and `α`. -/
+theorem errorBound_def (α : K) :
+    c.errorBound α = 2 * c.radius * ∑ j : Fin pb.dim, (j : ℚ) * |pb.basis.repr α j| *
+      (|c.center.re| + |c.center.im| + 2 * c.radius) ^ ((j : ℕ) - 1) :=
+  (rfl)
+
 /-- The approximation of `σ_c α`, viewed in `ℂ`, is `Σ_j a_j w^j` for the center `w` of the
 rectangle. -/
 theorem approx_re_add_im (α : K) :
@@ -467,15 +483,15 @@ theorem approx_re_add_im (α : K) :
   let ι : QuadraticAlgebra ℚ (-1) 0 →ₐ[ℚ] ℂ := QuadraticAlgebra.lift ⟨I, by simp⟩
   have hι (x : QuadraticAlgebra ℚ (-1) 0) : ι x = x.re + x.im * I := by
     simp [ι, Algebra.smul_def]
-  rw [← hι, approx, map_sum]
+  rw [← hι, approx_def, map_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [map_smul, map_pow, hι, Rat.smul_def]
 
 /-- The approximation of `σ_c α` is within the error bound of `σ_c α`. -/
 theorem norm_embedding_sub_approx_le (α : K) :
     ‖c.embedding α - ((c.approx α).re + (c.approx α).im * I)‖ ≤ c.errorBound α := by
-  have hRr : c.re.length / 2 ≤ c.radius := by unfold radius; gcongr; exact le_max_left _ _
-  have hIr : c.im.length / 2 ≤ c.radius := by unfold radius; gcongr; exact le_max_right _ _
+  have hRr : c.re.length / 2 ≤ c.radius := by rw [radius_def]; gcongr; exact le_max_left _ _
+  have hIr : c.im.length / 2 ≤ c.radius := by rw [radius_def]; gcongr; exact le_max_right _ _
   rw [NonemptyInterval.length] at hRr hIr
   rw [approx_re_add_im]
   exact c.norm_embedding_sub_sum_le α (by simp only [re_center]; linarith)
@@ -530,7 +546,7 @@ private theorem errorBound_le_of_le (α : K) (hre : c'.re ≤ c.re) (him : c'.im
     have := c'.im.abs_fst_add_snd_div_two_le_of_le him
     simp only [re_center, im_center]
     linarith
-  unfold errorBound
+  rw [errorBound_def]
   gcongr _ * ∑ j, _ * _ * ?_ ^ _
 
 /-- **Enclosures of every precision.** For every `α ∈ K` and every `n`, the enclosure of `σ_c α`

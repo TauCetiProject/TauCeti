@@ -46,6 +46,9 @@ An enclosure of width zero, on the other hand, determines the enclosed number
 
 ## Main results
 
+* `TauCeti.mem_Icc_symmInterval_iff`, `TauCeti.mem_Ioo_symmInterval_iff`: a real `t` lies in the
+  closed (open) interval with the endpoints of `[a - s, a + s]` exactly when `|t - a| ≤ s`
+  (`|t - a| < s`).
 * `TauCeti.RealEnclosure.abs_sub_le_length`: every real `u` between the endpoints satisfies
   `|t - u| ≤ width`; `TauCeti.RealEnclosure.abs_sub_ratCast_le_length` is the case of a rational
   `q` in the interval.
@@ -112,6 +115,14 @@ is at most `s`. -/
 theorem mem_Icc_symmInterval_iff {a s : ℚ} (hs : 0 ≤ s) {t : ℝ} :
     t ∈ Set.Icc ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| ≤ s := by
   simp only [fst_symmInterval, snd_symmInterval, Set.mem_Icc, abs_sub_le_iff]
+  push_cast
+  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+
+/-- A real number lies strictly between the endpoints of `[a - s, a + s]` exactly when its
+distance to `a` is less than `s`. -/
+theorem mem_Ioo_symmInterval_iff {a s : ℚ} (hs : 0 ≤ s) {t : ℝ} :
+    t ∈ Set.Ioo ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| < s := by
+  simp only [fst_symmInterval, snd_symmInterval, Set.mem_Ioo, abs_sub_lt_iff]
   push_cast
   constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
