@@ -406,11 +406,13 @@ noncomputable def twistedMorseLinearDualHom (i j : ℤ) :
 /-- When `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is
 `twistedMorseDualToNegChain`, read through `CochainComplex.linearDualXEquiv` and
 `twistedMorseComplexXEquiv`. -/
+@[simp]
 theorem twistedMorseComplexXEquiv_twistedMorseLinearDualHom {i j : ℤ}
     (hij : i + -(finrank ℝ E : ℤ) = j)
     (α : (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).X i) :
     (twistedMorseComplexXEquiv hf.neg hsq' j
-        ((twistedMorseLinearDualHom hf e hsq hsq' i j).hom α) :
+        (dsimp% only [CochainComplex.linearHomComplex_X]
+          (twistedMorseLinearDualHom hf e hsq hsq' i j).hom α) :
         (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) =
       twistedMorseDualToNegChain hf e hsq i
         (CochainComplex.linearDualXEquiv _ (neg_add_cancel i) α) := by
