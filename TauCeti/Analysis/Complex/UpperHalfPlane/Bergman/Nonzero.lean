@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 
 /-!
 # Nonvanishing of the weighted Bergman spaces of the upper half-plane
 
 For `α > -1` the weighted Bergman space of the upper half-plane for the measure `y ^ α dx dy`
-(`TauCeti.upperHalfPlaneWeightedMeasure α`) is nonzero: for every natural number `m` with
-`α + 2 < 2 m`, the function `z ↦ (z + i) ^ (-m)`, holomorphic on the upper half-plane, is square
-integrable for `y ^ α dx dy`.
+(`TauCeti.upperHalfPlaneWeightedMeasure α`), with values in any nontrivial complex normed space,
+is nonzero: for every natural number `m` with `α + 2 < 2 m`, the function `z ↦ (z + i) ^ (-m)`,
+holomorphic on the upper half-plane, is square integrable for `y ^ α dx dy`.
 
 With `z = x + i y` and `b = y + 1 ≥ 1` one has `|z + i| ^ 2 = x ^ 2 + b ^ 2`, and for `0 ≤ r ≤ 2 m`
 
@@ -139,21 +140,24 @@ theorem memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
           measurableEquivRealProd.measurableEmbedding]
     _ < ∞ := hG.lintegral_lt_top
 
+variable (F : Type*) [NormedAddCommGroup F] [NormedSpace ℂ F] [Nontrivial F]
+
 /-- **The weighted Bergman space of `y ^ α dx dy` on the upper half-plane is nonzero** for
-`α > -1`, since `(z + i) ^ (-m)` is square integrable for `m` with `α + 2 < 2 m`
-(`memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure`). -/
+`α > -1` and every nontrivial complex normed space `F` of values, since `(z + i) ^ (-m)` is square
+integrable for `m` with `α + 2 < 2 m` (`memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure`), and
+so is `z ↦ (z + i) ^ (-m) • v` for a nonzero `v : F`. -/
 theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot {α : ℝ} (hα : -1 < α) :
-    weightedBergmanSpace ℂ upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α) ≠ ⊥ := by
+    weightedBergmanSpace F upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α) ≠ ⊥ := by
   obtain ⟨m, hm⟩ := exists_nat_gt ((α + 2) / 2)
   have hm' : α + 2 < 2 * m := by linarith
-  have hdiff : DifferentiableOn ℂ (fun z : ℂ ↦ ((z + I) ^ m)⁻¹) upperHalfPlaneOpens := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  have hdiff : DifferentiableOn ℂ (fun z : ℂ ↦ ((z + I) ^ m)⁻¹ • v) upperHalfPlaneOpens := by
     intro z hz
-    have hz' : z + I ≠ 0 := fun h ↦ by
-      have := congrArg Complex.im h
-      simp only [add_im, I_im, zero_im] at this
-      linarith [mem_upperHalfPlaneOpens.1 hz]
-    exact (((differentiableAt_id.add_const I).pow m).inv (pow_ne_zero m hz')).differentiableWithinAt
-  have hmem := memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure hα hm'
+    have hz' : z + I ≠ 0 := add_I_ne_zero_of_im_nonneg (mem_upperHalfPlaneOpens.1 hz).le
+    exact ((((differentiableAt_id.add_const I).pow m).inv (pow_ne_zero m hz')).smul_const
+      v).differentiableWithinAt
+  have hmem : MemLp (fun z : ℂ ↦ ((z + I) ^ m)⁻¹ • v) 2 (upperHalfPlaneWeightedMeasure α) :=
+    (memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure hα hm').smul (memLp_top_const v)
   intro hbot
   have hu : WeightedBergmanSpace.of _ hdiff hmem = 0 :=
     Subtype.ext ((Submodule.eq_bot_iff _).1 hbot _ (WeightedBergmanSpace.of _ hdiff hmem).property)
@@ -161,15 +165,16 @@ theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot {α : ℝ} (h�
   have h := WeightedBergmanSpace.representative_of _ hdiff hmem hI
   rw [hu, WeightedBergmanSpace.representative_zero hI] at h
   have h2 : (I + I) ^ m ≠ 0 := pow_ne_zero m (by simp [← two_mul, I_ne_zero])
-  exact inv_ne_zero h2 h.symm
+  exact smul_ne_zero (inv_ne_zero h2) hv h.symm
 
 /-- **The holomorphic discrete series space `A²_n` is nonzero for `n ≥ 2`**: the weighted Bergman
-space of `y ^ (n - 2) dx dy` on the upper half-plane is not `⊥`. -/
+space of `y ^ (n - 2) dx dy` on the upper half-plane, with values in a nontrivial complex normed
+space `F`, is not `⊥`. -/
 theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_natCast_sub_two_ne_bot {n : ℕ}
     (hn : 2 ≤ n) :
-    weightedBergmanSpace ℂ upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure ((n : ℝ) - 2)) ≠
+    weightedBergmanSpace F upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure ((n : ℝ) - 2)) ≠
       ⊥ :=
-  weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot (by
+  weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot F (by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith)
 
