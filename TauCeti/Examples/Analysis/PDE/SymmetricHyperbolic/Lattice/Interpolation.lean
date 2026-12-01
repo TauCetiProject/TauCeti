@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -14,6 +13,8 @@ import Mathlib.Tactic.Linarith
 
 * `n = 1`, `v = δ₀`: the interpolant is the hat function `max (0, 1 − |x|/|h|)`
   (`interp_unitAtOrigin_one`).
+* `n = 2`, `v(j) = j₁ j₂`: the interpolant is `x₁ x₂/h²` (`interp_bilinear`); it reproduces
+  functions affine in each variable separately.
 * `n = 2`, `v = δ₀`, `x = (h/2, h/2)`: the interpolant is `1/4` (`interp_unitAtOrigin_two_half`);
   piecewise-linear interpolation on the two triangles of the cell would give `1/2` or `0`.
 -/
@@ -28,37 +29,33 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
 noncomputable def unitAtOrigin (n : ℕ) : State n 1 := Finsupp.single 0 fun _ ↦ 1
 
 /-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
-private theorem interp_one (h : ℝ) (v : State 1 1) (x : EuclideanSpace ℝ (Fin 1)) :
+private theorem interp_one {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ)
+    (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
     interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
       interpFrac h x 0 • v (interpIndex h x + 1) := by
-  have huniv : (Finset.univ : Finset (Fin 1)) = insert 0 ∅ := by decide
-  have hone : latticeIndicator (insert 0 ∅ : Finset (Fin 1)) = 1 := by
-    funext i
-    rw [Subsingleton.elim i 0]
-    simp
-  rw [interp_def, ← Finset.powerset_univ, huniv, Finset.sum_powerset_insert (Finset.notMem_empty 0),
-    Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton, hone,
-    latticeIndicator_empty, add_zero]
+  have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
   have hc : ({0} : Finset (Fin 1))ᶜ = ∅ := by decide
-  simp [interpWeight_def, ← huniv, hc]
+  have hone : latticeIndicator ({0} : Finset (Fin 1)) = 1 := by
+    funext i
+    simp [Subsingleton.elim i 0]
+  simp [interp_def, huniv, interpWeight_def, hc, hone]
 
 /-- The value of `unitAtOrigin` at a one-dimensional lattice point. -/
 private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
     unitAtOrigin 1 j = if j 0 = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
   have hj : j = 0 ↔ j 0 = 0 := ⟨fun h ↦ by simp [h], fun h ↦ funext fun i ↦ by
     rw [Subsingleton.elim i 0, h, Pi.zero_apply]⟩
-  by_cases h0 : j 0 = 0
-  · simp [unitAtOrigin, hj.2 h0]
-  · rw [unitAtOrigin, Finsupp.single_apply, ite_eq_right_iff.2 fun h ↦ absurd (hj.1 h.symm) h0,
-      ite_eq_right_iff.2 fun h ↦ absurd h h0]
+  simp [unitAtOrigin, Finsupp.single_apply, ← hj, eq_comm]
 
 /-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/|h|)`. -/
 theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     interp h (unitAtOrigin 1) x = fun _ ↦ max 0 (1 - |x 0| / |h|) := by
   rw [interp_one, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
   set t := x 0 / h with ht
-  have hθ : interpFrac h x 0 = t - ⌊t⌋ := by rw [interpFrac_apply, ht, Int.fract]
   have hj : interpIndex h x 0 = ⌊t⌋ := by rw [interpIndex_apply, ht]
+  have hθ : interpFrac h x 0 = t - ⌊t⌋ := by
+    rw [← hj]
+    exact eq_sub_of_add_eq' (interpIndex_add_interpFrac h x 0)
   have habs : |x 0| / |h| = |t| := by rw [ht, abs_div]
   have hfl := Int.floor_le t
   have hlt := Int.lt_floor_add_one t
@@ -85,6 +82,17 @@ theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
         rw [abs_of_pos (by linarith)]
         linarith
     rw [max_eq_left (by linarith)]
+
+/-- **Bilinear function.** In two dimensions, the interpolant of `v(j) = j₁ j₂` is
+`x₁ x₂/h²`. -/
+theorem interp_bilinear (h : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
+    interp h (fun j : Fin 2 → ℤ ↦ (j 0 * j 1 : ℝ)) x = x 0 * x 1 / h ^ 2 := by
+  have huniv : (Finset.univ : Finset (Finset (Fin 2))) = {∅, {0}, {1}, Finset.univ} := by decide
+  have hc0 : ({0} : Finset (Fin 2))ᶜ = {1} := by decide
+  have hc1 : ({1} : Finset (Fin 2))ᶜ = {0} := by decide
+  rw [sq, ← div_mul_div_comm]
+  simp [interp_def, huniv, interpWeight_def, hc0, hc1, ← Int.self_sub_floor]
+  ring
 
 /-- **Centre of a cell.** In two dimensions, the interpolant of `δ₀` at `(h/2, h/2)` is `1/4`. -/
 theorem interp_unitAtOrigin_two_half {h : ℝ} (hh : h ≠ 0) :
