@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.MultipleZeta.TruncatedSum
-public import Mathlib.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -37,8 +37,8 @@ combination of the products `ζ(2r + 1) ζ({2}^(a + b + 1 - r))`.
 
 ## Main statements
 
-* `TauCeti.MultipleZeta.hasSum_truncatedSum_replicate_two`: the finite product
-  `∏_{n ≤ N} (1 + y / n²)` is the generating function of the truncated sums `ζ_N({2}^m)`.
+* `TauCeti.MultipleZeta.hasSum_truncatedSum_replicate`: the finite product
+  `∏_{n ≤ N} (1 + y / n^a)` is the generating function of the truncated sums `ζ_N({a}^m)`.
 * `TauCeti.tendsto_prod_one_add_div_sq_multipleZeta`: the infinite product
   `∏_{n ≥ 1} (1 + y / n²) = ∑_m ζ({2}^m) y^m`, for every complex `y`.
 * `TauCeti.hasSum_multipleZeta_replicate_two_mul_neg_sq`: the generating function at `y = -z²`
@@ -63,11 +63,11 @@ namespace TauCeti
 
 namespace MultipleZeta
 
-/-- The finite product `∏_{n=1}^{N} (1 + y / n²)` is the generating function of the truncated
-all-two sums: `∑_m ζ_N({2}^m) y^m = ∏_{n=1}^{N} (1 + y / n²)`. -/
-theorem hasSum_truncatedSum_replicate_two {𝕜 : Type*} [RCLike 𝕜] (N : ℕ) (y : 𝕜) :
-    HasSum (fun m ↦ (truncatedSum N (List.replicate m 2) : 𝕜) * y ^ m)
-      (∏ j ∈ range N, (1 + y / ((j : 𝕜) + 1) ^ 2)) := by
+/-- The finite product `∏_{n=1}^{N} (1 + y / n^a)` is the generating function of the truncated
+sums of the constant indices `{a}^m`: `∑_m ζ_N({a}^m) y^m = ∏_{n=1}^{N} (1 + y / n^a)`. -/
+theorem hasSum_truncatedSum_replicate {𝕜 : Type*} [RCLike 𝕜] (a N : ℕ) (y : 𝕜) :
+    HasSum (fun m ↦ (truncatedSum N (List.replicate m a) : 𝕜) * y ^ m)
+      (∏ j ∈ range N, (1 + y / ((j : 𝕜) + 1) ^ a)) := by
   induction N with
   | zero =>
     convert hasSum_ite_eq 0 (1 : 𝕜) using 1
@@ -75,12 +75,12 @@ theorem hasSum_truncatedSum_replicate_two {𝕜 : Type*} [RCLike 𝕜] (N : ℕ)
       cases m <;> simp [List.replicate_succ]
     · simp
   | succ N ih =>
-    set g := fun m ↦ (truncatedSum N (List.replicate m 2) : 𝕜) * y ^ m
-    set c : 𝕜 := y / ((N : 𝕜) + 1) ^ 2
+    set g := fun m ↦ (truncatedSum N (List.replicate m a) : 𝕜) * y ^ m
+    set c : 𝕜 := y / ((N : 𝕜) + 1) ^ a
     -- Shift the coefficient series by one place and add the contribution of the largest variable.
     have hshift : HasSum (fun m ↦ g (m + 1) + c * g m)
-        (∏ j ∈ range N, (1 + y / ((j : 𝕜) + 1) ^ 2) - g 0 +
-          c * ∏ j ∈ range N, (1 + y / ((j : 𝕜) + 1) ^ 2)) := by
+        (∏ j ∈ range N, (1 + y / ((j : 𝕜) + 1) ^ a) - g 0 +
+          c * ∏ j ∈ range N, (1 + y / ((j : 𝕜) + 1) ^ a)) := by
       refine HasSum.add ?_ (ih.mul_left c)
       simpa using (hasSum_nat_add_iff' 1).mpr ih
     rw [prod_range_succ, ← (hasSum_nat_add_iff' 1)]
@@ -110,7 +110,7 @@ private theorem norm_truncatedSum_replicate_two_mul_pow_le (N m : ℕ) (y : ℂ)
   -- The term at `t = 2‖y‖` is bounded by the whole generating function.
   have hgen : HasSum (fun k ↦ truncatedSum N (List.replicate k 2) * t ^ k)
       (∏ j ∈ range N, (1 + t / ((j : ℝ) + 1) ^ 2)) := by
-    simpa using hasSum_truncatedSum_replicate_two (𝕜 := ℝ) N t
+    simpa using hasSum_truncatedSum_replicate (𝕜 := ℝ) 2 N t
   have hterm : truncatedSum N (List.replicate m 2) * t ^ m ≤
       ∏ j ∈ range N, (1 + t / ((j : ℝ) + 1) ^ 2) :=
     le_hasSum hgen m fun k _ ↦ mul_nonneg (hnonneg k) (pow_nonneg ht k)
@@ -130,15 +130,18 @@ end MultipleZeta
 
 open MultipleZeta
 
+/-- Each term of the truncated coefficient series converges: `ζ_N({2}^m) y^m → ζ({2}^m) y^m`. -/
+private theorem tendsto_truncatedSum_replicate_two_mul_pow (m : ℕ) (y : ℂ) :
+    Tendsto (fun N ↦ (truncatedSum N (List.replicate m 2) : ℂ) * y ^ m) atTop
+      (𝓝 ((multipleZeta (List.replicate m 2) : ℂ) * y ^ m)) :=
+  ((Complex.continuous_ofReal.tendsto _).comp
+    (tendsto_truncatedSum (admissible_replicate le_rfl m))).mul_const _
+
 /-- A single coefficient `ζ({2}^m) |y|^m` is at most `exp (π² |y| / 3) / 2^m`. -/
 private theorem norm_multipleZeta_replicate_two_mul_pow_le (m : ℕ) (y : ℂ) :
     ‖(multipleZeta (List.replicate m 2) : ℂ) * y ^ m‖ ≤
-      Real.exp (2 * ‖y‖ * (Real.pi ^ 2 / 6)) / 2 ^ m := by
-  have hlim : Tendsto (fun N ↦ (truncatedSum N (List.replicate m 2) : ℂ) * y ^ m) atTop
-      (𝓝 ((multipleZeta (List.replicate m 2) : ℂ) * y ^ m)) :=
-    ((Complex.continuous_ofReal.tendsto _).comp
-      (tendsto_truncatedSum (admissible_replicate le_rfl m))).mul_const _
-  exact le_of_tendsto' (tendsto_norm.comp hlim) fun N ↦
+      Real.exp (2 * ‖y‖ * (Real.pi ^ 2 / 6)) / 2 ^ m :=
+  le_of_tendsto' (tendsto_norm.comp (tendsto_truncatedSum_replicate_two_mul_pow m y)) fun N ↦
     norm_truncatedSum_replicate_two_mul_pow_le N m y
 
 /-- The coefficient series `∑_m ζ({2}^m) y^m` converges absolutely for every complex `y`. -/
@@ -153,11 +156,10 @@ theorem tendsto_prod_one_add_div_sq_multipleZeta (y : ℂ) :
     Tendsto (fun N ↦ ∏ j ∈ range N, (1 + y / ((j : ℂ) + 1) ^ 2)) atTop
       (𝓝 (∑' m, (multipleZeta (List.replicate m 2) : ℂ) * y ^ m)) := by
   refine (tendsto_tsum_of_dominated_convergence (summable_exp_div_two_pow y)
-    (fun m ↦ ((Complex.continuous_ofReal.tendsto _).comp
-      (tendsto_truncatedSum (admissible_replicate le_rfl m))).mul_const _)
+    (tendsto_truncatedSum_replicate_two_mul_pow · y)
     (Eventually.of_forall fun N m ↦ norm_truncatedSum_replicate_two_mul_pow_le N m y)).congr
     fun N ↦ ?_
-  exact (hasSum_truncatedSum_replicate_two N y).tsum_eq
+  exact (hasSum_truncatedSum_replicate 2 N y).tsum_eq
 
 /-- At `y = -z²` the generating function of the all-two values is Euler's sine product:
 `∑_m ζ({2}^m) (-z²)^m = sin(πz) / (πz)` for `z ≠ 0`. -/
@@ -171,25 +173,6 @@ theorem hasSum_multipleZeta_replicate_two_mul_neg_sq {z : ℂ} (hz : z ≠ 0) :
   refine tendsto_nhds_unique h
     ((tendsto_prod_one_add_div_sq_multipleZeta (-z ^ 2)).congr fun N ↦ ?_)
   simp [neg_div, sub_eq_add_neg]
-
-open FormalMultilinearSeries in
-/-- A scalar power series with bounded coefficients has positive radius of convergence. -/
-private theorem ofScalars_radius_pos_of_bound {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {c : ℕ → 𝕜} (C : ℝ) (h : ∀ n, ‖c n‖ ≤ C) : 0 < (ofScalars 𝕜 c).radius :=
-  lt_of_lt_of_le (by simp) ((ofScalars 𝕜 c).le_radius_of_bound C (r := 1) fun n ↦ by
-    simpa [ofScalars_norm] using h n)
-
-open FormalMultilinearSeries in
-/-- Two scalar power series with positive radii of convergence and the same sum have the same
-coefficients. -/
-private theorem ofScalars_coeff_eq_of_sum_eq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] {c c' : ℕ → 𝕜} (hc : 0 < (ofScalars 𝕜 c).radius)
-    (hc' : 0 < (ofScalars 𝕜 c').radius) (h : (ofScalars 𝕜 c).sum = (ofScalars 𝕜 c').sum) :
-    c = c' := by
-  have hp := ((ofScalars 𝕜 c).hasFPowerSeriesOnBall hc).hasFPowerSeriesAt
-  have hp' := ((ofScalars 𝕜 c').hasFPowerSeriesOnBall hc').hasFPowerSeriesAt
-  rw [← h] at hp'
-  exact ofScalars_series_injective 𝕜 𝕜 (hp.eq_formalMultilinearSeries hp')
 
 open FormalMultilinearSeries in
 /-- **Euler's evaluation** of the all-two multiple zeta values:
@@ -210,7 +193,7 @@ theorem multipleZeta_replicate_two (m : ℕ) :
       refine (div_le_div_of_nonneg_left (by positivity) (by positivity)
         (Nat.cast_le.mpr (Nat.factorial_le (Nat.le_succ (2 * n))))).trans ?_
       simpa [← pow_mul] using Real.pow_div_factorial_le_exp _ Real.pi_pos.le (2 * n)
-  -- The two sums agree everywhere: both are `sin(πz) / (πz)` at `-z²`.
+  -- The two sums agree everywhere, in particular near `0`: both are `sin(πz) / (πz)` at `-z²`.
   have hsum : (ofScalars ℂ a).sum = (ofScalars ℂ b).sum := by
     funext y
     rcases eq_or_ne y 0 with rfl | hy
@@ -232,7 +215,8 @@ theorem multipleZeta_replicate_two (m : ℕ) :
     rw [show y = -z ^ 2 by rw [hz, neg_neg]]
     simp only [smul_eq_mul]
     rw [(hasSum_multipleZeta_replicate_two_mul_neg_sq hz0).tsum_eq, hb.tsum_eq]
-  have hab := congrFun (ofScalars_coeff_eq_of_sum_eq hra hrb hsum) m
+  have hab := congrFun
+    (ofScalars_coeff_eq_of_sum_eventuallyEq hra hrb (.of_forall (congrFun hsum))) m
   simp only [a, b] at hab
   exact_mod_cast hab
 
