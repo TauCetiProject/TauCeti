@@ -272,17 +272,6 @@ theorem lie_realSpinProdDetLinearEquiv (p q : 𝔰 × ℝ) :
   simp only [realSpinProdDetLinearEquiv_apply, lie_add, add_lie, realDetLieLift_lie,
     lie_realDetLieLift, LieHom.map_lie, map_zero, add_zero]
 
-/-- Transporting `realSpinProdDetLinearEquiv` along a Lie-algebra equivalence `e : L ≃ₗ⁅ℝ⁆ 𝔰` on
-the Spin factor preserves Lie brackets in the first slot and annihilates the central determinant
-parameter. -/
-theorem lie_realSpinProdDetLinearEquiv_comp_lieEquiv
-    {L : Type*} [LieRing L] [LieAlgebra ℝ L] (e : L ≃ₗ⁅ℝ⁆ 𝔰) (p q : L × ℝ) :
-    ⁅realSpinProdDetLinearEquiv n hQ (e p.1, p.2),
-        realSpinProdDetLinearEquiv n hQ (e q.1, q.2)⁆ =
-      realSpinProdDetLinearEquiv n hQ (e ⁅p.1, q.1⁆, 0) :=
-  (lie_realSpinProdDetLinearEquiv n hQ (e p.1, p.2) (e q.1, q.2)).trans <|
-    congrArg (fun X ↦ realSpinProdDetLinearEquiv n hQ (X, 0)) (e.map_lie p.1 q.1).symm
-
 /-- **Lie exponential in Spin–determinant coordinates**: `(X, a)` exponentiates to the class
 `[exp X, exp(i a / 2)]` in `Spinᶜ(n)`. -/
 @[simp]
@@ -343,6 +332,23 @@ theorem realQuadraticProdDetLinearEquiv_apply
       realSpinProdDetLinearEquiv n hQ ((realSpinLieEquivQuadratic n).symm p.1, p.2) :=
   (rfl)
 
+/-- Evaluating the determinant weight on `realQuadraticProdDetLinearEquiv (q, a)` recovers `a`. -/
+@[simp]
+theorem lieWeight_detContinuousMonoidHom_realQuadraticProdDetLinearEquiv
+    (p : quadraticLieSubalgebra (realCliffordForm n 0) × ℝ) :
+    d (realQuadraticProdDetLinearEquiv n hQ p) = p.2 := by
+  rw [realQuadraticProdDetLinearEquiv_apply,
+    lieWeight_detContinuousMonoidHom_realSpinProdDetLinearEquiv]
+
+/-- Inverse of `realQuadraticProdDetLinearEquiv`: it extracts the quadratic Clifford coordinate of
+the Spin component and the normalized determinant weight. -/
+theorem realQuadraticProdDetLinearEquiv_symm_apply (Y : 𝔤) :
+    (realQuadraticProdDetLinearEquiv n hQ).symm Y =
+      (realSpinLieEquivQuadratic n ((realSpinProdDetLinearEquiv n hQ).symm Y).1, d Y) := by
+  apply (realQuadraticProdDetLinearEquiv n hQ).symm_apply_eq.mpr
+  rw [realQuadraticProdDetLinearEquiv_apply, LieEquiv.symm_apply_apply,
+    ← realSpinProdDetLinearEquiv_symm_snd n hQ Y, LinearEquiv.apply_symm_apply]
+
 /-- Lie brackets in quadratic Clifford–determinant coordinates preserve the quadratic Clifford
 bracket and annihilate the determinant component. -/
 @[simp]
@@ -350,6 +356,19 @@ theorem lie_realQuadraticProdDetLinearEquiv
     (p q : quadraticLieSubalgebra (realCliffordForm n 0) × ℝ) :
     ⁅realQuadraticProdDetLinearEquiv n hQ p, realQuadraticProdDetLinearEquiv n hQ q⁆ =
       realQuadraticProdDetLinearEquiv n hQ (⁅p.1, q.1⁆, 0) := by
-  simp only [realQuadraticProdDetLinearEquiv_apply, lie_realSpinProdDetLinearEquiv_comp_lieEquiv]
+  rw [realQuadraticProdDetLinearEquiv_apply, realQuadraticProdDetLinearEquiv_apply,
+    realQuadraticProdDetLinearEquiv_apply, lie_realSpinProdDetLinearEquiv, LieEquiv.map_lie]
+
+/-- **Adjoint action in quadratic Clifford–determinant coordinates**: `[s, z]` acts via `Ad(s)`
+transported to quadratic Clifford coordinates and fixes the determinant parameter. -/
+theorem Ad_mk_realQuadraticProdDetLinearEquiv
+    (s : spinGroup (realCliffordForm n 0)) (z : Circle)
+    (p : quadraticLieSubalgebra (realCliffordForm n 0) × ℝ) :
+    Lie.Ad (I := IC) (mk _ hQ (s, z)) (realQuadraticProdDetLinearEquiv n hQ p) =
+      realQuadraticProdDetLinearEquiv n hQ
+        (realSpinLieEquivQuadratic n
+          (Lie.Ad (I := IS) s ((realSpinLieEquivQuadratic n).symm p.1)), p.2) := by
+  rw [realQuadraticProdDetLinearEquiv_apply, realQuadraticProdDetLinearEquiv_apply,
+    Ad_mk_realSpinProdDetLinearEquiv, LieEquiv.symm_apply_apply]
 
 end CliffordAlgebra.spinCGroup

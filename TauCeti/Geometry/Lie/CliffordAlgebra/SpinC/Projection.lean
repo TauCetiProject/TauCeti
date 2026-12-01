@@ -286,9 +286,13 @@ def realToSpecialOrthogonalProdDetRange : G →ₜ* SpecialOrthogonalUnitsRange 
 theorem realToSpecialOrthogonalProdDetRange_apply (g : G) :
     realToSpecialOrthogonalProdDetRange n hQ g =
       (realToSpecialOrthogonalRange n hQ g, det (realCliffordForm n 0) hQ g) := by
-  rw [realToSpecialOrthogonalProdDetRange, realToSpecialOrthogonalRange,
-    ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_coe, ContinuousMonoidHom.coe_mk,
-    ContinuousMulEquiv.prodCongr_apply, ContinuousMulEquiv.refl_apply, MonoidHom.prod_apply]
+  rw [realToSpecialOrthogonalProdDetRange, ContinuousMonoidHom.comp_toFun,
+    ContinuousMonoidHom.coe_coe, ContinuousMonoidHom.coe_mk,
+    ContinuousMulEquiv.prodCongr_apply, ContinuousMulEquiv.refl_apply, MonoidHom.prod_apply,
+    realToSpecialOrthogonalRange_apply]
+  -- Both sides pair `realCliffordSpecialOrthogonalContinuousMulEquivRange n` (ignoring the
+  -- `show` topology retyping on `SpecialOrthogonalUnitsRange`) applied to
+  -- `toSpecialOrthogonal _ hQ g` with `det _ hQ g`.
   rfl
 
 private theorem realToSpecialOrthogonalProdDetRange_eq_prod :
@@ -346,8 +350,9 @@ theorem lie_realSpecialOrthogonalProdDetLinearEquiv (p q : 𝔬 × ℝ) :
     ⁅realSpecialOrthogonalProdDetLinearEquiv n hQ p,
         realSpecialOrthogonalProdDetLinearEquiv n hQ q⁆ =
       realSpecialOrthogonalProdDetLinearEquiv n hQ (⁅p.1, q.1⁆, 0) := by
-  simp only [realSpecialOrthogonalProdDetLinearEquiv_apply,
-    lie_realSpinProdDetLinearEquiv_comp_lieEquiv]
+  rw [realSpecialOrthogonalProdDetLinearEquiv_apply,
+    realSpecialOrthogonalProdDetLinearEquiv_apply,
+    realSpecialOrthogonalProdDetLinearEquiv_apply, lie_realSpinProdDetLinearEquiv, LieEquiv.map_lie]
 
 /-- **Full `Spinᶜ(n)` adjoint equivariance of the `Lie(SO(n)) × ℝ` lift**: any `g ∈ Spinᶜ(n)` acts
 through its `SO(n)` image on the first component and trivially on the determinant component. -/
@@ -533,25 +538,8 @@ theorem realSoProdDetLinearEquiv_eq_realQuadraticProdDetLinearEquiv
         (matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
           (realCliffordFormZeroIsometryWeightedSumSquares n) p.1, p.2) := by
   rw [realSoProdDetLinearEquiv_apply, realSpecialOrthogonalProdDetLinearEquiv_apply,
-    realQuadraticProdDetLinearEquiv_apply]
-  let X : 𝔰 := (realSpinLieEquivQuadratic n).symm
-    (matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
-      (realCliffordFormZeroIsometryWeightedSumSquares n) p.1)
-  have hcomp : p.1 = realSpinLieEquivSo n X := by
-    apply (matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
-      (realCliffordFormZeroIsometryWeightedSumSquares n)).injective
-    simp only [LieEquiv.coe_toLieHom]
-    rw [← realSpinLieEquivQuadratic_eq_matrixSoEquivQuadratic_realSpinLieEquivSo]
-    exact ((realSpinLieEquivQuadratic n).apply_symm_apply _).symm
-  have hspin : (realSpinToSpecialOrthogonalLieEquiv n).symm
-        ((realCliffordSpecialOrthogonalLieEquivSo n).symm p.1) = X := by
-    rw [hcomp, realSpinLieEquivSo_apply, LieEquiv.symm_apply_apply]
-    apply (realSpinToSpecialOrthogonalLieEquiv n).symm_apply_eq.mpr
-    rw [realSpinToSpecialOrthogonalLieEquiv_apply,
-      realCliffordSpinToSpecialOrthogonalRangeLieEquiv_apply,
-      realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_lieMap, lieMap_comp, LieHom.comp_apply,
-      lieMap_realSpinContMDiffMonoidMorphismUnitsRange]
-  rw [hspin]
+    realQuadraticProdDetLinearEquiv_apply,
+    realSpinToSpecialOrthogonalLieEquiv_symm_realCliffordSpecialOrthogonalLieEquivSo_symm]
 
 /-- The paired rotation-and-determinant homomorphism is a smooth local diffeomorphism. -/
 theorem isLocalDiffeomorph_realToSpecialOrthogonalProdDetRange :

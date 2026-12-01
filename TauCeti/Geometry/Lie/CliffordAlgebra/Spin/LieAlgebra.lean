@@ -158,11 +158,31 @@ theorem realSpinLieEquivQuadratic_eq_matrixSoEquivQuadratic_realSpinLieEquivSo (
     realSpinLieEquivQuadratic n X =
       matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
         (realCliffordFormZeroIsometryWeightedSumSquares n) (realSpinLieEquivSo n X) := by
-  apply (matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
-    (realCliffordFormZeroIsometryWeightedSumSquares n)).symm.injective
-  simp only [LieEquiv.coe_toLieHom]
-  rw [LieEquiv.symm_apply_apply, ← LieEquiv.coe_toLieHom,
-    ← realCliffordSpinToSpecialOrthogonalCoordinateLieHom_eq_symm_matrixSoEquivQuadratic]
+  apply EquivLike.injective (matrixSoEquivQuadratic (realCliffordForm n 0)
+    (nondegenerate_realCliffordForm n 0) (realCliffordFormZeroIsometryWeightedSumSquares n)).symm
+  rw [LieEquiv.symm_apply_apply,
+    symm_matrixSoEquivQuadratic_realCliffordFormZeroIsometryWeightedSumSquares]
   simp [realSpinLieEquivSo]
+
+/-- Compatibility between the `SO(n)`-coordinate inverse and the quadratic-Clifford inverse on
+native compact `Spin(n)`. -/
+theorem realSpinToSpecialOrthogonalLieEquiv_symm_realCliffordSpecialOrthogonalLieEquivSo_symm
+    (n : ℕ) (A : LieAlgebra.Orthogonal.so (Fin n) ℝ) :
+    (realSpinToSpecialOrthogonalLieEquiv n).symm
+        ((realCliffordSpecialOrthogonalLieEquivSo n).symm A) =
+      (realSpinLieEquivQuadratic n).symm
+        (matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
+          (realCliffordFormZeroIsometryWeightedSumSquares n) A) := by
+  apply EquivLike.injective (realSpinLieEquivSo n)
+  have h :
+      realSpinLieEquivSo n
+          ((realSpinToSpecialOrthogonalLieEquiv n).symm
+            ((realCliffordSpecialOrthogonalLieEquivSo n).symm A)) = A := by
+    simp [realSpinLieEquivSo]
+  rw [h]
+  apply EquivLike.injective (matrixSoEquivQuadratic (realCliffordForm n 0)
+    (nondegenerate_realCliffordForm n 0) (realCliffordFormZeroIsometryWeightedSumSquares n))
+  rw [← realSpinLieEquivQuadratic_eq_matrixSoEquivQuadratic_realSpinLieEquivSo,
+    LieEquiv.apply_symm_apply]
 
 end TauCeti.CliffordAlgebra

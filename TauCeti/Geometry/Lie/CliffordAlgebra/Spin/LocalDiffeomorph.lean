@@ -91,6 +91,19 @@ theorem realCliffordSpinToSpecialOrthogonalCoordinateLieHom_eq_symm_matrixSoEqui
         rw [LieEquiv.apply_symm_apply]
     _ = _ := realCliffordSpinToSpecialOrthogonalCoordinateLieHom_matrixSoEquivQuadratic n _
 
+/-- Pointwise form of
+`realCliffordSpinToSpecialOrthogonalCoordinateLieHom_eq_symm_matrixSoEquivQuadratic`: the inverse
+of `CliffordAlgebra.matrixSoEquivQuadratic` evaluates via
+`realCliffordSpinToSpecialOrthogonalCoordinateLieHom`. -/
+theorem symm_matrixSoEquivQuadratic_realCliffordFormZeroIsometryWeightedSumSquares (n : ℕ)
+    (x : quadraticLieSubalgebra (realCliffordForm n 0)) :
+    (matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
+        (realCliffordFormZeroIsometryWeightedSumSquares n)).symm x =
+      realCliffordSpinToSpecialOrthogonalCoordinateLieHom n x :=
+  (congrArg (fun f : quadraticLieSubalgebra (realCliffordForm n 0) →ₗ⁅ℝ⁆
+        LieAlgebra.Orthogonal.so (Fin n) ℝ ↦ f x)
+      (realCliffordSpinToSpecialOrthogonalCoordinateLieHom_eq_symm_matrixSoEquivQuadratic n)).symm
+
 /-- In `so(n)` coordinates, the quadratic Clifford realization along
 `realCliffordFormZeroIsometryWeightedSumSquares` agrees with the normalized exterior-bivector
 embedding of `(bivectorEquivSo n ℝ).symm A`. -/
@@ -106,11 +119,10 @@ theorem matrixSoEquivQuadratic_realCliffordFormZeroIsometryWeightedSumSquares_eq
   let Q₀ := QuadraticMap.weightedSumSquares ℝ (1 : Fin n → ℝ)
   let _ := bivectorLieRing Q₀
   let _ := bivectorLieAlgebra Q₀
-  apply (matrixSoEquivQuadratic (realCliffordForm n 0) (nondegenerate_realCliffordForm n 0)
-    (realCliffordFormZeroIsometryWeightedSumSquares n)).symm.injective
-  simp only [LieEquiv.coe_toLieHom]
-  rw [LieEquiv.symm_apply_apply, ← LieEquiv.coe_toLieHom,
-    ← realCliffordSpinToSpecialOrthogonalCoordinateLieHom_eq_symm_matrixSoEquivQuadratic,
+  apply EquivLike.injective (matrixSoEquivQuadratic (realCliffordForm n 0)
+    (nondegenerate_realCliffordForm n 0) (realCliffordFormZeroIsometryWeightedSumSquares n)).symm
+  rw [LieEquiv.symm_apply_apply,
+    symm_matrixSoEquivQuadratic_realCliffordFormZeroIsometryWeightedSumSquares,
     realCliffordSpinToSpecialOrthogonalCoordinateLieHom_eq_bivectorEquivSo,
     LieEquiv.apply_symm_apply]
 
