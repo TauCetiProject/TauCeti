@@ -23,9 +23,6 @@ analytic input is only that `x ↦ φ x (s x)` represents a Sobolev section of `
 
 ## Main results
 
-* `TauCeti.FiniteBundleAtlas.image_ofBaseSet_subset_image_hom`,
-  `TauCeti.FiniteBundleAtlas.image_ofBaseSet_subset`: the inclusions of chart images used by the
-  product.
 * `TauCeti.SobolevSection.chartProduct_hom`: the chart product of the hom action is the
   application of the chart data.
 * `TauCeti.SobolevSection.hasAeProducts_hom_of_represents`: products exist once the pointwise
@@ -48,46 +45,6 @@ open scoped Manifold ENNReal
 universe u
 
 namespace TauCeti
-
-namespace FiniteBundleAtlas
-
-section OfBaseSet
-
-variable {E : Type u} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-  {F : Type*} [TopologicalSpace F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] (A : FiniteBundleAtlas E M F V)
-
-/-- The chart images of `A`, as an atlas of another bundle, lie in those of `A`. -/
-theorem image_ofBaseSet_subset {F' : Type*} [TopologicalSpace F'] {V' : M → Type*}
-    [TopologicalSpace (TotalSpace F' V')] [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V']
-    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet) (i : Fin A.n) :
-    ((A.ofBaseSet h).image i : Set E) ⊆ A.image i :=
-  SetLike.coe_subset_coe.2 (image_ofBaseSet (h := h) i).le
-
-end OfBaseSet
-
-section Hom
-
-variable {E : Type u} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] {V₁ : M → Type*}
-  [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
-  [∀ x, TopologicalSpace (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
-  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] {V₂ : M → Type*}
-  [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℝ (V₂ x)]
-  [∀ x, TopologicalSpace (V₂ x)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
-  [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul ℝ (V₂ x)]
-  (A : FiniteBundleAtlas E M F₁ V₁)
-  (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
-
-/-- The chart images of `A`, as an atlas of `V₂`, lie in those of the hom atlas. -/
-theorem image_ofBaseSet_subset_image_hom (i : Fin A.n) :
-    ((A.ofBaseSet h).image i : Set E) ⊆ (A.hom (𝕜 := ℝ) h).image i :=
-  SetLike.coe_subset_coe.2
-    ((image_ofBaseSet (h := h) i).trans (image_hom (𝕜 := ℝ) (h := h) i).symm).le
-
-end Hom
-
-end FiniteBundleAtlas
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
