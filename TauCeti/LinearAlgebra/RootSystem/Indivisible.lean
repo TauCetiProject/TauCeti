@@ -308,6 +308,15 @@ instance instIsRootSystemIndivisible [P.IsRootSystem] : P.indivisible.IsRootSyst
   span_root_eq_top := by rw [span_root_indivisible, IsRootSystem.span_root_eq_top]
   span_coroot_eq_top := by rw [span_coroot_indivisible, IsRootSystem.span_coroot_eq_top]
 
+/-- The support of the base `RootPairing.Base.mk' P s hli hsp` is `s`. -/
+@[simp]
+theorem Base.coe_support_mk' [P.IsRootSystem] [P.IsReduced] (s : Set ι)
+    (hli : LinearIndepOn K P.root s)
+    (hsp : ∀ i, P.root i ∈ AddSubmonoid.closure (P.root '' s) ∨
+      -P.root i ∈ AddSubmonoid.closure (P.root '' s)) :
+    ((Base.mk' P s hli hsp).support : Set ι) = s := by
+  simp [Base.mk']
+
 end Field
 
 /-! ### Positive systems -/
@@ -373,7 +382,7 @@ theorem exists_base_indivisible_forall_pos_iff [P.IsRootSystem] (f : Dual K M)
   let b := Base.mk' P.indivisible s (P.indivisible.linearIndepOn_root_baseOf' f hf')
     fun i ↦ IsAddIndecomposable.mem_or_neg_mem_closure_baseOf P.indivisible.root _ i (hf' i)
       (by simp)
-  have hb : (b.support : Set {i // P.IsIndivisible i}) = s := by simp [b, Base.mk']
+  have hb : (b.support : Set {i // P.IsIndivisible i}) = s := Base.coe_support_mk' ..
   refine ⟨b, pos_apply_root_iff_mem_closure_indivisible fun j hj ↦ ?_⟩
   rw [← Finset.mem_coe, hb] at hj
   exact IsAddIndecomposable.baseOf_subset_pos _ _ hj
