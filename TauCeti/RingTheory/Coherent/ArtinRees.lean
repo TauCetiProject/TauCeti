@@ -62,24 +62,12 @@ private theorem le_of_isArtinRees {m : ℕ} {f : R} (hf : f ∈ nonZeroDivisors 
     (hAR : (Ideal.span {f}).IsArtinRees) {K K₂ : Submodule R (Fin m → R)} (hK₂ : K₂.FG)
     (hpow : ∀ x ∈ K, ∃ k : ℕ, f ^ k • x ∈ K₂) (hmod : ∀ x ∈ K, ∃ y ∈ K, x - f • y ∈ K₂) :
     K ≤ K₂ := by
-  obtain ⟨c, hc⟩ := hAR.exists_pow_smul_eq_smul hK₂
   have hreg : IsSMulRegular (Fin m → R) f :=
     IsSMulRegular.pi fun _ ↦ isSMulRegular_iff_mem_nonZeroSMulDivisors.mpr hf.1
   -- The `f`-power torsion of `Rᵐ ⧸ K₂` is killed by `f ^ c`.
-  have hsat (y : Fin m → R) (k : ℕ) (hy : f ^ (k + c) • y ∈ K₂) : f ^ c • y ∈ K₂ := by
-    induction k with
-    | zero => simpa using hy
-    | succ k ih =>
-      refine ih ?_
-      obtain ⟨z, hz, hzy⟩ := hc (f ^ (k + 1) • y) (by rwa [smul_smul, ← pow_add, add_comm c])
-      convert hz using 1
-      refine hreg (?_ : f • _ = f • _)
-      rw [← hzy, smul_smul, smul_smul, ← pow_succ', ← pow_add, add_right_comm, add_comm c]
-  have hpowc (x : Fin m → R) (hx : x ∈ K) : f ^ c • x ∈ K₂ := by
-    obtain ⟨k, hk⟩ := hpow x hx
-    refine hsat x k ?_
-    rw [add_comm, pow_add, mul_smul]
-    exact K₂.smul_mem _ hk
+  obtain ⟨c, hc⟩ := hAR.exists_pow_smul_mem_of_pow_smul_mem hreg hK₂
+  have hpowc (x : Fin m → R) (hx : x ∈ K) : f ^ c • x ∈ K₂ :=
+    (hpow x hx).elim fun k hk ↦ hc x k hk
   -- Iterating `K ⊆ K₂ + f • K` gives `K ⊆ K₂ + f ^ j • K` for every `j`.
   have hiter (j : ℕ) (x : Fin m → R) (hx : x ∈ K) : ∃ y ∈ K, x - f ^ j • y ∈ K₂ := by
     induction j generalizing x with

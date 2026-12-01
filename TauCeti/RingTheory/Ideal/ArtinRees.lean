@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 
+import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -76,6 +77,9 @@ Lemma 3.27).
 * `Ideal.IsArtinRees.exists_pow_smul_eq_smul`: for a principal ideal `(f)` with the Artin–Rees
   property and a finitely generated `M ≤ N`, there is `c` such that `f ^ c • y ∈ M` forces
   `f ^ c • y ∈ f • M`.
+* `Ideal.IsArtinRees.exists_pow_smul_mem_of_pow_smul_mem`: for a principal ideal `(f)` with the
+  Artin–Rees property, a nonzerodivisor `f` on `N` and a finitely generated `M ≤ N`, the `f`-power
+  torsion of `N ⧸ M` is killed by a single power of `f`.
 
 ## Provenance
 
@@ -262,7 +266,7 @@ end Ideal
 
 section IsArtinRees
 
-universe u
+universe u v
 
 variable {R : Type u} [CommRing R]
 
@@ -283,10 +287,18 @@ theorem isArtinRees_iff (I : Ideal R) :
 
 /-- If `I` has the Artin–Rees property, then for every finitely generated submodule `M` of a
 finitely generated module `N` and every `n` there is `c` with `I ^ c • N ∩ M ≤ I ^ n • M`. -/
-theorem IsArtinRees.exists_pow_smul_inf_le {I : Ideal R} (hI : I.IsArtinRees) {N : Type u}
+theorem IsArtinRees.exists_pow_smul_inf_le {I : Ideal R} (hI : I.IsArtinRees) {N : Type v}
     [AddCommGroup N] [Module R N] [Module.Finite R N] {M : Submodule R N} (hM : M.FG) (n : ℕ) :
-    ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M :=
-  (isArtinRees_iff I).mp hI N M hM n
+    ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M := by
+  -- Transport to a module in the universe of `R`, along `Shrink.{u} N ≃ₗ[R] N`.
+  have : Small.{u} N := Module.Finite.small.{u} R N
+  let e := Shrink.linearEquiv.{u} R N
+  obtain ⟨c, hc⟩ := (isArtinRees_iff I).mp hI (Shrink.{u} N) (M.comap e.toLinearMap)
+    (by rw [Submodule.comap_equiv_eq_map_symm]; exact hM.map _) n
+  refine ⟨c, ?_⟩
+  have := Submodule.map_mono (f := e.toLinearMap) hc
+  rwa [Submodule.map_inf _ e.injective, Submodule.map_smul'', Submodule.map_smul'',
+    Submodule.map_top, LinearEquiv.range, Submodule.map_comap_eq_of_surjective e.surjective] at this
 
 /-- **Artin–Rees lemma**: every ideal of a noetherian ring has the Artin–Rees property. -/
 theorem isArtinRees_of_isNoetherianRing [IsNoetherianRing R] (I : Ideal R) : I.IsArtinRees := by
@@ -299,7 +311,7 @@ theorem isArtinRees_of_isNoetherianRing [IsNoetherianRing R] (I : Ideal R) : I.I
 /-- The Artin–Rees property of a principal ideal `(f)`: for every finitely generated submodule `M`
 of a finitely generated module `N` there is `c` such that whenever `f ^ c • y ∈ M`, already
 `f ^ c • y = f • z` for some `z ∈ M`. -/
-theorem IsArtinRees.exists_pow_smul_eq_smul {f : R} (hf : (span {f}).IsArtinRees) {N : Type u}
+theorem IsArtinRees.exists_pow_smul_eq_smul {f : R} (hf : (span {f}).IsArtinRees) {N : Type v}
     [AddCommGroup N] [Module R N] [Module.Finite R N] {M : Submodule R N} (hM : M.FG) :
     ∃ c : ℕ, ∀ y : N, f ^ c • y ∈ M → ∃ z ∈ M, f ^ c • y = f • z := by
   obtain ⟨c, hc⟩ := hf.exists_pow_smul_inf_le hM 1
@@ -312,6 +324,30 @@ theorem IsArtinRees.exists_pow_smul_eq_smul {f : R} (hf : (span {f}).IsArtinRees
   rw [pow_one, Submodule.ideal_span_singleton_smul] at h
   obtain ⟨z, hz, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
   exact ⟨z, hz, hzy.symm⟩
+
+/-- If the principal ideal `(f)` has the Artin–Rees property, `f` is a nonzerodivisor on a finitely
+generated module `N` and `M ≤ N` is finitely generated, then the `f`-power torsion of `N ⧸ M` is
+killed by a single power `f ^ c`: whenever `f ^ k • y ∈ M`, already `f ^ c • y ∈ M`. -/
+theorem IsArtinRees.exists_pow_smul_mem_of_pow_smul_mem {f : R} (hf : (span {f}).IsArtinRees)
+    {N : Type v} [AddCommGroup N] [Module R N] [Module.Finite R N] (hreg : IsSMulRegular N f)
+    {M : Submodule R N} (hM : M.FG) :
+    ∃ c : ℕ, ∀ (y : N) (k : ℕ), f ^ k • y ∈ M → f ^ c • y ∈ M := by
+  obtain ⟨c, hc⟩ := hf.exists_pow_smul_eq_smul hM
+  -- Induction on the excess `k` in `f ^ (k + c) • y ∈ M`.
+  have key (y : N) (k : ℕ) (hy : f ^ (k + c) • y ∈ M) : f ^ c • y ∈ M := by
+    induction k with
+    | zero => simpa using hy
+    | succ k ih =>
+      refine ih ?_
+      obtain ⟨z, hz, hzy⟩ := hc (f ^ (k + 1) • y) (by rwa [smul_smul, ← pow_add, add_comm c])
+      convert hz using 1
+      -- Cancel the nonzerodivisor `f` from `f • (f ^ (k + c) • y) = f • z`.
+      apply hreg
+      simp only [← hzy, smul_smul, ← pow_succ', ← pow_add]
+      ring_nf
+  refine ⟨c, fun y k hy ↦ key y k ?_⟩
+  rw [add_comm, pow_add, mul_smul]
+  exact M.smul_mem _ hy
 
 end Ideal
 
