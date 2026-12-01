@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.Prod
 import TauCeti.Analysis.Normed.Module.Orientation
 import TauCeti.Data.Set.Card
-import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Ray
 
@@ -106,11 +105,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   every sign.
 * `signBasis_mul_trajectorySign`: changing the orientation at the target to that of a basis
   multiplies the sign by their relative sign.
-* `exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg`,
-  `signedTrajectoryCount_eq_zero_of_exists_trajectorySign`, and
-  `exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero`: opposite-signed
-  trajectories give slice points of signs `+1` and `-1`, on a two-point slice their signed count
-  vanishes, and conversely a two-point slice with zero signed count has signs `+1` and `-1`.
+* `signedTrajectoryCount_eq_zero_of_exists_trajectorySign` and
+  `exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero`: on a two-point
+  slice, trajectories of signs `+1` and `-1` give zero signed count, and conversely a two-point
+  slice with zero signed count has signs `+1` and `-1`.
 * `intCast_signedTrajectoryCount`,
   `IsMorseSmale.morseBoundaryCoeff_eq_intCast_signedTrajectoryCount`: the signed count reduces
   modulo two to the number of trajectories, the coefficient of the mod-two Morse boundary.
@@ -642,33 +640,6 @@ theorem intCast_signedTrajectoryCount (hMS : hX.IsMorseSmale)
     (hMS.finite_morseTrajectorySlice hf hpq) fun _ hy ↦ by
       obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 hy
       exact trajectorySign_eq_one_or_eq_neg_one hφp hφq hMS hf ⟨hu, hs⟩
-
-/-- If two points of `W^u(p) ∩ W^s(q)` carry opposite trajectory signs, then the middle-level slice
-`morseTrajectorySlice p q` contains a point of sign `+1` and a point of sign `-1`. -/
-theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg
-    (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    {z₁ z₂ : M} (hz₁ : z₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
-    (hz₂ : z₂ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
-    (hsign : hX.trajectorySign φp φq op oq hpq z₂ = -hX.trajectorySign φp φq op oq hpq z₁) :
-    ∃ y₁ ∈ hX.morseTrajectorySlice p q, ∃ y₂ ∈ hX.morseTrajectorySlice p q,
-      hX.trajectorySign φp φq op oq hpq y₁ = 1 ∧ hX.trajectorySign φp φq op oq hpq y₂ = -1 := by
-  have hne : p ≠ q := by rintro rfl; omega
-  obtain ⟨t₁, ht₁, -⟩ := hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hne hz₁
-  obtain ⟨t₂, ht₂, -⟩ := hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hne hz₂
-  set w₁ := hX.flow t₁ z₁
-  set w₂ := hX.flow t₂ z₂
-  have hw₁ : w₁ ∈ hX.morseTrajectorySlice p q :=
-    hX.mem_morseTrajectorySlice.2 ⟨(Flow.apply_mem_unstableSet_iff _ t₁).2 hz₁.1,
-      (Flow.apply_mem_stableSet_iff _ t₁).2 hz₁.2, ht₁⟩
-  have hw₂ : w₂ ∈ hX.morseTrajectorySlice p q :=
-    hX.mem_morseTrajectorySlice.2 ⟨(Flow.apply_mem_unstableSet_iff _ t₂).2 hz₂.1,
-      (Flow.apply_mem_stableSet_iff _ t₂).2 hz₂.2, ht₂⟩
-  have hsw₁ := hX.trajectorySign_flow (op := op) (oq := oq) (hpq := hpq) hφp hφq hMS hf hz₁ t₁
-  have hsw₂ := hX.trajectorySign_flow (op := op) (oq := oq) (hpq := hpq) hφp hφq hMS hf hz₂ t₂
-  rcases hX.trajectorySign_eq_one_or_eq_neg_one (op := op) (oq := oq) (hpq := hpq) hφp hφq hMS
-      hf hz₁ with h₁ | h₁
-  · exact ⟨w₁, hw₁, w₂, hw₂, hsw₁.trans h₁, hsw₂.trans (hsign.trans (by rw [h₁]))⟩
-  · exact ⟨w₂, hw₂, w₁, hw₁, hsw₂.trans (hsign.trans (by rw [h₁]; ring)), hsw₁.trans h₁⟩
 
 omit hφp hφq in
 /-- **The mod-two Morse boundary is the reduction of the signed counts.** For critical points of

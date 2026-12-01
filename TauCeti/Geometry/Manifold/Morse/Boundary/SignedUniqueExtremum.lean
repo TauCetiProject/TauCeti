@@ -242,8 +242,10 @@ theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_stableSet [Orientable �
     · simpa [hf1] using hmul
     · rw [hf1] at hmul
       linarith
-  exact hX.exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg hφp hφq hMS hf
-    ⟨hy₁m.1, hy₁m.2.1⟩ ⟨hy₂m.1, hy₂m.2.1⟩ hfsign
+  rcases hX.trajectorySign_eq_one_or_eq_neg_one (op := op) (oq := oq) (hpq := hpq)
+      hφp hφq hMS hf ⟨hy₁m.1, hy₁m.2.1⟩ with h₁ | h₁
+  · exact ⟨y₁, hy₁, y₂, hy₂, h₁, hfsign.trans (by rw [h₁])⟩
+  · exact ⟨y₂, hy₂, y₁, hy₁, hfsign.trans (by rw [h₁, neg_neg]), h₁⟩
 
 /-- **Vanishing of the signed trajectory count from a top-index critical point.** On an orientable
 compact manifold `M` of dimension `n`, if `p` has index `n`, `q` has index `n - 1`, and every point
