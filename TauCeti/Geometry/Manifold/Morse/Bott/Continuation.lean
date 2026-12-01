@@ -215,6 +215,7 @@ theorem bottBrokenFaceExponent_bottCylinderRank_inl_inl_inr (C E : ι) (D : ι')
 
 /-- The broken face at the end of the continuation trajectories is a broken face of the
 cobordism function, through a component `E × {1}`. -/
+@[simp]
 theorem bottBrokenFaceExponent_bottCylinderRank_inl_inr_inr (C : ι) (E D : ι') :
     bottBrokenFaceExponent (bottCylinderRank rank rank') (Sum.elim dim dim') (.inl C) (.inr E)
         (.inr D) =
