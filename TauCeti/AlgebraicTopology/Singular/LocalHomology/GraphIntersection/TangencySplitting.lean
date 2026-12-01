@@ -68,7 +68,8 @@ perturbation is `z ^ k`.
 * `TauCeti.tangencySplitting_eq_pow_of_rOut_le`, `TauCeti.tangencySplitting_eq_prod_of_norm_le`,
   `TauCeti.tangencySplitting_zero_right`: it is `z ^ k` outside the cutoff, the polynomial inside,
   and `z ^ k` for `ε = 0`.
-* `TauCeti.tangencySplitting_eq_zero_iff`: for small `ε` its zeros are the points `-j ε`, `j < k`.
+* `TauCeti.tangencySplitting_eq_zero_iff`, `TauCeti.norm_lt_rIn_of_tangencySplitting_eq_zero`: for
+  small `ε` its zeros are the points `-j ε`, `j < k`, all inside the ball of radius `β.rIn`.
 * `TauCeti.analyticOrderAt_tangencySplitting`, `TauCeti.deriv_tangencySplitting_ne_zero`: for
   `ε ≠ 0` these zeros are simple.
 * `TauCeti.eventually_forall_prod_stdComplexSymplecticForm_fderiv_tangencySplitting_pos`: for
@@ -245,6 +246,14 @@ theorem tangencySplitting_eq_zero_iff (hε : (β.rIn + k * ‖ε‖) ^ k < 2 * �
   · rintro ⟨j, hj, rfl⟩
     rw [tangencySplitting_eq_prod_of_norm_le (norm_neg_mul_lt_rIn hε hj).le]
     exact prod_eq_zero (mem_range.2 hj) (by ring)
+
+/-- Under the size condition `(β.rIn + k ‖ε‖) ^ k < 2 β.rIn ^ k`, every zero of the perturbation
+lies in the open ball of radius `β.rIn`, where the perturbation is the polynomial
+`∏_{j < k} (z + j ε)`. -/
+theorem norm_lt_rIn_of_tangencySplitting_eq_zero (hε : (β.rIn + k * ‖ε‖) ^ k < 2 * β.rIn ^ k)
+    {z : ℂ} (hz : tangencySplitting β k ε z = 0) : ‖z‖ < β.rIn := by
+  obtain ⟨j, hj, rfl⟩ := (tangencySplitting_eq_zero_iff hε).1 hz
+  exact norm_neg_mul_lt_rIn hε hj
 
 variable (β k) in
 /-- The size condition of `tangencySplitting_eq_zero_iff` holds for every small enough `ε`. -/
