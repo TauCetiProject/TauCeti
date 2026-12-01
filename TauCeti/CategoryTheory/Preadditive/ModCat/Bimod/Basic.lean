@@ -171,6 +171,7 @@ instance {A : Type*} [Category* A] [Preadditive A]
   let P := additiveFunctor (LinearTensor R D Cᵒᵖ)ᵒᵖ AddCommGrpCat.{w}
   let I := (additiveFunctor Aᵒᵖ AddCommGrpCat.{w}).ι
   refine ⟨fun {J} _ ↦ ?_⟩
+  -- Composing with I forgets the ObjectProperty.lift, leaving precomposition by L.op.
   have : PreservesColimitsOfShape J (restrict L ⋙ I) :=
     inferInstanceAs (PreservesColimitsOfShape J
       (P.ι ⋙ (Functor.whiskeringLeft _ _ _).obj L.op))
