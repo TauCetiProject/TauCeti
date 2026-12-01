@@ -42,10 +42,11 @@ around every loop of regular values, and shows that the monodromy representation
   consist of regular values (`TauCeti.mem_sphericalPendulumRegularValues_circle`).
 * **The monodromy along every loop.** Let `b = (h, j)` be a regular value off the axis `j = 0`, and
   write `γ_J : w ↦ (0, 2π) ⬝ᵥ w` and `γ₂ : w ↦ (T(h, j), -Θ(h, j)) ⬝ᵥ w` for the basis of the
-  period lattice at `b`, where `T` is the period of the height and `Θ` the rotation angle. A loop
-  `ℓ` at `b` of winding number `k` is transported around `(1, 0)` so that it fixes `γ_J` and sends
-  `γ₂` to `γ₂ + k γ_J` (`TauCeti.latticeMonodromy_sphericalPendulum_period_eq_add_zsmul`): in the
-  basis `(γ_J, γ₂)` its monodromy is `[[1, k], [0, 1]]`. In particular every counterclockwise loop
+  period lattice at `b`, where `T` is the period of the height and `Θ` the rotation angle.
+  Transport of periods around a loop `ℓ` at `b` of winding number `k` sends `γ₂` to `γ₂ + k γ_J`
+  (`TauCeti.latticeMonodromy_sphericalPendulum_period_eq_add_zsmul`) and fixes `γ_J`
+  (`TauCeti.latticeMonodromy_sphericalPendulum_rotation`): in the basis `(γ_J, γ₂)` its monodromy
+  is `[[1, k], [0, 1]]`. In particular every counterclockwise loop
   around `(1, 0)`, of winding number one, has the monodromy `[[1, 1], [0, 1]]`, whatever its shape
   and base point. At `x₀ = (1, 1)` this holds because `ℓ` is homotopic to the `k`-th power of the
   circle of radius one about `(1, 0)`. A regular value `b` above the axis is joined to `x₀` by a
