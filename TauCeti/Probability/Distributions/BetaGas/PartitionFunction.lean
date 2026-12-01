@@ -29,6 +29,8 @@ choices `β = 1` and `β = 2` give the `2 × 2` GOE and GUE eigenvalue weights i
   for the quadratic potential at `n = 2` and `0 < β`.
 * `betaGasPartitionFunction_quadratic_eq_hermite` connects the quadratic specialization to the
   existing Hermite beta-ensemble partition function for every size.
+* `betaGasPDFReal_quadratic_eq_hermite` and `betaGasMeasure_quadratic_eq_hermite` identify the
+  corresponding density and measure, including outside the positive-temperature regime.
 -/
 
 public section
@@ -119,8 +121,7 @@ private theorem betaGasWeight_two_quadratic_eq (β : ℝ) (x : Fin 2 → ℝ) :
     ext ⟨i, j⟩
     simp only [mem_betaGasPairs, Finset.mem_singleton]
     fin_cases i <;> fin_cases j <;> decide
-  rw [← gaussianBetaGasWeight_eq_betaGasWeight, gaussianBetaGasWeight_eq_exp_mul_prod,
-    twoParticleGaussianBetaGasWeight, hpairs]
+  rw [betaGasWeight_quadratic_eq_exp_mul_prod, twoParticleGaussianBetaGasWeight, hpairs]
   simp only [Fin.sum_univ_two, Nat.cast_ofNat, Finset.prod_singleton]
   congr 2
   ring
@@ -138,8 +139,7 @@ private theorem betaGasPartitionFunction_two_quadratic_eq_pair (β : ℝ) :
 /-- The quadratic beta-gas weight agrees with the Hermite beta-ensemble weight. -/
 theorem betaGasWeight_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
     betaGasWeight n β (fun t => t ^ 2 / 2) x = hermiteBetaWeight β n x := by
-  rw [← gaussianBetaGasWeight_eq_betaGasWeight, gaussianBetaGasWeight_eq_exp_mul_prod,
-    hermiteBetaWeight_def]
+  rw [betaGasWeight_quadratic_eq_exp_mul_prod, hermiteBetaWeight_def]
   rw [betaGasPairs_prod]
 
 /-- The quadratic beta-gas and Hermite beta-ensemble partition functions agree. -/
@@ -147,6 +147,21 @@ theorem betaGasPartitionFunction_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
     betaGasPartitionFunction n β (fun t => t ^ 2 / 2) = hermiteBetaPartition β n := by
   rw [betaGasPartitionFunction_def, hermiteBetaPartition_def]
   exact integral_congr_ae (Filter.Eventually.of_forall (betaGasWeight_quadratic_eq_hermite n β))
+
+/-- The quadratic beta-gas density is the Hermite beta-ensemble density. -/
+theorem betaGasPDFReal_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
+    betaGasPDFReal n β (fun t => t ^ 2 / 2) x = hermiteBetaPDFReal β n x := by
+  rw [betaGasPDFReal_def, betaGasWeight_quadratic_eq_hermite,
+    betaGasPartitionFunction_quadratic_eq_hermite, hermiteBetaPDFReal_def]
+  ring
+
+/-- The quadratic beta-gas measure is the Hermite beta ensemble. -/
+theorem betaGasMeasure_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
+    betaGasMeasure n β (fun t => t ^ 2 / 2) = hermiteBetaEnsemble β n := by
+  rw [betaGasMeasure_def, hermiteBetaEnsemble_def]
+  congr 1
+  funext x
+  rw [betaGasPDFReal_quadratic_eq_hermite, hermiteBetaPDF_def]
 
 /-- The quadratic-potential beta-gas partition function at `n = 2`, for positive inverse
 temperature. -/

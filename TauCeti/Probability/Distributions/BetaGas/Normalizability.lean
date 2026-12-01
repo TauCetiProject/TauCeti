@@ -203,47 +203,4 @@ theorem isProbabilityMeasure_betaGasMeasure_of_lt_liminf_div_log (n : ℕ) {β �
   isProbabilityMeasure_betaGasMeasure n β V
     (integrable_betaGasWeight_of_lt_liminf_div_log n hβ hβ' hββ' hV hliminf)
 
-/-- The Gaussian beta-gas weight is integrable for every positive inverse temperature. -/
-theorem integrable_gaussianBetaGasWeight (n : ℕ) {β : ℝ} (hβ : 0 < β) :
-    Integrable (gaussianBetaGasWeight n β)
-      (volume : Measure (Fin n → ℝ)) := by
-  let β' : ℝ := max β 2
-  have hβ' : 1 < β' := by
-    dsimp [β']
-    exact lt_of_lt_of_le one_lt_two (le_max_right _ _)
-  have hββ' : β ≤ β' := le_max_left _ _
-  have hRatio := eventually_quadratic_div_log_abs_gt (2 * β' / β)
-  rw [gaussianBetaGasWeight_eq_betaGasWeight]
-  apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
-  filter_upwards [hRatio] with x hx
-  exact hx.le
-
-/-- The Gaussian beta-gas partition function is strictly positive for positive
-inverse temperature. -/
-theorem gaussianBetaGasPartitionFunction_pos (n : ℕ) {β : ℝ} (hβ : 0 < β) :
-    0 < gaussianBetaGasPartitionFunction n β := by
-  rw [gaussianBetaGasPartitionFunction_eq_betaGasPartitionFunction]
-  apply betaGasPartitionFunction_pos_of_integrable n β _
-  rw [← gaussianBetaGasWeight_eq_betaGasWeight]
-  exact integrable_gaussianBetaGasWeight n hβ
-
-/-- The Gaussian beta-gas density integrates to one for positive inverse temperature. -/
-@[simp]
-theorem integral_gaussianBetaGasPDFReal_eq_one (n : ℕ) {β : ℝ} (hβ : 0 < β) :
-    (∫ x, gaussianBetaGasPDFReal n β x
-      ∂(volume : Measure (Fin n → ℝ))) = 1 := by
-  rw [gaussianBetaGasPDFReal_eq_betaGasPDFReal]
-  apply integral_betaGasPDFReal_eq_one
-  rw [← gaussianBetaGasPartitionFunction_eq_betaGasPartitionFunction]
-  exact gaussianBetaGasPartitionFunction_pos n hβ
-
-/-- The normalized Gaussian beta-gas measure has total mass one for positive
-inverse temperature. -/
-theorem isProbabilityMeasure_gaussianBetaGasMeasure (n : ℕ) {β : ℝ} (hβ : 0 < β) :
-    IsProbabilityMeasure (gaussianBetaGasMeasure n β) := by
-  rw [gaussianBetaGasMeasure_eq_betaGasMeasure]
-  apply isProbabilityMeasure_betaGasMeasure
-  rw [← gaussianBetaGasWeight_eq_betaGasWeight]
-  exact integrable_gaussianBetaGasWeight n hβ
-
 end TauCeti.Probability

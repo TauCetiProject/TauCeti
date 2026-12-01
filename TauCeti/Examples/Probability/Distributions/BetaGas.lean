@@ -73,11 +73,11 @@ example (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
 example (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     IsFiniteMeasure (betaGasMeasure n β V) := inferInstance
 
-example (n : ℕ) (β : ℝ) : Measurable (gaussianBetaGasPDFReal n β) := by
+example (n : ℕ) (β : ℝ) : Measurable (betaGasPDFReal n β (fun t => t ^ 2 / 2)) := by
   fun_prop
 
 example (n : ℕ) {β : ℝ} (hβ : 0 ≤ β) :
-    Continuous (gaussianBetaGasPDFReal n β) := by
+    Continuous (betaGasPDFReal n β (fun t => t ^ 2 / 2)) := by
   fun_prop
 
 example : Integrable (betaGasWeight n β V)
@@ -95,8 +95,26 @@ example : (∫ x, betaGasPDFReal n β V x
   integral_betaGasPDFReal_eq_one n β V
     (betaGasPartitionFunction_pos_of_lt_liminf_div_log n hβ hβ' hββ' hV hliminf)
 
-example : IsProbabilityMeasure (gaussianBetaGasMeasure 0 β) :=
-  isProbabilityMeasure_gaussianBetaGasMeasure 0 hβ
+example : IsProbabilityMeasure (betaGasMeasure 0 β (fun t => t ^ 2 / 2)) := by
+  rw [betaGasMeasure_quadratic_eq_hermite]
+  exact isProbabilityMeasure_hermiteBetaEnsemble hβ 0
+
+example : IsProbabilityMeasure (betaGasMeasure n β (fun t => t ^ 2 / 2)) := by
+  rw [betaGasMeasure_quadratic_eq_hermite]
+  exact isProbabilityMeasure_hermiteBetaEnsemble hβ n
+
+example : betaGasMeasure 0 0 (fun t => t ^ 2 / 2) = hermiteBetaEnsemble 0 0 :=
+  betaGasMeasure_quadratic_eq_hermite 0 0
+
+example : Integrable (betaGasWeight n β (fun t => t ^ 2 / 2))
+    (volume : Measure (Fin n → ℝ)) := by
+  let β' : ℝ := max β 2
+  have hβ' : 1 < β' := lt_of_lt_of_le one_lt_two (le_max_right _ _)
+  have hββ' : β ≤ β' := le_max_left _ _
+  have hRatio := TauCeti.eventually_quadratic_div_log_abs_gt (2 * β' / β)
+  apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
+  filter_upwards [hRatio] with x hx
+  exact hx.le
 
 example : ¬ Integrable (fun x : ℝ => |x| ^ (-1 : ℝ) * exp (-1 * x ^ 2)) := by
   intro h

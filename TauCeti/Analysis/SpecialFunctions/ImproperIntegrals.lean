@@ -163,22 +163,32 @@ theorem integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth {p a c : ℝ} {V :
   exact hg.locallyIntegrable.integrable_of_isBigO_cocompact hbig
     (hmajor.integrableAtFilter _)
 
+/-- The quadratic-to-logarithmic ratio tends to infinity as `|x|` tends to infinity. -/
+theorem tendsto_quadratic_div_log_abs_atTop :
+    Filter.Tendsto (fun x : ℝ => (x ^ 2 / 2) / log |x|)
+      (Filter.comap (fun x : ℝ => |x|) Filter.atTop) Filter.atTop := by
+  have hsmall : Filter.Tendsto (fun x : ℝ => log |x| / |x| ^ 2)
+      (Filter.comap (fun x : ℝ => |x|) Filter.atTop) (nhds 0) := by
+    have h := (isLittleO_log_rpow_atTop (r := 2) (by norm_num)).tendsto_div_nhds_zero.comp
+      (Filter.tendsto_comap (f := fun x : ℝ => |x|))
+    simpa only [Function.comp_def, Real.rpow_two] using h
+  have hpos : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
+      0 < log |x| / |x| ^ 2 := by
+    filter_upwards [Filter.tendsto_comap.eventually_gt_atTop 1] with x hx
+    exact div_pos (Real.log_pos hx) (sq_pos_of_pos (lt_trans zero_lt_one hx))
+  have hinv := (tendsto_nhdsWithin_iff.mpr ⟨hsmall, hpos⟩).inv_tendsto_nhdsGT_zero
+  have h := hinv.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 2)
+  convert h using 1
+  funext x
+  simp only [Pi.inv_apply, div_eq_mul_inv, mul_inv_rev, inv_inv, sq_abs]
+  ring
+
 /-- Every fixed threshold is eventually below `x² / (2 log |x|)`
 as `|x|` tends to infinity. -/
 theorem eventually_quadratic_div_log_abs_gt (c : ℝ) :
     ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
-      c < (x ^ 2 / 2) / log |x| := by
-  have hsmall := (((isLittleO_log_rpow_atTop (r := 2) (by norm_num)).const_mul_left
-    (2 * c)).comp_tendsto (Filter.tendsto_comap (f := fun x : ℝ => |x|))).bound
-      (by norm_num : (0 : ℝ) < 1 / 2)
-  filter_upwards [hsmall, Filter.tendsto_comap.eventually_gt_atTop 1] with x hsmall hx
-  have hlog : 0 < log |x| := Real.log_pos hx
-  have hsq : 0 < |x| ^ 2 := sq_pos_of_pos (lt_trans zero_lt_one hx)
-  simp only [Function.comp_apply, Real.norm_eq_abs] at hsmall
-  rw [Real.rpow_two, abs_of_nonneg (sq_nonneg |x|)] at hsmall
-  rw [lt_div_iff₀ hlog, ← sq_abs]
-  have h := le_abs_self ((2 * c) * log |x|)
-  nlinarith
+      c < (x ^ 2 / 2) / log |x| :=
+  tendsto_quadratic_div_log_abs_atTop.eventually_gt_atTop c
 
 /-- For `0 < alpha < 1`, the function `x ↦ x ^ (-(alpha + 1)) * sin x` is integrable on the
 positive half-line. -/
