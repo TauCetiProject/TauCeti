@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Chamber
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Kostant
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The chamber map of a moment map
@@ -44,7 +43,7 @@ file develops the map and its basic properties, which hold for every coadjoint-e
   (`isPreconnected_preimage_chamberMap_singleton`).
 * **Torus projections.** The projection of `μ(M)` to `t*` is the union, over the points `p` of the
   image of `μ₊`, of the convex hulls of the projected Weyl orbits `W · B p`
-  (`range_domRestrict_eq_iUnion_convexHull_chamberMap`). This is Kostant's convexity theorem
+  (`range_domRestrict_eq_biUnion_convexHull_chamberMap`). This is Kostant's convexity theorem
   (`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_image`) applied to each
   coadjoint orbit meeting `μ(M)`, in the form for an arbitrary equivariant map
   (`TauCeti.Lie.range_domRestrict_eq_iUnion_convexHull`). So the image of `μ₊` determines the
@@ -63,19 +62,22 @@ Kirwan's theorem is stated for `μ₊`.
 
 ## Main results
 
-All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the last two, in `TauCeti.Lie`:
+All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the two written in full:
+`TauCeti.isCompact_closedChamber_inter_preimage_range` and
+`TauCeti.Lie.range_domRestrict_eq_iUnion_convexHull`.
 
 * `chamberMap_eq_iff`, `orbitRel_chamberMap`: characterization of `μ₊`.
 * `chamberMap_eq_chamberMap_iff`: the fibres of `μ₊` are the preimages of coadjoint orbits.
 * `continuous_chamberMap`: `μ₊` is continuous.
 * `chamberMap_smul`, `range_chamberMap`: for an equivariant map, `μ₊` is invariant and its image
   is `μ(M) ∩ t*₊`.
-* `isCompact_closedChamber_inter_preimage_range`: for compact `M`, `μ(M) ∩ t*₊` is compact.
+* `TauCeti.isCompact_closedChamber_inter_preimage_range`: for compact `M`, `μ(M) ∩ t*₊` is
+  compact.
 * `preimage_chamberMap_singleton`, `isPreconnected_preimage_chamberMap_singleton`: the fibres of
   `μ₊` are the saturations of the fibres of `μ`, and are preconnected when those are.
 * `chamberMap_orbitMap`: the chamber map of a coadjoint orbit is constant.
 * `TauCeti.Lie.range_domRestrict_eq_iUnion_convexHull`,
-  `range_domRestrict_eq_iUnion_convexHull_chamberMap`: the torus projection of the image of an
+  `range_domRestrict_eq_biUnion_convexHull_chamberMap`: the torus projection of the image of an
   equivariant map is the union of the Kostant polytopes of the coadjoint orbits it meets.
 
 ## References
@@ -173,14 +175,9 @@ theorem isCompact_closedChamber_inter_preimage_range [TopologicalSpace M] [Compa
     [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
     [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] {ι : Type*} (α : ι → Dual ℝ t) (X : t)
     (hsep : B.SeparatingLeft) {μ : M → Dual ℝ (GroupLieAlgebra I G)} (hμ : Continuous μ) :
-    IsCompact (closedChamber α X ∩ (fun p : t ↦ B p) ⁻¹' range μ) := by
-  have := IsModuleTopology.isTopologicalAddGroup ℝ (Dual ℝ (GroupLieAlgebra I G))
-  have := TauCeti.ModuleTopology.t2Space (Module.finBasis ℝ (Dual ℝ (GroupLieAlgebra I G)))
-  -- The covector map `t → 𝔤*` is an injective linear map out of a finite-dimensional space.
-  have hBt : IsClosedEmbedding (B ∘ₗ t.subtype) :=
-    LinearMap.isClosedEmbedding_of_injective <| LinearMap.ker_eq_bot.mpr fun p q hpq ↦
-      Subtype.ext <| LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep) hpq
-  exact (hBt.isCompact_preimage (isCompact_range hμ)).inter_left (isClosed_closedChamber α X)
+    IsCompact (closedChamber α X ∩ (fun p : t ↦ B p) ⁻¹' range μ) :=
+  ((hsep.isClosedEmbedding_comp_subtype t).isCompact_preimage (isCompact_range hμ)).inter_left
+    (isClosed_closedChamber α X)
 
 end TauCeti
 
@@ -338,7 +335,7 @@ root-plane decomposition over the image `t` of the Lie algebra of `T`, and `X �
 coadjoint-equivariant map `μ`, the projection of `μ(M)` to `t*` is the union over the points `p` of
 the image of `μ₊` of the convex hulls of the projections of the covectors `B q`, `q ∈ t`, lying in
 the coadjoint orbit of `B p`, that is of the projected Weyl orbits `W · B p`. -/
-theorem range_domRestrict_eq_iUnion_convexHull_chamberMap [MulAction G M]
+theorem range_domRestrict_eq_biUnion_convexHull_chamberMap [MulAction G M]
     (hBs : B.IsSymm) (hpos : ∀ a, a ≠ 0 → 0 < B a a)
     (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) :
     range (fun x ↦ (μ x).domRestrict t) =
