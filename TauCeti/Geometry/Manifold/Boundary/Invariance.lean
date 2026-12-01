@@ -40,6 +40,8 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
 * `ModelWithCorners.isOpen_interior_of_finiteDimensional`,
   `ModelWithCorners.isClosed_boundary_of_finiteDimensional`: the interior is open and the boundary
   is closed.
+* `ModelWithCorners.dense_interior_of_finiteDimensional`: the interior is dense, with no smoothness
+  assumption.
 * `Homeomorph.isInteriorPoint_iff` and `Homeomorph.restrictInterior`: a homeomorphism between
   charted spaces with the same model preserves interior points, so it restricts to a homeomorphism
   of the interiors.
@@ -202,6 +204,13 @@ theorem mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
   rw [extChartAt_source] at hy
   rw [extChartAt_coe, Function.comp_apply]
   exact isInteriorPoint_iff_mem_interior_range_of_finiteDimensional hy
+
+/-- **The interior of a topological manifold with corners is dense.** On a charted space modelled
+with corners on a finite-dimensional space, no smoothness is needed: every chart detects interior
+points, by the topological invariance of the boundary. -/
+theorem dense_interior_of_finiteDimensional [FiniteDimensional 𝕜 E] : Dense (I.interior M) :=
+  dense_interior_of_chart fun _ _ ↦
+    I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
 
 /-- **Chart independence of boundary points.** On a charted space modelled with corners on a
 finite-dimensional space, every chart around `x`, in the atlas or not, detects whether `x` is a

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Topology
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary
-public import TauCeti.Geometry.Manifold.Boundary.Invariance
 
 /-!
 # Preconnectedness of the manifold interior
@@ -21,10 +20,9 @@ can be applied.
 
 * `ModelWithCorners.isPreconnected_interior`: the interior of a preconnected `C^n` manifold with
   `n ≠ 0` is preconnected.
-* `ModelWithCorners.dense_interior_of_finiteDimensional`,
-  `ModelWithCorners.isPreconnected_interior_of_finiteDimensional`: with a finite-dimensional
-  model, the interior of a topological manifold with corners is dense, and preconnected when the
-  manifold is, by the topological invariance of the boundary.
+* `ModelWithCorners.isPreconnected_interior_of_chart`: more generally, the interior of a
+  preconnected charted space is preconnected as soon as every extended preferred chart detects
+  interior points.
 -/
 
 public section
@@ -70,13 +68,14 @@ private theorem exists_nhds_isPreconnected_inter_interior_of_chart
   exact ((convex_ball (e x) r).inter I.convex_range.interior).isPreconnected.image _
     ((continuousOn_extChartAt_symm x).mono hT)
 
-/-- The interior of a preconnected charted space is preconnected when it is dense and every
-extended preferred chart detects interior points. -/
-private theorem isPreconnected_interior_of_chart
+/-- The interior of a preconnected charted space is preconnected when every extended preferred
+chart detects interior points: it reads a point of its source in the interior of the range of `I`
+exactly when that point is an interior point. -/
+theorem isPreconnected_interior_of_chart
     {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
     [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
-    [PreconnectedSpace M] (hdense : Dense (I.interior M))
+    [PreconnectedSpace M]
     (hInterior : ∀ x, ∀ y ∈ (extChartAt I x).source,
       y ∈ I.interior M ↔ extChartAt I x y ∈ interior (range I)) :
     IsPreconnected (I.interior M) := by
@@ -89,7 +88,7 @@ private theorem isPreconnected_interior_of_chart
   intro u v hu hv hcover hsu hsv
   have hclosed : (univ : Set M) ⊆ closure (I.interior M ∩ u) ∪ closure (I.interior M ∩ v) := by
     rw [← closure_union, ← inter_union_distrib_left, inter_eq_left.mpr hcover]
-    exact fun x _ ↦ hdense x
+    exact fun x _ ↦ dense_interior_of_chart hInterior x
   obtain ⟨x, -, hxu, hxv⟩ := isPreconnected_closed_iff.mp isPreconnected_univ _ _
     isClosed_closure isClosed_closure hclosed
     (hsu.mono fun _ hy ↦ ⟨mem_univ _, subset_closure hy⟩)
@@ -110,29 +109,6 @@ theorem isPreconnected_interior
     [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
     {n : ℕ∞ω} [IsManifold I n M]
     [PreconnectedSpace M] (hn : n ≠ 0) : IsPreconnected (I.interior M) :=
-  isPreconnected_interior_of_chart (I.dense_interior hn) fun _ _ ↦
-    I.mem_interior_iff_extChartAt_mem_interior_range hn
-
-/-- **The interior of a topological manifold with corners is dense.** On a charted space modelled
-with corners on a finite-dimensional space, no smoothness is needed: every chart detects interior
-points, by the topological invariance of the boundary. -/
-theorem dense_interior_of_finiteDimensional
-    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-    [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H} :
-    Dense (I.interior M) :=
-  dense_interior_of_chart fun _ _ ↦
-    I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
-
-/-- **The interior of a preconnected topological manifold with corners is preconnected.** On a
-charted space modelled with corners on a finite-dimensional space, no smoothness is needed: every
-chart detects interior points, by the topological invariance of the boundary. -/
-theorem isPreconnected_interior_of_finiteDimensional
-    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-    [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
-    [PreconnectedSpace M] : IsPreconnected (I.interior M) :=
-  isPreconnected_interior_of_chart dense_interior_of_finiteDimensional fun _ _ ↦
-    I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
+  isPreconnected_interior_of_chart fun _ _ ↦ I.mem_interior_iff_extChartAt_mem_interior_range hn
 
 end ModelWithCorners

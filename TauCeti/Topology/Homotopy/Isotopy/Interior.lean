@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Homotopy.Isotopy.PunctureRealization
 public import TauCeti.Topology.Homotopy.Isotopy.Extend
-public import TauCeti.Geometry.Manifold.IsManifold.Interior.Connected
 public import TauCeti.Geometry.Manifold.Boundary.Interior
 
 /-!

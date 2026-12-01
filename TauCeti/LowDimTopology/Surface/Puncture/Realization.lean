@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Surface.PuncturePermutation
+public import TauCeti.LowDimTopology.Surface.Puncture.Permutation
 public import TauCeti.Topology.Homotopy.Isotopy.Interior
 
 /-!
@@ -50,24 +50,15 @@ theorem orientationPreservingPuncturePerm_surjective :
     (E := EuclideanSpace ℝ (Fin 2)) (I := 𝓡∂ 2)
     (by rw [← Module.finrank_eq_rank]; norm_num) S.punctures.finite_toSet
     S.punctures_subset_interior σ
-  have hmem : Φ.finalHomeomorph ∈ homeomorphPreservingSet (S.punctures : Set X) := by
-    rw [mem_homeomorphPreservingSet]
-    ext x
-    constructor
-    · rintro ⟨p, hp, rfl⟩
-      rw [AmbientIsotopy.finalHomeomorph_apply, hΦ ⟨p, hp⟩]
-      exact (σ ⟨p, hp⟩).property
-    · intro hx
-      refine ⟨σ.symm ⟨x, hx⟩, (σ.symm ⟨x, hx⟩).property, ?_⟩
-      rw [AmbientIsotopy.finalHomeomorph_apply, hΦ, Equiv.apply_symm_apply]
-  let e : homeomorphPreservingSet (S.punctures : Set X) := ⟨Φ.finalHomeomorph, hmem⟩
+  have hf (p : S.punctures) : Φ.finalHomeomorph p = σ p :=
+    (Φ.finalHomeomorph_apply p).trans (hΦ p)
+  let e : homeomorphPreservingSet (S.punctures : Set X) :=
+    ⟨Φ.finalHomeomorph, mem_homeomorphPreservingSet_of_apply_eq hf⟩
   have he : QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses :=
     (S.mk_mem_orientationPreservingMappingClasses_iff e).2 (S.orientation_comap_finalHomeomorph Φ)
   refine ⟨S.restrictOrientationPreservingMappingClassEquiv ⟨QuotientGroup.mk e, he⟩, ?_⟩
   rw [orientationPreservingPuncturePerm_restrict_mk]
-  ext p
-  rw [coe_markedSetPerm_apply, ← hΦ p]
-  exact AmbientIsotopy.finalHomeomorph_apply Φ p
+  exact markedSetPerm_eq_of_apply_eq hf
 
 /-- **The pure mapping classes have index `n!`.** The pure orientation-preserving mapping classes
 of a surface with `n` punctures form a subgroup of index `n!` of the orientation-preserving
