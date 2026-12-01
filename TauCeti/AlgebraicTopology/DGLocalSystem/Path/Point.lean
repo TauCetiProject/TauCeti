@@ -110,13 +110,10 @@ private theorem exists_zeroCell_differential_eq_and_add_eq
       -- The coefficient of the generator is a cycle of augmentation zero of the loop chains,
       -- hence a boundary, since `Ω_b B` is contractible.
       obtain ⟨α, rfl⟩ : ∃ α, v = Finsupp.single default α := ⟨_, Finsupp.unique_single v⟩
-      rw [rowFiniteTwistedDifferential_zero, Finsupp.mapRange.linearMap_apply,
-        Finsupp.mapRange_single, Finsupp.single_eq_zero] at hv
       obtain ⟨β, hβ⟩ := ((loopChainAugmentation B b R).bijective_cohomologyMap_iff_forall.1
-        (bijective_cohomologyMap_loopChainAugmentation b R)) α hv (by simpa using hεv)
-      refine ⟨Finsupp.single default β, ?_⟩
-      rw [rowFiniteTwistedDifferential_zero, Finsupp.mapRange.linearMap_apply,
-        Finsupp.mapRange_single, hβ])
+        (bijective_cohomologyMap_loopChainAugmentation b R)) α
+        (by simpa [rowFiniteTwistedDifferential_zero] using hv) (by simpa using hεv)
+      exact ⟨Finsupp.single default β, by simp [rowFiniteTwistedDifferential_zero, hβ]⟩)
     exists_pathFromChainDifferential_eq_of_augmentation_eq_zero hu hw
 
 end QuasiIso
