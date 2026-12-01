@@ -139,8 +139,9 @@ theorem norm_newtonCoeff_sub_le {M M' : ℕ → K} {V R δ : ℝ} (hV : 0 ≤ V)
         δ * ((2 * V + 3) ^ (j - 1) * R ^ (j - l)) :=
       (ih (j - l) (by omega) (fun k hk _ ↦ hM k hk (by omega))
         fun k hk _ ↦ hM' k hk (by omega)).trans (by rw [mul_pow]; gcongr)
-    rw [mul_assoc, mul_assoc, ← mul_sub, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-      show newtonCoeff M' (j - l) * M' l - newtonCoeff M (j - l) * M l =
+    rw [mul_assoc, mul_assoc, ← mul_sub]
+    simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+    rw [show newtonCoeff M' (j - l) * M' l - newtonCoeff M (j - l) * M l =
         newtonCoeff M' (j - l) * (M' l - M l) +
           (newtonCoeff M' (j - l) - newtonCoeff M (j - l)) * M l by ring]
     refine (norm_add_le _ _).trans ?_
@@ -177,8 +178,9 @@ theorem norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le {M M' : ℕ �
   rcases lt_trichotomy i m with hi | rfl | hi
   · -- Below the degree the coefficients are `± b_{m-i}`.
     obtain ⟨j, hj, rfl⟩ : ∃ j ≤ m, i = m - j := ⟨m - i, Nat.sub_le m i, by omega⟩
-    rw [coeff_newtonPolynomial_sub M' hj, coeff_newtonPolynomial_sub M hj, ← mul_sub, norm_mul,
-      norm_pow, norm_neg, norm_one, one_pow, one_mul, Nat.sub_sub_self hj]
+    rw [coeff_newtonPolynomial_sub M' hj, coeff_newtonPolynomial_sub M hj, ← mul_sub]
+    simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+    rw [Nat.sub_sub_self hj]
     exact norm_newtonCoeff_sub_le hV hR hδ₀ hδ (fun k hk hkj ↦ hM k hk (hkj.trans hj))
       fun k hk hkj ↦ hM' k hk (hkj.trans hj)
   · -- Both polynomials are monic of degree `m`.
