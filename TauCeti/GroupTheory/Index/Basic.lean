@@ -137,6 +137,8 @@ theorem compositeTransversal_spec (G : Type u) [Group G] (U V : Subgroup G) (hVU
   refine Eq.trans ?_ (quotientEquivProdOfLE'_reconstruct hVU t ht q)
   rw [compositeTransversal]
   conv_rhs => rw [← hs (quotientEquivProdOfLE' hVU t ht q).2]
+  -- `Quotient.map'` evaluates by definition on the representative `s b` of the coset `↑(s b)`
+  -- (`Quotient.map'_mk''`, up to the `QuotientGroup.mk` wrapper).
   rfl
 
 section
