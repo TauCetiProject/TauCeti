@@ -37,12 +37,12 @@ The proof is the first proof of the Stacks Project: for `x = (mᵢ yᵢ)ᵢ`, th
 every term with `i = j` vanishes. Over a ring, an arbitrary vector `x` is not of this form, but
 its multiple by `∏ₖ mₖ` is.
 
-Over a noncommutative ring the criterion needs central coefficients. For a symmetric integer
-matrix `A` killing a positive integer vector `m`, such as the intersection matrix of a special
-fibre, the same identity holds over every ring, commutative or not. Negative semidefiniteness then
-holds over every ring with a linear order making it an ordered ring (`IsOrderedRing`), and the
-characterization of the isotropic vectors over every such ring that is moreover a strict ordered
-ring (`IsStrictOrderedRing`).
+Over a noncommutative ring the criterion can fail for coefficients that are not central (see the
+section on integer coefficients). For a symmetric integer matrix `A` killing a positive integer
+vector `m`, such as the intersection matrix of a special fibre, the same identity holds over every
+ring, commutative or not. Negative semidefiniteness then holds over every ring with a linear order
+making it an ordered ring (`IsOrderedRing`), and the characterization of the isotropic vectors over
+every such ring that is moreover a strict ordered ring (`IsStrictOrderedRing`).
 
 ## Main results
 
@@ -187,10 +187,13 @@ Negative semidefiniteness then holds over every ring with a linear order making 
 (`IsOrderedRing`), and the characterization of the isotropic vectors over every such ring that is
 moreover a strict ordered ring (`IsStrictOrderedRing`), commutative or not.
 
-The coefficients cannot be arbitrary: if `t > 0` and `x` do not commute, the symmetric matrix
-`!![-t ^ 2, t; t, -1]` kills `(1, t)` on both sides, yet its quadratic form at `(2 x, x t + t x)`
-is `(x t - t x) ^ 2 > 0`. So the commutative-ring results above do not extend to noncommutative
-rings as stated. -/
+The coefficients cannot be arbitrary. Let `K` be a noncommutative ring with a linear order making
+it a strict ordered ring, such as Hilbert's ordered skew field, and let `t > 0` and `x` in `K` not
+commute (if `t` and `x` do not commute, neither do `-t` and `x`, so `t` can be taken positive).
+The symmetric matrix `!![-t ^ 2, t; t, -1]` kills `(1, t)` on both sides, yet its quadratic form
+at `(2 x, x t + t x)` is `(x t - t x) ^ 2`, which is positive: `x t - t x ≠ 0`, and nonzero squares
+are positive in a linearly ordered strict ordered ring. So the commutative-ring results above do
+not extend to such rings as stated. -/
 
 variable [Ring K]
 
