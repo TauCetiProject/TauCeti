@@ -42,12 +42,16 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.degreeLTEquiv_apply`, `Polynomial.coe_degreeLTEquiv_symm_apply`,
   `Polynomial.coe_monicEquivDegreeLT_apply`, `Polynomial.coe_monicEquivDegreeLT_symm_apply`: the
   evaluation rules of Mathlib's `Polynomial.degreeLTEquiv` and `Polynomial.monicEquivDegreeLT`.
+* `Polynomial.map_degreeLTEquiv_symm`: a change of coefficients commutes with
+  `(Polynomial.degreeLTEquiv R n).symm`.
 * `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
   degree `< m`.
-* `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`.
+* `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`; over a finite
+  semiring `R[X]_n` is a `Finite` type.
 * `Polynomial.finrank_degreeLT`: `R[X]_n` has rank `n`.
 * `Polynomial.finite_setOf_monic_natDegree_eq`, `Polynomial.ncard_setOf_monic_natDegree_eq`:
-  over a finite coefficient ring there are finitely many monic polynomials of degree `d`, and over
+  over a finite coefficient ring there are finitely many monic polynomials of degree `d` (also as a
+  `Finite` instance on the subtype), and over
   a nontrivial one there are `#R ^ d` of them, since `Polynomial.monicEquivDegreeLT` matches them
   with `R[X]_d`.
 * `Polynomial.Monic.sub_mem_degreeLT`: the difference of two monic polynomials of the same degree
@@ -103,26 +107,36 @@ supply these component lemmas once, so that proofs rewrite with named equations 
 unfolding the two definitions. -/
 
 /-- `Polynomial.degreeLTEquiv` reads off coefficients. -/
+@[simp]
 theorem degreeLTEquiv_apply {n : ℕ} (p : degreeLT R n) (i : Fin n) :
     degreeLTEquiv R n p i = (p : R[X]).coeff (i : ℕ) :=
   rfl
 
 /-- The inverse of `Polynomial.degreeLTEquiv` assembles a polynomial from its coefficients. -/
+@[simp]
 theorem coe_degreeLTEquiv_symm_apply {n : ℕ} (c : Fin n → R) :
     ((degreeLTEquiv R n).symm c : R[X]) = ∑ i : Fin n, monomial (i : ℕ) (c i) :=
   rfl
 
 /-- `Polynomial.monicEquivDegreeLT` removes the leading term. -/
+@[simp]
 theorem coe_monicEquivDegreeLT_apply [Nontrivial R] {n : ℕ}
     (p : {p : R[X] // p.Monic ∧ p.natDegree = n}) :
     ((monicEquivDegreeLT n p : degreeLT R n) : R[X]) = (p : R[X]).eraseLead :=
   rfl
 
 /-- The inverse of `Polynomial.monicEquivDegreeLT` restores the leading term `X ^ n`. -/
+@[simp]
 theorem coe_monicEquivDegreeLT_symm_apply [Nontrivial R] {n : ℕ} (p : degreeLT R n) :
     (((monicEquivDegreeLT n).symm p : {p : R[X] // p.Monic ∧ p.natDegree = n}) : R[X]) =
       X ^ n + (p : R[X]) :=
   rfl
+
+/-- A change of coefficients `φ` commutes with assembling a polynomial of degree `< n` from its
+coefficients. -/
+theorem map_degreeLTEquiv_symm {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} (c : Fin n → R) :
+    ((degreeLTEquiv R n).symm c : R[X]).map φ = ((degreeLTEquiv S n).symm (φ ∘ c) : S[X]) := by
+  simp [Polynomial.map_sum]
 
 /-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. -/
 theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDegree ≤ k)
@@ -138,6 +152,10 @@ theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDeg
 theorem natCard_degreeLT (n : ℕ) : Nat.card (degreeLT R n) = Nat.card R ^ n := by
   rw [Nat.card_congr (degreeLTEquiv R n).toEquiv, Nat.card_fun, Nat.card_fin]
 
+/-- Over a finite semiring there are finitely many polynomials of degree `< n`. -/
+instance [Finite R] {n : ℕ} : Finite (degreeLT R n) :=
+  .of_equiv _ (degreeLTEquiv R n).toEquiv.symm
+
 /-- The polynomials of degree `< n` form a free module of rank `n`. -/
 @[simp]
 theorem finrank_degreeLT [StrongRankCondition R] (n : ℕ) : Module.finrank R (degreeLT R n) = n := by
@@ -150,8 +168,11 @@ polynomial is determined by its lower coefficients. -/
 theorem finite_setOf_monic_natDegree_eq [Finite R] (d : ℕ) :
     {g : R[X] | g.Monic ∧ g.natDegree = d}.Finite := by
   nontriviality R
-  have : Finite (degreeLT R d) := .of_equiv _ (degreeLTEquiv R d).toEquiv.symm
   exact Set.finite_coe_iff.mp (.of_equiv _ (monicEquivDegreeLT d).symm)
+
+/-- `Polynomial.finite_setOf_monic_natDegree_eq` as a `Finite` instance on the subtype. -/
+instance [Finite R] (d : ℕ) : Finite {g : R[X] // g.Monic ∧ g.natDegree = d} :=
+  (finite_setOf_monic_natDegree_eq R d).to_subtype
 
 /-- Over a nontrivial semiring `R` there are `#R ^ d` monic polynomials of degree `d`, one for each
 choice of the `d` lower coefficients. For infinite `R` (and `d ≥ 1`) both sides are `0`. -/

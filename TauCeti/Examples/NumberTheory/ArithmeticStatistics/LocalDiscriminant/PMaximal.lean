@@ -23,20 +23,21 @@ open Polynomial
 namespace TauCeti
 
 -- Every monic linear polynomial is `p`-maximal.
-example : IsPMaximal 2 (X + C 5) :=
+example : Polynomial.IsPMaximal 2 (X + C 5) :=
   have := Fact.mk Nat.prime_two
-  isPMaximal_of_natDegree_le_one (monic_X_add_C 5) (by compute_degree!)
+  Polynomial.isPMaximal_of_natDegree_le_one (monic_X_add_C 5) (by compute_degree!)
 
 -- `X ^ 2` lies in `(p ^ 2, p * X, X ^ 2)`, so it is not `p`-maximal at any prime.
-example (p : ℕ) [Fact p.Prime] : ¬ IsPMaximal p (X ^ 2) := fun h =>
-  isPMaximal_iff.mp h X monic_X (by simpa using irreducible_X) (Ideal.subset_span (by simp))
+example (p : ℕ) [Fact p.Prime] : ¬ Polynomial.IsPMaximal p (X ^ 2) := fun h =>
+  Polynomial.isPMaximal_iff.mp h X monic_X (by simpa using irreducible_X)
+    (Ideal.subset_span (by simp))
 
 -- `X ^ 2 - 3 = X ^ 2 * 1 + 3 * (-1)` with `X` coprime to `-1` modulo `3`, so `X ^ 2 - 3` is
 -- `3`-maximal, although `3` divides its discriminant `12`.
-example : IsPMaximal 3 (X ^ 2 - 3) ∧ (3 : ℤ) ∣ (X ^ 2 - 3 : ℤ[X]).discr := by
+example : Polynomial.IsPMaximal 3 (X ^ 2 - 3) ∧ (3 : ℤ) ∣ (X ^ 2 - 3 : ℤ[X]).discr := by
   have := Fact.mk Nat.prime_three
   refine ⟨?_, ?_⟩
-  · have h := (isPMaximal_sq_mul_add_C_mul_iff (p := 3) (E := X) (D := 1) (S := -1)
+  · have h := (Polynomial.isPMaximal_sq_mul_add_C_mul_iff (p := 3) (E := X) (D := 1) (S := -1)
       (by simp)).mpr (by simpa using isCoprime_one_right.neg_right)
     convert h using 1
     simp only [mul_one, mul_neg, Nat.cast_ofNat, map_ofNat]

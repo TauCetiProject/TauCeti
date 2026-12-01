@@ -148,10 +148,10 @@ private noncomputable def gcdMulEquiv {j m : ℕ} (hjm : j ≤ m) :
 variable (K) [Finite K]
 
 /-- Over a finite field there are finitely many coprime pairs of each pair of degrees. -/
-theorem finite_monicCoprimePairs (j m : ℕ) : (monicCoprimePairs K j m).Finite := by
-  have : Finite (degreeLT K m) := .of_equiv _ (degreeLTEquiv K m).toEquiv.symm
-  exact ((finite_setOf_monic_natDegree_eq K j).prod (degreeLT K m : Set K[X]).toFinite).subset
-    fun x hx => ⟨hx.1, hx.2.1⟩
+theorem finite_monicCoprimePairs (j m : ℕ) : (monicCoprimePairs K j m).Finite :=
+  ((finite_setOf_monic_natDegree_eq K j).prod
+    (Set.finite_coe_iff.mp (inferInstanceAs (Finite (degreeLT K m))))).subset
+    fun _ hx => ⟨hx.1, hx.2.1⟩
 
 /-- **The gcd count.** Over a finite field `K` with `q` elements, with `c(j, m)` the number of
 coprime pairs `(e, s)` with `e` monic of degree `j` and `s` of degree `< m`,
@@ -160,11 +160,8 @@ pairs is uniquely `(g * e', g * s')` with `g` monic of some degree `k` and `(e',
 theorem sum_pow_mul_ncard_monicCoprimePairs {j m : ℕ} (hjm : j ≤ m) :
     ∑ k ∈ Finset.range (j + 1),
         Nat.card K ^ k * (monicCoprimePairs K (j - k) (m - k)).ncard = Nat.card K ^ (j + m) := by
-  have : ∀ d, Finite {e : K[X] // e.Monic ∧ e.natDegree = d} := fun d =>
-    (finite_setOf_monic_natDegree_eq K d).to_subtype
   have : ∀ j m, Finite (monicCoprimePairs K j m) := fun j m =>
     (finite_monicCoprimePairs K j m).to_subtype
-  have : Finite (degreeLT K m) := .of_equiv _ (degreeLTEquiv K m).toEquiv.symm
   have hcard := Nat.card_congr ((gcdMulEquiv K hjm).trans
     (Equiv.subtypeProdEquivProd (p := fun e : K[X] => e.Monic ∧ e.natDegree = j)
       (q := (· ∈ degreeLT K m))))

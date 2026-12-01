@@ -193,8 +193,6 @@ the number of monic squarefree polynomials of degree `m`,
 theorem sum_pow_mul_ncard_monicSquarefreePolysOfDegree (n : ℕ) :
     ∑ j ∈ Finset.range (n / 2 + 1),
         Nat.card K ^ j * (monicSquarefreePolysOfDegree K (n - 2 * j)).ncard = Nat.card K ^ n := by
-  have : ∀ m, Finite {e : K[X] // e.Monic ∧ e.natDegree = m} := fun m =>
-    (finite_setOf_monic_natDegree_eq K m).to_subtype
   have : ∀ m, Finite (monicSquarefreePolysOfDegree K m) := fun m =>
     (finite_monicSquarefreePolysOfDegree K m).to_subtype
   have := Nat.card_congr (sqMulSquarefreeEquiv (R := K) n)

@@ -36,30 +36,32 @@ density of monic polynomials whose root ring is the maximal order (Bhargava, Sha
 The count goes through a Dedekind-type criterion. Write the reduction of a lift `F` of `f` modulo
 `p` as `e ^ 2 * d`, with `d` squarefree, choose integer lifts `E`, `D` of `e`, `d`, and write
 `F = E ^ 2 * D + p * S`. Then `F` is `p`-maximal exactly when `e` is coprime to `S` modulo `p`
-(`TauCeti.isPMaximal_sq_mul_add_C_mul_iff`). Writing a residue modulo `p ^ 2` as `a + p * b` with
-`a`, `b` residues modulo `p`, the lifts of a fixed reduction `e ^ 2 * d` therefore contribute the
-number of polynomials of degree `< n` coprime to `e`. Summing over the factorizations `e ^ 2 * d`
-of the monic polynomials of degree `n` over `𝔽_p` reduces the count to the counts of coprime pairs
+(`TauCeti.Polynomial.isPMaximal_sq_mul_add_C_mul_iff`). Writing a residue modulo `p ^ 2` as
+`a + p * b` with `a`, `b` residues modulo `p`, the lifts of a fixed reduction `e ^ 2 * d`
+therefore contribute the number of polynomials of degree `< n` coprime to `e`. Summing over the
+factorizations `e ^ 2 * d` of the monic polynomials of degree `n` over `𝔽_p` reduces the count to
+the counts of coprime pairs
 (`TauCeti.Polynomial.ncard_monicCoprimePairs`) and of squarefree polynomials
 (`Polynomial.sum_pow_mul_ncard_monicSquarefreePolysOfDegree`) over `𝔽_p`. This replaces the
 inclusion–exclusion over sets of irreducible factors in Ash, Brakenhoff and Zarrabi.
 
 ## Main definitions
 
-* `TauCeti.IsPMaximal p f`: `f` lies in no ideal `(p ^ 2, p * u, u ^ 2)` with `u` monic and
-  irreducible modulo `p`.
+* `TauCeti.Polynomial.IsPMaximal p f`: `f` lies in no ideal `(p ^ 2, p * u, u ^ 2)` with `u`
+  monic and irreducible modulo `p`.
 * `TauCeti.pMaximalProportion n p`: the proportion of tuples of `n` residues modulo `p ^ 2` whose
   monic polynomial, with the canonical lifts as lower coefficients, is `p`-maximal.
 
 ## Main results
 
-* `TauCeti.isPMaximal_iff_of_map_eq`: `p`-maximality only depends on `f` modulo `p ^ 2`.
-* `TauCeti.isPMaximal_of_not_dvd_discr`: a monic polynomial whose discriminant is prime to `p` is
+* `TauCeti.Polynomial.isPMaximal_iff_of_map_eq`: `p`-maximality only depends on `f` modulo
+  `p ^ 2`.
+* `TauCeti.Polynomial.isPMaximal_of_not_dvd_discr`: a monic polynomial whose discriminant is prime
+  to `p` is `p`-maximal.
+* `TauCeti.Polynomial.isPMaximal_of_natDegree_le_one`: a monic polynomial of degree at most one is
   `p`-maximal.
-* `TauCeti.isPMaximal_of_natDegree_le_one`: a monic polynomial of degree at most one is
-  `p`-maximal.
-* `TauCeti.isPMaximal_sq_mul_add_C_mul_iff`: the criterion `E ^ 2 * D + p * S` is `p`-maximal iff
-  `E` and `S` are coprime modulo `p`, when `D` is squarefree modulo `p`.
+* `TauCeti.Polynomial.isPMaximal_sq_mul_add_C_mul_iff`: the criterion `E ^ 2 * D + p * S` is
+  `p`-maximal iff `E` and `S` are coprime modulo `p`, when `D` is squarefree modulo `p`.
 * `TauCeti.pMaximalProportion_eq_one_of_le_one`: in degrees `0` and `1` the proportion is `1`.
 * `TauCeti.pMaximalProportion_eq_one_sub_one_div_sq`: for a prime `p` and `n ≥ 2` the proportion
   is `1 - 1/p ^ 2`.
@@ -78,6 +80,8 @@ open Polynomial
 
 namespace TauCeti
 
+namespace Polynomial
+
 /-- A polynomial `f ∈ ℤ[X]` is `p`-maximal when it lies in no ideal `(p ^ 2, p * u, u ^ 2)` with
 `u` monic and irreducible modulo `p`. This is the ideal form of Dedekind's criterion (Ash,
 Brakenhoff and Zarrabi, Lemma 3.1); compare
@@ -87,7 +91,7 @@ def IsPMaximal (p : ℕ) (f : ℤ[X]) : Prop :=
   ∀ u : ℤ[X], u.Monic → Irreducible (u.map (Int.castRingHom (ZMod p))) →
     f ∉ Ideal.span {C (p : ℤ) ^ 2, C (p : ℤ) * u, u ^ 2}
 
-/-- Unfolding `TauCeti.IsPMaximal`. -/
+/-- Unfolding `TauCeti.Polynomial.IsPMaximal`. -/
 theorem isPMaximal_iff {p : ℕ} {f : ℤ[X]} :
     IsPMaximal p f ↔ ∀ u : ℤ[X], u.Monic → Irreducible (u.map (Int.castRingHom (ZMod p))) →
       f ∉ Ideal.span {C (p : ℤ) ^ 2, C (p : ℤ) * u, u ^ 2} :=
@@ -130,7 +134,11 @@ private theorem C_mul_mem_span_iff [hp : Fact p.Prime] (hu : u.map (Int.castRing
     have hS : S = a * C (p : ℤ) + b * u + c' * u ^ 2 :=
       mul_left_cancel₀ hp0 (by rw [← habc, ← C_eq_natCast]; ring)
     exact ⟨b.map (Int.castRingHom (ZMod p)) + c'.map (Int.castRingHom (ZMod p)) *
-      u.map (Int.castRingHom (ZMod p)), by rw [hS]; simp; ring⟩
+      u.map (Int.castRingHom (ZMod p)), by
+        rw [hS]
+        simp only [map_natCast, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow,
+          Polynomial.map_natCast, CharP.cast_eq_zero, mul_zero, zero_add]
+        ring⟩
   · obtain ⟨Q, D, rfl⟩ := Polynomial.exists_eq_mul_add_C_mul_of_map_zmod_dvd h
     exact mem_span_iff.mpr ⟨D, Q, 0, by ring⟩
 
@@ -207,20 +215,23 @@ theorem isPMaximal_sq_mul_add_C_mul_iff {p : ℕ} [Fact p.Prime] {E D S : ℤ[X]
     exact hirr.not_isUnit
       (hcop.isUnit_of_dvd' hE ((C_mul_mem_span_iff hirr.ne_zero S).mp hS))
 
+end Polynomial
+
 /-- The proportion of tuples `c` of `n` residues modulo `p ^ 2` for which the monic integer
 polynomial with lower coefficients the canonical lifts `(c i).val` is `p`-maximal. Informally, for
 a prime `p` it is the Haar measure of the `p`-maximal monic polynomials of degree `n` over `ℤ_p`;
 that reading is not formalized here. -/
 noncomputable def pMaximalProportion (n : ℕ) (p : ℕ+) : ℝ :=
   Nat.card {c : Fin n → ZMod ((p : ℕ) ^ 2) //
-      IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} / (p : ℝ) ^ (2 * n)
+      Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} / (p : ℝ) ^ (2 * n)
 
 /-- The `p`-maximal proportion is the number of `p`-maximal residue tuples modulo `p ^ 2`, divided
 by the number `p ^ (2 * n)` of all tuples. -/
 theorem pMaximalProportion_def (n : ℕ) (p : ℕ+) :
     pMaximalProportion n p =
       Nat.card {c : Fin n → ZMod ((p : ℕ) ^ 2) //
-          IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} / (p : ℝ) ^ (2 * n) :=
+          Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} /
+        (p : ℝ) ^ (2 * n) :=
   (rfl)
 
 /-- There are `p ^ (2 * n)` tuples of `n` residues modulo `p ^ 2`. -/
@@ -245,8 +256,8 @@ theorem pMaximalProportion_eq_one_of_le_one {n : ℕ} (hn : n ≤ 1) {p : ℕ+} 
     pMaximalProportion n p = 1 := by
   have := Fact.mk hp
   have hall (c : Fin n → ZMod ((p : ℕ) ^ 2)) :
-      IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)) :=
-    isPMaximal_of_natDegree_le_one (Polynomial.monic_monicOfCoeff _)
+      Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)) :=
+    Polynomial.isPMaximal_of_natDegree_le_one (Polynomial.monic_monicOfCoeff _)
       ((Polynomial.natDegree_monicOfCoeff _).trans_le hn)
   rw [pMaximalProportion_def, Nat.card_congr (Equiv.subtypeUnivEquiv hall), natCard_fin_zmod_sq,
     div_self (by positivity)]
@@ -275,7 +286,8 @@ lifts of `b` gives the polynomial with coefficients `b`. -/
 private theorem map_degreeLTEquiv_symm_val [NeZero p] {n : ℕ} (b : Fin n → ZMod p) :
     ((degreeLTEquiv ℤ n).symm (fun i ↦ ((b i).val : ℤ)) : ℤ[X]).map
         (Int.castRingHom (ZMod p)) = ((degreeLTEquiv (ZMod p) n).symm b : (ZMod p)[X]) := by
-  simp [coe_degreeLTEquiv_symm_apply, Polynomial.map_sum]
+  rw [map_degreeLTEquiv_symm,
+    show Int.castRingHom (ZMod p) ∘ (fun i ↦ ((b i).val : ℤ)) = b from funext fun i => by simp]
 
 variable [Fact p.Prime]
 
@@ -286,7 +298,7 @@ often as polynomials of degree `< n` over `𝔽_p` are coprime to `e`. -/
 private theorem nonempty_equiv_isCoprime {n : ℕ} {F : ℤ[X]} (hF : F.Monic) (hFn : F.natDegree = n)
     {e d : (ZMod p)[X]} (he : e.Monic) (hd : d.Monic) (hds : Squarefree d)
     (hed : F.map (Int.castRingHom (ZMod p)) = e ^ 2 * d) :
-    Nonempty ({b : Fin n → ZMod p // IsPMaximal p
+    Nonempty ({b : Fin n → ZMod p // Polynomial.IsPMaximal p
         (F + C (p : ℤ) * ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X]))} ≃
       {s : degreeLT (ZMod p) n // IsCoprime e (s : (ZMod p)[X])}) := by
   -- Lift `e` and `d` to monic integer polynomials `E` and `D`, and write `F = E ^ 2 * D + p * R`.
@@ -311,7 +323,7 @@ private theorem nonempty_equiv_isCoprime {n : ℕ} {F : ℤ[X]} (hF : F.Monic) (
   have hF' : F + C (p : ℤ) * ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X]) =
       E ^ 2 * D + C (p : ℤ) * (R + ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X])) := by
     linear_combination -hR
-  rw [hF', isPMaximal_sq_mul_add_C_mul_iff (hD ▸ hds), hE, Polynomial.map_add,
+  rw [hF', Polynomial.isPMaximal_sq_mul_add_C_mul_iff (hD ▸ hds), hE, Polynomial.map_add,
     map_degreeLTEquiv_symm_val, Equiv.trans_apply, LinearEquiv.coe_toEquiv, Equiv.coe_addLeft,
     Submodule.coe_add]
 
@@ -335,14 +347,11 @@ reduction modulo `p`, the number of `p`-maximal tuples of `n` residues modulo `p
 and `< n`, and `s_k` the number of monic squarefree polynomials of degree `k`, over `𝔽_p`. -/
 private theorem natCard_isPMaximal (n : ℕ) :
     Nat.card {c : Fin n → ZMod (p ^ 2) //
-        IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} =
+        Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} =
       ∑ j ∈ Finset.range (n / 2 + 1), (Polynomial.monicCoprimePairs (ZMod p) j n).ncard *
         (monicSquarefreePolysOfDegree (ZMod p) (n - 2 * j)).ncard := by
-  have : ∀ d, Finite {e : (ZMod p)[X] // e.Monic ∧ e.natDegree = d} := fun d =>
-    (finite_setOf_monic_natDegree_eq (ZMod p) d).to_subtype
   have : ∀ k, Finite (monicSquarefreePolysOfDegree (ZMod p) k) := fun k =>
     (finite_monicSquarefreePolysOfDegree (ZMod p) k).to_subtype
-  have : Finite (degreeLT (ZMod p) n) := .of_equiv _ (degreeLTEquiv _ n).toEquiv.symm
   -- The residues modulo `p ^ 2` are the pairs of residues modulo `p`.
   let Ψ : (Fin n → ZMod p) × (Fin n → ZMod p) ≃ (Fin n → ZMod (p ^ 2)) :=
     (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ => zmodAddMulEquiv p)
@@ -359,11 +368,11 @@ private theorem natCard_isPMaximal (n : ℕ) :
           ZMod.natCast_zmod_val]
         rw [Polynomial.monicOfCoeff_degreeLTEquiv_monicEquivDegreeLT,
           coe_sqMulSquarefreeEquiv_apply])
-  let Φ := (Equiv.subtypeEquiv Ψ (p := fun ab => IsPMaximal p
+  let Φ := (Equiv.subtypeEquiv Ψ (p := fun ab => Polynomial.IsPMaximal p
       (Polynomial.monicOfCoeff fun i ↦ ((Ψ (ab.1, ab.2) i).val : ℤ)))
-      (q := fun c => IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)))
+      (q := fun c => Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)))
       fun _ => Iff.rfl).symm.trans <|
-    (Equiv.subtypeProdEquivSigmaSubtype fun a b => IsPMaximal p
+    (Equiv.subtypeProdEquivSigmaSubtype fun a b => Polynomial.IsPMaximal p
       (Polynomial.monicOfCoeff fun i ↦ ((Ψ (a, b) i).val : ℤ))).trans <|
     (Equiv.sigmaCongrRight fun a => Equiv.subtypeEquivRight fun b => by
       simp only [Ψ, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
@@ -389,7 +398,8 @@ private theorem natCard_isPMaximal (n : ℕ) :
 is the number `p ^ (2 * m + 4)` of all tuples. -/
 private theorem natCard_isPMaximal_add (m : ℕ) :
     Nat.card {c : Fin (m + 2) → ZMod (p ^ 2) //
-        IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} + p ^ (2 * m + 2) =
+        Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} +
+      p ^ (2 * m + 2) =
       p ^ (2 * m + 4) := by
   have hq : Nat.card (ZMod p) = p := Nat.card_zmod p
   -- The squarefree identities in degrees `m` and `m + 2`.
@@ -439,7 +449,7 @@ theorem pMaximalProportion_eq_one_sub_one_div_sq {n : ℕ} (hn : 2 ≤ n) {p : �
   have := Fact.mk hp
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h : (Nat.card {c : Fin (m + 2) → ZMod ((p : ℕ) ^ 2) //
-      IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} : ℝ) =
+      Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} : ℝ) =
         (p : ℝ) ^ (2 * m + 4) - (p : ℝ) ^ (2 * m + 2) := by
     rw [eq_sub_iff_add_eq]
     exact_mod_cast natCard_isPMaximal_add (p := p) m
