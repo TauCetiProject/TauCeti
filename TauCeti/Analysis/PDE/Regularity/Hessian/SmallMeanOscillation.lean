@@ -77,6 +77,9 @@ and a Dirichlet problem on balls in place of the energy comparison, which only w
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le`: the one-ball
+  estimate for constant coefficients, bounding the `L^γ` mean oscillation of `D²u` on `B_ρ` by
+  `κ^(-γ)` times the mean of `‖D²u‖^γ` on `B_{κρ}` and the mean of `|∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu|^γ` there.
 * `TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le`: the
   `W^{2,p}` estimate for coefficients of small mean oscillation, `1 < p < ∞`.
 
@@ -213,10 +216,15 @@ private noncomputable def oscConstRpow (n : ℕ) (lam Lam : ℝ) : ℝ :=
 private noncomputable def decayConstRpow (n : ℕ) (lam Lam γ : ℝ) : ℝ :=
   2 ^ γ * 2 ^ (γ - 1) * oscConstRpow n lam Lam ^ γ * 2 ^ (γ - 1)
 
+/-- The constant of the frozen right-hand side in the one-ball estimate in `L^γ` for constant
+coefficients; `C` is the constant of the `W^{2,γ}` estimate on balls. -/
+private noncomputable def frozenConstRpow (n : ℕ) (lam Lam γ C : ℝ) : ℝ :=
+  2 ^ γ * 2 ^ (γ - 1) * (oscConstRpow n lam Lam ^ γ * 2 ^ (γ - 1) + 1) * C ^ γ
+
 /-- The constant of the forcing terms in the one-ball estimate in `L^γ`; `C` is the constant of
 the `W^{2,γ}` estimate on balls. -/
 private noncomputable def forcingConstRpow (n : ℕ) (lam Lam γ C : ℝ) : ℝ :=
-  2 ^ γ * 2 ^ (γ - 1) * (oscConstRpow n lam Lam ^ γ * 2 ^ (γ - 1) + 1) * (C ^ γ * 2 ^ (γ - 1))
+  frozenConstRpow n lam Lam γ C * 2 ^ (γ - 1)
 
 /-- **Splitting on one ball.** Let `u ∈ W^{2,s}(ℝ^{n+1})`, `1 < γ ≤ s`, let `C ≥ 0` be a constant
 of the `W^{2,γ}` estimate for constant coefficients on balls, and let `A` be elliptic. On a ball
@@ -362,16 +370,16 @@ private theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {γ : ℝ} (
   exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
     (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ)
 
-/-- The arithmetic of the one-ball estimate: the decay of the homogeneous part, the `W^{2,γ}`
-estimate and the frozen right-hand side combine into the constants `decayConstRpow` and
-`forcingConstRpow`, using `κ^(-γ) ≤ 1 ≤ κ^(n + 1)`. -/
-private theorem le_decayConstRpow_add_forcingConstRpow {lam Lam C γ κ L P Uh U W G Fv X : ℝ}
-    (hγ : 0 < γ) (hκ : 1 ≤ κ) (hC : 0 ≤ C) (hW : 0 ≤ W)
+/-- The arithmetic of the one-ball estimate: the decay of the homogeneous part and the `W^{2,γ}`
+estimate combine into the constants `decayConstRpow` and `frozenConstRpow`, using
+`κ^(-γ) ≤ 1 ≤ κ^(n + 1)`. -/
+private theorem le_decayConstRpow_add_frozenConstRpow {lam Lam C γ κ L P Uh U W G : ℝ}
+    (hγ : 0 < γ) (hκ : 1 ≤ κ) (hW : 0 ≤ W)
     (hL : L ≤ 2 ^ γ * (2 ^ (γ - 1) * (P + κ ^ (n + 1) * W)))
     (hP : P ≤ oscConstRpow n lam Lam ^ γ / κ ^ γ * Uh) (hUh : Uh ≤ 2 ^ (γ - 1) * (U + W))
-    (hWG : W ≤ C ^ γ * G) (hG : G ≤ 2 ^ (γ - 1) * (Fv + (n + 1) ^ γ * X)) :
-    L ≤ decayConstRpow n lam Lam γ / κ ^ γ * U + forcingConstRpow n lam Lam γ C * κ ^ (n + 1) * Fv +
-      forcingConstRpow n lam Lam γ C * (n + 1) ^ γ * κ ^ (n + 1) * X := by
+    (hWG : W ≤ C ^ γ * G) :
+    L ≤ decayConstRpow n lam Lam γ / κ ^ γ * U +
+      frozenConstRpow n lam Lam γ C * κ ^ (n + 1) * G := by
   set O := oscConstRpow n lam Lam
   set t : ℝ := 2 ^ (γ - 1)
   have hOγ : 0 ≤ O ^ γ := Real.rpow_nonneg (by simp only [O, oscConstRpow]; positivity) γ
@@ -390,25 +398,124 @@ private theorem le_decayConstRpow_add_forcingConstRpow {lam Lam C γ κ L P Uh U
         hL.trans (by gcongr; exact hP.trans (by gcongr))
     _ ≤ 2 ^ γ * (t * (O ^ γ / κ ^ γ * (t * U) + (O ^ γ * t + 1) * κ ^ (n + 1) * W)) := by
         gcongr
-    _ ≤ 2 ^ γ * (t * (O ^ γ / κ ^ γ * (t * U) + (O ^ γ * t + 1) * κ ^ (n + 1) *
-          (C ^ γ * (t * (Fv + (n + 1) ^ γ * X))))) := by
+    _ ≤ 2 ^ γ * (t * (O ^ γ / κ ^ γ * (t * U) + (O ^ γ * t + 1) * κ ^ (n + 1) * (C ^ γ * G))) := by
         gcongr
-        exact hWG.trans (by gcongr)
     _ = _ := by
-        simp only [decayConstRpow, forcingConstRpow, O, t]
+        simp only [decayConstRpow, frozenConstRpow, O, t]
         ring
 
-/-- **The mean oscillation estimate in `L^γ` on one ball.** Let `1 < γ`, let `C ≥ 0` be a constant
-of the `W^{2,γ}` estimate for constant coefficients on balls
+/-- **The mean oscillation estimate in `L^γ` on one ball, for constant coefficients.** Let
+`1 < γ`, let `C ≥ 0` be a constant of the `W^{2,γ}` estimate for constant coefficients on balls
 (`TauCeti.exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball`), let
-`u ∈ W^{2,s}(ℝ^{n+1})`, `γ ≤ s`, with `D²u ∈ Lᵖ` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost
-everywhere, let `κ ≥ 1`, and freeze the coefficients on `B_{κρ}` at an elliptic constant matrix
-`A` whose mean deviation from `a` there is at most `δ`. On `B_{κρ}` split `D²u = D²h + D²w` as in
-`exists_iteratedGradient_ae_eq_add`. The Hessian of `h` has decaying mean oscillation in `L^γ`,
-and that of `w` is bounded by the frozen right-hand side, so the mean oscillation in `L^γ` of
-`H = D²u` on `B_ρ` is bounded by the averages over `B_{κρ}` of `‖H‖ ^ γ`, of `|f| ^ γ` and of
-`‖H‖ ^ (γ q)`, the first with the small factor `κ^(-γ)` and the last with the factor
-`δ^(1/q')`. -/
+`u ∈ W^{2,s}(ℝ^{n+1})`, `γ ≤ s`, let `κ ≥ 1` and let `A` be elliptic on `B_{κρ}`. On `B_{κρ}` split
+`D²u = D²h + D²w` as in `exists_iteratedGradient_ae_eq_add`. The Hessian of `h` has decaying mean
+oscillation in `L^γ`, and that of `w` is bounded by the frozen right-hand side
+`∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`, so the mean oscillation in `L^γ` of `D²u` on `B_ρ` is bounded by the averages
+over `B_{κρ}` of `‖D²u‖ ^ γ`, with the small factor `κ^(-γ)`, and of `|∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu| ^ γ`. -/
+private theorem setAverage_norm_iteratedGradient_sub_rpow_le_of_const
+    {lam Lam C γ : ℝ} (hC0 : 0 ≤ C) (hγ : 1 < γ) [Fact (1 ≤ ENNReal.ofReal γ)]
+    (hC : ∀ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      (∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
+      ‖matrixBilinearForm A‖ ≤ Lam →
+      ∀ (x₀ : EuclideanSpace ℝ (Fin (n + 1))) (R : ℝ), 0 < R →
+      ∀ Omega : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1))),
+        (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball x₀ R →
+      ∀ f : Lp ℝ (ENNReal.ofReal γ)
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Omega),
+        ∃ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega
+            (ENNReal.ofReal γ) 2,
+          Wkp.firstOrder 1 u ∈ w1p0Submodule volume Omega (ENNReal.ofReal γ) ∧
+          (∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Omega,
+            ∑ i, ∑ j, A i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+              EuclideanSpace.single j 1⟫_ℝ = f x) ∧
+          ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f‖)
+    {s : ℝ≥0∞} [Fact (1 ≤ s)] (hγs : ENNReal.ofReal γ ≤ s)
+    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ s 2)
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {c : EuclideanSpace ℝ (Fin (n + 1))}
+    {ρ κ : ℝ} (hρ : 0 < ρ) (hκ : 1 ≤ κ)
+    (hA : UniformlyEllipticOn (ball c (κ * ρ)) (fun _ => A) lam Lam) :
+    ⨍ y in ball c ρ,
+        ‖Wkp.iteratedGradient 1 u y - ⨍ z in ball c ρ, Wkp.iteratedGradient 1 u z‖ ^ γ ≤
+      decayConstRpow n lam Lam γ / κ ^ γ *
+          (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y‖ ^ γ) +
+        frozenConstRpow n lam Lam γ C * κ ^ (n + 1) *
+          ⨍ y in ball c (κ * ρ), ‖Matrix.contraction A (Wkp.iteratedGradient 1 u y)‖ ^ γ := by
+  set r := κ * ρ with hr_def
+  have hκ0 : 0 < κ := zero_lt_one.trans_le hκ
+  have hr : 0 < r := mul_pos hκ0 hρ
+  have hγ0 : 0 < γ := zero_lt_one.trans hγ
+  have hAΛ : ‖matrixBilinearForm A‖ ≤ Lam := hA.opNorm_matrixBilinearForm_le (mem_ball_self hr)
+  have : IsFiniteMeasure (volume.restrict (ball c r)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  -- Split `D²u = D²h + D²w` on `B_r`; `D²h` has decaying mean oscillation in `L^γ`.
+  obtain ⟨h, w, hsplit, heqh, hw⟩ := exists_iteratedGradient_ae_eq_add hC0 hγ hC hγs u
+    (hA.lower_bound (mem_ball_self hr)) hAΛ c hr
+  have hint : Integrable (fun x => ‖Wkp.iteratedGradient 1 h x - 0‖ ^ γ)
+      (volume.restrict (ball c r)) := by
+    simpa [ENNReal.toReal_ofReal hγ0.le] using
+      (Lp.memLp (Wkp.iteratedGradient 1 h)).integrable_norm_rpow (by simpa using hγ0)
+        ENNReal.ofReal_ne_top
+  have hdec := setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero
+    (ι := Fin (n + 1)) (Lam := Lam) hA.pos (hA.lower_bound (mem_ball_self hr))
+    (fun ξ => (toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq A ξ).trans (by gcongr))
+    h subset_rfl heqh hγ.le hint hρ.le (le_mul_of_one_le_left hρ.le hκ)
+  simp only [Fintype.card_fin, sub_zero] at hdec
+  -- Fold the constant of the decay estimate into `oscConstRpow`.
+  have hO : 2 ^ (3 * (n + 1) + 4) * (((n + 1 : ℕ) : ℝ) + 1) * √(Lam / lam) ^ (n + 1 + 1) =
+      oscConstRpow n lam Lam := by
+    simp only [oscConstRpow]
+  rw [hO, Real.mul_rpow (by simp only [oscConstRpow]; positivity) (by positivity),
+    show ρ / r = κ⁻¹ by rw [hr_def]; field_simp, Real.inv_rpow hκ0.le, ← div_eq_mul_inv] at hdec
+  have hHs : MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
+      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) s volume := by
+    simpa only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] using
+      Lp.memLp (Wkp.iteratedGradient 1 u)
+  obtain ⟨hT1, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
+    (le_mul_of_one_le_left hρ.le hκ) ((hHs.restrict _).mono_exponent hγs) (Lp.memLp _)
+    (Lp.memLp _) hsplit
+  rw [show r / ρ = κ by rw [hr_def]; field_simp] at hT1
+  exact le_decayConstRpow_add_frozenConstRpow hγ0 hκ (average_nonneg fun y => by positivity) hT1
+    hdec hT2 hw
+
+/-- **The mean oscillation of the Hessian in `L^γ` on one ball, for constant coefficients.** Let
+`1 < γ` and `0 < λ`. There are constants `C₁, C₂ ≥ 0`, depending only on `n`, `γ`, `λ` and `Λ`,
+with the following property. Let `u ∈ W^{2,s}(ℝ^{n+1})`, `γ ≤ s`, let `ρ > 0` and `κ ≥ 1`, and let
+`A` be a constant matrix, uniformly elliptic with constants `λ, Λ` on `B_{κρ} = B(c, κρ)`. Then
+
+`⨍_{B_ρ} ‖D²u - (D²u)_{B_ρ}‖^γ ≤ C₁ κ^(-γ) ⨍_{B_{κρ}} ‖D²u‖^γ + C₂ κ^(n + 1) ⨍_{B_{κρ}} |L u|^γ`
+
+with `L u = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`. This is the comparison of `u` on `B_{κρ}` with the solution of the
+homogeneous equation `L h = 0` having the same boundary values: the Hessian of `h` has decaying
+mean oscillation, and `u - h` is controlled in `W^{2,γ}(B_{κρ})` by `L u`. -/
+theorem exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le {lam Lam γ : ℝ}
+    (hlam : 0 < lam) (hγ : 1 < γ) :
+    ∃ C₁ C₂ : ℝ, 0 ≤ C₁ ∧ 0 ≤ C₂ ∧ ∀ {s : ℝ≥0∞} [Fact (1 ≤ s)], ENNReal.ofReal γ ≤ s →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ s 2)
+        {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {c : EuclideanSpace ℝ (Fin (n + 1))}
+        {ρ κ : ℝ}, 0 < ρ → 1 ≤ κ → UniformlyEllipticOn (ball c (κ * ρ)) (fun _ => A) lam Lam →
+        ⨍ y in ball c ρ,
+            ‖Wkp.iteratedGradient 1 u y - ⨍ z in ball c ρ, Wkp.iteratedGradient 1 u z‖ ^ γ ≤
+          C₁ / κ ^ γ * (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y‖ ^ γ) +
+            C₂ * κ ^ (n + 1) *
+              ⨍ y in ball c (κ * ρ), ‖Matrix.contraction A (Wkp.iteratedGradient 1 u y)‖ ^ γ := by
+  have h1γ : 1 < ENNReal.ofReal γ := ENNReal.one_lt_ofReal.2 hγ
+  have : Fact (1 ≤ ENNReal.ofReal γ) := ⟨h1γ.le⟩
+  obtain ⟨C, hC0, hC⟩ := exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball
+    (n := n) h1γ ENNReal.ofReal_ne_top hlam Lam
+  have hO : 0 ≤ oscConstRpow n lam Lam := by simp only [oscConstRpow]; positivity
+  refine ⟨decayConstRpow n lam Lam γ, frozenConstRpow n lam Lam γ C,
+    by simp only [decayConstRpow]; positivity, by simp only [frozenConstRpow]; positivity,
+    fun {_} _ hγs u {_} {_} {_} {_} hρ hκ hA =>
+      setAverage_norm_iteratedGradient_sub_rpow_le_of_const hC0 hγ hC hγs u hρ hκ hA⟩
+
+/-- **The mean oscillation estimate in `L^γ` on one ball.** Let `1 < γ`, let `C ≥ 0` be a constant
+of the `W^{2,γ}` estimate for constant coefficients on balls, let `u ∈ W^{2,s}(ℝ^{n+1})`, `γ ≤ s`,
+with `D²u ∈ Lᵖ` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere, let `κ ≥ 1`, and freeze the
+coefficients on `B_{κρ}` at an elliptic constant matrix `A` whose mean deviation from `a` there is
+at most `δ`. By `setAverage_norm_iteratedGradient_sub_rpow_le_of_const` the mean oscillation in
+`L^γ` of `H = D²u` on `B_ρ` is bounded by the averages over `B_{κρ}` of `‖H‖ ^ γ` and of the frozen
+right-hand side, and the latter by those of `|f| ^ γ` and of `‖H‖ ^ (γ q)`, the last with the
+factor `δ^(1/q')`. -/
 private theorem setAverage_norm_iteratedGradient_sub_rpow_le
     {lam Lam C γ : ℝ} (hC0 : 0 ≤ C) (hγ : 1 < γ) [Fact (1 ≤ ENNReal.ofReal γ)]
     (hC : ∀ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
@@ -452,46 +559,33 @@ private theorem setAverage_norm_iteratedGradient_sub_rpow_le
           forcingConstRpow n lam Lam γ C * (n + 1) ^ γ * κ ^ (n + 1) *
             (((2 * Lam) ^ (γ * q' - 1) * δ) ^ q'⁻¹ *
               (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y‖ ^ (γ * q)) ^ q⁻¹) := by
-  set r := κ * ρ with hr_def
-  have hκ0 : 0 < κ := zero_lt_one.trans_le hκ
-  have hr : 0 < r := mul_pos hκ0 hρ
+  have hr : 0 < κ * ρ := mul_pos (zero_lt_one.trans_le hκ) hρ
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
-  have hAΛ : ‖matrixBilinearForm A‖ ≤ Lam := hA.opNorm_matrixBilinearForm_le (mem_ball_self hr)
+  have : IsFiniteMeasure (volume.restrict (ball c (κ * ρ))) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hγp : ENNReal.ofReal γ ≤ p :=
     (ENNReal.ofReal_le_ofReal (le_mul_of_one_le_right hγ0.le hq.lt.le)).trans hqp
-  have : IsFiniteMeasure (volume.restrict (ball c r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  -- Split `D²u = D²h + D²w` on `B_r`; `D²h` has decaying mean oscillation in `L^γ`.
-  obtain ⟨h, w, hsplit, heqh, hw⟩ := exists_iteratedGradient_ae_eq_add hC0 hγ hC hγs u
-    (hA.lower_bound (mem_ball_self hr)) hAΛ c hr
-  have hint : Integrable (fun x => ‖Wkp.iteratedGradient 1 h x - 0‖ ^ γ)
-      (volume.restrict (ball c r)) := by
-    simpa [ENNReal.toReal_ofReal hγ0.le] using
-      (Lp.memLp (Wkp.iteratedGradient 1 h)).integrable_norm_rpow (by simpa using hγ0)
-        ENNReal.ofReal_ne_top
-  have hdec := setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero
-    (ι := Fin (n + 1)) (Lam := Lam) hA.pos (hA.lower_bound (mem_ball_self hr))
-    (fun ξ => (toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq A ξ).trans (by gcongr))
-    h subset_rfl heqh hγ.le hint hρ.le (le_mul_of_one_le_left hρ.le hκ)
-  simp only [Fintype.card_fin, sub_zero] at hdec
-  -- Fold the constant of the decay estimate into `oscConstRpow`.
-  have hO : 2 ^ (3 * (n + 1) + 4) * (((n + 1 : ℕ) : ℝ) + 1) * √(Lam / lam) ^ (n + 1 + 1) =
-      oscConstRpow n lam Lam := by
-    simp only [oscConstRpow]
-  rw [hO, Real.mul_rpow (by simp only [oscConstRpow]; positivity) (by positivity),
-    show ρ / r = κ⁻¹ by rw [hr_def]; field_simp, Real.inv_rpow hκ0.le, ← div_eq_mul_inv] at hdec
-  obtain ⟨hT1, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
-    (le_mul_of_one_le_left hρ.le hκ) ((hHp.restrict _).mono_exponent hγp) (Lp.memLp _)
-    (Lp.memLp _) hsplit
-  rw [show r / ρ = κ by rw [hr_def]; field_simp] at hT1
-  -- The frozen right-hand side, with `‖a - A‖ ≤ 2Λ` on `B_r`.
+  -- The frozen right-hand side, with `‖a - A‖ ≤ 2Λ` on `B_{κρ}`.
   have hLam : 0 ≤ Lam := (norm_nonneg (matrixBilinearForm (a c))).trans (hbd c)
   have hF := setAverage_abs_contraction_rpow_le ha.restrict (K := 2 * Lam)
     (fun x _ => hA.norm_matrixBilinearForm_sub_le_two_mul (mem_ball_self hr) (hbd x))
     (ae_restrict_of_ae hu) hγ.le hq ((hHp.restrict _).mono_exponent hqp)
     ((hfp.restrict _).mono_exponent hγp) (by positivity) hδ
-  exact le_decayConstRpow_add_forcingConstRpow hγ0 hκ hC0 (average_nonneg fun y => by positivity)
-    hT1 hdec hT2 hw hF
+  have hFr : 0 ≤ frozenConstRpow n lam Lam γ C * κ ^ (n + 1) := by
+    have : 0 ≤ oscConstRpow n lam Lam := by simp only [oscConstRpow]; positivity
+    simp only [frozenConstRpow]
+    positivity
+  refine (setAverage_norm_iteratedGradient_sub_rpow_le_of_const hC0 hγ hC hγs u hρ hκ hA).trans ?_
+  calc _ ≤ decayConstRpow n lam Lam γ / κ ^ γ *
+          (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y‖ ^ γ) +
+        frozenConstRpow n lam Lam γ C * κ ^ (n + 1) * (2 ^ (γ - 1) *
+          ((⨍ y in ball c (κ * ρ), ‖f y‖ ^ γ) + (n + 1) ^ γ *
+            (((2 * Lam) ^ (γ * q' - 1) * δ) ^ q'⁻¹ *
+              (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y‖ ^ (γ * q)) ^ q⁻¹))) := by
+        gcongr
+    _ = _ := by
+        simp only [forcingConstRpow]
+        ring
 
 end Rpow
 
