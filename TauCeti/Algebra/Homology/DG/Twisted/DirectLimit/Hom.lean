@@ -305,8 +305,9 @@ theorem ι_colimitPreComap (hM : IsDGRightModule h ℳ dM) (n : ℤ) (i : ι) :
       colimit.ι (S.homologyFunctor hM n) (f i) :=
   colimit.ι_pre (S.homologyFunctor hM n) f.monotone.functor i
 
-/-- Along a monotone map whose functor is final (`Functor.Final`), for example a map with cofinal
-image into a directed preorder, the comparison of direct limits is an isomorphism. -/
+/-- Along a monotone map whose functor is final (`Functor.Final`), for example when `ι` is
+directed and the image of `f` is cofinal in `ι'`, the comparison of direct limits is an
+isomorphism. -/
 instance isIso_colimitPreComap [f.monotone.functor.Final] (hM : IsDGRightModule h ℳ dM)
     (n : ℤ) :
     IsIso (S.colimitPreComap f hM n) :=
