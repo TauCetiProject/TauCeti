@@ -99,27 +99,6 @@ public section
 open Bundle Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold
 
-namespace TauCeti.Floer
-
-/-- **Over a compact window of parameters the necks stay below a fixed height.** If the neck
-positions `L(p)` depend continuously on `p` over a compact set `C`, there is a height `T` beyond
-which, on every end `q`, each perturbation `K_{L(p)}` with `p ∈ C` is the cylindrical datum
-`H_q(t) dt` of the outer Hamiltonians. -/
-theorem exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm {M P : Type*}
-    [TopologicalSpace P] (G H : Puncture → ℝ → M → ℝ) {L : P → Puncture → ℝ} {C : Set P}
-    (hC : IsCompact C) (hL : ContinuousOn L C) :
-    ∃ T, ∀ p ∈ C, ∀ q w x, T ≤ q.endSign * (q.endCoord w).re →
-      pairOfPantsContinuationPerturbation G H (L p) w x =
-        H q (q.endCoord w).im x • q.endAngularForm w := by
-  obtain ⟨b, hb⟩ := hC.exists_bound_of_continuousOn (f := fun p ↦ ∑ q, |L p q|)
-    (continuousOn_finsetSum _ fun q _ ↦ ((continuous_apply q).comp_continuousOn hL).abs)
-  refine ⟨2 + b, fun p hp q w x hw ↦ ?_⟩
-  refine pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le ?_ x
-  have hbp := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hb p hp)
-  linarith
-
-end TauCeti.Floer
-
 namespace TauCeti.SmoothTwoForm
 
 open Floer
