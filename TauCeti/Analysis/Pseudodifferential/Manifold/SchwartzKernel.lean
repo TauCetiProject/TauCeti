@@ -50,8 +50,8 @@ Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riema
   `-∞` by pseudolocality
   (`TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`), so its kernel is
   a smooth function `k`, and `f P g = f Q g`. So `K_P` and `K_Q` agree on the tests
-  `(f ⊗ g) Φ`, by uniqueness of kernels on tensor products, and these are all the tests supported
-  where `f ⊗ g = 1`.
+  `(f ⊗ g) Φ`, by uniqueness of kernels on tensor products, and every test supported where
+  `f ⊗ g = 1` is of this form, since it equals `(f ⊗ g) Φ`.
 
 ## Main declarations
 
