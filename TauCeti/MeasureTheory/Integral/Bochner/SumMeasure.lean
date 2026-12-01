@@ -30,13 +30,16 @@ For a function `(x, z) ↦ k z x` integrable for `m × count`, the inner integra
 so the sum is integrable (`MeasureTheory.integrable_tsum_of_integrable_prod_count`) and the
 integral over the product is the integral of the sum
 (`MeasureTheory.integral_prod_count_eq_integral_tsum`). Combining this with a measure-preserving
-map `φ : X × Γ → Z` and an s-finite parameter space `(Y, m)` yields the general parameterized
-unfolding identity `MeasureTheory.MeasurePreserving.integral_tsum_param`, and its product-splitting
-scalar-multiplication corollary `MeasureTheory.MeasurePreserving.integral_tsum_smul_of_prod`.
+map `φ : X × Γ → Z` yields the general unfolding identity
+`MeasureTheory.MeasurePreserving.integral_tsum`, its parameterized extension
+`MeasureTheory.MeasurePreserving.integral_tsum_param` for an s-finite parameter space `(Y, m)`, and
+its product-splitting scalar-multiplication corollary
+`MeasureTheory.MeasurePreserving.integral_tsum_smul_of_prod`.
 
 ## Provenance
 
-`MeasureTheory.MeasurePreserving.integral_tsum_param` and
+`MeasureTheory.MeasurePreserving.integral_tsum`,
+`MeasureTheory.MeasurePreserving.integral_tsum_param`, and
 `MeasureTheory.MeasurePreserving.integral_tsum_smul_of_prod` are adapted from
 `New.Exchange.integral_ideleClass_tsum` in `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of
 grh-lean (`https://github.com/lsernau/grh-lean`, Apache 2.0, Copyright 2026 Anthropic PBC),
@@ -106,6 +109,28 @@ theorem integral_prod_count_eq_integral_tsum [SFinite m]
   rw [integral_prod _ h_int]
   exact integral_congr_ae (integral_count_ae_eq_tsum_of_integrable_prod h_int)
 
+/-- **Unfolding a `tsum` along a measure-preserving map.** If `φ : X × Γ → Z` preserves
+`μ.prod count` into `ζ` for a measurable space `Γ` with s-finite counting measure, then for any
+integrable `f : Z → E`, the series `x ↦ ∑' γ : Γ, f (φ (x, γ))` is integrable on `(X, μ)` and
+integrates to `∫ z, f z ∂ζ`. -/
+theorem MeasurePreserving.integral_tsum
+    {X Γ Z E : Type*} [MeasurableSpace X] [MeasurableSpace Γ] [MeasurableSpace Z]
+    [SFinite (Measure.count : Measure Γ)]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {μ : Measure X} {ζ : Measure Z} [SFinite μ]
+    {φ : X × Γ → Z} (hφ : MeasurePreserving φ (μ.prod Measure.count) ζ)
+    {f : Z → E} (hf : Integrable f ζ) :
+    Integrable (fun x : X ↦ ∑' γ : Γ, f (φ (x, γ))) μ ∧
+      ∫ x : X, ∑' γ : Γ, f (φ (x, γ)) ∂μ = ∫ z : Z, f z ∂ζ := by
+  have h_comp : Integrable (fun q : X × Γ ↦ f (φ (q.1, q.2))) (μ.prod Measure.count) :=
+    hφ.integrable_comp_of_integrable hf
+  refine ⟨integrable_tsum_of_integrable_prod_count
+    (k := fun (γ : Γ) (x : X) ↦ f (φ (x, γ))) h_comp, ?_⟩
+  rw [← integral_prod_count_eq_integral_tsum
+    (k := fun (γ : Γ) (x : X) ↦ f (φ (x, γ))) h_comp,
+    ← hφ.map_eq,
+    integral_map hφ.measurable.aemeasurable (hφ.map_eq.symm ▸ hf.aestronglyMeasurable)]
+
 /-- **Parameterized `tsum` unfolding.** If `φ : X × Γ → Z` preserves `μ.prod count` into `ζ` for a
 measurable space `Γ` with s-finite counting measure, and `(Y, m)` is an s-finite parameter space,
 then for any integrable `f : Y × Z → E`, the series `(x, y) ↦ ∑' γ : Γ, f (y, φ (x, γ))` is
@@ -118,17 +143,8 @@ theorem MeasurePreserving.integral_tsum_param
     {φ : X × Γ → Z} (hφ : MeasurePreserving φ (μ.prod Measure.count) ζ)
     (m : Measure Y) [SFinite m] {f : Y × Z → E} (hf : Integrable f (m.prod ζ)) :
     Integrable (fun p : X × Y ↦ ∑' γ : Γ, f (p.2, φ (p.1, γ))) (μ.prod m) ∧
-      ∫ p : X × Y, ∑' γ : Γ, f (p.2, φ (p.1, γ)) ∂(μ.prod m) = ∫ q : Y × Z, f q ∂(m.prod ζ) := by
-  have hT := hφ.prod_param m
-  have h_comp : Integrable (fun q : (X × Y) × Γ ↦ f (q.1.2, φ (q.1.1, q.2)))
-      ((μ.prod m).prod Measure.count) :=
-    hT.integrable_comp_of_integrable hf
-  refine ⟨integrable_tsum_of_integrable_prod_count
-    (k := fun (γ : Γ) (p : X × Y) ↦ f (p.2, φ (p.1, γ))) h_comp, ?_⟩
-  rw [← integral_prod_count_eq_integral_tsum
-    (k := fun (γ : Γ) (p : X × Y) ↦ f (p.2, φ (p.1, γ))) h_comp,
-    ← hT.map_eq,
-    integral_map hT.measurable.aemeasurable (hT.map_eq.symm ▸ hf.aestronglyMeasurable)]
+      ∫ p : X × Y, ∑' γ : Γ, f (p.2, φ (p.1, γ)) ∂(μ.prod m) = ∫ q : Y × Z, f q ∂(m.prod ζ) :=
+  (hφ.prod_param m).integral_tsum hf
 
 /-- **Parameterized `tsum` unfolding along a product splitting.** Corollary of
 `MeasureTheory.MeasurePreserving.integral_tsum_param` for `ζ = ζ₁.prod ζ₂` and a factored integrand

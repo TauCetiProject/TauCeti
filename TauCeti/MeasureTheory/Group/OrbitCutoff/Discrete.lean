@@ -20,10 +20,10 @@ public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 A proper action of a group `H` on a σ-compact Hausdorff space has an orbit cutoff for every nonzero
 right invariant measure on `H` that is finite on compact sets
-(`MeasureTheory.hasOrbitCutoff_of_properSMul`). In particular a discrete subgroup `Γ` of a second
-countable locally compact group `G`, with counting measure, acting on `G` by left multiplication has
-one, and `Γ.cutoffMeasure μ` computes integrals over `Γ \ G` for a left Haar measure `μ`:
-`∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`).
+(`MeasureTheory.hasOrbitCutoff_of_properSMul`). In particular a discrete subgroup `Γ` of a
+σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
+multiplication has one, and `Γ.cutoffMeasure μ` computes integrals over `Γ \ G` for a left Haar
+measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`).
 
 The total mass of `Γ.cutoffMeasure μ` is the covolume `vol(Γ \ G)`: for any fundamental domain `s`
 of the action of `Γ`, the integral over `Γ \ G` of an invariant function is its integral over `s`
@@ -158,6 +158,14 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   (Γ : Subgroup G) [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] in
+private lemma countable_measurableSMul₂ [SigmaCompactSpace G] :
+    Countable Γ ∧ MeasurableSMul₂ Γ G := by
+  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
+  have : Countable Γ := countable_of_Lindelof_of_discrete
+  exact ⟨this,
+    ⟨measurable_from_prod_countable_right fun γ : Γ ↦ (continuous_const_mul (γ : G)).measurable⟩⟩
+
+omit [LocallyCompactSpace G] [SecondCountableTopology G] in
 /-- **Unfolding over a discrete subgroup** (Weil's formula): for `f` integrable for a left Haar
 measure `μ`, `g ↦ ∑ γ, f (γ g)` is integrable over `Γ \ G` and its integral is `∫ f dμ`. -/
 theorem integral_cutoffMeasure_tsum [SigmaCompactSpace G]
@@ -165,19 +173,8 @@ theorem integral_cutoffMeasure_tsum [SigmaCompactSpace G]
     [CompleteSpace E] {f : G → E} (hf : Integrable f μ) :
     Integrable (fun g ↦ ∑' γ : Γ, f (γ * g)) (Γ.cutoffMeasure μ) ∧
       ∫ g, ∑' γ : Γ, f (γ * g) ∂Γ.cutoffMeasure μ = ∫ g, f g ∂μ := by
-  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  have : MeasurableSMul₂ Γ G :=
-    ⟨measurable_from_prod_countable_right fun γ : Γ ↦ (continuous_const_mul (γ : G)).measurable⟩
-  -- Unfold along `(g, γ) ↦ γ g`; on almost every orbit `γ ↦ f (γ g)` is integrable for counting
-  -- measure, and then its integral is its sum.
-  have h_int : Integrable (fun p : G × Γ ↦ f (p.2 * p.1)) ((Γ.cutoffMeasure μ).prod count) :=
-    (measurePreserving_cutoffMeasure (ν := (count : Measure Γ))).integrable_comp_of_integrable hf
-  have h_ae : (fun g ↦ ∫ γ : Γ, f (γ * g) ∂count) =ᵐ[Γ.cutoffMeasure μ]
-      fun g ↦ ∑' γ : Γ, f (γ * g) :=
-    integral_count_ae_eq_tsum_of_integrable_prod (k := fun (γ : Γ) g ↦ f (γ * g)) h_int
-  obtain ⟨h₁, h₂⟩ := integral_cutoffMeasure_integral (ν := (count : Measure Γ)) (μ := μ) hf
-  exact ⟨h₁.congr h_ae, (integral_congr_ae h_ae).symm.trans h₂⟩
+  obtain ⟨_, _⟩ := countable_measurableSMul₂ Γ
+  exact (measurePreserving_cutoffMeasure (ν := (count : Measure Γ))).integral_tsum hf
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] in
 /-- **Parameterized unfolding over a discrete subgroup.** For a discrete subgroup `Γ` of a
@@ -193,10 +190,7 @@ theorem integral_cutoffMeasure_tsum_param [SigmaCompactSpace G]
     Integrable (fun p : G × Y ↦ ∑' γ : Γ, f (p.2, ψ (γ * p.1))) ((Γ.cutoffMeasure μ).prod m) ∧
       ∫ p : G × Y, ∑' γ : Γ, f (p.2, ψ (γ * p.1)) ∂((Γ.cutoffMeasure μ).prod m) =
         ∫ q : Y × Z, f q ∂(m.prod ζ) := by
-  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  have : MeasurableSMul₂ Γ G :=
-    ⟨measurable_from_prod_countable_right fun γ : Γ ↦ (continuous_const_mul (γ : G)).measurable⟩
+  obtain ⟨_, _⟩ := countable_measurableSMul₂ Γ
   exact (hψ.comp
     (measurePreserving_cutoffMeasure (ν := (count : Measure Γ)))).integral_tsum_param m hf
 
