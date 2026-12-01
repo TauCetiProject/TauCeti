@@ -309,8 +309,8 @@ theorem norm_apply_le_max_mul_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ t : ℝ}
   have hp : γ * n ^ 2 ≤ p := hγ x
   have hpq : |p| ≤ ‖A x‖ * n := (RCLike.abs_re_le_norm _).trans (norm_inner_le_norm _ _)
   have hsq : ‖(t : 𝕜) • (x : E) - A x‖ ^ 2 = ‖A x‖ ^ 2 - 2 * t * p + t ^ 2 * n ^ 2 := by
-    rw [norm_sub_rev, @norm_sub_sq 𝕜, inner_smul_right, RCLike.re_ofReal_mul, norm_smul,
-      RCLike.norm_ofReal, mul_pow, sq_abs]
+    rw [norm_sub_rev, @norm_sub_sq 𝕜]
+    simp [inner_smul_right, norm_smul, mul_pow]
     ring
   -- The scalar inequality `|s| ≤ M (s - t)` for `s ≥ γ`, at the Rayleigh quotient `s = p / n²`.
   have key : |p| ≤ M * (p - t * n ^ 2) := by
