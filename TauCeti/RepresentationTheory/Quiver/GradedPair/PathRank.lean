@@ -152,14 +152,9 @@ theorem pathRank_standardPair (d : StepDirection) (a : ℤ) (k : ℕ) :
     (standardPair m d).pathRank a k = containCount m a (a + k * d.step) := by
   -- The spanning standard vectors are basis vectors of the degree-`(a + k * d.step)` piece.
   have hli : LinearIndependent ℂ fun i : {i : Fin m.card // a ∈ occurrenceInterval m i ∧
-      a + k * d.step ∈ occurrenceInterval m i} ↦ standardVector m i (a + k * d.step) := by
-    have h := ((standardGradeBasis m (a + k * d.step)).linearIndependent.map' _
-      (Submodule.ker_subtype _)).comp
-      (fun i : {i : Fin m.card // a ∈ occurrenceInterval m i ∧
-        a + k * d.step ∈ occurrenceInterval m i} ↦
-        (⟨i.val, i.property.2⟩ : {i : Fin m.card // a + k * d.step ∈ occurrenceInterval m i}))
-      fun i j hij ↦ Subtype.ext (by simpa using hij)
-    simpa only [Function.comp_def, Submodule.subtype_apply, coe_standardGradeBasis_apply] using h
+      a + k * d.step ∈ occurrenceInterval m i} ↦ standardVector m i (a + k * d.step) :=
+    (linearIndependent_standardVector_mem m (a + k * d.step)).comp _
+      (Subtype.impEmbedding _ _ fun _ ↦ And.right).injective
   rw [GradedPair.pathRank_def, map_grade_standardPair_pow, finrank_span_eq_card hli,
     Fintype.card_subtype, card_filter_mem_mem_occurrenceInterval]
 

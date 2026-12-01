@@ -135,10 +135,10 @@ theorem count_eq_containCount_sub (m : Multisegment) {i j : ℤ} (h : i ≤ j) :
 theorem eq_of_containCount_eq {m m' : Multisegment}
     (h : ∀ i j, i ≤ j → containCount m i j = containCount m' i j) : m = m' := by
   ext s
-  have hm := count_eq_containCount_sub m s.fst_le_snd
-  have hm' := count_eq_containCount_sub m' s.fst_le_snd
-  rw [h _ _ s.fst_le_snd, h _ _ (by have := s.fst_le_snd; omega),
-    h _ _ (by have := s.fst_le_snd; omega), h _ _ (by have := s.fst_le_snd; omega), ← hm'] at hm
+  have hs := s.fst_le_snd
+  have hm := count_eq_containCount_sub m hs
+  rw [h s.fst s.snd hs, h (s.fst - 1) s.snd (by omega), h s.fst (s.snd + 1) (by omega),
+    h (s.fst - 1) (s.snd + 1) (by omega), ← count_eq_containCount_sub m' hs] at hm
   exact_mod_cast hm
 
 end Multisegment
