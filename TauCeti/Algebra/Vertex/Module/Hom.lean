@@ -49,7 +49,7 @@ theorem toLinearMap_injective :
 
 instance : FunLike (Hom B C) M N where
   coe f := f.toLinearMap
-  coe_injective _ _ h := toLinearMap_injective (LinearMap.ext fun x ↦ congrFun h x)
+  coe_injective _ _ h := toLinearMap_injective (LinearMap.coe_injective h)
 
 instance : LinearMapClass (Hom B C) R M N where
   map_add f := f.toLinearMap.map_add
@@ -119,19 +119,19 @@ theorem comp_apply (g : Hom C D) (f : Hom B C) (x : M) : g.comp f x = g (f x) :=
 @[simp]
 theorem id_comp (f : Hom B C) : (Hom.id C).comp f = f := by
   ext x
-  rfl
+  simp only [comp_apply, id_apply]
 
 /-- Composing with the identity on the source leaves a morphism unchanged. -/
 @[simp]
 theorem comp_id (f : Hom B C) : f.comp (Hom.id B) = f := by
   ext x
-  rfl
+  simp only [comp_apply, id_apply]
 
 /-- Composition of module morphisms is associative. -/
 theorem comp_assoc (h : Hom D E) (g : Hom C D) (f : Hom B C) :
     (h.comp g).comp f = h.comp (g.comp f) := by
   ext x
-  rfl
+  simp only [comp_apply]
 
 end Hom
 end TauCeti.FormalVertexAxioms.WeakModule
