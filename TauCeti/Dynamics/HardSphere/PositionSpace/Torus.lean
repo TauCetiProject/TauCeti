@@ -96,6 +96,12 @@ theorem continuous_mk : Continuous (mk L) := by
   rw [coe_mk]
   exact continuous_quotient_mk'
 
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The covering homomorphism is an open map. -/
+theorem isOpenMap_mk : IsOpenMap (mk L) := by
+  rw [coe_mk]
+  exact QuotientAddGroup.isOpenMap_coe
+
 /-- The torus measure has total mass equal to the lattice covolume. -/
 theorem volume_univ : volume (univ : Set (LatticeTorus L)) =
     ENNReal.ofReal (ZLattice.covolume L (volume : Measure E[d])) :=

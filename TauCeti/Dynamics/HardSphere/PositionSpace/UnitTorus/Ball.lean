@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus
-import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
 
 /-!
@@ -121,7 +120,7 @@ covering map of the unit flat torus has total mass `π/4`. -/
 theorem map_restrict_ball_half_univ_two :
     (volume.restrict (ball (0 : E[2]) (1 / 2))).map (LatticeTorus.mk (FlatTorus.lattice 2))
       univ = ENNReal.ofReal (π / 4) := by
-  rw [map_restrict_ball_half_univ, volume_ball_fin_two_eq_ofReal _ (by norm_num)]
+  rw [map_restrict_ball_half_univ, EuclideanSpace.volume_ball_fin_two_eq_ofReal _ (by norm_num)]
   congr 1
   ring
 
@@ -134,9 +133,8 @@ theorem map_restrict_ball_half_ne_volume (hd : 2 ≤ d) :
   intro h
   have := FlatPositionSpace.isAddHaarMeasure_volume (d := d) (X := UnitFlatTorus d)
   obtain ⟨c, hc⟩ := exists_add_notMem_ball_half hd
-  have hopen : IsOpen (LatticeTorus.mk (FlatTorus.lattice d) '' ball c (1 / 10)) := by
-    rw [LatticeTorus.coe_mk]
-    exact QuotientAddGroup.isOpenMap_coe _ isOpen_ball
+  have hopen : IsOpen (LatticeTorus.mk (FlatTorus.lattice d) '' ball c (1 / 10)) :=
+    LatticeTorus.isOpenMap_mk _ _ isOpen_ball
   have hempty : LatticeTorus.mk (FlatTorus.lattice d) ⁻¹'
       (LatticeTorus.mk (FlatTorus.lattice d) '' ball c (1 / 10)) ∩ ball 0 (1 / 2) = ∅ := by
     refine eq_empty_of_forall_notMem fun y ⟨⟨x, hx, hxy⟩, hy⟩ ↦ ?_

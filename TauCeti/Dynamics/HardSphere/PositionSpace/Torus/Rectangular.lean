@@ -139,7 +139,7 @@ theorem injOn_mk_ball_twoZTimesZ :
 /-- The ball `B(0, 1/4)` of the plane has volume `π/16`. -/
 private theorem volume_ball_quarter :
     volume (ball (0 : E[2]) (1 / 4)) = ENNReal.ofReal (π / 16) := by
-  rw [volume_ball_fin_two_eq_ofReal _ (by norm_num)]
+  rw [EuclideanSpace.volume_ball_fin_two_eq_ofReal _ (by norm_num)]
   congr 1
   ring
 

@@ -142,8 +142,7 @@ theorem volume_eq_smul_map_scale [IsZLattice ℝ L'] :
   have hcBm : MeasurableSet (c • B) := (isOpen_ball.smul₀ hc.ne').measurableSet
   set U := mk L' '' (c • B)
   have hUm : MeasurableSet U := by
-    simpa only [U, coe_mk] using (QuotientAddGroup.isOpenMap_coe (N := L'.toAddSubgroup) _
-      (isOpen_ball.smul₀ hc.ne')).measurableSet
+    exact (isOpenMap_mk L' _ (isOpen_ball.smul₀ hc.ne')).measurableSet
   have hpre : scale L L' hc hL ⁻¹' U = mk L '' B := by
     have himage : scale L L' hc hL '' (mk L '' B) = U := by
       simp only [U, image_image, ← image_smul, scale_mk]
