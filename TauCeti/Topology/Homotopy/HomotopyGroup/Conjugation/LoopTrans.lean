@@ -41,10 +41,18 @@ For caps of loops, which are path classes from a loop to the constant loop, thes
 that transporting caps along a path commutes with gluing them along a pair of pants
 (`TauCeti.Floer.RawCap.transport_pantsGlue`).
 
+A free homotopy of loops `F` from `γ₀` to `γ₀'` moves a homotopy `P` from `γ₀` to
+`p₁.conjLoop γ₁ ⬝ p₂.conjLoop γ₂` to a homotopy `F.pantsTransHom p₁ p₂ P` from `γ₀'` to the
+concatenation of the conjugates along the concatenated seams `p₁ ⬝ F.basepointPath` and
+`p₂ ⬝ F.basepointPath`, through this comparison. This is the pair of pants obtained by gluing a
+cylinder into the output of a pair of pants with seams.
+
 ## Main definitions
 
 * `Path.conjLoopTransHom p ℓ₁ ℓ₂`: the comparison of the conjugate of `ℓ₁ ⬝ ℓ₂` with the
   concatenation of the conjugates.
+* `ContinuousMap.HomotopyWith.pantsTransHom F p₁ p₂ P`: a pair of pants `P` with seams `p₁` and
+  `p₂`, moved along a free homotopy of loops `F` out of its output onto the concatenated seams.
 
 ## Main results
 
@@ -398,3 +406,42 @@ theorem conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom (p : Path x y) :
         (refl_apply_eq_apply_refl_zero p)) fun _ => rfl) t
 
 end Path
+
+namespace ContinuousMap.HomotopyWith
+
+variable {X : Type*} [TopologicalSpace X] {x y₁ y₂ z : X} {γ₀ : Ω X x} {γ₀' : Ω X z}
+  {γ₁ : Ω X y₁} {γ₂ : Ω X y₂} (F : HomotopyWith (γ₀ : C(I, X)) γ₀' fun g => g 0 = g 1)
+
+/-- **A pair of pants moved along a free homotopy of loops out of its output.** For a homotopy
+`P` from `γ₀` to `p₁.conjLoop γ₁ ⬝ p₂.conjLoop γ₂` and a free homotopy of loops `F` from `γ₀` to
+`γ₀'`, the morphism, in the fundamental groupoid of `Ω X z`, from `γ₀'` to the concatenation of
+the conjugates of `γ₁` and `γ₂` along the concatenated seams `p₁ ⬝ F.basepointPath` and
+`p₂ ⬝ F.basepointPath`. It is the reverse of `F.conjLoopHom`, then `P` conjugated along
+`F.basepointPath`, then the comparison `Path.conjLoopTransHom` of the conjugate of a concatenation
+with the concatenation of the conjugates, then on each input the reverse of the reparametrization
+`Path.conjLoopTransPath`. -/
+def pantsTransHom (p₁ : Path y₁ x) (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
+    (⟨γ₀'⟩ : FundamentalGroupoid (Ω X z)) ⟶
+      ⟨((p₁.trans F.basepointPath).conjLoop γ₁).trans ((p₂.trans F.basepointPath).conjLoop γ₂)⟩ :=
+  inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
+    F.basepointPath.conjLoopTransHom _ _ ≫
+    HSpace.pathHmul
+      (Groupoid.inv (FundamentalGroupoid.fromPath
+        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ F.basepointPath γ₁))))
+      (Groupoid.inv (FundamentalGroupoid.fromPath
+        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ F.basepointPath γ₂))))
+
+theorem pantsTransHom_def (p₁ : Path y₁ x) (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
+    F.pantsTransHom p₁ p₂ P =
+      inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
+        F.basepointPath.conjLoopTransHom _ _ ≫
+        HSpace.pathHmul
+          (Groupoid.inv (FundamentalGroupoid.fromPath
+            (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ F.basepointPath γ₁))))
+          (Groupoid.inv (FundamentalGroupoid.fromPath
+            (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ F.basepointPath γ₂)))) :=
+  (rfl)
+
+end ContinuousMap.HomotopyWith
