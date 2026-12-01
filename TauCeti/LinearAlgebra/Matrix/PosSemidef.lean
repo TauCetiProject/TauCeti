@@ -24,8 +24,14 @@ Over the same rings, `0 ≤ A ≤ B` forces every null vector of `B` to be a nul
 The results apply in particular to positive-definite kernels, represented directly as matrices,
 but do not depend on Tau Ceti's positive-definite-function theory.
 
+The positive-weights inequality bounds the dot-product square of the weighted vector sum
+by the sum of the weighted quadratic forms. Its real case is used in Friedrichs’
+stability theorem (P. D. Lax,
+*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85).
+
 ## Main declarations
 
+* `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -350,3 +356,38 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
 
 end Matrix.PosSemidef
+
+namespace TauCeti
+
+/-- The Hermitian square of a finite sum with positive semidefinite matrix weights
+summing to the identity is at most the sum of the weighted quadratic forms. -/
+theorem star_sum_mulVec_dotProduct_self_le {I d R : Type*} [Fintype d] [DecidableEq d]
+    [Ring R] [PartialOrder R] [AddLeftMono R] [StarRing R]
+    (s : Finset I) (W : I → Matrix d d R) (hW : ∀ i ∈ s, (W i).PosSemidef)
+    (hsum : ∑ i ∈ s, W i = 1) (v : I → d → R) :
+    star (∑ i ∈ s, W i *ᵥ v i) ⬝ᵥ (∑ i ∈ s, W i *ᵥ v i) ≤
+      ∑ i ∈ s, star (v i) ⬝ᵥ (W i *ᵥ v i) := by
+  let m := ∑ i ∈ s, W i *ᵥ v i
+  have hmean : ∑ i ∈ s, star m ⬝ᵥ (W i *ᵥ v i) = star m ⬝ᵥ m :=
+    (dotProduct_sum _ _ _).symm
+  have hmean' : ∑ i ∈ s, star (v i) ⬝ᵥ (W i *ᵥ m) = star m ⬝ᵥ m := by
+    calc
+      _ = star (∑ i ∈ s, star m ⬝ᵥ (W i *ᵥ v i)) := by
+        rw [star_sum]
+        exact Finset.sum_congr rfl fun i hi ↦
+          ((hW i hi).isHermitian.star_dotProduct_mulVec_comm m (v i)).symm
+      _ = _ := by
+        rw [hmean]
+        simpa only [one_mulVec] using
+          (isHermitian_one (n := d) (α := R)).star_dotProduct_mulVec_comm m m
+  have hmass : ∑ i ∈ s, star m ⬝ᵥ (W i *ᵥ m) = star m ⬝ᵥ m := by
+    rw [← dotProduct_sum, ← sum_mulVec, hsum, one_mulVec]
+  have hnonneg : 0 ≤ ∑ i ∈ s, star (v i - m) ⬝ᵥ (W i *ᵥ (v i - m)) :=
+    Finset.sum_nonneg fun i hi ↦ (hW i hi).dotProduct_mulVec_nonneg (v i - m)
+  rw [show (∑ i ∈ s, star (v i - m) ⬝ᵥ (W i *ᵥ (v i - m))) =
+      (∑ i ∈ s, star (v i) ⬝ᵥ (W i *ᵥ v i)) - star m ⬝ᵥ m by
+    simp only [star_sub, mulVec_sub, sub_dotProduct, dotProduct_sub, Finset.sum_sub_distrib,
+      hmean, hmean', hmass, sub_self, sub_zero]] at hnonneg
+  exact sub_nonneg.mp hnonneg
+
+end TauCeti

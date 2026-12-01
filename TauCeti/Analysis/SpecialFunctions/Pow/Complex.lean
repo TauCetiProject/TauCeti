@@ -123,6 +123,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `z^{a−n} ∑_{k<n} f(n − 1 − k) z^k = z^{a−1} ∑_{k<n} f(k) / z^k` for `z ≠ 0`.
 * `Complex.norm_ofReal_cpow_le_add_of_re_mem_Icc` -- for a positive real base, the norm of a
   complex power on a vertical strip is bounded by the sum of the norms at the real endpoints.
+* `Complex.norm_ofReal_cpow_le_max_one` and `Complex.norm_ofReal_cpow_neg_le_max_one` -- for a
+  real base `l ≥ 0` and `0 ≤ re z ≤ 1`, `‖l ^ z‖ ≤ max 1 l` and `‖l ^ (-z)‖ ≤ max 1 l⁻¹`.
 * `Complex.norm_ofReal_cpow_le_exp` -- for `a > 0`, `‖a ^ w‖ ≤ exp (|log a| ‖w‖)`.
 * `AnalyticAt.const_cpow` -- `y ↦ w ^ f y` is analytic at `x` whenever `f` is analytic at `x` and
   either `w ≠ 0` or `f x ≠ 0`.
@@ -907,6 +909,21 @@ theorem norm_ofReal_cpow_le_add_of_re_mem_Icc {u a b : ℝ} (hu : 0 < u) {s : �
   simp only [norm_cpow_eq_rpow_re_of_pos hu, ofReal_re]
   exact Real.rpow_le_rpow_add_rpow_of_mem_Icc hu hs
 
+/-- For a real base `l ≥ 0` and `0 ≤ re z ≤ 1`, `‖l ^ z‖ ≤ max 1 l`. -/
+theorem norm_ofReal_cpow_le_max_one {l : ℝ} (hl : 0 ≤ l) {z : ℂ} (hz : z.re ∈ Set.Icc 0 1) :
+    ‖(l : ℂ) ^ z‖ ≤ max 1 l := by
+  rcases hl.eq_or_lt with rfl | hl
+  · by_cases hz0 : z = 0 <;> simp [hz0]
+  rw [norm_cpow_eq_rpow_re_of_pos hl]
+  simpa using TauCeti.rpow_mul_rpow_le_max zero_le_one hl.le hz
+
+/-- For a real base `l ≥ 0` and `0 ≤ re z ≤ 1`, `‖l ^ (-z)‖ ≤ max 1 l⁻¹`. -/
+theorem norm_ofReal_cpow_neg_le_max_one {l : ℝ} (hl : 0 ≤ l) {z : ℂ}
+    (hz : z.re ∈ Set.Icc 0 1) : ‖(l : ℂ) ^ (-z)‖ ≤ max 1 l⁻¹ := by
+  rw [cpow_neg, ← inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hl]; exact Real.pi_pos.ne),
+    ← ofReal_inv]
+  exact norm_ofReal_cpow_le_max_one (inv_nonneg.2 hl) hz
+
 /-- A real power of a positive real number grows at most exponentially in the exponent. -/
 theorem norm_ofReal_cpow_le_exp {a : ℝ} (ha : 0 < a) (w : ℂ) :
     ‖(a : ℂ) ^ w‖ ≤ Real.exp (|Real.log a| * ‖w‖) := by
@@ -1251,6 +1268,18 @@ theorem neg_cpow_half_eq_or_eq_neg (w : ℂ) :
     (-w) ^ (1 / 2 : ℂ) = I * w ^ (1 / 2 : ℂ) ∨
       (-w) ^ (1 / 2 : ℂ) = -(I * w ^ (1 / 2 : ℂ)) :=
   sq_eq_sq_iff_eq_or_eq_neg.mp <| by rw [mul_pow, I_sq]; simp [one_div]
+
+/-- On the unit circle, `w ^ ((-k - 2) / 2)` is `w⁻¹` times the conjugate of `w ^ (k / 2)`. -/
+theorem cpow_neg_sub_two_div_two_eq_inv_mul_conj_cpow {w : ℂ} (hw : ‖w‖ = 1) (k : ℤ) :
+    w ^ (((-k - 2 : ℤ) : ℂ) / 2) = w⁻¹ * conj (w ^ ((k : ℂ) / 2)) := by
+  have hw₀ := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
+  have hn : ‖w ^ ((k : ℂ) / 2)‖ = 1 := by
+    rw [norm_cpow_of_ne_zero hw₀, hw]
+    simp
+  have hexp : ((-k - 2 : ℤ) : ℂ) / 2 = -1 + -((k : ℂ) / 2) := by
+    push_cast
+    ring
+  rw [hexp, cpow_add _ _ hw₀, cpow_neg_one, cpow_neg, inv_eq_conj hn]
 
 /-- Reversing a finite sum of powers: for `z ≠ 0`,
 `z^{a−n} ∑_{k<n} f(n − 1 − k) z^k = z^{a−1} ∑_{k<n} f(k) / z^k`. -/

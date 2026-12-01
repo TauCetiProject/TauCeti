@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import TauCeti.Analysis.InnerProductSpace.L2.Product
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
 # `L²` of a product measure is the completed Hilbert tensor product
@@ -140,24 +141,13 @@ theorem denseRange_tensorProdMul [SigmaFinite μ] [SigmaFinite ν] :
 
 variable [SigmaFinite μ] [SigmaFinite ν]
 
-/-- The extension of `tensorProdMulₗᵢ` to the completion is onto: its range is complete, hence
-closed, and contains the dense range of `tensorProdMul`. -/
-private theorem surjective_fromCompletion_tensorProdMulₗᵢ :
-    Function.Surjective (tensorProdMulₗᵢ.fromCompletion :
-      Completion (Lp 𝕜 2 μ ⊗[𝕜] Lp 𝕜 2 ν) →ₗᵢ[𝕜] Lp 𝕜 2 (μ.prod ν)) := by
-  set f := (tensorProdMulₗᵢ : Lp 𝕜 2 μ ⊗[𝕜] Lp 𝕜 2 ν →ₗᵢ[𝕜] Lp 𝕜 2 (μ.prod ν)).fromCompletion
-  have hclosed : IsClosed (Set.range f) := f.isometry.isUniformInducing.isComplete_range.isClosed
-  intro h
-  refine closure_minimal ?_ hclosed (denseRange_tensorProdMul h)
-  rintro _ ⟨x, rfl⟩
-  exact ⟨x, tensorProdMulₗᵢ.fromCompletion_apply_coe x⟩
-
 /-- **`L²` of a product measure is the completed Hilbert tensor product.** For σ-finite `μ` and
 `ν`, the unitary from the completion of `L²(μ) ⊗[𝕜] L²(ν)` onto `L²(μ ⊗ ν)` sending `f ⊗ g` to the
 pointwise product `(x, y) ↦ f x * g y`. -/
 noncomputable def completedTensorProdEquiv :
     Completion (Lp 𝕜 2 μ ⊗[𝕜] Lp 𝕜 2 ν) ≃ₗᵢ[𝕜] Lp 𝕜 2 (μ.prod ν) :=
-  LinearIsometryEquiv.ofSurjective _ surjective_fromCompletion_tensorProdMulₗᵢ
+  LinearIsometryEquiv.ofSurjective _ <| tensorProdMulₗᵢ.fromCompletion_surjective_of_denseRange
+    denseRange_tensorProdMul
 
 /-- On the algebraic tensor product, `completedTensorProdEquiv` is `tensorProdMul`. -/
 @[simp]

@@ -61,7 +61,7 @@ to reach a point of the boundary from inside the domain.
 
 A set `Ω` has *`C¹` graph boundary* (`Set.HasC1GraphBoundary`) if it has such a patch, on a ball
 and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. These
-are the domains of the global `W^{1,p}` estimate in
+are the domains of global `W^{1,p}` regularity in
 `TauCeti/Analysis/PDE/Regularity/Boundary/GraphGradientLp.lean`.
 -/
 
