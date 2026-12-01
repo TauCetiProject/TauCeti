@@ -219,17 +219,12 @@ theorem exists_forall_norm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse
     hβv hβw hβ₂ hβvb hβwb hβ₂b f u₀ hu₀
   obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
   have hd : DifferentiableAt ℝ a p₀ := ha.differentiableAt (by simp)
-  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
   set Q := orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p₀))
   have hf := eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hu₀
-  -- `exp(c ρ) Q f` has coordinates `u₁` in `H^(k+1)`, since `Q f` solves `L_x Y = f` weakly.
-  obtain ⟨hQm, hQn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
-    (hqc x D hx hsol hframe hD hD₀ (a p₀) hax f) hf
-  obtain ⟨u₁, hu₁, hu₁n⟩ := hK₁b x hx hxb f _
-    ((Lp.memLp f).mono_measure (Measure.restrict_coe_opens_top _).ge)
-    ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge) (fun η hη hηc ↦ by
-      rw [integral_inner_sobolevFieldValues_gaugeFixedAdjoint hx.continuous hax (Q f) hη hηc,
-        hQ.rightInverse f]) hQm u₀ hu₀
+  -- `exp(c ρ) Q f` has coordinates `u₁` in `H^(k+1)`.
+  obtain ⟨u₁, hu₁, hu₁n⟩ :=
+    exists_norm_exp_mul_smul_orthogonalRightInverse_le_of_eLpNorm_le hx hsol hframe hK₁
+      (hK₁b x hx hxb) hax (hqc x D hx hsol hframe hD hD₀ (a p₀) hax f) hu₀
   -- `exp(c ρ) Q'_w f` and `exp(c ρ) Q'_v f` have coordinates `u₂`, `u₃` in `H^(k+1)`.
   obtain ⟨u₂, hu₂, hu₂n⟩ :=
     hKSb x D hx hbound hxb hsol hframe hD hD₀ hax hd w βw Mw hbw hβw hβwb f u₀ hu₀
@@ -247,9 +242,8 @@ theorem exists_forall_norm_exp_mul_smul_fderiv_fun_fderiv_orthogonalRightInverse
         (contDiff_sobolevGaugeFixedOperator.contDiffAt.comp p₀ ha)]
       simp only [fderiv_fun_fderiv_sobolevGaugeFixedOperator_comp_apply ha,
         fderiv_sobolevGaugeFixedOperator_comp_apply hd, Q])
-    _ _ 4 _ (by positivity) hKS (by norm_num) (norm_nonneg u₀)
-    ((hu₁n.trans (mul_le_mul_of_nonneg_left (add_le_add le_rfl hQn) hK₁)).trans_eq (by ring))
-    hu₂n hu₃n K₂ _ (hK₂ x D hx hbound hsol hframe hD hD₀ hax ha v w f) hf
+    _ _ 4 _ (by positivity) hKS (by norm_num) (norm_nonneg u₀) hu₁n hu₂n hu₃n K₂ _
+    (hK₂ x D hx hbound hsol hframe hD hD₀ hax ha v w f) hf
 
 /-- **The weighted Sobolev estimate for the second parameter derivative of the orthogonal kernel
 projections, uniformly over a window of divisors.** For every degree `m`, radius `R₀`, bound `B`,
