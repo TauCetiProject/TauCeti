@@ -456,6 +456,28 @@ def isoMk (e : ∀ x, E.Fiber x ≃ₗ[𝕜] F.Fiber x)
 @[simp] theorem fiberMap_isoMk_inv (e : ∀ x, E.Fiber x ≃ₗ[𝕜] F.Fiber x) (h h') (x : X) :
     (isoMk e h h').inv.fiberMap x = (e x).symm.toLinearMap := (rfl)
 
+/-- Construct an isomorphism in `FiniteRankBundle.{w} 𝕜 X` from fibrewise linear equivalences and a
+total-space homeomorphism realizing the forward map; continuity of the inverse map is deduced from
+the homeomorphism inverse. -/
+def isoOfHomeomorph (e : ∀ x, E.Fiber x ≃ₗ[𝕜] F.Fiber x)
+    (h : TotalSpace Unit E.Fiber ≃ₜ TotalSpace Unit F.Fiber)
+    (hfwd : ∀ p : TotalSpace Unit E.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) : E ≅ F :=
+  isoMk e
+    (h.continuous.congr hfwd)
+    (h.symm.continuous.congr fun q ↦ h.injective <| by
+      rw [h.apply_symm_apply, hfwd]
+      exact congrArg (TotalSpace.mk q.proj) ((e q.proj).apply_symm_apply q.snd).symm)
+
+@[simp] theorem fiberMap_isoOfHomeomorph_hom (e : ∀ x, E.Fiber x ≃ₗ[𝕜] F.Fiber x)
+    (h : TotalSpace Unit E.Fiber ≃ₜ TotalSpace Unit F.Fiber)
+    (hfwd : ∀ p : TotalSpace Unit E.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) (x : X) :
+    (isoOfHomeomorph e h hfwd).hom.fiberMap x = (e x).toLinearMap := (rfl)
+
+@[simp] theorem fiberMap_isoOfHomeomorph_inv (e : ∀ x, E.Fiber x ≃ₗ[𝕜] F.Fiber x)
+    (h : TotalSpace Unit E.Fiber ≃ₜ TotalSpace Unit F.Fiber)
+    (hfwd : ∀ p : TotalSpace Unit E.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) (x : X) :
+    (isoOfHomeomorph e h hfwd).inv.fiberMap x = (e x).symm.toLinearMap := (rfl)
+
 /-! ### Constant-rank genuine vector bundles and zero object -/
 
 section OfBundle
@@ -685,23 +707,14 @@ private noncomputable def gluedOfBundlesHomeomorph :
 
 @[simp] private theorem gluedOfBundlesHomeomorph_apply (n : ℕ)
     (p : TotalSpace (Fin n → 𝕜) ((ofBundles 𝕜 r V E e).StratumFiber n)) :
-    gluedOfBundlesHomeomorph 𝕜 r V E e ⟨n, p⟩ = ⟨n, ⟨p.proj, e n p.proj p.snd⟩⟩ :=
-  let _ (k : ℕ) := totalSpaceInduced (Fin k → 𝕜) (E := E k) fun x ↦ e k x
-  (Homeomorph.sigmaCongrRight_apply
-    (fun k ↦ totalSpaceHomeomorphOfContinuousLinearEquiv (Fin k → 𝕜) (e k)
-      (isInducing_totalSpaceInduced (Fin k → 𝕜) (E := E k) fun x ↦ e k x)) ⟨n, p⟩).trans
-    (congrArg (Sigma.mk n) (totalSpaceHomeomorphOfContinuousLinearEquiv_apply _ _ _ _))
+    gluedOfBundlesHomeomorph 𝕜 r V E e ⟨n, p⟩ = ⟨n, ⟨p.proj, e n p.proj p.snd⟩⟩ := by
+  simp [gluedOfBundlesHomeomorph]
 
 @[simp] private theorem gluedOfBundlesHomeomorph_symm_apply (n : ℕ)
     (p : TotalSpace (Fin n → 𝕜) (E n)) :
     (gluedOfBundlesHomeomorph 𝕜 r V E e).symm ⟨n, p⟩ =
-      (⟨n, ⟨p.proj, (e n p.proj).symm p.snd⟩⟩ : (ofBundles 𝕜 r V E e).GluedTotalSpace) :=
-  let _ (k : ℕ) := totalSpaceInduced (Fin k → 𝕜) (E := E k) fun x ↦ e k x
-  let f (k : ℕ) := totalSpaceHomeomorphOfContinuousLinearEquiv (Fin k → 𝕜) (e k)
-    (isInducing_totalSpaceInduced (Fin k → 𝕜) (E := E k) fun x ↦ e k x)
-  (congrFun (congrArg DFunLike.coe (Homeomorph.sigmaCongrRight_symm f)) ⟨n, p⟩).trans
-    ((Homeomorph.sigmaCongrRight_apply (fun k ↦ (f k).symm) ⟨n, p⟩).trans
-      (congrArg (Sigma.mk n) (totalSpaceHomeomorphOfContinuousLinearEquiv_symm_apply _ _ _ _)))
+      (⟨n, ⟨p.proj, (e n p.proj).symm p.snd⟩⟩ : (ofBundles 𝕜 r V E e).GluedTotalSpace) := by
+  simp [gluedOfBundlesHomeomorph, Homeomorph.sigmaCongrRight_symm]
 
 /-- Homeomorphism over `X` between the global total space of `ofBundles 𝕜 r V E e` and the disjoint
 union of the stratum total spaces `TotalSpace (Fin n → 𝕜) (E n)`. -/
@@ -855,18 +868,10 @@ noncomputable def ofBundleIsoOfRankEq (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ
   let h := (ofBundleHomeomorph 𝕜 n
     ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n))).trans
     (E.totalSpaceHomeomorphOfRankEq n hn)
-  isoMk (fun x ↦ LinearEquiv.refl 𝕜 (E.Fiber x))
-    (h.continuous.congr fun p ↦
-      (Homeomorph.trans_apply _ _ p).trans <|
-        (congrArg (E.totalSpaceHomeomorphOfRankEq n hn)
-          (ofBundleHomeomorph_apply 𝕜 n _ p)).trans <|
-          totalSpaceHomeomorphOfRankEq_apply E n hn ⟨p.proj, p.snd⟩)
-    (h.symm.continuous.congr fun p ↦
-      (Homeomorph.symm_trans_apply _ _ p).trans <|
-        (congrArg (ofBundleHomeomorph 𝕜 n _).symm
-          (totalSpaceHomeomorphOfRankEq_symm_apply E n hn p)).trans <|
-          ofBundleHomeomorph_symm_apply 𝕜 n
-            ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n)) ⟨p.proj, p.snd⟩)
+  isoOfHomeomorph (fun x ↦ LinearEquiv.refl 𝕜 (E.Fiber x)) h fun p ↦ by
+    simp [h]
+    -- Align `(ofBundle 𝕜 n _).Fiber` with `E.Fiber`.
+    rfl
 
 @[simp] theorem fiberMap_ofBundleIsoOfRankEq_hom (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
     (hn : E.rank = LocallyConstant.const X n) (x : X) :
