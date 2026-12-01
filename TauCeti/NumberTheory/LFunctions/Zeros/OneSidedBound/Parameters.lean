@@ -186,6 +186,9 @@ theorem le_q₀ : 18480 ≤ P.q₀ := Nat.le_of_dvd P.q₀_pos P.dvd_q₀
 /-- `2 ∣ q₀`. -/
 theorem two_dvd_q₀ : 2 ∣ P.q₀ := (by norm_num : 2 ∣ 18480).trans P.dvd_q₀
 
+/-- `4` divides the base modulus `q₀`. -/
+theorem four_dvd_q₀ : 4 ∣ P.q₀ := (by decide : 4 ∣ 18480).trans P.dvd_q₀
+
 /-- `3 ∣ q₀`. -/
 theorem three_dvd_q₀ : 3 ∣ P.q₀ := (by norm_num : 3 ∣ 18480).trans P.dvd_q₀
 
