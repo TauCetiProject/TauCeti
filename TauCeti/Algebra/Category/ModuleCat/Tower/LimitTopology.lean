@@ -43,6 +43,7 @@ theorem limWithTopology_def : F.limWithTopology = F.lim :=
   (rfl)
 
 /-- Membership in the product-subspace limit is compatibility with each transition. -/
+@[simp]
 theorem mem_limWithTopology {x : F.Product} :
     x ∈ F.limWithTopology ↔ ∀ n, F.transition n (x (n + 1)) = x n := by
   rw [limWithTopology_def, mem_lim]
