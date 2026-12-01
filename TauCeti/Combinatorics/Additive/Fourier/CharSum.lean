@@ -64,6 +64,7 @@ theorem charSum_singleton {G : Type*} [AddMonoid G] (a : G) (ψ : AddChar G ℂ)
   rw [charSum_def, sum_singleton]
 
 /-- Inserting a fresh element adds its character value to `charSum`. -/
+@[simp]
 theorem charSum_insert {G : Type*} [AddMonoid G] [DecidableEq G] {a : G} {A : Finset G}
     (ha : a ∉ A) (ψ : AddChar G ℂ) :
     charSum (insert a A) ψ = ψ a + charSum A ψ := by
