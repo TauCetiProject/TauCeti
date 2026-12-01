@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.MinCriticalCount
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Hessian
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.CrossProduct
 
 /-!
 # The Hamiltonian flows of the heights of the two-sphere
@@ -70,6 +71,13 @@ diffeomorphisms and the critical points of functions on `S²`, whose least numbe
 * `TauCeti.criticalPoints_ssubset_fixedPoints_flowOf_hamiltonianVectorField_mul_sphereHeight`: for
   a full turn, the critical points of `a h_v` are a proper subset of the fixed points.
 
+## Implementation notes
+
+The proof that the rotation is an integral curve of the Hamiltonian vector field
+(`isMIntegralCurve_rotationCurve`) follows the integral-curve argument of
+`TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff` in
+`TauCeti/Geometry/Contact/Sphere.lean`.
+
 ## References
 
 * O. Rodrigues, *Des lois géométriques qui régissent les déplacements d'un système solide dans
@@ -112,15 +120,10 @@ private def rodrigues (u x : Fin 3 → ℝ) (θ : ℝ) : Fin 3 → ℝ :=
 private theorem rodrigues_zero (u x : Fin 3 → ℝ) : rodrigues u x 0 = x := by
   simp [rodrigues]
 
-/-- Crossing three times with a unit vector `u` is crossing once with `-u`. -/
-private theorem cross_cross_cross (hu : u ⬝ᵥ u = 1) (x : Fin 3 → ℝ) :
-    u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -(u ⨯₃ x) := by
-  rw [cross_cross_eq_smul_sub_smul', dot_self_cross, hu, zero_smul, one_smul, zero_sub]
-
 /-- Crossing the rotated vector with the axis. -/
 private theorem cross_rodrigues (hu : u ⬝ᵥ u = 1) (x : Fin 3 → ℝ) (θ : ℝ) :
     u ⨯₃ rodrigues u x θ = cos θ • (u ⨯₃ x) + sin θ • (u ⨯₃ (u ⨯₃ x)) := by
-  simp only [rodrigues, map_add, map_smul, cross_cross_cross hu]
+  simp only [rodrigues, map_add, map_smul, cross_cross_cross_left_eq_neg_smul, hu, one_smul]
   module
 
 /-- The rotation about `u` at angular speed `a` solves `x' = (a u) × x`. -/
@@ -132,7 +135,7 @@ private theorem hasDerivAt_rodrigues (hu : u ⬝ᵥ u = 1) (x : Fin 3 → ℝ) (
     ((hθ.cos.const_sub 1).smul_const (u ⨯₃ (u ⨯₃ x)))
   convert h using 1
   · funext s
-    rfl
+    simp only [rodrigues, Pi.add_apply]
   · rw [map_smul, LinearMap.smul_apply, cross_rodrigues hu]
     module
 
@@ -182,33 +185,11 @@ private theorem rodrigues_eq_self_iff (hu : u ⬝ᵥ u = 1) (x : Fin 3 → ℝ) 
       simp [hs, h]
     · simp [h]
 
-/-- A unit vector is crossed to zero by the unit vector `u` exactly when it is `±u`. -/
-private theorem cross_eq_zero_iff (hu : u ⬝ᵥ u = 1) (hx : x ⬝ᵥ x = 1) :
-    u ⨯₃ x = 0 ↔ x = u ∨ x = -u := by
-  constructor
-  · intro h
-    -- `0 = u × (u × x) = (u ⬝ x) u - x`, so `x = (u ⬝ x) u` with `(u ⬝ x)² = 1`.
-    have hx' : x = (u ⬝ᵥ x) • u := by
-      have h' := cross_cross_eq_smul_sub_smul' u u x
-      rw [h, map_zero, hu, one_smul] at h'
-      exact (sub_eq_zero.1 h'.symm).symm
-    have hsq : (u ⬝ᵥ x) ^ 2 = 1 := by
-      rw [← hx, hx', smul_dotProduct, dotProduct_smul, hu, smul_eq_mul, smul_eq_mul]; ring
-    rcases mul_self_eq_one_iff.1 (show u ⬝ᵥ x * u ⬝ᵥ x = 1 by rwa [← sq]) with h1 | h1 <;>
-      rw [hx', h1]
-    · exact Or.inl (one_smul _ _)
-    · exact Or.inr (neg_one_smul _ _)
-  · rintro (rfl | rfl) <;> simp [cross_self]
-
 end Rodrigues
 
 /-! ### The flow on the sphere -/
 
 section Sphere
-
-/-- The dot product of a point of `S²` with itself is `1`. -/
-private theorem dotProduct_ofLp_self_eq_one (x : S²) : ofLp (x : ℝ³) ⬝ᵥ ofLp (x : ℝ³) = 1 := by
-  rw [EuclideanSpace.dotProduct_ofLp_self, norm_eq_of_mem_sphere x, one_pow]
 
 /-- The rescaled height `a h_v` is the dot product with `a v`. -/
 private theorem mul_sphereHeight_eq (a : ℝ) (v : S²) :
@@ -235,9 +216,16 @@ private theorem ofLp_rotationCurve (a : ℝ) (v x : S²) (t : ℝ) :
 
 private theorem rotationCurve_mem_sphere (a : ℝ) (v x : S²) (t : ℝ) :
     rotationCurve a v x t ∈ S² := by
+  have hv := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere v.property
   rw [← toLp_ofLp 2 (rotationCurve a v x t), EuclideanSpace.toLp_mem_sphere_zero_one_iff,
-    ofLp_rotationCurve, rodrigues_dotProduct_self (dotProduct_ofLp_self_eq_one v),
-    dotProduct_ofLp_self_eq_one x]
+    ofLp_rotationCurve, rodrigues_dotProduct_self hv]
+  exact EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property
+
+/-- The rotation curve starts at `x`. -/
+private theorem codRestrict_rotationCurve_zero (a : ℝ) (v x : S²) :
+    codRestrict (rotationCurve a v x) S² (rotationCurve_mem_sphere a v x) 0 = x :=
+  Subtype.ext <| ofLp_injective 2 <| by
+    rw [val_codRestrict_apply, ofLp_rotationCurve, mul_zero, rodrigues_zero]
 
 /-- The rotation of `x` about `v` at angular speed `a` is an integral curve of the Hamiltonian
 vector field of `a h_v`. -/
@@ -256,7 +244,8 @@ private theorem isMIntegralCurve_rotationCurve (a : ℝ) (v x : S²) :
   have hderiv : HasDerivAt (rotationCurve a v x)
       (toLp 2 ((a • ofLp (v : ℝ³)) ⨯₃ ofLp (rotationCurve a v x t))) t := by
     have h := (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 ↦ ℝ).symm.hasFDerivAt.comp_hasDerivAt
-      t (hasDerivAt_rodrigues (dotProduct_ofLp_self_eq_one v) (ofLp (x : ℝ³)) a t)
+      t (hasDerivAt_rodrigues (EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere v.property)
+        (ofLp (x : ℝ³)) a t)
     convert h using 1
     · funext s
       simp [← ofLp_rotationCurve]
@@ -280,8 +269,8 @@ private theorem isMIntegralCurve_rotationCurve (a : ℝ) (v x : S²) :
   rw [mvfderiv_apply_eq_mfderiv_apply]
   refine hv.trans ?_
   rw [mul_sphereHeight_eq, mvfderiv_hamiltonianVectorField_sphereAreaForm]
-  -- The two sides agree up to `γ t = rotationCurve a v x t` and the `TangentSpace` synonym of
-  -- `ℝ³`, which only `rfl` sees through.
+  simp only [γ, val_codRestrict_apply]
+  -- The two sides now differ only by the `TangentSpace` synonym of `ℝ³`.
   rfl
 
 /-- **The Hamiltonian flow of a height of `S²` is a rotation.** For the area form of `S²`, the
@@ -292,9 +281,7 @@ theorem coe_flowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v x : S²)
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) t x : S²) : ℝ³) =
       x + sin (a * t) • toLp 2 (ofLp (v : ℝ³) ⨯₃ ofLp (x : ℝ³)) +
         (1 - cos (a * t)) • toLp 2 (ofLp (v : ℝ³) ⨯₃ (ofLp (v : ℝ³) ⨯₃ ofLp (x : ℝ³))) := by
-  have h0 : codRestrict (rotationCurve a v x) S² (rotationCurve_mem_sphere a v x) 0 = x :=
-    Subtype.ext (by simp [rotationCurve])
-  conv_lhs => rw [← h0]
+  conv_lhs => rw [← codRestrict_rotationCurve_zero a v x]
   rw [flowOf_eq_of_isMIntegralCurve (I := 𝓡 2)
     (contMDiff_hamiltonianVectorField_mul_sphereHeight a v)
     (isMIntegralCurve_rotationCurve a v x) t,
@@ -308,13 +295,11 @@ theorem timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v
         (fun _ ↦ sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) s t =
       flowOf (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) (t - s) := by
   funext x
-  have h0 : codRestrict (rotationCurve a v x) S² (rotationCurve_mem_sphere a v x) 0 = x :=
-    Subtype.ext (by simp [rotationCurve])
   -- The rotation through `x` is defined for all time, so the flow is defined at `(t - s, x)`.
   have hmem : (t - s, x) ∈ flowDomain
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) :=
     mem_flowDomain.2 ((isMIntegralCurve_rotationCurve a v x).maximalIntegralCurveInterval_eq_univ
-      h0 ▸ mem_univ _)
+      (codRestrict_rotationCurve_zero a v x) ▸ mem_univ _)
   exact (timeDependentFlowOf_const_eq_flowOf_of_mem
     (contMDiff_hamiltonianVectorField_mul_sphereHeight a v) hmem).2
 
@@ -325,15 +310,20 @@ theorem flowOf_hamiltonianVectorField_mul_sphereHeight_eq_self_iff {a t : ℝ} {
     flowOf (I := 𝓡 2) (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y)
       t x = x ↔
       cos (a * t) = 1 ∨ x = v ∨ x = -v := by
-  have hx : (x = v ∨ x = -v) ↔
-      ofLp (x : ℝ³) = ofLp (v : ℝ³) ∨ ofLp (x : ℝ³) = -ofLp (v : ℝ³) := by
-    simp only [Subtype.ext_iff, coe_neg_sphere]
-    exact or_congr (WithLp.ofLp_injective 2).eq_iff.symm
-      (by rw [← ofLp_neg]; exact (WithLp.ofLp_injective 2).eq_iff.symm)
-  rw [hx, ← cross_eq_zero_iff (dotProduct_ofLp_self_eq_one v) (dotProduct_ofLp_self_eq_one x),
-    ← rodrigues_eq_self_iff (dotProduct_ofLp_self_eq_one v), Subtype.ext_iff,
-    coe_flowOf_hamiltonianVectorField_mul_sphereHeight, ← ofLp_rotationCurve,
-    ← (WithLp.ofLp_injective 2).eq_iff, rotationCurve]
+  have hv := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere v.property
+  have hx := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property
+  -- Read in coordinates, the time-`t` map is Rodrigues' rotation of angle `a t`.
+  have hflow : ofLp ((flowOf (I := 𝓡 2) (sphereAreaForm.hamiltonianVectorField
+      fun y : S² ↦ a * sphereHeight v y) t x : S²) : ℝ³) =
+      rodrigues (ofLp (v : ℝ³)) (ofLp (x : ℝ³)) (a * t) := by
+    rw [coe_flowOf_hamiltonianVectorField_mul_sphereHeight]
+    simp [rodrigues]
+  have hpole : (ofLp (x : ℝ³) = ofLp (v : ℝ³) ∨ ofLp (x : ℝ³) = -ofLp (v : ℝ³)) ↔
+      (x = v ∨ x = -v) := by
+    rw [Subtype.ext_iff, Subtype.ext_iff, coe_neg_sphere, ← ofLp_neg, (ofLp_injective 2).eq_iff,
+      (ofLp_injective 2).eq_iff]
+  rw [Subtype.ext_iff, ← (ofLp_injective 2).eq_iff, hflow, rodrigues_eq_self_iff hv,
+    cross_eq_zero_iff_eq_or_eq_neg (hv.trans hx.symm), hpole]
 
 /-- A rotation of `S²` of angle `a t` with `cos (a t) ≠ 1` fixes exactly the poles `±v`. -/
 theorem fixedPoints_flowOf_hamiltonianVectorField_mul_sphereHeight {a t : ℝ} (v : S²)
