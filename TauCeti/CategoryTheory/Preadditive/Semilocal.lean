@@ -21,8 +21,10 @@ Writing `J(C)` for the radical of `C`, the quotient `C ⧸ J(C)` has zero radica
 endomorphism rings are the rings `End X ⧸ Ring.jacobson (End X)`. Thus `C` is semilocal exactly
 when the endomorphism rings of `C ⧸ J(C)` are semisimple, and in that case `C ⧸ J(C)` is von
 Neumann regular: a category with zero radical whose endomorphism rings are semisimple is von
-Neumann regular. This is the input from ring theory for Simson's description of semilocal
-categories as those whose radical quotient is a semisimple category.
+Neumann regular (`TauCeti.IsVonNeumannRegularCategory.of_jacobsonRadicalIdeal_eq_bot`, from
+`TauCeti.CategoryTheory.Preadditive.VonNeumannRegular`). This is the input from ring theory for
+Simson's description of semilocal categories as those whose radical quotient is a semisimple
+category.
 
 ## Main definitions
 
@@ -30,8 +32,6 @@ categories as those whose radical quotient is a semisimple category.
 
 ## Main results
 
-* `TauCeti.IsVonNeumannRegularCategory.of_jacobsonRadicalIdeal_eq_bot`: a preadditive category
-  with zero radical and semisimple endomorphism rings is von Neumann regular.
 * `TauCeti.isSemilocalCategory_iff_forall_isSemisimpleRing_end_quotient`: `C` is semilocal iff
   the endomorphism rings of `C ⧸ J(C)` are semisimple.
 * `TauCeti.IsSemilocalCategory.isVonNeumannRegularCategory_quotient`: the radical quotient of a
