@@ -23,9 +23,10 @@ identifies `U × H` homeomorphically with `U.semidirectGraph ι hU` via `(u, h) 
 Pushing a product measure `μU.prod μH` forward along this homeomorphism gives a right-invariant
 measure when `μU` and `μH` are right-invariant and conjugation by `ι h⁻¹` preserves `μU`
 (`TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph`), a left-invariant measure when `μU`
-and `μH` are left-invariant and the skewed left action is measurable
+and `μH` are left-invariant, `μU` is s-finite, and the skewed left action is measurable
 (`TauCeti.isMulLeftInvariant_map_semidirectGraphHomeomorph`), and a Haar measure when `μU` and `μH`
-are Haar measures (`TauCeti.isHaarMeasure_map_semidirectGraphHomeomorph`).
+are s-finite Haar measures (`TauCeti.isHaarMeasure_map_semidirectGraphHomeomorph`; s-finiteness of
+`μH` is required because `μU.prod μH` is zero by definition when `μH` is not s-finite).
 
 ## Main definitions and results
 
@@ -145,7 +146,7 @@ right-invariant measure when `μU` and `μH` are right-invariant and conjugation
 `μU` for every `h : H`. -/
 theorem isMulRightInvariant_map_semidirectGraphHomeomorph [OpensMeasurableSpace (U × H)]
     [MeasurableMul U] [MeasurableMul H] [MeasurableMul (U.semidirectGraph ι hU)]
-    (μU : Measure U) (μH : Measure H) [SFinite μU]
+    (μU : Measure U) (μH : Measure H)
     [μU.IsMulRightInvariant] [μH.IsMulRightInvariant]
     (hconj : ∀ h : H,
       MeasurePreserving
@@ -160,10 +161,15 @@ theorem isMulRightInvariant_map_semidirectGraphHomeomorph [OpensMeasurableSpace 
   refine ⟨e.surjective.forall.2 fun ⟨u', h'⟩ ↦ ?_⟩
   let conj (u : U) : U := ⟨ι h'⁻¹ * u * (ι h'⁻¹)⁻¹,
     (Subgroup.mem_normalizer_iff.1 (hU h'⁻¹) u).1 u.property⟩
+  have h_left : MeasurePreserving (conj · * u') μU μU := (hconj h').mul_right _ u'
+  have h_right : MeasurePreserving (· * h') μH μH := measurePreserving_mul_right μH h'
+  have h_prod : MeasurePreserving (Prod.map (conj · * u') (· * h')) (μU.prod μH) (μU.prod μH) :=
+    ⟨h_left.measurable.prodMap h_right.measurable, by
+      rw [← Measure.map_prod_map _ _ h_left.measurable h_right.measurable, h_left.map_eq,
+        h_right.map_eq]⟩
   have h_semiconj : Function.Semiconj e (Prod.map (conj · * u') (· * h')) (· * e (u', h')) :=
     fun q ↦ Subtype.ext (by simp [e, conj, mul_assoc])
-  exact ((e.measurable.measurePreserving _).of_semiconj
-    (((hconj h').mul_right _ u').prod (measurePreserving_mul_right μH h')) h_semiconj
+  exact ((e.measurable.measurePreserving _).of_semiconj h_prod h_semiconj
     (measurable_mul_const _)).map_eq
 
 /-- Pushing forward `μU.prod μH` along `U.semidirectGraphHomeomorph ι hU hι` gives a
@@ -197,21 +203,45 @@ theorem isMulLeftInvariant_map_semidirectGraphHomeomorph [OpensMeasurableSpace (
     (Measure.measurePreserving_swap.comp (h_skew.comp Measure.measurePreserving_swap)) h_semiconj
     (measurable_const_mul _)).map_eq
 
-/-- Pushing forward a product of Haar measures along `U.semidirectGraphHomeomorph ι hU hι` gives a
-Haar measure on `U.semidirectGraph ι hU` whenever the skewed left action is measurable. -/
+/-- Pushing forward a product of s-finite Haar measures along
+`U.semidirectGraphHomeomorph ι hU hι` gives a Haar measure on `U.semidirectGraph ι hU`.
+S-finiteness of `μH` is required because `μU.prod μH` is zero by definition when `μH` is not
+s-finite. -/
 theorem isHaarMeasure_map_semidirectGraphHomeomorph [BorelSpace (U × H)]
-    [MeasurableMul H] [MeasurableMul (U.semidirectGraph ι hU)]
+    [MeasurableMul (U.semidirectGraph ι hU)]
     (μU : Measure U) (μH : Measure H) [SFinite μU] [SFinite μH]
-    [μU.IsHaarMeasure] [μH.IsHaarMeasure]
-    (hmeas : ∀ u' : U,
-      Measurable fun q : H × U ↦
-        (⟨ι q.1⁻¹ * u' * (ι q.1⁻¹)⁻¹,
-          (Subgroup.mem_normalizer_iff.1 (hU q.1⁻¹) u').1 u'.property⟩ : U) * q.2) :
-    ((μU.prod μH).map (U.semidirectGraphHomeomorph ι hU hι)).IsHaarMeasure :=
+    [μU.IsHaarMeasure] [μH.IsHaarMeasure] :
+    ((μU.prod μH).map (U.semidirectGraphHomeomorph ι hU hι)).IsHaarMeasure := by
   let e := U.semidirectGraphHomeomorph ι hU hι
+  have : MeasurableMul H :=
+    { measurable_const_mul := fun h' ↦ by
+        have h_eq : (fun h : H ↦ h' * h) =
+            fun h ↦ (e.symm (e (1, h') * e (1, h))).2 := by
+          ext h; simp [e]
+        rw [h_eq]
+        exact measurable_snd.comp (e.symm.measurable.comp ((measurable_const_mul (e (1, h'))).comp
+          (e.measurable.comp (measurable_const.prodMk measurable_id))))
+      measurable_mul_const := fun h' ↦ by
+        have h_eq : (fun h : H ↦ h * h') =
+            fun h ↦ (e.symm (e (1, h) * e (1, h'))).2 := by
+          ext h; simp [e]
+        rw [h_eq]
+        exact measurable_snd.comp (e.symm.measurable.comp ((measurable_mul_const (e (1, h'))).comp
+          (e.measurable.comp (measurable_const.prodMk measurable_id)))) }
+  have hmeas (u' : U) : Measurable fun q : H × U ↦
+      (⟨ι q.1⁻¹ * u' * (ι q.1⁻¹)⁻¹,
+        (Subgroup.mem_normalizer_iff.1 (hU q.1⁻¹) u').1 u'.property⟩ : U) * q.2 := by
+    have h_eq : (fun q : H × U ↦
+        (⟨ι q.1⁻¹ * u' * (ι q.1⁻¹)⁻¹,
+          (Subgroup.mem_normalizer_iff.1 (hU q.1⁻¹) u').1 u'.property⟩ : U) * q.2) =
+        fun q ↦ (e.symm (e (u', 1) * e (q.2, q.1))).1 := by
+      ext q; simp [e, mul_assoc]
+    rw [h_eq]
+    exact measurable_fst.comp (e.symm.measurable.comp ((measurable_const_mul (e (u', 1))).comp
+      (e.measurable.comp measurable_swap)))
   have := e.continuous.isOpenPosMeasure_map (μ := μU.prod μH) e.surjective
   have := Measure.IsFiniteMeasureOnCompacts.map (μU.prod μH) e
   have := isMulLeftInvariant_map_semidirectGraphHomeomorph hU hι μU μH hmeas
-  {}
+  exact {}
 
 end TauCeti
