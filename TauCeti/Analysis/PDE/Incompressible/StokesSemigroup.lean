@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
-public import TauCeti.Analysis.PDE.Incompressible.LerayProjection
+public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
