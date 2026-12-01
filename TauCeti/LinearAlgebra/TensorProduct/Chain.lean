@@ -5,212 +5,330 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fintype.Pi
+public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.LinearAlgebra.LinearMap.Comp
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.Data.Fintype.BigOperators
 
 /-!
-# Iterated tensor products of module chains
+# Linear lifts and pair regrouping on finite tensor chains
 
-Given a family of `R`-modules `S : ℕ → Type u` over a commutative semiring `R`, this file defines
-the iterated tensor product `TauCeti.TensorChain R S j = S (j - 1) ⊗[R] (⋯ ⊗[R] (S 0 ⊗[R] R))`
-(isomorphic to `R` for `j = 0`), with step equivalences `TauCeti.TensorChain.zeroEquiv` and
-`TauCeti.TensorChain.succEquiv` and extensionality on pure tensors (`TauCeti.TensorChain.ext`).
+Given a family of `R`-modules `S : ℕ → Type*` over a commutative semiring `R`, the `j`-fold tensor
+chain is Mathlib's `⨂[R] i : Fin j, S i` (`PiTensorProduct R fun i : Fin j ↦ S i`), with pure
+tensors `PiTensorProduct.tprod R`, extensionality `PiTensorProduct.ext`, functoriality
+`PiTensorProduct.map`, and multilinearity `MultilinearMap.map_sum` / `MultilinearMap.map_smul_univ`.
 
-A chain of bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` induces a linear map
-`TauCeti.TensorChain.liftₗ b j : M 0 →ₗ[R] TensorChain R S j →ₗ[R] M j` (unbundled as
-`TauCeti.TensorChain.lift b x j`), extending the composite of the steps `b i (f i)` from pure
-tensors (`TauCeti.TensorChain.lift_tprod`) to arbitrary tensors. Double steps
+A chain of bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` gives a multilinear map
+`TauCeti.TensorChain.compUpToMultilinear b j : (∀ i : Fin j, S i) →ₘₗ[R] M 0 →ₗ[R] M j`, which
+descends via `PiTensorProduct.lift` to
+`TauCeti.TensorChain.liftₗ b j : M 0 →ₗ[R] (⨂[R] i : Fin j, S i) →ₗ[R] M j` (unbundled as
+`TauCeti.TensorChain.lift b x j`). Double steps
 `S (2 * i) ⊗[R] S (2 * i + 1) →ₗ[R] M (2 * i) →ₗ[R] M (2 * (i + 1))`
-(`TauCeti.TensorChain.liftInPairs`) regroup into `TauCeti.TensorChain.ofPairs`.
+(`TauCeti.TensorChain.liftInPairs`) regroup into `TauCeti.TensorChain.ofPairs` using the
+one-step insertion map `TauCeti.TensorChain.cons`.
 
 ## Main definitions and results
 
-* `TauCeti.TensorChain`: the iterated tensor product `S (j - 1) ⊗[R] ⋯ ⊗[R] S 0 ⊗[R] R`, with
-  `zeroEquiv`, `succEquiv`, `cons`, `ext_succ`, and `ext`.
-* `TauCeti.TensorChain.tprod`: the pure tensor `f (j - 1) ⊗ₜ ⋯ ⊗ₜ f 0 ⊗ₜ 1`, with scaling
-  (`tprod_smul`), congruence (`tprod_congr`), and multilinearity (`tprod_sum`).
-* `TauCeti.TensorChain.liftₗ`, `TauCeti.TensorChain.lift`: the linear map
-  `TensorChain R S j →ₗ[R] M j` attached to bilinear steps `b` and a starting vector `x : M 0`
-  (linear in `x`), with `lift_zero_apply`, `lift_succ_tmul`, `lift_tprod`, `lift_zero_start`,
-  `lift_add`, `lift_smul`, and `lift_sub`.
-* `TauCeti.TensorChain.map`: the functorial map `TensorChain R S j →ₗ[R] TensorChain R S' j`
-  induced by a family `t j : S j →ₗ[R] S' j`, with `map_zero_apply`, `map_succ_tmul`, `map_tprod`,
-  `map_id`, `map_comp`, and `lift_comp_map`.
+* `TauCeti.TensorChain.compUpToMultilinear`: the multilinear map sending `f : ∀ i : Fin j, S i` to
+  the composite `b (j - 1) (f (j - 1)) ∘ₗ ⋯ ∘ₗ b 0 (f 0)`.
+* `TauCeti.TensorChain.liftₗ`, `TauCeti.TensorChain.lift`: the linear extension of
+  `compUpToMultilinear` to `⨂[R] i : Fin j, S i` (linear in the starting vector `x : M 0`), with
+  `lift_tprod`, `lift_tprod_nat`, `lift_zero_start`, `lift_add`, `lift_smul`, `lift_sub`, and
+  `lift_comp_map`.
+* `TauCeti.TensorChain.cons`: appending a factor `s : S j` to `⨂[R] i : Fin j, S i` to obtain
+  `⨂[R] i : Fin (j + 1), S i`, with `cons_tprod`, `lift_cons`, and `map_cons`.
 * `TauCeti.TensorChain.liftInPairs`, `TauCeti.TensorChain.ofPairs`,
   `TauCeti.TensorChain.ofPairs_tmul`, `TauCeti.TensorChain.lift_liftInPairs_cons`,
-  `TauCeti.TensorChain.lift_ofPairs`, `TauCeti.TensorChain.map_ofPairs`: regrouping double steps
-  into pairs of adjacent factors.
+  `TauCeti.TensorChain.lift_ofPairs`, `TauCeti.TensorChain.compUpTo_liftInPairs_tmul`,
+  `TauCeti.TensorChain.map_ofPairs`: regrouping double steps into pairs of adjacent factors.
 
 ## Provenance
 
 Adapted from `grh-lean` (`https://github.com/lsernau/grh-lean`, Apache 2.0, Copyright 2026
 Anthropic PBC), `grh/src/Lib/General/LinearAlgebra/TensorChains.lean` (`New.TensorChain` and its
-API), generalized from `ℂ`-vector spaces and `ModuleCat ℂ` to modules over an arbitrary
-commutative semiring `R` in any universe, and from endomorphisms to arbitrary families of linear
-maps in `TensorChain.map`.
+API), rebuilt on Mathlib's `PiTensorProduct` (`⨂[R] i : Fin j, S i`) and generalized from
+`ℂ`-vector spaces and `ModuleCat ℂ` to modules over an arbitrary commutative semiring `R` in any
+universes.
 -/
 
 public section
 
 noncomputable section
 
-open TensorProduct Finset
+open TensorProduct
 
-universe u v
-
-/-! ### Iterated tensor products of a chain of modules -/
-
-namespace TauCeti
-
-/-- Auxiliary bundled recursion constructing the carrier of `TensorChain R S j` together with its
-`AddCommMonoid` and `Module R` structures. -/
-private def tensorChainAux (R : Type u) [CommSemiring R] (S : ℕ → Type u)
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] :
-    ℕ → Σ (T : Type u) (_ : AddCommMonoid T), Module R T
-  | 0 => ⟨R, inferInstance, inferInstance⟩
-  | j + 1 =>
-    let ⟨T, _, _⟩ := tensorChainAux R S j
-    ⟨S j ⊗[R] T, inferInstance, inferInstance⟩
-
-/-- The iterated tensor product `S (j - 1) ⊗[R] (⋯ ⊗[R] (S 0 ⊗[R] R))`, isomorphic to `R` for
-`j = 0`. -/
-def TensorChain (R : Type u) [CommSemiring R] (S : ℕ → Type u)
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (j : ℕ) : Type u :=
-  (tensorChainAux R S j).1
-
-namespace TensorChain
+namespace TauCeti.TensorChain
 
 section CommSemiring
 
-variable {R : Type u} [CommSemiring R]
-  {S : ℕ → Type u} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-  {S' : ℕ → Type u} [∀ j, AddCommMonoid (S' j)] [∀ j, Module R (S' j)]
-  {M : ℕ → Type v} [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)]
+variable {R : Type*} [CommSemiring R]
+  {S : ℕ → Type*} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
+  {S' : ℕ → Type*} [∀ j, AddCommMonoid (S' j)] [∀ j, Module R (S' j)]
+  {M : ℕ → Type*} [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)]
 
-/-- Internal `AddCommMonoid` structure on `TensorChain R S j`, keeping the carrier opaque. -/
-@[instance_reducible]
-protected def addCommMonoid (j : ℕ) : AddCommMonoid (TensorChain R S j) :=
-  (tensorChainAux R S j).2.1
+/-! ### Multilinear composite and universal lift -/
 
-/-- `AddCommMonoid` structure on `TensorChain R S j`. -/
-instance instAddCommMonoid (j : ℕ) : AddCommMonoid (TensorChain R S j) :=
-  TensorChain.addCommMonoid j
+/-- For bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)`, the multilinear map sending
+`f : ∀ i : Fin j, S i` to the composite `b (j - 1) (f (j - 1)) ∘ₗ ⋯ ∘ₗ b 0 (f 0)`. -/
+def compUpToMultilinear (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) :
+    ∀ j : ℕ, (Π i : Fin j, S i) →ₘₗ[R] (M 0 →ₗ[R] M j)
+  | 0 =>
+    { toFun _ := LinearMap.id
+      map_update_add' _ i := Fin.elim0 i
+      map_update_smul' _ i := Fin.elim0 i }
+  | j + 1 =>
+    { toFun f := b j (f (Fin.last j)) ∘ₗ compUpToMultilinear b j (fun k : Fin j ↦ f k.castSucc)
+      map_update_add' f i x y := by
+        induction i using Fin.lastCases with
+        | last =>
+          have hcast (z : S (Fin.last j)) :
+              (fun k : Fin j ↦ Function.update f (Fin.last j) z k.castSucc) =
+                fun k : Fin j ↦ f k.castSucc :=
+            funext fun k ↦ Function.update_of_ne k.castSucc_lt_last.ne _ _
+          simp only [Function.update_self, hcast, map_add, LinearMap.add_comp]
+        | cast k =>
+          have hupd (z : S k.castSucc) :
+              (fun l : Fin j ↦ Function.update f k.castSucc z l.castSucc) =
+                Function.update (fun l : Fin j ↦ f l.castSucc) k z := by
+            ext l
+            by_cases hlk : l = k
+            · subst hlk; simp
+            · simp [Function.update_of_ne hlk,
+                Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
+          simp only [Function.update_of_ne k.castSucc_lt_last.ne.symm, hupd,
+            MultilinearMap.map_update_add, LinearMap.comp_add]
+      map_update_smul' f i c x := by
+        induction i using Fin.lastCases with
+        | last =>
+          have hcast (z : S (Fin.last j)) :
+              (fun k : Fin j ↦ Function.update f (Fin.last j) z k.castSucc) =
+                fun k : Fin j ↦ f k.castSucc :=
+            funext fun k ↦ Function.update_of_ne k.castSucc_lt_last.ne _ _
+          simp only [Function.update_self, hcast, map_smul, LinearMap.smul_comp, RingHom.id_apply]
+        | cast k =>
+          have hupd (z : S k.castSucc) :
+              (fun l : Fin j ↦ Function.update f k.castSucc z l.castSucc) =
+                Function.update (fun l : Fin j ↦ f l.castSucc) k z := by
+            ext l
+            by_cases hlk : l = k
+            · subst hlk; simp
+            · simp [Function.update_of_ne hlk,
+                Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
+          simp only [Function.update_of_ne k.castSucc_lt_last.ne.symm, hupd,
+            MultilinearMap.map_update_smul, LinearMap.comp_smul, RingHom.id_apply] }
 
-/-- Internal `Module R` structure on `TensorChain R S j`, keeping the carrier opaque. -/
-@[instance_reducible]
-protected def module (j : ℕ) : Module R (TensorChain R S j) :=
-  (tensorChainAux R S j).2.2
-
-/-- `Module R` structure on `TensorChain R S j`. -/
-instance instModule (j : ℕ) : Module R (TensorChain R S j) :=
-  TensorChain.module j
-
-/-- Identification of the `0`-step tensor chain `TensorChain R S 0` with `R`. -/
-def zeroEquiv (R : Type u) [CommSemiring R] (S : ℕ → Type u)
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] :
-    TensorChain R S 0 ≃ₗ[R] R :=
-  LinearEquiv.refl R R
-
-/-- Identification of the `(j + 1)`-step tensor chain with `S j ⊗[R] TensorChain R S j`. -/
-def succEquiv (R : Type u) [CommSemiring R] (S : ℕ → Type u)
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (j : ℕ) :
-    TensorChain R S (j + 1) ≃ₗ[R] S j ⊗[R] TensorChain R S j :=
-  LinearEquiv.refl R (S j ⊗[R] TensorChain R S j)
-
-/-- Prepending a factor `s : S j` to a tensor in `TensorChain R S j`, as a bilinear map
-`S j →ₗ[R] TensorChain R S j →ₗ[R] TensorChain R S (j + 1)`. -/
-def cons (R : Type u) [CommSemiring R] {S : ℕ → Type u}
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (j : ℕ) :
-    S j →ₗ[R] TensorChain R S j →ₗ[R] TensorChain R S (j + 1) :=
-  (TensorProduct.mk R (S j) (TensorChain R S j)).compr₂ (succEquiv R S j).symm.toLinearMap
-
-/-- Prepending `s` to `z` gives `(succEquiv R S j).symm (s ⊗ₜ z)`. -/
+/-- At length `0`, `compUpToMultilinear` evaluates to `LinearMap.id`. -/
 @[simp]
-theorem cons_apply (j : ℕ) (s : S j) (z : TensorChain R S j) :
-    cons R j s z = (succEquiv R S j).symm (s ⊗ₜ[R] z) := by
-  rw [cons, LinearMap.compr₂_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap]
+theorem compUpToMultilinear_zero (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
+    (f : ∀ i : Fin 0, S i) :
+    compUpToMultilinear b 0 f = LinearMap.id := by
+  rw [compUpToMultilinear]; rfl
 
-/-- Two linear maps out of `TensorChain R S (j + 1)` are equal if they agree on all elementary
-tensors `(succEquiv R S j).symm (s ⊗ₜ z)`. -/
-theorem ext_succ {N : Type*} [AddCommMonoid N] [Module R N] {j : ℕ}
-    {f g : TensorChain R S (j + 1) →ₗ[R] N}
-    (h : ∀ (s : S j) (z : TensorChain R S j),
-      f ((succEquiv R S j).symm (s ⊗ₜ[R] z)) = g ((succEquiv R S j).symm (s ⊗ₜ[R] z))) :
-    f = g := by
-  have h' : f ∘ₗ (succEquiv R S j).symm.toLinearMap =
-      g ∘ₗ (succEquiv R S j).symm.toLinearMap :=
-    TensorProduct.ext' h
-  ext z
-  simpa using LinearMap.congr_fun h' (succEquiv R S j z)
-
-/-- For a family of vectors `f i : S i`, the pure tensor `f (j - 1) ⊗ₜ ⋯ ⊗ₜ f 0 ⊗ₜ 1` in
-`TensorChain R S j`; it is `(zeroEquiv R S).symm 1` for `j = 0`. -/
-def tprod (R : Type u) [CommSemiring R] {S : ℕ → Type u}
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (f : ∀ j : ℕ, S j) (j : ℕ) :
-    TensorChain R S j :=
-  LinearMap.compUpTo (M := TensorChain R S)
-    (fun i ↦ cons R i (f i)) j ((zeroEquiv R S).symm 1)
-
-/-- The `0`-step pure tensor is `(zeroEquiv R S).symm 1`. -/
+/-- At length `j + 1`, `compUpToMultilinear` composes `b j (f (Fin.last j))` with the `j`-step
+composite on `f ∘ Fin.castSucc`. -/
 @[simp]
-theorem tprod_zero (f : ∀ j : ℕ, S j) : tprod R f 0 = (zeroEquiv R S).symm 1 := by
-  rw [tprod, LinearMap.compUpTo_zero_apply]
+theorem compUpToMultilinear_succ (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ)
+    (f : ∀ i : Fin (j + 1), S i) :
+    compUpToMultilinear b (j + 1) f =
+      b j (f (Fin.last j)) ∘ₗ compUpToMultilinear b j (fun k : Fin j ↦ f k.castSucc) := by
+  rw [compUpToMultilinear]; rfl
 
-/-- The `(j + 1)`-step pure tensor is `(succEquiv R S j).symm (f j ⊗ₜ tprod R f j)`. -/
+/-- On the restriction of a sequence `f : ∀ i : ℕ, S i` to `Fin j`, `compUpToMultilinear` agrees
+with `TauCeti.LinearMap.compUpTo`. -/
 @[simp]
-theorem tprod_succ (f : ∀ j : ℕ, S j) (j : ℕ) :
-    tprod R f (j + 1) = (succEquiv R S j).symm (f j ⊗ₜ[R] tprod R f j) := by
-  rw [tprod, LinearMap.compUpTo_succ_apply, cons_apply, ← tprod]
-
-/-- Scaling the factor `f j` by `c j` for each `j < m` scales `tprod R f m` by
-`∏ j ∈ range m, c j`. -/
-theorem tprod_smul {f g : ∀ j : ℕ, S j} (c : ℕ → R) (m : ℕ)
-    (hg : ∀ j : ℕ, j < m → g j = c j • f j) :
-    tprod R g m = (∏ j ∈ range m, c j) • tprod R f m := by
-  induction m with
-  | zero => rw [prod_range_zero, one_smul, tprod_zero, tprod_zero]
-  | succ m ih =>
-    rw [tprod_succ, tprod_succ, hg m m.lt_succ_self,
-      ih fun j hj ↦ hg j (hj.trans m.lt_succ_self), prod_range_succ_comm, ← map_smul]
-    exact congrArg (succEquiv R S m).symm
-      (smul_tmul_smul (c m) (∏ j ∈ range m, c j) (f m) (tprod R f m))
-
-/-- `tprod R g m` depends only on the factors of index less than `m`. -/
-theorem tprod_congr {g h : ∀ j : ℕ, S j} {m : ℕ} (hgh : ∀ j : ℕ, j < m → g j = h j) :
-    tprod R g m = tprod R h m := by
-  simpa using tprod_smul (R := R) (f := h) (g := g) 1 m (by simpa using hgh)
-
-/-- Two linear maps out of `TensorChain R S j` are equal if they agree on all pure tensors
-`tprod R v j`. -/
-@[ext]
-theorem ext {N : Type*} [AddCommMonoid N] [Module R N] {j : ℕ}
-    {f g : TensorChain R S j →ₗ[R] N}
-    (h : ∀ v : ∀ i : ℕ, S i, f (tprod R v j) = g (tprod R v j)) : f = g := by
+theorem compUpToMultilinear_nat (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (f : ∀ i : ℕ, S i)
+    (j : ℕ) :
+    compUpToMultilinear b j (fun i : Fin j ↦ f i) =
+      TauCeti.LinearMap.compUpTo (fun i ↦ b i (f i)) j := by
   induction j with
-  | zero =>
-    refine LinearMap.ext fun z ↦ ?_
-    have h1 : f ((zeroEquiv R S).symm 1) = g ((zeroEquiv R S).symm 1) := by
-      simpa only [tprod_zero] using h fun _ ↦ 0
-    have hz : z = zeroEquiv R S z • (zeroEquiv R S).symm 1 := by
-      rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
-    rw [hz, map_smul, map_smul, h1]
+  | zero => rw [compUpToMultilinear_zero, TauCeti.LinearMap.compUpTo_zero]
   | succ j ih =>
-    refine ext_succ fun s z ↦ ?_
-    have hfg : f ∘ₗ cons R j s = g ∘ₗ cons R j s := ih fun v ↦ by
-      let v' : ∀ i : ℕ, S i := Function.update v j s
-      have hv' : tprod R v' j = tprod R v j :=
-        tprod_congr fun i hi ↦ Function.update_of_ne hi.ne s v
-      have hts : tprod R v' (j + 1) = (succEquiv R S j).symm (s ⊗ₜ[R] tprod R v j) := by
-        rw [tprod_succ, hv']
-        dsimp only [v']
-        rw [Function.update_self]
-      simpa only [LinearMap.comp_apply, cons_apply, ← hts] using h v'
-    simpa only [LinearMap.comp_apply, cons_apply] using LinearMap.congr_fun hfg z
+    rw [compUpToMultilinear_succ, TauCeti.LinearMap.compUpTo_succ, ← ih]
+    rfl
+
+/-- Precomposing `compUpToMultilinear` with a family of linear maps `t i : S i →ₗ[R] S' i`. -/
+theorem compUpToMultilinear_comp (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))
+    (t : ∀ j : ℕ, S j →ₗ[R] S' j) (j : ℕ) (f : ∀ i : Fin j, S i) :
+    compUpToMultilinear b j (fun i : Fin j ↦ t i (f i)) =
+      compUpToMultilinear (fun i ↦ b i ∘ₗ t i) j f := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    simp only [compUpToMultilinear_succ, Fin.val_castSucc, ih]
+    rfl
+
+/-- For bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)`, the linear map
+`M 0 →ₗ[R] (⨂[R] i : Fin j, S i) →ₗ[R] M j` sending a starting vector `x : M 0` and pure tensor
+`⨂ₜ[R] i, f i` to `compUpToMultilinear b j f x`. -/
+def liftₗ (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ) :
+    M 0 →ₗ[R] (⨂[R] i : Fin j, S i) →ₗ[R] M j :=
+  (PiTensorProduct.lift (compUpToMultilinear b j)).flip
+
+/-- For bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` and `x : M 0`, the linear map from
+`⨂[R] i : Fin j, S i` to `M j` extending `f ↦ compUpToMultilinear b j f x`. -/
+def lift (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (j : ℕ) :
+    (⨂[R] i : Fin j, S i) →ₗ[R] M j :=
+  liftₗ b j x
+
+/-- Applying the bundled `liftₗ b j` to `x : M 0` gives `lift b x j`. -/
+@[simp]
+theorem liftₗ_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ) (x : M 0) :
+    liftₗ b j x = lift b x j := by
+  rw [lift]
+
+/-- On a pure tensor `PiTensorProduct.tprod R f`, `lift b x j` evaluates `compUpToMultilinear`. -/
+@[simp]
+theorem lift_tprod (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (j : ℕ)
+    (f : ∀ i : Fin j, S i) :
+    lift b x j (PiTensorProduct.tprod R f) = compUpToMultilinear b j f x := by
+  simp only [lift, liftₗ, LinearMap.flip_apply, PiTensorProduct.lift.tprod]
+
+/-- On the pure tensor of a sequence `f : ∀ i : ℕ, S i`, `lift b x j` evaluates
+`TauCeti.LinearMap.compUpTo (fun i ↦ b i (f i)) j x`. -/
+theorem lift_tprod_nat (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (f : ∀ i : ℕ, S i) (x : M 0)
+    (j : ℕ) :
+    lift b x j (PiTensorProduct.tprod R (fun i : Fin j ↦ f i)) =
+      TauCeti.LinearMap.compUpTo (fun i ↦ b i (f i)) j x := by
+  rw [lift_tprod, compUpToMultilinear_nat]
+
+/-- On the empty tensor product `⨂[R] i : Fin 0, S i`, `lift b x 0` scales `x` by
+`PiTensorProduct.isEmptyEquiv (Fin 0) z`. -/
+@[simp]
+theorem lift_zero_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0)
+    (z : ⨂[R] i : Fin 0, S i) :
+    lift b x 0 z = PiTensorProduct.isEmptyEquiv (Fin 0) z • x := by
+  have h : lift b x 0 =
+      (LinearMap.toSpanSingleton R (M 0) x).comp
+        (PiTensorProduct.isEmptyEquiv (Fin 0) : (⨂[R] i : Fin 0, S i) ≃ₗ[R] R).toLinearMap := by
+    apply PiTensorProduct.ext
+    ext f
+    simp
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.toSpanSingleton_apply] using LinearMap.congr_fun h z
+
+/-- `lift` vanishes when the starting vector is `0`. -/
+@[simp]
+theorem lift_zero_start (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ)
+    (z : ⨂[R] i : Fin j, S i) :
+    lift b (0 : M 0) j z = 0 := by
+  rw [← liftₗ_apply, map_zero, LinearMap.zero_apply]
+
+/-- `lift` is additive in the starting vector `x`. -/
+@[simp]
+theorem lift_add (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x y : M 0) (j : ℕ)
+    (z : ⨂[R] i : Fin j, S i) :
+    lift b (x + y) j z = lift b x j z + lift b y j z := by
+  rw [← liftₗ_apply, map_add, LinearMap.add_apply, liftₗ_apply, liftₗ_apply]
+
+/-- `lift` is `R`-homogeneous in the starting vector `x`. -/
+@[simp]
+theorem lift_smul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (c : R) (x : M 0) (j : ℕ)
+    (z : ⨂[R] i : Fin j, S i) :
+    lift b (c • x) j z = c • lift b x j z := by
+  rw [← liftₗ_apply, map_smul, LinearMap.smul_apply, liftₗ_apply]
+
+/-- Precomposing `lift b x j` with `PiTensorProduct.map (fun i : Fin j ↦ t i)` replaces each
+bilinear step `b i` by `b i ∘ₗ t i`. -/
+theorem lift_comp_map (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))
+    (t : ∀ j : ℕ, S j →ₗ[R] S' j) (x : M 0) (j : ℕ) :
+    lift b x j ∘ₗ PiTensorProduct.map (fun i : Fin j ↦ t i) =
+      lift (fun i ↦ b i ∘ₗ t i) x j := by
+  apply PiTensorProduct.ext
+  ext f
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, PiTensorProduct.map_tprod,
+    lift_tprod, compUpToMultilinear_comp]
+
+/-! ### Appending a factor and regrouping in pairs -/
+
+/-- Multilinear map sending `f : ∀ i : Fin j, S i` and `s : S j` to
+`PiTensorProduct.tprod R (Fin.snoc f s)`. -/
+private def snocMultilinear (R : Type*) [CommSemiring R] {S : ℕ → Type*}
+    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (j : ℕ) :
+    (Π i : Fin j, S i) →ₘₗ[R] (S j →ₗ[R] ⨂[R] i : Fin (j + 1), S i) where
+  toFun f :=
+    { toFun s := PiTensorProduct.tprod R (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s)
+      map_add' s₁ s₂ := by
+        have h : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f (s₁ + s₂) =
+            Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s₁) (Fin.last j)
+              (s₁ + s₂) := by
+          ext i; refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
+        rw [h, MultilinearMap.map_update_add]
+        congr 1 <;> apply congrArg (PiTensorProduct.tprod R) <;> ext i <;>
+          refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
+      map_smul' c s := by
+        have h : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f (c • s) =
+            Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) (Fin.last j)
+              (c • s) := by
+          ext i; refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
+        rw [h, MultilinearMap.map_update_smul, RingHom.id_apply]
+        congr 1; apply congrArg (PiTensorProduct.tprod R); ext i
+        refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp }
+  map_update_add' f k x y := by
+    ext s
+    have hupd (z : S k) : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) (Function.update f k z) s =
+        Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) k.castSucc z := by
+      ext i; refine Fin.lastCases ?_ (fun l ↦ ?_) i
+      · simp [Function.update_of_ne k.castSucc_lt_last.ne.symm]
+      · by_cases hlk : l = k
+        · subst hlk; simp
+        · simp [Function.update_of_ne hlk,
+            Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, hupd,
+      MultilinearMap.map_update_add]
+  map_update_smul' f k c x := by
+    ext s
+    have hupd (z : S k) : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) (Function.update f k z) s =
+        Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) k.castSucc z := by
+      ext i; refine Fin.lastCases ?_ (fun l ↦ ?_) i
+      · simp [Function.update_of_ne k.castSucc_lt_last.ne.symm]
+      · by_cases hlk : l = k
+        · subst hlk; simp
+        · simp [Function.update_of_ne hlk,
+            Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply, hupd,
+      MultilinearMap.map_update_smul]
+
+/-- Appending a factor `s : S j` to a tensor in `⨂[R] i : Fin j, S i` to obtain a tensor in
+`⨂[R] i : Fin (j + 1), S i`. -/
+def cons (R : Type*) [CommSemiring R] {S : ℕ → Type*}
+    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (j : ℕ) :
+    S j →ₗ[R] (⨂[R] i : Fin j, S i) →ₗ[R] ⨂[R] i : Fin (j + 1), S i :=
+  (PiTensorProduct.lift (snocMultilinear R (S := S) j)).flip
+
+/-- Appending `s` to a pure tensor `PiTensorProduct.tprod R f` gives
+`PiTensorProduct.tprod R (Fin.snoc f s)`. -/
+@[simp]
+theorem cons_tprod (j : ℕ) (s : S j) (f : ∀ i : Fin j, S i) :
+    cons R j s (PiTensorProduct.tprod R f) =
+      PiTensorProduct.tprod R (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) := by
+  simp [cons, snocMultilinear]
+
+/-- Evaluating `lift b x (j + 1)` on `cons R j s z` applies `b j s` to `lift b x j z`. -/
+@[simp]
+theorem lift_cons (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (j : ℕ) (s : S j)
+    (z : ⨂[R] i : Fin j, S i) :
+    lift b x (j + 1) (cons R j s z) = b j s (lift b x j z) := by
+  have h : lift b x (j + 1) ∘ₗ cons R j s = b j s ∘ₗ lift b x j := by
+    apply PiTensorProduct.ext
+    ext f
+    simp
+  exact LinearMap.congr_fun h z
+
+/-- `PiTensorProduct.map` commutes with `cons`. -/
+@[simp]
+theorem map_cons (t : ∀ j : ℕ, S j →ₗ[R] S' j) (j : ℕ) (s : S j) (z : ⨂[R] i : Fin j, S i) :
+    PiTensorProduct.map (fun i : Fin (j + 1) ↦ t i) (cons R j s z) =
+      cons R j (t j s) (PiTensorProduct.map (fun i : Fin j ↦ t i) z) := by
+  have h : PiTensorProduct.map (fun i : Fin (j + 1) ↦ t i) ∘ₗ cons R j s =
+      cons R j (t j s) ∘ₗ PiTensorProduct.map (fun i : Fin j ↦ t i) := by
+    apply PiTensorProduct.ext
+    ext f
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, cons_tprod,
+      PiTensorProduct.map_tprod]
+    congr 1
+    ext i
+    refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
+  exact LinearMap.congr_fun h z
 
 /-- Two steps at once: the linear map from `S (2 * i) ⊗[R] S (2 * i + 1)` to
 `M (2 * i) →ₗ[R] M (2 * (i + 1))` sending `s ⊗ₜ s'` to `b (2 * i + 1) s' ∘ₗ b (2 * i) s`. -/
@@ -221,184 +339,6 @@ def liftInPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (i : �
     ((LinearMap.llcomp R (M (2 * i)) (M (2 * i + 1)) (M (2 * i + 1 + 1))).compl₁₂
       (b (2 * i + 1)) (b (2 * i))).flip
 
-/-- For bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)`, the linear map
-`M 0 →ₗ[R] TensorChain R S j →ₗ[R] M j` sending a starting vector `x : M 0` and pure tensor
-`f (j - 1) ⊗ₜ ⋯ ⊗ₜ f 0 ⊗ₜ 1` to `(b (j - 1) (f (j - 1)) ∘ₗ ⋯ ∘ₗ b 0 (f 0)) x`. -/
-def liftₗ (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) :
-    ∀ j : ℕ, M 0 →ₗ[R] TensorChain R S j →ₗ[R] M j
-  | 0 =>
-    { toFun x := (LinearMap.toSpanSingleton R (M 0) x).comp (zeroEquiv R S).toLinearMap
-      map_add' x y := LinearMap.ext fun z ↦ by simp [smul_add]
-      map_smul' c x := LinearMap.ext fun z ↦ by
-        simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-          LinearMap.toSpanSingleton_apply, RingHom.id_apply]
-        exact smul_comm _ _ _ }
-  | j + 1 =>
-    { toFun x :=
-        (TensorProduct.lift ((b j).compl₂ (liftₗ b j x))).comp (succEquiv R S j).toLinearMap
-      map_add' x y := ext_succ fun s z ↦ by
-        simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-          LinearEquiv.apply_symm_apply, TensorProduct.lift.tmul, LinearMap.compl₂_apply, map_add]
-      map_smul' c x := ext_succ fun s z ↦ by
-        simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-          LinearEquiv.apply_symm_apply, TensorProduct.lift.tmul, LinearMap.compl₂_apply, map_smul,
-          RingHom.id_apply] }
-
-/-- For bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` and `x : M 0`, the linear map from
-`TensorChain R S j` to `M j` sending `f (j - 1) ⊗ₜ ⋯ ⊗ₜ f 0 ⊗ₜ 1` to
-`(b (j - 1) (f (j - 1)) ∘ₗ ⋯ ∘ₗ b 0 (f 0)) x`. -/
-def lift (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (j : ℕ) :
-    TensorChain R S j →ₗ[R] M j :=
-  liftₗ b j x
-
-/-- Applying the bundled `liftₗ b j` to `x : M 0` gives `lift b x j`. -/
-@[simp]
-theorem liftₗ_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ) (x : M 0) :
-    liftₗ b j x = lift b x j := by
-  rw [lift]
-
-/-- On `z : TensorChain R S 0`, the `0`-step lift scales `x` by `zeroEquiv R S z`. -/
-@[simp]
-theorem lift_zero_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0)
-    (z : TensorChain R S 0) :
-    lift b x 0 z = zeroEquiv R S z • x := by
-  simp only [lift, liftₗ, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearMap.toSpanSingleton_apply]
-
-/-- On `(succEquiv R S j).symm (s ⊗ₜ z)`, the lift of length `j + 1` applies `b j s` to the lift
-of `z`. -/
-@[simp]
-theorem lift_succ_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (j : ℕ)
-    (s : S j) (z : TensorChain R S j) :
-    lift b x (j + 1) ((succEquiv R S j).symm (s ⊗ₜ[R] z)) = b j s (lift b x j z) := by
-  simp only [lift, liftₗ, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, TensorProduct.lift.tmul,
-    LinearMap.compl₂_apply]
-
-/-- On the pure tensor `f (j - 1) ⊗ₜ ⋯ ⊗ₜ f 0 ⊗ₜ 1`, `lift b x j` evaluates the composite
-`TauCeti.LinearMap.compUpTo (fun i ↦ b i (f i)) j` at `x`. -/
-@[simp]
-theorem lift_tprod (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (f : ∀ j : ℕ, S j) (x : M 0)
-    (j : ℕ) :
-    lift b x j (tprod R f j) = LinearMap.compUpTo (fun i ↦ b i (f i)) j x := by
-  induction j with
-  | zero =>
-    rw [tprod_zero, lift_zero_apply, LinearEquiv.apply_symm_apply, one_smul,
-      LinearMap.compUpTo_zero_apply]
-  | succ j ih => rw [tprod_succ, lift_succ_tmul, ih, LinearMap.compUpTo_succ_apply]
-
-/-- `lift` vanishes when the starting vector is `0`. -/
-@[simp]
-theorem lift_zero_start (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ)
-    (z : TensorChain R S j) :
-    lift b (0 : M 0) j z = 0 := by
-  rw [← liftₗ_apply, map_zero, LinearMap.zero_apply]
-
-/-- `lift` is additive in the starting vector `x`. -/
-@[simp]
-theorem lift_add (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x y : M 0) (j : ℕ)
-    (z : TensorChain R S j) :
-    lift b (x + y) j z = lift b x j z + lift b y j z := by
-  rw [← liftₗ_apply, map_add, LinearMap.add_apply, liftₗ_apply, liftₗ_apply]
-
-/-- `lift` is `R`-homogeneous in the starting vector `x`. -/
-@[simp]
-theorem lift_smul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (c : R) (x : M 0) (j : ℕ)
-    (z : TensorChain R S j) :
-    lift b (c • x) j z = c • lift b x j z := by
-  rw [← liftₗ_apply, map_smul, LinearMap.smul_apply, liftₗ_apply]
-
-/-- For linear maps `t j : S j →ₗ[R] S' j`, the induced map
-`t (j - 1) ⊗ ⋯ ⊗ t 0 : TensorChain R S j →ₗ[R] TensorChain R S' j`; the identity of `R` for
-`j = 0`. -/
-def map (t : ∀ j : ℕ, S j →ₗ[R] S' j) : ∀ j : ℕ, TensorChain R S j →ₗ[R] TensorChain R S' j :=
-  lift (M := TensorChain R S') (fun i ↦ cons R i ∘ₗ t i) ((zeroEquiv R S').symm 1)
-
-/-- Explicit expression for `map t j` as a `lift`. -/
-theorem map_eq_lift (t : ∀ j : ℕ, S j →ₗ[R] S' j) (j : ℕ) :
-    map t j = lift (M := TensorChain R S') (fun i ↦ cons R i ∘ₗ t i)
-      ((zeroEquiv R S').symm 1) j := by
-  rw [map]
-
-/-- At length `0`, `map t 0` transfers along `zeroEquiv`. -/
-@[simp]
-theorem map_zero_apply (t : ∀ j : ℕ, S j →ₗ[R] S' j) (z : TensorChain R S 0) :
-    map t 0 z = (zeroEquiv R S').symm (zeroEquiv R S z) := by
-  rw [map_eq_lift, lift_zero_apply, ← map_smul, smul_eq_mul, mul_one]
-
-/-- On `(succEquiv R S j).symm (s ⊗ₜ z)`, `map t (j + 1)` applies `t j` to `s` and `map t j` to
-`z`. -/
-@[simp]
-theorem map_succ_tmul (t : ∀ j : ℕ, S j →ₗ[R] S' j) (j : ℕ) (s : S j) (z : TensorChain R S j) :
-    map t (j + 1) ((succEquiv R S j).symm (s ⊗ₜ[R] z)) =
-      (succEquiv R S' j).symm (t j s ⊗ₜ[R] map t j z) := by
-  rw [map_eq_lift, lift_succ_tmul, LinearMap.comp_apply, cons_apply, ← map_eq_lift]
-
-/-- `map t j` sends the pure tensor `tprod R f j` to `tprod R (fun i ↦ t i (f i)) j`. -/
-@[simp]
-theorem map_tprod (t : ∀ j : ℕ, S j →ₗ[R] S' j) (f : ∀ j : ℕ, S j) (j : ℕ) :
-    map t j (tprod R f j) = tprod R (fun i ↦ t i (f i)) j := by
-  induction j with
-  | zero => simp
-  | succ j ih => simp [ih]
-
-/-- Mapping the identity family gives the identity on `TensorChain R S j`. -/
-@[simp]
-theorem map_id (j : ℕ) : map (R := R) (S := S) (fun _ ↦ LinearMap.id) j = LinearMap.id :=
-  ext fun _ ↦ by simp
-
-/-- `TensorChain.map` respects composition of families of linear maps. -/
-theorem map_comp {S'' : ℕ → Type u} [∀ j, AddCommMonoid (S'' j)] [∀ j, Module R (S'' j)]
-    (t' : ∀ j : ℕ, S' j →ₗ[R] S'' j) (t : ∀ j : ℕ, S j →ₗ[R] S' j) (j : ℕ) :
-    map (fun i ↦ t' i ∘ₗ t i) j = map t' j ∘ₗ map t j :=
-  ext fun _ ↦ by simp
-
-/-- Precomposing `lift b x j` with `map t j` replaces each bilinear step `b i` by `b i ∘ₗ t i`. -/
-theorem lift_comp_map (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))
-    (t : ∀ j : ℕ, S j →ₗ[R] S' j) (x : M 0) (j : ℕ) :
-    lift b x j ∘ₗ map t j = lift (fun i ↦ b i ∘ₗ t i) x j :=
-  ext fun _ ↦ by simp
-
-/-- Multilinearity: the pure tensor of finite sums `∑ a, g i a` (`i : Fin n`), extended by `0`
-beyond `n`, is the sum over tuples `y` of the pure tensors of the terms `g i (y i)`. -/
-theorem tprod_sum {n : ℕ} {Y : Fin n → Type*} [∀ i, Fintype (Y i)]
-    (g : ∀ i : Fin n, Y i → S i)
-    (F : (∀ i : Fin n, Y i) → ∀ j : ℕ, S j)
-    (hF : ∀ (y : ∀ i : Fin n, Y i) (i : Fin n), F y i = g i (y i)) :
-    tprod R (fun j : ℕ ↦ if h : j < n then ∑ a : Y ⟨j, h⟩, g ⟨j, h⟩ a else 0) n =
-      ∑ y : (∀ i : Fin n, Y i), tprod R (F y) n := by
-  induction n with
-  | zero => rw [Fintype.sum_unique, tprod_zero, tprod_zero]
-  | succ n ih =>
-    let e : Y (Fin.last n) × (∀ i : Fin n, Y i.castSucc) ≃ ∀ i : Fin (n + 1), Y i :=
-      Fin.snocEquiv Y
-    have h_last (a : Y (Fin.last n)) (z : ∀ i : Fin n, Y i.castSucc) :
-        F (e (a, z)) n = g (Fin.last n) a := by
-      simpa [e, Fin.snocEquiv_apply, Fin.snoc_last] using hF (e (a, z)) (Fin.last n)
-    have h_init (a : Y (Fin.last n)) :
-        tprod R (fun j : ℕ ↦ if h : j < n + 1 then ∑ a' : Y ⟨j, h⟩, g ⟨j, h⟩ a' else 0) n =
-          ∑ z : (∀ i : Fin n, Y i.castSucc), tprod R (F (e (a, z))) n := by
-      have hcongr :
-          tprod R (fun j : ℕ ↦ if h : j < n + 1 then ∑ a' : Y ⟨j, h⟩, g ⟨j, h⟩ a' else 0) n =
-            tprod R (fun j : ℕ ↦
-              if h : j < n then
-                ∑ a' : Y (⟨j, h⟩ : Fin n).castSucc, g (⟨j, h⟩ : Fin n).castSucc a'
-              else 0) n :=
-        tprod_congr fun j hj ↦ by
-          rw [dite_eq_left (hj.trans n.lt_succ_self), dite_eq_left hj]
-          simp only [Fin.castSucc_mk]
-      rw [hcongr]
-      exact ih (fun i ↦ g i.castSucc) (fun z ↦ F (e (a, z))) fun z i ↦ by
-        simpa [e, Fin.snocEquiv_apply, Fin.snoc_castSucc] using hF (e (a, z)) i.castSucc
-    rw [← e.sum_comp, Fintype.sum_prod_type, tprod_succ, dite_eq_left n.lt_succ_self, sum_tmul,
-      map_sum]
-    refine sum_congr rfl fun a _ ↦ ?_
-    rw [h_init a, tmul_sum, map_sum]
-    exact sum_congr rfl fun z _ ↦ by
-      rw [tprod_succ, h_last]
-      -- `⟨n, n.lt_succ_self⟩ : Fin (n + 1)` is definitionally `Fin.last n`.
-      rfl
-
 /-- The double step with datum `s ⊗ₜ s'` is `b (2 * i) s` followed by `b (2 * i + 1) s'`. -/
 @[simp]
 theorem liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (i : ℕ)
@@ -407,55 +347,61 @@ theorem liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)
   simp [liftInPairs]
 
 /-- For data `τ i : S (2 * i) ⊗[R] S (2 * i + 1)` of `p` double steps, the tensor
-`τ (p - 1) ⊗ ⋯ ⊗ τ 0` regrouped into `2 * p` single factors in `TensorChain R S (2 * p)`. -/
-def ofPairs (R : Type u) [CommSemiring R] {S : ℕ → Type u}
+`τ (p - 1) ⊗ ⋯ ⊗ τ 0` regrouped into `⨂[R] k : Fin (2 * p), S k`. -/
+def ofPairs (R : Type*) [CommSemiring R] {S : ℕ → Type*}
     [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-    (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) : TensorChain R S (2 * p) :=
-  LinearMap.compUpTo (M := fun i ↦ TensorChain R S (2 * i))
-    (fun i ↦ liftInPairs (M := TensorChain R S) (cons R) i (τ i)) p ((zeroEquiv R S).symm 1)
+    (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
+    ⨂[R] k : Fin (2 * p), S k :=
+  TauCeti.LinearMap.compUpTo (M := fun i ↦ ⨂[R] k : Fin (2 * i), S k)
+    (fun i ↦ liftInPairs (M := fun j ↦ ⨂[R] k : Fin j, S k) (cons R) i (τ i)) p
+    ((PiTensorProduct.isEmptyEquiv (Fin 0)).symm 1)
 
-/-- Regrouping `0` pairs gives `(zeroEquiv R S).symm 1`. -/
+/-- Regrouping `0` pairs gives `(PiTensorProduct.isEmptyEquiv (Fin 0)).symm 1`. -/
 @[simp]
 theorem ofPairs_zero (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) :
-    ofPairs R τ 0 = (zeroEquiv R S).symm 1 := by
-  rw [ofPairs, LinearMap.compUpTo_zero_apply]
+    ofPairs R τ 0 = (PiTensorProduct.isEmptyEquiv (Fin 0)).symm 1 := by
+  rw [ofPairs, TauCeti.LinearMap.compUpTo_zero_apply]
 
 /-- Regrouping `p + 1` pairs applies the `p`-th double insertion to `ofPairs R τ p`. -/
 @[simp]
 theorem ofPairs_succ (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
     ofPairs R τ (p + 1) =
-      liftInPairs (M := TensorChain R S) (cons R) p (τ p) (ofPairs R τ p) := by
-  rw [ofPairs, LinearMap.compUpTo_succ_apply, ← ofPairs]
+      liftInPairs (M := fun j ↦ ⨂[R] k : Fin j, S k) (cons R) p (τ p) (ofPairs R τ p) := by
+  rw [ofPairs, TauCeti.LinearMap.compUpTo_succ_apply, ← ofPairs]
 
-/-- Regrouping pure pairs `f (2 * i) ⊗ₜ f (2 * i + 1)` recovers `tprod R f (2 * p)`. -/
+/-- Regrouping pure pairs `f (2 * i) ⊗ₜ f (2 * i + 1)` recovers
+`PiTensorProduct.tprod R (fun k : Fin (2 * p) ↦ f k)`. -/
 @[simp]
 theorem ofPairs_tmul (f : ∀ j : ℕ, S j) (p : ℕ) :
-    ofPairs R (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p = tprod R f (2 * p) := by
+    ofPairs R (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p =
+      PiTensorProduct.tprod R (fun k : Fin (2 * p) ↦ f k) := by
   induction p with
   | zero =>
     -- `2 * 0` is definitionally `0`.
     rw [ofPairs_zero]
-    exact (tprod_zero f).symm
+    apply (PiTensorProduct.isEmptyEquiv (Fin 0)).injective
+    simp
   | succ p ih =>
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
-    rw [ofPairs_succ, liftInPairs_tmul, cons_apply, cons_apply, ih]
-    exact ((tprod_succ f (2 * p + 1)).trans
-      (congrArg (fun z ↦ (succEquiv R S (2 * p + 1)).symm (f (2 * p + 1) ⊗ₜ[R] z))
-        (tprod_succ f (2 * p)))).symm
+    rw [ofPairs_succ, liftInPairs_tmul, ih, cons_tprod, cons_tprod]
+    congr 1
+    ext k
+    refine Fin.lastCases ?_ (fun l ↦ Fin.lastCases ?_ (fun m ↦ ?_) l) k <;> simp
 
 /-- Applying `lift b x` to a double insertion `liftInPairs (cons R) p τ r` equals applying the
 double step `liftInPairs b p τ` to `lift b x (2 * p) r`. -/
 @[simp]
 theorem lift_liftInPairs_cons (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (p : ℕ)
-    (τ : S (2 * p) ⊗[R] S (2 * p + 1)) (r : TensorChain R S (2 * p)) :
-    lift b x (2 * (p + 1)) (liftInPairs (M := TensorChain R S) (cons R) p τ r) =
+    (τ : S (2 * p) ⊗[R] S (2 * p + 1)) (r : ⨂[R] k : Fin (2 * p), S k) :
+    lift b x (2 * (p + 1))
+        (liftInPairs (M := fun j ↦ ⨂[R] k : Fin j, S k) (cons R) p τ r) =
       liftInPairs b p τ (lift b x (2 * p) r) := by
   induction τ with
   | tmul s s' =>
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
-    simp only [liftInPairs_tmul, cons_apply]
-    exact (lift_succ_tmul b x (2 * p + 1) s' ((succEquiv R S (2 * p)).symm (s ⊗ₜ[R] r))).trans
-      (congrArg (b (2 * p + 1) s') (lift_succ_tmul b x (2 * p) s r))
+    rw [liftInPairs_tmul, liftInPairs_tmul]
+    exact (lift_cons b x (2 * p + 1) s' (cons R (2 * p) s r)).trans
+      (congrArg (b (2 * p + 1) s') (lift_cons b x (2 * p) s r))
   | add τ₁ τ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
 
 /-- The chain of `2 * p` steps with the regrouped tensor `ofPairs R τ p` as data is the composite
@@ -464,24 +410,24 @@ of the `p` double steps with data `τ i`. -/
 theorem lift_ofPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) (x : M 0) :
     lift b x (2 * p) (ofPairs R τ p) =
-      LinearMap.compUpTo (M := fun i ↦ M (2 * i))
+      TauCeti.LinearMap.compUpTo (M := fun i ↦ M (2 * i))
         (fun i ↦ liftInPairs b i (τ i)) p x := by
   induction p with
   | zero =>
     -- `2 * 0` is definitionally `0`.
-    rw [ofPairs_zero, LinearMap.compUpTo_zero_apply]
-    exact (lift_zero_apply b x ((zeroEquiv R S).symm 1)).trans (by simp)
+    rw [ofPairs_zero, TauCeti.LinearMap.compUpTo_zero_apply]
+    exact (lift_zero_apply b x ((PiTensorProduct.isEmptyEquiv (Fin 0)).symm 1)).trans (by simp)
   | succ p ih =>
-    rw [ofPairs_succ, LinearMap.compUpTo_succ_apply, ← ih, lift_liftInPairs_cons]
+    rw [ofPairs_succ, TauCeti.LinearMap.compUpTo_succ_apply, ← ih, lift_liftInPairs_cons]
 
 /-- Composing the double steps `liftInPairs b i (f (2 * i) ⊗ₜ f (2 * i + 1))` for `i < p` gives
 the same value at `x` as composing the single steps `b j (f j)` for `j < 2 * p`. -/
 theorem compUpTo_liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (f : ∀ j : ℕ, S j) (p : ℕ) (x : M 0) :
-    LinearMap.compUpTo (M := fun i ↦ M (2 * i))
+    TauCeti.LinearMap.compUpTo (M := fun i ↦ M (2 * i))
         (fun i ↦ liftInPairs b i (f (2 * i) ⊗ₜ[R] f (2 * i + 1))) p x =
-      LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p) x := by
-  simpa only [ofPairs_tmul, lift_tprod] using
+      TauCeti.LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p) x := by
+  simpa only [ofPairs_tmul, lift_tprod_nat] using
     (lift_ofPairs b (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p x).symm
 
 /-- Acting by `t j` on each factor of `ofPairs R τ p` is acting by `t (2 * i) ⊗ t (2 * i + 1)`
@@ -489,34 +435,47 @@ on each `τ i`. -/
 @[simp]
 theorem map_ofPairs (t : ∀ j : ℕ, S j →ₗ[R] S' j)
     (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) :
-    map t (2 * p) (ofPairs R τ p) =
+    PiTensorProduct.map (fun k : Fin (2 * p) ↦ t k) (ofPairs R τ p) =
       ofPairs R (fun i ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (τ i)) p := by
+  have hmap (j : ℕ) : PiTensorProduct.map (fun k : Fin j ↦ t k) =
+      lift (M := fun k ↦ ⨂[R] i : Fin k, S' i) (fun i ↦ cons R i ∘ₗ t i)
+        ((PiTensorProduct.isEmptyEquiv (Fin 0)).symm 1) j := by
+    induction j with
+    | zero =>
+      apply PiTensorProduct.ext; ext f
+      apply (PiTensorProduct.isEmptyEquiv (Fin 0)).injective; simp
+    | succ j ih =>
+      apply PiTensorProduct.ext; ext f
+      have hsnoc : f = Fin.snoc (α := fun i : Fin (j + 1) ↦ S i)
+          (fun k : Fin j ↦ f k.castSucc) (f (Fin.last j)) := by
+        ext i; refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
+      simp only [LinearMap.compMultilinearMap_apply]
+      rw [hsnoc, ← cons_tprod, map_cons, lift_cons, LinearMap.comp_apply, ih]
   have hpair (i : ℕ) :
-      liftInPairs (M := TensorChain R S') (fun j ↦ cons R j ∘ₗ t j) i =
-        liftInPairs (M := TensorChain R S') (cons R) i ∘ₗ
+      liftInPairs (M := fun j ↦ ⨂[R] k : Fin j, S' k) (fun j ↦ cons R j ∘ₗ t j) i =
+        liftInPairs (M := fun j ↦ ⨂[R] k : Fin j, S' k) (cons R) i ∘ₗ
           TensorProduct.map (t (2 * i)) (t (2 * i + 1)) :=
     TensorProduct.ext' fun s s' ↦ LinearMap.ext fun y ↦ by simp
-  rw [map_eq_lift, lift_ofPairs, ofPairs]
-  exact congrArg (fun L ↦ LinearMap.compUpTo (M := fun i ↦ TensorChain R S' (2 * i)) L p
-    ((zeroEquiv R S').symm 1)) (funext fun i ↦ LinearMap.congr_fun (hpair i) (τ i))
+  rw [hmap, lift_ofPairs, ofPairs]
+  exact congrArg (fun L ↦ TauCeti.LinearMap.compUpTo (M := fun i ↦ ⨂[R] k : Fin (2 * i), S' k) L p
+    ((PiTensorProduct.isEmptyEquiv (Fin 0)).symm 1))
+    (funext fun i ↦ LinearMap.congr_fun (hpair i) (τ i))
 
 end CommSemiring
 
 section AddCommGroup
 
-variable {R : Type u} [CommSemiring R]
-  {S : ℕ → Type u} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-  {M : ℕ → Type v} [∀ j, AddCommGroup (M j)] [∀ j, Module R (M j)]
+variable {R : Type*} [CommSemiring R]
+  {S : ℕ → Type*} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
+  {M : ℕ → Type*} [∀ j, AddCommGroup (M j)] [∀ j, Module R (M j)]
 
 /-- `lift` preserves subtraction in the starting vector `x`. -/
 @[simp]
 theorem lift_sub (b : ∀ k : ℕ, S k →ₗ[R] M k →ₗ[R] M (k + 1)) (j : ℕ)
-    (x y : M 0) (z : TensorChain R S j) :
+    (x y : M 0) (z : ⨂[R] i : Fin j, S i) :
     lift b (x - y) j z = lift b x j z - lift b y j z := by
   rw [← liftₗ_apply, map_sub, LinearMap.sub_apply, liftₗ_apply, liftₗ_apply]
 
 end AddCommGroup
 
-end TensorChain
-
-end TauCeti
+end TauCeti.TensorChain
