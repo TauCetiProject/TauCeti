@@ -32,20 +32,13 @@ theorem powHom_one : Scheme.powHom S 1 = 𝟙 (Scheme.Gm S) := by
   ext T u
   exact (Scheme.powHom_app_apply S 1 T.unop u).trans (congrArg Additive.ofMul (pow_one _))
 
-/-- The sheaf `μ_1` of first roots of unity is zero: its only section is `1`. -/
-theorem isZero_mu_one : IsZero (Scheme.mu S 1) := by
-  rw [IsZero.iff_id_eq_zero]
-  ext T u
-  exact Subsingleton.elim (α := Additive (rootsOfUnity 1 Γ(T.unop.left, ⊤))) _ _
-
 variable (J : GrothendieckTopology Scheme.{u})
   [(𝟭 (Over S)).IsContinuous (J.over S) (Scheme.fpqcTopology.over S)]
 
 /-- **For `n = 1` the Kummer sequence starts with `0`**: its first term `μ_1` is zero. -/
 theorem isZero_kummerSequence_one_X₁ : IsZero (Scheme.kummerSequence S J 1).X₁ := by
-  rw [IsZero.iff_id_eq_zero]
-  ext T u
-  exact Subsingleton.elim (α := Additive (rootsOfUnity 1 Γ(T.unop.left, ⊤))) _ _
+  rw [Scheme.kummerSequence_X₁]
+  exact Functor.map_isZero _ (Scheme.isZero_mu_one S)
 
 /-- **For `n = 1` the Kummer sequence reads `𝔾_m = 𝔾_m`**: its second map is the identity. -/
 theorem kummerSequence_one_g : (Scheme.kummerSequence S J 1).g = 𝟙 _ := by
@@ -55,14 +48,10 @@ theorem kummerSequence_one_g : (Scheme.kummerSequence S J 1).g = 𝟙 _ := by
 /-- **For `n = 1` the Kummer sequence is short exact on every site**, with no hypothesis on the
 topology: it is `0 → 0 → 𝔾_m = 𝔾_m → 0`. -/
 theorem kummerSequence_one_shortExact : (Scheme.kummerSequence S J 1).ShortExact := by
-  have h₁ := isZero_kummerSequence_one_X₁ S J
   have hg : IsIso (Scheme.kummerSequence S J 1).g := by
     rw [kummerSequence_one_g]
     exact IsIso.id _
   have : Sheaf.IsLocallySurjective (Scheme.kummerSequence S J 1).g := inferInstance
-  refine ShortComplex.shortExact_of_isLocallySurjective
-    (KernelFork.IsLimit.ofι _ _ (fun _ _ ↦ 0) (fun k hk ↦ ?_) (fun _ _ _ _ ↦ h₁.eq_of_tgt _ _))
-  rw [zero_comp]
-  exact ((cancel_mono (Scheme.kummerSequence S J 1).g).1 (hk.trans zero_comp.symm)).symm
+  exact ShortComplex.shortExact_of_isLocallySurjective (Scheme.isLimitMuKernelForkMap S J 1)
 
 end TauCeti.AlgebraicGeometry.KummerSequenceExamples
