@@ -99,6 +99,7 @@ theorem proj_map (f : C(X, Y)) (hf : f x₀ = y₀) (e : UniversalCover x₀) :
   (rfl)
 
 /-- The induced map sends the constant path at `x₀` to the constant path at `y₀`. -/
+@[simp high]
 theorem map_mk_refl (f : C(X, Y)) (hf : f x₀ = y₀) :
     map f hf (mk x₀ (Path.Homotopic.Quotient.refl x₀)) =
       mk y₀ (Path.Homotopic.Quotient.refl y₀) := by
@@ -117,6 +118,7 @@ theorem map_id : map (ContinuousMap.id X) (rfl : ContinuousMap.id X x₀ = x₀)
   exact congrArg (mk x) (congrArg Path.Homotopic.Quotient.mk (Path.map_id p))
 
 /-- **Functoriality**: the composite of induced maps is the map induced by the composite. -/
+@[simp]
 theorem map_map (g : C(Y, Z)) (f : C(X, Y)) (hf : f x₀ = y₀) (hg : g y₀ = z₀)
     (e : UniversalCover x₀) :
     map g hg (map f hf e) =

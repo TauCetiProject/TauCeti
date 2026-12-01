@@ -615,6 +615,19 @@ theorem referenceCylinderCoverSymm_mk (u : UniversalCover (pathComponentSelf γ�
         (seamedPathComponentSymm_self γ₀) u) :=
   SubgroupQuotient.homeomorphOfEq_mk _ _ _ u
 
+/-- The inverse of reversal of reference cylinders is induced by the inverse reversal of seamed
+paths: it sends the class of a point of the universal cover of the path component of `γ₀⁻` to the
+class of its image under `(seamedPathComponentSymm γ₀).symm`. -/
+@[simp]
+theorem referenceCylinderCoverSymm_symm_mk
+    (u : UniversalCover (pathComponentSelf (SeamedPath.symmHomeomorph φ γ₀))) :
+    (referenceCylinderCoverSymm γ₀ hω hc).symm (Quotient.mk'' u) =
+      Quotient.mk'' (UniversalCover.map ((seamedPathComponentSymm γ₀).symm :
+        C(pathComponent (SeamedPath.symmHomeomorph φ γ₀), pathComponent γ₀))
+        ((seamedPathComponentSymm γ₀).symm_apply_eq.mpr (seamedPathComponentSymm_self γ₀).symm)
+        u) :=
+  SubgroupQuotient.homeomorphOfEq_symm_mk _ _ _ u
+
 /-- **Reversal of reference cylinders lies over reversal of seamed paths.** -/
 @[simp]
 theorem referenceCylinderCoverProj_referenceCylinderCoverSymm
