@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
+public import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.CategoryTheory.Exact.HomologicalComplex.Frobenius
 public import Mathlib.Algebra.Homology.HomotopyCategory
@@ -185,6 +186,13 @@ theorem hom_ext {φ ψ : disk B i ⟶ K} (h : inl B i ≫ φ.f i = inl B i ≫ �
       exact (cancel_epi _).1 h'
     · exact (isZero_single_obj_X _ _ _ _ hk).eq_of_src _ _
 
+/-- Composing `disk.desc f` with a chain map `g` corresponds to composing `f` with `g` in degree
+`i`. -/
+@[simp]
+theorem desc_comp {L : CochainComplex C (ZMod n)} (f : B ⟶ K.X i) (g : K ⟶ L) :
+    desc f ≫ g = desc (f ≫ g.f i) :=
+  hom_ext (by simp)
+
 end disk
 
 /-- **The disk `D_i(B)` is the free periodic complex on `B` in degree `i`**: it corepresents the
@@ -217,14 +225,9 @@ variable [HasFiniteBiproducts C]
 /-- A retract of a finite direct sum of disks is contractible. -/
 theorem nonempty_homotopy_id_zero_of_retract {K : CochainComplex C (ZMod n)} {J : Type*}
     [Finite J] (B : J → C) (i : J → ZMod n) (r : Retract K (⨁ fun j => disk (B j) (i j))) :
-    Nonempty (Homotopy (𝟙 K) 0) := by
-  let Q := HomotopyCategory.quotient C (ComplexShape.up (ZMod n))
-  have hD : IsZero (Q.obj (⨁ fun j => disk (B j) (i j))) := by
-    refine IsZero.of_iso ?_ (Q.mapBiproduct _)
-    rw [IsZero.iff_id_eq_zero]
-    exact biproduct.hom_ext' _ _ fun j => (isZero_quotient_obj_disk (B j) (i j)).eq_of_src _ _
-  rw [← HomotopyCategory.isZero_quotient_obj_iff, IsZero.iff_id_eq_zero, ← Q.map_id, ← r.retract,
-    Q.map_comp, hD.eq_of_src (Q.map r.r) 0, comp_zero]
+    Nonempty (Homotopy (𝟙 K) 0) :=
+  (nonempty_homotopy_id_zero_biproduct _ fun j => ⟨disk.homotopyToZero (B j) (i j)⟩).map
+    (Homotopy.ofRetract r)
 
 variable [NeZero n]
 
@@ -234,13 +237,20 @@ noncomputable def diskCover (K : CochainComplex C (ZMod n)) :
     (⨁ fun i : ZMod n => disk (K.X i) i) ⟶ K :=
   biproduct.desc fun i => disk.desc (𝟙 (K.X i))
 
+/-- The restriction of `diskCover K` to the summand `D_i(K.X i)` corresponds to the identity of
+`K.X i`. -/
+@[reassoc (attr := simp)]
+theorem ι_diskCover (K : CochainComplex C (ZMod n)) (i : ZMod n) :
+    biproduct.ι (fun i : ZMod n => disk (K.X i) i) i ≫ diskCover K = disk.desc (𝟙 (K.X i)) :=
+  biproduct.ι_desc _ _
+
 /-- In each degree `i`, the inclusion of `K.X i` into the summand `D_i(K.X i)` is a section of
 `diskCover K`, which is therefore split in every degree. -/
 @[reassoc (attr := simp)]
 theorem disk_inl_ι_f_diskCover_f (K : CochainComplex C (ZMod n)) (i : ZMod n) :
     disk.inl (K.X i) i ≫ (biproduct.ι (fun i : ZMod n => disk (K.X i) i) i).f i ≫
       (diskCover K).f i = 𝟙 _ := by
-  rw [← comp_f, diskCover, biproduct.ι_desc, disk.inl_desc_f]
+  rw [← comp_f, ι_diskCover, disk.inl_desc_f]
 
 /-- **A contractible periodic complex `K` is a retract of `⨁ᵢ D_i(K.X i)`.** The retraction is
 `diskCover K`; its section is the null-homotopic map built from the contraction `h` and the
@@ -254,6 +264,11 @@ noncomputable def retractOfHomotopy {K : CochainComplex C (ZMod n)} (h : Homotop
     rw [Homotopy.nullHomotopicMap_comp]
     simp only [Category.assoc, disk_inl_ι_f_diskCover_f, Category.comp_id]
     rw [← h.sub_eq_nullHomotopicMap, sub_zero]
+
+theorem retractOfHomotopy_i {K : CochainComplex C (ZMod n)} (h : Homotopy (𝟙 K) 0) :
+    (retractOfHomotopy h).i = Homotopy.nullHomotopicMap fun k l =>
+      h.hom k l ≫ disk.inl (K.X l) l ≫ (biproduct.ι (fun i : ZMod n => disk (K.X i) i) l).f l :=
+  (rfl)
 
 @[simp]
 theorem retractOfHomotopy_r {K : CochainComplex C (ZMod n)} (h : Homotopy (𝟙 K) 0) :
