@@ -635,10 +635,27 @@ theorem extend_apply_of_notMem (f : CkHolderSpaceOn k α Ω F) {x : E} (hx : x �
 /-- The extension by zero of the zero element is the zero function. -/
 @[simp]
 theorem extend_zero : (0 : CkHolderSpaceOn k α Ω F).extend = 0 := by
-  ext x
-  by_cases hx : x ∈ Ω
-  · simp [extend_apply_of_mem _ hx]
-  · exact extend_apply_of_notMem _ hx
+  rw [extend, coe_zero, Function.extend_zero]
+
+/-- The extension by zero of a sum is the sum of the extensions. -/
+@[simp]
+theorem extend_add (f g : CkHolderSpaceOn k α Ω F) : (f + g).extend = f.extend + g.extend := by
+  rw [extend, extend, extend, coe_add, ← Function.extend_add, add_zero]
+
+/-- The extension by zero of a difference is the difference of the extensions. -/
+@[simp]
+theorem extend_sub (f g : CkHolderSpaceOn k α Ω F) : (f - g).extend = f.extend - g.extend := by
+  rw [extend, extend, extend, coe_sub, ← Function.extend_sub, sub_zero]
+
+/-- The extension by zero of a negation is the negation of the extension. -/
+@[simp]
+theorem extend_neg (f : CkHolderSpaceOn k α Ω F) : (-f).extend = -f.extend := by
+  simpa using extend_sub 0 f
+
+/-- The extension by zero of a scalar multiple is the scalar multiple of the extension. -/
+@[simp]
+theorem extend_smul (c : ℝ) (f : CkHolderSpaceOn k α Ω F) : (c • f).extend = c • f.extend := by
+  rw [extend, extend, coe_smul, ← Function.extend_smul, smul_zero]
 
 /-- The extension by zero of an element of `C^{k,α}(Ω)` is `k` times continuously differentiable
 on `Ω`. -/

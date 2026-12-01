@@ -11,6 +11,7 @@ import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
+import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -62,7 +63,7 @@ A weak solution `u` solves the linear equation with the frozen coefficient `a(x)
   differentiable on `Ω` with bounded derivative
   (`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`).
   Nearby points of a Lipschitz domain are joined in `Ω` by short paths, so `v₁` is Lipschitz on
-  `Ω` (`TauCeti.PDE.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`), hence
+  `Ω` (`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`), hence
   `β`-Hölder on the bounded set `Ω` and so on `closure Ω`.
 * **Schauder again.** A second application of the global Schauder estimate, with the coefficient
   `x ↦ A(x, v₁(x))` now `β`-Hölder, gives the exponent `β`.
@@ -185,39 +186,6 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
   exact ⟨γ₀, _, v₁, hγ₀, huv₀.trans (ae_restrict_of_forall_mem Ω.isOpen.measurableSet
     fun x hx => (hv₁₀ hx).symm), hv₁⟩
 
-/-- **Lipschitz representatives.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain and `u ∈ H¹(Ω)`.
-If `u` agrees almost everywhere on `Ω` with a function `v` that is `γ`-Hölder on `Ω`, and `∇u`
-with a field `g` that is `β`-Hölder on `closure Ω`, for some `γ, β > 0`, then `v` is `C¹` on `Ω`
-with `∇v = g` (`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`). Its derivative is bounded,
-so `v` is Lipschitz on `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`). -/
-theorem contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
-    {u : W1p volume Ω 2} {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {γ β Cv Cg : ℝ≥0}
-    (hγ : 0 < γ) (hβ : 0 < β) (huv : W1p.value u =ᵐ[volume.restrict Ω] v)
-    (hv : HolderOnWith Cv γ v Ω) (hgu : ⇑(W1p.gradient u) =ᵐ[volume.restrict Ω] g)
-    (hg : HolderOnWith Cg β g (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ContDiffOn ℝ 1 v Ω ∧
-      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), HasFDerivAt v (innerSL ℝ (g x)) x) ∧
-      ∃ K : ℝ≥0, LipschitzOnWith K v Ω := by
-  have hΩΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ closure Ω := subset_closure
-  have hW := ((W1p.hasWeakFDerivOn u).congr_ae huv).congr_ae_deriv (hgu.fun_comp (innerSL ℝ))
-  have hgc := (innerSL ℝ).continuous.comp_continuousOn ((hg.continuousOn hβ).mono hΩΩ)
-  have hder : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      HasFDerivAt v (innerSL ℝ (g x)) x := fun x hx =>
-    hW.hasFDerivAt_of_continuousOn (hv.continuousOn hγ) hgc hx
-  obtain ⟨M₀, hM₀⟩ := (hv.isBounded_image hΩ).exists_norm_le
-  obtain ⟨M₁, hM₁⟩ := (hg.isBounded_image hΩ.closure).exists_norm_le
-  obtain ⟨CL, hCL⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hΩ (α := 1) le_rfl
-  exact ⟨by simpa using hW.contDiffOn_succ (hv.continuousOn hγ) (n := 0) (contDiffOn_zero.2 hgc),
-    hder, _, holderOnWith_one.1 (hCL (g := v) (M := M₀.toNNReal) (L := M₁.toNNReal)
-      (fun x hx => (hder x hx).differentiableAt)
-      (fun x hx => (hM₀ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _))
-      (fun x hx => by
-        rw [(hder x hx).fderiv, innerSL_apply_norm]
-        exact (hM₁ _ (mem_image_of_mem _ (hΩΩ hx))).trans (Real.le_coe_toNNReal _)))⟩
-
 /-- **The Schauder step.** If a weak solution `u ∈ H¹₀(Ω)` agrees almost everywhere on `Ω` with a
 function `v` that is `γ`-Hölder on `closure Ω`, then `A(x, v(x))` is `β`-Hölder on `closure Ω`,
 and the global Schauder estimate makes `∇u` agree almost everywhere on `Ω` with a function that is
@@ -329,8 +297,9 @@ theorem exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_
     hΩ hbdry hA hAx hAs hG hq2 hf hu hβ₁ ((min_le_right _ _).trans_lt hβ1) (min_le_left _ _)
     ((min_le_right _ _).trans hβα) ((NNReal.coe_le_coe.2 (min_le_right _ _)).trans hβq) huv₁ hv₁
   -- **Lipschitz**: `v₁` is Lipschitz on the bounded set `Ω`, so `β`-Hölder.
-  obtain ⟨-, -, Kv, hv₁L⟩ := contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hΩ hLip
-    hγ₀ hβ₁ huv₁ (hv₁.mono hΩΩ) hg₁ hg₁H
+  obtain ⟨-, -, Kv, hv₁L⟩ :=
+    W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hΩ hLip hγ₀ hβ₁ huv₁
+      (hv₁.mono hΩΩ) hg₁ hg₁H
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∀ y ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), edist x y ≤ D :=
     ⟨_, fun _ hx _ hy => Metric.edist_le_diam_of_mem hΩ hx hy⟩

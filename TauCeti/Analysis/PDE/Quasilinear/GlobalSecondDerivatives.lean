@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.GlobalSchauder
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
+import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.Topology.MetricSpace.Holder
@@ -57,7 +58,7 @@ problem with `φ = 0` has a solution in `C^{2,α}(Ω)`. No uniqueness is claimed
   makes `∇u` agree with a field that is Hölder, hence bounded, on `closure Ω`. The continuous
   function `ū` has this continuous weak derivative, so it is `C¹` on `Ω` with bounded
   derivative, and Lipschitz on the Lipschitz domain `Ω`
-  (`TauCeti.PDE.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`). A second
+  (`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`). A second
   application of the gradient estimate, now with the Lipschitz `ū`, makes `∇ū = h` for a field `h`
   that is `α`-Hölder on `closure Ω`.
 * **The frozen coefficient is `C^{1,α}` on `Ω`.** By the chain rule the derivative of
@@ -110,28 +111,18 @@ private theorem exists_lipschitzOnWith_and_holderOnWith_gradient
         ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] D ∧
         HolderOnWith KD α D (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
   have hd : ContDiffOn ℝ 2 φ.extend Ω := φ.contDiffOn_extend
-  have hd₁ : ContDiffOn ℝ 1 (fderiv ℝ φ.extend) Ω := hd.fderiv_of_isOpen Ω.isOpen (by norm_num)
-  -- The value and the first two derivatives are bounded by the norm of `φ`.
-  have hbd (i : ℕ) (hi : i ≤ 2) (x : EuclideanSpace ℝ (Fin (n + 1)))
-      (hx : x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :
-      ‖iteratedFDeriv ℝ i φ.extend x‖ ≤ ‖φ‖₊ := φ.norm_iteratedFDeriv_extend_le hi ⟨x, hx⟩
-  -- On the Lipschitz domain `Ω`, bounded derivatives make `φ` Lipschitz and `Dφ` `α`-Hölder. The
-  -- constant quantifies over codomains in one universe, so it is obtained once for each codomain.
-  obtain ⟨C₀, hC₀⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hb (α := 1) le_rfl
-  obtain ⟨C₁, hC₁⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hb hα1
-  have hφL := hC₀ (g := φ.extend) (M := ‖φ‖₊) (L := ‖φ‖₊)
-    (fun x hx => (hd.differentiableOn (by norm_num) x hx).differentiableAt (Ω.isOpen.mem_nhds hx))
-    (fun x hx => by simpa using hbd 0 (by norm_num) x hx)
-    (fun x hx => by simpa using hbd 1 (by norm_num) x hx)
-  have hDφ := hC₁ (g := fderiv ℝ φ.extend) (M := ‖φ‖₊) (L := ‖φ‖₊)
-    (fun x hx => (hd₁.differentiableOn one_ne_zero x hx).differentiableAt (Ω.isOpen.mem_nhds hx))
-    (fun x hx => by simpa using hbd 1 (by norm_num) x hx)
-    (fun x hx => by simpa [norm_fderiv_fderiv] using hbd 2 le_rfl x hx)
+  -- On the Lipschitz domain `Ω`, the bounded derivatives make `φ` Lipschitz and `Dφ` `α`-Hölder.
+  obtain ⟨C₀, hC₀⟩ := CkHolderSpaceOn.exists_lipschitzOnWith_of_isLipschitzDomain hLip hb (α := α)
+  obtain ⟨C₁, hC₁⟩ := CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain hLip hb hα1
+  have hφL := hC₀ φ φ.extend_apply
+  have hDφ := hC₁ φ φ.extend_apply
   -- The gradient is the derivative read through the Riesz isometry.
   obtain ⟨D, hD, hDK⟩ :=
     ((toDual ℝ (EuclideanSpace ℝ (Fin (n + 1)))).symm.lipschitzWith.comp_holderOnWith
       hDφ).exists_eqOn_holderOnWith_closure hα
-  exact ⟨_, _, D, holderOnWith_one.1 hφL, fun x hx => by simpa using hbd 0 (by norm_num) x hx,
+  have hφb (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (Ω : Set _)) : |φ.extend x| ≤ ‖φ‖₊ := by
+    simpa using φ.norm_iteratedFDeriv_extend_le (i := 0) (by norm_num) ⟨x, hx⟩
+  exact ⟨_, _, D, hφL, hφb,
     (W1p.gradient_ae_eq_of_contDiffOn g (hd.of_le (by norm_num)) hg).trans
       (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => (hD hx).symm), hDK⟩
 
@@ -191,8 +182,9 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
       (min_le_right _ _) (min_le_left _ _) le_top (by simpa using hβ1.le) hb
       (fun x hx => hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hα1.le hx) hA hAx
       hAs hG hftop hug hgD hDK huv (hv.mono hΩΩ) hu'
-  obtain ⟨-, -, Kv, hvL⟩ := contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip
-    hγ₀ hβ huv (hv.mono hΩΩ) hh₁ hh₁H
+  obtain ⟨-, -, Kv, hvL⟩ :=
+    W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip hγ₀ hβ huv
+      (hv.mono hΩΩ) hh₁ hh₁H
   -- **Schauder again**, with the coefficient frozen at the Lipschitz function `v`: `v` is `C¹` on
   -- `Ω` with `∇v = h`, `α`-Hölder.
   obtain ⟨h, C, hh, hhH⟩ :=
@@ -200,8 +192,9 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
       hα1.le le_top (by simpa using hα1.le) hb
       (fun x hx => hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hα1.le hx) hA hAx
       hAs hG hftop hug hgD hDK huv (holderOnWith_one.2 hvL) hu'
-  obtain ⟨hvC, hder, -⟩ := contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip
-    one_pos hα huv (holderOnWith_one.2 hvL) hh hhH
+  obtain ⟨hvC, hder, -⟩ :=
+    W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip one_pos hα huv
+      (holderOnWith_one.2 hvL) hh hhH
   obtain ⟨M₀, hM₀⟩ := (hv.isBounded_image hb.closure).exists_norm_le
   exact ⟨v, h, M₀, Kv, C, huv, hvC, hder,
     fun x hx => by simpa using hM₀ _ (mem_image_of_mem _ (hΩΩ hx)), hvL, hhH.mono hΩΩ⟩
