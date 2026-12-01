@@ -71,7 +71,7 @@ unipotent elements `n(0, -j X)` when `2` is invertible
 
 The Siegel parabolic of a doubled space, the case of a frame without core in polarization
 coordinates, is treated in module form in
-`TauCeti.LinearAlgebra.SesquilinearForm.Doubling.SiegelParabolic`, and the stabilizer of an
+`TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Siegel.Parabolic`, and the stabilizer of an
 isotropic subspace of a symplectic form in a fixed basis in `TauCeti.IsotropicParabolic`.
 
 These are the algebraic laws of the parabolic subgroups of unitary groups used in the mixed models
