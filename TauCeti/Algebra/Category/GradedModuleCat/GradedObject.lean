@@ -281,7 +281,8 @@ private theorem algebraModule_smul_eq_baseModule_smul
     M.isModule.smul r x = M.isModuleBase.smul r x := by
   -- Both actions are over R, so use the tower field to fix their roles.
   have h := M.isScalarTower.smul_assoc r (1 : R) x
-  rw [smul_eq_mul, mul_one, M.isModule.toDistribMulAction.toMulAction.one_smul] at h
+  let := M.isModule
+  rw [smul_eq_mul, mul_one, one_smul R] at h
   exact h
 
 /-- Over the trivially graded base ring, the two homogeneous-piece functors are naturally
@@ -388,23 +389,20 @@ variable (M N : GradedModuleCat.{u} (trivialGrading R R))
 
 private def tensorBaseEquiv :
     (M ⊗[R] N) ≃ₗ[R] (M ⊗ N : GradedModuleCat (trivialGrading R R)) := by
-  -- The two carried actions of the same ring agree by the scalar tower. This supplies
-  -- the reverse balancing law for Mathlib's tensor-product comparison.
-  have hc : @TensorProduct.CompatibleSMul R R _ _ M N _ _
-      M.isModule.toDistribMulAction M.isModuleBase N.isModuleBase N.isModule.toDistribMulAction :=
-    @TensorProduct.CompatibleSMul.mk R R _ _ M N _ _
-      M.isModule.toDistribMulAction M.isModuleBase N.isModuleBase N.isModule.toDistribMulAction
-      fun r m n ↦ by
-        let tmul := @TensorProduct.tmul R _ M N _ _ M.isModuleBase N.isModuleBase
-        have hm := algebraModule_smul_eq_baseModule_smul M r m
-        have hn := algebraModule_smul_eq_baseModule_smul N r n
-        exact (congrArg (tmul · n) hm).trans <|
-          (@TensorProduct.smul_tmul R R _ _ M N _ _
-            M.isModuleBase.toDistribMulAction M.isModuleBase N.isModuleBase
-            N.isModuleBase.toDistribMulAction _ r m n).trans <|
-              congrArg (tmul m) hn.symm
-  exact @TensorProduct.equivOfCompatibleSMul R _ R R M N _ _
-    M.isModule N.isModule _ M.isModuleBase N.isModuleBase _ _ M.isModuleBase _ _ _ hc
+  -- The expected type fixes the actions on each tensor product and the linearity ring.
+  apply (config := { synthAssignedInstances := false, allowSynthFailures := true })
+    TensorProduct.equivOfCompatibleSMul
+  -- The reverse balancing law moves the algebra action across the base tensor product.
+  apply (config := { synthAssignedInstances := false }) TensorProduct.CompatibleSMul.mk
+  intro r m n
+  let := M.isModuleBase
+  let := N.isModuleBase
+  let tmul := TensorProduct.tmul R (M := M) (N := N)
+  calc
+    _ = tmul (M.isModuleBase.smul r m) n :=
+      congrArg (tmul · n) (algebraModule_smul_eq_baseModule_smul M r m)
+    _ = tmul m (N.isModuleBase.smul r n) := TensorProduct.smul_tmul (R := R) r m n
+    _ = _ := congrArg (tmul m) (algebraModule_smul_eq_baseModule_smul N r n).symm
 
 /-- Taking homogeneous pieces identifies the tensor in the existing graded-module category
 with Mathlib's degreewise tensor product. -/
@@ -416,6 +414,7 @@ noncomputable def toGradedObjectFunctorTensorIso :
       (((tensorBaseEquiv M N).submoduleMap ((M.grading.tensorProduct N.grading).piece p)).trans
         (LinearEquiv.ofEq _ _ (by
           rw [tensorObj_grading, InternalGrading.tensorProductOver_piece]
+          -- Mathlib's equivalence has `mapOfCompatibleSMul` as its underlying linear map.
           rfl))).toModuleIso
 
 /-- On a pure tensor of homogeneous elements, the tensor comparison uses their underlying
