@@ -207,9 +207,11 @@ private theorem eLpNorm_le_of_finrank_eq_two_of_four_le (hE : finrank ℝ E = 2)
       inv_eq_of_inv_toReal_eq ?_ two_ne_zero ?_ ⟨ht0, ht1⟩ ?_
     · simp [hm]
     · exact_mod_cast (by positivity : (2 * m : ℝ≥0) ≠ 0)
-    · simp [ENNReal.toReal_ofReal hm1.le, ht]
-      field_simp
-      ring
+    · have key : (2 * (m - 1) : ℝ)⁻¹ = (1 - t) * 2⁻¹ + t * (2 * m : ℝ)⁻¹ := by
+        rw [ht]
+        field_simp
+        ring
+      simpa [ENNReal.toReal_ofReal hm1.le] using key
   have hpow := eLpNorm_rpow_le_mul_eLpNorm_rpow_mul hE hu h2u hm
   rw [hexp] at hpow
   have h := le_rpow_mul_rpow_mul_rpow
@@ -240,9 +242,11 @@ private theorem eLpNorm_le_of_finrank_eq_two_of_le_four (hE : finrank ℝ E = 2)
         refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hmem <|
           inv_eq_of_inv_toReal_eq ?_ two_ne_zero four_ne_zero hmem ?_
         · exact_mod_cast hq0.ne'
-        · simp [hθ]
-          field_simp
-          ring
+        · have key : (q : ℝ)⁻¹ = (1 - 2 * θ) * 2⁻¹ + 2 * θ * 4⁻¹ := by
+            rw [hθ]
+            field_simp
+            ring
+          simpa using key
     _ = eLpNorm u 2 volume ^ (1 - 2 * θ) * (eLpNorm u 4 volume ^ 2) ^ θ := by
         rw [ENNReal.rpow_mul, ENNReal.rpow_ofNat]
     _ ≤ eLpNorm u 2 volume ^ (1 - 2 * θ) *
