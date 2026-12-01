@@ -136,11 +136,10 @@ theorem isCompl_horizontalDistribution [PrincipalBundle G P] (hA : IsConnectionF
   · -- A vertical vector is a fundamental vector `ξ♯`, on which `A` takes the value `ξ`.
     rw [← range_rightFundamentalLinearMap_eq_ker_mfderiv_proj] at hvert
     obtain ⟨ξ, rfl⟩ := hvert
-    rw [rightFundamentalLinearMap_apply, mem_horizontalDistribution,
-      hA.apply_rightFundamentalVectorField] at hv
-    rw [rightFundamentalLinearMap_apply, rightFundamentalVectorField_eq_zero_iff]
-    -- The two zeros are those of the model space `EG` and of the Lie algebra, which is that space.
-    exact hv
+    rw [rightFundamentalLinearMap_apply, mem_horizontalDistribution] at hv
+    rw [rightFundamentalLinearMap_apply]
+    exact (rightFundamentalVectorField_eq_zero_iff x ξ).2
+      ((hA.apply_rightFundamentalVectorField_eq_zero_iff x ξ).1 hv)
   · -- The vertical part of `v` is the fundamental vector of `A(v)`, read in the Lie algebra.
     let ξ : GroupLieAlgebra IG G := A.val x ![v]
     exact ⟨v - rightFundamentalVectorField (IB.prod IG) ξ x, _,
