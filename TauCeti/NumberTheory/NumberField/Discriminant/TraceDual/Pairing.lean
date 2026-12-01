@@ -17,9 +17,8 @@ of two vectors in its rational trace dual belongs to `(𝔇² J)⁻¹`, where `�
 different. For a positive definite Hermitian lattice this controls the denominator of the
 self-pairing, so a field norm estimate gives a lower bound for the trace length.
 
-The automorphisms of `K` over `ℚ` preserve the different and the codifferent
-(`AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff` and
-`AlgEquiv.apply_mem_inv_coeIdeal_differentIdeal_iff`); these let the semilinear twist of the
+The automorphisms of `K` over `ℚ` preserve the different
+(`AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff`), which lets the semilinear twist of the
 pairing move scalars between the two arguments.
 -/
 
@@ -33,33 +32,6 @@ public section
 
 open scoped NumberField nonZeroDivisors
 open FractionalIdeal
-
-namespace AlgEquiv
-
-variable {K : Type*} [Field K] [NumberField K] (σ : K ≃ₐ[ℚ] K) {a : K}
-
-/-- A field automorphism preserves the absolute different, viewed as a fractional ideal. -/
-theorem apply_mem_coeIdeal_differentIdeal_iff :
-    σ a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) ↔
-      a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) := by
-  suffices h : ∀ (τ : K ≃ₐ[ℚ] K) (b : K),
-      b ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) →
-        τ b ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) from
-    ⟨fun ha ↦ by simpa using h σ.symm _ ha, h σ a⟩
-  intro τ b hb
-  obtain ⟨r, hr, rfl⟩ := (mem_coeIdeal _).mp hb
-  exact (mem_coeIdeal _).mpr ⟨galRestrict ℤ ℚ K (𝓞 K) τ r,
-    TauCeti.galRestrict_apply_mem_differentIdeal_iff.mpr hr, algebraMap_galRestrict_apply ℤ τ r⟩
-
-/-- A field automorphism preserves the codifferent, the inverse of the absolute different. -/
-theorem apply_mem_inv_coeIdeal_differentIdeal_iff :
-    σ a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)⁻¹ ↔
-      a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
-  rw [coeIdeal_differentIdeal ℤ ℚ K, inv_inv, ← mem_coeToSubmodule, ← mem_coeToSubmodule,
-    coeToSubmodule_dual_one]
-  exact TauCeti.apply_mem_traceDual_one_iff
-
-end AlgEquiv
 
 namespace LinearMap
 
