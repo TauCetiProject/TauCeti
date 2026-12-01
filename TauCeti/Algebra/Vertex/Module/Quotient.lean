@@ -42,6 +42,14 @@ def quotientMode (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p)
     (a : V) (n : ℤ) : Module.End R (M ⧸ p) :=
   p.mapQ p ((B.field a)[[n]]) (fun x hx ↦ (B.isStable_iff p).1 hB a n x hx)
 
+/-- A quotient mode acts on a class by applying the ambient mode to a representative. -/
+@[simp]
+theorem quotientMode_mk (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p)
+    (a : V) (n : ℤ) (x : M) :
+    quotientMode B p hB a n (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (((B.field a)[[n]]) x) := by
+  simp only [quotientMode, Submodule.mapQ_apply]
+
 private theorem quotientMode_boundedBelow (B : A.WeakModule M) (p : Submodule R M)
     (hB : B.IsStable p) (a : V) (q : M ⧸ p) :
     BddBelow (Function.support fun k : ℤ ↦ quotientMode B p hB a (-k - 1) q) := by
@@ -51,8 +59,8 @@ private theorem quotientMode_boundedBelow (B : A.WeakModule M) (p : Submodule R 
   by_contra h
   have hn : (K : ℤ) ≤ -k - 1 := by omega
   exact hk (by
-    change p.mkQ (((B.field a)[[-k - 1]]) x) = 0
-    rw [hK _ hn, map_zero])
+    simp only [Submodule.mkQ_apply, quotientMode_mk]
+    simp [hK _ hn])
 
 /-- The quotient field has the descended modes and inherits lower truncation. -/
 def quotientField (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p)
@@ -73,8 +81,7 @@ theorem ncoeff_quotientField (B : A.WeakModule M) (p : Submodule R M)
 theorem ncoeff_quotientField_mkQ (B : A.WeakModule M) (p : Submodule R M)
     (hB : B.IsStable p) (a : V) (n : ℤ) (x : M) :
     ((quotientField B p hB a)[[n]]) (p.mkQ x) = p.mkQ (((B.field a)[[n]]) x) := by
-  rw [ncoeff_quotientField]
-  rfl
+  simp only [ncoeff_quotientField, Submodule.mkQ_apply, quotientMode_mk]
 
 private theorem jacobi_left_finite (B : A.WeakModule M) (a b : V) (x : M)
     (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
@@ -99,26 +106,14 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
   field :=
     { toFun := quotientField B p hB
       map_add' a b := by
-        apply VertexOperator.ext_ncoeff
-        intro n
-        apply LinearMap.ext
-        intro q
-        obtain ⟨x, rfl⟩ := p.mkQ_surjective q
-        simp [quotientMode]
+        refine VertexOperator.ext_ncoeff fun n ↦ p.quot_hom_ext _ _ fun x ↦ ?_
+        simp
       map_smul' c a := by
-        apply VertexOperator.ext_ncoeff
-        intro n
-        apply LinearMap.ext
-        intro q
-        obtain ⟨x, rfl⟩ := p.mkQ_surjective q
-        simp [quotientMode] }
+        refine VertexOperator.ext_ncoeff fun n ↦ p.quot_hom_ext _ _ fun x ↦ ?_
+        simp }
   field_vacuum := by
-    apply VertexOperator.ext_ncoeff
-    intro n
-    apply LinearMap.ext
-    intro q
-    obtain ⟨x, rfl⟩ := p.mkQ_surjective q
-    by_cases hn : n = -1 <;> simp [hn, quotientMode, B.field_vacuum]
+    refine VertexOperator.ext_ncoeff fun n ↦ p.quot_hom_ext _ _ fun x ↦ ?_
+    by_cases hn : n = -1 <;> simp [hn, B.field_vacuum]
   jacobi a b q m n r := by
     obtain ⟨x, rfl⟩ := p.mkQ_surjective q
     have map_sum (f : ℕ → M) (hf : Function.HasFiniteSupport f) :
@@ -127,7 +122,7 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
     rw [map_sum _ (jacobi_left_finite B a b x m n r),
       map_sum _ (jacobi_right_finite B a b x m n r)] at h
-    simpa [quotientMode] using h
+    simpa [Submodule.mkQ_apply] using h
 
 /-- Each field of the quotient weak module is the field with descended ambient modes. -/
 @[simp]
@@ -188,11 +183,12 @@ theorem coe_quotientLift (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
 /-- The descended morphism evaluates as the original morphism on projected vectors. -/
 theorem quotientLift_mkQ (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
     (hf : p ≤ LinearMap.ker f.toLinearMap) (x : M) :
-    quotientLift p hB f hf (p.mkQ x) = f x := by rfl
+    quotientLift p hB f hf (p.mkQ x) = f x := by
+  simpa only [Submodule.mkQ_apply] using p.liftQ_apply f.toLinearMap (h := hf) x
 
 /-- Descending and then composing with the projection recovers the original morphism. -/
 @[simp]
-theorem quotientLift_comp_projection (p : Submodule R M) (hB : B.IsStable p)
+theorem quotientLift_comp_quotientProjection (p : Submodule R M) (hB : B.IsStable p)
     (f : Hom B C) (hf : p ≤ LinearMap.ker f.toLinearMap) :
     (quotientLift p hB f hf).comp (B.quotientProjection p hB) = f := by
   ext x
@@ -202,13 +198,11 @@ theorem quotientLift_comp_projection (p : Submodule R M) (hB : B.IsStable p)
 theorem existsUnique_quotientLift (p : Submodule R M) (hB : B.IsStable p)
     (f : Hom B C) (hf : p ≤ LinearMap.ker f.toLinearMap) :
     ∃! g : Hom (B.quotient p hB) C, g.comp (B.quotientProjection p hB) = f := by
-  refine ⟨quotientLift p hB f hf, quotientLift_comp_projection p hB f hf, ?_⟩
+  refine ⟨quotientLift p hB f hf, quotientLift_comp_quotientProjection p hB f hf, ?_⟩
   intro g hg
   ext q
   obtain ⟨x, rfl⟩ := p.mkQ_surjective q
   have hx := DFunLike.congr_fun hg x
-  change g (p.mkQ x) = quotientLift p hB f hf (p.mkQ x)
-  rw [quotientLift_mkQ]
-  simpa only [Hom.comp_apply, quotientProjection_apply] using hx
+  simpa only [Hom.comp_apply, quotientProjection_apply, quotientLift_mkQ] using hx
 
 end TauCeti.FormalVertexAxioms.WeakModule
