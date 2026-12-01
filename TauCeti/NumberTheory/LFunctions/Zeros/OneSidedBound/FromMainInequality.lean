@@ -9,25 +9,29 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegerEstimate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.PrimeRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Rate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RealCutoffs
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TwoCutoffs
 
 /-!
 # From the aggregate prime-sum inequality to the signed remainder bound
 
 A bound for the total remainder over the cyclotomic places gives a one-sided bound at the
-initial cutoff. The two signed remainders at the larger cutoff are small by logarithmic
-decay. Choosing admissible data with the prescribed growth of the cutoffs yields the integer
-estimate, and floor interpolation then yields the real estimate used in the nonvanishing
+initial cutoff. `AdmissibleData.totalRemainder_eq_primeRemainder` supplies the two-cutoff
+decomposition for admissible data. At the larger cutoff, both signed remainders are small by
+logarithmic decay. Choosing admissible data with the prescribed growth of the cutoffs yields the
+integer estimate, and floor interpolation then yields the real estimate used in the nonvanishing
 criterion.
+
+The decomposition specializes `Parameters.totalRemainder_eq_primeRemainder` with the normalization
+of `New.Data.totalRemainder_eq` in `New/Reduction/PrimeSums.lean` of [lsernau/grh-lean][prime-sums]
+(revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 This deduction corresponds to `New.Data.primeRemainder_le`,
 `New.eventually_primeRemainder_natCast_le` and `New.eventually_primeRemainder_le_rpow` in
 [lsernau/grh-lean, `New/Reduction/OneSidedBound.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/OneSidedBound.lean
+[prime-sums]: https://github.com/lsernau/grh-lean/tree/72fead1/grh
 -/
 
 public section
@@ -37,9 +41,27 @@ open scoped NNReal
 
 namespace TauCeti.OneSidedBound
 
+/-- At order `x * D.b`, the total remainder of admissible data is the sum of the signed
+`q₀`-progression difference at `x` and `D.x₁` over the `b`-places and the modulus-one
+remainder at `D.x₁` over the class-one places, scaled by the order. -/
+theorem AdmissibleData.totalRemainder_eq_primeRemainder {P : Parameters} {vacuumBound : ℝ≥0}
+    {x : ℕ} (D : AdmissibleData P vacuumBound x) :
+    P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x : ℝ) * D.b) x D.x₁ =
+      (x : ℝ) * D.b *
+        ((D.bPlaces.card : ℝ) * (primeRemainder P.d P.q₀ x - primeRemainder P.d P.q₀ D.x₁) +
+          ((Finset.univ.filter fun v ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) v = 1).card : ℝ) *
+            primeRemainder P.d 1 D.x₁) := by
+  have hx₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+  have hcut : ⌊max (x : ℝ) D.x₁⌋₊ ≤ x * D.b := by
+    rw [← Nat.cast_max, Nat.floor_natCast]
+    exact max_le (Nat.le_mul_of_pos_right _ D.b_pos)
+      (hx₁b.trans (Nat.le_mul_of_pos_left _ D.x_pos))
+  exact P.totalRemainder_eq_primeRemainder D.bPlaces_class (by positivity)
+    (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut
+
 /-- The aggregate inequality for admissible data bounds the signed prime remainder at its
 initial cutoff. The count of sparse places pays for the contribution of the modulus-one
-remainder at the larger cutoff via `Parameters.totalRemainder_eq_oneSidedRemainders`. -/
+remainder at the larger cutoff. -/
 theorem AdmissibleData.primeRemainder_le_of_main_inequality {P : Parameters}
     {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
     (hmain : (2 : ℝ) ^ D.e *
@@ -48,23 +70,14 @@ theorem AdmissibleData.primeRemainder_le_of_main_inequality {P : Parameters}
     primeRemainder P.d P.q₀ x ≤
       (P.q₀.totient : ℝ) * log D.b ^ 6 / (2 : ℝ) ^ D.e +
         |primeRemainder P.d P.q₀ D.x₁| + log D.b * |primeRemainder P.d 1 D.x₁| := by
-  have hA : (Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1).card =
-      towerDeg (22 * D.e) := by
-    rw [← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
   have hsize :
       ((Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1).card : ℝ) ≤
         D.bPlaces.card * log D.b := by
-    rw [hA]
+    rw [← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
     exact D.towerDeg_le
-  have hB : 0 < (D.bPlaces.card : ℝ) :=
-    pos_of_mul_pos_left ((Nat.cast_pos.mpr (towerDeg_pos _)).trans_le D.towerDeg_le)
-      (log_nonneg (Nat.one_le_cast.mpr D.b_pos))
-  rw [ZMod.card_units_eq_totient, P.totient_q₁, ← hA, Nat.cast_mul,
-    mul_comm _ (P.q₀.totient : ℝ)] at hmain
-  have ha : 0 < (x : ℝ) * D.b := mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos)
-  exact primeRemainder_le_of_two_cutoff_identity ha (by positivity)
-    (Nat.cast_nonneg _) hB (Nat.cast_nonneg _) hsize
-    (P.totalRemainder_eq_oneSidedRemainders D) hmain
+  exact P.primeRemainder_le_of_totalRemainder_bound
+    (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
+    (by positivity) hsize D.totalRemainder_eq_primeRemainder hmain
 
 /-- If the main inequality holds on admissible data at all sufficiently large integer cutoffs,
 the signed prime remainder has the upper bound `(64 * φ(q₀) + 3) * x ^ (-1/2 + 6ε)` for
