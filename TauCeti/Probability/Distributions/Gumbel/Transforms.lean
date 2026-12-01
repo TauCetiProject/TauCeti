@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gumbel.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.ComplexMGF
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 

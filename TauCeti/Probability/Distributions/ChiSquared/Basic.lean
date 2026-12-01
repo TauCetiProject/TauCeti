@@ -13,6 +13,7 @@ public import TauCeti.Probability.Distributions.Gamma.PDF
 public import Mathlib.Probability.Distributions.Exponential
 
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # The chi-squared distribution
