@@ -40,6 +40,8 @@ the plain form for a complete codomain, so that each side can be manipulated on 
   Schwartz function are (absolutely) summable over a discrete subgroup `L`.
 * `ZLattice.summable_one_add_norm_pow_mul_norm`: on `L`, a Schwartz function stays summable after
   multiplication by any power of `1 + ‖ℓ‖`.
+* `SchwartzMap.exists_norm_le_mul_one_add_norm_pow_inv`: the decay `‖f y‖ ≤ C (1 + ‖y‖)^(-k)`
+  transferred to `(1 + ‖v‖)^(-k)` along a Peetre-type inequality `1 + ‖v‖ ≤ A (1 + ‖y‖)`.
 * `ZLattice.exists_summable_forall_norm_poisson_left_le`: these translates are dominated by one
   summable family, uniformly for `x` in a ball.
 * `ZLattice.continuous_tsum_poisson_left`: hence the periodization `x ↦ ∑' ℓ : L, f (x + ℓ)` is
@@ -55,6 +57,36 @@ public section
 
 open Complex Filter Module Topology
 open scoped Real RealInnerProductSpace SchwartzMap FourierTransform
+
+namespace SchwartzMap
+
+variable {E F E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [SeminormedAddCommGroup E']
+
+/-- **Polynomial decay of a Schwartz function, transferred along a Peetre-type inequality.** For
+every `k` there is `C ≥ 0` such that `‖f y‖ ≤ C * A ^ k * (1 + ‖v‖)^(-k)` whenever
+`1 + ‖v‖ ≤ A * (1 + ‖y‖)`, for a point `v` of any seminormed group. -/
+theorem exists_norm_le_mul_one_add_norm_pow_inv (f : 𝓢(E, F)) (k : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (A : ℝ) (y : E) (v : E'), 1 + ‖v‖ ≤ A * (1 + ‖y‖) →
+      ‖f y‖ ≤ C * A ^ k * ((1 + ‖v‖) ^ k)⁻¹ := by
+  obtain ⟨C, hC⟩ : ∃ C, ∀ y, (1 + ‖y‖) ^ k * ‖f y‖ ≤ C :=
+    ⟨_, fun y ↦ by
+      simpa using f.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (k, 0)) (k := k) (n := 0)
+        le_rfl le_rfl y⟩
+  refine ⟨C, le_trans (by positivity) (hC 0), fun A y v hv ↦ ?_⟩
+  -- The premise forces `A > 0`, since both `1 + ‖v‖` and `1 + ‖y‖` are positive.
+  have hA : 0 ≤ A := by nlinarith [norm_nonneg v, norm_nonneg y]
+  have hpos : 0 < (1 + ‖v‖) ^ k := by positivity
+  rw [← div_eq_mul_inv, le_div_iff₀ hpos]
+  calc ‖f y‖ * (1 + ‖v‖) ^ k
+      ≤ ‖f y‖ * (A ^ k * (1 + ‖y‖) ^ k) := by
+        rw [← mul_pow]
+        gcongr
+    _ = A ^ k * ((1 + ‖y‖) ^ k * ‖f y‖) := by ring
+    _ ≤ A ^ k * C := by gcongr; exact hC y
+    _ = C * A ^ k := mul_comm _ _
+
+end SchwartzMap
 
 namespace ZLattice
 
@@ -98,31 +130,15 @@ theorem exists_summable_forall_norm_poisson_left_le (f : 𝓢(E, F)) (R : ℝ) :
     ∃ u : L → ℝ, Summable u ∧
       ∀ ℓ : L, ∀ x ∈ Metric.closedBall (0 : E) R, ‖f (x + ℓ)‖ ≤ u ℓ := by
   set k := finrank ℤ L + 1
-  obtain ⟨C, hC⟩ : ∃ C, ∀ y, (1 + ‖y‖) ^ k * ‖f y‖ ≤ C :=
-    ⟨_, fun y ↦ by
-      simpa using f.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (k, 0)) (k := k) (n := 0)
-        le_rfl le_rfl y⟩
-  have hsum := summable_one_add_norm_pow_inv L (r := k) (by omega)
-  refine ⟨fun ℓ ↦ C * (1 + R) ^ k * ((1 + ‖(ℓ : E)‖) ^ k)⁻¹, hsum.mul_left _, ?_⟩
-  · intro ℓ x hx
-    rw [mem_closedBall_zero_iff] at hx
-    have hy := hC (x + ℓ)
-    -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
-    have hℓ : 1 + ‖(ℓ : E)‖ ≤ (1 + R) * (1 + ‖x + ℓ‖) := by
-      have := norm_sub_le (x + ℓ) x
-      rw [add_sub_cancel_left] at this
-      nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
-    have hpos : 0 < (1 + ‖(ℓ : E)‖) ^ k := by positivity
-    have hRk : 0 ≤ (1 + R) ^ k := pow_nonneg (by linarith [norm_nonneg x]) k
-    dsimp only
-    rw [← div_eq_mul_inv, le_div_iff₀ hpos]
-    calc ‖f (x + ℓ)‖ * (1 + ‖(ℓ : E)‖) ^ k
-        ≤ ‖f (x + ℓ)‖ * ((1 + R) ^ k * (1 + ‖x + ℓ‖) ^ k) := by
-          rw [← mul_pow]
-          gcongr
-      _ = (1 + R) ^ k * ((1 + ‖x + ℓ‖) ^ k * ‖f (x + ℓ)‖) := by ring
-      _ ≤ (1 + R) ^ k * C := by gcongr
-      _ = C * (1 + R) ^ k := mul_comm _ _
+  obtain ⟨C, -, hC⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) k
+  refine ⟨fun ℓ ↦ C * (1 + R) ^ k * ((1 + ‖(ℓ : E)‖) ^ k)⁻¹,
+    (summable_one_add_norm_pow_inv L (r := k) (by omega)).mul_left _, fun ℓ x hx ↦ ?_⟩
+  rw [mem_closedBall_zero_iff] at hx
+  refine hC (1 + R) (x + ℓ) (ℓ : E) ?_
+  -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
+  have := norm_sub_le (x + ℓ) x
+  rw [add_sub_cancel_left] at this
+  nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
 
 /-- The periodization `x ↦ ∑' ℓ : L, f (x + ℓ)` of a Schwartz function over a discrete subgroup
 `L` is continuous. -/

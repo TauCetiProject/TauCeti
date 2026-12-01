@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.Topology.Algebra.InfiniteSum.Group
 import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
-import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 
 /-!
@@ -240,9 +240,10 @@ private theorem exists_forall_mem_fractionalIdeal {S : Set (IdeleGroup (𝓞 K) 
   refine ⟨FiniteAdeleRing.toFractionalIdeal t, fun p hp ξ hξ ↦ ?_⟩
   rw [← FiniteAdeleRing.algebraMap_mem_finiteAdelicIdeal_iff]
   refine ht ⟨(p, _), ⟨hp, hξ⟩, ?_⟩
+  -- The finite components of `a⁻¹` and `a` multiply to `1`, by `a⁻¹ a = 1` in `𝔸[K]`.
   have h1 : ((p.1⁻¹ : IdeleGroup (𝓞 K) K) : 𝔸[K]).2 * (p.1 : 𝔸[K]).2 = 1 := by
-    rw [← IdeleGroup.coe_toFiniteIdele, ← IdeleGroup.coe_toFiniteIdele, ← Units.val_mul,
-      ← map_mul, inv_mul_cancel, map_one, Units.val_one]
+    rw [← AdeleRing.snd_mul, Units.inv_mul]
+    rfl
   simp only [g, add_sub_cancel, ← mul_assoc, h1, one_mul, add_sub_cancel_left]
 
 open scoped Classical in
@@ -260,11 +261,8 @@ private theorem exists_forall_norm_le_one_add_norm_pow_inv (φ : 𝓢(mixedEmbed
   obtain ⟨R, hR⟩ := hS.exists_bound_of_continuousOn (f := fun p ↦ eMixed p.2.1)
     ((InfiniteAdeleRing.continuousAddEquivMixedSpace K).continuous.comp
       (continuous_fst.comp continuous_snd)).continuousOn
-  obtain ⟨D, hD⟩ : ∃ D, ∀ y, (1 + ‖y‖) ^ k * ‖φ y‖ ≤ D :=
-    ⟨_, fun y ↦ by
-      simpa using φ.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (k, 0)) (k := k) (n := 0)
-        le_rfl le_rfl y⟩
-  have hD0 : 0 ≤ D := le_trans (by positivity) (hD 0)
+  obtain ⟨D, hD0, hD⟩ := φ.exists_norm_le_mul_one_add_norm_pow_inv
+    (E' := mixedEmbedding.mixedSpace K) k
   refine ⟨D * ((1 + max R 0) * (1 + max M 0)) ^ k, by positivity, fun p hp ξ ↦ ?_⟩
   set z := eMixed p.2.1 + mixedEmbedding K ξ
   set y := (IdeleGroup.toMixedUnits (𝓞 K) K p.1 : mixedEmbedding.mixedSpace K) * z
@@ -285,30 +283,8 @@ private theorem exists_forall_norm_le_one_add_norm_pow_inv (φ : 𝓢(mixedEmbed
       linarith [(hR p hp).trans (le_max_left R 0)]
     nlinarith [norm_nonneg y, norm_nonneg z, le_max_right R 0, le_max_right M 0,
       mul_nonneg (le_max_right M 0) (norm_nonneg y)]
-  have hpos : 0 < (1 + ‖mixedEmbedding K ξ‖) ^ k := by positivity
-  rw [hy, ← div_eq_mul_inv, le_div_iff₀ hpos]
-  calc ‖φ y‖ * (1 + ‖mixedEmbedding K ξ‖) ^ k
-      ≤ ‖φ y‖ * (((1 + max R 0) * (1 + max M 0)) ^ k * (1 + ‖y‖) ^ k) := by
-        rw [← mul_pow]
-        gcongr
-    _ = ((1 + max R 0) * (1 + max M 0)) ^ k * ((1 + ‖y‖) ^ k * ‖φ y‖) := by ring
-    _ ≤ ((1 + max R 0) * (1 + max M 0)) ^ k * D := by gcongr; exact hD y
-    _ = D * ((1 + max R 0) * (1 + max M 0)) ^ k := mul_comm _ _
-
-open scoped Classical in
-/-- `ξ ↦ (1 + ‖ξ‖)^(-k)` on a fractional ideal `I`, extended by zero to `K`, is summable over `K`
-once `k` exceeds the rank of the lattice of `I`. -/
-private theorem summable_indicator_one_add_norm_pow_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {k : ℕ}
-    (hk : Module.finrank ℤ (mixedEmbedding.idealLattice K I) < k) :
-    Summable (((I : FractionalIdeal (𝓞 K)⁰ K) : Set K).indicator
-      fun ξ ↦ ((1 + ‖mixedEmbedding K ξ‖) ^ k)⁻¹) := by
-  rw [← summable_subtype_iff_indicator]
-  let e : ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) ≃ mixedEmbedding.idealLattice K I :=
-    (Equiv.subtypeEquivRight fun _ ↦
-      SetLike.mem_coe.trans FractionalIdeal.mem_coeToSubmodule.symm).trans
-      (mixedEmbedding.idealLatticeEquiv I)
-  refine (e.summable_iff.2 (ZLattice.summable_one_add_norm_pow_inv _ hk)).congr fun x ↦ ?_
-  simp [e]
+  rw [hy]
+  exact hD _ y _ hξ
 
 open scoped Classical in
 /-- The uniform bound of `exists_summable_forall_norm_comp_mul_add_algebraMap_le` for a generator
@@ -325,20 +301,19 @@ private theorem exists_summable_forall_norm_adeleTensor_le (φ : 𝓢(mixedEmbed
   refine ⟨fun ξ ↦ C * ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K).indicator
     (fun ξ ↦ ((1 + ‖mixedEmbedding K ξ‖) ^
       (Module.finrank ℤ (mixedEmbedding.idealLattice K I) + 1))⁻¹) ξ,
-    (summable_indicator_one_add_norm_pow_inv I (Nat.lt_succ_self _)).mul_left C,
+    (mixedEmbedding.summable_indicator_one_add_norm_pow_inv I (Nat.lt_succ_self _)).mul_left C,
     fun ξ p hp ↦ ?_⟩
+  -- The finite component of `a (x + ξ)` is `a_f (x_f + ξ)`.
+  have hsnd : ((p.1 : 𝔸[K]) * (p.2 + algebraMap K 𝔸[K] ξ)).2 =
+      (p.1 : 𝔸[K]).2 * (p.2.2 + algebraMap K 𝔸f ξ) := by
+    simp only [AdeleRing.snd_mul, AdeleRing.snd_add, AdeleRing.algebraMap_snd_def]
   dsimp only
-  rw [adeleTensor_apply, norm_mul]
+  rw [adeleTensor_apply, norm_mul, hsnd]
   by_cases hm : (p.1 : 𝔸[K]).2 * (p.2.2 + algebraMap K 𝔸f ξ) - b ∈ (L : Set 𝔸f)
-  · have hξ : ξ ∈ ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) := hI p hp ξ hm
-    rw [Set.indicator_of_mem hξ]
-    have hm' : ((p.1 : 𝔸[K]) * (p.2 + algebraMap K 𝔸[K] ξ)).2 - b ∈ (L : Set 𝔸f) := by
-      simpa only [AdeleRing.snd_mul, AdeleRing.snd_add, AdeleRing.algebraMap_snd_def] using hm
-    rw [Set.indicator_of_mem hm', Pi.one_apply, norm_one, mul_one]
+  · rw [Set.indicator_of_mem (hI p hp ξ hm), Set.indicator_of_mem hm, Pi.one_apply, norm_one,
+      mul_one]
     exact hC p hp ξ
-  · have hm' : ((p.1 : 𝔸[K]) * (p.2 + algebraMap K 𝔸[K] ξ)).2 - b ∉ (L : Set 𝔸f) := by
-      simpa only [AdeleRing.snd_mul, AdeleRing.snd_add, AdeleRing.algebraMap_snd_def] using hm
-    rw [Set.indicator_of_notMem hm', norm_zero, mul_zero]
+  · rw [Set.indicator_of_notMem hm, norm_zero, mul_zero]
     exact mul_nonneg hC0 (Set.indicator_nonneg (fun _ _ ↦ by positivity) _)
 
 /-- **Uniform domination of adelic lattice sums.** For `f ∈ S(𝔸_K)` and a compact set `S` of pairs
