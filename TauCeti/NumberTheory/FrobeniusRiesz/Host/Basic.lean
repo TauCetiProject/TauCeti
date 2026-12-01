@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Quadratic.Galois
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
@@ -147,18 +146,9 @@ theorem exists_dyadicHost_pair_eq_sup_quadratic {q d : ℕ}
       exact hpj ▸ le_sup_right
   have quadratic (p : ({q, d} : Finset ℕ)) (hprime : (p : ℕ).Prime) (hmod : (p : ℕ) % 4 = 3) :
       Module.finrank ℚ ℚ⟮r p⟯ = 2 ∧ (NumberField.discr ℚ⟮r p⟯).natAbs = (p : ℕ) := by
-    have hodd : Odd p.val := Nat.odd_iff.mpr (by omega)
-    have hD := Multiquadratic.isPrimeDiscriminant_oddPrimeDiscriminant hprime hodd
-    have hdisc := Multiquadratic.discr_adjoin_singleton_eq_primeDiscriminant hD (x := r p)
-      (by
-        rw [Multiquadratic.primeDiscriminantRadicand_oddPrimeDiscriminant hodd,
-          Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three hmod]
-        simpa using hr p)
-    refine ⟨TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare
-      (a := -(p.val : ℚ)) (by simpa only [map_neg, map_natCast] using hr p)
-      (not_isSquare_of_neg (neg_lt_zero.mpr (Nat.cast_pos.mpr hprime.pos))), ?_⟩
-    rw [hdisc, Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three hmod, Int.natAbs_neg,
-      Int.natAbs_natCast]
+    obtain ⟨hdeg, hdisc⟩ :=
+      Multiquadratic.finrank_adjoin_singleton_eq_two_and_discr_eq_neg hprime hmod (hr p)
+    exact ⟨hdeg, by rw [hdisc, Int.natAbs_neg, Int.natAbs_natCast]⟩
   obtain ⟨hi, hdisci⟩ := quadratic i hq hq₄
   obtain ⟨hj, hdiscj⟩ := quadratic j hd hd₄
   refine ⟨ℚ⟮r i⟯, ℚ⟮r j⟯, ?_, hi, hj, hdisci, hdiscj⟩

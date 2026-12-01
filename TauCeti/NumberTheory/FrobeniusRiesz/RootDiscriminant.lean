@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
-public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CharacterSubgroupConductor
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CyclotomicLevel
 public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
