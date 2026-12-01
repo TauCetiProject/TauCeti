@@ -209,6 +209,16 @@ theorem littleBesovReconstruction_surjective :
     Function.Surjective (A.littleBesovReconstruction φ s p) :=
   fun u ↦ ⟨_, A.littleBesovReconstruction_coe φ s p u⟩
 
+/-- The little Besov reconstruction of a tuple of Schwartz functions is the element of the little
+Besov space of `A` given by the reconstructed functional. -/
+theorem littleBesovReconstruction_toLittleBesovCLM (f : ι × Fin (Module.finrank ℝ F) → 𝓢(E, ℂ)) :
+    A.littleBesovReconstruction φ s p (fun k ↦ SchwartzMap.toLittleBesovCLM ℂ φ s p (f k)) =
+      A.ofMemLittleBesov φ (A.memLittleBesov_reconstruction_schwartzMap φ s p f) :=
+  Subtype.ext <| by
+    rw [coe_littleBesovReconstruction_apply, coe_ofMemLittleBesov,
+      ← A.besovReconstruction_toBesovSpaceCLM φ s p ∞ f]
+    simp
+
 /-! ### The closure of the smooth functionals -/
 
 /-- **Density of reconstructions of Schwartz tuples in the little Besov space.** For every
@@ -229,18 +239,17 @@ theorem closure_range_besovReconstruction_toBesovSpaceCLM :
     closure (range fun f : ι × Fin (Module.finrank ℝ F) → 𝓢(E, ℂ) ↦
       A.besovReconstruction φ s p ∞ (fun k ↦ SchwartzMap.toBesovSpaceCLM ℂ φ s p ∞ (f k))) =
       A.littleBesovSpace φ s p := by
-  have h (f : ι × Fin (Module.finrank ℝ F) → 𝓢(E, ℂ)) :
-      A.besovReconstruction φ s p ∞ (fun k ↦ SchwartzMap.toBesovSpaceCLM ℂ φ s p ∞ (f k)) =
-        A.littleBesovReconstruction φ s p (fun k ↦ SchwartzMap.toLittleBesovCLM ℂ φ s p (f k)) := by
-    simp
   refine subset_antisymm ((A.isClosed_littleBesovSpace φ s p).closure_subset_iff.2 ?_) fun u hu ↦ ?_
   · rintro _ ⟨f, rfl⟩
     dsimp only
-    rw [h]
+    rw [A.besovReconstruction_toBesovSpaceCLM φ s p ∞ f,
+      ← A.coe_ofMemLittleBesov φ (A.memLittleBesov_reconstruction_schwartzMap φ s p f)]
     exact Subtype.property _
-  · exact map_mem_closure continuous_subtypeVal
+  · refine map_mem_closure continuous_subtypeVal
       (A.denseRange_littleBesovReconstruction_toLittleBesovCLM φ s p ⟨u, hu⟩)
-      (forall_mem_range.2 fun f ↦ ⟨f, h f⟩)
+      (forall_mem_range.2 fun f ↦ ⟨f, ?_⟩)
+    rw [littleBesovReconstruction_toLittleBesovCLM, coe_ofMemLittleBesov]
+    exact A.besovReconstruction_toBesovSpaceCLM φ s p ∞ f
 
 end SquareChartPartition
 
