@@ -172,7 +172,7 @@ theorem exists_eLpNorm_one_ne_top_and_eLpNorm_one_tsum_enorm_littlewoodPaley_sq_
       (fun j _ ↦ Lp.aestronglyMeasurable _) fun j hj ↦ (hblock j (Finset.mem_Ioc.1 hj).2).ge
   by_contra h
   obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt
-    (eLpNorm_one_fourierInv_littlewoodPaley_zero_ne_zero φ) h
+    (φ.eLpNorm_fourierInv_littlewoodPaley_ne_zero 0 one_ne_zero) h
   exact (hlow n).not_gt hn
 
 /-- **The homogeneous Littlewood–Paley inequality fails at `p = 1`.** Let `V` and the complex
@@ -273,7 +273,7 @@ theorem not_exists_eLpNorm_one_tsum_enorm_fourierMultiplierCLM_sq_rpow_le [Nontr
     rw [SchwartzMap.fourierInv_coe, hφ] at h
     exact h.eLpNorm_ne_top
   obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt
-    (eLpNorm_one_fourierInv_littlewoodPaley_zero_ne_zero φ)
+    (φ.eLpNorm_fourierInv_littlewoodPaley_ne_zero 0 one_ne_zero)
     (ENNReal.mul_ne_top ENNReal.coe_ne_top hA)
   obtain ⟨f, hf, hSf⟩ :=
     exists_eLpNorm_one_eq_and_nat_mul_le_eLpNorm_one_tsum_enorm_sq_rpow φ hm hv n
