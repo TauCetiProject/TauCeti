@@ -154,7 +154,7 @@ theorem integrable_prod_restrict_iff_of_support_subset [SFinite (ν.restrict B)]
     (hFAB : support F ⊆ A ×ˢ B) :
     Integrable F ((μ.restrict A).prod (ν.restrict B)) ↔ ∫⁻ x, ∫⁻ y, ‖F (x, y)‖ₑ ∂ν ∂μ < ∞ := by
   rw [lintegral_lintegral_eq_lintegral_prod_restrict hF.eNorm
-    fun z hz ↦ hFAB (by simpa using hz), ← hasFiniteIntegral_iff_eNorm]
+    (Function.support_eNorm.subset.trans hFAB), ← hasFiniteIntegral_iff_eNorm]
   exact ⟨Integrable.hasFiniteIntegral, fun h ↦ ⟨hF, h⟩⟩
 
 /-- A function supported in `A ×ˢ B`, where `μ.restrict A` and `ν.restrict B` are s-finite, and
@@ -165,7 +165,7 @@ theorem integrable_prod_restrict_iff_of_support_subset' [SFinite (μ.restrict A)
     (hFAB : support F ⊆ A ×ˢ B) :
     Integrable F ((μ.restrict A).prod (ν.restrict B)) ↔ ∫⁻ y, ∫⁻ x, ‖F (x, y)‖ₑ ∂μ ∂ν < ∞ := by
   rw [integrable_prod_restrict_iff_of_support_subset hF hFAB,
-    lintegral_lintegral_swap_of_support_subset hF.eNorm fun z hz ↦ hFAB (by simpa using hz)]
+    lintegral_lintegral_swap_of_support_subset hF.eNorm (Function.support_eNorm.subset.trans hFAB)]
 
 end TauCeti
 

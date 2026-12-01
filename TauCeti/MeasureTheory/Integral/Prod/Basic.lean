@@ -264,7 +264,7 @@ theorem integral_integral_eq_integral_prod [SFinite ν] {F : α × β → E}
       refine ae_eq_zero_of_ae_lintegral_eq_zero (hc ▸ hF.aestronglyMeasurable.restrict.eNorm) ?_
       filter_upwards [ae_restrict_of_ae hsec, hg.ae_eq_zero_compl] with x hx hx0
       rw [← ofReal_integral_norm_eq_lintegral_eNorm hx]
-      simp_all
+      simp [hx0]
     rw [hc, Filter.EventuallyEq, ae_restrict_iff' (ht.compl.prod .univ)] at h0
     filter_upwards [h0] with z hz hzt
     simpa using hz (by simpa using hzt)
