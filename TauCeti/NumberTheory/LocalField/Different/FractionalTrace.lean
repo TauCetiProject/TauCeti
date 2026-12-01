@@ -32,19 +32,19 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- An element of `K` has a trace preimage of valuation at least `m` exactly when its valuation
 is at least `⌊(m + d) / e⌋`. Each valuation assigns one to a uniformizer of its own field. -/
-theorem exists_trace_eq_iff_le_realAddValuation [Algebra.IsSeparable K L] (m : ℤ) (y : K) :
-    (∃ x : L, ((m : ℝ) : WithTop ℝ) ≤ realAddValuation L x ∧ Algebra.trace K L x = y) ↔
+theorem exists_trace_eq_iff_le_realAddVal_valuation [Algebra.IsSeparable K L] (m : ℤ) (y : K) :
+    (∃ x : L, ((m : ℝ) : WithTop ℝ) ≤ (valuation L).realAddVal x ∧ Algebra.trace K L x = y) ↔
       ((((m + differentExponent K L) / ramificationIndex K L : ℤ) : ℝ) : WithTop ℝ) ≤
-        realAddValuation K y := by
-  simp only [← mem_maximalIdeal_zpow_iff_le_realAddValuation, differentExponent_def,
+        (valuation K).realAddVal y := by
+  simp only [← mem_maximalIdeal_zpow_iff_le_realAddVal_valuation, differentExponent_def,
     ramificationIndex_eq_ramificationIdx]
   rw [← FractionalIdeal.mem_trace (A := 𝒪[K]), trace_maximalIdeal_zpow]
 
 /-- Measured in the extension field, the valuation of a trace gains at least the different
 exponent minus `e - 1`. This includes zero inputs and zero traces, with valuation `⊤`. -/
-theorem realAddValuation_add_differentExponent_le_realAddValuation_trace_add (x : L) :
-    realAddValuation L x + differentExponent K L ≤
-      realAddValuation L (algebraMap K L (Algebra.trace K L x)) +
+theorem realAddVal_valuation_add_differentExponent_le_realAddVal_valuation_trace_add (x : L) :
+    (valuation L).realAddVal x + differentExponent K L ≤
+      (valuation L).realAddVal (algebraMap K L (Algebra.trace K L x)) +
         (ramificationIndex K L - 1 : ℕ) := by
   rcases eq_or_ne (Algebra.trace K L x) 0 with ht | ht
   · simp [ht]
@@ -52,14 +52,14 @@ theorem realAddValuation_add_differentExponent_le_realAddValuation_trace_add (x 
     by_contra h
     exact ht (by simp [Algebra.trace_eq_zero_of_not_isSeparable h])
   have hx : x ≠ 0 := fun h ↦ ht (h ▸ map_zero _)
-  obtain ⟨m, hm⟩ := exists_int_realAddValuation hx
-  obtain ⟨n, hn⟩ := exists_int_realAddValuation ht
-  have h := (exists_trace_eq_iff_le_realAddValuation (K := K) (L := L) m _).mp ⟨x, hm.ge, rfl⟩
+  obtain ⟨m, hm⟩ := (valuation L).exists_int_realAddVal ((valuation L).ne_zero_iff.mpr hx)
+  obtain ⟨n, hn⟩ := (valuation K).exists_int_realAddVal ((valuation K).ne_zero_iff.mpr ht)
+  have h := (exists_trace_eq_iff_le_realAddVal_valuation (K := K) (L := L) m _).mp ⟨x, hm.ge, rfl⟩
   rw [hn, WithTop.coe_le_coe] at h
   have he : (0 : ℤ) < ramificationIndex K L := by exact_mod_cast ramificationIndex_pos
   have hdiv : (m + differentExponent K L) / ramificationIndex K L ≤ n := by exact_mod_cast h
   have hlt := (Int.ediv_lt_iff_lt_mul he).mp (Int.lt_add_one_iff.mpr hdiv)
-  rw [hm, realAddValuation_algebraMap, hn, WithTop.map_coe]
+  rw [hm, realAddVal_valuation_algebraMap, hn, WithTop.map_coe]
   norm_cast
   rw [Nat.cast_sub (by omega : 1 ≤ ramificationIndex K L)]
   push_cast
