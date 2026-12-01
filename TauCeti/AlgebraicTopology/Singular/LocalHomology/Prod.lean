@@ -660,10 +660,11 @@ open TopPair
 
 variable {M N : Type} [TopologicalSpace M] [TopologicalSpace N]
 
-/-- The pair `(M × N, M × N ∖ S × T)`, with `M × N` written as the cartesian product
-`TopCat.of M ⊗ TopCat.of N` of `TopCat` and the complement of `S × T` through its projections, is
-the pair `(M × N, M × N ∖ S × T)`. The carrier of `TopCat.of M ⊗ TopCat.of N` is by definition
-`M × N`, so the underlying homeomorphism is the identity. -/
+/-- The product of the pairs `(M, M ∖ S)` and `(N, N ∖ T)`, namely
+`(M × N, (M ∖ S) × N ∪ M × (N ∖ T))` written through the projections of the cartesian product
+`TopCat.of M ⊗ TopCat.of N` of `TopCat`, is the pair `(M × N, M × N ∖ S × T)`. The carrier of
+`TopCat.of M ⊗ TopCat.of N` is by definition `M × N`, so the underlying homeomorphism is the
+identity. -/
 def prodPairIso (S : Set M) (T : Set N) :
     ofSubset (CartesianMonoidalCategory.fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
         CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ) ≅
