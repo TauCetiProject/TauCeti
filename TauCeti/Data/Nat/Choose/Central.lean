@@ -20,6 +20,10 @@ The largest binomial coefficient in row `k`, multiplied by `√(k + 1)`, is at m
 `2 ^ k`. Together with the supermultiplicativity of the middle coefficients, this
 combines the coefficient-to-Mahler and Landau bounds without an extra degree factor.
 
+In the other direction, `4 ^ n ≤ 2 √n C(2n,n)` for `n ≠ 0`, so the normalized central
+binomial coefficient `C(2n,n) / 4 ^ n`, the probability that `2n` fair signs sum to `0`, is
+at least `1 / (2 √n)`.
+
 ## References
 
 * Xiaorun Wu, *Diophantine geometry, week 08: arithmetic heights* (2023), Lemma 3.5.
@@ -48,6 +52,27 @@ theorem centralBinom_mul_sqrt_le_four_pow (n : ℕ) :
   rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, Real.sq_sqrt (by positivity),
     pow_right_comm]
   norm_num [hsq]
+
+/-- The central binomial coefficient satisfies the square-root lower bound
+`4^n ≤ 2 √n C(2n,n)` for `n ≠ 0`. -/
+theorem four_pow_le_two_mul_sqrt_mul_centralBinom {n : ℕ} (hn : n ≠ 0) :
+    (4 : ℝ) ^ n ≤ 2 * √n * n.centralBinom := by
+  have hsq (n : ℕ) : (16 : ℝ) ^ (n + 1) ≤ 4 * (n + 1) * (n + 1).centralBinom ^ 2 := by
+    induction n with
+    | zero => norm_num [centralBinom, choose]
+    | succ n ih =>
+      have hrec : (n + 2 : ℝ) * (n + 2).centralBinom = 2 * (2 * n + 3) * (n + 1).centralBinom := by
+        exact_mod_cast succ_mul_centralBinom_succ (n + 1)
+      refine le_of_mul_le_mul_left ?_ (by positivity : (0 : ℝ) < n + 2)
+      push_cast
+      rw [_root_.pow_succ 16]
+      nlinarith [mul_le_mul_of_nonneg_left ih (by positivity : (0 : ℝ) ≤ 16 * (n + 2)),
+        sq_nonneg ((n + 1).centralBinom : ℝ), congrArg (· ^ 2) hrec]
+  obtain ⟨n, rfl⟩ := exists_eq_add_one_of_ne_zero hn
+  rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, mul_pow, Real.sq_sqrt (by positivity),
+    ← _root_.pow_mul, _root_.pow_mul']
+  norm_num
+  linarith [hsq n]
 
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
