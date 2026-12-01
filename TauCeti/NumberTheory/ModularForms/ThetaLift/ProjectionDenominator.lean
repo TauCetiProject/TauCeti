@@ -232,11 +232,6 @@ theorem isCoordinateIntegralEverywhere_basis (p : ℕ) [Fact p.Prime] (b : Basis
 
 variable {p : ℕ} [Fact p.Prime] {b : Basis ι ℂ E} {x y : E}
 
-/-- Global coordinate integrality implies coordinate integrality at each chosen place. -/
-theorem IsCoordinateIntegralEverywhere.at_place (hx : IsCoordinateIntegralEverywhere p b x)
-    (place : ℂ →+* ℂ_[p]) : IsCoordinateIntegralAt place b x :=
-  isCoordinateIntegralEverywhere_def.mp hx place
-
 /-- The zero vector is globally coordinate-integral. -/
 @[simp]
 theorem isCoordinateIntegralEverywhere_zero (p : ℕ) [Fact p.Prime] (b : Basis ι ℂ E) :
@@ -356,18 +351,6 @@ theorem DenominatorLe.mono_rank {p : ℕ} [Fact p.Prime] {K : Type w} [Seminorme
     (hr : r₁ ≤ r₂) (hβ : 0 ≤ β) (h : DenominatorLe p place b Z admissible r₁ β) :
     DenominatorLe p place b Z admissible r₂ β :=
   h.mono_mul (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hr) hβ)
-
-/-- A denominator bound provides a projection-clearing map at every larger budget. -/
-theorem DenominatorLe.clearsProjection {p : ℕ} [Fact p.Prime] {K : Type w} [SeminormedRing K]
-    [IsUltrametricDist K] {place : ℂ →+* K} {b : Basis ι ℂ E} {Z : Submodule ℂ E}
-    [FiniteDimensional ℂ Z] {admissible : Submodule ℂ E} {r : ℕ} {β₁ β₂ : ℝ}
-    (h : DenominatorLe p place b Z admissible r β₁) (hβ : β₁ ≤ β₂) :
-    ∃ Λ : Module.End ℂ Z,
-      Real.exp (-((Module.finrank ℂ Z * r : ℕ) : ℝ) * β₂) ≤ ‖place (LinearMap.det Λ)‖ ∧
-      ∀ y ∈ coordinateIntegralLattice place b, y ∈ admissible →
-        ((Λ (Z.orthogonalProjectionOnto y) : Z) : E) ∈ coordinateIntegralLattice place b := by
-  obtain ⟨Λ, hdet, hΛ⟩ := h.mono_beta hβ
-  exact ⟨Λ, hdet, fun y hy hadm ↦ (hΛ y hy hadm).1⟩
 
 /-- In rank one, the determinant bound controls the pairing with the unscaled projection. -/
 theorem DenominatorLe.norm_inner_starProjection_le {p : ℕ} [Fact p.Prime] {K : Type w}
