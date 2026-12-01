@@ -163,11 +163,8 @@ theorem exists_ge_and_image_inter_nonempty_of_isTopologicallyTransitive_restrict
     (h : ϕ.restrictNonneg.IsTopologicallyTransitive) (T : τ) {U V : Set X}
     (hU : IsOpen U) (hU₀ : U.Nonempty) (hV : IsOpen V) (hV₀ : V.Nonempty) :
     ∃ t : τ, T ≤ t ∧ (ϕ t '' U ∩ V).Nonempty := by
-  have hpre : (ϕ T ⁻¹' V).Nonempty := by
-    obtain ⟨y, hy⟩ := hV₀
-    exact ⟨ϕ (-T) y, by simpa using hy⟩
   obtain ⟨t, ht, _, ⟨x, hx, rfl⟩, hxV⟩ := isTopologicallyTransitive_restrictNonneg_iff.1 h hU
-    hU₀ (hV.preimage (ϕ.continuous_toFun T)) hpre
+    hU₀ (hV.preimage (ϕ.continuous_toFun T)) (hV₀.preimage (ϕ.surjective T))
   exact ⟨T + t, le_add_of_nonneg_right ht, ϕ (T + t) x, ⟨x, hx, rfl⟩, by rwa [ϕ.map_add]⟩
 
 /-- A dense forward orbit meets each nonempty open set at arbitrarily late times. -/
@@ -175,10 +172,8 @@ theorem exists_ge_and_apply_mem_of_dense_forwardOrbit {x : X}
     (hx : Dense (ϕ.forwardOrbit x)) (T : τ) {U : Set X}
     (hU : IsOpen U) (hU₀ : U.Nonempty) :
     ∃ t : τ, T ≤ t ∧ ϕ t x ∈ U := by
-  have hpre : ((ϕ T) ⁻¹' U).Nonempty := by
-    obtain ⟨y, hy⟩ := hU₀
-    exact ⟨ϕ (-T) y, by simpa using hy⟩
-  obtain ⟨z, hz, hzU⟩ := hx.exists_mem_open (hU.preimage (ϕ.continuous_toFun T)) hpre
+  obtain ⟨z, hz, hzU⟩ := hx.exists_mem_open (hU.preimage (ϕ.continuous_toFun T))
+    (hU₀.preimage (ϕ.surjective T))
   rw [ϕ.forwardOrbit_eq_range_nonneg] at hz
   obtain ⟨t, rfl⟩ := hz
   exact ⟨T + t.val, le_add_of_nonneg_right t.property, by rwa [ϕ.map_add]⟩
