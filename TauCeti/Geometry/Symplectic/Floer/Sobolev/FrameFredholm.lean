@@ -35,7 +35,8 @@ nondegenerate return maps, that is, as soon as `δ±` are not eigenvalues of the
 For the complex structure `i` this is
 `TauCeti.SymplecticForm.isFredholm_floerWeightedSobolevOperator_of_cylindrical`.
 
-For the unweighted operator, deforming the structures from `i` to `J` keeps the operator Fredholm
+For the unweighted operator on `W^{1,2}`, deforming the structures from `i` to `J` keeps the
+operator Fredholm
 (`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`). With a
 weight this argument does not apply: the spectrum of the asymptotic operator `J±_t (∂t - S±_t)`
 moves with `J±`, so an eigenvalue may cross `δ±` along the deformation, where the semi-Fredholm
@@ -65,10 +66,11 @@ of the cylinder are.
 ## The unweighted operator on `W^{1,p}`
 
 The nonlinear Floer section and the Sard–Smale selection of regular almost complex structures are
-formed on `W^{1,p}`, `p > 2`, and the same frames give the Fredholm property there directly. Let
-`u` be a `C²` map of period one in `t` whose loops converge uniformly to nondegenerate orbits `x±`
-at the ends, and whose derivative converges uniformly to the derivative `(a, b) ↦ b x±'(t)` of the
-stationary cylinders, as a Floer trajectory does. Then for every `2 ≤ p < ∞` the realization
+formed on `W^{1,p}`, `p > 2`. The deformation theorem above is stated on `W^{1,2}`; on
+`W^{1,p}` the same frames give the Fredholm property directly. Let `u` be a `C²` map of period
+one in `t` whose loops converge uniformly to nondegenerate orbits `x±` at the ends, and whose
+derivative converges uniformly to the derivative `(a, b) ↦ b x±'(t)` of the stationary cylinders,
+as a Floer trajectory does. Then for every `2 ≤ p < ∞` the realization
 `D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` is Fredholm
 (`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_tendstoUniformlyOn_fderiv`).
 
