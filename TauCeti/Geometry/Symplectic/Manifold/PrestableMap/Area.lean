@@ -48,6 +48,7 @@ line class of complex projective space.
   with the same class have the same total area.
 * `TauCeti.sum_sphereIntegral_eq_of_normalizationClass_eq`: a genus-zero map with the class of a
   sphere `v` has total area the area of `v`.
+* `TauCeti.comp_sigmaMk_comp_toHomeomorph`: the sphere `u ∘ ι_i ∘ e i` is `x ↦ u ⟨i, e i x⟩`.
 
 ## References
 
@@ -71,6 +72,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {ι' : Type} [Fintype ι'] {C' : ι' → Type} [∀ j, TopologicalSpace (C' j)] [∀ j, T2Space (C' j)]
   [∀ j, ChartedSpace ℂ (C' j)] [∀ j, IsManifold 𝓘(ℂ, ℂ) 1 (C' j)] [∀ j, CompactSpace (C' j)]
   {φ : RoughForm I M F 2} {k : ℕ∞ω} [NeZero k]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H M] [IsManifold I ∞ M]
+  [CompactSpace M] [T2Space M] [Fintype ι] [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)]
+  [∀ i, CompactSpace (C i)] [NeZero k] in
+/-- The sphere `u ∘ ι_i ∘ e i` of the component `i` of a map `u` out of the normalization, read on
+the Riemann sphere through `e i`, is the map `x ↦ u ⟨i, e i x⟩`. -/
+theorem comp_sigmaMk_comp_toHomeomorph (e : ∀ i, OnePoint ℂ ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ C i)
+    (u : C((Σ i, C i), M)) (i : ι) :
+    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
+      ⟨fun x ↦ u ⟨i, e i x⟩, u.continuous.comp (continuous_sigmaMk.comp (e i).continuous)⟩ :=
+  ContinuousMap.ext fun _ ↦ rfl
 
 /-- If a homomorphism `P` on `H₂(M; ℤ)` is `ε` times the area on the class `w_*[S²]` of every
 sphere `w`, then on the class of a genus-zero map `u` it is `ε` times the total area of `u`: the

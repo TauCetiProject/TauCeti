@@ -32,6 +32,12 @@ holds for the area of the class of a pseudoholomorphic sphere
 pseudoholomorphic sphere has positive area. In particular, if `form` integrates to zero over every
 sphere, every pseudoholomorphic sphere is constant.
 
+Precomposing a smooth sphere `v` with a smooth map `f` of the Riemann sphere to itself multiplies
+its area by the mapping degree of `f` (`TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`),
+by the degree formula `∫ f^* β = deg(f) ∫ β` applied to `β = v^* form`. For a holomorphic `f` the
+degree is the number of preimages of a point counted with multiplicities
+(`MDifferentiable.degree_reindex_complexManifoldOrientation_of_ne`).
+
 ## Main results
 
 * `TauCeti.SmoothTwoForm.energy_eq_sphereIntegral`: the energy of a pseudoholomorphic sphere is
@@ -39,6 +45,8 @@ sphere, every pseudoholomorphic sphere is constant.
 * `TauCeti.SmoothTwoForm.Tames.sphereIntegral_nonneg`,
   `TauCeti.SmoothTwoForm.Tames.sphereIntegral_eq_zero_iff`: for a taming form the class of a
   pseudoholomorphic sphere has nonnegative area, zero exactly when the sphere is constant.
+* `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`: the area of `v ∘ f` is the degree of
+  `f` times the area of `v`.
 
 ## References
 
@@ -112,6 +120,27 @@ theorem Tames.sphereIntegral_eq_zero_iff (htame : form.Tames J) (hform : form.Is
   refine (htame.energy_eq_zero_iff ho (hu.of_le (by simp))).2 fun z ↦ ?_
   rw [show u = fun _ ↦ u OnePoint.infty from funext fun z' ↦ h z' OnePoint.infty]
   exact mfderiv_const
+
+/-- **The area of a sphere precomposed with a map of degree `d` is `d` times its area.** For a
+closed two-form `form` on a compact boundaryless manifold, a smooth map `v : OnePoint ℂ → X` and a
+smooth map `f` of the Riemann sphere to itself, the integral of `form` over the class of `v ∘ f`
+is the mapping degree of `f`, for the orientation of the complex structure, times its integral
+over the class of `v`. -/
+theorem sphereIntegral_comp_eq_degree_mul (hform : form.IsClosed) {v : OnePoint ℂ → X}
+    (hv : ContMDiff 𝓘(ℝ, ℂ) I ∞ v) {f : OnePoint ℂ → OnePoint ℂ}
+    (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f) :
+    sphereIntegral form.val ((v ∘ f) OnePoint.infty)
+        (HomotopyGroup.map ⟨v ∘ f, (hv.comp hf).continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+      degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) f *
+      sphereIntegral form.val (v OnePoint.infty)
+        (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
+  rw [← integralTopForm_mpullback_eq_sphereIntegral hform (hv.comp hf),
+    ← integralTopForm_mpullback_eq_sphereIntegral hform hv, ← SmoothForm.coe_mpullback,
+    ← SmoothForm.coe_mpullback]
+  exact integralTopForm_mpullback_comp_eq_degree_mul _ _ hf hf.continuous.isProperMap hv form
 
 end SmoothTwoForm
 

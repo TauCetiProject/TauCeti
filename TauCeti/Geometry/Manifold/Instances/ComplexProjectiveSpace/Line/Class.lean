@@ -110,14 +110,6 @@ private theorem isPseudoholomorphic_comp (i : ι) :
         (ComplexProjectiveSpace (n + 1))) fun x : OnePoint ℂ ↦ u ⟨i, e i x⟩ :=
   isPseudoholomorphic_ofComplexManifold_iff.2 (mdifferentiable_comp e hu i)
 
-/-- The sphere `(u ∘ ι_i) ∘ e i` is the component `x ↦ u ⟨i, e i x⟩` of `u` read on the Riemann
-sphere, the form in which the results on families of holomorphic spheres take it. -/
-private theorem comp_sigmaMk_comp_toHomeomorph (i : ι) :
-    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
-      ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ :=
-  ContinuousMap.ext fun _ ↦ by
-    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
-
 end Components
 
 variable [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)] [∀ i, CompactSpace (C i)]
@@ -134,7 +126,7 @@ private theorem sum_sphereIntegral_comp_eq_one [Fintype ι]
     ∑ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u ⟨i, e i OnePoint.infty⟩)
       (map ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ rfl
         ⟦riemannSphereSquare⟧) = 1 := by
-  simpa only [comp_sigmaMk_comp_toHomeomorph e hu] using
+  simpa only [comp_sigmaMk_comp_toHomeomorph e u] using
     (sum_sphereIntegral_eq_of_normalizationClass_eq (isSmoothForm_fubiniStudyForm (n + 1))
       (mextDeriv_fubiniStudyForm (n + 1)) e h).trans hv
 
