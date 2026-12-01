@@ -84,7 +84,7 @@ private theorem exp_two (a b : ℝ) (x : ℂ) :
   · have h := hX.exp_apply_eq_dslope_mul_add 0 1 (by decide) fun k _ ↦ by fin_cases k <;> simp
     rw [triangularExpRemainder_eq_zero_of_gap_one _ 0 1 _ rfl, add_zero, mul_comm] at h
     simpa using h
-  · exact hX.exp (show (0 : Fin 2) < 1 by decide)
+  · simpa using hX.exp (by decide : (0 : Fin 2) < 1)
   · simpa [← Complex.exp_eq_exp_ℂ, Complex.ofReal_exp] using hX.exp_apply_diag 1
 
 /-- **`n = 2`, distinct diagonal entries**: for real `a ≠ b` and complex `x`,
@@ -92,7 +92,7 @@ private theorem exp_two (a b : ℝ) (x : ℂ) :
 theorem exp_two_of_ne {a b : ℝ} (hab : a ≠ b) (x : ℂ) :
     exp (!![(a : ℂ), x; 0, (b : ℂ)] : Matrix (Fin 2) (Fin 2) ℂ) =
       !![(Real.exp a : ℂ), x * ((Real.exp a - Real.exp b) / (a - b) : ℝ); 0, (Real.exp b : ℂ)] := by
-  rw [exp_two, dslope_of_ne _ hab.symm, slope_def_field, ← neg_div_neg_eq, neg_sub, neg_sub]
+  rw [exp_two, dslope_of_ne _ hab.symm, slope_comm, slope_def_field]
 
 /-- **`n = 2`, equal diagonal entries**: the removable value, `exp [[a, x], [0, a]] =
 [[eᵃ, x eᵃ], [0, eᵃ]]`. -/
