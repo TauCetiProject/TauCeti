@@ -24,9 +24,9 @@ This file supplies metric, norm, and boundary behavior results for one-point com
 * `ZeroAtInftyContinuousMap.range_toOnePoint`, `ZeroAtInftyContinuousMap.isometry_toOnePoint`, and
   `ZeroAtInftyContinuousMap.norm_toOnePoint`: the image of `toOnePoint` is the set of continuous
   functions vanishing at `∞`, and `toOnePoint` is an isometry preserving the supremum norm;
-* `ZeroAtInftyContinuousMap.toContinuousMap_extendByZero_complSingleton`: for compact Hausdorff
+* `ZeroAtInftyContinuousMap.toContinuousMap_extendZero_complSingleton`: for compact Hausdorff
   `K`, extending `g : C₀({x : K // x ≠ x₀}, β)` by zero at `x₀` via
-  `ZeroAtInftyContinuousMap.extendByZero` agrees with `g.toOnePoint` precomposed with
+  `ZeroAtInftyContinuousMap.extendZero` agrees with `g.toOnePoint` precomposed with
   `(TauCeti.onePointComplSingletonHomeomorph x₀).symm`;
 * `ContinuousMap.tendsto_restrict_complSingleton_cocompact`: restricting `F : C(K, β)` on a
   compact space `K` to `{x : K // x ≠ x₀}` approaches `F x₀` along the cocompact filter.
@@ -80,20 +80,20 @@ theorem norm_toOnePoint [SeminormedAddCommGroup E] (f : C₀(X, E)) :
   isometry_toOnePoint.norm_map_of_map_zero toOnePoint_zero f
 
 /-- Extending `g : C₀({x : K // x ≠ x₀}, β)` by zero across `x₀` via
-`ZeroAtInftyContinuousMap.extendByZero` agrees with `g.toOnePoint` composed with
+`ZeroAtInftyContinuousMap.extendZero` agrees with `g.toOnePoint` composed with
 `(TauCeti.onePointComplSingletonHomeomorph x₀).symm`. -/
-theorem toContinuousMap_extendByZero_complSingleton {K : Type*} [TopologicalSpace K]
+theorem toContinuousMap_extendZero_complSingleton {K : Type*} [TopologicalSpace K]
     [CompactSpace K] [T2Space K] [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) :
-    (extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀ isClosed_singleton) g
-      ).toContinuousMap =
+    (extendZero (TauCeti.isOpenEmbedding_complSingleton x₀ isClosed_singleton)
+      g).toContinuousMap =
       g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm := by
   ext x
   by_cases hx : x = x₀
   · subst hx
     simp [TauCeti.onePointComplSingletonHomeomorph_symm_apply_self]
-  · simp [extendByZero_apply
-      (TauCeti.isOpenEmbedding_complSingleton x₀ isClosed_singleton) g ⟨x, hx⟩,
+  · simp [extendZero_apply (TauCeti.isOpenEmbedding_complSingleton x₀ isClosed_singleton) g
+      ⟨x, hx⟩,
       TauCeti.onePointComplSingletonHomeomorph_symm_apply_of_ne hx]
 
 end OnePoint

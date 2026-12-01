@@ -24,12 +24,17 @@ C⋆-algebras of functions vanishing at infinity:
 * `ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom`: postcomposition
   `C₀(X, A) →⋆ₙₐ[𝕜] C₀(X, B)` with a continuous `φ : A →⋆ₙₐ[𝕜] B`.
 * `ZeroAtInftyContinuousMap.zeroOnComplRangeSubalgebra` and
-  `ZeroAtInftyContinuousMap.extendByZeroStarAlgEquiv`: for an open embedding `e : X → Y` into an
+  `ZeroAtInftyContinuousMap.extendZeroStarAlgEquiv`: for an open embedding `e : X → Y` into an
   `R₁` space `Y`, the non-unital `⋆`-subalgebra of `C₀(Y, A)` vanishing outside `Set.range e` and
   the `⋆`-algebra isomorphism `C₀(X, A) ≃⋆ₐ[S] zeroOnComplRangeSubalgebra S A e`.
+* `ContinuousMap.evalKerStarAlgEquivZeroOnComplRange`: for a compact space `Y` and a map
+  `e : X → Y` omitting only `y₀`, the `⋆`-algebra isomorphism
+  `evalKerSubalgebra S A y₀ ≃⋆ₐ[S] zeroOnComplRangeSubalgebra S A e` given by
+  `liftZeroAtInftyStarAlgEquiv`.
 * `ContinuousMap.restrictStarAlgEquivOfRangeComplSingleton`: `⋆`-algebra isomorphism
   `evalKerSubalgebra S A y₀ ≃⋆ₐ[S] C₀(X, A)` for a compact `R₁` space `Y` and an open embedding
-  `e : X → Y` omitting only `y₀`, obtained by composing with `liftZeroAtInftyStarAlgEquiv`.
+  `e : X → Y` omitting only `y₀`, the composite of `evalKerStarAlgEquivZeroOnComplRange` with the
+  inverse of `extendZeroStarAlgEquiv`.
 -/
 
 public section
@@ -134,7 +139,7 @@ theorem compLeftNonUnitalStarAlgHom_comp {C : Type*} [TopologicalSpace C]
 
 end Postcomp
 
-section ExtendByZero
+section ExtendZero
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [R1Space Y] {e : X → Y}
 variable (𝕜 A : Type*) [Monoid 𝕜] [TopologicalSpace A] [NonUnitalNonAssocSemiring A]
@@ -143,35 +148,35 @@ variable (𝕜 A : Type*) [Monoid 𝕜] [TopologicalSpace A] [NonUnitalNonAssocS
 
 /-- Extension by `0` outside `Set.range e` along an open embedding `e : X → Y` into an `R₁` space
 `Y`, bundled as a non-unital `⋆`-algebra homomorphism `C₀(X, A) →⋆ₙₐ[𝕜] C₀(Y, A)`. -/
-noncomputable def extendByZeroNonUnitalStarAlgHom (he : IsOpenEmbedding e) :
+noncomputable def extendZeroNonUnitalStarAlgHom (he : IsOpenEmbedding e) :
     C₀(X, A) →⋆ₙₐ[𝕜] C₀(Y, A) where
-  toFun := extendByZero he
-  map_smul' := extendByZero_smul he
-  map_zero' := extendByZero_zero he
-  map_add' := extendByZero_add he
-  map_mul' := extendByZero_mul he
-  map_star' := extendByZero_star he
+  toFun := extendZero he
+  map_smul' := extendZero_smul he
+  map_zero' := extendZero_zero he
+  map_add' := extendZero_add he
+  map_mul' := extendZero_mul he
+  map_star' := extendZero_star he
 
-@[simp] theorem coe_extendByZeroNonUnitalStarAlgHom (he : IsOpenEmbedding e) :
-    ⇑(extendByZeroNonUnitalStarAlgHom 𝕜 A he) = extendByZero he := (rfl)
+@[simp] theorem coe_extendZeroNonUnitalStarAlgHom (he : IsOpenEmbedding e) :
+    ⇑(extendZeroNonUnitalStarAlgHom 𝕜 A he) = extendZero he := (rfl)
 
 /-- Extending by zero along the identity open embedding `id` is the identity `⋆`-homomorphism on
 `C₀(X, A)`. -/
-@[simp] theorem extendByZeroNonUnitalStarAlgHom_id [R1Space X] :
-    extendByZeroNonUnitalStarAlgHom 𝕜 A (Topology.IsOpenEmbedding.id (X := X)) = .id 𝕜 C₀(X, A) :=
-  NonUnitalStarAlgHom.ext extendByZero_id
+@[simp] theorem extendZeroNonUnitalStarAlgHom_id [R1Space X] :
+    extendZeroNonUnitalStarAlgHom 𝕜 A (Topology.IsOpenEmbedding.id (X := X)) = .id 𝕜 C₀(X, A) :=
+  NonUnitalStarAlgHom.ext extendZero_id
 
 /-- Extending by zero along a composite open embedding `e₂ ∘ e₁` equals the composite of the
 bundled zero-extension `⋆`-homomorphisms along `e₁` and `e₂`. -/
-theorem extendByZeroNonUnitalStarAlgHom_comp {Z : Type*} [TopologicalSpace Z] [R1Space Z]
+theorem extendZeroNonUnitalStarAlgHom_comp {Z : Type*} [TopologicalSpace Z] [R1Space Z]
     {e₁ : X → Y} {e₂ : Y → Z} (he₂ : IsOpenEmbedding e₂) (he₁ : IsOpenEmbedding e₁) :
-    extendByZeroNonUnitalStarAlgHom 𝕜 A (he₂.comp he₁) =
-      (extendByZeroNonUnitalStarAlgHom 𝕜 A he₂).comp (extendByZeroNonUnitalStarAlgHom 𝕜 A he₁) :=
-  NonUnitalStarAlgHom.ext (extendByZero_comp he₂ he₁)
+    extendZeroNonUnitalStarAlgHom 𝕜 A (he₂.comp he₁) =
+      (extendZeroNonUnitalStarAlgHom 𝕜 A he₂).comp (extendZeroNonUnitalStarAlgHom 𝕜 A he₁) :=
+  NonUnitalStarAlgHom.ext (extendZero_comp he₂ he₁)
 
-end ExtendByZero
+end ExtendZero
 
-section ExtendByZeroPostcomp
+section ExtendZeroPostcomp
 
 variable {X Y 𝕜 A B : Type*} [TopologicalSpace X] [TopologicalSpace Y] [R1Space Y] {e : X → Y}
   [Monoid 𝕜] [TopologicalSpace A] [NonUnitalNonAssocSemiring A] [IsTopologicalSemiring A]
@@ -181,15 +186,15 @@ variable {X Y 𝕜 A B : Type*} [TopologicalSpace X] [TopologicalSpace Y] [R1Spa
 
 /-- Postcomposition with a continuous `⋆`-homomorphism `φ : A →⋆ₙₐ[𝕜] B` commutes with extension
 by zero along an open embedding `e : X → Y`. -/
-theorem compLeftNonUnitalStarAlgHom_comp_extendByZeroNonUnitalStarAlgHom
+theorem compLeftNonUnitalStarAlgHom_comp_extendZeroNonUnitalStarAlgHom
     (he : IsOpenEmbedding e) (φ : A →⋆ₙₐ[𝕜] B) (hφ : Continuous φ) :
-    (compLeftNonUnitalStarAlgHom Y φ hφ).comp (extendByZeroNonUnitalStarAlgHom 𝕜 A he) =
-      (extendByZeroNonUnitalStarAlgHom 𝕜 B he).comp (compLeftNonUnitalStarAlgHom X φ hφ) := by
+    (compLeftNonUnitalStarAlgHom Y φ hφ).comp (extendZeroNonUnitalStarAlgHom 𝕜 A he) =
+      (extendZeroNonUnitalStarAlgHom 𝕜 B he).comp (compLeftNonUnitalStarAlgHom X φ hφ) := by
   ext f : 1
   exact eq_of_apply_eq_of_zero_on_compl_range e (fun x => by simp)
     (fun y hy => by simp [hy]) (fun y hy => by simp [hy])
 
-end ExtendByZeroPostcomp
+end ExtendZeroPostcomp
 
 section ZeroOnComplRangeSubalgebra
 
@@ -225,61 +230,61 @@ variable (S A) in
 /-- Extension by zero along an open embedding `e : X → Y` into an `R₁` space `Y` is a
 `⋆`-algebra isomorphism from `C₀(X, A)` onto `zeroOnComplRangeSubalgebra S A e`, with inverse
 given by `restrictOfZeroOnComplRange`. -/
-noncomputable def extendByZeroStarAlgEquiv [TopologicalSpace X] [R1Space Y]
+noncomputable def extendZeroStarAlgEquiv [TopologicalSpace X] [R1Space Y]
     (he : IsOpenEmbedding e) :
     C₀(X, A) ≃⋆ₐ[S] zeroOnComplRangeSubalgebra S A e where
-  toFun f := ⟨extendByZero he f, fun _ hy => extendByZero_apply_of_notMem he f hy⟩
+  toFun f := ⟨extendZero he f, fun _ hy => extendZero_apply_of_notMem_range he f hy⟩
   invFun g := restrictOfZeroOnComplRange he.isInducing g.val g.property
-  left_inv f := restrictOfZeroOnComplRange_extendByZero he f
-  right_inv g := Subtype.ext (extendByZero_restrictOfZeroOnComplRange he g.val g.property)
-  map_mul' f₁ f₂ := Subtype.ext (extendByZero_mul he f₁ f₂)
-  map_add' f₁ f₂ := Subtype.ext (extendByZero_add he f₁ f₂)
-  map_smul' c f := Subtype.ext (extendByZero_smul he c f)
-  map_star' f := Subtype.ext (extendByZero_star he f)
+  left_inv f := restrictOfZeroOnComplRange_extendZero he f
+  right_inv g := Subtype.ext (extendZero_restrictOfZeroOnComplRange he g.val g.property)
+  map_mul' f₁ f₂ := Subtype.ext (extendZero_mul he f₁ f₂)
+  map_add' f₁ f₂ := Subtype.ext (extendZero_add he f₁ f₂)
+  map_smul' c f := Subtype.ext (extendZero_smul he c f)
+  map_star' f := Subtype.ext (extendZero_star he f)
 
 @[simp]
-theorem coe_extendByZeroStarAlgEquiv_apply [TopologicalSpace X] [R1Space Y]
+theorem coe_extendZeroStarAlgEquiv_apply [TopologicalSpace X] [R1Space Y]
     (he : IsOpenEmbedding e) (f : C₀(X, A)) :
-    ((extendByZeroStarAlgEquiv S A he f : zeroOnComplRangeSubalgebra S A e) : C₀(Y, A)) =
-      extendByZero he f := (rfl)
+    ((extendZeroStarAlgEquiv S A he f : zeroOnComplRangeSubalgebra S A e) : C₀(Y, A)) =
+      extendZero he f := (rfl)
 
 @[simp]
-theorem extendByZeroStarAlgEquiv_symm_apply [TopologicalSpace X] [R1Space Y]
+theorem extendZeroStarAlgEquiv_symm_apply [TopologicalSpace X] [R1Space Y]
     (he : IsOpenEmbedding e) (g : zeroOnComplRangeSubalgebra S A e) (x : X) :
-    (extendByZeroStarAlgEquiv S A he).symm g x = (g : C₀(Y, A)) (e x) :=
+    (extendZeroStarAlgEquiv S A he).symm g x = (g : C₀(Y, A)) (e x) :=
   restrictOfZeroOnComplRange_apply he.isInducing g.val g.property x
 
-/-- `extendByZeroStarAlgEquiv` is an isometry. -/
-theorem isometry_extendByZeroStarAlgEquiv [TopologicalSpace X] [R1Space Y] {E : Type*}
+/-- `extendZeroStarAlgEquiv` is an isometry. -/
+theorem isometry_extendZeroStarAlgEquiv [TopologicalSpace X] [R1Space Y] {E : Type*}
     [NonUnitalNonAssocSemiring E] [PseudoMetricSpace E] [IsTopologicalSemiring E]
     [StarAddMonoid E] [ContinuousStar E] [Module S E] [ContinuousConstSMul S E]
     (he : IsOpenEmbedding e) :
-    Isometry (extendByZeroStarAlgEquiv S E he) :=
+    Isometry (extendZeroStarAlgEquiv S E he) :=
   Isometry.of_dist_eq fun f g => by
-    rw [Subtype.dist_eq]
-    exact (isometry_extendByZero (β := E) he).dist_eq f g
+    rw [Subtype.dist_eq, coe_extendZeroStarAlgEquiv_apply, coe_extendZeroStarAlgEquiv_apply]
+    exact (isometry_extendZero (β := E) he).dist_eq f g
 
-/-- `(extendByZeroStarAlgEquiv S E he).symm` is an isometry. -/
-theorem isometry_extendByZeroStarAlgEquiv_symm [TopologicalSpace X] [R1Space Y] {E : Type*}
+/-- `(extendZeroStarAlgEquiv S E he).symm` is an isometry. -/
+theorem isometry_extendZeroStarAlgEquiv_symm [TopologicalSpace X] [R1Space Y] {E : Type*}
     [NonUnitalNonAssocSemiring E] [PseudoMetricSpace E] [IsTopologicalSemiring E]
     [StarAddMonoid E] [ContinuousStar E] [Module S E] [ContinuousConstSMul S E]
     (he : IsOpenEmbedding e) :
-    Isometry (extendByZeroStarAlgEquiv S E he).symm :=
-  isometry_restrictOfZeroOnComplRange (β := E) he.isInducing
+    Isometry (extendZeroStarAlgEquiv S E he).symm :=
+  (isometry_extendZeroStarAlgEquiv he).right_inv (extendZeroStarAlgEquiv S E he).apply_symm_apply
 
-/-- `extendByZeroStarAlgEquiv` preserves the supremum norm. -/
-theorem norm_extendByZeroStarAlgEquiv [TopologicalSpace X] [R1Space Y] {E : Type*}
+/-- `extendZeroStarAlgEquiv` preserves the supremum norm. -/
+theorem norm_extendZeroStarAlgEquiv [TopologicalSpace X] [R1Space Y] {E : Type*}
     [NonUnitalSeminormedRing E] [StarAddMonoid E] [ContinuousStar E] [Module S E]
     [ContinuousConstSMul S E] (he : IsOpenEmbedding e) (f : C₀(X, E)) :
-    ‖(extendByZeroStarAlgEquiv S E he f : C₀(Y, E))‖ = ‖f‖ :=
-  norm_extendByZero he f
+    ‖(extendZeroStarAlgEquiv S E he f : C₀(Y, E))‖ = ‖f‖ :=
+  norm_extendZero he f
 
-/-- `(extendByZeroStarAlgEquiv S E he).symm` preserves the ambient supremum norm. -/
+/-- `(extendZeroStarAlgEquiv S E he).symm` preserves the ambient supremum norm. -/
 @[simp]
-theorem norm_extendByZeroStarAlgEquiv_symm [TopologicalSpace X] [R1Space Y] {E : Type*}
+theorem norm_extendZeroStarAlgEquiv_symm [TopologicalSpace X] [R1Space Y] {E : Type*}
     [NonUnitalSeminormedRing E] [StarAddMonoid E] [ContinuousStar E] [Module S E]
     [ContinuousConstSMul S E] (he : IsOpenEmbedding e) (g : zeroOnComplRangeSubalgebra S E e) :
-    ‖(extendByZeroStarAlgEquiv S E he).symm g‖ = ‖(g : C₀(Y, E))‖ :=
+    ‖(extendZeroStarAlgEquiv S E he).symm g‖ = ‖(g : C₀(Y, E))‖ :=
   norm_restrictOfZeroOnComplRange he.isInducing g.val g.property
 
 end ZeroOnComplRangeSubalgebra
@@ -290,7 +295,60 @@ namespace ContinuousMap
 
 section RestrictOfRangeComplSingleton
 
-variable {X Y S A E : Type*} [TopologicalSpace X] [TopologicalSpace Y] [CompactSpace Y] [R1Space Y]
+variable {X Y S A E : Type*} [TopologicalSpace Y] [CompactSpace Y]
+
+section EvalKer
+
+variable [CommSemiring S] [NonUnitalNonAssocSemiring A] [TopologicalSpace A]
+  [IsTopologicalSemiring A] [StarAddMonoid A] [ContinuousStar A] [Module S A]
+  [ContinuousConstSMul S A] {e : X → Y} {y₀ : Y}
+
+variable (S A) in
+/-- On a compact space `Y`, if `e : X → Y` omits only `y₀`, then the continuous functions
+vanishing at `y₀` are `⋆`-isomorphic, through `liftZeroAtInftyStarAlgEquiv`, to the functions in
+`C₀(Y, A)` vanishing outside `Set.range e`. -/
+noncomputable def evalKerStarAlgEquivZeroOnComplRange (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) :
+    evalKerSubalgebra S A y₀ ≃⋆ₐ[S] ZeroAtInftyContinuousMap.zeroOnComplRangeSubalgebra S A e where
+  toFun F :=
+    ⟨liftZeroAtInftyStarAlgEquiv S Y A F.val, fun y hy => by
+      simpa [(hcompl y).mp hy] using mem_evalKerSubalgebra.mp F.property⟩
+  invFun g :=
+    ⟨(liftZeroAtInftyStarAlgEquiv S Y A).symm g.val, mem_evalKerSubalgebra.mpr <| by
+      simpa using g.property y₀ ((hcompl y₀).mpr rfl)⟩
+  left_inv F := Subtype.ext ((liftZeroAtInftyStarAlgEquiv S Y A).left_inv F.val)
+  right_inv g := Subtype.ext ((liftZeroAtInftyStarAlgEquiv S Y A).right_inv g.val)
+  map_mul' F₁ F₂ := Subtype.ext (map_mul (liftZeroAtInftyStarAlgEquiv S Y A) F₁.val F₂.val)
+  map_add' F₁ F₂ := Subtype.ext (map_add (liftZeroAtInftyStarAlgEquiv S Y A) F₁.val F₂.val)
+  map_smul' c F := Subtype.ext (map_smul (liftZeroAtInftyStarAlgEquiv S Y A) c F.val)
+  map_star' F := Subtype.ext (map_star (liftZeroAtInftyStarAlgEquiv S Y A) F.val)
+
+@[simp]
+theorem coe_evalKerStarAlgEquivZeroOnComplRange_apply
+    (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) (F : evalKerSubalgebra S A y₀) :
+    (evalKerStarAlgEquivZeroOnComplRange S A hcompl F : C₀(Y, A)) =
+      liftZeroAtInftyStarAlgEquiv S Y A F.val := (rfl)
+
+@[simp]
+theorem coe_evalKerStarAlgEquivZeroOnComplRange_symm_apply
+    (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀)
+    (g : ZeroAtInftyContinuousMap.zeroOnComplRangeSubalgebra S A e) :
+    ((evalKerStarAlgEquivZeroOnComplRange S A hcompl).symm g : C(Y, A)) =
+      (liftZeroAtInftyStarAlgEquiv S Y A).symm g := (rfl)
+
+end EvalKer
+
+/-- `evalKerStarAlgEquivZeroOnComplRange` is an isometry. -/
+theorem isometry_evalKerStarAlgEquivZeroOnComplRange [CommSemiring S]
+    [NonUnitalNonAssocSemiring E] [PseudoMetricSpace E] [IsTopologicalSemiring E]
+    [StarAddMonoid E] [ContinuousStar E] [Module S E] [ContinuousConstSMul S E]
+    {e : X → Y} {y₀ : Y} (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) :
+    Isometry (evalKerStarAlgEquivZeroOnComplRange S E hcompl) :=
+  Isometry.of_dist_eq fun F G => by
+    rw [Subtype.dist_eq, coe_evalKerStarAlgEquivZeroOnComplRange_apply,
+      coe_evalKerStarAlgEquivZeroOnComplRange_apply, coe_liftZeroAtInftyStarAlgEquiv,
+      isometry_liftZeroAtInfty.dist_eq, Subtype.dist_eq]
+
+variable [TopologicalSpace X] [R1Space Y]
 
 variable (S A) in
 /-- Restriction along an open embedding `e : X → Y` into a compact `R₁` space omitting only `y₀`
@@ -301,21 +359,8 @@ noncomputable def restrictStarAlgEquivOfRangeComplSingleton [CommSemiring S]
     [StarAddMonoid A] [ContinuousStar A] [Module S A] [ContinuousConstSMul S A]
     {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) :
     evalKerSubalgebra S A y₀ ≃⋆ₐ[S] C₀(X, A) :=
-  let toZeroOnCompl :
-      evalKerSubalgebra S A y₀ ≃⋆ₐ[S] ZeroAtInftyContinuousMap.zeroOnComplRangeSubalgebra S A e :=
-    { toFun F :=
-        ⟨liftZeroAtInftyStarAlgEquiv S Y A F.val, fun y hy => by
-          simpa [(hcompl y).mp hy] using mem_evalKerSubalgebra.mp F.property⟩
-      invFun g :=
-        ⟨(liftZeroAtInftyStarAlgEquiv S Y A).symm g.val, mem_evalKerSubalgebra.mpr <| by
-          simpa using g.property y₀ ((hcompl y₀).mpr rfl)⟩
-      left_inv F := Subtype.ext ((liftZeroAtInftyStarAlgEquiv S Y A).left_inv F.val)
-      right_inv g := Subtype.ext ((liftZeroAtInftyStarAlgEquiv S Y A).right_inv g.val)
-      map_mul' F₁ F₂ := Subtype.ext (map_mul (liftZeroAtInftyStarAlgEquiv S Y A) F₁.val F₂.val)
-      map_add' F₁ F₂ := Subtype.ext (map_add (liftZeroAtInftyStarAlgEquiv S Y A) F₁.val F₂.val)
-      map_smul' c F := Subtype.ext (map_smul (liftZeroAtInftyStarAlgEquiv S Y A) c F.val)
-      map_star' F := Subtype.ext (map_star (liftZeroAtInftyStarAlgEquiv S Y A) F.val) }
-  toZeroOnCompl.trans (ZeroAtInftyContinuousMap.extendByZeroStarAlgEquiv S A he).symm
+  (evalKerStarAlgEquivZeroOnComplRange S A hcompl).trans
+    (ZeroAtInftyContinuousMap.extendZeroStarAlgEquiv S A he).symm
 
 @[simp]
 theorem restrictStarAlgEquivOfRangeComplSingleton_apply [CommSemiring S]
@@ -324,7 +369,10 @@ theorem restrictStarAlgEquivOfRangeComplSingleton_apply [CommSemiring S]
     {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀)
     (F : evalKerSubalgebra S A y₀) (x : X) :
     restrictStarAlgEquivOfRangeComplSingleton S A he hcompl F x = F.val (e x) := by
-  simp [restrictStarAlgEquivOfRangeComplSingleton]
+  rw [restrictStarAlgEquivOfRangeComplSingleton, StarAlgEquiv.trans_apply,
+    ZeroAtInftyContinuousMap.extendZeroStarAlgEquiv_symm_apply,
+    coe_evalKerStarAlgEquivZeroOnComplRange_apply, coe_liftZeroAtInftyStarAlgEquiv]
+  simp
 
 @[simp]
 theorem coe_restrictStarAlgEquivOfRangeComplSingleton_symm_apply [CommSemiring S]
@@ -333,8 +381,34 @@ theorem coe_restrictStarAlgEquivOfRangeComplSingleton_symm_apply [CommSemiring S
     {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀)
     (g : C₀(X, A)) :
     ((restrictStarAlgEquivOfRangeComplSingleton S A he hcompl).symm g : C(Y, A)) =
-      (ZeroAtInftyContinuousMap.extendByZero he g).toContinuousMap := by
-  simp [restrictStarAlgEquivOfRangeComplSingleton]
+      (ZeroAtInftyContinuousMap.extendZero he g).toContinuousMap := by
+  rw [restrictStarAlgEquivOfRangeComplSingleton, StarAlgEquiv.symm_trans_apply,
+    StarAlgEquiv.symm_symm, coe_evalKerStarAlgEquivZeroOnComplRange_symm_apply,
+    liftZeroAtInftyStarAlgEquiv_symm_apply,
+    ZeroAtInftyContinuousMap.coe_extendZeroStarAlgEquiv_apply]
+
+/-- Extending `restrictStarAlgEquivOfRangeComplSingleton S A he hcompl F` by zero recovers `F`. -/
+@[simp]
+theorem toContinuousMap_extendZero_restrictStarAlgEquivOfRangeComplSingleton [CommSemiring S]
+    [NonUnitalNonAssocSemiring A] [TopologicalSpace A] [IsTopologicalSemiring A]
+    [StarAddMonoid A] [ContinuousStar A] [Module S A] [ContinuousConstSMul S A]
+    {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀)
+    (F : evalKerSubalgebra S A y₀) :
+    (ZeroAtInftyContinuousMap.extendZero he
+      (restrictStarAlgEquivOfRangeComplSingleton S A he hcompl F)).toContinuousMap = F.val := by
+  rw [← coe_restrictStarAlgEquivOfRangeComplSingleton_symm_apply (S := S) he hcompl,
+    StarAlgEquiv.symm_apply_apply]
+
+/-- `restrictStarAlgEquivOfRangeComplSingleton` preserves the supremum distance between
+`evalKerSubalgebra S A y₀` and `C₀(X, A)`, and is therefore an isometry. -/
+theorem isometry_restrictStarAlgEquivOfRangeComplSingleton [CommSemiring S]
+    [NonUnitalNonAssocSemiring A] [PseudoMetricSpace A] [IsTopologicalSemiring A]
+    [StarAddMonoid A] [ContinuousStar A] [Module S A] [ContinuousConstSMul S A]
+    {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) :
+    Isometry (restrictStarAlgEquivOfRangeComplSingleton S A he hcompl) := by
+  rw [restrictStarAlgEquivOfRangeComplSingleton, StarAlgEquiv.coe_trans]
+  exact (ZeroAtInftyContinuousMap.isometry_extendZeroStarAlgEquiv_symm he).comp
+    (isometry_evalKerStarAlgEquivZeroOnComplRange hcompl)
 
 /-- `restrictStarAlgEquivOfRangeComplSingleton` preserves the ambient supremum norm `‖F.val‖` from
 `evalKerSubalgebra S E y₀` to `C₀(X, E)`. -/
@@ -343,18 +417,8 @@ theorem norm_restrictStarAlgEquivOfRangeComplSingleton [CommSemiring S]
     [ContinuousConstSMul S E] {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e)
     (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) (F : evalKerSubalgebra S E y₀) :
     ‖restrictStarAlgEquivOfRangeComplSingleton S E he hcompl F‖ = ‖F.val‖ := by
-  simp [restrictStarAlgEquivOfRangeComplSingleton]
-
-/-- `restrictStarAlgEquivOfRangeComplSingleton` preserves the supremum distance between
-`evalKerSubalgebra S A y₀` and `C₀(X, A)`, and is therefore an isometry. -/
-theorem isometry_restrictStarAlgEquivOfRangeComplSingleton [CommSemiring S]
-    [NonUnitalNonAssocSemiring A] [PseudoMetricSpace A] [IsTopologicalSemiring A]
-    [StarAddMonoid A] [ContinuousStar A] [Module S A] [ContinuousConstSMul S A]
-    {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) :
-    Isometry (restrictStarAlgEquivOfRangeComplSingleton S A he hcompl) :=
-  (ZeroAtInftyContinuousMap.isometry_extendByZeroStarAlgEquiv_symm he).comp <|
-    Isometry.of_dist_eq fun F G => by
-      simp [Subtype.dist_eq, isometry_liftZeroAtInfty.dist_eq]
+  simpa [Subtype.dist_eq] using
+    (isometry_restrictStarAlgEquivOfRangeComplSingleton (S := S) he hcompl).dist_eq F 0
 
 end RestrictOfRangeComplSingleton
 
