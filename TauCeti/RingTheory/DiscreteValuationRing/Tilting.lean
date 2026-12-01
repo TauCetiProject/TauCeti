@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Degree.Defs
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Length
 
-import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
@@ -42,9 +39,6 @@ residual polynomial of degree at most `d`, whose roots form the bad residue clas
 
 ## Main results
 
-* `Polynomial.exists_finset_addVal_eval_le`: for any polynomial `P ∈ O[X]` over a discrete
-  valuation ring `O`, at most `P.natDegree` residue classes fail
-  `addVal O (P.eval a) ≤ addVal O (P.coeff k)`.
 * `LinearMap.exists_finset_length_ker_smul_sub_le`: the tilting lemma for `f, g : M →ₗ[O] N` with
   `N` of finite length and a surjection `π : (ι → O) →ₗ[O] N`.
 * `LinearMap.exists_unit_length_ker_smul_sub_le`: when
@@ -62,8 +56,8 @@ source modules `M` and arbitrary finite-length quotients of `ι → O`.
 
 ## References
 
-* M. Bertolini and H. Darmon, *Derived heights and generalized Mazur–Tate regulators*, Duke Math. J.
-  76 (1994), §2.
+* Cf. M. Bertolini and H. Darmon, *Derived heights and generalized Mazur–Tate regulators*,
+  Duke Math. J. 76 (1994), Lemmas 2.21–2.23, for the Chebotarev descent that this lemma replaces.
 -/
 
 public section
@@ -72,51 +66,6 @@ noncomputable section
 
 open IsDiscreteValuationRing IsLocalRing Module Polynomial Submodule
 open scoped Polynomial
-
-namespace Polynomial
-
-variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-
-/-- **Polynomial valuation avoidance over a discrete valuation ring.** For any polynomial
-`P ∈ O[X]` and any coefficient index `k`, at most `P.natDegree` residue classes `residue O a` in
-`IsLocalRing.ResidueField O` fail `addVal O (P.eval a) ≤ addVal O (P.coeff k)`. -/
-theorem exists_finset_addVal_eval_le (P : O[X]) (k : ℕ) :
-    ∃ B : Finset (ResidueField O), B.card ≤ P.natDegree ∧
-      ∀ a : O, residue O a ∉ B → addVal O (P.eval a) ≤ addVal O (P.coeff k) := by
-  classical
-  by_cases hP : P = 0
-  · exact ⟨∅, by simp [hP]⟩
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨m, Q, hPQ, j, hj_unit⟩ := Polynomial.exists_eq_C_pow_mul_isUnit_coeff hϖ hP
-  have hdeg : Q.natDegree ≤ P.natDegree := by
-    rw [hPQ]
-    exact (Polynomial.natDegree_C_mul (pow_ne_zero m hϖ.ne_zero)).ge
-  let Qbar : Polynomial (ResidueField O) := Q.map (residue O)
-  have hQbar_ne : Qbar ≠ 0 := by
-    intro h0
-    have hcoeff : Qbar.coeff j = 0 := by simp [h0]
-    rw [Polynomial.coeff_map] at hcoeff
-    exact ((IsLocalRing.residue_ne_zero_iff_isUnit _).mpr hj_unit) hcoeff
-  refine ⟨Qbar.roots.toFinset, ?_, fun a ha ↦ ?_⟩
-  · calc Qbar.roots.toFinset.card
-        ≤ Qbar.roots.card := Multiset.toFinset_card_le _
-      _ ≤ Qbar.natDegree := Polynomial.card_roots' Qbar
-      _ ≤ Q.natDegree := Polynomial.natDegree_map_le
-      _ ≤ P.natDegree := hdeg
-  · have hne : Qbar.eval (residue O a) ≠ 0 := by
-      intro hev
-      exact ha (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hQbar_ne).mpr hev))
-    have hres : residue O (Q.eval a) ≠ 0 := by rwa [← Polynomial.eval_map_apply]
-    have hunit : IsUnit (Q.eval a) := (IsLocalRing.residue_ne_zero_iff_isUnit _).mp hres
-    calc addVal O (P.eval a)
-        = addVal O (ϖ ^ m * Q.eval a) := by rw [hPQ, Polynomial.eval_mul, Polynomial.eval_C]
-      _ = m := by simp [addVal_uniformizer hϖ, addVal_eq_zero_iff.mpr hunit]
-      _ ≤ addVal O (P.coeff k) := by
-        rw [hPQ, Polynomial.coeff_C_mul, AddValuation.map_mul, AddValuation.map_pow,
-          addVal_uniformizer hϖ]
-        simp
-
-end Polynomial
 
 namespace LinearMap
 
