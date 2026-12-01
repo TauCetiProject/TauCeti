@@ -50,7 +50,10 @@ hypotheses of the general theorems are needed.
 * **The endpoint `λ = n`.** Campanato's characterization `𝓛^{p,n + p α}(Ω) = C^{0,α}(Ω)` needs
   `α > 0`. On a space of dimension `n`, `log ‖x‖` lies in `𝓛^{1,n}(Ω)` for every `Ω`
   (`TauCeti.campanatoSeminormPow_log_norm_le`, `TauCeti.campanatoSeminormPow_log_norm_ne_top`),
-  since it has bounded mean oscillation and `𝓛^{1,n}` is BMO
+  since it has bounded mean oscillation (`TauCeti.bmoSeminorm_log_norm_le`) and BMO embeds in
+  `𝓛^{1,n}(Ω)` for every `Ω`
+  (`TauCeti.MeasureTheory.campanatoSeminormPow_one_finrank_le_mul_bmoSeminorm`); on the whole space
+  `𝓛^{1,n}` is exactly BMO
   (`TauCeti.MeasureTheory.memBMO_iff_campanatoSeminormPow_one_finrank_ne_top`). Yet it is unbounded
   near the origin, so on no neighbourhood of the origin, such as the unit ball, does it agree almost
   everywhere with a Hölder function of any exponent

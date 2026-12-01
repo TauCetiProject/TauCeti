@@ -1054,8 +1054,9 @@ theorem le_campanatoSeminormPow (hx : x ∈ Ω) (hr : 0 < r) :
         campanatoSeminormPow μ Ω p lam f :=
   campanatoSeminormPow_le_iff.1 le_rfl x hx r hr
 
-/-- The multiplied-out form of `le_campanatoSeminormPow`: on the closed ball of radius `r > 0`
-about a point `x ∈ Ω`, the integral of `‖f - f_{x,r}‖^p` is at most `r^λ [f]_{p,λ}^p`. -/
+/-- The multiplied-out form of `le_campanatoSeminormPow`: for a point `x ∈ Ω` and a radius
+`r > 0`, the integral over `B(x, r) ∩ Ω` of `‖f - f_{x,r}‖^p`, where `f_{x,r}` is the average of
+`f` over `B(x, r) ∩ Ω`, is at most `r^λ [f]_{p,λ}^p`. -/
 theorem setLIntegral_enorm_sub_setAverage_rpow_le_mul_campanatoSeminormPow (hx : x ∈ Ω)
     (hr : 0 < r) :
     ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ^ p ∂μ.restrict Ω ≤
