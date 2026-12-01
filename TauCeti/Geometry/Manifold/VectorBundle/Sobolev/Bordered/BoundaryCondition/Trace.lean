@@ -288,7 +288,8 @@ theorem withBoundaryTraceIn_eq_withBoundaryIn (hp : p ≠ ⊤) (hp₂ : 2 < p)
   ext w
   rw [mem_withBoundaryIn_iff]
   exact mem_withBoundaryTraceIn_iff_of_boundaryFrame A hp L K hL w
-    (continuous_toSection hp₂ w) (chartValueL_ae_eq_halfCoord_toSection hp₂ w)
+    (continuous_toSection (two_lt_natCast_one_mul hp₂) w)
+    (chartValueL_ae_eq_halfCoord_toSection (two_lt_natCast_one_mul hp₂) w)
 
 end BoundaryFrame
 
