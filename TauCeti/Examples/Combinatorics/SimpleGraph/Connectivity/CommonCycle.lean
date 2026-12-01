@@ -51,6 +51,7 @@ private theorem firstCycle_isCycle : firstCycle.IsCycle :=
 
 private theorem mem_firstCycle_support_iff (x : V(graph)) :
     x ∈ firstCycle.support ↔ x ∈ firstTriangle := by
+  -- Expose the mapped canonical cycle before rewriting its support.
   change x ∈ ((cycleGraph.cycle 0).map firstTriangleHom).support ↔ x ∈ firstTriangle
   rw [Walk.support_map, List.mem_map]
   constructor
