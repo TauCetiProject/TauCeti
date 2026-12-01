@@ -62,8 +62,11 @@ The data `J_t` and `H_t dt` of a Floer cylinder are `C²` in the charts of `M`
 (`contDiffOn_inChartAt_cylindrical`, in the same namespace).
 
 The convergence is locally uniform. Energy may escape along the cylinder as `s → ±∞`, which is how
-broken trajectories arise; that, the bubbles at the points of `Z` and the regularity of the limit
-are not treated here.
+broken trajectories arise; that is not treated here. For smooth solutions, the regularity of the
+limit (it is a `C¹` Floer cylinder off the translates of `Z`, and the solutions converge to it in
+`C¹`) and the energy accounting at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity`; the bubbles at the points of
+`Z` are not treated.
 
 ## References
 
