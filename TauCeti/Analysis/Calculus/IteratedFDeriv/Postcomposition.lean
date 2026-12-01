@@ -7,16 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # `Lᵖ` norms of the derivatives of a postcomposition
 
 For a function `f` of class `C^N` and `n ≤ N`, the `n`-th derivative of `g ∘ f` is
-`g ∘ Dⁿ f` (`ContinuousLinearMap.iteratedFDeriv_comp_left`). So postcomposition with a continuous
-linear map `g` keeps `Dⁿ f` in `Lᵖ` (`ContinuousLinearMap.memLp_iteratedFDeriv_comp_left`), and
-postcomposition with a linear isometry does not change its `Lᵖ` norm
+`g ∘ Dⁿ f` (`ContinuousLinearMap.iteratedFDeriv_comp_left`). So postcomposition with a linear
+isometry `g` does not change the `Lᵖ` norm of `Dⁿ f`
 (`LinearIsometry.eLpNorm_iteratedFDeriv_comp_left`,
 `LinearIsometry.lpNorm_iteratedFDeriv_comp_left`).
 These are the `Lᵖ` forms of `LinearIsometry.norm_iteratedFDeriv_comp_left`; they compare Sobolev
@@ -29,18 +27,7 @@ open MeasureTheory
 
 variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
-  [NormedSpace 𝕜 G] {N : WithTop ℕ∞} {n : ℕ} {f : E → F} {p : ENNReal} {μ : Measure E}
-
-/-- Postcomposition with a continuous linear map keeps the derivatives of order at most the
-smoothness of a function in `Lᵖ`. -/
-theorem ContinuousLinearMap.memLp_iteratedFDeriv_comp_left (g : F →L[𝕜] G) (hf : ContDiff 𝕜 N f)
-    (hn : n ≤ N) (hfm : MemLp (iteratedFDeriv 𝕜 n f) p μ) :
-    MemLp (iteratedFDeriv 𝕜 n (g ∘ f)) p μ := by
-  rw [show iteratedFDeriv 𝕜 n (g ∘ f) = fun x ↦
-      ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin n ↦ E) F G g
-        (iteratedFDeriv 𝕜 n f x) from
-    funext fun x ↦ g.iteratedFDeriv_comp_left hf.contDiffAt hn]
-  exact ContinuousLinearMap.comp_memLp' _ hfm
+  [NormedSpace 𝕜 G] {N : WithTop ℕ∞} {n : ℕ} {f : E → F}
 
 /-- Postcomposition with a linear isometry preserves the `eLpNorm` of the derivatives of order at
 most the smoothness of a function. -/
