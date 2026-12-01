@@ -39,8 +39,8 @@ Module.finrank R M * (Module.finrank R M + 1) / 2` in arbitrary characteristic.
   form is both symmetric and alternating.
 * `LinearMap.BilinForm.finrank_symmSubmodule`: `Module.finrank R (symmSubmodule R M) =
   Module.finrank R M * (Module.finrank R M + 1) / 2` on a finite free module.
-* `LinearMap.BilinForm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero`: a
-  symmetric bilinear form on a plane with a nonzero vector in its kernel has
+* `LinearMap.BilinForm.IsSymm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero`:
+  a symmetric bilinear form on a plane with a nonzero vector in its kernel has
   `B(u, u) B(v, v) = B(u, v)²`.
 -/
 
@@ -231,7 +231,7 @@ open Module
 
 /-- A symmetric bilinear form on a plane with a nonzero vector in its kernel has
 `B(u, u) B(v, v) = B(u, v)²` for all `u`, `v`. -/
-theorem apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero {K W : Type*}
+theorem IsSymm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero {K W : Type*}
     [Field K] [AddCommGroup W] [Module K W] {B : BilinForm K W} (hB : B.IsSymm)
     (hW : finrank K W = 2) {z : W} (hz : z ≠ 0) (hBz : B z = 0) (u v : W) :
     B u u * B v v = B u v ^ 2 := by

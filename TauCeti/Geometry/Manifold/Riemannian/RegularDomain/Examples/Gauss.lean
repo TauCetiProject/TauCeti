@@ -136,9 +136,9 @@ theorem boundarySecondFundamentalForm_solidCylinder_mul_eq_sq
     rintro rfl
     simp only [map_zero] at huz
     exact (by simp : EuclideanSpace.single (2 : Fin 3) (1 : ℝ) ≠ 0) huz.symm
-  refine LinearMap.BilinForm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero
-    (boundarySecondFundamentalForm_isSymm q) finrank_euclideanSpace_fin hz
-    (LinearMap.ext fun w ↦ ?_) u v
+  have hB := boundarySecondFundamentalForm_isSymm q
+  refine hB.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero
+    finrank_euclideanSpace_fin hz (LinearMap.ext fun w ↦ ?_) u v
   rw [← boundaryInducedForm_boundaryWeingarten, hSz, map_zero, LinearMap.zero_apply]
 
 /-- **The cylinder is flat.** For the boundary of the solid cylinder `{x₀² + x₁² ≤ 1} ⊆ ℝ³`
