@@ -110,10 +110,14 @@ noncomputable def shearFinThree (a : ℝ) : (Fin 3 → ℝ) ≃ₗ[ℝ] Fin 3 �
     fin_cases i <;> simp [mul_add, mul_left_comm]
   left_inv v := by
     ext i
-    fin_cases i <;> simp; ring
+    fin_cases i <;>
+      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] <;> ring
   right_inv u := by
     ext i
-    fin_cases i <;> simp; ring
+    fin_cases i <;>
+      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] <;> ring
 
 @[simp]
 theorem shearFinThree_apply (a : ℝ) (v : Fin 3 → ℝ) :
