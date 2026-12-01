@@ -153,14 +153,18 @@ theorem correctedZeroCount_apply_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k �
     Finsupp.prod, Finsupp.support_single p hk, Finset.prod_singleton,
     Finsupp.single_eq_same]
 
+/-- `ρ'_Q(1) = 1`: the corrected count is an empty product at `1`. -/
+theorem correctedZeroCount_one : Q.correctedZeroCount 1 = 1 := by
+  rw [correctedZeroCount_apply Q one_ne_zero, Nat.factorization_one, Finsupp.prod_zero_index]
+
 /-- `ρ'_Q` is multiplicative, being defined from its prime-power values. -/
 theorem isMultiplicative_correctedZeroCount : Q.correctedZeroCount.IsMultiplicative := by
-  refine ArithmeticFunction.IsMultiplicative.iff_ne_zero.mpr ⟨?_, fun {m n} hm hn hmn ↦ ?_⟩
-  · rw [correctedZeroCount_apply Q one_ne_zero, Nat.factorization_one, Finsupp.prod_zero_index]
-  · rw [correctedZeroCount_apply Q (mul_ne_zero hm hn), correctedZeroCount_apply Q hm,
-      correctedZeroCount_apply Q hn, Nat.factorization_mul_of_coprime hmn,
-      Finsupp.prod_add_index_of_disjoint (by simpa only [Nat.support_factorization] using
-        hmn.disjoint_primeFactors)]
+  refine ArithmeticFunction.IsMultiplicative.iff_ne_zero.mpr
+    ⟨Q.correctedZeroCount_one, fun {m n} hm hn hmn ↦ ?_⟩
+  rw [correctedZeroCount_apply Q (mul_ne_zero hm hn), correctedZeroCount_apply Q hm,
+    correctedZeroCount_apply Q hn, Nat.factorization_mul_of_coprime hmn,
+    Finsupp.prod_add_index_of_disjoint (by simpa only [Nat.support_factorization] using
+      hmn.disjoint_primeFactors)]
 
 /-- `ρ_Q(1) = 1`: there is a single point modulo `1`, and it is a zero. -/
 theorem zmodZeroCount_one : Q.zmodZeroCount 1 = 1 := by
