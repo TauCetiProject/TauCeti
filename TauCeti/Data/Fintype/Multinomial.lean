@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.Data.Fintype.Fiber
-import Mathlib.GroupTheory.GroupAction.Quotient
-import Mathlib.GroupTheory.Perm.DomMulAct
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
 # Counting functions with prescribed multiplicities
@@ -19,43 +18,31 @@ permutation of the indices. The size of the orbit is the corresponding multinomi
 
 public section
 
-open Finset Function MulAction
+open Finset Function
 open scoped Nat
 
 /-- The number of functions from `α` to `β` with exactly `k b` occurrences of each `b` is the
 multinomial coefficient with parts `k`, provided the parts sum to the size of `α`. -/
-theorem Function.card_filter_occCount_eq_multinomial {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] (k : β → ℕ) (hk : ∑ b, k b = Fintype.card α) :
-    (univ.filter fun f : α → β ↦ ∀ b, occCount f b = k b).card = Nat.multinomial univ k := by
+theorem Function.natCard_occCount_eq_multinomial {α β : Type*} [Finite α] [Fintype β]
+    (k : β → ℕ) (hk : ∑ b, k b = Nat.card α) :
+    Nat.card {f : α → β // ∀ b, occCount f b = k b} = Nat.multinomial univ k := by
   classical
-  let s : Multiset β := ∑ b, Multiset.replicate (k b) b
-  obtain ⟨u, hu⟩ := Multiset.exists_map_univ_eq (X := α) s (by simpa [s] using hk)
-  have hu' (b : β) : occCount u b = k b := by
-    rw [occCount_eq_count_map_univ, hu]
-    simp [s, Multiset.count_sum', Multiset.count_replicate]
-  have horbit : orbit (DomMulAct (Equiv.Perm α)) u = {f | ∀ b, occCount f b = k b} := by
-    ext f
-    rw [mem_orbit_iff]
-    constructor
-    · rintro ⟨g, rfl⟩ b
-      rw [← hu' b, occCount_def, occCount_def]
-      exact Nat.card_congr (Equiv.subtypeEquiv (DomMulAct.mk.symm g) fun _ ↦ Iff.rfl)
-    · intro hf
-      obtain ⟨σ, hσ⟩ := exists_perm_of_occCount_eq fun b ↦ (hf b).trans (hu' b).symm
-      exact ⟨DomMulAct.mk σ, hσ⟩
-  let : Fintype (DomMulAct (Equiv.Perm α)) := .ofEquiv _ DomMulAct.mk
-  let : Fintype (stabilizer (DomMulAct (Equiv.Perm α)) u) := .ofFinite _
-  let : Fintype (orbit (DomMulAct (Equiv.Perm α)) u) := .ofFinite _
-  have hstab : Fintype.card (stabilizer (DomMulAct (Equiv.Perm α)) u) = ∏ b, (k b)! := by
-    let E : (stabilizer (DomMulAct (Equiv.Perm α)) u) ≃ {σ : Equiv.Perm α // u ∘ σ = u} :=
-      Equiv.subtypeEquiv DomMulAct.mk.symm fun _ ↦ DomMulAct.mem_stabilizer_iff
-    rw [Fintype.card_congr E, DomMulAct.stabilizer_card]
-    simp only [← Nat.card_eq_fintype_card, ← occCount_def, hu']
-  have horbitcard : Fintype.card (orbit (DomMulAct (Equiv.Perm α)) u) =
-      (univ.filter fun f : α → β ↦ ∀ b, occCount f b = k b).card := by
-    rw [← Nat.card_eq_fintype_card, horbit, Nat.card_eq_fintype_card, Fintype.card_subtype]
-    congr 1
-  have h := card_orbit_mul_card_stabilizer_eq_card_group (DomMulAct (Equiv.Perm α)) u
-  rw [hstab, horbitcard, Fintype.card_congr DomMulAct.mk.symm, Fintype.card_perm] at h
-  exact Nat.eq_of_mul_eq_mul_right (by positivity)
-    (h.trans (by simpa [hk, Nat.mul_comm] using (Nat.multinomial_spec univ k).symm))
+  let _ := Fintype.ofFinite α
+  rw [Nat.card_eq_fintype_card] at hk
+  let s := univ.filter (fun f : α → β ↦ ∀ b, occCount f b = k b)
+  have hmem : k ∈ piAntidiag univ (Fintype.card α) :=
+    mem_piAntidiag.mpr ⟨hk, fun _ _ ↦ mem_univ _⟩
+  have h := TauCeti.sum_natCard_fiberSubgroup_smul (α := α) (fun a ↦ if a = k then 1 else 0)
+  have hlhs (f : α → β) :
+      Nat.card (TauCeti.fiberSubgroup f) • (if (fun b ↦ #{a | f a = b}) = k then 1 else 0) =
+        if f ∈ s then ∏ b, (k b)! else 0 := by
+    have hc (b : β) : #{a | f a = b} = occCount f b := (occCount_eq_card_filter f b).symm
+    simp only [s, mem_filter, mem_univ, true_and, funext_iff, hc]
+    split_ifs with hf
+    · simp only [nsmul_eq_mul, Nat.cast_id, mul_one, TauCeti.natCard_fiberSubgroup, hc, hf]
+    · exact smul_zero _
+  simp only [hlhs, sum_ite_mem, univ_inter, sum_const, smul_eq_mul, sum_ite_eq', hmem,
+    ite_true, mul_one] at h
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  apply Nat.eq_of_mul_eq_mul_right (by positivity : 0 < ∏ b, (k b)!)
+  rw [h, mul_comm, Nat.multinomial_spec, hk]

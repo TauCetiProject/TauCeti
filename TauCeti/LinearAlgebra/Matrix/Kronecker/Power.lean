@@ -74,6 +74,22 @@ theorem kroneckerPower_apply [CommMonoid R] [Fintype κ] (A : Matrix m n R) (v :
 
 variable {κ}
 
+/-- Entrywise monoid homomorphisms commute with Kronecker powers. -/
+@[simp]
+theorem map_kroneckerPower {S F : Type*} [CommMonoid R] [CommMonoid S] [Fintype κ]
+    [FunLike F R S] [MonoidHomClass F R S] (A : Matrix m n R) (φ : F) :
+    (A.kroneckerPower κ).map φ = (A.map φ).kroneckerPower κ :=
+  map_kroneckerPi (fun _ : κ ↦ A) φ
+
+/-- Simultaneously permuting the tensor factors of both indices leaves a Kronecker power
+unchanged. -/
+theorem submatrix_kroneckerPower_factor_perm [CommMonoid R] [Fintype κ] (A : Matrix m n R)
+    (σ : Equiv.Perm κ) :
+    (A.kroneckerPower κ).submatrix (fun v ↦ v ∘ σ) (fun u ↦ u ∘ σ) = A.kroneckerPower κ := by
+  ext v u
+  simp only [submatrix_apply, kroneckerPower_apply, Function.comp_apply]
+  exact Fintype.prod_equiv σ _ _ fun _ ↦ rfl
+
 /-- The Kronecker power commutes with transposition. -/
 @[simp]
 theorem transpose_kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) :
