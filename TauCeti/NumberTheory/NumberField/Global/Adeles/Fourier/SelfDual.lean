@@ -55,9 +55,10 @@ in `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.ChangeOfCharacter`.
   `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualFourier_adeleSelfDualFourier`: Fourier inversion
   `𝓕_sd (𝓕_sd f) (x) = f (-x)` on `S(𝔸_K)`.
-* `TauCeti.GlobalNumberFields.integral_finiteAdeleSelfDualHaar`,
-  `TauCeti.GlobalNumberFields.finiteAdeleFourier_selfDual`: the finite part of the self-dual
-  transform is `|d_K|^(-1/2) 𝓕_f`, and it satisfies Fourier inversion on test functions of `𝔸_f`.
+* `TauCeti.GlobalNumberFields.integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier`,
+  `TauCeti.GlobalNumberFields.mul_finiteAdeleFourier_mul_finiteAdeleFourier`: the finite part of
+  the self-dual transform is `|d_K|^(-1/2) 𝓕_f`, and it satisfies Fourier inversion on test
+  functions of `𝔸_f`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualFourier_comp_mul`: for an idele `a`,
   `𝓕_sd (f (a ·)) (y) = ‖a‖⁻¹ • 𝓕_sd f (a⁻¹ y)`.
 * `TauCeti.GlobalNumberFields.adeleSchwartzBruhatSelfDualFourier_apply_apply`,
@@ -203,7 +204,7 @@ theorem adeleSelfDualFourier_comp_mul (a : IdeleGroup (𝓞 K) K) (f : 𝔸[K] �
 /-- **The finite part of the self-dual transform**: the transform of `g` on `𝔸_f` for the standard
 character and the finite self-dual measure `finiteAdeleSelfDualHaar K` is `|d_K|^(-1/2)` times
 `finiteAdeleFourier K g`. -/
-theorem integral_finiteAdeleSelfDualHaar (g : 𝔸f → ℂ) (y : 𝔸f) :
+theorem integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier (g : 𝔸f → ℂ) (y : 𝔸f) :
     ∫ x, finiteAdeleAddChar K (-(x * y)) • g x ∂finiteAdeleSelfDualHaar K =
       (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K g y := by
   have h : (((NNReal.sqrt ‖discr K‖₊)⁻¹ : ℝ≥0) : ℝ) = (√|(discr K : ℝ)|)⁻¹ := by
@@ -213,9 +214,9 @@ theorem integral_finiteAdeleSelfDualHaar (g : 𝔸f → ℂ) (y : 𝔸f) :
 
 open scoped Classical in
 /-- **Fourier inversion for the finite self-dual transform**: the transform
-`g ↦ |d_K|^(-1/2) 𝓕_f g` of `integral_finiteAdeleSelfDualHaar` satisfies `𝓕 (𝓕 g) (z) = g (-z)`
-for a test function `g` on `𝔸_f`. -/
-theorem finiteAdeleFourier_selfDual {g : 𝔸f → ℂ} (hg : IsLocallyConstant g)
+`g ↦ |d_K|^(-1/2) 𝓕_f g` of `integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier`
+satisfies `𝓕 (𝓕 g) (z) = g (-z)` for a test function `g` on `𝔸_f`. -/
+theorem mul_finiteAdeleFourier_mul_finiteAdeleFourier {g : 𝔸f → ℂ} (hg : IsLocallyConstant g)
     (hgc : HasCompactSupport g) (z : 𝔸f) :
     (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K
       (fun w ↦ (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K g w) z = g (-z) := by

@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ModuleCovolume
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
@@ -42,8 +43,9 @@ character `ψ` and the product `dx` of the self-dual measures `adeleSelfDualHaar
 on `𝔸_f^ι` is a finite sum of products `∏ᵢ gᵢ (xᵢ)` of test functions on `𝔸_f`
 (`IsDedekindDomain.FiniteAdeleRing.exists_eq_sum_prod_indicator_finiteAdelicIdeal`), so
 `S(𝔸_K^ι)` is spanned by the tensors `φ ⊗ ∏ᵢ gᵢ` (`adelePiSchwartzBruhat_induction`). On such a
-tensor the transform is `𝓕_∞ φ ⊗ ∏ᵢ 𝓕_f gᵢ` (`adelePiFourier_adelePiTensor_prod`): the finite part
-factors over the coordinates (`integral_fintype_prod_eq_prod`), and the infinite part is the
+tensor the transform is `mixedPiFourier φ ⊗ ∏ᵢ |d_K|^(-1/2) 𝓕_f gᵢ`
+(`adelePiFourier_adelePiTensor_prod`): the finite part factors over the coordinates
+(`integral_fintype_prod_eq_prod`), and the infinite part is the
 transform `mixedPiFourier` for the pairing `-∑ᵢ ⟪uᵢ, T vᵢ⟫` (`mixedPiTraceForm`) of
 `(ℝ^{r₁} × ℂ^{r₂})^ι`. The product of the measures `μ_∞` there is the self-dual measure
 `LinearMap.BilinForm.selfDualMeasure` of that pairing, by its uniqueness
@@ -388,14 +390,6 @@ theorem comp_linearEquiv_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) ≃ₗ[
 
 /-! ### The archimedean transform in the coordinates -/
 
-omit [Fintype ι] in
-/-- `(ℝ^{r₁} × ℂ^{r₂})^ι` is a Borel space. Instance search does not find this through the norm
-topology of `(ℝ^{r₁} × ℂ^{r₂})^ι` within its default size limit. -/
-private theorem borelSpace_pi_mixedSpace [Countable ι] : BorelSpace (ι → mixedSpace K) :=
-  Pi.borelSpace
-
-attribute [local instance] borelSpace_pi_mixedSpace
-
 open scoped Classical in
 variable (K ι) in
 /-- **The trace pairing on `(ℝ^{r₁} × ℂ^{r₂})^ι`**, with the sign of the standard character:
@@ -620,7 +614,7 @@ theorem adelePiFourier_adelePiTensor_prod (φ : 𝓢(ι → mixedSpace K, ℂ)) 
     _ = _ := by
         rw [integral_prod_mul, integral_pi_infiniteAdeleHaar_eq_mixedPiFourier,
           integral_fintype_prod_eq_prod (fun i z ↦ finiteAdeleAddChar K (-(z * (y i).2)) • g i z)]
-        simp only [integral_finiteAdeleSelfDualHaar, adelePiTensor_apply]
+        simp only [integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier, adelePiTensor_apply]
 
 open scoped Classical in
 /-- A Schwartz function on `(ℝ^{r₁} × ℂ^{r₂})^ι`, read on `K_∞^ι`, is integrable for the product of
@@ -682,8 +676,8 @@ theorem adelePiFourier_adelePiFourier {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈
     rw [adelePiFourier_adelePiTensor_prod, adelePiFourier_adelePiTensor_prod _
       fun i z ↦ (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K (g i) z,
       adelePiTensor_apply, adelePiTensor_apply, mixedPiFourier_mixedPiFourier]
-    simp only [finiteAdeleFourier_selfDual (hg _) (hgc _), Pi.neg_apply, AdeleRing.fst_neg,
-      AdeleRing.snd_neg, map_neg, Pi.neg_def]
+    simp only [mul_finiteAdeleFourier_mul_finiteAdeleFourier (hg _) (hgc _), Pi.neg_apply,
+      AdeleRing.fst_neg, AdeleRing.snd_neg, map_neg, Pi.neg_def]
   | zero => simp
   | add f g hf hg hFf hFg =>
     have hFf' :=
