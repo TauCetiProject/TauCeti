@@ -122,8 +122,8 @@ theorem monodromyTransport_eq_one_sub_smul {N : A} (hN : N ^ 2 = 0) (c : K) :
   simp [Finset.sum_range_succ, sub_eq_add_neg]
 
 /-- The transport is compatible with `K`-algebra homomorphisms. -/
-theorem map_monodromyTransport {B : Type*} [Ring B] [Algebra K B] [Module ℚ B] {N : A}
-    (hN : IsNilpotent N) (f : A →ₐ[K] B) (c : K) :
+theorem map_monodromyTransport {B F : Type*} [Ring B] [Algebra K B] [Module ℚ B] [FunLike F A B]
+    [AlgHomClass F K A B] {N : A} (hN : IsNilpotent N) (f : F) (c : K) :
     f (monodromyTransport c N) = monodromyTransport c (f N) := by
   rw [monodromyTransport_def, monodromyTransport_def, map_exp (hN.smul c).neg, map_neg,
     map_smul]
