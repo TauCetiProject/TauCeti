@@ -13,7 +13,9 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Satake
 
 For a newform `f` of level `N`, weight `k` and nebentypus `χ` with Satake parameters
 `{α_p, β_p}` at `p` (`HeckeRing.GL2.Newform.satakeParameters`), the Euler factor of the `n`-th
-symmetric power at `p` is `TauCeti.symPowerEulerFactor n α_p β_p (p ^ (-s))`. Since the Satake
+symmetric power at a prime `p ∤ N` is `TauCeti.symPowerEulerFactor n α_p β_p (p ^ (-s))`; at every
+`p` this file uses the factor built from the Satake parameters, without identifying it with the
+local factor of the `n`-th symmetric power at primes dividing `N`. Since the Satake
 parameters have sum `a_p` and product `χ(p) p ^ (k - 1)`, this factor is a polynomial in these two
 numbers and does not depend on the order of the parameters
 (`TauCeti.symPowerEulerFactor_eq_of_pair_eq`). This file records it for `n = 1` and `n = 2`, and
@@ -76,8 +78,7 @@ theorem LSeries_eulerProduct_hasProd_symPowerEulerFactor_one (f : Newform N k)
     HasProd (fun p : Nat.Primes ↦ (symPowerEulerFactor 1 (α p) (β p) ((p : ℂ) ^ (-s)))⁻¹)
       (LSeries (fun n ↦ (qExpansion 1 f.toCuspForm).coeff n) s) := by
   convert f.LSeries_eulerProduct_hasProd_satakeParameters hs using 3 with p
-  rw [hαβ p p.prop, symPowerEulerFactor_one, Multiset.insert_eq_cons, Multiset.map_cons,
-    Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton]
-  ring
+  rw [prod_map_one_sub_mul_satakeParameters,
+    symPowerEulerFactor_one_of_satakeParameters_eq_pair f (hαβ p p.prop)]
 
 end HeckeRing.GL2.Newform

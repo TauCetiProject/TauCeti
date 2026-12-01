@@ -46,7 +46,13 @@ polynomial of degree at most `n + 1` with constant coefficient `1`.
   vanishes exactly when `α ^ j β ^ (n - j) x = 1` for some `j ≤ n`.
 * `TauCeti.coeff_symPowerEulerPolynomial_succ`, `TauCeti.natDegree_symPowerEulerPolynomial`: the
   coefficient of `x ^ (n + 1)` is `(-1) ^ (n + 1) (α β) ^ ((n + 1) choose 2)`, so the degree is
-  exactly `n + 1` when `α β` is not a zero divisor.
+  exactly `n + 1` when `α β` is regular (not a zero divisor) in a nontrivial ring
+  (`TauCeti.natDegree_symPowerEulerPolynomial_of_mul_ne_zero`: when `α β ≠ 0` in a ring without
+  zero divisors).
+* `TauCeti.symPowerEulerPolynomial_eq_symPowerEulerFactor`: the polynomial is the factor over `R[X]`
+  at `C α`, `C β`, `X`, so it inherits symmetry (`TauCeti.symPowerEulerPolynomial_comm`) and
+  dependence on `α + β` and `α β` only
+  (`TauCeti.symPowerEulerPolynomial_eq_of_add_eq_of_mul_eq`).
 
 ## References
 
@@ -123,7 +129,7 @@ theorem symPowerEulerFactor_add_two (n : ℕ) (α β x : R) :
       have := mem_range.mp hj
       omega]
     ring
-  rw [hmid, Nat.sub_self, Nat.sub_zero, pow_zero, pow_zero, mul_one, one_mul]
+  simp only [hmid, Nat.sub_self, Nat.sub_zero, pow_zero, mul_one, one_mul]
   ring
 
 /-- The product `(1 - α ^ m x) (1 - β ^ m x)`, written through the power sum
@@ -168,6 +174,7 @@ theorem symPowerEulerFactor_mul_mul (n : ℕ) (c α β x : R) :
   ring
 
 /-- Ring homomorphisms commute with the Euler factor. -/
+@[simp]
 theorem map_symPowerEulerFactor {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S]
     (f : F) (n : ℕ) (α β x : R) :
     f (symPowerEulerFactor n α β x) = symPowerEulerFactor n (f α) (f β) (f x) := by
@@ -193,6 +200,24 @@ noncomputable def symPowerEulerPolynomial (n : ℕ) (α β : R) : R[X] :=
 theorem symPowerEulerPolynomial_def (n : ℕ) (α β : R) :
     symPowerEulerPolynomial n α β = ∏ j ∈ range (n + 1), (1 - C (α ^ j * β ^ (n - j)) * X) :=
   (rfl)
+
+/-- The Euler polynomial is the Euler factor over `R[X]`, with parameters `C α`, `C β`, at `X`. -/
+theorem symPowerEulerPolynomial_eq_symPowerEulerFactor (n : ℕ) (α β : R) :
+    symPowerEulerPolynomial n α β = symPowerEulerFactor n (C α) (C β) X := by
+  simp [symPowerEulerPolynomial_def, symPowerEulerFactor_def]
+
+/-- The Euler polynomial is symmetric in the Satake parameters. -/
+theorem symPowerEulerPolynomial_comm (n : ℕ) (α β : R) :
+    symPowerEulerPolynomial n α β = symPowerEulerPolynomial n β α := by
+  simp only [symPowerEulerPolynomial_eq_symPowerEulerFactor, symPowerEulerFactor_comm n (C α)]
+
+/-- The Euler polynomial depends only on `α + β` and `α β`. -/
+theorem symPowerEulerPolynomial_eq_of_add_eq_of_mul_eq {α β α' β' : R} (hs : α + β = α' + β')
+    (hp : α * β = α' * β') (n : ℕ) :
+    symPowerEulerPolynomial n α β = symPowerEulerPolynomial n α' β' := by
+  simp only [symPowerEulerPolynomial_eq_symPowerEulerFactor]
+  exact symPowerEulerFactor_eq_of_add_eq_of_mul_eq (by rw [← C_add, ← C_add, hs])
+    (by rw [← C_mul, ← C_mul, hp]) n X
 
 /-- Evaluating the Euler polynomial gives the Euler factor. -/
 @[simp]
@@ -239,16 +264,23 @@ theorem coeff_symPowerEulerPolynomial_succ (n : ℕ) (α β : R) :
     intro j _
     rw [coeff_sub, coeff_C_mul_X, coeff_one]
     simp
-  rw [prod_congr rfl hcoeff, prod_mul_distrib, prod_const, card_range, prod_mul_distrib,
-    prod_pow_eq_pow_sum, prod_pow_eq_pow_sum, hsum, hsum', mul_pow]
+  rw [prod_congr rfl hcoeff]
+  simp only [prod_mul_distrib, prod_const, card_range, prod_pow_eq_pow_sum,
+    prod_pow_eq_pow_sum _ (fun j ↦ j), hsum, hsum', mul_pow]
+
+/-- **The Euler polynomial has degree exactly `n + 1`** when `α β` is regular (not a zero
+divisor) in a nontrivial ring. -/
+theorem natDegree_symPowerEulerPolynomial [Nontrivial R] {α β : R} (h : IsRegular (α * β))
+    (n : ℕ) : (symPowerEulerPolynomial n α β).natDegree = n + 1 := by
+  refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_symPowerEulerPolynomial_le n α β) ?_
+  rw [coeff_symPowerEulerPolynomial_succ]
+  exact (((isUnit_neg_one (α := R)).pow _).isRegular.mul (h.pow _)).ne_zero
 
 /-- **The Euler polynomial has degree exactly `n + 1`** when `α β` is nonzero in a ring without
 zero divisors. -/
-theorem natDegree_symPowerEulerPolynomial [NoZeroDivisors R] {α β : R} (h : α * β ≠ 0) (n : ℕ) :
-    (symPowerEulerPolynomial n α β).natDegree = n + 1 := by
+theorem natDegree_symPowerEulerPolynomial_of_mul_ne_zero [NoZeroDivisors R] {α β : R}
+    (h : α * β ≠ 0) (n : ℕ) : (symPowerEulerPolynomial n α β).natDegree = n + 1 :=
   have : Nontrivial R := ⟨⟨_, _, h⟩⟩
-  refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_symPowerEulerPolynomial_le n α β) ?_
-  rw [coeff_symPowerEulerPolynomial_succ]
-  exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (pow_ne_zero _ h)
+  natDegree_symPowerEulerPolynomial (.of_ne_zero h) n
 
 end TauCeti
