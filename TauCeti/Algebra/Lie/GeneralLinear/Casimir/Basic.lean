@@ -42,8 +42,6 @@ for `ρ = ((n - 1) / 2, …, -(n - 1) / 2)`, and `|ρ|² = n (n² - 1) / 12`.
 
 * `TauCeti.glCasimir`: the trace-form Casimir element of `gl n`.
 * `TauCeti.glCasimir_def`: its defining matrix-unit sum.
-* `LieHom.commute_map_single_sum_mul_single`: a matrix unit `f (Eᵢⱼ)` with `i, j ∈ S` commutes
-  with the block Casimir sum `∑ a ∈ S, ∑ b ∈ S, f (Eₐb) * f (E_ba)` in any associative algebra.
 * `TauCeti.ι_mul_glCasimir`: every canonical Lie generator commutes with `glCasimir`.
 * `TauCeti.glCasimir_mem_center`: `glCasimir` is central in `U(gl n)`.
 * `TauCeti.representation_glCasimir_apply`: its action on any Lie module is the double-action
@@ -105,29 +103,6 @@ noncomputable def glCasimir : Ugl :=
 theorem glCasimir_def :
     glCasimir K n = ∑ i, ∑ j, ι K (Matrix.single i j 1) * ι K (Matrix.single j i 1) :=
   (rfl)
-
-/-- In any associative `K`-algebra `A`, the image `f (Eᵢⱼ)` of a matrix unit with `i, j ∈ S`
-commutes with the block Casimir sum `∑ a ∈ S, ∑ b ∈ S, f (Eₐb) * f (E_ba)`. -/
-theorem _root_.LieHom.commute_map_single_sum_mul_single {K : Type*} [CommRing K] {n : Type*}
-    [Fintype n] [DecidableEq n] {A : Type*} [Ring A] [Algebra K A] (f : Matrix n n K →ₗ⁅K⁆ A)
-    (S : Finset n) {i j : n} (hi : i ∈ S) (hj : j ∈ S) :
-    Commute (f (Matrix.single i j 1))
-      (∑ a ∈ S, ∑ b ∈ S, f (Matrix.single a b 1) * f (Matrix.single b a 1)) := by
-  rw [Commute, SemiconjBy, ← sub_eq_zero, Finset.mul_sum, Finset.sum_mul,
-    ← Finset.sum_sub_distrib]
-  simp_rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  have hleibniz (a b : n) :
-      f (Matrix.single i j 1) * (f (Matrix.single a b 1) * f (Matrix.single b a 1)) -
-        f (Matrix.single a b 1) * f (Matrix.single b a 1) * f (Matrix.single i j 1) =
-      (f (Matrix.single i j 1) * f (Matrix.single a b 1) -
-          f (Matrix.single a b 1) * f (Matrix.single i j 1)) * f (Matrix.single b a 1) +
-        f (Matrix.single a b 1) * (f (Matrix.single i j 1) * f (Matrix.single b a 1) -
-          f (Matrix.single b a 1) * f (Matrix.single i j 1)) := by
-    noncomm_ring
-  simp_rw [hleibniz, f.map_single_mul_sub_mul]
-  simp only [sub_mul, mul_sub, ite_mul, mul_ite, zero_mul, mul_zero,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib]
-  simp [hi, hj, eq_comm]
 
 private theorem ι_single_mul_glCasimir (a b : n) :
     ι K (Matrix.single a b (1 : K)) * glCasimir K n =
