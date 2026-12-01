@@ -71,10 +71,14 @@ private lemma ofReal_rpow_neg_finrank_mul_setLIntegral_closedBall_eq {x : E} {r 
       μ (ball 0 1) * ⨍⁻ y in ball x r, ‖f y - ⨍ z in ball x r, f z ∂μ‖ₑ ∂μ := by
   rw [Measure.restrict_congr_set (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr.ne'),
     ← measure_mul_setLAverage _ measure_ball_lt_top.ne, Measure.addHaar_ball_of_pos μ x hr]
+  -- The only fact used is the cancellation `r^(-n) * r^n = 1`.
+  have hcancel :
+      ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) * ENNReal.ofReal (r ^ finrank ℝ E) = 1 := by
+    rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_natCast, ← Real.rpow_add hr]
+    simp
   simp only [ENNReal.rpow_one]
-  rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _),
-    ← Real.rpow_natCast, ← Real.rpow_add hr, neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one,
-    one_mul]
+  conv_rhs => rw [← one_mul (μ _ * _), ← hcancel]
+  ring
 
 /-- **The Campanato space `𝓛^{1,n}` on the whole space is BMO.** For an additive Haar measure on a
 space of dimension `n`, the Campanato seminorm `[f]_{1,n}` on the whole space is
