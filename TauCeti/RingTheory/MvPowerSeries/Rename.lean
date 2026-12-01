@@ -240,8 +240,7 @@ theorem killCompl_eq_subst (e : σ ↪ τ)
     { const_coeff := fun j ↦ by simp
       coeff_zero := fun d ↦ by
         simpa only [coeff_killCompl] using (HasSubst.X (S := R)).coeff_zero (embDomain e d) }
-  have hp : p.subst (X (R := R)) = p := by
-    simpa using (map_algebraMap_eq_subst_X (S := R) p).symm
+  have hp : p.subst (X (R := R)) = p := congrFun subst_self p
   ext d
   conv_lhs => rw [coeff_killCompl, ← hp, coeff_subst HasSubst.X]
   rw [coeff_subst ha]
@@ -249,6 +248,7 @@ theorem killCompl_eq_subst (e : σ ↪ τ)
     simp only [← coeff_killCompl, map_finsuppProd, map_pow]
 
 /-- Setting the right variables of `p` to zero restricts it to the left summand. -/
+@[simp]
 theorem subst_sumElim_X_zero (p : MvPowerSeries (σ ⊕ τ) R) :
     p.subst (Sum.elim X (fun _ ↦ 0)) = killCompl Function.Embedding.inl p := by
   refine (congrArg (fun a ↦ p.subst a) ?_).trans (killCompl_eq_subst _ _).symm
@@ -257,6 +257,7 @@ theorem subst_sumElim_X_zero (p : MvPowerSeries (σ ⊕ τ) R) :
   · exact (killCompl_X_eq_zero (e := Function.Embedding.inl) (by simp)).symm
 
 /-- Setting the left variables of `p` to zero restricts it to the right summand. -/
+@[simp]
 theorem subst_sumElim_zero_X (p : MvPowerSeries (σ ⊕ τ) R) :
     p.subst (Sum.elim (fun _ ↦ 0) X) = killCompl Function.Embedding.inr p := by
   refine (congrArg (fun a ↦ p.subst a) ?_).trans (killCompl_eq_subst _ _).symm
@@ -326,6 +327,11 @@ theorem subst_rename (e : σ → τ) [TendstoCofinite e] (p : MvPowerSeries σ R
     (rename e p).subst g = p.subst (g ∘ e) := by
   rw [rename_eq_subst, subst_comp_subst_apply (HasSubst.X_comp _) hg]
   simp [subst_X hg, Function.comp_def]
+
+/-- Renaming along a map with finite fibres preserves admissibility for substitution. -/
+theorem HasSubst.rename {ι : Type*} {a : ι → MvPowerSeries σ R} (ha : HasSubst a)
+    (e : σ → τ) [TendstoCofinite e] : HasSubst (fun i ↦ rename e (a i)) := by
+  simpa only [rename_eq_subst, substAlgHom_apply] using ha.comp (HasSubst.X_comp e)
 
 /-- Renaming the result of a substitution is the substitution of the renamed series. -/
 theorem rename_subst (e : τ → υ) [TendstoCofinite e] (p : MvPowerSeries σ R)
