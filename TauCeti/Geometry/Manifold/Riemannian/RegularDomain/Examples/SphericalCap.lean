@@ -327,9 +327,10 @@ theorem setOf_inner_two_smul_ge_eq_sphericalCap (e : sphere (0 : E) 1) :
     Real.cos_arccos (by norm_num : (-1 : ℝ) ≤ 1 / 4) (by norm_num : (1 / 4 : ℝ) ≤ 1)]
   constructor <;> intro h <;> linarith
 
-/-- **Check: a non-unit centre, curvature.** The cap `{⟪x, e⟫ ≥ 1/4}` of geodesic radius
-`arccos (1/4)` (between `0` and `π` by `Real.arccos_pos` and `Real.arccos_lt_pi`) has
-`II = h/√15`. -/
+/-- **Check: a non-unit centre, curvature.** The cap `{⟪x, p⟫ ≥ 1/4}` of geodesic radius
+`arccos (1/4)` about `p` (between `0` and `π` by `Real.arccos_pos` and `Real.arccos_lt_pi`) has
+`II = h/√15`. For `p = e` this is the cap `{⟪x, 2e⟫ ≥ 1/2}` of
+`setOf_inner_two_smul_ge_eq_sphericalCap`. -/
 theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
     (hR : R = Real.arccos (1 / 4))
     (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
