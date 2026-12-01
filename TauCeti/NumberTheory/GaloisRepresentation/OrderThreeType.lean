@@ -144,20 +144,21 @@ def adaptedRep (hζ : ζ ^ 2 + ζ + 1 = 0) : DihedralGroup 3 →* GL (Fin 2) R :
         adaptedInertia_pow_three])
     (by rw [← mul_assoc, adaptedFrob_mul_self, one_mul, adaptedInertia_pow_three])
 
-private lemma adaptedRep_r (hζ : ζ ^ 2 + ζ + 1 = 0) (i : ZMod 3) :
-    adaptedRep hζ (r i) = adaptedInertia hζ ^ (ZMod.cast i : ℤ) := by
-  rw [adaptedRep, dihedralHom_r, ← mul_assoc, adaptedFrob_mul_self, one_mul]
+private lemma adaptedRep_r_one' (hζ : ζ ^ 2 + ζ + 1 = 0) :
+    adaptedRep hζ (r 1) = adaptedInertia hζ := by
+  rw [adaptedRep, dihedralHom_r, ← mul_assoc, adaptedFrob_mul_self, one_mul,
+    show (ZMod.cast (1 : ZMod 3) : ℤ) = 1 from rfl, zpow_one]
 
-private lemma adaptedRep_sr (hζ : ζ ^ 2 + ζ + 1 = 0) (i : ZMod 3) :
-    adaptedRep hζ (sr i) = adaptedFrob ζ * adaptedInertia hζ ^ (ZMod.cast i : ℤ) := by
-  rw [adaptedRep, dihedralHom_sr, ← mul_assoc, adaptedFrob_mul_self, one_mul]
+private lemma adaptedRep_sr_zero' (hζ : ζ ^ 2 + ζ + 1 = 0) :
+    adaptedRep hζ (sr 0) = adaptedFrob ζ := by
+  rw [adaptedRep, dihedralHom_sr, ZMod.cast_zero, zpow_zero, mul_one]
 
 /-- A tame inertia generator acts on the standard lattice by `diag(ζ, ζ²)`. -/
 @[simp]
 theorem standardRep_r_one (hζ : ζ ^ 3 = 1) :
     (standardRep hζ (r 1) : Matrix (Fin 2) (Fin 2) R) = !![ζ, 0; 0, ζ ^ 2] := by
-  rw [standardRep, AddChar.coe_dihedralRep_r, AddChar.zmodChar_apply, AddChar.zmodChar_apply,
-    show (1 : ZMod 3).val = 1 by decide, show (-1 : ZMod 3).val = 2 by decide, pow_one]
+  simp [standardRep, AddChar.zmodChar_apply, show (1 : ZMod 3).val = 1 by decide,
+    show (-1 : ZMod 3).val = 2 by decide]
 
 /-- A Frobenius lift acts on the standard lattice by `(0, 1; 1, 0)`. -/
 @[simp]
@@ -169,15 +170,13 @@ theorem standardRep_sr_zero (hζ : ζ ^ 3 = 1) :
 @[simp]
 theorem adaptedRep_r_one (hζ : ζ ^ 2 + ζ + 1 = 0) :
     (adaptedRep hζ (r 1) : Matrix (Fin 2) (Fin 2) R) = !![ζ, 0; ζ, ζ ^ 2] := by
-  rw [adaptedRep_r, show (ZMod.cast (1 : ZMod 3) : ℤ) = 1 from rfl]
-  simp [adaptedInertia]
+  simp [adaptedRep_r_one', adaptedInertia]
 
 /-- A Frobenius lift acts on the adapted lattice by `(1, ζ - 1; 0, -1)`. -/
 @[simp]
 theorem adaptedRep_sr_zero (hζ : ζ ^ 2 + ζ + 1 = 0) :
     (adaptedRep hζ (sr 0) : Matrix (Fin 2) (Fin 2) R) = !![1, ζ - 1; 0, -1] := by
-  rw [adaptedRep_sr]
-  simp [adaptedFrob]
+  simp [adaptedRep_sr_zero', adaptedFrob]
 
 /-- Every Frobenius lift `sr i` is conjugate to `sr 0` by the rotation `r i`: in
 `DihedralGroup 3`, `r i * sr 0 * (r i)⁻¹ = sr (-2 * i) = sr i`. -/
@@ -201,18 +200,6 @@ theorem latticeInclusion_def (ζ : R) : latticeInclusion ζ = !![1, 0; 1, ζ - 1
 theorem det_latticeInclusion (ζ : R) : (latticeInclusion ζ).det = ζ - 1 := by
   simp [latticeInclusion, det_fin_two_of]
 
-/-- A homomorphism out of `DihedralGroup 3` sends `r i` to a power of the image of `r 1`, in the
-exponent used by `TauCeti.dihedralHom`. -/
-private lemma map_r_eq_zpow {G : Type*} [Group G] (ρ : DihedralGroup 3 →* G) (i : ZMod 3) :
-    ρ (r i) = ρ (r 1) ^ (ZMod.cast i : ℤ) := by
-  rw [← map_zpow, r_one_zpow, ZMod.intCast_zmod_cast]
-
-/-- A homomorphism out of `DihedralGroup 3` sends `sr i` to the image of `sr 0` times a power of
-the image of `r 1`. -/
-private lemma map_sr_eq_mul_zpow {G : Type*} [Group G] (ρ : DihedralGroup 3 →* G) (i : ZMod 3) :
-    ρ (sr i) = ρ (sr 0) * ρ (r 1) ^ (ZMod.cast i : ℤ) := by
-  rw [← map_r_eq_zpow, ← map_mul, sr_mul_r, zero_add]
-
 private lemma semiconjBy_latticeInclusion (hζ : ζ ^ 2 + ζ + 1 = 0) (g : DihedralGroup 3) :
     SemiconjBy (latticeInclusion ζ) (adaptedRep hζ g : Matrix (Fin 2) (Fin 2) R)
       (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) g) := by
@@ -231,9 +218,11 @@ private lemma semiconjBy_latticeInclusion (hζ : ζ ^ 2 + ζ + 1 = 0) (g : Dihed
     fin_cases i <;> fin_cases j <;>
       simp [latticeInclusion, adaptedFrob]
   rcases g with i | i
-  · rw [map_r_eq_zpow (standardRep _), adaptedRep_r]
+  · rw [map_dihedralR_eq_zpow (standardRep _), map_dihedralR_eq_zpow (adaptedRep hζ),
+      adaptedRep_r_one']
     exact hD.units_zpow_right _
-  · rw [map_sr_eq_mul_zpow (standardRep _), adaptedRep_sr, Units.val_mul, Units.val_mul]
+  · rw [map_dihedralSr_eq_mul_zpow (standardRep _), map_dihedralSr_eq_mul_zpow (adaptedRep hζ),
+      adaptedRep_r_one', adaptedRep_sr_zero', Units.val_mul, Units.val_mul]
     exact hF.mul_right (hD.units_zpow_right _)
 
 /-- **The inclusion `L₁ ⊆ L₀` is equivariant**: `latticeInclusion ζ` intertwines the adapted and
@@ -305,10 +294,13 @@ theorem map_comp_adaptedRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 2 + ζ 
     (Matrix.GeneralLinearGroup.map f).comp (adaptedRep hζ) = adaptedRep hξ := by
   ext1 g
   rcases g with i | i
-  · rw [MonoidHom.comp_apply, adaptedRep_r, adaptedRep_r, map_zpow,
+  · rw [MonoidHom.comp_apply, map_dihedralR_eq_zpow (adaptedRep hζ),
+      map_dihedralR_eq_zpow (adaptedRep hξ), map_zpow, adaptedRep_r_one', adaptedRep_r_one',
       map_adaptedInertia f hf hζ hξ]
-  · rw [MonoidHom.comp_apply, adaptedRep_sr, adaptedRep_sr, map_mul, map_zpow,
-      map_adaptedFrob f hf, map_adaptedInertia f hf hζ hξ]
+  · rw [MonoidHom.comp_apply, map_dihedralSr_eq_mul_zpow (adaptedRep hζ),
+      map_dihedralSr_eq_mul_zpow (adaptedRep hξ), map_mul, map_zpow, adaptedRep_r_one',
+      adaptedRep_r_one', adaptedRep_sr_zero', adaptedRep_sr_zero', map_adaptedFrob f hf,
+      map_adaptedInertia f hf hζ hξ]
 
 /-- The standard lattice commutes with change of coefficients, evaluated at a group element. -/
 @[simp]
