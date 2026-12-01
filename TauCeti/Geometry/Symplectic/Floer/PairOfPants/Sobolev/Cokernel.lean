@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal

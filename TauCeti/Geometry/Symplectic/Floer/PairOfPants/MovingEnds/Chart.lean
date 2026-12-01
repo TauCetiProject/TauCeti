@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
-public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 
 /-!
@@ -22,11 +21,6 @@ output end. This file records how these charts sit relative to the centers and t
 
 In the namespace `TauCeti.Floer`:
 
-* `positiveEndChart_eq_realChart`: the positive end chart `φ'_q` of any end is the real chart of
-  `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
-* `abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart`: `|det dφ'_q| ‖g ∘ φ'_q‖²` is at
-  most `(1 + B)²` times the energy density of the pulled-back form, for a bound `B` of `J` along
-  `u` at the image point.
 * `subset_preimage_puncturedSphereTruncation_union`: the sphere is covered by `Σ_T` and the images
   of the bands `(T, ∞) × [0, 1)` of its ends.
 -/
@@ -40,35 +34,6 @@ open TauCeti.Complex (realChart realChart_apply)
 namespace TauCeti.Floer
 
 variable {ι : Type*} {c a : ι → ℂ}
-
-/-- The positive end chart of `q` is the real chart of `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign
-of the end. -/
-theorem positiveEndChart_eq_realChart (q : Puncture) :
-    positiveEndChart q = realChart fun w ↦ q.cylindricalEndLift ((q.endSign : ℂ) * w) := by
-  funext z
-  rw [positiveEndChart_apply, endChart_eq_realChart, realChart_apply, realChart_apply, map_smul,
-    Complex.real_smul]
-
-/-- **The `L²` density on the band of an end.** If `‖J(z, u z)‖ ≤ B` at the point `z = φ'_q ζ`,
-then `|det dφ'_q(ζ)| ‖g(φ'_q ζ)‖²` is at most `(1 + B)²` times the energy density at `ζ` of the
-pulled-back form: the positive end chart `φ'_q` is the real chart of a holomorphic map. -/
-theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart {V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-    (J : ℝ × ℝ → V → AlmostComplexStructure V) (u : ℝ × ℝ → V) (g : ℝ × ℝ → V →L[ℝ] ℝ)
-    (q : Puncture) {ζ : ℝ × ℝ} {B : ℝ}
-    (hB : ‖(J (positiveEndChart q ζ)
-      (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B) :
-    |(fderiv ℝ (positiveEndChart q) ζ).det| * ‖g (positiveEndChart q ζ)‖ ^ 2 ≤
-      (1 + B) ^ 2 * sobolevDensity (covectorPullback (positiveEndChart q)
-        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ := by
-  have hφ := positiveEndChart_eq_realChart q
-  have hf : HasDerivAt (fun w ↦ q.cylindricalEndLift ((q.endSign : ℂ) * w)) _
-      (Complex.equivRealProdCLM.symm ζ) :=
-    (q.hasDerivAt_cylindricalEndLift _).comp _
-      ((hasDerivAt_id (Complex.equivRealProdCLM.symm ζ)).const_mul (q.endSign : ℂ))
-  have h := abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart hf
-    (by rw [← hφ]; exact det_fderiv_positiveEndChart_pos q ζ) J u g (B := B) (by rwa [← hφ])
-  rwa [← hφ] at h
 
 /-- Every point of the sphere with moving input ends, in real coordinates, lies in the truncation
 `Σ_T`, or in the image of the band `(T, ∞) × [0, 1)` under the chart
