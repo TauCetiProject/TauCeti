@@ -72,9 +72,10 @@ holomorphic chart changes through their Schwarz reflection, and
 independence at orders `k ≥ 2`, for `2 < p < ∞`, is in
 `TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Atlas.Higher`. The restriction to the
 interior holds at every order for `1 ≤ p` and targets modelled on a finite-dimensional real
-normed space, in `TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Interior`
+normed space, when the part of `s` in the interior is open, in
+`TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Interior`
 (`TauCeti.MemWkpLocMapOnBordered.memWkpLocMapOn_preimage_of_one_le`); at orders `k ≥ 2` it
-remains open for `p < 1` and for infinite-dimensional targets.
+remains open for `p < 1`, for infinite-dimensional targets, and when that part is not open.
 
 ## References
 

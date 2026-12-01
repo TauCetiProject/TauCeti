@@ -230,8 +230,10 @@ theorem MemWkpLocMapOnBordered.memWkpLoc_chartAt_borderedInterior
 variable [CompleteSpace F]
 
 /-- To restrict a bordered Sobolev map to the interior, it suffices to transport each
-preferred coordinate expression to overlapping interior charts. The chart localization and
-agreement of the readings on the overlap are independent of the transport estimate. -/
+preferred coordinate expression to overlapping interior charts: `hChange` must provide, for
+every holomorphic chart `φ` of the interior and every target chart `ψ`, that the preferred
+coordinate expression at `x` composed with `chartAt ℂ x ∘ φ.symm` is locally Sobolev on the
+transported test set. -/
 theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage_of_chartTransition
     (hu : MemWkpLocMapOnBordered I p k u s)
     (hChange : ContinuousOn (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) →
