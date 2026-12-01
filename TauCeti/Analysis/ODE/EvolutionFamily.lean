@@ -24,12 +24,11 @@ evolution equation `x' = A(t) x`. It satisfies `U t t = 1`, the cocycle law
 In the convergence theory of exponential integrators, the linear part enters only through `U`
 and a *growth bound* `(ω, M)`, meaning `‖U t s‖ ≤ M exp (ω (t - s))` (`s ≤ t`), rather than
 through `‖A(t)‖`. A curve `x` is a *mild solution* on `[a, c]` of the semilinear equation
-`x' = A(t) x + b(t) F(t, x)` with scalar weight `b` when it satisfies the variation-of-constants
-identity
+`x' = A(t) x + b(t) F(t, x)` with scalar weight `b` when for all `a ≤ s ≤ t ≤ c`, the Duhamel
+integrand `r ↦ b r • U t r (F r (x r))` is interval integrable on `s..t` and `x` satisfies the
+variation-of-constants identity
 
-`x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))`
-
-for all `a ≤ s ≤ t ≤ c`.
+`x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))`.
 
 ## Main definitions and results
 
@@ -194,26 +193,36 @@ end HasGrowthBound
 
 /-- `x` is a **mild solution** on `[a, c]` of the semilinear equation with evolution family `U`,
 scalar weight `b` and nonlinearity `F`: for all `a ≤ s ≤ t ≤ c`,
+`r ↦ b r • U t r (F r (x r))` is interval integrable on `s..t` and
 `x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))`. -/
 def IsMildSolutionOn (U : ℝ → ℝ → E →L[ℝ] E) (b : ℝ → ℝ) (F : ℝ → E → E) (x : ℝ → E)
     (a c : ℝ) : Prop :=
   ∀ s t, a ≤ s → s ≤ t → t ≤ c →
-    x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))
+    IntervalIntegrable (fun r ↦ b r • U t r (F r (x r))) volume s t ∧
+      x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))
 
 theorem isMildSolutionOn_iff {U : ℝ → ℝ → E →L[ℝ] E} {b : ℝ → ℝ} {F : ℝ → E → E}
     {x : ℝ → E} {a c : ℝ} :
     IsMildSolutionOn U b F x a c ↔
       ∀ s t, a ≤ s → s ≤ t → t ≤ c →
-        x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r)) :=
+        IntervalIntegrable (fun r ↦ b r • U t r (F r (x r))) volume s t ∧
+          x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r)) :=
   Iff.rfl
 
 namespace IsMildSolutionOn
+
+/-- Extract interval integrability of the Duhamel integrand on `[s, t] ⊆ [a, c]`. -/
+theorem intervalIntegrable {U : ℝ → ℝ → E →L[ℝ] E} {b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ → E}
+    {a c : ℝ} (hx : IsMildSolutionOn U b F x a c) {s t : ℝ} (has : a ≤ s) (hst : s ≤ t)
+    (htc : t ≤ c) :
+    IntervalIntegrable (fun r ↦ b r • U t r (F r (x r))) volume s t :=
+  (hx s t has hst htc).1
 
 /-- Extract the variation-of-constants identity on a subinterval `[s, t] ⊆ [a, c]`. -/
 theorem eq {U : ℝ → ℝ → E →L[ℝ] E} {b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ}
     (hx : IsMildSolutionOn U b F x a c) {s t : ℝ} (has : a ≤ s) (hst : s ≤ t) (htc : t ≤ c) :
     x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r)) :=
-  hx s t has hst htc
+  (hx s t has hst htc).2
 
 /-- Restrict a mild solution to a smaller interval `[a', c'] ⊆ [a, c]`. -/
 theorem mono {U : ℝ → ℝ → E →L[ℝ] E} {b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ → E} {a c a' c' : ℝ}
@@ -225,7 +234,7 @@ theorem mono {U : ℝ → ℝ → E →L[ℝ] E} {b : ℝ → ℝ} {F : ℝ → 
 theorem zero_iff {U : ℝ → ℝ → E →L[ℝ] E} {b : ℝ → ℝ} {x : ℝ → E} {a c : ℝ} :
     IsMildSolutionOn U b 0 x a c ↔
       ∀ s t, a ≤ s → s ≤ t → t ≤ c → x t = U t s (x s) := by
-  simp [IsMildSolutionOn]
+  simp [IsMildSolutionOn, intervalIntegrable_const]
 
 end IsMildSolutionOn
 
@@ -366,17 +375,14 @@ theorem hasGrowthBound_propagator_of_norm_le {P : ℝ → E →L[ℝ] E} (hP : L
     {ω : ℝ} (hω : ∀ r, ‖P r‖ ≤ ω) :
     HasGrowthBound (propagator P) ω 1 := by
   intro s t hst
-  rcases hst.eq_or_lt with rfl | _
-  · simp only [propagator_self, sub_self, mul_zero, Real.exp_zero, mul_one]
-    exact ContinuousLinearMap.norm_id_le
-  · have hω0 : 0 ≤ ω := (norm_nonneg (P s)).trans (hω s)
-    have hPst : IntervalIntegrable P volume s t :=
-      (hP.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
-    have hnorm := norm_propagator_le_of_norm_le hPst intervalIntegrable_const
-      (Filter.Eventually.of_forall fun r _ ↦ hω r)
-    rw [intervalIntegral.integral_const, smul_eq_mul,
-      abs_of_nonneg (mul_nonneg (sub_nonneg.mpr hst) hω0), mul_comm (t - s) ω] at hnorm
-    simpa only [one_mul] using hnorm
+  have hω0 : 0 ≤ ω := (norm_nonneg (P s)).trans (hω s)
+  have hPst : IntervalIntegrable P volume s t :=
+    (hP.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+  have hnorm := norm_propagator_le_of_norm_le hPst intervalIntegrable_const
+    (Filter.Eventually.of_forall fun r _ ↦ hω r)
+  rw [intervalIntegral.integral_const, smul_eq_mul,
+    abs_of_nonneg (mul_nonneg (sub_nonneg.mpr hst) hω0), mul_comm (t - s) ω] at hnorm
+  simpa only [one_mul] using hnorm
 
 /-- **Differentiable solutions are mild solutions.** If `P` and `r ↦ b r • F r (x r)` are
 integrable on `[a, c]` (in particular, continuous there) and `x` satisfies
@@ -391,6 +397,13 @@ theorem isMildSolutionOn_propagator_of_hasDerivWithinAt {P : ℝ → E →L[ℝ]
   have hPx : IntegrableOn (fun r ↦ P r (x r)) (Icc a c) :=
     hP.clm_apply_continuousOn hx_cont isCompact_Icc
   intro s t has hst htc
+  have hint_duhamel : IntervalIntegrable (fun r ↦ b r • propagator P t r (F r (x r)))
+      volume s t := by
+    have hInt := (hbF.continuousOn_clm_apply
+      (continuousOn_propagator_right hP ⟨has.trans hst, htc⟩) isCompact_Icc).mono_set
+      (uIcc_subset_Icc ⟨has, hst.trans htc⟩ ⟨has.trans hst, htc⟩)
+    simpa only [ContinuousLinearMap.map_smul] using hInt.intervalIntegrable
+  refine ⟨hint_duhamel, ?_⟩
   have hint_eq : ∀ r ∈ Icc a c,
       x r = x s + ∫ u in s..r, (P u (x u) + b u • F u (x u)) := fun r hr ↦
     eq_add_of_sub_eq' (TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivWithinAt_Icc hx

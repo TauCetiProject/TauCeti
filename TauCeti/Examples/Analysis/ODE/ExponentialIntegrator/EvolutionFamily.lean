@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.EvolutionFamily.OneSidedGrowth
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.FinCases
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!
@@ -47,10 +48,12 @@ section MildIntegralEquation
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- With `U t s = 1` and `b = 1`, a mild solution is simply a solution of the integral equation
-`x t = x s + ∫ r in s..t, F r (x r)`. -/
+`x t = x s + ∫ r in s..t, F r (x r)` with `r ↦ F r (x r)` interval integrable on `s..t`. -/
 theorem isMildSolutionOn_one_iff (F : ℝ → E → E) (x : ℝ → E) (a c : ℝ) :
     IsMildSolutionOn (fun _ _ : ℝ ↦ (1 : E →L[ℝ] E)) (fun _ ↦ 1) F x a c ↔
-      ∀ s t, a ≤ s → s ≤ t → t ≤ c → x t = x s + ∫ r in s..t, F r (x r) := by
+      ∀ s t, a ≤ s → s ≤ t → t ≤ c →
+        IntervalIntegrable (fun r ↦ F r (x r)) volume s t ∧
+          x t = x s + ∫ r in s..t, F r (x r) := by
   simp [isMildSolutionOn_iff]
 
 end MildIntegralEquation
@@ -115,17 +118,20 @@ theorem abs_oscScalar_pi_div_ten : |oscScalar (Real.pi / 10)| = 79 / 2 := by
   simp only [oscScalar, hsin]
   norm_num
 
+/-- `oscScalar` is continuous on `ℝ`. -/
+theorem continuous_oscScalar : Continuous oscScalar := by
+  unfold oscScalar
+  fun_prop
+
 /-- `oscScalar` induces an evolution family on every real normed space. -/
 theorem isEvolutionFamily_oscScalar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
     IsEvolutionFamily (fun t s ↦ Real.exp (∫ r in s..t, oscScalar r) • (1 : E →L[ℝ] E)) :=
-  isEvolutionFamily_exp_integral_smul_one
-    (Continuous.locallyIntegrable (by unfold oscScalar; fun_prop))
+  isEvolutionFamily_exp_integral_smul_one continuous_oscScalar.locallyIntegrable
 
 /-- The evolution family of `oscScalar` has growth bound `(1 / 2, 1)`. -/
 theorem hasGrowthBound_oscScalar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
     HasGrowthBound (fun t s ↦ Real.exp (∫ r in s..t, oscScalar r) • (1 : E →L[ℝ] E)) (1 / 2) 1 :=
-  hasGrowthBound_exp_integral_smul_one
-    (Continuous.locallyIntegrable (by unfold oscScalar; fun_prop)) oscScalar_le
+  hasGrowthBound_exp_integral_smul_one continuous_oscScalar.locallyIntegrable oscScalar_le
 
 end ScalarOscillating
 
@@ -170,10 +176,8 @@ theorem not_hasGrowthBound_jordanOp_zero :
   intro hg
   have hexp : exp ((2 : ℝ) • jordanOp) = 1 + (2 : ℝ) • jordanOp := by
     have h2sq : ((2 : ℝ) • jordanOp) ^ 2 = 0 := by
-      rw [sq, ContinuousLinearMap.mul_def, ContinuousLinearMap.smul_comp,
-        ContinuousLinearMap.comp_smul, ← ContinuousLinearMap.mul_def, ← sq, jordanOp_sq]
-      ext v
-      simp
+      rw [Algebra.smul_def (2 : ℝ) jordanOp, Commute.mul_pow (Algebra.commutes (2 : ℝ) jordanOp),
+        jordanOp_sq, mul_zero]
     rw [exp_eq_one_add_of_sq_eq_zero ℝ h2sq]
   let e₁ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
   have he₁_norm : ‖e₁‖ = 1 := by
@@ -185,7 +189,11 @@ theorem not_hasGrowthBound_jordanOp_zero :
       ContinuousLinearMap.id_apply, smul_apply, jordanOp]
     dsimp only [e₁]
     rw [Matrix.toEuclideanCLM_toLp]
-    simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp only [Matrix.mulVec_cons, Nat.succ_eq_add_one, Nat.reduceAdd, zero_smul, one_smul,
+      Matrix.mulVec_empty, add_zero, zero_add, EuclideanSpace.norm_sq_eq, PiLp.add_apply,
+      PiLp.smul_apply, Function.comp_apply, smul_eq_mul, Real.norm_eq_abs, sq_abs,
+      Fin.sum_univ_two, Fin.isValue, Matrix.cons_val_zero, Matrix.tail_cons, Matrix.head_cons,
+      mul_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, one_pow]
     norm_num
   have : (5 : ℝ) ≤ 1 := by
     calc (5 : ℝ) = ‖exp ((2 : ℝ) • jordanOp) e₁‖ ^ 2 := himg_sq.symm
@@ -204,9 +212,7 @@ def oscMatrix (t : ℝ) : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace �
 
 /-- `oscMatrix` depends continuously on time `t`. -/
 theorem continuous_oscMatrix : Continuous oscMatrix := by
-  refine (Matrix.toEuclideanCLM (n := Fin 2)
-    (𝕜 := ℝ)).toAlgEquiv.toLinearMap.continuous_of_finiteDimensional.comp
-    (continuous_matrix fun i j ↦ ?_)
+  refine Matrix.continuous_toEuclideanCLM.comp (continuous_matrix fun i j ↦ ?_)
   fin_cases i <;> fin_cases j <;> dsimp <;> fun_prop
 
 /-- `oscMatrix r` is dissipative at every time `r` (`⟪oscMatrix r v, v⟫ ≤ 0`). -/
@@ -215,7 +221,8 @@ theorem inner_oscMatrix_nonpos (r : ℝ) (v : EuclideanSpace ℝ (Fin 2)) :
   have hinner : ⟪oscMatrix r v, v⟫_ℝ =
       -3 * v 0 ^ 2 + (-1 + Real.sin r) * v 1 ^ 2 := by
     rw [real_inner_comm, oscMatrix, Matrix.inner_toEuclideanCLM]
-    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, Matrix.of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     ring
   have hsin : -1 + Real.sin r ≤ 0 := by linarith [Real.sin_le_one r]
   rw [hinner, zero_mul]
@@ -224,7 +231,8 @@ theorem inner_oscMatrix_nonpos (r : ℝ) (v : EuclideanSpace ℝ (Fin 2)) :
 /-- The propagator of `oscMatrix` satisfies the contraction growth bound `(0, 1)`. -/
 theorem hasGrowthBound_propagator_oscMatrix :
     HasGrowthBound (propagator oscMatrix) 0 1 :=
-  hasGrowthBound_propagator_of_inner_le continuous_oscMatrix inner_oscMatrix_nonpos
+  hasGrowthBound_propagator_of_inner_le continuous_oscMatrix.locallyIntegrable
+    (.of_forall inner_oscMatrix_nonpos)
 
 /-- At `t = 0`, `‖oscMatrix 0‖ ≥ 5` because `‖oscMatrix 0 (1, 0)‖ = √34`. -/
 theorem five_le_norm_oscMatrix_zero : (5 : ℝ) ≤ ‖oscMatrix 0‖ := by
@@ -234,7 +242,11 @@ theorem five_le_norm_oscMatrix_zero : (5 : ℝ) ≤ ‖oscMatrix 0‖ := by
   have himg : ‖oscMatrix 0 e₀‖ ^ 2 = 34 := by
     dsimp only [oscMatrix, e₀]
     rw [Matrix.toEuclideanCLM_toLp]
-    simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp only [Real.cos_zero, mul_one, Real.sin_zero, add_zero, Matrix.mulVec_cons,
+      Nat.succ_eq_add_one, Nat.reduceAdd, one_smul, zero_smul, Matrix.mulVec_empty,
+      EuclideanSpace.norm_sq_eq, Function.comp_apply, Real.norm_eq_abs, sq_abs, Fin.sum_univ_two,
+      Fin.isValue, Matrix.cons_val_zero, Matrix.head_cons, even_two, Even.neg_pow,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one]
     norm_num
   have hle : ‖oscMatrix 0 e₀‖ ≤ ‖oscMatrix 0‖ := by
     simpa [he₀] using (oscMatrix 0).le_opNorm e₀
