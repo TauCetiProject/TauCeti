@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Norm
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import Mathlib.Analysis.Normed.Group.Ultra
 
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
@@ -73,7 +73,7 @@ end Limits
 
 section Approximation
 
-variable {G E : Type*} [NormedAddCommGroup E] [IsUltrametricDist E]
+variable {G E : Type*} [NormedAddCommGroup E]
   [Monoid G] [TopologicalSpace G] [DistribMulAction G E] [ContinuousSMul G E]
 
 /-- A one-step estimate with primitive bound `C * R` and residual bound `R * q` constructs
@@ -115,6 +115,8 @@ theorem exists_controlled_corrections {f : G → E} (hf : f ∈ Z1 G E)
     exact (hnext n (s n).val (s n).property).2
   · rw [hsum]
     exact (s n).property g
+
+variable [IsUltrametricDist E]
 
 /-- A uniform one-step estimate with primitive bound `C * R` and residual bound `R * q`, for
 fixed `q < 1`, gives an exact primitive of norm at most `C * B` for any continuous cocycle
