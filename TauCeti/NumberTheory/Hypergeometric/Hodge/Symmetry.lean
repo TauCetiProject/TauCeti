@@ -104,6 +104,13 @@ private theorem biUnion_αBlock_eq_upStepIndices :
       ?_⟩⟩
     simpa [P.count_add_of_mem_α hα] using P.lt_blockStart_add_count hi'
 
+private theorem height_blockStart_add_sub_of_mem_α {a : AddCircle (1 : ℚ)} (ha : a ∈ P.α)
+    {j : ℕ} (hj : j < P.α.count a) :
+    P.height (P.blockStart a + (P.α.count a - 1 - j)) =
+      P.countingFunction (rep a) - 1 - j := by
+  rw [P.height_blockStart_add_of_mem_α ha (by omega)]
+  omega
+
 /-- Each entry of `recordedHeights` counts one up-step of the zigzag walk at that height. -/
 private theorem count_recordedHeights (h : ℤ) :
     P.recordedHeights.count h = (P.upStepIndices.filter fun i ↦ P.height i = h).card := by
@@ -125,10 +132,7 @@ private theorem count_recordedHeights (h : ℤ) :
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico, αBlock] at hj ⊢
     refine ⟨⟨Nat.le_add_right _ _, by omega⟩, ?_⟩
-    have hht := P.height_blockStart_add_of_mem_α ha' (j := P.α.count a - 1 - j) (by omega)
-    rw [hht, hj.2]
-    push_cast [Nat.cast_sub (by omega : 1 + j ≤ P.α.count a), Nat.sub_sub]
-    ring
+    rw [P.height_blockStart_add_sub_of_mem_α ha' hj.1, hj.2]
   · intro j₁ hj₁ j₂ hj₂ _
     simp only [Finset.mem_filter, Finset.mem_range] at hj₁ hj₂
     omega
@@ -137,11 +141,11 @@ private theorem count_recordedHeights (h : ℤ) :
     refine ⟨P.α.count a - 1 - (i - P.blockStart a), ?_, by omega⟩
     simp only [Finset.mem_filter, Finset.mem_range]
     refine ⟨by omega, ?_⟩
-    have hht := P.height_blockStart_add_of_mem_α ha' (j := i - P.blockStart a) (by omega)
-    rw [Nat.add_sub_cancel' hi.1.1] at hht
-    rw [← hi.2, hht]
-    push_cast [Nat.cast_sub (by omega : 1 + (i - P.blockStart a) ≤ P.α.count a), Nat.sub_sub]
-    ring
+    have hht := P.height_blockStart_add_sub_of_mem_α ha'
+      (j := P.α.count a - 1 - (i - P.blockStart a)) (by omega)
+    rw [show P.blockStart a + (P.α.count a - 1 - (P.α.count a - 1 - (i - P.blockStart a))) = i
+      by omega, hi.2] at hht
+    exact hht
 
 /-- A closed unit-step walk takes equally many down-steps from `-h` to `-h - 1` and up-steps from
 `-h - 1` to `-h`. -/
@@ -302,6 +306,21 @@ private theorem countingFunction_neg (a : AddCircle (1 : ℚ)) (ha : a ∈ P.α)
   rw [countingFunction_def]
   omega
 
+private theorem multiset_map_sum {ι α β : Type*} (f : α → β) (s : Finset ι) (g : ι → Multiset α) :
+    (∑ i ∈ s, g i).map f = ∑ i ∈ s, (g i).map f := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp
+  | @insert a s ha ih => simp [Finset.sum_insert ha, ih]
+
+private theorem multiset_range_map_sub (n : ℕ) :
+    (Multiset.range n).map (n - 1 - ·) = Multiset.range n := by
+  refine (Multiset.Nodup.ext ?_ (Multiset.nodup_range n)).mpr fun k ↦ ?_
+  · exact (Multiset.nodup_range n).map_on fun x hx y hy h ↦ by
+      simp only [Multiset.mem_range] at hx hy; omega
+  · simp only [Multiset.mem_map, Multiset.mem_range]
+    exact ⟨fun ⟨x, hx, h⟩ ↦ by omega, fun hk ↦ ⟨n - 1 - k, by omega, by omega⟩⟩
+
 /-- Negating a parameter pair reflects its recorded heights via
 `h ↦ β.count 0 - α.count 0 - 1 - h`. -/
 @[simp]
@@ -310,21 +329,16 @@ theorem recordedHeights_neg :
       P.recordedHeights.map (((P.β.count 0 : ℤ) - P.α.count 0 - 1) - ·) := by
   classical
   rw [recordedHeights_def, recordedHeights_def, neg_α, Multiset.toFinset_map,
-    Finset.sum_image (fun x _ y _ h ↦ neg_injective h),
-    ← Multiset.mapAddMonoidHom_apply (((P.β.count 0 : ℤ) - P.α.count 0 - 1) - ·), map_sum]
+    Finset.sum_image (fun x _ y _ h ↦ neg_injective h), multiset_map_sum]
   refine Finset.sum_congr rfl fun a ha ↦ ?_
   have ha' : a ∈ P.α := Multiset.mem_toFinset.mp ha
-  rw [Multiset.count_map_eq_count' _ _ neg_injective, Multiset.mapAddMonoidHom_apply,
-    Multiset.map_map]
-  conv_lhs =>
-    rw [← Finset.range_val, ← Finset.range_image_pred_top_sub (P.α.count a),
-      Finset.image_val_of_injOn (fun i hi j hj h ↦ by simp at hi hj; omega)]
-  rw [Multiset.map_map]
+  rw [Multiset.count_map_eq_count' _ _ neg_injective]
+  nth_rw 1 [← multiset_range_map_sub (P.α.count a)]
+  rw [Multiset.map_map, Multiset.map_map]
   refine Multiset.map_congr rfl fun j hj ↦ ?_
   have hj' : j < P.α.count a := Multiset.mem_range.mp hj
   rw [Function.comp_apply, Function.comp_apply, P.countingFunction_neg a ha']
-  push_cast [Nat.cast_sub (by omega : 1 + j ≤ P.α.count a), Nat.sub_sub]
-  ring
+  omega
 
 /-- Negation reflects the minimum recorded height via `h ↦ β.count 0 - α.count 0 - 1 - h`. -/
 theorem minHeight_neg (hd : 0 < P.degree) :
