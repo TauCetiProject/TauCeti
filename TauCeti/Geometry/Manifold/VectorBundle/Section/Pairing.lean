@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -87,21 +87,6 @@ private theorem contDiff_dualOfVector : ContDiff ℝ ∞ (dualOfVector (V' := V'
     (ContinuousLinearMap.smulRight (1 : ℂ →L[ℝ] ℂ) _).contDiff.comp
       (contDiff_apply (𝕜 := ℝ) (F' := fun _ ↦ ℂ) a)
 
-omit [FiniteDimensional ℂ V'] in
-/-- If a family `B x` of pairings of `V` with `V'` is smooth at `x₀` and invertible at `x₀`, and
-`Λ` is smooth at `x₀`, then `x ↦ (B x)⁻¹ (Λ x)` is smooth at `x₀`, since inversion of continuous
-linear maps is smooth. -/
-private theorem contMDiffAt_inverse_apply {x₀ : M} {B : M → V →L[ℂ] (V' →L[ℂ] ℂ)}
-    {Λ : M → V' →L[ℂ] ℂ} (hB : ContMDiffAt I 𝓘(ℝ, V →L[ℂ] (V' →L[ℂ] ℂ)) ∞ B x₀)
-    (hΛ : ContMDiffAt I 𝓘(ℝ, V' →L[ℂ] ℂ) ∞ Λ x₀) (hinv : (B x₀).IsInvertible) :
-    ContMDiffAt I 𝓘(ℝ, V) ∞ (fun x ↦ (B x).inverse (Λ x)) x₀ := by
-  have hg : ContDiffAt ℝ ∞ (fun p : (V →L[ℂ] (V' →L[ℂ] ℂ)) × (V' →L[ℂ] ℂ) ↦ p.1.inverse p.2)
-      (B x₀, Λ x₀) :=
-    ((isBoundedBilinearMap_apply (𝕜 := ℂ) (E := V' →L[ℂ] ℂ) (F := V)).contDiff.restrict_scalars
-      ℝ).contDiffAt.comp (B x₀, Λ x₀) ((((hinv.contDiffAt_map_inverse (𝕜 := ℂ)).restrict_scalars
-        ℝ).comp (B x₀, Λ x₀) contDiffAt_fst).prodMk contDiffAt_snd)
-  exact ContDiffAt.comp_contMDiffAt (f := fun x ↦ (B x, Λ x)) hg (hB.prodMk_space hΛ)
-
 /-- If the matrices `c x` of a family of pairings of `V` with `V'`, of equal dimensions, are
 smooth at `x₀` and injective near `x₀`, then the solution `u x` of `c x (u x) = d x` is smooth at
 `x₀` for smooth `d`: it is `(c x)⁻¹ (d x)`. -/
@@ -123,7 +108,13 @@ private theorem contMDiffAt_of_bilinOfMatrix_apply_eq
       (contMDiffAt_pi_module_iff.2 fun k ↦ contMDiffAt_pi_module_iff.2 fun a ↦ hc k a)
   have hΛ := contDiff_dualOfVector.contDiffAt.comp_contMDiffAt (f := d) (x := x₀)
     (contMDiffAt_pi_module_iff.2 hd)
-  refine (contMDiffAt_inverse_apply hB hΛ (hinv hu.self_of_nhds.1)).congr_of_eventuallyEq ?_
+  have hBinv := contMDiffWithinAt_univ.1
+    ((hB.contMDiffWithinAt (s := Set.univ)).clm_inverse (hinv hu.self_of_nhds.1))
+  have happly : ContDiff ℝ ∞ fun p : ((V' →L[ℂ] ℂ) →L[ℂ] V) × (V' →L[ℂ] ℂ) ↦ p.1 p.2 :=
+    (IsBoundedBilinearMap.contDiff (𝕜 := ℂ) isBoundedBilinearMap_apply).restrict_scalars ℝ
+  refine (happly.contDiffAt.comp_contMDiffAt
+    (f := fun x ↦ ((bilinOfMatrix (c x)).inverse, dualOfVector (d x)))
+      (hBinv.prodMk_space hΛ)).congr_of_eventuallyEq ?_
   filter_upwards [hu] with x ⟨hx, hux⟩
   obtain ⟨e, he⟩ := hinv hx
   simp only [Function.comp_apply, ← hux, ← he,
@@ -215,6 +206,7 @@ private theorem finrank_eq_of_bijective (hβb : ∀ x, Function.Bijective (β x)
     (LinearEquiv.ofBijective (β x₀) (hβb x₀)).finrank_eq, Subspace.dual_finrank_eq,
     (t'.continuousLinearEquivAt ℂ x₀ hx').toLinearEquiv.finrank_eq]
 
+variable (hβ) in
 include hβ in
 /-- A field `s` of vectors of `E` whose pairings `β x (s x)` form a smooth field `φ` of functionals
 on `E'` is a smooth section near every point. Near `x₀`, in trivializations `t` of `E` and `t'` of
@@ -267,14 +259,14 @@ private theorem contMDiffAt_of_forall_apply_eq (hβb : ∀ x, Function.Bijective
     have h0 : β x (t.symmL ℂ x v) = 0 := by
       refine LinearMap.ext fun y ↦ ?_
       rw [← t'.symmL_continuousLinearMapAt (R := ℂ) (hmem hx).2 y, hBx hx, ← bilinOfMatrix_apply,
-        hv]
-      rfl
+        hv, zero_apply, LinearMap.zero_apply]
     rw [← map_zero (β x), (hβb x).injective.eq_iff] at h0
     rw [← t.continuousLinearMapAt_symmL (R := ℂ) (hmem hx).1 v, h0, map_zero]
   · rw [bilinOfMatrix_apply, dualOfVector_apply, ← hBx hx, ← hΛx hx,
       ← t.continuousLinearMapAt_apply_of_mem ℂ (hmem hx).1,
       t.symmL_continuousLinearMapAt (R := ℂ) (hmem hx).1, hs]
 
+variable (hβ) in
 include hβ in
 /-- **Representing smooth fields of functionals by sections.** Let `β` be a fibrewise
 complex-bilinear pairing of `E` with `E'`, smooth on smooth sections, and nondegenerate in the
@@ -287,8 +279,9 @@ theorem exists_section_forall_pairing_eq (hβb : ∀ x, Function.Bijective (β x
     ∃ s : Cₛ^∞⟮I; V, E⟯, ∀ x, β x (s x) = φ x := by
   have hs (x : M) : β x ((Equiv.ofBijective _ (hβb x)).symm (φ x)) = φ x :=
     (Equiv.ofBijective _ (hβb x)).apply_symm_apply (φ x)
-  exact ⟨⟨_, fun x₀ ↦ contMDiffAt_of_forall_apply_eq (hβ := hβ) hβb hφ hs x₀⟩, hs⟩
+  exact ⟨⟨_, fun x₀ ↦ contMDiffAt_of_forall_apply_eq hβ hβb hφ hs x₀⟩, hs⟩
 
+variable (hβ) in
 include hβ in
 /-- **Cut-off frame coefficients are pairings with sections.** For a nondegenerate pairing `β` of
 `E` with `E'`, smooth on smooth sections, every cut-off frame coefficient `x ↦ ρ(x) ℓ(tₓ (h x))` of
@@ -299,14 +292,13 @@ theorem exists_section_forall_cutoffFrameCoeff_eq (hβb : ∀ x, Function.Biject
     (hρ : tsupport ρ ⊆ t.baseSet) (ℓ : V' →L[ℂ] ℂ) :
     ∃ r : Cₛ^∞⟮I; V, E⟯, ∀ (h : Cₛ^∞⟮I; V', E'⟯) (x : M),
       t.cutoffFrameCoeff ρ hρ ℓ h x = β x (r x) (h x) := by
-  obtain ⟨r, hr⟩ := exists_section_forall_pairing_eq (hβ := hβ) hβb
+  have hφ (h : Cₛ^∞⟮I; V', E'⟯) (x : M) : t.cutoffFrameCoeff ρ hρ ℓ h x =
+      ((ρ x : ℂ) • ℓ.comp (t.continuousLinearMapAt ℂ x) : E' x →L[ℂ] ℂ) (h x) := by
+    simp [Trivialization.cutoffFrameCoeff_apply, Complex.real_smul]
+  obtain ⟨r, hr⟩ := exists_section_forall_pairing_eq hβ hβb
     (fun x ↦ ((ρ x : ℂ) • ℓ.comp (t.continuousLinearMapAt ℂ x) : E' x →L[ℂ] ℂ))
-    fun s' ↦ (t.cutoffFrameCoeff ρ hρ ℓ s').contMDiff.congr fun x ↦ by
-      rw [Trivialization.cutoffFrameCoeff_apply, ContinuousLinearMap.coe_coe, smul_apply,
-        ContinuousLinearMap.comp_apply, Complex.real_smul, smul_eq_mul]
-  refine ⟨r, fun h x ↦ ?_⟩
-  rw [hr, Trivialization.cutoffFrameCoeff_apply, ContinuousLinearMap.coe_coe, smul_apply,
-    ContinuousLinearMap.comp_apply, Complex.real_smul, smul_eq_mul]
+    fun s' ↦ (t.cutoffFrameCoeff ρ hρ ℓ s').contMDiff.congr fun x ↦ (hφ s' x).symm
+  exact ⟨r, fun h x ↦ by rw [hr, hφ, ContinuousLinearMap.coe_coe]⟩
 
 end Represent
 
