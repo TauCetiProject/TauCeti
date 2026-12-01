@@ -290,15 +290,8 @@ end Field
 section BaseChange
 
 variable [CommRing R] [Module R V] [Module R N] {B : LinearMap.BilinForm R N} {m : V → V → N}
-  {F : V [⋀^Fin 4]→ₗ[R] R} (K)
-
-/-- The extension of scalars of `B` carries `B` along `x ↦ 1 ⊗ₜ x`. -/
-private theorem baseChange_one_tmul_one_tmul [CommRing K] [Algebra R K] (x y : N) :
-    B.baseChange K ((1 : K) ⊗ₜ x) ((1 : K) ⊗ₜ y) = algebraMap R K (B x y) := by
-  rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
-
-variable [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Algebra R K] [FaithfulSMul R K]
-  [FiniteDimensional K (K ⊗[R] N)]
+  {F : V [⋀^Fin 4]→ₗ[R] R} (K) [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Algebra R K]
+  [FaithfulSMul R K] [FiniteDimensional K (K ⊗[R] N)]
 
 /-- **A nonzero alternating four-form of pairings forces a positive index of inertia of at least
 three, after extension of scalars.** If the pairings `B (m a b) (m c d)` of a product
@@ -310,7 +303,7 @@ theorem three_le_sigPos_toQuadraticMap_baseChange_of_alternatingMap
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d]) (hF₀ : F ≠ 0) :
     3 ≤ sigPos (B.baseChange K).toQuadraticMap :=
   three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap hF
-    (baseChange_one_tmul_one_tmul K) hF₀
+    B.baseChange_one_tmul_one_tmul hF₀
 
 /-- **A nonzero alternating four-form of pairings forces a negative index of inertia of at least
 three, after extension of scalars.** If the pairings `B (m a b) (m c d)` of a product
@@ -321,7 +314,7 @@ theorem three_le_sigNeg_toQuadraticMap_baseChange_of_alternatingMap
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d]) (hF₀ : F ≠ 0) :
     3 ≤ sigNeg (B.baseChange K).toQuadraticMap :=
   three_le_sigNeg_toQuadraticMap_of_alternatingMap_of_algebraMap hF
-    (baseChange_one_tmul_one_tmul K) hF₀
+    B.baseChange_one_tmul_one_tmul hF₀
 
 /-- **Vanishing of fourfold pairings when the positive index of inertia of the extension of scalars
 is small.** If the pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring
@@ -333,7 +326,7 @@ theorem apply_eq_zero_of_alternatingMap_of_sigPos_baseChange_lt_three
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
     (hsig : sigPos (B.baseChange K).toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
   apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigPos_lt_three hF
-    (baseChange_one_tmul_one_tmul K) hsig a b c d
+    B.baseChange_one_tmul_one_tmul hsig a b c d
 
 /-- **Vanishing of fourfold pairings when the negative index of inertia of the extension of scalars
 is small.** If the pairings `B (m a b) (m c d)` of a product `m : V → V → N` over a commutative ring
@@ -343,7 +336,7 @@ theorem apply_eq_zero_of_alternatingMap_of_sigNeg_baseChange_lt_three
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
     (hsig : sigNeg (B.baseChange K).toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
   apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigNeg_lt_three hF
-    (baseChange_one_tmul_one_tmul K) hsig a b c d
+    B.baseChange_one_tmul_one_tmul hsig a b c d
 
 end BaseChange
 
