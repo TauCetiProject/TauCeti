@@ -10,24 +10,27 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.MeanValue.Exp
 import TauCeti.Analysis.Calculus.Taylor.Basic
-import TauCeti.Analysis.LaplaceTransform.Watson
+import TauCeti.Analysis.LaplaceTransform.Remainder
 import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Damped
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Laplace integrals by integration by parts
 
-Let `q : ℝ → ℂ` be `C^∞` within `[0, ∞)` at `0` (for instance `C^∞` on `[0, ε)` for some
-`ε > 0`), and let `t ↦ e^{-σt} q(t)` be integrable on `(0, ∞)` for some real `σ`. Then
+Let `q : ℝ → E`, with values in a real Banach space, be `C^∞` within `[0, ∞)` at `0` (for
+instance `C^∞` on `[0, ε)` for some `ε > 0`), and let `t ↦ e^{-σt} q(t)` be integrable on
+`(0, ∞)` for some real `σ`. Then
 
-`∫₀^∞ e^{-xt} q(t) dt ∼ ∑ q^{(s)}(0) x^{-s-1}`   as `x → +∞`
+`∫₀^∞ e^{-xt} q(t) dt ∼ ∑ x^{-k-1} q^{(k)}(0)`   as `x → +∞`
 
-(DLMF 2.3.1–2.3.2), with one-sided derivatives at `0`. This is Watson's lemma
-`Asymptotics.hasAsymptoticExpansion_laplace` with the exponents `α_s = s + 1` and the Taylor
-coefficients `c_s = q^{(s)}(0) / s!`, since `Γ(s + 1) = s!`.
+(DLMF 2.3.1–2.3.2), with one-sided derivatives at `0`. The remainder after `N` terms is the
+Laplace integral of the Taylor remainder of `q`, which is `O(t^N)` at `0+`, so it is `O(x^{-N-1})`
+by Watson's remainder bound `TauCeti.isBigO_integral_exp_neg_mul_smul`; the Taylor terms
+integrate to `∫₀^∞ e^{-xt} t^k / k! dt = x^{-k-1}`.
 
 If `q` is `C^n` on `[0, ∞)` and `‖q^{(n)}(t)‖ ≤ M e^{σt}` for `t > 0`, then `n` integrations by
 parts give, for complex `s` with `Re s > max(0, σ)`, the error bound
@@ -104,36 +107,63 @@ namespace Asymptotics
 
 open TauCeti
 
-/-- **Laplace integrals by integration by parts** (DLMF 2.3.1–2.3.2). Let `q : ℝ → ℂ` be `C^∞`
-within `[0, ∞)` at `0`, and let `t ↦ e^{-σt} q(t)` be integrable on `(0, ∞)` for some real `σ`.
-Then `∫₀^∞ e^{-xt} q(t) dt ∼ ∑ q^{(s)}(0) x^{-s-1}` as `x → +∞`, where `q^{(s)}(0)` is the `s`th
-derivative of `q` at `0` within `[0, ∞)`, in the sense of `HasAsymptoticExpansion`: for every `N`
-the remainder after `N` terms is `O(x^{-N-1})`. The hypothesis holds when `q` is `C^∞` on
-`[0, ε)` for some `ε > 0`. -/
-theorem hasAsymptoticExpansion_laplace_of_contDiffWithinAt {q : ℝ → ℂ} {σ : ℝ}
+/-- **Laplace integrals by integration by parts** (DLMF 2.3.1–2.3.2). Let `q : ℝ → E`, with
+values in a real Banach space, be `C^∞` within `[0, ∞)` at `0`, and let `t ↦ e^{-σt} q(t)` be
+integrable on `(0, ∞)` for some real `σ`. Then `∫₀^∞ e^{-xt} q(t) dt ∼ ∑ x^{-k-1} q^{(k)}(0)` as
+`x → +∞`, where `q^{(k)}(0)` is the `k`th derivative of `q` at `0` within `[0, ∞)`, in the sense
+of `HasAsymptoticExpansion`: for every `N` the remainder after `N` terms is `O(x^{-N-1})`. The
+hypothesis holds when `q` is `C^∞` on `[0, ε)` for some `ε > 0`. -/
+theorem hasAsymptoticExpansion_laplace_of_contDiffWithinAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {q : ℝ → E} {σ : ℝ}
     (hq : ContDiffWithinAt ℝ ∞ q (Ici 0) 0)
     (hint : IntegrableOn (fun t => Real.exp (-σ * t) • q t) (Ioi 0)) :
-    HasAsymptoticExpansion atTop (fun s (x : ℝ) => (x : ℂ) ^ (-((s : ℂ) + 1)))
-      (fun s => iteratedDerivWithin s q (Ici 0) 0)
-      fun x : ℝ => ∫ t in Ioi (0 : ℝ), cexp (-(x * t)) * q t := by
-  set d : ℕ → ℂ := fun s => iteratedDerivWithin s q (Ici 0) 0
+    HasAsymptoticExpansion atTop (fun k (x : ℝ) => (x ^ (k + 1))⁻¹)
+      (fun k => iteratedDerivWithin k q (Ici 0) 0)
+      fun x : ℝ => ∫ t in Ioi (0 : ℝ), Real.exp (-x * t) • q t := by
+  set d : ℕ → E := fun k => iteratedDerivWithin k q (Ici 0) 0
   have hle : 𝓝[>] (0 : ℝ) ≤ 𝓝[Ici 0] 0 := nhdsWithin_mono _ Ioi_subset_Ici_self
-  -- Taylor's theorem: the remainder after `N` terms of the Taylor series is `O(t^N)` at `0+`
-  have hT (N : ℕ) : (fun t : ℝ => q t - ∑ s ∈ range N, d s / s ! * (t : ℂ) ^ s)
-      =O[𝓝[>] 0] fun t => t ^ N := by
+  refine HasAsymptoticExpansion.of_isBigO fun N => ?_
+  -- Taylor's theorem: the remainder `G` after `N` terms of the Taylor series is `O(t^N)` at `0+`
+  set G : ℝ → E := fun t => q t - ∑ k ∈ range N, ((k ! : ℝ)⁻¹ * t ^ k) • d k
+  have hT : G =O[𝓝[>] 0] fun t => t ^ (((N + 1 : ℕ) : ℝ) - 1) := by
+    have hpow : (fun t : ℝ => t ^ (((N + 1 : ℕ) : ℝ) - 1)) = fun t => t ^ N := by
+      ext t
+      rw [Nat.cast_succ, add_sub_cancel_right, Real.rpow_natCast]
+    rw [hpow]
     rcases N with _ | N
-    · simpa using (hq.continuousWithinAt.tendsto.mono_left hle).isBigO_one ℝ
+    · simpa [G] using (hq.continuousWithinAt.tendsto.mono_left hle).isBigO_one ℝ
     refine ((taylor_isBigO (convex_Ici 0) (n := N)
       (hq.of_le (mod_cast le_top))).mono hle).congr (fun t => ?_) fun t => by simp
-    simp only [taylor_within_apply, d, sub_zero, Complex.real_smul]
-    push_cast
-    exact congrArg (q t - ·) (sum_congr rfl fun s _ => by ring)
-  refine (hasAsymptoticExpansion_laplace (α := fun s => (s : ℂ) + 1) (c := fun s => d s / s !)
-    (fun s => by simp only [add_re, natCast_re, one_re]; positivity) hint fun N => ?_).congr_coeff
-    fun s => ?_
-  · simpa [Real.rpow_natCast, ← cpow_natCast] using hT N
-  · have hs : (s ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 s.factorial_ne_zero
-    rw [Gamma_nat_eq_factorial, mul_div_cancel₀ _ hs]
+    simp [taylor_within_apply, G, d]
+  -- the remainder of the expansion is the Laplace integral of `G` (Watson's remainder bound)
+  refine (isBigO_integral_exp_neg_mul_smul hT).congr' ?_ ?_
+  · filter_upwards [eventually_ge_atTop σ, eventually_gt_atTop 0] with x hxσ hx
+    have hI : IntegrableOn (fun t => Real.exp (-x * t) • q t) (Ioi 0) :=
+      integrable_exp_neg_mul_smul_of_le hint
+        ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht => le_of_lt ht) hxσ
+    -- the Laplace integral of the `k`th Taylor term is `x^{-k-1} q^{(k)}(0)`
+    have hpoly (k : ℕ) : (fun t : ℝ => Real.exp (-x * t) • ((k ! : ℝ)⁻¹ * t ^ k) • d k) =
+        fun t => ((k ! : ℝ)⁻¹ * (t ^ k * Real.exp (-(x * t)))) • d k := by
+      ext t
+      rw [smul_smul, neg_mul]
+      congr 1
+      ring
+    have hk (k : ℕ) :
+        IntegrableOn (fun t : ℝ => Real.exp (-x * t) • ((k ! : ℝ)⁻¹ * t ^ k) • d k) (Ioi 0) := by
+      rw [hpoly]
+      exact ((integrableOn_pow_mul_exp_neg_mul_Ioi k hx).const_mul _).smul_const (d k)
+    have hk' (k : ℕ) :
+        ∫ t in Ioi (0 : ℝ), Real.exp (-x * t) • ((k ! : ℝ)⁻¹ * t ^ k) • d k =
+          (x ^ (k + 1))⁻¹ • d k := by
+      have hk0 : (k ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+      rw [hpoly, integral_smul_const, integral_const_mul, integral_pow_mul_exp_neg_mul_Ioi k hx,
+        inv_mul_eq_div, div_div_cancel_left₀ hk0]
+    simp only [G, smul_sub, Finset.smul_sum]
+    rw [integral_sub hI (integrable_finsetSum _ fun k _ => hk k),
+      integral_finsetSum _ fun k _ => hk k]
+    simp only [hk']
+  · filter_upwards [eventually_gt_atTop 0] with x hx
+    rw [Real.rpow_neg hx.le, Real.rpow_natCast]
 
 /-- **The error bound of integration by parts** (DLMF 2.3.3). Let `q` be `C^n` on `[0, ∞)` with
 `‖q^{(n)}(t)‖ ≤ M e^{σt}` for `t > 0` (derivatives within `[0, ∞)`). Then for `Re s > 0` and
