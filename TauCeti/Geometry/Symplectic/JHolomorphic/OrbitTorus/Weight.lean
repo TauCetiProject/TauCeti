@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
-public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter
+public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import Mathlib.Basic.Sign.Basic
@@ -66,6 +66,14 @@ untwisted sign is the product of the two signs of `S¹ × γ` trivial on `S¹`, 
 `0`, since `det (1 + P ^ 2) = (trace P) ^ 2` is never negative when `det P = 1`
 (`TauCeti.twistIndex_orbitTorusTwistSign_sq`).
 
+More generally, every finite cover of `S¹ × γ` is given by a subgroup of `ℤ × ℤ` with a basis
+`(k, 0)`, `(a, n)`, `n > 0`, and is the orbit torus of `γ` traversed `n` times. The signs that
+the splitting of the pushed-forward operators prescribes on its sign characters
+(`TauCeti.coverTwistSign`) are the signs `TauCeti.orbitTorusTwistSign (P ^ n)` of the return map
+`P ^ n`, whenever `det (1 - P ^ (2 n)) ≠ 0` (`TauCeti.coverTwistSign_orbitTorusTwistSign`): the
+cover law for the labels of a torus agrees with the labels of the iterated orbits, whose twist
+index is computed by `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`.
+
 ## Main results
 
 * `TauCeti.mk_sign_det_one_sub_pow_of_forall_pos`,
@@ -86,6 +94,9 @@ untwisted sign is the product of the two signs of `S¹ × γ` trivial on `S¹`, 
 * `TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`: the same identity, with the
   label `(σ, i)` computed by `TauCeti.twistLabel` from the signs `TauCeti.orbitTorusTwistSign`
   on the sign characters of the orbit torus.
+* `TauCeti.coverTwistSign_orbitTorusTwistSign`,
+  `TauCeti.twistIndex_coverTwistSign_orbitTorusTwistSign`: the signs and the twist index of a
+  finite cover of an orbit torus are those of the iterated return map.
 
 ## References
 
@@ -274,12 +285,7 @@ theorem orbitTorusTwistSign_sq_zero (P : Matrix (Fin 2) (Fin 2) R) :
 `det (1 + P ^ 2) = (trace P) ^ 2` is never negative. -/
 theorem twistIndex_orbitTorusTwistSign_sq (hdet : P.det = 1) :
     twistIndex (orbitTorusTwistSign (P ^ 2)) = 0 := by
-  have h : (1 + P ^ 2).det = P.trace ^ 2 := by
-    rw [det_one_add_fin_two, det_pow, Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two P, hdet]
-    simp only [one_smul, trace_sub, trace_smul, smul_eq_mul, trace_one, Fintype.card_fin,
-      Nat.cast_ofNat, one_pow]
-    ring
-  rw [twistIndex_orbitTorusTwistSign, h]
+  rw [twistIndex_orbitTorusTwistSign, det_one_add_sq_eq_trace_sq_of_det_eq_one hdet]
   exact ite_eq_right (not_lt.2 (sq_nonneg _))
 
 omit [IsStrictOrderedRing R] in
@@ -303,5 +309,142 @@ theorem X_mul_derivative_torusWeightSeries_orbitTorusTwistSign (hdet : P.det = 1
         mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
   simp only [twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero, sign_eq_one_iff]
   exact X_mul_derivative_torusWeightSeries_of_det_eq_one hdet hP
+
+/-! ### The signs of the finite covers of an orbit torus -/
+
+/-- The sign character `p ↦ x p₁ + y p₂` of `ℤ × ℤ`, with values `x` on the circle and `y` on the
+orbit. -/
+private noncomputable def prodIntCharacter (q : ZMod 2 × ZMod 2) : ℤ × ℤ →+ ZMod 2 :=
+  q.1 • (Int.castAddHom (ZMod 2)).comp (AddMonoidHom.fst ℤ ℤ) +
+    q.2 • (Int.castAddHom (ZMod 2)).comp (AddMonoidHom.snd ℤ ℤ)
+
+private theorem prodIntCharacter_apply (q : ZMod 2 × ZMod 2) (p : ℤ × ℤ) :
+    prodIntCharacter q p = q.1 * p.1 + q.2 * p.2 := by
+  simp [prodIntCharacter]
+
+private theorem prodIntCharacter_apply_eq (χ : ℤ × ℤ →+ ZMod 2) :
+    prodIntCharacter (χ (1, 0), χ (0, 1)) = χ :=
+  AddMonoidHom.toIntLinearMap_injective <| (Module.Basis.finTwoProd ℤ).ext fun i ↦ by
+    fin_cases i <;> simp [prodIntCharacter_apply]
+
+/-- A basis `(k, 0)`, `(a, n)` of a subgroup of `ℤ × ℤ` has `n ≠ 0`. -/
+private theorem ne_zero_of_addEquiv_prod_int {H : AddSubgroup (ℤ × ℤ)} (f : ℤ × ℤ ≃+ H)
+    {k a : ℤ} {n : ℕ} (hf₁ : (f (1, 0) : ℤ × ℤ) = (k, 0))
+    (hf₂ : (f (0, 1) : ℤ × ℤ) = (a, (n : ℤ))) : n ≠ 0 := by
+  rintro rfl
+  -- Otherwise `f (a, 0) = f (0, k)`, so `a = k = 0` and `f (1, 0) = 0`.
+  have h : f (a • (1, 0)) = f (k • (0, 1)) := Subtype.ext <| by
+    simp only [map_zsmul, AddSubgroup.coe_zsmul, hf₁, hf₂]
+    simp [mul_comm]
+  have h' := congrArg Prod.snd (f.injective h)
+  simp only [Prod.smul_mk, smul_eq_mul, mul_one, mul_zero] at h'
+  have hf : f (1, 0) = 0 := Subtype.ext (by simp [hf₁, ← h'])
+  simpa using f.injective (hf.trans (map_zero f).symm)
+
+/-- On a subgroup `H` of `ℤ × ℤ` with basis `(k, 0)`, `(a, n)`, a sign character `χ` of `ℤ × ℤ`
+restricts to `φ` exactly when `k χ (1, 0)` and `a χ (1, 0) + n χ (0, 1)` are the values of `φ` on
+the basis. -/
+private theorem domRestrict_eq_iff_of_addEquiv_prod_int {H : AddSubgroup (ℤ × ℤ)}
+    (f : ℤ × ℤ ≃+ H) {k a : ℤ} {n : ℕ} (hf₁ : (f (1, 0) : ℤ × ℤ) = (k, 0))
+    (hf₂ : (f (0, 1) : ℤ × ℤ) = (a, (n : ℤ))) (χ : ℤ × ℤ →+ ZMod 2) {φ : H →+ ZMod 2} :
+    χ.domRestrict H = φ ↔ (k : ZMod 2) * χ (1, 0) = φ (f (1, 0)) ∧
+      (a : ZMod 2) * χ (1, 0) + (n : ZMod 2) * χ (0, 1) = φ (f (0, 1)) := by
+  have e₁ : χ (f (1, 0)) = (k : ZMod 2) * χ (1, 0) := by
+    rw [hf₁, show ((k, 0) : ℤ × ℤ) = k • ((1 : ℤ), (0 : ℤ)) by simp, map_zsmul, zsmul_eq_mul]
+  have e₂ : χ (f (0, 1)) = (a : ZMod 2) * χ (1, 0) + (n : ZMod 2) * χ (0, 1) := by
+    rw [hf₂, show ((a, n) : ℤ × ℤ) = a • ((1 : ℤ), (0 : ℤ)) + (n : ℤ) • ((0 : ℤ), (1 : ℤ)) by
+      simp, map_add, map_zsmul, map_zsmul, zsmul_eq_mul, zsmul_eq_mul, Int.cast_natCast]
+  rw [← e₁, ← e₂]
+  refine ⟨fun h ↦ ⟨by simp [← h], by simp [← h]⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  -- Both sides agree on the image of the basis `(1, 0)`, `(0, 1)` under `f`.
+  have hcomp : (χ.domRestrict H).comp f.toAddMonoidHom = φ.comp f.toAddMonoidHom :=
+    AddMonoidHom.toIntLinearMap_injective <| (Module.Basis.finTwoProd ℤ).ext fun i ↦ by
+      fin_cases i <;> simpa
+  ext x
+  simpa using DFunLike.congr_fun hcomp (f.symm x)
+
+/-- The signs `sgn det (1 ∓ P ^ n)` of the `n`-th iterate, in terms of those of `P`, when
+`det (1 - P ^ (2 n)) = det (1 - P ^ n) det (1 + P ^ n)` does not vanish: they are those of `P` for
+`n` odd, and `sgn det (1 - P) * sgn det (1 + P)` and `+` for `n` even. -/
+private theorem sign_det_one_sub_pow_and_sign_det_one_add_pow (hdet : P.det = 1) {n : ℕ}
+    (hn : n ≠ 0) (hP : (1 - P ^ (2 * n)).det ≠ 0) :
+    SignType.sign (1 - P ^ n).det = (if (n : ZMod 2) = 0 then
+        SignType.sign (1 - P).det * SignType.sign (1 + P).det else SignType.sign (1 - P).det) ∧
+      SignType.sign (1 + P ^ n).det =
+        if (n : ZMod 2) = 0 then 1 else SignType.sign (1 + P).det := by
+  -- `det (1 - P ^ n)` and `det (1 + P ^ n)` do not vanish: their product is `det (1 - P ^ (2 n))`.
+  rw [show (1 : Matrix (Fin 2) (Fin 2) R) - P ^ (2 * n) = (1 - P ^ n) * (1 + P ^ n) by
+    rw [two_mul, pow_add]; noncomm_ring, det_mul] at hP
+  obtain ⟨hminus, hplus⟩ := mul_ne_zero_iff.1 hP
+  rcases n.even_or_odd with he | ho
+  · simp only [(ZMod.natCast_eq_zero_iff_even).2 he, ↓reduceIte]
+    exact ⟨sign_det_one_sub_pow_of_even hdet he hn hminus,
+      sign_det_one_add_pow_of_even hdet he hplus⟩
+  · have hz : (n : ZMod 2) ≠ 0 := by simpa [ZMod.natCast_eq_zero_iff_even] using ho
+    simp only [hz, ↓reduceIte]
+    exact ⟨sign_det_one_sub_pow_of_odd hdet ho hminus,
+      sign_det_one_add_pow_of_odd hdet ho hplus⟩
+
+/-- **The signs of the finite covers of an orbit torus.** Let `P` be a `2 × 2` matrix of
+determinant one. A finite cover of the orbit torus
+`S¹ × γ` is given by a subgroup `H` of `H₁(S¹ × γ; ℤ) = ℤ × ℤ` with a basis `(k, 0)`, `(a, n)`,
+`n > 0`, as every subgroup of finite index has (its Hermite normal form); identify `ℤ × ℤ` with
+`H` by this basis, through `f`. The cover is the orbit torus of `γ` traversed `n` times, with the
+circle `(k, 0)` and the orbit `(a, n)`, and the signs that `TauCeti.coverTwistSign` attaches to
+its sign characters are the signs `TauCeti.orbitTorusTwistSign (P ^ n)` that the return map
+`P ^ n` of this orbit prescribes, as soon as
+`det (1 - P ^ (2 n)) = det (1 - P ^ n) det (1 + P ^ n)` does not vanish, that is, as soon as the
+untwisted operator of the cover and its twist along the orbit are nondegenerate. -/
+theorem coverTwistSign_orbitTorusTwistSign (hdet : P.det = 1) {H : AddSubgroup (ℤ × ℤ)}
+    (f : ℤ × ℤ ≃+ H) {k a : ℤ} {n : ℕ} (hf₁ : (f (1, 0) : ℤ × ℤ) = (k, 0))
+    (hf₂ : (f (0, 1) : ℤ × ℤ) = (a, (n : ℤ))) (hP : (1 - P ^ (2 * n)).det ≠ 0)
+    (φ : H →+ ZMod 2) :
+    coverTwistSign H (orbitTorusTwistSign P) φ =
+      orbitTorusTwistSign (P ^ n) (φ.comp f.toAddMonoidHom) := by
+  have hn := ne_zero_of_addEquiv_prod_int f hf₁ hf₂
+  have hmem := domRestrict_eq_iff_of_addEquiv_prod_int f hf₁ hf₂ (φ := φ)
+  -- Index the sign characters by their values on `(1, 0)` and `(0, 1)`.
+  have hset : {χ : ℤ × ℤ →+ ZMod 2 | χ.domRestrict H = φ} = prodIntCharacter '' {q |
+      (k : ZMod 2) * q.1 = φ (f (1, 0)) ∧ (a : ZMod 2) * q.1 + (n : ZMod 2) * q.2 =
+        φ (f (0, 1))} := by
+    ext χ
+    refine ⟨fun h ↦ ⟨(χ (1, 0), χ (0, 1)), (hmem χ).1 h, prodIntCharacter_apply_eq χ⟩, ?_⟩
+    rintro ⟨q, hq, rfl⟩
+    exact (hmem _).2 (by simpa [prodIntCharacter_apply] using hq)
+  have hinj : Function.Injective prodIntCharacter := fun q q' h ↦ by
+    have h₁ := DFunLike.congr_fun h (1, 0)
+    have h₂ := DFunLike.congr_fun h (0, 1)
+    simp only [prodIntCharacter_apply] at h₁ h₂
+    exact Prod.ext (by simpa using h₁) (by simpa using h₂)
+  classical
+  rw [coverTwistSign_def, hset, finprod_mem_image hinj.injOn, finprod_mem_eq_toFinset_prod,
+    Set.toFinset_ofPred]
+  obtain ⟨hsub, hadd⟩ := sign_det_one_sub_pow_and_sign_det_one_add_pow hdet hn hP
+  simp only [orbitTorusTwistSign_def, prodIntCharacter_apply, AddMonoidHom.coe_comp,
+    AddEquiv.coe_toAddMonoidHom, Function.comp_apply, hsub, hadd]
+  simp only [Int.cast_one, Int.cast_zero, mul_one, mul_zero, add_zero, zero_add]
+  -- A case check over the values of `k`, `a`, `n` modulo two and of `φ` on the basis.
+  exact (by decide : ∀ (κ α ν u v : ZMod 2) (A B : SignType),
+    ∏ q ∈ Finset.univ.filter (fun q : ZMod 2 × ZMod 2 ↦ κ * q.1 = u ∧ α * q.1 + ν * q.2 = v),
+      (if q.1 = 0 then if q.2 = 0 then A else B else 1) =
+    if u = 0 then if v = 0 then (if ν = 0 then A * B else A) else (if ν = 0 then 1 else B)
+      else 1) _ _ _ _ _ _ _
+
+/-- **The label of a finite cover of an orbit torus** is that of the return map `P ^ n` of the
+orbit traversed `n` times: the cover's twist index is `1` if `det (1 + P ^ n) < 0` and `0`
+otherwise, and its untwisted sign is `sgn det (1 - P ^ n)`. -/
+theorem twistIndex_coverTwistSign_orbitTorusTwistSign (hdet : P.det = 1)
+    {H : AddSubgroup (ℤ × ℤ)} (f : ℤ × ℤ ≃+ H) {k a : ℤ} {n : ℕ}
+    (hf₁ : (f (1, 0) : ℤ × ℤ) = (k, 0)) (hf₂ : (f (0, 1) : ℤ × ℤ) = (a, (n : ℤ)))
+    (hP : (1 - P ^ (2 * n)).det ≠ 0) :
+    twistIndex (coverTwistSign H (orbitTorusTwistSign P)) =
+      if (1 + P ^ n).det < 0 then 1 else 0 := by
+  rw [← twistIndex_orbitTorusTwistSign, ← twistIndex_comp_addMonoidHomCongrLeft f]
+  congr 1
+  ext ψ
+  rw [Function.comp_apply, coverTwistSign_orbitTorusTwistSign hdet f hf₁ hf₂ hP]
+  congr 1
+  ext x
+  simp
 
 end TauCeti

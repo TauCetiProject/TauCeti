@@ -46,7 +46,9 @@ This file proves the twist-index facts below.
   nonzero classes (`TauCeti.twistIndex_eq_natCard_modN`).
 
 How sign characters pull back to finite covers of `C`, in particular to the double cover defined by
-a nonzero sign character, is described in `TauCeti.GroupTheory.Index.DomRestrict`.
+a nonzero sign character, is described in `TauCeti.GroupTheory.Index.DomRestrict`; the signs and
+the labels of the covers are in
+`TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover`.
 
 The signs `s χ` are inputs: their construction as oriented determinant signs of the twisted normal
 operators is separate. The local series attached to the label are `TauCeti.torusWeightSeries`.

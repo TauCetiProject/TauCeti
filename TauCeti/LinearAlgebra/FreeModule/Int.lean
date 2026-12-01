@@ -32,6 +32,10 @@ a basis, so there are `|A| ^ r` homomorphisms to an abelian group `A`. In partic
 abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a nonzero `ι` and any
 `χ` other than `0` and `ι`, they are `0`, `ι`, `χ` and `χ + ι`.
 
+A subgroup of a finitely generated abelian group, viewed as a `ℤ`-module, is again finitely
+generated, and free when the group is free (`TauCeti.finite_int_addSubgroup`,
+`TauCeti.free_int_addSubgroup`).
+
 ## Main results
 
 * `LinearMap.exists_comp_eq_nsmul_id_of_injective`: an injective map between finitely generated
@@ -59,7 +63,8 @@ abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a non
 * `TauCeti.univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two`,
   `TauCeti.addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two`: a free abelian
   group of rank two has four homomorphisms to `ℤ/2`, namely `0`, `ι`, `χ` and `χ + ι` for any
-  nonzero `ι` and any `χ` other than `0` and `ι`.
+  nonzero `ι` and any `χ` other than `0` and `ι`; in particular for every `ι` there is such a `χ`
+  (`TauCeti.exists_ne_zero_ne_of_finrank_eq_two`).
 -/
 
 public section
@@ -252,6 +257,32 @@ theorem addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   simpa [univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι] using Finset.mem_univ ψ
 
+/-- A lattice of rank two has, for every homomorphism `ι` to `ℤ/2`, a homomorphism to `ℤ/2` other
+than `0` and `ι`, since it has four of them. -/
+theorem exists_ne_zero_ne_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) (ι : Λ →+ ZMod 2) :
+    ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι := by
+  classical
+  let _ := Fintype.ofFinite (Λ →+ ZMod 2)
+  by_contra! hne
+  have hle : (Finset.univ : Finset (Λ →+ ZMod 2)) ⊆ {0, ι} := fun χ _ ↦ by
+    rcases eq_or_ne χ 0 with rfl | hχ
+    · simp
+    · simp [hne χ hχ]
+  have := (Finset.card_le_card hle).trans Finset.card_le_two
+  rw [Finset.card_univ, ← Nat.card_eq_fintype_card,
+    natCard_addMonoidHom_zmod_two_of_finrank_eq_two h] at this
+  omega
+
 end RankTwo
+
+/-- A subgroup of a finitely generated abelian group is finitely generated. -/
+instance finite_int_addSubgroup {M : Type*} [AddCommGroup M] [Module.Finite ℤ M]
+    (H : AddSubgroup M) : Module.Finite ℤ H :=
+  inferInstanceAs (Module.Finite ℤ H.toIntSubmodule)
+
+/-- A subgroup of a free abelian group of finite rank is free. -/
+instance free_int_addSubgroup {M : Type*} [AddCommGroup M] [Module.Free ℤ M] [Module.Finite ℤ M]
+    (H : AddSubgroup M) : Module.Free ℤ H :=
+  inferInstanceAs (Module.Free ℤ H.toIntSubmodule)
 
 end TauCeti
