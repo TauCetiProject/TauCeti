@@ -39,8 +39,9 @@ specializations of the negative-binomial ones.
 * `integrable_pow_geometricMeasure_iff` and `pgf_geometricMeasure` give the exact
   probability-generating domain and probability-generating function on the native carrier.
 * `charFun_map_cast_geometricMeasure` computes its characteristic function.
-* `geometricMeasure_real_Iic` and `geometricMeasure_memoryless` give the cumulative mass and the
-  division-free memoryless identity on the native carrier.
+* `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
+  the cumulative masses up to and strictly below a count, and the division-free memoryless
+  identity, on the native carrier.
 
 ## References
 
@@ -185,23 +186,25 @@ theorem geometricMeasure_real_Iic (hp : p ≠ 0) (n : ℕ) :
   convert h using 1
   ring
 
-/-- The upper-tail mass of a nonzero-parameter geometric law on its native carrier. -/
-theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
-    (geometricMeasure p).real {k | n ≤ k} = (1 - (p : ℝ)) ^ n := by
-  have hcompl : {k : ℕ | n ≤ k} = {k : ℕ | k < n}ᶜ := by ext k; simp
-  rw [hcompl, probReal_compl_eq_one_sub (MeasurableSet.of_discrete :
-    MeasurableSet {k : ℕ | k < n})]
+/-- The cumulative mass strictly below `n` of a nonzero-parameter geometric law on its native
+carrier. -/
+theorem geometricMeasure_real_Iio (hp : p ≠ 0) (n : ℕ) :
+    (geometricMeasure p).real {k | k < n} = 1 - (1 - (p : ℝ)) ^ n := by
   have hset : {k : ℕ | k < n} = (Finset.range n : Set ℕ) := by ext k; simp
   rw [hset, ← sum_measureReal_singleton]
   simp_rw [geometricMeasure_real_singleton hp]
   rw [← Finset.sum_mul]
   calc
-    1 - (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (p : ℝ) =
-        1 - (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) *
-          (1 - (1 - (p : ℝ))) := by ring
-    _ = (1 - (p : ℝ)) ^ n := by
-      rw [geom_sum_mul_of_le_one (sub_le_self 1 p.property.1)]
-      ring
+    (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (p : ℝ) =
+        (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (1 - (1 - (p : ℝ))) := by ring
+    _ = 1 - (1 - (p : ℝ)) ^ n := geom_sum_mul_of_le_one (sub_le_self 1 p.property.1) n
+
+/-- The upper-tail mass of a nonzero-parameter geometric law on its native carrier. -/
+theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
+    (geometricMeasure p).real {k | n ≤ k} = (1 - (p : ℝ)) ^ n := by
+  have hcompl : {k : ℕ | n ≤ k} = {k : ℕ | k < n}ᶜ := by ext k; simp
+  rw [hcompl, probReal_compl_eq_one_sub .of_discrete, geometricMeasure_real_Iio hp]
+  ring
 
 /-- The geometric law is memoryless for every parameter: the mass of the tail beyond `n + m`
 is the product of the masses of the tails beyond `n` and beyond `m`. -/
