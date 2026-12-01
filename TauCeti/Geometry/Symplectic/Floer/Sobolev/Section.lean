@@ -316,7 +316,7 @@ theorem contDiff_floerSection
 
 section ContDiffTwo
 
-/- The operator-space shortcuts of `TauCeti.Analysis.Sobolev.QuasilinearSection`, under which
+/- The operator-space shortcuts of `TauCeti.Analysis.Normed.Operator.Trilinear`, under which
 instance search finds the norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second derivatives of
 the first-order coefficient. -/
 attribute [local instance] instNormedAddCommGroupBilinOp instNormedSpaceBilinOp

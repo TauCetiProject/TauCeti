@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.UniformSpace.Equicontinuity
+public import TauCeti.Analysis.Normed.Operator.Trilinear
 public import TauCeti.Analysis.Sobolev.Strip.Jet
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Topology.MetricSpace.Equicontinuity
@@ -734,23 +735,11 @@ theorem quasilinearSection_add_sum_smul_sub {ι : Type*} [Fintype ι] {Gs : ι �
 
 section SecondDerivative
 
-/-- A local shortcut for the operator norm on `V →L[ℝ] V →L[ℝ] V`. With it and the following
-shortcuts, instance search finds the norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second
-derivatives of an operator-valued coefficient, which it otherwise fails to reach. Files stating
-bounds on such second derivatives make these shortcuts local instances. -/
-local instance instNormedAddCommGroupBilinOp : NormedAddCommGroup (V →L[ℝ] V →L[ℝ] V) :=
-  ContinuousLinearMap.toNormedAddCommGroup
-/-- A local shortcut for scalar operations on `V →L[ℝ] V →L[ℝ] V`. -/
-local instance instNormedSpaceBilinOp : NormedSpace ℝ (V →L[ℝ] V →L[ℝ] V) :=
-  ContinuousLinearMap.toNormedSpace
-/-- A local shortcut for the operator norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second
-derivatives of an operator-valued coefficient. -/
-local instance instNormedAddCommGroupTrilinOp :
-    NormedAddCommGroup (V →L[ℝ] V →L[ℝ] V →L[ℝ] V) :=
-  ContinuousLinearMap.toNormedAddCommGroup
-/-- A local shortcut for scalar operations on `V →L[ℝ] V →L[ℝ] V →L[ℝ] V`. -/
-local instance instNormedSpaceTrilinOp : NormedSpace ℝ (V →L[ℝ] V →L[ℝ] V →L[ℝ] V) :=
-  ContinuousLinearMap.toNormedSpace
+/- The operator-space shortcuts of `TauCeti.Analysis.Normed.Operator.Trilinear`, under which
+instance search finds the norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second derivatives of
+an operator-valued coefficient. -/
+attribute [local instance] instNormedAddCommGroupBilinOp instNormedSpaceBilinOp
+  instNormedAddCommGroupTrilinOp instNormedSpaceTrilinOp
 
 variable {A'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V →L[ℝ] V} {G'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
   {M N : ℝ≥0}
@@ -892,6 +881,30 @@ private theorem norm_toLp_secondFun_le
         M * (‖e‖ * ‖k‖) * (‖e‖ * ‖h‖) * ‖x₀‖ := by gcongr
     _ = _ := by ring
 
+/-- The pointwise expression of the second derivative is almost everywhere linear in its first
+argument `k`. -/
+private theorem secondFun_smul_add_smul_left (x₀ : X) (c d : ℝ) (k₁ k₂ h : X) :
+    secondFun e A' A'' G'' w b x₀ (c • k₁ + d • k₂) h =ᵐ[μ]
+      c • secondFun e A' A'' G'' w b x₀ k₁ h + d • secondFun e A' A'' G'' w b x₀ k₂ h := by
+  filter_upwards [Lp.coeFn_add (c • (k₁ : Lp (V × V × V) p μ)) (d • (k₂ : Lp (V × V × V) p μ)),
+    Lp.coeFn_smul c (k₁ : Lp (V × V × V) p μ), Lp.coeFn_smul d (k₂ : Lp (V × V × V) p μ)]
+    with z e₁ e₂ e₃
+  simp only [secondFun, Submodule.coe_add, Submodule.coe_smul, e₁, e₂, e₃, Pi.add_apply,
+    Pi.smul_apply, map_add, map_smul, Prod.snd_add, Prod.smul_snd, add_apply, smul_apply, smul_add]
+  abel
+
+/-- The pointwise expression of the second derivative is almost everywhere linear in its second
+argument `h`. -/
+private theorem secondFun_smul_add_smul_right (x₀ : X) (c d : ℝ) (k h₁ h₂ : X) :
+    secondFun e A' A'' G'' w b x₀ k (c • h₁ + d • h₂) =ᵐ[μ]
+      c • secondFun e A' A'' G'' w b x₀ k h₁ + d • secondFun e A' A'' G'' w b x₀ k h₂ := by
+  filter_upwards [Lp.coeFn_add (c • (h₁ : Lp (V × V × V) p μ)) (d • (h₂ : Lp (V × V × V) p μ)),
+    Lp.coeFn_smul c (h₁ : Lp (V × V × V) p μ), Lp.coeFn_smul d (h₂ : Lp (V × V × V) p μ)]
+    with z e₁ e₂ e₃
+  simp only [secondFun, Submodule.coe_add, Submodule.coe_smul, e₁, e₂, e₃, Pi.add_apply,
+    Pi.smul_apply, map_add, map_smul, Prod.snd_add, Prod.smul_snd, add_apply, smul_apply, smul_add]
+  abel
+
 /-- Under bounds on `b`, `A'`, `A''` and `G''`, the pointwise expression of the second derivative
 at `x₀` is the pointwise expression of a continuous bilinear map from `X` to `Lᵖ`. -/
 private theorem exists_secondFun
@@ -902,41 +915,20 @@ private theorem exists_secondFun
     (hA''K : ∀ z y, ‖A'' z y‖ ≤ M) (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (x₀ : X) :
     ∃ T : X →L[ℝ] X →L[ℝ] Lp V p μ, ∀ k h, T k h =ᵐ[μ] secondFun e A' A'' G'' w b x₀ k h := by
   have hmem := memLp_secondFun he hA'c hA''c hG''c hw hb hbB hA'K hA''K hG''K x₀
+  -- Each field reduces, through `MemLp.toLp_congr`, to the a.e. linearity in one slot.
   let T : X →ₗ[ℝ] X →ₗ[ℝ] Lp V p μ := LinearMap.mk₂ ℝ (fun k h ↦ (hmem k h).toLp _)
-    (fun k₁ k₂ h ↦ by
-      refine Lp.ext ?_
-      filter_upwards [(hmem (k₁ + k₂) h).coeFn_toLp,
-        Lp.coeFn_add ((hmem k₁ h).toLp _) ((hmem k₂ h).toLp _), (hmem k₁ h).coeFn_toLp,
-        (hmem k₂ h).coeFn_toLp, Lp.coeFn_add (k₁ : Lp (V × V × V) p μ) k₂]
-        with z e₁ e₂ e₃ e₄ e₅
-      rw [e₁, e₂, Pi.add_apply, e₃, e₄]
-      simp only [secondFun, Submodule.coe_add, e₅, Pi.add_apply, map_add, Prod.snd_add,
-        add_apply]
-      abel)
-    (fun c k h ↦ by
-      refine Lp.ext ?_
-      filter_upwards [(hmem (c • k) h).coeFn_toLp, Lp.coeFn_smul c ((hmem k h).toLp _),
-        (hmem k h).coeFn_toLp, Lp.coeFn_smul c (k : Lp (V × V × V) p μ)] with z e₁ e₂ e₃ e₄
-      rw [e₁, e₂, Pi.smul_apply, e₃]
-      simp only [secondFun, Submodule.coe_smul, e₄, Pi.smul_apply, map_smul, Prod.smul_snd,
-        smul_apply, smul_add])
-    (fun k h₁ h₂ ↦ by
-      refine Lp.ext ?_
-      filter_upwards [(hmem k (h₁ + h₂)).coeFn_toLp,
-        Lp.coeFn_add ((hmem k h₁).toLp _) ((hmem k h₂).toLp _), (hmem k h₁).coeFn_toLp,
-        (hmem k h₂).coeFn_toLp, Lp.coeFn_add (h₁ : Lp (V × V × V) p μ) h₂]
-        with z e₁ e₂ e₃ e₄ e₅
-      rw [e₁, e₂, Pi.add_apply, e₃, e₄]
-      simp only [secondFun, Submodule.coe_add, e₅, Pi.add_apply, map_add, Prod.snd_add,
-        add_apply]
-      abel)
-    (fun c k h ↦ by
-      refine Lp.ext ?_
-      filter_upwards [(hmem k (c • h)).coeFn_toLp, Lp.coeFn_smul c ((hmem k h).toLp _),
-        (hmem k h).coeFn_toLp, Lp.coeFn_smul c (h : Lp (V × V × V) p μ)] with z e₁ e₂ e₃ e₄
-      rw [e₁, e₂, Pi.smul_apply, e₃]
-      simp only [secondFun, Submodule.coe_smul, e₄, Pi.smul_apply, map_smul, Prod.smul_snd,
-        smul_apply, smul_add])
+    (fun k₁ k₂ h ↦ ((hmem _ h).toLp_congr ((hmem k₁ h).add (hmem k₂ h))
+      (by simpa using secondFun_smul_add_smul_left x₀ 1 1 k₁ k₂ h)).trans
+        ((hmem k₁ h).toLp_add (hmem k₂ h)))
+    (fun c k h ↦ ((hmem _ h).toLp_congr ((hmem k h).const_smul c)
+      (by simpa using secondFun_smul_add_smul_left x₀ c 0 k k h)).trans
+        ((hmem k h).toLp_const_smul c))
+    (fun k h₁ h₂ ↦ ((hmem k _).toLp_congr ((hmem k h₁).add (hmem k h₂))
+      (by simpa using secondFun_smul_add_smul_right x₀ 1 1 k h₁ h₂)).trans
+        ((hmem k h₁).toLp_add (hmem k h₂)))
+    (fun c k h ↦ ((hmem k _).toLp_congr ((hmem k h).const_smul c)
+      (by simpa using secondFun_smul_add_smul_right x₀ c 0 k h h)).trans
+        ((hmem k h).toLp_const_smul c))
   exact ⟨T.mkContinuous₂ (‖e‖ * (2 * K + M * B + N + M * ‖e‖ * ‖x₀‖)) fun k h ↦
     norm_toLp_secondFun_le he hbB hA'K hA''K hG''K (hmem k h),
     fun k h ↦ (hmem k h).coeFn_toLp⟩
@@ -1159,11 +1151,11 @@ private theorem div_mul_add_mul_le {E Q c a₁ a₂ r : ℝ} (hQ : 0 ≤ Q) (hc 
 /-- **The linearization of the quasilinear section is strictly differentiable.** Let `e` give
 continuous representatives of the values of the elements of `X`, and let `b` be bounded. Let the
 coefficient `A` be bounded and differentiable in the value `y`, with a bounded derivative `A'`, and
-let `A'` and the derivative `G'` of the zeroth-order coefficient be differentiable in `y`, with
-derivatives `A''` and `G''` that are bounded and uniformly continuous in `y` uniformly in the domain
-point `z`; let `A`, `A'`, `G'`, `A''`, `G''` be continuous in `(z, y)`. Then the linearization
-`x₀ ↦ TauCeti.quasilinearLinearization e A A' G' w b x₀` is strictly differentiable at every
-`x₀ ∈ X`, and its derivative is the second derivative
+let `A'` and the derivative `G'` of the zeroth-order coefficient, with `G'` bounded, be
+differentiable in `y`, with derivatives `A''` and `G''` that are bounded and uniformly continuous
+in `y` uniformly in the domain point `z`; let `A`, `A'`, `G'`, `A''`, `G''` be continuous in
+`(z, y)`. Then the linearization `x₀ ↦ TauCeti.quasilinearLinearization e A A' G' w b x₀` is
+strictly differentiable at every `x₀ ∈ X`, and its derivative is the second derivative
 `k ↦ (h ↦ (A'(u₀) κ) η_t + (A'(u₀) η) κ_t + (A''(u₀) κ η) (b + ξ₀_t) + G''(u₀) κ η)`. -/
 theorem hasStrictFDerivAt_quasilinearLinearization
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
@@ -1234,8 +1226,9 @@ the elements of `X`, and let `b` be bounded. Let the coefficients `A` and `G` be
 differentiable in the value `y`, with `A`, `A'` and `G'` bounded, and with second derivatives
 `A''` and `G''` that are bounded and uniformly continuous in `y` uniformly in the domain point `z`;
 let `A`, `G` and their derivatives be continuous in `(z, y)`. Then the quasilinear section is
-twice continuously differentiable, with derivative `TauCeti.quasilinearLinearization` and second
-derivative `TauCeti.quasilinearSecondDerivative`. -/
+twice continuously differentiable. Its derivative is identified by
+`TauCeti.hasStrictFDerivAt_quasilinearSection` and its second derivative by
+`TauCeti.hasStrictFDerivAt_quasilinearLinearization`. -/
 theorem contDiff_two_quasilinearSection
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))

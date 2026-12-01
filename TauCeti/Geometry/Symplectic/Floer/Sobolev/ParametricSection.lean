@@ -204,6 +204,18 @@ private theorem floerVariationTerm_eq_add_quasilinearSection
   rw [h₁, h₃, Pi.add_apply, h₂, h₄, Pi.sub_apply, h₅, h₆]
   simp
 
+/-- The constant zero family is uniformly equicontinuous. -/
+private theorem uniformEquicontinuous_zero {ι β E : Type*} [UniformSpace β]
+    [SeminormedAddCommGroup E] : UniformEquicontinuous fun (_ : ι) (_ : β) ↦ (0 : E) :=
+  (uniformEquicontinuous_unique (ι := Unit) (F := fun _ _ ↦ (0 : E)) |>.2
+    uniformContinuous_const).comp fun _ ↦ ()
+
+/-- Negating a uniformly equicontinuous family keeps it uniformly equicontinuous. -/
+private theorem uniformEquicontinuous_neg {ι β E : Type*} [UniformSpace β]
+    [SeminormedAddCommGroup E] {F : ι → β → E} (h : UniformEquicontinuous F) :
+    UniformEquicontinuous fun i y ↦ -F i y :=
+  isometry_neg.isUniformInducing.uniformEquicontinuous_iff.1 h
+
 variable {X' : ℝ × ℝ → V → V →L[ℝ] V}
 
 /-- The strict derivative of the variation term, as the linearization of the quasilinear section
@@ -227,13 +239,8 @@ private theorem hasStrictFDerivAt_floerVariationTerm_aux
     continuous_const (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) hw
     aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
-    ((Metric.uniformEquicontinuous_iff
-      (F := fun (_ : ℝ × ℝ) (_ : V) ↦ (0 : V →L[ℝ] V →L[ℝ] V))).2 fun _ hε ↦
-        ⟨1, one_pos, fun _ _ _ _ ↦ by simpa using hε⟩)
-    (fun z y ↦ (hX z y).neg) (fun z y ↦ by simpa using hX'L z y)
-    (Metric.uniformEquicontinuous_iff.2 fun ε hε ↦
-      (Metric.uniformEquicontinuous_iff.1 hX'u ε hε).imp fun _ ⟨hδ, h⟩ ↦
-        ⟨hδ, fun y y' hy z ↦ by simpa only [dist_neg_neg] using h y y' hy z⟩) x₀
+    (uniformEquicontinuous_zero (E := V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
+    (fun z y ↦ by simpa using hX'L z y) (uniformEquicontinuous_neg hX'u) x₀
   have hf : ω.floerVariationTerm e δK w = fun x ↦ ω.floerVariationTerm e δK w 0 +
       (quasilinearSection e (fun _ _ ↦ 0) (fun z y ↦ -ω.hamiltonianVectorField (δK z) y) w 0 x -
         sSlotL X x) :=
@@ -289,7 +296,7 @@ theorem contDiff_floerVariationTerm
 
 section ContDiffTwo
 
-/- The operator-space shortcuts of `TauCeti.Analysis.Sobolev.QuasilinearSection`, under which
+/- The operator-space shortcuts of `TauCeti.Analysis.Normed.Operator.Trilinear`, under which
 instance search finds the norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second derivatives of
 the first-order coefficient. -/
 attribute [local instance] instNormedAddCommGroupBilinOp instNormedSpaceBilinOp
@@ -321,12 +328,9 @@ theorem contDiff_two_floerVariationTerm
     (continuous_neg.comp hX''c) hw aestronglyMeasurable_const (fun _ ↦ by simp)
     (fun _ _ ↦ by simp) (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
-    (Metric.uniformEquicontinuous_iff.2 fun _ hε ↦ ⟨1, one_pos, fun _ _ _ _ ↦ by simpa using hε⟩)
-    (fun z y ↦ (hX z y).neg) (fun z y ↦ by simpa using hX'L z y) (fun z y ↦ (hX' z y).neg)
-    (fun z y ↦ by simpa using hX''N z y)
-    (Metric.uniformEquicontinuous_iff.2 fun ε hε ↦
-      (Metric.uniformEquicontinuous_iff.1 hX''u ε hε).imp fun _ ⟨hδ, h⟩ ↦
-        ⟨hδ, fun y y' hy z ↦ by simpa only [dist_neg_neg] using h y y' hy z⟩)
+    (uniformEquicontinuous_zero (E := V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
+    (fun z y ↦ by simpa using hX'L z y) (fun z y ↦ (hX' z y).neg)
+    (fun z y ↦ by simpa using hX''N z y) (uniformEquicontinuous_neg hX''u)
   rw [funext (floerVariationTerm_eq_add_quasilinearSection he hXc hXL hw h0)]
   exact contDiff_const.add (hq.sub (sSlotL X).contDiff)
 
