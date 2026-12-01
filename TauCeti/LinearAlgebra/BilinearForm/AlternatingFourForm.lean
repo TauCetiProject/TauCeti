@@ -183,7 +183,8 @@ theorem three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap
     3 ≤ sigPos B'.toQuadraticMap := by
   obtain ⟨a, b, c, d, ht₀⟩ := exists_apply_ne_zero F hF₀
   obtain ⟨v, horth, hval⟩ := exists_isOrthoᵢ_and_toQuadraticMap_apply hF a b c d
-  have hQ (x : N) : B'.toQuadraticMap (φ x) = algebraMap R K (B.toQuadraticMap x) := hφ x x
+  have hQ (x : N) : B'.toQuadraticMap (φ x) = algebraMap R K (B.toQuadraticMap x) := by
+    rw [BilinMap.toQuadraticMap_apply, BilinMap.toQuadraticMap_apply, hφ]
   have ht : algebraMap R K (F ![a, b, c, d]) ≠ 0 :=
     (FaithfulSMul.algebraMap_eq_zero_iff R K).not.2 ht₀
   -- The orthogonal family of `N` carried to `N'` stays orthogonal, with squares `2 t²`.
@@ -254,7 +255,7 @@ theorem three_le_sigPos_toQuadraticMap_of_alternatingMap
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
     (hF₀ : F ≠ 0) : 3 ≤ sigPos B.toQuadraticMap :=
   three_le_sigPos_toQuadraticMap_of_alternatingMap_of_algebraMap hF (φ := fun x ↦ x)
-    (fun _ _ ↦ rfl) hF₀
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hF₀
 
 /-- **A nonzero alternating four-form of pairings forces a negative index of inertia of at least
 three.** If the pairings `B (m a b) (m c d)` of a product `m : V → V → N` form a nonzero alternating
@@ -264,7 +265,7 @@ theorem three_le_sigNeg_toQuadraticMap_of_alternatingMap
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
     (hF₀ : F ≠ 0) : 3 ≤ sigNeg B.toQuadraticMap :=
   three_le_sigNeg_toQuadraticMap_of_alternatingMap_of_algebraMap hF (φ := fun x ↦ x)
-    (fun _ _ ↦ rfl) hF₀
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hF₀
 
 /-- **Vanishing of fourfold pairings when the positive index of inertia is small.** If the
 pairings `B (m a b) (m c d)` of a product `m : V → V → N` form an alternating four-form and the
@@ -273,7 +274,7 @@ theorem apply_eq_zero_of_alternatingMap_of_sigPos_lt_three
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
     (hsig : sigPos B.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
   apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigPos_lt_three hF (φ := fun x ↦ x)
-    (fun _ _ ↦ rfl) hsig a b c d
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hsig a b c d
 
 /-- **Vanishing of fourfold pairings when the negative index of inertia is small.** If the
 pairings `B (m a b) (m c d)` of a product `m : V → V → N` form an alternating four-form and the
@@ -282,7 +283,7 @@ theorem apply_eq_zero_of_alternatingMap_of_sigNeg_lt_three
     (hF : ∀ a b c d, B (m a b) (m c d) = F ![a, b, c, d])
     (hsig : sigNeg B.toQuadraticMap < 3) (a b c d : V) : B (m a b) (m c d) = 0 :=
   apply_eq_zero_of_alternatingMap_of_algebraMap_of_sigNeg_lt_three hF (φ := fun x ↦ x)
-    (fun _ _ ↦ rfl) hsig a b c d
+    (fun _ _ ↦ (Algebra.algebraMap_self_apply _).symm) hsig a b c d
 
 end Field
 
