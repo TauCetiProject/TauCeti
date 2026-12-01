@@ -229,9 +229,9 @@ theorem exists_pos_eventually_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfB
     {p : ℝ≥0∞} (hp : 2 < p) (hpfin : p ≠ ⊤) (ℓ : ℕ)
     {T : Set ℂ} (hT : IsOpen T) {x : ℝ} (hx : (x : ℂ) ∈ T)
     (R : V ≃ₗᵢ[ℝ] V) (hR : Involutive R) (B M₀ : ℝ≥0) {ι : Type*} {l : Filter ι}
-    {W : ι → Set (ℂ × V)} (hW : ∀ i, IsOpen (W i))
-    {J : ι → ℂ → V → V →L[ℝ] V} {η : ι → ℂ → V → V} {u : ι → ℂ → V}
+    {W : ι → Set (ℂ × V)} {J : ι → ℂ → V → V →L[ℝ] V} {η : ι → ℂ → V → V} {u : ι → ℂ → V}
     (hFamily : ∀ᶠ n in l,
+      IsOpen (W n) ∧
       ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => J n x.1 x.2) (W n) ∧
       ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => η n x.1 x.2) (W n) ∧
       (∀ z ∈ (T ∩ {z | 0 ≤ z.im}), (z, u n z) ∈ W n) ∧
@@ -254,8 +254,8 @@ theorem exists_pos_eventually_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfB
   obtain ⟨M, hM⟩ := exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfBall hp hpfin ℓ
     x hrr R hR B M₀
   refine ⟨radius / 2, half_pos hradius, (closedBall_subset_ball hrr).trans hb, M,
-    hFamily.mono fun n ⟨hJ, hη, hg, hBJ, hBη, hJ2, hu, huR, hJR, hBase⟩ => ?_⟩
-  exact hM (J n) (η n) (u n) (W n) (hW n) hJ hη (fun z hz => hg z (hHalf hz))
+    hFamily.mono fun n ⟨hW, hJ, hη, hg, hBJ, hBη, hJ2, hu, huR, hJR, hBase⟩ => ?_⟩
+  exact hM (J n) (η n) (u n) (W n) hW hJ hη (fun z hz => hg z (hHalf hz))
     (fun z hz => hBJ z (hHalf hz)) (fun z hz => hBη z (hHalf hz))
     (ae_restrict_of_ae_restrict_of_subset hHalf hJ2) (hu.mono hHalf)
     (fun s hs => huR s (hb hs)) (fun s hs => hJR s (hb hs))

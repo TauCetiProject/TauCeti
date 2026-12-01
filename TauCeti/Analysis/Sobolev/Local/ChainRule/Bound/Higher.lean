@@ -78,37 +78,6 @@ variable {F : Type uF} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensi
   {Ω : Opens ℂ} {p : ℝ≥0}
 
 omit [FiniteDimensional ℝ F] in
-/-- **The order-one composition bound for a fixed outer map.** Let `g : F → G` be `C¹`
-on an open set `W`, let `L ⊆ W` be compact and let `U` and `S` be planar sets with `closure U`
-compact and contained in `S`. There is a constant `C` such that
-`‖g ∘ u‖_{W^{1,p}(U)} ≤ C (1 + ‖u‖_{W^{1,p}(S)})` for every `u` continuous on `S` with
-`u(S) ⊆ L`. It holds for every exponent. -/
-theorem exists_eLpNormWkp_one_comp_le_one_add {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [CompleteSpace G] {g : F → G} {W L : Set F} (hW : IsOpen W)
-    (hg : ContDiffOn ℝ 1 g W) (hL : IsCompact L) (hLW : L ⊆ W) {U S : Set ℂ}
-    (hU : IsCompact (closure U)) (hUS : closure U ⊆ S) :
-    ∃ C : ℝ≥0, ∀ u : ℂ → F, ContinuousOn u S → MapsTo u S L →
-      eLpNormWkp p U 1 (fun z => g (u z)) ≤ C * (1 + eLpNormWkp p S 1 u) := by
-  obtain ⟨C₀, C₁, hC⟩ := exists_eLpNormWkp_one_comp_le hW hg hL hLW
-  set A : ℝ≥0∞ := volume (closure U) ^ (p : ℝ≥0∞).toReal⁻¹
-  have hA : A ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg (by positivity) hU.measure_lt_top.ne
-  refine ⟨C₀ * A.toNNReal + C₁, fun u huc huL => ?_⟩
-  set X := eLpNormWkp p S 1 u
-  have hY : eLpNormWkp p (closure U) 1 u ≤ X := eLpNormWkp_mono_set hUS
-  calc
-    _ ≤ eLpNormWkp p (closure U) 1 (fun z => g (u z)) := eLpNormWkp_mono_set subset_closure
-    _ ≤ C₀ * A + C₁ * eLpNormWkp p (closure U) 1 u :=
-      hC p (closure U) u isClosed_closure.measurableSet (huc.mono hUS) (huL.mono_left hUS)
-    _ ≤ C₀ * A * (1 + X) + C₁ * (1 + X) :=
-      add_le_add (le_mul_of_one_le_right' le_self_add)
-        (mul_le_mul' le_rfl (hY.trans le_add_self))
-    _ = ↑(C₀ * A.toNNReal + C₁) * (1 + X) := by
-      push_cast
-      rw [ENNReal.coe_toNNReal hA]
-      ring
-
-omit [FiniteDimensional ℝ F] in
 /-- **The inductive step of the composition bounds.** Let `g : F → G` be `C^{k+2}` on an open set
 `W ⊇ L`, let `S` be a planar set that agrees almost everywhere with its interior, let `A, B ⊆ S`,
 and let `u` be continuous on `S` with `u(S) ⊆ L`. Write `‖·‖ₘ(T)` for `‖·‖_{W^{m,p}(T)}`. If
@@ -195,6 +164,25 @@ private theorem exists_eLpNormWkp_one_comp_le_one_add_of_norm_le {G : Type*}
     exact hB z (hUS hz) 0 zero_le_one
   · rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one, NNReal.coe_add]
     exact (hB z (hUS hz) 1 le_rfl).trans (by simp)
+
+omit [FiniteDimensional ℝ F] in
+/-- **The order-one composition bound for a fixed outer map.** Let `g : F → G` be `C¹`
+on an open set `W`, let `L ⊆ W` be compact and let `U` and `S` be planar sets with `closure U`
+compact and contained in `S`. There is a constant `C` such that
+`‖g ∘ u‖_{W^{1,p}(U)} ≤ C (1 + ‖u‖_{W^{1,p}(S)})` for every `u` continuous on `S` with
+`u(S) ⊆ L`. It holds for every exponent. -/
+theorem exists_eLpNormWkp_one_comp_le_one_add {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [CompleteSpace G] {g : F → G} {W L : Set F} (hW : IsOpen W)
+    (hg : ContDiffOn ℝ 1 g W) (hL : IsCompact L) (hLW : L ⊆ W) {U S : Set ℂ}
+    (hU : IsCompact (closure U)) (hUS : closure U ⊆ S) :
+    ∃ C : ℝ≥0, ∀ u : ℂ → F, ContinuousOn u S → MapsTo u S L →
+      eLpNormWkp p U 1 (fun z => g (u z)) ≤ C * (1 + eLpNormWkp p S 1 u) := by
+  obtain ⟨B, hB₀, hB⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen (n := 1) hW hL hLW
+  obtain ⟨C, hC⟩ := exists_eLpNormWkp_one_comp_le_one_add_of_norm_le (F := F) (G := G) (p := p)
+    B.toNNReal hU hUS
+  exact ⟨C, fun u huc huL => hC g W u hW hg huc (huL.mono_right hLW) fun z hz i hi => by
+    rw [Real.coe_toNNReal B hB₀]
+    exact hB i hi _ (huL hz)⟩
 
 /-- The shape-dependent estimate in a universe closed under `G ↦ F →L[ℝ] G`. -/
 private theorem exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape_aux
