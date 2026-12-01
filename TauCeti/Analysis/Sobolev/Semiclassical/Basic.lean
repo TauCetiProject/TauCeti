@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -654,6 +655,34 @@ theorem semiclassicalSobolevNorm_clm_apply_le_of_le_left {G : Type*} [NormedAddC
     (nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le hB 0)
     fun _n hn ↦ hA.pow_mul_norm_iteratedFDeriv_clm_apply_le_of_le_left hf hh.le hB hn
 
+/-- **Bilinear products with one factor under semiclassical `Cᵏ` bounds.** Let
+`L : F' →L[ℝ] F →L[ℝ] G` be a continuous bilinear map and `g : E → F'` of class `Cᵏ` with
+`hⁱ ‖Dⁱ g‖ ≤ B` everywhere for `i ≤ k`, such as a background field varying on the scale `h`. For
+`h > 0` and `f` of class `Cᵏ` with square-integrable derivatives through order `k`, the
+derivatives of `y ↦ L (g y) (f y)` through order `k` are square integrable and
+
+`‖L (g, f)‖_{k,h} ≤ (k + 1) 2ᵏ ‖L‖ B ‖f‖_{k,h}`.
+
+This is `TauCeti.semiclassicalSobolevNorm_clm_apply_le_of_le_left` for the multiplier
+`y ↦ L (g y)`. -/
+theorem semiclassicalSobolevNorm_clm_apply_apply_le_of_le_left {F' G : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F' →L[ℝ] F →L[ℝ] G) {g : E → F'} {f : E → F} (hg : ContDiff ℝ k g)
+    (hf : ContDiff ℝ k f) (hfm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) (hh : 0 < h)
+    (hB : ∀ i ≤ k, ∀ x, h ^ i * ‖iteratedFDeriv ℝ i g x‖ ≤ B) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ L (g y) (f y)) 2) ∧
+      semiclassicalSobolevNorm k h (fun y ↦ L (g y) (f y)) ≤
+        (k + 1) * 2 ^ k * (‖L‖ * B) * semiclassicalSobolevNorm k h f :=
+  semiclassicalSobolevNorm_clm_apply_le_of_le_left (A := fun y ↦ L (g y)) (L.contDiff.comp hg) hf
+    hfm hh fun i hi x ↦ by
+      calc h ^ i * ‖iteratedFDeriv ℝ i (L ∘ g) x‖
+          ≤ h ^ i * (‖L‖ * ‖iteratedFDeriv ℝ i g x‖) :=
+            mul_le_mul_of_nonneg_left
+              (L.norm_iteratedFDeriv_comp_left hg.contDiffAt (by exact_mod_cast hi))
+              (pow_nonneg hh.le i)
+        _ = ‖L‖ * (h ^ i * ‖iteratedFDeriv ℝ i g x‖) := by ring
+        _ ≤ ‖L‖ * B := mul_le_mul_of_nonneg_left (hB i hi x) (norm_nonneg L)
+
 end Multiplier
 
 /-! ### Bilinear maps -/
@@ -695,6 +724,31 @@ theorem semiclassicalSobolevNorm_clm_comp_le {G : Type*} [NormedAddCommGroup G] 
       ≤ h ^ i * (‖L‖ * lpNorm (iteratedFDeriv ℝ i f) 2 volume) :=
         mul_le_mul_of_nonneg_left hL (pow_nonneg hh i)
     _ = ‖L‖ * (h ^ i * lpNorm (iteratedFDeriv ℝ i f) 2 volume) := by ring
+
+/-- **First-order operators with constant coefficients.** For a continuous linear map
+`T : (E →L[ℝ] F) →L[ℝ] G`, such as a divergence, an exterior derivative or a Dirac operator with
+constant symbol, `f` of class `Cᵏ⁺¹` with square-integrable derivatives through order `k + 1` and
+`h ≥ 0`, the derivatives of `y ↦ T (D f y)` through order `k` are square integrable and
+
+`h ‖T ∘ Df‖_{k,h} ≤ ‖T‖ ‖f‖_{k+1,h}`:
+
+the operator `h T D` is bounded from order `k + 1` to order `k`, uniformly in `h`
+(`TauCeti.mul_semiclassicalSobolevNorm_fderiv_le`). -/
+theorem semiclassicalSobolevNorm_clm_comp_fderiv_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (T : (E →L[ℝ] F) →L[ℝ] G) {k : ℕ} {f : E → F} (hf : ContDiff ℝ (k + 1) f)
+    (hfm : ∀ i ≤ k + 1, MemLp (iteratedFDeriv ℝ i f) 2) {h : ℝ} (hh : 0 ≤ h) :
+    (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun y ↦ T (fderiv ℝ f y)) 2) ∧
+      h * semiclassicalSobolevNorm k h (fun y ↦ T (fderiv ℝ f y)) ≤
+        ‖T‖ * semiclassicalSobolevNorm (k + 1) h f := by
+  have hD : ContDiff ℝ k (fderiv ℝ f) := hf.fderiv_right (by norm_cast)
+  obtain ⟨hm, hle⟩ := semiclassicalSobolevNorm_clm_comp_le T hD
+    (fun i hi ↦ memLp_iteratedFDeriv_fderiv_iff.2 (hfm (i + 1) (by omega))) hh
+  refine ⟨hm, ?_⟩
+  calc h * semiclassicalSobolevNorm k h (T ∘ fderiv ℝ f)
+      ≤ h * (‖T‖ * semiclassicalSobolevNorm k h (fderiv ℝ f)) := mul_le_mul_of_nonneg_left hle hh
+    _ = ‖T‖ * (h * semiclassicalSobolevNorm k h (fderiv ℝ f)) := by ring
+    _ ≤ ‖T‖ * semiclassicalSobolevNorm (k + 1) h f :=
+        mul_le_mul_of_nonneg_left (mul_semiclassicalSobolevNorm_fderiv_le hh) (norm_nonneg T)
 
 /-- One term of the expansion of a bilinear product in bases: if the scalar algebra estimate
 holds with the constant `C₀`, then `y ↦ (a (f y) b (g y)) • w` for fixed linear functionals `a`
@@ -804,6 +858,19 @@ theorem exists_semiclassicalSobolevNorm_bilinear_le {k : ℕ} (hk : finrank ℝ 
           semiclassicalSobolevNorm k h f * semiclassicalSobolevNorm k h g := by
         rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
         exact Finset.sum_congr rfl fun p _ ↦ by ring
+
+/-- The algebra estimate `TauCeti.exists_semiclassicalSobolevNorm_bilinear_le` for one fixed
+continuous bilinear map `L`, with its operator norm absorbed into the constant. -/
+theorem exists_semiclassicalSobolevNorm_apply_apply_le {G H : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H] [FiniteDimensional ℝ F]
+    [FiniteDimensional ℝ G] {k : ℕ} (hk : finrank ℝ E < 2 * k) (L : F →L[ℝ] G →L[ℝ] H) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (f : E → F) (g : E → G), ContDiff ℝ k f → ContDiff ℝ k g →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2) →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun x ↦ L (f x) (g x)) 2) ∧
+        semiclassicalSobolevNorm k h (fun x ↦ L (f x) (g x)) ≤
+          C * semiclassicalSobolevNorm k h f * semiclassicalSobolevNorm k h g := by
+  obtain ⟨C, hC, hB⟩ := exists_semiclassicalSobolevNorm_bilinear_le (F := F) hk G H
+  exact ⟨C * ‖L‖, by positivity, fun h hh f g hf hg hfm hgm ↦ hB h hh L f g hf hg hfm hgm⟩
 
 end Bilinear
 

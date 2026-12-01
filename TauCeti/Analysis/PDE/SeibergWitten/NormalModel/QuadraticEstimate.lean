@@ -57,6 +57,13 @@ in which bilinear maps are bounded uniformly in `h`
 `q(ζ₁) - q(ζ₂) = q'(ζ₁ - ζ₂, ζ₁ + ζ₂) / 2` for the polarization `q'` of `q`
 (`TauCeti.SeibergWitten.quadraticTwoFormPolar_sub_add`).
 
+The two bilinear maps are `TauCeti.SeibergWitten.cliffordMulL`, Clifford multiplication
+`(β, φ) ↦ i c(β) φ`, and `TauCeti.SeibergWitten.quadraticTwoFormPolarL`, the polarization `q'`
+read as a two-vector. On the four-space the passage between the two families of norms is
+`‖y‖_(F_(r,k)) ≤ h² ‖y‖_{k,h}` (`TauCeti.SeibergWitten.sqrt_rescaledTargetNormSq_succ_le_sq_mul`)
+and `h² (h ‖b‖_{k,h})`, `h² ‖ζ‖_{k,h} ≤ 2 √(k + 1) ‖(b, ζ)‖_(E_(r,k))`
+(`TauCeti.SeibergWitten.sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq`).
+
 The statements are for fields on the flat chart; the curvature of the tube, the background
 connection and the cutoffs, which enter the section on a four-manifold, are not treated here.
 
@@ -115,22 +122,10 @@ private theorem rpow_finrank_eq (h : ℝ) : h ^ (finrank ℝ V : ℝ) = h ^ 4 :=
 
 variable [MeasurableSpace V] [BorelSpace V]
 
-/-- The bilinear algebra estimate of the semiclassical norms on the four-space
-(`TauCeti.exists_semiclassicalSobolevNorm_bilinear_le`) for one fixed continuous bilinear map `L`,
-with its operator norm absorbed into the constant. -/
-private theorem exists_semiclassicalSobolevNorm_apply_apply_le [FiniteDimensional ℝ B]
-    [FiniteDimensional ℝ S] {k : ℕ} (hk : finrank ℝ V < 2 * k) (L : B →L[ℝ] S →L[ℝ] T) :
-    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (f : V → B) (g : V → S), ContDiff ℝ k f → ContDiff ℝ k g →
-      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i g) 2) →
-      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun x ↦ L (f x) (g x)) 2) ∧
-        semiclassicalSobolevNorm k h (fun x ↦ L (f x) (g x)) ≤
-          C * semiclassicalSobolevNorm k h f * semiclassicalSobolevNorm k h g := by
-  obtain ⟨C, hC, hB⟩ := exists_semiclassicalSobolevNorm_bilinear_le (F := B) hk S T
-  exact ⟨C * ‖L‖, by positivity, fun h hh f g hf hg hfm hgm ↦ hB h hh L f g hf hg hfm hgm⟩
-
-/-- The target norm through order `k` is at most `h²` times the semiclassical norm of order `k`:
-`‖y‖_(F_(r,k)) ≤ h² ‖y‖_{k,h}`. -/
-private theorem sqrt_rescaledTargetNormSq_le (k : ℕ) (hh : 0 < h) (y : V → T) :
+/-- **The target norm against the semiclassical norm on the four-space.** The target norm through
+order `k` is at most `h²` times the semiclassical norm of order `k`:
+`‖y‖_(F_(r,k)) ≤ h² ‖y‖_{k,h}`, the factor `h² = h^(n/2)` being the volume factor for `n = 4`. -/
+theorem sqrt_rescaledTargetNormSq_succ_le_sq_mul (k : ℕ) (hh : 0 < h) (y : V → T) :
     √(rescaledTargetNormSq (k + 1) h y) ≤ h ^ 2 * semiclassicalSobolevNorm k h y := by
   have hy := rescaledTargetNormSq_succ_le_rpow_mul k hh y
   rw [rpow_finrank_eq V] at hy
@@ -138,11 +133,12 @@ private theorem sqrt_rescaledTargetNormSq_le (k : ℕ) (hh : 0 < h) (y : V → T
     (semiclassicalSobolevNorm_nonneg k hh.le y), ?_⟩
   nlinarith
 
-/-- The semiclassical norms of the two components of an increment are controlled by its rescaled
-norm: `h² (h ‖b‖_{k,h}) ≤ √(k + 1) ‖(b, ζ)‖_(E_(r,k))` and
+/-- **The semiclassical norms of an increment against its rescaled norm on the four-space.** The
+semiclassical norms of the two components of an increment are controlled by its rescaled norm:
+`h² (h ‖b‖_{k,h}) ≤ √(k + 1) ‖(b, ζ)‖_(E_(r,k))` and
 `h² ‖ζ‖_{k,h} ≤ 2 √(k + 1) ‖(b, ζ)‖_(E_(r,k))`. -/
-private theorem sq_mul_semiclassicalSobolevNorm_le (k : ℕ) (hh : 0 < h) (b : V → B)
-    (ζ : V → S) :
+theorem sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq (k : ℕ) (hh : 0 < h)
+    (b : V → B) (ζ : V → S) :
     h ^ 2 * (h * semiclassicalSobolevNorm k h b) ≤
         √(k + 1) * √(rescaledFieldNormSq k h b ζ) ∧
       h ^ 2 * semiclassicalSobolevNorm k h ζ ≤
@@ -174,9 +170,10 @@ private theorem sqrt_rescaledTargetNormSq_le_of_le {k : ℕ} {C₀ : ℝ} (hC₀
       6 * (k + 1) * C₀ / h ^ 2 *
         (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂)) *
           √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) := by
-  obtain ⟨hδb, hδζ⟩ := sq_mul_semiclassicalSobolevNorm_le k hh (b₁ - b₂) (ζ₁ - ζ₂)
-  obtain ⟨-, hζ₁⟩ := sq_mul_semiclassicalSobolevNorm_le k hh b₁ ζ₁
-  obtain ⟨hb₂, hζ₂⟩ := sq_mul_semiclassicalSobolevNorm_le k hh b₂ ζ₂
+  obtain ⟨hδb, hδζ⟩ :=
+    sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh (b₁ - b₂) (ζ₁ - ζ₂)
+  obtain ⟨-, hζ₁⟩ := sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b₁ ζ₁
+  obtain ⟨hb₂, hζ₂⟩ := sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b₂ ζ₂
   set nδb := semiclassicalSobolevNorm k h (b₁ - b₂)
   set nb₂ := semiclassicalSobolevNorm k h b₂
   set nζ₁ := semiclassicalSobolevNorm k h ζ₁
@@ -190,7 +187,7 @@ private theorem sqrt_rescaledTargetNormSq_le_of_le {k : ℕ} {C₀ : ℝ} (hC₀
   set s := √((k : ℝ) + 1)
   have hs : s ^ 2 = k + 1 := Real.sq_sqrt (by positivity)
   calc √(rescaledTargetNormSq (k + 1) h y) ≤ h ^ 2 * semiclassicalSobolevNorm k h y :=
-        sqrt_rescaledTargetNormSq_le k hh y
+        sqrt_rescaledTargetNormSq_succ_le_sq_mul k hh y
     _ ≤ h ^ 2 * (C₀ * (h * nδb * nζ₁ + h * nb₂ * nδζ + nδζ * (nζ₁ + nζ₂))) := by gcongr
     -- Each factor carries one `h²`; the leftover `h⁻²` is the volume factor `h^(-n/2)`.
     _ = C₀ / h ^ 2 * (h ^ 2 * (h * nδb) * (h ^ 2 * nζ₁) + h ^ 2 * (h * nb₂) * (h ^ 2 * nδζ) +
@@ -214,7 +211,7 @@ section Dirac
 variable (o ρ) in
 /-- Clifford multiplication `(β, φ) ↦ i c(β) φ` of a positive spinor by a covector, as a
 continuous real-bilinear map: the flat Dirac operator of the constant fields `β` and `φ`. -/
-private def cliffordMulL :
+def cliffordMulL :
     (V [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] W :=
   LinearMap.toContinuousBilinearMap <| LinearMap.mk₂ ℝ
     (fun β (φ : positiveHalfSpinors o ρ) ↦ flatDirac ρ (fun _ ↦ β) (fun _ ↦ (φ : W)) 0)
@@ -229,7 +226,7 @@ private def cliffordMulL :
 
 /-- The flat Dirac operator of a constant field `φ` for the connection `b` at `x` is the Clifford
 multiplication `i c(b x) φ`. -/
-private theorem flatDirac_const_eq_cliffordMulL (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+theorem flatDirac_const_eq_cliffordMulL (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
     (φ : positiveHalfSpinors o ρ) (x : V) :
     flatDirac ρ b (fun _ ↦ (φ : W)) x = cliffordMulL o ρ (b x) φ := by
   rw [cliffordMulL, LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply,
@@ -358,9 +355,15 @@ variable (hkl : 2 + 2 = finrank ℝ V)
 variable (o ρ) in
 /-- The polarization `q'` of the quadratic two-form with values in the two-vectors, as a
 continuous real-bilinear map. -/
-private def quadraticTwoFormPolarL :
+def quadraticTwoFormPolarL :
     positiveHalfSpinors o ρ →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] ⋀[ℝ]^2 V :=
   (ContinuousLinearMap.compL ℝ _ _ _ (Submodule.subtypeL _)).comp (quadraticTwoFormPolar o ρ hkl)
+
+/-- `quadraticTwoFormPolarL` is the polarization `q'` read as a two-vector. -/
+@[simp]
+theorem quadraticTwoFormPolarL_apply (ψ φ : positiveHalfSpinors o ρ) :
+    quadraticTwoFormPolarL o ρ hkl ψ φ = (quadraticTwoFormPolar o ρ hkl ψ φ : ⋀[ℝ]^2 V) :=
+  (rfl)
 
 variable [MeasurableSpace V] [BorelSpace V]
 
