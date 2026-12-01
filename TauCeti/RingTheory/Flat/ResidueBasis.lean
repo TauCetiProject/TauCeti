@@ -119,6 +119,22 @@ end Lift
 
 end Module.Flat
 
+namespace Submodule.Quotient
+
+variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
+
+/-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
+of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
+theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
+    {b : ι → M ⧸ J • (⊤ : Submodule S M)} (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
+    (c : ι →₀ S) :
+    Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
+      Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
+    ← hv]
+
+end Submodule.Quotient
+
 namespace Module.Basis
 
 variable {R S M ι : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module S M]
@@ -134,16 +150,11 @@ noncomputable def liftOfIsLeftTNilpotent (hI : IsLeftTNilpotent (I.map (algebraM
   have hspan : span S (Set.range v) ⊔ J • ⊤ = ⊤ := by
     rw [sup_comm, ← comap_map_mkQ, map_span, ← Set.range_comp]
     simp [Function.comp_def, hv, ← restrictScalars_span S (S ⧸ J) Ideal.Quotient.mk_surjective]
-  have hmk (c : ι →₀ S) : (J • ⊤ : Submodule S M).mkQ (Finsupp.linearCombination S v c) =
-      Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
-    rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
-      Finsupp.sum_mapRange_index (h := fun i a ↦ a • b i) fun _ ↦ zero_smul _ _, map_finsuppSum]
-    refine Finsupp.sum_congr fun i _ ↦ ?_
-    rw [map_smul, mkQ_apply, ← hv, Module.Quotient.mk_smul_mk, Submodule.Quotient.mk_smul]
   .mk (Flat.linearIndependent_of_isLeftTNilpotent hI hJ hspan fun c hc i ↦ by
       have h0 := linearIndependent_iff.mp b.linearIndependent
         (c.mapRange (Ideal.Quotient.mk J) (map_zero _))
-        (by rw [← hmk, mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hc)
+        (by rw [← Quotient.mk_linearCombination_eq_linearCombination_mapRange hv,
+          Quotient.mk_eq_zero]; exact hc)
       rw [← Ideal.Quotient.eq_zero_iff_mem]
       simpa using DFunLike.congr_fun h0 i)
     (Flat.span_eq_top_of_isLeftTNilpotent hI hJ hspan).ge
@@ -165,7 +176,10 @@ variable {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M
 
 /-- **Flat modules over a local ring with left T-nilpotent maximal ideal are free**, of arbitrary
 rank: any lifts of a basis of `M ⧸ 𝔪 M` over the residue field form a basis of `M`. Unlike
-`Module.free_of_flat_of_isLocalRing`, `M` need not be finitely generated. -/
+`Module.free_of_flat_of_isLocalRing`, `M` need not be finitely generated. Independence of the lifts
+needs no hypothesis on `𝔪` (Mathlib's `IsLocalRing.linearIndependent_of_flat`); here it comes from
+the case `S = R`, `I = J = 𝔪` of `Module.Flat.linearIndependent_of_isLeftTNilpotent`, and left
+T-nilpotence of `𝔪` is what makes the lifts span. -/
 theorem free_of_flat_of_isLeftTNilpotent_maximalIdeal
     (h : IsLeftTNilpotent (maximalIdeal R : Set R)) : Free R M := by
   let := Ideal.Quotient.field (maximalIdeal R)
@@ -181,8 +195,7 @@ theorem free_of_flat_of_isNilpotent_maximalIdeal (h : IsNilpotent (maximalIdeal 
 
 /-- **Flat modules over an Artinian local ring are free**, of arbitrary rank. -/
 theorem free_of_flat_of_isArtinianRing [IsArtinianRing R] : Free R M :=
-  free_of_flat_of_isNilpotent_maximalIdeal <| by
-    simpa [← Ideal.jacobson_bot, jacobson_eq_maximalIdeal ⊥ bot_ne_top] using
-      IsArtinianRing.isNilpotent_jacobson R
+  free_of_flat_of_isNilpotent_maximalIdeal <|
+    ringJacobson_eq_maximalIdeal R ▸ IsArtinianRing.isNilpotent_jacobson R
 
 end Module
