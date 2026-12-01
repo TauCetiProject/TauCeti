@@ -17,6 +17,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Quantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.TruncatedParametrix
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 
 /-!
@@ -645,11 +646,10 @@ theorem coefficient_balakrishnanIntegral_inverse_of_smul_one (hσ0 : 0 < σ)
       q ^ (-σ) • (1 : V →L[ℂ] V) := by
   obtain ⟨r, hr⟩ : ∃ r : NNReal, (r : ℝ) = q := ⟨⟨_, hq.le⟩, rfl⟩
   have hr0 : 0 < r := by rwa [← NNReal.coe_pos, hr]
-  have hmap (r : NNReal) : algebraMap NNReal (V →L[ℂ] V) r = (r : ℝ) • (1 : V →L[ℂ] V) := by
-    rw [Algebra.algebraMap_eq_smul_one, NNReal.smul_def]
   rw [coefficient_balakrishnanIntegral_inverse hΛ hσ hσ0 hm ha (A := algebraMap NNReal _ r)
-    (isStrictlyPositive_algebraMap hr0) fun t ht ↦ by rw [hpq t ht, hmap, hr, add_smul],
-    CFC.rpow_algebraMap, hmap, NNReal.coe_rpow, hr]
+    (isStrictlyPositive_algebraMap hr0) fun t ht ↦ by
+      rw [hpq t ht, algebraMap_nnreal_eq_smul_one, hr, add_smul],
+    CFC.rpow_algebraMap_eq_smul_one, hr]
 
 /-- **The principal part of Seeley's symbol of a negative power.** Let `a` be a symbol of order
 `m` elliptic with parameter, and `N : ℕ`. The Balakrishnan integral of its truncated right
