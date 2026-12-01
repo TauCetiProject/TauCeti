@@ -227,8 +227,8 @@ private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' 
   · rw [hbj x y h3, hbj x' y' (h3.trans (by rw [h])), hb]
   by_cases h2 : j = G.dist x y
   · -- The count at the distance itself is the degree minus the counts `c` and `b`.
-    have e := card_adj_dist_add_card_add_card (G := G) x y
-    have e' := card_adj_dist_add_card_add_card (G := G) x' y'
+    have e := card_adj_dist_add_card_add_card_eq_degree (G := G) x y
+    have e' := card_adj_dist_add_card_add_card_eq_degree (G := G) x' y'
     subst h2
     rw [h] at e hc hb ⊢
     omega
@@ -248,7 +248,7 @@ theorem card_adj_dist_eq_intersectionCount (x y : V) (j : ℕ) :
 
 /-- In a distance-regular graph `y` has `b_i` neighbours at distance `i + 1` from `x`, where
 `i = dist x y`. -/
-theorem card_adj_dist_add_one_eq_intersectionB (x y : V) :
+theorem card_adj_dist_eq_add_one_eq_intersectionB (x y : V) :
     #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} = G.intersectionB (G.dist x y) :=
   hG.card_adj_dist_eq_intersectionCount x y _
 
@@ -260,7 +260,7 @@ theorem card_adj_dist_eq_intersectionA (x y : V) :
 
 /-- In a distance-regular graph `y` has `c_i` neighbours at distance `i - 1` from `x`, where
 `i = dist x y`. -/
-theorem card_adj_dist_sub_one_eq_intersectionC (x y : V) :
+theorem card_adj_dist_eq_sub_one_eq_intersectionC (x y : V) :
     #{z | G.Adj y z ∧ G.dist x z = G.dist x y - 1} = G.intersectionC (G.dist x y) :=
   hG.card_adj_dist_eq_intersectionCount x y _
 
@@ -275,10 +275,10 @@ theorem intersectionA_add_intersectionB_add_intersectionC {i : ℕ} (hi : i ≤ 
     G.intersectionA i + G.intersectionB i + G.intersectionC i = G.intersectionB 0 := by
   have := hG.connected.nonempty
   obtain ⟨x, y, rfl⟩ := exists_dist_eq_of_le_diam hi
-  have e := card_adj_dist_add_card_add_card (G := G) x y
+  have e := card_adj_dist_add_card_add_card_eq_degree (G := G) x y
   rw [card_adj_dist_add_one_eq_card_sub_one (hG.connected.preconnected x y),
-    hG.card_adj_dist_sub_one_eq_intersectionC, hG.card_adj_dist_eq_intersectionA,
-    hG.card_adj_dist_add_one_eq_intersectionB, hG.isRegularOfDegree.degree_eq] at e
+    hG.card_adj_dist_eq_sub_one_eq_intersectionC, hG.card_adj_dist_eq_intersectionA,
+    hG.card_adj_dist_eq_add_one_eq_intersectionB, hG.isRegularOfDegree.degree_eq] at e
   omega
 
 /-- In a distance-regular graph `b_(i+1) ≤ b_i` for every `i`. -/
@@ -290,8 +290,8 @@ theorem intersectionB_antitone : Antitone G.intersectionB := by
     -- neighbour of `y` at distance `i + 2` from `x` is at distance `i + 1` from `u`.
     obtain ⟨x, y, hxy⟩ := exists_dist_eq_of_le_diam hi
     obtain ⟨u, hxu, huy⟩ := exists_adj_dist_eq hxy
-    rw [← hxy, ← hG.card_adj_dist_add_one_eq_intersectionB, ← huy,
-      ← hG.card_adj_dist_add_one_eq_intersectionB]
+    rw [← hxy, ← hG.card_adj_dist_eq_add_one_eq_intersectionB, ← huy,
+      ← hG.card_adj_dist_eq_add_one_eq_intersectionB]
     refine card_le_card fun z hz ↦ ?_
     simp only [mem_filter, mem_univ, true_and] at hz ⊢
     have h1 := hG.connected.dist_triangle (u := u) (v := y) (w := z)
@@ -315,8 +315,8 @@ theorem intersectionC_monotoneOn : MonotoneOn G.intersectionC (Set.Iic G.diam) :
   -- neighbour of `y` at distance `i - 1` from `u` is at distance `i` from `x`.
   obtain ⟨x, y, hxy⟩ := exists_dist_eq_of_le_diam hi
   obtain ⟨u, hxu, huy⟩ := exists_adj_dist_eq hxy
-  rw [← hxy, ← hG.card_adj_dist_sub_one_eq_intersectionC, ← huy,
-    ← hG.card_adj_dist_sub_one_eq_intersectionC]
+  rw [← hxy, ← hG.card_adj_dist_eq_sub_one_eq_intersectionC, ← huy,
+    ← hG.card_adj_dist_eq_sub_one_eq_intersectionC]
   refine card_le_card fun z hz ↦ ?_
   simp only [mem_filter, mem_univ, true_and] at hz ⊢
   have h1 := hG.connected.dist_triangle (u := x) (v := u) (w := z)
@@ -331,12 +331,12 @@ private theorem card_dist_succ_mul (x : V) (i : ℕ) :
     #{y | G.dist x y = i + 1} * G.intersectionC (i + 1) =
       #{y | G.dist x y = i} * G.intersectionB i := by
   refine card_mul_eq_card_mul G.Adj (fun y hy ↦ ?_) fun z hz ↦ ?_
-  · have h := hG.card_adj_dist_sub_one_eq_intersectionC x y
+  · have h := hG.card_adj_dist_eq_sub_one_eq_intersectionC x y
     rw [(mem_filter.1 hy).2, Nat.add_sub_cancel] at h
     rw [bipartiteAbove, filter_filter, ← h]
     exact congrArg card (filter_congr fun z _ ↦ and_comm)
   · rw [mem_filter] at hz
-    rw [bipartiteBelow, filter_filter, ← hz.2, ← hG.card_adj_dist_add_one_eq_intersectionB]
+    rw [bipartiteBelow, filter_filter, ← hz.2, ← hG.card_adj_dist_eq_add_one_eq_intersectionB]
     exact congrArg card (filter_congr fun y _ ↦ by rw [adj_comm, and_comm])
 
 /-- In a distance-regular graph the number of vertices at distance `i` from `x` does not depend
@@ -354,7 +354,7 @@ private theorem card_dist_eq_card_dist (x x' : V) (i : ℕ) :
         card_eq_zero.2 <| filter_eq_empty_iff.2 fun y _ hy ↦ by
           obtain ⟨u, hu, hxu⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := y)
             (by omega)
-          have := hG.card_adj_dist_sub_one_eq_intersectionC x y
+          have := hG.card_adj_dist_eq_sub_one_eq_intersectionC x y
           rw [hy, hc, Nat.add_sub_cancel, card_eq_zero, filter_eq_empty_iff] at this
           exact this (mem_univ u) ⟨hu.symm, by omega⟩
       rw [h, h]

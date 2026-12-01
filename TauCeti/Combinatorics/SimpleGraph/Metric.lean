@@ -20,7 +20,7 @@ step further away.
 
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
-* `SimpleGraph.card_adj_dist_add_card_add_card`: the degree of `y` is the number of its
+* `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
   neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
   and `dist x z = dist x y + 1` (one step further away).
 * `SimpleGraph.Preconnected.card_dist_eq_zero_eq_one`: in a preconnected graph `x` is the only
@@ -67,7 +67,7 @@ variable [Fintype V] [DecidableRel G.Adj]
 
 /-- The neighbours of `y` split by their distance from `x` into those one step closer, those at
 the same distance and those one step further away. -/
-theorem card_adj_dist_add_card_add_card (x y : V) :
+theorem card_adj_dist_add_card_add_card_eq_degree (x y : V) :
     #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} + #{z | G.Adj y z ∧ G.dist x z = G.dist x y} +
       #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} = G.degree y := by
   classical
