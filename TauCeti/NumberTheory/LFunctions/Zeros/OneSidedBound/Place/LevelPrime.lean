@@ -62,15 +62,8 @@ theorem liesOver_of_mem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
 /-- The level prime splits completely in the actual cyclotomic host. -/
 theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E)).ncard =
     finrank ℚ E := by
-  let s := 22 * D.e
-  let n := P.q₁ s * P.d
-  let ξ := Complex.exp (2 * Real.pi * Complex.I / (n : ℂ))
-  have hξ : IsPrimitiveRoot ξ n :=
-    Complex.isPrimitiveRoot_exp n (Nat.mul_ne_zero (P.q₁_pos s).ne' P.prime_d.ne_zero)
-  let : IsCyclotomicExtension {n} ℚ ℚ⟮ξ⟯ := hξ.intermediateField_adjoin_isCyclotomicExtension ℚ
-  let : Fact D.N.Prime := ⟨D.prime_N⟩
-  exact P.ncard_primesOver_eq_finrank_of_level_modEq_one s
-    (IntermediateField.inclusion (P.hostField_le_cyclotomic s hξ))
+  have : Fact D.N.Prime := ⟨D.prime_N⟩
+  exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e)
     (D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero))
 
 /-- Reduction of integers identifies the prime field with the residue field at each place
