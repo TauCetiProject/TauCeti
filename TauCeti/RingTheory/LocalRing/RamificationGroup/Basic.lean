@@ -35,7 +35,7 @@ extension of nonarchimedean local fields is the case `G = L ≃ₐ[K] L`, `S = �
 Mathlib's `Ideal.inertia` already names `{σ | ∀ x, σ • x - x ∈ I}` for an ideal `I`; the content
 here is the family it forms as `I` runs through the powers of the maximal ideal, together with the
 integer indexing that Herbrand theory uses. The coset-maximizer lemmas for `lowerIndex` adapt
-`TauCeti/NumberTheory/LocalField/Herbrand/Quotient.lean`, and `LowerJump` adapts
+`TauCeti/NumberTheory/LocalField/LowerIndex.lean`, and `LowerJump` adapts
 `TauCeti/NumberTheory/LocalField/RamificationGroup.lean`.
 
 ## Main definitions

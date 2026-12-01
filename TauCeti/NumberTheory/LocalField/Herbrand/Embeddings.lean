@@ -167,7 +167,7 @@ theorem _root_.TauCeti.one_add_card_filter_conjugateBreaks_eq_relIndex [Normal K
     have hne : f (y : L) - algebraMap L M (y : L) ≠ 0 := sub_ne_zero.mpr fun h ↦
       hf (IntermediateField.algHom_ext_of_adjoin_eq_top hgen fun x hx ↦ by
         simpa [incl, Set.mem_singleton_iff.mp hx] using h)
-    rw [mem_orbit_lowerRamificationGroupReal_iff hy, conjugateBreak_cast_real,
+    rw [mem_orbit_lowerRamificationGroupReal_iff hy, cast_conjugateBreak,
       normalizedRealAddVal_valuation_of_ne_zero hne, WithTop.untop₀_coe, WithTop.coe_le_coe]
     rw [le_sub_iff_add_le, le_div_iff₀ he, mul_comm]
   have hfilter : ((Finset.univ.filter (· ≠ incl)).filter fun f : L →ₐ[K] M ↦

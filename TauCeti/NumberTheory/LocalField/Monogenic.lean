@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 public import TauCeti.NumberTheory.LocalField.RealAddValuation
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
@@ -48,7 +47,7 @@ extension this valuation is independent of the choice of uniformizer.
 * `TauCeti.normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible`: in a totally ramified
   extension `L/K`, any two uniformizers have equal root-difference valuation at every
   `σ : L →ₐ[K] M`.
-* `TauCeti.conjugateBreak_cast_real`: the break in terms of the normalized additive valuation.
+* `TauCeti.cast_conjugateBreak`: the break in terms of the normalized additive valuation.
 * `TauCeti.conjugateBreaks_eq_of_irreducible`: the multiset of conjugate breaks is independent
   of the choice of uniformizer in a totally ramified extension.
 
@@ -205,7 +204,7 @@ theorem conjugateBreak_def {K L M : Type*} [Field K] [Field L] [Field M] [Valuat
 
 /-- The real value of a conjugate break uses the normalized additive valuation, with
 `WithTop.untop₀` implementing the convention for a zero displacement. -/
-theorem conjugateBreak_cast_real {K L M : Type*} [Field K] [Field L] [Field M] [ValuativeRel M]
+theorem cast_conjugateBreak {K L M : Type*} [Field K] [Field L] [Field M] [ValuativeRel M]
     [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K L] [Algebra K M]
     [Algebra L M] (ξ : L) (σ : L →ₐ[K] M) :
     (conjugateBreak ξ σ : ℝ) =
@@ -270,7 +269,7 @@ theorem conjugateBreaks_eq_of_irreducible (h : IsTotallyRamified K L)
   refine Multiset.map_congr rfl fun σ _ ↦ ?_
   have heq := congrArg WithTop.untop₀
     (normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible (M := M) h hξ hξ' σ)
-  exact Rat.cast_injective (by rw [conjugateBreak_cast_real, conjugateBreak_cast_real, heq])
+  exact Rat.cast_injective (by rw [cast_conjugateBreak, cast_conjugateBreak, heq])
 
 end ConjugateBreaks
 

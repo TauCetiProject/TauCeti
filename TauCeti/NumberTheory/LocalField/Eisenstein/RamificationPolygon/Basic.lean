@@ -515,7 +515,7 @@ theorem newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks
   | top => rw [hq, top_add] at hvprod; exact absurd hvprod WithTop.top_ne_coe
   | coe r =>
     rw [hq, ← WithTop.coe_add, WithTop.coe_eq_coe] at hvprod
-    rw [conjugateBreak_cast_real, normalizedRealAddVal_valuation_of_ne_zero hsub_ne]
+    rw [cast_conjugateBreak, normalizedRealAddVal_valuation_of_ne_zero hsub_ne]
     simp only [WithTop.untop₀_coe]
     field_simp [hepos.ne']
     linarith
