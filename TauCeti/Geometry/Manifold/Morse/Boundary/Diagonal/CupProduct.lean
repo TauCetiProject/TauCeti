@@ -62,7 +62,9 @@ the criterion has the form of the one for the mod-two cup product,
 coboundary, in either order, is a coboundary
 (`signedMorseCupProduct_comp_signedMorseBoundary_left`,
 `signedMorseCupProduct_comp_signedMorseBoundary_right`). These are the identities by which the cup
-product descends to Morse cohomology; the induced product on cohomology is not built here.
+product descends to Morse cohomology; the induced product on cohomology is
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`.
 
 That the integral diagonal is a chain map, which needs the oriented ends of the one-dimensional
 spaces of Y-flow lines, is not proved here. The file

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Stokes.Stress
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 
 /-!
@@ -61,6 +62,10 @@ Finally, `TauCeti.Stokes.contDiffAt_stress_apply`, `TauCeti.Stokes.contDiffAt_st
 reciprocal flux from `C^{k+1}` velocities and `C^k` pressures, as needed to integrate these
 identities; `TauCeti.Stokes.differentiableAt_stress_mulVec` and
 `TauCeti.Stokes.differentiableAt_reciprocalFlux` are their pointwise differentiable counterparts.
+`TauCeti.Stokes.continuousOn_velocityGradient`, `TauCeti.Stokes.continuousOn_stress` and
+`TauCeti.Stokes.continuousOn_stress_mulVec` give continuity of the gradient, stress and work
+flux on a set. `TauCeti.Stokes.stress_mulVec_dotProduct` pairs the work flux with an arbitrary
+normal to give the work of the traction.
 
 ## References
 
@@ -281,6 +286,35 @@ theorem contDiffAt_stress_apply (μ : ℝ) {k : WithTop ℕ∞} {u : (ι → ℝ
   · exact hp
   · exact contDiffAt_const
 
+/-- The velocity gradient is continuous on a set where the velocity is `C¹` at each point. -/
+theorem continuousOn_velocityGradient {s : Set (ι → ℝ)} {u : (ι → ℝ) → ι → ℝ}
+    (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) : ContinuousOn (velocityGradient u) s :=
+  continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j x hx ↦
+    (contDiffAt_velocityGradient_apply (k := 0) (hu x hx) i j).continuousAt.continuousWithinAt
+
+/-- The stress is continuous on a set where the velocity is `C¹` at each point and the pressure
+is continuous on the set. -/
+theorem continuousOn_stress (μ : ℝ) {s : Set (ι → ℝ)} {u : (ι → ℝ) → ι → ℝ}
+    {p : (ι → ℝ) → ℝ} (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) (hp : ContinuousOn p s) :
+    ContinuousOn (stress μ u p) s := by
+  have hstress : stress μ u p = fun x ↦
+      μ • (velocityGradient u x + (velocityGradient u x)ᵀ) - p x • 1 :=
+    funext fun x ↦ (stress_def μ u p x).trans (newtonianStress_def μ (p x) (velocityGradient u x))
+  rw [hstress]
+  have hA := continuousOn_velocityGradient hu
+  have hAt : ContinuousOn (fun x ↦ (velocityGradient u x)ᵀ) s :=
+    continuous_id.matrix_transpose.comp_continuousOn hA
+  exact ((hA.add hAt).const_smul μ).sub (hp.smul continuousOn_const)
+
+/-- The work flux is continuous on a set where the velocity is `C¹` at each point and the
+pressure and comparison field are continuous. -/
+theorem continuousOn_stress_mulVec (μ : ℝ) {s : Set (ι → ℝ)} {u v : (ι → ℝ) → ι → ℝ}
+    {p : (ι → ℝ) → ℝ} (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x)
+    (hp : ContinuousOn p s) (hv : ContinuousOn v s) :
+    ContinuousOn (fun x ↦ stress μ u p x *ᵥ v x) s :=
+  continuousOn_iff_continuous_domRestrict.mpr
+    ((continuousOn_stress μ hu hp).domRestrict.matrix_mulVec hv.domRestrict)
+
 /-- The work flux `σ(u,p) v` of a `C^{k+1}` velocity `u` and a `C^k` pressure `p` against a `C^k`
 velocity `v` is `C^k`. -/
 theorem contDiffAt_stress_mulVec (μ : ℝ) {k : WithTop ℕ∞} {u v : (ι → ℝ) → ι → ℝ}
@@ -433,14 +467,20 @@ theorem contDiffAt_reciprocalFlux (μ : ℝ) {k : WithTop ℕ∞} {u v : (ι →
   exact (contDiffAt_stress_mulVec μ hu hp (hv.of_le le_self_add)).sub
     (contDiffAt_stress_mulVec μ hv hq (hu.of_le le_self_add))
 
+/-- The normal component of the work flux is the work `v · σ(u,p) ν` of the traction. -/
+theorem stress_mulVec_dotProduct (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (ι → ℝ) → ℝ)
+    (v : (ι → ℝ) → ι → ℝ) (x ν : ι → ℝ) :
+    (stress μ u p x *ᵥ v x) ⬝ᵥ ν = v x ⬝ᵥ (stress μ u p x *ᵥ ν) := by
+  rw [dotProduct_comm (stress μ u p x *ᵥ v x) ν]
+  exact Matrix.IsSymm.dotProduct_mulVec_comm (transpose_stress μ u p x)
+
 /-- The normal component of the reciprocal flux is the difference of the works
 `v · σ(u,p) n - u · σ(v,q) n` of the two tractions on a surface with normal `n`. -/
 theorem reciprocalFlux_dotProduct (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (ι → ℝ) → ℝ)
     (v : (ι → ℝ) → ι → ℝ) (q : (ι → ℝ) → ℝ) (x ν : ι → ℝ) :
     reciprocalFlux μ u p v q x ⬝ᵥ ν =
       v x ⬝ᵥ (stress μ u p x *ᵥ ν) - u x ⬝ᵥ (stress μ v q x *ᵥ ν) := by
-  simp only [reciprocalFlux_def, sub_dotProduct, dotProduct_mulVec, ← mulVec_transpose,
-    transpose_stress]
+  simp only [reciprocalFlux_def, sub_dotProduct, stress_mulVec_dotProduct]
 
 /-- **Reciprocal flux identity.** For velocities `u`, `v` twice differentiable at `x` and
 pressures `p`, `q` differentiable at `x`,

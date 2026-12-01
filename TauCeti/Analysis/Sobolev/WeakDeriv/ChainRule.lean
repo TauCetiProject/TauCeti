@@ -186,26 +186,18 @@ private theorem hasWeakFDerivOn_comp_of_isCompact_closure
     hu.locallyIntegrableOn_deriv.integrableOn_compact_subset hVΩ hVc
   have hgc : ContinuousOn g W := hg.continuousOn
   have hDgc : ContinuousOn (fderiv ℝ g) W := hg.continuousOn_fderiv_of_isOpen hW le_rfl
-  have huSW : u '' S ⊆ W := (huW.mono_left hVΩ).image_subset
-  have huS : IsCompact (u '' S) := hVc.image_of_continuousOn (huc.mono hVΩ)
   have hDguS : ContinuousOn (fun x => fderiv ℝ g (u x)) S := hDgc.comp (huc.mono hVΩ)
     (huW.mono_left hVΩ)
   -- Eventually the approximations take values in `W` on `V`.
-  obtain ⟨η, hη, hηW⟩ := huS.exists_thickening_subset_open hW huSW
-  obtain ⟨N, hN⟩ := eventually_atTop.1 <| (Metric.tendstoUniformlyOn_iff.1 huu η hη).mono
-    fun n hn x (hx : x ∈ (V : Set E)) => hηW <| mem_thickening_iff.2
-      ⟨u x, mem_image_of_mem u (hVS hx), by rw [dist_comm]; exact hn x (hVS hx)⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 <|
+    huu.eventually_mapsTo_of_isOpen hVc (huc.mono hVΩ) hW (huW.mono_left hVΩ)
   have happrox (n : ℕ) := hasWeakFDerivOn_comp_of_hasFDerivAt (μ := μ) (hun (n + N))
-    (hDn (n + N)) (hderiv (n + N)) hW hg (hN (n + N) (Nat.le_add_left N n))
+    (hDn (n + N)) (hderiv (n + N)) hW hg fun x hx => hN (n + N) (Nat.le_add_left N n) (hVS hx)
   -- `Dg ∘ u` is bounded on `S`, and `Dg(u) ∘ Du` is integrable there.
   obtain ⟨C, hC⟩ := hVc.exists_bound_of_continuousOn hDguS
   have hWint : IntegrableOn (fun x => (fderiv ℝ g (u x)).comp (Du x)) V μ :=
     IntegrableOn.mono_set (memLp_one_iff_integrable.1 <| (memLp_one_iff_integrable.2 hDuS)
       |>.clm_comp_of_continuousOn hDguS hVc isClosed_closure.measurableSet subset_rfl) hVS
-  have hgAt : ∀ y ∈ u '' S, ContinuousAt g y := fun y hy =>
-    hgc.continuousAt (hW.mem_nhds (huSW hy))
-  have hDgAt : ∀ y ∈ u '' S, ContinuousAt (fderiv ℝ g) y := fun y hy =>
-    hDgc.continuousAt (hW.mem_nhds (huSW hy))
   refine hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop)
     ((hgc.comp (huc.mono (hVS.trans hVΩ)) (huW.mono_left (hVS.trans hVΩ))).locallyIntegrableOn
       V.isOpen.measurableSet)
@@ -214,11 +206,13 @@ private theorem hasWeakFDerivOn_comp_of_isCompact_closure
     happrox ?_ ?_
   · refine (tendsto_add_atTop_iff_nat
       (f := fun n => ∫⁻ x in V, ‖g (un n x) - g (u x)‖ₑ ∂μ) N).2 ?_
-    exact ((huS.comp_tendstoUniformlyOn hgAt huu).mono hVS).tendsto_setLIntegral_enorm_sub
+    exact ((hVc.comp_tendstoUniformlyOn_of_continuousOn (huc.mono hVΩ) hW hgc
+      (huW.mono_left hVΩ) huu).mono hVS).tendsto_setLIntegral_enorm_sub
       ((measure_mono hVS).trans_lt hVc.measure_lt_top).ne
   · refine (tendsto_add_atTop_iff_nat (f := fun n => ∫⁻ x in V,
       ‖(fderiv ℝ g (un n x)).comp (Dn n x) - (fderiv ℝ g (u x)).comp (Du x)‖ₑ ∂μ) N).2 ?_
-    have hDgu := (huS.comp_tendstoUniformlyOn hDgAt huu).mono hVS
+    have hDgu := (hVc.comp_tendstoUniformlyOn_of_continuousOn (huc.mono hVΩ) hW hDgc
+      (huW.mono_left hVΩ) huu).mono hVS
     refine hDgu.tendsto_setLIntegral_enorm_clm_comp_sub V.isOpen.measurableSet (C := C.toNNReal)
       (fun x hx => ?_) (fun n => (hDn n).aestronglyMeasurable)
       (hDuS.mono_set hVS).aestronglyMeasurable hDD (hDuS.mono_set hVS).hasFiniteIntegral.ne

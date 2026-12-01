@@ -55,6 +55,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
+* `TauCeti.extendRCLike_innerₗ_eq_inner`: when the real inner product is the real part of a complex
+  one, `⟪v, w⟫ - i ⟪v, i w⟫` is that complex inner product.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -220,3 +222,20 @@ theorem TauCeti.sum_extendRCLike_innerₗ_smul_eq {ι : Type*} [Fintype ι] {v :
     two_smul]
 
 end ExtendRCLike
+
+namespace TauCeti
+
+/-- On a space carrying both a complex inner product and a real inner product for the same norm,
+with compatible scalar actions, the complex-linear extension `⟪v, w⟫ - i ⟪v, i w⟫` of the real
+inner product `⟪v, ·⟫` is the complex inner product `⟪v, w⟫_ℂ`. For instance, for the real inner
+product `Re ⟪·, ·⟫_ℂ` of `InnerProductSpace.rclikeToReal`, the complex pairings of
+`Module.Dual.extendRCLike` recover the Hermitian inner product. -/
+@[simp]
+theorem extendRCLike_innerₗ_eq_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [InnerProductSpace ℝ E] [IsScalarTower ℝ ℂ E] (v w : E) :
+    Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w = ⟪v, w⟫_ℂ := by
+  rw [extendRCLike_innerₗ_apply, inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ,
+    inner_smul_right]
+  apply Complex.ext <;> simp
+
+end TauCeti
