@@ -26,25 +26,31 @@ This file defines the convolution `MvPowerSeries.convSMul` and proves the laws i
 the scalar multiplication: it is additive in both arguments, convolution with a constant series
 is scalar multiplication by its constant, convolution with `1` is the identity, and it is
 compatible with multiplication of series. Each law assumes only the properties of the scalar
-multiplication that it uses, from `SMulZeroClass`, `SMulWithZero` and `DistribSMul` up to
-explicit unit, distributivity and associativity hypotheses, so all of them hold when `E` is an
-`R`-module. For `E = R` the convolution is the coefficient family of the product
+multiplication that it uses: the zero laws through `SMulZeroClass` or `SMulWithZero`, or else
+as explicit hypotheses like the unit, distributivity and associativity laws, so all of them hold
+when `E` is an `R`-module. For `E = R` the convolution is the coefficient family of the product
 (`MvPowerSeries.convSMul_coeff`, and for an `R`-algebra `S`, `MvPowerSeries.convSMul_coeff_map`),
-and additive `R`-equivariant maps, such as linear maps, commute with it
-(`MvPowerSeries.convSMul_comp`). When `E` is an `R`-torsion-free module over a
-cancellative `R`, nonzero power series act faithfully on nonzero coefficient families
-(`MvPowerSeries.convSMul_eq_zero`), which implies coefficientwise descent along submodules
-(`MvPowerSeries.coeff_mem_of_coeff_map_mul_mem`). No norm or topology is needed.
+and `R`-equivariant maps that preserve binary sums, such as linear maps, commute with it
+(`MvPowerSeries.convSMul_comp`). When a scalar multiple vanishes only if the scalar or the element
+does, for instance for an `R`-torsion-free module over a cancellative `R`, nonzero power series
+operate faithfully on nonzero coefficient families (`MvPowerSeries.convSMul_eq_zero`), which
+implies coefficientwise descent along submodules (`MvPowerSeries.coeff_mem_of_coeff_map_mul_mem`).
+No norm or topology is needed.
 
 ## Implementation notes
 
-The typeclass levels of the laws follow Mathlib's convolution action of Hahn series on
-`HahnModule` (`Mathlib.RingTheory.HahnSeries.Multiplication`): `HahnModule.smul_add` assumes
-`DistribSMul`, `HahnModule.zero_smul'` assumes `SMulWithZero`, and `HahnModule.add_smul` takes
-right distributivity as an explicit hypothesis, as `MvPowerSeries.add_convSMul` and
-`MvPowerSeries.mul_convSMul` do here. `HahnModule.one_smul'` assumes `MulActionWithZero`, whose
-`mul_smul` field it does not use; `MvPowerSeries.one_convSMul` instead assumes `SMulWithZero` and
-takes `1 • x = x` as an explicit hypothesis, since Mathlib has no class with `one_smul` alone.
+The laws follow Mathlib's convolution action of Hahn series on `HahnModule`
+(`Mathlib.RingTheory.HahnSeries.Multiplication`), with weaker assumptions. `HahnModule.add_smul`
+takes right distributivity as an explicit hypothesis, and `MvPowerSeries.add_convSMul` and
+`MvPowerSeries.mul_convSMul` do the same. `HahnModule.zero_smul'`, `HahnModule.one_smul'` and
+`HahnModule.smul_add` assume `SMulWithZero`, `MulActionWithZero` and `DistribSMul`, whose
+`smul_zero` and `mul_smul` fields the corresponding laws here do not use. Mathlib has no class
+carrying only `zero_smul`, `one_smul` or `smul_add`, so these laws take them as explicit
+hypotheses instead. The faithfulness statements likewise take `r • x = 0 → r = 0 ∨ x = 0` as
+an explicit hypothesis rather than `NoZeroSMulDivisors`, which Mathlib deprecates in favour of
+`Module.IsTorsionFree`. Every antidiagonal is nonempty, so sums over it commute with maps that
+preserve binary sums but not necessarily `0`; this is why `MvPowerSeries.mul_convSMul` and
+`MvPowerSeries.convSMul_comp` need no zero laws.
 
 The reindexing bijection in `MvPowerSeries.mul_convSMul` is the one Mathlib uses to prove
 associativity of multiplication, `MvPowerSeries.mul_assoc`, and that `HahnModule` uses for its
@@ -70,12 +76,26 @@ theorem convSMul_apply [SMul R E] [DecidableEq σ] (f : MvPowerSeries σ R) (a :
     (t : σ →₀ ℕ) : convSMul f a t = ∑ p ∈ antidiagonal t, coeff p.1 f • a p.2 := by
   rw [convSMul, Subsingleton.elim (Classical.decEq σ) ‹DecidableEq σ›]
 
+/-- A map preserving binary sums commutes with sums over an antidiagonal. The antidiagonal is
+never empty, so the map need not preserve `0`. -/
+private theorem map_sum_antidiagonal [DecidableEq σ] {M N : Type*} [AddCommMonoid M]
+    [AddCommMonoid N] (φ : M → N) (hφ : ∀ x y, φ (x + y) = φ x + φ y) (t : σ →₀ ℕ)
+    (g : (σ →₀ ℕ) × (σ →₀ ℕ) → M) :
+    φ (∑ p ∈ antidiagonal t, g p) = ∑ p ∈ antidiagonal t, φ (g p) := by
+  have hs : (antidiagonal t).Nonempty := ⟨(0, t), by simp⟩
+  generalize antidiagonal t = s at hs ⊢
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton => simp
+  | cons i s hi _ ih => rw [sum_cons, sum_cons, hφ, ih]
+
+/-- Convolution with the zero series is zero when the zero scalar annihilates, for instance
+`zero_convSMul a (zero_smul R)` for a module. -/
 @[simp]
-theorem zero_convSMul [SMulWithZero R E] (a : (σ →₀ ℕ) → E) :
+theorem zero_convSMul [SMul R E] (a : (σ →₀ ℕ) → E) (hzero : ∀ x : E, (0 : R) • x = 0) :
     convSMul (0 : MvPowerSeries σ R) a = 0 := by
   classical
   ext t
-  simp [convSMul_apply]
+  simp [convSMul_apply, hzero]
 
 @[simp]
 theorem convSMul_zero [SMulZeroClass R E] (f : MvPowerSeries σ R) :
@@ -93,15 +113,19 @@ theorem add_convSMul [SMul R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) 
   ext t
   simp [convSMul_apply, hadd, Finset.sum_add_distrib]
 
-theorem convSMul_add [DistribSMul R E] (f : MvPowerSeries σ R) (a b : (σ →₀ ℕ) → E) :
+/-- Convolution is additive in the coefficient family when the scalar multiplication is left
+distributive, for instance `convSMul_add f a b smul_add` for a module. -/
+theorem convSMul_add [SMul R E] (f : MvPowerSeries σ R) (a b : (σ →₀ ℕ) → E)
+    (hsmul_add : ∀ (r : R) (x y : E), r • (x + y) = r • x + r • y) :
     convSMul f (a + b) = convSMul f a + convSMul f b := by
   classical
   ext t
-  simp [convSMul_apply, smul_add, Finset.sum_add_distrib]
+  simp [convSMul_apply, hsmul_add, Finset.sum_add_distrib]
 
-/-- Convolution with a constant series is scalar multiplication by its constant. -/
+/-- Convolution with a constant series is scalar multiplication by its constant when the zero
+scalar annihilates, for instance `C_convSMul r a (zero_smul R)` for a module. -/
 @[simp]
-theorem C_convSMul [SMulWithZero R E] (r : R) (a : (σ →₀ ℕ) → E) :
+theorem C_convSMul [SMul R E] (r : R) (a : (σ →₀ ℕ) → E) (hzero : ∀ x : E, (0 : R) • x = 0) :
     convSMul (C r : MvPowerSeries σ R) a = r • a := by
   classical
   ext t
@@ -111,48 +135,47 @@ theorem C_convSMul [SMulWithZero R E] (r : R) (a : (σ →₀ ℕ) → E) :
     have hp : p ≠ 0 := by
       rintro rfl
       exact hne (by simpa using hpq)
-    simp [coeff_C, hp]
+    simp [coeff_C, hp, hzero]
 
-/-- Convolution with `1` is the identity when `1` acts trivially, for instance
-`one_convSMul a (one_smul R)` for a module. -/
+/-- Convolution with `1` is the identity when the zero scalar annihilates and `1` acts trivially,
+for instance `one_convSMul a (zero_smul R) (one_smul R)` for a module. -/
 @[simp]
-theorem one_convSMul [SMulWithZero R E] (a : (σ →₀ ℕ) → E) (hone : ∀ x : E, (1 : R) • x = x) :
+theorem one_convSMul [SMul R E] (a : (σ →₀ ℕ) → E) (hzero : ∀ x : E, (0 : R) • x = 0)
+    (hone : ∀ x : E, (1 : R) • x = x) :
     convSMul (1 : MvPowerSeries σ R) a = a := by
-  rw [← map_one C, C_convSMul]
+  rw [← map_one C, C_convSMul _ _ hzero]
   exact funext fun t ↦ hone (a t)
 
 /-- Convolution is compatible with multiplication of series when the scalar multiplication is
-right distributive and associative, for instance `mul_convSMul f g a add_smul mul_smul` for a
-module. -/
-theorem mul_convSMul [DistribSMul R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)
+distributive on both sides and associative, for instance
+`mul_convSMul f g a add_smul smul_add mul_smul` for a module. -/
+theorem mul_convSMul [SMul R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)
     (hadd : ∀ (r s : R) (x : E), (r + s) • x = r • x + s • x)
+    (hsmul_add : ∀ (r : R) (x y : E), r • (x + y) = r • x + r • y)
     (hmul : ∀ (r s : R) (x : E), (r * s) • x = r • s • x) :
     convSMul (f * g) a = convSMul f (convSMul g a) := by
   classical
-  -- Every antidiagonal is nonempty, so right distributivity suffices to pull sums out of the
-  -- scalar, without `zero_smul`.
-  have sum_smul {s : Finset ((σ →₀ ℕ) × (σ →₀ ℕ))} (hs : s.Nonempty)
-      (r : (σ →₀ ℕ) × (σ →₀ ℕ) → R) (x : E) : (∑ i ∈ s, r i) • x = ∑ i ∈ s, r i • x := by
-    induction hs using Finset.Nonempty.cons_induction with
-    | singleton => simp
-    | cons i s hi _ ih => rw [sum_cons, sum_cons, hadd, ih]
-  have antidiagonal_sum_smul (p : σ →₀ ℕ) (r : (σ →₀ ℕ) × (σ →₀ ℕ) → R) (x : E) :
+  -- Every antidiagonal is nonempty, so the distributivity laws suffice to pull sums out of
+  -- scalar multiplication, without `zero_smul` or `smul_zero`.
+  have sum_smul (p : σ →₀ ℕ) (r : (σ →₀ ℕ) × (σ →₀ ℕ) → R) (x : E) :
       (∑ i ∈ antidiagonal p, r i) • x = ∑ i ∈ antidiagonal p, r i • x :=
-    sum_smul ⟨(0, p), by simp⟩ r x
+    map_sum_antidiagonal (· • x) (hadd · · x) p r
+  have smul_sum (p : σ →₀ ℕ) (r : R) (x : (σ →₀ ℕ) × (σ →₀ ℕ) → E) :
+      r • ∑ i ∈ antidiagonal p, x i = ∑ i ∈ antidiagonal p, r • x i :=
+    map_sum_antidiagonal (r • ·) (hsmul_add r) p x
   ext t
-  simp only [convSMul_apply, coeff_mul, antidiagonal_sum_smul, Finset.smul_sum, hmul,
-    Finset.sum_sigma']
+  simp only [convSMul_apply, coeff_mul, sum_smul, smul_sum, hmul, Finset.sum_sigma']
   apply Finset.sum_nbij' (fun ⟨⟨_i, j⟩, ⟨k, l⟩⟩ ↦ ⟨(k, l + j), (l, j)⟩)
     (fun ⟨⟨i, _j⟩, ⟨k, l⟩⟩ ↦ ⟨(i + k, l), (i, k)⟩) <;> aesop (add simp [add_assoc])
 
-/-- An additive `R`-equivariant map of coefficient monoids, such as an `R`-linear map, commutes
-with convolution. -/
+/-- An `R`-equivariant map of coefficient monoids that preserves binary sums, such as an
+`R`-linear map, commutes with convolution. It need not preserve `0`. -/
 theorem convSMul_comp {Φ : Type*} [SMul R E] [AddCommMonoid F] [SMul R F] [FunLike Φ E F]
-    [AddMonoidHomClass Φ E F] [MulActionHomClass Φ R E F] (φ : Φ) (f : MvPowerSeries σ R)
+    [AddHomClass Φ E F] [MulActionHomClass Φ R E F] (φ : Φ) (f : MvPowerSeries σ R)
     (a : (σ →₀ ℕ) → E) : convSMul f (φ ∘ a) = φ ∘ convSMul f a := by
   classical
   ext t
-  simp [convSMul_apply]
+  simp [convSMul_apply, map_sum_antidiagonal φ (map_add φ)]
 
 /-- For coefficients in the ring itself, convolution with the coefficients of `g` gives the
 coefficients of the product `f * g`. -/
@@ -171,10 +194,11 @@ theorem convSMul_coeff_map {R S : Type*} [CommSemiring R] [Semiring S] [Algebra 
   ext t
   simp [convSMul_apply, coeff_mul, Algebra.smul_def]
 
-/-- When `E` is `R`-torsion-free over a cancellative `R`, the convolution of a nonzero series with
-a nonzero coefficient family is nonzero. -/
-theorem eq_zero_or_eq_zero_of_convSMul_eq_zero [Module R E] [IsCancelMulZero R]
-    [Module.IsTorsionFree R E]
+/-- When a scalar multiple vanishes only if the scalar or the element does, for instance for an
+`R`-torsion-free module over a cancellative `R`, the convolution of a nonzero series with a nonzero
+coefficient family is nonzero. -/
+theorem eq_zero_or_eq_zero_of_convSMul_eq_zero [SMulWithZero R E]
+    (hsmul : ∀ (r : R) (x : E), r • x = 0 → r = 0 ∨ x = 0)
     {f : MvPowerSeries σ R} {a : (σ →₀ ℕ) → E} (h : convSMul f a = 0) :
     f = 0 ∨ a = 0 := by
   classical
@@ -197,14 +221,15 @@ theorem eq_zero_or_eq_zero_of_convSMul_eq_zero [Module R E] [IsCancelMulZero R]
     · exact (hne_uv (Prod.ext (toLex.injective htri.1) (toLex.injective htri.2))).elim
     · rw [coeff_eq_zero_of_lt_lexOrder (hp ▸ WithTop.coe_lt_coe.mpr htri), zero_smul]
     · rw [hq_min htri, smul_zero]
-  exact (smul_eq_zero.mp (by rw [← hsum, h, Pi.zero_apply])).elim
+  exact (hsmul _ _ (by rw [← hsum, h, Pi.zero_apply])).elim
     (coeff_ne_zero_of_lexOrder hp.symm) hq_ne
 
 @[simp]
-theorem convSMul_eq_zero [Module R E] [IsCancelMulZero R] [Module.IsTorsionFree R E]
+theorem convSMul_eq_zero [SMulWithZero R E]
+    (hsmul : ∀ (r : R) (x : E), r • x = 0 → r = 0 ∨ x = 0)
     {f : MvPowerSeries σ R} {a : (σ →₀ ℕ) → E} :
     convSMul f a = 0 ↔ f = 0 ∨ a = 0 :=
-  ⟨eq_zero_or_eq_zero_of_convSMul_eq_zero,
+  ⟨eq_zero_or_eq_zero_of_convSMul_eq_zero hsmul,
     fun h ↦ h.elim (fun hf ↦ by simp [hf]) (fun ha ↦ by simp [ha])⟩
 
 /-- For an `R`-algebra `S` and an `R`-submodule `E ⊆ S` with torsion-free quotient `S ⧸ E`, if
@@ -219,8 +244,8 @@ theorem coeff_mem_of_coeff_map_mul_mem {R : Type*} {S : Type*} [CommRing R] [IsC
     rw [convSMul_comp, convSMul_coeff_map]
     ext d
     simpa [Submodule.Quotient.mk_eq_zero] using hfg d
-  exact (Submodule.Quotient.mk_eq_zero E).mp <|
-    congrFun ((eq_zero_or_eq_zero_of_convSMul_eq_zero hconv).resolve_left hf) t
+  exact (Submodule.Quotient.mk_eq_zero E).mp <| congrFun
+    ((eq_zero_or_eq_zero_of_convSMul_eq_zero (fun _ _ ↦ smul_eq_zero.mp) hconv).resolve_left hf) t
 
 /-- For an `R`-algebra `S` and an `R`-saturated submodule `E ⊆ S`, if `f : MvPowerSeries σ R` is
 nonzero and every coefficient of `map (algebraMap R S) f * g` lies in `E`, then every coefficient

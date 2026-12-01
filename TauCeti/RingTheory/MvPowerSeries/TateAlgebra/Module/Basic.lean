@@ -452,12 +452,12 @@ theorem coe_isRestrictedSubring_smul (f : IsRestricted.subring (R := R) c)
 /-- The restricted families form a module over the ring of restricted series. -/
 noncomputable instance : Module (IsRestricted.subring (R := R) c)
     (IsRestrictedFamily.addSubgroup E c) where
-  one_smul _ := Subtype.ext (one_convSMul _ (one_smul R))
-  mul_smul _ _ _ := Subtype.ext (mul_convSMul _ _ _ add_smul mul_smul)
+  one_smul _ := Subtype.ext (one_convSMul _ (zero_smul R) (one_smul R))
+  mul_smul _ _ _ := Subtype.ext (mul_convSMul _ _ _ add_smul smul_add mul_smul)
   smul_zero _ := Subtype.ext (convSMul_zero _)
-  smul_add _ _ _ := Subtype.ext (convSMul_add _ _ _)
+  smul_add _ _ _ := Subtype.ext (convSMul_add _ _ _ smul_add)
   add_smul _ _ _ := Subtype.ext (add_convSMul _ _ _ add_smul)
-  zero_smul _ := Subtype.ext (zero_convSMul _)
+  zero_smul _ := Subtype.ext (zero_convSMul _ (zero_smul R))
 
 /-- For coefficients in the ring itself, the restricted families are the ring of restricted
 series, regarded as a module over itself. -/
