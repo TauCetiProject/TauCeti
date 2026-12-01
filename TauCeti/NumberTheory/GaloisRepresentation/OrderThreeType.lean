@@ -147,7 +147,7 @@ def adaptedRep (hζ : ζ ^ 2 + ζ + 1 = 0) : DihedralGroup 3 →* GL (Fin 2) R :
 private lemma adaptedRep_r_one' (hζ : ζ ^ 2 + ζ + 1 = 0) :
     adaptedRep hζ (r 1) = adaptedInertia hζ := by
   rw [adaptedRep, dihedralHom_r, ← mul_assoc, adaptedFrob_mul_self, one_mul,
-    show (ZMod.cast (1 : ZMod 3) : ℤ) = 1 from rfl, zpow_one]
+    ZMod.cast_eq_val, ZMod.val_one, Nat.cast_one, zpow_one]
 
 private lemma adaptedRep_sr_zero' (hζ : ζ ^ 2 + ζ + 1 = 0) :
     adaptedRep hζ (sr 0) = adaptedFrob ζ := by
