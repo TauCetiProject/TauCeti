@@ -16,7 +16,8 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 On the complex line, the smooth equation `bar∂ f = a f` is the weak vector equation with
 `J = i` and zeroth-order term multiplication by `-2a`. The factor from the scalar integrating
 potential is multiplication by its exponential, which is locally Sobolev and takes values
-in units. Any weak vector factorization gives the same analytic order as the scalar one.
+in units. Weak vector similarity gives a factorization with the same analytic order as the
+scalar one.
 -/
 
 public section
@@ -93,7 +94,7 @@ theorem exists_scalar_exp_similarity_of_conjWirtingerDeriv_apply_one_eq_mul
 
 /-- Applying weak vector similarity to a smooth scalar solution gives a factorization with
 the same analytic order as its scalar exponential normalization. -/
-theorem exists_weak_similarity_of_scalar_with_analyticOrderAt
+theorem exists_similarity_analyticOrderAt_eq_of_conjWirtingerDeriv_apply_one_eq_mul
     (hp : 2 < p) (hp_top : p ≠ ⊤)
     (ha : ContinuousOn a Ω) (hf : ContDiffOn ℝ 1 f Ω)
     (heq : ∀ z ∈ Ω, conjWirtingerDeriv f z 1 = a z * f z) (hz₀ : z₀ ∈ Ω)
@@ -106,8 +107,7 @@ theorem exists_weak_similarity_of_scalar_with_analyticOrderAt
       analyticOrderAt τ z₀ = analyticOrderAt (σ g f) z₀ := by
   have hJ : J ∘L J = -ContinuousLinearMap.id ℝ ℂ := by
     ext w
-    simp only [comp_apply, smul_apply, ContinuousLinearMap.id_apply, neg_apply, smul_eq_mul]
-    rw [← mul_assoc, I_mul_I, neg_one_mul]
+    simp [smul_smul, I_mul_I]
   have hC : MemLpLoc p Ω (C a) :=
     ((continuousOn_const.mul ha).smul continuousOn_const).memLpLoc
   have hweak := (isWeakLinearCauchyRiemannOn_scalar_iff (p := p) hf ha).2 heq

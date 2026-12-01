@@ -34,11 +34,12 @@ example : ∃ r > 0, ∃ (Ψ : ℂ → ℂ →L[ℝ] ℂ) (τ : ℂ → ℂ),
   have hgeq : (fun z ↦ exp (-g z) * f z) = id := by
     funext z
     simp only [f, g, id_eq]
-    rw [neg_neg, mul_left_comm, ← exp_add, add_neg_cancel, exp_zero, mul_one]
+    rw [mul_left_comm, ← exp_add]
+    simp
   have hg : ContinuousAt g 0 := continuous_conj.neg.continuousAt
   have hA : AnalyticAt ℂ (fun z ↦ exp (-g z) * f z) 0 := hgeq ▸ analyticAt_id
   obtain ⟨r, hr, -, Ψ, τ, -, hΨ, -, -, -, hEq, hOrd⟩ :=
-    exists_weak_similarity_of_scalar_with_analyticOrderAt (Ω := ⊤) (p := 3)
+    exists_similarity_analyticOrderAt_eq_of_conjWirtingerDeriv_apply_one_eq_mul (Ω := ⊤) (p := 3)
       (by norm_num) (by simp) (a := fun _ ↦ -1) continuousOn_const hf.contDiffOn
       (fun z _ ↦ by simpa only [f, neg_one_mul] using conjWirtingerDeriv_mul_cexp_neg_conj z)
       (by simp) hg hA
