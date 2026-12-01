@@ -17,8 +17,8 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 Let `A : X → Matrix n n ℝ` be a family of symmetric matrices with
 `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ)` for some `0 < c`, whose entries are `C^m` with bounded derivatives
 of order `≤ m`. Then the entries of `x ↦ CFC.sqrt (A x)` and of `x ↦ (CFC.sqrt (A x))⁻¹` have
-bounded derivatives of order `≤ m` (`Matrix.exists_bound_iteratedFDeriv_sqrt_comp`,
-`Matrix.exists_bound_iteratedFDeriv_inv_sqrt_comp`). Matrices are differentiated and bounded
+bounded derivatives of order `≤ m` (`TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`,
+`TauCeti.exists_bound_iteratedFDeriv_inv_sqrt_comp`). Matrices are differentiated and bounded
 entrywise, as functions into `n → n → ℝ` through `Matrix.of.symm`. No upper bound on the quadratic
 form is assumed: the bound on the derivative of order zero already bounds the values of `A`.
 
@@ -34,11 +34,11 @@ root are bounded, and `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact` gi
 
 * `TauCeti.posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries`: the symmetric part
   of an array with positive definite quadratic form is positive definite.
-* `Matrix.contDiffOn_sqrt_coefficientSymmetricPart`,
-  `Matrix.contDiffOn_inv_sqrt_coefficientSymmetricPart`: the square root of the symmetric part and
+* `TauCeti.contDiffOn_sqrt_coefficientSymmetricPart`,
+  `TauCeti.contDiffOn_inv_sqrt_coefficientSymmetricPart`: the square root of the symmetric part and
   its inverse are smooth, entrywise, on the arrays with positive definite quadratic form.
-* `Matrix.exists_bound_iteratedFDeriv_sqrt_comp`,
-  `Matrix.exists_bound_iteratedFDeriv_inv_sqrt_comp`: bounded derivatives of the square root and
+* `TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`,
+  `TauCeti.exists_bound_iteratedFDeriv_inv_sqrt_comp`: bounded derivatives of the square root and
   of the inverse square root of a uniformly positive definite family with bounded derivatives.
 -/
 
@@ -60,9 +60,7 @@ theorem posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries {n : Typ
   rw [star_trivial, dotProduct_coefficientSymmetricPart_mulVec]
   exact mem_strictlyAccretiveEntries.1 hp ξ hξ
 
-end TauCeti
-
-namespace Matrix
+open Matrix
 
 variable {n : Type*} [Fintype n]
 
@@ -181,4 +179,4 @@ theorem exists_bound_iteratedFDeriv_inv_sqrt_comp [DecidableEq n] {X : Type*}
 
 end Bound
 
-end Matrix
+end TauCeti

@@ -13,7 +13,7 @@ import Mathlib.Tactic.FinCases
 
 The symmetric matrix `T = !![2, 1; 1, 2]` has eigenvalues `3` and `1`, and its positive square
 root is `½ !![√3 + 1, √3 - 1; √3 - 1, √3 + 1]`. This explicit value illustrates the matrix square
-root `CFC.sqrt` whose derivatives are bounded in `Matrix.exists_bound_iteratedFDeriv_sqrt_comp`.
+root `CFC.sqrt` whose derivatives are bounded in `TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`.
 -/
 
 public section
