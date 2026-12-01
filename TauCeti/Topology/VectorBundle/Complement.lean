@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Constructions
+public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.Topology.FiberBundle.Prod
+public import TauCeti.Topology.FiberBundle.TotalSpace
 public import TauCeti.Topology.VectorBundle.IdempotentRange
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
@@ -28,7 +31,7 @@ fibres is required. This applies to compact-base finite trivial embeddings after
 transporting their ambient coordinate space to `EuclideanSpace`; no compactness
 is needed once the embedding is supplied.
 
-Once two splittings are given, `bundleComplementStableIsomorphic` exchanges
+Once two splittings are given, `bundleComplementStableHomeomorph` exchanges
 the complements by reassociating and permuting the summands. The continuity
 of the exchange is provided by `Continuous.whitneySum_exchange`.
 
@@ -273,67 +276,12 @@ variable {X R FE FA FC FV FW : Type*}
   [TopologicalSpace (TotalSpace FC C)] [TopologicalSpace (TotalSpace FV V')]
   [TopologicalSpace (TotalSpace FW W)]
 
-/-- Unpack the second summand using `g`, then pair its first component with the original first
-summand and apply `f`. This exchange is continuous for the Whitney sum topologies. -/
-theorem _root_.Continuous.whitneySum_exchange
-    {f : ∀ x, D x × A x → V' x} {g : ∀ x, W x → D x × C x}
-    (hf : Continuous (fun p : TotalSpace (FE × FA) (D ×ᵇ A) ↦
-      TotalSpace.mk' FV p.proj (f p.proj p.snd)))
-    (hg : Continuous (fun p : TotalSpace FW W ↦
-      TotalSpace.mk' (FE × FC) (E := D ×ᵇ C) p.proj (g p.proj p.snd))) :
-    Continuous (fun p : TotalSpace (FA × FW) (A ×ᵇ W) ↦
-      TotalSpace.mk' (FC × FV) (E := C ×ᵇ V') p.proj
-        ((g p.proj p.snd.2).2, f p.proj ((g p.proj p.snd.2).1, p.snd.1))) := by
-  let q (p : TotalSpace (FA × FW) (A ×ᵇ W)) : TotalSpace (FE × FC) (D ×ᵇ C) :=
-    ⟨p.proj, g p.proj p.snd.2⟩
-  have hp := (FiberBundle.Prod.isInducing_diag FA A FW W).continuous
-  have hq : Continuous q := hg.comp (continuous_snd.comp hp)
-  have hparts := (FiberBundle.Prod.isInducing_diag FE D FC C).continuous.comp hq
-  have hpair : Continuous (fun p : TotalSpace (FA × FW) (A ×ᵇ W) ↦
-      TotalSpace.mk' (FE × FA) (E := D ×ᵇ A) p.proj ((q p).snd.1, p.snd.1)) :=
-    (FiberBundle.Prod.isInducing_diag FE D FA A).continuous_iff.2
-      ((continuous_fst.comp hparts).prodMk (continuous_fst.comp hp))
-  exact (FiberBundle.Prod.isInducing_diag FC C FV V').continuous_iff.2
-    ((continuous_snd.comp hparts).prodMk (hf.comp hpair))
-
 variable [Semiring R]
   [∀ x, AddCommMonoid (D x)] [∀ x, Module R (D x)]
   [∀ x, AddCommMonoid (A x)] [∀ x, Module R (A x)]
   [∀ x, AddCommMonoid (C x)] [∀ x, Module R (C x)]
   [∀ x, AddCommMonoid (V' x)] [∀ x, Module R (V' x)]
   [∀ x, AddCommMonoid (W x)] [∀ x, Module R (W x)]
-
-section LinearExchange
-
-variable {S M N P U T : Type*} [Semiring S]
-    [AddCommMonoid M] [Module S M] [AddCommMonoid N] [Module S N]
-    [AddCommMonoid P] [Module S P] [AddCommMonoid U] [Module S U]
-    [AddCommMonoid T] [Module S T]
-
-/-- The linear exchange induced by the two splittings `eA` and `eC`: unpack the second
-summand using `eC.symm` and apply `eA` to the common summand and the original first summand. -/
-def _root_.LinearEquiv.complementExchange
-    (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) : (N × T) ≃ₗ[S] P × U :=
-  (LinearEquiv.refl S N).prodCongr eC.symm ≪≫ₗ
-    (LinearEquiv.prodAssoc S N M P).symm ≪≫ₗ
-    (LinearEquiv.prodComm S N M).prodCongr (LinearEquiv.refl S P) ≪≫ₗ
-    eA.prodCongr (LinearEquiv.refl S P) ≪≫ₗ
-    LinearEquiv.prodComm S U P
-
-/-- The forward exchange unpacks `eC.symm` and applies `eA` to the common summand. -/
-@[simp]
-theorem _root_.LinearEquiv.complementExchange_apply
-    (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) (p : N × T) :
-    eA.complementExchange eC p = ((eC.symm p.2).2, eA ((eC.symm p.2).1, p.1)) := (rfl)
-
-/-- Reversing the exchange swaps the roles of the two splittings. -/
-@[simp]
-theorem _root_.LinearEquiv.complementExchange_symm
-    (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) :
-    (eA.complementExchange eC).symm = eC.complementExchange eA := by
-  ext p <;> rfl
-
-end LinearExchange
 
 variable
     (hA : TotalSpace (FE × FA) (D ×ᵇ A) ≃ₜ TotalSpace FV V')
@@ -345,48 +293,47 @@ variable
 /-- If `D ⊕ A ≃ V'` and `D ⊕ C ≃ W` by bundle isomorphisms, then `A ⊕ W ≃ C ⊕ V'`
 by a homeomorphism linear on fibres. Taking `V'` and `W` trivial gives stable independence of
 the two complements, without compactness or rank assumptions once the splittings are given. -/
-def bundleComplementStableIsomorphic :
-    TotalSpace (FA × FW) (A ×ᵇ W) ≃ₜ TotalSpace (FC × FV) (C ×ᵇ V') where
-  toFun p := ⟨p.proj, (eA p.proj).complementExchange (eC p.proj) p.snd⟩
-  invFun p := ⟨p.proj, ((eA p.proj).complementExchange (eC p.proj)).symm p.snd⟩
-  left_inv := fun ⟨x, v⟩ ↦
-    congrArg (TotalSpace.mk x) (((eA x).complementExchange (eC x)).symm_apply_apply v)
-  right_inv := fun ⟨x, v⟩ ↦
-    congrArg (TotalSpace.mk x) (((eA x).complementExchange (eC x)).apply_symm_apply v)
-  continuous_toFun := by
-    have h₁ : Continuous (fun p : TotalSpace (FE × FA) (D ×ᵇ A) ↦
-        TotalSpace.mk' FV p.proj (eA p.proj p.snd)) :=
-      hA.continuous.congr fun ⟨x, v⟩ ↦ hA_apply x v
-    have h₂' : Continuous (fun p : TotalSpace FW W ↦
-        TotalSpace.mk' (FE × FC) (E := D ×ᵇ C) p.proj ((eC p.proj).symm p.snd)) :=
-      hC.symm.continuous.congr fun ⟨x, v⟩ ↦ hC.injective (by
-        rw [Homeomorph.apply_symm_apply, hC_apply, LinearEquiv.apply_symm_apply])
-    exact h₁.whitneySum_exchange (f := fun x ↦ eA x) (g := fun x ↦ (eC x).symm) h₂'
-  continuous_invFun := by
-    have h₂ : Continuous (fun p : TotalSpace (FE × FC) (D ×ᵇ C) ↦
-        TotalSpace.mk' FW p.proj (eC p.proj p.snd)) :=
-      hC.continuous.congr fun ⟨x, v⟩ ↦ hC_apply x v
-    have h₁' : Continuous (fun p : TotalSpace FV V' ↦
-        TotalSpace.mk' (FE × FA) (E := D ×ᵇ A) p.proj ((eA p.proj).symm p.snd)) :=
-      hA.symm.continuous.congr fun ⟨x, v⟩ ↦ hA.injective (by
-        rw [Homeomorph.apply_symm_apply, hA_apply, LinearEquiv.apply_symm_apply])
-    exact h₂.whitneySum_exchange (f := fun x ↦ eC x) (g := fun x ↦ (eA x).symm) h₁'
+def bundleComplementStableHomeomorph :
+    TotalSpace (FA × FW) (A ×ᵇ W) ≃ₜ TotalSpace (FC × FV) (C ×ᵇ V') :=
+  let h₁ := hA.continuous_totalSpaceMap_of_apply (e := fun x ↦ (eA x).toEquiv) hA_apply
+  let h₂ := hC.continuous_totalSpaceMap_of_apply (e := fun x ↦ (eC x).toEquiv) hC_apply
+  { toFun := fun p ↦ ⟨p.proj, (eA p.proj).complementExchange (eC p.proj) p.snd⟩
+    invFun := fun p ↦ ⟨p.proj, (eC p.proj).complementExchange (eA p.proj) p.snd⟩
+    left_inv := fun ⟨x, v⟩ ↦ congrArg (TotalSpace.mk x) (by
+      simpa only [LinearEquiv.complementExchange_symm] using
+        ((eA x).complementExchange (eC x)).symm_apply_apply v)
+    right_inv := fun ⟨x, v⟩ ↦ congrArg (TotalSpace.mk x) (by
+      simpa only [LinearEquiv.complementExchange_symm] using
+        ((eC x).complementExchange (eA x)).symm_apply_apply v)
+    continuous_toFun := by
+      simpa only [LinearEquiv.complementExchange_apply] using
+        h₁.1.whitneySum_exchange (f := fun x ↦ eA x) (g := fun x ↦ (eC x).symm) h₂.2
+    continuous_invFun := by
+      simpa only [LinearEquiv.complementExchange_apply] using
+        h₂.1.whitneySum_exchange (f := fun x ↦ eC x) (g := fun x ↦ (eA x).symm) h₁.2 }
 
 /-- The stable complement homeomorphism fixes the base point and acts by
 `LinearEquiv.complementExchange` on its fibre. -/
 @[simp]
-theorem _root_.Bundle.TotalSpace.bundleComplementStableIsomorphic_apply
+theorem bundleComplementStableHomeomorph_apply
     (p : TotalSpace (FA × FW) (A ×ᵇ W)) :
-    bundleComplementStableIsomorphic hA hC hA_apply hC_apply p =
-      ⟨p.proj, (eA p.proj).complementExchange (eC p.proj) p.snd⟩ := (rfl)
+    bundleComplementStableHomeomorph hA hC hA_apply hC_apply p =
+      ⟨p.proj, (eA p.proj).complementExchange (eC p.proj) p.snd⟩ := by rfl
 
-/-- The inverse stable complement homeomorphism fixes the base point and applies the inverse
-linear exchange on the fibre. -/
-@[simp]
-theorem _root_.Bundle.TotalSpace.bundleComplementStableIsomorphic_symm_apply
+/-- The inverse stable complement homeomorphism fixes the base point and applies the linear
+exchange with the splittings swapped. -/
+@[simp↓]
+theorem bundleComplementStableHomeomorph_symm_apply
     (p : TotalSpace (FC × FV) (C ×ᵇ V')) :
-    (bundleComplementStableIsomorphic hA hC hA_apply hC_apply).symm p =
-      ⟨p.proj, ((eA p.proj).complementExchange (eC p.proj)).symm p.snd⟩ := (rfl)
+    (bundleComplementStableHomeomorph hA hC hA_apply hC_apply).symm p =
+      ⟨p.proj, (eC p.proj).complementExchange (eA p.proj) p.snd⟩ := by rfl
+
+/-- Reversing the stable complement homeomorphism swaps the two splittings. -/
+@[simp]
+theorem bundleComplementStableHomeomorph_symm :
+    (bundleComplementStableHomeomorph hA hC hA_apply hC_apply).symm =
+      bundleComplementStableHomeomorph hC hA hC_apply hA_apply := by
+  exact Homeomorph.ext fun _ ↦ rfl
 
 end StableComplement
 
