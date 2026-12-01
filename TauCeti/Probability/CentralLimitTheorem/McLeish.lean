@@ -82,6 +82,10 @@ variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : ℕ �
 private noncomputable def rowMax (k : ℕ → ℕ) (X : ℕ → ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
   ((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0)
 
+/-- `rowMax` unfolded, in the form used in the hypotheses of McLeish's theorem. -/
+private lemma rowMax_eq :
+    rowMax k X = fun n ω ↦ (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ) := rfl
+
 private lemma rowMax_nonneg (n : ℕ) (ω : Ω) : 0 ≤ rowMax k X n ω := NNReal.coe_nonneg _
 
 private lemma abs_le_rowMax {n j : ℕ} (hj : j < k n) (ω : Ω) : |X n j ω| ≤ rowMax k X n ω := by
@@ -94,7 +98,7 @@ private lemma measurable_rowMax (hX : IsMartingaleDiffArray μ ℱ k X) (n : ℕ
     Measurable (rowMax k X n) := by
   have h : Measurable ((range (k n)).sup fun j ω ↦ ‖X n j ω‖₊) :=
     Finset.sup_induction measurable_const (fun _ h₁ _ h₂ ↦ h₁.sup h₂) fun j hj ↦
-      ((hX.stronglyMeasurable (mem_range.1 hj)).mono ((ℱ n).le _)).measurable.nnNorm
+      (hX.measurable (mem_range.1 hj)).nnNorm
   have he : rowMax k X n = fun ω ↦ (((range (k n)).sup fun j ω ↦ ‖X n j ω‖₊) ω : ℝ) := by
     ext ω
     simp [rowMax, Finset.sup_apply]
@@ -124,9 +128,9 @@ private noncomputable def stopSq (X : ℕ → ℕ → Ω → ℝ) (c : ℝ) (n j
 
 private lemma stopSq_isMartingaleDiffArray (hX : IsMartingaleDiffArray μ ℱ k X) (c : ℝ) :
     IsMartingaleDiffArray μ ℱ k (stopSq X c) :=
-  hX.indicator fun n _ hj ↦ measurableSet_le (Finset.measurable_sum _ fun _ hi ↦
-    (((hX.stronglyMeasurable ((mem_range.1 hi).trans hj)).mono
-      ((ℱ n).mono (mem_range.1 hi))).measurable.pow_const 2)) measurable_const
+  hX.indicator fun _ _ hj ↦ measurableSet_le (Finset.measurable_sum _ fun _ hi ↦
+    (hX.measurable_of_lt ((mem_range.1 hi).trans hj) (mem_range.1 hi)).pow_const 2)
+    measurable_const
 
 private lemma abs_stopSq_le (c : ℝ) (n j : ℕ) (ω : Ω) : |stopSq X c n j ω| ≤ |X n j ω| := by
   unfold stopSq Set.indicator
@@ -152,8 +156,7 @@ private noncomputable def charProd (X : ℕ → ℕ → Ω → ℝ) (t : ℝ) (n
 private lemma measurable_charProd (hX : IsMartingaleDiffArray μ ℱ k X) (t : ℝ) {n i : ℕ}
     (hi : i ≤ k n) : StronglyMeasurable[ℱ n i] (charProd X t n i) := by
   refine Measurable.stronglyMeasurable (Finset.measurable_prod _ fun j hj ↦ ?_)
-  have h := ((hX.stronglyMeasurable ((mem_range.1 hj).trans_le hi)).mono
-    ((ℱ n).mono (mem_range.1 hj))).measurable
+  have h := hX.measurable_of_lt ((mem_range.1 hj).trans_le hi) (mem_range.1 hj)
   fun_prop
 
 /-- **The product martingale has mean one.** If the partial products `∏_{j < i} (1 + i t X n j)`
@@ -213,31 +216,32 @@ private lemma sq_norm_charProd_stopSq_le {c : ℝ} (hc : 0 ≤ c) (t : ℝ) {n i
     simp_rw [mul_pow, ← mul_sum]
     exact mul_le_mul_of_nonneg_left (sum_range_stopSq_sq_le h') (sq_nonneg t)
 
-private lemma le_one_add_sq (x : ℝ) : x ≤ 1 + x ^ 2 := by nlinarith [sq_nonneg (x - 1)]
-
 private lemma integrable_charProd_stopSq [IsFiniteMeasure μ] (hX : IsMartingaleDiffArray μ ℱ k X)
     {c : ℝ} (hc : 0 ≤ c) (t : ℝ) {n i : ℕ} (hi : i ≤ k n)
     (hM : Integrable (fun ω ↦ rowMax k X n ω ^ 2) μ) :
     Integrable (charProd (stopSq X c) t n i) μ := by
-  refine Integrable.mono' ((integrable_const 1).add
-    (((integrable_const 1).add (hM.const_mul (t ^ 2))).const_mul (Real.exp (t ^ 2 * c))))
+  have hm : AEStronglyMeasurable (charProd (stopSq X c) t n i) μ :=
     ((measurable_charProd (stopSq_isMartingaleDiffArray hX c) t hi).mono
-      ((ℱ n).le i)).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
-  exact (le_one_add_sq _).trans (add_le_add_right (sq_norm_charProd_stopSq_le hc t hi ω) 1)
+      ((ℱ n).le i)).aestronglyMeasurable
+  refine ((memLp_two_iff_integrable_sq_norm hm).2 ?_).integrable one_le_two
+  refine Integrable.mono' (((integrable_const 1).add (hM.const_mul (t ^ 2))).const_mul
+    (Real.exp (t ^ 2 * c))) (hm.norm.pow 2) (ae_of_all _ fun ω ↦ ?_)
+  rw [Real.norm_of_nonneg (sq_nonneg _)]
+  exact sq_norm_charProd_stopSq_le hc t hi ω
 
 private lemma integrable_smul_charProd_stopSq
     (hX : IsMartingaleDiffArray μ ℱ k X) (c t : ℝ) {n i : ℕ} (hi : i < k n) :
     Integrable (fun ω ↦ stopSq X c n i ω • charProd (stopSq X c) t n i ω) μ := by
   have hY := stopSq_isMartingaleDiffArray hX c
-  refine Integrable.mono' ((hY.integrable hi).norm.mul_const (1 + Real.exp (t ^ 2 * c)))
+  refine Integrable.mono' ((hY.integrable hi).norm.mul_const √(Real.exp (t ^ 2 * c)))
     ((hY.integrable hi).aestronglyMeasurable.smul
       ((measurable_charProd hY t hi.le).mono ((ℱ n).le i)).aestronglyMeasurable)
     (ae_of_all _ fun ω ↦ ?_)
   rw [norm_smul]
   by_cases h : stopSq X c n i ω = 0
   · simp [h]
-  · exact mul_le_mul_of_nonneg_left ((le_one_add_sq _).trans
-      (add_le_add_right (sq_norm_charProd_stopSq_le_exp h) 1)) (norm_nonneg _)
+  · exact mul_le_mul_of_nonneg_left (Real.le_sqrt_of_sq_le (sq_norm_charProd_stopSq_le_exp h))
+      (norm_nonneg _)
 
 /-! ### The pointwise estimate -/
 
@@ -254,7 +258,7 @@ private lemma norm_exp_sub_charProd_mul_le (c : ℝ) {t σ2 : ℝ} (hσ : 0 ≤ 
   set V := ∑ j ∈ range (k n), stopSq X c n j ω ^ 2
   have hsq : ∑ j ∈ range (k n), (t * stopSq X c n j ω) ^ 2 = t ^ 2 * V := by
     simp_rw [V, mul_pow, ← mul_sum]
-  have h1 := norm_exp_sum_mul_I_sub_prod_mul_exp_le (range (k n))
+  have h1 := norm_exp_ofReal_sum_mul_I_sub_prod_mul_exp_le (range (k n))
     (x := fun j ↦ t * stopSq X c n j ω) (B := |t| * rowMax k X n ω) (fun j hj ↦ by
       rw [abs_mul]
       exact mul_le_mul_of_nonneg_left ((abs_stopSq_le c n j ω).trans
@@ -313,17 +317,9 @@ private lemma norm_exp_sub_charProd_mul_le_of_good {σ2 : ℝ≥0} {t η δ L : 
 
 private lemma aestronglyMeasurable_exp_sum_mul_I (hX : IsMartingaleDiffArray μ ℱ k X) (t : ℝ)
     (n : ℕ) : AEStronglyMeasurable (fun ω ↦ exp ((∑ j ∈ range (k n), t * X n j ω : ℝ) * I)) μ := by
-  have h : Measurable fun ω ↦ ∑ j ∈ range (k n), t * X n j ω :=
-    Finset.measurable_sum _ fun j hj ↦ (((hX.stronglyMeasurable (mem_range.1 hj)).mono
-      ((ℱ n).le _)).measurable.const_mul t)
+  have h : Measurable fun ω ↦ ∑ j ∈ range (k n), t * X n j ω := by
+    simpa only [← mul_sum] using (hX.measurable_sum_range n).const_mul t
   exact (by fun_prop : Measurable _).aestronglyMeasurable
-
-/-- The integrand `exp (i x) - z c₀`, for `‖c₀‖ ≤ 1`, is bounded in `L²` by `2 + 2 ‖z‖²`. -/
-private lemma sq_norm_exp_ofReal_mul_I_sub_mul_le (x : ℝ) (z : ℂ) {c₀ : ℂ} (hc₀ : ‖c₀‖ ≤ 1) :
-    ‖exp (x * I) - z * c₀‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2 := by
-  have h := (norm_sub_le (exp (x * I)) (z * c₀)).trans (add_le_add (norm_exp_ofReal_mul_I _).le
-    ((norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hc₀)))
-  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h 2, sq_nonneg (‖z‖ - 1)]
 
 /-! ### Convergence of the characteristic functions -/
 
@@ -506,27 +502,23 @@ theorem tendstoInDistribution_sum_of_sum_sq [IsProbabilityMeasure μ]
   obtain ⟨C₀, hC₀⟩ := hmax
   have hM (n : ℕ) := integrable_rowMax_sq hX (hC₀ n)
   have hY := stopSq_isMartingaleDiffArray hX ((σ2 : ℝ) + 1)
-  have hsum {Y : ℕ → ℕ → Ω → ℝ} (hY : IsMartingaleDiffArray μ ℱ k Y) (n : ℕ) :
-      Measurable fun ω ↦ ∑ j ∈ range (k n), Y n j ω :=
-    Finset.measurable_sum _ fun j hj ↦
-      ((hY.stronglyMeasurable (mem_range.1 hj)).mono ((ℱ n).le _)).measurable
+  rw [← rowMax_eq] at hmax0
   -- The row sums of the array stopped at level `σ² + 1` converge in law.
   have hYZ : TendstoInDistribution (fun n ω ↦ ∑ j ∈ range (k n), stopSq X (σ2 + 1) n j ω)
       atTop Z (fun _ ↦ μ) μ' := by
-    refine TendstoInDistribution.of_tendsto_charFun (fun n ↦ (hsum hY n).aemeasurable)
-      hZ.aemeasurable fun t ↦ ?_
+    refine TendstoInDistribution.of_tendsto_charFun
+      (fun n ↦ (hY.measurable_sum_range n).aemeasurable) hZ.aemeasurable fun t ↦ ?_
     rw [hZ.map_eq, charFun_gaussianReal]
     convert tendsto_integral_exp_stopSq hX (fun n ↦ (hM n).1) (fun n ↦ (hM n).2) hmax0 σ2 hsq t
       using 1
     · ext n
-      rw [charFun_apply_real, integral_map (hsum hY n).aemeasurable (by fun_prop)]
-      simp_rw [← mul_sum]
-      push_cast
-      rfl
+      rw [charFun_apply_real, integral_map (hY.measurable_sum_range n).aemeasurable (by fun_prop)]
+      simp_rw [← mul_sum, ofReal_mul]
     · push_cast
       ring_nf
   -- The stopped and the original row sums differ only where the sum of squares exceeds `σ² + 1`.
-  refine tendstoInDistribution_of_tendstoInMeasure_sub _ Z hYZ ?_ fun n ↦ (hsum hX n).aemeasurable
+  refine tendstoInDistribution_of_tendstoInMeasure_sub _ Z hYZ ?_ fun n ↦
+    (hX.measurable_sum_range n).aemeasurable
   rw [tendstoInMeasure_iff_dist] at hsq ⊢
   intro ε hε
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hsq 1 one_pos)

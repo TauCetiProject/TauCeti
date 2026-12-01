@@ -28,10 +28,12 @@ For `|x| ≤ 1`, `exp (x * I)` also factors as `(1 + x * I) * exp (-x ^ 2 / 2)` 
 (`TauCeti.norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le`), and that product has norm at most `1`
 (`TauCeti.norm_one_add_ofReal_mul_I_mul_exp_le_one`). Multiplying over the terms of a finite sum
 with `|xⱼ| ≤ B ≤ 1` gives `exp (I * ∑ⱼ xⱼ) ≈ ∏ⱼ (1 + xⱼ * I) * exp (-∑ⱼ xⱼ ^ 2 / 2)` with error at
-most `B * ∑ⱼ xⱼ ^ 2` (`TauCeti.norm_exp_sum_mul_I_sub_prod_mul_exp_le`), and
-`‖∏ⱼ (1 + xⱼ * I)‖ ^ 2 = ∏ⱼ (1 + xⱼ ^ 2)` (`TauCeti.sq_norm_prod_one_add_ofReal_mul_I`). This is
-McLeish's product expansion of a characteristic function, in which `∏ⱼ (1 + xⱼ * I)` is a
-martingale when the `xⱼ` are martingale differences.
+most `B * ∑ⱼ xⱼ ^ 2` (`TauCeti.norm_exp_ofReal_sum_mul_I_sub_prod_mul_exp_le`), and
+`‖∏ⱼ (1 + xⱼ * I)‖ ^ 2 = ∏ⱼ (1 + xⱼ ^ 2)` (`TauCeti.sq_norm_prod_one_add_ofReal_mul_I`, from
+`‖1 + x * I‖ ^ 2 = 1 + x ^ 2`, `TauCeti.sq_norm_one_add_ofReal_mul_I`). This is McLeish's product
+expansion of a characteristic function, in which `∏ⱼ (1 + xⱼ * I)` is a martingale when the `xⱼ`
+are martingale differences. The `L²` bound `‖exp (x * I) - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2` for
+`‖c‖ ≤ 1` (`TauCeti.sq_norm_exp_ofReal_mul_I_sub_mul_le`) controls the error of the expansion.
 
 ## References
 
@@ -143,19 +145,22 @@ theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :
   have : |x| ^ 2 / (2 ! : ℝ) = x ^ 2 / 2 := by simp [sq_abs, Nat.factorial]
   linarith
 
+/-- The squared norm of `1 + x * I`, for real `x`, is `1 + x ^ 2`. -/
+theorem sq_norm_one_add_ofReal_mul_I (x : ℝ) : ‖1 + x * I‖ ^ 2 = 1 + x ^ 2 := by
+  rw [← ofReal_one, norm_add_mul_I, Real.sq_sqrt (by positivity), one_pow]
+
 /-- The factor `(1 + x * I) * exp (-x ^ 2 / 2)` has norm at most `1`, since
 `(1 + x ^ 2) * exp (-x ^ 2) ≤ 1`. -/
 theorem norm_one_add_ofReal_mul_I_mul_exp_le_one (x : ℝ) :
     ‖(1 + x * I) * Real.exp (-(x ^ 2 / 2))‖ ≤ 1 := by
-  have h1 : ‖(1 : ℂ) + x * I‖ ^ 2 = 1 + x ^ 2 := by
-    rw [← ofReal_one, norm_add_mul_I, Real.sq_sqrt (by positivity), one_pow]
   have h2 : Real.exp (-(x ^ 2 / 2)) ^ 2 * Real.exp (x ^ 2) = 1 := by
     rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_zero]
     congr 1
     push_cast
     ring
   refine (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
-  rw [norm_mul, mul_pow, h1, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+  rw [norm_mul, mul_pow, sq_norm_one_add_ofReal_mul_I, norm_real,
+    Real.norm_of_nonneg (Real.exp_pos _).le]
   have h3 := Real.add_one_le_exp (x ^ 2)
   nlinarith [Real.exp_pos (-(x ^ 2 / 2)), sq_nonneg (Real.exp (-(x ^ 2 / 2)))]
 
@@ -185,8 +190,7 @@ theorem norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le {x : ℝ} (hx : |x| ≤ 1) 
         (‖((e - 1 + x ^ 2 / 2 : ℝ) : ℂ)‖ + ‖(x : ℂ) * I * ((e - 1 : ℝ) : ℂ)‖) :=
         (norm_sub_le _ _).trans (add_le_add_right (norm_add_le _ _) _)
     _ ≤ |x| ^ 3 / 6 + ((x ^ 2 / 2) ^ 2 + |x| * (x ^ 2 / 2)) := by
-        rw [norm_real, norm_mul, norm_mul, norm_I, mul_one, norm_real, norm_real,
-          Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs]
+        simp only [norm_real, norm_mul, norm_I, mul_one, Real.norm_eq_abs]
         gcongr
         exact norm_exp_ofReal_mul_I_sub_le_cube x
     _ ≤ |x| ^ 3 := by
@@ -200,13 +204,12 @@ theorem norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le {x : ℝ} (hx : |x| ≤ 1) 
 theorem sq_norm_prod_one_add_ofReal_mul_I {ι : Type*} (s : Finset ι) (x : ι → ℝ) :
     ‖∏ j ∈ s, (1 + (x j : ℂ) * I)‖ ^ 2 = ∏ j ∈ s, (1 + x j ^ 2) := by
   rw [norm_prod, ← prod_pow]
-  refine prod_congr rfl fun j _ ↦ ?_
-  rw [← ofReal_one, norm_add_mul_I, Real.sq_sqrt (by positivity), one_pow]
+  exact prod_congr rfl fun j _ ↦ sq_norm_one_add_ofReal_mul_I (x j)
 
 /-- **The product factorization of `exp (I * ∑ⱼ xⱼ)`.** If the real numbers `x j`, `j ∈ s`, satisfy
 `|x j| ≤ B ≤ 1`, then `exp (I * ∑ⱼ xⱼ)` agrees with `∏ⱼ (1 + xⱼ * I) * exp (-∑ⱼ xⱼ ^ 2 / 2)` up to
 `B * ∑ⱼ xⱼ ^ 2`. -/
-theorem norm_exp_sum_mul_I_sub_prod_mul_exp_le {ι : Type*} (s : Finset ι) {x : ι → ℝ} {B : ℝ}
+theorem norm_exp_ofReal_sum_mul_I_sub_prod_mul_exp_le {ι : Type*} (s : Finset ι) {x : ι → ℝ} {B : ℝ}
     (hB : ∀ j ∈ s, |x j| ≤ B) (hB1 : B ≤ 1) :
     ‖exp ((∑ j ∈ s, x j : ℝ) * I) -
         (∏ j ∈ s, (1 + (x j : ℂ) * I)) * Real.exp (-((∑ j ∈ s, x j ^ 2) / 2))‖ ≤
@@ -215,9 +218,8 @@ theorem norm_exp_sum_mul_I_sub_prod_mul_exp_le {ι : Type*} (s : Finset ι) {x :
     rw [ofReal_sum, sum_mul, exp_sum]
   have h2 : (∏ j ∈ s, (1 + (x j : ℂ) * I)) * Real.exp (-((∑ j ∈ s, x j ^ 2) / 2)) =
       ∏ j ∈ s, (1 + (x j : ℂ) * I) * Real.exp (-(x j ^ 2 / 2)) := by
-    rw [prod_mul_distrib, ← ofReal_prod, ← Real.exp_sum, div_eq_mul_inv, sum_mul,
-      ← sum_neg_distrib]
-    simp only [div_eq_mul_inv]
+    simp only [prod_mul_distrib, ← ofReal_prod, ← Real.exp_sum, div_eq_mul_inv, sum_mul,
+      sum_neg_distrib]
   rw [h1, h2]
   refine (norm_prod_sub_prod_le_sum_norm_sub s (fun j _ ↦ (norm_exp_ofReal_mul_I _).le)
     fun j _ ↦ norm_one_add_ofReal_mul_I_mul_exp_le_one _).trans ?_
@@ -226,5 +228,13 @@ theorem norm_exp_sum_mul_I_sub_prod_mul_exp_le {ι : Type*} (s : Finset ι) {x :
     (norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le ((hB j hj).trans hB1)).trans ?_
   rw [_root_.pow_succ, sq_abs, mul_comm]
   exact mul_le_mul_of_nonneg_right (hB j hj) (sq_nonneg _)
+
+/-- For `‖c‖ ≤ 1`, the squared distance from `exp (x * I)` to `z * c` is at most
+`2 + 2 * ‖z‖ ^ 2`. -/
+theorem sq_norm_exp_ofReal_mul_I_sub_mul_le (x : ℝ) (z : ℂ) {c : ℂ} (hc : ‖c‖ ≤ 1) :
+    ‖exp (x * I) - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2 := by
+  have h := (norm_sub_le (exp (x * I)) (z * c)).trans (add_le_add (norm_exp_ofReal_mul_I _).le
+    ((norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hc)))
+  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h 2, sq_nonneg (‖z‖ - 1)]
 
 end TauCeti

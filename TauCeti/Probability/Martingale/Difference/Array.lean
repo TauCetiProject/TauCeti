@@ -77,6 +77,23 @@ structure IsMartingaleDiffArray (μ : Measure Ω) (ℱ : ℕ → Filtration ℕ 
 
 namespace IsMartingaleDiffArray
 
+/-! ### Measurability -/
+
+/-- Entry `j` of row `n` is measurable for every later σ-algebra `ℱ n i`, `j < i`. -/
+theorem measurable_of_lt (hX : IsMartingaleDiffArray μ ℱ k X) {n i j : ℕ} (hj : j < k n)
+    (hji : j < i) : Measurable[ℱ n i] (X n j) :=
+  ((hX.stronglyMeasurable hj).mono ((ℱ n).mono hji)).measurable
+
+/-- Every entry of a martingale difference array is measurable. -/
+theorem measurable (hX : IsMartingaleDiffArray μ ℱ k X) {n j : ℕ} (hj : j < k n) :
+    Measurable (X n j) :=
+  ((hX.stronglyMeasurable hj).mono ((ℱ n).le _)).measurable
+
+/-- The row sums `∑_{j < k n} X n j` of a martingale difference array are measurable. -/
+theorem measurable_sum_range (hX : IsMartingaleDiffArray μ ℱ k X) (n : ℕ) :
+    Measurable fun ω ↦ ∑ j ∈ range (k n), X n j ω :=
+  Finset.measurable_sum _ fun _ hj ↦ hX.measurable (mem_range.1 hj)
+
 /-! ### Truncated rows
 
 Replacing the entries of row `n` with index at least `c ≤ k n` by `0` gives a martingale difference
