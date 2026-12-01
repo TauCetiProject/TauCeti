@@ -105,11 +105,12 @@ end MonoidHom
 
 namespace MonoidHom
 
-variable {G A : Type*} [CommGroup G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-  [CommGroup A] [TopologicalSpace A] [SeparatelyContinuousMul A] {H N : Subgroup G}
+variable {G A : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousConstSMul G G]
+  [CommGroup A] [TopologicalSpace A] [ContinuousConstSMul A A] {H N : Subgroup G}
 
-/-- A character on an open subgroup extends continuously and trivially on `N` exactly when it
-is continuous and kills `H ∩ N`, provided the target group is divisible. -/
+/-- When left translations are continuous and the target group is divisible, a character on an
+open subgroup extends continuously and trivially on `N` exactly when it is continuous and kills
+`H ∩ N`. -/
 theorem exists_continuous_domRestrict_eq_iff_of_isOpen [RootableBy A ℕ] (χ : H →* A)
     (hH : IsOpen (H : Set G)) :
     (∃ ψ : G →* A, Continuous ψ ∧ ψ.domRestrict H = χ ∧ N ≤ ψ.ker) ↔

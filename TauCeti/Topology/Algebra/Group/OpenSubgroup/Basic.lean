@@ -191,11 +191,11 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
 
 end OpenSubgroup
 
-/-- A group homomorphism is continuous if and only if its restriction to an open subgroup is
-continuous. -/
+/-- When left translations on the source and target are continuous, a group homomorphism is
+continuous if and only if its restriction to an open subgroup is continuous. -/
 theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
-    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-    [MulOneClass A] [TopologicalSpace A] [SeparatelyContinuousMul A]
+    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+    [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
     (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
     Continuous ψ ↔ Continuous (ψ.domRestrict H) := by
   refine ⟨fun h ↦ h.comp continuous_subtypeVal, fun h ↦ ?_⟩
@@ -204,11 +204,11 @@ theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
       (h.continuousAt (x := 1))).continuousAt (hH.mem_nhds H.one_mem)
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
   have htranslate : ContinuousAt (fun y ↦ x⁻¹ * y) x :=
-    (continuous_const_mul _).continuousAt
+    (continuous_const_smul x⁻¹).continuousAt
   have h₁' : ContinuousAt ψ (x⁻¹ * x) := by simpa using h₁
   have hpull := h₁'.comp htranslate
-  simpa [Function.comp_def, ← map_mul, mul_assoc] using
-    (continuous_const_mul (ψ x)).continuousAt.comp hpull
+  simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
+    (continuous_const_smul (ψ x)).continuousAt.comp hpull
 
 /-- A compact set meets only finitely many left cosets of an open subgroup. -/
 theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
