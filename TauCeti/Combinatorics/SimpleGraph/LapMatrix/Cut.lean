@@ -30,8 +30,8 @@ algebraic connectivity `ν_{n-1}` and the largest Laplacian eigenvalue `ν₁` g
 
 * D. Cvetkovic, P. Rowlinson, S. Simic, *An Introduction to the Theory of Graph Spectra*,
   Cambridge University Press (2010), Theorem 7.5.1, p. 200.
-* B. Mohar, *Some applications of Laplace eigenvalues of graphs*, in *Graph Symmetry*, Kluwer
-  (1997), Lemma 4.1, p. 123.
+* B. Mohar, *Graph Laplacians*, Chapter 4 of L. W. Beineke, R. J. Wilson (eds.), *Topics in
+  Algebraic Graph Theory*, Cambridge University Press (2005), Lemma 4.1, p. 123.
 
 The cut bounds and their proof are adapted from lean-ASGT, `ASGT/LaplacianSpectra/Bounds.lean`
 (`cut_bounds`, stated there with the row sums `∑ x ∈ S, #{y ∈ Sᶜ | G.Adj x y}`).
