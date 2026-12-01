@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.Holder
+public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -20,7 +20,7 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
 
 Let `1 ≤ p < ∞` and let `q` be the Hölder conjugate exponent. For a normed space `X` over `ℝ` or
 `ℂ`, integration `g ↦ (f ↦ ∫ g(s) (f(s)) dμ(s))` maps `L^q(μ; X⋆)` into the dual of `Lᵖ(μ; X)`;
-this is Mathlib's `ContinuousLinearMap.lpPairing` for the evaluation pairing. This file proves that
+this is `TauCeti.bochnerDualMap 𝕜 X μ p q`. This file proves that
 on a σ-finite measure space every functional on `Lᵖ(μ; X)` arises in this way, with a density of
 `L^q` norm at most the norm of the functional, as soon as the dual `X⋆` has the Radon–Nikodým
 property with respect to `μ`.
@@ -45,11 +45,12 @@ whose span is dense.
 
 ## Main results
 
-* `TauCeti.HasRNPWith.exists_lpPairing_eq`: on a σ-finite measure space, if `X⋆` has the
+* `TauCeti.HasRNPWith.exists_bochnerDualMap_eq`: on a σ-finite measure space, if `X⋆` has the
   Radon–Nikodým property with respect to `μ`, every functional `Φ` on `Lᵖ(μ; X)` is the pairing
   with some `g ∈ L^q(μ; X⋆)` with `‖g‖ ≤ ‖Φ‖`.
-* `TauCeti.HasRNPWith.lpPairing_surjective`: the integral pairing
-  `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto under the same hypotheses.
+* `TauCeti.HasRNPWith.bochnerDualMap_surjective`: the integral pairing
+  `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto under the same hypotheses. This is the converse of
+  `TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`.
 
 ## References
 
@@ -420,10 +421,10 @@ private theorem eLpNorm_le_of_forall_ae_eq [SigmaFinite μ] [p.HolderConjugate q
 measure, `1 ≤ p < ∞` and `q` the Hölder conjugate exponent. If the dual `X⋆` has the
 Radon–Nikodým property with respect to `μ`, then every functional `Φ` on `Lᵖ(μ; X)` is given by
 integration against some `g ∈ L^q(μ; X⋆)`, `Φ f = ∫ g(s) (f(s)) dμ(s)`, with `‖g‖ ≤ ‖Φ‖`. -/
-theorem HasRNPWith.exists_lpPairing_eq [SigmaFinite μ] (h : HasRNPWith (StrongDual 𝕜 X) μ)
+theorem HasRNPWith.exists_bochnerDualMap_eq [SigmaFinite μ] (h : HasRNPWith (StrongDual 𝕜 X) μ)
     (hp : p ≠ ∞) [p.HolderConjugate q] (Φ : StrongDual 𝕜 (Lp X p μ)) :
     ∃ g : Lp (StrongDual 𝕜 X) q μ,
-      (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).lpPairing μ q p g = Φ ∧ ‖g‖ ≤ ‖Φ‖ := by
+      bochnerDualMap 𝕜 X μ p q g = Φ ∧ ‖g‖ ≤ ‖Φ‖ := by
   obtain ⟨G, hGm, hG⟩ := h.exists_aestronglyMeasurable_density hp Φ
   have hle := eLpNorm_le_of_forall_ae_eq (q := q) hGm hG
   have hGq : MemLp G q μ := hle.trans_lt eNorm_lt_top
@@ -438,10 +439,11 @@ theorem HasRNPWith.exists_lpPairing_eq [SigmaFinite μ] (h : HasRNPWith (StrongD
   exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg _) (hle.trans_eq (ofReal_norm _).symm)
 
 /-- On a σ-finite measure space, if the dual `X⋆` has the Radon–Nikodým property with respect to
-`μ`, then for `1 ≤ p < ∞` the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto. -/
-theorem HasRNPWith.lpPairing_surjective [SigmaFinite μ] (h : HasRNPWith (StrongDual 𝕜 X) μ)
+`μ`, then for `1 ≤ p < ∞` the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto. This is the
+converse of `TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`. -/
+theorem HasRNPWith.bochnerDualMap_surjective [SigmaFinite μ] (h : HasRNPWith (StrongDual 𝕜 X) μ)
     (hp : p ≠ ∞) [p.HolderConjugate q] :
-    Function.Surjective ((ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).lpPairing μ q p) :=
-  fun Φ ↦ (h.exists_lpPairing_eq hp Φ).imp fun _ hg ↦ hg.1
+    Function.Surjective (bochnerDualMap 𝕜 X μ p q) :=
+  fun Φ ↦ (h.exists_bochnerDualMap_eq hp Φ).imp fun _ hg ↦ hg.1
 
 end TauCeti
