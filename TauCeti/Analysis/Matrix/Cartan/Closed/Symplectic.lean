@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Reindex
 public import TauCeti.Topology.Algebra.Matrix.Realify
 public import TauCeti.Topology.Algebra.SymplecticGroup
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The real symplectic group and the realified `GL(n, ℂ)` as global matrix-cover models
@@ -31,8 +32,8 @@ Their maximal compact subgroup `K_H = H ∩ O(2n)` is the standard realification
 applications of the Cartan decomposition of a global model.
 
 On the way, reindexing an invertible matrix along an equivalence of index types is a
-homeomorphism (`Equiv.reindexGLHomeomorph`), so it carries closed and path connected subgroups to
-closed and path connected subgroups.
+homeomorphism (`Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`), so it carries closed and path
+connected subgroups to closed and path connected subgroups.
 
 ## References
 
@@ -49,38 +50,18 @@ open Matrix Matrix.GeneralLinearGroup
 namespace Equiv
 
 variable {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
-  (e : n ≃ p) (R : Type*) [Semiring R] [TopologicalSpace R]
+  {e : n ≃ p} {R : Type*} [CommRing R] [TopologicalSpace R]
 
-/-- Reindexing invertible matrices is continuous. -/
-theorem continuous_reindexGL : Continuous (e.reindexGL R) := by
-  refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  · simp only [Function.comp_def, coe_reindexGL]
-    exact Units.continuous_val.matrix_submatrix _ _
-  · simp only [← map_inv, coe_reindexGL]
-    exact Units.continuous_coe_inv.matrix_submatrix _ _
-
-/-- Reindexing invertible matrices along an equivalence of index types, as a homeomorphism. -/
-@[expose]
-def reindexGLHomeomorph : GL n R ≃ₜ GL p R where
-  toFun := e.reindexGL R
-  invFun := e.symm.reindexGL R
-  left_inv := e.reindexGL_symm_apply_reindexGL R
-  right_inv := e.reindexGL_apply_symm_reindexGL R
-  continuous_toFun := e.continuous_reindexGL R
-  continuous_invFun := e.symm.continuous_reindexGL R
-
-/-- The homeomorphism is reindexing. -/
-@[simp]
-theorem coe_reindexGLHomeomorph : ⇑(e.reindexGLHomeomorph R) = e.reindexGL R :=
-  rfl
-
-variable {e R}
+/-- The topological reindexing isomorphism is `Equiv.reindexGL` as a map. -/
+private theorem coe_reindexContinuousMulEquiv :
+    ⇑(reindexContinuousMulEquiv R e) = e.reindexGL R :=
+  funext fun g ↦ Units.ext <| by simp
 
 /-- The reindexed image of a closed subgroup is closed. -/
 theorem isClosed_map_reindexGL {H : Subgroup (GL n R)} (hH : IsClosed (H : Set (GL n R))) :
     IsClosed ((H.map (e.reindexGL R : GL n R →* GL p R) : Subgroup (GL p R)) : Set (GL p R)) := by
-  rw [Subgroup.coe_map]
-  exact (e.reindexGLHomeomorph R).isClosedMap _ hH
+  rw [Subgroup.coe_map, MonoidHom.coe_ofClass, ← coe_reindexContinuousMulEquiv]
+  exact (reindexContinuousMulEquiv R e).toHomeomorph.isClosedMap _ hH
 
 /-- The reindexed image of a path connected subgroup is path connected. -/
 theorem pathConnectedSpace_map_reindexGL {H : Subgroup (GL n R)} [PathConnectedSpace H] :
@@ -88,7 +69,8 @@ theorem pathConnectedSpace_map_reindexGL {H : Subgroup (GL n R)} [PathConnectedS
   refine Function.Surjective.pathConnectedSpace
     (f := fun h : H ↦ (⟨e.reindexGL R h, h, h.property, rfl⟩ :
       H.map (e.reindexGL R : GL n R →* GL p R)))
-    ?_ (((e.continuous_reindexGL R).comp continuous_subtypeVal).subtype_mk _)
+    ?_ (((coe_reindexContinuousMulEquiv (e := e) (R := R) ▸
+      (reindexContinuousMulEquiv R e).continuous).comp continuous_subtypeVal).subtype_mk _)
   rintro ⟨_, h, hh, rfl⟩
   exact ⟨⟨h, hh⟩, rfl⟩
 
