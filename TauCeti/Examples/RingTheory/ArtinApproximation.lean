@@ -16,8 +16,10 @@ import Mathlib.RingTheory.Localization.Submodule
 /-!
 # Examples: the Artin approximation property
 
-* Every field has the Artin approximation property (`TauCeti.hasArtinApproximation_of_field`):
-  its maximal ideal is zero, so a formal solution is already a solution, at every order.
+* Every field has the Artin approximation property: its maximal ideal is zero, so a formal
+  solution is already a solution, at every order. This is proved in
+  `TauCeti.RingTheory.ArtinApproximation.Basic` as `TauCeti.hasArtinApproximation_of_field`; this
+  file supplies the counterexample below.
 * The local ring `K[t]_(t)` of a field `K` of characteristic different from `2` does not have
   it (`TauCeti.ArtinApproximationExample.not_hasArtinApproximation`). In its completion the
   equation `z² = 1 + t` has a solution `z ≡ 1` modulo `t`, by Hensel's lemma, since the

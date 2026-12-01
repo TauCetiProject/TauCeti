@@ -119,7 +119,7 @@ theorem eval_sub_eval_mem {R : Type*} [CommRing R] (p : MvPolynomial σ R) {I : 
 
 /-- The values of a polynomial over `R` at points of an `R`-algebra `S` that agree modulo an
 ideal `I` of `S` agree modulo `I`. -/
-theorem aeval_sub_aeval_mem {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+theorem aeval_sub_aeval_mem {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
     (p : MvPolynomial σ R) {I : Ideal S} {x t : σ → S} (h : ∀ i, x i - t i ∈ I) :
     aeval x p - aeval t p ∈ I := by
   simpa only [aeval_def, eval₂_eq_eval_map] using eval_sub_eval_mem (map (algebraMap R S) p) h

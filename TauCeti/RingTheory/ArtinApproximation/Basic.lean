@@ -31,8 +31,7 @@ theorem gives the property for henselian Noetherian local rings whose completion
 * `TauCeti.HasArtinApproximation`: the approximation property of a local ring.
 * `TauCeti.hasArtinApproximation_iff_aeval`: the approximation property in coordinates. A formal
   solution `x : Fin k → Â` of finitely many polynomial equations `f : Fin m → A[X₀, …, Xₖ₋₁]` can
-  be approximated modulo `(𝔪Â)ⁿ` by a solution `y : Fin k → A`. In particular the property does
-  not depend on the universe in which the algebras `B` are taken. Congruence of the solutions on
+  be approximated modulo `(𝔪Â)ⁿ` by a solution `y : Fin k → A`. Congruence of the solutions on
   the chosen generators gives congruence on all of `B` by `MvPolynomial.aeval_sub_aeval_mem`.
 * `TauCeti.HasArtinApproximation.of_ringEquiv`: the property is invariant under ring isomorphism.
 * `TauCeti.HasArtinApproximation.of_isAdicComplete`: an `𝔪`-adically complete local ring has the
@@ -156,19 +155,16 @@ theorem of_ringEquiv {A' : Type*} [CommRing A'] [IsLocalRing A'] (e : A ≃+* A'
     ê.symm_apply_eq.mpr (by rw [hê, RingEquiv.apply_symm_apply])
   -- Transport the system along `e.symm`, and its formal solution along `ê.symm`.
   have hval : ∀ p : MvPolynomial (Fin k) A',
-      aeval (fun j ↦ ê.symm (x' j)) (map (e.symm : A' →+* A) p) = ê.symm (aeval x' p) := by
-    intro p
-    induction p using MvPolynomial.induction_on with
-    | C a => simp [hêsymm]
-    | add p q hp hq => simp only [map_add, hp, hq]
-    | mul_X p i hp => simp only [map_mul, map_X, aeval_X, hp]
-  have hval' : ∀ p : MvPolynomial (Fin k) A' , ∀ y : Fin k → A,
+      aeval (fun j ↦ ê.symm (x' j)) (map (e.symm : A' →+* A) p) = ê.symm (aeval x' p) := fun p ↦
+    (map_aeval_eq_aeval_map (e.symm : A' →+* A)
+      (ê.symm : AdicCompletion (maximalIdeal A') A' →+* AdicCompletion (maximalIdeal A) A)
+      (RingHom.ext fun a' ↦ (hêsymm a').symm) p x').symm
+  have hval' : ∀ p : MvPolynomial (Fin k) A', ∀ y : Fin k → A,
       e (aeval y (map (e.symm : A' →+* A) p)) = aeval (fun j ↦ e (y j)) p := by
     intro p y
-    induction p using MvPolynomial.induction_on with
-    | C a => simp
-    | add p q hp hq => simp only [map_add, hp, hq]
-    | mul_X p i hp => simp only [map_mul, map_X, aeval_X, hp]
+    have := map_aeval_eq_aeval_map (e : A →+* A') (e : A →+* A') rfl (map (e.symm : A' →+* A) p) y
+    rw [map_map, RingEquiv.comp_symm, map_id] at this
+    exact this
   obtain ⟨y, hy, hxy⟩ := h k m (fun i ↦ map (e.symm : A' →+* A) (f' i)) (fun j ↦ ê.symm (x' j))
     (fun i ↦ by rw [hval, hx', map_zero]) n
   refine ⟨fun j ↦ e (y j), fun i ↦ by rw [← hval', hy, map_zero], fun j ↦ ?_⟩
