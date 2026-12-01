@@ -399,18 +399,6 @@ section ResidueField
 
 variable {S : Type*} [CommRing S] [Algebra R S]
 
-/-- If `S ⧸ I S` is finite, an element of every maximal ideal over `I` is topologically nilpotent,
-since it lies in the Jacobson radical, which is the radical. -/
-private theorem exists_pow_mem_of_forall_isMaximal [Finite (S ⧸ I.map (algebraMap R S))] {x : S}
-    (hx : ∀ 𝔪 : Ideal S, 𝔪.IsMaximal → I.map (algebraMap R S) ≤ 𝔪 → x ∈ 𝔪) (k : ℕ) :
-    ∃ j, x ^ j ∈ I ^ k • (⊤ : Submodule R S) := by
-  obtain ⟨j, hj⟩ : x ∈ (I.map (algebraMap R S)).radical := by
-    rw [← jacobson_eq_radical_of_finite, jacobson, Submodule.mem_sInf]
-    exact fun 𝔪 ⟨hI, h𝔪⟩ ↦ hx 𝔪 h𝔪 hI
-  refine ⟨j * k, ?_⟩
-  rw [pow_mul, ← mem_map_algebraMap_iff, Ideal.map_pow]
-  exact pow_mem_pow hj k
-
 /-- **Skinner and Wiles' exponents give the factorial idempotent.** Let `S` be a commutative
 `I`-adically precomplete algebra with finite quotients `S ⧸ I ^ k • S`, and `m ≠ 0`. Suppose
 every maximal ideal of `S` over `I` has residue field with `p ^ f` elements for some `f ∣ m`; for
@@ -446,8 +434,8 @@ theorem eventually_pow_pow_mul_pow_sub_one_sub_factorialIdempotent_mem
   have hp := (hfield 𝔪 h𝔪 hI𝔪).1
   exact eventually_pow_pow_mul_sub_one_sub_factorialIdempotent_mem (by omega)
     (Nat.one_lt_pow hm hp)
-    (exists_pow_mem_of_forall_isMaximal fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.1)
-    (exists_pow_mem_of_forall_isMaximal fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.2) k
+    (exists_pow_mem_smul_top_of_forall_isMaximal fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.1)
+    (exists_pow_mem_smul_top_of_forall_isMaximal fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.2) k
 
 end ResidueField
 

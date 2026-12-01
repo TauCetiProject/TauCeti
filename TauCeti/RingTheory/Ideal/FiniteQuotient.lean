@@ -5,20 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.RingTheory.Ideal.Extended
 
 /-!
 # Ideals with finite quotient
 
 If `S ⧸ J` is a finite ring, every prime ideal over `J` has a finite domain, hence a field, as
-quotient, so it is maximal: the Jacobson radical of `J` is its radical. If a maximal ideal `𝔪` has
+quotient, so it is maximal: the Jacobson radical of `J` is its radical. In particular, for an
+algebra `S` over `R` and an ideal `I` of `R` with `S ⧸ I S` finite, an element of every maximal
+ideal of `S` over `I` is `I`-adically topologically nilpotent. If a maximal ideal `𝔪` has
 a finite residue field with `p ^ f` elements, then `p ∈ 𝔪`, and the `p ^ m`-th power map is the
 identity modulo `𝔪` for every multiple `m` of `f`.
 
 ## Main results
 
 * `Ideal.jacobson_eq_radical_of_finite`: if `S ⧸ J` is finite, then `J.jacobson = J.radical`.
+* `Ideal.exists_pow_mem_smul_top_of_forall_isMaximal`: if `S ⧸ I S` is finite, an element of
+  every maximal ideal over `I` has a power in `I ^ k • S`, for every `k`.
 * `Ideal.natCast_mem_of_card_quotient_eq_pow`: if `S ⧸ 𝔪` is a finite field with `p ^ f`
   elements, then `(p : S) ∈ 𝔪`.
 * `Ideal.pow_pow_sub_mem_of_card_quotient_eq_pow`: if moreover `f ∣ m`, then `t ^ p ^ m - t ∈ 𝔪`
@@ -39,6 +45,19 @@ theorem jacobson_eq_radical_of_finite (J : Ideal S) [Finite (S ⧸ J)] : J.jacob
   refine sInf_le_sInf fun P ⟨hJP, hP⟩ ↦ ⟨hJP, ?_⟩
   have : Finite (S ⧸ P) := Finite.of_surjective _ (Quotient.factor_surjective hJP)
   exact Quotient.maximal_of_isField _ (Finite.isField_of_domain (S ⧸ P))
+
+/-- If `S ⧸ I S` is finite, an element of every maximal ideal over `I` is `I`-adically
+topologically nilpotent, since it lies in the Jacobson radical of `I S`, which is the radical. -/
+theorem exists_pow_mem_smul_top_of_forall_isMaximal {R : Type*} [CommRing R] [Algebra R S]
+    {I : Ideal R} [Finite (S ⧸ I.map (algebraMap R S))] {x : S}
+    (hx : ∀ 𝔪 : Ideal S, 𝔪.IsMaximal → I.map (algebraMap R S) ≤ 𝔪 → x ∈ 𝔪) (k : ℕ) :
+    ∃ j, x ^ j ∈ I ^ k • (⊤ : Submodule R S) := by
+  obtain ⟨j, hj⟩ : x ∈ (I.map (algebraMap R S)).radical := by
+    rw [← jacobson_eq_radical_of_finite, jacobson, Submodule.mem_sInf]
+    exact fun 𝔪 ⟨hI, h𝔪⟩ ↦ hx 𝔪 h𝔪 hI
+  refine ⟨j * k, ?_⟩
+  rw [pow_mul, ← mem_map_algebraMap_iff, Ideal.map_pow]
+  exact pow_mem_pow hj k
 
 /-- If the residue field `S ⧸ 𝔪` is finite with `p ^ f` elements, then `p ∈ 𝔪`. -/
 theorem natCast_mem_of_card_quotient_eq_pow {𝔪 : Ideal S} [𝔪.IsMaximal] [Finite (S ⧸ 𝔪)]
