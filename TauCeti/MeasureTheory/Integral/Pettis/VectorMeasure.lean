@@ -193,7 +193,8 @@ theorem _root_.StrongDual.mapRange_pettisVectorMeasure (ℓ : StrongDual ℝ X) 
     (pettisVectorMeasure f μ hw hP).mapRange (ℓ : X →+ ℝ) ℓ.continuous =
       μ.withDensityᵥ fun s ↦ ℓ (f s) := by
   ext A hA
-  rw [VectorMeasure.mapRange_apply, withDensityᵥ_apply (integrable_strongDual_real_apply hw ℓ) hA]
+  rw [VectorMeasure.mapRange_apply, AddMonoidHom.coe_ofClass,
+    withDensityᵥ_apply (integrable_strongDual_real_apply hw ℓ) hA]
   exact hA.strongDual_real_pettisVectorMeasure_apply ℓ
 
 /-- The variation of the image of the Pettis vector measure under a real functional `ℓ` is the
