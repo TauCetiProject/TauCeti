@@ -123,6 +123,15 @@ theorem smoothedDensity_nonneg (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : 
     (y : EuclideanSpace ℝ ι) : 0 ≤ smoothedDensity μ₀ c s y :=
   integral_nonneg fun _ ↦ multivariateGaussianPDFReal_nonneg _ _ _
 
+/-- The smoothed density is measurable, for every `s`. -/
+@[fun_prop]
+theorem measurable_smoothedDensity (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c s : ℝ) :
+    Measurable (smoothedDensity μ₀ c s) := by
+  rw [funext (smoothedDensity_apply μ₀ c s)]
+  exact (((measurable_multivariateGaussianPDFReal _ _).comp
+    (measurable_fst.sub (measurable_snd.const_smul c))).stronglyMeasurable.integral_prod_right'
+      (ν := μ₀)).measurable
+
 /-- The smoothed density of a nonzero finite measure is positive. -/
 theorem smoothedDensity_pos [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
     (y : EuclideanSpace ℝ ι) : 0 < smoothedDensity μ₀ c s y := by

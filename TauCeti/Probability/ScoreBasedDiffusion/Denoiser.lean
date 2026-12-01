@@ -103,6 +103,16 @@ theorem posteriorCov_def (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (
         rankOne ℝ (x - denoiser μ₀ c s y) (x - denoiser μ₀ c s y) ∂μ₀ :=
   (rfl)
 
+/-- The denoiser is measurable, for every signal and noise level. -/
+@[fun_prop]
+theorem measurable_denoiser (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c s : ℝ) :
+    Measurable (denoiser μ₀ c s) := by
+  rw [funext (denoiser_def μ₀ c s)]
+  exact (measurable_smoothedDensity μ₀ c s).inv.smul
+    ((((measurable_multivariateGaussianPDFReal _ _).comp
+      (measurable_fst.sub (measurable_snd.const_smul c))).smul
+        measurable_snd).stronglyMeasurable.integral_prod_right' (ν := μ₀)).measurable
+
 /-! ### Moments of the noise -/
 
 section Moments
