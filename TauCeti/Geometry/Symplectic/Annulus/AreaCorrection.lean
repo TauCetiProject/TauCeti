@@ -7,9 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import TauCeti.Geometry.Symplectic.Annulus.MoserFlow
-import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 
 /-!
 # Area-preserving correction of an isotopy of the annulus strip
@@ -99,22 +100,6 @@ private theorem add_intCast_of_add_one
     rw [eq_sub_of_add_eq hq.symm]
     ext <;> simp [sub_eq_add_neg, add_assoc]
 
-/-- A set meeting the orbit of every point under the integer translations `(x, y) ↦ (x + n, y)`
-in exactly one point is a fundamental domain for these translations. -/
-private theorem isAddFundamentalDomain_of_existsUnique {μ : Measure (ℝ × ℝ)} {t : Set (ℝ × ℝ)}
-    (ht : NullMeasurableSet t μ) (h : ∀ p : ℝ × ℝ, ∃! n : ℤ, p + ((n : ℝ), 0) ∈ t) :
-    IsAddFundamentalDomain (AddSubgroup.zmultiples ((1 : ℝ), (0 : ℝ))) t μ := by
-  have hsmul (n : ℤ) : n • ((1 : ℝ), (0 : ℝ)) = ((n : ℝ), 0) := by simp
-  refine .mk' ht fun p ↦ ?_
-  obtain ⟨n, hn, huniq⟩ := h p
-  refine ⟨⟨n • (1, 0), AddSubgroup.zsmul_mem_zmultiples _ n⟩, ?_, fun g hg ↦ ?_⟩
-  · simp only [AddSubgroup.vadd_def, vadd_eq_add, hsmul]
-    rwa [add_comm]
-  · obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.1 g.property
-    have hg' : (g : ℝ × ℝ) + p ∈ t := hg
-    rw [← hm, hsmul, add_comm] at hg'
-    exact Subtype.ext (by rw [← hm, huniq m hg'])
-
 /-- Every real number has exactly one integer translate in `[0, 1)`. -/
 private theorem existsUnique_add_intCast_mem_Ico (a : ℝ) : ∃! n : ℤ, a + n ∈ Ico (0 : ℝ) 1 := by
   simpa using existsUnique_add_zsmul_mem_Ico zero_lt_one a 0
@@ -169,19 +154,26 @@ theorem volume_image_Ico_prod_Icc_of_bijOn (hc : ContinuousOn h (Ico 0 1 ×ˢ Ic
   set S : Set (ℝ × ℝ) := univ ×ˢ Icc 0 1
   set D : Set (ℝ × ℝ) := Ico 0 1 ×ˢ Icc 0 1
   have hDS : D ⊆ S := prod_mono (subset_univ _) subset_rfl
+  -- The integer translations are swept out by `n ↦ (-n, 0)`, so a set meeting each orbit
+  -- `p + (n, 0)` exactly once is a fundamental domain for them.
+  have hZ (g : ℝ × ℝ) :
+      g ∈ AddSubgroup.zmultiples ((1 : ℝ), (0 : ℝ)) ↔ ∃ n : ℤ, (-(n : ℝ), (0 : ℝ)) = g := by
+    rw [AddSubgroup.mem_zmultiples_iff]
+    exact ⟨fun ⟨n, hn⟩ ↦ ⟨-n, by simpa using hn⟩, fun ⟨n, hn⟩ ↦ ⟨-n, by simpa using hn⟩⟩
   -- Both `[0, 1) × ℝ` and the set `t`, equal to `h '' D` on the strip and to `[0, 1) × ℝ` off it,
   -- are fundamental domains for the integer translations of the plane.
   have hs : IsAddFundamentalDomain (AddSubgroup.zmultiples ((1 : ℝ), (0 : ℝ)))
       (Ico (0 : ℝ) 1 ×ˢ (univ : Set ℝ)) volume :=
-    isAddFundamentalDomain_of_existsUnique (measurableSet_Ico.prod .univ).nullMeasurableSet
+    .of_existsUnique_sub _ hZ (measurableSet_Ico.prod .univ).nullMeasurableSet
       fun p ↦ by simpa using existsUnique_add_intCast_mem_Ico p.1
   set t : Set (ℝ × ℝ) := h '' D ∪ Ico 0 1 ×ˢ (Icc 0 1)ᶜ
   have htm : MeasurableSet t :=
     ((measurableSet_Ico.prod measurableSet_Icc).image_of_continuousOn_injOn hc
       (hbij.injOn.mono hDS)).union (measurableSet_Ico.prod measurableSet_Icc.compl)
   have ht : IsAddFundamentalDomain (AddSubgroup.zmultiples ((1 : ℝ), (0 : ℝ))) t volume :=
-    isAddFundamentalDomain_of_existsUnique htm.nullMeasurableSet
-      (existsUnique_add_mem_image_union hbij hdeck)
+    .of_existsUnique_sub _ hZ htm.nullMeasurableSet fun p ↦ by
+      simpa only [sub_eq_add_neg, Prod.neg_mk, neg_neg, neg_zero] using
+        existsUnique_add_mem_image_union hbij hdeck p
   -- The strip is invariant under these translations, so it meets both in the same area.
   have hS : ∀ g : AddSubgroup.zmultiples ((1 : ℝ), (0 : ℝ)), (fun p ↦ g +ᵥ p) ⁻¹' S = S := by
     rintro ⟨g, hg⟩
@@ -308,10 +300,7 @@ theorem exists_det_fderiv_comp_stripMoserFlow_eq_one_of_bijOn {r : ℕ∞} (hr :
     ((hh.comp (contDiff_const.prodMk contDiff_id)).of_le le_add_self).differentiable one_ne_zero
   -- The deck translation preserves the derivative, so the defects are periodic.
   have hper (u x y : ℝ) : g u (x + 1, y) = g u (x, y) := by
-    have hfun : (fun p ↦ h u (p + (1, 0))) = fun p ↦ h u p + (1, 0) := funext (hdeck u)
-    have hfd' : fderiv ℝ (h u) ((x, y) + (1, 0)) = fderiv ℝ (h u) (x, y) := by
-      rw [← fderiv_comp_add_right, hfun, fderiv_add_const]
-    simp only [hgdef, ← hfd', Prod.mk_add_mk, add_zero]
+    simp only [hgdef, fderiv_add_fst_of_apply_add_eq_add (𝕜 := ℝ) (hdeck u) x y]
   have hdet (u : ℝ) (p : ℝ × ℝ) : (fderiv ℝ (h u) p).det = 1 + g u p := by
     simp [hgdef]
   obtain ⟨ψ, hψ, hψsymm, -, hdeckψ, hfam⟩ := exists_det_fderiv_comp_stripMoserFlow_eq_one hr hg
