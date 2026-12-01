@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 public import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.PartialPolarization
 import TauCeti.LinearAlgebra.Prod
 
 /-!

@@ -54,8 +54,8 @@ functions on `I'` with values in a model for `V₀`.
 
 The construction divides by nothing, so it holds in characteristic two. An isotropic complement
 `I'` of `I^⊥` comes from a symplectic basis extending a basis of `I`
-(`LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_inl_inl_eq`): it is spanned by the partners
-of the basis of `I`. Then `V₀ = I^⊥ ∩ I'^⊥`, and a vector of `I^⊥` is moved into `I'^⊥` by
+(`LinearMap.BilinForm.IsAlt.exists_isCompl_orthogonal_le_orthogonal`): it is spanned by the
+partners of the basis of `I`. Then `V₀ = I^⊥ ∩ I'^⊥`, and a vector of `I^⊥` is moved into `I'^⊥` by
 subtracting the element of `I` with the same pairings against `I'`.
 
 ## Main definitions
@@ -71,8 +71,6 @@ subtracting the element of `I` with the same pairings against `I'`.
 
 ## Main results
 
-* `LinearMap.BilinForm.IsAlt.exists_isCompl_orthogonal_le_orthogonal`: the orthogonal of an
-  isotropic subspace has an isotropic complement.
 * `LinearMap.BilinForm.IsAlt.exists_isPartialPolarization`: every isotropic subspace of a
   nondegenerate alternating form has a partial polarization.
 * `LinearMap.BilinForm.IsPartialPolarization.isometryEquiv_symm_apply_snd_snd`: the
@@ -257,39 +255,6 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {B : BilinForm K V} {I V₀ I' : Submodule K V}
-
-/-- **The orthogonal of an isotropic subspace has an isotropic complement.** For a nondegenerate
-alternating form on a finite-dimensional space over any field, of any characteristic, the
-orthogonal `I^⊥` of an isotropic subspace `I` has a complement `I'` which is itself isotropic. -/
-theorem IsAlt.exists_isCompl_orthogonal_le_orthogonal (hB : B.IsAlt) (hnd : B.Nondegenerate)
-    (hI : I ≤ B.orthogonal I) :
-    ∃ I' : Submodule K V, IsCompl (B.orthogonal I) I' ∧ I' ≤ B.orthogonal I' := by
-  obtain ⟨m, hm⟩ := hB.even_finrank hnd
-  have hle := two_mul_finrank_le_finrank_of_le_orthogonal hnd hI
-  -- A symplectic basis `b` whose first vectors `b (inl (inl i))` form a basis of `I`.
-  obtain ⟨b, hbJ, hbe⟩ := hB.exists_basis_toMatrix_eq_J_inl_inl_eq hnd (κ := Fin (m - finrank K I))
-    (finBasisOfFinrankEq K I rfl) hI (by simp only [Fintype.card_fin]; omega)
-  have hbB (x y) : B (b x) (b y) = Matrix.J (Fin (finrank K I) ⊕ Fin (m - finrank K I)) K x y := by
-    rw [← hbJ, toMatrix_apply]
-  -- The partners of the basis of `I`.
-  let f : Fin (finrank K I) → V := fun i ↦ b (Sum.inr (Sum.inl i))
-  have hf : LinearIndependent K f :=
-    b.linearIndependent.comp _ (Sum.inr_injective.comp Sum.inl_injective)
-  refine ⟨span K (Set.range f), ?_, fun v hv ↦ mem_orthogonal_iff.mpr fun u hu ↦
-    apply_eq_zero_of_mem_span ?_ hu hv⟩
-  · rw [isCompl_iff_disjoint _ _ (by
-      rw [finrank_orthogonal hnd, finrank_span_eq_card hf, Fintype.card_fin]; omega),
-      disjoint_def]
-    intro v hv hvf
-    obtain ⟨c, rfl⟩ := (mem_span_range_iff_exists_fun K).mp hvf
-    -- Pairing with the `i`-th basis vector of `I` reads off the coefficient `-c i`.
-    have hc (i) : c i = 0 := by
-      have h := mem_orthogonal_iff.mp hv _ (finBasisOfFinrankEq K I rfl i).property
-      rw [← hbe i, map_sum] at h
-      simpa [f, hbB, Matrix.J, Matrix.one_apply] using h
-    simp [hc]
-  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-    simp [f, hbB, Matrix.J]
 
 /-- **Isotropic subspaces have partial polarizations.** For a nondegenerate alternating form on a
 finite-dimensional space over any field, of any characteristic, every isotropic subspace `I` is
