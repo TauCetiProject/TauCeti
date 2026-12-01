@@ -60,7 +60,7 @@ Let `w = ν / ‖ν‖` and let `τⱼ = eⱼ - ⟪eⱼ, w⟫ w` be the tangenti
   `g` and `f`.
 * **The sharp function method.** The two families of mean oscillation estimates are the hypotheses
   of Krylov's sharp function method at a flat boundary
-  (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_sq_le`), which bounds
+  (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le`), which bounds
   `‖g‖_{Lᵖ}` by the `Lᵖ` norm of the odd reflection of `f`.
 
 The mean oscillation estimates are in `L²`, which is why the range is `2 < p < ∞`.
@@ -686,8 +686,9 @@ theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p : ℝ≥0�
   obtain ⟨hlam, hlLam⟩ := hlL
   obtain ⟨CI, hCI, hint⟩ := exists_interior_step (n := n) hlam Lam
   obtain ⟨CB, hCB, hbdry⟩ := exists_boundary_step (n := n) hlam Lam
-  obtain ⟨C, δ, hδ, h⟩ := exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_sq_le
-    (n := n) («V» := V) (W := ℝ) hp hp_top hCI hCB (by linarith : (0 : ℝ) ≤ 2 * Lam)
+  obtain ⟨C, δ, hδ, h⟩ := exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le
+    (n := n) («V» := V) (W := ℝ) one_le_two (by rwa [ENNReal.ofReal_ofNat]) hp_top hCI hCB
+    (by linarith : (0 : ℝ) ≤ 2 * Lam)
   set κ : ℝ := (2 + 2 * (n + 1) * Lam / lam) * (n + 1)
   refine ⟨(‖κ‖ₑ * (2 * C) + ‖lam⁻¹‖ₑ).toNNReal, δ, hδ, ?_⟩
   intro H ν c₀ a hν hH ham ha hosc u f hu0 heq hD2
@@ -716,12 +717,12 @@ theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p : ℝ≥0�
       obtain ⟨A, hA, hδA⟩ :=
         hosc c t ((hH c).1 (hball (mem_ball_self (hρ.trans_le hρt)))).le (hρ.trans_le hρt)
       rw [inter_eq_left.2 hball] at hδA
-      exact hint ha ham heq hw hτ hτ2 hgH' (fun x hx => hGH hx) hp.le hgp hGp hq hqp hρ hρt
-        hball hA hδA)
+      simpa only [Real.rpow_two] using hint ha ham heq hw hτ hτ2 hgH' (fun x hx => hGH hx) hp.le
+        hgp hGp hq hqp hρ hρt hball hA hδA)
     (fun q q' hq hqp z s r hz hs hsr => by
       obtain ⟨A, hA, hδA⟩ := hosc z r hz.ge (hs.trans_le hsr)
-      exact hbdry ha ham heq hw hτ hτ2 hτν hν hH hu0 hgH' (fun x hx => hGH hx) hp.le hgp hGp hq
-        hqp hz hs hsr hA hδA)
+      simpa only [Real.rpow_two] using hbdry ha ham heq hw hτ hτ2 hτν hν hH hu0 hgH'
+        (fun x hx => hGH hx) hp.le hgp hGp hq hqp hz hs hsr hA hδA)
   have hD := eLpNorm_iteratedGradient_le u (one_le_two.trans hp.le) ha heq hw hτ hgH' hgp hfp hD2
   have hfin : ‖κ‖ₑ * (2 * C) + ‖lam⁻¹‖ₑ ≠ ⊤ :=
     ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top eNorm_ne_top
