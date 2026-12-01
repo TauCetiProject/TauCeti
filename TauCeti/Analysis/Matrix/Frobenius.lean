@@ -61,6 +61,9 @@ and the inner product together.
   the Frobenius inner product on rectangular matrices. The real versions are
   `Matrix.UnitaryGroup.frobenius_real_inner_mul_left` and
   `Matrix.UnitaryGroup.frobenius_real_inner_mul_right`.
+* `Matrix.UnitaryGroup.frobenius_norm_mul_left` and
+  `Matrix.UnitaryGroup.frobenius_norm_mul_right` — left and right unitary multiplication preserve
+  the Frobenius norm.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
@@ -333,6 +336,20 @@ theorem UnitaryGroup.frobenius_real_inner_mul_right [DecidableEq n]
     (U : Matrix.unitaryGroup n 𝕜) (X Y : Matrix m n 𝕜) :
     ⟪X * (U : Matrix n n 𝕜), Y * (U : Matrix n n 𝕜)⟫_ℝ = ⟪X, Y⟫_ℝ := by
   simp only [frobenius_real_inner_eq_re_inner (𝕜 := 𝕜), UnitaryGroup.frobenius_inner_mul_right]
+
+/-- Left multiplication by a unitary matrix preserves the Frobenius norm. -/
+@[simp↓]
+theorem UnitaryGroup.frobenius_norm_mul_left [DecidableEq m]
+    (U : Matrix.unitaryGroup m 𝕜) (X : Matrix m n 𝕜) : ‖(U : Matrix m m 𝕜) * X‖ = ‖X‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+    ← real_inner_self_eq_norm_sq, UnitaryGroup.frobenius_real_inner_mul_left]
+
+/-- Right multiplication by a unitary matrix preserves the Frobenius norm. -/
+@[simp↓]
+theorem UnitaryGroup.frobenius_norm_mul_right [DecidableEq n]
+    (U : Matrix.unitaryGroup n 𝕜) (X : Matrix m n 𝕜) : ‖X * (U : Matrix n n 𝕜)‖ = ‖X‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+    ← real_inner_self_eq_norm_sq, UnitaryGroup.frobenius_real_inner_mul_right]
 
 /-- Unitary conjugation preserves the Frobenius inner product. -/
 @[simp↓]

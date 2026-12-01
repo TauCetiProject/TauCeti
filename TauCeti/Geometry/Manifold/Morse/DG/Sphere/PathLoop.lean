@@ -42,7 +42,7 @@ vanishes in every other degree
 (`TauCeti.IsAdaptedPseudoGradient.isZero_dgMorseComplex_loopChain_homology_sphereHeight`): the
 homology of the contractible total space of the path fibration
 (`TauCeti.TwistingCocycle.twistedCochainComplexHomologyEquivOfAugmentation` is the general
-statement for a cocycle on two generators). With the loops acting trivially, the twisted complex
+statement for a generator of minimal index). With the loops acting trivially, the twisted complex
 of Brown's cocycle of the sphere computes `H_*(Sⁿ) ⊗ H_*(Ω_b Sⁿ)` instead
 (`TauCeti.sphereCellCocycleTrivialActionHomologyEquiv`), which is not the homology of a point.
 
@@ -115,6 +115,15 @@ omit hp in
 private theorem manifoldMorseIndex_eq_of_coe_eq_neg :
     (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q : ℤ) = 0 := by
   rw [hq, manifoldMorseIndex_sphereHeight_neg, Nat.cast_zero]
+
+omit hp in
+/-- The south pole has the minimal index `0`. -/
+private theorem manifoldMorseIndex_le_of_coe_eq_neg
+    (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
+    (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q : ℤ) ≤
+      manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) x := by
+  rw [manifoldMorseIndex_eq_of_coe_eq_neg hq]
+  exact Int.natCast_nonneg _
 
 variable (h : Fintype.card ι = m + 3)
   {X : (x : sphere (0 : EuclideanSpace ℝ ι) 1) → TangentSpace (𝓡 (m + 2)) x}
@@ -201,13 +210,17 @@ on the Moore loops, a right DG module over themselves by right multiplication. -
 local notation "𝓛" => DGRightModuleCat.of (IsDGAlgebra.isDGRightModule
   (loopChain_isDGAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k))
 
-/-- The entry of the Barraud–Cornea cocycle of the height function from the north to the south
-pole has augmentation zero: it is a chain of positive dimension. -/
-private theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight :
+/-- The augmentation kills every entry of the Barraud–Cornea cocycle of the height function ending
+at the south pole: the entry from the north pole is a chain of the loops of positive dimension,
+and the diagonal entry vanishes. -/
+private theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight
+    (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
     loopChainAugmentation _ (spherePolePoint h) k
-      ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q) = 0 :=
-  (loopChainAugmentation _ _ k).map_eq_zero_of_mem_ne_zero
-    (barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S) (by omega)
+      ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m x q) = 0 := by
+  rcases eq_or_eq_of_coe_eq hp hq x with rfl | rfl
+  · exact (loopChainAugmentation _ (spherePolePoint h) k).map_eq_zero_of_mem_ne_zero
+      (barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S) (by omega)
+  · rw [TwistingCocycle.m_self, map_zero]
 
 /-- **The DG Morse homology of the sphere with coefficients in the chains on its Moore loops
 vanishes outside degree `0`**, once the entry of the Barraud–Cornea cocycle is homologous to a unit
@@ -251,8 +264,8 @@ def dgMorseComplexLoopChainHomologyZeroEquivSphereHeight {a : k} (ha : IsUnit a)
   -- The DG Morse complex is the twisted complex of the Barraud–Cornea cocycle
   -- (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex_def`, which holds by `rfl`).
   TwistingCocycle.twistedCochainComplexHomologyEquivOfAugmentation (loopChainAugmentation _ _ k)
-    (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S) (eq_or_eq_of_coe_eq hp hq)
-    (by rw [manifoldMorseIndex_eq_of_coe_eq_self hp, manifoldMorseIndex_eq_of_coe_eq_neg hq]; omega)
+    (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S)
+    (manifoldMorseIndex_le_of_coe_eq_neg hq)
     (loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight hp hq h hX hc hdense hθ S)
     (fun _ hu hε ↦ exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add hp hq h hX hc hdense
       hθ S ha hS hu hε)
@@ -284,7 +297,7 @@ theorem dgMorseComplexLoopChainHomologyZeroEquivSphereHeight_homologyπ {a : k} 
   -- As in `dgMorseComplexLoopChainHomologyZeroEquivSphereHeight`, the DG Morse complex unfolds to
   -- the twisted complex of the Barraud–Cornea cocycle
   -- (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex_def`, which holds by `rfl`).
-  TwistingCocycle.twistedCochainComplexHomologyEquivOfAugmentation_homologyπ _ _ _ _ _ _ _ z
+  TwistingCocycle.twistedCochainComplexHomologyEquivOfAugmentation_homologyπ _ _ _ _ _ _ z
 
 end IsAdaptedPseudoGradient
 
