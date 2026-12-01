@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Multilinear.CompSplit
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.RingTheory.Idempotents.Corner.Peirce
+public import TauCeti.RingTheory.Idempotents.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!

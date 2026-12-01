@@ -21,8 +21,7 @@ pure tensors (`Fin.contractNth`) multiplies the adjacent entries of both factor 
 Commuting the factors turns the action of `a : A` on `A ⊗[R] B` into multiplication by `1 ⊗ₜ a`
 (`Algebra.TensorProduct.comm_smul_left`).
 
-Pure tensors of idempotents are idempotent (`IsIdempotentElem.tmul`), and for families `e` of `A`
-and `f` of `B` the family `e t ⊗ₜ f u` is orthogonal when both are
+For families `e` of `A` and `f` of `B` the family `e t ⊗ₜ f u` is orthogonal when both are
 (`Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne`) and sums to `1` when both do
 (`Algebra.TensorProduct.sum_tmul_eq_one`).
 
@@ -72,12 +71,6 @@ theorem Algebra.TensorProduct.comm_smul_left {R A B : Type*} [CommSemiring R] [S
   induction y using TensorProduct.inductionOn with
   | add y y' hy hy' => simp only [smul_add, map_add, mul_add, hy, hy']
   | tmul x b => simp [TensorProduct.smul_tmul', Algebra.TensorProduct.tmul_mul_tmul]
-
-/-- A pure tensor of idempotents is idempotent. Neither algebra is required to be commutative. -/
-theorem IsIdempotentElem.tmul {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    [Semiring B] [Algebra R B] {a : A} {b : B} (ha : IsIdempotentElem a)
-    (hb : IsIdempotentElem b) : IsIdempotentElem (a ⊗ₜ[R] b) := by
-  rw [IsIdempotentElem, Algebra.TensorProduct.tmul_mul_tmul, ha.eq, hb.eq]
 
 namespace Algebra.TensorProduct
 
