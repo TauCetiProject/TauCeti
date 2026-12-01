@@ -172,6 +172,16 @@ private theorem adjoint_fderiv_pullbackChart {α x : X} (hx : x ∈ (scalarDensi
     ((mdifferentiable_scalarDensityChart (f α)).symm.mdifferentiableAt
       ((scalarDensityChart J (f α)).map_source hfx)) η
 
+/-- At a point `y` of the source of the preferred chart `c'_β` at `β`, every vector `ζ`, viewed as a
+covector in the chart, is the reading of a covector `η` at `y`. -/
+private theorem exists_toDual_symm_comp_mfderiv_symm_eq {β y : Y}
+    (hy : y ∈ (scalarDensityChart J β).source) (ζ : E') :
+    ∃ η : TangentSpace J y →L[ℝ] ℝ, (toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J
+      (scalarDensityChart J β).symm (scalarDensityChart J β y)) = ζ := by
+  obtain ⟨η, hη⟩ :=
+    ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hy).2 (toDual ℝ E' ζ)
+  exact ⟨η, (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)⟩
+
 end Chart
 
 /-! ### The pullback -/
@@ -252,10 +262,7 @@ theorem IsPullbackAdmissible.chartReading (hT : IsPullbackAdmissible T f) (α : 
   have hxc : c.symm w ∈ c.source := c.map_target hw.1
   have hfx : f (c.symm w) ∈ c'.source := hw.2
   -- Read `ζ` as a covector `η` at `f x`, for `x = c⁻¹ w`.
-  obtain ⟨η, hη⟩ :=
-    ((mdifferentiable_scalarDensityChart (f α)).comp_mfderiv_symm_bijective hfx).2 (toDual ℝ E' ζ)
-  have hζη : (toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J c'.symm (c' (f (c.symm w)))) = ζ :=
-    (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)
+  obtain ⟨η, hζη⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hfx ζ
   have hmem : TotalSpace.mk (f (c.symm w)) η ∈ BundleTest.waveFrontSet J T := by
     have h : (c' (f (c.symm w)), (toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J c'.symm
         (c' (f (c.symm w))))) ∈ (T.chartReading (f α)).waveFrontSet ∪
@@ -266,8 +273,9 @@ theorem IsPullbackAdmissible.chartReading (hT : IsPullbackAdmissible T f) (α : 
       (contMDiffOn_baseSetChart_symm _ (f α)) (baseSetChart_source_subset _ (f α)) hfx h with
       h | ⟨rfl, -⟩
     · exact h
-    · exact absurd ((toDual ℝ E').map_eq_zero_iff.1 (hη.symm.trans
-        (ContinuousLinearMap.zero_comp _))) (Distribution.mem_waveFrontSet_iff.1 hζ).2.1
+    · exact absurd (hζη.symm.trans ((congrArg (toDual ℝ E').symm
+        (ContinuousLinearMap.zero_comp _)).trans (map_zero _)))
+        (Distribution.mem_waveFrontSet_iff.1 hζ).2.1
   have hw' : c (c.symm w) = w := c.right_inv hw.1
   -- The derivative of `Φ_α` sends `ζ`, which reads `η`, to `η ∘ D f(x)` read in `c`.
   have key : (fderiv ℝ (c' ∘ f ∘ c.symm) w).adjoint ζ = (toDual ℝ E).symm
@@ -431,13 +439,7 @@ theorem pullback_smul (a : ℝ) (hT : IsPullbackAdmissible T f) :
   refine ((eq_pullback_iff _).2 fun α ↦ ?_).symm
   refine (Eq.trans ?_ (Distribution.pullback_smul _ _ (a : ℂ) (hT.chartReading α)).symm).trans
     (pullback_eq_pullback_of_eq _ _ (chartReading_smul a T (f α)).symm _ _)
-  have h : (Distribution.restrictCLM ((a : ℂ) • (T.pullback f hT).chartReading α) :
-      𝓓'(pullbackChartDomain f α, ℂ)) =
-        (a : ℂ) • Distribution.restrictCLM ((T.pullback f hT).chartReading α) := by
-    ext φ
-    rw [Distribution.restrictCLM_apply, _root_.smul_apply,
-      _root_.smul_apply, Distribution.restrictCLM_apply]
-  rw [chartReading_smul, h, restrictCLM_chartReading_pullback]
+  rw [chartReading_smul, Distribution.restrictCLM_smul, restrictCLM_chartReading_pullback]
 
 /-- The pullback of the zero distribution is zero. -/
 @[simp]
@@ -482,10 +484,9 @@ theorem isMicrolocallySmoothAt_pullback (hT : IsPullbackAdmissible T f) {x : X}
     mem_baseSetChart_source (fun x ↦ Trivial X ℝ x →L[ℝ] DensityBundle I X x) x
   have hfx : f x ∈ (scalarDensityChart J (f x)).source :=
     mem_baseSetChart_source (fun y ↦ Trivial Y ℝ y →L[ℝ] DensityBundle J Y y) (f x)
-  have hcx : scalarDensityChart I x x ∈ pullbackChartDomain f x :=
-    ⟨(scalarDensityChart I x).map_source hx, by
-      rw [mem_preimage, (scalarDensityChart I x).left_inv hx]
-      exact hfx⟩
+  have hcx : scalarDensityChart I x x ∈ pullbackChartDomain f x := by
+    rw [coe_baseSetChart]
+    exact extChartAt_mem_pullbackChartDomain f x
   -- It suffices to show that the reading of `f^* T` in the chart at `x` is microlocally smooth.
   refine (BundleTest.isMicrolocallySmoothAt_iff _ (contMDiffOn_baseSetChart _ x)
     (contMDiffOn_baseSetChart_symm _ x) (baseSetChart_source_subset _ x) hx ξ).2 fun v ↦ ?_
@@ -497,11 +498,7 @@ theorem isMicrolocallySmoothAt_pullback (hT : IsPullbackAdmissible T f) {x : X}
     (mt ((scalarDensityChart I x).toDual_symm_comp_mfderiv_symm_eq_zero_iff
       (contMDiffOn_baseSetChart _ x) (contMDiffOn_baseSetChart_symm _ x) hx).1 hξ) fun ζ hζ ↦ ?_
   -- The covector `ζ` reads a covector `η` at `f x`, with `η ∘ D f(x) = ξ`.
-  obtain ⟨η, hη⟩ := ((mdifferentiable_scalarDensityChart (f x)).comp_mfderiv_symm_bijective
-    hfx).2 (toDual ℝ E' ζ)
-  have hζη : (toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J (f x)).symm
-      (scalarDensityChart J (f x) (f x))) = ζ :=
-    (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)
+  obtain ⟨η, hζη⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hfx ζ
   have hηξ : η ∘L mfderiv I J f x = ξ := by
     have key := adjoint_fderiv_pullbackChart f hx hfx η
     rw [hζη, hζ] at key
