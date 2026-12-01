@@ -357,9 +357,8 @@ theorem ae_tendsto_inv_smul_sum_fin_prod_fin {Ω F : Type*} [MeasurableSpace Ω]
       atTop (𝓝 (∫ ω, X (0, 0) ω ∂P)) := by
   let Y (k : ℕ) := X k.unpair
   have hY0 : Y 0 = X (0, 0) := by simp only [Y, Nat.unpair_zero, Prod.mk_zero_zero]
-  have hinj : Function.Injective Nat.unpair :=
-    Function.LeftInverse.injective (g := fun ij : ℕ × ℕ ↦ Nat.pair ij.1 ij.2) Nat.pair_unpair
-  have hY := strong_law_ae Y (by rwa [hY0]) (fun i j hij ↦ hind (hinj.ne hij))
+  have hY := strong_law_ae Y (by rwa [hY0])
+    (fun i j hij ↦ hind (Nat.pairEquiv.symm.injective.ne hij))
     (fun i ↦ by rw [hY0]; exact hid _)
   filter_upwards [hY] with ω hω
   simp_rw [Nat.sum_fin_prod_fin_eq_sum_range_sq _ (fun ij ↦ X ij ω)]
