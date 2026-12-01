@@ -697,18 +697,16 @@ private theorem exists_isIso_negativeNormalGauge [T2Space M] [CompactSpace S]
   set ι := fun v : TotalSpace (Fin r → ℝ)
       (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
     (⟨v.proj, v.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)
-  have hι : IsEmbedding ι := isEmbedding_totalSpace_subbundle P _ _
   have hdisc : ι '' gaugeDiscBundle ρ = D :=
     IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε
   have hΘD (x) (hx : x ∈ D) : f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd :=
     hΘf x (hDΘ hx)
   -- `Θ ∘ ι` is continuous and injective on the compact set `D_ρ`, so it embeds it as a closed set.
   have : T2Space S := i.isEmbedding.t2Space
-  have : CompactSpace (gaugeDiscBundle ρ) := isCompact_iff_compactSpace.1 <|
-    hι.isCompact_iff.2 (hdisc ▸ h.isCompact_negativeDiscBundle hn hfs hdim g ε)
   have hg : IsClosedEmbedding ((gaugeDiscBundle ρ).domRestrict (Θ ∘ ι)) :=
     h.isClosedEmbedding_domRestrict_negativeNormalGauge hn _ _ hε
-      (Θ.contMDiffOn.continuousOn.mono hDΘ) (Θ.injOn.mono hDΘ) inferInstance
+      (Θ.contMDiffOn.continuousOn.mono hDΘ) (Θ.injOn.mono hDΘ)
+      (h.compactSpace_gaugeDiscBundle_negativeNormalGauge hn hfs hdim g _ hε)
   have hρ := IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
     g.toRiemannianMetric (F' := Fin r → ℝ) (by simp) (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε
   -- On `D` the normal form gives `f ∘ Θ ≤ c`.

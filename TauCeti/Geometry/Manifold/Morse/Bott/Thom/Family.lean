@@ -76,64 +76,6 @@ namespace TauCeti
 
 namespace SmoothEmbedding
 
-section AttachingMap
-
-variable {E M S : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I 2 M] {E' H' : Type*} [NormedAddCommGroup E']
-  [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S]
-  [ChartedSpace H' S] {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0) {P : Type*}
-
-namespace IsCriticalSubmanifold
-
-variable (h : i.IsCriticalSubmanifold f)
-  (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) (F' : Type*)
-  {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M} {c ε : ℝ}
-
-/-- The range of `IsCriticalSubmanifold.negativeDiscAttachingMap` is the image of the negative
-disc bundle under `Θ`. -/
-private theorem range_negativeDiscAttachingMap_fst (hε : 0 < ε)
-    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
-    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
-      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    range (TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU)) =
-      Subtype.val ⁻¹' (Θ '' h.negativeDiscBundle hn P g ε) := by
-  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-  ext u
-  have hφ := h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf hXU hDU
-  refine ⟨?_, fun ⟨x, hx, hxu⟩ ↦ ⟨⟨⟨x.proj,
-    ⟨x.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn hx⟩⟩,
-    (mem_gaugeDiscBundle_negativeNormalGauge hn hε).2 hx⟩, Subtype.ext ((hφ _).trans hxu)⟩⟩
-  rintro ⟨v, rfl⟩
-  exact ⟨_, (mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property, (hφ v).symm⟩
-
-/-- If `Θ` is injective on the negative disc bundle, and the disc bundle of the gauge is compact,
-then `IsCriticalSubmanifold.negativeDiscAttachingMap` is a closed embedding of it. -/
-private theorem isClosedEmbedding_negativeDiscAttachingMap_fst [T2Space M] (hε : 0 < ε)
-    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
-    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
-      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    (hΘi : InjOn Θ (h.negativeDiscBundle hn P g ε))
-    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    CompactSpace (gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) →
-      IsClosedEmbedding
-        (TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU)) := by
-  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-  intro hc
-  -- Followed by the inclusion of `U` into `M`, the map is `v ↦ Θ v`.
-  have hM : Subtype.val ∘ TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU) =
-      (gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)).domRestrict fun v ↦ Θ ⟨v.proj, v.snd⟩ :=
-    funext (h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf hXU hDU)
-  exact .of_comp .subtypeVal
-    (hM ▸ h.isClosedEmbedding_domRestrict_negativeNormalGauge hn g F' hε hΘc hΘi hc)
-
-end IsCriticalSubmanifold
-
-end AttachingMap
-
 section Family
 
 variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -247,14 +189,9 @@ private theorem attach_negativeDiscAttachingMap [T2Space M] [∀ j, CompactSpace
     fun j ↦ ?_, fun j v hv ↦ ?_, fun j l hjl ↦ ?_, ?_,
     hUT, ⟨G.cast (ContinuousMap.ext fun _ ↦ rfl) rfl⟩, fun j ↦ ?_⟩
   · -- The disc bundle of the gauge is the compact negative disc bundle, embedded by `Θ j`.
-    have hc : CompactSpace (gaugeDiscBundle
-        ((h j).negativeNormalGauge hn (g j).toRiemannianMetric (Fin (r j) → ℝ) ε)) := by
-      refine isCompact_iff_compactSpace.1 <|
-        (isEmbedding_totalSpace_subbundle (P j) _ _).isCompact_iff.2 ?_
-      rw [IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε]
-      exact (h j).isCompact_negativeDiscBundle hn hfs (hdim j) (g j) ε
     exact (h j).isClosedEmbedding_negativeDiscAttachingMap_fst hn _ _ hε (hΘc j) (hΘD j)
-      ((Θ j).injOn.mono (hD j)) subset_union_left (hDU j) hc
+      ((Θ j).injOn.mono (hD j)) subset_union_left (hDU j)
+      ((h j).compactSpace_gaugeDiscBundle_negativeNormalGauge hn hfs (hdim j) (g j) _ hε)
   · have hv' := mem_preimage.1 hv
     rw [hφ j] at hv'
     exact (IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge_iff_apply_le hn hε
