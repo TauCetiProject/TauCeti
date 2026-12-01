@@ -318,12 +318,8 @@ theorem mextDeriv_antiInvariantPart_apply {x : X} (hτ : ContMDiffAt I I 2 τ x)
   have hpulld := (mpullback I I τ φ).differentiableWithinAt_range_inChartAt_of_mdifferentiableAt
     (hφτ.mpullback_form hτ)
   -- So `d` is linear on their half-difference, and commutes with the pullback.
-  have hsub : mextDeriv (φ - mpullback I I τ φ) x =
-      mextDeriv φ x - mextDeriv (mpullback I I τ φ) x := by
-    simpa only [mextDerivWithin_univ] using mextDerivWithin_sub (s := univ)
-      (uniqueMDiffWithinAt_univ I) (by simpa using hφd) (by simpa using hpulld)
-  simp only [antiInvariantPart, mextDeriv_smul, Pi.smul_apply, hsub, Pi.sub_apply,
-    mpullback_mextDeriv_at hτ hφτ]
+  simp only [antiInvariantPart, mextDeriv_smul, Pi.smul_apply, mextDeriv_sub hφd hpulld,
+    Pi.sub_apply, mpullback_mextDeriv_at hτ hφτ]
 
 /-- On a `C²` manifold, for a `C²` self-map `τ`, the exterior derivative of the invariant part
 `(φ + τ⁎φ) / 2` of a differentiable form `φ` with coefficients in a normed real vector space is
