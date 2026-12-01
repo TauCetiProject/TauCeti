@@ -38,8 +38,9 @@ imaginary quadratic field of odd class number.
 
 ## Main results
 
-* `Nat.ramifiedWeightFactor_eq`: `⌊2√p⌋ = Nat.sqrt (4 p)`, which reduces concrete values of the
-  factor to a `Nat.sqrt` computation and `norm_num`.
+* `Nat.ramifiedWeightFactor_eq`: `⌊2√p⌋ = Nat.sqrt (4 p)`, and
+  `Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt`, which reduces concrete values of the factor to
+  the bounds `s * s ≤ 4 p < (s + 1) * (s + 1)` and `norm_num`.
 * `Nat.one_div_four_le_ramifiedWeightFactor`, `Nat.ramifiedWeightFactor_lt_one`: every factor at a
   prime lies in `[1/4, 1)`.
 * `Nat.one_div_two_le_ramifiedWeightFactor`: the factor is at least `1/2` from `p = 11` on.
@@ -78,6 +79,12 @@ theorem ramifiedWeightFactor_eq (p : ℕ) :
     rw [Nat.cast_mul, Nat.cast_ofNat, Real.sqrt_mul (by norm_num),
       show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
   rw [ramifiedWeightFactor_def, h, Real.nat_floor_real_sqrt_eq_nat_sqrt]
+
+/-- Evaluation of the factor at a concrete `p`: if `s * s ≤ 4 p < (s + 1) * (s + 1)`, so that
+`s = ⌊2√p⌋`, then the factor is `1 - s / (p + 1)`. -/
+theorem ramifiedWeightFactor_eq_of_mul_self_le_of_lt {p s : ℕ} (h₁ : s * s ≤ 4 * p)
+    (h₂ : 4 * p < (s + 1) * (s + 1)) : ramifiedWeightFactor p = 1 - (s : ℝ) / (p + 1) := by
+  rw [ramifiedWeightFactor_eq, ← Nat.eq_sqrt.mpr ⟨h₁, h₂⟩]
 
 /-- The factor is at most `1`, as `⌊2√p⌋ ≥ 0`. -/
 theorem ramifiedWeightFactor_le_one (p : ℕ) : ramifiedWeightFactor p ≤ 1 := by
@@ -239,42 +246,45 @@ smallest, is removed: `θ(15) = 1/4`, `θ(20) = 1/3`, `θ(84) = 1/12`.
 -/
 
 example : Nat.ramifiedWeightFactor 2 = 1 / 3 := by
-  rw [Nat.ramifiedWeightFactor_eq, (Nat.eq_sqrt.mpr (by norm_num) : 2 = Nat.sqrt (4 * 2)).symm]
+  rw [Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (s := 2) (by norm_num) (by norm_num)]
   norm_num
 
 example : Nat.ramifiedWeightFactor 3 = 1 / 4 := by
-  rw [Nat.ramifiedWeightFactor_eq, (Nat.eq_sqrt.mpr (by norm_num) : 3 = Nat.sqrt (4 * 3)).symm]
+  rw [Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (s := 3) (by norm_num) (by norm_num)]
   norm_num
 
 example : Nat.ramifiedWeightFactor 5 = 1 / 3 := by
-  rw [Nat.ramifiedWeightFactor_eq, (Nat.eq_sqrt.mpr (by norm_num) : 4 = Nat.sqrt (4 * 5)).symm]
+  rw [Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (s := 4) (by norm_num) (by norm_num)]
   norm_num
 
 example : Nat.ramifiedWeightFactor 7 = 3 / 8 := by
-  rw [Nat.ramifiedWeightFactor_eq, (Nat.eq_sqrt.mpr (by norm_num) : 5 = Nat.sqrt (4 * 7)).symm]
+  rw [Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (s := 5) (by norm_num) (by norm_num)]
   norm_num
 
 example : Nat.ramifiedWeight 15 = 1 / 4 := by
   have h : (Nat.primeFactors 15).erase ((Nat.primeFactors 15).sup id) = {3} := by
-    simp only [Nat.primeFactors, Nat.primeFactorsList_ofNat]
+    rw [← Nat.toFinset_factors]
+    simp only [Nat.primeFactorsList_ofNat]
     decide
-  rw [Nat.ramifiedWeight_def, h, Finset.prod_singleton, Nat.ramifiedWeightFactor_eq,
-    (Nat.eq_sqrt.mpr (by norm_num) : 3 = Nat.sqrt (4 * 3)).symm]
+  rw [Nat.ramifiedWeight_def, h, Finset.prod_singleton,
+    Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (s := 3) (by norm_num) (by norm_num)]
   norm_num
 
 example : Nat.ramifiedWeight 20 = 1 / 3 := by
   have h : (Nat.primeFactors 20).erase ((Nat.primeFactors 20).sup id) = {2} := by
-    simp only [Nat.primeFactors, Nat.primeFactorsList_ofNat]
+    rw [← Nat.toFinset_factors]
+    simp only [Nat.primeFactorsList_ofNat]
     decide
-  rw [Nat.ramifiedWeight_def, h, Finset.prod_singleton, Nat.ramifiedWeightFactor_eq,
-    (Nat.eq_sqrt.mpr (by norm_num) : 2 = Nat.sqrt (4 * 2)).symm]
+  rw [Nat.ramifiedWeight_def, h, Finset.prod_singleton,
+    Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (s := 2) (by norm_num) (by norm_num)]
   norm_num
 
 example : Nat.ramifiedWeight 84 = 1 / 12 := by
   have h : (Nat.primeFactors 84).erase ((Nat.primeFactors 84).sup id) = {2, 3} := by
-    simp only [Nat.primeFactors, Nat.primeFactorsList_ofNat]
+    rw [← Nat.toFinset_factors]
+    simp only [Nat.primeFactorsList_ofNat]
     decide
-  rw [Nat.ramifiedWeight_def, h, Finset.prod_pair (by norm_num), Nat.ramifiedWeightFactor_eq,
-    Nat.ramifiedWeightFactor_eq, (Nat.eq_sqrt.mpr (by norm_num) : 2 = Nat.sqrt (4 * 2)).symm,
-    (Nat.eq_sqrt.mpr (by norm_num) : 3 = Nat.sqrt (4 * 3)).symm]
+  rw [Nat.ramifiedWeight_def, h, Finset.prod_pair (by norm_num),
+    Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (p := 2) (s := 2) (by norm_num) (by norm_num),
+    Nat.ramifiedWeightFactor_eq_of_mul_self_le_of_lt (p := 3) (s := 3) (by norm_num) (by norm_num)]
   norm_num
