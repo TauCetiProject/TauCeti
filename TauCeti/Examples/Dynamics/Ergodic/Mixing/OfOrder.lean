@@ -27,10 +27,10 @@ map, and the second computes a higher-order correlation exactly for the shift.
 
 public section
 
-open MeasureTheory Filter Topology TauCeti TauCeti.Probability
+open MeasureTheory Filter Topology TauCeti TauCeti.Probability TauCeti.MeasureEntropyExamples
 open scoped ENNReal
 
-namespace TauCeti.MeasureEntropyExamples
+namespace TauCeti.Examples.Mixing
 
 /-- The identity on two equiprobable points is not mixing of order `1`. -/
 theorem not_isMixingOfOrder_one_id_fairBit : ¬ IsMixingOfOrder (id : Bool → Bool) fairBit 1 := by
@@ -65,4 +65,4 @@ theorem measureReal_iInter_shift_fairBernoulli {k : ℕ} {g : Fin k → ℕ} (hg
     Finset.card_univ, Fintype.card_fin, fairBit_singleton]
   simp [ENNReal.toReal_pow, ENNReal.toReal_inv]
 
-end TauCeti.MeasureEntropyExamples
+end TauCeti.Examples.Mixing
