@@ -73,7 +73,7 @@ noncomputable def ofUnitIntervalMap {A : Type*} [TopologicalSpace A] [Zero A]
   ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange
     isOpenEmbedding_inclusion_Ioc_Icc_unitInterval.isInducing
     (ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty g) fun t ht => by
-      obtain rfl := (notMem_range_inclusion_Ioc_unitInterval_iff t).mp ht
+      obtain rfl := (notMem_range_inclusion_Ioc_Icc_unitInterval_iff t).mp ht
       simpa using hg0
 
 @[simp] theorem ofUnitIntervalMap_apply {A : Type*} [TopologicalSpace A] [Zero A]
@@ -129,7 +129,7 @@ theorem continuous_ofUnitIntervalMap {X A : Type*} [TopologicalSpace X]
     isOpenEmbedding_inclusion_Ioc_Icc_unitInterval.isInducing
     (ContinuousMap.isometry_liftZeroAtInfty.continuous.comp hF)
     fun x t ht => by
-      obtain rfl := (notMem_range_inclusion_Ioc_unitInterval_iff t).mp ht
+      obtain rfl := (notMem_range_inclusion_Ioc_Icc_unitInterval_iff t).mp ht
       simpa using hF0 x
 
 end Topological
@@ -160,7 +160,7 @@ theorem toUnitIntervalMap_eq_extendZero (f : CStarCone A) :
 @[simp] theorem toUnitIntervalMap_apply_zero (f : CStarCone A) : toUnitIntervalMap f 0 = 0 := by
   rw [toUnitIntervalMap_eq_extendZero]
   exact ZeroAtInftyContinuousMap.extendZero_apply_of_notMem_range _ f
-    ((notMem_range_inclusion_Ioc_unitInterval_iff 0).mpr rfl)
+    ((notMem_range_inclusion_Ioc_Icc_unitInterval_iff 0).mpr rfl)
 
 theorem toUnitIntervalMap_injective : Function.Injective (toUnitIntervalMap (A := A)) :=
   fun f g h => ZeroAtInftyContinuousMap.extendZero_injective
@@ -199,7 +199,7 @@ noncomputable def equivKerEvalZero :
     CStarCone A ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (ContinuousMap.evalNonUnitalStarAlgHom ℂ A (0 : I)) :=
   (ContinuousMap.restrictStarAlgEquivOfRangeComplSingleton ℂ A
     isOpenEmbedding_inclusion_Ioc_Icc_unitInterval
-    notMem_range_inclusion_Ioc_unitInterval_iff).symm.trans
+    notMem_range_inclusion_Ioc_Icc_unitInterval_iff).symm.trans
     (ContinuousMap.evalKerSubalgebraEquivKerEval I A (0 : I))
 
 @[simp] theorem coe_equivKerEvalZero_apply (f : CStarCone A) :
@@ -274,7 +274,7 @@ theorem toUnitIntervalMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
   by_cases ht : t ∈ range (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I))
   · obtain ⟨x, rfl⟩ := ht
     simp
-  · obtain rfl := (notMem_range_inclusion_Ioc_unitInterval_iff t).mp ht
+  · obtain rfl := (notMem_range_inclusion_Ioc_Icc_unitInterval_iff t).mp ht
     simp
 
 end Basic

@@ -38,7 +38,7 @@ open and half-open subintervals `(0, 1)` and `(0, 1]`:
   coercion formula, continuity, and vanishing at `0` and `1` of `TauCeti.tent`.
 * `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : unitInterval`.
 * `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc_unitInterval`,
-  `TauCeti.notMem_range_inclusion_Ioc_unitInterval_iff`: the open embedding `(0, 1] → [0, 1]`
+  `TauCeti.notMem_range_inclusion_Ioc_Icc_unitInterval_iff`: the open embedding `(0, 1] → [0, 1]`
   omits exactly `0`.
 * `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc_zero_one`,
   `TauCeti.notMem_range_inclusion_Ioo_Ioc_zero_one_iff`: the open embedding `(0, 1) → (0, 1]`
@@ -103,7 +103,7 @@ theorem isOpenEmbedding_inclusion_Ioc_Icc_unitInterval :
   isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi
 
 /-- The open embedding `(0, 1] → [0, 1]` omits exactly the endpoint `0`. -/
-theorem notMem_range_inclusion_Ioc_unitInterval_iff (t : I) :
+theorem notMem_range_inclusion_Ioc_Icc_unitInterval_iff (t : I) :
     t ∉ range (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I)) ↔ t = 0 := by
   rw [notMem_range_inclusion_Ioc_Icc_iff, ← Subtype.coe_inj, Icc.coe_zero]
 

@@ -63,14 +63,14 @@ private noncomputable def truncatedShift : C(I × I, I) where
   simp [truncatedShift, Set.coe_projIcc,
     min_eq_right ((sub_le_self _ p.1.property.1).trans p.2.property.2), max_comm]
 
-@[simp] private theorem truncatedShift_zero_right (t : I) : truncatedShift (t, 0) = 0 :=
-  Set.projIcc_of_le_left zero_le_one (by simpa using t.property.1)
+@[simp] private theorem truncatedShift_zero_right (t : I) : truncatedShift (t, 0) = 0 := by
+  ext; simp [t.property.1]
 
 @[simp] private theorem truncatedShift_zero_left (s : I) : truncatedShift (0, s) = s := by
   simp [truncatedShift]
 
-@[simp] private theorem truncatedShift_one_left (s : I) : truncatedShift (1, s) = 0 :=
-  Set.projIcc_of_le_left zero_le_one (sub_nonpos.mpr s.property.2)
+@[simp] private theorem truncatedShift_one_left (s : I) : truncatedShift (1, s) = 0 := by
+  ext; simp [s.property.2]
 
 variable {A : Type*} [NonUnitalCStarAlgebra A]
 
@@ -282,8 +282,8 @@ theorem not_isContractibleCStarAlgebra_complex :
   have hw := congrArg (AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ))) hfg
   rw [AddCircle.windingNumber_zsmulLoop (p := (1 : ℝ)) 0 1] at hw
   -- The winding number is a homomorphism, so it sends `1` to `0`.
-  have hw1 : AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ)) 1 = 0 :=
-    congrArg Multiplicative.toAdd (map_one (AddCircle.windingNumberIso (p := (1 : ℝ)) 0))
+  have hw1 : AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ)) 1 = 0 := by
+    rw [AddCircle.windingNumber, map_one, toAdd_one]
   exact one_ne_zero (hw.trans hw1)
 
 end NonContractibleComplex
