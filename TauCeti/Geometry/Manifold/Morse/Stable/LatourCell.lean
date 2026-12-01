@@ -206,23 +206,16 @@ theorem concatUnstableRecords_mem
   obtain ⟨k₁, x₁, z₁, hx0₁, hxk₁, hxc₁, hxne₁, hz₁, hrec₁⟩ :=
     hX.mem_morseBrokenTrajectoryRecords.1 hw₁
   obtain ⟨k₂, x₂, z₂, hx0₂, hxc₂, hxne₂, hz₂, hy, hrec₂⟩ := hX.mem_morseBrokenUnstableRecords.1 hw₂
-  have h₁₂ : x₁ (Fin.last k₁) = x₂ 0 := hxk₁.trans hx0₂.symm
   have hyq : f y ≤ f q := hX.value_fst_le_of_mem_morseBrokenUnstableRecords hw₂
   -- The broken half-trajectory runs through the broken trajectory up to `q`, and then through the
   -- broken half-trajectory leaving `q`.
+  obtain ⟨h0, hxc, hxne, hz⟩ := chain_append (hxk₁.trans hx0₂.symm) hxc₁ hxne₁ hz₁ hxc₂ hxne₂ hz₂
   refine hX.mem_morseBrokenUnstableRecords.2 ⟨k₁ + k₂, (Fin.append (Fin.init x₁) x₂ :),
-    Fin.append z₁ z₂, (Fin.append_init_zero h₁₂).trans hx0₁, fun l ↦ ?_,
-    Fin.forall_append_init_castSucc_succ (z₁ := z₁) (z₂ := z₂) (P := fun a b _ ↦ a ≠ b) h₁₂ hxne₁
-      hxne₂,
-    Fin.forall_append_init_castSucc_succ
-      (P := fun a b z ↦ z ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) h₁₂ hz₁ hz₂,
-    by rwa [Fin.append_init_last], concatUnstableRecords_induction
+    Fin.append z₁ z₂, h0.trans hx0₁, hxc, hxne, hz, by rwa [Fin.append_init_last],
+    concatUnstableRecords_induction
       (P := fun i m ↦ f m = max (f y) (c i) ∧
         ((∃ j t, hX.flow t (Fin.append z₁ z₂ j) = m) ∨ ∃ t, hX.flow t y = m)) hq w₁ w₂
       (fun i ↦ ?_) (fun i ↦ ?_)⟩
-  · rcases Fin.append_init_eq_or_eq l with ⟨l₁, h⟩ | ⟨l₂, h⟩
-    · exact h ▸ hxc₁ l₁
-    · exact h ▸ hxc₂ l₂
   · -- Above the level of `q`, which is above the end `y`, the point lies on the first chain.
     obtain ⟨hf, j, t, ht⟩ := hrec₁ i
     exact ⟨hf.trans (max_eq_right (hyq.trans i.property.1.le)).symm,
@@ -343,10 +336,7 @@ private theorem mem_iUnion_image2_concatUnstableRecords_of_chain {k : ℕ}
   set q := x 1
   have hqp : f q < f p := hx0 ▸ hX.strictAnti_apply_of_chain hne hz Fin.zero_lt_one
   -- The backward orbit of the end `y` comes from the last critical point, at or below `q`.
-  have horb : ∀ t, f (hX.flow t y) ≤ f q := fun t ↦
-    (Flow.le_of_mem_unstableSet_of_antitone ((Flow.apply_mem_unstableSet_iff _ t).2 hy)
-      hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)).trans
-        (hX.antitone_apply_of_chain hz (Fin.le_last 1))
+  have horb : ∀ t, f (hX.flow t y) ≤ f q := hX.apply_flow_le_of_chain hz hy 1
   have hyq : f y ≤ f q := by simpa only [Flow.map_zero_apply] using horb 0
   refine mem_iUnion₂.2 ⟨q, ⟨hxc 1, fun h ↦ hqp.ne (congrArg f h)⟩, fun i ↦ w ⟨i, i.property.2⟩,
     hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz (fun i ↦ ?_) fun i ↦ i.property,
