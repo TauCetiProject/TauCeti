@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pinsker.ZeroEntropy
+public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Dynamics.Ergodic.AddCircleAdd
