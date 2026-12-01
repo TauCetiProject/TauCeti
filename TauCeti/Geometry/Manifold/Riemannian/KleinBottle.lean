@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.MinimalAxioms
+public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Covering
@@ -22,16 +22,17 @@ glide reflection `z ↦ conj z + 1` and the translation `z ↦ z + i`. Its eleme
 
 `x + iy ↦ (x + m) + i((-1)ᵐ y + n)`, `m n : ℤ`,
 
-which form the deck group `TauCeti.FlatKleinBottle.DeckGroup`, the semidirect product `ℤ ⋊ ℤ` in
-which the glide `m` acts on the translation `n` by `(-1)ᵐ`. The deck group acts freely and properly
-discontinuously by isometries of the Euclidean metric, so `TauCeti.instIsManifoldQuotient` makes
-its orbit space a smooth surface, and the Euclidean metric descends to it
-(`Bundle.ContMDiffRiemannianMetric.quotient`). The flat Klein bottle `TauCeti.FlatKleinBottle` is
-this orbit space with the descended metric. The projection `TauCeti.FlatKleinBottle.mk : ℂ → K` is
-a surjective covering map and a local Riemannian isometry
+which form the deck group `TauCeti.FlatKleinBottle.DeckGroup`, Mathlib's semidirect product `ℤ ⋊ ℤ`
+(`SemidirectProduct`, with both factors written multiplicatively) in which the glide `m`, the
+`right` factor, acts on the translation `n`, the `left` factor, by `(-1)ᵐ`. The deck group acts
+freely and properly discontinuously by isometries of the Euclidean metric, so
+`TauCeti.instIsManifoldQuotient` makes its orbit space a smooth surface, and the Euclidean metric
+descends to it (`Bundle.ContMDiffRiemannianMetric.quotient`). The flat Klein bottle
+`TauCeti.FlatKleinBottle` is this orbit space with the descended metric. The projection
+`TauCeti.FlatKleinBottle.mk : ℂ → K` is a surjective covering map and a local Riemannian isometry
 (`TauCeti.FlatKleinBottle.isCoveringMap_mk`,
-`TauCeti.FlatKleinBottle.isLocalRiemannianIsometry_mk`), and `K` is compact: every orbit meets
-the unit square `[0, 1) × [0, 1)`. Since `K` is covered by the contractible plane, it is aspherical
+`TauCeti.FlatKleinBottle.isLocalRiemannianIsometry_mk`), and `K` is compact: every orbit meets the
+unit square `[0, 1) × [0, 1)`. Since `K` is covered by the contractible plane, it is aspherical
 (`TauCeti.FlatKleinBottle.isAspherical`).
 
 This is the Klein bottle as a flat Riemannian surface. Tau Ceti's `TauCeti.KleinBottle` is the
@@ -56,6 +57,8 @@ metric; the two models are not compared here.
 * `TauCeti.FlatKleinBottle.DeckGroup.inner_linearPart`: it acts by isometries.
 * `TauCeti.FlatKleinBottle.flatMetric_inner_mk`: in the charts of the orbit space, the flat metric
   is the Euclidean inner product.
+* `TauCeti.FlatKleinBottle.mk_smul`, `TauCeti.FlatKleinBottle.mk_eq_mk_iff`: the projection is
+  invariant under the deck group, and its fibres are the orbits.
 * `TauCeti.FlatKleinBottle.isCoveringMap_mk`, `TauCeti.FlatKleinBottle.mk_surjective`: the
   projection is a surjective covering map.
 * `TauCeti.FlatKleinBottle.isLocalRiemannianIsometry_mk`: the projection is a local Riemannian
@@ -73,63 +76,34 @@ public section
 
 noncomputable section
 
-open Bundle Complex Filter Function Set
+open Bundle Complex Filter Function Multiplicative Set
 open scoped ContDiff Manifold InnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
 namespace FlatKleinBottle
 
-/-- The **deck group of the flat Klein bottle**, the semidirect product `ℤ ⋊ ℤ`. The element with
-`glide = m` and `shift = n` acts on `ℂ` by `x + iy ↦ (x + m) + i((-1)ᵐ y + n)`: `m` glide
-reflections `z ↦ conj z + 1` followed by `n` translations `z ↦ z + i`. -/
-@[ext]
-structure DeckGroup where
-  /-- The number of glide reflections `z ↦ conj z + 1`. -/
-  glide : ℤ
-  /-- The number of translations `z ↦ z + i`, applied after the glide reflections. -/
-  shift : ℤ
+/-- The **deck group of the flat Klein bottle**, the semidirect product `ℤ ⋊ ℤ` in which the glide
+factor `m` acts on the shift factor `n` by `(-1)ᵐ`. Its element with shift `left = n` and glide
+`right = m` acts on `ℂ` by `x + iy ↦ (x + m) + i((-1)ᵐ y + n)`: `m` glide reflections
+`z ↦ conj z + 1` followed by `n` translations `z ↦ z + i`. -/
+abbrev DeckGroup : Type :=
+  Multiplicative ℤ ⋊[zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _)] Multiplicative ℤ
 
 namespace DeckGroup
 
-/-- Composition of deck transformations: `a * b` acts as `b` followed by `a`. -/
-instance : Mul DeckGroup :=
-  ⟨fun a b ↦ ⟨a.glide + b.glide, a.shift + a.glide.negOnePow * b.shift⟩⟩
-
-instance : One DeckGroup :=
-  ⟨⟨0, 0⟩⟩
-
-instance : Inv DeckGroup :=
-  ⟨fun a ↦ ⟨-a.glide, -(a.glide.negOnePow * a.shift)⟩⟩
-
+/-- In the deck group, `m` glides act on the shift factor by `(-1)ᵐ`. -/
 @[simp]
-theorem glide_mul (a b : DeckGroup) : (a * b).glide = a.glide + b.glide := (rfl)
-
-@[simp]
-theorem shift_mul (a b : DeckGroup) : (a * b).shift = a.shift + a.glide.negOnePow * b.shift :=
-  (rfl)
-
-@[simp]
-theorem glide_one : (1 : DeckGroup).glide = 0 := (rfl)
-
-@[simp]
-theorem shift_one : (1 : DeckGroup).shift = 0 := (rfl)
-
-@[simp]
-theorem glide_inv (a : DeckGroup) : a⁻¹.glide = -a.glide := (rfl)
-
-@[simp]
-theorem shift_inv (a : DeckGroup) : a⁻¹.shift = -(a.glide.negOnePow * a.shift) := (rfl)
-
-instance : Group DeckGroup :=
-  Group.ofLeftAxioms
-    (fun a b c ↦ by
-      ext
-      · simp [add_assoc]
-      · simp only [shift_mul, glide_mul, Int.negOnePow_add, Units.val_mul]
-        ring)
-    (fun a ↦ by ext <;> simp)
-    (fun a ↦ by ext <;> simp [Int.negOnePow_neg])
+theorem toAdd_inv_zpow_apply (m : ℤ) (n : Multiplicative ℤ) :
+    toAdd ((MulEquiv.inv (Multiplicative ℤ) ^ m) n) = (m.negOnePow : ℤ) * toAdd n := by
+  induction m using Int.induction_on generalizing n with
+  | zero => simp
+  | succ m ih =>
+    rw [zpow_add_one, MulAut.mul_apply, ih, Int.negOnePow_succ]
+    simp
+  | pred m ih =>
+    rw [zpow_sub_one, MulAut.mul_apply, ih, Int.negOnePow_sub, Int.negOnePow_one]
+    simp
 
 /-- The linear part `x + iy ↦ x + (-1)ᵐ iy` of the action of a deck transformation with `m`
 glides: the identity for even `m` and complex conjugation for odd `m`. -/
@@ -165,19 +139,20 @@ theorem inner_linearPart (m : ℤ) (v w : ℂ) :
 /-- The action of the deck group on `ℂ`: `x + iy ↦ (x + m) + i((-1)ᵐ y + n)` for `m` glides and
 shift `n`. -/
 instance : SMul DeckGroup ℂ :=
-  ⟨fun γ z ↦ ⟨z.re + γ.glide, ((γ.glide.negOnePow : ℤ) : ℝ) * z.im + γ.shift⟩⟩
+  ⟨fun γ z ↦
+    ⟨z.re + toAdd γ.right, (((toAdd γ.right).negOnePow : ℤ) : ℝ) * z.im + toAdd γ.left⟩⟩
 
 @[simp]
-theorem re_smul (γ : DeckGroup) (z : ℂ) : (γ • z).re = z.re + γ.glide := (rfl)
+theorem re_smul (γ : DeckGroup) (z : ℂ) : (γ • z).re = z.re + toAdd γ.right := (rfl)
 
 @[simp]
 theorem im_smul (γ : DeckGroup) (z : ℂ) :
-    (γ • z).im = ((γ.glide.negOnePow : ℤ) : ℝ) * z.im + γ.shift := (rfl)
+    (γ • z).im = (((toAdd γ.right).negOnePow : ℤ) : ℝ) * z.im + toAdd γ.left := (rfl)
 
 /-- Each deck transformation is affine, its linear part followed by the translation by
 `m + n i`. -/
 theorem smul_eq_linearPart_add (γ : DeckGroup) (z : ℂ) :
-    γ • z = linearPart γ.glide z + ⟨γ.glide, γ.shift⟩ := by
+    γ • z = linearPart (toAdd γ.right) z + ⟨↑(toAdd γ.right), ↑(toAdd γ.left)⟩ := by
   apply Complex.ext
   · rw [re_smul, add_re, re_linearPart]
   · rw [im_smul, add_im, im_linearPart]
@@ -185,14 +160,15 @@ theorem smul_eq_linearPart_add (γ : DeckGroup) (z : ℂ) :
 instance : MulAction DeckGroup ℂ where
   one_smul z := by
     apply Complex.ext
-    · simp only [re_smul, glide_one, Int.cast_zero, add_zero]
-    · simp only [im_smul, glide_one, shift_one, Int.negOnePow_zero, Units.val_one, Int.cast_one,
-        one_mul, Int.cast_zero, add_zero]
+    · simp only [re_smul, SemidirectProduct.one_right, toAdd_one, Int.cast_zero, add_zero]
+    · simp only [im_smul, SemidirectProduct.one_left, SemidirectProduct.one_right, toAdd_one,
+        Int.negOnePow_zero, Units.val_one, Int.cast_one, one_mul, Int.cast_zero, add_zero]
   mul_smul a b z := by
     apply Complex.ext
-    · simp only [re_smul, glide_mul, Int.cast_add]
+    · simp only [re_smul, SemidirectProduct.mul_right, toAdd_mul, Int.cast_add]
       ring
-    · simp only [im_smul, glide_mul, shift_mul, Int.negOnePow_add, Units.val_mul, Int.cast_add,
+    · simp only [im_smul, SemidirectProduct.mul_left, SemidirectProduct.mul_right, toAdd_mul,
+        zpowersHom_apply, toAdd_inv_zpow_apply, Int.negOnePow_add, Units.val_mul, Int.cast_add,
         Int.cast_mul]
       ring
 
@@ -204,8 +180,9 @@ instance instContMDiffConstSMul {n : ℕ∞ω} : ContMDiffConstSMul 𝓘(ℝ, �
 
 /-- The differential of a deck transformation is its linear part, at every point. -/
 theorem mfderiv_smul (γ : DeckGroup) (z : ℂ) :
-    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • · : ℂ → ℂ) z = linearPart γ.glide := by
-  have h : (γ • · : ℂ → ℂ) = fun w ↦ linearPart γ.glide w + ⟨γ.glide, γ.shift⟩ :=
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • · : ℂ → ℂ) z = linearPart (toAdd γ.right) := by
+  have h : (γ • · : ℂ → ℂ) =
+      fun w ↦ linearPart (toAdd γ.right) w + ⟨↑(toAdd γ.right), ↑(toAdd γ.left)⟩ :=
     funext (smul_eq_linearPart_add γ)
   rw [h]
   exact ((linearPart _).hasFDerivAt.add_const _).hasMFDerivAt.mfderiv
@@ -219,22 +196,23 @@ then the imaginary part of `γ • z` determines its shift. -/
 instance instIsCancelSMul : IsCancelSMul DeckGroup ℂ where
   left_cancel' γ _ _ h := smul_left_cancel γ h
   right_cancel' γ δ z h := by
-    have hg : (γ.glide : ℝ) = δ.glide := by simpa using congrArg re h
-    have hg' : γ.glide = δ.glide := by exact_mod_cast hg
-    have hs : (γ.shift : ℝ) = δ.shift := by simpa [hg'] using congrArg im h
-    exact DeckGroup.ext hg' (by exact_mod_cast hs)
+    have hg : (↑(toAdd γ.right) : ℝ) = ↑(toAdd δ.right) := by simpa using congrArg re h
+    have hg' : toAdd γ.right = toAdd δ.right := by exact_mod_cast hg
+    have hs : (↑(toAdd γ.left) : ℝ) = ↑(toAdd δ.left) := by simpa [hg'] using congrArg im h
+    exact SemidirectProduct.ext (toAdd.injective (by exact_mod_cast hs)) (toAdd.injective hg')
 
 /-- The coordinates of the elements of the deck group, as real numbers, tend to infinity along the
 cofinite filter. -/
 private theorem tendsto_coords :
-    Tendsto (fun γ : DeckGroup ↦ ((γ.glide : ℝ), (γ.shift : ℝ))) cofinite (cocompact (ℝ × ℝ)) := by
+    Tendsto (fun γ : DeckGroup ↦ ((↑(toAdd γ.right) : ℝ), (↑(toAdd γ.left) : ℝ))) cofinite
+      (cocompact (ℝ × ℝ)) := by
   have hcast : Tendsto (Prod.map (Int.cast : ℤ → ℝ) (Int.cast : ℤ → ℝ)) cofinite
       (cocompact _) := by
     simpa only [coprod_cofinite, Filter.coprod_cocompact] using
       Int.tendsto_coe_cofinite.prodMap_coprod Int.tendsto_coe_cofinite
-  have hinj : Injective fun γ : DeckGroup ↦ (γ.glide, γ.shift) := fun γ δ h ↦ by
+  have hinj : Injective fun γ : DeckGroup ↦ (toAdd γ.right, toAdd γ.left) := fun γ δ h ↦ by
     simp only [Prod.mk.injEq] at h
-    exact DeckGroup.ext h.1 h.2
+    exact SemidirectProduct.ext (toAdd.injective h.2) (toAdd.injective h.1)
   exact hcast.comp hinj.tendsto_cofinite
 
 /-- The deck group acts properly discontinuously: if `γ • z = w` with `z` and `w` in the closed
@@ -248,59 +226,52 @@ instance instProperlyDiscontinuousSMul : ProperlyDiscontinuousSMul DeckGroup ℂ
     obtain ⟨_, ⟨z, hz, rfl⟩, hγz⟩ := hγ
     have hzR : ‖z‖ ≤ R := by simpa using hR (Or.inl hz)
     have hwR : ‖γ • z‖ ≤ R := by simpa using hR (Or.inr hγz)
-    have habs : |((γ.glide.negOnePow : ℤ) : ℝ)| = 1 := by
+    have habs : |(((toAdd γ.right).negOnePow : ℤ) : ℝ)| = 1 := by
       rw [← Int.cast_abs, Int.abs_negOnePow, Int.cast_one]
     -- The coordinates of `γ` are differences of coordinates of `γ • z` and of `z`.
-    have hg : (γ.glide : ℝ) = (γ • z).re - z.re := by
+    have hg : (↑(toAdd γ.right) : ℝ) = (γ • z).re - z.re := by
       rw [re_smul]
       ring
-    have hs : (γ.shift : ℝ) = (γ • z).im - ((γ.glide.negOnePow : ℤ) : ℝ) * z.im := by
+    have hs : (↑(toAdd γ.left) : ℝ) =
+        (γ • z).im - (((toAdd γ.right).negOnePow : ℤ) : ℝ) * z.im := by
       rw [im_smul]
       ring
     have h1 := abs_re_le_norm z
     have h2 := abs_re_le_norm (γ • z)
     have h3 := abs_im_le_norm z
     have h4 := abs_im_le_norm (γ • z)
-    have h5 : |((γ.glide.negOnePow : ℤ) : ℝ) * z.im| = |z.im| := by rw [abs_mul, habs, one_mul]
+    have h5 : |(((toAdd γ.right).negOnePow : ℤ) : ℝ) * z.im| = |z.im| := by
+      rw [abs_mul, habs, one_mul]
     refine ⟨abs_le.1 ?_, abs_le.1 ?_⟩ <;> dsimp only
     · rw [hg]
       linarith [abs_sub ((γ • z).re) z.re]
     · rw [hs]
-      linarith [abs_sub ((γ • z).im) (((γ.glide.negOnePow : ℤ) : ℝ) * z.im)]
+      linarith [abs_sub ((γ • z).im) ((((toAdd γ.right).negOnePow : ℤ) : ℝ) * z.im)]
 
 /-- Every orbit of the deck group meets the half-open unit square `[0, 1) × [0, 1)`. -/
 theorem exists_smul_mem_Ico (z : ℂ) :
     ∃ γ : DeckGroup, (γ • z).re ∈ Ico 0 1 ∧ (γ • z).im ∈ Ico 0 1 := by
-  refine ⟨⟨-⌊z.re⌋, -⌊((-⌊z.re⌋).negOnePow : ℤ) * z.im⌋⟩, ?_, ?_⟩ <;>
-    simp only [re_smul, im_smul, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor] <;>
+  refine ⟨⟨ofAdd (-⌊((-⌊z.re⌋).negOnePow : ℤ) * z.im⌋), ofAdd (-⌊z.re⌋)⟩, ?_, ?_⟩ <;>
+    simp only [re_smul, im_smul, toAdd_ofAdd, Int.cast_neg, ← sub_eq_add_neg,
+      Int.self_sub_floor] <;>
     exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
 
 end DeckGroup
 
-/-- The Euclidean metric of `ℂ`, as a smooth Riemannian metric on its tangent bundle. -/
-private abbrev euclideanMetric :
-    ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ (fun z : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
-  ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
-
-private theorem euclideanMetric_inner (z : ℂ) (v w : TangentSpace 𝓘(ℝ, ℂ) z) :
-    euclideanMetric.inner z v w = ⟪(v : ℂ), (w : ℂ)⟫_ℝ := by
-  rw [ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]
-  -- The tangent space of `ℂ` at `z` is `ℂ` with its own inner product.
-  rfl
-
 /-- The deck transformations are isometries of the Euclidean metric. -/
-private theorem euclideanMetric_inner_mfderiv_smul (γ : DeckGroup) (z : ℂ)
-    (v w : TangentSpace 𝓘(ℝ, ℂ) z) :
-    euclideanMetric.inner (γ • z) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z v)
-      (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z w) = euclideanMetric.inner z v w := by
-  rw [euclideanMetric_inner, euclideanMetric_inner, DeckGroup.mfderiv_smul]
+private theorem inner_mfderiv_smul (γ : DeckGroup) (z : ℂ) (v w : TangentSpace 𝓘(ℝ, ℂ) z) :
+    (contMDiffRiemannianMetricVectorSpace ℂ (n := ∞)).inner (γ • z)
+      (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z v) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z w) =
+      (contMDiffRiemannianMetricVectorSpace ℂ (n := ∞)).inner z v w := by
+  rw [contMDiffRiemannianMetricVectorSpace_inner, contMDiffRiemannianMetricVectorSpace_inner,
+    DeckGroup.mfderiv_smul]
   exact DeckGroup.inner_linearPart _ v w
 
 /-- The **flat metric** on the orbit space of the deck group, descended from the Euclidean metric
 of `ℂ`. -/
 def flatMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ
     (fun x : MulAction.orbitRel.Quotient DeckGroup ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
-  euclideanMetric.quotient euclideanMetric_inner_mfderiv_smul
+  (contMDiffRiemannianMetricVectorSpace ℂ).quotient inner_mfderiv_smul
 
 /-- Read in the charts of the orbit space, the flat metric is the Euclidean inner product of
 `ℂ`. -/
@@ -308,23 +279,10 @@ def flatMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ
 theorem flatMetric_inner_mk (z v w : ℂ) :
     flatMetric.inner (Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z) v w = ⟪v, w⟫_ℝ := by
   generalize Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z = x
-  -- The coordinate `p` of `x` in its own chart represents `x`, and near `p` the inverse of that
-  -- chart is the orbit projection, so the orbit projection has derivative the identity at `p`.
-  have hp : Quotient.mk (MulAction.orbitRel DeckGroup ℂ) (chartAt ℂ x x) = x :=
-    quotientMk_chartAt_self x
-  have hD : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (Quotient.mk (MulAction.orbitRel DeckGroup ℂ))
-      (chartAt ℂ x x) (ContinuousLinearMap.id ℝ ℂ) := by
-    refine ⟨continuous_quotient_mk'.continuousAt, ?_⟩
-    simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
-      PartialEquiv.refl_coe, modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ, hp]
-    refine (hasFDerivAt_id _).congr_of_eventuallyEq ?_
-    filter_upwards [(chartAt ℂ x).open_target.mem_nhds
-      ((chartAt ℂ x).map_source (mem_chart_source ℂ x))] with w hw
-    simp [extChartAt, ← chartAt_quotient_symm_eq_quotientMk x hw, (chartAt ℂ x).right_inv hw]
-  have h := euclideanMetric.quotient_inner_mfderiv euclideanMetric_inner_mfderiv_smul
+  have h := (contMDiffRiemannianMetricVectorSpace ℂ).quotient_inner_mfderiv inner_mfderiv_smul
     (chartAt ℂ x x) v w
-  rw [hD.mfderiv, hp] at h
-  exact h.trans (euclideanMetric_inner _ v w)
+  rw [mfderiv_quotientMk_chartAt_self, quotientMk_chartAt_self] at h
+  exact h.trans (contMDiffRiemannianMetricVectorSpace_inner _ v w)
 
 end FlatKleinBottle
 
@@ -357,6 +315,11 @@ theorem mk_eq_mk_iff {z w : ℂ} : mk z = mk w ↔ ∃ γ : DeckGroup, γ • w 
   rw [mk, mk, WithMetric.toWithMetric_inj, Quotient.eq, MulAction.orbitRel_apply,
     MulAction.mem_orbit_iff]
 
+/-- The projection is invariant under the deck group. -/
+@[simp]
+theorem mk_smul (γ : DeckGroup) (z : ℂ) : mk (γ • z) = mk z :=
+  mk_eq_mk_iff.2 ⟨γ, rfl⟩
+
 /-- The projection is a covering map. -/
 theorem isCoveringMap_mk : IsCoveringMap mk := by
   rw [mk_eq_comp, ← WithMetric.coe_homeomorph_symm]
@@ -373,17 +336,14 @@ theorem isLocalRiemannianIsometry_mk : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 
   let : RiemannianBundle
       (fun x : MulAction.orbitRel.Quotient DeckGroup ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
     ⟨flatMetric.toRiemannianMetric⟩
-  -- `isLocalRiemannianIsometry_quotient` installs `⟨euclideanMetric.toRiemannianMetric⟩` on `ℂ`,
-  -- which is only propositionally the Euclidean instance.
-  have hg : (⟨euclideanMetric.toRiemannianMetric⟩ :
-      RiemannianBundle (fun z : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) z)) =
-      instRiemannianBundleTangentSpaceRealModelWithCornersSelf :=
-    congrArg RiemannianBundle.mk
-      ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle
+  -- `isLocalRiemannianIsometry_quotient` installs the Euclidean metric as the `RiemannianBundle`
+  -- instance of `ℂ`, which is only propositionally the standard instance.
   rw [mk_eq_comp]
   simpa only [WithMetric.coe_riemannianIsometry_symm] using
     (WithMetric.riemannianIsometry flatMetric).symm.isLocalRiemannianIsometry.comp
-      (hg ▸ euclideanMetric.isLocalRiemannianIsometry_quotient euclideanMetric_inner_mfderiv_smul :
+      (riemannianBundle_mk_contMDiffRiemannianMetricVectorSpace (V := ℂ) (n := ∞) ▸
+        (contMDiffRiemannianMetricVectorSpace ℂ).isLocalRiemannianIsometry_quotient
+          inner_mfderiv_smul :
         IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (Quotient.mk (MulAction.orbitRel DeckGroup ℂ)))
 
 /-- The flat Klein bottle is compact: it is the image of the closed unit square. -/
@@ -392,8 +352,7 @@ instance instCompactSpace : CompactSpace FlatKleinBottle := by
   refine ⟨(hB.image continuous_mk).of_isClosed_subset isClosed_univ fun w _ ↦ ?_⟩
   obtain ⟨z, rfl⟩ := mk_surjective w
   obtain ⟨γ, hre, him⟩ := DeckGroup.exists_smul_mem_Ico z
-  exact ⟨γ • z, mem_reProdIm.2 ⟨Ico_subset_Icc_self hre, Ico_subset_Icc_self him⟩,
-    mk_eq_mk_iff.2 ⟨γ, rfl⟩⟩
+  exact ⟨γ • z, mem_reProdIm.2 ⟨Ico_subset_Icc_self hre, Ico_subset_Icc_self him⟩, mk_smul γ z⟩
 
 /-- **The flat Klein bottle is aspherical**: it is covered by the contractible plane. -/
 theorem isAspherical (x : FlatKleinBottle) : IsAspherical FlatKleinBottle x := by
