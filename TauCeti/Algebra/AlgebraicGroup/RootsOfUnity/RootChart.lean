@@ -93,11 +93,20 @@ theorem rootChartEquiv_root_pow (k : ℕ) :
 
 /-- The inverse of `TauCeti.RootsOfUnityGroup.rootChartEquiv` sends `a e_[k]` to `a • hᵛ`, where
 `v = k.val` is the representative of `k` in `[0, n)`. -/
+@[simp]
 theorem rootChartEquiv_symm_single (k : ZMod n) (a : A) :
     (rootChartEquiv A n).symm (MonoidAlgebra.single (Multiplicative.ofAdd k) a) =
       a • AdjoinRoot.root _ ^ k.val := by
   rw [AlgEquiv.symm_apply_eq, map_smul, rootChartEquiv_root_pow, ZMod.natCast_zmod_val,
     MonoidAlgebra.smul_single', mul_one]
+
+/-- The inverse of `TauCeti.RootsOfUnityGroup.rootChartEquiv` sends the standard generator
+`e_[1]` to the root `h`. It takes priority over `rootChartEquiv_symm_single`, which would leave
+`h ^ (1 : ZMod n).val`. -/
+@[simp high]
+theorem rootChartEquiv_symm_single_generator :
+    (rootChartEquiv A n).symm (MonoidAlgebra.single (generator n) 1) = AdjoinRoot.root _ := by
+  rw [AlgEquiv.symm_apply_eq, rootChartEquiv_root]
 
 /-- Under `E_n = TauCeti.RootsOfUnityGroup.rootChartEquiv`, the root-chart coaction of
 `A[h]/(hⁿ - 1)` on itself is the comultiplication of the group algebra `A[ℤ/n]`:
