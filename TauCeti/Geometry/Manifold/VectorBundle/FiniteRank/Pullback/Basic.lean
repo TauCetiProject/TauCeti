@@ -161,7 +161,7 @@ theorem isContMDiff_pullback_of_contMDiff (A : FiniteRankBundleCore 𝕜 Y)
 /-- For a `C^n` finite-rank bundle core `A` over `Y` and a bundled `C^n` map
 `f : C^n⟮IX, X; IY, Y⟯`, the pulled-back core `A.pullback (f : C(X, Y))` is `C^n`. -/
 instance isContMDiff_pullback (A : FiniteRankBundleCore 𝕜 Y) [A.core.IsContMDiff IY n]
-    (f : C^n⟮IX, X; IY, Y⟯) : (A.pullback (f : C(X, Y))).core.IsContMDiff IX n :=
+    (f : C^n⟮IX, X; IY, Y⟯) : (A.pullback (ContinuousMap.ofClass f)).core.IsContMDiff IX n :=
   isContMDiff_pullback_of_contMDiff A f.contMDiff
 
 /-- If `a : A ⟶ D` has a `C^n` `(f i, f j)` chart operator and `f` is `C^n` on the pulled-back
@@ -537,15 +537,15 @@ composite `g.comp f` agrees on every fibre with the iterated core pullback
 `(A.pullback g).pullback f`. -/
 theorem compDiffeomorph_pullbackTotalSpaceDiffeomorph {m : WithTop ℕ∞}
     (A : FiniteRankBundleCore 𝕜 Z) (g : C^m⟮IY, Y; IZ, Z⟯) (f : C^m⟮IX, X; IY, Y⟯)
-    (p : (A.pullback ((g.comp f : C^m⟮IX, X; IZ, Z⟯) : C(X, Z))).core.TotalSpace) :
+    (p : (A.pullback (ContinuousMap.ofClass (g.comp f : C^m⟮IX, X; IZ, Z⟯))).core.TotalSpace) :
     Bundle.Pullback.compDiffeomorph (n := n) A.core.Fiber g f
-        (pullbackTotalSpaceDiffeomorph IX n A (g.comp f : C(X, Z)) p) =
-      ⟨p.proj, (pullbackTotalSpaceDiffeomorph IX n (A.pullback (g : C(Y, Z)))
-        (f : C(X, Y)) p).snd⟩ := by
-  let q := pullbackTotalSpaceDiffeomorph IX n (A.pullback (g : C(Y, Z))) (f : C(X, Y)) p
+        (pullbackTotalSpaceDiffeomorph IX n A (ContinuousMap.ofClass (g.comp f)) p) =
+      ⟨p.proj, (pullbackTotalSpaceDiffeomorph IX n (A.pullback (ContinuousMap.ofClass g))
+        (ContinuousMap.ofClass f) p).snd⟩ := by
+  let q := pullbackTotalSpaceDiffeomorph IX n (A.pullback (ContinuousMap.ofClass g)) (ContinuousMap.ofClass f) p
   have hq : q.snd = p.snd :=
     congrArg TotalSpace.snd
-      (pullbackTotalSpaceDiffeomorph_apply IX n (A.pullback (g : C(Y, Z))) (f : C(X, Y)) p)
+      (pullbackTotalSpaceDiffeomorph_apply IX n (A.pullback (ContinuousMap.ofClass g)) (ContinuousMap.ofClass f) p)
   rw [pullbackTotalSpaceDiffeomorph_apply, hq]
   exact Bundle.Pullback.compDiffeomorph_apply g f _
 
@@ -554,29 +554,29 @@ theorem compDiffeomorph_pullbackTotalSpaceDiffeomorph {m : WithTop ℕ∞}
 `(A.pullback g).pullbackLift f` and `pullbackTotalSpaceDiffeomorph` for `g`. -/
 theorem lift_compDiffeomorph_pullbackTotalSpaceDiffeomorph {m : WithTop ℕ∞}
     (A : FiniteRankBundleCore 𝕜 Z) (g : C^m⟮IY, Y; IZ, Z⟯) (f : C^m⟮IX, X; IY, Y⟯)
-    (p : (A.pullback ((g.comp f : C^m⟮IX, X; IZ, Z⟯) : C(X, Z))).core.TotalSpace) :
-    Pullback.lift (f : C(X, Y)) (Bundle.Pullback.compDiffeomorph (n := n) A.core.Fiber g f
-        (pullbackTotalSpaceDiffeomorph IX n A (g.comp f : C(X, Z)) p)) =
-      pullbackTotalSpaceDiffeomorph IY n A (g : C(Y, Z))
-        ((A.pullback (g : C(Y, Z))).pullbackLift (f : C(X, Y)) p) := by
+    (p : (A.pullback (ContinuousMap.ofClass (g.comp f : C^m⟮IX, X; IZ, Z⟯))).core.TotalSpace) :
+    Pullback.lift (ContinuousMap.ofClass f) (Bundle.Pullback.compDiffeomorph (n := n) A.core.Fiber g f
+        (pullbackTotalSpaceDiffeomorph IX n A (ContinuousMap.ofClass (g.comp f)) p)) =
+      pullbackTotalSpaceDiffeomorph IY n A (ContinuousMap.ofClass g)
+        ((A.pullback (ContinuousMap.ofClass g)).pullbackLift (ContinuousMap.ofClass f) p) := by
   -- Rebind the intermediate points across `ContMDiffMap.coe_toContinuousMap` and `pullback_comp`
   -- so both projections are type-correct at `implicit` transparency for `simp`/`rw`.
   let q₁ : TotalSpace (Fin A.rank → 𝕜) ((g.comp f : X → Z) *ᵖ A.core.Fiber) :=
-    pullbackTotalSpaceDiffeomorph IX n A (g.comp f : C(X, Z)) p
-  let q₂ : ((A.pullback (g : C(Y, Z))).pullback (f : C(X, Y))).core.TotalSpace := p
-  have h₁ := pullbackTotalSpaceDiffeomorph_apply IX n A (g.comp f : C(X, Z)) p
+    pullbackTotalSpaceDiffeomorph IX n A (ContinuousMap.ofClass (g.comp f)) p
+  let q₂ : ((A.pullback (ContinuousMap.ofClass g)).pullback (ContinuousMap.ofClass f)).core.TotalSpace := p
+  have h₁ := pullbackTotalSpaceDiffeomorph_apply IX n A (ContinuousMap.ofClass (g.comp f)) p
   refine TotalSpace.ext ?_ (heq_of_eq ?_)
-  · change (Pullback.lift (f : C(X, Y))
+  · change (Pullback.lift (ContinuousMap.ofClass f)
         (Bundle.Pullback.compDiffeomorph (n := n) A.core.Fiber g f q₁)).proj =
-      (pullbackTotalSpaceDiffeomorph IY n A (g : C(Y, Z))
-        ((A.pullback (g : C(Y, Z))).pullbackLift (f : C(X, Y)) q₂)).proj
+      (pullbackTotalSpaceDiffeomorph IY n A (ContinuousMap.ofClass g)
+        ((A.pullback (ContinuousMap.ofClass g)).pullbackLift (ContinuousMap.ofClass f) q₂)).proj
     simp only [Pullback.lift_proj, Bundle.Pullback.compDiffeomorph_apply,
       pullbackTotalSpaceDiffeomorph_apply, pullbackLift_proj]
     exact congrArg (f ∘ TotalSpace.proj) h₁
-  · change (Pullback.lift (f : C(X, Y))
+  · change (Pullback.lift (ContinuousMap.ofClass f)
         (Bundle.Pullback.compDiffeomorph (n := n) A.core.Fiber g f q₁)).snd =
-      (pullbackTotalSpaceDiffeomorph IY n A (g : C(Y, Z))
-        ((A.pullback (g : C(Y, Z))).pullbackLift (f : C(X, Y)) q₂)).snd
+      (pullbackTotalSpaceDiffeomorph IY n A (ContinuousMap.ofClass g)
+        ((A.pullback (ContinuousMap.ofClass g)).pullbackLift (ContinuousMap.ofClass f) q₂)).snd
     rw [Pullback.lift_snd, Bundle.Pullback.compDiffeomorph_apply,
       pullbackTotalSpaceDiffeomorph_apply, pullbackLift_snd]
     exact congrArg TotalSpace.snd h₁

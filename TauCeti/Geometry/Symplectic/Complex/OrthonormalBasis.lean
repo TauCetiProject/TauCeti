@@ -856,7 +856,7 @@ private theorem frameRotation_mem_specialOrthogonalGroup (hQ : ∀ v, Q v = -‖
       exact hg
     refine (LinearMap.det_restrictScalars_eq_normSq
       (Matrix.toLin' (g : Matrix (Fin 2) (Fin 2) ℂ))).trans ?_
-    rw [Matrix.det_mulVecLin]
+    rw [Matrix.toLin'_apply', Matrix.det_mulVecLin]
     exact_mod_cast hn
 
 /-- The rotation `frameRotation e g` commutes with `J` for a unitary frame `e`, because the complex
@@ -956,7 +956,7 @@ noncomputable def unitaryGroupFrameEquiv (hQ : ∀ v, Q v = -‖v‖ ^ 2) (h₀ 
         obtain ⟨v, rfl⟩ := (e.complexCoords 2).surjective z
         have h' := congrArg (fun A : J.unitaryGroup Q ↦ e.complexCoords 2
           (((A : QuadraticMap.specialOrthogonalGroup Q) : V ≃ₗ[ℝ] V) v)) h
-        simpa only [Matrix.mulVecLin_apply] using
+        simpa only [Matrix.toLin'_apply', Matrix.mulVecLin_apply] using
           (complexCoords_frameRotation_apply g v).symm.trans
             (h'.trans (complexCoords_frameRotation_apply g' v)),
       fun A ↦ by

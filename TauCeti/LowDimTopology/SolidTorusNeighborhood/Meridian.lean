@@ -235,16 +235,16 @@ a three-dimensional real normed space, with frontier `S`, the kernel of the map
 `TauCeti.SolidTorus.frontierHomeomorph` of `S`. -/
 theorem ker_singularHomologyMap_inclusion_frontier :
     LinearMap.ker (singularHomologyMap ℤ 1 (ContinuousMap.inclusion hSA)) =
-      ℤ ∙ singularHomologyMap ℤ 1 (frontierHomeomorph hE φ hSA hS : C(Circle × Circle, S))
+      ℤ ∙ singularHomologyMap ℤ 1 (ContinuousMap.ofClass (frontierHomeomorph hE φ hSA hS))
         (torusClass 1 0) := by
   set e := frontierHomeomorph hE φ hSA hS
   -- On the boundary torus, the inclusion of `S` into `A` is `φ⁻¹` restricted to `∂D² × S¹`.
-  have hcomp : (ContinuousMap.inclusion hSA).comp (e : C(Circle × Circle, S)) =
-      (φ.symm : C(SolidTorus, A)).comp boundaryInclusionContinuousMap :=
+  have hcomp : (ContinuousMap.inclusion hSA).comp (ContinuousMap.ofClass e) =
+      (ContinuousMap.ofClass φ.symm).comp boundaryInclusionContinuousMap :=
     ContinuousMap.ext fun q ↦ Subtype.ext (coe_frontierHomeomorph_apply hE φ hSA hS q)
   have hmap (y) : singularHomologyMap ℤ 1 (ContinuousMap.inclusion hSA)
-      (singularHomologyMap ℤ 1 (e : C(Circle × Circle, S)) y) =
-        singularHomologyMap ℤ 1 (φ.symm : C(SolidTorus, A))
+      (singularHomologyMap ℤ 1 (ContinuousMap.ofClass e) y) =
+        singularHomologyMap ℤ 1 (ContinuousMap.ofClass φ.symm)
           (singularHomologyMap ℤ 1 boundaryInclusionContinuousMap y) := by
     rw [← ContinuousMap.singularHomologyMap_comp, hcomp, ContinuousMap.singularHomologyMap_comp]
   ext x

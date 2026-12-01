@@ -319,7 +319,8 @@ private theorem Invariant.complexLinearMaps_eq_comap (h : ω.Invariant J) :
     complexLinearMaps J.toLinearMap J.toLinearMap =
       (jAntiForms J).comap (ω.leftBilinEquiv : Module.End ℝ V →ₗ[ℝ] BilinForm ℝ V) := by
   ext Y
-  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_complexLinearMaps, mem_jAntiForms,
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_complexLinearMaps,
+      mem_jAntiForms,
     leftBilinEquiv_apply]
   refine ⟨fun hY v w ↦ ?_, fun hY ↦ isComplexLinear_of_apply fun v ↦
     ω.eq_of_forall_apply_eq fun w ↦ ?_⟩

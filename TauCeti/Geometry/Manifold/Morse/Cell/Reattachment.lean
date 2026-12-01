@@ -108,13 +108,13 @@ variable (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k :
 private def morseFiberwiseBase :
     C({x | f x ≤ c - ε}, PUnit.{u + 1} × {y : {x | f x ≤ c + ε} | f y ≤ c - ε}) :=
   (ContinuousMap.const _ PUnit.unit).prodMk
-    (sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith) : C(_, _))
+    (ContinuousMap.ofClass (sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)))
 
 /-- The projection of `PUnit × M_{c-ε}`, with `M_{c-ε}` viewed inside `M_{c+ε}`, to the lower
 sublevel `M_{c-ε}`: the inverse of `TauCeti.morseFiberwiseBase`. -/
 private def morseFiberwiseBaseInv :
     C(PUnit.{u + 1} × {y : {x | f x ≤ c + ε} | f y ≤ c - ε}, {x | f x ≤ c - ε}) :=
-  ((sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)).symm : C(_, _)).comp
+  (ContinuousMap.ofClass ((sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)).symm)).comp
     ContinuousMap.snd
 
 private theorem morseFiberwiseBase_apply (x : {x | f x ≤ c - ε}) :
@@ -155,7 +155,7 @@ private def morseCellAttachmentToFiberwise :
     morseCellAttachment φ k hk hε hball hf ⟶
       fiberwiseCellAttachment (morseFiberwiseAttachingMap φ k hk hε hball hf) :=
   morseCellAttachmentDesc φ k hk hε hball hf
-    (TopCat.ofHom (morseFiberwiseBase hε) ≫ fiberwiseCellAttachmentIncl _)
+    (TopCat.ofHom (ContinuousMap.ofClass (morseFiberwiseBase hε)) ≫ fiberwiseCellAttachmentIncl _)
     (fun i ↦ TopCat.ofHom (ContinuousMap.const _ PUnit.unit |>.prodMk (ContinuousMap.id _)) ≫
       fiberwiseCellAttachmentCell _ i) fun i ↦ by
     ext s
@@ -168,7 +168,7 @@ private def morseCellAttachmentOfFiberwise :
     fiberwiseCellAttachment (morseFiberwiseAttachingMap φ k hk hε hball hf) ⟶
       morseCellAttachment φ k hk hε hball hf :=
   fiberwiseCellAttachmentDesc _
-    (TopCat.ofHom (morseFiberwiseBaseInv hε) ≫ morseCellAttachmentIncl φ k hk hε hball hf)
+    (TopCat.ofHom (ContinuousMap.ofClass (morseFiberwiseBaseInv hε)) ≫ morseCellAttachmentIncl φ k hk hε hball hf)
     (fun i ↦ TopCat.ofHom ContinuousMap.snd ≫ morseCellAttachmentCell φ k hk hε hball hf i)
     fun i p s ↦ by
       rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, TopCat.ofHom_apply,

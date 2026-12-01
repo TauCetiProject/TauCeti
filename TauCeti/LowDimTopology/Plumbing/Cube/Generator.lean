@@ -184,6 +184,11 @@ variable [DecidableEq (V → ℤ)]
 noncomputable def vertices (C : PlumbingCube V) : Finset (V → ℤ) :=
   PlumbingGraph.cubeVertices C.base C.directions
 
+/-- The vertices of a bundled plumbing cube are the cube vertices of its base and directions. -/
+theorem vertices_def (C : PlumbingCube V) :
+    C.vertices = PlumbingGraph.cubeVertices C.base C.directions := by
+  rw [vertices]
+
 @[simp]
 theorem vertices_mk (x : V → ℤ) (S : Finset V) :
     vertices ({ base := x, directions := S } : PlumbingCube V) =
