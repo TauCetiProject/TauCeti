@@ -71,8 +71,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
 * `TauCeti.AmbientIsotopy.symm_apply_apply_slice` /
   `TauCeti.AmbientIsotopy.apply_symm_apply_slice`: at every time `t`, the slices of an ambient
   isotopy and of its inverse undo each other on both sides.
-* `TauCeti.AmbientIsotopy.symm_apply_eq_self`: the inverse ambient isotopy fixes every point
-  the original fixes at the same time.
+* `TauCeti.AmbientIsotopy.symm_apply_eq_self_iff`: the inverse ambient isotopy fixes exactly
+  the points the original fixes at the same time.
 * `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy fixing everything
   outside `K ⊆ W` at all times maps `W` into itself at the final time.
 * `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map of an
@@ -377,11 +377,17 @@ theorem apply_symm_apply_slice (t : I) (y : Y) :
   obtain ⟨z, rfl⟩ := (Φ.isHomeomorph_apply t).surjective y
   simp only [symm_apply_apply_slice]
 
-/-- If an ambient isotopy fixes a point at time `t`, so does its inverse. -/
-theorem symm_apply_eq_self {Φ : AmbientIsotopy Y} {t : I} {y : Y}
-    (h : Φ.toContinuousMap (t, y) = y) : Φ.symm.toContinuousMap (t, y) = y := by
-  conv_lhs => rw [← h]
-  exact Φ.symm_apply_apply_slice t y
+/-- A point is fixed by the inverse ambient isotopy at time `t` exactly when it is fixed by the
+original ambient isotopy at time `t`. -/
+theorem symm_apply_eq_self_iff {t : I} {y : Y} :
+    Φ.symm.toContinuousMap (t, y) = y ↔ Φ.toContinuousMap (t, y) = y := by
+  constructor
+  · intro h
+    conv_lhs => rw [← h]
+    exact Φ.apply_symm_apply_slice t y
+  · intro h
+    conv_lhs => rw [← h]
+    exact Φ.symm_apply_apply_slice t y
 
 /-- The inverse ambient isotopy undoes the original: its final map is a left inverse of the
 original final map. -/
