@@ -31,17 +31,18 @@ A divisor `D` is *base-point-free* (`TauCeti.Divisor.IsBasePointFree`) when subt
 strictly lowers the dimension `ℓ(D)`.  Over a base field that need not be algebraically closed,
 point separation and tangent-vector separation must be tested after finite constant extensions
 (for instance, a quadratic extension splits a degree-two closed point into conjugate rational
-places); a divisor `D` is therefore *very ample* (`TauCeti.Divisor.IsVeryAmple`) when, after
-every finite constant field extension `F' = F · k'` with exact constant field `k'`, every
-effective divisor `E` of degree at most two imposes `deg E` independent conditions on `Con D`:
+places); over a perfect constant field with exact constants, a divisor `D` is therefore
+*very ample* (`TauCeti.Divisor.IsVeryAmple`) when, after every finite constant field extension
+`F' = F · k'`, every effective divisor `E` of degree at most two imposes `deg E` independent
+conditions on `Con D`:
 
 `ℓ(Con D - E) + deg E = ℓ(D)`.
 
 ## Main definitions
 
 * `TauCeti.Divisor.IsBasePointFree`: removing any place strictly lowers `ℓ(D)`.
-* `TauCeti.Divisor.IsVeryAmple`: every effective divisor of degree at most two in every finite
-  constant extension lowers `ℓ(Con D)` by its degree.
+* `TauCeti.Divisor.IsVeryAmple`: over a perfect field with exact constants, every effective divisor
+  of degree at most two in every finite constant extension lowers `ℓ(Con D)` by its degree.
 
 ## Main results
 
@@ -91,31 +92,39 @@ theorem Divisor.isBasePointFree_iff {D : Divisor k F} :
       ∀ P : Place k F, Divisor.dim (D - WeilDivisor.ofPoint P) < Divisor.dim D :=
   Iff.rfl
 
-/-- A divisor `D` is **very ample** when, over every finite constant field extension `F' = F · k'`
-with exact constant field `k'`, every effective divisor `E` of degree at most two imposes `deg E`
-independent conditions on `Con D`: `ℓ(Con D - E) + deg E = ℓ(D)`.
+/-- Over a perfect constant field `k` with exact constants `IsIntegrallyClosedIn k F`, a divisor
+`D` is **very ample** when, over every finite constant field extension `F' = F · k'`, every
+effective divisor `E` of degree at most two imposes `deg E` independent conditions on `Con D`:
+`ℓ(Con D - E) + deg E = ℓ(D)`.
 
 Quantifying over finite constant extensions is necessary when `k` is not algebraically closed: a
 divisor that separates points and tangents only over `k` itself can fail to separate conjugate
-points over a quadratic extension. -/
-def Divisor.IsVeryAmple (D : Divisor k F) : Prop :=
-  ∀ (k' : Type u) (F' : Type v) [Field k'] [Field F'] [Algebra k k'] [Algebra k F']
-    [Algebra k' F'] [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
-    [FiniteDimensional k k'] [FiniteDimensional F F'],
-    constantCompositum F k' F' = ⊤ → IsIntegrallyClosedIn k' F' →
-      ∀ E : Divisor k' F', 0 ≤ E → Divisor.degree E ≤ 2 →
-        (Divisor.dim (Divisor.conorm k' F' D - E) : ℤ) + Divisor.degree E = Divisor.dim D
+points over a quadratic extension. Restricting to a perfect constant field `k` with exact
+constants ensures that every finite constant extension `k' / k` is separable, so `k'` stays exact
+in `F'` and `dim (Con D)` agrees with the global sections of the base-changed curve. -/
+structure Divisor.IsVeryAmple [PerfectField k] (D : Divisor k F)
+    (hex : IsIntegrallyClosedIn k F) : Prop where
+  /-- Over every finite constant extension `F' = F · k'`, every effective divisor `E` of degree at
+  most two lowers `ℓ(Con D)` by `deg E`. -/
+  forall_dim_conorm_sub_add_degree :
+    ∀ (k' : Type u) (F' : Type v) [Field k'] [Field F'] [Algebra k k'] [Algebra k F']
+      [Algebra k' F'] [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
+      [FiniteDimensional k k'] [FiniteDimensional F F'],
+      constantCompositum F k' F' = ⊤ →
+        ∀ E : Divisor k' F', 0 ≤ E → Divisor.degree E ≤ 2 →
+          (Divisor.dim (Divisor.conorm k' F' D - E) : ℤ) + Divisor.degree E = Divisor.dim D
 
 /-- The defining property of a very ample divisor, as an `Iff` for rewriting. -/
-theorem Divisor.isVeryAmple_iff {D : Divisor k F} :
-    D.IsVeryAmple ↔
+theorem Divisor.isVeryAmple_iff [PerfectField k] {D : Divisor k F}
+    (hex : IsIntegrallyClosedIn k F) :
+    D.IsVeryAmple hex ↔
       ∀ (k' : Type u) (F' : Type v) [Field k'] [Field F'] [Algebra k k'] [Algebra k F']
         [Algebra k' F'] [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
         [FiniteDimensional k k'] [FiniteDimensional F F'],
-        constantCompositum F k' F' = ⊤ → IsIntegrallyClosedIn k' F' →
+        constantCompositum F k' F' = ⊤ →
           ∀ E : Divisor k' F', 0 ≤ E → Divisor.degree E ≤ 2 →
             (Divisor.dim (Divisor.conorm k' F' D - E) : ℤ) + Divisor.degree E = Divisor.dim D :=
-  Iff.rfl
+  ⟨fun h ↦ h.forall_dim_conorm_sub_add_degree, fun h ↦ ⟨h⟩⟩
 
 end Definitions
 
@@ -297,11 +306,12 @@ private lemma isScalarTower_shrink_left {k : Type u} {k' : Type u'} {F' : Type v
 
 /-- A very ample divisor satisfies `ℓ(Con D - E) + deg E = ℓ(D)` for finite constant extensions
 in arbitrary universes, by shrinking them to the base universes. -/
-theorem Divisor.IsVeryAmple.dim_conorm_sub_add_degree {D : Divisor k F} (hD : D.IsVeryAmple)
+theorem Divisor.IsVeryAmple.dim_conorm_sub_add_degree [PerfectField k] {D : Divisor k F}
+    {hex : IsIntegrallyClosedIn k F} (hD : D.IsVeryAmple hex)
     {k' : Type u'} {F' : Type v'} [Field k'] [Field F'] [Algebra k k'] [Algebra k F']
     [Algebra k' F'] [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
     [FiniteDimensional k k'] [FiniteDimensional F F']
-    (hcomp : constantCompositum F k' F' = ⊤) (hex' : IsIntegrallyClosedIn k' F')
+    (hcomp : constantCompositum F k' F' = ⊤)
     {E : Divisor k' F'} (hE0 : 0 ≤ E) (hE2 : Divisor.degree E ≤ 2) :
     (Divisor.dim (Divisor.conorm k' F' D - E) : ℤ) + Divisor.degree E = Divisor.dim D := by
   have : Small.{u} k' := small_of_finiteDimensional (K := k) (L := k')
@@ -328,11 +338,9 @@ theorem Divisor.IsVeryAmple.dim_conorm_sub_add_degree {D : Divisor k F} (hD : D.
   have hcompLM : constantCompositum F L M = ⊤ :=
     constantCompositum_eq_top_of_ringEquiv σ.toRingEquiv τ.toRingEquiv hστ (RingEquiv.refl F)
       (fun x ↦ τ.commutes x) hcomp
-  have hexM : IsIntegrallyClosedIn L M :=
-    hex'.of_ringEquiv σ.toRingEquiv τ.toRingEquiv hστ
   let e := Place.equivOfRingEquiv σ.toRingEquiv τ.toRingEquiv hστ
-  have hmain := hD L M hcompLM hexM (Finsupp.domCongr e E) (domCongr_nonneg_of_nonneg e hE0)
-    (by rwa [Divisor.degree_domCongr_equivOfRingEquiv])
+  have hmain := hD.forall_dim_conorm_sub_add_degree L M hcompLM (Finsupp.domCongr e E)
+    (domCongr_nonneg_of_nonneg e hE0) (by rwa [Divisor.degree_domCongr_equivOfRingEquiv])
   have hcon := conorm_domCongr_equivOfRingEquiv (RingEquiv.refl k) (RingEquiv.refl F)
     (fun _ ↦ rfl) σ.toRingEquiv τ.toRingEquiv hστ (fun x ↦ τ.commutes x) D
   have hrefl := domCongr_equivOfRingEquiv_refl (k := k) (L := F) (fun _ ↦ rfl) D
@@ -344,10 +352,10 @@ theorem Divisor.IsVeryAmple.dim_conorm_sub_add_degree {D : Divisor k F} (hD : D.
   exact hmain
 
 /-- Being very ample depends only on the linear equivalence class of the divisor. -/
-theorem Divisor.IsVeryAmple.of_linearlyEquivalent (hF : IsFunctionField k F)
-    {D D' : Divisor k F} (hD : D.IsVeryAmple)
-    (h : (Place.orderSystem hF).LinearlyEquivalent D D') : D'.IsVeryAmple := by
-  intro k' F' _ _ _ _ _ _ _ _ _ _ hcomp hex' E hE0 hE2
+theorem Divisor.IsVeryAmple.of_linearlyEquivalent [PerfectField k] (hF : IsFunctionField k F)
+    {D D' : Divisor k F} {hex : IsIntegrallyClosedIn k F} (hD : D.IsVeryAmple hex)
+    (h : (Place.orderSystem hF).LinearlyEquivalent D D') : D'.IsVeryAmple hex := by
+  refine ⟨fun k' F' _ _ _ _ _ _ _ _ _ _ hcomp E hE0 hE2 ↦ ?_⟩
   have hF' : IsFunctionField k' F' := hF.of_constantCompositum_eq_top hcomp
   have hcon := Divisor.linearlyEquivalent_conorm k' F' hF hF' h
   obtain ⟨z, hz⟩ := (Divisor.linearlyEquivalent_iff hF').mp hcon
@@ -355,12 +363,13 @@ theorem Divisor.IsVeryAmple.of_linearlyEquivalent (hF : IsFunctionField k F)
       (Divisor.conorm k' F' D - E) (Divisor.conorm k' F' D' - E) :=
     (Divisor.linearlyEquivalent_iff hF').mpr ⟨z, by rw [hz]; abel⟩
   rw [← Divisor.dim_eq_of_linearlyEquivalent hF' hsub, ← Divisor.dim_eq_of_linearlyEquivalent hF h]
-  exact hD k' F' hcomp hex' E hE0 hE2
+  exact hD.forall_dim_conorm_sub_add_degree k' F' hcomp E hE0 hE2
 
 /-- Linearly equivalent divisors are very ample together. -/
-theorem Divisor.isVeryAmple_iff_of_linearlyEquivalent (hF : IsFunctionField k F)
-    {D D' : Divisor k F} (h : (Place.orderSystem hF).LinearlyEquivalent D D') :
-    D.IsVeryAmple ↔ D'.IsVeryAmple :=
+theorem Divisor.isVeryAmple_iff_of_linearlyEquivalent [PerfectField k] (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) {D D' : Divisor k F}
+    (h : (Place.orderSystem hF).LinearlyEquivalent D D') :
+    D.IsVeryAmple hex ↔ D'.IsVeryAmple hex :=
   ⟨fun hD ↦ hD.of_linearlyEquivalent hF h, fun hD' ↦ hD'.of_linearlyEquivalent hF h.symm⟩
 
 private lemma finiteDimensional_of_ringEquiv {k k' L : Type*} [Field k] [Field k'] [Field L]
@@ -378,10 +387,12 @@ private lemma finiteDimensional_of_ringEquiv {k k' L : Type*} [Field k] [Field k
 
 private lemma isVeryAmple_of_ringEquiv {k : Type u} {F : Type v} {k' : Type u'} {F' : Type v'}
     [Field k] [Field F] [Field k'] [Field F'] [Algebra k F] [Algebra k' F']
+    [PerfectField k] [PerfectField k']
     (σ : k ≃+* k') (τ : F ≃+* F') (h : ∀ c, τ (algebraMap k F c) = algebraMap k' F' (σ c))
-    {D : Divisor k F} (hD : D.IsVeryAmple) :
-    Divisor.IsVeryAmple (Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) D : Divisor k' F') := by
-  intro L' M' _ _ _ _ _ _ _ _ _ _ hcomp hex' E hE0 hE2
+    {hex : IsIntegrallyClosedIn k F} {D : Divisor k F} (hD : D.IsVeryAmple hex) :
+    Divisor.IsVeryAmple (Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) D : Divisor k' F')
+      (hex.of_ringEquiv σ τ h) := by
+  refine ⟨fun L' M' _ _ _ _ _ _ _ _ _ _ hcomp E hE0 hE2 ↦ ?_⟩
   let : Algebra k L' := ((algebraMap k' L').comp σ.toRingHom).toAlgebra
   let : Algebra k M' := ((algebraMap k' M').comp σ.toRingHom).toAlgebra
   let : Algebra F M' := ((algebraMap F' M').comp τ.toRingHom).toAlgebra
@@ -420,15 +431,16 @@ private lemma isVeryAmple_of_ringEquiv {k : Type u} {F : Type v} {k' : Type u'} 
     (Divisor.conorm L' M' D)
   rw [hrefl] at hcon
   rw [hcon, Divisor.dim_domCongr_equivOfRingEquiv]
-  exact hD.dim_conorm_sub_add_degree hcomp₀ hex' hE0 hE2
+  exact hD.dim_conorm_sub_add_degree hcomp₀ hE0 hE2
 
 /-- Being very ample is invariant under semilinear field isomorphisms carrying the constant fields
 onto one another. -/
-theorem Divisor.isVeryAmple_congr_equivOfRingEquiv {k' : Type u'} {F' : Type v'}
-    [Field k'] [Field F'] [Algebra k' F'] (σ : k ≃+* k') (τ : F ≃+* F')
-    (h : ∀ c, τ (algebraMap k F c) = algebraMap k' F' (σ c)) (D : Divisor k F) :
-    Divisor.IsVeryAmple (Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) D : Divisor k' F') ↔
-      D.IsVeryAmple := by
+theorem Divisor.isVeryAmple_congr_equivOfRingEquiv [PerfectField k] {k' : Type u'} {F' : Type v'}
+    [Field k'] [Field F'] [Algebra k' F'] [PerfectField k'] (σ : k ≃+* k') (τ : F ≃+* F')
+    (h : ∀ c, τ (algebraMap k F c) = algebraMap k' F' (σ c))
+    (hex : IsIntegrallyClosedIn k F) (D : Divisor k F) :
+    Divisor.IsVeryAmple (Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) D : Divisor k' F')
+      (hex.of_ringEquiv σ τ h) ↔ D.IsVeryAmple hex := by
   have hinv : ∀ c, τ.symm (algebraMap k' F' c) = algebraMap k F (σ.symm c) := fun c ↦ by
     apply τ.injective
     simp [h]
@@ -443,15 +455,17 @@ theorem Divisor.isVeryAmple_congr_equivOfRingEquiv {k' : Type u'} {F' : Type v'}
   rwa [hcomp] at hback
 
 /-- Being very ample is invariant under `k`-algebra isomorphisms of the function field. -/
-theorem _root_.AlgEquiv.isVeryAmple_domCongr_iff {F' : Type v'} [Field F'] [Algebra k F']
-    (e : F ≃ₐ[k] F') (D : Divisor k F) :
-    Divisor.IsVeryAmple (Finsupp.domCongr (Place.mapEquiv e) D : Divisor k F') ↔ D.IsVeryAmple := by
+theorem _root_.AlgEquiv.isVeryAmple_domCongr_iff [PerfectField k] {F' : Type v'} [Field F']
+    [Algebra k F'] (e : F ≃ₐ[k] F') (hex : IsIntegrallyClosedIn k F) (D : Divisor k F) :
+    Divisor.IsVeryAmple (Finsupp.domCongr (Place.mapEquiv e) D : Divisor k F')
+      (hex.of_ringEquiv (RingEquiv.refl k) e.toRingEquiv (fun c ↦ e.commutes c)) ↔
+      D.IsVeryAmple hex := by
   rw [Place.mapEquiv_eq_equivOfRingEquiv]
-  exact Divisor.isVeryAmple_congr_equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv _ D
+  exact Divisor.isVeryAmple_congr_equivOfRingEquiv (RingEquiv.refl k) e.toRingEquiv _ hex D
 
 /-- Over a perfect constant field with exact constants, a very ample divisor is base-point-free. -/
 theorem Divisor.IsVeryAmple.isBasePointFree [PerfectField k] (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) {D : Divisor k F} (hD : D.IsVeryAmple) :
+    {hex : IsIntegrallyClosedIn k F} {D : Divisor k F} (hD : D.IsVeryAmple hex) :
     D.IsBasePointFree := by
   intro P
   have : Algebra.IsSeparable k P.ResidueField := P.isSeparable_residueField_of_perfectField hF
@@ -465,8 +479,7 @@ theorem Divisor.IsVeryAmple.isBasePointFree [PerfectField k] (hF : IsFunctionFie
     (Place.finite_setOf_restrict_eq k F Q).to_subtype
   obtain ⟨P', hP'⟩ := Place.restrict_surjective (k := k) (F := F) hF' P
   have hP'deg : P'.degree = 1 := hdeg P' hP'
-  have hex' : IsIntegrallyClosedIn k' F' := P'.isIntegrallyClosedIn_of_degree_eq_one hP'deg
-  have hE := hD.dim_conorm_sub_add_degree hcomp hex'
+  have hE := hD.dim_conorm_sub_add_degree hcomp
     (WeilDivisor.ofPoint_nonneg P') (by rw [Divisor.degree_ofPoint, hP'deg]; norm_num)
   rw [Divisor.degree_ofPoint, hP'deg] at hE
   have hle : Divisor.conorm k' F' (D - WeilDivisor.ofPoint P) ≤
@@ -488,7 +501,7 @@ theorem Divisor.IsVeryAmple.isBasePointFree [PerfectField k] (hF : IsFunctionFie
 /-- Over a perfect constant field with exact constants, a very ample divisor satisfies
 `ℓ(D) ≥ 2`. -/
 theorem Divisor.IsVeryAmple.two_le_dim [PerfectField k] (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) {D : Divisor k F} (hD : D.IsVeryAmple) :
+    {hex : IsIntegrallyClosedIn k F} {D : Divisor k F} (hD : D.IsVeryAmple hex) :
     2 ≤ D.dim := by
   obtain ⟨P⟩ := Place.nonempty hF
   have : Algebra.IsSeparable k P.ResidueField := P.isSeparable_residueField_of_perfectField hF
@@ -499,12 +512,11 @@ theorem Divisor.IsVeryAmple.two_le_dim [PerfectField k] (hF : IsFunctionField k 
   have : Algebra.IsAlgebraic k k' := Algebra.IsAlgebraic.of_finite k k'
   obtain ⟨P', hP'⟩ := Place.restrict_surjective (k := k) (F := F) hF' P
   have hP'deg : P'.degree = 1 := hdeg P' hP'
-  have hex' : IsIntegrallyClosedIn k' F' := P'.isIntegrallyClosedIn_of_degree_eq_one hP'deg
   let E : Divisor k' F' := (2 : ℤ) • WeilDivisor.ofPoint P'
   have hE0 : 0 ≤ E := smul_nonneg (by norm_num) (WeilDivisor.ofPoint_nonneg P')
   have hEdeg : Divisor.degree E = 2 := by
     rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, hP'deg]; norm_num
-  have hE := hD.dim_conorm_sub_add_degree hcomp hex' hE0 hEdeg.le
+  have hE := hD.dim_conorm_sub_add_degree hcomp hE0 hEdeg.le
   rw [hEdeg] at hE
   omega
 
@@ -558,8 +570,8 @@ private lemma dim_sub_add_degree_of_forall_dim_sub_ofPoint_eq [IsAlgClosed k]
 private lemma isVeryAmple_of_forall_dim_sub_ofPoint_eq [IsAlgClosed k]
     (hF : IsFunctionField k F) (D : Divisor k F)
     (hPQ : ∀ P Q : Place k F, (Divisor.dim (D - WeilDivisor.ofPoint P - WeilDivisor.ofPoint Q) : ℤ)
-      + 2 = Divisor.dim D) : D.IsVeryAmple := by
-  intro k' F' _ _ _ _ _ _ _ _ _ _ hcomp _ E hE0 hE2
+      + 2 = Divisor.dim D) : D.IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed := by
+  refine ⟨fun k' F' _ _ _ _ _ _ _ _ _ _ hcomp E hE0 hE2 ↦ ?_⟩
   have : Algebra.IsIntegral k k' := (Algebra.IsAlgebraic.of_finite k k').isIntegral
   obtain ⟨hinjK, hsurjK⟩ := IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := k')
   have hsurjF : Function.Surjective (algebraMap F F') := by
@@ -599,7 +611,7 @@ private lemma isVeryAmple_of_forall_dim_sub_ofPoint_eq [IsAlgClosed k]
 exactly when `ℓ(D - P - Q) + 2 = ℓ(D)` for all places `P` and `Q` (including `P = Q`). -/
 theorem Divisor.isVeryAmple_iff_forall_dim_sub_ofPoint_eq [IsAlgClosed k]
     (hF : IsFunctionField k F) (D : Divisor k F) :
-    D.IsVeryAmple ↔
+    D.IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed ↔
       ∀ P Q : Place k F, (Divisor.dim (D - WeilDivisor.ofPoint P - WeilDivisor.ofPoint Q) : ℤ) + 2 =
         Divisor.dim D := by
   refine ⟨fun hD P Q ↦ ?_, isVeryAmple_of_forall_dim_sub_ofPoint_eq hF D⟩
@@ -611,7 +623,7 @@ theorem Divisor.isVeryAmple_iff_forall_dim_sub_ofPoint_eq [IsAlgClosed k]
     norm_num
   have hcomp : constantCompositum F k F = ⊤ :=
     eq_top_iff.mpr fun x _ ↦ (constantCompositum F k F).algebraMap_mem x
-  have h := hD k F hcomp isIntegrallyClosedIn_of_isAlgClosed E
+  have h := hD.dim_conorm_sub_add_degree hcomp
     (add_nonneg (WeilDivisor.ofPoint_nonneg P) (WeilDivisor.ofPoint_nonneg Q)) hEdeg.le
   rw [Divisor.conorm_self, hEdeg] at h
   simpa only [E, sub_add_eq_sub_sub] using h
@@ -654,10 +666,11 @@ theorem Divisor.isBasePointFree_of_two_mul_genus_le (hF : IsFunctionField k F)
 exact constants. -/
 theorem Divisor.isVeryAmple_of_two_mul_genus_add_one_le [PerfectField k]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {D : Divisor k F}
-    (hD : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D) : D.IsVeryAmple := by
-  intro k' F' _ _ _ _ _ _ _ _ _ _ hcomp hex' E _ hE2
+    (hD : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D) : D.IsVeryAmple hex := by
+  refine ⟨fun k' F' _ _ _ _ _ _ _ _ _ _ hcomp E _ hE2 ↦ ?_⟩
   have hF' : IsFunctionField k' F' := hF.of_constantCompositum_eq_top hcomp
   have : Algebra.IsSeparable k k' := Algebra.IsAlgebraic.isSeparable_of_perfectField
+  have hex' : IsIntegrallyClosedIn k' F' := hex.of_constantCompositum_eq_top hcomp
   have hg : genus k' F' = genus k F := genus_eq_genus_of_constantCompositum_eq_top hF hex hcomp
   have hdegD : Divisor.degree (Divisor.conorm k' F' D) = Divisor.degree D :=
     Divisor.degree_conorm_of_constantCompositum_eq_top hF hex hcomp D

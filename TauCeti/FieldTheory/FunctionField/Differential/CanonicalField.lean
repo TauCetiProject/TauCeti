@@ -429,9 +429,9 @@ section NoetherAlgClosed
 
 variable {k : Type u} {F : Type v} [Field k] [Field F] [Algebra k F]
 
-private lemma not_isHyperellipticFunctionField_of_isVeryAmple
+private lemma not_isHyperellipticFunctionField_of_isVeryAmple [PerfectField k]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
-    {W : Divisor k F} (hW : W.IsRiemannRochDivisor (genus k F)) (hva : W.IsVeryAmple) :
+    {W : Divisor k F} (hW : W.IsRiemannRochDivisor (genus k F)) (hva : W.IsVeryAmple hex) :
     ¬ IsHyperellipticFunctionField k F := by
   intro hhyp
   obtain ⟨A, hAdeg, hAdim⟩ := hhyp.exists_degree_eq_two_and_two_le_dim
@@ -443,7 +443,7 @@ private lemma not_isHyperellipticFunctionField_of_isVeryAmple
     rwa [← Divisor.dim_eq_of_linearlyEquivalent hF hlin]
   have hcomp : constantCompositum F k F = ⊤ :=
     eq_top_iff.mpr fun x _ ↦ (constantCompositum F k F).algebraMap_mem x
-  have hvaE := hva.dim_conorm_sub_add_degree hcomp hex hE0 (by omega)
+  have hvaE := hva.dim_conorm_sub_add_degree hcomp hE0 (by omega)
   rw [Divisor.conorm_self, hEdeg, hW.dim_eq hF hex] at hvaE
   have hRR := Divisor.isRiemannRochDivisor_iff.mp hW E
   rw [hEdeg] at hRR
@@ -451,7 +451,8 @@ private lemma not_isHyperellipticFunctionField_of_isVeryAmple
 
 private lemma isHyperellipticFunctionField_of_not_isVeryAmple [IsAlgClosed k]
     (hF : IsFunctionField k F) (hg : 2 ≤ genus k F) {W : Divisor k F}
-    (hW : W.IsRiemannRochDivisor (genus k F)) (hnva : ¬ W.IsVeryAmple) :
+    (hW : W.IsRiemannRochDivisor (genus k F))
+    (hnva : ¬ W.IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed) :
     IsHyperellipticFunctionField k F := by
   have hex : IsIntegrallyClosedIn k F := isIntegrallyClosedIn_of_isAlgClosed
   rw [Divisor.isVeryAmple_iff_forall_dim_sub_ofPoint_eq hF W] at hnva
@@ -604,7 +605,8 @@ private lemma riemannRochSpace_sub_ofPoint_eq_sub_ofPoint_sub_ofPoint
 
 private lemma canonicalField_eq_top_of_isVeryAmple [IsAlgClosed k]
     (hF : IsFunctionField k F) (hg : 2 ≤ genus k F) {W : Divisor k F}
-    (hW : W.IsRiemannRochDivisor (genus k F)) (hva : W.IsVeryAmple) :
+    (hW : W.IsRiemannRochDivisor (genus k F))
+    (hva : W.IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed) :
     canonicalField k F = ⊤ := by
   have hex : IsIntegrallyClosedIn k F := isIntegrallyClosedIn_of_isAlgClosed
   obtain ⟨W', hW'0, hW'⟩ := exists_nonneg_isRiemannRochDivisor hF hex (by omega)
@@ -614,7 +616,7 @@ private lemma canonicalField_eq_top_of_isVeryAmple [IsAlgClosed k]
           ⟨hW.degree_eq hF hex, (hW.dim_eq hF hex).ge⟩,
         (divisorClass_eq_canonicalClass_iff hF hex W').mpr
           ⟨hW'.degree_eq hF hex, (hW'.dim_eq hF hex).ge⟩]
-  have hva' : W'.IsVeryAmple := hva.of_linearlyEquivalent hF hlin
+  have hva' : W'.IsVeryAmple hex := hva.of_linearlyEquivalent hF hlin
   obtain ⟨x, hxW', -, _⟩ := exists_separating_mem_riemannRochSpace hF hex hg hW'
   have hKeq := canonicalField_eq_adjoin_riemannRochSpace hF hex hW'0 hW'
   let K := canonicalField k F
@@ -654,11 +656,12 @@ non-hyperellipticity of `F / k`, `gonality k F ≥ 3`, and `canonicalField k F =
 -/
 theorem noether [IsAlgClosed k] (hF : IsFunctionField k F) (hg : 2 ≤ genus k F)
     {W : Divisor k F} (hW : W.IsRiemannRochDivisor (genus k F)) :
-    (W.IsVeryAmple ↔ ¬ IsHyperellipticFunctionField k F) ∧
+    (W.IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed ↔ ¬ IsHyperellipticFunctionField k F) ∧
       (¬ IsHyperellipticFunctionField k F ↔ 3 ≤ gonality k F) ∧
       (3 ≤ gonality k F ↔ canonicalField k F = ⊤) := by
   have hex : IsIntegrallyClosedIn k F := isIntegrallyClosedIn_of_isAlgClosed
-  have h1 : W.IsVeryAmple ↔ ¬ IsHyperellipticFunctionField k F :=
+  have h1 : W.IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed ↔
+      ¬ IsHyperellipticFunctionField k F :=
     ⟨not_isHyperellipticFunctionField_of_isVeryAmple hF hex hW,
       fun nhyp ↦ by_contra fun hnva ↦
         nhyp (isHyperellipticFunctionField_of_not_isVeryAmple hF hg hW hnva)⟩
@@ -868,9 +871,10 @@ private lemma isVeryAmple_of_isVeryAmple_conorm [PerfectField k] (hF : IsFunctio
     [Algebra.IsAlgebraic k kbar] [Algebra.IsIntegral F F']
     [∀ P : Place k F, Finite {P' : Place kbar F' // P'.restrict k F = P}]
     (hcomp : constantCompositum F kbar F' = ⊤) {D : Divisor k F}
-    (hD : (Divisor.conorm kbar F' D).IsVeryAmple) : D.IsVeryAmple := by
+    (hD : (Divisor.conorm kbar F' D).IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed) :
+    D.IsVeryAmple hex := by
   rw [Divisor.isVeryAmple_iff]
-  intro L M _ _ _ _ _ _ _ _ _ _ hLM hexM E hE0 hE2
+  intro L M _ _ _ _ _ _ _ _ _ _ hLM E hE0 hE2
   obtain ⟨σ, τ, hστ⟩ :=
     exists_algHom_constantCompositum_of_perfectField (kbar := kbar) (F' := F') hF hex hLM
   let : Algebra L kbar := σ.toRingHom.toAlgebra
@@ -884,6 +888,8 @@ private lemma isVeryAmple_of_isVeryAmple_conorm [PerfectField k] (hF : IsFunctio
     simp [RingHom.algebraMap_toAlgebra, σ.commutes, IsScalarTower.algebraMap_apply k kbar F']
   have : IsScalarTower F M F' := .of_algebraMap_eq fun f ↦ (τ.commutes f).symm
   have hM : IsFunctionField L M := hF.of_constantCompositum_eq_top hLM
+  have : Algebra.IsSeparable k L := Algebra.IsAlgebraic.isSeparable_of_perfectField
+  have hexM : IsIntegrallyClosedIn L M := hex.of_constantCompositum_eq_top hLM
   have : Algebra.IsSeparable k kbar := Algebra.IsAlgebraic.isSeparable_of_perfectField
   have : Algebra.IsSeparable L kbar := Algebra.isSeparable_tower_top_of_isSeparable k L kbar
   have : Algebra.IsAlgebraic L kbar := Algebra.IsSeparable.isAlgebraic L kbar
@@ -903,8 +909,7 @@ private lemma isVeryAmple_of_isVeryAmple_conorm [PerfectField k] (hF : IsFunctio
     Divisor.degree_conorm_of_constantCompositum_eq_top hM hexM hcompM E
   have hcompF' : constantCompositum F' kbar F' = ⊤ :=
     eq_top_iff.mpr fun x _ ↦ (constantCompositum F' kbar F').algebraMap_mem x
-  have hstep := hD.dim_conorm_sub_add_degree hcompF' isIntegrallyClosedIn_of_isAlgClosed
-    hE'0 (hE'deg ▸ hE2)
+  have hstep := hD.dim_conorm_sub_add_degree hcompF' hE'0 (hE'deg ▸ hE2)
   rw [Divisor.conorm_self, Divisor.dim_conorm hex hcomp hF D, hE'deg, ← hcon, ← map_sub,
     Divisor.dim_conorm hexM hcompM hM] at hstep
   exact hstep
@@ -936,7 +941,7 @@ private lemma isVeryAmple_conorm_step {k F L M kbar F' : Type*} [Field k] [Field
     [Algebra M F'] [Algebra L kbar] [IsScalarTower k L M] [IsScalarTower k F M]
     [IsScalarTower k kbar F'] [IsScalarTower k F F'] [IsScalarTower L M F']
     [IsScalarTower F M F'] [IsScalarTower L kbar F']
-    [FiniteDimensional k L] [FiniteDimensional F M] [Algebra.IsSeparable k kbar]
+    [FiniteDimensional k L] [FiniteDimensional F M] [PerfectField k] [Algebra.IsSeparable k kbar]
     [Algebra.IsSeparable k L] [Algebra.IsSeparable L kbar]
     [Algebra.IsIntegral F M] [Algebra.IsIntegral F F'] [Algebra.IsIntegral M F']
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
@@ -945,7 +950,7 @@ private lemma isVeryAmple_conorm_step {k F L M kbar F' : Type*} [Field k] [Field
     [∀ P : Place k F, Finite {P' : Place L M // P'.restrict k F = P}]
     [∀ P : Place k F, Finite {P' : Place kbar F' // P'.restrict k F = P}]
     [∀ P : Place L M, Finite {R' : Place kbar F' // R'.restrict L M = P}]
-    {D : Divisor k F} (hD : D.IsVeryAmple) {P' Q' : Place kbar F'}
+    {D : Divisor k F} (hD : D.IsVeryAmple hex) {P' Q' : Place kbar F'}
     (hPdeg : (P'.restrict L M).degree = 1) (hQdeg : (Q'.restrict L M).degree = 1) :
     (Divisor.dim (Divisor.conorm kbar F' D - WeilDivisor.ofPoint P' - WeilDivisor.ofPoint Q') : ℤ) +
       2 = Divisor.dim (Divisor.conorm kbar F' D) := by
@@ -957,7 +962,7 @@ private lemma isVeryAmple_conorm_step {k F L M kbar F' : Type*} [Field k] [Field
   have hE₁deg : Divisor.degree E₁ = 2 := by
     rw [Divisor.degree_add, Divisor.degree_ofPoint, Divisor.degree_ofPoint, hPdeg, hQdeg]
     norm_num
-  have hstep := hD.dim_conorm_sub_add_degree hLM hexM hE₁0 hE₁deg.le
+  have hstep := hD.dim_conorm_sub_add_degree hLM hE₁0 hE₁deg.le
   rw [hE₁deg, ← Divisor.dim_conorm hex hcomp hF D,
     ← Divisor.dim_conorm hexM hcompM hM (Divisor.conorm L M D - E₁), map_sub,
     Divisor.conorm_conorm (k₁ := L) (F₁ := M) (k₂ := kbar) (F₂ := F') D] at hstep
@@ -987,7 +992,7 @@ private lemma isVeryAmple_conorm_at_pair [PerfectField k] (hF : IsFunctionField 
     [IsScalarTower k kbar F'] [IsScalarTower k F F'] [IsAlgClosed kbar]
     [Algebra.IsAlgebraic k kbar] [Algebra.IsIntegral F F']
     [∀ P : Place k F, Finite {P' : Place kbar F' // P'.restrict k F = P}]
-    (hcomp : constantCompositum F kbar F' = ⊤) {D : Divisor k F} (hD : D.IsVeryAmple)
+    (hcomp : constantCompositum F kbar F' = ⊤) {D : Divisor k F} (hD : D.IsVeryAmple hex)
     (P' Q' : Place kbar F') :
     (Divisor.dim (Divisor.conorm kbar F' D - WeilDivisor.ofPoint P' - WeilDivisor.ofPoint Q') : ℤ) +
       2 = Divisor.dim (Divisor.conorm kbar F' D) := by
@@ -1041,8 +1046,8 @@ private lemma isVeryAmple_conorm_of_isVeryAmple [PerfectField k] (hF : IsFunctio
     [IsScalarTower k kbar F'] [IsScalarTower k F F'] [IsAlgClosed kbar]
     [Algebra.IsAlgebraic k kbar] [Algebra.IsIntegral F F']
     [∀ P : Place k F, Finite {P' : Place kbar F' // P'.restrict k F = P}]
-    (hcomp : constantCompositum F kbar F' = ⊤) {D : Divisor k F} (hD : D.IsVeryAmple) :
-    (Divisor.conorm kbar F' D).IsVeryAmple :=
+    (hcomp : constantCompositum F kbar F' = ⊤) {D : Divisor k F} (hD : D.IsVeryAmple hex) :
+    (Divisor.conorm kbar F' D).IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed :=
   (Divisor.isVeryAmple_iff_forall_dim_sub_ofPoint_eq
     (hF.of_constantCompositum_eq_top hcomp) _).mpr fun P' Q' ↦
       isVeryAmple_conorm_at_pair hF hex hcomp hD P' Q'
@@ -1056,7 +1061,8 @@ theorem isVeryAmple_conorm_iff_of_constantCompositum_eq_top [PerfectField k]
     [Algebra.IsAlgebraic k kbar] [Algebra.IsIntegral F F']
     [∀ P : Place k F, Finite {P' : Place kbar F' // P'.restrict k F = P}]
     (hcomp : constantCompositum F kbar F' = ⊤) (D : Divisor k F) :
-    (Divisor.conorm kbar F' D).IsVeryAmple ↔ D.IsVeryAmple :=
+    (Divisor.conorm kbar F' D).IsVeryAmple isIntegrallyClosedIn_of_isAlgClosed ↔
+      D.IsVeryAmple hex :=
   ⟨isVeryAmple_of_isVeryAmple_conorm hF hex hcomp, isVeryAmple_conorm_of_isVeryAmple hF hex hcomp⟩
 
 /-- **Noether's theorem over a perfect field**: for a function field `F / k` over a perfect field
@@ -1065,11 +1071,11 @@ with exact constant field `k` and any canonical divisor `W`, `W` is very ample i
 theorem noether_iff_canonicalField [PerfectField k] (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {W : Divisor k F}
     (hW : W.IsRiemannRochDivisor (genus k F)) :
-    W.IsVeryAmple ↔ canonicalField k F = ⊤ := by
+    W.IsVeryAmple hex ↔ canonicalField k F = ⊤ := by
   by_cases hg : genus k F ≤ 1
   · rw [canonicalField_eq_bot_of_genus_le_one hF hex hg]
     refine ⟨fun hva ↦ ?_, fun hbot ↦ ?_⟩
-    · have h2 := hva.two_le_dim hF hex
+    · have h2 := hva.two_le_dim hF
       rw [hW.dim_eq hF hex] at h2
       omega
     · exfalso
