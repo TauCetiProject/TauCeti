@@ -135,7 +135,7 @@ theorem proj_ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
 
 /-- A compatible family of continuous linear maps to the levels lifts to a continuous
 linear map to the norm limit. -/
-def lift {E : Type*} [AddCommGroup E] [Module ℤ_[p] E] [TopologicalSpace E]
+def lift {E : Type*} [AddCommMonoid E] [Module ℤ_[p] E] [TopologicalSpace E]
     (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n) :
     E →L[ℤ_[p]] principalUnitNormLimit K p :=
@@ -146,7 +146,7 @@ def lift {E : Type*} [AddCommGroup E] [Module ℤ_[p] E] [TopologicalSpace E]
 
 /-- Projecting the lifted map recovers the prescribed map to that level. -/
 @[simp]
-theorem proj_lift {E : Type*} [AddCommGroup E] [Module ℤ_[p] E] [TopologicalSpace E]
+theorem proj_lift {E : Type*} [AddCommMonoid E] [Module ℤ_[p] E] [TopologicalSpace E]
     (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n)
     (n : ℕ) :
