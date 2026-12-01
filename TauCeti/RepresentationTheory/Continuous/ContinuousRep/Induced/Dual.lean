@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Basic
+import TauCeti.GroupTheory.Complement.Finprod
 
 /-!
 # Continuous induction commutes with duality
@@ -35,52 +36,6 @@ of `H` (`TauCeti.ContinuousRep.indDualLinearEquiv_apply`); the sum does not depe
 
 public section
 
-namespace Subgroup.IsComplement
-
-section Transversal
-
-variable {Γ M : Type*} [Group Γ] [AddCommMonoid M] {H : Subgroup Γ} {S : Set Γ}
-
-/-- **Sums over a right transversal are invariant under right translation.** For `c : Γ → M`
-invariant under left translation by `H` and a finite right transversal `S` of `H`,
-`∑_{s ∈ S} c(s g) = ∑_{s ∈ S} c(s)`: both are the sum of `c` over the right cosets `H\Γ`. -/
-theorem finsum_comp_mul_right (hS : Subgroup.IsComplement (H : Set Γ) S) [Finite S]
-    (c : Γ → M) (hc : ∀ h ∈ H, ∀ x, c (h * x) = c x) (g : Γ) :
-    ∑ᶠ s : S, c (s * g) = ∑ᶠ s : S, c s := by
-  have := Fintype.ofFinite S
-  have hfin : Finite (Quotient (QuotientGroup.rightRel H)) := .of_equiv _ hS.rightQuotientEquiv.symm
-  have := Fintype.ofFinite (Quotient (QuotientGroup.rightRel H))
-  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  have hlift : ∀ x y, QuotientGroup.rightRel H x y → c x = c y := fun x y hxy ↦ by
-    rw [QuotientGroup.rightRel_apply] at hxy
-    rw [← hc _ hxy x, inv_mul_cancel_right]
-  let cbar : Quotient (QuotientGroup.rightRel H) → M := Quotient.lift c hlift
-  have hmul : ∀ x y, QuotientGroup.rightRel H x y →
-      QuotientGroup.rightRel H (x * g) (y * g) := fun x y hxy ↦ by
-    rw [QuotientGroup.rightRel_apply] at hxy ⊢
-    simpa [mul_assoc] using hxy
-  have hmul' : ∀ x y, QuotientGroup.rightRel H x y →
-      QuotientGroup.rightRel H (x * g⁻¹) (y * g⁻¹) := fun x y hxy ↦ by
-    rw [QuotientGroup.rightRel_apply] at hxy ⊢
-    simpa [mul_assoc] using hxy
-  -- Right multiplication by `g` permutes the right cosets.
-  let r : Quotient (QuotientGroup.rightRel H) ≃ Quotient (QuotientGroup.rightRel H) :=
-    { toFun := Quotient.map (· * g) hmul
-      invFun := Quotient.map (· * g⁻¹) hmul'
-      left_inv := fun q ↦ Quotient.inductionOn q fun x ↦ by simp
-      right_inv := fun q ↦ Quotient.inductionOn q fun x ↦ by simp }
-  have hS' (f : Quotient (QuotientGroup.rightRel H) → M) :
-      ∑ s : S, f (Quotient.mk _ (s : Γ)) = ∑ q, f q :=
-    Fintype.sum_equiv hS.rightQuotientEquiv.symm _ _ fun _ ↦ (rfl)
-  calc ∑ s : S, c (s * g) = ∑ s : S, cbar (r (Quotient.mk _ (s : Γ))) := (rfl)
-    _ = ∑ q, cbar (r q) := hS' (cbar ∘ r)
-    _ = ∑ q, cbar q := r.sum_comp cbar
-    _ = ∑ s : S, c s := (hS' cbar).symm
-
-end Transversal
-
-end Subgroup.IsComplement
-
 namespace TauCeti
 
 namespace ContinuousRep
@@ -103,6 +58,7 @@ noncomputable def indDualLinearEquiv : indV H σ.dual ≃ₗ[A] Module.Dual A (i
     (indVEquivPi σ hH hS).toLinearEquiv.dualMap
 
 /-- The duality pairing is the sum over the transversal, `⟨φ, f⟩ = ∑_{s ∈ S} φ(s)(f(s))`. -/
+@[simp]
 theorem indDualLinearEquiv_apply (φ : indV H σ.dual) (f : indV H σ) :
     indDualLinearEquiv hH hS σ φ f =
       ∑ᶠ s : S, (φ : C(Γ, Module.Dual A U)) s ((f : C(Γ, U)) s) := by
@@ -132,12 +88,22 @@ noncomputable def indDualIso [LocallyCompactSpace Γ] [Module.Finite A (indV H �
         have hφ := (mem_indV _).1 φ.property ⟨h, hh⟩ y
         have hf := (mem_indV _).1 f.property ⟨h, hh⟩ (y * g⁻¹)
         rw [← mul_assoc] at hf
-        rw [hφ, hf, dual_apply_apply, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one]
-        rfl
+        rw [hφ, hf, dual_apply_apply, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
+          one_apply_eq_self]
       have := hS.finsum_comp_mul_right
         (fun y ↦ (φ : C(Γ, Module.Dual A U)) y ((f : C(Γ, U)) (y * g⁻¹))) hc g
       simp only [mul_inv_cancel_right] at this
       exact this)
+
+/-- `indDualIso` pairs `φ` with `f` by `⟨φ, f⟩ = ∑_{s ∈ S} φ(s)(f(s))`. -/
+@[simp]
+theorem indDualIso_apply [LocallyCompactSpace Γ] [Module.Finite A (indV H σ)]
+    [Module.Projective A (indV H σ)] [IsModuleTopology A (indV H σ)]
+    [TopologicalSpace (Module.Dual A (indV H σ))]
+    [IsModuleTopology A (Module.Dual A (indV H σ))] (φ : indV H σ.dual) (f : indV H σ) :
+    indDualIso hH hS σ φ f = ∑ᶠ s : S, (φ : C(Γ, Module.Dual A U)) s ((f : C(Γ, U)) s) := by
+  have := isModuleTopology_indV σ.dual hH hS
+  rw [indDualIso, Iso.ofEquiv_apply, Representation.Equiv.mk_apply, indDualLinearEquiv_apply]
 
 end ContinuousRep
 
