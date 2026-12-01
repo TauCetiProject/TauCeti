@@ -70,6 +70,15 @@ satisfying the seam identity, by
   manifold, `X_φ` carries an `Ω`-compatible almost complex structure sending `∂_s` to `T` and
   preserving `V`.
 
+## Implementation notes
+
+The fibre and vector bundle structures of `V` come from its smooth distribution structure, which
+chooses local frames. They are declared once, as the local instances
+`TauCeti.SmoothMappingTorus.instFiberBundleSuspensionVerticalSubspace` and
+`TauCeti.SmoothMappingTorus.instVectorBundleSuspensionVerticalSubspace`. These are definitionally
+the structures in the statement of
+`exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm_contMDiff`.
+
 ## References
 
 * Michael Hutchings and Michael Sullivan, *The periodic Floer homology of a Dehn twist*, Algebraic
@@ -307,8 +316,12 @@ private theorem blockEndomorphism_apply (q : UnitAddCircle × SmoothMappingTorus
     (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
     blockEndomorphism J q ξ =
       (J q ⟨verticalProj φ q ξ, verticalProj_mem q ξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) +
-        circleCovector φ q ξ • suspensionField φ q - timeCovector φ q ξ • circleField φ q :=
-  (rfl)
+        circleCovector φ q ξ • suspensionField φ q - timeCovector φ q ξ • circleField φ q := by
+  have hP : (verticalProj φ q).codRestrict _ (verticalProj_mem q) ξ =
+      ⟨verticalProj φ q ξ, verticalProj_mem q ξ⟩ :=
+    Subtype.ext (ContinuousLinearMap.coe_codRestrict_apply _ _ _ ξ)
+  simp only [blockEndomorphism, add_apply, sub_apply, ContinuousLinearMap.comp_apply, hP,
+    Submodule.subtypeL_apply, ContinuousLinearMap.smulRight_apply]
 
 omit [FiniteDimensional ℝ E] in
 private theorem blockEndomorphism_add_smul_add_smul (q : UnitAddCircle × SmoothMappingTorus φ)
@@ -340,14 +353,29 @@ private theorem blockEndomorphism_comp_self
 
 end Endomorphism
 
+/-! ### The vertical bundle structure -/
+
+variable (φ) in
+/-- The vertical bundle `V` of `X_φ` as a fibre bundle with fibre `ℝ^{dim M}`, through its
+smooth distribution structure (`TauCeti.IsContMDiffDistribution.fiberBundle`). It chooses local
+frames, so it is only a local instance, fixed once for the statements of this file. -/
+local instance instFiberBundleSuspensionVerticalSubspace :
+    FiberBundle (Fin (finrank ℝ E) → ℝ)
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q :=
+  (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).fiberBundle
+
+variable (φ) in
+/-- The vertical bundle `V` of `X_φ` is a vector bundle for
+`TauCeti.SmoothMappingTorus.instFiberBundleSuspensionVerticalSubspace`. -/
+local instance instVectorBundleSuspensionVerticalSubspace :
+    VectorBundle ℝ (Fin (finrank ℝ E) → ℝ)
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q :=
+  (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
+
 private theorem contMDiff_blockEndomorphism
     {J : ∀ q : UnitAddCircle × SmoothMappingTorus φ,
       suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q}
-    (hJ : letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-        (by simp)).fiberBundle
-      letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-        (by simp)).vectorBundle
-      ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+    (hJ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
         ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
           𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
         (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
@@ -361,8 +389,6 @@ private theorem contMDiff_blockEndomorphism
             TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
         q (blockEndomorphism J q)) := by
   have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
-  let := hD.fiberBundle
-  let := hD.vectorBundle
   have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
       (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
   -- The vertical part `ξ ↦ J ξ_V` is a composite of smooth maps of total spaces: the vertical
@@ -428,17 +454,9 @@ private theorem eval₂_suspensionForm_add_smul_add_smul (q : UnitAddCircle × S
 
 section Block
 
-variable (J : letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-      (by simp)).fiberBundle
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-      (by simp)).vectorBundle
-    Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+variable (J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
       (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q))
-  (hJ : letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-      (by simp)).fiberBundle
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞)
-      (by simp)).vectorBundle
-    ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+  (hJ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
         𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
       (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
@@ -454,8 +472,6 @@ the suspension vector field `T` and `T` to `-∂_s`. -/
 def blockAlmostComplexStructure :
     SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       (UnitAddCircle × SmoothMappingTorus φ) :=
-  letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).fiberBundle
-  letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
   { toEndomorphism := ⟨blockEndomorphism fun q ↦ J q, contMDiff_blockEndomorphism hJ⟩
     square_neg := blockEndomorphism_comp_self _ J.comp_self }
 
@@ -463,8 +479,6 @@ def blockAlmostComplexStructure :
 private theorem blockAlmostComplexStructure_add_smul_add_smul
     (q : UnitAddCircle × SmoothMappingTorus φ) {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
     (hv : v ∈ suspensionVerticalSubspace φ q) (a b : ℝ) :
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).fiberBundle
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
     blockAlmostComplexStructure φ J hJ q (v + a • circleField φ q + b • suspensionField φ q) =
       (J q ⟨v, hv⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) + (-b) • circleField φ q +
         a • suspensionField φ q :=
@@ -473,8 +487,6 @@ private theorem blockAlmostComplexStructure_add_smul_add_smul
 /-- **The block structure acts as `J` on the vertical bundle.** -/
 theorem blockAlmostComplexStructure_apply_of_mem (q : UnitAddCircle × SmoothMappingTorus φ)
     {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).fiberBundle
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
     blockAlmostComplexStructure φ J hJ q ξ =
       (J q ⟨ξ, hξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
   simpa using blockAlmostComplexStructure_add_smul_add_smul J hJ q hξ 0 0
@@ -502,8 +514,6 @@ as `J` on the vertical bundle. -/
 theorem eq_blockAlmostComplexStructure_iff
     (J' : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       (UnitAddCircle × SmoothMappingTorus φ)) :
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).fiberBundle
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
     J' = blockAlmostComplexStructure φ J hJ ↔
       (∀ q : UnitAddCircle × SmoothMappingTorus φ,
         J' q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
@@ -530,8 +540,6 @@ theorem eq_blockAlmostComplexStructure_iff
 is compatible with `Ω = ds ∧ dt + σ_v` exactly when `J` is compatible, on every fibre of the
 vertical bundle, with the restriction of `ω_v`, the fiber form pulled back to `X_φ`. -/
 theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsNondegenerate) :
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).fiberBundle
-    letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
     (suspensionForm φ σ hσ).Compatible (blockAlmostComplexStructure φ J hJ) ↔
       ∀ q, (SmoothTwoForm.restrictSymplecticForm
         (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
