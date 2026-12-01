@@ -65,6 +65,8 @@ value of `ρ`.
 * `MulAut.conjNormal_pow_conjNormal_pow`: if `x ^ l ∈ N`, conjugating by `x ^ i` and then by
   `x ^ j` (`i j : Fin l`) agrees with conjugating by `x ^ (i + j)`, up to an inner automorphism of
   `N` by a power of `x ^ l`.
+* `MulAut.conjNormal_conjNormal_of_mul_self_eq_one`: conjugation by `c` with `c * c = 1` is an
+  involution of every normal subgroup.
 * `Subgroup.conjugationAction`: the explicit conjugation action on a normal subgroup.
 * `Subgroup.inv_mul_mul_mem_conjAct_smul_iff`: conjugation preserves subgroup membership.
 * `Subgroup.mem_conjAct_smul_iff`: membership in a conjugate `g H g⁻¹`.
@@ -459,6 +461,11 @@ theorem conjNormal_pow_conjNormal_pow {G : Type*} [Group G] {N : Subgroup G} [N.
           ((x ^ l) ^ (((i : ℕ) + j) / l) * x ^ ((i + j : Fin l) : ℕ))⁻¹ := by rw [hpow]
     _ = (x ^ l) ^ (((i : ℕ) + j) / l) * (x ^ ((i + j : Fin l) : ℕ) * (h : G) *
           (x ^ ((i + j : Fin l) : ℕ))⁻¹) * ((x ^ l) ^ (((i : ℕ) + j) / l))⁻¹ := by group
+
+/-- Conjugating a normal subgroup twice by an element `c` with `c * c = 1` is the identity. -/
+theorem conjNormal_conjNormal_of_mul_self_eq_one {G : Type*} [Group G] {N : Subgroup G}
+    [N.Normal] {c : G} (hc : c * c = 1) (h : N) : conjNormal c (conjNormal c h) = h := by
+  rw [← mul_apply, ← map_mul, hc, map_one, one_apply]
 
 end MulAut
 
