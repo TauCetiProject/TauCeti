@@ -123,7 +123,7 @@ theorem transfer_comp [H.FiniteIndex] {B : Type*} [CommGroup B] (χ : A →* B) 
     transfer (χ.comp ϕ) = χ.comp (transfer ϕ) := by
   -- Compute both sides with the same transversal; `χ` then commutes with the product.
   ext
-  simp [transfer_def _ default, diff]
+  simp [transfer_eq_prod_out]
 
 /-- The transfer is invariant under an isomorphism `e : G ≃* G'` carrying `H` onto `H'` (which
 then also has finite index): if `ϕ' : H' →* A` corresponds to `ϕ : H →* A` along `e`, then
@@ -147,7 +147,7 @@ theorem transfer_apply_of_mulEquiv {G' : Type*} [Group G'] (e : G ≃* G') {H' :
 @[simp]
 theorem transfer_one [H.FiniteIndex] : transfer (1 : H →* A) = 1 := by
   ext
-  simp [transfer_def _ default, diff]
+  simp [transfer_eq_prod_out]
 
 end
 
