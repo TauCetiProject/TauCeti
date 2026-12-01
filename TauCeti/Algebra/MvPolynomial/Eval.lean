@@ -227,10 +227,4 @@ theorem exists_eval_comp {σ τ R : Type*} [CommSemiring R] {Φ : (τ → R) →
   rw [hP (Ψ w), ← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval, aeval_eq_eval]
   exact congrArg (fun x ↦ eval x P) (funext fun k ↦ hQ k w)
 
-/-- Evaluating `MvPolynomial.map f p` at `f ∘ x` equals `f (MvPolynomial.eval x p)`. -/
-theorem eval_map_comp {R S σ : Type*} [CommSemiring R] [CommSemiring S]
-    (f : R →+* S) (x : σ → R) (p : MvPolynomial σ R) :
-    MvPolynomial.eval (f ∘ x) (MvPolynomial.map f p) = f (MvPolynomial.eval x p) := by
-  rw [MvPolynomial.eval_map, MvPolynomial.eval₂_comp]
-
 end MvPolynomial

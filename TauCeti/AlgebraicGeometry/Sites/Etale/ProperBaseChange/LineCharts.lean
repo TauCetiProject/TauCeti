@@ -18,7 +18,6 @@ import Mathlib.Data.Int.Interval
 import Mathlib.RingTheory.Adjoin.FG
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.Adjoin.Span
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.Lifting
@@ -417,7 +416,7 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
     simpa [ev, κ, Algebra.smul_def] using congrArg ev h_expand
   have h_ev_L (v : e → D) : ev (L v) = ∑ k : e, x k • v k := by
     simp only [ev, L, κ, map_sum, Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul,
-      IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq, MvPolynomial.eval_map_comp,
+      IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq, ← MvPolynomial.map_eval,
       MvPolynomial.eval_X, MvPolynomial.eval_C]
   have h_ev_p : algebraMap A D ϖ * (ev Φ - algebraMap B D a₀ * algebraMap C D b₀) =
       algebraMap B D a₀ + algebraMap C D b₀ + y₀ :=
@@ -431,7 +430,7 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
           have hxk : ϖ * MvPolynomial.eval x (p k) = x k := by
             simpa [MvPolynomial.aeval_eq_eval] using (hx k).symm
           rw [IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq, Algebra.smul_def,
-            RingHom.algebraMap_toAlgebra, map_mul, MvPolynomial.eval_map_comp, MvPolynomial.eval_C,
+            RingHom.algebraMap_toAlgebra, map_mul, ← MvPolynomial.map_eval, MvPolynomial.eval_C,
             ← mul_assoc, ← map_mul, hxk, Algebra.smul_def]
       _ = algebraMap B D a₀ + algebraMap C D b₀ + y₀ := by
           simp only [← h_parts_sum, a₀, b₀, y₀, map_sum, Algebra.smul_def, map_mul, mul_add,
