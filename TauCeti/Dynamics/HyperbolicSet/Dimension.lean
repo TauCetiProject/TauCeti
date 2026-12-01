@@ -56,16 +56,19 @@ variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} (S : HyperbolicSplitting I f 
 theorem eventually_finrank_stable_eq (hΛ : IsClosed Λ) (hf : MapsTo f.symm Λ Λ) (x : Λ) :
     ∀ᶠ y in 𝓝 (x : M), ∀ hy : y ∈ Λ,
       finrank ℝ (S.stable ⟨y, hy⟩) = finrank ℝ (S.stable x) :=
-  eventually_finrank_eq_of_isClosed_of_isCompl (S.isClosed_stableBundle hΛ)
-    (S.isClosed_unstableBundle hΛ hf) S.isCompl x
+  eventually_finrank_eq_of_isClosed_of_isCompl
+    (S.stableBundle_eq_subspaceFamilySet ▸ S.isClosed_stableBundle hΛ)
+    (S.unstableBundle_eq_subspaceFamilySet ▸ S.isClosed_unstableBundle hΛ hf) S.isCompl x
 
 /-- Near each point of a closed set with a hyperbolic splitting that `f⁻¹` maps into itself,
 `dim E^u` is constant. -/
 theorem eventually_finrank_unstable_eq (hΛ : IsClosed Λ) (hf : MapsTo f.symm Λ Λ) (x : Λ) :
     ∀ᶠ y in 𝓝 (x : M), ∀ hy : y ∈ Λ,
       finrank ℝ (S.unstable ⟨y, hy⟩) = finrank ℝ (S.unstable x) :=
-  eventually_finrank_eq_of_isClosed_of_isCompl (S.isClosed_unstableBundle hΛ hf)
-    (S.isClosed_stableBundle hΛ) (fun y ↦ (S.isCompl y).symm) x
+  eventually_finrank_eq_of_isClosed_of_isCompl
+    (S.unstableBundle_eq_subspaceFamilySet ▸ S.isClosed_unstableBundle hΛ hf)
+    (S.stableBundle_eq_subspaceFamilySet ▸ S.isClosed_stableBundle hΛ)
+    (fun y ↦ (S.isCompl y).symm) x
 
 /-- **Local constancy of `dim E^s`.** On a closed set with a hyperbolic splitting that `f⁻¹` maps
 into itself, `x ↦ dim E^s_x` is locally constant. -/

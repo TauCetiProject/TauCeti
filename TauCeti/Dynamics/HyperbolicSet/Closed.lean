@@ -55,15 +55,22 @@ variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} (S : HyperbolicSplitting I f 
 
 /-- The stable bundle of a hyperbolic splitting: the tangent vectors `v` with base point `x ∈ Λ`
 and `v ∈ E^s_x`. -/
-@[expose]
 def stableBundle : Set (TangentBundle I M) :=
   subspaceFamilySet E S.stable
 
 /-- The unstable bundle of a hyperbolic splitting: the tangent vectors `v` with base point
 `x ∈ Λ` and `v ∈ E^u_x`. -/
-@[expose]
 def unstableBundle : Set (TangentBundle I M) :=
   subspaceFamilySet E S.unstable
+
+/-- The defining equation of the stable bundle: the union over `Λ` of the stable subspaces. -/
+theorem stableBundle_eq_subspaceFamilySet : S.stableBundle = subspaceFamilySet E S.stable :=
+  (rfl)
+
+/-- The defining equation of the unstable bundle: the union over `Λ` of the unstable subspaces. -/
+theorem unstableBundle_eq_subspaceFamilySet :
+    S.unstableBundle = subspaceFamilySet E S.unstable :=
+  (rfl)
 
 @[simp]
 theorem mem_stableBundle {v : TangentBundle I M} :
