@@ -27,7 +27,7 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe u
+universe w u
 
 variable (A : Type u) [Ring A]
 
@@ -73,26 +73,26 @@ instance : (finiteProjectiveModulesEquivProj A).functor.Additive := by
   infer_instance
 
 /-- Contravariant additive functors on the finitely generated projective left modules of a
-ring `A` are equivalent to left `A`-modules. -/
+ring `A` are equivalent to left `A`-modules in any module-value universe. -/
 noncomputable def modCatFiniteProjectiveModulesEquiv :
-    ModCat.{u} (finiteProjectiveModules A).FullSubcategory ≌ ModuleCat.{u} A :=
+    ModCat.{w} (finiteProjectiveModules A).FullSubcategory ≌ ModuleCat.{w} A :=
   let e := finiteProjectiveModulesEquivProj A
   haveI : e.op.functor.Additive := by
     rw [Equivalence.op_functor]
     infer_instance
-  (e.op.additiveCongrLeft (E := AddCommGrpCat.{u})).trans
+  (e.op.additiveCongrLeft (E := AddCommGrpCat.{w})).trans
     ((ModCat.modCatProjEquiv (SingleObj Aᵐᵒᵖ)).trans (moduleCatEquivModCat A).symm)
 
 /-- The forward functor restricts along Yoneda in the one-object model and recovers the
 left module from that restriction. -/
 @[simp]
 theorem modCatFiniteProjectiveModulesEquiv_functor_obj
-    (F : ModCat.{u} (finiteProjectiveModules A).FullSubcategory) :
+    (F : ModCat.{w} (finiteProjectiveModules A).FullSubcategory) :
     (modCatFiniteProjectiveModulesEquiv A).functor.obj F =
       (moduleCatEquivModCat A).inverse.obj
         ((Functor.additiveWhiskeringLeft
           (ModCat.projYoneda (SingleObj Aᵐᵒᵖ) ⋙ (finiteProjectiveModulesEquivProj A).inverse).op
-          AddCommGrpCat.{u}).obj F) := by
+          AddCommGrpCat.{w}).obj F) := by
   simp only [modCatFiniteProjectiveModulesEquiv, Equivalence.trans_functor,
     ModCat.modCatProjEquiv_functor]
   -- Both restrictions wrap the same composite: taking opposites commutes definitionally with
@@ -102,7 +102,7 @@ theorem modCatFiniteProjectiveModulesEquiv_functor_obj
 /-- The inverse extends a left module along Yoneda in the one-object model and pulls back
 that extension to the finitely generated projective left modules. -/
 @[simp]
-theorem modCatFiniteProjectiveModulesEquiv_inverse_obj_obj (M : ModuleCat.{u} A) :
+theorem modCatFiniteProjectiveModulesEquiv_inverse_obj_obj (M : ModuleCat.{w} A) :
     ((modCatFiniteProjectiveModulesEquiv A).inverse.obj M).obj =
       (finiteProjectiveModulesEquivProj A).functor.op ⋙
         ((ModCat.modCatProjEquiv (SingleObj Aᵐᵒᵖ)).inverse.obj
