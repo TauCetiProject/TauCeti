@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.MeanInequalities.Pow
-import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationComparison
+import TauCeti.Analysis.PDE.Regularity.Hessian.Oscillation.Comparison
 import TauCeti.Analysis.PDE.Regularity.SharpFunctionMethod
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average.Comparison

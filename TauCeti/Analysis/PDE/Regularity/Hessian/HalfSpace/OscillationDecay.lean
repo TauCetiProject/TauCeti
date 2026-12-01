@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
-import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationComparison
-import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
+import TauCeti.Analysis.PDE.Regularity.Hessian.Oscillation.Comparison
+import TauCeti.Analysis.PDE.Regularity.Hessian.Oscillation.Decay
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -1290,10 +1290,8 @@ private theorem exists_setAverage_ball_inter_le_add_of_le {p : ℝ≥0∞} [Fact
       refine div_le_div_of_nonneg_left hr.le hρ ?_
       calc ρ = 1 * (1 * ρ) := by ring
         _ ≤ _ := by gcongr
-    refine add_le_add le_rfl (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      (mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hrad _) hC₂) hf
-        (average_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _) (by positivity))
-      (by positivity)) (by positivity))
+    gcongr
+    exact average_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _
 
 omit [Fintype ι] in
 /-- **The `L^γ` mean oscillation of the Hessian at a flat boundary, for constant coefficients and
