@@ -47,7 +47,8 @@ Pushing a character along an injective ring homomorphism of the coefficients pre
 primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`MulChar.ringHomComp_eq_pow`).
 The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
 equality for a character that is injective on units
-(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`).
+(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`). A character of a finite field with `q`
+elements satisfies `χ ^ (q - 1) = 1` (`MulChar.pow_card_sub_one_eq_one`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -335,6 +336,14 @@ theorem sum_mul_apply_mul_sub_eq {F R : Type*} [CommRing F] [Fintype F] [CommSem
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [← mul_sub, map_mul, map_mul, mul_apply]
   ring
+
+/-- A multiplicative character of a finite field with `q` elements satisfies `χ ^ (q - 1) = 1`,
+as the unit group has `q - 1` elements. -/
+theorem pow_card_sub_one_eq_one {F R : Type*} [Field F] [Fintype F] [CommMonoidWithZero R]
+    (χ : MulChar F R) : χ ^ (Fintype.card F - 1) = 1 := by
+  classical
+  rw [← Fintype.card_units]
+  exact χ.pow_card_eq_one
 
 section Transport
 

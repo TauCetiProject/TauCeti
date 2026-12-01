@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Basic
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Elementary bounds for valuations
@@ -24,6 +25,16 @@ underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
+
+The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
+valuation, are closed under products, inverses, quotients and powers. A root of unity of order `m`
+with `v m = 1` is congruent to `1` only if it is `1`:
+
+* `Valuation.map_mul_sub_one_lt_one`, `Valuation.map_inv_sub_one_lt_one`,
+  `Valuation.map_div_sub_one_lt_one`, `Valuation.map_pow_sub_one_lt_one`: closure under products,
+  inverses, quotients and powers.
+* `Valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one`: in a ring without zero divisors, if
+  `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
 -/
 
 public section
@@ -64,6 +75,56 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 /-- A root of unity of nonzero order has valuation `1`. -/
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
+
+/-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under products. -/
+theorem map_mul_sub_one_lt_one {x y : R} (hx : v (x - 1) < 1) (hy : v (y - 1) < 1) :
+    v (x * y - 1) < 1 := by
+  have h : x * y - 1 = x * (y - 1) + (x - 1) := by rw [mul_sub, mul_one, sub_add_sub_cancel]
+  have hx1 : v x = 1 := by simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
+  rw [h]
+  refine v.map_add_lt ?_ hx
+  rwa [map_mul, hx1, one_mul]
+
+/-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under powers. -/
+theorem map_pow_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) (n : ℕ) : v (x ^ n - 1) < 1 := by
+  induction n with
+  | zero => simpa using zero_le.trans_lt hx
+  | succ n ih => rw [pow_succ]; exact v.map_mul_sub_one_lt_one ih hx
+
+/-- **A root of unity congruent to `1` is `1` when its order is a unit for `v`.** In a ring
+without zero divisors, if `z ^ m = 1` and `v m = 1`, then `v (z - 1) < 1` forces `z = 1`: otherwise
+`1 + z + ⋯ + z ^ (m - 1) = 0`, while every term is congruent to `1`, so `m` would be congruent
+to `0`. -/
+theorem eq_one_of_pow_eq_one_of_sub_one_lt_one [NoZeroDivisors R] {z : R} {m : ℕ}
+    (hz : z ^ m = 1) (hm : v m = 1) (h : v (z - 1) < 1) : z = 1 := by
+  by_contra hz1
+  have hsum : ∑ k ∈ Finset.range m, z ^ k = 0 :=
+    (TauCeti.geom_sum_eq_zero_iff_pow_eq_one hz1 m).2 hz
+  have hlt : v (∑ k ∈ Finset.range m, (z ^ k - 1)) < 1 :=
+    v.map_sum_lt (zero_le.trans_lt h).ne' fun k _ ↦ v.map_pow_sub_one_lt_one h k
+  rw [Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_range, nsmul_one, zero_sub,
+    map_neg, hm] at hlt
+  exact hlt.false
+
+end Valuation
+
+namespace Valuation
+
+variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+/-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under inverses. -/
+theorem map_inv_sub_one_lt_one {x : K} (hx : v (x - 1) < 1) : v (x⁻¹ - 1) < 1 := by
+  have hx1 : v x = 1 := by simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
+  have hx0 : x ≠ 0 := by rintro rfl; simp at hx1
+  have h : x⁻¹ - 1 = -(x⁻¹ * (x - 1)) := by
+    rw [mul_sub, inv_mul_cancel₀ hx0, mul_one, neg_sub]
+  rwa [h, map_neg, map_mul, map_inv₀, hx1, inv_one, one_mul]
+
+/-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under quotients. -/
+theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 1) :
+    v (x / y - 1) < 1 := by
+  rw [div_eq_mul_inv]
+  exact v.map_mul_sub_one_lt_one hx (v.map_inv_sub_one_lt_one hy)
 
 end Valuation
 
