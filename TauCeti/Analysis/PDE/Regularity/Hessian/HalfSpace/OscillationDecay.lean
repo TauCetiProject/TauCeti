@@ -12,7 +12,8 @@ import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
-import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
+import TauCeti.Data.Set.Function
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -804,7 +805,7 @@ private theorem setAverage_ball_inter_le_of_transvectionL {s z' : EuclideanSpace
 /-- **The decay estimate at small radii, for a symmetric matrix.** In the coordinates of the
 shear along the conormal shear vector `s` of `S`, the pulled-back matrix is compatible with the
 reflection, and the decay estimate there transfers back, for `ρ ≤ r / κ²` with `κ = 1 + Λ / λ`. -/
-private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ⊤)
+private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {S : Matrix ι ι ℝ} {lam Lam : ℝ}
     (hS : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ ι => S) lam Lam) (hSs : S.IsSymm)
     (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) (hτ : ⟪τ, ν⟫_ℝ = 0)
@@ -838,8 +839,11 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
     ext x
     simp only [mem_preimage, SetLike.mem_coe, hH, transvectionEquivL_apply]
     rw [real_inner_comm ν (transvectionL ν s x), inner_transvectionL hs, real_inner_comm x ν]
-  obtain ⟨w, -, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp
-    (transvectionEquivL hs) hHH u
+  let hHH' := eq_preimage_add_zero hHH
+  set w := Wkp.compAffineEquiv volume (transvectionEquivL hs) 0 hHH' 2 u
+  have hwD := Wkp.iteratedGradient_one_compAffineEquiv_zero_ae volume (transvectionEquivL hs) hHH' u
+  have hw0 := Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule volume (transvectionEquivL hs) 0
+    hHH' 1 hu0
   have hD : ∀ᵐ y ∂volume.restrict H, Wkp.iteratedGradient 1 w y =
       transvectionL s ν ∘L Wkp.iteratedGradient 1 u (transvectionL ν s y) ∘L transvectionL ν s := by
     have hLe : ((transvectionEquivL hs : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι) :
@@ -860,7 +864,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
   obtain ⟨hintw, -⟩ := integrableOn_and_setIntegral_ball_inter_norm_rpow_le hs hH hκ hL hLt hD
     (Lp.aestronglyMeasurable _) (zero_le_one.trans hγ) (by rwa [hzz])
   obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_reflection (by positivity) hB hB' hBR hν hH
-    hz' hτ (hw0 hu0) (ae_sum_pullbackPrincipal_mul_inner_eq_zero hs hH hκ hL hD heq) hγ hintw
+    hz' hτ hw0 (ae_sum_pullbackPrincipal_mul_inner_eq_zero hs hH hκ hL hD heq) hγ hintw
     (by positivity) hκρ
   exact ⟨t, setAverage_ball_inter_le_of_transvectionL hν hH hz hz' hτ hs hκ1 (by positivity) hL hLi
     hLt hM hzz hD (Lp.aestronglyMeasurable _) hγ hρ hκρ hint ht⟩
@@ -896,7 +900,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     (2 ^ (3 * Fintype.card ι + 4) * (Fintype.card ι + 1) *
       √((1 + |Lam / lam|) ^ Fintype.card ι * (1 + |Lam / lam|) ^ 2 * Lam /
         (1 * lam / (1 + |Lam / lam|) ^ 2)) ^ (Fintype.card ι + 1) + 1), by positivity, ?_⟩
-  intro p _ H A ν z τ c₀ r ρ γ u hp hA hν hH hz hτ hu0 heq hγ hint hρ hρr
+  intro p _ H A ν z τ c₀ r ρ γ u _ hA hν hH hz hτ hu0 heq hγ hint hρ hρr
   rw [abs_of_nonneg (div_nonneg hA.upper_nonneg hlam.le)]
   have hLam : 0 ≤ Lam := hA.upper_nonneg
   have hr : 0 < r := hρ.trans_le hρr
@@ -911,7 +915,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     rw [sum_coefficientSymmetricPart_mul_inner_apply_single A h2]
     exact h1
   rcases le_or_gt ρ (r / (1 + Lam / lam) ^ 2) with hsmall | hlarge
-  · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le hp hS
+  · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le hS
       (coefficientSymmetricPart_isSymm A) hν hH hz hτ hu0 heqS hγ hint hρ hsmall
     refine ⟨t, ht.trans ?_⟩
     have hA : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=

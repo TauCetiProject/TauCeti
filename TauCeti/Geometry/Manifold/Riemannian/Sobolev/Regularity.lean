@@ -15,7 +15,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.PDE.Regularity.Semilinear
 import TauCeti.Analysis.PDE.Regularity.Smooth
-import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
 import TauCeti.Geometry.Manifold.ContMDiff.LocalRepresentative
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -29,6 +29,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
@@ -1369,8 +1370,11 @@ theorem exists_mem_nhds_abs_dirichletForm_le_of_wkp_ae_eq {w : SobolevH1 I M} {p
   -- Move the reading to the coordinates `coordEquiv E ∘ φ` of the chart data.
   let e := (coordEquiv E).symm.trans L
   let Ω' : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))) := ⟨e ⁻¹' Ω, Ω.isOpen.preimage e.continuous⟩
-  obtain ⟨u', hu', -, -⟩ :=
-    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (U := Ω') ENNReal.ofNat_ne_top e rfl u
+  have hΩ' : (Ω' : Set _) = (fun x ↦ e x + 0) ⁻¹' Ω := by ext x; simp [Ω']
+  let u' := Wkp.compAffineEquiv (U := Ω') volume e 0 hΩ' 2 u
+  have hu' : (Wkp.value 2 u' : _ → ℝ) =ᵐ[volume.restrict (Ω' : Set _)]
+      fun y ↦ Wkp.value 2 u (e y) := by
+    simpa only [add_zero] using Wkp.value_compAffineEquiv_ae (U := Ω') volume e 0 hΩ' 2 u
   have hu'' : (Wkp.value 2 u' : _ → ℝ) =ᵐ[volume.restrict (Ω' : Set _)]
       fun y ↦ toLp w (chartInvMap (I := I) p y) := by
     filter_upwards [hu', (e.quasiMeasurePreserving_restrict volume

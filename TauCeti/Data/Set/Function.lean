@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Data.Set.Function
 
 /-!
@@ -24,6 +25,8 @@ public import Mathlib.Data.Set.Function
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
   `f ⁻¹' t = s`.
 * `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
+* `Set.preimage_add_zero`, `Set.eq_preimage_add_zero`: preimages under `x ↦ f x + 0` agree with
+  preimages under `f`.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
@@ -101,6 +104,16 @@ theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀
     by_cases hx : x ∈ s
     · exact hfg hx
     · rw [hf x hx, hg x hx]
+
+/-- Preimage under `x ↦ f x + 0` equals the preimage under `f`. -/
+theorem preimage_add_zero [AddZeroClass β] (f : α → β) (t : Set β) :
+    (fun x ↦ f x + 0) ⁻¹' t = f ⁻¹' t := by
+  simp only [add_zero]
+
+/-- If `s = f ⁻¹' t`, then `s = (fun x ↦ f x + 0) ⁻¹' t`. -/
+theorem eq_preimage_add_zero [AddZeroClass β] {f : α → β} {s : Set α} {t : Set β}
+    (h : s = f ⁻¹' t) : s = (fun x ↦ f x + 0) ⁻¹' t :=
+  h.trans (preimage_add_zero f t).symm
 
 end Set
 
