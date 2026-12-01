@@ -30,6 +30,9 @@ columns (`TauCeti.IsOrthoIntegral.submatrix`), and holds for the identity
 
 ## Main results
 
+* `Matrix.conjTranspose_eq_transpose_map_finiteAdeleConj`: `Mᴴ = (M.map (finiteAdeleConj E))ᵀ`
+  for a rectangular `M`.
+* `Matrix.conjTranspose_apply_mem_integralAdeles`: `Mᴴ` is integral when `M` is.
 * `Matrix.star_eq_transpose_map_finiteAdeleConj`: `star M = (M.map (finiteAdeleConj E))ᵀ`.
 * `Matrix.conjTranspose_mul_self_eq_one_iff_forall_infinitePlace`: `Mᴴ * M = 1` over `E_∞` iff
   `M_wᴴ * M_w = 1` in `ℂ` at every infinite place `w`.
@@ -54,12 +57,26 @@ namespace Matrix
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*}
 
+/-- The conjugate transpose of a rectangular matrix over the finite adeles of a CM field is the
+transpose of its entrywise complex conjugate `finiteAdeleConj`. -/
+theorem conjTranspose_eq_transpose_map_finiteAdeleConj {m : Type*} (M : Matrix m n 𝔸ᶠ[E]) :
+    Mᴴ = (M.map (finiteAdeleConj E))ᵀ := by
+  ext i j
+  simp [finiteAdeleConj_apply]
+
+/-- The conjugate transpose of a matrix over the finite adeles of a CM field with entries in the
+integral finite adeles `Ô` has entries in `Ô`. -/
+theorem conjTranspose_apply_mem_integralAdeles {m : Type*} {M : Matrix m n 𝔸ᶠ[E]}
+    (hM : ∀ i j, M i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) (i : n) (j : m) :
+    Mᴴ i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  rw [conjTranspose_apply]
+  exact star_mem_integralAdeles_iff.2 (hM j i)
+
 /-- The conjugate transpose over the finite adeles of a CM field is the transpose of the entrywise
 complex conjugate `finiteAdeleConj`. -/
 theorem star_eq_transpose_map_finiteAdeleConj (M : Matrix n n 𝔸ᶠ[E]) :
     star M = (M.map (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))ᵀ := by
-  ext i j
-  simp
+  simp [star_eq_conjTranspose, conjTranspose_eq_transpose_map_finiteAdeleConj]
 
 /-- **Placewise column Gram equation over the infinite adeles**: for any rectangular matrix `M`
 over the infinite adeles of an algebraic CM field, `Mᴴ * M = 1` if and only if at every infinite
