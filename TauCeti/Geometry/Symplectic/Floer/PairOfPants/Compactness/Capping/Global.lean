@@ -56,9 +56,11 @@ bubbling points are bounds near each of their points
 
 The structures `J_L` are taken cylindrical beyond some height `T₀` on each end of `S`, with end
 structures independent of `L`. On the capped end this forces `J_L` to be constant near `1`, as the
-structures of the family are near the pole of the inserted plane. The bubbles at the points of
-`Z`, the regularity of the limit, the Floer cylinders breaking off along the two ends and the
-long-neck end `L → ∞` are not treated here.
+structures of the family are near the pole of the inserted plane. For smooth solutions the limit
+is a `C¹` solution for the limit neck length off `Z`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Regularity`). The bubbles at
+the points of `Z`, the Floer cylinders breaking off along the two ends and the long-neck end
+`L → ∞` are not treated here.
 
 ## Main results
 

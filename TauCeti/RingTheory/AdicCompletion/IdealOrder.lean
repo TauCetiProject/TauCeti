@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
-public import TauCeti.RingTheory.MvPowerSeries.Ideal.Basic
+public import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 
 /-!
 # Ideal order and completion

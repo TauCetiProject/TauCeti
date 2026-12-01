@@ -844,6 +844,12 @@ theorem proj_equivTorusBundle (y : LatticeQuotient α hα) :
   obtain ⟨z, rfl⟩ := mk_surjective hα y
   simp
 
+/-- The inverse comparison bijection commutes with the projections to `B`. -/
+@[simp]
+theorem proj_equivTorusBundle_symm (y : TorusBundle _ (isSmoothLatticeFamily_closure_range hα)) :
+    proj hα ((equivTorusBundle hα).symm y) = TorusBundle.proj _ y := by
+  rw [← proj_equivTorusBundle, Equiv.apply_symm_apply]
+
 variable [FiniteDimensional ℝ E] [T2Space B]
 
 /-- **The orbit space of a global frame is the torus bundle of its lattices.** The comparison
@@ -867,6 +873,12 @@ def diffeomorphTorusBundle :
 /-- The comparison diffeomorphism is the comparison bijection. -/
 @[simp]
 theorem coe_diffeomorphTorusBundle : ⇑(diffeomorphTorusBundle hα) = equivTorusBundle hα :=
+  (rfl)
+
+/-- The inverse comparison diffeomorphism is the inverse comparison bijection. -/
+@[simp]
+theorem coe_diffeomorphTorusBundle_symm :
+    ⇑(diffeomorphTorusBundle hα).symm = (equivTorusBundle hα).symm :=
   (rfl)
 
 /-- The comparison diffeomorphism pulls the symplectic form of the torus bundle back to the
