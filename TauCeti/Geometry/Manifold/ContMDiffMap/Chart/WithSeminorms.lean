@@ -158,8 +158,8 @@ theorem isVonNBounded_range_of_eventually_norm_iteratedFDerivWithin_le
       ∀ m : ℕ, m ≤ n → ∃ R : ℝ, ∀ᶠ i in atTop, ∀ y ∈ K,
         ‖iteratedFDerivWithin 𝕜 m (f i ∘ (extChartAt I x).symm) (extChartAt I x).target y‖ ≤ R) :
     IsVonNBounded 𝕜 (range f) := by
-  apply isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le.2
-  intro x m hm K
+  apply withSeminorms_manifoldWeakWhitney.isVonNBounded_iff_seminorm_bddAbove.mpr
+  rintro ⟨x, ⟨m, hm⟩, K⟩
   let T := (extChartAt I x).target
   let K' := Subtype.val '' (K : Set T)
   have hK' : IsCompact K' := K.isCompact.image continuous_subtypeVal
@@ -171,11 +171,7 @@ theorem isVonNBounded_range_of_eventually_norm_iteratedFDerivWithin_le
       fun y hy ↦ by
         rw [chartIteratedFDeriv_self_target_apply]
         exact (hi y ⟨y, hy, rfl⟩).trans (le_max_right ..)
-  obtain ⟨C, hC⟩ := hp.bddAbove_range
-  refine ⟨max 0 C, ?_⟩
-  rintro _ ⟨i, rfl⟩
-  exact (chartDerivativeSeminorm_le_iff x K m hm (f i) (le_max_left ..)).mp
-    ((hC (mem_range_self i)).trans (le_max_right ..))
+  simpa only [← range_comp', chartSeminormFamily_apply] using hp.bddAbove_range
 
 end ChartDerivatives
 

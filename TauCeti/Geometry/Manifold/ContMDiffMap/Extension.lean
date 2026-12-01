@@ -37,7 +37,7 @@ A closed set inside an open set has a smooth `[0, 1]`-valued cutoff equal to one
 closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
 For a sequence whose regularity holds eventually near each compact set,
-`TauCeti.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet_of_eventually_contMDiffAt`
+`exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt`
 chooses compactly supported global representatives that agree with the original maps near each
 compact set on a tail, using `TauCeti.exists_tendsto_atTop_of_forall_eventually` to select stages.
 
@@ -276,6 +276,8 @@ theorem IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff [SigmaCompactSpace 
 
 section Exhaustion
 
+namespace TauCeti
+
 variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -285,7 +287,8 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- If the terms of a sequence are eventually `C^n` near each compact set, the sequence admits
 compactly supported global `C^n` representatives which agree with it near each compact set on a
 tail. -/
-theorem TauCeti.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet_of_eventually_contMDiffAt
+theorem
+    exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt
     (f : ℕ → M → F)
     (h : ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in Filter.atTop, ∀ x ∈ K,
       ContMDiffAt I 𝓘(ℝ, F) n (f i) x) :
@@ -314,5 +317,7 @@ theorem TauCeti.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet_of_ev
   obtain ⟨j, hj⟩ := L.exists_superset_of_isCompact hK
   filter_upwards [hκ.eventually_ge_atTop j, hreg] with i hi hri
   exact (hge i hri).filter_mono (nhdsSet_mono (hj.trans (L.subset hi)))
+
+end TauCeti
 
 end Exhaustion

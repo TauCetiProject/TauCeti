@@ -18,8 +18,9 @@ import TauCeti.Geometry.Manifold.BumpFunction
 On a Hausdorff manifold modelled on a finite-dimensional real space, a compact set `K` inside an
 open set `W` has a cutoff of the manifold's differentiability class with values in `[0, 1]`, equal
 to `1` on a neighbourhood of `K`, with topological support a compact subset of `W`
-(`IsCompact.exists_contMDiff_one_nhds_tsupport_subset`), also as a bundled smooth map
-(`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport`).
+(`IsCompact.exists_contMDiff_one_nhds_tsupport_subset`). The bundled version
+`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport` supplies a compactly supported `C^n`
+map equal to one near `K`, without prescribing a support neighbourhood or a range bound.
 
 Mathlib's smooth Urysohn lemma `exists_contMDiffMap_one_nhds_of_subset_interior` gives such a
 function for a closed set, but assumes the manifold σ-compact and does not make the support
@@ -88,12 +89,12 @@ theorem IsCompact.exists_contMDiff_one_nhds_tsupport_subset {K W : Set M} (hK : 
   -- Smooth the finite sum of subordinate bumps to obtain a cutoff valued in the unit interval.
   set C := ⋃ i, tsupport (ρ i)
   have hC : IsCompact C := isCompact_iUnion fun i ↦ (ρ i).hasCompactSupport
-  have hσC : ∀ y ∉ C, Real.smoothTransition (∑ i, ρ i y) = 0 := fun y hy ↦ by
-    have h0 : ∀ i, ρ i y = 0 := fun i ↦
-      image_eq_zero_of_notMem_tsupport fun h ↦ hy (mem_iUnion.2 ⟨i, h⟩)
-    simp [h0]
+  have hsuppSum : tsupport (fun y ↦ ∑ i, ρ i y) ⊆ C := by
+    apply closure_minimal _ hC.isClosed
+    exact (Finset.support_sum _ _).trans (iUnion₂_subset fun i _ ↦
+      (subset_tsupport (ρ i)).trans (subset_iUnion (fun i ↦ tsupport (ρ i)) i))
   have hsupp : tsupport (fun y ↦ Real.smoothTransition (∑ i, ρ i y)) ⊆ C :=
-    closure_minimal (fun y hy ↦ by_contra fun h ↦ mem_support.1 hy (hσC y h)) hC.isClosed
+    (tsupport_comp_subset Real.smoothTransition.zero _).trans hsuppSum
   refine ⟨fun y ↦ Real.smoothTransition (∑ i, ρ i y),
     Real.smoothTransition.contDiff.contMDiff.comp
       (ContMDiff.sum fun i _ ↦ (ρ i).contMDiff_of_isManifold),
@@ -109,21 +110,16 @@ theorem IsCompact.exists_contMDiff_one_nhds_tsupport_subset {K W : Set M} (hK : 
     (f := fun j ↦ ρ j y)
   simpa only [Pi.one_apply, hy] using hle
 
-section
-
-variable [IsManifold I ∞ M]
-
 variable (I) in
-/-- **A bundled smooth cutoff around a compact set.** A compact subset `K` of a Hausdorff manifold
-modelled on a finite-dimensional space has a smooth compactly supported function `χ : C^∞(M, ℝ)`
+/-- **A bundled `C^n` cutoff around a compact set.** A compact subset `K` of a Hausdorff `C^n`
+manifold modelled on a finite-dimensional space has a compactly supported `C^n` real-valued map
 equal to `1` on a neighbourhood of `K`. -/
-theorem IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport {K : Set M} (hK : IsCompact K) :
-    ∃ χ : C^∞⟮I, M; ℝ⟯, HasCompactSupport χ ∧ ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
+theorem IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport {K : Set M} (hK : IsCompact K)
+    (n : ℕ∞ := ⊤) [IsManifold I n M] :
+    ∃ χ : C^n⟮I, M; ℝ⟯, HasCompactSupport χ ∧ ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
   obtain ⟨χ, hχ, h1, hc, -, -⟩ :=
-    hK.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
+    hK.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _) n
   exact ⟨⟨χ, hχ⟩, hc, h1⟩
-
-end
 
 namespace PartitionOfUnity
 

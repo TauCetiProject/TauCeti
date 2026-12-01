@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 /-!
 # Smooth sections of a vector bundle form a Montel space
 
-Let `V` be a smooth vector bundle with finite-dimensional real model fibre over a boundaryless
-manifold modelled on a finite-dimensional real normed space. Its smooth sections carry the
-compact derivative topology `ContMDiffSection.frameTopology` of uniform convergence on compact
+Let `V` be a smooth vector bundle with finite-dimensional real model fibre over a
+manifold with corners modelled on a finite-dimensional real normed space. Its smooth sections carry
+the compact derivative topology `ContMDiffSection.frameTopology` of uniform convergence on compact
 coordinate sets of every derivative of the frame coefficients, for a covering family of smooth
 frames. This file proves that with this topology the smooth sections form a Montel space: every
 closed von Neumann bounded set of sections is compact
@@ -48,7 +48,7 @@ open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 namespace ContMDiffSection
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
@@ -59,7 +59,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
 
 /-- For a covering family of smooth frames, the smooth sections of a vector bundle with
-finite-dimensional real fibre over a boundaryless manifold modelled on a finite-dimensional real
+finite-dimensional real fibre over a manifold with corners modelled on a finite-dimensional real
 space form a Montel space in the compact derivative topology of the frames. -/
 theorem montelSpace_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :
     let _ := frameTopology (I := I) (n := ∞) e U hU
@@ -71,7 +71,7 @@ theorem montelSpace_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :
 
 /-- For a covering family of smooth frames, the smooth sections of a vector bundle over a normed
 field extension `𝕜'` of `ℝ`, such as a complex vector bundle, with finite-dimensional real fibre
-over a boundaryless manifold modelled on a finite-dimensional real space, form a Montel space
+over a manifold with corners modelled on a finite-dimensional real space, form a Montel space
 over `𝕜'` in the compact derivative topology of the frames. -/
 theorem montelSpace_frameTopology_of_isScalarTower (𝕜' : Type*) [NontriviallyNormedField 𝕜']
     [NormedAlgebra ℝ 𝕜'] [NormedSpace 𝕜' F] [∀ x, Module 𝕜' (V x)]
