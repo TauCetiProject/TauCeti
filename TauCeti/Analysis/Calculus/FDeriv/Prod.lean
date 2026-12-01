@@ -57,6 +57,10 @@ product, with values in a normed commutative algebra, has the expected derivativ
 bound in terms of bounds on the factors and their derivatives (`TauCeti.hasFDerivAt_mul_fst`,
 `TauCeti.norm_fderiv_mul_fst_le`).
 
+In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales the fibre over `y` by
+`f y`, has derivative `(u, n) ↦ (u, f z * n + w * D f(z) u)` at `(z, w)`
+(`TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`).
+
 ## Main declarations
 
 * `HasFDerivAt.comp_fst_add_comp_snd`: the derivative of a separated sum is the coproduct of the
@@ -150,6 +154,8 @@ bound in terms of bounds on the factors and their derivatives (`TauCeti.hasFDeri
 * `TauCeti.fderiv_comp_neg_fst`, `TauCeti.fderiv_comp_neg_fst_apply_mk_zero`,
   `TauCeti.fderiv_comp_neg_fst_apply_zero_mk`: the derivative of the reflected map
   `(s, t) ↦ u(-s, t)` and its derivatives along the two factors.
+* `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`: the derivative
+  of the fibre rescaling `(y, w) ↦ (y, f y * w)`.
 -/
 
 public section
@@ -736,6 +742,27 @@ theorem norm_fderiv_mul_fst_le {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgeb
       (mul_le_mul hA hDu (norm_nonneg _) hA0)
   · exact (ContinuousLinearMap.opNorm_smul_le _ _).trans
       (mul_le_mul huM hfst (norm_nonneg _) hM)
+
+/-- **The derivative of a change of fibre frame.** If `f : E → 𝔸` has derivative `f'` at `z`, the
+map `(y, w) ↦ (y, f y * w)` has at `(z, w)` the derivative `(u, n) ↦ (u, f z * n + w * f' u)`. -/
+theorem hasFDerivAt_prodMk_fst_mul_snd {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {f : E → 𝔸} {f' : E →L[𝕜] 𝔸} {z : E} (hf : HasFDerivAt f f' z) (w : 𝔸) :
+    HasFDerivAt (fun y : E × 𝔸 ↦ (y.1, f y.1 * y.2))
+      ((ContinuousLinearMap.fst 𝕜 E 𝔸).prod
+        (f z • ContinuousLinearMap.snd 𝕜 E 𝔸 + w • f'.comp (ContinuousLinearMap.fst 𝕜 E 𝔸)))
+      (z, w) :=
+  hasFDerivAt_fst.prodMk ((hf.comp (z, w) hasFDerivAt_fst).mul hasFDerivAt_snd)
+
+/-- The `fderiv` form of `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`: if `f : E → 𝔸` is
+differentiable at `z`, the derivative of `(y, w) ↦ (y, f y * w)` at `(z, w)` is
+`(u, n) ↦ (u, f z * n + w * D f(z) u)`. -/
+theorem fderiv_prodMk_fst_mul_snd {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {f : E → 𝔸} {z : E} (hf : DifferentiableAt 𝕜 f z) (w : 𝔸) :
+    fderiv 𝕜 (fun y : E × 𝔸 ↦ (y.1, f y.1 * y.2)) (z, w) =
+      (ContinuousLinearMap.fst 𝕜 E 𝔸).prod
+        (f z • ContinuousLinearMap.snd 𝕜 E 𝔸 +
+          w • (fderiv 𝕜 f z).comp (ContinuousLinearMap.fst 𝕜 E 𝔸)) :=
+  (hasFDerivAt_prodMk_fst_mul_snd hf.hasFDerivAt w).fderiv
 
 section LineMap
 

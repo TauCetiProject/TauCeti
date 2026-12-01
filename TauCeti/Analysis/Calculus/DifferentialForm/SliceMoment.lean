@@ -28,6 +28,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Data.Fin.VecNotation
 
 /-!
@@ -386,27 +387,6 @@ private theorem apply_vecCons_mk_zero_mul_I (θ : (E × ℂ) [⋀^Fin 2]→L[ℝ
     Prod.ext (by simp) (Complex.ext (by simp) (by simp))
   rw [h₁, h₂, θ.apply_vecCons_smul_add_smul, Complex.sq_norm, Complex.normSq_apply, smul_eq_mul]
   ring
-
-/-- **The derivative of a change of normal frame.** If `f : E → ℂ` has derivative `f'` at `z`,
-the change of normal frame `(y, w) ↦ (y, f y * w)` has at `(z, w)` the derivative
-`(u, n) ↦ (u, f z * n + w * f' u)`. -/
-theorem hasFDerivAt_prodMk_fst_mul_snd {f : E → ℂ} {f' : E →L[ℝ] ℂ} {z : E}
-    (hf : HasFDerivAt f f' z) (w : ℂ) :
-    HasFDerivAt (fun y : E × ℂ ↦ (y.1, f y.1 * y.2))
-      ((ContinuousLinearMap.fst ℝ E ℂ).prod
-        (f z • ContinuousLinearMap.snd ℝ E ℂ + w • f'.comp (ContinuousLinearMap.fst ℝ E ℂ)))
-      (z, w) :=
-  hasFDerivAt_fst.prodMk ((hf.comp (z, w) hasFDerivAt_fst).mul hasFDerivAt_snd)
-
-/-- The `fderiv` form of `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`: if `f : E → ℂ` is real
-differentiable at `z`, the derivative of `(y, w) ↦ (y, f y * w)` at `(z, w)` is
-`(u, n) ↦ (u, f z * n + w * D f(z) u)`. -/
-theorem fderiv_prodMk_fst_mul_snd {f : E → ℂ} {z : E} (hf : DifferentiableAt ℝ f z) (w : ℂ) :
-    fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) (z, w) =
-      (ContinuousLinearMap.fst ℝ E ℂ).prod
-        (f z • ContinuousLinearMap.snd ℝ E ℂ +
-          w • (fderiv ℝ f z).comp (ContinuousLinearMap.fst ℝ E ℂ)) :=
-  (hasFDerivAt_prodMk_fst_mul_snd hf.hasFDerivAt w).fderiv
 
 /-- The pullback of a two-form `T` on `E × ℂ` by the change of normal frame
 `Φ (y, w) = (y, f y * w)`, for `f : E → ℂ`. For a nowhere vanishing `f`, this is `T` read in the
