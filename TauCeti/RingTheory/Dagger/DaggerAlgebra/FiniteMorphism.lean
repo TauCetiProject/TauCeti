@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Dagger.DaggerAlgebra.Map
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import Mathlib.Topology.Maps.Strict.Basic
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
@@ -94,7 +96,7 @@ private noncomputable def daggerCompletionMapₐ :
     letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
     completion K A →ₐ[A] completion K B :=
   letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
-  { (IsScalarTower.toAlgHom K A B).daggerCompletionMap with
+  { toRingHom := (IsScalarTower.toAlgHom K A B).daggerCompletionMap.toRingHom
     commutes' a := by simp [RingHom.algebraMap_toAlgebra] }
 
 /-- The completion map of `B`, as an `A`-algebra homomorphism. -/
@@ -102,7 +104,7 @@ private noncomputable def toCompletionₐ :
     letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
     B →ₐ[A] completion K B :=
   letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
-  { toCompletion K B with commutes' _ := rfl }
+  { toRingHom := (toCompletion K B).toRingHom, commutes' _ := rfl }
 
 /-- The canonical `K`-algebra homomorphism `Â ⊗[A] B → B̂`, `x ⊗ b ↦ φ̂ x * τ_B b`. -/
 private noncomputable def completionTensorToCompletion :
