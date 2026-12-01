@@ -35,7 +35,7 @@ The same holds for `C_*(Ω_b B; R)` as a right module over itself
 is that of the based path space. The degree-zero truncation induces an `R`-linear map
 `H(C_*(Ω_b B; R)) → R[π₁(B, b)]` on its cohomology
 (`TauCeti.loopChainRightCohomologyToGroupAlgebra`), which is bijective when `B` is aspherical
-(`TauCeti.bijective_loopChainRightCohomologyToGroupAlgebra`). Read degree by degree, this
+(`TauCeti.loopChainRightCohomologyToGroupAlgebra_bijective`). Read degree by degree, this
 cohomology vanishes outside degree zero (`TauCeti.cohomologyGrading_loopChain_eq_bot`) and is the
 group ring in degree zero (`TauCeti.loopChainCohomologyGradingZeroEquiv`).
 
@@ -249,7 +249,7 @@ private theorem exists_mem_cohomologyGrading_zero_loopChainRightCohomologyToGrou
 themselves, is the group ring.** If `π_(n + 2)(B, b)` vanishes for every `n`, the truncation
 `H(C_*(Ω_b B; R)) → R[π₁(B, b)]` is bijective: a cycle whose truncation vanishes is a boundary,
 and every element of the group ring is the truncation of a zero chain. -/
-theorem bijective_loopChainRightCohomologyToGroupAlgebra
+theorem loopChainRightCohomologyToGroupAlgebra_bijective
     (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) :
     Function.Bijective (loopChainRightCohomologyToGroupAlgebra B b R) := by
   set hM := (loopChain_isDGAlgebra B b R).isDGRightModule
@@ -270,7 +270,7 @@ itself has no nonzero class of degree `k ≠ 0`. -/
 theorem cohomologyGrading_loopChain_eq_bot (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) {k : ℤ}
     (hk : k ≠ 0) : (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading k = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun c hc ↦
-    (bijective_loopChainRightCohomologyToGroupAlgebra R hB).injective <| by
+    (loopChainRightCohomologyToGroupAlgebra_bijective R hB).injective <| by
       rw [loopChainRightCohomologyToGroupAlgebra_eq_zero_of_mem R hk hc, map_zero]
 
 /-- **The cohomology of the loop chains of an aspherical space in degree zero is the group
@@ -281,7 +281,7 @@ def loopChainCohomologyGradingZeroEquiv (hB : ∀ n : ℕ, Subsingleton (π_ (n 
       MonoidAlgebra R (FundamentalGroup B b) :=
   LinearEquiv.ofBijective (loopChainRightCohomologyToGroupAlgebra B b R ∘ₗ
       ((loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading 0).subtype)
-    ⟨(bijective_loopChainRightCohomologyToGroupAlgebra R hB).injective.comp
+    ⟨(loopChainRightCohomologyToGroupAlgebra_bijective R hB).injective.comp
         Subtype.val_injective, fun a ↦ by
       obtain ⟨c, hc, rfl⟩ :=
         exists_mem_cohomologyGrading_zero_loopChainRightCohomologyToGroupAlgebra_eq R a
