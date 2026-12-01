@@ -391,4 +391,12 @@ theorem toContinuousRiemannianMetric_inner (g : RiemannianMetric E)
     (v w : E x) : (g.toContinuousRiemannianMetric hg).inner x v w = g.inner x v w := by
   rfl
 
+/-- Upgrading a Riemannian metric to a continuous one and forgetting continuity again gives back
+the original metric. -/
+@[simp]
+theorem toRiemannianMetric_toContinuousRiemannianMetric (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E) :
+    (g.toContinuousRiemannianMetric hg).toRiemannianMetric = g := by
+  rfl
+
 end Bundle.RiemannianMetric
