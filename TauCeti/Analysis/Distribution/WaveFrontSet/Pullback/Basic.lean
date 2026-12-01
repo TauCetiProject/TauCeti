@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
@@ -857,43 +858,6 @@ theorem pullbackInl_ofFun [MeasurableSpace E] [BorelSpace E] [MeasurableSpace D]
 
 /-! ### Multiplication by smooth functions -/
 
-/-- For a continuous linear form `ℓ` and the normalized bump `ρ` of `σ`,
-`∫ |ρ + ℓ ρ| ≤ 1 + ‖ℓ‖ rOut σ` and `|∫ (ρ + ℓ ρ) - 1| ≤ ‖ℓ‖ rOut σ`, since `|ℓ| ≤ ‖ℓ‖ rOut σ` on the
-support of `ρ`. -/
-private theorem _root_.ContDiffBump.integral_abs_normed_add_mul_le [MeasurableSpace D]
-    [BorelSpace D] (ℓ : D →L[ℝ] ℝ) (σ : ContDiffBump (0 : D)) :
-    ∫ y, |σ.normed volume y + ℓ y * σ.normed volume y| ≤ 1 + ‖ℓ‖ * σ.rOut ∧
-      |(∫ y, (σ.normed volume y + ℓ y * σ.normed volume y)) - 1| ≤ ‖ℓ‖ * σ.rOut := by
-  set ρ := σ.normed volume
-  have hbound (y : D) : |ℓ y * ρ y| ≤ ‖ℓ‖ * σ.rOut * ρ y := by
-    by_cases hy : ρ y = 0
-    · simp [hy]
-    have hy' : ‖y‖ ≤ σ.rOut :=
-      (mem_ball_zero_iff.1 ((σ.support_normed_eq (μ := volume)).subset hy)).le
-    have hℓ := ℓ.le_opNorm y
-    rw [Real.norm_eq_abs] at hℓ
-    rw [abs_mul, abs_of_nonneg (σ.nonneg_normed y)]
-    exact mul_le_mul_of_nonneg_right (hℓ.trans (mul_le_mul_of_nonneg_left hy' (norm_nonneg ℓ)))
-      (σ.nonneg_normed y)
-  have hρ : Integrable ρ := σ.integrable_normed
-  have hint : Integrable fun y ↦ ℓ y * ρ y :=
-    (ℓ.continuous.mul σ.continuous_normed).integrable_of_hasCompactSupport
-      σ.hasCompactSupport_normed.mul_left
-  rw [integral_add hρ hint, σ.integral_normed, add_sub_cancel_left]
-  refine ⟨?_, ?_⟩
-  · calc ∫ y, |ρ y + ℓ y * ρ y| ≤ ∫ y, (ρ y + ‖ℓ‖ * σ.rOut * ρ y) :=
-          integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ abs_nonneg _)
-            (hρ.add (hρ.const_mul _)) (Eventually.of_forall fun y ↦ (abs_add_le _ _).trans (by
-              rw [abs_of_nonneg (σ.nonneg_normed y)]
-              exact add_le_add le_rfl (hbound y)))
-      _ = 1 + ‖ℓ‖ * σ.rOut := by
-        rw [integral_add hρ (hρ.const_mul _), integral_const_mul, σ.integral_normed, mul_one]
-  · calc |∫ y, ℓ y * ρ y| ≤ ∫ y, |ℓ y * ρ y| := abs_integral_le_integral_abs
-      _ ≤ ∫ y, ‖ℓ‖ * σ.rOut * ρ y := integral_mono_of_nonneg
-          (Eventually.of_forall fun _ ↦ abs_nonneg _) (hρ.const_mul _)
-          (Eventually.of_forall hbound)
-      _ = ‖ℓ‖ * σ.rOut := by rw [integral_const_mul, σ.integral_normed, mul_one]
-
 /-- **The pullback to `E × {0}` does not see first-order terms in `y`.** For a linear form `ℓ` on
 `D` and normalized bumps `ρ_n` of radii tending to zero, `T (ψ ⊗ ℓ ρ_n) → 0`. It is the difference
 of the values of `T` at `ψ ⊗ (ρ_n + ℓ ρ_n)` and at `ψ ⊗ ρ_n`, which both tend to the pullback of
@@ -907,14 +871,14 @@ private theorem tendsto_apply_smulLeftCLM_comp_sndL [MeasurableSpace D] [BorelSp
     (hf : ∀ n p, f n p = ψ p.fst * (σ n).normed volume p.snd) :
     Tendsto (fun n ↦ T (TestFunction.smulLeftCLM (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))) atTop
       (𝓝 0) := by
-  have hb (n : ℕ) := (σ n).integral_abs_normed_add_mul_le ℓ
   have h₁ := tendsto_pullbackInl_bump T hU hT ψ hσ (Eventually.of_forall hf)
   have h₂ := tendsto_pullbackInl T hU hT ψ
     (ρ := fun n y ↦ (σ n).normed volume y + ℓ y * (σ n).normed volume y) (M := 1 + ‖ℓ‖)
     ((hσ.eventually (ge_mem_nhds one_pos)).mono fun n hn ↦
-      (hb n).1.trans (by linarith [mul_le_of_le_one_right (norm_nonneg ℓ) hn]))
+      ((σ n).integral_abs_normed_add_mul_le volume ℓ).trans
+        (by linarith [mul_le_of_le_one_right (norm_nonneg ℓ) hn]))
     (tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm (fun n ↦ (Real.norm_eq_abs _).le.trans
-      (hb n).2) (by simpa using hσ.const_mul ‖ℓ‖)))
+      ((σ n).abs_integral_normed_add_mul_sub_one_le volume ℓ)) (by simpa using hσ.const_mul ‖ℓ‖)))
     (Eventually.of_forall fun n y hy ↦ ball_subset_closedBall
       ((σ n).support_normed_eq (μ := volume) ▸ fun h0 ↦ hy (by simp [h0])))
     hσ (f := fun n ↦ f n + TestFunction.smulLeftCLM (ℓ.comp (sndL 2 ℝ E D)).contDiff (f n))
