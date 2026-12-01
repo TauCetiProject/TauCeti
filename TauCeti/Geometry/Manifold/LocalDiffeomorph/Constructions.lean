@@ -46,6 +46,8 @@ records the source, target, forward map and inverse map of Mathlib's composition
   space is `Cᵏ`, for `k ≤ n`.
 * `PartialDiffeomorph.toPartialEquiv_injective` and `PartialDiffeomorph.ext`: extensionality for
   `PartialDiffeomorph` through its underlying `PartialEquiv`.
+* `PartialDiffeomorph.coe_toPartialEquiv_symm`: the inverse of the underlying `PartialEquiv` is
+  the inverse of the partial diffeomorphism.
 * `PartialDiffeomorph.exists_transition`: charts with a common coordinate induce a local change
   of parameters carrying the specified points to one another.
 * `ContinuousLinearEquiv.hasMFDerivAt_toPartialDiffeomorphProd`: for `A : E ≃L[𝕜] F × G`, the
@@ -84,6 +86,13 @@ agree. -/
 protected theorem ext {Φ Ψ : PartialDiffeomorph I J M N n} (h : ∀ x, Φ x = Ψ x)
     (hinv : ∀ y, Φ.symm y = Ψ.symm y) (hs : Φ.source = Ψ.source) : Φ = Ψ :=
   toPartialEquiv_injective (PartialEquiv.ext h hinv hs)
+
+/-- The inverse of the partial equivalence underlying a partial diffeomorphism is, as a function,
+the inverse of the partial diffeomorphism. Not `@[simp]`: with `symm_toPartialEquiv` it would
+change the simp-normal form of existing `toPartialEquiv.symm` lemmas. -/
+theorem coe_toPartialEquiv_symm (Φ : PartialDiffeomorph I J M N n) :
+    ⇑Φ.toPartialEquiv.symm = ⇑Φ.symm :=
+  (rfl)
 
 /-- A `C^n` partial diffeomorphism as a `C^m` one, for `m ≤ n`. -/
 def ofLE (Φ : PartialDiffeomorph I J M N n) (hmn : m ≤ n) : PartialDiffeomorph I J M N m where

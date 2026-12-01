@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -18,7 +19,9 @@ For a spectral-parameter family of matrices satisfying the rational RTT exchange
 entries at parameters one unit apart satisfy determinant identities with the standard
 alternating matrix. In size two these identities have a common coefficient, the quantum
 determinant. This coefficient commutes with every matrix entry at every parameter, even when two
-of the parameters coincide. No inverses of differences of parameters are needed.
+of the parameters coincide. No inverses of differences of parameters are needed. In any size,
+entries in a fixed position commute at any two parameters once `2` is a regular scalar
+(`TauCeti.IsRTT.commute_apply_same_entry`).
 
 ## References
 
@@ -132,6 +135,21 @@ theorem commute_minor (ht : IsRTT t) (v w : K) (i k j l : ι) :
   -- `hcert` now reads `0 = q * W i j - W i j * q`, and `q` is the let-bound minor in the goal.
   refine (commute_iff_eq _ _).mpr ?_
   exact sub_eq_zero.mp hcert.symm
+
+/-- At any two spectral parameters, entries in a fixed position of an RTT family commute if
+multiplication by two is injective on the coefficient algebra. -/
+theorem commute_apply_same_entry (ht : IsRTT t) (h₂ : IsSMulRegular A (2 : K)) (u v : K)
+    (i j : ι) : Commute (t u i j) (t v i j) := by
+  let c := t u i j * t v i j - t v i j * t u i j
+  have hu : (u - v) • c = c := isRTT_iff.mp ht u v i j i j
+  have hv : (u - v) • c = -c := by
+    have h := isRTT_iff.mp ht v u i j i j
+    rw [← neg_sub (t u i j * t v i j), ← neg_sub u v, neg_smul, smul_neg, neg_neg] at h
+    exact h
+  have hc : (2 : K) • c = (2 : K) • (0 : A) := calc
+    _ = (u - v) • c + c := by rw [two_smul, hu]
+    _ = _ := by rw [hv, neg_add_cancel, smul_zero]
+  exact sub_eq_zero.mp (h₂ hc)
 
 variable {t₂ : K → Matrix (Fin 2) (Fin 2) A}
 

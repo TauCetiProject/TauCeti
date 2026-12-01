@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.LinearAlgebra.Projection.SplittingEquiv
 import TauCeti.Geometry.Manifold.Flow.Locality
+import TauCeti.LinearAlgebra.Charpoly.Eigenline
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
@@ -130,12 +131,8 @@ theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ (hv0 : v p ≠ 0)
         ((ℝ ∙ v p).mapQ (ℝ ∙ v p) (mfderiv I I (flowOf v T₀) p).toLinearMap hL).charpoly := by
   let Mo : Module.End ℝ (TangentSpace I p) := (mfderiv I I (flowOf v T₀) p).toLinearMap
   have hfix : Mo (v p) = v p := (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
-  have hres : Mo.restrict (p := ℝ ∙ v p) (q := ℝ ∙ v p) hL = 1 := by
-    ext ⟨x, hx⟩
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    rw [LinearMap.coe_restrict_apply, map_smul, hfix, one_apply_eq_self]
-  rw [LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ (ℝ ∙ v p) Mo hL, hres,
-    LinearMap.charpoly_one, finrank_span_singleton hv0, pow_one]
+  simpa using LinearMap.charpoly_eq_X_sub_C_mul_charpoly_mapQ (T := Mo) (a := 1)
+    ⟨Module.End.mem_eigenspace_iff.2 (by rw [hfix, one_smul]), hv0⟩ hL
 
 /-- **Characteristic polynomial of the monodromy on an invariant complement.** If `p` returns to
 itself at time `T₀` with `v p ≠ 0`, `ξ` is a complement of `ℝ ∙ v p`, and `R : Module.End ℝ ξ`
@@ -335,22 +332,20 @@ theorem returnDerivative_eq_smul_of_eqOn_compl {w : (x : M) → TangentSpace I x
   have hσdom := hdom σ ⟨hσ, hσT⟩
   set q := flowOf v σ p
   -- After time `σ`, the trajectory runs where `w = v`, back to `p` at time `T₀`.
-  have hleg : (T₀ - σ, q) ∈ flowDomain v := by
-    rw [mem_flowDomain_flowOf_iff hv hσdom, add_sub_cancel]
-    exact hP
+  have hsplit {s : ℝ} (hs : s ∈ uIcc 0 (T₀ - σ)) :=
+    mem_flowDomain_flowOf_and_flowOf_eq_add hv hP hσ hσT hs
+  have hleg : (T₀ - σ, q) ∈ flowDomain v := (hsplit right_mem_uIcc).1
   have hlegS : MapsTo (fun s ↦ flowOf v s q) (uIcc 0 (T₀ - σ)) Sᶜ := by
     intro s hs
-    rw [uIcc_of_le (by linarith)] at hs
-    have hσs : σ + s ∈ Icc σ T₀ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
     dsimp only [q]
-    rw [(flowOf_add hv hσdom ((mem_flowDomain_flowOf_iff hv hσdom).2
-      (hdom _ ⟨hσ.trans hσs.1, hσs.2⟩))).2]
-    exact hSv _ hσs
+    rw [(hsplit hs).2]
+    rw [uIcc_of_le (by linarith)] at hs
+    exact hSv _ ⟨by linarith [hs.1], by linarith [hs.2]⟩
   obtain ⟨hdomw, hvalw, hderw⟩ :=
     mfderiv_flowOf_add_eq_of_eqOn hv hw hS.isOpen_compl hwv hσw hσvw hleg hlegS
   rw [add_sub_cancel] at hdomw hvalw hderw
   have hvalv : flowOf v (T₀ - σ) q = p := by
-    rw [(flowOf_add hv hσdom hleg).2, add_sub_cancel, hp]
+    rw [(hsplit right_mem_uIcc).2, add_sub_cancel, hp]
   refine ⟨hdomw, hvalw.trans hvalv, fun g hg hgv ↦
     returnDerivative_eq_smul_of_mfderiv_flowOf_eq hv hP hp hg hgv hw hdomw (hvalw.trans hvalv)
       hw0 hD fun ξ ↦ ?_⟩

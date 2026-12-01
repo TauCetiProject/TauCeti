@@ -243,7 +243,7 @@ noncomputable def homeomorphOfEquivariant :
       (hφc.comp continuous_fst) continuous_snd).congr fun ⟨⟨b, p⟩, v⟩ ↦
         congrArg (TotalSpace.mk b) (equivOfEquivariant_mk ρ φ hφ hF p v).symm
   continuous_invFun := by
-    have (b : B) : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+    have := nonempty_fiber_of_nonempty G P
     refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
     set b₀ := z₀.proj; set eP := trivializationAt G P b₀; set eQ := trivializationAt H Q b₀
     set eQF := trivializationAt F (AssociatedBundle H Q F) b₀

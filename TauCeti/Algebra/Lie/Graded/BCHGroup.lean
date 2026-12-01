@@ -1,0 +1,58 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.BCHGroup
+public import TauCeti.Algebra.Lie.Graded.Truncation
+
+/-!
+# BCH groups of positive-degree truncations
+
+`TauCeti.BCHGroup.truncationMap` lifts the Lie transition
+`TauCeti.PositiveDegrees.truncationMap` between nilpotent degree truncations via
+`TauCeti.BCHGroup.map`. The laws `TauCeti.BCHGroup.truncationMap_refl` and
+`TauCeti.BCHGroup.truncationMap_comp` give the identity and composition of these transitions.
+-/
+
+public section
+
+namespace TauCeti.BCHGroup
+
+variable {N L : Type*} [AddCommMonoid N] [DecidableEq N] [LieRing L] [LieAlgebra ℚ L]
+  (d : PositiveDegrees N) (ℒ : N → Submodule ℚ L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+
+/-- The transition from the BCH group of the order-`l` Lie truncation to that of order
+`k ≤ l`, induced by `PositiveDegrees.truncationMap`. -/
+noncomputable def truncationMap {k l : ℕ} (h : k ≤ l) :
+    BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℒ k) :=
+  map (d.truncationMap ℒ h)
+
+/-- The BCH transition sends an exponential to the exponential of its Lie truncation. -/
+@[simp]
+theorem truncationMap_exp {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ l) :
+    truncationMap d ℒ h (exp x) = exp (d.truncationMap ℒ h x) :=
+  map_exp _ _
+
+/-- The logarithm of a BCH transition is the Lie truncation of the logarithm. -/
+@[simp]
+theorem log_truncationMap {k l : ℕ} (h : k ≤ l) (a : BCHGroup (d.truncatedLie ℒ l)) :
+    log (truncationMap d ℒ h a) = d.truncationMap ℒ h (log a) :=
+  log_map _ _
+
+/-- The BCH transition at equal orders is the identity. -/
+@[simp]
+theorem truncationMap_refl (k : ℕ) :
+    truncationMap d ℒ (le_refl k) = MonoidHom.id (BCHGroup (d.truncatedLie ℒ k)) := by
+  rw [truncationMap, PositiveDegrees.truncationMap_refl, map_id]
+
+/-- Two successive BCH transitions compose to the direct transition. -/
+@[simp]
+theorem truncationMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
+    (truncationMap d ℒ hkl).comp (truncationMap d ℒ hlm) =
+      truncationMap d ℒ (hkl.trans hlm) := by
+  rw [truncationMap, truncationMap, truncationMap, ← map_comp, PositiveDegrees.truncationMap_comp]
+
+end TauCeti.BCHGroup

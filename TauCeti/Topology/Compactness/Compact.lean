@@ -26,9 +26,12 @@ limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), and the same hol
 jointly continuous within `P × s` along `{p₀} × K` with `K ⊆ s`
 (`IsCompact.eventually_forall_mem_of_continuousWithinAt`). A property that eventually holds
 along a filter on a neighbourhood of each point of a compact set eventually holds on one open set
-containing it (`IsCompact.exists_isOpen_eventually_forall`). The fibres over `w` of a closed set
-`C ⊆ P × X` that near `w₀` all lie in a fixed compact set are eventually contained in every open
-neighbourhood of the fibre over `w₀` (`IsClosed.eventually_preimage_prodMk_subset`).
+containing it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` along `𝓝 x ×ˢ l`
+for each point `x` of a compact set `K`, a single set `V ∈ l` moves every point of `K` within a
+member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
+The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
+eventually contained in every open neighbourhood of the fibre over `w₀`
+(`IsClosed.eventually_preimage_prodMk_subset`).
 
 A continuous injection on a compact set `K` with values in a Hausdorff space restricts to a closed
 embedding of `K` (`IsCompact.isClosedEmbedding_domRestrict`). So neighbourhoods of a point of `K`
@@ -54,6 +57,16 @@ namespace TauCeti
 open Filter Set Topology
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- On a compact set, an open set containing the intersection of a family of closed sets
+already contains the intersection of a finite subfamily. -/
+theorem _root_.IsCompact.exists_finset_inter_iInter_subset {ι : Type*} {C U : Set X}
+    (hC : IsCompact C) (hU : IsOpen U) (A : ι → Set X) (hA : ∀ i, IsClosed (A i))
+    (h : C ∩ (⋂ i, A i) ⊆ U) :
+    ∃ S : Finset ι, C ∩ (⋂ i ∈ S, A i) ⊆ U := by
+  obtain ⟨S, hS⟩ := (hC.diff hU).elim_finite_subfamily_closed A hA
+    (Set.disjoint_left.2 fun _ hx hA ↦ hx.2 (h ⟨hx.1, hA⟩))
+  exact ⟨S, fun _ hx ↦ by_contra fun hxU ↦ Set.disjoint_left.1 hS ⟨hx.1, hxU⟩ hx.2⟩
 
 /-- A continuous map from a compact space to a T1 space takes the intersection of a nonempty
 downward directed family of closed sets to the intersection of their images. -/
@@ -302,6 +315,13 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
 
+/-- If the preimage of `K` under a continuous map is compact, so is the preimage of every closed
+`K' ⊆ K`. -/
+theorem _root_.IsCompact.preimage_of_isClosed_subset {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    {K K' : Set Y} (h : IsCompact (f ⁻¹' K)) (hf : Continuous f) (hK' : IsClosed K')
+    (hsub : K' ⊆ K) : IsCompact (f ⁻¹' K') :=
+  h.of_isClosed_subset (hK'.preimage hf) (preimage_mono hsub)
+
 /-- **Solutions on an isolating set are compact.** Let `Φ` be a continuous family of maps
 `X → Y` parametrized by a compact space `P`, and let `U` be a set with compact closure on whose
 frontier no map of the family takes the value `y`. Then the solutions in `P × U` of
@@ -442,6 +462,24 @@ theorem _root_.IsCompact.exists_isOpen_eventually_forall {ι : Type*} {l : Filte
   obtain ⟨t, ht, V, hV, htV⟩ := mem_prod_iff.1 hs
   obtain ⟨U, hUo, hKU, hUV⟩ := mem_nhdsSet_iff_exists.1 hV
   exact ⟨U, hUo, hKU, mem_of_superset ht fun i hi x hx ↦ @htV (i, x) ⟨hi, hUV hx⟩⟩
+
+/-- **The Lebesgue number lemma along a parameter filter.** Let `F : X × P → X` satisfy
+`F (x, p) → x` along `𝓝 x ×ˢ l` for every point `x` of a compact set `K`. If every `x ∈ K`
+has a neighbourhood `U x`, then a single set `V ∈ l` works for all of `K`: for each `x ∈ K` the
+points `F (x, v)`, `v ∈ V`, lie in `U y` for some `y ∈ K`. -/
+theorem _root_.IsCompact.lebesgue_number_lemma_of_tendsto {P : Type*} {l : Filter P}
+    {F : X × P → X} {K : Set X} (hK : IsCompact K) (hF : ∀ x ∈ K, Tendsto F (𝓝 x ×ˢ l) (𝓝 x))
+    {U : X → Set X} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
+    ∃ V ∈ l, ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, F (x, v) ∈ U y := by
+  -- Around each `y ∈ K` a rectangle `A × B` is mapped by `F` into `U y`, so the property holds
+  -- on `A` for every subset of `B`, that is, eventually along `l.smallSets`.
+  obtain ⟨O, -, hKO, h⟩ := hK.exists_isOpen_eventually_forall (l := l.smallSets)
+    (P := fun V x ↦ ∃ y ∈ K, ∀ v ∈ V, F (x, v) ∈ U y) fun y hy ↦ by
+      obtain ⟨A, hA, B, hB, hAB⟩ := mem_prod_iff.1 (hF y hy (hU y hy))
+      exact ⟨A, hA, (eventually_smallSets_subset.2 hB).mono fun V hV x hx ↦
+        ⟨y, hy, fun v hv ↦ hAB ⟨hx, hV hv⟩⟩⟩
+  obtain ⟨V, hV, hVP⟩ := eventually_smallSets.1 h
+  exact ⟨V, hV, fun x hx ↦ hVP V subset_rfl x (hKO hx)⟩
 
 /-- **Fibres of a closed set vary upper semicontinuously.** Let `C ⊆ P × X` be closed, and suppose
 that for `w` near `w₀` the fibre `{x | (w, x) ∈ C}` lies in a fixed compact set `K`. Then every

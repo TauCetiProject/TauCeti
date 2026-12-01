@@ -351,4 +351,23 @@ theorem continuous_totalSpace_coe_symmetricBilinearMaps :
     (mem_baseSet_trivializationAt F V p.proj))] with q hq
   exact (coe_trivializationAt_symmetricBilinearMaps_snd hq q.snd).symm
 
+/-- A symmetric bilinear section is continuous whenever its underlying bilinear section is. -/
+theorem continuous_totalSpace_symmetricBilinearMaps_of_coe
+    {X : Type*} [TopologicalSpace X] {b : X → B}
+    {σ : ∀ x, symmetricBilinearMaps 𝕜 (V (b x)) G}
+    (h : Continuous fun x ↦ TotalSpace.mk' (F →L[𝕜] F →L[𝕜] G)
+      (E := fun y ↦ V y →L[𝕜] V y →L[𝕜] G) (b x) (↑(σ x))) :
+    Continuous fun x ↦ TotalSpace.mk' (symmetricBilinearMaps 𝕜 F G)
+      (E := fun y ↦ symmetricBilinearMaps 𝕜 (V y) G) (b x) (σ x) := by
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
+  have hc := (FiberBundle.continuousAt_totalSpace (F →L[𝕜] F →L[𝕜] G) _).mp
+    (h.continuousAt (x := x))
+  rw [FiberBundle.continuousAt_totalSpace]
+  refine ⟨hc.1, ?_⟩
+  refine Topology.IsInducing.subtypeVal.continuousAt_iff.mpr (hc.2.congr_of_eventuallyEq ?_)
+  let e := trivializationAt F V (b x)
+  have hx := mem_baseSet_trivializationAt F V (b x)
+  filter_upwards [hc.1.preimage_mem_nhds (e.open_baseSet.mem_nhds hx)] with y hy
+  exact coe_trivializationAt_symmetricBilinearMaps_snd hy (σ y)
+
 end TauCeti

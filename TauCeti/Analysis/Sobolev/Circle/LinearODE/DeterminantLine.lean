@@ -159,11 +159,6 @@ variable (T : ℝ) (S : C(AddCircle T, E →L[ℝ] E))
 
 variable [hT : Fact (0 < T)] [FiniteDimensional ℂ E]
 
-/-- A finite-dimensional complex space is complete, as needed for continuous representatives and
-for the propagator. -/
-local instance instCompleteSpaceLoopOperatorDetLine : CompleteSpace E :=
-  FiniteDimensional.completeSpace ℂ E
-
 variable (E) in
 /-- A continuous `T`-periodic map, as an element of `H⁰(E)`. -/
 private def toH0 : twistedContinuous E T 1 →ₗ[ℝ] CircleSobolev 0 E :=
