@@ -18,8 +18,9 @@ Let `a` be a covector on a finite-dimensional space `V` which is contact for an 
 **isotropic** (`Module.Dual.IsIsotropic`) when it is injective, takes values in `ker a`, and `B`
 vanishes on its image. This is the linear algebra of an isotropic submanifold `N` of a contact
 manifold `(M, α)` at a point `x`: `f = dι_x`, `a = α_x` and `B = dα_x`. The Legendrian maps
-(`Module.Dual.IsLegendrian`) are the isotropic maps of the largest possible dimension
-(`Module.Dual.isLegendrian_iff_isIsotropic_and_two_mul_finrank_add_one`).
+(`Module.Dual.IsLegendrian`, which extends `Module.Dual.IsIsotropic` by `2 dim U + 1 = dim V`)
+are the isotropic maps of the largest possible dimension
+(`Module.Dual.IsIsotropic.two_mul_finrank_add_one_le`).
 
 The linear model is `(U × U^* × K) × S`, for a space `S` with a nondegenerate alternating form
 `ω`, with coordinates `((q, p, z), w)`, carrying
