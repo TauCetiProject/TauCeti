@@ -148,10 +148,12 @@ theorem of_ringEquiv {A' : Type*} [CommRing A'] [IsLocalRing A'] (e : A ≃+* A'
   intro k m f' x' hx' n
   -- The isomorphism of completions induced by `e`, compatible with the maps from `A` and `A'`.
   let ê := AdicCompletion.congrₐ e.toIntAlgEquiv (map_ringEquiv_maximalIdeal e)
-  have hê : ∀ a : A, ê (algebraMap A _ a) = algebraMap A' _ (e a) := fun a ↦
-    AdicCompletion.congrₐ_of _ _ a
-  have hêsymm : ∀ a' : A', ê.symm (algebraMap A' _ a') = algebraMap A _ (e.symm a') := fun a' ↦
-    ê.symm_apply_eq.mpr (by rw [hê, RingEquiv.apply_symm_apply])
+  have hê : ∀ a : A, ê (algebraMap A _ a) = algebraMap A' _ (e a) := fun a ↦ by
+    simp only [ê, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    exact AdicCompletion.congrₐ_of _ _ a
+  have hêsymm : ∀ a' : A', ê.symm (algebraMap A' _ a') = algebraMap A _ (e.symm a') := fun a' ↦ by
+    simp only [ê, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    exact AdicCompletion.congrₐ_symm_of _ _ a'
   -- Transport the system along `e.symm`, and its formal solution along `ê.symm`.
   have hval : ∀ p : MvPolynomial (Fin k) A',
       aeval (fun j ↦ ê.symm (x' j)) (map (e.symm : A' →+* A) p) = ê.symm (aeval x' p) := fun p ↦
