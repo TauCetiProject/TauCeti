@@ -8,7 +8,6 @@ module
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
 import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint.Stabilization
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.PoleDegree
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 

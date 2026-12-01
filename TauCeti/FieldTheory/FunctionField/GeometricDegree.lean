@@ -424,8 +424,10 @@ theorem constantCompositumBotEquiv_algebraMap (F k' F' : Type*) [Field k] [Field
         ((IntermediateField.botEquiv k k').symm c) := by
   let := constantCompositumAlgebra F (⊥ : IntermediateField k k') F'
   exact Subtype.ext <| by
-    rw [coe_constantCompositumBotEquiv_apply, ← IsScalarTower.algebraMap_apply k F F',
-      IsScalarTower.algebraMap_apply k k' F']; rfl
+    simp [RingHom.algebraMap_toAlgebra, IntermediateField.botEquiv_symm,
+      IsScalarTower.algebraMap_apply (⊥ : IntermediateField k k') k' F',
+      IntermediateField.algebraMap_apply, ← IsScalarTower.algebraMap_apply k k' F',
+      ← IsScalarTower.algebraMap_apply k F F']
 
 /-- The compositum `F · k'` is the same subfield of `F'` whether it is formed by adjoining `k'` to
 `F` or by adjoining the image of `F` to `k'`. -/
@@ -552,18 +554,10 @@ theorem restrictScalarsConstantCompositumEquiv_algebraMap (L : IntermediateField
   let := constantCompositumAlgebra F L F'
   let := constantCompositumAlgebra (constantCompositum F L F') N F'
   let := constantCompositumAlgebra F (N.restrictScalars k) F'
-  have := isScalarTower_constantCompositum (constantCompositum F L F') N F'
-  have := isScalarTower_constantCompositum F (N.restrictScalars k) F'
   exact Subtype.ext <| by
-    rw [coe_restrictScalarsConstantCompositumEquiv_apply,
-      ← IntermediateField.algebraMap_apply (S := constantCompositum _ N F'),
-      ← IsScalarTower.algebraMap_apply N _ F',
-      ← IntermediateField.algebraMap_apply (S := constantCompositum F (N.restrictScalars k) F'),
-      ← IsScalarTower.algebraMap_apply (N.restrictScalars k) _ F',
-      IsScalarTower.algebraMap_apply N k' F',
+    simp [RingHom.algebraMap_toAlgebra, IsScalarTower.algebraMap_apply N k' F',
       IsScalarTower.algebraMap_apply (N.restrictScalars k) k' F',
-      IntermediateField.algebraMap_apply, IntermediateField.algebraMap_apply,
-      IntermediateField.coe_restrictScalarsAlgEquiv_symm_apply]
+      IntermediateField.algebraMap_apply]
 
 end
 
@@ -595,9 +589,8 @@ variable [Algebra M k''] [Algebra M F'] [Algebra k'' F'] [Algebra E F'] [IsScala
 `k'' → F'`, viewed as an intermediate field of `k'' / M`. -/
 def constantCompositumConstants : IntermediateField M k'' :=
   ((constantCompositum E M F').toSubfield.comap (algebraMap k'' F')).toIntermediateField
-    fun m ↦ show algebraMap k'' F' (algebraMap M k'' m) ∈ constantCompositum E M F' from
-      (IsScalarTower.algebraMap_apply M k'' F' m).symm ▸
-        algebraMap_mem_constantCompositum E M F' m
+    fun m ↦ Subfield.mem_comap.2 ((IsScalarTower.algebraMap_apply M k'' F' m).symm ▸
+      algebraMap_mem_constantCompositum E M F' m)
 
 variable {E M k'' F'}
 

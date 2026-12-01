@@ -122,30 +122,11 @@ theorem finrank_adjoin_simple_lt_of_finrank_ne [FiniteDimensional k k'] {x : F}
   have hFk' : constantCompositum F k' Fk' = ⊤ := (constantCompositum_eq_top_iff F k' F' Fk').2 rfl
   have := finiteDimensional_of_constantCompositum_eq_top (k := k) hFk'
   have := finiteDimensional_adjoin_simple_of_constantCompositum_eq_top (k := k) hFk' x
-  -- Compare `[Fk' : k(x)]` along the two intermediate towers `C ≤ B ≤ ⊤` and `C ≤ D ≤ ⊤`.
-  let A : IntermediateField k Fk' := (IsScalarTower.toAlgHom k k' Fk').fieldRange
-  let B : IntermediateField k Fk' := (IsScalarTower.toAlgHom k F Fk').fieldRange
-  let C : IntermediateField k Fk' := k⟮algebraMap F Fk' x⟯
-  let D : IntermediateField k Fk' := (k'⟮algebraMap F Fk' x⟯).restrictScalars k
-  have hD : D = A ⊔ C := IntermediateField.restrictScalars_adjoin_eq_fieldRange_sup _
-  have hAC : A.LinearDisjoint C := IntermediateField.linearDisjoint_adjoin_simple_of_transcendental
-    (hx.algebraMap_of_isAlgebraic : Transcendental k' (algebraMap F Fk' x))
-  have hCD : IntermediateField.relfinrank C D = Module.finrank k k' := by
-    rw [hD, IntermediateField.relfinrank_sup_right_eq_finrank_of_linearDisjoint A C hAC]
-    exact (IsScalarTower.toAlgHom k k' Fk').equivFieldRange.symm.toLinearEquiv.finrank_eq
-  have hCB : IntermediateField.relfinrank C B = Module.finrank k⟮x⟯ F := by
-    dsimp only [C, B]
-    rw [← IntermediateField.adjoin_simple_map_toAlgHom x,
-      IntermediateField.relfinrank_map_fieldRange]
-  -- Degree multiplicativity along `C ≤ B ≤ ⊤` and `C ≤ D ≤ ⊤` gives
-  -- `[F : k(x)] · [Fk' : F] = [k' : k] · [Fk' : k'(x)]`.
+  have hx' : Transcendental k' (algebraMap F Fk' x) := hx.algebraMap_of_isAlgebraic
   have hmul : Module.finrank k⟮x⟯ F * Module.finrank F Fk' =
-      Module.finrank k k' * Module.finrank k'⟮algebraMap F Fk' x⟯ Fk' := by
-    rw [← hCB, ← (IsScalarTower.toAlgHom k F Fk').finrank_fieldRange fun _ ↦ rfl,
-      IntermediateField.relfinrank_mul_finrank_top
-        (IntermediateField.adjoin_simple_le_iff.2 ⟨x, rfl⟩ : C ≤ B),
-      ← IntermediateField.relfinrank_mul_finrank_top (hD ▸ le_sup_right : C ≤ D),
-      hCD, IntermediateField.finrank_restrictScalars_eq]
+      Module.finrank k k' * Module.finrank k'⟮algebraMap F Fk' x⟯ Fk' :=
+    (IntermediateField.finrank_adjoin_simple_algebraMap (K := F) (L := Fk') x).symm.trans
+      (IntermediateField.finrank_adjoin_simple_eq_finrank_mul_finrank_adjoin_simple (k' := k') hx')
   have hlt : Module.finrank F Fk' < Module.finrank k k' :=
     lt_of_le_of_ne (finrank_le_finrank_of_constantCompositum_eq_top hFk') h
   have hpos : 0 < Module.finrank k⟮x⟯ F := Module.finrank_pos
