@@ -155,15 +155,13 @@ private noncomputable def triangleOrientationOfHead (f : Fin 3 → Fin 3)
   Orientation.ofHead
     (fun e ↦ triangleVertex (f (triangleEdgeEquiv.symm e))) fun e ↦ by
       obtain ⟨i, rfl⟩ := triangleEdgeEquiv.surjective e
-      rw [triangleEdgeEquiv.symm_apply_apply, triangleEdgeEquiv, Equiv.ofBijective_apply]
-      exact hf i
+      simpa [triangleEdgeEquiv] using hf i
 
 private theorem triangleOrientationOfHead_head (f : Fin 3 → Fin 3)
     (hf : ∀ i, triangle.Inc (triangleEdge i).val (f i)) (i : Fin 3) :
     (triangleOrientationOfHead f hf).head (triangleEdge i) = triangleVertex (f i) := by
   rw [triangleOrientationOfHead, Orientation.ofHead_head, triangleEdgeEquiv,
-    ← Equiv.ofBijective_apply triangleEdge triangleEdge_bijective i,
-    Equiv.symm_apply_apply]
+    Equiv.ofBijective_symm_apply_apply]
 
 /-- Orient the triangle cyclically: `0 → 1 → 2 → 0`. -/
 noncomputable def cyclicTriangleOrientation : triangle.Orientation :=
