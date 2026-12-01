@@ -78,8 +78,9 @@ reindexing the three-variable ambient ring as well, along
 
 ## Provenance
 
-No external source. The first three statements are gaps in Mathlib's `MvPowerSeries` API and each
-proof is a few steps of that same API; the fourth is the reindexing they were extracted for, and
+Apart from `MvPowerSeries.coeff_prod_rename` (see below), no external source. The first three
+statements are gaps in Mathlib's `MvPowerSeries` API and each proof is a few steps of that same
+API; the fourth is the reindexing they were extracted for, and
 its proof rewrites both sides of the identity through the three-variable renaming. The vanishing
 and disjointness lemmas are likewise gaps in that API. All of them are recorded here rather than
 inside their callers because they carry no content beyond `rename`.
@@ -247,29 +248,29 @@ theorem coeff_prod_rename {ι : Type*} [Fintype ι] {σ : ι → Type*}
     coeff d (∏ i, rename (Function.Embedding.sigmaMk i) (p i)) = ∏ i, coeff (d.split i) (p i) := by
   classical
   -- The only nonzero term of `coeff_prod` takes the block `i` of `d` from the factor `i`.
-  let l₀ : ι →₀ ((Σ i, σ i) →₀ ℕ) :=
-    equivFunOnFinite.symm fun i ↦ (d.split i).embDomain (Function.Embedding.sigmaMk i)
-  have h_l₀ (i : ι) : l₀ i = (d.split i).embDomain (Function.Embedding.sigmaMk i) := by
+  let l₀ : ι →₀ ((Σ i, σ i) →₀ ℕ) := equivFunOnFinite.symm fun i ↦ (d.split i).embSigma
+  have h_l₀ (i : ι) : l₀ i = (d.split i).embSigma := by
     simp [l₀]
   have h_mem : l₀ ∈ Finset.univ.finsuppAntidiag d := by
     refine Finset.mem_finsuppAntidiag.2 ⟨?_, Finset.subset_univ _⟩
     simp only [h_l₀]
-    exact sum_embDomain_sigmaMk_split d
+    exact sum_embSigma_split d
   -- In a nonzero term every exponent lies in its block, and then the sum fixes the blocks.
   have h_other (l : ι →₀ ((Σ i, σ i) →₀ ℕ)) (hl : l ∈ Finset.univ.finsuppAntidiag d)
       (hne : l ≠ l₀) : ∏ i, coeff (l i) (rename (Function.Embedding.sigmaMk i) (p i)) = 0 := by
     by_contra h_prod
-    have h_range (i : ι) : l i ∈ Set.range (embDomain (Function.Embedding.sigmaMk i)) := by
+    have h_range (i : ι) : l i ∈ Set.range (embSigma (ι := σ) (M := ℕ) (k := i)) := by
       by_contra hi
       refine h_prod (Finset.prod_eq_zero (Finset.mem_univ i) (coeff_rename_eq_zero _ _ ?_))
-      exact fun ⟨v, hv⟩ ↦ hi ⟨v, by rw [embDomain_eq_mapDomain, hv]⟩
+      exact fun ⟨v, hv⟩ ↦ hi ⟨v, by rw [embSigma, embDomain_eq_mapDomain, hv]⟩
     choose a ha using h_range
-    have h_sum : ∑ i, (a i).embDomain (Function.Embedding.sigmaMk i) = d := by
+    have h_sum : ∑ i, (a i).embSigma = d := by
       simpa only [ha] using (Finset.mem_finsuppAntidiag.1 hl).1
     refine hne (Finsupp.ext fun i ↦ ?_)
-    rw [h_l₀, ← ha, ← h_sum, split_sum_embDomain_sigmaMk a (Finset.mem_univ i)]
+    rw [h_l₀, ← ha, ← h_sum, split_sum_embSigma a (Finset.mem_univ i)]
   rw [coeff_prod, Finset.sum_eq_single_of_mem l₀ h_mem h_other]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [h_l₀, coeff_embDomain_rename]
+  -- `embSigma` is `embDomain` along `Function.Embedding.sigmaMk`, the renaming of the factors.
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [h_l₀, embSigma, coeff_embDomain_rename]
 
 end CommSemiring
 
