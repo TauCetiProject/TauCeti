@@ -208,8 +208,9 @@ theorem tendstoContDiffAt_complexGraphFromRealParametricChart
       (complexGraphFromRealParametricChart c₀) l q := by
   have hQ : ContDiff ℝ n (realParameter (E := E)) := contDiff_realParameter
   simp only [graph_coe]
-  exact hI.comp_prodMk_of_contDiffOn (hT.preimage hQ.continuous) hT hq
-    hQ.contDiffOn contDiff_forwardCoordinates (fun _ h ↦ h) hI₀ hC
+  exact TendstoContDiffAt.comp_prodMk_of_contDiffOn (r := realParameter) hI
+    (hT.preimage hQ.continuous) hT hq hQ.contDiffOn
+    contDiff_forwardCoordinates (fun _ h ↦ h) hI₀ hC
 
 /-- Let real-parametric charts `c i` be eventually `C^n` on an open set `S`, converging to the
 `C^n` chart `c₀` in every derivative through order `n` at the point
@@ -226,8 +227,9 @@ theorem tendstoContDiffAt_complexGraphFromRealParametricChart_symm
       (complexGraphFromRealParametricChart c₀).symm l q := by
   have hR : ContDiff ℝ n (normalParameter (F := F)) := contDiff_normalParameter
   simp only [graph_symm_coe]
-  exact hF.comp_prodMk_of_contDiffOn (hS.preimage hR.continuous) hS hq
-    hR.contDiffOn contDiff_inverseCoordinates (fun _ h ↦ h) hF₀ hC
+  exact TendstoContDiffAt.comp_prodMk_of_contDiffOn (r := normalParameter) hF
+    (hS.preimage hR.continuous) hS hq hR.contDiffOn
+    contDiff_inverseCoordinates (fun _ h ↦ h) hF₀ hC
 
 end ComplexGraphs
 
