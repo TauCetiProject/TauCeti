@@ -202,22 +202,8 @@ theorem finrank_realImage_inv_mul_inf (A B : unitaryGroup n ℂ) :
         Submodule ℝ (EuclideanSpace ℂ n)) =
       finrank ℝ ((B : Matrix n n ℂ).realImage ⊓ (A : Matrix n n ℂ).realImage :
         Submodule ℝ (EuclideanSpace ℂ n)) := by
-  set e : EuclideanSpace ℂ n ≃ₗ[ℝ] EuclideanSpace ℂ n :=
-    ((A : Matrix n n ℂ).toEuclideanCLE (det_isUnit A).ne_zero).toLinearEquiv.restrictScalars ℝ
-  have hmap (M : Matrix n n ℂ) :
-      ((A : Matrix n n ℂ) * M).realImage = M.realImage.map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
-    rw [realImage_mul]
-    congr 1
-    ext v
-    simp [e]
-  have hB : (B : Matrix n n ℂ) =
-      (A : Matrix n n ℂ) * ((A⁻¹ * B : unitaryGroup n ℂ) : Matrix n n ℂ) := by
-    rw [← Submonoid.coe_mul, mul_inv_cancel_left]
-  have hA :
-      (A : Matrix n n ℂ).realImage = (realSubspace n).map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
-    rw [realImage_eq_map_toEuclideanCLE (det_isUnit A).ne_zero]
-    congr 1
-  rw [hB, hmap, hA, ← Submodule.map_inf _ e.injective, LinearEquiv.finrank_map_eq]
+  rw [← finrank_realImage_mul_inf_realImage (det_isUnit A).ne_zero, ← Submonoid.coe_mul,
+    mul_inv_cancel_left]
 
 /-- **The zero axiom.** If the intersections `γ t ℝⁿ ∩ δ t ℝⁿ` of the two paths of Lagrangians
 keep the same dimension, the pair index vanishes. -/
