@@ -65,6 +65,7 @@ the summation index. The weighted sum is again a single binomial coefficient,
   coefficient, `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
+* `Nat.dvd_choose_two_of_odd`: an odd natural number `n` divides `n.choose 2`.
 * `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
   `(j + 1) * C(m + 1, n + 1) + (n - j) * C(m, n + 1) = (j + 1 + (m - n)) * C(m, n)` for `j ≤ n`.
 
@@ -322,6 +323,11 @@ theorem mem_filter_range_not_dvd_choose {p n k : ℕ} :
   refine ⟨fun h ↦ (mem_filter.mp h).2, fun h ↦ mem_filter.mpr ⟨mem_range.mpr ?_, h⟩⟩
   by_contra! hk
   exact h (by simp [choose_eq_zero_of_lt (lt_of_succ_le hk)])
+
+/-- An odd natural number `n` divides `n.choose 2`. -/
+theorem dvd_choose_two_of_odd {n : ℕ} (hn : Odd n) : n ∣ n.choose 2 := by
+  rw [choose_two_right, Nat.mul_div_assoc _ (Nat.Odd.sub_odd hn odd_one).two_dvd]
+  exact dvd_mul_right _ _
 
 /-- Weighted Pascal identity combining `(m + 1).choose (n + 1)` and `m.choose (n + 1)` into
 `m.choose n` when `j ≤ n`. -/
