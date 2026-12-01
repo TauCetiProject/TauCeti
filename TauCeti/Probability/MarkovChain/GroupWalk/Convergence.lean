@@ -15,16 +15,17 @@ import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 /-!
 # Convergence of random walks on finite groups to the uniform law
 
-Let `G` be a finite group with measurable singletons and let `μ` be a nonzero measure on `G`
-(in particular, a probability measure) with support `Σ = μ.positiveSingletons`. This file proves
-the convergence criterion for the multiplicative random walk driven by `μ`:
+Let `G` be a finite group with measurable singletons and let `μ` be a measure on `G` with support
+`Σ = μ.positiveSingletons`. This file proves the aperiodicity and convergence criteria for the
+multiplicative random walk driven by `μ`:
 
-* `MeasureTheory.Measure.isAperiodic_multiplicativeWalk_iff`: under irreducibility,
-  `μ.multiplicativeWalk` is aperiodic if and only if `Σ` is not contained in any coset `g • N`
-  of a proper normal subgroup `N` of `G`.
-* `MeasureTheory.Measure.tendsto_tvDist_mconvPow_iff`: `tvDist (μ.mconvPow t) U / 2 → 0` as
-  `t → ∞` if and only if `Subgroup.closure Σ = ⊤` and `Σ` lies in no coset of a proper normal
-  subgroup of `G`.
+* `MeasureTheory.Measure.isAperiodic_multiplicativeWalk_iff`: for a nonzero measure `μ`
+  (`[NeZero μ]`), under irreducibility, `μ.multiplicativeWalk` is aperiodic if and only if `Σ` is
+  not contained in any coset `g • N` of a proper normal subgroup `N` of `G`.
+* `MeasureTheory.Measure.tendsto_tvDist_mconvPow_iff`: for a probability measure `μ`
+  (`[IsProbabilityMeasure μ]`),
+  `tvDist (μ.mconvPow t) (Measure.uniformOfFinset Finset.univ) / 2 → 0` as `t → ∞` if and only if
+  `Subgroup.closure Σ = ⊤` and `Σ` lies in no coset of a proper normal subgroup of `G`.
 
 We also record the concrete checks on the trivial group and on measures charging the identity.
 
