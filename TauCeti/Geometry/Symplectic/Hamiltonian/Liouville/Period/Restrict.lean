@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Gluing
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
@@ -108,6 +109,8 @@ theorem restrictPreimage (V : Opens B) :
     have hker : (mfderiv I J πV x).ker = (mfderiv I J π x).ker := by
       ext v
       simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hdπ]
+      -- The tangent spaces at `πV x` in `V` and at `π x` in `B` are both the model space `F`, so
+      -- the two vanishing conditions are the same statement.
       exact Iff.rfl
     rw [hω, hker]
     exact h.isLagrangian_ker_mfderiv x
@@ -122,35 +125,31 @@ variable [T2Space M] [BoundarylessManifold I M] [T2Space B] (hσc : σ.IsClosed)
 /-- **The fibre action of the restriction.** Over an open set `V` of the base, the action of a
 covector `α` at `b ∈ V` on the fibre of the restriction `π⁻¹(V) → V` is the action of `α` on the
 fibre of `π` over `b`. -/
+@[simp]
 theorem coe_fiberAction_restrictPreimage (b : V) (α : F →L[ℝ] ℝ)
     (x : (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) ⁻¹' {b}) :
     (((h.restrictPreimage V).fiberAction (hσc.mpullback _ _) b α x :
         V.comap ⟨π, h.contMDiff.continuous⟩) : M) =
       h.fiberAction hσc b α ⟨x, congrArg Subtype.val x.property⟩ := by
   have := (h.restrictPreimage V).apply_fiberAction_comp_mfderiv (hσc.mpullback _ _) hσc
-    contMDiff_subtypeVal rfl (fun z ↦ (Manifold.mfderiv_subtype_val (I := I) z).symm ▸
-      (Manifold.tangentSpaceOpenEquiv (I := I) z).surjective) rfl h b α x
+    contMDiff_subtypeVal rfl (fun z ↦ (bijective_mfderiv_subtype_val z).surjective) rfl h b α x
     ⟨x, congrArg Subtype.val x.property⟩ rfl
-  -- The differential of the inclusion of `V` is the identity of the model space.
   have hα : (α.comp (mfderiv J J (Subtype.val : V → B) b) : F →L[ℝ] ℝ) = α :=
-    ContinuousLinearMap.ext fun v ↦ congrArg α (Manifold.mfderiv_subtype_val_apply (I := J) b v)
+    α.comp_mfderiv_subtype_val
   rwa [hα] at this
 
 /-- **The period lattice of the restriction.** Over an open set `V` of the base, the restriction
 `π⁻¹(V) → V` has the period lattices of `π`. -/
+@[simp]
 theorem periodLattice_restrictPreimage (b : V) :
     (h.restrictPreimage V).periodLattice (hσc.mpullback _ _) b = h.periodLattice hσc b := by
   have := (h.restrictPreimage V).periodLattice_eq_comap (hσc.mpullback _ _) hσc
-    contMDiff_subtypeVal rfl (fun z ↦ (Manifold.mfderiv_subtype_val (I := I) z).symm ▸
-      (Manifold.tangentSpaceOpenEquiv (I := I) z).surjective) (g := (Subtype.val : V → B)) rfl h
-    (b := b) Subtype.val_injective.injOn
+    contMDiff_subtypeVal rfl (fun z ↦ (bijective_mfderiv_subtype_val z).surjective)
+    (g := (Subtype.val : V → B)) rfl h (b := b) Subtype.val_injective.injOn
   rw [this]
   ext α
-  -- The differential of the inclusion of `V` is the identity of the model space.
-  have hα : (α.comp (mfderiv J J (Subtype.val : V → B) b) : F →L[ℝ] ℝ) = α :=
-    ContinuousLinearMap.ext fun v ↦ congrArg α (Manifold.mfderiv_subtype_val_apply (I := J) b v)
   rw [AddSubgroup.mem_comap]
-  exact iff_of_eq (congrArg (· ∈ _) hα.symm)
+  exact iff_of_eq (congrArg (· ∈ _) (α.comp_mfderiv_subtype_val (J := J) (x := b)).symm)
 
 include h hσc in
 /-- **Local Lagrangian sections exist.** Every point `b₀` of the base of a regular Lagrangian torus
