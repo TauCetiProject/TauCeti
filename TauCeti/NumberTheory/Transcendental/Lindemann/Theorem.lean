@@ -21,6 +21,8 @@ forms. Here the field of algebraic numbers is `integralClosure ℚ ℂ`.
 
 * `linearIndependent_exp`: the exponentials of pairwise distinct algebraic numbers are linearly
   independent over the algebraic numbers (Baker's form of the theorem).
+* `sum_smul_exp_eq_zero_iff`: when exponents repeat, a finite algebraic linear combination of
+  their exponentials vanishes exactly when the coefficients at each distinct exponent sum to zero.
 * `algebraicIndependent_exp`: the exponentials of `ℚ`-linearly independent algebraic numbers are
   algebraically independent over the algebraic numbers. The hypothesis is stated as linear
   independence over `ℕ`, which for the `ℚ`-vector space of algebraic numbers is equivalent to
@@ -77,6 +79,22 @@ theorem linearIndependent_exp {ι : Type*} (u : ι → integralClosure ℚ ℂ) 
     simpa only [← s.sum_coe_sort, IntermediateField.smul_def, Subalgebra.smul_def] using hg)
     ⟨i, hi⟩
   exact Subtype.ext congr(($h : ℂ))
+
+/-- A finite algebraic linear combination of exponentials of algebraic numbers vanishes exactly
+when the sum of the coefficients at each occurring exponent is zero. In particular, terms with
+distinct exponents cannot cancel, whereas repeated exponents can have cancelling coefficients. -/
+theorem sum_smul_exp_eq_zero_iff {ι : Type*} (s : Finset ι) (u c : ι → integralClosure ℚ ℂ) :
+    ∑ i ∈ s, c i • exp (u i) = 0 ↔
+      ∀ a ∈ s.image u, ∑ i ∈ s with u i = a, c i = 0 := by
+  let coeff (a : integralClosure ℚ ℂ) := ∑ i ∈ s with u i = a, c i
+  have hsum : ∑ a ∈ s.image u, coeff a • exp a = ∑ i ∈ s, c i • exp (u i) := by
+    refine Finset.sum_image' _ (fun i _ ↦ ?_)
+    simp only [coeff, Finset.sum_smul]
+    exact Finset.sum_congr rfl fun j hj ↦ by rw [(Finset.mem_filter.mp hj).2]
+  rw [← hsum]
+  refine ⟨linearIndependent_iff'.mp (linearIndependent_exp id Function.injective_id)
+    (s.image u) coeff, fun h ↦ ?_⟩
+  exact Finset.sum_eq_zero fun a ha ↦ by rw [show coeff a = 0 from h a ha, zero_smul]
 
 /-- **The Lindemann–Weierstrass theorem**, algebraic independence form. If the algebraic numbers
 `u i` are linearly independent over `ℕ` (equivalently, over `ℚ`), then their exponentials are
