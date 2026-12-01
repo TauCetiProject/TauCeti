@@ -38,6 +38,8 @@ in graded objects to the distinguished copy in complexes. -/
 theorem tensorUnit₀_inv_forget_ε :
     (GradedObject.Monoidal.tensorUnit₀ (I := I) (C := C)).inv ≫
       Functor.LaxMonoidal.ε (forget C c) 0 = (singleObjXSelf c 0 (𝟙_ C)).inv := by
+  -- The induced lax monoidal unit is the hom of `εIso` in `Monoidal.inducingFunctorData`.
+  -- The isomorphism is `tensorUnitIso C c`, whose component at zero exposes the cancellation.
   change _ ≫ (tensorUnitIso C c).hom 0 = _
   simp [tensorUnitIso, GradedObject.Monoidal.tensorUnit₀, GradedObject.singleObjApplyIso,
     singleObjXSelf]
