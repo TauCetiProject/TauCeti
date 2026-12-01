@@ -34,6 +34,8 @@ structure theorems on homogenization and partial derivatives are stated in terms
   the sum or product of two earlier entries.
 * `TauCeti.Circuit.exists_val_eq_iff`: a sequence of polynomials is the sequence of values of a
   circuit exactly when each entry is such a step of a straight-line program.
+* `TauCeti.Circuit.exists_val_extend`: extending a circuit by further steps of a straight-line
+  program.
 * `TauCeti.Circuit.exists_val_append`, `TauCeti.Circuit.exists_val_snoc`: concatenating two
   circuits, and appending one gate to a circuit.
 * `TauCeti.Computes.mono`, `TauCeti.Computes.gate₂`, `TauCeti.Computes.add`,
@@ -216,15 +218,25 @@ theorem exists_val_eq_iff {l : ℕ → MvPolynomial V R} :
 private theorem seq_spec (c : Circuit V R s) : ∀ k < s, IsSLPStep c.seq k :=
   exists_val_eq_iff.mp ⟨c, fun k ↦ (seq_lt c k).symm⟩
 
+/-- Extending a circuit: a sequence `l` that agrees below `s` with the values of a circuit with
+`s` gates, and whose entries from `s` to `t` are steps of a straight-line program, agrees below
+`t` with the values of a circuit with `t` gates. -/
+theorem exists_val_extend (c : Circuit V R s) {l : ℕ → MvPolynomial V R}
+    (hl : ∀ k : Fin s, l k = c.val k) (hstep : ∀ k, s ≤ k → k < t → IsSLPStep l k) :
+    ∃ c' : Circuit V R t, ∀ k, c'.val k = l k :=
+  exists_val_eq_iff.mpr fun k hk ↦ by
+    rcases lt_or_ge k s with hks | hks
+    · exact (seq_spec c k hks).reindex strictMono_id fun i hi ↦
+        (hl ⟨i, hi.trans_lt hks⟩).trans (seq_lt c ⟨i, hi.trans_lt hks⟩).symm
+    · exact hstep k hks hk
+
 /-- Padding: a circuit with `s` gates extends to one with `t ≥ s` gates with the same values at
 the positions below `s`. -/
 theorem exists_val_castLE (c : Circuit V R s) (h : s ≤ t) :
     ∃ c' : Circuit V R t, ∀ k, c'.val (Fin.castLE h k) = c.val k := by
   -- The new gates are the constant `0`.
-  obtain ⟨c', hc'⟩ := exists_val_eq_iff (s := t) (l := c.seq).mpr fun k _ ↦ by
-    rcases lt_or_ge k s with hk | hk
-    · exact seq_spec c k hk
-    · exact Or.inr (Or.inl ⟨0, by simp [seq_of_le c hk]⟩)
+  obtain ⟨c', hc'⟩ := c.exists_val_extend (t := t) (fun k ↦ seq_lt c k) fun k hk _ ↦
+    Or.inr (Or.inl ⟨0, by simp [seq_of_le c hk]⟩)
   exact ⟨c', fun k ↦ by simp [hc', seq_lt]⟩
 
 /-- Substituting a variable or a constant for every variable keeps the number of gates. -/
@@ -241,16 +253,14 @@ theorem exists_val_append (c₁ : Circuit V R s) (c₂ : Circuit V R t) :
     ∃ c : Circuit V R (s + t), (∀ k, c.val (Fin.castAdd t k) = c₁.val k) ∧
       ∀ k, c.val (Fin.natAdd s k) = c₂.val k := by
   set l : ℕ → MvPolynomial V R := fun k ↦ if k < s then c₁.seq k else c₂.seq (k - s) with hl
-  have hl₁ : ∀ k < s, l k = c₁.seq k := fun k hk ↦ by simp [hl, hk]
+  have hl₁ (k : Fin s) : l k = c₁.val k := by simp [hl, seq_lt]
   have hl₂ : ∀ k, l (s + k) = c₂.seq k := fun k ↦ by simp [hl]
-  obtain ⟨c, hc⟩ := exists_val_eq_iff (s := s + t) (l := l).mpr fun k hk ↦ by
-    rcases lt_or_ge k s with hks | hks
-    · exact (seq_spec c₁ k hks).reindex strictMono_id fun i hi ↦ hl₁ i (hi.trans_lt hks)
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hks
-      exact (seq_spec c₂ k (by omega)).reindex (e := (s + ·)) (fun _ _ h ↦ Nat.add_lt_add_left h s)
-        fun i _ ↦ hl₂ i
+  obtain ⟨c, hc⟩ := c₁.exists_val_extend (t := s + t) hl₁ fun k hks hk ↦ by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hks
+    exact (seq_spec c₂ k (by omega)).reindex (e := (s + ·)) (fun _ _ h ↦ Nat.add_lt_add_left h s)
+      fun i _ ↦ hl₂ i
   refine ⟨c, fun k ↦ ?_, fun k ↦ ?_⟩
-  · rw [hc, Fin.val_castAdd, hl₁ k k.isLt, seq_lt]
+  · rw [hc, Fin.val_castAdd, hl₁]
   · rw [hc, Fin.val_natAdd, hl₂, seq_lt]
 
 /-- Appending one gate `g` to a circuit with `s` gates gives a circuit with `s + 1` gates with
@@ -259,16 +269,13 @@ theorem exists_val_snoc (c : Circuit V R s) (g : Gate V R s) :
     ∃ c' : Circuit V R (s + 1), (∀ k, c'.val (Fin.castSucc k) = c.val k) ∧
       c'.val (Fin.last s) = g.eval c.val := by
   set l : ℕ → MvPolynomial V R := fun k ↦ if k < s then c.seq k else g.eval c.val with hl
-  have hl₁ : ∀ k < s, l k = c.seq k := fun k hk ↦ by simp [hl, hk]
+  have hl₁ (k : Fin s) : l k = c.val k := by simp [hl, seq_lt]
   have hls : l s = g.eval c.val := by simp [hl]
-  obtain ⟨c', hc'⟩ := exists_val_eq_iff (s := s + 1) (l := l).mpr fun k hk ↦ by
-    rcases lt_or_ge k s with hks | hks
-    · exact (seq_spec c k hks).reindex strictMono_id fun i hi ↦ hl₁ i (hi.trans_lt hks)
-    · obtain rfl : k = s := by omega
-      have h : (fun i : Fin k ↦ l i) = c.val := funext fun i ↦ by rw [hl₁ i i.isLt, seq_lt]
-      exact Gate.exists_eval_eq_iff.mp ⟨g, by rw [h, hls]⟩
+  obtain ⟨c', hc'⟩ := c.exists_val_extend (t := s + 1) hl₁ fun k hks hk ↦ by
+    obtain rfl : k = s := by omega
+    exact Gate.exists_eval_eq_iff.mp ⟨g, by rw [hls]; exact congrArg g.eval (funext hl₁)⟩
   refine ⟨c', fun k ↦ ?_, ?_⟩
-  · rw [hc', Fin.val_castSucc, hl₁ k k.isLt, seq_lt]
+  · rw [hc', Fin.val_castSucc, hl₁]
   · rw [hc', Fin.val_last, hls]
 
 /-- The value at position `k` of a circuit has total degree at most `2 ^ k`. -/

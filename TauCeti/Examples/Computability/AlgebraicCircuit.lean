@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
@@ -91,9 +90,10 @@ example : (⟨fun n ↦ 2 ^ n, fun _ ↦ 0⟩ : PolyFamily ℤ) ∉ VP ℤ ∧
 
 /-- *subsetSum_test_variable*: with no kept variables, the subset sum of one variable `y` is `1`. -/
 example : subsetSum (X 0 : MvPolynomial (Fin (0 + 1)) ℤ) = 1 := by
-  rw [subsetSum_apply, ← Finset.powerset_univ, Finset.univ_unique, Fin.default_eq_zero,
-    ← insert_empty_eq, Finset.sum_powerset_insert (Finset.notMem_empty _)]
-  simp [Fin.append_left_nil, Finset.filter_singleton]
+  -- Exactly one of the two subsets of `Fin 1` contains `0`.
+  have h : (Finset.univ.filter fun S : Finset (Fin 1) ↦ 0 ∈ S).card = 1 := by decide
+  rw [subsetSum_apply]
+  simp [Fin.append_left_nil, h]
 
 /-- *subsetSum_test_constant*: the subset sum of the constant `1` over one variable is `2`. -/
 example : subsetSum (C 1 : MvPolynomial (Fin (0 + 1)) ℤ) = 2 := by
