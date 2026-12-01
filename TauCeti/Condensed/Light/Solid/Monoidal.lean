@@ -21,7 +21,9 @@ solidification are stable under tensoring, and Mathlib's `LocalizedMonoidal` equ
 subcategory with a symmetric monoidal structure. Solidification is strong braided monoidal,
 and `CategoryTheory.Monoidal.Reflective.monoidalClosed` supplies its closed structure.
 
-This is the commutative-coefficient version of the monoidal assertion in Rodríguez Camargo,
+This extends the light solid tensor product of Clausen and Scholze,
+[*Analytic Stacks*, Lecture 5](https://www.youtube.com/watch?v=bdQ-_CZ5tl8), to commutative
+coefficients. The argument follows Rodríguez Camargo's account in
 [*Notes on Solid Geometry*](https://arxiv.org/abs/2603.03012v1), Theorem 3.2.4(3) and
 Proposition 3.2.5. The solid tensor product is the solidification of the ambient tensor
 product. Its unit is the discrete coefficient ring, and internal Hom is the ambient internal Hom.

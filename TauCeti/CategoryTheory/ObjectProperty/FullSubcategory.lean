@@ -59,6 +59,7 @@ namespace CategoryTheory.ObjectProperty
 variable {C : Type*} [Category* C] (P Q : ObjectProperty C)
 
 /-- The objects satisfying `P` are exactly those in the range of the full-subcategory inclusion. -/
+@[simp]
 theorem range_ι_obj : Set.range P.ι.obj = {X | P X} := by
   ext X
   exact ⟨fun ⟨Y, h⟩ ↦ h ▸ Y.property, fun h ↦ ⟨⟨X, h⟩, rfl⟩⟩
