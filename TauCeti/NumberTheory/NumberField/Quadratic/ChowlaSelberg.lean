@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalCone
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
+import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.RingTheory.FractionalIdeal.Norm
@@ -49,9 +50,8 @@ function of an ideal class as a sum over the points of an ideal lattice in the f
 (`TauCeti.LFunctions.hasSum_norm_cpow_idealLattice_fundamentalCone`); in an imaginary quadratic
 field the unit rank is `0` and the cone is the set of points of nonzero norm. The normalisation
 `2 / √D` is the covolume identity `N(𝔞) √D = 2 |c|² Im τ` for `σ(𝔞) = c (ℤ + ℤ τ)`
-(`TauCeti.NumberField.absNorm_mul_sqrt_abs_discr_of_image_eq`), proved by computing the
-discriminant of a `ℤ`-basis of `𝔞` through the trace form, which is `Tr x = 2 Re (σ x)`
-(`TauCeti.NumberField.trace_eq_two_mul_re_of_finrank_eq_two`).
+(`TauCeti.NumberField.absNorm_mul_sqrt_abs_discr_of_image_eq`), which compares the area from the
+period basis with the area from `NumberField.mixedEmbedding.covolume_smul_map_fractionalIdeal`.
 
 ## Main results
 
@@ -77,7 +77,7 @@ public section
 noncomputable section
 
 open Complex Filter Module NumberField NumberField.InfinitePlace Set Topology UpperHalfPlane
-open scoped Matrix nonZeroDivisors Real
+open scoped nonZeroDivisors Pointwise Real
 
 namespace TauCeti.NumberField
 
@@ -159,55 +159,58 @@ private theorem isTotallyComplex_of_image_eq (hK : finrank ℚ K = 2) (hc : c �
 /-- **The covolume of an ideal lattice of an imaginary quadratic field.** If the image of a
 fractional ideal `I` under a complex embedding `σ` is `c (ℤ + ℤ τ)`, then
 `N(I) √|d_K| = 2 |c|² Im τ`: both sides are twice the area of `ℂ / σ(I)`. -/
-theorem absNorm_mul_sqrt_abs_discr_of_image_eq (hK : finrank ℚ K = 2) (hc : c ≠ 0)
+theorem absNorm_mul_sqrt_abs_discr_of_image_eq
     (hI : σ '' (I : Set K) = (c * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ)) :
     (FractionalIdeal.absNorm I : ℝ) * √|(discr K : ℝ)| = 2 * ‖c‖ ^ 2 * τ.im := by
   classical
+  by_cases hc : c = 0
+  · have hzero : I = 0 := by
+      ext x
+      constructor
+      · intro hx
+        have hx' : σ x ∈ σ '' (I : Set K) := Set.mem_image_of_mem σ hx
+        rw [hI] at hx'
+        obtain ⟨y, -, hy⟩ := hx'
+        rw [FractionalIdeal.mem_zero_iff]
+        exact σ.injective (by simpa [hc, eq_comm] using hy)
+      · intro hx
+        rw [FractionalIdeal.mem_zero_iff] at hx
+        rw [← FractionalIdeal.mem_coeToSubmodule, hx]
+        exact Submodule.zero_mem _
+    simp [hc, hzero]
+  have hne : I ≠ 0 := by
+    intro hzero
+    have hx : c * 1 ∈ σ '' (I : Set K) := hI ▸ ⟨1, Submodule.subset_span (by simp), rfl⟩
+    exact hc (by simpa [hzero, eq_comm] using hx)
+  let J := Units.mk0 I hne
+  have hK : finrank ℚ K = 2 := by
+    rw [← RingOfIntegers.rank, ← fractionalIdeal_rank K J]
+    -- Unpack the carrier of the unit ideal before rewriting its underlying fractional ideal.
+    change finrank ℤ (J.val : Submodule (𝓞 K) K) = 2
+    simp only [J, Units.val_mk0]
+    convert finrank_eq_card_basis (τ.periodPair.latticeBasis.map (idealEquivLattice σ hc hI).symm)
+      using 1
+    · congr 1
+    · simp
   have := isTotallyComplex_of_image_eq σ hK hc hI
-  -- A `ℤ`-basis `v` of `I` with `σ v₀ = c τ`, `σ v₁ = c`, and a `ℚ`-basis `B` of `K` coming from a
-  -- `ℤ`-basis of `𝓞 K`.
-  let bI : Basis (Fin 2) ℤ (I : Submodule (𝓞 K) K) :=
-    τ.periodPair.latticeBasis.map (idealEquivLattice σ hc hI).symm
-  let v : Fin 2 → K := (↑) ∘ bI
-  have hv (i : Fin 2) : σ (v i) = c * τ.periodPair.latticeBasis i :=
-    apply_idealEquivLattice_symm σ hc hI _
-  have h2 : Fintype.card (Free.ChooseBasisIndex ℤ (𝓞 K)) = 2 := by
-    rw [← finrank_eq_card_chooseBasisIndex, RingOfIntegers.rank, hK]
-  let b := (RingOfIntegers.basis K).reindex (Fintype.equivFinOfCardEq h2)
-  let B : Basis (Fin 2) ℚ K := b.localizationLocalization ℚ ℤ⁰ K
-  have hN : |B.det v| = FractionalIdeal.absNorm I := FractionalIdeal.abs_det_basis_change b I bI
-  -- `disc(v) = det_B(v)² disc(B) = N(I)² d_K`.
-  have hvB : v = B ᵥ* (B.toMatrix v).map (algebraMap ℚ K) := by
-    funext j
-    simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, Basis.toMatrix_apply, mul_comm (B _),
-      ← Algebra.smul_def, B.sum_repr]
-  have hdisc : Algebra.discr ℚ v = B.det v ^ 2 * discr K := by
-    rw [hvB, Algebra.discr_of_matrix_vecMul, ← Basis.det_apply, ← hvB,
-      Algebra.discr_localizationLocalization, ← NumberField.discr_eq_discr K b, eq_intCast]
-  -- `disc(v) = det (Tr(vᵢ vⱼ)) = -4 |c|⁴ (Im τ)²`, from `Tr x = 2 Re (σ x)`.
-  have htr (i j : Fin 2) : (Algebra.trace ℚ K (v i * v j) : ℝ) =
-      2 * (c ^ 2 * τ.periodPair.latticeBasis i * τ.periodPair.latticeBasis j).re := by
-    rw [trace_eq_two_mul_re_of_finrank_eq_two hK σ, map_mul, hv, hv]
-    ring_nf
-  have hcomp : (Algebra.discr ℚ v : ℝ) = -(4 * ‖c‖ ^ 4 * τ.im ^ 2) := by
-    rw [Algebra.discr_def, Matrix.det_fin_two, show ‖c‖ ^ 4 = (‖c‖ ^ 2) ^ 2 by ring,
-      Complex.sq_norm, normSq_apply]
-    simp only [Algebra.traceMatrix_apply, Algebra.traceForm_apply, Rat.cast_sub, Rat.cast_mul, htr,
-      PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one, periodPair_ω₁, periodPair_ω₂,
-      mul_one, sq, mul_re, mul_im, coe_re, coe_im]
-    ring
-  -- Hence `N(I)² |d_K| = 4 |c|⁴ (Im τ)²`, and both sides of the claim are nonnegative.
-  have hsq : ((FractionalIdeal.absNorm I : ℝ) * √|(discr K : ℝ)|) ^ 2 =
-      (2 * ‖c‖ ^ 2 * τ.im) ^ 2 := by
-    have h := congrArg (fun q : ℚ ↦ |(q : ℝ)|) hdisc
-    simp only [hcomp, abs_neg, Rat.cast_mul, Rat.cast_pow, Rat.cast_intCast, abs_mul, abs_pow,
-      ← Rat.cast_abs, hN] at h
-    rw [abs_norm, abs_of_pos τ.im_pos] at h
-    rw [mul_pow, Real.sq_sqrt (abs_nonneg _)]
-    linear_combination -h
-  have := τ.im_pos
-  exact (sq_eq_sq₀ (mul_nonneg (by exact_mod_cast FractionalIdeal.absNorm_nonneg _)
-    (Real.sqrt_nonneg _)) (by positivity)).mp hsq
+  have hL : ((J : Submodule (𝓞 K) K).restrictScalars ℤ).map σ.toAddMonoidHom.toIntLinearMap =
+      c • τ.periodPair.lattice := by
+    ext z
+    simp only [Submodule.pointwise_smul_def, Submodule.mem_map, DistribSMul.toLinearMap_apply,
+      smul_eq_mul, Submodule.restrictScalars_mem, RingHom.toAddMonoidHom_eq_coe,
+      AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_ofClass, J, Units.val_mk0,
+      FractionalIdeal.mem_coeToSubmodule]
+    have hz := Set.ext_iff.mp hI z
+    simpa only [Set.mem_image, SetLike.mem_coe, PeriodPair.lattice, periodPair_ω₁, periodPair_ω₂,
+      Set.pair_comm (1 : ℂ)] using hz
+  have harea : ZLattice.covolume τ.periodPair.lattice = τ.im := by
+    rw [ZLattice.covolume_eq_abs_im _ τ.periodPair.latticeBasis]
+    simp [abs_of_pos τ.im_pos]
+  have : NeZero c := ⟨hc⟩
+  have hcov := mixedEmbedding.covolume_smul_map_fractionalIdeal hK σ J 1
+  rw [hL, Units.val_one, one_smul, ZLattice.covolume_complex_smul, harea] at hcov
+  simp only [J, Units.val_mk0, norm_one, one_pow, one_mul] at hcov
+  linear_combination -2 * hcov
 
 /-- If `σ(I) = c (ℤ + ℤ τ)`, the identification of `ℤ²` with the lattice of `I` in the mixed space
 sending `(m, n)` to the image of the point `y ∈ I` with `σ y = c (m τ + n)`. -/
@@ -250,7 +253,7 @@ private theorem hasSum_mul_im_div_norm_sq_rpow [IsTotallyComplex K] (hK : finran
           (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-(s : ℂ))) := by
   set N : ℝ := (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)
   have hN : 0 < N := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
-  have hcov := absNorm_mul_sqrt_abs_discr_of_image_eq σ hK hc hI
+  have hcov := absNorm_mul_sqrt_abs_discr_of_image_eq σ hI
   have hd := sqrt_abs_cast_discr_pos K
   -- Transport Tau Ceti's sum over the points of the lattice of `I` in the fundamental cone to
   -- `ℤ² ∖ {0}`.
