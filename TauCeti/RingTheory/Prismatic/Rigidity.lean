@@ -39,6 +39,9 @@ The argument uses only that `J` is invertible, that `J` and `p` lie in the Jacob
 * `TauCeti.Prism.tensorIdealEquiv`: the isomorphism `B ⊗[A] I ≃ J` of `B`-modules, from
   `Ideal.liftBaseChange_idealMap_bijective_of_invertible`, as `I` and `J` are invertible.
 * `TauCeti.Prism.eq_of_ideal_le`: prism structures on one `δ`-ring with comparable ideals are equal.
+* `TauCeti.Prism.exists_ideal_eq_map_iff`: the converse, for a derived `(p, I B)`-complete
+  `δ`-algebra `B` over a prism `(A, I)`, `(B, I B)` is a prism exactly when `B` has no
+  `I`-torsion; `TauCeti.Prism.baseChange` is this prism.
 
 ## References
 
@@ -162,6 +165,54 @@ theorem tensorIdealEquiv_apply (hf : IsDeltaMap p (algebraMap A B)) (x : B ⊗[A
   simp [tensorIdealEquiv]
 
 end BaseChange
+
+section TorsionFree
+
+variable [Algebra A B] (P : Prism p A)
+
+/-- **The extended prism** `(B, I B)` of a prism `(A, I)` along a `δ`-algebra `B` over `A` that
+is derived `(p, I B)`-complete and has no `I`-torsion (Bhatt and Scholze, Lemma 3.5). The ideal
+`I B` is invertible by `Ideal.invertible_map_iff`, and `p ∈ I B + φ(I B) B` is the image of
+`p ∈ I + φ(I) A`. -/
+def baseChange (hf : IsDeltaMap p (algebraMap A B))
+    (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
+    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) : Prism p B where
+  ideal := P.ideal.map (algebraMap A B)
+  invertible := (Ideal.invertible_map_iff B).mpr ht
+  isDerivedComplete := hB
+  natCast_mem_sup := by
+    have := Ideal.mem_map_of_mem (algebraMap A B) P.natCast_mem_sup
+    rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
+
+/-- The ideal of the extended prism is `I B`. -/
+@[simp]
+theorem baseChange_ideal (hf : IsDeltaMap p (algebraMap A B))
+    (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
+    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
+    (P.baseChange hf hB ht).ideal = P.ideal.map (algebraMap A B) :=
+  (rfl)
+
+/-- **Converse to rigidity** (Bhatt and Scholze, Lemma 3.5). Let `(A, I)` be a prism and `B` a
+`δ`-algebra over `A` that is derived `(p, I B)`-complete. Then `(B, I B)` is a prism exactly when
+`B` has no `I`-torsion. -/
+theorem exists_ideal_eq_map_iff (hf : IsDeltaMap p (algebraMap A B))
+    (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B) :
+    (∃ Q : Prism p B, Q.ideal = P.ideal.map (algebraMap A B)) ↔
+      ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0 := by
+  refine ⟨fun ⟨Q, hQ⟩ ↦ ?_, fun ht ↦ ⟨P.baseChange hf hB ht, P.baseChange_ideal hf hB ht⟩⟩
+  have := Q.invertible
+  rw [hQ] at this
+  exact (Ideal.invertible_map_iff B).mp this
+
+/-- For a map of prisms `(A, I) → (B, J)` given by a `δ`-algebra `B` over `A`, `B` has no
+`I`-torsion: by rigidity `J = I B`, and `J` is invertible. -/
+theorem eq_zero_of_forall_mul_eq_zero (Q : Prism p B) (hf : IsDeltaMap p (algebraMap A B))
+    (h : P.ideal.map (algebraMap A B) ≤ Q.ideal) {b : B}
+    (hb : ∀ a ∈ P.ideal, algebraMap A B a * b = 0) : b = 0 :=
+  (P.exists_ideal_eq_map_iff hf (map_ideal_eq P Q hf h ▸ Q.isDerivedComplete)).mp
+    ⟨Q, (map_ideal_eq P Q hf h).symm⟩ b hb
+
+end TorsionFree
 
 end Prism
 
