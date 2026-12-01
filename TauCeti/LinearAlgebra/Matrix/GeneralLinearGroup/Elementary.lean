@@ -106,6 +106,10 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
   invertible matrix `fromBlocks u Y Z W` is invertible, and the matrix is the product of block
   unipotent matrices and the block diagonal matrix of `u` and its Schur complement.
 * `TauCeti.fromBlocksGL_inv_mem_elementarySubgroup`: Whitehead's lemma, `u ⊕ u⁻¹ ∈ E`.
+* `TauCeti.diagGL_conj_mem_elementarySubgroup`: invertible diagonal matrices normalize `E n A`.
+* `TauCeti.transposeMulEquiv_mem_elementarySubgroup`: transposition preserves `E n R`.
+* `TauCeti.elim_offDiag_fin_two_eq_diagGL`: eliminating off-diagonal entries of a `2 × 2` matrix
+  with a unit pivot gives a diagonal matrix.
 * `TauCeti.map_commutator_le_elementarySubgroup`: the stabilized commutator subgroup is elementary.
 * `TauCeti.fromBlocksGL_conj_mem_elementarySubgroup`: the stabilization of a conjugate of an
   elementary matrix is elementary.
@@ -218,6 +222,16 @@ theorem elementarySubgroup_le_commutator_of_isUnit_sub_one (a : Aˣ) (ha : IsUni
     rw [commutatorElement_diagGL_mulSingle_transvectionUnit, ← hu, Units.mul_inv_cancel_left]
   rw [hc, commutator_def]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+
+/-- Invertible diagonal matrices normalize `Eₙ(A)`. -/
+theorem diagGL_conj_mem_elementarySubgroup (t : n → Aˣ) {g : GL n A}
+    (hg : g ∈ elementarySubgroup n A) :
+    diagGL t * g * (diagGL t)⁻¹ ∈ elementarySubgroup n A := by
+  have hnorm : (diagGL : (n → Aˣ) →* GL n A).range ≤ Subgroup.normalizer (elementarySubgroup n A) :=
+    Subgroup.le_normalizer_closure_iff.2 fun _ ⟨s, hs⟩ _ ⟨i, j, hij, a, ha⟩ ↦ by
+      rw [← hs, ← ha, diagGL_mul_transvectionUnit_mul_inv]
+      exact transvectionUnit_mem_elementarySubgroup hij _
+  exact Subgroup.le_normalizer_iff.1 hnorm _ ⟨t, rfl⟩ _ hg
 
 /-! ## The centralizer of the elementary subgroup -/
 
@@ -950,11 +964,101 @@ theorem exists_mem_elementarySubgroup_conj_fromBlocks_zero (g : GL m A) (M : Mat
   rw [← map_inv, Prod.inv_mk, inv_inv, coe_fromBlocksGL, coe_fromBlocksGL]
   simp [fromBlocks_multiply]
 
+/-- For distinct indices `i ≠ j` and any unit `u`, the diagonal matrix scaling coordinate `i` by
+`u⁻¹`, coordinate `j` by `u`, and fixing all other coordinates lies in the elementary subgroup. -/
+theorem diagGL_mulSingle_inv_mul_mulSingle_mem_elementarySubgroup {n : Type*} [DecidableEq n]
+    [Fintype n] {i j : n} (hij : i ≠ j) (u : Aˣ) :
+    diagGL (Pi.mulSingle i u⁻¹ * Pi.mulSingle j u) ∈ elementarySubgroup n A := by
+  let e : Fin 1 ⊕ Fin 1 ↪ n :=
+    ⟨Sum.elim (fun _ ↦ i) (fun _ ↦ j), by
+      rintro (a | a) (b | b) hab
+      · simp [Fin.fin_one_eq_zero]
+      · exact (hij hab).elim
+      · exact (hij.symm hab).elim
+      · simp [Fin.fin_one_eq_zero]⟩
+  let u₁ : GL (Fin 1) A := ⟨Matrix.diagonal fun _ ↦ (u⁻¹ : Aˣ), Matrix.diagonal fun _ ↦ (u : Aˣ),
+    by simp, by simp⟩
+  have hu₁ : (u₁ : Matrix (Fin 1) (Fin 1) A) 0 0 = u⁻¹ := by simp [u₁]
+  have hu₁inv : ((u₁⁻¹ : GL (Fin 1) A) : Matrix (Fin 1) (Fin 1) A) 0 0 = u := by simp [u₁]
+  have hmem : e.extendGL A (fromBlocksGL (u₁, u₁⁻¹)) ∈ elementarySubgroup n A :=
+    Function.Embedding.map_extendGL_elementarySubgroup_le e A
+      ⟨_, fromBlocksGL_inv_mem_elementarySubgroup u₁, rfl⟩
+  convert hmem using 1
+  refine (e.extendGL_apply_eq_iff.2 ⟨fun a b ↦ ?_, fun a b h ↦ ?_⟩).symm
+  · fin_cases a <;> fin_cases b
+    · have ei : e (Sum.inl 0) = i := rfl
+      simp [ei, hij, hu₁]
+    · have ei : e (Sum.inl 0) = i := rfl
+      have ej : e (Sum.inr 0) = j := rfl
+      simp [ei, ej, hij]
+    · have ei : e (Sum.inl 0) = i := rfl
+      have ej : e (Sum.inr 0) = j := rfl
+      simp [ei, ej, hij.symm]
+    · have ej : e (Sum.inr 0) = j := rfl
+      simp [ej, hij.symm, hu₁inv]
+  · simp only [Set.mem_range, not_exists, Sum.forall] at h
+    rcases eq_or_ne a b with rfl | hab
+    · rcases h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
+      · have hai : a ≠ i := fun h' ↦ h₁ 0 h'.symm
+        have haj : a ≠ j := fun h' ↦ h₂ 0 h'.symm
+        simp [hai, haj]
+    · simp [hab]
+
 /-! ## Comparison with the special linear group over a commutative ring -/
 
 section CommRing
 
 variable {n : Type*} [DecidableEq n] [Fintype n] {R : Type*} [CommRing R]
+
+/-- Over a commutative ring, transposition preserves the elementary subgroup. -/
+theorem transposeMulEquiv_mem_elementarySubgroup {e : GL n R} (he : e ∈ elementarySubgroup n R) :
+    (Matrix.GeneralLinearGroup.transposeMulEquiv n e).unop ∈ elementarySubgroup n R := by
+  rw [elementarySubgroup_def] at he
+  induction he using Subgroup.closure_induction with
+  | mem _ h =>
+    rcases h with ⟨i, j, hij, a, rfl⟩
+    rw [transposeMulEquiv_transvectionUnit]
+    exact transvectionUnit_mem_elementarySubgroup _ _
+  | one => simp [one_mem]
+  | mul _ _ _ _ hx hy =>
+    simp only [map_mul, MulOpposite.unop_mul]
+    exact mul_mem hy hx
+  | inv _ _ hx =>
+    simp only [map_inv, MulOpposite.unop_inv]
+    exact inv_mem hx
+
+/-- Eliminating the off-diagonal entries of a `2 × 2` matrix whose upper-left entry is a unit `v`
+gives a diagonal matrix `diag(v, w)` with `v * w = det g`. -/
+theorem elim_offDiag_fin_two_eq_diagGL (g₁ : GL (Fin 2) R) (v : Rˣ)
+    (hv : (g₁ : Matrix (Fin 2) (Fin 2) R) 0 0 = v) :
+    let tL := transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0)
+      (-(((g₁ : Matrix (Fin 2) (Fin 2) R) 1 0) * (↑v⁻¹ : R)))
+    let tR := transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1)
+      (-((↑v⁻¹ : R) * ((g₁ : Matrix (Fin 2) (Fin 2) R) 0 1)))
+    let w := v⁻¹ * GeneralLinearGroup.det g₁
+    tL * g₁ * tR = diagGL ![v, w] := by
+  intro tL tR w
+  have hdet : (v : R) * (g₁ : Matrix (Fin 2) (Fin 2) R) 1 1 -
+      (g₁ : Matrix (Fin 2) (Fin 2) R) 0 1 * (g₁ : Matrix (Fin 2) (Fin 2) R) 1 0 =
+      (g₁ : Matrix (Fin 2) (Fin 2) R).det := by
+    rw [← hv, ← Matrix.det_fin_two]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_one_zero,
+    coe_transvectionUnit_zero_one, Matrix.eta_fin_two (g₁ : Matrix (Fin 2) (Fin 2) R),
+    Matrix.mul_fin_two, Matrix.mul_fin_two, diagGL_coe, Matrix.diagonal_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j
+  · simp [hv]
+  · simp [hv, mul_assoc]
+  · simp [hv, mul_assoc]
+  · suffices -((g₁ : Matrix (Fin 2) (Fin 2) R) 1 0 * (↑v⁻¹ : R) *
+        (g₁ : Matrix (Fin 2) (Fin 2) R) 0 1) + (g₁ : Matrix (Fin 2) (Fin 2) R) 1 1 =
+        (↑v⁻¹ : R) * (g₁ : Matrix (Fin 2) (Fin 2) R).det by
+      simpa [hv, w, mul_assoc] using this
+    apply v.isUnit.mul_left_cancel
+    rw [mul_add, mul_neg, ← mul_assoc (v : R) (↑v⁻¹), v.mul_inv, one_mul]
+    linear_combination hdet - (g₁ : Matrix (Fin 2) (Fin 2) R) 0 1 *
+      (g₁ : Matrix (Fin 2) (Fin 2) R) 1 0 * (v.mul_inv : (v : R) * ↑v⁻¹ = 1)
 
 /-- Over a commutative ring, the elementary subgroup is the image in `GL n R` of the subgroup of
 `SL n R` generated by the transvections. -/

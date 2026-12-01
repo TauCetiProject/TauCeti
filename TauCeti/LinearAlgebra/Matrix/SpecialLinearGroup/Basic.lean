@@ -16,6 +16,8 @@ import Mathlib.Data.ZMod.QuotientRing
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Reduction
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+-- Non-public: GL transvection coercion and congruence are used below.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
 # Special linear groups: reduction, centers, and coordinate descriptions
@@ -69,8 +71,11 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_ker_map_intCast_zmod_iff`: an element of `SL(ι, ℤ)` lies in
   the kernel of reduction modulo `N` iff it is congruent to the identity modulo `N` entrywise.
 * `Matrix.SpecialLinearGroup.mem_ker_map_quotientMk_iff`,
-  `Matrix.SpecialLinearGroup.ker_map_quotientMk_mono`: the same entrywise description modulo an
-  ideal `I`, and monotonicity of these kernels in `I`.
+  `Matrix.SpecialLinearGroup.ker_map_quotientMk_mono`,
+  `Matrix.SpecialLinearGroup.mapKer`, `Matrix.SpecialLinearGroup.transposeKer`,
+  `Matrix.SpecialLinearGroup.transvection_mem_ker_map_quotientMk_iff`: the entrywise description
+  modulo an ideal `I`, monotonicity, induced homomorphisms on congruence kernels, congruence-level
+  transposition, and the transvection congruence test.
 * `Matrix.SpecialLinearGroup.toGL_mem_ker_map_iff`, `Matrix.SpecialLinearGroup.kerMapToGL`:
   `toGL` identifies the kernel of base change on `SL(ι, -)` with its preimage of the kernel of
   base change on `GL ι`, and restricts to a homomorphism between these kernels.
@@ -828,5 +833,155 @@ theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
     [CommRing A] {I J : Ideal A} (h : I ≤ J) :
     (map (n := ι) (Ideal.Quotient.mk I)).ker ≤ (map (Ideal.Quotient.mk J)).ker :=
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
+
+/-- A ring homomorphism `f : A →+* B` carrying `I` into `J` maps the principal congruence
+subgroup `SL(ι, A, I)` into `SL(ι, B, J)`. -/
+theorem map_ker_map_quotientMk_le {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] (f : A →+* B) {I : Ideal A} {J : Ideal B} (hIJ : I ≤ J.comap f) :
+    (map (n := ι) (Ideal.Quotient.mk I)).ker.map (map f) ≤
+      (map (n := ι) (Ideal.Quotient.mk J)).ker := by
+  rintro _ ⟨g, hg, rfl⟩
+  rw [SetLike.mem_coe, mem_ker_map_quotientMk_iff] at hg
+  rw [mem_ker_map_quotientMk_iff]
+  intro i j
+  simpa [map_apply_coe, Matrix.one_apply, apply_ite f] using hIJ (hg i j)
+
+/-- The homomorphism `SL(ι, A, I) →* SL(ι, B, J)` between principal congruence subgroups induced
+by a ring homomorphism `f : A →+* B` carrying `I` into `J`. -/
+def mapKer {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) {I : Ideal A} {J : Ideal B} (hIJ : I ≤ J.comap f) :
+    (map (n := ι) (Ideal.Quotient.mk I)).ker →* (map (n := ι) (Ideal.Quotient.mk J)).ker :=
+  ((map (n := ι) f).comp (Subgroup.subtype _)).codRestrict _ fun g ↦
+    map_ker_map_quotientMk_le f hIJ ⟨g, g.property, rfl⟩
+
+/-- The underlying special linear matrix of `Matrix.SpecialLinearGroup.mapKer f hIJ g` is
+`Matrix.SpecialLinearGroup.map f (g : SL(ι, A))`. -/
+@[simp]
+theorem coe_mapKer {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) {I : Ideal A} {J : Ideal B} (hIJ : I ≤ J.comap f)
+    (g : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    (mapKer f hIJ g : SpecialLinearGroup ι B) = map f (g : SpecialLinearGroup ι A) :=
+  (rfl)
+
+/-- The identity ring map induces the identity on `SL(ι, A, I)`. -/
+@[simp]
+theorem mapKer_id {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A]
+    (I : Ideal A) :
+    mapKer (ι := ι) (RingHom.id A) (Ideal.comap_id I).ge = MonoidHom.id _ := by
+  ext g : 1
+  apply Subtype.ext
+  simp
+
+/-- Functoriality of `Matrix.SpecialLinearGroup.mapKer` under composition of ring maps. -/
+theorem mapKer_comp {ι : Type*} [Fintype ι] [DecidableEq ι] {A B D : Type*}
+    [CommRing A] [CommRing B] [CommRing D] (g : B →+* D) (f : A →+* B)
+    {I : Ideal A} {J : Ideal B} {K : Ideal D} (hg : J ≤ K.comap g) (hf : I ≤ J.comap f) :
+    mapKer (ι := ι) (g.comp f) (hf.trans (Ideal.comap_mono hg)) =
+      (mapKer g hg).comp (mapKer f hf) := by
+  ext x : 1
+  apply Subtype.ext
+  rw [MonoidHom.comp_apply, coe_mapKer, coe_mapKer, coe_mapKer,
+    ← MonoidHom.comp_apply (map g) (map f), map_comp_map]
+
+/-- Applying `Matrix.SpecialLinearGroup.mapKer` along two composable ring maps equals applying it
+along their composition. -/
+@[simp]
+theorem mapKer_mapKer {ι : Type*} [Fintype ι] [DecidableEq ι] {A B D : Type*}
+    [CommRing A] [CommRing B] [CommRing D] (g : B →+* D) (f : A →+* B)
+    {I : Ideal A} {J : Ideal B} {K : Ideal D} (hg : J ≤ K.comap g) (hf : I ≤ J.comap f)
+    (x : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    mapKer g hg (mapKer f hf x) = mapKer (g.comp f) (hf.trans (Ideal.comap_mono hg)) x := by
+  rw [mapKer_comp, MonoidHom.comp_apply]
+
+/-- Transposing the identity matrix in `SL(ι, A)` gives the identity matrix. -/
+@[simp]
+theorem transpose_one {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A] :
+    (1 : SpecialLinearGroup ι A).transpose = 1 :=
+  Subtype.ext Matrix.transpose_one
+
+/-- Matrix transposition reverses multiplication in `SL(ι, A)`. -/
+@[simp]
+theorem transpose_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A]
+    (g h : SpecialLinearGroup ι A) :
+    (g * h).transpose = h.transpose * g.transpose :=
+  Subtype.ext (Matrix.transpose_mul _ _)
+
+/-- Matrix transposition commutes with inversion in `SL(ι, A)`. -/
+@[simp]
+theorem transpose_inv {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A]
+    (g : SpecialLinearGroup ι A) :
+    g⁻¹.transpose = g.transpose⁻¹ :=
+  eq_inv_of_mul_eq_one_right <| by rw [← transpose_mul, inv_mul_cancel, transpose_one]
+
+/-- Matrix transposition is an involution on `SL(ι, A)`. -/
+@[simp]
+theorem transpose_transpose {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A]
+    (g : SpecialLinearGroup ι A) :
+    g.transpose.transpose = g :=
+  Subtype.ext (Matrix.transpose_transpose _)
+
+/-- Scalar change on `SL(ι, -)` commutes with matrix transposition. -/
+theorem map_transpose {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] (f : A →+* B) (g : SpecialLinearGroup ι A) :
+    map f g.transpose = (map f g).transpose := by
+  ext i j
+  simp
+
+/-- Transposition preserves the kernel of scalar change on `SL(ι, -)`. -/
+theorem transpose_mem_ker_map_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] (f : A →+* B) {g : SpecialLinearGroup ι A} :
+    g.transpose ∈ (map f).ker ↔ g ∈ (map f).ker := by
+  simp only [mem_ker_map_iff, coe_transpose, Matrix.transpose_apply]
+  refine ⟨fun h i j ↦ ?_, fun h i j ↦ ?_⟩
+  · simpa [Matrix.one_apply, eq_comm] using h j i
+  · simpa [Matrix.one_apply, eq_comm] using h j i
+
+/-- Matrix transposition inside the kernel of scalar change `SL(ι, A) →* SL(ι, B)`. -/
+def transposeKer {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    {f : A →+* B} (g : (map (n := ι) f).ker) : (map (n := ι) f).ker :=
+  ⟨(g : SpecialLinearGroup ι A).transpose, (transpose_mem_ker_map_iff f).2 g.property⟩
+
+/-- The underlying special linear matrix of `Matrix.SpecialLinearGroup.transposeKer g`. -/
+@[simp]
+theorem coe_transposeKer {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] {f : A →+* B} (g : (map (n := ι) f).ker) :
+    (transposeKer g : SpecialLinearGroup ι A) = (g : SpecialLinearGroup ι A).transpose :=
+  (rfl)
+
+/-- Transposing the identity in `ker(map f)` gives the identity. -/
+@[simp]
+theorem transposeKer_one {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] (f : A →+* B) :
+    transposeKer (1 : (map (n := ι) f).ker) = 1 :=
+  Subtype.ext (by simp)
+
+/-- Transposition reverses multiplication in `ker(map f)`. -/
+@[simp]
+theorem transposeKer_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] {f : A →+* B} (g h : (map (n := ι) f).ker) :
+    transposeKer (g * h) = transposeKer h * transposeKer g :=
+  Subtype.ext (by simp)
+
+/-- Transposition commutes with inversion in `ker(map f)`. -/
+@[simp]
+theorem transposeKer_inv {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] {f : A →+* B} (g : (map (n := ι) f).ker) :
+    transposeKer g⁻¹ = (transposeKer g)⁻¹ :=
+  Subtype.ext (by simp)
+
+/-- Transposition is an involution on `ker(map f)`. -/
+@[simp]
+theorem transposeKer_transposeKer {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] {f : A →+* B} (g : (map (n := ι) f).ker) :
+    transposeKer (transposeKer g) = g :=
+  Subtype.ext (by simp)
+
+/-- A transvection in `SL(ι, A)` lies in the principal congruence subgroup `SL(ι, A, I)` iff its
+parameter lies in `I`. -/
+theorem transvection_mem_ker_map_quotientMk_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Type*} [CommRing A] (I : Ideal A) {i j : ι} (hij : i ≠ j) (a : A) :
+    transvection hij a ∈ (map (Ideal.Quotient.mk I)).ker ↔ a ∈ I := by
+  rw [← toGL_mem_ker_map_iff, TauCeti.toGL_transvection_eq_transvectionUnit,
+    TauCeti.transvectionUnit_mem_ker_map_quotientMk_iff]
 
 end Matrix.SpecialLinearGroup

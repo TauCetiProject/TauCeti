@@ -15,7 +15,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 public import Mathlib.GroupTheory.NoncommCoprod
 -- `Matrix.GeneralLinearGroup.transvection` occurs in the bridge statement below.
 public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
--- Non-public: the diagonal-matrix-unit product law is used only in a proof below.
+-- `Ideal.Quotient.mk` occurs in the principal congruence criteria below.
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
+-- Non-public: the diagonal-matrix-unit product law is used in proofs.
 import TauCeti.GroupTheory.Commutator
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -111,6 +113,10 @@ the elementary matrices against the diagonal torus.
   indices avoid `i` and `j` commutes with `nᵢⱼ`, so conjugation by `nᵢⱼ` fixes it.
 * `TauCeti.transvectionWeylElement_mul_diagGL_mul_inv`: conjugation by `nᵢⱼ` exchanges the
   two corresponding diagonal coordinates.
+* `TauCeti.transposeMulEquiv_transvectionUnit`: transposing `xᵢⱼ(c)` gives `xⱼᵢ(c)`.
+* `TauCeti.transvectionUnit_mem_ker_unitsMap_mapMatrix_quotientMk_iff`,
+  `TauCeti.transvectionUnit_mem_ker_map_quotientMk_iff`: a transvection lies in the principal
+  congruence subgroup of level `I` iff its parameter lies in `I`.
 
 ## References
 
@@ -174,6 +180,20 @@ higher-priority `TauCeti.coe_transvectionUnit` fires first and rewrites to Mathl
 theorem coe_transvectionUnit_eq_one_add_single (hij : i ≠ j) (c : A) :
     (transvectionUnit hij c : Matrix n n A) = 1 + single i j c :=
   (rfl)
+
+/-- In size two, the upper transvection `transvectionUnit zero_ne_one a` is `!![1, a; 0, 1]`. -/
+theorem coe_transvectionUnit_zero_one (a : A) :
+    (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a : Matrix (Fin 2) (Fin 2) A) =
+      !![1, a; 0, 1] := by
+  ext p q
+  fin_cases p <;> fin_cases q <;> simp [coe_transvectionUnit_eq_one_add_single]
+
+/-- In size two, the lower transvection `transvectionUnit one_ne_zero a` is `!![1, 0; a, 1]`. -/
+theorem coe_transvectionUnit_one_zero (a : A) :
+    (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) a : Matrix (Fin 2) (Fin 2) A) =
+      !![1, 0; a, 1] := by
+  ext p q
+  fin_cases p <;> fin_cases q <;> simp [coe_transvectionUnit_eq_one_add_single]
 
 /-- A transvection acts on column vectors by the elementary row operation adding `c` times the
 `j`-th coordinate to the `i`-th one. -/
@@ -766,3 +786,44 @@ theorem unitsMap_mapMatrix_transvectionUnit (f : A →+* B) {i j : n} (hij : i �
   split_ifs <;> simp_all
 
 end RingHom
+
+namespace TauCeti
+
+section Congruence
+
+variable {n A : Type*} [Fintype n] [DecidableEq n]
+
+/-- A transvection over a ring `A` lies in the principal congruence subgroup modulo a two-sided
+ideal `I` iff its parameter lies in `I`. -/
+theorem transvectionUnit_mem_ker_unitsMap_mapMatrix_quotientMk_iff [Ring A] (I : Ideal A)
+    [I.IsTwoSided] {i j : n} (hij : i ≠ j) (a : A) :
+    transvectionUnit hij a ∈
+        (Units.map ((Ideal.Quotient.mk I).mapMatrix (m := n)).toMonoidHom).ker ↔
+      a ∈ I := by
+  rw [MonoidHom.mem_ker, RingHom.toMonoidHom_eq_coe, RingHom.unitsMap_mapMatrix_transvectionUnit,
+    ← transvectionUnit_zero (A := A ⧸ I) hij, (transvectionUnit_injective hij).eq_iff,
+    Ideal.Quotient.eq_zero_iff_mem]
+
+variable [CommRing A]
+
+/-- Transposing a transvection `xᵢⱼ(c)` over a commutative ring gives `xⱼᵢ(c)`. -/
+@[simp]
+theorem transposeMulEquiv_transvectionUnit {i j : n} (hij : i ≠ j) (c : A) :
+    (Matrix.GeneralLinearGroup.transposeMulEquiv n (transvectionUnit hij c)).unop =
+      transvectionUnit hij.symm c := by
+  refine Units.ext ?_
+  rw [Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv, coe_transvectionUnit,
+    coe_transvectionUnit, Matrix.transpose_transvection]
+
+/-- A transvection over a commutative ring lies in the principal congruence subgroup `GLₙ(A, I)`
+iff its parameter lies in `I`. -/
+theorem transvectionUnit_mem_ker_map_quotientMk_iff (I : Ideal A) {i j : n} (hij : i ≠ j)
+    (a : A) :
+    transvectionUnit hij a ∈ (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker ↔
+      a ∈ I :=
+  transvectionUnit_mem_ker_unitsMap_mapMatrix_quotientMk_iff I hij a
+
+end Congruence
+
+end TauCeti
+

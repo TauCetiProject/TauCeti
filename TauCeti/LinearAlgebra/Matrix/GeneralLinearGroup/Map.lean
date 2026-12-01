@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
--- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Change of scalars on general linear groups
@@ -32,11 +32,18 @@ all of which a construction transporting a group of matrices along a change of s
   inclusion of a subring, and `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares
   the subrings on the two sides of a ring hom.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
-* `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
+* `Matrix.GeneralLinearGroup.mem_ker_unitsMap_mapMatrix_quotientMk_iff`,
+  `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `TauCeti.diagGL_mem_ker_unitsMap_mapMatrix_quotientMk_iff`,
+  `TauCeti.diagGL_mem_ker_map_quotientMk_iff`: a diagonal matrix lies in the principal congruence
+  subgroup iff each diagonal entry is `1` modulo `I`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
   units congruent to `1` modulo `I`.
+* `Matrix.GeneralLinearGroup.mapKer`: functoriality of principal congruence subgroups under maps
+  of ring–ideal pairs.
+* `Matrix.GeneralLinearGroup.transposeKer`: transposition on the kernel of `map f`.
 * `Matrix.GeneralLinearGroup.map_upperRightHom`: change of scalars sends the unipotent matrix
   `[[1, b], [0, 1]]` to the unipotent matrix with entry `f b`.
 * `Matrix.GeneralLinearGroup.map_mem_glpos_iff`: a monotone ring hom preserves and reflects
@@ -52,7 +59,36 @@ public section
 
 namespace Matrix.GeneralLinearGroup
 
-variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
+section Ring
+
+variable {n A : Type*} [DecidableEq n] [Fintype n] [Ring A]
+
+/-- The kernel of reduction `GL n A → GL n (A ⧸ I)` modulo a two-sided ideal `I` of a ring `A`
+consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/
+theorem mem_ker_unitsMap_mapMatrix_quotientMk_iff (I : Ideal A) [I.IsTwoSided] {g : GL n A} :
+    g ∈ (Units.map ((Ideal.Quotient.mk I).mapMatrix (m := n)).toMonoidHom).ker ↔
+      ∀ i j, (g : Matrix n n A) i j - (1 : Matrix n n A) i j ∈ I := by
+  rw [MonoidHom.mem_ker, Units.ext_iff, ← Matrix.ext_iff]
+  refine forall₂_congr fun i j ↦ ?_
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    RingHom.mapMatrix_apply, Matrix.map_apply, Units.val_one, ← Ideal.Quotient.eq,
+    Matrix.one_apply, apply_ite (Ideal.Quotient.mk I), map_one, map_zero]
+
+/-- A diagonal matrix over a ring `A` lies in the principal congruence subgroup modulo a two-sided
+ideal `I` iff every diagonal entry is `1` modulo `I`. -/
+theorem _root_.TauCeti.diagGL_mem_ker_unitsMap_mapMatrix_quotientMk_iff (I : Ideal A)
+    [I.IsTwoSided] (t : n → Aˣ) :
+    TauCeti.diagGL t ∈ (Units.map ((Ideal.Quotient.mk I).mapMatrix (m := n)).toMonoidHom).ker ↔
+      ∀ k, (t k : A) - 1 ∈ I := by
+  rw [mem_ker_unitsMap_mapMatrix_quotientMk_iff]
+  refine ⟨fun h k ↦ by simpa using h k k, fun h k l ↦ ?_⟩
+  rcases eq_or_ne k l with rfl | hkl
+  · simpa using h k
+  · simp [hkl]
+
+end Ring
+
+variable {n R S T : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S] [CommRing T]
 
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
@@ -153,6 +189,121 @@ theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
     rcases eq_or_ne j i with rfl | hj
     · simpa using MonoidHom.mem_ker.mp hu
     · simp [hj]
+
+/-- A diagonal matrix over a commutative ring lies in the principal congruence subgroup `GLₙ(R, I)`
+iff every diagonal entry is `1` modulo `I`. -/
+theorem _root_.TauCeti.diagGL_mem_ker_map_quotientMk_iff (I : Ideal R) (t : n → Rˣ) :
+    TauCeti.diagGL t ∈ (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker ↔
+      ∀ k, (t k : R) - 1 ∈ I :=
+  TauCeti.diagGL_mem_ker_unitsMap_mapMatrix_quotientMk_iff I t
+
+/-- A ring homomorphism `f : R →+* S` carrying `I` into `J` maps the principal congruence subgroup
+`GLₙ(R, I)` into `GLₙ(S, J)`. -/
+theorem map_ker_map_quotientMk_le (f : R →+* S) {I : Ideal R} {J : Ideal S}
+    (hIJ : I ≤ J.comap f) :
+    (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker.map
+        (Matrix.GeneralLinearGroup.map f) ≤
+      (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk J)).ker := by
+  rintro _ ⟨g, hg, rfl⟩
+  rw [MonoidHom.mem_ker, ← MonoidHom.comp_apply (Matrix.GeneralLinearGroup.map _), ← map_comp,
+    ← Ideal.quotientMap_comp_mk hIJ, map_comp, MonoidHom.comp_apply, MonoidHom.mem_ker.1 hg,
+    map_one]
+
+/-- The homomorphism `GLₙ(R, I) →* GLₙ(S, J)` between principal congruence subgroups induced by a
+ring homomorphism `f : R →+* S` carrying `I` into `J`. -/
+def mapKer (f : R →+* S) {I : Ideal R} {J : Ideal S} (hIJ : I ≤ J.comap f) :
+    (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker →*
+      (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk J)).ker :=
+  ((Matrix.GeneralLinearGroup.map f).comp (Subgroup.subtype _)).codRestrict _
+    fun g ↦ map_ker_map_quotientMk_le f hIJ ⟨g, g.property, rfl⟩
+
+/-- The underlying invertible matrix of `Matrix.GeneralLinearGroup.mapKer f hIJ g` is
+`Matrix.GeneralLinearGroup.map f (g : GL n R)`. -/
+@[simp]
+theorem coe_mapKer (f : R →+* S) {I : Ideal R} {J : Ideal S} (hIJ : I ≤ J.comap f)
+    (g : (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker) :
+    (mapKer f hIJ g : GL n S) = Matrix.GeneralLinearGroup.map f (g : GL n R) :=
+  (rfl)
+
+/-- The identity ring map induces the identity on `GLₙ(R, I)`. -/
+@[simp]
+theorem mapKer_id (I : Ideal R) :
+    mapKer (n := n) (RingHom.id R) (Ideal.comap_id I).ge = MonoidHom.id _ := by
+  ext g : 1
+  apply Subtype.ext
+  simp
+
+/-- Functoriality of `Matrix.GeneralLinearGroup.mapKer` under composition of ring maps. -/
+theorem mapKer_comp (g : S →+* T) (f : R →+* S) {I : Ideal R} {J : Ideal S} {K : Ideal T}
+    (hg : J ≤ K.comap g) (hf : I ≤ J.comap f) :
+    mapKer (n := n) (g.comp f) (hf.trans (Ideal.comap_mono hg)) =
+      (mapKer g hg).comp (mapKer f hf) := by
+  ext x : 1
+  apply Subtype.ext
+  simp [map_comp_apply]
+
+/-- Applying `Matrix.GeneralLinearGroup.mapKer` along two composable ring maps equals applying it
+along their composition. -/
+@[simp]
+theorem mapKer_mapKer (g : S →+* T) (f : R →+* S) {I : Ideal R} {J : Ideal S} {K : Ideal T}
+    (hg : J ≤ K.comap g) (hf : I ≤ J.comap f)
+    (x : (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker) :
+    mapKer g hg (mapKer f hf x) = mapKer (g.comp f) (hf.trans (Ideal.comap_mono hg)) x := by
+  rw [mapKer_comp, MonoidHom.comp_apply]
+
+/-- Scalar change on `GL n` commutes with matrix transposition. -/
+theorem map_unop_transposeMulEquiv (f : R →+* S) (g : GL n R) :
+    Matrix.GeneralLinearGroup.map f (transposeMulEquiv n g).unop =
+      (transposeMulEquiv n (Matrix.GeneralLinearGroup.map f g)).unop := by
+  ext i j
+  simp [Matrix.GeneralLinearGroup.map_apply]
+
+/-- Transposition preserves the kernel of scalar change on `GL n`. -/
+theorem transposeMulEquiv_mem_ker_iff (f : R →+* S) {g : GL n R} :
+    (transposeMulEquiv n g).unop ∈ (Matrix.GeneralLinearGroup.map f).ker ↔
+      g ∈ (Matrix.GeneralLinearGroup.map f).ker := by
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, map_unop_transposeMulEquiv]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  simpa using congrArg (fun x : GL n S ↦ (transposeMulEquiv n x).unop) h
+
+/-- Matrix transposition inside the kernel of scalar change `GL n R →* GL n S`. -/
+def transposeKer {f : R →+* S} (g : (Matrix.GeneralLinearGroup.map (n := n) f).ker) :
+    (Matrix.GeneralLinearGroup.map (n := n) f).ker :=
+  ⟨(transposeMulEquiv n (g : GL n R)).unop, (transposeMulEquiv_mem_ker_iff f).2 g.property⟩
+
+/-- The underlying invertible matrix of `Matrix.GeneralLinearGroup.transposeKer g`. -/
+@[simp]
+theorem coe_transposeKer {f : R →+* S} (g : (Matrix.GeneralLinearGroup.map (n := n) f).ker) :
+    (transposeKer g : GL n R) = (transposeMulEquiv n (g : GL n R)).unop :=
+  (rfl)
+
+/-- Transposing the identity in `ker(map f)` gives the identity. -/
+@[simp]
+theorem transposeKer_one (f : R →+* S) :
+    transposeKer (1 : (Matrix.GeneralLinearGroup.map (n := n) f).ker) = 1 :=
+  Subtype.ext (by simp)
+
+/-- Transposition reverses multiplication in `ker(map f)`. -/
+@[simp]
+theorem transposeKer_mul {f : R →+* S}
+    (g h : (Matrix.GeneralLinearGroup.map (n := n) f).ker) :
+    transposeKer (g * h) = transposeKer h * transposeKer g :=
+  Subtype.ext (by simp)
+
+/-- Transposition commutes with inversion in `ker(map f)`. -/
+@[simp]
+theorem transposeKer_inv {f : R →+* S} (g : (Matrix.GeneralLinearGroup.map (n := n) f).ker) :
+    transposeKer g⁻¹ = (transposeKer g)⁻¹ :=
+  Subtype.ext (by simp)
+
+/-- Transposition is an involution on `ker(map f)`. -/
+@[simp]
+theorem transposeKer_transposeKer {f : R →+* S}
+    (g : (Matrix.GeneralLinearGroup.map (n := n) f).ker) :
+    transposeKer (transposeKer g) = g := by
+  apply Subtype.ext
+  apply Units.ext
+  simp
 
 /-- Change of scalars sends the unipotent matrix `[[1, b], [0, 1]]` to the unipotent matrix
 `[[1, f b], [0, 1]]`. -/

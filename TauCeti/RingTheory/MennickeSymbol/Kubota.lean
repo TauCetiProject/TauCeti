@@ -8,9 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Relative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.OrientedRel
 public import TauCeti.RingTheory.MennickeSymbol.Matrix
-import Mathlib.RingTheory.Artinian.Module
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Relative
+import TauCeti.RingTheory.DedekindDomain.Ideal.SupSpan
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.StableRange.Commutative
 
@@ -28,21 +28,26 @@ and its restriction `Ideal.IsMennickeSymbol.kubotaSL : SL₂(A, I) →* C` (**Ku
 homomorphism**, Bass–Milnor–Serre Theorem 6.1).
 
 The proof proceeds in three steps:
-1. Over a Dedekind domain, `s (ofGL g)` can also be read from the second row (`[b/a] = [c/d]`)
-   and is inverted by transposition (`[c/a] = [b/a]⁻¹`). Hence `s ∘ ofGL` is invariant under left
-   and right multiplication by level-`I` elementary matrices and level-`I` diagonal matrices, and
-   under conjugation by `E₂(A)` and diagonal matrices of `GL₂(A)`; consequently it is invariant
-   under left and right multiplication by the relative elementary subgroup `E₂(A, I)`.
+1. Over a commutative ring, `s ∘ ofGL` is inverted by transposition
+   (`Ideal.IsMennickeSymbol.map_ofGL_eq_inv_of_transpose`) and invariant under conjugation by
+   `E₂(A)` and diagonal matrices of `GL₂(A)`, hence under left and right multiplication by the
+   relative elementary subgroup `E₂(A, I)`. Over a Dedekind domain, `s (ofGL g)` can also be read
+   from the second row (`Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`, `[b/a] = [c/d]`), which
+   gives invariance under left and right multiplication by level-`I` diagonal matrices.
 2. Every matrix `g ∈ GL₂(A, I)` factors up to `diag(det g, 1)` or `diag(1, det g)` into `SL₂(A, I)`,
    reducing multiplicativity on `GL₂(A, I)` to `SL₂(A, I)`.
 3. For nonzero nonunit `q ∈ I`, the quotient `A ⧸ qA` is Artinian, hence of Bass stable range at
-   most `1`. Lifting elementary reductions from `GL₂(A ⧸ qA)` moves two matrices `M, N ∈ SL₂(A, I)`
+   most `1`. Lifting elementary reductions from `GL₂(A ⧸ qA)` by Bass Corollary 5.2
+   (`TauCeti.exists_mem_relativeElementarySubgroup_map_quotientMk_eq`) moves `M, N ∈ SL₂(A, I)`
    into `SL₂(A, qA)` and arranges `IsCoprime (N 1 0) (M 0 0)`, where multiplicativity reduces to
    Kervaire reciprocity and Lam's identity.
 
-From this we also record that `kubotaGL` kills `E₂(A, I)`, is invariant under `E₂(A)`- and
-diagonal-conjugation, sends `Ideal.OrientedRel`-related matrices to the same value, and (for
-`0 ≠ J ≤ I`) has the same image on `SL₂(A, J)` as on `SL₂(A, I)`.
+From this we record the remaining assertions of Bass–Milnor–Serre Theorem 6.1: `kubotaGL` kills
+`E₂(A, I)` and the congruence part of the diagonal torus (giving `GE₂(A, I) ≤ ker kubotaGL`), is
+invariant under `GE₂(A)`-conjugation (giving `[GE₂(A), GL₂(A, I)] ≤ ker kubotaGL`), sends
+`Ideal.OrientedRel`-related matrices to the same value, satisfies source naturality under morphisms
+of ring–ideal pairs, and (for `0 ≠ J ≤ I`) has the same image on `SL₂(A, J)` as on `SL₂(A, I)`,
+yielding the congruence obstruction for nontrivial symbols.
 
 ## Main definitions
 
@@ -54,29 +59,37 @@ diagonal-conjugation, sends `Ideal.OrientedRel`-related matrices to the same val
 
 ## Main results
 
-* `Ideal.IsMennickeSymbol.kubotaGL_apply`, `Ideal.IsMennickeSymbol.kubotaSL_apply`: evaluation via
-  the first-row maps `ofGL` and `ofSL`.
+* `Ideal.IsMennickeSymbol.kubotaGL_apply`, `Ideal.IsMennickeSymbol.kubotaSL_apply`,
+  `Ideal.IsMennickeSymbol.kubotaGL_kerMapToGL`: evaluation via `ofGL`, `ofSL`, and `kerMapToGL`.
 * `Ideal.IsMennickeSymbol.kubotaGL_of_row_one`, `Ideal.IsMennickeSymbol.kubotaSL_of_row_one`:
-  evaluation via the second row `[c/d]`.
-* `Ideal.IsMennickeSymbol.kubotaGL_transpose`, `Ideal.IsMennickeSymbol.kubotaSL_transpose`:
-  transposition inverts Kubota's homomorphism.
-* `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_mem_relativeElementaryGroup`: `E₂(A, I)` lies in the
-  kernel of `kubotaGL`.
-* `Ideal.IsMennickeSymbol.kubotaGL_conj_elementarySubgroup`,
-  `Ideal.IsMennickeSymbol.kubotaGL_conj_diagGL`: invariance under conjugation by `E₂(A)` and
-  invertible diagonal matrices.
-* `Ideal.IsMennickeSymbol.kubotaGL_of_orientedRel`: matrices in oriented relation have the same
+  evaluation via `ofGLRowOne` and `ofSLRowOne` (the second row `[c/d]`).
+* `Ideal.IsMennickeSymbol.kubotaGL_eq_inv_of_transpose`,
+  `Ideal.IsMennickeSymbol.kubotaSL_eq_inv_of_transpose`: transposition inverts Kubota's
+  homomorphism.
+* `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_mem_relativeElementarySubgroup`,
+  `Ideal.IsMennickeSymbol.kubotaGL_diagonalTorus_eq_one`,
+  `Ideal.IsMennickeSymbol.relativeElementarySubgroup_sup_diagonalTorus_le_ker_kubotaGL`:
+  `GE₂(A, I)` lies in the kernel of `kubotaGL`.
+* `Ideal.IsMennickeSymbol.kubotaGL_conj_ge`,
+  `Ideal.IsMennickeSymbol.commutator_elementarySubgroup_sup_diagonalTorus_le_ker_kubotaGL`:
+  invariance under conjugation by `GE₂(A)`, so `[GE₂(A), GL₂(A, I)] ≤ ker kubotaGL`.
+* `Ideal.IsMennickeSymbol.kubotaGL_eq_of_orientedRel`: matrices in oriented relation have the same
   Kubota value.
-* `Ideal.IsMennickeSymbol.range_kubotaSL_comp_inclusion`: for `0 ≠ J ≤ I`, `kubotaSL` has the same
-  image on `SL₂(A, J)` as on `SL₂(A, I)`.
+* `Ideal.IsMennickeSymbol.kubotaGL_comp_mapKer`, `Ideal.IsMennickeSymbol.kubotaSL_comp_mapKer`,
+  `Ideal.MennickeGroup.kubotaGL_comp_mapKer`, `Ideal.MennickeGroup.kubotaSL_comp_mapKer`:
+  source naturality under morphisms of ring–ideal pairs, ideal inclusions, and ring isomorphisms.
+* `Ideal.IsMennickeSymbol.range_kubotaSL_comp_inclusion`,
+  `Ideal.IsMennickeSymbol.exists_kubotaSL_ne_one_of_ne_bot`: for `0 ≠ J ≤ I`, `kubotaSL` has the
+  same image on `SL₂(A, J)` as on `SL₂(A, I)`, and does not vanish on `SL₂(A, J)` when `s ≠ 1`.
 
 ## References
 
 * T. Kubota, *Ein arithmetischer Satz über eine Matrizengruppe*, J. Reine Angew. Math. 222
   (1966), 55–57.
 * H. Bass, J. Milnor and J.-P. Serre, *Solution of the congruence subgroup problem for `SLₙ`
-  (`n ≥ 3`) and `Sp₂ₙ` (`n ≥ 2`)*, Publ. Math. IHÉS 33 (1967), 59–137, §6, Theorem 6.1 and
-  Corollary 6.2.
+  (`n ≥ 3`) and `Sp₂ₙ` (`n ≥ 2`)*, Publ. Math. IHÉS 33 (1967), 59–137, §6, Theorem 6.1
+  (including the final assertion on deeper levels `SL₂(A, J)`), and Lemma 8.7(b), condition
+  (8.4)₂.
 -/
 
 public section
@@ -86,110 +99,9 @@ open TauCeti
 
 namespace Ideal
 
-/-! ### Transpose invariance on `E₂(A)` and `E₂(A, I)` -/
-
-section Transpose
-
-variable {A : Type*} [CommRing A]
-
-/-- Matrix transposition on `GL n A` as an antihomomorphism. -/
-private def transposeGL {n : Type*} [DecidableEq n] [Fintype n] (g : GL n A) : GL n A :=
-  (GeneralLinearGroup.transposeMulEquiv n g).unop
-
-private theorem coe_transposeGL {n : Type*} [DecidableEq n] [Fintype n] (g : GL n A) :
-    (transposeGL g : Matrix n n A) = (g : Matrix n n A).transpose :=
-  rfl
-
-private theorem transposeGL_mul {n : Type*} [DecidableEq n] [Fintype n] (g h : GL n A) :
-    transposeGL (g * h) = transposeGL h * transposeGL g := by
-  simp [transposeGL, map_mul]
-
-private theorem transposeGL_inv {n : Type*} [DecidableEq n] [Fintype n] (g : GL n A) :
-    transposeGL g⁻¹ = (transposeGL g)⁻¹ := by
-  simp [transposeGL, map_inv]
-
-private theorem transposeGL_transvectionUnit {n : Type*} [DecidableEq n] [Fintype n] {i j : n}
-    (hij : i ≠ j) (a : A) :
-    transposeGL (transvectionUnit hij a) = transvectionUnit hij.symm a := by
-  ext p q
-  rw [coe_transposeGL, Matrix.transpose_apply, coe_transvectionUnit, coe_transvectionUnit,
-    Matrix.transvection, Matrix.transvection, Matrix.add_apply, Matrix.add_apply,
-    Matrix.one_apply, Matrix.one_apply, Matrix.single_apply, Matrix.single_apply]
-  simp [and_comm, eq_comm]
-
-private theorem transposeGL_mem_elementarySubgroup {n : Type*} [DecidableEq n] [Fintype n]
-    {e : GL n A} (he : e ∈ elementarySubgroup n A) :
-    transposeGL e ∈ elementarySubgroup n A := by
-  rw [elementarySubgroup_def] at he
-  induction he using Subgroup.closure_induction with
-  | mem _ h =>
-    rcases h with ⟨i, j, hij, a, rfl⟩
-    rw [transposeGL_transvectionUnit]
-    exact transvectionUnit_mem_elementarySubgroup _ _
-  | one => simp [transposeGL]
-  | mul _ _ _ _ hx hy =>
-    rw [transposeGL_mul]
-    exact mul_mem hy hx
-  | inv _ _ hx =>
-    rw [transposeGL_inv]
-    exact inv_mem hx
-
-private theorem transposeGL_mem_relativeElementaryGroup {n : Type*} [DecidableEq n] [Fintype n]
-    {I : Ideal A} {e : GL n A} (he : e ∈ relativeElementaryGroup n A I) :
-    transposeGL e ∈ relativeElementaryGroup n A I := by
-  rw [relativeElementaryGroup_def] at he
-  induction he using Subgroup.closure_induction with
-  | mem _ h =>
-    rcases h with ⟨u, hu, i, j, hij, a, ha, rfl⟩
-    have hmem := elementarySubgroup_conj_mem_relativeElementaryGroup
-      (inv_mem (transposeGL_mem_elementarySubgroup hu))
-      (transvectionUnit_mem_relativeElementaryGroup hij.symm ha)
-    simpa [transposeGL_mul, transposeGL_inv, transposeGL_transvectionUnit, mul_assoc] using hmem
-  | one => simp [transposeGL]
-  | mul _ _ _ _ hx hy =>
-    rw [transposeGL_mul]
-    exact mul_mem hy hx
-  | inv _ _ hx =>
-    rw [transposeGL_inv]
-    exact inv_mem hx
-
-/-- Matrix transposition inside the principal congruence subgroup `GL₂(A, I)`. -/
-private def transposeKer {I : Ideal A}
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
-    (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
-  ⟨transposeGL (g : GL (Fin 2) A),
-    (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 fun i j ↦ by
-      simpa [coe_transposeGL, Matrix.one_apply, eq_comm] using
-        (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property j i⟩
-
-private theorem transposeKer_mul {I : Ideal A}
-    (g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
-    transposeKer (g * h) = transposeKer h * transposeKer g :=
-  Subtype.ext (transposeGL_mul _ _)
-
-end Transpose
-
 namespace IsMennickeSymbol
 
 open MennickePair
-
-section Matrices
-
-variable {A : Type*} [CommRing A]
-
-private theorem coe_transvectionUnit_zero_one (r : A) :
-    (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) r : Matrix (Fin 2) (Fin 2) A) =
-      !![1, r; 0, 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [coe_transvectionUnit, Matrix.transvection]
-
-private theorem coe_transvectionUnit_one_zero (r : A) :
-    (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) r : Matrix (Fin 2) (Fin 2) A) =
-      !![1, 0; r, 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [coe_transvectionUnit, Matrix.transvection]
-
-end Matrices
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {C : Type*} [Group C] {s : MennickePair I → C}
 
@@ -197,104 +109,33 @@ variable {A : Type*} [CommRing A] {I : Ideal A} {C : Type*} [Group C] {s : Menni
 
 section Invariance
 
-private theorem map_ofGL_transposeKer (hs : IsMennickeSymbol s)
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
-    s (ofGL (transposeKer g)) = (s (ofGL g))⁻¹ :=
-  hs.map_ofGL_eq_inv_of_transpose (coe_transposeGL _)
-
-private theorem map_ofGL_conj_diagGL (hs : IsMennickeSymbol s) (t : Fin 2 → Aˣ)
-    {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
-    (hgh : (h : GL (Fin 2) A) = diagGL t * (g : GL (Fin 2) A) * (diagGL t)⁻¹) :
-    s (ofGL h) = s (ofGL g) := by
-  let w : Aˣ := t 0 * (t 1)⁻¹
-  have hfst : (ofGL h).fst = (ofGL g).fst := by
-    simp only [ofGL_fst, hgh, diagGL_mul_mul_inv_apply]
-    rw [mul_right_comm, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
-  have hsnd : (ofGL h).snd = (ofGL g).snd * (w : A) := by
-    simp only [ofGL_snd, hgh, diagGL_mul_mul_inv_apply, w, Units.val_mul]
-    ring
-  rw [← hs.map_eq_of_snd_eq_mul_one_sub (p := ofGL h)
-      (q := .mulOneSub (ofGL h).fst_sub_one_mem (ofGL h).isCoprime) (by simp) (by simp)]
-  let r : MennickePair I :=
-    .mulOneSub (ofGL g).fst_sub_one_mem (⟨0, ↑w⁻¹, by simp⟩ : IsCoprime (ofGL g).fst (w : A))
-  have hrf : r.fst = (ofGL g).fst := mulOneSub_fst _ _
-  have hrs : r.snd = (w : A) * (1 - (ofGL g).fst) := mulOneSub_snd _ _
-  have hmul : s (mulOneSub (ofGL h).fst_sub_one_mem (ofGL h).isCoprime) = s (ofGL g) * s r :=
-    hs.map_eq_mul_of_snd_eq_mul (by rw [mulOneSub_fst, hfst])
-      (by rw [hrf, mulOneSub_fst, hfst])
-      (by rw [mulOneSub_snd, hrs, hfst, hsnd]; ring)
-  have hr : s r = 1 := hs.map_eq_one_of_dvd_snd_sub w.isUnit ⟨-(w : A), by rw [hrs, hrf]; ring⟩
-  rw [hmul, hr, mul_one]
-
-variable [IsDedekindDomain A]
-
 private theorem map_ofGL_transvectionUnit_mul (hs : IsMennickeSymbol s) {i j : Fin 2}
     (hij : i ≠ j) {t : A} (ht : t ∈ I)
     (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     s (ofGL (⟨transvectionUnit hij t,
-      (transvectionUnit_mem_ker_map_quotientMk hij t).2 ht⟩ * g)) = s (ofGL g) := by
+      (transvectionUnit_mem_ker_map_quotientMk_iff I hij t).2 ht⟩ * g)) = s (ofGL g) := by
   fin_cases i <;> fin_cases j
   · exact (hij rfl).elim
-  · let p : MennickePair I := ⟨(g : GL (Fin 2) A) 1 1, (g : GL (Fin 2) A) 1 0,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 1,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 0,
-      (GeneralLinearGroup.isCoprime_row (g : GL (Fin 2) A) 1).symm⟩
-    have h₁ : s (ofGL (⟨transvectionUnit hij t,
-        (transvectionUnit_mem_ker_map_quotientMk hij t).2 ht⟩ * g)) = s p :=
-      hs.map_ofGL_eq_of_row_one _
-        (by simp [Matrix.mul_apply, Matrix.transvection, Matrix.one_apply, p])
-        (by simp [Matrix.mul_apply, Matrix.transvection, Matrix.one_apply, p])
-    exact h₁.trans (hs.map_ofGL_eq_of_row_one g rfl rfl).symm
+  · let t₀ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
+      ⟨transvectionUnit hij t, (transvectionUnit_mem_ker_map_quotientMk_iff I hij t).2 ht⟩
+    have ht₀ : ((GeneralLinearGroup.transposeKer t₀ : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) =
+        Matrix.transvection 1 0 t := by
+      rw [GeneralLinearGroup.coe_transposeKer]
+      simp [t₀, transposeMulEquiv_transvectionUnit, coe_transvectionUnit]
+    have htr : ofGL (GeneralLinearGroup.transposeKer (t₀ * g)) =
+        (ofGL (GeneralLinearGroup.transposeKer g)).shiftFst t := by
+      ext
+      · simp only [ofGL_fst, GeneralLinearGroup.transposeKer_mul, Subgroup.coe_mul, Units.val_mul,
+          ht₀, Matrix.mul_transvection_apply_same, shiftFst_fst, ofGL_snd]
+      · simp only [ofGL_snd, GeneralLinearGroup.transposeKer_mul, Subgroup.coe_mul, Units.val_mul,
+          ht₀, shiftFst_snd]
+        rw [Matrix.mul_transvection_apply_of_ne]
+        exact one_ne_zero
+    rw [← inv_inv (s (ofGL (t₀ * g))), ← hs.map_ofGL_transposeKer_eq_inv (t₀ * g), htr,
+      hs.map_shiftFst, hs.map_ofGL_transposeKer_eq_inv, inv_inv]
   · refine congrArg s ?_
-    ext <;> simp [Matrix.mul_apply, Matrix.transvection, Matrix.one_apply]
+    ext <;> simp [coe_transvectionUnit]
   · exact (hij rfl).elim
-
-private theorem map_ofGL_diagGL_mul (hs : IsMennickeSymbol s) (u v : Aˣ)
-    (hu : (u : A) - 1 ∈ I) (hv : (v : A) - 1 ∈ I)
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
-    s (ofGL (⟨diagGL ![u, v],
-      (diagGL_mem_ker_map_quotientMk_iff ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ * g)) =
-      s (ofGL g) := by
-  let d₁ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
-    ⟨diagGL ![u, 1],
-      (diagGL_mem_ker_map_quotientMk_iff ![u, 1]).2 (Fin.forall_fin_two.2 ⟨hu, by simp⟩)⟩
-  let d₂ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
-    ⟨diagGL ![1, v],
-      (diagGL_mem_ker_map_quotientMk_iff ![1, v]).2 (Fin.forall_fin_two.2 ⟨by simp, hv⟩)⟩
-  have hsplit : (⟨diagGL ![u, v],
-      (diagGL_mem_ker_map_quotientMk_iff ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ :
-      (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) = d₂ * d₁ := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [d₁, d₂, Matrix.mul_apply, Fin.sum_univ_two]
-  have hd₁ : s (ofGL (d₁ * g)) = s (ofGL g) := by
-    let p : MennickePair I := ⟨(g : GL (Fin 2) A) 1 1, (g : GL (Fin 2) A) 1 0,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 1,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 0,
-      (GeneralLinearGroup.isCoprime_row (g : GL (Fin 2) A) 1).symm⟩
-    have h₁ : s (ofGL (d₁ * g)) = s p := hs.map_ofGL_eq_of_row_one _
-      (by simp [d₁, Matrix.mul_apply, Fin.sum_univ_two, p])
-      (by simp [d₁, Matrix.mul_apply, Fin.sum_univ_two, p])
-    exact h₁.trans (hs.map_ofGL_eq_of_row_one g rfl rfl).symm
-  have hd₂ : ofGL (d₂ * (d₁ * g)) = ofGL (d₁ * g) := by
-    ext <;> simp [d₂, Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hsplit, mul_assoc, hd₂, hd₁]
-
-private theorem map_ofGL_mul_diagGL (hs : IsMennickeSymbol s) (u v : Aˣ)
-    (hu : (u : A) - 1 ∈ I) (hv : (v : A) - 1 ∈ I)
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
-    s (ofGL (g * ⟨diagGL ![u, v],
-      (diagGL_mem_ker_map_quotientMk_iff ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩)) =
-      s (ofGL g) := by
-  rw [← inv_inv (s (ofGL (g * _))), ← map_ofGL_transposeKer hs, transposeKer_mul]
-  have htr : transposeKer ⟨diagGL ![u, v],
-      (diagGL_mem_ker_map_quotientMk_iff ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ =
-      ⟨diagGL ![u, v],
-        (diagGL_mem_ker_map_quotientMk_iff ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ := by
-    ext i j
-    change ((transposeGL (diagGL ![u, v]) : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) i j = _
-    rw [coe_transposeGL, Matrix.transpose_apply]
-    fin_cases i <;> fin_cases j <;> simp
-  rw [htr, map_ofGL_diagGL_mul hs u v hu hv (transposeKer g), map_ofGL_transposeKer hs, inv_inv]
 
 private theorem map_ofGL_conj_transvectionUnit (hs : IsMennickeSymbol s) {i j : Fin 2}
     (hij : i ≠ j) (r : A)
@@ -302,42 +143,27 @@ private theorem map_ofGL_conj_transvectionUnit (hs : IsMennickeSymbol s) {i j : 
     (hgh : (h : GL (Fin 2) A) = transvectionUnit hij r * (g : GL (Fin 2) A) *
       (transvectionUnit hij r)⁻¹) :
     s (ofGL h) = s (ofGL g) := by
+  have hlower : ∀ (r' : A)
+      {g' h' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker},
+      (h' : GL (Fin 2) A) = transvectionUnit one_ne_zero r' * (g' : GL (Fin 2) A) *
+        (transvectionUnit one_ne_zero r')⁻¹ → s (ofGL h') = s (ofGL g') := by
+    intro r' g' h' hgh'
+    have heq : ofGL h' = (ofGL g').shiftFst (-r') := by
+      ext <;> simp [hgh', coe_transvectionUnit]
+    rw [heq, hs.map_shiftFst]
   fin_cases i <;> fin_cases j
   · exact (hij rfl).elim
-  · let p : MennickePair I := ⟨(g : GL (Fin 2) A) 1 1, (g : GL (Fin 2) A) 1 0,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 1,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 0,
-      (GeneralLinearGroup.isCoprime_row (g : GL (Fin 2) A) 1).symm⟩
-    have h₁ : (h : GL (Fin 2) A) 1 1 = p.fst + (-r) * p.snd := by
-      rw [hgh]
-      simp only [Units.val_mul, transvectionUnit_inv, coe_transvectionUnit_zero_one,
-        Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Matrix.of_apply, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, p]
-      ring
-    have h₀ : (h : GL (Fin 2) A) 1 0 = p.snd := by
-      rw [hgh]
-      simp only [Units.val_mul, transvectionUnit_inv, coe_transvectionUnit_zero_one,
-        Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Matrix.of_apply, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, p]
-      ring
-    rw [hs.map_ofGL_eq_of_row_one h (p := p.shiftFst (-r)) (by simp [h₁]) (by simp [h₀]),
-      hs.map_shiftFst, ← hs.map_ofGL_eq_of_row_one g rfl rfl]
-  · have h₀ : (ofGL h).fst = (ofGL g).fst + (-r) * (ofGL g).snd := by
-      simp only [ofGL_fst, hgh, Units.val_mul, transvectionUnit_inv,
-        coe_transvectionUnit_one_zero, Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-        ofGL_snd]
-      ring
-    have h₁ : (ofGL h).snd = (ofGL g).snd := by
-      simp only [ofGL_snd, hgh, Units.val_mul, transvectionUnit_inv,
-        coe_transvectionUnit_one_zero, Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      ring
-    have heq : ofGL h = (ofGL g).shiftFst (-r) := by
-      ext
-      · simp only [shiftFst_fst, h₀]
-      · simp only [shiftFst_snd, h₁]
-    rw [heq, hs.map_shiftFst]
+  · have htr : (GeneralLinearGroup.transposeKer h : GL (Fin 2) A) =
+        transvectionUnit one_ne_zero (-r) * (GeneralLinearGroup.transposeKer g : GL (Fin 2) A) *
+          (transvectionUnit one_ne_zero (-r))⁻¹ := by
+      have h' := congrArg
+        (fun x : GL (Fin 2) A ↦ (GeneralLinearGroup.transposeMulEquiv (Fin 2) x).unop) hgh
+      simpa [map_mul, MulOpposite.unop_mul, transvectionUnit_inv,
+        transposeMulEquiv_transvectionUnit, mul_assoc] using h'
+    have heq := hlower (-r) htr
+    rw [hs.map_ofGL_transposeKer_eq_inv, hs.map_ofGL_transposeKer_eq_inv, inv_inj] at heq
+    exact heq
+  · exact hlower r hgh
   · exact (hij rfl).elim
 
 private theorem map_ofGL_conj_elementarySubgroup (hs : IsMennickeSymbol s) {e : GL (Fin 2) A}
@@ -372,11 +198,11 @@ private theorem map_ofGL_conj_elementarySubgroup (hs : IsMennickeSymbol s) {e : 
       group
     exact (ih h g hinv).symm
 
-private theorem map_ofGL_of_mem_relativeElementaryGroup_mul (hs : IsMennickeSymbol s)
-    {e : GL (Fin 2) A} (he : e ∈ relativeElementaryGroup (Fin 2) A I) :
+private theorem map_ofGL_of_mem_relativeElementarySubgroup_mul (hs : IsMennickeSymbol s)
+    {e : GL (Fin 2) A} (he : e ∈ relativeElementarySubgroup (Fin 2) A I) :
     ∀ g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
       (h : GL (Fin 2) A) = e * (g : GL (Fin 2) A) → s (ofGL h) = s (ofGL g) := by
-  rw [relativeElementaryGroup_def] at he
+  rw [relativeElementarySubgroup_def] at he
   induction he using Subgroup.closure_induction with
   | mem _ hmem =>
     rcases hmem with ⟨u, hu, i, j, hij, a, ha, rfl⟩
@@ -386,9 +212,8 @@ private theorem map_ofGL_of_mem_relativeElementaryGroup_mul (hs : IsMennickeSymb
       rw [MonoidHom.mem_ker, map_mul, map_mul, map_inv, MonoidHom.mem_ker.1 g.property]
       simp
     let g₁ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker := ⟨_, hconj⟩
-    let t := (⟨transvectionUnit hij a,
-      (transvectionUnit_mem_ker_map_quotientMk hij a).2 ha⟩ :
-        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    let t : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
+      ⟨transvectionUnit hij a, (transvectionUnit_mem_ker_map_quotientMk_iff I hij a).2 ha⟩
     have hStep : (h : GL (Fin 2) A) = u * ((t * g₁ : _) : GL (Fin 2) A) * u⁻¹ := by
       rw [hgh]
       simp only [t, g₁, Subgroup.coe_mul]
@@ -404,11 +229,11 @@ private theorem map_ofGL_of_mem_relativeElementaryGroup_mul (hs : IsMennickeSymb
     rw [this]
   | mul _ e₂ _ he₂ ih₁ ih₂ =>
     intro g h hgh
-    have he₂' : e₂ ∈ relativeElementaryGroup (Fin 2) A I := by
-      rwa [relativeElementaryGroup_def]
+    have he₂' : e₂ ∈ relativeElementarySubgroup (Fin 2) A I := by
+      rwa [relativeElementarySubgroup_def]
     let g₁ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
       ⟨e₂ * (g : GL (Fin 2) A),
-        mul_mem (relativeElementaryGroup_le_ker_map_quotientMk he₂') g.property⟩
+        mul_mem (relativeElementarySubgroup_le_ker_map_quotientMk he₂') g.property⟩
     exact (ih₁ g₁ h (by simpa [g₁, mul_assoc] using hgh)).trans (ih₂ g g₁ rfl)
   | inv e _ ih =>
     intro g h hgh
@@ -417,18 +242,20 @@ private theorem map_ofGL_of_mem_relativeElementaryGroup_mul (hs : IsMennickeSymb
       group
     exact (ih h g hg).symm
 
-private theorem map_ofGL_mul_of_mem_relativeElementaryGroup (hs : IsMennickeSymbol s)
-    {e : GL (Fin 2) A} (he : e ∈ relativeElementaryGroup (Fin 2) A I)
+private theorem map_ofGL_mul_of_mem_relativeElementarySubgroup (hs : IsMennickeSymbol s)
+    {e : GL (Fin 2) A} (he : e ∈ relativeElementarySubgroup (Fin 2) A I)
     {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
     (hgh : (h : GL (Fin 2) A) = (g : GL (Fin 2) A) * e) :
     s (ofGL h) = s (ofGL g) := by
-  have htr : (transposeKer h : GL (Fin 2) A) = transposeGL e * (transposeKer g : GL (Fin 2) A) := by
-    change transposeGL (h : GL (Fin 2) A) = transposeGL e * transposeGL (g : GL (Fin 2) A)
-    rw [hgh, transposeGL_mul]
-  rw [← inv_inv (s (ofGL h)), ← inv_inv (s (ofGL g)), ← map_ofGL_transposeKer hs h,
-    ← map_ofGL_transposeKer hs g,
-    map_ofGL_of_mem_relativeElementaryGroup_mul hs (transposeGL_mem_relativeElementaryGroup he)
-      (transposeKer g) (transposeKer h) htr]
+  have htr : (GeneralLinearGroup.transposeKer h : GL (Fin 2) A) =
+      (GeneralLinearGroup.transposeMulEquiv (Fin 2) e).unop *
+        (GeneralLinearGroup.transposeKer g : GL (Fin 2) A) := by
+    simp [hgh]
+  rw [← inv_inv (s (ofGL h)), ← inv_inv (s (ofGL g)), ← hs.map_ofGL_transposeKer_eq_inv h,
+    ← hs.map_ofGL_transposeKer_eq_inv g,
+    map_ofGL_of_mem_relativeElementarySubgroup_mul hs
+      (transposeMulEquiv_mem_relativeElementarySubgroup he)
+      (GeneralLinearGroup.transposeKer g) (GeneralLinearGroup.transposeKer h) htr]
 
 end Invariance
 
@@ -436,72 +263,50 @@ end Invariance
 
 section Multiplicativity
 
-/-- Lift of a matrix congruent to `1` modulo `(q)` to `GL₂(A, I)` when `q ∈ I`. -/
-private def ofKerSpan {q : A} (hq : q ∈ I)
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {q}))).ker) :
-    (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
-  ⟨g, GeneralLinearGroup.ker_map_quotientMk_mono ((span_singleton_le_iff_mem I).2 hq) g.property⟩
-
-@[simp]
-private theorem coe_ofKerSpan {q : A} (hq : q ∈ I)
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {q}))).ker) :
-    (ofKerSpan hq g : GL (Fin 2) A) = g :=
-  rfl
-
-/-- Shared reciprocity-preparation step: if `q ∣ p.fst - 1`, `p.fst = q₁.fst = r.fst`, and
-`r.snd = p.snd * q₁.snd * q + k * q * p.fst`, then `s p * s q₁ = s r`. -/
-private theorem map_mul_pair_of_snd_eq_mul_add (hs : IsMennickeSymbol s) {q k : A} (hq : q ∈ I)
-    {p q₁ r : MennickePair I} (hqa : q ∣ p.fst - 1) (hpq : p.fst = q₁.fst) (hr₁ : r.fst = p.fst)
-    (hr₂ : r.snd = p.snd * q₁.snd * q + k * q * p.fst) :
-    s p * s q₁ = s r := by
-  let pq := p.mulSnd q₁ hpq
-  have hpq₁ : pq.fst = p.fst := p.mulSnd_fst q₁ hpq
-  have hpq₂ : pq.snd = p.snd * q₁.snd := p.mulSnd_snd q₁ hpq
-  have hq_cop : IsCoprime p.fst q := let ⟨m, hm⟩ := hqa; ⟨1, -m, by linear_combination hm⟩
-  let rpq : MennickePair I := ⟨p.fst, p.snd * q₁.snd * q, p.fst_sub_one_mem, I.mul_mem_left _ hq,
-    (by simpa [pq, hpq₁, hpq₂] using pq.isCoprime : IsCoprime p.fst (p.snd * q₁.snd)).mul_right
-      hq_cop⟩
-  calc s p * s q₁
-    _ = s pq := (hs.map_mulSnd p q₁ hpq).symm
-    _ = s rpq := (hs.map_eq_of_snd_eq_mul_of_dvd (p := pq) (q := rpq) hq
-        (by simpa [hpq₁] using hqa) hpq₁.symm (by simp [rpq, hpq₂])).symm
-    _ = s r := hs.map_eq_of_snd_eq hr₁.symm (I.mul_mem_left (-k) hq)
-        (by simp only [rpq]; rw [hr₁]; linear_combination -hr₂)
-
-/-- Conditional multiplicativity on `SL₂(A, qA)` when `(N 1 0)` and `(M 0 0)` are coprime:
+/-- Conditional multiplicativity step on `SL₂(A, qA)` when `(N 1 0)` and `(M 0 0)` are coprime:
 the reciprocity step relating `[B₀ / A₀] [c / A₀]` to `[b' / a'] [c / a']`. -/
 private theorem map_ofGL_mul_coprime_step (hs : IsMennickeSymbol s) {q : A} (hq : q ∈ I)
     (M N : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {q}))).ker)
     (hdetN : GeneralLinearGroup.det (N : GL (Fin 2) A) = 1)
     (hcop : IsCoprime ((N : GL (Fin 2) A) 1 0) ((M : GL (Fin 2) A) 0 0))
     (pc : MennickePair I)
-    (hpc₁ : pc.fst = ((ofKerSpan hq M * ofKerSpan hq N : _) : GL (Fin 2) A) 0 0)
+    (hpc₁ : pc.fst = (Subgroup.inclusion
+      (GeneralLinearGroup.ker_map_quotientMk_mono (n := Fin 2) ((span_singleton_le_iff_mem I).2 hq))
+      (M * N) : GL (Fin 2) A) 0 0)
     (hpc₂ : pc.snd = (N : GL (Fin 2) A) 1 0)
     (q₁ : MennickePair I) (hq₁₁ : q₁.fst = (M : GL (Fin 2) A) 0 0)
     (hq₁₂ : q₁.snd = (N : GL (Fin 2) A) 1 0) :
-    s (ofGL (ofKerSpan hq M * ofKerSpan hq N)) * s pc = s (ofGL (ofKerSpan hq M)) * s q₁ := by
-  set p := ofGL (ofKerSpan hq M * ofKerSpan hq N)
-  set p' := ofGL (ofKerSpan hq M)
+    let ιq := Subgroup.inclusion
+      (GeneralLinearGroup.ker_map_quotientMk_mono (n := Fin 2) ((span_singleton_le_iff_mem I).2 hq))
+    s (ofGL (ιq M * ιq N)) * s pc = s (ofGL (ιq M)) * s q₁ := by
+  let ιq := Subgroup.inclusion
+    (GeneralLinearGroup.ker_map_quotientMk_mono (n := Fin 2) ((span_singleton_le_iff_mem I).2 hq))
+  set p := ofGL (ιq M * ιq N)
+  set p' := ofGL (ιq M)
   set a' := (M : GL (Fin 2) A) 0 0
-  set A₀ := ((ofKerSpan hq M * ofKerSpan hq N : _) : GL (Fin 2) A) 0 0
+  set A₀ := ((ιq M * ιq N : _) : GL (Fin 2) A) 0 0
   have hp₁ : p.fst = A₀ := by simp [p, A₀]
-  have hp'₁ : p'.fst = a' := by simp [p', a']
+  have hp'₁ : p'.fst = a' := by simp [p', a', ιq]
   have hqa' : q ∣ a' - 1 := mem_span_singleton.1 <| by
     simpa [a'] using (GeneralLinearGroup.mem_ker_map_quotientMk_iff (span {q})).1 M.property 0 0
   have hqA₀ : q ∣ A₀ - 1 := mem_span_singleton.1 <| by
-    simpa [A₀] using
-      (GeneralLinearGroup.mem_ker_map_quotientMk_iff (span {q})).1 (M * N).property 0 0
+    have hMN : A₀ = ((M * N : _) : GL (Fin 2) A) 0 0 := by simp [A₀, ιq]
+    simpa [hMN] using (GeneralLinearGroup.mem_ker_map_quotientMk_iff (span {q})).1
+      (M * N).property 0 0
   have hA₀def : A₀ = a' * (N : GL (Fin 2) A) 0 0 + p'.snd * (N : GL (Fin 2) A) 1 0 := by
-    simp [A₀, a', p', Matrix.mul_apply, Fin.sum_univ_two]
+    simp [A₀, a', p', ιq, Matrix.mul_apply, Fin.sum_univ_two]
   have hdetN' : (N : GL (Fin 2) A) 0 0 * (N : GL (Fin 2) A) 1 1 -
       (N : GL (Fin 2) A) 0 1 * (N : GL (Fin 2) A) 1 0 = 1 := by
     simpa [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two] using congrArg Units.val hdetN
   have hAB : p.snd * (N : GL (Fin 2) A) 1 0 = A₀ * (N : GL (Fin 2) A) 1 1 - a' := by
     have hp2 : p.snd = a' * (N : GL (Fin 2) A) 0 1 + p'.snd * (N : GL (Fin 2) A) 1 1 := by
-      simp [p, a', p', Matrix.mul_apply, Fin.sum_univ_two]
-    rw [hp2, hA₀def]; linear_combination -a' * hdetN'
-  have hcop_A₀q : IsCoprime A₀ q := let ⟨k, hk⟩ := hqA₀; ⟨1, -k, by linear_combination hk⟩
-  have hcop_a'q : IsCoprime a' q := let ⟨k, hk⟩ := hqa'; ⟨1, -k, by linear_combination hk⟩
+      simp [p, a', p', ιq, Matrix.mul_apply, Fin.sum_univ_two]
+    rw [hp2]
+    linear_combination -a' * hdetN' - (N : GL (Fin 2) A) 1 1 * hA₀def
+  have hcop_A₀q : IsCoprime A₀ q := by
+    simpa only [sub_add_cancel] using IsCoprime.add_one_left_of_dvd hqA₀
+  have hcop_a'q : IsCoprime a' q := by
+    simpa only [sub_add_cancel] using IsCoprime.add_one_left_of_dvd hqa'
   have ha'b' : IsCoprime a' p'.snd := by simpa [hp'₁] using p'.isCoprime
   have hcop_A₀a' : IsCoprime A₀ a' := by
     rw [hA₀def, add_comm]; exact (ha'b'.symm.mul_left hcop).add_mul_left_left _
@@ -511,183 +316,168 @@ private theorem map_ofGL_mul_coprime_step (hs : IsMennickeSymbol s) {q : A} (hq 
     I.neg_mem (I.mul_mem_left _ hq), rAq.isCoprime.neg_right⟩
   let ra'q : MennickePair I := ⟨a', A₀ * q, hp'₁ ▸ p'.fst_sub_one_mem, I.mul_mem_left _ hq,
     hcop_A₀a'.symm.mul_right hcop_a'q⟩
-  have hL := map_mul_pair_of_snd_eq_mul_add hs hq (p := p) (q₁ := pc) (r := rnegAq)
-    (k := -(N : GL (Fin 2) A) 1 1) (by simpa [hp₁] using hqA₀) (hp₁.trans hpc₁.symm) hp₁.symm
-    (by simp only [rnegAq, hpc₂, hp₁]; linear_combination -q * hAB)
-  have hR := map_mul_pair_of_snd_eq_mul_add hs hq (p := p') (q₁ := q₁) (r := ra'q)
+  have hpc₁' : pc.fst = A₀ := by
+    simpa only [A₀, ιq, _root_.map_mul] using hpc₁
+  have hL := hs.map_mul_pair_of_snd_eq_mul_add hq (p := p) (q₁ := pc) (r := rnegAq)
+    (k := -(N : GL (Fin 2) A) 1 1) (by simpa [hp₁] using hqA₀) (hp₁.trans hpc₁'.symm) hp₁.symm
+    (by simp only [rnegAq, hpc₂, hp₁]; rw [hAB]; ring)
+  have hR := hs.map_mul_pair_of_snd_eq_mul_add hq (p := p') (q₁ := q₁) (r := ra'q)
     (k := (N : GL (Fin 2) A) 0 0) (by simpa [hp'₁] using hqa') (hp'₁.trans hq₁₁.symm) hp'₁.symm
     (by simp only [ra'q, hq₁₂, hA₀def, hp'₁]; ring)
-  calc s p * s pc
-    _ = s rnegAq := hL
-    _ = s rAq := hs.map_eq_of_snd_eq_neg (p := rAq) (q := rnegAq) rfl rfl
-    _ = s ra'q := hs.reciprocity (p := rAq) (p' := ra'q) hqA₀ hqa' rfl rfl
-    _ = s p' * s q₁ := hR.symm
-
-variable [IsDedekindDomain A]
+  exact hL.trans ((hs.map_eq_of_snd_eq_neg (p := rAq) (q := rnegAq) rfl rfl).trans
+    ((hs.reciprocity (p := rAq) (p' := ra'q) hqA₀ hqa' rfl rfl).trans hR.symm))
 
 /-- Conditional multiplicativity on `SL₂(A, qA)` when `(N 1 0)` and `(M 0 0)` are coprime. -/
 private theorem map_ofGL_mul_of_sl_mod (hs : IsMennickeSymbol s) {q : A} (hq : q ∈ I)
     (M N : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {q}))).ker)
     (hdetN : GeneralLinearGroup.det (N : GL (Fin 2) A) = 1)
     (hcop : IsCoprime ((N : GL (Fin 2) A) 1 0) ((M : GL (Fin 2) A) 0 0)) :
-    s (ofGL (ofKerSpan hq M * ofKerSpan hq N)) =
-      s (ofGL (ofKerSpan hq M)) * s (ofGL (ofKerSpan hq N)) := by
+    let ιq := Subgroup.inclusion
+      (GeneralLinearGroup.ker_map_quotientMk_mono (n := Fin 2) ((span_singleton_le_iff_mem I).2 hq))
+    s (ofGL (ιq M * ιq N)) = s (ofGL (ιq M)) * s (ofGL (ιq N)) := by
+  let ιq := Subgroup.inclusion
+    (GeneralLinearGroup.ker_map_quotientMk_mono (n := Fin 2) ((span_singleton_le_iff_mem I).2 hq))
   set a' := (M : GL (Fin 2) A) 0 0
   set b' := (M : GL (Fin 2) A) 0 1
   set a := (N : GL (Fin 2) A) 0 0
   set c := (N : GL (Fin 2) A) 1 0
-  set A₀ := ((ofKerSpan hq M * ofKerSpan hq N : _) : GL (Fin 2) A) 0 0
+  set A₀ := ((ιq M * ιq N : _) : GL (Fin 2) A) 0 0
   have hqa' : q ∣ a' - 1 := mem_span_singleton.1 <| by
     simpa [a'] using (GeneralLinearGroup.mem_ker_map_quotientMk_iff (span {q})).1 M.property 0 0
   have hqa : q ∣ a - 1 := mem_span_singleton.1 <| by
     simpa [a] using (GeneralLinearGroup.mem_ker_map_quotientMk_iff (span {q})).1 N.property 0 0
   have hA₀def : A₀ = a' * a + b' * c := by
-    simp [A₀, a', a, b', c, Matrix.mul_apply, Fin.sum_univ_two]
-  have hdetN' : a * (N : GL (Fin 2) A) 1 1 - (N : GL (Fin 2) A) 0 1 * c = 1 := by
-    simpa [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two, a, c] using
-      congrArg Units.val hdetN
-  have hcop_ac : IsCoprime a c := ⟨(N : GL (Fin 2) A) 1 1, -(N : GL (Fin 2) A) 0 1, by
-    linear_combination hdetN'⟩
+    simp [A₀, ιq, a', a, b', c, Matrix.mul_apply, Fin.sum_univ_two]
+  have hcop_ac : IsCoprime a c := GeneralLinearGroup.isCoprime_col (N : GL (Fin 2) A) 0
   have hcop_A₀c : IsCoprime A₀ c := by
     rw [hA₀def]; exact (hcop.symm.mul_left hcop_ac).add_mul_right_left b'
   have hcI : c ∈ I := (span_singleton_le_iff_mem I).2 hq <| by
     simpa [c] using (GeneralLinearGroup.mem_ker_map_quotientMk_iff (span {q})).1 N.property 1 0
-  let p := ofGL (ofKerSpan hq M * ofKerSpan hq N)
-  let p' := ofGL (ofKerSpan hq M)
+  let p := ofGL (ιq M * ιq N)
+  let p' := ofGL (ιq M)
   have hp₁ : p.fst = A₀ := by simp [p, A₀]
-  have hp'₁ : p'.fst = a' := by simp [p', a']
-  have hN₁ : (ofGL (ofKerSpan hq N)).fst = a := by simp [a]
+  have hp'₁ : p'.fst = a' := by simp [p', a', ιq]
+  have hN₁ : (ofGL (ιq N)).fst = a := by simp [a, ιq]
   let pc : MennickePair I := ⟨A₀, c, hp₁ ▸ p.fst_sub_one_mem, hcI, hcop_A₀c⟩
   let q₁ : MennickePair I := ⟨a', c, hp'₁ ▸ p'.fst_sub_one_mem, hcI, hcop.symm⟩
-  let q₂ := ofGL (transposeKer (ofKerSpan hq N))
+  let q₂ := ofGL (GeneralLinearGroup.transposeKer (ιq N))
   let ra'ac : MennickePair I := ⟨a' * a, c, by
-    rw [show a' * a - 1 = (a' - 1) * a + (a - 1) by ring]
-    exact I.add_mem (I.mul_mem_right _ (hp'₁ ▸ p'.fst_sub_one_mem))
-      (hN₁ ▸ (ofGL (ofKerSpan hq N)).fst_sub_one_mem),
+    rw [← mul_one (1 : A)]
+    exact I.mul_sub_mul_mem (hp'₁ ▸ p'.fst_sub_one_mem) (hN₁ ▸ (ofGL (ιq N)).fst_sub_one_mem),
     hcI, hcop.symm.mul_left hcop_ac⟩
-  have hstep := map_ofGL_mul_coprime_step hs hq M N hdetN hcop pc rfl rfl q₁ rfl rfl
-  have hpc : s pc = s q₁ * s q₂ := by
+  have hstep := map_ofGL_mul_coprime_step hs hq M N hdetN hcop pc
+    (by simp [pc, A₀, ιq, _root_.map_mul]) rfl q₁ rfl rfl
+  dsimp only at hstep
+  have hpc : s pc = s q₂ * s q₁ := by
     rw [← hs.map_eq_of_fst_eq (p := pc) (q := ra'ac) (-b') (by simp [ra'ac, pc, hA₀def]) rfl]
-    exact hs.map_eq_mul_of_fst_eq_mul_of_dvd hq hqa'
-      (by simpa [q₂, transposeKer, coe_transposeGL] using hqa) rfl
-      (by simp [q₂, transposeKer, coe_transposeGL, ra'ac, c])
-      (by simp [ra'ac, q₁, q₂, transposeKer, coe_transposeGL, a])
-  have hq₂ : s q₂ = (s (ofGL (ofKerSpan hq N)))⁻¹ := map_ofGL_transposeKer hs _
-  rw [hpc, (hs.commute q₁ q₂).eq, ← mul_assoc] at hstep
+    exact hs.map_eq_mul_of_fst_eq_mul_of_dvd hq
+      (by simpa [q₂, ιq] using hqa) hqa' (by simp [q₂, ιq, ra'ac, c]) rfl
+      (by dsimp [ra'ac, q₁, q₂, ιq, a]; simp; ring)
+  have hq₂ : s q₂ = (s (ofGL (ιq N)))⁻¹ := hs.map_ofGL_transposeKer_eq_inv _
+  rw [hpc, ← mul_assoc] at hstep
+  dsimp only at hq₂ ⊢
   rw [eq_mul_inv_of_mul_eq (mul_right_cancel hstep), hq₂, inv_inv]
 
-/-- Modifying a level-`I` special linear matrix by `E₂(A, I)` reduces it to `1` modulo `(q)`. -/
-private theorem exists_mem_relativeElementaryGroup_map_quotientMk_span_eq {q : A} (hq0 : q ≠ 0)
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
-    (hdet : GeneralLinearGroup.det (g : GL (Fin 2) A) = 1) :
-    ∃ e ∈ relativeElementaryGroup (Fin 2) A I,
-      GeneralLinearGroup.map (Ideal.Quotient.mk (span {q})) e =
-        GeneralLinearGroup.map (Ideal.Quotient.mk (span {q})) (g : GL (Fin 2) A) := by
-  let π := Ideal.Quotient.mk (span {q})
-  have hg_bar :
-      GeneralLinearGroup.map π (g : GL (Fin 2) A) ∈
-        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (I.map π))).ker := by
-    rw [GeneralLinearGroup.mem_ker_map_quotientMk_iff]
-    intro i j
-    have hmem := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property i j
-    have heq :
-        (GeneralLinearGroup.map π (g : GL (Fin 2) A) :
-            Matrix (Fin 2) (Fin 2) (A ⧸ span {q})) i j -
-          (1 : Matrix (Fin 2) (Fin 2) (A ⧸ span {q})) i j =
-          π ((g : GL (Fin 2) A) i j - (1 : Matrix (Fin 2) (Fin 2) A) i j) := by
-      simp [GeneralLinearGroup.map_apply, Matrix.one_apply, apply_ite π]
-    rw [heq]
-    exact mem_map_of_mem π hmem
-  have : IsArtinianRing (A ⧸ span {q}) := isArtinianRing_quotient_span_singleton A hq0
-  have hSR : HasStableRangeLE (A ⧸ span {q}) 1 :=
-    hasStableRangeLE_one_of_finite_maximalSpectrum _
-  obtain ⟨e_bar, he_bar, hfac⟩ :=
-    exists_mem_relativeElementaryGroup_mul_diagGL hSR (I.map π) ⟨_, hg_bar⟩
-  have hdiag :
-      diagGL ![1, GeneralLinearGroup.det (GeneralLinearGroup.map π (g : GL (Fin 2) A))] = 1 := by
-    rw [GeneralLinearGroup.map_det, hdet, _root_.map_one]
+variable [IsDedekindDomain A]
+
+private theorem map_ofGL_diagGL_mul (hs : IsMennickeSymbol s) (u v : Aˣ)
+    (hu : (u : A) - 1 ∈ I) (hv : (v : A) - 1 ∈ I)
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    s (ofGL (⟨diagGL ![u, v],
+      (diagGL_mem_ker_map_quotientMk_iff I ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ * g)) =
+      s (ofGL g) := by
+  let d₁ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
+    ⟨diagGL ![u, 1],
+      (diagGL_mem_ker_map_quotientMk_iff I ![u, 1]).2 (Fin.forall_fin_two.2 ⟨hu, by simp⟩)⟩
+  let d₂ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
+    ⟨diagGL ![1, v],
+      (diagGL_mem_ker_map_quotientMk_iff I ![1, v]).2 (Fin.forall_fin_two.2 ⟨by simp, hv⟩)⟩
+  have hsplit : (⟨diagGL ![u, v],
+      (diagGL_mem_ker_map_quotientMk_iff I ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ :
+      (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) = d₂ * d₁ := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  rw [hdiag, mul_one] at hfac
-  obtain ⟨e, he, he_map⟩ := RingHom.exists_mem_relativeElementaryGroup_unitsMap_mapMatrix_eq π
-    Ideal.Quotient.mk_surjective he_bar
-  exact ⟨e, he, he_map.trans hfac.symm⟩
+    fin_cases i <;> fin_cases j <;> simp [d₁, d₂, Matrix.mul_apply, Fin.sum_univ_two]
+  have hd₁ : s (ofGL (d₁ * g)) = s (ofGL g) := by
+    have hrow : ofGLRowOne (d₁ * g) = ofGLRowOne g := by
+      ext <;> simp [d₁, Matrix.mul_apply, Fin.sum_univ_two]
+    rw [hs.map_ofGL_eq_ofGLRowOne (d₁ * g), hs.map_ofGL_eq_ofGLRowOne g, hrow]
+  have hd₂ : ofGL (d₂ * (d₁ * g)) = ofGL (d₁ * g) := by
+    ext <;> simp [d₂, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [hsplit, mul_assoc, hd₂, hd₁]
 
-/-- Over a Dedekind domain, if `a' ≠ 0`, `IsCoprime c d`, and `q ∣ a' - 1`, then some
-`c + x * (q * d)` is coprime to `a'`. -/
-private theorem exists_isCoprime_add_mul_of_ne_zero {a' c q d : A} (ha'0 : a' ≠ 0)
-    (hcd : IsCoprime c d) (hqa' : q ∣ a' - 1) :
-    ∃ x : A, IsCoprime (c + x * (q * d)) a' := by
-  let π := Ideal.Quotient.mk (span {a'})
-  have : IsArtinianRing (A ⧸ span {a'}) := isArtinianRing_quotient_span_singleton A ha'0
-  obtain ⟨k, hk⟩ := hqa'
-  have hq : IsUnit (π q) := .of_mul_eq_one (-π k) (by
-    have h1 : π a' = 0 := Quotient.mk_singleton_self a'
-    simpa [π, h1] using congrArg π (show q * (-k) = 1 - a' by linear_combination hk))
-  have hcq : IsCoprime (π c) (π q) := ⟨0, ↑hq.unit⁻¹, by simp⟩
-  have hcop : IsCoprime (π c) (π (q * d)) := by
-    rw [map_mul]
-    exact hcq.mul_right (hcd.map π)
-  obtain ⟨x_bar, hx_bar⟩ := hcop.exists_isUnit_add_mul
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective x_bar
-  have hunit : IsUnit (π (c + x * (q * d))) := by
-    simpa [π, mul_comm x] using hx_bar
-  obtain ⟨u, hu⟩ := hunit
-  obtain ⟨u₀, hu₀⟩ := Quotient.mk_surjective ((u⁻¹ : (A ⧸ span {a'})ˣ) : A ⧸ span {a'})
-  have hmem : u₀ * (c + x * (q * d)) - 1 ∈ span {a'} := by
-    rw [← Quotient.eq_zero_iff_mem, _root_.map_sub, _root_.map_mul, _root_.map_one, hu₀, ← hu,
-      Units.inv_mul, sub_self]
-  obtain ⟨m, hm⟩ := mem_span_singleton'.mp hmem
-  exact ⟨x, u₀, -m, by linear_combination -hm⟩
+private theorem map_ofGL_mul_diagGL (hs : IsMennickeSymbol s) (u v : Aˣ)
+    (hu : (u : A) - 1 ∈ I) (hv : (v : A) - 1 ∈ I)
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    s (ofGL (g * ⟨diagGL ![u, v],
+      (diagGL_mem_ker_map_quotientMk_iff I ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩)) =
+      s (ofGL g) := by
+  rw [← inv_inv (s (ofGL (g * _))), ← hs.map_ofGL_transposeKer_eq_inv,
+    GeneralLinearGroup.transposeKer_mul]
+  have htr : GeneralLinearGroup.transposeKer ⟨diagGL ![u, v],
+      (diagGL_mem_ker_map_quotientMk_iff I ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ =
+      ⟨diagGL ![u, v],
+        (diagGL_mem_ker_map_quotientMk_iff I ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ := by
+    apply Subtype.ext
+    apply Units.ext
+    simp [GeneralLinearGroup.coe_transposeKer, diagGL_coe, Matrix.diagonal_transpose]
+  rw [htr, map_ofGL_diagGL_mul hs u v hu hv (GeneralLinearGroup.transposeKer g),
+    hs.map_ofGL_transposeKer_eq_inv, inv_inv]
 
-/-- Multiplicativity on `SL₂(A, I)` in the presence of a nonzero nonunit `q ∈ I`. -/
+/-- Multiplicativity on `SL₂(A, I)` in the presence of a nonzero nonunit `q ∈ I`, using Bass
+Corollary 5.2 (`exists_mem_relativeElementarySubgroup_map_quotientMk_eq`) to lift reductions
+modulo `qA`. -/
 private theorem map_ofGL_mul_of_sl (hs : IsMennickeSymbol s) {q : A} (hq : q ∈ I) (hq0 : q ≠ 0)
     (hqu : ¬ IsUnit q) (M N : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
     (hdetM : GeneralLinearGroup.det (M : GL (Fin 2) A) = 1)
     (hdetN : GeneralLinearGroup.det (N : GL (Fin 2) A) = 1) :
     s (ofGL (M * N)) = s (ofGL M) * s (ofGL N) := by
-  obtain ⟨e₁, he₁, he₁map⟩ := exists_mem_relativeElementaryGroup_map_quotientMk_span_eq hq0 M hdetM
-  obtain ⟨e₂, he₂, he₂map⟩ := exists_mem_relativeElementaryGroup_map_quotientMk_span_eq hq0 N hdetN
+  let ιq := Subgroup.inclusion
+    (GeneralLinearGroup.ker_map_quotientMk_mono (n := Fin 2) ((span_singleton_le_iff_mem I).2 hq))
+  have : IsArtinianRing (A ⧸ span {q}) := isArtinianRing_quotient_span_singleton A hq0
+  have hSR : HasStableRangeLE (A ⧸ span {q}) 1 :=
+    hasStableRangeLE_one_of_finite_maximalSpectrum _
+  obtain ⟨e₁, he₁, he₁map⟩ :=
+    exists_mem_relativeElementarySubgroup_map_quotientMk_eq I (span {q}) hSR M hdetM
+  obtain ⟨e₂, he₂, he₂map⟩ :=
+    exists_mem_relativeElementarySubgroup_map_quotientMk_eq I (span {q}) hSR N hdetN
   let M' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {q}))).ker :=
     ⟨e₁⁻¹ * (M : GL (Fin 2) A), by rw [MonoidHom.mem_ker, map_mul, map_inv, he₁map, inv_mul_cancel]⟩
   let N' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {q}))).ker :=
     ⟨(N : GL (Fin 2) A) * e₂⁻¹, by rw [MonoidHom.mem_ker, map_mul, map_inv, he₂map, mul_inv_cancel]⟩
   let MN₁ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
     ⟨e₁⁻¹ * ((M * N : _) : GL (Fin 2) A),
-      mul_mem (relativeElementaryGroup_le_ker_map_quotientMk (inv_mem he₁)) (M * N).property⟩
-  have hMN : s (ofGL (ofKerSpan hq M' * ofKerSpan hq N')) = s (ofGL (M * N)) :=
-    (map_ofGL_mul_of_mem_relativeElementaryGroup hs (inv_mem he₂)
-      (by simp [M', N', MN₁, mul_assoc])).trans
-      (map_ofGL_of_mem_relativeElementaryGroup_mul hs (inv_mem he₁) (M * N) MN₁ rfl)
-  have hM' := map_ofGL_of_mem_relativeElementaryGroup_mul hs (inv_mem he₁) M (ofKerSpan hq M') rfl
-  have hN' : s (ofGL (ofKerSpan hq N')) = s (ofGL N) :=
-    map_ofGL_mul_of_mem_relativeElementaryGroup hs (inv_mem he₂) rfl
+      mul_mem (relativeElementarySubgroup_le_ker_map_quotientMk (inv_mem he₁)) (M * N).property⟩
+  have hMN : s (ofGL (ιq M' * ιq N')) = s (ofGL (M * N)) :=
+    (map_ofGL_mul_of_mem_relativeElementarySubgroup hs (inv_mem he₂)
+      (by simp [ιq, M', N', MN₁, mul_assoc])).trans
+      (map_ofGL_of_mem_relativeElementarySubgroup_mul hs (inv_mem he₁) (M * N) MN₁ rfl)
+  have hM' := map_ofGL_of_mem_relativeElementarySubgroup_mul hs (inv_mem he₁) M (ιq M') rfl
+  have hN' : s (ofGL (ιq N')) = s (ofGL N) :=
+    map_ofGL_mul_of_mem_relativeElementarySubgroup hs (inv_mem he₂) rfl
   have hqa' : q ∣ (M' : GL (Fin 2) A) 0 0 - 1 := mem_span_singleton.1 <| by
     simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff (span {q})).1 M'.property 0 0
   have ha'0 : (M' : GL (Fin 2) A) 0 0 ≠ 0 := fun h ↦
     hqu (isUnit_iff_dvd_one.2 <| dvd_neg.1 <| by simpa [h] using hqa')
-  obtain ⟨x, hx⟩ :=
-    exists_isCoprime_add_mul_of_ne_zero ha'0 (GeneralLinearGroup.isCoprime_row _ 1) hqa'
+  obtain ⟨x, hx⟩ := IsDedekindDomain.exists_isCoprime_add_mul_of_ne_zero ha'0
+    (GeneralLinearGroup.isCoprime_row (N' : GL (Fin 2) A) 1) hqa'
   let t : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {q}))).ker :=
-    ⟨transvectionUnit one_ne_zero (x * q), (transvectionUnit_mem_ker_map_quotientMk _ _).2
+    ⟨transvectionUnit one_ne_zero (x * q), (transvectionUnit_mem_ker_map_quotientMk_iff _ _ _).2
       (Ideal.mul_mem_left _ x (mem_span_singleton_self q))⟩
-  have htI : (t : GL (Fin 2) A) ∈ relativeElementaryGroup (Fin 2) A I :=
-    transvectionUnit_mem_relativeElementaryGroup _ (I.mul_mem_left x hq)
+  have htI : (t : GL (Fin 2) A) ∈ relativeElementarySubgroup (Fin 2) A I :=
+    transvectionUnit_mem_relativeElementarySubgroup _ (I.mul_mem_left x hq)
   have hdetN₁ : GeneralLinearGroup.det ((N' * t : _) : GL (Fin 2) A) = 1 := by
-    simp [N', hdetN, MonoidHom.mem_ker.1 (relativeElementaryGroup_le_ker_det he₂),
-      MonoidHom.mem_ker.1 (relativeElementaryGroup_le_ker_det htI)]
+    simp [N', hdetN, MonoidHom.mem_ker.1 (relativeElementarySubgroup_le_ker_det he₂),
+      MonoidHom.mem_ker.1 (relativeElementarySubgroup_le_ker_det htI)]
   have hcop : IsCoprime (((N' * t : _) : GL (Fin 2) A) 1 0) ((M' : GL (Fin 2) A) 0 0) := by
     convert hx using 1
-    simp only [Subgroup.coe_mul, Units.val_mul, t, coe_transvectionUnit_one_zero,
-      Matrix.mul_apply, Fin.sum_univ_two, Fin.isValue, Matrix.of_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    simp only [Subgroup.coe_mul, Units.val_mul, t, coe_transvectionUnit,
+      Matrix.mul_transvection_apply_same]
     ring
   have hstep := map_ofGL_mul_of_sl_mod hs hq M' (N' * t) hdetN₁ hcop
-  have hL : s (ofGL (ofKerSpan hq M' * ofKerSpan hq (N' * t))) =
-      s (ofGL (ofKerSpan hq M' * ofKerSpan hq N')) :=
-    map_ofGL_mul_of_mem_relativeElementaryGroup hs htI (by simp [mul_assoc])
-  have hR : s (ofGL (ofKerSpan hq (N' * t))) = s (ofGL (ofKerSpan hq N')) :=
-    map_ofGL_mul_of_mem_relativeElementaryGroup hs htI rfl
+  have hL : s (ofGL (ιq M' * ιq (N' * t))) = s (ofGL (ιq M' * ιq N')) :=
+    map_ofGL_mul_of_mem_relativeElementarySubgroup hs htI (by simp [ιq, mul_assoc])
+  have hR : s (ofGL (ιq (N' * t))) = s (ofGL (ιq N')) :=
+    map_ofGL_mul_of_mem_relativeElementarySubgroup hs htI (by simp [ιq])
   rw [← hMN, ← hM', ← hN', ← hL, ← hR, hstep]
 
 /-- Multiplicativity on `GL₂(A, I)` in the presence of a nonzero nonunit `q ∈ I`. -/
@@ -697,18 +487,21 @@ private theorem map_ofGL_mul_of_exists_nonunit (hs : IsMennickeSymbol s) {q : A}
     s (ofGL (g' * g)) = s (ofGL g') * s (ofGL g) := by
   have hdet_mem (k : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
       ((GeneralLinearGroup.det (k : GL (Fin 2) A) : Aˣ) : A) - 1 ∈ I := by
-    rw [← Quotient.eq_zero_iff_mem, _root_.map_sub, _root_.map_one, sub_eq_zero]
-    have h := congrArg (fun u : (A ⧸ I)ˣ ↦ (u : A ⧸ I))
-      (GeneralLinearGroup.map_det (Ideal.Quotient.mk I) (k : GL (Fin 2) A))
-    simpa [MonoidHom.mem_ker.1 k.property] using h.symm
+    have hk : GeneralLinearGroup.det (k : GL (Fin 2) A) ∈
+        (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker := by
+      rw [← GeneralLinearGroup.map_det_ker_map_quotientMk (n := Fin 2) I]
+      exact Subgroup.mem_map_of_mem _ k.property
+    rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, Units.val_one]
+      at hk
+    simpa [← Ideal.Quotient.eq_zero_iff_mem, sub_eq_zero] using hk
   let u' := GeneralLinearGroup.det (g' : GL (Fin 2) A)
   let u := GeneralLinearGroup.det (g : GL (Fin 2) A)
   let d' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
-    ⟨diagGL ![u', 1],
-      (diagGL_mem_ker_map_quotientMk_iff ![u', 1]).2 (Fin.forall_fin_two.2 ⟨hdet_mem g', by simp⟩)⟩
+    ⟨diagGL ![u', 1], (diagGL_mem_ker_map_quotientMk_iff I ![u', 1]).2
+      (Fin.forall_fin_two.2 ⟨hdet_mem g', by simp⟩)⟩
   let d : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
-    ⟨diagGL ![1, u],
-      (diagGL_mem_ker_map_quotientMk_iff ![1, u]).2 (Fin.forall_fin_two.2 ⟨by simp, hdet_mem g⟩)⟩
+    ⟨diagGL ![1, u], (diagGL_mem_ker_map_quotientMk_iff I ![1, u]).2
+      (Fin.forall_fin_two.2 ⟨by simp, hdet_mem g⟩)⟩
   let M := d'⁻¹ * g'
   let N := g * d⁻¹
   have hdetM : GeneralLinearGroup.det (M : GL (Fin 2) A) = 1 := by
@@ -770,6 +563,7 @@ def kubotaGL (hs : IsMennickeSymbol s) :
   map_one' := by simp [hs.map_one]
   map_mul' := map_ofGL_mul hs
 
+/-- Evaluating `kubotaGL` on `g ∈ GL₂(A, I)` applies `s` to the first-row pair `ofGL g`. -/
 @[simp]
 theorem kubotaGL_apply (hs : IsMennickeSymbol s)
     (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
@@ -782,12 +576,15 @@ def kubotaSL (hs : IsMennickeSymbol s) :
     (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker →* C :=
   hs.kubotaGL.comp (SpecialLinearGroup.kerMapToGL _)
 
+/-- Evaluating `kubotaSL` on `g ∈ SL₂(A, I)` applies `s` to the first-row pair `ofSL g`. -/
 @[simp]
 theorem kubotaSL_apply (hs : IsMennickeSymbol s)
     (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     hs.kubotaSL g = s (ofSL g) := by
   rw [kubotaSL, MonoidHom.comp_apply, kubotaGL_apply, ofGL_kerMapToGL]
 
+/-- Evaluating `kubotaGL` on a matrix of `SL₂(A, I)` included via `kerMapToGL` agrees with
+`kubotaSL`. -/
 theorem kubotaGL_kerMapToGL (hs : IsMennickeSymbol s)
     (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     hs.kubotaGL (SpecialLinearGroup.kerMapToGL _ g) = hs.kubotaSL g :=
@@ -798,85 +595,108 @@ theorem kubotaSL_toSL (hs : IsMennickeSymbol s) (p : MennickePair I) :
     hs.kubotaSL p.toSL = s p := by
   rw [kubotaSL_apply, ofSL_toSL]
 
-/-- Evaluation of `kubotaGL` from the second row of a matrix:
-`kubotaGL [[a, b], [c, d]] = [c/d]`. -/
+/-- Evaluation of `kubotaGL` from the reversed second row of a matrix:
+`kubotaGL [[a, b], [c, d]] = s (ofGLRowOne g) = [c/d]`. -/
 theorem kubotaGL_of_row_one (hs : IsMennickeSymbol s)
-    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) {p : MennickePair I}
-    (hfst : p.fst = (g : GL (Fin 2) A) 1 1) (hsnd : p.snd = (g : GL (Fin 2) A) 1 0) :
-    hs.kubotaGL g = s p :=
-  hs.map_ofGL_eq_of_row_one g hfst hsnd
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    hs.kubotaGL g = s (ofGLRowOne g) :=
+  hs.map_ofGL_eq_ofGLRowOne g
 
-/-- Evaluation of `kubotaSL` from the second row of a matrix:
-`kubotaSL [[a, b], [c, d]] = [c/d]`. -/
+/-- Evaluation of `kubotaSL` from the reversed second row of a matrix:
+`kubotaSL [[a, b], [c, d]] = s (ofSLRowOne g) = [c/d]`. -/
 theorem kubotaSL_of_row_one (hs : IsMennickeSymbol s)
-    (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) {p : MennickePair I}
-    (hfst : p.fst = (g : SpecialLinearGroup (Fin 2) A) 1 1)
-    (hsnd : p.snd = (g : SpecialLinearGroup (Fin 2) A) 1 0) :
-    hs.kubotaSL g = s p := by
-  rw [← kubotaGL_kerMapToGL]
-  exact hs.kubotaGL_of_row_one _ (by simpa using hfst) (by simpa using hsnd)
+    (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    hs.kubotaSL g = s (ofSLRowOne g) := by
+  rw [← kubotaGL_kerMapToGL, kubotaGL_of_row_one, ofGLRowOne_kerMapToGL]
 
-/-- Transposition inverts `kubotaGL`: `kubotaGL gᵀ = (kubotaGL g)⁻¹`. -/
-theorem kubotaGL_transpose (hs : IsMennickeSymbol s)
-    {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
-    (hgh : ((h : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) =
-      ((g : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A).transpose) :
-    hs.kubotaGL h = (hs.kubotaGL g)⁻¹ :=
-  hs.map_ofGL_eq_inv_of_transpose hgh
+/-- Transposition inside `GL₂(A, I)` inverts `kubotaGL`: `kubotaGL gᵀ = (kubotaGL g)⁻¹`. -/
+theorem kubotaGL_eq_inv_of_transpose (hs : IsMennickeSymbol s)
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    hs.kubotaGL (GeneralLinearGroup.transposeKer g) = (hs.kubotaGL g)⁻¹ :=
+  hs.map_ofGL_transposeKer_eq_inv g
 
-/-- Transposition inverts `kubotaSL`: `kubotaSL gᵀ = (kubotaSL g)⁻¹`. -/
-theorem kubotaSL_transpose (hs : IsMennickeSymbol s)
-    {g h : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
-    (hgh : ((h : SpecialLinearGroup (Fin 2) A) : Matrix (Fin 2) (Fin 2) A) =
-      ((g : SpecialLinearGroup (Fin 2) A) : Matrix (Fin 2) (Fin 2) A).transpose) :
-    hs.kubotaSL h = (hs.kubotaSL g)⁻¹ := by
-  rw [← kubotaGL_kerMapToGL, ← kubotaGL_kerMapToGL]
-  exact hs.kubotaGL_transpose (by simpa using hgh)
+/-- Transposition inside `SL₂(A, I)` inverts `kubotaSL`: `kubotaSL gᵀ = (kubotaSL g)⁻¹`. -/
+theorem kubotaSL_eq_inv_of_transpose (hs : IsMennickeSymbol s)
+    (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    hs.kubotaSL (SpecialLinearGroup.transposeKer g) = (hs.kubotaSL g)⁻¹ := by
+  rw [← kubotaGL_kerMapToGL, ← SpecialLinearGroup.kerMapToGL_transposeKer,
+    hs.kubotaGL_eq_inv_of_transpose, kubotaGL_kerMapToGL]
 
-/-- **The relative elementary subgroup lies in the kernel of `kubotaGL`**: every element of
-`E₂(A, I)` maps to `1`. -/
-theorem kubotaGL_eq_one_of_mem_relativeElementaryGroup (hs : IsMennickeSymbol s)
+/-- **The relative elementary subgroup lies in the kernel of `kubotaGL`**: every element of the
+relative elementary subgroup `E₂(A, I)` maps to `1`. -/
+theorem kubotaGL_eq_one_of_mem_relativeElementarySubgroup (hs : IsMennickeSymbol s)
     {e : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
-    (he : (e : GL (Fin 2) A) ∈ relativeElementaryGroup (Fin 2) A I) :
+    (he : (e : GL (Fin 2) A) ∈ relativeElementarySubgroup (Fin 2) A I) :
     hs.kubotaGL e = 1 := by
   have h1 : s (ofGL e) = s (ofGL 1) :=
-    map_ofGL_of_mem_relativeElementaryGroup_mul hs he 1 e (by simp)
+    map_ofGL_of_mem_relativeElementarySubgroup_mul hs he 1 e (by simp)
   simpa [kubotaGL_apply, ofGL_one, hs.map_one] using h1
 
 /-- Every level-`I` elementary matrix maps to `1` under `kubotaGL`. -/
 theorem kubotaGL_transvectionUnit_eq_one (hs : IsMennickeSymbol s) {i j : Fin 2} (hij : i ≠ j)
     {t : A} (ht : t ∈ I) :
-    hs.kubotaGL ⟨transvectionUnit hij t, (transvectionUnit_mem_ker_map_quotientMk hij t).2 ht⟩ =
-      1 :=
-  hs.kubotaGL_eq_one_of_mem_relativeElementaryGroup
-    (transvectionUnit_mem_relativeElementaryGroup hij ht)
+    hs.kubotaGL ⟨transvectionUnit hij t,
+      (transvectionUnit_mem_ker_map_quotientMk_iff I hij t).2 ht⟩ = 1 :=
+  hs.kubotaGL_eq_one_of_mem_relativeElementarySubgroup
+    (transvectionUnit_mem_relativeElementarySubgroup hij ht)
 
 /-- Every level-`I` diagonal matrix maps to `1` under `kubotaGL`. -/
 theorem kubotaGL_diagGL_eq_one (hs : IsMennickeSymbol s) (u v : Aˣ)
     (hu : (u : A) - 1 ∈ I) (hv : (v : A) - 1 ∈ I) :
     hs.kubotaGL ⟨diagGL ![u, v],
-      (diagGL_mem_ker_map_quotientMk_iff ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ = 1 := by
+      (diagGL_mem_ker_map_quotientMk_iff I ![u, v]).2 (Fin.forall_fin_two.2 ⟨hu, hv⟩)⟩ = 1 := by
   simpa [ofGL_one, hs.map_one] using map_ofGL_diagGL_mul hs u v hu hv 1
+
+/-- Every matrix in the congruence part of the diagonal torus `diagonalTorus A 2 ⊓ GL₂(A, I)`
+maps to `1` under `kubotaGL`. -/
+theorem kubotaGL_diagonalTorus_eq_one (hs : IsMennickeSymbol s)
+    {g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
+    (hg : (g : GL (Fin 2) A) ∈ diagonalTorus A 2) :
+    hs.kubotaGL g = 1 := by
+  obtain ⟨t, ht⟩ := mem_diagonalTorus_iff_exists_diagGL.1 hg
+  have hmem : ∀ k, (t k : A) - 1 ∈ I :=
+    (diagGL_mem_ker_map_quotientMk_iff I t).1 (ht ▸ g.property)
+  have hg_eq : g = ⟨diagGL ![t 0, t 1],
+      (diagGL_mem_ker_map_quotientMk_iff I ![t 0, t 1]).2
+        (Fin.forall_fin_two.2 ⟨hmem 0, hmem 1⟩)⟩ := by
+    apply Subtype.ext
+    rw [← ht]
+    congr 1
+    ext i
+    fin_cases i <;> rfl
+  rw [hg_eq]
+  exact hs.kubotaGL_diagGL_eq_one (t 0) (t 1) (hmem 0) (hmem 1)
+
+/-- **Bass–Milnor–Serre Theorem 6.1 (diagonal-elementary kernel inclusion)**: the join of
+`E₂(A, I)` and the congruence part of the diagonal torus (`GE₂(A, I)`) lies in `ker kubotaGL`. -/
+theorem relativeElementarySubgroup_sup_diagonalTorus_le_ker_kubotaGL
+    (hs : IsMennickeSymbol s) :
+    (relativeElementarySubgroup (Fin 2) A I).subgroupOf
+        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker ⊔
+      (diagonalTorus A 2).subgroupOf
+        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker ≤
+      hs.kubotaGL.ker := by
+  refine sup_le (fun _ hg ↦ ?_) (fun _ hg ↦ ?_)
+  · exact hs.kubotaGL_eq_one_of_mem_relativeElementarySubgroup hg
+  · exact hs.kubotaGL_diagonalTorus_eq_one hg
 
 /-- Every level-`I` elementary matrix in `SL₂(A, I)` maps to `1` under `kubotaSL`. -/
 theorem kubotaSL_transvection_eq_one (hs : IsMennickeSymbol s) {i j : Fin 2} (hij : i ≠ j)
     {t : A} (ht : t ∈ I) :
     hs.kubotaSL ⟨SpecialLinearGroup.transvection hij t,
-      SpecialLinearGroup.mem_ker_map_quotientMk_iff.2 fun a b ↦ by
-        fin_cases a <;> fin_cases b <;>
-          simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply, Matrix.one_apply,
-            Matrix.single_apply] <;> split_ifs <;> simp [ht]⟩ = 1 := by
-  rw [kubotaSL_apply]
-  refine hs.map_eq_one_of_isUnit_fst ?_
-  rw [ofSL_fst]
-  fin_cases i <;> fin_cases j
-  · exact (hij rfl).elim
-  · simp [SpecialLinearGroup.transvection_coe]
-  · simp [SpecialLinearGroup.transvection_coe]
-  · exact (hij rfl).elim
+      (SpecialLinearGroup.transvection_mem_ker_map_quotientMk_iff I hij t).2 ht⟩ = 1 := by
+  rw [← kubotaGL_kerMapToGL]
+  have hcoe : SpecialLinearGroup.kerMapToGL (Ideal.Quotient.mk I)
+      ⟨SpecialLinearGroup.transvection hij t,
+        (SpecialLinearGroup.transvection_mem_ker_map_quotientMk_iff I hij t).2 ht⟩ =
+      ⟨transvectionUnit hij t, (transvectionUnit_mem_ker_map_quotientMk_iff I hij t).2 ht⟩ :=
+    Subtype.ext ((SpecialLinearGroup.coe_kerMapToGL _ _).trans
+      (toGL_transvection_eq_transvectionUnit hij t))
+  rw [hcoe]
+  exact hs.kubotaGL_transvectionUnit_eq_one hij ht
 
 /-- **`E₂(A)`-conjugation invariance of `kubotaGL`**: conjugating a matrix in `GL₂(A, I)` by an
-elementary matrix in `E₂(A)` preserves its Kubota value. -/
+element of the elementary subgroup `E₂(A)` preserves its Kubota value. -/
 theorem kubotaGL_conj_elementarySubgroup (hs : IsMennickeSymbol s) {e : GL (Fin 2) A}
     (he : e ∈ elementarySubgroup (Fin 2) A)
     {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
@@ -890,11 +710,72 @@ theorem kubotaGL_conj_diagGL (hs : IsMennickeSymbol s) (t : Fin 2 → Aˣ)
     {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
     (hgh : (h : GL (Fin 2) A) = diagGL t * (g : GL (Fin 2) A) * (diagGL t)⁻¹) :
     hs.kubotaGL h = hs.kubotaGL g :=
-  map_ofGL_conj_diagGL hs t hgh
+  hs.map_ofGL_conj_diagGL t hgh
 
-/-- **Oriented-relation invariance of `kubotaGL`**: if two matrices of `GL₂(A, I)` are in oriented
-relation `I.OrientedRel i₀ t g h` with `t ∈ I`, then they have the same Kubota value. -/
-theorem kubotaGL_of_orientedRel (hs : IsMennickeSymbol s) {i₀ : Fin 2} {t : A} (ht : t ∈ I)
+/-- **`GE₂(A)`-conjugation invariance of `kubotaGL`**: conjugating a matrix in `GL₂(A, I)` by an
+element of `GE₂(A) = E₂(A) ⊔ diagonalTorus A 2` preserves its Kubota value. -/
+theorem kubotaGL_conj_ge (hs : IsMennickeSymbol s) {e : GL (Fin 2) A}
+    (he : e ∈ elementarySubgroup (Fin 2) A ⊔ diagonalTorus A 2)
+    {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
+    (hgh : (h : GL (Fin 2) A) = e * (g : GL (Fin 2) A) * e⁻¹) :
+    hs.kubotaGL h = hs.kubotaGL g := by
+  rw [Subgroup.sup_eq_closure] at he
+  induction he using Subgroup.closure_induction generalizing g h with
+  | mem x hx =>
+    rcases hx with hx | hx
+    · exact hs.kubotaGL_conj_elementarySubgroup hx hgh
+    · obtain ⟨t, rfl⟩ := mem_diagonalTorus_iff_exists_diagGL.1 hx
+      exact hs.kubotaGL_conj_diagGL t hgh
+  | one =>
+    have : h = g := Subtype.ext (by simpa using hgh)
+    rw [this]
+  | mul e₁ e₂ _ _ ih₁ ih₂ =>
+    have h₁mem : e₂ * (g : GL (Fin 2) A) * e₂⁻¹ ∈
+        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker := by
+      rw [MonoidHom.mem_ker, map_mul, map_mul, map_inv, MonoidHom.mem_ker.1 g.property]
+      simp
+    let g₁ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker := ⟨_, h₁mem⟩
+    have hh : (h : GL (Fin 2) A) = e₁ * (g₁ : GL (Fin 2) A) * e₁⁻¹ := by
+      rw [hgh]
+      simp only [g₁]
+      group
+    exact (ih₁ hh).trans (ih₂ rfl)
+  | inv e _ ih =>
+    have hinv : (g : GL (Fin 2) A) = e * (h : GL (Fin 2) A) * e⁻¹ := by
+      rw [hgh]
+      group
+    exact (ih hinv).symm
+
+/-- **Bass–Milnor–Serre Theorem 6.1 (commutator kernel inclusion)**:
+`[GE₂(A), GL₂(A, I)] ≤ ker kubotaGL`, where `GE₂(A) = E₂(A) ⊔ diagonalTorus A 2`. -/
+theorem commutator_elementarySubgroup_sup_diagonalTorus_le_ker_kubotaGL
+    (hs : IsMennickeSymbol s) :
+    ⁅elementarySubgroup (Fin 2) A ⊔ diagonalTorus A 2,
+        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker⁆.subgroupOf
+        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker ≤
+      hs.kubotaGL.ker := by
+  have hle :
+      ⁅elementarySubgroup (Fin 2) A ⊔ diagonalTorus A 2,
+          (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker⁆ ≤
+        hs.kubotaGL.ker.map (Subgroup.subtype _) := by
+    rw [Subgroup.commutator_le]
+    intro e he g hg
+    have hconj : e * g * e⁻¹ ∈
+        (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker := by
+      rw [MonoidHom.mem_ker, map_mul, map_mul, map_inv, MonoidHom.mem_ker.1 hg]
+      simp
+    refine ⟨⟨e * g * e⁻¹, hconj⟩ * ⟨g, hg⟩⁻¹, ?_, by simp [commutatorElement_def, mul_assoc]⟩
+    have hconj_eq : hs.kubotaGL ⟨e * g * e⁻¹, hconj⟩ = hs.kubotaGL ⟨g, hg⟩ :=
+      hs.kubotaGL_conj_ge he (g := ⟨g, hg⟩) (h := ⟨e * g * e⁻¹, hconj⟩) rfl
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, hconj_eq, mul_inv_cancel]
+  intro g hg
+  obtain ⟨g', hg', hgg'⟩ := hle hg
+  rwa [← Subtype.ext hgg']
+
+/-- **Oriented-relation invariance of `kubotaGL`** (Bass–Milnor–Serre Lemma 8.7(b), condition
+`(8.4)₂`): if two matrices of `GL₂(A, I)` are in oriented relation `I.OrientedRel i₀ t g h` with
+`t ∈ I`, then they have the same Kubota value. -/
+theorem kubotaGL_eq_of_orientedRel (hs : IsMennickeSymbol s) {i₀ : Fin 2} {t : A} (ht : t ∈ I)
     {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
     (hgh : I.OrientedRel i₀ t ((g : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A)
       ((h : GL (Fin 2) A) : Matrix (Fin 2) (Fin 2) A)) :
@@ -906,19 +787,11 @@ theorem kubotaGL_of_orientedRel (hs : IsMennickeSymbol s) {i₀ : Fin 2} {t : A}
       simpa [mul_comm] using hrow 1 one_ne_zero
     exact (hs.map_eq_of_snd_eq_mul_of_dvd ht ⟨r, by rw [ofGL_fst, hg₀]; ring⟩ hfa hsb).symm
   · obtain ⟨⟨r, -, hg₀, hh₀⟩, -, hrow, -⟩ := orientedRel_iff.1 hgh
-    let p : MennickePair I := ⟨(g : GL (Fin 2) A) 1 1, (g : GL (Fin 2) A) 1 0,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 1,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 0,
-      (GeneralLinearGroup.isCoprime_row (g : GL (Fin 2) A) 1).symm⟩
-    let q : MennickePair I := ⟨(h : GL (Fin 2) A) 1 1, (h : GL (Fin 2) A) 1 0,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 h.property 1 1,
-      by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 h.property 1 0,
-      (GeneralLinearGroup.isCoprime_row (h : GL (Fin 2) A) 1).symm⟩
-    have hqd : q.fst = p.fst := by simp [p, q, hg₀, hh₀]
-    have hqc : q.snd = p.snd * t := by
-      simpa [p, q, mul_comm] using hrow 0 zero_ne_one
-    rw [hs.kubotaGL_of_row_one g (p := p) rfl rfl, hs.kubotaGL_of_row_one h (p := q) rfl rfl]
-    exact (hs.map_eq_of_snd_eq_mul_of_dvd ht ⟨r, by simp only [p, hg₀]; ring⟩ hqd hqc).symm
+    have hqd : (ofGLRowOne h).fst = (ofGLRowOne g).fst := by simp [hg₀, hh₀]
+    have hqc : (ofGLRowOne h).snd = (ofGLRowOne g).snd * t := by
+      simpa [mul_comm] using hrow 0 zero_ne_one
+    rw [hs.kubotaGL_of_row_one g, hs.kubotaGL_of_row_one h]
+    exact (hs.map_eq_of_snd_eq_mul_of_dvd ht ⟨r, by simp [hg₀]⟩ hqd hqc).symm
 
 /-- Naturality of `kubotaGL` under postcomposition with a group homomorphism. -/
 theorem kubotaGL_monoidHom_comp {E : Type*} [Group E] (hs : IsMennickeSymbol s) (φ : C →* E) :
@@ -953,6 +826,52 @@ theorem range_kubotaGL_eq_range_kubotaSL (hs : IsMennickeSymbol s) :
 
 end IsMennickeSymbol
 
+namespace IsMennickeSymbol
+
+open MennickePair
+
+/-- Source naturality of `kubotaGL`: precomposing a symbol at level `J` with a morphism
+`f : A →+* B` carrying `I` into `J` corresponds to pulling `kubotaGL` back along
+`Matrix.GeneralLinearGroup.mapKer f hIJ`. -/
+theorem kubotaGL_comp_mapKer {A B : Type*} [CommRing A] [CommRing B] [IsDedekindDomain A]
+    [IsDedekindDomain B] {I : Ideal A} {J : Ideal B} {C : Type*} [Group C]
+    {s : MennickePair J → C} (hs : IsMennickeSymbol s) (f : A →+* B) (hIJ : I ≤ J.comap f) :
+    (hs.comp_map f hIJ).kubotaGL = hs.kubotaGL.comp (GeneralLinearGroup.mapKer f hIJ) := by
+  ext g
+  simp [kubotaGL_apply]
+
+/-- Source naturality of `kubotaSL`: precomposing a symbol at level `J` with a morphism
+`f : A →+* B` carrying `I` into `J` corresponds to pulling `kubotaSL` back along
+`Matrix.SpecialLinearGroup.mapKer f hIJ`. -/
+theorem kubotaSL_comp_mapKer {A B : Type*} [CommRing A] [CommRing B] [IsDedekindDomain A]
+    [IsDedekindDomain B] {I : Ideal A} {J : Ideal B} {C : Type*} [Group C]
+    {s : MennickePair J → C} (hs : IsMennickeSymbol s) (f : A →+* B) (hIJ : I ≤ J.comap f) :
+    (hs.comp_map f hIJ).kubotaSL = hs.kubotaSL.comp (SpecialLinearGroup.mapKer f hIJ) := by
+  ext g
+  simp [kubotaSL_apply]
+
+/-- Restricting `kubotaGL` along an ideal inclusion `J ≤ I` agrees with `kubotaGL` for the
+pulled-back Mennicke symbol on `W(A, J)`. -/
+theorem kubotaGL_comp_inclusion {A : Type*} [CommRing A] [IsDedekindDomain A] {I J : Ideal A}
+    {C : Type*} [Group C] {s : MennickePair I → C} (hs : IsMennickeSymbol s) (hJI : J ≤ I) :
+    (hs.comp_map (RingHom.id A) (hJI.trans (Ideal.comap_id I).ge)).kubotaGL =
+      hs.kubotaGL.comp (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hJI)) := by
+  ext g
+  simp only [MonoidHom.comp_apply, kubotaGL_apply]
+  exact congrArg s (by ext <;> simp)
+
+/-- Restricting `kubotaSL` along an ideal inclusion `J ≤ I` agrees with `kubotaSL` for the
+pulled-back Mennicke symbol on `W(A, J)`. -/
+theorem kubotaSL_comp_inclusion {A : Type*} [CommRing A] [IsDedekindDomain A] {I J : Ideal A}
+    {C : Type*} [Group C] {s : MennickePair I → C} (hs : IsMennickeSymbol s) (hJI : J ≤ I) :
+    (hs.comp_map (RingHom.id A) (hJI.trans (Ideal.comap_id I).ge)).kubotaSL =
+      hs.kubotaSL.comp (Subgroup.inclusion (SpecialLinearGroup.ker_map_quotientMk_mono hJI)) := by
+  ext g
+  simp only [MonoidHom.comp_apply, kubotaSL_apply]
+  exact congrArg s (by ext <;> simp)
+
+end IsMennickeSymbol
+
 namespace MennickeGroup
 
 open MennickePair
@@ -969,11 +888,13 @@ def kubotaSL :
     (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker →* MennickeGroup I :=
   isMennickeSymbol_of.kubotaSL
 
+/-- Evaluating the universal `kubotaGL` on `g ∈ GL₂(A, I)` yields the generator `of (ofGL g)`. -/
 @[simp]
 theorem kubotaGL_apply (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     kubotaGL g = of (ofGL g) :=
   isMennickeSymbol_of.kubotaGL_apply g
 
+/-- Evaluating the universal `kubotaSL` on `g ∈ SL₂(A, I)` yields the generator `of (ofSL g)`. -/
 @[simp]
 theorem kubotaSL_apply (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     kubotaSL g = of (ofSL g) :=
@@ -1003,6 +924,49 @@ theorem kubotaGL_surjective : Function.Surjective (kubotaGL (I := I)) := by
   rw [← MonoidHom.range_eq_top, kubotaGL, IsMennickeSymbol.range_kubotaGL_eq_range_kubotaSL]
   exact MonoidHom.range_eq_top.2 kubotaSL_surjective
 
+/-- Functoriality of the universal `kubotaGL` under a morphism of ring–ideal pairs. -/
+theorem kubotaGL_comp_mapKer {B : Type*} [CommRing B] [IsDedekindDomain B] (f : A →+* B)
+    {J : Ideal B} (hIJ : I ≤ J.comap f) :
+    (kubotaGL (I := J)).comp (GeneralLinearGroup.mapKer f hIJ) =
+      (MennickeGroup.map f hIJ).comp (kubotaGL (I := I)) := by
+  ext g
+  simp [kubotaGL_apply]
+
+/-- Functoriality of the universal `kubotaSL` under a morphism of ring–ideal pairs. -/
+theorem kubotaSL_comp_mapKer {B : Type*} [CommRing B] [IsDedekindDomain B] (f : A →+* B)
+    {J : Ideal B} (hIJ : I ≤ J.comap f) :
+    (kubotaSL (I := J)).comp (SpecialLinearGroup.mapKer f hIJ) =
+      (MennickeGroup.map f hIJ).comp (kubotaSL (I := I)) := by
+  ext g
+  simp [kubotaSL_apply]
+
+/-- Functoriality of the universal `kubotaGL` across a ring isomorphism `e : A ≃+* B`. -/
+theorem kubotaGL_comp_mapKer_ringEquiv {B : Type*} [CommRing B] [IsDedekindDomain B]
+    (e : A ≃+* B) :
+    (kubotaGL (I := I.map (e : A →+* B))).comp
+        (GeneralLinearGroup.mapKer (e : A →+* B) Ideal.le_comap_map) =
+      (MennickeGroup.map (e : A →+* B) Ideal.le_comap_map).comp (kubotaGL (I := I)) :=
+  kubotaGL_comp_mapKer (e : A →+* B) Ideal.le_comap_map
+
+/-- Functoriality of the universal `kubotaSL` across a ring isomorphism `e : A ≃+* B`. -/
+theorem kubotaSL_comp_mapKer_ringEquiv {B : Type*} [CommRing B] [IsDedekindDomain B]
+    (e : A ≃+* B) :
+    (kubotaSL (I := I.map (e : A →+* B))).comp
+        (SpecialLinearGroup.mapKer (e : A →+* B) Ideal.le_comap_map) =
+      (MennickeGroup.map (e : A →+* B) Ideal.le_comap_map).comp (kubotaSL (I := I)) :=
+  kubotaSL_comp_mapKer (e : A →+* B) Ideal.le_comap_map
+
+/-- Restriction of `kubotaGL` from `GL₂(A, I)` to `GL₂(A, J)` for `J ≤ I` factors through the
+transition map `C_J →* C_I`. -/
+theorem kubotaGL_comp_inclusion {J : Ideal A} (hJI : J ≤ I) :
+    (kubotaGL (I := I)).comp
+        (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hJI)) =
+      (ofLE hJI).comp (kubotaGL (I := J)) := by
+  ext g
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, kubotaGL_apply, kubotaGL_apply, ofLE_of]
+  congr 1
+  ext <;> simp
+
 /-- Restriction of `kubotaSL` from `SL₂(A, I)` to `SL₂(A, J)` for `J ≤ I` factors through the
 transition map `C_J →* C_I`. -/
 theorem kubotaSL_comp_inclusion {J : Ideal A} (hJI : J ≤ I) :
@@ -1014,13 +978,23 @@ theorem kubotaSL_comp_inclusion {J : Ideal A} (hJI : J ≤ I) :
   congr 1
   ext <;> simp
 
-/-- **Bass–Milnor–Serre Corollary 6.2**: for every nonzero ideal `J ≤ I`, the restriction of
-`MennickeGroup.kubotaSL` to `SL₂(A, J)` is still surjective onto `C_I`. -/
+/-- **Bass–Milnor–Serre Theorem 6.1 (final assertion, universal `SL₂` form)**: for every nonzero
+ideal `J ≤ I`, the restriction of `MennickeGroup.kubotaSL` to `SL₂(A, J)` is still surjective onto
+`C_I`. -/
 theorem kubotaSL_comp_inclusion_surjective {J : Ideal A} (hJI : J ≤ I) (hJ : J ≠ ⊥) :
     Function.Surjective ((kubotaSL (I := I)).comp
       (Subgroup.inclusion (SpecialLinearGroup.ker_map_quotientMk_mono hJI))) := by
   rw [kubotaSL_comp_inclusion, MonoidHom.coe_comp]
   exact (ofLE_surjective hJI hJ).comp kubotaSL_surjective
+
+/-- **Bass–Milnor–Serre Theorem 6.1 (final assertion, universal `GL₂` form)**: for every nonzero
+ideal `J ≤ I`, the restriction of `MennickeGroup.kubotaGL` to `GL₂(A, J)` is still surjective onto
+`C_I`. -/
+theorem kubotaGL_comp_inclusion_surjective {J : Ideal A} (hJI : J ≤ I) (hJ : J ≠ ⊥) :
+    Function.Surjective ((kubotaGL (I := I)).comp
+      (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hJI))) := by
+  rw [kubotaGL_comp_inclusion, MonoidHom.coe_comp]
+  exact (ofLE_surjective hJI hJ).comp kubotaGL_surjective
 
 end MennickeGroup
 
@@ -1029,8 +1003,8 @@ namespace IsMennickeSymbol
 variable {A : Type*} [CommRing A] [IsDedekindDomain A] {I : Ideal A} {C : Type*} [Group C]
   {s : MennickePair I → C}
 
-/-- **Bass–Milnor–Serre Corollary 6.2 (arbitrary symbol)**: for `0 ≠ J ≤ I`, `kubotaSL` has the
-same image on `SL₂(A, J)` as on `SL₂(A, I)`. -/
+/-- **Bass–Milnor–Serre Theorem 6.1 (final assertion, arbitrary symbol)**: for `0 ≠ J ≤ I`,
+`kubotaSL` has the same image on `SL₂(A, J)` as on `SL₂(A, I)`. -/
 theorem range_kubotaSL_comp_inclusion (hs : IsMennickeSymbol s) {J : Ideal A} (hJI : J ≤ I)
     (hJ : J ≠ ⊥) :
     (hs.kubotaSL.comp
@@ -1049,7 +1023,22 @@ theorem range_kubotaSL_comp_inclusion (hs : IsMennickeSymbol s) {J : Ideal A} (h
     MennickeGroup.lift_comp_kubotaSL] at h
   exact h
 
+/-- **Bass–Milnor–Serre Theorem 6.1 (congruence obstruction)**: if `s : W(A, I) → C` is a
+nontrivial Mennicke symbol, then for every nonzero ideal `J ≤ I`, `kubotaSL` does not vanish on
+`SL₂(A, J)`. -/
+theorem exists_kubotaSL_ne_one_of_ne_bot (hs : IsMennickeSymbol s) (hne : ∃ p, s p ≠ 1)
+    {J : Ideal A} (hJI : J ≤ I) (hJ : J ≠ ⊥) :
+    ∃ g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk J)).ker,
+      hs.kubotaSL (Subgroup.inclusion (SpecialLinearGroup.ker_map_quotientMk_mono hJI) g) ≠ 1 := by
+  obtain ⟨p, hp⟩ := hne
+  have hmem : s p ∈
+      (hs.kubotaSL.comp
+        (Subgroup.inclusion (SpecialLinearGroup.ker_map_quotientMk_mono hJI))).range := by
+    rw [hs.range_kubotaSL_comp_inclusion hJI hJ]
+    exact ⟨p.toSL, hs.kubotaSL_toSL p⟩
+  obtain ⟨g, hg⟩ := hmem
+  exact ⟨g, fun h ↦ hp (hg.symm.trans h)⟩
+
 end IsMennickeSymbol
 
 end Ideal
-

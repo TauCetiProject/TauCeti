@@ -31,6 +31,8 @@ element.
 
 * `IsDedekindDomain.exists_mem_sup_span_add_mul_eq`: for `0 ≠ J ≤ I`, `b ∈ I` and `a` coprime to
   `b`, some `t ∈ I` has `J ⊔ (b + t a) = I`.
+* `IsDedekindDomain.exists_isCoprime_add_mul_of_ne_zero`: for `a' ≠ 0`, `IsCoprime c d`, and
+  `q ∣ a' - 1`, some `c + x * (q * d)` is coprime to `a'`.
 -/
 
 public section
@@ -74,5 +76,14 @@ theorem exists_mem_sup_span_add_mul_eq {I J : Ideal R} (hJI : J ≤ I) (hJ : J �
     refine ⟨mem_sup_left hyJ, Submodule.mem_sup.mpr ⟨-(w * c + g * k) * y,
       J.mul_mem_left _ hyJ, w * (b + g * τ * a), mem_span_singleton'.mpr ⟨w, rfl⟩, ?_⟩⟩
     linear_combination -w * hcd - g * hk
+
+/-- In a Dedekind domain, if `a' ≠ 0`, `IsCoprime c d`, and `q ∣ a' - 1`, then
+`c + x * (q * d)` is coprime to `a'` for some `x : R`. -/
+theorem exists_isCoprime_add_mul_of_ne_zero {a' c q d : R} (ha'0 : a' ≠ 0)
+    (hcd : IsCoprime c d) (hqa' : q ∣ a' - 1) :
+    ∃ x : R, IsCoprime (c + x * (q * d)) a' :=
+  haveI : IsArtinianRing (R ⧸ span {a'}) := TauCeti.isArtinianRing_quotient_span_singleton R ha'0
+  TauCeti.exists_isCoprime_add_mul_of_hasStableRangeLE
+    (TauCeti.hasStableRangeLE_one_of_finite_maximalSpectrum _) hcd hqa'
 
 end IsDedekindDomain

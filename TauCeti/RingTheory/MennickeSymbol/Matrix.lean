@@ -39,8 +39,9 @@ matrices, which Kubota and Bass–Milnor–Serre show to be a homomorphism over 
 
 ## Main definitions
 
-* `Ideal.MennickePair.ofGL`, `Ideal.MennickePair.ofSL`: the first-row maps from `GL₂(A, I)` and
-  `SL₂(A, I)` to `W(A, I)`.
+* `Ideal.MennickePair.ofGL`, `Ideal.MennickePair.ofSL`, `Ideal.MennickePair.ofGLRowOne`,
+  `Ideal.MennickePair.ofSLRowOne`: the first-row and reversed second-row maps from `GL₂(A, I)`
+  and `SL₂(A, I)` to `W(A, I)`.
 * `Ideal.MennickePair.toSL`: an explicit Bézout completion of a Mennicke pair in `SL₂(A, I)`.
 * `Ideal.MennickePair.stabilizerGL`, `Ideal.MennickePair.stabilizerSL`: the matrices of
   `GL₂(A, I)` and `SL₂(A, I)` with first row `(1, 0)`.
@@ -57,9 +58,13 @@ matrices, which Kubota and Bass–Milnor–Serre show to be a homomorphism over 
   `u ≡ 1` modulo `I`, and `u = 1` in `SL₂(A, I)`.
 * `Ideal.MennickePair.ofGL_eq_ofGL_iff`, `Ideal.MennickePair.ofSL_eq_ofSL_iff`: two matrices have
   the same first row exactly when they lie in one right coset of the stabilizer.
-* `Ideal.IsMennickeSymbol.map_ofGL_eq_inv_of_transpose`: transposition inverts the value of a
+* `Ideal.IsMennickeSymbol.map_ofGL_eq_inv_of_transpose`,
+  `Ideal.IsMennickeSymbol.map_ofGL_transposeKer_eq_inv`: transposition inverts the value of a
   Mennicke symbol on `GL₂(A, I)`.
-* `Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`: over a Dedekind domain, the value on
+* `Ideal.IsMennickeSymbol.map_ofGL_conj_diagGL`: conjugating by an invertible diagonal matrix
+  preserves `s ∘ ofGL`.
+* `Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`,
+  `Ideal.IsMennickeSymbol.map_ofGL_eq_ofGLRowOne`: over a Dedekind domain, the value on
   `[[a, b], [c, d]]` is also `[c/d]`.
 
 ## References
@@ -73,9 +78,32 @@ public section
 
 open Matrix (GeneralLinearGroup SpecialLinearGroup)
 
+namespace Matrix.SpecialLinearGroup
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+
+/-- `kerMapToGL` commutes with the subgroup maps induced by a ring homomorphism carrying `I` into
+`J`. -/
+@[simp]
+theorem kerMapToGL_mapKer (f : A →+* B) {I : Ideal A} {J : Ideal B} (hIJ : I ≤ J.comap f)
+    (g : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    GeneralLinearGroup.mapKer f hIJ (kerMapToGL _ g) = kerMapToGL _ (mapKer f hIJ g) := by
+  ext i j
+  simp
+
+/-- `kerMapToGL` commutes with congruence-level transposition. -/
+@[simp]
+theorem kerMapToGL_transposeKer {I : Ideal A}
+    (g : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    GeneralLinearGroup.transposeKer (kerMapToGL _ g) = kerMapToGL _ (transposeKer g) := by
+  ext i j
+  simp
+
+end Matrix.SpecialLinearGroup
+
 namespace Ideal
 
-variable {A : Type*} [CommRing A] {I : Ideal A}
+variable {A B : Type*} [CommRing A] [CommRing B] {I : Ideal A} {J : Ideal B}
 
 namespace MennickePair
 
@@ -128,6 +156,61 @@ theorem ofSL_snd (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)
 theorem ofGL_kerMapToGL
     (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     ofGL (SpecialLinearGroup.kerMapToGL _ g) = ofSL g := by
+  ext <;> simp
+
+/-- The **reversed second row** `(d, c)` of a matrix `[[a, b], [c, d]]` of `GL₂(A)` congruent to
+`1` modulo `I`, as a Mennicke pair at level `I`. -/
+def ofGLRowOne (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    MennickePair I where
+  fst := (g : GL (Fin 2) A) 1 1
+  snd := (g : GL (Fin 2) A) 1 0
+  fst_sub_one_mem := by
+    simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 1
+  snd_mem := by simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 g.property 1 0
+  isCoprime := (GeneralLinearGroup.isCoprime_row _ 1).symm
+
+@[simp]
+theorem ofGLRowOne_fst (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    (ofGLRowOne g).fst = (g : GL (Fin 2) A) 1 1 :=
+  (rfl)
+
+@[simp]
+theorem ofGLRowOne_snd (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    (ofGLRowOne g).snd = (g : GL (Fin 2) A) 1 0 :=
+  (rfl)
+
+/-- The **reversed second row** `(d, c)` of a matrix `[[a, b], [c, d]]` of `SL₂(A)` congruent to
+`1` modulo `I`, as a Mennicke pair at level `I`. -/
+def ofSLRowOne (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    MennickePair I :=
+  ofGLRowOne (SpecialLinearGroup.kerMapToGL _ g)
+
+@[simp]
+theorem ofSLRowOne_fst (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    (ofSLRowOne g).fst = (g : SpecialLinearGroup (Fin 2) A) 1 1 := by
+  simp [ofSLRowOne]
+
+@[simp]
+theorem ofSLRowOne_snd (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    (ofSLRowOne g).snd = (g : SpecialLinearGroup (Fin 2) A) 1 0 := by
+  simp [ofSLRowOne]
+
+@[simp]
+theorem ofGLRowOne_kerMapToGL
+    (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    ofGLRowOne (SpecialLinearGroup.kerMapToGL _ g) = ofSLRowOne g :=
+  (rfl)
+
+@[simp]
+theorem ofGL_mapKer (f : A →+* B) (hIJ : I ≤ J.comap f)
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    ofGL (GeneralLinearGroup.mapKer f hIJ g) = (ofGL g).map f hIJ := by
+  ext <;> simp
+
+@[simp]
+theorem ofSL_mapKer (f : A →+* B) (hIJ : I ≤ J.comap f)
+    (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    ofSL (SpecialLinearGroup.mapKer f hIJ g) = (ofSL g).map f hIJ := by
   ext <;> simp
 
 @[simp]
@@ -354,6 +437,42 @@ theorem map_ofGL_eq_inv_of_transpose (hs : IsMennickeSymbol s)
   exact GeneralLinearGroup.isUnit_mul_sub_mul _
 
 open MennickePair in
+/-- Transposition inside `GL₂(A, I)` inverts a Mennicke symbol:
+`s (ofGL (GeneralLinearGroup.transposeKer g)) = (s (ofGL g))⁻¹`. -/
+theorem map_ofGL_transposeKer_eq_inv (hs : IsMennickeSymbol s)
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    s (ofGL (GeneralLinearGroup.transposeKer g)) = (s (ofGL g))⁻¹ :=
+  hs.map_ofGL_eq_inv_of_transpose (by simp)
+
+open MennickePair in
+/-- **Diagonal-conjugation invariance**: conjugating a matrix in `GL₂(A, I)` by an invertible
+diagonal matrix preserves the value of any Mennicke symbol on its first row. -/
+theorem map_ofGL_conj_diagGL (hs : IsMennickeSymbol s) (t : Fin 2 → Aˣ)
+    {g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
+    (hgh : (h : GL (Fin 2) A) =
+      TauCeti.diagGL t * (g : GL (Fin 2) A) * (TauCeti.diagGL t)⁻¹) :
+    s (ofGL h) = s (ofGL g) := by
+  let w : Aˣ := t 0 * (t 1)⁻¹
+  have hfst : (ofGL h).fst = (ofGL g).fst := by
+    simp only [ofGL_fst, hgh, TauCeti.diagGL_mul_mul_inv_apply]
+    rw [mul_right_comm, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
+  have hsnd : (ofGL h).snd = (ofGL g).snd * (w : A) := by
+    simp only [ofGL_snd, hgh, TauCeti.diagGL_mul_mul_inv_apply, w, Units.val_mul]
+    ring
+  rw [← hs.map_eq_of_snd_eq_mul_one_sub (p := ofGL h)
+      (q := .mulOneSub (ofGL h).fst_sub_one_mem (ofGL h).isCoprime) (by simp) (by simp)]
+  let r : MennickePair I :=
+    .mulOneSub (ofGL g).fst_sub_one_mem (⟨0, ↑w⁻¹, by simp⟩ : IsCoprime (ofGL g).fst (w : A))
+  have hrf : r.fst = (ofGL g).fst := mulOneSub_fst _ _
+  have hrs : r.snd = (w : A) * (1 - (ofGL g).fst) := mulOneSub_snd _ _
+  have hmul : s (mulOneSub (ofGL h).fst_sub_one_mem (ofGL h).isCoprime) = s (ofGL g) * s r :=
+    hs.map_eq_mul_of_snd_eq_mul (by rw [mulOneSub_fst, hfst])
+      (by rw [hrf, mulOneSub_fst, hfst])
+      (by rw [mulOneSub_snd, hrs, hfst, hsnd]; ring)
+  have hr : s r = 1 := hs.map_eq_one_of_dvd_snd_sub w.isUnit ⟨-(w : A), by rw [hrs, hrf]; ring⟩
+  rw [hmul, hr, mul_one]
+
+open MennickePair in
 /-- **The value of a Mennicke symbol from the second row of a matrix.** Over a Dedekind domain,
 the value of a Mennicke symbol on the first row of `[[a, b], [c, d]] ∈ GL₂(A, I)` equals its value
 on the pair `(d, c)`: `[b/a] = [c/d]`. -/
@@ -364,6 +483,14 @@ theorem map_ofGL_eq_of_row_one [IsDedekindDomain A] (hs : IsMennickeSymbol s)
   refine hs.map_eq_of_isUnit_mul_sub_mul ?_
   rw [ofGL_fst, ofGL_snd, hfst, hsnd]
   exact GeneralLinearGroup.isUnit_mul_sub_mul _
+
+open MennickePair in
+/-- **The value of a Mennicke symbol from the reversed second row of a matrix.** Over a Dedekind
+domain, `s (ofGL g) = s (ofGLRowOne g)` for `g ∈ GL₂(A, I)`. -/
+theorem map_ofGL_eq_ofGLRowOne [IsDedekindDomain A] (hs : IsMennickeSymbol s)
+    (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+    s (ofGL g) = s (ofGLRowOne g) :=
+  hs.map_ofGL_eq_of_row_one g rfl rfl
 
 end IsMennickeSymbol
 

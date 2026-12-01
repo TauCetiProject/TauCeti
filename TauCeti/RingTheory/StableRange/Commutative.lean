@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Ideal.PrimeAvoidance
 import TauCeti.RingTheory.KrullDimension.Zero
 import TauCeti.RingTheory.KrullDimension.Regular
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Bass stable range of commutative rings
@@ -53,6 +54,8 @@ rings, the bounds used for elementary reduction of invertible matrices in algebr
   nonzero elements and through elements outside every minimal prime.
 * `TauCeti.hasStableRangeLE_of_ringKrullDim_le`: Bass's bound `sr(R) ≤ dim R + 1` for commutative
   noetherian rings.
+* `TauCeti.exists_isCoprime_add_mul_of_hasStableRangeLE`: if `R ⧸ (a')` has stable range at most
+  `1`, `IsCoprime c d`, and `q ∣ a' - 1`, then some `c + x * (q * d)` is coprime to `a'`.
 
 ## References
 
@@ -246,6 +249,25 @@ theorem hasStableRangeLE_of_ringKrullDim_le (A : Type*) [CommRing A] [IsNoetheri
     -- Dividing by `x` outside every minimal prime lowers the dimension.
     have := (ringKrullDim_quotient_span_singleton_succ_le_of_notMem_minimalPrimes hx).trans h
     rwa [Nat.cast_add_one, ENat.WithBot.add_le_add_one_right_iff] at this
+
+/-- If `R ⧸ (a')` has stable range at most `1`, `IsCoprime c d`, and `q ∣ a' - 1`, then
+`c + x * (q * d)` is coprime to `a'` for some `x : R`. -/
+theorem exists_isCoprime_add_mul_of_hasStableRangeLE {a' c q d : R}
+    (hSR : HasStableRangeLE (R ⧸ Ideal.span {a'}) 1) (hcd : IsCoprime c d) (hqa' : q ∣ a' - 1) :
+    ∃ x : R, IsCoprime (c + x * (q * d)) a' := by
+  let π := Ideal.Quotient.mk (Ideal.span {a'})
+  have hcop_a'q : IsCoprime a' q := by
+    simpa only [sub_add_cancel] using IsCoprime.add_one_left_of_dvd hqa'
+  have hq : IsUnit (π q) := Ideal.Quotient.isUnit_mk_span_singleton_iff.mpr hcop_a'q
+  have hcop : IsCoprime (π c) (π (q * d)) := by
+    rw [map_mul]
+    exact IsCoprime.mul_right (⟨0, ↑hq.unit⁻¹, by simp⟩ : IsCoprime (π c) (π q)) (hcd.map π)
+  obtain ⟨u, v, huv⟩ := hcop
+  obtain ⟨x_bar, hx_bar⟩ :=
+    hasStableRangeLE_one_iff.mp hSR (π c) (π (q * d)) u v (by linear_combination huv)
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x_bar
+  refine ⟨x, (Ideal.Quotient.isUnit_mk_span_singleton_iff.mp ?_).symm⟩
+  simpa [π, mul_comm x] using hx_bar
 
 end Reduction
 

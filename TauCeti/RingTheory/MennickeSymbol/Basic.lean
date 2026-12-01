@@ -70,8 +70,9 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
   `Ideal.IsMennickeSymbol.map_eq_one_of_dvd_snd_sub`: near-unit pairs have trivial symbol.
 * `Ideal.IsMennickeSymbol.map_mul_map_eq_one`: `[b/a] [c/a] = 1` whenever `a d - b c` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
-* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
-  `a ≡ 1` modulo `c`.
+* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`,
+  `Ideal.IsMennickeSymbol.map_mul_pair_of_snd_eq_mul_add`: `[b c / a] = [b/a]` for `c ∈ I` with
+  `a ≡ 1` modulo `c`, and `[b₁/a] [b₂/a] = [b₁ b₂ c + k c a / a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_neg`: `[-b/a] = [b/a]`.
 * `Ideal.MennickeGroup.subsingleton_iff`: `C_I` is trivial exactly when every generator is.
 * `Ideal.MennickeGroup.subsingleton_bot`: the universal group of the zero ideal is trivial.
@@ -362,6 +363,24 @@ theorem map_eq_of_snd_eq_mul_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePai
   let r : MennickePair I := ⟨p.fst, c, p.fst_sub_one_mem, hc, ⟨1, -k, by linear_combination hk⟩⟩
   rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) hfst.symm hfst.symm hsnd,
     hs.map_eq_one_of_dvd_fst_sub (p := r) isUnit_one ⟨k, hk⟩, mul_one]
+
+/-- Reciprocity-preparation move on Mennicke pairs: if `q ∈ I`, `q ∣ p.fst - 1`,
+`p.fst = q₁.fst = r.fst`, and `r.snd = p.snd * q₁.snd * q + k * q * p.fst`, then
+`s p * s q₁ = s r`. -/
+theorem map_mul_pair_of_snd_eq_mul_add (hs : IsMennickeSymbol s) {q k : A} (hq : q ∈ I)
+    {p q₁ r : MennickePair I} (hqa : q ∣ p.fst - 1) (hpq : p.fst = q₁.fst) (hr₁ : r.fst = p.fst)
+    (hr₂ : r.snd = p.snd * q₁.snd * q + k * q * p.fst) :
+    s p * s q₁ = s r := by
+  let pq := p.mulSnd q₁ hpq
+  have hq_cop : IsCoprime p.fst q := by
+    simpa only [sub_add_cancel] using IsCoprime.add_one_left_of_dvd hqa
+  let rpq : MennickePair I := ⟨p.fst, p.snd * q₁.snd * q, p.fst_sub_one_mem, I.mul_mem_left _ hq,
+    pq.isCoprime.mul_right hq_cop⟩
+  calc s p * s q₁
+    _ = s pq := (hs.map_mulSnd p q₁ hpq).symm
+    _ = s rpq := (hs.map_eq_of_snd_eq_mul_of_dvd (p := pq) (q := rpq) hq hqa rfl rfl).symm
+    _ = s r := hs.map_eq_of_snd_eq hr₁.symm (I.mul_mem_left (-k) hq)
+        (by simp only [rpq]; rw [hr₁]; linear_combination -hr₂)
 
 /-- The sign of the second entry does not matter: `[-b/a] = [b/a]`. -/
 theorem map_eq_of_snd_eq_neg (hs : IsMennickeSymbol s) {p q : MennickePair I}

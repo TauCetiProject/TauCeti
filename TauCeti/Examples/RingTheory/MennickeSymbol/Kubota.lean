@@ -11,20 +11,19 @@ public import TauCeti.RingTheory.MennickeSymbol.Kubota
 /-!
 # Kubota's homomorphism: examples
 
-Concrete checks of Bass–Milnor–Serre Theorem 6.1 and Corollary 6.2 over `ℤ` at level `2`:
+Concrete checks of Bass–Milnor–Serre Theorem 6.1 (including its final assertion on deeper congruence
+levels) over `ℤ` at level `2`:
 
 * `TauCeti.KubotaExamples.kubotaSL_five_mul_fiveTranspose`: multiplicativity and transpose
   inversion give `hs.kubotaSL (five * fiveTranspose) = 1` for `five = [[5, 2], [12, 5]]`.
-* `TauCeti.KubotaExamples.kubotaGL_diagNegOne` and `TauCeti.KubotaExamples.kubotaSL_negOneTwo`:
-  triviality on `diag(-1, 1)` and `[[-1, 2], [-2, 3]]` even though neither is `1`.
-* `TauCeti.KubotaExamples.kubotaSL_transvection_two`: level-`2` elementary matrices lie in the
-  kernel of `kubotaSL`.
+* Anonymous `example`s verifying triviality on `diag(-1, 1)`, `[[-1, 2], [-2, 3]]`, and the
+  level-`2` elementary matrix `[[1, 2], [0, 1]]` directly from `TauCeti.MennickeFirstRowExamples`.
 * `TauCeti.KubotaExamples.kubotaGL_conj_transvection_five`: conjugating `five` by the level-`1`
   elementary matrix `[[1, 0], [1, 1]] ∈ E₂(ℤ)` preserves `kubotaGL`.
-* `TauCeti.KubotaExamples.kubotaGL_orientedRel`: matrices related by `(2).OrientedRel 0 2` have
-  the same `kubotaGL` value.
-* `TauCeti.KubotaExamples.exists_kubotaSL_four_eq_five`: Corollary 6.2 produces a matrix in
-  `SL₂(ℤ, 4ℤ)` with the same universal Kubota value in `C_{(2)}` as `five`.
+* `TauCeti.KubotaExamples.kubotaGL_eq_of_orientedRel`: matrices of the form `1 + U diag(2, 1)` and
+  `1 + diag(2, 1) U` with `U 0 0` even have the same `kubotaGL` value.
+* `TauCeti.KubotaExamples.exists_kubotaSL_four_eq_five`: the final assertion of Theorem 6.1
+  produces a matrix in `SL₂(ℤ, 4ℤ)` with the same universal Kubota value in `C_{(2)}` as `five`.
 -/
 
 public section
@@ -48,22 +47,23 @@ theorem kubotaSL_five_mul_five (hs : IsMennickeSymbol s) :
     hs.kubotaSL (five * five) = hs.kubotaSL five ^ 2 := by
   rw [map_mul, sq]
 
-/-- `kubotaGL` vanishes on `diag(-1, 1) ∈ GL₂(ℤ, 2ℤ)`. -/
-theorem kubotaGL_diagNegOne (hs : IsMennickeSymbol s) : hs.kubotaGL diagNegOne = 1 := by
+-- `kubotaGL` vanishes on `diag(-1, 1) ∈ GL₂(ℤ, 2ℤ)`.
+example (hs : IsMennickeSymbol s) : hs.kubotaGL diagNegOne = 1 := by
   rw [hs.kubotaGL_apply]
   exact map_ofGL_diagNegOne hs
 
-/-- `kubotaSL` vanishes on `[[-1, 2], [-2, 3]] ∈ SL₂(ℤ, 2ℤ)`. -/
-theorem kubotaSL_negOneTwo (hs : IsMennickeSymbol s) : hs.kubotaSL negOneTwo = 1 := by
+-- `kubotaSL` vanishes on `[[-1, 2], [-2, 3]] ∈ SL₂(ℤ, 2ℤ)`.
+example (hs : IsMennickeSymbol s) : hs.kubotaSL negOneTwo = 1 := by
   rw [hs.kubotaSL_apply]
   exact map_ofSL_negOneTwo hs
 
-/-- `kubotaSL` vanishes on the level-`2` elementary matrix `[[1, 2], [0, 1]]`. -/
-theorem kubotaSL_transvection_two (hs : IsMennickeSymbol s) :
+-- `kubotaSL` vanishes on the level-`2` elementary matrix `[[1, 2], [0, 1]]`.
+example (hs : IsMennickeSymbol s) :
     hs.kubotaSL ⟨SpecialLinearGroup.transvection zero_ne_one (2 : ℤ),
-      SpecialLinearGroup.mem_ker_map_quotientMk_iff.2 fun i j ↦ by
-        fin_cases i <;> fin_cases j <;> simp [SpecialLinearGroup.transvection_coe]⟩ = 1 :=
-  hs.kubotaSL_transvection_eq_one zero_ne_one (mem_span_singleton.2 dvd_rfl)
+      (SpecialLinearGroup.transvection_mem_ker_map_quotientMk_iff
+        (span {(2 : ℤ)}) zero_ne_one 2).2 (mem_span_singleton.2 dvd_rfl)⟩ = 1 := by
+  rw [hs.kubotaSL_apply]
+  exact map_ofSL_transvection hs (mem_span_singleton.2 dvd_rfl)
 
 /-- Conjugating `five` by `[[1, 0], [1, 1]] ∈ E₂(ℤ)` preserves `kubotaGL`. -/
 theorem kubotaGL_conj_transvection_five (hs : IsMennickeSymbol s)
@@ -76,9 +76,9 @@ theorem kubotaGL_conj_transvection_five (hs : IsMennickeSymbol s)
   exact hs.kubotaGL_conj_elementarySubgroup (transvectionUnit_mem_elementarySubgroup one_ne_zero 1)
     hh
 
-/-- Oriented-relation invariance on concrete matrices `g, h ∈ GL₂(ℤ, 2ℤ)` with
-`g = 1 + U diag(2, 1)` and `h = 1 + diag(2, 1) U`. -/
-theorem kubotaGL_orientedRel (hs : IsMennickeSymbol s)
+/-- Oriented-relation invariance at level `2` for any pair `g, h ∈ GL₂(ℤ, 2ℤ)` of the form
+`g = 1 + U diag(2, 1)` and `h = 1 + diag(2, 1) U`, assuming `U 0 0` is even. -/
+theorem kubotaGL_eq_of_orientedRel (hs : IsMennickeSymbol s)
     (g h : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {(2 : ℤ)}))).ker)
     {U : Matrix (Fin 2) (Fin 2) ℤ} (hU : U 0 0 ∈ span {(2 : ℤ)})
     (hg : ((g : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) =
@@ -86,14 +86,14 @@ theorem kubotaGL_orientedRel (hs : IsMennickeSymbol s)
     (hh : ((h : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) =
       1 + Matrix.diagonal (Pi.mulSingle 0 (2 : ℤ)) * U) :
     hs.kubotaGL g = hs.kubotaGL h := by
-  refine hs.kubotaGL_of_orientedRel (i₀ := 0) (mem_span_singleton.2 dvd_rfl) ?_
+  refine hs.kubotaGL_eq_of_orientedRel (i₀ := 0) (mem_span_singleton.2 dvd_rfl) ?_
   rw [hg, hh]
   exact orientedRel_one_add_mul hU
 
 end Symbol
 
-/-- By Bass–Milnor–Serre Corollary 6.2, there exists `g ∈ SL₂(ℤ, 4ℤ)` having the same universal
-Kubota value in `C_{(2)}` as `five = [[5, 2], [12, 5]]`. -/
+/-- By the final assertion of Bass–Milnor–Serre Theorem 6.1, there exists `g ∈ SL₂(ℤ, 4ℤ)` having
+the same universal Kubota value in `C_{(2)}` as `five = [[5, 2], [12, 5]]`. -/
 theorem exists_kubotaSL_four_eq_five :
     ∃ g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk (span {(4 : ℤ)}))).ker,
       MennickeGroup.kubotaSL
