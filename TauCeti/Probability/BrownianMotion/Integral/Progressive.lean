@@ -29,8 +29,9 @@ right continuity, or even s-finiteness of the sample measure is required.
 The selection reuses
 `MeasureTheory.IsStronglyProgressive.exists_isStronglyPredictable_ae_time`; this file supplies
 the local square-energy domain, not a construction of the stochastic integral itself.
-The energy hypothesis and product-a.e. agreement use `TauCeti.Probability.timeMeasure`, while the
-pathwise agreement uses `TauCeti.nnvolume`. Under s-finiteness of the sample measure,
+Both the energy hypothesis and the product agreement use `TauCeti.Probability.timeMeasure` on
+each finite horizon, while the pathwise agreement uses `TauCeti.nnvolume`. Under s-finiteness
+of the sample measure,
 `MeasureTheory.IsStronglyProgressive.exists_locallyBrownianIntegrable_ae_prod` supplies one
 locally Brownian-integrable representative agreeing product-a.e. across all finite horizons.
 
@@ -73,7 +74,7 @@ theorem exists_locallyBrownianIntegrable_ae_time
   have hm : StronglyMeasurable (Function.uncurry G) := hG.mono ℱ.predictable_le_prod
   filter_upwards [henergy n] with ω hω
   have heqn : (fun t ↦ G t ω) =ᵐ[TauCeti.Probability.timeMeasure n] (fun t ↦ H t ω) := by
-    rw [TauCeti.Probability.timeMeasure_def, ← TauCeti.nnvolume_def]
+    rw [TauCeti.Probability.timeMeasure_eq_nnvolume_restrict]
     exact ae_restrict_of_ae (heq' ω)
   have hfinite : (∫⁻ t, ‖G t ω‖ₑ ^ 2 ∂TauCeti.Probability.timeMeasure n) < ∞ := by
     simpa only [Function.comp_apply] using
@@ -95,7 +96,7 @@ theorem exists_locallyBrownianIntegrable_ae_prod
       Function.uncurry G =ᵐ[(TauCeti.Probability.timeMeasure T).prod P] Function.uncurry H := by
   obtain ⟨G, hG, heq⟩ := hH.exists_locallyBrownianIntegrable_ae_time henergy
   refine ⟨G, hG, fun T ↦ ?_⟩
-  rw [TauCeti.Probability.timeMeasure_def, ← TauCeti.nnvolume_def]
+  rw [TauCeti.Probability.timeMeasure_eq_nnvolume_restrict]
   exact hG.isStronglyPredictable.isStronglyProgressive.isProgressive.ae_eq_prod_of_ae_eq
     hH.isProgressive (Eventually.of_forall fun ω ↦ ae_restrict_of_ae (heq ω))
 

@@ -47,6 +47,8 @@ families of automorphic forms.
 * `MvPowerSeries.norm_coeff_mul_le_prod_pow`, `MvPowerSeries.norm_coeff_pow_le_prod_pow`,
   `MvPowerSeries.norm_coeff_prod_le_prod_pow` and `MvPowerSeries.norm_coeff_invOfUnit_le_prod_pow`:
   the same bounds for the unit bound `a = 1`.
+* `MvPowerSeries.norm_coeff_mul_prod_pow_le_one`: integral coefficients are preserved by
+  multiplication by a finite product of powers of integral series, using `Submonoid.prod_mem`.
 * `MvPowerSeries.norm_coeff_mul_le_mul`, `MvPowerSeries.norm_coeff_pow_le_one`: uniform
   coefficient bounds multiply.
 * `MvPowerSeries.norm_coeff_X_le_one` and `MvPowerSeries.norm_coeff_pderiv_le`: the variables have
@@ -167,7 +169,28 @@ end Ring
 
 section CommRing
 
-variable [SeminormedCommRing R] [IsUltrametricDist R] [NormOneClass R] {s : σ → ℝ}
+variable [SeminormedCommRing R] [IsUltrametricDist R]
+
+/-- An integral series `P` stays integral after multiplication by a finite product of powers of
+integral series. Here integrality means all coefficient norms are at most one. -/
+theorem norm_coeff_mul_prod_pow_le_one (P : MvPowerSeries σ R)
+    {ι : Type*} {S : Finset ι} {f : ι → MvPowerSeries σ R} (m : ι → ℕ)
+    (hP : ∀ d, ‖coeff d P‖ ≤ 1) (hf : ∀ i ∈ S, ∀ d, ‖coeff d (f i)‖ ≤ 1) :
+    ∀ d, ‖coeff d (P * ∏ i ∈ S, f i ^ m i)‖ ≤ 1 := by
+  let Preserves (Q : MvPowerSeries σ R) :=
+    ∀ B : MvPowerSeries σ R, (∀ d, ‖coeff d B‖ ≤ 1) → ∀ d, ‖coeff d (B * Q)‖ ≤ 1
+  let M : Submonoid (MvPowerSeries σ R) :=
+    { carrier := {Q | Preserves Q}
+      one_mem' := fun B hB d ↦ by simpa only [mul_one] using hB d
+      mul_mem' := fun h₁ h₂ B hB d ↦ by simpa only [mul_assoc] using h₂ (B * _) (h₁ B hB) d }
+  have mem_M (Q : MvPowerSeries σ R) : Q ∈ M ↔ Preserves Q := Iff.rfl
+  have hf_mem (i : ι) (hi : i ∈ S) : f i ∈ M := (mem_M _).mpr fun B hB d ↦ by
+    simpa only [mul_one] using norm_coeff_mul_le_mul hB (hf i hi) d
+  have hprod : (∏ i ∈ S, f i ^ m i) ∈ M :=
+    M.prod_mem fun i hi ↦ M.pow_mem (hf_mem i hi) (m i)
+  exact (mem_M _).mp hprod P hP
+
+variable [NormOneClass R] {s : σ → ℝ}
 
 /-- A finite product of series has the product of their geometric coefficient bounds as its
 geometric coefficient bound. -/

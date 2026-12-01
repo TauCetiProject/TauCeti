@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.UsualFiltration
-import TauCeti.Probability.Process.Filtration.Completion
+public import TauCeti.Probability.Process.Filtration.Completion
+public import TauCeti.Probability.Process.Filtration.NullAugmentation
 
 /-!
 # Usual-augmentation invariance of the Brownian Itô integral
@@ -15,6 +16,7 @@ import TauCeti.Probability.Process.Filtration.Completion
 Completing the ambient probability space and passing to the usual null and right-continuous
 augmentations preserves `TauCeti.Probability.IsItoIntegral`
 (`TauCeti.Probability.IsItoIntegral.mono_completion`,
+`TauCeti.Probability.IsItoIntegral.completion`,
 `TauCeti.Probability.IsItoIntegral.nullAugment`,
 `TauCeti.Probability.IsItoIntegral.rightCont_nullAugment`). Consequently, against a filtered
 pre-Brownian motion whose paths are almost surely right-continuous at each fixed time, any raw
@@ -58,23 +60,25 @@ theorem IsItoIntegral.mono_completion (hI : IsItoIntegral ℱ P W H I)
     · exact (hen ε hε).congr fun k ↦ (Measure.completion_apply P _).symm
     · exact (hg ε hε).congr fun k ↦ (Measure.completion_apply P _).symm
 
-/-- Completing the ambient space and adjoining all ambient null sets to the filtration preserves
-`IsItoIntegral`. -/
-theorem IsItoIntegral.nullAugment (hI : IsItoIntegral ℱ P W H I) :
-    @IsItoIntegral (NullMeasurableSpace Ω P) inferInstance (ℱ.nullAugment P) P.completion
-      (fun t (ω : NullMeasurableSpace Ω P) ↦ W t ω)
-      (fun t (ω : NullMeasurableSpace Ω P) ↦ H t ω)
-      (fun t (ω : NullMeasurableSpace Ω P) ↦ I t ω) :=
-  hI.mono_completion (ℱ.le_nullAugment P)
+/-- Ambient completion preserves the Itô integral predicate on the raw filtration without changing
+its time slices or approximating strategies. -/
+theorem IsItoIntegral.completion (hI : IsItoIntegral ℱ P W H I) :
+    @IsItoIntegral (NullMeasurableSpace Ω P) _
+      (ℱ.monoAmbient le_eventuallyMeasurableSpace) P.completion W H I :=
+  hI.mono_completion (fun _ _ h ↦ h)
 
-/-- Passing to the usual right-continuous null augmentation preserves `IsItoIntegral`. -/
+/-- Adjoining ambient null sets under `P.completion` preserves the Itô integral predicate. -/
+theorem IsItoIntegral.nullAugment (hI : IsItoIntegral ℱ P W H I) :
+    @IsItoIntegral (NullMeasurableSpace Ω P) _
+      (ℱ.nullAugment P) P.completion W H I :=
+  hI.completion.mono_filtration (ℱ.le_nullAugment P)
+
+/-- An Itô integral on a raw filtration remains an Itô integral on the usual right-continuous
+augmentation `(ℱ.nullAugment P).rightCont` under `P.completion`. -/
 theorem IsItoIntegral.rightCont_nullAugment (hI : IsItoIntegral ℱ P W H I) :
-    @IsItoIntegral (NullMeasurableSpace Ω P) inferInstance (ℱ.nullAugment P).rightCont P.completion
-      (fun t (ω : NullMeasurableSpace Ω P) ↦ W t ω)
-      (fun t (ω : NullMeasurableSpace Ω P) ↦ H t ω)
-      (fun t (ω : NullMeasurableSpace Ω P) ↦ I t ω) :=
-  @IsItoIntegral.mono_filtration (NullMeasurableSpace Ω P) inferInstance (ℱ.nullAugment P)
-    P.completion _ _ _ (ℱ.nullAugment P).rightCont hI.nullAugment ((ℱ.nullAugment P).le_rightCont)
+    @IsItoIntegral (NullMeasurableSpace Ω P) _
+      (ℱ.nullAugment P).rightCont P.completion W H I :=
+  hI.nullAugment.mono_filtration (ℱ.nullAugment P).le_rightCont
 
 /-- Against a filtered pre-Brownian motion with paths almost surely right-continuous at each
 fixed time, any raw Itô integral is indistinguishable from any Itô integral constructed on the
