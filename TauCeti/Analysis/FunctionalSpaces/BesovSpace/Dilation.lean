@@ -36,16 +36,18 @@ Unlike the homogeneous spaces (`TauCeti.HomogeneousBesovSpace`), the inhomogeneo
 exact dilation law in general: the low-frequency block `Δ₀` collects all frequencies near `0` and is
 not shifted. For `m ≥ 0` the law holds for distributions with no low frequencies. If the Fourier
 transform of `u` vanishes on a ball of radius larger than `φ.rOut`, then the blocks `Δⱼ (u (2^m ·))`
-with `j ≤ m` and the block `Δ₀ u` vanish
-(`TemperedDistribution.littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_zero`), and
+with `j ≤ m` vanish
+(`TemperedDistribution.littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_zero`), so does the
+block `Δ₀ u` (`TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishingOn`), and
 
 `‖u (2^m ·)‖_{B^s_{p,q}} = 2^{m(s - n/p)} ‖u‖_{B^s_{p,q}}`
 
 (`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv`). Here `n / p` is
 `n / p.toReal`, which is `0` for `p = ∞`. Such distributions exist in every Besov space
-(`TauCeti.BesovSpace.exists_ne_zero_and_norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv`), so
-pullback along `x ↦ 2^m x`, which is bounded on `B^s_{p,q}` by the change of variables theorem
-(`TauCeti.BesovSpace.compCLE`), is not an isometry unless `s = n / p`, and its norm depends on `s`.
+(`TauCeti.BesovSpace.exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq`).
+So for `m ≥ 1` pullback along `x ↦ 2^m x`, which is bounded on `B^s_{p,q}` by the change of
+variables theorem (`TauCeti.BesovSpace.compCLE`), is not an isometry unless `s = n / p`, and its
+norm is at least `2^{m(s - n/p)}`.
 For instance on `ℝ` at `p = 1` and `m = 1` the factor `2^{s - 1}` is `1 / 2` for `s = 0` and `2`
 for `s = 2`.
 
@@ -59,7 +61,7 @@ for `s = 2`.
   blocks of the dilate of a distribution without low frequencies vanish.
 * `TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv`: the dilation law
   `‖u (2^m ·)‖ = 2^{m(s - n/p)} ‖u‖` for distributions without low frequencies.
-* `TauCeti.BesovSpace.exists_ne_zero_and_norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv`:
+* `TauCeti.BesovSpace.exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq`:
   a nonzero element of `B^s_{p,q}` whose dilate has norm `2^{m(s - n/p)}` times its own.
 
 ## References
@@ -134,18 +136,11 @@ theorem exists_littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq {e : E ≃
     ∃ w : Lp F p (volume : Measure E),
       littlewoodPaleyBlock F φ j (compCLMOfContinuousLinearEquiv F e u) = w ∧
         2 ^ (s * j) * ‖w‖ = 2 ^ (m * (s - finrank ℝ E / p.toReal)) * (2 ^ (s * k) * ‖f‖) := by
-  obtain ⟨w, hw, -, hnorm⟩ :=
-    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul
-      volume he f
-  refine ⟨w, by rw [littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv φ he hj hk hjk, hf, hw],
-    ?_⟩
-  -- The `Lᵖ` norm is multiplied by `(2^m)^{-n/p} = 2^{-mn/p}`.
-  rw [hnorm, abs_of_pos (zpow_pos two_pos m), ← Real.rpow_intCast, ← Real.rpow_mul zero_le_two,
-    ← mul_assoc, ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
-  have hjk' : (j : ℝ) = k + m := by exact_mod_cast hjk
-  congr 2
-  rw [hjk']
-  ring
+  obtain ⟨w, hw, hnorm⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_rpow_mul_norm_eq
+      volume he (s := s) (j := j) (k := k) (by exact_mod_cast hjk) f
+  exact ⟨w, by rw [littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv φ he hj hk hjk, hf, hw],
+    hnorm⟩
 
 end TemperedDistribution
 
@@ -169,17 +164,15 @@ theorem norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E}
   have hc : 0 < c := by positivity
   have he' : ∀ x, e x = (2 : ℝ) ^ (m : ℤ) • x := fun x ↦ by rw [he, zpow_natCast]
   -- The blocks of `v` of index at most `m` vanish.
-  have hzero (j : ℕ) (hj : j ≤ m) : v.block j = 0 := Lp.toTemperedDistribution_injective <|
-    ((coe_block v j).trans <| by
-      rw [huv, littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_zero φ he hu hR hj]).trans
-      Lp.toTemperedDistribution_zero.symm
+  have hzero (j : ℕ) (hj : j ≤ m) : v.block j = 0 := block_eq_zero_iff.2 <| by
+    rw [huv, littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_zero φ he hu hR hj]
   -- The weighted block of `v` of index `k + m` is `c` times that of `u` of index `k`.
   have hblock (k : ℕ) : ‖v.weightedBlocks (k + m)‖ = c * ‖u.weightedBlocks k‖ := by
     rcases k with _ | k
-    · have hu0 : u.block 0 = 0 := Lp.toTemperedDistribution_injective <|
-        ((coe_block u 0).trans <| littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hu
+    · have hu0 : u.block 0 = 0 := block_eq_zero_iff.2 <|
+        littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hu
           (φ.tsupport_inhomogeneousLittlewoodPaley_zero_subset.trans
-            (Metric.closedBall_subset_ball hR))).trans Lp.toTemperedDistribution_zero.symm
+            (Metric.closedBall_subset_ball hR))
       rw [zero_add, norm_weightedBlocks_apply, norm_weightedBlocks_apply, hzero m le_rfl, hu0,
         norm_zero, mul_zero, mul_zero, mul_zero]
     · obtain ⟨w, hw, hwn⟩ :=
@@ -213,11 +206,12 @@ theorem norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E}
       rw [hsmul, hblock]
 
 variable [Nontrivial E] (φ s p q) in
-/-- **Dyadic dilations are not isometries of `B^s_{p,q}`.** For the dilation `e : x ↦ 2^m x` with
+/-- **A nonzero element scaled exactly by a dyadic dilation.** For the dilation `e : x ↦ 2^m x` with
 `m ≥ 0` there is a nonzero `u ∈ B^s_{p,q}` whose dilate `v = u ∘ e` lies in `B^s_{p,q}` with
-`‖v‖ = 2^{m(s - n/p)} ‖u‖`, where `n ≠ 0` is the dimension of `E`. One can take for `u` the
-Schwartz function `𝓕⁻ ψₖ` for a piece `ψₖ` of the partition supported far from the origin. -/
-theorem exists_ne_zero_and_norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E}
+`‖v‖ = 2^{m(s - n/p)} ‖u‖`, where `n ≠ 0` is the dimension of `E`; hence the dilation is not an
+isometry of `B^s_{p,q}` when `m ≥ 1` and `s ≠ n/p`. One can take for `u` the Schwartz function
+`𝓕⁻ ψₖ` for a piece `ψₖ` of the partition supported far from the origin. -/
+theorem exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq {e : E ≃L[ℝ] E}
     {m : ℕ} (he : ∀ x, e x = (2 : ℝ) ^ m • x) :
     ∃ u v : BesovSpace ℂ φ s p q, u ≠ 0 ∧
       v.toDistr = compCLMOfContinuousLinearEquiv ℂ e u.toDistr ∧

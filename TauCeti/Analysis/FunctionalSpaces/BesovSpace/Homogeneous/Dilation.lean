@@ -93,17 +93,11 @@ theorem exists_homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq
       homogeneousLittlewoodPaleyBlock F φ j (compCLMOfContinuousLinearEquiv F e u) = w ∧
         2 ^ (s * j) * ‖w‖ =
           2 ^ (m * (s - finrank ℝ E / p.toReal)) * (2 ^ (s * (j - m : ℤ)) * ‖f‖) := by
-  obtain ⟨w, hw, -, hnorm⟩ :=
-    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul
-      volume he f
-  refine ⟨w, by rw [homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv φ he, hf, hw],
-    ?_⟩
-  -- The `Lᵖ` norm is multiplied by `(2^m)^{-n/p} = 2^{-mn/p}`.
-  rw [hnorm, abs_of_pos (zpow_pos two_pos m), ← Real.rpow_intCast, ← Real.rpow_mul zero_le_two,
-    ← mul_assoc, ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
-  congr 2
-  push_cast
-  ring
+  obtain ⟨w, hw, hnorm⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_rpow_mul_norm_eq
+      volume he (s := s) (j := j) (k := (j - m : ℤ)) (by push_cast; ring) f
+  exact ⟨w, by rw [homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv φ he, hf, hw],
+    hnorm⟩
 
 variable (φ s p q) in
 /-- **Dyadic dilations preserve `\dot B^s_{p,q}`:** if `e` is the dilation `x ↦ 2^m x`, then

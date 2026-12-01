@@ -63,7 +63,10 @@ space side.
 * `exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq`:
   on `Lᵖ`, the pullback is the precomposition `u ↦ u ∘ e`, of norm `|det e|^{-1/p} ‖u‖_p`, which
   is `|c|^{-n/p} ‖u‖_p` for a dilation `e = c • id` in dimension `n`
-  (`exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul`).
+  (`exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul`);
+  for a dyadic dilation `e = 2^m • id` the weighted norms satisfy
+  `2^{js} ‖u ∘ e‖_p = 2^{m(s - n/p)} (2^{ks} ‖u‖_p)` when `j = k + m`
+  (`exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_rpow_mul_norm_eq`).
 * `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv_eq_smul` and
   `TemperedDistribution.fourierInv_compCLMOfContinuousLinearEquiv_eq_smul`: the Fourier transform
   and its inverse of `e^* T` are `|det e|⁻¹ ((e⁻¹)†)^*` applied to those of `T`.
@@ -255,6 +258,26 @@ theorem exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm
   have he' : (e : E →ₗ[ℝ] E) = c • LinearMap.id := LinearMap.ext fun x ↦ by simp [he]
   rw [hnorm, he', LinearMap.det_smul, LinearMap.det_id, mul_one, abs_pow, ← Real.rpow_natCast,
     ← Real.rpow_neg (abs_nonneg c), ← Real.rpow_mul (abs_nonneg c), neg_mul, div_eq_mul_inv]
+
+open scoped ENNReal in
+/-- **Weighted `Lᵖ` norms under a dyadic dilation.** If `e` is the dilation `x ↦ 2^m x`, the
+pullback of the distribution of `u ∈ Lᵖ(μ)` is the distribution of some `v ∈ Lᵖ(μ)` with
+`2^{js} ‖v‖_p = 2^{m(s - n/p)} (2^{ks} ‖u‖_p)` whenever `j = k + m`, where `n` is the dimension of
+`E`: the factor `2^{-mn/p}` of the change of variables combines with the shift of the weight. -/
+theorem exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_rpow_mul_norm_eq
+    [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {e : E ≃L[ℝ] E} {m : ℤ} (he : ∀ x, e x = (2 : ℝ) ^ m • x) {s j k : ℝ} (hjk : j = k + m)
+    (u : Lp F p μ) :
+    ∃ v : Lp F p μ, compCLMOfContinuousLinearEquiv F e (u : 𝓢'(E, F)) = v ∧
+      2 ^ (s * j) * ‖v‖ =
+        2 ^ (m * (s - Module.finrank ℝ E / p.toReal)) * (2 ^ (s * k) * ‖u‖) := by
+  obtain ⟨v, hv, -, hnorm⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq_of_eq_smul μ he u
+  refine ⟨v, hv, ?_⟩
+  -- The `Lᵖ` norm is multiplied by `(2^m)^{-n/p} = 2^{-mn/p}`.
+  rw [hnorm, abs_of_pos (zpow_pos two_pos m), ← Real.rpow_intCast_mul zero_le_two, ← mul_assoc,
+    ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos, hjk]
+  ring_nf
 
 end Embedding
 

@@ -11,7 +11,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.PositiveDefinite.FourierAtom
 
 /-!
-# Modulation by plane waves on Hölder–Zygmund spaces
+# Modulation by plane waves on the Besov spaces `B^s_{∞,q}`
 
 Multiplication by a smooth function `g` whose derivatives of order at most `N > |s|` are bounded by
 `G` is bounded on every Besov space `B^s_{p,q}`, with operator norm at most `C G` for a constant `C`
@@ -22,8 +22,8 @@ dropped from this bound: no constant `C` bounds the operator norm by `C sup |g|`
 The plane wave `e_ξ(x) = 𝐞 ⟪x, ξ⟫` has modulus `1`, and multiplying the constant function `1` by it
 gives `e_ξ` (`TemperedDistribution.smulLeftCLM_fourierChar_inner_fourierInv_delta`). If
 `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, the plane wave is its own Littlewood–Paley block of index
-`j + 1`, so in the Hölder–Zygmund space `B^s_{∞,q}` it has norm `2^{(j+1)s}`, while `1` has norm
-`1`.
+`j + 1`, so in the Besov space `B^s_{∞,q}` (the Hölder–Zygmund space for `q = ∞`) it has norm
+`2^{(j+1)s}`, while `1` has norm `1`.
 Hence multiplication by `e_ξ` has operator norm at least `2^{(j+1)s}` on `B^s_{∞,q}`
 (`TauCeti.BesovSpace.two_rpow_le_norm_smulLeftCLM_fourierChar_inner`), although `sup |e_ξ| = 1`.
 When every dyadic window contains a frequency, which is the case when `φ.rOut ≤ 2 φ.rIn` in positive
