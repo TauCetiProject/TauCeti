@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Relative
-public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.CharacteristicMap
 public import TauCeti.Geometry.Manifold.VectorBundle.VerticalLinearization
-import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
-import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.Geometry.Manifold.Morse.Bott.DiscBundle
 import TauCeti.Geometry.Manifold.Morse.Bott.Transition
 
@@ -38,9 +34,9 @@ characteristic maps of `Θ₁` and of `v ↦ Θ₀ (L v)` are homotopic as maps 
 value, so `D_ε` stays below the level `c` and `S_ε` stays on the level `c - ε` (in the namespace
 `TauCeti.SmoothEmbedding.IsCriticalSubmanifold`,
 `nonempty_homotopy_negativeDiscCharacteristicMap_of_homotopy`). Hence the two characteristic maps
-induce the same maps on relative singular homology and cohomology
-(`exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_verticalLinearization` and
-`exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_verticalLinearization`).
+induce the same maps on relative singular homology and cohomology, by
+`TopPair.Homotopy.congr_singularHomologyMap` and
+`TopPair.Homotopy.congr_singularCohomologyMap`.
 
 This is the first stage of Milnor's comparison of the cells attached by two Morse charts
 (*Morse Theory*, Lemma 3.6), carried out over a critical submanifold: it replaces the second normal
@@ -53,9 +49,6 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
 * `exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization`: for all small `ε > 0`
   the characteristic maps of `Θ₁` and of `Θ₀ ∘ L` are homotopic as maps of pairs.
-* `exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_verticalLinearization` and
-  `exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_verticalLinearization`: they
-  induce the same maps on relative singular homology and cohomology.
 
 ## References
 
@@ -68,10 +61,10 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Limits Set Topology
+open Bundle Set Topology
 open scoped ContDiff Manifold
 
-universe u v w
+universe u
 
 namespace TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
@@ -158,116 +151,5 @@ theorem exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization [T2S
   exact h.nonempty_homotopy_negativeDiscCharacteristicMap_of_homotopy hn g.toRiemannianMetric F' hε
     hΘ₁c hΘ₁f' hΘLc hΘLf (fun v hv ↦ (hδW (h.negativeDiscBundle_mono hn P g.toRiemannianMetric
       hεδ hv)).1) H hH₀ hH₁ hHf
-
-/-- **The characteristic maps of two Morse–Bott normal forms agree on homology up to the vertical
-linearization of their transition.** Under the hypotheses of
-`exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization`, there is a `δ > 0` such that
-for every `0 < ε ≤ δ` the characteristic maps `(D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` of `Θ₁` and
-of `v ↦ Θ₀ (L v)` induce the same map on relative singular homology, in every degree and with
-coefficients in any preadditive category with coproducts and homology, where `L` is the vertical
-linearization of `Θ₀⁻¹ ∘ Θ₁`. -/
-theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_verticalLinearization
-    [T2Space S]
-    [CompactSpace S] (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
-    {c : ℝ} (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
-    (g : letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) (hk : 1 ≤ k)
-    (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
-      PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
-        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M k)
-    (hΘ₀z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₀.source)
-    (hΘ₁z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₁.source)
-    (hΘ₀i : ∀ s, Θ₀ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
-    (hΘ₁i : ∀ s, Θ₁ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
-    (hΘ₀f : ∀ x ∈ Θ₀.source, f (Θ₀ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    (hΘ₁f : ∀ x ∈ Θ₁.source, f (Θ₁ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    (F' : Type*) :
-    letI := i.normalSpaceFiberBundle hn hdim
-    letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
-    ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ Θ₁.source ∧
-      ContinuousOn (fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-          Θ₀ ⟨v.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) v.proj v.snd⟩)
-        (h.negativeDiscBundle hn P g.toRiemannianMetric δ) ∧
-      (∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric δ,
-        f (Θ₀ ⟨x.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) x.proj x.snd⟩) =
-          c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) ∧
-      ∀ ε (hε : 0 < ε), ε ≤ δ →
-      ∀ (hΘ₁c : ContinuousOn Θ₁ (h.negativeDiscBundle hn P g.toRiemannianMetric ε))
-        (hΘ₁f' : ∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric ε,
-          f (Θ₁ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        (hΘLc : ContinuousOn (fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-            Θ₀ ⟨v.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) v.proj v.snd⟩)
-          (h.negativeDiscBundle hn P g.toRiemannianMetric ε))
-        (hΘLf : ∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric ε,
-          f (Θ₀ ⟨x.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) x.proj x.snd⟩) =
-            c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Preadditive C]
-        [CategoryWithHomology C] (R : C) (n : ℕ),
-        TopPair.singularHomologyMap
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric F' hε hΘ₁c hΘ₁f') R n =
-          TopPair.singularHomologyMap
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric F' hε hΘLc hΘLf) R n := by
-  obtain ⟨δ, hδ, hsub, hLc, hLf, hH⟩ :=
-    exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization hn h hfs hdim g hk Θ₀ Θ₁
-      hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f F'
-  exact ⟨δ, hδ, hsub, hLc, hLf, fun ε hε hεδ hΘ₁c hΘ₁f' hΘLc hΘLf _ _ _ _ _ R n ↦
-    (hH ε hε hεδ hΘ₁c hΘ₁f' hΘLc hΘLf).some.congr_singularHomologyMap R n⟩
-
-/-- **The characteristic maps of two Morse–Bott normal forms agree on cohomology up to the vertical
-linearization of their transition.** Under the hypotheses of
-`exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization`, there is a `δ > 0` such that
-for every `0 < ε ≤ δ` the characteristic maps `(D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` of `Θ₁` and
-of `v ↦ Θ₀ (L v)` induce the same map on relative singular cohomology, in every degree, where `L`
-is the vertical linearization of `Θ₀⁻¹ ∘ Θ₁`. -/
-theorem exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_verticalLinearization
-    [T2Space S]
-    [CompactSpace S] (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
-    {c : ℝ} (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
-    (g : letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) (hk : 1 ≤ k)
-    (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
-      PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
-        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M k)
-    (hΘ₀z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₀.source)
-    (hΘ₁z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₁.source)
-    (hΘ₀i : ∀ s, Θ₀ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
-    (hΘ₁i : ∀ s, Θ₁ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
-    (hΘ₀f : ∀ x ∈ Θ₀.source, f (Θ₀ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    (hΘ₁f : ∀ x ∈ Θ₁.source, f (Θ₁ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    (F' : Type*) :
-    letI := i.normalSpaceFiberBundle hn hdim
-    letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
-    ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ Θ₁.source ∧
-      ContinuousOn (fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-          Θ₀ ⟨v.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) v.proj v.snd⟩)
-        (h.negativeDiscBundle hn P g.toRiemannianMetric δ) ∧
-      (∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric δ,
-        f (Θ₀ ⟨x.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) x.proj x.snd⟩) =
-          c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) ∧
-      ∀ ε (hε : 0 < ε), ε ≤ δ →
-      ∀ (hΘ₁c : ContinuousOn Θ₁ (h.negativeDiscBundle hn P g.toRiemannianMetric ε))
-        (hΘ₁f' : ∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric ε,
-          f (Θ₁ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        (hΘLc : ContinuousOn (fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-            Θ₀ ⟨v.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) v.proj v.snd⟩)
-          (h.negativeDiscBundle hn P g.toRiemannianMetric ε))
-        (hΘLf : ∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric ε,
-          f (Θ₀ ⟨x.proj, verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) x.proj x.snd⟩) =
-            c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Abelian C] (R : C)
-        (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ),
-        TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric F' hε hΘ₁c hΘ₁f') n =
-          TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric F' hε hΘLc hΘLf) n := by
-  obtain ⟨δ, hδ, hsub, hLc, hLf, hH⟩ :=
-    exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization hn h hfs hdim g hk Θ₀ Θ₁
-      hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f F'
-  exact ⟨δ, hδ, hsub, hLc, hLf, fun ε hε hεδ hΘ₁c hΘ₁f' hΘLc hΘLf _ _ _ _ R k _ _ N n ↦
-    (hH ε hε hεδ hΘ₁c hΘ₁f' hΘLc hΘLf).some.congr_singularCohomologyMap R k N n⟩
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
