@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Abelian.Injective.Extend
 public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
@@ -114,6 +115,17 @@ namespace CategoryTheory.Functor
 variable [HasDerivedCategory.{w} C] [TauCeti.HasKInjectiveResolutions C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
   (F : C ⥤ D) [F.Additive]
+
+/-- The total right derived functor of an additive functor sends an object placed in degree
+zero to a complex in `D^{≥0}`: its cohomology vanishes in negative degrees. -/
+lemma isGE_rightDerivedFunctor_obj_singleFunctor_obj (X : C) :
+    (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)).IsGE 0 := by
+  let I := (injectiveResolution X).cochainComplex
+  have : I.IsKInjective := CochainComplex.isKInjective_of_injective I 0
+  let e : (singleFunctor C 0).obj X ≅ Q.obj I :=
+    (singleFunctorIsoCompQ C 0).app X ≪≫ asIso (Q.map (injectiveResolution X).ι')
+  exact TStructure.t.isGE_of_iso
+    (F.rightDerivedFunctor.mapIso e ≪≫ F.rightDerivedFunctorObjIso I).symm 0
 
 /-- The cohomology of the unbounded right derived functor `RF` on an object `X` placed in degree
 `0` is the classical right derived functor: `Hⁿ(RF(X[0])) ≅ RⁿF(X)`, naturally in `X`. -/
