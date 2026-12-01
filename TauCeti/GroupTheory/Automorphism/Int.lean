@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.ArchimedeanDensely
 /-!
 # Automorphisms of an infinite cyclic group
 
-A group isomorphic to `Multiplicative ℤ` has exactly two automorphisms: the identity and the
+Every automorphism of a group isomorphic to `Multiplicative ℤ` is the identity or the
 inversion. This transports Mathlib's classification of the automorphisms of `ℤ`
 (`Int.addEquiv_eq_refl_or_neg`) along the isomorphism with `MulAut.congr`, passing between `ℤ`
 and `Multiplicative ℤ` with `AddEquiv.toMultiplicative`.
