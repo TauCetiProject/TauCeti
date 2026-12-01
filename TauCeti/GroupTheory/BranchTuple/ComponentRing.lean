@@ -280,8 +280,9 @@ theorem augmentation_gen (a : c) : augmentation k c (gen k a) = 0 :=
   lift_gen _ _ a
 
 /-- The augmentation sends the basis element of the unit, the empty tuple, to its coefficient,
-and kills the basis element of every other braid orbit, which has positive length. -/
-@[simp]
+and kills the basis element of every other braid orbit, which has positive length. See
+`TauCeti.ComponentRing.augmentation_single_one` and
+`TauCeti.ComponentRing.augmentation_single_of_ne_one` for the two cases as simp lemmas. -/
 theorem augmentation_single (x : BraidOrbitMonoid c) [Decidable (x = 1)] (r : k) :
     augmentation k c (single x r) = if x = 1 then r else 0 := by
   have key : BraidOrbitMonoid.lift (M := k) (fun _ ↦ 0) (fun _ _ _ _ ↦ by simp) x =
@@ -295,6 +296,20 @@ theorem augmentation_single (x : BraidOrbitMonoid c) [Decidable (x = 1)] (r : k)
   rw [augmentation, lift, MonoidAlgebra.lift_single, key]
   split_ifs <;> simp_all
 
+/-- The augmentation sends the basis element of the empty tuple to its coefficient. -/
+@[simp]
+theorem augmentation_single_one (r : k) :
+    augmentation k c (single (1 : BraidOrbitMonoid c) r) = r := by
+  classical
+  simp [augmentation_single]
+
+/-- The augmentation kills the basis element of every nonempty braid orbit. -/
+@[simp]
+theorem augmentation_single_of_ne_one {x : BraidOrbitMonoid c} (hx : x ≠ 1) (r : k) :
+    augmentation k c (single x r) = 0 := by
+  classical
+  simp [augmentation_single, hx]
+
 /-- The augmentation is the projection onto the piece of length zero. -/
 theorem algebraMap_augmentation (a : ComponentRing k c) :
     algebraMap k (ComponentRing k c) (augmentation k c a) =
@@ -305,17 +320,15 @@ theorem algebraMap_augmentation (a : ComponentRing k c) :
     rw [map_add, map_add, ha, hb]
     simp
   | single x r =>
-    classical
-    rw [augmentation_single]
     by_cases hx : x = 1
     · subst hx
       have h0 : single (1 : BraidOrbitMonoid c) r ∈ lengthGrade k c 0 := by
         simpa using single_mem_lengthGrade (k := k) (1 : BraidOrbitMonoid c) r
-      rw [DirectSum.decompose_of_mem_same _ h0]
+      rw [augmentation_single_one, DirectSum.decompose_of_mem_same _ h0]
       simp [MonoidAlgebra.coe_algebraMap]
-    · simp only [hx, ↓reduceIte, map_zero]
-      rw [DirectSum.decompose_of_mem_ne _ (single_mem_lengthGrade x r)
-        (mt length_eq_zero_iff.1 hx)]
+    · rw [augmentation_single_of_ne_one hx, map_zero,
+        DirectSum.decompose_of_mem_ne _ (single_mem_lengthGrade x r)
+          (mt length_eq_zero_iff.1 hx)]
 
 /-- The augmentation kills every piece of nonzero length. -/
 theorem augmentation_eq_zero_of_mem_lengthGrade {n : ℕ} (hn : n ≠ 0) {a : ComponentRing k c}
