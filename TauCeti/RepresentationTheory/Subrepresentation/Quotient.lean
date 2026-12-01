@@ -17,9 +17,8 @@ from `ρ` onto it, the analogue of `Submodule.mkQ`; it is surjective and, with t
 
 ## The quotient by a subrepresentation with a complement
 
-Mathlib's `Subrepresentation.quotient` is the representation a subrepresentation `ρ₁` of `ρ`
-induces on the quotient `W ⧸ ρ₁`. When `ρ₁` has a complementary subrepresentation `ρ₂`, that
-quotient is the representation `ρ₂` carries: `Subrepresentation.quotientEquivOfIsCompl` is this
+When a subrepresentation `ρ₁` has a complementary subrepresentation `ρ₂`, the quotient `W ⧸ ρ₁`
+is the representation `ρ₂` carries: `Subrepresentation.quotientEquivOfIsCompl` is this
 equivalence of representations. Its linear part is `Submodule.quotientEquivOfIsCompl`, and it is
 equivariant because its inverse, the restriction of the quotient map to `ρ₂`, is.
 

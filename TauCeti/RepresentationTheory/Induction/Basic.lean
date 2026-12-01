@@ -52,14 +52,15 @@ on the groups or on the representations.
 * `Representation.IntertwiningMap.ind_id`, `Representation.IntertwiningMap.ind_comp`: induction
   of intertwining maps is functorial, and `Representation.IntertwiningMap.ind_zero`,
   `Representation.IntertwiningMap.ind_add`: it is additive.
+* `Representation.IntertwiningMap.ind_surjective`: induction preserves surjectivity.
 
 ## Implementation notes
 
 As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator lemmas
 `Representation.ind_apply_map_mk_one`, `Representation.indV_mk_apply_eq_ind`,
 `Representation.IndV.lift_mk`, `Representation.IntertwiningMap.ind_mk`,
-`Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`, and
-`Representation.indProdEquiv_mk` are stated with the
+`Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`,
+`Representation.indProdEquiv_mk`, and `Representation.indProdEquiv_symm_mk` are stated with the
 reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
 lemmas and are applied by `rw`.
 -/
@@ -225,6 +226,14 @@ theorem ind_add (f g : IntertwiningMap ρ σ) : (f + g).ind φ = f.ind φ + g.in
   IntertwiningMap.ext <| IndV.hom_ext φ _ fun h ↦ LinearMap.ext fun a ↦
     (ind_mk φ (f + g) h a).trans (map_add (IndV.mk φ σ h) (f a) (g a))
 
+/-- **Induction preserves surjectivity** of intertwining maps, along any group homomorphism `φ`:
+tensoring with `k[H]` is right exact and passing to coinvariants is surjective. -/
+theorem ind_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
+    Function.Surjective (f.ind φ) := fun y ↦ by
+  obtain ⟨t, rfl⟩ := Coinvariants.mk_surjective _ y
+  obtain ⟨s, rfl⟩ := LinearMap.lTensor_surjective _ hf t
+  exact ⟨Coinvariants.mk _ s, rfl⟩
+
 end IntertwiningMap
 
 namespace Equiv
@@ -293,6 +302,11 @@ noncomputable def indProdEquiv (ρ : Representation k G A) (σ : Representation 
 theorem indProdEquiv_mk (h : H) (a : A) (b : B) :
     indProdEquiv φ ρ σ (IndV.mk φ (ρ.prod σ) h (a, b)) = (IndV.mk φ ρ h a, IndV.mk φ σ h b) :=
   (rfl)
+
+theorem indProdEquiv_symm_mk (h : H) (a : A) (b : B) :
+    (indProdEquiv φ ρ σ).symm (IndV.mk φ ρ h a, IndV.mk φ σ h b) =
+      IndV.mk φ (ρ.prod σ) h (a, b) := by
+  rw [← indProdEquiv_mk, Equiv.symm_apply_apply]
 
 end Ind
 

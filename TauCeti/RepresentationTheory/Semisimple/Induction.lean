@@ -132,7 +132,8 @@ theorem nonempty_equiv_semisimplification_ind (ρ : Representation k H U) (hNH :
   -- Induce the short exact sequence `0 → X → U → U / X → 0` and compare semisimplifications.
   obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_prod_of_exact (X.subtype.ind H.subtype)
     (X.mkQ.ind H.subtype) (X.subtype.ind_injective X.subtype_injective)
-    (X.mkQ.ind_surjective X.mkQ_surjective) (X.subtype.ind_exact X.mkQ X.exact_subtype_mkQ)
+    (X.mkQ.ind_surjective H.subtype X.mkQ_surjective)
+    (X.subtype.ind_exact X.mkQ X.exact_subtype_mkQ)
   obtain ⟨e₂⟩ := X.nonempty_equiv_semisimplification_prod_quotient
   exact ⟨e₁.trans ((eX.prodCongr eQ).trans ((indProdEquiv _ _ _).symm.trans
     (Equiv.ind H.subtype e₂.symm)))⟩

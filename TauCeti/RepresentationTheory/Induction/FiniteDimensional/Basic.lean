@@ -40,9 +40,9 @@ underlying module (`Representation.finite_indV`) and finiteness of the underlyin
 `#Ind_S^G A = #A ^ [G : S]` (`Rep.natCard_ind`); with coefficients `ZMod n` this replaces the
 dimension formula when `n` is not prime. An induced intertwining map acts coordinatewise in the
 coset model (`Representation.IntertwiningMap.indVEquivPi_ind`), so induction from a finite-index
-subgroup preserves injectivity, surjectivity and exactness of intertwining maps
-(`Representation.IntertwiningMap.ind_injective`, `Representation.IntertwiningMap.ind_surjective`,
-`Representation.IntertwiningMap.ind_exact`).
+subgroup preserves injectivity and exactness of intertwining maps
+(`Representation.IntertwiningMap.ind_injective`, `Representation.IntertwiningMap.ind_exact`);
+surjectivity is preserved along any homomorphism (`Representation.IntertwiningMap.ind_surjective`).
 
 The objectwise construction, dimension theorem, and functor on `FDRep` allow the scalar field and
 group to live in separate universes. It uses a small model of Mathlib's induced carrier, compared by
@@ -323,15 +323,6 @@ theorem _root_.Representation.IntertwiningMap.ind_injective
     Function.Injective (f.ind S.subtype) := fun x y hxy ↦
   (Representation.indVEquivPi σ).injective <| funext fun q ↦ hf <| by
     rw [← f.indVEquivPi_ind, ← f.indVEquivPi_ind, hxy]
-
-/-- **Induction from a finite-index subgroup preserves surjectivity** of intertwining maps. -/
-theorem _root_.Representation.IntertwiningMap.ind_surjective
-    (f : Representation.IntertwiningMap σ τ) (hf : Function.Surjective f) :
-    Function.Surjective (f.ind S.subtype) := fun y ↦ by
-  choose g hg using hf
-  refine ⟨(Representation.indVEquivPi σ).symm fun q ↦ g (Representation.indVEquivPi τ y q),
-    (Representation.indVEquivPi τ).injective (funext fun q ↦ ?_)⟩
-  rw [f.indVEquivPi_ind, LinearEquiv.apply_symm_apply, hg]
 
 /-- **Induction from a finite-index subgroup is exact**: it sends an exact pair of intertwining
 maps `σ → τ → υ` to an exact pair. -/
