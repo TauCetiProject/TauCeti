@@ -13,6 +13,7 @@ import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -65,7 +66,9 @@ locally integrable function lies in `𝓛^{p,n + p α}(Ω)` exactly when it agre
 (`TauCeti.MeasureTheory.exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top`), with explicit
 bounds between the Hölder constant and `[f]_{p,λ}^p` in both directions. For `λ = n` the
 Campanato space is the space of functions of bounded mean oscillation, which contains unbounded
-functions; the characterization needs `λ > n`, that is `α > 0`.
+functions; the characterization needs `λ > n`, that is `α > 0`. The identification of
+`𝓛^{1,n}` on the whole space with the functions of bounded mean oscillation is in
+`TauCeti.MeasureTheory.Function.Campanato.BoundedMeanOscillation`.
 
 ## The argument
 
@@ -134,6 +137,8 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
 * `exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top`: **Campanato's characterization**
   `𝓛^{p,n + p α}(Ω) = C^{0,α}(Ω)` on a domain with the measure density property.
 * `campanatoSeminormPow_const`: constants have vanishing Campanato seminorm.
+* `campanatoSeminormPow_le_two_rpow_mul_of_subset`: for `p ≥ 1` the Campanato seminorm on a set
+  is at most `2^p` times the one on a larger set.
 * `exists_ae_eq_const_iff_campanatoSeminormPow_ne_top`: for `α > 1`, that is `λ > n + p`, the
   Campanato space on a preconnected open set with the measure density property consists of the
   almost everywhere constant functions.
@@ -1088,6 +1093,28 @@ theorem campanatoSeminormPow_const [CompleteSpace F] [ProperSpace X] [IsFiniteMe
       ((Measure.restrict_apply_le _ _).trans_lt measure_closedBall_lt_top).ne
     rw [setAverage_const h0 hfin, sub_self, eNorm_zero, ENNReal.zero_rpow_of_pos hp, lintegral_zero,
       mul_zero]
+
+/-- **Campanato seminorms on nested sets.** For `p ≥ 1` and `Ω ⊆ Ω'`, the Campanato seminorm on the
+smaller set is controlled by the one on the larger set: `[f]_{p,λ;Ω}^p ≤ 2^p [f]_{p,λ;Ω'}^p`. On a
+ball `B` centred in `Ω`, the `p`-th power deviation of `f` from its average over `B ∩ Ω` is at most
+`2^p` times its deviation from any constant, in particular from its average over `B ∩ Ω'`, and the
+latter deviation only grows when `B ∩ Ω` is enlarged to `B ∩ Ω'`. No measurability of `f` or of
+the sets, and no finiteness of the measure, is needed. -/
+theorem campanatoSeminormPow_le_two_rpow_mul_of_subset [CompleteSpace F] {Ω' : Set X}
+    (hp : 1 ≤ p) (hΩ : Ω ⊆ Ω') :
+    campanatoSeminormPow μ Ω p lam f ≤ 2 ^ p * campanatoSeminormPow μ Ω' p lam f := by
+  refine campanatoSeminormPow_le_iff.2 fun x hx r hr ↦ ?_
+  calc ENNReal.ofReal (r ^ (-lam)) * ∫⁻ y in closedBall x r,
+        ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ^ p ∂μ.restrict Ω
+      ≤ ENNReal.ofReal (r ^ (-lam)) * (2 ^ p * ∫⁻ y in closedBall x r,
+          ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω'‖ₑ ^ p ∂μ.restrict Ω') := by
+        gcongr
+        exact setLIntegral_enorm_sub_setAverage_rpow_le_of_le (Measure.restrict_mono_set μ hΩ) hp _
+    _ = 2 ^ p * (ENNReal.ofReal (r ^ (-lam)) * ∫⁻ y in closedBall x r,
+          ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω'‖ₑ ^ p ∂μ.restrict Ω') := by ring
+    _ ≤ 2 ^ p * campanatoSeminormPow μ Ω' p lam f := by
+        gcongr
+        exact le_campanatoSeminormPow (hΩ hx) hr
 
 end Seminorm
 
