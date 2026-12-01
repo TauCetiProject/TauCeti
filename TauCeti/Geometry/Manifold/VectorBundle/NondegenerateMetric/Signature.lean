@@ -5,24 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import Mathlib.Topology.Connected.Basic
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
 
 /-!
-# Signature of a smooth nondegenerate metric
+# Signature of a nondegenerate metric
 
 The positive and negative inertia indices of a continuous family of symmetric nondegenerate
 tangent bilinear forms are locally constant.  The family is any continuous map into the total
-space of the tangent bilinear-form bundle, so this covers a smooth nondegenerate metric as well as
-a family of metrics depending on a parameter.  The proof reads the forms in a tangent-bundle
-trivialization and applies stability of the signature for continuous families of forms on the
-fixed model space.  The coordinate form is isometric to the original form, so its inertia indices
-are intrinsic.
+space of the tangent bilinear-form bundle, so this covers a nondegenerate metric of any class
+`C^k`, continuous metrics included, as well as a family of metrics depending on a parameter.  The
+proof reads the forms in a tangent-bundle trivialization and applies stability of the signature
+for continuous families of forms on the fixed model space.  The coordinate form is isometric to
+the original form, so its inertia indices are intrinsic.
 
-Thus a smooth nondegenerate metric has one fixed signature on each connected component.  This is
-the topological input for treating a nondegenerate metric of fixed signature as a
+Thus a nondegenerate metric has one fixed signature on each connected component.  This is the
+topological input for treating a nondegenerate metric of fixed signature as a
 pseudo-Riemannian metric.
 
 ## Main results
@@ -31,7 +31,8 @@ pseudo-Riemannian metric.
   indices of a continuous family of symmetric nondegenerate tangent bilinear forms are locally
   constant.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature` is the pair consisting of the positive
-  and negative inertia indices.
+  and negative inertia indices; `signature_ofLE` says it does not depend on the regularity class
+  the metric is read in.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isLocallyConstant_signature` proves that this pair
   is locally constant.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_eq_of_mem_connectedComponent` and
@@ -54,26 +55,32 @@ namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
 
 namespace ContMDiffNondegenerateMetric
 
-/-- The signature of a smooth nondegenerate metric at a point, with the positive inertia index
+/-- The signature of a nondegenerate metric at a point, with the positive inertia index
 first and the negative inertia index second. -/
-def signature (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (x : M) : ℕ × ℕ :=
+def signature (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (x : M) : ℕ × ℕ :=
   (sigPos (g x).toBilinForm.toQuadraticMap, sigNeg (g x).toBilinForm.toQuadraticMap)
 
 /-- The first component of the metric signature is its positive inertia index. -/
 @[simp]
-theorem signature_fst (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (x : M) :
+theorem signature_fst (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (x : M) :
     (g.signature x).1 = sigPos (g x).toBilinForm.toQuadraticMap :=
   (rfl)
 
 /-- The second component of the metric signature is its negative inertia index. -/
 @[simp]
-theorem signature_snd (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (x : M) :
+theorem signature_snd (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (x : M) :
     (g.signature x).2 = sigNeg (g x).toBilinForm.toQuadraticMap :=
   (rfl)
+
+/-- Lowering the regularity of a metric does not change its signature. -/
+@[simp]
+theorem signature_ofLE (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {l : ℕ∞ω}
+    (hlk : l ≤ k) : (g.ofLE hlk).signature = g.signature :=
+  funext fun x ↦ by simp [signature]
 
 end ContMDiffNondegenerateMetric
 
@@ -143,9 +150,9 @@ theorem isLocallyConstant_sigPos_sigNeg_of_continuous {X : Type*} [TopologicalSp
 
 namespace ContMDiffNondegenerateMetric
 
-/-- The signature of a smooth nondegenerate metric is locally constant. -/
+/-- The signature of a nondegenerate metric of any class `C^k` is locally constant. -/
 theorem isLocallyConstant_signature
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) :
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) :
     IsLocallyConstant g.signature :=
   isLocallyConstant_sigPos_sigNeg_of_continuous
     (q := fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) x (g x)) g.contMDiff.continuous
@@ -153,14 +160,14 @@ theorem isLocallyConstant_signature
 
 /-- The metric signature is constant on each connected component. -/
 theorem signature_eq_of_mem_connectedComponent
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) {x y : M}
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {x y : M}
     (hy : y ∈ connectedComponent x) : g.signature y = g.signature x :=
   g.isLocallyConstant_signature.apply_eq_of_isPreconnected isPreconnected_connectedComponent hy
     mem_connectedComponent
 
-/-- On a preconnected manifold, a smooth nondegenerate metric has one fixed signature. -/
+/-- On a preconnected manifold, a nondegenerate metric has one fixed signature. -/
 theorem signature_eq [PreconnectedSpace M]
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (x y : M) :
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (x y : M) :
     g.signature x = g.signature y :=
   g.isLocallyConstant_signature.apply_eq_of_preconnectedSpace x y
 

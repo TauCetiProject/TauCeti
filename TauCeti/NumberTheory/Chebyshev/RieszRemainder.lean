@@ -13,8 +13,8 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.FiniteDifference
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Lipschitz
-import TauCeti.NumberTheory.Chebyshev.Mertens
-import TauCeti.NumberTheory.Chebyshev.WeightMethod
+import TauCeti.NumberTheory.Chebyshev.Basic
+import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 
 /-!
 # Lipschitz and size bounds for the Riesz remainder
@@ -26,17 +26,19 @@ character (see `TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Remainde
 trivial character the Riesz remainder is `G_1(y) = ∑_{1 ≤ n ≤ y} Λ(n) (y / n - 1) - y log y +
 (1 + γ) y`, with the real sum written as `∑ n ∈ Ioc 0 ⌊y⌋₊, …`, the index set of `Chebyshev.psi`.
 The Lipschitz bounds for Riesz sums (`TauCeti.norm_rieszSum_sub_rieszSum_le`,
-`TauCeti.norm_mul_rieszSum_div_sub_mul_rieszSum_div_le`), Chebyshev's bound `ψ(y) ≤ 3 y`
-(`Chebyshev.psi_le_three_mul_self`) and Mertens' first theorem
-`|∑_{n ≤ y} Λ(n) / n - log y| ≤ log 4 + 4` (`Chebyshev.abs_sum_vonMangoldt_div_sub_log_le`)
+`TauCeti.norm_mul_rieszSum_div_sub_mul_rieszSum_div_le`), Chebyshev's bound `ψ(y) ≤ y log 4 ≤ 3 y`
+(`Chebyshev.psi_le_mul_log_four`) and the bounds from Mertens' first theorem
+(`Chebyshev.sum_vonMangoldt_div_le`, `Chebyshev.abs_sum_vonMangoldt_div_sub_log_le`)
 give, for `a ≥ 0`, `w, w' > 0` and `y, z ≥ 1`,
 * `|w G(a / w) - w' G(a / w')| ≤ 3 (a / min w w') |w - w'|`, also for `G_1`;
-* `|G(y) - G(z)| ≤ |y - z| (log (max y z) + log 4 + 4 + ‖D‖)` and
+* `|G(y) - G(z)| ≤ |y - z| (log (max y z) + log 4 + ‖D‖)` and
   `|G_1(y) - G_1(z)| ≤ (log 4 + 4 + γ) |y - z|`;
-* `|G(y)| ≤ y (log y + log 4 + 4 + ‖D‖)` and `|G_1(y)| ≤ (log 4 + 6 + γ) y`.
+* `|G(y)| ≤ y (log y + log 4 + ‖D‖)` and `|G_1(y)| ≤ (log 4 + 6 + γ) y`.
 
-All constants above are at most `2 + γ + (log 4 + 4)`, so this one absolute constant serves in the
-bounds for `G_χ` and `G_1`.
+The numerical constants above (`3`, `log 4`, `log 4 + 4 + γ` and `log 4 + 6 + γ`) are all at most
+`2 + γ + (log 4 + 4)`, so this one absolute constant serves in the bounds for `G_χ` and `G_1`. The
+bounds for `G` still carry the terms `log (max y z)`, `log y` and `‖D‖`, which no absolute constant
+controls.
 
 A bound on an increment `G(y) - G(z)` over `(z, y]` also controls the sharp truncation
 `D + ∑_{1 ≤ n ≤ z} c(n) / n`: the forward difference of `TauCeti.rieszSum c` differs from
@@ -77,7 +79,9 @@ open TauCeti
 `Icc 1 ⌊y⌋₊` of `TauCeti.rieszSum`: `∑_{1 ≤ n ≤ y} ‖c(n)‖ ≤ ψ(y) ≤ 3 y` for `y ≥ 0`. -/
 private theorem sum_Icc_norm_le_three_mul {c : ℕ → ℂ} (hc : ∀ n, ‖c n‖ ≤ Λ n) {y : ℝ}
     (hy : 0 ≤ y) : ∑ n ∈ Icc 1 ⌊y⌋₊, ‖c n‖ ≤ 3 * y := by
-  have h := psi_le_three_mul_self hy
+  have h : ψ y ≤ 3 * y := by
+    linarith [psi_le_mul_log_four hy,
+      mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)) hy]
   rw [psi, ← Icc_add_one_left_eq_Ioc, zero_add] at h
   exact (sum_le_sum fun n _ ↦ hc n).trans h
 
@@ -110,16 +114,16 @@ theorem norm_mul_rieszSum_div_add_mul_sub_le {c : ℕ → ℂ} (hc : ∀ n, ‖c
 
 /-- **Lipschitz bound for the Riesz remainder.** Let `‖c(n)‖ ≤ Λ(n)` for all
 `n`, let `D ∈ ℂ` and `G(y) = TauCeti.rieszSum c y + y D`. If `max y z ≥ 1`, then
-`‖G(y) - G(z)‖ ≤ |y - z| (log (max y z) + log 4 + 4 + ‖D‖)`. -/
+`‖G(y) - G(z)‖ ≤ |y - z| (log (max y z) + log 4 + ‖D‖)`. -/
 theorem norm_rieszSum_add_mul_sub_le {c : ℕ → ℂ} (hc : ∀ n, ‖c n‖ ≤ Λ n) (D : ℂ) {y z : ℝ}
     (h : 1 ≤ max y z) :
     ‖(rieszSum c y + y * D) - (rieszSum c z + z * D)‖ ≤
-      |y - z| * (Real.log (max y z) + (Real.log 4 + 4) + ‖D‖) := by
+      |y - z| * (Real.log (max y z) + Real.log 4 + ‖D‖) := by
   wlog hzy : z ≤ y generalizing y z
   · rw [norm_sub_rev, abs_sub_comm, max_comm]
     exact this (by rwa [max_comm]) (not_le.1 hzy).le
   rw [max_eq_left hzy] at h ⊢
-  have hsum : ∑ n ∈ Icc 1 ⌊y⌋₊, ‖c n‖ / n ≤ Real.log y + (Real.log 4 + 4) := by
+  have hsum : ∑ n ∈ Icc 1 ⌊y⌋₊, ‖c n‖ / n ≤ Real.log y + Real.log 4 := by
     have hΛ := sum_vonMangoldt_div_le h
     rw [← Icc_add_one_left_eq_Ioc, zero_add] at hΛ
     exact (sum_le_sum fun n _ ↦ div_le_div_of_nonneg_right (hc n) n.cast_nonneg).trans hΛ
@@ -132,10 +136,10 @@ theorem norm_rieszSum_add_mul_sub_le {c : ℕ → ℂ} (hc : ∀ n, ‖c n‖ �
       Real.norm_of_nonneg (sub_nonneg.2 hzy), le_refl]
 
 /-- **Size bound for the Riesz remainder.** Let `‖c(n)‖ ≤ Λ(n)` for all `n` and
-`D ∈ ℂ`. For `y ≥ 1`, `‖TauCeti.rieszSum c y + y D‖ ≤ y (log y + log 4 + 4 + ‖D‖)`. -/
+`D ∈ ℂ`. For `y ≥ 1`, `‖TauCeti.rieszSum c y + y D‖ ≤ y (log y + log 4 + ‖D‖)`. -/
 theorem norm_rieszSum_add_mul_le {c : ℕ → ℂ} (hc : ∀ n, ‖c n‖ ≤ Λ n) (D : ℂ) {y : ℝ}
     (hy : 1 ≤ y) :
-    ‖rieszSum c y + y * D‖ ≤ y * (Real.log y + (Real.log 4 + 4) + ‖D‖) := by
+    ‖rieszSum c y + y * D‖ ≤ y * (Real.log y + Real.log 4 + ‖D‖) := by
   have hy0 : 0 ≤ y := zero_le_one.trans hy
   simpa [abs_of_nonneg hy0, max_eq_left hy0] using
     norm_rieszSum_add_mul_sub_le hc D (z := 0) (le_max_of_le_left hy)
@@ -414,6 +418,8 @@ theorem abs_sum_Ioc_floor_mul_div_sub_one_sub_mul_log_add_le {y : ℝ} (hy : 1 �
   have hγ : 0 ≤ eulerMascheroniConstant * y :=
     mul_nonneg (by linarith [Real.one_half_lt_eulerMascheroniConstant]) hy0
   rw [hS, abs_le]
-  constructor <;> linarith [psi_le_three_mul_self hy0, psi_nonneg y]
+  have hψ := psi_le_mul_log_four hy0
+  have h4 := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)) hy0
+  constructor <;> linarith [psi_nonneg y]
 
 end Chebyshev

@@ -164,7 +164,7 @@ upgrades to `TauCeti.Octonion.derivation_apply_conj`, the statement that `D` com
 conjugation; that is the form to use, and this one is what proves it. -/
 theorem derivation_apply_conj_eq_neg (x : Octonion R) :
     (D : Module.End R (Octonion R)) (conj x) = -(D : Module.End R (Octonion R)) x := by
-  rw [conj_eq_trace_smul_one_sub, map_sub, map_smul,
+  rw [conj_eq_trace_smul_one_sub, map_sub, _root_.map_smul,
     derivationLieAlgebra.apply_one_eq_zero, smul_zero, zero_sub]
 
 /-- **The identity everything below comes from**: `tr (D x) · x = ⟨x, D x⟩ · 1`.
@@ -183,8 +183,8 @@ private theorem trace_derivation_smul_eq_polar_smul_one (x : Octonion R) :
   set d := (D : Module.End R (Octonion R)) x with hd
   have h₁ : d * x + x * d = trace x • d := by
     have h := derivationLieAlgebra.leibniz D x x
-    rw [mul_self, map_sub, map_smul, map_smul, derivationLieAlgebra.apply_one_eq_zero, smul_zero,
-      sub_zero, ← hd] at h
+    rw [mul_self, map_sub, _root_.map_smul, _root_.map_smul,
+      derivationLieAlgebra.apply_one_eq_zero, smul_zero, sub_zero, ← hd] at h
     exact h.symm
   have h₂ := mul_conj_add_mul_conj x d
   rw [conj_eq_trace_smul_one_sub d, conj_eq_trace_smul_one_sub x, mul_sub, mul_sub,
@@ -354,7 +354,7 @@ theorem isFaithful_imaginaryLieSubmodule :
   -- Subtracting the trace component leaves an imaginary octonion in any characteristic.
   have hx : x - trace x • (⟨1, 0, 0, 0⟩ : Octonion R) ∈ imaginaryLieSubmodule R := by
     simp
-  simpa [map_sub, map_smul, he] using hzero _ hx
+  simpa [map_sub, _root_.map_smul, he] using hzero _ hx
 
 /-- **`Der 𝕆` acts faithfully on the imaginary octonions** over every commutative ring, the
 typeclass form of `TauCeti.Octonion.isFaithful_imaginaryLieSubmodule`. -/
@@ -769,8 +769,8 @@ private theorem apply_diag_eq_zero (a b : R) :
     (E : Module.End R (Octonion R)) ⟨a, b, 0, 0⟩ = 0 := by
   have hx : (⟨a, b, 0, 0⟩ : Octonion R) = (a - b) • ⟨1, 0, 0, 0⟩ + b • (1 : Octonion R) := by
     refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hx, map_add, map_smul, map_smul, hE, derivationLieAlgebra.apply_one_eq_zero, smul_zero,
-    smul_zero, add_zero]
+  rw [hx, map_add, _root_.map_smul, _root_.map_smul, hE,
+    derivationLieAlgebra.apply_one_eq_zero, smul_zero, smul_zero, add_zero]
 
 /-- A derivation killing `e = ⟨1, 0, 0, 0⟩` maps an upper vector matrix `x = ⟨0, 0, v, 0⟩` to
 another one. Differentiating `e * x = x` and `x * e = 0` gives `D x = e * D x` and `D x * e = 0`,

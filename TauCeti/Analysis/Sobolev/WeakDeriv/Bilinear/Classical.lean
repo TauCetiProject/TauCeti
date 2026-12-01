@@ -70,7 +70,6 @@ theorem HasWeakLineDerivOn.bilin_of_hasLineDerivAt_left (B : F →L[ℝ] G →L[
     (ρ m).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] (W : Set E).indicator g
   let g'_m (m : ℕ) :=
     (ρ m).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] (W : Set E).indicator g'
-  have hW₀W' : (W₀ : Set E) ⊆ W := subset_closure.trans hW₀W
   have hW₀Ω' : (W₀ : Set E) ⊆ Ω := subset_closure.trans hW₀Ω
   have hf₀W₀ : ContinuousOn f₀ W₀ := hf₀c.mono hW₀Ω'
   have hf'₀W₀ : ContinuousOn f'₀ W₀ := hf'₀c.mono hW₀Ω'
@@ -98,9 +97,9 @@ theorem HasWeakLineDerivOn.bilin_of_hasLineDerivAt_left (B : F →L[ℝ] G →L[
   have hC₁' : ∀ x ∈ (W₀ : Set E), ‖f₀ x‖ ≤ C₁ := fun x hx => hC₁ x (subset_closure hx)
   have hC₂' : ∀ x ∈ (W₀ : Set E), ‖f'₀ x‖ ≤ C₂ := fun x hx => hC₂ x (subset_closure hx)
   have hgm_lim := tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hρ0
-    W₀.isOpen.measurableSet.nullMeasurableSet hW₀W' hg_int
+    hg_int.locallyIntegrable hW₀c hW₀W
   have hg'm_lim := tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hρ0
-    W₀.isOpen.measurableSet.nullMeasurableSet hW₀W' hg'_int
+    hg'_int.locallyIntegrable hW₀c hW₀W
   have hL₁ := B.tendsto_setLIntegral_enorm_bilin_sub_of_norm_le W₀.isOpen.measurableSet hC₁' hgm_lim
   have hL₂ : Tendsto (fun m => ∫⁻ x in (W₀ : Set E),
       ‖(B (f'₀ x) (g_m m x) + B (f₀ x) (g'_m m x)) -

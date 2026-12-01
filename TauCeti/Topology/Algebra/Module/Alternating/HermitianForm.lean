@@ -50,6 +50,9 @@ identifies the two when `J` is multiplication by `i`. Here `α` may be degenerat
 * `ContinuousAlternatingMap.hermitianForm_smul_left`: for `α` of type (1,1), `H_α` is conjugate
   linear in the first slot.
 * `ContinuousAlternatingMap.isSymm_hermitianSesqForm`: for `α` of type (1,1), `H_α` is Hermitian.
+* `TauCeti.AlmostComplexStructure.hermitianSesqForm_add`,
+  `TauCeti.AlmostComplexStructure.hermitianSesqForm_smul`: on real (1,1)-forms, `α ↦ H_α` is real
+  linear as a sesquilinear form.
 * `ContinuousAlternatingMap.apply_I_smul_I_smul_of_conj_hermitianForm` and
   `ContinuousAlternatingMap.apply_I_smul_I_smul_of_hermitianForm_I_smul_left`: conversely, if
   `H_α` is Hermitian, or conjugate linear in the first slot, then `α` has type (1,1).
@@ -303,5 +306,23 @@ theorem mem_realOneOneForms {α : E [⋀^Fin 2]→L[ℝ] ℝ} :
 theorem realOneOneForms_apply_I_smul (α : realOneOneForms E) (u v : E) :
     (α : E [⋀^Fin 2]→L[ℝ] ℝ) ![I • u, I • v] = (α : E [⋀^Fin 2]→L[ℝ] ℝ) ![u, v] :=
   mem_realOneOneForms.1 α.property u v
+
+/-- The Hermitian form of a sum of real (1,1)-forms is the sum of their Hermitian forms:
+`H_{α + β} = H_α + H_β`. -/
+theorem hermitianSesqForm_add (α β : realOneOneForms E) :
+    ((α + β : realOneOneForms E) : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm
+        (realOneOneForms_apply_I_smul (α + β)) =
+      (α : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul α) +
+        (β : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul β) := by
+  ext u v
+  simp
+
+/-- The Hermitian form of a real multiple of a real (1,1)-form: `H_{t α} = t H_α`. -/
+theorem hermitianSesqForm_smul (t : ℝ) (α : realOneOneForms E) :
+    ((t • α : realOneOneForms E) : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm
+        (realOneOneForms_apply_I_smul (t • α)) =
+      (t : ℂ) • (α : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul α) := by
+  ext u v
+  simp
 
 end TauCeti.AlmostComplexStructure
