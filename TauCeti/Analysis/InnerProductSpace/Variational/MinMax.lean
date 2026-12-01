@@ -164,9 +164,10 @@ theorem mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero {ι : Type*}
     _ ≤ re (B v v) := by
       simpa only [hJu] using sum_mul_norm_inner_sq_le_re_apply_self hsymm hnonneg hu heq v s
 
-/-- **The lower half of the min–max principle on a subspace.** In the setting of
-`TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`, every subspace `W` of `V` whose
-image `J W` has dimension at least `k + 1` contains some `v` with `J v ≠ 0` and
+/-- **The lower half of the min–max principle on a subspace.** Let `B` be Hermitian with
+`re B v v ≥ 0`, and let `(eⱼ)` be an ℕ-indexed Hilbert basis with `eⱼ = J uⱼ` and
+`B uⱼ v = κⱼ ⟪eⱼ, J v⟫` for every `v`. If `κₖ ≤ κⱼ` for `k ≤ j`, then every subspace `W`
+of `V` whose image `J W` has dimension at least `k + 1` contains some `v` with `J v ≠ 0` and
 `κₖ ‖J v‖² ≤ re B v v`. -/
 theorem exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self
     (hsymm : ∀ v w : V, B v w = star (B w v)) (hnonneg : ∀ v : V, 0 ≤ re (B v v))
