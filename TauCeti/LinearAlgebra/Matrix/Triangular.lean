@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Logic.Equiv.Basic
@@ -528,16 +529,6 @@ theorem IsLowerTriangular.submatrix_mul {ι κ μ ν : Type*} [LinearOrder ι] [
   submatrix_mul_of_injective L U e e f he fun i _ hk ↦
     hlow (le_of_not_gt fun h ↦ hk (hL h)) ⟨i, rfl⟩
 
-/-- In a linearly ordered semiring, a nonnegative square root of `1` is `1`. -/
-private theorem eq_one_of_nonneg_of_mul_self_eq_one {K : Type*} [Semiring K] [LinearOrder K]
-    [IsOrderedRing K] {x : K} (hx : 0 ≤ x) (h : x * x = 1) : x = 1 := by
-  -- either strict inequality is self-defeating
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hlt <;>
-  · have := mul_le_mul_of_nonneg_left hlt.le hx
-    rw [mul_one, h] at this
-    exact this.not_gt hlt
-
 /-- A lower-triangular matrix over a linearly ordered semiring with nonnegative diagonal whose
 product with its transpose is the identity is itself the identity. -/
 theorem IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one
@@ -557,7 +548,8 @@ theorem IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one
       · rw [ih k h j, one_apply_ne h.ne', mul_zero]
       · rw [hQ h, mul_zero]
     have hjj : Q j j = 1 :=
-      eq_one_of_nonneg_of_mul_self_eq_one (hQnonneg j) (by rw [← hcol, hQorth, one_apply_eq])
+      TauCeti.eq_one_of_nonneg_of_mul_self_eq_one (hQnonneg j)
+        (by rw [← hcol, hQorth, one_apply_eq])
     obtain rfl | hij := eq_or_ne i j
     · rw [one_apply_eq, hjj]
     · have h := hcol i
