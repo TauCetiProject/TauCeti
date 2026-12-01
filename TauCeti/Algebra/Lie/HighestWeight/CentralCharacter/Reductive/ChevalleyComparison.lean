@@ -56,6 +56,10 @@ matches the PBW filtration of the centre with the degree filtration of the invar
   degree strictly less than `n`. So the isomorphism induces the symbol map on associated graded
   pieces, as in the semisimple case
   (`TauCeti.harishChandraChevalleyIso_sub_mem_wordFiltrationPrevious`).
+* `TauCeti.coe_decompose_reductiveHarishChandraChevalleyIso_eq_centerPBWGradedInvariantIso` and
+  `coe_decompose_reductiveHarishChandraChevalleyIso_eq_centerPBWAssociatedGradedInvariantIso`: the
+  isomorphism induces the canonical symbol identifications `Z_n / Z_{n-1} ≃ S^n(L)^L` and
+  `gr Z(U(L)) ≃ₐ S(L)^L` on associated graded pieces.
 
 The leading term is computed on the inverse. Through the splittings
 `S(L)^L ≃ S(z(L)) ⊗ S([L, L])^{[L, L]}` and `Z(U(L)) ≃ Sym(z(L)) ⊗ Z(U([L, L]))`, the inverse sends
@@ -308,5 +312,58 @@ theorem reductiveHarishChandraChevalleyIso_sub_mem_wordFiltrationPrevious {n : �
       rw [Subalgebra.coe_sub, ← neg_sub]
       exact neg_mem h)
   rwa [map_sub, AlgEquiv.apply_symm_apply, Subalgebra.coe_sub] at hw
+
+/-! ### The associated graded map -/
+
+/-- **The isomorphism `Z(U(L)) ≃ S(L)^L` induces the symbol identification**: for a central
+element `z` of PBW degree at most `n`, the invariant attached to `z` agrees up to degree below `n`
+with the invariant attached to the class of `z` by `Z_n / Z_{n-1} ≃ S^n(L)^L`. -/
+theorem
+    reductiveHarishChandraChevalleyIso_sub_centerPBWGradedInvariantIso_mem_wordFiltrationPrevious
+    {n : ℕ} (hn : IsUnit (n.factorial : K))
+    (z : UniversalEnvelopingAlgebra.centerPBWFiltration K L n) :
+    (reductiveHarishChandraChevalleyIso b z : _root_.SymmetricAlgebra K L) -
+        UniversalEnvelopingAlgebra.centerPBWGradedInvariantIso K L n hn
+          (Submodule.Quotient.mk z) ∈
+      wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K L) n :=
+  UniversalEnvelopingAlgebra.sub_centerPBWGradedInvariantIso_mem_wordFiltrationPrevious
+    (reductiveHarishChandraChevalleyIso b).toLinearMap
+    (fun hz ↦ (reductiveHarishChandraChevalleyIso_mem_wordFiltrationPrevious_iff b).2 hz)
+    (fun hn p _ hz ↦ reductiveHarishChandraChevalleyIso_sub_mem_wordFiltrationPrevious b hn p hz)
+    hn z
+
+/-- **The degree-`n` component of the invariant attached to `z` is the symbol of `z`**: for a
+central element `z` of PBW degree at most `n`, the degree-`n` homogeneous component of the invariant
+attached to `z` is the invariant attached to the class of `z` by `Z_n / Z_{n-1} ≃ S^n(L)^L`. -/
+theorem coe_decompose_reductiveHarishChandraChevalleyIso_eq_centerPBWGradedInvariantIso {n : ℕ}
+    (hn : IsUnit (n.factorial : K)) (z : UniversalEnvelopingAlgebra.centerPBWFiltration K L n) :
+    (DirectSum.decompose (homogeneousSubmodule K L)
+        (reductiveHarishChandraChevalleyIso b z : _root_.SymmetricAlgebra K L) n :
+          _root_.SymmetricAlgebra K L) =
+      UniversalEnvelopingAlgebra.centerPBWGradedInvariantIso K L n hn (Submodule.Quotient.mk z) :=
+  UniversalEnvelopingAlgebra.coe_decompose_eq_centerPBWGradedInvariantIso
+    (reductiveHarishChandraChevalleyIso b).toLinearMap
+    (fun hz ↦ (reductiveHarishChandraChevalleyIso_mem_wordFiltrationPrevious_iff b).2 hz)
+    (fun hn p _ hz ↦ reductiveHarishChandraChevalleyIso_sub_mem_wordFiltrationPrevious b hn p hz)
+    hn z
+
+/-- **The isomorphism `Z(U(L)) ≃ S(L)^L` induces the canonical isomorphism
+`gr Z(U(L)) ≃ₐ S(L)^L`**: for a central element `z` of PBW degree at most `n`, the degree-`n`
+homogeneous component of the invariant attached to `z` is the image of the symbol of `z` under
+`TauCeti.UniversalEnvelopingAlgebra.centerPBWAssociatedGradedInvariantIso`. -/
+theorem coe_decompose_reductiveHarishChandraChevalleyIso_eq_centerPBWAssociatedGradedInvariantIso
+    {n : ℕ} (z : UniversalEnvelopingAlgebra.centerPBWFiltration K L n) :
+    (DirectSum.decompose (homogeneousSubmodule K L)
+        (reductiveHarishChandraChevalleyIso b z : _root_.SymmetricAlgebra K L) n :
+          _root_.SymmetricAlgebra K L) =
+      UniversalEnvelopingAlgebra.centerPBWAssociatedGradedInvariantIso L
+        (fun n ↦ IsUnit.natCast_factorial_of_algebra ℚ n)
+        ⟨UniversalEnvelopingAlgebra.centerPBWSymbol K L n (Submodule.Quotient.mk z),
+          UniversalEnvelopingAlgebra.centerPBWSymbol_mem K L n (Submodule.Quotient.mk z)⟩ :=
+  UniversalEnvelopingAlgebra.coe_decompose_eq_centerPBWAssociatedGradedInvariantIso
+    (reductiveHarishChandraChevalleyIso b).toLinearMap
+    (fun hz ↦ (reductiveHarishChandraChevalleyIso_mem_wordFiltrationPrevious_iff b).2 hz)
+    (fun hn p _ hz ↦ reductiveHarishChandraChevalleyIso_sub_mem_wordFiltrationPrevious b hn p hz)
+    _ z
 
 end TauCeti
