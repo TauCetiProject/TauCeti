@@ -77,13 +77,14 @@ signed pair maps `P` of each factor
 `(a × ε) ∪ (ε × b) = (a ∘ P) × (b ∘ P')` and `(ε × b) ∪ (a × ε) = (-1) ^ (k * l) (a ∘ P) × (b ∘ P')`
 
 for `a` of degree `k` and `b` of degree `l`, each time with the signed pair maps from the root to
-the leaf carrying the class (`signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd`,
-`signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst`). For Morse–Smale pairs the signed
-pair maps preserve the fundamental chains of oriented `M` and `N`, so on the cross product
-`[M] × [N]` of the fundamental chains of the root the first cup product takes the value
-`a [M] * b [N]` and the second `(-1) ^ (k * l) a [M] * b [N]`. For the top classes of the factors,
-`k = dim M` and `l = dim N`, this is the graded commutativity of the cup product of a product
-manifold on its fundamental class; on the two-torus it is computed in
+the leaf carrying the class
+(`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`,
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst`). For Morse–Smale pairs
+the signed pair maps preserve the fundamental chains of oriented `M` and `N`, so on the cross
+product `[M] × [N]` of the fundamental chains of the factors, taken for the root, the first cup
+product takes the value `a [M] * b [N]` and the second `(-1) ^ (k * l) a [M] * b [N]`: the two
+orders differ by the Koszul sign `(-1) ^ (k * l)`. These are identities of cochains evaluated on
+the chain `[M] × [N]`; on the two-torus they are evaluated in
 `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus`.
 
 ## Main definitions
@@ -104,11 +105,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_left_lt_add`,
   `signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_right_lt_add`: cup products of
   classes of one factor vanish above its dimension.
-* `signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd`,
-  `signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst`: the cup products of classes
-  pulled back from the two factors, in either order.
-* `signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd_signedMorseFundamentalChain`,
-  `signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst_signedMorseFundamentalChain`: their
+* `signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`,
+  `signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst`: the cup products of
+  classes pulled back from the two factors, in either order.
+* `signedMorseCupProduct_signedMorseAugmentation_fst_snd_signedMorseFundamentalChain`,
+  `signedMorseCupProduct_signedMorseAugmentation_snd_fst_signedMorseFundamentalChain`: their
   values on the cross product of the fundamental chains.
 
 ## References
@@ -740,7 +741,7 @@ chains of `f₁` and a linear form `b` on those of `g₂`, the cup product on `M
 The hypotheses are those of the right unit law on `M` and of the left unit law on `N`
 (`signedMorseCupProduct_signedMorseAugmentation_right_eq_comp_signedPairMap`,
 `signedMorseCupProduct_signedMorseAugmentation_left_eq_comp_signedPairMap`). -/
-theorem signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd
+theorem signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd
     (hfinM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁),
       manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
         (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).Finite)
@@ -785,9 +786,9 @@ on the Morse chains of `g₁` and a linear form `a` of degree `k` on those of `f
 `ε`, is `(-1) ^ (k * l) (a ∘ P) × (b ∘ P')`, where `P` is the signed pair map of `(X₀, X₂)` and
 `P'` that of `(Y₀, Y₁)`. The hypotheses are those of the left unit law on `M` and of the right unit
 law on `N`. Compared with
-`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd`,
-exchanging the two factors costs the Koszul sign `(-1) ^ (k * l)`. -/
-theorem signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst {k l : ℕ}
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`, exchanging the two
+factors costs the Koszul sign `(-1) ^ (k * l)`. -/
+theorem signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst {k l : ℕ}
     (hfinM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
       manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
         (hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r).Finite)
@@ -836,8 +837,8 @@ product `[M] × [N]` of the fundamental chains of `f₀` and of `g₀` the value
 the fundamental chains of `f₁` and of `g₂`. Here `(X₀, X₁)` and `(Y₀, Y₂)` are Morse–Smale pairs of
 Morse–Smale pseudo-gradients, and the Y-slices are empty at the critical points of positive index
 of the leaves carrying `ε`, as in
-`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd`. -/
-theorem signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd_signedMorseFundamentalChain
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd`. -/
+theorem signedMorseCupProduct_signedMorseAugmentation_fst_snd_signedMorseFundamentalChain
     (hM : IsMorseSmalePair hX₀ hX₁) (hX₀s : hX₀.IsMorseSmale) (hX₁s : hX₁.IsMorseSmale)
     (hemptyM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁),
       manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
@@ -865,8 +866,8 @@ theorem signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd_signedMorse
             hY₀.signedMorseFundamentalChain 𝔬₀' oN hg₀ R)) =
       a (hX₁.signedMorseFundamentalChain 𝔬₁ oM hf₁ R) *
         b (hY₂.signedMorseFundamentalChain 𝔬₂' oN hg₂ R) := by
-  rw [signedMorseCupProduct_morseCrossProduct_augmentation_fst_snd hf₀ hf₁ hf₂ hg₀ hg₁ hg₂
-      (fun _ _ h ↦ hM.finite_unstableSet_inter_stableSet hX₀s hX₁s hf₀ hf₁ h.le) hemptyM
+  rw [signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_fst_snd hf₀ hf₁ hf₂ hg₀ hg₁
+      hg₂ (fun _ _ h ↦ hM.finite_unstableSet_inter_stableSet hX₀s hX₁s hf₀ hf₁ h.le) hemptyM
       (fun _ _ h ↦ hN.finite_unstableSet_inter_stableSet hY₀s hY₂s hg₀ hg₂ h.le) hemptyN,
     morseCrossProduct_apply_symm_tmul, LinearMap.comp_apply, LinearMap.comp_apply,
     hM.signedPairMap_signedMorseFundamentalChain 𝔬₀ 𝔬₁ hf₀ hf₁ oM R,
@@ -879,10 +880,11 @@ takes on the cross product `[M] × [N]` of the fundamental chains of `f₀` and 
 `(-1) ^ (k * l) a [M] * b [N]`, for the fundamental chains of `f₂` and of `g₁`. Here `(X₀, X₂)` and
 `(Y₀, Y₁)` are Morse–Smale pairs of Morse–Smale pseudo-gradients, and the Y-slices are empty at the
 critical points of positive index of the leaves carrying `ε`, as in
-`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst`.
-For `k = dim M` and `l = dim N` this is the sign `(-1) ^ (dim M * dim N)` by which the cup product
-of the top classes of the two factors depends on their order. -/
-theorem signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst_signedMorseFundamentalChain
+`signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst`. The value carries the
+factor `(-1) ^ (k * l)`; relative to
+`signedMorseCupProduct_signedMorseAugmentation_fst_snd_signedMorseFundamentalChain`, this is the
+Koszul sign. -/
+theorem signedMorseCupProduct_signedMorseAugmentation_snd_fst_signedMorseFundamentalChain
     {k l : ℕ}
     (hM : IsMorseSmalePair hX₀ hX₂) (hX₀s : hX₀.IsMorseSmale) (hX₂s : hX₂.IsMorseSmale)
     (hemptyM : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
@@ -915,8 +917,8 @@ theorem signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst_signedMorse
             hY₀.signedMorseFundamentalChain 𝔬₀' oN hg₀ R)) =
       (-1) ^ (k * l) * (a (hX₂.signedMorseFundamentalChain 𝔬₂ oM hf₂ R) *
         b (hY₁.signedMorseFundamentalChain 𝔬₁' oN hg₁ R)) := by
-  rw [signedMorseCupProduct_morseCrossProduct_augmentation_snd_fst hf₀ hf₁ hf₂ hg₀ hg₁ hg₂
-      (fun _ _ h ↦ hM.finite_unstableSet_inter_stableSet hX₀s hX₂s hf₀ hf₂ h.le) hemptyM
+  rw [signedMorseCupProduct_morseCrossProduct_signedMorseAugmentation_snd_fst hf₀ hf₁ hf₂ hg₀ hg₁
+      hg₂ (fun _ _ h ↦ hM.finite_unstableSet_inter_stableSet hX₀s hX₂s hf₀ hf₂ h.le) hemptyM
       (fun _ _ h ↦ hN.finite_unstableSet_inter_stableSet hY₀s hY₁s hg₀ hg₁ h.le) hemptyN b a hb ha,
     LinearMap.smul_apply, morseCrossProduct_apply_symm_tmul, LinearMap.comp_apply,
     LinearMap.comp_apply, hM.signedPairMap_signedMorseFundamentalChain 𝔬₀ 𝔬₂ hf₀ hf₂ oM R,

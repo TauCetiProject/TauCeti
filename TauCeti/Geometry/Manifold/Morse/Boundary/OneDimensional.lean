@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
+public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
 
@@ -38,10 +39,17 @@ determines the Morse differential up to the orientations of the unstable manifol
 
 ## Main results
 
+* `TauCeti.manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one`: in dimension one every
+  Morse index is `0` or `1`.
+
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isMorseSmale_of_finrank_eq_one`: on a one-dimensional manifold every adapted pseudo-gradient is
   Morse–Smale.
+* `eq_of_mem_stableSet_of_finrank_eq_one`: the stable manifold of a critical point of positive
+  index is the point.
+* `IsMorseSmalePair.of_finrank_eq_one`: a pair of adapted pseudo-gradients is Morse–Smale unless a
+  critical point of index `0` of the first function is one of index `1` of the second.
 * `eq_or_eq_of_mem_unstableSet_inter_stableSet`: if two different trajectories leaving a critical
   point `p` of index `1` both end at `q`, then `p` and `q` are the only critical points.
 * `exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one`: otherwise there is exactly one
@@ -69,10 +77,19 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
+/-- **Morse indices in dimension one.** On a manifold of dimension `1`, every Morse index is `0` or
+the dimension. -/
+theorem manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+    (hE : finrank ℝ E = 1) (f : M → ℝ) (x : M) :
+    manifoldMorseIndex 𝓘(ℝ, E) f x = 0 ∨ manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E := by
+  have : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ finrank ℝ E := manifoldMorseIndex_le_finrank
+  omega
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {f f₀ f₁ : M → ℝ} {X X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
 
@@ -86,6 +103,28 @@ theorem isMorseSmale_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ, E) f) (hE : finra
   IsMorseSmale.of_manifoldMorseIndex_eq_zero_or_eq_finrank hf fun x _ ↦ by
     have : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ finrank ℝ E := manifoldMorseIndex_le_finrank
     omega
+
+/-- **Stable manifolds in dimension one.** On a manifold of dimension `1`, the stable manifold of a
+critical point `c` of positive index is `{c}`: the index of `c` is the dimension. -/
+theorem eq_of_mem_stableSet_of_finrank_eq_one (hE : finrank ℝ E = 1) {c y : M}
+    (hc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f c = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f c ≠ 0)
+    (hy : y ∈ hX.flow.stableSet c) : y = c := by
+  rwa [hX.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank hc
+    ((manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f c).resolve_left hind),
+    mem_singleton_iff] at hy
+
+/-- **Morse–Smale pairs in dimension one.** On a manifold of dimension `1`, pseudo-gradients `X₀`
+and `X₁` adapted to Morse functions `f₀` and `f₁` form a Morse–Smale pair as soon as no critical
+point of index `0` of `f₀` is a critical point of index `1` of `f₁`; for instance when `f₀` and
+`f₁` have no common critical point. -/
+theorem IsMorseSmalePair.of_finrank_eq_one {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hE : finrank ℝ E = 1)
+    (hne : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₁ x ≠ finrank ℝ E) :
+    IsMorseSmalePair hX₀ hX₁ :=
+  .of_manifoldMorseIndex_eq_zero_or_eq_finrank hf₀
+    (fun x _ ↦ manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f₀ x)
+    (fun x _ ↦ manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f₁ x) hne
 
 /-- The **other basins** of a pair of critical points `p` and `q`: the union of the unstable
 manifolds of the critical points of index `1` other than `p` and the stable manifolds of the
