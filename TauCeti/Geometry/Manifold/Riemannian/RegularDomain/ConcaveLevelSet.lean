@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
@@ -35,11 +35,10 @@ this holds at every point of `U`.
   set of `-ρ` through `j q` is strictly concave from the superlevel sets; it is strictly concave at
   `q` iff the level set of `ρ` is
   (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLevelSetAt`);
-* `TauCeti.isStrictlyConvexAt_scalarRegularSublevel_iff`: for a regular value `c` of `x`, the
-  boundary of the sublevel domain `{x ≤ c}` is strictly convex at `y` iff the level set of `x`
-  through `y` is strictly concave from the superlevel sets at `y`; the boundary of the superlevel
-  domain `{x ≥ c} = {-x ≤ -c}` is then strictly concave at `y`
-  (`TauCeti.isStrictlyConcaveAt_scalarRegularSublevel_iff`).
+* `TauCeti.isStrictlyConvexAt_scalarRegularSublevel_iff`: for a regular value `a` of a smooth `f`,
+  the boundary of `{f ≤ a}` is strictly convex at `q` iff the level set of `f` through `q` is
+  strictly concave from the superlevel sets, and strictly concave at `q` iff the level set of `-f`
+  is (`TauCeti.isStrictlyConcaveAt_scalarRegularSublevel_iff`).
 
 Checks: the level sets of `|z|²` on an inner product space are strictly concave from the
 superlevel sets exactly away from `0` (`TauCeti.isStrictlyConcaveLevelSetAt_norm_sq_iff`,
@@ -175,7 +174,7 @@ theorem isStrictlyConcaveLevelSetAt_of_finrank_eq_one (hF : finrank ℝ F = 1) {
     {y : N} (hx : mvfderiv J x y ≠ 0) : IsStrictlyConcaveLevelSetAt J x y := by
   refine ⟨hx, fun v hv0 hv ↦ absurd ?_ hv0⟩
   have hk := finrank_ker_mvfderiv_add_one hx
-  have hF' : finrank ℝ (TangentSpace J y) = 1 := hF
+  have hF' : finrank ℝ (TangentSpace J y) = 1 := (finrank_tangentSpace y).trans hF
   rw [hF', add_eq_right, Submodule.finrank_eq_zero] at hk
   have hmem : v ∈ LinearMap.ker (mvfderiv J x y).toLinearMap := LinearMap.mem_ker.2 hv
   rw [hk] at hmem
@@ -200,30 +199,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
     (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- The differential of `ρ` vanishes on `dj dι (T_q∂M)`, since `ρ ∘ j ∘ ι = 0` near `q`. -/
-private theorem mvfderiv_mfderiv_mfderiv_eq_zero (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
-    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    mvfderiv J ρ (j q) (mfderiv (𝓡∂ (n + 1)) J j q
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-        (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)) = 0 := by
-  have : IsManifold (𝓡∂ (n + 1)) 1 M := IsManifold.of_le (n := 2) (by norm_num)
-  have hj1 : MDifferentiableAt (𝓡∂ (n + 1)) J j q := hj.mdifferentiableAt q
-  have hι : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-      (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q :=
-    ((isImmersion_subtypeVal_boundary (n := n) (k := 1) M).contMDiff q).mdifferentiableAt
-      one_ne_zero
-  have hlevel : ρ ∘ (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) =ᶠ[𝓝 q] fun _ ↦ 0 := by
-    have hU : ∀ᶠ y : (𝓡∂ (n + 1)).boundary M in 𝓝 q, (y : M) ∈ U :=
-      continuous_subtypeVal.continuousAt.preimage_mem_nhds (hρU.isOpen.mem_nhds hqU)
-    filter_upwards [hU] with y hy
-    exact hρU.eq_zero _ hy y.property
-  rw [← inner_mgradient, ← mfderiv_comp_apply q hj1 hι]
-  exact inner_mgradient_mfderiv_eq_zero_of_eventuallyEq_const q u hlevel
-
-omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
-    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
 /-- The gradient of `ρ` at `j q` is nonzero. -/
 private theorem norm_mgradient_pos_of_comp (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
@@ -239,38 +214,6 @@ private theorem mvfderiv_ne_zero_of_comp (hρU : IsBoundaryDefiningFunctionOn n 
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
     (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : mvfderiv J ρ (j q) ≠ 0 :=
   fun h0 ↦ norm_pos_iff.1 (norm_mgradient_pos_of_comp hρU hj hqU hρ) (mgradient_eq_zero_iff.2 h0)
-
-omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
-    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- **`dj ∘ dι` maps `T_q∂M` onto `ker dρ_{j q}`.** Its image lies in the kernel, it is injective
-and both spaces have dimension `n`. -/
-private theorem exists_mfderiv_mfderiv_eq (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
-    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) {v : TangentSpace J (j q)}
-    (hv : mvfderiv J ρ (j q) v = 0) :
-    ∃ u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q,
-      mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-        (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) = v := by
-  let L := (mfderiv (𝓡∂ (n + 1)) J j q).toLinearMap ∘ₗ
-    (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-      (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q).toLinearMap
-  have hL : Function.Injective L :=
-    (hj.isInvertible_mfderiv q).injective.comp (injective_mfderiv_subtypeVal_boundary q)
-  have hle : LinearMap.range L ≤ LinearMap.ker (mvfderiv J ρ (j q)).toLinearMap := by
-    rintro _ ⟨u, rfl⟩
-    exact mvfderiv_mfderiv_mfderiv_eq_zero hρU hj hqU u
-  have hF : finrank ℝ (TangentSpace J (j q)) = n + 1 :=
-    (hj.isInvertible_mfderiv q).choose.toLinearEquiv.finrank_eq.symm.trans
-      finrank_euclideanSpace_fin
-  have hk := finrank_ker_mvfderiv_add_one (mvfderiv_ne_zero_of_comp hρU hj hqU hρ)
-  have hr : finrank ℝ (LinearMap.range L) = n := by
-    rw [LinearMap.finrank_range_of_inj hL]
-    exact finrank_euclideanSpace_fin
-  have heq := Submodule.eq_of_le_of_finrank_eq hle (by omega)
-  have hmem : v ∈ LinearMap.ker (mvfderiv J ρ (j q)).toLinearMap := LinearMap.mem_ker.2 hv
-  rw [← heq] at hmem
-  exact hmem
 
 omit [IsManifold (𝓡∂ (n + 1)) 2 M]
   [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
@@ -300,12 +243,14 @@ private theorem forall_pos_iff (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j)
   have hg := norm_mgradient_pos_of_comp hρU hj hqU hρ1
   simp only [hρU.boundarySecondFundamentalForm_apply_of_comp hj hqU hρ, mul_div_assoc',
     div_pos_iff_of_pos_right hg]
+  have hrange := hρU.range_mfderiv_comp_eq_ker_mvfderiv hqU (hj.mdifferentiableAt q)
+    (hj.isInvertible_mfderiv q).surjective hρ1
   constructor
   · intro h v hv0 hv
-    obtain ⟨u, rfl⟩ := exists_mfderiv_mfderiv_eq hρU hj hqU hρ1 hv
-    exact h u fun hu ↦ hv0 (by rw [hu, map_zero, map_zero])
+    obtain ⟨u, rfl⟩ := hrange.ge (LinearMap.mem_ker.2 hv)
+    exact h u fun hu ↦ hv0 (by simp [hu])
   · intro h u hu
-    exact h _ (mfderiv_mfderiv_ne_zero hj hu) (mvfderiv_mfderiv_mfderiv_eq_zero hρU hj hqU u)
+    exact h _ (mfderiv_mfderiv_ne_zero hj hu) (LinearMap.mem_ker.1 (hrange.le ⟨u, rfl⟩))
 
 /-- **Strict convexity of the boundary and concave level sets.** If `j : M → N` is a local
 Riemannian isometry, `ρ` is `C²` at `j q` and `ρ ∘ j` is a boundary defining function of `M` near
