@@ -14,7 +14,7 @@ import TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal
 import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Cutoff
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Idempotent
-import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal
+import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 
 /-!
 # Closed ideals of bounded operators and simplicity of the Calkin algebra
@@ -25,7 +25,7 @@ separation (`TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal`), spectral cutoffs 
 (`TauCeti.Analysis.InnerProductSpace.BorelCalculus.Cutoff`), noncompact-idempotent factorization
 (`TauCeti.Analysis.Normed.Operator.Compact.Idempotent`), the compact-operator and separable-range
 ideals (`TauCeti.Analysis.Normed.Operator.Compact.Ideal`), and the open-units simplicity criterion
-(`TauCeti.Topology.Algebra.Ring.TwoSidedIdeal`), this file proves:
+(`TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic`), this file proves:
 * **Calkin's classification:** on a separable complex Hilbert space `H`, the closed two-sided
   ideals of `H →L[ℂ] H` are precisely `⊥`, `TauCeti.compactOperatorIdeal ℂ H`, and `⊤`; moreover,
   this three-ideal property holds if and only if `H` is separable.
