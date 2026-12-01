@@ -246,7 +246,8 @@ private theorem setIntegral_addChar_mul_eq_indicator (μ : Measure 𝔸ᶠ[E])
       (Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) : Set (integralAdeles (𝓞 E) E))).indicator
         (fun _ ↦ ((μ (integralAdeles (𝓞 E) E)).toReal : ℂ)) d := by
   let U : AddSubgroup 𝔸ᶠ[E] := (integralAdeles (𝓞 E) E).toSubring.toAddSubgroup
-  have hU : (U : Set 𝔸ᶠ[E]) = (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) := rfl
+  have hU : (U : Set 𝔸ᶠ[E]) = (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) := by
+    rw [Subring.coe_toAddSubgroup, Subalgebra.coe_toSubring]
   have hF := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup (finiteAdeleAddChar E) μ
     (LinearMap.mul 𝔸ᶠ[E] 𝔸ᶠ[E]) (U := U) (isOpen_integralAdeles (𝓞 E) E).measurableSet (1 : ℂ))
     (-((b : 𝔸ᶠ[E]) * star d))

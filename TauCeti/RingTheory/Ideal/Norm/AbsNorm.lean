@@ -115,11 +115,19 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   nonnegative product generate ideals with absolute norms congruent modulo `m`.
 * `Submodule.cardQuot_span_singleton_smul`: `#(M ⧸ R • (a • s)) = #(R ⧸ (a)) * #(M ⧸ R • s)` for
   `s ≠ 0` in a torsion-free module `M`.
+* `Submodule.cardQuot_eq_index`: `S.cardQuot` is the index of `S.toAddSubgroup`.
 -/
 
 public section
 
 namespace Submodule
+
+/-- The quotient cardinality `Submodule.cardQuot` of a submodule equals the index of its underlying
+additive subgroup. -/
+theorem cardQuot_eq_index {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (S : Submodule R M) : S.cardQuot = S.toAddSubgroup.index :=
+  -- `Submodule.cardQuot` is defined as `S.toAddSubgroup.index`.
+  rfl
 
 /-- The cardinality of the quotient of `p` by a submodule `N` of `p` is the index of the image of
 `N` in `p`, as additive subgroups of the ambient module. -/
@@ -627,10 +635,3 @@ theorem absNormFiber_one : absNormFiber R 1 = {1} := by
   simp [absNorm_eq_one_iff, Subtype.ext_iff]
 
 end Ideal
-
-/-- The quotient cardinality `Submodule.cardQuot` of a submodule equals the index of its underlying
-additive subgroup. -/
-theorem Submodule.cardQuot_eq_index {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    (S : Submodule R M) : S.cardQuot = S.toAddSubgroup.index :=
-  -- `Submodule.cardQuot` is defined as `S.toAddSubgroup.index`.
-  rfl

@@ -87,6 +87,8 @@ compact.
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
+* `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
+  `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
 * `Subgroup.relIndex_mul_measure_inf`, `Subgroup.measure_inf_eq_inv_relIndex`: for `K` compact and
   `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant `μ`, so
   `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
@@ -414,14 +416,6 @@ theorem Subgroup.measure_eq_inv_index {G : Type*} [Group G] [MeasurableSpace G] 
   rw [measure_univ, mul_comm] at h
   exact ENNReal.eq_inv_of_mul_eq_one_left h
 
-/-! ### Open subgroups of a compact subgroup
-
-The two results of this section are adapted from grh-lean (https://github.com/lsernau/grh-lean,
-Apache 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/Hecke/Basic.lean`
-(`New.relIndex_mul_measure_inf`, `New.measure_inter_eq_inv_relIndex`). -/
-
-section RelIndex
-
 /-- For a measurable subgroup `K` and a measurable subgroup `H ≤ K` of finite index in `K`,
 `[K : H] · μ(H) = μ(K)` for every left-invariant measure `μ`. -/
 @[to_additive AddSubgroup.relIndex_mul_measure_of_le
@@ -440,6 +434,14 @@ theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpa
     rw [← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype, inf_eq_left.mpr hHK]
   rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
     Subtype.range_coe] at h_index
+
+/-! ### Open subgroups of a compact subgroup
+
+The two results of this section are adapted from grh-lean (https://github.com/lsernau/grh-lean,
+Apache 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/Hecke/Basic.lean`
+(`New.relIndex_mul_measure_inf`, `New.measure_inter_eq_inv_relIndex`). -/
+
+section RelIndex
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G] {H K : Subgroup G}

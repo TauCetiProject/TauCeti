@@ -61,17 +61,13 @@ theorem mem_finiteAdeleConductor_iff {b : 𝔸ᶠ[K]} {v : integralAdeles (𝓞 
         finiteAdeleAddChar K (b * ((v : 𝔸ᶠ[K]) * (r : 𝔸ᶠ[K]))) = 1 := by
   simp only [finiteAdeleConductor, Submodule.mem_comap, LinearMap.comp_apply,
     LinearMap.mulLeft_apply, Algebra.linearMap_apply, Submodule.mem_characterAnnihilator,
-    Submodule.mem_one, LinearMap.mul_apply']
-  have halg (x : integralAdeles (𝓞 K) K) :
-      algebraMap (integralAdeles (𝓞 K) K) 𝔸ᶠ[K] x = (x : 𝔸ᶠ[K]) := rfl
+    Submodule.mem_one, LinearMap.mul_apply', Subalgebra.algebraMap_apply]
   constructor
   · intro h r
     convert h (r : 𝔸ᶠ[K]) ⟨r, rfl⟩ using 2
-    simp only [halg]
     ring
   · rintro h _ ⟨r, rfl⟩
     convert h r using 2
-    simp only [halg]
     ring
 
 /-- The conductor ideal `finiteAdeleConductor K b` is open in `Ô`. -/
