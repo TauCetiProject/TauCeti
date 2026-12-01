@@ -281,14 +281,6 @@ private theorem monicOfCoeff_val_zmodAddMulEquiv [NeZero p] {n : ℕ} (a b : Fin
     map_smul, Submodule.coe_add, Submodule.coe_smul, smul_eq_C_mul]
   ring
 
-/-- Reducing modulo `p` the integer polynomial of degree `< n` whose coefficients are the canonical
-lifts of `b` gives the polynomial with coefficients `b`. -/
-private theorem map_degreeLTEquiv_symm_val [NeZero p] {n : ℕ} (b : Fin n → ZMod p) :
-    ((degreeLTEquiv ℤ n).symm (fun i ↦ ((b i).val : ℤ)) : ℤ[X]).map
-        (Int.castRingHom (ZMod p)) = ((degreeLTEquiv (ZMod p) n).symm b : (ZMod p)[X]) := by
-  rw [map_degreeLTEquiv_symm,
-    show Int.castRingHom (ZMod p) ∘ (fun i ↦ ((b i).val : ℤ)) = b from funext fun i => by simp]
-
 variable [Fact p.Prime]
 
 /-- **The lifts of one residue polynomial.** Let `F` be monic of degree `n` with reduction
@@ -324,7 +316,7 @@ private theorem nonempty_equiv_isCoprime {n : ℕ} {F : ℤ[X]} (hF : F.Monic) (
       E ^ 2 * D + C (p : ℤ) * (R + ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X])) := by
     linear_combination -hR
   rw [hF', Polynomial.isPMaximal_sq_mul_add_C_mul_iff (hD ▸ hds), hE, Polynomial.map_add,
-    map_degreeLTEquiv_symm_val, Equiv.trans_apply, LinearEquiv.coe_toEquiv, Equiv.coe_addLeft,
+    map_degreeLTEquiv_symm_zmod_val, Equiv.trans_apply, LinearEquiv.coe_toEquiv, Equiv.coe_addLeft,
     Submodule.coe_add]
 
 /-- Triples `(e, b, s)` with `e` monic of degree `j` and `s` of degree `< m` coprime to `e`, sorted
