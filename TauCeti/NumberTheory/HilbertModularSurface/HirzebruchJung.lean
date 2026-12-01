@@ -490,52 +490,51 @@ theorem hjExpansion_hjMatrix {L : List ℕ} (hb : ∀ b ∈ L, 2 ≤ b) :
       rw [hP_nat, hQ_nat, hjExpansion_of_lt (hqp.1.trans hqp.2) hlt_pq, hdiv,
         Nat.sub_sub_self hqbp, ih_rec]
 
-/-- The first column of `hjMatrix (hjExpansion n r)` equals `(n / d, r / d)` for `r < n`,
-where `d = Nat.gcd n r`. -/
-theorem hjMatrix_hjExpansion_col0_eq_div_gcd {n r : ℕ} (h : r < n) :
-    hjMatrix (hjExpansion n r) 0 0 = ((n / n.gcd r : ℕ) : ℤ) ∧
-    hjMatrix (hjExpansion n r) 1 0 = ((r / n.gcd r : ℕ) : ℤ) := by
-  induction n, r using hjExpansion_ind with
-  | hbase n r hbase =>
-    rcases hbase with rfl | hle
-    · simp [Nat.div_self h]
-    · omega
-  | hstep n r hr0 hnr hnb hr'lt ih =>
-    rw [hjExpansion_of_lt hr0 hnr]
-    set b := n ⌈/⌉ r
-    set r' := b * r - n
-    rcases Nat.eq_zero_or_pos r' with hr'0 | _
-    · have hbn : b * r = n := by omega
-      have hd : n.gcd r = r := by rw [← hbn]; exact Nat.gcd_mul_left_left b r
-      rw [hr'0, hjExpansion_zero, hjMatrix_cons, hjMatrix_nil, mul_one, hd, Nat.div_self hr0]
-      simp only [hjStepMatrix_zero_zero, hjStepMatrix_one_zero, Int.natCast_one, and_true]
-      rw [← hbn, Nat.mul_div_cancel b hr0]
-    · obtain ⟨ih0, ih1⟩ := ih hr'lt
-      have hgcd : r.gcd r' = n.gcd r := Nat.gcd_mul_sub_eq hnb
-      set d := n.gcd r
-      have hd0 : 0 < d := Nat.gcd_pos_of_pos_right n hr0
-      have hdr : d * (r / d) = r := Nat.mul_div_cancel' (Nat.gcd_dvd_right n r)
-      have hdr' : d * (r' / d) = r' := Nat.mul_div_cancel' (hgcd ▸ Nat.gcd_dvd_right r r')
-      have hdn : d * (n / d) = n := Nat.mul_div_cancel' (Nat.gcd_dvd_left n r)
-      have hsub_le : r' / d ≤ b * (r / d) := by
-        apply Nat.le_of_mul_le_mul_left _ hd0
-        rw [hdr', mul_left_comm, hdr]; exact Nat.sub_le (b * r) n
-      have hdiv_eq : b * (r / d) - r' / d = n / d := by
-        apply Nat.eq_of_mul_eq_mul_left hd0
-        rw [Nat.mul_sub_left_distrib, mul_left_comm, hdr, hdr', hdn]; omega
-      rw [hjMatrix_cons]
-      simp only [hjStepMatrix_mul_apply_zero_zero, hjStepMatrix_mul_apply_one_zero,
-        ih0, ih1, hgcd, and_true]
-      zify [hsub_le]; exact_mod_cast hdiv_eq
-
 /-- When `r < n` and `Nat.Coprime n r`, the first column of `hjMatrix (hjExpansion n r)`
 is `(n, r)`. -/
 theorem hjMatrix_hjExpansion_col0 {n r : ℕ} (h : r < n) (hcop : Nat.Coprime n r) :
     hjMatrix (hjExpansion n r) 0 0 = (n : ℤ) ∧
     hjMatrix (hjExpansion n r) 1 0 = (r : ℤ) := by
-  have hcol := hjMatrix_hjExpansion_col0_eq_div_gcd h
-  rw [hcop.gcd_eq_one, Nat.div_one, Nat.div_one] at hcol
-  exact hcol
+  induction n, r using hjExpansion_ind with
+  | hbase n r hbase =>
+    rcases hbase with rfl | hle
+    · have hn1 : n = 1 := by simpa using hcop
+      simp [hn1]
+    · omega
+  | hstep n r hr0 hnr hnb hr'lt ih =>
+    rw [hjExpansion_of_lt hr0 hnr]
+    set b := n ⌈/⌉ r
+    set r' := b * r - n
+    have hcop' : Nat.Coprime r r' := by
+      rw [Nat.Coprime, Nat.gcd_mul_sub_eq hnb]
+      exact hcop
+    rcases Nat.eq_zero_or_pos r' with hr'0 | _
+    · have hbn : b * r = n := by omega
+      have hr1 : r = 1 := by
+        rw [hr'0] at hcop'
+        simpa using hcop'
+      subst hr1
+      simp only [hr'0, hjExpansion_zero, hjMatrix_cons, hjMatrix_nil, mul_one,
+        hjStepMatrix_zero_zero, hjStepMatrix_one_zero, Int.natCast_one, and_true]
+      omega
+    · obtain ⟨ih0, ih1⟩ := ih hr'lt hcop'
+      rw [hjMatrix_cons]
+      simp only [hjStepMatrix_mul_apply_zero_zero, hjStepMatrix_mul_apply_one_zero,
+        ih0, ih1, and_true]
+      dsimp only [r']
+      zify [hnb]
+      ring
+
+/-- The first column of `hjMatrix (hjExpansion n r)` equals `(n / d, r / d)` for `r < n`,
+where `d = Nat.gcd n r`. -/
+theorem hjMatrix_hjExpansion_col0_eq_div_gcd {n r : ℕ} (h : r < n) :
+    hjMatrix (hjExpansion n r) 0 0 = ((n / n.gcd r : ℕ) : ℤ) ∧
+    hjMatrix (hjExpansion n r) 1 0 = ((r / n.gcd r : ℕ) : ℤ) := by
+  have hd : 0 < n.gcd r := Nat.gcd_pos_of_pos_left r (Nat.zero_lt_of_lt h)
+  have hlt : r / n.gcd r < n / n.gcd r :=
+    Nat.div_lt_div_of_lt_of_dvd (Nat.gcd_dvd_left n r) h
+  rw [← hjExpansion_div_gcd]
+  exact hjMatrix_hjExpansion_col0 hlt (Nat.coprime_div_gcd_div_gcd hd)
 
 /-- Reversing a digit list corresponds to transposing `hjMatrix L` and conjugating by
 `!![1, 0; 0, -1]`. -/
