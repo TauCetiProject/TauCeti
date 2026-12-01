@@ -81,10 +81,11 @@ theorem auxiliaryCoeff_def (αK : Option ι → K) (βK : ι → K) (βK₀ : K)
 
 /-- The algebraic value `A_m(l)` of Baker's p-adic auxiliary series, as a `K`-linear map in the
 coefficient family `P`. -/
-noncomputable def auxiliaryValue [DecidableEq ι] (αK : Option ι → K) (βK : ι → K) (βK₀ : K)
+noncomputable def auxiliaryValue (αK : Option ι → K) (βK : ι → K) (βK₀ : K)
     (L : ℕ) (m₀ : ℕ) (m : ι → ℕ) (l : ℕ) :
-    (Fin (L + 1) × (Option ι → Fin (L + 1)) → K) →ₗ[K] K :=
-  Fintype.linearCombination K (auxiliaryCoeff αK βK βK₀ m₀ m l)
+    (Fin (L + 1) × (Option ι → Fin (L + 1)) → K) →ₗ[K] K := by
+  classical
+  exact Fintype.linearCombination K (auxiliaryCoeff αK βK βK₀ m₀ m l)
 
 /-- Expanding `auxiliaryValue` as a sum over the grid `Fin (L + 1) × (Option ι → Fin (L + 1))`. -/
 theorem auxiliaryValue_apply [DecidableEq ι] (αK : Option ι → K) (βK : ι → K) (βK₀ : K)
@@ -93,6 +94,8 @@ theorem auxiliaryValue_apply [DecidableEq ι] (αK : Option ι → K) (βK : ι 
     auxiliaryValue αK βK βK₀ L m₀ m l P =
       ∑ t, P t * auxiliaryCoeff αK βK βK₀ m₀ m l t := by
   simp only [auxiliaryValue, Fintype.linearCombination_apply, smul_eq_mul]
+  congr
+  exact Subsingleton.elim _ _
 
 end Definition
 
@@ -306,13 +309,14 @@ theorem isIntegral_pow_mul_auxiliaryCoeff {K : Type*} [CommRing K] {ι : Type*} 
 coefficients, `δ ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l) * A_m(l)` is an algebraic
 integer. -/
 theorem isIntegral_pow_mul_auxiliaryValue {K : Type*} [CommRing K] {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {αK : Option ι → K} {βK : ι → K} {βK₀ : K} {δ L : ℕ}
+    {αK : Option ι → K} {βK : ι → K} {βK₀ : K} {δ L : ℕ}
     (hα : ∀ o, IsIntegral ℤ ((δ : K) * αK o)) (hβ : ∀ i, IsIntegral ℤ ((δ : K) * βK i))
     (hβ₀ : IsIntegral ℤ ((δ : K) * βK₀)) {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K}
     (hP : ∀ t, IsIntegral ℤ (P t)) (m₀ : ℕ) (m : ι → ℕ) (l : ℕ) :
     IsIntegral ℤ
       ((δ : K) ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l) *
         auxiliaryValue αK βK βK₀ L m₀ m l P) := by
+  classical
   rw [auxiliaryValue_apply]
   refine IsIntegral.pow_mul_sum fun t _ ↦ ?_
   rw [mul_left_comm]
@@ -434,7 +438,7 @@ theorem house_pow_mul_auxiliaryCoeff_le {K : Type*} [Field K] [NumberField K] {�
 `(L + 1) ^ (Fintype.card ι + 2) * H_P * l ^ L * (2 * L * G) ^ (m₀ + ∑ i, m i) *
 G ^ ((Fintype.card ι + 1) * L * l)`. -/
 theorem house_pow_mul_auxiliaryValue_le {K : Type*} [Field K] [NumberField K] {ι : Type*}
-    [Fintype ι] [DecidableEq ι] {αK : Option ι → K} {βK : ι → K} {βK₀ : K} {δ L : ℕ} {G H_P : ℝ}
+    [Fintype ι] {αK : Option ι → K} {βK : ι → K} {βK₀ : K} {δ L : ℕ} {G H_P : ℝ}
     (hδ : (δ : ℝ) ≤ G) (hα : ∀ o, house ((δ : K) * αK o) ≤ G)
     (hβ : ∀ i, house ((δ : K) * βK i) ≤ G) (hβ₀ : house ((δ : K) * βK₀) ≤ G)
     {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K} (hP : ∀ t, house (P t) ≤ H_P)
@@ -443,6 +447,7 @@ theorem house_pow_mul_auxiliaryValue_le {K : Type*} [Field K] [NumberField K] {�
         auxiliaryValue αK βK βK₀ L m₀ m l P) ≤
       ((L : ℝ) + 1) ^ (Fintype.card ι + 2) * H_P * (l : ℝ) ^ L *
         (2 * L * G) ^ (m₀ + ∑ i, m i) * G ^ ((Fintype.card ι + 1) * L * l) := by
+  classical
   rw [auxiliaryValue_apply]
   refine (house_pow_mul_sum_le
     (H := fun _ ↦ H_P * ((l : ℝ) ^ L * (2 * L * G) ^ (m₀ + ∑ i, m i) *
@@ -560,7 +565,7 @@ private theorem siegel_entry_spec {K : Type*} [Field K] [NumberField K] {ι : Ty
     (hα : ∀ o, IsIntegral ℤ ((δ : K) * αK o) ∧ house ((δ : K) * αK o) ≤ G)
     (hβ : ∀ i, IsIntegral ℤ ((δ : K) * βK i) ∧ house ((δ : K) * βK i) ≤ G)
     (hβ₀ : IsIntegral ℤ ((δ : K) * βK₀) ∧ house ((δ : K) * βK₀) ≤ G)
-    {L h : ℕ} (hL : 1 ≤ L) (hh : 1 ≤ h)
+    {L h : ℕ} (hL : 1 ≤ L)
     (r : (Option ι → Fin (h ^ 2 + 1)) × Fin h)
     (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
     IsIntegral ℤ ((δ : K) ^ ((Fintype.card ι + 1) * h ^ 2 + (Fintype.card ι + 1) * L * h) *
@@ -609,17 +614,16 @@ private theorem siegel_entry_spec {K : Type*} [Field K] [NumberField K] {ι : Ty
 universe u
 
 /-- **Existence of nonzero integral auxiliary coefficients** (Baker's Lemma 2): there is a
-constant `C ≥ 1` depending only on `K` and `ι` such that for all number field data
+constant `C ≥ 1` depending only on `K` such that for all `ι`, all number field data
 `(αK, βK, βK₀)` with denominator `δ ≠ 0` and house bound `G ≥ δ`, and all parameters `h ≥ 1` and
 `L` satisfying `2 * (h ^ 2 + 1) ^ (Fintype.card ι + 1) * h ≤ (L + 1) ^ (Fintype.card ι + 2)`,
 there exist algebraic integers `P (d, e) ∈ 𝓞 K`, not all zero, of house at most
 `C * (L + 1) ^ (Fintype.card ι + 2) * siegelEntryBound (Fintype.card ι) G L h`, such that
 `A_m(l) = 0` for all `m o ≤ h ^ 2` and `1 ≤ l ≤ h`. -/
-theorem exists_auxiliaryCoefficients (K : Type*) [Field K] [NumberField K] (ι : Type u)
-    [Fintype ι] [DecidableEq ι] :
+theorem exists_auxiliaryCoefficients (K : Type*) [Field K] [NumberField K] :
     ∃ C : ℝ, 1 ≤ C ∧
-      ∀ (αK : Option ι → K) (βK : ι → K) (βK₀ : K) {δ : ℕ} (hδ : δ ≠ 0) {G : ℝ}
-        (hδG : (δ : ℝ) ≤ G)
+      ∀ {ι : Type u} [Fintype ι] (αK : Option ι → K) (βK : ι → K) (βK₀ : K) {δ : ℕ}
+        (hδ : δ ≠ 0) {G : ℝ} (hδG : (δ : ℝ) ≤ G)
         (hα : ∀ o, IsIntegral ℤ ((δ : K) * αK o) ∧ house ((δ : K) * αK o) ≤ G)
         (hβ : ∀ i, IsIntegral ℤ ((δ : K) * βK i) ∧ house ((δ : K) * βK i) ≤ G)
         (hβ₀ : IsIntegral ℤ ((δ : K) * βK₀) ∧ house ((δ : K) * βK₀) ≤ G)
@@ -632,7 +636,7 @@ theorem exists_auxiliaryCoefficients (K : Type*) [Field K] [NumberField K] (ι :
             auxiliaryValue αK βK βK₀ L m₀ m l (fun t ↦ (P t : K)) = 0 := by
   classical
   obtain ⟨C, hC₁, hC⟩ := exists_siegelConstant_linear.{u, u} K
-  refine ⟨C, hC₁, fun αK βK βK₀ {δ} hδ {G} hδG hα hβ hβ₀ {L h} hh hcard ↦ ?_⟩
+  refine ⟨C, hC₁, fun {ι} _ αK βK βK₀ {δ} hδ {G} hδG hα hβ hβ₀ {L h} hh hcard ↦ ?_⟩
   have hL : 1 ≤ L := one_le_of_two_mul_le hh hcard
   have hG := one_le_of_natCast_le hδ hδG
   set a : ℕ := (Fintype.card ι + 1) * h ^ 2 + (Fintype.card ι + 1) * L * h
@@ -640,13 +644,13 @@ theorem exists_auxiliaryCoefficients (K : Type*) [Field K] [NumberField K] (ι :
       (Fin (L + 1) × (Option ι → Fin (L + 1))) (𝓞 K) := fun r t ↦
     ⟨(δ : K) ^ a * auxiliaryCoeff αK βK βK₀ (r.1 none : ℕ) (fun i ↦ (r.1 (some i) : ℕ))
         ((r.2 : ℕ) + 1) t,
-      (siegel_entry_spec hδ hδG hα hβ hβ₀ hL hh r t).1⟩
+      (siegel_entry_spec hδ hδG hα hβ hβ₀ hL r t).1⟩
   have hM_coe (r' t) : (M r' t : K) = (δ : K) ^ a *
       auxiliaryCoeff αK βK βK₀ (r'.1 none : ℕ) (fun i ↦ (r'.1 (some i) : ℕ))
         ((r'.2 : ℕ) + 1) t :=
-    RingOfIntegers.coe_mk (siegel_entry_spec hδ hδG hα hβ hβ₀ hL hh r' t).1
+    RingOfIntegers.coe_mk (siegel_entry_spec hδ hδG hα hβ hβ₀ hL r' t).1
   have hM : ∀ r t, house (M r t : K) ≤ siegelEntryBound (Fintype.card ι) G L h := fun r t ↦
-    (siegel_entry_spec hδ hδG hα hβ hβ₀ hL hh r t).2
+    (siegel_entry_spec hδ hδG hα hβ hβ₀ hL r t).2
   have hcardUnknowns : Fintype.card (Fin (L + 1) × (Option ι → Fin (L + 1))) =
       (L + 1) ^ (Fintype.card ι + 2) := by
     rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, Fintype.card_option, ← pow_succ']
