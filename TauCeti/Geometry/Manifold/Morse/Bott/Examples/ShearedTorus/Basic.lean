@@ -302,6 +302,14 @@ theorem shearedTorus_pushforward_mem (hFS : ∀ j, ∀ x ∈ S j, F x ∈ S j) (
   fin_cases C <;> fin_cases D <;>
     simp [bottDegreeShift_def, (S j).neg_mem (hFS j x hx)]
 
+variable {boundary} in
+/-- The boundaries of the model lower the chain degree by one, as `chainComplex` requires, when
+`boundary` does. -/
+theorem shearedTorus_boundary_mem (hboundaryS : ∀ j, ∀ x ∈ S j, boundary x ∈ S (j - 1))
+    (C : Fin 2) (j : ℤ) (x : N) (hx : x ∈ S j) :
+    (shearedTorus boundary hboundary F hF).boundary C x ∈ S (j - 1) := by
+  simpa only [shearedTorus_boundary] using hboundaryS j x hx
+
 variable (S)
 variable (hboundaryS : ∀ j, ∀ x ∈ S j, boundary x ∈ S (j - 1)) (hFS : ∀ j, ∀ x ∈ S j, F x ∈ S j)
   (hGS : ∀ j, ∀ x ∈ S j, G x ∈ S j)
@@ -311,7 +319,7 @@ lowers the degree by one and `F` preserves it. Its term of degree `k` is the mod
 total degree `k` (`TauCeti.BottChainData.shearedTorusComplex_X`). -/
 @[expose] noncomputable def shearedTorusComplex : ChainComplex (ModuleCat R) ℤ :=
   (shearedTorus boundary hboundary F hF).chainComplex (S := fun _ ↦ S)
-    (fun _ j x hx ↦ by simpa only [shearedTorus_boundary] using hboundaryS j x hx)
+    (shearedTorus_boundary_mem hboundary F hF hboundaryS)
     (shearedTorus_pushforward_mem hboundary hF hFS)
 
 /-- The term of degree `k` of the Bott complex of the model is the module of chains of total

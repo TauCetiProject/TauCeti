@@ -39,9 +39,10 @@ An isotopy `h_u`, `u ∈ [0, 1]`, has a whole family of densities `1 + g u`, one
 correction `h_u ∘ ψ_u` must again depend smoothly on `u`. So the construction is carried out for a
 family `g`, jointly `C^r` in the parameter and the point. The Moser flows `ψ_u` of the densities
 `1 + g u` are then jointly `C^r` in `u` and the point, together with their inverses, and `ψ_u` is
-the identity whenever `g u` vanishes identically on the plane, so the correction leaves `h_u`
-unchanged when `g u` is chosen to vanish identically, for example at the endpoints of an isotopy
-from the identity to an area-preserving map.
+the identity on the strip whenever `g u` vanishes on the strip, because the Moser vector field only
+reads its density there (`TauCeti.stripMoserVectorField_eq_zero_of_eqOn`). So the correction leaves
+`h_u` unchanged on the strip when `h_u` already preserves area there, for example at the endpoints
+of an isotopy from the identity to an area-preserving map.
 
 The field `X_t` is only defined where `1 + t g ≠ 0`, which contains `[0, 1] × (ℝ × [0, 1])`, and
 it is not globally Lipschitz there. So the proof cuts it off, by a bump function equal to one
@@ -70,7 +71,8 @@ variables; by uniqueness of solutions its orbits are those of the flows of the i
 * `TauCeti.exists_stripMoserFlow`: the case of a single density.
 * `TauCeti.exists_det_fderiv_comp_stripMoserFlow_eq_one`: a path of maps `h u` of the strip with
   Jacobian determinants `1 + g u` becomes area preserving after composing with the time-one maps of
-  the Moser flows, smoothly in `u` and without changing `h u` when `g u` vanishes identically.
+  the Moser flows, smoothly in `u` and without changing `h u` on the strip when `g u` vanishes
+  there.
 
 ## References
 
@@ -434,9 +436,10 @@ Then there are `C^r` diffeomorphisms `ψ u` of the plane, jointly `C^r` in `u` a
 together with their inverses, such that every `h u ∘ ψ u`, `u ∈ [0, 1]`, preserves `dx ∧ dy` on
 the strip. Each `ψ u` commutes with the deck translation `(x, y) ↦ (x + 1, y)`; for `u ∈ [0, 1]`
 it maps each of the boundary lines `y = 0` and `y = 1` into itself and the strip bijectively onto
-itself; and `ψ u = id` whenever `g u` vanishes identically on the plane (not only on the strip),
-so the correction leaves `h u` unchanged when `g u` is chosen to vanish identically, for example at
-the endpoints of an isotopy from `id` to an area-preserving map. -/
+itself; `ψ u = id` whenever `g u` vanishes identically on the plane; and for `u ∈ [0, 1]`, `ψ u` is
+the identity on the strip whenever `g u` vanishes on the strip. So the correction leaves `h u`
+unchanged on the strip when `h u` already preserves `dx ∧ dy` there, for example at the endpoints
+of an isotopy from `id` to an area-preserving map. -/
 theorem exists_det_fderiv_comp_stripMoserFlow_eq_one {r : ℕ∞} (hr : 1 ≤ r)
     (hg : ContDiff ℝ r (uncurry g)) (hper : ∀ u x y, g u (x + 1, y) = g u (x, y))
     (hpos : ∀ u ∈ Icc (0 : ℝ) 1, ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, 0 < 1 + g u (x, y))
@@ -450,24 +453,34 @@ theorem exists_det_fderiv_comp_stripMoserFlow_eq_one {r : ℕ∞} (hr : 1 ≤ r)
       (∀ u, (∀ p, g u p = 0) → ⇑(ψ u) = id) ∧ (∀ u p, ψ u (p + (1, 0)) = ψ u p + (1, 0)) ∧
       ∀ u ∈ Icc (0 : ℝ) 1, (∀ x, (ψ u (x, 0)).2 = 0) ∧ (∀ x, (ψ u (x, 1)).2 = 1) ∧
         BijOn (ψ u) (univ ×ˢ Icc (0 : ℝ) 1) (univ ×ˢ Icc (0 : ℝ) 1) ∧
-        ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (h u ∘ ψ u) p).det = 1 := by
-  obtain ⟨ψ, hψ, hψsymm, -, hid, hdeck, hbot, hfam⟩ :=
+        (∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (h u ∘ ψ u) p).det = 1) ∧
+        (EqOn (g u) 0 (univ ×ˢ Icc 0 1) → EqOn (ψ u) id (univ ×ˢ Icc 0 1)) := by
+  obtain ⟨ψ, hψ, hψsymm, hψ₀, hid, hdeck, hbot, hfam⟩ :=
     exists_stripMoserFlow_family hr hg hper hpos harea
   refine ⟨fun u ↦ ψ u 1, hψ 1, hψsymm 1, fun u hu ↦ funext (hid u hu 1), fun u ↦ hdeck u 1,
     fun u hu ↦ ?_⟩
-  obtain ⟨-, htop, hbij, hdet₁⟩ := hfam u hu
-  refine ⟨hbot u 1, htop 1, hbij 1, fun p hp ↦ ?_⟩
-  -- The chain rule and the multiplicativity of the determinant.
-  have hmem := (hbij 1).mapsTo hp
-  -- `h u` is differentiable on the strip, where its Jacobian determinant `1 + g u` is nonzero.
-  have hh : DifferentiableAt ℝ (h u) (ψ u 1 p) := differentiableAt_of_det_fderiv_ne_zero <| by
-    rw [hdet u hu _ hmem]
-    exact (hpos u hu (ψ u 1 p).1 (ψ u 1 p).2 hmem.2).ne'
-  have hψd : DifferentiableAt ℝ (ψ u 1) p :=
-    ((ψ u 1).contMDiff.contDiff.of_le (by exact_mod_cast hr)).differentiable one_ne_zero p
-  have hcomp : (fderiv ℝ (h u ∘ ψ u 1) p).det =
-      (fderiv ℝ (h u) (ψ u 1 p)).det * (fderiv ℝ (ψ u 1) p).det := by
-    rw [fderiv_comp p hh hψd, ContinuousLinearMap.det_comp]
-  rw [hcomp, hdet u hu _ hmem, hdet₁ p hp]
+  obtain ⟨horbit, htop, hbij, hdet₁⟩ := hfam u hu
+  refine ⟨hbot u 1, htop 1, hbij 1, fun p hp ↦ ?_, fun hzero p hp ↦ ?_⟩
+  · -- The chain rule and the multiplicativity of the determinant.
+    have hmem := (hbij 1).mapsTo hp
+    -- `h u` is differentiable on the strip, where its Jacobian determinant `1 + g u` is nonzero.
+    have hh : DifferentiableAt ℝ (h u) (ψ u 1 p) := differentiableAt_of_det_fderiv_ne_zero <| by
+      rw [hdet u hu _ hmem]
+      exact (hpos u hu (ψ u 1 p).1 (ψ u 1 p).2 hmem.2).ne'
+    have hψd : DifferentiableAt ℝ (ψ u 1) p :=
+      ((ψ u 1).contMDiff.contDiff.of_le (by exact_mod_cast hr)).differentiable one_ne_zero p
+    have hcomp : (fderiv ℝ (h u ∘ ψ u 1) p).det =
+        (fderiv ℝ (h u) (ψ u 1 p)).det * (fderiv ℝ (ψ u 1) p).det := by
+      rw [fderiv_comp p hh hψd, ContinuousLinearMap.det_comp]
+    rw [hcomp, hdet u hu _ hmem, hdet₁ p hp]
+  · -- If `g u` vanishes on the strip, so does its Moser field, and the orbit of `p` is constant.
+    have hderiv (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivAt (fun s ↦ ψ u s p) 0 t := by
+      have := horbit t ht p hp
+      rwa [stripMoserVectorField_eq_zero_of_eqOn hzero t ((hbij t).mapsTo hp).2] at this
+    have hconst := constant_of_has_deriv_right_zero
+      (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt)
+      (fun t ht ↦ (hderiv t (Ico_subset_Icc_self ht)).hasDerivWithinAt) 1
+      ⟨zero_le_one, le_rfl⟩
+    simpa [hψ₀ u p] using hconst
 
 end TauCeti

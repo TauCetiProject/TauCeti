@@ -75,6 +75,8 @@ pseudoholomorphic, are not constructed here.
 * `TauCeti.CoincidentBranchQuotient.t2Space`: `S / Γ` is Hausdorff.
 * `TauCeti.CoincidentBranchQuotient.isClosedMap_mk`,
   `TauCeti.CoincidentBranchQuotient.finite_preimage_mk`: `π` is closed with finite fibres.
+* `TauCeti.CoincidentBranchQuotient.eventually_forall_ne_mk_of_isClosed`: a closed set
+  disjoint from the fibre at `z` stays disjoint from nearby fibres.
 * `TauCeti.CoincidentBranchQuotient.continuous_curve`,
   `TauCeti.CoincidentBranchQuotient.curve_comp_mk`: `u` descends to a continuous map on `S / Γ`.
 * `TauCeti.CoincidentBranchQuotient.preimage_image_mk_criticalValuePreimage`: `B` is saturated.
@@ -292,16 +294,14 @@ theorem isOpenMap_mk [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space
   -- If `a ∈ W` is related to `z` by `Γ`, then every point near `z` outside the finite set `B` has
   -- a coincident branch at a point of `W`, so the saturation of `W` is a neighbourhood of `z`.
   -- The points near `z` other than `z` lie outside the finite set `B`.
-  have hB : ((criticalValuePreimage I u) \ {z})ᶜ ∈ 𝓝 z :=
-    ((finite_criticalValuePreimage (hu.of_le one_le_two) hJu hne).sdiff).isClosed.compl_mem_nhds
-      fun h ↦ h.2 rfl
+  have hB := eventually_ne_imp_notMem_criticalValuePreimage (hu.of_le one_le_two) hJu hne z
   filter_upwards [hB, eventually_exists_germFactorsThrough_of_mem_coincidentBranchClosure hu hJu
     hne ((mk_eq_mk_iff hu hJu hne).1 haz) (hW.mem_nhds ha)] with y hyB hy
   by_cases hyz : y = z
   · exact hyz ▸ ⟨a, ha, haz⟩
-  obtain ⟨ζ, hζ, hyζ⟩ := hy fun h ↦ hyB ⟨h, hyz⟩
+  obtain ⟨ζ, hζ, hyζ⟩ := hy (hyB hyz)
   exact ⟨ζ, hζ, (mk_eq_mk_of_mem_coincidentBranchClosure
-    (mem_coincidentBranchClosure_of_germFactorsThrough (fun h ↦ hyB ⟨h, hyz⟩) hyζ)).symm⟩
+    (mem_coincidentBranchClosure_of_germFactorsThrough (hyB hyz) hyζ)).symm⟩
 
 /-- **The quotient map `π : S → S / Γ` is an open quotient map**, for a nonconstant `C²`
 pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a Hausdorff almost
@@ -330,6 +330,20 @@ theorem isClosedMap_mk [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Spa
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : IsClosedMap (mk I u) :=
   have := t2Space hu hJu hne
   continuous_mk.isClosedMap
+
+/-- If a closed set misses the quotient fibre through `z`, it misses the quotient fibres
+through all points sufficiently close to `z`. -/
+theorem eventually_forall_ne_mk_of_isClosed
+    [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {C : Set S} (hC : IsClosed C) {z : S}
+    (hz : ∀ y ∈ C, mk I u y ≠ mk I u z) :
+    ∀ᶠ w in 𝓝 z, ∀ y ∈ C, mk I u y ≠ mk I u w := by
+  have h := (isClosedMap_mk hu hJu hne).eventually_nhds_fiber
+    (p := fun y ↦ y ∉ C) (mk I u z) fun y hy ↦
+      hC.compl_mem_nhds (fun hyC ↦ hz y hyC hy)
+  filter_upwards [continuous_mk.continuousAt.eventually h] with w hw y hy heq
+  exact hw y heq hy
 
 /-! ### The covering off the critical values -/
 

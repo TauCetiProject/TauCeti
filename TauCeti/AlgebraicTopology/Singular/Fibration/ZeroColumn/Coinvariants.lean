@@ -141,7 +141,7 @@ theorem fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsToCoinvariants
         ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _)))
   rw [serreZeroChainsToCoinvariants,
     fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom_assoc,
-    fiberHomologyToTwistedZeroChains_def]
+    fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
   -- The cellular chain group in degree zero is the relative homology of `skeletonPair C 0` only up
   -- to unfolding, so the composites are matched by unification.
   erw [Category.assoc, Category.assoc]
