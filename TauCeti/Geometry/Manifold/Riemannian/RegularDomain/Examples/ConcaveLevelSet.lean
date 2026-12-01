@@ -86,10 +86,8 @@ theorem isStrictlyConcaveLevelSetAt_neg_norm_sq_iff {y : E} :
     refine ⟨fun h hy ↦ h ?_, fun hy h ↦ hy ?_⟩
     · ext v
       simp [hy]
-    · -- `0 y` is the zero functional applied to `y`, which is `0` by definition.
-      have h0 : -(2 * ⟪y, y⟫_ℝ) = 0 :=
-        (mvfderiv_neg_norm_sq_model_space_apply y y).symm.trans (DFunLike.congr_fun h y)
-      simpa using h0
+    · simpa using (mvfderiv_neg_norm_sq_model_space_apply y y).symm.trans
+        ((DFunLike.congr_fun h y).trans (zero_apply y))
   refine ⟨fun h ↦ ⟨?_, hne.1 h.mvfderiv_ne_zero⟩, fun h ↦
     isStrictlyConcaveLevelSetAt_of_finrank_eq_one h.1 (hne.2 h.2)⟩
   have hpos : 0 < finrank ℝ E := finrank_pos_iff_exists_ne_zero.2 ⟨y, hne.1 h.mvfderiv_ne_zero⟩
@@ -117,7 +115,7 @@ theorem isStrictlyConcaveLevelSetAt_id_real (y : ℝ) :
     IsStrictlyConcaveLevelSetAt 𝓘(ℝ, ℝ) (fun t : ℝ ↦ t) y := by
   simpa using isStrictlyConcaveLevelSetAt_affine_model_space_iff
     (ℓ := ContinuousLinearMap.id ℝ ℝ) (b := 0) (y := y) |>.2
-    ⟨finrank_self ℝ, fun h ↦ one_ne_zero (DFunLike.congr_fun h 1)⟩
+    ⟨finrank_self ℝ, fun h ↦ by simpa using DFunLike.congr_fun h 1⟩
 
 /-- **Check: `-|t|²` in dimension one.** On `ℝ ∖ {0}` the level sets of `-|t|²` are strictly
 concave from the superlevel sets, unlike in dimension at least two
