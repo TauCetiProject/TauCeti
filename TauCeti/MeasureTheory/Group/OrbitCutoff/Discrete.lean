@@ -36,8 +36,8 @@ some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_i
 Finally, the integral over a quotient by a countable group acting diagonally on a product of a
 subgroup `R ⊂ G` and `G` may be taken over either factor
 (`MeasureTheory.integral_cutoff_swap`), and unfolding a `tsum` over a discrete subgroup `Γ` of a
-σ-compact locally compact group `G` against a measure-preserving map `ψ : G → Z` with an s-finite
-parameter space `(Y, m)` integrates to `∫ q, f q ∂(m.prod ζ)`
+σ-compact Hausdorff topological group `G` against a measure-preserving map `ψ : G → Z` with an
+s-finite parameter space `(Y, m)` integrates to `∫ q, f q ∂(m.prod ζ)`
 (`MeasureTheory.Subgroup.integral_cutoffMeasure_tsum_param`).
 
 ## References
@@ -50,9 +50,9 @@ The statements and proofs are adapted from grh-lean (https://github.com/lsernau/
 `New.isMulRightInvariant_of_finite_covolume`, `New.isFiniteMeasure_quotMeasure_of_cocompact`),
 `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` (`New.integral_cutoff_swap`), and
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` (`New.Exchange.integral_ideleClass_tsum`,
-generalized here to arbitrary σ-compact locally compact groups `G`, arbitrary measure-preserving
-maps `ψ : G → Z`, arbitrary s-finite parameter spaces `(Y, m)`, and arbitrary integrable
-`f : Y × Z → E`). The comparison with fundamental domains is new.
+generalized here to arbitrary σ-compact Hausdorff topological groups `G`, arbitrary
+measure-preserving maps `ψ : G → Z`, arbitrary s-finite parameter spaces `(Y, m)`, and arbitrary
+integrable `f : Y × Z → E`). The comparison with fundamental domains is new.
 -/
 
 public section
@@ -157,13 +157,18 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   (Γ : Subgroup G) [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
 
+omit [LocallyCompactSpace G] [SecondCountableTopology G] in
 /-- **Unfolding over a discrete subgroup** (Weil's formula): for `f` integrable for a left Haar
 measure `μ`, `g ↦ ∑ γ, f (γ g)` is integrable over `Γ \ G` and its integral is `∫ f dμ`. -/
-theorem integral_cutoffMeasure_tsum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem integral_cutoffMeasure_tsum [SigmaCompactSpace G]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {f : G → E} (hf : Integrable f μ) :
     Integrable (fun g ↦ ∑' γ : Γ, f (γ * g)) (Γ.cutoffMeasure μ) ∧
       ∫ g, ∑' γ : Γ, f (γ * g) ∂Γ.cutoffMeasure μ = ∫ g, f g ∂μ := by
+  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
   have : Countable Γ := countable_of_Lindelof_of_discrete
+  have : MeasurableSMul₂ Γ G :=
+    ⟨measurable_from_prod_countable_right fun γ : Γ ↦ (continuous_const_mul (γ : G)).measurable⟩
   -- Unfold along `(g, γ) ↦ γ g`; on almost every orbit `γ ↦ f (γ g)` is integrable for counting
   -- measure, and then its integral is its sum.
   have h_int : Integrable (fun p : G × Γ ↦ f (p.2 * p.1)) ((Γ.cutoffMeasure μ).prod count) :=
@@ -189,12 +194,7 @@ theorem integral_cutoffMeasure_tsum_param [SigmaCompactSpace G]
       ∫ p : G × Y, ∑' γ : Γ, f (p.2, ψ (γ * p.1)) ∂((Γ.cutoffMeasure μ).prod m) =
         ∫ q : Y × Z, f q ∂(m.prod ζ) := by
   have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
-  have : Countable Γ := by
-    have hcov : (Set.univ : Set Γ).Countable := by
-      rw [← iUnion_compactCovering Γ]
-      exact Set.countable_iUnion fun n ↦
-        (isCompact_compactCovering Γ n).finite_of_discrete.countable
-    exact Set.countable_univ_iff.1 hcov
+  have : Countable Γ := countable_of_Lindelof_of_discrete
   have : MeasurableSMul₂ Γ G :=
     ⟨measurable_from_prod_countable_right fun γ : Γ ↦ (continuous_const_mul (γ : G)).measurable⟩
   exact (hψ.comp
