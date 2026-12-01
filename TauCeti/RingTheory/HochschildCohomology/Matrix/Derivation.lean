@@ -47,8 +47,7 @@ theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
     rw [Submodule.mem_map_equiv, mem_hochschildBimoduleCocycles_zero_iff,
       Subalgebra.mem_toSubmodule, Subalgebra.mem_center_iff]
     simp [c, eq_comm]
-  have : FaithfulSMul K (Matrix ι ι K) := (faithfulSMul_iff_algebraMap_injective _ _).mpr
-    fun r s h ↦ by simpa [Matrix.algebraMap_eq_diagonal, Matrix.diagonal_eq_diagonal_iff] using h
+  have : FaithfulSMul K (Matrix ι ι K) := inferInstanceAs (FaithfulSMul K (ι → ι → K))
   rw [← c.finrank_map_eq, hc]
   exact finrank_center_of_isCentral K (Matrix ι ι K)
 
