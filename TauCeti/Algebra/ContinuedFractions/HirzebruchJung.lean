@@ -5,18 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.ModEq
-public import Mathlib.Data.Rat.Floor
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.ContinuedFractions.Euclidean
 public import TauCeti.Algebra.Order.Floor.Div
-public import TauCeti.Data.Nat.GCD
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Hirzebruch–Jung continued fractions of rational numbers
@@ -42,33 +40,33 @@ a final even-indexed `a₂ₖ` (`k ≥ 1`) `↦ a₂ₖ + 1`.
 
 ## Main definitions
 
-* `TauCeti.HilbertModularSurface.hjExpansion`: the minus continued fraction digit list
+* `TauCeti.HirzebruchJung.hjExpansion`: the minus continued fraction digit list
   `hjExpansion n r : List ℕ` (totalized to `[]` when `r = 0` or `n ≤ r`).
-* `TauCeti.HilbertModularSurface.hjLength`: the length of `hjExpansion n r`.
-* `TauCeti.HilbertModularSurface.hjEval`: rational evaluation `[[b₁, …, bₗ]]` of a digit list.
-* `TauCeti.HilbertModularSurface.hjStepMatrix`, `TauCeti.HilbertModularSurface.hjMatrix`: the
+* `TauCeti.HirzebruchJung.hjLength`: the length of `hjExpansion n r`.
+* `TauCeti.HirzebruchJung.hjEval`: rational evaluation `[[b₁, …, bₗ]]` of a digit list.
+* `TauCeti.HirzebruchJung.hjStepMatrix`, `TauCeti.HirzebruchJung.hjMatrix`: the
   `SL(2, ℤ)` step matrices `ModularGroup.T ^ b * ModularGroup.S` (`!![b, -1; 1, 0]`) and their
   list product.
-* `TauCeti.HilbertModularSurface.regToHJ`: Hirzebruch's conversion from Euclidean regular continued
+* `TauCeti.HirzebruchJung.regToHJ`: Hirzebruch's conversion from Euclidean regular continued
   fraction digits to Hirzebruch–Jung digits.
 
 ## Main statements
 
-* `TauCeti.HilbertModularSurface.two_le_mem_hjExpansion`: every digit of `hjExpansion n r` is at
+* `TauCeti.HirzebruchJung.two_le_of_mem_hjExpansion`: every digit of `hjExpansion n r` is at
   least `2`.
-* `TauCeti.HilbertModularSurface.hjEval_hjExpansion`: for `r < n`,
+* `TauCeti.HirzebruchJung.hjEval_hjExpansion`: for `r < n`,
   `hjEval (hjExpansion n r) = n / r`.
-* `TauCeti.HilbertModularSurface.hjExpansion_mul_left`,
-  `TauCeti.HilbertModularSurface.hjExpansion_div_gcd`: invariance under common positive scaling.
-* `TauCeti.HilbertModularSurface.hjExpansion_hjMatrix`,
-  `TauCeti.HilbertModularSurface.hjMatrix_hjExpansion_col0_eq_div_gcd`,
-  `TauCeti.HilbertModularSurface.hjMatrix_reverse`: correspondence between `hjExpansion` and the
+* `TauCeti.HirzebruchJung.hjExpansion_mul_left`,
+  `TauCeti.HirzebruchJung.hjExpansion_div_gcd`: invariance under common positive scaling.
+* `TauCeti.HirzebruchJung.hjExpansion_hjMatrix`,
+  `TauCeti.HirzebruchJung.hjMatrix_hjExpansion_col0_eq_div_gcd`,
+  `TauCeti.HirzebruchJung.hjMatrix_reverse`: correspondence between `hjExpansion` and the
   first column of `hjMatrix`, and reversal identity for `hjMatrix`.
-* `TauCeti.HilbertModularSurface.hjExpansion_reverse`: for `r, r' < n` with `r * r' ≡ 1 [MOD n]`,
+* `TauCeti.HirzebruchJung.hjExpansion_reverse`: for `r, r' < n` with `r * r' ≡ 1 [MOD n]`,
   `hjExpansion n r' = (hjExpansion n r).reverse`.
-* `TauCeti.HilbertModularSurface.hjExpansion_eq_regToHJ_regCF`,
-  `TauCeti.HilbertModularSurface.hjExpansion_eq_regToHJ_of_genContFract`: comparison between
-  `hjExpansion n r` and `GenContFract.regCF n r` / Mathlib's `GenContFract.of ((n : ℚ) / r)`.
+* `TauCeti.HirzebruchJung.hjExpansion_eq_regToHJ_euclidQuotients`,
+  `TauCeti.HirzebruchJung.hjExpansion_eq_regToHJ_of_genContFract`: comparison between
+  `hjExpansion n r` and `TauCeti.euclidQuotients n r` / Mathlib's `GenContFract.of ((n : ℚ) / r)`.
 
 ## References
 
@@ -79,7 +77,7 @@ a final even-indexed `a₂ₖ` (`k ≥ 1`) `↦ a₂ₖ + 1`.
 
 public section
 
-namespace TauCeti.HilbertModularSurface
+namespace TauCeti.HirzebruchJung
 
 open scoped Matrix MatrixGroups
 
@@ -107,7 +105,7 @@ theorem hjExpansion_zero (n : ℕ) : hjExpansion n 0 = [] := by
 
 /-- When `n ≤ r`, `hjExpansion n r` is empty. -/
 @[simp]
-theorem hjExpansion_of_le {n r : ℕ} (h : n ≤ r) : hjExpansion n r = [] := by
+theorem hjExpansion_eq_nil_of_le {n r : ℕ} (h : n ≤ r) : hjExpansion n r = [] := by
   rw [hjExpansion]
   simp [h]
 
@@ -145,10 +143,10 @@ private theorem hjExpansion_ind {P : ℕ → ℕ → Prop}
   | case2 n r h _ ih =>
     have hr0 : 0 < r := Nat.pos_of_ne_zero fun hr => h (Or.inl hr)
     exact hstep n r hr0 (Nat.lt_of_not_ge fun hle => h (Or.inr hle))
-      (Nat.le_ceilDiv_mul hr0) (Nat.ceilDiv_mul_sub_lt hr0) ih
+      (Nat.mul_comm _ _ ▸ le_smul_ceilDiv (β := ℕ) hr0) (Nat.ceilDiv_mul_sub_lt hr0) ih
 
 /-- Every digit in `hjExpansion n r` is at least `2`. -/
-theorem two_le_mem_hjExpansion {n r b : ℕ} (hb : b ∈ hjExpansion n r) : 2 ≤ b := by
+theorem two_le_of_mem_hjExpansion {n r b : ℕ} (hb : b ∈ hjExpansion n r) : 2 ≤ b := by
   induction n, r using hjExpansion_ind generalizing b with
   | hbase n r h => rcases h with rfl | h <;> simp_all
   | hstep n r hr0 hnr _ _ ih =>
@@ -166,15 +164,6 @@ def hjLength (n r : ℕ) : ℕ :=
 @[simp]
 theorem hjLength_eq_length (n r : ℕ) : hjLength n r = (hjExpansion n r).length := by
   rw [hjLength]
-
-theorem hjLength_zero (n : ℕ) : hjLength n 0 = 0 := by
-  simp
-
-theorem hjLength_of_le {n r : ℕ} (h : n ≤ r) : hjLength n r = 0 := by
-  simp [h]
-
-theorem hjLength_eq_zero_iff {n r : ℕ} : hjLength n r = 0 ↔ r = 0 ∨ n ≤ r := by
-  simp
 
 /-- For `0 < r < n`, `hjLength n r` is positive. -/
 theorem hjLength_pos {n r : ℕ} (hr : 0 < r) (h : r < n) : 0 < hjLength n r :=
@@ -316,7 +305,7 @@ theorem hjExpansion_mul_left (k n r : ℕ) (hk : k ≠ 0) :
   | hbase n r h =>
     rcases h with rfl | h
     · simp
-    · rw [hjExpansion_of_le h, hjExpansion_of_le (Nat.mul_le_mul_left k h)]
+    · rw [hjExpansion_eq_nil_of_le h, hjExpansion_eq_nil_of_le (Nat.mul_le_mul_left k h)]
   | hstep n r hr0 hnr hnb hr'lt ih =>
     have hknr : k * r < k * n := Nat.mul_lt_mul_of_pos_left hnr hk0
     set b := n ⌈/⌉ r
@@ -418,11 +407,6 @@ theorem hjStepMatrix_mul_apply_one_one (b : ℤ) (M : SL(2, ℤ)) :
     (hjStepMatrix b * M) 1 1 = M 0 1 := by
   simp [Matrix.SpecialLinearGroup.coe_mul, coe_hjStepMatrix, Matrix.mul_apply, Fin.sum_univ_two]
 
-/-- The `2 × 2` determinant identity for `hjMatrix L`. -/
-theorem hjMatrix_det (L : List ℕ) :
-    hjMatrix L 0 0 * hjMatrix L 1 1 - hjMatrix L 0 1 * hjMatrix L 1 0 = 1 := by
-  simpa only [Matrix.det_fin_two] using (hjMatrix L).det_coe
-
 /-- Sign and ordering inequalities for the entries of `hjMatrix L` when `L ≠ []` and all digits are
 at least `2`. -/
 theorem hjMatrix_entries {L : List ℕ} (hL : L ≠ []) (hb : ∀ b ∈ L, 2 ≤ b) :
@@ -442,7 +426,7 @@ theorem hjMatrix_entries {L : List ℕ} (hL : L ≠ []) (hb : ∀ b ∈ L, 2 ≤
     | cons c L' =>
       obtain ⟨h10, h00, h01, h11, h11_01, h01_00⟩ :=
         ih (by simp) fun x hx => hb x (by simp [hx])
-      have hdet := hjMatrix_det (b :: c :: L')
+      have hdet := Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one (hjMatrix (b :: c :: L'))
       rw [hjMatrix_cons] at hdet ⊢
       simp only [hjStepMatrix_mul_apply_zero_zero, hjStepMatrix_mul_apply_zero_one,
         hjStepMatrix_mul_apply_one_zero, hjStepMatrix_mul_apply_one_one] at hdet ⊢
@@ -506,7 +490,7 @@ theorem hjMatrix_hjExpansion_col0 {n r : ℕ} (h : r < n) (hcop : Nat.Coprime n 
     set b := n ⌈/⌉ r
     set r' := b * r - n
     have hcop' : Nat.Coprime r r' := by
-      rw [Nat.Coprime, Nat.gcd_mul_sub_eq hnb]
+      rw [Nat.Coprime, Nat.gcd_mul_right_sub_right hnb, Nat.gcd_comm]
       exact hcop
     rcases Nat.eq_zero_or_pos r' with hr'0 | _
     · have hbn : b * r = n := by omega
@@ -604,12 +588,12 @@ theorem hjExpansion_reverse {n r r' : ℕ} (hr : r < n) (hr' : r' < n)
     have hcop : Nat.Coprime n r := (Nat.coprime_of_mul_modEq_one r' hmod).symm
     set L := hjExpansion n r
     have hL : L ≠ [] := hjExpansion_ne_nil hr0 hr
-    have hb : ∀ b ∈ L, 2 ≤ b := fun _ hb => two_le_mem_hjExpansion hb
+    have hb : ∀ b ∈ L, 2 ≤ b := fun _ hb => two_le_of_mem_hjExpansion hb
     obtain ⟨hM00, hM10⟩ := hjMatrix_hjExpansion_col0 hr hcop
     obtain ⟨-, -, h01pos, h11nn, -, h01lt⟩ := hjMatrix_entries hL hb
     set s := (-hjMatrix L 0 1).natAbs
     set t := (-hjMatrix L 1 1).natAbs
-    have hdet := hjMatrix_det L
+    have hdet := Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one (hjMatrix L)
     rw [hM00, hM10] at hdet
     have hrs : r * s = n * t + 1 := by
       have hsZ : hjMatrix L 0 1 = -(s : ℤ) := by omega
@@ -706,9 +690,9 @@ private lemma hjExpansion_mod_step {n r : ℕ} (hr0 : 0 < r) (h : r < n) (hm0 : 
   rw [hjExpansion_of_lt hr0 h, hceil, hrem, hrm_eq, hr_eq,
     hjExpansion_replicate_two (a₁ - 1) m m' hm0, List.cons_append]
 
-/-- For `r < n`, `hjExpansion n r` equals `regToHJ (GenContFract.regCF n r)`. -/
-theorem hjExpansion_eq_regToHJ_regCF {n r : ℕ} (h : r < n) :
-    hjExpansion n r = regToHJ (GenContFract.regCF n r) := by
+/-- For `r < n`, `hjExpansion n r` equals `regToHJ (TauCeti.euclidQuotients n r)`. -/
+theorem hjExpansion_eq_regToHJ_euclidQuotients {n r : ℕ} (h : r < n) :
+    hjExpansion n r = regToHJ (TauCeti.euclidQuotients n r) := by
   induction r using Nat.strong_induction_on generalizing n with
   | ind r ih =>
     rcases Nat.eq_zero_or_pos r with rfl | hr0
@@ -716,25 +700,27 @@ theorem hjExpansion_eq_regToHJ_regCF {n r : ℕ} (h : r < n) :
     · set a₀ := n / r with ha₀
       set m := n % r with hm
       have hm_lt : m < r := Nat.mod_lt n hr0
-      rw [GenContFract.regCF_of_pos hr0]
+      rw [TauCeti.euclidQuotients_of_pos hr0]
       rcases Nat.eq_zero_or_pos m with hm0 | hm0
       · have hnr : n = a₀ * r := by
           rw [ha₀, mul_comm]
           exact (Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero (hm ▸ hm0))).symm
-        rw [← hm, hm0, GenContFract.regCF_zero, regToHJ_singleton, hjExpansion_of_lt hr0 h]
+        rw [← hm, hm0, TauCeti.euclidQuotients_zero, regToHJ_singleton,
+          hjExpansion_of_lt hr0 h]
         have hceil : n ⌈/⌉ r = a₀ := by
           rw [hnr, mul_comm a₀ r]
           exact smul_ceilDiv hr0 a₀
         rw [hceil, ← hnr, Nat.sub_self, hjExpansion_zero]
-      · rw [hjExpansion_mod_step hr0 h hm0, GenContFract.regCF_of_pos hm0, ← hm]
+      · rw [hjExpansion_mod_step hr0 h hm0, TauCeti.euclidQuotients_of_pos hm0, ← hm]
         set m' := r % m
         rcases Nat.eq_zero_or_pos m' with hm'0 | hm'0
-        · rw [hm'0, GenContFract.regCF_zero, regToHJ_pair, hjExpansion_zero, List.append_nil]
-        · rw [GenContFract.regCF_of_pos hm'0, regToHJ_cons_cons_cons]
+        · rw [hm'0, TauCeti.euclidQuotients_zero, regToHJ_pair, hjExpansion_zero,
+            List.append_nil]
+        · rw [TauCeti.euclidQuotients_of_pos hm'0, regToHJ_cons_cons_cons]
           congr 2
           have hm'_lt_r : m' < r := lt_of_lt_of_le (Nat.mod_lt r hm0) (Nat.le_of_lt hm_lt)
           have ih' := ih m' hm'_lt_r (n := m + m') (by omega)
-          rw [GenContFract.regCF_of_pos hm'0, Nat.add_div_right _ hm'0,
+          rw [TauCeti.euclidQuotients_of_pos hm'0, Nat.add_div_right _ hm'0,
             Nat.add_mod_right m m'] at ih'
           exact ih'
 
@@ -748,16 +734,17 @@ theorem hjExpansion_eq_regToHJ_of_genContFract {n r a₀ : ℕ} {as : List ℕ}
       (GenContFract.of ((n : ℚ) / r)).partDens.get? k = as[k]?.map (Nat.cast : ℕ → ℚ)) :
     hjExpansion n r = regToHJ (a₀ :: as) := by
   have ha₀ : a₀ = n / r := by
-    rw [GenContFract.of_h_eq_headD_regCF, GenContFract.regCF_of_pos hr] at hh
+    rw [GenContFract.of_h_eq_headD_euclidQuotients, TauCeti.euclidQuotients_of_pos hr] at hh
     exact_mod_cast hh.symm
-  have has_eq : as = (GenContFract.regCF n r).tail := by
+  have has_eq : as = (TauCeti.euclidQuotients n r).tail := by
     apply List.ext_getElem?
     intro k
-    have hk := (has k).symm.trans (GenContFract.of_partDens_get?_eq_tail_regCF n r k)
+    have hk :=
+      (has k).symm.trans (GenContFract.of_partDens_get?_eq_tail_euclidQuotients n r k)
     exact Option.map_injective Nat.cast_injective hk
-  rw [hjExpansion_eq_regToHJ_regCF h, GenContFract.regCF_of_pos hr]
-  rw [GenContFract.regCF_of_pos hr, List.tail_cons] at has_eq
+  rw [hjExpansion_eq_regToHJ_euclidQuotients h, TauCeti.euclidQuotients_of_pos hr]
+  rw [TauCeti.euclidQuotients_of_pos hr, List.tail_cons] at has_eq
   rw [ha₀, has_eq]
 
-end TauCeti.HilbertModularSurface
+end TauCeti.HirzebruchJung
 
