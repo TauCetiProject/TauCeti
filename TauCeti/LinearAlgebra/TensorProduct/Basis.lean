@@ -269,7 +269,6 @@ theorem baseChange_equivFun_one_tmul [Finite ι] (b : Basis ι R M) (m : M) (i :
 
 /-- The coordinates of `f_S x` in the base change of the basis `b.map f` are those of `x` in the
 base change of `b`, for a linear isomorphism `f`. -/
-@[simp]
 theorem baseChange_map_equivFun_baseChange {N : Type*} [AddCommMonoid N] [Module R N] [Finite ι]
     (b : Basis ι R M) (f : M ≃ₗ[R] N) (x : S ⊗[R] M) :
     ((b.map f).baseChange S).equivFun (f.baseChange R S M N x) = (b.baseChange S).equivFun x := by
