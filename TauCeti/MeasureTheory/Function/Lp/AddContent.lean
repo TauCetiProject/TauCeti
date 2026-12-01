@@ -399,7 +399,7 @@ theorem addContentLpTopCompletionEquiv_apply_of_ae_eq_indicator (M : Lp ℝ ∞ 
   have ht : MeasurableSet (toMeasurable μ s) := measurableSet_toMeasurable μ s
   have hind : (toMeasurable μ s).indicator (1 : α → ℝ) =ᵐ[μ] s.indicator (1 : α → ℝ) :=
     (Filter.indicator_const_eventuallyEq one_ne_zero).2 hs.toMeasurable_ae_eq
-  have hclass : linftyIndicator μ (toMeasurable μ s) ht = φ :=
+  have hclass : linftyIndicator μ ℝ (toMeasurable μ s) ht = φ :=
     Lp.ext ((coeFn_linftyIndicator ht).trans (hind.trans hφ.symm))
   rw [coe_addContentLpTopCompletionEquiv_apply,
     AddContent.completion_apply_of_nullMeasurableSet _ hs, LinearMap.toAddContentLpTop_apply _ ht,

@@ -100,8 +100,6 @@ supporting sets.
   `ContinuousLinearMap.eNorm_apply_indicatorConstLp_one_le` is the case of scalar `L¹` and `c = 1`.
 * `ContinuousLinearMap.eq_zero_of_apply_indicatorConstLp_singleton`: a continuous linear map out of
   counting-measure `Lᵖ`, `p ≠ ∞`, that vanishes on singleton-supported vectors is zero.
-* `ContinuousLinearMap.ext_indicatorConstLp`: continuous linear maps out of `Lᵖ`, `p ≠ ∞`, that
-  agree on all indicator classes of measurable sets of finite measure are equal.
 * `LinearMap.ext_linftyIndicator`: a continuous linear map out of real `L∞` is determined by its
   values at the classes `linftyIndicator μ ℝ s hs`.
 * `PositiveLinearMap.ext_linftyIndicator`: the same for positive linear functionals on real `L∞`,
@@ -726,21 +724,6 @@ theorem eq_zero_of_apply_indicatorConstLp_singleton
   refine eq_zero_of_apply_indicatorConstLp hp T fun s hs hμs c ↦ ?_
   obtain ⟨t, rfl⟩ := (Measure.count_apply_lt_top.mp hμs.lt_top).exists_finset_coe
   exact hfin c t
-
-/-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p < ∞`, that agree on the indicator classes
-`indicatorConstLp p hs hμs c` of all measurable sets of finite measure are equal, since the simple
-functions are dense in `Lᵖ`. -/
-theorem ext_indicatorConstLp {α 𝕜 R E F : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedRing 𝕜] [Semiring R] {σ : 𝕜 →+* R} [NormedAddCommGroup E] [Module 𝕜 E]
-    [IsBoundedSMul 𝕜 E] [AddCommMonoid F] [Module R F] [TopologicalSpace F] [T2Space F]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {S T : Lp E p μ →SL[σ] F}
-    (h : ∀ (s : Set α) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E),
-      S (indicatorConstLp p hs hμs c) = T (indicatorConstLp p hs hμs c)) : S = T := by
-  refine ContinuousLinearMap.ext fun f ↦ ?_
-  refine Lp.induction hp (fun f ↦ S f = T f) (fun c s hs hμs ↦ h s hs hμs.ne c) ?_
-    (isClosed_eq S.continuous T.continuous) f
-  intro f g _ _ _ hf hg
-  rw [map_add, map_add, hf, hg]
 
 end ContinuousLinearMap
 

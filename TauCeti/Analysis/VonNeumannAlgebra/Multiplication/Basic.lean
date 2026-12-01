@@ -108,7 +108,7 @@ theorem coe_multiplicationAlgebra_eq_centralizer_centralizer (μ : Measure α) :
     (multiplicationAlgebra μ : Set (Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)) =
       (Set.range (Lp.multiplicationOperator (E := ℂ) (μ := μ))).centralizer.centralizer := by
   rw [multiplicationAlgebra_eq_adjoin, ← Lp.coe_range_multiplicationStarAlgHom μ ℂ,
-    coe_adjoin_starSubalgebra]
+    coe_adjoin_coe]
 
 /-- The commutant of `multiplicationAlgebra μ` is the centralizer of the range of
 `Lp.multiplicationOperator`. -/

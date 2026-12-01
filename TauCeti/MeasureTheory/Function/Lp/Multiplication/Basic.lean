@@ -381,7 +381,7 @@ def multiplicationStarAlgHom (μ : Measure α) (E : Type*) [NormedAddCommGroup E
     rw [ContinuousLinearMap.star_eq_adjoint, adjoint_multiplicationOperator]
 
 @[simp]
-theorem multiplicationStarAlgHom_apply (a : Lp 𝕜 ∞ μ) :
+theorem multiplicationStarAlgHom_apply [CompleteSpace E] (a : Lp 𝕜 ∞ μ) :
     multiplicationStarAlgHom μ E a = multiplicationOperator (E := E) a := by
   rw [multiplicationStarAlgHom]; rfl
 
@@ -399,7 +399,7 @@ theorem coe_range_multiplicationStarAlgHom (μ : Measure α) (E : Type*)
 almost-everywhere inverse pair of measure-preserving maps yields multiplication by the `L∞`
 pullback `compMeasurePreserving f hf a`. -/
 @[simp]
-theorem conjStarAlgEquiv_compMeasurePreservingₗᵢEquiv_multiplicationOperator
+theorem conjStarAlgEquiv_compMeasurePreservingₗᵢEquiv_multiplicationOperator [CompleteSpace E]
     {β : Type*} [MeasurableSpace β] {ν : Measure β} {f : α → β} {g : β → α}
     (hf : MeasurePreserving f μ ν) (hg : MeasurePreserving g ν μ) (hfg : f ∘ g =ᵐ[ν] id)
     (a : Lp 𝕜 ∞ ν) :
