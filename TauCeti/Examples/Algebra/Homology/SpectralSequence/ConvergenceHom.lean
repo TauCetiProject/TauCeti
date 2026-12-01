@@ -43,6 +43,7 @@ noncomputable abbrev constFiltration (M : Type) [AddCommGroup M] :
 
 /-- The zero spectral sequence, with the cohomological bidegree assignment, converging weakly in
 degree `0` to `H^n = M` with the constant filtration. -/
+@[simps E H]
 noncomputable def constConverging (M : Type) [AddCommGroup M] :
     WeaklyConvergingSpectralSequence (ModuleCat.{0} ℤ)
       (BidegreeAssignment.cohomological 2) {0} where
@@ -101,11 +102,11 @@ noncomputable def zeroToZero : constConverging ℤ ⟶ constConverging PUnit :=
 
 /-- The underlying morphism of every abutment component of `zeroToZero` is zero. -/
 @[simp]
-lemma zeroToZero_h_hom (n : ℤ) : (zeroToZero.h n).hom = 0 :=
-  -- `zeroToZero.h n` is `zeroFilteredHom ℤ PUnit` by `homOfH_h`, but rewriting with it leaves the
-  -- abutments of `constConverging`, which are the constant filtrations only up to unfolding, so
-  -- `simp` stops at an equation between two zero morphisms of different stated types.
-  zeroFilteredHom_hom ℤ PUnit
+lemma zeroToZero_h_hom (n : ℤ) : (zeroToZero.h n).hom = 0 := by
+  simp only [zeroToZero, homOfH_h]
+  -- The `0` on the right is stated between the abutments of `constConverging`, so `simp` cannot
+  -- rewrite its type to that of `zeroFilteredHom_hom`; the two zero morphisms agree by `exact`.
+  exact zeroFilteredHom_hom ℤ PUnit
 
 /-- The spectral sequence component of `zeroToZero` is an isomorphism at every position of every
 page. -/
