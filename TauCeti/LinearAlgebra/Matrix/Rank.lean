@@ -77,7 +77,7 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `|K| ^ rank` elements.
 * `Matrix.rank_conjAct_smul` and `Matrix.rank_neg`: conjugation by an invertible matrix and
   negation preserve the rank.
-* `Matrix.rank_add_le`, `Matrix.rank_sum_le`, and `Matrix.rank_sum_vecMulVec_le`: over a field,
+* `Matrix.rank_add_le`, `TauCeti.rank_sum_le`, and `TauCeti.rank_sum_vecMulVec_le`: over a field,
   the rank of a sum (or sum of outer products) is at most the sum of the ranks (or term count).
 * `Matrix.IsIdempotentElem.rank_one_sub_add_rank`, `Matrix.IsIdempotentElem.rank_add` and
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
@@ -612,7 +612,7 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
 
 /-- Over a field, the rank of a finite sum of matrices is at most the sum of their ranks. -/
-theorem rank_sum_le {ι : Type*} (s : Finset ι) (f : ι → Matrix m n K) :
+theorem _root_.TauCeti.rank_sum_le {ι : Type*} (s : Finset ι) (f : ι → Matrix m n K) :
     (∑ i ∈ s, f i).rank ≤ ∑ i ∈ s, (f i).rank := by
   classical
   induction s using Finset.induction_on with
@@ -623,9 +623,9 @@ theorem rank_sum_le {ι : Type*} (s : Finset ι) (f : ι → Matrix m n K) :
 
 /-- Over a field, the rank of a finite sum of outer products `vecMulVec (u i) (v i)` is at most
 the number of terms. -/
-theorem rank_sum_vecMulVec_le {ι : Type*} (s : Finset ι) (u : ι → m → K) (v : ι → n → K) :
-    (∑ i ∈ s, vecMulVec (u i) (v i)).rank ≤ s.card := by
-  refine (rank_sum_le s fun i => vecMulVec (u i) (v i)).trans ?_
+theorem _root_.TauCeti.rank_sum_vecMulVec_le {ι : Type*} (s : Finset ι) (u : ι → m → K)
+    (v : ι → n → K) : (∑ i ∈ s, vecMulVec (u i) (v i)).rank ≤ s.card := by
+  refine (_root_.TauCeti.rank_sum_le s fun i => vecMulVec (u i) (v i)).trans ?_
   calc ∑ i ∈ s, (vecMulVec (u i) (v i)).rank ≤ ∑ _i ∈ s, 1 :=
         Finset.sum_le_sum fun i _ => rank_vecMulVec_le _ _
     _ = s.card := by simp

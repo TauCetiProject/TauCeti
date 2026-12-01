@@ -160,12 +160,6 @@ theorem finrank_restrictDegree_inf_restrictTotalDegree (σ R : Type*) [CommSemir
     [StrongRankCondition R] (q d : ℕ) :
     Module.finrank R (↥(restrictDegree σ R q ⊓ restrictTotalDegree σ R d)) =
       Nat.card ↥{s : σ →₀ ℕ | (∀ i, s i ≤ q) ∧ s.sum (fun _ e => e) ≤ d} := by
-  have heq : restrictDegree σ R q ⊓ restrictTotalDegree σ R d =
-      restrictSupport R {s : σ →₀ ℕ | (∀ i, s i ≤ q) ∧ s.sum (fun _ e => e) ≤ d} := by
-    ext p
-    simp [Submodule.mem_inf, mem_restrictDegree, mem_restrictTotalDegree,
-      mem_restrictSupport_iff, totalDegree, Finset.sup_le_iff, Set.subset_def]
-    aesop
-  rw [heq, finrank_restrictSupport]
+  rw [restrictDegree_inf_restrictTotalDegree, finrank_restrictSupport]
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Finite.Polynomial
 public import TauCeti.Algebra.Polynomial.Expand
 import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
@@ -34,7 +35,10 @@ so `(X - a) ^ q` divides `A(X, X ^ q) - A(X, a)` for `A ∈ K[X][Y]`
 
 For multivariate polynomials over a field `K` (finite or infinite) in any universe-independent
 index type `σ`, evaluation `MvPolynomial.evalₗ K σ` is injective on
-`MvPolynomial.restrictDegree σ K (Nat.card K - 1)` (`MvPolynomial.ker_evalₗ_restrictDegree`).
+`MvPolynomial.restrictDegree σ K (Nat.card K - 1)` (`TauCeti.ker_evalₗ_restrictDegree_eq_bot`),
+and every subspace `W` of it contains a polynomial vanishing outside a prescribed finset `S` whose
+support in `S` has size at least `Module.finrank K W - #Sᶜ`
+(`TauCeti.exists_eval_eq_zero_and_finrank_sub_le_card_filter`).
 -/
 
 public section
@@ -131,9 +135,12 @@ theorem X_sub_C_pow_natCard_dvd_pow_natCard_sub_C_eval (a : K) (f : K[X]) :
 
 end Polynomial
 
-namespace MvPolynomial
+namespace TauCeti
 
-private lemma ker_evalₗ_restrictDegree_of_finite {σ K : Type*} [Field K] [Finite K] [Finite σ] :
+open MvPolynomial
+
+private lemma ker_evalₗ_restrictDegree_eq_bot_of_finite {σ K : Type*} [Field K] [Finite K]
+    [Finite σ] :
     LinearMap.ker ((evalₗ K σ).comp (restrictDegree σ K (Nat.card K - 1)).subtype) = ⊥ := by
   classical
   cases nonempty_fintype K
@@ -165,7 +172,8 @@ private lemma ker_evalₗ_restrictDegree_of_finite {σ K : Type*} [Field K] [Fin
 /-- Evaluation `MvPolynomial.evalₗ K σ` is injective on `restrictDegree σ K (Nat.card K - 1)`
 for every field `K` and every index type `σ`, without requiring `σ` and `K` to share a universe.
 Over an infinite field `Nat.card K = 0` and `restrictDegree σ K 0` consists only of constants. -/
-theorem ker_evalₗ_restrictDegree {σ K : Type*} [Field K] :
+@[simp]
+theorem ker_evalₗ_restrictDegree_eq_bot {σ K : Type*} [Field K] :
     LinearMap.ker ((evalₗ K σ).comp (restrictDegree σ K (Nat.card K - 1)).subtype) = ⊥ := by
   classical
   rw [Submodule.eq_bot_iff]
@@ -180,7 +188,10 @@ theorem ker_evalₗ_restrictDegree {σ K : Type*} [Field K] :
       have hcoeff : (rename Subtype.val q).coeff (μ.mapDomain Subtype.val) = q.coeff μ :=
         coeff_rename_mapDomain _ Subtype.val_injective q μ
       rw [hq] at hcoeff
-      have hi := hp _ (mem_support_iff.mpr (hcoeff ▸ mem_support_iff.mp hμ)) i.val
+      have hm : μ.mapDomain Subtype.val ∈ p.support := by
+        rw [mem_support_iff, hcoeff]
+        exact mem_support_iff.mp hμ
+      have hi := hp _ hm i.val
       simpa [Finsupp.mapDomain_apply_of_injective Subtype.val_injective] using hi
     have hq_ker : (⟨q, hq_mem⟩ : restrictDegree p.vars K (Nat.card K - 1)) ∈
         LinearMap.ker ((evalₗ K p.vars).comp
@@ -192,12 +203,12 @@ theorem ker_evalₗ_restrictDegree {σ K : Type*} [Field K] :
         exact congrArg (fun x => eval x q) (funext fun i => by simp [i.prop])
       rw [hq] at hvw
       simpa [← hvw] using heval (fun i : σ => if hi : i ∈ p.vars then w ⟨i, hi⟩ else 0)
-    rw [ker_evalₗ_restrictDegree_of_finite, Submodule.mem_bot] at hq_ker
+    rw [ker_evalₗ_restrictDegree_eq_bot_of_finite, Submodule.mem_bot] at hq_ker
     have hq0 : q = 0 := congrArg Subtype.val hq_ker
     suffices p = 0 from Subtype.ext this
     rw [← hq, hq0, map_zero]
   | inr _ =>
-    have hC := eq_C_of_mem_restrictDegree_zero (by simpa [Nat.card_eq_zero_of_infinite] using hp)
+    have hC := p.eq_C_of_mem_restrictDegree_zero (by simpa [Nat.card_eq_zero_of_infinite] using hp)
     have hc0 : p.coeff 0 = 0 := by
       have h0 := heval 0
       rw [hC, eval_C] at h0
@@ -205,4 +216,46 @@ theorem ker_evalₗ_restrictDegree {σ K : Type*} [Field K] :
     suffices p = 0 from Subtype.ext this
     rw [hC, hc0, map_zero]
 
-end MvPolynomial
+/-- In any subspace `W ≤ restrictDegree κ K (Nat.card K - 1)` over a finite field `K`, there
+exists `P ∈ W` vanishing outside a prescribed finset `S` whose nonvanishing support on `S` has
+cardinality at least `Module.finrank K W - #Sᶜ`. -/
+theorem exists_eval_eq_zero_and_finrank_sub_le_card_filter {K κ : Type*} [Field K] [Fintype K]
+    [Fintype κ] [DecidableEq κ] [DecidableEq K] {W : Submodule K (MvPolynomial κ K)}
+    (hW : W ≤ restrictDegree κ K (Nat.card K - 1)) (S : Finset (κ → K)) :
+    ∃ P ∈ W, (∀ x ∉ S, eval x P = 0) ∧
+      Module.finrank K W - Sᶜ.card ≤ (S.filter fun x => eval x P ≠ 0).card := by
+  classical
+  let evalW : W →ₗ[K] ((κ → K) → K) :=
+    ((evalₗ K κ).comp (restrictDegree κ K (Nat.card K - 1)).subtype).comp
+      (Submodule.inclusion hW)
+  have hevalW_inj : Function.Injective evalW := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_comp, ker_evalₗ_restrictDegree_eq_bot,
+      Submodule.comap_bot, LinearMap.ker_eq_bot]
+    exact Submodule.inclusion_injective hW
+  have : Module.Finite K W := Module.Finite.of_injective evalW hevalW_inj
+  let ψ : W →ₗ[K] (↥Sᶜ → K) :=
+    { toFun := fun P x => eval x.val P.val
+      map_add' := fun P₁ P₂ => by ext x; simp
+      map_smul' := fun c P => by ext x; simp }
+  have hker_dim : Module.finrank K W - Sᶜ.card ≤ Module.finrank K (LinearMap.ker ψ) := by
+    have hsum_dim := ψ.finrank_range_add_finrank_ker
+    have hrng : Module.finrank K (LinearMap.range ψ) ≤ Sᶜ.card :=
+      (Submodule.finrank_le _).trans_eq
+        (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe])
+    omega
+  obtain ⟨f, hfU, hfsupp⟩ :=
+    Submodule.exists_finrank_le_card_filter_ne_zero ((LinearMap.ker ψ).map evalW)
+  obtain ⟨P, hPker, rfl⟩ := Submodule.mem_map.mp hfU
+  have hvan_out : ∀ x ∉ S, eval x P.val = 0 := fun x hx =>
+    congr_fun (LinearMap.mem_ker.mp hPker) ⟨x, Finset.mem_compl.mpr hx⟩
+  have hcard_eq : (Finset.univ.filter fun x : κ → K => evalW P x ≠ 0).card ≤
+      (S.filter fun x => eval x P.val ≠ 0).card := by
+    refine Finset.card_le_card fun x hx => Finset.mem_filter.mpr ?_
+    have hxne : eval x P.val ≠ 0 := (Finset.mem_filter.mp hx).2
+    exact ⟨by_contra fun h => hxne (hvan_out x h), hxne⟩
+  have hU_dim := (Submodule.equivMapOfInjective evalW hevalW_inj (LinearMap.ker ψ)).finrank_eq
+  refine ⟨P.val, P.prop, hvan_out, hker_dim.trans ?_⟩
+  rw [hU_dim]
+  exact hfsupp.trans hcard_eq
+
+end TauCeti

@@ -174,6 +174,6 @@ theorem Submodule.exists_finrank_le_card_filter_ne_zero {F X : Type*} [DivisionR
     Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
       (Nat.lt_succ_of_le ((Finset.card_filter_le _ _).trans_eq (Finset.card_univ))),
       ⟨f + g, U.add_mem hfU hgU, rfl⟩⟩
-  exact (Finset.card_lt_card hsub).not_ge (hfk.symm ▸ hle)
+  exact (Finset.card_lt_card hsub).not_ge (by rw [hfk]; exact hle)
 
 end Support

@@ -758,7 +758,7 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
 
 /-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
 for every `q : ℕ` and `0 ≤ x`. -/
-theorem natCast_mul_rpow_le_sum_pow (q : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+theorem natCast_mul_rpow_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q : ℕ) :
     (q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ) := by
   rcases eq_or_ne q 0 with rfl | hq0
   · simp
