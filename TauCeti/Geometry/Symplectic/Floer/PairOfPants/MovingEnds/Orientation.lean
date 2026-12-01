@@ -724,9 +724,11 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun
         detLineOrientationTransport a₀ b₀ hT₁ hFr₁ := by
   have hu' z hz := (hu z hz).differentiableAt (by norm_num)
   obtain ⟨hJeq₁', hJoutq₁', hK₁', hKout₁', hJ₁', hKs₁', hKt₁', heq₁⟩ :=
-    movingEnds_moved ω (n := 3) hJeq₁ hJoutq₁ hK₁ hKout₁ hd₁ hd₁₀ hd₁₀out hJ₁ hKs₁ hKt₁ hu'
+    floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData ω (n := 3) hJeq₁ hJoutq₁
+      hK₁ hKout₁ hd₁ hd₁₀ hd₁₀out hJ₁ hKs₁ hKt₁ hu'
   obtain ⟨hJeq₂', hJoutq₂', hK₂', hKout₂', hJ₂', hKs₂', hKt₂', heq₂⟩ :=
-    movingEnds_moved ω (n := 3) hJeq₂ hJoutq₂ hK₂ hKout₂ hd₂ hd₂₀ hd₂₀out hJ₂ hKs₂ hKt₂ hu'
+    floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData ω (n := 3) hJeq₂ hJoutq₂
+      hK₂ hKout₂ hd₂ hd₂₀ hd₂₀out hJ₂ hKs₂ hKt₂ hu'
   -- Along `u`, transport along the two moved paths of data agrees.
   have key := detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr ω hH hHs
     hHout hHouts ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx

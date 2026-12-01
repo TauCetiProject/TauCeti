@@ -65,7 +65,7 @@ solve the Floer equation over the core
 along `u + d(p, ·)` the operator is that along `u` of the data moved by `d(p, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`), and the moved data have
 the same end data and the regularity of the original data
-(`TauCeti.SymplecticForm.movingEnds_moved`).
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData`).
 
 ## References
 
@@ -232,8 +232,9 @@ end they are the original data, hence the end data. They are `C^n` (with `C^{n+1
 along `u` when the original data are along `u + d(p, ·)`. These are the end, regularity and
 operator hypotheses of `continuousOn_floerConformalSobolevOperator_movingEnds_family` and of
 `detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr` on the moved family. -/
-theorem movingEnds_moved (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ}
-    {Hout : ℝ → V → ℝ} {Je : ι → ℝ → V → AlmostComplexStructure V}
+theorem floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData
+    (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
+    {Je : ι → ℝ → V → AlmostComplexStructure V}
     {Jout : ℝ → V → AlmostComplexStructure V} {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
     {J : P × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : P × (ℝ × ℝ) → V → ℝ} {u : ℝ × ℝ → V}
     {d : P × (ℝ × ℝ) → V} {I : Set P} {n : WithTop ℕ∞}
@@ -407,8 +408,9 @@ theorem continuousOn_floerConformalSobolevOperator_movingEnds_fun_add_family
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun z y ↦ (J (p, z) y).toLinearMap.toContinuousLinearMap)
       (fun z ↦ Ks (p, z)) (fun z ↦ Kt (p, z)) fun w ↦ u w + d (p, w)) s := by
-  obtain ⟨hJeq', hJoutq', hK', hKout', hJ', hKs', hKt', heq⟩ := movingEnds_moved ω (n := 1) hJeq
-    hJoutq hK hKout hd hd₀ hd₀out hJ hKs hKt fun z hz ↦ (hu z hz).differentiableAt one_ne_zero
+  obtain ⟨hJeq', hJoutq', hK', hKout', hJ', hKs', hKt', heq⟩ :=
+    floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData ω (n := 1) hJeq hJoutq hK
+      hKout hd hd₀ hd₀out hJ hKs hKt fun z hz ↦ (hu z hz).differentiableAt one_ne_zero
   -- Along `u + d(p, ·)` the operator is that along `u` of the moved data, which have the same end
   -- data and depend continuously on the parameter.
   exact (ω.continuousOn_floerConformalSobolevOperator_movingEnds_family hH hHs hHout hHouts ha hsep
