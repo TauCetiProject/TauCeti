@@ -131,35 +131,20 @@ theorem isContact_isotropicContactCovector_iff :
       ω.Nondegenerate := by
   have hne : isotropicContactCovector K U S ≠ 0 := fun h0 ↦ by
     simpa using LinearMap.congr_fun h0 ((0, 0, 1), 0)
-  -- Vectors of the kernel of the model are pairs of a kernel vector of `dz` and a vector of `S`.
-  have hz (x : (U × Module.Dual K U × K) × S)
-      (hx : x ∈ LinearMap.ker (isotropicContactCovector K U S)) :
-      x.1 ∈ LinearMap.ker (jetContactCovector K U) := by
-    simpa using hx
-  have hy (y : LinearMap.ker (jetContactCovector K U)) :
-      ((y.val, 0) : (U × Module.Dual K U × K) × S) ∈
-        LinearMap.ker (isotropicContactCovector K U S) := by
-    simpa using (jetContactCovector_apply K U y.val).symm.trans (LinearMap.mem_ker.1 y.property)
-  -- One side of nondegeneracy for a form `J (x.1) (y.1) + ω' (x.2) (y.2)` on the kernel; the
-  -- other side is the same statement for the flipped forms.
-  have key (M : LinearMap.BilinForm K ((U × Module.Dual K U × K) × S))
-      (J : LinearMap.BilinForm K (U × Module.Dual K U × K)) (ω' : LinearMap.BilinForm K S)
-      (hM : ∀ x y, M x y = J x.1 y.1 + ω' x.2 y.2)
-      (hJ : (J.restrict (LinearMap.ker (jetContactCovector K U))).SeparatingLeft) :
-      (M.restrict (LinearMap.ker (isotropicContactCovector K U S))).SeparatingLeft ↔
-        ω'.SeparatingLeft := by
-    refine ⟨fun hl w hw ↦ ?_, fun hl x hx ↦ ?_⟩
-    · have := hl ⟨(0, w), by simp⟩ fun y ↦ by simp [hM, hw]
-      simpa using congrArg (fun x ↦ x.val.2) this
-    · have h1 := hJ ⟨x.val.1, hz _ x.property⟩ fun y ↦ by
-        simpa [hM] using hx ⟨(y.val, 0), hy y⟩
-      have h2 := hl x.val.2 fun w ↦ by simpa [hM] using hx ⟨(0, w), by simp⟩
-      exact Subtype.ext (Prod.ext (congrArg Subtype.val h1) h2)
-  have hJ := (isContact_jetContactCovector K U).nondegenerate_restrict
-  rw [Module.Dual.isContact_def, and_iff_right hne]
-  exact and_congr (key _ _ ω (by simp) hJ.1)
-    (key (isotropicContactBilinForm K U ω).flip (jetContactBilinForm K U).flip ω.flip (by simp)
-      hJ.flip.1)
+  -- The kernel of the model is the product of the kernel of `dz` with `S`, and on it the model
+  -- form is the product of the restricted one-jet form with `ω`.
+  let e : (LinearMap.ker (jetContactCovector K U) × S) ≃ₗ[K]
+      LinearMap.ker (isotropicContactCovector K U S) :=
+    (((LinearEquiv.refl K _).prodCongr Submodule.topEquiv.symm).trans
+      (Submodule.prodEquiv _ _).symm).trans (LinearEquiv.ofEq _ _
+        ((Submodule.comap_fst _).symm.trans (LinearMap.ker_comp _ _).symm))
+  have he : (isotropicContactBilinForm K U ω).restrict _ = LinearMap.BilinForm.congr e
+      (((jetContactBilinForm K U).restrict (LinearMap.ker (jetContactCovector K U))).prod ω) := by
+    ext x y
+    simp [e, LinearMap.BilinForm.congr_apply]
+  rw [Module.Dual.isContact_def, and_iff_right hne, he, LinearMap.BilinForm.nondegenerate_congr_iff,
+    LinearMap.BilinForm.nondegenerate_prod_iff,
+    and_iff_right (isContact_jetContactCovector K U).nondegenerate_restrict]
 
 /-- The Reeb vector of the isotropic model is `∂_z = ((0, 0, 1), 0)`. -/
 @[simp]
