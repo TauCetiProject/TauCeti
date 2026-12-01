@@ -154,19 +154,10 @@ theorem existsUnique_lieModuleHom_apply_reductiveVermaGenerator (v : N)
   obtain ⟨ψ, hψ, -⟩ := existsUnique_lieModuleHom_apply_vermaGenerator b lam v
     (fun x ↦ by rw [LieIdeal.coe_bracket_of_module, hcartan])
     (fun x hx ↦ by rw [LieIdeal.coe_bracket_of_module, hpos x hx])
-  -- The centre acts through `ζ` on the whole image of `ψ`: for central `z`, the maps `⁅z, ψ -⁆`
-  -- and `ζ z • ψ` both commute with the derived ideal and agree on the generator.
-  have hz (z : center K L) (m : VermaModule b lam) : ⁅(z : L), ψ m⁆ = ζ z • ψ m := by
-    have key := LinearMap.ext_on_of_lieSpan_eq_top (lieSpan_cyclicGenerator_eq_top _) id
-      (f := (toEnd K L N (z : L)).comp (ψ : VermaModule b lam →ₗ[K] N))
-      (g := ζ z • (ψ : VermaModule b lam →ₗ[K] N))
-      (fun d m ↦ by
-        simp only [LinearMap.coe_comp, Function.comp_apply, LieModuleHom.coe_toLinearMap,
-          LieModuleHom.map_lie, LieIdeal.coe_bracket_of_module, toEnd_apply_apply, id_eq]
-        rw [← centralEnd_apply K L N z, LieModuleHom.map_lie, centralEnd_apply])
-      (fun d m ↦ by simp [lie_smul])
-      (by simpa [hψ] using hcenter z)
-    simpa using LinearMap.congr_fun key m
+  -- The centre acts through `ζ` on the whole image of `ψ`, as it does on `ψ` of the generator.
+  have hz (z : center K L) : ∀ m, ⁅(z : L), ψ m⁆ = ζ z • ψ m :=
+    WithCentralWeight.lie_center_apply_eq_smul_of_lieSpan_eq_top
+      (lieSpan_cyclicGenerator_eq_top _) ψ z (by rw [hψ]; exact hcenter z)
   exact ⟨WithCentralWeight.lift ζ ψ hz, by simpa using hψ,
     fun φ hφ ↦ ReductiveVermaModule.hom_ext b ζ lam (by simpa [hψ] using hφ)⟩
 
@@ -302,9 +293,8 @@ noncomputable def lieModuleEquivReductiveIrreducibleQuotient [LieModule.IsIrredu
       exact (WithCentralWeight.lie_of_center ζ ⟨z, hz⟩ _).symm)
     (fun d hd n ↦ by
       simp only [LinearEquiv.trans_apply, LieModuleEquiv.coe_toLinearEquiv]
-      rw [WithCentralWeight.lie_of_derivedSeries ζ ⟨d, hd⟩,
-        ← LieIdeal.coe_bracket_of_module (I := derivedSeries K L 1) (x := ⟨d, hd⟩) (m := n),
-        ← LieModuleEquiv.coe_coe, LieModuleHom.map_lie])
+      rw [WithCentralWeight.lie_of_derivedSeries ζ ⟨d, hd⟩]
+      simpa using (e₀ : N →ₗ⁅K,derivedSeries K L 1⁆ irreducibleQuotient b lam).map_lie ⟨d, hd⟩ n)
 
 /-- The identification with `L(ζ, λ)` carries the given highest weight vector to the canonical
 generator. -/
