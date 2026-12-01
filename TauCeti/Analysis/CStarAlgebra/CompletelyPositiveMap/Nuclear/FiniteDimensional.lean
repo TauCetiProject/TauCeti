@@ -19,7 +19,7 @@ A finite-dimensional unital C⋆-algebra `A` embeds unitally in some matrix alge
 conditional expectation `M_d(ℂ) → A` of `StarAlgHom.cstarMatrixConditionalExpectation` is a
 completely positive contraction retracting this embedding, so the identity of `A` factors exactly
 through one matrix algebra and `A` is nuclear
-(`TauCeti.CStarAlgebra.isNuclear_of_finiteDimensional`). Nuclearity of finite-dimensional
+(`TauCeti.CStarAlgebra.IsNuclear.of_finiteDimensional`). Nuclearity of finite-dimensional
 C⋆-algebras given without a unit is not proved here.
 -/
 
@@ -32,7 +32,7 @@ namespace TauCeti.CStarAlgebra
 variable {A : Type*} [CStarAlgebra A] [FiniteDimensional ℂ A]
 
 /-- **Finite-dimensional unital C⋆-algebras are nuclear.** -/
-instance isNuclear_of_finiteDimensional [PartialOrder A] [StarOrderedRing A] : IsNuclear A := by
+instance IsNuclear.of_finiteDimensional [PartialOrder A] [StarOrderedRing A] : IsNuclear A := by
   obtain ⟨d, π, hπ⟩ := exists_injective_starAlgHom_cstarMatrix (A := A)
   let E := π.cstarMatrixConditionalExpectation hπ
   exact .of_retract (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π)

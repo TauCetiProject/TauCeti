@@ -45,8 +45,8 @@ and the inner product together.
   `∑ i, ∑ j, A i j * B i j`.
 * `Matrix.frobenius_inner_eq_trace_conjTranspose_mul` — over `𝕜` itself, the inner product is
   `(Aᴴ * B).trace`.
-* `Matrix.frobenius_inner_mul_left`, `Matrix.frobenius_inner_mul_right` — multiplication by `M`
-  on either side is adjoint to multiplication by `Mᴴ` on the same side, and
+* `Matrix.frobenius_inner_conjTranspose_mul_left`, `Matrix.frobenius_inner_mul_conjTranspose_left`
+  — `⟪Mᴴ * A, B⟫ = ⟪A, M * B⟫` and `⟪A * Mᴴ, B⟫ = ⟪A, B * M⟫` for rectangular `M`, and
   `Matrix.frobenius_inner_conjTranspose_right` — `⟪A, Bᴴ⟫ = conj ⟪Aᴴ, B⟫`.
 * `Matrix.frobenius_real_inner_eq_re_inner` — the real inner product is the real part of the
   scalar inner product, hence is `Re tr(Aᴴ * B)`.
@@ -231,19 +231,19 @@ theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
     RCLike.re (Mᴴ * M).trace = ‖M‖ ^ 2 := by
   rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
 
-/-- Left multiplication by `M` is adjoint to left multiplication by `Mᴴ` for the Frobenius inner
-product. -/
-theorem frobenius_inner_mul_left (M : Matrix m m 𝕜) (A B : Matrix m n 𝕜) :
-    ⟪A, M * B⟫_𝕜 = ⟪Mᴴ * A, B⟫_𝕜 := by
+/-- Left multiplication by `Mᴴ` in the left argument of the Frobenius inner product is adjoint to
+left multiplication by `M` in the right argument. -/
+theorem frobenius_inner_conjTranspose_mul_left {l : Type*} [Fintype l] (M : Matrix l m 𝕜)
+    (A : Matrix l n 𝕜) (B : Matrix m n 𝕜) : ⟪Mᴴ * A, B⟫_𝕜 = ⟪A, M * B⟫_𝕜 := by
   simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul,
     conjTranspose_conjTranspose, Matrix.mul_assoc]
 
-/-- Right multiplication by `M` is adjoint to right multiplication by `Mᴴ` for the Frobenius inner
-product. -/
-theorem frobenius_inner_mul_right (M : Matrix n n 𝕜) (A B : Matrix m n 𝕜) :
-    ⟪A, B * M⟫_𝕜 = ⟪A * Mᴴ, B⟫_𝕜 := by
+/-- Right multiplication by `Mᴴ` in the left argument of the Frobenius inner product is adjoint to
+right multiplication by `M` in the right argument. -/
+theorem frobenius_inner_mul_conjTranspose_left {p : Type*} [Fintype p] (M : Matrix n p 𝕜)
+    (A : Matrix m p 𝕜) (B : Matrix m n 𝕜) : ⟪A * Mᴴ, B⟫_𝕜 = ⟪A, B * M⟫_𝕜 := by
   rw [frobenius_inner_eq_trace_conjTranspose_mul, frobenius_inner_eq_trace_conjTranspose_mul,
-    conjTranspose_mul, conjTranspose_conjTranspose, ← Matrix.mul_assoc, trace_mul_comm,
+    conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, trace_mul_comm,
     Matrix.mul_assoc]
 
 /-- The Frobenius inner product against a conjugate transpose is the conjugate of the inner
@@ -333,8 +333,7 @@ theorem UnitaryGroup.frobenius_inner_mul_left [DecidableEq m]
     ⟪(U : Matrix m m 𝕜) * X, (U : Matrix m m 𝕜) * Y⟫_𝕜 = ⟪X, Y⟫_𝕜 := by
   have hU : (U : Matrix m m 𝕜)ᴴ * U = 1 := by
     simpa only [star_eq_conjTranspose] using UnitaryGroup.star_mul_self U
-  simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc,
-    ← Matrix.mul_assoc (U : Matrix m m 𝕜)ᴴ (U : Matrix m m 𝕜), hU, Matrix.one_mul]
+  rw [← frobenius_inner_conjTranspose_mul_left, ← Matrix.mul_assoc, hU, Matrix.one_mul]
 
 /-- Right multiplication by a unitary matrix preserves the Frobenius inner product. -/
 @[simp↓]
@@ -343,8 +342,7 @@ theorem UnitaryGroup.frobenius_inner_mul_right [DecidableEq n]
     ⟪X * (U : Matrix n n 𝕜), Y * (U : Matrix n n 𝕜)⟫_𝕜 = ⟪X, Y⟫_𝕜 := by
   have hU : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 := by
     simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
-  simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul]
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc Xᴴ, ← Matrix.mul_assoc, trace_mul_cycle, hU, one_mul]
+  rw [← frobenius_inner_mul_conjTranspose_left, Matrix.mul_assoc, hU, Matrix.mul_one]
 
 /-- Left multiplication by a unitary matrix preserves the real Frobenius inner product. -/
 @[simp↓]

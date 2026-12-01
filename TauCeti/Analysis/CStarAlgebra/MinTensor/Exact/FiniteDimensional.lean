@@ -16,7 +16,7 @@ import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.Unitization
 # Finite-dimensional and AF C⋆-algebras are exact
 
 A finite-dimensional C⋆-algebra, given without a chosen unit, has a finite-dimensional
-unitization, which is nuclear (`TauCeti.CStarAlgebra.isNuclear_of_finiteDimensional`) and hence
+unitization, which is nuclear (`TauCeti.CStarAlgebra.IsNuclear.of_finiteDimensional`) and hence
 exact; exactness passes from the unitization back to the algebra
 (`TauCeti.CStarAlgebra.IsExact.of_finiteDimensional`).
 
@@ -53,17 +53,13 @@ theorem IsAF.isExact {A : Type*} [NonUnitalCStarAlgebra A] (h : IsAF A) :
   have (n : ℕ) : IsClosed (S n : Set A) :=
     have := hfin n
     (S n).isClosed_of_finiteDimensional
-  have hrange (n : ℕ) : (NonUnitalStarSubalgebraClass.subtype (S n)).range = S n := by
-    ext x
-    simp [NonUnitalStarAlgHom.mem_range]
   have (n : ℕ) : CStarAlgebra.IsExact.{w} (S n) :=
     have := hfin n
     inferInstance
   refine CStarAlgebra.isExact_of_dense_iUnion_range
     (fun n ↦ NonUnitalStarSubalgebraClass.subtype (S n)) (fun n ↦ Subtype.val_injective)
     ?_ ?_
-  · simpa only [hrange] using hmono.directed_le
-  · simpa only [NonUnitalStarSubalgebraClass.coe_subtype, Subtype.range_coe_subtype,
-      SetLike.setOfPred_mem_eq] using hdense
+  · simpa only [NonUnitalStarSubalgebra.range_val] using hmono.directed_le
+  · simpa only [← NonUnitalStarAlgHom.coe_range, NonUnitalStarSubalgebra.range_val] using hdense
 
 end TauCeti
