@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.RingTheory.LocalRing.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
 # The residue sequence of a local ring with principal square-zero maximal ideal
@@ -87,7 +88,7 @@ theorem exists_eq_smul_residueSequence_f (hm : maximalIdeal R = .span {ε}) (hε
   -- `u` sends `1` to an element killed by `ε`, which is not a unit since `ε ≠ 0`, so it lies in
   -- `𝔪 = (ε)`.
   have hkill : ε • (1 : R ⧸ maximalIdeal R) = 0 :=
-    smul_residue_eq_zero_of_mem_maximalIdeal (hm ▸ Ideal.mem_span_singleton_self ε) 1
+    IsLocalRing.smul_residue_eq_zero_of_mem_maximalIdeal (hm ▸ Ideal.mem_span_singleton_self ε) 1
   have hx : ε * u.hom.hom 1 = 0 := by rw [← smul_eq_mul, ← map_smul, hkill, map_zero]
   have hmem : u.hom.hom 1 ∈ maximalIdeal R :=
     (mem_maximalIdeal _).2 fun hu => hε₀ (hu.mul_left_eq_zero.1 hx)
@@ -160,7 +161,7 @@ theorem residueSequence_f_comp_eq_zero (hm : maximalIdeal R = .span {ε}) (hε :
   refine FGModuleCat.hom_ext (Submodule.linearMap_qext _ (LinearMap.ext_ring ?_))
   have ht : t.hom.hom (residueMul hm hε 1) = 0 := by
     rw [residueMul_one, ← mul_one ε, ← smul_eq_mul, map_smul,
-      smul_residue_eq_zero_of_mem_maximalIdeal (hm ▸ Ideal.mem_span_singleton_self ε)]
+      IsLocalRing.smul_residue_eq_zero_of_mem_maximalIdeal (hm ▸ Ideal.mem_span_singleton_self ε)]
   -- Composition and the zero morphism of `FGModuleCat` act on underlying linear maps, and
   -- `residueMul` is the first map of the residue sequence.
   exact ht

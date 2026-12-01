@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.Ideal.Span
 import TauCeti.RingTheory.Ideal.Basic
 import Mathlib.RingTheory.IntegralDomain
+import Mathlib.RingTheory.Ideal.Colon
 
 /-!
 # Elements in the maximal ideal of a local ring
@@ -21,7 +22,9 @@ lies in `IsLocalRing.maximalIdeal R` (`Irreducible.mem_maximalIdeal`) and is nev
 elements of `IsLocalRing.maximalIdeal R` (`Irreducible.ne_mul_of_mem_maximalIdeal`).
 
 In a commutative local ring, `1 - xⁿ` is a unit for every `x` in the maximal ideal and every
-`n ≠ 0` (`TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal`).
+`n ≠ 0` (`TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal`), and every element of the
+maximal ideal kills the residue field `R ⧸ 𝔪`
+(`TauCeti.IsLocalRing.smul_residue_eq_zero_of_mem_maximalIdeal`).
 
 In a commutative local ring, a minimal nonzero ideal is annihilated by the maximal ideal
 (`IsAtom.maximalIdeal_mul_eq_bot`).
@@ -59,6 +62,12 @@ theorem isUnit_one_sub_pow_of_mem_maximalIdeal {R : Type*} [CommRing R] [IsLocal
   _root_.IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
     ((_root_.IsLocalRing.mem_maximalIdeal _).mp
       (Ideal.pow_mem_of_mem _ hx _ (Nat.pos_of_ne_zero hn)))
+
+/-- An element of the maximal ideal of a commutative local ring kills the residue field. -/
+theorem smul_residue_eq_zero_of_mem_maximalIdeal {R : Type*} [CommRing R] [IsLocalRing R] {r : R}
+    (hr : r ∈ _root_.IsLocalRing.maximalIdeal R)
+    (x : R ⧸ _root_.IsLocalRing.maximalIdeal R) : r • x = 0 :=
+  Module.mem_annihilator.mp (by rwa [Ideal.annihilator_quotient]) x
 
 end TauCeti.IsLocalRing
 

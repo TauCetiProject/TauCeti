@@ -322,11 +322,6 @@ theorem exact_residueMul (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) 
   rw [Submodule.range_liftQ, LinearMap.range_toSpanSingleton]
   exact hm
 
-/-- An element of the maximal ideal kills the residue field. -/
-theorem smul_residue_eq_zero_of_mem_maximalIdeal (hε : ε ∈ maximalIdeal R)
-    (x : R ⧸ maximalIdeal R) : ε • x = 0 :=
-  Module.mem_annihilator.mp (by rwa [Ideal.annihilator_quotient]) x
-
 end ResidueMul
 
 end TauCeti
