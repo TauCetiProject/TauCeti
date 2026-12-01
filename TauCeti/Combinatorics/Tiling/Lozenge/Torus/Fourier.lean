@@ -11,6 +11,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Ring.TwistedPow
 
 /-!
@@ -40,6 +41,11 @@ nodes, hence invertible, so `det K_{ab}` is the product of the eigenvalues.
   `z₂^{n₂} = (−1)^b`, `K_{ab} χ_{z₁,z₂} = (w₃ + w₂ z₁ + w₁ z₂⁻¹) χ_{z₁,z₂}`.
 * `TauCeti.det_twistedKasteleyn_typeWeight`:
   `det K_{ab} = ∏_{j₁, j₂} (w₃ + w₂ z₁(j₁) + w₁ z₂(j₂)⁻¹)` over the twisted roots.
+* `TauCeti.sum_twistedTorusCharacter_mul_inv`: the twisted torus characters are orthogonal,
+  `∑_{z₁, z₂} χ(u) χ(v)⁻¹ = n₁ n₂ [u = v]`.
+* `TauCeti.inv_twistedKasteleyn_typeWeight_apply`: when no eigenvalue vanishes,
+  `K_{ab}⁻¹(B(v'), W(v)) = (n₁ n₂)⁻¹ ∑_{z₁, z₂} χ(v') χ(v)⁻¹ / (w₃ + w₂ z₁ + w₁ z₂⁻¹)`, where
+  `χ(v') χ(v)⁻¹ = z₁^{v'₁ − v₁} z₂^{v'₂ − v₂}`.
 
 ## References
 
@@ -63,6 +69,20 @@ def twistedTorusCharacter (z₁ z₂ : ℂ) (u : Fin n₁ × Fin n₂) : ℂ :=
 theorem twistedTorusCharacter_def (z₁ z₂ : ℂ) (u : Fin n₁ × Fin n₂) :
     twistedTorusCharacter z₁ z₂ u = z₁ ^ (u.1 : ℕ) * z₂ ^ (u.2 : ℕ) :=
   (rfl)
+
+/-- **The twisted torus characters are orthogonal.** For `u, v ∈ Fin n₁ × Fin n₂`, the sum over
+the twisted roots `z₁^{n₁} = (−1)^a`, `z₂^{n₂} = (−1)^b` of `χ_{z₁,z₂}(u) χ_{z₁,z₂}(v)⁻¹` is
+`n₁ n₂` if `u = v` and `0` otherwise. -/
+theorem sum_twistedTorusCharacter_mul_inv (a b : Fin 2) (u v : Fin n₁ × Fin n₂) :
+    ∑ j : Fin n₁ × Fin n₂,
+        twistedTorusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2) u *
+          (twistedTorusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2) v)⁻¹ =
+      if u = v then (n₁ : ℂ) * n₂ else 0 := by
+  simp only [twistedTorusCharacter_def, mul_inv, Fintype.sum_prod_type]
+  simp_rw [show ∀ x₁ x₂ y₁ y₂ : ℂ, x₁ * x₂ * (y₁⁻¹ * y₂⁻¹) = x₁ * y₁⁻¹ * (x₂ * y₂⁻¹) from
+    fun _ _ _ _ => by ring, ← Finset.mul_sum, ← Finset.sum_mul,
+    sum_twistedRoot_pow_mul_inv_pow, Prod.ext_iff]
+  by_cases h₁ : u.1 = v.1 <;> by_cases h₂ : u.2 = v.2 <;> simp [h₁, h₂]
 
 variable [NeZero n₁] [NeZero n₂]
 
@@ -122,4 +142,49 @@ theorem det_twistedKasteleyn_typeWeight (w : Fin 3 → ℝ) (a b : Fin 2) :
   have hK : K.det = ∏ j, ev j := mul_left_cancel₀ hP hdet
   have hcoe : ⇑ofRealHom = ((↑) : ℝ → ℂ) := funext ofRealHom_eq_coe
   rw [← hK, ← ofRealHom_eq_coe, RingHom.map_det, RingHom.mapMatrix_apply, hcoe]
+
+/-- **The inverse of `K_{ab}` in the Fourier basis.** For type weights `w₁, w₂, w₃` (the Lean
+`w 0`, `w 1`, `w 2`) such that no eigenvalue `w₃ + w₂ z₁ + w₁ z₂⁻¹` vanishes on the twisted roots
+`z₁^{n₁} = (−1)^a`, `z₂^{n₂} = (−1)^b`,
+`K_{ab}⁻¹(B(v'), W(v)) = (n₁ n₂)⁻¹ ∑_{z₁, z₂} χ_{z₁,z₂}(v') χ_{z₁,z₂}(v)⁻¹ /
+(w₃ + w₂ z₁ + w₁ z₂⁻¹)`, with `χ_{z₁,z₂}(v') χ_{z₁,z₂}(v)⁻¹ = z₁^{v'₁ − v₁} z₂^{v'₂ − v₂}`. -/
+theorem inv_twistedKasteleyn_typeWeight_apply (w : Fin 3 → ℝ) (a b : Fin 2)
+    (hev : ∀ j : Fin n₁ × Fin n₂,
+      (w 2 : ℂ) + w 1 * twistedRoot n₁ a j.1 + w 0 * (twistedRoot n₂ b j.2)⁻¹ ≠ 0)
+    (v' v : Fin n₁ × Fin n₂) :
+    ((twistedKasteleyn n₁ n₂ (fun e => w e.k) a b).map ((↑) : ℝ → ℂ))⁻¹ v' v =
+      ((n₁ : ℂ) * n₂)⁻¹ * ∑ j : Fin n₁ × Fin n₂,
+        twistedTorusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2) v' *
+          (twistedTorusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2) v)⁻¹ /
+          ((w 2 : ℂ) + w 1 * twistedRoot n₁ a j.1 + w 0 * (twistedRoot n₂ b j.2)⁻¹) := by
+  set K := (twistedKasteleyn n₁ n₂ (fun e => w e.k) a b).map ((↑) : ℝ → ℂ)
+  set χ : Fin n₁ × Fin n₂ → Fin n₁ × Fin n₂ → ℂ := fun j =>
+    twistedTorusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2)
+  set ev : Fin n₁ × Fin n₂ → ℂ := fun j =>
+    (w 2 : ℂ) + w 1 * twistedRoot n₁ a j.1 + w 0 * (twistedRoot n₂ b j.2)⁻¹
+  have hn : ((n₁ : ℂ) * n₂) ≠ 0 :=
+    mul_ne_zero (Nat.cast_ne_zero.2 (NeZero.ne n₁)) (Nat.cast_ne_zero.2 (NeZero.ne n₂))
+  refine congrFun (congrFun (Matrix.inv_eq_right_inv (B := Matrix.of fun v' v =>
+    ((n₁ : ℂ) * n₂)⁻¹ * ∑ j, χ j v' * (χ j v)⁻¹ / ev j) ?_) v') v
+  ext u v
+  have hK : ∀ j, ∑ v', K u v' * χ j v' = ev j * χ j u := fun j => by
+    have := congrFun (twistedKasteleyn_mulVec_twistedTorusCharacter w (twistedRoot_pow a j.1)
+      (twistedRoot_pow b j.2)) u
+    simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at this
+    exact this
+  calc (K * Matrix.of fun v' v => ((n₁ : ℂ) * n₂)⁻¹ * ∑ j, χ j v' * (χ j v)⁻¹ / ev j) u v
+      = ((n₁ : ℂ) * n₂)⁻¹ * ∑ j, (∑ v', K u v' * χ j v') * (χ j v)⁻¹ / ev j := by
+        simp only [Matrix.mul_apply, Matrix.of_apply, div_eq_mul_inv, Finset.mul_sum,
+          Finset.sum_mul]
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun v' _ => by ring
+    _ = ((n₁ : ℂ) * n₂)⁻¹ * ∑ j, χ j u * (χ j v)⁻¹ := by
+        refine congrArg _ (Finset.sum_congr rfl fun j _ => ?_)
+        rw [hK j, mul_assoc, mul_div_cancel_left₀ _ (hev j)]
+    _ = (1 : Matrix (Fin n₁ × Fin n₂) (Fin n₁ × Fin n₂) ℂ) u v := by
+        rw [sum_twistedTorusCharacter_mul_inv, Matrix.one_apply]
+        split_ifs
+        · exact inv_mul_cancel₀ hn
+        · exact mul_zero _
+
 end TauCeti

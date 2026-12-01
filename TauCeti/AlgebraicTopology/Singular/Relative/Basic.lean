@@ -33,7 +33,8 @@ from the subspace exactly when its image lies in the subspace
 
 The quotient map on zeroth homology is an epimorphism already for preadditive coefficients with
 coproducts and homology. Degree equalities induce canonical isomorphisms on relative homology
-(`TopPair.singularHomologyCongrDegreeIso`).
+(`TopPair.singularHomologyCongrDegreeIso`). The relative singular chains are additive in the
+coefficient object (the `Functor.Additive` instance on `TopPair.singularChainComplexFunctor`).
 
 In abelian coefficients, the long exact sequence of a pair gives five lemmas comparing maps of
 pairs: on relative homology (`TopPair.isIso_singularHomologyMap_of_isIso`) and on the homology of
@@ -244,6 +245,13 @@ lemma singularChainComplexFunctor_map_app {R R' : C} (g : R ⟶ R') :
   rw [singularChainComplexFunctor.eq_def, Functor.comp_map,
     Functor.whiskeringLeft_obj_map, Functor.whiskerLeft_app]
 
+/-- **Relative singular chains are additive in the coefficients**, as the relative chains of the
+singular simplicial-set pair are. -/
+instance : (singularChainComplexFunctor.{w} C).Additive where
+  map_add {R R' f g} := NatTrans.ext <| funext fun P ↦ by
+    simp only [NatTrans.app_add, singularChainComplexFunctor_map_app, Functor.map_add,
+      Preadditive.add_comp, Preadditive.comp_add]
+
 /-- The relative singular chain complex functor is the relative chain complex functor of the
 singular simplicial-set pair. -/
 lemma singularChainComplexFunctor_obj_eq_toSSetPair_comp :
@@ -341,6 +349,24 @@ lemma singularChainComplexπ_pair_naturality
         P.singularChainComplexπ M ≫ singularChainComplexMap f M :=
     ((SSetPair.chainComplexFunctorπ C).app M).naturality (toSSetPair.map f)
   rwa [toSSetPair_map_right] at h
+
+/-- The relative chain map of a map of pairs `f` sends the class of a simplex `σ` of the ambient
+space of `P` to the class of the simplex `f ∘ σ`. -/
+-- No `reassoc`: the domain of `singularChainComplexπ` is the ambient chain complex only up to
+-- unfolding `toSSetPair`, so the reassociated lemma would come out unassociated.
+lemma ιChainComplex_singularChainComplexπ_f_singularChainComplexMap_f
+    {P Q : TopPair.{w}} (f : P ⟶ Q) (M : C) {n : ℕ} (σ : (TopCat.toSSet.obj P.fst) _⦋n⦌) :
+    (toSSetPair.obj P).right.ιChainComplex σ ≫ (P.singularChainComplexπ M).f n ≫
+        (singularChainComplexMap f M).f n =
+      (toSSetPair.obj Q).right.ιChainComplex ((TopCat.toSSet.map (Hom.fst f)).app _ σ) ≫
+        (Q.singularChainComplexπ M).f n := by
+  have h := (toSSetPair.obj P).right.ιChainComplex (R := M) σ ≫=
+    congrArg (·.f n) (singularChainComplexπ_pair_naturality f M)
+  rw [HomologicalComplex.comp_f] at h
+  -- `erw`: the chain map of `f` lands in the singular chains of `Q.fst`, which are the source of
+  -- the quotient map of `Q` only up to unfolding `toSSetPair`
+  erw [HomologicalComplex.comp_f, SSet.ι_chainComplexMap_f_assoc] at h
+  exact h.symm
 
 /-- The quotient map from ambient to relative singular chains is natural in the map of pairs of
 subsets `(X, B) ⟶ (Y, B')` induced by a continuous map `g : X ⟶ Y` carrying `B` into `B'`. -/
@@ -457,6 +483,25 @@ relative chains. -/
 noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainComplex C ℕ) :=
   (toSSetPair.obj P).chainComplexShortComplex R
 
+/-- The second map in the singular chain sequence of a pair is the quotient map from ambient
+to relative singular chains. -/
+@[simp]
+lemma singularChainComplexShortComplex_g :
+    (P.singularChainComplexShortComplex R).g = P.singularChainComplexπ R :=
+  rfl
+
+/-- For a pair defined by a subset, the first map in the singular chain sequence is
+ordinary singular pushforward along the subtype inclusion. -/
+@[simp]
+lemma ofSubset_singularChainComplexShortComplex_f (X : TopCat.{w}) (A : Set X) :
+    ((ofSubset (X := X) A).singularChainComplexShortComplex R).f =
+      ((AlgebraicTopology.singularChainComplexFunctor C).obj R).map
+        (TopCat.ofHom (ContinuousMap.subtypeVal A)) :=
+  -- Definitional by `toSSetPair_obj_hom`, `ofSubset_map` and
+  -- `TauCeti.singularChainComplexFunctor_obj_map`. The `rfl` proof keeps this a `dsimp` lemma,
+  -- which `simp` needs to apply it before reducing the short complex projection.
+  rfl
+
 section
 
 variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
@@ -466,6 +511,12 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
 lemma shortExact_singularChainComplexShortComplex :
     (P.singularChainComplexShortComplex R).ShortExact :=
   (toSSetPair.obj P).shortExact_chainComplexShortComplex R
+
+/-- The inclusion of the subspace of a pair induces a monomorphism of singular chains. -/
+instance mono_singularChainComplexFunctor_obj_map_map :
+    Mono (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map P.map) := by
+  rw [TauCeti.singularChainComplexFunctor_obj_map, ← toSSetPair_obj_hom]
+  exact (P.shortExact_singularChainComplexShortComplex R).mono_f
 
 /-- The cokernel of the map of singular chains induced by the inclusion of the subspace of a pair
 `P` is the relative singular chain complex of `P`. The isomorphism is induced by the quotient map
