@@ -57,6 +57,8 @@ normalized gauge adjoint at the vortex
 
 * `TauCeti.Vortex.sobolevCoupledGaugeAdjoint`: the gauge-fixing row at coupling `c` on the
   Sobolev scale.
+* `TauCeti.Vortex.coeFn_inclusionLp_fieldMulCLM_subRef_ae_eq`: multiplication by a coordinate of a
+  field of `A_m^(k+1)`, almost everywhere.
 * `TauCeti.Vortex.fieldMulCLM_subRef_dilate`: multiplication by a coordinate of a dilated field.
 * `TauCeti.Vortex.sobolevCoupledGaugeAdjoint_subRef_dilate`: the dilation factor of the coupled
   gauge-fixing row.
@@ -140,7 +142,29 @@ theorem coeFn_inclusionLp_sobolevCoupledGaugeAdjoint_ae_eq (c : ℝ) (hk : 1 ≤
   push_cast
   ring
 
-/-! ### Dilations -/
+/-! ### Multiplication by a coordinate of a field -/
+
+/-- **Multiplication by a coordinate of a field of `A_m^(k+1)`.** For `k ≥ 1` and a continuous
+field `y` of `A_m^(k+1)`, multiplying `v ∈ H^(k+1)(ℂ)` by the coordinate `a` of `x_m + subRef y`
+is almost everywhere multiplication by the complexified coordinate `y_a`. -/
+theorem coeFn_inclusionLp_fieldMulCLM_subRef_ae_eq (hk : 1 ≤ k)
+    (y : SobolevFieldSpace f m ((k : ℝ) + 1)) (a : Fin 4) (v : H^{(k : ℝ) + 1}(ℂ)) :
+    ⇑(inclusionLp k.cast_nonneg (fieldMulCLM f m hk (SobolevFieldSpace.subRef y) a v))
+      =ᵐ[volume] fun z ↦ (y z a : ℂ) * inclusionLp (by positivity) v z := by
+  have h₁ : (0 : ℝ) ≤ k + 1 := by positivity
+  have hs : (Module.finrank ℝ ℂ : ℝ) < 2 * ((k : ℝ) + 1) :=
+    finrank_real_complex_lt_two_mul (by linarith [show (1 : ℝ) ≤ k from mod_cast hk])
+  have hr := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) (k := k) a
+    (inclusion (lt_add_one (k : ℝ)).le v)
+  rw [inclusionLp_inclusion] at hr
+  have hp := coeFn_inclusionLp_mulCLM hs h₁ (SobolevFieldSpace.subRef y a) v
+  rw [← inclusionLp_inclusion (lt_add_one (k : ℝ)).le k.cast_nonneg] at hp
+  filter_upwards [coeFn_inclusionLp_add_ae_eq _ hr hp,
+    SobolevFieldSpace.coeFn_inclusionLp_subRef h₁ y a] with z hz hy
+  rw [fieldMulCLM_apply hk hs, hz, hy]
+  push_cast
+  ring
+
 
 /-- **Multiplication by a coordinate of a dilated field.** For `k ≥ 1`, `t > 0` and a continuous
 field `x` of `A_m^(k+1)`, multiplying the dilate `w (t • ·)` by the coordinate `a` of the dilated
@@ -153,25 +177,11 @@ theorem fieldMulCLM_subRef_dilate (hk : 1 ≤ k) {t : ℝ} (ht : 0 < t)
       (![t, t, 1, 1] a : ℂ) • BesselPotentialSpace.dilate ℂ ENNReal.one_lt_two
         ENNReal.ofNat_ne_top _ ht.ne' (fieldMulCLM f m hk (SobolevFieldSpace.subRef x) a w) := by
   have h₁ : (0 : ℝ) ≤ k + 1 := by positivity
-  have hs : (Module.finrank ℝ ℂ : ℝ) < 2 * ((k : ℝ) + 1) :=
-    finrank_real_complex_lt_two_mul (by linarith [show (1 : ℝ) ≤ k from mod_cast hk])
-  -- Multiplication by the coordinate `a` of `x_m + subRef y` multiplies by `y_a`.
-  have key (y : SobolevFieldSpace f m ((k : ℝ) + 1)) (v : H^{(k : ℝ) + 1}(ℂ)) :
-      ⇑(inclusionLp k.cast_nonneg (fieldMulCLM f m hk (SobolevFieldSpace.subRef y) a v))
-        =ᵐ[volume] fun z ↦ (y z a : ℂ) * inclusionLp h₁ v z := by
-    have hr := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) (k := k) a
-      (inclusion (lt_add_one (k : ℝ)).le v)
-    rw [inclusionLp_inclusion] at hr
-    have hp := coeFn_inclusionLp_mulCLM hs h₁ (SobolevFieldSpace.subRef y a) v
-    rw [← inclusionLp_inclusion (lt_add_one (k : ℝ)).le k.cast_nonneg] at hp
-    filter_upwards [coeFn_inclusionLp_add_ae_eq _ hr hp,
-      SobolevFieldSpace.coeFn_inclusionLp_subRef h₁ y a] with z hz hy
-    rw [fieldMulCLM_apply hk hs, hz, hy]
-    push_cast
-    ring
   refine ext_of_ae_eq_inclusionLp k.cast_nonneg ?_
-  have hd := (Measure.quasiMeasurePreserving_smul volume ht.ne').ae_eq_comp (key x w)
-  filter_upwards [key _ _, coeFn_inclusionLp_dilate h₁ w, coeFn_inclusionLp_smul_ae_eq _ _
+  have hd := (Measure.quasiMeasurePreserving_smul volume ht.ne').ae_eq_comp
+    (coeFn_inclusionLp_fieldMulCLM_subRef_ae_eq hk x a w)
+  filter_upwards [coeFn_inclusionLp_fieldMulCLM_subRef_ae_eq hk _ a _,
+    coeFn_inclusionLp_dilate h₁ w, coeFn_inclusionLp_smul_ae_eq _ _
     ((coeFn_inclusionLp_dilate k.cast_nonneg _).trans hd)] with z h₂ h₃ h₄
   rw [h₂, h₃, h₄, SobolevFieldSpace.coe_dilate]
   fin_cases a <;> simp [mul_assoc]
