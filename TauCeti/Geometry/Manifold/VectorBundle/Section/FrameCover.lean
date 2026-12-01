@@ -167,14 +167,14 @@ theorem continuous_pullback_frameTopology {E' : Type*} [NormedAddCommGroup E'] [
     [LocallyCompactSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' n N]
     (g : C^n⟮I', N; I, M⟯) :
-    let eN := fun i ↦ (e i).pullback (g : C(N, M))
-    let UN := fun i ↦ Opens.comap (g : C(N, M)) (U i)
+    let eN := fun i ↦ (e i).pullback g.toContinuousMap
+    let UN := fun i ↦ Opens.comap g.toContinuousMap (U i)
     let hUN : ∀ i, (UN i : Set N) ⊆ (eN i).baseSet := fun i _ hx ↦ hU i hx
     let _ := frameTopology (I := I) (n := n) e U hU
     let _ := frameTopology (I := I') (n := n) eN UN hUN
     Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ s.pullback g) := by
-  let eN := fun i ↦ (e i).pullback (g : C(N, M))
-  let UN := fun i ↦ Opens.comap (g : C(N, M)) (U i)
+  let eN := fun i ↦ (e i).pullback g.toContinuousMap
+  let UN := fun i ↦ Opens.comap g.toContinuousMap (U i)
   let hUN : ∀ i, (UN i : Set N) ⊆ (eN i).baseSet := fun i _ hx ↦ hU i hx
   let _ := frameTopology (I := I) (n := n) e U hU
   let _ := frameTopology (I := I') (n := n) eN UN hUN
