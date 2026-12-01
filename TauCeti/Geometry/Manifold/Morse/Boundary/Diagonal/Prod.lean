@@ -177,9 +177,7 @@ theorem morseCrossProduct_apply_symm_tmul (a : (criticalPoints 𝓘(ℝ, E) f �
     (d : criticalPoints 𝓘(ℝ, E') g →₀ R) :
     morseCrossProduct f g R hf hg a b ((morseChainProdEquiv f g R hf hg).symm (c ⊗ₜ d)) =
       a c * b d := by
-  rw [morseCrossProduct, LinearMap.cupProduct_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, TensorProduct.map_tmul,
-    LinearMap.mul'_apply]
+  simp [morseCrossProduct, LinearMap.cupProduct_apply]
 
 end CrossProduct
 
