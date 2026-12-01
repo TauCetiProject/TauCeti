@@ -9,11 +9,11 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Spec
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.RingTheory.Extension.Cotangent.Basic
 public import Mathlib.CategoryTheory.Sites.Spaces
+import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
 # Quasi-coherence and finite presentation of relative differentials
@@ -44,9 +44,6 @@ which is the finiteness needed to form the Fitting ideal sheaves of `Ω_{X/R}`.
   `TauCeti.AlgebraicGeometry.relativeDifferentialsSectionsEquiv_D`;
 * `TauCeti.AlgebraicGeometry.finite_relativeDifferentials_sections`: these modules of sections
   are finitely generated when `X` is locally of finite type over `Spec R`.
-* `TauCeti.AlgebraicGeometry.essFiniteType_stalk`: the local rings of `X` are essentially of
-  finite type over `R` when `X` is locally of finite type over `Spec R`, so their Kähler
-  differentials are finitely generated.
 
 ## References
 
@@ -171,38 +168,6 @@ instance isFinitePresentation_relativeDifferentials
     exact (exists_finiteAffinePresentation R X U).choose_spec
   exact SheafOfModules.IsFinitePresentation.mk (M := X.relativeDifferentials R)
     ⟨q, inferInstance⟩
-
-/-- If `X` is locally of finite type over `Spec R`, then the ring of functions `Γ(X, U)` on every
-affine open `U` is a finitely generated `R`-algebra. -/
-theorem finiteType_sections_of_locallyOfFiniteType [LocallyOfFiniteType (X ↘ Spec (.of R))]
-    (U : X.affineOpens) :
-    letI : Algebra R Γ(X, U) :=
-      ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-    Algebra.FiniteType R Γ(X, U) := by
-  let : Algebra R Γ(X, U) :=
-    ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-  let : U.property.fromSpec.IsOver (Spec (.of R)) := isOver_fromSpec R X U
-  have : IsOpenImmersion U.property.fromSpec := IsAffineOpen.isOpenImmersion_fromSpec U.property
-  have hc : LocallyOfFiniteType (U.property.fromSpec ≫ X ↘ Spec (.of R)) := inferInstance
-  rw [HomIsOver.comp_over (f := U.property.fromSpec) (S := Spec (.of R))] at hc
-  exact RingHom.finiteType_algebraMap.mp (HasRingHomProperty.Spec_iff.mp hc)
-
-/-- If `X` is locally of finite type over `Spec R`, then every local ring `𝒪_{X,x}` is essentially
-of finite type over `R`: it is a localization of the finitely generated `R`-algebra of functions on
-an affine open neighbourhood of `x`. In particular `Ω[𝒪_{X,x}⁄R]` is a finitely generated
-`𝒪_{X,x}`-module. -/
-instance essFiniteType_stalk [LocallyOfFiniteType (X ↘ Spec (.of R))] (x : X) :
-    Algebra.EssFiniteType R (X.presheaf.stalk x) := by
-  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
-  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
-  have : Algebra.FiniteType R Γ(X, U) := finiteType_sections_of_locallyOfFiniteType R X ⟨U, hU⟩
-  let := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hxU⟩
-  have : IsScalarTower R Γ(X, U) (X.presheaf.stalk x) :=
-    _root_.AlgebraicGeometry.Scheme.isScalarTower_base_section_stalk R X (⟨x, hxU⟩ : U)
-  have := hU.isLocalization_stalk ⟨x, hxU⟩
-  have : Algebra.EssFiniteType Γ(X, U) (X.presheaf.stalk x) :=
-    .of_isLocalization _ (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
-  exact .comp R Γ(X, U) _
 
 /-- Over an affine open `U`, the sections of the sheaf of relative differentials are the Kähler
 differentials of the ring of functions: `Ω[Γ(X, U)⁄R] ≃ Γ(Ω_{X/R}, U)`, sending `D a` to `d a`

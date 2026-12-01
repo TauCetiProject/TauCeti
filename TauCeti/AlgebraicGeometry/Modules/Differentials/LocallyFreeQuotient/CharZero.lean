@@ -117,6 +117,7 @@ theorem notMem_support_ker_of_mem_minimalPrimes_stalk (h : IsPureDimensional d X
     (KaehlerDifferential.map k k (X.presheaf.stalk x) (X.presheaf.stalk η))
     (.pi fun i ↦ Algebra.linearMap (X.presheaf.stalk x) (X.presheaf.stalk η) ∘ₗ .proj i) hq e
 
+variable (k X d) in
 /-- **A smooth scheme has a locally free quotient of its differentials.** If `X` is smooth over a
 field `k` and pure of dimension `d`, then `X` is smooth of relative dimension `d`, and the identity
 of `Ω_{X/k}` is a locally free quotient of rank `d`. -/
@@ -152,6 +153,7 @@ theorem HasLocallyFreeQuotientOfDifferentials.smooth_of_charZero [CharZero k] [I
   rw [ringKrullDim_stalk_eq_of_isPureDimensional_of_isClosed k h hx, Nat.card_eq_fintype_card,
     Fintype.card_fin]
 
+variable (k X d) in
 /-- **The differential smoothness criterion in characteristic zero.** A reduced scheme `X`,
 locally of finite type and pure of dimension `d` over a field `k` of characteristic zero, is
 smooth over `k` if and only if `Ω_{X/k}` admits a locally free quotient of rank `d`. With the
@@ -160,6 +162,7 @@ an isomorphism exactly when `X` is smooth. -/
 theorem smooth_iff_hasLocallyFreeQuotientOfDifferentials_of_charZero [CharZero k] [IsReduced X]
     (h : IsPureDimensional d X) :
     Smooth (X ↘ Spec (.of k)) ↔ HasLocallyFreeQuotientOfDifferentials k X d :=
-  ⟨fun _ ↦ hasLocallyFreeQuotientOfDifferentials_of_smooth h, fun hq ↦ hq.smooth_of_charZero h⟩
+  ⟨fun _ ↦ hasLocallyFreeQuotientOfDifferentials_of_smooth k X d h,
+    fun hq ↦ hq.smooth_of_charZero h⟩
 
 end TauCeti.AlgebraicGeometry
