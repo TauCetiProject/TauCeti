@@ -16,6 +16,7 @@ import Mathlib.Algebra.Group.Equiv.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Difference quotients and summation by parts on the integer lattice
@@ -29,7 +30,10 @@ one after the opposite shift, and the centered quotient is their average. For a 
 `α : Fin n → ℕ`, `fwdQuotPow h α` is the iterated forward quotient `D₊^α = ∏ᵢ D₊ᵢ^{αᵢ}` in the
 coordinate directions, a linear endomorphism of states with `D₊^{α + β} = D₊^α D₊^β`
 (`fwdQuotPow_add`) that commutes with shifts and with forward and backward quotients
-(`shift_fwdQuotPow`, `fwdQuot_fwdQuotPow`, `bwdQuot_fwdQuotPow`).
+(`shift_fwdQuotPow`, `fwdQuot_fwdQuotPow`, `bwdQuot_fwdQuotPow`). Both are the monomial
+`TauCeti.multiIndexPow` in the commuting coordinate quotients. The same iterated quotient
+`fwdQuotFunPow h α` acts on arbitrary lattice functions with values in a real vector space, such as
+lattice matrix fields, and agrees with `fwdQuotPow h α` on states (`coe_fwdQuotPow`).
 
 If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its forward and backward
 difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix
@@ -360,6 +364,73 @@ theorem bwdQuot_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) (v
     bwdQuot h d (fwdQuotPow h α v) = fwdQuotPow h α (bwdQuot h d v) := by
   rw [bwdQuot_eq_fwdQuot_shift_neg, bwdQuot_eq_fwdQuot_shift_neg, shift_fwdQuotPow,
     fwdQuot_fwdQuotPow]
+
+section FunPow
+
+variable {M : Type*} [AddCommGroup M] [Module ℝ M]
+
+/-- The forward difference quotient `fwdQuotFun h d` of lattice functions with values in a real
+vector space, as a linear endomorphism. -/
+noncomputable def fwdQuotFunₗ (h : ℝ) (d : Fin n → ℤ) : Module.End ℝ ((Fin n → ℤ) → M) where
+  toFun := fwdQuotFun h d
+  map_add' v w := by
+    ext j
+    simp only [fwdQuotFun_apply, Pi.add_apply]
+    module
+  map_smul' c w := by
+    ext j
+    simp only [fwdQuotFun_apply, Pi.smul_apply, RingHom.id_apply]
+    module
+
+/-- Applying `fwdQuotFunₗ` is taking the forward difference quotient. -/
+@[simp] theorem fwdQuotFunₗ_apply (h : ℝ) (d : Fin n → ℤ) (w : (Fin n → ℤ) → M) :
+    fwdQuotFunₗ h d w = fwdQuotFun h d w :=
+  (rfl)
+
+/-- Forward difference quotients of lattice functions in two directions commute. -/
+theorem commute_fwdQuotFunₗ (h : ℝ) (d d' : Fin n → ℤ) :
+    Commute (fwdQuotFunₗ (M := M) h d) (fwdQuotFunₗ h d') := by
+  refine LinearMap.ext fun w ↦ funext fun j ↦ ?_
+  simp only [mul_apply_eq_comp, fwdQuotFunₗ_apply, fwdQuotFun_apply, add_right_comm j d d']
+  module
+
+/-- The iterated forward difference quotient `D₊^α = ∏ᵢ D₊ᵢ^{αᵢ}` of lattice functions with values
+in a real vector space, for a multi-index `α`, where `D₊ᵢ = fwdQuotFunₗ h (Pi.single i 1)`. -/
+noncomputable def fwdQuotFunPow (h : ℝ) (α : Fin n → ℕ) : Module.End ℝ ((Fin n → ℤ) → M) :=
+  multiIndexPow (fun i ↦ fwdQuotFunₗ h (Pi.single i 1)) (fun _ _ ↦ commute_fwdQuotFunₗ h _ _) α
+
+/-- The iterated quotient of order zero is the identity. -/
+@[simp] theorem fwdQuotFunPow_zero (h : ℝ) : fwdQuotFunPow (M := M) (n := n) h 0 = 1 :=
+  multiIndexPow_zero _ _
+
+/-- Iterated quotients of lattice functions compose by adding multi-indices. -/
+theorem fwdQuotFunPow_add (h : ℝ) (α β : Fin n → ℕ) :
+    fwdQuotFunPow (M := M) h (α + β) = fwdQuotFunPow h α * fwdQuotFunPow h β :=
+  multiIndexPow_add _ _ α β
+
+/-- The iterated quotient for the unit multi-index at `i` is the forward quotient `D₊ᵢ`. -/
+@[simp] theorem fwdQuotFunPow_single (h : ℝ) (i : Fin n) :
+    fwdQuotFunPow (M := M) h (Pi.single i 1) = fwdQuotFunₗ h (Pi.single i 1) := by
+  rw [fwdQuotFunPow, multiIndexPow_single, pow_one]
+
+/-- Adding the unit multi-index at `i` applies one more forward quotient in direction `i`. -/
+theorem fwdQuotFunPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (w : (Fin n → ℤ) → M) :
+    fwdQuotFunPow h (α + Pi.single i 1) w = fwdQuotFun h (Pi.single i 1) (fwdQuotFunPow h α w) := by
+  rw [fwdQuotFunPow, multiIndexPow_add_single', mul_apply_eq_comp, fwdQuotFunₗ_apply]
+  rfl
+
+end FunPow
+
+/-- The iterated quotient of a finitely supported state agrees with that of its underlying lattice
+function. -/
+theorem coe_fwdQuotPow (h : ℝ) (α : Fin n → ℕ) (v : State n N) :
+    (fwdQuotPow h α v : (Fin n → ℤ) → Fin N → ℝ) = fwdQuotFunPow h α v := by
+  induction α using multiIndex_induction_add_single with
+  | zero => simp
+  | add_single α i ih =>
+    rw [fwdQuotPow_add_single, fwdQuotFunPow_add_single, ← ih]
+    ext j : 1
+    simp
 
 /-! ### Supports -/
 

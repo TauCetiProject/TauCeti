@@ -121,10 +121,10 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {ι : Type*} [Fin
 theorem multiIndexDeriv_mem_differentialOperators (α : ι → ℕ) :
     multiIndexDeriv d hd α ∈ differentialOperators R A A A (∑ i, α i) := by
   classical
+  rw [multiIndexDeriv, multiIndexPow_def]
   suffices h : ∀ (s : Finset ι) (comm),
       s.noncommProd (fun i ↦ (d i : Module.End R A) ^ α i) comm ∈
-        differentialOperators R A A A (∑ i ∈ s, α i) from
-    h univ fun i _ j _ _ ↦ (hd i j).pow_pow _ _
+        differentialOperators R A A A (∑ i ∈ s, α i) from h univ _
   intro s
   induction s using Finset.induction_on with
   | empty => intro; simpa using SetLike.one_mem_graded (differentialOperators R A A A)
