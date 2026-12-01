@@ -150,9 +150,8 @@ private theorem inducedFun_mem (φ : X → V) :
       Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V) := by
   rw [Representation.mem_coindV]
   intro p h
-  simp [inducedFun, halfForm_mul_eq, smul_smul, ← AddChar.map_add_eq_mul]
-  congr 2
-  module
+  have key := add_rotate p.toAdd.1 h.left.toAdd (⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2)
+  simp [inducedFun, halfForm_mul_eq, smul_smul, ← AddChar.map_add_eq_mul, key]
 
 /-- **The induced model of the Schrödinger representation.** Functions `f` on the Heisenberg
 group with `f ((t, (0, y)) h) = ψ t f h` are functions on `X`, by evaluation on the section
@@ -204,8 +203,10 @@ theorem inducedSchroedingerEquiv_coind
       B.schroedinger ψ V h (B.inducedSchroedingerEquiv ψ V f) := by
   ext u
   obtain ⟨φ, rfl⟩ := (B.inducedSchroedingerEquiv ψ V).symm.surjective f
-  simp [schroedinger_apply, halfForm_mul_eq, smul_add]
-  congr 2
-  linear_combination (norm := abel) invOf_two_smul_add_invOf_two_smul R (B u h.right.toAdd.2)
+  have key : h.left.toAdd + ⅟(2 : R) • B u h.right.toAdd.2 +
+      (⅟(2 : R) • B u h.right.toAdd.2 + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2) =
+      h.left.toAdd + B u h.right.toAdd.2 + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2 := by
+    linear_combination (norm := abel) invOf_two_smul_add_invOf_two_smul R (B u h.right.toAdd.2)
+  simp [schroedinger_apply, halfForm_mul_eq, smul_add, key]
 
 end LinearMap
