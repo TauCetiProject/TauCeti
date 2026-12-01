@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -288,12 +289,11 @@ theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : Measu
     (ht : MeasurableSet t) (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
     (hinv : ∀ x ∈ s, g (f x) = x) (h : ∀ᵐ y ∂μ.restrict t, P y) :
     ∀ᵐ x ∂μ.restrict s, P (f x) := by
-  rw [ae_iff, Measure.restrict_apply' ht] at h
-  rw [ae_iff, Measure.restrict_apply' hs]
-  refine measure_mono_null ?_
-    (addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono inter_subset_right) h)
-  rintro x ⟨hP, hx⟩
-  exact ⟨f x, ⟨hP, hmaps hx⟩, hinv x hx⟩
+  rw [ae_restrict_iff' ht] at h
+  rw [ae_restrict_iff' hs]
+  exact ae_comp_of_leftInvOn_of_image_null (fun N hN h0 ↦
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono hN) h0) hmaps
+    (fun x hx ↦ hinv x hx) h
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 
