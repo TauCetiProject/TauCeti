@@ -340,6 +340,11 @@ theorem b_B_add_B_b (n : ℕ) :
   rw [h₁, h₂, hb, hB]
   exact (add_comm _ _).trans (by simpa only [add_apply, zero_apply] using h)
 
+/-- The two normalized boundaries anticommute in positive degree, pointwise. -/
+theorem b_B_add_B_b_apply (n : ℕ) (x : normalizedHochschildChains R A (n + 1)) :
+    b R A (n + 1) (B R A (n + 1) x) + B R A n (b R A n x) = 0 := by
+  simpa using LinearMap.congr_fun (b_B_add_B_b R A n) x
+
 /-- The mixed identity at degree zero, where the outgoing Hochschild boundary is zero. -/
 @[simp]
 theorem b_B_zero : b R A 0 ∘ₗ B R A 0 = 0 := by
@@ -450,10 +455,9 @@ private theorem cyclesB_cond (n : ℕ) :
     have hz := congrArg (chainComplexXIso R A m).hom
       ((chainComplex R A).moduleCat_d_iCycles_apply (m + 1) m z)
     rw [chainComplex_d_apply, map_zero] at hz
-    have h := LinearMap.congr_fun (b_B_add_B_b R A m)
+    have h := b_B_add_B_b_apply R A m
       ((chainComplexXIso R A (m + 1)).hom ((chainComplex R A).iCycles (m + 1) z))
-    rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, hz, map_zero,
-      add_zero] at h
+    rw [hz, map_zero, add_zero] at h
     simpa using h
 
 /-- Connes' boundary sends normalized Hochschild cycles to cycles. -/
@@ -481,9 +485,8 @@ private theorem toCycles_cyclesB (n : ℕ) :
   rw [iCycles_cyclesB, (chainComplex R A).moduleCat_iCycles_toCycles_apply,
     (chainComplex R A).moduleCat_iCycles_toCycles_apply, chainComplex_d_apply,
     chainComplex_d_apply, Iso.inv_hom_id_apply]
-  have h := LinearMap.congr_fun (b_B_add_B_b R A n) ((chainComplexXIso R A (n + 1)).hom y)
-  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.zero_apply, add_eq_zero_iff_neg_eq] at h
+  have h := b_B_add_B_b_apply R A n ((chainComplexXIso R A (n + 1)).hom y)
+  rw [add_eq_zero_iff_neg_eq] at h
   simp only [ModuleCat.hom_ofHom, LinearMap.neg_apply, map_neg]
   exact h.symm
 

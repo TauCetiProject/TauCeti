@@ -91,8 +91,8 @@ theorem B_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
   rw [Units.smul_def, map_zsmul, B_tensor, ← Fin.sum_univ_eq_sum_range, ← Finset.sum_zsmul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Perm.sign_rotatedLift, Perm.rotatedLift_apply, Perm.coe_mul, ← comp_assoc,
-    ← Fin.cons_comp_perm, mul_smul, Units.smul_def, Units.smul_def, Units.val_pow_eq_pow_val,
-    Units.val_neg, Units.val_one]
+    ← Fin.cons_comp_perm]
+  simp [mul_smul, Units.smul_def]
 
 end Chain
 
