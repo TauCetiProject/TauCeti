@@ -21,7 +21,7 @@ its start to the one at its end, then the family is an orientation
 The path classes along which transport preserves the family form a subgroupoid of the fundamental
 groupoid of `M`. It contains the classes of paths inside the given neighbourhoods, and these
 generate the whole fundamental groupoid, since a path can be subdivided into pieces each lying in
-one of them (`TauCeti.FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top`).
+one of them (`TauCeti.FundamentalGroupoid.hom_induction`).
 
 This is how orientations are built from local data, for instance from a product of charts on a
 product of oriented manifolds, where transport along a path inside a compact convex set of a chart
@@ -64,27 +64,18 @@ def ofLocal (z : ∀ x : M, LocalOrientation M x d)
         (z a) = z b) :
     HomologicalOrientation M E d where
   toFun := z
-  localOrientationTransport_toFun' {x y} f := by
+  localOrientationTransport_toFun' f := by
     choose U hU hUz using hz
-    -- The path classes along which transport carries `z` to `z` form a subgroupoid.
-    let S : Subgroupoid (FundamentalGroupoid M) :=
-      { arrows c c' := {g | localOrientationTransport M E d g (z c.as) = z c'.as}
-        inv {c c' g} hg := by
-          rw [Set.mem_ofPred_eq, ← hg, ← Equiv.trans_apply, ← localOrientationTransport_comp]
-          simp
-        mul {c c' c'' g} hg {g'} hg' := by
-          rw [Set.mem_ofPred_eq, localOrientationTransport_comp, Equiv.trans_apply, hg, hg'] }
-    -- It contains the classes of paths in the sets `U x`, which generate everything.
-    have hS : S = ⊤ := by
-      rw [eq_top_iff, ← FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top (U := U)
-        fun x ↦ ⟨x, hU x⟩]
-      refine iSup_le fun x ↦ ?_
-      rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-      rintro ⟨⟨c⟩, ⟨c'⟩, g⟩ -
-      induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-      exact hUz x (γ.map continuous_subtypeVal) fun t ↦ (γ t).property
-    have hf : f ∈ S.arrows x y := hS ▸ trivial
-    exact hf
+    -- Transport carrying `z` to `z` is preserved by inverses and composites, and holds along the
+    -- paths in the sets `U x`, which generate everything.
+    refine FundamentalGroupoid.hom_induction (U := U) (fun x ↦ ⟨x, hU x⟩)
+      (motive := fun c c' g ↦ localOrientationTransport M E d g (z c.as) = z c'.as) ?_ ?_
+      (fun x _ _ γ hγ ↦ hUz x γ hγ) f
+    · intro c c' g hg
+      rw [← hg, ← Equiv.trans_apply, ← localOrientationTransport_comp]
+      simp
+    · intro c c' c'' g g' hg hg'
+      rw [localOrientationTransport_comp, Equiv.trans_apply, hg, hg']
 
 /-- The local orientations of `TauCeti.HomologicalOrientation.ofLocal z hz` are those of `z`. -/
 @[simp]

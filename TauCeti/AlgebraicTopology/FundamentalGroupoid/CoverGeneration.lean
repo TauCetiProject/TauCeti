@@ -31,6 +31,9 @@ a space with 2-cells attached is pushed off one point of each open cell.
 * `TauCeti.FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top`: the images of the inclusion functors
   `FundamentalGroupoid (U i) ⥤ FundamentalGroupoid X` generate the whole fundamental groupoid as
   a subgroupoid.
+* `TauCeti.FundamentalGroupoid.hom_induction`: a property of morphisms of `FundamentalGroupoid X`
+  closed under inverses and composition holds for every morphism once it holds for the classes of
+  paths inside the sets `U i`.
 * `TauCeti.FundamentalGroupoid.functor_ext`: two functors out of `FundamentalGroupoid X` which
   agree after precomposition with every inclusion functor are equal. This is the uniqueness part
   of the universal property of the fundamental groupoid as a colimit over the cover.
@@ -129,6 +132,33 @@ theorem iSup_im_map_subtypeVal_eq_top (hU : ∀ x, ∃ i, U i ∈ 𝓝 x) :
     rfl
   rw [hγ _ _ ht0 htn, Path.Homotopic.Quotient.mk_cast]
   exact (Path.Homotopic.Quotient.cast_mem_arrows_iff _ _ _).2 hsub
+
+/-- **Induction on morphisms of the fundamental groupoid over a cover.** If every point of `X` has
+some `U i` as a neighbourhood, then a property of the morphisms of the fundamental groupoid of `X`
+that is closed under inverses and composition holds for every morphism, as soon as it holds for the
+class of every path inside some `U i`. -/
+theorem hom_induction (hU : ∀ x, ∃ i, U i ∈ 𝓝 x)
+    {motive : ∀ ⦃c d : _root_.FundamentalGroupoid X⦄, (c ⟶ d) → Prop}
+    (inv : ∀ ⦃c d⦄ (f : c ⟶ d), motive f → motive (Groupoid.inv f))
+    (comp : ∀ ⦃c d e⦄ (f : c ⟶ d) (g : d ⟶ e), motive f → motive g → motive (f ≫ g))
+    (path : ∀ i {x y : X} (γ : Path x y), (∀ t, γ t ∈ U i) →
+      motive (Path.Homotopic.Quotient.mk γ : mk x ⟶ mk y))
+    {c d : _root_.FundamentalGroupoid X} (f : c ⟶ d) : motive f := by
+  -- The morphisms with the property form a subgroupoid.
+  let S : Subgroupoid (_root_.FundamentalGroupoid X) :=
+    { arrows c d := {f | motive f}
+      inv {_ _ f} hf := inv f hf
+      mul {_ _ _ f} hf {g} hg := comp f g hf hg }
+  -- It contains the classes of paths in the sets `U i`, so it is everything.
+  have hS : S = ⊤ := by
+    rw [eq_top_iff, ← iSup_im_map_subtypeVal_eq_top hU]
+    refine iSup_le fun i ↦ ?_
+    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
+    rintro ⟨⟨a⟩, ⟨b⟩, g⟩ -
+    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
+    exact path i (γ.map continuous_subtypeVal) fun t ↦ (γ t).property
+  have hf : f ∈ S.arrows c d := hS ▸ trivial
+  exact hf
 
 /-- Two functors out of the fundamental groupoid of `X` are equal as soon as they agree after
 precomposition with the inclusion functor of every `U i`, provided every point of `X` has some
