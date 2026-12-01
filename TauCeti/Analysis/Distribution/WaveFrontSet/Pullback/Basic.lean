@@ -82,6 +82,8 @@ opposite wave front covectors over a common point is defined (Hörmander I, Theo
   as a lattice series of localized Fourier transforms of `T`, for a cutoff `χ` equal to one near
   the support of the cutoff of the pullback, as supplied by
   `TestFunction.exists_cutoff_eq_one_prod_closedBall`.
+* `TestFunction.exists_cutoff_eq_one_prod_closedBall_real`: the same cutoff with real values, from
+  which the complex one is obtained.
 * `Distribution.pullbackInl_add`, `Distribution.pullbackInl_smul`,
   `Distribution.pullbackInl_smul_of_ne_zero`, `Distribution.pullbackInl_zero`,
   `Distribution.pullbackInl_neg`, `Distribution.pullbackInl_sub`: linearity in `T`.
@@ -199,7 +201,7 @@ theorem tensorBump_apply [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓(U, ℝ))
 variable [FiniteDimensional ℝ E] in
 /-- Around `K × {0}`, for a compact set `K` with `K × {0} ⊆ G ∩ W`, there is a real cutoff `χ`
 supported in `G`, equal to one on `K × closedBall 0 δ` for some `δ > 0`. -/
-private theorem exists_cutoff_eq_one_prod_closedBall_real {K : Set E} (hK : IsCompact K)
+theorem exists_cutoff_eq_one_prod_closedBall_real {K : Set E} (hK : IsCompact K)
     {G : Set (WithLp 2 (E × D))} (hG : IsOpen G) (hKG : ∀ x ∈ K, toLp 2 (x, (0 : D)) ∈ G ∩ W) :
     ∃ δ > 0, ∃ χ : 𝓓(W, ℝ), (∀ x ∈ K, ∀ y : D, ‖y‖ ≤ δ → χ (toLp 2 (x, y)) = 1) ∧
       tsupport χ ⊆ G := by
