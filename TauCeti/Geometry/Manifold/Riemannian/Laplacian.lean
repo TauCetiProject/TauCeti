@@ -51,9 +51,9 @@ hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
 `Γ` the Christoffel symbols of `g`. On a finite-dimensional inner-product space, the operator
-agrees with Mathlib's flat Laplacian, and the Hessian of the squared norm is twice the inner
-product. The Hessian conventions follow Lee, *Introduction to
-Riemannian Manifolds*, Chapter 3.
+agrees with Mathlib's flat Laplacian, the Hessian of the squared norm is twice the inner
+product, and the Hessian of an affine function vanishes. The Hessian conventions follow Lee,
+*Introduction to Riemannian Manifolds*, Chapter 3.
 
 The Laplace–Beltrami locality lemmas are adapted from Giada Franz's locality helper.
 The operator depends only on the germ of the function: locally equal functions have equal
@@ -1213,6 +1213,21 @@ theorem hessian_norm_sq_model_space
       2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
   simpa [Submodule.starProjection_top] using
     (⊤ : Submodule ℝ F).hessian_norm_sq_starProjection x v w
+
+/-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
+Hessian of an affine function `y ↦ ℓ y + b` vanishes. -/
+@[simp]
+theorem hessian_affine_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (ℓ : F →L[ℝ] ℝ) (b : ℝ) (x : F) (v w : TangentSpace 𝓘(ℝ, F) x) :
+    hessian 𝓘(ℝ, F) (fun y : F ↦ ℓ y + b) x v w = 0 := by
+  have hf (y : F) : HasFDerivAt (fun y : F ↦ ℓ y + b) ℓ y := ℓ.hasFDerivAt.add_const b
+  have hgrad : ∇ (fun y : F ↦ ℓ y + b) = fun _ ↦ (InnerProductSpace.toDual ℝ F).symm ℓ :=
+    funext fun y ↦ (hf y).hasGradientAt.gradient
+  have hd : fderiv ℝ (fun y : F ↦ ℓ y + b) = fun _ ↦ ℓ := funext fun y ↦ (hf y).fderiv
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; exact differentiableAt_const _),
+    iteratedFDeriv_two_apply, hd]
+  simp
 
 /-- At a point `x` where `∇ f` is differentiable, the Laplace–Beltrami operator of the standard
 Riemannian metric equals Mathlib's flat Laplacian `Δ f`. This fixes the sign convention as

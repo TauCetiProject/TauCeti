@@ -327,10 +327,8 @@ vanishes only at `0`, and `Hess |z|² = 2g`. -/
 theorem isStrictlyConcaveLevelSetAt_norm_sq_iff {y : E} :
     IsStrictlyConcaveLevelSetAt 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) y ↔ y ≠ 0 := by
   have hd (v : TangentSpace 𝓘(ℝ, E) y) :
-      mvfderiv 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) y v = 2 * ⟪y, v⟫_ℝ := by
-    rw [← inner_mgradient, inner_tangentSpace_vectorSpace,
-      fromTangentSpace_mgradient_norm_sq_model_space, real_inner_smul_left,
-      NormedSpace.fromTangentSpace_apply]
+      mvfderiv 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) y v = 2 * ⟪y, v⟫_ℝ :=
+    mvfderiv_norm_sq_model_space_apply y v
   refine ⟨fun h hy ↦ h.1 ?_, fun hy ↦ ⟨fun h0 ↦ hy ?_, fun v hv0 _ ↦ ?_⟩⟩
   · ext v
     simp [hy]
