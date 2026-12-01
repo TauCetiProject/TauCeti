@@ -83,7 +83,7 @@ theorem mem_stateGrading_piece_iff {X : C} {p : ℤ} {x : State U ev X} :
   InternalGrading.mem_quotient_piece_iff ..
 
 /-- The class of a homogeneous filling has the same degree. -/
-theorem mk_mem_stateGrading {X : C} {p : ℤ} {a : U ⟶ X}
+theorem mk_mem_stateGrading_piece {X : C} {p : ℤ} {a : U ⟶ X}
     (ha : a ∈ (G.hom U X).piece p) :
     (Submodule.Quotient.mk a : State U ev X) ∈ (stateGrading G U ev ℛ hev X).piece p :=
   (mem_stateGrading_piece_iff G U ev ℛ hev).mpr ⟨a, ha, rfl⟩
@@ -96,7 +96,7 @@ theorem isHomogeneous_stateMap {X Y : C} {d : ℤ} {f : X ⟶ Y}
   refine LinearMap.isHomogeneous_def.mpr fun p x hx => ?_
   obtain ⟨a, ha, rfl⟩ := (mem_stateGrading_piece_iff G U ev ℛ hev).mp hx
   rw [stateMap_mk]
-  exact mk_mem_stateGrading G U ev ℛ hev (G.comp_mem ha hf)
+  exact mk_mem_stateGrading_piece G U ev ℛ hev (G.comp_mem ha hf)
 
 /-- Evaluation against a homogeneous outgoing test adds its degree and the evaluation degree. -/
 theorem statePairing_mem_of_mem {X : C} {p q : ℤ} {x : State U ev X} {b : X ⟶ U}
@@ -156,14 +156,17 @@ def gradedStateFunctor : G.DegreeZero ⥤ GradedModuleCat.{v} ℛ where
     ((gradedStateFunctor G U ev ℛ hev).map f).hom = stateMap U ev f.val := (rfl)
 
 instance : (gradedStateFunctor G U ev ℛ hev).Additive where
-  map_add := by intros; apply GradedModuleCat.hom_ext; exact stateMap_add U ev _ _
+  map_add := by
+    intros
+    apply GradedModuleCat.hom_ext
+    simp only [GradedModuleCat.hom_add, gradedStateFunctor_map_hom, HomGrading.DegreeZero.val_add,
+      stateMap_add]
 
 instance : (gradedStateFunctor G U ev ℛ hev).Linear k where
   map_smul f r := by
     apply GradedModuleCat.hom_ext
-    rw [GradedModuleCat.hom_smul, gradedStateFunctor_map_hom, gradedStateFunctor_map_hom]
-    have hval : (r • f).val = r • f.val := rfl
-    rw [hval]
+    rw [GradedModuleCat.hom_smul, gradedStateFunctor_map_hom, gradedStateFunctor_map_hom,
+      HomGrading.DegreeZero.val_smul]
     simpa only [IsScalarTower.algebraMap_smul] using
       stateMap_smul U ev (algebraMap k R r) f.val
 
