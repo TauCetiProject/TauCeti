@@ -29,6 +29,14 @@ variable {A : Type*} [CommRing A] (I : Ideal A)
 
 open Matrix
 
+/-- Over a finite quotient, stable range at most one supplies the bottom-row lift for the
+coset counts. -/
+private theorem exists_bottomRowMod_eq_of_finite [Finite (A ⧸ I)]
+    (v : Fin 2 → A ⧸ I) (hv : Module.IsUnimodular (A ⧸ I) v) :
+    ∃ g : GL (Fin 2) A, bottomRowMod I g = v :=
+  exists_bottomRowMod_eq_of_hasStableRangeLE I
+    (hasStableRangeLE_one_of_finite_maximalSpectrum (A ⧸ I)) hv
+
 /-- If the quotient is infinite, lower unipotent matrices represent infinitely many right
 cosets of `K₀(I)`, so its natural-number index is zero. -/
 theorem GL2K0.index_eq_zero_of_infinite [Infinite (A ⧸ I)] : (GL2K0 I).index = 0 := by
@@ -58,11 +66,9 @@ Both sides are zero when `A ⧸ I` is infinite. -/
 theorem GL2K1.index_eq_card :
     (GL2K1 I).index = Nat.card {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} := by
   cases finite_or_infinite (A ⧸ I)
-  · have h := hasStableRangeLE_one_of_finite_maximalSpectrum (A ⧸ I)
-    have hlift (v : Fin 2 → A ⧸ I) := exists_bottomRowMod_eq_of_hasStableRangeLE I h (v := v)
-    rw [Subgroup.index_eq_card,
+  · rw [Subgroup.index_eq_card,
       ← Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel _),
-      Nat.card_congr (GL2K1.rightCosetEquiv I hlift)]
+      Nat.card_congr (GL2K1.rightCosetEquiv I (exists_bottomRowMod_eq_of_finite I))]
   · have := Module.infinite_orbitQuotient_unimodular_fin_two (A ⧸ I)
     have : Infinite {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} := by
       simpa only [Module.mem_unimodularSubMulAction] using
@@ -77,19 +83,16 @@ theorem GL2K0.index_eq_card :
     (GL2K0 I).index = Nat.card (MulAction.orbitRel.Quotient (A ⧸ I)ˣ
       (Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I))) := by
   cases finite_or_infinite (A ⧸ I)
-  · have h := hasStableRangeLE_one_of_finite_maximalSpectrum (A ⧸ I)
-    have hlift (v : Fin 2 → A ⧸ I) := exists_bottomRowMod_eq_of_hasStableRangeLE I h (v := v)
-    rw [Subgroup.index_eq_card,
+  · rw [Subgroup.index_eq_card,
       ← Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel _),
-      Nat.card_congr (GL2K0.rightCosetEquiv I hlift)]
+      Nat.card_congr (GL2K0.rightCosetEquiv I (exists_bottomRowMod_eq_of_finite I))]
   · have := Module.infinite_orbitQuotient_unimodular_fin_two (A ⧸ I)
     rw [GL2K0.index_eq_zero_of_infinite I, Nat.card_eq_zero_of_infinite]
 
 /-- The level `K₁(I)` has finite index exactly when `A ⧸ I` is finite. -/
 theorem GL2K1.finiteIndex_iff : (GL2K1 I).FiniteIndex ↔ Finite (A ⧸ I) := by
   cases finite_or_infinite (A ⧸ I)
-  · have h := hasStableRangeLE_one_of_finite_maximalSpectrum (A ⧸ I)
-    let e := GL2K1.rightCosetEquiv I fun _ ↦ exists_bottomRowMod_eq_of_hasStableRangeLE I h
+  · let e := GL2K1.rightCosetEquiv I (exists_bottomRowMod_eq_of_finite I)
     exact ⟨fun _ ↦ inferInstance, fun _ ↦ Subgroup.finiteIndex_iff_finite_quotient.mpr
       (Finite.of_equiv _ (e.symm.trans (QuotientGroup.quotientRightRelEquivQuotientLeftRel _)))⟩
   · rw [Subgroup.finiteIndex_iff, GL2K1.index_eq_zero_of_infinite I]

@@ -252,11 +252,11 @@ theorem HasStableRangeLE.exists_mem_elementarySubgroup_map_row_eq {A B m : Type*
     {v : m → B} (hv : Module.IsUnimodular B v) (i : m) :
     ∃ g ∈ elementarySubgroup m A, (fun j ↦ f ((g : Matrix m m A) i j)) = v := by
   obtain ⟨e, he, hve⟩ := h.exists_vecMul_elementarySubgroup_eq_single hm hv i
-  obtain ⟨g, hg, hge⟩ := f.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq hf he
-  have hrow := (GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv e v (Pi.single i 1)).mp hve
-  rw [Matrix.single_one_vecMul, ← hge, Units.coe_map_inv, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, RingHom.mapMatrix_apply] at hrow
-  exact ⟨g⁻¹, inv_mem hg, funext fun j ↦ (congrFun hrow j).symm⟩
+  obtain ⟨g, hg, rfl⟩ := f.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq hf he
+  have hrow := (GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv _ v (Pi.single i 1)).mp hve
+  refine ⟨g⁻¹, inv_mem hg, funext fun j ↦ ?_⟩
+  simpa [Matrix.single_one_vecMul, Units.coe_map_inv, RingHom.mapMatrix_apply, Matrix.row_apply]
+    using congrFun hrow.symm j
 
 /-- **Right rank-one unipotent lemma:** over a ring of stable range at most `s` with
 `s + 1 ≤ Fintype.card m`, a rank-one unipotent matrix `1 - vecMulVec u v` with `v` unimodular and

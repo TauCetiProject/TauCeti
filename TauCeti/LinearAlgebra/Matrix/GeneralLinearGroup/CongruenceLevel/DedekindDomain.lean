@@ -121,10 +121,11 @@ private theorem level_indices_eq_prod_absNorm_pow_mul [Finite (A ⧸ I)] (hI : I
     have : IsDiscreteValuationRing (B P) :=
       IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain A (hp P).ne_zero _
     have hk : k P ≠ 0 := (Multiset.count_pos.mpr (Multiset.mem_toFinset.mp P.property)).ne'
+    -- The prime is nonzero, so the norm agrees with the quotient cardinality even without
+    -- an infinitude assumption on A.
     have hnorm : q P = Nat.card (IsLocalRing.ResidueField (B P)) := by
-      dsimp only [q]
-      rw [Ideal.absNorm_of_ne_bot (by simpa using (hp P).ne_zero),
-        Submodule.cardQuot_apply, Nat.card_congr eP]
+      simpa only [q, Ideal.absNorm_of_ne_bot (by simpa using (hp P).ne_zero),
+        Submodule.cardQuot_apply] using Nat.card_congr eP
     constructor
     · rw [GL2K0.index_maximalIdeal_pow hk, hnorm]
     · have hk2 : 2 * k P - 2 = (k P - 1) * 2 := by omega
@@ -215,9 +216,10 @@ theorem GL2K0.index_eq_absNorm_mul_prod {F : Type*} [Semifield F] [CharZero F]
   · have : Infinite A := Infinite.of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
     simp [GL2K0.index_eq_zero_of_infinite, Ideal.absNorm_eq_natCard]
   have hne := hI.resolve_right (fun h ↦ h.not_finite hfin)
+  -- The level is nonzero in this branch, which suffices to compute its norm over any A.
   have hN : absNorm I ≠ 0 := by
-    rw [Ideal.absNorm_of_ne_bot (by simpa using hne), Submodule.cardQuot_apply]
-    exact Nat.card_pos.ne'
+    simpa only [Ideal.absNorm_of_ne_bot (by simpa using hne), Submodule.cardQuot_apply] using
+      (Nat.card_pos (α := A ⧸ I)).ne'
   have hNP (P) (hP : P ∈ (factors I).toFinset) : (absNorm P : F) ≠ 0 := Nat.cast_ne_zero.mpr
     (ne_zero_of_dvd_ne_zero hN (map_dvd absNorm (dvd_of_mem_factors (Multiset.mem_toFinset.mp hP))))
   have hfactor (P) (hP : P ∈ (factors I).toFinset) :
