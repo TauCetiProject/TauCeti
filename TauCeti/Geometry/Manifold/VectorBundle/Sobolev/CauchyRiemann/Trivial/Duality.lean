@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOn
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex
-import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Adjoint.Kernel
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
@@ -103,9 +102,9 @@ private theorem finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel
   -- `gV` installs the fibre inner product of `F` itself, so the compatibility of the flat
   -- connection with the inner product of `F` transfers along `hInner`.
   have hcov := (gV.isMetricCompatible_iff_inner (by simp) (CovariantDerivative.trivial F)).2
-    fun x Y σ τ hY hσ hτ ↦ by
-      simpa only [hInner] using (isMetricCompatible_iff.1
-        (CovariantDerivative.isMetricCompatible_trivial (I := 𝓘(ℝ, ℂ)) (F := F))) hY hσ hτ
+    fun x Y σ τ _ hσ hτ ↦ by
+      simpa only [hInner] using (CovariantDerivative.isMetricCompatible_trivial
+        (I := 𝓘(ℝ, ℂ)) (M := X) (F := F)).mvfderiv_inner_eq Y hσ hτ
   have hI' (x : X) (u v : F) : gV.inner x (Complex.I • u) (Complex.I • v) = gV.inner x u v := by
     rw [hInner, hInner, real_inner_smul_smul, Complex.norm_I, one_pow, one_mul]
   exact hD.finrank_quotient_range_sobolevL_eq_finrank_of_difference_eq_zero A hDs

@@ -121,7 +121,7 @@ theorem isMetricCompatible_trivial [IsManifold I 1 M] {F : Type*} [NormedAddComm
     (trivial (I := I) (M := M) F).IsMetricCompatible := by
   rw [isMetricCompatible_iff]
   rintro x X σ τ - hσ hτ
-  simpa only [trivial_apply] using mvfderiv_inner_apply (𝕜 := ℝ)
+  simpa only [trivial_apply] using TauCeti.mvfderiv_inner_apply (𝕜 := ℝ)
     (Trivial.mdifferentiableAt_section_iff.1 hσ) (Trivial.mdifferentiableAt_section_iff.1 hτ) (X x)
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
