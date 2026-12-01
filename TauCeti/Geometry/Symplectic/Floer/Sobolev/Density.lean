@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # The `W^{1,2}` energy density of a section
@@ -48,6 +49,10 @@ records the derivatives of a section cut off by a function of `s`.
   on a compact set where a `C¹` map `g` equals `η`, the energy of `g` bounds the `L²` norm of `η`.
 * `TauCeti.Floer.setIntegral_sobolevDensity_le_of_eventuallyEq_one`: if `β = 1` near every point
   of `s` and `s ⊆ t` with `t` compact, the energy of `ξ` on `s` is at most that of `β ξ` on `t`.
+* `TauCeti.Floer.setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo`,
+  `TauCeti.Floer.setIntegral_sobolevDensity_eq_setIntegral_comp_add`: the energy over a
+  half-cylinder of a map vanishing outside a band is its energy over the band, or that of its
+  translate over the translated band.
 -/
 
 public section
@@ -205,5 +210,31 @@ theorem setLIntegral_le_ofReal_mul_setIntegral_sobolevDensity {K : Set (ℝ × �
   rw [sobolevDensity_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
   nlinarith [mul_le_mul_of_nonneg_right (hB z hz) (sq_nonneg ‖ξ z‖),
     sq_nonneg ‖fderiv ℝ ξ z (1, 0)‖, sq_nonneg ‖fderiv ℝ ξ z (0, 1)‖, sq_nonneg ‖ξ z‖]
+
+/-- The `W^{1,2}` energy over a half-cylinder `(R₁, ∞) × [0, 1]` of a map vanishing outside a band
+`(R, b) × ℝ` with `R₁ < R` is its energy over `[R, b] × [0, 1]`. -/
+theorem setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo {f : ℝ × ℝ → V} {R₁ R b : ℝ}
+    (hR : R₁ < R) (hvan : ∀ s t, s ∉ Ioo R b → f (s, t) = 0) :
+    ∫ ζ in Ioi R₁ ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ =
+      ∫ ζ in Icc R b ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ := by
+  refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (measurableSet_Ioi.prod measurableSet_Icc)
+    (prod_mono (fun s hs ↦ hR.trans_le hs.1) subset_rfl) fun ζ hζ ↦ ?_
+  rw [sobolevDensity_congr_of_eventuallyEq (eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc
+    hvan fun h ↦ hζ.2 ⟨h, hζ.1.2⟩), sobolevDensity_zero]
+
+/-- The `W^{1,2}` energy over a half-cylinder `(R₁, ∞) × [0, 1]` of a map `f` vanishing outside a
+band `(a, b) × ℝ` with `R₁ < a` is the energy of its translate `f (· + (L, 0))` over
+`[a - L, b - L] × [0, 1]`. -/
+theorem setIntegral_sobolevDensity_eq_setIntegral_comp_add {f : ℝ × ℝ → V}
+    {R₁ a b L : ℝ} (hR : R₁ < a) (hf : ∀ s t, s ∉ Ioo a b → f (s, t) = 0) :
+    ∫ ζ in Ioi R₁ ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ =
+      ∫ z in Icc (a - L) (b - L) ×ˢ Icc (0 : ℝ) 1,
+        (‖fderiv ℝ (fun z ↦ f (z + (L, 0))) z stdComplexLineReal‖ ^ 2 +
+          ‖fderiv ℝ (fun z ↦ f (z + (L, 0))) z stdComplexLineImag‖ ^ 2 +
+          ‖f (z + (L, 0))‖ ^ 2) := by
+  have hshift := setIntegral_Icc_add_prod_eq (sobolevDensity f) (a - L) (b - L) L (Icc 0 1)
+  rw [sub_add_cancel, sub_add_cancel] at hshift
+  rw [setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo hR hf, hshift]
+  simp only [sobolevDensity_apply, fderiv_comp_add_right]
 
 end TauCeti.Floer
