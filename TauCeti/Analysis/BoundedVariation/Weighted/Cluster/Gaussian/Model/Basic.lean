@@ -69,6 +69,13 @@ theorem modelCellRay_apply {q : ℕ} (i k : Fin q) :
     (modelCellRay i).val k = (if k = i then (q : ℝ) else 0) - 1 := by
   simp [modelCellRay, PiLp.sub_apply, eq_comm]
 
+/-- The cell ray lies in its own model cell. -/
+theorem modelCellRay_mem_modelCell {q : ℕ} (i : Fin q) : modelCellRay i ∈ modelCell q i := by
+  have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
+  refine mem_modelCell.mpr fun j hji ↦ ?_
+  simp only [modelCellRay_apply, hji, ite_false, ite_true]
+  linarith
+
 /-- The model cell with apex `x`. -/
 def translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     Set (simplexTangent (Fin q)) :=
@@ -162,11 +169,8 @@ theorem closure_modelCell {q : ℕ} (i : Fin q) :
   have hcell : modelCell q i = univ ∩ {z | ∀ j, g j z < 0} := by
     ext z
     simp only [mem_modelCell, univ_inter, mem_ofPred_eq, hg, sub_neg, Subtype.forall]
-  have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
-  have hne : (univ ∩ {z | ∀ j, g j z < 0}).Nonempty := by
-    refine hcell ▸ ⟨modelCellRay i, mem_modelCell.mpr fun j hji ↦ ?_⟩
-    simp only [modelCellRay_apply, hji, ite_false, ite_true]
-    linarith
+  have hne : (univ ∩ {z | ∀ j, g j z < 0}).Nonempty :=
+    hcell ▸ ⟨modelCellRay i, modelCellRay_mem_modelCell i⟩
   rw [hcell, convex_univ.closure_inter_setOf_forall_neg isClosed_univ g hne]
   ext z
   simp only [univ_inter, mem_ofPred_eq, hg, sub_nonpos, Subtype.forall]
