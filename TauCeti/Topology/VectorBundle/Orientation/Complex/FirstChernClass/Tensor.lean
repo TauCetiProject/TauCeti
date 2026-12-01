@@ -136,6 +136,19 @@ theorem firstChernClass_tensorProduct_eq_of_forall_ne_zero_left (hF₁ : finrank
   firstChernClass_tensorProduct_comm.trans
     (firstChernClass_tensorProduct_eq_of_forall_ne_zero hF₁ hsc hs)
 
+omit [FiniteDimensional ℂ F₁] in
+/-- A section `s` of a line, changed at its zeros to a nowhere-zero family `t` agreeing with `s`
+off them. -/
+private lemma exists_forall_ne_zero_eq_of_ne_zero (hF₁ : finrank ℂ F₁ = 1) (s : ∀ x, E₁ x) :
+    ∃ t : ∀ x, E₁ x, (∀ x, t x ≠ 0) ∧ ∀ x, s x ≠ 0 → t x = s x := by
+  classical
+  have hv (x : B) : ∃ v : E₁ x, v ≠ 0 :=
+    @exists_ne _ (Module.nontrivial_of_finrank_eq_succ
+      ((VectorBundle.finrank_eq ℂ F₁ E₁ x).trans hF₁)) 0
+  choose v hv using hv
+  refine ⟨fun x ↦ if s x = 0 then v x else s x, fun x ↦ ?_, fun x hx ↦ by simp [hx]⟩
+  by_cases h : s x = 0 <;> simp [h, hv]
+
 /-- **Additivity of `c₁` of a tensor product of lines from sections with disjoint zero sets.** Let
 `E₁` and `E₂` be complex line bundles with continuous sections `s₁` and `s₂`, nonzero off disjoint
 closed sets `Z₁` and `Z₂`. Then `c₁(E₁ ⊗ E₂) = c₁(E₁) + c₁(E₂)`: the section `s₁ ⊗ s₂` is carried
@@ -147,22 +160,9 @@ theorem firstChernClass_tensorProduct_eq_add_of_disjoint (hF₁ : finrank ℂ F�
     (hs₂ : Continuous fun x ↦ TotalSpace.mk' F₂ x (s₂ x)) (hs₂₀ : ∀ x ∉ Z₂, s₂ x ≠ 0) :
     firstChernClass (ProjectiveTensor ℂ F₁ F₂) (fun x ↦ E₁ x ⊗[ℂ] E₂ x) =
       firstChernClass F₁ E₁ + firstChernClass F₂ E₂ := by
-  classical
   -- Nowhere-zero modifications `t₁`, `t₂` of the sections, agreeing with them off their zeros.
-  have hv₁ (x : B) : ∃ v : E₁ x, v ≠ 0 :=
-    @exists_ne _ (Module.nontrivial_of_finrank_eq_succ
-      ((VectorBundle.finrank_eq ℂ F₁ E₁ x).trans hF₁)) 0
-  have hv₂ (x : B) : ∃ v : E₂ x, v ≠ 0 :=
-    @exists_ne _ (Module.nontrivial_of_finrank_eq_succ
-      ((VectorBundle.finrank_eq ℂ F₂ E₂ x).trans hF₂)) 0
-  choose v₁ hv₁ using hv₁
-  choose v₂ hv₂ using hv₂
-  let t₁ (x : B) : E₁ x := if s₁ x = 0 then v₁ x else s₁ x
-  let t₂ (x : B) : E₂ x := if s₂ x = 0 then v₂ x else s₂ x
-  have ht₁ (x : B) : t₁ x ≠ 0 := by
-    by_cases h : s₁ x = 0 <;> simp [t₁, h, hv₁]
-  have ht₂ (x : B) : t₂ x ≠ 0 := by
-    by_cases h : s₂ x = 0 <;> simp [t₂, h, hv₂]
+  obtain ⟨t₁, ht₁, hts₁⟩ := exists_forall_ne_zero_eq_of_ne_zero hF₁ s₁
+  obtain ⟨t₂, ht₂, hts₂⟩ := exists_forall_ne_zero_eq_of_ne_zero (E₁ := E₂) hF₂ s₂
   have := VectorBundle.isTopologicalAddGroup ℂ F₁ E₁
   have := VectorBundle.continuousSMul ℂ F₁ E₁
   have := VectorBundle.isTopologicalAddGroup ℂ F₂ E₂
@@ -180,12 +180,12 @@ theorem firstChernClass_tensorProduct_eq_add_of_disjoint (hF₁ : finrank ℂ F�
   · -- Off `Z₂`, the isomorphism is `v ↦ v ⊗ s₂ b`, continuous on the whole total space.
     refine (Continuous.tmul_section (b := TotalSpace.proj) (v := TotalSpace.snd) continuous_id
       (hs₂.comp (FiberBundle.continuous_proj F₁ E₁))).continuousOn.congr fun p hp ↦ ?_
-    simp [t₂, hs₂₀ _ hp]
-  · simp [t₂, hs₂₀ x hx]
+    simp [hts₂ _ (hs₂₀ _ hp)]
+  · simp [hts₂ _ (hs₂₀ x hx)]
   · -- Off `Z₁`, the isomorphism is `w ↦ s₁ b ⊗ w`, continuous on the whole total space.
     refine (Continuous.tmul_section (b := TotalSpace.proj) (w := TotalSpace.snd)
       (hs₁.comp (FiberBundle.continuous_proj F₂ E₂)) continuous_id).continuousOn.congr fun p hp ↦ ?_
-    simp [t₁, hs₁₀ _ hp]
-  · simp [t₁, hs₁₀ x hx]
+    simp [hts₁ _ (hs₁₀ _ hp)]
+  · simp [hts₁ _ (hs₁₀ x hx)]
 
 end TauCeti

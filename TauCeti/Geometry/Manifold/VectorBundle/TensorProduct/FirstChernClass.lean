@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Tensor
-import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Additivity of the first Chern class of a tensor product of lines over a surface
@@ -24,11 +23,11 @@ The proof produces sections with disjoint zero sets and applies the additivity o
 sections (`TauCeti.firstChernClass_tensorProduct_eq_add_of_disjoint`). Since the real rank of a
 complex line is two, at least the dimension of `M`, a generic section `s₂` of `E₂` has finitely
 many zeros (`TauCeti.exists_contMDiffSection_regular_finite_zero_of_finrank_eq`), or none at all
-below dimension two (`TauCeti.exists_contMDiffSection_forall_ne_zero_of_finrank_lt`). A generic
-combination `s₁` of a finite family of sections of `E₁` spanning every fibre
-(`TauCeti.exists_fin_spanning_contMDiffSection`) avoids zeros at these finitely many points
-(`ContMDiffSection.mem_residual_setOf_forall_mem_affineFamily_ne_zero`). The zero sets of `s₁` and
-`s₂` are then disjoint and closed.
+below dimension two (`TauCeti.exists_contMDiffSection_forall_ne_zero_of_finrank_lt`). Below
+dimension two, `s₁ = 0` will do. In dimension two, a generic section `s₁` of `E₁` has finitely
+many zeros, none at these finitely many points
+(`TauCeti.exists_contMDiffSection_regular_finite_zero_forall_mem_ne_zero`). The zero sets of `s₁`
+and `s₂` are then disjoint and closed.
 
 The real structures on the fibres are part of the data: the `C^n` hypotheses are stated for the
 real vector bundles `VectorBundle.restrictScalars ℝ ℂ`, as for holomorphic line bundles over a
@@ -51,7 +50,7 @@ open scoped Manifold ContDiff TensorProduct
 
 namespace TauCeti
 
-variable {n : ℕ∞ω} {X M : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
+variable {n : ℕ∞ω} {X : Type*} {M : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [CompactSpace M] [IsManifold 𝓘(ℝ, X) n M]
   {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedSpace ℂ F₁]
   [IsScalarTower ℝ ℂ F₁] [FiniteDimensional ℂ F₁]
@@ -88,32 +87,25 @@ theorem firstChernClass_tensorProduct_eq_add_of_finrank_le_two [ENat.LEInfty n]
   have : FiniteDimensional ℝ F₂ := .trans ℝ ℂ F₂
   have : Nontrivial F₁ := Module.nontrivial_of_finrank_eq_succ hF₁
   let : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact X M
-  have hF₂ℝ : finrank ℝ X ≤ finrank ℝ F₂ := by
-    rwa [← Module.finrank_mul_finrank ℝ ℂ F₂, Complex.finrank_real_complex, hF₂]
-  -- A section `s₂` of `E₂` with finitely many zeros: none below dimension two.
-  obtain ⟨s₂, hZ₂⟩ : ∃ s₂ : ContMDiffSection 𝓘(ℝ, X) F₂ n E₂, {x | s₂ x = 0}.Finite := by
-    rcases hF₂ℝ.lt_or_eq with h | h
-    · obtain ⟨s, hs⟩ := exists_contMDiffSection_forall_ne_zero_of_finrank_lt (V := E₂) h hn
-      exact ⟨s, by simp [hs]⟩
-    · obtain ⟨s, -, hs⟩ := exists_contMDiffSection_regular_finite_zero_of_finrank_eq (V := E₂) h hn
-      exact ⟨s, hs⟩
-  -- A section `s₁` of `E₁` without zeros at the zeros of `s₂`.
-  obtain ⟨m, σ, hspan⟩ :=
-    exists_fin_spanning_contMDiffSection (n := n) (I := 𝓘(ℝ, X)) (F := F₁) (V := E₁)
-  obtain ⟨a, ha⟩ := (dense_of_mem_residual
-    (ContMDiffSection.mem_residual_setOf_forall_mem_affineFamily_ne_zero 0 σ hZ₂.countable
-      fun x _ ↦ VectorBundle.exists_ne_zero_of_span_range_eq_top F₁ (hspan x))).nonempty
-  set s₁ := ContMDiffSection.affineFamily 0 σ a
-  have hs₁ : Continuous fun x ↦ TotalSpace.mk' F₁ x (s₁ x) := s₁.contMDiff.continuous
-  have hZ₁ : IsClosed {x | s₁ x = 0} := by
-    have hcompl : {x | s₁ x = 0}ᶜ =
-        (fun x ↦ TotalSpace.mk' F₁ x (s₁ x)) ⁻¹' zeroSectionCompl F₁ E₁ := by
-      ext x
-      simp
-    rw [← isOpen_compl_iff, hcompl]
-    exact (isOpen_zeroSectionCompl F₁ E₁).preimage hs₁
-  exact firstChernClass_tensorProduct_eq_add_of_disjoint hF₁ hF₂ hZ₁ hZ₂.isClosed
-    (Set.disjoint_left.2 fun x hx₁ hx₂ ↦ ha x hx₂ hx₁) hs₁ (fun _ hx ↦ hx)
-    s₂.contMDiff.continuous (fun _ hx ↦ hx)
+  have hF₁ℝ : finrank ℝ F₁ = 2 := by
+    rw [← Module.finrank_mul_finrank ℝ ℂ F₁, Complex.finrank_real_complex, hF₁]
+  have hF₂ℝ : finrank ℝ F₂ = 2 := by
+    rw [← Module.finrank_mul_finrank ℝ ℂ F₂, Complex.finrank_real_complex, hF₂]
+  -- Sections `s₁` of `E₁` and `s₂` of `E₂` with closed zero sets and no common zero.
+  obtain ⟨s₁, s₂, hZ₁, hZ₂, hZ⟩ : ∃ (s₁ : ContMDiffSection 𝓘(ℝ, X) F₁ n E₁)
+      (s₂ : ContMDiffSection 𝓘(ℝ, X) F₂ n E₂), IsClosed {x | s₁ x = 0} ∧
+        IsClosed {x | s₂ x = 0} ∧ Disjoint {x | s₁ x = 0} {x | s₂ x = 0} := by
+    rcases (hF₂ℝ ▸ hX : finrank ℝ X ≤ finrank ℝ F₂).lt_or_eq with h | h
+    · -- Below dimension two, `E₂` has a nowhere-zero section, and `s₁ = 0` will do.
+      obtain ⟨s₂, hs₂⟩ := exists_contMDiffSection_forall_ne_zero_of_finrank_lt (V := E₂) h hn
+      exact ⟨0, s₂, by simp, by simp [hs₂], by simp [hs₂]⟩
+    · -- In dimension two, `s₂` has finitely many zeros, and `s₁` has finitely many others.
+      obtain ⟨s₂, -, hZ₂⟩ :=
+        exists_contMDiffSection_regular_finite_zero_of_finrank_eq (V := E₂) h hn
+      obtain ⟨s₁, -, hZ₁, hne⟩ := exists_contMDiffSection_regular_finite_zero_forall_mem_ne_zero
+        (V := E₁) (h.trans (hF₂ℝ.trans hF₁ℝ.symm)) hZ₂.countable hn
+      exact ⟨s₁, s₂, hZ₁.isClosed, hZ₂.isClosed, disjoint_left.2 fun x hx₁ hx₂ ↦ hne x hx₂ hx₁⟩
+  exact firstChernClass_tensorProduct_eq_add_of_disjoint hF₁ hF₂ hZ₁ hZ₂ hZ
+    s₁.contMDiff.continuous (fun _ hx ↦ hx) s₂.contMDiff.continuous (fun _ hx ↦ hx)
 
 end TauCeti

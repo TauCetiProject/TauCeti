@@ -158,32 +158,6 @@ variable {B : Type} [TopologicalSpace B]
   {E₃ : B → Type} [TopologicalSpace (TotalSpace F₃ E₃)] [∀ b, AddCommGroup (E₃ b)]
   [∀ b, Module ℂ (E₃ b)] [∀ b, TopologicalSpace (E₃ b)] [FiberBundle F₃ E₃] [VectorBundle ℂ F₃ E₃]
 
-/-- A continuous section of a complex line `L`, read on its determinant line through
-`det L ≃ L`, is continuous. -/
-private lemma continuous_lineEquiv_symm_section (hF₁ : finrank ℂ F₁ = 1) {s : ∀ b, E₁ b}
-    (hs : Continuous fun b ↦ TotalSpace.mk' F₁ b (s b)) :
-    Continuous fun b ↦ TotalSpace.mk' ℂ (E := DetBundle ℂ F₁ E₁) b
-      ((DetBundle.lineEquiv hF₁ b).symm (s b)) :=
-  ((DetBundle.lineHomeomorph hF₁).symm.continuous.comp hs).congr fun _ ↦
-    DetBundle.lineHomeomorph_symm_apply hF₁ _
-
-/-- An isomorphism of complex lines `L₁ ≃ L₃` continuous on the total space over an open set,
-read on the determinant lines through `det Lᵢ ≃ Lᵢ`, is continuous there. -/
-private lemma continuousOn_lineEquiv_trans (hF₁ : finrank ℂ F₁ = 1) (hF₃ : finrank ℂ F₃ = 1)
-    {Z : Set B} {φ : ∀ b, E₁ b ≃L[ℂ] E₃ b}
-    (hφ : ContinuousOn (fun v : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₃ v.proj (φ v.proj v.snd))
-      (π F₁ E₁ ⁻¹' Zᶜ)) :
-    ContinuousOn (fun v : TotalSpace ℂ (DetBundle ℂ F₁ E₁) ↦ TotalSpace.mk' ℂ v.proj
-      ((((DetBundle.lineEquiv hF₁ v.proj).trans (φ v.proj)).trans
-        (DetBundle.lineEquiv hF₃ v.proj).symm) v.snd)) (π ℂ (DetBundle ℂ F₁ E₁) ⁻¹' Zᶜ) := by
-  refine ((DetBundle.lineHomeomorph hF₃).symm.continuous.comp_continuousOn
-    (hφ.comp (DetBundle.lineHomeomorph hF₁).continuous.continuousOn fun v hv ↦ ?_)).congr
-    fun v _ ↦ ?_
-  · simpa [DetBundle.lineHomeomorph_apply] using hv
-  · rw [Function.comp_apply, Function.comp_apply, DetBundle.lineHomeomorph_apply,
-      DetBundle.lineHomeomorph_symm_apply]
-    rfl
-
 /-- **Additivity of the first Chern class of the determinant line from sections with disjoint zero
 sets.** This is `TauCeti.lineFirstChernClass_eq_add_of_disjoint` for `TauCeti.firstChernClass`: for
 complex line bundles `L₁`, `L₂` and `L₃`, with model fibres in any universe, continuous sections
@@ -214,12 +188,13 @@ theorem firstChernClass_eq_add_of_disjoint (hF₁ : finrank ℂ F₁ = 1)
     (φ₂ := fun b ↦
       ((DetBundle.lineEquiv hF₂ b).trans (φ₂ b)).trans (DetBundle.lineEquiv hF₃ b).symm)
     _ _ _ hZ₁ hZ₂ hZ
-    (continuous_lineEquiv_symm_section hF₁ hs₁)
+    (DetBundle.continuous_lineEquiv_symm_section hF₁ hs₁)
     (fun b hb ↦ EmbeddingLike.map_ne_zero_iff.2 (hs₁₀ b hb))
-    (continuous_lineEquiv_symm_section hF₂ hs₂)
+    (DetBundle.continuous_lineEquiv_symm_section hF₂ hs₂)
     (fun b hb ↦ EmbeddingLike.map_ne_zero_iff.2 (hs₂₀ b hb))
-    (continuous_lineEquiv_symm_section hF₃ hs₃) (continuousOn_lineEquiv_trans hF₁ hF₃ hφ₁) ?_
-    (continuousOn_lineEquiv_trans hF₂ hF₃ hφ₂) ?_
+    (DetBundle.continuous_lineEquiv_symm_section hF₃ hs₃)
+    (DetBundle.continuousOn_lineEquiv_conj hF₁ hF₃ hφ₁) ?_
+    (DetBundle.continuousOn_lineEquiv_conj hF₂ hF₃ hφ₂) ?_
   · intro b hb
     rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
       ContinuousLinearEquiv.apply_symm_apply, hs₁₃ b hb]
