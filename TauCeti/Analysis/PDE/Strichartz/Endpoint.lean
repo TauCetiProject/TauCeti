@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Strichartz.TimeShell
 public import TauCeti.MeasureTheory.Function.Lp.DyadicLayer
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Lorentz
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -517,10 +518,12 @@ private theorem enorm_setIntegral_inner_adjoint_le_tsum_tsum {U : ℝ → H →L
           (hUm _ (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
             hG.aestronglyMeasurable.dyadicLayer _)).comp_snd).restrict
     · refine (norm_inner_le_norm _ _).trans (mul_le_mul ?_ ?_ (norm_nonneg _) (by positivity))
-      · exact (norm_adjoint_apply_le_of_enorm_le hM _ _).trans (mul_le_mul_of_nonneg_left
-          (Lp.norm_sum_range_dyadicLayer_le two_ne_zero N (F z.1)) M.coe_nonneg)
-      · exact (norm_adjoint_apply_le_of_enorm_le hM _ _).trans (mul_le_mul_of_nonneg_left
-          (Lp.norm_sum_range_dyadicLayer_le two_ne_zero N (G z.2)) M.coe_nonneg)
+      · exact (ContinuousLinearMap.norm_adjoint_apply_le_of_enorm_le (hM _) _).trans
+          (mul_le_mul_of_nonneg_left (Lp.norm_sum_range_dyadicLayer_le two_ne_zero N (F z.1))
+            M.coe_nonneg)
+      · exact (ContinuousLinearMap.norm_adjoint_apply_le_of_enorm_le (hM _) _).trans
+          (mul_le_mul_of_nonneg_left (Lp.norm_sum_range_dyadicLayer_le two_ne_zero N (G z.2))
+            M.coe_nonneg)
     · exact ((((U z.1)†).continuous.tendsto _).comp
         (Lp.tendsto_sum_range_dyadicLayer ENNReal.ofNat_ne_top (F z.1))).inner
           ((((U z.2)†).continuous.tendsto _).comp

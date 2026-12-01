@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
@@ -242,14 +243,6 @@ theorem exists_lintegral_lintegral_enorm_inner_adjoint_le {p q : ℝ≥0} (hq : 
   simp_rw [ContinuousLinearMap.adjoint_inner_left]
   exact hC (fun s t g ↦ U s (((U t)†) g)) A hU F G hF hG
 
-/-- An energy bound `‖U(t)‖ ≤ M` bounds the adjoints: `‖U(t)* v‖ ≤ M ‖v‖`. -/
-theorem norm_adjoint_apply_le_of_enorm_le {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥0}
-    (hM : ∀ t, ‖U t‖ₑ ≤ M) (t : ℝ) (v : Lp E 2 μ) : ‖((U t)†) v‖ ≤ M * ‖v‖ := by
-  have h := hM t
-  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff M.coe_nonneg,
-    ← ContinuousLinearMap.adjoint.norm_map] at h
-  exact ((U t)†).le_of_opNorm_le h v
-
 /-- The dual integrands of an integrable family are integrable: for bounded operators
 `U(t) : H → L²(X, μ)`, `‖U(t)‖ ≤ M`, depending measurably on `t`, and an integrable
 `F : ℝ → L²(X, μ)`, the function `t ↦ U(t)* F(t)` is integrable. -/
@@ -258,7 +251,7 @@ theorem integrable_adjoint_apply {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ�
       AEStronglyMeasurable fun t ↦ ((U t)†) (G t))
     {F : ℝ → Lp E 2 μ} (hF : Integrable F) : Integrable fun t ↦ ((U t)†) (F t) :=
   (hF.norm.const_mul M).mono' (hUm _ hF.aestronglyMeasurable)
-    (ae_of_all _ fun t ↦ norm_adjoint_apply_le_of_enorm_le hM t _)
+    (ae_of_all _ fun t ↦ ContinuousLinearMap.norm_adjoint_apply_le_of_enorm_le (hM t) _)
 
 variable [NormedSpace ℝ H]
 
