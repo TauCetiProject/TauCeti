@@ -483,7 +483,7 @@ theorem bijective_dualityMap_comap_iff_of_range_eq {U U' : Type} [TopologicalSpa
   have he : j' ∘ e = j := funext fun x ↦ by
     rw [Function.comp_apply, ← hj'.isEmbedding.toHomeomorph_apply_coe]
     simp [e, Homeomorph.setCongr]
-  let f : C(U, U') := ⟨e, e.continuous⟩
+  let f : C(U, U') := e.toContinuousMap
   have key := (o.comap hj').compactSupportCohomologyExtend_dualityMap hn L (j := f)
     e.isOpenEmbedding p q h
   rw [o.comap_comap_of_comp_eq hj' e.isOpenEmbedding hj he] at key

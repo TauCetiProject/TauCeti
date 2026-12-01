@@ -143,7 +143,8 @@ private theorem MorseChart.exists_pos_forall_norm_lt_apply_lt {q : M} (φ : Mors
 
 /-- Near a point on the exit face of the box, the exit time is close to `0`. -/
 private theorem eventually_splitExitTime_mem_Ioo {Y Eₛ Eᵤ : Type*} [TopologicalSpace Y]
-    [SeminormedAddCommGroup Eₛ] [SeminormedAddCommGroup Eᵤ] {Φ : Y → WithLp 2 (Eₛ × Eᵤ)} {y : Y} {ε : ℝ} (hε : 0 < ε)
+    [SeminormedAddCommGroup Eₛ] [SeminormedAddCommGroup Eᵤ] {Φ : Y → WithLp 2 (Eₛ × Eᵤ)} {y : Y}
+    {ε : ℝ} (hε : 0 < ε)
     (hΦ : ContinuousAt Φ y) (hy : ‖(Φ y).snd‖ = ε) :
     ∀ᶠ w in 𝓝 y, splitExitTime ε (Φ w) ∈ Ioo (-1 : ℝ) 1 := by
   have hexit : ContinuousAt (fun w ↦ splitExitTime ε (Φ w)) y := by
@@ -237,16 +238,21 @@ private theorem eventually_exists_transverseGluingArc {hX : IsAdaptedPseudoGradi
       φ.coord.symm z ∈ φ.toChart.target)
     (hT₁ : hX.flow T₁ a₁ = y₁) (hT₂ : hX.flow T₂ y = y₂) (hfa₁ : f a₁ ∈ Ioo (f q) (f p))
     (hA₁ : ∀ᶠ w in 𝓝 y₁, w ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧ ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < ε ∧
       (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0))
     (hA₂ : ∀ᶠ w in 𝓝 y₂, w ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε ∧ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧
       (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
-    (hy₁κ : Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ * ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₁) (𝓝 0))
-    (hy₂κ : Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ * ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₂) (𝓝 0))
+    (hy₁κ : Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₁) (𝓝 0))
+    (hy₂κ : Tendsto (fun w ↦ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ *
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖) (𝓝 y₂) (𝓝 0))
     {C : Set M} (hC : C ∈ 𝓝 y₂) {π : M → M}
     (hπeq : ∀ t ∈ Icc (-1 : ℝ) 1, ∀ w ∈ C ∩ hX.flow (-T₂) ⁻¹' Z, π (hX.flow t w) = w)
-    (hCm : ∀ w ∈ C, (w ∈ φ.toChart.source ∧ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧ ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε) ∧
+    (hCm : ∀ w ∈ C, (w ∈ φ.toChart.source ∧ ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < ε ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < 2 * ε) ∧
       f w < f q ∧ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w))) ∈ Ioo (-1 : ℝ) 1)
     {F₁ : Submodule ℝ E} {ι₁ : F₁ → M}
     (hexh₁ : ∀ V ∈ 𝓝 0, ∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.unstableSet p → f w = f y₁ →
@@ -281,9 +287,9 @@ private theorem eventually_exists_transverseGluingArc {hX : IsAdaptedPseudoGradi
         w.2 = π (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
           (e (inclusion (Icc_subset_Icc_right hr₁r₀) s)).val.2))) := by
   set Φ : M → WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) :=
-    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w)) with hΦdef
+    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))
   set Ψ : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → M :=
-    fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)) with hΨdef
+    fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))
   have hκ : ∀ x, Tendsto (fun w ↦ ‖(Φ w).fst‖ * ‖(Φ w).snd‖) (𝓝 x) (𝓝 0) →
       ∀ᶠ w in 𝓝 x, ‖(Φ w).fst‖ * ‖(Φ w).snd‖ / ε < r₁ * ε := fun x hx ↦ by
     have h := hx.div_const ε
@@ -859,9 +865,9 @@ private theorem exists_flow_eq_and_mem_splitCenterBallGluingPairs (hX : IsAdapte
         (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w₂))))
           (φ.splitCoord (φ.coord (φ.toChart w₂)))))) := by
   set Φ : M → WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) :=
-    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w)) with hΦdef
+    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))
   set Ψ : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → M :=
-    fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)) with hΨdef
+    fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))
   have hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target := fun z hz ↦ hε₂ z (by linarith)
   have hr₀ε : r₀ * ε ≤ ε := mul_le_of_le_one_left hε.le hr₀
   have hw2u : w₂ ∈ hX.flow.unstableSet p := ht ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hw₁u
@@ -1000,7 +1006,7 @@ private theorem eventually_mem_splitCenterBallGluingPairs (hX : IsAdaptedPseudoG
       φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
         (φ.splitCoord (φ.coord (φ.toChart w.2))))) = w.2 := by
   set Φ : M → WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) :=
-    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w)) with hΦdef
+    fun w ↦ φ.splitCoord (φ.coord (φ.toChart w))
   -- Near `q` the points of the chart lie in the small box around the centre, below `f p`.
   have hΦ₂ : Tendsto Φ (𝓝 q) (𝓝 0) := by
     have h := (φ.continuousAt_splitCoord_coord_toChart φ.mem_source).tendsto
