@@ -318,7 +318,8 @@ private theorem signlessPreprojectiveD4FrobeniusFunctional_mk_ofPath
   have h := (π).toLinearMap.quotKerEquivOfSurjective_symm_apply
     (signlessPreprojectiveMk_surjective k _) (ofPath x)
   rw [AlgHom.toLinearMap_apply] at h
-  rw [signlessPreprojectiveD4FrobeniusFunctional, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
+  rw [signlessPreprojectiveD4FrobeniusFunctional, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, h,
     Submodule.liftQ_apply, d4SocleFunctionalAux_ofPath]
 
 /-- The socle sign of the reversal of a list of vertices vanishes unless the list is a walk. -/
@@ -486,12 +487,13 @@ private theorem signlessWord_D4_backtrack_mem (X : List (Fin 4)) {l : Fin 4}
 
 /-- The relation at the trivalent vertex, inserted at any position of a walk. -/
 private theorem signlessWord_D4_center (X r : List (Fin 4)) :
-    W (X ++ 2 :: 3 :: 2 :: r) + W (X ++ 2 :: 1 :: 2 :: r) + W (X ++ 2 :: 0 :: 2 :: r) = 0 := by
+    W (X ++ 2 :: 0 :: 2 :: r) + W (X ++ 2 :: 1 :: 2 :: r) + W (X ++ 2 :: 3 :: 2 :: r) = 0 := by
   induction X with
   | nil =>
     have hrel := sum_signlessArrow_mul_signlessArrow k zigzagD4Graph 2
     simp only [Fin.sum_univ_four, Fin.isValue] at hrel
-    rw [signlessArrow_d4_eq_zero k (i := 2) (j := 2) (by decide), zero_mul, add_zero] at hrel
+    rw [signlessArrow_d4_eq_zero k (i := 2) (j := 2) (by decide), zero_mul,
+      add_zero] at hrel
     simp only [List.nil_append, signlessWord_cons_cons, ← mul_assoc, ← add_mul]
     rw [hrel, zero_mul]
   | cons x X ih =>
@@ -500,30 +502,30 @@ private theorem signlessWord_D4_center (X r : List (Fin 4)) :
       | nil => exact ⟨2, fun _ => rfl⟩
       | cons y X => exact ⟨y, fun _ => rfl⟩
     simp only [List.cons_append]
-    rw [signlessWord_cons k (hi 3), signlessWord_cons k (hi 1),
-      signlessWord_cons k (hi 0), ← mul_add, ← mul_add, ih, mul_zero]
+    rw [signlessWord_cons k (hi 0), signlessWord_cons k (hi 1),
+      signlessWord_cons k (hi 3), ← mul_add, ← mul_add, ih, mul_zero]
 
 private theorem signlessWord_D4_center_mem₃ (X r : List (Fin 4))
-    (h₂ : W (X ++ 2 :: 1 :: 2 :: r) ∈ S) (h₃ : W (X ++ 2 :: 0 :: 2 :: r) ∈ S) :
+    (h₁ : W (X ++ 2 :: 1 :: 2 :: r) ∈ S) (h₀ : W (X ++ 2 :: 0 :: 2 :: r) ∈ S) :
     W (X ++ 2 :: 3 :: 2 :: r) ∈ S := by
-  have h := signlessWord_D4_center k X r
-  rw [add_assoc] at h
-  rw [eq_neg_of_add_eq_zero_left h]
-  exact neg_mem (add_mem h₂ h₃)
+  rw [eq_neg_of_add_eq_zero_right (signlessWord_D4_center k X r)]
+  exact neg_mem (add_mem h₀ h₁)
 
 private theorem signlessWord_D4_center_mem₁ (X r : List (Fin 4))
-    (h₀ : W (X ++ 2 :: 3 :: 2 :: r) ∈ S) (h₃ : W (X ++ 2 :: 0 :: 2 :: r) ∈ S) :
+    (h₃ : W (X ++ 2 :: 3 :: 2 :: r) ∈ S) (h₀ : W (X ++ 2 :: 0 :: 2 :: r) ∈ S) :
     W (X ++ 2 :: 1 :: 2 :: r) ∈ S := by
   have h := signlessWord_D4_center k X r
-  rw [add_comm (W (X ++ 2 :: 3 :: 2 :: r)), add_assoc] at h
-  rw [eq_neg_of_add_eq_zero_left h]
+  rw [add_right_comm] at h
+  rw [eq_neg_of_add_eq_zero_right h]
   exact neg_mem (add_mem h₀ h₃)
 
 private theorem signlessWord_D4_center_mem₀ (X r : List (Fin 4))
-    (h₀ : W (X ++ 2 :: 3 :: 2 :: r) ∈ S) (h₂ : W (X ++ 2 :: 1 :: 2 :: r) ∈ S) :
+    (h₃ : W (X ++ 2 :: 3 :: 2 :: r) ∈ S) (h₁ : W (X ++ 2 :: 1 :: 2 :: r) ∈ S) :
     W (X ++ 2 :: 0 :: 2 :: r) ∈ S := by
-  rw [eq_neg_of_add_eq_zero_right (signlessWord_D4_center k X r)]
-  exact neg_mem (add_mem h₀ h₂)
+  have h := signlessWord_D4_center k X r
+  rw [add_assoc] at h
+  rw [eq_neg_of_add_eq_zero_left h]
+  exact neg_mem (add_mem h₁ h₃)
 
 private theorem signlessWord_D4_mem_of_mem {w : List (Fin 4)} (hw : w ∈ T) : W w ∈ S :=
   Submodule.subset_span ⟨⟨w, hw⟩, rfl⟩

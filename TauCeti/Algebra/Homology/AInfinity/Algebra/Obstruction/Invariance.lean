@@ -236,8 +236,8 @@ theorem IsMinimal.exists_linearPart_eq_id_of_isIso (hℋ : ℋ.IsMinimal)
     rwa [h₂] at hab
   let s : AInfinityStrictHom ℋ ℋ := .ofMapMTwo hℋ hℋ hm hm θ.symm.toLinearMap
     (by simpa only [neg_zero] using hθ.linearEquiv_symm) fun a b ↦ θ.injective <| by
-      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, hθm, LinearEquiv.apply_symm_apply,
-        LinearEquiv.apply_symm_apply]
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, hθm,
+        LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
   refine ⟨s.toAInfinityHom.comp f, ?_⟩
   rw [AInfinityHom.linearPart_comp, AInfinityStrictHom.linearPart_toAInfinityHom]
   exact LinearMap.ext fun a ↦ by
