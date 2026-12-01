@@ -23,8 +23,10 @@ step further away.
 * `SimpleGraph.card_adj_dist_add_card_add_card`: the degree of `y` is the number of its
   neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
   and `dist x z = dist x y + 1` (one step further away).
-* `SimpleGraph.card_adj_dist_eq_one_eq_degree`: the neighbours of `y` are the vertices at
-  distance `1`, so there are `degree y` of them.
+* `SimpleGraph.Preconnected.card_dist_eq_zero_eq_one`: in a preconnected graph `x` is the only
+  vertex at distance `0` from `x`.
+* `SimpleGraph.card_dist_eq_one_eq_degree`, `SimpleGraph.card_adj_dist_eq_one_eq_degree`: the
+  neighbours of `y` are the vertices at distance `1`, so there are `degree y` of them.
 * `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: if `y` is reachable from `x`, the
   neighbours of `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
 -/
@@ -80,11 +82,22 @@ theorem card_adj_dist_add_card_add_card (x y : V) :
     rintro z - ⟨-, h⟩ ⟨-, h'⟩
     omega
 
+omit [DecidableRel G.Adj] in
+/-- In a preconnected graph `x` is the only vertex at distance `0` from `x`. -/
+theorem Preconnected.card_dist_eq_zero_eq_one (hG : G.Preconnected) (x : V) :
+    #{y | G.dist x y = 0} = 1 :=
+  card_eq_one.2 ⟨x, by ext y; simp [(hG x y).dist_eq_zero_iff, eq_comm (a := y)]⟩
+
+/-- There are `degree y` vertices at distance `1` from `y`: they are the neighbours of `y`. -/
+theorem card_dist_eq_one_eq_degree (y : V) : #{z | G.dist y z = 1} = G.degree y := by
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+  exact congrArg card (filter_congr fun z _ ↦ dist_eq_one_iff_adj)
+
 /-- The neighbours of `y` are exactly the vertices at distance `1` from `y`. -/
 theorem card_adj_dist_eq_one_eq_degree (y : V) :
     #{z | G.Adj y z ∧ G.dist y z = 1} = G.degree y := by
-  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
-  exact congrArg card (filter_congr fun z _ ↦ by simp [dist_eq_one_iff_adj])
+  rw [← card_dist_eq_one_eq_degree]
+  exact congrArg card (filter_congr fun z _ ↦ and_iff_right_of_imp dist_eq_one_iff_adj.1)
 
 /-- If `y` is reachable from `x`, the neighbours of `y` one step closer to `x` are those at
 distance `dist x y - 1` from `x`; for `x = y` both sets are empty. -/

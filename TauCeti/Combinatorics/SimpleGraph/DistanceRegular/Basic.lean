@@ -51,8 +51,8 @@ disconnected graph pairs in different components count as pairs at distance `0`.
 * `SimpleGraph.intersectionC_one`, `SimpleGraph.intersectionC_pos`: `c_1 = 1` when `diam ≥ 1`,
   and `c_i > 0` for `0 < i ≤ diam`, for every graph.
 * `SimpleGraph.intersectionB_eq_zero`: `b_i = 0` for `i ≥ diam` on a graph of finite diameter.
-* `SimpleGraph.IsDistanceRegular.antitone_intersectionB`,
-  `SimpleGraph.IsDistanceRegular.monotoneOn_intersectionC`: `b_(i+1) ≤ b_i`, and `c_i ≤ c_(i+1)`
+* `SimpleGraph.IsDistanceRegular.intersectionB_antitone`,
+  `SimpleGraph.IsDistanceRegular.intersectionC_monotoneOn`: `b_(i+1) ≤ b_i`, and `c_i ≤ c_(i+1)`
   for `i < diam`.
 * `SimpleGraph.IsDistanceRegular.card_dist_eq_sphereCount`: every vertex has `k_i` vertices at
   distance `i`; and `SimpleGraph.IsDistanceRegular.sphereCount_succ_mul_intersectionC`:
@@ -282,7 +282,7 @@ theorem intersectionA_add_intersectionB_add_intersectionC {i : ℕ} (hi : i ≤ 
   omega
 
 /-- In a distance-regular graph `b_(i+1) ≤ b_i` for every `i`. -/
-theorem antitone_intersectionB : Antitone G.intersectionB := by
+theorem intersectionB_antitone : Antitone G.intersectionB := by
   have := hG.connected.nonempty
   refine antitone_nat_of_succ_le fun i ↦ ?_
   by_cases hi : i + 1 ≤ G.diam
@@ -303,7 +303,7 @@ theorem antitone_intersectionB : Antitone G.intersectionB := by
     exact Nat.zero_le _
 
 /-- In a distance-regular graph `c_i ≤ c_(i+1)` for `i < diam`. -/
-theorem monotoneOn_intersectionC : MonotoneOn G.intersectionC (Set.Iic G.diam) := by
+theorem intersectionC_monotoneOn : MonotoneOn G.intersectionC (Set.Iic G.diam) := by
   have := hG.connected.nonempty
   refine monotoneOn_of_le_succ Set.ordConnected_Iic fun i _ _ hi ↦ ?_
   rw [Order.succ_eq_add_one, Set.mem_Iic] at hi
@@ -345,9 +345,8 @@ private theorem card_dist_eq_card_dist (x x' : V) (i : ℕ) :
     #{y | G.dist x y = i} = #{y | G.dist x' y = i} := by
   induction i with
   | zero =>
-    have h : ∀ x : V, #{y | G.dist x y = 0} = 1 := fun x ↦ card_eq_one.2
-      ⟨x, by ext y; simp [hG.connected.dist_eq_zero_iff, eq_comm]⟩
-    rw [h, h]
+    rw [hG.connected.preconnected.card_dist_eq_zero_eq_one,
+      hG.connected.preconnected.card_dist_eq_zero_eq_one]
   | succ i ih =>
     obtain hc | hc := eq_or_ne (G.intersectionC (i + 1)) 0
     · -- No vertex is at distance `i + 1`: it would have a neighbour one step closer.
@@ -382,16 +381,13 @@ theorem sphereCount_succ_mul_intersectionC (i : ℕ) :
 /-- In a distance-regular graph `k_0 = 1`: the only vertex at distance `0` from `x` is `x`. -/
 theorem sphereCount_zero : G.sphereCount 0 = 1 := by
   obtain ⟨x⟩ := hG.connected.nonempty
-  rw [← hG.card_dist_eq_sphereCount x]
-  exact card_eq_one.2 ⟨x, by ext y; simp [hG.connected.dist_eq_zero_iff, eq_comm]⟩
+  rw [← hG.card_dist_eq_sphereCount x, hG.connected.preconnected.card_dist_eq_zero_eq_one]
 
 /-- In a distance-regular graph `k_1 = b_0`: the vertices at distance `1` from `x` are its
 neighbours. -/
 theorem sphereCount_one : G.sphereCount 1 = G.intersectionB 0 := by
   obtain ⟨x⟩ := hG.connected.nonempty
-  rw [← hG.card_dist_eq_sphereCount x, ← hG.isRegularOfDegree.degree_eq x,
-    ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
-  exact congrArg card (filter_congr fun y _ ↦ dist_eq_one_iff_adj)
+  rw [← hG.card_dist_eq_sphereCount x, card_dist_eq_one_eq_degree, hG.isRegularOfDegree.degree_eq]
 
 end IsDistanceRegular
 
