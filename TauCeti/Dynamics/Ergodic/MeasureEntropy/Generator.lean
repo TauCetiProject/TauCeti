@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
+public import TauCeti.Dynamics.Ergodic.MeasureEntropy.IncreasingSigmaAlgebras
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 public import TauCeti.InformationTheory.PartitionEntropy.Mismatch
 import Mathlib.MeasureTheory.Function.FactorsThrough
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Approximation
 import TauCeti.MeasureTheory.Measure.MonotoneApproximation
 
 /-!
@@ -36,9 +36,8 @@ generate (`TauCeti.exists_measure_ne_comp_le_of_monotone`,
 
 ## Main results
 
-* `TauCeti.exists_measure_ne_comp_le_of_monotone`,
-  `TauCeti.partitionEntropyRate_le_of_monotone_comap`: approximation and the rate bound
-  `h(T, η) ≤ c` for increasing generating labels of rate at most `c`.
+* `TauCeti.exists_measure_ne_comp_le_of_monotone`: approximation through increasing
+  generating labels.
 * `TauCeti.exists_measure_ne_comp_iteratedPartitionLabel_le`: for a one-sided generator `ξ`, every
   measurable finite label agrees, outside a set of small measure, with a label factoring through an
   itinerary of `ξ`.
@@ -56,7 +55,7 @@ generate (`TauCeti.exists_measure_ne_comp_le_of_monotone`,
 
 public section
 
-open MeasureTheory Filter Topology
+open MeasureTheory
 open scoped ENNReal
 
 namespace TauCeti
@@ -100,32 +99,6 @@ theorem exists_measure_ne_comp_iteratedPartitionLabel_le [IsFiniteMeasure μ] (h
     (monotone_comap_iteratedPartitionLabel T ξ)
     (fun s hs ↦ (hgen s hs).imp fun _ ht ↦
       ⟨iSup_comap_iterate_le_iSup_comap_iteratedPartitionLabel T ξ _ ht.1, ht.2⟩) hη hε
-
-/-- **Entropy rates under generating labels.** Let `ζ N` be measurable countable labels whose
-σ-algebras increase and generate the σ-algebra of `X` modulo `μ`-null sets, with entropy rates
-`h(T, ζ N) ≤ c`. Then every measurable finite label `η` has `h(T, η) ≤ c`. -/
-theorem partitionEntropyRate_le_of_monotone_comap [IsProbabilityMeasure μ]
-    (hT : MeasurePreserving T μ μ) {α : ℕ → Type*} [∀ N, MeasurableSpace (α N)]
-    [∀ N, Countable (α N)] [∀ N, MeasurableSingletonClass (α N)] {ζ : ∀ N, X → α N}
-    (hζ : ∀ N, Measurable (ζ N))
-    (hmono : Monotone fun N ↦ MeasurableSpace.comap (ζ N) inferInstance)
-    (hgen : ∀ s : Set X, MeasurableSet s → ∃ t : Set X,
-      MeasurableSet[⨆ N, MeasurableSpace.comap (ζ N) inferInstance] t ∧ s =ᵐ[μ] t)
-    {c : ℝ≥0∞} (hc : ∀ N, partitionEntropyRate μ T (ζ N) ≤ c)
-    [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] {η : X → κ}
-    (hη : Measurable η) :
-    partitionEntropyRate μ T η ≤ c := by
-  classical
-  have := Fintype.ofFinite κ
-  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
-  have : Nonempty κ := ⟨η x₀⟩
-  have hε (k : ℕ) : (0 : ℝ≥0∞) < ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ :=
-    ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
-  choose N g hg using fun k : ℕ ↦ exists_measure_ne_comp_le_of_monotone hζ hmono hgen hη (hε k)
-  set b : ℕ → X → κ := fun k ↦ g k ∘ ζ (N k)
-  have hb (k : ℕ) : Measurable (b k) := (measurable_of_countable _).comp (hζ (N k))
-  refine partitionEntropyRate_le_of_measure_ne_le_inv_nat hT hη hb hg fun k ↦ ?_
-  exact (partitionEntropyRate_comp_le T (ζ (N k)) (g k)).trans (hc _)
 
 /-- The entropy rate of a measurable finite label is at most that of a one-sided generator. -/
 theorem partitionEntropyRate_le_of_generator [IsProbabilityMeasure μ]
