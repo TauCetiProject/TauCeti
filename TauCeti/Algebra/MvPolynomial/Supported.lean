@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
+import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.Algebra.MvPolynomial.Rename
 
 /-!
 # Polynomials supported on a set of variables: linear maps, derivatives, restriction
@@ -93,32 +93,13 @@ theorem restrictVars_X_of_mem {i : σ} (hi : i ∈ s) : restrictVars R s (X i) =
 theorem restrictVars_X_of_notMem {i : σ} (hi : i ∉ s) : restrictVars R s (X i) = 0 := by
   simp [restrictVars_def, hi]
 
-/-- `restrictVars R s` is Mathlib's `MvPolynomial.killCompl` onto the polynomials in the variables
-of `s`, followed by the inclusion of these polynomials back into `MvPolynomial σ R`. -/
-theorem rename_killCompl_subtypeVal (p : MvPolynomial σ R) :
-    rename Subtype.val (killCompl (R := R) (Subtype.val_injective (p := (· ∈ s))) p) =
-      restrictVars R s p := by
-  rw [← AlgHom.comp_apply]
+/-- `restrictVars R s` sends `X i` to `if i ∈ s then X i else 0`; this is the form of the map in
+Mathlib's `MvPolynomial.aeval_ite_mem_eq` and `MvPolynomial.aeval_ite_mem_eq_self`. -/
+theorem restrictVars_eq_aeval_ite (s : Set σ) [DecidablePred (· ∈ s)] :
+    restrictVars R s = aeval fun i ↦ if i ∈ s then X i else 0 := by
+  rw [restrictVars_def]
   congr 1
-  refine algHom_ext fun j ↦ ?_
-  by_cases hj : j ∈ s
-  · rw [AlgHom.comp_apply, restrictVars_X_of_mem hj, ← rename_X (R := R) Subtype.val ⟨j, hj⟩,
-      killCompl_rename_app, rename_X]
-  · rw [AlgHom.comp_apply, restrictVars_X_of_notMem hj, killCompl_X_of_notMem_range _ (by simpa),
-      map_zero]
-
-/-- A monomial all of whose variables lie in `s` is kept. -/
-theorem restrictVars_monomial_of_subset {d : σ →₀ ℕ} (hd : ↑d.support ⊆ s) (r : R) :
-    restrictVars R s (monomial d r) = monomial d r := by
-  rw [restrictVars_def, aeval_monomial, monomial_eq, algebraMap_eq]
-  congr 1
-  exact Finsupp.prod_congr fun i hi ↦ by rw [Set.indicator_of_mem (hd hi)]
-
-/-- A monomial with a variable outside `s` is sent to zero. -/
-theorem restrictVars_monomial_of_not_subset {d : σ →₀ ℕ} (hd : ¬↑d.support ⊆ s) (r : R) :
-    restrictVars R s (monomial d r) = 0 := by
-  rw [← rename_killCompl_subtypeVal, killCompl_monomial_eq_zero_of_not_subset _ r (by simpa),
-    map_zero]
+  exact funext fun i ↦ Set.indicator_apply s X i
 
 /-- **The coefficients of `restrictVars R s p`**: those of `p` at the monomials all of whose
 variables lie in `s`, and zero elsewhere. -/
@@ -126,16 +107,27 @@ variables lie in `s`, and zero elsewhere. -/
 theorem coeff_restrictVars (d : σ →₀ ℕ) [Decidable (↑d.support ⊆ s)] (p : MvPolynomial σ R) :
     (restrictVars R s p).coeff d = if ↑d.support ⊆ s then p.coeff d else 0 := by
   classical
-  induction p using MvPolynomial.induction_on' with
-  | monomial e r =>
-    by_cases he : ↑e.support ⊆ s
-    · rw [restrictVars_monomial_of_subset he, coeff_monomial]
-      split_ifs <;> simp_all
-    · rw [restrictVars_monomial_of_not_subset he, coeff_monomial]
-      split_ifs <;> simp_all
-  | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
-    split_ifs <;> simp
+  rw [restrictVars_eq_aeval_ite, aeval_ite_mem_eq, coeff_sum]
+  simp only [apply_ite (fun q : MvPolynomial σ R ↦ q.coeff d), coeff_monomial]
+  rw [Finset.sum_eq_single d (fun e _ hed ↦ by simp [hed]) (fun hd ↦ by
+    simp [notMem_support_iff.1 hd])]
+  split_ifs <;> simp_all
+
+/-- A monomial all of whose variables lie in `s` is kept. -/
+theorem restrictVars_monomial_of_subset {d : σ →₀ ℕ} (hd : ↑d.support ⊆ s) (r : R) :
+    restrictVars R s (monomial d r) = monomial d r := by
+  classical
+  ext e
+  rw [coeff_restrictVars, coeff_monomial]
+  split_ifs <;> simp_all
+
+/-- A monomial with a variable outside `s` is sent to zero. -/
+theorem restrictVars_monomial_of_not_subset {d : σ →₀ ℕ} (hd : ¬↑d.support ⊆ s) (r : R) :
+    restrictVars R s (monomial d r) = 0 := by
+  classical
+  ext e
+  rw [coeff_restrictVars, coeff_monomial]
+  split_ifs <;> simp_all
 
 @[simp]
 theorem restrictVars_restrictVars (p : MvPolynomial σ R) :
@@ -147,28 +139,31 @@ theorem restrictVars_restrictVars (p : MvPolynomial σ R) :
 
 theorem restrictVars_mem_supported (p : MvPolynomial σ R) :
     restrictVars R s p ∈ supported R s := by
-  rw [← rename_killCompl_subtypeVal, supported_eq_range_rename]
-  exact AlgHom.mem_range_self _ _
+  classical
+  refine mem_supported.2 fun i hi ↦ ?_
+  obtain ⟨d, hd, hid⟩ := (mem_vars_iff_mem_support i).1 hi
+  rw [mem_support_iff, coeff_restrictVars] at hd
+  split_ifs at hd with hds
+  · exact hds hid
+  · exact absurd rfl hd
 
 /-- `restrictVars R s` fixes exactly the polynomials in the variables of `s`. -/
 theorem restrictVars_eq_self_iff {p : MvPolynomial σ R} :
     restrictVars R s p = p ↔ p ∈ supported R s := by
+  classical
   refine ⟨fun h ↦ h ▸ restrictVars_mem_supported p, fun h ↦ ?_⟩
-  rw [supported_eq_range_rename] at h
-  obtain ⟨q, rfl⟩ := (AlgHom.mem_range _).1 h
-  rw [← rename_killCompl_subtypeVal, killCompl_rename_app]
+  rw [restrictVars_eq_aeval_ite]
+  exact aeval_ite_mem_eq_self p (mem_supported.1 h)
 
 /-- `restrictVars R s p` vanishes exactly when every monomial of `p` has a variable outside `s`. -/
 theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
     restrictVars R s p = 0 ↔ ∀ d ∈ p.support, ¬↑d.support ⊆ s := by
   classical
-  refine ⟨fun h d hd hds ↦ mem_support_iff.1 hd ?_, fun h ↦ ?_⟩
-  · simpa [coeff_restrictVars, hds] using congr_arg (·.coeff d) h
-  · ext d
-    rw [coeff_restrictVars]
-    split_ifs with hds
-    · exact (notMem_support_iff.1 fun hd ↦ h d hd hds).trans (by simp)
-    · simp
+  have hker := span_X_image_eq_ker_aeval_ite_mem (R := R) sᶜ
+  simp only [compl_compl] at hker
+  rw [← RingHom.mem_ker, restrictVars_eq_aeval_ite, ← hker, mem_ideal_span_X_image]
+  simp only [Set.not_subset, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
+  exact forall₂_congr fun d _ ↦ ⟨fun ⟨i, his, hi⟩ ↦ ⟨i, hi, his⟩, fun ⟨i, hi, his⟩ ↦ ⟨i, his, hi⟩⟩
 
 /-- **Gluing polynomials along a family of sets of variables.** Suppose there are finitely many
 variables, let `A b` be any family of sets of variables, and let `f b` be a polynomial in the
