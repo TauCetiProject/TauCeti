@@ -159,6 +159,16 @@ theorem normalize_eq_self_of_norm_eq_one {q : CotangentBundle I M} (hq : ‖q.sn
     normalize q = q := by
   rw [normalize, NormedSpace.normalize_eq_self_of_norm_eq_one hq]
 
+/-- A covector is its norm times its normalization. The covector is written as the anonymous
+constructor, the form in which the flow `p ↦ e^t p` of the radial field returns it
+(`TauCeti.flowOf_vectorBundleEulerField`). -/
+theorem mk_norm_smul_normalize (q : CotangentBundle I M) :
+    (⟨(normalize q).proj, ‖q.snd‖ • (normalize q).snd⟩ : CotangentBundle I M) = q :=
+  CotangentBundle.ext (proj_normalize q) fun v ↦ by
+    simp only [snd_normalize]
+    exact congrArg (· v) (NormedSpace.norm_smul_normalize (V := TangentSpace I q.proj →L[ℝ] ℝ)
+      q.snd)
+
 variable [FiniteDimensional ℝ E]
 
 section Topology

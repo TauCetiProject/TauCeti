@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Codisc
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.EulerField
-public import TauCeti.Geometry.Symplectic.Liouville.Completion
+public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -27,13 +27,15 @@ covectors, which is continuous on `T*M` and smooth off the zero section. Along t
 cosphere bundle `S*M = {‖p‖ = 1}`. Hence `(D*M, -λ)` is a Liouville domain in `(T*M, ω)` with
 Liouville field `p ∂_p` (`TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`). It is the
 Liouville domain on which the symplectic homology and the capacities of cotangent bundles are
-computed; its boundary is `S*M`, of restricted contact type
-(`TauCeti.CotangentBundle.isRestrictedContactType_cosphereBundle`).
+computed; its boundary is `S*M` (`TauCeti.CotangentBundle.frontier_codiscBundle`), of restricted
+contact type (`TauCeti.CotangentBundle.isRestrictedContactType_cosphereBundle`).
 
 The flow of `p ∂_p` is the fibre dilation `p ↦ e^t p`, defined for all time, and it shrinks every
 covector into `D*M`. So `T*M` is the completion of `D*M`
 (`TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`): every covector outside `D*M` is
-`e^t p` for exactly one unit covector `p` and one time `t > 0`.
+`e^t p` for exactly one unit covector `p` and one time `t > 0`, and the radial coordinate `e^t` of
+the cylindrical end is the norm of the covector
+(`TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`).
 
 Nearby choices of primitive, base or subset do not give Liouville domains:
 
@@ -54,7 +56,10 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 
 * `TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`: `D*M` is a Liouville domain for the
   canonical symplectic form, with primitive `-λ`.
+* `TauCeti.CotangentBundle.frontier_codiscBundle`: the boundary of `D*M` is `S*M`.
 * `TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`: `T*M` is its completion.
+* `TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`: the radial coordinate of the
+  completion is the norm of covectors outside `D*M`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`: `λ` is the primitive of no
   Liouville domain for `ω`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_codiscBundle`: the codisc bundle of a noncompact
@@ -115,6 +120,17 @@ theorem isLiouvilleDomain_codiscBundle [CompactSpace M] :
         mfderiv_norm_snd_vectorBundleEulerField (snd_ne_zero_of_mem_cosphereBundle hz)]
       exact (mem_cosphereBundle.1 hz).symm ▸ one_pos
 
+/-- **The boundary of the unit codisc bundle is the unit cosphere bundle**: the radial field
+`p ∂_p` crosses the level `‖p‖ = 1` of the norm of covectors outwards. -/
+theorem frontier_codiscBundle : frontier (codiscBundle I M) = cosphereBundle I M := by
+  rw [show codiscBundle I M = {z | ‖z.snd‖ ≤ 1} from Set.ext fun _ ↦ mem_codiscBundle]
+  exact frontier_setOf_le_eq_of_mvfderiv_pos (Z := vectorBundleEulerField I) continuous_norm_snd
+    fun z hz ↦ by
+      -- `mvfderiv` is `mfderiv` read in `ℝ`, and the norm of covectors sends `p ∂_p` to `‖p‖`.
+      rw [mvfderiv_apply_eq_mfderiv_apply,
+        mfderiv_norm_snd_vectorBundleEulerField (snd_ne_zero_of_mem_cosphereBundle hz)]
+      exact hz.symm ▸ one_pos
+
 /-- **The cotangent bundle is the completion of the unit codisc bundle.** For a compact smooth
 Riemannian manifold `M` without boundary, `T*M` is a completion of the Liouville domain `D*M`: the
 flow `p ↦ e^t p` of its Liouville field `p ∂_p` is defined for all time, and carries every
@@ -131,6 +147,28 @@ theorem isLiouvilleCompletion_codiscBundle [CompactSpace M] [T2Space M] :
     rw [flowOf_vectorBundleEulerField, mem_codiscBundle, norm_smul_snd,
       Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg, inv_mul_le_one₀ (Real.exp_pos _)]
     linarith [Real.add_one_le_exp ‖z.snd‖]
+
+/-- **The radial coordinate of the cotangent bundle is the norm of covectors.** In the completion
+`T*M` of the unit codisc bundle, the radial coordinate `r` of the cylindrical end
+(`TauCeti.liouvilleRadialCoordinate`) is `‖p‖` outside `D*M`, and `1` on `D*M`. -/
+theorem liouvilleRadialCoordinate_codiscBundle [CompactSpace M] [T2Space M]
+    (z : CotangentBundle I M) :
+    liouvilleRadialCoordinate (vectorBundleEulerField I) (codiscBundle I M) z = max 1 ‖z.snd‖ := by
+  have h := isLiouvilleCompletion_codiscBundle (I := I) (M := M)
+  have hZ : RoughForm.interior (vectorBundleEulerField I) (symplecticForm I M).val =
+      (-liouvilleForm I M).val := by
+    rw [NegMemClass.coe_neg, symplecticForm_interior_vectorBundleEulerField]
+  rcases le_or_gt ‖z.snd‖ 1 with hz | hz
+  · rw [max_eq_left hz]
+    exact (h.liouvilleRadialCoordinate_eq_one_iff hZ).2 (mem_codiscBundle.2 hz)
+  have hzpos : 0 < ‖z.snd‖ := zero_lt_one.trans hz
+  have hs : normalize z ∈ frontier (codiscBundle I M) := by
+    rw [frontier_codiscBundle]
+    exact normalize_mem_cosphereBundle ((norm_pos_iff (a := z.snd)).1 hzpos)
+  -- `z` is the time-`log ‖z‖` image of the unit covector `z / ‖z‖` under the flow `p ↦ e^t p`.
+  have hr := h.liouvilleRadialCoordinate_flowOf hZ hs (Real.log_nonneg hz.le)
+  rw [flowOf_vectorBundleEulerField, Real.exp_log hzpos, mk_norm_smul_normalize] at hr
+  rw [hr, max_eq_right hz.le]
 
 end Codisc
 
