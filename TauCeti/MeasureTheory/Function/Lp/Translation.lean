@@ -276,11 +276,11 @@ theorem _root_.MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub [Topol
   have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
     dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
     fun_prop
-  have hsd : Filter.Tendsto (fun h ↦ mu ((T h ⁻¹' s) ∆ s)) (nhds 0) (nhds 0) := by
+  have hsd : Filter.Tendsto (fun h ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s)) (nhds 0) (nhds 0) := by
     simpa [T] using tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
       (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
       (measurePreserving_add_right mu 0) hs.nullMeasurableSet hμs
-  have hlim : Filter.Tendsto (fun h ↦ ‖c‖ₑ * mu ((T h ⁻¹' s) ∆ s) ^ (1 / p.toReal))
+  have hlim : Filter.Tendsto (fun h ↦ ‖c‖ₑ * mu (((fun x ↦ x + h) ⁻¹' s) ∆ s) ^ (1 / p.toReal))
       (nhds 0) (nhds 0) := by
     have hr : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp')
     have := ENNReal.Tendsto.const_mul (a := ‖c‖ₑ)
@@ -291,7 +291,7 @@ theorem _root_.MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub [Topol
     fun h ↦ (eLpNorm_mono (hinc h) fun x ↦ ?_).trans (eLpNorm_indicator_const_le c p
       ((measurable_add_const h hs).symmDiff hs).nullMeasurableSet)
   by_cases h₁ : x + h ∈ s <;> by_cases h₂ : x ∈ s <;>
-    simp [T, Set.indicator, Set.mem_symmDiff, h₁, h₂]
+    simp [Set.indicator, Set.mem_symmDiff, h₁, h₂]
 
 /-- Translation increments of an `Lᵖ` function tend to zero as the translation tends to zero,
 for every `p < ∞`, including the quasi-normed range `p < 1`. -/

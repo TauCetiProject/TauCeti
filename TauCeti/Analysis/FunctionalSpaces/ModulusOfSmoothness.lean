@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
@@ -34,9 +35,10 @@ quasi-seminorm, but it is a `ρ`-seminorm with `ρ = min 1 p` (`TauCeti.eLpNorm_
 so the bounds below are stated for `ρ`-th powers, the form in which they combine and iterate for
 every `p`. For `1 ≤ p` they are the familiar bounds of the modulus itself.
 
-This file proves the elementary properties of the modulus: it vanishes for `t ≤ 0` and is monotone
-in `t`; its `ρ`-th power is subadditive in `f`; it is homogeneous; and, when `μ` is invariant
-under translation, `ω_{r+k}(f, t)_p ^ ρ ≤ 2 ^ k ω_r(f, t)_p ^ ρ`,
+This file proves the elementary properties of the modulus: the modulus of positive order vanishes
+for `t ≤ 0`; the modulus is monotone in `t`; its `ρ`-th power is subadditive in `f`; it is
+homogeneous; and, when `μ` is invariant under translation,
+`ω_{r+k}(f, t)_p ^ ρ ≤ 2 ^ k ω_r(f, t)_p ^ ρ`,
 `ω_r(f, t)_p ^ ρ ≤ 2 ^ r ‖f‖_p ^ ρ` and, on a real normed space,
 `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` for `m ∈ ℕ`. For `p < ∞` and `f ∈ Lᵖ`, the modulus of
 every positive order tends to zero with `t`, by the continuity of translation in `Lᵖ`.
@@ -154,6 +156,12 @@ forward difference
 def modulusOfSmoothness (t : ℝ) : ℝ≥0∞ :=
   ⨆ (h : G) (_ : ‖h‖ ≤ t), eLpNorm (Δ_[h]^[r] f) p μ
 
+/-- The modulus of smoothness is the supremum of `‖Δ_h^r f‖_p` over the steps `h` of norm at most
+`t`. -/
+theorem modulusOfSmoothness_def (t : ℝ) :
+    μ.modulusOfSmoothness p r f t = ⨆ (h : G) (_ : ‖h‖ ≤ t), eLpNorm (Δ_[h]^[r] f) p μ :=
+  (rfl)
+
 variable {μ p r f}
 
 /-- Each difference with a step of norm at most `t` is bounded by the modulus at `t`. -/
@@ -207,7 +215,7 @@ theorem modulusOfSmoothness_add_rpow_min_le (g : G → F) (t : ℝ) :
         μ.modulusOfSmoothness p r g t ^ (min 1 p).toReal := by
   rcases eq_or_ne p 0 with rfl | hp
   · simp
-  refine (modulusOfSmoothness_rpow_le_iff (TauCeti.toReal_min_one_pos hp)).2 fun h hh ↦ ?_
+  refine (modulusOfSmoothness_rpow_le_iff (ENNReal.toReal_min_one_pos hp)).2 fun h hh ↦ ?_
   rw [fwdDiff_iter_add]
   refine (TauCeti.eLpNorm_add_rpow_min_le _ _).trans (add_le_add ?_ ?_) <;>
     gcongr <;> exact eLpNorm_fwdDiff_iter_le_modulusOfSmoothness hh
@@ -242,7 +250,7 @@ theorem modulusOfSmoothness_order_add_rpow_min_le (r k : ℕ) (t : ℝ) :
       2 ^ k * μ.modulusOfSmoothness p r f t ^ (min 1 p).toReal := by
   rcases eq_or_ne p 0 with rfl | hp
   · simpa using one_le_pow₀ (one_le_two : (1 : ℝ≥0∞) ≤ 2)
-  refine (modulusOfSmoothness_rpow_le_iff (TauCeti.toReal_min_one_pos hp)).2 fun h hh ↦ ?_
+  refine (modulusOfSmoothness_rpow_le_iff (ENNReal.toReal_min_one_pos hp)).2 fun h hh ↦ ?_
   rw [add_comm r k, Function.iterate_add_apply]
   refine (TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le _ h k).trans ?_
   gcongr
@@ -256,7 +264,7 @@ theorem modulusOfSmoothness_rpow_min_le_two_pow_mul (r : ℕ) (t : ℝ) :
       2 ^ r * eLpNorm f p μ ^ (min 1 p).toReal := by
   rcases eq_or_ne p 0 with rfl | hp
   · simpa using one_le_pow₀ (one_le_two : (1 : ℝ≥0∞) ≤ 2)
-  exact (modulusOfSmoothness_rpow_le_iff (TauCeti.toReal_min_one_pos hp)).2 fun h _ ↦
+  exact (modulusOfSmoothness_rpow_le_iff (ENNReal.toReal_min_one_pos hp)).2 fun h _ ↦
     TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le f h r
 
 variable (f) in
@@ -268,7 +276,7 @@ theorem modulusOfSmoothness_mul_rpow_min_le_of_exists_nsmul_eq (hp : p ≠ 0) (r
     (hdiv : ∀ h : G, ‖h‖ ≤ m * t → ∃ h' : G, ‖h'‖ ≤ t ∧ m • h' = h) :
     μ.modulusOfSmoothness p r f (m * t) ^ (min 1 p).toReal ≤
       m ^ r * μ.modulusOfSmoothness p r f t ^ (min 1 p).toReal := by
-  refine (modulusOfSmoothness_rpow_le_iff (TauCeti.toReal_min_one_pos hp)).2 fun h hh ↦ ?_
+  refine (modulusOfSmoothness_rpow_le_iff (ENNReal.toReal_min_one_pos hp)).2 fun h hh ↦ ?_
   obtain ⟨h', hh', rfl⟩ := hdiv h hh
   refine (TauCeti.eLpNorm_fwdDiff_iter_nsmul_rpow_min_le hp f h' m r).trans ?_
   gcongr
@@ -291,8 +299,9 @@ theorem modulusOfSmoothness_mul_rpow_min_le [NormedSpace ℝ G] (r : ℕ) {m : �
   · rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hm), one_smul]
 
 /-- **The modulus tends to zero**: for `p < ∞`, `f ∈ Lᵖ` and an order `r ≠ 0`,
-`ω_r(f, t)_p → 0` as `t → 0`, for a translation-invariant measure on a group where translation
-is continuous in `Lᵖ`. -/
+`ω_r(f, t)_p → 0` as `t → 0`, for a translation-invariant, locally finite measure on a Borel space
+that is inner regular for compact sets on sets of finite measure. These hypotheses give the
+continuity of translation in `Lᵖ`. -/
 theorem tendsto_modulusOfSmoothness_zero [BorelSpace G] [μ.InnerRegularCompactLTTop]
     [IsLocallyFiniteMeasure μ] (hp : p ≠ ∞) (hr : r ≠ 0) (hf : MemLp f p μ) :
     Tendsto (μ.modulusOfSmoothness p r f) (𝓝 0) (𝓝 0) := by
@@ -300,7 +309,7 @@ theorem tendsto_modulusOfSmoothness_zero [BorelSpace G] [μ.InnerRegularCompactL
   · refine tendsto_const_nhds.congr fun t ↦ (le_antisymm
       (modulusOfSmoothness_le_iff.2 fun h _ ↦ ?_) bot_le).symm
     exact (eLpNorm_exponent_zero (hf.aestronglyMeasurable.fwdDiff_iter h r)).le
-  have hρ := TauCeti.toReal_min_one_pos hp0
+  have hρ := ENNReal.toReal_min_one_pos hp0
   -- The modulus of order one tends to zero by the continuity of translation in `Lᵖ`.
   have hone : Tendsto (μ.modulusOfSmoothness p 1 f) (𝓝 0) (𝓝 0) := by
     refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_

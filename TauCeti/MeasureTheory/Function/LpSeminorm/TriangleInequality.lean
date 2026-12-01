@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Basic.ENNReal.Real
 
 /-!
 # `Lᵖ` bounds from a pointwise bound by two functions
@@ -118,11 +119,6 @@ theorem mul_eLpNorm_add_le_of_eLpNorm_le (hp1 : 1 ≤ p) {R : ℝ} (C c : ℝ≥
         rw [ENNReal.coe_mul]
         ring
 
-/-- The exponent `ρ = min 1 p` of the `ρ`-triangle inequality is positive when `p ≠ 0`. -/
-theorem toReal_min_one_pos (hp : p ≠ 0) : 0 < (min 1 p).toReal :=
-  ENNReal.toReal_pos (lt_min one_pos (pos_iff_ne_zero.2 hp)).ne'
-    ((min_le_left 1 p).trans_lt ENNReal.one_lt_top).ne
-
 /-- **The `ρ`-triangle inequality** for the `Lᵖ` seminorm, `ρ = min 1 p`: for every exponent `p`,
 `‖f + g‖_{Lᵖ} ^ ρ ≤ ‖f‖_{Lᵖ} ^ ρ + ‖g‖_{Lᵖ} ^ ρ`. For `1 ≤ p` this is Minkowski's inequality, and
 for `p < 1`, where the `Lᵖ` seminorm is only a quasi-seminorm, it is the integrated form of
@@ -162,7 +158,7 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
       ∑ i ∈ s, eLpNorm (f i) p μ ^ (min 1 p).toReal := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [ENNReal.zero_rpow_of_pos (toReal_min_one_pos hp)]
+  | empty => simp [ENNReal.zero_rpow_of_pos (ENNReal.toReal_min_one_pos hp)]
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
