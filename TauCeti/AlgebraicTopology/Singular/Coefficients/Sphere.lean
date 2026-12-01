@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Coefficients.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 
 /-!

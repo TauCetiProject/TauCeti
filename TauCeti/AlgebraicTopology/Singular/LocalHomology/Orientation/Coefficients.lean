@@ -30,21 +30,22 @@ The integral local orientations of Tau Ceti are generators of local homology wit
 of the Künneth theorem. The two are compared by `TopPair.uliftIntSingularHomologyIso`, which is the
 coefficient map of `TauCeti.uliftIntIso`. By naturality, it carries the local orientation selected
 by an oriented chart to the generator selected by the same oriented chart with coefficients `ℤ`
-(`TauCeti.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart`), and the local
-orientation selected by an orientation of an inner product space to the generator selected by that
-orientation in the identity chart
-(`TauCeti.uliftIntSingularHomologyIso_hom_localOrientation`). So signs computed with coefficients
-`ℤ`, for instance for cross products of generators, apply to local orientations.
+(`OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart`), and
+the local orientation selected by an orientation of an inner product space to the generator
+selected by that orientation in the identity chart
+(`Orientation.uliftIntSingularHomologyIso_hom_localOrientation`). So signs computed with
+coefficients `ℤ`, for instance for cross products of generators, apply to local orientations.
 
 ## Main results
 
 * `TauCeti.singularHomologyComplSingletonIsoOfOrientation_hom_coefficient_naturality`: the
   oriented local homology isomorphism is natural in the coefficients.
-* `TauCeti.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart`: read with coefficients
-  `ℤ`, the local orientation selected by an oriented chart is the generator selected by it.
-* `TauCeti.uliftIntSingularHomologyIso_hom_localOrientation`: read with coefficients `ℤ`, the local
-  orientation selected by an orientation of an inner product space is the generator it selects in
-  the identity chart.
+* `OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart`: read
+  with coefficients `ℤ`, the local orientation selected by an oriented chart is the generator
+  selected by it.
+* `Orientation.uliftIntSingularHomologyIso_hom_localOrientation`: read with coefficients `ℤ`, the
+  local orientation selected by an orientation of an inner product space is the generator it
+  selects in the identity chart.
 
 ## References
 
@@ -104,8 +105,8 @@ lemma singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality [Topol
 
 variable [NormedAddCommGroup E]
 
-/-- The identification `Hₖ₊₁(M, M ∖ {x}) ≅ H~ₖ(Sᵏ)` of the local homology at a point of a chart
-with the reduced homology of a sphere is natural in the coefficients. -/
+/-- The identification `Hₖ₊₁(M, M ∖ {x}) ≅ H~ₖ(S)` of the local homology at a point of a chart
+with the reduced homology of the unit sphere `S` of `E` is natural in the coefficients. -/
 @[reassoc]
 lemma singularHomologyComplSingletonIso_hom_coefficient_naturality [NormedSpace ℝ E]
     (φ : OpenPartialHomeomorph M E) {x : M} (hx : x ∈ φ.source) (k : ℕ) :
@@ -163,7 +164,7 @@ variable {M E : Type} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup E]
 oriented chart, a class of the local homology with coefficients `ULift ℤ`, is carried by the change
 of coefficients to `ℤ` to the generator of `Hₙ₊₁(M, M ∖ {x}; ℤ)` selected by the same oriented
 chart. -/
-theorem uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart
+theorem _root_.OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart
     (φ : OpenPartialHomeomorph M E) {x : M} (hx : x ∈ φ.source) {n : ℕ}
     (o : Orientation ℝ E (Fin (n + 1))) (hE : finrank ℝ E = n + 1) :
     (TopPair.uliftIntSingularHomologyIso _ (n + 1)).hom
@@ -179,12 +180,13 @@ theorem uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart
 a real inner product space `E` of dimension `n + 1`, the change of coefficients from `ULift ℤ` to
 `ℤ` carries the local orientation `ω.localOrientation` to the generator of
 `Hₙ₊₁(E, E ∖ {0}; ℤ)` selected by `ω` in the identity chart. -/
-theorem uliftIntSingularHomologyIso_hom_localOrientation {n : ℕ}
+theorem _root_.Orientation.uliftIntSingularHomologyIso_hom_localOrientation {n : ℕ}
     (ω : Orientation ℝ E (Fin (n + 1))) (hE : finrank ℝ E = n + 1) :
     (TopPair.uliftIntSingularHomologyIso _ (n + 1)).hom (ω.localOrientation hE).val =
       (singularHomologyComplSingletonIsoOfOrientation (ModuleCat.of ℤ ℤ)
         (OpenPartialHomeomorph.refl E) (OpenPartialHomeomorph.mem_refl_source 0) ω hE).inv 1 := by
   rw [Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl]
-  exact uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart _ _ ω hE
+  exact OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart
+    _ _ ω hE
 
 end TauCeti

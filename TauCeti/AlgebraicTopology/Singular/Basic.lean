@@ -118,6 +118,15 @@ lemma singularHomologyFunctor_obj_map_eq_homologyMap [CategoryWithHomology C] (n
       HomologicalComplex.homologyMap
         (((AlgebraicTopology.singularChainComplexFunctor C).obj R).map f) n := rfl
 
+/-- A coefficient morphism acts on singular homology by the map in homology of its simplicial chain
+map evaluated at the singular simplicial set. -/
+lemma singularHomologyFunctor_map_app [CategoryWithHomology C] {R R' : C} (g : R ⟶ R') (n : ℕ)
+    (X : TopCat.{w}) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).map g).app X =
+      HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor C).map g).app (TopCat.toSSet.obj X)) n :=
+  (rfl)
+
 /-- The map of the singular homology functor applied to a class `μ` typed in `SSet.homology` of
 the singular simplicial set, rewritten as the simplicial homology map. The left side applies a
 map out of the homology functor's object to `μ`, which agrees with `SSet.homology` only after
