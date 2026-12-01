@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
@@ -50,6 +51,9 @@ determinant of an `A`-valued matrix coordinatewise.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
 * `Module.Basis.quotientEquiv_symm_single_mk`: a single residue coordinate represents a scalar
   multiple of a basis vector, including in noncommutative algebras.
+* `Module.Basis.linearIndependent_mk_smul_top`: for a module `M` with a basis, not necessarily
+  an algebra, the classes of the basis vectors are linearly independent over `R ⧸ J` in
+  `M ⧸ J M`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -162,6 +166,33 @@ theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
   simpa only [map_one, one_smul] using b.quotientEquiv_symm_single_mk J i (1 : R)
 
 end Quotient
+
+section QuotientSMulTop
+
+variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- The classes of a basis of a module `M` over `R` are linearly independent over `R ⧸ J` in
+`M ⧸ J M`, for every two-sided ideal `J` of `R`. -/
+theorem linearIndependent_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
+    LinearIndependent (R ⧸ J)
+      (fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) := by
+  classical
+  refine linearIndependent_iff'.2 fun s g hg i hi ↦ ?_
+  -- Lift the coefficients to `R`; the relation then says that a combination lies in `J M`.
+  let r := Function.surjInv (Ideal.Quotient.mk_surjective (I := J))
+  have hr (j : ι) : Ideal.Quotient.mk J (r (g j)) = g j :=
+    Function.surjInv_eq (Ideal.Quotient.mk_surjective (I := J)) (g j)
+  have hmem : ∑ j ∈ s, r (g j) • b j ∈ J • (⊤ : Submodule R M) := by
+    rw [← Submodule.Quotient.mk_eq_zero, ← hg, ← Submodule.mkQ_apply, map_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Submodule.mkQ_apply, ← Module.Quotient.mk_smul_mk, hr]
+  have hi' := b.mem_smul_top_iff.1 hmem i
+  simp only [map_sum, map_smul, Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
+    Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq', hi, ite_true] at hi'
+  rw [← hr i]
+  exact Ideal.Quotient.eq_zero_iff_mem.2 hi'
+
+end QuotientSMulTop
 
 end Module.Basis
 
