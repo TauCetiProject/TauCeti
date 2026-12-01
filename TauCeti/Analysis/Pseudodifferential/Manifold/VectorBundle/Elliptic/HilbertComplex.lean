@@ -478,14 +478,6 @@ theorem IsSectionClassicalElliptic.adjoint_domain_inf_adjoint_adjoint_domain_eq_
       (sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b'
         hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm x)
 
-/-- A vector whose image under a continuous linear equivalence `J` has norm at most `1` has norm
-at most `‖J.symm‖`. -/
-private theorem norm_le_norm_symm_of_norm_apply_le_one {𝕜 H₁ H₂ : Type*}
-    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup H₁] [SeminormedAddCommGroup H₂]
-    [NormedSpace 𝕜 H₁] [NormedSpace 𝕜 H₂] (J : H₁ ≃L[𝕜] H₂) {y : H₁} (hy : ‖J y‖ ≤ 1) :
-    ‖y‖ ≤ ‖(J.symm : H₂ →L[𝕜] H₁)‖ := by
-  simpa using (J.symm : H₂ →L[𝕜] H₁).le_opNorm_of_le hy
-
 /-- **The compactness property of an elliptic complex.** Under the hypotheses of
 `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_mem_adjoint_domain`
 with `m > 0`, the weak realizations `d₀ = (P')†` of `P` and `d₁ = (Q')†` of `Q` have the
@@ -546,9 +538,9 @@ theorem IsSectionClassicalElliptic.compactProperty_adjoint_sectionChartSobolevRe
   gcongr
   refine add_le_add (add_le_add ?_ ?_) ?_
   -- Each norm is bounded through `H⁰ ≃ L²` by the corresponding `L²` norm, at most `1`.
-  · exact norm_le_norm_symm_of_norm_apply_le_one J₀ h₀u
-  · exact norm_le_norm_symm_of_norm_apply_le_one J₂ h₁u
-  · exact norm_le_norm_symm_of_norm_apply_le_one J₁ hu
+  · simpa [J₀] using J₀.symm.toContinuousLinearMap.le_opNorm_of_le h₀u
+  · simpa [J₂] using J₂.symm.toContinuousLinearMap.le_opNorm_of_le h₁u
+  · simpa [J₁] using J₁.symm.toContinuousLinearMap.le_opNorm_of_le hu
 
 /-! ### Hodge theory of an elliptic complex -/
 
