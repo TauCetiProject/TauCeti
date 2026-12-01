@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
-# Homeomorphism between `(0, 1)` and `ℝ`
+# The homeomorphism `(0, 1) ≃ₜ ℝ` given by `t ↦ tan(π(t - 1/2))`
 
 Composing the affine order isomorphism `t ↦ π(t - 1/2)` from `(0, 1)` onto `(-π/2, π/2)` with
 Mathlib's `Real.tanOrderIso` yields an orientation-preserving homeomorphism `(0, 1) ≃ₜ ℝ`.
@@ -61,12 +62,11 @@ noncomputable def iooZeroOneHomeomorphReal : Ioo (0 : ℝ) 1 ≃ₜ ℝ :=
 @[simp] theorem iooZeroOneHomeomorphReal_apply (x : Ioo (0 : ℝ) 1) :
     iooZeroOneHomeomorphReal x = Real.tan (Real.pi * ((x : ℝ) - 2⁻¹)) := by
   rw [iooZeroOneHomeomorphReal, OrderIso.coe_toHomeomorph, OrderIso.trans_apply,
-    ← coe_iooZeroOneOrderIsoPiHalf, ← Real.tan_arctan (Real.tanOrderIso _), Real.arctan,
-    OrderIso.symm_apply_apply]
+    Real.tanOrderIso_apply, coe_iooZeroOneOrderIsoPiHalf]
 
 @[simp] theorem coe_iooZeroOneHomeomorphReal_symm (y : ℝ) :
     (iooZeroOneHomeomorphReal.symm y : ℝ) = Real.arctan y / Real.pi + 2⁻¹ := by
   rw [iooZeroOneHomeomorphReal, OrderIso.coe_toHomeomorph_symm, OrderIso.symm_trans_apply,
-    coe_iooZeroOneOrderIsoPiHalf_symm, Real.arctan]
+    coe_iooZeroOneOrderIsoPiHalf_symm, Real.coe_tanOrderIso_symm]
 
 end TauCeti

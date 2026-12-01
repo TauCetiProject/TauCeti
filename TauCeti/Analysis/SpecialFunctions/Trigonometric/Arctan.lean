@@ -21,6 +21,8 @@ separately is not stated there.
 
 * `Real.tanPartialHomeomorph_source`, `Real.tanPartialHomeomorph_target`: the source
   `Ioo (-(π / 2)) (π / 2)` and target `univ` of Mathlib's `Real.tanPartialHomeomorph`.
+* `Real.tanOrderIso_apply`, `Real.coe_tanOrderIso_symm`: Mathlib's `Real.tanOrderIso` evaluates
+  to `tan`, and its inverse to `arctan`.
 * `Real.abs_arctan_lt_pi_div_two`: `|arctan x| < π / 2`, the two bounds of `Real.arctan_mem_Ioo`
   in absolute-value form, as used to dominate integrals of `arctan`.
 * `Real.abs_arctan_sub_self_le`: `|arctan x - x| ≤ |x| ^ 3`, the cubic remainder of the first-order
@@ -49,6 +51,17 @@ namespace Real
 
 /-- The target of `Real.tanPartialHomeomorph` is `univ`. -/
 @[simp] theorem tanPartialHomeomorph_target : tanPartialHomeomorph.target = Set.univ :=
+  rfl
+
+/-- Evaluation of Mathlib's `Real.tanOrderIso`, which has no evaluation lemma there: it is `tan`.
+-/
+@[simp] theorem tanOrderIso_apply (x : Set.Ioo (-(π / 2)) (π / 2)) :
+    tanOrderIso x = tan x :=
+  rfl
+
+/-- Evaluation of the inverse of `Real.tanOrderIso`: it is `arctan`, which Mathlib defines as
+this inverse. -/
+@[simp] theorem coe_tanOrderIso_symm (x : ℝ) : (tanOrderIso.symm x : ℝ) = arctan x :=
   rfl
 
 /-- The arctangent is bounded in absolute value by `π / 2`. -/

@@ -11,7 +11,7 @@ public import Mathlib.Order.Interval.Set.Basic
 /-!
 # Points omitted by the inclusions between intervals
 
-The canonical inclusions `Set.inclusion : Ioo a b → Ioc a b` and `Set.inclusion : Ioc a b → Icc a b`
+The canonical inclusions `Set.inclusion : Ioc a b → Icc a b` and `Set.inclusion : Ioo a b → Ioc a b`
 each omit exactly one endpoint: a point of `Icc a b` lies outside the range of the first map
 precisely when its value is `a`, and a point of `Ioc a b` lies outside the range of the second
 precisely when its value is `b`.
