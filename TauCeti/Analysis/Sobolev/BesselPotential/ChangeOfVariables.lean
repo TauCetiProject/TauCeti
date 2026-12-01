@@ -89,7 +89,9 @@ automorphisms of `E`.
 * `BesselPotentialSpace.compContinuousLinearEquiv`: the pullback along a continuous linear
   automorphism of `E`, as an isomorphism of `H^{s,p}`, `s ∈ ℝ`, with its identity and composition
   laws `BesselPotentialSpace.compContinuousLinearEquiv_refl` and
-  `BesselPotentialSpace.compContinuousLinearEquiv_trans`.
+  `BesselPotentialSpace.compContinuousLinearEquiv_trans`; for `s ≥ 0` its `Lᵖ` function is
+  composition with the automorphism
+  (`BesselPotentialSpace.coeFn_inclusionLp_compContinuousLinearEquiv`).
 
 ## References
 
@@ -432,5 +434,17 @@ theorem compContinuousLinearEquiv_trans (e₁ e₂ : E ≃L[ℝ] E) :
         (compContinuousLinearEquiv F hp hp_top s e₁) :=
   ContinuousLinearEquiv.ext <| funext fun _ ↦ ext <| by
     simp [TemperedDistribution.compCLMOfContinuousLinearEquiv_trans]
+
+/-- **The `Lᵖ` function of a pullback.** For `s ≥ 0`, the `Lᵖ` function of the pullback of
+`u ∈ H^{s,p}` along `e` is almost everywhere the `Lᵖ` function of `u` composed with `e`. -/
+theorem coeFn_inclusionLp_compContinuousLinearEquiv (hs : 0 ≤ s) (e : E ≃L[ℝ] E)
+    (u : H^{s, p}(E, F)) :
+    ⇑(inclusionLp hs (compContinuousLinearEquiv F hp hp_top s e u)) =ᵐ[volume]
+      ⇑(inclusionLp hs u) ∘ e := by
+  obtain ⟨v, hv, hae, -⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq volume e
+      (inclusionLp hs u)
+  rwa [(inclusionLp_eq_iff hs).2 (by rw [← hv, toDistr_compContinuousLinearEquiv,
+    toTemperedDistribution_inclusionLp])]
 
 end BesselPotentialSpace
