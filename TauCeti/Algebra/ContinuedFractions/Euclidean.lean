@@ -124,9 +124,9 @@ theorem of_partDens_get?_eq_tail_regCF (n r k : ℕ) :
           exact div_ne_zero (by exact_mod_cast hm0) (by exact_mod_cast hr0)
         have hs : (of ((n : ℚ) / r)).s.get? 0 =
             some ⟨1, ⌊(Int.fract ((n : ℚ) / r))⁻¹⌋⟩ := of_s_head hfr
-        rw [partDen_eq_s_b hs, hinv, Rat.floor_natCast_div_natCast,
-          ← Int.natCast_ediv, regCF_of_pos hr, List.tail_cons, regCF_of_pos hm_pos]
-        simp only [List.getElem?_cons_zero, Option.map_some, Int.cast_natCast]
+        rw [partDen_eq_s_b hs, hinv]
+        simp [Rat.floor_natCast_div_natCast, regCF_of_pos hr, regCF_of_pos hm_pos]
+        norm_cast
       | succ k =>
         rw [of_partDens_get?_succ, hinv, of_partDens_get?_eq_tail_regCF r (n % r) k,
           regCF_of_pos hr, regCF_of_pos hm_pos]

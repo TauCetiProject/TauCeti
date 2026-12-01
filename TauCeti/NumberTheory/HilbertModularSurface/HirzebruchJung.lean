@@ -134,22 +134,29 @@ theorem hjExpansion_ne_nil {n r : ℕ} (hr : 0 < r) (h : r < n) : hjExpansion n 
   rw [ne_eq, hjExpansion_eq_nil_iff]
   omega
 
+@[elab_as_elim]
+private theorem hjExpansion_ind {P : ℕ → ℕ → Prop}
+    (hbase : ∀ n r, r = 0 ∨ n ≤ r → P n r)
+    (hstep : ∀ n r, 0 < r → r < n →
+      n ≤ (n ⌈/⌉ r) * r → (n ⌈/⌉ r) * r - n < r → P r ((n ⌈/⌉ r) * r - n) → P n r)
+    (n r : ℕ) : P n r := by
+  fun_induction hjExpansion n r with
+  | case1 n r h => exact hbase n r h
+  | case2 n r h _ ih =>
+    have hr0 : 0 < r := Nat.pos_of_ne_zero fun hr => h (Or.inl hr)
+    exact hstep n r hr0 (Nat.lt_of_not_ge fun hle => h (Or.inr hle))
+      (Nat.le_ceilDiv_mul hr0) (Nat.ceilDiv_mul_sub_lt hr0) ih
+
 /-- Every digit in `hjExpansion n r` is at least `2`. -/
 theorem two_le_mem_hjExpansion {n r b : ℕ} (hb : b ∈ hjExpansion n r) : 2 ≤ b := by
-  induction r using Nat.strong_induction_on generalizing n with
-  | ind r ih =>
-    by_cases h : r = 0 ∨ n ≤ r
-    · rcases h with rfl | h
-      · simp at hb
-      · simp [h] at hb
-    · have hr0 : 0 < r := Nat.pos_of_ne_zero fun hr => h (Or.inl hr)
-      have hnr : r < n := Nat.lt_of_not_ge fun hle => h (Or.inr hle)
-      have hlt : (n ⌈/⌉ r) * r - n < r := Nat.ceilDiv_mul_sub_lt hr0
-      have hb2 : 2 ≤ n ⌈/⌉ r := (Nat.le_ceilDiv_iff_mul_lt hr0).2 (by omega)
-      rw [hjExpansion_of_lt hr0 hnr, List.mem_cons] at hb
-      rcases hb with rfl | hb
-      · exact hb2
-      · exact ih ((n ⌈/⌉ r) * r - n) hlt hb
+  induction n, r using hjExpansion_ind generalizing b with
+  | hbase n r h => rcases h with rfl | h <;> simp_all
+  | hstep n r hr0 hnr _ _ ih =>
+    have hb2 : 2 ≤ n ⌈/⌉ r := (Nat.le_ceilDiv_iff_mul_lt hr0).2 (by omega)
+    rw [hjExpansion_of_lt hr0 hnr, List.mem_cons] at hb
+    rcases hb with rfl | hb
+    · exact hb2
+    · exact ih hb
 
 /-- The length of the Hirzebruch–Jung continued fraction of `n / r`. -/
 def hjLength (n r : ℕ) : ℕ :=
@@ -273,31 +280,31 @@ theorem one_lt_hjEval {L : List ℕ} (hL : L ≠ []) (hb : ∀ b ∈ L, 2 ≤ b)
 /-- For `r < n`, the Hirzebruch–Jung expansion `hjExpansion n r` evaluates back to `n / r`. -/
 theorem hjEval_hjExpansion {n r : ℕ} (h : r < n) :
     hjEval (hjExpansion n r) = (n : ℚ) / r := by
-  induction r using Nat.strong_induction_on generalizing n with
-  | ind r ih =>
-    rcases Nat.eq_zero_or_pos r with rfl | hr0
+  induction n, r using hjExpansion_ind with
+  | hbase n r hbase =>
+    rcases hbase with rfl | hle
     · simp
-    · rw [hjExpansion_of_lt hr0 h]
-      set b := n ⌈/⌉ r
-      set r' := b * r - n
-      have hnb : n ≤ b * r := Nat.le_ceilDiv_mul hr0
-      have hr'lt : r' < r := Nat.ceilDiv_mul_sub_lt hr0
-      have hbQ : (b : ℚ) * r - r' = n := by
-        have hsum : r' + n = b * r := by omega
-        have hsumQ : (r' : ℚ) + n = b * r := by exact_mod_cast hsum
-        linarith
-      rcases Nat.eq_zero_or_pos r' with hr'0 | hr'pos
-      · have hbn : b * r = n := by omega
-        rw [hr'0, hjExpansion_zero, hjEval_singleton]
-        have hbnQ : (b : ℚ) * r = n := by exact_mod_cast hbn
-        have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast hr0.ne'
-        field_simp
-        exact hbnQ
-      · rw [hjEval_cons, ih r' hr'lt hr'lt]
-        have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast hr0.ne'
-        have _ : (r' : ℚ) ≠ 0 := by exact_mod_cast hr'pos.ne'
-        field_simp
-        linarith
+    · omega
+  | hstep n r hr0 hnr hnb hr'lt ih =>
+    rw [hjExpansion_of_lt hr0 hnr]
+    set b := n ⌈/⌉ r
+    set r' := b * r - n
+    have hbQ : (b : ℚ) * r - r' = n := by
+      have hsum : r' + n = b * r := by omega
+      have hsumQ : (r' : ℚ) + n = b * r := by exact_mod_cast hsum
+      linarith
+    rcases Nat.eq_zero_or_pos r' with hr'0 | hr'pos
+    · have hbn : b * r = n := by omega
+      rw [hr'0, hjExpansion_zero, hjEval_singleton]
+      have hbnQ : (b : ℚ) * r = n := by exact_mod_cast hbn
+      have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast hr0.ne'
+      field_simp
+      exact hbnQ
+    · rw [hjEval_cons, ih hr'lt]
+      have hrQ : (r : ℚ) ≠ 0 := by exact_mod_cast hr0.ne'
+      have _ : (r' : ℚ) ≠ 0 := by exact_mod_cast hr'pos.ne'
+      field_simp
+      linarith
 
 /-! ### Scaling invariance -/
 
@@ -305,27 +312,23 @@ theorem hjEval_hjExpansion {n r : ℕ} (h : r < n) :
 theorem hjExpansion_mul_left (k n r : ℕ) (hk : k ≠ 0) :
     hjExpansion (k * n) (k * r) = hjExpansion n r := by
   have hk0 : 0 < k := Nat.pos_of_ne_zero hk
-  induction r using Nat.strong_induction_on generalizing n with
-  | ind r ih =>
-    by_cases h : r = 0 ∨ n ≤ r
-    · rcases h with rfl | h
-      · simp
-      · rw [hjExpansion_of_le h, hjExpansion_of_le (Nat.mul_le_mul_left k h)]
-    · have hr0 : 0 < r := Nat.pos_of_ne_zero fun hr => h (Or.inl hr)
-      have hnr : r < n := Nat.lt_of_not_ge fun hle => h (Or.inr hle)
-      have hknr : k * r < k * n := Nat.mul_lt_mul_of_pos_left hnr hk0
-      set b := n ⌈/⌉ r
-      have hr'lt : b * r - n < r := Nat.ceilDiv_mul_sub_lt hr0
-      have hlow0 : b * r < n + r := (Nat.le_ceilDiv_iff_mul_lt hr0).1 le_rfl
-      have hnb : n ≤ b * r := Nat.le_ceilDiv_mul hr0
-      have hkr : 0 < k * r := Nat.mul_pos hk0 hr0
-      have hmul : b * (k * r) = k * (b * r) := mul_left_comm b k r
-      have hceil : (k * n) ⌈/⌉ (k * r) = b :=
-        (Nat.ceilDiv_eq_iff hkr).mpr (by rw [hmul]; exact ⟨by nlinarith, by nlinarith⟩)
-      rw [hjExpansion_of_lt hkr hknr, hjExpansion_of_lt hr0 hnr, hceil]
-      have hrem : b * (k * r) - k * n = k * (b * r - n) := by
-        rw [hmul, ← Nat.mul_sub_left_distrib]
-      rw [hrem, ih (b * r - n) hr'lt r]
+  induction n, r using hjExpansion_ind with
+  | hbase n r h =>
+    rcases h with rfl | h
+    · simp
+    · rw [hjExpansion_of_le h, hjExpansion_of_le (Nat.mul_le_mul_left k h)]
+  | hstep n r hr0 hnr hnb hr'lt ih =>
+    have hknr : k * r < k * n := Nat.mul_lt_mul_of_pos_left hnr hk0
+    set b := n ⌈/⌉ r
+    have hlow0 : b * r < n + r := (Nat.le_ceilDiv_iff_mul_lt hr0).1 le_rfl
+    have hkr : 0 < k * r := Nat.mul_pos hk0 hr0
+    have hmul : b * (k * r) = k * (b * r) := mul_left_comm b k r
+    have hceil : (k * n) ⌈/⌉ (k * r) = b :=
+      (Nat.ceilDiv_eq_iff hkr).mpr (by rw [hmul]; exact ⟨by nlinarith, by nlinarith⟩)
+    rw [hjExpansion_of_lt hkr hknr, hjExpansion_of_lt hr0 hnr, hceil]
+    have hrem : b * (k * r) - k * n = k * (b * r - n) := by
+      rw [hmul, ← Nat.mul_sub_left_distrib]
+    rw [hrem, ih]
 
 /-- Dividing both arguments by `Nat.gcd n r` preserves `hjExpansion`. -/
 theorem hjExpansion_div_gcd (n r : ℕ) :
@@ -492,38 +495,38 @@ where `d = Nat.gcd n r`. -/
 theorem hjMatrix_hjExpansion_col0_eq_div_gcd {n r : ℕ} (h : r < n) :
     hjMatrix (hjExpansion n r) 0 0 = ((n / n.gcd r : ℕ) : ℤ) ∧
     hjMatrix (hjExpansion n r) 1 0 = ((r / n.gcd r : ℕ) : ℤ) := by
-  induction r using Nat.strong_induction_on generalizing n with
-  | ind r ih =>
-    rcases Nat.eq_zero_or_pos r with rfl | hr
+  induction n, r using hjExpansion_ind with
+  | hbase n r hbase =>
+    rcases hbase with rfl | hle
     · simp [Nat.div_self h]
-    · rw [hjExpansion_of_lt hr h]
-      set b := n ⌈/⌉ r
-      set r' := b * r - n
-      have hnb : n ≤ b * r := Nat.le_ceilDiv_mul hr
-      have hr'lt : r' < r := Nat.ceilDiv_mul_sub_lt hr
-      rcases Nat.eq_zero_or_pos r' with hr'0 | _
-      · have hbn : b * r = n := by omega
-        have hd : n.gcd r = r := by rw [← hbn]; exact Nat.gcd_mul_left_left b r
-        rw [hr'0, hjExpansion_zero, hjMatrix_cons, hjMatrix_nil, mul_one, hd, Nat.div_self hr]
-        simp only [hjStepMatrix_zero_zero, hjStepMatrix_one_zero, Int.natCast_one, and_true]
-        rw [← hbn, Nat.mul_div_cancel b hr]
-      · obtain ⟨ih0, ih1⟩ := ih r' hr'lt hr'lt
-        have hgcd : r.gcd r' = n.gcd r := Nat.gcd_mul_sub_eq hnb
-        set d := n.gcd r
-        have hd0 : 0 < d := Nat.gcd_pos_of_pos_right n hr
-        have hdr : d * (r / d) = r := Nat.mul_div_cancel' (Nat.gcd_dvd_right n r)
-        have hdr' : d * (r' / d) = r' := Nat.mul_div_cancel' (hgcd ▸ Nat.gcd_dvd_right r r')
-        have hdn : d * (n / d) = n := Nat.mul_div_cancel' (Nat.gcd_dvd_left n r)
-        have hsub_le : r' / d ≤ b * (r / d) := by
-          apply Nat.le_of_mul_le_mul_left _ hd0
-          rw [hdr', mul_left_comm, hdr]; exact Nat.sub_le (b * r) n
-        have hdiv_eq : b * (r / d) - r' / d = n / d := by
-          apply Nat.eq_of_mul_eq_mul_left hd0
-          rw [Nat.mul_sub_left_distrib, mul_left_comm, hdr, hdr', hdn]; omega
-        rw [hjMatrix_cons]
-        simp only [hjStepMatrix_mul_apply_zero_zero, hjStepMatrix_mul_apply_one_zero,
-          ih0, ih1, hgcd, and_true]
-        zify [hsub_le]; exact_mod_cast hdiv_eq
+    · omega
+  | hstep n r hr0 hnr hnb hr'lt ih =>
+    rw [hjExpansion_of_lt hr0 hnr]
+    set b := n ⌈/⌉ r
+    set r' := b * r - n
+    rcases Nat.eq_zero_or_pos r' with hr'0 | _
+    · have hbn : b * r = n := by omega
+      have hd : n.gcd r = r := by rw [← hbn]; exact Nat.gcd_mul_left_left b r
+      rw [hr'0, hjExpansion_zero, hjMatrix_cons, hjMatrix_nil, mul_one, hd, Nat.div_self hr0]
+      simp only [hjStepMatrix_zero_zero, hjStepMatrix_one_zero, Int.natCast_one, and_true]
+      rw [← hbn, Nat.mul_div_cancel b hr0]
+    · obtain ⟨ih0, ih1⟩ := ih hr'lt
+      have hgcd : r.gcd r' = n.gcd r := Nat.gcd_mul_sub_eq hnb
+      set d := n.gcd r
+      have hd0 : 0 < d := Nat.gcd_pos_of_pos_right n hr0
+      have hdr : d * (r / d) = r := Nat.mul_div_cancel' (Nat.gcd_dvd_right n r)
+      have hdr' : d * (r' / d) = r' := Nat.mul_div_cancel' (hgcd ▸ Nat.gcd_dvd_right r r')
+      have hdn : d * (n / d) = n := Nat.mul_div_cancel' (Nat.gcd_dvd_left n r)
+      have hsub_le : r' / d ≤ b * (r / d) := by
+        apply Nat.le_of_mul_le_mul_left _ hd0
+        rw [hdr', mul_left_comm, hdr]; exact Nat.sub_le (b * r) n
+      have hdiv_eq : b * (r / d) - r' / d = n / d := by
+        apply Nat.eq_of_mul_eq_mul_left hd0
+        rw [Nat.mul_sub_left_distrib, mul_left_comm, hdr, hdr', hdn]; omega
+      rw [hjMatrix_cons]
+      simp only [hjStepMatrix_mul_apply_zero_zero, hjStepMatrix_mul_apply_one_zero,
+        ih0, ih1, hgcd, and_true]
+      zify [hsub_le]; exact_mod_cast hdiv_eq
 
 /-- When `r < n` and `Nat.Coprime n r`, the first column of `hjMatrix (hjExpansion n r)`
 is `(n, r)`. -/
@@ -712,25 +715,23 @@ theorem hjExpansion_eq_regToHJ_regCF {n r : ℕ} (h : r < n) :
   | ind r ih =>
     rcases Nat.eq_zero_or_pos r with rfl | hr0
     · simp
-    · set a₀ := n / r
-      set m := n % r
+    · set a₀ := n / r with ha₀
+      set m := n % r with hm
       have hm_lt : m < r := Nat.mod_lt n hr0
       rw [GenContFract.regCF_of_pos hr0]
       rcases Nat.eq_zero_or_pos m with hm0 | hm0
       · have hnr : n = a₀ * r := by
-          rw [mul_comm]
-          exact (Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hm0)).symm
-        have hm_eq : n % r = 0 := hm0
-        rw [hm_eq, GenContFract.regCF_zero, regToHJ_singleton, hjExpansion_of_lt hr0 h]
+          rw [ha₀, mul_comm]
+          exact (Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero (hm ▸ hm0))).symm
+        rw [← hm, hm0, GenContFract.regCF_zero, regToHJ_singleton, hjExpansion_of_lt hr0 h]
         have hceil : n ⌈/⌉ r = a₀ := by
           rw [hnr, mul_comm a₀ r]
           exact smul_ceilDiv hr0 a₀
         rw [hceil, ← hnr, Nat.sub_self, hjExpansion_zero]
-      · rw [hjExpansion_mod_step hr0 h hm0, GenContFract.regCF_of_pos hm0]
+      · rw [hjExpansion_mod_step hr0 h hm0, GenContFract.regCF_of_pos hm0, ← hm]
         set m' := r % m
         rcases Nat.eq_zero_or_pos m' with hm'0 | hm'0
-        · rw [hm'0, GenContFract.regCF_zero, regToHJ_pair]
-          simp [m]
+        · rw [hm'0, GenContFract.regCF_zero, regToHJ_pair, hjExpansion_zero, List.append_nil]
         · rw [GenContFract.regCF_of_pos hm'0, regToHJ_cons_cons_cons]
           congr 2
           have hm'_lt_r : m' < r := lt_of_lt_of_le (Nat.mod_lt r hm0) (Nat.le_of_lt hm_lt)
