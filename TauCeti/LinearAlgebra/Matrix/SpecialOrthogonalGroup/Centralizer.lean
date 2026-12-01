@@ -76,10 +76,7 @@ def detBlockSucc : orthogonalGroup (Fin m) R →* specialOrthogonalGroup (Fin (m
     (UnitaryGroup.detUnitary.prod (MonoidHom.id _)))).codRestrict _ fun B ↦
       mem_specialOrthogonalGroup_iff.2
         ⟨(UnitaryGroup.prodBlockSucc R m (UnitaryGroup.detUnitary B, B)).property, by
-          rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.prod_apply,
-            MonoidHom.id_apply, Submonoid.coe_subtype, UnitaryGroup.det_prodBlockSucc,
-            UnitaryGroup.coe_detUnitary]
-          exact TauCeti.det_mul_self_of_mem_orthogonalGroup B.property⟩)
+          simpa using TauCeti.det_mul_self_of_mem_orthogonalGroup B.property⟩)
 
 /-- The matrix `diag(det B, B)` is `Matrix.UnitaryGroup.prodBlockSucc` applied to `(det B, B)`. -/
 theorem coe_detBlockSucc_eq_prodBlockSucc (B : orthogonalGroup (Fin m) R) :
