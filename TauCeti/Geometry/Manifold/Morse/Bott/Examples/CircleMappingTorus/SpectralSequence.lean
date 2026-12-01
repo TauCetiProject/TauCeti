@@ -104,7 +104,7 @@ variable (R) in
 monodromy `u`, for the levels `0` of `C₀` and `1` of `C₁` and the cut values `q - 1`. -/
 noncomputable abbrev circleMappingTorusSpectralSequence :=
   (circleMappingTorus R u).spectralSequence (fun C ↦ (((C : ℕ) : ℤ) : ℝ))
-    (fun C D _ ↦ circleMappingTorus_pushforward u C D) (S := fun _ ↦ circleCellGrading R R R)
+    (fun C D _ ↦ circleMappingTorus_pushforward u C D) (S := fun _ ↦ sphereCellGrading R R R 1)
     (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
     (monotone_intCast_sub 1)
 
@@ -121,7 +121,7 @@ theorem isZero_circleMappingTorusSpectralSequence_page_two_X (pq : ℤ × ℤ) (
   rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hC
   obtain ⟨p, q⟩ := pq
   simp only [ne_eq, Prod.mk.injEq] at h₀ h₁ h₂ h₃ hC
-  refine circleCellGrading_eq_bot ?_ ?_ <;> fin_cases C <;> simp at hC ⊢ <;> omega
+  refine sphereCellGrading_eq_bot ?_ ?_ <;> fin_cases C <;> simp at hC ⊢ <;> omega
 
 /-- The first page of the model vanishes outside the bands `0` and `1` of the two circles. -/
 theorem isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne (pq : ℤ × ℤ)

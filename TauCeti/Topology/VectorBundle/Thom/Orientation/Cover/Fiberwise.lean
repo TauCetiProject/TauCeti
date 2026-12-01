@@ -72,6 +72,7 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
   the lift of twisted cochains and of twisted cohomology.
 * `singularCohomologyMap_coverThomPairMapOfFiberwise_thomPairSignCohomologyMap_twistedThomClass`:
   `Ψ` pulls the lifted twisted Thom class of `E` back to that of `E'`.
+* `TauCeti.IsThomClass.coverThomPairMapOfFiberwise`: `Ψ` pulls Thom classes back to Thom classes.
 
 ## References
 
@@ -211,11 +212,10 @@ theorem deckThomPairMap_comp_coverThomPairMapOfFiberwise :
 
 section UnitsAction
 
-/-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
-of a bundle to its orientation cover. -/
-local instance instMulActionUnitsIntCoverThomPairFst : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
+-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
+-- of a bundle to its orientation cover, through which `isQuotientCoveringMap_coverThomPairMap_fst`
+-- is stated.
+attribute [local instance] instMulActionUnitsIntThomPairFst
 
 /-- The lift of `φ` is equivariant for the actions `thomPairFstMulAction` of `ℤˣ` on the total
 spaces of the Thom pairs of the pull-backs, in which `-1` acts by the lifted deck involution. -/
@@ -409,6 +409,20 @@ theorem singularCohomologyMap_coverThomPairMapOfFiberwise_thomPairSignCohomology
     thomPairSignCohomologyMap_comp_singularCohomologyMap_coverThomPairMapOfFiberwise,
     ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
     twistedCohomologyMap_thomPairMapOfFiberwise_twistedThomClass]
+
+omit [FiniteDimensional ℝ F] in
+variable {R k M} in
+/-- **The lift of `φ` pulls Thom classes back to Thom classes.** The pull-back along the lift `Ψ`
+of `φ` to the Thom pairs of the orientation covers of a Thom class of the pull-back of `E` to its
+orientation cover is a Thom class of the pull-back of `E'` to its orientation cover. -/
+theorem _root_.TauCeti.IsThomClass.coverThomPairMapOfFiberwise
+    {u : (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
+      |>.singularCohomology (ModuleCat.of R R) k M (finrank ℝ F)}
+    (hu : IsThomClass F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) u) :
+    IsThomClass F ((projection : C(VectorBundleOrientationCover F E' ι, B)) *ᵖ E')
+      (TopPair.singularCohomologyMap
+        (coverThomPairMapOfFiberwise F E E' ι (g := ContinuousMap.id B) hι hφ) (finrank ℝ F) u) :=
+  hu.thomPairMapOfFiberwise (continuous_totalSpaceMk_coverMap hι hφ)
 
 end ChainMap
 
