@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Sobolev.Dilation
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 -- The remaining imports are private: they are used only to build the counterexample.
+import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Measure.OpenPos
 
@@ -94,17 +94,13 @@ private theorem exists_fderiv_apply_ne_zero {v : E} (hv : v ≠ 0) (φ : ContDif
   by_contra! h
   have hd : Differentiable ℝ fun y => φ y • e :=
     (φ.contDiff (n := 1)).differentiable one_ne_zero |>.smul_const e
-  -- Along the line `t ↦ t • v` the derivative is `∂ᵥ(φ • e) (t • v) = 0`.
-  have hline : ∀ t : ℝ, HasDerivAt (fun t : ℝ => φ (t • v) • e) 0 t := fun t => by
-    have := (hd (t • v)).hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).smul_const v)
-    simpa [h, Function.comp_def] using this
-  have hconst := is_const_of_deriv_eq_zero (fun t => (hline t).differentiableAt)
-    (fun t => (hline t).deriv) 0 (φ.rOut / ‖v‖)
+  -- Along the line `t ↦ t • v` the function is constant, equal to its value `φ 0 • e` at `0`.
+  have hconst := apply_add_smul_eq_of_fderiv_apply_eq hd h 0 (φ.rOut / ‖v‖)
   have hfar : φ ((φ.rOut / ‖v‖) • v) = 0 := φ.zero_of_le_dist <| by
     rw [dist_zero_right, norm_smul, Real.norm_of_nonneg (div_nonneg φ.rOut_pos.le (norm_nonneg v)),
       div_mul_cancel₀ _ (norm_ne_zero_iff.2 hv)]
   have h0 : φ 0 = 1 := φ.one_of_mem_closedBall (by simp [φ.rIn_pos.le])
-  simp [hfar, h0, he] at hconst
+  exact he (by simpa [hfar, h0] using hconst.symm)
 
 /-- **Directional differentiation is unbounded in every `Lᵖ` seminorm.** For every direction
 `v ≠ 0` and every exponent `p ≠ 0`, including `p = ∞`, there is no constant `C` with
