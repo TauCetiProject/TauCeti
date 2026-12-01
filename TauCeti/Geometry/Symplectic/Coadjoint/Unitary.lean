@@ -380,6 +380,22 @@ theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single (i : ι
       right_inv := fun _ ↦ rfl : {p : ι × ι // p.1 = i ∧ p.2 ≠ i} ≃ {k : ι // k ≠ i}}).trans
     (by simp)
 
+/-- **The orbit through a projector covector has dimension `2 r (n - r)`**: for a set `s` of `r`
+indices, the tangent model of the orbit of `U(n)` through `⟨diag(1_s), ·⟩`, the covector of the
+orthogonal projector onto the coordinate plane spanned by the `eᵢ` with `i ∈ s`, has real dimension
+`2 r (n - r)`. The pairs `(j, k)` with `s_k < s_j` are those with `j ∈ s` and `k ∉ s`. This is the
+real dimension of the Grassmannian of `r`-planes in `ℂⁿ`. -/
+theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator (s : Finset ι) :
+    finrank ℝ (unitaryLieAlgebra ι ⧸
+        (lieAnnihilator ℝ (unitaryLieAlgebra ι)
+          (unitaryTorusDualInclusion ι ((s : Set ι).indicator 1))).toSubmodule) =
+      2 * (s.card * (Fintype.card ι - s.card)) := by
+  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_eq_two_mul, ← Finset.card_compl,
+    ← Finset.card_product, ← Fintype.card_coe]
+  congr 1
+  refine Fintype.card_congr (Equiv.subtypeEquivRight fun p ↦ ?_)
+  by_cases h₁ : p.1 ∈ s <;> by_cases h₂ : p.2 ∈ s <;> simp [h₁, h₂]
+
 /-- **The regular coadjoint orbits of `U(n)` have dimension `n (n - 1)`**: for pairwise distinct
 `s₁, …, sₙ`, the tangent model of the orbit through `⟨diag(s), ·⟩` has real dimension `n (n - 1)`,
 twice the number of positive roots. For `U(3)` and `s = (1, 0, -1)` this is `6`. -/
