@@ -174,6 +174,7 @@ theorem norm_padicIntAlgebraMap [NormOneClass K] (a : ℤ_[p]) :
 
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the structure map `ℤ_p → K` of a compatible
 `ℤ_p`-algebra structure preserves norms. -/
+@[simp]
 theorem _root_.PadicInt.norm_algebraMap [NormOneClass K] [Algebra ℤ_[p] K]
     [IsScalarTower ℤ_[p] ℚ_[p] K] (a : ℤ_[p]) : ‖algebraMap ℤ_[p] K a‖ = ‖a‖ := by
   rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] K, PadicInt.algebraMap_apply,
