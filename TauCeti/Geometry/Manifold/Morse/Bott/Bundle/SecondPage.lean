@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.IndexFiltration
 import TauCeti.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyIsoOfScMap
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Geometry.Manifold.Morse.Bott.Product
 
@@ -79,7 +80,7 @@ horizontal-lift identification of its trajectory spaces, is not part of this fil
 vanishes. In the index filtration the critical points of index `l` sit at `q = l - 1`, so those of
 index `0` occupy the point `q = -1`, which need not vanish; the identification here is therefore
 built from an isomorphism of the short complexes around `(p, q)` with those of the base Morse
-complex with coefficients, which is indexed by `ℤ`.
+complex with coefficients, which is indexed by `ℤ` (`HomologicalComplex.homologyIsoOfScMap`).
 
 ## References
 
@@ -159,7 +160,8 @@ variable (rank S transport) in
 degree `l` is the module `morseBundleChains rank S l m` of chains on the critical points of index
 `l` with coefficients in the fibre chains of degree `m`, and its differential is the twisted Morse
 differential `x ↦ (D ↦ ∑_C T C D (x C))`, each base trajectory acting by transport. When the fibre
-chains are the homology of the fibres `Z_C`, this is the Morse complex of the base with
+chains are the homology of the fibres `Z_C` and `T C D` is the signed sum of the maps induced by
+parallel transport along the base trajectories, this is the Morse complex of the base with
 coefficients in the system `L_m(C) = H_m(Z_C)`. -/
 -- The body is exposed so that the terms of the complex compute to the modules of chains, on
 -- which the identification of the second page below is built, as for
@@ -356,39 +358,23 @@ noncomputable def morseBundleIndexPageThreeXIso (pq : ℤ × ℤ) (k l m : ℤ) 
       (morseBundleCoefficientComplex rank S transport htransport htS hcomp m).homology l :=
   ((morseBundleIndexSpectralSequence rank n boundary hboundary transport htransport hchain hcomp
       hbS htS).iso 2 3 pq).symm ≪≫
-    ((morseBundleIndexSpectralSequence rank n boundary hboundary transport htransport hchain hcomp
-      hbS htS).page 2).homologyIsoSc' (pq.1 - 2, pq.2 + 1) pq (pq.1 + 2, pq.2 - 1)
+    HomologicalComplex.homologyIsoOfScMap _ _
       ((ComplexShape.up' _).prev_eq' (Prod.ext (by simp) (by simp)))
-      ((ComplexShape.up' _).next_eq' (Prod.ext (by simp) (by simp; ring))) ≪≫
-    ShortComplex.homologyMapIso (ShortComplex.isoMk
-      (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain hcomp
-        hbS htS hB (pq.1 - 2, pq.2 + 1) (k + 1) (l + 1) m (by dsimp; omega) (by dsimp; omega)
-        (by omega))
-      (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain hcomp
-        hbS htS hB pq k l m hk hl hm)
-      (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain hcomp
-        hbS htS hB (pq.1 + 2, pq.2 - 1) (k - 1) (l - 1) m (by dsimp; omega) (by dsimp; omega)
-        (by omega))
-      (page_two_d_comp_morseBundleIndexFirstPageXIso_hom rank n boundary hboundary transport
-        htransport hchain hcomp hbS htS hB (by simp) (by simp) _ _ _ _ _ _).symm
-      (page_two_d_comp_morseBundleIndexFirstPageXIso_hom rank n boundary hboundary transport
-        htransport hchain hcomp hbS htS hB (by simp) (by simp) _ _ _ _ _ _).symm) ≪≫
-    ((morseBundleCoefficientComplex rank S transport htransport htS hcomp m).homologyIsoSc'
-      (l + 1) l (l - 1) (ChainComplex.prev ℤ l) (ChainComplex.next ℤ l)).symm
-
-/-- A cycle of the first page at `pq`, read as a chain with coefficients, is a cycle of the base
-Morse complex with coefficients: the first differential is its differential. -/
-theorem iCycles_comp_morseBundleIndexFirstPageXIso_hom_comp_d (pq : ℤ × ℤ) (k l m : ℤ)
-    (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    (((morseBundleIndexSpectralSequence rank n boundary hboundary transport htransport hchain
-        hcomp hbS htS).page 2).iCycles pq ≫
-      (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain hcomp
-        hbS htS hB pq k l m hk hl hm).hom) ≫
-      (morseBundleCoefficientComplex rank S transport htransport htS hcomp m).d l (l - 1) = 0 := by
-  rw [Category.assoc, ← page_two_d_comp_morseBundleIndexFirstPageXIso_hom rank n boundary
-    hboundary transport htransport hchain hcomp hbS htS hB (pq' := (pq.1 + 2, pq.2 - 1))
-    (k' := k - 1) rfl (by simp) hk (by simp; omega) hl (by simp; omega) hm (by omega),
-    HomologicalComplex.iCycles_d_assoc, zero_comp]
+      ((ComplexShape.up' _).next_eq' (Prod.ext (by simp) (by simp; ring)))
+      (ChainComplex.prev ℤ l) (ChainComplex.next ℤ l)
+      (ShortComplex.isoMk
+        (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain hcomp
+          hbS htS hB (pq.1 - 2, pq.2 + 1) (k + 1) (l + 1) m (by dsimp; omega) (by dsimp; omega)
+          (by omega))
+        (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain hcomp
+          hbS htS hB pq k l m hk hl hm)
+        (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain hcomp
+          hbS htS hB (pq.1 + 2, pq.2 - 1) (k - 1) (l - 1) m (by dsimp; omega) (by dsimp; omega)
+          (by omega))
+        (page_two_d_comp_morseBundleIndexFirstPageXIso_hom rank n boundary hboundary transport
+          htransport hchain hcomp hbS htS hB (by simp) (by simp) _ _ _ _ _ _).symm
+        (page_two_d_comp_morseBundleIndexFirstPageXIso_hom rank n boundary hboundary transport
+          htransport hchain hcomp hbS htS hB (by simp) (by simp) _ _ _ _ _ _).symm).hom
 
 /-- **The second page on classes.** The identification of the second page
 (`TauCeti.BottChainData.morseBundleIndexPageThreeXIso`) sends the class of a cycle `x` of the
@@ -409,18 +395,15 @@ theorem homologyπ_comp_iso_hom_comp_morseBundleIndexPageThreeXIso_hom (pq : ℤ
             hcomp hbS htS).page 2).iCycles pq ≫
             (morseBundleIndexFirstPageXIso rank n boundary hboundary transport htransport hchain
               hcomp hbS htS hB pq k l m hk hl hm).hom) (l - 1) (ChainComplex.next ℤ l)
-          (iCycles_comp_morseBundleIndexFirstPageXIso_hom_comp_d rank n boundary hboundary
-            transport htransport hchain hcomp hbS htS hB pq k l m hk hl hm) ≫
+          (by
+            rw [Category.assoc, ← page_two_d_comp_morseBundleIndexFirstPageXIso_hom rank n boundary
+              hboundary transport htransport hchain hcomp hbS htS hB (pq' := (pq.1 + 2, pq.2 - 1))
+              (k' := k - 1) rfl (by simp) hk (by simp; omega) hl (by simp; omega) hm (by omega),
+              HomologicalComplex.iCycles_d_assoc, zero_comp]) ≫
         (morseBundleCoefficientComplex rank S transport htransport htS hcomp m).homologyπ l := by
   -- `rw` rather than `simp`, which would unfold the spectral sequence into private proofs
-  rw [morseBundleIndexPageThreeXIso, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    Iso.hom_inv_id_assoc, ShortComplex.homologyMapIso_hom, Iso.symm_hom,
-    HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homologyπ_naturality_assoc,
-    HomologicalComplex.π_homologyIsoSc'_inv, ← Category.assoc, ← Category.assoc]
-  congr 1
-  rw [← cancel_mono ((morseBundleCoefficientComplex rank S transport htransport htS hcomp m).iCycles
-    l)]
-  simp [HomologicalComplex.liftCycles_i]
+  rw [morseBundleIndexPageThreeXIso, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc]
+  exact HomologicalComplex.homologyπ_comp_homologyIsoOfScMap_hom _ _ _ _ _ _ _
 
 end SecondPage
 
@@ -431,29 +414,6 @@ section PointFibre
 variable [Fintype ι] {R : Type*} [CommRing R] (rank : ι → ℕ) {c : ι → ι → R}
   (hc : ∀ C D, c C D ≠ 0 → rank C = rank D + 1) (hcc : ∀ C D, ∑ E, c C E * c E D = 0)
 
-omit [Fintype ι] in
-include hc in
-/-- The transports `c C D • id` of the point fibre lower the index by one where they are nonzero. -/
-theorem rank_eq_add_one_of_smul_id_ne_zero (C D : ι) (h : c C D • (LinearMap.id : R →ₗ[R] R) ≠ 0) :
-    rank C = rank D + 1 :=
-  hc C D fun h' ↦ h (by rw [h', zero_smul])
-
-omit [Fintype ι] in
-/-- The transports `c C D • id` of the point fibre keep the degree `0` of its chains. -/
-theorem smul_id_mem_pointGrading (c : ι → ι → R) (C D : ι) (j : ℤ) (x : R)
-    (hx : x ∈ (if j = 0 then ⊤ else ⊥ : Submodule R R)) :
-    (c C D • (LinearMap.id : R →ₗ[R] R)) x ∈ (if j = 0 then ⊤ else ⊥ : Submodule R R) := by
-  rw [LinearMap.smul_apply, LinearMap.id_apply]
-  exact Submodule.smul_mem _ _ hx
-
-include hcc in
-/-- The transports `c C D • id` of the point fibre satisfy the twisted relation, since the
-trajectory counts `c` satisfy `∂ ∘ ∂ = 0`. -/
-theorem sum_smul_id_comp_smul_id_eq_zero (C D : ι) :
-    ∑ E, (c E D • (LinearMap.id : R →ₗ[R] R)) ∘ₗ (c C E • LinearMap.id) = 0 := by
-  ext
-  simp [mul_comm (c _ D), hcc C D]
-
 /-- **The index spectral sequence of a Morse function with point fibre**: the Bott data
 `TauCeti.BottChainData.morseBundle` of the pullback of a Morse function to the bundle with point
 fibres, whose chains on each critical point are `R` in degree `0` and whose transports are the
@@ -461,11 +421,11 @@ multiplications by the trajectory counts `c C D`. -/
 noncomputable abbrev morsePointIndexSpectralSequence :=
   morseBundleIndexSpectralSequence rank 0 (fun _ ↦ (0 : R →ₗ[R] R))
     (fun _ ↦ LinearMap.zero_comp 0) (fun C D ↦ c C D • LinearMap.id)
-    (rank_eq_add_one_of_smul_id_ne_zero rank hc)
+    (rank_eq_add_one_of_smul_id_ne_zero rank c hc)
     (fun _ _ ↦ by rw [LinearMap.zero_comp, LinearMap.comp_zero])
-    (sum_smul_id_comp_smul_id_eq_zero hcc) (S := fun _ j ↦ if j = 0 then ⊤ else ⊥)
+    (sum_smul_id_comp_smul_id_eq_zero c hcc) (S := fun _ ↦ trivialGrading R R)
     (fun _ _ _ _ ↦ by rw [LinearMap.zero_apply]; exact zero_mem _)
-    (smul_id_mem_pointGrading c)
+    (smul_id_mem c (trivialGrading R R))
 
 /-- **The fibre rows of the point fibre vanish.** The first page of the index spectral sequence
 with point fibre vanishes at `(p, q)` off the row of fibre degree `m = -(p + q) - (q + 1) = 0`: the
@@ -473,7 +433,8 @@ chains on each critical point sit in degree `0`. -/
 theorem isZero_morsePointIndexSpectralSequence_page_two_X (pq : ℤ × ℤ)
     (h : pq.1 + 2 * pq.2 + 1 ≠ 0) :
     IsZero (((morsePointIndexSpectralSequence rank hc hcc).page 2).X pq) :=
-  IsZero.of_iso (isZero_morseBundleCoefficientComplex_X _ _ _ fun _ _ ↦ by simp; omega)
+  IsZero.of_iso (isZero_morseBundleCoefficientComplex_X _ _ _ fun _ _ ↦
+    trivialGrading_eq_bot R R (by omega))
     (morseBundleIndexFirstPageXIso rank 0 _ _ _ _ _ _ _ _ (fun _ ↦ rfl) pq (-(pq.1 + pq.2))
       (pq.2 + 1) (-(pq.1 + 2 * pq.2 + 1)) (by ring) rfl (by ring))
 
@@ -493,33 +454,12 @@ theorem morsePointIndexSpectralSequence_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) 
     · exact Or.inl (isZero_morsePointIndexSpectralSequence_page_two_X rank hc hcc pq h)
   · exact HomologicalComplex.shape _ _ _ hrel
 
-include hc in
-/-- The pushforwards of the Bott data of a Morse function respect the grading of its chains in
-degree `0`, as `TauCeti.BottChainData.chainComplex` requires. -/
-theorem ofMorse_pushforward_mem_pointGrading (C D : ι) (j : ℤ) (x : R)
-    (hx : x ∈ (if j = 0 then ⊤ else ⊥ : Submodule R R)) :
-    (ofMorse rank c hc hcc).pushforward C D x ∈
-      (if j + bottDegreeShift (ofMorse rank c hc hcc).rank C D = 0 then ⊤ else ⊥ :
-        Submodule R R) := by
-  rw [ofMorse_pushforward]
-  by_cases h : c C D = 0
-  · simp [h]
-  · rw [ofMorse_rank, bottDegreeShift_eq_zero_of_eq_add_one rank (hc C D h), add_zero]
-    exact smul_id_mem_pointGrading c C D j x hx
-
-/-- The boundaries of the Bott data of a Morse function vanish, so they respect any grading. -/
-theorem ofMorse_boundary_mem_pointGrading (C : ι) (j : ℤ) (x : R)
-    (_ : x ∈ (if j = 0 then ⊤ else ⊥ : Submodule R R)) :
-    (ofMorse rank c hc hcc).boundary C x ∈ (if j - 1 = 0 then ⊤ else ⊥ : Submodule R R) := by
-  rw [ofMorse_boundary, LinearMap.zero_apply]
-  exact zero_mem _
-
 /-- In fibre degree `0`, the chains of index `l` with coefficients in the point fibre are the
 chains of total degree `l` of the Bott complex of the Morse function: both are the chains supported
 on the critical points of index `l`. -/
-theorem morseBundleChains_pointGrading_eq_totalDegree_ofMorse (l : ℤ) :
-    morseBundleChains rank (fun _ j ↦ (if j = 0 then ⊤ else ⊥ : Submodule R R)) l 0 =
-      (ofMorse rank c hc hcc).totalDegree (fun _ j ↦ if j = 0 then ⊤ else ⊥) l := by
+theorem morseBundleChains_trivialGrading_eq_totalDegree_ofMorse (l : ℤ) :
+    morseBundleChains rank (fun _ ↦ trivialGrading R R) l 0 =
+      (ofMorse rank c hc hcc).totalDegree (fun _ ↦ trivialGrading R R) l := by
   ext x
   rw [mem_morseBundleChains_iff, mem_totalDegree_ofMorse_iff]
   refine forall_congr' fun C ↦ ?_
@@ -532,24 +472,26 @@ degree `0`, the base Morse complex with coefficients in the point fibre
 (`TauCeti.BottChainData.ofMorse`), whose term of degree `l` consists of the chains on the
 critical points of index `l` and whose differential is the Morse differential `x ↦ x ᵥ* c`. -/
 noncomputable def morseBundleCoefficientComplexPointIso :
-    morseBundleCoefficientComplex rank (fun _ j ↦ if j = 0 then ⊤ else ⊥)
-        (fun C D ↦ c C D • (LinearMap.id : R →ₗ[R] R)) (rank_eq_add_one_of_smul_id_ne_zero rank hc)
-        (smul_id_mem_pointGrading c) (sum_smul_id_comp_smul_id_eq_zero hcc) 0 ≅
-      (ofMorse rank c hc hcc).chainComplex (ofMorse_boundary_mem_pointGrading rank hc hcc)
-        (ofMorse_pushforward_mem_pointGrading rank hc hcc) :=
+    morseBundleCoefficientComplex rank (fun _ ↦ trivialGrading R R)
+        (fun C D ↦ c C D • (LinearMap.id : R →ₗ[R] R))
+        (rank_eq_add_one_of_smul_id_ne_zero rank c hc) (smul_id_mem c (trivialGrading R R))
+        (sum_smul_id_comp_smul_id_eq_zero c hcc) 0 ≅
+      (ofMorse rank c hc hcc).chainComplex (ofMorse_boundary_mem_trivialGrading rank c hc hcc)
+        (ofMorse_pushforward_mem_trivialGrading rank c hc hcc) :=
   HomologicalComplex.Hom.isoOfComponents
     (fun l ↦ (LinearEquiv.ofEq _ _
-      (morseBundleChains_pointGrading_eq_totalDegree_ofMorse rank hc hcc l)).toModuleIso)
+      (morseBundleChains_trivialGrading_eq_totalDegree_ofMorse rank hc hcc l)).toModuleIso)
     (by
       rintro i j (rfl : j + 1 = i)
       ext x : 2
       refine Subtype.ext (funext fun D ↦ ?_)
       have h₁ := congrFun (chainComplex_d_apply (ofMorse rank c hc hcc)
-        (ofMorse_boundary_mem_pointGrading rank hc hcc)
-        (ofMorse_pushforward_mem_pointGrading rank hc hcc) j (LinearEquiv.ofEq _ _
-          (morseBundleChains_pointGrading_eq_totalDegree_ofMorse rank hc hcc (j + 1)) x)) D
+        (ofMorse_boundary_mem_trivialGrading rank c hc hcc)
+        (ofMorse_pushforward_mem_trivialGrading rank c hc hcc) j (LinearEquiv.ofEq _ _
+          (morseBundleChains_trivialGrading_eq_totalDegree_ofMorse rank hc hcc (j + 1)) x)) D
       have h₂ := morseBundleCoefficientComplex_d_apply rank _ _ (rank_eq_add_one_of_smul_id_ne_zero
-        rank hc) (smul_id_mem_pointGrading c) (sum_smul_id_comp_smul_id_eq_zero hcc) 0 j x D
+        rank c hc) (smul_id_mem c (trivialGrading R R)) (sum_smul_id_comp_smul_id_eq_zero c hcc) 0
+        j x D
       -- both sides are the values of the two differentials on the same chain
       refine h₁.trans (Eq.trans ?_ h₂.symm)
       simp only [differential_ofMorse, Matrix.vecMulLinear_apply, Matrix.vecMul_eq_sum,
@@ -567,8 +509,8 @@ complex of the base (`TauCeti.BottChainData.ofMorse`): `E^r_(l, 0) = E²_(l, 0) 
 noncomputable def morsePointIndexPageXIso (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (l : ℤ)
     (hl : pq.2 + 1 = l) (h : pq.1 + 2 * pq.2 + 1 = 0) :
     ((morsePointIndexSpectralSequence rank hc hcc).page r).X pq ≅
-      ((ofMorse rank c hc hcc).chainComplex (ofMorse_boundary_mem_pointGrading rank hc hcc)
-        (ofMorse_pushforward_mem_pointGrading rank hc hcc)).homology l :=
+      ((ofMorse rank c hc hcc).chainComplex (ofMorse_boundary_mem_trivialGrading rank c hc hcc)
+        (ofMorse_pushforward_mem_trivialGrading rank c hc hcc)).homology l :=
   ((morsePointIndexSpectralSequence rank hc hcc).pageXIsoOfStabilises pq 3 (by norm_num)
       (((morsePointIndexSpectralSequence rank hc hcc).stabilisesAt_iff_forall_d_eq_zero pq 3).2
         fun r' hr' pq' ↦
