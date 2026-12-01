@@ -15,7 +15,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.Derivation
 
 /-!
-# Hochschild cohomology of a separable algebra vanishes in positive degree
+# Hochschild cohomology of a separable algebra vanishes in positive degree; derivations are inner
 
 A separability idempotent for an `R`-algebra `A` (`TauCeti.IsSeparabilityIdempotent`) is an
 element `e = ∑ᵢ xᵢ ⊗ yᵢ` of `A ⊗[R] A` with `∑ᵢ xᵢ yᵢ = 1` and `(a ⊗ 1) e = e (1 ⊗ a)` for every
@@ -31,6 +31,14 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
 `HH^{≥1}(A, M) = 0`, while `HH⁰(A, A)` is the centre
 (`TauCeti.mem_hochschildBimoduleCocycles_zero_iff`).
 
+In degree one, the vanishing of `HH¹(A, M)` for separable `A` says that every derivation `A → M`
+(degree-one cocycle) is inner, that is, of the form `a ↦ a m - m a`. Over a field and for
+finite-dimensional `M`, rank-nullity for `m ↦ (a ↦ a m - m a)` then gives
+`dim Der(A, M) + dim Z(M) = dim M`, where the centre `Z(M)` is `HH⁰(A, M)`. Over a nontrivial
+commutative ring `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`; over a
+field and for nonempty `ι`, that formula then shows its centre is one-dimensional. For a
+commutative ring `R`, every `R`-linear derivation `R → R` is zero.
+
 ## Main results
 
 * `IsSeparabilityIdempotent.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries`:
@@ -40,11 +48,11 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
 * `TauCeti.IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_range`: every derivation
   `A → M` is inner.
 * `TauCeti.IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finrank_zero`:
-  over a field, `dim Der(A, M) + dim Z(M) = dim M`.
+  over a field and for finite-dimensional `M`, `dim Der(A, M) + dim Z(M) = dim M`.
 * `TauCeti.finrank_hochschildBimoduleCocycles_one_matrix`,
   `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a nontrivial commutative ring
-  `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`; over a field its centre
-  has dimension `1`.
+  `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`; over a field and for
+  nonempty `ι`, its centre has dimension `1`.
 * `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring `R` has no nonzero
   `R`-linear derivations `R → R`.
 
