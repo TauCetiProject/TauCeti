@@ -92,6 +92,14 @@ theorem exists_bottomRowMod_eq_of_isDedekindDomain {v : Fin 2 → A ⧸ I}
 
 open UniqueFactorizationMonoid
 
+private theorem absNorm_ne_zero_of_mem_factors {I P : Ideal A} [Finite (A ⧸ I)]
+    (hP : P ∈ factors I) : absNorm P ≠ 0 := by
+  have hI : I ≠ ⊥ := ne_zero_of_mem_factors hP
+  have hN : absNorm I ≠ 0 := by
+    rw [absNorm_of_ne_bot hI, Submodule.cardQuot_apply]
+    exact Nat.card_pos.ne'
+  exact ne_zero_of_dvd_ne_zero hN (map_dvd absNorm (dvd_of_mem_factors hP))
+
 open Classical in
 /-- The cleared-denominator indices for finite quotients follow from Jordan's and Euler's
 totient formulas. -/
@@ -129,10 +137,8 @@ private theorem level_indices_mul_prod_absNorm [Finite (A ⧸ I)] (hI : I ≠ 0)
     simpa only [hprod absNorm, hprod (fun P ↦ absNorm P - 1)] using
       Ideal.card_units_quotient_mul_prod_absNorm I hS
   refine ⟨?_, h1⟩
-  have hN := (absNorm_ne_zero_iff I).mpr ‹Finite (A ⧸ I)›
   have hpos : 0 < ∏ P ∈ T, absNorm P := Finset.prod_pos fun P hP ↦
-    Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hN
-      (map_dvd absNorm (dvd_of_mem_factors (Multiset.mem_toFinset.mp hP))))
+    Nat.pos_of_ne_zero (absNorm_ne_zero_of_mem_factors (Multiset.mem_toFinset.mp hP))
   refine Nat.eq_of_mul_eq_mul_right (Nat.mul_pos (Nat.card_pos (α := (A ⧸ I)ˣ)) hpos) ?_
   calc
     _ = (GL2K1 I).index * ∏ P ∈ T, absNorm P ^ 2 := by
@@ -176,12 +182,9 @@ private theorem eq_prod_absNorm_pow_sub_one_mul [Finite (A ⧸ I)] (hI : I ≠ 0
     (hx : x * (∏ P ∈ (factors I).toFinset, absNorm P ^ d) =
       absNorm I ^ d * ∏ P ∈ (factors I).toFinset, f P) :
     x = ∏ P ∈ (factors I).toFinset, (absNorm P ^ ((factors I).count P - 1)) ^ d * f P := by
-  have hN : absNorm I ≠ 0 := by
-    simpa only [Ideal.absNorm_of_ne_bot (by simpa using hI), Submodule.cardQuot_apply] using
-      (Nat.card_pos (α := A ⧸ I)).ne'
-  refine Nat.eq_of_mul_eq_mul_right (Finset.prod_pos fun P hP ↦ pow_pos
-    (Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hN
-      (map_dvd absNorm (dvd_of_mem_factors (Multiset.mem_toFinset.mp hP))))) d) ?_
+  refine Nat.eq_of_mul_eq_mul_right (Finset.prod_pos fun P hP ↦
+    pow_pos (Nat.pos_of_ne_zero
+      (absNorm_ne_zero_of_mem_factors (I := I) (Multiset.mem_toFinset.mp hP))) d) ?_
   have hnorm : ∏ P ∈ (factors I).toFinset, absNorm P ^ (factors I).count P = absNorm I := by
     rw [← Finset.prod_multiset_map_count, ← map_multiset_prod,
       associated_iff_eq.mp (factors_prod hI)]
@@ -226,13 +229,8 @@ theorem GL2K0.index_eq_absNorm_mul_prod {F : Type*} [Semifield F] [CharZero F]
   swap
   · have : Infinite A := Infinite.of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
     simp [GL2K0.index_eq_zero_of_infinite, Ideal.absNorm_eq_natCard]
-  have hne := hI.resolve_right (fun h ↦ h.not_finite hfin)
-  -- The level is nonzero in this branch, which suffices to compute its norm over any A.
-  have hN : absNorm I ≠ 0 := by
-    simpa only [Ideal.absNorm_of_ne_bot (by simpa using hne), Submodule.cardQuot_apply] using
-      (Nat.card_pos (α := A ⧸ I)).ne'
   have hNP (P) (hP : P ∈ (factors I).toFinset) : (absNorm P : F) ≠ 0 := Nat.cast_ne_zero.mpr
-    (ne_zero_of_dvd_ne_zero hN (map_dvd absNorm (dvd_of_mem_factors (Multiset.mem_toFinset.mp hP))))
+    (absNorm_ne_zero_of_mem_factors (Multiset.mem_toFinset.mp hP))
   have hfactor (P) (hP : P ∈ (factors I).toFinset) :
       (1 + (absNorm P : F)⁻¹) * absNorm P = (absNorm P + 1 : ℕ) := by
     rw [add_mul, one_mul, inv_mul_cancel₀ (hNP P hP), Nat.cast_add, Nat.cast_one]
