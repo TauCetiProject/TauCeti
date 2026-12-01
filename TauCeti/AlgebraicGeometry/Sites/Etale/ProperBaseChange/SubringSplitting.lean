@@ -57,7 +57,7 @@ Consequently:
   (`TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.mem_range_comap_or`);
 * any locally constant function on `Spec (B / J B)` pulling back to `0` on both charts is `0`
   (`TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.eq_zero_of_comap_eq_zero`);
-* when `D` is a pre-valuation ring and `ℓ ≠ 0` is invertible in `D`, line-chart clopen descent
+* when `D` is a pre-valuation ring and `ℓ` is invertible in `D`, line-chart clopen descent
   and Kummer surjectivity give the joint existence of a splitting `B₁, B₂, B₃` and a
   Mayer–Vietoris exact sequence for
   `TauCeti.absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ)` across all

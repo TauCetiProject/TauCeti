@@ -130,7 +130,8 @@ theorem Submodule.exists_finset_eq_zero_of_apply_eq_zero {R M ι : Type*} [CommR
   exact ⟨S, fun f hf hfS ↦ congrArg Subtype.val (hS ⟨f, hf⟩ hfS)⟩
 
 /-- Stabilization of `ϖ`-torsion modulo an `A`-submodule `N ⊆ D` on a Noetherian `R`-submodule
-`F ⊆ D` for a commutative `R`-algebra `A`. -/
+`F ⊆ D`: there exists `k : ℕ` such that for every `z ∈ F`, `ϖ ^ (k + 1) • z ∈ N` implies
+`ϖ ^ k • z ∈ N`. -/
 theorem Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem {R A D : Type*} [CommRing R]
     [CommRing A] [AddCommGroup D] [Algebra R A] [Module A D] [Module R D] [IsScalarTower R A D]
     (F : Submodule R D) [IsNoetherian R F] (N : Submodule A D) (ϖ : A) :
