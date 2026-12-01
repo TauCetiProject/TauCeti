@@ -207,6 +207,17 @@ theorem limπ_limReductionEquiv_symm_apply {x : AdicCompletion I M} {n : ℕ} {m
   simp only [limReductionEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
     limπ_ofAdicCompletion, h, ofAdicQuotient_mk]
 
+/-- Under the canonical quotient identification, the `n`-th projection of the inverse
+completion comparison is the `(n + 1)`-st coordinate of the adic completion. -/
+@[simp↓]
+theorem quotientsObjEquiv_limπ_limReductionEquiv_symm (n : ℕ) (x : AdicCompletion I M) :
+    quotientsObjEquiv _ (I.pow_succ_smul_top_antitone M) n
+      ((reduction I M).limπ n ((limReductionEquiv I M).symm x)) =
+        AdicCompletion.eval I M (n + 1) x := by
+  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (x.val (n + 1))
+  rw [limπ_limReductionEquiv_symm_apply I M hm.symm, quotientsObjEquiv_quotientsπ, hm,
+    AdicCompletion.eval_apply]
+
 theorem toLimReduction_eq :
     toLimReduction I M = (limReductionEquiv I M).symm.toLinearMap ∘ₗ AdicCompletion.of I M :=
   LinearMap.ext fun x ↦ by

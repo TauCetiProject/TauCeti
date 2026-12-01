@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -33,9 +34,14 @@ identity. Either way its derivative is `t ↦ cos (ω t)`, so it is the solution
 `f'' = -ω² f` with `f 0 = 0` and `f' 0 = 1`, uniformly in the frequency `ω`, including the
 degenerate frequency `0`. Together with `t ↦ cos (ω t)` it satisfies the subtraction formulas of
 `sin` and `cos` (`Real.sub_mul_sinc_sub_mul`, `Real.cos_sub_mul`), again for every `ω`.
+
+For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
+it agrees almost everywhere with `t ↦ a * sinc (a * t)`.
 -/
 
 public section
+
+open MeasureTheory
 
 namespace Real
 
@@ -76,6 +82,14 @@ theorem mul_sinc_mul_of_ne_zero {ω : ℝ} (hω : ω ≠ 0) (t : ℝ) :
     t * sinc (ω * t) = sin (ω * t) / ω := by
   rw [eq_div_iff hω, ← mul_sinc]
   ring
+
+/-- The function `t ↦ sin (a * t) / t` is integrable on every finite interval. -/
+theorem intervalIntegrable_sin_mul_div (a x y : ℝ) :
+    IntervalIntegrable (fun t ↦ sin (a * t) / t) volume x y := by
+  have hcont : Continuous fun t : ℝ ↦ a * sinc (a * t) := by fun_prop
+  refine (hcont.intervalIntegrable x y).congr_ae (ae_restrict_of_ae ?_)
+  filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with t ht
+  simpa only [mul_comm a t] using mul_sinc_mul_of_ne_zero (by simpa using ht) a
 
 /-- The derivative of `t ↦ t sinc (ω t)` is `cos (ω t)`, for every frequency `ω`. -/
 theorem hasDerivAt_mul_sinc_mul (ω t : ℝ) :
