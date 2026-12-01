@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.Pow
 import TauCeti.Data.ZMod.Units
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # The units modulo a power of two
@@ -192,8 +193,7 @@ theorem unitsMap_eq_one_or_neg_one_iff_exists_pow_mem_zpowers_neg_one {n k : ℕ
     exact ⟨Subgroup.disjoint_def.mp (_root_.ZMod.disjoint_zpowers_unitFive_neg_one _) ha',
       fun h ↦ h.symm ▸ K'.one_mem⟩
   have hg : orderOf g = 2 ^ (n + k) := by simp [g, _root_.ZMod.orderOf_unitFive]
-  obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp
-    (hg ▸ orderOf_dvd_of_mem_zpowers ha)
+  have horder : orderOf a ∣ 2 ^ (n + k) := hg ▸ orderOf_dvd_of_mem_zpowers ha
   have hlevel : f a = 1 ↔ a ^ 2 ^ k = 1 := by
     obtain ⟨j, rfl⟩ := mem_powers_iff_mem_zpowers.mpr ha
     rw [map_pow, _root_.ZMod.unitsMap_unitFive, ← orderOf_dvd_iff_pow_eq_one,
@@ -202,11 +202,9 @@ theorem unitsMap_eq_one_or_neg_one_iff_exists_pow_mem_zpowers_neg_one {n k : ℕ
   rw [← Subgroup.mem_zpowers_neg_one_iff, hsign, hlevel]
   refine ⟨fun h ↦ ⟨2 ^ k, ?_, (har _).mpr h⟩, fun ⟨r, hr, hir⟩ ↦ ?_⟩
   · exact fun h ↦ (Nat.not_succ_le_self k) ((Nat.pow_dvd_pow_iff_le_right (by decide)).mp h)
-  · rw [← orderOf_dvd_iff_pow_eq_one, hi]
-    refine pow_dvd_pow 2 ?_
-    by_contra! hki
-    have hir' := orderOf_dvd_of_pow_eq_one ((har r).mp hir)
-    exact hr ((pow_dvd_pow 2 hki).trans (hi ▸ hir'))
+  · by_contra! hne
+    have hd := Nat.prime_two.pow_succ_dvd_orderOf_of_pow_ne_one horder hne
+    exact hr (hd.trans (orderOf_dvd_of_pow_eq_one ((har r).mp hir)))
 
 /-! ### Examples -/
 

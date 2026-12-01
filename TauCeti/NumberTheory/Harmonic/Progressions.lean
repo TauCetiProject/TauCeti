@@ -68,77 +68,82 @@ theorem sum_natCast_div_le_two_mul_harmonic_of_dvd_add {S : Finset ℕ} {m B : �
     rw [← div_eq_mul_inv, div_le_div_iff₀ hp' hc']
     exact_mod_cast h
 
--- Compare each term with the harmonic weight of its block and count the two possible residues.
-private theorem sum_inv_natCast_le_of_sign_blocks {s : Finset ℕ} {q X : ℕ}
-    (hs : ∀ p ∈ s, 2 ≤ p ∧ p ≤ X ∧ (p + 1) % q ∈ ({0, 2} : Finset ℕ)) :
-    ∑ p ∈ s, (p : ℝ)⁻¹ ≤ (4 / q) * ∑ j ∈ Icc 1 X, (j : ℝ)⁻¹ := by
-  by_cases hq : 2 ≤ q
-  swap
-  · interval_cases q
-    · have he : s = ∅ := eq_empty_iff_forall_notMem.mpr fun p hp ↦ by
-        obtain ⟨hp₂, -, h⟩ := hs p hp
-        simp only [Nat.mod_zero, mem_insert, mem_singleton] at h
-        omega
-      simp [he]
-    · refine (sum_le_sum_of_subset_of_nonneg (t := Icc 1 X) (fun j hj ↦
-        mem_Icc.mpr ⟨one_le_two.trans (hs j hj).1, (hs j hj).2.1⟩) (by intros; positivity)).trans ?_
-      exact le_mul_of_one_le_left (sum_nonneg fun _ _ ↦ by positivity) (by norm_num)
+/-- Each block indexed by `(p + 1) / q` contains at most two integers in the sign classes
+modulo `q`. For `p ≥ 2` the block index is positive, so a nonnegative block weight `g`
+majorizing the individual weights `f` bounds their sum by twice the sum of the block weights. -/
+theorem sum_le_two_nsmul_sum_Ioc_of_natCast_eq_one_or_eq_neg_one
+    {α : Type*} [AddCommMonoid α] [Preorder α] [AddLeftMono α]
+    {s : Finset ℕ} {q X : ℕ} {f g : ℕ → α}
+    (hs : ∀ p ∈ s, 2 ≤ p ∧ (p + 1) / q ≤ X ∧ ((p : ZMod q) = 1 ∨ (p : ZMod q) = -1))
+    (hg : ∀ j ∈ Ioc 0 X, 0 ≤ g j)
+    (hfg : ∀ p ∈ s, 0 < (p + 1) / q → f p ≤ g ((p + 1) / q)) :
+    ∑ p ∈ s, f p ≤ 2 • ∑ j ∈ Ioc 0 X, g j := by
   let e (p : ℕ) := ((p + 1) / q, (p + 1) % q)
   have he (p : ℕ) : q * (e p).1 + (e p).2 = p + 1 := Nat.div_add_mod _ _
-  have hmem (p : ℕ) (hp : p ∈ s) : e p ∈ Icc 1 X ×ˢ ({0, 2} : Finset ℕ) := by
-    obtain ⟨hp₂, hpX, hr⟩ := hs p hp
-    have hrem : (e p).2 ≤ 2 := by
-      simp only [mem_insert, mem_singleton] at hr
-      rcases hr with h | h <;> simp [e, h]
-    have hj : 1 ≤ (e p).1 := by
-      by_contra! hj
-      have h := he p
-      rw [show (e p).1 = 0 by omega, mul_zero, zero_add] at h
+  have hmem (p : ℕ) (hp : p ∈ s) : e p ∈ Ioc 0 X ×ˢ ({0, 2} : Finset ℕ) := by
+    obtain ⟨hp₂, hpX, hpq⟩ := hs p hp
+    have hr : (e p).2 = 0 ∨ (e p).2 = 2 := by
+      rcases hpq with h | h
+      · have hcast : ((p + 1 : ℕ) : ZMod q) = (2 : ℕ) := by
+          simp [Nat.cast_succ, h, one_add_one_eq_two]
+        have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
+        suffices 2 % q = 0 ∨ 2 % q = 2 by simpa only [e, hmod]
+        by_cases hq : 2 < q
+        · exact Or.inr (Nat.mod_eq_of_lt hq)
+        · interval_cases q <;> decide
+      · have hcast : ((p + 1 : ℕ) : ZMod q) = 0 := by simp [Nat.cast_succ, h]
+        exact Or.inl (Nat.dvd_iff_mod_eq_zero.mp ((ZMod.natCast_eq_zero_iff _ _).mp hcast))
+    have hj : 0 < (e p).1 := Nat.pos_of_ne_zero fun hz ↦ by
+      have heq := he p
+      rw [hz, mul_zero, zero_add] at heq
       omega
-    have hqj : 2 * (e p).1 ≤ q * (e p).1 := Nat.mul_le_mul_right _ hq
-    have := he p
-    exact mem_product.mpr ⟨mem_Icc.mpr ⟨hj, by omega⟩, hr⟩
+    exact mem_product.mpr ⟨mem_Ioc.mpr ⟨hj, hpX⟩, by simpa only [mem_insert, mem_singleton]⟩
   calc
-    _ ≤ ∑ i ∈ Icc 1 X ×ˢ ({0, 2} : Finset ℕ), (2 / q) * (i.1 : ℝ)⁻¹ := by
-      refine sum_le_sum_of_injOn e (fun a _ b _ hab ↦ ?_) ?_ (fun p hp ↦ ?_)
-        (fun _ _ _ ↦ by positivity)
-      · have := congrArg (fun i : ℕ × ℕ ↦ q * i.1 + i.2) hab
+    _ ≤ ∑ i ∈ Ioc 0 X ×ˢ ({0, 2} : Finset ℕ), g i.1 := by
+      refine sum_le_sum_of_injOn e ?_ ?_ (fun p hp ↦ hfg p hp (mem_Ioc.mp (mem_product.mp
+        (hmem p hp)).1).1) (fun i hi _ ↦ hg i.1 (mem_product.mp hi).1)
+      · intro a _ b _ hab
+        have := congrArg (fun i : ℕ × ℕ ↦ q * i.1 + i.2) hab
         simpa only [he, Nat.add_right_cancel_iff] using this
-      · exact fun _ hi ↦ (mem_image.mp hi).elim fun p ⟨hp, heq⟩ ↦ heq ▸ hmem p hp
-      · have hp₂ := (hs p hp).1
-        have hj := (mem_Icc.mp (mem_product.mp (hmem p hp)).1).1
-        have hqj : q * (e p).1 ≤ 2 * p := by have := he p; omega
-        have hqj' : (q : ℝ) * (e p).1 ≤ 2 * p := by exact_mod_cast hqj
-        rw [← div_eq_mul_inv, div_div, ← one_div, div_le_div_iff₀ (by positivity) (by positivity)]
-        simpa [mul_comm] using hqj'
+      · intro i hi
+        obtain ⟨p, hp, rfl⟩ := mem_image.mp hi
+        exact hmem p hp
     _ = _ := by
       simp only [sum_product, sum_const, card_insert_of_notMem (by decide : 0 ∉ {2}),
-        card_singleton, Nat.reduceAdd, nsmul_eq_mul, Nat.cast_ofNat, ← mul_assoc, ← mul_sum]
-      congr 1
-      ring
+        card_singleton, Nat.reduceAdd, ← smul_sum]
 
 /-- A harmonic subsum above `1` in the two sign classes modulo `q` gains a factor `4/q`
 compared to the full harmonic sum up to the cutoff. -/
 theorem sum_inv_natCast_le_harmonic_of_natCast_eq_one_or_neg_one {s : Finset ℕ} {q X : ℕ}
     (hs : ∀ p ∈ s, 2 ≤ p ∧ p ≤ X ∧ ((p : ZMod q) = 1 ∨ (p : ZMod q) = -1)) :
     ∑ p ∈ s, (p : ℝ)⁻¹ ≤ (4 / q) * (harmonic X : ℝ) := by
-  have hH : (harmonic X : ℝ) = ∑ j ∈ Icc 1 X, (j : ℝ)⁻¹ := by
-    simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-  rw [hH]
-  refine sum_inv_natCast_le_of_sign_blocks fun p hp ↦ ?_
-  obtain ⟨hp₂, hpX, hpq⟩ := hs p hp
-  refine ⟨hp₂, hpX, ?_⟩
-  -- Shifting by one puts the two residues at `0` and `2` within the block.
-  rcases hpq with hpq | hpq
-  · have hmod := ((ZMod.natCast_eq_natCast_iff p 1 q).mp (by simpa using hpq)).add_right 1
-    have hrem : (p + 1) % q = 2 % q := hmod
-    rw [hrem]
-    by_cases hq : 2 < q
-    · simp [Nat.mod_eq_of_lt hq]
-    · interval_cases q <;> decide
-  · have hcast : ((p + 1 : ℕ) : ZMod q) = 0 := by simp [Nat.cast_succ, hpq]
-    have hrem := Nat.dvd_iff_mod_eq_zero.mp ((ZMod.natCast_eq_zero_iff _ _).mp hcast)
-    simp [hrem]
+  rw [cast_harmonic_eq_sum_Ioc]
+  rcases eq_or_ne q 1 with rfl | hq
+  · have hsub : s ⊆ Ioc 0 X := fun j hj ↦
+      mem_Ioc.mpr ⟨zero_lt_two.trans_le (hs j hj).1, (hs j hj).2.1⟩
+    refine (sum_le_sum_of_subset_of_nonneg hsub (by intros; positivity)).trans ?_
+    exact le_mul_of_one_le_left (sum_nonneg fun _ _ ↦ by positivity) (by norm_num)
+  calc
+    _ ≤ 2 • ∑ j ∈ Ioc 0 X, (2 / q) * (j : ℝ)⁻¹ := by
+      refine sum_le_two_nsmul_sum_Ioc_of_natCast_eq_one_or_eq_neg_one (q := q) ?_
+        (by intros; positivity) ?_
+      · intro p hp
+        obtain ⟨hp₂, hpX, hsign⟩ := hs p hp
+        refine ⟨hp₂, ?_, hsign⟩
+        rcases Nat.eq_zero_or_pos q with rfl | hq₀
+        · simp
+        · have hmul : p + 1 < (p + 1) * q :=
+            (show p + 1 < (p + 1) * 2 by omega).trans_le
+              (Nat.mul_le_mul_left (p + 1) (by omega))
+          exact (Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul hq₀).mpr hmul)).trans hpX
+      · intro p hp hj
+        have hp₂ := (hs p hp).1
+        have hq₀ : 0 < q := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hj
+        have hmul := (Nat.mul_div_le (p + 1) q).trans (show p + 1 ≤ 2 * p by omega)
+        have hmul' : (q : ℝ) * ((p + 1) / q : ℕ) ≤ 2 * p := by exact_mod_cast hmul
+        rw [← div_eq_mul_inv, div_div, ← one_div, div_le_div_iff₀ (by positivity) (by positivity)]
+        simpa [mul_comm] using hmul'
+    _ = _ := by rw [← mul_sum, nsmul_eq_mul, ← mul_assoc]; ring
 
 /-- The sum of `log p / p` up to `X` in the sign classes modulo `q` is at most
 `4 / q` times the logarithm of `X` times the harmonic number of `⌊X⌋₊`, without any primality
