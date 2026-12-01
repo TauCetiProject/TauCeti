@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.FieldTheory.IntermediateField.Quadratic
-import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
