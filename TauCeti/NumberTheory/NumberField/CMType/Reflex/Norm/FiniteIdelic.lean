@@ -18,9 +18,9 @@ field. The reflex norm on `R`-points `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_ℚ 
 norm on finite ideles `𝔸_{k,f}ˣ → 𝔸_{E,f}ˣ`, through the base change of finite adeles
 `𝔸_{ℚ,f} ⊗_ℚ L ≃ 𝔸_{L,f}` (`TauCeti.GlobalNumberFields.finiteAdeleBaseChangeAlgEquiv`),
 with its tensor factors swapped by `AlgEquiv.ofCommRight`, for `L = k` and `L = E`. This is the
-form of the reflex norm in the reciprocity laws of roadmap ShimuraVarieties (§5.1, with Milne,
-*Complex Multiplication*, p.16, as cited there). On the principal finite ideles
-`kˣ ⊆ 𝔸_{k,f}ˣ` it is the reflex norm `N_{k,Φ} : k → E` on rational points.
+form of the reflex norm used in the reciprocity laws of complex multiplication (Milne,
+*Complex Multiplication*, §1, p.16). On the principal finite ideles `kˣ ⊆ 𝔸_{k,f}ˣ` it is the
+reflex norm `N_{k,Φ} : k → E` on rational points.
 
 ## Main definitions
 
@@ -28,10 +28,14 @@ form of the reflex norm in the reciprocity laws of roadmap ShimuraVarieties (§5
 
 ## Main results
 
-* `TauCeti.CMType.coe_finiteIdelicReflexNorm`: it is the reflex norm on `𝔸_{ℚ,f}`-points,
+* `TauCeti.CMType.coe_finiteIdelicReflexNorm_apply`: it is the reflex norm on `𝔸_{ℚ,f}`-points,
   transported by the base change of finite adeles.
 * `TauCeti.CMType.finiteIdelicReflexNorm_algebraMap`: on a principal finite idele `a ∈ kˣ` it is
   the principal finite idele `N_{k,Φ}(a) ∈ Eˣ`.
+
+## References
+
+* J. S. Milne, *Complex Multiplication*, §1, p.16.
 -/
 
 public section
@@ -65,29 +69,25 @@ def finiteIdelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
 
 /-- The reflex norm on finite ideles is the reflex norm on `𝔸_{ℚ,f}`-points, transported by the
 base change of finite adeles. -/
-theorem coe_finiteIdelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k)
+theorem coe_finiteIdelicReflexNorm_apply (Φ : CMType E) (hk : Φ.reflexField ≤ k)
     (a : (FiniteAdeleRing (𝓞 k) k)ˣ) :
     (Φ.finiteIdelicReflexNorm hk a : FiniteAdeleRing (𝓞 E) E) =
       (finiteAdeleBaseChangeAlgEquiv ℚ E).ofCommRight (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ E)
         (Φ.reflexNormBaseChange hk (FiniteAdeleRing (𝓞 ℚ) ℚ)
           (((finiteAdeleBaseChangeAlgEquiv ℚ k).ofCommRight
             (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) := by
-  simp only [finiteIdelicReflexNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Units.coe_mapEquiv, coe_reflexNormUnits_apply]
-  rfl
+  simp [finiteIdelicReflexNorm, coe_reflexNormUnits_apply]
 
 /-- **The reflex norm on principal finite ideles.** For `a ∈ kˣ`, the reflex norm of the
 principal finite idele `a` is the principal finite idele `N_{k,Φ}(a)`. -/
+@[simp]
 theorem finiteIdelicReflexNorm_algebraMap (Φ : CMType E) (hk : Φ.reflexField ≤ k) (a : kˣ) :
     (Φ.finiteIdelicReflexNorm hk
-        (Units.map (algebraMap k (FiniteAdeleRing (𝓞 k) k)).toMonoidHom a) :
+        (Units.map (algebraMap k (FiniteAdeleRing (𝓞 k) k) : k →* FiniteAdeleRing (𝓞 k) k) a) :
         FiniteAdeleRing (𝓞 E) E) =
       algebraMap E (FiniteAdeleRing (𝓞 E) E) (Φ.reflexNorm hk a) := by
-  rw [coe_finiteIdelicReflexNorm, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, reflexNormBaseChange_tmul_one,
-    AlgEquiv.ofCommRight_apply, Algebra.TensorProduct.comm_tmul,
-    finiteAdeleBaseChangeAlgEquiv_one_tmul]
+  simp [coe_finiteIdelicReflexNorm_apply, Algebra.TensorProduct.algebraMap_apply,
+    reflexNormBaseChange_tmul_one]
 
 end CMType
 
