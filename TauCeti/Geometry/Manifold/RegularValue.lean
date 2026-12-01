@@ -43,6 +43,8 @@ to manifolds, including manifolds with boundary or corners.
   of the set of non-regular points.
 * `TauCeti.IsRegularValue.restrict`: restricting the source to an open subset preserves regular
   values.
+* `TauCeti.isRegularValue_restrict_of_forall_isRegularPoint`: every value of the restriction of a
+  map to an open set of regular points is a regular value.
 * `TauCeti.IsRegularValue.comp`: precomposing with a map regular on the fibre preserves regular
   values.
 * `TauCeti.exists_isRegularValue_forall_mem_Ioc`: a continuous real function on a compact
@@ -59,6 +61,8 @@ to manifolds, including manifolds with boundary or corners.
 * `TauCeti.isRegularPoint_comp_iff`: a composite of differentiable maps is regular exactly when
   the derivative of the outer map sends the tangent image of the inner map onto the target; in
   particular the outer map is then regular (`TauCeti.IsRegularPoint.of_comp`).
+* `TauCeti.isRegularPoint_of_comp_eventuallyEq_id`: a point of a differentiable local right
+  inverse of a map is a regular point of the map.
 * `IsLocalDiffeomorphAt.isRegularPoint`, `IsLocalDiffeomorph.isRegularValue`: a local
   diffeomorphism is regular at every point, so every value of a local diffeomorphism is regular.
 * `TauCeti.isRegularPoint_snd`: the second projection of a product is regular everywhere.
@@ -226,6 +230,12 @@ theorem isRegularPoint_iff_mvfderiv_ne_zero {g : M → 𝕜} :
     IsRegularPoint I 𝓘(𝕜) g x ↔ mvfderiv I g x ≠ 0 := by
   rw [isRegularPoint_iff_surjective_mvfderiv, ContinuousLinearMap.surjective_iff_ne_zero]
 
+/-- The manifold derivative of a scalar function does not vanish on a regular level. -/
+theorem IsRegularValue.mfderiv_ne_zero {g : M → 𝕜} {c : 𝕜} (hc : IsRegularValue I 𝓘(𝕜) g c)
+    (hx : g x = c) : mfderiv I 𝓘(𝕜) g x ≠ 0 := fun h ↦
+  isRegularPoint_iff_mvfderiv_ne_zero.1 (hc.isRegularPoint hx) (by simp only [mvfderiv, h,
+    ContinuousLinearMap.comp_zero])
+
 /-- For a map between normed spaces, a regular point is a point at which the Fréchet derivative
 is surjective. -/
 theorem isRegularPoint_iff_surjective_fderiv {f : E → E'} {x : E} :
@@ -328,6 +338,12 @@ theorem IsRegularPoint.of_comp (h : IsRegularPoint K J (f ∘ g) p)
   rw [isRegularPoint_iff, mfderiv_comp p hfd hgd, ContinuousLinearMap.coe_comp] at h
   exact isRegularPoint_iff.2 h.of_comp
 
+/-- A point `s y` is a regular point of `f` if `s` is a differentiable right inverse of `f` near
+`y`, that is, `f ∘ s` is the identity near `y`. -/
+theorem isRegularPoint_of_comp_eventuallyEq_id {s : N → M} (hfd : MDifferentiableAt I J f (s y))
+    (hsd : MDifferentiableAt J I s y) (hfs : f ∘ s =ᶠ[𝓝 y] id) : IsRegularPoint I J f (s y) :=
+  ((isRegularValue_id (I := J) y).isRegularPoint rfl |>.congr_of_eventuallyEq hfs).of_comp hfd hsd
+
 /-- A composite `f ∘ g` has `y` as a regular value if `y` is a regular value of `f` and `g` is
 regular at every point of the fibre `(f ∘ g) ⁻¹' {y}`. -/
 theorem IsRegularValue.comp (hf : IsRegularValue I J f y)
@@ -386,6 +402,11 @@ theorem IsRegularValue.restrict (hreg : IsRegularValue I J f y) (U : Topological
   rw [isRegularValue_iff]
   intro x hx
   exact (hreg.isRegularPoint hx).comp (isRegularPoint_subtype_val x)
+
+/-- Every value of the restriction of a map to an open set of regular points is a regular value. -/
+theorem isRegularValue_restrict_of_forall_isRegularPoint {U : TopologicalSpace.Opens M}
+    (hU : ∀ x : U, IsRegularPoint I J f x) (y : N) : IsRegularValue I J (fun x : U ↦ f x) y :=
+  isRegularValue_iff.2 fun x _ ↦ (hU x).comp (isRegularPoint_subtype_val x)
 
 section Level
 
@@ -584,5 +605,13 @@ theorem isRegularValue_transContinuousLinearEquiv_left_iff (e : E ≃L[𝕜] E')
       one_ne_zero (J := J) (f := f) (y := y)
 
 end LocalDiffeomorph
+
+/-- A value is regular for the negative of a vector-valued map exactly when its negative
+is regular for the original map. -/
+@[simp]
+theorem isRegularValue_neg_iff {g : M → E'} {c : E'} :
+    IsRegularValue I 𝓘(𝕜, E') (-g) c ↔ IsRegularValue I 𝓘(𝕜, E') g (-c) := by
+  simpa [Pi.neg_comp] using
+    (ContinuousLinearEquiv.neg 𝕜 : E' ≃L[𝕜] E').comp_isRegularValue_iff (g := g) (z := -c)
 
 end TauCeti

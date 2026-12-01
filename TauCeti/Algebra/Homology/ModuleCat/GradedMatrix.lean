@@ -41,12 +41,29 @@ degrees by one with `Φ - Ψ = D * K + K * D'` gives a chain homotopy between th
 homotopies give a homotopy equivalence (`TauCeti.gradedMatrixComplexHomotopyEquiv`), whose maps
 are the chain maps of the two matrices.
 
-Over a field and with finitely many degrees, the total dimension of the homology of a complex
-homotopy equivalent to `gradedMatrixComplex e D` is at most the number of generators
-(`TauCeti.sum_finrank_homology_le_card_of_homotopyEquiv`). This is the chain-rank inequality
-behind lower bounds for the number of generators of cyclically graded complexes, for instance the
-number of periodic orbits of a Hamiltonian, whose Floer complex is graded modulo twice the minimal
-Chern number.
+In the bases of generators, the matrix of the differential from degree `a` to degree `b` is the
+transpose of the block of `D` with rows of degree `a` and columns of degree `b`
+(`TauCeti.toMatrix_gradedMatrixComplex_d`).
+
+Over a field, the total dimension of the homology of a complex homotopy equivalent to
+`gradedMatrixComplex e D`, summed over any finite set of degrees, is at most the number of
+generators (`TauCeti.sum_finrank_homology_le_card_of_homotopyEquiv`). This is the chain-rank
+inequality behind lower bounds for the number of generators of cyclically graded complexes, for
+instance the number of periodic orbits of a Hamiltonian, whose Floer complex is graded modulo twice
+the minimal Chern number.
+
+The homology does not change dimension under a field extension: for a homomorphism of fields
+`φ : k →+* L`, the complex of `D.map φ`, the base change of `gradedMatrixComplex e D` to `L`, has
+homology of the same dimension over `L` in every degree
+(`TauCeti.finrank_homology_gradedMatrixComplex_map`), since the ranks of the blocks of `D` do not
+change. So the chain-rank inequality can be read over `L` and still count the homology over `k`: a
+complex of a graded matrix over `L` homotopy equivalent to the base change of
+`gradedMatrixComplex e D` has at least as many generators as the total dimension of the homology of
+`gradedMatrixComplex e D` over `k` (`TauCeti.sum_finrank_homology_le_card_of_homotopyEquiv_map`).
+This is the form of the inequality for Floer complexes over a Novikov field, such as those of a
+symplectic manifold on which the first Chern class vanishes on spheres, compared with the Morse
+complex by a homotopy equivalence over the completed coefficients, where no specialization of the
+coefficients back to `k` exists.
 
 ## References
 
@@ -119,6 +136,22 @@ theorem gradedMatrix_degree_intCast {R : Type*} [Zero R] {ι : Type*} {B : Type*
     (i k : ι) (h : D i k ≠ 0) : (e k : B) = e i + 1 := by
   rw [hD i k h, Int.cast_add, Int.cast_one]
 
+/-- Applying a map that fixes zero to the entries keeps a matrix raising the degrees by one raising
+them by one: this is the degree hypothesis of `TauCeti.gradedMatrixComplex` after a change of
+coefficients, for instance along a ring homomorphism. -/
+theorem gradedMatrix_degree_map {R S : Type*} [Zero R] [Zero S] {ι : Type*} {B : Type*} [Add B]
+    [One B] {e : ι → B} {D : Matrix ι ι R} (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) {f : R → S}
+    (hf : f 0 = 0) (i k : ι) (h : D.map f i k ≠ 0) : e k = e i + 1 :=
+  hD i k fun h' ↦ h (by rw [Matrix.map_apply, h', hf])
+
+/-- Applying a ring homomorphism to the entries of a square matrix squaring to zero gives a matrix
+squaring to zero: this is the hypothesis `D * D = 0` of `TauCeti.gradedMatrixComplex` after a
+change of coefficients. -/
+theorem gradedMatrix_map_mul_map_eq_zero {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    {ι : Type*} [Fintype ι] {D : Matrix ι ι R} (hDD : D * D = 0) (f : R →+* S) :
+    D.map f * D.map f = 0 := by
+  rw [← Matrix.map_mul, hDD, Matrix.map_zero _ (map_zero f)]
+
 end Degree
 
 section Complex
@@ -156,6 +189,18 @@ theorem gradedMatrixComplex_d_basis (a b : A) (i : {i // e i = a}) :
     ((gradedMatrixComplex e D hD hDD).d a b).hom (gradedMatrixComplexBasis e D hD hDD a i) =
       ∑ k : {k // e k = b}, D i k • gradedMatrixComplexBasis e D hD hDD b k :=
   blockMap_basisFun e e a b D i
+
+/-- In the bases of generators, the matrix of the differential of `gradedMatrixComplex e D` from
+degree `a` to degree `b` is the transpose of the block of `D` with rows of degree `a` and columns
+of degree `b`. -/
+@[simp]
+theorem toMatrix_gradedMatrixComplex_d [DecidableEq ι] (a b : A) :
+    LinearMap.toMatrix (gradedMatrixComplexBasis e D hD hDD a)
+        (gradedMatrixComplexBasis e D hD hDD b) ((gradedMatrixComplex e D hD hDD).d a b).hom =
+      (D.submatrix (Subtype.val : {i // e i = a} → ι) (Subtype.val : {k // e k = b} → ι))ᵀ := by
+  ext k i
+  rw [LinearMap.toMatrix_apply, gradedMatrixComplex_d_basis]
+  simp [Module.Basis.repr_self, Finsupp.single_apply]
 
 instance (a : A) : Module.Free R ((gradedMatrixComplex e D hD hDD).X a) :=
   Module.Free.of_basis (gradedMatrixComplexBasis e D hD hDD a)
@@ -393,25 +438,57 @@ end Homotopy
 section Finrank
 
 variable {k : Type u} [Field k] {A : Type*} [AddRightCancelSemigroup A] [One A] [DecidableEq A]
-  [Fintype A] {ι : Type v} [Fintype ι] {e : ι → A} {D : Matrix ι ι k}
+  {ι : Type v} [Fintype ι] {e : ι → A} {D : Matrix ι ι k}
   {hD : ∀ i k, D i k ≠ 0 → e k = e i + 1} {hDD : D * D = 0}
 
 /-- **The chain-rank inequality.** A complex homotopy equivalent to the complex of a graded matrix
-over a field, with finitely many degrees, has total homology of dimension at most the number of
-generators. -/
+over a field has, summed over any finite set of degrees, total homology of dimension at most the
+number of generators. -/
 theorem sum_finrank_homology_le_card_of_homotopyEquiv
     {C : HomologicalComplex (ModuleCat.{max u v} k) (ComplexShape.up A)}
-    (E : HomotopyEquiv (gradedMatrixComplex e D hD hDD) C) :
-    ∑ a, finrank k (C.homology a) ≤ Fintype.card ι := by
-  calc ∑ a, finrank k (C.homology a)
-      = ∑ a, finrank k ((gradedMatrixComplex e D hD hDD).homology a) :=
+    (E : HomotopyEquiv (gradedMatrixComplex e D hD hDD) C) (S : Finset A) :
+    ∑ a ∈ S, finrank k (C.homology a) ≤ Fintype.card ι := by
+  classical
+  calc ∑ a ∈ S, finrank k (C.homology a)
+      = ∑ a ∈ S, finrank k ((gradedMatrixComplex e D hD hDD).homology a) :=
         Finset.sum_congr rfl fun a _ ↦ (E.toHomologyIso a).toLinearEquiv.finrank_eq.symm
-    _ ≤ ∑ a, finrank k ((gradedMatrixComplex e D hD hDD).X a) :=
+    _ ≤ ∑ a ∈ S, finrank k ((gradedMatrixComplex e D hD hDD).X a) :=
         Finset.sum_le_sum fun a _ ↦ HomologicalComplex.finrank_homology_le_finrank_X _ a
-    _ = Fintype.card ι := by
-        simp_rw [finrank_gradedMatrixComplex_X]
-        rw [← Fintype.card_sigma]
-        exact Fintype.card_congr (Equiv.sigmaFiberEquiv e)
+    _ = (Finset.univ.filter fun i ↦ e i ∈ S).card := by
+        simp_rw [finrank_gradedMatrixComplex_X, Fintype.card_subtype]
+        exact Finset.sum_card_fiberwise_eq_card_filter _ _ _
+    _ ≤ Fintype.card ι := Finset.card_le_univ _
+
+/-- **Homology of a graded matrix complex under a field extension.** For a homomorphism of fields
+`φ : k →+* L`, the complex of the matrix `D.map φ`, which is the base change to `L` of
+`M = gradedMatrixComplex e D`, has homology of the same dimension over `L` as `M` has over `k`, in
+every degree. -/
+theorem finrank_homology_gradedMatrixComplex_map {L : Type*} [Field L] (φ : k →+* L) (a : A) :
+    finrank L ((gradedMatrixComplex e (D.map φ) (gradedMatrix_degree_map hD (map_zero φ))
+      (gradedMatrix_map_mul_map_eq_zero hDD φ)).homology a) =
+      finrank k ((gradedMatrixComplex e D hD hDD).homology a) := by
+  classical
+  refine HomologicalComplex.finrank_homology_eq_of_toMatrix_eq φ
+    (c := gradedMatrixComplexBasis e D hD hDD) (e := gradedMatrixComplexBasis e (D.map φ) _ _)
+    (fun b c _ ↦ ?_) a
+  rw [toMatrix_gradedMatrixComplex_d, toMatrix_gradedMatrixComplex_d, Matrix.transpose_map,
+    Matrix.submatrix_map]
+
+/-- **The chain-rank inequality over a field extension.** Let `φ : k →+* L` be a homomorphism of
+fields. If the complex of a graded matrix `δ` over `L` is homotopy equivalent to the complex of
+`D.map φ`, the base change to `L` of `M = gradedMatrixComplex e D`, then `δ` has at least as many
+generators as the total dimension over `k` of the homology of `M`, summed over any finite set of
+degrees. -/
+theorem sum_finrank_homology_le_card_of_homotopyEquiv_map {L : Type*} [Field L] (φ : k →+* L)
+    {ι₁ : Type v} [Fintype ι₁] {e₁ : ι₁ → A} {δ : Matrix ι₁ ι₁ L}
+    {hδ : ∀ i k, δ i k ≠ 0 → e₁ k = e₁ i + 1} {hδδ : δ * δ = 0}
+    (E : HomotopyEquiv (gradedMatrixComplex e₁ δ hδ hδδ)
+      (gradedMatrixComplex e (D.map φ) (gradedMatrix_degree_map hD (map_zero φ))
+        (gradedMatrix_map_mul_map_eq_zero hDD φ)))
+    (S : Finset A) :
+    ∑ a ∈ S, finrank k ((gradedMatrixComplex e D hD hDD).homology a) ≤ Fintype.card ι₁ := by
+  simp_rw [← finrank_homology_gradedMatrixComplex_map φ]
+  exact sum_finrank_homology_le_card_of_homotopyEquiv E S
 
 end Finrank
 

@@ -89,6 +89,13 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
     φ (serreSum D q x i j) = serreSum D q (fun l => φ (x l)) i j := by
   simp [serreSum_def]
 
+/-- The quantum Serre combination of a family `x` is the image of the free-algebra Serre element
+under `FreeAlgebra.lift`. -/
+theorem lift_serreSum_ι {A : Type*} [Semiring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
+    FreeAlgebra.lift K x (serreSum D q (FreeAlgebra.ι K) i j) = serreSum D q x i j := by
+  simp [map_serreSum]
+
 /-- Scaling the family `x` by `c` scales `serreSum D q x i j` by `cᵢ^(1 - aᵢⱼ) * cⱼ`. -/
 theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (c : ι → K) (x : ι → A) (i j : ι) :
@@ -316,8 +323,15 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 noncomputable instance : Ring (QuantizedEnvelopingAlgebra D q) :=
   inferInstanceAs (Ring (RingQuot (Rel D q)))
-noncomputable instance : Algebra K (QuantizedEnvelopingAlgebra D q) :=
-  inferInstanceAs (Algebra K (RingQuot (Rel D q)))
+/-- `QuantizedEnvelopingAlgebra D q` is an algebra over every commutative semiring `R` acting on
+`K`, for instance over `ℤ[v, v⁻¹]` when `K` is a field of fractions of it; for `R = K` this is the
+`K`-algebra structure of the quotient. -/
+noncomputable instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    Algebra R (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (Algebra R (RingQuot (Rel D q)))
+instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    IsScalarTower R K (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (IsScalarTower R K (RingQuot (Rel D q)))
 noncomputable instance : Inhabited (QuantizedEnvelopingAlgebra D q) := ⟨0⟩
 
 /-- The quotient algebra map from the free algebra onto `QuantizedEnvelopingAlgebra D q`. -/
@@ -405,6 +419,9 @@ theorem isUnit_k (y : Y) : IsUnit (k D q y) := ⟨kUnitsHom D q (.ofAdd y), rfl�
 @[simp] theorem k_pow (y : Y) (n : ℕ) : k D q y ^ n = k D q (n • y) := by
   have h := congrArg Units.val ((kUnitsHom D q).map_pow (.ofAdd y) n)
   simpa only [Units.val_pow_eq_pow_val, val_kUnitsHom, ← ofAdd_nsmul] using h.symm
+theorem kUnitsHom_zpow (y : Y) (n : ℤ) :
+    kUnitsHom D q (.ofAdd y) ^ n = kUnitsHom D q (.ofAdd (n • y)) := by
+  rw [← map_zpow, ofAdd_zsmul]
 theorem simpleK_pow (i : ι) (n : ℕ) : simpleK D q i ^ n = k D q (n • D.simpleTorus i) := by
   rw [simpleK_def, k_pow]
 theorem simpleKInv_pow (i : ι) (n : ℕ) :
@@ -449,7 +466,8 @@ theorem zpow_symmetrizer_cartan_comm (i j : ι) :
     (q ^ D.symmetrizer i) ^ D.cartan i j = (q ^ D.symmetrizer j) ^ D.cartan j i := by
   simp only [← zpow_natCast, ← zpow_mul, D.symmetrizer_mul_cartan]
 
-private theorem zpow_pairing_simpleTorus (i j : ι) :
+/-- The toral direction `Kᵢ = K_(dᵢhᵢ)` scales `Eⱼ` by `q^⟨αⱼ, dᵢhᵢ⟩ = qᵢ^(aᵢⱼ)`. -/
+theorem zpow_pairing_simpleTorus (i j : ι) :
     q ^ D.pairing (D.root j) (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.cartan i j := by
   rw [D.pairing_root_simpleTorus, ← D.symmetrizer_mul_cartan, ← zpow_natCast, ← zpow_mul]
 private theorem zpow_neg_pairing_simpleTorus (i j : ι) :
