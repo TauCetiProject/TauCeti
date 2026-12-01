@@ -6,33 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.NeuralNetwork.ReLU.Basic
-public import TauCeti.Topology.PL.PiecewiseAffine
-import TauCeti.Topology.Algebra.Module.Matrix
+public import TauCeti.Geometry.Neuromanifold.Activation.PiecewiseAffine
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.Geometry.Neuromanifold.MLP.PiecewiseAffine
 
 /-!
-# ReLU networks compute piecewise-affine maps
+# ReLU networks compute piecewise affine functions
 
-Every prefix evaluation and hence every map realized or computed by a ReLU network is globally
-piecewise affine (`isPiecewiseAffineOn_reluSpec_evalPrefix`, `isPiecewiseAffineOn_reluSpec_realize`,
-`isPiecewiseAffineOn_of_reluNetRealizes`, `isPiecewiseAffineOn_of_reluNetComputes`), and since
-`x ↦ |x 0|` is not continuous affine, no depth-1 ReLU network computes it
+On each closed coordinate orthant, the rectifier is a linear projection. Composing its
+finite polyhedral cover with the affine layers gives a finite cover for every prefix of a
+network, including the vector-valued output (`isPiecewiseAffineOn_evalPrefix_reluSpec`,
+`isPiecewiseAffineOn_reluSpec_realize`, `isPiecewiseAffineOn_of_reluNetRealizes`). In
+particular, every scalar function computed by a ReLU network is piecewise affine and hence
+continuous by `IsPiecewiseAffineOn.continuousOn` (`isPiecewiseAffineOn_of_reluNetComputes`),
+and since `x ↦ |x 0|` is not continuous affine, no depth-1 ReLU network computes it
 (`not_reluNetComputes_depth_one_abs`).
 
-## References
-
-* Raman Arora, Amitabh Basu, Poorya Mianjy, and Anirbit Mukherjee, *Understanding deep neural
-  networks with rectified linear units*, ICLR 2018;
-  [arXiv:1611.01491v6](https://arxiv.org/abs/1611.01491v6), Theorem 2.1.
+This is the forward direction of Theorem 2.1 of Arora, Basu, Mianjy and Mukherjee,
+*Understanding Deep Neural Networks with Rectified Linear Units*.
 -/
 
 public section
 
-open Matrix Set
+open Set
 
 namespace TauCeti
 
 open Neuromanifold
+
+variable {L n : ℕ} {d : Fin (L + 1) → ℕ}
 
 /-- No depth-1 ReLU network computes `x ↦ |x 0|`, since depth-1 networks compute only affine
 functions. -/
@@ -45,46 +47,27 @@ theorem not_reluNetComputes_depth_one_abs :
   exact not_exists_continuousAffineMap_eq_abs
     ⟨A.comp e, fun t => congrFun hA (fun _ => t)⟩
 
-/-- Every prefix evaluation of `reluSpec d` is globally piecewise affine on `Fin (d 0) → ℝ`. -/
-theorem isPiecewiseAffineOn_reluSpec_evalPrefix {L : ℕ} (d : Fin (L + 1) → ℕ)
-    (θ : (reluSpec d).Parameters) (i : Fin (L + 1)) :
-    IsPiecewiseAffineOn (fun x => (reluSpec d).evalPrefix θ x i)
-      (univ : Set (Fin (d 0) → ℝ)) := by
-  induction i using Fin.induction with
-  | zero =>
-    exact (isPiecewiseAffineOn_continuousAffineMap
-      (ContinuousAffineMap.id ℝ (Fin ((reluSpec d).width 0) → ℝ)) univ).congr fun x _ =>
-      MLPSpec.evalPrefix_zero (reluSpec d) θ x
-  | succ i ih =>
-    have haff : IsPiecewiseAffineOn
-        (fun v : Fin ((reluSpec d).width i.castSucc) → ℝ => (θ i).1 *ᵥ v + (θ i).2) univ :=
-      (isPiecewiseAffineOn_continuousAffineMap
-        ((θ i).1.mulVecCLM.toContinuousAffineMap + ContinuousAffineMap.const ℝ _ (θ i).2)
-        univ).congr fun _ _ => by simp
-    have hstep := haff.comp ih (mapsTo_univ _ _)
-    by_cases hlt : i.val + 1 < L
-    · have hact : ∀ x, (reluSpec d).evalPrefix θ x i.succ =
-          fun j => max 0 (((θ i).1 *ᵥ (reluSpec d).evalPrefix θ x i.castSucc) j + (θ i).2 j) :=
-        fun x => by
-          simp [MLPSpec.evalPrefix_succ, (reluSpec d).layerActivation_of_lt i hlt]
-      exact ((isPiecewiseAffineOn_pi_max_zero (Fin ((reluSpec d).width i.succ))).comp hstep
-        (mapsTo_univ _ _)).congr fun x _ => hact x
-    · have heq : i.val + 1 = L := by omega
-      have hact : ∀ x, (reluSpec d).evalPrefix θ x i.succ =
-          (θ i).1 *ᵥ (reluSpec d).evalPrefix θ x i.castSucc + (θ i).2 :=
-        fun x => (reluSpec d).evalPrefix_succ_of_val_add_one_eq θ x i heq
-      exact hstep.congr fun x _ => hact x
+private theorem isPiecewiseAffineOn_reluSpec_activation (j : Fin L) (hj : j.val + 1 < L) :
+    IsPiecewiseAffineOn
+      (activation (ι := Fin ((reluSpec d).width j.succ))
+        ((reluSpec d).activation ⟨j.val, by omega⟩) ()) univ := by
+  simp only [reluSpec_activation, ← reluActivation_def, isPiecewiseAffineOn_reluActivation]
+
+/-- Every vector-valued prefix of a ReLU network is affine on the cells of a finite
+polyhedral cover of the input space. This includes the final, unrectified output. -/
+theorem isPiecewiseAffineOn_evalPrefix_reluSpec (θ : (reluSpec d).Parameters)
+    (i : Fin (L + 1)) :
+    IsPiecewiseAffineOn (fun x => (reluSpec d).evalPrefix θ x i) univ :=
+  (reluSpec d).isPiecewiseAffineOn_evalPrefix θ isPiecewiseAffineOn_reluSpec_activation i
 
 /-- The realization map of `reluSpec d` at any parameters `θ` is globally piecewise affine. -/
-theorem isPiecewiseAffineOn_reluSpec_realize {L : ℕ} (d : Fin (L + 1) → ℕ)
-    (θ : (reluSpec d).Parameters) :
+theorem isPiecewiseAffineOn_reluSpec_realize (θ : (reluSpec d).Parameters) :
     IsPiecewiseAffineOn ((reluSpec d).realize θ) (univ : Set (Fin (d 0) → ℝ)) :=
-  (isPiecewiseAffineOn_reluSpec_evalPrefix d θ (Fin.last L)).congr fun x _ =>
-    (reluSpec d).realize_def θ x
+  (reluSpec d).isPiecewiseAffineOn_realize θ isPiecewiseAffineOn_reluSpec_activation
 
 /-- Every function `(Fin n → ℝ) → (Fin m → ℝ)` realized by a ReLU network is globally
 piecewise affine. -/
-theorem isPiecewiseAffineOn_of_reluNetRealizes {n m L : ℕ} {d : Fin (L + 1) → ℕ}
+theorem isPiecewiseAffineOn_of_reluNetRealizes {m : ℕ}
     {f : (Fin n → ℝ) → (Fin m → ℝ)} (hf : ReLUNetRealizes d f) :
     IsPiecewiseAffineOn f (univ : Set (Fin n → ℝ)) := by
   obtain ⟨h0, hL, θ, hθ⟩ := reluNetRealizes_iff.mp hf
@@ -97,7 +80,7 @@ theorem isPiecewiseAffineOn_of_reluNetRealizes {n m L : ℕ} {d : Fin (L + 1) �
   let eOut :=
     (ContinuousLinearEquiv.piCongrLeft ℝ (fun _ => ℝ)
       (finCongr hL')).toContinuousLinearMap.toContinuousAffineMap
-  have h1 := (isPiecewiseAffineOn_reluSpec_realize d θ).comp
+  have h1 := (isPiecewiseAffineOn_reluSpec_realize θ).comp
     (isPiecewiseAffineOn_continuousAffineMap eIn univ) (mapsTo_univ _ _)
   have h2 := (isPiecewiseAffineOn_continuousAffineMap eOut univ).comp
     h1 (mapsTo_univ _ _)
@@ -105,16 +88,25 @@ theorem isPiecewiseAffineOn_of_reluNetRealizes {n m L : ℕ} {d : Fin (L + 1) �
     ext j
     exact (hθ x j).symm
 
-/-- Every scalar function `(Fin n → ℝ) → ℝ` computed by a ReLU network is continuous
-piecewise linear (piecewise affine on the whole space). -/
-theorem isPiecewiseAffineOn_of_reluNetComputes {n L : ℕ} {d : Fin (L + 1) → ℕ}
-    {f : (Fin n → ℝ) → ℝ} (hf : ReLUNetComputes d f) :
-    IsPiecewiseAffineOn f (univ : Set (Fin n → ℝ)) := by
-  have hvec := isPiecewiseAffineOn_of_reluNetRealizes (reluNetComputes_iff_reluNetRealizes.mp hf)
-  have hproj := isPiecewiseAffineOn_continuousAffineMap
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 => ℝ)
-      (0 : Fin 1)).toContinuousAffineMap
-    univ
-  exact (hproj.comp hvec (mapsTo_univ _ _)).congr fun _ _ => by simp
+/-- A scalar function computed by a ReLU network agrees with a continuous affine map on
+each cell of a finite cover of the whole input space by convex polyhedra. -/
+theorem isPiecewiseAffineOn_of_reluNetComputes {f : (Fin n → ℝ) → ℝ}
+    (hf : ReLUNetComputes d f) : IsPiecewiseAffineOn f univ := by
+  obtain ⟨rfl, hout, θ, hθ⟩ := hf
+  let output : (Fin (d (Fin.last L)) → ℝ) →L[ℝ] ℝ :=
+    ContinuousLinearMap.proj (Fin.cast hout.symm 0)
+  have houtput (y : Fin (d (Fin.last L)) → ℝ) :
+      output.toContinuousAffineMap y = y (Fin.cast hout.symm 0) := by
+    simp only [ContinuousLinearMap.coe_toContinuousAffineMap, output,
+      ContinuousLinearMap.proj_apply]
+  have hrealize :=
+    (reluSpec d).isPiecewiseAffineOn_realize θ isPiecewiseAffineOn_reluSpec_activation
+  refine ((isPiecewiseAffineOn_continuousAffineMap output.toContinuousAffineMap univ).comp
+    hrealize (mapsTo_univ _ _)).congr ?_
+  intro x _
+  calc
+    -- After substituting the input width, the input cast reduces to the identity.
+    f x = (reluSpec d).realize θ x (Fin.cast hout.symm 0) := (hθ x).symm
+    _ = output.toContinuousAffineMap ((reluSpec d).realize θ x) := (houtput _).symm
 
 end TauCeti

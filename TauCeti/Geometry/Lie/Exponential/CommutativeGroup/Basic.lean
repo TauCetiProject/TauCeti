@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Exponential.Generation
 public import TauCeti.Geometry.Lie.Exponential.Trotter
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Topology.Algebra.Module.Submodule
+public import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.Topology.Algebra.Module.CompactQuotient
 import Mathlib.Topology.Algebra.Group.Neighborhood
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
@@ -39,6 +40,8 @@ its Lie algebra by a lattice.
   algebra.
 * `TauCeti.discreteTopology_ker_lieExpAddMonoidHom`: the kernel of the exponential is discrete.
 * `TauCeti.finite_lieExpLattice`: the exponential lattice is a finitely generated `ℤ`-module.
+* `TauCeti.finite_ker_lieExpAddMonoidHom`, `TauCeti.free_ker_lieExpAddMonoidHom`: so is the kernel
+  of the exponential, and it is free.
 * `TauCeti.isOpenMap_lieExpAddMonoidHom` and `TauCeti.isOpenMap_lieExp`: the exponential of a
   commutative Lie group is an open map.
 * `TauCeti.lieExpAddMonoidHom_surjective_of_preconnectedSpace`: the exponential homomorphism of
@@ -51,7 +54,8 @@ its Lie algebra by a lattice.
   the quotient of the Lie algebra by the kernel of the exponential is compact.
 * `TauCeti.span_ker_lieExpAddMonoidHom_eq_top`, `TauCeti.isZLattice_lieExpLattice` and
   `TauCeti.finrank_lieExpLattice`: for a compact commutative Lie group the kernel of the
-  exponential is a lattice of full rank in the Lie algebra.
+  exponential is a lattice of full rank in the Lie algebra; `TauCeti.finrank_ker_lieExpAddMonoidHom`
+  is the rank of the kernel itself.
 
 ## References
 
@@ -221,6 +225,19 @@ in the finite-dimensional Lie algebra. -/
 instance finite_lieExpLattice : Module.Finite ℤ (lieExpLattice (I := I) (G := G)) :=
   instModuleFinite_of_discrete_submodule _
 
+omit [IsTopologicalGroup G] in
+/-- The kernel of the exponential of a commutative Lie group is a finitely generated `ℤ`-module.
+-/
+instance finite_ker_lieExpAddMonoidHom :
+    Module.Finite ℤ (lieExpAddMonoidHom (I := I) (G := G)).ker :=
+  Module.Finite.equiv (lieExpAddMonoidHom (I := I) (G := G)).ker.toIntSubmoduleEquiv
+
+omit [IsTopologicalGroup G] in
+/-- The kernel of the exponential of a commutative Lie group is a free `ℤ`-module. -/
+instance free_ker_lieExpAddMonoidHom :
+    Module.Free ℤ (lieExpAddMonoidHom (I := I) (G := G)).ker :=
+  Module.Free.of_equiv (lieExpAddMonoidHom (I := I) (G := G)).ker.toIntSubmoduleEquiv
+
 section Preconnected
 
 variable [PreconnectedSpace G]
@@ -321,12 +338,22 @@ instance isZLattice_lieExpLattice : IsZLattice ℝ (lieExpLattice (I := I) (G :=
     exact span_ker_lieExpAddMonoidHom_eq_top (I := I) (G := G)
 
 omit [IsTopologicalGroup G] in
-/-- The rank of the exponential lattice is the dimension of the group. -/
+/-- For a compact commutative Lie group, the rank of the exponential lattice is the dimension of
+the group. -/
 theorem finrank_lieExpLattice :
     Module.finrank ℤ (lieExpLattice (I := I) (G := G)) =
       Module.finrank ℝ (LeftInvariantDerivation I G) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   exact ZLattice.rank ℝ _
+
+omit [IsTopologicalGroup G] in
+/-- For a compact commutative Lie group, the rank of the kernel of the exponential is the
+dimension of the group. -/
+theorem finrank_ker_lieExpAddMonoidHom :
+    Module.finrank ℤ (lieExpAddMonoidHom (I := I) (G := G)).ker =
+      Module.finrank ℝ (LeftInvariantDerivation I G) :=
+  (lieExpAddMonoidHom (I := I) (G := G)).ker.toIntSubmoduleEquiv.finrank_eq.symm.trans
+    finrank_lieExpLattice
 
 end Compact
 

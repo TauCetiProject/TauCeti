@@ -31,8 +31,12 @@ carries the normalized Haar measure of the first to that of the second.
   of the standard bases of `ℝ` and `ℝ × ℝ` are `volume`.
 * `Complex.addHaar_basisOneI` — the additive Haar measure of the basis `(1, i)` of `ℂ` is
   `volume`.
+* `Module.Basis.addHaar_pi` — the additive Haar measure of a product basis `Pi.basis b` is the
+  product of the additive Haar measures of the factors.
 * `Module.Basis.addHaar_eq_dirac` — the additive Haar measure of a basis indexed by an empty type
   is the Dirac mass at `0`.
+* `Module.Basis.setIntegral_addHaar_of_subsingleton` — on a subsingleton normed space, the set
+  integral against `b.addHaar` over any nonempty set is evaluation at any point.
 * `Module.Basis.addHaar_withDensity_eq_of_eq_abs_det_mul` — Haar measures weighted by densities
   that scale by the absolute determinant of a change of basis agree.
 * `Module.Basis.setLIntegral_prod_of_addHaar_withDensity_eq` — a weighted Haar integral over a
@@ -90,6 +94,22 @@ theorem addHaar_finTwoProd : (Basis.finTwoProd ℝ).addHaar = volume := by
     Basis.eq_of_apply_eq (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)
   rw [← h, addHaar_reindex, prod_addHaar, addHaar_singleton, Measure.volume_eq_prod]
 
+/-- The additive Haar measure attached to the product basis `Pi.basis b` of `∀ i, Es i` is the
+product of the additive Haar measures of the bases `b i`, because the parallelepiped of
+`Pi.basis b` is the product of the parallelepipeds of the `b i`. -/
+theorem addHaar_pi {η : Type*} [Fintype η] {ιs : η → Type*} [∀ i, Fintype (ιs i)]
+    {Es : η → Type*} [∀ i, NormedAddCommGroup (Es i)] [∀ i, NormedSpace ℝ (Es i)]
+    [∀ i, MeasurableSpace (Es i)] [∀ i, BorelSpace (Es i)] [∀ i, FiniteDimensional ℝ (Es i)]
+    (b : ∀ i, Basis (ιs i) ℝ (Es i)) :
+    (Pi.basis b).addHaar = Measure.pi fun i ↦ (b i).addHaar := by
+  rw [addHaar_eq_iff, coe_parallelepiped, parallelepiped_basis_eq]
+  have h : {x : ∀ i, Es i | ∀ σ, (Pi.basis b).repr x σ ∈ Set.Icc 0 1} =
+      Set.univ.pi fun i ↦ parallelepiped (b i) := by
+    ext x
+    simp [parallelepiped_basis_eq, Sigma.forall, Pi.basis_repr]
+  rw [h, Measure.pi_pi]
+  simp [addHaar_self]
+
 /-- The normalized Haar measure of a basis indexed by an empty type is the Dirac mass at the
 origin of the (zero) space. -/
 @[simp]
@@ -103,6 +123,16 @@ theorem addHaar_eq_dirac {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ 
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp
   · rw [hs.eq_univ, Measure.dirac_apply_of_mem (Set.mem_univ 0), ← hp, addHaar_self]
+
+/-- On a subsingleton normed space, the set integral of a function against the normalized Haar
+measure of any basis over a nonempty set equals its value at any point `x`. -/
+theorem setIntegral_addHaar_of_subsingleton {V ι F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V] [Subsingleton V]
+    [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    (b : Basis ι ℝ V) (f : V → F) {s : Set V} (hs : s.Nonempty) (x : V) :
+    (∫ y in s, f y ∂b.addHaar) = f x := by
+  have : IsEmpty ι := (linearIndependent_subsingleton_iff (R := ℝ) (⇑b)).mp b.linearIndependent
+  rw [hs.eq_univ, Measure.restrict_univ, addHaar_eq_dirac, integral_dirac, Subsingleton.elim 0 x]
 
 section ChangeBasis
 

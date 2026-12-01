@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Quotient
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 import TauCeti.Algebra.Lie.Quotient
@@ -53,6 +54,10 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
   (`Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed`). As `N` is normal, `G ⧸ N` acts on
   `M ⧸ N` through representatives (`MulAction.orbitRel.Quotient.instMulActionQuotientGroup`), and
   this residual action is smooth (`Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed`).
+* **The faithful quotient of an action.** If `G` acts smoothly on `M` and the kernel `K` of the
+  action is closed, as it is when `M` is Hausdorff (`TauCeti.isClosed_ker_toPermHom`), the
+  quotient Lie group `G ⧸ K` acts smoothly and faithfully on `M` by `[g] • x = g • x`
+  (`TauCeti.contMDiffSMul_quotientKerToPermHom`).
 
 These are the groups and actions of symplectic reduction in stages: for a Hamiltonian action of
 `G` and a closed normal subgroup `N`, the residual group `G ⧸ N`, with Lie algebra `𝔤 ⧸ 𝔫`, acts on
@@ -325,27 +330,21 @@ theorem ker_groupLieAlgebraMap_mk' [N.Normal] (hN : IsClosed (N : Set G))
   let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
     (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, QuotientModelSpace I N)) (n := ∞) (by simp)
       (1 : G ⧸ N))
-  let eN := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, E')) (n := ∞) (by simp) (1 : N))
-  -- Read at the identity, the Lie maps of `π` and of `ι` are the differentials `dπ` and `dι`.
+  -- Read at the identity, the Lie map of `π` is the differential `dπ`.
   have hπ (D : LeftInvariantDerivation I G) :
       e'.symm ((QuotientGroup.mk' N).groupLieAlgebraMap I 𝓘(ℝ, QuotientModelSpace I N) (e D)) =
         lieMap (quotientMkSmoothHom I hN) D := by
     rw [← toMonoidHom_quotientMkSmoothHom (I := I) hN]
     exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap _ D
-  have hι (Y : LeftInvariantDerivation 𝓘(ℝ, E') N) :
-      e.symm (N.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I (eN Y)) = d.lieMapSubtypeVal Y := by
-    rw [← d.toMonoidHom_subtypeVal, d.lieMapSubtypeVal_apply]
-    exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap _ Y
+  have hrange := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hrange
   ext ξ
   obtain ⟨D, rfl⟩ : ∃ D, e D = ξ := e.surjective ξ
-  -- Both sides say that `D` lies in the Lie algebra of `N`, the range of the Lie map of `ι`.
+  -- Both sides say that `D` lies in the Lie algebra of `N`, whose image under `e` is that of `dι`.
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     ← map_eq_zero_iff e'.symm e'.symm.injective, hπ, lieMap_quotientMkSmoothHom_eq_zero_iff hN,
-    ← d.range_lieMapSubtypeVal_eq, LieHom.mem_range, LinearMap.mem_range,
-    ContinuousLinearMap.coe_coe]
-  exact ⟨fun ⟨Y, hY⟩ ↦ ⟨eN Y, e.symm_apply_eq.1 ((hι Y).trans hY)⟩,
-    fun ⟨w, hw⟩ ↦ ⟨eN.symm w, by rw [← hι, eN.apply_symm_apply]; exact e.symm_apply_eq.2 hw⟩⟩
+    hrange, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
+  exact ⟨fun hD ↦ ⟨D, hD, rfl⟩, fun ⟨_, hD, h⟩ ↦ e.injective h ▸ hD⟩
 
 /-- **A normal subgroup acts trivially on `𝔤 ⧸ 𝔫`.** For `n ∈ N` and `ξ ∈ 𝔤`, the difference
 `Ad_n ξ - ξ` lies in the image `𝔫` of the differential `dι` of the inclusion of `N`, for any
@@ -406,3 +405,40 @@ theorem contMDiffSMul_orbitRelQuotientOfIsClosed [N.Normal] (hN : IsClosed (N : 
 end Action
 
 end Subgroup
+
+/-! ### The faithful quotient of an action -/
+
+namespace TauCeti
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+
+/-- **The faithful quotient of a smooth action acts smoothly.** If the Lie group `G` acts smoothly
+on `M` and the kernel `K` of the action is closed, the quotient Lie group `G ⧸ K` acts smoothly on
+`M` by `[g] • x = g • x`, and faithfully (`TauCeti.instFaithfulSMulQuotientKerToPermHom`). The
+kernel is closed as soon as `M` is Hausdorff (`TauCeti.isClosed_ker_toPermHom`). -/
+theorem contMDiffSMul_quotientKerToPermHom
+    (hK : IsClosed ((MulAction.toPermHom G M).ker : Set G)) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
+    ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker) I' ∞
+      (G ⧸ (MulAction.toPermHom G M).ker) M := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hK
+  refine ⟨fun p ↦ ?_⟩
+  -- Near `p`, a smooth local section `s` of `G → G ⧸ K` writes the action as `(q, x) ↦ s q • x`.
+  obtain ⟨U, hU, hpU, s, hs, hmks⟩ := (Subgroup.isSubmersion_quotientMk (I := I) hK)
+    |>.exists_contMDiffOn_section_of_surjective QuotientGroup.mk_surjective p.1
+  have hEq : (fun q : (G ⧸ (MulAction.toPermHom G M).ker) × M ↦ s q.1 • q.2) =ᶠ[nhds p]
+      fun q ↦ q.1 • q.2 := by
+    filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds (hU.mem_nhds hpU)] with q hq
+    rw [← quotientKerToPermHom_mk_smul, hmks q.1 hq]
+  refine ContMDiffAt.congr_of_eventuallyEq ?_ hEq.symm
+  exact contMDiff_smul.contMDiffAt.comp p
+    (((hs.contMDiffAt (hU.mem_nhds hpU)).comp p contMDiffAt_fst).prodMk contMDiffAt_snd)
+
+end TauCeti

@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Neuromanifold.Basic
-public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Ring.Real
-public import Mathlib.Order.Interval.Finset.Fin
+public import TauCeti.Geometry.Neuromanifold.Basic
+public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Geometry.Neuromanifold.MLP.Composition
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # ReLU multilayer perceptrons
 
 A ReLU network of depth `L` with widths `d : Fin (L + 1) → ℕ` is the `Neuromanifold.MLPSpec`
 `TauCeti.reluSpec d` whose every hidden activation is the scalar rectifier `t ↦ max 0 t`, with
-an affine output layer.
+an affine output layer. At depth zero the network realizes the identity on its input space.
 The predicates `TauCeti.ReLUNetRealizes d f` (for `ℝⁿ → ℝᵐ`) and
 `TauCeti.ReLUNetComputes d f` (for `ℝⁿ → ℝ`) assert that the input and output widths match
 and some parameters realize `f`.
@@ -44,7 +45,7 @@ absolute value (`reluNetComputes_abs`, with width-one impossibility
   [arXiv:2105.14835v5](https://arxiv.org/abs/2105.14835v5), §2 and Figure 1.
 -/
 
-public section
+public noncomputable section
 
 open Matrix
 
@@ -52,25 +53,27 @@ namespace TauCeti
 
 open Neuromanifold
 
+variable {L n : ℕ}
+
 /-! ### ReLU MLP specification and realization predicates -/
 
 /-- The ReLU multilayer perceptron specification with widths `d 0, …, d L`: every hidden layer
 applies `t ↦ max 0 t` coordinatewise, and the output layer is affine. -/
-@[expose] def reluSpec {L : ℕ} (d : Fin (L + 1) → ℕ) : MLPSpec ℝ L where
+@[expose] def reluSpec (d : Fin (L + 1) → ℕ) : MLPSpec ℝ L where
   width := d
   activation _ t := max 0 t
 
 /-- The widths of `reluSpec d` are `d`. -/
 @[simp]
-theorem reluSpec_width {L : ℕ} (d : Fin (L + 1) → ℕ) : (reluSpec d).width = d := (rfl)
+theorem reluSpec_width (d : Fin (L + 1) → ℕ) : (reluSpec d).width = d := (rfl)
 
 /-- Every hidden activation of `reluSpec d` is the scalar rectifier `t ↦ max 0 t`. -/
 @[simp]
-theorem reluSpec_activation {L : ℕ} (d : Fin (L + 1) → ℕ) (j : Fin (L - 1)) :
-    (reluSpec d).activation j = (max 0 ·) := (rfl)
+theorem reluSpec_activation (d : Fin (L + 1) → ℕ) (i : Fin (L - 1)) :
+    (reluSpec d).activation i = fun t => max 0 t := (rfl)
 
 /-- Each layer of `reluSpec d` applies `t ↦ max 0 t` when hidden and `id` at the output. -/
-theorem layerActivation_reluSpec {L : ℕ} (d : Fin (L + 1) → ℕ) (i : Fin L) :
+theorem layerActivation_reluSpec (d : Fin (L + 1) → ℕ) (i : Fin L) :
     (reluSpec d).layerActivation i = if i.val + 1 < L then (max 0 ·) else id := by
   ext t
   have hi : i.val < L := i.isLt
@@ -89,7 +92,7 @@ theorem layerActivation_reluSpec_eq {L₁ L₂ : ℕ} (d₁ : Fin (L₁ + 1) →
 
 /-- Dropping layer `0` of `reluSpec d` yields `reluSpec (Fin.tail d)`. -/
 @[simp]
-theorem tail_reluSpec {L : ℕ} (d : Fin (L + 2) → ℕ) :
+theorem tail_reluSpec (d : Fin (L + 2) → ℕ) :
     (reluSpec d).tail = reluSpec (Fin.tail d) := by
   ext <;> simp [Fin.tail, MLPSpec.tail_activation]
 
@@ -100,10 +103,16 @@ def ReLUNetRealizes {n m L : ℕ} (d : Fin (L + 1) → ℕ)
   ∃ (h0 : d 0 = n) (hL : d (Fin.last L) = m) (θ : (reluSpec d).Parameters),
     ∀ x j, (reluSpec d).realize θ (fun i => x (Fin.cast h0 i)) (Fin.cast hL.symm j) = f x j
 
-/-- The ReLU network with widths `d` computes `f : (Fin n → ℝ) → ℝ`: its input width is `n`,
-its output width is `1`, and for some parameters its realization agrees with `f` everywhere. -/
-def ReLUNetComputes {n L : ℕ} (d : Fin (L + 1) → ℕ) (f : (Fin n → ℝ) → ℝ) : Prop :=
-  ReLUNetRealizes d (fun x (_ : Fin 1) => f x)
+/-- Some parameters of a network of widths `d`, input width `n` and output width one,
+realize the scalar function `f` on the entire input space. -/
+structure ReLUNetComputes (d : Fin (L + 1) → ℕ) (f : (Fin n → ℝ) → ℝ) : Prop where
+  /-- The input space has `n` coordinates. -/
+  input_width : d 0 = n
+  /-- The output space has a single coordinate. -/
+  output_width : d (Fin.last L) = 1
+  /-- The scalar output agrees with `f` at every input for one choice of parameters. -/
+  exists_parameters : ∃ θ : (reluSpec d).Parameters, ∀ x,
+    (reluSpec d).realize θ (x ∘ Fin.cast input_width) (Fin.cast output_width.symm 0) = f x
 
 /-- A ReLU network with widths `d` realizes `f` if and only if its input and output widths match
 `n` and `m` and some parameters realize `f` up to the endpoint casts. -/
@@ -116,7 +125,7 @@ theorem reluNetRealizes_iff {n m L : ℕ} {d : Fin (L + 1) → ℕ}
 
 /-- A ReLU network with widths `d` realizes `f` if and only if `f` lies in the realized-function
 set of `reluSpec d`. -/
-theorem reluNetRealizes_iff_mem_realizedFunctions {L : ℕ} (d : Fin (L + 1) → ℕ)
+theorem reluNetRealizes_iff_mem_realizedFunctions (d : Fin (L + 1) → ℕ)
     {f : (Fin ((reluSpec d).width 0) → ℝ) → (Fin ((reluSpec d).width (Fin.last L)) → ℝ)} :
     ReLUNetRealizes d f ↔ f ∈ realizedFunctions (reluSpec d).realize := by
   rw [Neuromanifold.mem_realizedFunctions]
@@ -127,19 +136,21 @@ theorem reluNetRealizes_iff_mem_realizedFunctions {L : ℕ} (d : Fin (L + 1) →
   · rintro ⟨θ, rfl⟩
     exact reluNetRealizes_iff.mpr ⟨rfl, rfl, θ, fun _ _ => rfl⟩
 
-/-- Scalar computation by a ReLU network is realization of the one-coordinate vector map. -/
-theorem reluNetComputes_iff_reluNetRealizes {n L : ℕ} {d : Fin (L + 1) → ℕ}
-    {f : (Fin n → ℝ) → ℝ} :
-    ReLUNetComputes d f ↔ ReLUNetRealizes d (fun x (_ : Fin 1) => f x) :=
-  Iff.rfl
+/-- A ReLU network computes `f` exactly when its endpoint widths match and some parameters
+realize `f` pointwise. -/
+theorem reluNetComputes_iff {d : Fin (L + 1) → ℕ} {f : (Fin n → ℝ) → ℝ} :
+    ReLUNetComputes d f ↔ ∃ (hin : d 0 = n) (hout : d (Fin.last L) = 1)
+      (θ : (reluSpec d).Parameters),
+      ∀ x, (reluSpec d).realize θ (x ∘ Fin.cast hin) (Fin.cast hout.symm 0) = f x :=
+  ⟨fun h => ⟨h.input_width, h.output_width, h.exists_parameters⟩,
+    fun ⟨hin, hout, hθ⟩ => ⟨hin, hout, hθ⟩⟩
 
-/-- A ReLU network with widths `d` computes `f` if and only if its input width is `n`, its output
-width is `1`, and some parameters realize `f` at output coordinate `0`. -/
-theorem reluNetComputes_iff {n L : ℕ} {d : Fin (L + 1) → ℕ} {f : (Fin n → ℝ) → ℝ} :
-    ReLUNetComputes d f ↔
-      ∃ (h0 : d 0 = n) (hL : d (Fin.last L) = 1) (θ : (reluSpec d).Parameters),
-        ∀ x, (reluSpec d).realize θ (fun i => x (Fin.cast h0 i)) (Fin.cast hL.symm 0) = f x := by
-  simp only [reluNetComputes_iff_reluNetRealizes, reluNetRealizes_iff, Fin.forall_fin_one]
+/-- Scalar computation by a ReLU network is realization of the one-coordinate vector map. -/
+theorem reluNetComputes_iff_reluNetRealizes {d : Fin (L + 1) → ℕ} {f : (Fin n → ℝ) → ℝ} :
+    ReLUNetComputes d f ↔ ReLUNetRealizes d (fun x (_ : Fin 1) => f x) := by
+  rw [reluNetComputes_iff, reluNetRealizes_iff]
+  simp only [Fin.forall_fin_one]
+  rfl
 
 /-- A network realizing a map into `Fin m → ℝ` has input width `n`. -/
 @[grind →]
@@ -155,15 +166,15 @@ theorem ReLUNetRealizes.width_last {n m L : ℕ} {d : Fin (L + 1) → ℕ}
 
 /-- A network computing a scalar function on `Fin n → ℝ` has input width `n`. -/
 @[grind →]
-theorem ReLUNetComputes.width_zero {n L : ℕ} {d : Fin (L + 1) → ℕ}
+theorem ReLUNetComputes.width_zero {d : Fin (L + 1) → ℕ}
     {f : (Fin n → ℝ) → ℝ} (hf : ReLUNetComputes d f) : d 0 = n :=
-  (reluNetComputes_iff_reluNetRealizes.mp hf).width_zero
+  hf.input_width
 
 /-- A network computing a scalar function has output width `1`. -/
 @[grind →]
-theorem ReLUNetComputes.width_last {n L : ℕ} {d : Fin (L + 1) → ℕ}
+theorem ReLUNetComputes.width_last {d : Fin (L + 1) → ℕ}
     {f : (Fin n → ℝ) → ℝ} (hf : ReLUNetComputes d f) : d (Fin.last L) = 1 :=
-  (reluNetComputes_iff_reluNetRealizes.mp hf).width_last
+  hf.output_width
 
 /-- If any layer of a ReLU network realizing `f` has width zero, then `f` is constant. -/
 theorem ReLUNetRealizes.eq_of_width_eq_zero {n m L : ℕ} {d : Fin (L + 1) → ℕ}
@@ -177,7 +188,7 @@ theorem ReLUNetRealizes.eq_of_width_eq_zero {n m L : ℕ} {d : Fin (L + 1) → �
   rw [← hθ x j, ← hθ x' j, hconst]
 
 /-- If any layer of a ReLU network computing `f` has width zero, then `f` is constant. -/
-theorem ReLUNetComputes.eq_of_width_eq_zero {n L : ℕ} {d : Fin (L + 1) → ℕ}
+theorem ReLUNetComputes.eq_of_width_eq_zero {d : Fin (L + 1) → ℕ}
     {f : (Fin n → ℝ) → ℝ} (hf : ReLUNetComputes d f)
     {k : Fin (L + 1)} (hk : d k = 0) (x x' : Fin n → ℝ) :
     f x = f x' :=
@@ -190,11 +201,10 @@ theorem ReLUNetRealizes.of_width_eq {n m L : ℕ} {d d' : Fin (L + 1) → ℕ}
   hd ▸ hf
 
 /-- Transporting `ReLUNetComputes` along equal width functions. -/
-theorem ReLUNetComputes.of_width_eq {n L : ℕ} {d d' : Fin (L + 1) → ℕ}
+theorem ReLUNetComputes.of_width_eq {d d' : Fin (L + 1) → ℕ}
     {f : (Fin n → ℝ) → ℝ} (hf : ReLUNetComputes d f) (hd : d = d') :
     ReLUNetComputes d' f :=
-  reluNetComputes_iff_reluNetRealizes.mpr
-    ((reluNetComputes_iff_reluNetRealizes.mp hf).of_width_eq hd)
+  hd ▸ hf
 
 /-- Transporting `ReLUNetRealizes` along equal depths and cast-indexed widths. -/
 theorem ReLUNetRealizes.congr_depth {n m L L' : ℕ} {d : Fin (L + 1) → ℕ}
@@ -206,13 +216,13 @@ theorem ReLUNetRealizes.congr_depth {n m L L' : ℕ} {d : Fin (L + 1) → ℕ}
   exact hf.of_width_eq (funext hd)
 
 /-- Transporting `ReLUNetComputes` along equal depths and cast-indexed widths. -/
-theorem ReLUNetComputes.congr_depth {n L L' : ℕ} {d : Fin (L + 1) → ℕ}
+theorem ReLUNetComputes.congr_depth {L L' : ℕ} {d : Fin (L + 1) → ℕ}
     {d' : Fin (L' + 1) → ℕ} {f : (Fin n → ℝ) → ℝ}
     (hf : ReLUNetComputes d f) (hL : L = L')
     (hd : ∀ i : Fin (L + 1), d i = d' (Fin.cast (congrArg (· + 1) hL) i)) :
-    ReLUNetComputes d' f :=
-  reluNetComputes_iff_reluNetRealizes.mpr
-    ((reluNetComputes_iff_reluNetRealizes.mp hf).congr_depth hL hd)
+    ReLUNetComputes d' f := by
+  subst hL
+  exact hf.of_width_eq (funext hd)
 
 /-- The hidden layers of a network of depth `L`: the indices strictly between the input `0` and
 the output `Fin.last L`. -/
@@ -269,7 +279,7 @@ theorem ReLUNetRealizes.of_continuousAffineMap {n m : ℕ}
 
 /-- Every continuous affine functional `(Fin n → ℝ) →ᴬ[ℝ] ℝ` is computed by a ReLU
 network of depth `1` with widths `![n, 1]`. -/
-theorem ReLUNetComputes.of_continuousAffineMap {n : ℕ} (A : (Fin n → ℝ) →ᴬ[ℝ] ℝ) :
+theorem ReLUNetComputes.of_continuousAffineMap (A : (Fin n → ℝ) →ᴬ[ℝ] ℝ) :
     ReLUNetComputes ![n, 1] A := by
   let e : ℝ →ᴬ[ℝ] (Fin 1 → ℝ) :=
     (ContinuousLinearEquiv.funUnique (Fin 1) ℝ ℝ).symm.toContinuousLinearMap.toContinuousAffineMap
@@ -373,7 +383,7 @@ theorem ReLUNetRealizes.id_depth_two (m : ℕ) :
 
 /-- A depth-zero ReLU network with widths `![n]` realizes only the identity on `Fin n → ℝ`. -/
 @[simp]
-theorem reluNetRealizes_depth_zero_iff {n : ℕ} {f : (Fin n → ℝ) → (Fin n → ℝ)} :
+theorem reluNetRealizes_depth_zero_iff {f : (Fin n → ℝ) → (Fin n → ℝ)} :
     ReLUNetRealizes ![n] f ↔ f = id := by
   have hmem : ReLUNetRealizes ![n] f ↔ f ∈ realizedFunctions (reluSpec ![n]).realize :=
     reluNetRealizes_iff_mem_realizedFunctions ![n]
@@ -416,7 +426,7 @@ theorem reluNetRealizes_depth_one_iff {n m : ℕ} {f : (Fin n → ℝ) → (Fin 
 
 /-- A depth-one ReLU network with widths `![n, 1]` computes `f` if and only if `f` is a
 continuous affine functional. -/
-theorem reluNetComputes_depth_one_iff {n : ℕ} {f : (Fin n → ℝ) → ℝ} :
+theorem reluNetComputes_depth_one_iff {f : (Fin n → ℝ) → ℝ} :
     ReLUNetComputes ![n, 1] f ↔ ∃ A : (Fin n → ℝ) →ᴬ[ℝ] ℝ, f = ⇑A := by
   constructor
   · intro hf
@@ -430,7 +440,7 @@ theorem reluNetComputes_depth_one_iff {n : ℕ} {f : (Fin n → ℝ) → ℝ} :
 
 /-- A depth-one ReLU network computes a function if and only if that function is continuous
 affine. -/
-theorem exists_reluNetComputes_depth_one_iff {n : ℕ} {f : (Fin n → ℝ) → ℝ} :
+theorem exists_reluNetComputes_depth_one_iff {f : (Fin n → ℝ) → ℝ} :
     (∃ d : Fin 2 → ℕ, ReLUNetComputes d f) ↔
       ∃ A : (Fin n → ℝ) →ᴬ[ℝ] ℝ, f = ⇑A := by
   constructor

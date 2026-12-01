@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+
 /-!
 # Scalar extension of images and powers of submodules
 
@@ -24,9 +26,10 @@ tensor and exterior algebras, defined as powers of their generators.
 
 For submodules `p` and `q`, every element of `(p ⊔ q) ⊗[R] M` is the sum of images of elements of
 `p ⊗[R] M` and `q ⊗[R] M` under the maps induced by the inclusions
-(`Submodule.exists_eq_rTensor_inclusion_add`). For an ideal `I` and a submodule `J`, the image of
-`M ⊗[R] (I • J)` in `M ⊗[R] J` is contained in `I • (M ⊗[R] J)`
-(`LinearMap.range_lTensor_inclusion_smul_le`), and likewise on the right
+(`Submodule.exists_eq_rTensor_inclusion_add`). Equivalences of the factors that preserve the
+underlying vectors do not change the inclusion of `p ⊗[R] q` (`TensorProduct.mapIncl_congr`). For
+an ideal `I` and a submodule `J`, the image of `M ⊗[R] (I • J)` in `M ⊗[R] J` is contained in
+`I • (M ⊗[R] J)` (`LinearMap.range_lTensor_inclusion_smul_le`), and likewise on the right
 (`LinearMap.range_rTensor_inclusion_smul_le`).
 
 Multiplication of tensor products of submodules is compatible with multiplication in each
@@ -168,19 +171,10 @@ variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 /-- If a scalar extension is finitely generated, a finitely generated submodule of the original
 module already spans it. No flatness or faithfulness of the scalar extension is required. -/
 theorem exists_fg_baseChange_eq_top [Module.Finite A (A ⊗[R] M)] :
-    ∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤ := by
-  classical
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := A ⊗[R] M)
-  obtain ⟨P, hP, hPs⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
-    (s : Set (A ⊗[R] M)) s.finite_toSet
-  refine ⟨P, Module.Finite.iff_fg.mp hP, top_unique ?_⟩
-  rw [← hs, span_le]
-  intro x hx
-  obtain ⟨y, hy⟩ := hPs hx
-  rw [baseChange, SetLike.mem_coe, LinearMap.mem_range]
-  refine ⟨y, ?_⟩
-  rw [LinearMap.baseChange_eq_lTensor]
-  exact hy
+    ∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤ :=
+  let ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _).exists_fg_surjective_comp_baseChange_subtype
+    Function.surjective_id
+  ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
 
 end Finiteness
 
@@ -231,6 +225,17 @@ theorem _root_.LinearMap.range_rTensor_inclusion_smul_le (I : Ideal R) (J : Subm
   rw [← (TensorProduct.comm R M _).apply_symm_apply u, LinearMap.rTensor_comm]
   exact smul_top_le_comap_smul_top I (TensorProduct.comm R M J).toLinearMap
     (LinearMap.range_lTensor_inclusion_smul_le I J ⟨_, rfl⟩)
+
+/-- Linear equivalences `p ≃ p'` and `q ≃ q'` of submodules that preserve the underlying vectors,
+such as the transports `LinearEquiv.ofEq` along equalities of submodules, do not change the
+inclusion of `p ⊗ q` into `M ⊗ N`. -/
+theorem _root_.TensorProduct.mapIncl_congr {p p' : Submodule R M} {q q' : Submodule R N}
+    (e₁ : p ≃ₗ[R] p') (e₂ : q ≃ₗ[R] q') (h₁ : ∀ v, (e₁ v : M) = v) (h₂ : ∀ w, (e₂ w : N) = w)
+    (x : p ⊗[R] q) :
+    TensorProduct.mapIncl p' q' (TensorProduct.congr e₁ e₂ x) = TensorProduct.mapIncl p q x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a b => simp [h₁, h₂]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Inclusion
 

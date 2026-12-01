@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
+import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 
 /-!
 # Regrading a chain complex as a cochain complex
@@ -42,7 +43,10 @@ of the regraded complex is the homology of `K` in degree `n - k`.
 * `ChainComplex.regradeEquivalence`: the equivalence of categories
   `ChainComplex C ℤ ≌ CochainComplex C ℤ` given by `C^k = K_(n-k)` and `d_C = d_K`.
 * `ChainComplex.regradeIsoOfEq`: the regradings by two equal integers `n = n'` are isomorphic,
-  through the identifications `K_(n-k) = K_(n'-k)`.
+  through the identifications `K_(n-k) = K_(n'-k)`; two of them compose to one
+  (`regradeIsoOfEq_hom_comp_regradeIsoOfEq_hom`), and for an object placed in chain degree `0` they
+  relate its identifications with the object placed in cochain degree `0`
+  (`restrictionSingleIso_hom_comp_restrictionSingleIso_inv`).
 * `ChainComplex.regradeSingleIso`: an object placed in chain degree `n` regrades by `n` to the
   same object placed in cochain degree `0`.
 * `ChainComplex.regradeHomologyIso`: the homology of the regraded complex in degree `k` is the
@@ -138,6 +142,19 @@ noncomputable def regradeEquivalence : ChainComplex C ℤ ≌ CochainComplex C �
     (regradeEquivalence C n).inverse = (embeddingDownIntUpIntSub n).restrictionFunctor C :=
   (rfl)
 
+/-- The regrading functor sends `K` to its restriction along `k ↦ n - k`. Unlike
+`ChainComplex.regradeEquivalence_functor` this holds by `rfl`, so `dsimp` can rewrite with it
+inside the objects of composites. -/
+theorem regradeEquivalence_functor_obj (K : ChainComplex C ℤ) :
+    (regradeEquivalence C n).functor.obj K = K.restriction (embeddingUpIntDownIntSub n) :=
+  rfl
+
+/-- The regrading functor sends `φ` to its restriction along `k ↦ n - k`; like
+`ChainComplex.regradeEquivalence_functor_obj` this holds by `rfl`. -/
+theorem regradeEquivalence_functor_map {K L : ChainComplex C ℤ} (φ : K ⟶ L) :
+    (regradeEquivalence C n).functor.map φ = restrictionMap φ (embeddingUpIntDownIntSub n) :=
+  rfl
+
 /-- In degree `k`, the unit of `regradeEquivalence` is the identification `K_k = K_(n-(n-k))`. -/
 @[simp] theorem regradeEquivalence_unitIso_hom_app_f (K : ChainComplex C ℤ) (k : ℤ) :
     ((regradeEquivalence C n).unitIso.hom.app K).f k =
@@ -200,6 +217,15 @@ theorem regradeIsoOfEq_hom_naturality {n n' : ℤ} (h : n = n') {K L : ChainComp
       (regradeIsoOfEq h K).hom ≫ restrictionMap φ (embeddingUpIntDownIntSub n') := by
   ext k
   exact XIsoOfEq_hom_naturality φ (show n - k = n' - k by rw [h])
+
+/-- Two successive identifications `regradeIsoOfEq` compose to one. -/
+@[reassoc (attr := simp)]
+theorem regradeIsoOfEq_hom_comp_regradeIsoOfEq_hom {n n' n'' : ℤ} (h : n = n') (h' : n' = n'')
+    (K : ChainComplex C ℤ) :
+    (regradeIsoOfEq h K).hom ≫ (regradeIsoOfEq h' K).hom =
+      (regradeIsoOfEq (h.trans h') K).hom := by
+  subst h h'
+  simp
 
 instance (K : ChainComplex C ℤ) (k : ℤ) [K.HasHomology (n - k)] :
     (K.restriction (embeddingUpIntDownIntSub n)).HasHomology k :=
@@ -264,15 +290,8 @@ theorem regradeHomologyIso_hom_naturality {K L : ChainComplex C ℤ} (φ : K ⟶
     [K.HasHomology (n - k)] [L.HasHomology (n - k)] :
     homologyMap (restrictionMap φ (embeddingUpIntDownIntSub n)) k ≫
         (regradeHomologyIso n L k).hom =
-      (regradeHomologyIso n K k).hom ≫ homologyMap φ (n - k) := by
-  rw [← cancel_mono (L.homologyι (n - k))]
-  simp only [Category.assoc, regradeHomologyIso_hom_homologyι, homologyι_naturality,
-    homologyι_naturality_assoc, regradeHomologyIso_hom_homologyι_assoc]
-  congr 1
-  rw [← cancel_epi ((K.restriction (embeddingUpIntDownIntSub n)).pOpcycles k),
-    p_opcyclesMap_assoc,
-    restrictionMap_f' φ _ (by simp : (embeddingUpIntDownIntSub n).f k = n - k)]
-  simp
+      (regradeHomologyIso n K k).hom ≫ homologyMap φ (n - k) :=
+  HomologicalComplex.restrictionHomologyIso_hom_naturality φ _ ..
 
 end HasZeroMorphisms
 
@@ -286,6 +305,12 @@ noncomputable def regradeSingleIso (n : ℤ) (X : C) :
     ((single C (down ℤ) n).obj X).restriction (embeddingUpIntDownIntSub n) ≅
       (single C (up ℤ) 0).obj X :=
   restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 n (sub_zero n)
+
+/-- `ChainComplex.regradeSingleIso` is `HomologicalComplex.restrictionSingleIso` for the embedding
+`k ↦ n - k`. -/
+theorem regradeSingleIso_def (n : ℤ) (X : C) :
+    regradeSingleIso n X = restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 n (sub_zero n) :=
+  (rfl)
 
 /-- In cochain degree `0`, `ChainComplex.regradeSingleIso` is the identification of both terms
 with `X`. -/
@@ -304,6 +329,25 @@ theorem regradeSingleIso_inv_f_zero (n : ℤ) (X : C) :
       (singleObjXSelf (up ℤ) 0 X).hom ≫
         (singleObjXIsoOfEq (down ℤ) n X (n - 0) (by omega)).inv :=
   restrictionSingleIso_inv_f _ X 0 n _
+
+/-- An object `X` placed in chain degree `0` regrades by any `n = 0` to `X` placed in cochain
+degree `0`, and for `n = n'` the two identifications differ by `regradeIsoOfEq`. -/
+theorem restrictionSingleIso_hom_comp_restrictionSingleIso_inv {n n' : ℤ} (h : n = n') (X : C)
+    (hn : n - 0 = 0) (hn' : n' - 0 = 0) :
+    (restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 0 hn).hom ≫
+        (restrictionSingleIso (embeddingUpIntDownIntSub n') X 0 0 hn').inv =
+      (regradeIsoOfEq h ((single C (down ℤ) 0).obj X)).hom := by
+  subst h
+  simp
+
+/-- The inverse form of `ChainComplex.restrictionSingleIso_hom_comp_restrictionSingleIso_inv`. -/
+theorem restrictionSingleIso_inv_comp_regradeIsoOfEq_hom {n n' : ℤ} (h : n = n') (X : C)
+    (hn : n - 0 = 0) (hn' : n' - 0 = 0) :
+    (restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 0 hn).inv ≫
+        (regradeIsoOfEq h ((single C (down ℤ) 0).obj X)).hom =
+      (restrictionSingleIso (embeddingUpIntDownIntSub n') X 0 0 hn').inv := by
+  subst h
+  simp
 
 end Single
 

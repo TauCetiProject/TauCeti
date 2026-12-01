@@ -13,19 +13,21 @@ public import Mathlib.Basic.Real.ConjExponents
 
 Elementary facts about Hölder exponents: the missing exponent `r` of a triple with
 `1/p + 1/r = 1/q` exists once `q ≤ p`; the Hölder condition `1/p + 1/q ≤ 1` bounds both
-exponents below by `1` and the conjugate exponent of `p` above by `q`; the conjugate exponent
-is antitone, finite for `p > 1` and greater than `1` for finite `p`; and the exponent
-conjugate to `p > 2` is less than `2`, as for the supercritical exponents of planar Sobolev and
-Cauchy-transform estimates, while the exponent conjugate to `p ≥ 2` is at most `2` and the exponent
-conjugate to `p < 2` is greater than `2`. An exponent `p > 2` satisfies `1/p + 1/p < 1`. In `ℝ≥0`,
-the only exponent conjugate to `2` is `2`. The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹`
-of the intermediate derivatives in a Leibniz expansion of order `k` form a Hölder triple with `p`.
+exponents below by `1` and the conjugate exponent of `p` above by `q`, and the strict condition
+`1/p + 1/q < 1` gives `1 < q`; the conjugate exponent is antitone, finite for `p > 1` and
+greater than `1` for finite `p`; and the exponent conjugate to `p > 2` is less than `2`, as for the
+supercritical exponents of planar Sobolev and Cauchy-transform estimates, while the exponent
+conjugate to `p ≥ 2` is at most `2` and the exponent conjugate to `p < 2` is greater than `2`. An
+exponent `p > 2` satisfies `1/p + 1/p < 1`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
+The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a
+Leibniz expansion of order `k` form a Hölder triple with `p`.
 
 ## Main declarations
 
 * `ENNReal.HolderTriple.of_le`: for `q ≤ p`, the triple `(p, (q⁻¹ - p⁻¹)⁻¹, q)`.
 * `ENNReal.HolderTriple.exists_le_of_inv_add_inv_le`: for `1/p + 1/q ≤ 1/r`, a triple
   `(p, q', r)` with `q' ≤ q`.
+* `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
 * `ENNReal.natCast_mul_inv_inv_div`, `ENNReal.inv_natCast_mul_inv_div_eq_coe`: the exponent
@@ -33,6 +35,7 @@ of the intermediate derivatives in a Leibniz expansion of order `k` form a Höld
   `i, k, p ≠ 0`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
   `1/p + 1/q ≤ 1` forces `1 ≤ p` and `1 ≤ q`.
+* `ENNReal.one_lt_right_of_inv_add_inv_lt_one`: `1/p + 1/q < 1` forces `1 < q`.
 * `ENNReal.conjExponent_le_of_inv_add_inv_le_one`: `1/p + 1/q ≤ 1` forces `p' ≤ q` for the
   conjugate exponent `p'` of `p`.
 * `ENNReal.inv_add_inv_lt_one_of_two_lt`: an exponent `p > 2` satisfies `1/p + 1/p < 1`.
@@ -89,6 +92,12 @@ theorem exists_le_of_inv_add_inv_le {p q r : ℝ≥0∞} (hpqr : p⁻¹ + q⁻¹
   rw [inv_inv]
   exact ENNReal.le_sub_of_add_le_left (ENNReal.inv_ne_top.2 hp) hpqr
 
+/-- If `1/p + 1/p = 1/r` and `r` is finite, then `p` is finite. For a triple `(p, q, r)` with
+`q ≠ p` this fails: `(∞, r, r)` is a Hölder triple. -/
+theorem ne_top_of_self {p r : ℝ≥0∞} [HolderTriple p p r] (hr : r ≠ ∞) : p ≠ ∞ := by
+  rintro rfl
+  exact hr (HolderTriple.unique ∞ ∞ r ∞)
+
 /-- The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹`, `i ≤ k`, form a Hölder triple with
 `p`: their reciprocals add up to `1 / p`. -/
 theorem natCast_mul_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) {i : ℕ} (hi : i ≤ k) :
@@ -111,6 +120,10 @@ theorem one_le_left_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : 1 ≤ 
 /-- The Hölder condition `1/p + 1/q ≤ 1` forces `1 ≤ q`. -/
 theorem one_le_right_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : 1 ≤ q :=
   ENNReal.inv_le_one.1 (le_add_self.trans hpq)
+
+/-- The strict Hölder condition `1/p + 1/q < 1` forces `1 < q`. -/
+theorem one_lt_right_of_inv_add_inv_lt_one (hpq : p⁻¹ + q⁻¹ < 1) : 1 < q :=
+  ENNReal.inv_lt_one.1 (le_add_self.trans_lt hpq)
 
 /-- Under the Hölder condition `1/p + 1/q ≤ 1`, the conjugate exponent of `p` is at most `q`. -/
 theorem conjExponent_le_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : p.conjExponent ≤ q := by

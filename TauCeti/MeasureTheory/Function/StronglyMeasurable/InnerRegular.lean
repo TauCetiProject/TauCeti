@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # Continuous functions are a.e. strongly measurable for inner regular measures
@@ -113,8 +114,7 @@ theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul {𝕜 : 
     {f : α → 𝕜} (hf : AEFinStronglyMeasurable f μ) {g : α → β} (hg : Continuous g) :
     AEStronglyMeasurable (fun x ↦ f x • g x) μ :=
   hf.aestronglyMeasurable_of_restrict
-    ((AEStronglyMeasurable.restrict ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable,
-      hf.ae_eq_mk⟩).smul hg.aestronglyMeasurable_of_sigmaFinite)
+    (hf.aestronglyMeasurable.restrict.smul hg.aestronglyMeasurable_of_sigmaFinite)
     fun x hx ↦ by simp [hx]
 
 /-- The pointwise scalar product `x ↦ f x • g x` of an integrable weight `f` and a norm-bounded
@@ -139,9 +139,7 @@ theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply {�
     (hg : Continuous g) : AEStronglyMeasurable (fun x ↦ g x (f x)) μ :=
   hf.aestronglyMeasurable_of_restrict
     ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).aestronglyMeasurable_comp₂
-      hg.aestronglyMeasurable_of_sigmaFinite
-      (AEStronglyMeasurable.restrict ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable,
-        hf.ae_eq_mk⟩))
+      hg.aestronglyMeasurable_of_sigmaFinite hf.aestronglyMeasurable.restrict)
     fun x hx ↦ by simp [hx]
 
 /-- A separately continuous zero-preserving family `g : α → γ → β` applied to an a.e. finitely
@@ -155,8 +153,7 @@ theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_apply_continu
     (hg₂ : ∀ x, Continuous fun y ↦ g x y) (hg₀ : ∀ x, g x 0 = 0) :
     AEStronglyMeasurable (fun x ↦ g x (f x)) μ :=
   hf.aestronglyMeasurable_of_restrict
-    ((AEStronglyMeasurable.restrict ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable,
-      hf.ae_eq_mk⟩).apply_of_forall_of_continuousAt
+    (hf.aestronglyMeasurable.restrict.apply_of_forall_of_continuousAt
       (fun y ↦ (hg₁ y).aestronglyMeasurable_of_sigmaFinite)
       (.of_forall fun x ↦ (hg₂ x).continuousAt))
     fun x hx ↦ by simp [hx, hg₀]

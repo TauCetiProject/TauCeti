@@ -34,6 +34,8 @@ value theorem so does the slope `|s ∩ (a, b]| / (b - a)`.
   differentiable at points of density zero and one, with derivative the density.
 * `TauCeti.Real.measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero`: on an interval without
   essential boundary points a null-measurable set is null or conull.
+* `TauCeti.Real.ball_subset_essentialInterior_or_essentialExterior`: a ball without essential
+  boundary points lies in the essential interior or in the essential exterior.
 -/
 
 public section
@@ -44,6 +46,15 @@ open scoped Topology ENNReal Interval
 namespace TauCeti.Real
 
 variable {s : Set ℝ} {x : ℝ}
+
+/-- The essential boundary of a nonempty bounded open interval consists of its endpoints. -/
+@[simp]
+theorem essentialBoundary_Ioo {a b : ℝ} (hab : a < b) :
+    essentialBoundary volume (Ioo a b) = {a, b} := by
+  have hn : (interior (Ioo a b)).Nonempty := by
+    rw [interior_Ioo]
+    exact nonempty_Ioo.2 hab
+  rw [(convex_Ioo a b).essentialBoundary_eq_frontier hn, frontier_Ioo hab]
 
 /-- `TauCeti.Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero` for a measurable set. -/
 private theorem hasDerivAt_integral_indicator_of_hasDensityAt_zero_aux (hs : MeasurableSet s)
@@ -167,5 +178,16 @@ theorem measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero (hs : NullMeasura
     left
     refine measure_mono_null (inter_subset_inter_right _ Ioo_subset_Ioc_self) ?_
     rwa [measureReal_eq_zero_iff hfin] at hreal
+
+/-- **A ball without essential boundary points.** If no point of `B(x, ε)` lies in the essential
+boundary of a null-measurable `s ⊆ ℝ`, the ball lies in the essential interior or in the essential
+exterior of `s`. -/
+theorem ball_subset_essentialInterior_or_essentialExterior (hs : NullMeasurableSet s) {ε : ℝ}
+    (h : ∀ y ∈ ball x ε, y ∉ essentialBoundary volume s) :
+    ball x ε ⊆ essentialInterior volume s ∨ ball x ε ⊆ essentialExterior volume s := by
+  rw [Real.ball_eq_Ioo] at h ⊢
+  rcases measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs h with h0 | h0
+  · exact Or.inr (subset_essentialExterior_of_measure_inter_eq_zero isOpen_Ioo h0)
+  · exact Or.inl (subset_essentialInterior_of_measure_sdiff_eq_zero isOpen_Ioo h0)
 
 end TauCeti.Real
