@@ -207,10 +207,11 @@ theorem doubleCosetOperator_def (g : G) :
     ρ.doubleCosetOperator K g = ρ.heckeOperator K ((DoubleCoset.doubleCoset g K K).indicator 1) :=
   (rfl)
 
-/-- The indicator of `K g K` is right `K`-invariant. -/
-private theorem indicator_doubleCoset_mul_right (g x : G) {k : G} (hk : k ∈ K) :
-    (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) (x * k) =
-      (DoubleCoset.doubleCoset g K K).indicator 1 x := by
+/-- The indicator of `H g K` is invariant under right multiplication by elements of `K`. -/
+theorem _root_.Subgroup.indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
+    (H : Subgroup G) {K : Subgroup G} (g x : G) {k : G} (hk : k ∈ K) :
+    (DoubleCoset.doubleCoset g H K).indicator (1 : G → B) (x * k) =
+      (DoubleCoset.doubleCoset g H K).indicator 1 x := by
   classical
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.mul_mem_doubleCoset_iff_right hk]
 
@@ -224,7 +225,7 @@ theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.
   classical
   -- the elements `q g` form the canonical coset system of `K g K`
   have h := Subgroup.isCosetSystem_out_mul K K g
-  have hright (x k : G) (hk : k ∈ K) := indicator_doubleCoset_mul_right (A := A) g x hk
+  have hright (x k : G) (hk : k ∈ K) := K.indicator_doubleCoset_mul_right (B := A) g x hk
   -- every `q g` lies in `K g K`, where the indicator is `1`
   have hterm (q : K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) :
       (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) ((q.out : G) * g) = 1 := by
@@ -258,7 +259,7 @@ theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopolo
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     ρ.doubleCosetOperator K g v ∈ weightSpace (ρ.comp K.subtype) 1 := by
   -- the indicator of `K g K` is invariant on both sides under `K`
-  have h_right (x k : G) (hk : k ∈ K) := indicator_doubleCoset_mul_right (A := A) g x hk
+  have h_right (x k : G) (hk : k ∈ K) := K.indicator_doubleCoset_mul_right (B := A) g x hk
   have h_left (k : K) (x : G) :
       (1 : K →* A) k * (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) (k * x) =
         (DoubleCoset.doubleCoset g K K).indicator 1 x := by
