@@ -145,14 +145,12 @@ theorem airyBi_add_rotations_eq_zero (z : ℂ) :
 by `e^{±πi/3}`. -/
 private theorem neg_mul_exp_neg_two_pi_mul_I_div_three (z : ℂ) :
     -z * cexp (-(2 * π * I / 3)) = z * cexp (π * I / 3) := by
-  rw [exp_neg_two_pi_mul_I_div_three, exp_pi_mul_I_div_three]
-  ring
+  rw [neg_mul_comm, neg_exp_neg_two_pi_mul_I_div_three]
 
 /-- `−z e^{2πi/3} = z e^{−πi/3}`. -/
 private theorem neg_mul_exp_two_pi_mul_I_div_three (z : ℂ) :
     -z * cexp (2 * π * I / 3) = z * cexp (-(π * I / 3)) := by
-  rw [exp_two_pi_mul_I_div_three, exp_neg_pi_mul_I_div_three]
-  ring
+  rw [neg_mul_comm, neg_exp_two_pi_mul_I_div_three]
 
 /-- **Connection formula** `Ai(−z) = e^{πi/3} Ai(z e^{πi/3}) + e^{−πi/3} Ai(z e^{−πi/3})`
 (DLMF 9.2.14). -/
