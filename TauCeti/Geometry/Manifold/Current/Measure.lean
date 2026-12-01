@@ -57,9 +57,8 @@ variable [MeasurableSpace M] [BorelSpace M]
 def massMeasure (T : Current I M k) : Measure M :=
   open scoped Classical in
   if hT : T.HasLocallyFiniteMass then
-    -- `Opens.coe_top` identifies the content domain with `Set.univ`.
-    (massContent T hT).measure.map
-      ((Homeomorph.setCongr Opens.coe_top).trans (Homeomorph.Set.univ M))
+    -- `Opens.coe_top` is reflexive, so the content domain is the subtype of `Set.univ`.
+    (massContent T hT).measure.map (Homeomorph.Set.univ M)
   else 0
 
 /-- The mass measure is zero by convention when `T` does not have locally finite mass. -/
@@ -68,31 +67,28 @@ def massMeasure (T : Current I M k) : Measure M :=
   rw [massMeasure, dite_eq_right hT]
 
 /-- On an open set the mass measure agrees with the variational local mass. -/
-theorem massMeasure_apply_isOpen (T : Current I M k) (hT : T.HasLocallyFiniteMass)
+@[simp] theorem massMeasure_apply_of_isOpen (T : Current I M k) (hT : T.HasLocallyFiniteMass)
     {U : Set M} (hU : IsOpen U) : T.massMeasure U = T.localMass U := by
-  let e := (Homeomorph.setCongr (Opens.coe_top (α := M))).trans (Homeomorph.Set.univ M)
-  have he : (e : (⊤ : Opens M) → M) = Subtype.val := by
-    funext x
-    simp only [e, Homeomorph.trans_apply, Homeomorph.Set.univ_apply, Homeomorph.setCongr,
-      Homeomorph.homeomorph_mk_coe, Set.equivOfEq_apply]
+  let e : (⊤ : Opens M) ≃ₜ M := Homeomorph.Set.univ M
+  have he : ⇑e = Subtype.val := Homeomorph.Set.univ_apply M
   rw [massMeasure, dite_eq_left hT, Measure.map_apply e.continuous.measurable hU.measurableSet, he]
   apply contentOfOpens_measure_preimage_coe (U := ⟨U, hU⟩)
   rw [localMass_eq_iSup_isCompact]
   refine iSup_le fun K ↦ iSup_le fun hK ↦ iSup_le fun hKU ↦ ?_
   let L : Compacts (⊤ : Opens M) := ⟨e ⁻¹' K, e.isCompact_preimage.2 hK⟩
   have hLU : (L : Set (⊤ : Opens M)) ⊆ Subtype.val ⁻¹' U := by
-    have h := preimage_mono (f := e) hKU
-    rwa [he] at h
+    rw [← he]
+    exact preimage_mono hKU
   have hLK : Subtype.val '' (L : Set (⊤ : Opens M)) = K := by
-    have h := e.surjective.image_preimage K
-    rwa [he] at h
+    rw [← he]
+    exact e.surjective.image_preimage K
   refine le_iSup_of_le L (le_iSup_of_le hLU (le_opensInf fun V hLV _ ↦ ?_))
   exact localMass_mono (hLK ▸ hLV)
 
 /-- The mass measure of the whole manifold is the total mass of the current. -/
-@[simp] theorem massMeasure_univ (T : Current I M k) (hT : T.HasLocallyFiniteMass) :
+theorem massMeasure_univ (T : Current I M k) (hT : T.HasLocallyFiniteMass) :
     T.massMeasure univ = T.mass := by
-  exact (T.massMeasure_apply_isOpen hT isOpen_univ).trans (T.localMass_univ)
+  exact (T.massMeasure_apply_of_isOpen hT isOpen_univ).trans (T.localMass_univ)
 
 /-- The mass measure is finite exactly when the current has finite total mass. -/
 @[simp] theorem isFiniteMeasure_massMeasure_iff {T : Current I M k} (hT : T.HasLocallyFiniteMass) :
@@ -106,8 +102,7 @@ instance (T : Current I M k) : T.massMeasure.Regular := by
   have : LocallyCompactSpace (⊤ : Opens M) := (⊤ : Opens M).isOpen.locallyCompactSpace
   by_cases hT : T.HasLocallyFiniteMass
   · rw [massMeasure, dite_eq_left hT]
-    exact Measure.Regular.map (μ := (massContent T hT).measure)
-      ((Homeomorph.setCongr Opens.coe_top).trans (Homeomorph.Set.univ M))
+    exact Measure.Regular.map (μ := (massContent T hT).measure) (Homeomorph.Set.univ M)
   · rw [massMeasure_of_not_hasLocallyFiniteMass hT]
     infer_instance
 
@@ -126,7 +121,7 @@ theorem eq_massMeasure_of_isOpen (T : Current I M k) (hT : T.HasLocallyFiniteMas
     (ν : Measure M) [ν.OuterRegular]
     (hν : ∀ U, IsOpen U → ν U = T.localMass U) : ν = T.massMeasure := by
   refine Measure.OuterRegular.ext_isOpen fun U hU ↦ ?_
-  rw [hν U hU, T.massMeasure_apply_isOpen hT hU]
+  rw [hν U hU, T.massMeasure_apply_of_isOpen hT hU]
 
 variable {T S : Current I M k}
 
@@ -139,10 +134,8 @@ theorem massMeasure_le_of_enorm_apply_le (T : Current I M k) (ν : Measure M) [�
   swap
   · rw [massMeasure_of_not_hasLocallyFiniteMass hT]
     exact Measure.zero_le ν
-  refine Measure.le_iff'.2 fun A => ?_
-  rw [A.measure_eq_iInf_isOpen T.massMeasure, A.measure_eq_iInf_isOpen ν]
-  refine iInf₂_mono fun U _ => iInf_mono fun hU => ?_
-  rw [T.massMeasure_apply_isOpen hT hU]
+  refine Measure.OuterRegular.le_of_isOpen fun U hU ↦ ?_
+  rw [T.massMeasure_apply_of_isOpen hT hU]
   refine localMass_le_iff.2 fun s hs h₁ => (h s).trans ?_
   rw [← lintegral_indicator_one hU.measurableSet]
   refine lintegral_mono fun x => ?_
@@ -168,12 +161,9 @@ theorem massMeasure_add_le (h : T.HasLocallyFiniteMass ∨ S.HasLocallyFiniteMas
   have ⟨hT, hS⟩ : T.HasLocallyFiniteMass ∧ S.HasLocallyFiniteMass :=
     h.elim (fun hT ↦ ⟨hT, by simpa only [add_comm T S, add_sub_cancel_right] using hsum.sub hT⟩)
       (fun hS ↦ ⟨by simpa only [add_sub_cancel_right] using hsum.sub hS, hS⟩)
-  refine Measure.le_iff'.2 fun A => ?_
-  rw [A.measure_eq_iInf_isOpen (T + S).massMeasure,
-    A.measure_eq_iInf_isOpen (T.massMeasure + S.massMeasure)]
-  refine iInf₂_mono fun U _ => iInf_mono fun hU => ?_
-  rw [add_apply, (T + S).massMeasure_apply_isOpen hsum hU,
-    T.massMeasure_apply_isOpen hT hU, S.massMeasure_apply_isOpen hS hU]
+  refine Measure.OuterRegular.le_of_isOpen fun U hU ↦ ?_
+  rw [add_apply, (T + S).massMeasure_apply_of_isOpen hsum hU,
+    T.massMeasure_apply_of_isOpen hT hU, S.massMeasure_apply_of_isOpen hS hU]
   exact localMass_add_le
 
 /-- Real scalar multiplication scales the mass measure by the absolute value of the scalar. -/
@@ -182,11 +172,11 @@ theorem massMeasure_add_le (h : T.HasLocallyFiniteMass ∨ S.HasLocallyFiniteMas
   have := Measure.OuterRegular.smul T.massMeasure (eNorm_ne_top : ‖a‖ₑ ≠ ⊤)
   refine Measure.OuterRegular.ext_isOpen fun U hU => ?_
   by_cases hT : T.HasLocallyFiniteMass
-  · rw [(a • T).massMeasure_apply_isOpen (hT.smul a) hU, smul_apply, smul_eq_mul,
-      T.massMeasure_apply_isOpen hT hU, localMass_smul]
+  · rw [(a • T).massMeasure_apply_of_isOpen (hT.smul a) hU, smul_apply, smul_eq_mul,
+      T.massMeasure_apply_of_isOpen hT hU, localMass_smul]
   · rw [massMeasure_of_not_hasLocallyFiniteMass hT, smul_zero]
     rcases eq_or_ne a 0 with rfl | ha
-    · rw [zero_smul, (0 : Current I M k).massMeasure_apply_isOpen hasLocallyFiniteMass_zero hU,
+    · rw [zero_smul, (0 : Current I M k).massMeasure_apply_of_isOpen hasLocallyFiniteMass_zero hU,
         localMass_zero, zero_apply]
     · have hnot : ¬ (a • T).HasLocallyFiniteMass := fun h =>
         hT (by simpa only [smul_smul, inv_mul_cancel₀ ha, one_smul] using h.smul a⁻¹)
