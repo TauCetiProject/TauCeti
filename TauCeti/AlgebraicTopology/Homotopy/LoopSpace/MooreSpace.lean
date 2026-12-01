@@ -83,15 +83,6 @@ private theorem forall_zpow_eq_one_iff_dvd (x : sphereMappingCone f) {d : ℤ} :
   · rw [key, (ZMod.intCast_zmod_eq_zero_iff_dvd d m.natAbs).2 (Int.natAbs_dvd.2 hmd), zero_mul]
 
 include h hf in
-/-- Every homotopy group `π_{j+2}(Sⁿ⁺³ ∪_f Dⁿ⁺⁴)` is annihilated by a power of `|m|`, in
-multiplicative form. -/
-private theorem exists_forall_zpow_natAbs_pow_eq_one (x : sphereMappingCone f) (j : ℕ) :
-    ∃ N : ℕ, ∀ a : π_ (j + 2) (sphereMappingCone f) x, a ^ ((m.natAbs : ℤ) ^ N) = 1 := by
-  obtain ⟨N, hN⟩ := (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).1
-    (isKilledBySomePower_homotopyGroup_sphereMappingCone (n := n + 1) h f b hf x j)
-  exact ⟨N, fun a ↦ Additive.ofMul.injective (by rw [ofMul_zpow, ofMul_one]; exact hN _)⟩
-
-include h hf in
 /-- **The degrees detected by a Moore space.** Let `f : Sⁿ⁺³ → Sⁿ⁺³` have degree `m`, so that
 `Sⁿ⁺³ ∪_f Dⁿ⁺⁴` is the Moore space `M(ℤ/m, n + 3)` for `m ≠ 0`. Its homotopy groups detect the
 integer `d`, in the sense of the alternatives of Proposition 5.11 of
@@ -115,15 +106,16 @@ theorem homotopyGroupsDetectDegree_sphereMappingCone_iff (x : sphereMappingCone 
         have hm : m.natAbs = 1 := Int.isUnit_iff_natAbs_eq.1
           (isUnit_of_dvd_one ((forall_zpow_eq_one_iff_dvd h f b hf x (d := 1)).1
             fun _ ↦ Subsingleton.elim _ _))
-        obtain ⟨N, hN⟩ := exists_forall_zpow_natAbs_pow_eq_one h f b hf x (k + 1)
-        refine ha ?_
-        rw [show a = 1 by simpa [hm] using hN a, one_zpow]
+        obtain ⟨N, hN⟩ := (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).1
+          (isKilledBySomePower_homotopyGroup_sphereMappingCone (n := n + 1) h f b hf x (k + 1))
+        have ha1 : a ^ ((m.natAbs : ℤ) ^ N) = 1 :=
+          Additive.ofMul.injective (by rw [ofMul_zpow, ofMul_one]; exact hN _)
+        rw [hm, Nat.cast_one, one_pow, zpow_one] at ha1
+        exact ha (by rw [ha1, one_zpow])
     · -- A power of `|m|` annihilates `π_{ℓ+3}`, and divides a power of `d`.
-      obtain ⟨N, hN⟩ := exists_forall_zpow_natAbs_pow_eq_one h f b hf x (ℓ + 1)
-      obtain ⟨a, ha⟩ := hℓ (N + 1) (by omega)
-      obtain ⟨c, hc⟩ : (m.natAbs : ℤ) ^ N ∣ d ^ (N + 1) :=
-        (pow_dvd_pow_of_dvd (Int.natAbs_dvd.2 hmd) N).trans (pow_dvd_pow d N.le_succ)
-      exact ha (by rw [hc, zpow_mul, hN a, one_zpow])
+      exact not_forall_exists_zpow_pow_ne_one_of_isKilledBySomePower
+        (isKilledBySomePower_homotopyGroup_sphereMappingCone (n := n + 1) h f b hf x (ℓ + 1))
+        (Int.natAbs_dvd.2 hmd) hℓ
   · -- The first nontrivial group `π_{n+3} ≅ ℤ/m` has an element with `a ^ d ≠ 1`.
     obtain ⟨a, ha⟩ := not_forall.1 ((forall_zpow_eq_one_iff_dvd h f b hf x).not.2 hmd)
     exact .of_zpow_ne_one (k := n) (fun j hj ↦ hconn (j + 3) (by omega)) a ha
