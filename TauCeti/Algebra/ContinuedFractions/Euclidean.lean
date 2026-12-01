@@ -26,8 +26,9 @@ This file relates the Euclidean algorithm partial quotient list `GenContFract.re
   `(regCF n r).headD 0`.
 * `GenContFract.of_partDens_get?_succ`: shifting the index of `(of v).partDens.get?` by one
   corresponds to replacing `v` with `(Int.fract v)⁻¹`.
-* `GenContFract.of_partDens_none_of_dvd`: when `r = 0` or `n % r = 0`, all partial denominators of
-  `GenContFract.of ((n : ℚ) / r)` are `none` and `(regCF n r).tail = []`.
+* `GenContFract.regCF_tail_eq_nil_of_dvd`: when `r = 0` or `n % r = 0`, `(regCF n r).tail = []`.
+* `GenContFract.of_partDens_get?_eq_none_of_dvd`: when `r = 0` or `n % r = 0`, all partial
+  denominators of `GenContFract.of ((n : ℚ) / r)` are `none`.
 * `GenContFract.of_partDens_get?_eq_tail_regCF`: the partial denominators of
   `GenContFract.of ((n : ℚ) / r)` agree with `(regCF n r).tail`.
 -/
@@ -73,28 +74,31 @@ theorem of_partDens_get?_succ {K : Type*} [DivisionRing K] [LinearOrder K] [Floo
     (of v).partDens.get? (k + 1) = (of (Int.fract v)⁻¹).partDens.get? k := by
   simp [partDens, Stream'.Seq.map_get?, of_s_succ]
 
-/-- When `r = 0` or `r ∣ n`, `GenContFract.of ((n : ℚ) / r)` has no partial denominators and
-`(regCF n r).tail = []`. -/
-theorem of_partDens_none_of_dvd {n r : ℕ} (h : r = 0 ∨ n % r = 0) (k : ℕ) :
-    (of ((n : ℚ) / r)).partDens.get? k = none ∧ (regCF n r).tail = [] := by
-  have hs : (of ((n : ℚ) / r)).s = Stream'.Seq.nil ∧ (regCF n r).tail = [] := by
+/-- When `r = 0` or `r ∣ n`, `(regCF n r).tail = []`. -/
+theorem regCF_tail_eq_nil_of_dvd {n r : ℕ} (h : r = 0 ∨ n % r = 0) :
+    (regCF n r).tail = [] := by
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · simp
+  · have hm0 : n % r = 0 := h.resolve_left hr.ne'
+    rw [regCF_of_pos hr, List.tail_cons, hm0, regCF_zero]
+
+/-- When `r = 0` or `r ∣ n`, `GenContFract.of ((n : ℚ) / r)` has no partial denominators. -/
+theorem of_partDens_get?_eq_none_of_dvd {n r : ℕ} (h : r = 0 ∨ n % r = 0) (k : ℕ) :
+    (of ((n : ℚ) / r)).partDens.get? k = none := by
+  have hs : (of ((n : ℚ) / r)).s = Stream'.Seq.nil := by
     by_cases hr0 : r = 0
     · subst hr0
-      refine ⟨?_, by simp⟩
       simpa using of_s_of_int ℚ 0
-    · have hr : 0 < r := Nat.pos_of_ne_zero hr0
-      have hm0 : n % r = 0 := h.resolve_left hr0
+    · have hm0 : n % r = 0 := h.resolve_left hr0
       have hfr : Int.fract ((n : ℚ) / r) = 0 := by
         rw [Int.fract_div_natCast_eq_div_natCast_mod, hm0]
         simp
       have hrat : (n : ℚ) / r = (((n / r : ℕ) : ℤ) : ℚ) := by
         have := eq_of_sub_eq_zero hfr
         rwa [Rat.floor_natCast_div_natCast] at this
-      refine ⟨?_, ?_⟩
-      · rw [hrat]
-        exact of_s_of_int ℚ _
-      · rw [regCF_of_pos hr, List.tail_cons, hm0, regCF_zero]
-  exact ⟨partDen_none_iff_s_none.mpr (by simp [hs.1]), hs.2⟩
+      rw [hrat]
+      exact of_s_of_int ℚ _
+  exact partDen_none_iff_s_none.mpr (by simp [hs])
 
 /-- The partial denominators of Mathlib's `GenContFract.of ((n : ℚ) / r)` are the tail of
 `regCF n r`. -/
@@ -102,13 +106,13 @@ theorem of_partDens_get?_eq_tail_regCF (n r k : ℕ) :
     (of ((n : ℚ) / r)).partDens.get? k =
       ((regCF n r).tail[k]?.map (Nat.cast : ℕ → ℚ)) := by
   rcases eq_or_ne r 0 with rfl | hr0
-  · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (n := n) (r := 0) (Or.inl rfl) k
-    rw [hp, ht]
+  · rw [of_partDens_get?_eq_none_of_dvd (Or.inl rfl) k,
+      regCF_tail_eq_nil_of_dvd (n := n) (Or.inl rfl)]
     simp
   · have hr : 0 < r := Nat.pos_of_ne_zero hr0
     rcases eq_or_ne (n % r) 0 with hm0 | hm0
-    · obtain ⟨hp, ht⟩ := of_partDens_none_of_dvd (Or.inr hm0) k
-      rw [hp, ht]
+    · rw [of_partDens_get?_eq_none_of_dvd (Or.inr hm0) k,
+        regCF_tail_eq_nil_of_dvd (Or.inr hm0)]
       simp
     · have hm_pos : 0 < n % r := Nat.pos_of_ne_zero hm0
       have hinv : (Int.fract ((n : ℚ) / r))⁻¹ = (r : ℚ) / (n % r : ℕ) := by
