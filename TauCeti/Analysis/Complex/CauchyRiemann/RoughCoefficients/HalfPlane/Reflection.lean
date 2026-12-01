@@ -552,8 +552,7 @@ theorem crReflectionCoeff_conjLIE_const_I_smul_id_ae_eq :
   filter_upwards [Complex.ae_im_ne_zero] with z hz
   rcases lt_or_gt_of_ne hz with hz | hz
   · ext v
-    simp [crReflectionCoeff_apply_of_im_neg hz,
-      conjCLE.symm_apply_eq.2 (by simp : v = conjCLE (conj v))]
+    simp [crReflectionCoeff_apply_of_im_neg hz]
   · exact crReflectionCoeff_of_im_pos hz
 
 /-- **`W^{1,r}` regularity up to the real axis for `J = i`.** On a conjugation-invariant open set,
