@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.Geometry.Euclidean.Volume.Polar
-import Mathlib.Analysis.Calculus.FDeriv.Norm
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Group.CompactSupport
-import TauCeti.Analysis.Normed.Module.Basic
-import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.Distribution.TestFunction.Radial
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -42,9 +41,10 @@ continuous away from the origin.
 ## Proof
 
 For a test function `χ` on `(0, ∞)` let `k r = χ r / rⁿ` and consider the test vector field
-`Φ x = k ‖x‖ • x` on `E`, which vanishes near the origin. Its divergence is
-`n k ‖x‖ + ‖x‖ k' ‖x‖ = χ' ‖x‖ / ‖x‖ⁿ⁻¹`, so integrating the identity
-`∫ div Φ • w = -∫ G Φ` in polar coordinates gives, on the left, `n ω_n ∫ χ' V` by Mathlib's
+`Φ x = k ‖x‖ • x` on `E` (`TauCeti.radialTestField`), which vanishes near the origin. Its
+divergence is `n k ‖x‖ + ‖x‖ k' ‖x‖ = χ' ‖x‖ / ‖x‖ⁿ⁻¹`
+(`TauCeti.divergenceCLM_radialTestField`), so integrating the identity `∫ div Φ • w = -∫ G Φ`
+in polar coordinates gives, on the left, `n ω_n ∫ χ' V` by Mathlib's
 `MeasureTheory.integral_fun_norm_addHaar`, and on the right, by
 `TauCeti.integral_eq_integral_Ioi_setIntegral_sphere`, the integral over `r > 0` of `χ r / rⁿ⁻¹`
 times the integral over `sphere 0 r` of the radial derivative. The area `n ω_n rⁿ⁻¹` of
@@ -69,81 +69,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-! ### The radial test vector field -/
-
-section RadialField
-
-variable {k : ℝ → ℝ}
-
-/-- A real function whose topological support is compact and lies in `(0, ∞)` vanishes near every
-point of `(-∞, 0]`. -/
-private theorem eventuallyEq_zero_of_tsupport_subset_Ioi (hk : tsupport k ⊆ Ioi 0) {r : ℝ}
-    (hr : r ≤ 0) : k =ᶠ[𝓝 r] 0 :=
-  notMem_tsupport_iff_eventuallyEq.1 fun h ↦ (not_lt.2 hr) (hk h)
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The radial vector field `x ↦ k ‖x‖ • x` vanishes near the origin when `k` vanishes near `0`. -/
-private theorem eventuallyEq_zero_radialField (hk : tsupport k ⊆ Ioi 0) :
-    (fun x : E ↦ k ‖x‖ • x) =ᶠ[𝓝 0] 0 := by
-  filter_upwards [(continuous_norm.tendsto (0 : E)).eventually
-    (eventuallyEq_zero_of_tsupport_subset_Ioi hk (le_of_eq norm_zero))] with x hx
-  simp [hx]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The radial vector field `x ↦ k ‖x‖ • x` is smooth when `k` is smooth and vanishes near `0`. -/
-private theorem contDiff_radialField (hk : ContDiff ℝ ∞ k) (hks : tsupport k ⊆ Ioi 0) :
-    ContDiff ℝ ∞ fun x : E ↦ k ‖x‖ • x := by
-  refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact (contDiffAt_const (c := (0 : E))).congr_of_eventuallyEq
-      (eventuallyEq_zero_radialField hks)
-  · exact (hk.contDiffAt.comp x (contDiffAt_norm ℝ hx)).smul contDiffAt_id
-
-/-- The radial test vector field `x ↦ k ‖x‖ • x` on `E`, for a smooth `k` with compact support
-in `(0, ∞)`. -/
-private def radialField (k : ℝ → ℝ) (hk : ContDiff ℝ ∞ k) (hkc : HasCompactSupport k)
-    (hks : tsupport k ⊆ Ioi 0) : 𝓓((⊤ : Opens E), E) :=
-  ⟨fun x ↦ k ‖x‖ • x, contDiff_radialField hk hks, (hkc.comp_norm (E := E)).smul_right,
-    subset_univ _⟩
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The test vector field `radialField k _ _ _`, as a function, is `x ↦ k ‖x‖ • x`. -/
-private theorem coe_radialField {hk : ContDiff ℝ ∞ k} {hkc : HasCompactSupport k}
-    {hks : tsupport k ⊆ Ioi 0} :
-    ⇑(radialField k hk hkc hks) = fun x : E ↦ k ‖x‖ • x :=
-  rfl
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The divergence of a radial vector field.** The divergence of `x ↦ k ‖x‖ • x` is
-`n k ‖x‖ + ‖x‖ k' ‖x‖`. -/
-private theorem divergenceCLM_radialField {hk : ContDiff ℝ ∞ k} {hkc : HasCompactSupport k}
-    {hks : tsupport k ⊆ Ioi 0} (x : E) :
-    divergenceCLM (radialField k hk hkc hks) x =
-      finrank ℝ E * k ‖x‖ + ‖x‖ * deriv k ‖x‖ := by
-  rw [divergenceCLM_apply, coe_radialField]
-  rcases eq_or_ne x 0 with rfl | hx
-  · -- Near the origin the field vanishes, so its derivative and the right side are `0`.
-    have h0 : (fun y : E ↦ k ‖y‖ • y) =ᶠ[𝓝 0] fun _ ↦ 0 :=
-      eventuallyEq_zero_radialField hks
-    rw [h0.fderiv_eq, fderiv_const_apply, norm_zero,
-      Function.notMem_support.1 fun h ↦ (lt_irrefl 0) (hks (subset_tsupport k h))]
-    simp
-  have hn : DifferentiableAt ℝ (‖·‖) x :=
-    (contDiffAt_norm (n := 1) ℝ hx).differentiableAt one_ne_zero
-  have hd : HasFDerivAt (fun y : E ↦ k ‖y‖ • y)
-      (k ‖x‖ • ContinuousLinearMap.id ℝ E +
-        (deriv k ‖x‖ • fderiv ℝ (‖·‖) x).smulRight x) x :=
-    ((hk.differentiable (by simp) ‖x‖).hasDerivAt.comp_hasFDerivAt x
-      hn.hasFDerivAt).smul (hasFDerivAt_id x)
-  rw [hd.fderiv]
-  simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
-    map_smul, ContinuousLinearMap.coe_id, LinearMap.trace_id, ContinuousLinearMap.coe_smulRight,
-    LinearMap.trace_smulRight, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
-    DifferentiableAt.fderiv_norm_self hn, smul_eq_mul]
-  ring
-
-end RadialField
 
 /-! ### Polar integration of the two sides -/
 
@@ -178,12 +103,12 @@ private theorem pow_mul_divergence_eq_deriv {χ : ℝ → ℝ} (hχ : ContDiff �
 
 /-- **Polar form of the divergence side.** For a test function `χ` on `(0, ∞)` and the radial
 field `Φ x = (χ ‖x‖ / ‖x‖ⁿ) • x`, `∫ div Φ • V ‖x‖ = n ω_n ∫ χ' V` over `(0, ∞)`. -/
-private theorem integral_divergenceCLM_radialField_smul {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
+private theorem integral_divergenceCLM_radialTestField_smul {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
     {hk hkc hks} (V : ℝ → ℝ) :
-    ∫ x, divergenceCLM (radialField (fun r ↦ χ r * (r ^ finrank ℝ E)⁻¹) hk hkc hks : 𝓓(⊤, E)) x •
-        V ‖x‖ =
+    ∫ x, divergenceCLM
+        (radialTestField (fun r ↦ χ r * (r ^ finrank ℝ E)⁻¹) hk hkc hks : 𝓓(⊤, E)) x • V ‖x‖ =
       finrank ℝ E * volume.real (ball (0 : E) 1) * ∫ r in Ioi (0 : ℝ), deriv χ r * V r := by
-  simp_rw [divergenceCLM_radialField, smul_eq_mul]
+  simp_rw [divergenceCLM_radialTestField, smul_eq_mul]
   rw [integral_fun_norm_addHaar volume
     (fun r ↦ (finrank ℝ E * (χ r * (r ^ finrank ℝ E)⁻¹) +
       r * deriv (fun s ↦ χ s * (s ^ finrank ℝ E)⁻¹) r) * V r), nsmul_eq_mul, smul_eq_mul,
@@ -192,28 +117,12 @@ private theorem integral_divergenceCLM_radialField_smul {χ : ℝ → ℝ} (hχ 
   refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
   rw [smul_eq_mul, ← mul_assoc, pow_mul_divergence_eq_deriv hχ finrank_pos.ne' hr]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
-/-- The radial component `G x (‖x‖⁻¹ • x)` of an operator-valued map is controlled by its
-norm. -/
-private theorem norm_apply_radial_le (G : E → E →L[ℝ] ℝ) (x : E) :
-    ‖G x (‖x‖⁻¹ • x)‖ ≤ ‖G x‖ :=
-  ((G x).le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _)
-    (by simpa using norm_div_norm_smul_le x 1))
-
-omit [Nontrivial E] in
-/-- The radial component of a locally integrable operator-valued map is locally integrable. -/
-private theorem locallyIntegrable_apply_radial {G : E → E →L[ℝ] ℝ}
-    (hG : LocallyIntegrable G volume) :
-    LocallyIntegrable (fun x ↦ G x (‖x‖⁻¹ • x)) volume :=
-  hG.mono ((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).aestronglyMeasurable_comp₂
-    hG.aestronglyMeasurable (measurable_id.norm.inv.smul measurable_id).aestronglyMeasurable)
-    (ae_of_all _ fun x ↦ norm_apply_radial_le G x)
-
 /-- **Polar form of the derivative side.** For a locally integrable `G`, a smooth `k` with
 compact support in `(0, ∞)`, `∫ G x (k ‖x‖ • x)` is the integral over `r > 0` of `k r * r` times
 the integral of the radial component of `G` over `sphere 0 r`. -/
-private theorem integral_apply_radialField {G : E → E →L[ℝ] ℝ} (hG : LocallyIntegrable G volume)
-    {k : ℝ → ℝ} (hk : ContDiff ℝ ∞ k) (hkc : HasCompactSupport k) :
+private theorem integral_apply_radialTestField {G : E → E →L[ℝ] ℝ}
+    (hG : LocallyIntegrable G volume) {k : ℝ → ℝ} (hk : ContDiff ℝ ∞ k)
+    (hkc : HasCompactSupport k) :
     ∫ x, G x (k ‖x‖ • x) =
       ∫ r in Ioi (0 : ℝ), k r * r *
         ∫ y in sphere (0 : E) r, G y (‖y‖⁻¹ • y) ∂μHE[finrank ℝ E - 1] := by
@@ -226,7 +135,7 @@ private theorem integral_apply_radialField {G : E → E →L[ℝ] ℝ} (hG : Loc
   have hψ : HasCompactSupport fun x : E ↦ k ‖x‖ * ‖x‖ :=
     (hkc.comp_norm (E := E)).mul_right
   have hint : Integrable fun x : E ↦ (k ‖x‖ * ‖x‖) • G x (‖x‖⁻¹ • x) :=
-    (locallyIntegrable_apply_radial hG).integrable_smul_left_of_hasCompactSupport
+    hG.apply_inv_norm_smul.integrable_smul_left_of_hasCompactSupport
       ((hk.continuous.comp continuous_norm).mul continuous_norm) hψ
   rw [integral_eq_integral_Ioi_setIntegral_sphere 0 hint]
   refine setIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
@@ -247,7 +156,7 @@ theorem HasWeakFDerivOn.hasWeakLineDerivOn_Ioi_of_comp_norm {V : ℝ → ℝ} {G
   have hw : LocallyIntegrable (fun x : E ↦ V ‖x‖) volume :=
     locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn)
   refine (hasWeakLineDerivOn_iff hw.locallyIntegrableOn_Ioi_of_comp_norm
-    (locallyIntegrableOn_Ioi_setAverage_sphere 0 (locallyIntegrable_apply_radial hG))).2
+    (locallyIntegrableOn_Ioi_setAverage_sphere 0 hG.apply_inv_norm_smul)).2
     fun χ hχ hχc hχs ↦ ?_
   have hn : finrank ℝ E ≠ 0 := finrank_pos.ne'
   have hc : (finrank ℝ E * volume.real (ball (0 : E) 1) : ℝ) ≠ 0 :=
@@ -256,10 +165,10 @@ theorem HasWeakFDerivOn.hasWeakLineDerivOn_Ioi_of_comp_norm {V : ℝ → ℝ} {G
   have hks : tsupport (fun r ↦ χ r * (r ^ finrank ℝ E)⁻¹) ⊆ Ioi 0 :=
     tsupport_mul_subset_left.trans hχs
   have key := h.integral_divergenceCLM_smul_eq_neg_integral
-    (radialField _ (contDiff_div_pow hχ hχs _) hχc.mul_right hks)
-  simp_rw [coe_radialField] at key
-  rw [integral_divergenceCLM_radialField_smul hχ,
-    integral_apply_radialField hG (contDiff_div_pow hχ hχs _) hχc.mul_right] at key
+    (radialTestField _ (contDiff_div_pow hχ hχs _) hχc.mul_right hks)
+  simp_rw [coe_radialTestField] at key
+  rw [integral_divergenceCLM_radialTestField_smul hχ,
+    integral_apply_radialTestField hG (contDiff_div_pow hχ hχs _) hχc.mul_right] at key
   -- Both sides of the claim vanish off `(0, ∞)`, where `χ` vanishes near every point.
   have hχ0 (r : ℝ) (hr : r ∉ Ioi 0) : χ =ᶠ[𝓝 r] 0 :=
     eventuallyEq_zero_of_tsupport_subset_Ioi hχs (not_lt.1 hr)

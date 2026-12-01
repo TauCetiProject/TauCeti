@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.PolyaSzego
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Radial
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # The radial profile of the Schwarz rearrangement of a `W^{1,1}` function
@@ -142,18 +143,12 @@ private theorem ae_enorm_deriv_toReal_schwarzProfile_mul_le (u : W1p (volume : M
       ∫⁻ y in sphere (0 : E) r, ‖W1p.gradient (W1p.schwarzRearrangement u) y‖ₑ
         ∂μHE[finrank ℝ E - 1] := by
   filter_upwards [ae_hasDerivAt_toReal_schwarzProfile u] with r hr hr0
-  set G := W1p.gradient (W1p.schwarzRearrangement u)
-  have hfin : μHE[finrank ℝ E - 1] (sphere (0 : E) r) ≠ ∞ :=
-    (euclideanHausdorffMeasure_sphere_lt_top 0 r).ne
-  -- The mean times the area is the integral (`MeasureTheory.measure_smul_setAverage`), which is
-  -- at most the integral of the norm.
-  rw [(hr hr0).deriv, ← ENNReal.ofReal_toReal hfin, mul_comm,
-    ← Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ← eNorm_smul, ← measureReal_def,
-    measure_smul_setAverage _ hfin]
-  refine eNorm_integral_le_lintegral_eNorm _ |>.trans (lintegral_mono fun y ↦ ?_)
-  -- The radial component of `G y` is at most its norm.
+  -- The area times the norm of the mean is at most the integral of the norm.
+  rw [(hr hr0).deriv, mul_comm]
+  refine (measure_mul_enorm_setAverage_le _ _ _).trans (lintegral_mono fun y ↦ ?_)
+  -- The radial component of the gradient is at most its norm.
   exact eNorm_le_iff_norm_le.2 ((abs_real_inner_le_norm _ _).trans
-    (mul_le_of_le_one_right (norm_nonneg _) (by simpa using norm_div_norm_smul_le y 1)))
+    (mul_le_of_le_one_right (norm_nonneg _) (norm_inv_norm_smul_le_one y)))
 
 /-- **The weighted bound for the derivative of the radial profile.** For `u ∈ W^{1,1}(E)` with
 `E` of dimension `n`, the derivative of the real radial profile `v` of the Schwarz rearrangement of

@@ -38,8 +38,7 @@ differentiation theorem on the line
 
 The mean of a function over `sphere c r` is its integral divided by the area `n ω_n rⁿ⁻¹` of the
 sphere, where `ω_n` is the volume of the unit ball. Locally integrable functions on `E` have locally
-integrable spherical means on `(0, ∞)`, and a locally integrable radial function `x ↦ V ‖x‖` has
-a locally integrable profile `V` on `(0, ∞)`.
+integrable spherical means on `(0, ∞)`.
 
 More generally, the integral of a locally integrable function over `ball c r` has derivative its
 integral over `sphere c r` at almost every radius. This identifies the growth rate of the volume in
@@ -68,10 +67,8 @@ from Mathlib's Lebesgue differentiation theorem on the line,
   almost every sphere and of the sphere integrals.
 * `TauCeti.setAverage_sphere_eq`: the mean over `sphere c r` is the integral divided by the area
   of the sphere.
-* `TauCeti.locallyIntegrableOn_Ioi_setAverage_sphere`,
-  `MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm`: local integrability in
-  the radius of the spherical means of a locally integrable function, and of the profile of a
-  locally integrable radial function.
+* `TauCeti.locallyIntegrableOn_Ioi_setAverage_sphere`: local integrability in the radius of the
+  spherical means of a locally integrable function.
 * `TauCeti.integral_eq_integral_Ioi_setIntegral_sphere`,
   `TauCeti.setIntegral_ball_eq_integral_Ioo_setIntegral_sphere`: Bochner polar integration over
   the whole space and over balls.
@@ -365,24 +362,7 @@ theorem ae_hasDerivAt_measureReal_inter_ball (c : E) {s : Set E}
     ← integral_indicator_one ht]
   exact hr
 
-/-! ### Spherical means and radial profiles -/
-
-/-- In a nontrivial space, the profile of a locally integrable radial function is locally
-integrable on `(0, ∞)`. -/
-theorem _root_.MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm
-    [Nontrivial E] {V : ℝ → F} (hw : LocallyIntegrable (fun x : E ↦ V ‖x‖) volume) :
-    LocallyIntegrableOn V (Ioi 0) := by
-  refine (locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed).2 fun K hK hKc ↦ ?_
-  obtain ⟨b, hb⟩ := hKc.bddAbove
-  have hKb : K ⊆ Ioo 0 (b + 1) := fun r hr ↦ ⟨hK hr, (hb hr).trans_lt (lt_add_one b)⟩
-  -- By polar integration, `r ^ (n - 1) • V r` is integrable on `(0, b + 1)`.
-  have hball : IntegrableOn (fun r ↦ r ^ (finrank ℝ E - 1) • V r) K :=
-    ((integrableOn_fun_norm_addHaar volume).1
-      ((hw.integrableOn_isCompact (isCompact_closedBall (0 : E) (b + 1))).mono_set
-        ball_subset_closedBall)).mono_set hKb
-  refine (hball.continuousOn_smul (((continuous_pow (finrank ℝ E - 1)).continuousOn).inv₀
-    fun r hr ↦ pow_ne_zero _ (hK hr).ne') hKc).congr_fun (fun r hr ↦ ?_) hKc.measurableSet
-  simp only [Pi.inv_apply, inv_smul_smul₀ (pow_ne_zero _ (hK hr).ne')]
+/-! ### Spherical means -/
 
 /-- The mean over `sphere c r` against `(n - 1)`-dimensional Hausdorff measure is the integral
 divided by the area `n ω_n rⁿ⁻¹` of the sphere, where `ω_n` is the volume of the unit ball. -/
