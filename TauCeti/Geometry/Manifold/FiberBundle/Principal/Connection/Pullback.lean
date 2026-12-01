@@ -151,16 +151,9 @@ theorem mapCoeff_symm_mpullback (hA : IsConnectionForm A) (φ : G →* H)
       (SmoothForm.mapCoeff (e.symm : EH →L[ℝ] EG) (SmoothForm.mpullback f hf A)) := by
   have hd (ξ : GroupLieAlgebra IG G) : φ.groupLieAlgebraMap IG IH ξ = e ξ :=
     (DFunLike.congr_fun he ξ).symm
-  refine hA.mapCoeff_mpullback φ hf hfφ (fun ξ ↦ (congrArg e.symm (hd ξ)).trans
-    (e.symm_apply_apply ξ)) fun g η ↦ ?_
-  -- Write `η = dφ ζ`; then `Ad_{φ g} (dφ ζ) = dφ (Ad_g ζ)` by naturality of the adjoint action.
-  obtain ⟨ζ, rfl⟩ := e.surjective η
-  have h := φ.groupLieAlgebraMap_adjointContinuousLinearMap (J := IG) (I := IH) g ζ
-  -- The rewrites run through `GroupLieAlgebra`, which is the model space only up to unfolding, so
-  -- the chain of equalities is assembled as a term.
-  exact (congrArg (fun η ↦ e.symm (Lie.adjointContinuousLinearMap (I := IH) (φ g) η))
-    (hd ζ).symm).trans <| (congrArg e.symm h.symm).trans <| (congrArg e.symm (hd _)).trans <|
-      (e.symm_apply_apply _).trans (congrArg _ (e.symm_apply_apply ζ).symm)
+  exact hA.mapCoeff_mpullback φ hf hfφ
+    (fun ξ ↦ (congrArg e.symm (hd ξ)).trans (e.symm_apply_apply ξ))
+    (φ.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq he)
 
 /-- **Pulling back a connection form along an equivariant map.** For a smooth map `f` from the
 total space of a principal `G`-bundle `P` to that of a principal `G`-bundle `Q'` with
@@ -175,6 +168,8 @@ theorem mpullback {Q' : B' → Type*}
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x) :
     IsConnectionForm (SmoothForm.mpullback f hf A) := by
+  -- `GroupLieAlgebra IG G` unfolds to the model space `EG`, so after `dφ = id` both identity maps
+  -- agree with `ContinuousLinearMap.id ℝ EG` by `rfl`.
   have h := hA.mapCoeff_mpullback (MonoidHom.id G) hf hfg (L := ContinuousLinearMap.id ℝ EG)
     (fun ξ ↦ by rw [MonoidHom.groupLieAlgebraMap_id]; rfl) fun _ _ ↦ rfl
   rwa [SmoothForm.mapCoeff_id, LinearMap.id_apply] at h
@@ -188,12 +183,8 @@ theorem mpullback_pullbackLift [∀ b, Nonempty (P b)]
     IsConnectionForm (SmoothForm.mpullback
       (fun z : ManifoldTotalSpace G ((u : B' → B) *ᵖ P) ↦ ManifoldTotalSpace.homeomorph G P
         (Pullback.lift u ((ManifoldTotalSpace.homeomorph G ((u : B' → B) *ᵖ P)).symm z)))
-      (ManifoldTotalSpace.contMDiff_pullbackLift ∞ IG u u.contMDiff) A) := by
-  refine hA.mpullback _ fun g z ↦ ?_
-  obtain ⟨⟨b', p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G ((u : B' → B) *ᵖ P)).surjective z
-  simp only [ManifoldTotalSpace.smul_homeomorph, Homeomorph.symm_apply_apply]
-  -- The canonical map is the identity on fibres, `(u *ᵖ P) b' = P (u b')`.
-  rfl
+      (ManifoldTotalSpace.contMDiff_pullbackLift ∞ IG u u.contMDiff) A) :=
+  hA.mpullback _ fun g ↦ ManifoldTotalSpace.pullbackLift_smul u (op g)
 
 end IsConnectionForm
 
