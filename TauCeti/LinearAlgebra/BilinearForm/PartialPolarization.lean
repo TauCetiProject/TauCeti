@@ -114,10 +114,8 @@ orthogonal `I^⊥` is the direct sum `I ⊕ V₀`, and `V₀` is orthogonal to `
 alternating form on a finite-dimensional space, `V₀` is a nondegenerate model of `I^⊥ ⧸ I` and
 `I'` is dual to `I`. -/
 structure IsPartialPolarization (B : BilinForm R M) (I V₀ I' : Submodule R M) : Prop where
-  /-- The subspace `I` is isotropic. -/
-  le_orthogonal : I ≤ B.orthogonal I
   /-- The opposite subspace `I'` is isotropic. -/
-  le_orthogonal_opposite : I' ≤ B.orthogonal I'
+  opposite_le_orthogonal_opposite : I' ≤ B.orthogonal I'
   /-- The subspace `I` meets the middle summand `V₀` trivially. -/
   disjoint_middle : Disjoint I V₀
   /-- The subspace `I` and the middle summand `V₀` span the orthogonal `I^⊥`. -/
@@ -129,6 +127,10 @@ structure IsPartialPolarization (B : BilinForm R M) (I V₀ I' : Submodule R M) 
 
 namespace IsPartialPolarization
 
+/-- The subspace `I` is isotropic. -/
+theorem le_orthogonal (hP : B.IsPartialPolarization I V₀ I') : I ≤ B.orthogonal I :=
+  hP.sup_middle ▸ le_sup_left
+
 /-- The middle summand is orthogonal to `I`. -/
 theorem middle_le_orthogonal (hP : B.IsPartialPolarization I V₀ I') : V₀ ≤ B.orthogonal I :=
   hP.sup_middle ▸ le_sup_right
@@ -139,17 +141,23 @@ theorem middle_eq_bot_iff (hP : B.IsPartialPolarization I V₀ I') :
   refine ⟨fun h ↦ by rw [← hP.sup_middle, h, sup_bot_eq], fun h ↦ ?_⟩
   exact hP.disjoint_middle.eq_bot_of_ge (hP.middle_le_orthogonal.trans h.ge)
 
+/-- Every vector is a sum `x + w + j` of vectors `x ∈ I`, `w ∈ V₀` and `j ∈ I'`. -/
+theorem exists_add_add_eq (hP : B.IsPartialPolarization I V₀ I') (v : M) :
+    ∃ x ∈ I, ∃ w ∈ V₀, ∃ j ∈ I', x + w + j = v := by
+  have hv : v ∈ B.orthogonal I ⊔ I' := hP.isCompl_opposite.sup_eq_top ▸ mem_top
+  obtain ⟨a, ha, j, hj, rfl⟩ := mem_sup.mp hv
+  rw [← hP.sup_middle] at ha
+  obtain ⟨x, hx, w, hw, rfl⟩ := mem_sup.mp ha
+  exact ⟨x, hx, w, hw, j, hj, rfl⟩
+
 /-- **The middle summand is nondegenerate.** For a reflexive nondegenerate form, the restriction
-to the middle summand `V₀` of a partial polarization is nondegenerate: a vector of `V₀`
-orthogonal to `V₀` is orthogonal to `I`, `V₀` and `I'`, hence to everything. -/
+to the middle summand `V₀` of a partial polarization is nondegenerate. -/
 theorem nondegenerate_restrict_middle (hP : B.IsPartialPolarization I V₀ I') (hB : B.IsRefl)
     (hnd : B.Nondegenerate) : (B.restrict V₀).Nondegenerate := by
   refine B.nondegenerate_restrict_of_disjoint_orthogonal hB <|
     Submodule.disjoint_def.mpr fun v hv hv' ↦ hnd.1 v fun y ↦ ?_
-  have hy : y ∈ B.orthogonal I ⊔ I' := hP.isCompl_opposite.sup_eq_top ▸ mem_top
-  obtain ⟨a, ha, j, hj, rfl⟩ := mem_sup.mp hy
-  rw [← hP.sup_middle] at ha
-  obtain ⟨x, hx, w, hw, rfl⟩ := mem_sup.mp ha
+  -- A vector of `V₀` orthogonal to `V₀` is orthogonal to `I`, `V₀` and `I'`, hence to everything.
+  obtain ⟨x, hx, w, hw, j, hj, rfl⟩ := hP.exists_add_add_eq y
   rw [map_add, map_add, hB _ _ (mem_orthogonal_iff.mp (hP.middle_le_orthogonal hv) x hx),
     hB _ _ (mem_orthogonal_iff.mp hv' w hw),
     hB _ _ (mem_orthogonal_iff.mp (hP.middle_le_orthogonal_opposite hv) j hj), add_zero, add_zero]
@@ -164,8 +172,7 @@ theorem map (hP : B.IsPartialPolarization I V₀ I') (e : B.IsometryEquiv B') :
       B'.orthogonal (W.map ((e : M ≃ₗ[R] M') : M →ₗ[R] M')) :=
     LinearEquiv.map_orthogonalBilin (e : M ≃ₗ[R] M') (eQ := LinearMap.id) Function.injective_id
       (fun u v ↦ e.map_app v u) W
-  refine ⟨(map_mono hP.le_orthogonal).trans_eq (horth I),
-    (map_mono hP.le_orthogonal_opposite).trans_eq (horth I'),
+  refine ⟨(map_mono hP.opposite_le_orthogonal_opposite).trans_eq (horth I'),
     disjoint_map (e : M ≃ₗ[R] M').injective hP.disjoint_middle,
     by rw [← Submodule.map_sup, hP.sup_middle, horth], ?_,
     (map_mono hP.middle_le_orthogonal_opposite).trans_eq (horth I')⟩
@@ -211,13 +218,23 @@ theorem isometryEquivSymplecticNormal_apply (hP : B.IsPartialPolarization I V₀
       Submodule.Quotient.mk ⟨w, hP.middle_le_orthogonal w.property⟩ :=
   LinearEquiv.ofBijective_apply hP.toSymplecticNormal (hf := hP.bijective_toSymplecticNormal) w
 
+/-- The inverse of `LinearMap.BilinForm.IsPartialPolarization.isometryEquivSymplecticNormal`
+sends the class of `a ∈ I^⊥` to the vector of `V₀` congruent to `a` modulo `I`. -/
+theorem isometryEquivSymplecticNormal_symm_mk_sub_mem (hP : B.IsPartialPolarization I V₀ I')
+    (hB : B.IsRefl) (a : B.orthogonal I) :
+    ((hP.isometryEquivSymplecticNormal hB).symm (Submodule.Quotient.mk a) : M) - a ∈ I := by
+  have h : hP.isometryEquivSymplecticNormal hB ((hP.isometryEquivSymplecticNormal hB).symm
+      (Submodule.Quotient.mk a)) = Submodule.Quotient.mk a :=
+    (hP.isometryEquivSymplecticNormal hB).toLinearEquiv.apply_symm_apply _
+  rw [isometryEquivSymplecticNormal_apply] at h
+  exact (Submodule.Quotient.eq (I.comap (I.orthogonalBilin B).subtype)).mp h
+
 end IsPartialPolarization
 
 /-- The trivial partial polarization relative to `I = 0`: the middle summand is the whole space
 and the opposite subspace is zero. -/
 theorem isPartialPolarization_bot_top_bot : B.IsPartialPolarization ⊥ ⊤ ⊥ where
-  le_orthogonal := bot_le
-  le_orthogonal_opposite := bot_le
+  opposite_le_orthogonal_opposite := bot_le
   disjoint_middle := disjoint_bot_left
   sup_middle := by rw [bot_sup_eq, orthogonal_bot]
   isCompl_opposite := by rw [orthogonal_bot]; exact isCompl_top_bot
@@ -232,8 +249,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensiona
 
 /-- **The orthogonal of an isotropic subspace has an isotropic complement.** For a nondegenerate
 alternating form on a finite-dimensional space over any field, of any characteristic, the
-orthogonal `I^⊥` of an isotropic subspace `I` has a complement `I'` which is itself isotropic.
-It is spanned by the partners of a basis of `I` in a symplectic basis. -/
+orthogonal `I^⊥` of an isotropic subspace `I` has a complement `I'` which is itself isotropic. -/
 theorem IsAlt.exists_isCompl_orthogonal_le_orthogonal (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hI : I ≤ B.orthogonal I) :
     ∃ I' : Submodule K V, IsCompl (B.orthogonal I) I' ∧ I' ≤ B.orthogonal I' := by
@@ -270,7 +286,7 @@ the first summand of a partial polarization `V = I ⊕ V₀ ⊕ I'`. -/
 theorem IsAlt.exists_isPartialPolarization (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hI : I ≤ B.orthogonal I) : ∃ V₀ I' : Submodule K V, B.IsPartialPolarization I V₀ I' := by
   obtain ⟨I', hc, hI'⟩ := hB.exists_isCompl_orthogonal_le_orthogonal hnd hI
-  refine ⟨B.orthogonal I ⊓ B.orthogonal I', I', hI, hI', disjoint_def.mpr ?_, ?_, hc,
+  refine ⟨B.orthogonal I ⊓ B.orthogonal I', I', hI', disjoint_def.mpr ?_, ?_, hc,
     inf_le_right⟩
   · -- A vector of `I` orthogonal to `I'` is orthogonal to `I^⊥ ⊔ I' = V`.
     rintro x hx ⟨-, hx'⟩
@@ -303,8 +319,8 @@ def oppositeEquivDual (hP : B.IsPartialPolarization I V₀ I') (hnd : B.Nondegen
 
 @[simp]
 theorem oppositeEquivDual_apply (hP : B.IsPartialPolarization I V₀ I') (hnd : B.Nondegenerate)
-    (j : I') (x : I) : hP.oppositeEquivDual hnd j x = B x j :=
-  (rfl)
+    (j : I') (x : I) : hP.oppositeEquivDual hnd j x = B x j := by
+  simp only [oppositeEquivDual, toPerfPair_apply, LinearMap.flip_apply, domRestrict₁₂_apply]
 
 /-- The vector of `I'` attached to a functional `y` on `I` pairs with `x ∈ I` to `y x`. -/
 @[simp]
@@ -328,7 +344,7 @@ theorem opposite_eq_orthogonal (hP : B.IsPartialPolarization I V₀ I') (hnd : B
     (hL : I = B.orthogonal I) : I' = B.orthogonal I' := by
   have hc := hP.isCompl_opposite
   rw [← hL] at hc
-  exact eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL hc hP.le_orthogonal_opposite
+  exact eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL hc hP.opposite_le_orthogonal_opposite
 
 /-- The map `(v₀, (x, y)) ↦ v₀ + x + j(y)` of a partial polarization, with `j : I* ≃ I'` the
 inverse of `LinearMap.BilinForm.IsPartialPolarization.oppositeEquivDual`. -/
@@ -360,10 +376,7 @@ private theorem bijective_coordMap (hP : B.IsPartialPolarization I V₀ I')
     rw [hx0, ZeroMemClass.coe_zero, add_zero, ZeroMemClass.coe_eq_zero] at h
     rw [LinearEquiv.map_eq_zero_iff] at hj0
     simp [h, hx0, hj0]
-  · have hv : v ∈ B.orthogonal I ⊔ I' := hP.isCompl_opposite.sup_eq_top ▸ mem_top
-    obtain ⟨a, ha, j, hj, rfl⟩ := mem_sup.mp hv
-    rw [← hP.sup_middle] at ha
-    obtain ⟨x, hx, w, hw, rfl⟩ := mem_sup.mp ha
+  · obtain ⟨x, hx, w, hw, j, hj, rfl⟩ := hP.exists_add_add_eq v
     refine ⟨(⟨w, hw⟩, ⟨x, hx⟩, hP.oppositeEquivDual hnd ⟨j, hj⟩), ?_⟩
     rw [coordMap_apply, LinearEquiv.symm_apply_apply]
     abel
@@ -389,7 +402,7 @@ private theorem apply_coordMap_coordMap (hP : B.IsPartialPolarization I V₀ I')
   have h₅ : B j w' = 0 := hP.middle_le_orthogonal_opposite w'.property j j.property
   have h₆ : B j x' = -y x' := by
     rw [← hB.neg_eq, apply_oppositeEquivDual_symm_apply]
-  have h₇ : B j j' = 0 := hP.le_orthogonal_opposite j'.property j j.property
+  have h₇ : B j j' = 0 := hP.opposite_le_orthogonal_opposite j'.property j j.property
   have h₈ : B x j' = y' x := apply_oppositeEquivDual_symm_apply hP hnd y' x
   simp only [map_add, LinearMap.add_apply, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈]
   ring
@@ -447,15 +460,16 @@ end LinearMap.BilinForm
 
 namespace TauCeti
 
-variable (R X : Type*) [CommRing R] [AddCommGroup X] [Module R X] [Projective R X]
+variable (R X : Type*) [CommRing R] [AddCommGroup X] [Module R X]
 
 /-- In the standard polarized space `X × X*`, the Lagrangian `X × {0}` has the partial
 polarization with zero middle summand and opposite subspace `{0} × X*`. -/
 theorem isPartialPolarization_polarizationForm :
     (polarizationForm R X).IsPartialPolarization (LinearMap.range (LinearMap.inl R X (Dual R X)))
       ⊥ (LinearMap.range (LinearMap.inr R X (Dual R X))) where
-  le_orthogonal := (orthogonal_range_inl_polarizationForm R X).ge
-  le_orthogonal_opposite := (orthogonal_range_inr_polarizationForm R X).ge
+  opposite_le_orthogonal_opposite := by
+    rintro _ ⟨y, rfl⟩
+    simp [LinearMap.BilinForm.mem_orthogonal_iff]
   disjoint_middle := disjoint_bot_right
   sup_middle := by rw [sup_bot_eq, orthogonal_range_inl_polarizationForm]
   isCompl_opposite := by
