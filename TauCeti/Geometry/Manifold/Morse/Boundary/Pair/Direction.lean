@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SourceBroken
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.TargetBroken
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Crossing
+import TauCeti.Analysis.Normed.Operator.Sign
 
 /-!
 # The direction of the orientation at the broken ends of a Morse–Smale pair
@@ -46,8 +46,9 @@ unstable frame at `Φ_{-T} w`, which tends to `df₀_{y₀} ∘ F_p(y₀)`
 (`TauCeti.IsAdaptedPseudoGradient.tendsto_exp_smul_mvfderiv_comp_flow_neg_comp_unstableFrame`).
 On the vector `g` spanning the kernel of the limit of the comparison maps, `A g = (df₀ (F_p g), 0)`
 for the comparison map `A` of the trajectory through `y₀`, an isomorphism, so this limit does not
-vanish (`TauCeti.IsAdaptedPseudoGradient.mvfderiv_unstableFrame_ne_zero_of_sourceBroken`), and its
-sign is the one of
+vanish (`TauCeti.IsAdaptedPseudoGradient.mvfderiv_unstableFrame_ne_zero_of_sourceBroken`). So the
+derivatives eventually have its sign (`TauCeti.eventually_pos_mul_apply_iff_of_tendsto_smul`), which
+is the one of
 `TauCeti.IsAdaptedPseudoGradient.eventually_pairIntersectionOrientation_eq_iff_of_sourceBroken`.
 
 **At the target.** Near a configuration broken at the target, through a point `y₀` of
@@ -59,9 +60,9 @@ tangent vector of `S` has the sign of `ε(y₀) ε(z₀)`, where `ε(y₀)` is t
 `ε(z₀)` that of the trajectory
 (`eventually_pairIntersectionOrientation_eq_iff_mvfderiv_comp_flow_of_targetBroken`, in the
 namespace `TauCeti.IsAdaptedPseudoGradient`). Here the λ-lemma on frames
-(`TauCeti.IsAdaptedPseudoGradient.tendsto_exp_smul_mvfderiv_comp_flow_comp`) gives the limit
-`df₁_{z₀} ∘ F_b(z₀) ∘ C_{pb}(y₀)` of `e^{-T}` times these derivatives, nonzero on the kernel
-of the limit of the comparison maps
+(`tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken`, in the same namespace)
+gives the limit `df₁_{z₀} ∘ F_b(z₀) ∘ C_{pb}(y₀)` of `e^{-T}` times these derivatives, nonzero on
+the kernel of the limit of the comparison maps
 (`TauCeti.IsAdaptedPseudoGradient.mvfderiv_unstableFrame_pairComparison_ne_zero_of_targetBroken`).
 Informally, and not formalized here: a point `x` crosses the level of `f₁ (Ψ_T w)` later than `w`
 exactly when `f₁ (Ψ_T x)` lies above it. So the orientation points towards later crossing times,
@@ -100,22 +101,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
-
-/-- **Signs of rescaled convergent evaluations stabilise.** If positive multiples `cₙ Lₙ` of
-linear forms converge to `L₀`, the vectors `vₙ` converge to `v₀` and `L₀ v₀ ≠ 0`, then eventually
-`s Lₙ vₙ` is positive exactly when `s L₀ v₀` is, since `Lₙ vₙ` eventually has the sign of
-`L₀ v₀`. This is the last step of both orientation criteria below. -/
-private theorem eventually_pos_mul_apply_iff_of_tendsto_smul {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {ι : Type*} {l : Filter ι} {c : ι → ℝ} (hc : ∀ n, 0 < c n)
-    {L : ι → V →L[ℝ] ℝ} {L₀ : V →L[ℝ] ℝ} (hL : Tendsto (fun n ↦ c n • L n) l (𝓝 L₀))
-    {v : ι → V} {v₀ : V} (hv : Tendsto v l (𝓝 v₀)) (h0 : L₀ v₀ ≠ 0) (s : ℝ) :
-    ∀ᶠ n in l, (0 < s * L n (v n) ↔ 0 < s * L₀ v₀) := by
-  have hsign := (continuousAt_sign_of_ne_zero h0).tendsto.comp
-    (((isBoundedBilinearMap_apply (𝕜 := ℝ)).continuous.tendsto _).comp (hL.prodMk_nhds hv))
-  rw [nhds_discrete, tendsto_pure] at hsign
-  filter_upwards [hsign] with n hn
-  simp only [comp_apply, smul_apply, smul_eq_mul, sign_mul, sign_pos (hc n), one_mul] at hn
-  rw [← sign_eq_one_iff, ← sign_eq_one_iff, sign_mul, sign_mul, hn]
 
 /-! ### At a configuration broken at the source -/
 
@@ -290,24 +275,15 @@ theorem eventually_pairIntersectionOrientation_eq_iff_mvfderiv_comp_flow_of_targ
   have hL₀ := mvfderiv_unstableFrame_pairComparison_ne_zero_of_targetBroken hφp hφb hφr h₁ h hf₀
     hf₁ hpb hbr hy₀ hz₀ (fun h0 ↦ e₀.ne_zero 0 (Subtype.ext h0)) hker
   -- Rescaled by `e^{-Tₙ}`, the derivatives of `f₁ ∘ Ψ_{Tₙ}` converge to it, by the λ-lemma on
-  -- frames near `b`.
-  obtain ⟨s, hs⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφb hy₀.2
-  obtain ⟨c, hc⟩ := hX₁.exists_eventually_mem_linearBackwardTimes hφb hf₁ hz₀.1
-  replace hs := hs.self_of_nhds hy₀.2
-  replace hc := hc.self_of_nhds hz₀.1
-  have hL := tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame hφp hf₀ hy₀.1
-    ((hX₁.mem_linearForwardTimes φb).1 hs).1 hw (hwl.mono fun _ hn ↦ hn.1)
-  have hlam := hX₁.tendsto_exp_smul_mvfderiv_comp_flow_comp hφb hs hc
-    (hf₁.contMDiff.contMDiffAt.of_le (by simp)) hw hL hT
-    (eventually_forall_linearFlow_mem_target_of_broken hφb hf₁ hy₀.2 hs hz₀.1 hc hw hz) hz
-  have hL₀' : ((mvfderiv 𝓘(ℝ, E) f₁ z₀).comp ((hX₁.unstableFrame φb z₀).comp
-      ((hX₁.stableNormal φb y₀).comp (hX₀.unstableFrame φp y₀)))) (e₀ 0) ≠ 0 := by
-    simpa only [ContinuousLinearMap.comp_apply, ← pairComparison_apply] using hL₀
+  -- frames near `b`, so they eventually have its sign.
   filter_upwards [eventually_pairIntersectionOrientation_eq_iff_of_targetBroken hφp hφb hφr h₁ h
     hf₀ hf₁ hpb hbr hy₀ hz₀ op ob or e₀ hw hwl hT hz hv,
-    eventually_pos_mul_apply_iff_of_tendsto_smul (fun _ ↦ Real.exp_pos _) hlam
-      (tendsto_pi_nhds.1 hv 0) hL₀' _] with n hn hsn hC e he
-  simp only [ContinuousLinearMap.comp_apply, ← pairComparison_apply] at hsn
+    eventually_pos_mul_apply_iff_of_tendsto_smul (fun _ ↦ Real.exp_pos _)
+      (tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken hφp hφb hf₀ hf₁ hy₀
+        hz₀.1 (hf₁.contMDiff.contMDiffAt.of_le (by simp)) hw (hwl.mono fun _ hn ↦ hn.1) hT hz)
+      (tendsto_pi_nhds.1 hv 0) (by simpa only [ContinuousLinearMap.comp_apply] using hL₀) _]
+    with n hn hsn hC e he
+  simp only [ContinuousLinearMap.comp_apply] at hsn
   exact (hn hC e he).trans hsn.symm
 
 end Target
