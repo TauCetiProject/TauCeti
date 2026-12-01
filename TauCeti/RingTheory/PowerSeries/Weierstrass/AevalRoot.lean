@@ -151,17 +151,18 @@ variable [IsAdicComplete I A]
 division identifies the quotient with `A[X] ⧸ (X - a)`, which is `A` by Mathlib's
 `Polynomial.quotientSpanXSubCAlgEquiv`. -/
 noncomputable def PowerSeries.quotientSpanXSubCAlgEquiv (ha : a ∈ I) :
-    (A⟦X⟧ ⧸ Ideal.span {((Polynomial.X - Polynomial.C a : A[X]) : A⟦X⟧)}) ≃ₐ[A] A :=
-  (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient.symm.trans
-    (_root_.Polynomial.quotientSpanXSubCAlgEquiv a)
+    (A⟦X⟧ ⧸ Ideal.span {PowerSeries.X - PowerSeries.C a}) ≃ₐ[A] A :=
+  (Ideal.quotientEquivAlgOfEq A (by simp)).trans <|
+    (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient.symm.trans
+      (_root_.Polynomial.quotientSpanXSubCAlgEquiv a)
 
 /-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` evaluates a polynomial at `a`. -/
 @[simp]
 theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe (ha : a ∈ I) (q : A[X]) :
     PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ (q : A⟦X⟧)) = q.eval a := by
-  rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply,
-    ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk, AlgEquiv.symm_apply_apply,
-    _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk]
+  rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    AlgEquiv.trans_apply, ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk,
+    AlgEquiv.symm_apply_apply, _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk]
 
 /-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` sends `X` to `a`. -/
 @[simp]

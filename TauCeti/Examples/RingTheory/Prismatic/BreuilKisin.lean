@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.DeltaRing.PowerSeries
+public import TauCeti.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 
 /-!
@@ -18,7 +19,7 @@ The Breuil–Kisin prism is `(W(k)⟦u⟧, (E))` for an Eisenstein polynomial `E
 `TauCeti.DeltaRing.IsFrobeniusLift.powerSeries`). The checks:
 
 * for any nontrivial `k` of characteristic `p`, `u` is not in the image of `φ` on `W(k)⟦u⟧`
-  (`TauCeti.DeltaRing.X_notMem_range_map_comp_expand`, for any nontrivial coefficient ring and
+  (`PowerSeries.X_notMem_range_map_comp_expand`, for any nontrivial coefficient ring and
   any `σ`), so the prism is not perfect;
 * for `E = u - p` over `ℤ_p`, the ideal `(E)` of `ℤ_p⟦u⟧` is not `(p)`;
 * `ℤ_p⟦u⟧ ⧸ (u - p) ≃ ℤ_p` via `u ↦ p` (`TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv`, from
@@ -38,13 +39,13 @@ variable (p : ℕ) [hp : Fact p.Prime]
 example (k : Type*) [CommRing k] [Nontrivial k] [CharP k p] :
     PowerSeries.X ∉ Set.range ((PowerSeries.map (WittVector.frobenius (p := p) (R := k))).comp
       (PowerSeries.expand p hp.out.ne_zero : (WittVector p k)⟦X⟧ →ₐ[_] _).toRingHom) :=
-  DeltaRing.X_notMem_range_map_comp_expand _ hp.out.ne_zero hp.out.ne_one
+  PowerSeries.X_notMem_range_map_comp_expand _ hp.out.ne_zero hp.out.ne_one
 
 /-- The Eisenstein polynomial `E = u - p` over `ℤ_p`. -/
 noncomputable abbrev E : ℤ_[p][X] := X - C (p : ℤ_[p])
 
 /-- `ℤ_p⟦u⟧ ⧸ (u - p) ≃ ℤ_p` via `u ↦ p`. -/
-example : ∃ e : (ℤ_[p]⟦X⟧ ⧸ Ideal.span {((E p : ℤ_[p][X]) : ℤ_[p]⟦X⟧)}) ≃ₐ[ℤ_[p]] ℤ_[p],
+example : ∃ e : (ℤ_[p]⟦X⟧ ⧸ Ideal.span {PowerSeries.X - PowerSeries.C (p : ℤ_[p])}) ≃ₐ[ℤ_[p]] ℤ_[p],
     e (Ideal.Quotient.mk _ PowerSeries.X) = p :=
   have hmem : (p : ℤ_[p]) ∈ maximalIdeal ℤ_[p] := by
     simp [PadicInt.maximalIdeal_eq_span_p]

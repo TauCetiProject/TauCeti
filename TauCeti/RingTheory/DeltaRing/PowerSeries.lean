@@ -27,7 +27,7 @@ Modulo `p` the claim is the identity `(∑ bₙ Xⁿ) ^ p = ∑ bₙ ^ p X ^ (p 
 (Mathlib's `PowerSeries.map_frobenius_expand`).
 
 This Frobenius lift is not surjective: `X` is not in its image
-(`TauCeti.DeltaRing.X_notMem_range_map_comp_expand`), so the Breuil–Kisin prism is not perfect.
+(`PowerSeries.X_notMem_range_map_comp_expand`), so the Breuil–Kisin prism is not perfect.
 -/
 
 public section
@@ -68,17 +68,5 @@ theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ
   choose c hc using hcoeff
   refine ⟨PowerSeries.mk c, PowerSeries.ext fun n ↦ ?_⟩
   rw [hc, ← map_natCast (PowerSeries.C (R := A)), PowerSeries.coeff_C_mul, PowerSeries.coeff_mk]
-
-omit hp in
-/-- **`X` is not a Frobenius image**: for every ring endomorphism `σ` of a nontrivial ring `A`
-and every `p ≠ 0, 1`, the coefficient of `X` in `σ(f(X ^ p))` vanishes, so `X` is not in the
-image of `f ↦ σ(f(X ^ p))`. -/
-theorem X_notMem_range_map_comp_expand [Nontrivial A] (σ : A →+* A) (hp₀ : p ≠ 0)
-    (hp₁ : p ≠ 1) :
-    PowerSeries.X ∉ Set.range
-      ((PowerSeries.map σ).comp (PowerSeries.expand (R := A) p hp₀ : A⟦X⟧ →+* A⟦X⟧)) := by
-  rintro ⟨f, hf⟩
-  simpa [PowerSeries.coeff_expand_of_not_dvd _ _ _ (Nat.dvd_one.not.mpr hp₁)] using
-    congrArg (PowerSeries.coeff 1) hf
 
 end TauCeti.DeltaRing
