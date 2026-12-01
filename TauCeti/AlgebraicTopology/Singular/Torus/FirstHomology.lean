@@ -46,6 +46,9 @@ boundaries of solid tori `D² × S¹`.
   followed by the image of the segment from `0` to `t` run backwards is homologous to the straight
   loop of `k` when `u - t = fun i ↦ k i * p i`.
 * `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices.
+* `TauCeti.torusFirstHomology_addMonoidHom_ext`, `TauCeti.torusFirstHomologyAddMonoidHomEquiv`:
+  a homomorphism out of `H₁(Tⁱ; ℤ)` is determined by its values on the classes of the coordinate
+  circles, and these values can be prescribed freely: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`.
 * `TauCeti.circleProdFirstHomologyEquiv`, `TauCeti.circleProdFirstHomologyEquiv_torusCurve`: the
   isomorphism `H₁(Y; ℤ) ≃ₗ[ℤ] ℤ²` of a space parametrized by `S¹ × S¹`, sending the class of the
   `(p, q)` curve `TauCeti.torusCurve p q` to `(p, q)`.
@@ -177,6 +180,61 @@ theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} 
       sub_eq_zero.2 (congrArg (pathChain ℤ) (smulVecHom_comp_torusLoop A p n))]
     exact zero_mem _
   rw [h, torusFirstHomologyEquiv_loopClass, torusFirstHomologyEquiv_loopClass]
+
+/-! ### Homomorphisms out of the first homology of a torus -/
+
+section AddMonoidHom
+
+variable [DecidableEq ι] {A : Type*} [AddCommGroup A]
+
+/-- **A homomorphism out of the first homology of a torus is determined by the coordinate
+circles.** Two homomorphisms `H₁(Tⁱ; ℤ) → A` agree as soon as they agree on the classes of the
+straight loops `TauCeti.torusLoop p (Pi.single i 1)` around the coordinate circles. -/
+theorem torusFirstHomology_addMonoidHom_ext [Finite ι]
+    {f g : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A}
+    (h : ∀ i, f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1)) =
+      g ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1))) : f = g := by
+  -- Read `f` and `g` as `ℤ`-linear maps for the module structure of the homology group, and
+  -- compare them on the basis carried over from the standard basis of `ι → ℤ`.
+  let toLinear (f : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A) :
+      ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →ₗ[ℤ] A :=
+    { f with map_smul' n x := by simpa using map_intCast_smul f ℤ ℤ n x }
+  have hfg := ((Pi.basisFun ℤ ι).map (torusFirstHomologyEquiv p hp).symm).ext
+    (f₁ := toLinear f) (f₂ := toLinear g) fun i ↦ by simpa [toLinear] using h i
+  exact AddMonoidHom.ext fun x ↦ LinearMap.congr_fun hfg x
+
+variable [Fintype ι]
+
+variable (A) in
+/-- **The homomorphisms out of the first homology of a torus are the families of values on the
+coordinate circles**: `Hom(H₁(Tⁱ; ℤ), A) ≃ Aⁱ`, sending `f` to its values on the classes of the
+straight loops `TauCeti.torusLoop p (Pi.single i 1)`. -/
+def torusFirstHomologyAddMonoidHomEquiv :
+    (((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A) ≃+ (ι → A) where
+  toFun f i := f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1))
+  invFun v := ((Fintype.linearCombination ℤ v).comp
+    (torusFirstHomologyEquiv p hp).toLinearMap).toAddMonoidHom
+  left_inv f := torusFirstHomology_addMonoidHom_ext p hp fun i ↦ by simp
+  right_inv v := funext fun i ↦ by simp
+  map_add' f g := (rfl)
+
+@[simp]
+theorem torusFirstHomologyAddMonoidHomEquiv_apply
+    (f : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1 →+ A) (i : ι) :
+    torusFirstHomologyAddMonoidHomEquiv p hp A f i =
+      f ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1)) :=
+  (rfl)
+
+/-- The homomorphism with values `v` on the coordinate circles sends the class of `n` to
+`∑ i, n i • v i`. -/
+@[simp]
+theorem torusFirstHomologyAddMonoidHomEquiv_symm_apply (v : ι → A)
+    (x : ((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1) :
+    (torusFirstHomologyAddMonoidHomEquiv p hp A).symm v x =
+      ∑ i, torusFirstHomologyEquiv p hp x i • v i :=
+  (rfl)
+
+end AddMonoidHom
 
 /-! ### Tori parametrized by `S¹ × S¹` -/
 
