@@ -88,6 +88,13 @@ theorem factorialRootChartTransition_root {i j : ℕ} (h : i ≤ j) :
       AdjoinRoot.root _ ^ ((j + 1)! / (i + 1)!) :=
   rootChartTransition_root _
 
+variable {A f} in
+/-- The factorial transition fixes constants. -/
+@[simp]
+theorem factorialRootChartTransition_of {i j : ℕ} (h : i ≤ j) (a : A) :
+    factorialRootChartTransition A f i j h (AdjoinRoot.of _ a) = AdjoinRoot.of _ a :=
+  rootChartTransition_of _ a
+
 /-- The factorial transitions form a directed system: they are the identity for `i = j` and
 compose. -/
 instance : DirectedSystem (fun i : ℕ => rootChart A f (i + 1)!)
@@ -120,6 +127,12 @@ variable {A f}
 @[simp]
 theorem of_root (i : ℕ) : of A f i (AdjoinRoot.root _) = root A f i :=
   (rfl)
+
+/-- The insertion of the `i`th chart fixes constants: `ιᵢ a = a` for `a ∈ A`. -/
+@[simp]
+theorem of_of (i : ℕ) (a : A) : of A f i (AdjoinRoot.of _ a) = algebraMap A _ a :=
+  -- `AdjoinRoot.of` is `algebraMap` by definition (`AdjoinRoot.algebraMap_eq`).
+  (of A f i).commutes a
 
 /-- The insertions are compatible with the transitions: `ιⱼ ∘ jᵢⱼ = ιᵢ`. -/
 @[simp]
