@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Basic
 import TauCeti.Topology.ContinuousMap.Glue.DisjointOpen
+import TauCeti.Topology.ContinuousMap.Glue.OpenClosure
 import TauCeti.Topology.LocallyFinite.Basic
 import TauCeti.Topology.Order.Lattice
 import TauCeti.Topology.PartitionOfUnity.Gap
@@ -373,31 +374,6 @@ private def PartialLift.restrict {X : Type*} [TopologicalSpace X] {p : E → B}
   const_of_ge t x h := L.const_of_ge t x.val h
 
 open scoped Classical in
-/-- A map on `I × X` that agrees with `h` off a set `S` and with `g` on an open set `O` containing
-`closure S` is continuous, when `g` and `h` agree on `O ∖ S`. -/
-private theorem continuous_dite_of_closure_subset {X : Type*} [TopologicalSpace X] {S O : Set X}
-    (hO : IsOpen O) (hclos : closure S ⊆ O) (g : C(I × O, E)) (h : C(I × X, E))
-    (hgh : ∀ (t : I) (x : O), x.val ∉ S → g (t, x) = h (t, x.val)) :
-    Continuous fun z : I × X ↦ if hz : z.2 ∈ O then g (z.1, ⟨z.2, hz⟩) else h z := by
-  refine continuous_iff_continuousAt.2 fun ⟨t₀, x₀⟩ ↦ ?_
-  by_cases hx₀ : x₀ ∈ O
-  · have hOn : ContinuousOn
-        (fun z : I × X ↦ if hz : z.2 ∈ O then g (z.1, ⟨z.2, hz⟩) else h z) (univ ×ˢ O) :=
-      continuousOn_iff_continuous_domRestrict.2 <|
-        (by fun_prop : Continuous fun z : univ ×ˢ O ↦ g (z.val.1, ⟨z.val.2, z.property.2⟩)).congr
-          fun z ↦ by simp [Set.domRestrict, z.property.2]
-    exact hOn.continuousAt ((isOpen_univ.prod hO).mem_nhds ⟨mem_univ t₀, hx₀⟩)
-  · refine h.continuous.continuousAt.congr (Filter.eventually_of_mem
-      ((isOpen_univ.prod isClosed_closure.isOpen_compl).mem_nhds
-        ⟨mem_univ t₀, fun hmem ↦ hx₀ (hclos hmem)⟩) fun z hz ↦ ?_)
-    by_cases hzO : z.2 ∈ O
-    · beta_reduce
-      rw [dite_eq_left hzO]
-      exact (hgh z.1 ⟨z.2, hzO⟩ fun hs ↦ hz.2 (subset_closure hs)).symm
-    · beta_reduce
-      rw [dite_eq_right hzO]
-
-open scoped Classical in
 /-- Extend a `PartialLift` defined on an open neighbourhood `O` of `closure {x | τ₁ x < τ₂ x}`
 to `X` by keeping `L` outside `O`. -/
 private theorem PartialLift.extendFromOpen {X : Type*} [TopologicalSpace X] {p : E → B}
@@ -419,7 +395,7 @@ private theorem PartialLift.extendFromOpen {X : Type*} [TopologicalSpace X] {p :
   have heq_of_notMem : ∀ {x : X}, x ∉ O → τ₁ x = τ₂ x := fun {x} hx ↦
     le_antisymm (hτ x) (not_lt.1 fun hlt ↦ hx (hclos (subset_closure hlt)))
   refine ⟨{
-    map := ⟨raw, continuous_dite_of_closure_subset hO hclos LO.map L.map
+    map := ⟨raw, continuous_prod_dite_of_closure_subset hO hclos LO.map L.map
       fun t x hx ↦ hLO t x (le_antisymm (hτ _) (not_lt.1 hx))⟩
     proj_eq := fun t x ↦ by
       rw [ContinuousMap.coe_mk]
