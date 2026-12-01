@@ -41,6 +41,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- **The adjoint action of a product is componentwise**: on the Lie algebra `𝔤 × 𝔨` of `G × K`,
 `Ad_{(g, k)} = Ad_g × Ad_k`. -/
+@[simp]
 theorem adjointContinuousLinearMap_prod (g : G × K) :
     adjointContinuousLinearMap (I := I.prod J) g =
       (adjointContinuousLinearMap (I := I) g.1).prodMap
@@ -52,8 +53,12 @@ theorem adjointContinuousLinearMap_prod (g : G × K) :
     (J := I.prod J) g ζ
   have h₂ := (MonoidHom.snd G K).groupLieAlgebraMap_adjointContinuousLinearMap (I := J)
     (J := I.prod J) g ζ
-  rw [MonoidHom.groupLieAlgebraMap_fst] at h₁
-  rw [MonoidHom.groupLieAlgebraMap_snd] at h₂
+  rw [MonoidHom.groupLieAlgebraMap_fst, MonoidHom.coe_fst] at h₁
+  rw [MonoidHom.groupLieAlgebraMap_snd, MonoidHom.coe_snd] at h₂
+  -- `GroupLieAlgebra (I.prod J) (G × K)` is `GroupLieAlgebra I G × GroupLieAlgebra J K` by
+  -- definition, so `ContinuousLinearMap.fst` and `snd` applied to `ζ` are `ζ.1` and `ζ.2`, and
+  -- `prodMap` acts componentwise, all definitionally. Mathlib's `coe_fst'` and `coe_prodMap'`
+  -- cannot be rewritten here: they are stated for the product type, not `GroupLieAlgebra`.
   exact Prod.ext h₁ h₂
 
 end TauCeti.Lie

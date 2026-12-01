@@ -183,14 +183,19 @@ theorem prodForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
       hA'.mpullback_apply_rightFundamentalVectorField (MonoidHom.snd G H) _
         FiberProd.fiberwiseMap_snd_op_smul mdifferentiableAt_snd,
       MonoidHom.groupLieAlgebraMap_fst, MonoidHom.groupLieAlgebraMap_snd]
-    rfl
+    -- `GroupLieAlgebra (IG.prod IH) (G × H)` is `GroupLieAlgebra IG G × GroupLieAlgebra IH H` by
+    -- definition, so `ContinuousLinearMap.fst` and `snd` applied to `ζ` are `ζ.1` and `ζ.2`.
+    exact Prod.mk.eta
   apply_mfderiv_op_smul g z v := by
     rw [FiberProd.prodForm_apply, FiberProd.prodForm_apply,
       hA.mpullback_apply_mfderiv_op_smul (MonoidHom.fst G H) _
         FiberProd.fiberwiseMap_fst_op_smul,
       hA'.mpullback_apply_mfderiv_op_smul (MonoidHom.snd G H) _
         FiberProd.fiberwiseMap_snd_op_smul,
-      Lie.adjointContinuousLinearMap_prod]
+      Lie.adjointContinuousLinearMap_prod, MonoidHom.coe_fst, MonoidHom.coe_snd]
+    -- `prodMap` acts componentwise by definition. Mathlib's `coe_prodMap'` cannot be rewritten
+    -- here: the values of the forms lie in the coefficient spaces `EG` and `EH`, which are
+    -- `GroupLieAlgebra IG G` and `GroupLieAlgebra IH H` only by definition.
     rfl
 
 end IsConnectionForm
