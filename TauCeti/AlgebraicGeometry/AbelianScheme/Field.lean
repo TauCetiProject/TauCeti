@@ -119,14 +119,14 @@ lemma toOverHom_homEquivPointed_symm_apply {A B : AbelianScheme (Spec (.of K))}
 /-- `toAbelianVariety` sends `identity (Spec K)` to `AbelianVariety.trivial K`. -/
 def toAbelianVarietyIdentityIso (K : Type u) [Field K] :
     toAbelianVariety (identity (Spec (.of K))) ≅ AbelianVariety.trivial K :=
-  (((isZeroIdentity (Spec (.of K))).isTerminal).isTerminalObj
+  (((isZero_identity (Spec (.of K))).isTerminal).isTerminalObj
     (toAbelianVarietyFunctor (K := K))).uniqueUpToIso (AbelianVariety.isTerminalTrivial K)
 
 /-- `ofAbelianVariety` sends `AbelianVariety.trivial K` to `identity (Spec K)`. -/
 def ofAbelianVarietyTrivialIso (K : Type u) [Field K] :
     ofAbelianVariety (AbelianVariety.trivial K) ≅ identity (Spec (.of K)) :=
   ((AbelianVariety.isTerminalTrivial K).isTerminalObj
-    (ofAbelianVarietyFunctor (K := K))).uniqueUpToIso (isZeroIdentity (Spec (.of K))).isTerminal
+    (ofAbelianVarietyFunctor (K := K))).uniqueUpToIso (isZero_identity (Spec (.of K))).isTerminal
 
 private def toAbelianVarietyProdIsLimit (A B : AbelianScheme (Spec (.of K))) :
     IsLimit (BinaryFan.mk (toAbelianVarietyFunctor.map (prod.fst A B))
@@ -139,13 +139,13 @@ private def ofAbelianVarietyProdIsLimit (A B : AbelianVariety K) :
       (ofAbelianVarietyFunctor.map (AbelianVariety.prod.snd A B))) :=
   mapIsLimitOfPreservesOfIsLimit ofAbelianVarietyFunctor
     (AbelianVariety.prod.fst A B) (AbelianVariety.prod.snd A B)
-    (AbelianVariety.prod.binaryFanIsLimit A B)
+    (AbelianVariety.prod.isLimit A B)
 
 /-- `toAbelianVariety` preserves binary products, compatibly with projections. -/
 def toAbelianVarietyProdIso (A B : AbelianScheme (Spec (.of K))) :
     toAbelianVariety (A.prod B) ≅ (toAbelianVariety A).prod (toAbelianVariety B) :=
   (toAbelianVarietyProdIsLimit A B).conePointUniqueUpToIso
-    (AbelianVariety.prod.binaryFanIsLimit (toAbelianVariety A) (toAbelianVariety B))
+    (AbelianVariety.prod.isLimit (toAbelianVariety A) (toAbelianVariety B))
 
 @[simp]
 lemma toAbelianVarietyProdIso_hom_fst (A B : AbelianScheme (Spec (.of K))) :
@@ -153,7 +153,7 @@ lemma toAbelianVarietyProdIso_hom_fst (A B : AbelianScheme (Spec (.of K))) :
         AbelianVariety.prod.fst (toAbelianVariety A) (toAbelianVariety B) =
       toAbelianVarietyFunctor.map (prod.fst A B) :=
   (toAbelianVarietyProdIsLimit A B).conePointUniqueUpToIso_hom_comp
-    (AbelianVariety.prod.binaryFanIsLimit (toAbelianVariety A) (toAbelianVariety B))
+    (AbelianVariety.prod.isLimit (toAbelianVariety A) (toAbelianVariety B))
     ⟨WalkingPair.left⟩
 
 @[simp]
@@ -162,7 +162,7 @@ lemma toAbelianVarietyProdIso_hom_snd (A B : AbelianScheme (Spec (.of K))) :
         AbelianVariety.prod.snd (toAbelianVariety A) (toAbelianVariety B) =
       toAbelianVarietyFunctor.map (prod.snd A B) :=
   (toAbelianVarietyProdIsLimit A B).conePointUniqueUpToIso_hom_comp
-    (AbelianVariety.prod.binaryFanIsLimit (toAbelianVariety A) (toAbelianVariety B))
+    (AbelianVariety.prod.isLimit (toAbelianVariety A) (toAbelianVariety B))
     ⟨WalkingPair.right⟩
 
 /-- `ofAbelianVariety` preserves binary products, compatibly with projections. -/

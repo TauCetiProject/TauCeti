@@ -18,7 +18,7 @@ This file extends `TauCeti.AlgebraicGeometry.AbelianScheme.Basic` with:
   `toOverHom_mul`, `toOverHom_inv`, `toOverHom_div`: when the target has a commutative group law
   (`[IsCommMonObj B.toOver]`), `A ⟶ B` is a commutative group under the pointwise operations
   (enabled by `open scoped TauCeti.AlgebraicGeometry.AbelianScheme`);
-* `AbelianScheme.isZeroIdentity`: `AbelianScheme.identity S` is a zero object of
+* `AbelianScheme.isZero_identity`: `AbelianScheme.identity S` is a zero object of
   `AbelianScheme S`.
 -/
 
@@ -42,7 +42,7 @@ noncomputable section
 /-! ### Forgetful functor to `Scheme` -/
 
 /-- The forgetful functor from abelian schemes over `S` to their underlying schemes. -/
-def toSchemeFunctor : AbelianScheme S ⥤ Scheme :=
+@[expose] def toSchemeFunctor : AbelianScheme S ⥤ Scheme :=
   toOverFunctor ⋙ Over.forget S
 
 /-- Forgetting a homomorphism of abelian schemes to its underlying scheme morphism is faithful. -/
@@ -62,9 +62,7 @@ abbrev toSchemeHom {A B : AbelianScheme S} (f : A ⟶ B) : A.toScheme ⟶ B.toSc
 /-- The morphism map of `toSchemeFunctor` returns the underlying scheme morphism. -/
 @[simp]
 lemma toSchemeFunctor_map {A B : AbelianScheme S} (f : A ⟶ B) :
-    (toSchemeFunctor (S := S)).map f =
-      eqToHom (toSchemeFunctor_obj A) ≫ toSchemeHom f ≫
-        eqToHom (toSchemeFunctor_obj B).symm :=
+    (toSchemeFunctor (S := S)).map f = toSchemeHom f :=
   (rfl)
 
 /-- The underlying scheme morphism of `homMk f` is `f.left`. -/
@@ -105,10 +103,8 @@ scoped instance instCommGroup (A B : AbelianScheme S) [IsCommMonObj B.toOver] :
 /-- Identifying a homomorphism of abelian schemes into a commutative target with its underlying
 homomorphism of group objects is a group isomorphism. -/
 def homMulEquiv (A B : AbelianScheme S) [IsCommMonObj B.toOver] :
-    (A ⟶ B) ≃* (Grp.mk A.toOver ⟶ Grp.mk B.toOver) where
-  __ := InducedCategory.homEquiv (F := fun X : AbelianScheme S ↦ Grp.mk X.toOver)
-  map_mul' := fun _ _ ↦
-    (InducedCategory.homEquiv (F := fun X : AbelianScheme S ↦ Grp.mk X.toOver)).apply_symm_apply _
+    (A ⟶ B) ≃* (Grp.mk A.toOver ⟶ Grp.mk B.toOver) :=
+  (InducedCategory.homEquiv (F := fun X : AbelianScheme S ↦ Grp.mk X.toOver)).mulEquiv
 
 @[simp]
 lemma homMulEquiv_apply {A B : AbelianScheme S} [IsCommMonObj B.toOver] (f : A ⟶ B) :
@@ -170,20 +166,20 @@ instance uniqueHomFromIdentity (A : AbelianScheme S) : Unique (identity S ⟶ A)
     (e.homCongr (Iso.refl _))).unique
 
 /-- The identity abelian scheme is a zero object of `AbelianScheme S`. -/
-lemma isZeroIdentity (S : Scheme.{u}) : IsZero (identity S) where
+lemma isZero_identity (S : Scheme.{u}) : IsZero (identity S) where
   unique_to A := nonempty_unique (identity S ⟶ A)
   unique_from A := nonempty_unique (A ⟶ identity S)
 
 instance (S : Scheme.{u}) : HasZeroObject (AbelianScheme S) :=
-  ⟨identity S, isZeroIdentity S⟩
+  ⟨identity S, isZero_identity S⟩
 
 /-- The unique homomorphism from an abelian scheme to the identity abelian scheme over `S`. -/
 def toIdentity (A : AbelianScheme S) : A ⟶ identity S :=
-  (isZeroIdentity S).isTerminal.from A
+  (isZero_identity S).isTerminal.from A
 
 /-- The unique homomorphism from the identity abelian scheme over `S` to an abelian scheme. -/
 def fromIdentity (A : AbelianScheme S) : identity S ⟶ A :=
-  (isZeroIdentity S).isInitial.to A
+  (isZero_identity S).isInitial.to A
 
 /-- The morphism over `S` underlying `toIdentity A` is the terminal map `toUnit A.toOver`, after
 transporting along `identity_toOver`. -/
@@ -205,8 +201,8 @@ transporting along `identity_toOver`. -/
 @[simp]
 lemma toOverHom_fromIdentity (A : AbelianScheme S) :
     eqToHom (identity_toOver S).symm ≫ toOverHom (fromIdentity A) = η[A.toOver] := by
-  rw [← one_hom (fromIdentity A)]
-  exact Category.id_comp _
+  rw [(isTerminalIdentityToOver S).hom_ext
+    (eqToHom (identity_toOver S).symm) η[(identity S).toOver], one_hom]
 
 /-- The scheme morphism underlying `fromIdentity A` is the zero section of `A`, after transporting
 its domain from `S`. -/

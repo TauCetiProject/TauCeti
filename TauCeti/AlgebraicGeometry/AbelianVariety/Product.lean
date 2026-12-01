@@ -229,7 +229,7 @@ lemma lift_comp_fst_snd {A B C : AbelianVariety K} (f : C ⟶ prod A B) :
   apply hom_ext <;> simp
 
 /-- `BinaryFan.mk (prod.fst A B) (prod.snd A B)` is a limit cone in `AbelianVariety K`. -/
-def binaryFanIsLimit (A B : AbelianVariety K) :
+def isLimit (A B : AbelianVariety K) :
     IsLimit (BinaryFan.mk (fst A B) (snd A B)) :=
   BinaryFan.IsLimit.mk _
     (fun f g ↦ lift f g)
@@ -244,7 +244,7 @@ end prod
 
 /-- The concrete product supplies the categorical binary product of abelian varieties. -/
 instance hasBinaryProduct (A B : AbelianVariety K) : HasBinaryProduct A B :=
-  HasLimit.mk ⟨BinaryFan.mk (prod.fst A B) (prod.snd A B), prod.binaryFanIsLimit A B⟩
+  HasLimit.mk ⟨BinaryFan.mk (prod.fst A B) (prod.snd A B), prod.isLimit A B⟩
 
 /-- Abelian varieties over a field have categorical binary products. -/
 instance hasBinaryProducts : HasBinaryProducts (AbelianVariety K) :=

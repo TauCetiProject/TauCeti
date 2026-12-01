@@ -218,10 +218,10 @@ theorem isZero_iff_forall_relativeDimension_eq_zero (A : AbelianScheme S) :
   constructor
   · intro hA s
     have h := congrFun
-      (relativeDimension_eq_of_iso (toOverFunctor.mapIso (hA.iso (isZeroIdentity S)))) s
+      (relativeDimension_eq_of_iso (toOverFunctor.mapIso (hA.iso (isZero_identity S)))) s
     simpa using h
   · intro h
-    exact (isZeroIdentity S).of_iso (isoIdentity A h)
+    exact (isZero_identity S).of_iso (isoIdentity A h)
 
 /-- On an abelian scheme of relative dimension `0` everywhere, multiplication by any integer `n` is
 the identity morphism. -/

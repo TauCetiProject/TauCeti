@@ -143,8 +143,13 @@ theorem mapPullbackAdj_id_homEquiv_symm {X : C} (G T : Over X)
       p ≫ (pullbackId (X := X)).hom.app G := by
   have h := Adjunction.homEquiv_symm_conjugateEquiv
     (mapPullbackAdj (𝟙 X)) Adjunction.id (mapId X).inv p
-  rw [Adjunction.homEquiv_counit] at h
-  simpa [pullbackId, Adjunction.id] using h.symm
+  rw [Adjunction.homEquiv_counit, Functor.id_map, Adjunction.id_counit, NatTrans.id_app] at h
+  dsimp only [Functor.comp_obj, Functor.id_obj] at h
+  rw [Category.comp_id] at h
+  -- `pullbackId` unfolds to `conjugateIsoEquiv` of `mapPullbackAdj`, `Adjunction.id`, and
+  -- `(mapId _).symm`.
+  rw [pullbackId, conjugateIsoEquiv_apply_hom, Iso.symm_hom]
+  exact h.symm
 
 /-- The adjunction equivalence for `Over.pullback (s₁ ≫ s₂)` agrees with `Over.pullbackComp`. -/
 theorem mapPullbackAdj_comp_homEquiv_symm {X Y Z : C} (s₁ : Z ⟶ Y) (s₂ : Y ⟶ X)
@@ -156,8 +161,11 @@ theorem mapPullbackAdj_comp_homEquiv_symm {X Y Z : C} (s₁ : Z ⟶ Y) (s₂ : Y
       (mapComp s₁ s₂).inv.app T ≫ ((mapPullbackAdj (s₁ ≫ s₂)).homEquiv T G).symm p := by
   have h := Adjunction.homEquiv_symm_conjugateEquiv (mapPullbackAdj (s₁ ≫ s₂))
     ((mapPullbackAdj s₁).comp (mapPullbackAdj s₂)) (mapComp s₁ s₂).inv p
-  simpa only [pullbackComp, conjugateIsoEquiv_apply_hom, Iso.symm_hom,
-    Adjunction.comp_homEquiv, Equiv.symm_trans_apply] using h
+  rw [Adjunction.comp_homEquiv, Equiv.symm_trans_apply] at h
+  -- `pullbackComp` unfolds to `conjugateIsoEquiv` of the composite adjunction and
+  -- `(mapComp _ _).symm`.
+  rw [pullbackComp, conjugateIsoEquiv_apply_hom, Iso.symm_hom]
+  exact h
 
 /-- For an isomorphism `e : X ≅ Y`, the unit and counit built from `pullbackId` and `pullbackComp`
 for `pullback e.hom` and `pullback e.inv` satisfy the triangle identity on every object `A` of
