@@ -35,9 +35,13 @@ a *free* tuple rather than as the data of a polynomial subtype.
   its monicity, its degree and its values.
 * `TauCeti.Polynomial.star_eval_monicOfCoeff`: over a commutative star ring, conjugating its value
   conjugates the coefficients and the argument.
+* `TauCeti.Polynomial.monicOfCoeff_eq_X_pow_add`: it is `X ^ n` plus the polynomial of degree
+  `< n` with coefficients `c` under `Polynomial.degreeLTEquiv`.
 * `TauCeti.Polynomial.coeff_monicOfCoeff` and `TauCeti.Polynomial.monicOfCoeff_coeff`: the
   coefficients are read back off, and every monic polynomial of degree `n` arises this way, so the
   two constructions are mutually inverse.
+* `TauCeti.Polynomial.monicOfCoeffEquiv`: over a nontrivial semiring, the bundled equivalence
+  between coefficient tuples and monic polynomials of degree `n`.
 * `TauCeti.Polynomial.ncard_setOf_monic_natDegree_eq_and`: counting monic polynomials of degree
   `n` with a property is counting the coefficient tuples whose polynomial has it.
 * `TauCeti.Polynomial.monicsOfDegree`, `TauCeti.Polynomial.mem_monicsOfDegree`,
@@ -104,6 +108,12 @@ analytic dependence on the coefficients against: `Sym.coeffEquiv_symm_apply` des
 inverse chart as its root multiset. -/
 noncomputable def monicOfCoeff (c : Fin n → R) : R[X] :=
   X ^ n + ∑ i : Fin n, monomial (i : ℕ) (c i)
+
+/-- `TauCeti.Polynomial.monicOfCoeff c` is `X ^ n` plus the polynomial of degree `< n` whose
+coefficients are `c` under Mathlib's `Polynomial.degreeLTEquiv`. -/
+theorem monicOfCoeff_eq_X_pow_add (c : Fin n → R) :
+    monicOfCoeff c = X ^ n + ((degreeLTEquiv R n).symm c : R[X]) :=
+  (rfl)
 
 /-- The lower part of `TauCeti.Polynomial.monicOfCoeff` has degree less than `n`, which is where its
 monicity and its degree come from. -/
@@ -203,6 +213,27 @@ theorem monicOfCoeff_coeff {p : R[X]} (hp : p.Monic) (hdeg : p.natDegree = n) :
   · rw [hk, coeff_monicOfCoeff_self, ← hdeg, hp.coeff_natDegree]
   · rw [coeff_eq_zero_of_natDegree_lt (by rwa [natDegree_monicOfCoeff]),
       coeff_eq_zero_of_natDegree_lt (by rwa [hdeg])]
+
+variable (R n) in
+/-- The bundled form of `TauCeti.Polynomial.monicOfCoeff`: the monic polynomials of degree `n` are
+the tuples of their `n` lower coefficients. -/
+noncomputable def monicOfCoeffEquiv : (Fin n → R) ≃ {p : R[X] // p.Monic ∧ p.natDegree = n} where
+  toFun c := ⟨monicOfCoeff c, monic_monicOfCoeff c, natDegree_monicOfCoeff c⟩
+  invFun p i := p.val.coeff i
+  left_inv c := funext (coeff_monicOfCoeff c)
+  right_inv p := Subtype.ext (monicOfCoeff_coeff p.property.1 p.property.2)
+
+/-- `TauCeti.Polynomial.monicOfCoeffEquiv` sends a tuple to its monic polynomial. -/
+@[simp]
+theorem coe_monicOfCoeffEquiv_apply (c : Fin n → R) :
+    (monicOfCoeffEquiv R n c : R[X]) = monicOfCoeff c :=
+  (rfl)
+
+/-- The inverse of `TauCeti.Polynomial.monicOfCoeffEquiv` reads off the lower coefficients. -/
+@[simp]
+theorem monicOfCoeffEquiv_symm_apply (p : {p : R[X] // p.Monic ∧ p.natDegree = n}) (i : Fin n) :
+    (monicOfCoeffEquiv R n).symm p i = (p : R[X]).coeff i :=
+  (rfl)
 
 /-- Counting the monic polynomials of degree `n` with a property `P` is counting the coefficient
 tuples whose attached monic polynomial has `P`. -/

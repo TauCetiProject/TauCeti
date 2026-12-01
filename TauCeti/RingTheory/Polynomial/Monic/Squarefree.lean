@@ -39,6 +39,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 ## Main definitions
 
 * `Polynomial.monicSquarefreePolysOfDegree R n`: the monic squarefree polynomials of degree `n`.
+* `Polynomial.sqMulSquarefreeEquiv n`: the monic polynomials of degree `n` as the products
+  `e ^ 2 * d` with `e` monic of degree `j ≤ n / 2` and `d` monic squarefree of degree `n - 2 * j`.
 
 ## Main results
 
@@ -151,7 +153,7 @@ theorem Monic.eq_of_sq_mul_eq_sq_mul {e₁ e₂ d₁ d₂ : R[X]} (he₁ : e₁.
 
 /-- Sorting the monic polynomials of degree `n` by their square times squarefree factorization
 `g = e ^ 2 * d`: the index `j` is the degree of `e`. -/
-private noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
+noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
     (Σ j : Fin (n / 2 + 1), {e : R[X] // e.Monic ∧ e.natDegree = j} ×
       monicSquarefreePolysOfDegree R (n - 2 * j)) ≃ {g : R[X] // g.Monic ∧ g.natDegree = n} :=
   Equiv.ofBijective
@@ -169,6 +171,14 @@ private noncomputable def sqMulSquarefreeEquiv (n : ℕ) :
         have hdeg : 2 * e.natDegree + d.natDegree = n := by
           rw [← hgn, (he.pow 2).natDegree_mul hd, he.natDegree_pow, mul_comm]
         exact ⟨⟨⟨e.natDegree, by omega⟩, ⟨e, he, rfl⟩, ⟨d, hd, hds, by simp only; omega⟩⟩, rfl⟩)
+
+/-- The polynomial attached to `⟨j, e, d⟩` by `Polynomial.sqMulSquarefreeEquiv` is `e ^ 2 * d`. -/
+@[simp]
+theorem coe_sqMulSquarefreeEquiv_apply {n : ℕ}
+    (x : Σ j : Fin (n / 2 + 1), {e : R[X] // e.Monic ∧ e.natDegree = j} ×
+      monicSquarefreePolysOfDegree R (n - 2 * j)) :
+    (sqMulSquarefreeEquiv n x : R[X]) = (x.2.1 : R[X]) ^ 2 * x.2.2 :=
+  (rfl)
 
 end Domain
 

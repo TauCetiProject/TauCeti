@@ -39,6 +39,9 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
   remainder reads off `g * v + u`.
 * `Polynomial.map_mem_degreeLT`: a change of coefficients preserves membership in `R[X]_n`.
+* `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
+  degree `< m`.
+* `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`.
 * `Polynomial.finrank_degreeLT`: `R[X]_n` has rank `n`.
 * `Polynomial.finite_setOf_monic_natDegree_eq`, `Polynomial.ncard_setOf_monic_natDegree_eq`:
   over a finite coefficient ring there are finitely many monic polynomials of degree `d`, and over
@@ -90,6 +93,20 @@ theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
 theorem map_mem_degreeLT {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} {f : R[X]}
     (hf : f ∈ degreeLT R n) : f.map φ ∈ degreeLT S n :=
   mem_degreeLT.2 (degree_map_le.trans_lt (mem_degreeLT.1 hf))
+
+/-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. -/
+theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDegree ≤ k)
+    (hkm : k ≤ m) (hs : s ∈ degreeLT R (m - k)) : g * s ∈ degreeLT R m := by
+  rcases eq_or_ne s 0 with rfl | hs0
+  · simp
+  rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt hs0] at hs
+  obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_lt hs
+  rw [show m = k + s.natDegree + l + 1 by omega, mem_degreeLT_succ_iff_natDegree_le]
+  exact natDegree_mul_le.trans (by omega)
+
+/-- There are `#R ^ n` polynomials of degree `< n` over `R`, one for each coefficient tuple. -/
+theorem natCard_degreeLT (n : ℕ) : Nat.card (degreeLT R n) = Nat.card R ^ n := by
+  rw [Nat.card_congr (degreeLTEquiv R n).toEquiv, Nat.card_fun, Nat.card_fin]
 
 /-- The polynomials of degree `< n` form a free module of rank `n`. -/
 @[simp]
