@@ -11,8 +11,6 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 public import TauCeti.RingTheory.Almost.Elements
 
-import TauCeti.CategoryTheory.Monoidal.Functor
-
 /-!
 # The symmetric monoidal structure on almost modules
 
@@ -234,7 +232,8 @@ theorem elements_μ_hom_tmul (M N : Module S) (x : (toAlmost S).obj (ModuleCat.o
 (`tensorIsoElements_inv`). -/
 noncomputable def tensorIsoElements (M N : Module S) :
     M ⊗ N ≅ (toAlmost S).obj ((elements S).obj M ⊗ (elements S).obj N) :=
-  (adjElements S).tensorIsoOfIsIsoCounit M N
+  (asIso ((adjElements S).counit.app M) ⊗ᵢ asIso ((adjElements S).counit.app N)).symm ≪≫
+    Functor.Monoidal.μIso (toAlmost S) _ _
 
 /-- The inverse of `M ⊗ N ≅ (M_* ⊗[V] N_*)^a` is the almostification of the tensor comparison of
 almost elements followed by the counit. -/
@@ -242,7 +241,7 @@ theorem tensorIsoElements_inv (M N : Module S) :
     (tensorIsoElements S M N).inv =
       (toAlmost S).map (μ (elements S) M N) ≫ (adjElements S).counit.app (M ⊗ N) := by
   rw [Adjunction.map_μ_comp_counit_app_tensor]
-  rw [tensorIsoElements, Adjunction.tensorIsoOfIsIsoCounit_inv, Functor.Monoidal.inv_μ]
+  simp [tensorIsoElements]
 
 /-- The unit comparison `V → (𝟙_)_*` of almost elements is an almost isomorphism. -/
 theorem isAlmostIso_elements_ε : S.IsAlmostIso (ε (elements S)).hom := by
