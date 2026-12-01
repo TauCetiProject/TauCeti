@@ -71,7 +71,8 @@ where the cutoffs are `1`.
   `TauCeti.BundleDistribution.chartReading_sub`).
 * `TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph`: the
   readings transform by pullback along the chart transitions, so they form a compatible family
-  (`TauCeti.BundleDistribution.IsCompatibleChartFamily`).
+  (`TauCeti.BundleDistribution.IsCompatibleChartFamily`, characterized by
+  `TauCeti.BundleDistribution.isCompatibleChartFamily_iff`).
 * `TauCeti.BundleDistribution.chartReading_ofSection`: the reading of the distribution of a
   locally integrable function is the regular distribution of the function read in the chart, for
   the Haar measure of `Module.finBasis ℝ E`.
