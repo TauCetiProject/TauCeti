@@ -101,6 +101,26 @@ theorem coe_domainOperatorGraphSpaceEquiv_apply
   rw [domainOperatorGraphSpaceEquiv, ContinuousLinearEquiv.coeFn_ofBijective]
   exact coe_toGraphSpaceDomainOperator_apply x
 
+/-- The inverse of `ContinuousLinearMap.domainOperatorGraphSpaceEquiv` sends a vector `z` of the
+graph space to the point of `D` whose image under `ι` is the first coordinate of `z`. -/
+@[simp]
+theorem apply_domainOperatorGraphSpaceEquiv_symm_eq_fst
+    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed)
+    (z : (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace) :
+    ι ((domainOperatorGraphSpaceEquiv hcl).symm z) = (z : WithLp 2 (H × K)).fst := by
+  obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
+  simp
+
+/-- The image under `A` of the inverse of `ContinuousLinearMap.domainOperatorGraphSpaceEquiv`
+applied to a vector `z` of the graph space is the second coordinate of `z`. -/
+@[simp]
+theorem apply_domainOperatorGraphSpaceEquiv_symm_eq_snd
+    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed)
+    (z : (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace) :
+    A ((domainOperatorGraphSpaceEquiv hcl).symm z) = (z : WithLp 2 (H × K)).snd := by
+  obtain ⟨x, rfl⟩ := (domainOperatorGraphSpaceEquiv hcl).surjective z
+  simp
+
 /-- Read through `ContinuousLinearMap.domainOperatorGraphSpaceEquiv`, the operator
 `LinearMap.domainOperator ι A hι` as a bounded operator on its graph space is `A`. -/
 @[simp]
