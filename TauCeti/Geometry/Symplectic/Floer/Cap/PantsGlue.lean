@@ -87,13 +87,27 @@ composite, for loops in any space
 `TauCeti.Floer.OrbitCapClass.pantsGlue_transportAlong_right` at the second input), and the class
 of the composite is the class of `P` plus the class of `F`, whatever cap class is chosen at the
 intermediate orbit (`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_transportAlong_left`,
-`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_transportAlong_right`). The output end, where
-a cylinder out of `x₀` is glued to `P`, is not treated here.
+`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_transportAlong_right`).
+
+**Cylinders glued to the output.** A cylinder `F` from the output `x₀` of a seamed pair of pants
+`P` to an orbit `x₀'`, such as a Floer cylinder breaking off at the output, glues to `P` into a
+seamed pair of pants with output `x₀'`, `F.outputPantsHom p₁ p₂ P`: its seams are `p₁` and `p₂`
+followed by the seam of `F`, and its homotopy of loops at `x₀' 0` is `F` read backwards, followed by
+`P` conjugated along the seam of `F` (`TauCeti.Floer.SphericalCapClass.transport_pantsGlue`) and by
+the reparametrizations of the iterated conjugates of the input loops. Gluing cap classes along `P`
+and lifting the result along `F` is gluing along this composite, for loops in any space
+(`TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue_transport`) and for orbits
+(`TauCeti.Floer.OrbitCapClass.transportAlong_pantsGlue`), and the class of the composite is the
+class of `P` plus the class of `F`, whatever cap class is chosen at the intermediate orbit
+(`TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_outputPantsHom`). With the input case, the
+class of a pair of pants is additive under gluing a cylinder into any of its three ends.
 
 ## Main definitions
 
 * `TauCeti.Floer.OrbitCapClass.pantsGlue`: gluing caps of the inputs along a seamed pair of pants.
 * `TauCeti.Floer.OrbitCapClass.transportAlong`: lifting caps along a cylinder between two orbits.
+* `ContinuousMap.HomotopyWith.outputPantsHom`: the seamed pair of pants with a free homotopy of
+  loops glued to its output.
 
 ## Main results
 
@@ -113,6 +127,14 @@ a cylinder out of `x₀` is glued to `P`, is not treated here.
 * `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_transportAlong_left`,
   `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_transportAlong_right`: the classes of the
   pair of pants and of the cylinder add.
+* `TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue`,
+  `TauCeti.Floer.SphericalCapClass.transportAlong_pantsGlue_transport`: for loops in any space,
+  a free homotopy of loops glued to the output of a pair of pants, with or without seams, gives a
+  pair of pants at the base point of its end.
+* `TauCeti.Floer.OrbitCapClass.transportAlong_pantsGlue`: a cylinder glued to the output of a
+  seamed pair of pants gives a seamed pair of pants.
+* `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue_outputPantsHom`: the classes of the pair of
+  pants and of the cylinder add.
 * `TauCeti.Floer.CappedOrbit.action_add_sub_add_area_productClass_eq`,
   `TauCeti.Floer.CappedOrbit.grading_add_sub_add_two_mul_chern_productClass_eq`: the topological
   energy and the index of a pair of pants do not depend on the caps.
@@ -183,6 +205,110 @@ theorem pantsGlue_transport_transportAlong_right (p₂ : Path y₂ x)
   rw [transport_transportAlong, ← pantsGlue_glue_glue, glue_id]
 
 end InputHomotopy
+
+section OutputHomotopy
+
+variable {X : Type} [TopologicalSpace X] {x y y₁ y₂ : X}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℤ}
+  {γ₀ : Ω X x} {γ₀' : Ω X y} {γ₁ γ₂ : Ω X x}
+
+/-- **A free homotopy of loops glued to the output of a pair of pants.** Gluing cap classes along
+a pair of pants `P : γ₀ ⟶ γ₁ ⬝ γ₂` and lifting the glued class along a free homotopy of loops `F`
+from `γ₀` to `γ₀'` is gluing, after transport along the seam `F.basepointPath`, along a pair of
+pants at the base point of `γ₀'`: `F` read backwards, followed by the conjugate of `P` along the
+seam and the comparison `Path.conjLoopTransHom` of the conjugate of `γ₁ ⬝ γ₂` with the
+concatenation of the conjugates. -/
+theorem transportAlong_pantsGlue
+    (F : HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) :
+    transportAlong F (pantsGlue P q₁ q₂) =
+      pantsGlue (inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
+          F.basepointPath.conjLoopTransHom γ₁ γ₂)
+        (transport F.basepointPath q₁) (transport F.basepointPath q₂) := by
+  rw [transportAlong_def, transport_pantsGlue, glue_pantsGlue]
+
+end OutputHomotopy
+
+section OutputSeams
+
+variable {X : Type} [TopologicalSpace X] {x y y₁ y₂ : X}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℤ}
+  {γ₀ : Ω X x} {γ₀' : Ω X y} {γ₁ : Ω X y₁} {γ₂ : Ω X y₂}
+
+/-- **The seamed pair of pants with a free homotopy of loops glued to its output.** For a pair of
+pants `P` from `γ₀` to the concatenation of the loops `γ₁` and `γ₂` conjugated along seams `p₁`
+and `p₂`, and a free homotopy of loops `F` from `γ₀` to `γ₀'`, the pair of pants at the base point
+of `γ₀'` with the seams `p₁ ⬝ F.basepointPath` and `p₂ ⬝ F.basepointPath`: `F` read backwards, the
+conjugate of `P` along the seam of `F`, the comparison `Path.conjLoopTransHom` of the conjugate of
+a concatenation with the concatenation of the conjugates, and on each input the reparametrization
+`Path.conjLoopTransPath` read backwards, from the loop conjugated along `p_i` and then along the
+seam of `F` to the loop conjugated along the concatenated seam. -/
+def _root_.ContinuousMap.HomotopyWith.outputPantsHom
+    (F : HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1) (p₁ : Path y₁ x)
+    (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
+    (⟨γ₀'⟩ : FundamentalGroupoid (Ω X y)) ⟶
+      ⟨((p₁.trans F.basepointPath).conjLoop γ₁).trans ((p₂.trans F.basepointPath).conjLoop γ₂)⟩ :=
+  inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
+    F.basepointPath.conjLoopTransHom (p₁.conjLoop γ₁) (p₂.conjLoop γ₂) ≫
+      HSpace.pathHmul
+        (inv (FundamentalGroupoid.fromPath
+          (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ F.basepointPath γ₁))))
+        (inv (FundamentalGroupoid.fromPath
+          (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ F.basepointPath γ₂))))
+
+theorem _root_.ContinuousMap.HomotopyWith.outputPantsHom_def
+    (F : HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1) (p₁ : Path y₁ x)
+    (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩) :
+    F.outputPantsHom p₁ p₂ P =
+      inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
+        F.basepointPath.conjLoopTransHom (p₁.conjLoop γ₁) (p₂.conjLoop γ₂) ≫
+          HSpace.pathHmul
+            (inv (FundamentalGroupoid.fromPath
+              (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ F.basepointPath γ₁))))
+            (inv (FundamentalGroupoid.fromPath
+              (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ F.basepointPath γ₂)))) :=
+  (rfl)
+
+/-- **A free homotopy of loops glued to the output of a seamed pair of pants.** Transporting cap
+classes `q₁` of `γ₁` and `q₂` of `γ₂` along seams `p₁` and `p₂`, gluing them along a pair of pants
+`P` and lifting the result along a free homotopy of loops `F` out of its output is gluing them
+along the seamed pair of pants `F.outputPantsHom p₁ p₂ P`, after transport along the concatenated
+seams `p₁ ⬝ F.basepointPath` and `p₂ ⬝ F.basepointPath`. -/
+theorem transportAlong_pantsGlue_transport
+    (F : HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1) (p₁ : Path y₁ x)
+    (p₂ : Path y₂ x)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans (p₂.conjLoop γ₂)⟩)
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
+    transportAlong F (pantsGlue P (transport p₁ q₁) (transport p₂ q₂)) =
+      pantsGlue (F.outputPantsHom p₁ p₂ P) (transport (p₁.trans F.basepointPath) q₁)
+        (transport (p₂.trans F.basepointPath) q₂) := by
+  rw [transportAlong_pantsGlue, transport_trans p₁, transport_trans p₂, pantsGlue_glue_glue]
+  congr 1
+  rw [ContinuousMap.HomotopyWith.outputPantsHom_def]
+  -- the products of the reparametrizations and their inverses cancel; the middle objects of the
+  -- composites agree with those of `HSpace.pathHmul_comp` only after unfolding the H-space
+  -- structure of the loop space, so the reassociation is written as a term
+  have h := (HSpace.pathHmul_comp (Y := Ω X y) _ _ _ _).symm.trans
+    ((congrArg₂ HSpace.pathHmul (IsIso.inv_hom_id (FundamentalGroupoid.fromPath
+      (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₁ F.basepointPath γ₁))))
+      (IsIso.inv_hom_id (FundamentalGroupoid.fromPath
+        (Path.Homotopic.Quotient.mk (Path.conjLoopTransPath p₂ F.basepointPath γ₂))))).trans
+      (HSpace.pathHmul_id _ _))
+  exact ((Category.assoc _ _ _).trans (congrArg (CategoryStruct.comp _)
+    ((Category.assoc _ _ _).trans (congrArg (CategoryStruct.comp _)
+      ((Category.assoc _ _ _).trans ((congrArg (CategoryStruct.comp _) h).trans
+        (Category.comp_id _))))))).symm
+
+end OutputSeams
 
 end SphericalCapClass
 
@@ -397,6 +523,50 @@ theorem productClass_pantsGlue_transportAlong_right
     (pantsGlue_vadd_right p₁ p₂ P · q₁) q₂' q₂ q₀
 
 end InputCylinder
+
+/-! ### Cylinders glued to the output -/
+
+section OutputCylinder
+
+variable {X₀' : ℝ → (x : M) → TangentSpace I x} {x₀' : contractiblePeriodicSolutions X₀' 1}
+  (p₁ : Path (x₁.val 0) (x₀.val 0)) (p₂ : Path (x₂.val 0) (x₀.val 0))
+  (P : (⟨orbitLoop x₀⟩ : FundamentalGroupoid (Ω M (x₀.val 0))) ⟶
+    ⟨(p₁.conjLoop (orbitLoop x₁)).trans (p₂.conjLoop (orbitLoop x₂))⟩)
+  (F : HomotopyWith (orbitLoop x₀ : C(unitInterval, M)) (orbitLoop x₀') fun g => g 0 = g 1)
+
+/-- **A cylinder glued to the output of a seamed pair of pants** gives a seamed pair of pants:
+gluing cap classes of `x₁` and `x₂` along `P` and then lifting the result along a cylinder `F`
+from `x₀` to `x₀'` is gluing them along the composite pair of pants
+`F.outputPantsHom p₁ p₂ P`, whose seams are `p₁` and `p₂` followed by the seam of `F`. -/
+theorem transportAlong_pantsGlue (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) :
+    transportAlong F (pantsGlue p₁ p₂ P q₁ q₂) =
+      pantsGlue (p₁.trans F.basepointPath) (p₂.trans F.basepointPath) (F.outputPantsHom p₁ p₂ P)
+        q₁ q₂ := by
+  refine toSphericalCapClass.injective ?_
+  rw [toSphericalCapClass_transportAlong, toSphericalCapClass_pantsGlue,
+    toSphericalCapClass_pantsGlue, SphericalCapClass.transportAlong_pantsGlue_transport]
+
+variable [PathConnectedSpace M]
+
+/-- **Classes add when a cylinder is glued to the output.** The class of the composite seamed pair
+of pants of `TauCeti.Floer.OrbitCapClass.transportAlong_pantsGlue`, relative to caps `q₁` of
+`x₁`, `q₂` of `x₂` and `q₀'` of `x₀'`, is the class of `P` plus the class of the cylinder `F`, for
+any cap class `q₀` of the intermediate orbit `x₀`. -/
+theorem productClass_pantsGlue_outputPantsHom (q₁ : OrbitCapClass ω c x₁)
+    (q₂ : OrbitCapClass ω c x₂) (q₀ : OrbitCapClass ω c x₀) (q₀' : OrbitCapClass ω c x₀') :
+    productClass (pantsGlue (p₁.trans F.basepointPath) (p₂.trans F.basepointPath)
+        (F.outputPantsHom p₁ p₂ P)) q₁ q₂ q₀' =
+      productClass (pantsGlue p₁ p₂ P) q₁ q₂ q₀ + cylinderClass (transportAlong F) q₀ q₀' := by
+  have h : pantsGlue (p₁.trans F.basepointPath) (p₂.trans F.basepointPath)
+      (F.outputPantsHom p₁ p₂ P) =
+        fun (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) =>
+          transportAlong F (pantsGlue p₁ p₂ P q₁ q₂) :=
+    funext₂ fun q₁ q₂ => (transportAlong_pantsGlue p₁ p₂ P F q₁ q₂).symm
+  rw [h]
+  exact (productClass_comp_out (pantsGlue p₁ p₂ P) (transportAlong F) (transportAlong_vadd F)
+    q₁ q₂ q₀ q₀').trans (add_comm _ _)
+
+end OutputCylinder
 
 end OrbitCapClass
 
