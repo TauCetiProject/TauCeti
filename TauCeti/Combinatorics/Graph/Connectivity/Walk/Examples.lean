@@ -92,12 +92,12 @@ def simplifiedClosedWalk :
       ⟨false, by simp⟩ ⟨false, by simp⟩ :=
   .cons (v := ⟨true, by simp⟩) (by simp) (.cons (v := ⟨false, by simp⟩) (by simp) .nil)
 
-/-- Simplification gives `parallelCycle` the vertex sequence of `simplifiedClosedWalk`. -/
+/-- `simplifiedClosedWalk` has the same vertex sequence as `parallelCycle`. -/
 theorem simplifiedClosedWalk_support_unattach_eq_parallelCycle_support :
     simplifiedClosedWalk.support.unattach = parallelCycle.support := by
   simp [simplifiedClosedWalk, parallelCycle]
 
-/-- Simplification gives `repeatedEdgeWalk` the vertex sequence of `simplifiedClosedWalk`. -/
+/-- `simplifiedClosedWalk` has the same vertex sequence as `repeatedEdgeWalk`. -/
 theorem simplifiedClosedWalk_support_unattach_eq_repeatedEdgeWalk_support :
     simplifiedClosedWalk.support.unattach = repeatedEdgeWalk.support := by
   simp [simplifiedClosedWalk, repeatedEdgeWalk]
@@ -113,7 +113,7 @@ theorem not_exists_isCycle_support_eq_parallelCycle_support :
   have hthree := hp.three_le_length
   omega
 
-/-- The simplified closed walk is not a cycle, since its source walk has length less than three. -/
+/-- The closed walk `simplifiedClosedWalk` of length two in the simplification is not a cycle. -/
 @[simp]
 theorem not_isCycle_simplifiedClosedWalk : ¬simplifiedClosedWalk.IsCycle := by
   intro hcycle
