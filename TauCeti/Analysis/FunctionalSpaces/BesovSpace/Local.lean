@@ -160,10 +160,9 @@ defining it. -/
 theorem isLocallyMemBesovAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℂ} :
     (ofFun Ω f μ ⊤).IsLocallyMemBesovAt φ s p q x ↔
       (ofFun Ω f volume ⊤).IsLocallyMemBesovAt φ s p q x := by
-  have hc := Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ (volume : Measure E)
-  rw [Measure.isAddLeftInvariant_eq_smul μ volume, ENNReal.smul_def, ofFun_smul_measure,
-    ← Complex.coe_smul]
-  exact isLocallyMemBesovAt_smul_iff (by exact_mod_cast hc.ne')
+  rw [ofFun_addHaar_eq_smul f μ volume, ← Complex.coe_smul]
+  exact isLocallyMemBesovAt_smul_iff <| Complex.ofReal_ne_zero.2 <| NNReal.coe_ne_zero.2
+    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
 
 /-- The sum of two distributions `B^s_{p,q}` near `x` is `B^s_{p,q}` near `x`. -/
 theorem IsLocallyMemBesovAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemBesovAt φ s p q x)

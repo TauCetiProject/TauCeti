@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -15,8 +16,9 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 Mathlib's regular distribution `Distribution.ofFun Ω f μ n` of a function `f` integrates test
 functions against `f` for the measure `μ`. Multiplying the measure by a finite constant `c`
 multiplies the distribution by `c` (`Distribution.ofFun_smul_measure`), whether or not `f` is
-locally integrable. Two additive Haar measures differ by such a constant, so this compares the
-regular distributions of the same function for two Haar measures. For a locally integrable
+locally integrable. Two additive Haar measures differ by such a constant, so the regular
+distributions of the same function for two Haar measures differ by their scalar factor
+(`Distribution.ofFun_addHaar_eq_smul`). For a locally integrable
 function, a continuous linear map of values commutes with forming its regular distribution
 (`Distribution.mapCLM_ofFun`).
 -/
@@ -59,5 +61,14 @@ theorem ofFun_smul_measure (f : E → F) (μ : Measure E) (c : ℝ≥0) :
     have h' := h.smul_measure (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hc))
     rwa [smul_smul, ENNReal.inv_mul_cancel (ENNReal.coe_ne_zero.2 hc) ENNReal.coe_ne_top,
       one_smul] at h'
+
+/-- The regular distributions of a function for two additive Haar measures `μ` and `ν` differ by
+the scalar factor `addHaarScalarFactor μ ν`, which is positive
+(`MeasureTheory.Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure`). -/
+theorem ofFun_addHaar_eq_smul [BorelSpace E] [FiniteDimensional ℝ E] (f : E → F)
+    (μ ν : Measure E) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] :
+    ofFun Ω f μ n = (Measure.addHaarScalarFactor μ ν : ℝ) • ofFun Ω f ν n := by
+  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul μ ν, ENNReal.smul_def]
+  exact ofFun_smul_measure f ν _
 
 end Distribution
