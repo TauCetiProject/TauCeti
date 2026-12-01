@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Additive Haar measures on Euclidean space and Lebesgue measure on `ι → ℝ`
@@ -42,7 +43,8 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
   volumes of `ℝ` and `ℝⁿ`.
 * `TauCeti.euclideanSpaceEquivProd_symm_eq_add_smul_single`: along its first argument, the inverse
   chart is the coordinate line in the direction of the `i`-th basis vector.
-* `TauCeti.lintegral_eq_lintegral_euclideanSpaceEquivProd_symm`: Fubini's theorem in these
+* `TauCeti.lintegral_eq_lintegral_euclideanSpaceEquivProd_symm`,
+  `TauCeti.integral_eq_integral_euclideanSpaceEquivProd_symm`: Fubini's theorem in these
   coordinates, integrating first along the `i`-th coordinate line.
 -/
 
@@ -283,5 +285,18 @@ theorem lintegral_eq_lintegral_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (
   rw [← he.lintegral_comp hw]
   exact lintegral_prod_symm (fun z => w ((euclideanSpaceEquivProd i).symm z))
     (hw.comp he.measurable).aemeasurable
+
+/-- Fubini's theorem in the coordinates supplied by `euclideanSpaceEquivProd i`: the integral of an
+integrable function over `ℝⁿ⁺¹` is the iterated integral, first along the `i`-th coordinate and
+then over the remaining coordinates. -/
+theorem integral_eq_integral_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (n + 1))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : EuclideanSpace ℝ (Fin (n + 1)) → E}
+    (hg : Integrable g) :
+    ∫ x, g x = ∫ y, ∫ t, g ((euclideanSpaceEquivProd i).symm (t, y)) := by
+  have he := (measurePreserving_euclideanSpaceEquivProd i).symm
+  rw [← he.integral_comp' g]
+  refine integral_prod_symm (fun z => g ((euclideanSpaceEquivProd i).symm z)) ?_
+  rw [← Measure.volume_eq_prod]
+  exact (he.integrable_comp_emb (euclideanSpaceEquivProd i).symm.measurableEmbedding).2 hg
 
 end TauCeti
