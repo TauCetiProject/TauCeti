@@ -102,7 +102,7 @@ theorem coefficientMatrix_basisFun :
   rw [standardComodule, Comodule.coefficientMatrix_corestrict,
     GeneralLinear.coefficientMatrix_basisFun]
   ext i j
-  simp [BialgHom.toCoalgHom_apply]
+  simp
 
 /-- The coefficient matrix of the standard comodule of `SL_n` has determinant one. -/
 theorem det_coefficientMatrix_basisFun :
@@ -236,8 +236,9 @@ theorem scalar_pow_eq_one_of_basePointsRepresentation_eq_smul {R : Type u} [Comm
     intro v
     have hv := LinearMap.congr_fun hc v
     rw [basePointsRepresentation_eq_mulVec] at hv
-    simpa only [Matrix.mulVecLin_apply, Matrix.smul_mulVec, Matrix.one_mulVec,
-      LinearMap.smul_apply, one_apply_eq_self] using hv
+    change _ *ᵥ v = (c • (1 : Matrix (Fin n) (Fin n) R)) *ᵥ v
+    rw [Matrix.smul_mulVec, Matrix.one_mulVec]
+    exact hv
   have hd := Matrix.SpecialLinearGroup.det_coe (pointsMulEquiv (R := R) (A := R) n g)
   rw [hm, Matrix.det_smul] at hd
   simpa using hd

@@ -137,7 +137,7 @@ theorem exists_mul_map_eq_map_mul_diagGL {Q : Type u} [CommRing Q] [HopfAlgebra 
           Matrix.GeneralLinearGroup.map (algebraMap k Q) P =
         Matrix.GeneralLinearGroup.map (algebraMap k Q) P * diagGL t := by
   obtain ⟨w, χ, hw⟩ := exists_basis_coact_eq_tmul (n := n) (Q := Q) hQ
-    (π : coordinateHopfAlgebra k n →ₗc[k] Q)
+    π.toCoalgHom
   let _ := (Pi.basisFun k (Fin n)).invertibleToMatrix w
   refine ⟨unitOfInvertible ((Pi.basisFun k (Fin n)).toMatrix w),
     fun j ↦ GroupLike.toUnits k (χ j), ?_⟩
@@ -147,7 +147,7 @@ theorem exists_mul_map_eq_map_mul_diagGL {Q : Type u} [CommRing Q] [HopfAlgebra 
   simp only [Matrix.GeneralLinearGroup.map_apply, pointsMulEquiv_apply,
     pointToGeneralLinear_apply, val_unitOfInvertible, Module.Basis.toMatrix_apply,
     Pi.basisFun_repr, BialgHom.coe_toAlgHom, ← genericMatrix_apply]
-  have h := sum_mul_algebraMap_eq_of_coact_eq (π : coordinateHopfAlgebra k n →ₗc[k] Q)
+  have h := sum_mul_algebraMap_eq_of_coact_eq π.toCoalgHom
     (w j) (χ j) (hw j) i
   rwa [BialgHom.coe_toCoalgHom] at h
 

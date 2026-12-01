@@ -404,7 +404,7 @@ theorem baseChangeCoordinateIso_hom_comp_weightTorusBaseChangeMap :
     (baseChangeCoordinateIso A).hom ≫
           CommHopfAlgCat.baseChangeMap weightTorusIntegralCoordinateMap ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
+          (BialgHom.ofClass
             (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
               (G := SplitTorus.characterGroup (Fin 7))))) =
       weightTorusToBaseChangeCoordinateMap A := by

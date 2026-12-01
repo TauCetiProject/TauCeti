@@ -129,14 +129,14 @@ private theorem rep_rootGenerator_latticeBasis (k : Fin n ⊕ Fin n) :
       by_cases hnext : (i : ℕ) + 1 < n
       · simp only [TauCeti.serreRootGenerator_inl, coe_latticeBasis, signSet_basisIndex,
           rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inl,
-          Sum.map_inr, Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
           bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte,
           one_zsmul]
         exact (polarization n).typeDSpinRep_serreE_exteriorBasis_singleton
           (polarizationBasis n) hn hnext
       · simp only [TauCeti.serreRootGenerator_inl, coe_latticeBasis, signSet_basisIndex,
           rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inl,
-          Sum.map_inr, Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
           bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte]
         exact (polarization n).typeDSpinRep_serreE_exteriorBasis_empty
           (polarizationBasis n) hn hnext
@@ -144,15 +144,15 @@ private theorem rep_rootGenerator_latticeBasis (k : Fin n ⊕ Fin n) :
       obtain ⟨i, rfl⟩ := Fin.rev_surjective i
       by_cases hnext : (i : ℕ) + 1 < n
       · simp only [TauCeti.serreRootGenerator_inr, coe_latticeBasis, signSet_basisIndex,
-          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inl,
-          Sum.map_inr, Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inr,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
           bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte,
           one_zsmul]
         exact (polarization n).typeDSpinRep_serreF_exteriorBasis_singleton
           (polarizationBasis n) hn hnext
       · simp only [TauCeti.serreRootGenerator_inr, coe_latticeBasis, signSet_basisIndex,
-          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inl,
-          Sum.map_inr, Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inr,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
           bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte]
         exact (polarization n).typeDSpinRep_serreF_exteriorBasis_pair
           (polarizationBasis n) hn hnext

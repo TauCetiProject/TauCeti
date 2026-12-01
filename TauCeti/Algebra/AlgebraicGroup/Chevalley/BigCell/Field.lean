@@ -82,8 +82,9 @@ boundary between the weight blocks ordered by decreasing height, is a unit. -/
 theorem isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul {g : D.points A}
     (hg : g ∈ Set.range (D.bigCellMul A)) (a : Fin (Nat.card (Set.range D.weight))) :
     IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A).toSquareBlockProp
-        fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a).det := by
+      Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
   let b := orderedWeightBlock (t.weightDegree ht) D.weight
   let L : Matrix (Fin D.dim) (Fin D.dim) A :=
@@ -102,7 +103,7 @@ theorem isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul {g : D.points A}
     simp only [L, U, bigCellMul_apply, mul_assoc, Subgroup.coe_mul, Units.val_mul, Matrix.mul_one]
   rw [hmat, Matrix.isUnit_det_toSquareBlockProp_mul_mul_iff hL.blockTriangular hU
     hL.isUnit_det hUdet fun _ _ hji hi => hji.trans hi]
-  exact (Matrix.blockUnitriangular_one (R := A) (b := b)).toBlock _ _ |>.isUnit_det
+  exact (Matrix.blockUnitriangular_one (R := A) (b := b)).toSquareBlockProp _ |>.isUnit_det
 
 end Ring
 
@@ -154,8 +155,9 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {g : D.poin
     g ∈ Set.range (D.bigCellMul K) ↔
       ∀ a : Fin (Nat.card (Set.range D.weight)),
         IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) K) :
-          Matrix (Fin D.dim) (Fin D.dim) K).toSquareBlockProp
-            fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a).det := by
+          Matrix (Fin D.dim) (Fin D.dim) K).toBlock
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   refine ⟨fun h => D.isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul h, fun hminor => ?_⟩
   obtain ⟨v, hv, m, hm, b, hb, rfl⟩ :=
     (D.mem_extendedElementarySubgroup_iff_exists_negativePoints_mul_mul K).mp hg
