@@ -193,7 +193,7 @@ theorem sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {z : ℝ × ℝ} 
       hsq (fderiv ℝ ξ₁ z stdComplexLineImag) (fderiv ℝ ξ₂ z stdComplexLineImag),
       hsq (ξ₁ z) (ξ₂ z)]
   · -- If `ξ₂` is not differentiable at `z`, then neither is `ξ₁ + ξ₂`: both derivatives vanish.
-    have h : ¬DifferentiableAt ℝ (ξ₁ + ξ₂) z := fun h ↦ h₂ (by simpa using h.sub h₁)
+    have h : ¬DifferentiableAt ℝ (ξ₁ + ξ₂) z := by rwa [h₁.add_iff_right]
     simp only [sobolevDensity_apply, fderiv_zero_of_not_differentiableAt h,
       fderiv_zero_of_not_differentiableAt h₂, zero_apply, norm_zero, Pi.add_apply]
     nlinarith [hsq (ξ₁ z) (ξ₂ z), sq_nonneg ‖fderiv ℝ ξ₁ z stdComplexLineReal‖,
