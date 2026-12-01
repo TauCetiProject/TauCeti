@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.ReducedSpace
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Transport
 
+import TauCeti.RepresentationTheory.Stabilizer
+
 /-!
 # Reduction in stages at a coadjoint-fixed value
 
@@ -35,10 +37,10 @@ Write `c = -ν` with `ν` coadjoint-fixed. Then `μ + ν` is again a coadjoint-e
 `Φ : Q → Q₂` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`
 (`IsEquivariantMomentMap.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const`).
 The residual value is zero. The proof composes reduction in stages at zero for `μ + ν` with the
-diffeomorphism `μ⁻¹(c) / G_c ≃ (μ + ν)⁻¹(0) / G_0` induced by the identity of `M`
-(`IsEquivariantMomentMap.orbitRelQuotientDiffeomorph`), along which the reduced form of `μ` at `c`
-is a reduced form of `μ + ν` at zero
-(`IsEquivariantMomentMap.mpullback_quotientMk_mpullback_orbitRelQuotientDiffeomorph`).
+diffeomorphism `(μ + ν)⁻¹(0) / G_0 ≃ μ⁻¹(c) / G_c` induced by the identity of `M`
+(`IsEquivariantMomentMap.addConstOrbitRelQuotientDiffeomorph`), along which the reduced form of `μ`
+at `c` pulls back to a reduced form of `μ + ν` at zero
+(`IsEquivariantMomentMap.mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph`).
 
 For a value that is not coadjoint-fixed, `μ + ν` is not equivariant, and the first stage is not
 preserved by `G`; that case goes through the shifting construction instead.
@@ -280,11 +282,9 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
   -- The reduced space of `μ` at `c` is the reduced space of `μ + ν` at `0`, through the identity
   -- of `M`. As `c = -ν` is coadjoint-fixed, the stabilizers of `c` and of `0` are both `G`.
   have hstab : (Lie.coadjointRepresentation ℝ I G).stabilizer 0 =
-      (Lie.coadjointRepresentation ℝ I G).stabilizer c := by
-    ext g
-    rw [Representation.mem_stabilizer, Representation.mem_stabilizer, map_zero,
-      eq_neg_of_add_eq_zero_left hc, map_neg, hν]
-    exact iff_of_true rfl rfl
+      (Lie.coadjointRepresentation ℝ I G).stabilizer c :=
+    (Representation.stabilizer_zero _).trans (Representation.stabilizer_eq_top_of_forall fun _ ↦ by
+      rw [eq_neg_of_add_eq_zero_left hc, map_neg, hν]).symm
   let d₀ : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer 0) F :=
     hstab ▸ d
   let _ := hμν.levelSubMulActionChartedSpace 0 hregν hn
@@ -297,28 +297,25 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
       (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer 0)
         (hμν.levelSubMulAction 0)) :=
     .of_le (n := ∞) ENat.LEInfty.out
-  have hφ : ∀ x, μ (Diffeomorph.refl I' M ∞ x) = c ↔ μ x + ν = 0 :=
-    fun x ↦ ⟨fun hx ↦ hx ▸ hc, fun hx ↦ add_right_cancel (hx.trans hc.symm)⟩
-  have hψ : ∀ (k : (Lie.coadjointRepresentation ℝ I G).stabilizer 0) (x : M),
-      Diffeomorph.refl I' M ∞ (k • x) =
-        MulEquiv.subgroupCongr hstab k • Diffeomorph.refl I' M ∞ x := fun k x ↦ by
-    simp only [Diffeomorph.coe_refl, id, Subgroup.smul_def, MulEquiv.subgroupCongr_apply]
-  have hσ' : SmoothForm.mpullback _ (Diffeomorph.refl I' M ∞).contMDiff σ = σ := by
-    simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply]
-  set Φ₁ := hμν.orbitRelQuotientDiffeomorph hμ hregν hn hreg hn _ hφ d₀ d _ hψ
+  let Φ₁ := hμ.addConstOrbitRelQuotientDiffeomorph hν hc hreg hregν hn d d₀
   -- Reduction in stages at zero for `μ + ν`, with the direct reduced form `Φ₁^* η`. The forms
   -- are passed explicitly: inferring them from the pullback equations is expensive unification.
   obtain ⟨Φ₂, hΦ₂, hΦ₂η⟩ := hμν.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel hN
     hσ hfree₁ hn₁ hfreeν hn d₀ h₁ hμ₁ hn₂ d₂ (η₂ := η₂)
     (η := SmoothForm.mpullback _ Φ₁.contMDiff η) hη₁ hη₂
-    (hμν.mpullback_quotientMk_mpullback_orbitRelQuotientDiffeomorph hμ hregν hn hreg hn _ hφ d₀ d
-      _ hψ hσ' η hη)
+    (hμ.mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph hν hc hreg hregν hn d d₀
+      η hη)
   refine ⟨Φ₁.symm.trans Φ₂, fun z z₁ y hz₁ hy ↦ ?_,
     (SmoothForm.mpullback_trans Φ₁.symm Φ₂ η₂).trans
       ((congrArg (SmoothForm.mpullback Φ₁.symm Φ₁.symm.contMDiff) hΦ₂η).trans
         (SmoothForm.mpullback_symm_mpullback Φ₁ η))⟩
-  rw [Diffeomorph.coe_trans, Function.comp_apply, orbitRelQuotientDiffeomorph_symm_mk]
-  refine hΦ₂ ((hμν.levelDiffeomorph hμ hregν hn hreg hn _ hφ).symm z) z₁ y ?_ hy
-  rw [coe_levelDiffeomorph_symm_apply, Diffeomorph.symm_refl, Diffeomorph.coe_refl, id_eq, hz₁]
+  -- `Φ₁` sends the orbit of `z`, as a point of `(μ + ν)⁻¹(0)`, to the orbit of `z`.
+  let w : hμν.levelSubMulAction 0 :=
+    ⟨z, hμν.mem_levelSubMulAction.2
+      ((congrArg (· + ν) (hμ.mem_levelSubMulAction.1 z.property)).trans hc)⟩
+  have hw : Φ₁ (Quotient.mk (MulAction.orbitRel _ _) w) = Quotient.mk (MulAction.orbitRel _ _) z :=
+    hμ.addConstOrbitRelQuotientDiffeomorph_mk hν hc hreg hregν hn d d₀ w z rfl
+  rw [Diffeomorph.coe_trans, Function.comp_apply, ← hw, Diffeomorph.symm_apply_apply]
+  exact hΦ₂ w z₁ y hz₁ hy
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap

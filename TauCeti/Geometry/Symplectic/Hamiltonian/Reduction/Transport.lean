@@ -43,9 +43,10 @@ Three instances of this are classical.
   space depends only on the coadjoint orbit of `c`.
 * **Shifts by a coadjoint-fixed value.** If `ν ∈ 𝔤*` is fixed by the coadjoint action, then
   `μ + ν` is again an equivariant moment map, with the same levels shifted by `ν` and the same
-  stabilizers, and the identity of `M` induces a symplectomorphism between the reduced space of `μ`
-  at `c` and that of `μ + ν` at `c + ν`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_add_const`). For
+  stabilizers, and the identity of `M` induces a symplectomorphism between the reduced space of
+  `μ + ν` at `c + ν` and that of `μ` at `c`
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.addConstOrbitRelQuotientDiffeomorph`,
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_add_const`). For
   a coadjoint-fixed `c` and `ν = -c`, this compares reduction of `μ` at `c` with reduction of
   `μ - c` at zero.
 
@@ -55,6 +56,8 @@ Three instances of this are classical.
   regular levels.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitRelQuotientDiffeomorph`: the induced
   diffeomorphism of reduced spaces.
+* `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.addConstOrbitRelQuotientDiffeomorph`: the
+  diffeomorphism of reduced spaces induced by the identity of `M` for a coadjoint-fixed shift.
 
 ## Main results
 
@@ -63,6 +66,9 @@ Three instances of this are classical.
 * `IsEquivariantMomentMap.mpullback_quotientMk_mpullback_orbitRelQuotientDiffeomorph`, in the
   namespace `TauCeti.SmoothTwoForm`: the pullback of a reduced form of `M₂` is a reduced form of
   `M`.
+* `IsEquivariantMomentMap.mpullback_addConstOrbitRelQuotientDiffeomorph` and
+  `IsEquivariantMomentMap.mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph`, in
+  the namespace `TauCeti.SmoothTwoForm`: the same two statements for a coadjoint-fixed shift.
 * `IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_of_map_smul`,
   `IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_coadjointRepresentation`,
   `IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_add_const`: the three instances above, in
@@ -539,6 +545,128 @@ section Shift
 
 variable [ProperSMul G M] {ν c' : Module.Dual ℝ (GroupLieAlgebra I G)}
 
+section AddConst
+
+variable (h : σ.IsEquivariantMomentMap μ)
+  (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) (hc' : c + ν = c')
+  (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
+  (hreg' : ∀ x, μ x + ν = c' → Function.Surjective ((h.add_const hν).differential x))
+  (hn : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = n)
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c')
+    ((h.add_const hν).levelSubMulAction c')]
+  (d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F)
+  (d' : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c') F)
+
+omit [FiniteDimensional ℝ E] in
+include hν hc' in
+/-- `Ad*_g (c + ν) = Ad*_g c + ν`, so `c' = c + ν` and `c` have the same stabilizer. -/
+private theorem stabilizer_eq_of_add_eq :
+    (Lie.coadjointRepresentation ℝ I G).stabilizer c' =
+      (Lie.coadjointRepresentation ℝ I G).stabilizer c := by
+  ext g
+  rw [← hc', Representation.mem_stabilizer, Representation.mem_stabilizer, map_add, hν,
+    add_left_inj]
+
+include hc' in
+/-- **The diffeomorphism of reduced spaces induced by a coadjoint-fixed shift.** If `ν ∈ 𝔤*` is
+fixed by the coadjoint action and `c + ν = c'`, then the level `(μ + ν)⁻¹(c')` is the level
+`μ⁻¹(c)`, and the stabilizers of `c'` and `c` are equal, as `Ad*_g (c + ν) = Ad*_g c + ν`. So the
+identity of `M` induces a diffeomorphism `(μ + ν)⁻¹(c') / G_{c'} ≃ μ⁻¹(c) / G_c`, `[z] ↦ [z]`. -/
+def addConstOrbitRelQuotientDiffeomorph :
+    letI := (h.add_const hν).orbitRelQuotientChartedSpace c' hreg' hn d'
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c')
+        ((h.add_const hν).levelSubMulAction c') ≃ₘ⟮
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))⟯
+      MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+        (h.levelSubMulAction c) :=
+  (h.add_const hν).orbitRelQuotientDiffeomorph h hreg' hn hreg hn (Diffeomorph.refl I' M ∞)
+    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
+    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) fun _ _ ↦ rfl
+
+/-- The diffeomorphism induced by a coadjoint-fixed shift sends the orbit of `w` to the orbit of the
+same point of `M`. -/
+theorem addConstOrbitRelQuotientDiffeomorph_mk (w : (h.add_const hν).levelSubMulAction c')
+    (z : h.levelSubMulAction c) (hwz : (w : M) = z) :
+    letI := (h.add_const hν).orbitRelQuotientChartedSpace c' hreg' hn d'
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    h.addConstOrbitRelQuotientDiffeomorph hν hc' hreg hreg' hn d d'
+        (Quotient.mk (MulAction.orbitRel _ _) w) =
+      Quotient.mk (MulAction.orbitRel _ _) z :=
+  ((h.add_const hν).orbitRelQuotientDiffeomorph_mk h hreg' hn hreg hn (Diffeomorph.refl I' M ∞)
+    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
+    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) (fun _ _ ↦ rfl) w).trans
+    (congrArg _ (Subtype.ext hwz))
+
+/-- **Reduced forms transport along a coadjoint-fixed shift.** If `η` is a reduced form of
+`μ⁻¹(c) / G_c`, that is `π^* η = i^* σ`, then its pullback along the diffeomorphism
+`(μ + ν)⁻¹(c') / G_{c'} ≃ μ⁻¹(c) / G_c` induced by the identity of `M` is a reduced form of
+`μ + ν` at `c'`. -/
+theorem mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := (h.add_const hν).levelSubMulActionChartedSpace c' hreg' hn
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    letI := (h.add_const hν).orbitRelQuotientChartedSpace c' hreg' hn d'
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := (h.add_const hν).isManifold_levelSubMulAction hreg' hn
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    haveI := (h.add_const hν).isManifold_orbitRelQuotient hreg' hn d'
+    ∀ η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c)),
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+          SmoothForm.mpullback Subtype.val
+            (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ →
+        SmoothForm.mpullback _
+            ((h.add_const hν).isSubmersion_quotientMk_levelSubMulAction hreg' hn d').contMDiff
+            (SmoothForm.mpullback _
+              (h.addConstOrbitRelQuotientDiffeomorph hν hc' hreg hreg' hn d d').contMDiff η) =
+          SmoothForm.mpullback Subtype.val
+            ((h.add_const hν).isSmoothEmbedding_coe_levelSubMulAction hreg' hn).contMDiff σ :=
+  (h.add_const hν).mpullback_quotientMk_mpullback_orbitRelQuotientDiffeomorph h hreg' hn hreg
+    hn (Diffeomorph.refl I' M ∞)
+    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
+    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) (fun _ _ ↦ rfl)
+    (by simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply])
+
+/-- **A coadjoint-fixed shift preserves the reduced forms.** The diffeomorphism
+`(μ + ν)⁻¹(c') / G_{c'} ≃ μ⁻¹(c) / G_c` induced by the identity of `M` pulls the reduced form `η`
+of `μ` at `c` back to the reduced form `η'` of `μ + ν` at `c'`. -/
+theorem mpullback_addConstOrbitRelQuotientDiffeomorph :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := (h.add_const hν).levelSubMulActionChartedSpace c' hreg' hn
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    letI := (h.add_const hν).orbitRelQuotientChartedSpace c' hreg' hn d'
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := (h.add_const hν).isManifold_levelSubMulAction hreg' hn
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    haveI := (h.add_const hν).isManifold_orbitRelQuotient hreg' hn d'
+    ∀ (η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c)))
+      (η' : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c')
+          ((h.add_const hν).levelSubMulAction c'))),
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+          SmoothForm.mpullback Subtype.val
+            (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ →
+        SmoothForm.mpullback _
+            ((h.add_const hν).isSubmersion_quotientMk_levelSubMulAction hreg' hn d').contMDiff η' =
+          SmoothForm.mpullback Subtype.val
+            ((h.add_const hν).isSmoothEmbedding_coe_levelSubMulAction hreg' hn).contMDiff σ →
+        SmoothForm.mpullback _
+            (h.addConstOrbitRelQuotientDiffeomorph hν hc' hreg hreg' hn d d').contMDiff η = η' :=
+  fun η η' hη hη' ↦ (h.add_const hν).mpullback_orbitRelQuotientDiffeomorph h hreg' hn hreg hn
+    (Diffeomorph.refl I' M ∞)
+    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
+    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) (fun _ _ ↦ rfl)
+    (by simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply])
+    η' η hη' hη
+
+end AddConst
+
 /-- **Reduction commutes with coadjoint-fixed shifts.** If `ν ∈ 𝔤*` is fixed by the coadjoint
 action, then `μ + ν` is an equivariant moment map whose level at `c' = c + ν` is the level of `μ`
 at `c`, with the same stabilizer, and the identity of `M` induces a diffeomorphism of reduced spaces
@@ -587,23 +715,15 @@ theorem exists_diffeomorph_mpullback_eq_add_const (h : σ.IsEquivariantMomentMap
               ((h.add_const hν).levelSubMulAction c'),
           SmoothForm.mpullback Φ Φ.contMDiff η' = η := by
   intro hreg' η η' hη hη'
-  -- `Ad*_g (c + ν) = Ad*_g c + ν`, so `c' = c + ν` and `c` have the same stabilizer.
-  have hstab : (Lie.coadjointRepresentation ℝ I G).stabilizer c =
-      (Lie.coadjointRepresentation ℝ I G).stabilizer c' := by
-    ext g
-    rw [← hc', Representation.mem_stabilizer, Representation.mem_stabilizer, map_add, hν,
-      add_left_inj]
-  have hψ : ∀ (k : (Lie.coadjointRepresentation ℝ I G).stabilizer c) (x : M),
-      Diffeomorph.refl I' M ∞ (k • x) =
-        MulEquiv.subgroupCongr hstab k • Diffeomorph.refl I' M ∞ x :=
-    fun k x ↦ by
-      simp only [Diffeomorph.coe_refl, id, Subgroup.smul_def, MulEquiv.subgroupCongr_apply]
-  have hσ : SmoothForm.mpullback _ (Diffeomorph.refl I' M ∞).contMDiff σ = σ := by
-    simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply]
-  exact ⟨h.orbitRelQuotientDiffeomorph (h.add_const hν) hreg hn hreg' hn _
-      (fun x ↦ hc' ▸ add_left_inj ν) d d' (MulEquiv.subgroupCongr hstab) hψ,
-    h.mpullback_orbitRelQuotientDiffeomorph (h.add_const hν) hreg hn hreg' hn _ _ d d' _ hψ hσ η η'
-      hη hη'⟩
+  let _ := h.levelSubMulActionChartedSpace c hreg hn
+  let _ := (h.add_const hν).levelSubMulActionChartedSpace c' hreg' hn
+  let _ := h.orbitRelQuotientChartedSpace c hreg hn d
+  let _ := (h.add_const hν).orbitRelQuotientChartedSpace c' hreg' hn d'
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  have := (h.add_const hν).isManifold_orbitRelQuotient hreg' hn d'
+  exact ⟨(h.addConstOrbitRelQuotientDiffeomorph hν hc' hreg hreg' hn d d').symm, by
+    rw [← h.mpullback_addConstOrbitRelQuotientDiffeomorph hν hc' hreg hreg' hn d d' η η' hη hη',
+      SmoothForm.mpullback_symm_mpullback]⟩
 
 end Shift
 
