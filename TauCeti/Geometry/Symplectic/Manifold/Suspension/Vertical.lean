@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Vertical
-public import TauCeti.Geometry.Symplectic.Manifold.Distribution
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
+public import TauCeti.Geometry.Symplectic.Manifold.Distribution.Chern
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Horizontal
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
@@ -43,6 +44,20 @@ normalization for a smooth bundle metric
 These are constructed on the bundles themselves, with no `φ`-invariant almost complex structure on
 `M` and no choice of a path of structures across the seam `t ∼ t + 1`.
 
+The first Chern number of `(V_Y, σ_v)` on a map of the torus into `Y_φ`
+(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber`) is the torus clutching number of `V_Y`
+for any of these structures, and indeed for every continuous complex structure on `V_Y` tamed by
+`σ_v` (`TauCeti.SmoothMappingTorus.torusClutchingNumber_eq_verticalTorusChernNumber`): the
+canonical first Chern class `c₁(V_Y)` of the vertical bundle, evaluated on tori, does not depend on
+the choice of a compatible structure. On a torus inside a fibre `x ↦ [t, x]` it is the first
+Chern number of `(TM, σ)`, the torus clutching number of `TM` for any almost complex structure
+tamed by `σ` (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`).
+
+## Main definitions
+
+* `TauCeti.SmoothMappingTorus.verticalTorusChernNumber`: the first Chern number of `(V_Y, σ_v)` on
+  a map of the torus into the mapping torus.
+
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.suspensionVerticalSubspace_eq_ker_mfderiv`: `V_X` is the kernel of
@@ -61,6 +76,13 @@ These are constructed on the bundles themselves, with no `φ`-invariant almost c
   `V_Y` carries a smooth complex structure compatible with `σ_v`.
 * `exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm_contMDiff`, in the namespace
   `TauCeti.SmoothMappingTorus`: `V_X` carries a smooth complex structure compatible with `ω_v`.
+* `TauCeti.SmoothMappingTorus.torusClutchingNumber_eq_verticalTorusChernNumber`: the first Chern
+  number of `(V_Y, σ_v)` on tori is the torus clutching number of every complex structure on `V_Y`
+  tamed by `σ_v`.
+* `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_eq_of_model`: it does not depend on the
+  complex model fibre.
+* `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`: on a torus in a fibre it is the
+  first Chern number of `(TM, σ)`.
 
 ## References
 
@@ -226,6 +248,103 @@ theorem exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm_contMDi
     (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))
     (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm h)
+
+/-! ### The first Chern number of the vertical bundle on tori -/
+
+section Chern
+
+variable [FiniteDimensional ℝ E] [SigmaCompactSpace M]
+
+/-- **The vertical Chern number of a symplectic mapping torus on a torus.** For a nondegenerate
+two-form `σ` preserved by `φ`, the first Chern number of the vertical tangent bundle
+`V_Y = ker dp` of the mapping torus, with the fiber form `σ_v`, on a map `u` of the torus into
+`Y_φ`, read as a map of the square agreeing on opposite edges. It is the torus clutching number of
+`V_Y` for every continuous complex structure on it tamed by `σ_v`, with any complex model fibre
+(`TauCeti.SmoothMappingTorus.torusClutchingNumber_eq_verticalTorusChernNumber`). -/
+noncomputable def verticalTorusChernNumber (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (h : σ.IsNondegenerate) (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) : ℤ :=
+  SmoothTwoForm.restrictTorusChernNumber (fiberForm φ σ hσ)
+    (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G u
+
+/-- **The vertical Chern number is that of every tame structure.** On a map `u` of the torus into
+the mapping torus, the vertical Chern number is the torus clutching number of `J.Fiber` for every
+continuous complex structure `J` on `V_Y = ker dp` tamed by the fiber form on every fibre, with
+any complex model fibre `G'`. -/
+theorem torusClutchingNumber_eq_verticalTorusChernNumber
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (h : σ.IsNondegenerate) (G G' : Type*)
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)] [NormedAddCommGroup G']
+    [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G')]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) (hR : ∀ t, u ![1, t] = u ![0, t])
+    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+    haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+        (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker),
+      (∀ y, (SmoothTwoForm.restrictSymplecticForm (fiberForm φ σ hσ) y _
+        (nondegenerate_restrict_bilinFormAt_fiberForm h y)).Tames (J.almostComplexStructureAt y)) →
+        torusClutchingNumber G' J.Fiber u = verticalTorusChernNumber hσ h G u :=
+  SmoothTwoForm.torusClutchingNumber_eq_restrictTorusChernNumber (fiberForm φ σ hσ) _
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G G' u hR hT
+
+/-- **The vertical Chern number does not depend on the model fibre.** On a map of the torus into
+the mapping torus, the vertical Chern number is the same for any two complex model fibres `G` and
+`G'`. -/
+theorem verticalTorusChernNumber_eq_of_model (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (h : σ.IsNondegenerate) (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G')]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) (hR : ∀ t, u ![1, t] = u ![0, t])
+    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    verticalTorusChernNumber hσ h G' u = verticalTorusChernNumber hσ h G u :=
+  SmoothTwoForm.restrictTorusChernNumber_eq_of_model (fiberForm φ σ hσ) _
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G G' u hR hT
+
+/-- **Homotopy invariance of the vertical Chern number.** If `H` is a homotopy through maps of the
+torus into the mapping torus, its ends `H (0, ·)` and `H (1, ·)` have the same vertical Chern
+number. -/
+theorem verticalTorusChernNumber_eq_of_homotopy (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (h : σ.IsNondegenerate) (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    (H : C(unitInterval × (Fin 2 → unitInterval), SmoothMappingTorus φ))
+    (hR : ∀ r t, H (r, ![1, t]) = H (r, ![0, t])) (hT : ∀ r s, H (r, ![s, 1]) = H (r, ![s, 0])) :
+    verticalTorusChernNumber hσ h G (H.curry 0) = verticalTorusChernNumber hσ h G (H.curry 1) :=
+  SmoothTwoForm.restrictTorusChernNumber_eq_of_homotopy (fiberForm φ σ hσ) _
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G H hR hT
+
+/-- **On a fibre, the vertical Chern number is the first Chern number of `M`.** For a map `u` of
+the torus into `M` and a time `t`, the vertical Chern number of the torus `[t, u]` in the fibre of
+the mapping torus over `t` is the torus clutching number of `(TM, J)` on `u` for every almost
+complex structure `J` on `M` tamed by `σ`, with any complex model fibre `G'`. -/
+theorem verticalTorusChernNumber_comp_mk (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (h : σ.IsNondegenerate) {J : SmoothAlmostComplexStructure I M} (hJ : σ.Tames J)
+    (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)] [NormedAddCommGroup G']
+    [NormedSpace ℂ G'] [FiniteDimensional ℂ G'] [Fact (finrank ℝ E = 2 * finrank ℂ G')] (t : ℝ)
+    (u : C(Fin 2 → unitInterval, M)) (hR : ∀ s, u ![1, s] = u ![0, s])
+    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    verticalTorusChernNumber hσ h G ((⟨mk φ t, (contMDiff_mk φ t).continuous⟩ :
+        C(M, SmoothMappingTorus φ)).comp u) =
+      torusClutchingNumber G' (J.toContMDiff 0).toContinuousComplexStructure.Fiber u := by
+  -- The differential of the fibre inclusion `x ↦ [t, x]` identifies `(TM, σ)` with `(V_Y, σ_v)`.
+  refine (SmoothTwoForm.torusClutchingNumber_eq_restrictTorusChernNumber_comp
+    (fiberForm φ σ hσ) _ (nondegenerate_restrict_bilinFormAt_fiberForm h)
+    ((contMDiff_mk φ t).of_le (by simp)) (range_mfderiv_mk φ t) (σ' := σ) (fun x v w ↦ ?_) _
+    (fun x v hv ↦ ?_) G G' u hR hT).symm
+  · have hx := congrArg (fun β ↦ SmoothBundleForm.eval₂ β x v w)
+      (mpullback_mk_fiberForm (φ := φ) (σ := σ) (hσ := hσ) t)
+    simp only [SmoothForm.eval₂_mpullback] at hx
+    exact hx
+  · rw [ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply,
+      SmoothAlmostComplexStructure.toContMDiff_apply]
+    exact SmoothTwoForm.tames_iff.1 hJ x v hv
+
+end Chern
 
 end SmoothMappingTorus
 
