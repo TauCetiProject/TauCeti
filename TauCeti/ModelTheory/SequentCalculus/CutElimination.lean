@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Nat.Tower
 public import TauCeti.ModelTheory.SequentCalculus.Structural
+import TauCeti.Data.Nat.Pow
 
 /-!
 # Cut elimination for the sequent calculus `LK`
@@ -100,7 +101,7 @@ private theorem exists_cutRank_le_height_le_of_cut_right_aux {A : L.Formula ℕ}
     by_cases hχA : χ = A
     · -- The initial sequent uses `A`, which then lies in the antecedent: weaken `d₂`.
       subst hχA
-      obtain ⟨d, h, c⟩ := d₂.exists_weaken (Finset.insert_subset hχΓ hΓ) hΔ
+      obtain ⟨d, hh, hc⟩ := d₂.exists_weaken (Finset.insert_subset hχΓ hΓ) hΔ
       exact ⟨d, by omega, by simp; omega⟩
     · exact ⟨ax χ hχ hχΓ (Finset.mem_of_mem_insert_of_ne hχΔ hχA), by simp, by simp⟩
   | botL h => exact ⟨botL h, by simp, by simp⟩
@@ -239,10 +240,10 @@ theorem exists_cutRank_le_height_le_of_cut {A : L.Formula ℕ} {c : ℕ} (hA : A
     -- If either derivation is an initial sequent, so is `Γ ⇒ Δ`, since `φ → ψ` is not atomic.
     have hat : ¬(φ.imp ψ).IsAtomic := fun h => h.ne_imp φ ψ rfl
     by_cases h₁ : d₁.height = 0
-    · obtain ⟨d, c, h⟩ := exists_height_eq_zero_of_insert_right hat d₁ h₁
+    · obtain ⟨d, hd₀, hh₀⟩ := exists_height_eq_zero_of_insert_right hat d₁ h₁
       exact ⟨d, by omega, by omega⟩
     by_cases h₂ : d₂.height = 0
-    · obtain ⟨d, c, h⟩ := exists_height_eq_zero_of_insert_left hat nofun d₂ h₂
+    · obtain ⟨d, hd₀, hh₀⟩ := exists_height_eq_zero_of_insert_left hat nofun d₂ h₂
       exact ⟨d, by omega, by omega⟩
     -- Otherwise invert both derivations, cut on `ψ` and then on `φ`.
     obtain ⟨e₁, he₁, ce₁⟩ := d₁.exists_impR_inversion
@@ -259,15 +260,6 @@ theorem exists_cutRank_le_height_le_of_cut {A : L.Formula ℕ} {c : ℕ} (hA : A
 
 /-! ### Lowering the cut rank -/
 
-/-- The height bound `2 ^ h - 1` at a rule with two premises: if `a ≤ 2 ^ m - 1` and
-`b ≤ 2 ^ n - 1`, then `a + b + 1 ≤ 2 ^ (max m n + 1) - 1`. -/
-private theorem add_add_one_lt_two_pow {a b m n : ℕ} (ha : a < 2 ^ m) (hb : b < 2 ^ n) :
-    a + b + 1 < 2 ^ (max m n + 1) := by
-  have := Nat.pow_le_pow_right Nat.two_pos (le_max_left m n)
-  have := Nat.pow_le_pow_right Nat.two_pos (le_max_right m n)
-  rw [pow_succ]
-  omega
-
 /-- Lowering the cut rank by one: a derivation of `Γ ⇒ Δ` of cut rank at most `c + 1` can be
 replaced by a derivation of `Γ ⇒ Δ` of cut rank at most `c` whose height is at most `2 ^ h - 1`,
 where `h` is the height of the given derivation. -/
@@ -281,7 +273,7 @@ theorem exists_cutRank_le_height_lt_two_pow {c : ℕ} (d : LKDerivation Γ Δ)
     simp only [cutRank_impL, max_le_iff] at hd
     obtain ⟨d₁, c₁, h₁⟩ := ih₁ hd.1
     obtain ⟨d₂, c₂, h₂⟩ := ih₂ hd.2
-    have := add_add_one_lt_two_pow h₁ h₂
+    have := Nat.add_add_one_lt_two_pow_max_add_one h₁ h₂
     exact ⟨impL φ ψ h d₁ d₂, by simp; omega, by simp only [height_impL]; omega⟩
   | impR φ ψ h _ ih =>
     obtain ⟨d, c₁, h₁⟩ := ih (by simpa using hd)
@@ -304,7 +296,7 @@ theorem exists_cutRank_le_height_lt_two_pow {c : ℕ} (d : LKDerivation Γ Δ)
     obtain ⟨d₁, c₁, h₁⟩ := ih₁ hd.2.1
     obtain ⟨d₂, c₂, h₂⟩ := ih₂ hd.2.2
     obtain ⟨d, c₃, h₃⟩ := exists_cutRank_le_height_le_of_cut (by omega) d₁ d₂ c₁ c₂
-    have := add_add_one_lt_two_pow h₁ h₂
+    have := Nat.add_add_one_lt_two_pow_max_add_one h₁ h₂
     exact ⟨d, c₃, by simp only [height_cut]; omega⟩
 
 /-! ### Cut elimination -/
