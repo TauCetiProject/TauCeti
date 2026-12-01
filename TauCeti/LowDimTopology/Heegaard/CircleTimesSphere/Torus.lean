@@ -213,6 +213,12 @@ time `s` it is the graph of `(1 - s) / 2 + s ε sin (2π x)`. -/
 def circleTimesSphereIsotopy (ε s : ℝ) : UnitAddCircle → UnitAddTorus (Fin 2) :=
   graphCircleMap fun θ ↦ AffineMap.lineMap (1 / 2) (circleTimesSphereHeight ε θ) s
 
+/-- At the time `s` the isotopy is the graph of `lineMap (1/2) (ε sin (2π x)) s`. -/
+theorem circleTimesSphereIsotopy_apply (ε s : ℝ) (θ : UnitAddCircle) :
+    circleTimesSphereIsotopy ε s θ =
+      graphCircleMap (fun θ ↦ AffineMap.lineMap (1 / 2) (circleTimesSphereHeight ε θ) s) θ :=
+  (rfl)
+
 /-- The stages of the isotopy depend jointly continuously on the time `s` and the point `θ`. -/
 theorem continuous_circleTimesSphereIsotopy (ε : ℝ) :
     Continuous fun p : ℝ × UnitAddCircle ↦ circleTimesSphereIsotopy ε p.1 p.2 :=
@@ -288,6 +294,12 @@ theorem circleTimesSphereBetaArc_apply (ε : ℝ) (t : unitInterval) :
 classes of `α` and `β` is `ε(p₀, p₁)`. -/
 def circleTimesSphereLoop (ε : ℝ) : Path (0 : UnitAddTorus (Fin 2)) 0 :=
   circleTimesSphereAlphaArc.trans (circleTimesSphereBetaArc ε).symm
+
+/-- The loop `TauCeti.circleTimesSphereLoop` is the arc of `α` followed by the arc of `β` run
+backwards. -/
+theorem circleTimesSphereLoop_def (ε : ℝ) :
+    circleTimesSphereLoop ε = circleTimesSphereAlphaArc.trans (circleTimesSphereBetaArc ε).symm :=
+  (rfl)
 
 /-- The lift to `ℝ²` of the loop `TauCeti.circleTimesSphereLoop`: the segment from `0` to `(1/2, 0)`
 followed by the arc `t ↦ (t / 2, ε sin (π t))` run backwards. -/
