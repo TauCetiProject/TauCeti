@@ -176,14 +176,10 @@ theorem edgeSet_bridgeForest : E(G.bridgeForest) = G.bridgeSet := by
 /-- The empty multigraph has the empty bridge forest. -/
 @[simp]
 theorem bridgeForest_bot : (⊥ : Graph α β).bridgeForest = ⊥ := by
-  apply Graph.ext
-  · ext C
-    obtain ⟨x, hx⟩ := C.property.nonempty
-    simpa using C.mem_vertexSet hx
-  · intro e C
-    obtain ⟨x, hx⟩ := C.property.nonempty
-    have := C.mem_vertexSet hx
-    simp at this
+  rw [← Graph.vertexSet_eq_empty_iff, vertexSet_bridgeForest, Set.univ_eq_empty_iff]
+  let _ : IsEmpty V((⊥ : Graph α β).deleteEdges (⊥ : Graph α β).bridgeSet) :=
+    Set.isEmpty_coe_sort.mpr (by rw [vertexSet_deleteEdges, vertexSet_bot])
+  infer_instance
 
 /-! ### Projection of walks -/
 
