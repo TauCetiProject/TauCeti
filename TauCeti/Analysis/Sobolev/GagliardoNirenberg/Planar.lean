@@ -207,8 +207,7 @@ private theorem eLpNorm_le_of_finrank_eq_two_of_four_le (hE : finrank ℝ E = 2)
       inv_eq_of_inv_toReal_eq ?_ two_ne_zero ?_ ⟨ht0, ht1⟩ ?_
     · simp [hm]
     · exact_mod_cast (by positivity : (2 * m : ℝ≥0) ≠ 0)
-    · rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hm1.le, ENNReal.coe_toReal,
-        ENNReal.toReal_ofNat, NNReal.coe_mul, NNReal.coe_ofNat, ht]
+    · simp [ENNReal.toReal_ofReal hm1.le, ht]
       field_simp
       ring
   have hpow := eLpNorm_rpow_le_mul_eLpNorm_rpow_mul hE hu h2u hm
@@ -217,7 +216,7 @@ private theorem eLpNorm_le_of_finrank_eq_two_of_four_le (hE : finrank ℝ E = 2)
     (hu.continuous.memLp_of_hasCompactSupport h2u).eLpNorm_ne_top (by linarith) ht
     (hpow.trans (by gcongr))
   have hdiv : (2 : ℝ) / (2 * m : ℝ≥0) = 1 / m := by
-    rw [NNReal.coe_mul, NNReal.coe_ofNat]
+    push_cast
     field_simp
   rwa [hdiv, mul_div_cancel_left₀ m two_ne_zero]
 
@@ -241,7 +240,7 @@ private theorem eLpNorm_le_of_finrank_eq_two_of_le_four (hE : finrank ℝ E = 2)
         refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hmem <|
           inv_eq_of_inv_toReal_eq ?_ two_ne_zero four_ne_zero hmem ?_
         · exact_mod_cast hq0.ne'
-        · rw [ENNReal.coe_toReal, ENNReal.toReal_ofNat, ENNReal.toReal_ofNat, hθ]
+        · simp [hθ]
           field_simp
           ring
     _ = eLpNorm u 2 volume ^ (1 - 2 * θ) * (eLpNorm u 4 volume ^ 2) ^ θ := by
@@ -368,12 +367,14 @@ private theorem two_le_and_inv_eq_of_inv_add_inv_eq (hr : r⁻¹ + (q : ℝ≥0�
     2 ≤ q ∧ r⁻¹ = ENNReal.ofReal ((1 - 2 / q) / 2) := by
   have hq : (2 : ℝ≥0∞) ≤ q := ENNReal.inv_le_inv.1 (hr ▸ le_add_self)
   have hq2 : 2 ≤ q := by exact_mod_cast hq
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast two_pos.trans_le hq2
+  have hq0 : q ≠ 0 := (two_pos.trans_le hq2).ne'
+  have hr0 : r⁻¹ ≠ ∞ := ne_top_of_le_ne_top (by simp) (hr ▸ le_self_add : r⁻¹ ≤ 2⁻¹)
   refine ⟨hq2, ?_⟩
-  have hsub : (1 - 2 / q : ℝ) / 2 = 2⁻¹ - (q : ℝ)⁻¹ := by field_simp
-  rw [hsub, ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_inv_of_pos hq0,
-    ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_ofNat, ← hr]
-  exact (ENNReal.add_sub_cancel_right (ENNReal.inv_ne_top.2 (by exact_mod_cast hq0.ne'))).symm
+  have hreal : r⁻¹.toReal + (q : ℝ)⁻¹ = 2⁻¹ := by
+    simpa [ENNReal.toReal_add hr0, hq0] using congrArg ENNReal.toReal hr
+  rw [← ENNReal.ofReal_toReal hr0, eq_sub_of_add_eq hreal]
+  congr 1
+  field_simp
 
 /-- **Parabolic interpolation** in dimension two. Let `1 / r + 1 / q = 1 / 2` with `q < ∞`, so that
 `2 / r + d / q = d / 2` for `d = 2`. For an almost everywhere strongly measurable family `u` of
