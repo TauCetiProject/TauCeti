@@ -195,9 +195,7 @@ of a closed connected oriented surface with `det (1 - φ_*) ≠ 0` on `H₁(F; �
 `[Y_φ] = g_*[N]_ℤ` be the fundamental class carried by a homeomorphism `g : N ≃ₜ Y_φ` from a closed
 oriented three-manifold. Then the cup pairing on `H²((ℝ / pℤ) × Y_φ; ℤ)` against
 `[ℝ / pℤ] × [Y_φ]` has a hyperbolic pair `v, t`, with `v · v = t · t = 0` and
-`v · t = t · v = 1`, which spans `H²((ℝ / pℤ) × Y_φ; ℤ)` modulo torsion: `v = pr₂^* v₀` for a
-class `v₀` pairing to one with the fibre class and `t = θ_p ⌣ pr₂^* a` for the generator `a` of
-`H¹(Y_φ; ℤ)` with `⟨v₀ ⌣ a, [Y_φ]⟩ = 1`. -/
+`v · t = t · v = 1`, which spans `H²((ℝ / pℤ) × Y_φ; ℤ)` modulo torsion. -/
 theorem exists_hyperbolicPair_singularCupPairing_addCircleProd (p : ℝ) [Fact (0 < p)]
     (hφ : o.mapFundamentalClass hn ⟨φ, φ.continuous⟩ = o.fundamentalClass hn)
     (hdet : (LinearMap.id -
@@ -253,6 +251,7 @@ theorem exists_hyperbolicPair_singularCupPairing_addCircleProd (p : ℝ) [Fact (
   rw [TopCat.singularCohomologyChainCoefficientIso_hom] at hv
   obtain ⟨a, ha, hva⟩ :=
     exists_forall_eq_zsmul_and_singularCupPairing_eq_one φ o hn o' hn' g hdet hv
+  -- The pair is `pr₂^* v` and `θ_p ⌣ pr₂^* a` for the generator `a` of `H¹(Y_φ; ℤ)`.
   exact ⟨_, _, TopCat.singularCupPairing_snd_snd_addCircle_singularHomologyCross _ v v,
     TopCat.singularCupPairing_fst_snd_fst_snd_addCircle_singularHomologyCross _ a a,
     (TopCat.singularCupPairing_snd_fst_snd_addCircle_singularHomologyCross (p := p) _ v a).trans
