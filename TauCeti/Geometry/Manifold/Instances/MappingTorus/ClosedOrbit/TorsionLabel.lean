@@ -60,6 +60,9 @@ circle (`TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`).
   minus the image of the class `v` of `H₁(T; ℤ) = ℤⁱ` when `(1 - Aᵈ) t = p v`.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero`:
   `[γ_x] - [γ_0] = -ι (τ_d x)`.
+* `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_nsmul_sub_fiberCokernelHom`:
+  `[γ_x] = d [γ₀] - ι (τ_d x)`, where `[γ₀]` is the class of the closed orbit of period `1`
+  through `0`.
 * `TauCeti.SmoothMappingTorus.fiberCokernelHom_injective`: `ι` is injective.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_closedOrbitHomologyClass_iff`: closed
   orbits of the same period have the same class exactly when their points have the same torsion
@@ -230,6 +233,11 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
     Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
   abel
 
+/-- Every iterate of `φ(x) = A • x` fixes `0`. -/
+theorem isPeriodicPt_zero_of_coe_eq_smul (hφ : ⇑φ = fun y ↦ A • y) (m : ℕ) :
+    Function.IsPeriodicPt φ m 0 :=
+  hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A m
+
 /-- **The torsion label is the class of the closed orbit relative to the orbit through `0`.** For
 a point `x` of period `d` of `x ↦ A • x`, the class of its closed orbit minus that of the closed
 orbit of period `d` through `0` is minus the image of its torsion label `τ_d x` under the map
@@ -246,6 +254,25 @@ theorem closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero (hφ : ⇑φ 
   rw [Matrix.torsionLabel_coe_pi _ d hd _ hv, fiberCokernelHom_mk,
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero_of_mulVec_eq hφ hv]
 
+/-- **The class of a closed orbit through its torsion label.** For a point `y` of period `d` of
+`x ↦ A • x`, the class of its closed orbit is `d` times the class `[γ₀]` of the closed orbit of
+period `1` through `0`, minus the image of its torsion label `τ_d y` under the inclusion of the
+fibre: `[γ_y] = d [γ₀] - ι (τ_d y)`. -/
+theorem closedOrbitHomologyClass_eq_nsmul_sub_fiberCokernelHom (hφ : ⇑φ = fun y ↦ A • y)
+    (hd : (1 - (A : Matrix ι ι ℤ) ^ d).det ≠ 0) {y : ι → AddCircle p}
+    (hy : Function.IsPeriodicPt φ d y) (h0 : Function.IsPeriodicPt φ 1 0) :
+    closedOrbitHomologyClass hy = d • closedOrbitHomologyClass h0 -
+      fiberCokernelHom φ hφ (Matrix.torsionLabel p (A : Matrix ι ι ℤ) d hd (Fact.out : 0 < p).ne'
+        ⟨y, AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hy)⟩) := by
+  have h0d := isPeriodicPt_zero_of_coe_eq_smul hφ d
+  -- The closed orbit of period `d` through `0` is the `d`-fold cover of the one of period `1`;
+  -- `simp` transports its class along the propositional equality `d * 1 = d` of periods.
+  have hcover : closedOrbitHomologyClass h0d = d • closedOrbitHomologyClass h0 := by
+    simpa only [mul_one] using closedOrbitHomologyClass_const_mul h0 d
+  rw [← hcover, sub_eq_add_neg,
+    ← closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hy h0d]
+  abel
+
 /-- **Closed orbits with the same torsion label.** Two points of period `d` of `x ↦ A • x` have
 closed orbits of the same integral class in `H₁(Y_φ; ℤ)` exactly when they have the same torsion
 label. -/
@@ -257,8 +284,7 @@ theorem closedOrbitHomologyClass_eq_closedOrbitHomologyClass_iff (hφ : ⇑φ = 
           ⟨x, AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hx)⟩ =
         Matrix.torsionLabel p (A : Matrix ι ι ℤ) d hd (Fact.out : 0 < p).ne'
           ⟨x', AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hx')⟩ := by
-  have h0 : Function.IsPeriodicPt φ d 0 :=
-    hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A d
+  have h0 := isPeriodicPt_zero_of_coe_eq_smul hφ d
   rw [← sub_left_inj (a := closedOrbitHomologyClass h0),
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hx h0,
     closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hx' h0, neg_inj,

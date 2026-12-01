@@ -272,6 +272,15 @@ theorem diagonalStraightening_sum {m : Type*} [DecidableEq m] :
   ext ((i | i) | (i | i)) ((j | j) | (j | j)) <;>
     simp [diagonalStraightening_def, symplecticSum_def, Equiv.sumSumSumComm, ← fromBlocks_one]
 
+omit [Fintype n] in
+/-- The diagonal straightening is invariant under reindexing along an equivalence acting on both
+summands of the coordinates `n ⊕ n`. -/
+theorem diagonalStraightening_submatrix {m : Type*} [DecidableEq m] (e : m ≃ n) :
+    (diagonalStraightening n).submatrix (e.sumCongr e) (e.sumCongr e) =
+      diagonalStraightening m := by
+  ext (i | i) (j | j) <;>
+    simp [diagonalStraightening_def, Matrix.one_apply, e.injective.eq_iff]
+
 /-- The imaginary part of the straightened graph frame: for every real matrix `A` on
 `ℝ^{n ⊕ n}`, `conj (T Γ(A)) - T Γ(A) = i √2 J (A - 1)`, where `T` is the diagonal straightening
 and `Γ(A)` the graph frame. So the straightened graph meets the real points nontrivially, that
