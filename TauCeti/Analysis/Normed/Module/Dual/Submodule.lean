@@ -29,7 +29,8 @@ stated for polynormable spaces (including all seminormed spaces) over fields sat
 norm-preserving Hahn–Banach theorem `exists_extension_norm_eq`; no completeness or closedness
 assumption is needed. Over such fields, a vector outside a closed submodule of a seminormed space
 is also sent to `1` by a continuous linear functional vanishing on the submodule. For a proper
-closed submodule, `Submodule.exists_unit_vector_and_dual_eq_one` chooses such a vector of norm `1`.
+closed submodule, `Submodule.exists_norm_eq_one_dual_forall_mem_eq_zero_eq_one` chooses such a
+vector of norm `1`.
 
 This is the standard subspace-duality theorem; see Megginson, *An Introduction to Banach Space
 Theory*, §2.6. It is the continuous analogue of Mathlib's algebraic
@@ -87,8 +88,8 @@ theorem exists_dual_forall_mem_eq_zero_eq_one {S : Submodule 𝕜 E} (hS : IsClo
 
 /-- A proper closed submodule admits a continuous linear functional that vanishes on the
 submodule and takes the value `1` at some unit vector. -/
-theorem exists_unit_vector_and_dual_eq_one (S : Submodule 𝕜 E) (hS : IsClosed (S : Set E))
-    (hproper : S ≠ ⊤) :
+theorem exists_norm_eq_one_dual_forall_mem_eq_zero_eq_one (S : Submodule 𝕜 E)
+    (hS : IsClosed (S : Set E)) (hproper : S ≠ ⊤) :
     ∃ (x : E) (f : StrongDual 𝕜 E), ‖x‖ = 1 ∧ f x = 1 ∧ ∀ y ∈ S, f y = 0 := by
   let := IsRCLikeNormedField.rclike 𝕜
   obtain ⟨x, hx⟩ := SetLike.exists_notMem_of_ne_top S hproper

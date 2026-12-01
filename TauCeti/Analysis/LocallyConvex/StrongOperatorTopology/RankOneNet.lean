@@ -19,8 +19,8 @@ import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 # Rank-one nets in the strong operator topology
 
 On an infinite-dimensional normed space, finite sets of test vectors have proper closed spans.
-The Hahn–Banach separation theorem `Submodule.exists_unit_vector_and_dual_eq_one` gives
-functionals which vanish on these spans and take value one on suitable unit vectors.
+The Hahn–Banach separation theorem `Submodule.exists_norm_eq_one_dual_forall_mem_eq_zero_eq_one`
+gives functionals which vanish on these spans and take value one on suitable unit vectors.
 Using reciprocal scalings gives two strongly null nets of rank-one maps whose composition is
 a prescribed rank-one map with a range vector of positive norm. The outer maps have norms
 tending to infinity and the inner maps converge to zero in operator norm.
@@ -61,7 +61,7 @@ theorem exists_tendsto_zero_comp_eq_smulRight (hE : ¬ FiniteDimensional 𝕜 E)
     exact hE Submodule.topEquiv.finiteDimensional
   choose z g hzn hgz hg using fun s : Finset E ↦
     letI := FiniteDimensional.span_finset 𝕜 s
-    (Submodule.span 𝕜 (s : Set E)).exists_unit_vector_and_dual_eq_one
+    (Submodule.span 𝕜 (s : Set E)).exists_norm_eq_one_dual_forall_mem_eq_zero_eq_one
       (Submodule.isClosed_of_finiteDimensional _) (hproper s)
   let a (i : Finset E × ℕ) : 𝕜 := ((i.2 + 1 : ℕ) : 𝕜)
   have ha (i : Finset E × ℕ) : a i ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
