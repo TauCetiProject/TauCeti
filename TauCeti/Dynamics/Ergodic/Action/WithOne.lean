@@ -5,70 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.WithOne.Defs
+public import TauCeti.Algebra.Group.Action.WithOne
 public import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import TauCeti.Dynamics.Ergodic.Action.Factor
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.Pullback
 
 /-!
-# Adjoining an identity to a semigroup action
+# Measure-theoretic objects of a semigroup action with an identity adjoined
 
 An action of a semigroup `S` on `X` extends to a monoid action of `WithOne S`, the adjoined
-identity acting trivially (`TauCeti.instMulActionWithOne`). Every measure-theoretic object of the
-monoid-action layer is unchanged by this extension, since the identity imposes no condition:
+identity acting trivially (`TauCeti.instMulActionWithOne`). The following measure-theoretic objects
+of the monoid-action layer are unchanged by this extension, since the identity imposes no
+condition:
 
 * `TauCeti.smulInvariantMeasure_withOne_iff`, `TauCeti.ergodicSMul_withOne_iff`: invariance and
   ergodicity of a measure;
 * `TauCeti.aeSMulInvariants_withOne`: the invariant σ-algebra;
 * `TauCeti.isFactorMapSMul_withOne_iff`: factor maps;
-* `TauCeti.lpPullback_op_coe` and `TauCeti.mem_invariants_lpPullback_withOne_iff`: the `Lᵖ`
-  pullback representation of `(WithOne S)ᵐᵒᵖ` acts by the pullbacks along the semigroup
-  parameters, and its invariant vectors are the classes fixed by those pullbacks.
+* `TauCeti.mem_invariants_lpPullback_withOne_iff`: the invariant vectors of the `Lᵖ` pullback
+  representation of `(WithOne S)ᵐᵒᵖ` are the classes fixed by the pullbacks along the semigroup
+  parameters.
 -/
 
 public section
 
 namespace TauCeti
 
-open MeasureTheory Filter Set MulOpposite
+open MeasureTheory Filter Set
 open scoped ENNReal
 
 variable {S X Y : Type*} [Semigroup S]
 
 section Action
 
-variable [SemigroupAction S X]
-
-/-- The monoid action of `WithOne S` extending a semigroup action of `S`, the adjoined identity
-acting trivially. -/
-instance instMulActionWithOne : MulAction (WithOne S) X where
-  smul g x := WithOne.recOneCoe x (fun s ↦ s • x) g
-  one_smul _ := rfl
-  mul_smul g h x := by
-    induction g using WithOne.cases_on with
-    | one => rw [one_mul]; rfl
-    | coe s =>
-      induction h using WithOne.cases_on with
-      | one => rw [mul_one]; rfl
-      | coe t => rw [← WithOne.coe_mul]; exact SemigroupAction.mul_smul s t x
-
-/-- A semigroup element acts through `WithOne S` as it acts on `X`. -/
-@[simp]
-theorem withOne_coe_smul (s : S) (x : X) : (s : WithOne S) • x = s • x :=
-  (rfl)
-
-/-- A condition on the parameter maps holds for every element of `WithOne S` exactly when it
-holds for every element of `S`, provided it holds for the identity map. -/
-theorem forall_withOne_smul_iff {P : (X → X) → Prop} (h₁ : P id) :
-    (∀ g : WithOne S, P (g • ·)) ↔ ∀ s : S, P (s • ·) := by
-  refine ⟨fun h s ↦ h s, fun h g ↦ ?_⟩
-  induction g using WithOne.cases_on with
-  | one =>
-    have h : (fun x : X ↦ (1 : WithOne S) • x) = id := funext fun x ↦ one_smul (WithOne S) x
-    exact h ▸ h₁
-  | coe s => exact h s
-
-variable [MeasurableSpace X] {μ : Measure X}
+variable [SemigroupAction S X] [MeasurableSpace X] {μ : Measure X}
 
 /-- The extended action is measurable when the semigroup action is. -/
 instance instMeasurableConstSMulWithOne [MeasurableConstSMul S X] :
@@ -84,7 +54,7 @@ theorem smulInvariantMeasure_withOne_iff :
   exact forall_withOne_smul_iff (P := fun f ↦ ∀ ⦃s⦄, MeasurableSet s → μ (f ⁻¹' s) = μ s)
     fun _ _ ↦ rfl
 
-/-- The extended action of an invariant measure is invariant. -/
+/-- A measure invariant under the semigroup action is invariant under the extended action. -/
 instance instSMulInvariantMeasureWithOne [SMulInvariantMeasure S X μ] :
     SMulInvariantMeasure (WithOne S) X μ :=
   smulInvariantMeasure_withOne_iff.2 inferInstance
@@ -104,7 +74,7 @@ theorem ergodicSMul_withOne_iff : ErgodicSMul (WithOne S) X μ ↔ ErgodicSMul S
   exact imp_congr_left
     (forall_withOne_smul_iff (P := fun f ↦ f ⁻¹' s =ᵐ[μ] s) (by rw [preimage_id]))
 
-/-- The extended action of an ergodic measure is ergodic. -/
+/-- A measure ergodic for the semigroup action is ergodic for the extended action. -/
 instance instErgodicSMulWithOne [ErgodicSMul S X μ] : ErgodicSMul (WithOne S) X μ :=
   ergodicSMul_withOne_iff.2 inferInstance
 
@@ -117,13 +87,6 @@ section Koopman
 
 variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] (hμ : ∀ s : S, MeasurePreserving (s • ·) μ μ)
-
-/-- The pullback representation of the extended action sends a semigroup parameter `s` to the
-pullback along `s • ·`. -/
-theorem lpPullback_op_coe (s : S) (f : Lp E p μ) :
-    lpPullback 𝕜 E p μ (measurePreserving_withOne_smul hμ) (op (s : WithOne S)) f =
-      Lp.compMeasurePreserving (s • ·) (hμ s) f :=
-  lpPullback_apply _ f
 
 /-- The invariant vectors of the pullback representation of the extended action are the classes
 fixed by the pullback along every semigroup parameter. -/
