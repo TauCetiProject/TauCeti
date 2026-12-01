@@ -34,7 +34,7 @@ public section
 namespace TauCeti
 
 /-- If a ring endomorphism `τ : R →+* R` moves some element `d`, then for any `x : R` there exists
-`z : R` with `z + x * τ z ≠ 0` (taking `z = 1` when `x ≠ -1`, and `z = d` when `x = -1`). -/
+`z : R` with `z + x * τ z ≠ 0`. -/
 theorem exists_add_mul_apply_ne_zero {R : Type*} [Ring R] {τ : R →+* R} {d : R} (hd : τ d ≠ d)
     (x : R) : ∃ z : R, z + x * τ z ≠ 0 := by
   by_cases hx₁ : x = -1

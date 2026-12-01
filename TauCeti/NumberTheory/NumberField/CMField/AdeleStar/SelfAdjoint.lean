@@ -12,13 +12,14 @@ import TauCeti.Algebra.Star.SelfAdjoint
 /-!
 # Self-adjoint scaling of finite adeles of a CM field
 
-In the idele Hasse principle for CM fields, a finite-idele norm `w : 𝔸ᶠ[E]` frequently differs from
-its complex conjugate `star w` by a scalar `x ∈ E`, i.e. `w = algebraMap E 𝔸ᶠ[E] x * star w`. To
-pass to self-adjoint ideles (which factor as a principal idele times `v * star v`), this file shows
-that multiplying `w` by the principal finite idele of a suitable unit `y ∈ Eˣ` makes `y * w`
-self-adjoint (`TauCeti.NumberField.IsCMField.exists_isSelfAdjoint_unitEmbedding_mul`), deduced from
-the general star-module lemma `TauCeti.exists_isSelfAdjoint_unit_smul` and nontriviality of complex
-conjugation (`TauCeti.NumberField.IsCMField.exists_star_ne_self`).
+For a CM field `E`, if a finite adele `w` satisfies `w = algebraMap E (FiniteAdeleRing (𝓞 E) E) x
+* star w` for some field scalar `x : E`, then multiplying `w` by the principal finite idele of a
+suitable unit `y : Eˣ` produces a self-adjoint finite adele
+(`TauCeti.NumberField.IsCMField.exists_isSelfAdjoint_unitEmbedding_mul`). This reduces scalar-
+twisted conjugation relations on finite adeles (as arise when applying the idele Hasse principle to
+norms of finite ideles) to self-adjoint elements, via the general star-module lemma
+`TauCeti.exists_isSelfAdjoint_unit_smul` and nontriviality of CM-field complex conjugation
+(`TauCeti.NumberField.IsCMField.exists_star_ne_self`).
 
 ## Main results
 
