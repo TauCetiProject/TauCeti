@@ -18,7 +18,9 @@ of homomorphisms (`H1EquivOfSmulEqSelf_explicitRes1`), and the invariant restric
 characters that extend to `G` (`mem_range_explicitResConj1_iff_exists_extension`). Exactness of
 the five-term sequence at `H¹(N, M)^{G ⧸ N}` therefore reads: a conjugation-invariant continuous
 character `χ : N → M` extends to a continuous character of `G` exactly when its transgression
-vanishes (`transgressionOfLifts_eq_zero_iff_exists_extension`). For a discrete group every
+vanishes (`transgressionOfLifts_eq_zero_iff_exists_extension`), in particular for the
+transgression of a closed normal subgroup of a profinite group
+(`transgression_eq_zero_iff_exists_extension`). For a discrete group every
 homomorphism is continuous, and the criterion is about abstract characters
 (`discreteTransgression_eq_zero_iff_exists_extension`).
 
@@ -26,6 +28,8 @@ homomorphism is continuous, and the criterion is about abstract characters
 
 * `TauCeti.ContCohomology.transgressionOfLifts_eq_zero_iff_exists_extension`: an invariant
   character of `N` has vanishing transgression exactly when it extends to `G`.
+* `TauCeti.ContCohomology.transgression_eq_zero_iff_exists_extension`: the same for a closed
+  normal subgroup of a profinite group and a discrete module.
 * `TauCeti.ContCohomology.discreteTransgression_eq_zero_iff_exists_extension`: the same for a
   discrete group, with abstract characters.
 -/
@@ -58,6 +62,29 @@ theorem transgressionOfLifts_eq_zero_iff_exists_extension (y : H1ConjInvariants 
     mem_range_explicitResConj1_iff_exists_extension htriv]
 
 end Extension
+
+section Profinite
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G]
+  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
+  (htriv : ∀ (g : G) (m : M), g • m = m)
+  [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
+
+/-- **Characters of a profinite group extend exactly when their transgression vanishes.** For a
+closed normal subgroup `N` of a profinite group `G` and a discrete module `M` with trivial action,
+a conjugation-invariant continuous character `χ : N → M` has vanishing transgression exactly when
+`χ` is the restriction of a continuous character `G → M`. -/
+theorem transgression_eq_zero_iff_exists_extension (hN : IsClosed (N : Set G))
+    (y : H1ConjInvariants G M N) :
+    transgression G M N hN y = 0 ↔
+      ∃ ψ : G →ₜ* Multiplicative M, ψ.comp (ContinuousMonoidHom.subgroupSubtype N) =
+        Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M)) := by
+  rw [← AddMonoidHom.mem_ker, ← fiveTerm_exact_H1N G M N hN,
+    mem_range_explicitResConj1_iff_exists_extension htriv]
+
+end Profinite
 
 section Discrete
 
