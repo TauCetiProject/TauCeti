@@ -40,16 +40,20 @@ operator `D'` of `∇'` is
 
 at `x` (`CovariantDerivative.diracOperator_diracOperator_addOneForm_smulRightOneForm_eq`): the
 curvature of the reference connection `∇` and the Clifford action of `dθ`, composed with `J`, enter
-separately. Apart from the smoothness of `J`, the hypotheses of this formula are only needed at
-`x`, and `J` need only be parallel along `σ` there. Specializing the corresponding statements for
-an arbitrary connection
+separately. The Clifford relation, the differentiability of Clifford multiplication, the
+commutation of `J` with Clifford multiplication, the parallelism of `J` along `σ`, the
+compatibility of `∇` with `c` and `∇ᵀ` and the vanishing of the torsion of `∇ᵀ` are only needed at
+`x`, while the smoothness of `∇`, `σ` and `J` and the metric compatibility of the connection `∇ᵀ`
+on the tangent bundle are global. Specializing the corresponding statements for an arbitrary
+connection
 (`CovariantDerivative.roughLaplacian_add_eq_zero_of_diracOperator_eq_zero`,
 `CovariantDerivative.IsMetricCompatible.`
 `laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_eq_zero`),
 a section with `D' σ = 0` near `x` solves the second-order equation obtained by setting the
 right-hand side to zero
-(`CovariantDerivative.roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero`), and for a
-metric `∇` and a skew-adjoint `J` its squared norm satisfies the Bochner identity
+(`CovariantDerivative.`
+`roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero_of_diracOperator_eq_zero`),
+and for a metric `∇` and a skew-adjoint `J` its squared norm satisfies the Bochner identity
 
 `Δ |σ|² / 2 = ∑ᵢ |∇'_{eᵢ} σ|² + ⟪(1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) (R(eᵢ, eⱼ) σ + dθ(eᵢ, eⱼ) J σ), σ⟫`
 
@@ -92,8 +96,9 @@ computed in `TauCeti.SeibergWitten.re_inner_I_div_two_smul_ι_mul_ι_twoVectorCo
 * `CovariantDerivative.diracOperator_diracOperator_addOneForm_smulRightOneForm_eq`,
   `CovariantDerivative.diracOperator_diracOperator_addOneForm_smulRightOneForm_eq_sum_lt`: the
   Weitzenböck formula of the twisted Dirac operator.
-* `CovariantDerivative.roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero`: the
-  second-order equation satisfied by a solution of the twisted Dirac equation.
+* `CovariantDerivative.`
+  `roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero_of_diracOperator_eq_zero`:
+  the second-order equation satisfied by a solution of the twisted Dirac equation.
 * `IsMetricCompatible.`
   `laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_addOneForm_smulRightOneForm_eq_zero`, in the
   namespace `CovariantDerivative`: the Bochner identity for such a solution.
@@ -267,8 +272,8 @@ the twisted Dirac operator `D' σ` vanishes near `x`, then at `x`
 for every orthonormal basis `eᵢ` of `T_x M`. This is the second-order equation for a solution of
 the Dirac equation of a connection changed by a scalar one-form, in which the curvature of the
 reference connection `∇` enters as a term of order zero. -/
-theorem roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+theorem roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero_of_diracOperator_eq_zero
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
     (hD : ∀ᶠ y in 𝓝 x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ y = 0) :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
