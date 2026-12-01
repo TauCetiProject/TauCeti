@@ -909,23 +909,17 @@ theorem exists_map_eq_and_det_eq_of_surjective {ι R S : Type*} [Fintype ι] [De
 
 /-- **Lifting modulo `N` with a prescribed determinant along any ring homomorphism.** Given
 `f : S →+* ZMod N`, `g : GL (Fin 2) (ZMod N)`, and `u : Sˣ` mapping to `det g`, `g` lifts to
-`g' : GL (Fin 2) S` with `det g' = u`. Dividing by `diag(1, u)` reduces to `SL₂(ℤ / N)`, which
-lifts through `SL(2, ℤ)` by strong approximation. -/
+`g' : GL (Fin 2) S` with `det g' = u`. Applies `exists_map_eq_and_det_eq_of_surjective` using
+surjectivity of `SL₂(S) → SL₂(ℤ / N)`, which follows from strong approximation for `SL(2, ℤ)`
+(`map_intCast_zmod_surjective`) via `ℤ →+* S`. -/
 theorem exists_map_zmod_eq_and_det_eq {S : Type*} [CommRing S] (N : ℕ) (f : S →+* ZMod N)
     (g : GL (Fin 2) (ZMod N)) {u : Sˣ}
     (hu : Units.map (f : S →* ZMod N) u = det g) :
     ∃ g' : GL (Fin 2) S, map f g' = g ∧ det g' = u := by
-  let D : GL (Fin 2) S := diagGL ![1, u]
-  have hD_det : det D = u := det_diagGL_one_left u
-  have hs : Units.map (Int.castRingHom (ZMod N) : ℤ →* ZMod N) 1 =
-      det (g * (map f D)⁻¹) := by
-    rw [map_one, map_mul, map_inv, GeneralLinearGroup.map_det, hD_det, hu, mul_inv_cancel]
-  obtain ⟨g₀, hg₀, hdet₀⟩ := exists_map_eq_and_det_eq_of_surjective (Int.castRingHom (ZMod N))
-    map_intCast_zmod_surjective (g * (map f D)⁻¹) hs
-  refine ⟨map (Int.castRingHom S) g₀ * D, ?_, ?_⟩
-  · rw [map_mul, ← map_comp_apply, ← map_comp,
-      RingHom.ext_int (f.comp (Int.castRingHom S)) (Int.castRingHom (ZMod N)), hg₀,
-      inv_mul_cancel_right]
-  · rw [map_mul, GeneralLinearGroup.map_det, hdet₀, map_one, one_mul, hD_det]
+  refine exists_map_eq_and_det_eq_of_surjective f (fun σ ↦ ?_) g hu
+  obtain ⟨γ, hγ⟩ := map_intCast_zmod_surjective (d := N) σ
+  refine ⟨SpecialLinearGroup.map (Int.castRingHom S) γ, ?_⟩
+  rw [← MonoidHom.comp_apply, SpecialLinearGroup.map_comp_map,
+    RingHom.ext_int (f.comp (Int.castRingHom S)) (Int.castRingHom (ZMod N)), hγ]
 
 end Matrix.GeneralLinearGroup

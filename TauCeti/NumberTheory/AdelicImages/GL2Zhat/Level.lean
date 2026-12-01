@@ -120,23 +120,23 @@ theorem _root_.OpenSubgroup.gl2Gamma_le_iff (H : OpenSubgroup GL2Zhat) {N : ℕ+
 /-- `H.gl2Level ≤ N` whenever `Gamma N ≤ H`. -/
 theorem _root_.OpenSubgroup.gl2Level_le_of_Gamma_le (H : OpenSubgroup GL2Zhat) {N : ℕ+}
     (h : Gamma N ≤ H) : H.gl2Level ≤ N :=
-  OpenSubgroup.pnatLevel_le_of_apply_le Gamma_gcd_eq_sup h
+  OpenSubgroup.pnatLevel_le_of_apply_le h
 
 /-- The whole group `GL₂(ℤ̂)` has level `1`. -/
 @[simp]
 theorem _root_.OpenSubgroup.gl2Level_top : (⊤ : OpenSubgroup GL2Zhat).gl2Level = 1 :=
-  OpenSubgroup.pnatLevel_top Gamma_gcd_eq_sup
+  OpenSubgroup.pnatLevel_top
 
 /-- An open subgroup has level `1` if and only if it is the whole group `GL₂(ℤ̂)`. -/
 @[simp]
 theorem _root_.OpenSubgroup.gl2Level_eq_one_iff (H : OpenSubgroup GL2Zhat) :
     H.gl2Level = 1 ↔ H = ⊤ :=
-  OpenSubgroup.pnatLevel_eq_one_iff Gamma_gcd_eq_sup Gamma_one H
+  OpenSubgroup.pnatLevel_eq_one_iff Gamma_one H
 
 /-- The principal congruence subgroup `Gamma N` has level `N`. -/
 @[simp]
 theorem _root_.OpenSubgroup.gl2Level_Gamma (N : ℕ+) : (Gamma N).gl2Level = N :=
-  OpenSubgroup.pnatLevel_apply_eq Gamma_gcd_eq_sup (fun {_ _} ↦ Gamma_le_Gamma_iff.mp) N
+  OpenSubgroup.pnatLevel_apply_eq (fun {_ _} ↦ Gamma_le_Gamma_iff.mp) N
 
 /-- Inclusion reverses divisibility of levels: if `H₁ ≤ H₂`, then `H₂.gl2Level ∣ H₁.gl2Level`. -/
 theorem _root_.OpenSubgroup.gl2Level_dvd_of_le {H₁ H₂ : OpenSubgroup GL2Zhat} (h : H₁ ≤ H₂) :
@@ -146,7 +146,7 @@ theorem _root_.OpenSubgroup.gl2Level_dvd_of_le {H₁ H₂ : OpenSubgroup GL2Zhat
 /-- The level of the intersection of two open subgroups is the LCM of their levels. -/
 theorem _root_.OpenSubgroup.gl2Level_inf (H₁ H₂ : OpenSubgroup GL2Zhat) :
     (H₁ ⊓ H₂).gl2Level = Nat.lcm H₁.gl2Level H₂.gl2Level :=
-  OpenSubgroup.pnatLevel_inf Gamma_gcd_eq_sup Gamma_lcm_eq_inf H₁ H₂
+  OpenSubgroup.pnatLevel_inf Gamma_gcd_eq_sup H₁ H₂
 
 end Level
 

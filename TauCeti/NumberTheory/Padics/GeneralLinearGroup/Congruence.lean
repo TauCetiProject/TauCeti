@@ -260,7 +260,6 @@ theorem glPadicLevel_eq_one_iff {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ
     refine ⟨fun h ↦ ?_, fun h ↦ h ▸ pow_zero p⟩
     by_contra hne
     exact (Nat.one_lt_pow hne (Fact.out : p.Prime).one_lt).ne' h
-  exact hiff.trans (natLevel_eq_zero_iff TauCeti.redPadicIntPowOpenSubgroup_antitone
-    (TauCeti.redPadicIntPowOpenSubgroup_zero p) U)
+  exact hiff.trans (natLevel_eq_zero_iff (TauCeti.redPadicIntPowOpenSubgroup_zero p) U)
 
 end OpenSubgroup

@@ -449,15 +449,14 @@ theorem unitsCongruenceSubgroup_le_iff {U : OpenSubgroup (Additive TauCeti.zHat.
 @[simp]
 theorem zHatUnitsLevel_top :
     (⊤ : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ).zHatUnitsLevel = 1 :=
-  pnatLevel_top TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
+  pnatLevel_top
 
 /-- An open subgroup of `(Additive zHat)ˣ` has level `1` if and only if it is the whole unit
 group `(Additive zHat)ˣ`. -/
 @[simp]
 theorem zHatUnitsLevel_eq_one_iff (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
     U.zHatUnitsLevel = 1 ↔ U = ⊤ :=
-  pnatLevel_eq_one_iff TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
-    TauCeti.zHat.unitsCongruenceSubgroup_one.{u} U
+  pnatLevel_eq_one_iff TauCeti.zHat.unitsCongruenceSubgroup_one.{u} U
 
 /-- Inclusion reverses divisibility of levels for open subgroups of `(Additive zHat)ˣ`:
 if `U₁ ≤ U₂`, then `U₂.zHatUnitsLevel ∣ U₁.zHatUnitsLevel`. -/

@@ -15,12 +15,12 @@ import TauCeti.Data.Nat.GCD
 
 Given a family `Γ : ℕ+ → OpenSubgroup G` such that every open subgroup `U : OpenSubgroup G`
 contains some `Γ n`, `OpenSubgroup.pnatLevel Γ hΓ U` is the least positive integer `N` with
-`Γ N ≤ U`. When `Γ` satisfies `Γ (PNat.gcd m n) = Γ m ⊔ Γ n` and `Γ 1 = ⊤`, this level
-characterizes containment (`Γ N ≤ U ↔ U.pnatLevel Γ hΓ ∣ N`), identifies `⊤` as level `1`,
-reverses inclusion as divisibility, and sends intersections to LCMs whenever
-`Γ (PNat.lcm m n) = Γ m ⊓ Γ n`.
+`Γ N ≤ U`. In general, `⊤` has level `1` and `Γ N ≤ U` implies `U.pnatLevel Γ hΓ ≤ N`. When `Γ`
+satisfies `Γ (PNat.gcd m n) = Γ m ⊔ Γ n`, this level characterizes containment
+(`Γ N ≤ U ↔ U.pnatLevel Γ hΓ ∣ N`), reverses inclusion as divisibility, and sends intersections to
+LCMs.
 
-For `ℕ`-indexed antitone families `K : ℕ → OpenSubgroup G` (such as `p`-power congruence kernels
+For `ℕ`-indexed families `K : ℕ → OpenSubgroup G` (such as `p`-power congruence kernels
 in `GLₙ(ℤ_p)`), `OpenSubgroup.natLevel K hK U` picks the least exponent `k : ℕ` with `K k ≤ U`.
 
 ## Main definitions
@@ -31,9 +31,10 @@ in `GLₙ(ℤ_p)`), `OpenSubgroup.natLevel K hK U` picks the least exponent `k :
 
 ## Main results
 
-* `OpenSubgroup.apply_pnatLevel_le`, `OpenSubgroup.apply_le_iff_pnatLevel_dvd`,
-  `OpenSubgroup.pnatLevel_top`, `OpenSubgroup.pnatLevel_eq_one_iff`,
-  `OpenSubgroup.pnatLevel_dvd_of_le`, `OpenSubgroup.pnatLevel_inf`: characteristic laws for
+* `OpenSubgroup.apply_pnatLevel_le`, `OpenSubgroup.pnatLevel_le_of_apply_le`,
+  `OpenSubgroup.apply_le_iff_pnatLevel_dvd`, `OpenSubgroup.pnatLevel_top`,
+  `OpenSubgroup.pnatLevel_eq_one_iff`, `OpenSubgroup.pnatLevel_dvd_of_le`,
+  `OpenSubgroup.pnatLevel_apply_eq`, `OpenSubgroup.pnatLevel_inf`: characteristic laws for
   `OpenSubgroup.pnatLevel`.
 * `OpenSubgroup.apply_natLevel_le`, `OpenSubgroup.apply_le_iff_natLevel_le`,
   `OpenSubgroup.natLevel_top`, `OpenSubgroup.natLevel_eq_zero_iff`: characteristic laws for
@@ -110,29 +111,29 @@ theorem apply_le_iff_pnatLevel_dvd [IsTopologicalGroup G] {Γ : ℕ+ → OpenSub
   rwa [← hgcd ⟨m, hm⟩ ⟨n, hn⟩] at hsup
 
 /-- `U.pnatLevel Γ hΓ ≤ N` whenever `Γ N ≤ U`. -/
-theorem pnatLevel_le_of_apply_le [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+theorem pnatLevel_le_of_apply_le {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
-    (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
     {U : OpenSubgroup G} {N : ℕ+} (h : Γ N ≤ U) :
-    U.pnatLevel Γ hΓ ≤ N :=
-  Nat.le_of_dvd N.pos ((apply_le_iff_pnatLevel_dvd hgcd).mp h)
+    U.pnatLevel Γ hΓ ≤ N := by
+  classical
+  exact Nat.find_min' (exists_nat_pos_le Γ hΓ U) ⟨N.pos, h⟩
 
 /-- The whole group `⊤` has level `1`. -/
-theorem pnatLevel_top [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
-    {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
-    (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n) :
+theorem pnatLevel_top {Γ : ℕ+ → OpenSubgroup G}
+    {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U} :
     (⊤ : OpenSubgroup G).pnatLevel Γ hΓ = 1 :=
-  Nat.dvd_one.mp ((apply_le_iff_pnatLevel_dvd hgcd (U := ⊤) (N := 1)).mp le_top)
+  le_antisymm (pnatLevel_le_of_apply_le (U := ⊤) (N := 1) le_top)
+    (pnatLevel_pos Γ hΓ ⊤)
 
 /-- When `Γ 1 = ⊤`, an open subgroup has level `1` if and only if it is `⊤`. -/
-theorem pnatLevel_eq_one_iff [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+theorem pnatLevel_eq_one_iff {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
-    (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
     (h1 : Γ 1 = ⊤) (U : OpenSubgroup G) :
     U.pnatLevel Γ hΓ = 1 ↔ U = ⊤ := by
-  refine ⟨fun h ↦ eq_top_iff.mpr ?_, fun htop ↦ htop ▸ pnatLevel_top hgcd⟩
-  rw [← h1]
-  exact (apply_le_iff_pnatLevel_dvd hgcd).mpr (h ▸ one_dvd _)
+  refine ⟨fun h ↦ eq_top_iff.mpr ?_, fun htop ↦ htop ▸ pnatLevel_top⟩
+  have hle := U.apply_pnatLevel_le Γ hΓ
+  have hcoe : U.pnatLevelPNat Γ hΓ = 1 := PNat.coe_inj.mp h
+  rwa [hcoe, h1] at hle
 
 /-- Inclusion reverses divisibility of levels: `U₁ ≤ U₂` implies
 `U₂.pnatLevel Γ hΓ ∣ U₁.pnatLevel Γ hΓ`. -/
@@ -151,30 +152,26 @@ theorem pnatLevel_apply_dvd [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G
   (apply_le_iff_pnatLevel_dvd hgcd (U := Γ N) (N := N)).mp le_rfl
 
 /-- When `Γ` reflects divisibility (`Γ n ≤ Γ m → m ∣ n`), `Γ N` has level `N`. -/
-theorem pnatLevel_apply_eq [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+theorem pnatLevel_apply_eq {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
-    (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
     (hdiv : ∀ {m n : ℕ+}, Γ n ≤ Γ m → (m : ℕ) ∣ n) (N : ℕ+) :
     (Γ N).pnatLevel Γ hΓ = N :=
-  Nat.dvd_antisymm (pnatLevel_apply_dvd hgcd N)
-    (hdiv ((Γ N).apply_pnatLevel_le Γ hΓ))
+  le_antisymm (pnatLevel_le_of_apply_le (le_rfl : Γ N ≤ Γ N))
+    (Nat.le_of_dvd ((Γ N).pnatLevel_pos Γ hΓ) (hdiv ((Γ N).apply_pnatLevel_le Γ hΓ)))
 
-/-- When `Γ` turns `PNat.lcm` into intersections, the level of `U₁ ⊓ U₂` is the LCM of the
-levels of `U₁` and `U₂`. -/
+/-- When `Γ` turns `PNat.gcd` into joins, the level of `U₁ ⊓ U₂` is the LCM of the levels of
+`U₁` and `U₂`. -/
 theorem pnatLevel_inf [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
     (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
-    (hlcm : ∀ m n : ℕ+, Γ (PNat.lcm m n) = Γ m ⊓ Γ n)
     (U₁ U₂ : OpenSubgroup G) :
     (U₁ ⊓ U₂).pnatLevel Γ hΓ = Nat.lcm (U₁.pnatLevel Γ hΓ) (U₂.pnatLevel Γ hΓ) := by
-  have hL : Γ (PNat.lcm (U₁.pnatLevelPNat Γ hΓ) (U₂.pnatLevelPNat Γ hΓ)) ≤ U₁ ⊓ U₂ := by
-    have hinf : Γ (U₁.pnatLevelPNat Γ hΓ) ⊓ Γ (U₂.pnatLevelPNat Γ hΓ) ≤ U₁ ⊓ U₂ :=
-      inf_le_inf (U₁.apply_pnatLevel_le Γ hΓ) (U₂.apply_pnatLevel_le Γ hΓ)
-    rwa [← hlcm (U₁.pnatLevelPNat Γ hΓ) (U₂.pnatLevelPNat Γ hΓ)] at hinf
-  have hdiv : (U₁ ⊓ U₂).pnatLevel Γ hΓ ∣
-      Nat.lcm (U₁.pnatLevel Γ hΓ) (U₂.pnatLevel Γ hΓ) := by
-    simpa [PNat.lcm_coe] using (apply_le_iff_pnatLevel_dvd hgcd).mp hL
-  exact Nat.dvd_antisymm hdiv
+  let M : ℕ+ := PNat.lcm (U₁.pnatLevelPNat Γ hΓ) (U₂.pnatLevelPNat Γ hΓ)
+  have hL : Γ M ≤ U₁ ⊓ U₂ := le_inf
+    ((apply_le_iff_pnatLevel_dvd hgcd).mpr (by simpa [M, PNat.lcm_coe] using Nat.dvd_lcm_left _ _))
+    ((apply_le_iff_pnatLevel_dvd hgcd).mpr (by simpa [M, PNat.lcm_coe] using Nat.dvd_lcm_right _ _))
+  exact Nat.dvd_antisymm
+    (by simpa [M, PNat.lcm_coe] using (apply_le_iff_pnatLevel_dvd hgcd).mp hL)
     (Nat.lcm_dvd (pnatLevel_dvd_of_le hgcd inf_le_left)
       (pnatLevel_dvd_of_le hgcd inf_le_right))
 
@@ -216,12 +213,12 @@ theorem natLevel_top (K : ℕ → OpenSubgroup G)
 
 /-- When `K 0 = ⊤`, an open subgroup has `natLevel` equal to `0` if and only if it is `⊤`. -/
 theorem natLevel_eq_zero_iff {K : ℕ → OpenSubgroup G}
-    {hK : ∀ U : OpenSubgroup G, ∃ k : ℕ, K k ≤ U} (hanti : Antitone K) (h0 : K 0 = ⊤)
+    {hK : ∀ U : OpenSubgroup G, ∃ k : ℕ, K k ≤ U} (h0 : K 0 = ⊤)
     (U : OpenSubgroup G) :
     U.natLevel K hK = 0 ↔ U = ⊤ := by
   refine ⟨fun h ↦ eq_top_iff.mpr ?_, fun htop ↦ htop ▸ natLevel_top K hK⟩
-  rw [← h0]
-  exact (apply_le_iff_natLevel_le hanti).mpr h.le
+  have hle := U.apply_natLevel_le K hK
+  rwa [h, h0] at hle
 
 end NatLevel
 
