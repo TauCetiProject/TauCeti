@@ -47,10 +47,6 @@ At a place `v`, writing `A` for the matrix of the forms `L v`, the value `R(x)` 
 ## Main results
 
 * `TauCeti.NumberField.exists_forall_zero_le_logHeight_add`: the key inequality.
-* `TauCeti.NumberField.sum_intCast_mul_mem_approxModule`,
-  `TauCeti.NumberField.apply_sum_intCast_mul_le`: an integer combination of points of an
-  approximation domain with coefficients at most `Z` in absolute value satisfies the hypotheses
-  on the points for every `β ≥ max 1 (card τ · Z)`.
 
 ## References
 
@@ -230,38 +226,6 @@ private theorem apply_eval_le_iSup [Finite ι] [Finite κ] {S₀ : Finset (Finit
         ((mem_approxModule.1 (hx p.1)).2 v hv p.2)) (prod_nonneg fun _ _ ↦
           pow_nonneg (apply_nonneg _ _) _) (Real.iSup_nonneg fun _ ↦ apply_nonneg _ _)).trans_eq
       (mul_one _)
-
-omit [Fintype ι] [Fintype κ] in
-/-- An integer combination `∑ a, z a • y a` of points of an approximation domain lies in the
-finite part of the domain. -/
-theorem sum_intCast_mul_mem_approxModule {S₀ : Finset (FinitePlace K)}
-    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)} {c : AbsoluteValue K ℝ → ι → ℝ} {Q : ℝ}
-    {τ : Type*} [Fintype τ] {y : τ → ι → K} (hy : ∀ a, y a ∈ approxDomain S₀ L c Q)
-    (z : τ → ℤ) : (fun j ↦ ∑ a, (z a : K) * y a j) ∈ approxModule S₀ L c Q := by
-  have heq : (fun j ↦ ∑ a, (z a : K) * y a j) = ∑ a, z a • y a := by
-    ext j
-    simp [Finset.sum_apply, zsmul_eq_mul]
-  rw [heq]
-  exact Submodule.sum_mem _ fun a _ ↦ zsmul_mem (approxDomain_subset_approxModule (hy a)) _
-
-omit [Fintype ι] [Fintype κ] in
-/-- At an infinite place, an integer combination `∑ a, z a • y a` of points of an approximation
-domain with `|z a| ≤ Z` satisfies the conditions of the domain up to the factor `card τ · Z`. -/
-theorem apply_sum_intCast_mul_le {S₀ : Finset (FinitePlace K)}
-    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)} {c : AbsoluteValue K ℝ → ι → ℝ} {Q : ℝ}
-    {τ : Type*} [Fintype τ] {y : τ → ι → K} (hy : ∀ a, y a ∈ approxDomain S₀ L c Q)
-    {z : τ → ℤ} {Z : ℝ} (hz : ∀ a, ((z a).natAbs : ℝ) ≤ Z) (v : InfinitePlace K) (i : ι) :
-    v (L v.val i (fun j ↦ ∑ a, (z a : K) * y a j)) ≤ Fintype.card τ * Z * Q ^ c v.val i := by
-  have heq : L v.val i (fun j ↦ ∑ a, (z a : K) * y a j) = ∑ a, (z a : K) * L v.val i (y a) := by
-    have : (fun j ↦ ∑ a, (z a : K) * y a j) = ∑ a, (z a : K) • y a := by
-      ext j
-      simp [Finset.sum_apply]
-    simp [this, map_sum]
-  rw [heq, mul_assoc, ← nsmul_eq_mul, ← Finset.card_univ]
-  refine (v.val.sum_le _ _).trans (Finset.sum_le_card_nsmul _ _ _ fun a _ ↦ ?_)
-  rw [map_mul, ← v.val.apply_natAbs_eq]
-  exact mul_le_mul ((v.val.apply_nat_le_self _).trans (hz a))
-    ((mem_approxDomain.1 (hy a)).1 v i) (apply_nonneg _ _) ((Nat.cast_nonneg _).trans (hz a))
 
 /-- **The key inequality of the penultimate-minimum theorem** (Bombieri–Gubler, Theorem 7.5.13,
 Steps IV–VI). Let the forms `L v` be independent at every infinite place and every place of `S₀`,

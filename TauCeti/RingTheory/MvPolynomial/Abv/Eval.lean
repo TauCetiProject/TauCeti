@@ -163,22 +163,6 @@ namespace IsNonarchimedean
 
 variable {R : Type*} [CommRing R]
 
-/-- **The trivial bound at a nonarchimedean absolute value.** If `P` has partial degrees
-`degreeOf i P ≤ L i` and coefficients of absolute value at most `B`, then
-`v(P(x)) ≤ B ∏ i, max(v(x_i), 1) ^ L i`. -/
-theorem apply_eval_le {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v) {P : MvPolynomial ι R}
-    {L : ι → ℕ} (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B)
-    (x : ι → R) : v (eval x P) ≤ B * ∏ i, max (v (x i)) 1 ^ L i := by
-  have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
-  rcases P.support.eq_empty_or_nonempty with hP | hP
-  · rw [support_eq_empty.mp hP, map_zero, v.map_zero]
-    positivity
-  rw [eval_eq']
-  refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun s hs ↦ ?_
-  rw [v.map_mul]
-  exact mul_le_mul (hB s) (v.apply_prod_pow_le (fun i ↦ (monomial_le_degreeOf i hs).trans (hL i))
-    x) (v.nonneg _) hB0
-
 /-- **The termwise bound at a nonarchimedean absolute value.** If every term of `P` satisfies
 `v(c_s) ∏ i, v(x_i) ^ s_i ≤ M` with `0 ≤ M`, then `v(P(x)) ≤ M`. -/
 theorem apply_eval_le_of_forall_mem_support {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v)
@@ -190,6 +174,19 @@ theorem apply_eval_le_of_forall_mem_support {v : AbsoluteValue R ℝ} (hv : IsNo
   rw [eval_eq']
   refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun s hs ↦ ?_
   simpa only [v.map_mul, map_prod, v.map_pow] using hM s hs
+
+/-- **The trivial bound at a nonarchimedean absolute value.** If `P` has partial degrees
+`degreeOf i P ≤ L i` and coefficients of absolute value at most `B`, then
+`v(P(x)) ≤ B ∏ i, max(v(x_i), 1) ^ L i`. -/
+theorem apply_eval_le {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v) {P : MvPolynomial ι R}
+    {L : ι → ℕ} (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B)
+    (x : ι → R) : v (eval x P) ≤ B * ∏ i, max (v (x i)) 1 ^ L i := by
+  have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
+  refine hv.apply_eval_le_of_forall_mem_support (by positivity) fun s hs ↦ mul_le_mul (hB s) ?_
+    (by positivity) hB0
+  have : Nontrivial R := nontrivial_of_ne _ _ (mem_support_iff.mp hs)
+  simpa only [map_prod, v.map_pow] using
+    v.apply_prod_pow_le (fun i ↦ (monomial_le_degreeOf i hs).trans (hL i)) x
 
 /-- At a nonarchimedean absolute value the value of an integer polynomial `P` with partial
 degrees `degreeOf i P ≤ L i` at a point `x` has absolute value at most
