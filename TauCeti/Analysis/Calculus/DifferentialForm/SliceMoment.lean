@@ -20,6 +20,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm
 import Mathlib.Analysis.Calculus.FDeriv.ContinuousAlternatingMap
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -63,6 +64,16 @@ For any two-form `T`, any weight `g` and `a ≠ 0`, pulling `T` back by the fibr
 `Φ_a (z, w) = (z, a w)` rescales the weight: `∫ g dμ_z(Φ_a^* T) = ∫ g(a⁻¹ w) dμ_z(T)`
 (`TauCeti.sliceMoment_compContinuousLinearMap_prodMap_smul`). So the flux `∫ dμ_z` is unchanged
 and the moments `M_k` scale by `a⁻ᵏ`.
+
+More generally, a change of normal frame `Φ (z, w) = (z, f z * w)` by a function `f : E → ℂ`
+pulls `T` back to `TauCeti.normalFramePullback f T`. Over a point `z` where `f` is real
+differentiable and `f z ≠ 0`, only multiplication by `f z` on the normal fibre enters, and it
+scales planar measure by `‖f z‖ ^ 2`, so `∫ g dμ_z(Φ^* T) = ∫ g((f z)⁻¹ w) dμ_z(T)`
+(`TauCeti.sliceMoment_normalFramePullback`). In the normal frame `W' = g W`, that is for
+`f = g⁻¹`, the moments become `gᵏ M_k` and the mixed moments `g^ℓ \bar g Q_ℓ`
+(`TauCeti.sliceMoment_normalFramePullback_inv_pow`,
+`TauCeti.sliceMoment_normalFramePullback_inv_pow_mul_conj`). These are the frame laws of the
+moments that the frame laws of their Newton coefficients and moment defects consume.
 
 Further results concern the flux `M₀(z) = ∫ dμ_z` and the pairing of `T` with forms pulled back
 from the base, when `E` is two-dimensional with basis `b`:
@@ -355,6 +366,100 @@ theorem sliceMoment_compContinuousLinearMap_prodMap_smul (T : E × ℂ → (E ×
   simp only [sliceMoment_def, hpt, integral_smul, Measure.integral_comp_smul,
     Complex.finrank_real_complex, smul_smul]
   rw [abs_inv, abs_of_nonneg (sq_nonneg a), mul_inv_cancel₀ (pow_ne_zero 2 ha), one_smul]
+
+/-! ### A change of normal frame -/
+
+/-- On the normal plane, the real-linear map `n ↦ c n` has determinant `‖c‖ ^ 2`: a two-form on
+`E × ℂ` takes the value `‖c‖ ^ 2 θ((0, 1), (0, i))` on the fibre vectors `(0, c)` and `(0, c i)`. -/
+private theorem apply_vecCons_mk_zero_mul_I (θ : (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (c : ℂ) :
+    θ ![(0, c), (0, c * I)] = ‖c‖ ^ 2 * θ ![(0, 1), (0, I)] := by
+  have h₁ : ((0 : E), c) = c.re • ((0 : E), (1 : ℂ)) + c.im • ((0 : E), I) :=
+    Prod.ext (by simp) (Complex.ext (by simp) (by simp))
+  have h₂ : ((0 : E), c * I) = (-c.im) • ((0 : E), (1 : ℂ)) + c.re • ((0 : E), I) :=
+    Prod.ext (by simp) (Complex.ext (by simp) (by simp))
+  rw [h₁, h₂, θ.apply_vecCons_smul_add_smul, Complex.sq_norm, Complex.normSq_apply, smul_eq_mul]
+  ring_nf
+
+/-- The fibre derivative of the change of normal frame `(y, w) ↦ (y, f y * w)` is multiplication
+by `f z` on the normal fibre over `z`. -/
+private theorem fderiv_prodMk_mul_apply_mk_zero {f : E → ℂ} {z : E} (hf : DifferentiableAt ℝ f z)
+    (w n : ℂ) :
+    fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) (z, w) (0, n) = (0, f z * n) := by
+  have h : HasFDerivAt (fun y : E × ℂ ↦ (y.1, f y.1 * y.2))
+      ((ContinuousLinearMap.fst ℝ E ℂ).prod
+        (f z • ContinuousLinearMap.snd ℝ E ℂ +
+          w • (fderiv ℝ f z).comp (ContinuousLinearMap.fst ℝ E ℂ))) (z, w) :=
+    hasFDerivAt_fst.prodMk ((hf.hasFDerivAt.comp (z, w) hasFDerivAt_fst).mul hasFDerivAt_snd)
+  rw [h.fderiv]
+  simp
+
+/-- The pullback of a two-form `T` on `E × ℂ` by the change of normal frame
+`Φ (y, w) = (y, f y * w)`, for `f : E → ℂ`. For a nowhere vanishing `f`, this is `T` read in the
+normal coordinate `w` with `f y * w` the old one; so `T` written in the normal frame `W' = g W` is
+`normalFramePullback (fun y ↦ (g y)⁻¹) T`. -/
+def normalFramePullback (f : E → ℂ) (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) :
+    E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ :=
+  fun x ↦ (T (x.1, f x.1 * x.2)).compContinuousLinearMap
+    (fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) x)
+
+/-- The value of `TauCeti.normalFramePullback f T` at `x` is the value of `T` at `Φ x` composed
+with the derivative of `Φ (y, w) = (y, f y * w)` at `x`. -/
+theorem normalFramePullback_apply (f : E → ℂ) (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ)
+    (x : E × ℂ) :
+    normalFramePullback f T x = (T (x.1, f x.1 * x.2)).compContinuousLinearMap
+      (fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) x) :=
+  (rfl)
+
+/-- **Slice moments in a new normal frame.** Let `f` be real differentiable at `z` with
+`f z ≠ 0`, and pull a two-form `T` on `E × ℂ` back by the change of normal frame
+`Φ (y, w) = (y, f y * w)`. Over `z` the slice of `Φ^* T` is the image of the slice of `T` under
+`w ↦ (f z)⁻¹ w`: `∫ g dμ_z(Φ^* T) = ∫ g((f z)⁻¹ w) dμ_z(T)`. Only the fibre derivative
+`n ↦ f z * n` of `Φ` enters, so the derivative of `f` does not appear. A constant real `f` gives
+the fibre dilation of `TauCeti.sliceMoment_compContinuousLinearMap_prodMap_smul`. -/
+theorem sliceMoment_normalFramePullback (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (g : ℂ → F)
+    {f : E → ℂ} {z : E} (hf : DifferentiableAt ℝ f z) (hfz : f z ≠ 0) :
+    sliceMoment (normalFramePullback f T) g z = sliceMoment T (fun w ↦ g ((f z)⁻¹ * w)) z := by
+  have hframe (w : ℂ) : ⇑(fderiv ℝ (fun y : E × ℂ ↦ (y.1, f y.1 * y.2)) (z, w)) ∘
+      ![((0 : E), (1 : ℂ)), (0, I)] = ![(0, f z), (0, f z * I)] := by
+    ext i : 1
+    fin_cases i <;> simp [fderiv_prodMk_mul_apply_mk_zero hf]
+  have hpt (w : ℂ) : normalFramePullback f T (z, w) ![(0, 1), (0, I)] • g w =
+      ‖f z‖ ^ 2 • (T (z, f z * w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * (f z * w))) := by
+    rw [normalFramePullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, hframe,
+      apply_vecCons_mk_zero_mul_I, inv_mul_cancel_left₀ hfz, mul_smul]
+  simp only [sliceMoment_def, hpt]
+  rw [integral_smul, Complex.integral_comp_mul_left
+      (fun w ↦ T (z, w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * w)),
+    smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hfz)), one_smul]
+
+/-- **Moments in a new normal frame.** In the normal frame `W' = g W`, with `g` real
+differentiable at `z` and `g z ≠ 0`, the moment `M_k = ∫ Wᵏ dμ_z` of a two-form over `z` becomes
+`(g z)ᵏ M_k`. -/
+theorem sliceMoment_normalFramePullback_inv_pow (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ)
+    {g : E → ℂ} {z : E} (hg : DifferentiableAt ℝ g z) (hgz : g z ≠ 0) (k : ℕ) :
+    sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) z =
+      g z ^ k * sliceMoment T (· ^ k) z := by
+  rw [sliceMoment_normalFramePullback (f := fun y ↦ (g y)⁻¹) T _ (hg.inv hgz) (inv_ne_zero hgz),
+    inv_inv,
+    sliceMoment_def, sliceMoment_def, ← integral_const_mul]
+  congr 1 with w
+  simp only [real_smul, mul_pow]
+  ring
+
+open scoped ComplexConjugate in
+/-- **Mixed moments in a new normal frame.** In the normal frame `W' = g W`, with `g` real
+differentiable at `z` and `g z ≠ 0`, the mixed moment `Q_ℓ = ∫ W^ℓ \bar W dμ_z` of a two-form
+over `z` becomes `(g z)^ℓ \bar{g z} Q_ℓ`. -/
+theorem sliceMoment_normalFramePullback_inv_pow_mul_conj (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ)
+    {g : E → ℂ} {z : E} (hg : DifferentiableAt ℝ g z) (hgz : g z ≠ 0) (ℓ : ℕ) :
+    sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (fun w ↦ w ^ ℓ * conj w) z =
+      g z ^ ℓ * conj (g z) * sliceMoment T (fun w ↦ w ^ ℓ * conj w) z := by
+  rw [sliceMoment_normalFramePullback (f := fun y ↦ (g y)⁻¹) T _ (hg.inv hgz) (inv_ne_zero hgz),
+    inv_inv,
+    sliceMoment_def, sliceMoment_def, ← integral_const_mul]
+  congr 1 with w
+  simp only [real_smul, mul_pow, map_mul]
+  ring
 
 /-! ### The flux of a closed form and its pairing with base forms -/
 

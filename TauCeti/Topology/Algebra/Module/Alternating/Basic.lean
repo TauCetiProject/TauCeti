@@ -42,6 +42,8 @@ form a complex vector space, and these operations are complex-linear or conjugat
   the second vector.
 * `ContinuousAlternatingMap.apply_vecCons_add_smul_add_smul`: an alternating map of two vectors
   displaced by multiples of a third vector.
+* `ContinuousAlternatingMap.apply_vecCons_smul_add_smul`: an alternating map of two vectors scales
+  by the determinant of a linear substitution of them.
 * `ContinuousAlternatingMap.apply_vecCons_eq_sum_repr`,
   `ContinuousAlternatingMap.apply_vecCons_eq_sum_repr_fin_four`: a two-form in the coordinates of
   a basis, and its six-term form on a four-dimensional space.
@@ -144,6 +146,20 @@ theorem apply_vecCons_add_smul_add_smul {R M N : Type*} [Semiring R]
   simp only [vecCons_add, vecCons_smul, f.apply_vecCons_add_right, f.apply_vecCons_smul_right, hvv,
     smul_zero, add_zero]
   abel
+
+/-- A continuous alternating map of two vectors scales by the determinant `a d - b c` under the
+substitution `(u, v) ↦ (a u + b v, c u + d v)`. -/
+theorem apply_vecCons_smul_add_smul {R M N : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [AddCommGroup N] [Module R N] [TopologicalSpace N]
+    (f : M [⋀^Fin 2]→L[R] N) (u v : M) (a b c d : R) :
+    f ![a • u + b • v, c • u + d • v] = (a * d - b * c) • f ![u, v] := by
+  have huu : f ![u, u] = 0 := f.map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl Fin.zero_ne_one
+  have hl (r : R) (w : M) : f ![r • u, w] = -(r • f ![w, u]) := by
+    rw [f.apply_vecCons_swap, f.apply_vecCons_smul_right]
+  rw [f.apply_vecCons_add_smul_add_smul, f.apply_vecCons_smul_right, hl, hl, huu,
+    f.apply_vecCons_smul_right, f.apply_vecCons_swap v u]
+  module
 
 section Coordinates
 
