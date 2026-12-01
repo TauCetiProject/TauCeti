@@ -25,7 +25,7 @@ public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
   `h = (1, 1)`, and `−1` for `a = b = 0`.
 * `n₁ = n₂ = 2`, `a = b = 0`: the signs of the nine torus tilings sum to `det K₀₀ = −3`
   (`sum_torusTilingSign_two_two_zero_zero`), by the Leibniz expansion at unit weights; so six of
-  them have sign `−1` (`ncard_setOf_torusTilingSign_two_two_zero_zero_eq_neg_one`), and so,
+  them have sign `−1` (`ncard_setOf_torusTilingSign_two_two_zero_zero_eq_neg_one_eq_six`), and so,
   every sign being `±1`, the other three have sign `+1`.
 -/
 
@@ -67,9 +67,27 @@ example (a b : Fin 2) : torusTilingSign 1 1 a b (edgesOfDir 2) = 1 :=
 def floorChoice (u : Fin 2 × Fin 2) : Fin 3 :=
   if u.1 = u.2 then 1 else 0
 
-/-- The floor tiling of the `2 × 2` torus, of height change `(1, 1)`. -/
+/-- The floor tiling of the `2 × 2` torus, of height change `(1, 1)`: the tiling of the floor
+height `⌊(2x + 2y)/4⌋` (`floorTiling_eq_tilingOfHeight_floorHeight`). -/
 def floorTiling : Set TriEdge :=
   choiceEdges 2 2 floorChoice
+
+open Fin.CommRing in
+/-- `floorTiling` is the tiling of the floor height `⌊(2x + 2y)/4⌋` of `(a, b) = (1, 1)`. -/
+theorem floorTiling_eq_tilingOfHeight_floorHeight :
+    floorTiling = tilingOfHeight (floorHeight 2 2 1 1) := by
+  have h2 (m : ℤ) : ((2 * m : ℤ) : Fin 2) = 0 :=
+    (CharP.intCast_eq_zero_iff (Fin 2) 2 _).2 (dvd_mul_right 2 m)
+  ext ⟨⟨x, y⟩, k⟩
+  obtain ⟨p, rfl | rfl⟩ := Int.even_or_odd' x <;> obtain ⟨q, rfl | rfl⟩ := Int.even_or_odd' y <;>
+    fin_cases k <;>
+    simp [floorTiling, mem_choiceEdges, floorHeight_def, floorChoice, torusIndex_def, h2,
+      show (-1 : Fin 2) = 1 by decide] <;> omega
+
+/-- The height change of the floor tiling is `(1, 1)`. -/
+example : heightChange 2 2 floorTiling = (1, 1) := by
+  rw [floorTiling_eq_tilingOfHeight_floorHeight]
+  exact (isTorusTiling_tilingOfHeight_floorHeight (by norm_num) (by norm_num) (by norm_num)).2
 
 /-- The permutation of the floor tiling is the `4`-cycle
 `(0, 0) → (1, 0) → (1, 1) → (0, 1) → (0, 0)`. -/
@@ -125,7 +143,7 @@ theorem sum_torusTilingSign_two_two_zero_zero :
 open Classical in
 /-- **Six of the nine tilings of the `2 × 2` torus have sign `−1` in `det K₀₀`** (so, every sign
 being `±1`, the other three have sign `+1`). -/
-theorem ncard_setOf_torusTilingSign_two_two_zero_zero_eq_neg_one :
+theorem ncard_setOf_torusTilingSign_two_two_zero_zero_eq_neg_one_eq_six :
     {M | IsTorusTiling 2 2 M ∧ torusTilingSign 2 2 0 0 M = -1}.ncard = 6 := by
   set T := (finite_setOf_isTorusTiling (n₁ := 2) (n₂ := 2) (by norm_num) (by norm_num)).toFinset
   set p : Set TriEdge → Prop := fun M => torusTilingSign 2 2 0 0 M = -1
