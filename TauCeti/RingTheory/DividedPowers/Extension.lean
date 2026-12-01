@@ -517,6 +517,38 @@ theorem extensionCoeff_subst {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
 
 end ExtensionCoeff
 
+private def toDividedPowersOfMap {A B : Type*} [CommSemiring A] [CommSemiring B]
+    {I : Ideal A} (hI : DividedPowers I) {f : A →+* B}
+    (δ : TauCeti.PD.AdditivePowers (I.map f))
+    (h : ∀ n {x}, x ∈ I → δ.dpow n (f x) = f (hI.dpow n x)) :
+    DividedPowers (I.map f) :=
+  δ.toDividedPowers (S := f '' (I : Set A))
+    (by rw [Ideal.map])
+    (fun s hs m n ↦ by
+      obtain ⟨x, hx, rfl⟩ := hs
+      rw [h _ hx, h _ hx, h _ hx]
+      exact map_mul_dpow hI f hx m n)
+    (fun s hs m n hn ↦ by
+      obtain ⟨x, hx, rfl⟩ := hs
+      rw [h _ hx, h _ (hI.dpow_mem hn hx), h _ hx, hI.dpow_comp hn hx, map_mul, map_natCast])
+
+private theorem toDividedPowersOfMap_dpow {A B : Type*} [CommSemiring A] [CommSemiring B]
+    {I : Ideal A} (hI : DividedPowers I) {f : A →+* B}
+    (δ : TauCeti.PD.AdditivePowers (I.map f))
+    (h : ∀ n {x}, x ∈ I → δ.dpow n (f x) = f (hI.dpow n x)) (n : ℕ) (z : B) :
+    (toDividedPowersOfMap hI δ h).dpow n z = δ.dpow n z :=
+  TauCeti.PD.AdditivePowers.toDividedPowers_dpow _ _ _ _ n z
+
+private theorem isDPMorphism_toDividedPowersOfMap {A B : Type*} [CommSemiring A] [CommSemiring B]
+    {I : Ideal A} (hI : DividedPowers I) {f : A →+* B}
+    (δ : TauCeti.PD.AdditivePowers (I.map f))
+    (h : ∀ n {x}, x ∈ I → δ.dpow n (f x) = f (hI.dpow n x)) :
+    IsDPMorphism hI (toDividedPowersOfMap hI δ h) f where
+  ideal_comp := le_rfl
+  dpow_comp {n} x hx := by
+    rw [toDividedPowersOfMap_dpow]
+    exact h n hx
+
 section FlatExtension
 
 variable {A B : Type*} [CommRing A] [CommRing B] {I : Ideal A}
@@ -644,29 +676,14 @@ on `I.map f`. Unlike `DividedPowers.mapOfFlat`, this does not require an `Algebr
 and applies to flat endomorphisms such as Frobenius. -/
 noncomputable def mapOfFlatRingHom (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) :
     DividedPowers (I.map f) :=
-  (flatRingHomAdditivePowers hI hf).toDividedPowers (S := f '' (I : Set A))
-    (by rw [Ideal.map])
-    (fun s hs m n ↦ by
-      obtain ⟨x, hx, rfl⟩ := hs
-      rw [flatRingHomAdditivePowers_dpow, flatRingHomAdditivePowers_dpow,
-        flatRingHomAdditivePowers_dpow, flatDpow_map hI hf _ hx, flatDpow_map hI hf _ hx,
-        flatDpow_map hI hf _ hx]
-      exact map_mul_dpow hI f hx m n)
-    (fun s hs m n hn ↦ by
-      obtain ⟨x, hx, rfl⟩ := hs
-      rw [flatRingHomAdditivePowers_dpow, flatRingHomAdditivePowers_dpow,
-        flatRingHomAdditivePowers_dpow, flatDpow_map hI hf _ hx,
-        flatDpow_map hI hf _ (hI.dpow_mem hn hx), flatDpow_map hI hf _ hx,
-        hI.dpow_comp hn hx, map_mul, map_natCast])
+  toDividedPowersOfMap hI (flatRingHomAdditivePowers hI hf) fun n _ hx ↦ by
+    rw [flatRingHomAdditivePowers_dpow]
+    exact flatDpow_map hI hf n hx
 
 /-- `f` is a divided power morphism from `(I, hI)` to `(I.map f, hI.mapOfFlatRingHom hf)`. -/
 theorem isDPMorphism_mapOfFlatRingHom (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) :
-    IsDPMorphism hI (hI.mapOfFlatRingHom hf) f where
-  ideal_comp := le_rfl
-  dpow_comp {n} x hx := by
-    rw [mapOfFlatRingHom, TauCeti.PD.AdditivePowers.toDividedPowers_dpow,
-      flatRingHomAdditivePowers_dpow]
-    exact flatDpow_map hI hf n hx
+    IsDPMorphism hI (hI.mapOfFlatRingHom hf) f :=
+  isDPMorphism_toDividedPowersOfMap hI (flatRingHomAdditivePowers hI hf) _
 
 /-- On an element `f x` with `x ∈ I`, `mapOfFlatRingHom` agrees with `hI`. -/
 @[simp]
@@ -802,8 +819,7 @@ noncomputable def mapOfFlat (hI : DividedPowers I) (B : Type*) [CommRing B] [Alg
 theorem mapOfFlat_dpow_eq_flatAdditivePowers [Module.Flat A B] (hI : DividedPowers I)
     (n : ℕ) (z : B) :
     (hI.mapOfFlat B).dpow n z = (hI.flatAdditivePowers B).dpow n z := by
-  rw [mapOfFlat, mapOfFlatRingHom, TauCeti.PD.AdditivePowers.toDividedPowers_dpow,
-    flatAdditivePowers]
+  rw [mapOfFlat, mapOfFlatRingHom, toDividedPowersOfMap_dpow, flatAdditivePowers]
 
 /-- On any finite `B`-linear combination `∑ i ∈ s, b i * algebraMap A B (x i)` with `x i ∈ I`,
 `mapOfFlat` evaluates via `extensionCoeff`. -/
@@ -1014,30 +1030,16 @@ commutative semiring `A` and localization `B` of `A` at `S`, `hI` extends unique
 noncomputable def mapOfIsLocalization (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     [CommSemiring B] [Algebra A B] [IsLocalization S B] :
     DividedPowers (I.map (algebraMap A B)) :=
-  (locAdditivePowers hI S B).toDividedPowers (S := algebraMap A B '' (I : Set A))
-    (by rw [Ideal.map])
-    (fun s hs m n ↦ by
-      obtain ⟨x, hx, rfl⟩ := hs
-      rw [locAdditivePowers_dpow, locAdditivePowers_dpow, locAdditivePowers_dpow,
-        locDpow_algebraMap hI S B _ hx, locDpow_algebraMap hI S B _ hx,
-        locDpow_algebraMap hI S B _ hx]
-      exact map_mul_dpow hI (algebraMap A B) hx m n)
-    (fun s hs m n hn ↦ by
-      obtain ⟨x, hx, rfl⟩ := hs
-      rw [locAdditivePowers_dpow, locAdditivePowers_dpow, locAdditivePowers_dpow,
-        locDpow_algebraMap hI S B _ hx, locDpow_algebraMap hI S B _ (hI.dpow_mem hn hx),
-        locDpow_algebraMap hI S B _ hx, hI.dpow_comp hn hx, map_mul, map_natCast])
+  toDividedPowersOfMap hI (locAdditivePowers hI S B) fun n _ hx ↦ by
+    rw [locAdditivePowers_dpow]
+    exact locDpow_algebraMap hI S B n hx
 
 /-- The localization map `algebraMap A B` is a divided power morphism from `(I, hI)` to
 `(I.map (algebraMap A B), hI.mapOfIsLocalization S B)`. -/
 theorem isDPMorphism_mapOfIsLocalization (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     [CommSemiring B] [Algebra A B] [IsLocalization S B] :
-    IsDPMorphism hI (hI.mapOfIsLocalization S B) (algebraMap A B) where
-  ideal_comp := le_rfl
-  dpow_comp {n} x hx := by
-    rw [mapOfIsLocalization, TauCeti.PD.AdditivePowers.toDividedPowers_dpow,
-      locAdditivePowers_dpow]
-    exact locDpow_algebraMap hI S B n hx
+    IsDPMorphism hI (hI.mapOfIsLocalization S B) (algebraMap A B) :=
+  isDPMorphism_toDividedPowersOfMap hI (locAdditivePowers hI S B) _
 
 /-- On `algebraMap A B x` with `x ∈ I`, `mapOfIsLocalization` agrees with `hI`. -/
 @[simp]
@@ -1073,8 +1075,7 @@ theorem mapOfIsLocalization_dpow_mk' (hI : DividedPowers I) (S : Submonoid A) (B
     [CommSemiring B] [Algebra A B] [IsLocalization S B] (n : ℕ) {x : A} (hx : x ∈ I) (s : S) :
     (hI.mapOfIsLocalization S B).dpow n (IsLocalization.mk' B x s) =
       IsLocalization.mk' B (hI.dpow n x) (s ^ n) := by
-  rw [mapOfIsLocalization, TauCeti.PD.AdditivePowers.toDividedPowers_dpow,
-    locAdditivePowers_dpow]
+  rw [mapOfIsLocalization, toDividedPowersOfMap_dpow, locAdditivePowers_dpow]
   exact locDpow_mk' hI S B n hx s
 
 /-- On a principal ideal of a commutative semiring, `mapOfIsLocalization` agrees with
