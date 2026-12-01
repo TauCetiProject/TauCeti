@@ -228,9 +228,11 @@ theorem gradient_comp_withLp_snd {F E : Type*} [NormedAddCommGroup F] [InnerProd
   have h := (WithLp.sndL 2 ℝ F E).fderiv_comp_right_of_rightInverse
     ((WithLp.prodContinuousLinearEquiv 2 ℝ F E).symm.toContinuousLinearMap ∘L
       ContinuousLinearMap.inr ℝ F E) (fun _ ↦ by simp) γ x
+  have hcomp : (fun z : WithLp 2 (F × E) ↦ γ z.snd) = γ ∘ WithLp.sndL 2 ℝ F E := by
+    funext z
+    rw [Function.comp_apply, WithLp.sndL_apply]
   refine ext_inner_right ℝ fun w ↦ ?_
-  rw [inner_gradient_left, show (fun z : WithLp 2 (F × E) ↦ γ z.snd) = γ ∘ WithLp.sndL 2 ℝ F E
-    from rfl, h, WithLp.prod_inner_apply]
+  rw [inner_gradient_left, hcomp, h, WithLp.prod_inner_apply]
   simp [inner_gradient_left]
 
 section Graph

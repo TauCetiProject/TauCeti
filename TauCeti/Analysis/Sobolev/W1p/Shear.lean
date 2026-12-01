@@ -104,8 +104,9 @@ private def compShearAlongL (hν : ‖ν‖ ≤ 1) (hγ : LipschitzWith K γ)
     W1p μ V p →L[ℝ] W1p μ U p :=
   W1p.compMeasurePreservingL (M := 1 + K)
     (measurePreserving_shearAlong μ hγ.continuous.measurable hγν) hUV
-    (lipschitzWith_shearAlong hν hγ).locallyLipschitz.locallyLipschitzOn fun x _ => by
-      simpa using norm_fderiv_le_of_lipschitz ℝ (x₀ := x) (lipschitzWith_shearAlong hν hγ)
+    (lipschitzWith_shearAlong hν hγ).locallyLipschitz.locallyLipschitzOn fun x _ =>
+      (norm_fderiv_le_of_lipschitz ℝ (x₀ := x) (lipschitzWith_shearAlong hν hγ)).trans_eq
+        (NNReal.coe_add 1 K)
 
 /-- **Lipschitz shears act on `W^{1,p}`.** For `‖ν‖ ≤ 1`, a `K`-Lipschitz `γ` invariant along `ν`
 and open sets with `U = Φ⁻¹(V)` for the shear `Φ = shearAlong γ ν`, precomposition `u ↦ u ∘ Φ` is
@@ -199,6 +200,19 @@ omit [InnerProductSpace ℝ E] in
 private theorem norm_toLp_one_zero : ‖WithLp.toLp 2 ((1 : ℝ), (0 : E))‖ ≤ 1 := by
   rw [WithLp.norm_toLp_fst, norm_one]
 
+omit [InnerProductSpace ℝ E] in
+/-- The height `x ↦ -γ x.snd` of graph flattening is `K`-Lipschitz when `γ` is. -/
+private theorem lipschitzWith_neg_comp_snd (hγ : LipschitzWith K γ) :
+    LipschitzWith K fun x : WithLp 2 (ℝ × E) => -γ x.snd :=
+  (hγ.comp (LipschitzWith.of_edist_le WithLp.edist_snd_le)).neg.weaken (mul_one K).le
+
+/-- A preimage under graph flattening is the preimage under the corresponding shear. -/
+private theorem eq_preimage_shearAlong_of_eq_preimage_graphFlattening (hγ : Continuous γ)
+    {U V : Set (WithLp 2 (ℝ × E))} (hUV : U = graphFlattening γ hγ ⁻¹' V) :
+    U = shearAlong (fun x : WithLp 2 (ℝ × E) => -γ x.snd)
+      (WithLp.toLp 2 ((1 : ℝ), (0 : E))) ⁻¹' V := by
+  rwa [← coe_graphFlattening_eq_shearAlong γ hγ]
+
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   (μ : Measure (WithLp 2 (ℝ × E))) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {U V : Opens (WithLp 2 (ℝ × E))}
@@ -212,9 +226,8 @@ def W1p.compGraphFlatteningEquivL (hγ : LipschitzWith K γ)
     (hUV : (U : Set (WithLp 2 (ℝ × E))) = graphFlattening γ hγ.continuous ⁻¹' V) :
     W1p μ V p ≃L[ℝ] W1p μ U p :=
   W1p.compShearAlongEquivL μ norm_toLp_one_zero
-    (γ := fun x : WithLp 2 (ℝ × E) => -γ x.snd)
-    ((hγ.comp (LipschitzWith.of_edist_le WithLp.edist_snd_le)).neg.weaken (mul_one K).le)
-    neg_comp_snd_add_smul (by rwa [← coe_graphFlattening_eq_shearAlong γ hγ.continuous])
+    (lipschitzWith_neg_comp_snd hγ) neg_comp_snd_add_smul
+    (eq_preimage_shearAlong_of_eq_preimage_graphFlattening hγ.continuous hUV)
 
 /-- The value of `u ∘ Φ` is the value of `u` composed with graph flattening `Φ`. -/
 theorem W1p.value_compGraphFlatteningEquivL_ae (hγ : LipschitzWith K γ)
@@ -236,13 +249,11 @@ theorem W1p.gradient_compGraphFlatteningEquivL_ae (hγ : LipschitzWith K γ)
         (W1p.gradient u (graphFlattening γ hγ.continuous x)).snd -
           (W1p.gradient u (graphFlattening γ hγ.continuous x)).fst • ∇ γ x.snd) := by
   filter_upwards [W1p.gradient_compShearAlongEquivL_ae μ norm_toLp_one_zero
-    (γ := fun x : WithLp 2 (ℝ × E) => -γ x.snd)
-    ((hγ.comp (LipschitzWith.of_edist_le WithLp.edist_snd_le)).neg.weaken (mul_one K).le)
-    neg_comp_snd_add_smul
-    (by rwa [← coe_graphFlattening_eq_shearAlong γ hγ.continuous]) u] with x hx
-  rw [W1p.compGraphFlatteningEquivL, hx,
-    show ∇ (fun z : WithLp 2 (ℝ × E) => -γ z.snd) x = _ from gradient_comp_withLp_snd (-γ) x,
-    ← coe_graphFlattening_eq_shearAlong γ hγ.continuous]
+    (lipschitzWith_neg_comp_snd hγ) neg_comp_snd_add_smul
+    (eq_preimage_shearAlong_of_eq_preimage_graphFlattening hγ.continuous hUV) u] with x hx
+  have hgrad := gradient_comp_withLp_snd (F := ℝ) (-γ) x
+  simp only [Pi.neg_apply] at hgrad
+  rw [W1p.compGraphFlatteningEquivL, hx, hgrad, ← coe_graphFlattening_eq_shearAlong γ hγ.continuous]
   apply (WithLp.ext_iff 2).2
   apply Prod.ext <;> simp [WithLp.prod_inner_apply, sub_eq_add_neg]
 
