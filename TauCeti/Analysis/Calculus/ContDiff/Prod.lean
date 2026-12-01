@@ -31,7 +31,8 @@ A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` 
 `(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
-`(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`), smoothness persists
+`(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`, and
+`ContDiffOn.fderiv_slice_of_isOpen` on an open set), smoothness persists
 along a graph over the parameter (`ContDiffAt.eventually_contDiffAt_graph`), and the vertical part
 of the derivative of a `C¹` map is continuous along a continuous graph
 (`ContDiffAt.continuousAt_fderiv_comp_inr`). Along two continuous graphs meeting at `p`, the
@@ -245,6 +246,22 @@ theorem sub_uncurry_prod {n : WithTop ℕ∞} {T : Type*} [NormedAddCommGroup T]
     (hg.comp ((t, p), x) (contDiffAt_fst.snd.prodMk contDiffAt_snd))
 
 end ContDiffAt
+
+namespace ContDiffOn
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+
+/-- The spatial differential of a family that is `C^n` on an open set is `C^m` on that set,
+jointly in the parameter and the spatial variable, for `m + 1 ≤ n`. -/
+theorem fderiv_slice_of_isOpen {n m : WithTop ℕ∞} {F : P × E → X} {s : Set (P × E)}
+    (hs : IsOpen s) (hF : ContDiffOn 𝕜 n F s) (hmn : m + 1 ≤ n) :
+    ContDiffOn 𝕜 m (fun q : P × E ↦ fderiv 𝕜 (fun y ↦ F (q.1, y)) q.2) s :=
+  fun _ hq ↦ ((hF.contDiffAt (hs.mem_nhds hq)).fderiv_slice hmn).contDiffWithinAt
+
+end ContDiffOn
 
 namespace ContDiffAt
 

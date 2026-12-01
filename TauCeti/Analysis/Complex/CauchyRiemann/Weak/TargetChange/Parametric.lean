@@ -24,6 +24,11 @@ does not differentiate the parameter.
 This is the change of coordinates used in boundary bootstrapping with a domain-dependent
 almost complex structure. The coefficients have joint regularity on arbitrary subsets of the
 chart domain, including sets reaching the axis of a half-disc.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Appendix B.4 (proof of Theorem B.4.1).
 -/
 
 public noncomputable section
@@ -80,23 +85,12 @@ theorem contDiffOn_pullbackEnd_slice_re {ℓ n : ℕ∞ω}
     (Complex.reCLM.contDiff.comp contDiff_fst).prodMk contDiff_snd
   have he' := (he.of_le (le_self_add.trans hn)).comp hre.contDiffOn hS
   have hJ' := hJ.comp (contDiffOn_fst.prodMk he'.snd) hT
-  have hf :
-      ContDiffOn ℝ n (fun q : ℝ × W ↦ fderiv ℝ (fun w ↦ (e (q.1, w)).2) q.2) e.source :=
-    fun q hq ↦ ((he.snd.contDiffAt (e.open_source.mem_nhds hq)).fderiv_slice
-      hn).contDiffWithinAt
-  have hfs : ContDiffOn ℝ n
-      (fun q : ℝ × V ↦ fderiv ℝ (fun v ↦ (e.symm (q.1, v)).2) q.2) e.target :=
-    fun q hq ↦ ((hes.snd.contDiffAt (e.open_target.mem_nhds hq)).fderiv_slice
-      hn).contDiffWithinAt
+  have hf := he.snd.fderiv_slice_of_isOpen e.open_source hn
+  have hfs := hes.snd.fderiv_slice_of_isOpen e.open_target hn
   refine ((hfs.comp he' (e.mapsTo.comp hS)).clm_comp
     (hJ'.clm_comp (hf.comp hre.contDiffOn hS))).congr ?_
   intro q hq
-  -- Apply the slice formulas as equalities of functions under the Fréchet derivative.
-  have hslice : (e.slice hfst q.1.re : W → V) = fun w ↦ (e (q.1.re, w)).2 :=
-    funext (slice_apply e hfst q.1.re)
-  have hsliceSymm : ((e.slice hfst q.1.re).symm : V → W) = fun v ↦ (e.symm (q.1.re, v)).2 :=
-    funext (slice_symm_apply e hfst q.1.re)
-  rw [pullbackEnd_def, slice_apply, hsliceSymm, hslice]
+  rw [pullbackEnd_def, slice_apply, coe_slice_symm, coe_slice]
   have hqf : (e (q.1.re, q.2)).1 = q.1.re := hfst _ (hS hq)
   simp only [Function.comp_apply, hqf]
 
@@ -120,6 +114,7 @@ theorem IsWeakCauchyRiemannOn.slice_symm_comp_re [CompleteSpace W]
     IsWeakCauchyRiemannOn p U (fun z ↦ (e.slice hfst z.re).pullbackEnd (J z))
       (e.pullbackCauchyRiemannTerm η) (fun z ↦ (e.symm (z.re, u z)).2) := by
   let L : ℂ × V →L[ℝ] ℝ × V := Complex.reCLM.prodMap (ContinuousLinearMap.id ℝ V)
+  have hL (q : ℂ × V) : L q = (q.1.re, q.2) := rfl
   let Φ : ℂ × V → W := fun q ↦ (e.symm (L q)).2
   have hΦ : ContDiffOn ℝ 1 Φ (L ⁻¹' e.target) :=
     (hes.comp L.contDiff.contDiffOn (mapsTo_preimage L e.target)).snd
@@ -136,8 +131,6 @@ theorem IsWeakCauchyRiemannOn.slice_symm_comp_re [CompleteSpace W]
     have hz' := hu z (interior_subset hz)
     let σ := e.slice hfst z.re
     have hzσ : u z ∈ σ.target := (e.mem_slice_target hfst z.re).2 hz'
-    have hσscoe : (σ.symm : V → W) = fun v ↦ (e.symm (z.re, v)).2 :=
-      funext (e.slice_symm_apply hfst z.re)
     have hs := (hes.differentiableOn one_ne_zero).differentiableAt (e.open_target.mem_nhds hz')
     have hσ's := (e.contDiffOn_slice_symm hes hfst z.re).differentiableOn one_ne_zero
     have hσs := (e.contDiffOn_slice he hfst z.re).differentiableOn one_ne_zero
@@ -147,24 +140,20 @@ theorem IsWeakCauchyRiemannOn.slice_symm_comp_re [CompleteSpace W]
         fderiv ℝ σ.symm (u z) := by
       ext v
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, hd hz',
-        hσscoe, fderiv_slice_right hs.snd, hs.hasFDerivAt.snd.fderiv]
-      simp [L]
+        e.coe_slice_symm, fderiv_slice_right hs.snd, hs.hasFDerivAt.snd.fderiv]
+      simp [hL]
     rw [hD]
-    simpa only [σ, OpenPartialHomeomorph.symm_symm, OpenPartialHomeomorph.slice_symm_apply,
-      Φ, L, ContinuousLinearMap.coe_prodMap', Prod.map_apply, ContinuousLinearMap.id_apply,
-      reCLM_apply] using σ.symm.symm_pullbackEnd_comp_fderiv (J z) (σ.symm_source ▸ hzσ) hσ' hσ
+    simpa [σ, Φ, hL] using σ.symm.symm_pullbackEnd_comp_fderiv (J z) (σ.symm_source ▸ hzσ) hσ' hσ
   · refine (ae_restrict_iff' measurableSet_interior).2 (.of_forall fun z hz ↦ ?_)
     have hz' := hu z (interior_subset hz)
-    have heσ : e (z.re, Φ (z, u z)) = (z.re, u z) := by
-      -- At the graph point, L replaces the complex coordinate with its real part.
-      change e (z.re, (e.symm (z.re, u z)).2) = _
-      have hf : (e.symm (z.re, u z)).1 = z.re := e.fst_symm_of_fst_eq hfst hz'
-      have hp : (z.re, (e.symm (z.re, u z)).2) = e.symm (z.re, u z) := Prod.ext hf.symm rfl
-      rw [hp, e.right_inv hz']
-    rw [OpenPartialHomeomorph.pullbackCauchyRiemannTerm_def, heσ, hd hz', hd hz', hd hz']
-    simp only [L, ContinuousLinearMap.coe_prodMap', Prod.map_apply, reCLM_apply,
-      ContinuousLinearMap.id_apply, one_re, I_re, Prod.mk_zero_zero, map_zero,
-      Prod.snd_zero, add_zero]
-    rw [← Prod.snd_add, ← map_add, Prod.mk_add_mk, zero_add, add_zero]
+    have hp : (z.re, Φ (z, u z)) = e.symm (z.re, u z) :=
+      Prod.ext (e.fst_symm_of_fst_eq hfst hz').symm (by simp [Φ, hL])
+    have heσ : e (z.re, Φ (z, u z)) = (z.re, u z) := by rw [hp, e.right_inv hz']
+    -- The derivative of `Φ` is that of `e⁻¹` precomposed with `L`, which is linear, so the
+    -- three terms on the right recombine into the forcing term at `(1, η z (u z))`.
+    simp only [OpenPartialHomeomorph.pullbackCauchyRiemannTerm_def, heσ, hd (q := (z, u z)) hz',
+      hL]
+    rw [← Prod.snd_add, ← map_add]
+    simp [Prod.mk_zero_zero]
 
 end TauCeti
