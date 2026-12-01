@@ -79,7 +79,6 @@ lemma isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE (Y : DerivedCa
     (hY : TStructure.t.IsGE Y 1) :
     IsZero ((G.rightDerivedFunctor ⋙ homologyFunctor E 0).obj Y) := by
   have : Y.IsGE 1 := hY
-  have := G.isGE_rightDerivedFunctor_obj Y 1
   exact (G.rightDerivedFunctor.obj Y).isZero_of_isGE 1 0 (by lia)
 
 /-- The spectral object of a composite of right derived functors is first quadrant: `RF(X[0])`

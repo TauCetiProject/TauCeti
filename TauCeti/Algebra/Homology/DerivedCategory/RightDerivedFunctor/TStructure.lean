@@ -45,14 +45,12 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughInjectives C]
 /-- **The unbounded right derived functor is left t-exact.** It sends a complex whose
 cohomology vanishes in degrees below `n` to a complex whose cohomology vanishes in degrees
 below `n`. -/
-lemma isGE_rightDerivedFunctor_obj (X : DerivedCategory C) (n : ℤ) [X.IsGE n] :
+instance isGE_rightDerivedFunctor_obj (X : DerivedCategory C) (n : ℤ) [X.IsGE n] :
     (F.rightDerivedFunctor.obj X).IsGE n := by
   obtain ⟨K, _, ⟨e⟩⟩ := X.exists_iso_Q_obj_of_isGE n
   obtain ⟨L, i, _, _, _⟩ :=
     CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective K n
   have : L.IsKInjective := CochainComplex.isKInjective_of_injective L n
-  have : IsIso (Q.map i) := Localization.inverts Q (HomologicalComplex.quasiIso C _) i
-    (inferInstanceAs (QuasiIso i))
   have : CochainComplex.IsStrictlyGE ((F.mapHomologicalComplex _).obj L) n :=
     (CochainComplex.isStrictlyGE_iff ((F.mapHomologicalComplex _).obj L) n).2 fun j hj ↦
       F.map_isZero (L.isZero_of_isStrictlyGE n j hj)
