@@ -61,8 +61,6 @@ centralizer of a transitive permutation group.
   1996, §4.2, Lemma 4.2A and Theorem 4.2A, pp. 108-109.
 * J. S. Milne, *Group Theory*, Chapter 1 (transitive `G`-sets, coset spaces, and
   `G`-automorphisms), for the automorphisms of a coset space as a normalizer quotient.
-* M. H. Millington, *Subgroups of the classical modular group*, J. London Math. Soc. (2) 1 (1969),
-  351-357, for the permutation representations on coset spaces used in the construction.
 -/
 
 public section
@@ -144,7 +142,7 @@ theorem normalizerQuotientStabilizerMulEquivCentralizer_mk_smul (a : Ω)
 
 /-- For a transitive action with a finite point stabilizer, the orbit of that point under the
 centralizer of the image is the fixed-point set of the stabilizer. In particular this holds for a
-transitive action on a finite set of points. -/
+transitive action of a finite group. -/
 theorem orbit_centralizer_range_toPermHom_eq_fixedPoints_stabilizer (a : Ω)
     [Finite (stabilizer G a)] :
     orbit (Subgroup.centralizer (Set.range (toPermHom G Ω))) a =
