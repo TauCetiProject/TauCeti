@@ -93,6 +93,8 @@ trajectory space of the height function in DG Morse homology.
 
 ## Main results
 
+* `TauCeti.endpoint_comp_spherePathCube`: the end point of the path cube is the characteristic map
+  of the top cell.
 * `TauCeti.boundary_ofCube_spherePathCube`: the boundary of the path cube is the image of the
   attaching cycle.
 * `TauCeti.sphereLoopHomologyMulRightEquiv_homologyπ`: the isomorphism sends the class of a cycle
@@ -360,6 +362,12 @@ theorem mapsTo_spherePathCube :
       MoorePathFrom.ext ((MooreLoopSpace.toMoorePath_toMoorePathFrom _).trans
         (toMoorePath_spherePathCube h d).symm)⟩
 
+/-- The end point of the path cube of the top cell is the characteristic map of the top cell. -/
+theorem endpoint_comp_spherePathCube :
+    (MoorePathFrom.endpoint Sph (spherePolePoint h)).comp (spherePathCube h) = sphereCubeMap h :=
+  ContinuousMap.ext fun d ↦ (MoorePathFrom.endpoint_apply _).trans ((congrArg MoorePath.target
+    (toMoorePath_spherePathCube h d)).trans (target_sphereCubePaths h d))
+
 variable (k : Type) [CommRing k]
 
 /-- The **attaching cycle** of the top cell of the sphere `Sⁿ`, `n = m + 2`: the signed sum of the
@@ -390,6 +398,15 @@ theorem boundary_ofCube_spherePathCube :
             (sphereAttachingCycle h k)) :=
   (TopPair.map_cubicalBoundaryChainOfCube k (spherePathCube h) (mapsTo_spherePathCube h)).symm.trans
     (congrArg _ (iCycles_sphereAttachingCycle h k).symm)
+
+/-- The end point sends the path cube of the top cell to the characteristic map of the top cell, on
+chains. -/
+theorem map_endpoint_ofCube_spherePathCube :
+    NormalizedCubicalChain.map k (MoorePathFrom.endpoint Sph (spherePolePoint h)) (m + 1 + 1)
+        (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
+          (spherePathCube h)) =
+      NormalizedCubicalChain.ofCube Sph k (sphereCubeMap h) :=
+  (NormalizedCubicalChain.map_ofCube _ _ _).trans (congrArg _ (endpoint_comp_spherePathCube h))
 
 /-- **The Leibniz rule for the product with the path cube**: for a `q`-cycle `z` of the Moore
 loops, the boundary of `z · σ`, for the path cube `σ`, is `(-1) ^ q` times the image of the product
@@ -652,6 +669,15 @@ private def sphereEndpointPairMap :
       ext ω
       exact Subtype.ext (MooreLoopSpace.endpoint_toMoorePathFrom ω).symm)
 
+/-- The ambient map of `sphereEndpointPairMap` is the end point followed by the inclusion of the
+sphere into its `n`-skeleton. -/
+@[simp]
+private theorem hom_fst_sphereEndpointPairMap :
+    letI := TopCat.sphereRelCWComplex h
+    (TopPair.Hom.fst (sphereEndpointPairMap h)).hom =
+      (sphereToTopSkeleton h).comp (MoorePathFrom.endpoint Sph (spherePolePoint h)) :=
+  rfl
+
 /-- The characteristic map of the top cell, read in the `n`-skeleton, is its characteristic
 cube. -/
 private theorem sphereToTopSkeleton_comp_sphereCubeMap :
@@ -668,12 +694,6 @@ private theorem sphereToTopSkeleton_comp_sphereCubeMap :
   refine (cellCube_apply _ _ d).symm.trans ?_
   exact (congrFun (congrArg DFunLike.coe key) d).symm
 
-/-- The end point of the path cube of the top cell is the characteristic map of the top cell. -/
-private theorem endpoint_comp_spherePathCube :
-    (MoorePathFrom.endpoint Sph (spherePolePoint h)).comp (spherePathCube h) = sphereCubeMap h :=
-  ContinuousMap.ext fun d ↦ (MoorePathFrom.endpoint_apply _).trans ((congrArg MoorePath.target
-    (toMoorePath_spherePathCube h d)).trans (target_sphereCubePaths h d))
-
 /-- The end point of the path cube of the top cell is its characteristic cube, read in the
 `n`-skeleton. -/
 private theorem sphereToTopSkeleton_comp_endpoint_comp_spherePathCube :
@@ -687,16 +707,33 @@ private theorem sphereToTopSkeleton_comp_endpoint_comp_spherePathCube :
   exact (ContinuousMap.comp_assoc _ _ _).trans ((congrArg _ (endpoint_comp_spherePathCube h)).trans
     (sphereToTopSkeleton_comp_sphereCubeMap h))
 
-/-- A representative of a relative class, reindexed along an equality of degrees, represents a
-class that has the same annihilator. -/
-private theorem exists_isCubicalRepresentative_cast {P : TopPair} {a b : ℕ} (hab : b = a)
-    {c : NormalizedCubicalChain P.fst k b} {ν : (P.cubicalChainComplex k).homology b}
-    (hc : P.IsCubicalRepresentative k c ν) :
-    ∃ ν' : (P.cubicalChainComplex k).homology a,
-      P.IsCubicalRepresentative k (NormalizedCubicalChain.cast k hab c) ν' ∧
-        ∀ r : k, r • ν' = 0 → r • ν = 0 := by
-  subst hab
-  exact ⟨ν, by simpa using hc, fun _ hr ↦ hr⟩
+/-- The characteristic cube of the top cell, reindexed to degree `0 + n`, represents a class `ν` of
+`H_n(Sⁿ, {b}; k)` with `r • ν = 0` only for `r = 0`: before reindexing, its class is the basis
+vector of the top cell (`TauCeti.cellCubeBasis`). -/
+private theorem exists_isCubicalRepresentative_cast_ofCube_skeletonCellCube :
+    letI := TopCat.sphereRelCWComplex h
+    letI := TopCat.uniqueCellSphereRelCWComplex h (n := m + 2) (by omega)
+    ∃ ν, (skeletonPair (univ : Set Sph) (m + 1 + 1)).IsCubicalRepresentative k
+        (NormalizedCubicalChain.cast k (Nat.zero_add (m + 1 + 1)).symm
+          (NormalizedCubicalChain.ofCube _ k
+            (skeletonCellCube (univ : Set Sph) (m + 1 + 1) default)))
+        ν ∧ ∀ r : k, r • ν = 0 → r = 0 := by
+  let _ := TopCat.sphereRelCWComplex h
+  let _ := TopCat.uniqueCellSphereRelCWComplex h (n := m + 2) (by omega)
+  -- Generalize the target degree to reindex along `rfl`.
+  suffices H : ∀ n (hn : m + 1 + 1 = n),
+      ∃ ν, (skeletonPair (univ : Set Sph) (m + 1 + 1)).IsCubicalRepresentative k
+        (NormalizedCubicalChain.cast k hn
+          (NormalizedCubicalChain.ofCube _ k
+            (skeletonCellCube (univ : Set Sph) (m + 1 + 1) default)))
+        ν ∧ ∀ r : k, r • ν = 0 → r = 0 from H _ _
+  rintro n rfl
+  have hrep := isCubicalRepresentative_ofCube_skeletonCellCube (univ : Set Sph) k (m + 1) default
+  rw [NormalizedCubicalChain.cast_rfl]
+  refine ⟨_, hrep, fun r hr ↦ ?_⟩
+  have h1 := congrArg (fun v ↦ (cellCubeBasis (univ : Set Sph) k (m + 1)).repr v default) hr
+  simpa only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
+    smul_eq_mul, mul_one, map_zero, Finsupp.coe_zero, Pi.zero_apply] using h1
 
 /-- The end point does not see the loops: it sends `a · σ`, for a `0`-chain `a` of the loops and
 the path cube `σ`, to `ε(a)` times the characteristic cube of the top cell. -/
@@ -715,41 +752,34 @@ private theorem map_endpoint_leftAct_spherePathCube
           (skeletonCellCube (univ : Set Sph) (m + 2) default)) := by
   let _ := TopCat.sphereRelCWComplex h
   let _ := TopCat.uniqueCellSphereRelCWComplex h (n := m + 2) (by omega)
-  -- The ambient map of the pair map is the end point followed by the inclusion into the skeleton.
-  have key : NormalizedCubicalChain.map k
-        ((sphereToTopSkeleton h).comp (MoorePathFrom.endpoint Sph (spherePolePoint h)))
-        (0 + (m + 1 + 1))
-        (NormalizedCubicalChain.leftAct (MooreLoopSpace Sph (spherePolePoint h))
-          (MoorePathFrom Sph (spherePolePoint h)) k 0 (m + 1 + 1) a
-          (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
-            (spherePathCube h))) =
-      NormalizedCubicalChain.augment _ k a • NormalizedCubicalChain.cast k (Nat.zero_add _).symm
-        (NormalizedCubicalChain.ofCube _ k
-          (skeletonCellCube (univ : Set Sph) (m + 2) default)) := by
-    rw [map_leftAct_eq_map_leftAct_map_const_one
-        ((sphereToTopSkeleton h).comp (MoorePathFrom.endpoint Sph (spherePolePoint h)))
-        (fun ω γ ↦ congrArg (sphereToTopSkeleton h) (MoorePathFrom.endpoint_leftAct ω γ)),
-      NormalizedCubicalChain.map_const_zero, ← NormalizedCubicalChain.one_def, map_smul,
-      LinearMap.smul_apply, map_smul]
-    congr 1
-    have h1 := NormalizedCubicalChain.one_leftAct (G := MooreLoopSpace Sph (spherePolePoint h))
-      (R := k) (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
-        (spherePathCube h))
-    have h2 : NormalizedCubicalChain.leftAct (MooreLoopSpace Sph (spherePolePoint h))
-          (MoorePathFrom Sph (spherePolePoint h)) k 0 (m + 1 + 1)
-          (NormalizedCubicalChain.one (MooreLoopSpace Sph (spherePolePoint h)) k)
-          (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
-            (spherePathCube h)) =
-        NormalizedCubicalChain.cast k (Nat.zero_add _).symm
-          (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
-            (spherePathCube h)) := by
-      conv_rhs => rw [← h1]
-      rw [NormalizedCubicalChain.cast_cast, NormalizedCubicalChain.cast_rfl]
-    rw [h2, NormalizedCubicalChain.map_cast]
-    congr 1
-    exact (NormalizedCubicalChain.map_ofCube _ _ _).trans
-      (congrArg _ (sphereToTopSkeleton_comp_endpoint_comp_spherePathCube h))
-  exact key
+  -- The ambient map is the end point followed by the inclusion into the `n`-skeleton; `change`
+  -- reads the spaces of the pairs `MoorePathFrom.loopPair` and `skeletonPair` as such.
+  rw [hom_fst_sphereEndpointPairMap]
+  change NormalizedCubicalChain.map k
+    ((sphereToTopSkeleton h).comp (MoorePathFrom.endpoint Sph (spherePolePoint h))) _ _ = _
+  rw [map_leftAct_eq_map_leftAct_map_const_one
+      ((sphereToTopSkeleton h).comp (MoorePathFrom.endpoint Sph (spherePolePoint h)))
+      (fun ω γ ↦ congrArg (sphereToTopSkeleton h) (MoorePathFrom.endpoint_leftAct ω γ)),
+    NormalizedCubicalChain.map_const_zero, ← NormalizedCubicalChain.one_def, map_smul,
+    LinearMap.smul_apply, map_smul]
+  congr 1
+  have h1 := NormalizedCubicalChain.one_leftAct (G := MooreLoopSpace Sph (spherePolePoint h))
+    (R := k) (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
+      (spherePathCube h))
+  have h2 : NormalizedCubicalChain.leftAct (MooreLoopSpace Sph (spherePolePoint h))
+        (MoorePathFrom Sph (spherePolePoint h)) k 0 (m + 1 + 1)
+        (NormalizedCubicalChain.one (MooreLoopSpace Sph (spherePolePoint h)) k)
+        (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
+          (spherePathCube h)) =
+      NormalizedCubicalChain.cast k (Nat.zero_add _).symm
+        (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
+          (spherePathCube h)) := by
+    conv_rhs => rw [← h1]
+    rw [NormalizedCubicalChain.cast_cast, NormalizedCubicalChain.cast_rfl]
+  rw [h2, NormalizedCubicalChain.map_cast]
+  congr 1
+  exact (NormalizedCubicalChain.map_ofCube _ _ _).trans
+    (congrArg _ (sphereToTopSkeleton_comp_endpoint_comp_spherePathCube h))
 
 /-- **The end point detects the top relative homology of the based paths of the sphere.** The map
 `H_n(P_b Sⁿ, Ω_b Sⁿ; k) → H_n(Sⁿ, {b}; k)` induced by the end point is injective. A relative class
@@ -793,18 +823,14 @@ private theorem injective_homologyMap_sphereEndpointPairMap :
       (0 + (m + 1 + 1)) (MoorePathPullback.cubicalHomologyCubeBoundaryEquiv (sphereCubePaths h)
         (source_sphereCubePaths h) (target_sphereCubePaths h) k 0 ((K.homologyπ 0).hom z)) = μ := by
     rw [hμa, loopHomologyZeroπ_apply]
+    -- `Φ` is by definition the composite of the two maps, and `z` is `K.cycles₀Iso.inv a`.
     rfl
   rw [hμz, hμ] at hrep
   -- The end point does not see the loops: it sends `a · σ` to `ε(a)` times the characteristic cube.
   replace hrep := map_endpoint_leftAct_spherePathCube h k a ▸ hrep
-  -- The characteristic cube represents a basis vector of `H_n(Sⁿ, {b}; k)`.
-  obtain ⟨ν, hν, hνr⟩ := exists_isCubicalRepresentative_cast k (Nat.zero_add (m + 1 + 1)).symm
-    (isCubicalRepresentative_ofCube_skeletonCellCube (univ : Set Sph) k (m + 1) default)
-  have hε : NormalizedCubicalChain.augment _ k a = 0 := by
-    have h0 := hνr _ ((hν.smul (NormalizedCubicalChain.augment _ k a)).unique hrep)
-    have h1 := congrArg (fun v ↦ (cellCubeBasis (univ : Set Sph) k (m + 1)).repr v default) h0
-    simpa only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
-      smul_eq_mul, mul_one, map_zero, Finsupp.coe_zero, Pi.zero_apply] using h1
+  -- The characteristic cube represents a basis vector of `H_n(Sⁿ, {b}; k)`, so `ε(a) = 0`.
+  obtain ⟨ν, hν, hνr⟩ := exists_isCubicalRepresentative_cast_ofCube_skeletonCellCube h k
+  have hε := hνr _ ((hν.smul (NormalizedCubicalChain.augment _ k a)).unique hrep)
   -- So `a` is a boundary, and `μ = 0`.
   rw [hμa, (loopHomologyZeroπ_eq_zero_iff a).2
     (loopZeroChain_mem_range_boundary_of_augment_eq_zero hε), map_zero]
@@ -813,7 +839,7 @@ private theorem injective_homologyMap_sphereEndpointPairMap :
 cube `σ`, is a relative cycle of `(P_b Sⁿ, Ω_b Sⁿ)` whose connecting class is that of `c - u x`. -/
 private theorem exists_isCubicalRepresentative_sub_smul_spherePathCube
     (c : ((normalizedCubicalChainComplex k).obj
-      (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))).cycles (m + 1))
+      (MoorePathFrom.loopPair Sph (spherePolePoint h)).snd).cycles (m + 1))
     (C : NormalizedCubicalChain (MoorePathFrom.loopPair Sph (spherePolePoint h)).fst k (m + 1 + 1))
     (hC : NormalizedCubicalChain.boundary _ k (m + 1) C =
       NormalizedCubicalChain.map k (MoorePathFrom.loopPair Sph (spherePolePoint h)).map.hom
@@ -823,13 +849,11 @@ private theorem exists_isCubicalRepresentative_sub_smul_spherePathCube
         (C - u • NormalizedCubicalChain.ofCube _ k (spherePathCube h)) μ ∧
       ((MoorePathFrom.loopPair Sph (spherePolePoint h)).cubicalHomologyδ k (m + 1 + 1)
           (m + 1)).hom μ =
-        (((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1)).hom
-          (c - u • show ((normalizedCubicalChainComplex k).obj
-            (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))).cycles (m + 1) from
-              sphereAttachingCycle h k) := by
+        (((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1)).hom c -
+          u • (((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1)).hom
+            (sphereAttachingCycle h k) := by
   let P := MoorePathFrom.loopPair Sph (spherePolePoint h)
-  let K := (normalizedCubicalChainComplex k).obj
-    (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))
+  let K := (normalizedCubicalChainComplex k).obj P.snd
   let x : K.cycles (m + 1) := sphereAttachingCycle h k
   let s : NormalizedCubicalChain P.fst k (m + 1 + 1) :=
     NormalizedCubicalChain.ofCube _ k (spherePathCube h)
@@ -849,7 +873,7 @@ private theorem exists_isCubicalRepresentative_sub_smul_spherePathCube
     ⟨(K.iCycles (m + 1)).hom (c - u • x),
       (normalizedCubicalChainComplex_map_f_apply _ _ _).trans
         (hD.trans (normalizedCubicalChainComplex_obj_d_apply _ _ _).symm)⟩
-  exact ⟨μ, hμ, hμ.cubicalHomologyδ_eq (c - u • x) hD⟩
+  exact ⟨μ, hμ, (hμ.cubicalHomologyδ_eq (c - u • x) hD).trans (by rw [map_sub, map_smul])⟩
 
 /-- If the end point of a chain `C` of paths is `u` times the characteristic map of the top cell up
 to a boundary `∂ E`, then the end point of `C - u σ`, for the path cube `σ`, is the boundary of
@@ -868,21 +892,20 @@ private theorem map_endpoint_sub_smul_spherePathCube
         (NormalizedCubicalChain.map k (sphereToTopSkeleton h) _ E) := by
   let _ := TopCat.sphereRelCWComplex h
   let _ := TopCat.uniqueCellSphereRelCWComplex h (n := m + 2) (by omega)
-  let f := (TopPair.Hom.fst (sphereEndpointPairMap h)).hom
-  -- `f` is the end point followed by the inclusion into the `n`-skeleton.
-  have hfC : NormalizedCubicalChain.map k f (m + 1 + 1) C =
+  have hfC : NormalizedCubicalChain.map k (TopPair.Hom.fst (sphereEndpointPairMap h)).hom
+      (m + 1 + 1) C =
       NormalizedCubicalChain.map k (sphereToTopSkeleton h) (m + 1 + 1)
         (u • NormalizedCubicalChain.ofCube Sph k (sphereCubeMap h) +
           NormalizedCubicalChain.boundary Sph k (m + 1 + 1) E) := by
-    rw [← hE]
+    rw [← hE, hom_fst_sphereEndpointPairMap]
     exact LinearMap.congr_fun (NormalizedCubicalChain.map_comp k (sphereToTopSkeleton h)
       (MoorePathFrom.endpoint Sph (spherePolePoint h)) (m + 1 + 1)) C
-  have hfs : NormalizedCubicalChain.map k f (m + 1 + 1)
-        (NormalizedCubicalChain.ofCube _ k (spherePathCube h)) =
+  have hfs : NormalizedCubicalChain.map k (TopPair.Hom.fst (sphereEndpointPairMap h)).hom
+        (m + 1 + 1) (NormalizedCubicalChain.ofCube _ k (spherePathCube h)) =
       NormalizedCubicalChain.map k (sphereToTopSkeleton h) (m + 1 + 1)
         (NormalizedCubicalChain.ofCube Sph k (sphereCubeMap h)) := by
     rw [NormalizedCubicalChain.map_ofCube, NormalizedCubicalChain.map_ofCube,
-      sphereToTopSkeleton_comp_sphereCubeMap]
+      sphereToTopSkeleton_comp_sphereCubeMap, hom_fst_sphereEndpointPairMap]
     exact congrArg _ (sphereToTopSkeleton_comp_endpoint_comp_spherePathCube h)
   rw [map_sub, map_smul, hfC, hfs, map_add, map_smul]
   exact (add_sub_cancel_left _ _).trans (NormalizedCubicalChain.map_boundary_apply _ _ _)
@@ -906,9 +929,9 @@ private theorem homologyπ_eq_smul_homologyπ_sphereAttachingCycle_of_endpoint
       u • (((normalizedCubicalChainComplex k).obj _).homologyπ (m + 1)).hom
         (sphereAttachingCycle h k) := by
   let _ := TopCat.sphereRelCWComplex h
-  let K := (normalizedCubicalChainComplex k).obj
-    (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))
   let e := sphereEndpointPairMap h
+  -- `MoorePathFrom.loopPair` is an `abbrev`: its two spaces are the paths and the loops, and its
+  -- map is `MooreLoopSpace.toMoorePathFrom`, so `c`, `C` and `hC` are read in the pair.
   obtain ⟨μ, hμ, hδ⟩ := exists_isCubicalRepresentative_sub_smul_spherePathCube h k c C hC u
   -- The end point of `C - u σ` is a boundary of `Sⁿ`, so the image of `μ` vanishes.
   have he : homologyMap (TopPair.cubicalChainComplexMap k e) (m + 1 + 1) μ = 0 := by
@@ -923,10 +946,7 @@ private theorem homologyπ_eq_smul_homologyπ_sphereAttachingCycle_of_endpoint
   have hμ0 : μ = 0 :=
     injective_homologyMap_sphereEndpointPairMap h k (he.trans (map_zero _).symm)
   rw [hμ0, map_zero] at hδ
-  have h0 : (K.homologyπ (m + 1)).hom
-      (c - u • show K.cycles (m + 1) from sphereAttachingCycle h k) = 0 := hδ.symm
-  rw [map_sub, map_smul, sub_eq_zero] at h0
-  exact h0
+  exact sub_eq_zero.1 hδ.symm
 
 /-- If a chain `F` of paths bounds `C - u σ - y`, for the path cube `σ` and a chain `y` of the
 loops, then the end point of `C` is `u` times the characteristic map of the top cell up to the
@@ -957,9 +977,8 @@ private theorem map_endpoint_eq_of_boundary_eq
     rw [← LinearMap.comp_apply, ← NormalizedCubicalChain.map_comp, hev,
       NormalizedCubicalChain.map_const_succ, LinearMap.zero_apply]
   have hσ : NormalizedCubicalChain.map k ev (m + 1 + 1) s =
-      NormalizedCubicalChain.ofCube Sph k (sphereCubeMap h) := by
-    rw [NormalizedCubicalChain.map_ofCube]
-    exact congrArg _ (endpoint_comp_spherePathCube h)
+      NormalizedCubicalChain.ofCube Sph k (sphereCubeMap h) :=
+    map_endpoint_ofCube_spherePathCube h k
   have e1 : NormalizedCubicalChain.map k ev (m + 1 + 1)
       (C - u • s - NormalizedCubicalChain.map k P.map.hom (m + 1 + 1) y) =
         NormalizedCubicalChain.boundary Sph k (m + 1 + 1) (NormalizedCubicalChain.map k ev _ F) :=
@@ -999,6 +1018,9 @@ private theorem exists_endpoint_eq_of_homologyπ_eq_smul
   let K := (normalizedCubicalChainComplex k).obj
     (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))
   let x : K.cycles (m + 1) := sphereAttachingCycle h k
+  -- `MoorePathFrom.loopPair` is an `abbrev`: its two spaces are the paths and the loops, and its
+  -- map is `MooreLoopSpace.toMoorePathFrom`; `C'`, `y'` and `hC'` read `C`, `y` and `hC` in the
+  -- pair.
   let C' : NormalizedCubicalChain P.fst k (m + 1 + 1) := C
   let s : NormalizedCubicalChain P.fst k (m + 1 + 1) :=
     NormalizedCubicalChain.ofCube _ k (spherePathCube h)
@@ -1011,6 +1033,7 @@ private theorem exists_endpoint_eq_of_homologyπ_eq_smul
   have hy' : NormalizedCubicalChain.boundary P.snd k (m + 1) y' = A - u • B := by
     refine (normalizedCubicalChainComplex_obj_d_apply _ _ _).symm.trans (hy.trans ?_)
     rw [map_smul]
+    -- The chains of `K` are those of `P.snd`; `rfl` identifies the two subtractions.
     rfl
   have hC' : NormalizedCubicalChain.boundary P.fst k (m + 1) C' =
       NormalizedCubicalChain.map k P.map.hom (m + 1) A := hC
