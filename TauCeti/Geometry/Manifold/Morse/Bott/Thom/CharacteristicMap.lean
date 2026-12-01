@@ -59,7 +59,10 @@ The model fibre labelling the total space of `ν⁻` is a free parameter: the su
 the gauge do not see it. For two labels the identity on vectors is an isomorphism of the
 disc-sphere pairs (`IsCriticalSubmanifold.negativeDiscSpherePairModelIso`) through which the two
 characteristic maps of `Θ` agree
-(`IsCriticalSubmanifold.negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap`).
+(`IsCriticalSubmanifold.negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap`),
+also read on relative singular homology and cohomology
+(`IsCriticalSubmanifold.singularHomologyMap_negativeDiscCharacteristicMap_eq_comp`,
+`IsCriticalSubmanifold.singularCohomologyMap_negativeDiscCharacteristicMap_eq_comp`).
 This lets the characteristic maps be read with a model fibre in the universe of `M`, as the
 orientation-twisted homology of disc-sphere pairs requires, while the vector bundle structure of
 `ν⁻` is built from frames indexed by `Fin r`.
@@ -562,6 +565,45 @@ theorem negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap (F
   refine (h.coe_negativeDiscCharacteristicMap_fst_apply hn g F₂ hε hΘc hΘf
     (TopPair.Hom.fst (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε).hom v)).trans ?_
   rw [coe_negativeDiscSpherePairModelIso_hom_fst_apply]
+
+/-- On relative singular homology, the characteristic map of `Θ` for the model fibre `F₁` is the
+relabelling isomorphism to `F₂` (`IsCriticalSubmanifold.negativeDiscSpherePairModelIso`) followed
+by the characteristic map of `Θ` for `F₂`. -/
+@[reassoc]
+theorem singularHomologyMap_negativeDiscCharacteristicMap_eq_comp (F₁ F₂ : Type*)
+    (hε : 0 < ε) (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {C : Type*} [Category C] [Limits.HasCoproducts.{u} C] [Preadditive C] [CategoryWithHomology C]
+    (R : C) (k : ℕ) :
+    letI := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
+    letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
+    TopPair.singularHomologyMap (h.negativeDiscCharacteristicMap hn g F₁ hε hΘc hΘf) R k =
+      (TopPair.singularHomologyMapIso R (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε) k).hom ≫
+        TopPair.singularHomologyMap (h.negativeDiscCharacteristicMap hn g F₂ hε hΘc hΘf) R k := by
+  rw [TopPair.singularHomologyMapIso_hom, ← TopPair.singularHomologyMap_comp,
+    negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap]
+
+/-- On relative singular cohomology, the characteristic map of `Θ` for the model fibre `F₁` is the
+characteristic map of `Θ` for `F₂` followed by the relabelling isomorphism from `F₂`
+(`IsCriticalSubmanifold.negativeDiscSpherePairModelIso`). -/
+@[reassoc]
+theorem singularCohomologyMap_negativeDiscCharacteristicMap_eq_comp (F₁ F₂ : Type*)
+    (hε : 0 < ε) (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {C : Type*} [Category C] [Limits.HasCoproducts.{u} C] [Abelian C] (R : C) (K : Type*) [Ring K]
+    [Linear K C] (N : C) (k : ℕ) :
+    letI := subbundleTopology P (F' := F₁) (h.negativeNormalSpace hn g)
+    letI := subbundleTopology P (F' := F₂) (h.negativeNormalSpace hn g)
+    TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
+        (h.negativeDiscCharacteristicMap hn g F₁ hε hΘc hΘf) k =
+      TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
+          (h.negativeDiscCharacteristicMap hn g F₂ hε hΘc hΘf) k ≫
+        (TopPair.singularCohomologyMapIso R K N
+          (h.negativeDiscSpherePairModelIso hn P g F₁ F₂ ε) k).hom := by
+  rw [TopPair.singularCohomologyMapIso_hom, ← TopPair.singularCohomologyMap_comp,
+    negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap]
 
 end IsCriticalSubmanifold
 

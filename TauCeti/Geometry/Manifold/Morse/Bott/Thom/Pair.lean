@@ -781,9 +781,8 @@ theorem exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap [T2Space 
   have := hhom R n
   -- Relabelling the model fibre `Fin r → ℝ` as `F'` composes the characteristic map with an
   -- isomorphism.
-  rw [← IsCriticalSubmanifold.negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap
-      hn h.toIsCriticalSubmanifold g.toRiemannianMetric F' (Fin r → ℝ),
-    TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMapIso_hom]
+  rw [IsCriticalSubmanifold.singularHomologyMap_negativeDiscCharacteristicMap_eq_comp
+    hn h.toIsCriticalSubmanifold g.toRiemannianMetric F' (Fin r → ℝ)]
   infer_instance
 
 /-- **Every Morse–Bott normal form attaches the disc bundle of the negative normal bundle across the
@@ -830,9 +829,8 @@ theorem exists_isIso_singularCohomologyMap_negativeDiscCharacteristicMap [T2Spac
   have := hcohom R k N n
   -- Relabelling the model fibre `Fin r → ℝ` as `F'` composes the characteristic map with an
   -- isomorphism.
-  rw [← IsCriticalSubmanifold.negativeDiscSpherePairModelIso_hom_comp_negativeDiscCharacteristicMap
-      hn h.toIsCriticalSubmanifold g.toRiemannianMetric F' (Fin r → ℝ),
-    TopPair.singularCohomologyMap_comp, ← TopPair.singularCohomologyMapIso_hom]
+  rw [IsCriticalSubmanifold.singularCohomologyMap_negativeDiscCharacteristicMap_eq_comp
+    hn h.toIsCriticalSubmanifold g.toRiemannianMetric F' (Fin r → ℝ)]
   infer_instance
 
 /-- A compact band `f⁻¹[a, b]` around the level `c` of a compact Morse–Bott submanifold, holding no

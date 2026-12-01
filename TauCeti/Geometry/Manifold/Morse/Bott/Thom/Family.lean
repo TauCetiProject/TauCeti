@@ -291,16 +291,11 @@ theorem exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristi
   simp only [hcomp] at hfin
   -- Relabelling the model fibres `Fin (r j) → ℝ` of the attached disc-sphere pairs as `F'' j`
   -- composes the characteristic maps with isomorphisms.
-  let e := biproduct.mapIso fun j ↦ TopPair.singularHomologyMapIso R
-    ((h j).negativeDiscSpherePairModelIso hn (P j) (g j).toRiemannianMetric (F'' j)
-      (Fin (r j) → ℝ) ε) k
-  rw [show (biproduct.desc fun j ↦ TopPair.singularHomologyMap
-      ((h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (F'' j) hε
-        ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx)) R k) =
-      e.hom ≫ biproduct.desc fun j ↦ TopPair.singularHomologyMap
-        ((h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (Fin (r j) → ℝ) hε
-          ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx)) R k by
-    simp [e, ← TopPair.singularHomologyMap_comp]]
+  conv =>
+    enter [1, 1, j]
+    rw [IsCriticalSubmanifold.singularHomologyMap_negativeDiscCharacteristicMap_eq_comp
+      hn (h j).toIsCriticalSubmanifold (g j).toRiemannianMetric (F'' j) (Fin (r j) → ℝ)]
+  rw [← biproduct.map_desc, ← biproduct.mapIso_hom]
   infer_instance
 
 /-- **The characteristic maps of any Morse–Bott normal forms decompose the relative cohomology
@@ -375,17 +370,11 @@ theorem exists_isIso_biproductLift_singularCohomologyMap_negativeDiscCharacteris
   simp only [hcomp] at hfin
   -- Relabelling the model fibres `Fin (r j) → ℝ` of the attached disc-sphere pairs as `F'' j`
   -- composes the characteristic maps with isomorphisms.
-  let e := biproduct.mapIso fun j ↦ TopPair.singularCohomologyMapIso R K N
-    ((h j).negativeDiscSpherePairModelIso hn (P j) (g j).toRiemannianMetric (F'' j)
-      (Fin (r j) → ℝ) ε) k
-  rw [show (biproduct.lift fun j ↦ TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-      ((h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (F'' j) hε
-        ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx)) k) =
-      (biproduct.lift fun j ↦ TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-        ((h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (Fin (r j) → ℝ) hε
-          ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx)) k) ≫
-        e.hom by
-    simp [e, ← TopPair.singularCohomologyMap_comp]]
+  conv =>
+    enter [1, 1, j]
+    rw [IsCriticalSubmanifold.singularCohomologyMap_negativeDiscCharacteristicMap_eq_comp
+      hn (h j).toIsCriticalSubmanifold (g j).toRiemannianMetric (F'' j) (Fin (r j) → ℝ)]
+  rw [← biproduct.lift_map, ← biproduct.mapIso_hom]
   infer_instance
 
 end Family
