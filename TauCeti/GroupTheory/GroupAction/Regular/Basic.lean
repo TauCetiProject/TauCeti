@@ -40,6 +40,9 @@ The order of a group acting freely divides the degree by
   its inverse intertwine left multiplication with the action.
 * `MulAction.regularEquiv_smul_base`, `MulAction.regularEquiv_smul_base_symm_apply`: moving the
   base point by `m` multiplies coordinates on the right by `m⁻¹`.
+* `TauCeti.smul_smul_eq_mul_mul_inv_smul_smul`, `MulAction.smul_regularEquiv_of_mem_stabilizer`:
+  in any group action `g • n • a = (g * n * g⁻¹) • g • a`, so an element `g` fixing the base point
+  of a regular normal subgroup acts on coordinates by conjugation.
 * `MulAction.natCard_eq_of_regular`: the order of a group acting regularly on a nonempty set is the
   degree.
 * `MulAction.isPretransitive_of_natCard_eq`, `MulAction.isCancelSMul_of_natCard_eq`: for a finite
@@ -60,6 +63,16 @@ The order of a group acting freely divides the degree by
 -/
 
 public section
+
+namespace TauCeti
+
+/-- In any group action, acting by `g` carries the action of `n` to the action of the conjugate
+`g * n * g⁻¹`: the point `g • n • a` is `(g * n * g⁻¹) • g • a`. -/
+theorem smul_smul_eq_mul_mul_inv_smul_smul {G Ω : Type*} [Group G] [MulAction G Ω] (g n : G)
+    (a : Ω) : g • n • a = (g * n * g⁻¹) • g • a := by
+  rw [smul_smul, smul_smul, inv_mul_cancel_right]
+
+end TauCeti
 
 namespace MulAction
 
@@ -176,6 +189,16 @@ variable [Group G] [MulAction G Ω]
 theorem regularEquiv_smul_base_symm_apply [IsPretransitive G Ω] [IsCancelSMul G Ω] (a b : Ω)
     (m : G) : (regularEquiv G (m • a)).symm b = (regularEquiv G a).symm b * m⁻¹ := by
   rw [regularEquiv_symm_apply_eq_iff, mul_smul, inv_smul_smul, regularEquiv_symm_smul]
+
+/-- For a normal subgroup `N` of `G` acting regularly on `Ω`, an element `g` of `G` fixing the
+base point `a` acts on the coordinates of a point by conjugation: it sends `n • a` to
+`(g * n * g⁻¹) • a`. -/
+theorem smul_regularEquiv_of_mem_stabilizer {N : Subgroup G} [N.Normal] [IsPretransitive N Ω]
+    [IsCancelSMul N Ω] {a : Ω} {g : G} (hg : g ∈ stabilizer G a) (n : N) :
+    g • regularEquiv N a n = regularEquiv N a (MulAut.conjNormal g n) := by
+  rw [regularEquiv_apply, regularEquiv_apply, Subgroup.smul_def, Subgroup.smul_def,
+    MulAut.conjNormal_apply, TauCeti.smul_smul_eq_mul_mul_inv_smul_smul,
+    mem_stabilizer_iff.mp hg]
 
 /-- A regular subgroup is complementary to any point stabilizer. -/
 theorem _root_.Subgroup.isComplement'_stabilizer_of_regular (N : Subgroup G)
