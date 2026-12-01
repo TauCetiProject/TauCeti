@@ -21,6 +21,11 @@ for the variable of `ℤ_[p]⟦t⟧`, so that `q = 1 + t`:
 * `p ∈ ([p]_q, [p]_{q ^ p})`, the condition `p ∈ I + φ(I) A` for `I = ([p]_q)`;
 * `p ∉ (q - 1, q ^ p - 1)`, so the same condition fails for `I = (q - 1)`, and `(q - 1)` is not
   the ideal of a prism.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Example 1.3, Example 2.20 (2), Lemma 2.25, Lemma 3.1 and Notation 16.1.
 -/
 
 public section
