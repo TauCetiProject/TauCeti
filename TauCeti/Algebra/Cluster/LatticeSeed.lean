@@ -446,6 +446,7 @@ theorem signedMutation_weightedPairing_pivot_row (hAlt : B.IsAlt) (sign : ℤ) (
 
 /-- Pairing an arbitrary ambient vector with a weighted column away from the pivot adds a
 multiple of its original weighted pivot pairing. -/
+@[simp]
 theorem signedMutation_weightedPairing_of_ne_index (hAlt : B.IsAlt) (sign : ℤ)
     {j k : K} (hj : j ≠ k) (x : N) :
     (s.signedMutation B hB hAlt sign k).weightedPairing B hB x j =
