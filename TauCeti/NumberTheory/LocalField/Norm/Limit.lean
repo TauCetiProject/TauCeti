@@ -84,15 +84,8 @@ preceding coordinate. -/
 theorem mem_principalUnitNormLimit {u : ∀ n, Additive (unitFiltration (K n) 1)} :
     u ∈ principalUnitNormLimit K p ↔
       ∀ n, principalUnitNormLinear (K n) (K (n + 1)) p (u (n + 1)) = u n := by
-  refine ((principalUnitNormTower K p).mem_limWithTopology (x := u)).trans ?_
-  constructor
-  · intro h n
-    have hn := h n
-    rw [principalUnitNormTower_transition] at hn
-    exact hn
-  · intro h n
-    rw [principalUnitNormTower_transition]
-    exact h n
+  simpa only [principalUnitNormTower_transition, ContinuousLinearMap.coe_coe] using!
+    (principalUnitNormTower K p).mem_limWithTopology (x := u)
 
 /-- The compatible families form a closed subset of the product of principal-unit groups. -/
 theorem isClosed_principalUnitNormLimit :
@@ -110,12 +103,12 @@ namespace PrincipalUnitNormLimit
 
 /-- Evaluation at level `n` as a continuous linear map. -/
 def proj (n : ℕ) : principalUnitNormLimit K p →L[ℤ_[p]] Additive (unitFiltration (K n) 1) :=
-  (principalUnitNormTower K p).limProj n
+  (principalUnitNormTower K p).limWithTopologyπ n
 
 /-- The level projection returns the corresponding coordinate. -/
 theorem proj_apply (n : ℕ) (u : principalUnitNormLimit K p) :
     proj K p n u = u.val n :=
-  (principalUnitNormTower K p).limProj_apply n u
+  (principalUnitNormTower K p).limWithTopologyπ_apply n u
 
 /-- A map into the norm limit is continuous exactly when each of its level projections is
 continuous. -/
@@ -127,7 +120,8 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → principalUnit
 @[simp]
 theorem principalUnitNormLinear_proj_succ (n : ℕ) (u : principalUnitNormLimit K p) :
     principalUnitNormLinear (K n) (K (n + 1)) p (proj K p (n + 1) u) = proj K p n u := by
-  simpa only [proj_apply] using (mem_principalUnitNormLimit K p).mp u.property n
+  simpa only [proj, principalUnitNormTower_transition, ContinuousLinearMap.coe_coe] using!
+    (principalUnitNormTower K p).transition_limWithTopologyπ_succ u n
 
 /-- Two norm-compatible families are equal when all their coordinates agree. -/
 @[ext]
@@ -139,17 +133,14 @@ theorem ext {u v : principalUnitNormLimit K p} (h : ∀ n, proj K p n u = proj K
 def ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
     (hu : ∀ n, principalUnitNormLinear (K n) (K (n + 1)) p (u (n + 1)) = u n) :
     principalUnitNormLimit K p :=
-  (principalUnitNormTower K p).limWithTopologyOfFamily u (by
-    intro n
-    rw [principalUnitNormTower_transition]
-    exact hu n)
+  ⟨u, (mem_principalUnitNormLimit K p).mpr hu⟩
 
 /-- Forming a point from its coordinates preserves each coordinate. -/
 @[simp]
 theorem proj_ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
     (hu : ∀ n, principalUnitNormLinear (K n) (K (n + 1)) p (u (n + 1)) = u n) (n : ℕ) :
     proj K p n (ofFamily K p u hu) = u n :=
-  (principalUnitNormTower K p).limProj_limWithTopologyOfFamily u _ n
+  proj_apply K p n (ofFamily K p u hu)
 
 variable {E : Type*} [AddCommMonoid E] [Module ℤ_[p] E] [TopologicalSpace E]
 
@@ -165,11 +156,10 @@ linear map to the norm limit. -/
 def lift (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n) :
     E →L[ℤ_[p]] principalUnitNormLimit K p :=
-  (principalUnitNormTower K p).limContinuousLift f fun n ↦ by
+  (principalUnitNormTower K p).limWithTopologyLift f fun n ↦ by
     rw [principalUnitNormTower_transition]
-    have h := congrArg ContinuousLinearMap.toLinearMap (hf n)
-    rw [ContinuousLinearMap.toLinearMap_comp] at h
-    exact h
+    simpa only [ContinuousLinearMap.toLinearMap_comp] using!
+      congrArg ContinuousLinearMap.toLinearMap (hf n)
 
 /-- Each coordinate of a lifted value is the corresponding component map evaluated there. -/
 @[simp]
@@ -177,7 +167,7 @@ theorem proj_lift_apply (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K 
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n)
     (n : ℕ) (x : E) :
     proj K p n (lift K p f hf x) = f n x :=
-  (principalUnitNormTower K p).limProj_limContinuousLift_apply f _ n x
+  (principalUnitNormTower K p).limWithTopologyπ_limWithTopologyLift_apply f _ n x
 
 /-- Projecting the lifted map recovers the prescribed map to that level. -/
 @[simp]
@@ -185,14 +175,14 @@ theorem proj_lift (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n)
     (n : ℕ) :
     (proj K p n).comp (lift K p f hf) = f n :=
-  (principalUnitNormTower K p).limProj_comp_limContinuousLift f _ n
+  (principalUnitNormTower K p).limWithTopologyπ_comp_limWithTopologyLift f _ n
 
 /-- A continuous linear map with the prescribed projections is the norm-limit lift. -/
 theorem lift_unique (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n)
     {g : E →L[ℤ_[p]] principalUnitNormLimit K p} (hg : ∀ n, (proj K p n).comp g = f n) :
     g = lift K p f hf :=
-  (principalUnitNormTower K p).limContinuousLift_unique f _ hg
+  (principalUnitNormTower K p).limWithTopologyLift_unique f _ hg
 
 end PrincipalUnitNormLimit
 end TauCeti

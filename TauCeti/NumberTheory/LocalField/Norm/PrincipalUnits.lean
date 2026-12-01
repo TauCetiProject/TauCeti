@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.PadicModule
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.NumberTheory.Padics.Module
-import TauCeti.RingTheory.DiscreteValuationRing.Norm
 
 /-!
 # Norms on principal units
@@ -31,22 +30,6 @@ namespace TauCeti
 variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
-
-/-- The norm of a principal unit is a principal unit in every finite local-field extension. -/
-theorem normUnits_mem_unitFiltration_one {x : Lˣ} (hx : x ∈ unitFiltration L 1) :
-    Algebra.normUnits K x ∈ unitFiltration K 1 := by
-  let u := unitFiltrationToIntegerUnits 1 (⟨x, hx⟩ : unitFiltration L 1)
-  have hu : Units.map (Subring.subtype 𝒪[L] : 𝒪[L] →* L) u = x :=
-    unitsMap_subtype_unitFiltrationToIntegerUnits 1 _
-  have hres : residue 𝒪[L] (u : 𝒪[L]) = 1 :=
-    (mem_unitFiltration_one_iff_residue_eq_one u).mp (hu.symm ▸ hx)
-  have hnorm : Algebra.normUnits K x =
-      Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) (Algebra.normUnits 𝒪[K] u) := by
-    apply Units.ext
-    rw [← hu]
-    simp [Algebra.coe_normUnits, Subring.subtype_apply]
-  rw [hnorm, mem_unitFiltration_one_iff_residue_eq_one, Algebra.coe_normUnits,
-    IsDiscreteValuationRing.residue_norm, hres, map_one, one_pow]
 
 variable (K L)
 

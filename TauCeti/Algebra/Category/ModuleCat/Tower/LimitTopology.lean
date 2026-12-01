@@ -55,33 +55,47 @@ def limWithTopologyOfFamily (x : F.Product)
 variable [∀ n, TopologicalSpace (F.obj (op n))]
 
 /-- The level projection from the product-subspace limit as a continuous linear map. -/
-def limProj (n : ℕ) : F.limWithTopology →L[R] F.obj (op n) :=
+def limWithTopologyπ (n : ℕ) : F.limWithTopology →L[R] F.obj (op n) :=
   (ContinuousLinearMap.proj n).comp F.limWithTopology.subtypeL
 
 /-- The continuous linear projection evaluates the corresponding coordinate. -/
-theorem limProj_apply (n : ℕ) (x : F.limWithTopology) :
-    F.limProj n x = x.val n := by
-  simp [limProj]
+theorem limWithTopologyπ_apply (n : ℕ) (x : F.limWithTopology) :
+    F.limWithTopologyπ n x = x.val n := by
+  simp [limWithTopologyπ]
+
+/-- The transition sends the projection at level `n + 1` to the projection at level `n`. -/
+@[simp]
+theorem transition_limWithTopologyπ_succ (x : F.limWithTopology) (n : ℕ) :
+    F.transition n (F.limWithTopologyπ (n + 1) x) = F.limWithTopologyπ n x := by
+  simpa only [limWithTopologyπ_apply] using
+    F.transition_coe_lim_succ ⟨x.val, F.limWithTopology_def ▸ x.property⟩ n
+
+/-- The underlying linear maps of the projections commute with the transitions. -/
+@[simp]
+theorem transition_comp_limWithTopologyπ (n : ℕ) :
+    F.transition n ∘ₗ (F.limWithTopologyπ (n + 1)).toLinearMap =
+      (F.limWithTopologyπ n).toLinearMap :=
+  LinearMap.ext fun x ↦ F.transition_limWithTopologyπ_succ x n
 
 /-- The family constructor has the prescribed coordinates. -/
 @[simp]
-theorem limProj_limWithTopologyOfFamily (x : F.Product)
+theorem limWithTopologyπ_limWithTopologyOfFamily (x : F.Product)
     (hx : ∀ n, F.transition n (x (n + 1)) = x n) (n : ℕ) :
-    F.limProj n (F.limWithTopologyOfFamily x hx) = x n := by
-  simp [limProj_apply, limWithTopologyOfFamily]
+    F.limWithTopologyπ n (F.limWithTopologyOfFamily x hx) = x n := by
+  simp [limWithTopologyπ_apply, limWithTopologyOfFamily]
 
 /-- A map into the product-subspace limit is continuous exactly when its coordinates are. -/
 theorem continuous_limWithTopology_iff {X : Type*} [TopologicalSpace X]
     {f : X → F.limWithTopology} :
-    Continuous f ↔ ∀ n, Continuous (fun x ↦ F.limProj n (f x)) := by
+    Continuous f ↔ ∀ n, Continuous (fun x ↦ F.limWithTopologyπ n (f x)) := by
   rw [continuous_induced_rng, continuous_pi_iff]
-  simp only [Function.comp_apply, limProj_apply]
+  simp only [Function.comp_apply, limWithTopologyπ_apply]
 
 /-- Two points in the product-subspace limit agree when their projections agree. -/
 @[ext]
 theorem limWithTopology_ext {x y : F.limWithTopology}
-    (h : ∀ n, F.limProj n x = F.limProj n y) : x = y :=
-  Subtype.ext (funext fun n ↦ by simpa only [limProj_apply] using h n)
+    (h : ∀ n, F.limWithTopologyπ n x = F.limWithTopologyπ n y) : x = y :=
+  Subtype.ext (funext fun n ↦ by simpa only [limWithTopologyπ_apply] using h n)
 
 section Lift
 
@@ -91,11 +105,11 @@ variable {E : Type*} [AddCommMonoid E] [Module R E] [TopologicalSpace E]
 level projection agree. -/
 @[ext]
 theorem limWithTopology_hom_ext {f g : E →L[R] F.limWithTopology}
-    (h : ∀ n, (F.limProj n).comp f = (F.limProj n).comp g) : f = g :=
+    (h : ∀ n, (F.limWithTopologyπ n).comp f = (F.limWithTopologyπ n).comp g) : f = g :=
   ContinuousLinearMap.ext fun x ↦ F.limWithTopology_ext fun n ↦ DFunLike.congr_fun (h n) x
 
 /-- A compatible family of continuous linear maps factors through the product-subspace limit. -/
-def limContinuousLift (f : ∀ n, E →L[R] F.obj (op n))
+def limWithTopologyLift (f : ∀ n, E →L[R] F.obj (op n))
     (hf : ∀ n, F.transition n ∘ₗ (f (n + 1)).toLinearMap = (f n).toLinearMap) :
     E →L[R] F.limWithTopology :=
   (ContinuousLinearMap.pi f).codRestrict F.limWithTopology fun x ↦
@@ -103,26 +117,27 @@ def limContinuousLift (f : ∀ n, E →L[R] F.obj (op n))
 
 /-- Each coordinate of a lifted value is the corresponding component map evaluated there. -/
 @[simp]
-theorem limProj_limContinuousLift_apply (f : ∀ n, E →L[R] F.obj (op n))
+theorem limWithTopologyπ_limWithTopologyLift_apply (f : ∀ n, E →L[R] F.obj (op n))
     (hf : ∀ n, F.transition n ∘ₗ (f (n + 1)).toLinearMap = (f n).toLinearMap)
     (n : ℕ) (x : E) :
-    F.limProj n (F.limContinuousLift f hf x) = f n x := by
-  simp [limProj_apply, limContinuousLift]
+    F.limWithTopologyπ n (F.limWithTopologyLift f hf x) = f n x := by
+  simp [limWithTopologyπ_apply, limWithTopologyLift]
 
 /-- Composing a lift with a level projection recovers the corresponding component map. -/
 @[simp]
-theorem limProj_comp_limContinuousLift (f : ∀ n, E →L[R] F.obj (op n))
+theorem limWithTopologyπ_comp_limWithTopologyLift (f : ∀ n, E →L[R] F.obj (op n))
     (hf : ∀ n, F.transition n ∘ₗ (f (n + 1)).toLinearMap = (f n).toLinearMap)
     (n : ℕ) :
-    (F.limProj n).comp (F.limContinuousLift f hf) = f n :=
-  ContinuousLinearMap.ext fun x ↦ F.limProj_limContinuousLift_apply f hf n x
+    (F.limWithTopologyπ n).comp (F.limWithTopologyLift f hf) = f n :=
+  ContinuousLinearMap.ext fun x ↦ F.limWithTopologyπ_limWithTopologyLift_apply f hf n x
 
 /-- A continuous linear map with the prescribed projections is the lift of those maps. -/
-theorem limContinuousLift_unique (f : ∀ n, E →L[R] F.obj (op n))
+theorem limWithTopologyLift_unique (f : ∀ n, E →L[R] F.obj (op n))
     (hf : ∀ n, F.transition n ∘ₗ (f (n + 1)).toLinearMap = (f n).toLinearMap)
-    {g : E →L[R] F.limWithTopology} (hg : ∀ n, (F.limProj n).comp g = f n) :
-    g = F.limContinuousLift f hf :=
-  F.limWithTopology_hom_ext fun n ↦ (hg n).trans (F.limProj_comp_limContinuousLift f hf n).symm
+    {g : E →L[R] F.limWithTopology} (hg : ∀ n, (F.limWithTopologyπ n).comp g = f n) :
+    g = F.limWithTopologyLift f hf :=
+  F.limWithTopology_hom_ext fun n ↦
+    (hg n).trans (F.limWithTopologyπ_comp_limWithTopologyLift f hf n).symm
 
 end Lift
 
