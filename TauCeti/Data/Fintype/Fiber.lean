@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
+import TauCeti.Data.Set.Finite
 
 /-! # Occurrence counts in finite families
 
@@ -32,12 +33,10 @@ covering the range is weighted by its occurrence count.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
-* `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`: deleting the
-  indices with value `z` keeps the other counts, so equal counts away from `z` match the
-  remaining indices.
-* `Finset.prod_filter_subtype_ne`: a product over one fiber ignores the deletion of another.
-* `Finset.prod_filter_subtype_ne_equiv`: a product over one fiber is preserved by a value-preserving
-  matching of the indices away from another fiber.
+* `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`,
+  `Function.occCount_eq_of_forall_ne`: occurrence counts away from `z` and equality at `z`.
+* `Finset.prod_filter_subtype_ne`, `Finset.prod_filter_subtype_ne_equiv`: fiber products ignore
+  the deletion of another value `z`.
 * `Function.occCount_eq_count_map_univ`: occurrence counts as multiset multiplicities.
 * `Function.exists_perm_of_map_univ_eq`: equal multisets give a permutation.
 * `Multiset.exists_map_univ_eq`: enumeration of a multiset by any type of matching size.
@@ -211,6 +210,21 @@ theorem exists_equiv_subtype_ne_of_occCount_eq {Y : Type*} [Finite X] [Finite Y]
       · rw [occCount_subtype_ne_self, occCount_subtype_ne_self]
       · rw [occCount_subtype_ne u ha, occCount_subtype_ne v ha, h a ha]
   exact ⟨σ, congrFun hσ⟩
+
+/-- Two finite families on index types of the same cardinality with equal occurrence counts away
+from `z` also have equal occurrence count at `z`. -/
+theorem occCount_eq_of_forall_ne {Y : Type*} [Finite X] [Finite Y] {u : X → S} {v : Y → S}
+    {z : S} (hcard : Nat.card X = Nat.card Y) (h : ∀ a, a ≠ z → occCount u a = occCount v a) :
+    occCount u z = occCount v z := by
+  classical
+  let := Fintype.ofFinite X
+  let := Fintype.ofFinite Y
+  obtain ⟨T, hzT, huT, hvT⟩ := exists_finset_mem_and_forall_mem u v z
+  have hsumu := sum_occCount_eq_card u huT; have hsumv := sum_occCount_eq_card v hvT
+  rw [← Finset.add_sum_erase _ _ hzT] at hsumu hsumv
+  have herase : ∑ a ∈ T.erase z, occCount u a = ∑ a ∈ T.erase z, occCount v a :=
+    Finset.sum_congr rfl fun a ha => h a (Finset.mem_erase.mp ha).1
+  omega
 
 /-- Occurrence counts are the multiplicities in the multiset of values of a finite family. -/
 theorem occCount_eq_count_map_univ [Fintype X] [DecidableEq S] (f : X → S) (y : S) :

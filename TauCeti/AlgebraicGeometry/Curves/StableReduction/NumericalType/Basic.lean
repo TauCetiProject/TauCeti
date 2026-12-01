@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 
 /-!
 # Numerical types and their signed genus

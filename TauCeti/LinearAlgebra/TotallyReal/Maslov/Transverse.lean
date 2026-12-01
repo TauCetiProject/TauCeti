@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Symmetric
+public import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Euclidean
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Path
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Prod

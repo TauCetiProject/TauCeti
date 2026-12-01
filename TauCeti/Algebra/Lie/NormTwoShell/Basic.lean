@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrderedSignCover
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.NegOnePow
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 
 /-!
 # The signed Lie algebra of the norm-two shell of an even lattice

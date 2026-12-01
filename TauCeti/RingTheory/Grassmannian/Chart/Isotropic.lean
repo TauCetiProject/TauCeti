@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Sym.Card
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.MvPolynomial.Lift
-public import TauCeti.LinearAlgebra.Matrix.Symmetric
+public import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 public import TauCeti.LinearAlgebra.SymplecticGroup
 public import TauCeti.RingTheory.Grassmannian.Chart.Basic
 public import TauCeti.RingTheory.Grassmannian.Isotropic

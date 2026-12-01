@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Matrix.AdicComplete
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 
 /-!
 # Approximate isometries over an adically complete ring

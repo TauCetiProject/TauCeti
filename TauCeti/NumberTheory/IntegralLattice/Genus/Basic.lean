@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import Mathlib.Data.Nat.PrimeFin
 import Mathlib.Data.Int.Associated
 import TauCeti.NumberTheory.IntegralLattice.Localization.Ideals
-import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
@@ -197,10 +197,8 @@ theorem determinant_eq (h : L.SameGenus M) : L.determinant = M.determinant := by
     obtain ⟨u, hu⟩ := L.exists_determinant_eq_unit_sq_mul_of_localIntegralForm_equivalent M p
       (h.localIntegralForm_equivalent p)
     exact Associated.symm ⟨u ^ 2, by rw [hu, Units.val_pow_eq_pow_val, mul_comm]⟩
-  have hneg : L.sigNeg = M.sigNeg := congrArg (fun s ↦ s.2.2) h.signature_eq
-  rw [L.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-    M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant, hneg, discriminant_def,
-    discriminant_def, habs]
+  exact determinant_eq_of_signature_eq_of_discriminant_eq h.signature_eq
+    (by simpa [discriminant_def] using habs)
 
 /-- Lattices in one genus have discriminant groups of the same order. -/
 theorem natCard_discriminantGroup_eq (h : L.SameGenus M) :

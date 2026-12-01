@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Modular
-import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.Submodule.Finite
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -109,6 +108,8 @@ dyadic constituent of type II between constituents of type II
   at its own scale.
 * `LinearMap.BilinForm.IsJordanSplitting.exists_basis_restrict_biSup_Iic`: the constituents of
   index at most `j` have a Gram matrix `G` and a symmetric `H` with `G * H = π ^ j • 1`.
+* `LinearMap.BilinForm.iIsOrtho.isJordanSplitting_span`: an orthogonal basis with diagonal entries
+  `u i * π ^ k i` spans a Jordan splitting indexed by valuation scale.
 
 ## References
 
@@ -311,6 +312,24 @@ theorem isJordanSplitting_reverse {N : ℕ → Submodule R M} {π : R} (hN : Dir
       exact isModular_of_subsingleton
 
 end Modular
+
+/-- An orthogonal basis whose self-pairings have the form `u i * π ^ k i` for units `u i` spans
+a Jordan splitting indexed by the exponent fibers `{i | k i = m}`. -/
+theorem iIsOrtho.isJordanSplitting_span {R M ι : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Finite ι] {B : BilinForm R M} {b : Basis ι R M} (hb : B.iIsOrtho b)
+    {u : ι → Rˣ} {k : ι → ℕ} {π : R} (hbu : ∀ i, B (b i) (b i) = u i * π ^ k i) :
+    B.IsJordanSplitting π fun m ↦ Submodule.span R (b '' {i | k i = m}) := by
+  classical
+  let _ := Fintype.ofFinite ι
+  refine ⟨b.isInternal_span_image_fiber k,
+    fun m n hmn x hx y hy ↦ hb.apply_eq_zero_of_mem_span_image_fiber hmn hx hy, fun m ↦ ?_⟩
+  rw [hb.restrict_span_image_fiber_eq_smul hbu m]
+  exact isModular_def.mpr ⟨Matrix.toBilin (b.spanImageFiber k m) _, rfl,
+    (b.spanImageFiber k m).isPerfPair_of_isUnit_det (b.spanImageFiber k m) _ (by
+      change IsUnit ((Matrix.toBilin (b.spanImageFiber k m) _).toMatrix
+        (b.spanImageFiber k m)).det
+      rw [toMatrix_toBilin, Matrix.det_diagonal, ← Units.coe_prod]
+      exact Units.isUnit _)⟩
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
 

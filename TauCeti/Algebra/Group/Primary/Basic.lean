@@ -83,13 +83,41 @@ theorem MulEquiv.coe_primaryComponent_apply {G H : Type*} [CommGroup G] [CommGro
 
 /-- Applying `(MulEquiv.primaryComponent e n).symm` agrees with `e.symm` on the underlying
 elements. -/
-@[to_additive (attr := simp)
+@[to_additive
   /-- Applying `(AddEquiv.primaryComponent e n).symm` agrees with `e.symm` on the underlying
   elements. -/]
 theorem MulEquiv.coe_primaryComponent_symm_apply {G H : Type*} [CommGroup G] [CommGroup H]
     (e : G ≃* H) (n : ℕ) (y : CommGroup.primaryComponent H n) :
     ((e.primaryComponent n).symm y : G) = e.symm y := by
   simp [MulEquiv.primaryComponent]
+
+/-- The inverse of the restriction to `n`-primary components is the restriction of the inverse. -/
+@[to_additive (attr := simp)
+  /-- The inverse of the restriction to `n`-primary components is the restriction of the
+  inverse. -/]
+theorem MulEquiv.symm_primaryComponent {G H : Type*} [CommGroup G] [CommGroup H]
+    (e : G ≃* H) (n : ℕ) :
+    (e.primaryComponent n).symm = e.symm.primaryComponent n :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (by simp [coe_primaryComponent_symm_apply])
+
+/-- Restricting the identity multiplicative equivalence to `n`-primary components gives the
+identity. -/
+@[to_additive (attr := simp)
+  /-- Restricting the identity additive equivalence to `n`-primary components gives the
+  identity. -/]
+theorem MulEquiv.refl_primaryComponent (G : Type*) [CommGroup G] (n : ℕ) :
+    (MulEquiv.refl G).primaryComponent n = MulEquiv.refl (CommGroup.primaryComponent G n) :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (by simp)
+
+/-- Restricting a composition of multiplicative equivalences to `n`-primary components is the
+composition of their restrictions. -/
+@[to_additive (attr := simp)
+  /-- Restricting a composition of additive equivalences to `n`-primary components is the
+  composition of their restrictions. -/]
+theorem MulEquiv.trans_primaryComponent {G H K : Type*} [CommGroup G] [CommGroup H] [CommGroup K]
+    (e₁ : G ≃* H) (e₂ : H ≃* K) (n : ℕ) :
+    (e₁.trans e₂).primaryComponent n = (e₁.primaryComponent n).trans (e₂.primaryComponent n) :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (by simp)
 
 /-- The `n`-primary component of an `n`-group is isomorphic to the group itself. -/
 @[to_additive /-- The `n`-primary component of an additive `n`-group is isomorphic to the group

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
-public import TauCeti.NumberTheory.IntegralLattice.Genus
+public import TauCeti.NumberTheory.IntegralLattice.Genus.Basic
+import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Existence
 import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.VanDerBlij
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
 
@@ -52,14 +53,13 @@ theorem sameGenus_iff_of_isUnimodular (hLu : L.IsUnimodular) (hMu : M.IsUnimodul
   have : L.IsNondegenerate := ⟨hLu.nondegenerate⟩
   have : M.IsNondegenerate := ⟨hMu.nondegenerate⟩
   -- Read off the positive and negative indices from the signature equality.
-  have hpos : L.sigPos = M.sigPos := congrArg (fun s ↦ s.1) hsig
-  have hneg : L.sigNeg = M.sigNeg := congrArg (fun s ↦ s.2.2) hsig
+  have hpos : L.sigPos = M.sigPos := congrArg Prod.fst hsig
+  have hneg : L.sigNeg = M.sigNeg := congrArg (·.2.2) hsig
   -- Both determinants are `(-1) ^ n₋`, since both discriminants are `1`.
-  have hdet : L.determinant = M.determinant := by
-    rw [L.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-      M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-      L.isUnimodular_iff_discriminant_eq_one.mp hLu, M.isUnimodular_iff_discriminant_eq_one.mp hMu,
-      hneg]
+  have hdet : L.determinant = M.determinant :=
+    determinant_eq_of_signature_eq_of_discriminant_eq hsig
+      ((L.isUnimodular_iff_discriminant_eq_one.mp hLu).trans
+        (M.isUnimodular_iff_discriminant_eq_one.mp hMu).symm)
   have hL := L.isUnimodular_iff_isUnit_determinant.mp hLu
   have hM := M.isUnimodular_iff_isUnit_determinant.mp hMu
   refine (L.sameGenus_iff_localIntegralForm_equivalent_primeFactors M hdet hL.ne_zero).mpr
@@ -69,8 +69,8 @@ theorem sameGenus_iff_of_isUnimodular (hLu : L.IsUnimodular) (hMu : M.IsUnimodul
     Finset.mem_singleton] at hp
   subst hp
   -- By van der Blij's theorem both oddities are the common signature modulo `8`.
-  obtain ⟨w, hw⟩ := hLu.exists_isCharacteristicVector
-  obtain ⟨w', hw'⟩ := hMu.exists_isCharacteristicVector
+  obtain ⟨w, hw⟩ := L.exists_isCharacteristicVector
+  obtain ⟨w', hw'⟩ := M.exists_isCharacteristicVector
   have hLw := L.vanDerBlij hLu hw
   have hMw := M.vanDerBlij hMu hw'
   rw [hpos, hneg] at hLw

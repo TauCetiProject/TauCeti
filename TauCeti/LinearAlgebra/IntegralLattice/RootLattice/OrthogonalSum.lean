@@ -233,7 +233,7 @@ theorem discriminantGroupPiEquiv_glueWordIsometry (hv : ∀ i, (t i).Valid)
 /-- The module of glue words of a finite family of simply-laced components is nondegenerate. -/
 theorem isNondegenerate_pi_glueAlphabet :
     (FiniteQuadraticModule.pi fun i ↦ (t i).glueAlphabet (ht i)).IsNondegenerate :=
-  (FiniteQuadraticModule.isNondegenerate_pi_iff _).mpr fun i ↦
+  (FiniteBilinearModule.isNondegenerate_pi_iff _).mpr fun i ↦
     (t i).isNondegenerate_glueAlphabet (ht i)
 
 /-- The module of glue words of a finite family of valid simply-laced components has order

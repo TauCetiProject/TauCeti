@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.Data.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
@@ -23,7 +24,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.Dual.Divisibility
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 import TauCeti.LinearAlgebra.Submodule.Compl
 import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Valuation.FinsetDvd
@@ -82,6 +83,11 @@ own scale, `H` has even diagonal
 ## Main definitions
 
 * `LinearMap.BilinForm.IsModular`: `B` is `a` times a perfect pairing.
+
+## Main results
+
+* `LinearMap.BilinForm.iIsOrtho.restrict_span_image_fiber_eq_smul`: restricting a diagonalized
+  form to a valuation-exponent fiber gives `π ^ m` times a diagonal unit form.
 
 ## References
 
@@ -537,5 +543,23 @@ theorem exists_basis_toMatrix_mul_eq_of_isInternal [Module.Free R M] [Module.Fin
       ring
 
 end Gram
+
+/-- In an orthogonal basis with self-pairings `u i * π ^ k i`, the span of the basis vectors with
+`k i = m` carries `π ^ m` times the diagonal form of the units `u i`. -/
+theorem iIsOrtho.restrict_span_image_fiber_eq_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {b : Basis ι R M} (hb : B.iIsOrtho b) {π : R} {u : ι → Rˣ} {k : ι → ℕ}
+    (hbu : ∀ i, B (b i) (b i) = u i * π ^ k i) (m : ℕ) :
+    B.restrict (Submodule.span R (b '' {i | k i = m})) =
+      π ^ m • Matrix.toBilin (b.spanImageFiber k m) (Matrix.diagonal fun i ↦ (u i : R)) := by
+  refine ext_basis (b.spanImageFiber k m) fun i j ↦ ?_
+  have hD := congrFun₂ (toMatrix_toBilin (b.spanImageFiber k m)
+    (Matrix.diagonal fun i : {i // k i = m} ↦ (u i : R))) i j
+  rw [toMatrix_apply] at hD
+  rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, hD, restrict_apply,
+    LinearMap.domRestrict_apply, Basis.spanImageFiber_apply, Basis.spanImageFiber_apply]
+  obtain rfl | hij := eq_or_ne i j
+  · rw [hbu, Matrix.diagonal_apply_eq, i.property, mul_comm]
+  · rw [Matrix.diagonal_apply_ne _ hij, mul_zero]
+    exact hb fun h ↦ hij (Subtype.ext h)
 
 end LinearMap.BilinForm

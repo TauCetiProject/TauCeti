@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.ModEq
-public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+public import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 
@@ -14,9 +14,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 # Characteristic vectors of integral lattices
 
 A lattice vector is characteristic when pairing it with any lattice vector agrees modulo two
-with the latter's norm. This parity condition is the input to the characteristic-norm congruence
-for unimodular lattices. The results here give its behavior under evenness, isometries,
-translation by twice a vector, and orthogonal sums.
+with the latter's norm. The results here record the behavior of characteristic vectors under
+evenness, isometries, translation by twice a vector, and orthogonal sums.
 
 The congruences are in `ℤ`, using the integral restriction of the rational bilinear form, so the
 characteristic vectors of a lattice are those of that integral form in the sense of

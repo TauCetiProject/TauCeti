@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Group.Even
+import TauCeti.Algebra.Group.Even
+import TauCeti.Data.Set.Finite
 
 /-!
 # Regrouping a finite sum by the fibres of a map
@@ -29,6 +32,10 @@ for the fibre sums over the range holds for the fibre sum over every value of th
 
 ## Main results
 
+* `Function.prod_fiber_subtype`, `Function.sum_fiber_subtype`: regroup a product or sum over
+  subtype fibers of a finite set covering the range.
+* `Function.isSquare_prod_fiber_subtype_mul_of_forall_ne`: square fiber products away from `z`
+  force a square fiber product at `z`.
 * `TauCeti.prod_eq_prod_image_fiber`, `TauCeti.sum_eq_sum_image_fiber`: `∏ i, F i` is the
   product, over the values `g` takes, of the products of `F` over the fibres of `g`.
 * `Equiv.prod_fiber_eq`, `Equiv.sum_fiber_eq`: taking a product or sum over a fibre of an
@@ -70,6 +77,35 @@ theorem _root_.Equiv.prod_fiber_eq {ι κ M : Type*} [Fintype ι] [DecidableEq �
   rw [filter_eq' univ (e.symm j)]
   simp
 
+/-- Regrouping a product over the subtype fibers of a finite set covering the range gives the
+product over all indices. -/
+@[to_additive
+  /-- Regrouping a sum over the subtype fibers of a finite set covering the range gives the sum
+  over all indices. -/]
+theorem _root_.Function.prod_fiber_subtype {ι κ M : Type*} [Fintype ι] [DecidableEq κ]
+    [CommMonoid M] (g : ι → κ) {T : Finset κ} (hT : ∀ i, g i ∈ T) (F : ι → M) :
+    ∏ k ∈ T, ∏ i : {i // g i = k}, F i.val = ∏ i, F i := by
+  simpa only [fun k => prod_subtype (p := (g · = k)) (univ.filter (g · = k)) (by simp) F] using
+    prod_fiberwise_of_maps_to (s := univ) (t := T) (g := g) (fun i _ ↦ hT i) F
+
+/-- If the product of two finite families in a commutative group is a square and their fiber
+products multiply to a square away from `z`, then their fiber products at `z` also multiply to a
+square. -/
+theorem _root_.Function.isSquare_prod_fiber_subtype_mul_of_forall_ne
+    {X Y S G : Type*} [Fintype X] [Fintype Y] [DecidableEq S] [CommGroup G]
+    {u : X → S} {v : Y → S} {f : X → G} {g : Y → G} {z : S}
+    (hall : IsSquare ((∏ x, f x) * ∏ y, g y))
+    (hne : ∀ a, a ≠ z →
+      IsSquare ((∏ x : {x // u x = a}, f x.val) * ∏ y : {y // v y = a}, g y.val)) :
+    IsSquare ((∏ x : {x // u x = z}, f x.val) * ∏ y : {y // v y = z}, g y.val) := by
+  obtain ⟨T, hzT, huT, hvT⟩ := Function.exists_finset_mem_and_forall_mem u v z
+  simpa only [div_one] using TauCeti.isSquare_div_of_isSquare_prod_div_prod
+    (a := fun a ↦ (∏ x : {x // u x = a}, f x.val) * ∏ y : {y // v y = a}, g y.val)
+    (b := fun _ ↦ (1 : G)) hzT
+    (fun a _ ha ↦ by simpa only [div_one] using hne a ha)
+    (by simpa only [Finset.prod_mul_distrib, Function.prod_fiber_subtype u huT f,
+      Function.prod_fiber_subtype v hvT g, Finset.prod_const_one, div_one] using hall)
+
 /-- **A finite product is the product over the values actually taken of the products over their
 fibres.** Multiplying `F` over all of `ι` is multiplying, over each `k` in the image of `g`, the
 contribution of the indices `g` sends to `k`.
@@ -84,9 +120,8 @@ The outer index is `Finset.univ.image g` rather than all of `κ`, so no finitene
 needed; that is the difference from `Fintype.sum_fiberwise`. -/]
 theorem prod_eq_prod_image_fiber {ι κ M : Type*} [Fintype ι] [DecidableEq κ] [CommMonoid M]
     (g : ι → κ) (F : ι → M) :
-    ∏ i, F i = ∏ k ∈ univ.image g, ∏ i : {i // g i = k}, F i := by
-  rw [← prod_fiberwise_of_maps_to (g := g) fun i _ ↦ mem_image_of_mem _ (mem_univ i)]
-  exact prod_congr rfl fun k _ ↦ prod_subtype _ (by simp) _
+    ∏ i, F i = ∏ k ∈ univ.image g, ∏ i : {i // g i = k}, F i :=
+  (Function.prod_fiber_subtype g (fun i ↦ mem_image_of_mem _ (mem_univ i)) F).symm
 
 /-- **A product of values along a map, counted by fibres.** If `g` maps `s` into `t`, then
 `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the number of `i ∈ s` that `g`

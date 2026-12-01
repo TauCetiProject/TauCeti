@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.Regular.Pi
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Data.Set.Finite
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.Logic.Equiv.Set
 
@@ -26,6 +28,8 @@ of squares.
 * `QuadraticForm.isometryEquivWeightedSumSquaresReindex` and
   `QuadraticForm.equivalent_weightedSumSquares_of_comp_eq`: reindexing the weights along an
   equivalence of index types gives an isometric diagonal form.
+* `TauCeti.equivalent_weightedSumSquares_mul_of_forall_fiber`: fiberwise equivalences of unscaled
+  diagonal forms assemble into an equivalence of fiber-scaled diagonal forms.
 * `TauCeti.isometryEquivWeightedSumSquaresOfPair` and
   `TauCeti.equivalent_weightedSumSquares_of_pair`: a binary isometry (equivalence) extends across
   fixed coordinates, by `LinearEquiv.piExtendOfInjective` along the pair.
@@ -230,6 +234,40 @@ theorem _root_.QuadraticForm.equivalent_weightedSumSquares_of_comp_eq
   exact ⟨(QuadraticForm.isometryEquivWeightedSumSquaresReindex w e).symm⟩
 
 end Reindex
+
+/-- Fiberwise equivalences of unscaled diagonal forms assemble into an equivalence of the scaled
+diagonal forms `∑ uᵢ s(kᵢ) xᵢ²` and `∑ vⱼ s(lⱼ) yⱼ²`. -/
+theorem equivalent_weightedSumSquares_mul_of_forall_fiber {S : Type*} [DecidableEq S]
+    (k : ι → S) (l : κ → S) (u : ι → R) (v : κ → R) (s : S → R)
+    (h : ∀ m : S,
+      (QuadraticMap.weightedSumSquares R (fun i : {i : ι // k i = m} => u i.val)).Equivalent
+        (QuadraticMap.weightedSumSquares R (fun j : {j : κ // l j = m} => v j.val))) :
+    (QuadraticMap.weightedSumSquares R (fun i => u i * s (k i))).Equivalent
+      (QuadraticMap.weightedSumSquares R (fun j => v j * s (l j))) := by
+  let e m := (h m).some
+  let E := LinearEquiv.piFiberCongr k l fun m => (e m).toLinearEquiv
+  refine ⟨{ toLinearEquiv := E, map_app' := fun x => ?_ }⟩
+  obtain ⟨T, hkT, hlT⟩ := Function.exists_finset_forall_mem k l
+  simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul]
+  rw [← Function.sum_fiber_subtype l hlT, ← Function.sum_fiber_subtype k hkT]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  have hfiber := LinearEquiv.piFiberCongr_fiber k l (fun m ↦ (e m).toLinearEquiv) x m
+  have hmap := (e m).map_app (fun i => x i.val)
+  simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul] at hmap
+  calc ∑ j : {j : κ // l j = m},
+          (v j.val * s (l j.val)) * (E x j.val * E x j.val)
+      = s m * ∑ j : {j : κ // l j = m},
+          v j.val * (e m (fun i => x i.val) j * e m (fun i => x i.val) j) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        have hEj : E x j.val = e m (fun i => x i.val) j := congrFun hfiber j
+        rw [hEj, j.property, mul_comm (v j.val) (s m), mul_assoc]
+    _ = s m * ∑ i : {i : ι // k i = m}, u i.val * (x i.val * x i.val) := by
+        rw [hmap]
+    _ = ∑ i : {i : ι // k i = m}, (u i.val * s (k i.val)) * (x i.val * x i.val) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [i.property, mul_comm (u i.val) (s m), mul_assoc]
 
 /-- A diagonal form with unit weights is the diagonal form with the underlying scalar weights. -/
 theorem _root_.QuadraticMap.weightedSumSquares_units (w : ι → Rˣ) :
