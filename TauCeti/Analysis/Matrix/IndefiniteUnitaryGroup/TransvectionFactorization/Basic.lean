@@ -19,7 +19,6 @@ import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Data.Finset.Basic
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -89,6 +88,12 @@ section BlockLDU
 
 variable {n α : Type*} [Fintype n] [DecidableEq n]
 
+omit [Fintype n] in
+/-- A real diagonal matrix coerced to `ℂ` is Hermitian. -/
+private theorem isHermitian_diagonal_ofReal_complex (d : n → ℝ) :
+    (diagonal fun i ↦ (d i : ℂ)).IsHermitian := by
+  simpa only [Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
+
 /-- Principal minor formula for the Gram matrix `Mᴴ * J * M` of an isotropic unitary transvection
 `M = J.unitaryTransvection (starRingEnd ℂ) v (-t)` with `J = diagonal (fun i ↦ (d i : ℂ))`. -/
 private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {v : n → ℂ} {t : ℂ}
@@ -103,8 +108,7 @@ private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {
   have hG_eq : (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
       J.unitaryTransvection (starRingEnd ℂ) v (-t) =
       J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
-    have hJ : J.IsHermitian := by
-      simpa only [J, Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
+    have hJ : J.IsHermitian := isHermitian_diagonal_ofReal_complex d
     have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
       rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
     rw [Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic hJ hv (-t), hcoeff, neg_smul,
@@ -158,8 +162,7 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
       (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
     Matrix.IsHermitian.exists_blockLDU (G := G)
-      (Matrix.isHermitian_conjTranspose_mul_mul _ (by
-        simpa only [J, Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d))
+      (Matrix.isHermitian_conjTranspose_mul_mul _ (isHermitian_diagonal_ofReal_complex d))
       hminors
   refine ⟨U, D, hU, hD, hD₁, hLDU, fun k ↦ ?_⟩
   -- Compare closed and strict initial-segment minors of `G = Uᴴ * D * U` to read off `D k k`.
@@ -232,15 +235,15 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
     Matrix.isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦
       isUnit_iff_ne_zero.mpr (Complex.ofReal_ne_zero.mpr (hd i)))
   have hfix : star (M * b⁻¹) * J * (M * b⁻¹) = J := by
-    let gb : GL n ℂ := Matrix.GeneralLinearGroup.mkOfDetNeZero b hb_det
-    have hpull := Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := J) (B := bᴴ * J * b)
-      (by rw [star_eq_conjTranspose, hbGb.symm]) b⁻¹ b⁻¹
-    have hinv := Matrix.conjTranspose_inv_mul_mul_mul_inv_mul (x := gb) (A := J) (B := bᴴ * J * b)
-      (by simp only [gb, Matrix.GeneralLinearGroup.val_mkOfDetNeZero, star_eq_conjTranspose])
-      (1 : Matrix n n ℂ) (1 : Matrix n n ℂ)
-    rw [star_eq_conjTranspose, hpull]
-    simpa only [gb, Matrix.coe_units_inv, Matrix.GeneralLinearGroup.val_mkOfDetNeZero,
-      Matrix.mul_one, conjTranspose_one, Matrix.one_mul] using hinv
+    have hbu : IsUnit b.det := isUnit_iff_ne_zero.mpr hb_det
+    have hbHu : IsUnit bᴴ.det := by rw [Matrix.det_conjTranspose]; exact hbu.map (starRingEnd ℂ)
+    calc star (M * b⁻¹) * J * (M * b⁻¹)
+        = (b⁻¹)ᴴ * (Mᴴ * J * M) * b⁻¹ := by
+            simp only [star_eq_conjTranspose, conjTranspose_mul, Matrix.mul_assoc]
+      _ = (bᴴ)⁻¹ * (bᴴ * J * b) * b⁻¹ := by rw [← hbGb, Matrix.conjTranspose_nonsing_inv]
+      _ = J := by
+            simp only [Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hbu, Matrix.mul_one]
+            rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hbHu, Matrix.one_mul]
   refine ⟨Matrix.unitaryGroupOf.ofMatrix hJunit (M * b⁻¹) hfix, b,
     (blockTriangular_diagonal _).mul hU.blockTriangular, hb_det, ?_, fun k ↦ ?_⟩
   · rw [Matrix.unitaryGroupOf.val_ofMatrix, Matrix.mul_assoc,
@@ -389,8 +392,7 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
   have hd_coe : (fun k : n ↦ (d k : ℂ)) = fun k : n ↦ (s k : ℂ) := funext fun k ↦ by simp [hd_def]
   set x : n → ℝ := fun k ↦ d k * ‖v k‖ ^ 2 with hx_def
   have hx_sign (k : n) : 0 ≤ (s k : ℝ) * x k := by
-    simp only [hx_def, hd_def, ← mul_assoc]
-    exact mul_nonneg (mul_self_nonneg _) (sq_nonneg _)
+    simp only [hx_def, hd_def, ← mul_assoc]; exact mul_nonneg (mul_self_nonneg _) (sq_nonneg _)
   have hx_pos (k : n) (_ : k ∈ Finset.univ) := nonneg_of_intUnits_mul_nonneg_of_eq_one (hx_sign k)
   have hx_neg (k : n) (_ : k ∈ Finset.univ) := nonpos_of_intUnits_mul_nonneg_of_ne_one (hx_sign k)
   have hsum_x : ∑ k : n, x k = 0 :=
@@ -405,12 +407,15 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
   have hp_le (k : n) :
       0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l := by
     rcases le_total (2 * t.re) 0 with hc | hc
-    · exact sub_pos.mpr ((mul_nonpos_of_nonpos_of_nonneg hc (sum_filter_nonneg_of_sum_eq_zero
-        (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi (Int.units_ne_iff_eq_neg.mp hj)).le.trans hjk)
-        hsum_x hx_pos hx_neg)).trans_lt zero_lt_one)
-    · exact (by linarith : 0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ s l = 1), x l)
-        |>.trans_le (sub_le_sub_left (mul_le_mul_of_nonneg_left
-          (sum_filter_le_sum_filter_of_nonneg_of_nonpos hx_pos hx_neg) hc) 1)
+    · have hnn : 0 ≤ ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l :=
+        sum_filter_nonneg_of_sum_eq_zero
+          (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi (Int.units_ne_iff_eq_neg.mp hj)).le.trans hjk)
+          hsum_x hx_pos hx_neg
+      nlinarith
+    · have hle : ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l ≤
+          ∑ l ∈ Finset.univ.filter (fun l ↦ s l = 1), x l :=
+        sum_filter_le_sum_filter_of_nonneg_of_nonpos hx_pos hx_neg
+      nlinarith
   obtain ⟨h, b, hb_tri, hb_det, h_eq, hb_diag⟩ :=
     exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd ho_inj
       (by rwa [hd_coe]) hp_le

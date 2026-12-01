@@ -133,8 +133,6 @@ theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
       F (∑ k ∈ T, x k) - F 0 := by
   classical
   let _ : LinearOrder ι := LinearOrder.lift' o ho
-  let _ : LocallyFiniteOrderBot ι :=
-    LocallyFiniteOrderBot.ofIic' ι (fun k ↦ Finset.univ.filter (· ≤ k)) (fun _ _ ↦ by simp)
   -- Under `LinearOrder.lift' o ho`, `≤` and `<` on `ι` are `o · ≤ o ·` and `o · < o ·`.
   have hlt_iff (a b : ι) : a < b ↔ o a < o b := Iff.rfl
   have hle_iff (a b : ι) : a ≤ b ↔ o a ≤ o b := Iff.rfl
