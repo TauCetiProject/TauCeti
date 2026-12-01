@@ -382,6 +382,147 @@ private theorem exists_pos_memLp_and_morreyNormPow_max_mul_sub_inner_ne_top {w c
   simp only [div_one, ENNReal.rpow_one] at h
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hM1, hM2⟩) h
 
+/-- **The divergence-free field.** Let `a`, `e` and `G` be continuous on `closedBall y R`, with
+`∫_B ⟨∇ψ, a G⟩ = ∫_B ⟪e, ∇ψ⟫` for every `ψ ∈ H¹₀(B)` on `B = ball y R`. Then the field
+`σ = e - a G`, in the sense `⟪σ, η⟫ = ⟪e, η⟫ - ⟨η, a G⟩`, is bounded on `B` and of weak divergence
+zero. -/
+private theorem exists_memLp_top_forall_setIntegral_inner_gradient_eq_zero
+    {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {e G : 𝔼 → 𝔼} {y : 𝔼} {R : ℝ}
+    (ha : ContinuousOn (fun x => matrixBilinearForm (a x)) (closedBall y R))
+    (he : ContinuousOn e (closedBall y R)) (hG : ContinuousOn G (closedBall y R))
+    (hdivG : ∀ ψ : W1p0 volume (⟨ball y R, isOpen_ball⟩ : Opens 𝔼) 2,
+      ∫ x in ball y R, matrixBilinearForm (a x)
+          (W1p.gradient (ψ : W1p volume (⟨ball y R, isOpen_ball⟩ : Opens 𝔼) 2) x) (G x) =
+        ∫ x in ball y R,
+          ⟪e x, W1p.gradient (ψ : W1p volume (⟨ball y R, isOpen_ball⟩ : Opens 𝔼) 2) x⟫_ℝ) :
+    ∃ σ : 𝔼 → 𝔼, (∀ x η, ⟪σ x, η⟫_ℝ = ⟪e x, η⟫_ℝ - matrixBilinearForm (a x) η (G x)) ∧
+      MemLp σ ⊤ (volume.restrict (ball y R)) ∧
+      ∀ ψ : W1p0 volume (⟨ball y R, isOpen_ball⟩ : Opens 𝔼) 2,
+        ∫ x in ball y R,
+          ⟪σ x, W1p.gradient (ψ : W1p volume (⟨ball y R, isOpen_ball⟩ : Opens 𝔼) 2) x⟫_ℝ = 0 := by
+  set U : Opens 𝔼 := ⟨ball y R, isOpen_ball⟩
+  have hUm : MeasurableSet (U : Set 𝔼) := measurableSet_ball
+  have : IsFiniteMeasure (volume.restrict (U : Set 𝔼)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  set σ : 𝔼 → 𝔼 := fun x =>
+    e x - (InnerProductSpace.toDual ℝ 𝔼).symm ((matrixBilinearForm (a x)).flip (G x))
+  have hσ : ∀ x η, ⟪σ x, η⟫_ℝ = ⟪e x, η⟫_ℝ - matrixBilinearForm (a x) η (G x) := fun x η => by
+    simp only [σ, inner_sub_left, InnerProductSpace.toDual_symm_apply,
+      ContinuousLinearMap.flip_apply]
+  have hσc : ContinuousOn σ (closedBall y R) :=
+    he.sub ((InnerProductSpace.toDual ℝ 𝔼).symm.continuous.comp_continuousOn
+      (((ContinuousLinearMap.flipₗᵢ ℝ 𝔼 𝔼 ℝ).continuous.comp_continuousOn ha).clm_apply hG))
+  obtain ⟨Mσ, hMσ⟩ := (isCompact_closedBall y R).exists_bound_of_continuousOn hσc
+  obtain ⟨Me, hMe⟩ := (isCompact_closedBall y R).exists_bound_of_continuousOn he
+  have hσtop : MemLp σ ⊤ (volume.restrict (U : Set 𝔼)) :=
+    memLp_top_of_bound ((hσc.mono ball_subset_closedBall).aestronglyMeasurable hUm) Mσ
+      ((ae_restrict_iff' hUm).2 (ae_of_all _ fun x hx => hMσ x (ball_subset_closedBall hx)))
+  have hetop : MemLp e ⊤ (volume.restrict (U : Set 𝔼)) :=
+    memLp_top_of_bound ((he.mono ball_subset_closedBall).aestronglyMeasurable hUm) Me
+      ((ae_restrict_iff' hUm).2 (ae_of_all _ fun x hx => hMe x (ball_subset_closedBall hx)))
+  refine ⟨σ, hσ, hσtop, fun ψ => ?_⟩
+  have h1 := (memLp_inner_gradient hetop (ψ : W1p volume U 2)).integrable one_le_two
+  have h2 := (memLp_inner_gradient hσtop (ψ : W1p volume U 2)).integrable one_le_two
+  have h3 : ∫ x in U, ⟪e x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ -
+      ⟪σ x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ =
+        ∫ x in U, ⟪e x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ := by
+    refine Eq.trans ?_ (hdivG ψ)
+    refine integral_congr_ae (ae_of_all _ fun x => ?_)
+    simp only [hσ]
+    ring
+  rw [integral_sub h1 h2, sub_eq_self] at h3
+  exact h3
+
+/-- **The supersolution property of `v`.** On an open set `U` of finite measure, let `u ∈ H¹(U)`
+be a weak supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu + eⁱ u) + βⁱ ∂ᵢu + c u ≥ 0` with bounded `a`, `e` and `u`,
+`β ∈ L^q(U)` and `c ∈ L^{q/2}(U)`, `q > max(2, n + 1)`, under the weak sign condition
+`-∂ᵢeⁱ + c ≥ 0`. Let `σ = e - a G` be bounded of weak divergence zero, let `s₀ ≤ 0` with
+`u ≥ s₀`, let `w = u - s₀` and let `v = e^H w` with `∇ e^H = e^H G`. Then `v` is a weak
+supersolution of `-∂ᵢ(e^{-H} aⁱʲ ∂ⱼv) + e^{-H} (β - σ)ⁱ ∂ᵢv + c' v ≥ 0` with
+`c' = (e^{-H} (c - ⟪β - σ, G⟫))⁺`. -/
+private theorem forall_energyFormH1_exp_mul_nonneg {U : Opens 𝔼}
+    {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {β e σ G : 𝔼 → 𝔼} {c H : 𝔼 → ℝ} {s₀ : ℝ}
+    {q : ℝ≥0∞} (hfin : volume (U : Set 𝔼) ≠ ⊤) (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal)
+    (hprin : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict (U : Set 𝔼)))
+    (hβ : MemLp β q (volume.restrict (U : Set 𝔼)))
+    (hcq : MemLp c (q / 2) (volume.restrict (U : Set 𝔼)))
+    (hetop : MemLp e ⊤ (volume.restrict (U : Set 𝔼)))
+    (hσ : ∀ x η, ⟪σ x, η⟫_ℝ = ⟪e x, η⟫_ℝ - matrixBilinearForm (a x) η (G x))
+    (hσtop : MemLp σ ⊤ (volume.restrict (U : Set 𝔼)))
+    (hdivσ : ∀ ψ : W1p0 volume U 2, ∫ x in U, ⟪σ x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ = 0)
+    (hsign : ∀ φ : W1p0 volume U 2, (∀ᵐ x ∂volume.restrict (U : Set 𝔼),
+      0 ≤ W1p.value (φ : W1p volume U 2) x) →
+      0 ≤ ∫ x in U, c x * W1p.value (φ : W1p volume U 2) x +
+        ⟪e x, W1p.gradient (φ : W1p volume U 2) x⟫_ℝ)
+    {u w v : W1p volume U 2}
+    (hu : ∀ φ : W1p0 volume U 2, (∀ᵐ x ∂volume.restrict (U : Set 𝔼),
+      0 ≤ W1p.value (φ : W1p volume U 2) x) →
+      0 ≤ energyFormH1 a β c u (φ : W1p volume U 2) +
+        ∫ x in U, W1p.value u x * ⟪e x, W1p.gradient (φ : W1p volume U 2) x⟫_ℝ)
+    (huM : MemLp (W1p.value u) ⊤ (volume.restrict (U : Set 𝔼))) (hs₀ : s₀ ≤ 0)
+    (hu0 : ∀ᵐ x ∂volume.restrict (U : Set 𝔼), s₀ ≤ W1p.value u x)
+    (hwv : W1p.value w =ᵐ[volume.restrict (U : Set 𝔼)] fun x => W1p.value u x - s₀)
+    (hwg : W1p.gradient w = W1p.gradient u)
+    (hvv : W1p.value v =ᵐ[volume.restrict (U : Set 𝔼)]
+      fun x => Real.exp (H x) * W1p.value w x)
+    (hvg : W1p.gradient v =ᵐ[volume.restrict (U : Set 𝔼)] fun x =>
+      Real.exp (H x) • W1p.gradient w x + W1p.value w x • ∇ (fun z => Real.exp (H z)) x)
+    (hgψ : (fun x => ∇ (fun z => Real.exp (H z)) x) =ᵐ[volume.restrict (U : Set 𝔼)]
+      fun x => Real.exp (H x) • G x) :
+    ∀ φ : W1p0 volume U 2, (∀ᵐ x ∂volume.restrict (U : Set 𝔼),
+      0 ≤ W1p.value (φ : W1p volume U 2) x) →
+      0 ≤ energyFormH1 (fun x => Real.exp (-H x) • a x)
+        (fun x => Real.exp (-H x) • (β x - σ x))
+        (fun x => max (Real.exp (-H x) * (c x - ⟪β x - σ x, G x⟫_ℝ)) 0) v
+        (φ : W1p volume U 2) := by
+  intro φ hφ
+  have : IsFiniteMeasure (volume.restrict (U : Set 𝔼)) := isFiniteMeasure_restrict.2 hfin
+  obtain ⟨qs, hpq, S, hsob⟩ := exists_inv_add_inv_eq_and_forall_eLpNorm_value_le_of_measure_ne_top
+    (mu := volume) (Omega := U) hfin hq2 (by simpa using hqn)
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt (n := n) hq2 hqn
+  have hcr : MemLp c (q / 2).toNNReal (volume.restrict (U : Set 𝔼)) := by
+    rw [hr]
+    exact hcq
+  have hφs := W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property)
+  have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun x => ‖β x‖)
+    hβ.aestronglyMeasurable hβ.norm (fun x _ => by simp) hpq u hφs
+  have hmass := W1p0.integrable_mul_value_of_memLp hfin hr1 hrn (hcr.fun_mul huM) φ
+  have heφ := memLp_inner_gradient hetop (φ : W1p volume U 2)
+  have hσφ := memLp_inner_gradient hσtop (φ : W1p volume U 2)
+  have hflux := (Lp.memLp (W1p.value u)).integrable_mul heφ
+  have hsignI := (W1p0.integrable_mul_value_of_memLp hfin hr1 hrn hcr φ).add
+    (heφ.integrable one_le_two)
+  have hσ1 := ((Lp.memLp (W1p.value u)).sub (memLp_const s₀)).integrable_mul hσφ
+  have hσ2 := (memLp_inner_gradient hσtop u).integrable_mul
+    (Lp.memLp (W1p.value (φ : W1p volume U 2)))
+  have h1 := hu φ hφ
+  rw [energyFormH1_eq_principal_add_setIntegral_of_integrable hprin hdrift hmass] at h1
+  have hsplit : ∫ x in U, (⟪β x, W1p.gradient u x⟫_ℝ + c x * W1p.value u x) *
+      W1p.value (φ : W1p volume U 2) x =
+        (∫ x in U, ⟪β x, W1p.gradient u x⟫_ℝ * W1p.value (φ : W1p volume U 2) x) +
+          ∫ x in U, c x * W1p.value u x * W1p.value (φ : W1p volume U 2) x := by
+    rw [← integral_add hdrift hmass]
+    exact integral_congr_ae (ae_of_all _ fun x => by ring)
+  rw [hsplit] at h1
+  have hdiv :=
+    W1p.setIntegral_value_mul_inner_gradient_add_setIntegral_inner_gradient_mul_value_eq_zero
+      hσtop hdivσ w φ
+  rw [hwg] at hdiv
+  have hdiv' : (∫ x in U, (W1p.value u x - s₀) *
+      ⟪σ x, W1p.gradient (φ : W1p volume U 2) x⟫_ℝ) +
+      ∫ x in U, ⟪σ x, W1p.gradient u x⟫_ℝ * W1p.value (φ : W1p volume U 2) x = 0 := by
+    rw [← hdiv]
+    congr 1
+    refine integral_congr_ae ?_
+    filter_upwards [hwv] with x hx
+    rw [hx]
+  refine energyFormH1_exp_mul_nonneg hs₀ hσ φ hu0 ?_ ?_ hφ hprin hdrift hmass hflux hsignI
+    hσ1 hσ2 hdiv' (by linarith) (hsign φ hφ)
+  · filter_upwards [hvv, hwv] with x h1 h2
+    rw [h1, h2]
+  · filter_upwards [hvg, hwv, hgψ] with x h1 h2 h3
+    rw [h1, hwg, h2, h3, smul_add, smul_comm (W1p.value u x - s₀)]
+
 /-- A linear lower bound `ε t ≤ e^h d` with `ε, t > 0` and `h ≤ M` gives `ε e^{-M} t ≤ d`. -/
 private theorem mul_exp_neg_mul_le_of_mul_le_exp_mul {ε t h d M : ℝ} (hε : 0 < ε) (ht : 0 < t)
     (hhM : h ≤ M) (hle : ε * t ≤ Real.exp h * d) : ε * Real.exp (-M) * t ≤ d := by
@@ -447,7 +588,6 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
   obtain ⟨MH, hMH⟩ : ∃ MH, ∀ x ∈ closedBall y R, |H x| ≤ MH := by
     simpa only [Real.norm_eq_abs] using
       (isCompact_closedBall y R).exists_bound_of_continuousOn hHlip.continuousOn
-  obtain ⟨Me, hMe⟩ := (isCompact_closedBall y R).exists_bound_of_continuousOn (he.continuousOn hα)
   obtain ⟨Mg, hMg⟩ := (isCompact_closedBall y R).exists_bound_of_continuousOn hg
   have hHM : ∀ x ∈ closedBall y R, Real.exp (-MH) ≤ Real.exp (-H x) ∧
       Real.exp (-H x) ≤ Real.exp MH := fun x hx => by
@@ -482,97 +622,24 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
     filter_upwards [hdiff, hHG] with x hx hxG
     rw [← hxG, gradient, gradient, hx.hasFDerivAt.exp.fderiv, map_smul]
   -- The divergence-free field `σ = e - a G`.
-  set σ : 𝔼 → 𝔼 := fun x =>
-    e x - (InnerProductSpace.toDual ℝ 𝔼).symm ((matrixBilinearForm (a x)).flip (G x))
-  have hσ : ∀ x η, ⟪σ x, η⟫_ℝ = ⟪e x, η⟫_ℝ - matrixBilinearForm (a x) η (G x) := fun x η => by
-    simp only [σ, inner_sub_left, InnerProductSpace.toDual_symm_apply,
-      ContinuousLinearMap.flip_apply]
-  have hσc : ContinuousOn σ (closedBall y R) :=
-    (he.continuousOn hα).sub ((InnerProductSpace.toDual ℝ 𝔼).symm.continuous.comp_continuousOn
-      (((ContinuousLinearMap.flipₗᵢ ℝ 𝔼 𝔼 ℝ).continuous.comp_continuousOn
-        (hhol.continuousOn hα)).clm_apply hGc))
-  obtain ⟨Mσ, hMσ⟩ := (isCompact_closedBall y R).exists_bound_of_continuousOn hσc
-  have hσm : AEStronglyMeasurable σ (volume.restrict (U : Set 𝔼)) :=
-    (hσc.mono ball_subset_closedBall).aestronglyMeasurable hUm
-  have hσtop : MemLp σ ⊤ (volume.restrict (U : Set 𝔼)) := memLp_top_of_bound hσm Mσ
-    ((ae_restrict_iff' hUm).2 (ae_of_all _ fun x hx => hMσ x (ball_subset_closedBall hx)))
+  obtain ⟨σ, hσ, hσtop, hdivσ⟩ := exists_memLp_top_forall_setIntegral_inner_gradient_eq_zero
+    (hhol.continuousOn hα) (he.continuousOn hα) hGc hdivG
+  obtain ⟨Me, hMe⟩ := (isCompact_closedBall y R).exists_bound_of_continuousOn (he.continuousOn hα)
   have hetop : MemLp e ⊤ (volume.restrict (U : Set 𝔼)) := memLp_top_of_bound
     (((he.continuousOn hα).mono ball_subset_closedBall).aestronglyMeasurable hUm) Me
     ((ae_restrict_iff' hUm).2 (ae_of_all _ fun x hx => hMe x (ball_subset_closedBall hx)))
-  have hdivσ : ∀ ψ : W1p0 volume U 2,
-      ∫ x in U, ⟪σ x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ = 0 := fun ψ => by
-    have h1 := (memLp_inner_gradient hetop (ψ : W1p volume U 2)).integrable one_le_two
-    have h2 := (memLp_inner_gradient hσtop (ψ : W1p volume U 2)).integrable one_le_two
-    have h3 : ∫ x in U, ⟪e x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ -
-        ⟪σ x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ =
-          ∫ x in U, ⟪e x, W1p.gradient (ψ : W1p volume U 2) x⟫_ℝ := by
-      refine Eq.trans ?_ (hdivG ψ)
-      refine integral_congr_ae (ae_of_all _ fun x => ?_)
-      simp only [hσ]
-      ring
-    rw [integral_sub h1 h2] at h3
-    linarith
-  obtain ⟨qs, hpq, S, hsob⟩ := exists_inv_add_inv_eq_and_forall_eLpNorm_value_le_of_measure_ne_top
-    (mu := volume) (Omega := U) hfin hq2 (by simpa using hqn)
-  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt (n := n) hq2 hqn
-  have hcr : MemLp c (q / 2).toNNReal (volume.restrict (U : Set 𝔼)) := by
-    rw [hr]
-    exact hcq
   have huM : MemLp (W1p.value uU) ⊤ (volume.restrict (U : Set 𝔼)) :=
     memLp_top_of_bound (Lp.aestronglyMeasurable _) Mg (by
       filter_upwards [huU, ae_restrict_mem hUm] with x h hx
       rw [h]
       exact hMg x (ball_subset_closedBall hx))
-  have hprin := (hell.mono_set (subset_refl (U : Set 𝔼))).memLp_energyIntegrand_zero_zero
-    (mu := volume) (((continuousOn_of_continuousOn_matrixBilinearForm (hhol.continuousOn hα)).mono
-      ball_subset_closedBall).aestronglyMeasurable hUm)
   -- The supersolution inequality for `v`.
-  have hv : ∀ φ : W1p0 volume U 2, (∀ᵐ x ∂volume.restrict (U : Set 𝔼),
-      0 ≤ W1p.value (φ : W1p volume U 2) x) →
-      0 ≤ energyFormH1 (fun x => Real.exp (-H x) • a x)
-        (fun x => Real.exp (-H x) • (β x - σ x))
-        (fun x => max (Real.exp (-H x) * (c x - ⟪β x - σ x, G x⟫_ℝ)) 0) v
-        (φ : W1p volume U 2) := by
-    intro φ hφ
-    have hφs := W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property)
-    have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun x => ‖β x‖)
-      hβ.aestronglyMeasurable hβ.norm (fun x _ => by simp) hpq uU hφs
-    have hmass := W1p0.integrable_mul_value_of_memLp hfin hr1 hrn (hcr.fun_mul huM) φ
-    have heφ := memLp_inner_gradient hetop (φ : W1p volume U 2)
-    have hσφ := memLp_inner_gradient hσtop (φ : W1p volume U 2)
-    have hflux := (Lp.memLp (W1p.value uU)).integrable_mul heφ
-    have hsignI := (W1p0.integrable_mul_value_of_memLp hfin hr1 hrn hcr φ).add
-      (heφ.integrable one_le_two)
-    have hσ1 := ((Lp.memLp (W1p.value uU)).sub (memLp_const s₀)).integrable_mul hσφ
-    have hσ2 := (memLp_inner_gradient hσtop uU).integrable_mul
-      (Lp.memLp (W1p.value (φ : W1p volume U 2)))
-    have h1 := energyFormH1_restrictL_add_setIntegral_flux_nonneg hUΩ hu φ hφ
-    rw [energyFormH1_eq_principal_add_setIntegral_of_integrable hprin hdrift hmass] at h1
-    have hsplit : ∫ x in U, (⟪β x, W1p.gradient uU x⟫_ℝ + c x * W1p.value uU x) *
-        W1p.value (φ : W1p volume U 2) x =
-          (∫ x in U, ⟪β x, W1p.gradient uU x⟫_ℝ * W1p.value (φ : W1p volume U 2) x) +
-            ∫ x in U, c x * W1p.value uU x * W1p.value (φ : W1p volume U 2) x := by
-      rw [← integral_add hdrift hmass]
-      exact integral_congr_ae (ae_of_all _ fun x => by ring)
-    rw [hsplit] at h1
-    have hdiv :=
-      W1p.setIntegral_value_mul_inner_gradient_add_setIntegral_inner_gradient_mul_value_eq_zero
-        hσtop hdivσ w φ
-    rw [hwg] at hdiv
-    have hdiv' : (∫ x in U, (W1p.value uU x - s₀) *
-        ⟪σ x, W1p.gradient (φ : W1p volume U 2) x⟫_ℝ) +
-        ∫ x in U, ⟪σ x, W1p.gradient uU x⟫_ℝ * W1p.value (φ : W1p volume U 2) x = 0 := by
-      rw [← hdiv]
-      congr 1
-      refine integral_congr_ae ?_
-      filter_upwards [hwv] with x hx
-      rw [hx]
-    refine energyFormH1_exp_mul_nonneg hg₀ hσ φ hu0 ?_ ?_ hφ hprin hdrift hmass hflux hsignI
-      hσ1 hσ2 hdiv' (by linarith) (hsign φ hφ)
-    · filter_upwards [hvv, hwv] with x h1 h2
-      rw [h1, h2]
-    · filter_upwards [hvg, hwv, hgψ] with x h1 h2 h3
-      rw [h1, hwg, h2, h3, smul_add, smul_comm (W1p.value uU x - s₀)]
+  have hv := forall_energyFormH1_exp_mul_nonneg hfin hq2 hqn
+    ((hell.mono_set (subset_refl (U : Set 𝔼))).memLp_energyIntegrand_zero_zero (mu := volume)
+      (((continuousOn_of_continuousOn_matrixBilinearForm (hhol.continuousOn hα)).mono
+        ball_subset_closedBall).aestronglyMeasurable hUm))
+    hβ hcq hetop hσ hσtop hdivσ hsign (energyFormH1_restrictL_add_setIntegral_flux_nonneg hUΩ hu)
+    huM hg₀ hu0 hwv hwg hvv hvg hgψ
   -- The coefficients of the equation for `v`.
   have hMH0 : 0 ≤ MH := (abs_nonneg _).trans (hMH y (mem_closedBall_self hR.le))
   have hexpM : Real.exp (-MH) ≤ Real.exp MH := Real.exp_le_exp.2 (by linarith)
@@ -640,13 +707,12 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
   simp only [s₀, sub_self, mul_zero, sub_zero] at hlt
   -- The point `x₀ - t ν` lies in the closed ball, where `H ≤ MH`.
   have hz : x₀ - t • (R⁻¹ • (x₀ - y)) ∈ closedBall y R := by
-    have hxy : ‖x₀ - y‖ = R := by rw [← dist_eq_norm]; exact hx₀
-    have htR : t ≤ R := (ht.2.trans_le (min_le_right _ _)).le
-    rw [mem_closedBall, dist_eq_norm, show x₀ - t • (R⁻¹ • (x₀ - y)) - y =
-      (1 - t * R⁻¹) • (x₀ - y) by rw [smul_smul, sub_smul, one_smul]; abel, norm_smul, hxy,
-      Real.norm_eq_abs, abs_of_nonneg (by
-        rw [sub_nonneg, ← div_eq_mul_inv, div_le_one hR]; exact htR)]
-    nlinarith [ht.1, inv_pos.2 hR, mul_inv_cancel₀ hR.ne']
+    have htR : t * R⁻¹ ≤ 1 := by
+      rw [← div_eq_mul_inv, div_le_one hR]
+      exact (ht.2.trans_le (min_le_right _ _)).le
+    convert (convex_closedBall y R).add_smul_sub_mem (sphere_subset_closedBall hx₀)
+      (mem_closedBall_self hR.le) ⟨by have := ht.1; positivity, htR⟩ using 1
+    module
   exact mul_exp_neg_mul_le_of_mul_le_exp_mul hε ht.1 ((le_abs_self _).trans (hMH _ hz)) hlt
 
 end Flux
