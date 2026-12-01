@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
+public import TauCeti.Algebra.Homology.DG.Module.Right.Homology
 import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Aspherical
 
 /-!
@@ -29,6 +30,15 @@ the chain algebra over which DG local systems are modules is quasi-isomorphic to
 of the fundamental group, over which classical local systems are modules. Path-connectedness of
 `B` is not needed.
 
+The same holds for `C_*(Ω_b B; R)` as a right module over itself
+(`TauCeti.IsDGAlgebra.isDGRightModule`), the coefficients of the twisted complexes whose homology
+is that of the based path space. The degree-zero truncation induces an `R`-linear map
+`H(C_*(Ω_b B; R)) → R[π₁(B, b)]` on its cohomology
+(`TauCeti.loopChainRightCohomologyToGroupAlgebra`), which is bijective when `B` is aspherical
+(`TauCeti.loopChainRightCohomologyToGroupAlgebra_bijective`). Read degree by degree, this
+cohomology vanishes outside degree zero (`TauCeti.cohomologyGrading_loopChainRight_eq_bot`) and is
+the group ring in degree zero (`TauCeti.loopChainRightCohomologyGradingZeroEquiv`).
+
 ## Main results
 
 * `TauCeti.groupAlgebraToLoopChainCohomology_surjective`: for an aspherical space the inclusion
@@ -40,6 +50,9 @@ of the fundamental group, over which classical local systems are modules. Path-c
   degree-zero truncation `C_*(Ω_b B; R) → R[π₁(B, b)]` is a quasi-isomorphism.
 * `TauCeti.exists_cubicalChainDifferential_eq_of_loopChainToGroupAlgebra_eq_zero`: for an
   aspherical space, a cycle whose truncation vanishes is a boundary.
+* `TauCeti.cohomologyGrading_loopChainRight_eq_bot`,
+  `TauCeti.loopChainRightCohomologyGradingZeroEquiv`: for an aspherical space, the cohomology of the
+  loop chains as a right module over themselves is the group ring, concentrated in degree zero.
 
 ## References
 
@@ -182,5 +195,104 @@ theorem exists_cubicalChainDifferential_eq_of_loopChainToGroupAlgebra_eq_zero
       DGAlgHom.cyclesMap_apply_coe, loopChainToGroupAlgebraDGAlgHom_apply, hT]
     exact zero_mem _
   exact h.mem_boundaries.mp hc
+
+/-! ### The loop chains as a right module over themselves -/
+
+variable (B b) in
+/-- **The degree-zero truncation on the cohomology of the loop chains as a right module over
+themselves.** The truncation `C_*(Ω_b B; R) → R[π₁(B, b)]` kills boundaries, so it induces an
+`R`-linear map on the cohomology of `C_*(Ω_b B; R)` acting on itself by right multiplication
+(`TauCeti.IsDGAlgebra.isDGRightModule`): the class of a cycle goes to its truncation
+(`TauCeti.loopChainRightCohomologyToGroupAlgebra_mk`). -/
+def loopChainRightCohomologyToGroupAlgebra :
+    (loopChain_isDGAlgebra B b R).isDGRightModule.Cohomology →ₗ[R]
+      MonoidAlgebra R (FundamentalGroup B b) :=
+  (LinearMap.homologyEquivOfEqZero (d := (0 : MonoidAlgebra R (FundamentalGroup B b) →ₗ[R] _))
+      (LinearMap.zero_comp _) rfl).toLinearMap ∘ₗ
+    LinearMap.homologyMap (e := 0) (loopChainToGroupAlgebra B b R).toLinearMap
+      (loopChain_isDGAlgebra B b R).isDGRightModule.comp_self_eq_zero (LinearMap.zero_comp _)
+      (LinearMap.ext fun a ↦ by simp) ∘ₗ
+    (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyEquivHomology.toLinearMap
+
+/-- The truncation on cohomology sends the class of a cycle to the truncation of the cycle. -/
+@[simp]
+theorem loopChainRightCohomologyToGroupAlgebra_mk
+    (z : (loopChain_isDGAlgebra B b R).isDGRightModule.cycles) :
+    loopChainRightCohomologyToGroupAlgebra B b R (Submodule.Quotient.mk z) =
+      loopChainToGroupAlgebra B b R z := by
+  simp [loopChainRightCohomologyToGroupAlgebra]
+
+/-- The truncation on cohomology vanishes on the classes of nonzero degree. -/
+theorem loopChainRightCohomologyToGroupAlgebra_eq_zero_of_mem {k : ℤ} (hk : k ≠ 0)
+    {c : (loopChain_isDGAlgebra B b R).isDGRightModule.Cohomology}
+    (hc : c ∈ (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading k) :
+    loopChainRightCohomologyToGroupAlgebra B b R c = 0 := by
+  obtain ⟨z, hz, rfl⟩ := (loopChain_isDGAlgebra B b R).isDGRightModule.mem_cohomologyGrading.1 hc
+  rw [loopChainRightCohomologyToGroupAlgebra_mk, loopChainToGroupAlgebra_eq_zero_of_mem hk hz]
+
+/-- Every element of the group ring is the truncation of the class of a zero chain, a homogeneous
+cycle of degree zero. -/
+private theorem exists_mem_cohomologyGrading_zero_loopChainRightCohomologyToGroupAlgebra_eq
+    (a : MonoidAlgebra R (FundamentalGroup B b)) :
+    ∃ c ∈ (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading 0,
+      loopChainRightCohomologyToGroupAlgebra B b R c = a := by
+  set hM := (loopChain_isDGAlgebra B b R).isDGRightModule
+  obtain ⟨y, rfl⟩ := loopZeroChainToGroupAlgebra_surjective (R := R) (x := b) a
+  have hy : cubicalChainLof (MooreLoopSpace B b) R 0 y ∈
+      cubicalChainGrading (MooreLoopSpace B b) R 0 := by
+    simpa using cubicalChainLof_mem (MooreLoopSpace B b) R y
+  exact ⟨_, hM.quotientMk_mem_cohomologyGrading (z := ⟨_,
+    hM.mem_cycles.2 (cubicalChainDifferential_lof_zero _ _ y)⟩) hy, by
+      rw [loopChainRightCohomologyToGroupAlgebra_mk, loopChainToGroupAlgebra_lof_zero]⟩
+
+/-- **The cohomology of the loop chains of an aspherical space, as a right module over
+themselves, is the group ring.** If `π_(n + 2)(B, b)` vanishes for every `n`, the truncation
+`H(C_*(Ω_b B; R)) → R[π₁(B, b)]` is bijective: a cycle whose truncation vanishes is a boundary,
+and every element of the group ring is the truncation of a zero chain. -/
+theorem loopChainRightCohomologyToGroupAlgebra_bijective
+    (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) :
+    Function.Bijective (loopChainRightCohomologyToGroupAlgebra B b R) := by
+  set hM := (loopChain_isDGAlgebra B b R).isDGRightModule
+  refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun a ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+    rw [loopChainRightCohomologyToGroupAlgebra_mk] at hc
+    obtain ⟨w, hw⟩ := exists_cubicalChainDifferential_eq_of_loopChainToGroupAlgebra_eq_zero R hB
+      (hM.mem_cycles.1 z.property) hc
+    rw [hM.quotientMk_eq_zero_iff, hM.mem_boundaries]
+    exact ⟨w, hw⟩
+  · obtain ⟨c, -, hc⟩ :=
+      exists_mem_cohomologyGrading_zero_loopChainRightCohomologyToGroupAlgebra_eq R a
+    exact ⟨c, hc⟩
+
+/-- **The cohomology of the loop chains of an aspherical space vanishes outside degree zero.** If
+`π_(n + 2)(B, b)` vanishes for every `n`, the cohomology of `C_*(Ω_b B; R)` as a right module over
+itself has no nonzero class of degree `k ≠ 0`. -/
+theorem cohomologyGrading_loopChainRight_eq_bot (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
+    {k : ℤ} (hk : k ≠ 0) : (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading k = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun c hc ↦
+    (loopChainRightCohomologyToGroupAlgebra_bijective R hB).injective <| by
+      rw [loopChainRightCohomologyToGroupAlgebra_eq_zero_of_mem R hk hc, map_zero]
+
+/-- **The cohomology of the loop chains of an aspherical space in degree zero is the group
+ring.** If `π_(n + 2)(B, b)` vanishes for every `n`, the truncation identifies the degree-zero
+cohomology of `C_*(Ω_b B; R)`, as a right module over itself, with `R[π₁(B, b)]`. -/
+def loopChainRightCohomologyGradingZeroEquiv (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) :
+    (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading 0 ≃ₗ[R]
+      MonoidAlgebra R (FundamentalGroup B b) :=
+  LinearEquiv.ofBijective (loopChainRightCohomologyToGroupAlgebra B b R ∘ₗ
+      ((loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading 0).subtype)
+    ⟨(loopChainRightCohomologyToGroupAlgebra_bijective R hB).injective.comp
+        Subtype.val_injective, fun a ↦ by
+      obtain ⟨c, hc, rfl⟩ :=
+        exists_mem_cohomologyGrading_zero_loopChainRightCohomologyToGroupAlgebra_eq R a
+      exact ⟨⟨c, hc⟩, rfl⟩⟩
+
+/-- The identification of the degree-zero cohomology with the group ring is the truncation. -/
+@[simp]
+theorem loopChainRightCohomologyGradingZeroEquiv_apply (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b))
+    (c : (loopChain_isDGAlgebra B b R).isDGRightModule.cohomologyGrading 0) :
+    loopChainRightCohomologyGradingZeroEquiv R hB c =
+      loopChainRightCohomologyToGroupAlgebra B b R c :=
+  (rfl)
 
 end TauCeti
