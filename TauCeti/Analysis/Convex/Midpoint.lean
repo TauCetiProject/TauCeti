@@ -42,6 +42,13 @@ namespace TauCeti
 
 open Set
 
+/-- In a division ring in which `2` is invertible, such as `ℝ`, the midpoint of `x` and `y` is
+`(x + y) / 2`. -/
+theorem midpoint_eq_add_div_two {k : Type*} [DivisionRing k] [Invertible (2 : k)] (x y : k) :
+    midpoint k x y = (x + y) / 2 := by
+  rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv, div_eq_mul_inv,
+    (Commute.ofNat_left 2 (x + y)).inv_left₀.eq]
+
 /-- On `[0, 1]`, an upper semicontinuous midpoint-convex function lies below its chord: its value
 at `t` is at most `(1 - t) * g 0 + t * g 1`. -/
 theorem le_chord_of_midpoint {g : ℝ → ℝ} (hg : UpperSemicontinuousOn g (Icc 0 1))
@@ -56,7 +63,7 @@ theorem le_chord_of_midpoint {g : ℝ → ℝ} (hg : UpperSemicontinuousOn g (Ic
   have hmid : ∀ s ∈ Icc (0 : ℝ) 1, ∀ u ∈ Icc (0 : ℝ) 1, c ((s + u) / 2) ≤ (c s + c u) / 2 := by
     intro s hs u hu
     have := h s hs u hu
-    rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv, ← div_eq_inv_mul] at this
+    rw [midpoint_eq_add_div_two] at this
     simp only [hc_def]
     linarith
   suffices ∀ u ∈ Icc (0 : ℝ) 1, c u ≤ 0 by linarith [this t ht]
@@ -142,9 +149,7 @@ theorem _root_.IsClosed.convex_of_midpoint_mem {E : Type*} [AddCommGroup E] [Mod
   have hT : IsClosed (AffineMap.lineMap (k := ℝ) x y ⁻¹' S) := hS.preimage hc
   refine hT.Icc_subset_of_midpoint_mem (fun u hu v hv _ ↦ ?_) (by simpa using hx)
     (by simpa using hy) ht
-  have h : (u + v) / 2 = midpoint ℝ u v := by
-    rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv]; ring
-  rw [mem_preimage, h, AffineMap.map_midpoint]
+  rw [mem_preimage, ← midpoint_eq_add_div_two, AffineMap.map_midpoint]
   exact hmid _ hu _ hv
 
 end TauCeti

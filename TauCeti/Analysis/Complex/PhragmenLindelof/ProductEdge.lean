@@ -70,7 +70,7 @@ public section
 
 open Complex Filter Set
 open scoped Real ComplexConjugate
-open TauCeti.Complex.HadamardThreeLines (closure_verticalStrip)
+open Complex.HadamardThreeLines (verticalStrip verticalClosedStrip)
 
 namespace TauCeti.PhragmenLindelof
 
@@ -183,6 +183,8 @@ private theorem stripGrowth_norm_rpow_neg {g : ℂ → ℂ} {γ : ℝ}
 /-- The reflection `z ↦ a + b - conj z` in the middle line `re z = (a + b) / 2` of the strip. -/
 private def reflect (a b : ℝ) (z : ℂ) : ℂ := ((a + b : ℝ) : ℂ) - conj z
 
+private theorem reflect_def (z : ℂ) : reflect a b z = ((a + b : ℝ) : ℂ) - conj z := rfl
+
 private theorem reflect_re (z : ℂ) : (reflect a b z).re = a + b - z.re := by simp [reflect]
 
 private theorem reflect_im (z : ℂ) : (reflect a b z).im = z.im := by simp [reflect]
@@ -226,7 +228,8 @@ private theorem ofReal_add_mul_I_mem {σ : ℝ} (hσ : σ ∈ Icc a b) (t : ℝ)
 private theorem diffContOnCl_conj_comp_reflect {g : ℂ → ℂ}
     (hg : DiffContOnCl ℂ g (re ⁻¹' Ioo a b)) :
     DiffContOnCl ℂ (fun z ↦ conj (g (reflect a b z))) (re ⁻¹' Ioo a b) := by
-  unfold reflect
+  rw [← verticalStrip] at hg ⊢
+  simp only [reflect_def]
   exact hg.conj_comp_sub_conj_verticalStrip
 
 /-! ### The midpoint case -/
@@ -469,8 +472,10 @@ private theorem isClosed_setOf_norm_le_prod_rpow {s : Finset ι} {f : ℂ → �
     exact fun _ hσ ↦ hσ.1
   have hcont : ∀ t : ℝ, ContinuousOn (fun σ : ℝ ↦ (σ : ℂ) + t * I) (Icc a b) := fun t ↦ by
     fun_prop
-  have hmaps : ∀ t : ℝ, MapsTo (fun σ : ℝ ↦ (σ : ℂ) + t * I) (Icc a b) (re ⁻¹' Icc a b) :=
-    fun t _ hσ ↦ ofReal_add_mul_I_mem hσ t
+  have hmaps : ∀ t : ℝ, MapsTo (fun σ : ℝ ↦ (σ : ℂ) + t * I) (Icc a b) (verticalClosedStrip a b) :=
+    fun t _ hσ ↦ by rw [verticalClosedStrip]; exact ofReal_add_mul_I_mem hσ t
+  have hf' : DiffContOnCl ℂ f (verticalStrip a b) := by rwa [verticalStrip]
+  have hG' : ∀ i ∈ s, DiffContOnCl ℂ (G i) (verticalStrip a b) := by rwa [verticalStrip]
   have : {σ | σ ∈ Icc a b ∧ ∀ t : ℝ, ‖f (σ + t * I)‖ ≤
       ∏ i ∈ s, ‖G i (σ + t * I)‖ ^ ((α i * (b - σ) + β i * (σ - a)) / (b - a))} =
       ⋂ t : ℝ, {σ ∈ Icc a b | ‖f (σ + t * I)‖ ≤
@@ -479,10 +484,10 @@ private theorem isClosed_setOf_norm_le_prod_rpow {s : Finset ι} {f : ℂ → �
     simp only [mem_ofPred_eq, mem_iInter, forall_and, forall_const]
   rw [this]
   refine isClosed_iInter fun t ↦ isClosed_Icc.isClosed_le
-    (((hf.continuousOn_verticalClosedStrip hab).comp (hcont t) (hmaps t)).norm)
+    (((hf'.continuousOn_verticalClosedStrip hab).comp (hcont t) (hmaps t)).norm)
     (continuousOn_finsetProd _ fun i hi ↦ ContinuousOn.rpow
-      (((hG i hi).continuousOn_verticalClosedStrip hab).comp (hcont t) (hmaps t)).norm
-      (by fun_prop) fun σ hσ ↦ Or.inl (norm_ne_zero_iff.2 (hG₀ i hi _ (hmaps t hσ))))
+      (((hG' i hi).continuousOn_verticalClosedStrip hab).comp (hcont t) (hmaps t)).norm
+      (by fun_prop) fun σ hσ ↦ Or.inl (norm_ne_zero_iff.2 (hG₀ i hi _ (ofReal_add_mul_I_mem hσ t))))
 
 /-- **The Phragmén–Lindelöf principle with products of powers on the edges** (Fiori). Let `f` be
 holomorphic on the open strip `a < re s < b`, continuous on its closure, with
@@ -523,7 +528,12 @@ theorem norm_le_prod_rpow_interp {s : Finset ι} (hab : a < b) {f : ℂ → ℂ}
   have hlog : ∀ i, ∃ L : ℂ → ℂ, i ∈ s → DiffContOnCl ℂ L (re ⁻¹' Ioo a b) ∧
       ∀ z ∈ re ⁻¹' Icc a b, exp (L z) = G i z := fun i ↦ by
     by_cases hi : i ∈ s
-    · obtain ⟨L, hLd, hLe⟩ := (hG i hi).exists_eqOn_exp_comp_verticalClosedStrip (hG₀ i hi)
+    · have hGi : DiffContOnCl ℂ (G i) (verticalStrip a b) := by rw [verticalStrip]; exact hG i hi
+      have hGi₀ : ∀ z ∈ verticalClosedStrip a b, G i z ≠ 0 := by
+        rw [verticalClosedStrip]; exact hG₀ i hi
+      obtain ⟨L, hLd, hLe⟩ := hGi.exists_eqOn_exp_comp_verticalClosedStrip hGi₀
+      rw [verticalStrip] at hLd
+      rw [verticalClosedStrip] at hLe
       exact ⟨L, fun _ ↦ ⟨hLd, fun z hz ↦ hLe hz⟩⟩
     · exact ⟨0, fun h ↦ (hi h).elim⟩
   choose L hL using hlog
@@ -548,12 +558,10 @@ theorem norm_le_prod_rpow_interp {s : Finset ι} (hab : a < b) {f : ℂ → ℂ}
       (stripGrowth_iff.2 hfB) (fun i hi ↦ (hL i hi).1) (fun i hi ↦ (hL i hi).2) hGlow' hGup' hmono
       hanti hu.1.1 huv hv.1.2 hu.2 hv.2⟩
   have hconv : Convex ℝ {σ | σ ∈ Icc a b ∧ P σ} := hclosed.convex_of_midpoint_mem fun u hu v hv ↦ by
-    have hm : midpoint ℝ u v = (u + v) / 2 := by
-      rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv]; ring
     rcases lt_trichotomy u v with huv | rfl | hvu
-    · rw [hm]; exact hstep u hu v hv huv
+    · rw [midpoint_eq_add_div_two]; exact hstep u hu v hv huv
     · rwa [midpoint_self]
-    · rw [hm, add_comm]; exact hstep v hv u hu hvu
+    · rw [midpoint_eq_add_div_two, add_comm]; exact hstep v hv u hu hvu
   have hall := hconv.segment_subset hend_a hend_b
   rw [segment_eq_Icc hab.le] at hall
   simpa only [re_add_im] using (hall ⟨hza, hzb⟩).2 z.im
