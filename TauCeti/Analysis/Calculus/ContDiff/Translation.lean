@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Group.ContinuousDiv
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Translating `C^n` functions on balls and `C^n` charts
@@ -18,11 +20,17 @@ if `f` is `C^n` on `ball x R`, then `y ↦ f (y + a)` is `C^n` on `ball (x - a) 
 `a = x` recentres a ball computation at the origin. In the same way, a `C^n` chart defined on
 displacements from a point `x` is recentred into a chart around `x`.
 
+Since translations commute with derivatives, the mean value inequality bounds the `k`th
+derivative of the difference `y ↦ f (y + a) - f y` of a `C^{k+1}` function by
+`‖a‖ * sup ‖D^{k+1} f‖`.
+
 ## Main declarations
 
 * `ContDiffOn.comp_add_right_ball`: translation of a `C^n` function on a ball.
 * `TauCeti.exists_chart_comp_sub`: a `C^n` chart `q` with `0` in its source, precomposed with
   `w ↦ w - x`, is a `C^n` chart around `x` with the same derivative.
+* `ContDiff.norm_iteratedFDeriv_sub_comp_add_right_le`: the derivative bound for the difference of
+  a function and its translate.
 -/
 
 public section
@@ -41,6 +49,29 @@ theorem comp_add_right_ball (hf : ContDiffOn 𝕜 n f (ball x R)) (a : E) :
   hf.comp (contDiffOn_id.add contDiffOn_const) (preimage_add_right_ball a x R).superset
 
 end ContDiffOn
+
+namespace ContDiff
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Derivatives of a difference.** If `f` is `C^{k+1}` and `‖iteratedFDeriv 𝕜 (k + 1) f x‖ ≤ M`
+for all `x`, then the `k`th derivative of `y ↦ f (y + a) - f y` is bounded by `M * ‖a‖`. -/
+theorem norm_iteratedFDeriv_sub_comp_add_right_le {k : ℕ} {f : E → F}
+    (hf : ContDiff 𝕜 (k + 1) f) {M : ℝ} (hM : ∀ x, ‖iteratedFDeriv 𝕜 (k + 1) f x‖ ≤ M)
+    (a x : E) : ‖iteratedFDeriv 𝕜 k (fun y ↦ f (y + a) - f y) x‖ ≤ M * ‖a‖ := by
+  have hfk : ContDiff 𝕜 k f := hf.of_le (by exact_mod_cast Nat.le_succ k)
+  have hshift : ContDiff 𝕜 k fun y ↦ f (y + a) := hfk.comp (contDiff_id.add contDiff_const)
+  rw [fun_iteratedFDeriv_sub_apply hshift.contDiffAt hfk.contDiffAt,
+    iteratedFDeriv_comp_add_right]
+  have hdiff : Differentiable 𝕜 (iteratedFDeriv 𝕜 k f) :=
+    hf.differentiable_iteratedFDeriv (by exact_mod_cast Nat.lt_succ_self k)
+  let := NormedSpace.restrictScalars ℝ 𝕜 E
+  simpa using Convex.norm_image_sub_le_of_norm_fderiv_le (s := Set.univ) (fun y _ ↦ hdiff y)
+    (fun y _ ↦ norm_fderiv_iteratedFDeriv.trans_le (hM y)) convex_univ
+    (Set.mem_univ x) (Set.mem_univ (x + a))
+
+end ContDiff
 
 namespace TauCeti
 
