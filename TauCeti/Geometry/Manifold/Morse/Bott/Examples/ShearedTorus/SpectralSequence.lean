@@ -264,8 +264,8 @@ theorem shearedTorusSpectralSequence_page_two_d_eq_zero (p : ℤ) :
   · rw [← ModuleCat.comp_apply, toCycles_i, chainComplexOn_d_apply]
     exact restrict_differential_shearedTorus_single_zero boundary hboundary F hF _ _
       (by norm_num) (by norm_num) hP _ hz0 hdy
-  · rw [← ModuleCat.comp_apply, toCycles_comp_homologyπ]
-    rfl
+  · rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, toCycles_comp_homologyπ, ModuleCat.hom_zero,
+      LinearMap.zero_apply]
 
 include hPS hP in
 /-- **The spectral sequence of the model degenerates at the first page** when `F = ∂ P + P ∂` for a
