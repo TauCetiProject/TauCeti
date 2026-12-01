@@ -151,6 +151,7 @@ theorem exists_eq_add_of_coeff_twistedAction_powerPacking (a : Fin k) (g : GL (F
     (T.twistedAction g (powerPacking a (T.q ^ j) F)).coeff α ≠ 0 →
     ∃ (u : Fin k × ZMod N → Fin (T.q ^ j)) (β : Exponent N k n) (ε : Fin k × ZMod N →₀ ℕ),
       α = T.q ^ j • β.val + ε ∧ (T.letterRep n g *ᵥ F u) β ≠ 0 ∧
+      ε ∈ (T.twistedAction g (monomial (packingOffset a u) (1 : R))).support ∧
       ∀ s : ZMod N, (∑ b : Fin k, ε (b, s)) = ∑ b : Fin k, packingOffset a u (b, s) := by
   classical
   let := T.neZero
@@ -161,19 +162,15 @@ theorem exists_eq_add_of_coeff_twistedAction_powerPacking (a : Fin k) (g : GL (F
   obtain ⟨u, -, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hα
   obtain ⟨ε, hε, γ, hγ, rfl⟩ := Finset.mem_add.mp (support_mul _ _ (mem_support_iff.mpr hu))
   obtain ⟨δ, hδ, rfl⟩ := Finset.mem_image.mp (support_expand_subset _ hγ)
-  have hδ' := mem_support_iff.mp hδ
-  have hβ : ∀ s, ∑ b : Fin k, δ (b, s) = n := by
-    by_contra h
-    exact hδ' (coeff_formToMvPolynomial_eq_zero _ h)
-  let β : Exponent N k n := ⟨δ, hβ⟩
-  refine ⟨u, β, ε, add_comm _ _, ?_, fun s ↦ ?_⟩
-  · rwa [← coeff_formToMvPolynomial (T.letterRep n g *ᵥ F u) β]
-  · have heq := T.isWeightedHomogeneous_twistedAction g
-      (isWeightedHomogeneous_monomial _ _ _ rfl :
-        IsWeightedHomogeneous letterDegree (monomial (packingOffset a u) (1 : R))
-          (Finsupp.weight letterDegree (packingOffset a u))) (mem_support_iff.mp hε)
-    simpa only [weight_letterDegree] using congrFun heq s
+  obtain ⟨β, rfl, hβ⟩ := exists_of_mem_support_formToMvPolynomial hδ
+  refine ⟨u, β, ε, add_comm _ _, hβ, hε, fun s ↦ ?_⟩
+  have heq := T.isWeightedHomogeneous_twistedAction g
+    (isWeightedHomogeneous_monomial _ _ _ rfl :
+      IsWeightedHomogeneous letterDegree (monomial (packingOffset a u) (1 : R))
+        (Finsupp.weight letterDegree (packingOffset a u))) (mem_support_iff.mp hε)
+  simpa only [weight_letterDegree] using congrFun heq s
 
+omit [CharP R T.p] in
 /-- After translation, the degree in each letter of every term in the packed polynomial lies
 in the same half-open interval, raised by `m * n`, where `m = q ^ j`. -/
 theorem sum_mem_Ico_of_coeff_twistedAction_powerPacking (a : Fin k) (g : GL (Fin k) W)
@@ -184,11 +181,17 @@ theorem sum_mem_Ico_of_coeff_twistedAction_powerPacking (a : Fin k) (g : GL (Fin
     ∑ b : Fin k, α (b, s) ∈ Set.Ico (T.q ^ j * (n + k)) (T.q ^ j * (n + k + 1)) := by
   let := T.neZero
   intro hα
-  obtain ⟨u, β, ε, rfl, -, hε⟩ := T.exists_eq_add_of_coeff_twistedAction_powerPacking a g j F hα
-  have hdegree : ∑ b : Fin k, (T.q ^ j • β.val + ε) (b, s) =
+  simp only [powerPacking, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    map_sum, coeff_sum] at hα
+  obtain ⟨u, -, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hα
+  obtain ⟨β, -, hβ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
+  have heq := T.isWeightedHomogeneous_twistedAction g
+    (isWeightedHomogeneous_monomial letterDegree (packingOffset a u + T.q ^ j • β.val) (F u β)
+      rfl) hβ
+  have hdegree : ∑ b : Fin k, α (b, s) =
       T.q ^ j * n + ∑ b : Fin k, packingOffset a u (b, s) := by
-    simp [Finsupp.add_apply, Finsupp.nsmul_apply, Finset.sum_add_distrib, ← Finset.mul_sum,
-      β.property s, hε s]
+    simpa [weight_letterDegree, Finsupp.add_apply, Finsupp.nsmul_apply, Finset.sum_add_distrib,
+      ← Finset.mul_sum, β.property s, add_comm] using congrFun heq s
   rw [hdegree]
   simpa only [Set.mem_Ico, Nat.mul_add, add_assoc, Nat.add_le_add_iff_left,
     Nat.add_lt_add_iff_left] using sum_packingOffset_mem_Ico a u s
@@ -205,7 +208,7 @@ theorem defect_le_of_coeff_twistedAction_powerPacking (a a' : Fin k) {g : GL (Fi
     T.defect a a' i α ≤ (T.q ^ j : ℕ) * (h + 2 * (k + 1)) := by
   let := T.neZero
   intro hα
-  obtain ⟨u, β, ε, rfl, hβ, hε⟩ := T.exists_eq_add_of_coeff_twistedAction_powerPacking a g j F hα
+  obtain ⟨u, β, ε, rfl, hβ, -, hε⟩ := T.exists_eq_add_of_coeff_twistedAction_powerPacking a g j F hα
   have hβ' : T.defect a a' i β.val ≤ h := le_of_not_gt fun hlt ↦
     hβ (Ideal.mem_bot.mp ((T.mem_defectConditions_iff.mp (hF u)) g hg β ⟨i, hlt⟩))
   have hε' := T.abs_defect_le a a' i fun s ↦
