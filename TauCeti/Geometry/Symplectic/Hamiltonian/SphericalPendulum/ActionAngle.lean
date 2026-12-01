@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.WindingNumber
-import Mathlib.Algebra.Group.Subgroup.Finsupp
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
@@ -84,26 +83,17 @@ private theorem exists_contMDiffAt_and_mvfderiv_eq {ι : Type*} [Fintype ι] (p 
   -- Extend `p aⱼ` by zero to the plane, then restrict to the regular values.
   let φ (j : ι) : (ι → ℝ) →L[ℝ] ℝ := p • ContinuousLinearMap.proj j
   let g (j : ι) : (Fin 2 → ℝ) → ℝ := extend Subtype.val (φ j ∘ a) (0 : (Fin 2 → ℝ) → ℝ)
-  have hgU (j : ι) : g j ∘ (Subtype.val : U → Fin 2 → ℝ) = φ j ∘ a :=
-    funext fun c ↦ Subtype.val_injective.extend_apply _ _ c
   refine ⟨fun j ↦ g j ∘ Subtype.val, fun j b hb ↦ ⟨?_, ?_⟩⟩
-  · have h : ContMDiffAt 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) 1 (g j ∘ (Subtype.val : U → Fin 2 → ℝ)) ⟨b, hb⟩ := by
-      rw [hgU]
-      exact ((φ j).contMDiff.comp ha).contMDiffAt
-    exact contMDiffAt_subtype_iff.2 ((contMDiffAt_subtype_iff (U := U) (x := ⟨b, hb⟩)).1 h)
-  · have e : mvfderiv 𝓘(ℝ, Fin 2 → ℝ) (φ j ∘ a) ⟨b, hb⟩ =
-        p • (ContinuousLinearMap.proj j).comp
-          (mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, ι → ℝ) a ⟨b, hb⟩ : (Fin 2 → ℝ) →L[ℝ] ι → ℝ) :=
-      ContinuousLinearMap.ext fun v ↦ by
-        rw [(φ j).mvfderiv_comp_apply ((ha.mdifferentiable one_ne_zero) _),
-          mvfderiv_apply_eq_mfderiv_apply]
-        -- Both sides are `p • (daⱼ v)`; the tangent spaces of `ι → ℝ` are `ι → ℝ` itself.
-        rfl
-    -- Both differentials are that of the extension `g j` on the plane.
-    rw [← hgU] at e
-    exact (Manifold.mvfderiv_comp_subtype_val (𝕜 := ℝ) (g j) b).trans
-      ((Manifold.mvfderiv_comp_subtype_val (J := 𝓘(ℝ, Fin 2 → ℝ)) (U := U) (g j) ⟨b, hb⟩).symm.trans
-        e)
+  · exact contMDiffAt_subtype_iff.2 (Manifold.contMDiffAt_extend_subtype_val_iff
+      (x := (⟨b, hb⟩ : U)) |>.2 ((φ j).contMDiff.comp ha).contMDiffAt)
+  · -- Both differentials are that of the extension `g j` on the plane.
+    refine (Manifold.mvfderiv_comp_subtype_val (𝕜 := ℝ) (g j) b).trans
+      ((Manifold.mvfderiv_extend_subtype_val (J := 𝓘(ℝ, Fin 2 → ℝ)) _ _ (⟨b, hb⟩ : U)).trans
+        (ContinuousLinearMap.ext fun v ↦ ?_))
+    rw [(φ j).mvfderiv_comp_apply ((ha.mdifferentiable one_ne_zero) _),
+      mvfderiv_apply_eq_mfderiv_apply]
+    -- Both sides are `p • (daⱼ v)`; the tangent spaces of `ι → ℝ` are `ι → ℝ` itself.
+    rfl
 
 /-- **The period lattices around the focus–focus value are not framed by exact forms.** Let `U`
 be an open set of regular values of the energy–momentum map `![H, J]` of the spherical pendulum
