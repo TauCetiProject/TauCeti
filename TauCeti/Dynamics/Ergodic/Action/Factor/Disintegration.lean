@@ -8,6 +8,9 @@ module
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Dynamics.Ergodic.Action.Factor
 
+import TauCeti.Probability.Kernel.CondDistrib
+import TauCeti.Probability.Kernel.Disintegration.Map
+
 /-!
 # Disintegration of a measure over a factor
 
@@ -35,7 +38,7 @@ independent product of two systems over a common factor.
 * `TauCeti.ae_ae_factorDisintegration`: the disintegration is concentrated on the fibres.
 * `TauCeti.ae_eq_factorDisintegration`: uniqueness among finite kernels concentrated on the fibres
   and averaging to `μ`.
-* `TauCeti.factorDisintegration_id_ae_eq`, `TauCeti.factorDisintegration_const_ae_eq`: over the
+* `TauCeti.factorDisintegration_id_ae_eq`, `TauCeti.factorDisintegration_const_apply`: over the
   identity factor the fibre measures are Dirac masses, and over a one-point factor the fibre
   measure is `μ`.
 * `TauCeti.IsFactorMapSMul.ae_map_smul_factorDisintegration`: equivariance of the disintegration
@@ -80,46 +83,6 @@ theorem factorDisintegration_comp (hπ : MeasurePreserving π μ ρ) :
   rw [← hπ.map_eq, factorDisintegration_def,
     condDistrib_comp_map hπ.measurable.aemeasurable aemeasurable_id, Measure.map_id]
 
-variable [MeasurableEq Z]
-
-/-- **Concentration on the fibres.** If `π` carries `μ` to `ρ`, then for `ρ`-almost every `z`, the
-fibre measure `factorDisintegration π μ z` is concentrated on the fibre `π ⁻¹' {z}`. -/
-theorem ae_ae_factorDisintegration (hπ : MeasurePreserving π μ ρ) :
-    ∀ᵐ z ∂ρ, ∀ᵐ x ∂factorDisintegration π μ z, π x = z := by
-  have hρ : SFinite ρ := by rw [← hπ.map_eq]; infer_instance
-  refine Measure.ae_ae_of_ae_compProd (p := fun p : Z × X ↦ π p.2 = p.1) ?_
-  have hs : MeasurableSet {p : Z × X | π p.2 = p.1} :=
-    measurableSet_eq_fun (hπ.measurable.comp measurable_snd) measurable_fst
-  rw [compProd_factorDisintegration hπ]
-  exact (ae_map_iff (μ := μ) (f := fun x ↦ (π x, x))
-    (hπ.measurable.prodMk measurable_id).aemeasurable hs).2 (.of_forall fun _ ↦ rfl)
-
-/-- **Uniqueness of the disintegration.** If `π` carries `μ` to `ρ` and a finite kernel `η` is
-concentrated on the fibres of `π` for `ρ`-almost every point and averages to `μ` over `ρ`, then
-`η` agrees with `factorDisintegration π μ` at `ρ`-almost every point. -/
-theorem ae_eq_factorDisintegration (hπ : MeasurePreserving π μ ρ) {η : Kernel Z X}
-    [IsFiniteKernel η] (hfib : ∀ᵐ z ∂ρ, ∀ᵐ x ∂η z, π x = z) (hcomp : η ∘ₘ ρ = μ) :
-    η =ᵐ[ρ] factorDisintegration π μ := by
-  have hρ : SFinite ρ := by rw [← hπ.map_eq]; infer_instance
-  have hm : Measurable fun x ↦ (π x, x) := hπ.measurable.prodMk measurable_id
-  have hae : (fun p : Z × X ↦ p) =ᵐ[ρ ⊗ₘ η] fun p ↦ (π p.2, p.2) :=
-    (Measure.ae_compProd_of_ae_ae (p := fun p : Z × X ↦ π p.2 = p.1)
-      (measurableSet_eq_fun (hπ.measurable.comp measurable_snd) measurable_fst) hfib).mono
-      fun p hp ↦ Prod.ext hp.symm rfl
-  have hcp : ρ ⊗ₘ η = μ.map fun x ↦ (π x, x) := by
-    calc ρ ⊗ₘ η = (ρ ⊗ₘ η).map fun p ↦ (π p.2, p.2) := by
-          rw [← Measure.map_congr hae, Measure.map_id']
-      _ = ((ρ ⊗ₘ η).map Prod.snd).map fun x ↦ (π x, x) := by
-          rw [Measure.map_map hm measurable_snd]
-          rfl
-      _ = μ.map fun x ↦ (π x, x) := by
-          rw [← Measure.snd, Measure.snd_compProd, hcomp]
-  rw [factorDisintegration_def, ← hπ.map_eq]
-  refine (condDistrib_ae_eq_of_measure_eq_compProd hπ.measurable.aemeasurable aemeasurable_id
-    ?_).symm
-  rw [hπ.map_eq]
-  exact hcp.symm
-
 /-- Over the identity factor, the fibre measure over `x` is the Dirac mass at `x`, for `μ`-almost
 every `x`. -/
 theorem factorDisintegration_id_ae_eq :
@@ -127,14 +90,29 @@ theorem factorDisintegration_id_ae_eq :
   simpa [factorDisintegration_def] using condDistrib_self (μ := μ) aemeasurable_id
 
 /-- Over a one-point factor, the fibre measure is the probability measure `μ` itself. -/
-theorem factorDisintegration_const_ae_eq [IsProbabilityMeasure μ] (c : Z) :
-    factorDisintegration (fun _ : X ↦ c) μ =ᵐ[Measure.dirac c] Kernel.const Z μ := by
-  have hπ : MeasurePreserving (fun _ : X ↦ c) μ (Measure.dirac c) :=
-    ⟨measurable_const, by simp [Measure.map_const]⟩
-  refine (ae_eq_factorDisintegration hπ ?_ ?_).symm
-  · rw [ae_dirac_eq]
-    exact Filter.eventually_pure.2 (.of_forall fun _ ↦ rfl)
-  · simp [Measure.const_comp]
+theorem factorDisintegration_const_apply [MeasurableSingletonClass Z] [IsProbabilityMeasure μ]
+    (c : Z) : factorDisintegration (fun _ : X ↦ c) μ c = μ := by
+  rw [factorDisintegration_def, condDistrib_const_right_apply aemeasurable_id c, measure_univ,
+    inv_one, one_smul, Measure.map_id]
+
+variable [MeasurableEq Z]
+
+/-- **Concentration on the fibres.** If `π` carries `μ` to `ρ`, then for `ρ`-almost every `z`, the
+fibre measure `factorDisintegration π μ z` is concentrated on the fibre `π ⁻¹' {z}`. -/
+theorem ae_ae_factorDisintegration (hπ : MeasurePreserving π μ ρ) :
+    ∀ᵐ z ∂ρ, ∀ᵐ x ∂factorDisintegration π μ z, π x = z := by
+  have := hπ.sfinite
+  exact ae_ae_of_map_prodMk_eq_compProd hπ.measurable (compProd_factorDisintegration hπ).symm
+
+/-- **Uniqueness of the disintegration.** If `π` carries `μ` to `ρ` and a finite kernel `η` is
+concentrated on the fibres of `π` for `ρ`-almost every point and averages to `μ` over `ρ`, then
+`η` agrees with `factorDisintegration π μ` at `ρ`-almost every point. -/
+theorem ae_eq_factorDisintegration (hπ : MeasurePreserving π μ ρ) {η : Kernel Z X}
+    [IsFiniteKernel η] (hfib : ∀ᵐ z ∂ρ, ∀ᵐ x ∂η z, π x = z) (hcomp : η ∘ₘ ρ = μ) :
+    η =ᵐ[ρ] factorDisintegration π μ := by
+  obtain ⟨hm, rfl⟩ := hπ
+  rw [factorDisintegration_def]
+  exact (condDistrib_id_ae_eq_of_ae_ae hm hfib hcomp).symm
 
 section Action
 
@@ -161,12 +139,10 @@ theorem IsFactorMapSMul.ae_map_smul_factorDisintegration [SMulInvariantMeasure G
   have hη : ∀ z, η z = (κ (g⁻¹ • z)).map (g • ·) := fun z ↦ by
     simp [η, Kernel.map_apply _ hg, Kernel.comap_apply]
   have hcomp : η ∘ₘ ρ = μ := by
-    ext s hs
-    rw [Measure.bind_apply hs η.aemeasurable]
-    simp_rw [hη, Measure.map_apply hg hs]
-    rw [← lintegral_map (κ.measurable_coe (hs.preimage hg)) hgi,
-      (measurePreserving_smul g⁻¹ ρ).map_eq, ← Measure.bind_apply (hs.preimage hg) κ.aemeasurable,
-      factorDisintegration_comp hmp, measure_preimage_smul]
+    rw [← Measure.map_comp _ _ hg, ← Kernel.comp_deterministic_eq_comap _ hgi,
+      ← Measure.comp_assoc, Measure.deterministic_comp_eq_map,
+      (measurePreserving_smul g⁻¹ ρ).map_eq, factorDisintegration_comp hmp,
+      (measurePreserving_smul g μ).map_eq]
   have hfib : ∀ᵐ z ∂ρ, ∀ᵐ x ∂η z, π x = z := by
     have h₂ : ∀ᵐ z ∂ρ, ∀ᵐ x ∂κ z, π (g • x) = g • π x := by
       have h := hπ.comp_smul_ae_eq g
