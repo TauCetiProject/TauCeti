@@ -377,6 +377,7 @@ theorem Hom.deligneArrow_comp_totalMap (f : Hom X Y) (p : ℤ) :
 /-- The isomorphism of the Deligne cone with the mapping cocone of the Deligne arrow is natural:
 it carries the map of Deligne cones induced by a morphism of real Dolbeault complexes to the
 shifted mapping cone map of the commutative square of Deligne arrows. -/
+@[reassoc]
 theorem deligneConeMap_comp_deligneConeIsoMappingCocone_hom (f : Hom X Y) (p : ℤ) :
     deligneConeMap f p ≫ (Y.deligneConeIsoMappingCocone p).hom =
       (X.deligneConeIsoMappingCocone p).hom ≫
