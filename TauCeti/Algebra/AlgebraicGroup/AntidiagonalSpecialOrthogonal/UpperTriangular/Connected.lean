@@ -356,10 +356,11 @@ private theorem evaluateParameterRing_torusCharacter_paramUnit :
           ParameterRing K l →* coordinateHopfAlgebra K l) (paramUnit K l k)) =
       torusPoint (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1 := by
     ext k
-    rw [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, paramUnit, IsUnit.unit_spec,
-      evaluateParameterRing_algebraMap, evaluateParameters, MvPolynomial.aeval_X, Sum.elim_inl]
+    simpa [paramUnit, evaluateParameters] using
+      evaluateParameterRing_algebraMap K l (MvPolynomial.X (Sum.inl k))
   ext i
-  rw [← h, ← map_torusCharacter, Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe]
+  rw [← h]
+  exact congrArg Units.val (map_torusCharacter (evaluateParameterRing K l).toRingHom _ _)
 
 /-- The nilpotent parameters evaluate to the Cayley coordinates of the unipotent part of the
 universal point. -/

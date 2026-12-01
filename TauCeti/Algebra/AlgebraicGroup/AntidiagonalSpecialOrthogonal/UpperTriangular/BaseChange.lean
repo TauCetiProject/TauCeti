@@ -31,11 +31,14 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular`:
 * `map_baseChangeHopfIdeal_definingHopfIdeal`: the base-changed defining Hopf ideal is the
   defining Hopf ideal over `K`.
 * `coordinateHopfAlgebraBaseChangeIso`: the base-change isomorphism of coordinate Hopf algebras.
+* `baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom`: it commutes with
+  restriction of functions from `SO_l^J`.
 -/
 
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular
 
@@ -62,5 +65,55 @@ noncomputable def coordinateHopfAlgebraBaseChangeIso :
     (definingHopfIdeal R l) (definingHopfIdeal K l)
     (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l)
     (map_baseChangeHopfIdeal_definingHopfIdeal R l K)
+
+/-- The base-change isomorphism commutes with the quotient maps from the coordinate Hopf algebras
+of `GL_l` over `R` and over `K`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_hom :
+    CommHopfAlgCat.baseChangeMap (K := K)
+          (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R l)
+            (definingHopfIdeal R l)) ≫
+        (coordinateHopfAlgebraBaseChangeIso R l K).hom =
+      (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l).hom ≫
+        CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra K l)
+          (definingHopfIdeal K l) :=
+  CommHopfAlgCat.baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom
+    (definingHopfIdeal R l) (definingHopfIdeal K l)
+    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l)
+    (map_baseChangeHopfIdeal_definingHopfIdeal R l K)
+
+/-- The base-change isomorphism commutes with restriction of functions from `SO_l^J`.
+Contravariantly, this identifies the base change of the inclusion into `SO_l^J` with the inclusion
+constructed over the new base. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom :
+    CommHopfAlgCat.baseChangeMap (K := K) (coordinateMap R l) ≫
+        (coordinateHopfAlgebraBaseChangeIso R l K).hom =
+      (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso R l K).hom ≫
+        coordinateMap K l := by
+  refine CommHopfAlgCat.baseChangeMap_lift_comp_iso_hom
+    (AntidiagonalSpecialOrthogonal.coordinateMap R l) ?_ _
+    (AntidiagonalSpecialOrthogonal.coordinateMap K l) _
+    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso.{u, v} R K l)
+    (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso.{u, v} R l K)
+    (coordinateHopfAlgebraBaseChangeIso.{u, v} R l K) (by simp) ?_
+  · rw [AntidiagonalSpecialOrthogonal.coordinateMap_def]
+    exact CommHopfAlgCat.mkQuotient_surjective _ _
+  · rw [coordinateMap_comp_coordinateMap, coordinateMap_comp_coordinateMap, Category.assoc,
+      baseChangeMap_mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_hom, Iso.inv_hom_id_assoc]
+
+/-- On a pure tensor of a function restricted from `SO_l^J`, the base-change isomorphism is the
+base-change isomorphism of `SO_l^J` followed by restriction. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap
+    (s : K) (x : AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra R l) :
+    (coordinateHopfAlgebraBaseChangeIso R l K).hom.hom (s ⊗ₜ[R] (coordinateMap R l).hom x) =
+      (coordinateMap K l).hom
+        ((AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso R l K).hom.hom
+          (s ⊗ₜ[R] x)) := by
+  have h := congrArg (fun f ↦ f.hom (s ⊗ₜ[R] x))
+    (baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom R l K)
+  rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply,
+    CommHopfAlgCat.baseChangeMap_apply_tmul] at h
+  exact h
 
 end TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular
