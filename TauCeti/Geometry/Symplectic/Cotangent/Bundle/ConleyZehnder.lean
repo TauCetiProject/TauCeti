@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Complex.ImInner.Kernel
 import TauCeti.Geometry.Symplectic.Lagrangian.Stabilizer
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Lagrangian
 import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.LinearAlgebra.Prod.LowerTriangular
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.Contractible
 import TauCeti.Topology.UnitInterval.Contractible
@@ -500,16 +501,15 @@ end Converse
 
 section Monodromy
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-
 omit [FiniteDimensional ℝ W] in
 /-- **The orientation character reads the monodromy of a vertical frame.** Let `γ` be a loop in
 `T*M` and `χ` a continuous frame of `T(T*M)` along `γ`, with model `F × F`, carrying `0 × F` onto
 the vertical tangent spaces and with monodromy `T`, that is, `χ 1 = χ 0 ∘ T`. Then the
 orientation character of `TM` along the projected loop `π ∘ γ` is `1` exactly when the action
 `a ↦ (T (a, 0)).1` of `T` on `(F × F) ⧸ (0 × F) ≅ F` has positive determinant. -/
-theorem orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj {ι : Type*}
-    [Fintype ι] (hι : Fintype.card ι = finrank ℝ E) {γ : unitInterval → CotangentBundle I M}
+theorem orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj {F ι : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [Fintype ι]
+    (hι : Fintype.card ι = finrank ℝ E) {γ : unitInterval → CotangentBundle I M}
     (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1) (hF : finrank ℝ F = finrank ℝ E)
     {T : (F × F) ≃L[ℝ] (F × F)}
     {χ : ∀ t, (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
@@ -549,17 +549,11 @@ theorem orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj {ι :
       simp [j, P, Submodule.mem_prod]
     have hdπ : dπ 0 (χ 0 (j (e.symm (P (e v))))) = dπ 0 (χ 0 (T (j v))) :=
       (sub_eq_zero.1 (by rw [← map_sub]; exact LinearMap.mem_ker.1 hmem)).symm
-    -- At the equal points `γ 0` and `γ 1` the differentials of the projection agree.
-    have hend : ∀ z z' : CotangentBundle I M, z = z' →
-        ∀ x : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z,
-          TotalSpace.mk' E z.proj (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
-            (TotalSpace.proj : CotangentBundle I M → M) z x) =
-          TotalSpace.mk' E z'.proj (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
-            (TotalSpace.proj : CotangentBundle I M → M) z' x) := by
-      rintro z _ rfl x
-      rfl
     rw [hρχ, hρχ, hχT]
-    exact (congrArg (TotalSpace.mk' E (γπ 0)) hdπ).trans (hend _ _ hγ₀₁ _)
+    -- At the equal points `γ 0` and `γ 1` the differentials of the projection agree.
+    exact (congrArg (TotalSpace.mk' E (γπ 0)) hdπ).trans
+      (congrArg (fun z ↦ TotalSpace.mk' E z.proj (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+        (TotalSpace.proj : CotangentBundle I M → M) z (χ 0 (T (j v))))) hγ₀₁)
   have hmon (v : E) : frameMonodromy hγπ ρ v = e.symm (P (e v)) :=
     (ρ 0).injective (TotalSpace.mk_inj.1 ((mk'_frameMonodromy hγπ ρ v).trans (hmk v).symm))
   have hdet : ((frameMonodromy hγπ ρ : E ≃L[ℝ] E) : E →L[ℝ] E).det = P.det := by
@@ -570,6 +564,8 @@ theorem orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj {ι :
     rw [ContinuousLinearMap.det, ContinuousLinearMap.det, hlin, LinearMap.det_conj]
   rw [← hdet]
   exact orientationCharacter_eq_one_iff_det_frameMonodromy_pos hι hγπ hρ
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- **The monodromy of a vertical frame lies in the stabilizer of `0 × F`.** For a symplectic frame
@@ -590,28 +586,20 @@ private theorem stdSymplecticForm_monodromy_of_map_eq_ker_mfderiv_proj
     (TotalSpace.proj : CotangentBundle I M → M) (γ t)
   -- The tangent spaces at the equal points `γ 0` and `γ 1` are the same, and so are the
   -- symplectic form and the differential of the projection there.
-  have hend : ∀ z z' : CotangentBundle I M, z = z' →
-      ∀ (x y : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z)
-        (x' y' : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z'), x = x' → y = y' →
-        (symplecticForm I M).eval₂ z x y = (symplecticForm I M).eval₂ z' x' y' := by
-    rintro z _ rfl x y _ _ rfl rfl
-    rfl
-  have hkerend : ∀ z z' : CotangentBundle I M, z = z' →
-      ∀ x : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z,
-        mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z x = 0 →
-          mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z' x =
-            0 := by
-    rintro z _ rfl x hx
-    exact hx
-  have hSω (v w : F × F) : stdSymplecticForm (S v) (S w) = stdSymplecticForm v w :=
-    (hχ.apply_apply 0 _ _).symm.trans
-      ((hend _ _ hγ₀₁ _ _ _ _ (hχS v).symm (hχS w).symm).trans (hχ.apply_apply 1 v w))
+  have hSω (v w : F × F) : stdSymplecticForm (S v) (S w) = stdSymplecticForm v w := by
+    rw [← hχ.apply_apply 0, ← hχS, ← hχS, ← hχ.apply_apply 1 v w]
+    exact congrArg (fun z ↦ (symplecticForm I M).eval₂ z (χ 1 v) (χ 1 w)) hγ₀₁
   have hSL (b : F) : (S (0, b)).1 = 0 := by
     have hmem₁ : χ 1 (0, b) ∈ (dπ 1).ker := by
       rw [← hχL 1]
       exact Submodule.mem_map_of_mem (by simp [Submodule.mem_prod])
-    have hmem : χ 0 (S (0, b)) ∈ (dπ 0).ker :=
-      LinearMap.mem_ker.2 ((hχS (0, b)) ▸ hkerend _ _ hγ₀₁.symm _ (LinearMap.mem_ker.1 hmem₁))
+    have h01 : dπ 0 (χ 1 (0, b)) = dπ 1 (χ 1 (0, b)) :=
+      congrArg (fun z ↦ mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+        (TotalSpace.proj : CotangentBundle I M → M) z (χ 1 (0, b))) hγ₀₁
+    have hmem : χ 0 (S (0, b)) ∈ (dπ 0).ker := by
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hmem₁ ⊢
+      rw [← hχS, h01]
+      exact hmem₁
     rw [← hχL 0] at hmem
     obtain ⟨w, hw, hwS⟩ := hmem
     rw [← (χ 0).injective hwS]
@@ -671,24 +659,28 @@ theorem exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff {ι : Typ
     fst_eq_zero_of_fst_apply_eq_zero hSω hSL (by simp [U, hTL])
   let P := fun V : (F × F) ≃L[ℝ] (F × F) ↦ (ContinuousLinearMap.fst ℝ F F).comp
     ((V : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))
-  have hPmul : (P S).comp (P U) = P T := by
-    refine ContinuousLinearMap.ext fun a ↦ ?_
-    have h := fst_apply_eq_fst_apply_inl hSL (U (a, 0))
-    simp only [U, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply] at h
-    simp [P, U, h]
-  have hdetS : (P S).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hSω hSL
-  have hdetT : (P T).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hT hTL
+  -- The action of `T = S ∘ U` on the quotient is that of `S` composed with that of `U`.
+  have hmul : (P S).det * (P U).det = (P T).det := by
+    have hTSU : ((T : F × F →L[ℝ] F × F) : F × F →ₗ[ℝ] F × F) =
+        ((S : F × F →L[ℝ] F × F) : F × F →ₗ[ℝ] F × F) ∘ₗ (U : F × F →L[ℝ] F × F) :=
+      LinearMap.ext fun v ↦ by simp [U]
+    simp only [P, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
+      ContinuousLinearMap.coe_fst, ContinuousLinearMap.coe_inl]
+    rw [hTSU, LinearMap.comp_assoc, LinearMap.fst_comp_comp_comp_inl_of_fst_apply_inr _
+      (by simpa using hSL), LinearMap.det_comp]
   have hST : 0 < (P S).det ↔ 0 < (P T).det :=
     (orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj hι hγ hγ₀₁ hF
       hχ.continuous hχS hχL).symm.trans h
+  -- `det (P S)` and `det (P T)` are nonzero with the same sign, so their quotient is positive.
   have hdetU : 0 < (P U).det := by
-    have hmul : (P S).det * (P U).det = (P T).det := by
-      rw [← hPmul]
-      exact (LinearMap.det_comp (P S : F →ₗ[ℝ] F) (P U)).symm
-    rcases hdetS.lt_or_gt with hS | hS
-    · have hT' : (P T).det < 0 := lt_of_le_of_ne (not_lt.1 fun h' ↦ hS.not_gt (hST.2 h')) hdetT
-      nlinarith
-    · nlinarith [hST.1 hS]
+    have hdetS : (P S).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hSω hSL
+    have hdetT : (P T).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hT hTL
+    have hSTmul : 0 < (P S).det * (P T).det := by
+      rcases hdetS.lt_or_gt with hS | hS
+      · exact mul_pos_of_neg_of_neg hS (hdetT.lt_of_le (not_lt.1 (hS.not_gt ∘ hST.2)))
+      · exact mul_pos hS (hST.1 hS)
+    rw [← hmul, ← mul_assoc] at hSTmul
+    exact pos_of_mul_pos_right hSTmul (mul_self_nonneg _)
   obtain ⟨A, hA, hA₀, hA₁, hAω, hAL⟩ := exists_path_stdSymplecticForm_of_det_pos hUω hUL hdetU
   -- The frame `χ ∘ A` has monodromy `S ∘ S⁻¹ ∘ T = T`.
   refine ⟨fun t ↦ (A t).trans (χ t), hχ.trans_of_continuous hA hAω, fun v ↦ ?_, fun t ↦ ?_⟩
@@ -698,7 +690,7 @@ theorem exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff {ι : Typ
   · have hcomp : ((A t).trans (χ t) :
         F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
         (χ t : F × F →ₗ[ℝ] _) ∘ₗ (A t : F × F →ₗ[ℝ] F × F) :=
-      LinearMap.ext fun _ ↦ rfl
+      LinearMap.ext fun v ↦ by simp
     rw [hcomp, Submodule.map_comp, map_prod_bot_top_eq_of_stdSymplecticForm (hAω t) (hAL t),
       hχL t]
 
@@ -731,7 +723,7 @@ theorem exists_isSymplecticFrame_twisted_iff_orientationCharacter_ne_one {ι : T
   have hP : LinearMap.det ((ContinuousLinearMap.fst ℝ F F).comp
       ((T : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F)) : F →ₗ[ℝ] F) =
       LinearMap.det (R.toLinearEquiv : F →ₗ[ℝ] F) :=
-    congrArg LinearMap.det (LinearMap.ext fun _ ↦ rfl)
+    congrArg LinearMap.det (LinearMap.ext fun a ↦ by simp [T])
   rw [ContinuousLinearMap.det, hP, iff_false_intro hR.not_gt, iff_false] at h
   exact h
 
