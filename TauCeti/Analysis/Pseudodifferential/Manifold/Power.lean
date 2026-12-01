@@ -82,7 +82,8 @@ an operator `L²(M, μ) → H^{k m}(M)`
 (`TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`). This is the
 abstract `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul` for `s = k`, with `A^{-k}` identified
 with the inclusion of `H^{k m}(M)`. It is the form in which a parametrix of `A + t` with remainders
-of order `-k m`, uniformly in `t`, describes `A^{-σ}` modulo an operator of order `-k m`.
+bounded `L²(M, μ) → H^{k m}(M)`, uniformly in `t`, describes `A^{-σ}` modulo a bounded operator
+`L²(M, μ) → H^{k m}(M)`.
 
 ## Main results
 
@@ -516,7 +517,8 @@ with values in `H^{k m}(M)`: there is a bounded `S : L²(M, μ) → H^{k m}(M)` 
 `A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt - S`.
 
 For a resolvent parametrix `B t`, built from symbols depending on the spectral parameter, this
-describes `A^{-σ}` by the integral of the parametrix modulo an operator of order `-k m`. -/
+describes `A^{-σ}` by the integral of the parametrix modulo a bounded operator
+`L²(M, μ) → H^{k m}(M)`. -/
 theorem IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub
     (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
     (k : ℕ) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) {B : ℝ → Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ}
