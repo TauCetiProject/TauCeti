@@ -18,8 +18,9 @@ normed space `E` without boundary. The distributional sections of `V` are read i
 `TauCeti.baseSetChart` of the dual-density bundle `V →L |Λ|`: the preferred chart restricted to
 the base set of the preferred trivialization of `V →L |Λ|`. That base set is the base set of the
 preferred trivialization of `V` inside the preferred chart source, so the domain of chart `i` of
-`A` lies in the source of `baseSetChart` at the centre of chart `i`
-(`TauCeti.FiniteBundleAtlas.dom_subset_baseSetChart_source`).
+`A` lies, with its closure, in the source of `baseSetChart` at the centre of chart `i`
+(`TauCeti.FiniteBundleAtlas.dom_subset_baseSetChart_source`,
+`TauCeti.FiniteBundleAtlas.closure_dom_subset_baseSetChart_source`).
 -/
 
 public section
@@ -36,14 +37,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   (A : FiniteBundleAtlas E M F V)
 
+/-- The closure of the domain of chart `i` of `A` lies in the source of the chart `baseSetChart`
+of the dual-density bundle at the centre of chart `i`. -/
+theorem closure_dom_subset_baseSetChart_source (i : Fin A.n) :
+    closure (A.dom i) ⊆ (baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).source := fun x hx ↦ by
+  rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
+    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+  exact ⟨A.closure_dom_subset_source i hx, A.closure_dom_subset_baseSet i hx,
+    A.closure_dom_subset_source i hx⟩
+
 /-- The domain of chart `i` of `A` lies in the source of the chart `baseSetChart` of the
 dual-density bundle at the centre of chart `i`. -/
 theorem dom_subset_baseSetChart_source (i : Fin A.n) :
     A.dom i ⊆ (baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).source := fun x hx ↦ by
-  rw [baseSetChart_source, hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
-  exact ⟨A.dom_subset_chart_source i hx, A.dom_subset_baseSet i hx,
-    A.dom_subset_chart_source i hx⟩
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)).source :=
+  subset_closure.trans (A.closure_dom_subset_baseSetChart_source i)
 
 end TauCeti.FiniteBundleAtlas
