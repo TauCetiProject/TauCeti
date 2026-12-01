@@ -170,19 +170,18 @@ theorem IsFactorMap.comap_le_pinsker_of_measureEntropy_eq_zero {Y : Type*}
   exact nonpos_iff_eq_zero.1 <|
     (partitionEntropyRate_le_measureEntropy_of_finite S hu.measurable_boolIndicator).trans_eq hz
 
-/-- A measure-preserving system of measure entropy zero is its own Pinsker factor: its Pinsker
-σ-algebra is the whole σ-algebra. -/
-theorem pinsker_eq_of_measureEntropy_eq_zero (hT : MeasurePreserving T μ μ)
-    (hz : measureEntropy μ T = 0) : pinsker T μ = mX := by
+/-- A measurable quasi-measure-preserving system of measure entropy zero is its own Pinsker
+factor: its Pinsker σ-algebra is the whole σ-algebra. -/
+theorem pinsker_eq_of_measureEntropy_eq_zero (hT : QuasiMeasurePreserving T μ μ)
+    (hTm : Measurable T) (hz : measureEntropy μ T = 0) : pinsker T μ = mX := by
   refine le_antisymm pinsker_le ?_
   simpa only [MeasurableSpace.comap_id] using
-    (IsFactorMap.id T μ).comap_le_pinsker_of_measureEntropy_eq_zero hT.quasiMeasurePreserving
-      hT.measurable hz
+    (IsFactorMap.id T μ).comap_le_pinsker_of_measureEntropy_eq_zero hT hTm hz
 
 /-- The identity is its own Pinsker factor. -/
 @[simp]
 theorem pinsker_id : pinsker id μ = mX :=
-  pinsker_eq_of_measureEntropy_eq_zero (.id μ) measureEntropy_id
+  pinsker_eq_of_measureEntropy_eq_zero (.id μ) measurable_id measureEntropy_id
 
 private theorem partitionEntropyRate_pi_bool_eq_zero [IsProbabilityMeasure μ]
     (hT : MeasurePreserving T μ μ) (n : ℕ) (b : Fin n → X → Bool)

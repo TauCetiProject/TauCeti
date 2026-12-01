@@ -47,7 +47,8 @@ theorem measureEntropy_eq_zero_of_uniformEquicontinuous (hT : MeasurePreserving 
 iterates and an invariant weakly regular Borel probability is the whole σ-algebra. -/
 theorem pinsker_eq_of_uniformEquicontinuous (hT : MeasurePreserving T μ μ)
     (he : UniformEquicontinuous fun n : ℕ ↦ T^[n]) : pinsker T μ = ‹MeasurableSpace X› :=
-  pinsker_eq_of_measureEntropy_eq_zero hT (measureEntropy_eq_zero_of_uniformEquicontinuous hT he)
+  pinsker_eq_of_measureEntropy_eq_zero hT.quasiMeasurePreserving hT.measurable
+    (measureEntropy_eq_zero_of_uniformEquicontinuous hT he)
 
 end TauCeti
 
