@@ -74,16 +74,14 @@ theorem smulDetBaseChange_tensorProduct [Module.Free F k] [Module.Finite F k]
   induction a with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul x r =>
+    -- Entry `(i, j)` of both sides is `c = κ.repr (x * κ j) i ∈ F`, read in `E ⊗_F R` as
+    -- `c ⊗ r` on the left and `1 ⊗ r c` on the right.
+    have h (c : F) : algebraMap F E c ⊗ₜ[F] r = (1 : E) ⊗ₜ (r * algebraMap F R c) := by
+      rw [Algebra.algebraMap_eq_smul_one (A := E), TensorProduct.smul_tmul, Algebra.smul_def,
+        Algebra.commutes]
     rw [toMatrix_baseChangeSMulAlgHom_tmul, toMatrix_lsmul_tensorProduct]
     ext i j
-    simp only [Matrix.mul_apply, Matrix.map_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
-    simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
-      RingHomCompTriple.comp_apply, mul_ite, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-      one_mul, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-      Algebra.TensorProduct.comm_tmul, AlgHom.mapMatrix_apply, Matrix.map_apply,
-      Algebra.TensorProduct.includeRight_apply]
-    rw [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul, Algebra.smul_def, mul_comm,
-      Algebra.leftMulMatrix_eq_repr_mul, Algebra.leftMulMatrix_eq_repr_mul]
-    simp
+    simp [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
+      Algebra.leftMulMatrix_eq_repr_mul, h]
 
 end TauCeti

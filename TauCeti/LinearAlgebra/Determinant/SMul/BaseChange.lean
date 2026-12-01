@@ -211,19 +211,11 @@ theorem smulDetBaseChange_eq_map_symm_of_map_smul {V' : Type*} [AddCommGroup V']
   have hk (x : k) (v : V) : eE (x • v) = x • eE v := e.symm.map_smul x v
   let b := Module.Free.chooseBasis E V
   let b' := b.mapₛₗ eE
-  have hb' (j : Module.Free.ChooseBasisIndex E V) : b' j = eE (b j) := b.mapₛₗ_apply eE j
-  -- `eE` applies `σ⁻¹` to the coordinates in `b` and reads the result in `b'`.
-  have hb (v : V) (i : Module.Free.ChooseBasisIndex E V) :
-      b'.repr (eE v) i = τ.symm (b.repr v i) := by
-    have h : eE v = b.semilinearMap τ.symm b' v :=
-      LinearMap.congr_fun (b.ext (f₁ := (eE : V →ₛₗ[(τ.symm : E →+* E)] V'))
-        fun j ↦ by simp [hb']) v
-    simp [h]
-  -- So the matrix of `x ∈ k` on `V'` in `b'` is that on `V` in `b`, with `σ⁻¹` applied.
+  -- The matrix of `x ∈ k` on `V'` in `b'` is that on `V` in `b`, with `σ⁻¹` applied.
   have hM (x : k) : LinearMap.toMatrix b' b' (Algebra.lsmul F E V' x) =
       (LinearMap.toMatrix b b (Algebra.lsmul F E V x)).map τ.symm := by
     ext i j
-    simp [LinearMap.toMatrix_apply, hb', ← hk, hb]
+    simp [LinearMap.toMatrix_apply, b', ← hk]
   let bR := Algebra.TensorProduct.basis (E ⊗[F] R) b
   let bR' := Algebra.TensorProduct.basis (E ⊗[F] R) b'
   rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR',
