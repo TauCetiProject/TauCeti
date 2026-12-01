@@ -809,6 +809,30 @@ end FiniteBundleAtlas
 
 end Coordinates
 
+section ScalarLinear
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type u} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+
+namespace FiniteBundleAtlas
+
+variable (A : FiniteBundleAtlas E M F V)
+
+/-- The trivializations of a `𝕜`-vector bundle are `𝕜`-linear: on the image of chart `i`, the
+reading of `c • s` is `c` times the reading of `s`, for every scalar `c : 𝕜`. -/
+theorem coord_smul (i : Fin A.n) (c : 𝕜) (s : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
+    A.coord i (c • s) y = c • A.coord i s y := by
+  have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
+  rw [coord_def, coord_def, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := 𝕜) h,
+    ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := 𝕜) h, Pi.smul_apply, map_smul]
+
+end FiniteBundleAtlas
+
+end ScalarLinear
+
 section Linear
 
 variable {E : Type u} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
@@ -833,12 +857,8 @@ theorem coord_fun_smul (i : Fin A.n) (φ : M → ℝ) (s : ∀ x, V x) {y : E} (
   have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
   simp only [coord, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h, map_smul]
 
-theorem coord_smul (i : Fin A.n) (c : ℝ) (s : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
-    A.coord i (c • s) y = c • A.coord i s y :=
-  A.coord_fun_smul i (fun _ ↦ c) s hy
-
 theorem coord_zero (i : Fin A.n) {y : E} (hy : y ∈ A.image i) : A.coord i (0 : ∀ x, V x) y = 0 := by
-  simpa using A.coord_smul i 0 0 hy
+  simpa using A.coord_smul i (0 : ℝ) 0 hy
 
 /-- At a point of the base set of bundle chart `i`, a section is recovered from its reading in
 chart `i` by the inverse of the trivialization. -/

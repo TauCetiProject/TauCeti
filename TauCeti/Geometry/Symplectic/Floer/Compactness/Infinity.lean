@@ -79,6 +79,11 @@ differentiable map `e : M → F`, such as the Whitney embedding.
   This is the compactness theorem in a closed manifold
   (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`) for the unperturbed equation of `J₀` on
   the closed disc of radius `T⁻¹`.
+* Bubbling data in the chart at `∞` carry back to the exterior `‖z‖ > r` of the plane chart along
+  the inversion, which exchanges it with the punctured disc `0 < ‖y‖ < r⁻¹`: concentration of
+  area at finitely many points, local bounds on the area densities, and local uniform convergence
+  (`concentration_and_tendstoLocallyUniformlyOn_compl_closedBall_of_comp_realChart_inv`,
+  in the namespace `TauCeti.SmoothTwoForm`).
 
 For maps into a closed manifold `M` the `C³` regularity of `wₖ` at `0` remains a hypothesis: the
 removal of the singularity at `∞` is not proved here for manifold targets.
@@ -95,7 +100,8 @@ public section
 open Complex Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold
 open TauCeti.Complex (realChart equivRealProdCLM_symm_realChart hasFDerivAt_realChart
-  det_fderiv_realChart_nonneg realChart_injective)
+  det_fderiv_realChart_nonneg realChart_injective det_fderiv_realChart_inv
+  norm_equivRealProdCLM_symm_realChart_inv contDiffAt_realChart_inv)
 
 namespace TauCeti.SymplecticForm
 
@@ -446,6 +452,97 @@ theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_eq_comp_inv (hω : ω
   rw [← setIntegral_congr_set hnull, ← integral_image_eq_integral_of_eq_abs_det_smul
     hso.measurableSet hinj (fun y hy ↦ (hasFDerivAt_realChart (hder y hy)).differentiableAt) hdens]
   exact setIntegral_mono_set hint hnn (Eventually.of_forall hmaps.image_subset)
+
+omit [FiniteDimensional ℝ E] in
+/-- **Bubbling data in the chart at `∞`, read in the plane chart.** Let `r > 0`, let
+`ι = realChart (·⁻¹)` be the inversion, which exchanges the exterior `U = {|z| > r}` and the
+punctured disc `Ω = {0 < |y| < r⁻¹}`, and let `uₖ` be maps of the plane chart, `C¹` on `U`, with
+expressions `uₖ ∘ ι` in the chart at `∞`. Let `gₖ` be densities, nonnegative and integrable on
+`U`, which on `U` are the symplectic area densities of the `uₖ`. Suppose that along the sequence
+the area of the `uₖ ∘ ι` concentrates, at least `δ`, at each point of a finite set `Z ⊆ Ω`, that
+their area densities are bounded on every compact subset of `Ω \ Z`, and that the `uₖ ∘ ι`, read
+through `e`, converge locally uniformly on `Ω \ Z` to `f`. Then the `gₖ` concentrate, at least `δ`
+within `U`, at each point of `ι '' Z`, they are eventually bounded near every point of
+`U \ ι '' Z`, and the `uₖ`, read through `e`, converge locally uniformly on `U \ ι '' Z` to
+`f ∘ ι`. -/
+theorem concentration_and_tendstoLocallyUniformlyOn_compl_closedBall_of_comp_realChart_inv
+    [UniformSpace F] {e : M → F} {r δ : ℝ} (hr : 0 < r) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u k)
+      (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ))
+    {g : ℕ → ℝ × ℝ → ℝ} (hg0 : ∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ,
+      0 ≤ g k z)
+    (hint : ∀ k, IntegrableOn (g k) (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ))
+    (hg : ∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ, g k z =
+      SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag))
+    {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}))
+    (hconc : ∀ y ∈ Z, ∀ ε > 0, ∀ᶠ k in atTop, δ ≤
+      ∫ w in ball y ε ∩ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}),
+        SmoothBundleForm.eval₂ ω ((u k ∘ realChart (·⁻¹)) w)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) w stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) w stdComplexLineImag))
+    (hbd : ∀ L, IsCompact L → L ⊆ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}) \ ↑Z →
+      ∃ A, ∀ k, ∀ y ∈ L, SmoothBundleForm.eval₂ ω ((u k ∘ realChart (·⁻¹)) y)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) y stdComplexLineImag) ≤ A)
+    {f : ℝ × ℝ → F} (hconv : TendstoLocallyUniformlyOn (fun k ↦ e ∘ (u k ∘ realChart (·⁻¹))) f
+      atTop (equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}) \ ↑Z)) :
+    (∀ z ∈ realChart (·⁻¹) '' ↑Z, ∀ ε > 0, ∀ᶠ k in atTop,
+      δ ≤ ∫ y in ball z ε ∩ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ, g k y) ∧
+    (∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ \ realChart (·⁻¹) '' ↑Z,
+      ∃ N ∈ 𝓝 z, ∃ A, ∀ᶠ k in atTop, ∀ x ∈ N, g k x ≤ A) ∧
+    TendstoLocallyUniformlyOn (fun k ↦ e ∘ u k) (f ∘ realChart (·⁻¹)) atTop
+      (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ \ realChart (·⁻¹) '' ↑Z) := by
+  set ι : ℝ × ℝ → ℝ × ℝ := realChart (·⁻¹)
+  set U : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ
+  set Ω : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0})
+  have hU : IsOpen U := isClosed_closedBall.isOpen_compl.preimage (by fun_prop)
+  have hΩ : IsOpen Ω := (isOpen_ball.sdiff isClosed_singleton).preimage (by fun_prop)
+  have hc : Semiconj equivRealProdCLM.symm ι (·⁻¹) := equivRealProdCLM_symm_realChart _
+  have hιU : MapsTo ι U Ω := hc.mapsTo_preimage (mapsTo_inv_compl_closedBall_ball_diff_singleton hr)
+  have hιΩ : MapsTo ι Ω U := hc.mapsTo_preimage (mapsTo_inv_ball_diff_singleton_compl_closedBall r)
+  have hU0 (z) (hz : z ∈ U) : equivRealProdCLM.symm z ≠ 0 := fun h ↦ hz (by simp [h, hr.le])
+  have hmd k x (hx : x ∈ U) := ((hu k).contMDiffAt (hU.mem_nhds hx)).mdifferentiableAt one_ne_zero
+  have hιι : ι ∘ ι = id := TauCeti.Complex.realChart_inv_involutive.comp_self
+  have hι {z} (hz : equivRealProdCLM.symm z ≠ 0) : ContDiffAt ℝ 1 ι z := contDiffAt_realChart_inv hz
+  have hmaps : MapsTo ι (U \ ι '' ↑Z) (Ω \ ↑Z) := fun z hz ↦
+    ⟨hιU hz.1, fun h ↦ hz.2 ⟨ι z, h, congrFun hιι z⟩⟩
+  refine ⟨?_, ?_, ?_⟩
+  · -- The area of `u ∘ ι` over a small disc about `y` is that of `u` over its image, near `ι y`.
+    rintro _ ⟨y, hy, rfl⟩ ε hε
+    obtain ⟨ε', hε', hε'ι⟩ := Metric.mem_nhds_iff.1
+      ((hι (hZ hy).2).continuousAt.preimage_mem_nhds (ball_mem_nhds _ hε))
+    have hs : MeasurableSet (ball y ε' ∩ Ω) := measurableSet_ball.inter hΩ.measurableSet
+    filter_upwards [hconc y hy ε' hε'] with k hk
+    refine hk.trans ?_
+    rw [← setIntegral_congr_fun hs fun w hw ↦ by
+      rw [eval₂_mfderiv_comp_stdComplexLine ω ((hι hw.2.2).differentiableAt one_ne_zero)
+        (hmd k _ (hιΩ hw.2)), ← hg k _ (hιΩ hw.2), ← smul_eq_mul],
+      ← integral_image_realChart_inv hs fun w hw ↦ hw.2.2]
+    exact setIntegral_mono_set ((hint k).mono_set inter_subset_right) (ae_restrict_of_forall_mem
+      (measurableSet_ball.inter hU.measurableSet) fun z hz ↦ hg0 k z hz.2)
+      (Eventually.of_forall (image_subset_iff.2 fun w hw ↦ ⟨hε'ι hw.1, hιΩ hw.2⟩))
+  · -- Near `z`, the density of `u = (u ∘ ι) ∘ ι` is that of `u ∘ ι` times `det dι ≤ r⁻⁴`.
+    intro z hz
+    obtain ⟨ε, hε, hεZ⟩ := Metric.isOpen_iff.1 (hΩ.sdiff Z.finite_toSet.isClosed) _ (hmaps hz)
+    obtain ⟨A, hA⟩ := hbd (closedBall (ι z) (ε / 2)) (isCompact_closedBall _ _)
+      ((closedBall_subset_ball (half_lt_self hε)).trans hεZ)
+    refine ⟨U ∩ ι ⁻¹' ball (ι z) (ε / 2), inter_mem (hU.mem_nhds hz.1)
+      ((hι (hU0 _ hz.1)).continuousAt.preimage_mem_nhds (ball_mem_nhds _ (half_pos hε))),
+      r⁻¹ ^ 4 * max A 0, .of_forall fun k x hx ↦ ?_⟩
+    have hxr : r < ‖equivRealProdCLM.symm x‖ := by simpa [U] using hx.1
+    have hdet : 0 ≤ (fderiv ℝ ι x).det ∧ (fderiv ℝ ι x).det ≤ r⁻¹ ^ 4 := by
+      rw [det_fderiv_realChart_inv (hU0 _ hx.1), norm_equivRealProdCLM_symm_realChart_inv]
+      exact ⟨by positivity, pow_le_pow_left₀ (by positivity) (inv_strictAnti₀ hr hxr).le 4⟩
+    have hux : u k = (u k ∘ ι) ∘ ι := by rw [comp_assoc, hιι, comp_id]
+    rw [hg k x hx.1, hux, eval₂_mfderiv_comp_stdComplexLine ω
+      ((hι (hU0 _ hx.1)).differentiableAt one_ne_zero) ((hmd k _ (hιΩ (hιU hx.1))).comp _
+        ((hι (hιU hx.1).2).differentiableAt one_ne_zero).mdifferentiableAt)]
+    exact (mul_le_mul_of_nonneg_left ((hA k _ (ball_subset_closedBall hx.2)).trans
+      (le_max_left _ _)) hdet.1).trans (mul_le_mul_of_nonneg_right hdet.2 (le_max_right _ _))
+  · -- Since `ι` is an involution, `e ∘ u = (e ∘ (u ∘ ι)) ∘ ι`.
+    simpa only [comp_assoc, hιι, comp_id] using
+      hconv.comp ι hmaps fun z hz ↦ (hι (hU0 _ hz.1)).continuousAt.continuousWithinAt
 
 section Closed
 

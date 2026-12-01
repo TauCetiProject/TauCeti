@@ -14,7 +14,7 @@ import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 -- `IsPrimitiveRoot.sum_zpow_pow_eq`, the orthogonality of the characters of `ℤ ⧸ n`.
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import TauCeti.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Rename

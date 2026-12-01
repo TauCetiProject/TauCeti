@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
+public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
 import TauCeti.Geometry.Lie.Subgroup.Differential
@@ -13,6 +15,8 @@ import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Hessian
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Index
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -27,6 +31,8 @@ connectedness of the fibres of `μ`:
 * the image of `μ` is convex (`TauCeti.SmoothTwoForm.IsMomentMap.convex_range`);
 * every fibre of `μ` is connected
   (`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_preimage_singleton`);
+* a local minimum of a component `μ^ξ` of `μ` is a global minimum
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isMinOn_of_isLocalMin_of_commGroup`);
 * if `G` is connected, the image of `μ` is the convex hull of the images of the fixed points
   (`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints`), a convex polytope
   since these images are finitely many
@@ -63,14 +69,45 @@ at `x`. In this chart `μ` is the slice model of
 `M` (`TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`). The isotropy algebra `𝔤_x` is the
 image of the Lie algebra of `G_x` (`TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`).
 
+The same chart computes the germ of the image of `μ` at `μ(x)`, the local cone of Hilgert, Neeb
+and Plank (`TauCeti.SmoothTwoForm.IsMomentMap.map_nhds_eq_nhdsWithin_vadd_localCone`).
+For `ξ ∈ 𝔤_x` the point `x` is a critical point of the component `μ^ξ`, and in the chart
+`μ^ξ = μ^ξ(x) - ½ Σₖ |zₖ|² βₖ(ξ)`, so half the Hessian of `μ^ξ` at `x` on a tangent vector `v`
+is the value at `ξ` of the weight model at the coordinates of `v`. Hence `μ` maps every
+neighbourhood of `x` onto a neighbourhood of `μ(x)` within `μ(x) + C_x`, where the local cone
+`C_x` (`TauCeti.localCone`) consists of the covectors `ν` whose values on `𝔤_x` are half the
+Hessians at `x` of the components of `μ` on a single tangent vector, `ν(ξ) = ½ Hess_x(μ^ξ)(v, v)`
+for every `ξ ∈ 𝔤_x`: those whose restriction to `𝔤_x` lies in the cone spanned by the negative
+weights `-βₖ` of `G_x`. Extending the weights to `𝔤` through a left inverse of the inclusion of
+`𝔤_x` (`TauCeti.coe_ker_precomp_add_range_weightMomentMap`), `C_x` is the annihilator of `𝔤_x`
+plus the cone of the negatives of the extended weights, which remain the weights of characters of
+`G_x` on `𝔤_x` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_localCone_eq_add_range_weightMomentMap`).
+The exponential of `G_x` is that of `G` restricted to `𝔤_x`
+(`ContMDiffMonoidMorphism.map_mulInvariantExp`).
+Through the Hessian formula `Hess_x(μ^ξ)(v, w) = σ_x(A_ξ v, w)`, the values on `𝔤_x` are those of
+the quadratic moment map `v ↦ (ξ ↦ ½ σ_x(A_ξ v, v))` of the linearized isotropy action `A` of `𝔤_x`
+on `T_x M` (`TauCeti.SmoothTwoForm.IsMomentMap.map_nhds_eq_nhdsWithin_vadd_isotropyLinearization`).
+
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+All declarations except `TauCeti.localCone` and its membership lemmas are in the namespace
+`TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `exists_isConvexChart`: every point lies in a convexity chart of a moment map of a compact
   commutative Lie group.
+* `TauCeti.localCone`: the local cone `C_x` at `x`, described by the Hessians at `x` of the
+  components `μ^ξ`, `ξ ∈ 𝔤_x`.
+* `map_nhds_eq_nhdsWithin_vadd_localCone`,
+  `map_nhds_eq_nhdsWithin_vadd_isotropyLinearization`: at every point `x`, the germ of the image of
+  the moment map at `μ(x)` is the local cone `μ(x) + C_x`, described by the Hessians at `x` of the
+  components `μ^ξ`, `ξ ∈ 𝔤_x`, or by the linearized isotropy action.
+* `exists_localCone_eq_add_range_weightMomentMap`, `TauCeti.mem_localCone_of_forall_eq_zero`:
+  `C_x` is the annihilator of `𝔤_x` plus the cone spanned by the negatives of extensions to `𝔤`
+  of the weights of characters of `G_x`; in particular it contains the annihilator.
 * `convex_range`, `isPreconnected_preimage_singleton`: the image of the moment map on a compact
   connected manifold is convex and its fibres are connected.
+* `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map is
+  a global minimum.
 * `range_eq_convexHull_image_fixedPoints`: for a torus, the image is the convex hull of the images
   of the fixed points.
 * `convex_range_domRestrict_of_isCompact`: for a compact commutative subgroup `T` of any Lie group
@@ -92,9 +129,50 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 public section
 
 open Filter Function Set Topology
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Pointwise
 
 namespace TauCeti
+
+section LocalCone
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] (I' : ModelWithCorners ℝ E' H')
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+
+/-- **The local cone** at `x` of a map `μ : M → 𝔤*`, for the action of a Lie group `G` on `M`,
+translated to the origin: the covectors `ν ∈ 𝔤*` for which some tangent vector `v` at `x`
+satisfies `ν(ξ) = ½ Hess_x(μ^ξ)(v, v)` for every `ξ` in the isotropy algebra `𝔤_x`, where `μ^ξ` is
+the component `y ↦ μ y ξ` and `Hess_x` is `TauCeti.criticalHessian`. For a torus moment map, `μ`
+maps the neighbourhoods of `x` onto the neighbourhoods of `μ(x)` within `μ(x) + localCone I' μ x`
+(`TauCeti.SmoothTwoForm.IsMomentMap.map_nhds_eq_nhdsWithin_vadd_localCone`). -/
+def localCone (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (x : M) : Set (StrongDual ℝ E) :=
+  {ν | ∃ v : TangentSpace I' x, ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
+    ν ξ = criticalHessian I' (fun y ↦ μ y ξ) x v v / 2}
+
+variable {I'}
+
+/-- Membership in the local cone, unfolded. -/
+theorem mem_localCone_iff {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {x : M}
+    {ν : StrongDual ℝ E} :
+    ν ∈ localCone I' μ x ↔ ∃ v : TangentSpace I' x,
+      ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
+        ν ξ = criticalHessian I' (fun y ↦ μ y ξ) x v v / 2 :=
+  Iff.rfl
+
+/-- **The local cone contains the annihilator of the isotropy algebra.** A covector `ν ∈ 𝔤*`
+vanishing on the isotropy algebra `𝔤_x` lies in the local cone at `x`: its values on `𝔤_x` are
+half the Hessians at `x` of the components `μ^ξ` on the zero tangent vector. -/
+theorem mem_localCone_of_forall_eq_zero {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {x : M}
+    {ν : StrongDual ℝ E}
+    (hν : ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0) :
+    ν ∈ localCone I' μ x :=
+  ⟨0, fun ξ hξ ↦ by simp [hν ξ hξ]⟩
+
+end LocalCone
 
 namespace SmoothTwoForm.IsMomentMap
 
@@ -133,7 +211,7 @@ omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] [FiniteD
 pointwise, for instance the stabilizer of `x` in the commutative group `G`, and let `chart` be a
 chart at `x` in which `K` acts by the rotations of characters `χⱼ` with real weights `βⱼ`. Then
 the tangent vectors `ξ_M(x)` to the orbit have zero coordinates of nonzero weight. -/
-private theorem coord_mfderiv_fundamentalVectorField_eq_zero
+theorem coord_mfderiv_fundamentalVectorField_eq_zero
     (hβ : ∀ k η, χ k (exp η) = Circle.exp (β k η)) (hx : x ∈ chart.source)
     (hequiv : ∀ h : K, ∀ y ∈ chart.source,
       chart (h • y) = weightRotation (fun j ↦ Complex.arg (χ j h)) (chart y))
@@ -177,7 +255,7 @@ private theorem coord_mfderiv_fundamentalVectorField_eq_zero
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative at `0` of the moment map read through the inverse of a chart, `μ ∘ chart⁻¹`,
 is `dμ_x ∘ d(chart⁻¹)_0`. -/
-private theorem fderiv_comp_symm_apply_apply
+theorem fderiv_comp_symm_apply_apply
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
     (hcx : chart x = 0) (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
     (ξ : GroupLieAlgebra I G) :
@@ -195,6 +273,31 @@ private theorem fderiv_comp_symm_apply_apply
   exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply x _)) ξ)
 
 omit [I'.Boundaryless] [I.Boundaryless] in
+/-- In a symplectic chart at `x` with `chart x = 0`, the derivative at `0` of the moment map read
+through the chart, `μ ∘ chart⁻¹`, is `w ↦ ω₀(d chart (ξ_M x), w)`. -/
+theorem fderiv_comp_symm_apply_eq_stdSymplecticForm
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
+    (hcx : chart x = 0)
+    (hform : ∀ v w : TangentSpace I' x,
+      σ.eval₂ x v w = stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
+    (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ξ : GroupLieAlgebra I G) :
+    fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
+        w ξ =
+      stdSymplecticForm (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+        chart x (fundamentalVectorField I' ξ x)) w := by
+  have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+      I' chart.symm 0 w) = w := by
+    have hs := chart_symm_zero hx hcx
+    have h0 := zero_mem_chart_target hx hcx
+    subst hs
+    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
+      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
+  refine ((fderiv_comp_symm_apply_apply h hx hcx w ξ).trans
+    ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _))).trans ?_
+  refine (congrArg (stdSymplecticForm _) hu).trans ?_
+  rw [mvfderiv_apply_eq_mfderiv_apply, InfinitesimalAction.fundamental_apply]
+
+omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` vanishes on the vectors whose coordinates of weight
 zero vanish: these are `σ`-orthogonal to the orbit directions, which have no coordinates of
 nonzero weight. -/
@@ -210,30 +313,12 @@ private theorem fderiv_comp_symm_eq_zero
     (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) :
     fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
       w = 0 := by
-  have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-      I' chart.symm 0 w) = w := by
-    have hs := chart_symm_zero hx hcx
-    have h0 := zero_mem_chart_target hx hcx
-    subst hs
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
-      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
-  have key (ξ : GroupLieAlgebra I G) : h.differential x
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I' chart.symm 0 w) ξ =
-        0 := by
-    refine ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _)).trans ?_
-    refine (congrArg (stdSymplecticForm _) hu).trans ?_
-    rw [stdSymplecticForm_apply, mvfderiv_apply_eq_mfderiv_apply,
-      InfinitesimalAction.fundamental_apply]
-    -- Each coordinate plane pairs to zero: either the weight or the coordinates of `w` vanish.
-    have hk (k : Fin n) := coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv
-      hfix (k := k) (ξ := ξ)
-    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-    rw [Finset.sum_eq_zero fun k _ ↦ ?_, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero] <;>
-      by_cases hβk : β k = 0
-    all_goals first
-      | simp [(hw k hβk).1, (hw k hβk).2]
-      | simp [(hk k hβk).1, (hk k hβk).2]
-  exact ContinuousLinearMap.ext fun ξ ↦ (fderiv_comp_symm_apply_apply h hx hcx w ξ).trans (key ξ)
+  refine ContinuousLinearMap.ext fun ξ ↦ ?_
+  rw [fderiv_comp_symm_apply_eq_stdSymplecticForm h hx hcx hform w ξ, zero_apply]
+  exact stdSymplecticForm_eq_zero_of_mem_coordSubmodule (s := {k | β k ≠ 0}ᶜ)
+    (mem_coordSubmodule.2 fun k hk ↦
+      coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv hfix (by simpa using hk) ξ)
+    (mem_coordSubmodule.2 fun k hk ↦ hw k (by simpa using hk))
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` is onto the covectors vanishing on the isotropy
@@ -257,15 +342,64 @@ private theorem exists_fderiv_comp_symm_eq
   exact ⟨_, ContinuousLinearMap.ext fun ξ ↦
     (fderiv_comp_symm_apply_apply h hx hcx _ ξ).trans (key ξ)⟩
 
-omit [I'.Boundaryless] [I.Boundaryless] in
-/-- **Convexity charts from a weight chart of a subgroup.** Let `ι : 𝔥 → 𝔤` be injective with
-image containing the isotropy algebra `𝔤_x`, and let `chart` be a symplectic chart at `x` in
+omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] [FiniteDimensional ℝ E] [I.Boundaryless]
+  [LieGroup I ∞ G] [MulAction G M] [ContMDiffSMul I I' ∞ G M] in
+/-- **The Hessian of an isotropy component in a weight chart.** If `μ ∘ ι = μ(x) ∘ ι + μ_β` in a
+chart at `x` with `chart x = 0`, then half the Hessian at `x` of the component `μ^(ι η)` is the
+weight model component `μ_β^η`, read through the differential of the chart. -/
+private theorem criticalHessian_div_two_eq_weightMomentMap {ι : F →L[ℝ] E} (hx : x ∈ chart.source)
+    (hcx : chart x = 0)
+    (hμ : ∀ y ∈ chart.source, ∀ η, μ y (ι η) = μ x (ι η) + weightMomentMap β (chart y) η)
+    (η : F) (v : TangentSpace I' x) :
+    criticalHessian I' (fun y ↦ μ y (ι η)) x v v / 2 =
+      weightMomentMap β (mvfderiv I' chart x v) η := by
+  have hf (y) (hy : y ∈ chart.source) := hμ y hy η
+  have hcrit : x ∈ criticalPoints I' fun y ↦ μ y (ι η) := by
+    rw [mem_criticalPoints_iff_weightGenerator_eq_zero hf hx, hcx, map_zero]
+  have h := congr($(toQuadraticMap_toBilinForm_criticalHessian_eq_comp_of_weightMomentMap hf hx
+    hcrit) v)
+  simp only [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply,
+    QuadraticMap.comp_apply, ContinuousLinearMap.coe_coe,
+    hessianQuadraticForm_weightMomentMap_apply] at h
+  rw [h, weightMomentMap_apply]
+  ring
+
+omit [I.Boundaryless] in
+/-- **The local cone in a weight chart.** Let `ι : 𝔥 → 𝔤` have image the isotropy algebra `𝔤_x`,
+and let `μ ∘ ι = μ(x) ∘ ι + μ_β` in a chart at `x` with `chart x = 0`. Then the local cone at `x`
+consists of the covectors `ν` with `ν ∘ ι` in the cone of the negative weights `-βₖ`. -/
+private theorem localCone_eq_of_weightChart {ι : F →L[ℝ] E}
+    (hiso : ∀ ξ, ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x ↔ ∃ η, ι η = ξ)
+    (hx : x ∈ chart.source) (hcx : chart x = 0)
+    (hμ : ∀ y ∈ chart.source, ∀ η, μ y (ι η) = μ x (ι η) + weightMomentMap β (chart y) η) :
+    localCone I' μ x = {ν | ν.comp ι ∈ range (weightMomentMap β)} := by
+  -- The values of `μ_β` are the halved Hessians, read through the differential of the chart, which
+  -- is bijective.
+  ext ν
+  rw [mem_localCone_iff]
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨mvfderiv I' chart x v, ContinuousLinearMap.ext fun η ↦ ?_⟩
+    rw [← criticalHessian_div_two_eq_weightMomentMap hx hcx hμ, ContinuousLinearMap.comp_apply,
+      hv _ ((hiso _).2 ⟨η, rfl⟩)]
+  · rintro ⟨z, hz⟩
+    obtain ⟨v, rfl⟩ := (chart.bijective_mvfderiv (by simp) hx).2 z
+    refine ⟨v, fun ξ hξ ↦ ?_⟩
+    obtain ⟨η, rfl⟩ := (hiso ξ).1 hξ
+    rw [criticalHessian_div_two_eq_weightMomentMap hx hcx hμ, hz, ContinuousLinearMap.comp_apply]
+
+omit [I.Boundaryless] in
+/-- **Convexity charts and the local cone from a weight chart of a subgroup.** Let `ι : 𝔥 → 𝔤` be
+injective with image the isotropy algebra `𝔤_x`, and let `chart` be a symplectic chart at `x` in
 which a group `K`, fixing the orbit of `x` pointwise, acts by rotations with weights `βⱼ ∈ 𝔥*`,
-and in which `μ ∘ ι = μ(x) ∘ ι + μ_β`. Then `x` lies in a convexity chart of `μ`. -/
-private theorem exists_isConvexChart_of_weightChart
+and in which `μ ∘ ι = μ(x) ∘ ι + μ_β`. Then `x` lies in a convexity chart of `μ`, and `μ` maps the
+neighbourhood filter of `x` onto that of `μ(x)` within `μ(x)` plus the local cone at `x`. The local
+cone consists of the covectors vanishing on `𝔤_x` plus the cone of the negatives of the covectors
+`βⱼ ∘ r ∈ 𝔤*`, for a left inverse `r` of `ι`; these extend the weights `βⱼ`. -/
+private theorem exists_isConvexChart_and_map_nhds_eq_of_weightChart
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     {ι : F →L[ℝ] E} (hι : Injective ι)
-    (hiso : ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ∃ η, ι η = ξ)
+    (hiso : ∀ ξ, ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x ↔ ∃ η, ι η = ξ)
     (hβ : ∀ k η, χ k (exp η) = Circle.exp (β k η)) (hx : x ∈ chart.source) (hcx : chart x = 0)
     (hequiv : ∀ h : K, ∀ y ∈ chart.source,
       chart (h • y) = weightRotation (fun j ↦ Complex.arg (χ j h)) (chart y))
@@ -273,42 +407,78 @@ private theorem exists_isConvexChart_of_weightChart
     (hform : ∀ v w : TangentSpace I' x,
       σ.eval₂ x v w = stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
     (hμ : ∀ y ∈ chart.source, ∀ η, μ y (ι η) = μ x (ι η) + weightMomentMap β (chart y) η) :
-    ∃ U, x ∈ U ∧
-      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U := by
+    (∃ U, x ∈ U ∧
+      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U) ∧
+    map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 x) =
+      𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) +ᵥ localCone I' μ x]
+        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∧
+    ∃ β' : Fin n → StrongDual ℝ E, (∀ k η, β' k (ι η) = β k η) ∧ localCone I' μ x =
+      {ν | ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0} +
+        range (weightMomentMap β') := by
   have h0 := zero_mem_chart_target hx hcx
   -- `μ ∘ chart⁻¹` is smooth at `0`.
   have hcd : ContDiffAt ℝ ∞
       ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0 :=
     contMDiffAt_iff_contDiffAt.1 ((h.contMDiff_toContinuousLinearMap (chart.symm 0)).comp 0
       ((chart.symm.contMDiffOn_toFun 0 h0).contMDiffAt (chart.open_target.mem_nhds h0)))
-  refine exists_isConvexChart_of_comp_eq_weightMomentMap (ψ := chart.toOpenPartialHomeomorph)
-    hx hcx hι (β := β) (fun y hy ↦ ?_) (hcd.hasStrictFDerivAt_fderiv (by simp))
-    (fun ν hν ↦ exists_fderiv_comp_symm_eq h hσ hx hcx fun ξ hξ ↦ ?_)
-    (fun w hw ↦ fderiv_comp_symm_eq_zero h hβ hx hcx hequiv hfix hform hw)
-  · ext η
+  have hf (y) (hy : y ∈ chart.toOpenPartialHomeomorph.source) :
+      ((LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) -
+        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).comp ι =
+        weightMomentMap β (chart.toOpenPartialHomeomorph y) := by
+    ext η
     exact sub_eq_iff_eq_add'.2 (hμ y hy η)
-  · obtain ⟨η, rfl⟩ := hiso ξ hξ
-    exact congr($hν η)
+  have hrange (ν : StrongDual ℝ E) (hν : ν.comp ι = 0) :=
+    exists_fderiv_comp_symm_eq h hσ hx hcx fun ξ hξ ↦ by
+      obtain ⟨η, rfl⟩ := (hiso ξ).1 hξ
+      exact congr($hν η)
+  have hvan (w) (hw) := fderiv_comp_symm_eq_zero h hβ hx hcx hequiv hfix hform (w := w) hw
+  -- A left inverse `r` of `ι`.
+  obtain ⟨r₀, hr₀⟩ := ι.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hι)
+  have hr : LeftInverse (LinearMap.toContinuousLinearMap r₀) ι := fun η ↦ congr($hr₀ η)
+  rw [localCone_eq_of_weightChart hiso hx hcx hμ]
+  refine ⟨exists_isConvexChart_of_comp_eq_weightMomentMap (ψ := chart.toOpenPartialHomeomorph)
+    hx hcx hι hf (hcd.hasStrictFDerivAt_fderiv (by simp)) hrange hvan,
+    map_nhds_eq_nhdsWithin_of_comp_eq_weightMomentMap (ψ := chart.toOpenPartialHomeomorph)
+      hx hcx hι hf (hcd.hasStrictFDerivAt_fderiv (by simp)) hrange hvan,
+    fun k ↦ (β k).comp (LinearMap.toContinuousLinearMap r₀), fun k η ↦ congr(β k $(hr η)), ?_⟩
+  rw [← coe_ker_precomp_add_range_weightMomentMap hr]
+  congr 1
+  -- The covectors vanishing on the image of `ι` are those vanishing on `𝔤_x`.
+  ext a
+  have ha : a ∈ (ContinuousLinearMap.precomp ℝ ι : StrongDual ℝ E →L[ℝ] StrongDual ℝ F).ker ↔
+      a.comp ι = 0 := by
+    simp
+  rw [SetLike.mem_coe, ha, mem_ofPred_eq]
+  refine ⟨fun ha ξ hξ ↦ ?_, fun ha ↦ ContinuousLinearMap.ext fun η ↦ ha _ ((hiso _).2 ⟨η, rfl⟩)⟩
+  obtain ⟨η, rfl⟩ := (hiso ξ).1 hξ
+  exact congr($ha η)
 
 end WeightChart
 
-/-! ### Convexity charts at every point -/
+/-! ### Convexity charts and local cones at every point -/
 
 section Stabilizer
 
 variable [CompactSpace G] [T2Space M]
 
-/-- **Convexity charts of a torus moment map.** Let a compact commutative Lie group `G` act
-smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`,
-with moment map `μ`. Then every point `x` of `M`, whatever its isotropy, lies in a convexity chart
-of `μ`, read in the continuous dual `𝔤*`. -/
-theorem exists_isConvexChart (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
-    (hσ : σ.IsSymplectic)
+/-- Convexity charts and local cones of a torus moment map at a point `x`, from the weight normal
+form of the stabilizer `G_x` at its fixed point `x`. -/
+private theorem exists_isConvexChart_and_map_nhds_eq [T2Space G]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
-    ∃ U, x ∈ U ∧
-      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
+    (∃ U, x ∈ U ∧
+      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U) ∧
+    map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 x) =
+      𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) +ᵥ localCone I' μ x]
+        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∧
+    ∃ (n : ℕ) (χ : Fin n → MulAction.stabilizer G x →ₜ* Circle) (β : Fin n → StrongDual ℝ E),
+      (∀ k (g : MulAction.stabilizer G x),
+        ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
+          (g : G) = mulInvariantExp (I := I) ξ → χ k g = Circle.exp (β k ξ)) ∧
+      localCone I' μ x =
+        {ν | ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0} +
+          range (weightMomentMap β) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have hH : IsClosed (MulAction.stabilizer G x : Set G) :=
@@ -331,20 +501,116 @@ theorem exists_isConvexChart (h : σ.IsMomentMap (InfinitesimalAction.fundamenta
   have hL : Injective L := d.injective_groupLieAlgebraMap_subtype
   have hrange : L.range = ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule :=
     Lie.range_groupLieAlgebraMap_subtype_stabilizer d
-  have hiso (ξ) (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
-      ∃ η, L η = ξ := by
-    rwa [← LieSubalgebra.mem_toSubmodule, ← hrange, LinearMap.mem_range] at hξ
+  have hiso (ξ) : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x ↔ ∃ η, L η = ξ := by
+    rw [← LieSubalgebra.mem_toSubmodule, ← hrange, LinearMap.mem_range,
+      ContinuousLinearMap.coe_coe]
   -- `dι`, read on the model spaces.
   let ι : F →L[ℝ] E :=
     { toFun := fun η ↦ L η
       map_add' := L.map_add
       map_smul' := L.map_smul
       cont := L.continuous }
-  exact h.exists_isConvexChart_of_weightChart hσ (ι := ι) hL hiso hβ hxc hcx
-    (fun g y hy ↦ (hequiv g y hy).2)
-    (fun g g' ↦ by rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul,
-      MulAction.mem_stabilizer_iff.1 g.property])
-    (hform x hxc) hμc
+  obtain ⟨hU, hmap, β', hβ'ι, hβ'⟩ :=
+    h.exists_isConvexChart_and_map_nhds_eq_of_weightChart hσ (ι := ι) hL hiso hβ hxc hcx
+      (fun g y hy ↦ (hequiv g y hy).2)
+      (fun g g' ↦ by rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul,
+        MulAction.mem_stabilizer_iff.1 g.property])
+      (hform x hxc) hμc
+  refine ⟨hU, hmap, n, χ, β', fun k g ξ hξ hg ↦ ?_, hβ'⟩
+  -- The inclusion `G_x → G` intertwines the exponentials, so `g` is the exponential in `G_x`.
+  obtain ⟨η, rfl⟩ := (hiso ξ).1 hξ
+  have hexp := d.subtypeVal.map_mulInvariantExp η
+  simp only [Lie.EmbeddedLieSubgroupData.toMonoidHom_subtypeVal,
+    Lie.EmbeddedLieSubgroupData.subtypeVal_apply] at hexp
+  obtain rfl : g = mulInvariantExp (I := 𝓘(ℝ, F)) η := Subtype.ext (hg.trans hexp.symm)
+  exact (hβ k η).trans congr(Circle.exp $((hβ'ι k η).symm))
+
+/-- **Convexity charts of a torus moment map.** Let a compact commutative Lie group `G` act
+smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`,
+with moment map `μ`. Then every point `x` of `M`, whatever its isotropy, lies in a convexity chart
+of `μ`, read in the continuous dual `𝔤*`. -/
+theorem exists_isConvexChart (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
+    ∃ U, x ∈ U ∧
+      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U :=
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  (h.exists_isConvexChart_and_map_nhds_eq hσ hG x).1
+
+/-- **The local cone of a torus moment map.** Let a compact commutative Lie group `G` act smoothly
+on a finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment
+map `μ`, and let `x ∈ M`, with isotropy algebra `𝔤_x`. For `ξ ∈ 𝔤_x` the point `x` is a critical
+point of the component `μ^ξ`. Let `C_x = TauCeti.localCone I' μ x` be the set of covectors
+`ν ∈ 𝔤*` for which some tangent vector `v` at `x` satisfies `ν(ξ) = ½ Hess_x(μ^ξ)(v, v)` for every
+`ξ ∈ 𝔤_x`. Then `μ`, read in the continuous dual `𝔤*`, maps the neighbourhood filter of `x` onto
+the neighbourhood filter of `μ(x)` within the local cone `μ(x) + C_x`: near `x` the image of `μ`
+lies in `μ(x) + C_x`, and `μ` maps every neighbourhood of `x` onto a neighbourhood of `μ(x)` in
+`μ(x) + C_x`.
+
+The set `C_x` contains every covector vanishing on `𝔤_x` (`TauCeti.mem_localCone_of_forall_eq_zero`)
+and is the annihilator of `𝔤_x` plus the cone of the negatives of the extended weights of `G_x`
+(`exists_localCone_eq_add_range_weightMomentMap`), so `μ(x) + C_x` is the local cone of Hilgert,
+Neeb and Plank. -/
+theorem map_nhds_eq_nhdsWithin_vadd_localCone
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
+    map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 x) =
+      𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) +ᵥ localCone I' μ x]
+        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  (h.exists_isConvexChart_and_map_nhds_eq hσ hG x).2.1
+
+/-- **The local cone of a torus moment map, as an annihilator plus the cone of the weights.** Let a
+compact commutative Lie group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)`
+without boundary, preserving `σ`, with moment map `μ`, and let `x ∈ M`, with stabilizer `G_x` and
+isotropy algebra `𝔤_x`. Then there are continuous characters `χₖ : G_x → S¹` and covectors
+`βₖ ∈ 𝔤*` extending their weights, `χₖ (exp ξ) = e^{i βₖ(ξ)}` for `ξ ∈ 𝔤_x`, such that the local
+cone `C_x = TauCeti.localCone I' μ x` of `map_nhds_eq_nhdsWithin_vadd_localCone` is the annihilator
+of `𝔤_x` plus the cone spanned by the negatives `-βₖ`: the image of the weight model moment map
+`μ_β`. This is the description `𝔤_x^⊥ + cone{-βₖ}` of the local cone of Hilgert, Neeb and Plank.
+In particular `βₖ(ξ) ∈ ℤ` whenever `ξ ∈ 𝔤_x` and `exp (2π ξ) = 1`.
+
+The `χₖ` are the characters of `G_x` in a weight chart at `x`, and the `βₖ` extend their weights
+to `𝔤` through a left inverse of the inclusion of `𝔤_x`. -/
+theorem exists_localCone_eq_add_range_weightMomentMap [T2Space G]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
+    ∃ (n : ℕ) (χ : Fin n → MulAction.stabilizer G x →ₜ* Circle) (β : Fin n → StrongDual ℝ E),
+      (∀ k (g : MulAction.stabilizer G x),
+        ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x,
+          (g : G) = mulInvariantExp (I := I) ξ → χ k g = Circle.exp (β k ξ)) ∧
+      localCone I' μ x =
+        {ν | ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0} +
+          range (weightMomentMap β) :=
+  (h.exists_isConvexChart_and_map_nhds_eq hσ hG x).2.2
+
+/-- **The local cone of a torus moment map, through the linearized isotropy action.** Let a compact
+commutative Lie group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`, and let `x ∈ M`. For `ξ` in the isotropy algebra
+`𝔤_x`, let `A_ξ` be the linearized isotropy action on `T_x M`
+(`TauCeti.isotropyLinearization`). Then `μ` maps the neighbourhood filter of `x` onto the
+neighbourhood filter of `μ(x)` within `μ(x)` plus the covectors `ν` for which some tangent vector
+`v` satisfies `ν(ξ) = ½ σ_x(A_ξ v, v)` for every `ξ ∈ 𝔤_x`: the values on `𝔤_x` are those of the
+quadratic moment map of the linear symplectic action of `𝔤_x` on `T_x M`. -/
+theorem map_nhds_eq_nhdsWithin_vadd_isotropyLinearization
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
+    map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 x) =
+      𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) +ᵥ
+        {ν : StrongDual ℝ E | ∃ v : TangentSpace I' x,
+          ∀ ξ : (InfinitesimalAction.fundamental I G I' M).isotropy x,
+            ν (ξ : GroupLieAlgebra I G) =
+              SmoothBundleForm.eval₂ σ x (isotropyLinearization I' x ξ v) v / 2}]
+        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  simp_rw [← h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ.isNondegenerate,
+    Subtype.forall]
+  exact h.map_nhds_eq_nhdsWithin_vadd_localCone hσ hG x
 
 end Stabilizer
 
@@ -388,6 +654,28 @@ theorem isPreconnected_preimage_singleton
   convert hc using 1
   ext x
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
+
+/-- **Local minima of the components of a torus moment map are global.** Let a compact commutative
+Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`. If a component `μ^ξ` has a local minimum at `p`, then it
+attains its minimum at `p`. No Morse or genericity condition on `ξ` is needed: the convexity
+charts of `μ` are convexity charts of `μ^ξ`. -/
+theorem isMinOn_of_isLocalMin_of_commGroup
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {ξ : E} {p : M} (hp : IsLocalMin (fun y ↦ μ y ξ) p) :
+    IsMinOn (fun y ↦ μ y ξ) univ p := by
+  set f : M → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ x)
+  set ℓ : StrongDual ℝ E →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ ξ).toLinearMap
+  -- `μ^ξ` is `ℓ ∘ f`: `LinearMap.toContinuousLinearMap` does not change values.
+  have hcomp : (fun y ↦ μ y ξ) = ℓ ∘ f := rfl
+  rw [hcomp] at hp ⊢
+  refine IsProperMap.isMinOn_of_isLocalMin_of_isConvexChart
+    (ℓ.continuous_of_finiteDimensional.comp
+      h.contMDiff_toContinuousLinearMap.continuous).isProperMap (fun x ↦ ?_) hp
+  obtain ⟨U, hxU, hU⟩ := h.exists_isConvexChart hσ hG x
+  exact ⟨U, hxU, hU.linearMap_comp ℓ⟩
 
 /-- **The Atiyah–Guillemin–Sternberg convexity theorem.** Let a compact connected commutative Lie
 group `G`, a torus, act smoothly on a compact connected symplectic manifold `(M, σ)` without

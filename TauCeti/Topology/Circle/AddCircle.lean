@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Complex.Circle.Basic
+import Mathlib.Analysis.Complex.Isometry
 
 /-!
 # The additive circle and the complex unit circle
@@ -23,6 +24,8 @@ are `0` and the half period `T / 2`.
 Applied to both factors, it identifies the torus `S¹ × S¹` with the standard torus
 `UnitAddTorus (Fin 2) = ℝ² / ℤ²`. Applied coordinatewise, it identifies the standard torus
 `UnitAddTorus ι` with the product of circles `ι → Circle` as topological groups.
+Read through `AddCircle.toCircle`, the isometries `θ ↦ a ± θ` of `AddCircle T` are exactly the
+restrictions of the real linear isometries of `ℂ`.
 A real function whose classes in `AddCircle p` tend to a point along a filter with a basis of
 preconnected sets, such as a one-sided neighborhood filter in `ℝ`, tends to one of its lifts: on a
 connected set where the classes stay near a point, the function stays near one lift.
@@ -78,6 +81,9 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
   act factorwise through `AddCircle.homeomorphCircle`.
 * `TauCeti.circleProdHomeomorphUnitAddTorus_exp` — the torus homeomorphism sends
   `(exp (2πia), exp (2πib))` to the class of `(a, b)`.
+* `AddCircle.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv` — a self-map of `AddCircle T` is
+  one of the isometries `θ ↦ a ± θ` exactly when, read through `AddCircle.toCircle`, it is the
+  restriction of a real linear isometry of `ℂ`.
 * `TauCeti.toMul_unitAddTorusEquivPiCircle_apply`,
   `TauCeti.unitAddTorusEquivPiCircle_symm_apply` — the torus isomorphism and its inverse act
   coordinatewise through `AddCircle.homeomorphCircle`.
@@ -417,3 +423,31 @@ theorem unitAddTorusEquivPiCircle_symm_apply {ι : Type*} (z : ι → Circle) (i
     ← toMul_unitAddTorusEquivPiCircle_apply, ContinuousAddEquiv.apply_symm_apply, toMul_ofMul]
 
 end TauCeti
+
+namespace AddCircle
+
+/-- A self-map `f` of the circle `AddCircle T`, `T ≠ 0`, is one of the isometries `θ ↦ a + e • θ`,
+`e = ±1`, exactly when, read through `AddCircle.toCircle : AddCircle T → Circle ⊆ ℂ`, it is the
+restriction of a real linear isometry of `ℂ`: a rotation `z ↦ u * z` for `θ ↦ a + θ`, and a
+rotation composed with conjugation for `θ ↦ a - θ`, where `u = toCircle a`. -/
+theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠ 0)
+    (f : AddCircle T → AddCircle T) :
+    (∃ (a : AddCircle T) (e : ℤ), e * e = 1 ∧ ∀ θ, f θ = a + e • θ) ↔
+      ∃ L : ℂ ≃ₗᵢ[ℝ] ℂ, ∀ θ, ((f θ).toCircle : ℂ) = L θ.toCircle := by
+  constructor
+  · rintro ⟨a, e, he, hf⟩
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one he with rfl | rfl
+    · exact ⟨rotation a.toCircle, fun θ ↦ by simp [hf, toCircle_add]⟩
+    · exact ⟨Complex.conjLIE.trans (rotation a.toCircle), fun θ ↦ by
+        simp [hf, toCircle_add, toCircle_neg, Complex.inv_eq_conj]⟩
+  · rintro ⟨L, hL⟩
+    obtain ⟨u, hu⟩ := linear_isometry_complex L
+    -- Every point of the circle is `toCircle a` for some `a`.
+    obtain ⟨a, rfl⟩ : ∃ a : AddCircle T, a.toCircle = u := by
+      simpa only [homeomorphCircle_apply] using (homeomorphCircle hT).surjective u
+    rcases hu with rfl | rfl
+    · exact ⟨a, 1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by simp [hL, toCircle_add]))⟩
+    · exact ⟨a, -1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by
+        simp [hL, toCircle_add, toCircle_neg, Complex.inv_eq_conj]))⟩
+
+end AddCircle
