@@ -51,6 +51,8 @@ Rellich theorem.
   inequality `‖D^{k+1} u‖ ≤ ε ‖D^{k+2} u‖ + C ‖u‖_{Lᵖ}`.
 * `TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_add_of_isCompactOperator`: absorption
   of the lower-order terms in an estimate of the top derivative that holds only for some functions.
+* `TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator`: the
+  same absorption for an estimate `‖D^{k+2} u‖ ≤ C₀ (a + ‖D^{k+1} u‖ + ‖u‖_{Lᵖ})`.
 * `TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator`: the same
   absorption for an estimate that holds for every function.
 
@@ -239,6 +241,33 @@ theorem exists_norm_le_of_norm_iteratedGradient_le_add_of_isCompactOperator {k :
   have := norm_le_norm_lowerOrder_add_norm_iteratedGradient k u
   linarith [hE u, mul_nonneg (mul_nonneg hC hC₁) ha, mul_nonneg hC (norm_nonneg (value (k + 1) u)),
     mul_nonneg hC₁ ha]
+
+/-- **Absorbing the two extreme lower-order terms in an estimate for some functions.** Suppose that
+forgetting the highest weak derivative `W^{k+2,p}(Ω) → W^{k+1,p}(Ω)` is compact. For every `C₀`
+there is `D` such that every `u ∈ W^{k+2,p}(Ω)` and `a ≥ 0` with
+`‖D^{k+2} u‖ ≤ C₀ (a + ‖D^{k+1} u‖ + ‖u‖_{Lᵖ})` satisfy `‖u‖_{W^{k+2,p}} ≤ D (a + ‖u‖_{Lᵖ})`.
+At `k = 0` this turns `‖D²u‖ ≤ C₀ (‖f‖ + ‖∇u‖ + ‖u‖)` into Gilbarg–Trudinger's form of
+Theorem 9.14. Both `‖D^{k+1} u‖` and `‖u‖_{Lᵖ}` are at most `‖u‖_{W^{k+1,p}}`, so this follows
+from `TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_add_of_isCompactOperator`. -/
+theorem exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator {k : ℕ}
+    (hK : IsCompactOperator (lowerOrderL (mu := mu) (Omega := Omega) (p := p) (k + 1)))
+    (C₀ : ℝ) :
+    ∃ D, 0 ≤ D ∧ ∀ (u : Wkp mu Omega p (k + 2)) (a : ℝ), 0 ≤ a →
+      ‖iteratedGradient (k + 1) u‖ ≤
+        C₀ * (a + ‖iteratedGradient k (lowerOrder (k + 1) u)‖ + ‖value (k + 2) u‖) →
+      ‖u‖ ≤ D * (a + ‖value (k + 2) u‖) := by
+  obtain ⟨D, hD, h⟩ :=
+    exists_norm_le_of_norm_iteratedGradient_le_add_of_isCompactOperator hK (2 * max C₀ 0)
+  refine ⟨D, hD, fun u a ha hu => h u a ha ?_⟩
+  -- `‖D^{k+1} u‖` and `‖u‖_{Lᵖ}` are both at most `‖u‖_{W^{k+1,p}}`.
+  have hg := norm_iteratedGradient_le k (lowerOrder (k + 1) u)
+  have hv := norm_value_le (k + 1) (lowerOrder (k + 1) u)
+  rw [← value_succ] at hv
+  have h1 := hu.trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0) (by positivity))
+  have h2 := mul_le_mul_of_nonneg_left (by linarith :
+    a + ‖iteratedGradient k (lowerOrder (k + 1) u)‖ + ‖value (k + 2) u‖ ≤
+      2 * (a + ‖lowerOrder (k + 1) u‖)) (le_max_right C₀ 0)
+  linarith
 
 /-- **Absorbing lower-order terms in an a priori estimate.** Suppose that forgetting the highest
 weak derivative `W^{k+1,p}(Ω) → W^{k,p}(Ω)` is compact. If the top derivative of every

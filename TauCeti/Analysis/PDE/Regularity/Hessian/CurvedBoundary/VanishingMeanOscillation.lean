@@ -80,7 +80,7 @@ continuous coefficients.
   set `closure Ω` cover it, and the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
   (`TauCeti.Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure`). Ehrling's inequality then
   absorbs the lower-order terms
-  (`TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_add_of_isCompactOperator`).
+  (`TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator`).
 
 ## References
 
@@ -484,21 +484,11 @@ theorem exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph {p : ℝ≥0∞} 
   -- `Ω` is a Lipschitz domain, so Ehrling's inequality absorbs the lower-order terms.
   have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
     hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
-  obtain ⟨D, -, hD⟩ := exists_norm_le_of_norm_iteratedGradient_le_add_of_isCompactOperator
+  obtain ⟨D, -, hD⟩ := exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator
     (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
       (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
-    (2 * max C₀ 0)
-  refine ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) ?_⟩
-  -- `‖∇u‖` and `‖u‖_{Lᵖ}` are both at most `‖u‖_{W^{1,p}}`.
-  have hg := Wkp.norm_iteratedGradient_le 0 (Wkp.lowerOrder 1 u)
-  have hv := Wkp.norm_value_le 1 (Wkp.lowerOrder 1 u)
-  rw [← Wkp.value_succ] at hv
-  have h1 := (hC₀ u f hu0 heq).trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0)
-    (by positivity))
-  have h2 := mul_le_mul_of_nonneg_left (by linarith [norm_nonneg f] :
-    ‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖ ≤
-      2 * (‖f‖ + ‖Wkp.lowerOrder 1 u‖)) (le_max_right C₀ 0)
-  linarith
+    C₀
+  exact ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) (hC₀ u f hu0 heq)⟩
 
 end PDE
 

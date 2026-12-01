@@ -68,7 +68,8 @@ are the domains of global `W^{1,p}` regularity in
 A set `Ω` has *`C^{1,1}` graph boundary* (`Set.HasC11GraphBoundary`) if it has such a patch, on a
 ball and with `‖ν‖ = 1` and `γ` differentiable with bounded, Lipschitz derivative, at every
 frontier point. Such a set has Lipschitz graph boundary
-(`Set.HasC11GraphBoundary.hasLipschitzGraphBoundary`).
+(`Set.HasC11GraphBoundary.hasLipschitzGraphBoundary`) and `C¹` graph boundary
+(`Set.HasC11GraphBoundary.hasC1GraphBoundary`).
 -/
 
 public section
@@ -415,6 +416,14 @@ theorem HasC11GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC1
   refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
   obtain ⟨ν, γ, G, -, r, hν, hγ, hγν, hG, -, hr, hΩr⟩ := hasC11GraphBoundary_iff.1 h x hx
   exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le hγ fun z => hG z, hγν, hr, hΩr⟩
+
+/-- A set with `C^{1,1}` graph boundary has `C¹` graph boundary: a differentiable height function
+with Lipschitz, hence continuous, derivative is `C¹`. -/
+theorem HasC11GraphBoundary.hasC1GraphBoundary {Ω : Set E} (h : Ω.HasC11GraphBoundary) :
+    Ω.HasC1GraphBoundary := by
+  refine hasC1GraphBoundary_iff.2 fun x hx => ?_
+  obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ := hasC11GraphBoundary_iff.1 h x hx
+  exact ⟨ν, γ, G, r, hν, contDiff_one_iff_fderiv.2 ⟨hγ, hM.continuous⟩, hγν, hG, hr, hΩr⟩
 
 end Set
 
