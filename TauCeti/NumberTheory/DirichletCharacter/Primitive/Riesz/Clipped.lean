@@ -55,12 +55,10 @@ theorem eventually_norm_rieszRemainder_le_of_zeroFree_box_of_clippedSum
     filter_upwards [eventually_ge_atTop (3 : ℝ)] with Y hY χ _ Q _ hheight hlog
     have hb : b ≤ 0 := by linarith
     have hY₁ : 1 ≤ Y := by linarith
-    have hYX : Y ≤ Y ^ K := by simpa only [rpow_one] using rpow_le_rpow_of_exponent_le hY₁ hK
+    have hYX : Y ≤ Y ^ K := self_le_rpow_of_one_le hY₁ hK
     have hX₁ := hY₁.trans hYX
-    have hXQ : Y ^ K ≤ Q := by
-      refine le_trans ?_ hheight
-      simpa only [rpow_one] using rpow_le_rpow_of_exponent_le hX₁
-        (by linarith [one_div_pos.mpr hδ₀] : 1 ≤ 1 / δ₀ + 3)
+    have hXQ : Y ^ K ≤ Q :=
+      (self_le_rpow_of_one_le hX₁ (by linarith [one_div_pos.mpr hδ₀])).trans hheight
     exact False.elim ((one_lt_log_of_three_le (hY.trans (hYX.trans hXQ))).not_ge
       (hlog.trans (rpow_le_one_of_one_le_of_nonpos hY₁ hb)))
   obtain ⟨d, hd, hd₁, hdgap⟩ : ∃ d : ℝ, 0 < d ∧ d < 1 ∧ 2 * b + K * d < 1 / 2 + τ := by
@@ -75,12 +73,10 @@ theorem eventually_norm_rieszRemainder_le_of_zeroFree_box_of_clippedSum
   filter_upwards [eventually_ge_atTop (2 : ℝ),
     DirichletCharacter.eventually_norm_rieszSum_add_mul_logDeriv_le_of_sum_min (C := C) hdgap hτ]
     with Y hY htransfer χ hχ Q hlevel hheight hlog hbox y hy hclip
-  have hYX : Y ≤ Y ^ K := by
-    simpa only [rpow_one] using rpow_le_rpow_of_exponent_le (by linarith : 1 ≤ Y) hK
+  have hYX : Y ≤ Y ^ K := self_le_rpow_of_one_le (by linarith) hK
   have hX := hY.trans hYX
-  have hcut : Y ^ K ≤ (Y ^ K) ^ (1 / δ₀) := by
-    simpa only [rpow_one] using rpow_le_rpow_of_exponent_le (by linarith : 1 ≤ Y ^ K)
-      ((le_div_iff₀ hδ₀).mpr (by linarith : 1 * δ₀ ≤ 1))
+  have hcut : Y ^ K ≤ (Y ^ K) ^ (1 / δ₀) :=
+    self_le_rpow_of_one_le (by linarith) ((le_div_iff₀ hδ₀).mpr (by linarith))
   have hlevel₁ : (1 : ℝ) ≤ χ.level := by exact_mod_cast χ.level.pos
   have hlog' : |log Q| ≤ Y ^ b := by
     rwa [abs_of_nonneg (log_nonneg (hlevel₁.trans hlevel))]
@@ -88,6 +84,10 @@ theorem eventually_norm_rieszRemainder_le_of_zeroFree_box_of_clippedSum
   simp only [← Finset.Icc_succ_left_eq_Ioc, mul_div_cancel_right₀ _ hδ₀.ne'] at ht
   rw [rieszRemainder_of_ne_one hχ]
   apply htransfer χ.character hy.1 hy.2 (Nat.floor_mono (hy.2.trans hcut)) hlog' ht
-  simpa only [clippedSum_def, Complex.real_smul, mul_comm, mul_left_comm, mul_assoc] using hclip
+  rw [clippedSum_def] at hclip
+  convert hclip using 2
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [Complex.real_smul]
+  ring
 
 end TauCeti.PrimitiveDirichletCharacter

@@ -29,8 +29,10 @@ namespace TauCeti
 
 open scoped Classical in
 /-- Suppose at most `η₁ * #P` nontrivial primitive characters of conductor at most `F * U`
-have zeros in the closed box of width `δ₀` and height `F * U`. Suppose also that on the window
-`[Y, Y^K]` at most `η₂ * #P` primes in `P` have a clipped-sum exceedance for any member of `Ξ`.
+have zeros in the closed box of width `δ₀` and height `F * U`. Suppose also that at most
+`η₂ * #P` primes `p ∈ P` have, for some member of `Ξ` and some `y` in the window `[Y, Y^K]`,
+a clipped Mangoldt sum of its Jacobi twist by `p` (cutoff `⌊(Y^K)^(1/δ₀)⌋₊`) exceeding
+`y^(1/2+τ)/2`.
 Here `P` consists of odd primes in `(F, U]` and `Ξ` has conductors at most `F`.
 For large `Y`, remove at most `(η₁ + η₂) * #P` primes to obtain a set on which every twist of a
 member has the zero-free box with strict real boundary, the log-log bound on the logarithmic
