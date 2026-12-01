@@ -213,8 +213,8 @@ theorem W1p.isCompactOperator_valueL_restrictL
 
 /-- **Rellich compactness on a union of two open sets.** If the value maps `W^{1,p}(U) → Lᵖ(U)`
 and `W^{1,p}(V) → Lᵖ(V)` are compact, so is the value map `W^{1,p}(U ∪ V) → Lᵖ(U ∪ V)`, with no
-condition on how `U` and `V` meet. For instance, a union of finitely many intervals has the Rellich
-property. -/
+condition on how `U` and `V` meet. For instance, a union of finitely many bounded open intervals
+has the Rellich property. -/
 theorem W1p.isCompactOperator_valueL_sup {U : Opens E}
     (hU : IsCompactOperator (W1p.valueL (mu := mu) (Omega := U) (p := p)))
     (hV : IsCompactOperator (W1p.valueL (mu := mu) (Omega := V) (p := p))) :
