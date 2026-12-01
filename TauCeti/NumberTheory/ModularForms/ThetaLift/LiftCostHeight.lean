@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Matrix.Ultra
 import TauCeti.Analysis.Normed.Module.Bases.Auerbach
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 
@@ -64,29 +65,6 @@ theorem mem_localCoordinateLattice {ι : Type u} {𝕜 : Type*} {E : Type v} {K 
     x ∈ localCoordinateLattice place b ↔ ∀ j, ‖place (b.repr x j)‖ ≤ 1 :=
   Iff.rfl
 
-/-- A matrix with entries in the closed unit ball of an ultrametric seminormed commutative ring
-with `‖1‖ = 1` has determinant in that ball. -/
-theorem norm_matrixDet_le_one {n K : Type*} [Fintype n] [DecidableEq n]
-    [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K]
-    (M : Matrix n n K) (hM : ∀ i j, ‖M i j‖ ≤ 1) :
-    ‖M.det‖ ≤ 1 := by
-  rw [Matrix.det_apply']
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun σ _ ↦ ?_
-  have hsign : ‖(Equiv.Perm.sign σ : K)‖ ≤ 1 := by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> rw [h] <;> simp
-  have hprod : ‖∏ i, M (σ i) i‖ ≤ 1 := by
-    induction (Finset.univ : Finset n) using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha]
-      exact (norm_mul_le _ _).trans <| by
-        simpa only [one_mul] using mul_le_mul (hM (σ a) a) ih (norm_nonneg _) zero_le_one
-  calc
-    ‖(Equiv.Perm.sign σ : K) * ∏ i, M (σ i) i‖
-        ≤ ‖(Equiv.Perm.sign σ : K)‖ * ‖∏ i, M (σ i) i‖ := norm_mul_le _ _
-    _ ≤ 1 * 1 := mul_le_mul hsign hprod (norm_nonneg _) zero_le_one
-    _ = 1 := one_mul 1
-
 /-- A finite family of restricted coordinate functionals has an Auerbach basis whose vectors lie
 in the local coordinate lattice. -/
 theorem exists_localAuerbachBasis {ι : Type u} {𝕜 : Type*} {E : Type v} {K : Type w}
@@ -134,10 +112,11 @@ theorem norm_det_le_one_of_preserves_localCoordinateLattice {ι : Type u} {𝕜 
     have h := DFunLike.congr_fun (hcoordmap i) (T (z k))
     simpa only [Module.Basis.coord_apply, LinearMap.comp_apply, Submodule.coe_subtype] using h
   rw [← LinearMap.det_toMatrix z T, RingHom.map_det]
-  apply norm_matrixDet_le_one
-  intro i k
-  rw [RingHom.mapMatrix_apply, Matrix.map_apply, LinearMap.toMatrix_apply, hcoord]
-  exact hTz k (a i)
+  have hM (i k) : ‖(place.mapMatrix (LinearMap.toMatrix z z T)) i k‖ ≤ 1 := by
+    rw [RingHom.mapMatrix_apply, Matrix.map_apply, LinearMap.toMatrix_apply, hcoord]
+    exact hTz k (a i)
+  simpa only [Finset.prod_const_one] using
+    Matrix.norm_det_le_prod_of_norm_le (c := fun _ ↦ 1) hM
 
 /-- If an auxiliary operator `Λ` with determinant norm at least `c > 0` clears `T` into the
 local coordinate lattice on `Z`, then `‖place (det T)‖ ≤ c⁻¹`. -/
