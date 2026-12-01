@@ -174,22 +174,17 @@ theorem boundary_prod (I : Finset (A₁ ⊕ A₂)) :
     (𝒜₁.prod 𝒜₂).boundary I = 𝒜₁.boundary I.toLeft ×ˢ univ ∪ univ ×ˢ 𝒜₂.boundary I.toRight :=
   (rfl)
 
-/-- The zero set `Z_IJ` of the product is `Z₁_(I₁J₁) × Z₂_(I₂J₂)`. -/
-theorem kuranishiZeroSet_prod (I J : Finset (A₁ ⊕ A₂)) :
-    kuranishiZeroSet (𝒜₁.prod 𝒜₂).kuranishi I J =
-      kuranishiZeroSet 𝒜₁.kuranishi I.toLeft J.toLeft ×ˢ
-        kuranishiZeroSet 𝒜₂.kuranishi I.toRight J.toRight :=
-  𝒜₁.toCore.kuranishiZeroSet_prod 𝒜₂.toCore I J
-
 /-- The footprint map `ψ_IJ` of the product is `ψ₁_(I₁J₁) × ψ₂_(I₂J₂)`. -/
 @[simp]
 theorem footprintMap_prod {I J : Finset (A₁ ⊕ A₂)} (h : I ⊆ J)
     (x : kuranishiZeroSet (𝒜₁.prod 𝒜₂).kuranishi I J) :
     (𝒜₁.prod 𝒜₂).footprintMap h x =
       (𝒜₁.footprintMap (Finset.toLeft_subset_toLeft h)
-          ⟨x.val.1, ((𝒜₁.kuranishiZeroSet_prod 𝒜₂ I J).subset x.property).1⟩,
+          ⟨x.val.1, ((𝒜₁.toCore.kuranishiZeroSet_prod 𝒜₂.toCore I J).subset
+            (toCore_prod 𝒜₁ 𝒜₂ ▸ x.property)).1⟩,
         𝒜₂.footprintMap (Finset.toRight_subset_toRight h)
-          ⟨x.val.2, ((𝒜₁.kuranishiZeroSet_prod 𝒜₂ I J).subset x.property).2⟩) :=
+          ⟨x.val.2, ((𝒜₁.toCore.kuranishiZeroSet_prod 𝒜₂.toCore I J).subset
+            (toCore_prod 𝒜₁ 𝒜₂ ▸ x.property)).2⟩) :=
   𝒜₁.toCore.footprintMap_prod 𝒜₂.toCore h x
 
 end TauCeti.ImplicitAtlasWithBoundary

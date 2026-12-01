@@ -112,7 +112,8 @@ def prod (σ₁ : 𝒜₁.CellLikeStratification S₁ dim₁ bdS₁)
   exists_openPartialHomeomorph_stratum I J h x hx := by
     simp only [toCore_prod, ImplicitAtlas.Core.regLocus_prod] at hx
     rw [footprintMap_prod] at hx
-    have hx' := (𝒜₁.kuranishiZeroSet_prod 𝒜₂ I J).subset x.property
+    have hx' := x.property
+    simp only [toCore_prod, ImplicitAtlas.Core.kuranishiZeroSet_prod] at hx'
     obtain ⟨F₁, _, τ₁, hτ₁, e₁, hxe₁, he₁, hστ₁⟩ :=
       σ₁.exists_openPartialHomeomorph_stratum (Finset.toLeft_subset_toLeft h) ⟨x.val.1, hx'.1⟩
         hx.1
