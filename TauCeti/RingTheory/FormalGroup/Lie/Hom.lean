@@ -136,6 +136,14 @@ theorem comp_id (f : Hom F G) : f.comp (id F) = f := by
   intro i
   simp only [comp_toPowerSeries, id_toPowerSeries, subst_self, id_eq]
 
+/-- Composition of formal Lie group homomorphisms is associative. -/
+theorem comp_assoc {K : FormalLieGroup R} (h : Hom H K) (g : Hom G H)
+    (f : Hom F G) : (h.comp g).comp f = h.comp (g.comp f) := by
+  apply ext
+  intro i
+  simp only [comp_toPowerSeries]
+  exact subst_comp_subst_apply g.hasSubst f.hasSubst (h.toPowerSeries i)
+
 end Hom
 
 end TauCeti.FormalLieGroup
