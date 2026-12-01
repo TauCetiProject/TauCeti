@@ -406,22 +406,6 @@ theorem liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)
     liftInPairs b i (s ⊗ₜ[R] s') y = b (2 * i + 1) s' (b (2 * i) s y) := by
   simp [liftInPairs]
 
-/-- Composing the double steps `liftInPairs b i (f (2 * i) ⊗ₜ f (2 * i + 1))` for `i < p` gives
-the same value at `x` as composing the single steps `b j (f j)` for `j < 2 * p`. -/
-theorem compUpTo_liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
-    (f : ∀ j : ℕ, S j) (p : ℕ) (x : M 0) :
-    LinearMap.compUpTo (M := fun i ↦ M (2 * i))
-        (fun i ↦ liftInPairs b i (f (2 * i) ⊗ₜ[R] f (2 * i + 1))) p x =
-      LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p) x := by
-  induction p with
-  | zero =>
-    -- `2 * 0` is definitionally `0`.
-    rw [LinearMap.compUpTo_zero_apply]
-    exact (LinearMap.compUpTo_zero_apply (fun j ↦ b j (f j)) x).symm
-  | succ p ih =>
-    rw [LinearMap.compUpTo_succ_apply, ih, liftInPairs_tmul,
-      LinearMap.compUpTo_two_mul_succ_apply]
-
 /-- For data `τ i : S (2 * i) ⊗[R] S (2 * i + 1)` of `p` double steps, the tensor
 `τ (p - 1) ⊗ ⋯ ⊗ τ 0` regrouped into `2 * p` single factors in `TensorChain R S (2 * p)`. -/
 def ofPairs (R : Type u) [CommSemiring R] {S : ℕ → Type u}
@@ -489,6 +473,16 @@ theorem lift_ofPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     exact (lift_zero_apply b x ((zeroEquiv R S).symm 1)).trans (by simp)
   | succ p ih =>
     rw [ofPairs_succ, LinearMap.compUpTo_succ_apply, ← ih, lift_liftInPairs_cons]
+
+/-- Composing the double steps `liftInPairs b i (f (2 * i) ⊗ₜ f (2 * i + 1))` for `i < p` gives
+the same value at `x` as composing the single steps `b j (f j)` for `j < 2 * p`. -/
+theorem compUpTo_liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
+    (f : ∀ j : ℕ, S j) (p : ℕ) (x : M 0) :
+    LinearMap.compUpTo (M := fun i ↦ M (2 * i))
+        (fun i ↦ liftInPairs b i (f (2 * i) ⊗ₜ[R] f (2 * i + 1))) p x =
+      LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p) x := by
+  simpa only [ofPairs_tmul, lift_tprod] using
+    (lift_ofPairs b (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p x).symm
 
 /-- Acting by `t j` on each factor of `ofPairs R τ p` is acting by `t (2 * i) ⊗ t (2 * i + 1)`
 on each `τ i`. -/
