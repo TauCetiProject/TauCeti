@@ -28,15 +28,15 @@ variable {M : Type*} [SMul M Bool] [MeasurableConstSMul M Bool]
 
 /-- **Check.** The product and the diagonal are distinct self-joinings of the fair bit. -/
 example : IsJoiningSMul M fairBit fairBit (fairBit.prod fairBit) ∧
-    IsJoiningSMul M fairBit fairBit (fairBit.map fun b ↦ (b, b)) ∧
-    fairBit.prod fairBit ≠ fairBit.map fun b ↦ (b, b) := by
-  refine ⟨.prod, .graph (π := id) (.id _), fun h ↦ ?_⟩
+    IsJoiningSMul M fairBit fairBit fairBit.diagonalCoupling ∧
+    fairBit.prod fairBit ≠ fairBit.diagonalCoupling := by
+  refine ⟨.prod, ?_, fun h ↦ ?_⟩
+  · rw [← fairBit.measurePreserving_diagonal.map_eq]
+    exact .graph (π := id) (.id _)
   have hprod : fairBit.prod fairBit {(true, false)} = 2⁻¹ * 2⁻¹ := by
     rw [← Set.singleton_prod_singleton, Measure.prod_prod, fairBit_singleton, fairBit_singleton]
-  have hdiag : (fairBit.map fun b ↦ (b, b)) {(true, false)} = 0 := by
-    rw [Measure.map_apply (by fun_prop) (Set.toFinite _).measurableSet]
-    convert measure_empty (μ := fairBit)
-    ext b
+  have hdiag : fairBit.diagonalCoupling {(true, false)} = 0 := by
+    rw [Measure.diagonalCoupling_apply _ (Set.toFinite _).measurableSet]
     simp
   rw [h, hdiag] at hprod
   simp at hprod
