@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+
 /-!
 # Scalar extension of images and powers of submodules
 
@@ -169,19 +171,10 @@ variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 /-- If a scalar extension is finitely generated, a finitely generated submodule of the original
 module already spans it. No flatness or faithfulness of the scalar extension is required. -/
 theorem exists_fg_baseChange_eq_top [Module.Finite A (A ⊗[R] M)] :
-    ∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤ := by
-  classical
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := A ⊗[R] M)
-  obtain ⟨P, hP, hPs⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
-    (s : Set (A ⊗[R] M)) s.finite_toSet
-  refine ⟨P, Module.Finite.iff_fg.mp hP, top_unique ?_⟩
-  rw [← hs, span_le]
-  intro x hx
-  obtain ⟨y, hy⟩ := hPs hx
-  rw [baseChange, SetLike.mem_coe, LinearMap.mem_range]
-  refine ⟨y, ?_⟩
-  rw [LinearMap.baseChange_eq_lTensor]
-  exact hy
+    ∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤ :=
+  let ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _).exists_fg_surjective_comp_baseChange_subtype
+    Function.surjective_id
+  ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
 
 end Finiteness
 
