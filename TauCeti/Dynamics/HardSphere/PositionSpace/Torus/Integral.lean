@@ -25,6 +25,8 @@ These specialise the statements for the lattice quotient measure `ZLattice.quoti
 
 ## Main results
 
+* `TauCeti.HardSphere.LatticeTorus.liftPeriodic_mk`: the function induced by an `L`-periodic
+  function `g` takes the value `g a` at `mk L a`.
 * `TauCeti.HardSphere.LatticeTorus.measurePreserving_mk`: the covering map is measure preserving
   from Lebesgue measure restricted to a fundamental domain.
 * `TauCeti.HardSphere.LatticeTorus.map_restrict_eq_volume`: the measure of the torus is the image
@@ -50,6 +52,16 @@ local notation "E[" n "]" => EuclideanSpace ℝ (Fin n)
 
 variable {d : ℕ} (L : Submodule ℤ E[d]) [DiscreteTopology L] [IsZLattice ℝ L]
   {𝓕 : Set E[d]}
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The function induced on a lattice torus by an `L`-periodic function `g` on `ℝ^d` takes the
+value `g a` at the class `mk L a`. -/
+@[simp]
+theorem liftPeriodic_mk {α : Type*} (g : E[d] → α)
+    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (a : E[d]) :
+    QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg (mk L a) = g a := by
+  rw [coe_mk]
+  exact QuotientAddGroup.liftPeriodic_mk _ _ _ a
 
 /-- The covering map of a lattice torus is measure preserving from Lebesgue measure restricted to
 a fundamental domain of the lattice to the measure of the torus. -/
@@ -103,12 +115,12 @@ theorem lintegral_lift (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 volu
     ∫⁻ x : LatticeTorus L, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x = ∫⁻ a in 𝓕, g a :=
   ZLattice.lintegral_quotientHaar_liftPeriodic L h𝓕 hg hm
 
-/-- The integral over a lattice torus of the function induced by a measurable `L`-periodic
-function `g` on `ℝ^d` is the integral of `g` over any fundamental domain of the lattice. -/
-theorem integral_lift {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
-    [BorelSpace F] [SecondCountableTopology F]
+/-- The integral over a lattice torus of the function induced by a strongly measurable
+`L`-periodic function `g` on `ℝ^d` is the integral of `g` over any fundamental domain of the
+lattice. -/
+theorem integral_lift {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 volume) {g : E[d] → F}
-    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : Measurable g) :
+    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : StronglyMeasurable g) :
     ∫ x : LatticeTorus L, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x = ∫ a in 𝓕, g a :=
   ZLattice.integral_quotientHaar_liftPeriodic L h𝓕 hg hm
 

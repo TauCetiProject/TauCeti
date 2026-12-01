@@ -166,16 +166,22 @@ theorem lintegral_quotientHaar_liftPeriodic (h𝓕 : IsAddFundamentalDomain L.to
     (QuotientAddGroup.measurable_liftPeriodic _ hg hm).aemeasurable]
   simp only [QuotientAddGroup.liftPeriodic_mk]
 
-/-- The integral over the lattice quotient of the function induced by a measurable `L`-periodic
-function `g` on `E` is the integral of `g` over any fundamental domain of the lattice. -/
+/-- The integral over the lattice quotient of the function induced by a strongly measurable
+`L`-periodic function `g` on `E` is the integral of `g` over any fundamental domain of the
+lattice. -/
 theorem integral_quotientHaar_liftPeriodic {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
     (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ) {g : E → F}
-    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : Measurable g) :
+    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : StronglyMeasurable g) :
     ∫ x, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x ∂quotientHaar L μ =
       ∫ a in 𝓕, g a ∂μ := by
-  rw [integral_quotientHaar_eq_setIntegral L h𝓕
-    (QuotientAddGroup.measurable_liftPeriodic _ hg hm).aestronglyMeasurable]
+  borelize F
+  have hrange : range (QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg) = range g := by
+    rw [← QuotientAddGroup.mk_surjective.range_comp, QuotientAddGroup.liftPeriodic_comp_mk]
+  have hG : StronglyMeasurable (QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg) :=
+    stronglyMeasurable_iff_measurable_separable.2
+      ⟨QuotientAddGroup.measurable_liftPeriodic _ hg hm.measurable,
+        hrange ▸ hm.isSeparable_range⟩
+  rw [integral_quotientHaar_eq_setIntegral L h𝓕 hG.aestronglyMeasurable]
   simp only [QuotientAddGroup.liftPeriodic_mk]
 
 end FundamentalDomain
