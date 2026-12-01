@@ -23,8 +23,6 @@ stable exactly when `2 < 2g(X) + n`.
 
 In the namespace `AlgebraicGeometry.Scheme`:
 
-* `isIso_blowupToBase_singularLocus_of_smoothLocus_eq_top`: for a smooth curve, the blowup along
-  the singular subscheme is an isomorphism.
 * `isEmpty_dualGraph_edge_of_smoothLocus_eq_top`: a smooth curve has no nodes.
 * `subsingleton_dualGraph_vertex_of_smoothLocus_eq_top`: a smooth irreducible curve has a single
   component.
@@ -44,34 +42,13 @@ universe u v
 
 namespace AlgebraicGeometry.Scheme
 
-variable {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
-  [PrestableFamily (X ↘ Spec (.of K))]
-
-/-- **Blowing up the singular subscheme of a smooth curve changes nothing.** If the smooth locus
-of a prestable curve is all of it, the blowup along its singular subscheme is an isomorphism. -/
-theorem isIso_blowupToBase_singularLocus_of_smoothLocus_eq_top
-    (hs : (X ↘ Spec (.of K)).smoothLocus = ⊤) : IsIso (X.singularLocus K).blowupToBase := by
-  have := X.isIso_blowupToBase_singularLocus_restrict_smoothLocus (R := K)
-  exact (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := MorphismProperty.isomorphisms Scheme)
-    (fun _ : Unit ↦ (X ↘ Spec (.of K)).smoothLocus) (by simp [hs])).2 fun _ ↦ this
-
-/-- The blowup of a smooth irreducible curve along its singular subscheme is irreducible. -/
-theorem irreducibleSpace_blowup_singularLocus_of_smoothLocus_eq_top [IrreducibleSpace X]
-    (hs : (X ↘ Spec (.of K)).smoothLocus = ⊤) :
-    IrreducibleSpace (X.singularLocus K).blowup := by
-  have := X.isIso_blowupToBase_singularLocus_of_smoothLocus_eq_top hs
-  let h := (X.singularLocus K).blowupToBase.homeomorph
-  rw [irreducibleSpace_def]
-  have := (IrreducibleSpace.isIrreducible_univ X).image h.symm h.symm.continuous.continuousOn
-  rwa [Set.image_univ_of_surjective h.symm.surjective] at this
-
-variable [IsSepClosed K] {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus)
+variable {K : Type u} [Field K] [IsSepClosed K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
+  [PrestableFamily (X ↘ Spec (.of K))] {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus)
 
 /-- **A smooth curve has no nodes**: its dual graph has no edges. -/
 theorem isEmpty_dualGraph_edge_of_smoothLocus_eq_top (hs : (X ↘ Spec (.of K)).smoothLocus = ⊤) :
     IsEmpty (X.dualGraph p).Edge :=
-  (X.dualGraphEdgeEquiv p).isEmpty_congr.2
-    ⟨fun x ↦ x.property (show x.val ∈ ((X ↘ Spec (.of K)).smoothLocus : Set X) by simp [hs])⟩
+  (X.dualGraphEdgeEquiv p).isEmpty_congr.2 ⟨fun x ↦ by simpa [hs] using x.property⟩
 
 /-- **A smooth irreducible curve has a single component**: its dual graph has one vertex. -/
 theorem subsingleton_dualGraph_vertex_of_smoothLocus_eq_top [IrreducibleSpace X]
