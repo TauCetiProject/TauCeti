@@ -78,9 +78,11 @@ Through the winding number (`AddCircle.windingNumber`), the loop `t ↦ n • (t
 * `IsPathConnected.exists_nullhomotopic_addCircle_of_periodic`: in a continuous family of
   `T`-periodic curves indexed by a path-connected set, if one curve is contractible as a map from
   `AddCircle T`, then every curve in the family is.
-* `Function.Periodic.exists_nullhomotopic_addCircle_of_tendstoUniformly` and
-  `Function.Periodic.exists_nullhomotopic_addCircle_of_tendstoUniformly_Ioi`: uniform limits
-  (through an inducing map) of contractible periodic curves are contractible.
+* `Function.Periodic.exists_nullhomotopic_addCircle_of_tendstoUniformly`,
+  `Function.Periodic.eventually_exists_nullhomotopic_addCircle_of_tendstoUniformly`,
+  `Function.Periodic.exists_nullhomotopic_addCircle_of_tendstoUniformly_Ioi`, and
+  `Function.Periodic.exists_nullhomotopic_slice_of_tendstoUniformly_Ioi`: uniform convergence
+  (through an inducing map) preserves contractibility in both directions.
 * `AddCircle.nullhomotopic_subtypeVal_compl_singleton`: the circle with a point removed contracts
   in the circle.
 * `AddCircle.zsmulLoop_homotopic_refl_iff`: the loop winding `n` times around the circle is
@@ -327,31 +329,28 @@ theorem IsPathConnected.exists_nullhomotopic_addCircle_of_periodic {Y X : Type*}
 
 namespace Function.Periodic
 
-/-- **Uniform limits of contractible periodic curves are contractible.** Let `X` be locally
-path-connected and semilocally simply connected, and let `e : X → F` restrict to a topological
-inducing map on `K ⊆ X` into a uniform space `F`. If `γ` is a continuous `T`-periodic curve
-(`0 < T`) in `K`, eventually along `l` each `u i` is a continuous `T`-periodic curve in `K` with
-`e ∘ u i → e ∘ γ` uniformly, and frequently the circle map of `u i` is null-homotopic, then the
-circle map of `γ` is null-homotopic. -/
-theorem exists_nullhomotopic_addCircle_of_tendstoUniformly {T : ℝ} {X ι F : Type*}
+private theorem nullhomotopic_mem_of_tendstoUniformly {T : ℝ} {X ι F : Type*}
     [TopologicalSpace X] [LocallyPathConnectedSpace X] [TauCeti.SemilocallySimplyConnectedSpace X]
     {l : Filter ι} [UniformSpace F] {K : Set X} {e : X → F} {γ : ℝ → X}
     (hγper : Periodic γ T) (hγc : Continuous γ) (hT : 0 < T)
     (he : IsInducing (K.domRestrict e)) {u : ι → ℝ → X}
     (huc : ∀ᶠ i in l, Continuous (u i)) (huper : ∀ᶠ i in l, Periodic (u i) T)
     (huK : ∀ᶠ i in l, ∀ t, u i t ∈ K) (hγK : ∀ t, γ t ∈ K)
-    (hconv : TendstoUniformly (fun i t ↦ e (u i t)) (e ∘ γ) l)
-    (hnull : ∃ᶠ i in l, ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = u i t) :
-    ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t := by
+    (hconv : TendstoUniformly (fun i t ↦ e (u i t)) (e ∘ γ) l) :
+    ∃ (S : Set {f : C(I, X) // f 0 = f 1}) (fγ : {f : C(I, X) // f 0 = f 1})
+      (fu : ι → {f : C(I, X) // f 0 = f 1}),
+      IsClopen S ∧ Tendsto fu l (𝓝 fγ) ∧
+      (fγ ∈ S ↔ ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t) ∧
+      ∀ᶠ i in l, fu i ∈ S ↔ ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = u i t := by
   classical
   have : Fact (0 < T) := ⟨hT⟩
-  -- On the space `L` of closed curves on `[0, 1]` in `X`, null-homotopy is clopen, hence closed.
+  -- On the space `L` of closed curves on `[0, 1]` in `X`, null-homotopy is clopen.
   let L := {f : C(I, X) // f 0 = f 1}
   let loopOf (f : L) : Path (f.val 0) (f.val 0) := ⟨f.val, rfl, f.property.symm⟩
-  have hclosed : IsClosed {f : L | (loopOf f).Homotopic (Path.refl (f.val 0))} :=
-    (TauCeti.isClopen_setOf_homotopic_refl loopOf <|
-      continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
-        continuous_snd)).isClosed
+  let S : Set L := {f : L | (loopOf f).Homotopic (Path.refl (f.val 0))}
+  have hclopen : IsClopen S :=
+    TauCeti.isClopen_setOf_homotopic_refl loopOf <|
+      continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
   -- Lift the curves on `[0, T]` to `C(I, K)` so `he` transports uniform convergence from `F`.
   let kγ : C(I, K) := ⟨fun τ ↦ ⟨γ ((τ : ℝ) * T), hγK _⟩,
     Continuous.subtype_mk (hγc.comp (continuous_subtypeVal.mul continuous_const)) _⟩
@@ -375,18 +374,64 @@ theorem exists_nullhomotopic_addCircle_of_tendstoUniformly {T : ℝ} {X ι F : T
     · simpa only [ku, dite_eq_right hi] using hfγ01
   let fγ : L := ⟨inclK.comp kγ, hfγ01⟩
   let fu (i : ι) : L := ⟨inclK.comp (ku i), hfu01 i⟩
-  have hfreq : ∃ᶠ i in l, fu i ∈ {f : L | (loopOf f).Homotopic (Path.refl (f.val 0))} :=
-    (hnull.and_eventually (huc.and (huper.and huK))).mono fun i ⟨⟨g, hg, hgu⟩, hi₁, hi₂, hi₃⟩ ↦
-      (g.nullhomotopic_iff_homotopic_refl (loopOf (fu i)) fun τ ↦ by
+  refine ⟨S, fγ, fu, hclopen,
+    tendsto_subtype_rng.2 ((inclK.continuous_postcomp.tendsto kγ).comp hku), ?_, ?_⟩
+  · let gγ : C(AddCircle T, X) := ⟨hγper.lift, hγc.quotient_liftOn' _⟩
+    have hgγ (t : ℝ) : gγ t = γ t := hγper.lift_coe t
+    exact ⟨fun h ↦ ⟨gγ, (gγ.nullhomotopic_iff_homotopic_refl (loopOf fγ) fun τ ↦ by
+      simp [loopOf, fγ, kγ, inclK, AddCircle.ofUnitInterval_apply, hgγ]).2 h, hgγ⟩,
+      fun ⟨g, hg, hgg⟩ ↦ (g.nullhomotopic_iff_homotopic_refl (loopOf fγ) fun τ ↦ by
+        simp [loopOf, fγ, kγ, inclK, AddCircle.ofUnitInterval_apply, hgg]).1 hg⟩
+  · filter_upwards [huc, huper, huK] with i hi₁ hi₂ hi₃
+    let gi : C(AddCircle T, X) := ⟨hi₂.lift, hi₁.quotient_liftOn' _⟩
+    have hgi (t : ℝ) : gi t = u i t := hi₂.lift_coe t
+    exact ⟨fun h ↦ ⟨gi, (gi.nullhomotopic_iff_homotopic_refl (loopOf (fu i)) fun τ ↦ by
+      simp [loopOf, fu, hku_pos ⟨hi₁, hi₂, hi₃⟩, mkKu, inclK,
+        AddCircle.ofUnitInterval_apply, hgi]).2 h, hgi⟩,
+      fun ⟨g, hg, hgu⟩ ↦ (g.nullhomotopic_iff_homotopic_refl (loopOf (fu i)) fun τ ↦ by
         simp [loopOf, fu, hku_pos ⟨hi₁, hi₂, hi₃⟩, mkKu, inclK,
-          AddCircle.ofUnitInterval_apply, hgu]).1 hg
-  have hfγ_mem : fγ ∈ {f : L | (loopOf f).Homotopic (Path.refl (f.val 0))} :=
-    hclosed.mem_of_frequently_of_tendsto hfreq
-      (tendsto_subtype_rng.2 ((inclK.continuous_postcomp.tendsto kγ).comp hku))
-  let gγ : C(AddCircle T, X) := ⟨hγper.lift, hγc.quotient_liftOn' _⟩
-  have hgγ (t : ℝ) : gγ t = γ t := hγper.lift_coe t
-  exact ⟨gγ, (gγ.nullhomotopic_iff_homotopic_refl (loopOf fγ) fun τ ↦ by
-    simp [loopOf, fγ, kγ, inclK, AddCircle.ofUnitInterval_apply, hgγ]).2 hfγ_mem, hgγ⟩
+          AddCircle.ofUnitInterval_apply, hgu]).1 hg⟩
+
+/-- **Uniform limits of contractible periodic curves are contractible.** Let `X` be locally
+path-connected and semilocally simply connected, and let `e : X → F` restrict to a topological
+inducing map on `K ⊆ X` into a uniform space `F`. If `γ` is a continuous `T`-periodic curve
+(`0 < T`) in `K`, eventually along `l` each `u i` is a continuous `T`-periodic curve in `K` with
+`e ∘ u i → e ∘ γ` uniformly, and frequently the circle map of `u i` is null-homotopic, then the
+circle map of `γ` is null-homotopic. -/
+theorem exists_nullhomotopic_addCircle_of_tendstoUniformly {T : ℝ} {X ι F : Type*}
+    [TopologicalSpace X] [LocallyPathConnectedSpace X] [TauCeti.SemilocallySimplyConnectedSpace X]
+    {l : Filter ι} [UniformSpace F] {K : Set X} {e : X → F} {γ : ℝ → X}
+    (hγper : Periodic γ T) (hγc : Continuous γ) (hT : 0 < T)
+    (he : IsInducing (K.domRestrict e)) {u : ι → ℝ → X}
+    (huc : ∀ᶠ i in l, Continuous (u i)) (huper : ∀ᶠ i in l, Periodic (u i) T)
+    (huK : ∀ᶠ i in l, ∀ t, u i t ∈ K) (hγK : ∀ t, γ t ∈ K)
+    (hconv : TendstoUniformly (fun i t ↦ e (u i t)) (e ∘ γ) l)
+    (hnull : ∃ᶠ i in l, ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = u i t) :
+    ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t := by
+  obtain ⟨_, fγ, fu, hS, hfu, hγS, huS⟩ :=
+    nullhomotopic_mem_of_tendstoUniformly hγper hγc hT he huc huper huK hγK hconv
+  exact hγS.1 (hS.isClosed.mem_of_frequently_of_tendsto
+    ((hnull.and_eventually huS).mono fun _ ⟨h, hiff⟩ ↦ hiff.2 h) hfu)
+
+/-- **Uniform convergence to a contractible periodic curve forces late curves to be
+contractible.** Converse to `Function.Periodic.exists_nullhomotopic_addCircle_of_tendstoUniformly`:
+because null-homotopy is open in the loop space of a locally path-connected, semilocally simply
+connected space, if the uniform limit `γ` is contractible then `u i` is eventually contractible
+along `l`. -/
+theorem eventually_exists_nullhomotopic_addCircle_of_tendstoUniformly {T : ℝ} {X ι F : Type*}
+    [TopologicalSpace X] [LocallyPathConnectedSpace X] [TauCeti.SemilocallySimplyConnectedSpace X]
+    {l : Filter ι} [UniformSpace F] {K : Set X} {e : X → F} {γ : ℝ → X}
+    (hγper : Periodic γ T) (hγc : Continuous γ) (hT : 0 < T)
+    (he : IsInducing (K.domRestrict e)) {u : ι → ℝ → X}
+    (huc : ∀ᶠ i in l, Continuous (u i)) (huper : ∀ᶠ i in l, Periodic (u i) T)
+    (huK : ∀ᶠ i in l, ∀ t, u i t ∈ K) (hγK : ∀ t, γ t ∈ K)
+    (hconv : TendstoUniformly (fun i t ↦ e (u i t)) (e ∘ γ) l)
+    (hγnull : ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t) :
+    ∀ᶠ i in l, ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = u i t := by
+  obtain ⟨_, fγ, fu, hS, hfu, hγS, huS⟩ :=
+    nullhomotopic_mem_of_tendstoUniformly hγper hγc hT he huc huper huK hγK hconv
+  exact ((hfu.eventually (hS.isOpen.mem_nhds (hγS.2 hγnull))).and huS).mono
+    fun _ ⟨h, hiff⟩ ↦ hiff.1 h
 
 /-- **Uniform slice limits along a half-cylinder with a contractible slice are contractible.** Let
 `X` be locally path-connected and semilocally simply connected, and let `u : ℝ × ℝ → X` be
@@ -414,6 +459,32 @@ theorem exists_nullhomotopic_addCircle_of_tendstoUniformly_Ioi {T : ℝ} {X ι F
     (hφ.mono fun _ hi ↦ huper _ hi) (hφ.mono fun _ hi ↦ huK _ hi) hγK hconv
     (hφ.mono fun _ hi ↦ ((convex_Ioi a).isPathConnected ⟨s₀, hs₀⟩)
       |>.exists_nullhomotopic_addCircle_of_periodic hu huper hs₀ h₀ hi).frequently
+
+/-- **Half-cylinder slices converging uniformly to a contractible periodic curve include a
+contractible slice.** Converse to
+`Function.Periodic.exists_nullhomotopic_addCircle_of_tendstoUniformly_Ioi`: if `e ∘ u(φ i, ·)`
+converges uniformly along a nontrivial `l` (`φ i > a` eventually) to a contractible periodic curve
+`γ` in `K`, then some slice `s > a` is contractible on `AddCircle T`. -/
+theorem exists_nullhomotopic_slice_of_tendstoUniformly_Ioi {T : ℝ} {X ι F : Type*}
+    [TopologicalSpace X] [LocallyPathConnectedSpace X] [TauCeti.SemilocallySimplyConnectedSpace X]
+    {l : Filter ι} [l.NeBot] [UniformSpace F] [T2Space F] {K : Set X} {e : X → F} {γ : ℝ → X}
+    (hγper : Periodic γ T) (hγc : Continuous γ) (hT : 0 < T) (he : Continuous e)
+    (hK : IsCompact K) (he_inj : InjOn e K) {a : ℝ} {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u (Ioi a ×ˢ univ)) (huper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) T)
+    (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K)
+    (hγnull : ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t)
+    {φ : ι → ℝ} (hφ : ∀ᶠ i in l, a < φ i) (hγK : ∀ t, γ t ∈ K)
+    (hconv : TendstoUniformly (fun i t ↦ e (u (φ i, t))) (e ∘ γ) l) :
+    ∃ s > a, ∃ g : C(AddCircle T, X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (s, t) := by
+  have := isCompact_iff_compactSpace.1 hK
+  have hemb := (he.comp continuous_subtypeVal).isClosedEmbedding he_inj.injective
+  have hev := hγper.eventually_exists_nullhomotopic_addCircle_of_tendstoUniformly hγc hT
+    hemb.isInducing
+    (hφ.mono fun _ hi ↦ hu.comp_continuous (continuous_const.prodMk continuous_id)
+      fun t ↦ ⟨hi, mem_univ t⟩)
+    (hφ.mono fun _ hi ↦ huper _ hi) (hφ.mono fun _ hi ↦ huK _ hi) hγK hconv hγnull
+  obtain ⟨i, hi, hg⟩ := (hφ.and hev).exists
+  exact ⟨φ i, hi, hg⟩
 
 end Function.Periodic
 

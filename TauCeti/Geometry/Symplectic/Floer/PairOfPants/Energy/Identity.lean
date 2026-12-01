@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -681,13 +682,10 @@ private theorem tendsto_integral_truncation_mul {f : ℝ × ℝ → ℝ} (hf : I
 
 /-- The integral against a cutoff is bounded in norm by the `L¹` norm. -/
 private theorem norm_integral_truncation_mul_le {f : ℝ × ℝ → ℝ} (hf : Integrable f) (T : ℝ) :
-    ‖∫ z, truncation T z * f z‖ ≤ ∫ z, ‖f z‖ :=
-  (norm_integral_le_integral_norm _).trans <|
-    integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _) hf.norm <|
-      Eventually.of_forall fun z ↦ by
-        dsimp only
-        rw [norm_mul, Real.norm_of_nonneg (truncation_mem_Icc T z).1]
-        exact mul_le_of_le_one_left (norm_nonneg _) (truncation_mem_Icc T z).2
+    ‖∫ z, truncation T z * f z‖ ≤ ∫ z, ‖f z‖ := by
+  simpa only [smul_eq_mul, one_mul] using MeasureTheory.norm_integral_smul_le_of_support_subset hf
+    (subset_univ _) fun z _ ↦
+      (Real.norm_of_nonneg (truncation_mem_Icc T z).1).trans_le (truncation_mem_Icc T z).2
 
 /-- Monotone convergence of the truncated integrals at heights `n + max 2 T₀` of a function
 nonnegative on `S`. -/
@@ -1411,19 +1409,21 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_le_of_eq_smul_endAngularFor
       ‖q.endSign * ∫ s, deriv smoothTransition (q.endSign * s - (n + max 2 T₀)) *
           ∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t)))‖ ≤ C q := by
     rw [norm_mul, Real.norm_eq_abs q.endSign, abs_endSign, one_mul]
-    refine (norm_integral_le_integral_norm _).trans <|
-      (integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _)
-        (((smoothTransition.integrable_deriv.comp_sub_right (n + max 2 T₀)).comp_mul_left'
-          q.endSign_ne_zero).mul_const (C q)) <| Eventually.of_forall fun s ↦ ?_).trans_eq ?_
-    · dsimp only
-      by_cases hs : q.endSign * s - (n + max 2 T₀) ≤ 0
-      · simp [smoothTransition.deriv_of_nonpos hs]
-      · rw [norm_mul, Real.norm_of_nonneg smoothTransition.monotone.deriv_nonneg]
-        exact mul_le_mul_of_nonneg_left
-          ((Real.norm_eq_abs _).trans_le (hC q s (by linarith [n.cast_nonneg (α := ℝ)])))
-          smoothTransition.monotone.deriv_nonneg
-    · rw [integral_mul_const, smoothTransition.integral_deriv_mul_sub, abs_endSign, inv_one,
-        one_mul]
+    have hm : ∀ s, deriv smoothTransition (q.endSign * s - (n + max 2 T₀)) *
+          (∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t)))) =
+        (∫ t in (0 : ℝ)..1, H q t (u (endChart q (s, t)))) •
+          deriv smoothTransition (q.endSign * s - (n + max 2 T₀)) := fun s ↦ mul_comm _ _
+    simp_rw [hm]
+    refine (MeasureTheory.norm_integral_smul_le_of_support_subset
+      (s := {s | max 2 T₀ ≤ q.endSign * s})
+      ((smoothTransition.integrable_deriv.comp_sub_right (n + max 2 T₀)).comp_mul_left'
+        q.endSign_ne_zero)
+      (fun s hs ↦ ?_) (fun s hs ↦ (Real.norm_eq_abs _).trans_le (hC q s hs))).trans_eq ?_
+    · by_contra hlt
+      rw [mem_ofPred_eq, not_le] at hlt
+      exact hs (smoothTransition.deriv_of_nonpos (by linarith [n.cast_nonneg (α := ℝ)]))
+    · simp_rw [Real.norm_of_nonneg smoothTransition.monotone.deriv_nonneg]
+      rw [smoothTransition.integral_deriv_mul_sub, abs_endSign, inv_one, mul_one]
   refine le_of_tendsto' (SymplecticForm.tendsto_ofReal_integral_truncation_mul T₀ he fun n ↦
     (hω.integral_truncation_mul_floerEnergyDensity_eq hK hu hR (n + max 2 T₀)).1) fun n ↦ ?_
   refine ENNReal.ofReal_le_ofReal ?_

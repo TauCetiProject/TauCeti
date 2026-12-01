@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.Compactness.Compact
@@ -103,13 +104,15 @@ requiring isolation among all `1`-periodic orbits in `K` gives
 `exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isCompact` (and
 `..._of_isolated` when the derivative bound is only on the strip), while on a compact Hausdorff
 boundaryless manifold nondegeneracy (`TauCeti.IsNondegenerateFixedPt`) supplies isolation in
-`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer`. When some slice loop `t ↦ u(s, t)`
-(`s > a`) is null-homotopic in `M`, all loops on `(a, ∞)` are null-homotopic and every uniform
-cluster point of the slices is contractible
+`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer`.
+When some slice loop `t ↦ u(s, t)` (`s > a`) is null-homotopic in `M`, all loops on `(a, ∞)` are
+null-homotopic and every uniform cluster point of the slices is contractible
 (`TauCeti.mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi`), so isolation or
-nondegeneracy is only needed on `TauCeti.contractiblePeriodicSolutions`
-(`exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt`,
-`..._of_isolated`, `..._of_isCompact`, and `..._of_floer`).
+nondegeneracy is only needed on `TauCeti.contractiblePeriodicSolutions` (`..._of_isolated`,
+`..._of_isCompact`, and `..._of_floer`); when a contractible subsequential uniform-limit orbit is
+already witnessed
+(`exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt`),
+openness of the contractible-loop locus forces late slices to be null-homotopic automatically.
 
 ## References
 
@@ -415,12 +418,11 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_of_floer_of_is
 
 /-- **Convergence of a contractible Floer half-cylinder to an isolated contractible orbit.** Variant
 of `exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt`
-requiring isolation only among `contractiblePeriodicSolutions` when one loop is null-homotopic. -/
+requiring isolation only among `contractiblePeriodicSolutions`: the witnessed contractible
+subsequential uniform-limit orbit automatically forces late slice loops to be null-homotopic. -/
 theorem
     exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
-    (hnull : ∃ s > a, ∃ g : C(AddCircle (1 : ℝ), M),
-      g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (s, t))
     {C : ℝ} (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ (e ∘ u) z‖ ≤ C)
     (hiso : ∃ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       (∀ t, x t ∈ K) ∧
@@ -436,6 +438,16 @@ theorem
       (∀ t, x t ∈ K) ∧ TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) := by
   obtain ⟨x₀, hx₀, hx₀K, ⟨φ, hφtop, hφx₀⟩, hnhds⟩ := hiso
+  have hnull : ∃ s > a, ∃ g : C(AddCircle (1 : ℝ), M),
+      g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (s, t) :=
+    let _ := I.locallyPathConnectedSpace_of_chartedSpace M
+    let _ := I.semilocallySimplyConnectedSpace M
+    (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset hx₀))
+      |>.exists_nullhomotopic_slice_of_tendstoUniformly_Ioi
+        (continuous_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset hx₀))
+        zero_lt_one he.continuous hK he_inj hu.continuousOn hper huK
+        (mem_contractiblePeriodicSolutions.1 hx₀).2
+        (hφtop.eventually (eventually_gt_atTop a)) hx₀K hφx₀
   obtain ⟨x, hx, hxK, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt
       hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hC
@@ -761,7 +773,7 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
       hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hnull
   exact
     exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt
-      hω hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hnull
+      hω hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH
       (fun z hz ↦ norm_fderiv_le_of_periodic
         (fun s hs t ↦ by simp only [comp_apply, hper s hs t]) hC hz)
       ⟨x, hx, hxK, ⟨φ, hφtop, hconv⟩,

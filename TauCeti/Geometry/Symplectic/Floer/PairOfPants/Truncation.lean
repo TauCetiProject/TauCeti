@@ -61,9 +61,7 @@ end loops can be glued.
   integrals over `u ∘ endChart 0` and `u ∘ endChart 1` on `[0, R] × [0, 1]` minus the integral over
   `u` composed with the output chart
   (`TauCeti.Floer.setIntegral_truncation_eq_rectangleIntegral`): the pieces meet only along circles,
-  which are null sets. Moreover, since the truncations `S_R` increase with `R` and exhaust `S`,
-  integrals over `S` of functions integrable on `S` are limits of integrals over `S_R` as `R → ∞`
-  (`TauCeti.Floer.tendsto_setIntegral_truncation`).
+  which are null sets.
 
 ## References
 
@@ -791,20 +789,5 @@ theorem setIntegral_truncation_eq_rectangleIntegral {φ : RoughForm I M F 2}
     Complex.equivRealProdCLM.continuous.continuousOn fun w hw ↦ ?_
   rw [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_apply]
   exact truncation_subset R hw
-
-/-- Integrals over `S` of functions `f` integrable on `S` are the limits of the integrals over its
-truncations `S_R` as `R → ∞`. -/
-theorem tendsto_setIntegral_truncation {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {f : ℝ × ℝ → G} (hf : IntegrableOn f thricePuncturedSphereReal) :
-    Filter.Tendsto (fun R : ℝ => ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, f z)
-      Filter.atTop (nhds (∫ z in thricePuncturedSphereReal, f z)) := by
-  have hU : ⋃ R : ℝ, Complex.equivRealProdCLM.symm ⁻¹' truncation R =
-      thricePuncturedSphereReal := by
-    ext z
-    simp only [← preimage_iUnion, iUnion_truncation, mem_preimage, Set.mem_ofPred_eq,
-      mem_thricePuncturedSphereReal_iff]
-  rw [← hU] at hf ⊢
-  exact tendsto_setIntegral_of_monotone measurableSet_preimage_truncation
-    (fun _ _ h ↦ preimage_mono (truncation_mono h)) hf
 
 end TauCeti.Floer

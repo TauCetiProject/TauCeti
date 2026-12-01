@@ -30,9 +30,10 @@ differential `mvfderiv I e p` at every `p ∈ B`:
 * **Topological energy bound for `K = pairOfPantsPerturbation H`:** if `|H_q(t, x)| ≤ M_H q` on
   `B`, then `-(M_H 0 + M_H 1 + M_H ∞) ≤ ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt`.
 * **Contractible ends:** nondegeneracy supplies isolation for `C²` `H_q` on a Hausdorff
-  boundaryless manifold (with closed-manifold specializations); null-homotopic end loops relax
-  isolation and nondegeneracy to `contractiblePeriodicSolutions` and yield contractible `y_q`
-  (isolation or nondegeneracy in that sector is still needed for convergence).
+  boundaryless manifold (with closed-manifold specializations), where null-homotopic end loops relax
+  nondegeneracy to `contractiblePeriodicSolutions`; in the `C¹` cluster-point variant, witnessing a
+  contractible subsequential limit orbit per end already forces late end loops to be null-homotopic
+  and requires isolation only among `contractiblePeriodicSolutions`.
 
 ## References
 
@@ -212,13 +213,11 @@ theorem exists_integral_floerEnergyDensity_of_cylindricalEnds_of_isCompact_of_is
     (hHs q) (hiso q)
 
 /-- **The manifold pair-of-pants energy identity at isolated contractible asymptotic periodic
-orbits.** Variant requiring isolation only among `contractiblePeriodicSolutions` when one end loop
-per end is null-homotopic in `M`. -/
+orbits.** Variant requiring isolation only among `contractiblePeriodicSolutions`: the witnessed
+contractible subsequential limit orbits automatically force late end loops to be null-homotopic. -/
 theorem
     exists_integral_floerEnergyDensity_of_cylindricalEnds_of_nullhomotopic_of_isolated_clusterPt
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    (hnull : ∀ q, ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
-      g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
     (hiso : ∀ q,
       ∃ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
       (∀ t, y t ∈ B) ∧
@@ -254,7 +253,7 @@ theorem
     (fun q ↦ (hHs q).continuous) fun hE q b₀ _ _ bf₀ hC_q hc_q hJc_q hfloer_q ↦
   exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
     hω q (hKH q) (hH q) he hB he_inj hde hu huB J (bf := bf₀) hfloer_q hE (b := b₀) hC_q hc_q
-    hJc_q (hHs q) (hnull q) (hiso q)
+    hJc_q (hHs q) (hiso q)
 
 section Nondegenerate
 
@@ -498,10 +497,8 @@ variable (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncur
         (∃ τ : ℕ → ℝ, Tendsto τ atTop atTop ∧
           TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * τ n, t))))
             (e ∘ y') atTop) → y' 0 = p → y' = y)
-  (hnull : ∀ q, ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
-    g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
 
-include hHs hiso hnull
+include hHs hiso
 
 /-- Specialization of the contractible `C¹` energy identity to `pairOfPantsPerturbation H`. -/
 theorem
@@ -533,7 +530,7 @@ theorem
     (fun w x ↦ contMDiffAt_pairOfPantsPerturbation hH hHs w x)
     (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hfloer he₀
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hu.continuousOn)
-    hHs hnull hiso
+    hHs hiso
 
 /-- Lower bound on topological energy at isolated contractible asymptotic orbits. -/
 theorem
@@ -553,7 +550,7 @@ theorem
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t) :=
   let ⟨y, hy, _, hid⟩ :=
     exists_integral_floerEnergyDensity_pairOfPants_of_nullhomotopic_of_isolated_clusterPt
-      hω hH he hB he_inj hde hu huB J hJc hA hC hfloer he₀ hHs hiso hnull
+      hω hH he hB he_inj hde hu huB J hJc hA hC hfloer he₀ hHs hiso
   ⟨y, hy, ω.neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_mapsTo hH hHs hMH huB
     (setIntegral_nonneg isOpen_thricePuncturedSphereReal.measurableSet he₀) hid⟩
 

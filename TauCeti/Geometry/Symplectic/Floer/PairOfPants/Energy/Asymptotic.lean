@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Integrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -53,12 +53,12 @@ specializations to the constant form `SymplecticForm.constSmooth`.
 * `TauCeti.Floer.tendsto_setIntegral_exchangeTruncation`,
   `TauCeti.Floer.tendsto_setIntegral_preimage_truncation_inter`,
   `TauCeti.Floer.tendsto_intervalIntegral_endLoop`,
-  `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`: integrals over `S` are limits of
-  integrals over its truncations, with the output end recentred at any `c` or not, and so are
-  integrals over the part of `S` in a measurable set, such as the part beyond a given height on
-  one end; integrals of a Hamiltonian along the end loops converge to its integral along their
-  pointwise limits, either when the Hamiltonian is globally bounded or when the map takes values
-  in a compact set.
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`: integrals over `S` of
+  functions integrable on `S` are limits of integrals over its truncations (with the output end
+  recentred at any `c`), and so are integrals over the part of `S` in a measurable set, such as the
+  part beyond a given height on one end; integrals of a Hamiltonian along the end loops converge to
+  its integral along their pointwise limits, either when the Hamiltonian is globally bounded or
+  when the map takes values in a compact set.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact`
   gives the manifold pair-of-pants energy identity for `C¹` maps into a compact set `B` with
   nonnegative energy density, integrable area density and curvature, `K` jointly `C¹` on `S × M`
@@ -116,8 +116,8 @@ theorem iUnion_preimage_exchangeTruncation (c : ℝ) :
   simp only [← preimage_iUnion, iUnion_exchangeTruncation, mem_preimage, mem_ofPred_eq,
     mem_thricePuncturedSphereReal_iff]
 
-/-- Integrals over `S` are the limits of the integrals over its truncations with output end
-recentred at `c`. -/
+/-- Integrals over `S` of functions `f` integrable on `S` are the limits of the integrals over its
+truncations with output end recentred at `c`. -/
 theorem tendsto_setIntegral_exchangeTruncation (c : ℝ) {f : ℝ × ℝ → ℝ}
     (hf : IntegrableOn f thricePuncturedSphereReal) :
     Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' exchangeTruncation c R, f z)
@@ -127,7 +127,8 @@ theorem tendsto_setIntegral_exchangeTruncation (c : ℝ) {f : ℝ × ℝ → ℝ
     (fun _ _ h ↦ preimage_mono (exchangeTruncation_mono c h)) hf
 
 /-- Integrals over the part of `S` in a measurable set `s`, such as the part beyond a given height
-on one end, are the limits of the integrals over the parts of the truncations `S_R` in `s`. -/
+on one end, of functions `f` integrable on `S` are the limits of the integrals over the parts of
+the truncations `S_R` in `s`. -/
 theorem tendsto_setIntegral_preimage_truncation_inter {f : ℝ × ℝ → ℝ}
     (hf : IntegrableOn f thricePuncturedSphereReal) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) :
     Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩ s, f z) atTop

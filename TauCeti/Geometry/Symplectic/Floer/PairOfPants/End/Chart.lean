@@ -159,10 +159,9 @@ apply to all three ends.
 * `TauCeti.Floer.mem_preimage_truncation_iff`, `TauCeti.Floer.mem_preimage_truncationAt_iff`: a
   point lies in the truncation `S_T`, or in the truncation at heights `R`, exactly when it lies in
   `S` and its longitudinal positive end coordinate on each end `q` is at most `T`, or at most `R q`.
-* `TauCeti.Floer.comp_positiveEndChart_eventuallyEq_zero_of_le`,
-  `TauCeti.Floer.exists_forall_comp_positiveEndChart_eventuallyEq_zero`: a function vanishes in the
-  positive end chart beyond a bound of the height on its support, so beyond some height when its
-  support is compact and avoids the center of the end.
+* `TendstoUniformly.endChart_of_positiveEndChart`,
+  `TendstoUniformly.positiveEndChart_of_endChart`: uniform convergence along the positive end
+  chart and along the end chart transfer to each other by reversing time on the output end.
 * `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineReal_of_le`,
   `TauCeti.Floer.perturbationPullback_positiveEndChart_stdComplexLineImag_of_le`: where a
   perturbation is `H_q(t) dt` on the end `q`, its pullback along the positive end chart is
@@ -942,6 +941,26 @@ theorem comp_endChart_eq_comp_positiveEndChart {α : Type*} (u : ℝ × ℝ → 
       (fun t ↦ (u ∘ positiveEndChart q) (s, t)) ∘ fun t ↦ q.endSign * t :=
   funext fun t ↦ by simp only [comp_apply, endChart_eq_positiveEndChart]
 
+open Filter in
+/-- Uniform convergence of `t ↦ u(φ'_q(r i, t))` to `x` transports to
+`u(φ_q(±r i, ·))` converging uniformly to `t ↦ x (q.endSign * t)`. -/
+theorem _root_.TendstoUniformly.endChart_of_positiveEndChart {α ι : Type*} [UniformSpace α]
+    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {x : ℝ → α}
+    (h : TendstoUniformly (fun i t ↦ u (positiveEndChart q (r i, t))) x l) :
+    TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t)))
+      (fun t ↦ x (q.endSign * t)) l := by
+  simpa only [Function.comp_def, endChart_eq_positiveEndChart] using h.comp (q.endSign * ·)
+
+open Filter in
+/-- Uniform convergence of `t ↦ u(φ_q(±r i, t))` to `y` transports to
+`(u ∘ φ'_q)(r i, ·)` converging uniformly to `t ↦ y (q.endSign * t)`. -/
+theorem _root_.TendstoUniformly.positiveEndChart_of_endChart {α ι : Type*} [UniformSpace α]
+    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {y : ℝ → α}
+    (h : TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t))) y l) :
+    TendstoUniformly (fun i t ↦ (u ∘ positiveEndChart q) (r i, t))
+      (fun t ↦ y (q.endSign * t)) l := by
+  simpa [Function.comp_def, endChart_eq_positiveEndChart] using h.comp (q.endSign * ·)
+
 /-- A family which is `J_q(t, u)` along the end `q` beyond `T₀` is `J_q(±t, u)` in the positive end
 chart. -/
 theorem eq_comp_positiveEndChart {α β : Type*} {u : ℝ × ℝ → α} {J : ℝ × ℝ → β}
@@ -1330,26 +1349,6 @@ theorem subset_preimage_truncation_union_iUnion_image_positiveEndChart (T : ℝ)
     ⟨hq, Int.fract_nonneg _, Int.fract_lt_one _⟩, h.trans ?_⟩)
   exact positiveEndChart_positiveEndCoord q
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
-
-/-- A function vanishes in the positive end chart of `q` beyond a height bound on its support. -/
-theorem comp_positiveEndChart_eventuallyEq_zero_of_le {M : Type*} [Zero M] {f : ℝ × ℝ → M}
-    {q : Puncture} {N : ℝ} (hN : ∀ z ∈ tsupport f, (positiveEndCoord q z).1 ≤ N) {ζ : ℝ × ℝ}
-    (hζ : N < ζ.1) : f ∘ positiveEndChart q =ᶠ[nhds ζ] 0 := by
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
-  refine image_eq_zero_of_notMem_tsupport (f := f) fun h ↦ absurd hζ' (not_lt.2 ?_)
-  simpa only [fst_positiveEndCoord_positiveEndChart] using hN _ h
-
-/-- A function with compact support avoiding the center of the end `q`, for instance with compact
-support in `S`, vanishes, in the positive end chart of `q`, near every point beyond some height. -/
-theorem exists_forall_comp_positiveEndChart_eventuallyEq_zero {M : Type*} [Zero M]
-    {f : ℝ × ℝ → M} {q : Puncture} (hfc : HasCompactSupport f)
-    (hf : ∀ z ∈ tsupport f, Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N < ζ.1 → f ∘ positiveEndChart q =ᶠ[nhds ζ] 0 := by
-  -- The longitudinal positive end coordinate is bounded on the support of `f`.
-  obtain ⟨N, hN⟩ := hfc.isCompact.exists_bound_of_continuousOn fun z hz ↦
-    (continuousAt_fst_positiveEndCoord q (hf z hz)).continuousWithinAt
-  exact ⟨N, fun _ ↦ comp_positiveEndChart_eventuallyEq_zero_of_le fun z hz ↦
-    (Real.le_norm_self _).trans (hN z hz)⟩
 
 /-- The Hamiltonian of the end `q` in its positive end chart: `H'_q(t, x) = ±H_q(±t, x)` with the
 sign of the end. It is `H_q` on the input ends and `(t, x) ↦ -H_∞(-t, x)` on the output end. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
+import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -71,9 +72,10 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
   isolation theorems
   (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt` and
   `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt`)
-  require a witnessed subsequential uniform-limit orbit in `B` (or `contractiblePeriodicSolutions`)
-  that is isolated at `t = 0` among such subsequential limit orbits. Requiring isolation among all
-  `1`-periodic orbits (or all contractible ones) in `B` gives
+  require a witnessed subsequential uniform-limit orbit in `B` (or `contractiblePeriodicSolutions`,
+  which automatically forces late end loops to be null-homotopic) that is isolated at `t = 0` among
+  such subsequential limit orbits. Assuming a null-homotopic end loop and requiring isolation among
+  all contractible `1`-periodic orbits in `B` (or all `1`-periodic orbits in `B`) gives
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated` and
   `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated`,
   while for `C²` `H_q` on a Hausdorff boundaryless manifold nondegeneracy of all orbits in the
@@ -528,12 +530,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated
 
 /-- **Convergence of a contractible end of a pair of pants to an isolated contractible orbit.**
 Variant of `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt`
-requiring isolation only on `contractiblePeriodicSolutions` when an end loop is null-homotopic. -/
+requiring isolation only on `contractiblePeriodicSolutions`: the witnessed contractible
+subsequential uniform-limit orbit automatically forces late end loops to be null-homotopic. -/
 theorem
   exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
     (hHq : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
-    (hnull : ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
-      g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
     (hiso : ∃ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
       (∀ t, y t ∈ B) ∧
       (∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
@@ -550,6 +551,29 @@ theorem
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
   obtain ⟨y₀, hy₀, hy₀B, ⟨σ, hσtop, hσy₀⟩, hnhds⟩ := hiso
+  have hy₀' := (mem_contractiblePeriodicSolutions_positiveEndHamiltonian_iff
+    (ω := ω) (H := H) (q := q) (x := fun t ↦ y₀ (q.endSign * t))).2
+      (by simpa only [endSign_mul_endSign_mul] using hy₀)
+  have hnull : ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
+      g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)) := by
+    let _ := I.locallyPathConnectedSpace_of_chartedSpace M
+    let _ := I.semilocallySimplyConnectedSpace M
+    obtain ⟨s₀, hs₀, g₀, hg₀_null, hg₀_eq⟩ :=
+      (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset hy₀'))
+        |>.exists_nullhomotopic_slice_of_tendstoUniformly_Ioi
+          (continuous_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset hy₀'))
+          zero_lt_one he.continuous hB he_inj
+          (hu.continuousOn.comp (contDiff_positiveEndChart q 1).continuous.continuousOn
+            fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz.1)
+          (fun _ _ _ ↦ by simp only [comp_apply, positiveEndChart_add_one])
+          (fun _ hs _ ↦ huB _ (positiveEndChart_mem_thricePuncturedSphereReal hs))
+          (mem_contractiblePeriodicSolutions.1 hy₀').2
+          (hσtop.eventually (eventually_gt_atTop (0 : ℝ))) (fun _ ↦ hy₀B _)
+          (hσy₀.positiveEndChart_of_endChart (u := e ∘ u))
+    exact ⟨s₀, hs₀, (exists_nullhomotopic_comp_mul_iff (abs_endSign (q := q))).1
+      ⟨g₀, hg₀_null, fun t ↦ by
+        simpa only [comp_apply, endChart_eq_positiveEndChart, endSign_mul_endSign_mul]
+          using hg₀_eq t⟩⟩
   obtain ⟨y, hy, hyB, hconv, hpt⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
       hω q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHq
@@ -790,7 +814,7 @@ theorem
       q hKH hH he hB he_inj hde hu huB J hfloer hE hc hJc hHs hnull
   exact
     exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
-      hω q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHs hnull
+      hω q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHs
       ⟨y, hy, hyB, ⟨σ, hσ, hconv⟩,
         (hiso y hy hyB).mono fun p hp y' hy' hy'B _ hy'p ↦ hp y' hy' hy'B hy'p⟩
 

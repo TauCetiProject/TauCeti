@@ -976,23 +976,15 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
     obtain ⟨hfper, hf', hfK, ψ, -, hψtop, hψu⟩ := hO f hfO
     exact hxε _ hfper hf' hfK ⟨ψ, hψtop, hψu⟩ fun t ↦
       edist_lt_ofReal.1 ((UniformFun.edist_le.1 le_rfl t).trans_lt hfU)
-  -- Since `O` is preconnected and meets the open ball of radius `ε / 2` around `f₀`, `O = {f₀}`.
-  have hsub : O ⊆ Metric.eball f₀ (ENNReal.ofReal (ε / 2)) := by
-    refine (isPreconnected_setOf_mapClusterPt_atTop hScpt hcont hmaps).subset_left_of_subset_union
-      Metric.isOpen_eball Metric.isClosed_closedEBall.isOpen_compl
-      (disjoint_compl_right.mono_left Metric.eball_subset_closedEBall) (fun f hfO ↦ ?_)
-      ⟨f₀, hf₀O, Metric.mem_eball_self (ENNReal.ofReal_pos.2 (half_pos hε))⟩
-    by_cases hff₀ : f = f₀
-    · exact Or.inl (hff₀ ▸ Metric.mem_eball_self (ENNReal.ofReal_pos.2 (half_pos hε)))
-    · refine Or.inr fun hcl ↦ hff₀ (hball f hfO (Metric.mem_eball.2 ?_))
-      have hlt : ENNReal.ofReal (ε / 2) < ENNReal.ofReal ε :=
-        ENNReal.ofReal_lt_ofReal_iff hε |>.2 (half_lt_self hε)
-      by_contra! hle
-      exact absurd hcl ((lt_of_lt_of_le hlt hle).not_ge)
-  exact ⟨x, hxper, hx, UniformFun.tendsto_iff_tendstoUniformly.1
+  refine ⟨x, hxper, hx, UniformFun.tendsto_iff_tendstoUniformly.1
     (hScpt.tendsto_nhds_of_unique_mapClusterPt
-      ((eventually_ge_atTop (a + 1)).mono fun s hs ↦ hmaps hs) fun f _ hfO ↦
-        hball f hfO (lt_of_lt_of_le (hsub hfO) (ENNReal.ofReal_le_ofReal (half_le_self hε.le))))⟩
+      ((eventually_ge_atTop (a + 1)).mono fun s hs ↦ hmaps hs) fun f _ hfO ↦ ?_)⟩
+  by_contra hff₀
+  obtain ⟨g, ⟨hgU, hgO⟩, hg_ne⟩ := accPt_iff_nhds.1
+    ((isPreconnected_setOf_mapClusterPt_atTop hScpt hcont hmaps).preperfect_of_nontrivial
+      ⟨f, hfO, f₀, hf₀O, hff₀⟩ f₀ hf₀O)
+    (Metric.eball f₀ (ENNReal.ofReal ε)) (Metric.eball_mem_nhds f₀ (ENNReal.ofReal_pos.2 hε))
+  exact hg_ne (hball g hgO hgU)
 
 /-- **Convergence of the loops when uniform cluster-point orbits are isolated.** Let `X` be a
 continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder
@@ -1044,14 +1036,11 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop (hu : ContDiffOn ℝ 1
       ∃ ε > 0, ∀ y : ℝ → V, Periodic y 1 → (∀ t, HasDerivAt y (X t (y t)) t) →
         (∀ t, y t ∈ K) → (∀ t, dist (y t) (x t) < ε) → y = x) :
     ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
-      TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
-  obtain ⟨x, hxper, hx, φ, hφa, hφtop, hux, -⟩ :=
-    exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_ne_top hu hper hK huK hX hXper hfin
-  have hxK : ∀ t, x t ∈ K := fun t ↦ hK.isClosed.mem_of_tendsto (hux.tendsto_at t)
-    (Eventually.of_forall fun n ↦ huK _ (hφa n) t)
-  obtain ⟨ε, hε, hxε⟩ := hiso x hxper hx hxK
-  exact exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt hu hper hK huK hX
-    hXper hfin hC ⟨x, ⟨φ, hφtop, hux⟩, ε, hε, fun y hyper hy hyK _ ↦ hxε y hyper hy hyK⟩
+      TendstoUniformly (fun s t ↦ u (s, t)) x atTop :=
+  exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt hu hper hK huK hX
+    hXper hfin hC fun x hx hx' hxK _ ↦
+      let ⟨ε, hε, hxε⟩ := hiso x hx hx' hxK
+      ⟨ε, hε, fun y hy hy' hyK _ ↦ hxε y hy hy' hyK⟩
 
 end Convergence
 
