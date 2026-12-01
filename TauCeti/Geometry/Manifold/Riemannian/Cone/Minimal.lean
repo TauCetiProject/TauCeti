@@ -56,29 +56,24 @@ theorem isMinimalImmersion_parametrization_sphere_iff
     (forall_congr' fun p ↦ immersionMeanCurvatureVector_parametrization_sphere_eq_zero_iff
       g p (hf p.2)).trans ((Prod.snd_surjective (α := radiusDomain) (β := M)).forall
         (p := fun x ↦ immersionMeanCurvatureVector (I := I) ∇S f x = 0)).symm
-  have hlink (hf : ContMDiff I (𝓡 n) 2 f) (x : M) (v w : TangentSpace I x) :
-      ⟪mfderiv I (𝓡 n) f x v, mfderiv I (𝓡 n) f x w⟫_ℝ =
-        ⟪mvfderiv I (incl ∘ f) x v, mvfderiv I (incl ∘ f) x w⟫_ℝ := by
-    simp only [inner_tangentSpace_sphere, mvfderiv_comp_apply x
-      (contMDiff_coe_sphere.mdifferentiableAt two_ne_zero) (hf.mdifferentiableAt two_ne_zero)]
   constructor
   · intro h
     -- Recover the spherical link from the cone's radius-one slice.
     have hs : ContMDiff I 𝓘(ℝ, F) 2 (incl ∘ f) := by
-      simpa only [Function.comp_def, parametrization_def, r, one_smul] using
+      simpa only [Function.comp_def, r, parametrization_one] using
         h.contMDiff.comp (contMDiff_const.prodMk contMDiff_id :
           ContMDiff I Icone 2 (fun x : M ↦ (r, x)))
     have hf : ContMDiff I (𝓡 n) 2 f := hs.codRestrict_sphere (fun x ↦ (f x).property)
     refine ⟨isLeviCivitaConnection_leviCivitaConnection (𝓡 n), hf, ?_,
       (hzero hf).mp h.meanCurvatureVector_eq_zero⟩
     intro x v w
-    have hi := h.inner_mfderiv (r, x)
-      ((tangentSpaceProdEquiv (r, x)).symm (0, v))
-      ((tangentSpaceProdEquiv (r, x)).symm (0, w))
-    rw [inner_mfderiv_eq_inner_mvfderiv, g.cone.inner_eq] at hi
-    simpa only [mvfderiv_parametrization_link (hs.mdifferentiableAt two_ne_zero),
-      g.cone_inner_eq_mvfderiv, ContinuousLinearEquiv.apply_symm_apply, map_zero,
-      r, one_smul, one_pow, one_mul, zero_mul, zero_add, hlink hf, g.inner_eq] using hi
+    rw [inner_mfderiv_sphere (hf.mdifferentiableAt two_ne_zero), g.inner_eq]
+    exact (inner_eq_inner_mvfderiv_of_cone (hs.mdifferentiableAt two_ne_zero)
+      (fun a b ↦ by
+        simpa only [inner_mfderiv_eq_inner_mvfderiv, g.cone.inner_eq] using
+          (h.inner_mfderiv (r, x)
+            ((tangentSpaceProdEquiv (r, x)).symm (0, a))
+            ((tangentSpaceProdEquiv (r, x)).symm (0, b))).symm) v w).symm
   · intro h
     -- The induced cone metric follows from the isometric link metric.
     have hf' : ContMDiff I 𝓘(ℝ, F) 2 (incl ∘ f) := contMDiff_coe_sphere.comp h.contMDiff
@@ -88,6 +83,8 @@ theorem isMinimalImmersion_parametrization_sphere_iff
     rw [inner_mfderiv_eq_inner_mvfderiv, g.cone.inner_eq]
     exact (cone_inner_eq_inner_mvfderiv_parametrization (hf'.mdifferentiableAt two_ne_zero)
       (Filter.Eventually.of_forall fun x ↦ norm_eq_of_mem_sphere (f x))
-      (fun a b ↦ by rw [← hlink h.contMDiff, h.inner_mfderiv, g.inner_eq]) v w).symm
+      (fun a b ↦ by
+        rw [← inner_mfderiv_sphere (h.contMDiff.mdifferentiableAt two_ne_zero),
+          h.inner_mfderiv, g.inner_eq]) v w).symm
 
 end TauCeti.Manifold.Cone

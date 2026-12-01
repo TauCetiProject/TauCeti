@@ -71,10 +71,11 @@ theorem immersionMeanCurvatureVector_parametrization_sphere
   simp only [hradial, hlink, immersionSecondFundamentalFormAt_parametrization_radial hf',
     immersionSecondFundamentalFormAt_parametrization_sphere_inv_smul_link hf,
     Finset.sum_const_zero, zero_add]
+  -- Collect the trace before cancelling the ambient tangent-space equivalence.
   simp only [← Finset.smul_sum, ← map_sum]
-  simp only [map_smul, ContinuousLinearEquiv.apply_symm_apply]
-  rw [Module.finrank_prod, Module.finrank_self, Nat.cast_add, Nat.cast_one]
-  simp only [smul_smul]
+  simp only [map_smul, ContinuousLinearEquiv.apply_symm_apply, Module.finrank_prod,
+    Module.finrank_self, Nat.cast_add, Nat.cast_one, smul_smul]
+  -- Both sides are scalar multiples of the included trace of the link's second fundamental form.
   by_cases hm : finrank ℝ E = 0
   · have hdim : finrank ℝ (TangentSpace I p.2) = 0 :=
       (TauCeti.finrank_tangentSpace p.2).trans hm
