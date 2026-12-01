@@ -73,6 +73,12 @@ theorem isFrozenTiling_decide_k_eq (k : Fin 3) : IsFrozenTiling fun e => decide 
     simpa [he] using he'ω
   · simp [he, hoff e he]
 
+/-- The three tilings by a single type of lozenge are distinct. -/
+theorem decide_k_eq_injective :
+    Function.Injective fun (k : Fin 3) (e : TriEdge) => decide (e.k = k) := by
+  intro k j h
+  simpa using congrFun h ⟨0, k⟩
+
 /-- A plane tiling containing every edge of direction `k` is the tiling by lozenges of the single
 type with edges of direction `k`: every other edge shares its white face with an edge of direction
 `k`. -/
