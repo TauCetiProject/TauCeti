@@ -195,12 +195,19 @@ omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 noncomputable def unitSeriesS : c.S :=
   ⟨c.seriesMap c.unitSeries, c.seriesMap_mem_S _⟩
 
+omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
+/-- Coercing `c.unitSeriesS` to `W(A♭)` equals `c.seriesMap c.unitSeries`. -/
+@[simp]
+theorem coe_unitSeriesS :
+    (c.unitSeriesS : WittVector p (PreTilt A p)) = c.seriesMap c.unitSeries := by
+  simp [unitSeriesS]
+
 /-- Explicit formula `φⁿ(E) = z ^ (p ^ n * e) * φⁿ(A(z)) + p` in `c.S`. -/
 theorem frobE_eq (n : ℕ) :
     c.frobE n =
       ⟨c.z, c.z_mem_S⟩ ^ (p ^ n * c.e) * (c.frobenius ^ n) c.unitSeriesS + p := by
   have hE : (⟨c.E, c.E_mem_S⟩ : c.S) = ⟨c.z, c.z_mem_S⟩ ^ c.e * c.unitSeriesS + p :=
-    Subtype.ext (by simp [c.E_def, unitSeriesS])
+    Subtype.ext (by simp [c.E_def])
   rw [frobE, hE, map_add, map_mul, map_pow, map_natCast, RingHom.coe_pow, frobenius_iterate_z,
     ← pow_mul]
 
@@ -236,7 +243,7 @@ omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 @[simp]
 theorem seriesEquiv_unitSeries (hpA : (p : A) ≠ 0) :
     c.seriesEquiv hpA c.unitSeries = c.unitSeriesS :=
-  Subtype.ext (c.coe_seriesEquiv_apply hpA _)
+  Subtype.ext (by rw [coe_seriesEquiv_apply, coe_unitSeriesS])
 
 omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
 /-- The factor `c.unitSeriesS = A(z)` is a unit in `c.S`. -/
