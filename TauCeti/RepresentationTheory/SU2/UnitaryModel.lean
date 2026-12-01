@@ -106,21 +106,21 @@ noncomputable def monomialScale :
     EuclideanSpace ℂ (Fin (d + 1)) ≃L[ℂ] EuclideanSpace ℂ (Fin (d + 1)) :=
   LinearEquiv.toContinuousLinearEquiv <|
     (WithLp.linearEquiv 2 ℂ (Fin (d + 1) → ℂ)).trans <|
-      (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfUnit <| Units.mk0
+      (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℂ ℂ
           (monomialNorm d i : ℂ) (Complex.ofReal_ne_zero.2 (monomialNorm_pos d i).ne')).trans
         (WithLp.linearEquiv 2 ℂ (Fin (d + 1) → ℂ)).symm
 
 /-- `monomialScale d` multiplies the `i`-th coordinate by `√(i! (d - i)!)`. -/
 @[simp]
 theorem monomialScale_apply (x : EuclideanSpace ℂ (Fin (d + 1))) (i : Fin (d + 1)) :
-    monomialScale d x i = monomialNorm d i * x i :=
-  (rfl)
+    monomialScale d x i = monomialNorm d i * x i := by
+  simp [monomialScale]
 
 /-- The inverse of `monomialScale d` divides the `i`-th coordinate by `√(i! (d - i)!)`. -/
 @[simp]
 theorem monomialScale_symm_apply (x : EuclideanSpace ℂ (Fin (d + 1))) (i : Fin (d + 1)) :
-    (monomialScale d).symm x i = (monomialNorm d i : ℂ)⁻¹ * x i :=
-  (rfl)
+    (monomialScale d).symm x i = (monomialNorm d i : ℂ)⁻¹ * x i := by
+  simp [monomialScale, Units.smul_def]
 
 @[simp]
 theorem monomialScale_single (i : Fin (d + 1)) (a : ℂ) :
