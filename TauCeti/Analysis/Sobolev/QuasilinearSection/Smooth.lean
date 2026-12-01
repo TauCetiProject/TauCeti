@@ -137,7 +137,7 @@ private theorem operatorMultiplication_fderiv_ae {Ψ : X → ℝ × ℝ →ᵇ (
     ((Lp.operatorMultiplication (E := V) (F := V) p ∘L toLpTop μ ℝ).flip (jetT x) ∘L
       fderiv ℝ Ψ x) h =ᵐ[μ]
         fun z ↦ A' z (w z + e x z) (e h z) ((x : Lp (V × V × V) p μ) z).2.2 := by
-  change Lp.operatorMultiplication p (toLpTop μ ℝ (fderiv ℝ Ψ x h)) (jetT x) =ᵐ[μ] _
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
   filter_upwards [Lp.operatorMultiplication_ae (toLpTop μ ℝ (fderiv ℝ Ψ x h)) (jetT x),
     coeFn_toLpTop (𝕜 := ℝ) μ (fderiv ℝ Ψ x h), jetT_apply_ae x] with z h₁ h₂ h₃
   rw [h₁, h₂, h₃, hΨ]
@@ -160,7 +160,7 @@ private theorem quasilinearLinearization_eq
         Lp.operatorMultiplication p ΨG' ∘L jetV + T := by
   ext1 h
   refine Lp.ext ?_
-  filter_upwards [quasilinearLinearization_apply_ae hAc hA'c hG'c hw
+  filter_upwards [quasilinearLinearization_apply_ae (e := e) hAc hA'c hG'c hw
       b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA'K hG'K x h,
     Lp.coeFn_add (jetS h + Lp.operatorMultiplication p ΨA (jetT h) +
       Lp.operatorMultiplication p ΨB (jetV h) + Lp.operatorMultiplication p ΨG' (jetV h)) (T h),
@@ -174,8 +174,7 @@ private theorem quasilinearLinearization_eq
     Lp.operatorMultiplication_ae ΨG' (jetV h), hΨA, hΨB, hΨG', hT h]
     with z hL h₁ h₂ h₃ h₄ hs hA ht hb h₀ hG hΨA hΨB hΨG' hT'
   simp only [add_apply, ContinuousLinearMap.comp_apply]
-  rw [hL, h₁, Pi.add_apply, h₂, Pi.add_apply, h₃, Pi.add_apply, h₄, Pi.add_apply, hs, hA, ht, hb,
-    hG, h₀, hT', hΨA, hΨB, hΨG']
+  simp only [hL, h₁, h₂, h₃, h₄, hs, hA, ht, hb, hG, h₀, hT', hΨA, hΨB, hΨG', Pi.add_apply]
   simp
 
 /-- **The quasilinear section is `C^(n+1)`.** Let `e` give continuous representatives of the

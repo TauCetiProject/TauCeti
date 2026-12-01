@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction
-public import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Superposition by a family of maps on bounded continuous functions
@@ -30,8 +29,9 @@ result for superposition operators
 
 Regularity of the bundled map `G` passes to the family `g`: the derivative of `G` at `x` is read
 off pointwise from the derivatives `g' t x` of the maps `g t`, so a bound on the derivative of `G`
-bounds every `g' t x`, and uniform continuity of `G` or of its derivative makes `g` or `g'`
-uniformly equicontinuous.
+bounds every `g' t x`, and uniform continuity of the derivative of `G` makes `g'` uniformly
+equicontinuous (uniform continuity of `G` itself makes `g` uniformly equicontinuous, by
+`BoundedContinuousFunction.uniformEquicontinuous_of_uniformContinuous`).
 
 ## Main declarations
 
@@ -42,11 +42,10 @@ uniformly equicontinuous.
   as `t ↦ g' t (f₀ t) (h t)` through the derivatives `g'` of the family.
 * `BoundedContinuousFunction.apply_apply_eq_of_hasFDerivAt`: a derivative `D` of the bundled map
   `G` at `x` satisfies `D η t = g' t x η`.
-* `BoundedContinuousFunction.norm_le_of_hasFDerivAt`,
-  `BoundedContinuousFunction.uniformEquicontinuous_of_hasFDerivAt` and
-  `BoundedContinuousFunction.uniformEquicontinuous_of_uniformContinuous`: a bound on the
-  derivative of `G` bounds `g'`, and uniform continuity of the derivative of `G`, or of `G`, makes
-  `g'`, or `g`, uniformly equicontinuous.
+* `BoundedContinuousFunction.norm_le_of_hasFDerivAt` and
+  `BoundedContinuousFunction.uniformEquicontinuous_of_hasFDerivAt`: a bound on the derivative of
+  `G` bounds `g'`, and uniform continuity of the derivative of `G` makes `g'` uniformly
+  equicontinuous.
 -/
 
 public section
@@ -55,17 +54,6 @@ open Set
 open scoped NNReal BoundedContinuousFunction
 
 namespace BoundedContinuousFunction
-
-/-- A family `g` whose bundling `G x t = g t x` into bounded continuous functions is uniformly
-continuous is uniformly equicontinuous: uniformly continuous in the value, uniformly in the
-point. -/
-theorem uniformEquicontinuous_of_uniformContinuous {α β γ : Type*} [TopologicalSpace α]
-    [PseudoMetricSpace β] [PseudoMetricSpace γ] {g : α → β → γ} {G : β → α →ᵇ γ}
-    (hG : ∀ x t, G x t = g t x) (hGu : UniformContinuous G) : UniformEquicontinuous g := by
-  refine Metric.uniformEquicontinuous_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hGδ⟩ := Metric.uniformContinuous_iff.1 hGu ε hε
-  exact ⟨δ, hδ, fun x x' hxx' t ↦ by
-    simpa only [hG] using (dist_coe_le_dist t).trans_lt (hGδ hxx')⟩
 
 variable {α 𝕜 X Y : Type*} [TopologicalSpace α] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
@@ -102,9 +90,9 @@ theorem uniformEquicontinuous_of_hasFDerivAt (hG : ∀ x t, G x t = g t x)
   refine ⟨δ, hδ, fun x x' hxx' t ↦ lt_of_le_of_lt ?_ (hDδ hxx')⟩
   rw [dist_eq_norm, dist_eq_norm]
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun η ↦ ?_
-  rw [_root_.sub_apply, ← apply_apply_eq_of_hasFDerivAt hG hg (hD x) η t,
-    ← apply_apply_eq_of_hasFDerivAt hG hg (hD x') η t, ← sub_apply,
-    ← _root_.sub_apply]
+  have h : (g' t x - g' t x') η = (D x - D x') η t := by
+    simp [apply_apply_eq_of_hasFDerivAt hG hg (hD _)]
+  rw [h]
   exact (norm_coe_le_norm _ t).trans (ContinuousLinearMap.le_opNorm _ _)
 
 variable [IsRCLikeNormedField 𝕜]
