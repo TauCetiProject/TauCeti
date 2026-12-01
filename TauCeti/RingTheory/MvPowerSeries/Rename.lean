@@ -20,13 +20,13 @@ operation on the same series — substitution, evaluation, or reading a single-v
 coefficient — together with one consequence of those comparisons: that reindexing a two-variable
 series along `unitSumUnitEquivFinTwo` carries an associativity identity with it. The second says
 where a renamed series *vanishes*: at every exponent that is nonzero at a variable outside the
-image of the renaming. The third is about two renamings at once — along embeddings with disjoint
-images, a common value forces both series to be the same constant, and the coefficients of
-their product split along the two images; for finitely many series renamed into the blocks
-`σ i` of `Σ i, σ i`, the coefficients of the product are the products of the coefficients at the
-blocks `d.split i`. Finally, renaming along an
-equivalence moves each coefficient to the transported exponent, and so reindexes the weighted
-coefficient norms from which Gauss norms and restrictedness are computed.
+image of the renaming. The third is about several renamings at once, into disjoint images: along
+two embeddings with disjoint images, a common value forces both series to be the same constant,
+and the coefficients of their product split along the two images; for finitely many series
+renamed into the blocks `σ i` of `Σ i, σ i`, the coefficients of the product are the products of
+the coefficients at the blocks `d.split i`. Finally, renaming along an equivalence moves each
+coefficient to the transported exponent, and so reindexes the weighted coefficient norms from
+which Gauss norms and restrictedness are computed.
 
 Substituting after renaming is the substitution along the renamed index, and evaluating after
 renaming is the evaluation at the reindexed family: Mathlib has all these operations and the law
