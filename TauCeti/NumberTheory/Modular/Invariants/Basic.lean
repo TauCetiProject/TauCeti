@@ -160,7 +160,9 @@ noncomputable def permTCycleEquivDoubleCoset :
     Quotient (SameCycle.setoid (permT Γ' e)) ≃
       DoubleCoset.Quotient (Γ' : Set PSL(2, ℤ)) (Subgroup.zpowers (T : PSL(2, ℤ))) :=
   (Quotient.congr (Equiv.refl _)
-    (fun _ _ ↦ by rw [permT, modularTriple_σinf]; exact Iff.rfl)).trans
+    (fun _ _ ↦ by
+      -- The relation of `SameCycle.setoid` is `Perm.SameCycle` by definition.
+      simp [Setoid.r, permT, modularTriple_σinf])).trans
     ((e.sameCycleQuotientEquivOrbitQuotient (T : PSL(2, ℤ))).trans
       (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ'
         (Subgroup.zpowers (T : PSL(2, ℤ)))).symm)
@@ -189,7 +191,9 @@ theorem sameCycle_permT_iff_doubleCoset (g₁ g₂ : PSL(2, ℤ)) :
       DoubleCoset.mk Γ' (Subgroup.zpowers (T : PSL(2, ℤ))) g₁⁻¹ =
         DoubleCoset.mk Γ' (Subgroup.zpowers (T : PSL(2, ℤ))) g₂⁻¹ := by
   rw [← permTCycleEquivDoubleCoset_mk Γ' e g₁, ← permTCycleEquivDoubleCoset_mk Γ' e g₂,
-    (permTCycleEquivDoubleCoset Γ' e).injective.eq_iff, Quotient.eq]; exact Iff.rfl
+    (permTCycleEquivDoubleCoset Γ' e).injective.eq_iff, Quotient.eq]
+  -- The relation of `SameCycle.setoid` is `Perm.SameCycle` by definition.
+  simp [Setoid.r]
 
 /-- The cusp count equals the number of double cosets `Γ' \ PSL(2, ℤ) / ⟨T⟩`. -/
 theorem cuspCount_eq_card_doubleCoset :
