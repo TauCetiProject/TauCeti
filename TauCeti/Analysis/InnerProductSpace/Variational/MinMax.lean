@@ -34,10 +34,11 @@ pair, applied there to a form that is nonnegative only after a shift.
 * **Bessel's inequality for `B`**: for every `v` and every finite set `s` of indices,
   `∑_{j ∈ s} κⱼ |⟪eⱼ, J v⟫|² ≤ re B v v`. This is `0 ≤ re B w w` for
   `w = v - ∑_{j ∈ s} ⟪eⱼ, J v⟫ uⱼ`, expanded with conjugate symmetry and the eigenvalue
-  equations (`TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`). If `J v` is orthogonal to
-  `e₀, …, e_{k-1}`, the left side for `s = {0, …, N - 1}` is at least
-  `κₖ ∑_{j < N} |⟪eⱼ, J v⟫|²`, which tends to `κₖ ‖J v‖²` by Parseval's identity
-  (`TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`).
+  equations (`TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`). For a Hilbert basis with any
+  index type, if `J v` is orthogonal to every `eⱼ` with `κⱼ < c`, the left side is at least
+  `c ∑_{j ∈ s} |⟪eⱼ, J v⟫|²` for every finite `s`. Parseval's identity then gives
+  `c ‖J v‖² ≤ re B v v` (`TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`).
+  With `c = κₖ` and monotone `κ`, this applies to vectors orthogonal to `e₀, …, e_{k-1}`.
 * A subspace `W` with `dim J W ≥ k + 1` contains some `v` with `J v ≠ 0` orthogonal to
   `e₀, …, e_{k-1}`, since only `k` linear conditions are imposed
   (`TauCeti.exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self`).
@@ -47,8 +48,8 @@ pair, applied there to a form that is nonnegative only after a shift.
 * `TauCeti.re_apply_self_le_mul_norm_sq_of_mem_span`: the upper bound on the first `k + 1`
   eigenfunctions.
 * `TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`: Bessel's inequality for `B`.
-* `TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`: the lower bound off the first
-  `k` eigenfunctions, or any modes below a given eigenvalue threshold.
+* `TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`: the lower bound
+  `c ‖J v‖² ≤ re B v v` off all eigenfunctions with eigenvalue below `c`.
 * `TauCeti.exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self`: the lower bound on every
   subspace of dimension at least `k + 1`.
 * `TauCeti.apply_sum_smul_eq_sum_mul_inner`, `TauCeti.apply_sum_smul_sum_smul_eq_sum_mul_sq`:
