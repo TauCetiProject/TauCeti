@@ -128,6 +128,14 @@ theorem isLozengeGibbs_dirac_decide_k_eq (k : Fin 3) :
   funext e
   simp
 
+/-- A frozen tiling is the only configuration whose translate by `w` is that frozen tiling. -/
+@[simp] theorem preimage_vadd_singleton_decide_k_eq (w : ℤ × ℤ) (k : Fin 3) :
+    (w +ᵥ ·) ⁻¹' {fun e : TriEdge => decide (e.k = k)} = {fun e : TriEdge => decide (e.k = k)} := by
+  ext ω
+  simp only [mem_preimage, mem_singleton_iff]
+  conv_lhs => rw [← vadd_decide_k_eq w k]
+  exact vadd_left_cancel_iff w
+
 /-- The point mass at a frozen tiling is translation-invariant. -/
 instance instVAddInvariantMeasureDiracDecideKEq (k : Fin 3) :
     VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool)

@@ -59,6 +59,11 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
 
 * `isSemiInvariantCocycle_cyclesMap_coverThomPairMapOfFiberwise`: the lift `Ψ` pulls deck-negated
   cocycles back to deck-negated cocycles.
+* `isThomClass_homologyπ_cyclesMap_coverThomPairMapOfFiberwise`,
+  `isThomClass_thomPairSignCohomologyMap_twistedCohomologyMap_thomPairMapOfFiberwise`: the
+  pull-backs along `Ψ` of Thom cocycles, and along `Φ` of twisted classes whose lift is a Thom
+  class, are again of this kind; they supply the Thom hypotheses on `E'` of the naturality
+  statements below.
 * `thomPairTwistedChainMap_thomPairMapOfFiberwise`: naturality of the chain-level Thom map
   `C(E, E₀; k) ⟶ C(B; o(E) ⊗ k)[r]`.
 * `thomPairSingularHomologyIsoTwistedHomology_thomPairMapOfFiberwise`: naturality of the Thom
@@ -109,20 +114,45 @@ attribute [local instance] instMulActionUnitsIntThomPairFst instMulActionUnitsIn
 
 omit [FiniteDimensional ℝ F] in
 /-- **The lift of `φ` pulls deck-negated cocycles back to deck-negated cocycles.** A relative
-cocycle of the Thom pair of the orientation cover of `E` which the deck involution negates
-(`TopPair.IsSemiInvariantCocycle` for the sign character) pulls back along the lift
+cocycle, of any degree, of the Thom pair of the orientation cover of `E` which the deck involution
+negates (`TopPair.IsSemiInvariantCocycle` for the sign character) pulls back along the lift
 `coverThomPairMapOfFiberwise` of `φ`, which commutes with the deck involutions, to a cocycle of the
 Thom pair of the orientation cover of `E'` which the deck involution negates. -/
-theorem isSemiInvariantCocycle_cyclesMap_coverThomPairMapOfFiberwise
+theorem isSemiInvariantCocycle_cyclesMap_coverThomPairMapOfFiberwise {n : ℕ}
     {u : (TopPair.singularCochainComplex
       (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
-      (ModuleCat.of k k) k (ModuleCat.of k k)).cycles (finrank ℝ F)}
+      (ModuleCat.of k k) k (ModuleCat.of k k)).cycles n}
     (hu : TopPair.IsSemiInvariantCocycle (uliftIntUnitsSign.{w} k) u) :
     TopPair.IsSemiInvariantCocycle (uliftIntUnitsSign.{w} k)
       (HomologicalComplex.cyclesMap (TopPair.singularCochainComplexMap
-        (coverThomPairMapOfFiberwise F E E' ι (g := ContinuousMap.id B) hι hφ)) (finrank ℝ F) u) :=
+        (coverThomPairMapOfFiberwise F E E' ι (g := ContinuousMap.id B) hι hφ)) n u) :=
   MonoidHom.comp_id (uliftIntUnitsSign k) ▸ hu.cyclesMap_singularCochainComplexMap _
     (MonoidHom.id _) fun g x ↦ coverThomPairMapOfFiberwise_fst_smul hι hφ g.down x
+
+omit [FiniteDimensional ℝ F] in
+/-- **Thom cocycles pull back along the lift of a fibrewise isomorphism.** If the class of a
+relative cocycle `ψ` of the Thom pair of the orientation cover of `E` is a Thom class, so is the
+class of its pull-back along the lift `Ψ` of `φ` to the Thom pair of the orientation cover of
+`E'`. -/
+theorem isThomClass_homologyπ_cyclesMap_coverThomPairMapOfFiberwise
+    {ψ : (TopPair.singularCochainComplex
+      (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
+      (ModuleCat.of k k) k (ModuleCat.of k k)).cycles (finrank ℝ F)}
+    (hu : IsThomClass F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)
+      ((TopPair.singularCochainComplex
+        (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
+        (ModuleCat.of k k) k (ModuleCat.of k k)).homologyπ (finrank ℝ F) ψ)) :
+    IsThomClass F ((projection : C(VectorBundleOrientationCover F E' ι, B)) *ᵖ E')
+      ((TopPair.singularCochainComplex
+        (thomPair F ((projection : C(VectorBundleOrientationCover F E' ι, B)) *ᵖ E'))
+        (ModuleCat.of k k) k (ModuleCat.of k k)).homologyπ (finrank ℝ F)
+          (HomologicalComplex.cyclesMap (TopPair.singularCochainComplexMap
+            (coverThomPairMapOfFiberwise F E E' ι (g := ContinuousMap.id B) hι hφ)) (finrank ℝ F)
+            ψ)) := by
+  convert hu.coverThomPairMapOfFiberwise (g := ContinuousMap.id B) hι hφ using 1
+  exact (ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality
+    (TopPair.singularCochainComplexMap
+      (coverThomPairMapOfFiberwise F E E' ι (g := ContinuousMap.id B) hι hφ)) (finrank ℝ F)) ψ).symm
 
 omit [FiniteDimensional ℝ F] in
 /-- The equivariant cap products with a deck-negated cocycle `u` of the orientation cover of `E`
@@ -217,35 +247,18 @@ private theorem associatedTwistedChainMap_comp_associatedLocalSystemSignIso
           (E := TopCat.of (VectorBundleOrientationCover F E' ι)) (p := TopCat.ofHom projection)
           k).mapIso β ≪≫ associatedLocalSystemSignIso hι k)).hom ≫
       twistedChainComplexCoefficientMap (signLocalSystemIsoOfFiberwise k hι hι hφ).inv := by
-  -- Both sides are changes of coefficients: compare the maps of local systems.
+  -- Both sides are changes of coefficients: compare the maps of local systems, using that the sign
+  -- identification of `E'` is that of `E` after the base change along the map of covers.
   rw [IsQuotientCoveringMap.associatedTwistedChainMap_def, twistedChainComplexMap_id,
     twistedChainComplexCoefficientIso_hom, twistedChainComplexCoefficientIso_hom,
     ← twistedChainComplexCoefficientMap_comp, ← twistedChainComplexCoefficientMap_comp,
     ← twistedChainComplexCoefficientMap_comp]
   congr 1
-  -- The sign identification of `E'` is that of `E` after the base change along the map of covers.
-  have hsgn := associatedLocalSystemSignIso_hom_naturality_of_fiberwise hι k hι hφ
-  rw [IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso_hom] at hsgn
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Category.assoc]
-  rw [← hsgn]
-  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  -- Move `β` and the sign identification across the base change and the pull-back along `𝟙 B`.
-  rw [IsQuotientCoveringMap.associatedLocalSystemMap_comp_mapOver_assoc]
-  have hn₁ := (pullbackIdIso.{w, w, w} (TopCat.of B)).hom.naturality
-    ((isQuotientCoveringMap_proj (F := F) (E := E) hι).ulift.associatedLocalSystemMap
-      (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection) k β.hom)
-  have hn₂ := (pullbackIdIso.{w, w, w} (TopCat.of B)).hom.naturality
-    (associatedLocalSystemSignIso (F := F) (E := E) hι k).hom
-  rw [Functor.id_map] at hn₁ hn₂
-  rw [← reassoc_of% hn₁, ← hn₂]
-  -- The pull-back lemma pulls back along `(𝟙 B).hom`, the goal along `ContinuousMap.id B`; these
-  -- agree by `TopCat.hom_id`, which `rw` cannot apply because the type of
-  -- `associatedLocalSystemMapOver` depends on that map, so unify the two through `Eq.trans`.
-  refine (IsQuotientCoveringMap.associatedLocalSystemMapOver_comp_pullback_map_assoc ..).trans ?_
-  -- Restriction along `MonoidHom.id` is the identity on morphisms (`Rep.resMap_id`); `β.hom` is
-  -- read with target the sign representation restricted along `MonoidHom.id`.
-  rw [Rep.resMap_id, Category.id_comp,
-    Category.comp_id (Y := Rep.res (MonoidHom.id _) (Rep.ofDistribMulAction k _ k)) β.hom]
+  -- Move the identification of the local systems past `pullbackIdIso` by naturality.
+  refine Eq.trans ?_ (IsQuotientCoveringMap.associatedLocalSystemMapOver_comp_map_comp_pullbackIdIso
+    _ k _ _ _ _ β _ _ _ (associatedLocalSystemSignIso_hom_naturality_of_fiberwise hι k hι hφ))
+  rw [Category.assoc]
+  exact congrArg (_ ≫ ·) ((pullbackIdIso.{w, w, w} (TopCat.of B)).hom.naturality _).symm
 
 /-- **Naturality of the chain-level Thom map with orientation-twisted coefficients.** Let
 `φ b : E'_b ≃ E_b` be a fibrewise isomorphism with continuous total-space map, with map of Thom
