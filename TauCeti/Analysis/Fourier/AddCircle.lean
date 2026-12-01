@@ -218,6 +218,12 @@ theorem fourier_apply_ne_zero (n : ℤ) (x : AddCircle T) : fourier n x ≠ 0 :=
   rw [fourier_apply]
   exact Circle.coe_ne_zero _
 
+/-- Scaling by a value of a Fourier monomial preserves the extended norm, since the monomials take
+values in the unit circle. -/
+theorem eNorm_fourier_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E] (n : ℤ)
+    (x : AddCircle T) (v : E) : ‖fourier n x • v‖ₑ = ‖v‖ₑ := by
+  rw [fourier_apply, ← Circle.smul_def, Circle.eNorm_smul]
+
 /-- The monomial `fourier (-n)` is the pointwise inverse of `fourier n`. -/
 theorem fourier_neg_mul_fourier (n : ℤ) (x : AddCircle T) : fourier (-n) x * fourier n x = 1 := by
   rw [← fourier_add, neg_add_cancel, fourier_zero]
@@ -436,7 +442,7 @@ theorem eNorm_fourierCoeff_le_eLpNorm_one {E : Type*} [NormedAddCommGroup E] [No
   · simp [fourierCoeff_eq_zero_of_not_integrable hf]
   rw [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
   refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun t ↦ ?_)
-  rw [eNorm_smul, fourier_apply, Circle.eNorm_coe, one_mul]
+  rw [eNorm_fourier_smul]
 
 /-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
 theorem eLpNorm_fourierCoeff_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -469,7 +475,7 @@ theorem eLpNorm_sum_fourier_smul_top_le {E : Type*} [NormedAddCommGroup E] [Norm
   simp only [ENNReal.toReal_one, ENNReal.rpow_one, div_one]
   refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun x ↦ ?_)
   refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun n _ ↦ ?_).trans (sum_le_tsum s))
-  rw [eNorm_smul, fourier_apply, Circle.eNorm_coe, one_mul]
+  rw [eNorm_fourier_smul]
 
 /-- Twisting by the monomial `fourier k` and conjugating reflects the Fourier coefficients about
 `k / 2`: the `n`-th coefficient of `fourier k x * conj (g x)` is the conjugate of the `(k - n)`-th
