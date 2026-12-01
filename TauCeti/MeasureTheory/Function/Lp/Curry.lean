@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
+public import TauCeti.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 
 /-!
 # Fubini's theorem for Bochner spaces
@@ -42,6 +44,13 @@ Surjectivity follows from density of simple functions in `Lᵖ(μ; Lᵖ(ν; E))`
 isometry is closed when `E` is complete, and it contains the classes `𝟙_A c` with
 `c ∈ Lᵖ(ν; E)`, namely the images of `(s, t) ↦ 𝟙_A(s) c(t)`.
 
+The isometry and its inverse are determined by their rectangle formulas. The rectangle tensors
+`𝟙_A (𝟙_B x)`, for measurable sets `A` and `B` of finite measure, span a dense subspace of
+`Lᵖ(μ; Lᵖ(ν; E))` (`TauCeti.dense_span_indicatorConstLp_indicatorConstLp`). Pulling this back
+along the isometry shows that the indicator classes of the rectangles `A ×ˢ B` span a dense
+subspace of `Lᵖ(μ ⊗ ν; E)`, for arbitrary `μ` and any normed space `E`. So each map is the unique
+continuous linear map with its rectangle formula.
+
 ## Main definitions and results
 
 * `MeasureTheory.curryLp p ν f s`: the class in `Lᵖ(ν; E)` of the section `f (s, ·)`.
@@ -57,6 +66,14 @@ isometry is closed when `E` is complete, and it contains the classes `𝟙_A c` 
   `Lᵖ(μ ⊗ ν; E) ≃ Lᵖ(μ; Lᵖ(ν; E))`, with the section formula for its inverse
   `MeasureTheory.Lp.ae_ae_curryEquiv_symm_apply` and the rectangle formula for its inverse
   `MeasureTheory.Lp.curryEquiv_symm_indicatorConstLp`.
+* `MeasureTheory.Lp.dense_span_indicatorConstLp_prod`,
+  `MeasureTheory.Lp.continuousLinearMap_ext_indicatorConstLp_prod`: the indicator classes of
+  rectangles with measurable sides of finite measure span a dense subspace of `Lᵖ(μ ⊗ ν; E)`, so
+  continuous linear maps agreeing on them are equal.
+* `MeasureTheory.Lp.eq_curryₗᵢ_of_indicatorConstLp_prod`,
+  `MeasureTheory.Lp.eq_curryEquiv_symm_of_indicatorConstLp_indicatorConstLp`: uniqueness of
+  `Lp.curryₗᵢ` and of the inverse of `Lp.curryEquiv` as continuous linear maps with the
+  rectangle formula.
 
 ## References
 
@@ -409,7 +426,7 @@ with value `c` to the class of the indicator of `s` whose value is the class of 
 theorem curryₗᵢ_indicatorConstLp_prod (hp : p ≠ ∞) {s : Set α} {t : Set β} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E) :
     curryₗᵢ 𝕜 E μ ν hp (indicatorConstLp p (hs.prod ht)
-        (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c) =
+        (Measure.prod_prod_ne_top hμs hνt) c) =
       indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c) := by
   refine Lp.ext ?_
   filter_upwards [coeFn_curryₗᵢ (E := E) (μ := μ) (ν := ν) 𝕜 hp _, curryLp_congr_ae
@@ -497,7 +514,7 @@ theorem curryEquiv_symm_indicatorConstLp [CompleteSpace E] (hp : p ≠ ∞) {s :
     (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E) :
     (curryEquiv 𝕜 E μ ν hp).symm (indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) =
       indicatorConstLp p (hs.prod ht)
-        (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c := by
+        (Measure.prod_prod_ne_top hμs hνt) c := by
   rw [← curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs ht hμs hνt, curryEquiv_symm_curryₗᵢ]
 
 /-- **Section formula for the inverse.** For `G ∈ Lᵖ(μ; Lᵖ(ν; E))`, for almost every `x` the
@@ -506,6 +523,84 @@ theorem ae_ae_curryEquiv_symm_apply [CompleteSpace E] (hp : p ≠ ∞) (G : Lp (
     ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, G x y = (curryEquiv 𝕜 E μ ν hp).symm G (x, y) := by
   have h := ae_ae_curryₗᵢ_apply 𝕜 hp ((curryEquiv 𝕜 E μ ν hp).symm G)
   rwa [curryₗᵢ_curryEquiv_symm] at h
+
+section Uniqueness
+
+variable {𝕜 α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure α} {ν : Measure β} {p : ℝ≥0∞}
+  [Fact (1 ≤ p)] [SigmaFinite ν]
+
+/-- For a finite exponent `p`, an arbitrary `μ` and a σ-finite `ν`, the indicator classes
+`𝟙_{s ×ˢ t} c` of rectangles whose sides `s` and `t` are measurable sets of finite measure span a
+dense subspace of `Lᵖ(μ ⊗ ν; E)`. Completeness of `E` is not needed. -/
+theorem dense_span_indicatorConstLp_prod (hp : p ≠ ∞) :
+    Dense (Submodule.span 𝕜 {F : Lp E p (μ.prod ν) | ∃ (s : Set α) (t : Set β)
+      (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
+        indicatorConstLp p (hs.prod ht)
+          (Measure.prod_prod_ne_top hμs hνt) c = F} :
+      Set (Lp E p (μ.prod ν))) := by
+  -- `Lp.curryₗᵢ` is an isometry sending this span onto the span of the rectangle tensors
+  -- `𝟙_s (𝟙_t c)`, which is dense in `Lᵖ(μ; Lᵖ(ν; E))`.
+  set L := curryₗᵢ 𝕜 E μ ν hp
+  rw [L.isometry.isUniformInducing.isInducing.dense_iff]
+  intro F
+  refine closure_mono ?_ (TauCeti.dense_span_indicatorConstLp_indicatorConstLp
+    (𝕜 := 𝕜) (X := E) (μ := μ) (ν := ν) hp hp (L F))
+  refine (Submodule.span_le (p := (Submodule.span 𝕜 _).map L.toLinearMap)).2 ?_
+  rintro _ ⟨s, t, hs, ht, hμs, hνt, c, rfl⟩
+  exact ⟨_, Submodule.subset_span ⟨s, t, hs, ht, hμs, hνt, c, rfl⟩,
+    curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs ht hμs hνt c⟩
+
+/-- Two continuous linear maps out of `Lᵖ(μ ⊗ ν; E)`, with `p` finite and `ν` σ-finite, that agree
+on the indicator classes `𝟙_{s ×ˢ t} c` of all rectangles whose sides are measurable sets of finite
+measure are equal. -/
+theorem continuousLinearMap_ext_indicatorConstLp_prod {F : Type*} [TopologicalSpace F]
+    [AddCommMonoid F] [Module 𝕜 F] [T2Space F] (hp : p ≠ ∞)
+    {f g : Lp E p (μ.prod ν) →L[𝕜] F}
+    (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
+      (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
+      f (indicatorConstLp p (hs.prod ht)
+          (Measure.prod_prod_ne_top hμs hνt) c) =
+        g (indicatorConstLp p (hs.prod ht)
+          (Measure.prod_prod_ne_top hμs hνt) c)) :
+    f = g :=
+  ContinuousLinearMap.ext_on (dense_span_indicatorConstLp_prod hp) <| by
+    rintro _ ⟨s, t, hs, ht, hμs, hνt, c, rfl⟩
+    exact h s t hs ht hμs hνt c
+
+/-- **Uniqueness in Fubini's theorem for Bochner spaces.** `Lp.curryₗᵢ` is the only continuous
+linear map `Lᵖ(μ ⊗ ν; E) → Lᵖ(μ; Lᵖ(ν; E))` sending the indicator class `𝟙_{s ×ˢ t} c` of every
+rectangle with measurable sides of finite measure to the class `𝟙_s (𝟙_t c)`. -/
+theorem eq_curryₗᵢ_of_indicatorConstLp_prod (hp : p ≠ ∞)
+    {L : Lp E p (μ.prod ν) →L[𝕜] Lp (Lp E p ν) p μ}
+    (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
+      (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
+      L (indicatorConstLp p (hs.prod ht)
+          (Measure.prod_prod_ne_top hμs hνt) c) =
+        indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) :
+    L = (curryₗᵢ 𝕜 E μ ν hp).toContinuousLinearMap :=
+  continuousLinearMap_ext_indicatorConstLp_prod hp fun s t hs ht hμs hνt c ↦ by
+    rw [h, LinearIsometry.coe_toContinuousLinearMap,
+      curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs ht hμs hνt c]
+
+/-- **Uniqueness in Fubini's theorem for Bochner spaces**, inverse form. For complete `E`, the
+inverse of `Lp.curryEquiv` is the only continuous linear map `Lᵖ(μ; Lᵖ(ν; E)) → Lᵖ(μ ⊗ ν; E)`
+sending every rectangle tensor `𝟙_s (𝟙_t c)`, with `s` and `t` measurable sets of finite measure,
+to the indicator class `𝟙_{s ×ˢ t} c`: it is the continuous linear extension of this rectangle
+formula. -/
+theorem eq_curryEquiv_symm_of_indicatorConstLp_indicatorConstLp [CompleteSpace E] (hp : p ≠ ∞)
+    {L : Lp (Lp E p ν) p μ →L[𝕜] Lp E p (μ.prod ν)}
+    (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
+      (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
+      L (indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) =
+        indicatorConstLp p (hs.prod ht)
+          (Measure.prod_prod_ne_top hμs hνt) c) :
+    L = ((curryEquiv 𝕜 E μ ν hp).symm.toContinuousLinearEquiv :
+      Lp (Lp E p ν) p μ →L[𝕜] Lp E p (μ.prod ν)) :=
+  TauCeti.continuousLinearMap_ext_indicatorConstLp_indicatorConstLp hp hp
+    fun s t hs ht hμs hνt c ↦ by simp [h]
+
+end Uniqueness
 
 end Lp
 
