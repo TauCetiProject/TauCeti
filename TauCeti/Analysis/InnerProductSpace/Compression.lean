@@ -22,6 +22,9 @@ compressing an operator that commutes with linear isometries eventually shifting
 subspace does not decrease its norm
 (`Submodule.norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL`).
 
+For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
+`Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
+
 Compressions model operators on a trial subspace in the Rayleigh–Ritz procedure, and compress
 representations to invariant subspaces.
 -/
@@ -162,6 +165,20 @@ theorem hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton {A 
 end ContinuousLinearMap
 
 namespace Submodule
+
+/-- Compression of an ambient operator to `Z` by orthogonal projection. -/
+def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (Z : Submodule 𝕜 E) [Z.HasOrthogonalProjection]
+    (U : Module.End 𝕜 E) : Module.End 𝕜 Z :=
+  Z.orthogonalProjectionOnto.toLinearMap ∘ₗ U ∘ₗ Z.subtype
+
+/-- A compression evaluates by projecting the ambient image. -/
+@[simp]
+theorem orthogonalCompression_apply {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (Z : Submodule 𝕜 E) [Z.HasOrthogonalProjection]
+    (U : Module.End 𝕜 E) (z : Z) :
+    orthogonalCompression Z U z = Z.orthogonalProjectionOnto (U z) := by
+  simp [orthogonalCompression]
 
 /-- If a family of linear isometries `U` commutes with `M : X →L[𝕜] X` and eventually along a
 non-trivial filter `l` shifts every vector of a dense set `s` into `H`, then compressing `M` to `H`
