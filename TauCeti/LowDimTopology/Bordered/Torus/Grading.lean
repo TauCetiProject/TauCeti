@@ -301,17 +301,12 @@ theorem zpow_smul_mk_torusBoundedRho₁₂Grading_eq_iff {s₀ : S} {t : T}
       BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (torusBoundedRho₁₂Grading t 0) ↔
         k = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zpow_zero, one_smul]⟩
-  rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow, BalancedProduct.mk_eq_mk_iff,
-    torusBoundedRho₁₂Grading_zero] at h
-  obtain ⟨g, hg, hgt⟩ := h
-  obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hs₀ hg)
+  rw [torusBoundedRho₁₂Grading_zero] at h
+  -- Some `ρ₁ λ⁻ᵏ (λ gr(ρ₂) ρ₁)ᵐ ρ₁⁻¹`, which fixes `t`, is a power `(λ ρ₁₂)ʲ`.
+  obtain ⟨m, j, hj⟩ := BalancedProduct.exists_zpow_eq_of_center_smul_mk_eq hs₀ ht h
+  rw [inv_inv, Subgroup.coe_zpow] at hj
   set ρ₁ := (single (0 : Fin 4) 1 (by decide)).grading
   set ρ₁₂ := (single (0 : Fin 4) 2 (by decide)).grading
-  -- The element `ρ₁ λ⁻ᵏ gᵐ ρ₁⁻¹` fixes `t`, so it is a power `(λ ρ₁₂)ʲ`.
-  have hfix : (ρ₁ * ((lambda ^ k)⁻¹ * ((lambda * (single (1 : Fin 4) 2 (by decide)).grading *
-      ρ₁) ^ m * ρ₁⁻¹))) • t = t := by
-    rw [mul_smul, mul_smul, mul_smul, hgt, inv_smul_smul, smul_inv_smul]
-  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (ht hfix)
   -- Since `λ gr(ρ₂) gr(ρ₁) = ρ₁₂` and `ρ₁ ρ₁₂ ρ₁⁻¹ = λ ρ₁₂`, this reads `(λ ρ₁₂)ʲ = λ⁻ᵏ (λ ρ₁₂)ᵐ`.
   have hconj : ρ₁ * ρ₁₂ * ρ₁⁻¹ = lambda * ρ₁₂ := by
     rw [grading_single_mul_grading_single_eq_lambda_mul (by decide : (0 : Fin 4) < 1)
@@ -347,21 +342,16 @@ theorem eq_of_zpow_smul_mk_torusChainGrading_eq {n : ℕ} {s₀ : S} {t : T}
         BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (torusChainGrading n t (some l)) =
       BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (torusChainGrading n t (some l'))) :
     l = l' := by
-  rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow, BalancedProduct.mk_eq_mk_iff,
-    torusChainGrading_some, torusChainGrading_some] at h
-  obtain ⟨g, hg, hgt⟩ := h
-  obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hs₀ hg)
+  rw [torusChainGrading_some, torusChainGrading_some] at h
   set c := lambda * (single (1 : Fin 4) 2 (by decide)).grading *
     (single (0 : Fin 4) 1 (by decide)).grading
   set X : ℕ → StrandGradingGroup (Fin 4) := fun l ↦
     (lambda * (single (1 : Fin 4) 3 (by decide)).grading) ^ l *
       (lambda⁻¹ * (single (0 : Fin 4) 1 (by decide)).grading⁻¹) with hX
-  -- The element `X l⁻¹ λ⁻ᵏ cᵐ X l'` fixes `t`, so it is a power of the generator of the
-  -- stabilizer. Comparing the coefficients of `3` in the boundaries gives
-  -- `l' - l = j (n + 1)`.
-  have hfix : ((X l)⁻¹ * ((lambda ^ k)⁻¹ * (c ^ m * X l'))) • t = t := by
-    rw [mul_smul, mul_smul, mul_smul, hgt, inv_smul_smul, inv_smul_smul]
-  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (ht hfix)
+  -- Some `X l⁻¹ λ⁻ᵏ cᵐ X l'`, which fixes `t`, is a power of the generator of the stabilizer.
+  -- Comparing the coefficients of `3` in the boundaries gives `l' - l = j (n + 1)`.
+  obtain ⟨m, j, hj⟩ := BalancedProduct.exists_zpow_eq_of_center_smul_mk_eq hs₀ ht h
+  rw [Subgroup.coe_zpow] at hj
   have hb : j * (1 + n) = -((l : ℕ) : ℤ) + (l' : ℕ) := by
     simpa [hX, c, grading_single] using congrArg (fun g ↦ g.boundary 3) hj
   have hl := l.isLt
