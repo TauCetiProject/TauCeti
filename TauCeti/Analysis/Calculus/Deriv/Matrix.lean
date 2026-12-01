@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
@@ -39,7 +40,11 @@ and `(A *ᵥ y)' = A' *ᵥ y + A *ᵥ y'` (`Matrix.hasDerivAt_mulVec_of_entries`
 again differentiated entrywise. Their entries may lie in any normed algebra over the parameter
 field, not necessarily commutative. Combining them differentiates the real quadratic form
 `Re ⟪w, C w⟫` along real curves over `RCLike 𝕜`
-(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`).
+(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). For a symmetric matrix at the
+evaluation point over a commutative normed algebra, the two vector-derivative terms
+agree
+(`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries`), as in the energy identity for
+symmetric hyperbolic systems (F. John, *Partial Differential Equations*, 1982, Ch. 5, §3(a)).
 -/
 
 public section
@@ -100,6 +105,33 @@ theorem hasDerivAt_mulVec_of_entries {𝕜 𝔸 ι κ : Type*} [NontriviallyNorm
     HasDerivAt (fun τ ↦ A τ *ᵥ y τ) (A' *ᵥ y t + A t *ᵥ y') t :=
   hasDerivAt_pi.2 fun i ↦ by
     simpa only [mulVec, Pi.add_apply] using (hasDerivAt_pi.2 fun j ↦ hA i j).dotProduct hy
+
+section QuadraticForm
+
+variable {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
+  {M : 𝕜 → Matrix ι ι 𝔸} {M' : Matrix ι ι 𝔸}
+  {u : 𝕜 → ι → 𝔸} {u' : ι → 𝔸} {t : 𝕜}
+
+/-- The derivative of a matrix quadratic form with varying coefficients and argument. -/
+theorem hasDerivAt_dotProduct_mulVec_self_of_entries [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) t)
+    (hu : HasDerivAt u u' t) :
+    HasDerivAt (fun s ↦ u s ⬝ᵥ (M s *ᵥ u s))
+      (u' ⬝ᵥ (M t *ᵥ u t) + u t ⬝ᵥ (M' *ᵥ u t) + u t ⬝ᵥ (M t *ᵥ u')) t := by
+  simpa only [dotProduct_add, add_assoc] using hu.dotProduct (hasDerivAt_mulVec_of_entries hM hu)
+
+/-- Symmetry combines the two terms from differentiating the argument of the quadratic form. -/
+theorem IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries [NormedCommRing 𝔸]
+    [NormedAlgebra 𝕜 𝔸] (hS : (M t).IsSymm)
+    (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) t)
+    (hu : HasDerivAt u u' t) :
+    HasDerivAt (fun s ↦ u s ⬝ᵥ (M s *ᵥ u s))
+      (u t ⬝ᵥ (M' *ᵥ u t) + 2 * (u t ⬝ᵥ (M t *ᵥ u'))) t := by
+  have hswap := hS.dotProduct_mulVec_comm (x := u') (y := u t)
+  simpa only [hswap, two_mul, add_left_comm, add_assoc] using
+    Matrix.hasDerivAt_dotProduct_mulVec_self_of_entries hM hu
+
+end QuadraticForm
 
 /-- The derivative of the real quadratic form `t ↦ Re ⟪w t, C t w t⟫` along a real curve `w` of
 vectors and an entrywise differentiable real curve `C` of matrices over `RCLike 𝕜`. -/

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Semiclassical.Mixed
-public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal
+public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal.Basic
+public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal.Mixed
 public import TauCeti.Analysis.Sobolev.Trace.IteratedFDeriv
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
@@ -65,6 +66,22 @@ restriction normally along `V` restricts the normally dilated `u` to the hyperpl
 unscaled Sobolev norm of the normally dilated field, and the trace estimate at scale one applies to
 that field.
 
+The uniformly local mixed norms `‖·‖_{j,h,V,η}`
+(`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm`), which measure a field on every box of
+normal size comparable to `h` and horizontal size comparable to one, have the same trace estimate,
+with the cutoff `η` restricted to `{0} × E`. The normal dilation `N` along `p × V` fixes the
+hyperplane coordinate of a difference `(a, y) - (a, x) = (0, y - x)`, so
+`N_{h⁻¹} ((a, y) - (a, x)) = (0, N_{h⁻¹} (y - x))`, and localizing the trace about `x ∈ E` is
+tracing the localization of `f` about `(a, x)`
+(`Submodule.mixedSemiclassicalSobolevNorm_localization_hyperplane_le`). Hence, when the
+localizations of `f` at order `j + 1` are bounded, so are those of its trace at order `j`
+(`Submodule.bddAbove_mixedSemiclassicalSobolevNorm_localization_hyperplane`), and
+
+`‖f(a, ·)‖_{j,h,V,η(0, ·)} ≤ (j + 1) 2ʲ⁺² ‖f‖_{j+1,h,p×V,η}`
+
+(`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le`), uniformly in `h`, with no
+compact support needed for `f`.
+
 These are the trace estimates for the semiclassical, uniformly local and mixed norms in which
 Taubes measures the fields near a pseudoholomorphic curve, at the scale `h = (2r)^(-1/2)`.
 
@@ -82,6 +99,13 @@ Taubes measures the fields near a pseudoholomorphic curve, at the scale `h = (2r
 * `Submodule.mixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2`,
   `Submodule.mixedSemiclassicalSobolevNorm_hyperplane_le_comap_sndₗ`: the tangent and normal
   cases with the normal subspaces expressed through the coordinate embedding and projection.
+* `Submodule.mixedSemiclassicalSobolevNorm_localization_hyperplane_le`: centre by centre, the
+  localization of the trace about `x` is bounded by the `(j + 1)`-norm of the localization of `f`
+  about `(a, x)`.
+* `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le`: the trace estimate for the
+  uniformly local mixed norms of a tube, uniformly in `h`, with its tangent and normal cases
+  `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2` and
+  `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_comap_sndₗ`.
 
 ## References
 
@@ -260,22 +284,8 @@ theorem mixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2 {u : WithLp 2 (ℝ
     V.mixedSemiclassicalSobolevNorm j h (fun y ↦ u (WithLp.toLp 2 (a, y))) ≤
       (j + 1) * 2 ^ (j + 2) *
         (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).mixedSemiclassicalSobolevNorm (j + 1) h u := by
-  have hW : ((⊥ : Submodule ℝ ℝ).prod V).comap
-      (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap =
-      V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap := by
-    ext x
-    change (x.fst = 0 ∧ x.snd ∈ V) ↔ _
-    constructor
-    · rintro ⟨hx, hv⟩
-      refine ⟨x.snd, hv, ?_⟩
-      simp only [ContinuousLinearMap.coe_coe, WithLp.inrL2_apply]
-      apply WithLp.ofLp_injective 2
-      exact Prod.ext hx.symm rfl
-    · rintro ⟨y, hy, rfl⟩
-      simp only [ContinuousLinearMap.coe_coe, WithLp.inrL2_apply, WithLp.toLp_fst,
-        WithLp.toLp_snd]
-      exact ⟨trivial, hy⟩
-  simpa only [hW] using V.mixedSemiclassicalSobolevNorm_hyperplane_le ⊥ hu hsupp hh a
+  simpa only [← V.map_inrL2_eq_comap_bot_prod] using
+    V.mixedSemiclassicalSobolevNorm_hyperplane_le ⊥ hu hsupp hh a
 
 /-- **The trace on a normal hyperplane, uniformly in the scale.** Let `V` be a subspace of `E`,
 read as part of the normal directions of `ℝ × E` through the vectors `(s, v)`, `v ∈ V`, so that
@@ -290,12 +300,123 @@ theorem mixedSemiclassicalSobolevNorm_hyperplane_le_comap_sndₗ {u : WithLp 2 (
     V.mixedSemiclassicalSobolevNorm j h (fun y ↦ u (WithLp.toLp 2 (a, y))) ≤
       (j + 1) * 2 ^ (j + 2) *
         (V.comap (WithLp.sndₗ 2 ℝ ℝ E)).mixedSemiclassicalSobolevNorm (j + 1) h u := by
-  have hW : ((⊤ : Submodule ℝ ℝ).prod V).comap
-      (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap =
-      V.comap (WithLp.sndₗ 2 ℝ ℝ E) := by
-    ext x
-    change (x.fst ∈ (⊤ : Submodule ℝ ℝ) ∧ x.snd ∈ V) ↔ x.snd ∈ V
-    simp
-  simpa only [hW] using V.mixedSemiclassicalSobolevNorm_hyperplane_le ⊤ hu hsupp hh a
+  simpa only [← V.comap_sndₗ_eq_comap_top_prod] using
+    V.mixedSemiclassicalSobolevNorm_hyperplane_le ⊤ hu hsupp hh a
+
+/-! ### Traces of the uniformly local mixed norms -/
+
+variable {η : WithLp 2 (ℝ × E) → ℝ} {f : WithLp 2 (ℝ × E) → F}
+
+/-- **The trace of a localization in a tube.** Let `p × V` be the normal subspace of the tube
+`ℝ × E`, with normal dilations `N`. For `h > 0` and `η`, `f` of class `Cʲ⁺¹` on `ℝ × E` with `η`
+compactly supported, the localization about `x ∈ E` of the restriction of `f` to `{a} × E`, by the
+cutoff `η` restricted to `{0} × E`, is the restriction of the localization of `f` about `(a, x)`.
+Its norm `‖·‖_{j,h,V}` is therefore at most `(j + 1) 2ʲ⁺²` times the norm `‖·‖_{j+1,h,p×V}` of
+that localization. -/
+theorem mixedSemiclassicalSobolevNorm_localization_hyperplane_le (hη : ContDiff ℝ (j + 1) η)
+    (hηc : HasCompactSupport η) (hf : ContDiff ℝ (j + 1) f) (hh : 0 < h) (a : ℝ) (x : E) :
+    V.mixedSemiclassicalSobolevNorm j h (fun y : E ↦
+        η (WithLp.toLp 2 (0, V.normalDilation h⁻¹ (y - x))) • f (WithLp.toLp 2 (a, y))) ≤
+      (j + 1) * 2 ^ (j + 2) *
+        mixedSemiclassicalSobolevNorm
+          ((p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap) (j + 1) h fun z ↦
+            η ((((p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap).normalDilation
+              h⁻¹) (z - WithLp.toLp 2 (a, x))) • f z := by
+  set W := (p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap
+  -- The normal dilation fixes the vanishing hyperplane coordinate of `(a, y) - (a, x)`.
+  have hloc : (fun y : E ↦
+      η (WithLp.toLp 2 (0, V.normalDilation h⁻¹ (y - x))) • f (WithLp.toLp 2 (a, y))) =
+        fun y ↦ η (W.normalDilation h⁻¹ (WithLp.toLp 2 (a, y) - WithLp.toLp 2 (a, x))) •
+          f (WithLp.toLp 2 (a, y)) := by
+    ext y
+    rw [← WithLp.toLp_sub, Prod.mk_sub_mk, sub_self, normalDilation_comap_prod, WithLp.toLp_fst,
+      WithLp.toLp_snd, map_zero]
+  obtain ⟨hc, hs⟩ := W.contDiff_and_hasCompactSupport_localization hη hηc hf hh.ne'
+    (WithLp.toLp 2 (a, x))
+  rw [hloc]
+  exact V.mixedSemiclassicalSobolevNorm_hyperplane_le p hc hs hh a
+
+/-- When the localizations of `f` at order `j + 1` in the tube `ℝ × E` with normal subspace
+`p × V` are bounded above, so are the localizations at order `j` of its restriction to the
+hyperplane `{a} × E`, by the cutoff `η` restricted to `{0} × E`. -/
+theorem bddAbove_mixedSemiclassicalSobolevNorm_localization_hyperplane (hη : ContDiff ℝ (j + 1) η)
+    (hηc : HasCompactSupport η) (hf : ContDiff ℝ (j + 1) f) (hh : 0 < h)
+    (hb : BddAbove (Set.range fun z ↦
+      mixedSemiclassicalSobolevNorm
+        ((p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap) (j + 1) h fun y ↦
+          η ((((p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap).normalDilation
+            h⁻¹) (y - z)) • f y)) (a : ℝ) :
+    BddAbove (Set.range fun x : E ↦ V.mixedSemiclassicalSobolevNorm j h fun y ↦
+      η (WithLp.toLp 2 (0, V.normalDilation h⁻¹ (y - x))) • f (WithLp.toLp 2 (a, y))) := by
+  obtain ⟨M, hM⟩ := hb
+  refine ⟨(j + 1) * 2 ^ (j + 2) * M, Set.forall_mem_range.2 fun x ↦ ?_⟩
+  exact (V.mixedSemiclassicalSobolevNorm_localization_hyperplane_le p hη hηc hf hh a x).trans
+    (mul_le_mul_of_nonneg_left (hM (Set.mem_range_self _)) (by positivity))
+
+/-- **The trace estimate for the uniformly local mixed norms, uniformly in the scale.** Let `V` be
+a subspace of `E` and `p` a subspace of `ℝ`, so that `p × V` is the normal subspace of the tube
+`ℝ × E`. For `h > 0`, a compactly supported cutoff `η` of class `Cʲ⁺¹` on `ℝ × E` and `f` of class
+`Cʲ⁺¹` whose localizations at order `j + 1` are bounded above, the restriction of `f` to the
+hyperplane `{a} × E` satisfies `‖f(a, ·)‖_{j,h,V,η(0, ·)} ≤ (j + 1) 2ʲ⁺² ‖f‖_{j+1,h,p×V,η}`. The
+constant is independent of `h`, `a` and `f`. -/
+theorem uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le (hη : ContDiff ℝ (j + 1) η)
+    (hηc : HasCompactSupport η) (hf : ContDiff ℝ (j + 1) f) (hh : 0 < h)
+    (hb : BddAbove (Set.range fun z ↦
+      mixedSemiclassicalSobolevNorm
+        ((p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap) (j + 1) h fun y ↦
+          η ((((p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap).normalDilation
+            h⁻¹) (y - z)) • f y)) (a : ℝ) :
+    V.uniformlyLocalMixedSemiclassicalSobolevNorm j h (fun y : E ↦ η (WithLp.toLp 2 (0, y)))
+        (fun y ↦ f (WithLp.toLp 2 (a, y))) ≤
+      (j + 1) * 2 ^ (j + 2) *
+        uniformlyLocalMixedSemiclassicalSobolevNorm
+          ((p.prod V).comap (WithLp.linearEquiv 2 ℝ (ℝ × E)).toLinearMap) (j + 1) h η f :=
+  V.uniformlyLocalMixedSemiclassicalSobolevNorm_le fun x ↦
+    (V.mixedSemiclassicalSobolevNorm_localization_hyperplane_le p hη hηc hf hh a x).trans
+      (mul_le_mul_of_nonneg_left
+        (mixedSemiclassicalSobolevNorm_le_uniformlyLocalMixedSemiclassicalSobolevNorm _ hb _)
+        (by positivity))
+
+/-- **The uniformly local trace on a tangent hyperplane.** With `V` read as the normal directions
+of `ℝ × E` through the vectors `(0, v)`, `v ∈ V`, so that the first coordinate is tangent: for
+`h > 0`, a compactly supported cutoff `η` of class `Cʲ⁺¹` and `f` of class `Cʲ⁺¹` whose
+localizations at order `j + 1` are bounded above,
+`‖f(a, ·)‖_{j,h,V,η(0, ·)} ≤ (j + 1) 2ʲ⁺² ‖f‖_{j+1,h,V,η}`. -/
+theorem uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2
+    (hη : ContDiff ℝ (j + 1) η) (hηc : HasCompactSupport η) (hf : ContDiff ℝ (j + 1) f)
+    (hh : 0 < h)
+    (hb : BddAbove (Set.range fun z ↦
+      (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).mixedSemiclassicalSobolevNorm (j + 1) h fun y ↦
+        η ((V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).normalDilation h⁻¹ (y - z)) • f y))
+    (a : ℝ) :
+    V.uniformlyLocalMixedSemiclassicalSobolevNorm j h (fun y : E ↦ η (WithLp.toLp 2 (0, y)))
+        (fun y ↦ f (WithLp.toLp 2 (a, y))) ≤
+      (j + 1) * 2 ^ (j + 2) *
+        (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).uniformlyLocalMixedSemiclassicalSobolevNorm
+          (j + 1) h η f := by
+  simpa only [← V.map_inrL2_eq_comap_bot_prod] using
+    V.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le ⊥ hη hηc hf hh
+      (by simpa only [← V.map_inrL2_eq_comap_bot_prod] using hb) a
+
+/-- **The uniformly local trace on a normal hyperplane.** With `V` read as part of the normal
+directions of `ℝ × E` through the vectors `(s, v)`, `v ∈ V`, so that the first coordinate is
+normal too: for `h > 0`, a compactly supported cutoff `η` of class `Cʲ⁺¹` and `f` of class `Cʲ⁺¹`
+whose localizations at order `j + 1` are bounded above,
+`‖f(a, ·)‖_{j,h,V,η(0, ·)} ≤ (j + 1) 2ʲ⁺² ‖f‖_{j+1,h,ℝ × V,η}`. -/
+theorem uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_comap_sndₗ
+    (hη : ContDiff ℝ (j + 1) η) (hηc : HasCompactSupport η) (hf : ContDiff ℝ (j + 1) f)
+    (hh : 0 < h)
+    (hb : BddAbove (Set.range fun z ↦
+      (V.comap (WithLp.sndₗ 2 ℝ ℝ E)).mixedSemiclassicalSobolevNorm (j + 1) h fun y ↦
+        η ((V.comap (WithLp.sndₗ 2 ℝ ℝ E)).normalDilation h⁻¹ (y - z)) • f y))
+    (a : ℝ) :
+    V.uniformlyLocalMixedSemiclassicalSobolevNorm j h (fun y : E ↦ η (WithLp.toLp 2 (0, y)))
+        (fun y ↦ f (WithLp.toLp 2 (a, y))) ≤
+      (j + 1) * 2 ^ (j + 2) *
+        (V.comap (WithLp.sndₗ 2 ℝ ℝ E)).uniformlyLocalMixedSemiclassicalSobolevNorm
+          (j + 1) h η f := by
+  simpa only [← V.comap_sndₗ_eq_comap_top_prod] using
+    V.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le ⊤ hη hηc hf hh
+      (by simpa only [← V.comap_sndₗ_eq_comap_top_prod] using hb) a
 
 end Submodule

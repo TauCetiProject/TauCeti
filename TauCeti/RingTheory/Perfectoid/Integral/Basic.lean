@@ -53,6 +53,8 @@ makes it bijective, so `A` is reduced with surjective Frobenius.
   `θ : W(A♭) → A` is surjective.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.coeff_surjective`: every coordinate `A♭ → A ⧸ p` of
   the tilt is surjective.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_natCast_dvd_sub_untilt`: every element is a
+  sharp modulo `p`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_natCast_dvd_sub_pow`: every element is a
   `p`-th power modulo `p`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.frobeniusModPow_surjective`: for every `π` with
@@ -147,6 +149,15 @@ theorem surjective_fontaineTheta [Fact ¬IsUnit (p : A)] :
 theorem coeff_surjective [Fact ¬IsUnit (p : A)] (n : ℕ) :
     Function.Surjective (PreTilt.coeff (O := A) (p := p) n) :=
   Perfection.coeff_surjective ((surjective_frobenius_modP_iff A).mpr exists_natCast_dvd_sub_pow) n
+
+/-- In an integral perfectoid ring, every element is a sharp modulo `p`: for every `a ∈ A` there
+is `b ∈ A♭` with `a ≡ b♯` modulo `p`. -/
+theorem exists_natCast_dvd_sub_untilt [Fact ¬IsUnit (p : A)] (a : A) :
+    ∃ b : PreTilt A p, (p : A) ∣ a - b.untilt := by
+  obtain ⟨b, hb⟩ := coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) a)
+  refine ⟨b, ?_⟩
+  rw [← mem_span_singleton, ← Ideal.Quotient.eq, PreTilt.mk_untilt_eq_coeff_zero]
+  exact hb.symm
 
 /-- In an integral perfectoid ring, Frobenius `A ⧸ π → A ⧸ π ^ p` is surjective for every `π`
 with `π ^ p ∣ p`, with no completeness assumption on `π`. This is the surjectivity half of

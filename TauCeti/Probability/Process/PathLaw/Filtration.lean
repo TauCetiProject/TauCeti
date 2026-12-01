@@ -107,4 +107,13 @@ theorem measurableSet_hittingAfter_coord_ne_top {α : Type*} [MeasurableSpace α
   ((measurableSet_singleton ⊤).preimage
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hs).measurable').compl
 
+/-- The event that the coordinate process enters a measurable set `s` after time `m` strictly
+before it enters a measurable set `t` after time `k` is measurable. -/
+theorem measurableSet_hittingAfter_coord_lt {α : Type*} [MeasurableSpace α] {s t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (m k : ℕ) :
+    MeasurableSet {x : ℕ → α | hittingAfter (fun n (x : ℕ → α) => x n) s m x <
+      hittingAfter (fun n (x : ℕ → α) => x n) t k x} :=
+  measurableSet_lt (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := m) hs).measurable'
+    (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := k) ht).measurable'
+
 end TauCeti.Probability

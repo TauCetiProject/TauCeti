@@ -10,9 +10,9 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.LogDecay
 import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem
 import TauCeti.NumberTheory.Chebyshev.TwistedResidueClass
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Asymptotic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Logarithmic decay of the signed prime remainder
@@ -41,7 +41,7 @@ theorem eventually_abs_primeRemainder_le_log_rpow (d q : ℕ) [Fact d.Prime] [Ne
     (hd : d ≠ 2) (hq : q.Coprime d) (B : ℝ) :
     ∀ᶠ y : ℝ in atTop, |primeRemainder d q y| ≤ Real.log y ^ (-B) := by
   let χ : DirichletCharacter ℂ d := (quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ)
-  have hχ : χ ≠ 1 := DirichletCharacter.quadraticChar_ringHomComp_ne_one (by simp) hd
+  have hχ : χ ≠ 1 := quadraticChar_ringHomComp_ne_one (by rwa [ZMod.ringChar_zmod_n]) (by simp)
   have hE : (fun t : ℝ ↦ (∑ n ∈ Icc 1 ⌊t⌋₊, (primeWeight d q n : ℂ)) -
       (q.totient : ℂ)⁻¹ * t) =O[atTop] fun t ↦ t / log t ^ (B + 2) := by
     refine (Chebyshev.isBigO_sum_residueClass_smul_one_sub_char isUnit_one hq χ hχ
