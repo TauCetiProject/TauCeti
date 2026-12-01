@@ -69,7 +69,13 @@ rate `-c` of `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv` giv
 `‖exp(c ρ) (Q†)ₙ g‖₂ ≤ K Mⁿ ‖exp(c ρ) g‖₂` when `‖aⱼ‖∞ ≤ Mʲ` for `1 ≤ j ≤ n`
 (`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`). The
 weighted Sobolev estimates at every order are in
-`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.IteratedDeriv`.
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.IteratedDeriv`, and those for `Q†` and
+`(Q†)'` with weights centred on the zeros, uniform over the whole moduli space, in
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.ZeroCentred`.
+
+The coordinate lemmas for the zeroth-order term `Z(b, ·)` and its transpose hold for any weight
+`exp(c φ)` (`exists_forall_exists_inclusionLp_ae_eq_holderL`,
+`exists_forall_exists_inclusionLp_ae_eq_adjoint_holderL`), so both weightings share them.
 
 ## References
 
@@ -90,30 +96,59 @@ local notation "μ⊤" => Measure.restrict (volume : Measure ℂ) ((⊤ : Opens 
 
 /-! ### Weighted Sobolev estimates for the adjoints -/
 
+/-- **The coordinates of the zeroth-order term.** For every order `k` there is a constant `C` with
+the following property. Let `b` be the `L∞` class of a smooth field `β` whose coordinates have
+derivatives bounded by `M` through order `k`, let `φ : ℂ → ℝ` be any weight, such as
+`ρ(z) = √(1 + |z|²)`, and let `u : Fin 4 → H^(k+1)(ℂ)` be coordinates of `exp(c φ) y` for some
+`y ∈ L²`. Then `exp(c φ) Z(b, y)` has coordinates `W : Fin 4 → H^k(ℂ)` with `‖W‖ ≤ C M ‖u‖`. -/
+theorem exists_forall_exists_inclusionLp_ae_eq_holderL (k : ℕ) :
+    ∃ C ≥ 0, ∀ (b : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (β : ℂ → EuclideanSpace ℝ (Fin 4))
+      (M c : ℝ) {φ : ℂ → ℝ}, b =ᵐ[μ⊤] β → ContDiff ℝ ∞ β →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β z i) z‖ ≤ M) →
+      ∀ (y : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * φ z) • y z) i : ℂ)) →
+      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (W i)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * φ z) • gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 b y z) i : ℂ)) ∧
+        ‖W‖ ≤ C * M * ‖u‖ := by
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
+  refine ⟨C, hC, fun b β M c φ hb hβ hβb y u hu ↦ ?_⟩
+  -- `exp(c φ) Z(β, y)` is minus `-Z(β, exp(c φ) y)`.
+  obtain ⟨W, hW, hWn⟩ := hCb β hβ M hβb _ u hu
+  refine ⟨-W, fun i ↦ ?_, by rwa [norm_neg]⟩
+  rw [Pi.neg_apply]
+  filter_upwards [coeFn_inclusionLp_neg_ae_eq _ (hW i),
+    (coeFn_holder (r := 2) gaugeFixedZerothOrder b y).filter_mono
+      (ae_mono (Measure.restrict_coe_opens_top _).ge),
+    hb.filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z h₁ h₂ h₃
+  rw [h₁, holderL_apply_apply, h₂, h₃, map_smul, PiLp.neg_apply, ofReal_neg, neg_neg]
+
 /-- **The coordinates of the adjoint zeroth-order term.** For every order `k` there is a constant
 `C` with the following property. Let `b` be the `L∞` class of a smooth field `β` whose coordinates
-have derivatives bounded by `M` through order `k`, and let `u : Fin 4 → H^(k+1)(ℂ)` be coordinates
-of `exp(c ρ) h` for some `h ∈ L²`, where `ρ(z) = √(1 + |z|²)`. Then `exp(c ρ) Z(b, ·)† h` has
-coordinates `W : Fin 4 → H^k(ℂ)` with `‖W‖ ≤ C M ‖u‖`. -/
+have derivatives bounded by `M` through order `k`, let `φ : ℂ → ℝ` be any weight, such as
+`ρ(z) = √(1 + |z|²)`, and let `u : Fin 4 → H^(k+1)(ℂ)` be coordinates of `exp(c φ) h` for some
+`h ∈ L²`. Then `exp(c φ) Z(b, ·)† h` has coordinates `W : Fin 4 → H^k(ℂ)` with
+`‖W‖ ≤ C M ‖u‖`. -/
 theorem exists_forall_exists_inclusionLp_ae_eq_adjoint_holderL (k : ℕ) :
     ∃ C ≥ 0, ∀ (b : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (β : ℂ → EuclideanSpace ℝ (Fin 4))
-      (M c : ℝ), b =ᵐ[μ⊤] β → ContDiff ℝ ∞ β →
+      (M c : ℝ) {φ : ℂ → ℝ}, b =ᵐ[μ⊤] β → ContDiff ℝ ∞ β →
       (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β z i) z‖ ≤ M) →
       ∀ (h : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
       (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
-        fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • h z) i : ℂ)) →
+        fun z ↦ ((Real.exp (c * φ z) • h z) i : ℂ)) →
       ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
         (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (W i)) =ᵐ[volume]
-          fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) •
+          fun z ↦ ((Real.exp (c * φ z) •
             ContinuousLinearMap.adjoint (gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 b) h z) i : ℂ)) ∧
         ‖W‖ ≤ C * M * ‖u‖ := by
   obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_add_mulVec (le_refl k)
-  refine ⟨C, hC, fun b β M c hb hβ hβb h u hu ↦ ?_⟩
+  refine ⟨C, hC, fun b β M c φ hb hβ hβb h u hu ↦ ?_⟩
   have hZ (i j : Fin 4) :=
     contDiff_and_norm_iteratedFDeriv_gaugeFixedZerothOrderMatrix_le hβ hβb j i
   have hk : (k : ℝ) ≤ k + 1 := by linarith
   obtain ⟨hun, hu'⟩ := norm_inclusion_le_and_ae_eq hk (Nat.cast_nonneg k) hu
-  -- `exp(c ρ) Z(β, ·)† h` is `0 + A (exp(c ρ) h)` for the transposed matrix
+  -- `exp(c φ) Z(β, ·)† h` is `0 + A (exp(c φ) h)` for the transposed matrix
   -- `A = (gaugeFixedZerothOrderMatrix β)ᵀ`.
   obtain ⟨W, hW, hWn⟩ := hCb (fun i j z ↦ gaugeFixedZerothOrderMatrix (β z) j i)
     (fun i j ↦ (hZ i j).1) M (fun i j ↦ (hZ i j).2) _ 0
@@ -130,30 +165,26 @@ theorem exists_forall_exists_inclusionLp_ae_eq_adjoint_holderL (k : ℕ) :
     have hM : 0 ≤ M := (norm_nonneg _).trans (hβb 0 0 (Nat.zero_le k) 0)
     gcongr
 
-/-- Coordinates of `exp(c ρ) F` and `exp(c ρ) G` in `H^s(ℂ)` give coordinates of
-`exp(c ρ) (F - G)`, for `F, G ∈ L²`. -/
-private theorem coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub {s c : ℝ} {hs : 0 ≤ s}
+/-- Coordinates of `exp(c φ) F` and `exp(c φ) G` in `H^s(ℂ)` give coordinates of
+`exp(c φ) (F - G)`, for `F, G ∈ L²` and any weight `φ`. -/
+theorem coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub {s c : ℝ} {hs : 0 ≤ s} {φ : ℂ → ℝ}
     {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
-    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • F z) i : ℂ))
-    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • G z) i : ℂ)) :
+    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume] fun z ↦ ((Real.exp (c * φ z) • F z) i : ℂ))
+    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume] fun z ↦ ((Real.exp (c * φ z) • G z) i : ℂ)) :
     ⇑(inclusionLp hs (v₁ - v₂)) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • (F - G) z) i : ℂ) := by
+      fun z ↦ ((Real.exp (c * φ z) • (F - G) z) i : ℂ) := by
   filter_upwards [coeFn_inclusionLp_sub_ae_eq _ h₁ h₂,
     (Lp.coeFn_sub F G).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
   rw [hz, hz', Pi.sub_apply, smul_sub, PiLp.sub_apply, ofReal_sub]
 
-/-- Coordinates of `exp(c ρ) F` and `exp(c ρ) G` in `H^s(ℂ)` give coordinates of
-`exp(c ρ) (F + G)`, for `F, G ∈ L²`. -/
-private theorem coeFn_inclusionLp_add_ae_eq_exp_mul_smul_add {s c : ℝ} {hs : 0 ≤ s}
+/-- Coordinates of `exp(c φ) F` and `exp(c φ) G` in `H^s(ℂ)` give coordinates of
+`exp(c φ) (F + G)`, for `F, G ∈ L²` and any weight `φ`. -/
+private theorem coeFn_inclusionLp_add_ae_eq_exp_mul_smul_add {s c : ℝ} {hs : 0 ≤ s} {φ : ℂ → ℝ}
     {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
-    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • F z) i : ℂ))
-    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • G z) i : ℂ)) :
+    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume] fun z ↦ ((Real.exp (c * φ z) • F z) i : ℂ))
+    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume] fun z ↦ ((Real.exp (c * φ z) • G z) i : ℂ)) :
     ⇑(inclusionLp hs (v₁ + v₂)) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • (F + G) z) i : ℂ) := by
+      fun z ↦ ((Real.exp (c * φ z) • (F + G) z) i : ℂ) := by
   filter_upwards [coeFn_inclusionLp_add_ae_eq _ h₁ h₂,
     (Lp.coeFn_add F G).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
   rw [hz, hz', Pi.add_apply, smul_add, PiLp.add_apply, ofReal_add]
@@ -344,7 +375,7 @@ onto the values of the kernel. Then the derivative of the adjoints along `v` is
 
 Indeed `Q' f = -Q (Z (Q f))` up to its kernel component, whose pairing with `y₀` is
 `⟪Q f, Q (Z y₀)⟫`. -/
-private theorem fderiv_adjoint_orthogonalRightInverse_apply_eq {m : ℕ}
+theorem fderiv_adjoint_orthogonalRightInverse_apply_eq {m : ℕ}
     {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
     (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -431,24 +462,14 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_orthogonalRightInverse_ho
         ‖u‖ ≤ K * M * ‖u₀‖ := by
   obtain ⟨KQ, hKQ, hKQb⟩ :=
     exists_forall_norm_exp_mul_smul_orthogonalRightInverse_le_of_forall_mem_norm_le m R₀ B hc k
-  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_holderL k
   refine ⟨KQ * C, by positivity, ?_⟩
   intro x D hx hxb hsol hframe hD hD₀ a hax b β M hb hβ hβb y u₀ hu₀
-  set S := gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 b
-  -- The `H^k` coordinates `-W` of `exp(c ρ) Z(b, y)`.
-  obtain ⟨W, hW, hWn⟩ := hCb β hβ M hβb _ u₀ hu₀
-  have hSy (i : Fin 4) : ⇑(inclusionLp (Nat.cast_nonneg k) ((-W) i)) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • S y z) i : ℂ) := by
-    rw [Pi.neg_apply]
-    filter_upwards [coeFn_inclusionLp_neg_ae_eq _ (hW i),
-      (coeFn_holder (r := 2) gaugeFixedZerothOrder b y).filter_mono
-        (ae_mono (Measure.restrict_coe_opens_top _).ge),
-      hb.filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z h₁ h₂ h₃
-    rw [h₁, holderL_apply_apply, h₂, h₃, map_smul, PiLp.neg_apply, ofReal_neg, neg_neg]
-  -- The weighted Sobolev estimate for `Q` applies.
-  obtain ⟨u, hu, hun⟩ := hKQb x D hx hxb hsol hframe hD hD₀ a hax (S y) _ hSy
+  -- The `H^k` coordinates `W` of `exp(c ρ) Z(b, y)`, and the weighted Sobolev estimate for `Q`.
+  obtain ⟨W, hW, hWn⟩ := hCb b β M c hb hβ hβb y u₀ hu₀
+  obtain ⟨u, hu, hun⟩ := hKQb x D hx hxb hsol hframe hD hD₀ a hax _ W hW
   refine ⟨u, hu, hun.trans ?_⟩
-  calc KQ * ‖-W‖ ≤ KQ * (C * M * ‖u₀‖) := by rw [norm_neg]; gcongr
+  calc KQ * ‖W‖ ≤ KQ * (C * M * ‖u₀‖) := by gcongr
     _ = KQ * C * M * ‖u₀‖ := by ring
 
 /-- **The weighted Sobolev estimate for the parameter derivative of the adjoints of the orthogonal
