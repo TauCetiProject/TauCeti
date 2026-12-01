@@ -18,8 +18,8 @@ public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 An automorphism of a ring as a module over itself sends one to a unit. Consequently,
 the scalar comparing the images of one under two isomorphisms is a unit as well.
 
-A natural number `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M` vanishes
-(`ModuleCat.nsmul_id_eq_zero_iff`).
+A natural number or integer `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M`
+vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`).
 
 `TauCeti.rightRegularEnd` is the ring homomorphism from a ring to the endomorphisms of its
 lifted right regular module. `TauCeti.rightRegularEnd_asHom` computes it as left multiplication.
@@ -80,6 +80,11 @@ theorem isUnit_of_apply_one_eq_smul {M : ModuleCat R}
 /-- A natural number `e` kills a module `M`, in the sense that `e • 𝟙 M = 0`, exactly when
 `e • x = 0` for every element `x` of `M`. -/
 theorem nsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℕ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
+  ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
+
+/-- An integer `e` kills a module `M`, in the sense that `e • 𝟙 M = 0`, exactly when `e • x = 0`
+for every element `x` of `M`. -/
+theorem zsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℤ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
   ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
 
 end ModuleCat

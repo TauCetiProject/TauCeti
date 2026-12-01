@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.End
 public import TauCeti.Algebra.Category.ModuleCat.Filtration.Complete
 public import TauCeti.Algebra.Category.ModuleCat.Filtration.Graded
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Hom
 public import TauCeti.Algebra.Homology.SpectralSequence.ZeroDifferentials
+public import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Check: the spectral sequence component does not determine a morphism
@@ -157,26 +159,6 @@ variable {ℓ : ℤ}
 noncomputable abbrev adic (ℓ : ℤ) : FilteredObject (ModuleCat.{0} ℤ) ℤᵒᵖ :=
   adicFiltration (Ideal.span {ℓ}) ℤ
 
-/-- The step `F^p = ℓ^p ℤ` of the `ℓ`-adic filtration of `ℤ`, with `F^p = ℤ` for `p ≤ 0`. -/
-abbrev adicStep (ℓ p : ℤ) : Submodule ℤ ℤ :=
-  (Ideal.span {ℓ}) ^ p.toNat • (⊤ : Submodule ℤ ℤ)
-
-/-- Membership in the step `F^p = ℓ^p ℤ` of the `ℓ`-adic filtration. -/
-lemma mem_adic_step_iff (p : ℤ) (x : ℤ) : x ∈ adicStep ℓ p ↔ ℓ ^ p.toNat ∣ x := by
-  rw [adicStep, Ideal.span_singleton_pow, ← Ideal.mem_span_singleton]
-  change x ∈ Ideal.span {ℓ ^ p.toNat} * ⊤ ↔ _
-  rw [Ideal.mul_top]
-
-/-- For `m : ℤ` and a `ℤ`-module `M`, `m • 𝟙 M = 0` if and only if `m` kills every element. -/
-lemma zsmul_id_eq_zero_iff (m : ℤ) (M : ModuleCat.{0} ℤ) :
-    m • 𝟙 M = 0 ↔ ∀ y : M, m • y = 0 := by
-  constructor
-  · intro h y
-    simpa using congrArg (fun g ↦ ModuleCat.Hom.hom g y) h
-  · intro h
-    ext y
-    simpa using h y
-
 /-- `m • 𝟙` vanishes on isomorphic objects simultaneously. -/
 lemma zsmul_id_eq_zero_iff_of_iso {X Y : ModuleCat.{0} ℤ} (e : X ≅ Y) (m : ℤ) :
     m • 𝟙 X = 0 ↔ m • 𝟙 Y = 0 := by
@@ -190,23 +172,21 @@ lemma zsmul_id_eq_zero_iff_of_iso {X Y : ModuleCat.{0} ℤ} (e : X ≅ Y) (m : �
 if and only if `ℓ ∣ m`. -/
 theorem zsmul_id_gr_adicFiltration_eq_zero_iff (m : ℤ) :
     (∀ p, m • 𝟙 ((gr p).obj (adic ℓ)) = 0) ↔ ℓ ∣ m := by
-  have e (p : ℤ) : (gr p).obj (adic ℓ) ≅ ModuleCat.of ℤ (adicStep ℓ p ⧸
-      (adicStep ℓ (p + 1)).comap (adicStep ℓ p).subtype) :=
-    grIsoOfAntitone (adicStep ℓ) (fun _ _ hpq ↦
-      Submodule.smul_mono_left (Ideal.pow_le_pow_right (Int.toNat_le_toNat hpq))) p
+  have e (p : ℤ) := grIsoOfAntitone _ (antitone_adicFiltration_step (Ideal.span {ℓ}) ℤ) p
   rw [forall_congr' fun p ↦ zsmul_id_eq_zero_iff_of_iso (e p) m]
-  simp only [zsmul_id_eq_zero_iff]
+  simp only [ModuleCat.zsmul_id_eq_zero_iff]
   constructor
   · intro h
-    have h0 := h 0 (Submodule.Quotient.mk ⟨1, (mem_adic_step_iff 0 1).2 (by simp)⟩)
+    have h0 := h 0 (Submodule.Quotient.mk
+      ⟨1, (Ideal.mem_span_singleton_pow_smul_top_iff ℓ 1 0).2 (by simp)⟩)
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-      Submodule.coe_subtype, SetLike.val_smul, mem_adic_step_iff] at h0
+      Submodule.coe_subtype, SetLike.val_smul, Ideal.mem_span_singleton_pow_smul_top_iff] at h0
     simpa using h0
   · rintro ⟨k, rfl⟩ p y
     induction y using Submodule.Quotient.induction_on with | _ x
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-      Submodule.coe_subtype, SetLike.val_smul, mem_adic_step_iff]
-    obtain ⟨c, hc⟩ := (mem_adic_step_iff p x).1 x.property
+      Submodule.coe_subtype, SetLike.val_smul, Ideal.mem_span_singleton_pow_smul_top_iff]
+    obtain ⟨c, hc⟩ := (Ideal.mem_span_singleton_pow_smul_top_iff ℓ x p.toNat).1 x.property
     refine Dvd.dvd.trans (pow_dvd_pow ℓ (show (p + 1).toNat ≤ p.toNat + 1 by lia)) ?_
     exact ⟨k * c, by rw [smul_eq_mul, hc, pow_succ]; ring⟩
 
