@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Range
+import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
 
 /-!
 # Nilpotence detected by joint eigenvectors
@@ -39,13 +40,6 @@ theorem MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector
   | add p q hp hq => simp [hp, hq, add_smul]
   | mul_X p i hp => simp [hχ, hp, smul_smul, mul_comm]
 
-private theorem eq_zero_of_pow_eq_zero_of_apply_eq_smul
-    {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [IsTorsionFree R M]
-    {f : End R M} {n : ℕ} {c : R} {v : M} (hf : f ^ n = 0) (hv : v ≠ 0) (h : f v = c • v) :
-    c = 0 :=
-  (End.HasEigenvalue.isNilpotent_of_isNilpotent ⟨n, hf⟩
-    (End.hasEigenvalue_of_hasEigenvector ⟨End.mem_eigenspace_iff.mpr h, hv⟩)).eq_zero
-
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
 /-- A commuting endomorphism that kills all joint eigenvectors of a commuting triangularizable
@@ -74,7 +68,7 @@ theorem AlgHom.pow_finrank_eq_zero_iff_forall_apply_eq_zero_of_jointEigenvector
       (∃ v : V, v ≠ 0 ∧ ∀ b, ρ b v = χ b • v) → χ a = 0 := by
   constructor
   · rintro hp χ ⟨v, hv, hχ⟩
-    exact eq_zero_of_pow_eq_zero_of_apply_eq_smul hp hv (hχ a)
+    exact End.eq_zero_of_isNilpotent_of_apply_eq_smul ⟨_, hp⟩ hv (hχ a)
   · intro h
     apply TauCeti.pow_finrank_eq_zero_of_forall_jointEigenvector_apply_eq_zero (A := fun b ↦ ρ b)
       (fun i j _ ↦ (Commute.all i j).map ρ) htri
@@ -95,7 +89,7 @@ theorem MvPolynomial.pow_finrank_eq_zero_iff_forall_aeval_eq_zero_of_jointEigenv
       (∃ v : V, v ≠ 0 ∧ ∀ i, ρ (X i) v = χ i • v) → aeval χ P = 0 := by
   constructor
   · rintro hp χ ⟨v, hv, hχ⟩
-    exact eq_zero_of_pow_eq_zero_of_apply_eq_smul hp hv
+    exact End.eq_zero_of_isNilpotent_of_apply_eq_smul ⟨_, hp⟩ hv
       (algHom_apply_eq_aeval_smul_of_jointEigenvector ρ hχ P)
   · intro h
     apply TauCeti.pow_finrank_eq_zero_of_forall_jointEigenvector_apply_eq_zero
