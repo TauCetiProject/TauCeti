@@ -191,9 +191,7 @@ namespace Diffeotopy
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- A diffeotopy preserving `σ` at every time is homotopic through diffeomorphisms preserving `σ`,
 relative to both time ends, to a diffeotopy whose motion on `[0, 1]` is the restriction of a smooth
-family `φ_u`, `u ∈ ℝ`, of diffeomorphisms preserving `σ`, each of which is a time slice of `Φ`.
-This is the reparametrization `TauCeti.Diffeotopy.exists_reparam_timeSlice_eq_comp`, whose time
-slices `φ_{c u}` are time slices of `Φ` and so preserve `σ`. -/
+family `φ_u`, `u ∈ ℝ`, of diffeomorphisms preserving `σ`, each of which is a time slice of `Φ`. -/
 theorem exists_homotopicWith_apply_eq {σ : SmoothForm I M ℝ 2} {Φ : Diffeotopy I ∞ M}
     (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ) :
     ∃ (Φ' : Diffeotopy I ∞ M) (φ : ℝ → M ≃ M), HomotopicWith (diffeomorphStabilizer σ) Φ' Φ ∧

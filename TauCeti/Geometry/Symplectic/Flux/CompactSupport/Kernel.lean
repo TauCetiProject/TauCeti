@@ -121,7 +121,7 @@ theorem exists_hasCompactSupport_isHamiltonianVectorField_eulerianField
       (((isSmoothForm_def ∞ _).1 (SmoothForm.isSmoothForm σ)).mdifferentiable (by simp))
       ((isClosed_def σ).1 hσ) hφσ u
   have hβK : tsupport (α := E [⋀^Fin 1]→L[ℝ] ℝ) β.val ⊆ K := by
-    rw [show β.val = _ from hβ]
+    rw [hβ]
     refine (RoughForm.tsupport_interior_subset _ _).trans
       (closure_minimal (fun x hx ↦ ?_) hK.isClosed)
     by_contra hxK
@@ -210,10 +210,13 @@ theorem compactHamiltonianGroup_eq_compactIsotopyStabilizer
       hF.contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
     refine final_mem_compactHamiltonianGroup hK hΦ'K hΦ'σ (hF.sub_comp_snd hc) hL
       fun x hx t ↦ ?_
-    have := hF.sub_apply_eq_sub_apply_of_isHamiltonianVectorField
+    -- `F_t - G t ∘ φ_t` is constant, and `φ_t` fixes `x, y ∉ L`, where `G t` vanishes.
+    have hFG := hF.sub_apply_eq_sub_apply_of_isHamiltonianVectorField
       ((hG t).mdifferentiable (by simp)) (hvel t ▸ hGX t) x y
-    rwa [show Φ' (t, x) = x from hΦ'K t fun h ↦ hx (hKL' h), show Φ' (t, y) = y from
-      hΦ'K t fun h ↦ hy (hKL' h), hGL t x hx, hGL t y hy, sub_zero, sub_zero, ← sub_eq_zero] at this
+    have hΦx : Φ' (t, x) = x := hΦ'K t fun h ↦ hx (hKL' h)
+    have hΦy : Φ' (t, y) = y := hΦ'K t fun h ↦ hy (hKL' h)
+    rw [hΦx, hΦy, hGL t x hx, hGL t y hy, sub_zero, sub_zero] at hFG
+    exact sub_eq_zero.2 hFG
   · -- Otherwise `L` is the whole compact manifold, and every Hamiltonian vanishes outside it.
     simp only [not_exists, not_not] at hLM
     exact final_mem_compactHamiltonianGroup hK hΦ'K hΦ'σ hF hL fun x hx ↦ absurd (hLM x) hx
