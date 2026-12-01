@@ -725,7 +725,7 @@ theorem degree_eq_one_iff_forall_exists_valuation_sub_lt_one :
         IsLocalRing.residue P.integers a = algebraMap k P.ResidueField c := by
     intro a c
     rw [← hsub a c, ← P.residue_eq_zero_iff_valuation_lt_one, _root_.map_sub, sub_eq_zero]
-    rw [← P.eval_apply (algebraMap k P.integers c), P.eval.commutes]
+    rw [P.algebraMap_residueField]
   rw [degree_eq_one_iff_algebraMap_surjective]
   constructor
   · intro h f hf
@@ -752,8 +752,7 @@ theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
 def IsRational : Prop := P.degree = 1
 
 /-- Rationality of a place is equivalent to its degree being one. -/
-@[simp]
-theorem IsRational_iff_degree_eq_one : P.IsRational ↔ P.degree = 1 := Iff.rfl
+theorem isRational_iff_degree_eq_one : P.IsRational ↔ P.degree = 1 := Iff.rfl
 
 /-- A place `P` is rational exactly when its residue field is isomorphic to `k`
 as a `k`-algebra (Stichtenoth, Remark 1.1.17). The canonical equivalence is the inverse
@@ -761,14 +760,10 @@ of `Place.residueFieldEquivOfDegreeEqOne`. -/
 theorem isRational_iff_residueFieldEquiv : P.IsRational ↔ Nonempty (P.ResidueField ≃ₐ[k] k) := by
   constructor
   · intro h
-    exact ⟨(P.residueFieldEquivOfDegreeEqOne (P.IsRational_iff_degree_eq_one.mp h)).symm⟩
+    exact ⟨(P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp h)).symm⟩
   · rintro ⟨e⟩
-    have hsurj : Function.Surjective (algebraMap k P.ResidueField) := by
-      intro x
-      obtain ⟨c, hc⟩ := e.symm.surjective x
-      exact ⟨c, (e.symm.commutes c).symm.trans hc⟩
-    exact P.IsRational_iff_degree_eq_one.mpr
-      (P.degree_eq_one_iff_algebraMap_surjective.mpr hsurj)
+    exact P.isRational_iff_degree_eq_one.mpr <|
+      P.degree_eq_finrank.trans (e.toLinearEquiv.finrank_eq.trans (Module.finrank_self k))
 
 /-- If the residue field of a place is algebraic over an algebraically closed field of constants,
 then the place is rational (Stichtenoth, Remark 1.1.17). -/
