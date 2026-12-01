@@ -13,9 +13,13 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
+import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -161,6 +165,9 @@ The index type `α` may be infinite, and then the rank is `n`.
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
 * `RingHom.map_det_vandermonde`: applying a ring homomorphism to the determinant of a Vandermonde
   matrix gives the determinant of the Vandermonde matrix of the mapped nodes.
+* `Matrix.det_eq_zero_of_lt_card_natDegree_lt`: over any commutative ring, an evaluation matrix
+  `(Q i).eval (α j)` has zero determinant when strictly more than `k` polynomials `Q i` have
+  degree below `k`.
 -/
 
 public section
@@ -666,3 +673,82 @@ theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing 
     φ (Matrix.vandermonde v).det = (Matrix.vandermonde fun i ↦ φ (v i)).det := by
   rw [RingHom.map_det, Matrix.vandermonde_eq_projVandermonde, ← Matrix.projVandermonde_map]
   simp [Matrix.vandermonde_eq_projVandermonde, Pi.one_def]
+
+private theorem det_eq_zero_of_lt_card_natDegree_lt_of_field {K ι : Type*} [Field K]
+    [Fintype ι] [DecidableEq ι] (α : ι → K) (Q : ι → Polynomial K) {k : ℕ}
+    (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
+    (Matrix.of fun i j ↦ (Q i).eval (α j)).det = 0 := by
+  classical
+  by_contra hdet
+  have hli := Matrix.linearIndependent_rows_of_det_ne_zero hdet
+  set S : Finset ι := Finset.univ.filter fun i ↦ (Q i).natDegree < k
+  let V : Submodule K (ι → K) :=
+    Submodule.span K (Set.range fun d : Fin k ↦ fun j ↦ α j ^ (d : ℕ))
+  have hmem : ∀ i : S, (Matrix.of fun i j ↦ (Q i).eval (α j)).row i ∈ V := by
+    intro ⟨i, hi⟩
+    have hdeg : (Q i).natDegree < k := (Finset.mem_filter.1 hi).2
+    have hrow : (Matrix.of fun i j ↦ (Q i).eval (α j)).row i =
+        ∑ d : Fin k, (Q i).coeff d • (fun j ↦ α j ^ (d : ℕ)) := by
+      ext j
+      simp only [Matrix.row_apply, Matrix.of_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      rw [Polynomial.eval_eq_sum_range' hdeg, ← Fin.sum_univ_eq_sum_range]
+    rw [hrow]
+    exact Submodule.sum_mem V fun d _ ↦ Submodule.smul_mem V _
+      (Submodule.subset_span (Set.mem_range_self d))
+  have hliS : LinearIndependent K (fun i : S ↦ (⟨_, hmem i⟩ : V)) :=
+    (LinearMap.linearIndependent_iff V.subtype V.ker_subtype).1
+      (hli.comp (Subtype.val : S → ι) Subtype.val_injective)
+  have hrank : Module.finrank K V ≤ k :=
+    (finrank_range_le_card (R := K) fun d : Fin k ↦ fun j ↦ α j ^ (d : ℕ)).trans_eq
+      (Fintype.card_fin k)
+  have hcard : S.card ≤ Module.finrank K V := by
+    simpa [Fintype.card_coe] using hliS.fintype_card_le_finrank
+  omega
+
+/-- If strictly more than `k` polynomials in a family `Q : ι → Polynomial R` over a commutative ring
+`R` have degree strictly less than `k`, then the evaluation matrix `(Q i).eval (α j)` has zero
+determinant. -/
+theorem _root_.Matrix.det_eq_zero_of_lt_card_natDegree_lt {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] (α : ι → R) (Q : ι → Polynomial R) {k : ℕ}
+    (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
+    (Matrix.of fun i j ↦ (Q i).eval (α j)).det = 0 := by
+  -- Reduce to the field case in three steps: lift generic coefficients and nodes over `ℤ` in
+  -- `MvPolynomial`, prove vanishing in `FractionRing`, and specialize back to `R` via `eval₂Hom`.
+  let σ := ι ⊕ Σ i : ι, Fin ((Q i).natDegree + 1)
+  let F := FractionRing (MvPolynomial σ ℤ)
+  let ιF : MvPolynomial σ ℤ →+* F := algebraMap (MvPolynomial σ ℤ) F
+  let αA : ι → MvPolynomial σ ℤ := fun j ↦ MvPolynomial.X (Sum.inl j)
+  let QA : ι → Polynomial (MvPolynomial σ ℤ) := fun i ↦
+    ∑ d : Fin ((Q i).natDegree + 1),
+      Polynomial.C (MvPolynomial.X (Sum.inr ⟨i, d⟩)) * Polynomial.X ^ (d : ℕ)
+  have hdegA : ∀ i, (QA i).natDegree ≤ (Q i).natDegree := fun i ↦
+    (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun d _ ↦
+      (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 d.isLt))
+  have hkF : k < (Finset.univ.filter fun i ↦ ((QA i).map ιF).natDegree < k).card :=
+    hk.trans_le (Finset.card_le_card fun i hi ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      (Polynomial.natDegree_map_le.trans (hdegA i)).trans_lt (Finset.mem_filter.1 hi).2⟩)
+  have hzeroF : (Matrix.of fun i j ↦ ((QA i).map ιF).eval (ιF (αA j))).det = 0 :=
+    det_eq_zero_of_lt_card_natDegree_lt_of_field (fun j ↦ ιF (αA j)) (fun i ↦ (QA i).map ιF) hkF
+  have hmapF : (Matrix.of fun i j ↦ ((QA i).map ιF).eval (ιF (αA j))) =
+      ιF.mapMatrix (Matrix.of fun i j ↦ (QA i).eval (αA j)) := by
+    ext i j; simp
+  rw [hmapF, ← RingHom.map_det] at hzeroF
+  have hzeroA : (Matrix.of fun i j ↦ (QA i).eval (αA j)).det = 0 :=
+    IsFractionRing.injective (MvPolynomial σ ℤ) F (by rwa [map_zero])
+  let ev : MvPolynomial σ ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) fun
+    | Sum.inl j => α j
+    | Sum.inr ⟨i, d⟩ => (Q i).coeff d
+  have hzeroR := congrArg ev hzeroA
+  rw [RingHom.map_det, map_zero] at hzeroR
+  convert hzeroR using 2
+  ext i j
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
+    ← Polynomial.eval_map_apply]
+  have hQi : (QA i).map ev = Q i := by
+    simp only [QA, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
+      Polynomial.map_X, ev, MvPolynomial.eval₂Hom_X']
+    rw [Fin.sum_univ_eq_sum_range fun d ↦ Polynomial.C ((Q i).coeff d) * Polynomial.X ^ d]
+    simp_rw [Polynomial.C_mul_X_pow_eq_monomial]
+    exact (Polynomial.as_sum_range' (Q i) _ (Nat.lt_succ_self _)).symm
+  have hαj : ev (αA j) = α j := by simp [αA, ev]
+  rw [hQi, hαj]

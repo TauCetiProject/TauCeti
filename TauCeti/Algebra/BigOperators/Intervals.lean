@@ -76,6 +76,7 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
 * `Finset.sum_range_sub_mul_two`: twice the sum of `r + 1 - j` over `j < e` is `e (2 r + 3 - e)`.
 * `Finset.sum_range_sub_id`: the sum of `n - j` over `j < n` is `n (n + 1) / 2`.
+* `Finset.sum_range_sub_add_one`: the sum of `n - (k + 1)` over `k < n` is `n (n - 1) / 2`.
 * `Finset.sum_Icc_neg_one_pow_add_one`: `∑ k ∈ Icc 1 n, (-1) ^ (k + 1)` is `0` for even `n` and
   `1` for odd `n`.
 * `Finset.sum_Ico_zero_add_one_sub_sum_Ico_add_one_zero`: the signed partial sums
@@ -352,6 +353,15 @@ theorem sum_range_sub_id (n : ℕ) : ∑ j ∈ range n, (n - j) = n * (n + 1) / 
     rw [sum_range_succ']
     simp only [Nat.add_sub_add_right, Nat.sub_zero, ih]
     grind
+
+/-- Gauss's sum shifted by one: the sum of `n - (k + 1)` over `k < n` is `0 + 1 + ⋯ + (n - 1)`,
+which is `n * (n - 1) / 2`. -/
+theorem sum_range_sub_add_one (n : ℕ) : ∑ k ∈ range n, (n - (k + 1)) = n * (n - 1) / 2 := by
+  calc
+    ∑ k ∈ range n, (n - (k + 1))
+        = ∑ k ∈ range n, (n - 1 - k) := sum_congr rfl fun k _ ↦ by omega
+    _ = ∑ k ∈ range n, k := sum_range_reflect (fun k ↦ k) n
+    _ = n * (n - 1) / 2 := sum_range_id n
 
 /-- The partial sums `∑_{1 ≤ k ≤ n} (-1) ^ (k + 1)` of the alternating sequence `1, -1, 1, …` are
 `0` for even `n` and `1` for odd `n`; this is Mathlib's `neg_one_geom_sum` with the index shifted

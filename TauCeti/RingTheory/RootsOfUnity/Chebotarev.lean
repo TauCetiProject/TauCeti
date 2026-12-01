@@ -17,7 +17,6 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.Logic.Equiv.Fin.Basic
 
@@ -53,91 +52,6 @@ public section
 open Finset Function Polynomial
 open scoped Matrix
 
-private lemma sum_range_sub_add_one (n : ℕ) :
-    ∑ k ∈ Finset.range n, (n - (k + 1)) = n * (n - 1) / 2 := by
-  calc
-    ∑ k ∈ Finset.range n, (n - (k + 1))
-        = ∑ k ∈ Finset.range n, (n - 1 - k) :=
-      Finset.sum_congr rfl fun k _ => by omega
-    _ = ∑ k ∈ Finset.range n, k := by
-      rw [Finset.sum_range_reflect (fun k => k) n]
-    _ = n * (n - 1) / 2 := Finset.sum_range_id n
-
-private lemma sum_filter_gt_le_sum {n : ℕ} (r : Fin n → ℕ) :
-    ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n => k < r i).card ≤
-      ∑ i : Fin n, r i := by
-  calc
-    ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n => k < r i).card
-        = ∑ k ∈ Finset.range n, ∑ i : Fin n, (if k < r i then 1 else 0) :=
-      Finset.sum_congr rfl fun k _ => by rw [Finset.card_filter]
-    _ = ∑ i : Fin n, ∑ k ∈ Finset.range n, (if k < r i then 1 else 0) := Finset.sum_comm
-    _ = ∑ i : Fin n, min (r i) n := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [← Finset.card_filter]
-      simp_rw [← Finset.mem_range (n := r i), Finset.filter_mem_eq_inter,
-        Finset.range_inter_range, Finset.card_range, min_comm]
-    _ ≤ ∑ i : Fin n, r i := Finset.sum_le_sum fun i _ => min_le_left _ _
-
-private lemma injective_of_card_filter_lt_eq {n : ℕ} (r : Fin n → ℕ)
-    (hle : ∀ k : ℕ, (Finset.univ.filter fun i : Fin n => r i < k).card ≤ k)
-    (hfilt : ∀ k ∈ Finset.range n,
-      (Finset.univ.filter fun i : Fin n => r i < k + 1).card = k + 1) :
-    (∀ i, r i < n) ∧ Function.Injective r := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · exact ⟨fun i => i.elim0, fun i => i.elim0⟩
-  · have hlt : ∀ i, r i < n := fun i => by
-      have htop : (Finset.univ.filter fun i : Fin n => r i < n).card = n := by
-        have h' := hfilt (n - 1) (Finset.mem_range.2 (Nat.sub_lt hn zero_lt_one))
-        have hsub : n - 1 + 1 = n := Nat.sub_add_cancel hn
-        simpa [hsub] using h'
-      have heq := Finset.eq_univ_of_card (Finset.univ.filter fun i : Fin n => r i < n)
-        (by simpa using htop)
-      have hi : i ∈ Finset.univ.filter fun i : Fin n => r i < n := heq.symm ▸ Finset.mem_univ i
-      exact (Finset.mem_filter.1 hi).2
-    have hsurj : Finset.range n ⊆ Finset.univ.image r := fun k hk => by
-      have hcard_succ := hfilt k hk
-      have hcard_lt := hle k
-      have hsub : (Finset.univ.filter fun i : Fin n => r i < k) ⊂
-          Finset.univ.filter fun i : Fin n => r i < k + 1 :=
-        Finset.ssubset_iff_subset_ne.2 ⟨fun x hx => Finset.mem_filter.2 ⟨Finset.mem_univ _,
-          lt_trans (Finset.mem_filter.1 hx).2 (Nat.lt_succ_self k)⟩,
-          fun heq => by have := congrArg Finset.card heq; omega⟩
-      obtain ⟨i, hi1, hi2⟩ := Finset.exists_of_ssubset hsub
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hi1 hi2
-      exact Finset.mem_image.2 ⟨i, Finset.mem_univ i, by omega⟩
-    have hcard_img : (Finset.univ.image r).card = (Finset.univ : Finset (Fin n)).card :=
-      le_antisymm Finset.card_image_le (by simpa using Finset.card_le_card hsurj)
-    exact ⟨hlt, fun _ _ h => Finset.card_image_iff.1 hcard_img
-      (Finset.mem_coe.2 (Finset.mem_univ _)) (Finset.mem_coe.2 (Finset.mem_univ _)) h⟩
-
-private lemma exists_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
-    (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
-    (hnot : ¬ ((∀ i, r i < n) ∧ Function.Injective r)) :
-    ∃ k : ℕ, k < (Finset.univ.filter fun i => r i < k).card := by
-  by_contra! hle
-  have hge : ∀ k ∈ Finset.range n,
-      n - (k + 1) ≤ (Finset.univ.filter fun i : Fin n => k < r i).card := fun k _ => by
-    have hc := (Finset.univ : Finset (Fin n)).card_filter_add_card_filter_not (fun i => k < r i)
-    simp only [not_lt, ← Nat.lt_add_one_iff, Finset.card_fin] at hc
-    have hk' := hle (k + 1)
-    omega
-  have heq_sum : ∑ k ∈ Finset.range n, (n - (k + 1)) =
-      ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n => k < r i).card := by
-    refine le_antisymm (Finset.sum_le_sum hge) ?_
-    calc
-      ∑ k ∈ Finset.range n, (Finset.univ.filter fun i : Fin n => k < r i).card
-          ≤ ∑ i : Fin n, r i := sum_filter_gt_le_sum r
-      _ ≤ n * (n - 1) / 2 := hsum
-      _ = ∑ k ∈ Finset.range n, (n - (k + 1)) := (sum_range_sub_add_one n).symm
-  have hfilt : ∀ k ∈ Finset.range n,
-      (Finset.univ.filter fun i : Fin n => r i < k + 1).card = k + 1 := fun k hk => by
-    have h1 := ((Finset.sum_eq_sum_iff_of_le hge).mp heq_sum k hk).symm
-    have hc := (Finset.univ : Finset (Fin n)).card_filter_add_card_filter_not (fun i => k < r i)
-    simp only [not_lt, ← Nat.lt_add_one_iff, Finset.card_fin] at hc
-    rw [Finset.mem_range] at hk
-    omega
-  exact hnot (injective_of_card_filter_lt_eq r hle hfilt)
-
 private noncomputable def choosePoly (b r : ℕ) : ℚ[X] :=
   ((r.factorial : ℚ)⁻¹) • (descPochhammer ℚ r).comp (C (b : ℚ) * X)
 
@@ -165,8 +79,7 @@ private lemma det_choose_eq_zero_of_sum_le {n : ℕ} (α β r : Fin n → ℕ)
     (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
     (hnot : ¬ ∃ σ : Equiv.Perm (Fin n), (fun i => (σ i : ℕ)) = r) :
     (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det = 0 := by
-  obtain ⟨k, hk⟩ := exists_card_filter_lt_of_sum_le r hsum
-    fun ⟨hlt, hinj⟩ => hnot (Fin.exists_perm_of_lt_of_injective hlt hinj)
+  obtain ⟨k, hk⟩ := Fin.exists_lt_card_filter_lt_of_sum_le r hsum hnot
   let Q : Fin n → ℚ[X] := fun i => choosePoly (β i) (r i)
   have hkQ : k < (Finset.univ.filter fun i => (Q i).natDegree < k).card :=
     lt_of_lt_of_le hk (Finset.card_le_card fun i hi => Finset.mem_filter.2
@@ -258,6 +171,10 @@ private lemma nat_le_mul_pred_div_two_add_one (n : ℕ) : n ≤ n * (n - 1) / 2 
     have h3 : k + 1 ≤ (k + 2) * (k + 1) / 2 := (Nat.le_div_iff_mul_le zero_lt_two).2 h2
     simpa [Nat.add_sub_cancel] using Nat.succ_le_succ h3
 
+private lemma perm_sum_val_eq {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    ∑ i : Fin n, (σ i : ℕ) = n * (n - 1) / 2 := by
+  rw [Equiv.Perm.sum_val_eq_choose_two σ, Nat.choose_two_right]
+
 private lemma sum_det_choose_eq_perm_sum {n : ℕ} (α β : Fin n → ℕ) (M : ℕ)
     (hn_le : n ≤ M + 1) :
     ∑ r ∈ (Fintype.piFinset (fun _ : Fin n => Finset.range (M + 1))).filter
@@ -283,7 +200,7 @@ private lemma sum_det_choose_eq_perm_sum {n : ℕ} (α β : Fin n → ℕ) (M : 
     refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i => ?_, ?_⟩,
       ⟨σ, rfl⟩⟩
     · exact Finset.mem_range.2 ((σ i).isLt.trans_le hn_le)
-    · rw [Equiv.Perm.sum_val_eq_choose_two σ, Nat.choose_two_right]
+    · exact perm_sum_val_eq σ
 
 private lemma sum_det_choose_perm_eq_vandermonde {n : ℕ} (α β : Fin n → ℕ) :
     ∑ σ : Equiv.Perm (Fin n),
@@ -310,12 +227,12 @@ private lemma sum_det_choose_perm_eq_vandermonde {n : ℕ} (α β : Fin n → �
   ring
 
 private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
-    let f : ℚ[X] := (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det
-    (∀ m < n * (n - 1) / 2, f.coeff m = 0) ∧
-      f.coeff (n * (n - 1) / 2) = (∏ d : Fin n, ((d : ℕ).factorial : ℚ)⁻¹) *
-        (Matrix.vandermonde fun i => (β i : ℚ)).det *
-          (Matrix.vandermonde fun j => (α j : ℚ)).det := by
-  intro f
+    (∀ m < n * (n - 1) / 2,
+      (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det.coeff m = 0) ∧
+      (Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)).det.coeff (n * (n - 1) / 2) =
+        (∏ d : Fin n, ((d : ℕ).factorial : ℚ)⁻¹) *
+          (Matrix.vandermonde fun i => (β i : ℚ)).det *
+            (Matrix.vandermonde fun j => (α j : ℚ)).det := by
   set K := n * (n - 1) / 2
   set M := max K (Finset.univ.sup fun p : Fin n × Fin n => α p.2 * β p.1)
   have hM : ∀ i j, α j * β i ≤ M := fun i j =>
@@ -326,9 +243,7 @@ private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
     refine Finset.sum_eq_zero fun r hr => ?_
     refine det_choose_eq_zero_of_sum_le α β r ((Finset.mem_filter.1 hr).2.le.trans hm.le) ?_
     rintro ⟨σ, rfl⟩
-    have hsum_r : ∑ i : Fin n, (σ i : ℕ) = K := by
-      rw [Equiv.Perm.sum_val_eq_choose_two σ, Nat.choose_two_right]
-    rw [← (Finset.mem_filter.1 hr).2, hsum_r] at hm
+    rw [← (Finset.mem_filter.1 hr).2, perm_sum_val_eq σ] at hm
     exact hm.false
   · have hn_le : n ≤ M + 1 :=
       (nat_le_mul_pred_div_two_add_one n).trans (Nat.succ_le_succ (le_max_left _ _))
@@ -348,11 +263,12 @@ private lemma map_det_comp_X_add_one {n : ℕ} (α β : Fin n → ℕ) :
 private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [Field K] [CharZero K]
     {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p) (α β : Fin n → ℕ)
     (hzero : aeval ζ (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det = 0) :
-    let f : ℤ[X] := (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det
-    (p : ℤ) ∣ (f.comp (X + 1)).coeff (n * (n - 1) / 2) := by
-  intro f
+    (p : ℤ) ∣
+      ((Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det.comp (X + 1)).coeff
+        (n * (n - 1) / 2) := by
   have : Fact p.Prime := ⟨hp⟩
-  let f₁ : ℤ[X] := f.comp (X + 1)
+  set f : ℤ[X] := (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det
+  set f₁ : ℤ[X] := f.comp (X + 1)
   have hf₁_van : ∀ m < n * (n - 1) / 2, f₁.coeff m = 0 := fun m hm => by
     have := (det_X_add_one_pow_coeff α β).1 m hm
     rw [← map_det_comp_X_add_one α β, Polynomial.coeff_map] at this
