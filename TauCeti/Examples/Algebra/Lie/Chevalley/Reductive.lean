@@ -29,7 +29,7 @@ noncomputable section
 section RootFree
 
 variable {ι X Y : Type*} [IsEmpty ι] [AddCommGroup X] [AddCommGroup Y]
-  [Module.Free ℤ Y] [Module.Finite ℤ Y] (P : RootPairing ι ℤ X Y)
+  [Module.Finite ℤ Y] (P : RootPairing ι ℤ X Y)
 
 example (x : ℚ ⊗[ℤ] ChevalleyLieAlgebra (ChevalleyConstants.ofIsEmpty P)) :
     x ∈ LieAlgebra.center ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra (ChevalleyConstants.ofIsEmpty P)) := by

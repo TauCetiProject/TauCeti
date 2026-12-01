@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Chevalley.Basic
 public import Mathlib.Algebra.Lie.Solvable
+public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Lie.Prod
 public import TauCeti.Algebra.Lie.Solvable.Basic
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
@@ -182,14 +183,19 @@ theorem baseChange_linearMap_ext {N : Type*} [AddCommGroup N] [Module A N]
   simpa only [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     using congrArg (a • ·) hx
 
-variable [Free ℤ Y] [Module.Finite ℤ Y]
+variable [Module.Finite ℤ Y]
+
+-- The perfect pairing makes Y reflexive, hence finite generation implies freeness over ℤ.
+-- Derive this locally when forming the scalar-extended root pairing.
 
 /-- In coordinates, the derived ideal has exactly the coroot span as its toral part; all root
 coordinates are unrestricted. -/
 theorem mem_derivedSeries_one_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
     (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
+    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
     x ∈ LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1 ↔
       (baseChangeEquiv c A x).1 ∈ (P.baseChange A).corootSpan A := by
+  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
   let D := (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule
   let T := (P.baseChange A).corootSpan A
   constructor
@@ -218,7 +224,7 @@ theorem mem_derivedSeries_one_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
         D.smul_mem ((baseChangeEquiv c A x).2 i)
         (tmul_root_mem_derivedSeries_one c A i)
 
-omit [Free ℤ Y] [Module.Finite ℤ Y] in
+omit [Module.Finite ℤ Y] in
 @[simp] theorem baseChange_cartan_lie_cartan (y z : A ⊗[ℤ] Y) :
     ⁅(cartan c).baseChange A y, (cartan c).baseChange A z⁆ = 0 := by
   induction y using TensorProduct.inductionOn with
@@ -231,8 +237,10 @@ omit [Free ℤ Y] [Module.Finite ℤ Y] in
 /-- The scalar-extended Cartan action is evaluation of the scalar-extended root. -/
 @[simp] theorem baseChange_cartan_lie_root [FaithfulSMul ℤ A]
     (y : A ⊗[ℤ] Y) (a : A) (i : ι) :
+    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
     ⁅(cartan c).baseChange A y, a ⊗ₜ[ℤ] root c i⁆ =
       ((P.baseChange A).root' i y * a) ⊗ₜ[ℤ] root c i := by
+  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
   induction y using TensorProduct.inductionOn with
   | tmul b y =>
     simp [TensorProduct.tmul_smul, TensorProduct.smul_tmul', mul_assoc, mul_left_comm]
@@ -241,8 +249,10 @@ omit [Free ℤ Y] [Module.Finite ℤ Y] in
 
 /-- A scalar-extended toral vector is central exactly when all roots annihilate it. -/
 theorem baseChange_cartan_mem_center_iff [FaithfulSMul ℤ A] (y : A ⊗[ℤ] Y) :
+    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
     (cartan c).baseChange A y ∈ LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ↔
       y ∈ (P.baseChange A).flip.corootKer := by
+  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
   rw [RootPairing.mem_corootKer]
   constructor
   · intro h i
@@ -269,9 +279,11 @@ theorem baseChange_cartan_mem_center_iff [FaithfulSMul ℤ A] (y : A ⊗[ℤ] Y)
 coordinates. This retains all central directions of the full cocharacter lattice. -/
 theorem mem_center_baseChange_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
     (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
+    letI : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
     x ∈ LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ↔
       (baseChangeEquiv c A x).2 = 0 ∧
         (baseChangeEquiv c A x).1 ∈ (P.baseChange A).flip.corootKer := by
+  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
   have hcoord (y : Y) (i : ι) :
       (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
         (P.toLinearMap (P.root i) y : A) * (baseChangeEquiv c A x).2 i := by
@@ -296,7 +308,6 @@ theorem mem_center_baseChange_iff [FaithfulSMul ℤ A] [Invertible (2 : A)]
     rw [heq]
     exact (baseChange_cartan_mem_center_iff c A _).mpr hy
 
-omit [Free ℤ Y] in
 /-- For flat coefficients, the integral center formula extends to the scalar-extended toral
 module. In particular rationalization preserves the entire integral central lattice. -/
 theorem center_baseChange_eq_map [Module.Flat ℤ A] :
@@ -316,6 +327,7 @@ are complementary. The complement is obtained only after extending the cocharact
 theorem isCompl_center_derivedSeries_one :
     IsCompl (LieAlgebra.center K (K ⊗[ℤ] ChevalleyLieAlgebra c))
       (LieAlgebra.derivedSeries K (K ⊗[ℤ] ChevalleyLieAlgebra c) 1) := by
+  have : Module.IsReflexive ℤ Y := .of_isPerfPair P.toLinearMap.flip
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have h := (P.baseChange K).flip.isCompl_rootSpan_corootKer
   apply LieSubmodule.isCompl_toSubmodule.mp
