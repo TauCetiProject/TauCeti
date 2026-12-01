@@ -62,6 +62,8 @@ of `u`.
   the radical of `(x)` has a nonzerodivisor generator.
 * `Subring.isIntegrallyClosedIn_comap`: the preimage of an integrally closed subring is integrally
   closed.
+* `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`
+  and a set `s : Set K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U`.
 * `Subring.isIntegrallyClosedIn_map_of_ker_le`: a surjective ring homomorphism carries an
   integrally closed subring containing its kernel to an integrally closed subring.
 * `Subring.mem_of_pow_mem_of_isIntegrallyClosedIn`: a subring integrally closed in `A` contains
@@ -358,3 +360,17 @@ theorem IsIntegrallyClosed.isSquare_algebraMap_iff {R : Type*} [CommRing R] [IsI
     two_pos (by rw [sq, ← hr]; exact isIntegral_algebraMap)
   rw [← map_mul, (IsFractionRing.injective R K).eq_iff] at hr
   exact ⟨y, hr⟩
+
+/-- Universal property of the integral closure of `Algebra.adjoin S s` in `K`: when a subring
+`U ≤ K` is integrally closed in `K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U`
+holds if and only if `S ≤ U` and `s ⊆ U`. -/
+theorem Subring.integralClosure_adjoin_toSubring_le_iff {K : Type*} [CommRing K]
+    {S U : Subring K} {s : Set K} [IsIntegrallyClosedIn U K] :
+    (integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U := by
+  rw [Subring.integralClosure_le_iff]
+  refine ⟨fun h ↦ ⟨fun x hx ↦ h (algebraMap S _ ⟨x, hx⟩),
+      fun z hz ↦ h ⟨z, Algebra.subset_adjoin hz⟩⟩,
+    fun ⟨hSU, hsU⟩ r ↦ ?_⟩
+  exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U)
+    (fun z hz ↦ hsU hz)
+    (fun a ↦ hSU a.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property

@@ -36,6 +36,15 @@ pull-back of that of `E` along the lift `Ψ` of `φ` to the Thom pairs of the or
 orientation systems (`TauCeti.twistedThomClass`) always correspond, so the Thom isomorphisms they
 define are natural for every fibrewise isomorphism.
 
+When the inverses `(φ b)⁻¹ : E_b ≃ E'_b` also have a continuous total-space map, their map of Thom
+pairs inverts `Φ` (`TauCeti.thomPairIsoOfFiberwise`), and the bottom map of the square is the change
+of coefficients along the isomorphism `o(E') ≅ o(E)` induced by these inverses. This is the form in
+which isomorphisms of orientation local systems defined from inverses enter, such as the
+identification of the orientation systems of the negative normal bundles of Morse–Bott submanifolds
+along a diffeomorphism
+(`IsNondegenerateCriticalSubmanifold.negativeNormalSpaceSignLocalSystemIsoOfComp`, in the namespace
+`TauCeti.SmoothEmbedding`).
+
 The chain-level statement compares the chain maps `thomPairTwistedChainMap` from which these
 isomorphisms are built. Each is the descent through tensor coinvariants of the equivariant cap
 product with a deck-negated cocycle (`TopPair.coinvariantsTwistedChainMap`), between two
@@ -75,6 +84,10 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
   Thom isomorphism of a twisted class whose lift is a Thom class.
 * `thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairMapOfFiberwise`:
   naturality of the Thom isomorphism of the Thom class with coefficients in the orientation system.
+* `thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairIsoOfFiberwise`:
+  the same square for the isomorphism of Thom pairs `TauCeti.thomPairIsoOfFiberwise`, when the
+  inverses `(φ b)⁻¹` have a continuous total-space map, with the change of coefficients along the
+  isomorphism `o(E') ≅ o(E)` that these inverses induce.
 
 ## References
 
@@ -455,5 +468,38 @@ theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomP
         twistedHomologyCoefficientMap (signLocalSystemIsoOfFiberwise k hι hι hφ).inv p :=
   thomPairSingularHomologyIsoTwistedHomologyOfClass_thomPairMapOfFiberwise hι hφ k _ _ _ _
     (twistedCohomologyMap_thomPairMapOfFiberwise_twistedThomClass k hι hφ ω) p
+
+/-- **Naturality of the Thom isomorphism of the twisted Thom class, with coefficients changed along
+the inverse.** Let `φ b : E'_b ≃ E_b` be a fibrewise isomorphism whose total-space map and that of
+its inverse are both continuous, with isomorphism of Thom pairs `Φ : (E', E'₀) ≅ (E, E₀)`
+(`TauCeti.thomPairIsoOfFiberwise`, whose `hom` is `TauCeti.thomPairMapOfFiberwise`). Then `Φ_*`
+followed by the Thom isomorphism `Hₚ₊ᵣ(E, E₀; k) ≅ Hₚ(B; o(E) ⊗ k)` of the twisted Thom class is
+the Thom isomorphism of `E'` followed by the change of coefficients along the isomorphism
+`o(E') ≅ o(E)` that the inverses `(φ b)⁻¹ : E_b ≃ E'_b` induce
+(`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise`). Isomorphisms of orientation
+local systems defined from the inverses, such as those identifying the negative normal bundles of
+Morse–Bott submanifolds along a diffeomorphism, thus enter the square as they are, not inverted. -/
+@[reassoc]
+theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairIsoOfFiberwise
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F v.proj ((φ v.proj).symm v.snd))
+    (ω : Orientation ℝ F ι) (p : ℕ) :
+    TopPair.singularHomologyMap (thomPairIsoOfFiberwise hφ hφ').hom
+        (ModuleCat.of k k) (p + finrank ℝ F) ≫
+        (thomPairSingularHomologyIsoTwistedHomologyOfClass F E hι k (twistedThomClass F E k hι ω)
+          (isThomClass_thomPairSignCohomologyMap_twistedThomClass hι ω) p).hom =
+      (thomPairSingularHomologyIsoTwistedHomologyOfClass F E' hι k (twistedThomClass F E' k hι ω)
+          (isThomClass_thomPairSignCohomologyMap_twistedThomClass hι ω) p).hom ≫
+        twistedHomologyCoefficientMap
+          (signLocalSystemIsoOfFiberwise k hι hι (φ := fun b ↦ (φ b).symm) hφ').hom p := by
+  -- Naturality along the inverses, followed by the change of coefficients back along them.
+  have h :=
+    thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairMapOfFiberwise_assoc
+      hι (φ := fun b ↦ (φ b).symm) hφ' k ω p (twistedHomologyCoefficientMap
+        (signLocalSystemIsoOfFiberwise k hι hι (φ := fun b ↦ (φ b).symm) hφ').hom p)
+  rw [twistedHomologyCoefficientMap_inv_hom_id, Category.comp_id] at h
+  -- The map of Thom pairs of the inverses is a left inverse of `Φ`.
+  rw [← h, ← TopPair.singularHomologyMap_comp_assoc, thomPairIsoOfFiberwise_hom,
+    thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm, TopPair.singularHomologyMap_id,
+    Category.id_comp]
 
 end TauCeti.VectorBundleOrientationCover
