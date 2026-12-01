@@ -21,12 +21,14 @@ Conjugation by `ι h` induces a group homomorphism
 `Subgroup.semidirectGraphAction U ι hU : H →* MulAut U`, and `Subgroup.semidirectGraphMulEquiv`
 identifies Mathlib's external semidirect product `U ⋊[U.semidirectGraphAction ι hU] H` with
 `U.semidirectGraph ι hU` via `(u, h) ↦ (u * ι h, h)`. Additive counterparts (`AddSubgroup.*`) are
-provided via `@[to_additive]`.
+provided via `@[to_additive]` for the subgroup, its membership lemmas, and the action with its
+value lemmas; `Subgroup.semidirectGraphAction_eq` and `Subgroup.semidirectGraphMulEquiv` (with its
+apply lemmas) are multiplicative only.
 
 ## Main definitions and results
 
 * `Subgroup.semidirectGraph`, `AddSubgroup.semidirectGraph`: the subgroup
-  `{(g, h) ∈ G × H | (ι h)⁻¹ * g ∈ U}` (resp. `{(-ι h + g) ∈ U}`) of `G × H`.
+  `{(g, h) ∈ G × H | (ι h)⁻¹ * g ∈ U}` (resp. `{(g, h) ∈ G × H | -ι h + g ∈ U}`) of `G × H`.
 * `Subgroup.mem_semidirectGraph`, `Subgroup.mem_semidirectGraph_iff_mul_inv_mem` (and additive
   counterparts): membership characterizations.
 * `Subgroup.semidirectGraphAction`, `AddSubgroup.semidirectGraphAction`: the conjugation action

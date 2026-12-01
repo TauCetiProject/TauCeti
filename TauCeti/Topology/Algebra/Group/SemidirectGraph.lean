@@ -18,7 +18,9 @@ closed whenever `U` is closed (`Subgroup.isClosed_semidirectGraph`), and
 `U.semidirectGraph ι hU` via `(u, h) ↦ (ι h * u, h)`, with group law
 `e (u₁, h₁) * e (u₂, h₂) = e (U.semidirectGraphAction ι hU h₂⁻¹ u₁ * u₂, h₁ * h₂)`
 (`Subgroup.semidirectGraphHomeomorph_mul`). Additive counterparts (`AddSubgroup.*`) are provided
-via `@[to_additive]`.
+via `@[to_additive]` except for the bridge
+`Subgroup.semidirectGraphHomeomorph_eq_semidirectGraphMulEquiv` to
+`Subgroup.semidirectGraphMulEquiv`.
 
 ## Main definitions and results
 
@@ -92,10 +94,12 @@ theorem semidirectGraphHomeomorph_symm_apply {U : Subgroup G} {ι : H →* G}
   simp [semidirectGraphHomeomorph]
 
 /-- Group multiplication on `U.semidirectGraph ι hU` in `semidirectGraphHomeomorph` coordinates:
-`e (u₁, h₁) * e (u₂, h₂) = e (φ h₂⁻¹ u₁ * u₂, h₁ * h₂)`. -/
+`e (u₁, h₁) * e (u₂, h₂) = e (φ h₂⁻¹ u₁ * u₂, h₁ * h₂)`, where
+`e = U.semidirectGraphHomeomorph ι hU hι` and `φ = U.semidirectGraphAction ι hU`. -/
 @[to_additive (attr := simp)
 /-- Group addition on `U.semidirectGraph ι hU` in `semidirectGraphHomeomorph` coordinates:
-`e (u₁, h₁) + e (u₂, h₂) = e (φ (-h₂) u₁ + u₂, h₁ + h₂)`. -/]
+`e (u₁, h₁) + e (u₂, h₂) = e (φ (-h₂) u₁ + u₂, h₁ + h₂)`, where
+`e = U.semidirectGraphHomeomorph ι hU hι` and `φ = U.semidirectGraphAction ι hU`. -/]
 theorem semidirectGraphHomeomorph_mul {U : Subgroup G} {ι : H →* G}
     {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} {hι : Continuous ι}
     (q₁ q₂ : U × H) :
