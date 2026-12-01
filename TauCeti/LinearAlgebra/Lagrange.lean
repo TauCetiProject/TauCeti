@@ -138,4 +138,30 @@ theorem eval_derivative_nodal_range_pow_at_one (Q : R) (n : ℕ) :
 
 end PowNodes
 
+section BasisOps
+
+variable {F : Type*} [Field F] {ι : Type*} [DecidableEq ι]
+
+/-- If two distinct indices in `s` map to the same node, the corresponding Lagrange basis
+polynomial vanishes identically. -/
+theorem basis_eq_zero_of_ne_of_eq {s : Finset ι} {v : ι → F} {i j : ι}
+    (hj : j ∈ s) (hij : i ≠ j) (hv : v i = v j) :
+    Lagrange.basis s v i = 0 :=
+  Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hij.symm, hj⟩) (by rw [hv, basisDivisor_self])
+
+/-- Shifting and nonzero scaling of the interpolation nodes pulls back along the inverse affine
+substitution on polynomials. -/
+theorem basis_comp_C_mul_X_add_C (s : Finset ι) (v : ι → F) (i : ι) {c : F} (hc : c ≠ 0)
+    (d : F) :
+    (Lagrange.basis s (fun j ↦ c * v j + d) i).comp (C c * X + C d) = Lagrange.basis s v i := by
+  simp only [Lagrange.basis, Lagrange.basisDivisor, Polynomial.prod_comp, Polynomial.mul_comp,
+    Polynomial.C_comp, Polynomial.sub_comp, Polynomial.X_comp]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [show c * v i + d - (c * v j + d) = c * (v i - v j) by ring,
+    show C c * X + C d - C (c * v j + d) = C c * (X - C (v j)) by simp only [C_add, C_mul]; ring,
+    mul_inv, C_mul, mul_assoc (C c⁻¹), mul_left_comm (C (v i - v j)⁻¹), ← mul_assoc (C c⁻¹),
+    ← C_mul, inv_mul_cancel₀ hc, map_one, one_mul]
+
+end BasisOps
+
 end Lagrange
