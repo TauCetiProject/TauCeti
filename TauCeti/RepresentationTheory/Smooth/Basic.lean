@@ -407,6 +407,7 @@ theorem isSmooth_iff_exists_openSubgroup :
     IsSmooth ρ ↔ ∀ v, ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v := by
   simp only [isSmooth_iff_forall_mem_smoothVectors, mem_smoothVectors_iff_exists_openSubgroup]
 
+omit [SeparatelyContinuousMul G] in
 /-- For a locally profinite group, a representation is smooth exactly when every vector is fixed
 by a compact open subgroup. -/
 theorem isSmooth_iff_exists_isCompact_openSubgroup [NonarchimedeanGroup G]
