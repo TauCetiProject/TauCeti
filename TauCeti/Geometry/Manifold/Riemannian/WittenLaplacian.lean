@@ -582,7 +582,7 @@ is `∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]` in an orthonormal bas
 at `x`; that formula is not proved here. -/
 def wittenHessianEnd (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = m)
     (x : M) : (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) :=
-  SmoothForm.fiberMap x (wittenHessianTerm o f hkl)
+  SmoothForm.fiberMap x (wittenHessianTerm o f hkl) (wittenHessianTerm_funSMulₗ o f hkl)
 
 /-- **The Hessian term acts pointwise**: `(K_f α)(x) = K_f(x) (α(x))`, so `(K_f α)(x)` only
 depends on the value of `α` at `x`. -/
@@ -607,15 +607,14 @@ theorem wittenHessianEnd_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞�
     (hl : 0 + l = m) (x : M) :
     wittenHessianEnd o f hl x =
       ((SmoothForm.hodgeLaplacian o hl (SmoothForm.ofFunction f)).val x 0) • LinearMap.id := by
-  refine SmoothForm.fiberMap_eq_of_forall fun α ↦ ?_
+  refine SmoothForm.fiberMap_eq_smul_id_of_forall _ fun α ↦ ?_
   -- A smooth `0`-form is the `0`-form of a function `g`, and `K_f g = (Δf) g`.
   set g : C^∞⟮I, M; ℝ⟯ := ⟨_, α.contMDiff_apply_zero⟩
   have hα : α = SmoothForm.ofFunction g := SmoothForm.eq_ofFunction α
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [Subsingleton.elim v 0]
   conv_lhs => rw [hα, wittenHessianTerm_ofFunction, SmoothForm.coe_funSMulₗ]
-  simp only [LinearMap.smul_apply, LinearMap.id_apply, ContinuousAlternatingMap.smul_apply,
-    smul_eq_mul]
+  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
   exact mul_comm (g x) _
 
 /-- **In the top degree the Hessian term at a point is multiplication by `-(Δf)(x)`**, for the
@@ -625,7 +624,8 @@ theorem wittenHessianEnd_top (o : Manifold.Orientation I M (Fin m)) (f : C^∞�
     wittenHessianEnd o f hkl x =
       (-(SmoothForm.hodgeLaplacian o (zero_add m) (SmoothForm.ofFunction f)).val x 0) •
         LinearMap.id :=
-  SmoothForm.fiberMap_eq_of_forall fun α ↦ wittenHessianTerm_apply_top o f hkl (zero_add m) α x
+  SmoothForm.fiberMap_eq_smul_id_of_forall _ fun α ↦
+    wittenHessianTerm_apply_top o f hkl (zero_add m) α x
 
 end Pointwise
 
