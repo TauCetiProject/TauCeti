@@ -32,6 +32,7 @@ jointly analytic on `{p : ℂ × ℂ | p.1 ≠ 1}`.
 
 * `TauCeti.shiftedEulerOp`, `TauCeti.shiftedEulerOp_apply`: the shifted Euler differential
   operator `f ↦ (w ↦ w * deriv f w + c * f w)`.
+* `Filter.EventuallyEq.iterate_shiftedEulerOp`: its iterates only depend on germs.
 * `TauCeti.tendsto_one_sub_pow_mul_iterate_shiftedEulerOp_inv_one_sub_nhdsNE_one`:
   punctured pole limit `(1 - z) ^ (m + 1) * F_m(z) → m!` as `z → 1` (`z ≠ 1`).
 * `TauCeti.iterate_shiftedEulerOp_inv_one_sub`: rational formula for all `z, c : ℂ`, including
@@ -63,6 +64,18 @@ noncomputable def shiftedEulerOp (c : ℂ) (f : ℂ → ℂ) (w : ℂ) : ℂ :=
 @[simp]
 theorem shiftedEulerOp_apply (c : ℂ) (f : ℂ → ℂ) (w : ℂ) :
     shiftedEulerOp c f w = w * deriv f w + c * f w := by rfl
+
+/-- Iterates of `shiftedEulerOp c` depend only on the germ of their argument: if `f` and `g` agree
+near `z`, so do `(shiftedEulerOp c)^[k] f` and `(shiftedEulerOp c)^[k] g`. -/
+theorem _root_.Filter.EventuallyEq.iterate_shiftedEulerOp {f g : ℂ → ℂ} {z : ℂ}
+    (h : f =ᶠ[𝓝 z] g) (c : ℂ) (k : ℕ) :
+    (shiftedEulerOp c)^[k] f =ᶠ[𝓝 z] (shiftedEulerOp c)^[k] g := by
+  induction k with
+  | zero => simpa using h
+  | succ k ih =>
+    filter_upwards [ih.eventuallyEq_nhds] with w hw
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', shiftedEulerOp_apply,
+      shiftedEulerOp_apply, hw.deriv_eq, hw.eq_of_nhds]
 
 /-- Rational formula for the `m`-fold shifted Euler derivative of `(1 - w)⁻¹` away from `z = 1`.
 -/
