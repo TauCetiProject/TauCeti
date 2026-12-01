@@ -34,8 +34,8 @@ Specializing to `s = n : ℕ` (`2 ≤ n`) gives the inverse-power Fourier integr
 * `TauCeti.fourierInv_add_two_pi_I_mul_cpow_neg`: Fourier inversion of `ω ↦ (a + 2πiω) ^ (-s)` on
   `ℝ` for `1 < s.re` and `0 < a.re`.
 * `TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv`,
-  `TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_of_nonpos`: explicit natural-power
-  forms (`α > 0` for `2 ≤ n`, and `α ≤ 0` for all `n : ℕ`).
+  `TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_zero_of_nonpos`: explicit
+  natural-power forms (`α > 0` for `2 ≤ n`, and `α ≤ 0` for all `n : ℕ`).
 
 ## References
 
@@ -82,8 +82,8 @@ theorem fourier_indicator_Ioi_cpow_mul_exp_neg_mul {s a : ℂ} (hs : 0 < s.re) (
     ext t
     by_cases ht : t ∈ Ioi (0 : ℝ)
     · simp only [indicator_of_mem ht, Circle.smul_def, Real.fourierChar_apply,
-        RCLike.inner_apply, conj_trivial, smul_eq_mul]
-      rw [← mul_left_comm, ← Complex.exp_add]
+        RCLike.inner_apply', conj_trivial, smul_eq_mul]
+      rw [← mul_left_comm ((t : ℂ) ^ (s - 1)) (cexp _), ← Complex.exp_add]
       congr 2
       push_cast
       ring
@@ -97,11 +97,8 @@ private theorem norm_add_two_pi_I_mul_eq {a : ℂ} (ha : a.re ≠ 0) (ω : ℝ) 
   have ha_pos : 0 < |a.re| := abs_pos.mpr ha
   have hsq : ‖a + 2 * Real.pi * Complex.I * ω‖ ^ 2 =
       |a.re| ^ 2 * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) := by
-    rw [Complex.sq_norm, Complex.normSq_apply, Real.norm_eq_abs, sq_abs]
-    simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.re_ofNat, Complex.im_ofNat, mul_zero, mul_one, zero_mul, sub_zero, add_zero,
-      zero_add, sq_abs]
+    simp only [Complex.sq_norm, Real.norm_eq_abs, sq_abs]
+    simp [Complex.normSq_apply]
     field_simp [ha_pos.ne']
     rw [sq_abs]
     ring
@@ -115,18 +112,26 @@ private theorem norm_add_two_pi_I_mul_cpow_neg_le {s a : ℂ} (ha : a.re ≠ 0) 
       |a.re| ^ (-s.re) * Real.exp (|s.im| * Real.pi) *
         (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ (-s.re / 2) := by
   have ha_pos : 0 < |a.re| := abs_pos.mpr ha
-  rw [Complex.norm_cpow_of_ne_zero (add_two_pi_I_mul_ne_zero ha ω), norm_add_two_pi_I_mul_eq ha ω,
-    Real.mul_rpow ha_pos.le (by positivity), ← Real.rpow_mul (by positivity), div_eq_mul_inv,
-    ← Real.exp_neg]
-  simp only [Complex.neg_re, Complex.neg_im, mul_neg, neg_neg, one_div, inv_mul_eq_div, ← neg_div]
-  rw [mul_right_comm]
-  have harg : (a + 2 * Real.pi * Complex.I * ω).arg * s.im ≤ |s.im| * Real.pi := by
-    rw [mul_comm]
-    refine (le_abs_self _).trans ?_
-    rw [abs_mul]
-    gcongr
-    exact Complex.abs_arg_le_pi _
-  gcongr
+  let z : ℂ := a + 2 * Real.pi * Complex.I * ω
+  have hnorm_cpow : ‖z ^ (-s)‖ = ‖z‖ ^ (-s.re) * Real.exp (z.arg * s.im) := by
+    rw [Complex.norm_cpow_of_ne_zero (add_two_pi_I_mul_ne_zero ha ω), div_eq_mul_inv,
+      ← Real.exp_neg, Complex.neg_re, Complex.neg_im, mul_neg, neg_neg]
+  have harg : z.arg * s.im ≤ |s.im| * Real.pi := by
+    calc z.arg * s.im ≤ |z.arg * s.im| := le_abs_self _
+      _ = |z.arg| * |s.im| := abs_mul _ _
+      _ ≤ Real.pi * |s.im| := mul_le_mul_of_nonneg_right (Complex.abs_arg_le_pi z) (abs_nonneg _)
+      _ = |s.im| * Real.pi := mul_comm _ _
+  have hnorm_rpow : ‖z‖ ^ (-s.re) =
+      |a.re| ^ (-s.re) * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ (-s.re / 2) := by
+    rw [norm_add_two_pi_I_mul_eq ha ω, Real.mul_rpow ha_pos.le (by positivity),
+      ← Real.rpow_mul (by positivity), one_div, inv_mul_eq_div]
+  calc ‖z ^ (-s)‖
+      = ‖z‖ ^ (-s.re) * Real.exp (z.arg * s.im) := hnorm_cpow
+    _ ≤ ‖z‖ ^ (-s.re) * Real.exp (|s.im| * Real.pi) :=
+        mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr harg) (Real.rpow_nonneg (norm_nonneg _) _)
+    _ = |a.re| ^ (-s.re) * Real.exp (|s.im| * Real.pi) *
+          (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ (-s.re / 2) := by
+        rw [hnorm_rpow]; ring
 
 /-- For `1 < s.re` and `a.re ≠ 0`, the function `ω ↦ (a + 2πiω) ^ (-s)` is integrable on `ℝ`. -/
 theorem integrable_add_two_pi_I_mul_cpow_neg {s a : ℂ} (hs : 1 < s.re) (ha : a.re ≠ 0) :
@@ -189,7 +194,7 @@ private theorem integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_indicator 
       (a + 2 * Real.pi * Complex.I * ω) ^ (-(n : ℂ))) =
       fun ω : ℝ ↦ Real.fourierChar (ω * α) • ((a + 2 * Real.pi * Complex.I * ω) ^ n)⁻¹ := by
     ext ω
-    rw [RCLike.inner_apply, conj_trivial, mul_comm, Complex.cpow_neg, Complex.cpow_natCast]
+    rw [RCLike.inner_apply', conj_trivial, Complex.cpow_neg, Complex.cpow_natCast]
   rw [hpow] at h
   rw [h]
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -205,41 +210,45 @@ theorem integral_fourierChar_smul_add_two_pi_I_mul_pow_inv {a : ℂ} (ha : 0 < a
       (α : ℂ) ^ (n - 1) * cexp (-(a * α)) / ((n - 1).factorial : ℂ) := by
   rw [integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_indicator ha hn α, indicator_of_mem hα]
 
+private theorem norm_add_two_pi_I_mul_le_of_one_le {a : ℂ} {ω : ℝ} (hω : 1 ≤ ω) :
+    ‖a + 2 * Real.pi * Complex.I * ω‖ ≤ (‖a‖ + 2 * Real.pi) * ω := by
+  have hω0 : 0 < ω := lt_of_lt_of_le zero_lt_one hω
+  calc ‖a + 2 * Real.pi * Complex.I * ω‖
+      ≤ ‖a‖ + ‖2 * Real.pi * Complex.I * ω‖ := norm_add_le _ _
+    _ = ‖a‖ + 2 * Real.pi * ω := by simp [abs_of_pos hω0]
+    _ ≤ ‖a‖ * ω + 2 * Real.pi * ω := by gcongr; exact le_mul_of_one_le_right (norm_nonneg a) hω
+    _ = (‖a‖ + 2 * Real.pi) * ω := by ring
+
 private theorem not_integrable_fourierChar_smul_inv_add_two_pi_I_mul {a : ℂ} (ha : a.re ≠ 0)
     (α : ℝ) :
     ¬ Integrable (fun ω : ℝ ↦ Real.fourierChar (ω * α) • (a + 2 * Real.pi * Complex.I * ω)⁻¹)
       volume := by
   intro hint
   have hnorm : IntegrableOn (fun ω : ℝ ↦ ‖(a + 2 * Real.pi * Complex.I * ω)⁻¹‖) (Ioi 1) volume := by
-    have h := hint.norm.integrableOn (s := Ioi (1 : ℝ))
-    simpa [Circle.smul_def, smul_eq_mul] using h
-  have hinv_int : IntegrableOn (fun ω : ℝ ↦ ω ^ (-1 : ℝ)) (Ioi 1) volume := by
-    refine ((hnorm.const_mul (‖a‖ + 2 * Real.pi)).mono'
-      ((continuousOn_id.rpow_const fun ω hω ↦
-        Or.inl (ne_of_gt (lt_trans zero_lt_one (mem_Ioi.mp hω)))).aestronglyMeasurable
-        measurableSet_Ioi)
-      ((ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun ω hω ↦ ?_)))
-    have hω0 : 0 < ω := lt_trans zero_lt_one (mem_Ioi.mp hω)
-    have hne : a + 2 * Real.pi * Complex.I * ω ≠ 0 := add_two_pi_I_mul_ne_zero ha ω
+    simpa [Circle.smul_def, smul_eq_mul] using hint.norm.integrableOn (s := Ioi (1 : ℝ))
+  have hmeas : AEStronglyMeasurable (fun ω : ℝ ↦ ω ^ (-1 : ℝ)) (volume.restrict (Ioi 1)) :=
+    (continuousOn_id.rpow_const fun ω hω ↦
+      Or.inl (lt_trans zero_lt_one (mem_Ioi.mp hω)).ne').aestronglyMeasurable measurableSet_Ioi
+  have hbound : ∀ᵐ ω : ℝ ∂volume.restrict (Ioi (1 : ℝ)),
+      ‖ω ^ (-1 : ℝ)‖ ≤ (‖a‖ + 2 * Real.pi) * ‖(a + 2 * Real.pi * Complex.I * ω)⁻¹‖ := by
+    refine (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun ω hω ↦ ?_)
+    have hω1 : 1 ≤ ω := le_of_lt (mem_Ioi.mp hω)
+    have hω0 : 0 < ω := lt_of_lt_of_le zero_lt_one hω1
+    have hpos : 0 < ‖a + 2 * Real.pi * Complex.I * ω‖ :=
+      norm_pos_iff.mpr (add_two_pi_I_mul_ne_zero ha ω)
     rw [Real.norm_of_nonneg (Real.rpow_nonneg hω0.le _), Real.rpow_neg_one, norm_inv]
-    have hle : ‖a + 2 * Real.pi * Complex.I * ω‖ ≤ (‖a‖ + 2 * Real.pi) * ω := by
-      calc ‖a + 2 * Real.pi * Complex.I * ω‖
-          ≤ ‖a‖ + ‖2 * Real.pi * Complex.I * ω‖ := norm_add_le _ _
-        _ = ‖a‖ + 2 * Real.pi * ω := by
-            simp [abs_of_pos hω0]
-        _ ≤ ‖a‖ * ω + 2 * Real.pi * ω := by
-            gcongr; exact le_mul_of_one_le_right (norm_nonneg a) (le_of_lt (mem_Ioi.mp hω))
-        _ = (‖a‖ + 2 * Real.pi) * ω := by ring
-    have hpos : 0 < ‖a + 2 * Real.pi * Complex.I * ω‖ := norm_pos_iff.mpr hne
+    have hle := norm_add_two_pi_I_mul_le_of_one_le (a := a) hω1
     field_simp
     linarith
+  have hinv_int : IntegrableOn (fun ω : ℝ ↦ ω ^ (-1 : ℝ)) (Ioi 1) volume :=
+    (hnorm.const_mul (‖a‖ + 2 * Real.pi)).mono' hmeas hbound
   exact (integrableOn_Ioi_rpow_iff zero_lt_one).mp hinv_int |>.not_ge le_rfl
 
 /-- For `0 < a.re`, any `n : ℕ`, and `α ≤ 0`, the Bochner integral of
 `ω ↦ 𝐞 (ω * α) • ((a + 2πiω) ^ n)⁻¹` over `ℝ` equals `0`: for `2 ≤ n` this comes from Fourier
 inversion (the one-sided Gamma kernel vanishes on `(-∞, 0]`), while for `n ≤ 1` the integrand is
 not integrable on `ℝ` and `0` is the default Bochner value of an undefined integral. -/
-theorem integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_of_nonpos {a : ℂ} (ha : 0 < a.re)
+theorem integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_zero_of_nonpos {a : ℂ} (ha : 0 < a.re)
     (n : ℕ) {α : ℝ} (hα : α ≤ 0) :
     ∫ ω : ℝ, Real.fourierChar (ω * α) • ((a + 2 * Real.pi * Complex.I * ω) ^ n)⁻¹ = 0 := by
   match n with
