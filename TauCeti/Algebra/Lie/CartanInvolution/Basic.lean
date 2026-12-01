@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Algebra.Lie.InvariantForm.Positive
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Logic.Equiv.Basic
 
 /-!
@@ -54,6 +55,10 @@ form.
   `𝔨`.
 * `LieEquiv.IsCartanInvolution.cartanP_eq_bot_iff`: `𝔭 = 0` exactly when the Killing form is
   negative definite.
+* `LieEquiv.IsCartanInvolution.lie_eq_zero_of_pow_of_mem_cartanP`,
+  `LieEquiv.IsCartanInvolution.lie_eq_zero_of_pow_of_mem_fixedSubalgebra`: for `z ∈ 𝔭` or
+  `z ∈ 𝔨`, `ad z` is `B_θ`-self-adjoint or skew-adjoint, so a vector killed by a power of `ad z`
+  is killed by `ad z`.
 * `LieEquiv.IsCartanInvolution.conj`: the transport `e ∘ θ ∘ e⁻¹` of a Cartan involution along an
   isomorphism `e` is a Cartan involution.
 * `LieEquiv.IsCartanInvolution.isCompl_center_derivedSeries_fixedSubalgebra`,
@@ -276,8 +281,7 @@ theorem cartanP_eq_bot_iff (hθ : θ.IsCartanInvolution) :
     θ.cartanP = ⊥ ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
   refine ⟨fun h x hx ↦ ?_, fun h ↦ eq_bot_iff.mpr fun x hx ↦ ?_⟩
   · -- `x - θ x ∈ 𝔭 = 0`, so `θ x = x` and `B(x, x) = B(x, θ x) < 0`.
-    have hmem : x - θ x ∈ θ.cartanP := by
-      rw [mem_cartanP, map_sub, hθ.involutive x, neg_sub]
+    have hmem : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ.involutive x
     rw [h, Submodule.mem_bot, sub_eq_zero] at hmem
     have := hθ.killingForm_apply_apply_neg hx
     rwa [← hmem] at this
@@ -334,6 +338,32 @@ theorem killingForm_derivedSeries_fixedSubalgebra_self_neg (hθ : θ.IsCartanInv
   (negKillingFormFixed θ).killingForm_derivedSeries_one_self_neg_of_posDef_of_ne_zero
     isSymm_negKillingFormFixed (posDef_negKillingFormFixed hθ) lieInvariant_negKillingFormFixed
     x hx
+
+/-! ### `ad z` for `z ∈ 𝔨` or `z ∈ 𝔭` -/
+
+omit [IsStrictOrderedRing K] in
+/-- For a Cartan involution, `ad z` with `z ∈ 𝔭` is `B_θ`-self-adjoint, so a vector killed by a
+power of `ad z` is killed by `ad z`. -/
+theorem lie_eq_zero_of_pow_of_mem_cartanP (hθ : θ.IsCartanInvolution) {x z : L}
+    (hz : z ∈ θ.cartanP) {k : ℕ} (hk : (ad K L z ^ k) x = 0) : ⁅z, x⁆ = 0 :=
+  LinearMap.apply_eq_zero_of_pow_apply_eq_zero hθ.posDef_twistedKillingForm.anisotropic (c := 1)
+    (fun v w ↦ by
+      rw [one_smul]
+      exact (LinearMap.mem_selfAdjointSubmodule _).mp
+        (ad_mem_selfAdjointSubmodule_twistedKillingForm hz) v w) k hk
+
+omit [IsStrictOrderedRing K] in
+/-- For a Cartan involution, `ad z` with `z ∈ 𝔨` is `B_θ`-skew-adjoint, so a vector killed by a
+power of `ad z` is killed by `ad z`. -/
+theorem lie_eq_zero_of_pow_of_mem_fixedSubalgebra (hθ : θ.IsCartanInvolution) {x z : L}
+    (hz : z ∈ θ.toLieHom.fixedSubalgebra) {k : ℕ} (hk : (ad K L z ^ k) x = 0) : ⁅z, x⁆ = 0 :=
+  LinearMap.apply_eq_zero_of_pow_apply_eq_zero hθ.posDef_twistedKillingForm.anisotropic (c := -1)
+    (fun v w ↦ by
+      have := (LinearMap.mem_skewAdjointSubmodule _).mp
+        (ad_mem_skewAdjointSubmodule_twistedKillingForm hz) v w
+      rw [Pi.neg_apply, map_neg] at this
+      rw [neg_one_smul]
+      exact this) k hk
 
 end IsCartanInvolution
 

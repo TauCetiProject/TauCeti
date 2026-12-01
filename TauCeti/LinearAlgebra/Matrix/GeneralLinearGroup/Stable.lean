@@ -588,6 +588,12 @@ theorem ker_of :
       StableGeneralLinearGroup.elementarySubgroup A := by
   rw [Group.Abelianization.ker_of, StableGeneralLinearGroup.elementarySubgroup_eq_commutator]
 
+/-- An element of `GL_∞(A)` has trivial class in `K₁(A)` exactly when it is stably elementary. -/
+theorem of_eq_one_iff {g : StableGeneralLinearGroup A} :
+    (Group.Abelianization.of g : AlgebraicK1 A) = 1 ↔
+      g ∈ StableGeneralLinearGroup.elementarySubgroup A := by
+  rw [← ker_of, MonoidHom.mem_ker]
+
 /-- The class of an invertible matrix in algebraic `K₁` is trivial exactly when some
 stabilization of the matrix is elementary. -/
 theorem mk_eq_one_iff {n : ℕ} {u : GL (Fin n) A} :

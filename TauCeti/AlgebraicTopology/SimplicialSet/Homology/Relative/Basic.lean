@@ -31,8 +31,9 @@ quasi-isomorphism on subcomplexes and ambient simplicial sets is a quasi-isomorp
 chains (`SSetPair.quasiIso_chainComplexMap`), hence induces isomorphisms on relative homology.
 Multiplication by a natural number invertible on the coefficients is invertible on relative chains
 (`SSetPair.isIso_smul_id_chainComplex`), as it is on the chains of `X` and of `Y`.
-The quotient maps on homology are also natural in the coefficient object
-(`SSetPair.homologyπ_coefficient_naturality`), and the relative chains are additive in the
+The quotient maps on homology and the maps induced by morphisms of pairs are also natural in the
+coefficient object (`SSetPair.homologyπ_coefficient_naturality`,
+`SSetPair.homologyMap_coefficient_naturality`), and the relative chains are additive in the
 coefficient object (the `Functor.Additive` instance on `SSetPair.chainComplexFunctor`).
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
@@ -262,6 +263,18 @@ lemma homologyπ_coefficient_naturality (P : SSetPair.{w}) {R R' : D} (φ : R �
       P.chainComplexπ R ≫ ((chainComplexFunctor D).map φ).app P :=
     congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ D).naturality φ)
   rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, h]
+
+/-- The maps on relative simplicial homology induced by morphisms of pairs are natural in the
+coefficient object. -/
+@[reassoc]
+lemma homologyMap_coefficient_naturality {P P' : SSetPair.{w}} (f : P ⟶ P') {R R' : D}
+    (φ : R ⟶ R') (n : ℕ) :
+    SSetPair.homologyMap f R n ≫
+        HomologicalComplex.homologyMap (((chainComplexFunctor D).map φ).app P') n =
+      HomologicalComplex.homologyMap (((chainComplexFunctor D).map φ).app P) n ≫
+        SSetPair.homologyMap f R' n := by
+  rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+    ((chainComplexFunctor D).map φ).naturality f]
 
 variable (C) in
 /-- **Relative simplicial chains are additive in the coefficients.** The relative chains of a pair

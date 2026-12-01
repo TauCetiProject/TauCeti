@@ -87,6 +87,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   where `d` takes exactly the values in `Ico 0 D` has the half-open segment as its image.
 * `TauCeti.ne_neg_of_zero_notMem_segment_smul` — if the segment from `x` to `c • y` with `c > 0`
   misses the origin, then `x ≠ -y`.
+* `TauCeti.zero_notMem_segment_smul` — the segment from a nonzero vector `v` to a positive
+  multiple `c • v` misses the origin.
 * `TauCeti.mem_segment_lineMap_of_one_le` — a point `x` lies on the segment from `a` to any point
   `lineMap a x T` with `1 ≤ T`, at or beyond `x` on the ray from `a` through `x`.
 * `TauCeti.exists_lineMap_endpoint` — the overlap of `[0, 1]` with its image under an affine map
@@ -477,6 +479,18 @@ theorem ne_neg_of_zero_notMem_segment_smul (hc : 0 < c) (h : (0 : E) ∉ [x -[�
   · field_simp
     ring
   · rw [smul_neg, smul_smul, div_mul_eq_mul_div, one_mul, neg_add_cancel]
+
+/-- The segment from a nonzero vector `v` to a positive multiple `c • v` misses the origin: every
+point of it is a positive multiple of `v`. -/
+theorem zero_notMem_segment_smul {V : Type*} [AddCommMonoid V] [Module 𝕜 V] {v : V} (hv : v ≠ 0)
+    (hc : 0 < c) : (0 : V) ∉ [v -[𝕜] c • v] := by
+  rintro ⟨a, d, ha, hd, had, h0⟩
+  rw [smul_smul, ← add_smul] at h0
+  have hpos : 0 < a + d * c := by
+    rcases hd.eq_or_lt with rfl | hd
+    · linarith
+    · exact add_pos_of_nonneg_of_pos ha (mul_pos hd hc)
+  exact (smul_eq_zero.1 h0).elim hpos.ne' hv
 
 end Antipode
 
