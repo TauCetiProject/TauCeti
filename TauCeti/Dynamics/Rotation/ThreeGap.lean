@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AddCircle
 public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Algebra.Order.Floor.Ring
 public import TauCeti.Algebra.Order.Group.List
+public import TauCeti.Data.Finset.Sort
 public import TauCeti.Data.List.Sort
 public import TauCeti.Data.List.Zip
 public import TauCeti.NumberTheory.Real.Irrational
@@ -75,8 +76,9 @@ All declarations are in the namespace `TauCeti.Rotation`.
 * `orbitFract_card_orbitFract`, `card_orbitFract_card_orbitFract`: the first `N` points are the
   points of index below `#(orbitFract α N)`, and these are distinct.
 * `gaps_card_orbitFract`, `etaPos_card_orbitFract`, `etaNeg_card_orbitFract`,
-  `returnPos_card_orbitFract`, `returnNeg_card_orbitFract`: simp lemmas reducing `N` to the
-  number `#(orbitFract α N)` of distinct points.
+  `returnPos_card_orbitFract`, `returnNeg_card_orbitFract`: the gaps, the two lengths and the
+  two return indices at the number `#(orbitFract α N)` of distinct points are those at `N`; as
+  simp lemmas they rewrite the former to the latter.
 * `card_gaps`: there are as many gaps as points.
 * `sum_gaps`: for `0 < N` the gaps sum to `1`.
 * `mem_gaps_iff_exists`: the gaps in terms of the points.
@@ -97,6 +99,8 @@ All declarations are in the namespace `TauCeti.Rotation`.
   `returnNeg α N` are `etaPos α N` and `1 - etaNeg α N`.
 * `returnPos_le`, `returnNeg_le`, `returnPos_lt`, `returnNeg_lt`: the return indices are at most
   every index of their points, and for `0 < N` they are below `N`.
+* `returnPos_lt_card_orbitFract`, `returnNeg_lt_card_orbitFract`: for `0 < N` they are below
+  the number `#(orbitFract α N)` of distinct points.
 * `returnPos_zero`, `returnNeg_zero`, `returnPos_one`, `returnNeg_one`: for `N = 0` and `N = 1`
   the return indices are `0`.
 * `eq_returnPos_iff`, `eq_returnNeg_iff`: they are the only indices below `#(orbitFract α N)`
@@ -136,11 +140,11 @@ All declarations are in the namespace `TauCeti.Rotation`.
 
 `mem_gaps_iff_exists` describes the gaps through the points alone: the gap from a point
 `y` is `z - y` for the least point `z` above `y`, and `1 - y` when `y` is the largest point.
-`orbitFract_def`, `gaps_eq_coe`, `etaPos_def`, `etaNeg_def`, `returnPos_def` and
-`returnNeg_def` are the defining equations. The gap description rests on the general
-`Finset.coe_zipWith_sub_sort_tail_append_singleton_eq_map`, stated for any finite set in a
-linear order with subtraction. `gaps_eq_coe` and `mem_gaps_iff` unfold `gaps` to the list it is
-built from. The statements about lists of consecutive differences that the proofs use are
+`gaps_eq_coe`, `etaPos_def` and `etaNeg_def` are the defining equations. The gap description
+rests on the general `Finset.coe_zipWith_sub_sort_tail_append_singleton_eq_map` (in
+`TauCeti/Data/Finset/Sort.lean`), stated for any finite set in a linear order with subtraction.
+`gaps_eq_coe` and `mem_gaps_iff` unfold `gaps` to the list it is built from. The statements
+about lists of consecutive differences that the proofs use are
 `List.sum_zipWith_sub_append_singleton_cons` and
 `List.pos_of_mem_zipWith_sub_tail_append_singleton` (in
 `TauCeti/Algebra/BigOperators/Group/List.lean` and
@@ -169,36 +173,6 @@ public section
 
 open Finset
 
-namespace Finset
-
-variable {β : Type*} [LinearOrder β] [Sub β]
-
-/-- The differences of consecutive entries of the sorted list of a finite set `s`, closed up by
-`c`, form the multiset image of `s` under any function `F` such that `F y` is the distance from
-`y` to the next element of `s` above it, and `c - y` when `y` is the largest element of `s`. -/
-theorem coe_zipWith_sub_sort_tail_append_singleton_eq_map (s : Finset β) (c : β) {F : β → β}
-    (hF : ∀ y ∈ s, (∀ z, IsLeast ((s : Set β) ∩ Set.Ioi y) z → F y = z - y) ∧
-      (IsGreatest (s : Set β) y → F y = c - y)) :
-    ((List.zipWith (· - ·) ((s.sort (· ≤ ·)).tail ++ [c]) (s.sort (· ≤ ·)) : List β) :
-      Multiset β) = s.val.map F := by
-  set l := s.sort (· ≤ ·) with hl
-  have hset : (s : Set β) = {x | x ∈ l} := by ext; simp [hl]
-  have key : List.zipWith (· - ·) (l.tail ++ [c]) l = l.map F := by
-    refine List.ext_getElem (by simp; omega) fun i _ h₂ => ?_
-    have hi : i < l.length := by simpa using h₂
-    have hmem : l[i] ∈ s := (mem_sort _).1 (List.getElem_mem hi)
-    rw [List.getElem_zipWith_sub_tail_append_singleton, List.getElem_map]
-    by_cases h' : i + 1 < l.length
-    · have h1 := (sortedLT_sort s).isLeast_inter_Ioi_getElem_succ h'
-      rw [← hset] at h1
-      rw [dite_eq_left h', (hF _ hmem).1 _ h1]
-    · have h1 := (sortedLT_sort s).sortedLE.isGreatest_getElem_of_not_succ_lt hi h'
-      rw [← hset] at h1
-      rw [dite_eq_right h', (hF _ hmem).2 h1]
-  rw [key, ← Multiset.map_coe, hl, sort_eq]
-
-end Finset
-
 namespace TauCeti
 
 namespace Rotation
@@ -211,9 +185,6 @@ variable {α : ℝ} {M N : ℕ}
 points of the orbit of `0` under the rotation by `α`, as real numbers in `[0, 1)`. -/
 noncomputable def orbitFract (α : ℝ) (N : ℕ) : Finset ℝ :=
   (range N).image fun n : ℕ => Int.fract (n * α)
-
-theorem orbitFract_def (α : ℝ) (N : ℕ) :
-    orbitFract α N = (range N).image fun n : ℕ => Int.fract (n * α) := (rfl)
 
 @[simp]
 theorem mem_orbitFract {x : ℝ} : x ∈ orbitFract α N ↔ ∃ n < N, Int.fract (n * α) = x := by
@@ -538,12 +509,6 @@ noncomputable def returnPos (α : ℝ) (N : ℕ) : ℕ :=
 noncomputable def returnNeg (α : ℝ) (N : ℕ) : ℕ :=
   sInf {n : ℕ | Int.fract (n * α) = 1 - etaNeg α N}
 
-theorem returnPos_def (α : ℝ) (N : ℕ) :
-    returnPos α N = sInf {n : ℕ | Int.fract (n * α) = etaPos α N} := (rfl)
-
-theorem returnNeg_def (α : ℝ) (N : ℕ) :
-    returnNeg α N = sInf {n : ℕ | Int.fract (n * α) = 1 - etaNeg α N} := (rfl)
-
 /-- The value `returnPos α N` only depends on the distinct points of index below
 `#(orbitFract α N)`. -/
 @[simp]
@@ -611,6 +576,20 @@ theorem returnPos_lt (α : ℝ) (hN : 0 < N) : returnPos α N < N := by
 theorem returnNeg_lt (α : ℝ) (hN : 0 < N) : returnNeg α N < N := by
   obtain ⟨n, hnN, hn⟩ := exists_lt_fract_eq_one_sub_etaNeg α hN
   exact (returnNeg_le hn).trans_lt hnN
+
+/-- For `0 < N`, `returnPos α N` is an index below the number `#(orbitFract α N)` of distinct
+points. -/
+theorem returnPos_lt_card_orbitFract (α : ℝ) (hN : 0 < N) :
+    returnPos α N < #(orbitFract α N) := by
+  rw [← returnPos_card_orbitFract]
+  exact returnPos_lt α (card_pos.2 ⟨_, fract_natCast_mul_mem_orbitFract α hN⟩)
+
+/-- For `0 < N`, `returnNeg α N` is an index below the number `#(orbitFract α N)` of distinct
+points. -/
+theorem returnNeg_lt_card_orbitFract (α : ℝ) (hN : 0 < N) :
+    returnNeg α N < #(orbitFract α N) := by
+  rw [← returnNeg_card_orbitFract]
+  exact returnNeg_lt α (card_pos.2 ⟨_, fract_natCast_mul_mem_orbitFract α hN⟩)
 
 @[simp]
 theorem returnPos_zero (α : ℝ) : returnPos α 0 = 0 :=
