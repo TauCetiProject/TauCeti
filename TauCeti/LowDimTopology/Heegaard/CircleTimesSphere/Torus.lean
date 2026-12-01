@@ -75,22 +75,22 @@ namespace TauCeti
 /-! ### The attaching circle `β` -/
 
 /-- The function `θ ↦ ε sin (2π θ)` on the circle `ℝ / ℤ`, whose graph in the torus is the attaching
-circle `β` of the genus-one diagram of `S¹ × S²`. -/
+circle `β` of the genus-one diagram of `S¹ × S²`: `ε` times the imaginary part of
+`AddCircle.toCircle θ`. -/
 def circleTimesSphereHeight (ε : ℝ) : C(UnitAddCircle, ℝ) where
-  toFun := Function.Periodic.lift (f := fun t : ℝ ↦ ε * sin (2 * π * t)) (c := 1) fun t ↦ by
-    simp only [mul_add, mul_one, sin_add_two_pi]
-  continuous_toFun := continuous_coinduced_dom.2 (by
-    -- A map out of the quotient topology is continuous when its composite with the quotient map
-    -- is; that composite is `t ↦ ε sin (2π t)` by the definition of `Function.Periodic.lift`.
-    change Continuous fun t : ℝ ↦ ε * sin (2 * π * t)
-    fun_prop)
+  toFun θ := ε * (AddCircle.toCircle θ : ℂ).im
+  continuous_toFun :=
+    continuous_const.mul (Complex.continuous_im.comp
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
+
+theorem circleTimesSphereHeight_apply (ε : ℝ) (θ : UnitAddCircle) :
+    circleTimesSphereHeight ε θ = ε * (AddCircle.toCircle θ : ℂ).im :=
+  (rfl)
 
 @[simp]
 theorem circleTimesSphereHeight_coe (ε t : ℝ) :
-    circleTimesSphereHeight ε (t : UnitAddCircle) = ε * sin (2 * π * t) :=
-  by
-    rw [circleTimesSphereHeight, ContinuousMap.coe_mk]
-    exact Function.Periodic.lift_coe _ t
+    circleTimesSphereHeight ε (t : UnitAddCircle) = ε * sin (2 * π * t) := by
+  rw [circleTimesSphereHeight_apply, AddCircle.im_toCircle_coe, div_one]
 
 @[simp]
 theorem circleTimesSphereHeight_zero (ε : ℝ) : circleTimesSphereHeight ε 0 = 0 := by
@@ -106,10 +106,8 @@ theorem abs_circleTimesSphereHeight_le (ε : ℝ) (θ : UnitAddCircle) :
 points `0` and `1/2` of the circle. -/
 theorem circleTimesSphereHeight_eq_zero_iff {ε : ℝ} (hε : ε ≠ 0) {θ : UnitAddCircle} :
     circleTimesSphereHeight ε θ = 0 ↔ θ = 0 ∨ θ = ((1 / 2 : ℝ) : UnitAddCircle) := by
-  -- The height is `ε` times the imaginary part of `θ` on the unit circle of `ℂ`.
-  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  rw [circleTimesSphereHeight_coe, ← div_one (2 * π), ← AddCircle.im_toCircle_coe, mul_eq_zero,
-    or_iff_right hε, AddCircle.im_toCircle_eq_zero_iff one_ne_zero]
+  rw [circleTimesSphereHeight_apply, mul_eq_zero, or_iff_right hε,
+    AddCircle.im_toCircle_eq_zero_iff one_ne_zero]
 
 /-! ### The two intersection points -/
 
