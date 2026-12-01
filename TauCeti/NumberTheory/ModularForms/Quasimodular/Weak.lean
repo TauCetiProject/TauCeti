@@ -351,12 +351,6 @@ theorem existsUnique_finsupp_isWeakForm_of_mem_weakFormAlgebra [Γ.FiniteIndex]
   exact sub_eq_zero.mp
     (eq_zero_of_isWeakForm_finsupp_sum_eq_zero (fun k ↦ (hg' k).sub (hg k)) hdiff)
 
-/-- When `-1 ∈ Γ` and `Γ` has finite index, the odd-weight homogeneous summands of any
-`f ∈ weakFormAlgebra Γ` vanish. -/
-theorem eq_zero_of_odd_of_neg_one_mem (hΓ : (-1 : SL(2, ℤ)) ∈ Γ)
-    {g : ℤ →₀ (ℍ → ℂ)} (hg : ∀ k, IsWeakForm Γ k (g k)) {k : ℤ} (hk : Odd k) : g k = 0 :=
-  (hg k).eq_zero_of_neg_one_mem hΓ hk
-
 /-! ### Identification with `M(Γ)[Δ⁻¹]` and `M(Γ)[E₂, Δ⁻¹]` -/
 
 /-- **Weak forms as modular forms with `Δ⁻¹` adjoined:** for finite-index `Γ`,
@@ -807,19 +801,24 @@ theorem inv_discriminant_notMem_adjoin_modularForm_E2 (Γ : Subgroup SL(2, ℤ))
     | mul _ _ _ _ ihx ihy => exact (ihx.mul ihy).congr_right fun _ ↦ by simp
   exact not_isBoundedAtImInfty_inv_discriminant (hbdd _ hmem)
 
+private lemma E2_mem_of_le_of_normalizedDerivOfComplex_discriminant_mem
+    {A : Subalgebra ℂ (ℍ → ℂ)} (hweak : weakFormAlgebra Γ ≤ A)
+    (hD : Derivative.normalizedDerivOfComplex discriminant ∈ A) :
+    EisensteinSeries.E2 ∈ A := by
+  rw [ModularForm.normalizedDerivOfComplex_discriminant] at hD
+  have hE2 : EisensteinSeries.E2 = (EisensteinSeries.E2 * discriminant) * discriminant⁻¹ := by
+    funext τ; simp [discriminant_ne_zero τ]
+  exact hE2 ▸ mul_mem hD (hweak (inv_discriminant_mem_weakFormAlgebra Γ))
+
 /-- **`M^!(Γ)` is not closed under `D`:** `Δ ∈ M^!(Γ)`, while `D Δ = E₂ Δ ∉ M^!(Γ)`
 because `Δ⁻¹ ∈ M^!(Γ)` and `E₂ ∉ M^!(Γ)`. -/
 theorem not_forall_normalizedDerivOfComplex_mem_weakFormAlgebra (Γ : Subgroup SL(2, ℤ))
     [Γ.FiniteIndex] :
     ¬ ∀ f ∈ weakFormAlgebra Γ,
-      Derivative.normalizedDerivOfComplex f ∈ weakFormAlgebra Γ := by
-  intro hclosed
-  have hD := hclosed _ (discriminant_mem_weakFormAlgebra Γ)
-  rw [ModularForm.normalizedDerivOfComplex_discriminant] at hD
-  have hE2 : EisensteinSeries.E2 = (EisensteinSeries.E2 * discriminant) * discriminant⁻¹ := by
-    funext τ; simp [discriminant_ne_zero τ]
-  exact E2_notMem_weakFormAlgebra Γ
-    (hE2 ▸ mul_mem hD (inv_discriminant_mem_weakFormAlgebra Γ))
+      Derivative.normalizedDerivOfComplex f ∈ weakFormAlgebra Γ := fun hclosed ↦
+  E2_notMem_weakFormAlgebra Γ
+    (E2_mem_of_le_of_normalizedDerivOfComplex_discriminant_mem le_rfl
+      (hclosed _ (discriminant_mem_weakFormAlgebra Γ)))
 
 /-! ### Serre derivative and the differential closure `M^!(Γ)[E₂]` -/
 
@@ -834,18 +833,6 @@ theorem IsWeakForm.normalizedDerivOfComplex_mem_quasiModularWeakAlgebra
   exact add_mem hf.serreDerivative.mem_quasiModularWeakAlgebra (Subalgebra.smul_mem _
     (mul_mem (E2_mem_quasiModularWeakAlgebra Γ) hf.mem_quasiModularWeakAlgebra) _)
 
-private lemma normalizedDerivOfComplex_algebraMap (c : ℂ) :
-    Derivative.normalizedDerivOfComplex (algebraMap ℂ (ℍ → ℂ) c) = 0 :=
-  Derivative.normalizedDerivOfComplex_const c
-
-private lemma normalizedDerivOfComplex_zero :
-    Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 :=
-  Derivative.normalizedDerivOfComplex_const 0
-
-private lemma normalizedDerivOfComplex_one :
-    Derivative.normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 :=
-  Derivative.normalizedDerivOfComplex_const 1
-
 private lemma normalizedDerivOfComplex_mem_quasiModularWeakAlgebra_of_mem
     (hf : f ∈ quasiModularWeakAlgebra Γ) :
     Derivative.normalizedDerivOfComplex f ∈ quasiModularWeakAlgebra Γ := by
@@ -855,14 +842,18 @@ private lemma normalizedDerivOfComplex_mem_quasiModularWeakAlgebra_of_mem
       mul_mem' := fun ⟨hf, hfd, hfD⟩ ⟨hg, hgd, hgD⟩ ↦ ⟨mul_mem hf hg, hfd.mul hgd, by
         rw [Derivative.normalizedDerivOfComplex_mul _ _ hfd hgd]
         exact add_mem (mul_mem hfD hg) (mul_mem hf hgD)⟩
-      one_mem' := ⟨one_mem _, mdifferentiable_const, by
-        rw [normalizedDerivOfComplex_one]; exact zero_mem _⟩
+      one_mem' := ⟨one_mem _, mdifferentiable_const,
+        (Derivative.normalizedDerivOfComplex_const 1 :
+          Derivative.normalizedDerivOfComplex (1 : ℍ → ℂ) = 0).symm ▸ zero_mem _⟩
       add_mem' := fun ⟨hf, hfd, hfD⟩ ⟨hg, hgd, hgD⟩ ↦ ⟨add_mem hf hg, hfd.add hgd, by
         rw [Derivative.normalizedDerivOfComplex_add _ _ hfd hgd]; exact add_mem hfD hgD⟩
-      zero_mem' := ⟨zero_mem _, mdifferentiable_const, by
-        rw [normalizedDerivOfComplex_zero]; exact zero_mem _⟩
-      algebraMap_mem' := fun c ↦ ⟨algebraMap_mem _ c, mdifferentiable_const, by
-        rw [normalizedDerivOfComplex_algebraMap]; exact zero_mem _⟩ }
+      zero_mem' := ⟨zero_mem _, mdifferentiable_const,
+        (Derivative.normalizedDerivOfComplex_const 0 :
+          Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0).symm ▸ zero_mem _⟩
+      algebraMap_mem' := fun c ↦ ⟨algebraMap_mem _ c, mdifferentiable_const,
+        (Derivative.normalizedDerivOfComplex_const c :
+          Derivative.normalizedDerivOfComplex (algebraMap ℂ (ℍ → ℂ) c) = 0).symm ▸
+            zero_mem _⟩ }
   have hle : quasiModularWeakAlgebra Γ ≤ diffSub := quasiModularWeakAlgebra_le_iff.mpr
     ⟨⟨E2_mem_quasiModularWeakAlgebra Γ, E2_mdifferentiable, by
       rw [Derivative.normalizedDerivOfComplex_E₂]
@@ -880,21 +871,11 @@ theorem quasiModularWeakAlgebra_differential_closure (Γ : Subgroup SL(2, ℤ)) 
       Derivative.normalizedDerivOfComplex f ∈ quasiModularWeakAlgebra Γ) ∧
     ∀ A : Subalgebra ℂ (ℍ → ℂ), weakFormAlgebra Γ ≤ A →
       (∀ f ∈ A, Derivative.normalizedDerivOfComplex f ∈ A) →
-      quasiModularWeakAlgebra Γ ≤ A := by
-  refine ⟨fun _ hf ↦ normalizedDerivOfComplex_mem_quasiModularWeakAlgebra_of_mem hf,
-    fun A hweak hD ↦ quasiModularWeakAlgebra_le_iff.mpr ⟨?_, hweak⟩⟩
-  have hDΔ := hD _ (hweak (discriminant_mem_weakFormAlgebra Γ))
-  rw [ModularForm.normalizedDerivOfComplex_discriminant] at hDΔ
-  have hE2 : EisensteinSeries.E2 = (EisensteinSeries.E2 * discriminant) * discriminant⁻¹ := by
-    funext τ; simp [discriminant_ne_zero τ]
-  exact hE2 ▸ mul_mem hDΔ (hweak (inv_discriminant_mem_weakFormAlgebra Γ))
-
-/-- Normalization with `θ_q = 2 • D = (π i)⁻¹ d/dτ` (`q = exp (π i τ)`):
-`θ_q Δ = 2 E₂ Δ`. -/
-theorem two_smul_normalizedDerivOfComplex_discriminant :
-    (2 : ℂ) • Derivative.normalizedDerivOfComplex discriminant =
-      (2 : ℂ) • (EisensteinSeries.E2 * discriminant) := by
-  rw [ModularForm.normalizedDerivOfComplex_discriminant]
+      quasiModularWeakAlgebra Γ ≤ A :=
+  ⟨fun _ hf ↦ normalizedDerivOfComplex_mem_quasiModularWeakAlgebra_of_mem hf,
+    fun _ hweak hD ↦ quasiModularWeakAlgebra_le_iff.mpr
+      ⟨E2_mem_of_le_of_normalizedDerivOfComplex_discriminant_mem hweak
+        (hD _ (hweak (discriminant_mem_weakFormAlgebra Γ))), hweak⟩⟩
 
 /-- **Differential closure with respect to `θ_q = 2D`.** `M^!(Γ)[E₂]` is also the smallest
 `ℂ`-subalgebra of `ℍ → ℂ` containing `M^!(Γ)` and closed under `θ_q = 2 • D`. -/
