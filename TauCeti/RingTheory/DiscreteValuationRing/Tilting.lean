@@ -173,26 +173,37 @@ private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
     _ = Module.length O (LinearMap.ker f₀) + Module.length O (LinearMap.range f₀) :=
         f₀.length_eq_length_ker_add_length_range
 
+private def liftMatrix {M₀ : Submodule O M} (π : (ι → O) →ₗ[O] N) (u : M₀ → (ι → O)) :
+    Matrix (M₀ ⊕ LinearMap.ker π) ι O :=
+  Matrix.of fun r ↦ Sum.elim u (fun w ↦ w.val) r
+
+@[simp]
+private theorem liftMatrix_row_inl {M₀ : Submodule O M} (π : (ι → O) →ₗ[O] N)
+    (u : M₀ → (ι → O)) (x : M₀) :
+    (liftMatrix π u).row (Sum.inl x) = u x := rfl
+
+@[simp]
+private theorem liftMatrix_row_inr {M₀ : Submodule O M} (π : (ι → O) →ₗ[O] N)
+    (u : M₀ → (ι → O)) (w : LinearMap.ker π) :
+    (liftMatrix π u).row (Sum.inr w) = w.val := rfl
+
 private theorem span_range_lifts_eq_comap_range {M₀ : Submodule O M} (f₀ : M₀ →ₗ[O] N)
     (π : (ι → O) →ₗ[O] N) (u : M₀ → (ι → O)) (hu : ∀ x, π (u x) = f₀ x) :
-    Submodule.span O (Set.range (Matrix.of fun r : M₀ ⊕ LinearMap.ker π ↦
-        Sum.elim u (fun w ↦ w.val) r).row) =
+    Submodule.span O (Set.range (liftMatrix π u).row) =
       Submodule.comap π (LinearMap.range f₀) := by
-  let M_big : Matrix (M₀ ⊕ LinearMap.ker π) ι O := Matrix.of fun r ↦ Sum.elim u (fun w ↦ w.val) r
   refine le_antisymm (Submodule.span_le.mpr ?_) fun z hz ↦ ?_
   · rintro _ ⟨r, rfl⟩
     rcases r with x | w
-    · exact ⟨x, (hu x).symm⟩
-    · rw [SetLike.mem_coe, Submodule.mem_comap]
-      have hrow : (Matrix.of fun r : M₀ ⊕ LinearMap.ker π ↦
-          Sum.elim u (fun w ↦ w.val) r).row (Sum.inr w) = w.val := rfl
-      rw [hrow, w.property]
+    · rw [SetLike.mem_coe, Submodule.mem_comap, liftMatrix_row_inl]
+      exact ⟨x, (hu x).symm⟩
+    · rw [SetLike.mem_coe, Submodule.mem_comap, liftMatrix_row_inr, w.property]
       exact zero_mem _
   · obtain ⟨x, hx⟩ := hz
     have hker : z - u x ∈ LinearMap.ker π := by
       rw [LinearMap.mem_ker, map_sub, hu x, ← hx, sub_self]
-    have hz_eq : z = M_big.row (Sum.inl x) + M_big.row (Sum.inr ⟨z - u x, hker⟩) := by
-      ext j; simp [M_big]
+    have hz_eq :
+        z = (liftMatrix π u).row (Sum.inl x) + (liftMatrix π u).row (Sum.inr ⟨z - u x, hker⟩) := by
+      simp
     rw [hz_eq]
     exact add_mem (Submodule.subset_span ⟨Sum.inl x, rfl⟩)
       (Submodule.subset_span ⟨Sum.inr ⟨z - u x, hker⟩, rfl⟩)
@@ -212,30 +223,40 @@ private def pencilMatrix {M₀ : Submodule O M} (π : (ι → O) →ₗ[O] N)
     | Sum.inl x => C (u x j) * X - C (v x j)
     | Sum.inr w => C (w.val j)
 
+private def pencilDegrees {M₀ : Submodule O M} {π : (ι → O) →ₗ[O] N}
+    (φ : ι → M₀ ⊕ LinearMap.ker π) (i : ι) : ℕ :=
+  if (φ i).isLeft then 1 else 0
+
+omit [IsDomain O] [IsDiscreteValuationRing O] [Fintype ι] in
+private theorem natDegree_pencilMatrix_le {M₀ : Submodule O M}
+    (π : (ι → O) →ₗ[O] N) (u v : M₀ → (ι → O)) (φ : ι → M₀ ⊕ LinearMap.ker π) (i j : ι) :
+    (pencilMatrix π u v φ i j).natDegree ≤ pencilDegrees φ i := by
+  cases h : φ i with
+  | inl x =>
+    simp only [pencilMatrix, Matrix.of_apply, pencilDegrees, h, Sum.isLeft_inl, ite_true]
+    exact (Polynomial.natDegree_sub_le _ _).trans
+      (max_le ((Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le) (by simp))
+  | inr w => simp [pencilMatrix, pencilDegrees, h]
+
 omit [IsDomain O] [IsDiscreteValuationRing O] in
-private theorem pencilMatrix_det_natDegree_and_coeff [DecidableEq ι] {M₀ : Submodule O M}
+private theorem natDegree_det_pencilMatrix_le [DecidableEq ι] {M₀ : Submodule O M}
     (π : (ι → O) →ₗ[O] N) (u v : M₀ → (ι → O)) (φ : ι → M₀ ⊕ LinearMap.ker π) :
-    let e : ι → ℕ := fun i ↦ if (φ i).isLeft then 1 else 0
-    (pencilMatrix π u v φ).det.natDegree ≤ ∑ i, e i ∧
-      (pencilMatrix π u v φ).det.coeff (∑ i, e i) =
-        ((Matrix.of fun r : M₀ ⊕ LinearMap.ker π ↦
-          Sum.elim u (fun w ↦ w.val) r).submatrix φ _root_.id).det := by
-  intro e
-  have he_le : ∀ j i, ((pencilMatrix π u v φ).transpose j i).natDegree ≤ e i := fun j i ↦ by
-    cases h : φ i with
-    | inl x =>
-      simp only [Matrix.transpose_apply, pencilMatrix, Matrix.of_apply, e, h, Sum.isLeft_inl,
-        ite_true]
-      exact (Polynomial.natDegree_sub_le _ _).trans
-        (max_le ((Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le) (by simp))
-    | inr w => simp [pencilMatrix, e, h]
-  refine ⟨?_, ?_⟩
-  · rw [← Matrix.det_transpose]
-    exact Matrix.natDegree_det_le_of_natDegree_le (pencilMatrix π u v φ).transpose e he_le
-  · rw [← Matrix.det_transpose, Matrix.coeff_det_sum_eq_of_natDegree_le _ e he_le,
-      ← Matrix.det_transpose]
-    congr 1; ext i j
-    cases h : φ i <;> simp [pencilMatrix, e, h]
+    (pencilMatrix π u v φ).det.natDegree ≤ ∑ i, pencilDegrees φ i := by
+  rw [← Matrix.det_transpose]
+  exact Matrix.natDegree_det_le_of_natDegree_le (pencilMatrix π u v φ).transpose
+    (pencilDegrees φ) (fun j i ↦ natDegree_pencilMatrix_le π u v φ i j)
+
+omit [IsDomain O] [IsDiscreteValuationRing O] in
+private theorem coeff_det_pencilMatrix [DecidableEq ι] {M₀ : Submodule O M}
+    (π : (ι → O) →ₗ[O] N) (u v : M₀ → (ι → O)) (φ : ι → M₀ ⊕ LinearMap.ker π) :
+    (pencilMatrix π u v φ).det.coeff (∑ i, pencilDegrees φ i) =
+      ((liftMatrix π u).submatrix φ _root_.id).det := by
+  rw [← Matrix.det_transpose,
+    Matrix.coeff_det_sum_eq_of_natDegree_le (pencilMatrix π u v φ).transpose (pencilDegrees φ)
+      (fun j i ↦ natDegree_pencilMatrix_le π u v φ i j),
+    ← Matrix.det_transpose]
+  congr 1; ext i j
+  cases h : φ i <;> simp [pencilMatrix, liftMatrix, pencilDegrees, h]
 
 private theorem length_quotient_le_of_pencil_rows [DecidableEq ι] {M₀ : Submodule O M}
     (f g : M →ₗ[O] N) (π : (ι → O) →ₗ[O] N) (hπ : Function.Surjective π)
@@ -246,7 +267,7 @@ private theorem length_quotient_le_of_pencil_rows [DecidableEq ι] {M₀ : Submo
   let h₀ : M₀ →ₗ[O] N := (a • f - g).domRestrict M₀
   let La : Submodule O (ι → O) := Submodule.comap π (LinearMap.range h₀)
   have hLa_eq : Module.length O ((ι → O) ⧸ La) = Module.length O (N ⧸ LinearMap.range h₀) :=
-    TauCeti.length_quotient_comap_of_surjective π hπ (LinearMap.range h₀)
+    π.length_quotient_comap_of_surjective hπ (LinearMap.range h₀)
   let Aa : Matrix ι ι O := (pencilMatrix π u v φ).map (Polynomial.evalRingHom a)
   have hrows_le : Submodule.span O (Set.range Aa.row) ≤ La := by
     refine Submodule.span_le.mpr ?_
@@ -255,18 +276,13 @@ private theorem length_quotient_le_of_pencil_rows [DecidableEq ι] {M₀ : Submo
     | inl x =>
       simp only [La, SetLike.mem_coe, Submodule.mem_comap]
       have hrow : Aa.row i = a • u x - v x := by
-        ext j
-        simp only [Aa, Matrix.map_apply, Matrix.row_apply, pencilMatrix, Matrix.of_apply, h,
-          Polynomial.coe_evalRingHom, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C,
-          Polynomial.eval_X, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_comm]
+        ext j; simp [Aa, pencilMatrix, h]; ring
       rw [hrow, map_sub, map_smul, hu x, hv x]
       exact ⟨x, rfl⟩
     | inr w =>
       simp only [La, SetLike.mem_coe, Submodule.mem_comap]
       have hrow : Aa.row i = w.val := by
-        ext j
-        simp only [Aa, Matrix.map_apply, Matrix.row_apply, pencilMatrix, Matrix.of_apply, h,
-          Polynomial.coe_evalRingHom, Polynomial.eval_C]
+        ext j; simp [Aa, pencilMatrix, h]
       rw [hrow, w.property]; exact zero_mem _
   have hdet_eval : Aa.det = (pencilMatrix π u v φ).det.eval a := by
     simpa [Aa] using (RingHom.map_det (Polynomial.evalRingHom a) (pencilMatrix π u v φ)).symm
@@ -295,29 +311,27 @@ theorem exists_finset_length_ker_smul_sub_le (f g : M →ₗ[O] N) (hN : Module.
   let v : M₀ → (ι → O) := fun x ↦ (hπ (g x)).choose
   have hu (x : M₀) : π (u x) = f x := (hπ (f x)).choose_spec
   have hv (x : M₀) : π (v x) = g x := (hπ (g x)).choose_spec
-  let κ := M₀ ⊕ LinearMap.ker π
-  have : Nonempty (ι → κ) := ⟨fun _ ↦ Sum.inr 0⟩
-  let M_big : Matrix κ ι O := Matrix.of fun r ↦ Sum.elim u (fun w ↦ w.val) r
+  have : Nonempty (ι → M₀ ⊕ LinearMap.ker π) := ⟨fun _ ↦ Sum.inr 0⟩
   let L₀ : Submodule O (ι → O) := Submodule.comap π (LinearMap.range f₀)
-  obtain ⟨⟨_, ⟨φ, rfl⟩, hφ_eq⟩, _⟩ := Matrix.isLeast_length_quotient_span_range_row M_big
-  dsimp only at hφ_eq
+  obtain ⟨⟨_, ⟨φ, rfl⟩, hφ_eq⟩, _⟩ :=
+    Matrix.isLeast_length_quotient_span_range_row (liftMatrix π u)
   rw [span_range_lifts_eq_comap_range f₀ π u hu] at hφ_eq
-  let e : ι → ℕ := fun i ↦ if (φ i).isLeft then 1 else 0
-  obtain ⟨hdeg, hcoeff⟩ := pencilMatrix_det_natDegree_and_coeff π u v φ
-  have hsum_le : ∑ i, e i ≤ Fintype.card ι := by
-    calc ∑ i, e i ≤ ∑ _i : ι, 1 := Finset.sum_le_sum fun i _ ↦ by
-            dsimp [e]; split_ifs <;> omega
+  have hdeg := natDegree_det_pencilMatrix_le π u v φ
+  have hcoeff := coeff_det_pencilMatrix π u v φ
+  have hsum_le : ∑ i, pencilDegrees φ i ≤ Fintype.card ι := by
+    calc ∑ i, pencilDegrees φ i ≤ ∑ _i : ι, 1 := Finset.sum_le_sum fun i _ ↦ by
+            dsimp [pencilDegrees]; split_ifs <;> omega
       _ = Fintype.card ι := by simp
   have hL₀_eq : Module.length O ((ι → O) ⧸ L₀) = Module.length O (N ⧸ LinearMap.range f₀) :=
-    TauCeti.length_quotient_comap_of_surjective π hπ (LinearMap.range f₀)
+    π.length_quotient_comap_of_surjective hπ (LinearMap.range f₀)
   obtain ⟨B, hB_card, hB⟩ :=
-    Polynomial.exists_finset_addVal_eval_le (pencilMatrix π u v φ).det (∑ i, e i)
+    Polynomial.exists_finset_addVal_eval_le (pencilMatrix π u v φ).det (∑ i, pencilDegrees φ i)
   refine ⟨B, hB_card.trans (hdeg.trans hsum_le), fun a ha ↦ ?_⟩
   refine length_ker_smul_sub_le_of_quotient_le f g hN a ?_
   calc Module.length O (N ⧸ LinearMap.range ((a • f - g).domRestrict M₀))
       ≤ addVal O ((pencilMatrix π u v φ).det.eval a) :=
         length_quotient_le_of_pencil_rows f g π hπ u v hu hv φ a
-    _ ≤ addVal O ((pencilMatrix π u v φ).det.coeff (∑ i, e i)) := hB a ha
+    _ ≤ addVal O ((pencilMatrix π u v φ).det.coeff (∑ i, pencilDegrees φ i)) := hB a ha
     _ = Module.length O (N ⧸ LinearMap.range f₀) := by rw [hcoeff, hφ_eq, hL₀_eq]
 
 /-- **Unit slope from the tilting lemma.** Under the hypotheses of

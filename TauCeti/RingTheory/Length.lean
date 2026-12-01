@@ -146,8 +146,9 @@ applies to the quotients appearing here without any further appeal to defeq.
   homomorphism preserves length.
 * `Ideal.length_quotient_map_of_surjective`: along a surjective ring homomorphism `ψ : A → B`, the
   length of `B ⧸ ψ(I)` over `B` is the length of `A ⧸ (I + ker ψ)` over `A`.
-* `TauCeti.length_quotient_comap_of_surjective`: along a surjective `R`-linear map `π : M →ₗ[R] N`,
-  the length of `M ⧸ P.comap π` equals the length of `N ⧸ P` for every submodule `P ≤ N`.
+* `LinearMap.length_quotient_comap_of_surjective`: along a surjective `R`-linear map
+  `π : M →ₗ[R] N`, the length of `M ⧸ P.comap π` equals the length of `N ⧸ P` for every submodule
+  `P ≤ N`.
 * `LinearEquiv.length_localizedModule_comap`: for a ring isomorphism `σ : A → B` and a
   `σ`-semilinear equivalence `N ≃ M`, the localizations `N_{σ⁻¹ 𝔮}` and `M_𝔮` have the same length,
   for every prime `𝔮` of `B`.
@@ -1100,7 +1101,7 @@ theorem length_quotient_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
 
 end Ideal
 
-namespace TauCeti
+namespace LinearMap
 
 /-- **Length of a quotient along a surjection.** For a surjective linear map `π : M →ₗ[R] N` and
 a submodule `P` of `N`, `M ⧸ P.comap π` has the same length over `R` as `N ⧸ P`. -/
@@ -1114,6 +1115,10 @@ theorem length_quotient_comap_of_surjective {R M N : Type*} [Ring R] [AddCommGro
     ext x; simp [q, LinearMap.mem_ker, Submodule.Quotient.mk_eq_zero]
   exact ((Submodule.quotEquivOfEq _ _ hker.symm).trans
     (LinearMap.quotKerEquivOfSurjective q hq)).length_eq
+
+end LinearMap
+
+namespace TauCeti
 
 /-- **Dimension is length times residue degree.** For a local algebra `B` over a field `k`
 and a `B`-module `M`, `dim_k M = ℓ_B(M) · [κ(B) : k]`, with infinite lengths and dimensions
