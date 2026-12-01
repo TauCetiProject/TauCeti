@@ -189,13 +189,9 @@ theorem cobarScaling_comp_cobarMap {m n : SimplexCategory} (f : m ⟶ n) :
     (cobarScaling n.len).comp (cobarMap f) =
       (AddMonoidAlgebra.mapRingHom ℤ (cobarMap f)).comp (cobarScaling m.len) := by
   apply (cobarNerveEquiv _ m.len).injective
-  have hC : (AddMonoidAlgebra.mapRingHom ℤ (cobarMap f)).comp (C (R := cobarRing m.len)) =
-      C.comp (cobarMap f) := RingHom.ext fun _ ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, ← single_eq_C, AddMonoidAlgebra.mapRingHom_single,
-      single_eq_C]
   rw [cobarNerveEquiv_comp_cobarMap, cobarNerveEquiv_comp, cobarScaling, cobarScaling,
     Equiv.apply_symm_apply, Equiv.apply_symm_apply, mapComposableArrows_scalingConj,
-    ← cobarNerveEquiv_comp, hC, map_inv, units_map_mapRingHom_genericUnit,
+    ← cobarNerveEquiv_comp, mapRingHom_comp_C, map_inv, units_map_mapRingHom_genericUnit,
     cobarNerveEquiv_comp_cobarMap]
   -- The functor induced by conjugation commutes with the simplicial operators of the nerve.
   exact (NatTrans.naturality_apply (nerveMap (scalingConj _ (genericUnit (cobarRing n.len))⁻¹))
@@ -333,7 +329,7 @@ private theorem cobarScaling_weightCharacter (k : ℤ) :
 theorem cobarScaling_cobarWeight (k : ℤ) {m n : SimplexCategory} (f : m ⟶ n) :
     cobarScaling n.len (cobarWeight k f) = C (cobarWeight k f) := by
   rw [cobarWeight_def, ← RingHom.comp_apply, cobarScaling_comp_cobarMap, RingHom.comp_apply]
-  rw [cobarScaling_weightCharacter, ← single_eq_C, AddMonoidAlgebra.mapRingHom_single, single_eq_C]
+  rw [cobarScaling_weightCharacter, mapRingHom_C]
 
 /-! ### Coassociativity -/
 
@@ -345,16 +341,11 @@ theorem mapRingHom_cobarScaling_comp_cobarScaling (n : ℕ) :
       ((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
         (AddMonoidAlgebra.mapRingHom ℤ C)).comp (cobarScaling n) := by
   apply (cobarRingEquiv _ n).injective
-  have hC : (AddMonoidAlgebra.mapRingHom ℤ (cobarScaling n)).comp (C (R := cobarRing n)) =
-      C.comp (cobarScaling n) := RingHom.ext fun _ ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, ← single_eq_C, AddMonoidAlgebra.mapRingHom_single,
-      single_eq_C]
   have hC' : ((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
       (AddMonoidAlgebra.mapRingHom ℤ C)).comp C = C.comp C :=
     RingHom.ext fun b ↦ by
-      rw [RingHom.comp_apply, RingHom.comp_apply, ← single_eq_C,
-        AddMonoidAlgebra.mapRingHom_single, single_eq_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        rescale_C, RingHom.comp_apply]
+      rw [RingHom.comp_apply, RingHom.comp_apply, mapRingHom_C, AlgHom.toRingHom_eq_coe,
+        RingHom.coe_coe, rescale_C, RingHom.comp_apply]
   have hμ : Units.map (((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
         (AddMonoidAlgebra.mapRingHom ℤ C)) :
         LaurentPolynomial (cobarRing n) →* LaurentPolynomial (LaurentPolynomial (cobarRing n)))
@@ -364,11 +355,8 @@ theorem mapRingHom_cobarScaling_comp_cobarScaling (n : ℕ) :
     refine Units.ext ?_
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul, genericUnit_inv,
       RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-    -- `T (-1)` is `single (-1) 1`, so it is fixed by `mapRingHom ℤ C`.
-    have hT : AddMonoidAlgebra.mapRingHom ℤ C (T (-1) : LaurentPolynomial (cobarRing n)) = T (-1) :=
-      (AddMonoidAlgebra.mapRingHom_single _ _ _).trans (by rw [map_one]; rfl)
-    rw [hT, rescale_T, genericUnit_zpow_val]
-  rw [cobarRingEquiv_comp_cobarScaling, cobarRingEquiv_comp_cobarScaling, hC,
+    rw [mapRingHom_T, rescale_T, genericUnit_zpow_val]
+  rw [cobarRingEquiv_comp_cobarScaling, cobarRingEquiv_comp_cobarScaling, mapRingHom_comp_C,
     cobarRingEquiv_comp_cobarScaling, map_inv, units_map_mapRingHom_genericUnit, hμ, hC']
   refine Prod.ext ?_ (funext fun i ↦ ?_)
   · dsimp only

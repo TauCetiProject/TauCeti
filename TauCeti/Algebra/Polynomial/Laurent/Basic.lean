@@ -14,7 +14,8 @@ public import Mathlib.Data.Int.Cast.Lemmas
 
 Coefficient maps preserve the Laurent variable and map constant Laurent polynomials through the
 coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
-`LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms.
+`LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms, and
+`LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms.
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -102,6 +103,23 @@ theorem mapAlgHom_C (φ : A →ₐ[R] B) (a : A) :
 theorem mapAlgHom_T (φ : A →ₐ[R] B) (n : ℤ) :
     (AddMonoidAlgebra.mapAlgHom ℤ φ) (T n) = T n := by
   simp only [T, AddMonoidAlgebra.mapAlgHom_single, map_one]
+
+/-- A map of Laurent coefficient rings maps constant Laurent polynomials coefficientwise. -/
+@[simp]
+theorem mapRingHom_C (f : A →+* B) (a : A) :
+    AddMonoidAlgebra.mapRingHom ℤ f (C a) = C (f a) := by
+  rw [← single_eq_C, AddMonoidAlgebra.mapRingHom_single, single_eq_C]
+
+/-- A map of Laurent coefficient rings commutes with the inclusion of constants. -/
+theorem mapRingHom_comp_C (f : A →+* B) :
+    (AddMonoidAlgebra.mapRingHom ℤ f).comp C = C.comp f :=
+  RingHom.ext (mapRingHom_C f)
+
+/-- A map of Laurent coefficient rings fixes every Laurent monomial. -/
+@[simp]
+theorem mapRingHom_T (f : A →+* B) (n : ℤ) :
+    AddMonoidAlgebra.mapRingHom ℤ f (T n) = T n := by
+  simp only [T, AddMonoidAlgebra.mapRingHom_single, map_one]
 
 /-- The Laurent monomial of a finite sum of exponents is the product of the monomials. -/
 theorem T_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
@@ -454,8 +472,7 @@ theorem units_map_mapRingHom_genericUnit {B : Type*} [Semiring B] (f : A →+* B
       genericUnit B :=
   Units.ext <| by
     simp only [Units.coe_map, MonoidHom.coe_ofClass, genericUnit_val]
-    -- The monomial `T 1` is `single 1 1`, which the coefficient map fixes.
-    exact (AddMonoidAlgebra.mapRingHom_single _ _ _).trans (congrArg _ (map_one f))
+    exact mapRingHom_T f 1
 
 end GenericUnit
 

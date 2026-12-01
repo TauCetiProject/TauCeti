@@ -119,7 +119,7 @@ theorem toLaurent_comp_mapRingHom {A B : Type*} [Semiring A] [Semiring B] (f : A
     toLaurent.comp (mapRingHom f) = (AddMonoidAlgebra.mapRingHom ℤ f).comp toLaurent := by
   refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_ <;>
     simp only [RingHom.comp_apply, coe_mapRingHom, map_C, map_X, toLaurent_C, toLaurent_X,
-      ← single_eq_C, T, AddMonoidAlgebra.mapRingHom_single, map_one]
+      mapRingHom_C, mapRingHom_T]
 
 variable {R : Type*} [Semiring R]
 
