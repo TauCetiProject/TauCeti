@@ -222,6 +222,7 @@ theorem _root_.ContinuousLinearMap.compLpL_mem_domain_weakLaplacianLp (L : F →
   obtain ⟨g, hg⟩ := LinearPMap.mem_domain_iff.1 hf
   exact LinearPMap.mem_domain_iff.2 ⟨_, L.compLpL_mem_graph_weakLaplacianLp hg⟩
 
+omit [CompleteSpace F] in
 /-- **The domain of the distributional Laplacian, componentwise.** If `F` is finite-dimensional,
 `f ∈ Lᵖ(E; F)` has its distributional Laplacian in `Lᵖ` if and only if every component `ℓ ∘ f`,
 `ℓ ∈ F*`, does. -/

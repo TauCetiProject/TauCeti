@@ -114,7 +114,7 @@ theorem mem_domain_heatSemigroup_iff_memSobolev (hp : 1 < p) (hp_top : p ≠ ∞
 finite-dimensional `F`, a function `f ∈ Lᵖ(E; F)` lies in the domain of the generator of the heat
 semigroup on `Lᵖ(E; F)` if and only if every component `ℓ ∘ f`, `ℓ ∈ F*`, lies in `H^{2,p}(E)`. -/
 theorem mem_domain_heatSemigroup_iff_forall_memSobolev {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [CompleteSpace F] (hp : 1 < p) (hp_top : p ≠ ∞)
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] (hp : 1 < p) (hp_top : p ≠ ∞)
     {f : Lp F p (volume : Measure E)} :
     f ∈ (heatSemigroup hp_top).domain ↔ ∀ ℓ : StrongDual ℝ F,
       MemSobolev 2 p (Lp.toTemperedDistribution ((Complex.ofRealCLM ∘L ℓ).compLp f)) := by
