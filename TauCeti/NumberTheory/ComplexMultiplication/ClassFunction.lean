@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Galois.Profinite
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Periods
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.FiniteIndex
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # CM class functions and their finite quotients

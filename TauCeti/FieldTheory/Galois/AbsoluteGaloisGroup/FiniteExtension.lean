@@ -11,7 +11,6 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.Quotient
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.FiniteIndex
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The absolute Galois group of a finite separable extension as an open subgroup

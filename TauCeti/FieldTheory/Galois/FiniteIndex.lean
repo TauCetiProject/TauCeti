@@ -384,7 +384,7 @@ theorem isGalois_of_isAlgebraic (Γ K Ω : Type*) [Group Γ] [Field K] [Field Ω
     [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] [Algebra.IsAlgebraic K Ω] :
     IsGalois K Ω := by
   let H : Subgroup Gal(Ω/K) := (MulSemiringAction.toAlgAut Γ K Ω).range
-  have hbot : IntermediateField.fixedField H = ⊥ := fixedField_range_toAlgAut Γ K Ω
+  have hbot : IntermediateField.fixedField H = ⊥ := fixedField_range_toAlgAut_eq_bot Γ K Ω
   have : Algebra.IsAlgebraic (IntermediateField.fixedField H) Ω :=
     Algebra.IsAlgebraic.tower_top (K := K) _
   have hgal : IsGalois (IntermediateField.fixedField H) Ω :=
@@ -412,7 +412,8 @@ theorem finiteDimensional_fixedPoints_of_finiteIndex {Γ K Ω : Type*} [Group Γ
   have : FiniteDimensional (IntermediateField.fixedField H)
       (IntermediateField.extendScalars (IntermediateField.fixedField_le hVH)) :=
     IntermediateField.finiteDimensional_fixedField_of_relIndex_ne_zero hVH hrel
-  have hbot : IntermediateField.fixedField H = ⊥ := IsGaloisGroup.fixedField_range_toAlgAut Γ K Ω
+  have hbot : IntermediateField.fixedField H = ⊥ :=
+    IsGaloisGroup.fixedField_range_toAlgAut_eq_bot Γ K Ω
   have : FiniteDimensional K (IntermediateField.fixedField H) := by
     rw [hbot]
     infer_instance
