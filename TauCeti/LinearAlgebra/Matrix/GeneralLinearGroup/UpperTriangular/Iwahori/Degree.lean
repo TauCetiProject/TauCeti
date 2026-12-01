@@ -35,7 +35,7 @@ By the Iwahori factorisation every `k ∈ I₁` is `u * l` with `u ∈ I₁` upp
 lower triangular; conjugation by the dominant `t⁻¹` keeps `l` in `I₁`, so `k` and `u` have the
 same coset modulo `I₁ ∩ t I₁ t⁻¹`. An upper-unitriangular `w` lies in `t I₁ t⁻¹` exactly when
 `v (w i j) ≤ v (t i / t j)` for `i < j`
-(`TauCeti.inv_diagGL_mul_mul_diagGL_mem_map_iwahoriOne_iff`). For a family `c` of classes
+(`TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_iff`). For a family `c` of classes
 `c (i, j) ∈ 𝒪 ⧸ {x | v x ≤ v (t i / t j)}` let `r c ∈ I₁` be the upper-unitriangular matrix with
 chosen representatives as entries. Then `c ↦ r c` is injective modulo `I₁ ∩ t I₁ t⁻¹`: the
 entries of `u⁻¹ * r c` determine `c`, column by column from the bottom up, since multiplying by
@@ -68,7 +68,7 @@ variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] 
 diagonal `t`, the conjugate `(diag t)⁻¹ * u * diag t` lies in the pro-`p` Iwahori subgroup `I₁`
 exactly when `v (u i j) ≤ v (t i / t j)` for all `i < j`; equivalently, `u` lies in
 `diag t * I₁ * (diag t)⁻¹`. -/
-theorem inv_diagGL_mul_mul_diagGL_mem_map_iwahoriOne_iff {t : m → Kˣ} {u : GL m K}
+theorem diagGL_inv_mul_mul_mem_map_iwahoriOne_iff {t : m → Kˣ} {u : GL m K}
     (hu : u ∈ upperUnitriangularGroup m K) :
     (diagGL t)⁻¹ * u * diagGL t ∈
         (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
@@ -83,7 +83,7 @@ theorem inv_diagGL_mul_mul_diagGL_mem_map_iwahoriOne_iff {t : m → Kˣ} {u : GL
   have hu' := UpperUnitriangularGroup.mem_iff.mp hu
   have hlow {i j : m} (hji : j < i) : (u : Matrix m m K) i j = 0 := hu'.isUpperTriangular hji
   rw [mem_map_iwahoriOne_iff]
-  simp only [inv_diagGL_mul_mul_diagGL_apply]
+  simp only [diagGL_inv_mul_mul_apply]
   refine ⟨fun ⟨h1, _, _⟩ i j _ ↦ (hdiv i j).mp (h1 i j), fun h ↦ ⟨fun i j ↦ ?_, fun i j hji ↦ ?_,
     fun i ↦ ?_⟩⟩
   · rcases lt_trichotomy i j with hij | rfl | hji
@@ -106,6 +106,27 @@ private abbrev Classes : Type _ :=
       A.toSubring.toAddSubgroup
 
 variable {t}
+
+omit [Fintype m] [LinearOrder m] in
+/-- Two elements of `𝒪` have the same class modulo `{x | v x ≤ γ}` exactly when
+`v (a - b) ≤ γ`. -/
+private theorem mk_eq_mk_iff_valuation_sub_le {γ : A.ValueGroup}
+    (a b : A.toSubring.toAddSubgroup) :
+    (QuotientAddGroup.mk a : A.toSubring.toAddSubgroup ⧸
+        (A.valuation.leAddSubgroup γ).addSubgroupOf A.toSubring.toAddSubgroup) =
+        QuotientAddGroup.mk b ↔
+      A.valuation ((a : K) - b) ≤ γ := by
+  rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff]
+  simp [Valuation.map_sub_swap, neg_add_eq_sub]
+
+omit [Fintype m] [LinearOrder m] in
+/-- An element of `𝒪` has the zero class modulo `{x | v x ≤ γ}` exactly when `v a ≤ γ`. -/
+private theorem mk_eq_zero_iff_valuation_le {γ : A.ValueGroup}
+    (a : A.toSubring.toAddSubgroup) :
+    (QuotientAddGroup.mk a : A.toSubring.toAddSubgroup ⧸
+        (A.valuation.leAddSubgroup γ).addSubgroupOf A.toSubring.toAddSubgroup) = 0 ↔
+      A.valuation (a : K) ≤ γ := by
+  simpa using mk_eq_mk_iff_valuation_sub_le a 0
 
 /-- The upper-unitriangular matrix whose entries above the diagonal are the chosen representatives
 of a family of classes. -/
@@ -173,9 +194,9 @@ private theorem eq_of_valuation_inv_mul_classRep_sub_le {u : GL m K}
     simp [D, classRep_apply, hij.ne, hij]
   have hv := h ⟨(i, j), hij⟩
   rw [hsub] at hv
-  rw [← QuotientAddGroup.out_eq' (c _), ← QuotientAddGroup.out_eq' (d _), QuotientAddGroup.eq,
-    AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff]
-  simpa [Valuation.map_sub_swap, neg_add_eq_sub] using hv
+  rw [← QuotientAddGroup.out_eq' (c _), ← QuotientAddGroup.out_eq' (d _),
+    mk_eq_mk_iff_valuation_sub_le]
+  exact hv
 
 /-- Let `u` be upper unitriangular with `u⁻¹ * k ∈ t I₁ t⁻¹` for some `k ∈ I₁`. Then
 `classRep c` has the coset of `k` modulo `I₁ ∩ t I₁ t⁻¹` exactly when the entries of
@@ -203,7 +224,7 @@ private theorem mk_classRep_eq_mk_iff {k : (iwahoriOne m A).map
     simp only [Subgroup.coe_mul, Subgroup.coe_inv]
     group
   rw [heq, Subgroup.mul_mem_cancel_right _ hk, inv_mem_iff,
-    inv_diagGL_mul_mul_diagGL_mem_map_iwahoriOne_iff A (mul_mem (inv_mem hu) (classRep c).property)]
+    diagGL_inv_mul_mul_mem_map_iwahoriOne_iff A (mul_mem (inv_mem hu) (classRep c).property)]
   exact ⟨fun h p ↦ h p.property, fun h i j hij ↦ h ⟨(i, j), hij⟩⟩
 
 /-- With finitely many families of classes, for a dominant `t` every coset of
@@ -234,15 +255,11 @@ private theorem exists_mk_classRep_eq_mk [Finite (Classes (A := A) t)]
     QuotientAddGroup.mk ⟨_, hint c p⟩
   have hΨ : Ψ.Injective := by
     intro c d hcd
-    refine eq_of_valuation_inv_mul_classRep_sub_le hu fun p ↦ ?_
-    have h := congrFun hcd p
-    rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff] at h
-    simpa [Valuation.map_sub_swap, neg_add_eq_sub] using h
+    exact eq_of_valuation_inv_mul_classRep_sub_le hu fun p ↦
+      (mk_eq_mk_iff_valuation_sub_le _ _).mp (congrFun hcd p)
   obtain ⟨c, hc⟩ := (Finite.injective_iff_surjective.mp hΨ) 0
-  refine ⟨c, (mk_classRep_eq_mk_iff hu hk c).mpr fun p ↦ ?_⟩
-  have h := congrFun hc p
-  rwa [Pi.zero_apply, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf,
-    Valuation.mem_leAddSubgroup_iff] at h
+  exact ⟨c, (mk_classRep_eq_mk_iff hu hk c).mpr fun p ↦
+    (mk_eq_zero_iff_valuation_le _).mp (congrFun hc p)⟩
 
 end Representatives
 
@@ -277,8 +294,7 @@ theorem relIndex_toConjAct_diagGL_smul_map_iwahoriOne {t : m → Kˣ}
       ∏ p : {p : m × m // p.1 < p.2},
         (A.valuation.leAddSubgroup (A.valuation ((t p.val.1 : K) / t p.val.2))).relIndex
           A.toSubring.toAddSubgroup := by
-    rw [Nat.card_pi]
-    rfl
+    simp only [Nat.card_pi, AddSubgroup.relIndex, AddSubgroup.index]
   rw [← hcard, Subgroup.relIndex, Subgroup.index]
   by_cases hfin : Finite (Classes (A := A) t)
   · exact (Nat.card_congr (Equiv.ofBijective f ⟨hf_inj, hf_surj⟩)).symm
