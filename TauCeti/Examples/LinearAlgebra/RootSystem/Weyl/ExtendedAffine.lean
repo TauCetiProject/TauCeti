@@ -36,7 +36,7 @@ example (f : P.latticeAffineWeylGroup (P.corootSpan ℤ) le_rfl P.corootSpan_le_
   · rintro rfl
     simp
 
-/-- Distinct alcove stabilizers are incomparable, in both directions. -/
+/-- A nonidentity alcove stabilizer is incomparable with the identity, in both directions. -/
 example (ω : P.fundamentalAlcoveStabilizer b) (hω : ω ≠ 1) :
     let i := Subgroup.inclusion (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b)
     ¬ b.ExtendedAffineBruhatLE 1 (i ω) ∧ ¬ b.ExtendedAffineBruhatLE (i ω) 1 := by

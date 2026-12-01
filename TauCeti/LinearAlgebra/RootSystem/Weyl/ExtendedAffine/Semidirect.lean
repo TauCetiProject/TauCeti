@@ -247,7 +247,7 @@ theorem coe_extendedAffineWeylGroupMulEquiv_apply
   SemidirectProduct.coe_mulEquivSup_apply _ _ x
 
 /-- The affine subgroup inclusion is the first-factor inclusion in the semidirect decomposition. -/
-theorem inclusion_affineWeylGroup_eq_mulEquiv (w : P.affineWeylGroup) :
+theorem inclusion_affineWeylGroup_eq_mulEquiv_inl (w : P.affineWeylGroup) :
     Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w =
       P.extendedAffineWeylGroupMulEquiv b (.inl w) := by
   apply Subtype.ext

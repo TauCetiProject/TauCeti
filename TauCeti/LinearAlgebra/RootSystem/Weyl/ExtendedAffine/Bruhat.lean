@@ -71,7 +71,7 @@ theorem extendedAffineBruhatLE_inclusion_affineWeylGroup_iff (u w : P.affineWeyl
       (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup u)
       (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w) ↔
       b.affineWeylCoxeterSystem.BruhatLE u w := by
-  simp only [inclusion_affineWeylGroup_eq_mulEquiv b, extendedAffineBruhatLE_mulEquiv_iff,
+  simp only [inclusion_affineWeylGroup_eq_mulEquiv_inl b, extendedAffineBruhatLE_mulEquiv_iff,
     SemidirectProduct.right_inl, SemidirectProduct.left_inl, true_and]
 
 /-- The extended affine Bruhat relation is a partial order. -/

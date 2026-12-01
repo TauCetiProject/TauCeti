@@ -102,8 +102,8 @@ theorem extendedAffineLength_inclusion_affineWeylGroup (w : P.affineWeylGroup) :
     b.extendedAffineLength
       (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w) =
       b.affineWeylCoxeterSystem.length w := by
-  rw [inclusion_affineWeylGroup_eq_mulEquiv b, extendedAffineLength_mulEquiv]
-  rfl
+  rw [inclusion_affineWeylGroup_eq_mulEquiv_inl b, extendedAffineLength_mulEquiv,
+    SemidirectProduct.left_inl]
 
 /-- Length vanishes exactly on the stabilizer of the fundamental alcove. -/
 @[simp]
