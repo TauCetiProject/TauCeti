@@ -175,13 +175,13 @@ theorem isKilledBySomePower_homotopyGroup_sphereMappingCone (x : sphereMappingCo
       (AddCommGrpCat.of (Additive (π_ (j + 2) (sphereMappingCone f) x))) := by
   have := simplyConnectedSpace_sphereMappingCone h f n.succ_ne_zero
   refine isKilledBySomePower_homotopyGroup_of_isKilledBySomePower_singularHomology (k := j + 2)
-    (fun i hi _ ↦ (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).2 ⟨1, fun z ↦ ?_⟩) x le_rfl
+    (fun i hi _ ↦ (AddCommGrpCat.prop_inverseImage_isKilledBySomePower_iff _ _).2 ⟨1, ?_⟩) x le_rfl
+  rw [← singularHomologyFunctor_obj_obj]
+  intro z
   -- `|m|` is a multiple of `m`, which kills `z`.
   obtain ⟨c, hc⟩ := Int.dvd_natAbs.2 (dvd_refl m)
-  -- The action of `ℤ` on the homology module is the `zsmul` of its additive group.
-  have hz : m • z = 0 := zsmul_eq_zero_sphereMappingCone_singularHomology h ℤ f b hf hi z
-  rw [pow_one, hc, mul_comm, mul_smul, hz]
-  exact zsmul_zero c
+  rw [pow_one, hc, mul_comm, mul_smul,
+    zsmul_eq_zero_sphereMappingCone_singularHomology h ℤ f b hf hi z, zsmul_zero]
 
 include h hf in
 /-- **The homotopy groups of the Moore space `M(ℤ/m, n + 2)` are torsion groups.** For
@@ -190,13 +190,10 @@ group, annihilated by a power of `m`
 (`TauCeti.isKilledBySomePower_homotopyGroup_sphereMappingCone`). For `m = 0` the space has the
 homology of `Sⁿ⁺² ∨ Sⁿ⁺³`, and `π_{n+2} ≅ ℤ` is not torsion. -/
 theorem isMulTorsion_homotopyGroup_sphereMappingCone (hm : m ≠ 0) (x : sphereMappingCone f)
-    (j : ℕ) : IsMulTorsion (π_ (j + 2) (sphereMappingCone f) x) := by
-  obtain ⟨N, hN⟩ := (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).1
-    (isKilledBySomePower_homotopyGroup_sphereMappingCone h f b hf x j)
-  refine fun a ↦ isOfFinOrder_iff_zpow_eq_one.2
-    ⟨(m.natAbs : ℤ) ^ N, pow_ne_zero _ (by simpa using hm), Additive.ofMul.injective ?_⟩
-  rw [ofMul_zpow, ofMul_one]
-  exact hN (Additive.ofMul a)
+    (j : ℕ) : IsMulTorsion (π_ (j + 2) (sphereMappingCone f) x) :=
+  fun a ↦ isOfFinAddOrder_ofMul_iff.1 ((AddCommGrpCat.prop_isTorsion_iff _).1
+    (AddCommGrpCat.isKilledBySomePower_le_isTorsion (Int.natAbs_ne_zero.2 hm) _
+      (isKilledBySomePower_homotopyGroup_sphereMappingCone h f b hf x j)) (Additive.ofMul a))
 
 end Hurewicz
 

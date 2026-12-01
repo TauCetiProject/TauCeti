@@ -271,9 +271,9 @@ theorem zsmul_eq_zero_sphereMappingCone_singularHomology {k : ℕ} (hk : k ≠ 0
     let e := sphereMappingConeSingularHomologyLinearEquiv h R f b hf
     apply e.injective
     obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ (e z)
-    rw [map_zsmul, map_zero, ← hr, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_span_singleton]
-    exact ⟨r, by rw [zsmul_eq_mul, smul_eq_mul, (Int.cast_commute m r).eq]⟩
+    rw [map_zsmul, map_zero, ← hr, ← Submodule.Quotient.mk_smul]
+    simpa [Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton] using
+      ⟨r, (Int.cast_commute m r).eq.symm⟩
   by_cases h2 : k = n + 1 + 1
   · subst h2
     let e := sphereMappingConeSingularHomologyTopLinearEquiv h R f b hf
@@ -281,8 +281,8 @@ theorem zsmul_eq_zero_sphereMappingCone_singularHomology {k : ℕ} (hk : k ≠ 0
     have hy : (e z : R) * m = 0 := by
       simpa only [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, smul_eq_mul] using
         (e z).property
-    rw [map_zsmul, map_zero, Subtype.ext_iff, AddSubgroupClass.coe_zsmul, zsmul_eq_mul,
-      (Int.cast_commute m _).eq, hy, ZeroMemClass.coe_zero]
+    ext
+    simp [zsmul_eq_mul, (Int.cast_commute m _).eq, hy]
   exact (ModuleCat.isZero_iff_subsingleton.1
     (isZero_sphereMappingCone_singularHomology_of_ne h R f hk h1 h2)).elim _ _
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.HomotopyGroup
-public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.DetectDegree
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.MooreSpace
 public import TauCeti.AlgebraicTopology.Sphere.SelfMapDegree
 
 /-!

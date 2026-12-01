@@ -75,7 +75,7 @@ private theorem forall_zpow_eq_one_iff_dvd (x : sphereMappingCone f) {d : ℤ} :
   -- Through `e`, the `d`-th power is multiplication by `d` in `ℤ/m`.
   have key (a : π_ (n + 3) (sphereMappingCone f) x) :
       a ^ d = 1 ↔ (d : ZMod m.natAbs) * e (Additive.ofMul a) = 0 := by
-    rw [← zsmul_eq_mul, ← map_zsmul, ← ofMul_zpow, AddEquivClass.map_eq_zero_iff, ofMul_eq_zero]
+    simp [← zsmul_eq_mul, ← map_zsmul, ← ofMul_zpow]
   refine ⟨fun H ↦ ?_, fun hmd a ↦ ?_⟩
   · have := (key (Additive.toMul (e.symm 1))).1 (H _)
     rw [ofMul_toMul, AddEquiv.apply_symm_apply, mul_one] at this
