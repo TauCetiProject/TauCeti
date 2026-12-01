@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
@@ -32,6 +33,9 @@ probability measures is at most two, not one.
 
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`, `MeasureTheory.tvDist_eq_tsum_abs_singleton`:
   extended and real total variation distances as singleton series;
+* `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
+  squared total variation distance by the cardinality times the squared ℓ² distance of the
+  singleton masses;
 * `MeasureTheory.measureReal_singleton_false`: on `Bool`, the mass at `false` is the total mass
   minus the mass at `true`;
 * `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_true`: on `Bool`, for measures of equal total
@@ -89,6 +93,16 @@ theorem tvDist_eq_tsum_abs_singleton :
   simp
 
 end TotalVariation
+
+/-- On a finite type, the squared total variation distance is at most the cardinality times the
+sum of the squared differences of singleton masses, by the Cauchy–Schwarz inequality applied to
+`tvDist_eq_tsum_abs_singleton`. -/
+theorem tvDist_sq_le_card_mul_sum_sq {α : Type*} [MeasurableSpace α] [Fintype α]
+    [MeasurableSingletonClass α] (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    tvDist μ ν ^ 2 ≤ Fintype.card α * ∑ x, (μ.real {x} - ν.real {x}) ^ 2 := by
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
+  simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+    (f := fun x => |μ.real {x} - ν.real {x}|)
 
 /-- On `Bool`, the mass of a finite measure at `false` is its total mass minus its mass at
 `true`. -/
