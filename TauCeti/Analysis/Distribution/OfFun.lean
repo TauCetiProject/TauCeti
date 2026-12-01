@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+public import TauCeti.Analysis.Distribution.Restriction
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -18,7 +19,8 @@ multiplies the distribution by `c` (`Distribution.ofFun_smul_measure`), whether 
 locally integrable. Two additive Haar measures differ by such a constant, so this compares the
 regular distributions of the same function for two Haar measures. For a locally integrable
 function, a continuous linear map of values commutes with forming its regular distribution
-(`Distribution.mapCLM_ofFun`).
+(`Distribution.mapCLM_ofFun`), and restricting its regular distribution to a smaller open set gives
+the regular distribution there (`Distribution.restrictCLM_ofFun`).
 -/
 
 public section
@@ -59,5 +61,15 @@ theorem ofFun_smul_measure (f : E → F) (μ : Measure E) (c : ℝ≥0) :
     have h' := h.smul_measure (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hc))
     rwa [smul_smul, ENNReal.inv_mul_cancel (ENNReal.coe_ne_zero.2 hc) ENNReal.coe_ne_top,
       one_smul] at h'
+
+/-- **Restriction of a regular distribution.** For a function `f` locally integrable on `Ω` and an
+open set `Ω' ≤ Ω`, the restriction to `Ω'` of the regular distribution of `f` on `Ω` is the regular
+distribution of `f` on `Ω'`. -/
+theorem restrictCLM_ofFun {Ω' : Opens E} {f : E → F} {μ : Measure E} (hΩ' : Ω' ≤ Ω)
+    (hf : LocallyIntegrableOn f Ω μ) :
+    (restrictCLM (ofFun Ω f μ n) : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n := by
+  ext φ
+  rw [restrictCLM_apply, ofFun_apply hf, ofFun_apply (hf.mono_set hΩ'),
+    TestFunction.coe_monoCLM_of_le le_rfl hΩ']
 
 end Distribution
