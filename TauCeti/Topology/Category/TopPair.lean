@@ -9,6 +9,7 @@ public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Category.TopCat.Monoidal
 public import Mathlib.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopCat.Fiber
+public import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # Topological pairs of nested subsets, and maps between pairs of subsets
@@ -94,16 +95,6 @@ public section
 open CategoryTheory
 
 universe u
-
-namespace ContinuousMap
-
-/-- The continuous inclusion of a set into itself is the identity continuous map. -/
-@[simp]
-lemma inclusion_rfl {X : Type*} [TopologicalSpace X] {s : Set X} :
-    ContinuousMap.inclusion (le_refl s) = ContinuousMap.id s := by
-  ext; rfl
-
-end ContinuousMap
 
 namespace TopPair
 

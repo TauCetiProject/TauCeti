@@ -27,10 +27,9 @@ This file collects helper lemmas about regular values and critical points on ban
   value begins with a compact collar free of critical points, in both strict (`a < b`) and
   possibly degenerate (`a ≤ b`) forms.
 * `TauCeti.mfderiv_ne_zero_of_notMem_Icc`,
-  `TauCeti.isCompact_and_mfderiv_ne_zero_of_notMem_Icc`,
-  `TauCeti.isCompact_and_mfderiv_ne_zero_subBand_collars` and
-  `TauCeti.isCompact_and_mfderiv_ne_zero_lowerCollar`: compactness and critical-point freeness of
-  sub-bands, two-sided subband collars, and common lower collars around an isolated critical value.
+  `TauCeti.isCompact_and_mfderiv_ne_zero_of_notMem_Icc` and
+  `TauCeti.isCompact_and_mfderiv_ne_zero_subBand_collars`: compactness and critical-point freeness
+  of sub-bands and two-sided subband collars around an isolated critical value.
 -/
 
 public section
@@ -160,31 +159,5 @@ lemma isCompact_and_mfderiv_ne_zero_subBand_collars (hfc : Continuous f)
   have h₂ := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hfc hcompact hcrit (hsc.trans hcv).le
     le_rfl fun h ↦ hcv.not_ge h.1
   ⟨h₁.1, h₂.1, h₁.2, h₂.2⟩
-
-/-- For three compact bands around an isolated critical value `c`, the common lower collar
-`[min (min s₁ s₂) s₃, s₀]` up to any `s₀ < c` lies in whichever band achieves the minimum lower
-endpoint, so it is compact and free of critical points. -/
-lemma isCompact_and_mfderiv_ne_zero_lowerCollar (hfc : Continuous f)
-    {c s₁ t₁ s₂ t₂ s₃ t₃ s₀ : ℝ} (hct₁ : c < t₁) (hct₂ : c < t₂) (hct₃ : c < t₃)
-    (hs₀c : s₀ < c)
-    (hcompact₁ : IsCompact (f ⁻¹' Icc s₁ t₁)) (hcompact₂ : IsCompact (f ⁻¹' Icc s₂ t₂))
-    (hcompact₃ : IsCompact (f ⁻¹' Icc s₃ t₃))
-    (hcrit₁ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₁ t₁ → f x = c)
-    (hcrit₂ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₂ t₂ → f x = c)
-    (hcrit₃ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₃ t₃ → f x = c) :
-    IsCompact (f ⁻¹' Icc (min (min s₁ s₂) s₃) s₀) ∧
-      ∀ x, min (min s₁ s₂) s₃ ≤ f x → f x ≤ s₀ → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
-  have of_band {s t : ℝ} (hs : s ≤ min (min s₁ s₂) s₃) (hct : c < t)
-      (hc : IsCompact (f ⁻¹' Icc s t))
-      (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :
-      IsCompact (f ⁻¹' Icc (min (min s₁ s₂) s₃) s₀) ∧
-        ∀ x, min (min s₁ s₂) s₃ ≤ f x → f x ≤ s₀ → mfderiv I 𝓘(ℝ) f x ≠ 0 :=
-    isCompact_and_mfderiv_ne_zero_of_notMem_Icc hfc hc hcrit hs (hs₀c.trans hct).le
-      fun hx ↦ hs₀c.not_ge hx.2
-  rcases min_choice (min s₁ s₂) s₃ with h | h
-  · rcases min_choice s₁ s₂ with h' | h'
-    · exact of_band (h.trans h').ge hct₁ hcompact₁ hcrit₁
-    · exact of_band (h.trans h').ge hct₂ hcompact₂ hcrit₂
-  · exact of_band h.ge hct₃ hcompact₃ hcrit₃
 
 end TauCeti

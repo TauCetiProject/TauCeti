@@ -454,8 +454,17 @@ lemma singularHomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   have hvt₁ : v ≤ t₁ := (min_le_left t₁ t₂).trans' (min_le_left _ _)
   have hvt₂ : v ≤ t₂ := (min_le_right t₁ t₂).trans' (min_le_left _ _)
   have hvt₃ : v ≤ t₃ := min_le_right _ _
-  have hcollar := isCompact_and_mfderiv_ne_zero_lowerCollar hf.continuous hct₁ hct₂ hct₃ hs₁c
-    hcompact₁ hcompact₂ hcompact₃ hcrit₁ hcrit₂ hcrit₃
+  have hcollar : IsCompact (f ⁻¹' Icc l s₁) ∧
+      ∀ x, l ≤ f x → f x ≤ s₁ → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
+    have of_band {s t : ℝ} (hs : s ≤ l) (hct : c < t) (hc : IsCompact (f ⁻¹' Icc s t))
+        (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :=
+      isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hc hcrit hs (hs₁c.trans hct).le
+        fun hx ↦ hs₁c.not_ge hx.2
+    rcases min_choice (min s₁ s₂) s₃ with h | h
+    · rcases min_choice s₁ s₂ with h' | h'
+      · exact of_band (h.trans h').ge hct₁ hcompact₁ hcrit₁
+      · exact of_band (h.trans h').ge hct₂ hcompact₂ hcrit₂
+    · exact of_band h.ge hct₃ hcompact₃ hcrit₃
   have hvt₁_collar := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hcompact₁ hcrit₁
     (hs₁c.trans hcv).le le_rfl fun hx ↦ hcv.not_ge hx.1
   let ι : sublevelPair f hlv ⟶ sublevelPair f (hs₁c.trans hct₁).le :=

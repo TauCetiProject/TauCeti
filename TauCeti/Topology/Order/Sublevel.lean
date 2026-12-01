@@ -647,17 +647,12 @@ theorem exists_collarDeformation {X : Type*} [TopologicalSpace X] {f : X → ℝ
         rw [mem_preimage, hval x 1 zero_le_one le_rfl, mem_singleton_iff]
         ring⟩
       continuous_toFun := by
-        refine Continuous.subtype_mk (φ.continuous ?_ ?_) _
-        · exact continuous_const.mul ((hf.comp continuous_subtypeVal).sub continuous_const)
-        · exact continuous_subtypeVal }
+        refine Continuous.subtype_mk (φ.continuous (by fun_prop) (by fun_prop)) _ }
   exact ⟨r, ⟨{
     toFun := fun p ↦ ⟨φ ((1 - (p.1 : ℝ)) * (f p.2 - a)) p.2,
       hmem p.2 _ (by linarith [p.1.property.2]) (by linarith [p.1.property.1])⟩
     continuous_toFun := by
-      refine Continuous.subtype_mk (φ.continuous ?_ ?_) _
-      · exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
-          ((hf.comp (continuous_subtypeVal.comp continuous_snd)).sub continuous_const)
-      · exact continuous_subtypeVal.comp continuous_snd
+      refine Continuous.subtype_mk (φ.continuous (by fun_prop) (by fun_prop)) _
     map_zero_left := fun x ↦ Subtype.ext (by simp [r])
     map_one_left := fun x ↦ Subtype.ext (by simp [Flow.map_zero_apply])
     prop' := fun t x hx ↦ by

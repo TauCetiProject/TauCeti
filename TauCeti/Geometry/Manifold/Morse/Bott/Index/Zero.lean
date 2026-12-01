@@ -130,23 +130,17 @@ private theorem exists_isIso_singularHomologyMap_union_range [T2Space M]
   rcases isEmpty_or_nonempty S with hS | hS
   · refine ⟨1, one_pos, fun ε hε _ hcompact hcrit ↦ ?_⟩
     have hle : c - ε ≤ c + ε := by linarith
-    obtain ⟨rdef, -, ⟨G⟩⟩ :=
-      exists_sublevelDeformation hfs hle hcompact (mfderiv_ne_zero_of_isEmpty hcrit)
     have hA : {y | f y ≤ c - ε} ∪ range i ⊆ {y | f y ≤ c + ε} := by
-      rw [range_eq_empty, union_empty]
-      exact sublevel_mono f hle
-    let r' : C({y | f y ≤ c + ε}, ↥({y | f y ≤ c - ε} ∪ range i)) :=
-      (ContinuousMap.inclusion subset_union_left).comp rdef
-    have hset : ({x | f ↑x ≤ c - ε} : Set ↥{y | f y ≤ c + ε}) =
-        ({x | ↑x ∈ {y | f y ≤ c - ε} ∪ range i} : Set ↥{y | f y ≤ c + ε}) := by
-      ext x
-      simp [range_eq_empty]
-    have hcomp : (sublevelInclusion f (c - ε) (c + ε) hle).comp rdef =
-        (ContinuousMap.inclusion hA).comp r' := by
-      ext x
-      simp [r']
-    exact ⟨hA, fun R n ↦ TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
-      (X := TopCat.of M) subset_union_left hA r' (hset ▸ G.cast hcomp rfl) R n⟩
+      simpa [range_eq_empty] using sublevel_mono f hle
+    refine ⟨hA, fun R n ↦ ?_⟩
+    have hsrc : IsZero ((TopPair.ofInclusion (X := TopCat.of M) (subset_union_left :
+        {y | f y ≤ c - ε} ⊆ {y | f y ≤ c - ε} ∪ range i)).singularHomology R n) :=
+      (TopPair.isZero_singularHomology_ofInclusion_congr R _ (subset_refl _)
+        (by simp [range_eq_empty]) rfl n).2
+        (TopPair.isZero_singularHomology_ofInclusion_self R _ n)
+    have htgt : IsZero ((sublevelPair f hle).singularHomology R n) :=
+      isZero_singularHomology_sublevelPair_of_isEmpty hfs hle hcompact hcrit R n
+    exact hsrc.isIso htgt _
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   by_cases hS : CompactSpace S
   swap

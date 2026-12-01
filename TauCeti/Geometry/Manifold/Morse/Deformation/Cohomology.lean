@@ -378,24 +378,26 @@ lemma singularCohomologySublevelPairIsoSymmetricBand_eq_ofCriticalValue
         (fun x hx hfx ↦ hcrit x hx
           ((Icc_subset_and_isCompact_preimage_Icc hf.continuous hcompact hεδ).1 hfx))
         R k N n := by
+  have hcε : c - ε < c := by linarith
+  have hεc : c < c + ε := by linarith
+  have hI := Icc_subset_and_isCompact_preimage_Icc hf.continuous hcompact hεδ
+  have hcritε : ∀ x ∈ criticalPoints I f, f x ∈ Icc (c - ε) (c + ε) → f x = c :=
+    fun x hx hfx ↦ hcrit x hx (hI.1 hfx)
   have ha : a ≤ c - ε := by linarith [hεδ.trans (min_le_left _ _)]
   have hb : c + ε ≤ b := by linarith [hεδ.trans (min_le_right _ _)]
   have hu : max a (c - ε) = c - ε := max_eq_right ha
   have hv : min b (c + ε) = c + ε := min_eq_right hb
+  have hmax : max a (c - ε) < c := max_lt hac hcε
+  have hmin : c < min b (c + ε) := lt_min hcb hεc
   apply Iso.ext
   simp only [singularCohomologySublevelPairIsoSymmetricBand_def,
     singularCohomologySublevelPairIsoOfCriticalValue, Iso.trans_hom, Iso.symm_hom]
-  have hR_hom := singularCohomologySublevelPairIsoSubBand_refl hf (by linarith : c - ε < c)
-    (by linarith : c < c + ε) (le_max_right a (c - ε)) (max_lt hac (by linarith : c - ε < c))
-    (lt_min hcb (by linarith : c < c + ε)) (min_le_right b (c + ε)) hu hv
-    (Icc_subset_and_isCompact_preimage_Icc hf.continuous hcompact hεδ).2
-    (fun x hx hfx ↦ hcrit x hx
-      ((Icc_subset_and_isCompact_preimage_Icc hf.continuous hcompact hεδ).1 hfx)) R k N n
+  have hR_hom := singularCohomologySublevelPairIsoSubBand_refl hf hcε hεc (le_max_right a (c - ε))
+    hmax hmin (min_le_right b (c + ε)) hu hv hI.2 hcritε R k N n
   symm
   rw [Iso.comp_inv_eq, hR_hom]
-  exact (singularCohomologySublevelPairIsoSubBand_hom_eq hf hac hcb ha (by linarith : c - ε < c)
-    (by linarith : c < c + ε) hb (le_max_left a (c - ε)) (max_lt hac (by linarith : c - ε < c))
-    (lt_min hcb (by linarith : c < c + ε)) (min_le_left b (c + ε)) hu.symm hv.symm
+  exact (singularCohomologySublevelPairIsoSubBand_hom_eq hf hac hcb ha hcε hεc hb
+    (le_max_left a (c - ε)) hmax hmin (min_le_left b (c + ε)) hu.symm hv.symm
     hcompact hcrit R k N n).symm
 
 /-- The identification `TauCeti.singularCohomologySublevelPairIsoOfCollars` of
@@ -435,13 +437,14 @@ lemma singularCohomologySublevelPairIsoOfCollars_hom_comp_singularCohomologyMap
     TopTriple.ofInclusionMap_comp_totalToOuter_app_ofInclusions (X := TopCat.of M) hLK
       (ContinuousMap.inclusion hK) (fun _ hx ↦ hL hx)
       (sublevel_mono f has) (sublevel_mono f hst)
-  rw [hι, ← hj]
-  exact ((singularCohomologySublevelPairIsoOfCollars R k N hf has hst htb hcompact₁ hcompact₂ hreg₁
-      hreg₂ n).hom ≫= TopPair.singularCohomologyMap_comp m _ n).trans <|
-    (Category.assoc _ _ _).symm.trans <|
-      (singularCohomologySublevelPairIsoOfCollars_hom_comp_singularCohomologyMap_totalToOuter R k N
-        hf has hst htb hcompact₁ hcompact₂ hreg₁ hreg₂ n =≫ TopPair.singularCohomologyMap m n).trans
-        (TopPair.singularCohomologyMap_comp m _ n).symm
+  have hι' := (congrArg (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) · n) hι).trans
+    (TopPair.singularCohomologyMap_comp m _ n)
+  have hj' := (congrArg (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) · n)
+    hj.symm).trans (TopPair.singularCohomologyMap_comp m _ n)
+  rw [hι', hj', ← Category.assoc]
+  exact congrArg (· ≫ TopPair.singularCohomologyMap (R := R) (k := k) (M := N) m n)
+    (singularCohomologySublevelPairIsoOfCollars_hom_comp_singularCohomologyMap_totalToOuter R k N
+      hf has hst htb hcompact₁ hcompact₂ hreg₁ hreg₂ n)
 
 /-- Compatibility of `singularCohomologySublevelPairIsoSubBand` with inclusions from `(K, L)` for
 `L ⊆ K`, `K ⊆ {f ≤ v}`, and `L ⊆ {f ≤ s}`. -/
@@ -584,8 +587,17 @@ lemma singularCohomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I �
   have hvt₁ : v ≤ t₁ := (min_le_left t₁ t₂).trans' (min_le_left _ _)
   have hvt₂ : v ≤ t₂ := (min_le_right t₁ t₂).trans' (min_le_left _ _)
   have hvt₃ : v ≤ t₃ := min_le_right _ _
-  have hcollar := isCompact_and_mfderiv_ne_zero_lowerCollar hf.continuous hct₁ hct₂ hct₃ hs₃c
-    hcompact₁ hcompact₂ hcompact₃ hcrit₁ hcrit₂ hcrit₃
+  have hcollar : IsCompact (f ⁻¹' Icc l s₃) ∧
+      ∀ x, l ≤ f x → f x ≤ s₃ → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
+    have of_band {s t : ℝ} (hs : s ≤ l) (hct : c < t) (hc : IsCompact (f ⁻¹' Icc s t))
+        (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :=
+      isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hc hcrit hs (hs₃c.trans hct).le
+        fun hx ↦ hs₃c.not_ge hx.2
+    rcases min_choice (min s₁ s₂) s₃ with h | h
+    · rcases min_choice s₁ s₂ with h' | h'
+      · exact of_band (h.trans h').ge hct₁ hcompact₁ hcrit₁
+      · exact of_band (h.trans h').ge hct₂ hcompact₂ hcrit₂
+    · exact of_band h.ge hct₃ hcompact₃ hcrit₃
   have hvt₃_collar := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hcompact₃ hcrit₃
     (hs₃c.trans hcv).le le_rfl fun hx ↦ hcv.not_ge hx.1
   let ι : sublevelPair f hlv ⟶ sublevelPair f (hs₃c.trans hct₃).le :=
