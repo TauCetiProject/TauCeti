@@ -31,7 +31,9 @@ canonical orientations of the factors, the first factor's directions before the 
 real basis underlying the complex product basis `(b, c)` is the real basis of `b` followed by that
 of `c`. Exchanging two factors of real dimensions `m` and `n` multiplies a product orientation by
 `(-1) ^ (m * n)`; for complex factors both real dimensions are even, so the exchange carries the
-product of the canonical orientations of `E` and `F` to that of `F` and `E`.
+product of the canonical orientations of `E` and `F` to that of `F` and `E`. More generally, a
+complex-linear equivalence `E × F ≃ G × H` carries the product of the canonical orientations of `E`
+and `F` to that of `G` and `H`.
 
 This is the linear model for the canonical orientation of a complex manifold, whose chart
 transitions have complex-linear derivatives.
@@ -77,6 +79,9 @@ The real module structure of `E` is an ambient one compatible with the complex s
   the canonical orientation of `E × F`.
 * `TauCeti.map_prodComm_prod_complexOrientation`: exchanging the factors carries the product of
   canonical orientations of `E` and `F` to that of `F` and `E`, with sign `1`.
+* `LinearEquiv.map_prod_complexOrientation`, `LinearEquiv.map_prod_prod_complexOrientation`:
+  complex-linear equivalences of products carry products of canonical orientations to products of
+  canonical orientations.
 
 ## References
 
@@ -421,6 +426,48 @@ theorem map_prodComm_prod_complexOrientation :
         ((complexOrientation F).prod (complexOrientation E) finrank_real_eq_two_mul_finrank_complex
           finrank_real_eq_two_mul_finrank_complex) :=
   Orientation.map_prodComm_prod_of_even _ _ _ _ ((even_two_mul _).mul_right _)
+
+variable {G H K : Type*} [AddCommGroup G] [Module ℂ G] [Module ℝ G] [IsScalarTower ℝ ℂ G]
+  [FiniteDimensional ℂ G] [Module.Finite ℝ G] [AddCommGroup H] [Module ℂ H] [Module ℝ H]
+  [IsScalarTower ℝ ℂ H] [FiniteDimensional ℂ H] [Module.Finite ℝ H] [AddCommGroup K] [Module ℂ K]
+  [Module ℝ K] [IsScalarTower ℝ ℂ K] [FiniteDimensional ℂ K] [Module.Finite ℝ K]
+
+/-- A complex-linear equivalence `E × F ≃ G × H` carries the product of the canonical orientations
+of `E` and `F` to the product of those of `G` and `H`, after identifying the index types through
+the equality of dimensions. -/
+theorem _root_.LinearEquiv.map_prod_complexOrientation (f : (E × F) ≃ₗ[ℂ] (G × H)) :
+    Orientation.map _ (f.restrictScalars ℝ)
+        ((complexOrientation E).prod (complexOrientation F) finrank_real_eq_two_mul_finrank_complex
+          finrank_real_eq_two_mul_finrank_complex) =
+      Orientation.reindex ℝ (G × H) (finCongr (by
+          have := f.finrank_eq
+          simp only [finrank_prod] at this
+          omega))
+        ((complexOrientation G).prod (complexOrientation H) finrank_real_eq_two_mul_finrank_complex
+          finrank_real_eq_two_mul_finrank_complex) := by
+  rw [prod_complexOrientation, Orientation.map_reindex, f.map_complexOrientation,
+    prod_complexOrientation]
+  simp only [Orientation.reindex_finCongr_reindex_finCongr]
+
+/-- A complex-linear equivalence `E × F ≃ G × (H × K)` carries the product of the canonical
+orientations of `E` and `F` to the iterated product of those of `G`, `H` and `K`, after identifying
+the index types through the equality of dimensions. -/
+theorem _root_.LinearEquiv.map_prod_prod_complexOrientation (f : (E × F) ≃ₗ[ℂ] (G × (H × K))) :
+    Orientation.map _ (f.restrictScalars ℝ)
+        ((complexOrientation E).prod (complexOrientation F) finrank_real_eq_two_mul_finrank_complex
+          finrank_real_eq_two_mul_finrank_complex) =
+      Orientation.reindex ℝ (G × (H × K)) (finCongr (by
+          have := f.finrank_eq
+          simp only [finrank_prod] at this
+          omega))
+        ((complexOrientation G).prod
+          ((complexOrientation H).prod (complexOrientation K)
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
+          (by simp only [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
+  rw [f.map_prod_complexOrientation, prod_complexOrientation (E := H) (F := K),
+    Orientation.prod_reindex_finCongr_right]
+  simp only [Orientation.reindex_finCongr_reindex_finCongr]
 
 end Prod
 

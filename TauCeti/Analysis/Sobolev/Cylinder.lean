@@ -36,7 +36,7 @@ bounded coefficients on the cylinder into finite-dimensional kernel and closed r
 setting of the linearized operators of Floer theory along Floer cylinders.
 
 * The strip measure is the product of Lebesgue measure and Lebesgue measure on `[0, 1]`
-  (`TauCeti.CylinderSobolev.stripMeasure_eq_prod`). A section that is bounded on a box
+  (`TauCeti.StripSobolev.stripMeasure_eq_prod`). A section that is bounded on a box
   `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ` of the strip
   (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a continuous
   section vanishing for `|s|` large (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`)
@@ -132,11 +132,6 @@ namespace TauCeti.CylinderSobolev
 open StripSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The strip measure is the product of Lebesgue measure and Lebesgue measure on `[0, 1]`. -/
-theorem stripMeasure_eq_prod :
-    stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
-  rw [stripMeasure, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
 
 omit [NormedSpace ℝ V] in
 /-- A section depending continuously on `t` alone is essentially bounded on the strip. -/
@@ -240,6 +235,13 @@ theorem comp_add_right_mem_testSection (hξ : ξ ∈ testSection V) (a : ℝ) :
   have := abs_add_le (s + a) (-a)
   rw [add_neg_cancel_right, abs_neg] at this
   simpa using hR (s + a) t (by linarith)
+
+/-- A test section multiplied by a `C²` function of `s` is a test section. -/
+theorem smul_comp_fst_mem_testSection {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) (hξ : ξ ∈ testSection V) :
+    (fun z : ℝ × ℝ ↦ β z.1 • ξ z) ∈ testSection V := by
+  obtain ⟨hξ2, hξp, R, hR⟩ := mem_testSection_iff.1 hξ
+  exact ⟨(hβ.comp contDiff_fst).smul hξ2, fun s t ↦ by simp [hξp], R,
+    fun s t hs ↦ by simp [hR s t hs]⟩
 
 /-- **Periodizing a map supported in the open strip.** A `C²` map `ξ` with compact support in the
 open strip `ℝ × (0, 1)`, read through the fractional part `Int.fract` of `t`, is a test section.
