@@ -114,11 +114,12 @@ theorem finrank_eq_natCard_weight [Nontrivial R] (hf : ∀ i, f i ∈ 𝒜 (d i)
   -- The coercion of `{e | weight d e = n}` to a type is the subtype `{e // weight d e = n}`.
   rfl
 
-omit [GradedAlgebra 𝒜] in
 /-- **Generators of a connected graded algebra have positive degrees.** If the degree-zero part of
 `A` consists of scalars, then a homogeneous element of degree zero is not algebraically independent
 of the others: if evaluation at `f i ∈ 𝒜 (d i)` is injective, every `d i` is nonzero. -/
-theorem ne_zero_of_injective_aeval [Nontrivial R] (h𝒜 : ∀ x ∈ 𝒜 0, x ∈ (⊥ : Subalgebra R A))
+theorem ne_zero_of_injective_aeval {R A ι : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (𝒜 : ℕ → Submodule R A) {f : ι → A} {d : ι → ℕ} [Nontrivial R]
+    (h𝒜 : ∀ x ∈ 𝒜 0, x ∈ (⊥ : Subalgebra R A))
     (hf : ∀ i, f i ∈ 𝒜 (d i)) (hinj : Function.Injective (aeval (R := R) f)) (i : ι) :
     d i ≠ 0 := by
   intro hi
