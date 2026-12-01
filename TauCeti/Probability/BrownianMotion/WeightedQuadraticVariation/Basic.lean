@@ -57,7 +57,7 @@ theorem integral_mul_sq_sub_sub_eq_zero (hB : IsFilteredPreBrownianReal ℱ B P)
     (∫ ω, Y ω * ((B t ω - B s ω) ^ 2 - ((t : ℝ) - s)) ∂P) = 0 := by
   rw [(indepFun_sq_sub_sub hB hst hY).integral_fun_mul_eq_mul_integral
     (hY.mono (ℱ.le s) le_rfl).aestronglyMeasurable
-      hB.toIsPreBrownianReal.memLp_sq_sub_sub.aestronglyMeasurable,
+      (hB.toIsPreBrownianReal.memLp_sq_sub_sub (p := 2) ENNReal.ofNat_ne_top).aestronglyMeasurable,
     hB.toIsPreBrownianReal.integral_sq_sub_sub_eq_zero hst,
     mul_zero]
 
@@ -67,7 +67,7 @@ theorem memLp_mul_sq_sub_sub (hB : IsFilteredPreBrownianReal ℱ B P)
     {s t : ℝ≥0} (hst : s ≤ t) {Y : Ω → ℝ} (hY : Measurable[ℱ s] Y) (hYi : MemLp Y 2 P) :
     MemLp (fun ω ↦ Y ω * ((B t ω - B s ω) ^ 2 - ((t : ℝ) - s))) 2 P := by
   exact (indepFun_sq_sub_sub hB hst hY).memLp_two_mul hYi
-    hB.toIsPreBrownianReal.memLp_sq_sub_sub
+    (hB.toIsPreBrownianReal.memLp_sq_sub_sub ENNReal.ofNat_ne_top)
 
 /-- The second moment of a past-weighted centered squared increment factors exactly,
 with no integrability assumption on the height. -/
@@ -82,7 +82,8 @@ theorem integral_sq_mul_sq_sub_sub (hB : IsFilteredPreBrownianReal ℱ B P)
       (measurable_id.pow_const 2)
   rw [hind.integral_fun_mul_eq_mul_integral
     ((hY.mono (ℱ.le s) le_rfl).pow_const 2).aestronglyMeasurable
-    hB.toIsPreBrownianReal.memLp_sq_sub_sub.integrable_sq.aestronglyMeasurable,
+    (hB.toIsPreBrownianReal.memLp_sq_sub_sub (p := 2)
+      ENNReal.ofNat_ne_top).integrable_sq.aestronglyMeasurable,
     hB.toIsPreBrownianReal.integral_sq_sq_sub_sub hst]
   ring
 
