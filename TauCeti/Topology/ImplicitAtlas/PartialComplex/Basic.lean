@@ -90,7 +90,8 @@ coincide.
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
   pseudo-holomorphic curves*, Geom. Topol. 20 (2016), 779–1034, Definition 4.2.5 (the partial
-  complexes) and Definition 4.2.6 (the weighted interval arrows and the virtual cochain complex).
+  complexes), Definition 4.2.6 (the weighted interval arrows and the virtual cochain complex) and
+  equation (4.2.12) (the reindexing of the invariant chains by the virtual dimension).
 -/
 
 public section
@@ -344,13 +345,13 @@ private theorem negOnePow_mul_negOnePow_mul_neg (d q : ℤ) :
     rw [show d + q * -d - d * (q - d) = d * (d + 1) - 2 * (d * q) by ring]
     exact (Int.even_mul_succ_self d).sub (even_two_mul _)
 
-/-- **Reindexing the invariant chains.** The invariant chains of a pair in the cochain degrees
-`n' - •` are the native shift by `-d` of the invariant chains in the degrees `n - •`, when
-`n + d = n'`, naturally in the pair: both have the invariant chains of dimension `n' - q` in degree
-`q`, and the comparison multiplies degree `q` by `(-1)^(d (q - d))`, which is `+1` in degree `d`.
-For the obstruction pair and `n = m_B` this is the comparison `T_B ≅ B_B[-d]` of the target
-`T_B^q = C_(d + m_B - q)(E_B, E_B ∖ 0; o_(E_B)^∨)^(Γ_B)` of the global obstruction trace with the
-shifted obstruction complex. -/
+/-- **Reindexing the invariant chains** (Pardon, (4.2.12)). The invariant chains of a pair in the
+cochain degrees `n' - •` are the native shift by `-d` of the invariant chains in the degrees
+`n - •`, when `n + d = n'`, naturally in the pair: both have the invariant chains of dimension
+`n' - q` in degree `q`, and the comparison multiplies degree `q` by `(-1)^(d (q - d))`, which is
+`+1` in degree `d`. For the obstruction pair and `n = m_B` this is the comparison `T_B ≅ B_B[-d]`
+of the target `T_B^q = C_(d + m_B - q)(E_B, E_B ∖ 0; o_(E_B)^∨)^(Γ_B)` of the global obstruction
+trace with the shifted obstruction complex. -/
 def invariantChainsFunctorReindexIso (B : Finset A) {n n' : ℤ} (d : ℤ) (h : n + d = n') :
     invariantChainsFunctor ρ k B n' ≅
       invariantChainsFunctor ρ k B n ⋙ CategoryTheory.shiftFunctor (CochainComplex _ ℤ) (-d) :=

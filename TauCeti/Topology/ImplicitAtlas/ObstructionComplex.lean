@@ -58,7 +58,8 @@ is not constructed here.
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
   pseudo-holomorphic curves*, Geom. Topol. 20 (2016), 779–1034, Definition 4.2.4 (the obstruction
-  complex) and Section 4.1 (orientation lines).
+  complex), equation (4.2.12) (the reindexing of the trace target `T_B` with the shifted obstruction
+  complex `B_B[-d]`) and Section 4.1 (orientation lines).
 -/
 
 public section
