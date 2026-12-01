@@ -10,7 +10,8 @@ public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Topology.MetricSpace.UniformConvergence
+public import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Equicontinuity from slice distance bounds, and uniform attainment from rate bounds
@@ -26,11 +27,12 @@ Separately, uniform equicontinuity of a family `(g_k)` turns a bound `F k p ≤ 
 valid whenever `g_k` moves by at most `η` over distances at most `√(s p)`, into the uniform
 smallness `F k p < ε` for all `k` once `s p` is small enough.
 
-Finally, a family that is eventually uniformly Lipschitz along a filter and converges pointwise on
-a dense set to a limit continuous at `x` converges at `x`
-(`TauCeti.tendsto_of_dense_of_eventually_lipschitz`), the iterates of a `1`-Lipschitz map are
-`1`-Lipschitz, so they form a uniformly equicontinuous family, and maps that are Hölder on a set
-with one constant and one positive exponent form a family uniformly equicontinuous on that set.
+Finally, the iterates of a `1`-Lipschitz map are
+`1`-Lipschitz, so they form a uniformly equicontinuous family, maps that are Hölder on a set with
+one constant and one positive exponent form a family uniformly equicontinuous on that set, a family
+that is eventually `K`-Lipschitz along a filter `l` upgrades pointwise convergence on `s` to
+`x ∈ closure s` when the pointwise limit has a within-set limit, and an eventually `K`-Lipschitz
+family on a totally bounded set upgrades pointwise convergence on that set to uniform convergence.
 
 ## Main statements
 
@@ -40,12 +42,15 @@ with one constant and one positive exponent form a family uniformly equicontinuo
   equicontinuous.
 * `UniformEquicontinuous.exists_forall_lt_of_le_mul_add_mul`: a bound of the form
   `C (η + s L)` over a uniformly equicontinuous family gives uniform attainment as `s → 0`.
-* `TauCeti.tendsto_of_dense_of_eventually_lipschitz`: pointwise convergence on a dense set extends
-  to every point under an eventual uniform Lipschitz bound.
 * `LipschitzWith.uniformEquicontinuous_iterate`: the iterates of a `1`-Lipschitz map are uniformly
   equicontinuous.
 * `HolderOnWith.uniformEquicontinuousOn`: maps sharing a Hölder constant and a positive exponent on
   a set are uniformly equicontinuous on it.
+* `TauCeti.tendsto_of_mem_closure_of_lipschitzWith`: pointwise convergence on a subset extends to
+  a closure point where the pointwise limit has a within-set limit, for an eventually `K`-Lipschitz
+  family.
+* `TauCeti.tendstoUniformlyOn_of_lipschitzWith`: pointwise convergence on a totally bounded set
+  upgrades to uniform convergence on that set for an eventually `K`-Lipschitz family.
 -/
 
 public section
@@ -149,38 +154,22 @@ namespace TauCeti
 
 open scoped NNReal
 
-/-- If `F : ι → X → Y` is eventually uniformly `K`-Lipschitz along `l`, `g : X → Y` is continuous
-at `x`, and `F i d → g d` along `l` for every `d` in a dense set `D`, then `F i x → g x`. -/
-theorem tendsto_of_dense_of_eventually_lipschitz {ι X Y : Type*} [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] {l : Filter ι} {F : ι → X → Y} {g : X → Y} {D : Set X}
-    (hD : Dense D) {K : ℝ≥0} (hF : ∀ᶠ i in l, LipschitzWith K (F i)) {x : X}
-    (hg : ContinuousAt g x) (hlim : ∀ d ∈ D, Tendsto (fun i => F i d) l (𝓝 (g d))) :
-    Tendsto (fun i => F i x) l (𝓝 (g x)) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨δ₁, hδ₁, hδ₁g⟩ := Metric.continuousAt_iff.mp hg (ε / 3) (by positivity)
-  let δ : ℝ := min δ₁ (ε / (3 * ((K : ℝ) + 1)))
-  have hδ : 0 < δ := lt_min hδ₁ (by positivity)
-  obtain ⟨d, hdD, hxd⟩ := hD.exists_dist_lt x hδ
-  have hdx₁ : dist d x < δ₁ := by
-    rw [dist_comm]
-    exact hxd.trans_le (min_le_left _ _)
-  have hgd : dist (g d) (g x) < ε / 3 := hδ₁g hdx₁
-  have hxd₂ : dist x d < ε / (3 * ((K : ℝ) + 1)) := hxd.trans_le (min_le_right _ _)
-  have hprod : (K : ℝ) * dist x d < ε / 3 := by
-    calc (K : ℝ) * dist x d
-        ≤ ((K : ℝ) + 1) * dist x d := mul_le_mul_of_nonneg_right (by linarith) dist_nonneg
-      _ < ((K : ℝ) + 1) * (ε / (3 * ((K : ℝ) + 1))) :=
-          mul_lt_mul_of_pos_left hxd₂ (by positivity)
-      _ = ε / 3 := by field_simp
-  filter_upwards [hF, Metric.tendsto_nhds.mp (hlim d hdD) (ε / 3) (by positivity)] with i hi hid
-  have hdist : dist (F i x) (g x) ≤ (K : ℝ) * dist x d + dist (F i d) (g d) + dist (g d) (g x) := by
-    calc dist (F i x) (g x)
-        ≤ dist (F i x) (F i d) + dist (F i d) (g d) + dist (g d) (g x) := dist_triangle4 _ _ _ _
-      _ ≤ K * dist x d + dist (F i d) (g d) + dist (g d) (g x) := by
-          gcongr
-          exact hi.dist_le_mul x d
-  linarith
+/-- If a family `F : ι → X → Y` is eventually `K`-Lipschitz along `l : Filter ι`, converges
+pointwise to `f` on `s`, and `f` tends to `z` along `𝓝[s] x` at a point `x ∈ closure s`, then
+`F · x` tends to `z` along `l`. -/
+theorem tendsto_of_mem_closure_of_lipschitzWith {ι X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {l : Filter ι} {F : ι → X → Y} {f : X → Y} {K : ℝ≥0}
+    (hF : ∀ᶠ i in l, LipschitzWith K (F i)) {s : Set X} {x : X} {z : Y}
+    (hf : Tendsto f (𝓝[s] x) (𝓝 z)) (hs : ∀ y ∈ s, Tendsto (F · y) l (𝓝 (f y)))
+    (hx : x ∈ closure s) : Tendsto (F · x) l (𝓝 z) := by
+  let S : Set ι := {i | LipschitzWith K (F i)}
+  have hmap : (l.comap ((↑) : S → ι)).map ((↑) : S → ι) = l :=
+    map_comap_of_mem (by rwa [Subtype.range_coe])
+  have hmem : Tendsto (fun j : S ↦ F j.val x) (l.comap (↑)) (𝓝 z) :=
+    ((LipschitzWith.uniformEquicontinuous (fun j : S ↦ F j.val) K
+      fun j ↦ j.property).equicontinuous x).tendsto_of_mem_closure hf
+      (fun y hy ↦ (hs y hy).comp tendsto_comap) hx
+  rwa [← hmap, tendsto_map'_iff]
 
 end TauCeti
 
@@ -201,3 +190,23 @@ theorem HolderOnWith.uniformEquicontinuousOn {ι X Y : Type*} [PseudoEMetricSpac
     ENNReal.tendsto_const_mul_rpow_nhds_zero_of_pos ENNReal.coe_ne_top hr
   obtain ⟨δ, hδ, H⟩ := ENNReal.nhds_zero_basis.mem_iff.1 (hC (gt_mem_nhds hε))
   exact ⟨δ, hδ, fun x y hxy i ↦ ((h i).edist_le hxy.2.1 hxy.2.2).trans_lt (H hxy.1)⟩
+
+namespace TauCeti
+
+open scoped NNReal
+
+variable {ι X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+
+/-- If a family `F : ι → X → Y` is eventually `K`-Lipschitz along `l : Filter ι` and converges
+pointwise to `f` on a totally bounded set `s`, then `F` converges uniformly to `f` on `s` along
+`l`. -/
+theorem tendstoUniformlyOn_of_lipschitzWith {l : Filter ι} {F : ι → X → Y} {f : X → Y}
+    {s : Set X} {K : ℝ≥0} (hF : ∀ᶠ i in l, LipschitzWith K (F i)) (hs : TotallyBounded s)
+    (hpt : ∀ x ∈ s, Tendsto (F · x) l (𝓝 (f x))) : TendstoUniformlyOn F f l s :=
+  tendstoUniformlyOn_of_uniformEquicontinuousOn hF
+    ((LipschitzWith.uniformEquicontinuous
+      (fun j : {i | LipschitzWith K (F i)} ↦ F j.val) K
+      fun j ↦ j.property).uniformEquicontinuousOn s)
+    hs hpt
+
+end TauCeti
