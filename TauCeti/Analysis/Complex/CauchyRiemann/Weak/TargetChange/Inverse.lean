@@ -12,13 +12,12 @@ import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 /-!
 # Reversing a change of target coordinates depending on the source
 
-The graph chain rule for a weak Cauchy–Riemann solution gives a reversible coordinate
-change when the graph map is a local diffeomorphism preserving the first coordinate. The
-derivative of its inverse recovers the old fibre derivative, and its source derivatives
-cancel the source derivatives of the forward map. The same closed or open source set is
-used in both weak equations.
+Let `e` be a `C¹` local diffeomorphism of `ℂ × V` onto `ℂ × W` preserving the first coordinate,
+and let the graph of `u : ℂ → V` over `U` lie in its source. If the forward intertwining and
+forcing identities hold almost everywhere on `interior U`, then `u` solves the weak
+Cauchy–Riemann equation on `U` exactly when `z ↦ (e (z, u z)).2` solves the transformed weak
+equation on the same set `U`, for the same exponent.
 -/
-
 public section
 
 open Complex Filter Function MeasureTheory Set TauCeti Topology
@@ -111,9 +110,8 @@ theorem isWeakCauchyRiemannOn_iff_comp_graph_of_intertwine
       filter_upwards [hJ, hη, ae_restrict_mem measurableSet_interior] with z hzJ hzη hz
       have hzU := interior_subset hz
       have hq := hu z hzU
-      have hEd := (he.differentiableOn one_ne_zero).differentiableAt (e.open_source.mem_nhds hq)
-      have hEs := (hes.differentiableOn one_ne_zero).differentiableAt
-        (e.open_target.mem_nhds (e.map_source hq))
+      obtain ⟨hEd, hEs⟩ :=
+        e.differentiableAt_and_differentiableAt_symm_of_contDiffOn he hes one_ne_zero hq
       have hLocal := e.inverse_graph_intertwining hfst hq hEd hEs hzJ hzη
       rw [hw z hzU] at hLocal
       exact hLocal
