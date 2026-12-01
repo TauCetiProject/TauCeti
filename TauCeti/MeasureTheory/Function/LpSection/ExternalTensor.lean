@@ -50,7 +50,10 @@ The proof reads sections in frames.
 
 * `TauCeti.LpSection.prodTmul`: the pointwise tensor `(x, y) ↦ s x ⊗ t y` as an element of
   `L²(V ⊠ W, μ ⊗ ν)`, with `TauCeti.LpSection.coeFn_prodTmul`, `TauCeti.LpSection.inner_prodTmul`
-  and `TauCeti.LpSection.norm_prodTmul`.
+  and `TauCeti.LpSection.norm_prodTmul`. It is bilinear (`TauCeti.LpSection.prodTmul_add_left`,
+  `TauCeti.LpSection.prodTmul_smul_left` and their right-hand versions).
+* `TauCeti.LpSection.prodTmulL`: the pointwise tensor as a bounded bilinear map of norm at most
+  `1`.
 * `TauCeti.LpSection.completedTensorProdEquiv`: the unitary
   `L²(V, μ) ⊗̂ L²(W, ν) ≃ₗᵢ[𝕜] L²(V ⊠ W, μ ⊗ ν)`.
 * `TauCeti.LpSection.completedTensorProdEquiv_coe_tmul`: its value `prodTmul s t` on `s ⊗ t`.
@@ -161,6 +164,77 @@ theorem norm_prodTmul (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν
   rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow]
   exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodTmul s s t t :
     ((‖prodTmul s t‖ : ℝ) : 𝕜) ^ 2 = ((‖s‖ : ℝ) : 𝕜) ^ 2 * ((‖t‖ : ℝ) : 𝕜) ^ 2)
+
+/-- The pointwise tensor of `L²` sections is additive in its first argument. -/
+theorem prodTmul_add_left (s₁ s₂ : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    prodTmul (s₁ + s₂) t = prodTmul s₁ t + prodTmul s₂ t := by
+  ext1
+  filter_upwards [coeFn_prodTmul (s₁ + s₂) t, coeFn_prodTmul s₁ t, coeFn_prodTmul s₂ t,
+    coeFn_add (prodTmul s₁ t) (prodTmul s₂ t),
+    Measure.quasiMeasurePreserving_fst.ae (coeFn_add s₁ s₂)] with p h h₁ h₂ hadd hs
+  rw [h, hadd, h₁, h₂, hs]
+  exact TensorProduct.add_tmul _ _ _
+
+/-- The pointwise tensor of `L²` sections is additive in its second argument. -/
+theorem prodTmul_add_right (s : LpSection 𝕜 F V 2 μ) (t₁ t₂ : LpSection 𝕜 G W 2 ν) :
+    prodTmul s (t₁ + t₂) = prodTmul s t₁ + prodTmul s t₂ := by
+  ext1
+  filter_upwards [coeFn_prodTmul s (t₁ + t₂), coeFn_prodTmul s t₁, coeFn_prodTmul s t₂,
+    coeFn_add (prodTmul s t₁) (prodTmul s t₂),
+    Measure.quasiMeasurePreserving_snd.ae (coeFn_add t₁ t₂)] with p h h₁ h₂ hadd ht
+  rw [h, hadd, h₁, h₂, ht]
+  exact TensorProduct.tmul_add _ _ _
+
+/-- The pointwise tensor of `L²` sections is homogeneous in its first argument. -/
+theorem prodTmul_smul_left (c : 𝕜) (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    prodTmul (c • s) t = c • prodTmul s t := by
+  ext1
+  filter_upwards [coeFn_prodTmul (c • s) t, coeFn_prodTmul s t, coeFn_smul (prodTmul s t) c,
+    Measure.quasiMeasurePreserving_fst.ae (coeFn_smul s c)] with p h h₁ hsmul hs
+  rw [h, hsmul, h₁, hs]
+  simpa only [one_smul, mul_one] using ExternalTensor.smul_tmul_smul c 1 (s p.1) (t p.2)
+
+/-- The pointwise tensor of `L²` sections is homogeneous in its second argument. -/
+theorem prodTmul_smul_right (c : 𝕜) (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    prodTmul s (c • t) = c • prodTmul s t := by
+  ext1
+  filter_upwards [coeFn_prodTmul s (c • t), coeFn_prodTmul s t, coeFn_smul (prodTmul s t) c,
+    Measure.quasiMeasurePreserving_snd.ae (coeFn_smul t c)] with p h h₁ hsmul ht
+  rw [h, hsmul, h₁, ht]
+  simpa only [one_smul, one_mul] using ExternalTensor.smul_tmul_smul 1 c (s p.1) (t p.2)
+
+/-- The pointwise tensor of `L²` sections vanishes when its first argument does. -/
+@[simp]
+theorem prodTmul_zero_left (t : LpSection 𝕜 G W 2 ν) :
+    prodTmul (0 : LpSection 𝕜 F V 2 μ) t = 0 := by
+  rw [← zero_smul 𝕜 (0 : LpSection 𝕜 F V 2 μ), prodTmul_smul_left, zero_smul]
+
+/-- The pointwise tensor of `L²` sections vanishes when its second argument does. -/
+@[simp]
+theorem prodTmul_zero_right (s : LpSection 𝕜 F V 2 μ) :
+    prodTmul s (0 : LpSection 𝕜 G W 2 ν) = 0 := by
+  rw [← zero_smul 𝕜 (0 : LpSection 𝕜 G W 2 ν), prodTmul_smul_right, zero_smul]
+
+/-- **The pointwise tensor of `L²` sections as a bounded bilinear map.**
+`prodTmulL s t = prodTmul s t`, packaged so that either factor can be fixed. Its operator norm is
+at most `1`. -/
+def prodTmulL : LpSection 𝕜 F V 2 μ →L[𝕜] LpSection 𝕜 G W 2 ν →L[𝕜]
+    LpSection 𝕜 (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) 2 (μ.prod ν) :=
+  LinearMap.mkContinuous₂
+    (LinearMap.mk₂ 𝕜 prodTmul prodTmul_add_left prodTmul_smul_left prodTmul_add_right
+      prodTmul_smul_right)
+    1 fun s t ↦ by simp
+
+/-- Applying the bilinear map `TauCeti.LpSection.prodTmulL` gives the pointwise tensor. -/
+@[simp]
+theorem prodTmulL_apply (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    prodTmulL s t = prodTmul s t :=
+  LinearMap.mkContinuous₂_apply _ _ _ _
+
+/-- The bilinear map `TauCeti.LpSection.prodTmulL` has operator norm at most one. -/
+theorem norm_prodTmulL_le :
+    ‖(prodTmulL : LpSection 𝕜 F V 2 μ →L[𝕜] LpSection 𝕜 G W 2 ν →L[𝕜] _)‖ ≤ 1 :=
+  LinearMap.mkContinuous₂_norm_le _ zero_le_one _
 
 end ProdTmul
 
