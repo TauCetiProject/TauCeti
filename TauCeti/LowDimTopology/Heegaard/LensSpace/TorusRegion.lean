@@ -9,7 +9,6 @@ public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
 public import TauCeti.LowDimTopology.Heegaard.StraightDiagram
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Convex.PathConnected
-import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import Mathlib.Tactic.FinCases
 
@@ -132,7 +131,7 @@ theorem coe_mem_lensSpaceTorusRegion [NeZero p] {v : Fin 2 → ℝ} {n : ℤ} (h
     rw [Int.cast_natCast] at hval
     exact ⟨h₀, h₁, by rw [hval]; linarith, by rw [hval]; linarith⟩
 
-/-- The point `[((k + (1 + m) / 2) / p, 1 / 2)]` lies in the region `R_k`. -/
+/-- Each region `R_k` is nonempty. -/
 theorem lensSpaceTorusRegion_nonempty [NeZero p] (k : ZMod p) :
     (lensSpaceTorusRegion p m k).Nonempty := by
   have hp : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne p)
@@ -274,26 +273,8 @@ theorem connectedComponentIn_eq_lensSpaceTorusRegion [NeZero p] (hm : IsCoprime 
     connectedComponentIn (range (straightCircleHom UnitAddCircle ![1, 0]) ∪
         range (straightCircleHom UnitAddCircle ![m, (p : ℤ)]))ᶜ x = lensSpaceTorusRegion p m k := by
   rw [← iUnion_lensSpaceTorusRegion hm]
-  -- The component is preconnected and covered by the disjoint open regions, and it meets `R_k`.
-  exact subset_antisymm (isPreconnected_connectedComponentIn.subset_of_subset_iUnion
-      isOpen_lensSpaceTorusRegion pairwise_disjoint_lensSpaceTorusRegion
-      (connectedComponentIn_subset _ _) ⟨x, mem_connectedComponentIn (subset_iUnion _ k hx), hx⟩)
-    ((isConnected_lensSpaceTorusRegion k).isPreconnected.subset_connectedComponentIn hx
-      (subset_iUnion _ k))
-
-/-- The connected component of the complement of `α ∪ β` containing the region `R_k`. -/
-private def lensSpaceTorusRegionComponent [NeZero p] (hm : IsCoprime m p) (k : ZMod p) :
-    ConnectedComponents
-      ↥(range (straightCircleHom UnitAddCircle ![1, 0]) ∪
-        range (straightCircleHom UnitAddCircle ![m, (p : ℤ)]))ᶜ :=
-  ConnectedComponents.mk ⟨_, (iUnion_lensSpaceTorusRegion hm).subset
-    (subset_iUnion _ k (lensSpaceTorusRegion_nonempty k).some_mem)⟩
-
-private theorem carrierIn_lensSpaceTorusRegionComponent [NeZero p] (hm : IsCoprime m p)
-    (k : ZMod p) :
-    (lensSpaceTorusRegionComponent hm k).carrierIn = lensSpaceTorusRegion p m k := by
-  rw [lensSpaceTorusRegionComponent, ConnectedComponents.carrierIn_mk]
-  exact connectedComponentIn_eq_lensSpaceTorusRegion hm (lensSpaceTorusRegion_nonempty k).some_mem
+  exact (isConnected_lensSpaceTorusRegion k).isPreconnected.connectedComponentIn_iUnion_eq
+    isOpen_lensSpaceTorusRegion pairwise_disjoint_lensSpaceTorusRegion hx
 
 /-- **The regions are the connected components.** For `m` coprime to `p`, `k ↦ R_k` is a bijection
 from `ℤ/p` onto the connected components of the complement of the straight circles `α` of
@@ -303,28 +284,16 @@ def lensSpaceTorusRegionEquiv [NeZero p] (hm : IsCoprime m p) :
     ZMod p ≃ ConnectedComponents
       ↥(range (straightCircleHom UnitAddCircle ![1, 0]) ∪
         range (straightCircleHom UnitAddCircle ![m, (p : ℤ)]))ᶜ :=
-  Equiv.ofBijective (lensSpaceTorusRegionComponent hm) <| by
-    refine ⟨fun j k h ↦ ?_, fun c ↦ ?_⟩
-    · have h' := congrArg ConnectedComponents.carrierIn h
-      rw [carrierIn_lensSpaceTorusRegionComponent, carrierIn_lensSpaceTorusRegionComponent] at h'
-      by_contra hjk
-      obtain ⟨x, hx⟩ := lensSpaceTorusRegion_nonempty (m := m) j
-      exact Set.disjoint_left.1 (pairwise_disjoint_lensSpaceTorusRegion hjk) hx (h'.subset hx)
-    · -- A point of the carrier of `c` lies in some region `R_k`, whose component is `c`.
-      obtain ⟨x, hx⟩ := c.carrierIn_nonempty
-      obtain ⟨k, hk⟩ := mem_iUnion.1
-        ((iUnion_lensSpaceTorusRegion hm).symm.subset (c.carrierIn_subset hx))
-      refine ⟨k, ConnectedComponents.carrierIn_injective ?_⟩
-      rw [carrierIn_lensSpaceTorusRegionComponent,
-        ConnectedComponents.carrierIn_eq_connectedComponentIn hx,
-        connectedComponentIn_eq_lensSpaceTorusRegion hm hk]
+  (ConnectedComponents.equivOfIsOpenOfIsConnected isOpen_lensSpaceTorusRegion
+    pairwise_disjoint_lensSpaceTorusRegion (iUnion_lensSpaceTorusRegion hm)
+    isConnected_lensSpaceTorusRegion).symm
 
 /-- The connected component of the complement of `α ∪ β` corresponding to `k ∈ ℤ/p` is the region
 `R_k`. -/
 @[simp]
 theorem carrierIn_lensSpaceTorusRegionEquiv [NeZero p] (hm : IsCoprime m p) (k : ZMod p) :
     (lensSpaceTorusRegionEquiv hm k).carrierIn = lensSpaceTorusRegion p m k :=
-  carrierIn_lensSpaceTorusRegionComponent hm k
+  ConnectedComponents.carrierIn_equivOfIsOpenOfIsConnected_symm_apply _ _ _ _ k
 
 /-! ### The regions to either side of the arcs -/
 
