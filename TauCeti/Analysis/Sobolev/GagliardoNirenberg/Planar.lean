@@ -45,8 +45,8 @@ inequality
 `‖u‖_{L^r(L^q)} ≤ C(q) ‖u‖_{L^∞(L²)} ^ (2 / q) ‖∇u‖_{L²(L²)} ^ (1 - 2 / q)`
 
 for families `u(t)` in `W^{1,2}_0(Ω)`. At `r = q = 4`, a family with `u ∈ L^∞(L²)` and
-`∇u ∈ L²(L²)` is an `L⁴` function of time and space. This puts the energy class of the
-two-dimensional Navier–Stokes equations in `L⁴((0, T) × E)`.
+`∇u ∈ L²(L²)` is represented by a real-valued `L⁴` function on the product of the index space
+and `Ω`.
 
 ## The argument
 
@@ -69,9 +69,10 @@ inequality passes to `W^{1,2}_0(Ω)` by
 * `TauCeti.W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow_of_finrank_eq_two`:
   the inequality on `W^{1,2}_0(Ω)`.
 * `TauCeti.W1p0.planarLpEmbeddingL`: the embedding `W^{1,2}_0(Ω) →L[ℝ] L^q(Ω)`.
-* `TauCeti.W1p0.eLpNorm_eLpNorm_value_le_of_finrank_eq_two`: the parabolic interpolation
-  inequality, and `TauCeti.W1p0.memLp_planarLpEmbeddingL_comp`: the energy class lies in
-  `L^r(L^q)`.
+* In the namespace `TauCeti`,
+  `W1p0.eLpNorm_eLpNorm_value_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_finrank_eq_two`
+  is the parabolic interpolation inequality.
+* `TauCeti.W1p0.memLp_planarLpEmbeddingL_comp`: the energy class lies in `L^r(L^q)`.
 * `TauCeti.W1p0.exists_memLp_four_prod_ae_ae_eq_value_of_finrank_eq_two`: the energy class lies in
   `L⁴` of time and space.
 
@@ -320,13 +321,19 @@ theorem W1p.eLpNorm_value_le_mul_enorm_of_finrank_eq_two (hE : finrank ℝ E = 2
     _ = planarGagliardoNirenbergConst q * ‖u‖ₑ := by
         rw [mul_assoc, ENNReal.rpow_mul_rpow_one_sub _ (by positivity) (sub_nonneg.1 hθ)]
 
+/-- If `2 ≤ q` then `1 ≤ q` in `ℝ≥0∞`. This gives the `Fact (1 ≤ q)` instance that `L^q` needs in
+order to be a normed space, and so it occurs in the *type* of
+`TauCeti.W1p0.planarLpEmbeddingL`. -/
+theorem one_le_coe_of_two_le {q : ℝ≥0} (hq : 2 ≤ q) : (1 : ℝ≥0∞) ≤ q :=
+  ENNReal.one_le_coe_iff.2 (one_le_two.trans hq)
+
 /-- **The embedding `W^{1,2}_0(Ω) → L^q(Ω)` in dimension two**, for `2 ≤ q < ∞` and any open set
 `Ω`, as a continuous linear map. It sends `u` to its own class in `L^q(Ω)`
 (`TauCeti.W1p0.coeFn_planarLpEmbeddingL`). -/
 def W1p0.planarLpEmbeddingL (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq : 2 ≤ q) {Ω : Opens E} :
-    letI := Fact.mk (one_le_two.trans (by exact_mod_cast hq : (2 : ℝ≥0∞) ≤ q))
+    letI := Fact.mk (one_le_coe_of_two_le hq)
     W1p0 (volume : Measure E) Ω 2 →L[ℝ] Lp ℝ q (volume.restrict (Ω : Set E)) := by
-  letI := Fact.mk (one_le_two.trans (by exact_mod_cast hq : (2 : ℝ≥0∞) ≤ q))
+  letI := Fact.mk (one_le_coe_of_two_le hq)
   exact W1p0.toLpL fun u ↦ W1p.eLpNorm_value_le_mul_enorm_of_finrank_eq_two hE hq
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
 
@@ -335,7 +342,7 @@ theorem W1p0.coeFn_planarLpEmbeddingL (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq
     {Ω : Opens E} (u : W1p0 (volume : Measure E) Ω 2) :
     W1p0.planarLpEmbeddingL hE hq u =ᵐ[volume.restrict Ω]
       (W1p.value (u : W1p volume Ω 2) : E → ℝ) := by
-  let _ := Fact.mk (one_le_two.trans (by exact_mod_cast hq : (2 : ℝ≥0∞) ≤ q))
+  let _ := Fact.mk (one_le_coe_of_two_le hq)
   exact W1p0.coeFn_toLpL _ u
 
 /-- The embedding `TauCeti.W1p0.planarLpEmbeddingL` is bounded by
@@ -343,7 +350,7 @@ theorem W1p0.coeFn_planarLpEmbeddingL (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq
 theorem W1p0.norm_planarLpEmbeddingL_le (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq : 2 ≤ q)
     {Ω : Opens E} (u : W1p0 (volume : Measure E) Ω 2) :
     ‖W1p0.planarLpEmbeddingL hE hq u‖ ≤ planarGagliardoNirenbergConst q * ‖u‖ := by
-  let _ := Fact.mk (one_le_two.trans (by exact_mod_cast hq : (2 : ℝ≥0∞) ≤ q))
+  let _ := Fact.mk (one_le_coe_of_two_le hq)
   exact ContinuousLinearMap.le_of_opNorm_le _ (W1p0.norm_toLpL_le _) u
 
 /-! ### Parabolic interpolation -/
@@ -374,8 +381,9 @@ elements of `W^{1,2}_0(Ω)`, `Ω ⊆ E` open, indexed by a measure space,
 
 with `C(q) = TauCeti.planarGagliardoNirenbergConst q` and all spatial norms over `Ω`. The
 exponents are `2 / q = 1 - 2 / r` and `1 - 2 / q = 2 / r`. -/
-theorem W1p0.eLpNorm_eLpNorm_value_le_of_finrank_eq_two (hE : finrank ℝ E = 2)
-    (hr : r⁻¹ + (q : ℝ≥0∞)⁻¹ = 2⁻¹) (hu : AEStronglyMeasurable u ν) :
+theorem
+    W1p0.eLpNorm_eLpNorm_value_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_finrank_eq_two
+    (hE : finrank ℝ E = 2) (hr : r⁻¹ + (q : ℝ≥0∞)⁻¹ = 2⁻¹) (hu : AEStronglyMeasurable u ν) :
     eLpNorm (fun t ↦ eLpNorm (W1p.value (u t : W1p volume Ω 2) : E → ℝ) q (volume.restrict Ω))
         r ν ≤
       planarGagliardoNirenbergConst q *
@@ -401,9 +409,9 @@ theorem W1p0.memLp_planarLpEmbeddingL_comp (hE : finrank ℝ E = 2) (hq : 2 ≤ 
     (hr : r⁻¹ + (q : ℝ≥0∞)⁻¹ = 2⁻¹) (hu : AEStronglyMeasurable u ν)
     (hvalue : eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ≠ ∞)
     (hgradient : 2 < q → eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ≠ ∞) :
-    letI := Fact.mk (one_le_two.trans (by exact_mod_cast hq : (2 : ℝ≥0∞) ≤ q))
+    letI := Fact.mk (one_le_coe_of_two_le hq)
     MemLp (fun t ↦ W1p0.planarLpEmbeddingL hE hq (u t)) r ν := by
-  let _ := Fact.mk (one_le_two.trans (by exact_mod_cast hq : (2 : ℝ≥0∞) ≤ q))
+  let _ := Fact.mk (one_le_coe_of_two_le hq)
   refine W1p0.memLp_of_ae_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow
     (C := planarGagliardoNirenbergConst q)
     (one_sub_two_div_mem_Icc hq)
@@ -441,14 +449,18 @@ theorem W1p0.exists_memLp_four_prod_ae_ae_eq_value_of_finrank_eq_two
       (by finiteness)]
     norm_num
   have h4 : (2 : ℝ≥0) ≤ 4 := by norm_num
-  let _ := Fact.mk (one_le_two.trans (by exact_mod_cast h4 : (2 : ℝ≥0∞) ≤ (4 : ℝ≥0)))
+  let _ := Fact.mk (one_le_coe_of_two_le h4)
   have hT := W1p0.memLp_planarLpEmbeddingL_comp hE h4 hr hu hvalue fun _ ↦ hgradient
   obtain ⟨w, hw, hwu, hwnorm⟩ := hT.exists_memLp_prod_ae_ae_eq ENNReal.coe_ne_top
     (.of_forall fun t ↦ W1p0.coeFn_planarLpEmbeddingL hE h4 (u t))
-  have h := hwnorm.trans_le (W1p0.eLpNorm_eLpNorm_value_le_of_finrank_eq_two hE hr hu)
-  refine ⟨w, by simpa using hw, hwu, ?_⟩
-  norm_num at h ⊢
-  exact h
+  have hhalf : (2 / (4 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
+  have hhalf' : (1 - 2 / (4 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
+  have h := hwnorm.trans_le <|
+    W1p0.eLpNorm_eLpNorm_value_le_mul_eLpNorm_value_rpow_mul_eLpNorm_gradient_rpow_of_finrank_eq_two
+      hE hr hu
+  rw [hhalf', hhalf, ENNReal.coe_ofNat] at h
+  rw [ENNReal.coe_ofNat] at hw
+  exact ⟨w, hw, hwu, h⟩
 
 end Parabolic
 

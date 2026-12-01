@@ -267,11 +267,10 @@ theorem W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction {q : ENNRe
     have hg : Continuous fun u : W1p mu Omega p => ‖W1p.gradient u‖ₑ ^ b := by
       simpa only [W1p.gradientL_apply, Function.comp_def] using ENNReal.continuous_rpow_const.comp
         (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
-    have hfin {x : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r) (hx : x ≠ ∞) : x ^ r ≠ ∞ :=
-      ENNReal.rpow_ne_top_of_nonneg hr hx
     exact ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp hv).ennreal_mul hg
-      (fun u => .inr (hfin hb eNorm_ne_top))
-      (fun u => .inr (ENNReal.mul_ne_top ENNReal.coe_ne_top (hfin ha eNorm_ne_top)))
+      (fun _ => .inr (ENNReal.rpow_ne_top_of_nonneg hb eNorm_ne_top))
+      (fun _ => .inr (ENNReal.mul_ne_top ENNReal.coe_ne_top
+        (ENNReal.rpow_ne_top_of_nonneg ha eNorm_ne_top)))
   refine w1p0Submodule_subset_of_isClosed (W1p.isClosed_setOf_eLpNorm_value_le q hΦ)
     (fun phi => ?_) hu
   have hvalue (r : ℝ≥0∞) : eLpNorm (W1p.value (W1p.ofTestFunctionₗ mu Omega p phi) : E → ℝ) r
