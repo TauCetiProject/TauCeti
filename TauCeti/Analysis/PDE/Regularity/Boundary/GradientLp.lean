@@ -423,36 +423,6 @@ private theorem aestronglyMeasurable_pullbackPrincipal_shear {e w : E} (hew : �
 
 /-! ### The estimate -/
 
-/-- **The conormal shear of a symmetric elliptic matrix.** Let `A` be symmetric and uniformly
-elliptic with constants `λ, Λ`, let `ν ≠ 0` and let `s` be the conormal shear vector of `A` and
-`ν`. Then `⟪ν, -s⟫ = 0`, the shear `T x = x - ⟪ν, x⟫ s` and its inverse `Φ` have norm at most
-`1 + |Λ / λ|`, and the matrix `A` transformed by `Φ` is invariant under the reflection in `ν⊥`. -/
-private theorem conormalShearVector_spec {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {lam Lam : ℝ} {ν : E} (hν : ν ≠ 0) (hA : UniformlyEllipticOn univ (fun _ : E => A) lam Lam)
-    (hAs : A.IsSymm) :
-    ⟪ν, -conormalShearVector A ν⟫_ℝ = 0 ∧
-      ‖transvectionL ν (-conormalShearVector A ν)‖ ≤ 1 + |Lam / lam| ∧
-      ‖transvectionL ν (-(-conormalShearVector A ν))‖ ≤ 1 + |Lam / lam| ∧
-      ∀ η ξ, matrixBilinearForm
-          (pullbackPrincipal (transvectionL ν (-(-conormalShearVector A ν))) (fun _ => A) 0)
-          ((ℝ ∙ ν)ᗮ.reflection η) ((ℝ ∙ ν)ᗮ.reflection ξ) =
-        matrixBilinearForm
-          (pullbackPrincipal (transvectionL ν (-(-conormalShearVector A ν))) (fun _ => A) 0)
-          η ξ := by
-  have hq : matrixBilinearForm A ν ν ≠ 0 := by
-    have h := hA.lower_bound (mem_univ 0) ν
-    rw [Matrix.toQuadraticForm'_apply, ← matrixBilinearForm_apply] at h
-    exact (lt_of_lt_of_le (by have := hA.pos; have := norm_pos_iff.2 hν; positivity) h).ne'
-  have hκs : 1 + ‖ν‖ * ‖-conormalShearVector A ν‖ ≤ 1 + |Lam / lam| := by
-    rw [norm_neg]
-    linarith [le_abs_self (Lam / lam), norm_mul_norm_conormalShearVector_le hA.pos hν
-      (hA.lower_bound (mem_univ 0)) (hA.upper_bound (mem_univ 0))]
-  exact ⟨inner_neg_right_eq_zero (inner_conormalShearVector_right_eq_zero hν hq),
-    (norm_transvectionL_le ν _).trans hκs, (norm_transvectionL_le ν _).trans (by rwa [norm_neg]),
-    matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq hν hq
-      (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hAs.eq])
-      (by rw [ContinuousLinearMap.fderiv, neg_neg])⟩
-
 /-- The open half-ball `B(y₀, R) ∩ H`, as an infimum of open sets, is the intersection of the ball
 with `H`. -/
 private theorem coe_ball_inf (y₀ : E) (R : ℝ) (H : Opens E) :
@@ -700,8 +670,18 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
     div_pos hδ₀ (pow_pos hκ 2), by positivity, ?_⟩
   intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA hAs ha w G hw0 hweq hGp
   -- The shear `Φ x = x + ⟪ν, x⟫ s` along the conormal shear vector `s`, with inverse `T`.
-  obtain ⟨hνs, hT, hΦ, hÃinv⟩ := conormalShearVector_spec hν hA hAs
-  rw [← hκdef] at hT hΦ
+  -- The conormal shear vector `s` of `A`, whose shear makes `A` compatible with the reflection.
+  obtain ⟨hq, hνs, hΦ, hT, -, -⟩ := conormalShearVector_spec hA.pos hν
+    (hA.lower_bound (mem_univ 0)) (hA.upper_bound (mem_univ 0))
+  have hÃinv := matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq (x := 0) hν hq
+    (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hAs.eq])
+    (Φ := transvectionL ν (-(-conormalShearVector A ν)))
+    (by rw [ContinuousLinearMap.fderiv, neg_neg])
+  have hκ' : 1 + Lam / lam ≤ κ := by rw [hκdef]; linarith [le_abs_self (Lam / lam)]
+  replace hνs := inner_neg_right_eq_zero hνs
+  replace hT := hT.trans hκ'
+  replace hΦ : ‖transvectionL ν (-(-conormalShearVector A ν))‖ ≤ κ := by
+    rw [neg_neg]; exact hΦ.trans hκ'
   set s := conormalShearVector A ν
   have hΦa : ‖(transvectionL ν (-(-s))).adjoint‖ ≤ κ := by rwa [LinearIsometryEquiv.norm_map]
   have hHΦ := transvectionL_mem_iff (e := ν) hH (inner_neg_right_eq_zero hνs)

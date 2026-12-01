@@ -25,6 +25,8 @@ at a flat boundary to the case of a matrix compatible with the odd reflection.
 * `TauCeti.PDE.conormalShearVector`: the conormal shear vector `A ν / ⟪ν, A ν⟫ - ν / ‖ν‖²`.
 * `TauCeti.PDE.inner_conormalShearVector_right_eq_zero`: it is orthogonal to `ν`.
 * `TauCeti.PDE.norm_mul_norm_conormalShearVector_le`: for elliptic `A`, `‖ν‖ ‖s‖ ≤ Λ / λ`.
+* `TauCeti.PDE.conormalShearVector_spec`: for elliptic `A`, the shear along `s`, its inverse and
+  their transposes have norm at most `1 + Λ / λ`.
 * `TauCeti.PDE.matrixBilinearForm_transvectionL_conormalShearVector_reflection`: for symmetric
   `A`, the sheared form is invariant under the reflection in `ν⊥`.
 
@@ -99,6 +101,30 @@ theorem norm_mul_norm_conormalShearVector_le {A : Matrix ι ι ℝ} {ν : Euclid
   have h2 : ‖s‖ * (lam * ‖ν‖ ^ 2) ≤ Lam * ‖ν‖ := le_of_mul_le_mul_left h1 hs
   rw [le_div_iff₀ hlam]
   nlinarith [h2, hν']
+
+/-- **The constants of the conormal shear.** For `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`
+with `λ > 0`, `ν ≠ 0` and `s` the conormal shear vector of `A` and `ν`: `νᵀ A ν ≠ 0`,
+`⟪ν, s⟫ = 0`, and the shear `x ↦ x + ⟪ν, x⟫ s`, its inverse `x ↦ x - ⟪ν, x⟫ s` and their
+transposes `x ↦ x + ⟪s, x⟫ ν` and `x ↦ x - ⟪s, x⟫ ν` have norm at most `1 + Λ / λ`. -/
+theorem conormalShearVector_spec {A : Matrix ι ι ℝ} {ν : EuclideanSpace ℝ ι} {lam Lam : ℝ}
+    (hlam : 0 < lam) (hν : ν ≠ 0)
+    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (hA' : ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
+    matrixBilinearForm A ν ν ≠ 0 ∧ ⟪ν, conormalShearVector A ν⟫_ℝ = 0 ∧
+      ‖transvectionL ν (conormalShearVector A ν)‖ ≤ 1 + Lam / lam ∧
+      ‖transvectionL ν (-conormalShearVector A ν)‖ ≤ 1 + Lam / lam ∧
+      ‖transvectionL (conormalShearVector A ν) ν‖ ≤ 1 + Lam / lam ∧
+      ‖transvectionL (-conormalShearVector A ν) ν‖ ≤ 1 + Lam / lam := by
+  have hq : matrixBilinearForm A ν ν ≠ 0 := by
+    have h := hA ν
+    rw [toQuadraticForm'_apply, ← matrixBilinearForm_apply] at h
+    exact (lt_of_lt_of_le (by have := norm_pos_iff.2 hν; positivity) h).ne'
+  have hN := norm_mul_norm_conormalShearVector_le hlam hν hA hA'
+  exact ⟨hq, inner_conormalShearVector_right_eq_zero hν hq,
+    (norm_transvectionL_le _ _).trans (by linarith),
+    (norm_transvectionL_le _ _).trans (by rw [norm_neg]; linarith),
+    (norm_transvectionL_le _ _).trans (by rw [mul_comm]; linarith),
+    (norm_transvectionL_le _ _).trans (by rw [norm_neg, mul_comm]; linarith)⟩
 
 /-- **The sheared form is invariant under the reflection.** For symmetric `A` with `⟪ν, A ν⟫ ≠ 0`
 and `M x = x - ⟪s, x⟫ ν`, `s` the conormal shear vector, the form `(ξ, η) ↦ ⟪M ξ, A M η⟫` is

@@ -211,26 +211,18 @@ theorem sum_mul_inner_adjoint_comp_comp_apply_single (A : Matrix ι ι ℝ)
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
   have hR (k l : ι) : matrixBilinearForm A (T.adjoint (EuclideanSpace.single k 1))
-      (T.adjoint (EuclideanSpace.single l 1)) = ∑ i, ∑ j, c i k * A i j * c j l := by
+      (T.adjoint (EuclideanSpace.single l 1)) = ∑ i, ∑ j, A i j * (c i k * c j l) := by
     simp only [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
     rw [hcoord, hcoord]
     ring
-  simp only [hL, hR, Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the four sums `(i, j, k, l) ↦ (k, l, i, j)`.
+  simp only [hL, hR, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  -- Swap the pair of sums over `(i, j)` with the pair over `(k, l)`.
   set n : ι → ι → ℝ := fun k l =>
     ⟪N (EuclideanSpace.single k 1), EuclideanSpace.single l 1⟫_ℝ
-  calc ∑ i, ∑ j, ∑ k, ∑ l, A i j * (c i k * c j l * n k l)
-      = ∑ i, ∑ k, ∑ j, ∑ l, A i j * (c i k * c j l * n k l) :=
-        Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-    _ = ∑ k, ∑ i, ∑ j, ∑ l, A i j * (c i k * c j l * n k l) := Finset.sum_comm
-    _ = ∑ k, ∑ i, ∑ l, ∑ j, A i j * (c i k * c j l * n k l) :=
-        Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-    _ = ∑ k, ∑ l, ∑ i, ∑ j, A i j * (c i k * c j l * n k l) :=
-        Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-    _ = ∑ k, ∑ l, ∑ i, ∑ j, c i k * A i j * c j l * n k l :=
-        Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
-          Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+  have hswap (g : ι × ι → ι × ι → ℝ) : ∑ p, ∑ q, g p q = ∑ q, ∑ p, g p q := Finset.sum_comm
+  simpa only [Fintype.sum_prod_type] using
+    hswap fun p q => A p.1 p.2 * (c p.1 q.1 * (c p.2 q.2 * n q.1 q.2))
 
 end General
 
