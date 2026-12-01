@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Quotient
+public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
+import TauCeti.MeasureTheory.Group.QuotientGroup
 
 /-!
 # Haar measure on a lattice quotient
@@ -27,7 +29,10 @@ fundamental domain of the lattice to the quotient measure
 `measurePreserving_quotientAddGroup_mk_of_AddQuotientMeasureEqMeasurePreimage`). So the quotient
 measure is the image of `μ` restricted to every fundamental domain, and the integral of a function
 `G` on the quotient is the integral of `G ∘ (↑)` over any fundamental domain, in particular over
-the parallelepiped of any lattice basis.
+the parallelepiped of any lattice basis. A measurable `L`-periodic function `g` on `E` descends to
+the quotient (`QuotientAddGroup.liftPeriodic`), and its integral over the quotient is the integral
+of `g` over any fundamental domain (`ZLattice.lintegral_quotientHaar_liftPeriodic`,
+`ZLattice.integral_quotientHaar_liftPeriodic`).
 -/
 
 public noncomputable section
@@ -150,6 +155,28 @@ theorem integral_quotientHaar_eq_setIntegral_fundamentalDomain {F : Type*} [Norm
     (hG : AEStronglyMeasurable G (quotientHaar L μ)) :
     ∫ x, G x ∂quotientHaar L μ = ∫ a in ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ), G a ∂μ :=
   integral_quotientHaar_eq_setIntegral L (isAddFundamentalDomain b μ) hG
+
+/-- The integral over the lattice quotient of the function induced by a measurable `L`-periodic
+function `g ≥ 0` on `E` is the integral of `g` over any fundamental domain of the lattice. -/
+theorem lintegral_quotientHaar_liftPeriodic (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ)
+    {g : E → ℝ≥0∞} (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : Measurable g) :
+    ∫⁻ x, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x ∂quotientHaar L μ =
+      ∫⁻ a in 𝓕, g a ∂μ := by
+  rw [lintegral_quotientHaar_eq_setLIntegral L h𝓕
+    (QuotientAddGroup.measurable_liftPeriodic _ hg hm).aemeasurable]
+  simp only [QuotientAddGroup.liftPeriodic_mk]
+
+/-- The integral over the lattice quotient of the function induced by a measurable `L`-periodic
+function `g` on `E` is the integral of `g` over any fundamental domain of the lattice. -/
+theorem integral_quotientHaar_liftPeriodic {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
+    (h𝓕 : IsAddFundamentalDomain L.toAddSubgroup 𝓕 μ) {g : E → F}
+    (hg : ∀ a, ∀ v ∈ L.toAddSubgroup, g (a + v) = g a) (hm : Measurable g) :
+    ∫ x, QuotientAddGroup.liftPeriodic L.toAddSubgroup g hg x ∂quotientHaar L μ =
+      ∫ a in 𝓕, g a ∂μ := by
+  rw [integral_quotientHaar_eq_setIntegral L h𝓕
+    (QuotientAddGroup.measurable_liftPeriodic _ hg hm).aestronglyMeasurable]
+  simp only [QuotientAddGroup.liftPeriodic_mk]
 
 end FundamentalDomain
 

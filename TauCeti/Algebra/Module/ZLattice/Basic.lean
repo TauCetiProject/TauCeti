@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.BaseChange
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
@@ -418,10 +419,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableSpace E]
     [OpensMeasurableSpace E] (b : Module.Basis ι ℤ L) (μ : Measure E) :
     IsAddFundamentalDomain L.toAddSubgroup.op
-      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := by
-  have hF : IsAddFundamentalDomain L.toAddSubgroup
-      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := ZLattice.isAddFundamentalDomain b μ
-  exact hF.preimage_of_equiv (MeasurePreserving.id μ).quasiMeasurePreserving
-    L.toAddSubgroup.equivOp.bijective fun g x ↦ add_comm x (g : E)
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ :=
+  isAddFundamentalDomain_op_iff.2 (ZLattice.isAddFundamentalDomain b μ)
 
 end
