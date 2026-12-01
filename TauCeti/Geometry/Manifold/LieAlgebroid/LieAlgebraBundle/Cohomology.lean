@@ -313,6 +313,46 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace 𝔤] [IsTopologicalAddGroup 𝔤] [ContinuousSMul ℝ 𝔤] [T2Space 𝔤]
   [FiniteDimensional ℝ 𝔤]
 
+private def cochainComplexHomOfIso.{u}
+    {K L : CochainComplex (ModuleCat.{u} ℝ) ℕ}
+    {XK XL : ℕ → Type u}
+    [∀ k, AddCommGroup (XK k)] [∀ k, Module ℝ (XK k)]
+    [∀ k, AddCommGroup (XL k)] [∀ k, Module ℝ (XL k)]
+    (eK : ∀ k, K.X k ≅ ModuleCat.of ℝ (XK k))
+    (eL : ∀ k, L.X k ≅ ModuleCat.of ℝ (XL k))
+    (dK : ∀ k, XK k →ₗ[ℝ] XK (k + 1))
+    (dL : ∀ k, XL k →ₗ[ℝ] XL (k + 1))
+    (hdK : ∀ k, K.d k (k + 1) ≫ (eK (k + 1)).hom = (eK k).hom ≫ ModuleCat.ofHom (dK k))
+    (hdL : ∀ k, L.d k (k + 1) ≫ (eL (k + 1)).hom = (eL k).hom ≫ ModuleCat.ofHom (dL k))
+    (f : ∀ k, XK k →ₗ[ℝ] XL k)
+    (hcomm : ∀ k x, f (k + 1) (dK k x) = dL k (f k x)) :
+    K ⟶ L :=
+  CochainComplex.ofHom (fun k ↦ (eK k).hom ≫ ModuleCat.ofHom (f k) ≫ (eL k).inv) <| fun k ↦ by
+    have hsq :
+        ModuleCat.ofHom (f k) ≫ ModuleCat.ofHom (dL k) =
+          ModuleCat.ofHom (dK k) ≫ ModuleCat.ofHom (f (k + 1)) := by
+      ext x : 2
+      exact (hcomm k x).symm
+    rw [(Iso.eq_comp_inv _).mpr (hdL k)]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hsq, reassoc_of% (hdK k)]
+
+private abbrev uliftLinearMap (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
+    (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
+      ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  ULift.moduleEquiv.symm.toLinearMap
+
+private abbrev downLinearMap (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
+    ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
+      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  ULift.moduleEquiv.toLinearMap
+
+private abbrev uliftD (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
+    ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
+      ULift.{uM, uG} (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  uliftLinearMap.{uM, uG} 𝔤 (k + 1) ∘ₗ
+    TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k ∘ₗ
+    downLinearMap.{uM, uG} 𝔤 k
+
 private def uliftCochainComplexXIso (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
     (((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
       (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ))).X k ≅
@@ -325,17 +365,12 @@ private theorem uliftCochainComplex_d_succ (𝔤 : Type uG) [LieRing 𝔤] [LieA
         (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ))).d k (k + 1) ≫
       (uliftCochainComplexXIso.{uM, uG} 𝔤 (k + 1)).hom =
       (uliftCochainComplexXIso.{uM, uG} 𝔤 k).hom ≫
-        ModuleCat.ofHom
-          ((ULift.moduleEquiv.symm :
-              (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                ULift.{uM, uG} (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap ∘ₗ
-            TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k ∘ₗ
-            (ULift.moduleEquiv :
-              ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap) := by
-  refine ModuleCat.hom_ext <| LinearMap.ext fun α ↦ ?_
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Functor.mapHomologicalComplex_obj_d,
+        ModuleCat.ofHom (uliftD.{uM, uG} 𝔤 k) := by
+  rw [Functor.mapHomologicalComplex_obj_d, ModuleCat.uliftFunctor_map]
+  simp only [uliftCochainComplexXIso, Iso.refl_hom,
     TauCeti.LieModule.Cohomology.cochainComplex_d_succ]
+  -- `uliftCochainComplexXIso` is `Iso.refl _` and `cochainComplex.X` / `ModuleCat.ofHom` reduce
+  -- definitionally to `uliftD`.
   rfl
 
 /-- Evaluating at `x : M` as a morphism of Chevalley–Eilenberg cochain complexes from
@@ -345,39 +380,15 @@ def trivialLieAlgebraEvalCochainComplexHom (x : M) :
     (trivialLieAlgebra I M 𝔤).cochainComplex ⟶
       ((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
         (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)) :=
-  CochainComplex.ofHom
-    (fun k ↦ ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom ≫
-      ModuleCat.ofHom
-        ((ULift.moduleEquiv.symm :
-            (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-              ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap.comp
-          (trivialLieAlgebraEvalCochain I M 𝔤 x k)) ≫
-      (uliftCochainComplexXIso.{uM, uG} 𝔤 k).inv) <| fun k ↦ by
-    have hcomm :
-        ModuleCat.ofHom
-            ((ULift.moduleEquiv.symm :
-                (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                  ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap.comp
-              (trivialLieAlgebraEvalCochain I M 𝔤 x k)) ≫
-            ModuleCat.ofHom
-              ((ULift.moduleEquiv.symm :
-                  (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                    ULift.{uM, uG} (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap ∘ₗ
-                TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k ∘ₗ
-                (ULift.moduleEquiv :
-                  ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                    (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap) =
-          ModuleCat.ofHom ((trivialLieAlgebra I M 𝔤).extDeriv k) ≫
-            ModuleCat.ofHom
-              ((ULift.moduleEquiv.symm :
-                  (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                    ULift.{uM, uG} (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap.comp
-                (trivialLieAlgebraEvalCochain I M 𝔤 x (k + 1))) := by
-      refine ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ ?_
-      exact congrArg ULift.up (trivialLieAlgebraEvalCochain_extDeriv I M 𝔤 x k φ).symm
-    rw [(Iso.eq_comp_inv _).mpr (uliftCochainComplex_d_succ.{uM, uG} 𝔤 k)]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm,
-      (trivialLieAlgebra I M 𝔤).cochainComplex_d_succ_assoc]
+  cochainComplexHomOfIso
+    (trivialLieAlgebra I M 𝔤).cochainComplexXIso
+    (uliftCochainComplexXIso.{uM, uG} 𝔤)
+    (trivialLieAlgebra I M 𝔤).extDeriv
+    (uliftD.{uM, uG} 𝔤)
+    (trivialLieAlgebra I M 𝔤).cochainComplex_d_succ
+    (uliftCochainComplex_d_succ.{uM, uG} 𝔤)
+    (fun k ↦ (uliftLinearMap.{uM, uG} 𝔤 k).comp (trivialLieAlgebraEvalCochain I M 𝔤 x k))
+    fun k φ ↦ congrArg ULift.up (trivialLieAlgebraEvalCochain_extDeriv I M 𝔤 x k φ)
 
 /-- On degree-`k` components, `(trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k` lifts
 `trivialLieAlgebraEvalCochain I M 𝔤 x k` applied to `cochainComplexXIso.hom`. -/
@@ -397,39 +408,15 @@ def trivialLieAlgebraConstCochainComplexHom :
     ((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
         (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)) ⟶
       (trivialLieAlgebra I M 𝔤).cochainComplex :=
-  CochainComplex.ofHom
-    (fun k ↦ (uliftCochainComplexXIso.{uM, uG} 𝔤 k).hom ≫
-      ModuleCat.ofHom
-        ((trivialLieAlgebraConstCochain I M 𝔤 k).comp
-          (ULift.moduleEquiv :
-            ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-              (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap) ≫
-      ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv) <| fun k ↦ by
-    have hcomm :
-        ModuleCat.ofHom
-            ((trivialLieAlgebraConstCochain I M 𝔤 k).comp
-              (ULift.moduleEquiv :
-                ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                  (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap) ≫
-            ModuleCat.ofHom ((trivialLieAlgebra I M 𝔤).extDeriv k) =
-          ModuleCat.ofHom
-              ((ULift.moduleEquiv.symm :
-                  (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                    ULift.{uM, uG} (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap ∘ₗ
-                TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k ∘ₗ
-                (ULift.moduleEquiv :
-                  ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                    (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap) ≫
-            ModuleCat.ofHom
-              ((trivialLieAlgebraConstCochain I M 𝔤 (k + 1)).comp
-                (ULift.moduleEquiv :
-                  ULift.{uM, uG} (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                    (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap) := by
-      refine ModuleCat.hom_ext <| LinearMap.ext fun α ↦ ?_
-      exact trivialLieAlgebraConstCochain_extDeriv I M 𝔤 k α.down
-    rw [(Iso.eq_comp_inv _).mpr ((trivialLieAlgebra I M 𝔤).cochainComplex_d_succ k)]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm,
-      uliftCochainComplex_d_succ_assoc]
+  cochainComplexHomOfIso
+    (uliftCochainComplexXIso.{uM, uG} 𝔤)
+    (trivialLieAlgebra I M 𝔤).cochainComplexXIso
+    (uliftD.{uM, uG} 𝔤)
+    (trivialLieAlgebra I M 𝔤).extDeriv
+    (uliftCochainComplex_d_succ.{uM, uG} 𝔤)
+    (trivialLieAlgebra I M 𝔤).cochainComplex_d_succ
+    (fun k ↦ (trivialLieAlgebraConstCochain I M 𝔤 k).comp (downLinearMap.{uM, uG} 𝔤 k))
+    fun k α ↦ (trivialLieAlgebraConstCochain_extDeriv I M 𝔤 k α.down).symm
 
 /-- On degree-`k` components, `(trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k` inserts
 `trivialLieAlgebraConstCochain I M 𝔤 k α.down` via `cochainComplexXIso.inv`. -/
@@ -452,20 +439,14 @@ theorem trivialLieAlgebraConstCochainComplexHom_comp_eval (x : M) :
   refine HomologicalComplex.hom_ext _ _ fun k ↦ ?_
   have hmid :
       ModuleCat.ofHom
-          ((trivialLieAlgebraConstCochain I M 𝔤 k).comp
-            (ULift.moduleEquiv :
-              ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap) ≫
+          ((trivialLieAlgebraConstCochain I M 𝔤 k).comp (downLinearMap.{uM, uG} 𝔤 k)) ≫
         ModuleCat.ofHom
-          ((ULift.moduleEquiv.symm :
-              (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) ≃ₗ[ℝ]
-                ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)).toLinearMap.comp
-            (trivialLieAlgebraEvalCochain I M 𝔤 x k)) = 𝟙 _ := by
+          ((uliftLinearMap.{uM, uG} 𝔤 k).comp (trivialLieAlgebraEvalCochain I M 𝔤 x k)) = 𝟙 _ := by
     ext α
     simp [trivialLieAlgebraEvalCochain_constCochain]
   simp only [HomologicalComplex.comp_f, HomologicalComplex.id_f,
     trivialLieAlgebraConstCochainComplexHom, trivialLieAlgebraEvalCochainComplexHom,
-    Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hmid, Iso.hom_inv_id]
+    cochainComplexHomOfIso, Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hmid, Iso.hom_inv_id]
 
 /-- Over a one-point manifold, the Chevalley–Eilenberg cochain complex of `trivialLieAlgebra I M 𝔤`
 is canonically isomorphic to the universe lift of the Lie-algebra Chevalley–Eilenberg cochain

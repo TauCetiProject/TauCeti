@@ -1060,8 +1060,10 @@ theorem restrictContinuousAlternatingLinearMap_smul_function
       f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) •
         restrictContinuousAlternatingLinearMap I F n V G U ι φ := by
   ext x
-  simp only [restrictContinuousAlternatingLinearMap_apply, smul_apply]
-  exact rfl
+  simp only [restrictContinuousAlternatingLinearMap_apply, smul_apply, ContinuousMap.coe_mk]
+  -- Pullback fibres `((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x` and `V (x : M)`
+  -- have definitionally equal `AddCommGroup`, `Module`, and `TopologicalSpace` instances.
+  rfl
 
 /-- Evaluating a restricted scalar alternating section on restricted sections agrees with
 precomposing the original evaluation by the open inclusion. -/
