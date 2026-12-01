@@ -128,6 +128,13 @@ theorem rotation_apply (d : W.End) :
   rw [rotation_apply]
   split_ifs <;> simp
 
+/-- Effective rotation never fixes an edge-end occurrence. -/
+@[simp] theorem rotation_ne_self (d : W.End) : W.rotation d ≠ d := by
+  rw [W.rotation_apply]
+  split
+  · exact W.cyclicSucc_ne_self d
+  · exact W.cyclicSucc_symm_ne_self d
+
 /-- The inverse effective rotation is cyclic predecessor at splits and cyclic successor at
 merges. -/
 theorem rotation_symm_apply (d : W.End) :
