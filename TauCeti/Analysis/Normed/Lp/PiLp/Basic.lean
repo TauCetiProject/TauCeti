@@ -24,7 +24,7 @@ norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a di
 coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
 `v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). A real family with a
 positive coordinate has positive `Lᵖ` norm for every `p` (`PiLp.norm_toLp_pos`), and for
-`1 ≤ q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
+`0 < q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
 from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
@@ -312,21 +312,15 @@ theorem norm_toLp_pos {c : ι → ℝ} {i : ι} (hi : 0 < c i) : 0 < ‖WithLp.t
       (Finset.single_le_sum (f := fun j ↦ ‖c j‖ ^ p.toReal) (fun j _ ↦ by positivity)
         (Finset.mem_univ i))) _
 
-/-- Rescaling a positive family `c` with `N = ‖c‖_{ℓ^q}`, `1 ≤ q < ∞`, to
+/-- Rescaling a positive family `c` with `N = ‖c‖_{ℓ^q}`, `0 < q < ∞`, to
 `(N (c i / N) ^ (q / p))_i` preserves its norm in `ℓ^p` for every `p ≠ 0`. -/
-theorem norm_toLp_mul_div_rpow {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) (hp : p ≠ 0)
+theorem norm_toLp_mul_div_rpow {q : ℝ≥0∞} (hq₀ : q ≠ 0) (hq : q ≠ ∞) (hp : p ≠ 0)
     {c : ι → ℝ} (hc : ∀ i, 0 < c i) :
     ‖WithLp.toLp p fun i ↦ ‖WithLp.toLp q c‖ * (c i / ‖WithLp.toLp q c‖) ^ (q.toReal / p.toReal)‖
       = ‖WithLp.toLp q c‖ := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · have h₂ : WithLp.toLp q c = 0 := by
-      ext i
-      exact (hι.false i).elim
-    simp only [h₂]
-    rcases p.trichotomy with rfl | rfl | hp'
-    · exact (hp rfl).elim
-    · simp [norm_eq_ciSup]
-    · simp [norm_eq_sum hp', Real.zero_rpow (inv_pos.2 hp').ne']
+  · rw [norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ (hι.false i).elim),
+      norm_eq_zero_of_forall_norm_eq_zero (fun i ↦ (hι.false i).elim)]
   set N := ‖WithLp.toLp q c‖
   have hN : 0 < N := norm_toLp_pos (hc (Classical.arbitrary ι))
   rcases eq_or_ne p ∞ with rfl | hp'
@@ -334,7 +328,7 @@ theorem norm_toLp_mul_div_rpow {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞
   have hp₀ := ENNReal.toReal_pos hp hp'
   -- `∑ᵢ (c i / N) ^ q = 1`
   have hsum : ∑ i, (c i / N) ^ q.toReal = 1 := by
-    have h := norm_rpow_eq_sum ((ENNReal.toReal_pos_iff_ne_top q).2 hq) (WithLp.toLp q c)
+    have h := norm_rpow_eq_sum (ENNReal.toReal_pos hq₀ hq) (WithLp.toLp q c)
     simp only [Real.norm_eq_abs, abs_of_pos (hc _)] at h
     simp_rw [Real.div_rpow (hc _).le hN.le, ← Finset.sum_div, ← h]
     exact div_self (by positivity)
