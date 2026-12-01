@@ -447,9 +447,7 @@ theorem W1p0.exists_memLp_four_prod_ae_ae_eq_value_of_finrank_eq_two
           eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ^ (1 / 2 : ℝ) *
           eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ^ (1 / 2 : ℝ) := by
   have hr : ((4 : ℝ≥0) : ℝ≥0∞)⁻¹ + ((4 : ℝ≥0) : ℝ≥0∞)⁻¹ = 2⁻¹ := by
-    rw [ENNReal.coe_ofNat, ← two_mul, ← ENNReal.toReal_eq_toReal_iff' (by finiteness)
-      (by finiteness)]
-    norm_num
+    rw [ENNReal.coe_ofNat, ENNReal.inv_four_add_inv_four]
   have h4 : (2 : ℝ≥0) ≤ 4 := by norm_num
   let _ := Fact.mk (ENNReal.one_le_coe_of_two_le h4)
   have hT := W1p0.memLp_planarLpEmbeddingL_comp hE h4 hr hu hvalue fun _ ↦ hgradient
