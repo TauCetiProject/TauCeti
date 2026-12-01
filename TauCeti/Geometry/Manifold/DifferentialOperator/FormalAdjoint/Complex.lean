@@ -31,6 +31,9 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
 * `LinearMap.isFormalAdjoint_iff_forall_integral_complexInnerSection_eq`: on a compact manifold
   the converse holds, so formal adjunction of complex-linear operators may be checked on the
   complex pairings.
+* `LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq`: for fibres with
+  Hermitian inner products, on a compact manifold, an adjoint identity for the Hermitian inner
+  products is formal adjunction for their real parts.
 -/
 
 public section
@@ -127,5 +130,41 @@ theorem isFormalAdjoint_iff_forall_integral_complexInnerSection_eq [MeasurableSp
   rw [← RCLike.re_to_complex, ← integral_re (hint _), ← RCLike.re_to_complex,
     ← integral_re (hint _)] at h'
   simpa [TauCeti.extendRCLike_innerₗ_apply] using h'
+
+section Hermitian
+
+open scoped InnerProductSpace
+
+variable {G : M → Type*} [TopologicalSpace (TotalSpace F G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle F G] [VectorBundle ℝ F G] [VectorBundle ℂ F G]
+  {G' : M → Type*} [TopologicalSpace (TotalSpace F' G')] [∀ x, NormedAddCommGroup (G' x)]
+  [∀ x, InnerProductSpace ℂ (G' x)] [FiberBundle F' G'] [VectorBundle ℝ F' G']
+  [VectorBundle ℂ F' G']
+
+/-- **Formal adjoints for Hermitian metrics.** Let the fibres of `G` and `G'` carry Hermitian inner
+products whose real parts `Re ⟪·, ·⟫_ℂ` (`InnerProductSpace.rclikeToReal`) are smooth Riemannian
+metrics. On a compact manifold, for a measure finite on compact sets, if
+`∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for all smooth sections `a` and `b`, then `Q` is a formal
+adjoint of `P` for the real parts of the Hermitian metrics. -/
+theorem isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq [MeasurableSpace M]
+    [OpensMeasurableSpace M] [CompactSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle I ∞ F G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle I ∞ F' G')
+    {P : Cₛ^∞⟮I; F, G⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', G'⟯} {Q : Cₛ^∞⟮I; F', G'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, G⟯}
+    (hPQ : ∀ a b, ∫ x, ⟪P a x, b x⟫_ℂ ∂μ = ∫ x, ⟪a x, Q b x⟫_ℂ ∂μ) :
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+    (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ := by
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle I ∞ F G := hG
+  have : IsContMDiffRiemannianBundle I ∞ F' G' := hG'
+  refine isFormalAdjoint_iff_forall_integral_complexInnerSection_eq.2 fun a b ↦ ?_
+  simpa only [ContMDiffSection.complexInnerSection_apply, TauCeti.extendRCLike_innerₗ_eq_inner]
+    using hPQ a b
+
+end Hermitian
 
 end LinearMap
