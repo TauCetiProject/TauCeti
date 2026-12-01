@@ -77,6 +77,10 @@ theorem weight_neg (y : ℝ) : weight (-y) = -weight y := by
 theorem weight_nonneg {y : ℝ} (hy : 0 ≤ y) : 0 ≤ weight y :=
   Real.tanh_nonneg_iff.2 (by positivity)
 
+/-- The weight is strictly increasing. -/
+theorem weight_strictMono : StrictMono weight := fun x y hxy ↦
+  Real.tanh_strictMono (by have := Real.pi_pos; nlinarith)
+
 /-- The weight is less than `1`. -/
 theorem weight_lt_one (y : ℝ) : weight y < 1 :=
   Real.tanh_lt_one _
@@ -143,14 +147,10 @@ so the Bochner integral is `0`. -/
 theorem weightLaplaceTransform_zero : weightLaplaceTransform 0 = 0 := by
   have hnint : ¬ IntegrableOn (fun y ↦ weight y * Real.exp (-(|(0 : ℝ)| * y))) (Ioi 0) := by
     refine MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm
-      (ε := weight 1) ?_ 0 ?_
-    · rw [weight_def, ← Real.tanh_zero]
-      exact Real.tanh_strictMono (by positivity)
-    · filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with y hy
-      rw [abs_zero, zero_mul, neg_zero, Real.exp_zero, mul_one, Real.norm_eq_abs,
-        abs_of_nonneg (weight_nonneg (zero_le_one.trans hy))]
-      rw [weight_def, weight_def]
-      exact Real.tanh_strictMono.monotone (by nlinarith [Real.pi_pos])
+      (ε := weight 1) (by simpa using weight_strictMono zero_lt_one) 0 ?_
+    filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with y hy
+    simpa [abs_of_nonneg (weight_nonneg (zero_le_one.trans hy))] using
+      weight_strictMono.monotone hy
   rw [weightLaplaceTransform_def, integral_undef hnint]
 
 /-- Since the weight is less than `1`, `L(t) ≤ ∫_{y > 0} e^{-|t| y} dy = 1 / |t|`. At `t = 0` both
