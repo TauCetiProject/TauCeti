@@ -19,7 +19,7 @@ They come with the identity `HolderDiffeomorph.refl` (for `α ≤ 1`), the inver
 `HolderDiffeomorph.symm`, and, for `1 ≤ k` and `α ≤ 1`, the composite `HolderDiffeomorph.trans`,
 which uses the composition of `C^{k,α}` maps `TauCeti.ContMDiffHolder.comp`. For `k = 0` and
 `0 < α < 1` the composite of two `α`-Hölder maps is in general only `α²`-Hölder, so no `trans` is
-defined there. Every smooth diffeomorphism is a `C^{k,α}` diffeomorphism for `α ≤ 1`
+defined there. Every `C^{k+1}` diffeomorphism is a `C^{k,α}` diffeomorphism for `α ≤ 1`
 (`Diffeomorph.toHolderDiffeomorph`).
 -/
 
@@ -65,6 +65,11 @@ variable (e : HolderDiffeomorph I J M N k α)
 diffeomorphism. -/
 @[simp] theorem coe_toDiffeomorph : ⇑e.toDiffeomorph = e := rfl
 
+/-- The underlying diffeomorphism determines a `C^{k,α}` diffeomorphism. -/
+theorem toDiffeomorph_injective :
+    Function.Injective (toDiffeomorph : HolderDiffeomorph I J M N k α → M ≃ₘ^k⟮I, J⟯ N) :=
+  fun _ _ h ↦ toEquiv_injective <| congrArg Diffeomorph.toEquiv h
+
 /-- Two `C^{k,α}` diffeomorphisms that agree at every point are equal. -/
 @[ext] theorem ext {e e' : HolderDiffeomorph I J M N k α} (h : ∀ x, e x = e' x) : e = e' :=
   DFunLike.ext _ _ h
@@ -91,6 +96,10 @@ protected def symm : HolderDiffeomorph J I N M k α where
 /-- The underlying diffeomorphism of the inverse is the inverse diffeomorphism. -/
 @[simp] theorem symm_toDiffeomorph : e.symm.toDiffeomorph = e.toDiffeomorph.symm := rfl
 
+/-- The coercion of the inverse of the underlying diffeomorphism is the coercion of the
+inverse. -/
+@[simp] theorem coe_toDiffeomorph_symm : ⇑e.toDiffeomorph.symm = e.symm := rfl
+
 /-- The inverse of a `C^{k,α}` diffeomorphism is `C^{k,α}`. -/
 theorem contMDiffHolder_symm : ContMDiffHolder J I k α e.symm := e.contMDiffHolder_invFun
 
@@ -108,6 +117,10 @@ theorem contMDiffHolder_symm : ContMDiffHolder J I k α e.symm := e.contMDiffHol
 /-- The underlying homeomorphism of the inverse is the inverse homeomorphism. -/
 @[simp] theorem symm_toHomeomorph : e.symm.toHomeomorph = e.toHomeomorph.symm := rfl
 
+/-- The coercion of the inverse of the underlying homeomorphism is the coercion of the
+inverse. -/
+@[simp] theorem coe_toHomeomorph_symm : ⇑e.toHomeomorph.symm = e.symm := rfl
+
 variable (I M k) in
 /-- The identity of `M` as a `C^{k,α}` diffeomorphism, for `α ≤ 1`. -/
 protected def refl (hα : α ≤ 1) : HolderDiffeomorph I I M M k α where
@@ -117,6 +130,10 @@ protected def refl (hα : α ≤ 1) : HolderDiffeomorph I I M M k α where
 
 /-- The identity `C^{k,α}` diffeomorphism is the identity map. -/
 @[simp] theorem coe_refl (hα : α ≤ 1) : ⇑(HolderDiffeomorph.refl I M k hα) = id := rfl
+
+/-- The underlying diffeomorphism of the identity is the identity diffeomorphism. -/
+@[simp] theorem refl_toDiffeomorph (hα : α ≤ 1) :
+    (HolderDiffeomorph.refl I M k hα).toDiffeomorph = Diffeomorph.refl I M k := rfl
 
 /-- The inverse of the identity is the identity. -/
 @[simp] theorem symm_refl (hα : α ≤ 1) :
@@ -135,6 +152,12 @@ protected def trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I 
 /-- The composite of two `C^{k,α}` diffeomorphisms is the composite map. -/
 @[simp] theorem coe_trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I J M N k α)
     (e₂ : HolderDiffeomorph J K N P k α) : ⇑(e₁.trans hk hα e₂) = e₂ ∘ e₁ := rfl
+
+/-- The underlying diffeomorphism of a composite is the composite of the underlying
+diffeomorphisms. -/
+@[simp] theorem trans_toDiffeomorph (hk : 1 ≤ k) (hα : α ≤ 1)
+    (e₁ : HolderDiffeomorph I J M N k α) (e₂ : HolderDiffeomorph J K N P k α) :
+    (e₁.trans hk hα e₂).toDiffeomorph = e₁.toDiffeomorph.trans e₂.toDiffeomorph := rfl
 
 /-- The inverse of a composite is the composite of the inverses in the opposite order. -/
 @[simp] theorem symm_trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I J M N k α)
@@ -164,17 +187,17 @@ protected def trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I 
 
 end HolderDiffeomorph
 
-/-- A smooth diffeomorphism is a `C^{k,α}` diffeomorphism for every `k` and every `α ≤ 1`. -/
-def _root_.Diffeomorph.toHolderDiffeomorph (e : M ≃ₘ⟮I, J⟯ N) (k : ℕ) (hα : α ≤ 1) :
+/-- A `C^{k+1}` diffeomorphism is a `C^{k,α}` diffeomorphism for every `α ≤ 1`. -/
+def _root_.Diffeomorph.toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N) (hα : α ≤ 1) :
     HolderDiffeomorph I J M N k α where
   toEquiv := e.toEquiv
   contMDiff_toFun := e.contMDiff.of_le (by simp)
   contMDiff_invFun := e.symm.contMDiff.of_le (by simp)
-  contMDiffHolder_toFun := e.contMDiff.contMDiffHolder_of_top hα
-  contMDiffHolder_invFun := e.symm.contMDiff.contMDiffHolder_of_top hα
+  contMDiffHolder_toFun := e.contMDiff.contMDiffHolder_one.of_le le_rfl hα (by gcongr)
+  contMDiffHolder_invFun := e.symm.contMDiff.contMDiffHolder_one.of_le le_rfl hα (by gcongr)
 
-/-- The `C^{k,α}` diffeomorphism of a smooth diffeomorphism is the same map. -/
-@[simp] theorem _root_.Diffeomorph.coe_toHolderDiffeomorph (e : M ≃ₘ⟮I, J⟯ N) (k : ℕ)
-    (hα : α ≤ 1) : ⇑(e.toHolderDiffeomorph k hα) = e := rfl
+/-- The `C^{k,α}` diffeomorphism of a `C^{k+1}` diffeomorphism is the same map. -/
+@[simp] theorem _root_.Diffeomorph.coe_toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N)
+    (hα : α ≤ 1) : ⇑(e.toHolderDiffeomorph hα) = e := rfl
 
 end TauCeti
