@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
@@ -72,6 +73,37 @@ theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E))
   exact P.ncard_primesOver_eq_finrank_of_level_modEq_one s
     (IntermediateField.inclusion (P.hostField_le_cyclotomic s hξ))
     (D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero))
+
+section
+
+local instance : IsCMField E := IsCMField.of_isAbelianGalois E
+
+/-- The conjugate of a prime dividing the level factor does not divide that factor. -/
+theorem conjPlace_notMem_levelPrimePlaces (w : D.levelPrimePlaces) :
+    w.val.conjPlace ∉ D.levelPrimePlaces := by
+  intro hw
+  let σ := (ringOfIntegersComplexConj E).toRingEquiv
+  -- Forgetting the algebra structure gives the ring equivalence used in `conjPlace`.
+  have hmap : σ = RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv := rfl
+  have hmem : σ D.πN ∈ w.val.asIdeal := by
+    have h := D.mem_levelPrimePlaces_iff.mp hw
+    have hσ : σ (σ D.πN) = D.πN := ringOfIntegersComplexConj_apply_apply E _
+    rw [w.val.asIdeal_conjPlace, ← hmap, ← hσ] at h
+    exact Ideal.apply_mem_of_equiv_iff (f := σ) |>.mp h
+  let := D.liesOver_of_mem_levelPrimePlaces w.property
+  have he : w.val.asIdeal.ramificationIdx ℤ = 1 :=
+    (Ideal.ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+      (Ideal.span {(D.N : ℤ)}) w.val.asIdeal
+      (by rw [NumberField.RingOfIntegers.rank]; exact D.ncard_primesOver_levelPrime)).1
+  have hmul := (w.val.asIdeal.mem_and_notMem_sq_algebraMap_mul (c := (1 : ℤ))
+    (r := (D.N : ℤ)) (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero :
+      (D.N : 𝓞 E) ≠ 0)) (fun h ↦ D.prime_N.not_dvd_one
+        (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h))) he).2
+  apply hmul
+  simpa [σ, pow_two, ← D.πN_mul_conj] using
+    (Ideal.mul_mem_mul (D.mem_levelPrimePlaces_iff.mp w.property) hmem)
+
+end
 
 /-- Reduction of integers identifies the prime field with the residue field at each place
 of the level factor. -/

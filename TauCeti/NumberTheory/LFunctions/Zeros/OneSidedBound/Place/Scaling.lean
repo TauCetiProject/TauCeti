@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPri
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
-import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
-import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
 /-!
 # Scalar translations at the theta-lift level prime
@@ -40,37 +38,13 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 local notation "E" => P.hostField (22 * D.e)
 local instance : IsCMField E := IsCMField.of_isAbelianGalois E
 
-/-- The conjugate of a prime dividing the level factor does not divide that factor. -/
-theorem conjPlace_not_mem_levelPrimePlaces (w : D.levelPrimePlaces) :
-    w.val.conjPlace ∉ D.levelPrimePlaces := by
-  intro hw
-  let σ := RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv
-  have hmem : σ D.πN ∈ w.val.asIdeal := by
-    have h := D.mem_levelPrimePlaces_iff.mp hw
-    have hσ : σ (σ D.πN) = D.πN := ringOfIntegersComplexConj_apply_apply E _
-    rw [w.val.asIdeal_conjPlace, ← hσ] at h
-    exact Ideal.apply_mem_of_equiv_iff (f := σ) |>.mp h
-  let := D.liesOver_of_mem_levelPrimePlaces w.property
-  have he : w.val.asIdeal.ramificationIdx ℤ = 1 :=
-    (Ideal.ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
-      (Ideal.span {(D.N : ℤ)}) w.val.asIdeal
-      (by rw [NumberField.RingOfIntegers.rank]; exact D.ncard_primesOver_levelPrime)).1
-  have hmul := (w.val.asIdeal.mem_and_notMem_sq_algebraMap_mul (c := (1 : ℤ))
-    (r := (D.N : ℤ)) (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero :
-      (D.N : 𝓞 E) ≠ 0)) (fun h ↦ D.prime_N.not_dvd_one
-        (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h))) he).2
-  apply hmul
-  have hmem' : ringOfIntegersComplexConj E D.πN ∈ w.val.asIdeal := hmem
-  simpa [pow_two, ← D.πN_mul_conj] using
-    (Ideal.mul_mem_mul (D.mem_levelPrimePlaces_iff.mp w.property) hmem')
-
 /-- An integral norm-one idele supported on the chosen pair with full residue order. -/
 private theorem exists_scalingIdele (w : D.levelPrimePlaces) :
     ∃ z : integralUnits (𝓞 E) E, (z : (𝔸ᶠ[E])ˣ) ∈ unitary ((𝔸ᶠ[E])ˣ) ∧
       (∀ v, v ≠ w.val → v ≠ w.val.conjPlace → unitsProj E v z = 1) ∧
       orderOf (w.val.integralUnitsReduction z) = D.N - 1 := by
   have hsplit : w.val.conjPlace ≠ w.val := fun h ↦
-    D.conjPlace_not_mem_levelPrimePlaces w (h.symm ▸ w.property)
+    D.conjPlace_notMem_levelPrimePlaces w (h.symm ▸ w.property)
   simpa only [D.absNorm_eq_of_mem_levelPrimePlaces w.property] using
     w.val.exists_unitary_integral_idele_residue_generator hsplit
 

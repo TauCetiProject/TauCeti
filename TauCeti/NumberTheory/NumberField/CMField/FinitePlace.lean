@@ -90,6 +90,8 @@ theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
 integers. -/
 theorem map_asIdeal_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace = w) :
     w.asIdeal.map (ringOfIntegersComplexConj E) = w.asIdeal :=
-  (w.asIdeal_conjPlace ▸ congrArg asIdeal h)
+  -- `ringOfIntegersComplexConj E` has the same underlying map as the ring equivalence
+  -- in `asIdeal_conjPlace`, so the two images of `w.asIdeal` agree definitionally.
+  w.asIdeal_conjPlace ▸ congrArg asIdeal h
 
 end IsDedekindDomain.HeightOneSpectrum

@@ -35,8 +35,8 @@ def ofScalar (z : integralUnits (𝓞 E) E) (hz : (z : (𝔸ᶠ[E])ˣ) ∈ unita
   have hg : GeneralLinearGroup.scalar ι z.val ∈ finiteAdelicUnitaryGroup E ι := by
     have he : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z.val :=
       GeneralLinearGroup.ext fun i j ↦ by
-        rw [unitaryGroupOf.val_scalarHom, GeneralLinearGroup.coe_scalar]
-        rfl
+        simp only [g, u, unitaryGroupOf.val_scalarHom, GeneralLinearGroup.coe_scalar,
+          unitarySubgroupUnitsEquiv_apply_coe]
     have hU : (g : GL ι 𝔸ᶠ[E]) ∈ unitarySubgroup (GL ι 𝔸ᶠ[E]) :=
       unitaryGroupOf_one.le g.property
     exact he ▸ hU
@@ -77,13 +77,21 @@ unit at `w`. -/
   let u : (w.adicCompletionIntegers E).unitGroup := ⟨unitsProj E w z, by
     apply (Valuation.mem_unitGroup_iff _ Valued.v _).2
     simpa only [coe_unitsProj_apply] using (mem_integralUnits_iff.mp z.property w)⟩
+  -- The subtype `u` was constructed with `unitsProj E w z` as its underlying unit.
   have hu : unitsProj E w z = (u : (w.adicCompletion E)ˣ) := rfl
   rw [residueProj_apply, w.integralUnitsReduction_eq_of_unitsProj_eq z u hu]
   let u' := (w.adicCompletionIntegers E).unitGroupMulEquiv u
   have hproj : integralProj E ι w (ofScalar z hz) = GeneralLinearGroup.scalar ι u' := by
     rw [integralProj_eq_iff, proj_ofScalar, GeneralLinearGroup.map_scalar]
-    rfl
+    apply congrArg (GeneralLinearGroup.scalar ι)
+    apply Units.ext
+    rw [Units.coe_map]
+    change _ = ((u' : w.adicCompletionIntegers E) : w.adicCompletion E)
+    exact (congrArg Units.val hu).trans (ValuationSubring.coe_unitGroupMulEquiv_apply _ u).symm
   rw [hproj, GeneralLinearGroup.map_scalar]
-  rfl
+  apply congrArg (GeneralLinearGroup.scalar ι)
+  apply Units.ext
+  rw [Units.coe_map, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply]
+  exact IsLocalRing.residue_def _
 
 end TauCeti.integralAdelicUnitaryGroup
