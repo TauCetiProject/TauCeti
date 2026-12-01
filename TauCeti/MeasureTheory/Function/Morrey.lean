@@ -50,8 +50,9 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
   norm at most `2^λ` times its norm on `Ω`.
 * `integrable_of_hasCompactSupport_of_morreyNormPow_ne_top`: a compactly supported function of
   finite Morrey norm `‖f‖_{L^{1,λ}}` is integrable.
-* `morreyNormPow_mono_set`, `morreyNormPow_smul`, `morreyNormPow_add_rpow_le`: monotonicity in the
-  set, homogeneity, and for `p ≥ 1` the triangle inequality for the Morrey norm itself.
+* `morreyNormPow_mono_set`, `morreyNormPow_smul`, `morreyNormPow_neg`, `morreyNormPow_add_rpow_le`:
+  monotonicity in the set, homogeneity, invariance under negation, and for `p ≥ 1` the triangle
+  inequality for the Morrey norm itself.
 * `morreyNormPow_le_ofReal_rpow_mul_of_le`: on a set of diameter at most `d`, lowering the exponent
   from `λ` to `0 ≤ λ' ≤ λ` multiplies the `p`-th power of the Morrey norm (`morreyNormPow`) by at
   most `d^(λ - λ')`, so `L^{p,λ} ⊆ L^{p,λ'}` on bounded sets.
@@ -289,6 +290,10 @@ theorem morreyNormPow_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F
   refine iSup_congr fun x ↦ iSup_congr fun _ ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ ?_
   simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hp]
   rw [lintegral_const_mul' _ _ hc, mul_left_comm]
+
+/-- The Morrey norm is invariant under negation. -/
+theorem morreyNormPow_neg : morreyNormPow μ Ω p lam (-f) = morreyNormPow μ Ω p lam f := by
+  simp only [morreyNormPow, Pi.neg_apply, eNorm_neg]
 
 /-- **The triangle inequality** for the Morrey norm
 `‖f‖_{L^{p,λ}(Ω)} = (morreyNormPow μ Ω p λ f)^(1/p)` with `p ≥ 1`, from Minkowski's inequality on

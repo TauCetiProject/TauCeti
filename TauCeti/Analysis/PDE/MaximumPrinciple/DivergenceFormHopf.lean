@@ -570,6 +570,15 @@ private theorem exists_toReal_eLpNorm_add_le {q : ℝ≥0∞} (hq2 : 2 < q)
                   hf.aestronglyMeasurable)
           _ = _ := by rw [ENNReal.toReal_mul, mul_comm]
 
+/-- The final step of an energy estimate: from `C x² ≤ F x` with `C > 0` and `x, F ≥ 0`, the
+bound `x ≤ F / C`. -/
+private theorem le_div_of_mul_sq_le_mul {x C F : ℝ} (hC : 0 < C) (hF : 0 ≤ F) (hx : 0 ≤ x)
+    (h : C * x ^ 2 ≤ F * x) : x ≤ F / C := by
+  rcases hx.eq_or_lt with rfl | hpos
+  · positivity
+  · rw [le_div_iff₀ hC]
+    nlinarith
+
 /-- **The solution with a nonnegative datum in `L^q + L^{q/2}`.** Fix ellipticity constants and
 an exponent `q > max 2 (n + 1)`. There is `C ≥ 0` such that for coefficients `b`, uniformly
 elliptic and continuous on the closed unit ball, and nonnegative `f ∈ L^q`, `h ∈ L^{q/2}` of the
@@ -632,21 +641,17 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
   rw [hr] at hen
   have hFn := HV hf hh
   refine ⟨χ, hχ', hneg, ?_⟩
-  rcases (norm_nonneg χ).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    positivity
-  · have h1 : lam / 10 * ‖χ‖ ≤ CP * (eLpNorm (fun z => f z + h z) (q / 2)
-        (volume.restrict (unitAnnulus (n := n) : Set E))).toReal :=
-      le_of_mul_le_mul_right (by nlinarith [hen]) hpos
-    set a := (eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
-    set e := (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
-    have hd : 10 / lam * CP * (V + 1) * (a + e) - 10 / lam * (CP * (V * a + e)) =
-        10 / lam * CP * (a + V * e) := by ring
-    have hpos' : 0 ≤ 10 / lam * CP * (a + V * e) := by positivity
-    calc ‖χ‖ = 10 / lam * (lam / 10 * ‖χ‖) := by field_simp
-      _ ≤ 10 / lam * (CP * (V * a + e)) :=
-        mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left hFn hCP)) (by positivity)
-      _ ≤ _ := by linarith [hd, hpos']
+  set a := (eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  set e := (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
+  calc ‖χ‖ ≤ CP * (eLpNorm (fun z => f z + h z) (q / 2)
+        (volume.restrict (unitAnnulus (n := n) : Set E))).toReal / (lam / 10) :=
+        le_div_of_mul_sq_le_mul (by positivity) (by positivity) (norm_nonneg χ) hen
+    _ = 10 / lam * (CP * (eLpNorm (fun z => f z + h z) (q / 2)
+        (volume.restrict (unitAnnulus (n := n) : Set E))).toReal) := by field_simp
+    _ ≤ 10 / lam * CP * (V + 1) * (a + e) := by
+        rw [mul_assoc (10 / lam * CP), ← mul_assoc (10 / lam)]
+        gcongr
+        nlinarith [hFn, (by positivity : 0 ≤ V * e), (by positivity : 0 ≤ a)]
 
 /-- **The correction for the drift and the mass.** Fix a point `ν` of the unit sphere, an exponent
 `0 < α < 1`, ellipticity constants and an exponent `q > max 2 (n + 1)`. There is `C ≥ 0` such that
@@ -725,7 +730,7 @@ private theorem exists_drift_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ�
     (h := fun z => -h z) (Ka := Kb) (KG := 0) (Kh := Kh)
     (hb.mono_set closure_unitAnnulus_subset) (hbh.mono closure_unitAnnulus_subset) hKb
     (HolderWith.zero.holderOnWith _) hf.neg hh.aestronglyMeasurable.neg
-    (by simpa only [morreyNormPow_def, eNorm_neg] using hhM) (fun φ => by
+    (morreyNormPow_neg.trans_le hhM) (fun φ => by
       rw [hχ' ⟨W1p.ofTestFunctionₗ volume unitAnnulus 2 φ,
         W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
       simp only [Pi.zero_apply, inner_zero_left, integral_zero, zero_add]
@@ -748,12 +753,11 @@ private theorem exists_drift_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ�
       exact congrArg ENNReal.toReal (eLpNorm_neg f q _)
     rw [ha, NNReal.coe_zero, zero_add]
     -- `κ' (a + K_h + C₀ (a + e)) ≤ κ' (1 + C₀) (a + e + K_h)`.
-    have hdiff : C₁ * (a + e + Kh) - κ' * (a + Kh + C₀ * (a + e)) = κ' * (e + C₀ * Kh) := by
-      simp only [C₁]
-      ring
-    have hpos : 0 ≤ κ' * (e + C₀ * Kh) := by positivity
     calc κ' * (a + Kh + ‖χ‖) ≤ κ' * (a + Kh + C₀ * (a + e)) := by gcongr
-      _ ≤ C₁ * (a + e + Kh) := by linarith [hdiff, hpos]
+      _ ≤ C₁ * (a + e + Kh) := by
+        rw [mul_assoc]
+        gcongr
+        nlinarith [(by positivity : 0 ≤ e), (by positivity : 0 ≤ C₀ * (Kh : ℝ))]
   obtain ⟨χ', hae, hLip, h0, hbd⟩ := exists_lipschitzOnWith_of_ae_norm_gradient_le ν hν
     (by positivity) χ hgrad
   exact ⟨χ, χ', hχ', hneg, hgrad, hae, hLip, h0, hbd⟩
