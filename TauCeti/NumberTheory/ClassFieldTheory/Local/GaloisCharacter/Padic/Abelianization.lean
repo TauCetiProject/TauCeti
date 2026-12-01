@@ -18,7 +18,8 @@ Over `ℚ_p`, the cyclotomic character corresponds to Colmez's character `x|x|`,
 `ℚ_pˣ → ℤ_pˣ` (`abelianizedLocalCyclotomicCharacter_geometricArtinMap_padic`): under the arithmetic
 normalization the Artin symbol of `p ^ k u` has cyclotomic character `u⁻¹`.
 
-Given `δ : ℚ_pˣ →ₜ* G` and an explicit unramified factor `φ : ℤ̂ →ₜ* G`,
+Given a commutative group `G` equipped with a topology and continuous multiplication, a continuous
+character `δ : ℚ_pˣ →ₜ* G`, and an explicit unramified factor `φ : ℤ̂ →ₜ* G`,
 `ContinuousMonoidHom.padicGaloisCharacterOfZHat δ φ` constructs the continuous character
 `σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate σ)⁻¹)` on `G_{ℚ_p}^ab`, and
 `ContinuousMonoidHom.toGaloisCharacterOfZHat δ φ` pulls it back to `G_{ℚ_p}`; these correspond
@@ -84,7 +85,8 @@ section ZHat
 variable {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
 
 /-- **The abelianized Galois character attached to a character of `ℚ_pˣ` and a `ℤ̂`-extension.**
-Given `δ : ℚ_[p]ˣ →ₜ* G` and `φ : zHat.{0} →ₜ* G`, this is the continuous character
+Given a commutative group `G` equipped with a topology and continuous multiplication,
+`δ : ℚ_[p]ˣ →ₜ* G`, and `φ : zHat.{0} →ₜ* G`, this is the continuous character
 `σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate ℚ_[p] σ)⁻¹)` on `G_{ℚ_p}^{ab}`. It corresponds to
 `δ` (evaluating to `δ x` on `geometricArtinMap ℚ_[p] x`) exactly when `φ zHat.gen = δ(p)`.
 
@@ -117,7 +119,8 @@ theorem padicGaloisCharacterOfZHat_geometricArtinMap (δ : ℚ_[p]ˣ →ₜ* G) 
   exact (congrArg _ (padicAbsoluteGaloisGroupAbelianizationEquiv_geometricArtinMap p x)).trans
     (by simp [mul_comm])
 
-/-- Given `δ : ℚ_[p]ˣ →ₜ* G` and a continuous homomorphism `φ : ℤ̂ →ₜ* G`, construct the
+/-- Given a commutative group `G` equipped with a topology and continuous multiplication,
+`δ : ℚ_[p]ˣ →ₜ* G`, and a continuous homomorphism `φ : ℤ̂ →ₜ* G`, construct the
 continuous Galois character `σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate σ)⁻¹)`, pulling back
 `ContinuousMonoidHom.padicGaloisCharacterOfZHat` to `G_{ℚ_p}`. It corresponds to `δ` on lifts
 of `geometricArtinMap ℚ_[p] x` (and restricts to `δ.toWeilCharacter` on `W_{ℚ_p}`) when

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.UnramifiedCharacter
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
@@ -46,8 +47,9 @@ and this restriction respects trivial, pointwise product, and inverse characters
 * `ContinuousMonoidHom.toWeilCharacter_apply`,
   `ContinuousMonoidHom.toWeilCharacter_unramifiedCharacter`,
   `ContinuousMonoidHom.ofWeilCharacter_toWeilCharacter`,
-  `ContinuousMonoidHom.toWeilCharacter_ofWeilCharacter`: evaluation and round-trip cancellation
-  laws for `toWeilCharacter` and `ofWeilCharacter`.
+  `ContinuousMonoidHom.toWeilCharacter_ofWeilCharacter`,
+  `ContinuousMonoidHom.toWeilCharacter_ofGaloisCharacter`: evaluation and round-trip cancellation
+  laws for `toWeilCharacter`, `ofWeilCharacter`, and `ofGaloisCharacter`.
 * `TauCeti.ClassFieldTheory.galoisCharacter_eq_mul_of_weilToAbsolute_eq`,
   `TauCeti.ClassFieldTheory.galoisCharacter_eq_inv_of_weilToAbsolute_eq`: compatibility of
   continuous Galois extensions with products and inverses.
@@ -342,6 +344,15 @@ theorem weilToAbsolute_eq_iff_lift_geometricArtinMap_eq
   simpa only [TopologicalAbelianization.lift_mk] using
     (weilToAbsolute_eq_iff_geometricArtinMap_eq
       (ψ := TopologicalAbelianization.lift χ) (δ := δ))
+
+/-- The Weil character attached to `χ.ofGaloisCharacter` agrees with restricting `χ` to `W_K`. -/
+@[simp]
+theorem _root_.ContinuousMonoidHom.toWeilCharacter_ofGaloisCharacter
+    {G : Type*} [CommGroup G] [TopologicalSpace G] [T1Space G]
+    (χ : Field.absoluteGaloisGroup K →ₜ* G) (w : WeilGroup K) :
+    χ.ofGaloisCharacter.toWeilCharacter w = χ (weilToAbsolute K w) :=
+  (weilToAbsolute_eq_iff_lift_geometricArtinMap_eq.mpr
+    (fun x ↦ (ContinuousMonoidHom.ofGaloisCharacter_apply χ x).symm) w).symm
 
 /-- **Compatibility with the geometric Artin map.** If `χ : G_K →ₜ* G` extends
 `δ.toWeilCharacter`, then its abelianization `χ^{ab}` satisfies

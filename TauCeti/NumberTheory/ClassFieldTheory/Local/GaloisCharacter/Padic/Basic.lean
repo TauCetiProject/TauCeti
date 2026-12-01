@@ -7,9 +7,9 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.ModP
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Abelianization
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Unitary
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Weil
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Padic
+public import TauCeti.NumberTheory.Padics.UnitsCharacter.Coefficients
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -24,19 +24,16 @@ homomorphism `ℤ̂ →ₜ* G` (`ContinuousMonoidHom.exists_galoisCharacter_iff_
 particular, an extension exists when `G` is profinite (`ContinuousMonoidHom.padicGaloisCharacter`
 from `GaloisCharacter.Padic.Abelianization`, restricting on `W_{ℚ_p}` via
 `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`, covering e.g. `ℤ_[p]ˣ`, `𝒪[L]ˣ`,
-`(ZMod p)ˣ`), when `δ(p)` has finite order (`ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime`
-from `GaloisCharacter.Padic.Abelianization`), or over any nonarchimedean local field `L` when
-`δ` is unitary (`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary` from
-`GaloisCharacter.Padic.Unitary`, with
-`TauCeti.PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary`).
+`(ZMod p)ˣ`) or when `δ(p)` has finite order
+(`ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime` from
+`GaloisCharacter.Padic.Abelianization`); the unitary specialization over a nonarchimedean local
+field `L` is in `TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Unitary`.
 
 Under this dictionary, `x ↦ x |x|_p` corresponds to `continuousLocalCyclotomicCharacter p ℚ_[p]`
 (`TauCeti.continuousLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicUnitPart` and
-`ContinuousMonoidHom.padicGaloisCharacter_padicUnitPart`), `ω` corresponds to
+`ContinuousMonoidHom.padicGaloisCharacter_padicUnitPart`), and `ω` corresponds to
 `modPLocalCyclotomicCharacter p ℚ_[p]`
-(`TauCeti.padicGaloisCharacter_padicModPCyclotomicCharacter`), and for any nonarchimedean
-local field `L` with a continuous `ℚ_[p]`-algebra map, `x ↦ algebraMap ℚ_[p] L x` admits no
-continuous Galois extension (`TauCeti.not_exists_galoisCharacter_padicAlgebraMapCharacter`).
+(`TauCeti.padicGaloisCharacter_padicModPCyclotomicCharacter`).
 
 ## Main results
 
@@ -47,15 +44,10 @@ continuous Galois extension (`TauCeti.not_exists_galoisCharacter_padicAlgebraMap
 * `ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat`,
   `ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat_ofInt`: exact extension criteria.
 * `ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime_weilToAbsolute`,
-  `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`,
-  `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_weilToAbsolute`: Weil compatibility for
-  the finite-order, profinite, and unitary constructors.
-* `TauCeti.PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary`: exact unitary criterion over
-  a nonarchimedean local field `L`.
+  `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`: Weil compatibility for the
+  finite-order and profinite constructors.
 * `TauCeti.continuousLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicUnitPart`,
-  `TauCeti.padicGaloisCharacter_padicModPCyclotomicCharacter`,
-  `TauCeti.not_exists_galoisCharacter_padicAlgebraMapCharacter`: canonical checks and the
-  non-unitary counterexample.
+  `TauCeti.padicGaloisCharacter_padicModPCyclotomicCharacter`: canonical cyclotomic checks.
 
 ## References
 
@@ -196,36 +188,7 @@ namespace TauCeti
 
 open TauCeti.ClassFieldTheory
 
-/-! ### Exact unitary extendability over a nonarchimedean local field `L` -/
-
-section UnitaryExtension
-
-variable {p : ℕ} [Fact p.Prime]
-variable {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L]
-
-/-- `toGaloisCharacterOfUnitary` restricts on `W_{ℚ_p}` to `δ.toWeilCharacter`. -/
-theorem PadicUnitsCharacter.toGaloisCharacterOfUnitary_weilToAbsolute
-    (δ : PadicUnitsCharacter p L) (hδ : δ.IsUnitary) (w : WeilGroup ℚ_[p]) :
-    δ.toGaloisCharacterOfUnitary hδ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w := by
-  rw [PadicUnitsCharacter.toGaloisCharacterOfUnitary_eq_toGaloisCharacterOfZHat]
-  exact δ.toGaloisCharacterOfZHat_weilToAbsolute _
-    (zHatLiftUnitFiltration_gen _
-      ((PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one δ).mp hδ)) w
-
-/-- **Exact unitary criterion for Galois extension over a local field.** For any nonarchimedean
-local field `L`, a continuous character `δ : ℚ_[p]ˣ →ₜ* Lˣ` extends continuously to
-`G_{ℚ_p} →ₜ* Lˣ` if and only if `δ` is unitary (`v_L(δ(p)) = 1`). -/
-theorem PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary (δ : PadicUnitsCharacter p L) :
-    (∃ χ : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Lˣ,
-      ∀ w : WeilGroup ℚ_[p], χ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w) ↔ δ.IsUnitary := by
-  rw [ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat,
-    exists_zHat_continuousMonoidHom_gen_eq_iff,
-    PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one]
-
-end UnitaryExtension
-
-/-! ### Canonical character identifications and the non-unitary counterexample -/
+/-! ### Canonical character identifications -/
 
 section CanonicalChecks
 
@@ -265,24 +228,6 @@ theorem padicGaloisCharacter_padicModPCyclotomicCharacter :
       Subgroup.quotientMkContinuousMonoidHom_apply,
       ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute,
       modPLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicModPCyclotomicCharacter]
-
-section NonUnitary
-
-variable (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [Algebra ℚ_[p] L]
-
-/-- **Non-extendability of `x ↦ algebraMap ℚ_[p] L x`.** For any nonarchimedean local field `L`
-with a continuous `ℚ_[p]`-algebra structure (including `ℚ_[p]` itself and its finite extensions),
-the character `x ↦ algebraMap ℚ_[p] L x` does not extend continuously from `W_{ℚ_p}` to
-`G_{ℚ_p}`. -/
-theorem not_exists_galoisCharacter_padicAlgebraMapCharacter (h : Continuous (algebraMap ℚ_[p] L)) :
-    ¬ ∃ χ : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Lˣ,
-      ∀ w : WeilGroup ℚ_[p],
-        χ (weilToAbsolute ℚ_[p] w) = (padicAlgebraMapCharacter p L h).toWeilCharacter w := by
-  rw [PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary]
-  exact not_isUnitary_padicAlgebraMapCharacter p L h
-
-end NonUnitary
 
 end CanonicalChecks
 

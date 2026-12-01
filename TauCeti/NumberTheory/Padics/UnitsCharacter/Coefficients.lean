@@ -9,20 +9,15 @@ public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.Padics.UnitsCharacter.Basic
 
 /-!
-# Coefficient-valued continuous characters of `ℚ_pˣ`
+# Mod-`p` cyclotomic character of `ℚ_pˣ`
 
-This file constructs canonical `TauCeti.PadicUnitsCharacter p Λ` characters of `ℚ_[p]ˣ`
-complementing `TauCeti.padicUnitPart` and `TauCeti.unramifiedCharacter`:
-
-* `TauCeti.padicModPCyclotomicCharacter p`: the mod-`p` character `ω : ℚ_[p]ˣ →ₜ* (ZMod p)ˣ`,
-  obtained by reducing `TauCeti.padicUnitPart p` modulo `p`.
-* `TauCeti.padicAlgebraMapCharacter p R h`: the character `x ↦ algebraMap ℚ_[p] R x` into a
-  topological `ℚ_[p]`-algebra `R` with continuous structure map.
+This file constructs the mod-`p` cyclotomic character `ω : ℚ_[p]ˣ →ₜ* (ZMod p)ˣ`
+(`TauCeti.padicModPCyclotomicCharacter p`), obtained by reducing `TauCeti.padicUnitPart p` modulo
+`p`.
 
 ## Main definitions
 
-* `TauCeti.padicModPCyclotomicCharacter`, `TauCeti.padicAlgebraMapCharacter`: the mod-`p`
-  cyclotomic character `ω` and the algebra-map character `x ↦ x`.
+* `TauCeti.padicModPCyclotomicCharacter`: the mod-`p` cyclotomic character `ω`.
 
 ## Main results
 
@@ -77,27 +72,6 @@ theorem coe_padicModPCyclotomicCharacter_padicIntUnitsInclusion (u : ℤ_[p]ˣ) 
     (padicModPCyclotomicCharacter p (padicIntUnitsInclusion p u) : ZMod p) =
       PadicInt.toZMod (u : ℤ_[p]) := by
   rw [coe_padicModPCyclotomicCharacter_apply, padicUnitPart_padicIntUnitsInclusion]
-
-/-- The canonical character `x ↦ algebraMap ℚ_[p] R x` into a topological `ℚ_[p]`-algebra `R`
-whose structure map is continuous. -/
-def padicAlgebraMapCharacter (R : Type*) [Semiring R] [TopologicalSpace R] [Algebra ℚ_[p] R]
-    (h : Continuous (algebraMap ℚ_[p] R)) : PadicUnitsCharacter p R :=
-  ContinuousMonoidHom.unitsMap ⟨(algebraMap ℚ_[p] R).toMonoidHom, h⟩
-
-/-- The underlying value of `padicAlgebraMapCharacter p R h x` is `algebraMap ℚ_[p] R x`. -/
-@[simp]
-theorem coe_padicAlgebraMapCharacter_apply {R : Type*} [Semiring R] [TopologicalSpace R]
-    [Algebra ℚ_[p] R] (h : Continuous (algebraMap ℚ_[p] R)) (x : ℚ_[p]ˣ) :
-    (padicAlgebraMapCharacter p R h x : R) = algebraMap ℚ_[p] R (x : ℚ_[p]) := by
-  simp [padicAlgebraMapCharacter]
-  rfl
-
-/-- `padicAlgebraMapCharacter p R h` sends `p` to `(p : R)`. -/
-theorem coe_padicAlgebraMapCharacter_padicPrimeUnit {R : Type*} [Semiring R] [TopologicalSpace R]
-    [Algebra ℚ_[p] R] (h : Continuous (algebraMap ℚ_[p] R)) :
-    (padicAlgebraMapCharacter p R h (padicPrimeUnit p) : R) = (p : R) := by
-  rw [coe_padicAlgebraMapCharacter_apply]
-  simp
 
 end CanonicalCharacters
 

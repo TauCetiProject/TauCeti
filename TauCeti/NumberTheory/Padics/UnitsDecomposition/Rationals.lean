@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.UnitFiltration
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -23,23 +24,16 @@ Using the canonical uniformizer `p` (`TauCeti.padicPrimeUnit p`), the multiplica
 `x ↦ (v_p(x), x · p^{-v_p(x)})` (`TauCeti.padicUnitsEquivIntProd p`), with inverse
 `(n, u) ↦ p ^ n * u`. This specializes the local-field splitting `TauCeti.unitsEquivIntProd`
 and identifies `unitFiltration ℚ_[p] 0` with `ℤ_[p]ˣ` via
-`TauCeti.unitFiltrationZeroEquivIntegerUnits`.
+`TauCeti.unitFiltrationZeroPadicEquiv p`.
 
 ## Main definitions
 
 * `TauCeti.padicUnitPart p`: the character `x ↦ x |x|` of `ℚ_pˣ` with values in `ℤ_pˣ`.
-* `TauCeti.unitFiltrationZeroPadicEquiv`: the topological group isomorphism
-  `unitFiltration ℚ_[p] 0 ≃ₜ* ℤ_[p]ˣ`, specializing `TauCeti.unitFiltrationZeroEquivIntegerUnits`.
 * `TauCeti.padicUnitsEquivIntProd`: the canonical splitting
   `ℚ_[p]ˣ ≃ₜ* Multiplicative ℤ × ℤ_[p]ˣ`, specializing `TauCeti.unitsEquivIntProd`.
 
 ## Main results
 
-* `TauCeti.normalizedValuation_padicIntUnitsInclusion`,
-  `TauCeti.padicIntUnitsInclusion_mem_unitFiltration_zero`,
-  `TauCeti.range_padicIntUnitsInclusion`,
-  `TauCeti.mem_unitFiltration_zero_iff_exists_padicIntUnitsInclusion`: identification of the
-  image of `padicIntUnitsInclusion p : ℤ_pˣ → ℚ_pˣ` with `U(ℚ_[p], 0)`.
 * `TauCeti.padicUnitPart_apply_of_eq`: if `x = p ^ k u` with `u ∈ ℤ_pˣ`, then `x |x| = u`.
 * `TauCeti.padicUnitPart_comp_padicIntUnitsInclusion`: `padicUnitPart p` composed with
   `padicIntUnitsInclusion p` is the identity on `ℤ_[p]ˣ`.
@@ -65,79 +59,7 @@ section Splitting
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Every unit of `ℤ_[p]` has normalized valuation `1` in `ℚ_[p]`. -/
-@[simp]
-theorem normalizedValuation_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
-    normalizedValuation ℚ_[p] (padicIntUnitsInclusion p u) = 1 :=
-  Multiplicative.toAdd.injective <| by
-    rw [_root_.Padic.toAdd_normalizedValuation_eq_zero_of_coe_eq
-      (coe_padicIntUnitsInclusion_apply u), toAdd_one]
-
-/-- Every unit of `ℤ_[p]` lies in the depth-zero unit filtration `U(ℚ_[p], 0)`. -/
-theorem padicIntUnitsInclusion_mem_unitFiltration_zero (u : ℤ_[p]ˣ) :
-    padicIntUnitsInclusion p u ∈ unitFiltration ℚ_[p] 0 := by
-  rw [← ker_normalizedValuation, MonoidHom.mem_ker, normalizedValuation_padicIntUnitsInclusion]
-
 variable (p)
-
-/-- Underlying algebraic isomorphism `U(ℚ_[p], 0) ≃* ℤ_[p]ˣ`. -/
-private def unitFiltrationZeroPadicMulEquiv : unitFiltration ℚ_[p] 0 ≃* ℤ_[p]ˣ :=
-  (unitFiltrationZeroEquivIntegerUnits (K := ℚ_[p])).trans
-    (Units.mapEquiv (_root_.Padic.integerRingEquiv p).toMulEquiv)
-
-private theorem unitFiltrationZeroPadicMulEquiv_symm_apply (u : ℤ_[p]ˣ) :
-    (unitFiltrationZeroPadicMulEquiv p).symm u =
-      ⟨padicIntUnitsInclusion p u, padicIntUnitsInclusion_mem_unitFiltration_zero u⟩ :=
-  Subtype.ext <| Units.ext <| by
-    rw [unitFiltrationZeroPadicMulEquiv, MulEquiv.symm_trans_apply, Units.mapEquiv_symm,
-      coe_unitFiltrationZeroEquivIntegerUnits_symm, Units.coe_mapEquiv,
-      coe_padicIntUnitsInclusion_apply]
-    exact _root_.Padic.coe_integerRingEquiv_symm_apply p (u : ℤ_[p])
-
-/-- The depth-zero unit filtration `U(ℚ_[p], 0)` is topologically isomorphic to `ℤ_[p]ˣ`,
-specializing and refining `TauCeti.unitFiltrationZeroEquivIntegerUnits` along
-`Padic.integerRingEquiv`. -/
-def unitFiltrationZeroPadicEquiv : unitFiltration ℚ_[p] 0 ≃ₜ* ℤ_[p]ˣ :=
-  let e := unitFiltrationZeroPadicMulEquiv p
-  have hinv : Continuous e.symm :=
-    ((padicIntUnitsInclusion p).continuous.subtype_mk _).congr fun u ↦
-      (unitFiltrationZeroPadicMulEquiv_symm_apply p u).symm
-  ContinuousMulEquiv.mk e (hinv.continuous_symm_of_equiv_compact_to_t2 (f := e.symm.toEquiv)) hinv
-
-/-- `unitFiltrationZeroPadicEquiv p` preserves the underlying `p`-adic number. -/
-@[simp]
-theorem coe_unitFiltrationZeroPadicEquiv_apply (u : unitFiltration ℚ_[p] 0) :
-    ((unitFiltrationZeroPadicEquiv p u : ℤ_[p]) : ℚ_[p]) = ((u : ℚ_[p]ˣ) : ℚ_[p]) := by
-  change (((unitFiltrationZeroPadicMulEquiv p u : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) = _
-  rw [unitFiltrationZeroPadicMulEquiv, MulEquiv.trans_apply, Units.coe_mapEquiv]
-  exact (_root_.Padic.coe_integerRingEquiv_apply p _).trans
-    (coe_unitFiltrationZeroEquivIntegerUnits u)
-
-/-- The inverse of `unitFiltrationZeroPadicEquiv p` is `padicIntUnitsInclusion p` into
-`U(ℚ_[p], 0)`. -/
-@[simp]
-theorem coe_unitFiltrationZeroPadicEquiv_symm_apply (u : ℤ_[p]ˣ) :
-    ((unitFiltrationZeroPadicEquiv p).symm u : ℚ_[p]ˣ) = padicIntUnitsInclusion p u :=
-  congrArg Subtype.val (unitFiltrationZeroPadicMulEquiv_symm_apply p u)
-
-/-- The range of `padicIntUnitsInclusion p` is the depth-zero unit filtration `U(ℚ_[p], 0)`. -/
-theorem range_padicIntUnitsInclusion :
-    (padicIntUnitsInclusion p : ℤ_[p]ˣ →* ℚ_[p]ˣ).range = unitFiltration ℚ_[p] 0 := by
-  ext x
-  refine ⟨?_, fun hx ↦ ⟨unitFiltrationZeroPadicEquiv p ⟨x, hx⟩, ?_⟩⟩
-  · rintro ⟨u, rfl⟩
-    exact padicIntUnitsInclusion_mem_unitFiltration_zero u
-  · have h := congrArg Subtype.val
-      ((unitFiltrationZeroPadicEquiv p).symm_apply_apply ⟨x, hx⟩)
-    rwa [coe_unitFiltrationZeroPadicEquiv_symm_apply] at h
-
-variable {p} in
-/-- An element of `ℚ_[p]ˣ` lies in the depth-zero unit filtration `U(ℚ_[p], 0)` exactly when it
-lies in the image of `padicIntUnitsInclusion p`. -/
-theorem mem_unitFiltration_zero_iff_exists_padicIntUnitsInclusion {x : ℚ_[p]ˣ} :
-    x ∈ unitFiltration ℚ_[p] 0 ↔ ∃ u : ℤ_[p]ˣ, padicIntUnitsInclusion p u = x := by
-  rw [← range_padicIntUnitsInclusion p, MonoidHom.mem_range]
-  rfl
 
 /-- **The canonical splitting `ℚ_[p]ˣ ≃ₜ* Multiplicative ℤ × ℤ_[p]ˣ`.** It specializes
 `TauCeti.unitsEquivIntProd` at `p`, sending `x` to `(v_p(x), x · p^{-v_p(x)})`, with inverse

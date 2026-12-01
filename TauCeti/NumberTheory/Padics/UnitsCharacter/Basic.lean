@@ -7,14 +7,16 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Rationals
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 
 /-!
 # Continuous characters of `ℚ_pˣ`
 
 Every `x ∈ ℚ_pˣ` is uniquely `x = p ^ v(x) u` with `u ∈ ℤ_pˣ`, with unit part
-`u = x |x| : ℚ_pˣ → ℤ_pˣ` (`TauCeti.padicUnitPart p`) and inclusion
-`TauCeti.padicIntUnitsInclusion p : ℤ_pˣ → ℚ_pˣ` defined in
-`TauCeti.NumberTheory.Padics.UnitsDecomposition.Rationals`.
+`u = x |x| : ℚ_pˣ → ℤ_pˣ` (`TauCeti.padicUnitPart p`, defined in
+`TauCeti.NumberTheory.Padics.UnitsDecomposition.Rationals`) and inclusion
+`TauCeti.padicIntUnitsInclusion p : ℤ_pˣ → ℚ_pˣ` (defined in
+`TauCeti.NumberTheory.LocalField.Padic`).
 
 Consequently a continuous character `δ : ℚ_pˣ → G` with values in a commutative topological group
 `G` is determined by `δ(p)` and by its restriction to `ℤ_pˣ`, and every such pair occurs:
@@ -36,6 +38,8 @@ all characters; for an arbitrary target group, the pointwise product of two unra
 * `TauCeti.PadicUnitsCharacter p Λ`: the type `ℚ_[p]ˣ →ₜ* Λˣ` of continuous `Λ`-valued characters.
 * `TauCeti.padicUnitsCharacterEquiv p G`: the splitting
   `(ℚ_[p]ˣ →ₜ* G) ≃* G × (ℤ_[p]ˣ →ₜ* G)`, `δ ↦ (δ(p), δ|_{ℤ_[p]ˣ})`.
+* `TauCeti.padicAlgebraMapCharacter p R h`: the character `x ↦ algebraMap ℚ_[p] R x` into a
+  topological `ℚ_[p]`-algebra `R` with continuous structure map.
 
 ## Main results
 
@@ -82,6 +86,26 @@ variable (p : ℕ) [Fact p.Prime]
 instance makes `PadicUnitsCharacter p Λ` a commutative group under pointwise multiplication. -/
 abbrev PadicUnitsCharacter (Λ : Type*) [Monoid Λ] [TopologicalSpace Λ] : Type _ :=
   ℚ_[p]ˣ →ₜ* Λˣ
+
+/-- The canonical character `x ↦ algebraMap ℚ_[p] R x` into a topological `ℚ_[p]`-algebra `R`
+whose structure map is continuous. -/
+def padicAlgebraMapCharacter (R : Type*) [Semiring R] [TopologicalSpace R] [Algebra ℚ_[p] R]
+    (h : Continuous (algebraMap ℚ_[p] R)) : PadicUnitsCharacter p R :=
+  ContinuousMonoidHom.unitsMap ⟨(algebraMap ℚ_[p] R).toMonoidHom, h⟩
+
+/-- The underlying value of `padicAlgebraMapCharacter p R h x` is `algebraMap ℚ_[p] R x`. -/
+@[simp]
+theorem coe_padicAlgebraMapCharacter_apply {R : Type*} [Semiring R] [TopologicalSpace R]
+    [Algebra ℚ_[p] R] (h : Continuous (algebraMap ℚ_[p] R)) (x : ℚ_[p]ˣ) :
+    (padicAlgebraMapCharacter p R h x : R) = algebraMap ℚ_[p] R (x : ℚ_[p]) :=
+  ContinuousMonoidHom.coe_unitsMap_apply _ x
+
+/-- `padicAlgebraMapCharacter p R h` sends `p` to `(p : R)`. -/
+theorem coe_padicAlgebraMapCharacter_padicPrimeUnit {R : Type*} [Semiring R] [TopologicalSpace R]
+    [Algebra ℚ_[p] R] (h : Continuous (algebraMap ℚ_[p] R)) :
+    (padicAlgebraMapCharacter p R h (padicPrimeUnit p) : R) = (p : R) := by
+  rw [coe_padicAlgebraMapCharacter_apply]
+  simp
 
 end CharacterGroup
 

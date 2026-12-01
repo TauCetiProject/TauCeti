@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Abelianization
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Weil
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.ZHat
 public import TauCeti.NumberTheory.Padics.UnitsCharacter.Unitary
 
@@ -14,14 +15,22 @@ public import TauCeti.NumberTheory.Padics.UnitsCharacter.Unitary
 
 For any nonarchimedean local field `L`, a unitary continuous character `δ : ℚ_[p]ˣ →ₜ* Lˣ` extends
 continuously to `G_{ℚ_p} →ₜ* Lˣ` via `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary`,
-lifting `δ(p)` into the profinite depth-zero unit group `U(L, 0)`.
+lifting `δ(p)` into the profinite depth-zero unit group `U(L, 0)` and restricting on `W_{ℚ_p}`
+to `δ.toWeilCharacter` (`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_weilToAbsolute`).
 
 Conversely, every continuous Galois character `χ : G_{ℚ_p} →ₜ* Lˣ` pulls back along
 `geometricArtinMap ℚ_[p]` to `χ.ofGaloisCharacter : ℚ_[p]ˣ →ₜ* Lˣ`
 (`ContinuousMonoidHom.ofGaloisCharacter`), which is automatically unitary because `G_{ℚ_p}^{ab}`
 is compact (`TauCeti.PadicUnitsCharacter.isUnitary_ofGaloisCharacter`). The two operations are
 mutually inverse (`TauCeti.PadicUnitsCharacter.ofGaloisCharacter_toGaloisCharacterOfUnitary` and
-`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_ofGaloisCharacter`).
+`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_ofGaloisCharacter`) and respect trivial,
+product, and inverse characters (`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_one`,
+`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_mul`,
+`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_inv`). Thus a character
+`δ : ℚ_[p]ˣ →ₜ* Lˣ` extends continuously to `G_{ℚ_p}` if and only if it is unitary
+(`TauCeti.PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary`); in particular,
+`x ↦ algebraMap ℚ_[p] L x` admits no continuous Galois extension
+(`TauCeti.not_exists_galoisCharacter_padicAlgebraMapCharacter`).
 
 ## Main definitions
 
@@ -35,6 +44,16 @@ mutually inverse (`TauCeti.PadicUnitsCharacter.ofGaloisCharacter_toGaloisCharact
 * `TauCeti.PadicUnitsCharacter.ofGaloisCharacter_toGaloisCharacterOfUnitary` and
   `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_ofGaloisCharacter`: round-trip laws
   between `toGaloisCharacterOfUnitary` and `ContinuousMonoidHom.ofGaloisCharacter`.
+* `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_one`,
+  `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_mul`,
+  `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_inv`: compatibility of
+  `toGaloisCharacterOfUnitary` with trivial, product, and inverse characters.
+* `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_weilToAbsolute`: Weil compatibility for
+  `toGaloisCharacterOfUnitary`.
+* `TauCeti.PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary`: exact unitary criterion over
+  a nonarchimedean local field `L`.
+* `TauCeti.not_exists_galoisCharacter_padicAlgebraMapCharacter`: `x ↦ algebraMap ℚ_[p] L x` admits
+  no continuous Galois extension.
 
 ## References
 
@@ -124,6 +143,71 @@ theorem PadicUnitsCharacter.toGaloisCharacterOfUnitary_ofGaloisCharacter
   ext1 σ
   rw [PadicUnitsCharacter.toGaloisCharacterOfUnitary,
     ← ContinuousMonoidHom.padicGaloisCharacterOfZHat_mk, hab, TopologicalAbelianization.lift_mk]
+
+/-- `toGaloisCharacterOfUnitary` sends the trivial character to `1`. -/
+@[simp]
+theorem PadicUnitsCharacter.toGaloisCharacterOfUnitary_one
+    (h : (1 : PadicUnitsCharacter p L).IsUnitary) :
+    PadicUnitsCharacter.toGaloisCharacterOfUnitary (1 : PadicUnitsCharacter p L) h = 1 := by
+  rw [← PadicUnitsCharacter.toGaloisCharacterOfUnitary_ofGaloisCharacter
+    (1 : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Lˣ)]
+  simp only [ContinuousMonoidHom.ofGaloisCharacter_one]
+
+/-- `toGaloisCharacterOfUnitary` sends products to products. -/
+@[simp]
+theorem PadicUnitsCharacter.toGaloisCharacterOfUnitary_mul
+    {δ₁ δ₂ : PadicUnitsCharacter p L} (h₁ : δ₁.IsUnitary) (h₂ : δ₂.IsUnitary) :
+    (δ₁ * δ₂).toGaloisCharacterOfUnitary (PadicUnitsCharacter.isUnitary_mul h₁ h₂) =
+      δ₁.toGaloisCharacterOfUnitary h₁ * δ₂.toGaloisCharacterOfUnitary h₂ := by
+  rw [← PadicUnitsCharacter.toGaloisCharacterOfUnitary_ofGaloisCharacter
+    (δ₁.toGaloisCharacterOfUnitary h₁ * δ₂.toGaloisCharacterOfUnitary h₂)]
+  simp only [ContinuousMonoidHom.ofGaloisCharacter_mul,
+    PadicUnitsCharacter.ofGaloisCharacter_toGaloisCharacterOfUnitary]
+
+/-- `toGaloisCharacterOfUnitary` sends inverses to inverses. -/
+@[simp]
+theorem PadicUnitsCharacter.toGaloisCharacterOfUnitary_inv
+    {δ : PadicUnitsCharacter p L} (h : δ⁻¹.IsUnitary) :
+    δ⁻¹.toGaloisCharacterOfUnitary h =
+      (δ.toGaloisCharacterOfUnitary ((PadicUnitsCharacter.isUnitary_inv_iff δ).mp h))⁻¹ := by
+  rw [← PadicUnitsCharacter.toGaloisCharacterOfUnitary_ofGaloisCharacter
+    (δ.toGaloisCharacterOfUnitary ((PadicUnitsCharacter.isUnitary_inv_iff δ).mp h))⁻¹]
+  simp only [ContinuousMonoidHom.ofGaloisCharacter_inv,
+    PadicUnitsCharacter.ofGaloisCharacter_toGaloisCharacterOfUnitary]
+
+/-- `toGaloisCharacterOfUnitary` restricts on `W_{ℚ_p}` to `δ.toWeilCharacter`. -/
+theorem PadicUnitsCharacter.toGaloisCharacterOfUnitary_weilToAbsolute
+    (δ : PadicUnitsCharacter p L) (hδ : δ.IsUnitary) (w : WeilGroup ℚ_[p]) :
+    δ.toGaloisCharacterOfUnitary hδ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w := by
+  rw [← ContinuousMonoidHom.toWeilCharacter_ofGaloisCharacter,
+    δ.ofGaloisCharacter_toGaloisCharacterOfUnitary hδ]
+
+/-- **Exact unitary criterion for Galois extension over a local field.** For any nonarchimedean
+local field `L`, a continuous character `δ : ℚ_[p]ˣ →ₜ* Lˣ` extends continuously to
+`G_{ℚ_p} →ₜ* Lˣ` if and only if `δ` is unitary (`v_L(δ(p)) = 1`). -/
+theorem PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary (δ : PadicUnitsCharacter p L) :
+    (∃ χ : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Lˣ,
+      ∀ w : WeilGroup ℚ_[p], χ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w) ↔ δ.IsUnitary := by
+  refine ⟨fun ⟨χ, hχ⟩ ↦ ?_,
+    fun hδ ↦ ⟨δ.toGaloisCharacterOfUnitary hδ, δ.toGaloisCharacterOfUnitary_weilToAbsolute hδ⟩⟩
+  have heq : χ.ofGaloisCharacter = δ :=
+    ContinuousMonoidHom.ext fun x ↦ by
+      rw [ContinuousMonoidHom.ofGaloisCharacter_apply]
+      exact weilToAbsolute_eq_iff_lift_geometricArtinMap_eq.mp hχ x
+  exact heq ▸ PadicUnitsCharacter.isUnitary_ofGaloisCharacter χ
+
+/-- **Non-extendability of `x ↦ algebraMap ℚ_[p] L x`.** For any nonarchimedean local field `L`
+with a continuous `ℚ_[p]`-algebra structure (including `ℚ_[p]` itself and its finite extensions),
+the character `x ↦ algebraMap ℚ_[p] L x` does not extend continuously from `W_{ℚ_p}` to
+`G_{ℚ_p}`. -/
+theorem not_exists_galoisCharacter_padicAlgebraMapCharacter (p : ℕ) [Fact p.Prime] (L : Type*)
+    [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+    [Algebra ℚ_[p] L] (h : Continuous (algebraMap ℚ_[p] L)) :
+    ¬ ∃ χ : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Lˣ,
+      ∀ w : WeilGroup ℚ_[p],
+        χ (weilToAbsolute ℚ_[p] w) = (padicAlgebraMapCharacter p L h).toWeilCharacter w := by
+  rw [PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary]
+  exact not_isUnitary_padicAlgebraMapCharacter p L h
 
 end UnitaryExtension
 

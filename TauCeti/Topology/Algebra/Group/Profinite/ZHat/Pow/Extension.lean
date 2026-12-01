@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 import TauCeti.Analysis.Normed.Field.UnitSphere
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
 
 /-!
 # Which powers `n ↦ a ^ n` extend continuously to `ℤ̂`
@@ -28,7 +29,7 @@ This file decides it in two cases.
   exactly when `a` is a unit of the valuation ring.
 * **Discrete groups.** The image of the compact group `ℤ̂` in a discrete group is finite, so `a`
   has finite order (`ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace`). Conversely
-  an element of finite order generates a finite discrete group, to which `zHat.lift` applies. In
+  an element of finite order lifts via `zHat.liftOfFinOrder`. In
   particular an element of infinite order, such as `1 + ℓ` in a discrete group, never extends.
 
 ## Main results
@@ -77,12 +78,9 @@ variable {G : Type v} [Group G] [TopologicalSpace G] [DiscreteTopology G]
 /-- **Extension to `ℤ̂` in a discrete group.** In a discrete group, `n ↦ a ^ n` extends to a
 continuous homomorphism `ℤ̂ → G` exactly when `a` has finite order. -/
 theorem exists_hom_gen_iff_isOfFinOrder (a : G) :
-    (∃ ψ : zHat.{u} →ₜ* G, ψ gen = a) ↔ IsOfFinOrder a := by
-  refine ⟨fun ⟨ψ, hψ⟩ ↦ hψ ▸ ψ.isOfFinOrder_apply_of_compactSpace gen, fun ha ↦ ?_⟩
-  have : Finite (Subgroup.zpowers a) := ha.finite_zpowers
-  refine ⟨(ContinuousMonoidHom.subgroupSubtype (Subgroup.zpowers a)).comp
-    (lift ⟨a, Subgroup.mem_zpowers a⟩), ?_⟩
-  rw [_root_.ContinuousMonoidHom.comp_toFun, lift_gen, ContinuousMonoidHom.subgroupSubtype_apply]
+    (∃ ψ : zHat.{u} →ₜ* G, ψ gen = a) ↔ IsOfFinOrder a :=
+  ⟨fun ⟨ψ, hψ⟩ ↦ hψ ▸ ψ.isOfFinOrder_apply_of_compactSpace gen,
+    fun ha ↦ ⟨liftOfFinOrder ha, liftOfFinOrder_gen ha⟩⟩
 
 end Discrete
 

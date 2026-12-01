@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.UnitsCharacter.Coefficients
+public import TauCeti.NumberTheory.Padics.UnitsCharacter.Basic
 public import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -33,7 +33,8 @@ nonarchimedean local field `L` equipped with a continuous `ℚ_[p]`-algebra stru
 
 * `TauCeti.PadicUnitsCharacter.isUnitary_iff_forall_valuation_eq_one`,
   `TauCeti.PadicUnitsCharacter.isUnitary_one`, `TauCeti.PadicUnitsCharacter.isUnitary_mul`,
-  `TauCeti.PadicUnitsCharacter.isUnitary_inv`: basic properties of unitary characters.
+  `TauCeti.PadicUnitsCharacter.isUnitary_inv`, `TauCeti.PadicUnitsCharacter.isUnitary_inv_iff`:
+  basic properties of unitary characters.
 * `TauCeti.PadicUnitsCharacter.valuation_apply_padicIntUnitsInclusion_eq_one`: `δ(ℤ_[p]ˣ)` has
   valuation `1` in any nonarchimedean local field.
 * `TauCeti.PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one`: characterization of
@@ -81,6 +82,12 @@ theorem PadicUnitsCharacter.isUnitary_mul [ContinuousMul L] {δ₁ δ₂ : Padic
 theorem PadicUnitsCharacter.isUnitary_inv [ContinuousMul L] {δ : PadicUnitsCharacter p L}
     (h : δ.IsUnitary) : δ⁻¹.IsUnitary := fun x ↦ by
   rw [show (δ⁻¹ x : Lˣ) = (δ x)⁻¹ from rfl, Units.val_inv_eq_inv_val, map_inv₀, h x, inv_one]
+
+/-- An inverse character `δ⁻¹` is unitary if and only if `δ` is unitary. -/
+@[simp]
+theorem PadicUnitsCharacter.isUnitary_inv_iff [ContinuousMul L] (δ : PadicUnitsCharacter p L) :
+    δ⁻¹.IsUnitary ↔ δ.IsUnitary :=
+  ⟨fun h ↦ inv_inv δ ▸ PadicUnitsCharacter.isUnitary_inv h, PadicUnitsCharacter.isUnitary_inv⟩
 
 end UnitaryBasic
 

@@ -31,8 +31,7 @@ depends on the target `G`:
   (`TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Basic`);
 * when `G = Lˣ` for a nonarchimedean local field `L`, a continuous character `δ : ℚ_pˣ →ₜ* Lˣ`
   extends continuously to `G_{ℚ_p}` if and only if `δ` is unitary
-  (`TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Unitary` and
-  `TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Basic`).
+  (`TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Unitary`).
 
 For any nonarchimedean local field `K`, a homomorphism `ψ : G_K^ab →* G` corresponds to the
 unramified character `μ_a : x ↦ a ^ v_K(x)` (`TauCeti.unramifiedCharacter`) exactly when `ψ` is
@@ -49,6 +48,9 @@ trivial on inertia and sends every geometric Frobenius lift to `a`
 
 * `TauCeti.ClassFieldTheory.comp_geometricArtinMap_eq_unramifiedCharacter_iff`: a character
   corresponds to `μ_a` exactly when it is unramified and sends geometric Frobenius to `a`.
+* `ContinuousMonoidHom.ofGaloisCharacter_one`, `ContinuousMonoidHom.ofGaloisCharacter_mul`,
+  `ContinuousMonoidHom.ofGaloisCharacter_inv`: `ofGaloisCharacter` preserves trivial, product, and
+  inverse characters.
 
 ## References
 
@@ -135,5 +137,33 @@ def ofGaloisCharacter (χ : Field.absoluteGaloisGroup K →ₜ* G) : Kˣ →ₜ*
 theorem ofGaloisCharacter_apply (χ : Field.absoluteGaloisGroup K →ₜ* G) (x : Kˣ) :
     χ.ofGaloisCharacter x = TopologicalAbelianization.lift χ (geometricArtinMap K x) :=
   (rfl)
+
+/-- The trivial Galois character restricts to the trivial character of `Kˣ`. -/
+@[simp]
+theorem ofGaloisCharacter_one :
+    (1 : Field.absoluteGaloisGroup K →ₜ* G).ofGaloisCharacter = 1 := by
+  ext1 x
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (geometricArtinMap K x)
+  simp [ofGaloisCharacter_apply, ← hσ]
+
+/-- `ofGaloisCharacter` preserves products of Galois characters. -/
+@[simp]
+theorem ofGaloisCharacter_mul [ContinuousMul G]
+    (χ₁ χ₂ : Field.absoluteGaloisGroup K →ₜ* G) :
+    (χ₁ * χ₂).ofGaloisCharacter = χ₁.ofGaloisCharacter * χ₂.ofGaloisCharacter := by
+  ext1 x
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (geometricArtinMap K x)
+  simp only [ofGaloisCharacter_apply, ← hσ, TopologicalAbelianization.lift_mk,
+    ContinuousMonoidHom.mul_apply]
+
+/-- `ofGaloisCharacter` preserves inverses of Galois characters. -/
+@[simp]
+theorem ofGaloisCharacter_inv [IsTopologicalGroup G]
+    (χ : Field.absoluteGaloisGroup K →ₜ* G) :
+    χ⁻¹.ofGaloisCharacter = χ.ofGaloisCharacter⁻¹ := by
+  ext1 x
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (geometricArtinMap K x)
+  simp only [ofGaloisCharacter_apply, ← hσ, TopologicalAbelianization.lift_mk,
+    ContinuousMonoidHom.inv_apply]
 
 end ContinuousMonoidHom

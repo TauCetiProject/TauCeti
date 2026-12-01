@@ -634,16 +634,13 @@ theorem coe_unitsToZMod_apply (u : ℤ_[p]ˣ) :
 
 /-- Truncation modulo `p ^ n` on the units of `ℤ_[p]`, as a continuous homomorphism to the units of
 `ZMod (p ^ n)`. -/
-noncomputable def unitsToZModPow (n : ℕ) : ℤ_[p]ˣ →ₜ* (ZMod (p ^ n))ˣ where
-  toMonoidHom := Units.map (toZModPow n : ℤ_[p] →+* ZMod (p ^ n)).toMonoidHom
-  continuous_toFun :=
-    Units.continuous_map (f := (toZModPow n : ℤ_[p] →+* ZMod (p ^ n)).toMonoidHom)
-      (continuous_toZModPow n)
+noncomputable def unitsToZModPow (n : ℕ) : ℤ_[p]ˣ →ₜ* (ZMod (p ^ n))ˣ :=
+  ContinuousMonoidHom.unitsMap ⟨(toZModPow n).toMonoidHom, continuous_toZModPow n⟩
 
 @[simp]
 theorem coe_unitsToZModPow_apply (n : ℕ) (u : ℤ_[p]ˣ) :
     ((unitsToZModPow n u : (ZMod (p ^ n))ˣ) : ZMod (p ^ n)) = toZModPow n (u : ℤ_[p]) :=
-  (rfl)
+  ContinuousMonoidHom.coe_unitsMap_apply _ u
 
 /-- Truncation modulo `p ^ n` on the units of `ℤ_[p]` is surjective: every unit of `ZMod (p ^ n)`
 lifts to a unit of `ℤ_[p]`. -/
@@ -653,8 +650,10 @@ theorem unitsToZModPow_surjective (n : ℕ) :
   · have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
     exact fun u ↦ ⟨1, Subsingleton.elim _ _⟩
   · have : NeZero n := ⟨hn.ne'⟩
-    exact IsLocalRing.surjective_units_map_of_local_ringHom _ (ZMod.ringHom_surjective _)
-      inferInstance
+    intro y
+    obtain ⟨u, hu⟩ := IsLocalRing.surjective_units_map_of_local_ringHom (toZModPow n)
+      (ZMod.ringHom_surjective _) inferInstance y
+    exact ⟨u, Units.ext <| by simpa [coe_unitsToZModPow_apply] using congrArg Units.val hu⟩
 
 /-- Truncating modulo `p ^ n` and then reducing modulo `p ^ m`, for `p ^ m ∣ p ^ n`, is
 truncation modulo `p ^ m`. -/
@@ -688,10 +687,13 @@ theorem unitsMap_comp_unitsToZModPow {n : ℕ} (h : p ∣ p ^ n) :
 /-- Reduction modulo `p` on the units of `ℤ_[p]` is surjective: every unit of `ZMod p` lifts to
 a unit of `ℤ_[p]`. -/
 theorem unitsToZMod_surjective :
-    Function.Surjective (unitsToZMod (p := p)) := fun y ↦ by
-  obtain ⟨u, hu⟩ := IsLocalRing.surjective_units_map_of_local_ringHom toZMod
-    (ZMod.ringHom_surjective _) (IsLocalHom.of_surjective _ (ZMod.ringHom_surjective _)) y
-  exact ⟨u, Units.ext <| by simpa [coe_unitsToZMod_apply] using congrArg Units.val hu⟩
+    Function.Surjective (unitsToZMod (p := p)) := by
+  have h : Function.Surjective
+      ((ZMod.unitsMap (dvd_pow_self p one_ne_zero)).comp
+        (unitsToZModPow (p := p) 1 : ℤ_[p]ˣ →* (ZMod (p ^ 1))ˣ)) :=
+    (ZMod.unitsMap_surjective (dvd_pow_self p one_ne_zero)).comp
+      (unitsToZModPow_surjective (p := p) 1)
+  rwa [unitsMap_comp_unitsToZModPow] at h
 
 /-- Truncation modulo `p ^ 0 = 1` sends every unit to `1`. -/
 theorem unitsToZModPow_zero_apply (u : ℤ_[p]ˣ) : unitsToZModPow 0 u = 1 := by

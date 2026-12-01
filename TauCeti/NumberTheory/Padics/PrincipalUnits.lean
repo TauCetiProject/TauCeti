@@ -264,20 +264,6 @@ theorem exists_unitsPrincipal_le_of_isOpen {H : Subgroup ℤ_[p]ˣ}
   exact ⟨f, hf⟩
 
 variable (p) in
-/-- `U^(1)` is the kernel of reduction modulo `p` on units. -/
-theorem ker_unitsToZMod :
-    (PadicInt.unitsToZMod (p := p)).toMonoidHom.ker = unitsPrincipal p 1 := by
-  ext u
-  rw [mem_unitsPrincipal_one_iff_toZMod]
-  simp [Units.ext_iff]
-
-/-- A unit reduces to `1` modulo `p` exactly when it lies in `U^(1)`. -/
-@[simp]
-theorem unitsToZMod_eq_one_iff {u : ℤ_[p]ˣ} :
-    PadicInt.unitsToZMod u = 1 ↔ u ∈ unitsPrincipal p 1 := by
-  simp [← ker_unitsToZMod]
-
-variable (p) in
 /-- `U^(f)` is the kernel of truncation modulo `p ^ f` on units. -/
 theorem ker_unitsToZModPow (f : ℕ) :
     (PadicInt.unitsToZModPow (p := p) f).toMonoidHom.ker = unitsPrincipal p f := by
@@ -289,6 +275,28 @@ theorem ker_unitsToZModPow (f : ℕ) :
 theorem unitsToZModPow_eq_one_iff {f : ℕ} {u : ℤ_[p]ˣ} :
     PadicInt.unitsToZModPow f u = 1 ↔ u ∈ unitsPrincipal p f := by
   simp [← ker_unitsToZModPow]
+
+variable (p) in
+/-- `U^(1)` is the kernel of reduction modulo `p` on units. -/
+theorem ker_unitsToZMod :
+    (PadicInt.unitsToZMod (p := p)).toMonoidHom.ker = unitsPrincipal p 1 := by
+  have hcomp : (ZMod.unitsMap (dvd_pow_self p one_ne_zero)).comp
+      (PadicInt.unitsToZModPow (p := p) 1).toMonoidHom =
+      (PadicInt.unitsToZMod (p := p)).toMonoidHom :=
+    PadicInt.unitsMap_comp_unitsToZModPow (dvd_pow_self p one_ne_zero)
+  have hinj : ∀ (m : ℕ), p = m → ∀ (h : p ∣ m), Function.Injective (ZMod.unitsMap h) := by
+    rintro m rfl h
+    rw [ZMod.unitsMap_self]
+    exact Function.injective_id
+  rw [← hcomp, MonoidHom.ker_comp_of_injective _ _
+    (hinj (p ^ 1) (pow_one p).symm (dvd_pow_self p one_ne_zero)), ker_unitsToZModPow]
+
+/-- A unit reduces to `1` modulo `p` exactly when it lies in `U^(1)`. -/
+@[simp]
+theorem unitsToZMod_eq_one_iff {u : ℤ_[p]ˣ} :
+    PadicInt.unitsToZMod u = 1 ↔ u ∈ unitsPrincipal p 1 := by
+  change (PadicInt.unitsToZMod (p := p)).toMonoidHom u = 1 ↔ u ∈ unitsPrincipal p 1
+  rw [← MonoidHom.mem_ker, ker_unitsToZMod]
 
 /-! ### Indices -/
 
