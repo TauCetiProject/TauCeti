@@ -57,6 +57,11 @@ lies in the disc of radius `2 (V + 1) R` (`TauCeti.norm_newtonCoeff_integral_pow
 `TauCeti.norm_le_of_mem_roots_newtonPolynomial_integral_pow_sub`). These bounds hold for every
 signed measure of bounded variation on the disc, before `P_σ` is known to describe its mass.
 
+The Newton variance is stable under perturbation of the moments: if a moment sequence `M` is
+within `δ Rᵏ` of a sequence `M'` with `‖M' k‖ ≤ V Rᵏ`, then the mean square of the Newton
+polynomial of `M` against a finite measure `μ` carried by the disc is at most twice that of `M'`
+plus `2 μ(ℂ) ((m + 1) δ ((2V + 3) R)ᵐ)²` (`TauCeti.integral_norm_eval_newtonPolynomial_sq_le`).
+
 ## Main results
 
 * `TauCeti.exists_forall_abs_integral_sub_sum_roots_le`: the compact moment lemma, in the
@@ -68,6 +73,8 @@ signed measure of bounded variation on the disc, before `P_σ` is known to descr
   `TauCeti.norm_le_of_mem_roots_newtonPolynomial_integral_pow_sub`: the coefficients of `P_σ` and
   its roots are bounded in terms of `R` and the bound `μ(ℂ) + ν(ℂ)` on the total variation of `σ`
   alone.
+* `TauCeti.integral_norm_eval_newtonPolynomial_sq_le`: the Newton variance against a nearby
+  moment sequence.
 
 ## References
 
@@ -439,5 +446,43 @@ theorem norm_le_of_mem_roots_newtonPolynomial_integral_pow_sub {μ ν : Measure 
     ‖z‖ ≤ 2 * ((μ.real univ + ν.real univ + 1) * R) :=
   norm_le_of_mem_roots_newtonPolynomial (by positivity) hR
     (fun k _ _ => norm_integral_pow_sub_le hμR hνR k) hz
+
+/-- **Newton variance against a nearby moment sequence.** Let `μ` be a finite measure carried by
+the closed disc of radius `R ≥ 0`, and let `M`, `M'` be sequences with `‖M' k‖ ≤ V Rᵏ` and
+`‖M k - M' k‖ ≤ δ Rᵏ` for `1 ≤ k ≤ m`, where `V ≥ 0` and `0 ≤ δ ≤ 1`. Then the mean square
+`∫ |P(w)|² dμ` of the Newton polynomial `P` of degree `m` of `M` is at most twice that of the
+Newton polynomial of `M'`, plus `2 μ(ℂ) ((m + 1) δ ((2V + 3) R)ᵐ)²`. -/
+theorem integral_norm_eval_newtonPolynomial_sq_le {μ : Measure ℂ} [IsFiniteMeasure μ]
+    {R V δ : ℝ} (hR : 0 ≤ R) (hV : 0 ≤ V) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1)
+    (hμR : μ (closedBall 0 R)ᶜ = 0) {M M' : ℕ → ℂ} {m : ℕ}
+    (hM' : ∀ k ≠ 0, k ≤ m → ‖M' k‖ ≤ V * R ^ k) (hM : ∀ k ≠ 0, k ≤ m → ‖M k - M' k‖ ≤ δ * R ^ k) :
+    ∫ w, ‖(newtonPolynomial M m).eval w‖ ^ 2 ∂μ ≤
+      2 * ∫ w, ‖(newtonPolynomial M' m).eval w‖ ^ 2 ∂μ +
+        2 * μ.real univ * ((m + 1) * δ * ((2 * V + 3) * R) ^ m) ^ 2 := by
+  set E := (m + 1) * δ * ((2 * V + 3) * R) ^ m
+  have hae : ∀ᵐ w ∂μ, w ∈ closedBall (0 : ℂ) R := mem_ae_iff.2 (by rwa [compl_def] at hμR)
+  have hint : Integrable (fun w => ‖(newtonPolynomial M' m).eval w‖ ^ 2) μ := by
+    rw [← Measure.restrict_eq_self_of_ae_mem hae]
+    exact (((newtonPolynomial M' m).continuous.norm.pow 2).continuousOn).integrableOn_compact
+      (isCompact_closedBall 0 R)
+  -- On the disc, `|P|² ≤ 2 |P'|² + 2 |P - P'|²` and `|P - P'| ≤ E`.
+  have hpt : ∀ᵐ w ∂μ, ‖(newtonPolynomial M m).eval w‖ ^ 2 ≤
+      2 * ‖(newtonPolynomial M' m).eval w‖ ^ 2 + 2 * E ^ 2 := hae.mono fun w hw => by
+    have hE : ‖(newtonPolynomial M m).eval w - (newtonPolynomial M' m).eval w‖ ≤ E :=
+      norm_eval_newtonPolynomial_sub_eval_newtonPolynomial_le hV hR hδ₀ hδ hM' hM
+        (mem_closedBall_zero_iff.1 hw)
+    have h₁ := pow_le_pow_left₀ (norm_nonneg _)
+      (norm_le_insert' ((newtonPolynomial M m).eval w) ((newtonPolynomial M' m).eval w)) 2
+    have h₂ := pow_le_pow_left₀ (norm_nonneg _) hE 2
+    nlinarith [sq_nonneg (‖(newtonPolynomial M' m).eval w‖ -
+      ‖(newtonPolynomial M m).eval w - (newtonPolynomial M' m).eval w‖)]
+  calc ∫ w, ‖(newtonPolynomial M m).eval w‖ ^ 2 ∂μ ≤
+        ∫ w, (2 * ‖(newtonPolynomial M' m).eval w‖ ^ 2 + 2 * E ^ 2) ∂μ :=
+        integral_mono_of_nonneg (Eventually.of_forall fun _ => by positivity)
+          ((hint.const_mul 2).add (integrable_const _)) hpt
+    _ = 2 * ∫ w, ‖(newtonPolynomial M' m).eval w‖ ^ 2 ∂μ + 2 * μ.real univ * E ^ 2 := by
+      rw [integral_add (hint.const_mul 2) (integrable_const _), integral_const_mul,
+        integral_const, smul_eq_mul]
+      ring
 
 end TauCeti
