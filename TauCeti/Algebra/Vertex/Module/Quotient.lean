@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.Vertex.Module.Restrict
-public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.Algebra.Vertex.Quotient
 import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
@@ -37,46 +37,6 @@ variable {R V M N : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {A : FormalVertexAxioms R V}
 
-/-- A mode preserving the stable subspace descends to its quotient. -/
-def quotientMode (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p)
-    (a : V) (n : ℤ) : Module.End R (M ⧸ p) :=
-  p.mapQ p ((B.field a)[[n]]) (fun x hx ↦ (B.isStable_iff p).1 hB a n x hx)
-
-/-- A quotient mode acts on a class by applying the ambient mode to a representative. -/
-@[simp]
-theorem quotientMode_mk (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p)
-    (a : V) (n : ℤ) (x : M) :
-    quotientMode B p hB a n (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (((B.field a)[[n]]) x) := by
-  simp only [quotientMode, Submodule.mapQ_apply]
-
-private theorem quotientMode_boundedBelow (B : A.WeakModule M) (p : Submodule R M)
-    (hB : B.IsStable p) (a : V) (q : M ⧸ p) :
-    BddBelow (Function.support fun k : ℤ ↦ quotientMode B p hB a (-k - 1) q) := by
-  obtain ⟨x, rfl⟩ := p.mkQ_surjective q
-  obtain ⟨K, hK⟩ := (B.field a).exists_forall_ncoeff_apply_eq_zero x
-  refine ⟨-(K : ℤ), fun k hk ↦ ?_⟩
-  by_contra h
-  have hn : (K : ℤ) ≤ -k - 1 := by omega
-  exact hk (by
-    simp only [Submodule.mkQ_apply, quotientMode_mk]
-    simp [hK _ hn])
-
-/-- The quotient field has the descended modes and inherits lower truncation. -/
-def quotientField (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p)
-    (a : V) : VertexOperator R (M ⧸ p) :=
-  VertexOperator.of_coeff (fun k ↦ quotientMode B p hB a (-k - 1))
-    (quotientMode_boundedBelow B p hB a)
-
-/-- Normalized coefficients of a quotient field are the descended modes. -/
-@[simp]
-theorem ncoeff_quotientField (B : A.WeakModule M) (p : Submodule R M)
-    (hB : B.IsStable p) (a : V) (n : ℤ) :
-    (quotientField B p hB a)[[n]] = quotientMode B p hB a n := by
-  rw [quotientField, VertexOperator.ncoeff_of_coeff]
-  congr 1
-  omega
-
 private theorem jacobi_left_finite (B : A.WeakModule M) (a b : V) (x : M)
     (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
       Ring.choose m i • ((B.field (((A.field a)[[n + i]]) b))[[m + r - i]]) x) := by
@@ -98,7 +58,7 @@ private theorem jacobi_right_finite (B : A.WeakModule M) (a b : V) (x : M)
 def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     A.WeakModule (M ⧸ p) where
   field :=
-    { toFun := quotientField B p hB
+    { toFun a := (B.field a).quotient (p := p) (hB a)
       map_add' a b := by
         refine VertexOperator.ext_ncoeff fun n ↦ p.quot_hom_ext _ _ fun x ↦ ?_
         simp
@@ -116,28 +76,22 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
     rw [map_sum _ (jacobi_left_finite B a b x m n r),
       map_sum _ (jacobi_right_finite B a b x m n r)] at h
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, ncoeff_quotientField,
-      Submodule.mkQ_apply, quotientMode_mk]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, VertexOperator.ncoeff_quotient_mkQ_apply]
     simpa only [map_zsmul, map_sub] using h
 
 /-- Each field of the quotient weak module is the field with descended ambient modes. -/
 @[simp]
 theorem quotient_field_apply (B : A.WeakModule M) (p : Submodule R M)
     (hB : B.IsStable p) (a : V) :
-    (B.quotient p hB).field a = quotientField B p hB a :=
+    (B.quotient p hB).field a = (B.field a).quotient (p := p) (hB a) :=
   (rfl)
-
-/-- Quotient weak-module modes agree with ambient modes on projected vectors. -/
-theorem ncoeff_quotient_mkQ (B : A.WeakModule M) (p : Submodule R M)
-    (hB : B.IsStable p) (a : V) (n : ℤ) (x : M) :
-    (((B.quotient p hB).field a)[[n]]) (p.mkQ x) = p.mkQ (((B.field a)[[n]]) x) := by
-  simp only [quotient_field_apply, ncoeff_quotientField, Submodule.mkQ_apply, quotientMode_mk]
 
 /-- The canonical quotient projection is a weak-module morphism. -/
 def quotientProjection (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     Hom B (B.quotient p hB) where
   toLinearMap := p.mkQ
-  map_ncoeff_field_apply' a n x := (ncoeff_quotient_mkQ B p hB a n x).symm
+  map_ncoeff_field_apply' a n x := by
+    simp only [quotient_field_apply, VertexOperator.ncoeff_quotient_mkQ_apply]
 
 /-- The quotient projection has the canonical underlying linear quotient map. -/
 @[simp]
@@ -163,7 +117,7 @@ def quotientLift (f : Hom B C) (p : Submodule R M) (hB : B.IsStable p)
   toLinearMap := p.liftQ f.toLinearMap hf
   map_ncoeff_field_apply' a n q := by
     obtain ⟨x, rfl⟩ := p.mkQ_surjective q
-    rw [ncoeff_quotient_mkQ]
+    simp only [quotient_field_apply, VertexOperator.ncoeff_quotient_mkQ_apply]
     simp
 
 /-- The descended morphism has the canonical underlying linear quotient lift. -/
