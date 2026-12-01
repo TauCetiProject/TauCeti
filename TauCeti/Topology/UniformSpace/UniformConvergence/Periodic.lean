@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Periodic
-public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
-import Mathlib.Topology.Order.Compact
-import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Uniform convergence of maps periodic in the second variable
@@ -27,13 +24,6 @@ to `x t` jointly in `(s, t)` along `l ×ˢ 𝓝 t` (`TauCeti.tendsto_prod_of_ten
 
 This is how a Floer cylinder `u : ℝ × S¹ → V`, lifted to a map of period one in `t`, converging
 uniformly to periodic orbits at its ends, is seen to converge to them along the ends of the plane.
-
-A continuous function on the cylinder, of period one in `t`, whose loops converge uniformly on
-`[0, 1]` as `s → -∞` and as `s → +∞`, is bounded on the whole plane
-(`TauCeti.exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn`): it is bounded on the strip
-`ℝ × [0, 1]` (`TauCeti.exists_forall_norm_le_of_tendstoUniformlyOn`), and by periodicity every
-value is a value on the strip. This bounds frames along maps of the cylinder whose loops and
-derivatives converge uniformly at both ends, such as Floer trajectories.
 -/
 
 public section
@@ -74,21 +64,5 @@ theorem tendsto_prod_of_tendstoUniformlyOn_Icc {α V : Type*} [UniformSpace V] {
     tendsto_fst.eventually
       (Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (fun s t ↦ hper s t) hxper hc h U hU)
   exact hU.tendsto_comp hx.continuousAt tendsto_snd
-
-/-- A continuous function on the cylinder, of period one in `t`, whose loops converge uniformly on
-`[0, 1]` as `s → -∞` and as `s → +∞`, is bounded. -/
-theorem exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn {E : Type*}
-    [SeminormedAddCommGroup E] {f : ℝ × ℝ → E} (hf : Continuous f)
-    (hper : ∀ s t, f (s, t + 1) = f (s, t)) {gm gp : ℝ → E}
-    (hm : TendstoUniformlyOn (fun s t ↦ f (s, t)) gm atBot (Icc 0 1))
-    (hp : TendstoUniformlyOn (fun s t ↦ f (s, t)) gp atTop (Icc 0 1)) :
-    ∃ C, ∀ z, ‖f z‖ ≤ C := by
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendstoUniformlyOn isCompact_Icc hf.continuousOn hm hp
-  refine ⟨C, fun ⟨s, t⟩ ↦ ?_⟩
-  -- Reduce `t` modulo `1` to `[0, 1)`.
-  obtain ⟨t', ht', heq⟩ :=
-    (show Periodic (fun t ↦ f (s, t)) 1 from hper s).exists_mem_Ico₀ one_pos t
-  rw [show f (s, t) = f (s, t') from heq]
-  exact hC s t' (Ico_subset_Icc_self ht')
 
 end TauCeti
