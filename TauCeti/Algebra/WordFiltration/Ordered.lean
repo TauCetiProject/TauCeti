@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Generators
-public import Mathlib.Data.List.Sort
-public import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Integral straightening of weighted words
@@ -105,6 +103,12 @@ theorem weightedWordSpan_mono : Monotone (weightedWordSpan e wt) := by
   exact (weightedWordSpan_le_iff e wt).2 fun l hl =>
     prod_mem_weightedWordSpan e wt l (hl.trans hij)
 
+/-- The strict word spans increase with the bound. -/
+theorem weightedWordSpanLT_mono : Monotone (weightedWordSpanLT e wt) := by
+  intro i j hij
+  exact (weightedWordSpanLT_le_iff e wt).2 fun l hl =>
+    prod_mem_weightedWordSpanLT e wt l (hl.trans_le hij)
+
 /-- Multiplication adds the bounds on word weights. -/
 theorem mul_mem_weightedWordSpan {i j : ℕ} {x y : A}
     (hx : x ∈ weightedWordSpan e wt i) (hy : y ∈ weightedWordSpan e wt j) :
@@ -120,7 +124,7 @@ theorem mul_mem_weightedWordSpan {i j : ℕ} {x y : A}
   exact h (Submodule.mul_mem_mul hx hy)
 
 /-- A strict weight bound remains strict after multiplication on the right. -/
-theorem mul_mem_weightedWordSpanLT_right {i j : ℕ} {x y : A}
+theorem mul_mem_weightedWordSpanLT_of_left {i j : ℕ} {x y : A}
     (hx : x ∈ weightedWordSpanLT e wt i) (hy : y ∈ weightedWordSpan e wt j) :
     x * y ∈ weightedWordSpanLT e wt (i + j) := by
   cases i with
@@ -131,7 +135,7 @@ theorem mul_mem_weightedWordSpanLT_right {i j : ℕ} {x y : A}
     exact mul_mem_weightedWordSpan e wt hx hy
 
 /-- A strict weight bound remains strict after multiplication on the left. -/
-theorem mul_mem_weightedWordSpanLT_left {i j : ℕ} {x y : A}
+theorem mul_mem_weightedWordSpanLT_of_right {i j : ℕ} {x y : A}
     (hx : x ∈ weightedWordSpan e wt i) (hy : y ∈ weightedWordSpanLT e wt j) :
     x * y ∈ weightedWordSpanLT e wt (i + j) := by
   cases j with
@@ -153,25 +157,25 @@ theorem iSup_weightedWordSpan :
 
 section Sorting
 
-variable {κ : Type*} [LinearOrder κ] (key : α → κ)
-variable (hswap : ∀ a b, key b < key a →
+variable (rel : α → α → Prop) [DecidableRel rel]
+variable (hswap : ∀ a b, ¬ rel a b →
   e a * e b - e b * e a ∈ weightedWordSpanLT e wt (wt a + wt b))
 
 include hswap in
 private theorem prod_sub_orderedInsert (a : α) (l : List α) :
-    e a * (l.map e).prod - ((l.orderedInsert (fun a b => key a ≤ key b) a).map e).prod ∈
+    e a * (l.map e).prod - ((l.orderedInsert rel a).map e).prod ∈
       weightedWordSpanLT e wt (wt a + (l.map wt).sum) := by
   induction l with
   | nil => simp
   | cons b l ih =>
-    by_cases hab : key a ≤ key b
+    by_cases hab : rel a b
     · simp [List.orderedInsert_cons, hab]
     · rw [List.orderedInsert_cons, ite_eq_right hab]
       simp only [List.map_cons, List.prod_cons, List.sum_cons]
-      have h₁ := mul_mem_weightedWordSpanLT_right e wt
-        (hswap a b (lt_of_not_ge hab)) (prod_mem_weightedWordSpan e wt l le_rfl)
+      have h₁ := mul_mem_weightedWordSpanLT_of_left e wt
+        (hswap a b hab) (prod_mem_weightedWordSpan e wt l le_rfl)
       rw [Nat.add_assoc] at h₁
-      have h₂ := mul_mem_weightedWordSpanLT_left e wt (mem_weightedWordSpan_self e wt b) ih
+      have h₂ := mul_mem_weightedWordSpanLT_of_right e wt (mem_weightedWordSpan_self e wt b) ih
       rw [← Nat.add_assoc, Nat.add_comm (wt b) (wt a), Nat.add_assoc] at h₂
       simpa only [sub_mul, mul_sub, mul_assoc, sub_add_sub_cancel] using
         (weightedWordSpanLT e wt (wt a + (wt b + (l.map wt).sum))).add_mem h₁ h₂
@@ -179,38 +183,42 @@ private theorem prod_sub_orderedInsert (a : α) (l : List α) :
 include hswap in
 /-- Stable sorting changes a word only by an integral combination of lower-weight words. -/
 theorem prod_sub_insertionSort_mem_weightedWordSpanLT (l : List α) :
-    (l.map e).prod - ((l.insertionSort (fun a b => key a ≤ key b)).map e).prod ∈
+    (l.map e).prod - ((l.insertionSort rel).map e).prod ∈
       weightedWordSpanLT e wt (l.map wt).sum := by
   induction l with
   | nil => simp
   | cons a l ih =>
     simp only [List.insertionSort_cons, List.map_cons, List.prod_cons, List.sum_cons]
-    have h₁ := mul_mem_weightedWordSpanLT_left e wt (mem_weightedWordSpan_self e wt a) ih
-    have h₂ := prod_sub_orderedInsert e wt key hswap a
-      (l.insertionSort (fun a b => key a ≤ key b))
-    rw [((List.perm_insertionSort (fun a b => key a ≤ key b) l).map wt).sum_eq] at h₂
+    have h₁ := mul_mem_weightedWordSpanLT_of_right e wt (mem_weightedWordSpan_self e wt a) ih
+    have h₂ := prod_sub_orderedInsert e wt rel hswap a
+      (l.insertionSort rel)
+    rw [((List.perm_insertionSort rel l).map wt).sum_eq] at h₂
     simpa only [mul_sub, sub_add_sub_cancel] using
       (weightedWordSpanLT e wt _).add_mem h₁ h₂
 
+variable [Std.Total rel] [IsTrans α rel]
+
+omit [DecidableRel rel] in
 include hswap in
 /-- Under lower-weight exchange relations, nondecreasing words span every bounded word span. -/
 theorem weightedWordSpan_eq_span_sorted (d : ℕ) :
     weightedWordSpan e wt d = Submodule.span ℤ
-      {x | ∃ l : List α, l.Pairwise (fun a b => key a ≤ key b) ∧
+      {x | ∃ l : List α, l.Pairwise rel ∧
         (l.map wt).sum ≤ d ∧ (l.map e).prod = x} := by
+  classical
   induction d using Nat.strong_induction_on with
   | ind d ih =>
     refine le_antisymm ((weightedWordSpan_le_iff e wt).2 fun l hl => ?_)
       (Submodule.span_le.2 ?_)
-    · let s := l.insertionSort (fun a b => key a ≤ key b)
+    · let s := l.insertionSort rel
       have hw : (s.map wt).sum = (l.map wt).sum :=
         ((List.perm_insertionSort _ l).map wt).sum_eq
       have hs : (s.map e).prod ∈ Submodule.span ℤ
-          {x | ∃ t : List α, t.Pairwise (fun a b => key a ≤ key b) ∧
+          {x | ∃ t : List α, t.Pairwise rel ∧
             (t.map wt).sum ≤ d ∧ (t.map e).prod = x} :=
         Submodule.subset_span ⟨s, List.pairwise_insertionSort _ _, hw.trans_le hl, rfl⟩
       have hlow : weightedWordSpanLT e wt (l.map wt).sum ≤ Submodule.span ℤ
-          {x | ∃ t : List α, t.Pairwise (fun a b => key a ≤ key b) ∧
+          {x | ∃ t : List α, t.Pairwise rel ∧
             (t.map wt).sum ≤ d ∧ (t.map e).prod = x} := by
         refine (weightedWordSpanLT_le_iff e wt).2 fun t ht => ?_
         have hm := prod_mem_weightedWordSpan e wt t le_rfl
@@ -219,7 +227,7 @@ theorem weightedWordSpan_eq_span_sorted (d : ℕ) :
           rintro x ⟨u, hu, hwu, rfl⟩
           exact ⟨u, hu, hwu.trans (ht.le.trans hl), rfl⟩) hm
       exact (Submodule.sub_mem_iff_left _ hs).mp
-        (hlow (prod_sub_insertionSort_mem_weightedWordSpanLT e wt key hswap l))
+        (hlow (prod_sub_insertionSort_mem_weightedWordSpanLT e wt rel hswap l))
     · rintro x ⟨l, _, hl, rfl⟩
       exact prod_mem_weightedWordSpan e wt l hl
 
@@ -345,8 +353,8 @@ theorem weightedWordSpan_eq_orderedFactorSpan
       Submodule.span ℤ {x | ∃ k ≤ m + n, g i k = x}) (d : ℕ) :
     weightedWordSpan (fun p : Fin r × ℕ => g p.1 p.2) Prod.snd d =
       orderedFactorSpan g d := by
-  rw [weightedWordSpan_eq_span_sorted _ _ Prod.fst
-    (fun a b hab => hswap b.1 a.1 hab a.2 b.2)]
+  rw [weightedWordSpan_eq_span_sorted _ _ (fun a b : Fin r × ℕ => a.1 ≤ b.1)
+    (fun a b hab => hswap b.1 a.1 (lt_of_not_ge hab) a.2 b.2)]
   refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
   · rintro _ ⟨l, hl, hd, rfl⟩
     exact orderedFactorSpan_mono g hd (prod_mem_orderedFactorSpan_of_pairwise g hzero hsame l hl)
@@ -357,6 +365,19 @@ theorem weightedWordSpan_eq_orderedFactorSpan
       exact hij.le
     · simpa only [List.map_ofFn, Function.comp_def, Fin.sum_ofFn] using ha
     · simp only [List.map_ofFn, Function.comp_def]
+
+/-- Under integral straightening, multiplication adds the ordered-span bounds. -/
+theorem mul_mem_orderedFactorSpan
+    (hzero : ∀ i, g i 0 = 1)
+    (hswap : ∀ i j, i < j → ∀ m n,
+      g j m * g i n - g i n * g j m ∈
+        weightedWordSpanLT (fun p : Fin r × ℕ => g p.1 p.2) Prod.snd (m + n))
+    (hsame : ∀ i m n, g i m * g i n ∈
+      Submodule.span ℤ {x | ∃ k ≤ m + n, g i k = x})
+    {i j : ℕ} {x y : A} (hx : x ∈ orderedFactorSpan g i)
+    (hy : y ∈ orderedFactorSpan g j) : x * y ∈ orderedFactorSpan g (i + j) := by
+  simp_rw [← weightedWordSpan_eq_orderedFactorSpan g hzero hswap hsame] at hx hy ⊢
+  exact mul_mem_weightedWordSpan _ _ hx hy
 
 /-- Forgetting the bound gives precisely the span of all increasing products. -/
 theorem iSup_orderedFactorSpan :
@@ -382,9 +403,9 @@ theorem span_orderedFactor_eq_subringClosure
   rw [← iSup_orderedFactorSpan]
   simp_rw [← weightedWordSpan_eq_orderedFactorSpan g hzero hswap hsame]
   rw [iSup_weightedWordSpan, Algebra.adjoin_int]
-  -- Both integral submodules have exactly the underlying set of the generated subring.
   ext x
-  rfl
+  rw [Subalgebra.mem_toSubmodule, mem_subalgebraOfSubring]
+  simp only [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, Subring.coe_toAddSubgroup]
 
 /-- With no coordinates, the empty product still contributes the integral scalars. -/
 @[simp]
