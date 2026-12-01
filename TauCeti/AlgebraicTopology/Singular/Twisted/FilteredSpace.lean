@@ -47,6 +47,8 @@ The cubical counterpart, and the comparison identifying the two spectral sequenc
 
 ## Main results
 
+* `LocalCoefficientSystem.range_abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom`:
+  the filtration of the abutment is the image filtration by the twisted homology of the `X q`.
 * `TauCeti.LocalCoefficientSystem.twistedChainFiltrationToTopColumnEInfty_fac`: on the piece
   `F_{q+1}` of the filtration of the abutment, the projection is the quotient map onto the cokernel
   of `F_q ⟶ F_{q+1}`, identified with `E∞`.
@@ -194,6 +196,49 @@ lemma twistedChainFiltrationAbutmentIso_eq (hX : Monotone X) (n : ℕ) :
         extendHomologyIso _ ComplexShape.embeddingDownNat rfl :=
   (rfl)
 
+/-- **The filtration of the abutment of a filtered space with local coefficients is the image
+filtration.** Under the identification `twistedChainFiltrationAbutmentIso` of the abutment in degree
+`-n` with `Hₙ(Y; L)`, the `q`th piece of its filtration is the image of the map
+`Hₙ(X q; L) ⟶ Hₙ(Y; L)` induced by the inclusion of `X q`, with coefficients in the restriction of
+`L`. -/
+theorem range_abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom (hX : Monotone X)
+    (q : ℤ) (n : ℕ) :
+    LinearMap.range ((CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+        (monotone_twistedChainFiltration L hX))).abutmentFiltrationι q (-n) ≫
+        (twistedChainFiltrationAbutmentIso L hX n).hom).hom =
+      LinearMap.range
+        (twistedHomologyMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L n).hom := by
+  let φ := twistedChainComplexMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L
+  let eY := extendHomologyIso (twistedChainComplex L) ComplexShape.embeddingDownNat
+    (j := n) (j' := -n) rfl
+  let eX := extendHomologyIso (twistedChainComplex
+    ((pullback (X := TopCat.of ↥(X q)) (ContinuousMap.subtypeVal (X q))).obj L))
+    ComplexShape.embeddingDownNat (j := n) (j' := -n) rfl
+  have hι : (CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+      (monotone_twistedChainFiltration L hX))).abutmentFiltrationι q (-n) ≫
+        (twistedChainFiltrationAbutmentIso L hX n).hom =
+      ((CochainComplex.spectralObject (CochainComplex.filtrationFunctor _
+        (monotone_twistedChainFiltration L hX))).abutmentFiltrationι q (-n) ≫
+          (CochainComplex.filtrationAbutmentIso _ (monotone_twistedChainFiltration L hX)
+            (-n)).hom) ≫ eY.hom := by
+    -- `twistedChainFiltrationAbutmentIso` indexes the abutment by
+    -- `ComplexShape.embeddingDownNat.f n`, which is `-n` only up to unfolding, so the composites
+    -- agree up to that unfolding.
+    rw [twistedChainFiltrationAbutmentIso_eq, Iso.trans_hom]
+    exact (Category.assoc _ _ _).symm
+  -- The inclusion `twistedChainFiltrationι` is `extendMap φ`, whose map in cohomology is
+  -- `homologyMap φ` in homology.
+  have hφ : homologyMap (twistedChainFiltrationι L X q) (-n) ≫ eY.hom =
+      eX.hom ≫ homologyMap φ n := by
+    rw [twistedChainFiltrationι_def]
+    exact extendHomologyIso_hom_naturality φ ComplexShape.embeddingDownNat rfl
+  rw [hι, ModuleCat.hom_comp, LinearMap.range_comp,
+    CochainComplex.range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom,
+    twistedChainFiltration_def, Subobject.range_homologyMap_mk_arrow_hom, ← LinearMap.range_comp,
+    ← ModuleCat.hom_comp, hφ, ModuleCat.hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ ((ModuleCat.epi_iff_range_eq_top _).1 inferInstance),
+    twistedHomologyMap]
+
 /-! ### The top column -/
 
 section TopColumn
@@ -251,29 +296,20 @@ theorem twistedChainFiltrationToTopColumnEInfty_eq_zero_iff {n : ℕ} (α : L.tw
     (twistedChainFiltrationToTopColumnEInfty L hX hq n).hom α = 0 ↔
       α ∈ LinearMap.range
         (twistedHomologyMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L n).hom := by
-  let φ := twistedChainComplexMap (TopCat.ofHom (ContinuousMap.subtypeVal (X q))) L
-  let eY := extendHomologyIso (twistedChainComplex L) ComplexShape.embeddingDownNat
-    (j := n) (j' := -n) rfl
-  let eX := extendHomologyIso (twistedChainComplex
-    ((pullback (X := TopCat.of ↥(X q)) (ContinuousMap.subtypeVal (X q))).obj L))
-    ComplexShape.embeddingDownNat (j := n) (j' := -n) rfl
-  -- The image in cohomology of the stage `F_q` is that of the inclusion `twistedChainFiltrationι`
-  -- of which it is the image subobject.
-  have hF : LinearMap.range (homologyMap (twistedChainFiltration L X q).arrow (-n)).hom =
-      LinearMap.range (homologyMap (twistedChainFiltrationι L X q) (-n)).hom := by
-    rw [twistedChainFiltration_def, Subobject.range_homologyMap_mk_arrow_hom]
-  -- That inclusion is `extendMap φ`, whose map in cohomology is `homologyMap φ` in homology.
-  have hφ : homologyMap (twistedChainFiltrationι L X q) (-n) =
-      (eX.hom ≫ homologyMap φ n) ≫ eY.symm.hom := by
-    rw [twistedChainFiltrationι_def]
-    exact (Iso.eq_comp_inv eY).2
-      (extendHomologyIso_hom_naturality φ ComplexShape.embeddingDownNat rfl)
-  have hα : eY.symm.inv.hom (eY.symm.hom.hom α) = α := by simp
+  -- By the generic statement, the projection vanishes exactly on the image filtration of the
+  -- reindexed complex, which the identification of the abutment carries to that of `Hₙ(Y; L)`.
   rw [twistedChainFiltrationToTopColumnEInfty_def, ModuleCat.hom_comp, LinearMap.comp_apply,
-    CochainComplex.filtrationToTopColumnEInfty_eq_zero_iff, hF, hφ, ← Iso.symm_hom eY,
-    ModuleCat.mem_range_comp_iso_hom, ModuleCat.hom_comp,
-    LinearMap.range_comp_of_range_eq_top _ ((ModuleCat.epi_iff_range_eq_top _).1 inferInstance),
-    hα, twistedHomologyMap]
+    CochainComplex.filtrationToTopColumnEInfty_eq_zero_iff,
+    ← CochainComplex.range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom _
+      (monotone_twistedChainFiltration L hX),
+    ← ModuleCat.mem_range_comp_iso_hom _ (extendHomologyIso (twistedChainComplex L)
+      ComplexShape.embeddingDownNat (j := n) (j' := -n) rfl),
+    ← range_abutmentFiltrationι_comp_twistedChainFiltrationAbutmentIso_hom L hX q n,
+    twistedChainFiltrationAbutmentIso_eq, Iso.trans_hom, Category.assoc]
+  -- `twistedChainFiltrationAbutmentIso` indexes the abutment by
+  -- `ComplexShape.embeddingDownNat.f n`, which is `-n` only up to unfolding, so the two composites
+  -- agree up to that unfolding.
+  exact Iff.rfl
 
 end TopColumn
 

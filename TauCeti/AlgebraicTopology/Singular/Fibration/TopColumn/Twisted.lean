@@ -148,10 +148,7 @@ theorem toTwistedSerreTopColumnEInfty_eq_zero_iff {k : ℕ} (α : K.twistedHomol
   have h := K.twistedChainFiltrationToTopColumnEInfty_eq_zero_iff
     (monotone_preimageSkeleton (C := C) p) (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC)
     α
-  rw [preimageSkeleton_natCast_sub_one] at h
-  -- The embedding of the pair `(E, p⁻¹(Xⁿ⁻¹))` is `ContinuousMap.subtypeVal` up to unfolding
-  -- `TopPair.ofSubset`, which `exact` performs.
-  exact h
+  rwa [preimageSkeleton_natCast_sub_one, ← TopPair.ofSubset_map] at h
 
 end TopCat
 
