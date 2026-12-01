@@ -5,19 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
 
 /-!
 # Rational Gram matrices for class-sum pairings
 
 Evaluate a level form at the chosen double coset representatives and record each value in
 coefficient coordinates. An injective coefficient map makes these coordinates determine the form.
-If the coefficient pairing has a positive definite rational Gram matrix `Q`, its unweighted sum
-has one copy of that matrix in each diagonal block. At a free level with an inner-product-preserving
+If a rational matrix `Q` represents the coefficient pairing, its unweighted sum has one copy of
+that matrix in each diagonal block. At a free level with an inner-product-preserving
 coefficient action, the class sum of inner products equals `star x ⬝ᵥ (A *ᵥ y)` for the two
 value-coordinate vectors `x`, `y` and the complex realization `A` of `1 ⊗ₖ Q`.
 
@@ -30,7 +31,7 @@ public section
 
 open Matrix MulOpposite
 open TauCeti (doubleCosetClassSum doubleCosetClassSum_eq_finsum mackeySubgroup)
-open scoped ComplexOrder InnerProductSpace Kronecker
+open scoped InnerProductSpace Kronecker
 
 namespace Representation
 
@@ -95,30 +96,10 @@ theorem levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
   simpa only [hstar, levelFormsValueCoord_apply] using
     hinner ((f : G → M) (c q)) ((g : G → M) (c q))
 
-/-- The sum of inner products at the chosen points is given by the repeated rational Gram
-matrix, which is positive definite after casting to `ℂ`. The points need not be representatives.
-For the class-sum identity at a free level with an inner-product-preserving coefficient action,
-see `doubleCosetClassSum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec`. -/
-theorem levelForms_classSum_rationalGram {M : Type*} [SeminormedAddCommGroup M]
-    [InnerProductSpace ℂ M] (ρ : Representation ℂ Jᵐᵒᵖ M) (Γ : Subgroup G)
-    [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
-    [DecidableEq (DoubleCoset.Quotient (Γ : Set G) J)] [Fintype ι]
-    (c : DoubleCoset.Quotient (Γ : Set G) J → G) (e : M →ₗ[ℂ] (ι → ℂ))
-    (Q : Matrix ι ι ℚ) (hQ : (Q.map (algebraMap ℚ ℂ)).PosDef)
-    (hinner : ∀ x y : M, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y)) :
-    let C := DoubleCoset.Quotient (Γ : Set G) J
-    let A := ((1 : Matrix C C ℚ) ⊗ₖ Q).map (algebraMap ℚ ℂ)
-    let coord := ρ.levelFormsValueCoord Γ c e
-    A.PosDef ∧ ∀ f g : ρ.levelForms Γ,
-      ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_ℂ = star (coord f) ⬝ᵥ (A *ᵥ coord g) := by
-  refine ⟨?_, ρ.levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec Γ c e Q hinner⟩
-  rw [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)]
-  exact hQ.one_kronecker
-
 /-- At a level with trivial stabilizers and an inner-product-preserving coefficient action,
-the class sum of inner products is independent of the choice of representatives. It equals the
-dot product of the starred value coordinates with the repeated Gram matrix, cast from `ℚ` to `ℂ`,
-applied to the other value coordinates. -/
+the class sum of inner products is independent of the choice of representatives. If `Q` represents
+the coefficient inner product in the coordinates `e`, the class sum pairs the value coordinates
+using one copy of `Q`, cast to `ℂ`, per class. -/
 theorem doubleCosetClassSum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
     {M : Type*} [SeminormedAddCommGroup M] [InnerProductSpace ℂ M]
     (ρ : Representation ℂ Jᵐᵒᵖ M) (Γ : Subgroup G)
@@ -127,11 +108,12 @@ theorem doubleCosetClassSum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
     (c : DoubleCoset.Quotient (Γ : Set G) J → G) (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
     (hfree : ∀ q, Nat.card (mackeySubgroup (c q) J Γ) = 1)
     (hρ : ∀ u x y, ⟪ρ (op u) x, ρ (op u) y⟫_ℂ = ⟪x, y⟫_ℂ)
-    (b : Module.Basis ι ℂ M) {Q : Matrix ι ι ℚ}
-    (hQ : Q.map (algebraMap ℚ ℂ) = Matrix.gram ℂ b) (f g : ρ.levelForms Γ) :
+    (e : M →ₗ[ℂ] (ι → ℂ)) (Q : Matrix ι ι ℚ)
+    (hinner : ∀ x y : M, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
+    (f g : ρ.levelForms Γ) :
     let C := DoubleCoset.Quotient (Γ : Set G) J
     let A := ((1 : Matrix C C ℚ) ⊗ₖ Q).map (algebraMap ℚ ℂ)
-    let coord := ρ.levelFormsValueCoord Γ c b.equivFun.toLinearMap
+    let coord := ρ.levelFormsValueCoord Γ c e
     doubleCosetClassSum Γ J (fun a ↦ ⟪(f : G → M) a, (g : G → M) a⟫_ℂ) =
       star (coord f) ⬝ᵥ (A *ᵥ coord g) := by
   have hleft (γ : G) (hγ : γ ∈ Γ) (a : G) :
@@ -140,14 +122,9 @@ theorem doubleCosetClassSum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
   have hright (u : G) (hu : u ∈ J) (a : G) :
       ⟪(f : G → M) (a * u), (g : G → M) (a * u)⟫_ℂ = ⟪(f : G → M) a, (g : G → M) a⟫_ℂ := by
     rw [levelForms_apply_mul_right f ⟨u, hu⟩, levelForms_apply_mul_right g ⟨u, hu⟩, hρ]
-  have hinner (x y : M) :
-      ⟪x, y⟫_ℂ = star (b.equivFun x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ b.equivFun y) := by
-    rw [hQ, b.equivFun_apply, b.equivFun_apply, Matrix.star_dotProduct_gram_mulVec,
-      b.sum_repr, b.sum_repr]
   dsimp only
   rw [doubleCosetClassSum_eq_finsum hleft hright c hc, finsum_eq_sum_of_fintype]
   simpa only [hfree, Nat.cast_one, inv_one, one_smul] using
-    ρ.levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec Γ c
-      b.equivFun.toLinearMap Q hinner f g
+    ρ.levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec Γ c e Q hinner f g
 
 end Representation
