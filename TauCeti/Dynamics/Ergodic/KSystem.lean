@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Constructions.FullShift.Shift
-import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.Process.Tail.InfinitePi
@@ -99,7 +98,7 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
       (cylinderEvents (Ici 0)) where
   le := cylinderEvents_le_pi
   comap_le := by
-    rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, comap_shift_cylinderEvents]
+    rw [comap_shiftEquiv_cylinderEvents]
     refine cylinderEvents_mono ?_
     rintro _ ⟨i, hi, rfl⟩
     simp only [mem_Ici] at hi ⊢
@@ -109,8 +108,7 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
     rw [← cylinderEvents_univ] at hs
     refine MeasureTheory.cylinderEvents_le_iff.2 (fun k _ ↦ ?_) s hs
     refine Measurable.mono ?_ (le_iSup _ k.natAbs) le_rfl
-    rw [MeasurableEquiv.coe_toEquiv_symm, coe_shiftEquiv_symm, shift_iterate,
-      comap_shift_cylinderEvents]
+    rw [comap_shiftEquiv_symm_iterate_cylinderEvents]
     refine measurable_cylinderEvent_apply ⟨k + k.natAbs, ?_, ?_⟩
     · rw [mem_Ici]
       omega
@@ -126,8 +124,7 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
       refine Probability.measurableSet_tailEvents_iff.2 fun Λ ↦ ?_
       obtain ⟨m, hm⟩ := Λ.bddAbove
       have hn := MeasurableSpace.measurableSet_iInf.1 hs (m.toNat + 1)
-      rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, shift_iterate,
-        comap_shift_cylinderEvents] at hn
+      rw [comap_shiftEquiv_iterate_cylinderEvents] at hn
       refine cylinderEvents_mono ?_ s hn
       rintro _ ⟨i, hi, rfl⟩ hΛ
       have := hm hΛ
@@ -151,7 +148,7 @@ theorem not_comap_shiftEquiv_cylinderEvents_Iic_le [MeasurableSingletonClass A] 
     ¬ MeasurableSpace.comap (shiftEquiv (A := A) (1 : ℤ)).toEquiv (cylinderEvents (Iic 0)) ≤
       cylinderEvents (Iic 0) := by
   intro h
-  rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, comap_shift_cylinderEvents] at h
+  rw [comap_shiftEquiv_cylinderEvents] at h
   have h1 : (1 : ℤ) ∈ (1 + ·) '' Iic (0 : ℤ) := ⟨0, mem_Iic.2 le_rfl, add_zero 1⟩
   have hmem : MeasurableSet[cylinderEvents (Iic 0)] {x : ℤ → A | x 1 = a} :=
     h _ (measurable_cylinderEvent_apply (X := fun _ : ℤ ↦ A) h1 (measurableSet_singleton a))
