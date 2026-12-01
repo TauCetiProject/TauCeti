@@ -5,28 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.WithTop.Untop0
-public import TauCeti.NumberTheory.LocalField.NormedField
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import TauCeti.Algebra.GroupWithZero.Range
 
 /-!
-# Discrete valuations of nonarchimedean local fields
+# Discrete valuation extensions of nonarchimedean local fields
 
-For a nonarchimedean local field `K`, `ValuativeRel.isRankOneDiscrete_valuation` makes
-`ValuativeRel.valuation K` rank-one discrete. This file relates its discrete normalization
-`discreteNormalization` and normalized additive valuations `intAddVal`, `realAddVal`, and
-`realAddValOver` to the local-field API (`normalizedValuation`, `normalizedValuationWithZero`,
-`normalizedNormedField`, `ramificationIndex`, `IsTotallyRamified`).
+For a nonarchimedean local field `L`, `ValuativeRel.isRankOneDiscrete_valuation` makes
+`ValuativeRel.valuation L` rank-one discrete. For any subfield `K` of `L`, this file relates the
+value-group ramification index `(valuation L).ramificationIdx K` and the relative additive valuation
+`(valuation L).realAddValOver K` to `ramificationIndex K L`, `IsTotallyRamified K L`, and
+`normalizedValuation L`.
 
 ## Main results
 
-* `TauCeti.normalizedValuationWithZero_eq_inv_discreteNormalization_valuation`,
-  `TauCeti.intAddVal_valuation_coe_unit`, and
-  `TauCeti.normalizedNormedField_norm_eq_rpow_neg_realAddVal_valuation`: comparison with
-  `normalizedValuationWithZero`, `normalizedValuation`, and `normalizedNormedField`.
 * `TauCeti.ramificationIdx_valuation_eq_ramificationIndex`,
   `TauCeti.isTotallyRamified_iff_ramificationIdx_eq_finrank`, and
   `TauCeti.realAddValOver_valuation_coe_unit`: identification with `ramificationIndex K L` and
@@ -41,54 +35,24 @@ public section
 noncomputable section
 
 open ValuativeRel IsNonarchimedeanLocalField
-open scoped WithZero NNRat
+open scoped WithZero
 
 namespace TauCeti
 
-section SingleField
-
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K]
-
-/-- On a nonarchimedean local field `K`, `normalizedValuationWithZero K` is the pointwise inverse
-of `(valuation K).discreteNormalization`. -/
-theorem normalizedValuationWithZero_eq_inv_discreteNormalization_valuation (x : K) :
-    normalizedValuationWithZero K x = ((valuation K).discreteNormalization x)⁻¹ :=
-  (valuation K).discreteNormalization.normalizedValuationWithZero_eq_inv_of_surjective
-    (valuation K).discreteNormalization_surjective x
-
-/-- On `Kˣ`, `(valuation K).intAddVal` agrees with `(normalizedValuation K x).toAdd`. -/
-@[simp]
-theorem intAddVal_valuation_coe_unit (x : Kˣ) :
-    (valuation K).intAddVal (x : K) = ((normalizedValuation K x).toAdd : WithTop ℤ) := by
-  rw [(valuation K).intAddVal_of_ne_zero x.ne_zero, toAdd_normalizedValuation_eq_ord]
-
-/-- In `normalizedNormedField K`, every nonzero element has norm
-`(Nat.card 𝓀[K]) ^ (-((valuation K).realAddVal x).untop₀)`. -/
-theorem normalizedNormedField_norm_eq_rpow_neg_realAddVal_valuation {x : K} (hx : x ≠ 0) :
-    letI := normalizedNormedField K
-    ‖x‖ = (Nat.card 𝓀[K] : ℝ) ^ (-((valuation K).realAddVal x).untop₀) := by
-  let _ := normalizedNormedField K
-  rw [normalizedNormedField_norm_def, normalizedAbsoluteValue_apply_ne_zero x hx,
-    (valuation K).realAddVal_of_ne_zero hx, WithTop.untop₀_coe, NNRat.cast_zpow,
-    NNRat.cast_natCast, ← Real.rpow_intCast, Int.cast_neg, toAdd_normalizedValuation_eq_ord,
-    Units.val_mk0]
+section Extension
 
 private def normalizedValuationUnitsEquiv : ℤᵐ⁰ˣ ≃* Multiplicative ℤ :=
   WithZero.unitsWithZeroEquiv.trans (MulEquiv.inv (Multiplicative ℤ))
 
-private theorem normalizedValuationUnitsEquiv_unitsMap (x : Kˣ) :
+private theorem normalizedValuationUnitsEquiv_unitsMap {L : Type*} [Field L] [ValuativeRel L]
+    [TopologicalSpace L] [IsNonarchimedeanLocalField L] (x : Lˣ) :
     normalizedValuationUnitsEquiv
-        (Units.map ((valuation K).discreteNormalization : K →* ℤᵐ⁰) x) =
-      normalizedValuation K x := by
+        (Units.map ((valuation L).discreteNormalization : L →* ℤᵐ⁰) x) =
+      normalizedValuation L x := by
   apply WithZero.coe_inj.mp
   rw [← normalizedValuationWithZero_coe,
     normalizedValuationWithZero_eq_inv_discreteNormalization_valuation]
   simp [normalizedValuationUnitsEquiv]
-
-end SingleField
-
-section Extension
 
 variable {K L : Type*} [Field K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L]

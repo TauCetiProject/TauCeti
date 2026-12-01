@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.NewtonPolygon.Factorization
 public import TauCeti.NumberTheory.NewtonPolygon.Minpoly
 public import TauCeti.NumberTheory.NewtonPolygon.Ramification
+import TauCeti.NumberTheory.LocalField.NormedField
 
 /-!
 # Newton polygons over nonarchimedean local fields

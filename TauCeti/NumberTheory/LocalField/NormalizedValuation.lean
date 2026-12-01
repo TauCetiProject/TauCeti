@@ -62,6 +62,9 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
   API for it comes from.
 * `Valuation.normalizedValuationWithZero_eq_inv_of_surjective`: the zero-preserving normalized
   valuation is the inverse of any surjective `ℤᵐ⁰`-valued valuation compatible with `K`.
+* `TauCeti.normalizedValuationWithZero_eq_inv_discreteNormalization_valuation` and
+  `TauCeti.intAddVal_valuation_coe_unit`: comparison of `normalizedValuationWithZero` and
+  `normalizedValuation` with `(valuation K).discreteNormalization` and `(valuation K).intAddVal`.
 * `TauCeti.normalizedValuation_eq_one_of_isOfFinOrder`: the normalized valuation vanishes on the
   roots of unity of `K`.
 * `TauCeti.normalizedValuation_neg`: negation does not change the normalized valuation.
@@ -204,6 +207,13 @@ theorem _root_.Valuation.normalizedValuationWithZero_eq_inv_of_surjective
   rw [← h, discreteNormalization_valuation_eq_map]
   simp [normalizedValuationWithZero, invMonoidWithZeroHom]
 
+/-- On a nonarchimedean local field `K`, `normalizedValuationWithZero K` is the pointwise inverse
+of `(valuation K).discreteNormalization`. -/
+theorem normalizedValuationWithZero_eq_inv_discreteNormalization_valuation (x : K) :
+    normalizedValuationWithZero K x = ((valuation K).discreteNormalization x)⁻¹ :=
+  (valuation K).discreteNormalization.normalizedValuationWithZero_eq_inv_of_surjective
+    (valuation K).discreteNormalization_surjective x
+
 /-- The translation between Mathlib's multiplicative valuation and the additive normalization:
 the normalized valuation is minus the logarithm of `ValuativeRel.valuation`, transported to
 `ℤᵐ⁰`. Every comparison of the two conventions goes through this lemma. -/
@@ -220,6 +230,12 @@ theorem toAdd_normalizedValuation_eq_ord (x : Kˣ) :
       Valuation.ord (valuation K).discreteNormalization (x : K) := by
   rw [toAdd_normalizedValuation_eq_neg_log, discreteNormalization_valuation_eq_map,
     Valuation.ord_def, Valuation.map_apply, OrderMonoidWithZeroHom.coe_toOrderMonoidWithZeroHom]
+
+/-- On `Kˣ`, `(valuation K).intAddVal` agrees with `(normalizedValuation K x).toAdd`. -/
+@[simp]
+theorem intAddVal_valuation_coe_unit (x : Kˣ) :
+    (valuation K).intAddVal (x : K) = ((normalizedValuation K x).toAdd : WithTop ℤ) := by
+  rw [(valuation K).intAddVal_of_ne_zero x.ne_zero, toAdd_normalizedValuation_eq_ord]
 
 private theorem valueGroupWithZeroIsoInt_valuation_ne_zero (x : Kˣ) :
     valueGroupWithZeroIsoInt K (valuation K (x : K)) ≠ 0 := by
