@@ -32,7 +32,9 @@ on the groups or on the representations.
 * `Rep.indMap_add`: inducing an intertwiner along `φ` is additive, and `Rep.indFunctor_additive`:
   the same fact as a `CategoryTheory.Functor.Additive` instance for `Rep.indFunctor`.
 * `Rep.indMap_smul` and `Rep.indFunctor_linear`: induction is linear over the coefficient ring.
-* `Representation.IndV.retract_mk`: `Representation.IndV.retract` sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`.
+* `Representation.IndV.retract_mk`: `Representation.IndV.retract` sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`,
+  and `Representation.IndV.retract_mk_of_notMem_range`: it sends `⟦h ⊗ a⟧` to `0` for `h` outside
+  the range of `φ`.
 * `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective along an
   injective homomorphism.
 * `Representation.ind_apply_map_mk_one`: on `IndV.mk φ ρ 1 a`, the induced action of `φ g`
@@ -56,11 +58,11 @@ on the groups or on the representations.
 
 As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator lemmas
 `Representation.ind_apply_map_mk_one`, `Representation.indV_mk_apply_eq_ind`,
-`Representation.IndV.retract_mk`, `Representation.IndV.lift_mk`,
-`Representation.IntertwiningMap.ind_mk`, `Representation.Equiv.ind_mk`, and
-`Representation.Equiv.ind_symm_mk` are stated with the reducible abbreviation
-`Representation.IndV.mk`, which `simp` unfolds, so they are not `simp` lemmas and are applied by
-`rw`.
+`Representation.IndV.retract_mk`, `Representation.IndV.retract_mk_of_notMem_range`,
+`Representation.IndV.lift_mk`, `Representation.IntertwiningMap.ind_mk`,
+`Representation.Equiv.ind_mk`, and `Representation.Equiv.ind_symm_mk` are stated with the
+reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
+lemmas and are applied by `rw`.
 -/
 
 public section
@@ -146,6 +148,13 @@ noncomputable def IndV.retract {φ : G →* H} (hφ : Function.Injective φ)
 theorem IndV.retract_mk {φ : G →* H} (hφ : Function.Injective φ) (ρ : Representation k G A)
     (x : G) (a : A) : IndV.retract hφ ρ (IndV.mk φ ρ (φ x) a) = ρ x⁻¹ a := by
   simp [IndV.retract, hφ.extend_apply]
+
+/-- `Representation.IndV.retract` vanishes on the generator `⟦h ⊗ a⟧` for `h` outside the range
+of `φ`. -/
+theorem IndV.retract_mk_of_notMem_range {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) {h : H} (hh : h ∉ φ.range) (a : A) :
+    IndV.retract hφ ρ (IndV.mk φ ρ h a) = 0 := by
+  simp [IndV.retract, Function.extend_apply' _ _ _ (by simpa using hh)]
 
 /-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of `G` into the carrier
 `(k[H] ⊗ A)_G` of its induced representation along an injective homomorphism `φ : G →* H` is
