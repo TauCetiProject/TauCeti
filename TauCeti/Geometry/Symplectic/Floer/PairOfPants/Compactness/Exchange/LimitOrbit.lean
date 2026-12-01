@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # The limit of the input-exchange family breaks off an orbit at each end
@@ -36,7 +37,9 @@ This file proves that such a limit breaks off a `1`-periodic orbit at each of it
 * **The output end.** It moves with the parameter: for the limit parameter `c₀` it is the end of
   `∞` read through the translation `w ↦ c₀ + w`, along which the member `c₀` is `H_∞(t) dt`
   beyond the height `2` (`TauCeti.Floer.exchangePerturbation_add_cylindricalEndLift_inf`). Far out
-  it avoids `0`, `1` and `Z`, and the end theorem for an end read through an affine map applies
+  it avoids `0`, `1` and `Z` (`TauCeti.Floer.exists_forall_positiveEndChart_inf_add_mem_sdiff`, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output`), and the end theorem for an
+  end read through an affine map applies
   (`exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart`, in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds`).
 
@@ -72,38 +75,6 @@ open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedS
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold Real
 open TauCeti.Complex (realChart)
-
-namespace TauCeti.Floer
-
-/-- Far out, the output end recentred at a real number `c` avoids `0`, `1` and a finite set `Z`:
-the end lift `φ_∞(-s + i t)` has norm at least `2 exp (2πs)`, which exceeds `|c|` and the norms of
-the points of `Z` by more than `1` once `s` is large. -/
-private theorem exists_forall_endChart_inf_add_mem_sdiff (c : ℝ) (Z : Finset (ℝ × ℝ)) :
-    ∃ T, ∀ s t, T < s → endChart .inf (-s, t) + (c, 0) ∈ thricePuncturedSphereReal \ ↑Z := by
-  set S := ∑ z ∈ Z, ‖equivRealProdCLM.symm z‖
-  have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hZ (z : ℝ × ℝ) (hz : z ∈ Z) : ‖equivRealProdCLM.symm z‖ ≤ S :=
-    Finset.single_le_sum (f := fun z ↦ ‖equivRealProdCLM.symm z‖) (fun _ _ ↦ norm_nonneg _) hz
-  refine ⟨1 + |c| + S, fun s t hs ↦ ?_⟩
-  -- The recentred point has norm more than `s + 1`.
-  have hfar : s + 1 < ‖equivRealProdCLM.symm (endChart .inf (-s, t) + (c, 0))‖ := by
-    have h := two_mul_exp_le_norm_cylindricalEndLift_inf (R := s)
-      (z := equivRealProdCLM.symm (-s, t)) (by simp)
-    rw [← equivRealProdCLM_symm_endChart] at h
-    have h1 : s + 1 + |c| < 2 * Real.exp (2 * π * s) := by
-      nlinarith [Real.add_one_le_exp (2 * π * s), Real.two_le_pi, abs_nonneg c]
-    rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
-    have h2 := norm_sub_le (equivRealProdCLM.symm (endChart .inf (-s, t)) + c) (c : ℂ)
-    rw [add_sub_cancel_right, Complex.norm_real, Real.norm_eq_abs] at h2
-    linarith
-  refine ⟨⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩, fun hz ↦ ?_⟩
-  · rw [h0, norm_zero] at hfar
-    linarith [abs_nonneg c]
-  · rw [h0, norm_one] at hfar
-    linarith [abs_nonneg c]
-  · linarith [hZ _ hz, abs_nonneg c]
-
-end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -201,7 +172,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_exchangeP
         ∀ t, Tendsto (fun n ↦ v (endChart .inf (-σ n, t) + (c₀, 0))) atTop (𝓝 (y t)) := by
   -- Beyond `T` the datum is `H_∞(t) dt` on the recentred output end, the structures are those of
   -- the end, and the end avoids `0`, `1` and `Z`.
-  obtain ⟨T₁, hT₁⟩ := exists_forall_endChart_inf_add_mem_sdiff c₀ Z
+  obtain ⟨T₁, hT₁⟩ := exists_forall_positiveEndChart_inf_add_mem_sdiff c₀ Z
   set T := max (max T₀ 2) T₁
   -- The output end is read through the translation `w ↦ c₀ + 1 w`.
   have hA (z : ℝ × ℝ) : realChart (fun w : ℂ ↦ c₀ + 1 * w) z = z + (c₀, 0) := by
@@ -224,9 +195,9 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_exchangeP
           linarith [le_max_right T₀ 2, le_max_left (max T₀ 2) T₁])
         hw x)
       hH hHs he he_inj hde (isOpen_thricePuncturedSphereReal.sdiff Z.finite_toSet.isClosed)
-      (fun ⟨s, t⟩ hζ ↦ by
-        rw [hpos, hA]
-        exact hT₁ s (-t) ((le_max_right _ T₁).trans_lt hζ))
+      (fun ζ hζ ↦ by
+        rw [hA]
+        exact hT₁ ζ ((le_max_right _ T₁).trans_lt hζ))
       hv
       (fun s t x hs ↦ by
         rw [hpos, hA]
