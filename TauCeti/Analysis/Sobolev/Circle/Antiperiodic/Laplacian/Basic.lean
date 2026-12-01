@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Circle.Antiperiodic
+public import TauCeti.Analysis.Sobolev.Circle.Antiperiodic.Basic
 public import TauCeti.Analysis.Sobolev.Circle.Laplacian
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.FieldSimp
@@ -74,7 +74,7 @@ theorem mem_antiperiodicLaplacianEigenspace_iff {μ : ℝ} {a : H[2]} :
     a ∈ antiperiodicLaplacianEigenspace μ ↔
       ∀ n : ℤ, a.coeff n ≠ 0 → Odd n ∧ μ = ((n : ℝ) / 2) ^ 2 := by
   rw [eigenspace_eq_supported, mem_supported]
-  rfl
+  simp only [Function.support_subset_iff, Set.mem_ofPred_eq]
 
 private theorem odd_half_sq (n : ℤ) (hn : Odd n) :
     ∃ j : ℕ, ((n : ℝ) / 2) ^ 2 = ((j : ℝ) + 1 / 2) ^ 2 := by
@@ -91,7 +91,8 @@ private theorem odd_index_sq (j : ℕ) :
   push_cast
   ring
 
-private theorem single_mem_antiperiodicLaplacianEigenspace (n : ℤ) (hn : Odd n) (z : ℂ) :
+/-- A single odd Fourier mode belongs to the antiperiodic eigenspace at its squared frequency. -/
+theorem single_mem_antiperiodicLaplacianEigenspace (n : ℤ) (hn : Odd n) (z : ℂ) :
     single n z ∈ antiperiodicLaplacianEigenspace (((n : ℝ) / 2) ^ 2) := by
   rw [eigenspace_eq_supported]
   exact single_mem_supported (S := {k | Odd k ∧ ((n : ℝ) / 2) ^ 2 = ((k : ℝ) / 2) ^ 2})
@@ -155,10 +156,7 @@ def antiperiodicLaplacianEigenspaceEquiv (j : ℕ) :
     have hp := single_mem_antiperiodicLaplacianEigenspace n (odd_two_mul_add_one (j : ℤ)) z
     have hm := single_mem_antiperiodicLaplacianEigenspace (-n) (odd_two_mul_add_one (j : ℤ)).neg w
     rw [odd_index_sq j] at hp
-    have hneg : (((-n : ℤ) : ℝ) / 2) ^ 2 = ((j : ℝ) + 1 / 2) ^ 2 := by
-      rw [Int.cast_neg, neg_div, even_two.neg_pow]
-      exact odd_index_sq j
-    rw [hneg] at hm
+    rw [Int.cast_neg, neg_div, even_two.neg_pow, odd_index_sq j] at hm
     exact ⟨single n z + single (-n) w, add_mem hp hm⟩
   have hFG (zw : ℂ × ℂ) : F (G zw) = zw := by
     obtain ⟨z, w⟩ := zw
