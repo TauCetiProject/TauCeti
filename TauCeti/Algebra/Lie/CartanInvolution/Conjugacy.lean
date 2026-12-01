@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
 import Mathlib.Algebra.Lie.Derivation.Killing
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Algebra.Lie.Automorphism.Spectral
 import TauCeti.Algebra.Lie.CartanInvolution.Spectral
 import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
 import TauCeti.Analysis.Normed.Operator.Exponential
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Conjugacy of Cartan involutions over `ℝ`
@@ -56,22 +56,6 @@ namespace IsCartanInvolution
 section RealConjugacy
 
 variable {L : Type*} [LieRing L] [LieAlgebra ℝ L]
-
-/-- For two involutive automorphisms `θ` and `θ'`, `θ.trans θ'` is symmetric with respect to
-`θ.twistedKillingForm`. -/
-private theorem twistedKillingForm_trans_apply {θ θ' : L ≃ₗ⁅ℝ⁆ L}
-    (hθ : Function.Involutive θ) (hθ' : Function.Involutive θ') (x y : L) :
-    θ.twistedKillingForm ((θ.trans θ') x) y = θ.twistedKillingForm x ((θ.trans θ') y) := by
-  simp only [twistedKillingForm_apply, trans_apply]
-  congr 1
-  calc
-    killingForm ℝ L (θ' (θ x)) (θ y)
-      = killingForm ℝ L (θ' (θ' (θ x))) (θ' (θ y)) :=
-          (LieAlgebra.killingForm_of_equiv_apply θ' (θ' (θ x)) (θ y)).symm
-    _ = killingForm ℝ L (θ x) (θ' (θ y)) := by rw [hθ']
-    _ = killingForm ℝ L (θ (θ x)) (θ (θ' (θ y))) :=
-          (LieAlgebra.killingForm_of_equiv_apply θ (θ x) (θ' (θ y))).symm
-    _ = killingForm ℝ L x (θ (θ' (θ y))) := by rw [hθ]
 
 /-- For two Cartan involutions `θ` and `θ'` of a real Lie algebra, `P = (θ' ∘ θ)²` admits a
 basis of eigenvectors with strictly positive eigenvalues. -/
@@ -144,8 +128,8 @@ private theorem toLin_diagonal_apply_eq_of_apply_basis {ι : Type*} [Fintype ι]
     (g₂ := Matrix.toLin B B (Matrix.diagonal c₂))
     (φ := (φ : L →ₗ[ℝ] L))
     hB
-    (Matrix.toLin_diagonal_apply_basis B B _)
-    (Matrix.toLin_diagonal_apply_basis B B _)
+    (fun i ↦ (hasEigenvector_toLin_diagonal _ i B).apply_eq_smul)
+    (fun i ↦ (hasEigenvector_toLin_diagonal _ i B).apply_eq_smul)
     ψ hφ hc
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv] using congr($h y)
 
@@ -237,21 +221,6 @@ private theorem logLieDerivation_apply_involutive {ι : Type*} [Fintype ι] [Dec
     (fun i j hj ↦ by simp only [Pi.neg_apply, Function.comp_apply, hj, Real.log_inv]) y
   simpa only [logLieDerivation_apply, Pi.neg_def, ← Matrix.diagonal_neg, map_neg,
     LinearMap.neg_apply] using h
-
-/-- If `ad Z` anticommutes with an involution `θ` on a centerless Lie algebra, then
-`Z ∈ θ.cartanP`. -/
-private theorem mem_cartanP_of_ad_anticommute {θ : L ≃ₗ⁅ℝ⁆ L} (hθ : Function.Involutive θ)
-    (hcenter : center ℝ L = ⊥) {Z : L} (hanti : ∀ y, ⁅Z, θ y⁆ = -θ ⁅Z, y⁆) :
-    Z ∈ θ.cartanP := by
-  rw [mem_cartanP]
-  apply LieDerivation.injective_ad_of_center_eq_bot hcenter
-  ext w
-  have hequiv := LinearMap.congr_fun (LieAlgebra.conj_ad_apply θ Z) w
-  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LieEquiv.coe_toLinearEquiv, LieAlgebra.ad_apply] at hequiv
-  simp only [LieDerivation.ad_apply_apply, neg_lie]
-  have hsymm : θ.toLinearEquiv.symm w = θ w := θ.symm_apply_eq.mpr (hθ w).symm
-  rw [← hequiv, hsymm, hanti w, map_neg, hθ]
 
 /-- **Conjugacy of Cartan involutions (spectral form)** (Knapp, Ch. VI, Thm. 6.16): for any two
 Cartan involutions `θ` and `θ'` of a real Lie algebra `L`, there exist a Lie automorphism `φ`

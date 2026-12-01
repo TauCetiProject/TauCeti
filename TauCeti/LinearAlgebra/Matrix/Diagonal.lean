@@ -35,8 +35,6 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   whose diagonal contains it.
 * `Matrix.vecMul_diagonal_vec2`: a row vector times `diag(a, b)` scales its two coordinates by
   `a` and `b`.
-* `Matrix.toLin_diagonal_apply_basis`: evaluating `Matrix.toLin b b' (Matrix.diagonal d)` on a
-  basis vector `b i` gives `d i • b' i`.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
   diagonal matrices rescales its entry by the corresponding diagonal coefficients.
 * `TauCeti.diagonal_mul_single`, `TauCeti.single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on one side
@@ -76,15 +74,6 @@ theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fi
     (a b : α) : v ᵥ* diagonal ![a, b] = ![v 0 * a, v 1 * b] := by
   ext i
   fin_cases i <;> simp [vecMul_diagonal]
-
-/-- Evaluating the linear map of a diagonal matrix on a basis vector scales the corresponding
-target basis vector by the diagonal entry. -/
-theorem toLin_diagonal_apply_basis
-    {R M N ι : Type*} [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N]
-    [Module R M] [Module R N] [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι R M) (b' : Module.Basis ι R N) (d : ι → R) (i : ι) :
-    toLin b b' (diagonal d) (b i) = d i • b' i := by
-  simp [toLin_self, diagonal_apply]
 
 end Matrix
 

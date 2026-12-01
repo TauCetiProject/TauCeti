@@ -38,6 +38,10 @@ form.
 
 ## Main results
 
+* `LieEquiv.twistedKillingForm_trans_apply`: for involutions `θ` and `θ'`, `θ.trans θ'` is
+  symmetric with respect to `θ.twistedKillingForm`.
+* `LieEquiv.mem_cartanP_of_ad_anticommute`: on a centerless Lie algebra, if `ad Z` anticommutes
+  with an involution `θ`, then `Z ∈ θ.cartanP`.
 * `LieEquiv.IsCartanInvolution.killingForm_apply_self_neg_of_mem_fixedSubalgebra`,
   `LieEquiv.IsCartanInvolution.killingForm_apply_self_pos_of_mem_cartanP`: the Killing form is
   negative definite on `𝔨` and positive definite on `𝔭`.
@@ -98,6 +102,38 @@ private theorem lieInvariant_negKillingFormFixed {θ : L ≃ₗ⁅K⁆ L} :
     (negKillingFormFixed θ).lieInvariant θ.toLieHom.fixedSubalgebra := by
   intro x y z
   simp only [negKillingFormFixed_apply, LieSubalgebra.coe_bracket, traceForm_apply_lie_apply']
+
+/-- For two involutive automorphisms `θ` and `θ'`, `θ.trans θ'` is symmetric with respect to
+`θ.twistedKillingForm`. -/
+theorem twistedKillingForm_trans_apply {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    {θ θ' : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) (hθ' : Function.Involutive θ') (x y : L) :
+    θ.twistedKillingForm ((θ.trans θ') x) y = θ.twistedKillingForm x ((θ.trans θ') y) := by
+  simp only [twistedKillingForm_apply, trans_apply]
+  congr 1
+  calc
+    killingForm R L (θ' (θ x)) (θ y)
+      = killingForm R L (θ' (θ' (θ x))) (θ' (θ y)) :=
+          (LieAlgebra.killingForm_of_equiv_apply θ' (θ' (θ x)) (θ y)).symm
+    _ = killingForm R L (θ x) (θ' (θ y)) := by rw [hθ']
+    _ = killingForm R L (θ (θ x)) (θ (θ' (θ y))) :=
+          (LieAlgebra.killingForm_of_equiv_apply θ (θ x) (θ' (θ y))).symm
+    _ = killingForm R L x (θ (θ' (θ y))) := by rw [hθ]
+
+/-- If `ad Z` anticommutes with an involution `θ` on a centerless Lie algebra, then
+`Z ∈ θ.cartanP`. -/
+theorem mem_cartanP_of_ad_anticommute {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    {θ : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) (hcenter : center R L = ⊥) {Z : L}
+    (hanti : ∀ y, ⁅Z, θ y⁆ = -θ ⁅Z, y⁆) : Z ∈ θ.cartanP := by
+  rw [mem_cartanP, ← sub_eq_zero, sub_neg_eq_add]
+  have hmem : θ Z + Z ∈ center R L := (LieModule.mem_maxTrivSubmodule R L L _).mpr fun w ↦ by
+    have h1 : ⁅θ Z, w⁆ = -⁅Z, w⁆ := by
+      calc ⁅θ Z, w⁆
+        _ = ⁅θ Z, θ (θ w)⁆ := by rw [hθ w]
+        _ = θ ⁅Z, θ w⁆ := (θ.map_lie Z (θ w)).symm
+        _ = θ (-θ ⁅Z, w⁆) := by rw [hanti w]
+        _ = -⁅Z, w⁆ := by rw [map_neg, hθ]
+    rw [lie_add, ← lie_skew w (θ Z), h1, neg_neg, ← lie_skew Z w, neg_add_cancel]
+  simpa [hcenter] using hmem
 
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
