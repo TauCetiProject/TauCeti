@@ -14,7 +14,6 @@ import TauCeti.Analysis.PDE.Ellipticity.EllipticCLMSet
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
@@ -62,7 +61,7 @@ The constants depend on `Ω`, `p` and the coefficients, not on `u` or `f`.
   boundary condition.
 * **Covering.** Finitely many of these neighbourhoods cover the compact closure of `Ω`, and the
   `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
-  (`MeasureTheory.exists_lpNorm_restrict_le_mul_of_isCompact_closure`).
+  (`TauCeti.exists_norm_iteratedGradient_le_of_isCompact_closure`).
 * **Absorbing the gradient.** A set with `C^{1,1}` graph boundary has Lipschitz graph boundary,
   so it is a Lipschitz domain and the Rellich–Kondrachov theorem
   (`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomain`) gives Ehrling's inequality
@@ -298,22 +297,11 @@ theorem exists_norm_iteratedGradient_le_of_memVMO_of_hasC11GraphBoundary {p : �
       (∀ᵐ x ∂volume.restrict (Omega : Set E),
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x) →
-      ‖iteratedGradient 1 u‖ ≤ C * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
-  -- Finitely many of the neighbourhoods of the points of the compact closure of `Ω` cover it; sum
-  -- the estimates on them, uniformly over the solutions `(u, f)`.
-  obtain ⟨C, hC⟩ := exists_lpNorm_restrict_le_mul_of_isCompact_closure
-    (ι := {q : Wkp volume Omega p 2 × Lp ℝ p (volume.restrict (Omega : Set E)) //
-      firstOrder 1 q.fst ∈ w1p0Submodule volume Omega p ∧ ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        traceCLM ℝ E (A x ∘L iteratedGradient 1 q.fst x) +
-          ⟪b x, iteratedGradient 0 (lowerOrder 1 q.fst) x⟫_ℝ + c x * value 2 q.fst x = q.snd x})
-    (f := fun q => iteratedGradient 1 q.val.fst) (R := fun q => ‖q.val.snd‖ +
-      ‖iteratedGradient 0 (lowerOrder 1 q.val.fst)‖ + ‖value 2 q.val.fst‖)
-    (one_le_two.trans hp.le) hΩ.isCompact_closure (fun _ => Lp.memLp _) fun x hx => by
-      obtain ⟨V, hV, hxV, C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top
-        hbdry hA hAΛ hlam hW hΩW hell hb hbβ hc hcγ hx
-      exact ⟨V, hV, hxV, C, fun ⟨_, hu, heq⟩ => hC _ _ hu heq⟩
-  exact ⟨C, fun u f hu heq => (Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)).trans_le
-    (hC ⟨(u, f), hu, heq⟩)⟩
+      ‖iteratedGradient 1 u‖ ≤ C * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) :=
+  -- Finitely many of the neighbourhoods of the points of the compact closure of `Ω` cover it.
+  exists_norm_iteratedGradient_le_of_isCompact_closure hΩ.isCompact_closure fun _ hx =>
+    exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top hbdry hA hAΛ hlam hW hΩW hell hb hbβ
+      hc hcγ hx
 
 /-- **The global `W^{2,p}` estimate on a bounded `C^{1,1}` domain for VMO coefficients**
 (Gilbarg–Trudinger, Theorem 9.14, for coefficients of vanishing mean oscillation). Under the

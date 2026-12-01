@@ -244,29 +244,30 @@ theorem lpNorm_restrict_le_sum_of_subset_biUnion {E ι : Type*} [NormedAddCommGr
     _ = ∑ i ∈ t, lpNorm f p (μ.restrict (s i)) := ENNReal.toReal_sum hfin
 
 /-- **Local `lpNorm` bounds near a compact closure give a global one.** Let `1 ≤ p`, let `s` have
-compact closure, and let `f i`, `i ∈ ι`, be functions in `Lᵖ` on `s`. If every point of the closure
-of `s` has an open neighbourhood `V` and a constant `C` with
-`lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * R i` for every `i`, then a single constant bounds
-`lpNorm (f i) p (μ.restrict s)` by a multiple of `R i` for every `i`. This is how local a priori
-estimates near each point of a bounded domain become a global one. -/
+compact closure, and let `f i`, for the indices `i` satisfying `P i`, be functions in `Lᵖ` on `s`.
+If every point of the closure of `s` has an open neighbourhood `V` and a constant `C` with
+`lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * R i` for every such `i`, then a single constant bounds
+`lpNorm (f i) p (μ.restrict s)` by a multiple of `R i` for every such `i`. This is how local a
+priori estimates near each point of a bounded domain, for the solutions `i` of an equation, become a
+global one. -/
 theorem exists_lpNorm_restrict_le_mul_of_isCompact_closure [TopologicalSpace α] {E ι : Type*}
-    [NormedAddCommGroup E] {f : ι → α → E} {R : ι → ℝ} (hp : 1 ≤ p) {s : Set α}
-    (hs : IsCompact (closure s)) (hf : ∀ i, MemLp (f i) p (μ.restrict s))
+    [NormedAddCommGroup E] {P : ι → Prop} {f : ι → α → E} {R : ι → ℝ} (hp : 1 ≤ p) {s : Set α}
+    (hs : IsCompact (closure s)) (hf : ∀ i, P i → MemLp (f i) p (μ.restrict s))
     (h : ∀ x ∈ closure s, ∃ V, IsOpen V ∧ x ∈ V ∧ ∃ C : ℝ,
-      ∀ i, lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * R i) :
-    ∃ C : ℝ, ∀ i, lpNorm (f i) p (μ.restrict s) ≤ C * R i := by
+      ∀ i, P i → lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * R i) :
+    ∃ C : ℝ, ∀ i, P i → lpNorm (f i) p (μ.restrict s) ≤ C * R i := by
   -- Finitely many of the neighbourhoods cover the closure of `s`; sum the local estimates.
   choose! V hVo hxV C hC using h
   obtain ⟨t, hts, hcover⟩ := hs.elim_nhds_subcover V fun x hx => (hVo x hx).mem_nhds (hxV x hx)
-  refine ⟨∑ x ∈ t, C x, fun i => ?_⟩
+  refine ⟨∑ x ∈ t, C x, fun i hi => ?_⟩
   have hcover' : s ⊆ ⋃ x ∈ t, s ∩ V x := fun y hy => by
     obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (hcover (subset_closure hy))
     exact Set.mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
   calc lpNorm (f i) p (μ.restrict s)
       ≤ ∑ x ∈ t, lpNorm (f i) p (μ.restrict (s ∩ V x)) :=
         lpNorm_restrict_le_sum_of_subset_biUnion hp hcover' fun x _ =>
-          (hf i).mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * R i := Finset.sum_le_sum fun x hxt => hC x (hts x hxt) i
+          (hf i hi).mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)
+    _ ≤ ∑ x ∈ t, C x * R i := Finset.sum_le_sum fun x hxt => hC x (hts x hxt) i hi
     _ = (∑ x ∈ t, C x) * R i := (Finset.sum_mul _ _ _).symm
 
 /-- A function in `Lᵖ` on each of finitely many sets is in `Lᵖ` on every set they cover. -/
