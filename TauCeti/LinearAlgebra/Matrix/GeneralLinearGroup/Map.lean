@@ -39,6 +39,8 @@ all of which a construction transporting a group of matrices along a change of s
   units congruent to `1` modulo `I`.
 * `Matrix.GeneralLinearGroup.map_upperRightHom`: change of scalars sends the unipotent matrix
   `[[1, b], [0, 1]]` to the unipotent matrix with entry `f b`.
+* `Matrix.GeneralLinearGroup.mapMulAut`: a group acting on `R` by ring automorphisms acts on
+  `GL n R` entrywise, by group automorphisms.
 * `Matrix.GeneralLinearGroup.map_mem_glpos_iff`: a monotone ring hom preserves and reflects
   membership in the positive-determinant subgroups.
 * `Matrix.SpecialLinearGroup.map_mapGL_int`: over `ℤ`, applying any ring hom `S →+* T` after
@@ -162,6 +164,37 @@ theorem map_upperRightHom (f : R →+* S) (b : R) :
     Matrix.GeneralLinearGroup.map f (upperRightHom b) = upperRightHom (f b) := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp
+
+section MulSemiringAction
+
+variable (n R) (G : Type*) [Group G] [MulSemiringAction G R]
+
+/-- A group `G` acting on `R` by ring automorphisms acts on `GL n R` entrywise, by the group
+automorphisms `Matrix.GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g)`. -/
+def mapMulAut : G →* MulAut (GL n R) where
+  toFun g :=
+    { toFun := map (MulSemiringAction.toRingHom G R g)
+      invFun := map (MulSemiringAction.toRingHom G R g⁻¹)
+      left_inv x := by ext; simp
+      right_inv x := by ext; simp
+      map_mul' := map_mul _ }
+  map_one' := by ext; simp
+  map_mul' g h := by ext; simp [mul_smul]
+
+variable {n R G}
+
+/-- The automorphism by which `g` acts is change of scalars along the action of `g` on `R`. -/
+theorem mapMulAut_apply (g : G) (x : GL n R) :
+    mapMulAut n R G g x = map (MulSemiringAction.toRingHom G R g) x :=
+  (rfl)
+
+/-- `g` acts on an invertible matrix by acting on each entry. -/
+@[simp]
+theorem coe_mapMulAut_apply (g : G) (x : GL n R) (i j : n) :
+    (mapMulAut n R G g x : Matrix n n R) i j = g • (x : Matrix n n R) i j :=
+  (rfl)
+
+end MulSemiringAction
 
 section StrictOrdered
 
