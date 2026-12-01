@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Algebra.Lie.SkewAdjoint.Star
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -83,7 +84,9 @@ The adjoint commutes with real scalars whenever these act on operators through `
 (`ContinuousLinearMap.starModule_real`).
 A continuous endomorphism of a real Hilbert space lies in the Lie algebra
 `so(V) = skewAdjointLieSubalgebra (innerₗ V)` exactly when it is skew-adjoint, `A† = -A`
-(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`).
+(`ContinuousLinearMap.coe_mem_skewAdjointLieSubalgebra_innerₗ_iff`); in finite dimension this
+coercion is a Lie algebra isomorphism from the skew-adjoint elements of `V →L[ℝ] V` onto `so(V)`
+(`ContinuousLinearMap.skewAdjointLieSubalgebraInnerₗEquiv`).
 
 ## Further results
 
@@ -401,6 +404,40 @@ theorem coe_mem_skewAdjointLieSubalgebra_innerₗ_iff {V : Type*}
   · have h' : inner ℝ (A x) y = -inner ℝ x (A y) := by simpa using h x y
     linarith
   · simp [← h x y]
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The skew-adjoint operators are `so(V)`.** For a finite-dimensional real inner product space
+`V`, the coercion of the skew-adjoint elements `A† = -A` of the star algebra `V →L[ℝ] V` to
+`Module.End ℝ V` is a Lie algebra isomorphism onto `so(V) = skewAdjointLieSubalgebra (innerₗ V)`,
+both with the commutator bracket. -/
+noncomputable def skewAdjointLieSubalgebraInnerₗEquiv :
+    TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V) ≃ₗ⁅ℝ⁆ skewAdjointLieSubalgebra (innerₗ V) where
+  toFun A := ⟨((A : V →L[ℝ] V) : Module.End ℝ V),
+    coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.2
+      (TauCeti.skewAdjoint.mem_lieSubalgebra.1 A.property)⟩
+  map_add' A B := Subtype.ext (by simp)
+  map_smul' c A := Subtype.ext (by simp)
+  map_lie' {A B} := Subtype.ext (by simp [Ring.lie_def])
+  -- In finite dimension every endomorphism is continuous.
+  invFun A := ⟨LinearMap.toContinuousLinearMap (A : Module.End ℝ V),
+    TauCeti.skewAdjoint.mem_lieSubalgebra.2 <|
+      coe_mem_skewAdjointLieSubalgebra_innerₗ_iff.1 (by simp)⟩
+  left_inv A := Subtype.ext (by ext; simp)
+  right_inv A := Subtype.ext (by simp)
+
+variable {V}
+
+/-- The element of `so(V)` attached to a skew-adjoint operator `A` is `A` itself, as an
+endomorphism. -/
+@[simp]
+theorem coe_skewAdjointLieSubalgebraInnerₗEquiv_apply
+    (A : TauCeti.skewAdjoint.lieSubalgebra ℝ (V →L[ℝ] V)) :
+    (skewAdjointLieSubalgebraInnerₗEquiv V A : Module.End ℝ V) =
+      ((A : V →L[ℝ] V) : Module.End ℝ V) :=
+  (rfl)
 
 end SkewAdjointLieSubalgebra
 
