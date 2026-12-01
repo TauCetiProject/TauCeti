@@ -66,6 +66,11 @@ theorem kindCount_eq_zero_iff (d : G.EarDecomposition H) (kind : Graph.EarKind) 
     d.kindCount kind = 0 ↔ ∀ i, d.kindAt i ≠ kind := by
   simp [kindCount]
 
+/-- A kind has positive count exactly when some displayed ear has that kind. -/
+theorem kindCount_pos_iff (d : G.EarDecomposition H) (kind : Graph.EarKind) :
+    0 < d.kindCount kind ↔ ∃ i, d.kindAt i = kind := by
+  simp [Nat.pos_iff_ne_zero, kindCount_eq_zero_iff]
+
 /-- A decomposition consisting only of one vertex has no displayed ears. -/
 @[simp]
 theorem kindCount_vertex (v : V(G)) (kind : Graph.EarKind) :
