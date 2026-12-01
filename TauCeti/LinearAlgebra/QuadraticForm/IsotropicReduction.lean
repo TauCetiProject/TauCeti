@@ -149,8 +149,8 @@ theorem IsMaxIsotropic.isotropicReductionSubspace (hW : Q.IsMaxIsotropic W)
   have hself : W.orthogonalBilin Q.polarBilin = W := hW.orthogonal_polarBilin_eq
   have hXD : X ≤ D := hX.le_orthogonal_polarBilin
   have horth : (W ⊓ D).orthogonalBilin Q.polarBilin = W ⊔ X := by
-    have hflip := LinearMap.isSymm_iff_eq_flip.mp (isSymm_iff.mp Q.isSymm_polarBilin)
-    simpa only [← hflip, hself] using W.orthogonalBilin_inf_orthogonalBilin_flip Q.polarBilin X
+    simpa only [Q.flip_polarBilin, hself] using
+      W.orthogonalBilin_inf_orthogonalBilin_flip Q.polarBilin X
   have hp := comap_orthogonal_orthogonalQuotientForm hX
     (Q.polarBilin.isotropicReductionSubspace X W)
   rw [LinearMap.map_comap_isotropicReductionSubspace, inf_eq_left.mpr hXD,
@@ -188,6 +188,7 @@ theorem isotropicReduction_eq_isotropicReductionEquiv (hX : Q.IsTotallyIsotropic
 theorem isotropicReduction_isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
     (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
     Q.isotropicReduction hX (Q.isotropicReductionLift hX U) = U := by
+  rw [isotropicReduction_eq_isotropicReductionEquiv hX _ (le_isotropicReductionLift hX U)]
   exact (Q.isotropicReductionEquiv hX).apply_symm_apply U
 
 /-- Lifting the reduction recovers any maximal isotropic containing `X`. -/

@@ -189,19 +189,19 @@ nondegenerate exactly when that subspace contains the ambient polar kernel. -/
 theorem nondegenerate_polarBilin_orthogonalQuotientForm_iff [FiniteDimensional K X]
     (hX : Q.IsTotallyIsotropic X) :
     (Q.orthogonalQuotientForm X hX).polarBilin.Nondegenerate ↔ Q.polarBilin.ker ≤ X := by
-  have hflip := LinearMap.isSymm_iff_eq_flip.mp (isSymm_iff.mp Q.isSymm_polarBilin)
   constructor
   · intro h
     have hk := LinearMap.separatingLeft_iff_ker_eq_bot.mp h.1
     rw [orthogonalQuotientForm, ker_polarBilin_lift, ker_polarBilin_restrict_orthogonal,
       eq_bot_iff, Submodule.map_le_iff_le_comap, Submodule.comap_bot, Submodule.ker_mkQ] at hk
     have hD : Q.polarBilin.ker ≤ X.orthogonalBilin Q.polarBilin := by
-      simpa only [← hflip] using Submodule.ker_le_orthogonalBilin_flip (B := Q.polarBilin) X
+      simpa only [Q.flip_polarBilin] using
+        Submodule.ker_le_orthogonalBilin_flip (B := Q.polarBilin) X
     rw [← Submodule.map_le_iff_le_comap, Submodule.map_comap_subtype] at hk
     exact (le_inf hD le_sup_right).trans hk
   · intro hker
     have hdouble := X.orthogonalBilin_flip_orthogonalBilin Q.polarBilin
-    rw [← hflip, sup_eq_left.mpr hker] at hdouble
+    rw [Q.flip_polarBilin, sup_eq_left.mpr hker] at hdouble
     rw [Q.polarBilin_orthogonalQuotientForm, LinearMap.IsRefl.nondegenerate_iff_separatingLeft
       Q.isRefl_polarBilin.isRefl_symplecticNormalForm, LinearMap.separatingLeft_iff_ker_eq_bot,
       LinearMap.ker_eq_bot]
