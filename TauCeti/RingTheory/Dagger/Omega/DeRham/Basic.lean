@@ -5,271 +5,379 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.Basic
-public import TauCeti.RingTheory.Dagger.Omega.DeRham.Derivative
+public import TauCeti.RingTheory.Dagger.Omega.Basic
+public import TauCeti.RingTheory.Dagger.Noetherian
+public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
-# The overconvergent de Rham complex and its functoriality
+# The exterior derivative on universally finite differential forms
 
-For any Noetherian commutative `R`-algebra `A` with finite `Omega R A` (in particular any `K`-dagger
-algebra over a complete ultrametric normed field `K`), constructs Grosse-Klönne's overconvergent
-de Rham complex `Omega.deRhamComplex R A` and cohomology `Omega.deRhamCohomology R A q` from
-`Omega.extDerivPow`, functorial in `K`-dagger algebras over a complete ultrametric normed
-field `K`.
+The overconvergent de Rham complex of a dagger algebra `A` is built from the exterior powers
+`Ωⁱ_A = ⋀ⁱ_A Ω¹_A` of the universally finite differentials `Ω¹_A = Omega K A`, with the exterior
+derivative determined by `d (a • db₁ ∧ ⋯ ∧ dbᵢ) = da ∧ db₁ ∧ ⋯ ∧ dbᵢ`. This file constructs that
+derivative on the whole exterior algebra `ExteriorAlgebra A (Omega K A)`, for every noetherian
+`K`-algebra `A` whose universally finite differentials form a finite module, in particular for
+every dagger algebra. It satisfies the graded Leibniz rule, raises the exterior degree by one,
+and squares to zero.
+
+The algebraic exterior derivative `TauCeti.KaehlerDeRham.extDeriv` on `ExteriorAlgebra A Ω[A⁄K]`
+cannot simply be pushed forward along the surjection `Ω[A⁄K] → Ω¹_A`: one has to show that it
+respects the kernel `N` of that surjection. In degree one this is the following finiteness
+argument. The map `ω ↦ d ω`, from Kähler `1`-forms to universally finite `2`-forms, is not
+`A`-linear, but it is `A`-linear on `N`, since `d (a ω) = da ∧ ω + a dω` and `ω` vanishes in
+`Ω¹_A`. The submodule `L ⊆ N` on which it vanishes therefore has `N ⧸ L` isomorphic to a
+submodule of the finite module `⋀²_A Ω¹_A`, so `Ω[A⁄K] ⧸ L` is finite when `A` is noetherian.
+As `N` is contained in every submodule with finite quotient, `L = N`. The degree-one map then
+extends to the whole exterior algebra as a twisted derivation
+(`ExteriorAlgebra.liftTwistedDerivation`), and the comparison with the algebraic exterior
+derivative transfers `d ∘ d = 0`.
+
+For the Monsky–Washnitzer algebra in two or more variables the derivative is nonzero in degree
+one: `d (Xᵢ dXⱼ) = dXᵢ ∧ dXⱼ ≠ 0` for `i ≠ j`.
+
+## Main definitions
+
+* `TauCeti.Dagger.Omega.extDeriv`: the exterior derivative on
+  `ExteriorAlgebra A (Omega K A)`, a `K`-linear endomorphism.
+* `TauCeti.Dagger.Omega.extDerivPow`: its restriction `⋀ⁿ_A Ω¹_A → ⋀ⁿ⁺¹_A Ω¹_A` to each
+  degree `n`, with `TauCeti.Dagger.Omega.extDerivPow_comp_extDerivPow`.
+
+## Main results
+
+* `TauCeti.Dagger.Omega.extDeriv_algebraMap`, `TauCeti.Dagger.Omega.extDeriv_ι_d`: in degree zero
+  it is the universal derivation `d`, and it kills exact `1`-forms.
+* `TauCeti.Dagger.Omega.exteriorAlgebra_inductionOn`: induction from functions and exact
+  `1`-forms.
+* `TauCeti.Dagger.Omega.extDeriv_mul`: the graded Leibniz rule.
+* `TauCeti.Dagger.Omega.extDeriv_smul_ιMulti`: `d (a • db₁ ∧ ⋯ ∧ dbₙ) = da ∧ db₁ ∧ ⋯ ∧ dbₙ`.
+* `TauCeti.Dagger.Omega.extDeriv_mem_exteriorPower`: it maps `⋀ⁿ` into `⋀ⁿ⁺¹`.
+* `TauCeti.Dagger.Omega.extDeriv_extDeriv`: `d ∘ d = 0`.
+* `TauCeti.Dagger.Omega.extDeriv_unique`: the properties above determine it.
+* `TauCeti.Dagger.Omega.map_ofKaehler_extDeriv`: it is compatible with the algebraic exterior
+  derivative along `Ω[A⁄K] → Ω¹_A`.
+* `TauCeti.Dagger.Omega.extDeriv_X_smul_ι_d_X_ne_zero`: `d (Xᵢ dXⱼ) ≠ 0` in `K⟨X⟩†` for `i ≠ j`.
 
 ## References
 
+* E. Grosse-Klönne, *Rigid analytic spaces with overconvergent structure sheaf*,
+  J. reine angew. Math. 519 (2000), §4.1.
 * E. Grosse-Klönne, *Finiteness of de Rham cohomology in rigid analysis*, Duke Math. J. 113
   (2002), §1.2.
-* K. Kedlaya, *Finiteness of rigid cohomology with coefficients*, Duke Math. J. 134 (2006), §3.1.
 -/
 
 public section
-noncomputable section
 
-open CategoryTheory
+open CliffordAlgebra
 
 namespace TauCeti.Dagger.Omega
 
-/-! ### Overconvergent de Rham complex and cohomology -/
+variable (K A : Type*) [CommRing K] [CommRing A] [Algebra K A]
 
-section DeRham
-variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A] [IsNoetherianRing A]
-  [Module.Finite A (Omega R A)]
+variable {K A} in
+/-- **Induction on the exterior algebra of universally finite differentials**: a predicate
+holding on scalars `algebraMap A _ a` and on exact `1`-forms `ι (d a)`, and closed under products
+and sums, holds everywhere. -/
+@[elab_as_elim]
+theorem exteriorAlgebra_inductionOn {motive : ExteriorAlgebra A (Omega K A) → Prop}
+    (x : ExteriorAlgebra A (Omega K A))
+    (algebraMap : ∀ a : A, motive (algebraMap A (ExteriorAlgebra A (Omega K A)) a))
+    (ι_d : ∀ a : A, motive (ExteriorAlgebra.ι A (d K A a)))
+    (mul : ∀ x y, motive x → motive y → motive (x * y))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) :
+    motive x := by
+  -- Every element comes from the algebraic de Rham algebra, where the induction is available.
+  obtain ⟨x, rfl⟩ := ExteriorAlgebra.map_surjective_iff.mpr (ofKaehler_surjective K A) x
+  induction x using KaehlerDeRham.inductionOn with
+  | algebraMap a => simpa using algebraMap a
+  | ι_D a => simpa using ι_d a
+  | mul x y ihx ihy => simpa using mul _ _ ihx ihy
+  | add x y ihx ihy => simpa using add _ _ ihx ihy
 
-/-- **The universally finite (overconvergent) de Rham cochain complex**
-`0 → ⋀⁰ Ω¹ → ⋀¹ Ω¹ → ⋀² Ω¹ → ⋯` in `ModuleCat R`. -/
-def deRhamComplex : CochainComplex (ModuleCat R) ℕ :=
-  CochainComplex.of (fun q ↦ ModuleCat.of R (⋀[A]^q (Omega R A)))
-    (fun q ↦ ModuleCat.ofHom (extDerivPow R A q))
-    (fun q ↦ ModuleCat.hom_ext (extDerivPow_comp_extDerivPow q))
+/-! ### The exterior derivative in degree one -/
 
-/-- Canonical identification of `(deRhamComplex R A).X q` with `⋀[A]^q (Omega R A)`. -/
-def deRhamComplexXIso (q : ℕ) : (deRhamComplex R A).X q ≅ ModuleCat.of R (⋀[A]^q (Omega R A)) :=
-  Iso.refl _
+section DegreeOne
 
-@[reassoc] theorem deRhamComplex_d (q : ℕ) :
-    (deRhamComplex R A).d q (q + 1) ≫ (deRhamComplexXIso R A (q + 1)).hom =
-      (deRhamComplexXIso R A q).hom ≫ ModuleCat.ofHom (extDerivPow R A q) := by
-  simp [deRhamComplexXIso, deRhamComplex, CochainComplex.of_d]
-theorem deRhamComplex_d_apply (q : ℕ) (x : (deRhamComplex R A).X q) :
-    (deRhamComplex R A).d q (q + 1) x =
-      (deRhamComplexXIso R A (q + 1)).inv
-        (extDerivPow R A q ((deRhamComplexXIso R A q).hom x)) := by
-  rw [(Iso.eq_comp_inv _).mpr (deRhamComplex_d R A q), ModuleCat.comp_apply, ModuleCat.comp_apply,
-    ConcreteCategory.hom_ofHom]
+/-- The algebraic exterior derivative of a Kähler `1`-form, pushed forward to universally finite
+differential forms. -/
+private noncomputable def preExtDerivOne : Ω[A⁄K] →ₗ[K] ExteriorAlgebra A (Omega K A) :=
+  (ExteriorAlgebra.map (ofKaehler K A)).toLinearMap.restrictScalars K ∘ₗ
+    KaehlerDeRham.extDeriv K A ∘ₗ (ExteriorAlgebra.ι A).restrictScalars K
 
-/-- The `R`-submodule of closed `q`-forms `ker (d : Ω^q → Ω^{q+1})`. -/
-def closedForms (q : ℕ) : Submodule R (⋀[A]^q (Omega R A)) :=
-  LinearMap.ker (extDerivPow R A q)
+private theorem preExtDerivOne_apply (ω : Ω[A⁄K]) :
+    preExtDerivOne K A ω =
+      ExteriorAlgebra.map (ofKaehler K A) (KaehlerDeRham.extDeriv K A (ExteriorAlgebra.ι A ω)) :=
+  (rfl)
 
-/-- The `R`-submodule of exact `q`-forms: `⊥` in degree `0` and `range d` in degree `q + 1`. -/
-def exactForms : (q : ℕ) → Submodule R (⋀[A]^q (Omega R A))
-  | 0 => ⊥
-  | q + 1 => LinearMap.range (extDerivPow R A q)
+variable {K A}
 
-@[simp] theorem mem_closedForms {q : ℕ} (ω : ⋀[A]^q (Omega R A)) :
-    ω ∈ closedForms R A q ↔ extDerivPow R A q ω = 0 := Iff.rfl
-@[simp] theorem exactForms_zero : exactForms R A 0 = ⊥ := (rfl)
-@[simp] theorem exactForms_succ (q : ℕ) :
-    exactForms R A (q + 1) = LinearMap.range (extDerivPow R A q) := (rfl)
-theorem exactForms_le_closedForms : (q : ℕ) → exactForms R A q ≤ closedForms R A q
-  | 0 => by simp
-  | q + 1 => LinearMap.range_le_ker_iff.mpr (extDerivPow_comp_extDerivPow q)
-theorem extDerivPow_mem_closedForms (q : ℕ) (ω : ⋀[A]^q (Omega R A)) :
-    extDerivPow R A q ω ∈ closedForms R A (q + 1) :=
-  exactForms_le_closedForms R A (q + 1) ⟨ω, rfl⟩
+private theorem preExtDerivOne_smul (a : A) (ω : Ω[A⁄K]) :
+    preExtDerivOne K A (a • ω) =
+      ExteriorAlgebra.ι A (d K A a) * ExteriorAlgebra.ι A (ofKaehler K A ω) +
+        a • preExtDerivOne K A ω := by
+  simp [preExtDerivOne_apply]
 
-/-- **Overconvergent de Rham cohomology** `H^q_dR(A/R)`. -/
-abbrev deRhamCohomology (q : ℕ) : Type _ := (deRhamComplex R A).homology q
+private theorem preExtDerivOne_mem (ω : Ω[A⁄K]) :
+    preExtDerivOne K A ω ∈ ⋀[A]^2 (Omega K A) :=
+  (ofKaehler K A).exteriorAlgebra_map_mem_exteriorPower
+    (KaehlerDeRham.extDeriv_mem_exteriorPower (ExteriorAlgebra.ι_mem_exteriorPower_one ω))
 
-theorem deRhamComplex_d_eq_zero_of_mem_closedForms (q : ℕ) {ω : ⋀[A]^q (Omega R A)}
-    (hω : ω ∈ closedForms R A q) :
-    (deRhamComplex R A).d q (q + 1) ((deRhamComplexXIso R A q).inv ω) = 0 :=
-  (HomologicalComplex.moduleCat_d_inv_eq_zero_iff _ _ (deRhamComplex_d R A) ω).mpr hω
+/-- On the kernel of `Ω[A⁄K] → Ω¹_A`, the pushed-forward derivative is `A`-linear. -/
+private noncomputable def preExtDerivOneKer :
+    LinearMap.ker (ofKaehler K A) →ₗ[A] ExteriorAlgebra A (Omega K A) where
+  toFun ω := preExtDerivOne K A ω
+  map_add' ω η := map_add _ _ _
+  map_smul' a ω := by
+    rw [Submodule.coe_smul, preExtDerivOne_smul, LinearMap.mem_ker.mp ω.property, map_zero,
+      mul_zero, zero_add, RingHom.id_apply]
 
-namespace deRhamCohomology
-/-- The cycle-class map from closed `q`-forms to `deRhamCohomology R A q`. -/
-def mk (q : ℕ) : closedForms R A q →ₗ[R] deRhamCohomology R A q :=
-  (deRhamComplex R A).moduleCatCohomologyClassOfIso (fun q ↦ ⋀[A]^q (Omega R A))
-    (closedForms R A) (deRhamComplexXIso R A)
-    (fun _ z ↦ (mem_closedForms R A z).trans
-      (HomologicalComplex.moduleCat_d_inv_eq_zero_iff _ _ (deRhamComplex_d R A) z).symm) q
+variable [IsNoetherianRing A] [Module.Finite A (Omega K A)]
 
-/-- Compatibility of `deRhamCohomology.mk` with `HomologicalComplex.moduleCatHomologyClass`. -/
-theorem mk_eq_moduleCatHomologyClass (q : ℕ) :
-    mk R A q = (deRhamComplex R A).moduleCatHomologyClass (Z := closedForms R A q)
-        (CochainComplex.next ℕ q) ((deRhamComplexXIso R A q).inv.hom ∘ₗ (closedForms R A q).subtype)
-        (fun ω ↦ deRhamComplex_d_eq_zero_of_mem_closedForms R A q ω.property) :=
-  LinearMap.ext fun _ ↦ by
-    rw [mk, HomologicalComplex.moduleCatCohomologyClassOfIso_apply,
-      HomologicalComplex.moduleCatHomologyClass_apply]
-    congr 1
+/-- The pushed-forward derivative kills the kernel of `Ω[A⁄K] → Ω¹_A`. -/
+private theorem preExtDerivOne_eq_zero {ω : Ω[A⁄K]} (hω : ofKaehler K A ω = 0) :
+    preExtDerivOne K A ω = 0 := by
+  -- The submodule of the kernel on which the derivative vanishes.
+  let L : Submodule A Ω[A⁄K] :=
+    { carrier := {η | ofKaehler K A η = 0 ∧ preExtDerivOne K A η = 0}
+      add_mem' := fun h₁ h₂ ↦ by simp [h₁.1, h₂.1, h₁.2, h₂.2]
+      zero_mem' := by simp
+      smul_mem' := fun a η h ↦ by simp [preExtDerivOne_smul, h.1, h.2] }
+  -- The range of the derivative on the kernel is finite, as a submodule of the finite `⋀²`.
+  have : IsNoetherian A (⋀[A]^2 (Omega K A)) := isNoetherian_of_isNoetherianRing_of_finite _ _
+  have : IsNoetherian A (LinearMap.range (preExtDerivOneKer (K := K) (A := A))) :=
+    isNoetherian_of_le (by rintro _ ⟨η, rfl⟩; exact preExtDerivOne_mem η.val)
+  have : Module.Finite A (LinearMap.ker (ofKaehler K A) ⧸ LinearMap.ker preExtDerivOneKer) :=
+    .equiv preExtDerivOneKer.quotKerEquivRange.symm
+  -- `Ω[A⁄K] ⧸ L` is an extension of `Ω¹_A` by a quotient of that range, hence finite.
+  have hexact := ((LinearMap.exact_subtype_ker_map (ofKaehler K A)).exact_mapQ_iff
+    (p := LinearMap.ker preExtDerivOneKer) (q := L) (r := ⊥)
+    (fun η hη ↦ ⟨LinearMap.mem_ker.mp η.property, LinearMap.mem_ker.mp hη⟩)
+    (fun _ hη ↦ (Submodule.mem_bot A).mpr hη.1)).mpr (by simp)
+  have : Module.Finite A (Ω[A⁄K] ⧸ L) := .of_exact hexact fun y ↦ by
+    obtain ⟨ω, rfl⟩ := Submodule.mkQ_surjective _ y
+    obtain ⟨η, rfl⟩ := ofKaehler_surjective K A ω
+    exact ⟨Submodule.Quotient.mk η, rfl⟩
+  exact (ofKaehler_eq_zero_iff.mp hω L this).2
 
-/-- Every cohomology class in `deRhamCohomology R A q` has a closed `q`-form representative. -/
-theorem mk_surjective (q : ℕ) : Function.Surjective (mk R A q) :=
-  (deRhamComplex R A).moduleCatCohomologyClassOfIso_surjective _ _ _ _ q
-/-- A closed `q`-form represents zero in `deRhamCohomology R A q` iff it is exact. -/
-@[simp] theorem mk_eq_zero_iff (q : ℕ) (ω : closedForms R A q) :
-    mk R A q ω = 0 ↔ ω.val ∈ exactForms R A q :=
-  (deRhamComplex R A).moduleCatCohomologyClassOfIso_eq_zero_iff _ _ (exactForms R A) _ _
-    (HomologicalComplex.moduleCat_mem_iff_exists_d_eq_inv _ _ _ (deRhamComplex_d R A)
-      (exactForms_zero R A) (exactForms_succ R A)) q ω
-/-- Two closed `q`-forms represent the same cohomology class iff their difference is exact. -/
-theorem mk_eq_iff (q : ℕ) (ω η : closedForms R A q) :
-    mk R A q ω = mk R A q η ↔ (ω - η).val ∈ exactForms R A q := by
-  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
-/-- The kernel of `deRhamCohomology.mk R A q` is the restriction of `exactForms R A q` to
-`closedForms R A q`, since `mk` is only defined on closed forms. -/
-theorem ker_mk (q : ℕ) :
-    LinearMap.ker (mk R A q) = (exactForms R A q).comap (closedForms R A q).subtype :=
-  Submodule.ext (mk_eq_zero_iff R A q)
-/-- In degree `0`, `deRhamCohomology.mk R A 0` is injective since `exactForms R A 0 = ⊥`. -/
-theorem mk_zero_injective : Function.Injective (mk R A 0) :=
-  (injective_iff_map_eq_zero _).mpr fun _ hω ↦ Subtype.ext <| by simpa [exactForms_zero] using hω
+variable (K A) in
+/-- The exterior derivative of universally finite `1`-forms. -/
+private noncomputable def extDerivOne : Omega K A →ₗ[K] ExteriorAlgebra A (Omega K A) :=
+  ((ofKaehler K A).restrictScalars K).liftOfSurjective (ofKaehler_surjective K A)
+    ⟨preExtDerivOne K A, fun _ hω ↦ preExtDerivOne_eq_zero hω⟩
 
-/-- In degree zero, `deRhamCohomology R A 0` is canonically equivalent to `closedForms R A 0`. -/
-def zeroEquivClosedForms : closedForms R A 0 ≃ₗ[R] deRhamCohomology R A 0 :=
-  LinearEquiv.ofBijective (mk R A 0) ⟨mk_zero_injective R A, mk_surjective R A 0⟩
-@[simp] theorem zeroEquivClosedForms_apply (ω : closedForms R A 0) :
-    zeroEquivClosedForms R A ω = mk R A 0 ω := (rfl)
-end deRhamCohomology
+private theorem extDerivOne_ofKaehler (ω : Ω[A⁄K]) :
+    extDerivOne K A (ofKaehler K A ω) = preExtDerivOne K A ω :=
+  LinearMap.equivOfSurjective_apply (f := (ofKaehler K A).restrictScalars K) _ _
 
-/-- If every closed `q`-form is exact, then `deRhamCohomology R A q` is subsingleton. -/
-theorem subsingleton_deRhamCohomology_of_closedForms_le_exactForms {q : ℕ}
-    (h : closedForms R A q ≤ exactForms R A q) : Subsingleton (deRhamCohomology R A q) :=
-  subsingleton_of_forall_eq 0 fun c ↦
-    have ⟨ω, hc⟩ := deRhamCohomology.mk_surjective R A q c
-    hc ▸ (deRhamCohomology.mk_eq_zero_iff R A q ω).mpr (h ω.property)
+private theorem extDerivOne_smul (a : A) (ω : Omega K A) :
+    extDerivOne K A (a • ω) =
+      ExteriorAlgebra.ι A (d K A a) * ExteriorAlgebra.ι A ω + a • extDerivOne K A ω := by
+  obtain ⟨ω, rfl⟩ := ofKaehler_surjective K A ω
+  rw [← map_smul, extDerivOne_ofKaehler, extDerivOne_ofKaehler, preExtDerivOne_smul]
 
-/-- `deRhamComplex R A` is exact in degree `q + 1` iff every closed `(q + 1)`-form is exact. -/
-theorem exactAt_deRhamComplex_succ_iff (q : ℕ) :
-    (deRhamComplex R A).ExactAt (q + 1) ↔ exactForms R A (q + 1) = closedForms R A (q + 1) := by
-  rw [HomologicalComplex.exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
-  exact ⟨fun _ ↦ le_antisymm (exactForms_le_closedForms R A (q + 1)) fun ω hω ↦
-      (deRhamCohomology.mk_eq_zero_iff R A (q + 1) ⟨ω, hω⟩).mp (Subsingleton.elim _ 0),
-    fun h ↦ subsingleton_deRhamCohomology_of_closedForms_le_exactForms R A h.ge⟩
+private theorem extDerivOne_mem (ω : Omega K A) : extDerivOne K A ω ∈ ⋀[A]^2 (Omega K A) := by
+  obtain ⟨ω, rfl⟩ := ofKaehler_surjective K A ω
+  rw [extDerivOne_ofKaehler]
+  exact preExtDerivOne_mem ω
 
-end DeRham
+end DegreeOne
 
-/-! ### Functoriality along homomorphisms of dagger algebras -/
+/-! ### The exterior derivative -/
 
-section Functoriality
-variable {K A B C : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  [CommRing A] [CommRing B] [CommRing C] [Algebra K A] [Algebra K B] [Algebra K C]
-  [IsDaggerAlgebra K A] [IsDaggerAlgebra K B] [IsDaggerAlgebra K C]
-  [IsNoetherianRing A] [IsNoetherianRing B] [IsNoetherianRing C]
+section ExtDeriv
 
-namespace closedForms
-/-- Pullback of closed overconvergent `q`-forms along `f : A →ₐ[K] B`. -/
-def map (f : A →ₐ[K] B) (q : ℕ) : closedForms K A q →ₗ[K] closedForms K B q :=
-  ((formsMap f q).domRestrict (closedForms K A q)).codRestrict (closedForms K B q) fun ω ↦ by
-    rw [mem_closedForms, LinearMap.domRestrict_apply, extDerivPow_formsMap,
-      (mem_closedForms K A ω.val).mp ω.property, map_zero]
-@[simp] theorem coe_map (f : A →ₐ[K] B) (q : ℕ) (ω : closedForms K A q) :
-    (map f q ω).val = formsMap f q ω.val := (rfl)
-@[simp] theorem map_id (q : ℕ) : map (AlgHom.id K A) q = LinearMap.id :=
-  LinearMap.ext fun _ ↦ Subtype.ext (by simp)
-theorem map_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B) (q : ℕ) :
-    map (g.comp f) q = (map g q) ∘ₗ (map f q) :=
-  LinearMap.ext fun _ ↦ Subtype.ext (by simp [formsMap_comp])
-theorem map_mem_exactForms (f : A →ₐ[K] B) : ∀ (q : ℕ) (ω : closedForms K A q),
-    ω.val ∈ exactForms K A q → (map f q ω).val ∈ exactForms K B q
-  | 0, ω, hω => by rw [exactForms_zero, Submodule.mem_bot] at hω ⊢; rw [coe_map, hω, map_zero]
-  | q + 1, _, ⟨η, hη⟩ => ⟨formsMap f q η, by rw [coe_map, extDerivPow_formsMap, hη]⟩
-end closedForms
+variable [IsNoetherianRing A] [Module.Finite A (Omega K A)]
 
-namespace deRhamCohomology
-/-- Covariant functoriality of `deRhamCohomology` along `f : A →ₐ[K] B`. -/
-def map (f : A →ₐ[K] B) (q : ℕ) : deRhamCohomology K A q →ₗ[K] deRhamCohomology K B q :=
-  (LinearMap.liftOfSurjective (R := K) (M := closedForms K A q) (M₂ := deRhamCohomology K A q)
-    (M₃ := deRhamCohomology K B q) (f := mk K A q) (mk_surjective K A q))
-    ⟨(mk K B q).comp (closedForms.map f q), fun ω hω ↦ by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, mk_eq_zero_iff]
-      exact closedForms.map_mem_exactForms f q ω ((mk_eq_zero_iff K A q ω).mp hω)⟩
-@[simp] theorem map_mk (f : A →ₐ[K] B) (q : ℕ) (ω : closedForms K A q) :
-    map f q (mk K A q ω) = mk K B q (closedForms.map f q ω) := by
-  rw [map, LinearMap.equivOfSurjective_apply, LinearMap.comp_apply]
-@[simp] theorem map_id (q : ℕ) : map (AlgHom.id K A) q = LinearMap.id :=
-  LinearMap.ext fun c ↦ by obtain ⟨ω, rfl⟩ := mk_surjective K A q c; simp
-theorem map_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B) (q : ℕ) :
-    map (g.comp f) q = (map g q).comp (map f q) := LinearMap.ext fun c ↦ by
-  obtain ⟨ω, rfl⟩ := mk_surjective K A q c; simp [closedForms.map_comp]
+/-- **The exterior derivative** on the exterior algebra `⋀_A Ω¹_A` of universally finite
+differentials of a noetherian `K`-algebra `A` with finite `Ω¹_A`, for instance a dagger algebra:
+the `K`-linear map extending the universal derivation `d : A → Ω¹_A` in degree zero, killing
+exact `1`-forms `d a`, and satisfying the graded Leibniz rule
+`d (x * y) = d x * y + involute x * d y`. -/
+noncomputable def extDeriv : ExteriorAlgebra A (Omega K A) →ₗ[K] ExteriorAlgebra A (Omega K A) :=
+  ExteriorAlgebra.liftTwistedDerivation (involute (Q := (0 : QuadraticForm A (Omega K A))))
+    ((ExteriorAlgebra.ι A).compDer (d K A))
+    (fun a ω ↦ by
+      simpa using ExteriorAlgebra.ι_mul_eq_involute_mul (d K A a) (ExteriorAlgebra.ι A ω))
+    (extDerivOne K A)
+    (fun a ω ↦ by simpa using extDerivOne_smul a ω)
+    (fun ω ↦ ExteriorAlgebra.mul_ι_add_involute_ι_mul_of_mem_exteriorPower even_two
+      (extDerivOne_mem ω) ω)
 
-/-- An equivalence of `K`-dagger algebras induces a `K`-linear equivalence on de Rham cohomology. -/
-def equivOfAlgEquiv (e : A ≃ₐ[K] B) (q : ℕ) : deRhamCohomology K A q ≃ₗ[K] deRhamCohomology K B q :=
-  LinearEquiv.ofLinearMap (map e.toAlgHom q) (map e.symm.toAlgHom q)
-    (by rw [← map_comp, AlgEquiv.comp_symm, map_id])
-    (by rw [← map_comp, AlgEquiv.symm_comp, map_id])
-@[simp] theorem equivOfAlgEquiv_apply (e : A ≃ₐ[K] B) (q : ℕ) (c : deRhamCohomology K A q) :
-    equivOfAlgEquiv e q c = map e.toAlgHom q c := (rfl)
-@[simp] theorem equivOfAlgEquiv_symm_apply (e : A ≃ₐ[K] B) (q : ℕ) (c : deRhamCohomology K B q) :
-    (equivOfAlgEquiv e q).symm c = map e.symm.toAlgHom q c := (rfl)
-end deRhamCohomology
-end Functoriality
+variable {K A}
 
-section ComplexFunctoriality
-universe u v
-variable {K : Type u} {A B C : Type v} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  [CommRing A] [CommRing B] [CommRing C] [Algebra K A] [Algebra K B] [Algebra K C]
-  [IsDaggerAlgebra K A] [IsDaggerAlgebra K B] [IsDaggerAlgebra K C]
-  [IsNoetherianRing A] [IsNoetherianRing B] [IsNoetherianRing C]
+/-- In degree zero the exterior derivative is the universal derivation `d`. -/
+@[simp]
+theorem extDeriv_algebraMap (a : A) :
+    extDeriv K A (algebraMap A (ExteriorAlgebra A (Omega K A)) a) =
+      ExteriorAlgebra.ι A (d K A a) := by
+  simp [extDeriv]
 
-namespace deRhamComplex
-/-- The cochain map `deRhamComplex K A ⟶ deRhamComplex K B` induced by `f : A →ₐ[K] B`. -/
-def map (f : A →ₐ[K] B) : deRhamComplex K A ⟶ deRhamComplex K B :=
-  CochainComplex.ofHom
-    (fun q ↦ (deRhamComplexXIso K A q).hom ≫ ModuleCat.ofHom (formsMap f q) ≫
-      (deRhamComplexXIso K B q).inv) fun q ↦ by
-      have hcomm : ModuleCat.ofHom (formsMap f q) ≫ ModuleCat.ofHom (extDerivPow K B q) =
-          ModuleCat.ofHom (extDerivPow K A q) ≫ ModuleCat.ofHom (formsMap f (q + 1)) :=
-        ModuleCat.hom_ext (extDerivPow_comp_formsMap f q)
-      rw [(Iso.eq_comp_inv _).mpr (deRhamComplex_d K A q),
-        (Iso.eq_comp_inv _).mpr (deRhamComplex_d K B q)]
-      simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm]
+/-- The exterior derivative kills `1`. -/
+@[simp]
+theorem extDeriv_one : extDeriv K A 1 = 0 := by
+  simp [extDeriv]
 
-@[reassoc] theorem map_f (f : A →ₐ[K] B) (q : ℕ) :
-    (map f).f q ≫ (deRhamComplexXIso K B q).hom =
-      (deRhamComplexXIso K A q).hom ≫ ModuleCat.ofHom (formsMap f q) := by simp [map]
-@[simp] theorem map_id : map (AlgHom.id K A) = 𝟙 _ := by ext q : 2; simp [map]
-theorem map_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B) : map (g.comp f) = map f ≫ map g := by
-  ext q : 2; simp [map, formsMap_comp g f q]
+/-- The exterior derivative kills the constants `K`. -/
+@[simp]
+theorem extDeriv_algebraMap_base (r : K) :
+    extDeriv K A (algebraMap K (ExteriorAlgebra A (Omega K A)) r) = 0 := by
+  rw [Algebra.algebraMap_eq_smul_one, map_smul, extDeriv_one, smul_zero]
 
-/-- The map induced on cohomology by `deRhamComplex.map f` is `deRhamCohomology.map f`. -/
-theorem homologyMap_map (f : A →ₐ[K] B) (q : ℕ) :
-    HomologicalComplex.homologyMap (map f) q = ModuleCat.ofHom (deRhamCohomology.map f q) := by
-  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
-  obtain ⟨ω, rfl⟩ := deRhamCohomology.mk_surjective K A q c
-  rw [ModuleCat.hom_ofHom, deRhamCohomology.map_mk, deRhamCohomology.mk, deRhamCohomology.mk,
-    HomologicalComplex.moduleCatCohomologyClassOfIso_apply,
-    HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
-  refine (HomologicalComplex.moduleCatCohomologyClassOfIso_eq_homologyπ _ _ _ _ _ _ _ ?_).symm
-  rw [HomologicalComplex.iCycles_moduleCatCyclesMk]
-  simpa using ConcreteCategory.congr_hom (map_f f q) ((deRhamComplexXIso K A q).inv ω.val)
-end deRhamComplex
-end ComplexFunctoriality
+/-- The exterior derivative kills exact `1`-forms. -/
+@[simp]
+theorem extDeriv_ι_d (a : A) : extDeriv K A (ExteriorAlgebra.ι A (d K A a)) = 0 := by
+  rw [extDeriv, ExteriorAlgebra.liftTwistedDerivation_ι, ← ofKaehler_D, extDerivOne_ofKaehler,
+    preExtDerivOne_apply, KaehlerDeRham.extDeriv_ι_D, map_zero]
 
-/-! ### Vanishing above the number of variables -/
+/-- **The graded Leibniz rule** for the exterior derivative, via the grade involution. -/
+theorem extDeriv_mul (x y : ExteriorAlgebra A (Omega K A)) :
+    extDeriv K A (x * y) =
+      extDeriv K A x * y + involute (Q := (0 : QuadraticForm A (Omega K A))) x * extDeriv K A y :=
+  ExteriorAlgebra.liftTwistedDerivation_mul _ _ _ _ _ _ x y
 
-/-- When `Omega R A` is subsingleton and `A` is Noetherian, all positive-degree de Rham
-cohomology groups vanish. -/
-theorem subsingleton_deRhamCohomology_succ_of_subsingleton {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [IsNoetherianRing A] [Subsingleton (Omega R A)] (q : ℕ) :
-    Subsingleton (deRhamCohomology R A (q + 1)) :=
-  have := exteriorPower.subsingleton_succ_of_subsingleton (R := A) (M := Omega R A) q
-  subsingleton_deRhamCohomology_of_closedForms_le_exactForms R A (q := q + 1)
-    fun ω _ ↦ Subsingleton.elim ω 0 ▸ zero_mem _
+/-- The Leibniz rule for multiplication by a function: `d (a • x) = da ∧ x + a • d x`. -/
+@[simp]
+theorem extDeriv_smul (a : A) (x : ExteriorAlgebra A (Omega K A)) :
+    extDeriv K A (a • x) = ExteriorAlgebra.ι A (d K A a) * x + a • extDeriv K A x := by
+  simp [extDeriv]
+
+/-- The graded Leibniz rule for a left factor in the `n`-th exterior power. -/
+theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra A (Omega K A)}
+    (hx : x ∈ ⋀[A]^n (Omega K A)) (y : ExteriorAlgebra A (Omega K A)) :
+    extDeriv K A (x * y) = extDeriv K A x * y + (-1 : A) ^ n • (x * extDeriv K A y) := by
+  rw [extDeriv_mul, TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower hx, smul_mul_assoc]
+
+/-- The exterior derivative maps `⋀ⁿ_A Ω¹_A` into `⋀ⁿ⁺¹_A Ω¹_A`. -/
+theorem extDeriv_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra A (Omega K A)}
+    (hx : x ∈ ⋀[A]^n (Omega K A)) : extDeriv K A x ∈ ⋀[A]^(n + 1) (Omega K A) :=
+  ExteriorAlgebra.liftTwistedDerivation_mem_exteriorPower _ _ _ _ _ _ (r := 1)
+    (fun ω ↦ by rw [involute_ι]; exact neg_mem (ExteriorAlgebra.ι_mem_exteriorPower_one ω))
+    (fun _ ↦ ExteriorAlgebra.ι_mem_exteriorPower_one _) extDerivOne_mem hx
+
+/-- The exterior derivative kills products of exact `1`-forms `db₁ ∧ ⋯ ∧ dbₙ`. -/
+@[simp]
+theorem extDeriv_ιMulti_d {n : ℕ} (b : Fin n → A) :
+    extDeriv K A (ExteriorAlgebra.ιMulti A n fun i ↦ d K A (b i)) = 0 := by
+  induction n with
+  | zero => rw [ExteriorAlgebra.ιMulti_zero_apply, extDeriv_one]
+  | succ n ih =>
+    rw [ExteriorAlgebra.ιMulti_succ_apply, extDeriv_mul, extDeriv_ι_d, zero_mul, zero_add]
+    exact mul_eq_zero_of_right _ (ih (Fin.tail b))
+
+/-- **The exterior derivative of an elementary form**:
+`d (a • db₁ ∧ ⋯ ∧ dbₙ) = da ∧ db₁ ∧ ⋯ ∧ dbₙ`, in every degree `n`, including `n = 0`. -/
+theorem extDeriv_smul_ιMulti (a : A) {n : ℕ} (b : Fin n → A) :
+    extDeriv K A (a • ExteriorAlgebra.ιMulti A n fun i ↦ d K A (b i)) =
+      ExteriorAlgebra.ιMulti A (n + 1) (Fin.cons (d K A a) fun i ↦ d K A (b i)) := by
+  rw [extDeriv_smul, extDeriv_ιMulti_d, smul_zero, add_zero, ExteriorAlgebra.ιMulti_succ_apply,
+    Fin.cons_zero]
+  simp only [Matrix.vecTail, Function.comp_def, Fin.cons_succ]
+
+/-- **Compatibility with the algebraic exterior derivative**: the map of exterior algebras induced
+by `Ω[A⁄K] → Ω¹_A` carries the algebraic exterior derivative to the exterior derivative of
+universally finite differential forms. -/
+theorem map_ofKaehler_extDeriv (x : ExteriorAlgebra A Ω[A⁄K]) :
+    ExteriorAlgebra.map (ofKaehler K A) (KaehlerDeRham.extDeriv K A x) =
+      extDeriv K A (ExteriorAlgebra.map (ofKaehler K A) x) := by
+  induction x using KaehlerDeRham.inductionOn with
+  | algebraMap a => simp
+  | ι_D a => simp
+  | mul x y ihx ihy =>
+    rw [KaehlerDeRham.extDeriv_mul, map_add, map_mul, map_mul, ihx, ihy, map_mul, extDeriv_mul,
+      ExteriorAlgebra.map_involute]
+  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy, map_add, map_add]
+
+/-- **The exterior derivative squares to zero.** -/
+@[simp]
+theorem extDeriv_extDeriv (x : ExteriorAlgebra A (Omega K A)) :
+    extDeriv K A (extDeriv K A x) = 0 := by
+  obtain ⟨x, rfl⟩ :=
+    ExteriorAlgebra.map_surjective_iff.mpr (ofKaehler_surjective K A) x
+  rw [← map_ofKaehler_extDeriv, ← map_ofKaehler_extDeriv, KaehlerDeRham.extDeriv_extDeriv,
+    map_zero]
+
+/-- As a `K`-linear endomorphism, the exterior derivative composes with itself to zero. -/
+@[simp]
+theorem extDeriv_comp_extDeriv : (extDeriv K A).comp (extDeriv K A) = 0 :=
+  LinearMap.ext extDeriv_extDeriv
+
+/-- **Uniqueness of the exterior derivative**: a `K`-linear endomorphism of `⋀_A Ω¹_A` that is
+the universal derivation in degree zero, kills `d (d a)`, and satisfies the graded Leibniz rule is
+the exterior derivative. -/
+theorem extDeriv_unique {D : ExteriorAlgebra A (Omega K A) →ₗ[K] ExteriorAlgebra A (Omega K A)}
+    (h_alg : ∀ a : A, D (algebraMap A _ a) = ExteriorAlgebra.ι A (d K A a))
+    (h_sq : ∀ a : A, D (D (algebraMap A _ a)) = 0)
+    (h_mul : ∀ x y : ExteriorAlgebra A (Omega K A),
+      D (x * y) = D x * y + involute (Q := (0 : QuadraticForm A (Omega K A))) x * D y) :
+    D = extDeriv K A := by
+  ext x
+  induction x using exteriorAlgebra_inductionOn with
+  | algebraMap a => rw [h_alg, extDeriv_algebraMap]
+  | ι_d a => rw [← h_alg a, h_sq a, h_alg a, extDeriv_ι_d]
+  | mul x y ihx ihy => rw [h_mul, extDeriv_mul, ihx, ihy]
+  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+
+/-! ### The exterior derivative in each degree -/
+
+variable (K A) in
+/-- **The exterior derivative in degree `n`**: the `K`-linear map `⋀ⁿ_A Ω¹_A → ⋀ⁿ⁺¹_A Ω¹_A`
+obtained by restricting `extDeriv`. -/
+noncomputable def extDerivPow (n : ℕ) : ⋀[A]^n (Omega K A) →ₗ[K] ⋀[A]^(n + 1) (Omega K A) where
+  toFun x := ⟨extDeriv K A x, extDeriv_mem_exteriorPower x.property⟩
+  map_add' x y := Subtype.ext (map_add (extDeriv K A) (x : ExteriorAlgebra A (Omega K A)) y)
+  map_smul' r x := Subtype.ext (map_smul (extDeriv K A) r (x : ExteriorAlgebra A (Omega K A)))
+
+/-- The exterior derivative in degree `n` is `extDeriv` on the underlying exterior algebra. -/
+@[simp]
+theorem coe_extDerivPow_apply {n : ℕ} (x : ⋀[A]^n (Omega K A)) :
+    (extDerivPow K A n x : ExteriorAlgebra A (Omega K A)) = extDeriv K A x :=
+  (rfl)
+
+/-- **The exterior derivative of an elementary form in degree `n`**:
+`d (a • db₁ ∧ ⋯ ∧ dbₙ) = da ∧ db₁ ∧ ⋯ ∧ dbₙ`. -/
+theorem extDerivPow_smul_ιMulti (a : A) {n : ℕ} (b : Fin n → A) :
+    extDerivPow K A n (a • exteriorPower.ιMulti A n fun i ↦ d K A (b i)) =
+      exteriorPower.ιMulti A (n + 1) (Fin.cons (d K A a) fun i ↦ d K A (b i)) :=
+  Subtype.ext (extDeriv_smul_ιMulti a b)
+
+/-- **The exterior derivatives in consecutive degrees compose to zero.** -/
+@[simp]
+theorem extDerivPow_comp_extDerivPow (n : ℕ) :
+    extDerivPow K A (n + 1) ∘ₗ extDerivPow K A n = 0 :=
+  LinearMap.ext fun x ↦ Subtype.ext (extDeriv_extDeriv (x : ExteriorAlgebra A (Omega K A)))
+
+end ExtDeriv
+
+/-! ### The Monsky–Washnitzer algebra -/
 
 section Washnitzer
-variable {σ K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
-/-- Over a complete ultrametric normed field `K`, overconvergent de Rham cohomology of
-`washnitzerAlgebra σ K` vanishes for `q > Nat.card σ`. -/
-theorem subsingleton_deRhamCohomology_washnitzer_of_card_lt [Finite σ] {q : ℕ}
-    (hq : Nat.card σ < q) : Subsingleton (deRhamCohomology K (washnitzerAlgebra σ K) q) :=
-  have := subsingleton_forms_washnitzer_of_card_lt (K := K) hq
-  subsingleton_deRhamCohomology_of_closedForms_le_exactForms K (washnitzerAlgebra σ K)
-    fun ω _ ↦ Subsingleton.elim ω 0 ▸ zero_mem _
+open washnitzerAlgebra
+
+variable {σ : Type*} [Finite σ] {K : Type*} [NormedField K] [IsUltrametricDist K]
+  [CompleteSpace K]
+
+local notation "W" => washnitzerAlgebra σ K
+
+/-- On the Monsky–Washnitzer algebra in at least two variables the exterior derivative is nonzero
+on `1`-forms: `d (Xᵢ dXⱼ) = dXᵢ ∧ dXⱼ ≠ 0` for `i ≠ j`. -/
+theorem extDeriv_X_smul_ι_d_X_ne_zero {i j : σ} (hij : i ≠ j) :
+    extDeriv K W (X σ K i • ExteriorAlgebra.ι W (d K W (X σ K j))) ≠ 0 := by
+  classical
+  let b := washnitzerBasis σ K
+  rw [extDeriv_smul, extDeriv_ι_d, smul_zero, add_zero, ← washnitzerBasis_apply,
+    ← washnitzerBasis_apply]
+  intro h
+  -- Contracting with the coordinate functions `Xᵢ*` and then `Xⱼ*` sends `dXᵢ ∧ dXⱼ` to `1`.
+  have h₁ := congrArg (contractLeft (Q := (0 : QuadraticForm W (Omega K W))) (b.coord j))
+    (congrArg (contractLeft (Q := (0 : QuadraticForm W (Omega K W))) (b.coord i)) h)
+  simp only [contractLeft_ι_mul, contractLeft_ι, map_zero, b, Module.Basis.coord_apply,
+    Module.Basis.repr_self, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij, one_smul,
+    Algebra.algebraMap_eq_smul_one, mul_zero, sub_zero] at h₁
+  exact one_ne_zero h₁
+
 end Washnitzer
 
 end TauCeti.Dagger.Omega

@@ -37,7 +37,7 @@ noncomputable def formsMap (f : A →ₐ[K] B) (q : ℕ) :
     have hfr : f.toRingHom (algebraMap K A r) = algebraMap K B r := f.commutes r
     rw [← algebraMap_smul A r ω, LinearMap.map_smulₛₗ, hfr, algebraMap_smul, RingHom.id_apply]
 
-@[simp] theorem formsMap_apply (f : A →ₐ[K] B) (q : ℕ) (ω : ⋀[A]^q (Omega K A)) :
+theorem formsMap_apply (f : A →ₐ[K] B) (q : ℕ) (ω : ⋀[A]^q (Omega K A)) :
     formsMap f q ω = exteriorPower.mapSemilinear q (mapSemilinear f) ω := (rfl)
 
 @[simp] theorem formsMap_id [IsDaggerAlgebra K A] (q : ℕ) :
@@ -45,7 +45,7 @@ noncomputable def formsMap (f : A →ₐ[K] B) (q : ℕ) :
   LinearMap.ext fun ω ↦ (congrArg (exteriorPower.mapSemilinear q · ω) mapSemilinear_id).trans
     (exteriorPower.mapSemilinear_id_apply q ω)
 
-theorem formsMap_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B) (q : ℕ) :
+@[simp] theorem formsMap_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B) (q : ℕ) :
     formsMap (g.comp f) q = (formsMap g q) ∘ₗ (formsMap f q) := LinearMap.ext fun ω ↦ by
   rw [formsMap_apply, mapSemilinear_comp, exteriorPower.mapSemilinear_comp_apply,
     LinearMap.comp_apply, formsMap_apply, formsMap_apply]

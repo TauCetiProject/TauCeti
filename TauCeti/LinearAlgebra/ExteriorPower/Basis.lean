@@ -317,17 +317,13 @@ theorem exteriorAlgebra_repr_coe_eq (b : Basis I R M) {r : ℕ} (ω : ⋀[R]^r M
           ← ExteriorAlgebra.basis_eq_coe_basis, Module.Basis.coord_apply, Module.Basis.repr_self,
           Finsupp.single_apply, Subtype.ext_iff]) ω
 
-/-- For `i : I`, `(exteriorPower.oneEquiv R M).symm (b i)` is the exterior-power basis vector
-indexed by `{i}`. -/
+/-- For `i : I`, the exterior-power basis vector indexed by `{i}` is
+`(exteriorPower.oneEquiv R M).symm (b i)`. -/
 theorem exteriorPower_one_apply (b : Basis I R M) (i : I) :
-    (exteriorPower.oneEquiv R M).symm (b i) =
-      b.exteriorPower 1 (Set.powersetCard.ofCard (Finset.card_singleton i)) := by
+    b.exteriorPower 1 (Set.powersetCard.ofSingleton i) =
+      (exteriorPower.oneEquiv R M).symm (b i) := by
   rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family, exteriorPower.oneEquiv_symm_apply]
-  congr 1; funext j
-  have hmem : (Set.powersetCard.ofFinEmbEquiv.symm
-      (Set.powersetCard.ofCard (Finset.card_singleton i))) j ∈ ({i} : Finset I) := by
-    rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]; exact Finset.orderEmbOfFin_mem _ _ j
-  exact congrArg b (Finset.mem_singleton.mp hmem).symm
+  congr 1; funext j; simp [Set.powersetCard.ofFinEmbEquiv_symm_ofSingleton]
 
 /-- For `i < j`, the exterior-power basis vector indexed by `{i, j}` is `b i ∧ b j`. -/
 theorem exteriorPower_pair (b : Basis I R M) {i j : I} (hij : i < j) :
@@ -343,17 +339,17 @@ theorem exteriorPower_pair (b : Basis I R M) {i j : I} (hij : i < j) :
 the `k`-th coordinate of `m` in `b`. -/
 theorem exteriorPower_one_repr_oneEquiv_symm (b : Basis I R M) (m : M) (k : I) :
     (b.exteriorPower 1).repr ((exteriorPower.oneEquiv R M).symm m)
-        (Set.powersetCard.ofCard (Finset.card_singleton k)) = b.repr m k := by
+        (Set.powersetCard.ofSingleton k) = b.repr m k := by
   classical
   exact LinearMap.congr_fun
     (b.ext
-      (f₁ := ((b.exteriorPower 1).coord (Set.powersetCard.ofCard (Finset.card_singleton k))).comp
+      (f₁ := ((b.exteriorPower 1).coord (Set.powersetCard.ofSingleton k)).comp
         (exteriorPower.oneEquiv R M).symm.toLinearMap)
       (f₂ := b.coord k)
       fun i ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, exteriorPower_one_apply,
-          Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, Subtype.ext_iff,
-          Set.powersetCard.val_ofCard, Finset.singleton_inj]) m
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← exteriorPower_one_apply,
+          Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
+          Equiv.apply_eq_iff_eq]) m
 
 end Repr
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Dagger.Omega.DeRham.Basic
+public import TauCeti.RingTheory.Dagger.Omega.DeRham.Complex
 public import TauCeti.RingTheory.Dagger.Omega.DeRham.Coordinates
 public import TauCeti.RingTheory.Dagger.Poincare
 
@@ -47,52 +47,52 @@ variable {σ K : Type*} [Finite σ] [NormedField K] [IsUltrametricDist K] [Compl
 variable (σ K) in
 /-- In characteristic zero, closed `0`-forms on `W = K⟨X_σ⟩†` are `K`-linearly equivalent to `K`. -/
 noncomputable def closedFormsZeroWashnitzerEquiv :
-    K ≃ₗ[K] closedForms K (washnitzerAlgebra σ K) 0 where
-  toFun c := ⟨(exteriorPower.zeroEquiv (washnitzerAlgebra σ K) _).symm (algebraMap K _ c), by
+    closedForms K (washnitzerAlgebra σ K) 0 ≃ₗ[K] K where
+  toFun ω := MvPowerSeries.constantCoeff (exteriorPower.zeroEquiv _ _ ω.val).val
+  map_add' _ _ := by simp [map_add]
+  map_smul' a ω := by
+    simp only [smul_eq_mul, RingHom.id_apply, SetLike.val_smul]
+    rw [← IsScalarTower.algebraMap_smul (washnitzerAlgebra σ K) a ω.val,
+      LinearEquiv.map_smul, Algebra.smul_def]
+    simp [MvPowerSeries.algebraMap_apply]
+  invFun c := ⟨(exteriorPower.zeroEquiv (washnitzerAlgebra σ K) _).symm (algebraMap K _ c), by
     rw [mem_closedForms, extDerivPow_zero_zeroEquiv_symm, (d K _).map_algebraMap,
       LinearEquiv.map_zero]⟩
-  map_add' _ _ := Subtype.ext (by simp [map_add])
-  map_smul' a _ := Subtype.ext <| by
-    simp only [smul_eq_mul, RingHom.id_apply, SetLike.val_smul]
-    rw [map_mul, ← Algebra.smul_def, ← IsScalarTower.algebraMap_smul (washnitzerAlgebra σ K) a,
-      LinearEquiv.map_smul, IsScalarTower.algebraMap_smul]
-  invFun ω := MvPowerSeries.constantCoeff (exteriorPower.zeroEquiv _ _ ω.val).val
-  left_inv _ := by simp [MvPowerSeries.algebraMap_apply]
-  right_inv ω := Subtype.ext <| by
+  left_inv ω := Subtype.ext <| by
     dsimp only; set f := exteriorPower.zeroEquiv _ _ ω.val
     have hdf : d K (washnitzerAlgebra σ K) f = 0 := by
       rw [← oneEquiv_extDerivPow_zero, (mem_closedForms K _ ω.val).mp ω.property,
         LinearEquiv.map_zero]
     rw [← (d_eq_zero_iff_eq_algebraMap_constantCoeff f).mp hdf, LinearEquiv.symm_apply_apply]
+  right_inv _ := by simp [MvPowerSeries.algebraMap_apply]
 
-@[simp] theorem coe_closedFormsZeroWashnitzerEquiv_apply (c : K) :
-    (closedFormsZeroWashnitzerEquiv σ K c).val =
-      (exteriorPower.zeroEquiv (washnitzerAlgebra σ K) _).symm (algebraMap K _ c) := (rfl)
-@[simp] theorem closedFormsZeroWashnitzerEquiv_symm_apply
+@[simp] theorem closedFormsZeroWashnitzerEquiv_apply
     (ω : closedForms K (washnitzerAlgebra σ K) 0) :
-    (closedFormsZeroWashnitzerEquiv σ K).symm ω =
+    closedFormsZeroWashnitzerEquiv σ K ω =
       MvPowerSeries.constantCoeff (exteriorPower.zeroEquiv _ _ ω.val).val := (rfl)
+@[simp] theorem coe_closedFormsZeroWashnitzerEquiv_symm_apply (c : K) :
+    ((closedFormsZeroWashnitzerEquiv σ K).symm c).val =
+      (exteriorPower.zeroEquiv (washnitzerAlgebra σ K) _).symm (algebraMap K _ c) := (rfl)
 
 variable (σ K) in
 /-- **Degree-zero de Rham cohomology of a dagger polydisc in characteristic zero**:
 `H⁰_dR(K⟨X_σ⟩† / K) ≃ₗ[K] K`. -/
 noncomputable def deRhamCohomologyZeroWashnitzerEquiv :
-    K ≃ₗ[K] deRhamCohomology K (washnitzerAlgebra σ K) 0 :=
-  (closedFormsZeroWashnitzerEquiv σ K).trans
-    (deRhamCohomology.zeroEquivClosedForms K (washnitzerAlgebra σ K))
+    deRhamCohomology K (washnitzerAlgebra σ K) 0 ≃ₗ[K] K :=
+  (deRhamCohomology.zeroEquivClosedForms K (washnitzerAlgebra σ K)).trans
+    (closedFormsZeroWashnitzerEquiv σ K)
 
-@[simp] theorem deRhamCohomologyZeroWashnitzerEquiv_apply (c : K) :
-    deRhamCohomologyZeroWashnitzerEquiv σ K c =
-      deRhamCohomology.mk K (washnitzerAlgebra σ K) 0 (closedFormsZeroWashnitzerEquiv σ K c) :=
-  deRhamCohomology.zeroEquivClosedForms_apply _ _ _
-@[simp] theorem deRhamCohomologyZeroWashnitzerEquiv_symm_mk
+@[simp] theorem deRhamCohomologyZeroWashnitzerEquiv_mk
     (ω : closedForms K (washnitzerAlgebra σ K) 0) :
-    (deRhamCohomologyZeroWashnitzerEquiv σ K).symm
-        (deRhamCohomology.mk K (washnitzerAlgebra σ K) 0 ω) =
+    deRhamCohomologyZeroWashnitzerEquiv σ K (deRhamCohomology.mk K (washnitzerAlgebra σ K) 0 ω) =
       MvPowerSeries.constantCoeff (exteriorPower.zeroEquiv _ _ ω.val).val := by
-  rw [← deRhamCohomology.zeroEquivClosedForms_apply, deRhamCohomologyZeroWashnitzerEquiv,
-    LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    closedFormsZeroWashnitzerEquiv_symm_apply]
+  rw [deRhamCohomologyZeroWashnitzerEquiv, LinearEquiv.trans_apply,
+    deRhamCohomology.zeroEquivClosedForms_mk, closedFormsZeroWashnitzerEquiv_apply]
+@[simp] theorem deRhamCohomologyZeroWashnitzerEquiv_symm_apply (c : K) :
+    (deRhamCohomologyZeroWashnitzerEquiv σ K).symm c =
+      deRhamCohomology.mk K (washnitzerAlgebra σ K) 0
+        ((closedFormsZeroWashnitzerEquiv σ K).symm c) := by
+  simp [deRhamCohomologyZeroWashnitzerEquiv]
 end DegreeZero
 /-! ### Degree one: exactness and unique potentials -/
 section DegreeOne

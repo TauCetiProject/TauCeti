@@ -120,12 +120,13 @@ private theorem washnitzerBasis_exteriorPower_two_repr_extDerivPow_one [Finite �
       Subtype.ext_iff, true_iff]; simpa [u, Set.powersetCard.val_ofCard] using hx
   rw [hatt, Finset.sum_pair (fun h ↦ hij.ne (congrArg Subtype.val h))]
   have hei (hi : i ∈ u) :
-      Set.powersetCard.erase u i hi = Set.powersetCard.ofCard (Finset.card_singleton j) :=
+      Set.powersetCard.erase u i hi = Set.powersetCard.ofSingleton j :=
     Subtype.ext (by simp [u, hij.ne])
   have hej (hj : j ∈ u) :
-      Set.powersetCard.erase u j hj = Set.powersetCard.ofCard (Finset.card_singleton i) :=
+      Set.powersetCard.erase u j hj = Set.powersetCard.ofSingleton i :=
     Subtype.ext <| by
-      simp only [u, Set.powersetCard.val_erase, Set.powersetCard.val_ofCard]
+      simp only [u, Set.powersetCard.val_erase, Set.powersetCard.val_ofCard,
+        Set.powersetCard.coe_ofSingleton]
       rw [Finset.pair_comm]
       simp [hij.ne']
   -- Since `i < j`, `i` has sign `+1` (`{x ∈ u | x < i} = ∅`) and `j` has sign `-1` (`{i}`).

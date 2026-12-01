@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Dagger.Omega.DeRham
+public import TauCeti.RingTheory.Dagger.Omega.DeRham.Basic
 public import TauCeti.RingTheory.Dagger.Omega.Forms
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 
 /-!
 # Degreewise properties and functoriality of the overconvergent exterior derivative
 
-Complements `TauCeti.RingTheory.Dagger.Omega.DeRham` with additional properties of
+Complements `TauCeti.RingTheory.Dagger.Omega.DeRham.Basic` with additional properties of
 `TauCeti.Dagger.Omega.extDeriv` and `TauCeti.Dagger.Omega.extDerivPow` needed for the
 overconvergent de Rham complex: anticommutation with the grade involution, degree-zero
 identification with `Omega.d`, scalar and graded Leibniz rules on `⋀^q`, vanishing on exact
@@ -129,7 +129,7 @@ theorem mapSemilinear_extDerivPow (f : A →ₐ[K] B) (q : ℕ) (ω : ⋀[A]^q (
       mapSemilinear_extDeriv f ω.val
 
 /-- Naturality of `extDerivPow` with respect to `formsMap`. -/
-theorem extDerivPow_formsMap (f : A →ₐ[K] B) (q : ℕ) (ω : ⋀[A]^q (Omega K A)) :
+@[simp] theorem extDerivPow_formsMap (f : A →ₐ[K] B) (q : ℕ) (ω : ⋀[A]^q (Omega K A)) :
     extDerivPow K B q (formsMap f q ω) =
       formsMap f (q + 1) (extDerivPow K A q ω) := by
   simpa only [formsMap_apply] using (mapSemilinear_extDerivPow f q ω).symm

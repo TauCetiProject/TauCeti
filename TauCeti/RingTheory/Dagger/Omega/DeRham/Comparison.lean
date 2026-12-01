@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
-public import TauCeti.RingTheory.Dagger.Omega.DeRham
+public import TauCeti.RingTheory.Dagger.Omega.DeRham.Basic
 public import TauCeti.RingTheory.Dagger.Omega.Kaehler
 public import TauCeti.RingTheory.DeRham.Differential
 

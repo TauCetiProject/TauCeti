@@ -145,6 +145,11 @@ theorem hom_ext {M : Type*} [AddCommGroup M] [Module A M] {u v : Omega K A →�
     (h : ∀ a, u (d K A a) = v (d K A a)) : u = v :=
   LinearMap.ext_on_range (span_range_d K A) h
 
+/-- In characteristic `p`, `d (f ^ p) = 0` in `Omega K A` for every `K`-algebra `A` when
+`CharP K p`. -/
+theorem d_pow_charP (p : ℕ) [CharP K p] (f : A) : d K A (f ^ p) = 0 := by
+  rw [(d K A).leibniz_pow, ← Nat.cast_smul_eq_nsmul K, CharP.cast_eq_zero, zero_smul]
+
 variable {M : Type*} [AddCommGroup M] [Module A M] [Module K M] [IsScalarTower K A M]
   [IsNoetherian A M]
 
