@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Free.BCH
+public import TauCeti.Algebra.Lie.Graded.Truncation
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.LowerCentralSeries
 public import TauCeti.Algebra.Lie.Rat
@@ -43,6 +44,9 @@ this map is injective, which gives associativity there; evaluating the three gen
 * `TauCeti.BCHGroup`: the group structure it defines on the underlying set, with
   `TauCeti.BCHGroup.exp` and `TauCeti.BCHGroup.log`.
 * `TauCeti.BCHGroup.map`: the group homomorphism induced by a Lie homomorphism.
+* `TauCeti.BCHGroup.truncatedMap`: the BCH group transition induced by
+  `PositiveDegrees.truncationMap`; `BCHGroup.truncatedMap_id` and `BCHGroup.truncatedMap_comp`
+  give the tower laws.
 * `LieSubalgebra.bchSubgroup`: the subgroup of exponentials of a Lie subalgebra; it is normal for
   a Lie ideal (`LieIdeal.bchSubgroup_normal`).
 * `LieIdeal.bchQuotientEquiv`: the quotient by the subgroup of a Lie ideal is the BCH group of the
@@ -522,6 +526,44 @@ theorem _root_.LieIdeal.bchQuotientEquiv_mk (I : LieIdeal ℚ L) (x : L) :
     LieIdeal.mkQ_apply]
 
 end Group
+
+section Truncation
+
+variable {N : Type*} [AddCommMonoid N] [DecidableEq N] [LieRing L] [LieAlgebra ℚ L]
+  (d : PositiveDegrees N) (ℒ : N → Submodule ℚ L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+
+/-- The transition from the BCH group of the order-`l` Lie truncation to that of order
+`k ≤ l`, induced by `PositiveDegrees.truncationMap`. -/
+noncomputable def truncatedMap {k l : ℕ} (h : k ≤ l) :
+    BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℒ k) :=
+  map (d.truncationMap ℒ h)
+
+/-- On group elements, `truncatedMap` acts by the underlying Lie truncation map. -/
+@[simp]
+theorem truncatedMap_apply {k l : ℕ} (h : k ≤ l) (a : BCHGroup (d.truncatedLie ℒ l)) :
+    truncatedMap d ℒ h a = exp (d.truncationMap ℒ h (log a)) := by
+  rw [truncatedMap, ← exp_log a, map_exp, log_exp]
+
+/-- The BCH transition `truncatedMap` at a fixed order is the identity. -/
+@[simp]
+theorem truncatedMap_id (k : ℕ) :
+    truncatedMap d ℒ (le_refl k) = MonoidHom.id (BCHGroup (d.truncatedLie ℒ k)) := by
+  apply MonoidHom.ext
+  intro a
+  simp only [truncatedMap_apply, PositiveDegrees.truncationMap_refl, LieHom.id_apply,
+    exp_log, MonoidHom.id_apply]
+
+/-- Two successive BCH transitions `truncatedMap` compose to the direct transition. -/
+@[simp]
+theorem truncatedMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
+    (truncatedMap d ℒ hkl).comp (truncatedMap d ℒ hlm) =
+      truncatedMap d ℒ (hkl.trans hlm) := by
+  apply MonoidHom.ext
+  intro a
+  simp only [MonoidHom.comp_apply, truncatedMap_apply, log_exp, ← LieHom.comp_apply,
+    PositiveDegrees.truncationMap_comp]
+
+end Truncation
 
 noncomputable section RestrictScalars
 
