@@ -97,7 +97,8 @@ private theorem exists_norm_sub_lt_sqrt_half_finrank (L : Submodule ℤ E)
   have hdev := abs_tsum_gaussian_dual_sub_covolume_le (dual L) u
   rw [dual_dual] at hdev
   have hdev' : |gaussianSum L 1 u - covolume (dual L)| ≤ covolume (dual L) * R := by
-    simpa [gaussianSum_def, R, f] using hdev
+    rw [gaussianSum_def]
+    simpa only [one_pow, div_one, neg_mul, R, f] using hdev
   have hcenter := gaussianSum_zero_eq L (s := 1) zero_lt_one
   simp only [inv_one, one_pow, mul_one, ← covolume_dual, hmass] at hcenter
   by_contra! havoid
@@ -105,7 +106,8 @@ private theorem exists_norm_sub_lt_sqrt_half_finrank (L : Submodule ℤ E)
     simpa only [sub_neg_eq_add] using havoid (-(x : E)) (L.neg_mem x.property)
   have hu : gaussianSum L 1 u ≤ (8 / 27) * gaussianSum L 1 0 := by
     rw [gaussianSum_def, ← (Equiv.subtypeUnivEquiv hevery).tsum_eq]
-    simpa [neg_mul] using tsum_gaussian_outside_sqrt_half_finrank_le L hn u
+    simpa only [Equiv.subtypeUnivEquiv_apply, one_pow, div_one] using
+      tsum_gaussian_outside_sqrt_half_finrank_le L hn u
   rw [hcenter] at hu
   -- The centered dual mass bounds the nonzero mass by `8 / 19`, leaving a strict gap.
   have hlow := (abs_le.mp hdev').1
