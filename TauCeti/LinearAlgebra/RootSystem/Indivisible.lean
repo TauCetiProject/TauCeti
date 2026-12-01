@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.BaseExists
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import TauCeti.LinearAlgebra.RootSystem.BaseExists
+public import TauCeti.LinearAlgebra.RootSystem.ProportionalRoot
 
 /-!
 # The indivisible roots of a root pairing
@@ -26,8 +27,8 @@ would pair to `8` with it, so a root that is not indivisible is twice an indivis
 (`RootPairing.exists_isIndivisible_root_eq_two_smul`), and two linearly dependent indivisible roots
 agree up to sign: the indivisible subsystem is reduced (`RootPairing.instIsReducedIndivisible`).
 Its roots span the same space; over a field, so do its coroots, since the coroot of `2α` is half
-that of `α`. The reflections at `α` and `2α` agree, so the indivisible subsystem has the same
-reflections and the same Weyl group as the root pairing.
+that of `α`. The reflections at `α` and `2α` agree (`RootPairing.reflection_eq_of_root_eq_smul`),
+so the indivisible subsystem has the same reflections and the same Weyl group as the root pairing.
 
 This is the standard reduction of nonreduced root systems to reduced ones: results stated for
 reduced root pairings, such as Mathlib's `RootPairing.nonempty_base`, apply to the indivisible
@@ -48,7 +49,6 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 
 * `RootPairing.isIndivisible_reflectionPerm_iff`: reflections preserve indivisibility.
 * `RootPairing.isIndivisible_of_isReduced`: in a reduced root pairing every root is indivisible.
-* `RootPairing.reflection_eq_of_root_eq_smul`: proportional roots have the same reflection.
 * `RootPairing.exists_isIndivisible_root_eq_two_smul`: in a finite crystallographic root pairing,
   a root that is not indivisible is twice an indivisible root.
 * `RootPairing.instIsReducedIndivisible`: the indivisible subsystem is reduced.
@@ -160,16 +160,6 @@ instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
 theorem indivisible_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S]
     (i j : {i // P.IsIndivisible i}) : P.indivisible.pairingIn S i j = P.pairingIn S i j :=
   (rfl)
-
-/-! ### Proportional roots -/
-
-/-- Proportional roots have the same reflection: if `α = t • β`, then the coroot of `β` is
-`t` times that of `α`, and `s_α = s_β`. -/
-theorem reflection_eq_of_root_eq_smul [Finite ι] [HasUniqueDiv M] [HasUniqueDiv N] {i j : ι}
-    {t : R} (h : P.root i = t • P.root j) : P.reflection i = P.reflection j := by
-  have hc : P.coroot j = t • P.coroot i := coroot_eq_smul_coroot_iff.mpr h
-  ext x
-  simp [reflection_apply, coroot', h, hc, smul_smul, mul_comm]
 
 /-! ### Finite crystallographic root pairings -/
 
@@ -307,15 +297,6 @@ system. -/
 instance instIsRootSystemIndivisible [P.IsRootSystem] : P.indivisible.IsRootSystem where
   span_root_eq_top := by rw [span_root_indivisible, IsRootSystem.span_root_eq_top]
   span_coroot_eq_top := by rw [span_coroot_indivisible, IsRootSystem.span_coroot_eq_top]
-
-/-- The support of the base `RootPairing.Base.mk' P s hli hsp` is `s`. -/
-@[simp]
-theorem Base.coe_support_mk' [P.IsRootSystem] [P.IsReduced] (s : Set ι)
-    (hli : LinearIndepOn K P.root s)
-    (hsp : ∀ i, P.root i ∈ AddSubmonoid.closure (P.root '' s) ∨
-      -P.root i ∈ AddSubmonoid.closure (P.root '' s)) :
-    ((Base.mk' P s hli hsp).support : Set ι) = s := by
-  simp [Base.mk']
 
 end Field
 
