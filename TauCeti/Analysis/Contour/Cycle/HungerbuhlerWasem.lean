@@ -184,11 +184,11 @@ theorem hungerbuhlerWasem_residueTheorem_of_simple_poles (hU : IsOpen U) (S : Fi
   have hγU : ∀ γ ∈ FreeAddCommGroup.support C, MapsTo γ (uIcc γ.a γ.b) U := fun _ hγ ↦
     hCU.mapsTo_of_mem_support hγ
   exact hungerbuhlerWasem_residueTheorem hU S hf hmero hCU h_imm hbase hnull
-    (fun γ hγ ↦ conditionAprime_of_simple_poles (U := trace C) (h_imm γ hγ)
-      (fun t ht ↦ mem_trace_iff.mpr ⟨γ, hγ, t, ht, rfl⟩) (by
+    (fun γ hγ ↦ conditionAprime_of_simple_poles (h_imm γ hγ) (by
         rcases le_total γ.a γ.b with h | h
         · rw [min_eq_left h]; exact hbase γ hγ
-        · rw [min_eq_right h, ← γ.source_eq_target]; exact hbase γ hγ) h_simple)
+        · rw [min_eq_right h, ← γ.source_eq_target]; exact hbase γ hγ)
+      (fun s hs htrace ↦ h_simple s hs (mem_trace_iff.mpr ⟨γ, hγ, htrace⟩)))
     (fun γ hγ ↦ conditionB_of_simple_poles hU (hγU γ hγ) hf
       (fun s hs htrace ↦ h_simple s hs (mem_trace_iff.mpr ⟨γ, hγ, htrace⟩)))
 

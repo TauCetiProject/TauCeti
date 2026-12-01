@@ -43,13 +43,13 @@ contour, the bound on its pole order suffices for Hungerbühler–Wasem conditio
 
 ## Main results
 
-* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_of_simple_poles` — the principal value along the
+* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero` — the principal value along the
   half-disc boundary, with possible enclosed singularities and a possible singularity at the
   origin on the contour.
-* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_diameter_of_simple_poles` — the same with the arc
+* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero` — the same with the arc
   contribution subtracted off, leaving the principal value along the diameter and an explicit
   `circleMap` integral for the arc, the form Jordan's lemma bounds.
-* `TauCeti.Contour.hasCauchyPV_realSegment_of_simple_poles` — the same restated along the straight
+* `TauCeti.Contour.hasCauchyPV_realSegment_of_simple_pole_at_zero` — the same restated along the straight
   line `t ↦ t`, the form a real-axis improper integral consumes.
 
 ## References
@@ -86,7 +86,7 @@ each enclosed possible singularity contributes its full residue, because the gen
 number there is `1`, while the possible singularity *on* the contour contributes only half of its
 own. In the genuine simple-pole case, this is the half-residue contribution from the winding number
 `½` at a smooth crossing. -/
-theorem hasCauchyPV_halfDiscBoundary_of_simple_poles {f : ℂ → ℂ} (hR : 0 < R)
+theorem hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero {f : ℂ → ℂ} (hR : 0 < R)
     (hS : ∀ s ∈ S, 0 < s.im ∧ ‖s‖ < R)
     (hf : DifferentiableOn ℂ f (univ \ (insert (0 : ℂ) S : Finset ℂ)))
     (hmero : ∀ s ∈ insert (0 : ℂ) S, MeromorphicAt f s)
@@ -125,7 +125,7 @@ theorem hasCauchyPV_halfDiscBoundary_of_simple_poles {f : ℂ → ℂ} (hR : 0 <
 /-- **Splitting off the arc.** Subtracting the arc contribution from the principal value along the
 whole half-disc boundary leaves the principal value along the diameter alone, with the arc
 expressed as a `circleMap` integral — the form Jordan's lemma bounds when the radius grows. -/
-theorem hasCauchyPV_halfDiscBoundary_diameter_of_simple_poles {f : ℂ → ℂ} (hR : 0 < R)
+theorem hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero {f : ℂ → ℂ} (hR : 0 < R)
     (hS : ∀ s ∈ S, 0 < s.im ∧ ‖s‖ < R)
     (hf : DifferentiableOn ℂ f (univ \ (insert (0 : ℂ) S : Finset ℂ)))
     (hmero : ∀ s ∈ insert (0 : ℂ) S, MeromorphicAt f s)
@@ -160,7 +160,7 @@ theorem hasCauchyPV_halfDiscBoundary_diameter_of_simple_poles {f : ℂ → ℂ} 
     (((isPwC1ImmersionOn_halfDiscBoundary hR).isPiecewiseC1On.intervalIntegrable_deriv).mono_set
       hsub).continuousOn_mul hcont
   obtain ⟨T, hT⟩ := hasCauchyPV_iff_exists_hasCauchyPVWith.mp
-    (hasCauchyPV_halfDiscBoundary_of_simple_poles hR hS hf hmero h_simple)
+    (hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero hR hS hf hmero h_simple)
   have harc : HasCauchyPVWith (halfDiscBoundary R) R (R + Real.pi) f T
       (∫ t in R..(R + Real.pi),
         f (halfDiscBoundary R t) * deriv (halfDiscBoundary R) t) :=
@@ -172,7 +172,7 @@ theorem hasCauchyPV_halfDiscBoundary_diameter_of_simple_poles {f : ℂ → ℂ} 
 improper integral consumes, with no reference to the auxiliary contour. Letting `R → ∞` with an
 arc bound (Jordan's lemma, say) turns this into an improper-integral evaluation that the classical
 residue theorem cannot reach when the origin is a genuine pole on the line of integration. -/
-theorem hasCauchyPV_realSegment_of_simple_poles {f : ℂ → ℂ} (hR : 0 < R)
+theorem hasCauchyPV_realSegment_of_simple_pole_at_zero {f : ℂ → ℂ} (hR : 0 < R)
     (hS : ∀ s ∈ S, 0 < s.im ∧ ‖s‖ < R)
     (hf : DifferentiableOn ℂ f (univ \ (insert (0 : ℂ) S : Finset ℂ)))
     (hmero : ∀ s ∈ insert (0 : ℂ) S, MeromorphicAt f s)
@@ -181,7 +181,7 @@ theorem hasCauchyPV_realSegment_of_simple_poles {f : ℂ → ℂ} (hR : 0 < R)
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, residue f s) +
         (Real.pi : ℂ) * Complex.I * residue f 0 -
         ∫ θ in (0 : ℝ)..Real.pi, f (circleMap 0 R θ) * deriv (circleMap 0 R) θ) := by
-  refine (hasCauchyPV_halfDiscBoundary_diameter_of_simple_poles hR hS hf hmero
+  refine (hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero hR hS hf hmero
     h_simple).congr_curve fun t ht => ?_
   rw [uIoo_of_le (by linarith)] at ht
   exact halfDiscBoundary_of_le ht.2.le
