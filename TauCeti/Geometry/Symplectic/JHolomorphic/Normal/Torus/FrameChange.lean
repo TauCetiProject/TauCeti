@@ -512,7 +512,7 @@ the phase `z ↦ exp (2π i d z)` (`TauCeti.linearPhase`) is `Λ`-periodic; this
 induces on `ℂ ⧸ Λ`. -/
 def torusLinearPhase (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) : ℂ ⧸ Λ → ℂ :=
   signTwistedZeroEquivQuotientFun ℝ Λ ⟨linearPhase d, linearPhase_mem_signTwisted d (χ := 0)
-    fun g ↦ by simpa [hilbertSign_zero] using hd g⟩
+    fun g ↦ by simpa [uzpow_zero] using hd g⟩
 
 omit [DiscreteTopology Λ] in
 @[simp]
@@ -549,8 +549,8 @@ omit [DiscreteTopology Λ] in
 /-- Two lifts `c` and `c'` of the same sign character differ by a real linear form `c' - c` whose
 phase is `Λ`-periodic. -/
 theorem cexp_sub_eq_one_of_signTwisted {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     (g : Λ) : cexp (2 * π * I * (c' - c) g) = 1 := by
   have h₀ : cexp (2 * π * I * c (Λ.subtype g)) ≠ 0 := Complex.exp_ne_zero _
   have h : cexp (2 * π * I * (c' - c) g) * cexp (2 * π * I * c (Λ.subtype g)) =
@@ -569,8 +569,8 @@ variable {ν μ ν' μ' : ℂ ⧸ Λ → ℂ}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 variable {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
-  (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-  (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+  (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+  (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
   {ν₀ μ₀ : ℂ → ℂ}
 
 include hc hc' in
