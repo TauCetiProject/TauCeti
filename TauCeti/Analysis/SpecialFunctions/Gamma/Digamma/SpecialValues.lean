@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import Mathlib.NumberTheory.ZetaValues
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.GaussSeries
 
 /-!
 # Values of digamma and its derivative at half-integers

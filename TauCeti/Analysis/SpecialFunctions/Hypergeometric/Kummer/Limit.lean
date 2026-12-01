@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # A large-parameter limit of the Kummer function

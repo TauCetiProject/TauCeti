@@ -25,6 +25,8 @@ improper integrals of `t ^ a * log t`.
 
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
+* `Real.hasDerivAt_mul_one_sub_rpow`: derivative of `t ↦ t * (1 - t) ^ p` for any `p : ℝ` and
+  `y ≠ 1`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
   `r : ℂ` and `x ≠ 0`.
 -/
@@ -43,6 +45,19 @@ theorem hasDerivAt_rpow_mul_log (r : ℝ) {x : ℝ} (hx : x ≠ 0) :
   have hinv : x ^ r * x⁻¹ = x ^ (r - 1) := by
     rw [Real.rpow_sub_one hx, div_eq_mul_inv]
   rw [hinv]
+  ring
+
+/-- For any real exponent `p` and `y ≠ 1`, the derivative of `t ↦ t * (1 - t) ^ p` at `y` is
+`(1 - (p + 1) * y) * (1 - y) ^ (p - 1)`. -/
+theorem hasDerivAt_mul_one_sub_rpow (p : ℝ) {y : ℝ} (hy : y ≠ 1) :
+    HasDerivAt (fun t : ℝ ↦ t * (1 - t) ^ p) ((1 - (p + 1) * y) * (1 - y) ^ (p - 1)) y := by
+  have h1y : 1 - y ≠ 0 := sub_ne_zero.mpr hy.symm
+  have hd := (hasDerivAt_id y).mul ((Real.hasDerivAt_rpow_const (p := p)
+    (Or.inl h1y)).comp y ((hasDerivAt_id y).const_sub 1))
+  refine hd.congr_deriv ?_
+  have hpow : (1 - y) ^ p = (1 - y) ^ (p - 1) * (1 - y) := by
+    simpa only [sub_add_cancel] using Real.rpow_add_one h1y (p - 1)
+  simp only [id_eq, Function.comp_apply, hpow]
   ring
 
 end Real

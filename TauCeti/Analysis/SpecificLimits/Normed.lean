@@ -30,7 +30,8 @@ For convergent weighted series, `norm_sub_sum_Icc_smul_le_of_tendsto` uses the f
 inequality `norm_sum_Ioc_smul_le` to bound the tail after `K` terms by `2 B w (K + 1)`.
 
 In a normed division ring, a geometric series indexed by positive integers sums to `r / (1 - r)`
-for `‖r‖ < 1`.
+for `‖r‖ < 1`, and replacing only the `0`-th term coefficient by `c₀` yields
+`c₀ + c * z * (1 - z)⁻¹` (`TauCeti.hasSum_ite_zero_mul_pow`).
 
 Over a normed field, the evaluations below specialize Mathlib's binomial geometric-series
 formula to linear and quadratic coefficients, without requiring completeness or an ultrametric
@@ -61,6 +62,18 @@ theorem hasSum_geometric_pnat {K : Type*} [NormedDivisionRing K] {r : K} (hr : �
     HasSum (fun n : ℕ+ ↦ r ^ (n : ℕ)) (r / (1 - r)) := by
   refine (hasSum_pnat_iff_hasSum_succ (f := fun n : ℕ ↦ r ^ n)).2 ?_
   simpa only [pow_succ', div_eq_mul_inv] using (hasSum_geometric_of_norm_lt_one hr).mul_left r
+
+/-- In a normed division ring, a geometric series with constant coefficient `c` for positive
+exponents and initial coefficient `c₀` sums to `c₀ + c * z * (1 - z)⁻¹` whenever `‖z‖ < 1`. -/
+theorem hasSum_ite_zero_mul_pow {D : Type*} [NormedDivisionRing D] (c₀ c : D) {z : D}
+    (hz : ‖z‖ < 1) :
+    HasSum (fun s : ℕ ↦ (if s = 0 then c₀ else c) * z ^ s) (c₀ + c * z * (1 - z)⁻¹) := by
+  have h : HasSum (fun n : ℕ ↦ (if n + 1 = 0 then c₀ else c) * z ^ (n + 1))
+      ((c₀ + c * z * (1 - z)⁻¹) -
+        ∑ i ∈ Finset.range 1, (if i = 0 then c₀ else c) * z ^ i) := by
+    simpa [Finset.sum_range_one, pow_succ', mul_assoc] using
+      (hasSum_geometric_of_norm_lt_one hz).mul_left (c * z)
+  exact (hasSum_nat_add_iff' 1).mp h
 
 /-- The norms of the powers of an element in the open unit ball are summable in a seminormed
 ring, without requiring a normalized seminorm. -/

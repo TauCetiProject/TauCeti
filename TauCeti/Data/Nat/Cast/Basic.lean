@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Nat.Cast.Basic
+public import Mathlib.Data.Nat.Cast.Order.Basic
 
 /-!
 # Unary numerals, casting natural remainders and products, and vanishing numerals
@@ -25,6 +26,9 @@ after casting to a ring, including when `c = 0`. In a semiring without zero divi
 * `TauCeti.four_eq_zero_iff_two_eq_zero`: without zero divisors, `4 = 0` if and only if `2 = 0`.
 * `TauCeti.add_natCast_ne_neg_natCast`: an element off `−ℕ` stays off `−ℕ` after adding a
   natural number.
+* `TauCeti.ne_neg_natCast_of_two_mul_ne`: if `2 * a ∉ -ℕ`, then `a ∉ -ℕ`.
+* `TauCeti.ne_neg_natCast_of_pos`: with `[AddGroupWithOne α]`, `[PartialOrder α]`,
+  `[AddLeftMono α]`, and `[ZeroLEOneClass α]`, any positive element avoids `-ℕ`.
 -/
 
 public section
@@ -76,5 +80,18 @@ natural number. -/
 theorem add_natCast_ne_neg_natCast {R : Type*} [AddCommGroupWithOne R] {a : R}
     (ha : ∀ m : ℕ, a ≠ -m) (n m : ℕ) : a + n ≠ -m := fun h =>
   ha (m + n) (by rw [Nat.cast_add, neg_add, ← h, add_neg_cancel_right])
+
+/-- If `2 * a` is not a nonpositive integer, then `a` is not a nonpositive integer. -/
+theorem ne_neg_natCast_of_two_mul_ne {α : Type*} [NonAssocRing α] {a : α}
+    (ha : ∀ n : ℕ, 2 * a ≠ -(n : α)) (m : ℕ) : a ≠ -(m : α) := fun hm ↦
+  ha (2 * m) (by rw [hm, Nat.cast_mul, Nat.cast_ofNat, mul_neg])
+
+/-- When addition on the left is monotone and `0 ≤ 1`, any positive element avoids `-ℕ`. -/
+theorem ne_neg_natCast_of_pos {α : Type*} [AddGroupWithOne α] [PartialOrder α]
+    [AddLeftMono α] [ZeroLEOneClass α] {a : α} (ha : 0 < a) (m : ℕ) :
+    a ≠ -(m : α) := fun hm ↦ by
+  have hle : -(m : α) + 0 ≤ -(m : α) + m := by gcongr; exact Nat.cast_nonneg' m
+  rw [add_zero, neg_add_cancel] at hle
+  exact not_lt_of_ge hle (hm ▸ ha)
 
 end TauCeti

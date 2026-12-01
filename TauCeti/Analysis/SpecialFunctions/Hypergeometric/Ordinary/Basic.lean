@@ -6,6 +6,7 @@ Authors: Tau Ceti
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.OfScalars
@@ -19,8 +20,12 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 Mathlib computes the radius of convergence of the series of `₂F₁(a, b; c; ·)`: it is `1`, unless
 one of the parameters is a nonpositive integer, in which case the series is finite or its
 coefficients take the junk value `0`, and the radius is `⊤`. This file records the uniform
-consequence that the radius is always at least `1`, so `₂F₁(a, b; c; ·)` is analytic on the open
-unit ball for all parameters.
+consequence that the radius is always at least `1`, so `₂F₁(a, b; c; ·)` has a convergent power
+series representation (`TauCeti.hasFPowerSeriesOnBall_ordinaryHypergeometric`) and is analytic on
+the open unit ball (`TauCeti.analyticOnNhd_ordinaryHypergeometric`) for all parameters. Joint
+complex analyticity in all four arguments `(a, b, c, z)` is proved in
+`TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Analytic`, and denominator-one norm
+bounds are in `TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Bounds`.
 
 Over a complete nontrivially normed field of characteristic zero, the series can be
 differentiated termwise inside its disc of convergence. This shows that, when `c` is not a
@@ -35,7 +40,13 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
 
 * `TauCeti.one_le_radius_ordinaryHypergeometricSeries`: the radius of convergence of
   `ordinaryHypergeometricSeries 𝔸 a b c` is at least `1`.
+* `TauCeti.hasFPowerSeriesOnBall_ordinaryHypergeometric`: `₂F₁ a b c` has the scalar formal power
+  series of hypergeometric coefficients on the open unit ball of radius `1`.
 * `TauCeti.analyticOnNhd_ordinaryHypergeometric`: `₂F₁ a b c` is analytic on the open unit ball.
+* `TauCeti.ofReal_ordinaryHypergeometricCoefficient`: coercing
+  `ordinaryHypergeometricCoefficient a b c n` from `ℝ` to `ℂ` yields the complex coefficient.
+* `TauCeti.ofReal_ordinaryHypergeometric`: coercing `₂F₁ a b c z` from `ℝ` to `ℂ` yields
+  `₂F₁ (a : ℂ) (b : ℂ) (c : ℂ) (z : ℂ)`.
 * `TauCeti.mem_eball_ordinaryHypergeometricSeries_radius`: the open unit ball lies inside the
   ball of convergence of the series.
 * `TauCeti.hasSum_ordinaryHypergeometric`: on the open unit ball, `₂F₁ a b c` is the sum of its
@@ -45,9 +56,10 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
   are products of generalized multichoose numbers, so `∑ (a)ₙ (b)ₙ / (n!)² xⁿ = ₂F₁(a, b; 1; x)`.
   For `a = b` over `𝕂` this is `TauCeti.hasSum_multichoose_sq_mul_pow`.
 * `TauCeti.ordinaryHypergeometric_eq_one_add_sq_mul_add_tsum`,
-  `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
-  `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
-  bounds for real `0 ≤ x ≤ r < 1`.
+  `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`,
+  `TauCeti.one_le_ordinaryHypergeometric_self_one`, `TauCeti.exists_ordinaryHypergeometric_le`:
+  `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)` and positivity / upper-order bounds on `₂F₁(a, a; 1; x)`
+  on `[0, r]`.
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
@@ -56,8 +68,10 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
   particular `TauCeti.deriv_ordinaryHypergeometric_zero` gives `(₂F₁ a b c)' 0 = a b / c`.
 * `TauCeti.ordinaryHypergeometric_gaussEquation`: Gauss's hypergeometric equation inside the disc
   of convergence, with the special cases
-  `TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one` (the open unit disc) and
-  `TauCeti.ordinaryHypergeometric_gaussEquation_of_neg_nat` (terminating series, everywhere).
+  `TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one` (the open unit disc), and
+  `TauCeti.ordinaryHypergeometric_gaussEquation_of_neg_nat` (terminating series, everywhere);
+  the real Sturm–Liouville form is in
+  `TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.SturmLiouville`.
 * `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation`: Gauss's hypergeometric equation
   for the series as a formal power series, over any field of characteristic zero.
 
@@ -77,6 +91,12 @@ theorem ordinaryHypergeometric_eq_ofScalarsSum {𝕂 𝔸 : Type*} [Field 𝕂] 
     (₂F₁ a b c : 𝔸 → 𝔸) =
       FormalMultilinearSeries.ofScalarsSum (ordinaryHypergeometricCoefficient a b c) :=
   rfl
+
+/-- The `0`-th hypergeometric coefficient `(a)₀ (b)₀ / ((c)₀ 0!)` is `1`. -/
+@[simp]
+theorem ordinaryHypergeometricCoefficient_zero {K : Type*} [Field K] (a b c : K) :
+    ordinaryHypergeometricCoefficient a b c 0 = 1 := by
+  simp [ordinaryHypergeometricCoefficient]
 
 /-- The coefficient `cₙ` of `₂F₁(a, b; c; ·)` written as the quotient
 `(a)ₙ (b)ₙ / ((c)ₙ n!)`, the form in which DLMF 15.2.1 prints the terms of the series. -/
@@ -128,16 +148,42 @@ theorem one_le_radius_ordinaryHypergeometricSeries (a b c : 𝕂) :
       rw [hc, ordinaryHypergeometric_radius_top_of_neg_nat₃]
       exact le_top
 
+/-- On the open unit ball of radius `1`, `₂F₁(a, b; c; ·)` has the scalar formal power series of
+hypergeometric coefficients `ordinaryHypergeometricCoefficient a b c`. -/
+theorem hasFPowerSeriesOnBall_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) :
+    HasFPowerSeriesOnBall (₂F₁ a b c : 𝔸 → 𝔸)
+      (FormalMultilinearSeries.ofScalars 𝔸 (ordinaryHypergeometricCoefficient a b c)) 0 1 :=
+  ((ordinaryHypergeometricSeries 𝔸 a b c).hasFPowerSeriesOnBall
+    (zero_lt_one.trans_le (one_le_radius_ordinaryHypergeometricSeries 𝔸 a b c))).mono
+      zero_lt_one (one_le_radius_ordinaryHypergeometricSeries 𝔸 a b c)
+
 /-- The ordinary hypergeometric function `₂F₁(a, b; c; ·)` is analytic on the open unit ball, for
 all parameters. -/
 theorem analyticOnNhd_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) :
-    AnalyticOnNhd 𝕂 (₂F₁ a b c : 𝔸 → 𝔸) (Metric.ball 0 1) := by
-  intro x hx
-  have h1 := one_le_radius_ordinaryHypergeometricSeries 𝔸 a b c
-  exact ((ordinaryHypergeometricSeries 𝔸 a b c).hasFPowerSeriesOnBall
-    (zero_lt_one.trans_le h1)).analyticAt_of_mem
-      (Metric.eball_subset_eball h1 (by
-        simpa only [Metric.mem_eball, edist_dist, ENNReal.ofReal_lt_one, Metric.mem_ball] using hx))
+    AnalyticOnNhd 𝕂 (₂F₁ a b c : 𝔸 → 𝔸) (Metric.ball 0 1) :=
+  analyticOnNhd_ofScalarsSum_ball (ordinaryHypergeometricCoefficient a b c)
+    (ENNReal.ofReal_one.le.trans (one_le_radius_ordinaryHypergeometricSeries 𝔸 a b c))
+
+/-- Coercing the real hypergeometric coefficient `ordinaryHypergeometricCoefficient a b c n` to
+`ℂ` agrees with the complex coefficient. -/
+@[norm_cast]
+theorem ofReal_ordinaryHypergeometricCoefficient (a b c : ℝ) (n : ℕ) :
+    ((ordinaryHypergeometricCoefficient a b c n : ℝ) : ℂ) =
+      ordinaryHypergeometricCoefficient (a : ℂ) (b : ℂ) (c : ℂ) n := by
+  have hp (x : ℝ) :
+      (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) := by
+    have h := Polynomial.eval_map_apply (p := ascPochhammer ℝ n) (f := Complex.ofRealHom) x
+    rw [ascPochhammer_map] at h
+    exact h.symm
+  simp only [ordinaryHypergeometricCoefficient, Complex.ofReal_mul, Complex.ofReal_inv,
+    Complex.ofReal_natCast, hp]
+
+/-- Coercing the real hypergeometric function `₂F₁ a b c z` to `ℂ` agrees with complex `₂F₁`. -/
+@[simp, norm_cast]
+theorem ofReal_ordinaryHypergeometric (a b c z : ℝ) :
+    ((₂F₁ a b c z : ℝ) : ℂ) = ₂F₁ (a : ℂ) (b : ℂ) (c : ℂ) (z : ℂ) := by
+  simp only [ordinaryHypergeometric_eq_ofScalarsSum, ofReal_ofScalarsSum,
+    ofReal_ordinaryHypergeometricCoefficient]
 
 variable {𝔸} in
 /-- The open unit ball lies inside the ball of convergence of the hypergeometric series, for all
@@ -198,6 +244,12 @@ theorem one_add_sq_mul_le_ordinaryHypergeometric (a : ℝ) {x : ℝ} (hx₀ : 0 
   rw [ordinaryHypergeometric_eq_one_add_sq_mul_add_tsum a
     (by rw [Real.norm_eq_abs, abs_of_nonneg hx₀]; exact hx₁)]
   exact le_add_of_nonneg_right (tsum_nonneg fun n ↦ by positivity)
+
+/-- For `0 ≤ x < 1`, `1 ≤ ₂F₁(a, a; 1; x)`. -/
+theorem one_le_ordinaryHypergeometric_self_one (a : ℝ) {x : ℝ} (hx₀ : 0 ≤ x) (hx₁ : x < 1) :
+    1 ≤ ₂F₁ a a 1 x :=
+  (le_add_of_nonneg_right (mul_nonneg (sq_nonneg a) hx₀)).trans
+    (one_add_sq_mul_le_ordinaryHypergeometric a hx₀ hx₁)
 
 /-- On `[0, r]` with `0 < r < 1`, `₂F₁(a, a; 1; x)` is `1 + a² x + O(x²)`: it is at most
 `1 + a² x + C x²` for some constant `C ≥ 0`. -/
@@ -300,8 +352,8 @@ theorem ordinaryHypergeometric_gaussEquation (a b c : 𝕂) (hc : ∀ k : ℕ, (
     (h0.mul_left (a * b)))
   -- by the coefficient recurrence, every term of the combined series vanishes
   have hzero : (fun n : ℕ ↦ n * ((n + 1) * C (n + 1)) * x ^ n + c * ((n + 1) * C (n + 1) * x ^ n) -
-      (((n : 𝕂) - 1) * n * C n * x ^ n + (a + b + 1) * (n * C n * x ^ n) + a * b * (C n * x ^ n))) =
-      0 := by
+      (((n : 𝕂) - 1) * n * C n * x ^ n + (a + b + 1) * (n * C n * x ^ n) +
+        a * b * (C n * x ^ n))) = 0 := by
     funext n
     have hcn : c + n ≠ 0 := fun h ↦ hc n (eq_neg_of_add_eq_zero_right h)
     have hrec : (n + 1) * (c + n) * C (n + 1) = (a + n) * (b + n) * C n := by

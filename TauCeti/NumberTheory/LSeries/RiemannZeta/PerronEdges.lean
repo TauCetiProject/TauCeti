@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZetaLogDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.LSeries.Nonvanishing
-import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Sectorial
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent

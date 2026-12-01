@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.MellinInversion
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.NumberTheory.LSeries.Quadratic.Pair.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic

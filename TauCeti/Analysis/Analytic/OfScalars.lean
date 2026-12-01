@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Composition
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.Analysis.Normed.Group.Basic
@@ -39,8 +40,10 @@ In any normed `𝕜`-algebra `A` with summable geometric series (not necessarily
 higher geometric series `∑ₙ C(n + k, k) xⁿ` has convergence radius at least `1`
 (`TauCeti.one_le_ofScalars_choose_radius`) and represents `(1 - x)⁻¹ʳ ^ (k + 1)` on the open unit
 ball (`TauCeti.hasFPowerSeriesOnBall_inverse_one_sub_pow`), extending Mathlib's
-`hasFPowerSeriesOnBall_inverse_one_sub` (`k = 0`). Every one-variable scalar-valued formal
-multilinear series is `ofScalars` of its `coeff` sequence
+`hasFPowerSeriesOnBall_inverse_one_sub` (`k = 0`). Eventual summable majorants on smaller radii
+give convergence radius lower bounds
+(`FormalMultilinearSeries.le_radius_ofScalars_of_eventually_le`). Every one-variable
+scalar-valued formal multilinear series is `ofScalars` of its `coeff` sequence
 (`FormalMultilinearSeries.ofScalars_coeff`). Over a topological field `𝕜`, the scalar series
 `FormalMultilinearSeries.ofScalars 𝕜 c` agrees with `TauCeti.mkPiRingSeries 𝕜 c`
 (`TauCeti.mkPiRingSeries_eq_ofScalars`). Shifting a scalar power series around a base point `z₀`
@@ -55,7 +58,10 @@ termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power se
 every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
-(`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
+(`TauCeti.analyticOnNhd_ofScalarsSum_sub`), and analyticity on any open ball `Metric.ball 0 r`
+inside the disc of convergence (`TauCeti.analyticOnNhd_ofScalarsSum_ball`). Coercing a real scalar
+series sum `FormalMultilinearSeries.ofScalarsSum c x` to `ℂ` coerces coefficients and argument
+termwise (`TauCeti.ofReal_ofScalarsSum`).
 
 Over any nontrivially normed field, if `∑ aₛ zˢ` converges for all `z` near `0`, the tail
 `∑_{s ≥ n} aₛ zˢ` is `O(zⁿ)` as `z → 0` (`TauCeti.tsum_tail_isBigO_pow`, DLMF 2.1.8). It is the
@@ -337,6 +343,18 @@ theorem le_radius_ofScalars_of_ofScalarsSum_ne_zero {𝕜 : Type*} [DenselyNorme
   refine hne z hz ?_
   simpa only [ofScalarsSum_eq_tsum, smul_eq_mul] using tsum_eq_zero_of_not_summable h
 
+/-- **Eventual summable majorant radius criterion.** If `‖c k‖ * r ^ k` is eventually bounded by
+a summable sequence, then `r` is at most the radius of convergence of `ofScalars E c`. -/
+theorem le_radius_ofScalars_of_eventually_le {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing E] [NormedAlgebra 𝕜 E] {c : ℕ → 𝕜} {u : ℕ → ℝ} {r : NNReal}
+    (hu : Summable u) (hc : ∀ᶠ k in Filter.atTop, ‖c k‖ * (r : ℝ) ^ k ≤ u k) :
+    (r : ℝ≥0∞) ≤ (ofScalars E c).radius := by
+  refine le_radius_of_summable_norm _ (hu.of_norm_bounded_eventually_nat ?_)
+  filter_upwards [hc, Filter.eventually_ge_atTop 1] with k hck hk
+  rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.coe_nonneg k))]
+  exact (mul_le_mul_of_nonneg_right (ofScalars_norm_le E c k hk) (pow_nonneg r.coe_nonneg k)).trans
+    hck
+
 end FormalMultilinearSeries
 
 namespace TauCeti
@@ -499,6 +517,24 @@ theorem analyticOnNhd_ofScalarsSum_sub {𝕜 E : Type*} [NontriviallyNormedField
   (FormalMultilinearSeries.ofScalars E c).analyticOnNhd.comp
     (analyticOnNhd_id.sub analyticOnNhd_const) fun z hz ↦ by
       simpa [Metric.mem_eball, edist_zero_right, eDist_eq_eNorm_sub] using hz
+
+/-- A scalar power series `FormalMultilinearSeries.ofScalarsSum c` is analytic on any open ball
+`Metric.ball 0 r` contained in its disc of convergence (`ENNReal.ofReal r ≤ radius`). -/
+theorem analyticOnNhd_ofScalarsSum_ball {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing E] [NormedAlgebra 𝕜 E] [CompleteSpace E] (c : ℕ → 𝕜) {r : ℝ}
+    (hr : ENNReal.ofReal r ≤ (FormalMultilinearSeries.ofScalars E c).radius) :
+    AnalyticOnNhd 𝕜 (FormalMultilinearSeries.ofScalarsSum c : E → E) (Metric.ball 0 r) :=
+  (FormalMultilinearSeries.ofScalars E c).analyticOnNhd.mono <|
+    Metric.eball_ofReal (x := (0 : E)) (ε := r) ▸ Metric.eball_subset_eball hr
+
+/-- Coercing a real scalar power series sum `FormalMultilinearSeries.ofScalarsSum c x` to `ℂ`
+coerces both coefficients and argument termwise. -/
+@[norm_cast]
+theorem ofReal_ofScalarsSum (c : ℕ → ℝ) (x : ℝ) :
+    ((FormalMultilinearSeries.ofScalarsSum c x : ℝ) : ℂ) =
+      FormalMultilinearSeries.ofScalarsSum (fun n ↦ (c n : ℂ)) (x : ℂ) := by
+  simp only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul, Complex.ofReal_tsum,
+    Complex.ofReal_mul, Complex.ofReal_pow]
 
 section Tail
 

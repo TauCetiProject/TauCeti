@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex

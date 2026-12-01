@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
@@ -41,6 +42,9 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
   `(p (f g' - f' g))' = (q₁ - q₂) f g` for the expanded Sturm–Liouville equation.
 * `TauCeti.mul_wronskian_eq_of_sturmLiouville`: Abel's identity, `p (f g' - f' g)` is constant on
   an open preconnected set.
+* `TauCeti.differentiableAt_deriv_and_sturmLiouville_of_hasDerivAt`: converts divergence form
+  `(p u')' = -q u` to the expanded Sturm–Liouville equation `p u'' + p' u' + q u = 0` at a point
+  where `p` is differentiable and nonzero.
 * `HasDerivAt.wronskian_of_secondOrderLinearEquation`: Abel's identity at a point, for
   `y'' + p y' + q y = 0`.
 * `DifferentiableAt.hasDerivAt_wronskian_of_secondOrderLinearEquation`: Abel's identity at a
@@ -56,6 +60,7 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
 public section
 
 open Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -163,6 +168,25 @@ theorem hasDerivAt_mul_wronskian_of_sturmLiouville [NontriviallyNormedField 𝕜
     using 1
   simp only [Pi.sub_apply, Pi.mul_apply]
   linear_combination g z * hfq - f z * hgq
+
+/-- From divergence form `(p u')' = -q u` to the expanded Sturm–Liouville equation
+`p u'' + p' u' + q u = 0`: if `p` has derivative `p'` at `x` with `p x ≠ 0` and `t ↦ p t * u' t`
+has derivative `-(q * u x)` at `x`, then `deriv u` is differentiable at `x` and
+`p x * u'' x + p' * u' x + q * u x = 0`. -/
+theorem differentiableAt_deriv_and_sturmLiouville_of_hasDerivAt [NontriviallyNormedField 𝕜]
+    {u : 𝕜 → 𝕜} {p' q x : 𝕜} (hp : HasDerivAt p p' x) (hpx : p x ≠ 0)
+    (hpu : HasDerivAt (fun t ↦ p t * deriv u t) (-(q * u x)) x) :
+    DifferentiableAt 𝕜 (deriv u) x ∧
+      p x * deriv (deriv u) x + p' * deriv u x + q * u x = 0 := by
+  have hp_ne : ∀ᶠ y in 𝓝 x, p y ≠ 0 := hp.continuousAt.eventually_ne hpx
+  have hdiv : DifferentiableAt 𝕜 (fun t ↦ (p t * deriv u t) / p t) x :=
+    hpu.differentiableAt.div hp.differentiableAt hpx
+  have hdu : DifferentiableAt 𝕜 (deriv u) x := hdiv.congr_of_eventuallyEq <| by
+    filter_upwards [hp_ne] with y hy
+    exact (mul_div_cancel_left₀ (deriv u y) hy).symm
+  refine ⟨hdu, ?_⟩
+  have heq := (hp.mul hdu.hasDerivAt).unique hpu
+  linear_combination heq
 
 variable [RCLike 𝕜] {p' q : 𝕜 → 𝕜} {V : Set 𝕜}
 

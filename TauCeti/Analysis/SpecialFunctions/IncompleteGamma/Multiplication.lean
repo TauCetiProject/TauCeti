@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The multiplication theorem of the lower incomplete Gamma function
