@@ -253,6 +253,13 @@ theorem sectionIdeal_def :
       Ideal.span {coordX γ δ s t - algebraMap A _ s, coordY γ δ s t - algebraMap A _ t} :=
   (rfl)
 
+theorem mem_sectionIdeal_iff_exists {r : PointedNodeRing γ δ s t} :
+    r ∈ sectionIdeal γ δ s t ↔
+      ∃ x y : PointedNodeRing γ δ s t,
+        x * (coordX γ δ s t - algebraMap A _ s) +
+          y * (coordY γ δ s t - algebraMap A _ t) = r := by
+  simp [sectionIdeal_def, Ideal.mem_span_pair]
+
 theorem coordX_sub_mem_sectionIdeal :
     coordX γ δ s t - algebraMap A _ s ∈ sectionIdeal γ δ s t :=
   Ideal.subset_span (by simp)
