@@ -63,8 +63,8 @@ function by a function of temperate growth multiplies the function pointwise
   `∫ φ • u` is `∫ ⟪conj φ, u⟫` in the inner product of `ℂ`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
-* `MeasureTheory.Lp.exists_seq_forall_toTemperedDistribution_apply_eq_zero`: for `1 < p ≤ ∞`,
-  countably many Schwartz functions suffice, and
+* `MeasureTheory.Lp.exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero`:
+  for `1 < p ≤ ∞`, countably many Schwartz functions suffice, and
   `MeasureTheory.Lp.ae_eq_of_forall_ae_toTemperedDistribution_apply_eq`: a family of `Lᵖ`
   functions depending on a parameter is determined almost everywhere by its pairings, each known
   for almost every value of the parameter.
@@ -266,8 +266,8 @@ theorem toTemperedDistribution_add_toTemperedDistribution_eq_iff {μ : Measure E
 /-- **Countably many Schwartz functions determine an `Lᵖ` function**, for `1 < p ≤ ∞`: some
 sequence `φₙ` of Schwartz functions has the property that every `u ∈ Lᵖ` whose pairings
 `∫ φₙ • u` all vanish is zero. -/
-theorem exists_seq_forall_toTemperedDistribution_apply_eq_zero {μ : Measure E}
-    [μ.HasTemperateGrowth] {p : ENNReal} [hp : Fact (1 ≤ p)] (hp1 : p ≠ 1) :
+theorem exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero
+    {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal} [hp : Fact (1 ≤ p)] (hp1 : p ≠ 1) :
     ∃ φ : ℕ → 𝓢(E, ℂ), ∀ u : Lp F p μ, (∀ n, (u : 𝓢'(E, F)) (φ n) = 0) → u = 0 := by
   have := Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts μ
   -- The conjugate exponent `q` is finite, so `L^q(μ)` is separable.
@@ -306,12 +306,14 @@ theorem exists_seq_forall_toTemperedDistribution_apply_eq_zero {μ : Measure E}
 `1 < p ≤ ∞`: if for every Schwartz function `φ` the pairings `∫ φ • u(a)` and `∫ φ • v(a)` agree
 for almost every value `a` of the parameter, then `u(a) = v(a)` for almost every `a`. The
 exceptional set may depend on `φ`; countably many `φ` suffice
-(`MeasureTheory.Lp.exists_seq_forall_toTemperedDistribution_apply_eq_zero`). -/
+(`MeasureTheory.Lp.exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero`).
+-/
 theorem ae_eq_of_forall_ae_toTemperedDistribution_apply_eq {α : Type*} [MeasurableSpace α]
     {ν : Measure α} {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal} [Fact (1 ≤ p)]
     (hp1 : p ≠ 1) {u v : α → Lp F p μ}
     (h : ∀ φ : 𝓢(E, ℂ), ∀ᵐ a ∂ν, (u a : 𝓢'(E, F)) φ = (v a : 𝓢'(E, F)) φ) : u =ᵐ[ν] v := by
-  obtain ⟨φ, hφ⟩ := exists_seq_forall_toTemperedDistribution_apply_eq_zero (F := F) (μ := μ) hp1
+  obtain ⟨φ, hφ⟩ :=
+    exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero (F := F) (μ := μ) hp1
   filter_upwards [ae_all_iff.2 fun n ↦ h (φ n)] with a ha
   exact sub_eq_zero.1 (hφ _ fun n ↦ by rw [toTemperedDistribution_sub, sub_apply, ha n, sub_self])
 
