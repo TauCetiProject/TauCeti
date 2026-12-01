@@ -489,7 +489,12 @@ theorem sq_add_sq_le_sq_iff_forall_mul_add_mul_le {K : Type*} [Field K] [LinearO
       have hz0 : z = 0 := by linarith
       have hy0 : y = 0 := le_antisymm (hyz.trans_eq hz0) hy
       simp [hx0, hy0, hz0]
-    · set u := y / (z + x)
+    · -- Rational (half-angle) parametrization of the unit circle, used because a general
+      -- ordered field has no `√` for the Euclidean maximizer `(x, y) / √(x² + y²)`.
+      -- With `u = y / (z + x)` (note `0 ≤ u ≤ 1` since `y ≤ z` and `0 ≤ x`), the point
+      -- `(c, s) = ((1 - u²) / (1 + u²), 2u / (1 + u²))` satisfies `0 ≤ c, 0 ≤ s, c² + s² = 1`,
+      -- and `c * x + s * y ≤ z` rearranges directly to `x² + y² ≤ z²`.
+      set u := y / (z + x)
       have hu0 : 0 ≤ u := div_nonneg hy hzx.le
       have hu1 : u ≤ 1 := (div_le_one hzx).2 (by linarith)
       have hden : 0 < 1 + u ^ 2 := by positivity

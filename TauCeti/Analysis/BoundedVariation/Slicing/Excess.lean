@@ -166,6 +166,28 @@ theorem slicingSup_def (e : E) (s : Set E) :
       ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1), slicingFunctional e s φ :=
   (rfl)
 
+/-- Introduction lemma for `TauCeti.slicingSup`: every transverse test field `φ` with
+`∀ y, ‖φ y‖ ≤ 1` satisfies `TauCeti.slicingFunctional e s φ ≤ TauCeti.slicingSup e s`. -/
+theorem slicingFunctional_le_slicingSup {e : E} {s : Set E}
+    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) (hφ : ∀ y, ‖φ y‖ ≤ 1) :
+    slicingFunctional e s φ ≤ slicingSup e s :=
+  le_iSup₂_of_le φ hφ le_rfl
+
+/-- Characterization of upper bounds on `TauCeti.slicingSup`: `slicingSup e s ≤ c` if and only
+if `TauCeti.slicingFunctional e s φ ≤ c` for every `φ` with `∀ y, ‖φ y‖ ≤ 1`. -/
+theorem slicingSup_le_iff {e : E} {s : Set E} {c : ℝ≥0∞} :
+    slicingSup e s ≤ c ↔
+      ∀ φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ), (∀ y, ‖φ y‖ ≤ 1) → slicingFunctional e s φ ≤ c :=
+  iSup₂_le_iff
+
+/-- Elimination lemma for `TauCeti.slicingSup`: to bound `slicingSup e s ≤ c`, it suffices to
+bound `TauCeti.slicingFunctional e s φ ≤ c` for every `φ` with `∀ y, ‖φ y‖ ≤ 1`. -/
+theorem slicingSup_le {e : E} {s : Set E} {c : ℝ≥0∞}
+    (h : ∀ φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ),
+      (∀ y, ‖φ y‖ ≤ 1) → slicingFunctional e s φ ≤ c) :
+    slicingSup e s ≤ c :=
+  slicingSup_le_iff.2 h
+
 end TauCeti
 
 section
@@ -181,7 +203,7 @@ finite volume and a unit vector `e`, `TauCeti.slicingSup e s ≤ P(s)`. -/
 theorem slicingSup_le_perimeter {s : Set E}
     (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1) :
     slicingSup e s ≤ perimeter volume ⊤ s :=
-  iSup₂_le fun φ hφ ↦ le_trans (by simp [slicingFunctional_def])
+  slicingSup_le fun φ hφ ↦ le_trans (by simp [slicingFunctional_def])
     (two_mul_setLIntegral_add_two_mul_setLIntegral_add_ofReal_integral_le_perimeter hs hfin e he
       (A := ∅) nullMeasurableSet_empty (.of_forall fun _ h ↦ h.elim) φ hφ)
 
@@ -257,12 +279,24 @@ theorem one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter
     {τ : ℝ} (hτ₀ : 0 ≤ τ) (hτ₁ : τ ≤ 1) :
     ENNReal.ofReal (1 - τ) * slicingSup e s +
       2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≤ perimeter volume ⊤ s := by
-  have : Nonempty {φ : 𝓓(⊤, (ℝ ∙ e)ᗮ) // ∀ y : (ℝ ∙ e)ᗮ, ‖φ y‖ ≤ 1} :=
-    ⟨⟨0, fun y ↦ by simp [zero_apply]⟩⟩
-  rw [slicingSup_def, iSup_subtype', ENNReal.mul_iSup, ENNReal.iSup_add]
-  exact iSup_le fun φ ↦
-    hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad hτ₀ hτ₁
-      φ.val φ.property
+  rcases eq_or_ne (perimeter volume ⊤ s) ⊤ with hPtop | hPfin
+  · simp [hPtop]
+  have h0 := hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter
+    hfin e he hbad hτ₀ hτ₁ 0 (fun y ↦ by simp [zero_apply])
+  have hb : 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≤ perimeter volume ⊤ s :=
+    le_trans le_add_self h0
+  rcases eq_or_lt_of_le hτ₁ with rfl | hτ₁'
+  · simpa only [sub_self, ENNReal.ofReal_zero, zero_mul, zero_add] using hb
+  have hb_top : 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≠ ⊤ :=
+    ne_top_of_le_ne_top hPfin hb
+  have ha₀ : ENNReal.ofReal (1 - τ) ≠ 0 := (ENNReal.ofReal_pos.2 (sub_pos.2 hτ₁')).ne'
+  rw [← tsub_add_cancel_of_le hb]
+  gcongr
+  refine ENNReal.mul_le_of_le_div' (slicingSup_le fun φ hφ ↦ ?_)
+  rw [ENNReal.le_div_iff_mul_le (.inl ha₀) (.inl ENNReal.ofReal_ne_top), mul_comm]
+  exact ENNReal.le_sub_of_add_le_right hb_top
+    (hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter
+      hfin e he hbad hτ₀ hτ₁ φ hφ)
 
 /-- Convert a scaled `ℝ≥0∞` excess family `(1 - τ) a + 2 √(2 τ - τ²) b ≤ c` for finite `a, b, c`
 into the Pythagorean inequality `a² + 4 b² ≤ c²`. -/

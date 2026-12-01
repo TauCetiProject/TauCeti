@@ -321,11 +321,29 @@ private theorem ofReal_setIntegral_steinerSymmetrization_le_slicingSup
         ENNReal.ofReal √(1 - ‖φ y‖ ^ 2) := by
     rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
       ofReal_integral_eq_lintegral_ofReal hwi (.of_forall fun _ => Real.sqrt_nonneg _)]
-  rw [slicingSup_def]
-  refine le_trans ?_ (le_iSup₂_of_le φ hφ1 le_rfl)
+  refine le_trans ?_ (slicingFunctional_le_slicingSup φ hφ1)
   rw [slicingFunctional_def, ← hD_eq]
   refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
   linarith
+
+/-- `TauCeti.slicingFunctional` depends only on parallel section lengths, so it is invariant under
+Steiner symmetrization along the same direction. -/
+theorem slicingFunctional_steinerSymmetrization (e : E) (he : ‖e‖ = 1) (s : Set E)
+    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) :
+    slicingFunctional e (steinerSymmetrization e he s) φ = slicingFunctional e s φ := by
+  simp only [slicingFunctional_def, measureReal_def, volume_lineSection_steinerSymmetrization]
+
+/-- `TauCeti.slicingSup` depends only on parallel section lengths, so it is invariant under Steiner
+symmetrization along the same direction. -/
+theorem slicingSup_steinerSymmetrization (e : E) (he : ‖e‖ = 1) (s : Set E) :
+    slicingSup e (steinerSymmetrization e he s) = slicingSup e s :=
+  le_antisymm
+    (slicingSup_le fun φ hφ ↦ by
+      rw [slicingFunctional_steinerSymmetrization]
+      exact slicingFunctional_le_slicingSup φ hφ)
+    (slicingSup_le fun φ hφ ↦ by
+      rw [← slicingFunctional_steinerSymmetrization e he s φ]
+      exact slicingFunctional_le_slicingSup φ hφ)
 
 /-- **Variational formula for the perimeter of a Steiner symmetral.** For any null-measurable set
 `s` of finite volume and any unit vector `e`, the perimeter `P(S_e s)` in `ℝ≥0∞` equals
@@ -336,27 +354,22 @@ theorem perimeter_steinerSymmetrization_eq_slicingSup (e : E) (he : ‖e‖ = 1)
   refine le_antisymm ?_ ?_
   · set D : Set (ℝ ∙ e)ᗮ := {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}}
     rcases eq_or_ne (volume D) ⊤ with hDtop | hDfin
-    · rw [slicingSup_def]
-      refine le_top.trans (le_iSup₂_of_le (0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ))
-        (fun y => by simp [zero_apply]) ?_)
-      have h0 : 2 * (∫⁻ y in D,
-          ENNReal.ofReal √(1 - ‖(0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) y‖ ^ 2)) = ⊤ := by
+    · have h0 : slicingFunctional e s (0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) = ⊤ := by
         have h1 : (fun y : (ℝ ∙ e)ᗮ =>
             ENNReal.ofReal √(1 - ‖(0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) y‖ ^ 2)) =
             fun _ => 1 := by
           ext y; simp only [FunLike.coe_zero, Pi.zero_apply, norm_zero]; norm_num
-        rw [h1, setLIntegral_one, hDtop, ENNReal.mul_top (by norm_num)]
-      rw [slicingFunctional_def, h0, top_add]
+        rw [slicingFunctional_def, h1, setLIntegral_one, hDtop, ENNReal.mul_top (by norm_num),
+          top_add]
+      exact le_top.trans (h0 ▸ slicingFunctional_le_slicingSup
+        (0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) (fun y => by simp [zero_apply]))
     · rw [perimeter_eq_iSup (nullMeasurableSet_steinerSymmetrization e he hs)]
       exact iSup₂_le fun ψ₀ hψ1 =>
         ofReal_setIntegral_steinerSymmetrization_le_slicingSup e he hs hfin hDfin ψ₀ hψ1
   · have hfinS : volume (steinerSymmetrization e he s) ≠ ⊤ := by
       rwa [volume_steinerSymmetrization e he hs]
-    have hslic : slicingSup e (steinerSymmetrization e he s) = slicingSup e s := by
-      simp only [slicingSup_def, slicingFunctional_def, measureReal_def,
-        volume_lineSection_steinerSymmetrization]
-    exact hslic ▸ (nullMeasurableSet_steinerSymmetrization e he hs).slicingSup_le_perimeter
-      hfinS e he
+    rw [← slicingSup_steinerSymmetrization e he s]
+    exact (nullMeasurableSet_steinerSymmetrization e he hs).slicingSup_le_perimeter hfinS e he
 
 end SmoothSymmetricSlab
 
