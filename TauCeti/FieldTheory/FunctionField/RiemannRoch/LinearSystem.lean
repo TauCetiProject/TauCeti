@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 -- Proof-only: shrinking finite constant extensions to the base universes.
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
+import Mathlib.RingTheory.Finiteness.Small
 -- Proof-only: Clifford's theorem, high-degree Riemann–Roch, constant splitting, and degree bounds.
 import TauCeti.FieldTheory.FunctionField.Consequences.Clifford
 import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
@@ -181,10 +182,6 @@ end BasePointFree
 
 section ShrinkHelpers
 
-private lemma small_of_finiteDimensional {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] : Small.{u} L :=
-  small_of_injective (Module.finBasis K L).equivFun.injective
-
 /-- Transporting `conorm` along compatible semilinear field isomorphisms on the bottom, constant,
 and top fields. -/
 private lemma conorm_domCongr_equivOfRingEquiv {k k' L₀ L F F' F₁ M : Type*} [Field k] [Field k']
@@ -314,8 +311,8 @@ theorem Divisor.IsVeryAmple.dim_conorm_sub_add_degree [PerfectField k] {D : Divi
     (hcomp : constantCompositum F k' F' = ⊤)
     {E : Divisor k' F'} (hE0 : 0 ≤ E) (hE2 : Divisor.degree E ≤ 2) :
     (Divisor.dim (Divisor.conorm k' F' D - E) : ℤ) + Divisor.degree E = Divisor.dim D := by
-  have : Small.{u} k' := small_of_finiteDimensional (K := k) (L := k')
-  have : Small.{v} F' := small_of_finiteDimensional (K := F) (L := F')
+  have : Small.{u} k' := Module.Finite.small k k'
+  have : Small.{v} F' := Module.Finite.small F F'
   let L : Type u := Shrink.{u} k'
   let M : Type v := Shrink.{v} F'
   let σ : k' ≃ₐ[k] L := (Shrink.algEquiv k k').symm
