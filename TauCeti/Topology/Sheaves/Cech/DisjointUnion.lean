@@ -160,14 +160,9 @@ theorem isZero_cechCohomology_one_of_isOpenEmbedding (F : TopCat.Sheaf (ModuleCa
     (hdisj : Pairwise fun i j ↦ Disjoint (Set.range (f i)) (Set.range (f j)))
     (h : ∀ i, IsZero ((cechCohomology (Y i) (ModuleCat.{u} R) 1).obj
       ((hf i).functor.op ⋙ F.obj))) :
-    IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj F.obj) := by
-  refine (IsZero.iff_id_eq_zero _).2 (cechCohomology_obj_hom_ext fun U ↦ ?_)
-  have : Subsingleton (((cechComplexFunctor U.opens).obj F.obj).homology 1) :=
-    (subsingleton_homology_one_iff _ _).2 fun _ hc ↦
-      exists_d₀₁_eq_of_isOpenEmbedding F hf hcover hdisj h U.isOpenCover hc
-  have hz : IsZero (((cechComplexFunctor U.opens).obj F.obj).homology 1) :=
-    ModuleCat.isZero_of_subsingleton _
-  exact hz.eq_of_src _ _
+    IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj F.obj) :=
+  isZero_cechCohomology_one_of_forall_exists_d₀₁_eq _ fun U _ hc ↦
+    exists_d₀₁_eq_of_isOpenEmbedding F hf hcover hdisj h U.isOpenCover hc
 
 /-- **Degree one Čech cohomology of a sigma type.** A sheaf of modules on `Σ i, Y i` whose
 restriction to each summand `Y i` has vanishing degree one Čech cohomology has vanishing degree
