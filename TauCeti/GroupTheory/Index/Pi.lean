@@ -14,9 +14,9 @@ import TauCeti.Logic.Function.Extend
 For a family of subgroups `H : ∀ i, Subgroup (G i)` of a dependent family of groups `G : ι → Type*`
 and a set of coordinates `I : Set ι`, the coset space `(∀ i, G i) ⧸ Subgroup.pi I H` is equivalent
 via coordinate restriction to the product of local coset spaces `∀ i : I, G i.val ⧸ H i.val`
-(`Set.quotientPiEquiv`, with additive counterpart `Set.quotientAddPiEquiv`). When
-`H i = ⊤` for all `i ∉ I`, `Subgroup.pi Set.univ H = Subgroup.pi I H`
-(`Set.subgroup_pi_univ_eq_pi`).
+(`Set.quotientPiEquiv`, with additive counterpart `Set.quotientAddPiEquiv`). For the reduction
+`Subgroup.pi Set.univ H = Subgroup.pi I H` when `H i = ⊤` outside `I`, see
+`Set.subgroup_pi_univ_eq_pi` in `TauCeti/Algebra/Group/Subgroup/Pi.lean`.
 
 When `I` is finite and each `H i` (`i ∈ I`) has finite index, `Subgroup.pi I H` has finite index
 (`Subgroup.instFiniteIndexPi`). More precisely, for any `s : Finset ι`, the index of
@@ -33,8 +33,6 @@ families of groups and to arbitrary finite index subsets.
 
 * `Subgroup.instFiniteIndexPi`, `AddSubgroup.instFiniteIndexPi`: `Subgroup.pi I H` has finite index
   whenever `I` is finite and `H i` has finite index for each `i ∈ I`.
-* `Set.subgroup_pi_univ_eq_pi`, `Set.addSubgroup_pi_univ_eq_pi`: if `H i = ⊤` for all `i ∉ I`,
-  then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
 * `Set.quotientPiEquiv_mk`, `Set.quotientAddPiEquiv_mk`: evaluating the coset equivalence on a
   representative `g` gives `fun i ↦ (g i.val : G i.val ⧸ H i.val)`.
 * `Finset.subgroup_index_pi`, `Finset.addSubgroup_index_pi`: for `s : Finset ι`,
@@ -75,19 +73,6 @@ end Subgroup
 
 namespace Set
 
-/-- If `H i = ⊤` for all `i ∉ I`, then `Subgroup.pi Set.univ H = Subgroup.pi I H`. -/
-@[to_additive
-/-- If `H i = ⊤` for all `i ∉ I`, then `AddSubgroup.pi Set.univ H = AddSubgroup.pi I H`. -/]
-theorem subgroup_pi_univ_eq_pi (I : Set ι) (H : ∀ i, Subgroup (G i)) (hH : ∀ i ∉ I, H i = ⊤) :
-    Subgroup.pi Set.univ H = Subgroup.pi I H := by
-  ext x
-  simp only [Subgroup.mem_pi, Set.mem_univ, forall_const]
-  refine ⟨fun h i _ ↦ h i, fun h i ↦ ?_⟩
-  by_cases hi : i ∈ I
-  · exact h i hi
-  · rw [hH i hi]
-    exact Subgroup.mem_top _
-
 /-- Coordinate-restriction equivalence between cosets of `Subgroup.pi I H` in `∀ i, G i` and the
 product of local coset spaces `∀ i : I, G i.val ⧸ H i.val`. -/
 @[to_additive quotientAddPiEquiv
@@ -98,8 +83,7 @@ noncomputable def quotientPiEquiv (I : Set ι) (H : ∀ i, Subgroup (G i)) :
   let f : (∀ i, G i) → ∀ i : I, G i.val ⧸ H i.val := fun g i ↦ (g i.val : G i.val ⧸ H i.val)
   (Quotient.congrRight (r := QuotientGroup.leftRel (Subgroup.pi I H)) (r' := Setoid.ker f)
     fun a b ↦ by
-      change QuotientGroup.leftRel (Subgroup.pi I H) a b ↔ f a = f b
-      rw [QuotientGroup.leftRel_apply, funext_iff]
+      rw [Setoid.ker_def, QuotientGroup.leftRel_apply, funext_iff]
       exact ⟨fun h i ↦ QuotientGroup.eq.mpr (h i.val i.property),
         fun h i hi ↦ QuotientGroup.eq.mp (h ⟨i, hi⟩)⟩).trans
     (Setoid.quotientKerEquivOfSurjective f
