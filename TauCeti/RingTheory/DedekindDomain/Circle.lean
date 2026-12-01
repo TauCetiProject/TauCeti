@@ -57,10 +57,10 @@ criterion for plane curves (`MvPolynomial.isDedekindDomain_quotient_span_singlet
 * `TauCeti.CircleRing.instIsDedekindDomain`: over a field in which `2 ≠ 0`, `CircleRing k` is a
   Dedekind domain.
 * `TauCeti.CircleRing.isLocalization_away_y_chartToOverlap`,
-  `TauCeti.CircleRing.isLocalization_away_chartToOverlap`: the overlap `y ≠ 0` is the
+  `TauCeti.CircleRing.isLocalization_away_divBy_y_chartToOverlap`: the overlap `y ≠ 0` is the
   localization of a chart `1 + εx ≠ 0` away from `y` and from `y / (1 + εx)`.
-* `TauCeti.CircleRing.stereographic_overlap_coord_of_sq_eq_one`,
-  `TauCeti.CircleRing.stereographic_overlap_of_sq_eq_one`: on the overlap `y ≠ 0`, the
+* `TauCeti.CircleRing.stereographic_overlap_divBy`,
+  `TauCeti.CircleRing.stereographic_overlap`: on the overlap `y ≠ 0`, the
   stereographic coordinates at `ε` and `-ε` (in particular `t₊` and `t₋` for `ε = 1`) satisfy
   `t_ε · t_{-ε} = 1`.
 
@@ -611,7 +611,7 @@ theorem isLocalization_away_y_chartToOverlap (hε : ε ^ 2 = 1) :
 /-- The overlap `(CircleRing k)[y⁻¹]` is the localization of the stereographic chart
 `(CircleRing k)[(1 + εx)⁻¹]` away from the stereographic coordinate `y / (1 + εx)`, as an
 algebra through `chartToOverlap`. -/
-theorem isLocalization_away_chartToOverlap (hε : ε ^ 2 = 1) :
+theorem isLocalization_away_divBy_y_chartToOverlap (hε : ε ^ 2 = 1) :
     letI := (chartToOverlap hε).toRingHom.toAlgebra
     IsLocalization.Away
       (divBy (y : CircleRing k) (1 + ε • x) : Localization.Away (1 + ε • x : CircleRing k))
@@ -625,7 +625,7 @@ theorem isLocalization_away_chartToOverlap (hε : ε ^ 2 = 1) :
 /-- **Overlap compatibility of the explicit stereographic coordinates.** On `(CircleRing k)[y⁻¹]`,
 the localized coordinates `y / (1 + εx)` and `y / (1 - εx)` for `ε² = 1` are mutually inverse,
 without assuming `2` is a unit. -/
-theorem stereographic_overlap_coord_of_sq_eq_one (hε : ε ^ 2 = 1) :
+theorem stereographic_overlap_divBy (hε : ε ^ 2 = 1) :
     chartToOverlap hε
         (divBy (y : CircleRing k) (1 + ε • x) : Localization.Away (1 + ε • x : CircleRing k)) *
       chartToOverlap ((neg_sq ε).trans hε)
@@ -641,15 +641,14 @@ theorem stereographic_overlap_coord_of_sq_eq_one (hε : ε ^ 2 = 1) :
 /-- **Overlap compatibility of the stereographic charts.** On `(CircleRing k)[y⁻¹]`, the
 stereographic coordinates `t_ε = y / (1 + εx)` and `t_{-ε} = y / (1 - εx)` for `ε² = 1` are
 mutually inverse: `t_ε · t_{-ε} = 1`. In particular,
-`stereographic_overlap_of_sq_eq_one (one_pow 2) h2` gives the plus/minus overlap identity
-`t₊ · t₋ = 1`. -/
-theorem stereographic_overlap_of_sq_eq_one (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
+`stereographic_overlap (one_pow 2) h2` gives the plus/minus overlap identity `t₊ · t₋ = 1`. -/
+theorem stereographic_overlap (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
     chartToOverlap hε ((stereographicEquiv hε h2).symm (algebraMap k[X] _ X)) *
       chartToOverlap ((neg_sq ε).trans hε)
         ((stereographicEquiv ((neg_sq ε).trans hε) h2).symm (algebraMap k[X] _ X)) = 1 := by
   rw [stereographicEquiv_symm_algebraMap_X, stereographicEquiv_symm_algebraMap_X,
     algebraMap_mul_invSelf, algebraMap_mul_invSelf]
-  exact stereographic_overlap_coord_of_sq_eq_one hε
+  exact stereographic_overlap_divBy hε
 
 end CircleRing
 
