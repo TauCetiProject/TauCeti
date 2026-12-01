@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.SetTheory.Cardinal.NatCard
-public import TauCeti.GroupTheory.Perm.Subgroup
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.Free
 

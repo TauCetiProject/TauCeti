@@ -254,7 +254,7 @@ theorem centralizer_range_toPermHom_self :
 variable {G} in
 /-- The permutations of a group commuting with every left multiplication are the right
 multiplications `x ↦ x * g⁻¹`. -/
-@[simp]
+@[simp high]
 theorem mem_centralizer_range_toPermHom_self_iff {c : Equiv.Perm G} :
     c ∈ Subgroup.centralizer (Set.range (toPermHom G G)) ↔ ∃ g : G, c = Equiv.mulRight g⁻¹ := by
   rw [centralizer_range_toPermHom_self]

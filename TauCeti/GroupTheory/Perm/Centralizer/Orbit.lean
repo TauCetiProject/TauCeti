@@ -51,6 +51,7 @@ open _root_.MulAction
 variable {G Ω : Type*} [Group G] [MulAction G Ω]
 
 /-- A permutation centralizes the image of a group action exactly when it is equivariant. -/
+@[simp]
 theorem mem_centralizer_range_toPermHom_iff {σ : Equiv.Perm Ω} :
     σ ∈ Subgroup.centralizer (Set.range (toPermHom G Ω)) ↔
       ∀ (g : G) (x : Ω), σ (g • x) = g • σ x := by
