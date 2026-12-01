@@ -68,7 +68,8 @@ theorem exists_strictMono_tendstoLocallyUniformlyOn_iteratedFDeriv_of_eventually
     ∃ σ : ℕ → ℕ, StrictMono σ ∧ ∃ g : C^∞⟮I, M; 𝓘(ℝ, F), F⟯, ∀ (x : M) (m : ℕ),
       TendstoLocallyUniformlyOn (fun i ↦ iteratedFDeriv ℝ m (f (σ i) ∘ (extChartAt I x).symm))
         (iteratedFDeriv ℝ m (g ∘ (extChartAt I x).symm)) atTop (extChartAt I x).target := by
-  obtain ⟨a, -, ha⟩ := exists_contMDiffMap_eventuallyEq_nhdsSet_of_eventually_contMDiffAt f hs
+  obtain ⟨a, -, ha⟩ :=
+    exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet_of_eventually_contMDiffAt f hs
   have he (x : M) {K : Set E} (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) (m : ℕ) :
       ∀ᶠ i in atTop, EqOn (iteratedFDeriv ℝ m (a i ∘ (extChartAt I x).symm))
         (iteratedFDeriv ℝ m (f i ∘ (extChartAt I x).symm)) K := by

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # Extending local smooth data to global smooth maps
@@ -36,8 +37,9 @@ A closed set inside an open set has a smooth `[0, 1]`-valued cutoff equal to one
 closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
 For a sequence whose regularity holds eventually near each compact set,
-`TauCeti.exists_contMDiffMap_eventuallyEq_nhdsSet_of_eventually_contMDiffAt` chooses compactly
-supported global representatives that agree with the original maps near each compact set on a tail.
+`TauCeti.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet_of_eventually_contMDiffAt`
+chooses compactly supported global representatives that agree with the original maps near each
+compact set on a tail, using `TauCeti.exists_tendsto_atTop_of_forall_eventually` to select stages.
 
 Multiplying by a cutoff with topological support in an open subset `U` turns a smooth map on `U`,
 extended by zero, into a smooth map on the whole manifold (`ContMDiffMap.cutoffExtend`).
@@ -171,7 +173,7 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A vector-valued `C^n` map on an open neighbourhood of a compact set has a compactly
 supported global `C^n` representative with the same germ near that set, with no
 sigma-compactness assumption. -/
-theorem IsCompact.exists_contMDiffMap_eventuallyEq_nhdsSet
+theorem IsCompact.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet
     {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -193,9 +195,10 @@ theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq [IsManifold I n M]
     {U : Set M} {g : M → F} {x : M}
     (hg : ContMDiffOn I 𝓘(ℝ, F) n g U) (hU : U ∈ 𝓝 x) :
     ∃ G : C^n⟮I, M; 𝓘(ℝ, F), F⟯, (G : M → F) =ᶠ[𝓝 x] g := by
-  obtain ⟨G, -, hG⟩ := isCompact_singleton.exists_contMDiffMap_eventuallyEq_nhdsSet
-    isOpen_interior (singleton_subset_iff.mpr (mem_interior_iff_mem_nhds.mpr hU))
-    (hg.mono interior_subset)
+  obtain ⟨G, -, hG⟩ :=
+    isCompact_singleton.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet
+      isOpen_interior (singleton_subset_iff.mpr (mem_interior_iff_mem_nhds.mpr hU))
+      (hg.mono interior_subset)
   exact ⟨G, by simpa only [nhdsSet_singleton] using hG⟩
 
 omit [IsManifold I ∞ M] in
@@ -282,7 +285,7 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- If the terms of a sequence are eventually `C^n` near each compact set, the sequence admits
 compactly supported global `C^n` representatives which agree with it near each compact set on a
 tail. -/
-theorem TauCeti.exists_contMDiffMap_eventuallyEq_nhdsSet_of_eventually_contMDiffAt
+theorem TauCeti.exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet_of_eventually_contMDiffAt
     (f : ℕ → M → F)
     (h : ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in Filter.atTop, ∀ x ∈ K,
       ContMDiffAt I 𝓘(ℝ, F) n (f i) x) :
@@ -293,24 +296,23 @@ theorem TauCeti.exists_contMDiffMap_eventuallyEq_nhdsSet_of_eventually_contMDiff
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   let L := CompactExhaustion.choice M
   let regular (i j : ℕ) := ∀ x ∈ L (j + 1), ContMDiffAt I 𝓘(ℝ, F) n (f i) x
+  obtain ⟨κ, hκ, hreg⟩ := TauCeti.exists_tendsto_atTop_of_forall_eventually
+    (P := fun j i ↦ regular i j) (fun j ↦ h (L (j + 1)) (L.isCompact _))
   have hext (i : ℕ) : ∃ g : C^n⟮I, M; 𝓘(ℝ, F), F⟯, HasCompactSupport (g : M → F) ∧
-      ∀ j ≤ i, regular i j → (g : M → F) =ᶠ[𝓝ˢ (L j)] f i := by
-    by_cases hreg : ∃ j ≤ i, regular i j
-    · let j := Nat.findGreatest (regular i) i
-      obtain ⟨k, hki, hk⟩ := hreg
-      have hj : regular i j := Nat.findGreatest_spec hki hk
+      (regular i (κ i) → (g : M → F) =ᶠ[𝓝ˢ (L (κ i))] f i) := by
+    by_cases hj : regular i (κ i)
+    · let j := κ i
       have hf : ContMDiffOn I 𝓘(ℝ, F) n (f i) (interior (L (j + 1))) :=
         fun x hx ↦ (hj x (interior_subset hx)).contMDiffWithinAt
-      obtain ⟨g, hgc, hge⟩ := (L.isCompact j).exists_contMDiffMap_eventuallyEq_nhdsSet
-        isOpen_interior (L.subset_interior_succ j) hf
-      exact ⟨g, hgc, fun l hli hl ↦
-        hge.filter_mono (nhdsSet_mono (L.subset (Nat.le_findGreatest hli hl)))⟩
-    · exact ⟨⟨0, contMDiff_const⟩, HasCompactSupport.zero,
-        fun j hji hj ↦ (hreg ⟨j, hji, hj⟩).elim⟩
+      obtain ⟨g, hgc, hge⟩ :=
+        (L.isCompact j).exists_contMDiffMap_hasCompactSupport_eventuallyEq_nhdsSet
+          isOpen_interior (L.subset_interior_succ j) hf
+      exact ⟨g, hgc, fun _ ↦ hge⟩
+    · exact ⟨⟨0, contMDiff_const⟩, HasCompactSupport.zero, fun hi ↦ (hj hi).elim⟩
   choose g hgc hge using hext
   refine ⟨g, hgc, fun K hK ↦ ?_⟩
   obtain ⟨j, hj⟩ := L.exists_superset_of_isCompact hK
-  filter_upwards [Filter.eventually_ge_atTop j, h (L (j + 1)) (L.isCompact _)] with i hi hreg
-  exact (hge i j hi hreg).filter_mono (nhdsSet_mono hj)
+  filter_upwards [hκ.eventually_ge_atTop j, hreg] with i hi hri
+  exact (hge i hri).filter_mono (nhdsSet_mono (hj.trans (L.subset hi)))
 
 end Exhaustion

@@ -59,8 +59,7 @@ open Filter Set Topology
 variable {X : Type*} [TopologicalSpace X]
 
 /-- Eventual equality near every compact set pulls back along a map continuous on `s` to
-simultaneous germ equality within `s` at every point of a compact subset. In particular, these
-germs give equality of all iterated within derivatives when the source is a normed space. -/
+simultaneous germ equality within `s` at every point of a compact subset. -/
 theorem _root_.IsCompact.eventually_eventuallyEq_nhdsWithin_comp
     {Y Z ι : Type*} [TopologicalSpace Y] {l : Filter ι} {a b : ι → Y → Z}
     {φ : X → Y} {K s : Set X} (hK : IsCompact K) (hφ : ContinuousOn φ s) (hKs : K ⊆ s)
