@@ -177,6 +177,37 @@ theorem averageOverlap_mul_of_forall_comp_eq (Φ : CMType E) (σ : RingAut ℂ) 
     Φ.averageOverlap (σ * τ) = Φ.averageOverlap σ := by
   simp only [averageOverlap_def, overlap_def, mul_smul, smul_eq_self_of_forall_comp_eq hτ]
 
+/-- Transport along a ring equivalence preserves the conjugacy-averaged overlap. -/
+@[simp]
+theorem averageOverlap_induced_ringEquiv {F : Type*} [CommRing F] [StarCompCommute F]
+    (Φ : CMType E) (e : E ≃+* F) (σ : RingAut ℂ) :
+    (Φ.induced (e : E →+* F)).averageOverlap σ = Φ.averageOverlap σ := by
+  rw [← RingEquiv.toRingHom_eq_coe]
+  have hsmul (τ : RingAut ℂ) (Ψ : CMType E) :
+      (τ • Ψ).induced e.toRingHom = τ • Ψ.induced e.toRingHom := by
+    ext ψ
+    simp only [mem_induced, mem_smul, RingHom.comp_assoc]
+  have hinj : Function.Injective (fun Ψ : CMType E ↦ Ψ.induced e.toRingHom) := by
+    intro Ψ Ψ' h
+    simpa only [induced_induced, e.symm_toRingHom_comp_toRingHom, induced_id]
+      using congrArg (fun Θ : CMType F ↦ Θ.induced e.symm.toRingHom) h
+  have hcard (Ψ : CMType E) : overlap (Ψ.induced e.toRingHom) σ = overlap Ψ σ := by
+    have hbij : Function.Bijective (fun ψ : F →+* ℂ ↦ ψ.comp e.toRingHom) :=
+      ⟨fun _ _ h ↦ (RingHom.cancel_right (f := e.toRingHom) e.surjective).mp h, fun ψ ↦
+        ⟨ψ.comp e.symm.toRingHom, by
+          simp only [RingHom.comp_assoc, e.symm_toRingHom_comp_toRingHom, RingHom.comp_id]⟩⟩
+    simp only [overlap_eq_ncard, mem_induced, RingHom.comp_assoc]
+    exact Set.ncard_preimage_of_injective_subset_range
+      (s := {φ | φ ∈ Ψ ∧ (σ : ℂ →+* ℂ).comp φ ∈ Ψ}) hbij.injective
+      (by simp only [hbij.surjective.range_eq, Set.subset_univ])
+  have horbit : (fun Ψ : CMType E ↦ Ψ.induced e.toRingHom) '' orbit (RingAut ℂ) Φ =
+      orbit (RingAut ℂ) (Φ.induced e.toRingHom) := by
+    ext Θ
+    simp only [Set.mem_image, mem_orbit_iff, exists_exists_eq_and, hsmul]
+  rw [averageOverlap_def, averageOverlap_def, ← horbit,
+    Set.ncard_image_of_injective _ hinj, finsum_mem_image hinj.injOn]
+  simp only [hcard]
+
 /-- The averaged overlap depends only on the orbit of the type: `a⁰_{τΦ} = a⁰_Φ`. -/
 @[simp]
 theorem averageOverlap_smul (τ : RingAut ℂ) (Φ : CMType E) (σ : RingAut ℂ) :

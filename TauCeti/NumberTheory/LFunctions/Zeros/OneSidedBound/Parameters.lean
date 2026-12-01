@@ -47,9 +47,12 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
 * `TauCeti.OneSidedBound.Parameters.modEq_div_two_sub_one`, `Parameters.ofModEq`.
 * `Parameters.q₀_pos`, `Parameters.d_mod_eight`, `Parameters.sixty_four_lt_d`.
 * `TauCeti.OneSidedBound.towerDeg_eq`: `towerDeg s = 3 ^ (⌊log₃ s⌋ + 5) · 2 ^ s`.
-* `TauCeti.OneSidedBound.lt_l₀`, `TauCeti.OneSidedBound.l₀_le`, `Parameters.two_pow_succ_dvd_q₁`.
-* `Parameters.dvd_q₀_of_dvd_q₁`, `Parameters.primeFactors_towerDeg_subset`,
-  `Parameters.four_mul_dvd_d_add_one`,
+* `TauCeti.OneSidedBound.two_pow_le_towerDeg`: `2 ^ s ≤ towerDeg s`.
+* `TauCeti.OneSidedBound.lt_l₀`, `TauCeti.OneSidedBound.l₀_le`, and the zero-inclusive
+  upper bound `TauCeti.OneSidedBound.l₀_le_mul_max`.
+* `Parameters.two_pow_succ_dvd_q₁`.
+* `Parameters.dvd_q₀_of_dvd_q₁`, `Parameters.primeFactors_q₁`,
+  `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
   `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.thirteen_le_of_legendreSym_ne_one`.
 * `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`.
@@ -58,7 +61,8 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
 ## References
 
 * The statements follow the formal proof in the folder `grh` of
-  https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207:
+  <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic, PBC)
+  at commit `72fead102f663d5c7a407964a13dc0cf9d977207`:
   `New.Parameters`, `New.Parameters.instPrimeSevenModEight`, `New.Parameters.sixty_four_lt_d`,
   `New.l₀`, `New.towerDeg`, `New.Parameters.q₁`, `New.Parameters.q₂`,
   `New.Parameters.chiK_eq_one_of_dvd`, `New.Parameters.thirteen_le_of_chiK_ne_one`,
@@ -100,10 +104,22 @@ theorem l₀_le {s : ℕ} (hs : s ≠ 0) : l₀ s ≤ 81 * s := by
   rw [l₀_def, pow_add]
   omega
 
+/-- The upper bound on `l₀ s` extends to `s = 0` by replacing `s` with `max 1 s`. -/
+theorem l₀_le_mul_max (s : ℕ) : l₀ s ≤ 81 * max 1 s := by
+  rcases s.eq_zero_or_pos with rfl | hs
+  · simp only [l₀_def, Nat.log_zero_right, zero_add, Nat.reducePow,
+      max_eq_left (Nat.zero_le 1), mul_one, le_refl]
+  · exact (l₀_le hs.ne').trans (Nat.mul_le_mul_left _ (le_max_right _ _))
+
 /-- `towerDeg s` is positive. -/
 theorem towerDeg_pos (s : ℕ) : 0 < towerDeg s := by
   rw [towerDeg_eq]
   positivity
+
+/-- The tower degree is at least its dyadic factor. -/
+theorem two_pow_le_towerDeg (s : ℕ) : 2 ^ s ≤ towerDeg s := by
+  rw [towerDeg_def]
+  exact Nat.le_mul_of_pos_left _ (Nat.mul_pos (by decide) (by simp [l₀_def]))
 
 /-- **Parameters** `(q₀, d)`: a natural number `q₀` divisible by `18480 = 16 · 3 · 5 · 7 · 11`
 and a prime `d` with `q₀ ∣ 2 (d + 1)` and `q₀ ∤ d + 1`, that is `d ≡ q₀ / 2 - 1 (mod q₀)`
@@ -243,14 +259,17 @@ theorem dvd_q₀_of_dvd_q₁ {p s : ℕ} (hp : p.Prime) (h : p ∣ P.q₁ s) : p
   · rw [(Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 (hp.dvd_of_dvd_pow h)]
     exact P.two_dvd_q₀
 
+/-- The cyclotomic tower introduces no new prime factors of the level. -/
+@[simp] theorem primeFactors_q₁ (s : ℕ) : (P.q₁ s).primeFactors = P.q₀.primeFactors := by
+  refine Finset.Subset.antisymm (fun p hp ↦ ?_) (Nat.primeFactors_mono (P.q₀_dvd_q₁ s)
+    (P.q₁_pos s).ne')
+  obtain ⟨hp, hdvd, _⟩ := Nat.mem_primeFactors.mp hp
+  exact Nat.mem_primeFactors.mpr ⟨hp, P.dvd_q₀_of_dvd_q₁ hp hdvd, P.q₀_ne_zero⟩
+
 /-- The tower degree introduces no prime factors outside the base modulus. -/
 theorem primeFactors_towerDeg_subset (s : ℕ) : (towerDeg s).primeFactors ⊆ P.q₀.primeFactors := by
-  intro p hp
-  obtain ⟨hpp, hpd, _⟩ := Nat.mem_primeFactors.mp hp
-  have hdiv : p ∣ P.q₁ s := by
-    rw [P.q₁_def s]
-    exact hpd.trans (dvd_mul_left _ _)
-  exact hpp.mem_primeFactors (P.dvd_q₀_of_dvd_q₁ hpp hdiv) P.q₀_ne_zero
+  rw [← P.primeFactors_q₁ s]
+  exact Nat.primeFactors_mono (by rw [P.q₁_def]; exact dvd_mul_left _ _) (P.q₁_pos s).ne'
 
 /-- Every prime factor `p` of `q₀` satisfies `d ≡ -1 (mod 4 p)`. -/
 theorem four_mul_dvd_d_add_one {p : ℕ} (hp : p.Prime) (h : p ∣ P.q₀) : 4 * p ∣ P.d + 1 := by

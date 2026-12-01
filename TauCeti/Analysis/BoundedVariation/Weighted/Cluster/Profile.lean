@@ -34,7 +34,7 @@ at its own measure vector is a minimizing cluster.
 * For a `C¹` weight, grouping cells along `f : Fin p → Fin q` does not increase the perimeter, so
   for nonnegative `w` the profile at the grouped vector `k ↦ Σ_{f j = k} w_j` is at most the
   profile at `w` (`TauCeti.isoperimetricProfile_sum_fiber_le`). Two special cases: padding a
-  vector with zero coordinates (`TauCeti.isoperimetricProfile_le_comp`), and, for a finite
+  vector with zero coordinates (`TauCeti.isoperimetricProfile_eq_comp`), and, for a finite
   measure, the vanishing of the profile at the vectors `μ(E) e_i`, the vertices of the simplex
   when `μ(E) = 1` (`TauCeti.isoperimetricProfile_pi_single`).
 * For two cells, a `C¹` weight and a finite measure, the profile at `(v_1, v_2)` with `0 ≤ v_1`
@@ -137,11 +137,12 @@ theorem isoperimetricProfile_sum_fiber_le (hW : ContDiff ℝ 1 W) (f : Fin p →
     ENNReal.ofReal_sum_of_nonneg fun j _ => hw j]
   exact Finset.sum_congr rfl fun j _ => hΩ j
 
-/-- **Padding with empty cells.** For a `C¹` weight, if `v` vanishes off the range of an injective
-map `f : Fin p → Fin q`, then `I_μ^{(q−1)}(v) ≤ I_μ^{(p−1)}(v ∘ f)`: placing the cells of a
-`p`-cluster at the indices `f j` and leaving the other cells empty gives a `q`-cluster. -/
+/-- **Padding with empty cells.** For a `C¹` weight, if `v` is nonpositive off the range of an
+injective map `f : Fin p → Fin q`, then `I_μ^{(q−1)}(v) ≤ I_μ^{(p−1)}(v ∘ f)`. Placing the
+cells of a `p`-cluster at the indices `f j` and leaving the other cells empty gives a
+`q`-cluster. -/
 theorem isoperimetricProfile_le_comp (hW : ContDiff ℝ 1 W) {f : Fin p → Fin q}
-    (hf : Function.Injective f) (hv₀ : ∀ k, k ∉ range f → v k = 0) :
+    (hf : Function.Injective f) (hv₀ : ∀ k, k ∉ range f → v k ≤ 0) :
     isoperimetricProfile W q v ≤ isoperimetricProfile W p (v ∘ f) := by
   refine le_isoperimetricProfile_iff.2 fun Ω hΩ => ?_
   refine (isoperimetricProfile_le (Ω.coarsen hW f) fun k => ?_).trans (Ω.perimeter_coarsen_le hW f)
@@ -149,8 +150,35 @@ theorem isoperimetricProfile_le_comp (hW : ContDiff ℝ 1 W) {f : Fin p → Fin 
   by_cases hk : k ∈ range f
   · obtain ⟨j, rfl⟩ := hk
     simp [hf.eq_iff, Finset.filter_eq', hΩ]
-  · rw [hv₀ k hk, ENNReal.ofReal_zero]
+  · rw [ENNReal.ofReal_eq_zero.2 (hv₀ k hk)]
     exact Finset.sum_eq_zero fun j hj => (hk ⟨j, (Finset.mem_filter.1 hj).2⟩).elim
+
+/-- **Deleting zero coordinates.** If `v` is nonpositive outside the range of an injection `f`,
+its profile is unchanged by restricting to that range. For the reverse of
+`isoperimetricProfile_le_comp`, group the extra zero-mass cells into the surviving cells. -/
+theorem isoperimetricProfile_eq_comp (hW : ContDiff ℝ 1 W) {f : Fin p → Fin q}
+    (hf : Function.Injective f) (hv₀ : ∀ k, k ∉ range f → v k ≤ 0) :
+    isoperimetricProfile W q v = isoperimetricProfile W p (v ∘ f) := by
+  refine le_antisymm (isoperimetricProfile_le_comp hW hf hv₀)
+    (le_isoperimetricProfile_iff.2 fun Ω hΩ ↦ ?_)
+  obtain ⟨i, hi⟩ := Ω.exists_weightedMeasure_cell_ne_zero hW.continuous.aemeasurable
+  have hi' : i ∈ range f := by
+    by_contra h
+    exact hi (by rw [hΩ, ENNReal.ofReal_eq_zero.2 (hv₀ i h)])
+  obtain ⟨j, -⟩ := hi'
+  have : Nonempty (Fin p) := ⟨j⟩
+  let g := Function.invFun f
+  have hgf : Function.LeftInverse g f := Function.leftInverse_invFun hf
+  refine (isoperimetricProfile_le (Ω.coarsen hW g) fun k ↦ ?_).trans
+    (Ω.perimeter_coarsen_le hW g)
+  rw [Cluster.coarsen_cell, Ω.weightedMeasure_biUnion_cell, Finset.sum_eq_single (f k)]
+  · exact hΩ (f k)
+  · intro l hl hne
+    have hs : l ∉ range f := by
+      rintro ⟨m, rfl⟩
+      exact hne (congrArg f ((hgf m).symm.trans (Finset.mem_filter.1 hl).2))
+    rw [hΩ, ENNReal.ofReal_eq_zero.2 (hv₀ l hs)]
+  · simp [hgf k]
 
 /-- **The profile vanishes at the vertices.** For a `C¹` weight whose measure `μ` is finite, the
 profile at the vertex `μ(E) e_i` is `0`, attained by the cluster with `i`-th cell `E` and all other
