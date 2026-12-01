@@ -534,21 +534,13 @@ theorem IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_com
   · obtain ⟨hf, hPf, -⟩ := sectionChartSobolevRealization_comp_apply hμ he ψ t ρ hρ b hψ hρψ he' φ
       t' χ hχ b' hφ hχφ hm he'' ϑ t'' σ hσ b'' hϑ hσϑ hm' hr hP hQ hmr ⟨f, hf⟩
     exact ⟨hf, hPf⟩
-  -- `f` is the image of `x ∈ H^m(M; E)`, and `P x ∈ H⁰(M; F)` that of `y ∈ H^{m'}(M; F)`.
-  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t'
-    χ hχ b' hφ hχφ P hm).1 hf
-  obtain ⟨y, hy⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he' φ t' χ hχ b' hφ hχφ he''
-    ϑ t'' σ hσ b'' hϑ hσϑ Q hm').1 hPf
-  rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
-    (y := ⟨f, hf⟩) hx, sectionChartSobolevToLpSection_apply] at hy
-  replace hy :=
-    (sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ).injective hy
-  -- By elliptic regularity, `x` lies in `H^r(M; E)`.
-  obtain ⟨x', rfl⟩ := hPe.exists_sectionChartSobolevInclusion_eq_of_add_eq hP hψ hρψ hφ hχφ
-    (zero_add m) (by linarith : m' + m = r) hm' hy.symm
-  rw [← hx, sectionChartSobolevToLpSection_sectionChartSobolevInclusion]
-  exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ
-    hρψ he'' ϑ t'' σ hσ b'' hϑ hσϑ _ hr x'
+  -- `P f ∈ H^{m'}(M; F)`, so by elliptic regularity `f ∈ H^{m' + m}(M; E) = H^r(M; E)`.
+  subst hmr
+  exact (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he'' ϑ t'' σ hσ b''
+    hϑ hσϑ _ hr).2 <| (hPe.sectionChartSobolevRealization_apply_mem_range_iff hμ he ψ t ρ hρ b hψ
+      hρψ he' φ t' χ hχ b' hφ hχφ hm hP hm' ⟨f, hf⟩).1 <|
+    (mem_domain_sectionChartSobolevRealization_iff hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b''
+      hϑ hσϑ Q hm').1 hPf
 
 end Comp
 
