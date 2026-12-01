@@ -239,6 +239,21 @@ theorem circleExpGenerator_mem_periodLattice : circleExpGenerator ∈ periodLatt
 
 end TauCeti
 
+/-- **Real functionals are determined by their circle exponentials.** Two real-linear functionals
+`α, β` with `Circle.exp (α x) = Circle.exp (β x)` for every `x` are equal. -/
+theorem LinearMap.eq_of_forall_circleExp_eq {M : Type*} [AddCommGroup M] [Module ℝ M]
+    {α β : M →ₗ[ℝ] ℝ} (h : ∀ x, Circle.exp (α x) = Circle.exp (β x)) : α = β := by
+  ext x
+  by_contra hne
+  have hc : α x - β x ≠ 0 := sub_ne_zero.2 hne
+  -- At `(π / c) • x`, where `c = α x - β x`, the two exponentials differ by `Circle.exp π`.
+  have hx := h ((π / (α x - β x)) • x)
+  rw [LinearMap.map_smul, LinearMap.map_smul, smul_eq_mul, smul_eq_mul] at hx
+  have hπ : Circle.exp π = 1 := by
+    rw [show π = π / (α x - β x) * α x - π / (α x - β x) * β x by field_simp, Circle.exp_sub, hx,
+      div_self']
+  exact Circle.exp_pi_ne_one hπ
+
 namespace ContinuousMonoidHom
 
 open TauCeti
@@ -316,18 +331,8 @@ theorem apply_lieExp_eq_circleExp_lieWeight (χ : G →ₜ* Circle)
 /-- **Uniqueness of the real weight.** A real-linear functional `α` with
 `χ (exp X) = Circle.exp (α X)` for every `X` is the weight of `χ`. -/
 theorem eq_lieWeight {χ : G →ₜ* Circle} {α : Module.Dual ℝ (LeftInvariantDerivation I G)}
-    (h : ∀ X, χ (lieExp X) = Circle.exp (α X)) : α = lieWeight χ := by
-  ext X
-  by_contra hne
-  have hc : α X - lieWeight χ X ≠ 0 := sub_ne_zero.2 hne
-  -- At `(π / c) • X`, where `c = α X - α_χ X`, the two exponentials differ by `Circle.exp π`.
-  have hX := h ((π / (α X - lieWeight χ X)) • X)
-  rw [apply_lieExp_eq_circleExp_lieWeight, LinearMap.map_smul, LinearMap.map_smul, smul_eq_mul,
-    smul_eq_mul] at hX
-  have hπ : Circle.exp π = 1 := by
-    rw [show π = π / (α X - lieWeight χ X) * α X - π / (α X - lieWeight χ X) * lieWeight χ X by
-      field_simp, Circle.exp_sub, ← hX, div_self']
-  exact Circle.exp_pi_ne_one hπ
+    (h : ∀ X, χ (lieExp X) = Circle.exp (α X)) : α = lieWeight χ :=
+  LinearMap.eq_of_forall_circleExp_eq fun X ↦ by rw [← h, apply_lieExp_eq_circleExp_lieWeight]
 
 omit [T2Space G] [BoundarylessManifold I G] in
 /-- The weight of a circle character is invariant under the group adjoint action. -/
