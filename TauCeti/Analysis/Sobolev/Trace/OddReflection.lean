@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
@@ -32,6 +33,13 @@ Laplacian of `u`, and `D²v` has the same `Lᵖ` norm on `H` as `D²u`. This is 
 estimates for strong solutions of `Δu = f` transfer to solutions on a half-space vanishing on the
 boundary hyperplane.
 
+The same holds for a half-space `{x | c < ⟪x, ν⟫}`, `ν ≠ 0`, of any finite-dimensional real inner
+product space, with `ρ` the reflection in its boundary hyperplane (`TauCeti.hyperplaneReflection`)
+and `R = (ℝ ∙ ν)ᗮ.reflection` its linear part
+(`TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`): linear isometric coordinates
+`x ↦ (⟪x, ν / ‖ν‖⟫, x - ⟪x, ν / ‖ν‖⟫ ν / ‖ν‖)` carry the half-space and its reflection to the
+model ones, and `W^{2,p}` is transported along them (`TauCeti.Wkp.compLinearIsometryEquiv`).
+
 ## The argument
 
 The zero extension of the first-order part of `u` is a Sobolev function on the whole space
@@ -52,6 +60,8 @@ hyperplane, using the symmetry of the weak Hessian of `u`
 
 * `TauCeti.Wkp.exists_value_ae_eq_sub_comp_normalReflection`: the odd reflection of a function
   in `W^{2,p}(H)` with first-order part in `W^{1,p}_0(H)` lies in `W^{2,p}(ℝ × E)`.
+* `TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`: the same across an arbitrary
+  hyperplane of a finite-dimensional real inner product space.
 
 ## References
 
@@ -526,5 +536,172 @@ theorem Wkp.exists_value_ae_eq_sub_comp_normalReflection {a : ℝ}
     · simp only [indicator_of_notMem hxS, zero_apply, inner_zero_left]
 
 end Construction
+
+/-! ### Reflection in an arbitrary hyperplane -/
+
+section Hyperplane
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- The linear isometric coordinates `x ↦ (⟪x, ν⟫, x - ⟪x, ν⟫ ν)` adapted to a unit vector `ν`,
+which carry the half-space `{x | a < ⟪x, ν⟫}` to `TauCeti.normalHalfSpace a`. -/
+private def unitCoordinates (ν : F) (hν : ‖ν‖ = 1) : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ) :=
+  (ℝ ∙ ν).orthogonalDecomposition.trans
+    (LinearIsometryEquiv.withLpProdCongr 2 (LinearIsometryEquiv.toSpanUnitSingleton ν hν).symm
+      (LinearIsometryEquiv.refl ℝ (ℝ ∙ ν)ᗮ))
+
+omit [FiniteDimensional ℝ F] in
+private theorem unitCoordinates_symm_apply (ν : F) (hν : ‖ν‖ = 1)
+    (z : WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ)) :
+    (unitCoordinates ν hν).symm z = z.fst • ν + (z.snd : F) := by
+  obtain ⟨⟨t, y⟩⟩ := z
+  simp [unitCoordinates, LinearIsometryEquiv.symm_apply_eq, LinearIsometryEquiv.coe_refl]
+
+omit [FiniteDimensional ℝ F] in
+private theorem fst_unitCoordinates (ν : F) (hν : ‖ν‖ = 1) (x : F) :
+    (unitCoordinates ν hν x).fst = ⟪x, ν⟫_ℝ := by
+  set e := unitCoordinates ν hν
+  have hy : ⟪((e x).snd : F), ν⟫_ℝ = 0 :=
+    Submodule.mem_orthogonal_singleton_iff_inner_left.1 (e x).snd.property
+  have hx : x = (e x).fst • ν + ((e x).snd : F) := by
+    rw [← unitCoordinates_symm_apply ν hν, e.symm_apply_apply]
+  conv_rhs => rw [hx]
+  simp [inner_add_left, real_inner_smul_left, hν, hy]
+
+/-- The adapted coordinates conjugate the reflection in `{x | ⟪x, k ν⟫ = c}` to the reflection in
+`{c / k} × (ℝ ∙ ν)ᗮ`. -/
+private theorem unitCoordinates_hyperplaneReflection {ν : F} (hν : ‖ν‖ = 1) {k : ℝ} (hk : k ≠ 0)
+    (c : ℝ) (x : F) :
+    unitCoordinates ν hν (hyperplaneReflection (k • ν) c x) =
+      normalReflection (ℝ ∙ ν)ᗮ (c / k) (unitCoordinates ν hν x) := by
+  set e := unitCoordinates ν hν
+  rw [eq_comm, ← e.symm_apply_eq, unitCoordinates_symm_apply, normalReflection_apply]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  have hx : x = (e x).fst • ν + ((e x).snd : F) := by
+    rw [← unitCoordinates_symm_apply ν hν, e.symm_apply_apply]
+  have hf : ⟪x, k • ν⟫_ℝ = k * (e x).fst := by
+    rw [fst_unitCoordinates, real_inner_smul_right]
+  have hn : ‖k • ν‖ ^ 2 = k ^ 2 := by rw [norm_smul, hν, mul_one, Real.norm_eq_abs, sq_abs]
+  rw [hyperplaneReflection_apply, hf, hn]
+  generalize (e x).fst = f at hx ⊢
+  generalize ((e x).snd : F) = y at hx ⊢
+  have hc : 2 * (c / k) - f = f - 2 * ((k * f - c) / k ^ 2) * k := by
+    field_simp
+    ring
+  rw [hc, hx]
+  module
+
+/-- The adapted coordinates conjugate the linear reflection in `(ℝ ∙ k ν)ᗮ` to the linear normal
+reflection. -/
+private theorem unitCoordinates_reflection {ν : F} (hν : ‖ν‖ = 1) {k : ℝ} (hk : k ≠ 0) (x : F) :
+    unitCoordinates ν hν ((ℝ ∙ (k • ν))ᗮ.reflection x) =
+      normalLinearReflection (ℝ ∙ ν)ᗮ (unitCoordinates ν hν x) := by
+  have h1 := unitCoordinates_hyperplaneReflection hν hk 0 x
+  rw [hyperplaneReflection_eq_reflection_add, zero_div, mul_zero, zero_smul, add_zero] at h1
+  rw [h1, normalReflection_eq_add, zero_div, mul_zero]
+  simp
+
+variable [MeasurableSpace F] [BorelSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The transport `u' = u ∘ e⁻¹` of `u ∈ W^{2,p}(H)` along a linear isometry `e` carrying `H` to
+`W`, extended by zero off `W` and read at `e x`, is `u` extended by zero off `H`, and similarly for
+its Hessian, conjugated by `e`. -/
+private theorem ae_indicator_compLinearIsometryEquiv {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] [MeasurableSpace G]
+    [BorelSpace G] {e : F ≃ₗᵢ[ℝ] G} (he : MeasurePreserving e volume volume)
+    (he' : MeasurePreserving e.symm volume volume) {H : Opens F} {W : Opens G}
+    (hHW : (H : Set F) = e ⁻¹' W) (hWH : (W : Set G) = e.symm ⁻¹' H)
+    (u : Wkp (volume : Measure F) H p 2) :
+    (∀ᵐ x ∂volume, (W : Set G).indicator (Wkp.value 2 (Wkp.compLinearIsometryEquiv he' hWH 2 u))
+      (e x) = (H : Set F).indicator (Wkp.value 2 u) x) ∧
+    ∀ᵐ x ∂volume, (W : Set G).indicator
+        (Wkp.iteratedGradient 1 (Wkp.compLinearIsometryEquiv he' hWH 2 u)) (e x) =
+      (e : F →L[ℝ] G) ∘L (H : Set F).indicator (Wkp.iteratedGradient 1 u) x ∘L
+        (e.symm : G →L[ℝ] F) := by
+  have hmem : ∀ x, e x ∈ (W : Set G) ↔ x ∈ (H : Set F) := fun x => by rw [hHW, mem_preimage]
+  refine ⟨?_, ?_⟩
+  · filter_upwards [he.quasiMeasurePreserving.ae ((ae_restrict_iff' W.isOpen.measurableSet).1
+      (Wkp.value_compLinearIsometryEquiv_ae he' hWH 2 u))] with x hx
+    by_cases hxH : x ∈ (H : Set F)
+    · rw [indicator_of_mem ((hmem x).2 hxH), indicator_of_mem hxH, hx ((hmem x).2 hxH),
+        e.symm_apply_apply]
+    · rw [indicator_of_notMem (fun h => hxH ((hmem x).1 h)), indicator_of_notMem hxH]
+  · filter_upwards [he.quasiMeasurePreserving.ae ((ae_restrict_iff' W.isOpen.measurableSet).1
+      (Wkp.iteratedGradient_compLinearIsometryEquiv_ae he' hWH 1 u))] with x hx
+    by_cases hxH : x ∈ (H : Set F)
+    · rw [indicator_of_mem ((hmem x).2 hxH), indicator_of_mem hxH, hx ((hmem x).2 hxH),
+        e.symm_apply_apply, LinearIsometryEquiv.iteratedGradientCongr_symm_succ_apply,
+        LinearIsometryEquiv.iteratedGradientCongr_zero, LinearIsometryEquiv.symm_symm]
+    · rw [indicator_of_notMem (fun h => hxH ((hmem x).1 h)), indicator_of_notMem hxH]
+      ext v
+      simp
+
+/-- **Odd reflection across an arbitrary hyperplane.** Let `H = {x | c < ⟪x, ν⟫}` with
+`ν ≠ 0`, let `ρ` be the reflection in its boundary hyperplane and `R = (ℝ ∙ ν)ᗮ.reflection`
+its linear part. If `u ∈ W^{2,p}(H)` has first-order part in `W^{1,p}_0(H)`, its odd
+reflection, equal to `u` on `H` and to `-u ∘ ρ` on the other side, lies in `W^{2,p}` of the
+whole space, with weak Hessian `D²u` on `H` and `-R ∘ D²u (ρ x) ∘ R` on the other side. -/
+theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν ≠ 0) {c : ℝ}
+    {H : Opens F} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) (u : Wkp (volume : Measure F) H p 2)
+    (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) :
+    ∃ w : Wkp (volume : Measure F) ⊤ p 2,
+      Wkp.value 2 w =ᵐ[volume] (fun x => (H : Set F).indicator (Wkp.value 2 u) x -
+          (H : Set F).indicator (Wkp.value 2 u) (hyperplaneReflection ν c x)) ∧
+      Wkp.iteratedGradient 1 w =ᵐ[volume] fun x =>
+        (H : Set F).indicator (Wkp.iteratedGradient 1 u) x -
+          ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F) ∘L
+            (H : Set F).indicator (Wkp.iteratedGradient 1 u) (hyperplaneReflection ν c x) ∘L
+            ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F) := by
+  -- Write `ν = k ν₁` with `ν₁` a unit vector and pass to the adapted coordinates `e`.
+  set k := ‖ν‖
+  have hk : k ≠ 0 := norm_ne_zero_iff.2 hν
+  have hk0 : 0 < k := norm_pos_iff.2 hν
+  set ν₁ := k⁻¹ • ν
+  have hν₁ : ‖ν₁‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk]
+  have hνk : ν = k • ν₁ := by rw [smul_inv_smul₀ hk]
+  clear_value k ν₁
+  subst hνk
+  set e := unitCoordinates ν₁ hν₁
+  set W := normalHalfSpace (E := (ℝ ∙ ν₁)ᗮ) (c / k)
+  have hHW : (H : Set F) = e ⁻¹' W := by
+    ext x
+    rw [SetLike.mem_coe, hH, mem_preimage, SetLike.mem_coe, mem_normalHalfSpace,
+      fst_unitCoordinates, real_inner_smul_right, div_lt_iff₀ hk0, mul_comm]
+  have hWH : (W : Set (WithLp 2 (ℝ × (ℝ ∙ ν₁)ᗮ))) = e.symm ⁻¹' H := by
+    rw [hHW]; ext y; simp
+  have he : MeasurePreserving e volume volume := e.measurePreserving
+  have he' : MeasurePreserving e.symm volume volume := e.symm.measurePreserving
+  have hρ : MeasurePreserving (hyperplaneReflection (k • ν₁) c) volume volume :=
+    measurePreserving_hyperplaneReflection volume _ c
+  set u' := Wkp.compLinearIsometryEquiv he' hWH 2 u
+  obtain ⟨w', hw'v, hw'D⟩ := Wkp.exists_value_ae_eq_sub_comp_normalReflection u'
+    (Wkp.firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule he' hWH hu)
+  have htop : ((⊤ : Opens F) : Set F) =
+      e ⁻¹' ((⊤ : Opens (WithLp 2 (ℝ × (ℝ ∙ ν₁)ᗮ))) : Set _) := by simp
+  have hae : ae (volume.restrict ((⊤ : Opens F) : Set F)) = ae (volume : Measure F) := by
+    rw [Opens.coe_top, Measure.restrict_univ]
+  have hρe : ∀ x, e (hyperplaneReflection (k • ν₁) c x) = normalReflection _ (c / k) (e x) :=
+    unitCoordinates_hyperplaneReflection hν₁ hk c
+  obtain ⟨hval', hD'⟩ := ae_indicator_compLinearIsometryEquiv he he' hHW hWH u
+  refine ⟨Wkp.compLinearIsometryEquiv he htop 2 w', ?_, ?_⟩
+  · have h1 := Wkp.value_compLinearIsometryEquiv_ae he htop 2 w'
+    rw [Filter.EventuallyEq, hae] at h1
+    filter_upwards [h1, he.quasiMeasurePreserving.ae hw'v, hval',
+      hρ.quasiMeasurePreserving.ae hval'] with x h1 h2 h3 h4
+    rw [h1, h2, ← hρe, h3, h4]
+  · have h1 := Wkp.iteratedGradient_compLinearIsometryEquiv_ae he htop 1 w'
+    rw [Filter.EventuallyEq, hae] at h1
+    filter_upwards [h1, he.quasiMeasurePreserving.ae hw'D, hD',
+      hρ.quasiMeasurePreserving.ae hD'] with x h1 h2 h3 h4
+    rw [h1, LinearIsometryEquiv.iteratedGradientCongr_symm_succ_apply,
+      LinearIsometryEquiv.iteratedGradientCongr_zero, h2, ← hρe, h3, h4]
+    have hR : ∀ y, normalLinearReflection (ℝ ∙ ν₁)ᗮ (e y) = e ((ℝ ∙ (k • ν₁))ᗮ.reflection y) :=
+      fun y => (unitCoordinates_reflection hν₁ hk y).symm
+    ext v
+    simp only [sub_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hR,
+      LinearIsometryEquiv.symm_apply_apply, ← map_sub]
+
+end Hyperplane
 
 end TauCeti
