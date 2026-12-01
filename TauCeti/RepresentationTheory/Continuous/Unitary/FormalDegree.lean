@@ -25,16 +25,18 @@ formal degree `d_π` of `π` relative to `μ`. The constant is unique once `V �
 (`ContRepresentation.HasFormalDegree.unique`), so `ContRepresentation.formalDegree π μ` is a
 well-defined number (`ContRepresentation.HasFormalDegree.formalDegree_eq`), set to `0` when `π`
 has no formal degree for `μ`. Rescaling the measure by `c > 0` divides the formal degree by `c`
-(`ContRepresentation.HasFormalDegree.smul_measure`).
+(`ContRepresentation.HasFormalDegree.smul_measure`,
+`ContRepresentation.formalDegree_smul_measure`).
 
-A finite-dimensional nonzero unitary representation has no formal degree for a measure of infinite
-total mass: summing `|⟪π(g) v, e_i⟫|²` over an orthonormal basis `e` gives the constant `‖v‖²`,
-whose integral is infinite (`ContRepresentation.not_hasFormalDegree_of_measure_univ_eq_top`). In
-particular, for a Haar measure on a noncompact locally compact group, no finite-dimensional unitary
-representation, such as a unitary character of `ℝ`, is square integrable
-(`ContRepresentation.not_hasFormalDegree_of_noncompactSpace`). For a compact group and normalized
-Haar measure, every finite-dimensional irreducible unitary representation has formal degree its
-dimension (`TauCeti/RepresentationTheory/Compact/FormalDegree.lean`).
+A nonzero finite-dimensional unitary representation, continuous in the operator norm, has no formal
+degree for a measure of infinite total mass: summing `|⟪π(g) v, e_i⟫|²` over an orthonormal basis
+`e` gives the constant `‖v‖²`, whose integral is infinite
+(`ContRepresentation.not_hasFormalDegree_of_measure_univ_eq_top`). In particular, for a Haar measure
+on a noncompact locally compact group, no such representation, for instance a unitary character of
+`ℝ`, has a formal degree (`ContRepresentation.not_hasFormalDegree_of_noncompactSpace`). For a
+compact group and normalized Haar measure, every finite-dimensional irreducible unitary
+representation has formal degree its dimension
+(`TauCeti/RepresentationTheory/Compact/FormalDegree.lean`).
 
 ## Main definitions
 
@@ -46,8 +48,10 @@ dimension (`TauCeti/RepresentationTheory/Compact/FormalDegree.lean`).
 
 * `ContRepresentation.HasFormalDegree.unique`: the formal degree is unique when `V ≠ 0`.
 * `ContRepresentation.HasFormalDegree.formalDegree_eq`: `formalDegree π μ = d`.
+* `ContRepresentation.formalDegree_pos_iff`: `formalDegree π μ > 0` exactly when `π` has a formal
+  degree for `μ`.
 * `ContRepresentation.HasFormalDegree.smul_measure`: for `c > 0`, the formal degree for `c μ` is
-  `d / c`.
+  `d / c`; `ContRepresentation.formalDegree_smul_measure` is the same law for `formalDegree`.
 * `ContRepresentation.not_hasFormalDegree_of_measure_univ_eq_top`,
   `ContRepresentation.not_hasFormalDegree_of_noncompactSpace`: finite-dimensional nonzero unitary
   representations have no formal degree for measures of infinite mass, in particular for Haar
@@ -121,6 +125,14 @@ theorem formalDegree_def (π : ContRepresentation 𝕜 G V) (μ : Measure G) :
     formalDegree π μ = if h : ∃ d, HasFormalDegree π μ d then h.choose else 0 :=
   (rfl)
 
+/-- If `π` has a formal degree for `μ`, then `formalDegree π μ` is one. -/
+theorem HasFormalDegree.hasFormalDegree_formalDegree (h : HasFormalDegree π μ d) :
+    HasFormalDegree π μ (formalDegree π μ) := by
+  rw [formalDegree_def]
+  split_ifs with hex
+  · exact hex.choose_spec
+  · exact absurd ⟨d, h⟩ hex
+
 /-- On a nonzero space, `formalDegree π μ` is the formal degree `d` of `π`. -/
 theorem HasFormalDegree.formalDegree_eq [Nontrivial V] (h : HasFormalDegree π μ d) :
     formalDegree π μ = d := by
@@ -136,7 +148,31 @@ theorem formalDegree_eq_zero (h : ∀ d, ¬HasFormalDegree π μ d) : formalDegr
   · exact absurd hex.choose_spec (h _)
   · rfl
 
-/-- **Finite-dimensional representations are not square integrable for infinite measures.** A
+/-- The formal degree is nonnegative. -/
+theorem formalDegree_nonneg : 0 ≤ formalDegree π μ := by
+  by_cases hex : ∃ d, HasFormalDegree π μ d
+  · exact hex.choose_spec.hasFormalDegree_formalDegree.pos.le
+  · exact (formalDegree_eq_zero (not_exists.1 hex)).ge
+
+/-- The formal degree is positive exactly when `π` has a formal degree for `μ`. -/
+theorem formalDegree_pos_iff : 0 < formalDegree π μ ↔ ∃ d, HasFormalDegree π μ d := by
+  refine ⟨fun h ↦ ?_, fun ⟨_, h⟩ ↦ h.hasFormalDegree_formalDegree.pos⟩
+  by_contra hex
+  exact h.ne' (formalDegree_eq_zero (not_exists.1 hex))
+
+/-- **Haar rescaling** of `formalDegree`: on a nonzero space, the formal degree for `c μ`, `c > 0`,
+is the formal degree for `μ` divided by `c` (both sides are `0` when there is none). -/
+theorem formalDegree_smul_measure [Nontrivial V] {c : ℝ} (hc : 0 < c) :
+    formalDegree π (ENNReal.ofReal c • μ) = formalDegree π μ / c := by
+  by_cases hex : ∃ d, HasFormalDegree π μ d
+  · obtain ⟨d, h⟩ := hex
+    rw [h.formalDegree_eq, (h.smul_measure hc).formalDegree_eq]
+  · rw [formalDegree_eq_zero (not_exists.1 hex), zero_div]
+    refine formalDegree_eq_zero fun d h ↦ hex ⟨d / c⁻¹, ?_⟩
+    simpa [smul_smul, ← ENNReal.ofReal_mul (inv_pos.2 hc).le, inv_mul_cancel₀ hc.ne'] using
+      h.smul_measure (inv_pos.2 hc)
+
+/-- **Finite-dimensional representations have no formal degree for infinite measures.** A
 nonzero finite-dimensional unitary representation, continuous in the operator norm, has no formal
 degree for a measure of infinite total mass: over an orthonormal basis `e`,
 `∑ |⟪π(g) v, e_i⟫|² = ‖v‖²` is constant. -/
@@ -151,8 +187,7 @@ theorem not_hasFormalDegree_of_measure_univ_eq_top [TopologicalSpace G] [OpensMe
     rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity, b.sum_sq_norm_inner_left,
       (isUnitary_iff_norm_map π).1 hunitary]
   have hmeas (i) : AEMeasurable (fun g ↦ ‖⟪π g v, b i⟫_𝕜‖ₑ ^ 2) μ := by
-    have hc : Continuous fun g ↦ ‖⟪π g v, b i⟫_𝕜‖ :=
-      ((hπ.clm_apply continuous_const).inner continuous_const).norm
+    have hc : Continuous fun g ↦ ‖⟪π g v, b i⟫_𝕜‖ := by fun_prop
     simp_rw [← ofReal_norm]
     exact (hc.measurable.ennreal_ofReal.pow_const 2).aemeasurable
   have htop : ∫⁻ g, ∑ i, ‖⟪π g v, b i⟫_𝕜‖ₑ ^ 2 ∂μ = ∞ := by
@@ -162,7 +197,7 @@ theorem not_hasFormalDegree_of_measure_univ_eq_top [TopologicalSpace G] [OpensMe
   rw [lintegral_finsetSum' _ fun i _ ↦ hmeas i] at htop
   exact (ENNReal.sum_lt_top.2 fun i _ ↦ h.lintegral_enorm_inner_sq_lt_top v (b i)).ne htop
 
-/-- **No square-integrable finite-dimensional representations of noncompact groups.** For a Haar
+/-- **Finite-dimensional representations of noncompact groups have no formal degree.** For a Haar
 measure on a noncompact locally compact group, a nonzero finite-dimensional unitary representation,
 continuous in the operator norm, has no formal degree. -/
 theorem not_hasFormalDegree_of_noncompactSpace [TopologicalSpace G] [IsTopologicalGroup G]

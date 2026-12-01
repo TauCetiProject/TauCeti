@@ -49,8 +49,7 @@ theorem hasFormalDegree_haarProb_finrank (π : ContRepresentation 𝕜 G V) (hπ
     have : Nontrivial V := hirr.nontrivial
     exact_mod_cast Module.finrank_pos
   lintegral_enorm_inner_sq v w := by
-    have hcont : Continuous fun g ↦ ‖⟪π g v, w⟫_𝕜‖ ^ 2 :=
-      ((hπ.clm_apply continuous_const).inner continuous_const).norm.pow 2
+    have hcont : Continuous fun g ↦ ‖⟪π g v, w⟫_𝕜‖ ^ 2 := by fun_prop
     have hschur := schur_orthogonality_self π hπ hunitary hirr v w v w
     rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K]
       at hschur

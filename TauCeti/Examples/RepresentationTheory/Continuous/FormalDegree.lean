@@ -13,9 +13,9 @@ public import TauCeti.RepresentationTheory.Compact.FormalDegree
 
 * *The circle.* For the normalized Haar measure on `AddCircle T`, the Fourier characters
   `x ↦ fourier n x` (the characters `z ↦ z ^ n` of `𝕋`) have formal degree `1`
-  (`fourierRep_hasFormalDegree_one`, `formalDegree_fourierRep`): this is the compact-group
+  (`hasFormalDegree_fourierRep_one`, `formalDegree_fourierRep`): this is the compact-group
   statement `ContRepresentation.hasFormalDegree_haarProb_finrank` in dimension one. Doubling the
-  measure halves the formal degree (`fourierRep_hasFormalDegree_two_smul`).
+  measure halves the formal degree (`hasFormalDegree_fourierRep_two_smul`).
 * *The real line.* For any Haar measure on `ℝ`, no unitary representation of `ℝ` on `ℂ` (a unitary
   character), continuous in the operator norm, has a formal degree, and its `formalDegree` is `0`
   (`not_hasFormalDegree_real`, `formalDegree_real_eq_zero`): `|⟪π(t) v, w⟫| = |v| |w|` is constant
@@ -33,21 +33,22 @@ section Circle
 variable (T : ℝ) [Fact (0 < T)]
 
 /-- The Fourier characters of the circle have formal degree `1` for normalized Haar measure. -/
-theorem fourierRep_hasFormalDegree_one (n : ℤ) :
+theorem hasFormalDegree_fourierRep_one (n : ℤ) :
     HasFormalDegree (fourierRep T n) (haarProb (Multiplicative (AddCircle T))) 1 := by
   simpa using hasFormalDegree_haarProb_finrank (fourierRep T n) (continuous_fourierRep T n)
     (isUnitary_fourierRep T n) (isIrreducible_fourierRep T n)
 
 /-- `formalDegree (fourierRep T n) (haarProb _) = 1`. -/
+@[simp]
 theorem formalDegree_fourierRep (n : ℤ) :
     formalDegree (fourierRep T n) (haarProb (Multiplicative (AddCircle T))) = 1 :=
-  (fourierRep_hasFormalDegree_one T n).formalDegree_eq
+  (hasFormalDegree_fourierRep_one T n).formalDegree_eq
 
 /-- For twice the normalized Haar measure the Fourier characters have formal degree `1 / 2`. -/
-theorem fourierRep_hasFormalDegree_two_smul (n : ℤ) :
+theorem hasFormalDegree_fourierRep_two_smul (n : ℤ) :
     HasFormalDegree (fourierRep T n)
       (ENNReal.ofReal 2 • haarProb (Multiplicative (AddCircle T))) (1 / 2) :=
-  (fourierRep_hasFormalDegree_one T n).smul_measure two_pos
+  (hasFormalDegree_fourierRep_one T n).smul_measure two_pos
 
 end Circle
 
