@@ -247,8 +247,8 @@ theorem ncard_carrier_mk_prod {H : Type*} [Group H] (g : G) (h : H) :
 form; the `Set.ncard` form is `ConjClasses.ncard_carrier_mk_prod`. -/
 theorem card_carrier_mk_prod {H : Type*} [Group H] (g : G) (h : H) :
     Nat.card (ConjClasses.mk (g, h)).carrier =
-      Nat.card (ConjClasses.mk g).carrier * Nat.card (ConjClasses.mk h).carrier :=
-  ncard_carrier_mk_prod g h
+      Nat.card (ConjClasses.mk g).carrier * Nat.card (ConjClasses.mk h).carrier := by
+  simpa only [Nat.card_coe_set_eq] using ncard_carrier_mk_prod g h
 
 /-- Raising an element to a power coprime to its order preserves the size of its conjugacy class.
 The statement also covers infinite groups, using `Nat.card`. -/
@@ -625,8 +625,8 @@ Not `@[simp]`: Mathlib's `Nat.card_coe_set_eq` is itself `simp`, so the left-han
 to `(e.conjClassesEquiv C).carrier.ncard`; that normalized form is
 `MulEquiv.ncard_carrier_conjClassesEquiv`. -/
 theorem card_carrier_conjClassesEquiv (e : M ≃* N) (C : ConjClasses M) :
-    Nat.card (e.conjClassesEquiv C).carrier = Nat.card C.carrier :=
-  ncard_carrier_conjClassesEquiv e C
+    Nat.card (e.conjClassesEquiv C).carrier = Nat.card C.carrier := by
+  simpa only [Nat.card_coe_set_eq] using ncard_carrier_conjClassesEquiv e C
 
 /-- A multiplicative equivalence preserves the size of the conjugacy class of an element. This is
 the form `MulEquiv.ncard_carrier_conjClassesEquiv` takes after `MulEquiv.conjClassesEquiv_mk`
@@ -641,8 +641,8 @@ theorem ncard_carrier_mk_apply (e : M ≃* N) (a : M) :
 `Nat.card` form; the `Set.ncard` form is `MulEquiv.ncard_carrier_mk_apply`. Not `@[simp]`, for the
 same reason as `MulEquiv.card_carrier_conjClassesEquiv`. -/
 theorem card_carrier_mk_apply (e : M ≃* N) (a : M) :
-    Nat.card (ConjClasses.mk (e a)).carrier = Nat.card (ConjClasses.mk a).carrier :=
-  ncard_carrier_mk_apply e a
+    Nat.card (ConjClasses.mk (e a)).carrier = Nat.card (ConjClasses.mk a).carrier := by
+  simpa only [Nat.card_coe_set_eq] using ncard_carrier_mk_apply e a
 
 end MulEquiv
 
