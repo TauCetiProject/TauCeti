@@ -172,6 +172,11 @@ irreducible characters of `Γ`. -/
 noncomputable abbrev A' : Subgroup (MulAut Γ) :=
   (MulDistribMulAction.toMulAut A Γ).range
 
+/-- `A` acts on `Γ` through `MulDistribMulAction.toMulAut` by `actFun`. -/
+private theorem toMulAut_apply_eq (s : A) (v : Γ) :
+    MulDistribMulAction.toMulAut A Γ s v = actFun s v := by
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply, smul_def]
+
 /-- `A` acts faithfully on `Γ`. -/
 theorem toMulAut_injective : Function.Injective (MulDistribMulAction.toMulAut A Γ) := by
   have key : ∀ s t : A, (∀ v : Γ, actFun s v = actFun t v) → s = t := by decide
@@ -192,8 +197,10 @@ theorem natCard_orbits_mul_four (X : Type*) [MulAction (MulAut Γ) X] [Finite X]
   rw [← Fintype.card_eq_nat_card, ← hA', ← sum_card_fixedBy_eq_card_orbits_mul_card_group,
     ← e.toEquiv.sum_comp]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Fintype.card_eq_nat_card]
-  rfl
+  have hs : fixedBy X (e s) = fixedBy X (MulDistribMulAction.toMulAut A Γ s) := by
+    ext x
+    rw [mem_fixedBy, mem_fixedBy, Subgroup.smul_def, MonoidHom.ofInjective_apply]
+  rw [Fintype.card_eq_nat_card, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, hs]
 
 /-- **`A` has five orbits on the conjugacy classes of `Γ`**: the identity fixes the eight classes
 and each nonidentity element four, and `(8 + 4 + 4 + 4) / 4 = 5`. -/
@@ -202,22 +209,25 @@ theorem natCard_orbits_conjClasses : Nat.card (orbitRel.Quotient A' (ConjClasses
   have hfix (s : A) : Nat.card (fixedBy (ConjClasses Γ) (MulDistribMulAction.toMulAut A Γ s)) =
       Fintype.card {v : Γ // s • v = v} := by
     rw [← Nat.card_eq_fintype_card]
-    refine Nat.card_congr ((Equiv.subtypeEquiv ConjClasses.mkEquiv fun v ↦ ?_).symm)
-    change s • v = v ↔
-      MulDistribMulAction.toMulAut A Γ s • ConjClasses.mk v = ConjClasses.mk v
-    rw [MulAut.smul_conjClasses_mk, MulDistribMulAction.toMulAut_apply,
-      MulDistribMulAction.toMulEquiv_apply,
-      ConjClasses.mk_eq_mk_iff_isConj, isConj_iff_eq]
+    refine Nat.card_congr ((Equiv.subtypeEquiv
+      (Equiv.ofBijective _ ConjClasses.mk_bijective) fun v ↦ ?_).symm)
+    rw [mem_fixedBy, Equiv.ofBijective_apply, MulAut.smul_conjClasses_mk, toMulAut_apply_eq,
+      ConjClasses.mk_eq_mk_iff_isConj, isConj_iff_eq, smul_def]
   have h := natCard_orbits_mul_four (ConjClasses Γ)
   simp only [hfix, smul_def] at h
   have h20 : (∑ s : A, Fintype.card {v : Γ // actFun s v = v}) = 20 := by decide
   omega
 
 /-- The irreducible characters of `Γ` are indexed by `w ∈ 𝔽₂³`, through `w ↦ χ_w`. -/
-noncomputable def equivIrreducibleCharacters :
+private noncomputable def equivIrreducibleCharacters :
     (Fin 3 → ZMod 2) ≃ irreducibleCharacters ℂ Γ :=
   (Equiv.ofInjective _ coe_χ_injective).trans
     (Equiv.subtypeEquivRight fun _ ↦ by rw [irreducibleCharacters_eq])
+
+/-- `equivIrreducibleCharacters w` is the character `χ_w`. -/
+private theorem coe_equivIrreducibleCharacters_apply (w : Fin 3 → ZMod 2) (g : Γ) :
+    (equivIrreducibleCharacters w : Γ → ℂ) g = ((χ w g : ℂˣ) : ℂ) :=
+  rfl
 
 /-- **`A` has five orbits on the irreducible characters of `Γ`**: the identity fixes the eight
 characters and each nonidentity element four, and `(8 + 4 + 4 + 4) / 4 = 5`. -/
@@ -232,9 +242,8 @@ theorem natCard_orbits_irreducibleCharacters :
     refine Nat.card_congr ((Equiv.subtypeEquiv equivIrreducibleCharacters fun w ↦ ?_).symm)
     rw [mem_fixedBy_irreducibleCharacters_iff, funext_iff]
     refine forall_congr' fun g ↦ ?_
-    rw [Function.comp_apply, MulDistribMulAction.toMulAut_apply,
-      MulDistribMulAction.toMulEquiv_apply, ← coe_χ_eq_coe_χ_iff]
-    rfl
+    rw [Function.comp_apply, coe_equivIrreducibleCharacters_apply,
+      coe_equivIrreducibleCharacters_apply, toMulAut_apply_eq, ← coe_χ_eq_coe_χ_iff]
   have h := natCard_orbits_mul_four (irreducibleCharacters ℂ Γ)
   simp only [hfix] at h
   have h20 : (∑ s : A, Fintype.card {w : Fin 3 → ZMod 2 //
