@@ -38,10 +38,10 @@ abbrev ParahoricCosets (W : Type*) [CommRing W] [IsLocalRing W] (k r : ℕ) :=
   GL (Fin k) W ⧸ parahoricSubgroup (GeneralLinear.twoBlockLabel (k := k) r) (maximalIdeal W)
 
 /-- A finite residue field gives a finite set of parahoric cosets. -/
-noncomputable instance {W : Type*} [CommRing W] [IsLocalRing W] [Finite (ResidueField W)]
-    {k r : ℕ} : Fintype (ParahoricCosets W k r) := by
-  letI : Finite (W ⧸ maximalIdeal W) := ‹Finite (ResidueField W)›
-  exact Subgroup.fintypeQuotientOfFiniteIndex
+instance {W : Type*} [CommRing W] [IsLocalRing W] [Finite (ResidueField W)]
+    {k r : ℕ} : Finite (ParahoricCosets W k r) := by
+  let : Finite (W ⧸ maximalIdeal W) := ‹Finite (ResidueField W)›
+  exact Subgroup.finite_quotient_of_finiteIndex
 
 /-- Coordinates for the edges between classes in `X`. An edge is specified by its target class
 and parahoric coset. The target changes of basis are inverses of coset representatives, and
@@ -109,23 +109,23 @@ theorem edgeHeckeBlock_def (n : ℕ) (e : X × ParahoricCosets W k r)
 and a coordinate in `H`. At each target, sum the contributions of its parahoric cosets. -/
 noncomputable def edgeHeckeOperator (n : ℕ) :
     (X → Exponent N k n × H → R) →ₗ[R] (X → Exponent N k n × H → R) :=
-  letI := T.finite_residueField
-  LinearMap.pi fun x ↦ ∑ b : ParahoricCosets W k r,
+  LinearMap.pi fun x ↦ ∑ᶠ b : ParahoricCosets W k r,
     (C.edgeHeckeBlock T n (x, b)).mulVecLin.comp (LinearMap.proj (C.origin (x, b)))
 
 /-- The value of the Hecke operator is the sum of the blocks applied to the values at the
 origins of its incoming edges. -/
 @[simp]
 theorem edgeHeckeOperator_apply {n : ℕ} (F : X → Exponent N k n × H → R) (x : X) :
-    letI := T.finite_residueField
-    C.edgeHeckeOperator T n F x = ∑ b : ParahoricCosets W k r,
+    C.edgeHeckeOperator T n F x = ∑ᶠ b : ParahoricCosets W k r,
       C.edgeHeckeBlock T n (x, b) *ᵥ F (C.origin (x, b)) := by
-  simp [edgeHeckeOperator]
+  let := T.finite_residueField
+  let := Fintype.ofFinite (ParahoricCosets W k r)
+  simp [edgeHeckeOperator, finsum_eq_sum_of_fintype]
 
 /-- Split the depth scaling of an edge into its two halfway factors. If the weights intertwine
 transpose with the action of the transposed origin change of basis, multiplying the input by
 these weights moves the origin action before the first depth scaling. -/
-theorem edgeHeckeBlock_mul_kronecker_diagonal {n : ℕ}
+theorem edgeHeckeBlock_mul_diagonal_kronecker_one {n : ℕ}
     [DecidableEq (Exponent N k n)] (e : X × ParahoricCosets W k r) (b : Exponent N k n → R)
     (hb : (T.letterRep n (C.originChange e))ᵀ * diagonal b =
       diagonal b * T.letterRep n (GeneralLinearGroup.transposeMulEquiv _ (C.originChange e)).unop) :
@@ -141,7 +141,7 @@ theorem edgeHeckeBlock_mul_kronecker_diagonal {n : ℕ}
     rw [diagonal_mul_diagonal]
     congr 1
     funext β
-    rw [← sq, ← pow_mul, mul_comm _ 2, pow_mul, T.w_sq]
+    rw [← mul_pow, ← sq, T.w_sq]
   rw [edgeHeckeBlock_def, transpose_mul, transpose_mul, diagonal_transpose, hD,
     ← mul_kronecker_mul, ← mul_kronecker_mul]
   simp only [mul_one, mul_assoc, hb]
@@ -154,24 +154,23 @@ theorem edgeHeckeBlock_mul_kronecker_diagonal {n : ℕ}
 /-- On input multiplied by the diagonal adjoint weights, first restrict to the origins:
 apply the transposed change of basis and one halfway scaling. Then apply the weights, the
 second scaling and the target change of basis, and sum over the target's cosets. -/
-theorem edgeHeckeOperator_apply_mulVec_kronecker_diagonal {n : ℕ}
+theorem edgeHeckeOperator_apply_diagonal_kronecker_one_mulVec {n : ℕ}
     [DecidableEq (Exponent N k n)] (b : Exponent N k n → R)
     (hb : ∀ e : X × ParahoricCosets W k r,
       (T.letterRep n (C.originChange e))ᵀ * diagonal b =
         diagonal b * T.letterRep n (GeneralLinearGroup.transposeMulEquiv _ (C.originChange e)).unop)
     (F : X → Exponent N k n × H → R) (x : X) :
-    letI := T.finite_residueField
     let D := diagonal (fun β : Exponent N k n ↦ T.w ^ T.depth r β.val)
     C.edgeHeckeOperator T n (fun y ↦ (diagonal b ⊗ₖ (1 : Matrix H H R)) *ᵥ F y) x =
-      ∑ c : ParahoricCosets W k r,
+      ∑ᶠ c : ParahoricCosets W k r,
         let e := (x, c)
         (((T.letterRep n (C.targetChange c))ᵀ * D * diagonal b) ⊗ₖ (C.extra e : Matrix H H R)) *ᵥ
           (((D * T.letterRep n (GeneralLinearGroup.transposeMulEquiv _ (C.originChange e)).unop) ⊗ₖ
             (1 : Matrix H H R)) *ᵥ F (C.origin e)) := by
   dsimp only
   rw [edgeHeckeOperator_apply]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [mulVec_mulVec, C.edgeHeckeBlock_mul_kronecker_diagonal T (x, c) b (hb (x, c)),
+  refine finsum_congr fun c ↦ ?_
+  rw [mulVec_mulVec, C.edgeHeckeBlock_mul_diagonal_kronecker_one T (x, c) b (hb (x, c)),
     ← mulVec_mulVec]
 
 end EdgeCoordinates
