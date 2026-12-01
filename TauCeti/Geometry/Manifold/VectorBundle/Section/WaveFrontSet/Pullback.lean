@@ -29,6 +29,12 @@ lies in the pullback of that of `T` (`TauCeti.BundleDistribution.waveFrontSet_pu
 
 `WF(f^* T) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
 
+The pullback commutes with multiplication by smooth functions `g` on `Y`,
+`f^* (g T) = (g ∘ f) f^* T` (`TauCeti.BundleDistribution.pullback_smulLeftDualCLM`), as the
+Euclidean pullback does (`Distribution.pullback_smulLeftCLMOfContDiffOn`) and the readings of
+`g T` are those of `T` multiplied by `g` read in the chart
+(`TauCeti.BundleDistribution.chartReading_smulLeftDualCLM`).
+
 ## The construction
 
 Scalar distributions are compatible families of chart distributions: the reading of a scalar
@@ -74,6 +80,8 @@ Three facts make this a compatible family of real distributions.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_pullback`,
   `TauCeti.BundleDistribution.waveFrontSet_pullback_subset`: the wave front set of `f^* T` lies in
   `{(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
+* `TauCeti.BundleDistribution.pullback_smulLeftDualCLM`: `f^* (g T) = (g ∘ f) f^* T` for a smooth
+  function `g` on `Y`.
 
 ## References
 
@@ -441,6 +449,33 @@ theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     restrictCLM_chartReading_pullback, ← Distribution.pullback_sub]
   congr 1
   exact (chartReading_sub S T (f x)).symm
+
+/-- **The pullback commutes with multiplication by smooth functions**: for a smooth function `g`
+on `Y`, `f^* (g T) = (g ∘ f) f^* T`. -/
+theorem pullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    pullback (BundleTest.smulLeftDualCLM g T) f (fun p hp ↦
+      hT p (BundleTest.waveFrontSet_smulLeftDualCLM_subset g T hp).1) =
+      BundleTest.smulLeftDualCLM (g.comp f) (T.pullback f hT) := by
+  refine ((eq_pullback_iff _).2 fun x ↦ ?_).symm
+  -- In the charts at `x` and `f x`, `g ∘ f` reads as `g` read at `f x` composed with the
+  -- coordinate expression `κ = c_(f x) ∘ f ∘ c_x⁻¹` of `f`.
+  have hκ : ContDiffOn ℝ ∞ (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm)
+      (f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x))) :=
+    f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
+      (contMDiffOn_baseSetChart _ (f x))
+  have hg : EqOn ((g.comp f) ∘ (scalarDensityChart I x).symm)
+      ((g ∘ (scalarDensityChart J (f x)).symm) ∘
+        (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm))
+      (f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x))) := fun z hz ↦ by
+    simp [(scalarDensityChart J (f x)).left_inv (f.mem_chartPreimage.1 hz).2]
+  rw [chartReading_smulLeftDualCLM, Distribution.restrictCLM_smulLeftCLMOfContDiffOn _
+    f.chartPreimage_le, restrictCLM_chartReading_pullback, smulLeftCLMOfContDiffOn_congr _
+    ((g.contDiffOn_comp_scalarDensityChart_symm (f x)).comp hκ f.mapsTo_chartPreimage) hg,
+    ← Distribution.pullback_smulLeftCLMOfContDiffOn hκ f.mapsTo_chartPreimage
+      (g.contDiffOn_comp_scalarDensityChart_symm (f x))]
+  congr 1
+  exact (chartReading_smulLeftDualCLM g T (f x)).symm
 
 end Linear
 
