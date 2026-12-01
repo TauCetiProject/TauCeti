@@ -78,7 +78,7 @@ variable {κ}
 @[simp]
 theorem transpose_kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) :
     (A.kroneckerPower κ)ᵀ = Aᵀ.kroneckerPower κ := by
-  rw [kroneckerPower_eq_kroneckerPi, transpose_kroneckerPi, kroneckerPower_eq_kroneckerPi]
+  simp only [kroneckerPower_eq_kroneckerPi, transpose_kroneckerPi]
 
 /-- Reindexing the rows and columns of a Kronecker power along `Equiv.piCongrRight` is the
 Kronecker power of the reindexed matrix. -/
@@ -95,13 +95,11 @@ theorem kroneckerPower_one [CommMonoidWithZero R] [DecidableEq n] [Fintype κ] :
     (1 : Matrix n n R).kroneckerPower κ = 1 := by
   rw [kroneckerPower_eq_kroneckerPi, kroneckerPi_one]
 
-/-- The Kronecker power is multiplicative: the `(v, u)` entry of `A^{⊗κ} * B^{⊗κ}` expands, by
-distributing the product over the sums, into the product of the entries of `A * B`. -/
+/-- The Kronecker power is multiplicative: `(A * B)^{⊗κ} = A^{⊗κ} * B^{⊗κ}`. -/
 theorem kroneckerPower_mul [CommSemiring R] [Fintype m] [Fintype κ] [DecidableEq κ]
     (A : Matrix l m R) (B : Matrix m n R) :
     (A * B).kroneckerPower κ = A.kroneckerPower κ * B.kroneckerPower κ := by
-  rw [kroneckerPower_eq_kroneckerPi, kroneckerPower_eq_kroneckerPi, kroneckerPower_eq_kroneckerPi,
-    kroneckerPi_mul]
+  simp only [kroneckerPower_eq_kroneckerPi, kroneckerPi_mul]
 
 /-- The Kronecker power of a matrix `A` with `Aᵀ * A = 1` satisfies the same identity. -/
 theorem transpose_kroneckerPower_mul_self [CommSemiring R] [Fintype n] [DecidableEq n]
