@@ -147,19 +147,12 @@ theorem boundarySecondFundamentalForm_sphericalCap_apply
   let := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
   have := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
   have hx := sphereHeight_eq_of_mem_boundary_sphericalCap p hR₀ hRπ q
-  have hH (x : sphere (0 : E) 1) (v w : TangentSpace (𝓡 (n + 1)) x) :
-      Manifold.hessian (𝓡 (n + 1)) (sphereHeight (-p)) x v w =
-        -sphereHeight (-p) x * inner ℝ v w := by
-    have hfun : sphereHeight (-p) =
-        fun y : sphere (0 : E) 1 ↦ ⟪((-p : sphere (0 : E) 1) : E), (y : E)⟫ :=
-      funext fun y ↦ by rw [sphereHeight_apply, real_inner_comm]
-    rw [hfun]
-    exact hessian_inner_coe_sphere _ x v w
   rw [boundarySecondFundamentalForm_scalarRegularSublevel_apply (contMDiff_sphereHeight (-p))
       (isRegularValue_sphereHeight_neg_cos hR₀ hRπ (-p)) finrank_euclideanSpace_fin q u w,
     boundaryInducedForm_scalarRegularSublevel_apply (contMDiff_sphereHeight (-p))
       (isRegularValue_sphereHeight_neg_cos hR₀ hRπ (-p)) finrank_euclideanSpace_fin q u w,
-    hH, hx, norm_mgradient_sphereHeight_of_eq_neg_cos hR₀ hRπ hx, Real.cot_eq_cos_div_sin]
+    hessian_sphereHeight, hx, norm_mgradient_sphereHeight_of_eq_neg_cos hR₀ hRπ hx,
+    Real.cot_eq_cos_div_sin]
   ring
 
 /-- **The second fundamental form of a spherical cap.** For a point `p` of the unit sphere and
