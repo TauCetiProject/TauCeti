@@ -38,8 +38,9 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
 * `TauCeti.div_sub_log_le_multiplicity_factorial`: Legendre's lower bound with the number of
   base-`p` digits, `v_p(n!) ≥ n / (p - 1) - (⌊log_p n⌋ + 1)`, and its form in `ℕ`,
   `TauCeti.le_sub_one_mul_multiplicity_factorial_add_log`.
-* `Nat.div_sub_clog_le_padicValNat_factorial`: the lower bound with error
-  `Nat.clog p (n + 1)`, using `Nat.clog_succ_eq_log_add_one` and the multiplicity lower bound.
+* `Nat.padicValNat_factorial_le_div` and `Nat.div_sub_clog_le_padicValNat_factorial`:
+  the upper and lower bounds for `padicValNat p n!`, with lower-bound error `Nat.clog p (n + 1)`
+  from `Nat.clog_succ_eq_log_add_one`.
 * `TauCeti.div_sub_log_le_multiplicity_prod_factorial`,
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
@@ -159,9 +160,15 @@ theorem div_sub_log_le_multiplicity_factorial (p : ℕ) [hp : Fact p.Prime] (n :
   rw [sub_le_iff_le_add, div_le_iff₀ hp1]
   linarith
 
+/-- Legendre's upper bound `v_p(n!) ≤ n / (p - 1)` for a prime `p`, including `n = 0`. -/
+theorem _root_.Nat.padicValNat_factorial_le_div (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    (padicValNat p n.factorial : ℝ) ≤ n / ((p : ℝ) - 1) := by
+  rw [Nat.padicValNat_def]
+  exact multiplicity_factorial_le_div p n
+
 /-- Legendre's lower bound for `padicValNat p n!` at a prime `p`, with error
 `Nat.clog p (n + 1)`, which vanishes at `n = 0`. For the upper bound, see
-`multiplicity_factorial_le_div`. See Kedlaya, *Fourier transforms and p-adic 'Weil II'*,
+`Nat.padicValNat_factorial_le_div`. See Kedlaya, *Fourier transforms and p-adic 'Weil II'*,
 Lemma 4.1.1. -/
 theorem _root_.Nat.div_sub_clog_le_padicValNat_factorial (p : ℕ) [Fact p.Prime] (n : ℕ) :
     (n : ℝ) / ((p : ℝ) - 1) - Nat.clog p (n + 1) ≤ (padicValNat p n.factorial : ℝ) := by
@@ -255,9 +262,9 @@ variable {p : ℕ} [Fact p.Prime]
 formula. This gives the factorial denominator bound for the p-adic exponential. -/
 theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
     (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) ≤ ‖(n ! : ℚ_[p])‖ := by
-  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _)]
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
-    (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
+    (neg_le_neg (Nat.padicValNat_factorial_le_div p n))
 
 /-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
 by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since
