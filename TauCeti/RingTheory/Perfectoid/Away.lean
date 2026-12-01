@@ -103,8 +103,9 @@ theorem isPowerBounded_iff_forall_untilt_mul_mem_range
   · intro hx n
     have hass_n : Associated π (w n ^ p ^ n) := by rwa [hw_pow n]
     have : IsLocalization.Away (w n) A :=
-      IsLocalization.Away.of_dvd_of_dvd_pow
-        ((dvd_pow_self _ (pow_ne_zero n hp.out.ne_zero)).trans hass_n.symm.dvd) hass_n.dvd
+      IsLocalization.Away.of_dvd_pow_of_dvd_pow (m := 1)
+        (by simpa using (dvd_pow_self _ (pow_ne_zero n hp.out.ne_zero)).trans hass_n.symm.dvd)
+        hass_n.dvd
     have hbasis_n := hasBasis_awayNhd_of_pow_associated h (pow_ne_zero n hp.out.ne_zero) hass_n
     have hstep := root_tower_step hπ hroot hass n
     exact algebraMap_mul_mem_range_of_isPowerBounded hbasis_n hp.out.one_lt

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic
+public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sectional
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Basic
