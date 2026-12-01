@@ -68,6 +68,8 @@ noncomputable abbrev lightSolidUnitIso :
       (⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
         by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ :
         (IsLightSolid (R := R)).FullSubcategory) :=
+  -- `LightCondensed.discrete` is definitionally `constantSheaf`, and the tensor unit
+  -- of `ModuleCat R` is definitionally `ModuleCat.of R R`.
   (IsLightSolid (R := R)).ι.leftAdjoint.mapIso
     (Sheaf.tensorUnitIsoConstantSheaf (coherentTopology LightProfinite.{u}) (ModuleCat R)) ≪≫
     (asIso (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit).app
