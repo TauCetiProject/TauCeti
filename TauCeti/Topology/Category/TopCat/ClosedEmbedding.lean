@@ -20,7 +20,10 @@ closed embeddings, and proves that it is stable under the operations used to bui
 complexes:
 
 * cobase change: in a pushout square, the map opposite to a closed embedding is a closed
-  embedding (`TauCeti.TopCat.isClosedEmbedding_of_isPushout`);
+  embedding (`TauCeti.TopCat.isClosedEmbedding_of_isPushout`). Along the way, injectivity
+  transfers to the opposite map (`TauCeti.TopCat.injective_of_isPushout`), and when the
+  attaching map is injective, a point of one piece equals a point of the other exactly when both
+  come from the same attaching point (`TauCeti.TopCat.inl_eq_inr_iff_of_isPushout`);
 * coproducts: a coproduct of closed embeddings is a closed embedding
   (`TauCeti.TopCat.isClosedEmbedding_sigmaMap`);
 * transfinite composition: if every successor map of a well-order-continuous diagram is a closed

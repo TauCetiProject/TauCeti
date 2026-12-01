@@ -215,7 +215,7 @@ def opensRangeCongr : c.opensRange ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)�
     ((e.prodCongr (Diffeomorph.refl (𝓡∂ 1) (normalIioOpens 1) k)).trans d.diffeomorphOpensRange)
 
 /-- In collar coordinates, the comparison changes the boundary point and keeps the depth. -/
-@[simp] theorem opensRangeCongr_apply_collar
+@[simp] theorem coe_opensRangeCongr_apply_collar
     (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
     (c.opensRangeCongr d e (c.diffeomorphOpensRange p) : N) = d (e p.1, p.2) := by
   simp only [opensRangeCongr, Diffeomorph.coe_trans, Function.comp_apply,
@@ -223,12 +223,27 @@ def opensRangeCongr : c.opensRange ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)�
     id_eq, coe_diffeomorphOpensRange_apply]
 
 /-- The comparison extends the prescribed identification on the boundary. -/
-@[simp] theorem opensRangeCongr_apply_boundary (x : (𝓡∂ (n + 1)).boundary M) :
+@[simp] theorem coe_opensRangeCongr_apply_boundary (x : (𝓡∂ (n + 1)).boundary M) :
     (c.opensRangeCongr d e ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ : N) =
       (e x : N) := by
   have hx : c.diffeomorphOpensRange (x, normalIioOpensZero one_pos) =
       ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ := Subtype.ext (by simp)
-  rw [← hx, opensRangeCongr_apply_collar, d.apply_zero]
+  rw [← hx, coe_opensRangeCongr_apply_collar, d.apply_zero]
+
+/-- The inverse comparison is induced by the inverse boundary diffeomorphism. -/
+@[simp] theorem opensRangeCongr_symm :
+    (c.opensRangeCongr d e).symm = d.opensRangeCongr c e.symm := by
+  ext y
+  simp only [opensRangeCongr, Diffeomorph.symm_trans', Diffeomorph.symm_refl,
+    Diffeomorph.prodCongr_symm, Diffeomorph.coe_trans, Function.comp_apply]
+  rfl
+
+/-- The comparison induced by the identity of the boundary is the identity. -/
+@[simp] theorem opensRangeCongr_refl :
+    c.opensRangeCongr c (Diffeomorph.refl (𝓡 n) ((𝓡∂ (n + 1)).boundary M) k) =
+      Diffeomorph.refl (𝓡∂ (n + 1)) c.opensRange k := by
+  ext y
+  simp [opensRangeCongr]
 
 end Comparison
 

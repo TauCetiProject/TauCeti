@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Types.Pushouts
 
 /-!
-# The complement of the range in a pushout of types
+# Ranges and their complements in a pushout of types
 
 Consider a pushout square of types
 ```
@@ -27,6 +27,12 @@ of `A'` outside the range of `f` are not identified with anything in the pushout
 When `f` attaches cells along their boundaries, the complement of the range of `f` is the union of
 the interiors of the cells, so these statements say that the open cells of the pushout are copies
 of the open cells of `A'`, disjoint from `B`.
+
+The two pieces of the pushout meet exactly along the image of `A`
+(`TauCeti.Types.range_inter_range_of_isPushout`). Away from that image, the pushout is the
+union of the images of the complements of the two attaching ranges
+(`TauCeti.Types.compl_range_comp_eq_union_image_compl_ranges_of_isPushout`), and these two
+images are disjoint (`TauCeti.Types.disjoint_images_compl_ranges_of_isPushout`).
 -/
 
 public section

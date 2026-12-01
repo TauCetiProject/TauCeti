@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.Pushout
+public import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
 import TauCeti.Topology.Category.TopCat.Pushout
 
@@ -23,6 +24,16 @@ types are compared by reparametrizing one collar along the prescribed seam homeo
 * `TauCeti.SmoothCollar.glueHomeomorph` does this for the boundary pushout
   (`TauCeti.BoundaryPushout`) of two bordered manifolds with given smooth collars, glued along a
   homeomorphism of their boundaries.
+* `TauCeti.IsCollar.glue_flip_apply_prodMap_homeomorphNegIoo`: swapping the two pieces of the
+  pushout reverses the sign of the depth coordinate.
+
+The signed cylinder is the collar neighbourhood of the seam used in the textbook construction of
+the smooth structure on two manifolds glued along their boundaries.
+
+## References
+
+* J. M. Lee, *Introduction to Smooth Manifolds*, Springer GTM 218, 2nd ed. (2013), Theorem 9.29.
+* M. Hirsch, *Differential Topology*, Springer GTM 33 (1976), Chapter 8, Theorem 2.1.
 -/
 
 public noncomputable section
@@ -77,41 +88,46 @@ theorem range_signedInr {S : Type*} :
     refine ⟨(p.1, ⟨-(p.2 : ℝ), neg_nonneg.mpr hp, by linarith [p.2.property.1]⟩), ?_⟩
     exact Prod.ext rfl (Subtype.ext (neg_neg (p.2 : ℝ)))
 
+private theorem signedInl_eq_prodMap_inclusion {S : Type*} :
+    signedInl (S := S) = Prod.map id (Set.inclusion (Ico_subset_Ioo_left (by norm_num))) := by
+  funext p
+  exact Prod.ext rfl (Subtype.ext rfl)
+
 /-- The nonnegative collar half is a closed embedding. -/
 theorem isClosedEmbedding_signedInl {S : Type*} [TopologicalSpace S] :
     IsClosedEmbedding (signedInl (S := S)) := by
-  let h : Ico (0 : ℝ) 1 ⊆ Ioo (-1 : ℝ) 1 := fun _ ht ↦
-    ⟨(by norm_num : (-1 : ℝ) < 0).trans_le ht.1, ht.2⟩
+  have h : Ico (0 : ℝ) 1 ⊆ Ioo (-1 : ℝ) 1 := Ico_subset_Ioo_left (by norm_num)
   have hclosed : IsClosed {t : Ioo (-1 : ℝ) 1 | (t : ℝ) ∈ Ico 0 1} := by
     have hpre : {t : Ioo (-1 : ℝ) 1 | (t : ℝ) ∈ Ico 0 1} = Subtype.val ⁻¹' Ici (0 : ℝ) := by
       ext t
       exact ⟨fun ht ↦ ht.1, fun ht ↦ ⟨ht, t.property.2⟩⟩
     rw [hpre]
     exact isClosed_Ici.preimage continuous_subtypeVal
+  rw [signedInl_eq_prodMap_inclusion]
   exact IsClosedEmbedding.id.prodMap ⟨.inclusion h, by rwa [range_inclusion]⟩
 
-private def signedReflection : Ioo (-1 : ℝ) 1 ≃ₜ Ioo (-1 : ℝ) 1 where
-  toFun t := ⟨-(t : ℝ), by linarith [t.property.2], by linarith [t.property.1]⟩
-  invFun t := ⟨-(t : ℝ), by linarith [t.property.2], by linarith [t.property.1]⟩
-  left_inv t := Subtype.ext (neg_neg (t : ℝ))
-  right_inv t := Subtype.ext (neg_neg (t : ℝ))
-  continuous_toFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _
+/-- Negating the depth sends the nonnegative half to the nonpositive half. -/
+@[simp] theorem prodMap_homeomorphNegIoo_signedInl {S : Type*} (p : S × Ico (0 : ℝ) 1) :
+    Prod.map id (homeomorphNegIoo (1 : ℝ)) (signedInl p) = signedInr p :=
+  Prod.ext rfl (Subtype.ext (by
+    rw [Prod.map_snd, coe_homeomorphNegIoo_apply, coe_signedInl_snd, coe_signedInr_snd]))
 
-private theorem signedInr_eq_prodMap_reflection_signedInl {S : Type*} :
-    signedInr (S := S) = Prod.map id signedReflection ∘ signedInl := by
-  funext p
-  exact Prod.ext rfl (Subtype.ext rfl)
+/-- Negating the depth sends the nonpositive half to the nonnegative half. -/
+@[simp] theorem prodMap_homeomorphNegIoo_signedInr {S : Type*} (p : S × Ico (0 : ℝ) 1) :
+    Prod.map id (homeomorphNegIoo (1 : ℝ)) (signedInr p) = signedInl p :=
+  Prod.ext rfl (Subtype.ext (by
+    rw [Prod.map_snd, coe_homeomorphNegIoo_apply, coe_signedInr_snd, coe_signedInl_snd, neg_neg]))
 
-private theorem prodMap_reflection_signedInr {S : Type*} (p : S × Ico (0 : ℝ) 1) :
-    Prod.map id signedReflection (signedInr p) = signedInl p :=
-  Prod.ext rfl (Subtype.ext (neg_neg (p.2 : ℝ)))
+/-- The nonpositive half is the nonnegative half followed by negation of the depth. -/
+theorem signedInr_eq_prodMap_homeomorphNegIoo_comp_signedInl {S : Type*} :
+    signedInr (S := S) = Prod.map id (homeomorphNegIoo (1 : ℝ)) ∘ signedInl :=
+  funext fun p ↦ (prodMap_homeomorphNegIoo_signedInl p).symm
 
 /-- The nonpositive collar half is a closed embedding. -/
 theorem isClosedEmbedding_signedInr {S : Type*} [TopologicalSpace S] :
     IsClosedEmbedding (signedInr (S := S)) := by
-  rw [signedInr_eq_prodMap_reflection_signedInl]
-  exact (IsClosedEmbedding.id.prodMap signedReflection.isClosedEmbedding).comp
+  rw [signedInr_eq_prodMap_homeomorphNegIoo_comp_signedInl]
+  exact (IsClosedEmbedding.id.prodMap (homeomorphNegIoo (1 : ℝ)).isClosedEmbedding).comp
     isClosedEmbedding_signedInl
 
 /-- The two signed halves cover the full open cylinder. -/
@@ -183,21 +199,24 @@ private theorem exists_signedInl_of_glue_eq (p : S × Ioo (-1 : ℝ) 1) {x : X}
   have hy : c y = x := (hc.apply_zero a).trans ha
   exact ⟨y, signed_halves_eq_of_glue_eq sq hc hd ((congrArg j hy).trans h.symm), hy⟩
 
-private theorem glue_flip_apply_reflection (p : S × Ioo (-1 : ℝ) 1) :
-    glue sq.flip hd hc (Prod.map id signedReflection p) = glue sq hc hd p := by
+/-- Swapping the two pieces of the pushout reverses the sign of the depth in the signed
+cylinder. -/
+theorem glue_flip_apply_prodMap_homeomorphNegIoo (p : S × Ioo (-1 : ℝ) 1) :
+    glue sq.flip hd hc (Prod.map id (homeomorphNegIoo (1 : ℝ)) p) = glue sq hc hd p := by
   obtain ⟨q, rfl⟩ | ⟨q, rfl⟩ := range_signedInl_union_range_signedInr.symm ▸ mem_univ p
-  · have h := congrFun (signedInr_eq_prodMap_reflection_signedInl (S := S)).symm q
-    rw [Function.comp_apply] at h
-    rw [h, glue_signedInr, glue_signedInl]
-  · rw [prodMap_reflection_signedInr, glue_signedInl, glue_signedInr]
+  · rw [prodMap_homeomorphNegIoo_signedInl, glue_signedInr, glue_signedInl]
+  · rw [prodMap_homeomorphNegIoo_signedInr, glue_signedInl, glue_signedInr]
 
 private theorem exists_signedInr_of_glue_eq (p : S × Ioo (-1 : ℝ) 1) {x : Y}
     (h : glue sq hc hd p = k x) : ∃ q, signedInr q = p ∧ d q = x := by
   obtain ⟨q, hq, hqx⟩ := exists_signedInl_of_glue_eq sq.flip hd hc
-    (Prod.map id signedReflection p) ((glue_flip_apply_reflection sq hc hd p).trans h)
+    (Prod.map id (homeomorphNegIoo (1 : ℝ)) p)
+    ((glue_flip_apply_prodMap_homeomorphNegIoo sq hc hd p).trans h)
   refine ⟨q, ?_, hqx⟩
-  rw [signedInr_eq_prodMap_reflection_signedInl, Function.comp_apply, hq]
-  exact Prod.ext rfl (Subtype.ext (neg_neg (p.2 : ℝ)))
+  rw [← prodMap_homeomorphNegIoo_signedInl, hq]
+  exact Prod.ext rfl (Subtype.ext (by
+    rw [Prod.map_snd, Prod.map_snd, coe_homeomorphNegIoo_apply, coe_homeomorphNegIoo_apply,
+      neg_neg]))
 
 private theorem preimage_image_glue_of_signed_half {T : Type*} {inclusion : T → P}
     {collar : S × Ico (0 : ℝ) 1 → T} {signed : S × Ico (0 : ℝ) 1 → S × Ioo (-1 : ℝ) 1}
@@ -380,11 +399,17 @@ over the boundary point identified by the seam homeomorphism. -/
   refine (glueHomeomorph c d e).symm_apply_eq.2 (Subtype.ext ?_)
   rw [coe_glueHomeomorph_signedInr, Homeomorph.apply_symm_apply, Homeomorph.symm_apply_apply]
 
-/-- Every seam point lies in the open collar neighbourhood `opensGlue`. -/
+/-- Every seam point of the first piece lies in the open collar neighbourhood `opensGlue`. -/
 theorem inl_boundary_mem_opensGlue (x : (𝓡∂ (n + 1)).boundary M) :
     pushout.inl (seamInl M) (seamInr e) (x : M) ∈ opensGlue c d e := by
   rw [← c.apply_zero x]
   exact inl_apply_mem_opensGlue c d e _
+
+/-- Every seam point of the second piece lies in the open collar neighbourhood `opensGlue`. -/
+theorem inr_boundary_mem_opensGlue (y : (𝓡∂ (n + 1)).boundary N) :
+    pushout.inr (seamInl M) (seamInr e) (y : N) ∈ opensGlue c d e := by
+  rw [← d.apply_zero y]
+  exact inr_apply_mem_opensGlue c d e _
 
 end SmoothCollar
 
