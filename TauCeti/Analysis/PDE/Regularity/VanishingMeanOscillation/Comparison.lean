@@ -68,8 +68,8 @@ Meyers' theorem for an intermediate solution of the homogeneous equation.
 
 ## Up to the boundary
 
-Let now `Ω` have finite measure, let its complement have density at least `θ > 0` at its points up
-to a scale `r₀`, `θ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and `0 < r ≤ r₀` (as for Lipschitz and
+Let now `Ω` have finite measure, let its complement have density at least `κ > 0` at its points up
+to a scale `r₀`, `κ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and `0 < r ≤ r₀` (as for Lipschitz and
 Reifenberg-flat domains), let `a` and `A` be uniformly elliptic on `Ω`, and let `u ∈ H¹₀(Ω)` solve
 `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`. For every ball `B_R = B(x₀, R)` with `R ≤ r₀`, centred
 anywhere, there is a solution `w` of the frozen problem `-∂ᵢ(Aⁱʲ ∂ⱼw) = 0` on `Ω ∩ B_{R/2}`,
@@ -79,7 +79,7 @@ vanishing on `∂Ω ∩ B_{R/2}`, with
 `  ≤ C ((⨍_{B_{R/2}} 1_Ω θ / λ)^γ ⨍_{B_R} ‖1_Ω ∇u‖² + λ⁻² ⨍_{B_R} ‖1_Ω G‖²)`,
 
 where `1_Ω ∇u` is the gradient of the zero extension of `u`, and `γ > 0` and `C` depend only on the
-dimension, on `K` and on `θ`
+dimension, on `K` and on `κ`
 (`TauCeti.PDE.exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_sub_sq_le`).
 It is the approximation step at boundary balls in the method of Byun and Wang for `W^{1,p}`
 estimates on Reifenberg-flat domains.
@@ -114,6 +114,30 @@ namespace TauCeti
 namespace PDE
 
 variable {n : ℕ}
+
+/-- A Meyers-type bound `⨍⁻_s ‖g‖ₑ^{2+ε} ≤ C (⨍⁻_t ‖g‖ₑ²)^{(2+ε)/2}` in lower averages, for
+`g ∈ L^{2+ε}(s)` and `g ∈ L²(t)`, is the same bound in Bochner averages. -/
+private theorem setAverage_norm_rpow_le_of_setLAverage_le {X F : Type*} [MeasurableSpace X]
+    {μ : Measure X} [NormedAddCommGroup F] {s t : Set X} {g : X → F} {ε : ℝ} {C : ℝ≥0}
+    (hε : 0 < ε) (hs : MemLp g (ENNReal.ofReal (2 + ε)) (μ.restrict s))
+    (ht : MemLp g 2 (μ.restrict t))
+    (h : ⨍⁻ x in s, ‖g x‖ₑ ^ (2 + ε) ∂μ ≤ C * (⨍⁻ x in t, ‖g x‖ₑ ^ (2 : ℝ) ∂μ) ^ ((2 + ε) / 2)) :
+    ⨍ x in s, ‖g x‖ ^ (2 + ε) ∂μ ≤ C * (⨍ x in t, ‖g x‖ ^ 2 ∂μ) ^ ((2 + ε) / 2) := by
+  have hε2 : 0 < 2 + ε := by linarith
+  have hint : IntegrableOn (fun x => ‖g x‖ ^ (2 + ε)) s μ := by
+    have h' := hs.integrable_norm_rpow (by simpa using hε2) ENNReal.ofReal_ne_top
+    rwa [ENNReal.toReal_ofReal hε2.le] at h'
+  have hint2 : IntegrableOn (fun x => ‖g x‖ ^ (2 : ℝ)) t μ := by
+    have h' := ht.integrable_norm_pow two_ne_zero
+    simp only [← Real.rpow_two] at h'
+    exact h'
+  have hl := ofReal_setAverage_norm_rpow hε2.le hint
+  have hr := ofReal_setAverage_norm_rpow zero_le_two hint2
+  simp only [Real.rpow_two] at hr
+  have hA0 : 0 ≤ ⨍ x in t, ‖g x‖ ^ 2 ∂μ := average_nonneg fun x => by positivity
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_mul C.coe_nonneg,
+    ← ENNReal.ofReal_rpow_of_nonneg hA0 (by positivity), hl, hr, ENNReal.ofReal_coe_nnreal]
+  exact h
 
 /-- **Meyers' estimate for the homogeneous equation, in Bochner averages.** For a bound `K` on the
 ellipticity ratio there are `ε > 0` and `C ≥ 0` such that every solution `h ∈ H¹(B_R)` of
@@ -159,23 +183,8 @@ private theorem exists_memLp_and_setAverage_norm_gradient_rpow_le (K : ℝ) :
   refine ⟨hmem, ?_⟩
   have hbound := hC ha hK ham MemLp.zero heq subset_rfl
   simp only [Pi.zero_apply, eNorm_zero, ENNReal.zero_div, ENNReal.zero_rpow_of_pos hε2,
-    setLAverage_eq, lintegral_zero, add_zero] at hbound
-  -- Pass from lower averages to Bochner averages.
-  have hint : IntegrableOn (fun x => ‖W1p.gradient h x‖ ^ (2 + ε)) (ball x₀ (R / 2)) := by
-    have h' := hmem.integrable_norm_rpow (by simpa using hε2) ENNReal.ofReal_ne_top
-    rwa [ENNReal.toReal_ofReal hε2.le] at h'
-  have hint2 : IntegrableOn (fun x => ‖W1p.gradient h x‖ ^ (2 : ℝ)) (ball x₀ R) := by
-    have h' := (Lp.memLp (W1p.gradient h)).integrable_norm_pow two_ne_zero
-    simp only [← Real.rpow_two] at h'
-    exact h'
-  have hl := ofReal_setAverage_norm_rpow hε2.le hint
-  have hr := ofReal_setAverage_norm_rpow zero_le_two hint2
-  rw [setLAverage_eq] at hl hr
-  simp only [Real.rpow_two] at hr
-  have hA0 : 0 ≤ ⨍ x in ball x₀ R, ‖W1p.gradient h x‖ ^ 2 := average_nonneg fun x => by positivity
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_mul C.coe_nonneg,
-    ← ENNReal.ofReal_rpow_of_nonneg hA0 (by positivity), hl, hr, ENNReal.ofReal_coe_nnreal]
-  exact hbound
+    laverage_zero, add_zero] at hbound
+  exact setAverage_norm_rpow_le_of_setLAverage_le hε hmem (Lp.memLp _) hbound
 
 /-- The power of the coefficient bound left by Hölder's inequality in the comparison: if
 `0 ≤ L ≤ 2 K λ` with `2 K ≥ 1` and `s > 1`, then
@@ -252,6 +261,27 @@ private theorem norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable
     ⟨norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A), hθK x hx⟩,
     aestronglyMeasurable_norm_matrixBilinearForm_sub
       (ham.mono_measure (Measure.restrict_mono hsU le_rfl)) A⟩
+
+/-- The deviation `θ = ‖a - A‖` extended by zero off a measurable set `U` where `a` and the
+constant matrix `A` are uniformly elliptic with constants `λ ≤ Λ`: `1_U θ` lies between `0` and
+`2Λ` everywhere, and it is a.e.-strongly measurable when `a` is a.e.-strongly measurable on `U`. -/
+private theorem indicator_norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
+    {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (ha : UniformlyEllipticOn U a lam Lam)
+    (hA : UniformlyEllipticOn U (fun _ => A) lam Lam)
+    (ham : AEStronglyMeasurable a (volume.restrict U)) (hU : MeasurableSet U) :
+    (∀ x, 0 ≤ U.indicator (fun y => ‖matrixBilinearForm (a y) - matrixBilinearForm A‖) x ∧
+        U.indicator (fun y => ‖matrixBilinearForm (a y) - matrixBilinearForm A‖) x ≤ 2 * Lam) ∧
+      AEStronglyMeasurable
+        (U.indicator fun y => ‖matrixBilinearForm (a y) - matrixBilinearForm A‖) volume := by
+  obtain ⟨hθA, -, hθm⟩ :=
+    norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham hU le_rfl
+  refine ⟨fun x => ?_, (aestronglyMeasurable_indicator_iff hU).2 hθm⟩
+  by_cases hx : x ∈ U
+  · simp only [Set.indicator_of_mem hx]
+    exact ⟨norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A), hθA x hx⟩
+  · simp [Set.indicator_of_notMem hx, ha.upper_nonneg]
 
 /-- **The frozen comparison for the homogeneous equation.** For a bound `K` on the ellipticity
 ratio there are `0 < γ ≤ 1` and `C ≥ 0` such that the following holds. Let `a` be measurable and
@@ -481,14 +511,14 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_sq_le (K
 /-! ### At the boundary -/
 
 /-- **Meyers' estimate up to the boundary for a solution without datum in a ball, in Bochner
-averages.** For a bound `K` on the ellipticity ratio and an exterior density `θ > 0` there are
+averages.** For a bound `K` on the ellipticity ratio and an exterior density `κ > 0` there are
 `ε > 0` and `C ≥ 0` with the following property. Let `u ∈ H¹₀(Ω)` solve
 `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` on `Ω`, with `a` measurable and uniformly elliptic on `Ω` with constants
-`λ ≤ Λ ≤ K λ`, let the complement of `Ω` have density at least `θ` at its points up to the scale
+`λ ≤ Λ ≤ K λ`, let the complement of `Ω` have density at least `κ` at its points up to the scale
 `r₀ ≥ R`, and let `F` vanish on `B_R = B(x₀, R)`. Then `1_Ω ∇u ∈ L^{2+ε}(B_{R/2})` with
 `⨍_{B_{R/2}} ‖1_Ω ∇u‖^{2+ε} ≤ C (⨍_{B_R} ‖1_Ω ∇u‖²)^{(2+ε)/2}`. -/
-private theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K : ℝ) {θ : ℝ}
-    (hθ : 0 < θ) :
+private theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K : ℝ) {κ : ℝ}
+    (hκ : 0 < κ) :
     ∃ ε : ℝ, 0 < ε ∧ ∃ C : ℝ, 0 ≤ C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -502,7 +532,7 @@ private theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K :
         energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
           -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) →
       (∀ z ∉ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∀ r, 0 < r → r ≤ r₀ →
-        θ * volume.real (ball z r) ≤
+        κ * volume.real (ball z r) ≤
           volume.real (ball z r \ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
       R ≤ r₀ → (∀ x ∈ ball x₀ R, F x = 0) →
       MemLp ((Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
@@ -515,9 +545,9 @@ private theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K :
   obtain ⟨A₀, hM⟩ := exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence
     (mu := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))))
   have hd : 0 < finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) := Module.finrank_pos
-  set ε := meyersGain (finrank ℝ (EuclideanSpace ℝ (Fin (n + 1)))) (A₀ * (1 + K ^ 2) * (1 + θ⁻¹))
+  set ε := meyersGain (finrank ℝ (EuclideanSpace ℝ (Fin (n + 1)))) (A₀ * (1 + K ^ 2) * (1 + κ⁻¹))
   have hε : 0 < ε := meyersGain_pos hd (neg_one_lt_zero.trans_le (by positivity))
-  obtain ⟨C, hC⟩ := hM K hθ ε hε le_rfl
+  obtain ⟨C, hC⟩ := hM K hκ ε hε le_rfl
   refine ⟨ε, hε, C, C.coe_nonneg, fun {Omega a lam Lam F u r₀ x₀ R} ha hK ham hF hu hdens hR
     hF0 => ?_⟩
   have hε2 : 0 < 2 + ε := by linarith
@@ -549,27 +579,7 @@ private theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K :
     rw [setLAverage_eq] at hfin
     refine lt_top_iff_ne_top.2 fun htop => hfin ?_
     rw [htop, ENNReal.top_div_of_ne_top measure_ball_lt_top.ne]
-  refine ⟨hmem, ?_⟩
-  -- Pass from lower averages to Bochner averages.
-  have hint : IntegrableOn (fun x => ‖g x‖ ^ (2 + ε)) (ball x₀ (R / 2)) := by
-    have h' := hmem.integrable_norm_rpow (by simpa using hε2) ENNReal.ofReal_ne_top
-    rwa [ENNReal.toReal_ofReal hε2.le] at h'
-  have hl := ofReal_setAverage_norm_rpow hε2.le hint
-  have hr := ofReal_setAverage_norm_rpow zero_le_two hint2
-  simp only [Real.rpow_two] at hr
-  have hA0 : 0 ≤ ⨍ x in ball x₀ R, ‖g x‖ ^ 2 := average_nonneg fun x => by positivity
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_mul C.coe_nonneg,
-    ← ENNReal.ofReal_rpow_of_nonneg hA0 (by positivity), hl, hr, ENNReal.ofReal_coe_nnreal]
-  exact hbound
-
-/-- The integral over `t` of the squared norm of `1_s f` is the integral of `‖f‖²` over `t ∩ s`. -/
-private theorem setIntegral_norm_indicator_sq {X F : Type*} [MeasurableSpace X] {μ : Measure X}
-    [NormedAddCommGroup F] {s t : Set X} (hs : MeasurableSet s) (f : X → F) :
-    ∫ x in t, ‖s.indicator f x‖ ^ 2 ∂μ = ∫ x in t ∩ s, ‖f x‖ ^ 2 ∂μ := by
-  rw [← setIntegral_indicator hs]
-  congr 1
-  ext x
-  by_cases hx : x ∈ s <;> simp [hx]
+  exact ⟨hmem, setAverage_norm_rpow_le_of_setLAverage_le hε hmem (hg2.restrict _) hbound⟩
 
 /-- **The energy of the solution for a datum localized to a ball.** Let `a` be measurable and
 uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ`, and let `u ∈ H¹₀(Ω)` solve
@@ -610,13 +620,13 @@ private theorem setAverage_norm_indicator_gradient_sq_le_of_indicator_ball
   have h1 : ∫ x in ball x₀ R, ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
       (W1p.gradient (u : W1p volume Omega 2)) x‖ ^ 2 ≤
         ∫ x in Omega, ‖W1p.gradient (u : W1p volume Omega 2) x‖ ^ 2 := by
-    rw [setIntegral_norm_indicator_sq hOm]
+    rw [setIntegral_norm_indicator_pow hOm _ two_ne_zero]
     exact setIntegral_mono_set ((Lp.memLp _).integrable_norm_pow two_ne_zero)
       (.of_forall fun x => by positivity) (.of_forall Set.inter_subset_right)
   have h2 : ∫ x in Omega, ‖(ball x₀ R).indicator G x‖ ^ 2 =
       ∫ x in ball x₀ R, ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G x‖ ^ 2 := by
-    rw [setIntegral_norm_indicator_sq measurableSet_ball, setIntegral_norm_indicator_sq hOm,
-      Set.inter_comm]
+    rw [setIntegral_norm_indicator_pow measurableSet_ball _ two_ne_zero,
+      setIntegral_norm_indicator_pow hOm _ two_ne_zero, Set.inter_comm]
   rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, mul_div_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 measureReal_nonneg)
   rw [le_div_iff₀ (by positivity), ← h2]
@@ -844,17 +854,10 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_sub
     (fun y => ‖matrixBilinearForm (a y) - matrixBilinearForm A‖)
   set g := (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
     (W1p.gradient (u : W1p volume Omega 2) : EuclideanSpace ℝ (Fin (n + 1)) → _)
-  have hθ' : ∀ x, 0 ≤ θ' x ∧ θ' x ≤ 2 * Lam := fun x => by
-    by_cases hx : x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
-    · simp only [θ', Set.indicator_of_mem hx]
-      exact ⟨norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A),
-        hA.norm_matrixBilinearForm_sub_le_two_mul hx (ha.opNorm_matrixBilinearForm_le hx)⟩
-    · simp only [θ', Set.indicator_of_notMem hx]
-      exact ⟨le_rfl, by linarith [ha.upper_nonneg]⟩
+  obtain ⟨hθ', hθm⟩ :=
+    indicator_norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham hOm
   have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le hε hC ha.pos ha.le hK
-    ((aestronglyMeasurable_indicator_iff hOm).2
-      (aestronglyMeasurable_norm_matrixBilinearForm_sub ham A)).restrict
-    (.of_forall hθ') hmem hmey
+    hθm.restrict (.of_forall hθ') hmem hmey
   -- The two sides of the comparison as integrals over `B_{R/2}`.
   have hid : ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ ball x₀ (R / 2),
       ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ^ 2 *
@@ -868,7 +871,7 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_sub
         (fun y => W1p.gradient (u : W1p volume Omega 2) y - W1p.gradient w y) x‖ ^ 2 =
       ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ ball x₀ (R / 2),
         ‖W1p.gradient (u : W1p volume Omega 2) x - W1p.gradient w x‖ ^ 2 := by
-    rw [setIntegral_norm_indicator_sq (hOm.inter measurableSet_ball),
+    rw [setIntegral_norm_indicator_pow (hOm.inter measurableSet_ball) _ two_ne_zero,
       Set.inter_eq_right.2 Set.inter_subset_right]
   calc _ ≤ 2 / lam ^ 2 * ⨍ x in ball x₀ (R / 2), θ' x ^ 2 * ‖g x‖ ^ 2 := by
         rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, e, mul_left_comm, ← hid]
@@ -882,10 +885,10 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_sub
         field_simp
 
 /-- **Comparison with a frozen problem up to the boundary.** For a bound `K` on the ellipticity
-ratio and an exterior density `θ > 0` there are an exponent `γ > 0` and a constant `C`, depending
-only on `n`, `K` and `θ`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be open, of finite
-measure, and let its complement have density at least `θ` at its points up to the scale `r₀`:
-`θ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and `0 < r ≤ r₀`. Let `a` be measurable and uniformly
+ratio and an exterior density `κ > 0` there are an exponent `γ > 0` and a constant `C`, depending
+only on `n`, `K` and `κ`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be open, of finite
+measure, and let its complement have density at least `κ` at its points up to the scale `r₀`:
+`κ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and `0 < r ≤ r₀`. Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`, let `A` be a constant matrix, uniformly elliptic
 on `Ω` with the same constants, and let `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`
 for `G ∈ L²(Ω; ℝ^{n+1})`, that is `∫_Ω ⟨a ∇u, ∇v⟩ = ∫_Ω ⟨G, ∇v⟩` for every `v ∈ H¹₀(Ω)`. Then for
@@ -899,7 +902,7 @@ element of `H¹₀(Ω ∩ B_{R/2})`, with
 
 where `θ(x) = ‖a(x) - A‖` in the operator norm of the attached bilinear forms. -/
 theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_sub_sq_le (K : ℝ)
-    {θ : ℝ} (hθ : 0 < θ) :
+    {κ : ℝ} (hκ : 0 < κ) :
     ∃ γ : ℝ, 0 < γ ∧ ∃ C : ℝ,
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -916,7 +919,7 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_su
         energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
           ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) →
       (∀ z ∉ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∀ r, 0 < r → r ≤ r₀ →
-        θ * volume.real (ball z r) ≤
+        κ * volume.real (ball z r) ≤
           volume.real (ball z r \ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
       R ≤ r₀ →
       ∃ w : W1p volume (Omega ⊓ ⟨ball x₀ (R / 2), isOpen_ball⟩) 2,
@@ -935,7 +938,7 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_su
             (⨍ x in ball x₀ R, ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G x‖ ^ 2) /
               lam ^ 2) := by
   obtain ⟨ε, hε, CM, hCM, hM⟩ :=
-    exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (n := n) K hθ
+    exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (n := n) K hκ
   have hq : ((2 + ε) / 2).HolderConjugate ((2 + ε) / 2).conjExponent :=
     Real.HolderConjugate.conjExponent (by linarith)
   set γ := ((2 + ε) / 2).conjExponent⁻¹
@@ -964,14 +967,10 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_su
     exists_forall_energyFormH1_eq_zero_setAverage_norm_indicator_sub_sq_le ha hK ham hA
       ((hG.indicator measurableSet_ball.nullMeasurableSet).sub hG) hu₂ hR0 hF0 hε hCM hmem hmey
   refine ⟨w, hw0, ⟨u - u₁, hw_sub⟩, ?_⟩
-  obtain ⟨hθA, -, hθm⟩ := norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham
-    hOm le_rfl
+  obtain ⟨hθ, hθm⟩ :=
+    indicator_norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham hOm
   obtain ⟨hT0, hT⟩ := rpow_setAverage_div_le_two_mul ha.pos ha.le hK (half_pos hR0) hγ0.le hγ1
-    ((aestronglyMeasurable_indicator_iff hOm).2 hθm).restrict (.of_forall fun x => by
-      by_cases hx : x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
-      · simp only [Set.indicator_of_mem hx]
-        exact ⟨norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A), hθA x hx⟩
-      · simp [Set.indicator_of_notMem hx, ha.upper_nonneg])
+    hθm.restrict (.of_forall hθ)
   have hmemΩ : ∀ v : W1p volume Omega 2, MemLp
       ((Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
         (W1p.gradient v : EuclideanSpace ℝ (Fin (n + 1)) → _)) 2 volume := fun v =>
