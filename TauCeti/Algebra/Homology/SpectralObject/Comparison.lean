@@ -60,10 +60,8 @@ theorem isIso_hom_app_abutment {a b n : ℤ}
   swap
   · -- If `b < a`, the abutments vanish: `F_b H^n` is a subobject of `F_a H^n = 0`.
     have hba := (not_le.1 hab).le
-    exact ⟨⟨0, ((hXa.of_mono (X.abutmentFiltrationMapOfLE b a n hba)).of_iso
-        (asIso (X.abutmentFiltrationι b n)).symm).eq_of_src _ _,
-      ((hYa.of_mono (Y.abutmentFiltrationMapOfLE b a n hba)).of_iso
-        (asIso (Y.abutmentFiltrationι b n)).symm).eq_of_src _ _⟩⟩
+    exact ⟨⟨0, (X.isZero_abutment_of_isZero_abutmentFiltration hba hXa hXb).eq_of_src _ _,
+      (Y.isZero_abutment_of_isZero_abutmentFiltration hba hYa hYb).eq_of_src _ _⟩⟩
   have key : ∀ q, a ≤ q → q ≤ b → IsIso (opcyclesMapOfHom φ
       (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n) := by
     intro q hq
