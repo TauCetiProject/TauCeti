@@ -9,8 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
-import Mathlib.LinearAlgebra.Reflection
-import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
+import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
+import TauCeti.LinearAlgebra.Reflection
 
 /-!
 # Real hyperbolic space in coordinates and the group `SO₀(n, 1)`
@@ -63,36 +64,67 @@ theorem lorentz_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
     lorentz x y = x 0 * y 0 - ∑ i : Fin n, x i.succ * y i.succ := by
   rw [lorentz]
 
+/-- In the coordinates `x ↦ (x₀, (x₁, …, xₙ))` of `ℝ × EuclideanSpace ℝ (Fin n)`, the Lorentz
+form is the negative of `TauCeti.lorentzForm`. -/
+theorem lorentz_eq_neg_lorentzForm {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    lorentz x y = -lorentzForm (x 0, WithLp.toLp 2 fun i : Fin n ↦ x i.succ)
+      (y 0, WithLp.toLp 2 fun i : Fin n ↦ y i.succ) := by
+  simp [lorentz_def, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
+
 /-- The Lorentz form is symmetric. -/
 theorem lorentz_comm {n : ℕ} (x y : Fin (n + 1) → ℝ) : lorentz x y = lorentz y x := by
-  simp only [lorentz_def, mul_comm]
+  rw [lorentz_eq_neg_lorentzForm, lorentzForm_comm, ← lorentz_eq_neg_lorentzForm]
 
-/-- The Lorentz form is additive in its first argument. -/
-theorem lorentz_add_left {n : ℕ} (x y z : Fin (n + 1) → ℝ) :
-    lorentz (x + y) z = lorentz x z + lorentz y z := by
-  simp only [lorentz_def, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-  ring
+/-- The Euclidean covector `(x₀, -x₁, …, -xₙ)` of a Lorentz vector. -/
+private def signedCoordinates {n : ℕ} (x : Fin (n + 1) → ℝ) : Fin (n + 1) → ℝ :=
+  Fin.cons (x 0) (fun i ↦ -x i.succ)
 
-/-- The Lorentz form is subtractive in its first argument. -/
-theorem lorentz_sub_left {n : ℕ} (x y z : Fin (n + 1) → ℝ) :
-    lorentz (x - y) z = lorentz x z - lorentz y z := by
-  simp only [lorentz_def, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
-  ring
+private theorem signedCoordinates_dotProduct {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    signedCoordinates x ⬝ᵥ y = lorentz x y := by
+  simp only [signedCoordinates, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    neg_mul, Finset.sum_neg_distrib, lorentz_def, sub_eq_add_neg]
 
-/-- The Lorentz form is homogeneous in its first argument. -/
-theorem lorentz_smul_left {n : ℕ} (c : ℝ) (x y : Fin (n + 1) → ℝ) :
-    lorentz (c • x) y = c * lorentz x y := by
-  simp only [lorentz_def, Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, mul_sub]
+/-- The Lorentz form is additive in its second argument. -/
+theorem lorentz_add_right {n : ℕ} (x y z : Fin (n + 1) → ℝ) :
+    lorentz x (y + z) = lorentz x y + lorentz x z := by
+  simp only [← signedCoordinates_dotProduct, dotProduct_add]
 
 /-- The Lorentz form is subtractive in its second argument. -/
 theorem lorentz_sub_right {n : ℕ} (x y z : Fin (n + 1) → ℝ) :
     lorentz x (y - z) = lorentz x y - lorentz x z := by
-  rw [lorentz_comm x, lorentz_sub_left, lorentz_comm y, lorentz_comm z]
+  simp only [← signedCoordinates_dotProduct, dotProduct_sub]
+
+/-- The Lorentz form is odd in its second argument. -/
+@[simp]
+theorem lorentz_neg_right {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    lorentz x (-y) = -lorentz x y := by
+  simp only [← signedCoordinates_dotProduct, dotProduct_neg]
 
 /-- The Lorentz form is homogeneous in its second argument. -/
 theorem lorentz_smul_right {n : ℕ} (c : ℝ) (x y : Fin (n + 1) → ℝ) :
     lorentz x (c • y) = c * lorentz x y := by
-  rw [lorentz_comm x, lorentz_smul_left, lorentz_comm y]
+  simp only [← signedCoordinates_dotProduct, dotProduct_smul, smul_eq_mul]
+
+/-- The Lorentz form is additive in its first argument. -/
+theorem lorentz_add_left {n : ℕ} (x y z : Fin (n + 1) → ℝ) :
+    lorentz (x + y) z = lorentz x z + lorentz y z := by
+  simp only [lorentz_comm _ z, lorentz_add_right]
+
+/-- The Lorentz form is subtractive in its first argument. -/
+theorem lorentz_sub_left {n : ℕ} (x y z : Fin (n + 1) → ℝ) :
+    lorentz (x - y) z = lorentz x z - lorentz y z := by
+  simp only [lorentz_comm _ z, lorentz_sub_right]
+
+/-- The Lorentz form is odd in its first argument. -/
+@[simp]
+theorem lorentz_neg_left {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    lorentz (-x) y = -lorentz x y := by
+  simp only [lorentz_comm _ y, lorentz_neg_right]
+
+/-- The Lorentz form is homogeneous in its first argument. -/
+theorem lorentz_smul_left {n : ℕ} (c : ℝ) (x y : Fin (n + 1) → ℝ) :
+    lorentz (c • x) y = c * lorentz x y := by
+  simp only [lorentz_comm _ y, lorentz_smul_right]
 
 /-- The hyperboloid model `ℍⁿ = {x | [x, x] = 1, x₀ > 0}`. -/
 def hyperboloid (n : ℕ) : Set (Fin (n + 1) → ℝ) := {x | lorentz x x = 1 ∧ 0 < x 0}
@@ -115,6 +147,12 @@ theorem lorentz_basePoint_left {n : ℕ} (x : Fin (n + 1) → ℝ) :
     lorentz (basePoint n) x = x 0 := by
   simp [lorentz_def, basePoint_def, Fin.succ_ne_zero]
 
+/-- Pairing with the base point gives the time coordinate: `[x, o] = x₀`. -/
+@[simp]
+theorem lorentz_basePoint_right {n : ℕ} (x : Fin (n + 1) → ℝ) :
+    lorentz x (basePoint n) = x 0 := by
+  rw [lorentz_comm, lorentz_basePoint_left]
+
 /-- The base point lies in `ℍⁿ`. -/
 @[simp]
 theorem basePoint_mem_hyperboloid (n : ℕ) : basePoint n ∈ hyperboloid n := by
@@ -129,64 +167,64 @@ theorem hyperbolicDist_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
     hyperbolicDist x y = Real.arcosh (lorentz x y) := by
   rw [hyperbolicDist]
 
+/-- The hyperbolic distance is symmetric. -/
+theorem hyperbolicDist_comm {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    hyperbolicDist x y = hyperbolicDist y x := by
+  rw [hyperbolicDist_def, hyperbolicDist_def, lorentz_comm]
+
 /-- The distance from the base point is `d(o, x) = arcosh x₀`. -/
 @[simp]
 theorem hyperbolicDist_basePoint_left {n : ℕ} (x : Fin (n + 1) → ℝ) :
     hyperbolicDist (basePoint n) x = Real.arcosh (x 0) := by
   rw [hyperbolicDist_def, lorentz_basePoint_left]
 
-/-- Cauchy–Schwarz for the spatial parts, and the expansion of `∑ (xᵢ - yᵢ)²`. -/
-private theorem spatial_estimates {n : ℕ} (x y : Fin (n + 1) → ℝ) :
-    (∑ i : Fin n, x i.succ * y i.succ) * (∑ i : Fin n, x i.succ * y i.succ) ≤
-        (∑ i : Fin n, x i.succ * x i.succ) * (∑ i : Fin n, y i.succ * y i.succ) ∧
-      ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 =
-        ∑ i : Fin n, x i.succ * x i.succ + ∑ i : Fin n, y i.succ * y i.succ -
-          2 * ∑ i : Fin n, x i.succ * y i.succ := by
-  refine ⟨?_, ?_⟩
-  · simpa only [sq] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i : Fin n ↦ x i.succ)
-      (fun i : Fin n ↦ y i.succ)
-  · rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+/-- The expansion `∑ (xᵢ - yᵢ)² = ∑ xᵢ² + ∑ yᵢ² - 2 ∑ xᵢ yᵢ` of the spatial parts. -/
+private theorem sum_spatial_sub_sq {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 =
+      ∑ i : Fin n, x i.succ * x i.succ + ∑ i : Fin n, y i.succ * y i.succ -
+        2 * ∑ i : Fin n, x i.succ * y i.succ := by
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
-/-- On `ℍⁿ`, `x₀² y₀² = (1 + ∑ xᵢ²) (1 + ∑ yᵢ²)`. -/
-private theorem time_mul_sq {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
+/-- On `ℍⁿ`, `∑ (xᵢ - yᵢ)² ≤ (x₀ y₀)² - (1 + ∑ xᵢ yᵢ)²`. -/
+private theorem sum_spatial_sub_sq_le {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
     (hy : y ∈ hyperboloid n) :
-    (x 0 * y 0) * (x 0 * y 0) =
-      (1 + ∑ i : Fin n, x i.succ * x i.succ) * (1 + ∑ i : Fin n, y i.succ * y i.succ) := by
+    ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 ≤
+      (x 0 * y 0) ^ 2 - (1 + ∑ i : Fin n, x i.succ * y i.succ) ^ 2 := by
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i : Fin n ↦ x i.succ)
+    (fun i : Fin n ↦ y i.succ)
   have hx1 := hx.1
   have hy1 := hy.1
   rw [lorentz_def] at hx1 hy1
   have hxx : x 0 * x 0 = 1 + ∑ i : Fin n, x i.succ * x i.succ := by linarith
   have hyy : y 0 * y 0 = 1 + ∑ i : Fin n, y i.succ * y i.succ := by linarith
+  rw [sum_spatial_sub_sq]
+  simp only [sq] at hcs ⊢
   rw [mul_mul_mul_comm, hxx, hyy]
+  nlinarith [hcs]
 
 /-- **The reverse Cauchy–Schwarz inequality** on `ℍⁿ`: `[x, y] ≥ 1`. -/
 theorem one_le_lorentz {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
     (hy : y ∈ hyperboloid n) : 1 ≤ lorentz x y := by
-  obtain ⟨hcs, hd'⟩ := spatial_estimates x y
-  have hab := time_mul_sq hx hy
   have hd : 0 ≤ ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 := by positivity
-  have h2 : (1 + ∑ i : Fin n, x i.succ * y i.succ) * (1 + ∑ i : Fin n, x i.succ * y i.succ) ≤
-      (x 0 * y 0) * (x 0 * y 0) := by
-    nlinarith
+  have h2 : (1 + ∑ i : Fin n, x i.succ * y i.succ) ^ 2 ≤ (x 0 * y 0) ^ 2 := by
+    linarith [sum_spatial_sub_sq_le hx hy]
+  have h := (abs_le_of_sq_le_sq' h2 (mul_pos hx.2 hy.2).le).2
   rw [lorentz_def]
-  nlinarith [h2, mul_pos hx.2 hy.2]
+  linarith
 
 /-- Equality in `[x, y] ≥ 1` holds only at `x = y`. -/
 theorem lorentz_eq_one_iff {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
     (hy : y ∈ hyperboloid n) : lorentz x y = 1 ↔ x = y := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hx.1⟩
-  obtain ⟨hcs, hd'⟩ := spatial_estimates x y
-  have hab := time_mul_sq hx hy
-  have hd : 0 ≤ ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 := by positivity
   rw [lorentz_def] at h
   have hxy : x 0 * y 0 = 1 + ∑ i : Fin n, x i.succ * y i.succ := by linarith
-  rw [hxy] at hab
+  have hle := sum_spatial_sub_sq_le hx hy
+  rw [hxy, sub_self] at hle
   -- the spatial parts agree
-  have hz : ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 = 0 := by nlinarith
   have hsp (i : Fin n) : x i.succ = y i.succ := by
-    have := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg (x j.succ - y j.succ)).mp hz
-      i (Finset.mem_univ _)
+    have := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg (x j.succ - y j.succ)).mp
+      (hle.antisymm (by positivity)) i (Finset.mem_univ _)
     rwa [sq_eq_zero_iff, sub_eq_zero] at this
   -- and then the time coordinates
   have hx1 := hx.1
@@ -249,6 +287,7 @@ theorem mem_lorentzGroup_iff {n : ℕ} {g : Matrix.SpecialLinearGroup (Fin (n + 
   rw [lorentzGroup, Subgroup.mem_mk, Submonoid.mem_mk, Subsemigroup.mem_mk, mem_ofPred_eq]
 
 /-- Elements of `SO₀(n, 1)` preserve the Lorentz form. -/
+@[simp]
 theorem lorentz_mulVec {n : ℕ} (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :
     lorentz ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x)
       ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ y) = lorentz x y :=
@@ -303,16 +342,22 @@ theorem orbitMap_one (n : ℕ) : orbitMap n 1 = basePoint n := by
 theorem orbitMap_mem_hyperboloid (n : ℕ) (g : lorentzGroup n) : orbitMap n g ∈ hyperboloid n :=
   mulVec_mem_hyperboloid g (basePoint_mem_hyperboloid n)
 
+/-- The orbit map is equivariant: `(g h) o = g (h o)`. -/
+theorem orbitMap_mul (n : ℕ) (g h : lorentzGroup n) :
+    orbitMap n (g * h) = (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ orbitMap n h := by
+  simp [orbitMap_def, Matrix.mulVec_mulVec]
+
+/-- The fibers of the orbit map are the left cosets of the rotation subgroup. -/
+theorem orbitMap_eq_orbitMap_iff {n : ℕ} {g h : lorentzGroup n} :
+    orbitMap n g = orbitMap n h ↔ g⁻¹ * h ∈ rotationSubgroup n := by
+  rw [mem_rotationSubgroup_iff, ← orbitMap_def, orbitMap_mul]
+  constructor
+  · intro hgh
+    rw [← hgh, ← orbitMap_mul, inv_mul_cancel, orbitMap_one]
+  · intro hgh
+    rw [← mul_inv_cancel_left g h, orbitMap_mul, orbitMap_mul, hgh, orbitMap_def]
+
 /-! ### Transitivity -/
-
-/-- The Euclidean covector `(x₀, -x₁, …, -xₙ)` of a Lorentz vector. -/
-private def signedCoordinates {n : ℕ} (x : Fin (n + 1) → ℝ) : Fin (n + 1) → ℝ :=
-  Fin.cons (x 0) (fun i ↦ -x i.succ)
-
-private theorem signedCoordinates_dotProduct {n : ℕ} (x y : Fin (n + 1) → ℝ) :
-    signedCoordinates x ⬝ᵥ y = lorentz x y := by
-  simp only [signedCoordinates, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    neg_mul, Finset.sum_neg_distrib, lorentz_def, sub_eq_add_neg]
 
 /-- The linear functional `v ↦ 2 [u, v] / [u, u]`. -/
 private noncomputable def reflectionDual {n : ℕ} (u : Fin (n + 1) → ℝ) :
@@ -343,14 +388,8 @@ private theorem reflection_mulVec {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lore
 
 private theorem det_reflection {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lorentz u u ≠ 0) :
     (reflection hu).det = -1 := by
-  -- In coordinates the reflection is `1 - u wᵀ` with `w ⬝ v = 2 [u, v] / [u, u]`.
-  have h : reflection hu = 1 - vecMulVec u ((2 / lorentz u u) • signedCoordinates u) :=
-    ext_of_mulVec_single fun i ↦ by
-      rw [reflection_mulVec, sub_mulVec, one_mulVec, vecMulVec_mulVec, smul_dotProduct,
-        signedCoordinates_dotProduct, smul_eq_mul, op_smul_eq_smul]
-  rw [h, det_one_sub_vecMulVec, smul_dotProduct, signedCoordinates_dotProduct, smul_eq_mul]
-  field_simp
-  ring
+  rw [reflection, LinearMap.det_toMatrix', ← LinearEquiv.coe_det]
+  simp [Module.det_reflection (reflectionDual_self hu)]
 
 private theorem lorentz_reflection_mulVec {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lorentz u u ≠ 0)
     (v w : Fin (n + 1) → ℝ) :
@@ -380,12 +419,11 @@ private theorem mem_hyperboloid_of_lorentz_pos {n : ℕ} {x y : Fin (n + 1) → 
     linarith
   have hneg : -y ∈ hyperboloid n := by
     refine ⟨?_, ?_⟩
-    · simp only [← neg_one_smul ℝ y, lorentz_smul_left, lorentz_smul_right, hy, neg_mul, one_mul,
-        neg_neg]
+    · simp [hy]
     · simp only [Pi.neg_apply, Left.neg_pos_iff]
       exact lt_of_le_of_ne h hne
   have hp := (zero_lt_one.trans_le (one_le_lorentz hx hneg))
-  rw [← neg_one_smul ℝ y, lorentz_smul_right, neg_one_mul] at hp
+  rw [lorentz_neg_right] at hp
   linarith
 
 /-- The product of the reflections in `x + o` and in `o` lies in `SO₀(n, 1)` and maps `o` to
@@ -397,12 +435,10 @@ private theorem exists_mem_lorentzGroup_mulVec_basePoint {n : ℕ} {x : Fin (n +
       (∀ z, ∃ w, A *ᵥ w = z) ∧ A *ᵥ basePoint n = x := by
   set o := basePoint n
   have hoo : lorentz o o = 1 := (basePoint_mem_hyperboloid n).1
-  have hxo : lorentz o x = x 0 := lorentz_basePoint_left x
   have huo : lorentz (x + o) o = x 0 + 1 := by
-    rw [lorentz_add_left, lorentz_comm x o, hxo, hoo]
+    rw [lorentz_add_left, lorentz_basePoint_right, hoo]
   have huu : lorentz (x + o) (x + o) = 2 * (x 0 + 1) := by
-    rw [lorentz_add_left, lorentz_comm x (x + o), lorentz_comm o (x + o), lorentz_add_left,
-      lorentz_add_left, hx.1, lorentz_comm x o, hxo, hoo]
+    rw [lorentz_add_right, huo, lorentz_add_left, hx.1, lorentz_basePoint_left]
     ring
   have ho₀ : lorentz o o ≠ 0 := by rw [hoo]; norm_num
   have hu₀ : lorentz (x + o) (x + o) ≠ 0 := by rw [huu]; linarith [hx.2]
@@ -444,6 +480,7 @@ theorem exists_orbitMap_eq (n : ℕ) {x : Fin (n + 1) → ℝ} (hx : x ∈ hyper
     exact zero_lt_one.trans_le (one_le_lorentz hx hz)
 
 /-- **Invariance of the distance**: `d(g x, g y) = d(x, y)` for `g ∈ SO₀(n, 1)`. -/
+@[simp]
 theorem hyperbolicDist_mulVec (n : ℕ) (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :
     hyperbolicDist ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x)
       ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ y) = hyperbolicDist x y := by
@@ -455,12 +492,11 @@ theorem hyperbolicDist_mulVec (n : ℕ) (g : lorentzGroup n) (x y : Fin (n + 1) 
 `ℝ × EuclideanSpace ℝ (Fin n)`. -/
 theorem lorentz_self_eq_minkowskiNormSq {n : ℕ} (x : Fin (n + 1) → ℝ) :
     lorentz x x = minkowskiNormSq (x 0, WithLp.toLp 2 fun i : Fin n ↦ x i.succ) := by
-  rw [lorentz_def, minkowskiNormSq_def, EuclideanSpace.real_norm_sq_eq]
-  simp [sq]
+  rw [lorentz_eq_neg_lorentzForm, lorentzForm_self, neg_neg]
 
 /-- `ℍⁿ` is `TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n))` in the coordinates
 `x ↦ (x₀, (x₁, …, xₙ))`. -/
-theorem mem_hyperboloid_iff {n : ℕ} {x : Fin (n + 1) → ℝ} :
+theorem mem_hyperboloid_iff_mem_hyperboloid {n : ℕ} {x : Fin (n + 1) → ℝ} :
     x ∈ hyperboloid n ↔
       (x 0, WithLp.toLp 2 fun i : Fin n ↦ x i.succ) ∈
         TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n)) := by
@@ -472,10 +508,10 @@ theorem mem_hyperboloid_iff {n : ℕ} {x : Fin (n + 1) → ℝ} :
 def hyperboloidEquiv (n : ℕ) :
     hyperboloid n ≃ TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n)) where
   toFun x := ⟨((x : Fin (n + 1) → ℝ) 0, WithLp.toLp 2 fun i ↦ (x : Fin (n + 1) → ℝ) i.succ),
-    mem_hyperboloid_iff.mp x.property⟩
+    mem_hyperboloid_iff_mem_hyperboloid.mp x.property⟩
   invFun v := ⟨Fin.cons (v : ℝ × EuclideanSpace ℝ (Fin n)).1
       (v : ℝ × EuclideanSpace ℝ (Fin n)).2.ofLp,
-    mem_hyperboloid_iff.mpr (by simp)⟩
+    mem_hyperboloid_iff_mem_hyperboloid.mpr (by simp)⟩
   left_inv x := by
     ext i
     refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp
@@ -487,6 +523,13 @@ def hyperboloidEquiv (n : ℕ) :
 theorem hyperboloidEquiv_apply {n : ℕ} (x : hyperboloid n) :
     (hyperboloidEquiv n x : ℝ × EuclideanSpace ℝ (Fin n)) =
       ((x : Fin (n + 1) → ℝ) 0, WithLp.toLp 2 fun i ↦ (x : Fin (n + 1) → ℝ) i.succ) := by
+  rfl
+
+/-- The inverse of `hyperboloidEquiv` in coordinates. -/
+@[simp]
+theorem hyperboloidEquiv_symm_apply {n : ℕ} (v : TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n))) :
+    ((hyperboloidEquiv n).symm v : Fin (n + 1) → ℝ) =
+      Fin.cons (v : ℝ × EuclideanSpace ℝ (Fin n)).1 (v : ℝ × EuclideanSpace ℝ (Fin n)).2.ofLp := by
   rfl
 
 end TauCeti.RealHyperbolic
