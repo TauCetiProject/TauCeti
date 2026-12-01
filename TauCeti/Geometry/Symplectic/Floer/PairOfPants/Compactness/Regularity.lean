@@ -72,8 +72,10 @@ This applies the energy accounting over converging parameters in a closed manifo
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling`), whose energy densities are nonnegative
 because the structures are tamed.
 
-The bubbles at the points of `Z` and the breaking of Floer cylinders off the ends are not treated
-here.
+For data that do not depend on the parameter and whose frozen structures `J(z, ·)` are smooth
+almost complex structures, every point of `Z` carries a bubble, of area between a quantum
+`κ z > 0` and its mass (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble`).
+The breaking of Floer cylinders off the ends is not treated here.
 
 ## References
 
