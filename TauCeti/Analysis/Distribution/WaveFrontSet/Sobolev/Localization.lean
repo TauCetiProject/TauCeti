@@ -56,6 +56,8 @@ converges absolutely in `L²` (`TauCeti.memLp_one_add_norm_sq_rpow_smul_of_hasSu
   `Distribution.sobolevWaveFrontSet_add_subset`, `Distribution.sobolevWaveFrontSet_sub_subset`,
   `Distribution.sobolevWaveFrontSet_sum_subset`: the `H^s` wave front set of a sum lies in the
   union of the `H^s` wave front sets.
+* `Distribution.IsMicrolocallySobolevAt.re`: the real part of `T` is microlocally `H^s` at
+  `(x, ξ)` when `T` is at `(x, ±ξ)`.
 * `Distribution.IsMicrolocallySobolevAt.smulLeftCLM`,
   `Distribution.isMicrolocallySobolevAt_smulLeftCLM_iff`,
   `Distribution.sobolevWaveFrontSet_smulLeftCLM_subset`,
@@ -338,6 +340,15 @@ theorem IsMicrolocallySobolevAt.sum {s : ℝ} {ι : Type*} (t : Finset ι) {T : 
     (∑ i ∈ t, T i).IsMicrolocallySobolevAt s x ξ :=
   Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsMicrolocallySobolevAt s x ξ) (fun _ _ ↦ .add)
     ((isMicrolocallySmoothAt_zero hx ξ).isMicrolocallySobolevAt s) h
+
+/-- The real part of a distribution `T` is microlocally `H^s` at `(x, ξ)` if `T` is microlocally
+`H^s` at `(x, ξ)` and at `(x, -ξ)`: it is the average of `T` and its complex conjugate, and
+conjugation reflects the frequency. -/
+theorem IsMicrolocallySobolevAt.re {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySobolevAt s x ξ) (h' : T.IsMicrolocallySobolevAt s x (-ξ)) :
+    (mapCLM (ofRealCLM ∘L reCLM) T).IsMicrolocallySobolevAt s x ξ := by
+  rw [mapCLM_ofRealCLM_comp_reCLM]
+  exact (h.add (isMicrolocallySobolevAt_conj_iff.2 h')).smul _
 
 /-- The `H^s` wave front set of a sum lies in the union of the `H^s` wave front sets. -/
 theorem sobolevWaveFrontSet_add_subset (s : ℝ) (S T : 𝓓'(Ω, ℂ)) :
