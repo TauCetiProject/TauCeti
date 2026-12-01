@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -13,8 +14,10 @@ import TauCeti.Combinatorics.SimpleGraph.Finite
 
 The adjacency matrix `G.adjMatrix R` and the degree matrix `G.degMatrix R` of a simple graph have
 entries built from `0`, `1` and natural-number casts, so applying a coefficient map entrywise
-gives the same matrix over the target ring. The entries of the square of the adjacency matrix
-count common neighbours, and the row sums of the adjacency matrix of a `d`-regular graph are `d`.
+gives the same matrix over the target ring; in particular an equality of characteristic
+polynomials of adjacency matrices over `ℚ` holds over every commutative ring. The entries of the
+square of the adjacency matrix count common neighbours, and the row sums of the adjacency matrix
+of a `d`-regular graph are `d`.
 
 The adjacency, degree and Laplacian matrices are additive over the union `G ⊔ H` of two
 edge-disjoint graphs on one vertex type. Consequently, for `G ≤ H` the Laplacian of the graph
@@ -27,6 +30,12 @@ spectra under adding edges rest on this decomposition.
   and `1` to `1`.
 * `SimpleGraph.degMatrix_map`: the degree matrix is preserved by any additive map sending `1`
   to `1`.
+* `SimpleGraph.charpoly_adjMatrix_eq_of_rat`: two graphs whose rational adjacency matrices have
+  the same characteristic polynomial have this property over every commutative ring.
+* `SimpleGraph.adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix`: the adjacency matrix of the
+  complement is `J - I - A`, where `J` is the all-ones matrix.
+* `SimpleGraph.sum_filter_adjMatrix_apply`: the sum of row `v` of `A` over the vertices
+  satisfying `p` is the number of neighbours of `v` satisfying `p`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
@@ -62,6 +71,38 @@ theorem degMatrix_map [AddMonoidWithOne R] [AddMonoidWithOne S] [AddMonoidHomCla
     (G.degMatrix R).map f = G.degMatrix S := by
   ext v w
   simp [degMatrix, diagonal_apply, apply_ite f, map_natCast' f (map_one f)]
+
+variable (R) in
+/-- Two graphs whose adjacency matrices over `ℚ` have the same characteristic polynomial have
+adjacency matrices with the same characteristic polynomial over every commutative ring `R`. -/
+theorem charpoly_adjMatrix_eq_of_rat [Fintype V] [DecidableEq V] {W : Type*} [Fintype W]
+    [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
+    (h : (G.adjMatrix ℚ).charpoly = (H.adjMatrix ℚ).charpoly) [CommRing R] :
+    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
+  -- both polynomials come from `ℤ[X]`, which injects into `ℚ[X]`
+  have hℤ : (G.adjMatrix ℤ).charpoly = (H.adjMatrix ℤ).charpoly := by
+    refine Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective ?_
+    rw [← charpoly_map, ← charpoly_map, adjMatrix_map, adjMatrix_map, h]
+  rw [← adjMatrix_map (G := G) (R := ℤ) (Int.castRingHom R),
+    ← adjMatrix_map (G := H) (R := ℤ) (Int.castRingHom R), charpoly_map, charpoly_map, hℤ]
+
+/-- The adjacency matrix of the complement of `G` is `J - I - A`, where `J` is the all-ones matrix
+and `A` is the adjacency matrix of `G`. -/
+theorem adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix [DecidableEq V] [AddGroup R] [One R] :
+    Gᶜ.adjMatrix R = of 1 - 1 - G.adjMatrix R := by
+  ext v w
+  by_cases h : v = w
+  · simp [h]
+  · by_cases hG : G.Adj v w <;> simp [h, hG]
+
+open Finset in
+/-- The sum of row `v` of the adjacency matrix over the vertices satisfying `p` is the number of
+neighbours of `v` satisfying `p`. -/
+theorem sum_filter_adjMatrix_apply [Fintype V] [AddCommMonoidWithOne R] (p : V → Prop)
+    [DecidablePred p] (v : V) :
+    ∑ w with p w, G.adjMatrix R v w = (#{w ∈ G.neighborFinset v | p w} : R) := by
+  rw [neighborFinset_eq_filter, filter_filter]
+  simp [sum_boole, filter_filter, and_comm]
 
 /-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
 theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :
