@@ -41,11 +41,11 @@ nondegenerate form on a Hausdorff σ-compact manifold is
 
 These conditions are pointwise conditions on the endomorphism section, closed or open among the
 `Cⁿ` sections of `End(TM)` for every regularity `n`
-(`TauCeti.isClosed_setOf_forall_comp_self_eq_neg_frameTopology`,
-`TauCeti.SmoothTwoForm.isClosed_setOf_forall_eval₂_apply_apply_eq_frameTopology`,
-`TauCeti.SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_apply_pos_frameTopology`,
-`TauCeti.SmoothTwoForm.isGδ_setOf_forall_eval₂_apply_pos_frameTopology`); the same statements
-for almost complex structures of finite regularity are in
+(`TauCeti.isClosed_setOf_forall_comp_self_eq_neg_contMDiffSection_frameTopology`,
+`TauCeti.SmoothTwoForm.isClosed_setOf_forall_eval₂_eq_contMDiffSection_frameTopology`,
+`TauCeti.SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_pos_contMDiffSection_frameTopology`,
+`TauCeti.SmoothTwoForm.isGδ_setOf_forall_eval₂_pos_contMDiffSection_frameTopology`); the same
+statements for almost complex structures of finite regularity are in
 `TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.Topology`.
 
 ## Main declarations
@@ -100,7 +100,8 @@ variable {n : ℕ∞}
 /-- For a covering frame system, the `Cⁿ` sections of `End(TM)` squaring to `-1` at every point,
 the endomorphism sections of the `Cⁿ` almost complex structures, form a closed set in the compact
 derivative topology. -/
-theorem isClosed_setOf_forall_comp_self_eq_neg_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :
+theorem isClosed_setOf_forall_comp_self_eq_neg_contMDiffSection_frameTopology
+    (hcover : ∀ x, ∃ i, x ∈ U i) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
     IsClosed {s : Cₛ^n⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ |
       ∀ x, (s x : E →L[ℝ] E).comp (s x) = -ContinuousLinearMap.id ℝ E} := by
@@ -118,7 +119,7 @@ theorem isClosed_setOf_forall_comp_self_eq_neg_frameTopology (hcover : ∀ x, �
 
 /-- For a covering frame system, the `Cⁿ` sections `s` of `End(TM)` preserving a smooth two-form,
 `ω(s v, s w) = ω(v, w)`, form a closed set in the compact derivative topology. -/
-theorem SmoothTwoForm.isClosed_setOf_forall_eval₂_apply_apply_eq_frameTopology
+theorem SmoothTwoForm.isClosed_setOf_forall_eval₂_eq_contMDiffSection_frameTopology
     (hcover : ∀ x, ∃ i, x ∈ U i) (form : SmoothTwoForm I M) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
     IsClosed {s : Cₛ^n⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ |
@@ -131,12 +132,12 @@ theorem SmoothTwoForm.isClosed_setOf_forall_eval₂_apply_apply_eq_frameTopology
   have hv := (continuous_eval_const v).comp hx
   have hw := (continuous_eval_const w).comp hx
   simp only [SmoothBundleForm.eval₂_apply]
-  exact (form.val x).coe_continuous.comp (continuous_pi fun k ↦ by fin_cases k <;> simpa)
+  exact (form.val x).coe_continuous.comp (hv.matrixVecCons (hw.matrixVecCons continuous_const))
 
 /-- For a covering frame system and a finite-dimensional model, positivity of `ω(v, s v)` on the
 nonzero tangent vectors over a compact set `K` of base points is an open condition on `Cⁿ`
 sections `s` of `End(TM)` in the compact derivative topology. -/
-theorem SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_apply_pos_frameTopology
+theorem SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_pos_contMDiffSection_frameTopology
     [FiniteDimensional ℝ E] (hcover : ∀ x, ∃ i, x ∈ U i) (form : SmoothTwoForm I M) {K : Set M}
     (hK : IsCompact K) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
@@ -164,8 +165,9 @@ theorem SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_apply_pos_frameTopology
 /-- On a Lindelöf manifold with finite-dimensional model, for a covering frame system, positivity of
 `ω(v, s v)` on all nonzero tangent vectors is a `G_δ` condition on `Cⁿ` sections `s` of `End(TM)` in
 the compact derivative topology: the manifold is exhausted by countably many compact sets. -/
-theorem SmoothTwoForm.isGδ_setOf_forall_eval₂_apply_pos_frameTopology [FiniteDimensional ℝ E]
-    [LindelofSpace M] (hcover : ∀ x, ∃ i, x ∈ U i) (form : SmoothTwoForm I M) :
+theorem SmoothTwoForm.isGδ_setOf_forall_eval₂_pos_contMDiffSection_frameTopology
+    [FiniteDimensional ℝ E] [LindelofSpace M] (hcover : ∀ x, ∃ i, x ∈ U i)
+    (form : SmoothTwoForm I M) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
     IsGδ {s : Cₛ^n⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ |
       ∀ (x : M) (v : TangentSpace I x), v ≠ 0 → 0 < form.eval₂ x v (s x v)} := by
@@ -181,8 +183,9 @@ theorem SmoothTwoForm.isGδ_setOf_forall_eval₂_apply_pos_frameTopology [Finite
     simp only [mem_ofPred_eq, mem_iInter]
     exact ⟨fun h _ x _ ↦ h x, fun h x ↦ h _ x (exists_mem_compactCovering x).choose_spec⟩
   rw [hset]
-  exact IsGδ.iInter_of_isOpen fun k ↦ isOpen_setOf_forall_mem_eval₂_apply_pos_frameTopology e U
-    hU hcover form (isCompact_compactCovering M k)
+  exact IsGδ.iInter_of_isOpen fun k ↦
+    isOpen_setOf_forall_mem_eval₂_pos_contMDiffSection_frameTopology e U hU hcover form
+      (isCompact_compactCovering M k)
 
 end Sections
 
@@ -267,7 +270,8 @@ theorem isClosedEmbedding_toEndomorphism_frameTopology (hcover : ∀ x, ∃ i, x
     ext s
     exact ⟨fun ⟨J, hJ⟩ ↦ hJ ▸ J.square_neg, fun h ↦ ⟨⟨s, h⟩, rfl⟩⟩
   rw [hrange]
-  exact isClosed_setOf_forall_comp_self_eq_neg_frameTopology (n := ⊤) e U hU hcover
+  exact isClosed_setOf_forall_comp_self_eq_neg_contMDiffSection_frameTopology (n := ⊤) e U hU
+    hcover
 
 /-- A covering frame system gives a Hausdorff `C^∞` topology on smooth almost complex
 structures. -/
@@ -316,7 +320,7 @@ theorem isClosed_setOf_invariant_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i
   let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
   let _ := SmoothAlmostComplexStructure.frameTopology e U hU
   simp only [invariant_iff]
-  exact (isClosed_setOf_forall_eval₂_apply_apply_eq_frameTopology (n := ⊤) e U hU hcover
+  exact (isClosed_setOf_forall_eval₂_eq_contMDiffSection_frameTopology (n := ⊤) e U hU hcover
     form).preimage (SmoothAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U
       hU).continuous
 
@@ -341,8 +345,8 @@ theorem isOpen_setOf_forall_mem_eval₂_pos_frameTopology (hcover : ∀ x, ∃ i
       ∀ x ∈ K, ∀ v : TangentSpace I x, v ≠ 0 → 0 < form.eval₂ x v (J x v)} := by
   let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
   let _ := SmoothAlmostComplexStructure.frameTopology e U hU
-  exact (isOpen_setOf_forall_mem_eval₂_apply_pos_frameTopology (n := ⊤) e U hU hcover form
-    hK).preimage (SmoothAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U
+  exact (isOpen_setOf_forall_mem_eval₂_pos_contMDiffSection_frameTopology (n := ⊤) e U hU hcover
+    form hK).preimage (SmoothAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U
       hU).continuous
 
 /-- On a compact manifold with finite-dimensional model, for a covering frame system, tameness by a
@@ -365,8 +369,9 @@ theorem isGδ_setOf_tames_frameTopology [LindelofSpace M] (hcover : ∀ x, ∃ i
   let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
   let _ := SmoothAlmostComplexStructure.frameTopology e U hU
   simp only [tames_iff]
-  exact (isGδ_setOf_forall_eval₂_apply_pos_frameTopology (n := ⊤) e U hU hcover form).preimage
-    (SmoothAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U hU).continuous
+  exact (isGδ_setOf_forall_eval₂_pos_contMDiffSection_frameTopology (n := ⊤) e U hU hcover
+    form).preimage (SmoothAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U
+      hU).continuous
 
 end SmoothTwoForm
 

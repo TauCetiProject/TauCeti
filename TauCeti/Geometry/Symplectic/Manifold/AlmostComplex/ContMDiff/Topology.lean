@@ -179,7 +179,7 @@ theorem isClosedEmbedding_toEndomorphism_frameTopology (hcover : ∀ x, ∃ i, x
     ext s
     exact ⟨fun ⟨J, hJ⟩ ↦ hJ ▸ J.square_neg, fun h ↦ ⟨⟨s, h⟩, rfl⟩⟩
   rw [hrange]
-  exact isClosed_setOf_forall_comp_self_eq_neg_frameTopology e U hU hcover
+  exact isClosed_setOf_forall_comp_self_eq_neg_contMDiffSection_frameTopology e U hU hcover
 
 /-- A covering frame system gives a Hausdorff `Cⁿ` topology on `Cⁿ` almost complex structures. -/
 theorem t2Space_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :
@@ -326,7 +326,7 @@ theorem isClosed_setOf_invariant_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i
   let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
   let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e U hU
   rw [setOf_invariant_eq_preimage]
-  exact (SmoothTwoForm.isClosed_setOf_forall_eval₂_apply_apply_eq_frameTopology e U hU hcover
+  exact (SmoothTwoForm.isClosed_setOf_forall_eval₂_eq_contMDiffSection_frameTopology e U hU hcover
     σ).preimage (ContMDiffAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U
       hU).continuous
 
@@ -362,10 +362,10 @@ theorem isClosed_setOf_forall_mem_compatibleTangentSpace_frameTopology {m : ℕ�
   have hw := (continuous_eval_const w).comp hx
   refine isClosed_eq ?_ continuous_const
   simp only [SmoothBundleForm.eval₂_apply]
-  exact ((σ.val x).coe_continuous.comp (continuous_pi fun k ↦ by
-      fin_cases k <;> first | simpa | exact continuous_const)).add
-    ((σ.val x).coe_continuous.comp (continuous_pi fun k ↦ by
-      fin_cases k <;> first | simpa | exact continuous_const))
+  exact ((σ.val x).coe_continuous.comp
+      (hv.matrixVecCons (continuous_const.matrixVecCons continuous_const))).add
+    ((σ.val x).coe_continuous.comp
+      (continuous_const.matrixVecCons (hw.matrixVecCons continuous_const)))
 
 variable [FiniteDimensional ℝ E]
 
@@ -380,9 +380,9 @@ theorem isOpen_setOf_forall_mem_tames_frameTopology (hcover : ∀ x, ∃ i, x �
   let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
   let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e U hU
   rw [setOf_forall_mem_tames_eq_preimage]
-  exact (SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_apply_pos_frameTopology e U hU hcover σ
-    hK).preimage (ContMDiffAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U
-      hU).continuous
+  exact (SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_pos_contMDiffSection_frameTopology e U hU
+    hcover σ hK).preimage
+      (ContMDiffAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U hU).continuous
 
 /-- On a compact manifold with finite-dimensional model, for a covering frame system, tameness by
 a nondegenerate smooth two-form is an open condition on `Cⁿ` almost complex structures in the `Cⁿ`
@@ -409,8 +409,9 @@ theorem isGδ_setOf_tames_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) :
   have hset := setOf_forall_mem_tames_eq_preimage (n := n) hσ univ
   simp only [mem_univ, true_imp_iff] at hset
   rw [hset]
-  exact (SmoothTwoForm.isGδ_setOf_forall_eval₂_apply_pos_frameTopology e U hU hcover σ).preimage
-    (ContMDiffAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U hU).continuous
+  exact (SmoothTwoForm.isGδ_setOf_forall_eval₂_pos_contMDiffSection_frameTopology e U hU hcover
+    σ).preimage (ContMDiffAlmostComplexStructure.isEmbedding_toEndomorphism_frameTopology e U
+      hU).continuous
 
 /-- On a Lindelöf manifold with finite-dimensional model, for a covering frame system,
 compatibility with a nondegenerate smooth two-form is a `G_δ` condition on `Cⁿ` almost complex
@@ -420,6 +421,7 @@ theorem isGδ_setOf_compatible_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i) 
     IsGδ {J : ContMDiffAlmostComplexStructure I n M |
       ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)} := by
   let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e U hU
+  -- Metrizability makes the space perfectly normal, which `IsClosed.isGδ` needs below.
   have := ContMDiffAlmostComplexStructure.isCompletelyMetrizableSpace_frameTopology (n := n) e U
     hU hcover
   have hset : {J : ContMDiffAlmostComplexStructure I n M |
