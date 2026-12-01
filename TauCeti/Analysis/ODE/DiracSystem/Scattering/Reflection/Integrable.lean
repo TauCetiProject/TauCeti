@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Limit
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.UniformLimit
 import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Uniform Dirac reflection limits for integrable potentials
 
-A potential integrable on the positive half-line has a continuous reflection limit on the
-closed upper half-plane, including the real axis. Uniform convergence retains the explicit
-tail bound for the scattering coefficients. The limit vanishes at closed-half-plane infinity.
+For a potential integrable on the positive half-line, the integral formula
+`diracScatteringRhoLimit q` is the limit of the finite reflection ratios on the closed upper
+half-plane, including the real axis. The convergence is uniform there, the limit is continuous,
+and it vanishes at closed-half-plane infinity. Uniform convergence retains the explicit tail
+bound for the scattering coefficients.
 
 ## References
 
@@ -29,7 +32,44 @@ open scoped Interval
 
 namespace TauCeti
 
-variable {q : ℝ → ℂ}
+variable {q : ℝ → ℂ} {z : ℂ}
+
+private theorem integrableOn_mul_cexp_div_diracScatteringA_sq_of_integrable
+    (hq : IntegrableOn q (Ici 0)) (hz : 0 ≤ z.im) :
+    IntegrableOn (fun s : ℝ ↦ q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
+      (Ioi 0) := by
+  have hqI (s : ℝ) : IntegrableOn q (Icc 0 s) := hq.mono_set Icc_subset_Ici_self
+  have hac : ContinuousOn (fun s : ℝ ↦ diracScatteringA q s z) (Ioi 0) := by
+    intro s hs
+    have hsT : s < s + 1 := lt_add_one s
+    exact (continuousOn_time_diracScatteringA (hqI (s + 1)) (hs.le.trans hsT.le) z s
+      ⟨hs.le, hsT.le⟩).continuousAt (mem_of_superset (Ioo_mem_nhds hs hsT)
+        Ioo_subset_Icc_self) |>.continuousWithinAt
+  have hw : ContinuousOn (fun s : ℝ ↦ exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
+      (Ioi 0) :=
+    (by fun_prop : Continuous fun s : ℝ ↦ exp (2 * I * (s * z))).continuousOn.div (hac.pow 2)
+      fun s hs ↦ pow_ne_zero _ (diracScatteringA_ne_zero_of_im_nonneg (hqI s) (le_of_lt hs) hz)
+  have hq' : IntegrableOn q (Ioi 0) := hq.mono_set Ioi_subset_Ici_self
+  refine hq'.norm.mono' ?_ ?_
+  · exact (hq'.aestronglyMeasurable.mul (hw.aestronglyMeasurable measurableSet_Ioi)).congr
+      (Eventually.of_forall fun s ↦ by
+        rw [Pi.mul_apply]
+        exact (mul_div_assoc _ _ _).symm)
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+    refine (norm_mul_cexp_div_diracScatteringA_sq_le (hqI s) (le_of_lt hs) hz).trans ?_
+    refine mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.mpr ?_)
+    exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (le_of_lt hs)
+
+/-- For a potential integrable on the positive half-line, the finite reflection ratios converge
+to the integral formula `diracScatteringRhoLimit q z` at every point of the closed upper
+half-plane. -/
+theorem tendsto_diracScatteringRho_of_integrable (hq : IntegrableOn q (Ici 0)) (hz : 0 ≤ z.im) :
+    Tendsto (fun t ↦ diracScatteringRho q t z) atTop (𝓝 (diracScatteringRhoLimit q z)) := by
+  rw [diracScatteringRhoLimit_def]
+  refine (intervalIntegral_tendsto_integral_Ioi 0
+    (integrableOn_mul_cexp_div_diracScatteringA_sq_of_integrable hq hz) tendsto_id).congr' ?_
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with T hT
+  exact (diracScatteringRho_eq_integral (hq.mono_set Icc_subset_Ici_self) hT hz).symm
 
 private theorem tendsto_zero_of_tendstoUniformlyOn_diracScatteringRho {R : ℂ → ℂ}
     (hq : IntegrableOn q (Ici 0))
@@ -47,10 +87,7 @@ private theorem tendsto_zero_of_tendstoUniformlyOn_diracScatteringRho {R : ℂ �
   rw [diracScatteringRho_def, norm_div]
   exact div_le_self (norm_nonneg _) (one_le_norm_diracScatteringA hqt ht hz)
 
-/-- The finite reflection ratios for an integrable half-line potential converge uniformly to a
-continuous function on the closed upper half-plane. The limit vanishes at infinity there and
-the cutoff error is bounded by the difference of the exponential potential masses. -/
-theorem exists_tendstoUniformlyOn_diracScatteringRho_of_integrable
+private theorem exists_tendstoUniformlyOn_diracScatteringRho_of_integrable
     (hq : IntegrableOn q (Ici 0)) :
     ∃ R : ℂ → ℂ, ContinuousOn R {z | 0 ≤ z.im} ∧
       TendstoUniformlyOn (fun t z ↦ diracScatteringRho q t z) R atTop {z | 0 ≤ z.im} ∧
@@ -89,40 +126,39 @@ theorem exists_tendstoUniformlyOn_diracScatteringRho_of_integrable
     simpa only [← norm_sub_rev (diracScatteringA q t z),
       ← norm_sub_rev (diracScatteringB q t z), add_comm] using herror t z ht hz
 
-/-- The finite reflection ratios converge uniformly to their pointwise limit on the closed
-upper half-plane for a right-half-line integrable potential. -/
-theorem tendstoUniformlyOn_limUnder_diracScatteringRho_of_integrable
-    (hq : IntegrableOn q (Ici 0)) :
-    TendstoUniformlyOn (fun t z ↦ diracScatteringRho q t z)
-      (fun z ↦ limUnder atTop (fun t ↦ diracScatteringRho q t z)) atTop {z | 0 ≤ z.im} := by
+/-- The finite reflection ratios for a potential integrable on the positive half-line converge
+uniformly to `diracScatteringRhoLimit q` on the closed upper half-plane. -/
+theorem tendstoUniformlyOn_diracScatteringRho_of_integrable (hq : IntegrableOn q (Ici 0)) :
+    TendstoUniformlyOn (fun t z ↦ diracScatteringRho q t z) (diracScatteringRhoLimit q) atTop
+      {z | 0 ≤ z.im} := by
   obtain ⟨R, -, hR, -, -⟩ := exists_tendstoUniformlyOn_diracScatteringRho_of_integrable hq
-  exact hR.congr_right fun z hz ↦ ((hR.tendsto_at hz).limUnder_eq).symm
+  exact hR.congr_right fun z hz ↦
+    tendsto_nhds_unique (hR.tendsto_at hz) (tendsto_diracScatteringRho_of_integrable hq hz)
 
-/-- The pointwise reflection limit of an integrable potential is continuous on the closed
-upper half-plane. -/
-theorem continuousOn_limUnder_diracScatteringRho_of_integrable
-    (hq : IntegrableOn q (Ici 0)) :
-    ContinuousOn (fun z ↦ limUnder atTop (fun t ↦ diracScatteringRho q t z)) {z | 0 ≤ z.im} := by
+/-- For a potential integrable on the positive half-line, the reflection limit is continuous on
+the closed upper half-plane. -/
+theorem continuousOn_diracScatteringRhoLimit_of_integrable (hq : IntegrableOn q (Ici 0)) :
+    ContinuousOn (diracScatteringRhoLimit q) {z | 0 ≤ z.im} := by
   obtain ⟨R, hc, hR, -, -⟩ := exists_tendstoUniformlyOn_diracScatteringRho_of_integrable hq
-  exact hc.congr fun z hz ↦ (hR.tendsto_at hz).limUnder_eq
+  exact hc.congr fun z hz ↦
+    tendsto_nhds_unique (tendsto_diracScatteringRho_of_integrable hq hz) (hR.tendsto_at hz)
 
-/-- The pointwise reflection limit of an integrable potential vanishes at infinity in the closed
-upper half-plane. -/
-theorem tendsto_limUnder_diracScatteringRho_cocompact_of_integrable
-    (hq : IntegrableOn q (Ici 0)) :
-    Tendsto (fun z ↦ limUnder atTop (fun t ↦ diracScatteringRho q t z))
-      (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}) (𝓝 0) :=
+/-- For a potential integrable on the positive half-line, the reflection limit vanishes at
+infinity in the closed upper half-plane. -/
+theorem tendsto_diracScatteringRhoLimit_cocompact_of_integrable (hq : IntegrableOn q (Ici 0)) :
+    Tendsto (diracScatteringRhoLimit q) (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}) (𝓝 0) :=
   tendsto_zero_of_tendstoUniformlyOn_diracScatteringRho hq
-    (tendstoUniformlyOn_limUnder_diracScatteringRho_of_integrable hq)
+    (tendstoUniformlyOn_diracScatteringRho_of_integrable hq)
 
-/-- The error in approximating the pointwise reflection limit is bounded by the difference
-of the exponential potential masses. -/
-theorem norm_limUnder_diracScatteringRho_sub_le_of_integrable
-    (hq : IntegrableOn q (Ici 0)) {t : ℝ} {z : ℂ} (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
-    ‖limUnder atTop (fun s ↦ diracScatteringRho q s z) - diracScatteringRho q t z‖ ≤
+/-- For a potential integrable on the positive half-line, the error in approximating the
+reflection limit by the finite reflection ratio is bounded by the difference of the exponential
+potential masses. -/
+theorem norm_diracScatteringRhoLimit_sub_le_of_integrable
+    (hq : IntegrableOn q (Ici 0)) {t : ℝ} (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracScatteringRhoLimit q z - diracScatteringRho q t z‖ ≤
       Real.exp (∫ r in Ioi (0 : ℝ), ‖q r‖) - Real.exp (∫ r in (0 : ℝ)..t, ‖q r‖) := by
   obtain ⟨R, -, hR, -, herr⟩ := exists_tendstoUniformlyOn_diracScatteringRho_of_integrable hq
-  rw [(hR.tendsto_at hz).limUnder_eq]
+  rw [← tendsto_nhds_unique (hR.tendsto_at hz) (tendsto_diracScatteringRho_of_integrable hq hz)]
   exact herr t z ht hz
 
 end TauCeti
