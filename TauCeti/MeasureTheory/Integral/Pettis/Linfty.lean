@@ -158,10 +158,8 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X]
   -- the functional of the class of a simple function `φ` is `x' ↦ ∫ φ * x' ∘ f`
   have hD (φ : SimpleFunc S 𝕜) (x' : StrongDual 𝕜 X) :
       dunfordLinftyCLM f hf (SimpleFunc.toLpTop μ 𝕜 φ) x' = ∫ s, φ s * x' (f s) ∂μ := by
-    rw [dunfordLinftyCLM_apply]
-    refine integral_congr_ae ?_
-    filter_upwards [SimpleFunc.coeFn_toLpTop (μ := μ) (𝕜 := 𝕜) φ] with s hs
-    rw [hs]
+    rw [← dunfordLinftyCLM_toLp (φ.memLp_top μ), Lp.ext ((SimpleFunc.coeFn_toLpTop (μ := μ)
+      (𝕜 := 𝕜) φ).trans (φ.memLp_top μ).coeFn_toLp.symm)]
   refine (SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := 𝕜) (E := 𝕜)).induction_on g
     (hR.preimage (dunfordLinftyCLM f hf).continuous) fun φ ↦ ?_
   induction φ using SimpleFunc.induction with
