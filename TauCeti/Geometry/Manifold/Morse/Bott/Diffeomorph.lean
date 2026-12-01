@@ -578,8 +578,8 @@ the normal bundles of `i` and `i'` and carries the normal Hessian of `f` along `
 the fibre metrics `g` on the normal bundle of `i` and `g'` on that of `i'` correspond under it, it
 therefore carries the negative normal spaces, the negative disc bundles and the negative sphere
 bundles of `f ∘ σ` relative to `g` onto those of `f` relative to `g'`. Such a `g` exists for every
-smooth `g'`: it is `g'` pulled back by the fibrewise equivalences
-(`Bundle.ContMDiffRiemannianMetric.pullbackBundleEquiv`).
+`C^r` fibre metric `g'` when `σ` and the embeddings are `C^(r + 1)`: it is `g'` pulled back by the
+normal maps, again a `C^r` metric (`TauCeti.SmoothEmbedding.comapNormalContMDiffRiemannianMetric`).
 
 A Morse–Bott normal form `Θ` of `f` along `i'`, a partial diffeomorphism from the normal bundle of
 `i'` with `f (Θ v) = c + ½ Hess (v, v)`, pulls back along a diffeomorphism `σ` to the partial
