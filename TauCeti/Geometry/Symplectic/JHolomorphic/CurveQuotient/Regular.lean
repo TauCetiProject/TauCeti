@@ -161,6 +161,17 @@ the charts `TauCeti.CoincidentBranchQuotient.regularLocus.chartedSpace`. -/
 def regularLocus : Set (CoincidentBranchQuotient I u) :=
   mk I u '' regularSource I u
 
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+theorem mem_regularLocus {q : CoincidentBranchQuotient I u} :
+    q ∈ regularLocus I u ↔ ∃ z ∈ regularSource I u, mk I u z = q :=
+  Iff.rfl
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+@[simp]
+theorem mk_mem_regularLocus {z : S} (hz : z ∈ regularSource I u) :
+    mk I u z ∈ regularLocus I u :=
+  mem_image_of_mem _ hz
+
 /-- **The regular part of `S / Γ` is `(S / Γ) \ π(B)`**, for a nonconstant `C¹` pseudoholomorphic
 map from a compact connected Hausdorff Riemann surface into a Hausdorff almost complex manifold. -/
 theorem regularLocus_eq_compl_image [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N]
@@ -184,7 +195,7 @@ theorem isOpen_regularLocus [CompactSpace S] [PreconnectedSpace S] [T2Space S] [
 variable (I u) in
 /-- **The restriction `π° : S \ B → (S / Γ) \ π(B)` of the quotient map** to the regular parts. -/
 def regularMk (z : regularSource I u) : regularLocus I u :=
-  ⟨mk I u z, mem_image_of_mem _ z.property⟩
+  ⟨mk I u z, mk_mem_regularLocus z.property⟩
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 @[simp]
