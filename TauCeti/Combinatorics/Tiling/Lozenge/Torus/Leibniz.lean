@@ -285,9 +285,9 @@ variable (n₁ n₂) in
 the fundamental domain for which `u ↦ torusColumn u (f u)` is bijective. -/
 theorem ncard_setOf_isTorusTiling :
     {M : Set TriEdge | IsTorusTiling n₁ n₂ M}.ncard =
-      Fintype.card
+      Nat.card
         {f : Fin n₁ × Fin n₂ → Fin 3 // Function.Bijective fun u => torusColumn u (f u)} := by
-  rw [← Nat.card_coe_set_eq, ← Nat.card_eq_fintype_card]
+  rw [← Nat.card_coe_set_eq]
   exact Nat.card_congr (torusTilingEquivChoice n₁ n₂)
 
 /-! ### The Leibniz expansion -/

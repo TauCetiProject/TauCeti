@@ -104,14 +104,14 @@ theorem ncard_setOf_isTorusTiling_two_two :
     {M : Set TriEdge | IsTorusTiling 2 2 M}.ncard = 9 := by
   have h := card_bijective_torusColumn_two_two_eq_card_bijective_columnTwoTwo fun _ => True
   simp only [and_true] at h
-  rw [ncard_setOf_isTorusTiling, ← Nat.card_eq_fintype_card, h, Nat.card_eq_fintype_card]
+  rw [ncard_setOf_isTorusTiling, h, Nat.card_eq_fintype_card]
   decide
 
 /-- The nine `2 × 2` torus tilings as direction choices. -/
 theorem card_bijective_torusColumn_two_two_eq_nine :
     Nat.card {f : Fin 2 × Fin 2 → Fin 3 //
       Function.Bijective fun u => torusColumn u (f u)} = 9 := by
-  rw [Nat.card_eq_fintype_card, ← ncard_setOf_isTorusTiling, ncard_setOf_isTorusTiling_two_two]
+  rw [← ncard_setOf_isTorusTiling, ncard_setOf_isTorusTiling_two_two]
 
 /-- Three of the nine `2 × 2` direction choices pick direction `0` at `(0, 0)`. -/
 theorem card_bijective_columnTwoTwo_and_apply_zero_zero_eq_three :

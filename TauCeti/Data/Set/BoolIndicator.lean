@@ -69,6 +69,13 @@ noncomputable def equivSetOfEqTrue (P : Set α → Prop) :
     (equivSetOfEqTrue P ω : Set α) = {a | ω.val a = true} :=
   (rfl)
 
+@[simp] theorem coe_equivSetOfEqTrue_symm_apply (P : Set α → Prop) (M : {M : Set α // P M})
+    [DecidablePred (· ∈ M.val)] :
+    ((equivSetOfEqTrue P).symm M : α → Bool) = fun a => decide (a ∈ M.val) :=
+  setOf_eq_true_injective <| by
+    simp only
+    rw [setOf_decide_mem_eq, ← coe_equivSetOfEqTrue_apply, Equiv.apply_symm_apply]
+
 /-- If finitely many sets satisfy `P`, then finitely many Boolean functions `ω : α → Bool` have a
 set `{a | ω a = true}` satisfying `P`. -/
 theorem finite_setOf_setOf_eq_true {P : Set α → Prop} (h : {M | P M}.Finite) :
