@@ -295,6 +295,14 @@ noncomputable def preferredSection (x y : B) : ManifoldTotalSpace G P :=
   ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The preferred section at `x` takes `y` to the point with coordinate `1` in the preferred
+trivialization of `P` at `x`. -/
+theorem preferredSection_def [∀ b, Nonempty (P b)] (x : B) :
+    preferredSection G P x =
+      fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩ :=
+  (rfl)
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` is the
 inverse of that trivialization at `(y, 1)`. -/
 theorem homeomorph_symm_preferredSection {x y : B} (hy : y ∈ (trivializationAt G P x).baseSet) :
