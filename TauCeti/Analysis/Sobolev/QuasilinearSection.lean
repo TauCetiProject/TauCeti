@@ -16,6 +16,7 @@ import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
@@ -172,15 +173,10 @@ private theorem aestronglyMeasurable_comp_uncurry {Y : Type*} [TopologicalSpace 
   hA.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)
 
 omit [NormedSpace ℝ V] in
-/-- The last component of a triple has norm at most the norm of the triple. -/
-private theorem norm_snd_snd_le (v : V × V × V) : ‖v.2.2‖ ≤ ‖v‖ :=
-  (norm_snd_le v.2).trans (norm_snd_le v)
-
-omit [NormedSpace ℝ V] in
 /-- For `b` bounded by `B`, `‖b z + v_t‖ ≤ B + ‖v‖` for a triple `v = (v₁, v_s, v_t)`. -/
 private theorem norm_add_snd_snd_le {b : ℝ × ℝ → V} {B : ℝ} (hbB : ∀ z, ‖b z‖ ≤ B)
     (z : ℝ × ℝ) (v : V × V × V) : ‖b z + v.2.2‖ ≤ B + ‖v‖ :=
-  (norm_add_le _ _).trans (add_le_add (hbB z) (norm_snd_snd_le v))
+  (norm_add_le _ _).trans (add_le_add (hbB z) (Prod.norm_snd_snd_le v))
 
 /-! ### The section -/
 
@@ -219,7 +215,7 @@ private theorem memLp_sectionFun (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V ×
   set ξ := e x z
   have h0 : ‖ξ‖ ≤ ‖v‖ := hz ▸ norm_fst_le v
   have h1 : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
-  have h2 : ‖v.2.2‖ ≤ ‖v‖ := norm_snd_snd_le v
+  have h2 : ‖v.2.2‖ ≤ ‖v‖ := Prod.norm_snd_snd_le v
   have hAd : ‖A z (w z + ξ) (b z + v.2.2) - A z (w z) (b z)‖ ≤ C * ‖v‖ + K * ‖v‖ * B := by
     have he : A z (w z + ξ) (b z + v.2.2) - A z (w z) (b z) =
         A z (w z + ξ) v.2.2 + (A z (w z + ξ) - A z (w z)) (b z) := by
@@ -328,9 +324,9 @@ private theorem norm_linFun_le {B C K L : ℝ} (hbB : ∀ z, ‖b z‖ ≤ B) (h
   set v₀ := (x₀ : Lp (V × V × V) p μ) z
   set u₀ := w z + e x₀ z
   have h1 : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
-  have h2 : ‖v.2.2‖ ≤ ‖v‖ := norm_snd_snd_le v
+  have h2 : ‖v.2.2‖ ≤ ‖v‖ := Prod.norm_snd_snd_le v
   have h0 : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
-  have h₀ : ‖v₀.2.2‖ ≤ ‖v₀‖ := norm_snd_snd_le v₀
+  have h₀ : ‖v₀.2.2‖ ≤ ‖v₀‖ := Prod.norm_snd_snd_le v₀
   have hC : 0 ≤ C := (norm_nonneg _).trans (hAC z u₀)
   have hL : 0 ≤ L := (norm_nonneg _).trans (hG'K z u₀)
   have hA : ‖A z u₀ v.2.2‖ ≤ C * ‖v‖ :=
@@ -486,11 +482,11 @@ private theorem norm_remainder_apply_le (hbB : ∀ z, ‖b z‖ ≤ B) (hAL : �
   have ha₂0 : 0 ≤ a₂ := (norm_nonneg _).trans ha₂
   have hv : ‖v₁.2.2 - v₂.2.2‖ ≤ ‖vh‖ := by
     rw [hvh]
-    exact norm_snd_snd_le (v₁ - v₂)
-  have hv₂ : ‖v₂.2.2‖ ≤ ‖v₂‖ := norm_snd_snd_le v₂
+    exact Prod.norm_snd_snd_le (v₁ - v₂)
+  have hv₂ : ‖v₂.2.2‖ ≤ ‖v₂‖ := Prod.norm_snd_snd_le v₂
   have hv₀ : ‖v₂.2.2 - v₀.2.2‖ ≤ ‖vm‖ := by
     rw [hvm]
-    exact norm_snd_snd_le (v₂ - v₀)
+    exact Prod.norm_snd_snd_le (v₂ - v₀)
   -- The remainder is the sum of four terms.
   have hid : v₁.2.1 + (A z (w z + ξ₁) (b z + v₁.2.2) - A z (w z) (b z)) +
       (G z (w z + ξ₁) - G z (w z)) -
@@ -785,8 +781,8 @@ private theorem norm_secondFun_le (hbB : ∀ z, ‖b z‖ ≤ B) (hA'K : ∀ z y
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbB z)
   have hκ : ‖e k z‖ ≤ ‖e k‖ := BoundedContinuousFunction.norm_coe_le_norm _ _
   have hη' : ‖e h z‖ ≤ ‖e h‖ := BoundedContinuousFunction.norm_coe_le_norm _ _
-  have hh : ‖vh.2.2‖ ≤ ‖vh‖ := norm_snd_snd_le vh
-  have hk : ‖vk.2.2‖ ≤ ‖vk‖ := norm_snd_snd_le vk
+  have hh : ‖vh.2.2‖ ≤ ‖vh‖ := Prod.norm_snd_snd_le vh
+  have hk : ‖vk.2.2‖ ≤ ‖vk‖ := Prod.norm_snd_snd_le vk
   have h₀ : ‖b z + v₀.2.2‖ ≤ B + ‖v₀‖ := norm_add_snd_snd_le hbB z v₀
   have hA'u := hA'K z u₀
   have hA''u := hA''K z u₀
@@ -1043,13 +1039,13 @@ private theorem norm_secondRemainder_apply_le (hbB : ∀ z, ‖b z‖ ≤ B)
       ε * a₂ * (B + 2) * ‖vh‖ + ε * a₂ * c * ‖v₀‖ + M * a₁ * c * ‖vk‖ + M * a₂ * c * ‖vm‖ := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbB z)
   have ha₂0 : 0 ≤ a₂ := (norm_nonneg _).trans ha₂
-  have hh : ‖vh.2.2‖ ≤ ‖vh‖ := norm_snd_snd_le vh
+  have hh : ‖vh.2.2‖ ≤ ‖vh‖ := Prod.norm_snd_snd_le vh
   have hk : ‖v₁.2.2 - v₂.2.2‖ ≤ ‖vk‖ := by
     rw [hvk]
-    exact norm_snd_snd_le (v₁ - v₂)
+    exact Prod.norm_snd_snd_le (v₁ - v₂)
   have hm : ‖v₂.2.2 - v₀.2.2‖ ≤ ‖vm‖ := by
     rw [hvm]
-    exact norm_snd_snd_le (v₂ - v₀)
+    exact Prod.norm_snd_snd_le (v₂ - v₀)
   have h₀ : ‖b z + v₀.2.2‖ ≤ B + ‖v₀‖ := norm_add_snd_snd_le hbB z v₀
   rw [secondRemainder_eq z hvk]
   have t₁ : ‖(A z (w z + ξ₁) - A z (w z + ξ₂) - A' z (w z + ξ₀) (ξ₁ - ξ₂)) vh.2.2‖ ≤
