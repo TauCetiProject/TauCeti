@@ -28,9 +28,9 @@ nonnegative and sum to `1` (`sum_interpWeight`), so:
 * it is linear in `v` (`interpLinearMap`);
 * it is a convex combination of values of `v`, so `‖interp h v x‖ ≤ L` when `‖v j‖ ≤ L` for all
   `j` (`norm_interp_le`);
-* it is equivariant under the lattice shifts: `interp h (τᵢ v) x = interp h v (x + h eᵢ)`
-  (`interp_shift_single`), hence
-  `(interp h v (x + h eᵢ) − interp h v x)/h = interp h (D₊ᵢ v) x` (`interp_fwdQuot_single`);
+* it is equivariant under the lattice shifts: `interp h (τ_d v) x = interp h v (x + h d)`
+  for every lattice direction `d` (`interp_shift`), hence
+  `(interp h v (x + h d) − interp h v x)/h = interp h (D₊_d v) x` (`interp_fwdQuot`);
 * if `v` vanishes outside the box `|jᵢ| ≤ J`, then `interp h v` vanishes outside the box
   `|xᵢ| ≤ h (J + 1)` (`interp_eq_zero_of_lt_abs`).
 -/
@@ -111,6 +111,21 @@ noncomputable def interpFrac (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) : Fin n 
     interpFrac h x i = Int.fract (x i / h) := by
   rw [interpFrac]
 
+/-- The position in the cell is nonnegative. -/
+theorem interpFrac_nonneg (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    0 ≤ interpFrac h x i :=
+  Int.fract_nonneg _
+
+/-- The position in the cell is less than one. -/
+theorem interpFrac_lt_one (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    interpFrac h x i < 1 :=
+  Int.fract_lt_one _
+
+/-- The interpolation weights at the position of a point in its cell are nonnegative. -/
+theorem interpWeight_interpFrac_nonneg (h : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (s : Finset (Fin n)) : 0 ≤ interpWeight (interpFrac h x) s :=
+  interpWeight_nonneg (interpFrac_nonneg h x) (fun i ↦ (interpFrac_lt_one h x i).le) s
+
 /-- The multilinear (`Q₁`) interpolant of a lattice state `v` at mesh `h`:
 `interp h v x = Σ_{s ⊆ Fin n} (Π_{i ∈ s} θᵢ Π_{i ∉ s} (1 − θᵢ)) • v (j + 1_s)` with
 `j = interpIndex h x` and `θ = interpFrac h x`. -/
@@ -137,12 +152,12 @@ theorem interp_toLp_mul {h : ℝ} (hh : h ≠ 0) (v : State n N) (j : Fin n → 
   simp [interpWeight_zero]
 
 /-- The interpolant is additive in the state. -/
-theorem interp_add (h : ℝ) (v w : State n N) (x : EuclideanSpace ℝ (Fin n)) :
+@[simp] theorem interp_add (h : ℝ) (v w : State n N) (x : EuclideanSpace ℝ (Fin n)) :
     interp h (v + w) x = interp h v x + interp h w x := by
   simp only [interp_def, Finsupp.add_apply, smul_add, Finset.sum_add_distrib]
 
 /-- The interpolant is homogeneous in the state. -/
-theorem interp_smul (h c : ℝ) (v : State n N) (x : EuclideanSpace ℝ (Fin n)) :
+@[simp] theorem interp_smul (h c : ℝ) (v : State n N) (x : EuclideanSpace ℝ (Fin n)) :
     interp h (c • v) x = c • interp h v x := by
   simp only [interp_def, Finsupp.smul_apply, Finset.smul_sum, smul_comm c]
 
@@ -158,12 +173,27 @@ noncomputable def interpLinearMap (h : ℝ) :
     interpLinearMap h v = interp h v := by
   rw [interpLinearMap, LinearMap.coe_mk, AddHom.coe_mk]
 
+/-- The interpolant of the zero state is zero. -/
+@[simp] theorem interp_zero (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    interp h (0 : State n N) x = 0 := by
+  rw [← interpLinearMap_apply, map_zero, Pi.zero_apply]
+
+/-- The interpolant commutes with negation of the state. -/
+@[simp] theorem interp_neg (h : ℝ) (v : State n N) (x : EuclideanSpace ℝ (Fin n)) :
+    interp h (-v) x = -interp h v x := by
+  rw [← interpLinearMap_apply, map_neg, interpLinearMap_apply, Pi.neg_apply]
+
+/-- The interpolant commutes with subtraction of states. -/
+@[simp] theorem interp_sub (h : ℝ) (v w : State n N) (x : EuclideanSpace ℝ (Fin n)) :
+    interp h (v - w) x = interp h v x - interp h w x := by
+  rw [← interpLinearMap_apply, map_sub, Pi.sub_apply, interpLinearMap_apply,
+    interpLinearMap_apply]
+
 /-- The interpolant is a convex combination of values of the state, so it is bounded by any
 bound on the state. -/
 theorem norm_interp_le (h : ℝ) {v : State n N} {L : ℝ} (hv : ∀ j, ‖v j‖ ≤ L)
     (x : EuclideanSpace ℝ (Fin n)) : ‖interp h v x‖ ≤ L := by
-  have h0 (s : Finset (Fin n)) : 0 ≤ interpWeight (interpFrac h x) s :=
-    interpWeight_nonneg (fun i ↦ Int.fract_nonneg _) (fun i ↦ (Int.fract_lt_one _).le) s
+  have h0 := interpWeight_interpFrac_nonneg h x
   rw [interp_def]
   calc ‖∑ s, interpWeight (interpFrac h x) s • v (interpIndex h x + latticeIndicator s)‖
       ≤ ∑ s, interpWeight (interpFrac h x) s * L := by
@@ -174,53 +204,49 @@ theorem norm_interp_le (h : ℝ) {v : State n N} {L : ℝ} (hv : ∀ j, ‖v j�
 
 /-! ### Shifts and difference quotients -/
 
-/-- Translating `x` by `h eᵢ` moves its lattice cell by `eᵢ`. -/
-theorem interpIndex_add_smul_single {h : ℝ} (hh : h ≠ 0) (x : EuclideanSpace ℝ (Fin n))
-    (i : Fin n) :
-    interpIndex h (x + h • EuclideanSpace.single i 1) = interpIndex h x + Pi.single i 1 := by
+/-- Translating `x` by `h d`, for a lattice vector `d`, moves its lattice cell by `d`. -/
+theorem interpIndex_add_smul {h : ℝ} (hh : h ≠ 0) (x : EuclideanSpace ℝ (Fin n))
+    (d : Fin n → ℤ) :
+    interpIndex h (x + h • WithLp.toLp 2 fun i ↦ (d i : ℝ)) = interpIndex h x + d := by
   funext l
-  by_cases hl : l = i
-  · subst hl
-    simp [interpIndex, add_div, div_self hh, Int.floor_add_one]
-  · simp [interpIndex, hl]
+  simp [interpIndex, add_div, mul_div_cancel_left₀ _ hh]
 
-/-- Translating `x` by `h eᵢ` keeps its position in the lattice cell. -/
-theorem interpFrac_add_smul_single {h : ℝ} (hh : h ≠ 0) (x : EuclideanSpace ℝ (Fin n))
-    (i : Fin n) : interpFrac h (x + h • EuclideanSpace.single i 1) = interpFrac h x := by
+/-- Translating `x` by `h d`, for a lattice vector `d`, keeps its position in the lattice cell. -/
+theorem interpFrac_add_smul (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) (d : Fin n → ℤ) :
+    interpFrac h (x + h • WithLp.toLp 2 fun i ↦ (d i : ℝ)) = interpFrac h x := by
   funext l
-  by_cases hl : l = i
-  · subst hl
-    simp [interpFrac, add_div, div_self hh, Int.fract_add_one]
-  · simp [interpFrac, hl]
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  · simp [interpFrac, add_div, mul_div_cancel_left₀ _ hh]
 
-/-- Interpolation is equivariant under the coordinate shifts:
-`interp h (τᵢ v) x = interp h v (x + h eᵢ)`. -/
-theorem interp_shift_single {h : ℝ} (hh : h ≠ 0) (v : State n N) (x : EuclideanSpace ℝ (Fin n))
-    (i : Fin n) :
-    interp h (shift (Pi.single i 1) v) x = interp h v (x + h • EuclideanSpace.single i 1) := by
-  rw [interp_def, interp_def, interpIndex_add_smul_single hh, interpFrac_add_smul_single hh]
+/-- Interpolation is equivariant under the lattice shifts:
+`interp h (τ_d v) x = interp h v (x + h d)`. -/
+theorem interp_shift {h : ℝ} (hh : h ≠ 0) (d : Fin n → ℤ) (v : State n N)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    interp h (shift d v) x = interp h v (x + h • WithLp.toLp 2 fun i ↦ (d i : ℝ)) := by
+  rw [interp_def, interp_def, interpIndex_add_smul hh, interpFrac_add_smul]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [shift_apply, add_right_comm]
 
 /-- The interpolant of a forward difference quotient is the difference quotient of the
-interpolant: `interp h (D₊ᵢ v) x = (interp h v (x + h eᵢ) − interp h v x)/h`. -/
-theorem interp_fwdQuot_single {h : ℝ} (hh : h ≠ 0) (v : State n N)
-    (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    interp h (fwdQuot h (Pi.single i 1) v) x =
-      h⁻¹ • (interp h v (x + h • EuclideanSpace.single i 1) - interp h v x) := by
-  rw [fwdQuot_eq_smul_sub, interp_smul, sub_eq_add_neg, interp_add, ← neg_one_smul ℝ v,
-    interp_smul, interp_shift_single hh, neg_one_smul, ← sub_eq_add_neg]
+interpolant: `interp h (D₊_d v) x = (interp h v (x + h d) − interp h v x)/h`. -/
+theorem interp_fwdQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) (x : EuclideanSpace ℝ (Fin n)) :
+    interp h (fwdQuot h d v) x =
+      h⁻¹ • (interp h v (x + h • WithLp.toLp 2 fun i ↦ (d i : ℝ)) - interp h v x) := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp [fwdQuot_eq_smul_sub]
+  · rw [fwdQuot_eq_smul_sub, interp_smul, interp_sub, interp_shift hh]
 
 /-! ### Supports -/
 
 /-- If `v` vanishes outside the box `|jᵢ| ≤ J`, then its interpolant vanishes at every `x` with
 some `|xᵢ| > h (J + 1)`. -/
 theorem interp_eq_zero_of_lt_abs {h : ℝ} (hh : 0 < h) {v : State n N} {J : ℤ}
-    (hv : ∀ j, (∃ i, J < |j i|) → v j = 0) {x : EuclideanSpace ℝ (Fin n)} {i : Fin n}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) {x : EuclideanSpace ℝ (Fin n)} {i : Fin n}
     (hx : h * (J + 1) < |x i|) : interp h v x = 0 := by
   rw [interp_def]
   refine Finset.sum_eq_zero fun s _ ↦ ?_
-  rw [hv _ ⟨i, ?_⟩, smul_zero]
+  rw [Finsupp.notMem_support_iff.1 fun hj ↦ (hv _ hj i).not_gt ?_, smul_zero]
   have hfl := Int.floor_le (x i / h)
   have hlt := Int.lt_floor_add_one (x i / h)
   have hxi : J + 1 < |x i / h| := by

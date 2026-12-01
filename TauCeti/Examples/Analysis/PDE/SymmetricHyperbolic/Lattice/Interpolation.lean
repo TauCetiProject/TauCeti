@@ -12,7 +12,7 @@ import Mathlib.Tactic.Linarith
 /-!
 # Checks for multilinear interpolation
 
-* `n = 1`, `v = δ₀`: the interpolant is the hat function `max (0, 1 − |x|/h)`
+* `n = 1`, `v = δ₀`: the interpolant is the hat function `max (0, 1 − |x|/|h|)`
   (`interp_unitAtOrigin_one`).
 * `n = 2`, `v = δ₀`, `x = (h/2, h/2)`: the interpolant is `1/4` (`interp_unitAtOrigin_two_half`);
   piecewise-linear interpolation on the two triangles of the cell would give `1/2` or `0`.
@@ -52,14 +52,14 @@ private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
   · rw [unitAtOrigin, Finsupp.single_apply, ite_eq_right_iff.2 fun h ↦ absurd (hj.1 h.symm) h0,
       ite_eq_right_iff.2 fun h ↦ absurd h h0]
 
-/-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/h)`. -/
-theorem interp_unitAtOrigin_one {h : ℝ} (hh : 0 < h) (x : EuclideanSpace ℝ (Fin 1)) :
-    interp h (unitAtOrigin 1) x = fun _ ↦ max 0 (1 - |x 0| / h) := by
+/-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/|h|)`. -/
+theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    interp h (unitAtOrigin 1) x = fun _ ↦ max 0 (1 - |x 0| / |h|) := by
   rw [interp_one, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
   set t := x 0 / h with ht
   have hθ : interpFrac h x 0 = t - ⌊t⌋ := by rw [interpFrac_apply, ht, Int.fract]
   have hj : interpIndex h x 0 = ⌊t⌋ := by rw [interpIndex_apply, ht]
-  have habs : |x 0| / h = |t| := by rw [ht, abs_div, abs_of_pos hh]
+  have habs : |x 0| / |h| = |t| := by rw [ht, abs_div]
   have hfl := Int.floor_le t
   have hlt := Int.lt_floor_add_one t
   funext c
@@ -92,8 +92,7 @@ theorem interp_unitAtOrigin_two_half {h : ℝ} (hh : h ≠ 0) :
   have hidx : interpIndex h (WithLp.toLp 2 fun _ ↦ h / 2 : EuclideanSpace ℝ (Fin 2)) = 0 := by
     funext i
     have : h / 2 / h = 1 / 2 := by field_simp
-    simp [this, Int.floor_eq_iff]
-    norm_num
+    norm_num [this, Int.floor_eq_iff]
   have hfrac : interpFrac h (WithLp.toLp 2 fun _ ↦ h / 2 : EuclideanSpace ℝ (Fin 2)) =
       fun _ ↦ 1 / 2 := by
     funext i
@@ -103,8 +102,7 @@ theorem interp_unitAtOrigin_two_half {h : ℝ} (hh : h ≠ 0) :
     simp
   rw [interp_def, hidx, hfrac, Finset.sum_eq_single ∅ (fun s _ hs ↦ ?_) (by simp)]
   · funext c
-    simp [interpWeight_def, unitAtOrigin]
-    norm_num
+    norm_num [interpWeight_def, unitAtOrigin]
   · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
     have hne : latticeIndicator s ≠ 0 := fun h0 ↦ by
       simpa [hi] using congrFun h0 i
