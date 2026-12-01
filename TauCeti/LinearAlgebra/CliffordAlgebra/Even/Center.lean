@@ -39,7 +39,7 @@ is a quaternion algebra (a product of two quaternion algebras over `K` when it s
 
 The volume element of an orthogonal spanning list of even length anticommutes with every vector,
 hence commutes with every product of two vectors and so with all of `C₀`
-(`CliffordAlgebra.prod_map_ι_mem_center_even_of_even_length`; this needs no field). For the
+(`CliffordAlgebra.evenVectorProduct_mem_center_even`; this needs no field). For the
 converse, splitting off a line identifies `C₀` with the full Clifford algebra of a regular form in
 odd dimension `n - 1` (`TauCeti.CliffordAlgebra.exists_nonempty_algEquiv_even_of_finrank_pos`),
 whose centre is two-dimensional by `CliffordAlgebra.mem_center_iff_exists_eq_add_smul_volume`.
@@ -48,7 +48,7 @@ it spans the centre together with `1`.
 
 ## Main results
 
-* `CliffordAlgebra.prod_map_ι_mem_center_even_of_even_length`: the volume element of an orthogonal
+* `CliffordAlgebra.evenVectorProduct_mem_center_even`: the volume element of an orthogonal
   spanning list of even length is central in the even Clifford algebra.
 * `CliffordAlgebra.mem_center_even_iff_exists_eq_add_smul_volume`: in even positive dimension, an
   element of the even Clifford algebra is central exactly when it is of the form `a + b • ω`.
@@ -126,7 +126,7 @@ theorem _root_.QuadraticForm.evenVectorProduct_append (Q : QuadraticForm R M)
 product of a pairwise orthogonal spanning list of even length anticommutes with every vector
 (`CliffordAlgebra.prod_map_ι_mul_ι_of_even_length`), hence commutes with every product of two
 vectors, and these generate the even Clifford algebra. -/
-theorem prod_map_ι_mem_center_even_of_even_length {l : List M} (hl : l.Pairwise Q.IsOrtho)
+theorem evenVectorProduct_mem_center_even {l : List M} (hl : l.Pairwise Q.IsOrtho)
     (hlen : Even l.length) (hspan : Submodule.span R {x : M | x ∈ l} = ⊤) :
     Q.evenVectorProduct l hlen ∈
       Subalgebra.center R (even Q) := by
@@ -230,7 +230,7 @@ theorem mem_center_even_iff_exists_eq_add_smul_volume [NeZero (2 : K)] {l : List
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
   let ωE := Q.evenVectorProduct l hlen
   have hωE : ωE ∈ Subalgebra.center K (even Q) :=
-    prod_map_ι_mem_center_even_of_even_length hl hlen hspan
+    evenVectorProduct_mem_center_even hl hlen hspan
   constructor
   · intro hx
     rcases eq_or_ne l [] with rfl | hne
@@ -305,7 +305,7 @@ theorem center_even_eq_adjoin_volume [NeZero (2 : K)] {l : List V} (hl : l.Pairw
       (Subalgebra.smul_mem _ (Algebra.subset_adjoin (Set.mem_singleton _)) b)
   · apply Algebra.adjoin_le
     rintro _ rfl
-    exact prod_map_ι_mem_center_even_of_even_length hl hlen hspan
+    exact evenVectorProduct_mem_center_even hl hlen hspan
 
 /-- The volume element of a pairwise orthogonal spanning list of even length, as an element of the
 centre of the even Clifford algebra, is a root of `X² - d` for
@@ -315,7 +315,7 @@ private theorem eval₂_volume_eq_zero {l : List V} (hl : l.Pairwise Q.IsOrtho)
     (X ^ 2 - C ((-1 : K) ^ l.length.choose 2 * (l.map Q).prod)).eval₂
       (Algebra.ofId K (Subalgebra.center K (even Q)) : K →+* Subalgebra.center K (even Q))
       ⟨Q.evenVectorProduct l hlen,
-        prod_map_ι_mem_center_even_of_even_length hl hlen hspan⟩ = 0 := by
+        evenVectorProduct_mem_center_even hl hlen hspan⟩ = 0 := by
   rw [eval₂_sub, eval₂_X_pow, eval₂_C, sub_eq_zero, AlgHom.coe_toRingHom, Algebra.ofId_apply]
   apply Subtype.ext
   apply Subtype.ext
@@ -331,7 +331,7 @@ private theorem liftAlgHom_volume_bijective [NeZero (2 : K)] {l : List V}
       (X ^ 2 - C ((-1 : K) ^ l.length.choose 2 * (l.map Q).prod))
       (Algebra.ofId K (Subalgebra.center K (even Q)))
       ⟨Q.evenVectorProduct l hlen,
-        prod_map_ι_mem_center_even_of_even_length hl hlen hspan⟩
+        evenVectorProduct_mem_center_even hl hlen hspan⟩
       (eval₂_volume_eq_zero hl hlen hspan)) := by
   constructor
   · rw [injective_iff_map_eq_zero]
@@ -353,7 +353,7 @@ private theorem liftAlgHom_volume_bijective [NeZero (2 : K)] {l : List V}
       exact Order.le_of_lt_succ this
     have hz' := congrArg (eval₂ (Algebra.ofId K (Subalgebra.center K (even Q)) :
       K →+* Subalgebra.center K (even Q)) ⟨Q.evenVectorProduct l hlen,
-          prod_map_ι_mem_center_even_of_even_length hl hlen hspan⟩) hmod
+          evenVectorProduct_mem_center_even hl hlen hspan⟩) hmod
     rw [eval₂_sub, eval₂_mul, eval₂_volume_eq_zero hl hlen hspan, hz, zero_mul, sub_zero,
       hr] at hz'
     have hz'' := congrArg (fun y : Subalgebra.center K (even Q) =>
@@ -550,7 +550,7 @@ theorem exists_mem_center_even_forall_ne_algebraMap (hQ : Q.Nondegenerate)
   have hle : Even l.length := hlen ▸ heven
   have hne : l ≠ [] := List.length_pos_iff.mp (hlen ▸ hpos)
   refine ⟨Q.evenVectorProduct l hle,
-    prod_map_ι_mem_center_even_of_even_length hl hle hspan, ?_⟩
+    evenVectorProduct_mem_center_even hl hle hspan, ?_⟩
   intro a ha
   exact prod_map_ι_ne_algebraMap_of_even_length hl hle hne hQl a
     (by

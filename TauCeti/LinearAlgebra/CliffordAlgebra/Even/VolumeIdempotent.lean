@@ -35,7 +35,7 @@ theorem halfOneAdd_evenVectorProduct_mem_center_even (hl : Even l.length)
     TauCeti.halfOneAdd R (Q.evenVectorProduct l hl) ∈ Subalgebra.center R (even Q) := by
   rw [TauCeti.halfOneAdd_def]
   exact Subalgebra.smul_mem _ (Subalgebra.add_mem _ (Subalgebra.one_mem _)
-    (prod_map_ι_mem_center_even_of_even_length horth hl hspan)) _
+    (evenVectorProduct_mem_center_even horth hl hspan)) _
 
 /-- The half-sum of `1` and the even Clifford product of a pairwise orthogonal list is
 idempotent if the signed product of its quadratic values is `1`. -/

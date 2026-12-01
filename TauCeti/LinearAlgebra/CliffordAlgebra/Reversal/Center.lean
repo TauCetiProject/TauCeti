@@ -38,7 +38,7 @@ volume element is supplied by `CliffordAlgebra.isUnit_prod_map_ι` and the rever
 * `TauCeti.CliffordAlgebra.reverse_add_smul_volume` and
   `TauCeti.CliffordAlgebra.reverseEven_add_smul_volume`: reversal on scalar/volume coordinates
   over any commutative ring.
-* `TauCeti.CliffordAlgebra.reverseEven_prod_map_ι_of_pairwise_isOrtho`: reversal on an even
+* `TauCeti.CliffordAlgebra.reverseEven_evenVectorProduct_of_pairwise_isOrtho`: reversal on an even
   orthogonal volume element.
 * `TauCeti.CliffordAlgebra.reverse_add_smul_volume_eq_self_iff`: the fixed-point criterion for an
   anisotropic orthogonal volume element over a field with `2 ≠ 0`.
@@ -81,7 +81,7 @@ theorem reverse_add_smul_volume {l : List M} (hl : l.Pairwise Q.IsOrtho) (a b : 
   simp [reverse_prod_map_ι_of_pairwise_isOrtho hl, smul_smul, mul_comm]
 
 /-- Restricted reversal multiplies an even orthogonal volume element by its reversal sign. -/
-@[simp] theorem reverseEven_prod_map_ι_of_pairwise_isOrtho {l : List M}
+@[simp] theorem reverseEven_evenVectorProduct_of_pairwise_isOrtho {l : List M}
     (hl : l.Pairwise Q.IsOrtho) (hlen : Even l.length) :
     reverseEven Q (Q.evenVectorProduct l hlen) =
       ((-1 : R) ^ l.length.choose 2) • Q.evenVectorProduct l hlen := by
@@ -98,7 +98,7 @@ theorem reverseEven_add_smul_volume {l : List M}
         (((-1 : R) ^ l.length.choose 2) * b) •
           Q.evenVectorProduct l hlen := by
   simp only [map_add, map_smul, reverseEven_algebraMap,
-    reverseEven_prod_map_ι_of_pairwise_isOrtho hl hlen, smul_smul, mul_comm]
+    reverseEven_evenVectorProduct_of_pairwise_isOrtho hl hlen, smul_smul, mul_comm]
 
 end CommRing
 

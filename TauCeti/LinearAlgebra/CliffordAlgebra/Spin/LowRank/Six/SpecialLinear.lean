@@ -620,8 +620,10 @@ private theorem det_spinPlusAction_evenVectorProduct (n : ℕ) :
     | a :: c :: l', hl =>
       have h' : l'.length = 2 * n := by simp at hl; omega
       have heq : Q.evenVectorProduct (a :: c :: l') (hl.symm ▸ even_two_mul (n + 1)) =
-          vectorPair Q a c * Q.evenVectorProduct l' (h'.symm ▸ even_two_mul n) :=
-        Q.evenVectorProduct_append (l₁ := [a, c]) even_two (h'.symm ▸ even_two_mul n)
+          vectorPair Q a c * Q.evenVectorProduct l' (h'.symm ▸ even_two_mul n) := by
+        apply Subtype.ext
+        simp only [QuadraticForm.coe_evenVectorProduct, Subalgebra.coe_mul, coe_vectorPair,
+          List.map_cons, List.prod_cons, mul_assoc]
       rw [heq, map_mul, map_mul LinearMap.det, det_spinPlusAction_vectorPair P hline b,
         ih l' h']
       simp only [List.map_cons, List.prod_cons]
