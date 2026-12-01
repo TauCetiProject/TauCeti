@@ -27,7 +27,7 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
 
 * `NonUnitalStarAlgHom.Homotopy` and `NonUnitalStarAlgHom.Homotopic`: bundled homotopies and the
   homotopy equivalence relation on `A →⋆ₙₐ[𝕜] B`, with `refl`, `symm`, `trans`, `eval`, `compRight`,
-  and `compLeft`.
+  `compLeft`, and `prod`.
 * `NonUnitalStarAlgHom.Homotopy.apply_eq_zero_iff_of_isIdempotentElem` and
   `NonUnitalStarAlgHom.Homotopy.eq_zero_of_isIdempotentElem`: homotopic `⋆`-homomorphisms into a
   non-unital normed ring vanish on the same idempotents, so a homotopy from `.id` to `0` forces
@@ -240,6 +240,34 @@ theorem compLeft_toHom_apply {C : Type*} [TopologicalSpace C] [NonUnitalNonAssoc
     (H : Homotopy φ₀ φ₁) (ψ : B →⋆ₙₐ[𝕜] C) (hψ : Continuous ψ) (t : I) :
     (H.compLeft ψ hψ).eval t = ψ.comp (H.eval t) := by ext a; simp
 
+/-- Pair two homotopies `H : Homotopy φ₀ φ₁` and `H' : Homotopy ψ₀ ψ₁` with a common domain into a
+homotopy between the products `φ₀.prod ψ₀` and `φ₁.prod ψ₁`. -/
+def prod {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
+    [IsTopologicalSemiring C] [DistribMulAction 𝕜 C] [ContinuousConstSMul 𝕜 C]
+    [Star C] [ContinuousStar C] {ψ₀ ψ₁ : A →⋆ₙₐ[𝕜] C}
+    (H : Homotopy φ₀ φ₁) (H' : Homotopy ψ₀ ψ₁) : Homotopy (φ₀.prod ψ₀) (φ₁.prod ψ₁) where
+  toHom := ContinuousMap.nonUnitalStarAlgHomOfPointwise
+    (fun a => (H.toHom a).prodMk (H'.toHom a)) fun t =>
+      ⟨(H.eval t).prod (H'.eval t), fun a => Prod.ext (H.eval_apply t a).symm
+        (H'.eval_apply t a).symm⟩
+  toHom_apply_zero a := by ext <;> simp
+  toHom_apply_one a := by ext <;> simp
+
+@[simp]
+theorem prod_toHom_apply {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
+    [IsTopologicalSemiring C] [DistribMulAction 𝕜 C] [ContinuousConstSMul 𝕜 C]
+    [Star C] [ContinuousStar C] {ψ₀ ψ₁ : A →⋆ₙₐ[𝕜] C}
+    (H : Homotopy φ₀ φ₁) (H' : Homotopy ψ₀ ψ₁) (a : A) (t : I) :
+    (H.prod H').toHom a t = (H.toHom a t, H'.toHom a t) := by
+    simp [prod]
+
+@[simp]
+theorem eval_prod {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
+    [IsTopologicalSemiring C] [DistribMulAction 𝕜 C] [ContinuousConstSMul 𝕜 C]
+    [Star C] [ContinuousStar C] {ψ₀ ψ₁ : A →⋆ₙₐ[𝕜] C}
+    (H : Homotopy φ₀ φ₁) (H' : Homotopy ψ₀ ψ₁) (t : I) :
+    (H.prod H').eval t = (H.eval t).prod (H'.eval t) := by ext a <;> simp
+
 theorem homotopic (H : Homotopy φ₀ φ₁) : Homotopic φ₀ φ₁ := ⟨H⟩
 
 end Homotopy
@@ -282,6 +310,13 @@ theorem comp {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
     {ψ₀ ψ₁ : B →⋆ₙₐ[𝕜] C} {φ₀ φ₁ : A →⋆ₙₐ[𝕜] B}
     (hψ : Homotopic ψ₀ ψ₁) (hφ : Homotopic φ₀ φ₁) (hψ₀ : Continuous ψ₀) :
     Homotopic (ψ₀.comp φ₀) (ψ₁.comp φ₁) := (hφ.compLeft ψ₀ hψ₀).trans (hψ.compRight φ₁)
+
+/-- Pairing preserves homotopy: if `φ₀ ≃ φ₁` and `ψ₀ ≃ ψ₁`, then `φ₀.prod ψ₀ ≃ φ₁.prod ψ₁`. -/
+theorem prod {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
+    [IsTopologicalSemiring C] [DistribMulAction 𝕜 C] [ContinuousConstSMul 𝕜 C]
+    [Star C] [ContinuousStar C] {φ₀ φ₁ : A →⋆ₙₐ[𝕜] B} {ψ₀ ψ₁ : A →⋆ₙₐ[𝕜] C}
+    (hφ : Homotopic φ₀ φ₁) (hψ : Homotopic ψ₀ ψ₁) : Homotopic (φ₀.prod ψ₀) (φ₁.prod ψ₁) :=
+  let ⟨H⟩ := hφ; let ⟨H'⟩ := hψ; ⟨H.prod H'⟩
 
 end Homotopic
 
@@ -472,16 +507,9 @@ theorem prod_iff (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra 
       ext; simp
     · convert h.homotopic_comp_zero (.inr ℂ A B) (.snd ℂ A B) using 1
       ext; simp
-  · rintro ⟨⟨HA⟩, ⟨HB⟩⟩
-    refine ⟨{
-      toHom := ContinuousMap.nonUnitalStarAlgHomOfPointwise
-        (fun p => (HA.toHom p.1).prodMk (HB.toHom p.2)) fun t =>
-          ⟨((HA.eval t).comp (NonUnitalStarAlgHom.fst ℂ A B)).prod
-            ((HB.eval t).comp (NonUnitalStarAlgHom.snd ℂ A B)),
-            fun p => Prod.ext (HA.eval_apply t p.1).symm (HB.eval_apply t p.2).symm⟩
-      toHom_apply_zero := fun p => by ext <;> simp
-      toHom_apply_one := fun p => by ext <;> simp
-    }⟩
+  · rintro ⟨hA, hB⟩
+    convert (hA.compRight (.fst ℂ A B)).prod (hB.compRight (.snd ℂ A B)) using 1 <;>
+      ext <;> simp
 
 /-- No nontrivial unital C⋆-algebra is contractible. -/
 theorem not_of_unital_of_nontrivial {A : Type*} [CStarAlgebra A] [Nontrivial A] :
