@@ -10,7 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.Equiv
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
-import Mathlib.Analysis.RCLike.ContinuousMap
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.CompactlySupported
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.OnePoint
 import TauCeti.Topology.PartitionOfUnity.Approximation
 
@@ -27,13 +27,14 @@ star isomorphism `C₀(X, ℂ) ⊗min B ≃⋆ₐ[ℂ] C₀(X, B)`:
   `C₀(X, ℂ) → C(OnePoint X, ℂ)` and `B → Unitization ℂ B`, where the compact unital case
   `TauCeti.minTensorNorm_eq_norm_continuousMapSMulTensorHom` applies;
 * `TauCeti.denseRange_zeroAtInftySMulTensorHom`: every `g : C₀(X, B)` is a uniform limit of finite
-  sums `Σᵢ ρᵢ • bᵢ` with compactly supported `ρᵢ`, after cutting `g` off outside a compact set;
+  sums `Σᵢ ρᵢ • bᵢ` with compactly supported `ρᵢ`, after cutting `g` off outside a compact set
+  (`ZeroAtInftyContinuousMap.exists_compactlySupported_norm_sub_le`);
 * `TauCeti.MinTensorProduct.zeroAtInftyEquiv`: the star isomorphism, natural in `B`
   (`TauCeti.MinTensorProduct.zeroAtInftyEquiv_comp_map_right`).
 
-This is the locally compact, nonunital form of `TauCeti.MinTensorProduct.continuousMapEquiv`
-(CStarAlgebras §5.1, the comparisons `C₀(X) ⊗min B` used by the cone and suspension tensor
-comparisons of §5.5).
+This is the locally compact, nonunital form of `TauCeti.MinTensorProduct.continuousMapEquiv`.
+The construction of `TauCeti.zeroAtInftySMulTensorHom` only needs `B` to be a topological star
+algebra over `ℂ`, and its density only needs a normed one.
 
 ## References
 
@@ -44,8 +45,8 @@ public section
 
 noncomputable section
 
-open TensorProduct Filter Topology OnePoint
-open scoped ZeroAtInfty CompactlySupported CStarAlgebra
+open TensorProduct OnePoint
+open scoped ZeroAtInfty CStarAlgebra
 
 universe u v w
 
@@ -53,33 +54,23 @@ namespace TauCeti
 
 section Construction
 
-variable {X : Type u} [TopologicalSpace X] {B : Type v} [NonUnitalCStarAlgebra B]
-
-/-- The function `x ↦ f x • b` in `C₀(X, B)`, for `f : C₀(X, ℂ)` and `b : B`. -/
-def zeroAtInftySMulConst (f : C₀(X, ℂ)) (b : B) : C₀(X, B) where
-  toFun x := f x • b
-  continuous_toFun := f.continuous.smul continuous_const
-  zero_at_infty' := by
-    simpa using (f.zero_at_infty'.smul_const b : Tendsto (fun x ↦ f x • b) _ (𝓝 ((0 : ℂ) • b)))
-
-@[simp]
-theorem zeroAtInftySMulConst_apply (f : C₀(X, ℂ)) (b : B) (x : X) :
-    zeroAtInftySMulConst f b x = f x • b :=
-  (rfl)
+variable {X : Type u} [TopologicalSpace X] {B : Type v} [NonUnitalSemiring B] [Module ℂ B]
+  [IsScalarTower ℂ B B] [SMulCommClass ℂ B B] [StarRing B] [StarModule ℂ B] [TopologicalSpace B]
+  [IsTopologicalSemiring B] [ContinuousStar B] [ContinuousSMul ℂ B]
 
 variable (X B) in
 /-- The bilinear map `(f, b) ↦ (x ↦ f x • b)`. -/
 def zeroAtInftySMulBilin : C₀(X, ℂ) →ₗ[ℂ] B →ₗ[ℂ] C₀(X, B) :=
-  LinearMap.mk₂ ℂ zeroAtInftySMulConst
+  LinearMap.mk₂ ℂ ZeroAtInftyContinuousMap.smulConst
     (fun _ _ _ ↦ by ext; simp [add_smul]) (fun _ _ _ ↦ by ext; simp [mul_smul])
     (fun _ _ _ ↦ by ext; simp [smul_add])
-    (fun c f b ↦ by
-      ext x
-      exact smul_comm (f x) c b)
+    (fun c f b ↦ by ext x; simpa using smul_comm (f x) c b)
 
+omit [IsScalarTower ℂ B B] [SMulCommClass ℂ B B] [StarRing B] [StarModule ℂ B]
+  [ContinuousStar B] in
 @[simp]
 theorem zeroAtInftySMulBilin_apply (f : C₀(X, ℂ)) (b : B) :
-    zeroAtInftySMulBilin X B f b = zeroAtInftySMulConst f b :=
+    zeroAtInftySMulBilin X B f b = f.smulConst b :=
   (rfl)
 
 variable (X B) in
@@ -173,28 +164,8 @@ end Norm
 section Density
 
 variable {X : Type u} [TopologicalSpace X] [LocallyCompactSpace X] [T2Space X]
-  {B : Type v} [NonUnitalCStarAlgebra B]
-
-/-- A compactly supported real function as an element of `C₀(X, ℂ)`. -/
-private def realToZeroAtInfty (ρ : C(X, ℝ)) (hρ : HasCompactSupport ρ) : C₀(X, ℂ) where
-  toContinuousMap := ContinuousMap.realToRCLike ℂ ρ
-  zero_at_infty' := (hρ.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero).is_zero_at_infty
-
-/-- Every `g : C₀(X, B)` is within `ε` of a compactly supported function. -/
-private theorem exists_compactlySupported_dist_le (g : C₀(X, B)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ h : C_c(X, B), ∀ x, ‖h x - g x‖ ≤ ε := by
-  obtain ⟨K, hK, hKg⟩ := mem_cocompact.1 <|
-    g.zero_at_infty'.eventually (Metric.ball_mem_nhds (0 : B) hε)
-  obtain ⟨φ, hφK, -, hφc, hφ01⟩ := exists_continuous_one_zero_of_isCompact hK
-    isClosed_empty (Set.disjoint_empty K)
-  refine ⟨⟨⟨fun x ↦ φ x • g x, φ.continuous.smul g.continuous⟩, hφc.smul_right⟩, fun x ↦ ?_⟩
-  change ‖φ x • g x - g x‖ ≤ ε
-  by_cases hx : x ∈ K
-  · simp [hφK hx, hε.le]
-  · have hgx : ‖g x‖ < ε := by simpa using hKg hx
-    rw [show φ x • g x - g x = (φ x - 1) • g x by rw [sub_smul, one_smul], norm_smul,
-      Real.norm_eq_abs, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (hφ01 x).2)]
-    nlinarith [norm_nonneg (g x), (hφ01 x).1, (hφ01 x).2]
+  {B : Type v} [NonUnitalNormedRing B] [NormedSpace ℂ B] [IsScalarTower ℂ B B]
+  [SMulCommClass ℂ B B] [StarRing B] [StarModule ℂ B] [ContinuousStar B]
 
 variable (X B) in
 /-- **`C₀(X) ⊙ B` is dense in `C₀(X, B)`** for locally compact Hausdorff `X`. -/
@@ -202,23 +173,26 @@ theorem denseRange_zeroAtInftySMulTensorHom :
     DenseRange (zeroAtInftySMulTensorHom X B) := by
   refine Metric.denseRange_iff.2 fun g ε hε ↦ ?_
   have hε3 : 0 < ε / 3 := by positivity
-  obtain ⟨h, hh⟩ := exists_compactlySupported_dist_le g hε3
+  obtain ⟨h, hh⟩ := g.exists_compactlySupported_norm_sub_le hε3
   obtain ⟨s, ρ, hρc, hρ⟩ := CompactlySupportedContinuousMap.exists_partitionOfUnity_dist_lt h
     (S := Set.univ) dense_univ (K := Set.univ) (by simp) hε3
-  refine ⟨∑ i : s, realToZeroAtInfty (ρ i) (hρc i) ⊗ₜ (i.val.val : B), ?_⟩
-  have happ (x : X) : zeroAtInftySMulTensorHom X B
-      (∑ i : s, realToZeroAtInfty (ρ i) (hρc i) ⊗ₜ (i.val.val : B)) x =
-        ∑ i : s, ρ i x • (i.val.val : B) := by
+  let r (i : s) : C₀(X, ℂ) := CompactlySupportedContinuousMap.realToRCLike ℂ ⟨ρ i, hρc i⟩
+  refine ⟨∑ i : s, r i ⊗ₜ (i.val.val : B), ?_⟩
+  have happ (x : X) : zeroAtInftySMulTensorHom X B (∑ i : s, r i ⊗ₜ (i.val.val : B)) x =
+      ∑ i : s, ρ i x • (i.val.val : B) := by
     refine (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom_apply ℂ B x _).symm.trans ?_
     rw [map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom_apply, zeroAtInftySMulTensorHom_tmul_apply]
-    exact (RCLike.real_smul_eq_coe_smul (K := ℂ) _ _).symm
+    -- Mathlib's coercion `C_c(X, ℂ) → C₀(X, ℂ)` keeps the underlying function and has no
+    -- evaluation lemma, so `realToRCLike_apply` evaluates `r i` directly.
+    rw [show r i x = ρ i x from CompactlySupportedContinuousMap.realToRCLike_apply ℂ _ x]
+    exact (RCLike.real_smul_eq_coe_smul (K := ℂ) (E := B) _ _).symm
   rw [← ZeroAtInftyContinuousMap.dist_toBCF_eq_dist]
   refine lt_of_le_of_lt ((BoundedContinuousFunction.dist_le (by positivity)).2 fun x ↦ ?_)
     (by linarith : 2 * (ε / 3) < ε)
-  change dist (g x) (zeroAtInftySMulTensorHom X B _ x) ≤ _
-  rw [dist_comm, dist_eq_norm, happ]
+  rw [ZeroAtInftyContinuousMap.toBCF_apply, ZeroAtInftyContinuousMap.toBCF_apply, dist_comm,
+    dist_eq_norm, happ]
   have h₁ := ρ.norm_sub_sum_smul_le h (fun i ↦ i.val.val) hε3.le
     (fun i x hx ↦ by simpa [dist_eq_norm] using (hρ i x hx).2.le) x
   calc ‖∑ i : s, ρ i x • (i.val.val : B) - g x‖
