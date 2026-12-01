@@ -16,16 +16,20 @@ On the slab `[0, T] × ℝⁿ` let `P u = ∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ 
 theory gives two estimates whose constants depend on the horizon `T`. This file shows, with two
 explicit solutions, that this dependence is necessary.
 
-* **The comparison bound.** A bounded classical solution of `P u ≤ F` with `c ≤ γ`, `0 ≤ γ`, and
-  `u(·, 0) ≤ M` satisfies `u ≤ exp (γ t) (M + t F)`
+* **The comparison bound.** Let `a` be positive semidefinite with trace at most
+  `Λ (1 + ‖x‖²)`, let `‖b‖ ≤ β (1 + ‖x‖)`, and let `c ≤ γ` with `0 ≤ γ`. Then a bounded classical
+  solution of `P u ≤ F` with `u(·, 0) ≤ M`, where `0 ≤ M` and `0 ≤ F`, satisfies
+  `u ≤ exp (γ t) (M + t F)`
   (`TauCeti.PDE.le_exp_mul_mul_add_mul_of_deriv_le_sum_mul_fderiv_fderiv_add_fderiv_add_mul_add`).
   The function `u = M exp (γ t)` solves `∂ₜu - Δu - γ u = 0` with `u(·, 0) = M`, and for `0 ≤ γ`
   it attains the bound `M exp (γ t)`. So the exponent `γ = sup c` cannot be lowered: for every
-  `γ' < γ` the bound `exp (γ' T) M` fails at time `T` (`exists_lt_exp_mul_of_lt`). For `γ = 1`
+  `γ' < γ` the bound `exp (γ' T) M` fails at time `T` (`exists_exp_mul_mul_lt_of_lt`). For `γ = 1`
   this is the solution `u = e^t` of `∂ₜu - Δu - u = 0`.
-* **The Schauder estimate.** In the bounded parabolic Hölder space `C_b^{2+α,1+α/2}` on
-  `[0, T] × ℝⁿ`, every `u` satisfies `‖u‖ ≤ K (‖P u‖_{α,par} + ‖u(·, 0)‖_{2,α})`, with `K` uniform
-  in the horizon `T ≤ T₀`
+* **The Schauder estimate.** Let `0 < α < 1`, and let `P` be uniformly elliptic with bounded
+  `α`-Hölder coefficients. In the bounded parabolic Hölder space `C_b^{2+α,1+α/2}` on
+  `[0, T] × ℝⁿ`, every `u` satisfies `‖u‖ ≤ K (‖P u‖_{α,par} + ‖u(·, 0)‖_{2,α})`. The constant `K`
+  depends on `α`, the ellipticity constants, the bound on the coefficients and a bound `T₀` on the
+  horizon, and is uniform over the horizons `T ≤ T₀`
   (`TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL`).
   The map `u = t` has `P u = 1` for every operator without zeroth-order term, and vanishes at
   `t = 0`, while its supremum is `T`. So every such constant satisfies `K ≥ T`
@@ -38,7 +42,7 @@ explicit solutions, that this dependence is necessary.
 
 All declarations are in the namespace `TauCeti.Examples.ParabolicHorizon`.
 
-* `exists_lt_exp_mul_of_lt`: the exponent of the comparison bound cannot be lowered.
+* `exists_exp_mul_mul_lt_of_lt`: the exponent of the comparison bound cannot be lowered.
 * `le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace`: a Schauder
   constant on `[0, T] × ℝⁿ` is at least `T`.
 * `le_norm_heatSolutionL`: the heat solution operator on `[0, T] × ℝⁿ` has norm at least `T`.
@@ -78,7 +82,7 @@ comparison bound
 `TauCeti.PDE.le_exp_mul_mul_add_mul_of_deriv_le_sum_mul_fderiv_fderiv_add_fderiv_add_mul_add`,
 for instance `a = 1` and `b = 0`, `u` satisfies all its hypotheses with `c ≡ γ` and `F = 0`, and
 the bound `u ≤ exp (γ t) M` that it gives is an equality. -/
-theorem exists_lt_exp_mul_of_lt (a : ℝ → EuclideanSpace ℝ ι → Matrix ι ι ℝ)
+theorem exists_exp_mul_mul_lt_of_lt (a : ℝ → EuclideanSpace ℝ ι → Matrix ι ι ℝ)
     (b : ℝ → EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) {T M γ γ' : ℝ} (hT : 0 < T) (hM : 0 < M)
     (hγ : γ' < γ) :
     ∃ u : ℝ → EuclideanSpace ℝ ι → ℝ,
@@ -112,16 +116,6 @@ theorem exists_lt_exp_mul_of_lt (a : ℝ → EuclideanSpace ℝ ι → Matrix ι
 
 variable {α T : ℝ≥0} {hT : (0 : ℝ) < T}
 
-/-- The map `(x, t) ↦ t` on the slab `[0, T] × ℝⁿ`, as an element of `C_b^{2+α,1+α/2}`. -/
-private theorem exists_eq_time (hα : α ≤ 1) :
-    ∃ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
-      ∀ p, u p = (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time :=
-  ⟨ParabolicCkHolderSpace.equivParabolicC2HolderSpace
-      (ParabolicCkHolderSpace.compSlabTime (k := 2) hα (g := id) contDiff_id),
-    fun p ↦ by
-      rw [ParabolicCkHolderSpace.equivParabolicC2HolderSpace_apply,
-        ParabolicCkHolderSpace.compSlabTime_apply, id]⟩
-
 variable [DecidableEq ι] in
 /-- **A Schauder constant on `[0, T] × ℝⁿ` is at least `T`.** Let
 `P u = ∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu` have no zeroth-order term. If
@@ -135,20 +129,17 @@ theorem le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spati
       ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα a b 0 u‖ +
         ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖)) :
     (T : ℝ) ≤ C := by
-  obtain ⟨u, hu⟩ := exists_eq_time (ι := ι) (hT := hT) hα
+  -- The map `u = t`, built from main's map of time alone.
+  set u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT :=
+    ParabolicCkHolderSpace.equivParabolicC2HolderSpace
+      (ParabolicCkHolderSpace.compSlabTime (k := 2) hα (g := id) contDiff_id)
+  have hu : ∀ p, u p = (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time := fun p ↦ by
+    simp [u]
   -- `u` is constant in space, and its time derivative is `1`.
-  have hx : ∀ (t : Icc (0 : ℝ) T) x, spatialFDerivL u (slabMk x t) = 0 := fun t x ↦ by
-    rw [← u.fderiv_eq]
-    simp [hu, time_slabMk]
-  have hxx : ∀ (t : Icc (0 : ℝ) T) x, spatialSecondFDerivL u (slabMk x t) = 0 := fun t x ↦ by
-    rw [← u.fderiv_spatialFDeriv_eq]
-    simp [hx]
-  have ht : ∀ (t : Icc (0 : ℝ) T) x, timeDerivL u (slabMk x t) = 1 := fun t x ↦ by
-    -- On `[0, T]` the time extension of `u` is the identity.
-    have heq : EqOn (timeExtension hT.le u x) id (Icc 0 T) := fun s hs ↦
-      (timeExtension_of_mem hT.le u x ⟨s, hs⟩).trans (by rw [hu, time_slabMk]; rfl)
-    rw [← u.derivWithin_eq, derivWithin_congr heq (heq t.property),
-      derivWithin_id _ _ ((uniqueDiffOn_Icc hT) t t.property)]
+  have hx : ∀ p, spatialFDerivL u p = 0 := fun p ↦ by simp [u]
+  have hxx : ∀ p, spatialSecondFDerivL u p = 0 := fun p ↦ by
+    simp [u, LinearIsometryEquiv.map_zero]
+  have ht : ∀ p, timeDerivL u p = 1 := fun p ↦ by simp [u]
   have hP : euclideanParabolicOperatorL hα a b 0 u = HolderSpace.const 1 :=
     HolderSpace.ext fun p ↦ by
       obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
