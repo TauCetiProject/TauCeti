@@ -32,6 +32,8 @@ These are the chart-level facts used to transport the Morse complex along `σ`
 
 ## Main results
 
+* `TauCeti.mfderiv_comp_diffeomorph_eq_zero_iff`: a point is critical for `f' ∘ σ` exactly when its
+  image is critical for `f'`.
 * `TauCeti.manifoldMorseIndex_symm_apply_eq_of_comp`: the Morse index of `f` at `σ⁻¹ q` is that of
   `f'` at a critical point `q`.
 * `TauCeti.MorseChart.manifoldMorseIndex_eq_of_comp`: the Morse index of `f` at `x` is that of
@@ -59,6 +61,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : M → ℝ} {f' : M' → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X' : (x : M') → TangentSpace 𝓘(ℝ, E) x} {σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M'}
 
+/-- **Critical points under a diffeomorphism.** A point is critical for `f' ∘ σ` exactly when its
+image under `σ` is critical for `f'`. -/
+theorem mfderiv_comp_diffeomorph_eq_zero_iff (y : M) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) (f' ∘ σ) y = 0 ↔ mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f' (σ y) = 0 := by
+  rw [← mem_criticalPoints_iff_mfderiv_eq_zero, ← mem_criticalPoints_iff_mfderiv_eq_zero]
+  exact (σ.isLocalDiffeomorph y).mem_criticalPoints_comp_iff (by simp)
+
 variable (hf : f' ∘ σ = f)
 
 /-- The bijection between the critical points of `f` and those of `f'` given by `σ`, when
@@ -67,8 +76,8 @@ variable (hf : f' ∘ σ = f)
 @[expose]
 def criticalPointsEquivOfComp : criticalPoints 𝓘(ℝ, E) f ≃ criticalPoints 𝓘(ℝ, E) f' :=
   σ.toEquiv.subtypeEquiv fun x ↦ by
-    rw [← hf]
-    exact (σ.isLocalDiffeomorph x).mem_criticalPoints_comp_iff (by simp)
+    rw [← hf, mem_criticalPoints_iff_mfderiv_eq_zero, mem_criticalPoints_iff_mfderiv_eq_zero]
+    exact mfderiv_comp_diffeomorph_eq_zero_iff x
 
 /-- The bijection of critical points is `σ`. -/
 @[simp]

@@ -22,11 +22,11 @@ through which trajectories are evaluated into Moore loops. This file transports 
 `σ` matches the critical points of `f' ∘ σ` with those of `f'`, preserving the Morse indices
 (`TauCeti.criticalPointsEquivOfComp`), and carries the trajectory spaces of `X` homeomorphically
 onto those of `X'`, compatibly with the composition maps
-(`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph`). So `S'`,
-reindexed along the bijection of critical points and pushed forward along the inverse
-homeomorphisms, is a twisting chain system on the trajectory spaces of `X`, the **pullback** of `S'`
-(`TauCeti.IsAdaptedPseudoGradient.chainSystemPullback`). The Moore path of a broken trajectory of
-`X` is carried by `σ` to the Moore path of its image
+(`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph`).
+So `S'`, reindexed along the bijection of critical points and pushed forward along the inverse
+homeomorphisms, is a twisting chain system on the trajectory spaces of `X`, the **pullback** of
+`S'` (`TauCeti.IsAdaptedPseudoGradient.chainSystemPullback`). The Moore path of a broken trajectory
+of `X` is carried by `σ` to the Moore path of its image
 (`TauCeti.IsAdaptedPseudoGradient.morseLevelPath_comp`), so its loop through `θ ∘ σ` is the loop of
 its image through `θ` (`TauCeti.IsAdaptedPseudoGradient.morseLoopEvaluation_comp`). Hence the
 Barraud–Cornea cocycle of the pullback, evaluated through `θ ∘ σ`, has at `(x, y)` the entry of the
@@ -100,38 +100,30 @@ theorem morseLoopEvaluation_comp (x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ))
     hX'.morseLoopEvaluation hf hdense hθ (criticalPointsEquivOfComp rfl x)
         (criticalPointsEquivOfComp rfl y)
         (inclusion (morseBrokenTrajectorySpace_subset _ _)
-          (hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x y w)) =
+          (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y w)) =
       hX.morseLoopEvaluation ((isMorse_comp_diffeomorph_iff σ).2 hf)
         (Ioo_subset_closure_range_of_comp rfl hdense) (comp_apply_eq_of_comp rfl hθ) x
         y (inclusion (morseBrokenTrajectorySpace_subset _ _) w) :=
   MooreLoopSpace.ext <| by
+    -- `σ` carries the Moore path of `w` to the Moore path of its image.
+    have hpath := morseLevelPath_comp hX hX' hσX hf
+      (subset_closure_range_domRestrict_preimage isOpen_Ioo
+        (hdense (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y)))
+      (inclusion (morseBrokenTrajectorySpace_subset _ _) w)
+      (w' := inclusion (morseBrokenTrajectorySpace_subset _ _)
+        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y w))
+      (by simp only [morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_apply,
+        coe_morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_apply])
     rw [toMoorePath_morseLoopEvaluation, toMoorePath_morseLoopEvaluation, ← MoorePath.map_map,
-      ← morseLevelPath_comp hX hX' hσX hf (subset_closure_range_domRestrict_preimage isOpen_Ioo
-        (hdense (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y))) _
-        (w' := inclusion (morseBrokenTrajectorySpace_subset _ _)
-          (hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x y w))
-        (by simp only [morseBrokenTrajectorySpaceCriticalPointsDiffeomorph_apply,
-          coe_morseBrokenTrajectorySpaceDiffeomorph_apply])]
-    -- The two sides differ only in the critical points, `σ x` and its matched point, which agree.
+      ← hpath]
+    -- The two sides differ only in their implicit end points, `criticalPointsEquivOfComp rfl x` and
+    -- `σ x`, which agree by definition (`coe_criticalPointsEquivOfComp_apply` is `rfl`). The type
+    -- of `morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph` already relies on this,
+    -- and the end points occur in the types of the trajectories, so they cannot be rewritten.
     rfl
 
 variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) (f' ∘ σ))]
   [Fintype (criticalPoints 𝓘(ℝ, E) f')]
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [CompactSpace M'] [T2Space M'] [Fintype (criticalPoints 𝓘(ℝ, E) (f' ∘ σ))]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f')] hσX in
-include hX' in
-/-- The bijection of critical points preserves the Morse indices: `f'` has a Morse chart at each of
-its critical points, given by its adapted pseudo-gradient. -/
-private theorem manifoldMorseIndex_criticalPointsEquivOfComp
-    (x : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) :
-    (manifoldMorseIndex 𝓘(ℝ, E) f' (criticalPointsEquivOfComp rfl x) : ℤ) =
-      manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x := by
-  obtain ⟨φ, -⟩ := hX'.exists_morseChart _
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 (criticalPointsEquivOfComp rfl x).property)
-  rw [MorseChart.manifoldMorseIndex_eq_of_comp rfl φ]
-  rfl
 
 /-- **The pullback of a twisting chain system along a diffeomorphism.** A twisting chain system
 `S'` on the trajectory spaces of `X'`, graded by the Morse index of `f'`, reindexed along the
@@ -145,12 +137,13 @@ def chainSystemPullback
       (manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x : ℤ))
         (hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc)) R :=
   (S'.reindex (criticalPointsEquivOfComp rfl)
-      (manifoldMorseIndex_criticalPointsEquivOfComp hX')).map
-    (fun x y ↦ (hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x y).symm)
+      fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x)).map
+    (fun x y ↦
+      (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm)
     fun x z y u v ↦ by
-      simp only [ContinuousMap.coe_ofClass, Homeomorph.symm_apply_eq,
-        morseBrokenTrajectorySpaceCriticalPointsDiffeomorph_morseBrokenTrajectorySpaceComp hX hX'
-          hσX hc, Homeomorph.apply_symm_apply]
+    simp only [ContinuousMap.coe_ofClass, Homeomorph.symm_apply_eq, Homeomorph.apply_symm_apply,
+      morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceComp
+        hX hX' hσX hc]
 
 /-- The chains of the pullback of a twisting chain system are the push-forwards of its chains along
 the inverses of the homeomorphisms of trajectory spaces. -/
@@ -161,7 +154,7 @@ theorem chainSystemPullback_chain
     (x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) :
     (hX.chainSystemPullback hX' hσX hc S').chain x y =
       cubicalChainSumMap R
-        (hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x y).symm
+        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm
         (S'.chain (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y)) := by
   rw [chainSystemPullback, TwistingChainSystem.map_chain, TwistingChainSystem.reindex_chain]
 
@@ -182,7 +175,7 @@ theorem barraudCorneaCocycle_chainSystemPullback_m
   -- The evaluation of the preimage of a broken trajectory of `X'` is that of the trajectory.
   refine congrArg (cubicalChainSumMap R · _) (ContinuousMap.ext fun w ↦ ?_)
   have h := morseLoopEvaluation_comp hX hX' hσX hf hdense hθ x y
-    ((hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x y).symm w)
+    ((hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm w)
   rw [Homeomorph.apply_symm_apply] at h
   exact h.symm
 
@@ -201,7 +194,7 @@ def dgMorseComplexChainSystemPullbackIso
         (ne_apply_of_comp rfl hc) (hX.chainSystemPullback hX' hσX hc S') 𝓕 ≅
       hX'.dgMorseComplex hf hdense hθ hc S' 𝓕 :=
   TwistingCocycle.twistedCochainComplexIsoOfEquiv (criticalPointsEquivOfComp rfl)
-    (manifoldMorseIndex_criticalPointsEquivOfComp hX')
+    (fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x))
     (fun x y ↦ (barraudCorneaCocycle_chainSystemPullback_m hX hX' hσX hf hdense hc hθ S' x y).symm)
     𝓕.isDGRightModule
 

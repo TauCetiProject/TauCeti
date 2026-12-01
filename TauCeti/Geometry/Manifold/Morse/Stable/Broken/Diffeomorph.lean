@@ -30,22 +30,24 @@ continuously on the level; so the Moore path of `σ ∘ w` is the image under `�
 `w` (`IsAdaptedPseudoGradient.morseLevelPath_comp`).
 
 On the trajectory spaces, composing with `σ` is therefore a homeomorphism
-`L(x, y) ≃ₜ L'(σ x, σ y)` (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceDiffeomorph`)
-which keeps the boundary
-(`morseBrokenTrajectorySpaceDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`) and commutes
-with the concatenation of broken trajectories
-(`morseBrokenTrajectorySpaceDiffeomorph_morseBrokenTrajectorySpaceConcat`) and, between critical
-points, with the composition maps
-(`morseBrokenTrajectorySpaceCriticalPointsDiffeomorph_morseBrokenTrajectorySpaceComp`), all three
-in the namespace `TauCeti.IsAdaptedPseudoGradient`. This is the transport of the trajectory spaces
-that carries twisting chain systems, and with them the DG Morse complex, along `σ`.
+`L(x, y) ≃ₜ L'(σ x, σ y)`
+(`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph`) which keeps
+the boundary
+(`morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`)
+and commutes with the concatenation of broken trajectories
+(`morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceConcat`) and,
+between critical points, with the composition maps
+(`morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceComp`)
+(all three in the namespace `TauCeti.IsAdaptedPseudoGradient`). This is the transport of the
+trajectory spaces that carries twisting chain systems, and with them the DG Morse complex, along
+`σ`.
 
 ## Main definitions
 
-* `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceDiffeomorph`: the homeomorphism
-  `L(x, y) ≃ₜ L'(σ x, σ y)` of trajectory spaces induced by `σ`.
-* `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph`: the same
-  between critical points, with target indexed by the matched critical points of `f'`.
+* `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph`: the
+  homeomorphism `L(x, y) ≃ₜ L'(σ x, σ y)` of trajectory spaces induced by `σ`.
+* `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph`:
+  the same between critical points, with target indexed by the matched critical points of `f'`.
 
 ## Main results
 
@@ -57,12 +59,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the records of broken and of unbroken trajectories of `X` exactly onto those of `X'`.
 * `morseLevelPoint_comp`, `morseLevelPath_comp`: it carries the points on the levels and the Moore
   paths of broken trajectories to those of their images.
-* `morseBrokenTrajectorySpaceDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`: the
-  homeomorphism of trajectory spaces keeps the boundary.
-* `morseBrokenTrajectorySpaceDiffeomorph_morseBrokenTrajectorySpaceConcat`,
-  `morseBrokenTrajectorySpaceCriticalPointsDiffeomorph_morseBrokenTrajectorySpaceComp`: the
-  homeomorphisms of trajectory spaces commute with the concatenation of broken trajectories and
-  with the composition maps.
+* `morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`:
+  the homeomorphism of trajectory spaces keeps the boundary.
+* `morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceConcat`,
+  `morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceComp`:
+  the homeomorphisms of trajectory spaces commute with the concatenation of broken trajectories
+  and with the composition maps.
 
 ## References
 
@@ -109,14 +111,6 @@ theorem comp_concatLevelRecords {c : ι → ℝ} {p z r : M} (hz : ∀ i, c i �
 
 namespace IsAdaptedPseudoGradient
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [IsManifold 𝓘(ℝ, E) ∞ M'] [CompactSpace M'] [T2Space M'] in
-/-- A point is critical for `f' ∘ σ` exactly when its image is critical for `f'`. -/
-private theorem mfderiv_comp_eq_zero_iff (y : M) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) (f' ∘ σ) y = 0 ↔ mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f' (σ y) = 0 := by
-  rw [← mem_criticalPoints_iff_mfderiv_eq_zero, ← mem_criticalPoints_iff_mfderiv_eq_zero]
-  exact (σ.isLocalDiffeomorph y).mem_criticalPoints_comp_iff (by simp)
-
 variable (hX : IsAdaptedPseudoGradient (f' ∘ σ) X) (hX' : IsAdaptedPseudoGradient f' X')
   (hσX : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ y (X y) = X' (σ y))
 
@@ -136,29 +130,23 @@ theorem comp_mem_morseBrokenTrajectoryRecords_iff {p r : M} {c : ι → ℝ} {w 
     rintro ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hw⟩
     refine ⟨k, σ.symm ∘ x, σ.symm ∘ z, by simp [hx0], by simp [hxk], fun j ↦ ?_, fun j ↦ ?_,
       fun j ↦ ?_, fun i ↦ ?_⟩
-    · rw [Function.comp_apply, mfderiv_comp_eq_zero_iff, σ.apply_symm_apply]
+    · rw [Function.comp_apply, mfderiv_comp_diffeomorph_eq_zero_iff, σ.apply_symm_apply]
       exact hxc j
     · exact σ.symm.injective.ne (hxne j)
-    · rw [← preimage_unstableSet_diffeomorph hX hX' hσX,
-        ← preimage_stableSet_diffeomorph hX hX' hσX]
+    · rw [← apply_mem_unstableSet_inter_stableSet_diffeomorph_iff hX hX' hσX]
       simpa using hz j
     · obtain ⟨hfi, j, t, ht⟩ := hw i
-      have h := flow_apply_diffeomorph hX hX' hσX t (σ.symm (z j))
-      rw [σ.apply_symm_apply, ht] at h
-      exact ⟨hfi, j, t, σ.injective h.symm⟩
+      refine ⟨hfi, j, t, (flow_apply_diffeomorph_eq_apply_iff hX hX' hσX t _ _).1 ?_⟩
+      rwa [Function.comp_apply, σ.apply_symm_apply]
   · -- Push the chain of critical points and the points of the components forward along `σ`.
     rintro ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hw⟩
     refine ⟨k, σ ∘ x, σ ∘ z, by simp [hx0], by simp [hxk], fun j ↦ ?_, fun j ↦ ?_,
       fun j ↦ ?_, fun i ↦ ?_⟩
-    · exact (mfderiv_comp_eq_zero_iff (x j)).1 (hxc j)
+    · exact (mfderiv_comp_diffeomorph_eq_zero_iff (x j)).1 (hxc j)
     · exact σ.injective.ne (hxne j)
-    · have h := hz j
-      rw [← preimage_unstableSet_diffeomorph hX hX' hσX,
-        ← preimage_stableSet_diffeomorph hX hX' hσX] at h
-      exact h
+    · exact (apply_mem_unstableSet_inter_stableSet_diffeomorph_iff hX hX' hσX _ _ _).2 (hz j)
     · obtain ⟨hfi, j, t, ht⟩ := hw i
-      exact ⟨hfi, j, t, by rw [Function.comp_apply, flow_apply_diffeomorph hX hX' hσX, ht,
-        Function.comp_apply]⟩
+      exact ⟨hfi, j, t, (flow_apply_diffeomorph_eq_apply_iff hX hX' hσX t _ _).2 ht⟩
 
 /-- **`σ` carries the records of trajectories of `X` exactly onto those of `X'`**: a family `w`
 of points on the levels of `c` records a trajectory of `X` from `p` to `r` exactly when `σ ∘ w`
@@ -169,20 +157,16 @@ theorem comp_mem_morseTrajectoryRecords_iff {p r : M} {c : ι → ℝ} {w : ι �
   constructor
   · rintro ⟨y, hy, hw⟩
     refine ⟨σ.symm y, ?_, fun i ↦ ?_⟩
-    · rw [← preimage_unstableSet_diffeomorph hX hX' hσX,
-        ← preimage_stableSet_diffeomorph hX hX' hσX]
-      simpa using hy
-    · obtain ⟨hfi, t, ht⟩ := hw i
-      have h := flow_apply_diffeomorph hX hX' hσX t (σ.symm y)
-      rw [σ.apply_symm_apply, ht] at h
-      exact ⟨hfi, t, σ.injective h.symm⟩
-  · rintro ⟨y, hy, hw⟩
-    refine ⟨σ y, ?_, fun i ↦ ?_⟩
-    · rw [← preimage_unstableSet_diffeomorph hX hX' hσX,
-        ← preimage_stableSet_diffeomorph hX hX' hσX] at hy
+    · rw [← apply_mem_unstableSet_inter_stableSet_diffeomorph_iff hX hX' hσX, σ.apply_symm_apply]
       exact hy
     · obtain ⟨hfi, t, ht⟩ := hw i
-      exact ⟨hfi, t, by rw [flow_apply_diffeomorph hX hX' hσX, ht, Function.comp_apply]⟩
+      refine ⟨hfi, t, (flow_apply_diffeomorph_eq_apply_iff hX hX' hσX t _ _).1 ?_⟩
+      rwa [σ.apply_symm_apply]
+  · rintro ⟨y, hy, hw⟩
+    refine ⟨σ y, (apply_mem_unstableSet_inter_stableSet_diffeomorph_iff hX hX' hσX _ _ _).2 hy,
+      fun i ↦ ?_⟩
+    obtain ⟨hfi, t, ht⟩ := hw i
+    exact ⟨hfi, t, (flow_apply_diffeomorph_eq_apply_iff hX hX' hσX t _ _).2 ht⟩
 
 /-! ### Points on the levels and Moore paths -/
 
@@ -194,8 +178,7 @@ include hf hdense
 /-- **`σ` carries the points on the levels of a broken trajectory to those of its image**: for a
 record `w` of a broken trajectory of `X` from `p` to `r`, on levels dense between the values at the
 ends, the point of `σ ∘ w` on every level is the image under `σ` of the point of `w` on that
-level. Both depend continuously on the level and agree on the recorded levels, which are dense; at
-or beyond the values at the ends both are the ends. -/
+level. -/
 theorem morseLevelPoint_comp {w : ι → M} (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
     (a : ℝ) : hX'.morseLevelPoint (σ p) (σ r) c (σ ∘ w) a = σ (hX.morseLevelPoint p r c w a) := by
   have hw' := (comp_mem_morseBrokenTrajectoryRecords_iff hX hX' hσX).2 hw
@@ -207,7 +190,8 @@ theorem morseLevelPoint_comp {w : ι → M} (hw : w ∈ hX.morseBrokenTrajectory
     rintro _ ⟨i, rfl⟩
     simp only [Function.comp_apply, hX'.morseLevelPoint_apply_level hf hdense hw',
       hX.morseLevelPoint_apply_level hfσ hdense hw]
-  · rcases le_or_gt (f' (σ p)) a with hp | hp
+  · -- At or beyond the values at the ends both sides are the ends.
+    rcases le_or_gt (f' (σ p)) a with hp | hp
     · rw [hX'.morseLevelPoint_of_apply_le hp, hX.morseLevelPoint_of_apply_le hp]
     · have hr : a ≤ f' (σ r) := not_lt.1 fun hr ↦ ha ⟨hr, hp⟩
       rw [hX'.morseLevelPoint_of_le_apply hw' hr, hX.morseLevelPoint_of_le_apply hw hr]
@@ -234,7 +218,7 @@ variable (c) in
 /-- **The homeomorphism of trajectory spaces induced by a diffeomorphism.** Composing with `σ`
 carries the space of broken trajectories of `X` from `x` to `y` homeomorphically onto the space of
 broken trajectories of `X'` from `σ x` to `σ y`, recorded on the same levels. -/
-noncomputable def morseBrokenTrajectorySpaceDiffeomorph (x y : M) :
+noncomputable def morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph (x y : M) :
     hX.morseBrokenTrajectorySpace c x y ≃ₜ hX'.morseBrokenTrajectorySpace c (σ x) (σ y) :=
   (Homeomorph.piCongrRight fun _ ↦ σ.toHomeomorph).subtype fun w ↦ by
     rw [mem_morseBrokenTrajectorySpace, mem_morseBrokenTrajectorySpace, ne_eq, ne_eq,
@@ -245,44 +229,47 @@ variable {x y : M}
 
 /-- The record of the image of a broken trajectory under `σ` is the image of its record. -/
 @[simp]
-theorem coe_morseBrokenTrajectorySpaceDiffeomorph_apply (w : hX.morseBrokenTrajectorySpace c x y) :
-    (hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c x y w : c ⁻¹' Ioo (f' (σ y)) (f' (σ x)) →
-      M') = σ ∘ (w : c ⁻¹' Ioo ((f' ∘ σ) y) ((f' ∘ σ) x) → M) :=
+theorem coe_morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_apply
+    (w : hX.morseBrokenTrajectorySpace c x y) :
+    (hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y w :
+        c ⁻¹' Ioo (f' (σ y)) (f' (σ x)) → M') =
+      σ ∘ (w : c ⁻¹' Ioo ((f' ∘ σ) y) ((f' ∘ σ) x) → M) :=
   (rfl)
 
 /-- The record of the preimage of a broken trajectory under `σ` is the preimage of its record. -/
 @[simp]
-theorem coe_morseBrokenTrajectorySpaceDiffeomorph_symm_apply
+theorem coe_morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_symm_apply
     (w : hX'.morseBrokenTrajectorySpace c (σ x) (σ y)) :
-    ((hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c x y).symm w :
+    ((hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y).symm w :
         c ⁻¹' Ioo ((f' ∘ σ) y) ((f' ∘ σ) x) → M) =
       σ.symm ∘ (w : c ⁻¹' Ioo (f' (σ y)) (f' (σ x)) → M') :=
   (rfl)
 
 /-- **The homeomorphism of trajectory spaces keeps the boundary**: the image of a broken trajectory
 under `σ` is unbroken exactly when the trajectory is. -/
-theorem morseBrokenTrajectorySpaceDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+theorem morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
     (w : hX.morseBrokenTrajectorySpace c x y) :
-    hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c x y w ∈
+    hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y w ∈
         hX'.morseBrokenTrajectorySpaceBoundary c (σ x) (σ y) ↔
       w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y := by
   rw [mem_morseBrokenTrajectorySpaceBoundary, mem_morseBrokenTrajectorySpaceBoundary, not_iff_not,
-    coe_morseBrokenTrajectorySpaceDiffeomorph_apply]
+    coe_morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_apply]
   exact comp_mem_morseTrajectoryRecords_iff hX hX' hσX
 
 /-- **The homeomorphism of trajectory spaces commutes with concatenation**: the image under `σ` of
 a concatenation at `z` of broken trajectories is the concatenation at `σ z` of their images. -/
-theorem morseBrokenTrajectorySpaceDiffeomorph_morseBrokenTrajectorySpaceConcat {z : M}
+theorem morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceConcat {z : M}
     (hz : ∀ i, c i ≠ (f' ∘ σ) z) (u : hX.morseBrokenTrajectorySpace c x z)
     (v : hX.morseBrokenTrajectorySpace c z y) :
-    hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c x y
+    hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y
         (hX.morseBrokenTrajectorySpaceConcat hz (u, v)) =
       hX'.morseBrokenTrajectorySpaceConcat hz
-        (hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c x z u,
-          hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c z y v) :=
+        (hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x z u,
+          hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c z y v) :=
   Subtype.ext <| by
-    rw [coe_morseBrokenTrajectorySpaceDiffeomorph_apply, coe_morseBrokenTrajectorySpaceConcat_apply,
-      coe_morseBrokenTrajectorySpaceConcat_apply, comp_concatLevelRecords]
+    rw [coe_morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_apply,
+      coe_morseBrokenTrajectorySpaceConcat_apply, coe_morseBrokenTrajectorySpaceConcat_apply,
+      comp_concatLevelRecords]
     -- The records of the images are the images of the records.
     rfl
 
@@ -293,38 +280,50 @@ variable (c) in
 of `f' ∘ σ`, the homeomorphism `L(x, y) ≃ₜ L'(σ x, σ y)` composing with `σ`, with target the
 trajectory space between the critical points of `f'` matched with `x` and `y` by
 `TauCeti.criticalPointsEquivOfComp`. -/
-noncomputable def morseBrokenTrajectorySpaceCriticalPointsDiffeomorph
+noncomputable def morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph
     (x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) :
     hX.morseBrokenTrajectorySpace c x y ≃ₜ hX'.morseBrokenTrajectorySpace c
       (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y) :=
-  hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c x y
+  hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y
 
 /-- The homeomorphism of trajectory spaces between critical points is the one between their
 points of `M`. -/
-theorem morseBrokenTrajectorySpaceCriticalPointsDiffeomorph_apply
+theorem morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_apply
     {x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)} (w : hX.morseBrokenTrajectorySpace c x y) :
-    hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x y w =
-      hX.morseBrokenTrajectorySpaceDiffeomorph hX' hσX c x y w :=
+    hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y w =
+      hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y w :=
+  (rfl)
+
+/-- The inverse of the homeomorphism of trajectory spaces between critical points is the inverse
+of the one between their points of `M`. -/
+theorem morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_apply
+    {x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)}
+    (w : hX'.morseBrokenTrajectorySpace c (criticalPointsEquivOfComp rfl x)
+      (criticalPointsEquivOfComp rfl y)) :
+    (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm w =
+      (hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y).symm w :=
   (rfl)
 
 /-- **The homeomorphism of trajectory spaces commutes with the composition maps**: for critical
 points `x`, `z`, `y` of `f' ∘ σ`, the image under `σ` of a composite through `z` is the composite
 through `σ z` of the images, a composition map of the trajectory spaces of `X'` between the
 critical points matched with `x`, `z`, `y` by `TauCeti.criticalPointsEquivOfComp`. -/
-theorem morseBrokenTrajectorySpaceCriticalPointsDiffeomorph_morseBrokenTrajectorySpaceComp
+theorem
+    morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceComp
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f'), c i ≠ f' x)
     (x z y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)) (u : hX.morseBrokenTrajectorySpace c x z)
     (v : hX.morseBrokenTrajectorySpace c z y) :
-    hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x y
+    hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y
         (hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc) x z y (u, v)) =
       hX'.morseBrokenTrajectorySpaceComp hc (criticalPointsEquivOfComp rfl x)
         (criticalPointsEquivOfComp rfl z) (criticalPointsEquivOfComp rfl y)
-        (hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c x z u,
-          hX.morseBrokenTrajectorySpaceCriticalPointsDiffeomorph hX' hσX c z y v) :=
+        (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x z u,
+          hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c z y v) :=
   Subtype.ext <| by
-    rw [morseBrokenTrajectorySpaceCriticalPointsDiffeomorph_apply,
-      coe_morseBrokenTrajectorySpaceDiffeomorph_apply, coe_morseBrokenTrajectorySpaceComp_apply,
-      coe_morseBrokenTrajectorySpaceComp_apply, comp_concatLevelRecords]
+    rw [morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_apply,
+      coe_morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_apply,
+      coe_morseBrokenTrajectorySpaceComp_apply, coe_morseBrokenTrajectorySpaceComp_apply,
+      comp_concatLevelRecords]
     -- The records of the images are the images of the records.
     rfl
 

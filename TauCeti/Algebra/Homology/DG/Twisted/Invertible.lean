@@ -39,6 +39,11 @@ pairs of equal index (`TauCeti.ContinuationCocycle.isUnit_of_nonpos`). This is t
 continuation cocycle `1 + q_* h` comparing two representing chain systems through a homotopy `h`
 whose chains vanish on pairs of equal index.
 
+Another source is a bijection of the generators. If `e : P ≃ Q` preserves the grading and carries
+the entries of `mP` to those of `mQ`, its permutation matrix is a continuation cocycle from `mP` to
+`mQ` (`TauCeti.ContinuationCocycle.ofEquiv`), inverse to that of `e⁻¹`, and the twisted complexes
+are isomorphic by `α ⊗ x ↦ α ⊗ e x` (`TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv`).
+
 ## Main definitions
 
 * `TauCeti.ContinuationCocycle.inverse ν μ`: the inverse continuation cocycle, for a two-sided
@@ -47,6 +52,10 @@ whose chains vanish on pairs of equal index.
 * `TauCeti.ContinuationCocycle.continuationIso ν μ hM`: the isomorphism of twisted complexes.
 * `TauCeti.ContinuationCocycle.continuationIsoOfIsUnit ν hν hM`: the same, for a continuation
   cocycle on one set of generators whose matrix is a unit.
+* `TauCeti.ContinuationCocycle.ofEquiv`: the permutation-matrix continuation cocycle of a
+  grading-preserving bijection of the generators matching the two twisting cocycles.
+* `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv`: the resulting isomorphism of twisted
+  complexes, `α ⊗ x ↦ α ⊗ e x`.
 
 ## Main results
 
@@ -309,7 +318,7 @@ def ofEquiv (hd : d 1 = 0) (e : P ≃ Q) (hind : ∀ x, indQ (e x) = ind x)
 
 /-- The matrix of the continuation cocycle of a bijection is the permutation matrix of the
 bijection. -/
-private theorem of_ofEquiv_ν (hd : d 1 = 0) (e : P ≃ Q) (hind : ∀ x, indQ (e x) = ind x)
+theorem of_ofEquiv_ν (hd : d 1 = 0) (e : P ≃ Q) (hind : ∀ x, indQ (e x) = ind x)
     (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) :
     Matrix.of (ofEquiv hd e hind hm).ν = e.toPEquiv.toMatrix :=
   (rfl)
@@ -339,12 +348,8 @@ noncomputable def twistedCochainComplexIsoOfEquiv (e : P ≃ Q) (hind : ∀ x, i
     (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) (hM : IsDGRightModule h ℳ dM) :
     mP.twistedCochainComplex dM hM ≅ mQ.twistedCochainComplex dM hM :=
   (ofEquiv h.map_one_eq_zero e hind hm).continuationIso e.symm.toPEquiv.toMatrix
-    (by
-      rw [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans,
-        Equiv.self_trans_symm, Equiv.toPEquiv_refl, PEquiv.toMatrix_refl])
-    (by
-      rw [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans,
-        Equiv.symm_trans_self, Equiv.toPEquiv_refl, PEquiv.toMatrix_refl]) hM
+    (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])
+    (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans]) hM
 
 /-- The isomorphism of twisted complexes of a bijection of the generators is the continuation map
 of its permutation matrix. -/
@@ -353,6 +358,16 @@ theorem twistedCochainComplexIsoOfEquiv_hom (e : P ≃ Q) (hind : ∀ x, indQ (e
     (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) (hM : IsDGRightModule h ℳ dM) :
     (twistedCochainComplexIsoOfEquiv e hind hm hM).hom =
       (ofEquiv h.map_one_eq_zero e hind hm).continuationHom hM :=
+  (rfl)
+
+/-- The inverse of the isomorphism of twisted complexes of a bijection `e` of the generators is
+the continuation map of the permutation matrix of `e⁻¹`. -/
+@[simp]
+theorem twistedCochainComplexIsoOfEquiv_inv (e : P ≃ Q) (hind : ∀ x, indQ (e x) = ind x)
+    (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) (hM : IsDGRightModule h ℳ dM) :
+    (twistedCochainComplexIsoOfEquiv e hind hm hM).inv =
+      (ofEquiv h.map_one_eq_zero e.symm (fun y ↦ by rw [← hind, e.apply_symm_apply])
+        (fun x y ↦ by rw [← hm, e.apply_symm_apply, e.apply_symm_apply])).continuationHom hM :=
   (rfl)
 
 end TwistingCocycle
