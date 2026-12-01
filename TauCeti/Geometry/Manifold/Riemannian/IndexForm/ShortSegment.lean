@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Conjugate.Basic
+import TauCeti.Analysis.InnerProductSpace.Young
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Uniqueness
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
@@ -175,8 +176,7 @@ theorem norm_sq_le_mul_integral_add_inv_mul_integral_of_eq_zero_left
   have hg := (hWW.const_mul ε).add (hDD.const_mul ε⁻¹)
   -- Bound the integrand `2 ⟪D_t W, W⟫` by `ε ‖W‖² + ε⁻¹ ‖D_t W‖²`, which is nonnegative.
   have hle (r : ℝ) : 2 * inner ℝ (D r) (W r) ≤ ε * ‖W r‖ ^ 2 + ε⁻¹ * ‖D r‖ ^ 2 := by
-    have := two_mul_le_add_mul_sq (a := ‖W r‖) (b := ‖D r‖) hε
-    nlinarith [real_inner_le_norm (D r) (W r)]
+    simpa [real_inner_comm] using two_mul_re_inner_le_add_mul_norm_sq (𝕜 := ℝ) (W r) (D r) hε
   have hWt := hW.mono (Icc_subset_Icc_right ht.2)
   calc ‖W t‖ ^ 2 = ∫ r in a..t, 2 * inner ℝ (D r) (W r) := by
         rw [← norm_sq_sub_norm_sq_eq_integral_inner_alongCurve hW ht, hWa, norm_zero,
