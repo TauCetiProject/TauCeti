@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Function.Lp.Norm
+public import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
 /-!
 # The conditional expectation on `L∞` under a change of density
@@ -46,14 +45,6 @@ theorem sigmaFinite_trim_withDensity [SigmaFinite (μ.trim hm)] {ρ : α → ℝ
   rw [trim_withDensity hm hρm.coe_nnreal_ennreal]
   infer_instance
 
-omit [NormedSpace ℝ F] [CompleteSpace F] [NormedSpace 𝕜 F] in
-/-- A bounded function for `μ` is bounded for every measure absolutely continuous with respect
-to `μ`. -/
-theorem memLp_top_of_absolutelyContinuous {ν : Measure α} {g : α → F} (hg : MemLp g ∞ μ)
-    (hνμ : ν ≪ μ) : MemLp g ∞ ν :=
-  memLp_top_of_bound (hg.aestronglyMeasurable.mono_ac hνμ) _
-    (hνμ.ae_le (ae_le_lpNorm_exponent_top hg))
-
 variable [SigmaFinite (μ.trim hm)]
 
 /-- **Change of density.** For an everywhere positive `m`-measurable density `ρ`, the conditional
@@ -63,21 +54,19 @@ theorem condExpLinftyCLM_withDensity_ae_eq {ρ : α → ℝ≥0} (hρm : Measura
     (hρ : ∀ x, 0 < ρ x) [SigmaFinite ((μ.withDensity fun x ↦ ρ x).trim hm)] {g : α → F}
     (hg : MemLp g ∞ μ) :
     condExpLinftyCLM 𝕜 F hm (μ.withDensity fun x ↦ ρ x)
-        ((memLp_top_of_absolutelyContinuous hg (withDensity_absolutelyContinuous _ _)).toLp g) =ᵐ[μ]
+        ((hg.mono_ac_top (withDensity_absolutelyContinuous _ _)).toLp g) =ᵐ[μ]
       condExpLinftyCLM 𝕜 F hm μ (hg.toLp g) := by
   set ν := μ.withDensity fun x ↦ (ρ x : ℝ≥0∞)
   have hρm0 : Measurable ρ := hρm.mono hm le_rfl
   have hμν : μ ≪ ν := withDensity_absolutelyContinuous' hρm0.coe_nnreal_ennreal.aemeasurable
     (Eventually.of_forall fun x ↦ ENNReal.coe_ne_zero.2 (hρ x).ne')
-  have hgν := memLp_top_of_absolutelyContinuous hg
-    (withDensity_absolutelyContinuous μ fun x ↦ (ρ x : ℝ≥0∞))
+  have hgν := hg.mono_ac_top (withDensity_absolutelyContinuous μ fun x ↦ (ρ x : ℝ≥0∞))
   set h := condExpLinftyCLM 𝕜 F hm ν (hgν.toLp g)
   -- `h` is `m`-measurable and bounded for `μ`, because `μ ≪ ν`
   have hhm : AEStronglyMeasurable[m] h μ := by
     obtain ⟨h', hh'm, hhh'⟩ := aestronglyMeasurable_condExpLinftyCLM 𝕜 (hm := hm) (hgν.toLp g)
     exact ⟨h', hh'm, hμν.ae_le hhh'⟩
-  have hhμ : MemLp h ∞ μ := memLp_top_of_bound (hhm.mono hm) ‖h‖
-    (hμν.ae_le (Lp.ae_norm_le_norm_top h))
+  have hhμ : MemLp h ∞ μ := (Lp.memLp h).mono_ac_top hμν
   refine ae_eq_condExpLinftyCLM_of_forall_setIntegral_eq 𝕜 (hg.toLp g)
     (fun s _ hs ↦ ?_) (fun s hs hμs ↦ ?_) hhm
   · have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs.ne
@@ -129,8 +118,7 @@ theorem exists_condExpLinftyCLM_ae_eq_condExp_withDensity :
       (Eventually.of_forall fun x ↦ ENNReal.coe_ne_zero.2 (hpos x).ne')
   refine ⟨w, hpos, hwm, hfin, hμν, fun g hg ↦ ?_⟩
   have := sigmaFinite_trim_withDensity hwm (hm := hm) (μ := μ)
-  have hgν := memLp_top_of_absolutelyContinuous hg
-    (withDensity_absolutelyContinuous μ fun x ↦ (w x : ℝ≥0∞))
+  have hgν := hg.mono_ac_top (withDensity_absolutelyContinuous μ fun x ↦ (w x : ℝ≥0∞))
   refine (condExpLinftyCLM_withDensity_ae_eq 𝕜 hwm hpos hg).symm.trans ?_
   refine hμν.ae_le ((condExpLinftyCLM_ae_eq_condExp 𝕜 _ ((Lp.memLp _).integrable le_top)).trans ?_)
   exact condExp_congr_ae hgν.coeFn_toLp
