@@ -268,7 +268,7 @@ theorem coe_decompose_cyclesDeg (hM : IsDGRightModule h ℳ dM) (p : ℤ)
       (decompose ℳ (z : M) p : M) := by
   simpa only [LinearMap.coe_restrictScalars, Submodule.coe_subtype] using
     DirectSum.map_decompose_restrict ℳ hM.cyclesDeg
-      ((hM.cycles.subtype).restrictScalars R) (fun _ _ => hM.mem_cyclesDeg) p z
+      ((hM.cycles.subtype).restrictScalars R) (fun _ _ => hM.mem_cyclesDeg.mp) p z
 
 /-- The cycles of a differential graded right module are a graded right module over the graded
 algebra of cycles. -/
