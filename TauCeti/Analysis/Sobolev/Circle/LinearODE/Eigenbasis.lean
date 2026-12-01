@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # The eigenbasis of the asymptotic operator of a nondegenerate loop
@@ -41,7 +42,9 @@ real eigenvalues bounded away from `0` when the loop is nondegenerate.
   (`ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`) gives a Hilbert basis
   of `H⁰` of eigenvectors of `K` with nonzero eigenvalues `μ`. They lie in `H¹` and are
   eigenvectors of `A` with eigenvalues `λ = μ⁻¹`, and `|λ| ≥ (‖K‖ + 1)⁻¹`
-  (`CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul`).
+  (`CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul`). Since `A` is an isomorphism
+  `H¹ → H⁰`, these eigenvectors span a dense subspace of `H¹`
+  (`CircleSobolev.dense_span_of_I_smul_loopOperator_eq_smul`).
 * **Classical eigenfunctions.** An element `a ∈ H¹(F)` with continuous representative `ζ` is an
   eigenvector of `A` for the eigenvalue `λ` exactly when `ζ' = S_t ζ - λ J₀ ζ` holds classically
   (`CircleSobolev.I_smul_loopOperator_eq_smul_iff`), that is, `J₀ (ζ' - S_t ζ) = λ ζ`.
@@ -190,6 +193,36 @@ theorem exists_hilbertBasis_I_smul_loopOperator_eq_smul
     rw [abs_inv]
     exact inv_anti₀ (abs_pos.2 (hnu0 i)) (by linarith)
   · rw [map_smul, smul_comm, hLR, hb]
+
+/-- **The eigenfunctions of the asymptotic operator span a dense subspace of `H¹`.** Let
+`ζ ↦ ζ' - S ζ` be invertible from `H¹` to `H⁰`, let `b` be a Hilbert basis of `H⁰`, with its real
+inner product, and let `a i ∈ H¹` satisfy `A (a i) = λ i • b i` for `A = J₀ (d/dt - S_t)` and
+`λ i ≠ 0`. Then the `a i` span a dense subspace of `H¹`: the inverse `x ↦ L_S⁻¹ (-J₀ x)` of `A` is
+a homeomorphism `H⁰ → H¹` sending `b i` to `(λ i)⁻¹ a i`. -/
+theorem dense_span_of_I_smul_loopOperator_eq_smul (hL : (loopOperator T S).IsInvertible)
+    {ι : Type*} (b : HilbertBasis ι ℝ (CircleSobolev 0 F)) (a : ι → CircleSobolev 1 F)
+    (lam : ι → ℝ) (hlam : ∀ i, lam i ≠ 0) (hab : ∀ i, I • loopOperator T S (a i) = lam i • b i) :
+    Dense (Submodule.span ℝ (Set.range a) : Set (CircleSobolev 1 F)) := by
+  obtain ⟨E, hE⟩ := hL
+  set N : CircleSobolev 0 F ≃L[ℝ] CircleSobolev 0 F := .ofContinuousLinearMap
+    ((-I) • ContinuousLinearMap.id ℝ (CircleSobolev 0 F))
+    (I • ContinuousLinearMap.id ℝ (CircleSobolev 0 F)) (by ext x; simp [smul_smul])
+    (by ext x; simp [smul_smul])
+  set G : CircleSobolev 0 F ≃L[ℝ] CircleSobolev 1 F := N.trans E.symm
+  have hG (i : ι) : G (b i) = (lam i)⁻¹ • a i := by
+    have h2 : E (a i) = (-I) • (lam i • b i) := by
+      rw [← hab i, smul_smul, ← ContinuousLinearEquiv.coe_coe, hE]
+      simp
+    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq, map_smul, h2,
+      smul_comm (lam i)⁻¹ (-I), inv_smul_smul₀ (hlam i)]
+    simp [N]
+  refine (G.surjective.denseRange.dense_span_range_comp
+    (f := (G : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 1 F)) G.continuous
+    (Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span)).mono
+    (Submodule.span_le.2 ?_)
+  rintro _ ⟨i, rfl⟩
+  simpa [hG] using Submodule.smul_mem _ (lam i)⁻¹
+    (Submodule.subset_span (R := ℝ) (Set.mem_range_self (f := a) i))
 
 /-- **Eigenvectors of the asymptotic operator are classical eigenfunctions.** An element `a` of
 `H¹` with continuous representative `ζ` satisfies `A a = λ a` for `A = J₀ (d/dt - S_t)` exactly

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.ContinuousFamily
 public import TauCeti.Analysis.Fredholm.Criteria
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ContinuousQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 import TauCeti.Analysis.Complex.Sqrt
 
@@ -66,6 +67,20 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   `(1 - τ) σ_m(P) + τ σ_m(R)` of symbols bijective off the zero section have the same index
   (`TauCeti.index_sectionChartSobolevExtension_eq_of_segment`), which is (6.2) of Atiyah and Singer
   for straight-line homotopies.
+* **The index is invariant under homotopies of elliptic symbols.** Let `y ↦ a_y` be a family of
+  smooth positively homogeneous `Hom(E, F)`-valued symbols of degree `m`, bijective at every
+  nonzero covector, whose readings in all trivializations and charts depend continuously on `y`
+  as homogeneous symbols. For any operators `P_y : Γ(E) → Γ(F)` of order `m` with principal
+  symbols `a_y`, the index of `P_y` is a locally constant function of `y`
+  (`isLocallyConstant_index_sectionChartSobolevExtension_of_sectionClassicalPrincipalSymbol_eq` in
+  `TauCeti`); no continuity of `y ↦ P_y` is assumed. Indeed the continuous linear quantization `Q`
+  of principal symbols between bundles
+  (`TauCeti.exists_linearMap_sectionClassicalPrincipalSymbol_eq_and_continuous`) gives a family
+  `Q(a_y)` with the same principal symbols, hence the same indices, and with extensions continuous
+  in `y` in operator norm. So two operators whose principal symbols are joined by such a family
+  over a preconnected space, for instance over `[0, 1]`, have the same index
+  (`TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`), which is (6.2) of Atiyah and
+  Singer.
 
 ## Main results
 
@@ -92,6 +107,10 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   `TauCeti.index_sectionChartSobolevExtension_eq_of_segment`: the index is locally constant along
   continuous finite-dimensional families of elliptic operators, in particular along a
   straight-line homotopy of elliptic principal symbols.
+* `isLocallyConstant_index_sectionChartSobolevExtension_of_sectionClassicalPrincipalSymbol_eq` in
+  `TauCeti`, `TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`: the index is locally
+  constant along continuous families of elliptic principal symbols, so it is invariant under their
+  homotopies.
 
 ## References
 
@@ -544,5 +563,108 @@ theorem IsSectionClassicalElliptic.exists_index_sectionChartSobolevExtension_eq
     show u - (k - m) - m = u - k by ring]
 
 end ScalarSymbol
+
+/-! ### Homotopies of principal symbols -/
+
+section Homotopy
+
+variable {X : Type*} [TopologicalSpace X] {a : X → sectionHomogeneousCotangentSymbols n V E W F m}
+
+omit [CompactSpace M] in
+/-- **The index is locally constant along continuous families of elliptic symbols.** On a compact
+manifold, let `y ↦ a y` be a family of smooth positively homogeneous `Hom(E, F)`-valued symbols of
+degree `m` on the cotangent bundle, bijective at every nonzero covector, whose readings
+`χ(x) ψ(x) ℓ(t'ₓ (a_y(x, ξ) (t⁻¹ₓ v)))` in all trivializations, read in every chart of the maximal
+atlas and localized by every cutoff, depend continuously on `y` as homogeneous symbols. If the
+`P y : Γ(E) → Γ(F)` are classical pseudodifferential operators of order `m` with principal symbols
+`a y`, then the index of the extension of `P y` to `H^s(M; E) → H^{s - m}(M; F)` is a locally
+constant function of `y`. No continuity of `y ↦ P y` is assumed. -/
+theorem isLocallyConstant_index_sectionChartSobolevExtension_of_sectionClassicalPrincipalSymbol_eq
+    (ha : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
+      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)),
+      Continuous fun y ↦ e₀.chartHomogeneousSymbol he₀ θ₀
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 (a y).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀
+          ℓ))
+    (hae : ∀ y x ξ, ξ ≠ 0 → Function.Bijective
+      ((a y : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x ξ))
+    {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : ∀ y, P y ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPa : ∀ y, sectionClassicalPrincipalSymbol m (P y) = a y)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
+    IsLocallyConstant fun y ↦
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P y) s (s - m)).index := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
+  -- Compare `P y` with `Q (a y)` for a continuous linear quantization `Q` of principal symbols.
+  obtain ⟨Q, hQ, hQa, hQc⟩ := exists_linearMap_sectionClassicalPrincipalSymbol_eq_and_continuous
+    (n := n) (V := V) (E := E) (W := W) (F := F) (m := m)
+  have hQe (y : X) : IsSectionClassicalElliptic m (Q (a y)) :=
+    isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
+      rw [hQa]
+      exact hae y x ξ hξ
+  have hindex : (fun y ↦
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P y) s (s - m)).index) =
+        fun y ↦ (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (Q (a y)) s
+          (s - m)).index :=
+    funext fun y ↦
+      (hQe y).index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq (hQ _)
+        (hP y) (fun x ξ ↦ by rw [hPa, hQa]) hψ hρψ hφ hχφ s
+  rw [hindex]
+  exact Continuous.isLocallyConstant_index (hQc hψ hρψ le_rfl ha) fun y ↦
+    (hQe y).isFredholm_sectionChartSobolevExtension (hQ _) hψ hρψ hφ hχφ s
+
+omit [CompactSpace M] in
+/-- **Homotopy invariance of the index** (Atiyah–Singer, (6.2)). On a compact manifold, let
+`y ↦ a y` be a family over a preconnected space, for instance the unit interval, of smooth
+positively homogeneous `Hom(E, F)`-valued symbols of degree `m` on the cotangent bundle, bijective
+at every nonzero covector, whose readings in all trivializations, read in every chart of the
+maximal atlas and localized by every cutoff, depend continuously on `y` as homogeneous symbols. If
+classical pseudodifferential operators `P, R : Γ(E) → Γ(F)` of order `m` have principal symbols
+`a y₀` and `a y₁`, then their extensions to `H^s(M; E) → H^{s - m}(M; F)` have the same index. -/
+theorem index_sectionChartSobolevExtension_eq_of_homotopy [PreconnectedSpace X]
+    (ha : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
+      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)),
+      Continuous fun y ↦ e₀.chartHomogeneousSymbol he₀ θ₀
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 (a y).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀
+          ℓ))
+    (hae : ∀ y x ξ, ξ ≠ 0 → Function.Bijective
+      ((a y : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x ξ))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m) {y₀ y₁ : X}
+    (hPa : sectionClassicalPrincipalSymbol m P = a y₀)
+    (hRa : sectionClassicalPrincipalSymbol m R = a y₁)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
+    (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index =
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s (s - m)).index := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
+  -- Lift `a` to a continuous family `A` of operators with `A y₀ = P`, and compare `A y₁` with `R`.
+  obtain ⟨A, hA, hAa, hA₀, hAc⟩ :=
+    exists_sectionClassicalPrincipalSymbol_eq_and_continuous_sectionChartSobolevExtension ha y₀ hP
+      hPa
+  have hAe (y : X) : IsSectionClassicalElliptic m (A y) :=
+    isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
+      rw [hAa]
+      exact hae y x ξ hξ
+  rw [← hA₀, (hAc hψ hρψ le_rfl).index_eq_of_preconnectedSpace
+    (fun y ↦ (hAe y).isFredholm_sectionChartSobolevExtension (hA y) hψ hρψ hφ hχφ s) y₀ y₁]
+  exact ((hAe y₁).index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq
+    (hA y₁) hR (fun x ξ ↦ by rw [hAa, hRa]) hψ hρψ hφ hχφ s).symm
+
+end Homotopy
 
 end TauCeti

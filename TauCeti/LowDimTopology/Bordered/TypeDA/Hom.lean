@@ -57,7 +57,7 @@ type `D` argument are `TauCeti.LowDimTopology.Bordered.TypeDA.Morphism` and
 As for `P ⊠ N`, these statements hold when `N` is bounded or the coefficients of the bimodules,
 homomorphisms and homotopies involved vanish from some arity on. Composites of homomorphisms of
 type `DA` bimodules, and with them the invariance of `P ⊠ N` under homotopy equivalences of `P`,
-are not treated here.
+are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
 
 ## Main definitions
 
