@@ -643,7 +643,8 @@ theorem knotInfinityAlexanderLift_single_C_mul_T (x : H.Generator) (k : ℤ) (a 
       Finsupp.single (x, -k, A x - k) a := by
   rw [← single_eq_C_mul_T]
   simp only [knotInfinityAlexanderLift, Finsupp.lsum_single, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single,
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
+        AddMonoidAlgebra.coeff_single,
     Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
 
 /-- The inverse of forgetting the second index sends `U ^ k x` to `[x, -k, A(x) - k]`. -/

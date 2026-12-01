@@ -264,13 +264,15 @@ noncomputable def vertexTensorDGBimoduleMul :
   refine ⟨⟨f', ?_, ?_⟩, (mem_dgBimoduleHomSubmodule _ _ _).mpr hleft⟩
   · intro q z hz
     rw [DGBimoduleCat.mem_tensorUnit_grading_iff, hdown]
-    simpa only [f, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+    simpa only [f, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        LinearEquiv.coe_toLinearMap,
       add_zero, InternalGrading.mem_map_piece_iff] using
       (isHomogeneous_vertexTensorMul k Q wt).map_mem hz
   · intro z
     apply ULift.ext
     rw [DGBimoduleCat.tensorUnit_differential_apply, ULift.down_up, hdown, hdown]
-    simpa only [f, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+    simpa only [f, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, vertexTensorDGBimodule_differential_apply] using
       congrArg (Bimodule.of (AlgHom.id k 𝒜)).symm
         (vertexTensorMul_vertexTensorBimoduleDifferential hd hdε z).symm

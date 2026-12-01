@@ -82,6 +82,7 @@ positive-determinant matrix fixing a point as elliptic.
 public section
 
 open MulAction UpperHalfPlane ModularGroup
+open UpperHalfPlane (I)
 
 open scoped MatrixGroups Modular
 

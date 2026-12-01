@@ -605,13 +605,15 @@ theorem gradedEquivOfEqBotOfEqTop_latticeConj (x : ℂ ⊗[ℚ] weightGradedRat 
         (1 : ℂ) ⊗ₜ[ℚ] Submodule.Quotient.mk ⟨ιℚ v, hmem⟩ := by
       rw [LinearEquiv.symm_apply_eq, gradedEquivOfEqBotOfEqTop_tmul_mk]
       simp
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
       hpre, latticeConj_ratTensorMap_tmul, map_one, gradedEquivOfEqBotOfEqTop_tmul_mk]
     simp
   have hx := congrArg
     (fun f : Vℂ →ₛₗ[starRingEnd ℂ] Vℂ ↦ f (gradedEquivOfEqBotOfEqTop hℚ hℂ WQ hWQ hbot htop x))
     (latticeConj_unique hℂ _ hfix)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using hx
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply] using hx
 
 end Concentrated
 

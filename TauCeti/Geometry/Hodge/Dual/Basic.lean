@@ -222,7 +222,8 @@ theorem weilOperator_dual :
 /-- **The dual pairing is Weil-invariant:** `⟨C φ, C x⟩ = ⟨φ, x⟩`. -/
 theorem weilOperator_dual_apply_weilOperator (φ : Module.Dual ℂ W) (x : W) :
     hs.dual.weilOperator φ (hs.weilOperator x) = φ x := by
-  rw [weilOperator_dual, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, ← weilOperatorEquiv_apply,
+  rw [weilOperator_dual, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap,
+      ← weilOperatorEquiv_apply,
     LinearEquiv.symm_apply_apply]
 
 end WeilOperator

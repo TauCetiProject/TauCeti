@@ -103,7 +103,8 @@ theorem gradedPieceEquivExteriorPower_mapGradedPiece (φ : Q₁ →qᵢ Q₂) (k
     apply exteriorPower.linearMap_ext
     apply AlternatingMap.ext
     intro v
-    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       gradedPieceEquivExteriorPower_symm_apply_ιMulti, exteriorPower.map_apply_ιMulti,
       mapGradedPiece_mk]
     refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)

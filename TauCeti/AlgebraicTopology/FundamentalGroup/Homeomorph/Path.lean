@@ -49,9 +49,9 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_fromPath (f : X ≃ₜ X)
     (δ : Path x (f x)) (γ : Path x x) :
     Homeomorph.homeomorphMulAutOfPath f δ (fromPath (Path.Homotopic.Quotient.mk γ)) =
       fromPath (Path.Homotopic.Quotient.mk (δ.trans ((γ.map f.continuous).trans δ.symm))) := by
-  rw [Homeomorph.homeomorphMulAutOfPath_apply, TauCeti.FundamentalGroup.map_fromPath,
-    fundamentalGroupMulEquivOfPath_symm_apply,
-    Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
+  rw [Homeomorph.homeomorphMulAutOfPath_apply, TauCeti.FundamentalGroup.map_fromPath]
+  erw [fundamentalGroupMulEquivOfPath_symm_apply]
+  rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
     Path.Homotopic.Quotient.mk_symm]
 
 /-- Transport back along a second path postcomposes the automorphism by conjugation with the
@@ -75,7 +75,7 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_mul (f g : X ≃ₜ X)
   refine MulEquiv.ext fun a ↦ ?_
   calc
     _ = (fundamentalGroupMulEquivOfPath (δ.trans (ε.map f.continuous))).symm
-        (map (f.toContinuousMap.comp (g : C(X, X))) x a) :=
+        (map (f.toContinuousMap.comp g.toContinuousMap) x a) :=
       Homeomorph.homeomorphMulAutOfPath_apply (x := x) (f * g) (δ.trans (ε.map f.continuous)) a
     _ = (fundamentalGroupMulEquivOfPath δ).symm
         (map f.toContinuousMap x ((fundamentalGroupMulEquivOfPath ε).symm (map g.toContinuousMap x a))) :=

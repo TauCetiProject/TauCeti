@@ -275,6 +275,8 @@ theorem exists_eq_smul_simpleRepToIndecInjRep {i : Q} (f : simpleRep k Q i ⟶ i
   rw [map_smul, indecInjRepHomEquiv_simpleRepToIndecInjRep]
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k x
-  simp [smul_eq_mul, mul_comm]
+  simp only [Paths.of_obj, map_smul, smul_eq_mul, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
+    mul_eq_mul_left_iff]
+  exact Or.inl (by erw [simpleRepSelfEquiv_apply_generator, mul_one])
 
 end TauCeti

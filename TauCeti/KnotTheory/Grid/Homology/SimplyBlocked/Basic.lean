@@ -296,7 +296,8 @@ theorem simplyBlockedChainEquiv_oneVariableSpecializationCyclesMapOfIntertwining
         (oneVariableSpecializationCyclesMapOfIntertwining R i j σ f h z) =
       f (G.simplyBlockedChainEquiv R i z) := by
   simp only [oneVariableSpecializationCyclesMapOfIntertwining, LinearMap.coe_restrict_apply,
-    oneVariableSpecializationChainMapOfIntertwining, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    oneVariableSpecializationChainMapOfIntertwining, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
 
 /-- An intertwining semilinear chain map descends to the homology of the one-variable

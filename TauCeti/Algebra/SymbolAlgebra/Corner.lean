@@ -108,7 +108,7 @@ noncomputable def cornerAlgEquivOfPow :
     (α := SymbolAlgebra d (ζ ^ s) c b) (0 : Fin s)).map
       (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv).Corner ≃ₐ[F] _
   exact AlgEquiv.ofCommutes
-    (f := ((Matrix.isIdempotentElem_single_one
+    (e := ((Matrix.isIdempotentElem_single_one
       (α := SymbolAlgebra d (ζ ^ s) c b) (0 : Fin s)).cornerEquiv
         (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv).symm.trans
           (Matrix.cornerSingleOneEquiv 0)) fun r => by

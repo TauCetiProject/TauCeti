@@ -1116,7 +1116,7 @@ theorem ModularForm.qExpansion_levelRaise [𝒢'.HasDetOne] [NeZero d]
         ← qParam_scaleGL_smul]
   have hana := ModularForm.analyticAt_cuspFunction_levelRaise (by simpa using nsmul_mem h𝒢 d) hle f
   exact PowerSeries.ext fun n ↦
-    (_root_.UpperHalfPlane.qExpansion_coeff_unique _ one_pos hana key n).symm
+    (_root_.UpperHalfPlane.qExpansion_coeff_unique one_pos hana key n).symm
 
 /-- **The `q`-expansion of a level-raise, on coefficients.** `aₙ(V_d f) = a_{n/d}(f)` when
 `d ∣ n`, and `0` otherwise. -/

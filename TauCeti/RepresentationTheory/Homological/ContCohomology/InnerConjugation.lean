@@ -101,7 +101,7 @@ Left and right translations commute, so it is `G`-equivariant. -/
 noncomputable def resolutionTranslate : (n : ℕ) → resolutionX X n ⟶ resolutionX X n
   | 0 => 𝟙 X
   | n + 1 => ofHom
-      { toFun F := ((resolutionTranslate n).hom : C((resolutionX X n).V, (resolutionX X n).V)).comp
+      { toFun F := (ContinuousMap.ofClass (resolutionTranslate n).hom).comp
           ((F : C(G, (resolutionX X n).V)).comp (ContinuousMap.mulRight a))
         map_add' _ _ := by ext; simp
         map_smul' _ _ := by ext; simp
@@ -173,10 +173,10 @@ noncomputable def translateHomotopy :
   | 0 => 0
   | n + 1 =>
     { toFun F :=
-        ((resolutionTranslate X a n).hom : C((resolutionX X n).V, (resolutionX X n).V)).comp
+        (ContinuousMap.ofClass (resolutionTranslate X a n).hom).comp
             ((ContinuousMap.uncurry (F : C(G, C(G, (resolutionX X n).V)))).comp
               ((ContinuousMap.id G).prodMk (ContinuousMap.mulRight a))) -
-          (translateHomotopy n : C((resolutionX X (n + 1)).V, (resolutionX X n).V)).comp F
+          (ContinuousMap.ofClass (translateHomotopy n)).comp F
       map_add' _ _ := by
         ext
         simp only [ContinuousMap.sub_apply, ContinuousMap.comp_apply, ContinuousMap.uncurry_apply,

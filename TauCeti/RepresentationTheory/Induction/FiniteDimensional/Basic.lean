@@ -274,7 +274,7 @@ theorem _root_.Rep.indSubtypeEquivPi_indMap [S.FiniteIndex]
       ((Rep.coindMap S.subtype f).hom ((Rep.indCoindIso V).hom.hom x)).val q.out := by
     simpa only [Rep.indCoindNatIso_hom_app, Rep.indFunctor_map, Rep.coindFunctor_map,
       Rep.hom_comp, Representation.IntertwiningMap.comp_apply] using hx
-  exact hn.trans (Representation.coindMap_coe_apply_apply S.subtype V.ρ W.ρ f.hom _ q.out)
+  exact hn.trans (Representation.coe_coindMap_apply_apply S.subtype V.ρ W.ρ f.hom _ q.out)
 
 /-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module. -/
 instance finite_ind [S.FiniteIndex] (A : Rep.{max w u} k S) [Finite A] :

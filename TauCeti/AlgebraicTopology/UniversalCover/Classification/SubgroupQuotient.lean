@@ -185,6 +185,7 @@ theorem subgroupQuotientProj_top_injective :
   | h e₁ =>
     induction b using Quotient.inductionOn with
     | h e₂ =>
+      rw [← Quotient.mk''_eq_mk] at hab ⊢
       rw [subgroupQuotientProj_mk, subgroupQuotientProj_mk] at hab
       obtain ⟨g, hg⟩ := proj_eq_iff_mem_orbit.mp hab
       rw [← subgroupQuotientMap_apply x₀ ⊤ e₁, ← subgroupQuotientMap_apply x₀ ⊤ e₂]

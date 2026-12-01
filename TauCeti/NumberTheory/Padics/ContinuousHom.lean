@@ -97,7 +97,7 @@ noncomputable def continuousAddHomZModPowEquiv :
 @[simp↓]
 theorem continuousAddHomZModPowEquiv_symm_apply (a : ZMod (p ^ k)) (x : ℤ_[p]) :
     (continuousAddHomZModPowEquiv k).symm a x = toZModPow k x * a := by
-  simp [continuousAddHomZModPowEquiv, RingHom.toModule_smul]
+  simp [continuousAddHomZModPowEquiv]
 
 /-- Reduction of the coefficient of a character agrees with reducing all its values.
 In particular the evaluation descriptions are compatible for every pair of exponents,

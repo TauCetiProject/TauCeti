@@ -190,7 +190,8 @@ theorem fromExtendScalars_tmul (φ : DGRightModuleHom hM (hP.restrictScalars f))
     φ.fromExtendScalars f hP (BalancedTensorProduct.tmul R A m x) =
       op ((Bimodule.of f.toGradedAlgHom.toAlgHom).symm x) • (φ m).val := by
   simp only [fromExtendScalars, coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-    BalancedTensorProduct.lift_tmul, LinearMap.comp_apply, actRight_apply, LinearEquiv.coe_toLinearMap,
+    BalancedTensorProduct.lift_tmul, LinearMap.comp_apply, actRight_apply,
+        LinearEquiv.coe_toLinearMap,
     DGRightModule.RestrictScalars.linearEquiv_apply, LinearMap.coe_restrictScalars,
     coe_toLinearMap]
 

@@ -493,7 +493,8 @@ theorem cancelBaseChange_pentagon (h : T →+* U) :
     | tmul p s =>
       -- Both sides are `p ⊗ (h (g s) * h t)`, over the definitionally equal ring homomorphisms
       -- `h.comp (g.comp f)` and `(h.comp g).comp f`.
-      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, congr_tmul, cancelBaseChange_tmul,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, congr_tmul,
+          cancelBaseChange_tmul,
         RingHom.comp_apply, map_mul, mul_one]
       rfl
     | add y y' hy hy' => simpa only [add_tmul, _root_.map_add] using congrArg₂ (· + ·) hy hy'

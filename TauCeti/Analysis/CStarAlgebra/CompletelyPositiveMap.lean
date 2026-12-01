@@ -499,7 +499,7 @@ def mapCStarMatrix (φ : A →CP B) (n : Type*) [Fintype n] :
     let eA := CStarMatrix.compStarAlgEquiv ℂ (Fin k) n A
     let eB := CStarMatrix.compStarAlgEquiv ℂ (Fin k) n B
     have hM' : 0 ≤ eA M := by simpa using (map_le_map_iff eA).mpr hM
-    have h : eB (M.map (CStarMatrix.mapₗ φ.toLinearMap)) = (eA M).map φ :=
+    have h : eB (M.map (CStarMatrix.mapₗ φ.toLinearMap).toFun) = (eA M).map φ :=
       CStarMatrix.compStarAlgEquiv_map M φ
     rw [← map_le_map_iff eB, map_zero, h]
     exact φ.map_cstarMatrix_nonneg _ hM'

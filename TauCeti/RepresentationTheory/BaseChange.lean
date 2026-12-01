@@ -316,7 +316,8 @@ theorem coe_invariantsBaseChangeEquiv [Monoid.FG G]
     ((ρ.invariantsBaseChangeEquiv (A := A) x :
         (baseChange A ρ).invariants) : A ⊗[R] V) =
       ρ.invariants.subtype.lTensor A x := by
-  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_invariantsBaseChangeEquiv, coe_invariantsBaseChangeMap]
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_invariantsBaseChangeEquiv,
+    coe_invariantsBaseChangeMap]
 
 end Invariants
 

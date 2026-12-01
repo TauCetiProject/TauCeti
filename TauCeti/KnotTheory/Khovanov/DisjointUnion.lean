@@ -442,7 +442,8 @@ theorem isHomogeneous_insertCircle (b : Bool) :
     convert circleBasis_mem_circleQuantumGrading_piece (R := R) fun _ : Unit ↦ b using 2
     simp [labelingQuantumDegree_def]
   rw [insertCircle_apply]
-  simpa only [add_zero, LinearEquiv.coe_toLinearMap] using (isHomogeneous_tmulEquiv R σ Unit).map_mem
+  simpa only [add_zero,
+      LinearEquiv.coe_toLinearMap] using (isHomogeneous_tmulEquiv R σ Unit).map_mem
     (InternalGrading.tmul_mem_tensorProduct _ _ hx hb)
 
 /-- Deleting a circle labelled `1` lowers the quantum degree by one, and deleting it labelled

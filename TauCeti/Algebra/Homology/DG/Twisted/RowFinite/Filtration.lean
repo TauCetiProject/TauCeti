@@ -672,7 +672,8 @@ noncomputable def indexCochainComplexProj (p : ℤ) :
       (rowFiniteIndexGradedPieceComplexXEquiv hM p (i + 1)).injective (Subtype.ext ?_))
     ext x
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d, LinearEquiv.coe_toLinearMap,
+      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d,
+          LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, rowFiniteIndexProjection_apply,
       Submodule.coe_inclusion, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply]
     exact (m.coefficientDifferential_apply_of_eq hM hm

@@ -74,11 +74,8 @@ private theorem scalarExtensionLinearEquiv_mul
 factors at isolated vertices. It fixes every vertex, arrow and volume basis vector. -/
 noncomputable def zigzagAlgebraScalarExtensionEquiv :
     l ⊗[k] zigzagAlgebra k G ≃ₐ[l] zigzagAlgebra l G :=
-  let e := scalarExtensionLinearEquiv (k := k) (l := l) G
-  -- A bijective multiplicative map preserves the unit, by `MulEquiv.map_one`.
-  let m : (l ⊗[k] zigzagAlgebra k G) ≃* zigzagAlgebra l G :=
-    { e.toEquiv with map_mul' := scalarExtensionLinearEquiv_mul G }
-  AlgEquiv.ofLinearEquiv e m.map_one (scalarExtensionLinearEquiv_mul G)
+  AlgEquiv.ofLinearEquiv (scalarExtensionLinearEquiv (k := k) (l := l) G)
+    (scalarExtensionLinearEquiv_mul G)
 
 /-- The scalar-extension comparison on a pure tensor with a basis vector. The volume case
 includes the infinitesimal generator at every isolated vertex. -/

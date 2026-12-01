@@ -44,7 +44,7 @@ theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
   have hmap : v.asIdeal.map (algebraMap R B) ≠ ⊥ := Ideal.map_ne_bot_of_ne_bot v.ne_bot
   rw [extended_coeIdeal_eq_map, count_coeIdeal L w hmap,
     Ideal.count_associates_factors_eq hmap w.isPrime w.ne_bot,
-    ← Ideal.IsDedekindDomain.ramificationIdx'_eq_normalizedFactors_count hmap w.isPrime w.ne_bot]
+    ← ramificationIdx' hmap w.isPrime w.ne_bot]
   split_ifs with h
   · rfl
   · have hn : ¬ v.asIdeal.map (algebraMap R B) ≤ w.asIdeal := by
@@ -54,7 +54,7 @@ theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
           (Ideal.map_le_iff_le_comap.mp hv)
       exact h (HeightOneSpectrum.asIdeal_injective
         (v.isMaximal.eq_of_le (w.under R).isPrime.ne_top hle))
-    simp [Ideal.ramificationIdx'_of_not_le hn]
+    simp [ramificationIdx' hn]
 
 /-- **Extension multiplies prime multiplicities by the ramification index.** No Galois
 hypothesis is needed, and the formula also holds for the zero fractional ideal. -/

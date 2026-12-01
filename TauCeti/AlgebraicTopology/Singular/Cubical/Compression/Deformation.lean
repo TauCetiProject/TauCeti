@@ -434,7 +434,7 @@ theorem SingularCube.exists_homotopicRel_range_subset_of_subsingleton {n : ℕ}
        map_zero_left y := by simp
        map_one_left y := by simp
        prop' s y hy := by
-         simpa using F.prop s (e y) ((he y).2 hy) }⟩, ?_⟩
+         exact (F.prop s (e y) ((he y).2 hy)).trans (by simp) }⟩, ?_⟩
   rintro _ ⟨y, rfl⟩
   exact hg' ⟨e y, rfl⟩
 

@@ -566,7 +566,8 @@ noncomputable def homotopyYonedaEvalCompYoneda (he : AA.StrictUnit e) :
     simp only [HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply, ModuleCat.hom_add,
       ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply, HomologicalComplex.comp_f,
       homComplexXEquiv_yoneda_f, gradedCochainComplexXEquiv_yonedaEval_f,
-      ConcreteCategory.hom_ofHom, LinearEquiv.coe_toLinearMap, map_add, LinearEquiv.apply_symm_apply,
+      ConcreteCategory.hom_ofHom, LinearEquiv.coe_toLinearMap, map_add,
+          LinearEquiv.apply_symm_apply,
       homComplexXEquiv_d, Submodule.coe_add, coe_yonedaCochains, coe_evalUnitCochains]
     rw [eq_sub_iff_add_eq] at h
     exact h.symm.trans (by abel)

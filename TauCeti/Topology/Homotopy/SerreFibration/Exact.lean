@@ -184,7 +184,7 @@ theorem exists_isBoundaryLift (hp : serreFibrations p) [Finite N] (e : p.fiber b
     ((γ : C(I^(Option N), B)).comp
       ((piOptionEquivProdHomeomorph fun _ : Option N => I).symm).toContinuousMap)
     fun y => by
-      rw [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
+      rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap]
       refine e.property.trans (GenLoop.apply_symm_of_mem_prodBoundary γ ?_).symm
       rcases mem_cylinderExtensionDomain_iff.1 y.property with h | h
       · exact Cube.mem_prodBoundary_iff.2 (Or.inl (Or.inl h))

@@ -204,8 +204,8 @@ theorem exists_forall_apply_eq_apply_single_zero (φ : CircleSobolev s A →ₐ[
   obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle (Fact.out : 0 < T).ne').surjective
     ⟨w, mem_sphere_zero_iff_norm.2 hw⟩
   rw [AddCircle.homeomorphCircle_apply] at hx
-  have hfourier (n : ℤ) : fourier n x = w ^ n := by
-    rw [fourier_apply, AddCircle.toCircle_zsmul, hx]
+  have hfourier (n : ℤ) : AddCircle.fourier n x = w ^ n := by
+    rw [AddCircle.fourier_apply, AddCircle.toCircle_zsmul, hx]
     exact Circle.coe_zpow _ n
   -- Both sides are continuous linear functionals that agree on the monomials.
   refine ⟨x, fun a ↦ ?_⟩

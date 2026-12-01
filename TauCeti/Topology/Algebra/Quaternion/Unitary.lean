@@ -253,8 +253,7 @@ theorem coe_unitaryMatrixQuaternionUniqueHomeomorphSphere_symm_apply
     (q : sphere (0 : ℍ) 1) :
     ((unitaryMatrixQuaternionUniqueHomeomorphSphere ι).symm q).val =
       Matrix.of fun _ _ ↦ (q : ℍ) := by
-  rw [unitaryMatrixQuaternionUniqueHomeomorphSphere, Homeomorph.symm_trans_apply,
-    ContinuousMulEquiv.toHomeomorph_eq_ofClass, ContinuousMulEquiv.symm_toHomeomorph]
+  rw [unitaryMatrixQuaternionUniqueHomeomorphSphere, Homeomorph.symm_trans_apply]
   exact (Matrix.coe_unitaryUniqueContinuousMulEquiv_symm_apply _).trans (by simp)
 
 variable (ι) in

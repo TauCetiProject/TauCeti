@@ -133,7 +133,8 @@ def monObjBaseHom : DGAlgHom hA (monObj_isDGAlgebra M) where
     (((MonObj.one (X := M)).val.toLinearMap.restrictScalars R).comp
       (tensorUnitEquiv hA).toLinearMap)
     (by
-      simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+      simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+          LinearEquiv.coe_toLinearMap,
         DGRightModuleHom.coe_toLinearMap, DGBimoduleHom.coe_val] using (monObj_one_def M).symm)
     (fun a b ↦ by
       simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,

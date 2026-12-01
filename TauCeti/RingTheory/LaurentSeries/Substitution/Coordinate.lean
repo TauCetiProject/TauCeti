@@ -284,7 +284,7 @@ coefficientwise structure with `attribute [local instance 1100] HahnSeries.instA
 noncomputable def substAlgEquivRestrictScalars (φ : FormalCoordinate R) : R⸨X⸩ ≃ₐ[k] R⸨X⸩ :=
   -- `substAlgEquiv φ` is stated for the `R`-algebra structure inherited from `R⟦X⟧`, which the
   -- local instance would otherwise replace by the coefficientwise one.
-  .ofRingEquiv (f := @AlgEquiv.toRingEquiv _ _ _ _ _ _ (powerSeriesAlgebra ℤ R)
+  .ofCommutes (f := @AlgEquiv.toRingEquiv _ _ _ _ _ _ (powerSeriesAlgebra ℤ R)
       (powerSeriesAlgebra ℤ R) (substAlgEquiv φ)) fun c ↦ by
     rw [HahnSeries.algebraMap_apply, HahnSeries.C_apply]
     exact substAlgEquiv_single_zero φ _

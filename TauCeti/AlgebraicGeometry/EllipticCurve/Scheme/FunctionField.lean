@@ -273,7 +273,7 @@ noncomputable def projModelFunctionFieldBaseAlgEquiv [IsDomain R] :
 @[simp]
 theorem projModelFunctionFieldBaseAlgEquiv_apply [IsDomain R] (z : W.projModel.functionField) :
     W.projModelFunctionFieldBaseAlgEquiv z = W.projModelFunctionFieldEquiv z :=
-  AlgEquiv.ofCommutes_apply _ z
+  (rfl)
 
 /-- The inverse of `projModelFunctionFieldBaseAlgEquiv` is the inverse of
 `projModelFunctionFieldEquiv`. -/
@@ -281,7 +281,7 @@ theorem projModelFunctionFieldBaseAlgEquiv_apply [IsDomain R] (z : W.projModel.f
 theorem projModelFunctionFieldBaseAlgEquiv_symm_apply [IsDomain R]
     (z : W.toAffine.FunctionField) :
     W.projModelFunctionFieldBaseAlgEquiv.symm z = W.projModelFunctionFieldEquiv.symm z :=
-  AlgEquiv.ofCommutes_symm_apply _ z
+  (rfl)
 
 /-- The function field of the projective model of a Weierstrass curve is an algebraic function
 field of one variable over the base field. -/

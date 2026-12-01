@@ -247,7 +247,8 @@ theorem _root_.LinearMap.trace_symmetricTensorsRestrict_sub_trace_antisymmetricT
     exact f.map_self_mem_symmetricTensors hx
   have hmapsNeg : ∀ x ∈ antisymmetricTensors K M, F x ∈ antisymmetricTensors K M := by
     intro x hx
-    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mem_antisymmetricTensors.1 hx, map_neg]
+    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mem_antisymmetricTensors.1 hx,
+        map_neg]
     exact Submodule.neg_mem _ (f.map_self_mem_antisymmetricTensors hx)
   have hmaps : ∀ i : Bool, Set.MapsTo F
       (cond i (symmetricTensors K M) (antisymmetricTensors K M) : Submodule K (M ⊗[K] M))
