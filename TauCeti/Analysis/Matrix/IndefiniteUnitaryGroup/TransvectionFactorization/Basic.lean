@@ -14,7 +14,6 @@ import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
-import TauCeti.Algebra.Order.Ring.Units
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
@@ -266,8 +265,8 @@ private theorem log_character_bound_of_nonpos {s : n → ℤˣ} {u : n → ℤ} 
   have hgap := sum_mul_le_of_bipartition_gap (S := Finset.univ) (p := fun k : n ↦ s k = 1)
     (L := L) (u := fun k ↦ (u k : ℝ)) (δ := 1)
     (fun i _ j _ hi hj ↦ by exact_mod_cast hu i j hi (Int.units_ne_iff_eq_neg.mp hj))
-    hsum_all (fun k _ hk ↦ nonneg_of_intUnits_mul_nonneg_of_eq_one (hsign k) hk)
-    (fun k _ hk ↦ nonpos_of_intUnits_mul_nonneg_of_ne_one (hsign k) hk)
+    hsum_all (fun k _ hk ↦ by simpa [hk] using hsign k)
+    (fun k _ hk ↦ by simpa [Int.units_ne_iff_eq_neg.mp hk] using hsign k)
   rw [one_mul, hsum_pos] at hgap
   have hprod : 0 ≤ (B - 2⁻¹) * η := mul_nonneg (sub_nonneg.mpr hB₂) hη
   linarith
@@ -283,8 +282,8 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
   have habs_L : ∑ k : n, |L k| = -(2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by
     have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ (p := fun k ↦ s k = 1)
       (fun k ↦ -L k) (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero])
-      (fun k _ hk ↦ nonneg_of_intUnits_mul_nonneg_of_eq_one (s := s k) (by linarith [hsign k]) hk)
-      (fun k _ hk ↦ nonpos_of_intUnits_mul_nonneg_of_ne_one (s := s k) (by linarith [hsign k]) hk)
+      (fun k _ hk ↦ neg_nonneg.mpr (by simpa [hk] using hsign k))
+      (fun k _ hk ↦ neg_nonpos.mpr (by simpa [Int.units_ne_iff_eq_neg.mp hk] using hsign k))
     simpa only [abs_neg, Finset.sum_neg_distrib, two_nsmul, ← two_mul, mul_neg] using hbal.symm
   have hbound :
       ∑ k : n, L k * u k ≤ -(2 * B * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) :=
@@ -384,8 +383,9 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
   set x : n → ℝ := fun k ↦ d k * ‖v k‖ ^ 2 with hx_def
   have hx_sign (k : n) : 0 ≤ (s k : ℝ) * x k := by
     simp only [hx_def, hd_def, ← mul_assoc]; exact mul_nonneg (mul_self_nonneg _) (sq_nonneg _)
-  have hx_pos (k : n) (_ : k ∈ Finset.univ) := nonneg_of_intUnits_mul_nonneg_of_eq_one (hx_sign k)
-  have hx_neg (k : n) (_ : k ∈ Finset.univ) := nonpos_of_intUnits_mul_nonneg_of_ne_one (hx_sign k)
+  have hx_pos k (_ : k ∈ Finset.univ) (hk : s k = 1) : 0 ≤ x k := by simpa [hk] using hx_sign k
+  have hx_neg k (_ : k ∈ Finset.univ) (hk : s k ≠ 1) : x k ≤ 0 := by
+    simpa [Int.units_ne_iff_eq_neg.mp hk] using hx_sign k
   have hsum_x : ∑ k : n, x k = 0 :=
     sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
   have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
