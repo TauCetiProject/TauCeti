@@ -575,11 +575,7 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
     exact isClosed_iInter fun ξ => isClosed_le continuous_const
       ((continuous_id.clm_apply continuous_const).inner continuous_const)
   -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the family `A ↦ tr (A ∘ D²·)` on it.
-  set M : Submodule ℝ (Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) :=
-    (w1p0Submodule volume Omega p).toSubmodule.comap (firstOrderL 1).toLinearMap
-  have hM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule volume Omega p := fun u => by
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, firstOrderL_apply,
-      ClosedSubmodule.mem_toSubmodule_iff]
+  set M := dirichletSubmodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
   have hLc : Continuous fun A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) =>
       (hessianTraceL (p := p) Omega A).comp M.subtypeL :=
     (continuous_hessianTraceL Omega).clm_comp continuous_const
@@ -592,13 +588,13 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
       (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
       (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl)
     refine ⟨C, fun u => ?_⟩
-    simpa using hC u _ ((hM u).1 u.property)
+    simpa using hC u _ (mem_dirichletSubmodule.1 u.property)
       ((coeFn_hessianTraceL Omega A (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)).mono
         fun x hx => by simp only [Pi.zero_apply, inner_zero_left, zero_mul, add_zero, hx])
   exact ⟨C, fun A hA hAΛ u hu => by
     -- `mem_closedBall_zero_iff` does not unify with the operator norm here; `dist` does.
     have hAK : A ∈ K := ⟨hA, mem_closedBall.2 ((dist_zero_right A).le.trans hAΛ)⟩
-    simpa using hC A hAK ⟨u, (hM u).2 hu⟩⟩
+    simpa using hC A hAK ⟨u, mem_dirichletSubmodule.2 hu⟩⟩
 
 /-- **The a priori estimate, uniformly in the coefficients** (Gilbarg–Trudinger, Lemma 9.17, for
 constant coefficients). Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, as in

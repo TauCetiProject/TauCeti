@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
+import TauCeti.Analysis.Sobolev.Wkp.Zero
 
 /-!
 # Higher-order Rellich–Kondrachov on bounded Lipschitz domains
@@ -98,13 +99,7 @@ theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
     (hinj : ∀ u, firstOrder 1 u ∈ w1p0Submodule mu U p → T u = 0 → u = 0) :
     ∃ κ : ℝ, 0 < κ ∧ ∀ u, firstOrder 1 u ∈ w1p0Submodule mu U p → κ * ‖u‖ ≤ ‖T u‖ := by
   -- The closed subspace `M` of zero boundary values, a Banach space.
-  let M : Submodule ℝ (Wkp mu U p 2) :=
-    (w1p0Submodule mu U p).toSubmodule.comap (firstOrderL 1).toLinearMap
-  have hmemM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule mu U p := fun u => by
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, firstOrderL_apply,
-      ClosedSubmodule.mem_toSubmodule_iff]
-  have : CompleteSpace M :=
-    ((w1p0Submodule mu U p).isClosed.preimage (firstOrderL 1).continuous).completeSpace_coe
+  let M := dirichletSubmodule mu U p 1
   -- On `M`, `‖u‖ ≤ D' ‖T u‖ + ‖K u‖` with `K = D' • valueL 2` compact, `D' = max D 0`.
   have hK' : IsCompactOperator ((max D 0 • valueL 2).comp M.subtypeL) :=
     (hK.smul (max D 0)).comp_clm _
@@ -116,18 +111,18 @@ theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
       simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, smul_apply,
         valueL_apply 2 (w : Wkp mu U p 2), norm_smul, Real.norm_of_nonneg (le_max_right D 0),
         ← Submodule.norm_coe]
-      linarith [hest w ((hmemM _).1 w.property)]
+      linarith [hest w (mem_dirichletSubmodule.1 w.property)]
   have hker : Disjoint (T.comp M.subtypeL).ker ⊤ := by
     rw [disjoint_top, LinearMap.ker_eq_bot']
     intro w hw
     rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
       Submodule.subtypeL_apply] at hw
-    exact Subtype.ext (hinj w ((hmemM _).1 w.property) hw)
+    exact Subtype.ext (hinj w (mem_dirichletSubmodule.1 w.property) hw)
   obtain ⟨κ, hκ, hκb⟩ := (T.comp M.subtypeL).exists_pos_mul_norm_le_of_compact_estimate hK' hbound
     isClosed_univ hker
   refine ⟨κ, hκ, fun u hu0 => ?_⟩
   simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe]
-    using hκb ⟨u, (hmemM u).2 hu0⟩ trivial
+    using hκb ⟨u, mem_dirichletSubmodule.2 hu0⟩ trivial
 
 end CompactValue
 

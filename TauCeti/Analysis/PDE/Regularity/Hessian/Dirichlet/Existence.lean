@@ -401,37 +401,24 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
   have hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
       T₀ u x = LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x) :=
     fun u => (hT₀ u).mono fun x hx => by simpa using hx
-  -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the segment `t ↦ (1 - t) T₀ + t T₁` on it.
-  set M : Submodule ℝ (Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) :=
-    (w1p0Submodule volume Omega p).toSubmodule.comap (firstOrderL 1).toLinearMap
-  have hM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule volume Omega p := fun u => by
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, firstOrderL_apply,
-      ClosedSubmodule.mem_toSubmodule_iff]
-  have : CompleteSpace M :=
-    ((w1p0Submodule volume Omega p).isClosed.preimage (firstOrderL 1).continuous).completeSpace_coe
-  set T : ℝ → M →L[ℝ] Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega) :=
-    fun t => (AffineMap.lineMap T₀ T₁ t).comp M.subtypeL
-  have hTc : Continuous T := AffineMap.lineMap_continuous.clm_comp continuous_const
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_forall_norm_le_mul_norm_apply hTc.continuousOn
+  -- The estimate along the segment `t ↦ (1 - t) T₀ + t T₁` on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`.
+  set M := dirichletSubmodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
+  have hC : ∀ t ∈ Icc (0 : ℝ) 1, ∃ C : ℝ, ∀ u ∈ M, ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖ :=
     fun t ht => by
       obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_lineMap_apply hp hp_top hΩ hbdry hcont hell
         hb hbβ hc hcγ hc0 hT₀' hT₁ ht
-      exact ⟨C, fun u => hC u ((hM u).1 u.property)⟩
-  -- The Laplacian is onto, and by the method of continuity so is `L`.
-  have hsurj₀ : Function.Surjective (T 0) := by
-    simpa [T] using surjective_comp_subtypeL_of_forall_norm_le hp_top hΩ hbdry hT₀' hM
-      (by simpa [T] using hC 0 (left_mem_Icc.2 zero_le_one))
-  obtain ⟨u, hu⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hTc.continuousOn hC
-    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
-  have hTu : T₁ u = f := by simpa [T] using hu
-  refine ⟨u, ⟨(hM u).1 u.property, ?_⟩, fun v ⟨hv0, hv⟩ => ?_⟩
-  · exact (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ u f).1 hTu
-  -- Uniqueness: `v - u ∈ M` and `T₁ (v - u) = 0`.
-  have hTv : T₁ v = f := (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ v f).2 hv
-  have h := hC 1 (right_mem_Icc.2 zero_le_one) ⟨v - u, M.sub_mem ((hM v).2 hv0) u.property⟩
-  simp only [T, AffineMap.lineMap_apply_one, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, map_sub, hTv, hTu, sub_self, norm_zero, mul_zero] at h
-  exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
+      exact ⟨C, fun u hu => hC u (mem_dirichletSubmodule.1 hu)⟩
+  -- The Laplacian is onto, and by the method of continuity `L` is bijective.
+  have hsurj₀ : ∀ g, ∃ u ∈ M, T₀ u = g := fun g => by
+    obtain ⟨C, hC₀⟩ := hC 0 (left_mem_Icc.2 zero_le_one)
+    obtain ⟨u, hu⟩ := surjective_comp_subtypeL_of_forall_norm_le hp_top hΩ hbdry hT₀'
+      (fun _ => mem_dirichletSubmodule) (fun u => by simpa using hC₀ u u.property) g
+    exact ⟨u, u.property, hu⟩
+  obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
+    ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap M hC hsurj₀ f
+  refine ⟨u, ⟨mem_dirichletSubmodule.1 hu0,
+    (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ u f).1 hu⟩, fun v ⟨hv0, hv⟩ => huniq v
+    ⟨mem_dirichletSubmodule.2 hv0, (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ v f).2 hv⟩⟩
 
 end TauCeti
 

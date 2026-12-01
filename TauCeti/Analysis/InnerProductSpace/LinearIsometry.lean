@@ -47,6 +47,8 @@ diffeomorphisms.
 * `TauCeti.orthogonalLineIsometry` and `TauCeti.orthogonalLineEquiv`: orthogonal line coordinates.
 * `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
   the scalar line first.
+* `TauCeti.euclideanSpaceIsometryWithLpProd`: a linear isometry of `ℝ^{n+1}` onto `ℝ × ℝⁿ` with
+  the `L²` norm, the model space of boundary charts.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -453,6 +455,20 @@ theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
   simp only [f, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.withLpProdCongr_apply,
     WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
   rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
+
+/-- `ℝ × ℝⁿ` with the `L²` norm has dimension `n + 1`. -/
+theorem finrank_withLp_prod_euclideanSpace (n : ℕ) :
+    Module.finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) = n + 1 := by
+  rw [(WithLp.linearEquiv 2 ℝ (ℝ × EuclideanSpace ℝ (Fin n))).finrank_eq, Module.finrank_prod,
+    Module.finrank_self, finrank_euclideanSpace_fin, add_comm]
+
+/-- A linear isometry of `ℝ^{n+1}` onto `ℝ × ℝⁿ` with the `L²` norm: the coordinates in the
+standard orthonormal basis of `ℝ × ℝⁿ`. Boundary charts take values in `ℝ × ℝⁿ`, and this
+isometry transports a domain of `ℝ^{n+1}` there. -/
+def euclideanSpaceIsometryWithLpProd (n : ℕ) :
+    EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) :=
+  (((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))).reindex
+    (finCongr (finrank_withLp_prod_euclideanSpace n))).repr).symm
 
 end TauCeti
 
