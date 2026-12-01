@@ -96,6 +96,15 @@ abbrev yoneda : C ⥤ ModCat.{v} C :=
 
 variable {C}
 
+/-- A nonzero module has a nonzero element at some object. -/
+theorem exists_ne_zero_of_not_isZero (M : ModCat.{w} C) (hM : ¬ IsZero M) :
+    ∃ (X : Cᵒᵖ) (x : M.obj.obj X), x ≠ 0 := by
+  by_contra! hzero
+  apply hM
+  rw [IsZero.iff_id_eq_zero]
+  ext X x
+  simp [hzero X x]
+
 /-- **The Yoneda lemma for modules.** Evaluation at `𝟙 X` identifies the morphisms from the
 representable module `Hom(-, X)` to a module `M` with the elements of `M` at `X`. -/
 def yonedaHomEquiv {X : C} {M : ModCat.{v} C} :

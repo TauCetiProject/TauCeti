@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
-import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!

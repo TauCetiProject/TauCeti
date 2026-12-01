@@ -117,8 +117,7 @@ variable (A B n)
 along the differential-symbol presentation. It sends `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` to
 `dc ∧ dv₀ ∧ ⋯ ∧ dvₙ₋₁` (`d_elementary`); it is `A`-linear, but not `B`-linear in general. -/
 noncomputable def d : Forms A B n →ₗ[A] Forms A B (n + 1) :=
-  (symbolRelations A B n).liftQ (freeDifferential A B n) freeDifferential_relations ∘ₗ
-    (symbolQuotientEquiv A B n).symm.toLinearMap
+  liftSymbols (freeDifferential A B n) freeDifferential_relations
 
 variable {A B n}
 
@@ -128,9 +127,7 @@ variable {A B n}
 theorem d_elementary (c : B) (v : Fin n → B) :
     d A B n (elementary A c v) =
       ιMulti B (n + 1) (Fin.cons (D A B c) fun i => D A B (v i)) := by
-  rw [← symbolMap_sym, ← symbolQuotientEquiv_mk]
-  simp only [d, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
-    Submodule.liftQ_apply, freeDifferential_sym]
+  rw [d, liftSymbols_elementary, freeDifferential_sym]
 
 /-- `d` composed with the evaluation of symbols is the free differential. -/
 theorem d_comp_symbolMap : d A B n ∘ₗ symbolMap A B n = freeDifferential A B n :=
@@ -151,8 +148,7 @@ theorem d_comp_d : d A B (n + 1) ∘ₗ d A B n = 0 := by
   refine forms_hom_ext fun c v => ?_
   have h : (ιMulti B (n + 1) (Fin.cons (D A B c) fun i => D A B (v i)) :
       Forms A B (n + 1)) = elementary A 1 (Fin.cons c v) := by
-    rw [elementary_def, one_smul]
-    exact congrArg _ (Fin.comp_cons (D A B) c v).symm
+    rw [elementary_one, Fin.comp_cons, Function.comp_def]
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, d_elementary, h,
     Derivation.map_one_eq_zero]
   exact AlternatingMap.map_coord_zero _ 0 (Fin.cons_zero _ _)
