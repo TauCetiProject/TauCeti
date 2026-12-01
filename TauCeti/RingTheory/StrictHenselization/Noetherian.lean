@@ -91,7 +91,7 @@ private theorem flat_adicCompletion [IsNoetherianRing R] :
   · -- The extension of `𝔪` to the completion is the extension of `J`, which lies in the Jacobson
     -- radical of the `J`-adically complete ring `C`.
     have := AdicCompletion.isAdicComplete_self J hfg
-    rw [IsScalarTower.algebraMap_eq R S C, ← Ideal.map_map, ← hJ, Ideal.jacobson_bot]
+    rw [IsScalarTower.algebraMap_eq R S C, ← Ideal.map_map, ← hJ]
     exact IsAdicComplete.le_jacobson _
   · -- `C ⧸ 𝔪 ^ n C ≃ S ⧸ 𝔪 ^ n S`, since both are the quotients by `J ^ n` and `C ⧸ J ^ n C` is
     -- `S ⧸ J ^ n`.
@@ -119,7 +119,7 @@ theorem isNoetherianRing_algebra_iff : IsNoetherianRing (algebra R Ω) ↔ IsNoe
     have := isNoetherianRing_adicCompletion R Ω
     have := flat_adicCompletion R Ω
     have : Module.Flat S (AdicCompletion J S) := Algebra.WeaklyEtale.flat_iff.mpr this
-    have := AdicCompletion.faithfullyFlat_of_le_jacobson (maximalIdeal_le_jacobson (⊥ : Ideal S))
+    have := AdicCompletion.faithfullyFlat_of_le_jacobson (ringJacobson_eq_maximalIdeal S).ge
     exact .of_faithfullyFlat (AdicCompletion J S)
 
 /-- The colimit of the étale neighbourhoods of a Noetherian local ring pointed in a field, through
