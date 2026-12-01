@@ -136,12 +136,6 @@ private lemma commute_map_padicPhi_zpow_map_inr (m : ℤ) (a : ℚ_[p]ˣ) :
   congr 1
   ext <;> simp [mul_comm]
 
-omit [Fact p.Prime] in
-/-- If `g A = B g` and `A` kills `v`, then `B` kills `g v`. -/
-private lemma apply_eq_zero_of_semiconjBy {g A B : Module.End L V} (h : SemiconjBy g A B) {v : V}
-    (hv : A v = 0) : B (g v) = 0 := by
-  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
-
 private lemma p_ne_zero : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
 
 /-! ### Polynomials in `u(b)` -/
@@ -175,7 +169,8 @@ private lemma sub_one_pow_apply_padicPhi_zpow_eq_zero {n k : ℕ} {v : V}
   have h := ((semiconjBy_map_padicPhi_zpow ρ j (((p ^ c : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ n)).sub_right
     (SemiconjBy.one_right _)).pow_right k
   rw [hx] at h
-  exact apply_eq_zero_of_semiconjBy h (sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv _ le_rfl)
+  exact Module.End.apply_eq_zero_of_semiconjBy h
+    (sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv _ le_rfl)
 
 /-! ### `P`-finite vectors -/
 
@@ -277,7 +272,7 @@ private lemma aeval_geom_sum_pow_apply_padicPhi_zpow_add_one_eq_zero {n k : ℕ}
       (aeval (ρ (inl (ofAdd (1 : ℚ_[p])))) ((∑ i ∈ range (p ^ (n + 1)), (X : L[X]) ^ i) ^ k)) := by
     simpa only [aeval_eq_smeval] using hφ.smeval_right _
   rw [add_comm m, zpow_add, map_mul, mul_apply_eq_comp]
-  refine apply_eq_zero_of_semiconjBy hφ' ?_
+  refine Module.End.apply_eq_zero_of_semiconjBy hφ' ?_
   have hw : aeval B ((∑ i ∈ range (p ^ n), ((X : L[X]) ^ p) ^ i) ^ k) w = 0 := by
     have h : aeval B ((∑ i ∈ range (p ^ n), ((X : L[X]) ^ p) ^ i) ^ k) =
         aeval (B ^ p) ((∑ i ∈ range (p ^ n), (X : L[X]) ^ i) ^ k) := by
@@ -391,7 +386,7 @@ private lemma map_inl_apply_mem_infiniteSlope (b : ℚ_[p]) {v : V} (hv : v ∈ 
       ((∑ i ∈ range (p ^ n), ρ (inl (ofAdd (i : ℚ_[p])))) ^ k) :=
     (Commute.sum_right _ _ _ fun i _ ↦ commute_map_inl ρ _ _).pow_right k
   rw [← mul_apply_eq_comp (ρ _), (semiconjBy_map_padicPhi_zpow ρ m b).eq, mul_apply_eq_comp]
-  exact apply_eq_zero_of_semiconjBy hc hv
+  exact Module.End.apply_eq_zero_of_semiconjBy hc hv
 
 /-- The infinite-slope condition is stable under the powers of `φ`. -/
 private lemma map_padicPhi_zpow_apply_mem_infiniteSlope (j : ℤ) {v : V}
@@ -456,8 +451,9 @@ theorem IntertwiningMap.apply_mem_infiniteSlope (f : IntertwiningMap ρ σ) {v :
 
 /-- A `P`-equivariant map carries `Π_c^{P-fin}` to `Π_c^{P-fin}`. -/
 theorem IntertwiningMap.apply_mem_compactMirabolicFinite (f : IntertwiningMap ρ σ) {v : V}
-    (hv : v ∈ ρ.compactMirabolicFinite) : f v ∈ σ.compactMirabolicFinite :=
-  ⟨f.apply_mem_mirabolicFinite hv.1, f.apply_mem_infiniteSlope hv.2⟩
+    (hv : v ∈ ρ.compactMirabolicFinite) : f v ∈ σ.compactMirabolicFinite := by
+  rw [compactMirabolicFinite_eq_inf, Submodule.mem_inf] at hv ⊢
+  exact ⟨f.apply_mem_mirabolicFinite hv.1, f.apply_mem_infiniteSlope hv.2⟩
 
 end Intertwining
 
@@ -542,7 +538,7 @@ private lemma sub_one_pow_map_inr_apply_eq_zero {v : V}
   have hy := sub_one_pow_map_inl_mul_apply_eq_zero ρ hv hn
     (Padic.lift (a : ℚ_[p])⁻¹ (by simp [ha]))
   rw [PadicInt.coe_lift] at hy
-  exact apply_eq_zero_of_semiconjBy h hy
+  exact Module.End.apply_eq_zero_of_semiconjBy h hy
 
 /-- `P`-finiteness is stable under `diag(a, 1)` with `‖a‖ = 1`. -/
 private lemma map_inr_apply_mem_mirabolicFinite
@@ -574,7 +570,7 @@ private lemma map_inr_apply_mem_infiniteSlope
     simpa only [aeval_eq_smeval] using hs.smeval_right P
   rw [← mul_apply_eq_comp (ρ _), (commute_map_padicPhi_zpow_map_inr ρ m a).eq,
     mul_apply_eq_comp]
-  refine apply_eq_zero_of_semiconjBy hs' ?_
+  refine Module.End.apply_eq_zero_of_semiconjBy hs' ?_
   have hc := aeval_map_inl_mul_apply_eq_zero ρ (hρ w) 1 P
     (IsUltrametricDist.isOpen_sphere (0 : ℤ_[p]) one_ne_zero) (fun c hc ↦ ?_)
     (y := Padic.lift (a : ℚ_[p])⁻¹ (by simp [ha])) (by simp [PadicInt.norm_def, ha])
@@ -697,7 +693,7 @@ private lemma map_inl_apply_mem_mirabolicFinite
   obtain ⟨⟨n, k, hn⟩, hfin⟩ := hv
   set A := ρ (inl (ofAdd ((p : ℚ_[p]) ^ n)))
   refine ⟨⟨n, k, ?_⟩, ?_⟩
-  · exact apply_eq_zero_of_semiconjBy
+  · exact Module.End.apply_eq_zero_of_semiconjBy
       (((commute_map_inl ρ _ b).sub_left (Commute.one_left _)).pow_left k).symm hn
   rw [isGFinite_comp_map_comp_inr_iff] at hfin ⊢
   set W := span L ((fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1})
@@ -749,8 +745,9 @@ continuous, over a complete nontrivially normed field `L` acting continuously on
 topological vector space `V`. -/
 theorem apply_mem_compactMirabolicFinite
     (hρ : ∀ v : V, Continuous fun x : ℚ_[p] ↦ ρ (inl (ofAdd x)) v) (g : AffineGroup ℚ_[p])
-    {v : V} (hv : v ∈ ρ.compactMirabolicFinite) : ρ g v ∈ ρ.compactMirabolicFinite :=
-  ⟨apply_mem_mirabolicFinite ρ hρ g hv.1, apply_mem_infiniteSlope ρ hρ g hv.2⟩
+    {v : V} (hv : v ∈ ρ.compactMirabolicFinite) : ρ g v ∈ ρ.compactMirabolicFinite := by
+  rw [compactMirabolicFinite_eq_inf, Submodule.mem_inf] at hv ⊢
+  exact ⟨apply_mem_mirabolicFinite ρ hρ g hv.1, apply_mem_infiniteSlope ρ hρ g hv.2⟩
 
 /-- **Compactly supported `P`-finite vectors** (Dospinescu–Le Bras, Remarque 7.5). Let `L` be a
 complete nontrivially normed field acting continuously on the Hausdorff topological vector space
@@ -760,6 +757,7 @@ theorem one_sub_pow_apply_mem_compactMirabolicFinite
     (hρ : ∀ v : V, Continuous fun x : ℚ_[p] ↦ ρ (inl (ofAdd x)) v) {n k : ℕ} {v : V}
     (hv : v ∈ ρ.mirabolicFinite) (hn : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0)
     (b : ℚ_[p]) : ((1 - ρ (inl (ofAdd b))) ^ k) v ∈ ρ.compactMirabolicFinite := by
+  rw [compactMirabolicFinite_eq_inf, Submodule.mem_inf]
   refine ⟨?_, one_sub_pow_apply_mem_infiniteSlope ρ hρ hn b⟩
   clear hn
   induction k with

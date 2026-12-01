@@ -27,7 +27,8 @@ Along a divisibility `p ∣ q`, a vector killed by `p(f)` is killed by `q(f)`
 (`Module.End.aeval_apply_eq_zero_of_dvd`), and one killed by a power of `p(f)` is killed by the
 same power of `q(f)` (`Module.End.genEigenspace_aeval_zero_le_of_dvd`,
 `Module.End.maxGenEigenspace_aeval_zero_le_of_dvd`). An eigenvector of `f²` for `μ` is killed by
-`f² - μ` (`Module.End.mem_maxGenEigenspace_aeval_X_sq_sub_C`). Over a field, geometric chains
+`f² - μ` (`Module.End.mem_maxGenEigenspace_aeval_X_sq_sub_C`). If `g A = B g` and `A` kills `v`,
+then `B` kills `g v` (`Module.End.apply_eq_zero_of_semiconjBy`). Over a field, geometric chains
 of roots `q ^ i / d` (`i < k`) cancel from `P` when adjacent roots cancel one step at a time
 (`Module.End.aeval_apply_eq_zero_of_eq_prod_mul`).
 
@@ -75,6 +76,11 @@ theorem aeval_apply_eq_zero_of_dvd {R M : Type*} [CommSemiring R] [AddCommMonoid
     aeval f q v = 0 := by
   obtain ⟨r, rfl⟩ := hpq
   rw [mul_comm, map_mul, mul_apply_eq_comp, hv, map_zero]
+
+/-- If `g A = B g` and `A` kills `v`, then `B` kills `g v`. -/
+theorem apply_eq_zero_of_semiconjBy {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {g A B : End R M} (h : SemiconjBy g A B) {v : M} (hv : A v = 0) : B (g v) = 0 := by
+  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
 
 /-- If `p` divides `q`, a vector killed by `p(f) ^ k` is killed by `q(f) ^ k`. -/
 theorem genEigenspace_aeval_zero_le_of_dvd {R M : Type*} [CommRing R] [AddCommGroup M]
