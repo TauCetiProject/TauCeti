@@ -67,8 +67,8 @@ def loopCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v
       apply QuotientGroup.leftRel_apply.mpr
       obtain ⟨n, hn⟩ := QuotientGroup.leftRel_apply.mp hxy
       refine ⟨(positiveLoopGroup k H).map f.unop.unop n, ?_⟩
-      have h := congrArg (fun t ↦ t n) ((positiveLoopToLoop k H).naturality f.unop.unop)
-      simpa only [ConcreteCategory.comp_apply, hn, map_mul, map_inv] using h) q.down
+      simpa only [hn, map_mul, map_inv] using
+        (NatTrans.naturality_apply (positiveLoopToLoop k H) f.unop.unop n)) q.down
   map_id A := by
     ext q
     obtain ⟨q⟩ := q
@@ -168,7 +168,7 @@ def loopCosetLift {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)
   naturality {A B} χ := by
     ext q
     induction q using loopCoset_induction_on k H with | h g =>
-      exact congrArg (fun t ↦ t (ULift.up g)) (f.naturality χ)
+      exact NatTrans.naturality_apply (CD := fun X ↦ X) f χ (ULift.up g)
 
 /-- The descended map has the prescribed value on a coset representative. -/
 @[simp]
@@ -266,7 +266,8 @@ theorem loopGrassmannian_map_mk {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A 
     (g : (loopGroup k H).obj A.unop.unop) :
     (loopGrassmannian k H).obj.map f (loopGrassmannianMk k H A g) =
       loopGrassmannianMk k H B ((loopGroup k H).map f.unop.unop g) :=
-  (congrArg (fun t ↦ t (ULift.up g)) ((loopGrassmannianProjection k H).naturality f)).symm
+  (NatTrans.naturality_apply (CD := fun X ↦ X)
+    (loopGrassmannianProjection k H) f (ULift.up g)).symm
 
 /-- Two loop classes agree exactly when their cosets agree fpqc locally.
 By `equalizerSieve_loopCosetMk_apply`, this is the covering sieve of restrictions on which
@@ -438,7 +439,8 @@ theorem loopGrassmannian_map_smul {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : 
     (x : (loopGroup k H).obj A.unop.unop) (z : (loopGrassmannian k H).obj.obj A) :
     dsimp% (loopGrassmannian k H).obj.map f (x • z) =
       (loopGroup k H).map f.unop.unop x • (loopGrassmannian k H).obj.map f z :=
-  (congrArg (fun t ↦ t (ULift.up x, z)) ((loopGrassmannianAction k H).naturality f)).symm
+  (NatTrans.naturality_apply (CD := fun X ↦ X)
+    (loopGrassmannianAction k H) f (ULift.up x, z)).symm
 
 /-- Left multiplication defines an action of loops on quotient points. -/
 instance instMulActionLoopGrassmannian (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
@@ -490,11 +492,21 @@ noncomputable section
 
 variable {k : Type u} [CommRing k] {H K L : _root_.CommHopfAlgCat.{v} k}
 
-private def loopPresheafMap (φ : H ⟶ K) : loopPresheaf k K ⟶ loopPresheaf k H :=
+/-- The map on lifted loop presheaves induced contravariantly by a coordinate Hopf-algebra
+morphism. It is the presheaf map underlying the loop-Grassmannian projection square. -/
+def loopPresheafMap (φ : H ⟶ K) : loopPresheaf k K ⟶ loopPresheaf k H :=
   Functor.whiskerRight
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
       ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
     (forget GrpCat ⋙ uliftFunctor.{u + 1, max u v})
+
+/-- The lifted loop-presheaf map applies the loop-group map to its representative. -/
+@[simp]
+theorem loopPresheafMap_app (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
+    (g : (loopGroup k K).obj A.unop.unop) :
+    dsimp% φ.loopPresheafMap.app A (ULift.up g) = ULift.up
+      (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op :
+        loopGroup k K ⟶ loopGroup k H).app A.unop.unop g) := (rfl)
 
 private theorem loopPresheafMap_comp_projection_app (φ : H ⟶ K)
     (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : (loopGroup k K).obj A.unop.unop) :
@@ -502,7 +514,7 @@ private theorem loopPresheafMap_comp_projection_app (φ : H ⟶ K)
       loopGrassmannianMk k H A
         (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op :
           loopGroup k K ⟶ loopGroup k H).app A.unop.unop g) := by
-  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, loopPresheafMap_app]
   exact loopGrassmannianProjection_app k H A _
 
 private theorem loopPresheafMap_invariant (φ : H ⟶ K) :
@@ -536,11 +548,7 @@ def loopGrassmannianMap (φ : H ⟶ K) : loopGrassmannian k K ⟶ loopGrassmanni
 @[reassoc (attr := simp)]
 theorem loopGrassmannianProjection_comp_map (φ : H ⟶ K) :
     loopGrassmannianProjection k K ≫ φ.loopGrassmannianMap.hom =
-      Functor.whiskerRight
-        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
-          ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
-        (forget GrpCat ⋙ uliftFunctor.{u + 1, max u v}) ≫
-          loopGrassmannianProjection k H :=
+      φ.loopPresheafMap ≫ loopGrassmannianProjection k H :=
   loopGrassmannianHomEquiv_symm_apply k K (loopGrassmannian k H) _ _
 
 /-- The induced map applies the group homomorphism to a loop representative. -/
@@ -577,8 +585,7 @@ theorem loopGrassmannianMap_smul (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒᵖ)�
       (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op A.unop.unop x))
   refine eq_of_forall_loopGrassmannian_map_eq_mk k K (loopGrassmannian k H) z
     fun B f g hg ↦ ?_
-  have hnat := congrArg (fun t ↦ t x) (α.naturality f.unop.unop)
-  simp only [ConcreteCategory.comp_apply] at hnat
+  have hnat := α.naturality_apply f.unop.unop x
   have hsmul := NatTrans.naturality_apply φ.loopGrassmannianMap.hom f (x • z)
   have hz := NatTrans.naturality_apply φ.loopGrassmannianMap.hom f z
   rw [loopGrassmannian_map_smul k H f (α.app A.unop.unop x), ← hsmul,
