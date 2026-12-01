@@ -27,92 +27,74 @@ namespace TauCeti.CircleSobolev
 local notation "H[" s "]" => CircleSobolev s ℂ
 
 /-- The antiperiodic Fourier eigenspace with conjugate-symmetric coefficients. -/
-def realAntiperiodicLaplacianEigenspace (μ : ℝ) : Submodule ℝ H[2] where
-  carrier := {a | a ∈ antiperiodicLaplacianEigenspace μ ∧ ∀ n : ℤ, a.coeff (-n) = star (a.coeff n)}
-  add_mem' := fun {a b} ha hb ↦ ⟨add_mem ha.1 hb.1, fun n ↦ by
-    simp only [coeff_add, Pi.add_apply, star_add, ha.2 n, hb.2 n]⟩
-  zero_mem' := ⟨zero_mem _, by simp⟩
-  smul_mem' := fun r _ ha ↦
-    ⟨((antiperiodicLaplacianEigenspace μ).restrictScalars ℝ).smul_mem r ha.1,
-      fun n ↦ by simp only [coeff_real_smul, Pi.smul_apply, ha.2 n, star_smul, star_trivial]⟩
+def realAntiperiodicLaplacianEigenspace (μ : ℝ) : Submodule ℝ H[2] :=
+  (antiperiodicLaplacianEigenspace μ).restrictScalars ℝ ⊓
+    LinearMap.eqLocus
+      (LinearMap.pi fun n ↦ (coeffCLM (-n)).toLinearMap.restrictScalars ℝ)
+      (LinearMap.pi fun n ↦ Complex.conjLIE.toLinearMap.comp
+        ((coeffCLM n).toLinearMap.restrictScalars ℝ))
 
-private theorem eigenspace_support (j : ℕ) {a : H[2]}
-    (ha : a ∈ antiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) {k : ℤ}
-    (hk : a.coeff k ≠ 0) : k = 2 * (j : ℤ) + 1 ∨ k = -(2 * (j : ℤ) + 1) := by
-  have h := (mem_antiperiodicLaplacianEigenspace_iff.1 ha k hk).2
-  rcases sq_eq_sq_iff_eq_or_eq_neg.1 h.symm with h | h
-  · left
-    exact_mod_cast (show (k : ℝ) = 2 * (j : ℝ) + 1 by linarith only [h])
-  · right
-    exact_mod_cast (show (k : ℝ) = -(2 * (j : ℝ) + 1) by linarith only [h])
-
-private theorem opposite_single_mem (j : ℕ) (z : ℂ) :
-    single (2 * (j : ℤ) + 1) z + single (-(2 * (j : ℤ) + 1)) (star z) ∈
-      realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) := by
-  let n : ℤ := 2 * (j : ℤ) + 1
-  have hodd : Odd n := ⟨j, rfl⟩
-  have hne : n ≠ -n := by dsimp [n]; omega
-  have hsq : ((n : ℝ) / 2) ^ 2 = ((j : ℝ) + 1 / 2) ^ 2 := by
-    dsimp [n]
-    push_cast
-    ring
-  refine ⟨mem_antiperiodicLaplacianEigenspace_iff.2 (fun k hk ↦ ?_), fun k ↦ ?_⟩
-  · change (single n z + single (-n) (star z) : H[2]).coeff k ≠ 0 at hk
-    rcases eq_or_ne k n with rfl | hk₁
-    · exact ⟨hodd, hsq.symm⟩
-    rcases eq_or_ne k (-n) with rfl | hk₂
-    · exact ⟨hodd.neg, by rw [Int.cast_neg, neg_div, even_two.neg_pow, hsq]⟩
-    exact (hk (by simp [coeff_single, hk₁, hk₂])).elim
-  · change (single n z + single (-n) (star z) : H[2]).coeff (-k) =
-      star ((single n z + single (-n) (star z) : H[2]).coeff k)
-    rcases eq_or_ne k n with rfl | hk₁
-    · simp [coeff_single, hne, hne.symm]
-    rcases eq_or_ne k (-n) with rfl | hk₂
-    · simp [coeff_single, hne, hne.symm]
-    have hk₃ : -k ≠ n := by omega
-    have hk₄ : -k ≠ -n := by omega
-    simp [coeff_single, hk₁, hk₂, hk₃, hk₄]
+/-- Membership in the real eigenspace is complex eigenvector membership together with
+conjugate symmetry of the Fourier coefficients. -/
+theorem mem_realAntiperiodicLaplacianEigenspace_iff {μ : ℝ} {a : H[2]} :
+    a ∈ realAntiperiodicLaplacianEigenspace μ ↔
+      a ∈ antiperiodicLaplacianEigenspace μ ∧ ∀ n : ℤ, a.coeff (-n) = star (a.coeff n) := by
+  simp [realAntiperiodicLaplacianEigenspace, LinearMap.mem_eqLocus, funext_iff]
 
 private theorem eq_opposite_single_of_mem (j : ℕ) {a : H[2]}
     (ha : a ∈ realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2)) :
     a = single (2 * (j : ℤ) + 1) (a.coeff (2 * (j : ℤ) + 1)) +
       single (-(2 * (j : ℤ) + 1)) (star (a.coeff (2 * (j : ℤ) + 1))) := by
+  obtain ⟨hc, hs⟩ := mem_realAntiperiodicLaplacianEigenspace_iff.1 ha
+  have h := congrArg Subtype.val
+    ((antiperiodicLaplacianEigenspaceEquiv j).symm_apply_apply ⟨a, hc⟩)
+  simpa only [antiperiodicLaplacianEigenspaceEquiv_apply,
+    antiperiodicLaplacianEigenspaceEquiv_symm_apply, hs] using h.symm
+
+private theorem symm_mem_real (j : ℕ) (z : ℂ) :
+    ((antiperiodicLaplacianEigenspaceEquiv j).symm (z, star z) : H[2]) ∈
+      realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) := by
+  refine mem_realAntiperiodicLaplacianEigenspace_iff.2 ⟨Subtype.prop _, ?_⟩
+  intro k
+  rw [antiperiodicLaplacianEigenspaceEquiv_symm_apply]
   let n : ℤ := 2 * (j : ℤ) + 1
-  have hn : n ≠ -n := by dsimp [n]; omega
-  apply coeff_injective
-  funext k
-  change a.coeff k = (single n (a.coeff n) + single (-n) (star (a.coeff n)) : H[2]).coeff k
-  have hs : ∀ l : ℤ, a.coeff (-l) = star (a.coeff l) := ha.2
+  have hne : n ≠ -n := by dsimp [n]; omega
+  change (single n z + single (-n) (star z) : H[2]).coeff (-k) =
+    star ((single n z + single (-n) (star z) : H[2]).coeff k)
   rcases eq_or_ne k n with rfl | hk₁
-  · simp [coeff_single, hn]
+  · simp [coeff_single, hne, hne.symm]
   rcases eq_or_ne k (-n) with rfl | hk₂
-  · simp [coeff_single, hn.symm, hs n]
-  have hz : a.coeff k = 0 := by
-    by_contra hk
-    exact (eigenspace_support j ha.1 hk).elim hk₁ hk₂
-  simp [coeff_single, hk₁, hk₂, hz]
+  · simp [coeff_single, hne, hne.symm]
+  have hk₃ : -k ≠ n := by omega
+  have hk₄ : -k ≠ -n := by omega
+  simp [coeff_single, hk₁, hk₂, hk₃, hk₄]
 
 /-- The positive-frequency coefficient gives real-linear coordinates in the real eigenspace. -/
 def realAntiperiodicLaplacianEigenspaceEquiv (j : ℕ) :
     realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) ≃ₗ[ℝ] ℂ := by
-  let n : ℤ := 2 * (j : ℤ) + 1
+  let e := (antiperiodicLaplacianEigenspaceEquiv j).restrictScalars ℝ
   let F : realAntiperiodicLaplacianEigenspace (((j : ℝ) + 1 / 2) ^ 2) →ₗ[ℝ] ℂ :=
-    { toFun := fun a ↦ (a : H[2]).coeff n
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun r a ↦ congrFun (coeff_real_smul r (a : H[2])) n }
-  refine LinearEquiv.ofBijective F ⟨?_, ?_⟩
-  · intro a b hab
+    ((coeffCLM (2 * (j : ℤ) + 1)).toLinearMap.restrictScalars ℝ).domRestrict _
+  refine { F with
+    invFun := fun z ↦ ⟨e.symm (z, star z), symm_mem_real j z⟩
+    left_inv := ?_
+    right_inv := ?_ }
+  · intro a
     apply Subtype.ext
-    change (a : H[2]).coeff n = (b : H[2]).coeff n at hab
-    rw [eq_opposite_single_of_mem j a.property, eq_opposite_single_of_mem j b.property]
-    change single n ((a : H[2]).coeff n) + single (-n) (star ((a : H[2]).coeff n)) =
-      single n ((b : H[2]).coeff n) + single (-n) (star ((b : H[2]).coeff n))
-    rw [hab]
+    have ha := (mem_realAntiperiodicLaplacianEigenspace_iff.1 a.property)
+    have he : e ⟨a, ha.1⟩ = (F a, star (F a)) := by
+      change antiperiodicLaplacianEigenspaceEquiv j ⟨a, ha.1⟩ = _
+      rw [antiperiodicLaplacianEigenspaceEquiv_apply]
+      have hF : F a = (a : H[2]).coeff (2 * (j : ℤ) + 1) := by simp [F]
+      rw [hF, ha.2]
+    change (e.symm (F a, star (F a)) : H[2]) = (a : H[2])
+    exact congrArg Subtype.val (e.symm_apply_eq.2 he.symm)
   · intro z
-    have hn : n ≠ -n := by dsimp [n]; omega
-    refine ⟨⟨single n z + single (-n) (star z), opposite_single_mem j z⟩, ?_⟩
-    change (single n z + single (-n) (star z) : H[2]).coeff n = z
-    simp [coeff_single, hn]
+    have he := (antiperiodicLaplacianEigenspaceEquiv j).apply_symm_apply (z, star z)
+    change coeffCLM (2 * (j : ℤ) + 1)
+      ((antiperiodicLaplacianEigenspaceEquiv j).symm (z, star z) : H[2]) = z
+    rw [coeffCLM_apply]
+    simpa only [antiperiodicLaplacianEigenspaceEquiv_apply] using congrArg Prod.fst he
 
 /-- Each antiperiodic half-integer frequency gives two real eigenmodes. -/
 theorem finrank_realAntiperiodicLaplacianEigenspace (j : ℕ) :
@@ -125,7 +107,8 @@ theorem exists_ne_zero_mem_realAntiperiodicLaplacianEigenspace_iff (μ : ℝ) :
       ∃ j : ℕ, μ = ((j : ℝ) + 1 / 2) ^ 2 := by
   constructor
   · rintro ⟨a, ha0, ha⟩
-    exact (exists_ne_zero_mem_antiperiodicLaplacianEigenspace_iff μ).1 ⟨a, ha0, ha.1⟩
+    exact (exists_ne_zero_mem_antiperiodicLaplacianEigenspace_iff μ).1
+      ⟨a, ha0, (mem_realAntiperiodicLaplacianEigenspace_iff.1 ha).1⟩
   · rintro ⟨j, rfl⟩
     let e := realAntiperiodicLaplacianEigenspaceEquiv j
     refine ⟨e.symm 1, fun h ↦ ?_, (e.symm 1).property⟩
@@ -138,7 +121,8 @@ theorem isLeast_realAntiperiodicLaplacianEigenvalue :
     IsLeast {μ | ∃ a : H[2], a ≠ 0 ∧ a ∈ realAntiperiodicLaplacianEigenspace μ} (1 / 4) := by
   refine ⟨(exists_ne_zero_mem_realAntiperiodicLaplacianEigenspace_iff _).2
     ⟨0, by norm_num⟩, fun μ ⟨a, ha0, ha⟩ ↦
-      isLeast_antiperiodicLaplacianEigenvalue.2 ⟨a, ha0, ha.1⟩⟩
+      isLeast_antiperiodicLaplacianEigenvalue.2
+        ⟨a, ha0, (mem_realAntiperiodicLaplacianEigenspace_iff.1 ha).1⟩⟩
 
 local instance : Fact (0 < 4 * π) := ⟨by positivity⟩
 
@@ -153,6 +137,6 @@ theorem toContinuousMap_im_eq_zero_of_mem_realAntiperiodicLaplacianEigenspace
   have h : a = single n z + single (-n) (star z) := eq_opposite_single_of_mem j ha
   rw [h, map_add, toContinuousMap_single, toContinuousMap_single]
   change (fourier n x * z + fourier (-n) x * star z).im = 0
-  rw [fourier_neg, Complex.star_def, ← map_mul, Complex.add_im, Complex.conj_im, add_neg_cancel]
+  rw [fourier_neg, Complex.star_def, ← map_mul, Complex.add_conj, Complex.ofReal_im]
 
 end TauCeti.CircleSobolev
