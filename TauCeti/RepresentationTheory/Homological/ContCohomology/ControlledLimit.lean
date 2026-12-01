@@ -5,26 +5,27 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Norm
 public import Mathlib.Analysis.Normed.Group.Ultra
 
-import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.ContinuousMap.Compact
 
 /-!
 # Limits of controlled cocycle primitives
 
-For a norm-nonincreasing action on a complete ultrametric additive group, geometrically shrinking
-corrections can be summed without increasing their common norm bound. If the residuals of the
-partial primitives tend uniformly to zero, their sum is an exact primitive.
+For an action with continuous scalar maps on a complete ultrametric additive group, bounded
+corrections tending to zero can be summed without increasing their common norm bound. If the
+coboundaries of the partial sums converge pointwise to a cochain, their sum is its exact primitive.
 
-`exists_d0_eq_of_controlled_corrections` performs this passage to the limit with explicit
-geometric bounds on both the increments and the residuals. It does not require a topology on
-the acting group or compactness: all bounds are uniform in the group variable.
+`summable_and_d0_tsum_eq_and_norm_le` certifies summability, exactness and the bound on the sum.
+It needs neither a topology on the acting type nor compactness.
 
-`exists_d0_eq_of_approx` constructs the corrections by successive residuals from a one-step
-approximation estimate. `subsingleton_H1_of_approx` gives the resulting vanishing criterion
-when the acting monoid is compact.
+`exists_controlled_corrections` constructs geometrically controlled corrections from a one-step
+approximation estimate. `exists_d0_eq_and_norm_le_of_approx_preimage_norm_le` turns a uniformly
+contracting one-step estimate into an exact bounded primitive.
+`subsingleton_H1_of_approx_preimage_norm_le` gives the resulting vanishing criterion when the
+acting monoid is compact.
 
 This is the completeness argument used in Tate's calculation of continuous first cohomology.
 It applies to successive corrections of a cocycle; independently chosen primitives of
@@ -34,6 +35,8 @@ approximating cochains need not form a Cauchy sequence.
 
 * O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §14.3,
   Lemma 14.3.1 and Proposition 14.3.2.
+* `ContinuousLinearMap.exists_preimage_norm_le` in `Mathlib.Analysis.Normed.Operator.Banach`
+  is the Banach-space analogue of the successive-residual iteration and correction sum.
 -/
 
 public section
@@ -42,54 +45,29 @@ open Filter Topology
 
 namespace TauCeti.ContCohomology
 
-section UniformConvergence
-
-variable {G E : Type*} [SeminormedAddCommGroup E] [DistribSMul G E]
-  [IsUltrametricDist E]
-
-/-- For a norm-nonincreasing action on ultrametric coefficients, convergence of primitives gives
-uniform convergence of their coboundaries. -/
-theorem tendstoUniformly_d0 {ι : Type*} {l : Filter ι} {b : ι → E} {x : E}
-    (hnorm : ∀ (g : G) (y : E), ‖g • y‖ ≤ ‖y‖) (hb : Tendsto b l (𝓝 x)) :
-    TendstoUniformly (fun i ↦ d0 G E (b i)) (d0 G E x) l := by
-  rw [Metric.tendstoUniformly_iff]
-  intro ε hε
-  filter_upwards [(tendsto_iff_norm_sub_tendsto_zero.mp hb).eventually_lt_const hε] with i hi
-  intro g
-  rw [dist_comm, dist_eq_norm, ← Pi.sub_apply, ← map_sub, d0_apply, sub_eq_add_neg]
-  have hle := IsUltrametricDist.norm_add_le_max (g • (b i - x)) (-(b i - x))
-  exact (hle.trans (max_le (hnorm g _) (norm_neg _).le)).trans_lt hi
-
-end UniformConvergence
-
 section Limits
 
 variable {G E : Type*} [NormedAddCommGroup E] [DistribSMul G E] [IsUltrametricDist E]
 
-/-- Geometrically shrinking corrections with geometrically shrinking residuals sum to an exact
-primitive. The norm bound has no geometric-series loss: if every increment has norm at most
-`B * q^n`, the resulting primitive has norm at most `B`. The residual radius `R` may differ
-from the increment radius `B`. -/
-theorem exists_d0_eq_of_controlled_corrections [CompleteSpace E]
-    (hnorm : ∀ (g : G) (y : E), ‖g • y‖ ≤ ‖y‖)
-    {f : G → E} {u : ℕ → E} {q B R : ℝ} (hq₀ : 0 ≤ q) (hq₁ : q < 1)
-    (hu : ∀ n, ‖u n‖ ≤ B * q ^ n)
-    (hr : ∀ n g, ‖f g - d0 G E (∑ k ∈ Finset.range n, u k) g‖ ≤ R * q ^ n) :
-    ∃ b : E, d0 G E b = f ∧ ‖b‖ ≤ B := by
-  have hB : 0 ≤ B := by simpa using (norm_nonneg (u 0)).trans (hu 0)
-  have hq := tendsto_pow_atTop_nhds_zero_of_lt_one hq₀ hq₁
+/-- Bounded corrections tending to zero in complete ultrametric coefficients are summable.
+If their partial coboundaries converge pointwise to `f`, the sum has coboundary `f` and norm
+at most their common bound `B`. Only continuity of each scalar map is required. -/
+theorem summable_and_d0_tsum_eq_and_norm_le [CompleteSpace E] [ContinuousConstSMul G E]
+    {f : G → E} {u : ℕ → E} {B : ℝ} (hu₀ : Tendsto u atTop (𝓝 0))
+    (hu : ∀ n, ‖u n‖ ≤ B)
+    (hf : ∀ g, Tendsto (fun n ↦ d0 G E (∑ k ∈ Finset.range n, u k) g) atTop (𝓝 (f g))) :
+    Summable u ∧ d0 G E (∑' n, u n) = f ∧ ‖∑' n, u n‖ ≤ B := by
+  have hB : 0 ≤ B := (norm_nonneg (u 0)).trans (hu 0)
   have hsum : Summable u :=
-    ((summable_geometric_of_lt_one hq₀ hq₁).mul_left B).of_norm_bounded hu
-  refine ⟨∑' n, u n, ?_, IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hB ?_⟩
-  · have hd := tendstoUniformly_d0 hnorm hsum.hasSum.tendsto_sum_nat
-    funext g
-    have hres : Tendsto (fun n ↦ f g - d0 G E (∑ k ∈ Finset.range n, u k) g)
-        atTop (𝓝 0) := squeeze_zero_norm (fun n ↦ hr n g)
-      (by simpa using hq.const_mul R)
-    have heq := tendsto_nhds_unique ((tendsto_const_nhds.sub (hd.tendsto_at g))) hres
-    exact (sub_eq_zero.mp heq).symm
-  · intro n
-    exact (hu n).trans (mul_le_of_le_one_right hB (pow_le_one₀ hq₀ hq₁.le))
+    NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+      (by simpa only [Nat.cofinite_eq_atTop] using hu₀)
+  refine ⟨hsum, ?_, IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hB hu⟩
+  funext g
+  have hd : Tendsto (fun n ↦ d0 G E (∑ k ∈ Finset.range n, u k) g)
+      atTop (𝓝 (d0 G E (∑' n, u n) g)) := by
+    simpa only [d0_apply] using
+      (hsum.hasSum.tendsto_sum_nat.const_smul g).sub hsum.hasSum.tendsto_sum_nat
+  exact tendsto_nhds_unique hd (hf g)
 
 end Limits
 
@@ -98,7 +76,10 @@ section Approximation
 variable {G E : Type*} [NormedAddCommGroup E] [IsUltrametricDist E]
   [Monoid G] [TopologicalSpace G] [DistribMulAction G E] [ContinuousSMul G E]
 
-private theorem exists_controlled_corrections {f : G → E} (hf : f ∈ Z1 G E)
+/-- A one-step estimate with primitive bound `C * R` and residual bound `R * q` constructs
+corrections whose norms are bounded by `(C * B) * q^n` and whose partial-sum residuals are
+bounded uniformly by `B * q^n`, for a cocycle initially bounded by `B`. -/
+theorem exists_controlled_corrections {f : G → E} (hf : f ∈ Z1 G E)
     {q C B : ℝ} (hq : 0 ≤ q) (hB : 0 ≤ B) (hfB : ∀ g, ‖f g‖ ≤ B)
     (happrox : ∀ (c : G → E), c ∈ Z1 G E → ∀ R : ℝ, 0 ≤ R → (∀ g, ‖c g‖ ≤ R) →
       ∃ u : E, ‖u‖ ≤ C * R ∧ ∀ g, ‖c g - d0 G E u g‖ ≤ R * q) :
@@ -112,8 +93,11 @@ private theorem exists_controlled_corrections {f : G → E} (hf : f ∈ Z1 G E)
     obtain ⟨u, hu, hr⟩ := happrox (f - d0 G E b) hc (B * q ^ n)
       (mul_nonneg hB (pow_nonneg hq n)) hb
     refine ⟨b + u, fun g ↦ ?_, ?_⟩
-    · simpa only [P, map_add, Pi.add_apply, Pi.sub_apply, sub_add_eq_sub_sub,
-        pow_succ, mul_assoc] using hr g
+    · have hres : f - d0 G E (b + u) = (f - d0 G E b) - d0 G E u := by
+        rw [map_add]
+        abel
+      rw [← Pi.sub_apply, hres, pow_succ, ← mul_assoc]
+      simpa only [Pi.sub_apply] using hr g
     · simpa only [add_sub_cancel_left, mul_assoc] using hu
   choose next hnext using hstep
   let step (n : ℕ) (b : {b : E // P n b}) : {b : E // P (n + 1) b} :=
@@ -121,22 +105,21 @@ private theorem exists_controlled_corrections {f : G → E} (hf : f ∈ Z1 G E)
   have hstart : P 0 0 := by simpa [P] using hfB
   let s : (n : ℕ) → {b : E // P n b} :=
     Nat.rec (motive := fun n ↦ {b : E // P n b}) ⟨0, hstart⟩ step
+  have hs (n : ℕ) : s (n + 1) = step n (s n) := rfl
   let u (n : ℕ) : E := (s (n + 1)).val - (s n).val
   have hsum (n : ℕ) : ∑ k ∈ Finset.range n, u k = (s n).val := by
-    induction n with
-    | zero => simp [s]
-    | succ n ih => rw [Finset.sum_range_succ, ih]; simp [u]
+    simpa [u, s] using (Finset.sum_range_sub (fun k ↦ (s k).val) n)
   refine ⟨u, fun n ↦ ?_, fun n g ↦ ?_⟩
-  · exact (hnext n (s n).val (s n).property).2
+  · dsimp only [u]
+    rw [hs]
+    exact (hnext n (s n).val (s n).property).2
   · rw [hsum]
     exact (s n).property g
 
-/-- A uniform one-step approximate-primitive estimate on bounded continuous cocycles gives exact
-primitives with the same norm bound. Each residual is corrected before the next approximation;
-completeness and the ultrametric inequality remove the residual without increasing the bound.
-The hypothesis is the estimate on cocycles, not on arbitrary cochains. -/
-theorem exists_d0_eq_of_approx [CompleteSpace E]
-    (hnorm : ∀ (g : G) (y : E), ‖g • y‖ ≤ ‖y‖)
+/-- A uniform one-step estimate with primitive bound `C * R` and residual bound `R * q`, for
+fixed `q < 1`, gives an exact primitive of norm at most `C * B` for any continuous cocycle
+bounded by `B`. Completeness and the ultrametric inequality preserve the primitive bound. -/
+theorem exists_d0_eq_and_norm_le_of_approx_preimage_norm_le [CompleteSpace E]
     {q C : ℝ} (hq : q < 1)
     (happrox : ∀ (c : G → E), c ∈ Z1 G E → ∀ R : ℝ, 0 ≤ R → (∀ g, ‖c g‖ ≤ R) →
       ∃ u : E, ‖u‖ ≤ C * R ∧ ∀ g, ‖c g - d0 G E u g‖ ≤ R * q)
@@ -146,13 +129,24 @@ theorem exists_d0_eq_of_approx [CompleteSpace E]
   have hq₀ : 0 ≤ q := by simpa using (norm_nonneg _).trans (hres 1)
   have hB : 0 ≤ B := (norm_nonneg (f 1)).trans (hfB 1)
   obtain ⟨u, hu, hr⟩ := exists_controlled_corrections hf hq₀ hB hfB happrox
-  exact exists_d0_eq_of_controlled_corrections hnorm hq₀ hq hu hr
+  have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one hq₀ hq
+  have hu₀ : Tendsto u atTop (𝓝 0) :=
+    squeeze_zero_norm hu (by simpa using hpow.const_mul (C * B))
+  have hCB : 0 ≤ C * B := by simpa using (norm_nonneg (u 0)).trans (hu 0)
+  have hub (n : ℕ) : ‖u n‖ ≤ C * B :=
+    (hu n).trans (mul_le_of_le_one_right hCB (pow_le_one₀ hq₀ hq.le))
+  have hf_lim (g : G) :
+      Tendsto (fun n ↦ d0 G E (∑ k ∈ Finset.range n, u k) g) atTop (𝓝 (f g)) := by
+    have hres := squeeze_zero_norm (fun n ↦ hr n g) (by simpa using hpow.const_mul B)
+    simpa using (tendsto_const_nhds (x := f g)).sub hres
+  obtain ⟨-, heq, hnorm⟩ := summable_and_d0_tsum_eq_and_norm_le hu₀ hub hf_lim
+  exact ⟨∑' n, u n, heq, hnorm⟩
 
-/-- On a compact monoid, a uniform approximate-primitive estimate for continuous cocycles in
-complete ultrametric coefficients forces first continuous cohomology to vanish. Compactness
-ensures that every continuous cocycle is bounded. -/
-theorem subsingleton_H1_of_approx [CompleteSpace E] [CompactSpace G]
-    (hnorm : ∀ (g : G) (y : E), ‖g • y‖ ≤ ‖y‖)
+/-- On a compact monoid acting continuously on complete ultrametric coefficients, a uniform
+one-step estimate with primitive bound `C * R` that shrinks residual bounds by a fixed factor
+`q < 1` forces first continuous cohomology to vanish. Compactness bounds every continuous
+cocycle. -/
+theorem subsingleton_H1_of_approx_preimage_norm_le [CompleteSpace E] [CompactSpace G]
     {q C : ℝ} (hq : q < 1)
     (happrox : ∀ (c : G → E), c ∈ Z1 G E → ∀ R : ℝ, 0 ≤ R → (∀ g, ‖c g‖ ≤ R) →
       ∃ u : E, ‖u‖ ≤ C * R ∧ ∀ g, ‖c g - d0 G E u g‖ ≤ R * q) :
@@ -161,7 +155,10 @@ theorem subsingleton_H1_of_approx [CompleteSpace E] [CompactSpace G]
   induction x using QuotientAddGroup.induction_on with
   | _ f =>
     let c : C(G, E) := ⟨f.val, (mem_Z1_iff.mp f.property).1⟩
-    obtain ⟨b, hb, -⟩ := exists_d0_eq_of_approx hnorm hq happrox f.property c.norm_coe_le_norm
+    have hfB : ∀ g, ‖f.val g‖ ≤ ‖c‖ := by
+      simpa only [c, ContinuousMap.coe_mk] using c.norm_coe_le_norm
+    obtain ⟨b, hb, -⟩ :=
+      exists_d0_eq_and_norm_le_of_approx_preimage_norm_le hq happrox f.property hfB
     rw [H1pi_eq_zero_iff, ← hb]
     exact d0_mem_B1 b
 
