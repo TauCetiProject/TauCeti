@@ -279,7 +279,8 @@ theorem connectedComponentIn_eq_lensSpaceTorusRegion [NeZero p] (hm : IsCoprime 
 /-- **The regions are the connected components.** For `m` coprime to `p`, `k ↦ R_k` is a bijection
 from `ℤ/p` onto the connected components of the complement of the straight circles `α` of
 direction `(1, 0)` and `β` of direction `(m, p)`: the component of `k` has the carrier `R_k`
-(`TauCeti.carrierIn_lensSpaceTorusRegionEquiv`). -/
+(`TauCeti.carrierIn_lensSpaceTorusRegionEquiv`), and the component of a point of `R_k` is that of
+`k` (`TauCeti.lensSpaceTorusRegionEquiv_symm_mk`). -/
 def lensSpaceTorusRegionEquiv [NeZero p] (hm : IsCoprime m p) :
     ZMod p ≃ ConnectedComponents
       ↥(range (straightCircleHom UnitAddCircle ![1, 0]) ∪
@@ -294,6 +295,15 @@ def lensSpaceTorusRegionEquiv [NeZero p] (hm : IsCoprime m p) :
 theorem carrierIn_lensSpaceTorusRegionEquiv [NeZero p] (hm : IsCoprime m p) (k : ZMod p) :
     (lensSpaceTorusRegionEquiv hm k).carrierIn = lensSpaceTorusRegion p m k :=
   ConnectedComponents.carrierIn_equivOfIsOpenOfIsConnected_symm_apply _ _ _ _ k
+
+/-- A point of the region `R_k` lies in the connected component of the complement of `α ∪ β`
+corresponding to `k ∈ ℤ/p`. -/
+theorem lensSpaceTorusRegionEquiv_symm_mk [NeZero p] (hm : IsCoprime m p) {k : ZMod p}
+    (x : ↥(range (straightCircleHom UnitAddCircle ![1, 0]) ∪
+        range (straightCircleHom UnitAddCircle ![m, (p : ℤ)]))ᶜ)
+    (hx : (x : UnitAddTorus (Fin 2)) ∈ lensSpaceTorusRegion p m k) :
+    (lensSpaceTorusRegionEquiv hm).symm (.mk x) = k :=
+  ConnectedComponents.equivOfIsOpenOfIsConnected_mk _ _ _ _ x hx
 
 /-! ### The regions to either side of the arcs -/
 
