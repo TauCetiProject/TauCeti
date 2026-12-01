@@ -57,12 +57,11 @@ through any `y` is not strictly concave from the superlevel sets: some nonzero `
 theorem not_isStrictlyConcaveLevelSetAt_neg_norm_sq (hE : 2 ≤ finrank ℝ E) (y : E) :
     ¬IsStrictlyConcaveLevelSetAt 𝓘(ℝ, E) (fun z : E ↦ -‖z‖ ^ 2) y := by
   obtain ⟨w, hw0, hw⟩ :=
-    exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank (𝕜 := ℝ) {y} (by simp; omega)
+    exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank (𝕜 := ℝ) {y}
+      (by rw [Finset.card_singleton]; omega)
   intro h
-  have hpos := h.hessian_pos (v := w) hw0 (by
-    rw [mvfderiv_fun_neg]
-    exact (congrArg Neg.neg ((mvfderiv_norm_sq_model_space_apply y w).trans
-      (by rw [hw y (by simp), mul_zero]))).trans neg_zero)
+  have hpos := h.hessian_pos (v := w) hw0
+    ((mvfderiv_neg_norm_sq_model_space_apply y w).trans (by simp [hw y (by simp)]))
   have hneg := hpos.trans_eq (hessian_neg_norm_sq_model_space y w w)
   exact (neg_nonpos.2 (mul_pos two_pos (real_inner_self_pos.2 hw0)).le).not_gt hneg
 
@@ -76,25 +75,20 @@ theorem not_isStrictlyConcaveLevelSetAt_affine (hE : 2 ≤ finrank ℝ E) (ℓ :
     LinearMap.ker_ne_bot_of_finrank_lt (by rw [finrank_self]; omega)
   obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
   intro h
-  have hd : fderiv ℝ (fun z : E ↦ ℓ z + b) y w = 0 := by
-    rw [(ℓ.hasFDerivAt.add_const b).fderiv]
-    exact hw
-  have hpos := h.hessian_pos (v := w) hw0 ((mvfderiv_eq_fderiv_apply _ y w).trans hd)
+  have hpos := h.hessian_pos (v := w) hw0 (by rw [mvfderiv_affine_model_space]; exact hw)
   exact lt_irrefl 0 (hpos.trans_eq (hessian_affine_model_space ℓ b y w w))
 
 /-- **Check: `-|z|²`.** The level set of `-|z|²` through `y` is strictly concave from the
 superlevel sets iff `dim E = 1` and `y ≠ 0`. -/
 theorem isStrictlyConcaveLevelSetAt_neg_norm_sq_iff {y : E} :
     IsStrictlyConcaveLevelSetAt 𝓘(ℝ, E) (fun z : E ↦ -‖z‖ ^ 2) y ↔ finrank ℝ E = 1 ∧ y ≠ 0 := by
-  have hd (v : E) : mvfderiv 𝓘(ℝ, E) (fun z : E ↦ -‖z‖ ^ 2) y v = -(2 * ⟪y, v⟫_ℝ) := by
-    rw [mvfderiv_fun_neg]
-    exact congrArg Neg.neg (mvfderiv_norm_sq_model_space_apply y v)
   have hne : mvfderiv 𝓘(ℝ, E) (fun z : E ↦ -‖z‖ ^ 2) y ≠ 0 ↔ y ≠ 0 := by
-    refine ⟨fun h hy ↦ h (ContinuousLinearMap.ext fun (v : E) ↦ (hd v).trans ?_),
-      fun hy h ↦ hy ?_⟩
-    · rw [hy, inner_zero_left, mul_zero, neg_zero]
-      exact (zero_apply v).symm
-    · have h0 : -(2 * ⟪y, y⟫_ℝ) = 0 := (hd y).symm.trans (by rw [h]; exact zero_apply y)
+    refine ⟨fun h hy ↦ h ?_, fun hy h ↦ hy ?_⟩
+    · ext v
+      simp [hy]
+    · -- `0 y` is the zero functional applied to `y`, which is `0` by definition.
+      have h0 : -(2 * ⟪y, y⟫_ℝ) = 0 :=
+        (mvfderiv_neg_norm_sq_model_space_apply y y).symm.trans (DFunLike.congr_fun h y)
       simpa using h0
   refine ⟨fun h ↦ ⟨?_, hne.1 h.mvfderiv_ne_zero⟩, fun h ↦
     isStrictlyConcaveLevelSetAt_of_finrank_eq_one h.1 (hne.2 h.2)⟩
@@ -106,11 +100,8 @@ theorem isStrictlyConcaveLevelSetAt_neg_norm_sq_iff {y : E} :
 strictly concave from the superlevel sets iff `dim E = 1` and `ℓ ≠ 0`. -/
 theorem isStrictlyConcaveLevelSetAt_affine_model_space_iff {ℓ : E →L[ℝ] ℝ} {b : ℝ} {y : E} :
     IsStrictlyConcaveLevelSetAt 𝓘(ℝ, E) (fun z : E ↦ ℓ z + b) y ↔ finrank ℝ E = 1 ∧ ℓ ≠ 0 := by
-  have hd : mvfderiv 𝓘(ℝ, E) (fun z : E ↦ ℓ z + b) y = ℓ := ContinuousLinearMap.ext fun v ↦
-    (mvfderiv_eq_fderiv_apply _ y v).trans
-      (DFunLike.congr_fun (ℓ.hasFDerivAt.add_const b).fderiv v)
   have hne : mvfderiv 𝓘(ℝ, E) (fun z : E ↦ ℓ z + b) y ≠ 0 ↔ ℓ ≠ 0 := by
-    rw [hd]
+    rw [mvfderiv_affine_model_space]
     exact Iff.rfl
   refine ⟨fun h ↦ ⟨?_, hne.1 h.mvfderiv_ne_zero⟩, fun h ↦
     isStrictlyConcaveLevelSetAt_of_finrank_eq_one h.1 (hne.2 h.2)⟩

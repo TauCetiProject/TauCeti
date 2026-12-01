@@ -20,11 +20,11 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 On a flat inner product space with its standard Riemannian metric, the manifold gradient agrees
 with Mathlib's `gradient`; the squared norm therefore has differential `v ↦ 2 ⟪x, v⟫` and the
-expected radial gradient `2x`, of length `2 ‖x‖`, the negated squared norm has gradient `-2x`,
-and the squared norm of an orthogonal projection `P` has gradient `2 P x`. For an arbitrary
-Riemannian metric on a normed space, the gradient is read in linear coordinates through its
-pairing with constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric
-coefficient field `g`.
+expected radial gradient `2x`, of length `2 ‖x‖`, the negated squared norm has differential
+`v ↦ -(2 ⟪x, v⟫)` and gradient `-2x`, and the squared norm of an orthogonal projection `P` has
+gradient `2 P x`. For an arbitrary Riemannian metric on a normed space, the gradient is read in
+linear coordinates through its pairing with constant vectors, and its squared length is
+`|dφ|² = dφ(g⁻¹ dφ)` for the metric coefficient field `g`.
 
 Every nonzero continuous linear functional has nonzero gradient for any positive Riemannian
 metric. In particular, the first-coordinate function has nonzero gradient, whose normalization
@@ -113,6 +113,13 @@ theorem mvfderiv_norm_sq_model_space_apply {F : Type*} [NormedAddCommGroup F]
   have h (u : F) : fderiv ℝ (fun y : F ↦ ‖y‖ ^ 2) x u = 2 * inner ℝ x u := by
     simp [fderiv_norm_sq_apply]
   exact (mvfderiv_eq_fderiv_apply _ x v).trans (h v)
+
+/-- The differential of the negated squared norm at `x` is `v ↦ -(2 ⟪x, v⟫)`. Not `@[simp]`:
+`mvfderiv_eq_fderiv` already rewrites the left-hand side. -/
+theorem mvfderiv_neg_norm_sq_model_space_apply {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    mvfderiv 𝓘(ℝ, F) (fun y : F ↦ -‖y‖ ^ 2) x v = -(2 * inner ℝ x v) := by
+  rw [mvfderiv_fun_neg, neg_apply, mvfderiv_norm_sq_model_space_apply]
 
 /-- The gradient of the squared norm in the standard flat metric is the radial vector field: read
 in `F` through `NormedSpace.fromTangentSpace`, it is `2 • x`.

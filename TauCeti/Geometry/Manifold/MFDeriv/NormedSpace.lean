@@ -26,6 +26,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   equation.
 * `TauCeti.mvfderiv_eq_fderiv_apply`: on normed spaces, `mvfderiv` applied to a tangent vector is
   `fderiv` applied to it.
+* `TauCeti.mvfderiv_affine_model_space`: the differential of an affine map `y ↦ ℓ y + b` between
+  normed spaces is `ℓ`.
 * `HasFDerivAt.mfderiv_apply`: on normed spaces, the manifold derivative of a map with Fréchet
   derivative `f'` applies `f'` through the tangent-space identifications.
 * `TauCeti.mvfderiv_apply_eval`: the derivative of evaluation `a ↦ a u` of continuous linear maps
@@ -135,6 +137,13 @@ theorem mvfderiv_eq_fderiv_apply (f : F → F') (x : F) (v : TangentSpace 𝓘(�
     mvfderiv 𝓘(𝕜, F) f x v = fderiv 𝕜 f x v := by
   rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply]
   exact congrArg _ (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) x v)
+
+/-- The differential of an affine map `y ↦ ℓ y + b` between normed spaces is `ℓ` at every point.
+Not `@[simp]`: `mvfderiv_eq_fderiv` already rewrites the left-hand side. -/
+theorem mvfderiv_affine_model_space (ℓ : F →L[𝕜] F') (b : F') (x : F) :
+    mvfderiv 𝓘(𝕜, F) (fun y : F ↦ ℓ y + b) x = ℓ :=
+  ContinuousLinearMap.ext fun v ↦ (mvfderiv_eq_fderiv_apply _ x v).trans
+    (DFunLike.congr_fun (ℓ.hasFDerivAt.add_const b).fderiv v)
 
 /-- For a map between normed spaces with Fréchet derivative `f'` at `x`, the manifold derivative
 at `x` applies `f'` to a tangent vector, read through the model-space tangent identifications. -/
