@@ -53,7 +53,7 @@ The frame inequality uses the rank-weighted mean `mean`, the spread `spread` and
 `H`; `D` is the inverse good-row fraction and `F` the combined frame defect. The hypotheses on
 source, division, level, type, frame, and local gains are separate inequalities; the conclusion
 does not assume any pre-budgeted bound for the frame penalty. -/
-theorem sum_frobeniusRiesz_remainder_le_of_slope_ledger
+theorem sub_sum_frobeniusRieszMainTerm_re_le_of_slope_ledger
     {n : ℕ} [NeZero n] {G ι κ ω : Type*} [Group G] [Fintype G]
     (f : (ZMod n)ˣ →* G) (q : G →* ℂˣ) (J : Finset ι) (S : Finset κ) (W : Finset ω)
     (a : κ → ℝ) (w : ι → G → ℝ) (partner : κ → G)
@@ -84,15 +84,15 @@ theorem sum_frobeniusRiesz_remainder_le_of_slope_ledger
       2 * f.frobeniusRieszSum (univ.filter fun g ↦ q g ≠ 1) (fun g ↦ w j (partner τ * g)) (a τ)
     0 ≤ A → A ≤ 2 * P * a₀ → m * b ≤ a₀ → m ≤ k →
     (∀ u ∈ W, src u + gain + bulk - typeCost u - loss u ≤ divided u) →
-    (∀ u ∈ W, - (C * P * a₀ * La * (1 + m / k)) ≤ src u) →
+    (∀ u ∈ W, rank u ≠ 0 → - (C * P * a₀ * La * (1 + m / k)) ≤ src u) →
     (∀ u ∈ W, divided u ≤ divMax u) →
     (∀ u ∈ W, divMax u ≤ srcMax u + gain + bulk - typeCost u) →
     (∀ u ∈ W, ∀ v ∈ W, (srcMax u - cost u) - (src v - cost v) ≤
       C * P * a₀ * La * (2 + m / k) + C * m * B + C * A * Real.log k) →
-    (∀ u ∈ W, target + height u - bulk ≤
+    (∀ u ∈ W, rank u ≠ 0 → target + height u - bulk ≤
       stirling - A * logLevel u + C * P * a₀ * La + C * m * (B + N) * x ^ ε) →
-    (∀ u ∈ W, level + m * logType - C * (La + m ^ 2 * La / k) ≤ logLevel u) →
-    (∀ u ∈ W, typeCost u ≤ A * (m * logType) + C * m * B) →
+    (∀ u ∈ W, rank u ≠ 0 → level + m * logType - C * (La + m ^ 2 * La / k) ≤ logLevel u) →
+    (∀ u ∈ W, rank u ≠ 0 → typeCost u ≤ A * (m * logType) + C * m * B) →
     (∀ u ∈ W, loss u ≤ sourceLoss) →
     mean - D * (4 * spread * Real.log (1 + H / spread) + F * H) ≤ target →
     primeSum - gain ≤ C * P * m * b →
@@ -106,8 +106,10 @@ theorem sum_frobeniusRiesz_remainder_le_of_slope_ledger
         (mul_nonneg (Nat.cast_nonneg J.card) hBN)
   rcases J.eq_empty_or_nonempty with hJ | hJ
   · have ha₀ : 0 ≤ a₀ := zero_le_one.trans (hb.trans hba)
-    simpa [primeSum, m, hJ] using mul_nonneg (Real.rpow_nonneg hx (3 * ε))
-      (mul_nonneg (Nat.cast_nonneg S.card) ha₀)
+    simpa only [primeSum, m, hJ, sum_empty, sub_self, card_empty, Nat.cast_zero, ne_eq,
+      OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, add_zero, mul_one, zero_mul]
+      using mul_nonneg (Real.rpow_nonneg hx (3 * ε))
+        (mul_nonneg (Nat.cast_nonneg S.card) ha₀)
   have hm : 0 < m := Nat.cast_pos.mpr hJ.card_pos
   let U := C * P * a₀ * La * (2 + m / k) + C * m * B + C * A * Real.log k + sourceLoss
   have hmass : 0 < ∑ u ∈ W, (rank u : ℝ) := by exact_mod_cast hrank
@@ -120,8 +122,8 @@ theorem sum_frobeniusRiesz_remainder_le_of_slope_ledger
       (gain := gain + bulk)
       (T := 0) (V := 0) (fun _ _ ↦ Nat.cast_nonneg _) hmass
       (fun u hu ↦ sub_le_sub_right (hdivMax₀ u hu) _)
-      (fun u hu ↦ by simp [cost]; linarith only [hsrc u hu])
-      (fun u hu ↦ by simp [cost]; linarith only [hdivMax u hu])
+      (fun u hu ↦ by dsimp only [cost]; linarith only [hsrc u hu])
+      (fun u hu ↦ by dsimp only [cost]; linarith only [hdivMax u hu])
       hcross (by simp) (by simp) hloss
   have hpen := thetaChainFramePenalty_le hus.1 hus.2 (Real.rpow_nonneg hx c)
     (zero_le_one.trans hb) hD₀ (F := F)
@@ -130,8 +132,7 @@ theorem sum_frobeniusRiesz_remainder_le_of_slope_ledger
     simpa only [mean, Finset.centerMass, smul_eq_mul, div_eq_inv_mul] using
       sub_le_sub_left hpen mean |>.trans hframe
   have hbound := f.sub_sum_frobeniusRieszMainTerm_re_le_of_slope_bounds q J S W a w
-    rank hrank hrd hw hA₀ (fun u hu _ ↦ hsrc u hu) (fun u hu _ ↦ hsrc₀ u hu)
-    (fun u hu _ ↦ hdiv u hu) (fun u hu _ ↦ hlevel u hu) (fun u hu _ ↦ htype u hu)
+    rank hrank hrd hw hA₀ (fun u hu _ ↦ hsrc u hu) hsrc₀ hdiv hlevel htype
     (fun u hu _ ↦ hloss u hu) havg hlocal
   have hP : 1 ≤ P := by
     dsimp only [P]
