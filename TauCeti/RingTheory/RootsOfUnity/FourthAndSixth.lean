@@ -18,11 +18,9 @@ primitive sixth root of unity. So if `2` is invertible and `3 ≠ 0`, for a squa
 the element `(1 + θ) * ⅟2` is a primitive sixth root of unity. These are the exceptional roots of
 unity of the quadratic fields `ℚ(√-1)` and `ℚ(√-3)`.
 
-Conversely, in an integral domain every primitive `n`-th root of unity is a root of `Φₙ`
-(Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cyclotomic_six` for `n = 6`).
-
-Tau Ceti PR #45809 independently develops an overlapping generalisation of these criteria; the
-ring-level form `(1 + θ) * ⅟2` of the exceptional sixth root follows its formulation.
+Conversely, in an integral domain, for `0 < n` every primitive `n`-th root of unity is a root
+of `Φₙ` (Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cyclotomic_six` for
+`n = 6`).
 
 ## Main results
 
@@ -65,6 +63,7 @@ theorem isPrimitiveRoot_six_of_sq_sub_add_one_eq_zero [NeZero (2 : R)] [NeZero (
   · obtain rfl := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).1 hp3
     exact fun he ↦ NeZero.ne (3 : R) (by linear_combination (μ + 2) * h - (μ + 1) * he)
 
+-- The ring-level form `(1 + θ) * ⅟2` follows the formulation in Tau Ceti PR #45809.
 /-- **The exceptional sixth root of unity.** In a commutative ring where `2` is invertible and
 `3 ≠ 0`, if `θ² = -3`, then `(1 + θ) * ⅟2` is a primitive sixth root of unity: it is a root of
 `Φ₆ = X² - X + 1`. -/
