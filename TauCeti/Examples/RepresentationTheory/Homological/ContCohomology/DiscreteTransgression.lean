@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.ZMod.TrivialAction
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression.Character
 
 /-!
@@ -37,14 +38,13 @@ namespace TauCeti.Examples.DiscreteTransgression
 
 /-- The trivial action of `ℤ/4` on `ℤ/2`. -/
 local instance trivialActionZModFour : DistribMulAction (Multiplicative (ZMod 4)) (ZMod 2) :=
-  DistribMulAction.compHom _ (1 : Multiplicative (ZMod 4) →* ℕ)
+  trivialZModAction 2 _
 
 /-- The trivial action of `ℤ/4` on `ℤ/2` is continuous for the discrete topologies. -/
 local instance continuousSMulZModFour : ContinuousSMul (Multiplicative (ZMod 4)) (ZMod 2) :=
   ⟨continuous_of_discreteTopology⟩
 
-theorem smul_eq_self_zModFour (g : Multiplicative (ZMod 4)) (m : ZMod 2) : g • m = m :=
-  one_smul ℕ m
+theorem smul_eq_self_zModFour (g : Multiplicative (ZMod 4)) (m : ZMod 2) : g • m = m := rfl
 
 /-- The subgroup `2ℤ/4` of `ℤ/4`. -/
 abbrev twoZModFour : Subgroup (Multiplicative (ZMod 4)) := Subgroup.zpowers (ofAdd 2)
@@ -83,15 +83,13 @@ theorem charTwoZModFour_apply_two :
 def classTwoZModFour : H1ConjInvariants (Multiplicative (ZMod 4)) (ZMod 2) twoZModFour :=
   ⟨(H1EquivOfSmulEqSelf (fun (n : twoZModFour) (m : ZMod 2) ↦ smul_eq_self_zModFour n m)).symm
       (Additive.ofMul charTwoZModFour),
-    (mem_H1ConjInvariants_iff_of_smul_eq_self smul_eq_self_zModFour).2 fun g n ↦ by
-      congr 2
-      ext
-      simp [mul_inv_cancel_comm]⟩
+    mem_H1ConjInvariants_of_smul_eq_self_of_le_center smul_eq_self_zModFour
+      (le_top.trans_eq CommGroup.center_eq_top.symm) _⟩
 
 /-- Every homomorphism `ℤ/4 → ℤ/2` kills `2`. -/
 theorem map_ofAdd_two_zModFour (ψ : Multiplicative (ZMod 4) →* Multiplicative (ZMod 2)) :
     ψ (ofAdd 2) = 1 := by
-  have h : (ofAdd (2 : ZMod 4)) = ofAdd 1 * ofAdd 1 := rfl
+  have h : (ofAdd (2 : ZMod 4)) = ofAdd 1 * ofAdd 1 := by decide
   rw [h, map_mul]
   generalize ψ (ofAdd 1) = x
   induction x using Multiplicative.rec with
@@ -140,14 +138,13 @@ abbrev KleinFour : Type := Multiplicative (ZMod 2) × Multiplicative (ZMod 2)
 
 /-- The trivial action of `ℤ/2 × ℤ/2` on `ℤ/2`. -/
 local instance trivialActionKleinFour : DistribMulAction KleinFour (ZMod 2) :=
-  DistribMulAction.compHom _ (1 : KleinFour →* ℕ)
+  trivialZModAction 2 _
 
 /-- The trivial action of `ℤ/2 × ℤ/2` on `ℤ/2` is continuous for the discrete topologies. -/
 local instance continuousSMulKleinFour : ContinuousSMul KleinFour (ZMod 2) :=
   ⟨continuous_of_discreteTopology⟩
 
-theorem smul_eq_self_kleinFour (g : KleinFour) (m : ZMod 2) : g • m = m :=
-  one_smul ℕ m
+theorem smul_eq_self_kleinFour (g : KleinFour) (m : ZMod 2) : g • m = m := rfl
 
 /-- The first factor `ℤ/2 × 0` of `ℤ/2 × ℤ/2`. -/
 abbrev firstFactor : Subgroup KleinFour := (MonoidHom.inl _ _).range
@@ -159,7 +156,7 @@ def firstFactorRetraction : KleinFour →* firstFactor :=
 
 theorem firstFactorRetraction_apply (n : firstFactor) : firstFactorRetraction n = n := by
   obtain ⟨_, a, rfl⟩ := n
-  rfl
+  ext <;> simp [firstFactorRetraction]
 
 /-- **Every transgression of `ℤ/2 × 0 ⊂ ℤ/2 × ℤ/2` vanishes**, since the first factor is a
 retract. -/
@@ -174,6 +171,15 @@ def charFirstFactor : firstFactor →ₜ* Multiplicative (ZMod 2) where
   toMonoidHom := (MonoidHom.fst _ _).comp firstFactor.subtype
   continuous_toFun := continuous_of_discreteTopology
 
+theorem charFirstFactor_apply (n : firstFactor) : charFirstFactor n = (n : KleinFour).1 := by
+  simp [charFirstFactor]
+
+theorem charFirstFactor_ne_one : charFirstFactor ≠ 1 := fun h ↦ by
+  have h1 := DFunLike.congr_fun h ⟨MonoidHom.inl _ _ (ofAdd 1), ofAdd 1, rfl⟩
+  simp only [charFirstFactor_apply, ContinuousMonoidHom.coe_one, Pi.one_apply,
+    MonoidHom.inl_apply] at h1
+  exact absurd h1 (by decide)
+
 /-- **The nonzero character of `ℤ/2 × 0` has an invariant class with vanishing transgression**,
 unlike the nonzero character of `2ℤ/4 ⊂ ℤ/4`. -/
 theorem exists_ne_zero_discreteTransgression_eq_zero_kleinFour :
@@ -183,15 +189,12 @@ theorem exists_ne_zero_discreteTransgression_eq_zero_kleinFour :
           charFirstFactor ∧ y ≠ 0 ∧ discreteTransgression KleinFour (ZMod 2) firstFactor y = 0 := by
   refine ⟨⟨(H1EquivOfSmulEqSelf (fun (n : firstFactor) (m : ZMod 2) ↦
       smul_eq_self_kleinFour n m)).symm (Additive.ofMul charFirstFactor),
-    (mem_H1ConjInvariants_iff_of_smul_eq_self smul_eq_self_kleinFour).2 fun g n ↦ by
-      congr 2
-      exact Subtype.ext (by rw [MulAut.conjNormal_apply, mul_inv_cancel_comm])⟩, by simp,
-    fun h ↦ ?_,
-    discreteTransgression_eq_zero_kleinFour _⟩
-  have h1 := congrArg (fun y : H1ConjInvariants KleinFour (ZMod 2) firstFactor ↦
-    Additive.toMul (H1EquivOfSmulEqSelf
-      (fun (n : firstFactor) (m : ZMod 2) ↦ smul_eq_self_kleinFour n m) (y : H1 _ _))
-        ⟨(ofAdd 1, 1), ofAdd 1, rfl⟩) h
-  simp [charFirstFactor] at h1
+    mem_H1ConjInvariants_of_smul_eq_self_of_le_center smul_eq_self_kleinFour
+      (le_top.trans_eq CommGroup.center_eq_top.symm) _⟩, by simp,
+    fun h ↦ charFirstFactor_ne_one ?_, discreteTransgression_eq_zero_kleinFour _⟩
+  apply Additive.ofMul.injective
+  apply (H1EquivOfSmulEqSelf
+    (fun (n : firstFactor) (m : ZMod 2) ↦ smul_eq_self_kleinFour n m)).symm.injective
+  simpa using congrArg Subtype.val h
 
 end TauCeti.Examples.DiscreteTransgression
