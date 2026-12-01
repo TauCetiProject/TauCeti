@@ -87,7 +87,8 @@ the closure of `H`.
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
   with Galois extension above it, without a Galois assumption on the original base
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
-  only `⊥` is fixed by the whole Galois group, and only `⊤` by the trivial subgroup.
+  in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
+  has trivial fixing subgroup.
 * `InfiniteGalois.fixingSubgroup_injective`: in a Galois extension, possibly infinite, an
   intermediate field is determined by its fixing subgroup.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
