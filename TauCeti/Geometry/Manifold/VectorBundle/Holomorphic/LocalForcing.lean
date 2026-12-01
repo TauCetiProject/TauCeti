@@ -45,7 +45,7 @@ include hc hxc hxt hU hxU in
 conjugate-Wirtinger equation near `x` by a smooth section compactly supported in `U`. The fibre
 value `v` at `x` is arbitrary. The equation is stated for the actual section reading and for
 all complex tangent vectors of the coordinate plane. -/
-theorem exists_smoothSection_conjWirtingerDeriv_chartReading_eq_near [CompleteSpace F]
+theorem exists_contMDiffSection_eventually_conjWirtingerDeriv_chartReading_eq [CompleteSpace F]
     {W : Set ℂ} (hW : IsOpen W) (hxW : c x ∈ W) {f : ℂ → F} (hf : ContDiffOn ℝ ∞ f W)
     (v : V x) :
     ∃ s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯, IsCompact s.tsupport ∧ s.tsupport ⊆ U ∧ s x = v ∧
