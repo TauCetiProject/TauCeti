@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -475,15 +474,15 @@ theorem frobenius_norm_toBlock_not_eq_of_mem_unitaryGroup [DecidableEq n] {U : M
     rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hU, toBlock_one_self]
   have hcol : (Uᴴ * U).toBlock p p = 1 := by
     rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp hU, toBlock_one_self]
-  rw [toBlock_mul_eq_add p p p, toBlock_conjTranspose, toBlock_conjTranspose] at hrow hcol
+  rw [toBlock_mul_eq_add p p p] at hrow hcol
+  simp only [toBlock, ← conjTranspose_submatrix] at hrow hcol ⊢
   have hr := congrArg (fun M ↦ RCLike.re M.trace) hrow
   have hc := congrArg (fun M ↦ RCLike.re M.trace) hcol
   simp only [trace_add, map_add] at hr hc
-  rw [trace_mul_comm (U.toBlock p p), trace_mul_comm (U.toBlock p fun i ↦ ¬p i)] at hr
+  rw [trace_mul_comm (U.submatrix _ _), trace_mul_comm (U.submatrix _ _)] at hr
   simp only [re_trace_conjTranspose_mul_self] at hr hc
-  have hsq : ‖U.toBlock (fun i ↦ ¬p i) p‖ ^ 2 = ‖U.toBlock p fun i ↦ ¬p i‖ ^ 2 := by
-    linarith
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
+  linarith
 
 open scoped Matrix.Norms.Frobenius in
 /-- Each entry of a real matrix is bounded in absolute value by the square root of the trace of

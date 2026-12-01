@@ -7,16 +7,16 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
-import TauCeti.Data.Matrix.Block
 
 /-!
 # Principal minors of unitary matrices
 
 Let `k` be a square matrix over `ℝ` or `ℂ`, `p` a predicate on its indices and
-`A = k.toBlock p p` the principal submatrix on the indices satisfying `p`. If the rows of `k`
-indexed by `p` are orthonormal, then the rows of `A` together with those of the off-diagonal block
-`B = k.toBlock p (¬ p)` form an orthonormal family, `A Aᴴ + B Bᴴ = 1`. Applying
-`λ ≤ exp (λ - 1)` to the eigenvalues of `A Aᴴ` gives
+`A = k.toBlock p p` the principal submatrix on the indices satisfying `p`. Let
+`B = k.toBlock p (¬ p)` be the off-diagonal block on the same rows. Each row of `k` indexed by `p`
+is the concatenation of the corresponding rows of `A` and `B`, so if these rows of `k` are
+orthonormal, then their Gram matrix is `A Aᴴ + B Bᴴ = 1`. Applying `λ ≤ exp (λ - 1)` to the
+eigenvalues of `A Aᴴ` gives
 
 `‖det A‖ ^ 2 ≤ exp (-‖B‖ ^ 2)`,
 
@@ -65,11 +65,11 @@ the block of `k` on the rows in `p` and the columns not in `p`, with its Frobeni
 theorem norm_det_toBlock_sq_le_exp_neg_frobenius_norm_toBlock_sq {k : Matrix n n 𝕜}
     {p : n → Prop} [DecidablePred p] (hk : (k * kᴴ).toBlock p p = 1) :
     ‖(k.toBlock p p).det‖ ^ 2 ≤ Real.exp (-‖k.toBlock p fun i ↦ ¬p i‖ ^ 2) := by
-  -- The rows of `A` and `B` together are the orthonormal rows of `k` indexed by `p`.
+  -- Concatenating corresponding rows of `A` and `B` gives the orthonormal rows of `k` in `p`.
   have hAB : k.toBlock p p * (k.toBlock p p)ᴴ =
       1 - (k.toBlock p fun i ↦ ¬p i) * (k.toBlock p fun i ↦ ¬p i)ᴴ := by
-    rw [eq_sub_iff_add_eq, ← hk, toBlock_mul_eq_add p p p k kᴴ, toBlock_conjTranspose,
-      toBlock_conjTranspose]
+    rw [eq_sub_iff_add_eq, ← hk, toBlock_mul_eq_add p p p k kᴴ]
+    simp only [toBlock, ← conjTranspose_submatrix]
   set A := k.toBlock p p
   set B := k.toBlock p fun i ↦ ¬p i
   have hdet : RCLike.re (A * Aᴴ).det = ‖A.det‖ ^ 2 := by

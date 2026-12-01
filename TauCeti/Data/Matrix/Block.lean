@@ -79,8 +79,6 @@ them.
 * `Matrix.conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks`: congruence by a
   block-diagonal matrix is blockwise congruence.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
-* `Matrix.toBlock_conjTranspose`: a block of a conjugate transpose is the conjugate transpose of
-  the transposed block.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
@@ -320,13 +318,6 @@ public theorem toBlocks₂₂_map : (M.map f).toBlocks₂₂ = M.toBlocks₂₂.
   (rfl)
 
 end ToBlocksMap
-
-/-- The block of a conjugate transpose on rows `p` and columns `q` is the conjugate transpose of
-the block on rows `q` and columns `p`. -/
-@[simp]
-public theorem toBlock_conjTranspose {m n α : Type*} [Star α] (M : Matrix m n α)
-    (p : n → Prop) (q : m → Prop) : Mᴴ.toBlock p q = (M.toBlock q p)ᴴ :=
-  (rfl)
 
 /-- The power of an upper two-block matrix, with its off-diagonal block given by the finite
 convolution of the two diagonal-block powers. -/
