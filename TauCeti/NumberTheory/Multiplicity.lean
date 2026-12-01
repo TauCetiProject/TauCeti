@@ -88,6 +88,11 @@ so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1)
 
 public section
 
+/-- If `n ≡ 3 (mod 8)`, the dyadic valuation of `n + 1` is exactly two. -/
+theorem TauCeti.multiplicity_two_add_one_eq_two_of_mod_eight {n : ℕ} (hn : n % 8 = 3) :
+    multiplicity 2 (n + 1) = 2 :=
+  multiplicity_eq_of_dvd_of_not_dvd (by omega) (by omega)
+
 namespace Nat
 
 variable {p : ℕ} [hp : Fact p.Prime]

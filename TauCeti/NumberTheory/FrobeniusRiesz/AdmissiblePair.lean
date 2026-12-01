@@ -116,12 +116,6 @@ theorem d_multiplicity_eq_three (h : IsAdmissibleAuxiliaryPair B 3 q d) :
 
 end IsAdmissibleAuxiliaryPair
 
-/-- If `n ≡ 3 (mod 8)`, then the dyadic valuation of `n + 1` is exactly two. This applies to
-the first prime `q` of a sharp admissible pair. -/
-theorem multiplicity_two_add_one_eq_two_of_mod_eight {n : ℕ} (hn : n % 8 = 3) :
-    multiplicity 2 (n + 1) = 2 :=
-  multiplicity_eq_of_dvd_of_not_dvd (by omega) (by omega)
-
 /-- At dyadic bound `3`, if `q ≡ 3 (mod 8)`, the admissible second primes are precisely those
 congruent to `7` modulo `16` with the prescribed odd divisors of `d + 1`. -/
 theorem isAdmissibleAuxiliaryPair_iff_of_mod_eight {B : ℝ} {q d : ℕ}
