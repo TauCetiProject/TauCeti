@@ -254,7 +254,8 @@ theorem inclusion_affineWeylGroup_eq_mulEquiv_inl (w : P.affineWeylGroup) :
   simp
 
 /-- The alcove stabilizer inclusion is the second-factor inclusion in the decomposition. -/
-theorem inclusion_stabilizer_eq_mulEquiv_inr (ω : P.fundamentalAlcoveStabilizer b) :
+theorem inclusion_fundamentalAlcoveStabilizer_eq_mulEquiv_inr
+    (ω : P.fundamentalAlcoveStabilizer b) :
     Subgroup.inclusion (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω =
       P.extendedAffineWeylGroupMulEquiv b (.inr ω) := by
   apply Subtype.ext

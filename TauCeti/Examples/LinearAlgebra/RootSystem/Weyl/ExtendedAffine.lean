@@ -43,7 +43,7 @@ example (ω : P.fundamentalAlcoveStabilizer b) (hω : ω ≠ 1) :
   intro i
   have hi : Function.Injective i := Subgroup.inclusion_injective _
   have hω' : i ω ≠ 1 := fun h ↦ hω (hi (h.trans (map_one i).symm))
-  rw [b.extendedAffineBruhatLE_stabilizer_iff,
+  rw [b.extendedAffineBruhatLE_inclusion_fundamentalAlcoveStabilizer_iff,
     b.extendedAffineBruhatLE_iff_eq_of_length_eq_zero b.extendedAffineLength_one]
   exact ⟨Ne.symm hω', hω'⟩
 

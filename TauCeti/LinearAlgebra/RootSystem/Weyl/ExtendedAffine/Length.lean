@@ -147,7 +147,8 @@ theorem extendedAffineLength_one : b.extendedAffineLength 1 = 0 :=
 
 /-- An alcove stabilizer has length zero. -/
 @[simp]
-theorem extendedAffineLength_stabilizer (ω : P.fundamentalAlcoveStabilizer b) :
+theorem extendedAffineLength_inclusion_fundamentalAlcoveStabilizer
+    (ω : P.fundamentalAlcoveStabilizer b) :
     b.extendedAffineLength (Subgroup.inclusion
       (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω) = 0 :=
   (b.extendedAffineLength_eq_zero_iff _).mpr ω.property
@@ -164,34 +165,38 @@ theorem extendedAffineLength_inv (f : P.extendedAffineWeylGroup) :
 
 /-- Right multiplication by an alcove stabilizer preserves extended affine length. -/
 @[simp]
-theorem extendedAffineLength_mul_stabilizer (f : P.extendedAffineWeylGroup)
+theorem extendedAffineLength_mul_inclusion_fundamentalAlcoveStabilizer
+    (f : P.extendedAffineWeylGroup)
     (ω : P.fundamentalAlcoveStabilizer b) :
     b.extendedAffineLength (f * Subgroup.inclusion
       (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω) =
       b.extendedAffineLength f := by
   obtain ⟨x, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective f
-  rw [inclusion_stabilizer_eq_mulEquiv_inr b, ← map_mul,
+  rw [inclusion_fundamentalAlcoveStabilizer_eq_mulEquiv_inr b, ← map_mul,
     extendedAffineLength_mulEquiv, extendedAffineLength_mulEquiv]
   simp
 
 /-- Left multiplication by an alcove stabilizer preserves extended affine length. -/
 @[simp]
-theorem extendedAffineLength_stabilizer_mul (f : P.extendedAffineWeylGroup)
+theorem extendedAffineLength_inclusion_fundamentalAlcoveStabilizer_mul
+    (f : P.extendedAffineWeylGroup)
     (ω : P.fundamentalAlcoveStabilizer b) :
     b.extendedAffineLength (Subgroup.inclusion
       (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω * f) =
       b.extendedAffineLength f := by
   rw [← extendedAffineLength_inv, mul_inv_rev, ← map_inv,
-    extendedAffineLength_mul_stabilizer, extendedAffineLength_inv]
+    extendedAffineLength_mul_inclusion_fundamentalAlcoveStabilizer, extendedAffineLength_inv]
 
 /-- Conjugation by a length-zero element preserves extended affine length. -/
-theorem extendedAffineLength_stabilizer_conj (f : P.extendedAffineWeylGroup)
+theorem extendedAffineLength_inclusion_fundamentalAlcoveStabilizer_conj
+    (f : P.extendedAffineWeylGroup)
     (ω : P.fundamentalAlcoveStabilizer b) :
     b.extendedAffineLength (Subgroup.inclusion
         (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω * f *
       (Subgroup.inclusion (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω)⁻¹) =
       b.extendedAffineLength f := by
-  rw [← map_inv, extendedAffineLength_mul_stabilizer, extendedAffineLength_stabilizer_mul]
+  rw [← map_inv, extendedAffineLength_mul_inclusion_fundamentalAlcoveStabilizer,
+    extendedAffineLength_inclusion_fundamentalAlcoveStabilizer_mul]
 
 section Lattice
 
@@ -260,7 +265,7 @@ theorem latticeAffineLength_one : b.latticeAffineLength Y hQ hP 1 = 0 := by
 
 /-- An element of the lattice alcove stabilizer has length zero. -/
 @[simp]
-theorem latticeAffineLength_stabilizer
+theorem latticeAffineLength_inclusion_latticeFundamentalAlcoveStabilizer
     (ω : P.latticeFundamentalAlcoveStabilizer b Y hQ hP) :
     b.latticeAffineLength Y hQ hP (Subgroup.inclusion
       (latticeFundamentalAlcoveStabilizer_le_latticeAffineWeylGroup b hQ hP) ω) = 0 :=
@@ -268,36 +273,40 @@ theorem latticeAffineLength_stabilizer
 
 /-- Right multiplication by a lattice alcove stabilizer preserves lattice affine length. -/
 @[simp]
-theorem latticeAffineLength_mul_stabilizer (f : P.latticeAffineWeylGroup Y hQ hP)
+theorem latticeAffineLength_mul_inclusion_latticeFundamentalAlcoveStabilizer
+    (f : P.latticeAffineWeylGroup Y hQ hP)
     (ω : P.latticeFundamentalAlcoveStabilizer b Y hQ hP) :
     b.latticeAffineLength Y hQ hP (f * Subgroup.inclusion
       (latticeFundamentalAlcoveStabilizer_le_latticeAffineWeylGroup b hQ hP) ω) =
       b.latticeAffineLength Y hQ hP f := by
   simpa only [latticeAffineLength_eq_extendedAffineLength, map_mul,
     inclusion_inclusion_latticeFundamentalAlcoveStabilizer] using
-    b.extendedAffineLength_mul_stabilizer
+    b.extendedAffineLength_mul_inclusion_fundamentalAlcoveStabilizer
       (Subgroup.inclusion (P.latticeAffineWeylGroup_le_extendedAffineWeylGroup hQ hP) f)
       (Subgroup.inclusion
         (latticeFundamentalAlcoveStabilizer_le_fundamentalAlcoveStabilizer b hQ hP) ω)
 
 /-- Left multiplication by a lattice alcove stabilizer preserves lattice affine length. -/
 @[simp]
-theorem latticeAffineLength_stabilizer_mul (f : P.latticeAffineWeylGroup Y hQ hP)
+theorem latticeAffineLength_inclusion_latticeFundamentalAlcoveStabilizer_mul
+    (f : P.latticeAffineWeylGroup Y hQ hP)
     (ω : P.latticeFundamentalAlcoveStabilizer b Y hQ hP) :
     b.latticeAffineLength Y hQ hP (Subgroup.inclusion
       (latticeFundamentalAlcoveStabilizer_le_latticeAffineWeylGroup b hQ hP) ω * f) =
       b.latticeAffineLength Y hQ hP f := by
   rw [← latticeAffineLength_inv, mul_inv_rev, ← map_inv,
-    latticeAffineLength_mul_stabilizer, latticeAffineLength_inv]
+    latticeAffineLength_mul_inclusion_latticeFundamentalAlcoveStabilizer, latticeAffineLength_inv]
 
 /-- Conjugation by a lattice alcove stabilizer preserves lattice affine length. -/
-theorem latticeAffineLength_stabilizer_conj (f : P.latticeAffineWeylGroup Y hQ hP)
+theorem latticeAffineLength_inclusion_latticeFundamentalAlcoveStabilizer_conj
+    (f : P.latticeAffineWeylGroup Y hQ hP)
     (ω : P.latticeFundamentalAlcoveStabilizer b Y hQ hP) :
     let i := Subgroup.inclusion
       (latticeFundamentalAlcoveStabilizer_le_latticeAffineWeylGroup b hQ hP)
     b.latticeAffineLength Y hQ hP (i ω * f * (i ω)⁻¹) = b.latticeAffineLength Y hQ hP f := by
   intro i
-  rw [← map_inv, latticeAffineLength_mul_stabilizer, latticeAffineLength_stabilizer_mul]
+  rw [← map_inv, latticeAffineLength_mul_inclusion_latticeFundamentalAlcoveStabilizer,
+    latticeAffineLength_inclusion_latticeFundamentalAlcoveStabilizer_mul]
 
 end Lattice
 

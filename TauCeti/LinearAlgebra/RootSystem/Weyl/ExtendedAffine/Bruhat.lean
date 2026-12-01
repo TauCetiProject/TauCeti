@@ -119,12 +119,14 @@ theorem extendedAffineBruhatLE_iff_eq_of_length_eq_zero {f g : P.extendedAffineW
 /-- An element lies below an alcove stabilizer exactly when it equals that stabilizer.
 In particular, distinct stabilizers are incomparable. -/
 @[simp]
-theorem extendedAffineBruhatLE_stabilizer_iff (f : P.extendedAffineWeylGroup)
+theorem extendedAffineBruhatLE_inclusion_fundamentalAlcoveStabilizer_iff
+    (f : P.extendedAffineWeylGroup)
     (ω : P.fundamentalAlcoveStabilizer b) :
     b.ExtendedAffineBruhatLE f (Subgroup.inclusion
       (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω) ↔
       f = Subgroup.inclusion (P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b) ω :=
-  b.extendedAffineBruhatLE_iff_eq_of_length_eq_zero (b.extendedAffineLength_stabilizer ω)
+  b.extendedAffineBruhatLE_iff_eq_of_length_eq_zero
+    (b.extendedAffineLength_inclusion_fundamentalAlcoveStabilizer ω)
 
 section Lattice
 
@@ -209,14 +211,15 @@ theorem latticeAffineBruhatLE_iff_eq_of_length_eq_zero
 
 /-- An element lies below a lattice alcove stabilizer exactly when it equals that stabilizer. -/
 @[simp]
-theorem latticeAffineBruhatLE_stabilizer_iff (f : P.latticeAffineWeylGroup Y hQ hP)
+theorem latticeAffineBruhatLE_inclusion_latticeFundamentalAlcoveStabilizer_iff
+    (f : P.latticeAffineWeylGroup Y hQ hP)
     (ω : P.latticeFundamentalAlcoveStabilizer b Y hQ hP) :
     b.LatticeAffineBruhatLE Y hQ hP f (Subgroup.inclusion
       (latticeFundamentalAlcoveStabilizer_le_latticeAffineWeylGroup b hQ hP) ω) ↔
       f = Subgroup.inclusion
         (latticeFundamentalAlcoveStabilizer_le_latticeAffineWeylGroup b hQ hP) ω :=
   b.latticeAffineBruhatLE_iff_eq_of_length_eq_zero Y hQ hP
-    (b.latticeAffineLength_stabilizer Y hQ hP ω)
+    (b.latticeAffineLength_inclusion_latticeFundamentalAlcoveStabilizer Y hQ hP ω)
 
 end Lattice
 
