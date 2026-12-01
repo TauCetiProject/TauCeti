@@ -123,15 +123,6 @@ private theorem intervalIntegrable_norm_sq_alongCurve (hab : a < b)
   rw [uIoo_of_le hab.le] at hr
   simp only [D, alongCurveWithin_of_mem_nhds _ γ W (Icc_mem_nhds hr.1 hr.2)]
 
-omit [FiniteDimensional ℝ E] in
-/-- The squared norm of a field with a continuous lift on a set is continuous on that set. -/
-private theorem continuousOn_norm_sq
-    (hW : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 0 (fun r ↦ TotalSpace.mk' E (γ r) (W r)) s) :
-    ContinuousOn (fun r ↦ ‖W r‖ ^ 2) s :=
-  (ContMDiffOn.inner_bundle (IB := I) (F := E) (E := fun x : M ↦ TangentSpace I x) (b := γ)
-    (h := IsContMDiffRiemannianBundle.of_le (n := ∞) zero_le) hW hW).continuousOn.congr
-    fun r _ ↦ (real_inner_self_eq_norm_sq (W r)).symm
-
 /-- The fundamental theorem of calculus for the squared norm of a field `W` with a `C¹` lift on
 `[a, b]`: `‖W(t)‖² - ‖W(a)‖² = ∫_a^t 2 ⟪D_t W, W⟫` for `t ∈ [a, b]`. -/
 theorem norm_sq_sub_norm_sq_eq_integral_inner_alongCurve
@@ -143,7 +134,8 @@ theorem norm_sq_sub_norm_sq_eq_integral_inner_alongCurve
   · simp
   have hWt := hW.mono (Icc_subset_Icc_right ht.2)
   refine (intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hat.le
-    (continuousOn_norm_sq (hWt.of_le zero_le_one)) (fun r hr ↦ ?_)
+    ((contMDiff_norm_sq_bundle I ∞ E _).continuous.comp_continuousOn hWt.continuousOn)
+    (fun r hr ↦ ?_)
     ((intervalIntegrable_inner_alongCurve hat hWt (hWt.of_le zero_le_one)).const_mul 2)).symm
   have hnhds := Icc_mem_nhds hr.1 hr.2
   have hWr := (hWt r (Ioo_subset_Icc_self hr)).contMDiffAt hnhds
@@ -176,19 +168,15 @@ theorem norm_sq_le_mul_integral_add_inv_mul_integral_of_eq_zero_left
     positivity
   have hab : a < b := hat.trans_le ht.2
   set D := alongCurve (leviCivitaConnection I M) γ W
-  have hWW := (continuousOn_norm_sq (hW.of_le zero_le_one)).intervalIntegrable_of_Icc
-    (μ := MeasureTheory.volume) hab.le
+  have hWW : IntervalIntegrable (fun r ↦ ‖W r‖ ^ 2) MeasureTheory.volume a b :=
+    ((contMDiff_norm_sq_bundle I ∞ E _).continuous.comp_continuousOn
+      hW.continuousOn).intervalIntegrable_of_Icc hab.le
   have hDD := intervalIntegrable_norm_sq_alongCurve hab hW
   have hg := (hWW.const_mul ε).add (hDD.const_mul ε⁻¹)
   -- Bound the integrand `2 ⟪D_t W, W⟫` by `ε ‖W‖² + ε⁻¹ ‖D_t W‖²`, which is nonnegative.
   have hle (r : ℝ) : 2 * inner ℝ (D r) (W r) ≤ ε * ‖W r‖ ^ 2 + ε⁻¹ * ‖D r‖ ^ 2 := by
-    have h₁ := real_inner_le_norm (D r) (W r)
-    have h₂ : 0 ≤ ε⁻¹ * (‖D r‖ - ε * ‖W r‖) ^ 2 := by positivity
-    have h₃ : ε⁻¹ * (‖D r‖ - ε * ‖W r‖) ^ 2 =
-        ε⁻¹ * ‖D r‖ ^ 2 - 2 * (‖D r‖ * ‖W r‖) + ε * ‖W r‖ ^ 2 := by
-      field_simp
-      ring
-    linarith
+    have := two_mul_le_add_mul_sq (a := ‖W r‖) (b := ‖D r‖) hε
+    nlinarith [real_inner_le_norm (D r) (W r)]
   have hWt := hW.mono (Icc_subset_Icc_right ht.2)
   calc ‖W t‖ ^ 2 = ∫ r in a..t, 2 * inner ℝ (D r) (W r) := by
         rw [← norm_sq_sub_norm_sq_eq_integral_inner_alongCurve hW ht, hWa, norm_zero,
@@ -218,7 +206,7 @@ theorem integral_norm_sq_le_mul_integral_norm_sq_alongCurve_of_eq_zero_left (hab
   set D := ∫ r in a..b, ‖alongCurve (leviCivitaConnection I M) γ W r‖ ^ 2
   have hε : 0 < (2 * (b - a))⁻¹ := by have := sub_pos.2 hab; positivity
   have hWW : ContinuousOn (fun r ↦ ‖W r‖ ^ 2) (Icc a b) :=
-    continuousOn_norm_sq (hW.of_le zero_le_one)
+    (contMDiff_norm_sq_bundle I ∞ E _).continuous.comp_continuousOn hW.continuousOn
   -- Integrate the pointwise bound with `ε = (2 (b - a))⁻¹` over `[a, b]`.
   have hA : A ≤ (b - a) * ((2 * (b - a))⁻¹ * A + (2 * (b - a))⁻¹⁻¹ * D) := by
     have h := intervalIntegral.integral_mono_on hab.le (hWW.intervalIntegrable_of_Icc hab.le)
@@ -272,8 +260,9 @@ theorem le_indexForm_self_of_inner_curvatureTensor_le (hab : a ≤ b)
       indexForm I γ W W a b := by
   rcases hab.eq_or_lt with rfl | hab
   · simp
-  have hWW := (continuousOn_norm_sq (hW.of_le zero_le_one)).intervalIntegrable_of_Icc
-    (μ := MeasureTheory.volume) hab.le
+  have hWW : IntervalIntegrable (fun r ↦ ‖W r‖ ^ 2) MeasureTheory.volume a b :=
+    ((contMDiff_norm_sq_bundle I ∞ E _).continuous.comp_continuousOn
+      hW.continuousOn).intervalIntegrable_of_Icc hab.le
   have hDD := intervalIntegrable_norm_sq_alongCurve hab hW
   have hWu : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 1 (fun r ↦ TotalSpace.mk' E (γ r) (W r))
       (uIcc a b) := by rwa [uIcc_of_le hab.le]
