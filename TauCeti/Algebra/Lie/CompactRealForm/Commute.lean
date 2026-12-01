@@ -45,9 +45,10 @@ Both `σ` and `τ` map eigenvectors of eigenvalue `ν` to eigenvectors of eigenv
 * `TauCeti.IsLieConjugation.conjSemilinear_sqrtAbsLieEquiv_commute`: for an eigenbasis of `στ`
   with nonzero real eigenvalues, the explicit automorphism `Module.Basis.sqrtAbsLieEquiv`
   (`P^{1/4}`) conjugates `τ` to commute with `σ`.
-* `TauCeti.IsCompactConjugation.exists_lieEquiv_commute` and
-  `TauCeti.IsCompactConjugation.exists_isCompactConjugation_commute`: a compact conjugation can be
-  conjugated by an automorphism to commute with a given conjugation.
+* `TauCeti.IsCompactConjugation.exists_lieEquiv_commute`: a compact conjugation `τ` can be
+  conjugated by an automorphism `φ` to commute with a given conjugation.
+* `TauCeti.IsCompactConjugation.exists_isCompactConjugation_commute`: moreover the conjugate
+  `φ τ φ⁻¹` commuting with the given conjugation is again a compact conjugation.
 * `TauCeti.IsLieConjugation.exists_isCompactConjugation_commute`: every conjugation of a complex
   Lie algebra with nondegenerate Killing form commutes with some compact conjugation.
 * `TauCeti.IsLieConjugation.exists_isCartanInvolution`: the real form of such a conjugation has a
@@ -172,12 +173,13 @@ theorem IsCompactConjugation.exists_lieEquiv_commute (hτ : IsCompactConjugation
   exact ⟨_, hτ.toIsLieConjugation.conjSemilinear_sqrtAbsLieEquiv_commute hσ b ν hb hν⟩
 
 /-- **Every compact conjugation can be conjugated to commute with a given conjugation**: there is
-a compact conjugation `τ'`, conjugate to `τ` by a Lie automorphism, with `στ' = τ'σ`. -/
+a Lie automorphism `φ` such that `τ' = φ τ φ⁻¹` is a compact conjugation with `στ' = τ'σ`. -/
 theorem IsCompactConjugation.exists_isCompactConjugation_commute (hτ : IsCompactConjugation τ)
     (hσ : IsLieConjugation σ) :
-    ∃ τ' : L →ₛₗ[starRingEnd ℂ] L, IsCompactConjugation τ' ∧ ∀ x, σ (τ' x) = τ' (σ x) :=
+    ∃ φ : L ≃ₗ⁅ℂ⁆ L, IsCompactConjugation (φ.conjSemilinear τ) ∧
+      ∀ x, σ (φ.conjSemilinear τ x) = φ.conjSemilinear τ (σ x) :=
   let ⟨φ, hφ⟩ := hτ.exists_lieEquiv_commute hσ
-  ⟨_, hτ.conjSemilinear φ, hφ⟩
+  ⟨φ, hτ.conjSemilinear φ, hφ⟩
 
 /-- **Every conjugation of a complex Lie algebra with nondegenerate Killing form commutes with a
 compact conjugation.** -/
@@ -185,7 +187,8 @@ theorem IsLieConjugation.exists_isCompactConjugation_commute [LieAlgebra.IsKilli
     (hσ : IsLieConjugation σ) :
     ∃ τ : L →ₛₗ[starRingEnd ℂ] L, IsCompactConjugation τ ∧ ∀ x, σ (τ x) = τ (σ x) :=
   let ⟨_, hτ⟩ := exists_isCompactConjugation L
-  hτ.exists_isCompactConjugation_commute hσ
+  let ⟨_, hτ', hcomm⟩ := hτ.exists_isCompactConjugation_commute hσ
+  ⟨_, hτ', hcomm⟩
 
 /-- **Existence of Cartan involutions of real forms.** The real form `Fix σ` of a conjugation `σ`
 of a complex Lie algebra with nondegenerate Killing form has a Cartan involution. -/
