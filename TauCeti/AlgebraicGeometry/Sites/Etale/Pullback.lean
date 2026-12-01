@@ -359,6 +359,22 @@ theorem smallEtalePullbackCongr_symm {f f' : X ⟶ Y} (h : f = f') (A : Type*) [
   subst h
   simp
 
+/-- The morphism-level form of `smallEtalePullbackCongr_trans`. -/
+@[reassoc (attr := simp)]
+theorem smallEtalePullbackCongr_hom_comp_hom {f f' f'' : X ⟶ Y} (h : f = f') (h' : f' = f'')
+    (A : Type*) [Category* A] [(f.smallEtalePushforward A).IsRightAdjoint]
+    [(f'.smallEtalePushforward A).IsRightAdjoint] [(f''.smallEtalePushforward A).IsRightAdjoint] :
+    (smallEtalePullbackCongr h A).hom ≫ (smallEtalePullbackCongr h' A).hom =
+      (smallEtalePullbackCongr (h.trans h') A).hom := by
+  rw [← Iso.trans_hom, smallEtalePullbackCongr_trans]
+
+/-- The morphism-level form of `smallEtalePullbackCongr_symm`. -/
+@[simp]
+theorem smallEtalePullbackCongr_inv {f f' : X ⟶ Y} (h : f = f') (A : Type*) [Category* A]
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
+    (smallEtalePullbackCongr h A).inv = (smallEtalePullbackCongr h.symm A).hom := by
+  rw [← Iso.symm_hom, smallEtalePullbackCongr_symm]
+
 section CommSq
 
 variable {X' Y' : Scheme.{u}}

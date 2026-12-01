@@ -100,9 +100,7 @@ theorem smallEtalePullbackSquareIso_id (p : Y ⟶ X) [(p.smallEtalePushforward A
   rw [Iso.symm_symm_eq] at h₂
   have hc : (smallEtalePullbackCongr (Category.id_comp p).symm A).hom ≫
       (smallEtalePullbackCongr w A).hom ≫
-        (smallEtalePullbackCongr (Category.comp_id p).symm A).inv = 𝟙 _ := by
-    rw [← Iso.symm_hom, ← Iso.trans_hom, ← Iso.trans_hom]
-    simp
+        (smallEtalePullbackCongr (Category.comp_id p).symm A).inv = 𝟙 _ := by simp
   rw [smallEtalePullbackSquareIso_def, smallEtalePullbackComp_id_left, h₂]
   refine Iso.ext ?_
   simp only [Iso.trans_hom, Iso.symm_hom, Iso.trans_inv, Category.assoc, reassoc_of% hc,
