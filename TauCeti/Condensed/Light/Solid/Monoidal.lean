@@ -144,4 +144,13 @@ lemma lightSolidTensorIso_hom (X Y : (IsLightSolid (R := R)).FullSubcategory) :
   simpa only [lightSolidTensorIso, ObjectProperty.ι_obj] using
     (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).tensorIsoOfIsIsoCounit_hom X Y
 
+/-- The inverse tensor comparison is given by the inverse tensor map and reflection counits. -/
+lemma lightSolidTensorIso_inv (X Y : (IsLightSolid (R := R)).FullSubcategory) :
+    (lightSolidTensorIso R X Y).inv =
+      Functor.OplaxMonoidal.δ (IsLightSolid (R := R)).ι.leftAdjoint X.obj Y.obj ≫
+        ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app X ⊗ₘ
+          (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app Y) := by
+  simpa only [lightSolidTensorIso, ObjectProperty.ι_obj, Functor.Monoidal.inv_μ] using
+    (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).tensorIsoOfIsIsoCounit_inv X Y
+
 end TauCeti

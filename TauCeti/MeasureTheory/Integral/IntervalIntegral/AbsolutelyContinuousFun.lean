@@ -57,6 +57,9 @@ fundamental-theorem results to curves.
   `IntervalIntegrable.ae_hasDerivAt_intervalIntegral_left` treat a variable lower limit, and
   `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` is the resulting chain rule for
   `φ (∫ r in s..c, k r)`.
+* `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
+  of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
+  real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
 * `IntervalIntegrable.integral_mul_pow_integral`: for a real `g` with primitive `G` based at `c`,
   `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`;
   `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.
@@ -343,6 +346,34 @@ theorem IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral {k : ℝ �
     ring
   · filter_upwards [hk.ae_hasDerivAt_intervalIntegral_left hc] with r hr hmem
     exact (hφ' _).comp r (hr (hsub (uIoc_subset_uIcc hmem)))
+
+namespace AbsolutelyContinuousOnInterval
+
+variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] [CompleteSpace G] {Φ : ℝ → F →L[ℝ] G} {v v' : ℝ → F} {a b : ℝ}
+
+/-- **The fundamental theorem of calculus for `Φ v`**, for an absolutely continuous curve `v`
+with derivative `v'` almost everywhere and a factor `Φ` that is `C¹` on `[a, b]`: on `[a, b]`,
+`Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' s (v s) + Φ s (v' s)`. -/
+theorem clm_apply_eq_add_intervalIntegral
+    (hv : AbsolutelyContinuousOnInterval v a b) (hab : a ≤ b)
+    (hΦ : ContDiffOn ℝ 1 Φ (Icc a b)) (hvd : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt v (v' t) t)
+    (hgI : IntervalIntegrable (fun t ↦ deriv Φ t (v t) + Φ t (v' t)) volume a b) :
+    ∀ t ∈ Icc a b, Φ t (v t) = Φ a (v a) + ∫ s in a..t, (deriv Φ s (v s) + Φ s (v' s)) := by
+  intro t ht
+  have hsub : uIcc a t ⊆ uIcc a b := uIcc_subset_uIcc_left (by rwa [uIcc_of_le hab])
+  have hwac : AbsolutelyContinuousOnInterval (fun t ↦ Φ t (v t)) a b :=
+    (ContDiffOn.absolutelyContinuousOnInterval (uIcc_of_le hab ▸ hΦ)).clm_apply hv
+  rw [(hwac.mono hsub).integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable ?_
+    (hgI.mono_set hsub), add_sub_cancel]
+  filter_upwards [hvd, volume.ae_ne b] with s hvs hsb hs
+  rw [uIoc_of_le ht.1] at hs
+  have hsI : s ∈ Ioo a b := ⟨hs.1, lt_of_le_of_ne (hs.2.trans ht.2) hsb⟩
+  exact ((hΦ.differentiableOn one_ne_zero s (Ioo_subset_Icc_self hsI)).differentiableAt
+    (Icc_mem_nhds hsI.1 hsI.2)).hasDerivAt.clm_apply
+    (hvs (uIoc_of_le hab ▸ Ioo_subset_Ioc_self hsI))
+
+end AbsolutelyContinuousOnInterval
 
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
 of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This

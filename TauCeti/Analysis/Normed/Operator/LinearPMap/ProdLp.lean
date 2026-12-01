@@ -123,18 +123,15 @@ theorem mem_graph_withLpProdMap_iff {z : WithLp p (E × F) × WithLp p (E' × F'
     z ∈ (f.withLpProdMap p g).graph ↔
       (z.1.fst, z.2.fst) ∈ f.graph ∧ (z.1.snd, z.2.snd) ∈ g.graph := by
   obtain ⟨u, v⟩ := z
-  simp only [mem_graph_iff]
+  simp only [mem_graph_iff, Subtype.exists, exists_and_left]
   constructor
-  · rintro ⟨x, rfl, rfl⟩
-    exact ⟨⟨_, rfl, (withLpProdMap_apply_fst x).symm⟩,
-      ⟨_, rfl, (withLpProdMap_apply_snd x).symm⟩⟩
-  · rintro ⟨⟨x, hx, hfx⟩, ⟨y, hy, hgy⟩⟩
-    refine ⟨⟨u, mem_withLpProdMap_domain.mpr ⟨hx ▸ x.property, hy ▸ y.property⟩⟩, rfl, ?_⟩
-    refine ofLp_injective p (Prod.ext ?_ ?_) <;> simp only [ofLp_fst, ofLp_snd]
-    · rw [withLpProdMap_apply_fst, ← hfx]
-      exact congrArg f (Subtype.ext hx.symm)
-    · rw [withLpProdMap_apply_snd, ← hgy]
-      exact congrArg g (Subtype.ext hy.symm)
+  · rintro ⟨_, rfl, hx, rfl⟩
+    exact ⟨⟨_, rfl, (mem_withLpProdMap_domain.mp hx).1, (withLpProdMap_apply_fst ⟨_, hx⟩).symm⟩,
+      ⟨_, rfl, (mem_withLpProdMap_domain.mp hx).2, (withLpProdMap_apply_snd ⟨_, hx⟩).symm⟩⟩
+  · rintro ⟨⟨_, rfl, hx, hfx⟩, ⟨_, rfl, hy, hgy⟩⟩
+    refine ⟨u, rfl, mem_withLpProdMap_domain.mpr ⟨hx, hy⟩, ofLp_injective p (Prod.ext ?_ ?_)⟩
+    · simpa using hfx
+    · simpa using hgy
 
 variable [TopologicalSpace E] [TopologicalSpace F]
 
@@ -179,13 +176,14 @@ theorem isClosed_withLpProdMap_iff : (f.withLpProdMap p g).IsClosed ↔ f.IsClos
     simp only [Φ, Homeomorph.trans_apply, Homeomorph.coe_prodCongr]
     -- `homeomorphProd` and `prodProdProdComm` have no apply lemmas; evaluate them as equivalences.
     simp [← Homeomorph.coe_toEquiv, Homeomorph.prodProdProdComm]
-  -- Both graphs contain `0`, so the closure of their product determines each closure.
-  have hne : ((f.graph : Set (E × E')) ×ˢ (g.graph : Set (F × F'))).Nonempty :=
-    ⟨(0, 0), f.graph.zero_mem, g.graph.zero_mem⟩
-  rw [LinearPMap.IsClosed, hgraph, Φ.isClosed_preimage, ← closure_eq_iff_isClosed,
-    closure_prod_eq, prod_eq_prod_iff_of_nonempty (hne.mono (prod_mono subset_closure
-      subset_closure)), closure_eq_iff_isClosed, closure_eq_iff_isClosed, LinearPMap.IsClosed,
-    LinearPMap.IsClosed]
+  unfold LinearPMap.IsClosed
+  rw [hgraph, Φ.isClosed_preimage]
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ hf.prod hg⟩
+  -- Both graphs contain `0`, so each graph is a slice of their product.
+  · simpa only [mk_preimage_prod_left g.graph.zero_mem] using
+      h.preimage (Continuous.prodMk_left (0 : F × F'))
+  · simpa only [mk_preimage_prod_right f.graph.zero_mem] using
+      h.preimage (Continuous.prodMk_right (0 : E × E'))
 
 /-- The direct sum of closed partial linear maps is closed. -/
 theorem IsClosed.withLpProdMap (hf : f.IsClosed) (hg : g.IsClosed) :
@@ -253,17 +251,15 @@ of `f` and `(x, v.snd)` on the graph of `g`. -/
 theorem mem_graph_withLpProd_iff {z : E × WithLp p (E' × F')} :
     z ∈ (f.withLpProd p g).graph ↔ (z.1, z.2.fst) ∈ f.graph ∧ (z.1, z.2.snd) ∈ g.graph := by
   obtain ⟨u, v⟩ := z
-  simp only [mem_graph_iff]
+  simp only [mem_graph_iff, Subtype.exists, exists_and_left]
   constructor
-  · rintro ⟨x, rfl, rfl⟩
-    exact ⟨⟨_, rfl, (withLpProd_apply_fst x).symm⟩, ⟨_, rfl, (withLpProd_apply_snd x).symm⟩⟩
-  · rintro ⟨⟨x, hx, hfx⟩, ⟨y, hy, hgy⟩⟩
-    refine ⟨⟨u, mem_withLpProd_domain.mpr ⟨hx ▸ x.property, hy ▸ y.property⟩⟩, rfl, ?_⟩
-    refine ofLp_injective p (Prod.ext ?_ ?_) <;> simp only [ofLp_fst, ofLp_snd]
-    · rw [withLpProd_apply_fst, ← hfx]
-      exact congrArg f (Subtype.ext hx.symm)
-    · rw [withLpProd_apply_snd, ← hgy]
-      exact congrArg g (Subtype.ext hy.symm)
+  · rintro ⟨_, rfl, hx, rfl⟩
+    exact ⟨⟨_, rfl, withLpProd_domain_le_left hx, (withLpProd_apply_fst ⟨_, hx⟩).symm⟩,
+      ⟨_, rfl, withLpProd_domain_le_right hx, (withLpProd_apply_snd ⟨_, hx⟩).symm⟩⟩
+  · rintro ⟨⟨_, rfl, hx, hfx⟩, ⟨_, rfl, hy, hgy⟩⟩
+    refine ⟨_, rfl, mem_withLpProd_domain.mpr ⟨hx, hy⟩, ofLp_injective p (Prod.ext ?_ ?_)⟩
+    · simpa using hfx
+    · simpa using hgy
 
 end Pair
 
@@ -280,8 +276,7 @@ theorem IsClosed.withLpProd (hf : f.IsClosed) (hg : g.IsClosed) :
       (fun z ↦ ((z.1, z.2.fst), (z.1, z.2.snd))) ⁻¹'
         ((f.graph : Set (E × E')) ×ˢ (g.graph : Set (E × F'))) := by
     ext z
-    rw [SetLike.mem_coe, mem_graph_withLpProd_iff, mem_preimage, mem_prod, SetLike.mem_coe,
-      SetLike.mem_coe]
+    simp only [SetLike.mem_coe, mem_graph_withLpProd_iff, mem_preimage, mem_prod]
   rw [LinearPMap.IsClosed, hgraph]
   exact (IsClosed.prod hf hg).preimage (by fun_prop)
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Commutator
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.FirstBorder
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -18,10 +19,12 @@ the signed row cofactors at the same parameter `u`, each multiplied by the vecto
 (`lie_vector_quantumMinor`). For the full quantum determinant `Δ(u)` this gives
 `Δ(u) * y c = y c * Δ(u) - ∑ j, ± y j * Δ_{c,j}(u)` (`quantumMinor_id_mul_vector`). These
 identities move vector components across quantum (Capelli) determinants in spectral-shift
-computations.
+computations. In a signed cofactor contraction, moving the vector to the right lowers the
+cofactor parameter by one (`sum_vector_mul_quantumMinor_eq`).
 
-The full determinant formula is L. Alpöge's `Formalism.FourierDecayAlt.Qr.DetVec`
-in the formalization of the Riemann hypothesis for Dirichlet L-functions.
+The full determinant formula and the cofactor movement identity are L. Alpöge's
+`Formalism.FourierDecayAlt.Qr.DetVec` and `PI.MoveVec` in the formalization of the Riemann
+hypothesis for Dirichlet L-functions.
 -/
 
 public section
@@ -218,5 +221,27 @@ theorem quantumMinor_id_mul_vector {n : ℕ} (E : Matrix (Fin (n + 1)) (Fin (n +
   · intro i _ hi
     simp [hi.symm]
   · simp
+
+/-- Moving a vector from the left to the right of a signed quantum cofactor contraction
+lowers the cofactor parameters by one. Only the mixed commutators between the vector and
+the selected matrix entries are required. -/
+theorem sum_vector_mul_quantumMinor_eq (E : Matrix ι ι A) (y : ι → A) (u : K)
+    {n : ℕ} (a : Fin n → ι) (b : Fin (n + 1) → ι)
+    (hy : ∀ i j k, ⁅E (a i) (b j), y (b k)⁆ = if a i = b k then -y (b j) else 0) :
+    ∑ j, (-1 : ℤ) ^ j.val • (y (b j) * E.quantumMinor u a (j.removeNth b)) =
+      ∑ j, (-1 : ℤ) ^ j.val • (E.quantumMinor (u - 1) a (j.removeNth b) * y (b j)) := by
+  have hy' (i j k) : ⁅y (b k), E (a i) (b j)⁆ = if b k = a i then y (b j) else 0 := by
+    rw [← lie_skew, hy]
+    by_cases h : a i = b k <;> simp [h, eq_comm (a := b k)]
+  -- Both sides expand the minor with the fresh vector row: first by the vector commutator,
+  -- then by the expansion along a first row outside the columns.
+  have h := (withVectorRow E y).quantumMinor_cons_eq_sum_mul u (some ∘ a) (some ∘ b) none
+    (fun _ ↦ Option.some_ne_none _)
+    (fun i j k _ ↦ by simpa [withVectorRow, Ring.lie_def] using hy' i k j)
+  have hremove (j : Fin (n + 1)) : j.removeNth (some ∘ b) = some ∘ j.removeNth b :=
+    Fin.removeNth_comp some j b
+  simp only [hremove, quantumMinor_withVectorRow_some] at h
+  rw [← quantumMinor_vectorRow E y u a b hy', h]
+  simp [withVectorRow]
 
 end Matrix

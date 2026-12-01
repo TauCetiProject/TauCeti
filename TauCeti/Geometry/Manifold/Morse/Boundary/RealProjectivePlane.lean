@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.Boundary.IndexOne
+public import TauCeti.Geometry.Manifold.Morse.Boundary.NonorientableDuality
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
@@ -84,7 +85,11 @@ The integral Morse cochain complex `TauCeti.IsAdaptedPseudoGradient.signedMorseC
 
 So the torsion of `H₁` reappears in `H²`, as the universal coefficient theorem predicts, and
 `H⁰ = ℤ` differs from `H₂ = 0`: Poincaré duality with untwisted coefficients fails on the
-nonorientable `ℝℙ²`.
+nonorientable `ℝℙ²`. With coefficients in the orientation local system `o(Tℝℙ²)` it holds: the
+Morse homology of `-f` in degree `2` with coefficients in `o(Tℝℙ²)` is `R` over any ring `R`, for
+every adapted pseudo-gradient and all orientations, since by Poincaré duality with coefficients in
+the orientation system (`IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology` in the
+namespace `TauCeti.IsAdaptedPseudoGradient`) it is the integral Morse cohomology `H⁰ = R` of `f`.
 
 ## Main declarations
 
@@ -122,6 +127,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real`: the
   integral Morse cohomology in degree `0` is `R` over any ring; over `ℤ`, for pseudo-gradients
   commuting with the sign changes, it is `0` in degree `1` and `ℤ/2` in degree `2`.
+* `nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projectiveMomentFunction_real`:
+  the Morse homology of `-f` in degree `2` with coefficients in the orientation local system is
+  `R` over any ring.
 
 ## References
 
@@ -883,6 +891,47 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
       (hexact.linearEquivOfSurjective hψ)⟩
 
 end Maximum
+
+/-! ### Homology with coefficients in the orientation system -/
+
+/-- **The orientation-twisted top homology of `ℝℙ²` is `R`.** For every pseudo-gradient `X`
+adapted to the moment function `f` on the real projective plane, all orientations `𝔬` of the
+unstable manifolds of `X` and `o'` of those of `-X`, and every ring `R`, the Morse homology of
+`-f` in degree `2` with coefficients in the orientation local system `o(Tℝℙ²)`, the cohomology of
+the Morse complex with local coefficients in degree `-2`, is `R`. By Poincaré duality with
+coefficients in the orientation system
+(`IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology`) it is the integral Morse
+cohomology of `f` in degree `0`. Without the twist, the integral Morse homology of `ℝℙ²` in degree
+`2` vanishes (`isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real`, for the
+pseudo-gradients commuting with the sign changes of the homogeneous coordinates): untwisted
+Poincaré duality fails on the nonorientable `ℝℙ²`, while the twisted form holds. -/
+theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projectiveMomentFunction_real
+    (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (o' : ∀ p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w),
+      Orientation ℝ ({i // ((𝔬.chart (Set.equivOfEq criticalPoints_neg p)).neg
+        (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+          (Set.equivOfEq criticalPoints_neg p).property)).weight i < 0} → ℝ)
+        (Fin (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) p)))
+    {R : Type} [Ring R] :
+    Nonempty (((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
+      (VectorBundleOrientationCover.signLocalSystem (Fin 2 → ℝ)
+        (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) : ℙ ℝ (Fin 3 → ℝ) → Type) R
+        (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        ).twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
+          (signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ))
+      ).homology (-2) ≃ₗ[R] R) := by
+  have hsqℤ := signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ
+  obtain ⟨e⟩ :=
+    nonempty_linearEquiv_homology_zero_signedMorseCochainComplex_projectiveMomentFunction_real hX hf
+      𝔬 (R := R) hsqℤ
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+  -- Poincaré duality with coefficients in the orientation system, for `0 + 2 = dim ℝℙ²`.
+  exact ⟨(hMS.signedMorseCohomologyEquivNegSignLocalSystemHomology 𝔬 hf o' hsqℤ (i := 0) (k := 2)
+    (by simp)).symm.trans e⟩
 
 end IsAdaptedPseudoGradient
 

@@ -12,7 +12,9 @@ public import Mathlib.Probability.Kernel.Invariance
 # Invariant measures and detailed balance for kernels
 
 Every measure is invariant under `Kernel.id`, the zero measure is invariant under every kernel,
-and the `κ`-invariant measures are closed under scalar multiplication and binary addition.
+and the `κ`-invariant measures are closed under scalar multiplication and binary addition. Holding
+with a fixed weight below one does not change the finite invariant measures: a kernel that stays
+put with weight `a` and otherwise moves by `κ` with weight `1 - a` has the same ones as `κ`.
 
 On a countable space with measurable singletons, Mathlib's set-level notions
 `Kernel.Invariant` and `Kernel.IsReversible` reduce to identities between singleton masses.
@@ -35,6 +37,9 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `ProbabilityTheory.Kernel.Invariant.smul`, `ProbabilityTheory.Kernel.Invariant.add`:
   invariance under `Kernel.id` and closure of `κ`-invariant measures under `0`, scalar
   multiples, and binary sums.
+* `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
+  stays put with weight `a` and otherwise moves by `κ` has the same finite invariant measures
+  as `κ`.
 * `ProbabilityTheory.Kernel.invariant_iff_singleton`: invariance as a balance equation at
   each state.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
@@ -81,6 +86,29 @@ theorem Invariant.add {κ : Kernel α α} {μ ν : Measure α}
     (hμ : κ.Invariant μ) (hν : κ.Invariant ν) :
     κ.Invariant (μ + ν) := by
   rw [Invariant, Measure.comp_add, hμ.def, hν.def]
+
+/-- A kernel `η` that stays put with weight `a` and otherwise moves by `κ` with weight `b`, where
+`a + b = 1` and `b ≠ 0`, has the same finite invariant measures as `κ`. For `a = b = 1 / 2`,
+`η` is the lazy version of `κ`. -/
+theorem invariant_iff_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α} {a b : ℝ≥0∞}
+    (hab : a + b = 1) (hb : b ≠ 0) (hη : ∀ x, η x = a • Measure.dirac x + b • κ x)
+    {μ : Measure α} [IsFiniteMeasure μ] : η.Invariant μ ↔ κ.Invariant μ := by
+  have ha : a ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
+  have hb' : b ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  rw [Invariant, Invariant, Measure.ext_iff, Measure.ext_iff]
+  refine forall₂_congr fun s hs => ?_
+  -- One step of `η` keeps the fraction `a` of the mass of `s` and moves the rest by `κ`.
+  have hstep : (η ∘ₘ μ) s = a * μ s + b * (κ ∘ₘ μ) s := by
+    simp only [Measure.bind_apply hs η.aemeasurable, Measure.bind_apply hs κ.aemeasurable, hη,
+      add_apply, smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
+    rw [lintegral_add_left ((measurable_one.indicator hs).const_mul a),
+      lintegral_const_mul _ (measurable_one.indicator hs), lintegral_indicator_one hs,
+      lintegral_const_mul _ (κ.measurable_coe hs)]
+  calc (η ∘ₘ μ) s = μ s ↔ a * μ s + b * (κ ∘ₘ μ) s = a * μ s + b * μ s := by
+        rw [hstep, ← add_mul, hab, one_mul]
+    _ ↔ (κ ∘ₘ μ) s = μ s := by
+        rw [ENNReal.add_right_inj (ENNReal.mul_ne_top ha (measure_ne_top μ s)),
+          ENNReal.mul_right_inj hb hb']
 
 /-- A kernel is reversible if and only if it satisfies detailed balance between disjoint
 measurable sets. This criterion applies to any reference measure. -/

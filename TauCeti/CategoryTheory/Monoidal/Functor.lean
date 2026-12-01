@@ -381,7 +381,9 @@ variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.LaxMonoidal]
   [IsIso (μ F (G.obj X) (G.obj Y))]
 
 /-- The tensor of two objects with invertible counits is the left adjoint applied
-to the tensor of their right-adjoint images, provided its tensorator is invertible there. -/
+to the tensor of their right-adjoint images, provided its tensorator is invertible there.
+This abstracts the construction of `TauCeti.Almost.Module.tensorIsoElements` in
+`TauCeti.RingTheory.Almost.Monoidal` (Scholze, *Perfectoid spaces*, Proposition 4.5). -/
 noncomputable def tensorIsoOfIsIsoCounit : X ⊗ Y ≅ F.obj (G.obj X ⊗ G.obj Y) :=
   (asIso (adj.counit.app X) ⊗ᵢ asIso (adj.counit.app Y)).symm ≪≫
     asIso (μ F (G.obj X) (G.obj Y))

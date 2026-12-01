@@ -41,7 +41,7 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a continuous
   section vanishing for `|s|` large (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`)
   and a product section `φ(s) ψ(t)` with `φ` compactly supported
-  (`TauCeti.CylinderSobolev.memLp_smul_of_hasCompactSupport`). A section depending continuously
+  (`TauCeti.StripSobolev.memLp_smul_of_hasCompactSupport`). A section depending continuously
   on `t` alone is essentially bounded (`TauCeti.CylinderSobolev.memLp_top_comp_snd`,
   `TauCeti.CylinderSobolev.memLp_top_of_eq_comp_snd`), and multiplication by a continuous family
   of invertible maps depending on `t` alone is an isomorphism of `Lᵖ`
@@ -158,16 +158,6 @@ theorem toLp_eq_toLp_comp_snd {f : ℝ × ℝ → V} (hc : Continuous fun t ↦ 
     (memLp_top_of_eq_comp_snd hc hf).toLp f = (memLp_top_comp_snd hc).toLp _ :=
   MemLp.toLp_congr _ _ (ae_of_all _ hf)
 
-/-- A product section `φ(s) ψ(t)`, with `φ` continuous of compact support and `ψ` continuous,
-lies in every `Lᵖ` of the strip. -/
-theorem memLp_smul_of_hasCompactSupport {φ : ℝ → ℝ} (hφ : Continuous φ)
-    (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) (p : ℝ≥0∞) :
-    MemLp (fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2) p stripMeasure := by
-  obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
-  exact memLp_stripMeasure_of_continuous (u := fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2)
-    ((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)) (R := R)
-    (fun z hz ↦ by rw [hR z.1 (by rw [Real.norm_eq_abs]; exact hz.le), zero_smul]) p
-
 variable (V) in
 /-- The test sections of the trivial bundle with fibre `V` over the cylinder: `C²` maps
 `ξ : ℝ × ℝ → V` of period one in `t` that vanish for `|s|` large. -/
@@ -235,6 +225,13 @@ theorem comp_add_right_mem_testSection (hξ : ξ ∈ testSection V) (a : ℝ) :
   have := abs_add_le (s + a) (-a)
   rw [add_neg_cancel_right, abs_neg] at this
   simpa using hR (s + a) t (by linarith)
+
+/-- A test section multiplied by a `C²` function of `s` is a test section. -/
+theorem smul_comp_fst_mem_testSection {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) (hξ : ξ ∈ testSection V) :
+    (fun z : ℝ × ℝ ↦ β z.1 • ξ z) ∈ testSection V := by
+  obtain ⟨hξ2, hξp, R, hR⟩ := mem_testSection_iff.1 hξ
+  exact ⟨(hβ.comp contDiff_fst).smul hξ2, fun s t ↦ by simp [hξp], R,
+    fun s t hs ↦ by simp [hR s t hs]⟩
 
 /-- **Periodizing a map supported in the open strip.** A `C²` map `ξ` with compact support in the
 open strip `ℝ × (0, 1)`, read through the fractional part `Int.fract` of `t`, is a test section.

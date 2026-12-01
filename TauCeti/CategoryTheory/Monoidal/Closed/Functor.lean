@@ -306,9 +306,6 @@ theorem ihomComparison_isIso_of_iso
     (hA' : IsIso (F.ihomComparison A'))
     (e : A ≅ A') :
     IsIso (F.ihomComparison A) := by
-  have hpre : IsIso (MonoidalClosed.pre e.hom) := MonoidalClosed.pre_isIso e
-  have hpreF : IsIso (MonoidalClosed.pre (F.map e.hom)) :=
-    MonoidalClosed.pre_isIso (F.mapIso e)
   -- Naturality in the source transports invertibility from `A'` to `A` across `e`.
   have hnat := ihomComparison_whiskerLeft (F := F) (A := A') (A' := A) e.hom
   have hL : IsIso ((F.ihomComparison A').whiskerBottom
@@ -358,38 +355,41 @@ theorem ihomComparison_app_eq_ihomComparisonUnitIso_inv (adj : L ⊣ R) (A B : C
   apply uncurry_injective
   rw [CategoryTheory.Functor.uncurry_ihomComparison]
   let comm₁ : R ⋙ tensorLeft (R.obj A) ⋙ L ≅ tensorLeft A ⋙ 𝟭 C :=
-    NatIso.ofComponents (fun X ↦
-      (Functor.Monoidal.μIso L (R.obj A) (R.obj X)).symm ≪≫
-        asIso (adj.counit.app A ⊗ₘ adj.counit.app X)) (fun _ ↦ by
+    NatIso.ofComponents (fun X ↦ (adj.tensorIsoOfIsIsoCounit A X).symm) (fun f ↦ by
       dsimp
+      simp only [adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ]
+      have h := adj.counit.naturality f
+      dsimp at h
       rw [Category.assoc, ← Functor.OplaxMonoidal.δ_natural_right_assoc,
         tensorHom_def', ← MonoidalCategory.whiskerLeft_comp_assoc,
-        Adjunction.counit_naturality, whisker_exchange,
-        tensorHom_def_assoc, MonoidalCategory.whiskerLeft_comp])
+        h, whisker_exchange,
+        tensorHom_def_assoc, MonoidalCategory.whiskerLeft_comp]
+      rfl)
   set comm₂ := ihomComparisonUnitIso adj A
   have hc := Adjunction.map_restrictFullyFaithful_counit_app
     ((ihom.adjunction (R.obj A)).comp adj)
     (Functor.FullyFaithful.ofFullyFaithful R)
     (Functor.FullyFaithful.id _) comm₁ comm₂ B
-  have hev' : (ihom.ev A).app B =
-      (((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
-        (Functor.FullyFaithful.ofFullyFaithful R)
-        (Functor.FullyFaithful.id _) comm₁ comm₂).counit.app B := rfl
-  rw [uncurry_eq]
+  have hadj : ihom.adjunction A = ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
+      (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _) comm₁ comm₂ := by
+    -- Expose the restricted adjunction in Day reflection so we can compare its tensor map.
+    change ((ihom.adjunction (R.obj A)).comp adj).restrictFullyFaithful
+      (Functor.FullyFaithful.ofFullyFaithful R) (Functor.FullyFaithful.id _) _ _ = _
+    congr 1
+    ext X
+    simp only [comm₁, NatIso.ofComponents_hom_app, Iso.symm_hom, Iso.trans_hom,
+      adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ, Monoidal.μIso_inv, asIso_hom]
   dsimp only [Functor.id_map, Functor.id_obj] at hc
-  rw [Adjunction.rightAdjointLaxMonoidal_μ]
-  rw [Adjunction.homEquiv_unit]
-  rw [hev', hc, R.map_comp, R.map_comp]
+  rw [uncurry_eq, Adjunction.rightAdjointLaxMonoidal_μ, Adjunction.homEquiv_unit,
+    ← ihom.ihom_adjunction_counit A, hadj, hc, R.map_comp, R.map_comp]
   have hcomm₁ : Functor.OplaxMonoidal.δ L (R.obj A) (R.obj ((ihom A).obj B)) ≫
       (adj.counit.app A ⊗ₘ adj.counit.app ((ihom A).obj B)) =
-      comm₁.hom.app ((ihom A).obj B) := rfl
-  have hcancel : Functor.OplaxMonoidal.δ L (R.obj A) (R.obj ((ihom A).obj B)) ≫
-      (adj.counit.app A ⊗ₘ adj.counit.app ((ihom A).obj B)) ≫
-        comm₁.inv.app ((ihom A).obj B) = 𝟙 _ := by
-    rw [← Category.assoc, hcomm₁]
-    exact comm₁.hom_inv_id_app ((ihom A).obj B)
+      comm₁.hom.app ((ihom A).obj B) := by
+    simp only [comm₁, NatIso.ofComponents_hom_app, Iso.symm_hom,
+      adj.tensorIsoOfIsIsoCounit_inv, Monoidal.inv_μ]
   slice_lhs 2 4 =>
-    rw [← R.map_comp, ← R.map_comp, hcancel, R.map_id]
+    rw [← R.map_comp, ← R.map_comp, ← Category.assoc, hcomm₁, comm₁.hom_inv_id_app]
+    simp only [Functor.comp_obj, curriedTensor_obj_obj, R.map_id]
   rw [Category.id_comp (R.map _)]
   rw [R.map_comp, Adjunction.comp_counit_app, R.map_comp, Functor.comp_map, curriedTensor_obj_map,
     ihom.ihom_adjunction_counit, adj.unit_naturality_assoc, adj.unit_naturality_assoc,

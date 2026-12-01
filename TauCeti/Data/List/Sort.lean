@@ -25,6 +25,14 @@ insertion sort (`List.Perm.insertionSort_eq`).
 In a strictly increasing list the next entry is the least entry above the current one
 (`List.SortedLT.isLeast_inter_Ioi_getElem_succ`), and in a weakly increasing list the last
 entry is the greatest (`List.SortedLE.isGreatest_getElem_of_not_succ_lt`).
+
+## Insertion sort for a relation that is not transitive
+
+If any two entries of a list are related in one direction or the other, then the insertion sort
+of the list is a chain (`List.Pairwise.isChain_insertionSort`), so some permutation of the list is
+a chain (`List.Pairwise.exists_perm_isChain`). The construction is Mathlib's `List.orderedInsert`
+and `List.insertionSort` from `Mathlib.Data.List.Sort`, with the permutation
+`List.perm_insertionSort`; no transitivity of the relation is needed.
 -/
 
 public section
@@ -90,5 +98,52 @@ theorem SortedLE.isGreatest_getElem_of_not_succ_lt (hl : l.SortedLE) {i : ℕ} (
   exact hl.getElem_le_getElem_of_le (by omega)
 
 end Entries
+
+section Chain
+
+variable {γ : Type*} {R : γ → γ → Prop}
+
+/-- Inserting `x` with `List.orderedInsert` into a chain whose entries are each related to `x` in
+one direction or the other gives a chain. -/
+theorem IsChain.orderedInsert [DecidableRel R] {x : γ} {l : List γ} (hl : l.IsChain R)
+    (h : ∀ a ∈ l, R x a ∨ R a x) : (l.orderedInsert R x).IsChain R := by
+  induction l with
+  | nil =>
+    rw [orderedInsert_nil]
+    exact isChain_singleton x
+  | cons a t ih =>
+    rw [orderedInsert_cons]
+    split_ifs with hxa
+    · exact hl.cons (by simpa using hxa)
+    · have hax := (h a mem_cons_self).resolve_left hxa
+      refine (ih (List.isChain_cons.1 hl).2 fun b hb => h b (mem_cons_of_mem a hb)).cons ?_
+      cases t with
+      | nil => simpa using hax
+      | cons c t =>
+        rw [orderedInsert_cons]
+        split_ifs
+        · simpa using hax
+        · simpa using (List.isChain_cons.1 hl).1
+
+/-- If any two entries of a list are related by `R` in one direction or the other, then the
+insertion sort of the list for `R` is a chain for `R`. -/
+theorem Pairwise.isChain_insertionSort [DecidableRel R] {l : List γ}
+    (hl : l.Pairwise fun a b => R a b ∨ R b a) : (l.insertionSort R).IsChain R := by
+  induction hl with
+  | nil =>
+    rw [insertionSort_nil]
+    exact isChain_nil
+  | @cons x t hx _ ih =>
+    rw [insertionSort_cons]
+    exact ih.orderedInsert fun a ha => hx a ((perm_insertionSort R t).subset ha)
+
+/-- If any two entries of a list are related by `R` in one direction or the other, then some
+permutation of the list is a chain for `R`. -/
+theorem Pairwise.exists_perm_isChain {l : List γ} (hl : l.Pairwise fun a b => R a b ∨ R b a) :
+    ∃ l', l' ~ l ∧ l'.IsChain R := by
+  classical
+  exact ⟨l.insertionSort R, perm_insertionSort R l, hl.isChain_insertionSort⟩
+
+end Chain
 
 end List
