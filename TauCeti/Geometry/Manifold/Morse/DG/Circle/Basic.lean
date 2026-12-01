@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
 public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
 public import Mathlib.Topology.Covering.FundamentalGroupCircle
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 
 /-!
@@ -93,8 +94,9 @@ The lemmas in the namespace `TauCeti.IsAdaptedPseudoGradient` are abbreviated ab
   generates `π₁(S¹, 0)` and has infinite order.
 * `TauCeti.fundamentalGroupHom_circleCosHalfLoop_neg_one`: the two half-loops differ by the loop
   around the circle.
-* `TauCeti.fundamentalGroupHom_circleCosHalfLoop_one_eq_one`: the upper half-loop of a map constant
-  on the upper half-circle is trivial.
+* `TauCeti.fundamentalGroupHom_circleCosHalfLoop_one_eq_one`,
+  `TauCeti.fundamentalGroupHom_circleCosHalfLoop_neg_one_eq_one`: the upper (lower) half-loop of a
+  map constant on the upper (lower) half-circle is trivial.
 * `TauCeti.IsAdaptedPseudoGradient.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos`,
   `..._eq_mul` and `..._eq_one_sub_mul`: the degree-zero entry of the Barraud–Cornea cocycle from
   the maximum to the minimum, in general, for the coefficients `1` and for opposite coefficients
@@ -169,9 +171,7 @@ theorem target_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).target = 
   rw [MoorePath.target_def, length_circleCosHalfPath]
   rcases Int.units_eq_one_or ε with rfl | rfl
   · rw [circleCosHalfPath_one_apply, h]
-  · -- The circle `AddCircle (2π)` is `Real.Angle`, in which `-π = π`.
-    rw [circleCosHalfPath_neg_one_apply, h]
-    exact (Real.Angle.coe_neg π).trans Real.Angle.neg_coe_pi
+  · rw [circleCosHalfPath_neg_one_apply, h, AddCircle.coe_neg_pi]
 
 /-- Along each half-circle the cosine decreases at unit speed: at time `t ≤ 2` it is `1 - t`. -/
 theorem circleCos_circleCosHalfPath (ε : ℤˣ) {t : ℝ≥0} (ht : t ≤ 2) :
@@ -332,14 +332,24 @@ theorem fundamentalGroupHom_circleCosHalfLoop_one_eq_one {Y : Type*} [Topologica
     (θ : C(AddCircle (2 * π), Y)) (h₀ : θ 0 = y₀) (hπ : θ ((π : ℝ) : AddCircle (2 * π)) = y₀)
     (harc : ∀ φ ∈ Icc 0 π, θ (φ : AddCircle (2 * π)) = y₀) :
     MooreLoopSpace.fundamentalGroupHom y₀ (circleCosHalfLoop θ h₀ hπ 1) = 1 := by
-  have h : (circleCosHalfLoop θ h₀ hπ 1).toPath = (1 : MooreLoopSpace Y y₀).toPath := by
-    rw [MooreLoopSpace.toPath_one]
-    ext s
-    rw [MooreLoopSpace.toPath_apply, toMoorePath_circleCosHalfLoop, MoorePath.map_apply,
-      circleCosHalfPath_one_apply]
-    exact harc _ ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
-  rw [MooreLoopSpace.fundamentalGroupHom_apply, h, ← MooreLoopSpace.fundamentalGroupHom_apply,
-    map_one]
+  refine MooreLoopSpace.fundamentalGroupHom_eq_one_of_toPath_eq fun s ↦ ?_
+  rw [MooreLoopSpace.toPath_apply, toMoorePath_circleCosHalfLoop, MoorePath.map_apply,
+    circleCosHalfPath_one_apply]
+  exact harc _ ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
+
+/-- **The lower half-loop of a map constant on the lower half-circle is trivial.** If `θ` sends the
+whole lower half-circle `[-π, 0]` to `y₀`, as the collapse of the arc joining the two critical
+points along it does, the loop traced by `θ` along the lower half-circle is constant, so its class
+in `π₁(Y, y₀)` is `1`. -/
+theorem fundamentalGroupHom_circleCosHalfLoop_neg_one_eq_one {Y : Type*} [TopologicalSpace Y]
+    {y₀ : Y} (θ : C(AddCircle (2 * π), Y)) (h₀ : θ 0 = y₀)
+    (hπ : θ ((π : ℝ) : AddCircle (2 * π)) = y₀)
+    (harc : ∀ φ ∈ Icc (-π) 0, θ (φ : AddCircle (2 * π)) = y₀) :
+    MooreLoopSpace.fundamentalGroupHom y₀ (circleCosHalfLoop θ h₀ hπ (-1)) = 1 := by
+  refine MooreLoopSpace.fundamentalGroupHom_eq_one_of_toPath_eq fun s ↦ ?_
+  rw [MooreLoopSpace.toPath_apply, toMoorePath_circleCosHalfLoop, MoorePath.map_apply,
+    circleCosHalfPath_neg_one_apply]
+  exact harc _ ⟨neg_le_neg (Real.arccos_le_pi _), neg_nonpos.2 (Real.arccos_nonneg _)⟩
 
 /-- The maximum and the minimum of the cosine are distinct points of the circle. -/
 private theorem zero_ne_coe_pi : (0 : AddCircle (2 * π)) ≠ (π : ℝ) :=

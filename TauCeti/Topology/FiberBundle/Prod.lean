@@ -13,7 +13,8 @@ public import Mathlib.Topology.FiberBundle.Constructions
 The total space of a fibrewise product has the topology induced from the product of total
 spaces, so each of its two components depends continuously on a vector. Its image consists
 exactly of pairs with equal base points. Over a Hausdorff base this gives a closed embedding,
-useful for properness of bundle actions.
+useful for properness of bundle actions. The induced topology also gives
+`Continuous.whitneySum_exchange` for exchanges of fibrewise products.
 -/
 
 public section
@@ -57,6 +58,39 @@ theorem isEmbedding_diag :
   simp only [Prod.mk.injEq, TotalSpace.mk_inj] at h
   rcases h with ⟨rfl, rfl⟩
   rfl
+
+section
+
+variable {X FE FA FC FV FW : Type*}
+  {D A C V' W : X → Type*}
+  [TopologicalSpace (TotalSpace FE D)] [TopologicalSpace (TotalSpace FA A)]
+  [TopologicalSpace (TotalSpace FC C)] [TopologicalSpace (TotalSpace FV V')]
+  [TopologicalSpace (TotalSpace FW W)]
+
+/-- Unpack the second summand using `g`, then pair its first component with the original first
+summand and apply `f`. This exchange is continuous for the Whitney sum topologies. -/
+theorem _root_.Continuous.whitneySum_exchange
+    {f : ∀ x, D x × A x → V' x} {g : ∀ x, W x → D x × C x}
+    (hf : Continuous (fun p : TotalSpace (FE × FA) (D ×ᵇ A) ↦
+      TotalSpace.mk' FV p.proj (f p.proj p.snd)))
+    (hg : Continuous (fun p : TotalSpace FW W ↦
+      TotalSpace.mk' (FE × FC) (E := D ×ᵇ C) p.proj (g p.proj p.snd))) :
+    Continuous (fun p : TotalSpace (FA × FW) (A ×ᵇ W) ↦
+      TotalSpace.mk' (FC × FV) (E := C ×ᵇ V') p.proj
+        ((g p.proj p.snd.2).2, f p.proj ((g p.proj p.snd.2).1, p.snd.1))) := by
+  let q (p : TotalSpace (FA × FW) (A ×ᵇ W)) : TotalSpace (FE × FC) (D ×ᵇ C) :=
+    ⟨p.proj, g p.proj p.snd.2⟩
+  have hp := (FiberBundle.Prod.isInducing_diag FA A FW W).continuous
+  have hq : Continuous q := hg.comp (continuous_snd.comp hp)
+  have hparts := (FiberBundle.Prod.isInducing_diag FE D FC C).continuous.comp hq
+  have hpair : Continuous (fun p : TotalSpace (FA × FW) (A ×ᵇ W) ↦
+      TotalSpace.mk' (FE × FA) (E := D ×ᵇ A) p.proj ((q p).snd.1, p.snd.1)) :=
+    (FiberBundle.Prod.isInducing_diag FE D FA A).continuous_iff.2
+      ((continuous_fst.comp hparts).prodMk (continuous_fst.comp hp))
+  exact (FiberBundle.Prod.isInducing_diag FC C FV V').continuous_iff.2
+    ((continuous_snd.comp hparts).prodMk (hf.comp hpair))
+
+end
 
 /-- The first component of a vector of a fibrewise product, as a point of the first bundle,
 depends continuously on the vector. -/

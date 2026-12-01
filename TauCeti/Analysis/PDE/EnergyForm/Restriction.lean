@@ -51,6 +51,8 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.exists_energyFormH1_restrictL_add_const_nonneg`: the same shift with the mass
   coefficient packaged existentially, as a measurable coefficient bounded by `|c|`.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral`: weak solutions restrict to weak solutions.
+* `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_restrictL`: the same for data in `W^{k,2}(Ω)`,
+  restricted with it.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_of_eqOn`: the same after replacing the
   principal coefficient by one that agrees with it on the subdomain.
 * `TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`: a weak solution with data in
@@ -92,6 +94,8 @@ integrability hypotheses on `Ω`.
   `B ⊆ Ω`, tested against test functions, for every `a'` equal to `a` on `B`.
 * `TauCeti.PDE.inner_toLp_gradient_ofTestFunctionₗ`: the test-function case,
   `⟪G - c, ∇φ⟫_{L²(B)} = ∫_B ⟨G, ∇φ⟩`.
+* `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0`: an equation
+  `a(u, v) = ∫_B ⟨G, ∇v⟩` tested against `H¹₀(B)` holds for test functions on `B`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_top_eq_setIntegral`: if `v ∈ H¹(ℝⁿ)` solves `Δv = G`
   weakly, tested against compactly supported smooth functions, and `G = -F` on an open `Ω` with
   `F ∈ L²(Ω)`, then `v|_Ω` solves `-Δv = F` weakly on `Ω`, tested against `H¹₀(Ω)`.
@@ -443,6 +447,23 @@ theorem energyFormH1_restrictL_eq_setIntegral_of_eqOn {a a' : EuclideanSpace ℝ
   rw [energyFormH1_congr_ae (ae_restrict_of_forall_mem U.isOpen.measurableSet haa') .rfl .rfl]
   exact energyFormH1_restrictL_eq_setIntegral hU hu v
 
+/-- **Weak solutions with Sobolev data restrict to weak solutions.** If `u ∈ H¹(Ω)` satisfies
+`a(u, v) = ∫_Ω F v` for every `v ∈ H¹₀(Ω)`, with `F ∈ W^{k,2}(Ω)`, then for every open `U ⊆ Ω`
+its restriction `u|_U` satisfies `a(u|_U, v) = ∫_U F|_U v` for every `v ∈ H¹₀(U)`, with the
+restricted datum `F|_U ∈ W^{k,2}(U)`. -/
+theorem energyFormH1_restrictL_eq_setIntegral_restrictL {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} (hU : U ≤ Omega)
+    {k : ℕ} {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    (v : W1p0 mu U 2) :
+    energyFormH1 a b c (W1p.restrictL hU u) (v : W1p mu U 2) =
+      ∫ x in U, Wkp.value k (Wkp.restrictL hU k F) x * W1p.value (v : W1p mu U 2) x ∂mu := by
+  rw [energyFormH1_restrictL_eq_setIntegral hU hu v]
+  refine integral_congr_ae ?_
+  filter_upwards [Wkp.value_restrictL_ae hU k F] with x hx
+  rw [hx]
+
 /-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
 `Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
 the restriction of `u` solves the same equation with the restricted data. -/
@@ -463,11 +484,7 @@ theorem exists_energyFormH1_restrictL_eq_setIntegral
     exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
   have hWΩ : (⟨W₀, hW₀⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega :=
     SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
-  refine ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, fun v => ?_⟩
-  rw [energyFormH1_restrictL_eq_setIntegral hWΩ hu v]
-  refine integral_congr_ae ?_
-  filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
-  rw [hx]
+  exact ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, energyFormH1_restrictL_eq_setIntegral_restrictL hWΩ hu⟩
 
 /-- If `a'` agrees with `a` on an open `U ≤ Ω`, is essentially bounded on `U`, `b, c ∈ L∞(Ω)`, and
 `u ∈ H¹(Ω)` solves the equation with coefficients `a, b, c` and right-hand side `f`, then the
@@ -600,6 +617,21 @@ theorem inner_toLp_gradient_ofTestFunctionₗ {B : Opens (EuclideanSpace ℝ ι)
     _ = ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
         rw [integral_sub ((hGint.add hcint).congr (ae_of_all _ fun x => by simp)) hcint, hc,
           sub_zero]
+
+/-- An equation `a(u, v) = ∫_B ⟨G, ∇v⟩` tested against `v ∈ H¹₀(B)` holds in particular for test
+functions `φ` on `B`, with the classical gradient `∇φ`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0
+    {B : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu B 2}
+    (hu : ∀ v : W1p0 mu B 2, energyFormH1 a b c u (v : W1p mu B 2) =
+      ∫ x in B, ⟪G x, W1p.gradient (v : W1p mu B 2) x⟫_ℝ ∂mu) (φ : 𝓓(B, ℝ)) :
+    energyFormH1 a b c u (W1p.ofTestFunctionₗ mu B 2 φ) =
+      ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  rw [hu ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) (Omega := B) 2 φ] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-- The `L²` pairing on `B` of a square-integrable `f` with a test function `φ` on `B` is
 `∫_B f φ`. -/

@@ -56,6 +56,8 @@ line through `x` at `i` and zero elsewhere, which is `Sᵢ`.
 * `TauCeti.exists_iso_simpleRep_of_simple`: over an acyclic quiver every simple representation is
   isomorphic to some `Sᵢ`.
 * `TauCeti.exists_eq_smul_simpleRepGenerator`: `(Sᵢ)ᵢ` is the line spanned by the generator.
+* `TauCeti.simpleRep_obj_hom_ext_generator`: two module maps out of `(Sᵢ)ᵢ` agree when they agree
+  on the generator.
 * `TauCeti.hom_simpleRep_eq_zero_iff` and `TauCeti.simpleRep_hom_eq_zero_iff`: a morphism into or
   out of `Sᵢ` is detected by its component at `i`.
 * `TauCeti.dimVector_simpleRep`: the dimension vector of `Sᵢ` is `Pi.single i 1`.
@@ -152,6 +154,17 @@ theorem exists_eq_smul_simpleRepGenerator {i : Q} (x : (simpleRep k Q i).obj ((P
   refine ⟨simpleRepSelfEquiv k i x, ?_⟩
   rw [simpleRepGenerator, ← LinearEquiv.map_smul, smul_eq_mul, mul_one,
     LinearEquiv.symm_apply_apply]
+
+variable {k} in
+/-- Two morphisms of modules out of the line `(Sᵢ)ᵢ` of a vertex simple agree as soon as they agree
+on the generator. -/
+theorem simpleRep_obj_hom_ext_generator {i : Q} {M : ModuleCat.{u} k}
+    {f g : (simpleRep k Q i).obj ((Paths.of Q).obj i) ⟶ M}
+    (h : f (simpleRepGenerator k i) = g (simpleRepGenerator k i)) : f = g := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k y
+  simp only [map_smul]
+  exact congrArg (c • ·) h
 
 /-- The generator of `(Sᵢ)ᵢ` is nonzero. -/
 theorem simpleRepGenerator_ne_zero (i : Q) : simpleRepGenerator k i ≠ 0 := by

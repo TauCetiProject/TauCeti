@@ -96,33 +96,13 @@ variable {ι : Type} [Fintype ι] {m : ℕ} [Fact (finrank ℝ (EuclideanSpace �
   (hq : (q : sphere _ 1) = -v)
 include hp hq
 
-/-- The two poles are the only critical points of the height function. -/
-private theorem eq_or_eq_of_coe_eq (z : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
-    z = p ∨ z = q := by
-  have hz : (z : sphere (0 : EuclideanSpace ℝ ι) 1) ∈ ({v, -v} : Set _) :=
-    criticalPoints_sphereHeight (n := m + 2) v ▸ z.property
-  rcases hz with hz | hz
-  · exact Or.inl (Subtype.ext (hz.trans hp.symm))
-  · exact Or.inr (Subtype.ext ((mem_singleton_iff.1 hz).trans hq.symm))
-
-omit hq in
-private theorem manifoldMorseIndex_eq_of_coe_eq_self :
-    (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p : ℤ) = m + 2 := by
-  rw [hp, manifoldMorseIndex_sphereHeight_self]
-  omega
-
-omit hp in
-private theorem manifoldMorseIndex_eq_of_coe_eq_neg :
-    (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q : ℤ) = 0 := by
-  rw [hq, manifoldMorseIndex_sphereHeight_neg, Nat.cast_zero]
-
 omit hp in
 /-- The south pole has the minimal index `0`. -/
 private theorem manifoldMorseIndex_le_of_coe_eq_neg
     (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
     (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q : ℤ) ≤
       manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) x := by
-  rw [manifoldMorseIndex_eq_of_coe_eq_neg hq]
+  rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero]
   exact Int.natCast_nonneg _
 
 variable (h : Fintype.card ι = m + 3)
@@ -147,8 +127,9 @@ private theorem barraudCorneaCocycle_m_mem_sphereHeight :
     (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q ∈
       cubicalChainGrading (MooreLoopSpace _ (spherePolePoint h)) k (-((m + 1 : ℕ) : ℤ)) := by
   have hmem := (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).mem_graded p q
-  rwa [manifoldMorseIndex_eq_of_coe_eq_self hp, manifoldMorseIndex_eq_of_coe_eq_neg hq,
-    show (0 : ℤ) - (m + 2) + 1 = -((m + 1 : ℕ) : ℤ) by push_cast; ring] at hmem
+  rwa [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp,
+    manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq,
+    show ((0 : ℕ) : ℤ) - ((m + 2 : ℕ) : ℤ) + 1 = -((m + 1 : ℕ) : ℤ) by push_cast; ring] at hmem
 
 /-- **The entry of the Barraud–Cornea cocycle of the sphere is a multiple of the attaching cycle up
 to a boundary.** For the height function on `Sⁿ`, `n = m + 2`, with north pole `p` and south pole
@@ -163,7 +144,8 @@ theorem exists_smul_sphereAttachingChain_add_eq_barraudCorneaCocycle_m :
   exists_smul_sphereAttachingChain_add_cubicalChainDifferential_eq h k
     (barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S)
     (TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq
-      (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S) (eq_or_eq_of_coe_eq hp hq))
+      (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S)
+      (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq))
 
 /-- **Cycles of the DG Morse complex of the sphere with coefficients in the chains on its Moore
 loops whose south-pole coefficient has augmentation zero are boundaries**, once the entry of the
@@ -193,8 +175,12 @@ theorem exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add {a : k} (ha : 
       (cubicalChainGrading (MooreLoopSpace _ (spherePolePoint h)) k)
       (cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k) w = u := by
   have hx := barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S
-  exact exists_twistedDifferential_eq_of_cycleCellCocycle _ (eq_or_eq_of_coe_eq hp hq)
-    (by rw [manifoldMorseIndex_eq_of_coe_eq_self hp, manifoldMorseIndex_eq_of_coe_eq_neg hq]; omega)
+  exact exists_twistedDifferential_eq_of_cycleCellCocycle _
+    (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq)
+    (by
+      rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp,
+        manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq]
+      omega)
     hx
     (fun _ hu' hε' ↦ exists_cycleCellCocycle_differential_eq_of_eq_smul_add
       (loopChainAugmentation_sphereAttachingChain h k)
@@ -217,7 +203,7 @@ private theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight
     (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
     loopChainAugmentation _ (spherePolePoint h) k
       ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m x q) = 0 := by
-  rcases eq_or_eq_of_coe_eq hp hq x with rfl | rfl
+  rcases eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq x with rfl | rfl
   · exact (loopChainAugmentation _ (spherePolePoint h) k).map_eq_zero_of_mem_ne_zero
       (barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S) (by omega)
   · rw [TwistingCocycle.m_self, map_zero]
@@ -246,7 +232,7 @@ theorem isZero_dgMorseComplex_loopChain_homology_sphereHeight {a : k}
     (loopChainAugmentation _ _ k) _
     (fun _ hu hε ↦ exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add hp hq h hX hc hdense
       hθ S ha hS hu hε)
-    (by rwa [manifoldMorseIndex_eq_of_coe_eq_neg hq, add_zero])
+    (by rwa [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero, add_zero])
 
 /-- **The DG Morse homology of the sphere with coefficients in the chains on its Moore loops is `k`
 in degree `0`**, once the entry of the Barraud–Cornea cocycle is homologous to a unit multiple of
@@ -269,7 +255,7 @@ def dgMorseComplexLoopChainHomologyZeroEquivSphereHeight {a : k} (ha : IsUnit a)
     (loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight hp hq h hX hc hdense hθ S)
     (fun _ hu hε ↦ exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add hp hq h hX hc hdense
       hθ S ha hS hu hε)
-    (by rw [manifoldMorseIndex_eq_of_coe_eq_neg hq, add_zero])
+    (by rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero, add_zero])
 
 /-- The equivalence
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexLoopChainHomologyZeroEquivSphereHeight` sends the
