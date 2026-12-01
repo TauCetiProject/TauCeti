@@ -805,7 +805,8 @@ private theorem exists_drift_mass_correction (ν : E) (hν : ‖ν‖ = 1) {α :
   have hsmul : (fun z => 2 * c z) = (2 : ℝ) • c := funext fun z => (smul_eq_mul _ _).symm
   have hNβ : (eLpNorm (fun z => (B + 2) * ‖β z‖) q
       (volume.restrict (unitAnnulus (n := n) : Set E))).toReal = (B + 2) * Nβ := by
-    rw [show (fun z => (B + 2) * ‖β z‖) = (B + 2) • fun z => ‖β z‖ from rfl, eLpNorm_const_smul,
+    rw [show (fun z => (B + 2) * ‖β z‖) = (B + 2) • fun z => ‖β z‖ from
+        funext fun z => (smul_eq_mul _ _).symm, eLpNorm_const_smul,
       eLpNorm_norm _ hβ.aestronglyMeasurable, ENNReal.toReal_mul,
       toReal_eNorm, Real.norm_of_nonneg (by positivity)]
   have hNc : (eLpNorm (fun z => 2 * c z) (q / 2)
@@ -1081,7 +1082,6 @@ private theorem energyFormH1_add_mul_correction_nonpos
       (θ • (W + (ψ : W1p volume (unitAnnulus (n := n)) 2) +
         (χ : W1p volume (unitAnnulus (n := n)) 2)) + W1p.const s₀) (w : W1p volume unitAnnulus 2)
       ≤ 0 := by
-  have hVtop := memLp_top_value_smul_add_add_const (zero_le_one.trans hκ) hWv hθ hψb hχb s₀
   obtain ⟨hcw, hmassInt, hmass⟩ :=
     integrable_and_setIntegral_mass_le hq2 hqn hcq hc0 hκ hWv hθ hψb hχ0 hχb hcs w hw
   obtain ⟨Vf, hVf⟩ : ∃ Vf : W1p volume (unitAnnulus (n := n)) 2, Vf = θ • (W +
@@ -1089,7 +1089,7 @@ private theorem energyFormH1_add_mul_correction_nonpos
         W1p.const s₀ :=
     ⟨_, rfl⟩
   rw [← hVf]
-  rw [← hVf] at hVtop hmassInt hmass
+  rw [← hVf] at hmassInt hmass
   -- The gradient of `Vf` is at most `θ (B + 2)`, so the drift term is at most `θ (B + 2) |β| w`.
   have hgV : ∀ᵐ z ∂volume.restrict (unitAnnulus (n := n) : Set E),
       ‖W1p.gradient Vf z‖ ≤ θ * (B + 2) := by
