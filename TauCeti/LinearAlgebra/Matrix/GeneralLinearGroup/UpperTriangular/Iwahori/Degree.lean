@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # The number of cosets in a dominant pro-`p` Iwahori double coset
@@ -107,27 +108,6 @@ private abbrev Classes : Type _ :=
 
 variable {t}
 
-omit [Fintype m] [LinearOrder m] in
-/-- Two elements of `𝒪` have the same class modulo `{x | v x ≤ γ}` exactly when
-`v (a - b) ≤ γ`. -/
-private theorem mk_eq_mk_iff_valuation_sub_le {γ : A.ValueGroup}
-    (a b : A.toSubring.toAddSubgroup) :
-    (QuotientAddGroup.mk a : A.toSubring.toAddSubgroup ⧸
-        (A.valuation.leAddSubgroup γ).addSubgroupOf A.toSubring.toAddSubgroup) =
-        QuotientAddGroup.mk b ↔
-      A.valuation ((a : K) - b) ≤ γ := by
-  rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf, Valuation.mem_leAddSubgroup_iff]
-  simp [Valuation.map_sub_swap, neg_add_eq_sub]
-
-omit [Fintype m] [LinearOrder m] in
-/-- An element of `𝒪` has the zero class modulo `{x | v x ≤ γ}` exactly when `v a ≤ γ`. -/
-private theorem mk_eq_zero_iff_valuation_le {γ : A.ValueGroup}
-    (a : A.toSubring.toAddSubgroup) :
-    (QuotientAddGroup.mk a : A.toSubring.toAddSubgroup ⧸
-        (A.valuation.leAddSubgroup γ).addSubgroupOf A.toSubring.toAddSubgroup) = 0 ↔
-      A.valuation (a : K) ≤ γ := by
-  simpa using mk_eq_mk_iff_valuation_sub_le a 0
-
 /-- The upper-unitriangular matrix whose entries above the diagonal are the chosen representatives
 of a family of classes. -/
 private noncomputable def classRep (c : Classes (A := A) t) : upperUnitriangularGroup m K :=
@@ -195,7 +175,7 @@ private theorem eq_of_valuation_inv_mul_classRep_sub_le {u : GL m K}
   have hv := h ⟨(i, j), hij⟩
   rw [hsub] at hv
   rw [← QuotientAddGroup.out_eq' (c _), ← QuotientAddGroup.out_eq' (d _),
-    mk_eq_mk_iff_valuation_sub_le]
+    Valuation.quotientMk_eq_iff_map_sub_le]
   exact hv
 
 /-- Let `u` be upper unitriangular with `u⁻¹ * k ∈ t I₁ t⁻¹` for some `k ∈ I₁`. Then
@@ -256,10 +236,10 @@ private theorem exists_mk_classRep_eq_mk [Finite (Classes (A := A) t)]
   have hΨ : Ψ.Injective := by
     intro c d hcd
     exact eq_of_valuation_inv_mul_classRep_sub_le hu fun p ↦
-      (mk_eq_mk_iff_valuation_sub_le _ _).mp (congrFun hcd p)
+      (Valuation.quotientMk_eq_iff_map_sub_le _ _).mp (congrFun hcd p)
   obtain ⟨c, hc⟩ := (Finite.injective_iff_surjective.mp hΨ) 0
   exact ⟨c, (mk_classRep_eq_mk_iff hu hk c).mpr fun p ↦
-    (mk_eq_zero_iff_valuation_le _).mp (congrFun hc p)⟩
+    (Valuation.quotientMk_eq_zero_iff_map_le _).mp (congrFun hc p)⟩
 
 end Representatives
 
