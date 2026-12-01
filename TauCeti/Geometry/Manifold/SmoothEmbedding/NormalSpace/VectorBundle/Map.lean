@@ -33,8 +33,8 @@ the identity of `M` (`TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfComp`). F
 diffeomorphism `v`, a partial diffeomorphism `Θ` from the normal bundle of `g` to `N'`, such as a
 tubular map or a normal form of a function near a critical submanifold, pulls back to the partial
 diffeomorphism `v⁻¹ ∘ Θ ∘ dv` from the normal bundle of `f` to `N`
-(`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`), which is continuous wherever
-`Θ ∘ dv` is, also off its source
+(`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`), which is continuous on the
+preimage under `dv` of every set on which `Θ` is continuous, also off its source
 (`TauCeti.SmoothEmbedding.continuousOn_comapNormalBundlePartialDiffeomorph`).
 
 ## References
