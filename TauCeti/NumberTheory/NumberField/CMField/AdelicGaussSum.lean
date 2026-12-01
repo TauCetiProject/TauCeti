@@ -247,7 +247,7 @@ private theorem weyl_phase_identity (b : selfAdjoint 𝔸ᶠ[E]) (d x : 𝔸ᶠ[
     rw [← finiteAdeleAddChar_star]
     congr 1
     simp only [star_smul, star_mul, b.property.star_eq, star_star, star_inv₀, star_ofNat]
-    ring
+    rw [mul_comm (star d * x)]
   have h1 : -((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * x))) +
       (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star (d + x) * (d + x))) =
       (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star d * d)) +
