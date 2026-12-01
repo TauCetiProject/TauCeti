@@ -139,7 +139,8 @@ in `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`.
   `C¹` off a finite set at whose points energy concentrates, as produced by the compactness
   theorems for the families of Floer data on the whole domain
   (`exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le`,
-  in the same namespace).
+  in the same namespace). The accounting for solutions on varying domains is in
+  `TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain`.
 
 Every point of `Z` carries a bubble, of area at most its mass, by
 `TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration`; breaking along cylindrical ends is not
