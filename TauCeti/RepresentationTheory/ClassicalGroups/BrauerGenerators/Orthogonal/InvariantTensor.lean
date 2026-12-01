@@ -194,8 +194,7 @@ private theorem repr_piTensorProductMap (A : Matrix (Fin n) (Fin n) R)
   have h := LinearMap.toMatrix_mulVec_repr (boundaryTensorBasis R n k) (boundaryTensorBasis R n k)
     (PiTensorProduct.map fun _ : Fin k ⊕ Fin k => A.mulVecLin) x
   rw [boundaryTensorBasis, A.toMatrix_piTensorProductMap_mulVecLin] at h
-  simpa only [boundaryTensorBasis, Matrix.mulVec, dotProduct, Matrix.kroneckerPower_eq_kroneckerPi,
-    TauCeti.kroneckerPi_apply] using
+  simpa only [boundaryTensorBasis, Matrix.mulVec, dotProduct, Matrix.kroneckerPower_apply] using
     (congrFun h ℓ).symm
 
 /-- **Two-sided multiplication is the action on all the slots.** Composing `f` with the tensor power
@@ -214,16 +213,14 @@ theorem boundaryTensorEquiv_piTensorProductMap_comp_comp (A : Matrix (Fin n) (Fi
       ∏ s, A (Sum.elim u v s) (Sum.elim u' v' s) =
         A.kroneckerPower (Fin k) v v' * A.kroneckerPower (Fin k) u u' := fun u' v' => by
     rw [Fintype.prod_sum_type, mul_comm]
-    simp [Matrix.kroneckerPower_eq_kroneckerPi]
+    simp [Matrix.kroneckerPower_apply]
   have hsymm : ∀ p : (Fin k → Fin n) × (Fin k → Fin n),
       (Equiv.sumArrowEquivProdArrow (Fin k) (Fin k) (Fin n)).symm p = Sum.elim p.1 p.2 := fun p =>
     funext fun x => by cases x <;> rfl
   rw [repr_piTensorProductMap, repr_boundaryTensorEquiv, LinearMap.toMatrix_comp _
       (tensorPowerBasis R n k), LinearMap.toMatrix_comp _ (tensorPowerBasis R n k),
     A.toMatrix_piTensorProductMap_tensorPowerBasis, Aᵀ.toMatrix_piTensorProductMap_tensorPowerBasis,
-    Matrix.kroneckerPower_eq_kroneckerPi (Fin k) Aᵀ,
-    ← TauCeti.transpose_kroneckerPi (fun _ : Fin k ↦ A),
-    ← Matrix.kroneckerPower_eq_kroneckerPi (Fin k) A, ← Matrix.mul_assoc,
+    ← Matrix.transpose_kroneckerPower, ← Matrix.mul_assoc,
     ← (Equiv.sumArrowEquivProdArrow (Fin k) (Fin k) (Fin n)).symm.sum_comp, Fintype.sum_prod_type]
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul, hsymm, hprod,
     repr_boundaryTensorEquiv]

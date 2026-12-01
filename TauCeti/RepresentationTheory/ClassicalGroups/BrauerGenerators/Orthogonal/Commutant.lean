@@ -259,8 +259,8 @@ private theorem eq_zero_of_eq_add_smul_diagProj {c s : K} (hcs : c ^ 2 + s ^ 2 =
   rw [hy, add_mul, mul_add, (hN g).eq, smul_mul_assoc, mul_smul_comm] at h
   have h' := congrFun (congrFun
     (add_left_cancel (G := Matrix (Fin 2 → Fin n) (Fin 2 → Fin n) K) h) ![a₀, a₀]) ![a₀, a₁]
-  simp only [Matrix.smul_apply, smul_eq_mul, diagonal_mul, mul_diagonal,
-    kroneckerPower_eq_kroneckerPi, TauCeti.kroneckerPi_apply, Fin.prod_univ_two] at h'
+  simp only [Matrix.smul_apply, smul_eq_mul, diagonal_mul, mul_diagonal, kroneckerPower_apply,
+    Fin.prod_univ_two] at h'
   simpa [hg₀₀, hg₀₁, ha, hc, hs] using h'
 
 /-- **The commutant on two strands, at the level of matrices.** Over a field with `2 ≠ 0` and a
