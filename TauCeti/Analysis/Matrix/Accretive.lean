@@ -149,7 +149,7 @@ namespace TauCeti
 open scoped Matrix
 
 /-- For a finite index type `ι`, the set of strictly accretive `ι × ι` complex matrices is open. -/
-theorem isOpen_setOf_isStrictlyAccretive {ι : Type*} [Finite ι] :
+theorem isOpen_setOfPred_isStrictlyAccretive {ι : Type*} [Finite ι] :
     IsOpen {M : Matrix ι ι ℂ | M.IsStrictlyAccretive} := by
   let f : Matrix ι ι ℂ → selfAdjoint (Matrix ι ι ℂ) :=
     fun M ↦ ⟨M + Mᴴ, by
