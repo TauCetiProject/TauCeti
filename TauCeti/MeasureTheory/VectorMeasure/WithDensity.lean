@@ -82,6 +82,8 @@ on a σ-finite measure space.
 * `MeasureTheory.VectorMeasure.integral_mul_withDensityᵥ`: the scalar form
   `∫ᵛ x, f x ∂[mul ℝ 𝕜; ν.withDensityᵥ g] = ∫ x, f x * g x ∂ν` for every `f`.
 * `MeasureTheory.withDensityᵥ_of_not_integrable`: the junk value of `ν.withDensityᵥ g`.
+* `ContinuousLinearMap.setIntegral_withDensityᵥ`: for a continuous linear map `L`,
+  `∫ x in s, L (g x) ∂ν = L (ν.withDensityᵥ g s)`.
 * `MeasureTheory.Integrable.range_withDensityᵥ`: for integrable `g`, the values of
   `ν.withDensityᵥ g` are exactly the set integrals of `g` over all sets.
 * `MeasureTheory.Measure.totallyBounded_range_withDensityᵥ` and
@@ -138,6 +140,14 @@ variable {X E F G : Type*} [MeasurableSpace X] {ν : Measure X}
 theorem withDensityᵥ_of_not_integrable {g : X → F} (hg : ¬Integrable g ν) :
     ν.withDensityᵥ g = 0 := by
   rw [Measure.withDensityᵥ, dite_eq_right hg]
+
+/-- For a continuous linear map `L : E →L[ℝ] F` between Banach spaces and an integrable density
+`g : X → E`, the set integral of `x ↦ L (g x)` over a measurable set `s` equals
+`L (ν.withDensityᵥ g s)`. -/
+theorem _root_.ContinuousLinearMap.setIntegral_withDensityᵥ [CompleteSpace E] [CompleteSpace F]
+    (L : E →L[ℝ] F) {g : X → E} (hg : Integrable g ν) {s : Set X} (hs : MeasurableSet s) :
+    ∫ x in s, L (g x) ∂ν = L (ν.withDensityᵥ g s) := by
+  rw [L.integral_comp_comm hg.integrableOn, withDensityᵥ_apply hg hs]
 
 /-- The variation of a vector measure with density `g` with respect to `ν` is at most the measure
 with density `‖g‖ₑ` with respect to `ν`. This is an equality when the space is complete and `g` is

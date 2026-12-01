@@ -51,6 +51,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
 * `TauCeti.hasRNPWith_iff_forall_restrict`: locality along a countable measurable cover.
 * `TauCeti.hasRNPWith_zero`: every space has the property with respect to the zero measure.
+* `TauCeti.HasRNPWith.completeSpace` and `TauCeti.HasRNP.completeSpace`: spaces with the
+  Radon–Nikodým property are complete.
 * `TauCeti.HasRNPWith.of_measurePreserving_of_ae_eq_preimage`: transport along a
   measure-preserving map whose preimages exhaust the measurable sets of its source up to null
   sets.
@@ -220,6 +222,43 @@ theorem hasRNPWith_zero : HasRNPWith X (0 : Measure S) := by
   refine hasRNPWith_def.2 fun m _ hac => ⟨0, integrable_zero _ _ _, ?_⟩
   rw [Measure.absolutelyContinuous_zero_iff] at hac
   rw [VectorMeasure.variation_eq_zero.1 hac, withDensityᵥ_zero]
+
+/-- If a real normed space has the Radon–Nikodým property with respect to a nonzero σ-finite
+measure, then it is complete. -/
+theorem HasRNPWith.completeSpace (h : HasRNPWith X μ) [SigmaFinite μ] (hμ : μ ≠ 0) :
+    CompleteSpace X := by
+  by_contra hX
+  rcases subsingleton_or_nontrivial X with hsub | _
+  · exact hX inferInstance
+  obtain ⟨x₀, hx₀⟩ := exists_ne (0 : X)
+  obtain ⟨A, hA, -, hA0, hAfin⟩ :=
+    Measure.exists_subset_measure_lt_top MeasurableSet.univ (pos_iff_ne_zero.2 (by simpa using hμ))
+  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hAfin.ne
+  let L : ℝ →L[ℝ] X := ContinuousLinearMap.toSpanSingleton ℝ x₀
+  let ν : VectorMeasure S X := VectorMeasure.mapRangeL L ((μ.restrict A).withDensityᵥ fun _ => 1)
+  have hvar : ((μ.restrict A).withDensityᵥ fun _ : S => (1 : ℝ)).variation = μ.restrict A :=
+    Measure.variation_withDensityᵥ_one
+  have : IsFiniteMeasure ((μ.restrict A).withDensityᵥ fun _ : S => (1 : ℝ)).variation := by
+    rw [hvar]
+    infer_instance
+  have : IsFiniteMeasure ν.variation := VectorMeasure.isFiniteMeasure_variation_mapRangeL L _
+  have hac : ν.variation ≪ μ := by
+    refine (VectorMeasure.variation_mapRangeL_absolutelyContinuous L _).trans ?_
+    rw [hvar]
+    exact Measure.absolutelyContinuous_restrict
+  obtain ⟨f, hf, hm⟩ := h.exists_density ν hac
+  have hνA : ν A = μ.real A • x₀ := by
+    simp [ν, L, withDensityᵥ_one_apply hA]
+  have hfA : ν A = 0 := by
+    rw [hm, withDensityᵥ_apply hf hA, integral_of_not_completeSpace hX]
+  have hμA_real : μ.real A ≠ 0 := (measureReal_ne_zero_iff hAfin.ne).2 hA0.ne'
+  exact hx₀ ((smul_eq_zero.1 (hνA.symm.trans hfA)).resolve_left hμA_real)
+
+/-- Every real normed space with the Radon–Nikodým property is complete. -/
+theorem HasRNP.completeSpace (h : HasRNP X) : CompleteSpace X :=
+  (hasRNP_def.1 h).completeSpace fun h0 => by
+    have h1 := congrArg (fun ν : Measure ℝ => ν (Icc 0 1)) h0
+    simp [Real.volume_Icc] at h1
 
 /-- **Locality of the Radon–Nikodým property.** For a countable measurable cover `T` of the space,
 the Radon–Nikodým property with respect to `μ` holds exactly when it holds with respect to each

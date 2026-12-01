@@ -10,6 +10,9 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import TauCeti.MeasureTheory.Function.L1Space.VectorMeasure
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.Decomposition.Exhaustion
+import TauCeti.MeasureTheory.VectorMeasure.Measurability
+import TauCeti.MeasureTheory.VectorMeasure.Operations
+import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
@@ -61,48 +64,6 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-section Incomplete
-
-private theorem not_hasRNPWith_of_not_completeSpace_of_ne_zero {S X : Type*} [MeasurableSpace S]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] (hX : ¬ CompleteSpace X) {μ : Measure S}
-    [SigmaFinite μ] (hμ : μ ≠ 0) : ¬ HasRNPWith X μ := by
-  intro hRNP
-  have hnt : Nontrivial X := by
-    by_contra hsub
-    rw [not_nontrivial_iff_subsingleton] at hsub
-    exact hX (Metric.complete_of_cauchySeq_tendsto fun u _ =>
-      ⟨u 0, tendsto_atTop_of_eventually_const (i₀ := 0) fun n _ => Subsingleton.elim (u n) (u 0)⟩)
-  obtain ⟨x₀, hx₀⟩ := exists_ne (0 : X)
-  have huniv : μ univ ≠ 0 := by simp [hμ]
-  obtain ⟨n, hn⟩ : ∃ n, μ (spanningSets μ n) ≠ 0 := by
-    by_contra h0
-    push Not at h0
-    exact huniv (iUnion_spanningSets μ ▸ measure_iUnion_null h0)
-  set A := spanningSets μ n
-  have hA : MeasurableSet A := measurableSet_spanningSets μ n
-  have hAfin : μ A ≠ ∞ := (measure_spanningSets_lt_top μ n).ne
-  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hAfin
-  let L : ℝ →L[ℝ] X := (ContinuousLinearMap.id ℝ ℝ).smulRight x₀
-  let ν : VectorMeasure S X := VectorMeasure.mapRangeL L ((μ.restrict A).withDensityᵥ fun _ => 1)
-  have hvar : ν.variation ≤ ‖L‖₊ • μ.restrict A := by
-    rw [← Measure.variation_withDensityᵥ_one (𝕜 := ℝ) (ν := μ.restrict A)]
-    exact VectorMeasure.variation_mapRangeL_le L _
-  have : IsFiniteMeasure ν.variation := isFiniteMeasure_of_le _ hvar
-  have hac : ν.variation ≪ μ := by
-    refine Measure.absolutelyContinuous_of_le_smul (c := ‖L‖₊) (hvar.trans fun s => ?_)
-    simp only [smul_apply, smul_eq_mul, ENNReal.smul_def]
-    gcongr
-    exact Measure.restrict_le_self
-  obtain ⟨f, hf, hm⟩ := hRNP.exists_density ν hac
-  have hνA : ν A = μ.real A • x₀ := by
-    simp [ν, L, VectorMeasure.mapRangeL_apply, withDensityᵥ_one_apply hA]
-  have hfA : ν A = 0 := by
-    rw [hm, withDensityᵥ_apply hf hA, integral_of_not_completeSpace hX]
-  have hμA_real : μ.real A ≠ 0 := (measureReal_ne_zero_iff hAfin).2 hn
-  exact hx₀ ((smul_eq_zero.1 (hνA.symm.trans hfA)).resolve_left hμA_real)
-
-end Incomplete
-
 section Trim
 
 private theorem exists_density_of_clm {S X : Type*} [m0 : MeasurableSpace S]
@@ -116,95 +77,97 @@ private theorem exists_density_of_clm {S X : Type*} [m0 : MeasurableSpace S]
   refine ⟨f, hf, fun {s} hs => ?_⟩
   rw [← T.toVectorMeasure_apply hs, hTf, withDensityᵥ_apply hf hs]
 
-private theorem integralL1CLM_indicator_one {S X : Type*} [m : MeasurableSpace S]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-    {μ : Measure S} {ν : VectorMeasure S X} {C : ℝ≥0} (hvar : ν.variation ≤ C • μ)
-    {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
-    ν.integralL1CLM ℝ hvar (indicatorConstLp 1 hs hμs 1) = ν s := by
-  rw [VectorMeasure.integralL1CLM_indicatorConstLp hvar hs hμs 1, one_smul]
+/-- The conditional expectation `L¹(μ) →L[ℝ] L¹(μ.trim hm)` obtained by composing Mathlib's
+`condExpL1CLM` with `lpMeasToLpTrimLie`. -/
+private noncomputable def condExpL1TrimCLM {S : Type*} {m : MeasurableSpace S}
+    [m0 : MeasurableSpace S] (hm : m ≤ m0) (μ : Measure S) [IsFiniteMeasure μ] :
+    (S →₁[μ] ℝ) →L[ℝ] Lp ℝ 1 (μ.trim hm) :=
+  (lpMeasToLpTrimLie ℝ ℝ 1 μ hm).toLinearIsometry.toContinuousLinearMap.comp <|
+    (condExpL1CLM ℝ hm μ).codRestrict (lpMeas ℝ ℝ m 1 μ) fun f =>
+      mem_lpMeas_iff_aestronglyMeasurable.2 (aestronglyMeasurable_condExpL1CLM f)
+
+/-- On a finite measure space, `condExpL1TrimCLM hm μ` sends the `L¹(μ)` indicator of an
+`m`-measurable set to the `L¹(μ.trim hm)` indicator of the same set. -/
+private theorem condExpL1TrimCLM_indicatorConstLp {S : Type*} {m : MeasurableSpace S}
+    [m0 : MeasurableSpace S] (hm : m ≤ m0) {μ : Measure S} [IsFiniteMeasure μ] {s : Set S}
+    (hs : MeasurableSet[m] s) :
+    condExpL1TrimCLM hm μ (indicatorConstLp (μ := μ) 1 (hm s hs) (measure_ne_top μ s) 1) =
+      indicatorConstLp (μ := μ.trim hm) 1 hs (measure_ne_top (μ.trim hm) s) 1 := by
+  rw [condExpL1TrimCLM, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
+  apply (lpMeasToLpTrimLie ℝ ℝ 1 μ hm).symm.injective
+  rw [LinearIsometryEquiv.symm_apply_apply]
+  refine Subtype.ext ?_
+  rw [ContinuousLinearMap.coe_codRestrict_apply,
+    lpMeasToLpTrimLie_symm_indicator hs (measure_ne_top (μ.trim hm) s) 1,
+    condExpL1CLM_of_aestronglyMeasurable']
+  exact (StronglyMeasurable.indicator stronglyMeasurable_const hs).aestronglyMeasurable.congr
+    indicatorConstLp_coeFn.symm
+
+/-- Passage to a sub-σ-algebra for a finite measure, a Banach space, and a vector measure whose
+variation is bounded by a multiple of the trimmed measure. -/
+private theorem HasRNPWith.trim_of_variation_le {S X : Type*} {m : MeasurableSpace S}
+    [m0 : MeasurableSpace S] [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    {μ : Measure S} [IsFiniteMeasure μ] (h : HasRNPWith X μ) (hm : m ≤ m0)
+    (ν : @VectorMeasure S m X _ _) {C : ℝ≥0}
+    (hvar : @VectorMeasure.variation S m X _ _ _ ν ≤ C • μ.trim hm) :
+    ∃ g : S → X, Integrable g (μ.trim hm) ∧ ν = (μ.trim hm).withDensityᵥ g := by
+  let Tm : Lp ℝ 1 (μ.trim hm) →L[ℝ] X := by
+    letI := m
+    exact ν.integralL1CLM ℝ hvar
+  obtain ⟨f, hf, hTf⟩ := exists_density_of_clm h (Tm.comp (condExpL1TrimCLM hm μ))
+  refine ⟨μ[f | m], integrable_condExp.trim hm stronglyMeasurable_condExp, ?_⟩
+  refine @VectorMeasure.ext S m X _ _ _ _ fun s hs => ?_
+  have hμs_trim : μ.trim hm s ≠ ∞ := measure_ne_top (μ.trim hm) s
+  have hTm_ind : Tm (indicatorConstLp (μ := μ.trim hm) 1 hs hμs_trim 1) = ν s := by
+    let := m
+    exact (VectorMeasure.integralL1CLM_indicatorConstLp (μ := μ.trim hm) (m := ν) hvar hs
+      hμs_trim 1).trans (one_smul ℝ _)
+  calc ν s
+      = Tm (indicatorConstLp (μ := μ.trim hm) 1 hs hμs_trim 1) := hTm_ind.symm
+    _ = (Tm.comp (condExpL1TrimCLM hm μ))
+          (indicatorConstLp (μ := μ) 1 (hm s hs) (measure_ne_top μ s) 1) := by
+        rw [ContinuousLinearMap.comp_apply, condExpL1TrimCLM_indicatorConstLp hm hs]
+    _ = ∫ x in s, f x ∂μ := hTf (hm s hs)
+    _ = ∫ x in s, μ[f | m] x ∂μ := (setIntegral_condExp hm hf hs).symm
+    _ = ∫ x in s, μ[f | m] x ∂(μ.trim hm) :=
+        setIntegral_trim hm stronglyMeasurable_condExp hs
+    _ = ((μ.trim hm).withDensityᵥ (μ[f | m])) s :=
+        (withDensityᵥ_apply (integrable_condExp.trim hm stronglyMeasurable_condExp) hs).symm
 
 /-- Passage to a sub-σ-algebra for a finite measure and a Banach space. -/
-private theorem HasRNPWith.trim_of_isFiniteMeasure {S X : Type*} [m0 : MeasurableSpace S]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {μ : Measure S}
-    [IsFiniteMeasure μ] (h : HasRNPWith X μ) {m : MeasurableSpace S} (hm : m ≤ m0) :
+private theorem HasRNPWith.trim_of_isFiniteMeasure {S X : Type*} {m : MeasurableSpace S}
+    [m0 : MeasurableSpace S] [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    {μ : Measure S} [IsFiniteMeasure μ] (h : HasRNPWith X μ) (hm : m ≤ m0) :
     @HasRNPWith S m X _ _ (μ.trim hm) := by
   refine (@hasRNPWith_def S m X _ _ (μ.trim hm)).2 fun ν _ hac => ?_
-  -- Exhaust `(S, m)` by measurable sets `U n` on which `ν.variation ≤ n • μ.trim hm`.
   obtain ⟨U, -, hU, hcover, -, -, hle⟩ :=
     @Measure.exists_monotone_restrict_le_smul_restrict S m (μ.trim hm) ν.variation _ _ hac
   have hg (n : ℕ) : ∃ g : S → X, Integrable g (μ.trim hm) ∧
       @VectorMeasure.restrict S m X _ _ ν (U n) = (μ.trim hm).withDensityᵥ g := by
-    let νn : @VectorMeasure S m X _ _ := @VectorMeasure.restrict S m X _ _ ν (U n)
-    have hvar : νn.variation ≤ ((n : ℝ≥0) • μ.trim hm) := by
+    have hvar : (@VectorMeasure.restrict S m X _ _ ν (U n)).variation ≤
+        ((n : ℝ≥0) • μ.trim hm) := by
       rw [VectorMeasure.variation_restrict (hU n)]
       refine (hle n).trans fun s => ?_
       simp only [smul_apply, smul_eq_mul, ENNReal.smul_def, ENNReal.coe_natCast]
       gcongr
       exact Measure.restrict_le_self
-    -- Lift `ν|_{U n}` from `L¹(μ.trim hm)` to `L¹(μ)` via conditional expectation onto `m`.
-    let Tm : Lp ℝ 1 (μ.trim hm) →L[ℝ] X := by
-      letI := m
-      exact νn.integralL1CLM ℝ hvar
-    let lpM : Submodule ℝ (S →₁[μ] ℝ) := by
-      letI := m0
-      exact lpMeas ℝ ℝ m 1 μ
-    let Q : (S →₁[μ] ℝ) →L[ℝ] lpM := by
-      letI := m0
-      exact (condExpL1CLM ℝ hm μ).codRestrict lpM fun f =>
-        mem_lpMeas_iff_aestronglyMeasurable.2 (aestronglyMeasurable_condExpL1CLM f)
-    let E : lpM →L[ℝ] Lp ℝ 1 (μ.trim hm) := by
-      letI := m0
-      exact (lpMeasToLpTrimLie ℝ ℝ 1 μ hm).toLinearIsometry.toContinuousLinearMap
-    let T : (S →₁[μ] ℝ) →L[ℝ] X := Tm.comp (E.comp Q)
-    obtain ⟨f, hf, hTf⟩ := exists_density_of_clm (m0 := m0) h T
-    refine ⟨μ[f | m], integrable_condExp.trim hm stronglyMeasurable_condExp, ?_⟩
-    refine @VectorMeasure.ext S m X _ _ _ _ fun s hs => ?_
-    have hμs : μ s ≠ ∞ := measure_ne_top μ s
-    have hμs_trim : μ.trim hm s ≠ ∞ := measure_ne_top (μ.trim hm) s
-    have hind_m :
-        E (Q (indicatorConstLp (μ := μ) 1 (hm s hs) hμs 1)) =
-          indicatorConstLp (μ := μ.trim hm) 1 hs hμs_trim (1 : ℝ) := by
-      dsimp only [E]
-      rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
-      apply (lpMeasToLpTrimLie ℝ ℝ 1 μ hm).symm.injective
-      rw [LinearIsometryEquiv.symm_apply_apply]
-      ext1
-      change (Q (indicatorConstLp (μ := μ) 1 (hm s hs) hμs 1) : S →₁[μ] ℝ) =
-        ((lpMeasToLpTrimLie ℝ ℝ 1 μ hm).symm
-          (indicatorConstLp (μ := μ.trim hm) 1 hs hμs_trim (1 : ℝ)) : S →₁[μ] ℝ)
-      rw [ContinuousLinearMap.coe_codRestrict_apply,
-        lpMeasToLpTrimLie_symm_indicator hs hμs_trim 1,
-        condExpL1CLM_of_aestronglyMeasurable']
-      exact (StronglyMeasurable.indicator stronglyMeasurable_const hs).aestronglyMeasurable.congr
-        indicatorConstLp_coeFn.symm
-    calc νn s
-        = Tm (indicatorConstLp (μ := μ.trim hm) 1 hs hμs_trim (1 : ℝ)) :=
-          (integralL1CLM_indicator_one (m := m) hvar hs hμs_trim).symm
-      _ = T (indicatorConstLp (μ := μ) 1 (hm s hs) hμs 1) := by
-          simp [T, hind_m]
-      _ = ∫ x in s, f x ∂μ := hTf (hm s hs)
-      _ = ∫ x in s, μ[f | m] x ∂μ := (setIntegral_condExp hm hf hs).symm
-      _ = ∫ x in s, μ[f | m] x ∂(μ.trim hm) :=
-          setIntegral_trim hm stronglyMeasurable_condExp hs
-      _ = ((μ.trim hm).withDensityᵥ (μ[f | m])) s :=
-          (withDensityᵥ_apply (integrable_condExp.trim hm stronglyMeasurable_condExp) hs).symm
+    exact h.trim_of_variation_le hm _ hvar
   choose g hgi hgm using hg
+  let := m
   refine VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict
     (ν := μ.trim hm) (m := ν) (f := g) hU hcover fun n => ?_
-  refine @VectorMeasure.ext S m X _ _ _ _ fun t ht => ?_
-  rw [@VectorMeasure.restrict_apply S m X _ _ ν (U n) (hU n) t ht,
-    withDensityᵥ_apply (hgi n).integrableOn ht,
-    @Measure.restrict_restrict S m _ _ _ ht,
-    ← withDensityᵥ_apply (hgi n) (ht.inter (hU n)), ← hgm n,
-    @VectorMeasure.restrict_apply S m X _ _ ν (U n) (hU n) (t ∩ U n) (ht.inter (hU n)),
-    Set.inter_assoc, Set.inter_self]
+  refine VectorMeasure.ext fun t ht => ?_
+  rw [VectorMeasure.restrict_apply ν (hU n) ht, withDensityᵥ_apply (hgi n).integrableOn ht,
+    Measure.restrict_restrict ht, ← withDensityᵥ_apply (hgi n) (ht.inter (hU n)), ← hgm n,
+    VectorMeasure.restrict_apply ν (hU n) (ht.inter (hU n)), Set.inter_assoc, Set.inter_self]
 
 /-- **Passage of the Radon–Nikodým property to sub-σ-algebras.** If `X` has the Radon–Nikodým
 property with respect to `μ` and `m ≤ m0` is a sub-σ-algebra such that `μ.trim hm` is σ-finite,
 then `X` has the Radon–Nikodým property with respect to `μ.trim hm`. -/
-theorem HasRNPWith.trim {S X : Type*} [m0 : MeasurableSpace S]
+theorem HasRNPWith.trim {S X : Type*} {m : MeasurableSpace S} [m0 : MeasurableSpace S]
     [NormedAddCommGroup X] [NormedSpace ℝ X] {μ : Measure S} (h : HasRNPWith X μ)
-    {m : MeasurableSpace S} (hm : m ≤ m0) [SigmaFinite (μ.trim hm)] :
+    (hm : m ≤ m0) [SigmaFinite (μ.trim hm)] :
     @HasRNPWith S m X _ _ (μ.trim hm) := by
   by_cases hX : CompleteSpace X
   swap
@@ -212,151 +175,136 @@ theorem HasRNPWith.trim {S X : Type*} [m0 : MeasurableSpace S]
     · rw [zero_trim hm]
       exact @hasRNPWith_zero S m X _ _
     · have : SigmaFinite μ := SigmaFinite.of_trim hm
-      exact absurd h (@not_hasRNPWith_of_not_completeSpace_of_ne_zero S X m0 _ _ hX μ _ hμ)
+      exact absurd (h.completeSpace hμ) hX
   let T := @spanningSets S m (μ.trim hm)
   have hT (n : ℕ) : MeasurableSet[m] (T n) :=
     @measurableSet_spanningSets S m (μ.trim hm) _ n
   have hcover : ⋃ n, T n = univ := @iUnion_spanningSets S m (μ.trim hm) _
   refine (@hasRNPWith_iff_forall_restrict S m X _ _ (μ.trim hm) T hT hcover).2 fun n => ?_
   rw [restrict_trim hm μ (hT n)]
-  exact HasRNPWith.trim_of_isFiniteMeasure (m0 := m0)
+  exact HasRNPWith.trim_of_isFiniteMeasure
     (@HasRNPWith.restrict S m0 X _ _ μ h (T n) (hm _ (hT n))) hm
 
 end Trim
 
 section SeparableDetermination
 
-/-- A countably generated sub-σ-algebra of `m0`. -/
-private structure CGSubSigma {S : Type*} (m0 : MeasurableSpace S) where
-  σ : MeasurableSpace S
-  le : σ ≤ m0
-  cg : @MeasurableSpace.CountablyGenerated S σ
+/-- Countably generated sub-σ-algebras of `m0`. -/
+private abbrev CGSubSigma {S : Type*} (m0 : MeasurableSpace S) :=
+  {m : MeasurableSpace S // m ≤ m0 ∧ @MeasurableSpace.CountablyGenerated S m}
 
-private instance {S : Type*} (m0 : MeasurableSpace S) : PartialOrder (CGSubSigma m0) :=
-  PartialOrder.lift CGSubSigma.σ (fun a b h => by cases a; cases b; congr)
-
-private instance {S : Type*} (m0 : MeasurableSpace S) : SemilatticeSup (CGSubSigma m0) where
-  sup a b := ⟨a.σ ⊔ b.σ, sup_le a.le b.le, MeasurableSpace.CountablyGenerated.sup a.cg b.cg⟩
-  le_sup_left _ _ := le_sup_left (α := MeasurableSpace S)
-  le_sup_right _ _ := le_sup_right (α := MeasurableSpace S)
-  sup_le a b c hab hcb := sup_le (α := MeasurableSpace S) (a := a.σ) (b := b.σ) (c := c.σ) hab hcb
-
-private instance {S : Type*} (m0 : MeasurableSpace S) : IsDirectedOrder (CGSubSigma m0) :=
-  ⟨fun a b => ⟨a ⊔ b, le_sup_left, le_sup_right⟩⟩
+private noncomputable instance {S : Type*} (m0 : MeasurableSpace S) :
+    SemilatticeSup (CGSubSigma m0) :=
+  Subtype.semilatticeSup fun _ _ ha hb =>
+    ⟨sup_le ha.1 hb.1, MeasurableSpace.CountablyGenerated.sup ha.2 hb.2⟩
 
 private instance {S : Type*} (m0 : MeasurableSpace S) : Nonempty (CGSubSigma m0) :=
   ⟨⟨⊥, bot_le, @MeasurableSpace.CountablyGenerated.mk S ⊥
     ⟨{∅}, countable_singleton _, MeasurableSpace.generateFrom_singleton_empty.symm⟩⟩⟩
 
-/-- For a countably generated sub-σ-algebra `m ≤ m0`, every value `ν A` for `m`-measurable `A`
-lies in the closed linear span of `ν '' C`, where `C` is a countable generating π-system
-containing `univ`. -/
-private theorem mem_closedSpan_piSystem_of_measurableSet {S X : Type*} [m0 : MeasurableSpace S]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] (ν : VectorMeasure S X)
-    {m : MeasurableSpace S} (hm : m ≤ m0) {C : Set (Set S)} (hCpi : IsPiSystem C)
-    (hCuniv : univ ∈ C) (hCgen : m = MeasurableSpace.generateFrom C) {A : Set S}
-    (hA : MeasurableSet[m] A) :
-    ν A ∈ (Submodule.span ℝ (ν '' C)).topologicalClosure := by
-  let E : Submodule ℝ X := (Submodule.span ℝ (ν '' C)).topologicalClosure
-  have hEclosed : IsClosed (E : Set X) := Submodule.isClosed_topologicalClosure _
-  have huniv : ν univ ∈ E :=
-    Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_image_of_mem ν hCuniv))
-  refine @MeasurableSpace.induction_on_inter S m (fun s _ => ν s ∈ E) C hCgen hCpi
-    ?_ ?_ ?_ ?_ A hA
-  · simp
-  · intro t ht
-    exact Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_image_of_mem ν ht))
-  · intro t htm htE
-    have hcomp : ν tᶜ = ν univ - ν t := by
-      have := ν.of_union disjoint_compl_right (hm _ htm) (hm _ htm.compl)
-      rw [union_compl_self] at this
-      exact eq_sub_of_add_eq' this.symm
-    rw [hcomp]
-    exact E.sub_mem huniv htE
-  · intro f hfdisj hfm hfE
-    have hsum : HasSum (fun n => ν (f n)) (ν (⋃ n, f n)) :=
-      ν.hasSum_of_disjoint_iUnion (fun n => hm _ (hfm n)) hfdisj
-    refine hEclosed.mem_of_tendsto hsum.tendsto_sum_nat (Eventually.of_forall fun s => ?_)
-    exact E.sum_mem fun n _ => hfE n
+/-- If a dominated vector measure `ν` on a finite measure space takes values in a closed submodule
+`E` on an `m`-measurable set, and `E` has the Radon–Nikodým property with respect to `μ`, then `ν`
+admits an `m`-measurable `L¹(μ; X)` density agreeing with `ν` on `m`. -/
+private theorem exists_density_of_mem_submodule {S X : Type*} {m : MeasurableSpace S}
+    [m0 : MeasurableSpace S] [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    {μ : Measure S} [IsFiniteMeasure μ] (hm : m ≤ m0) {E : Submodule ℝ X}
+    (hEclosed : IsClosed (E : Set X)) (hE : HasRNPWith E μ)
+    (ν : VectorMeasure S X) [IsFiniteMeasure ν.variation] (hac : ν.variation ≪ μ)
+    (hmem : ∀ A, MeasurableSet[m] A → ν A ∈ E) :
+    ∃ G : S →₁[μ] X, AEStronglyMeasurable[m] G μ ∧
+      ∀ A, MeasurableSet[m] A → ∫ s in A, G s ∂μ = ν A := by
+  have : CompleteSpace E := hEclosed.completeSpace_coe
+  have hmem_t (A : Set S) (hA : MeasurableSet[m] A) : (ν.trim hm) A ∈ E := by
+    rw [VectorMeasure.trim_measurableSet_eq hm hA]
+    exact hmem A hA
+  let νt := ν.trim hm
+  have hvar_t : @VectorMeasure.variation S m X _ _ _ νt ≤ ν.variation.trim hm :=
+    VectorMeasure.variation_trim_le ν hm
+  let νm : @VectorMeasure S m E _ _ := by
+    letI := m
+    exact νt.codRestrict E hmem_t
+  have hvar : @VectorMeasure.variation S m E _ _ _ νm ≤ ν.variation.trim hm := by
+    refine le_trans ?_ hvar_t
+    let := m
+    exact VectorMeasure.variation_codRestrict_le νt E hmem_t
+  have : @IsFiniteMeasure S m (@VectorMeasure.variation S m E _ _ _ νm) :=
+    @isFiniteMeasure_of_le S m _ _ _ hvar
+  have hac_m : @VectorMeasure.variation S m E _ _ _ νm ≪ μ.trim hm :=
+    (Measure.absolutelyContinuous_of_le hvar).trans (hac.trim hm)
+  obtain ⟨f, hf, hνm⟩ := @HasRNPWith.exists_density S m E _ _ _ (hE.trim hm) νm _ hac_m
+  let g : S → X := fun s => E.subtypeL (f s)
+  have hg_trim : Integrable g (μ.trim hm) := E.subtypeL.integrable_comp hf
+  have hg : Integrable g μ := integrable_of_integrable_trim hm hg_trim
+  have hgm : AEStronglyMeasurable[m] g μ := hg_trim.aestronglyMeasurable.of_trim hm
+  refine ⟨hg.toL1 g, hgm.congr hg.coeFn_toL1.symm, fun A hA => ?_⟩
+  rw [setIntegral_congr_ae (hm A hA) (hg.coeFn_toL1.mono fun x hx _ => hx)]
+  have htrim_eq : ∫ s in A, g s ∂μ = ∫ s in A, g s ∂(μ.trim hm) := by
+    rw [restrict_trim hm μ hA]
+    refine integral_trim_ae hm ?_
+    rw [← restrict_trim hm μ hA]
+    exact hg_trim.aestronglyMeasurable.restrict
+  have hsub_int : ∫ s in A, g s ∂(μ.trim hm) = E.subtypeL ((μ.trim hm).withDensityᵥ f A) := by
+    let := m
+    exact E.subtypeL.setIntegral_withDensityᵥ hf hA
+  have hcod : (νm A : X) = νt A := by
+    let := m
+    exact VectorMeasure.coe_codRestrict_apply νt E hmem_t A
+  calc ∫ s in A, g s ∂μ
+      = ∫ s in A, g s ∂(μ.trim hm) := htrim_eq
+    _ = E.subtypeL ((μ.trim hm).withDensityᵥ f A) := hsub_int
+    _ = (νm A : X) := by rw [← hνm, Submodule.subtypeL_apply]
+    _ = ν A := by rw [hcod, VectorMeasure.trim_measurableSet_eq hm hA]
 
-open Classical in
-/-- Restriction of a vector measure to a countably generated sub-σ-algebra `m`, valued in the
-closed separable subspace `Eₘ` spanned by the images of a countable generating π-system. -/
-private noncomputable def restrictToCGSubmodule {S X : Type*} [m0 : MeasurableSpace S]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] (ν : VectorMeasure S X)
-    (m : CGSubSigma m0) (E : Submodule ℝ X) (hmem : ∀ A, MeasurableSet[m.σ] A → ν A ∈ E) :
-    @VectorMeasure S m.σ E _ _ :=
-  letI := m.σ
-  { measureOf' A := if hA : MeasurableSet[m.σ] A then ⟨ν A, hmem A hA⟩ else 0
-    empty' := by simp
-    not_measurable' _ hA := by simp [hA]
-    m_iUnion' f hfm hfdisj := by
-      have hfdisj' : Pairwise (Function.onFun Disjoint f) := hfdisj
-      have hU : MeasurableSet[m.σ] (⋃ n, f n) := MeasurableSet.iUnion hfm
-      have hsum : HasSum (fun n => ν (f n)) (ν (⋃ n, f n)) :=
-        ν.hasSum_of_disjoint_iUnion (fun n => m.le _ (hfm n)) hfdisj'
-      rw [HasSum, Topology.IsEmbedding.subtypeVal.tendsto_nhds_iff]
-      simpa [HasSum, Function.comp_def, hU, hfm] using hsum }
-
-private theorem setIntegral_subtypeL_trim_eq {S X : Type*} [m : MeasurableSpace S]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {μ : Measure S}
-    {E : Submodule ℝ X} [CompleteSpace E] {νm : VectorMeasure S E} {f : S → E}
-    (hf : Integrable f μ) (hνm : νm = μ.withDensityᵥ f) {A : Set S} (hA : MeasurableSet A) :
-    ∫ s in A, (f s : X) ∂μ = (νm A : X) := by
-  rw [show (fun s => (f s : X)) = fun s => E.subtypeL (f s) from rfl,
-    E.subtypeL.integral_comp_comm hf.integrableOn, ← withDensityᵥ_apply hf hA, ← hνm]
-  rfl
-
-/-- On a finite measure space, a `X`-valued vector measure `ν` dominated by `μ` admits an
-`m`-measurable integrable density on every countably generated sub-σ-algebra `m` whenever every
-closed separable subspace of `X` has the Radon–Nikodým property with respect to `μ`. -/
+/-- For a Banach space `X` on a finite measure space, an `X`-valued vector measure `ν` of finite
+variation with `ν.variation ≪ μ` admits an `m`-measurable integrable density on every countably
+generated sub-σ-algebra `m` whenever every closed separable subspace of `X` has the Radon–Nikodým
+property with respect to `μ`. -/
 private theorem exists_cg_density {S X : Type*} [m0 : MeasurableSpace S]
     [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {μ : Measure S}
     [IsFiniteMeasure μ]
     (hsub : ∀ E : Submodule ℝ X, IsClosed (E : Set X) → SeparableSpace E → HasRNPWith E μ)
     (ν : VectorMeasure S X) [IsFiniteMeasure ν.variation] (hac : ν.variation ≪ μ)
     (m : CGSubSigma m0) :
-    ∃ G : S →₁[μ] X, AEStronglyMeasurable[m.σ] G μ ∧
-      ∀ A, MeasurableSet[m.σ] A → ∫ s in A, G s ∂μ = ν A := by
+    ∃ G : S →₁[μ] X, AEStronglyMeasurable[m.val] G μ ∧
+      ∀ A, MeasurableSet[m.val] A → ∫ s in A, G s ∂μ = ν A := by
   classical
+  have hm : m.val ≤ m0 := m.property.left
+  have hcg : @MeasurableSpace.CountablyGenerated S m.val := m.property.right
   obtain ⟨C, hCc, hCpi, hCuniv, hCgen⟩ :=
-    @MeasurableSpace.exists_countable_isPiSystem_generateFrom S m.σ m.cg
+    @MeasurableSpace.exists_countable_isPiSystem_generateFrom S m.val hcg
   let E : Submodule ℝ X := (Submodule.span ℝ (ν '' C)).topologicalClosure
   have hEclosed : IsClosed (E : Set X) := Submodule.isClosed_topologicalClosure _
-  have : CompleteSpace E := hEclosed.completeSpace_coe
   have hEsep : SeparableSpace E := (hCc.image ν).isSeparable.span.closure.separableSpace
-  have hmem (A : Set S) (hA : MeasurableSet[m.σ] A) : ν A ∈ E :=
-    mem_closedSpan_piSystem_of_measurableSet ν m.le hCpi hCuniv hCgen hA
-  let νm : @VectorMeasure S m.σ E _ _ := restrictToCGSubmodule ν m E hmem
-  have hvar : νm.variation ≤ ν.variation.trim m.le := by
-    refine VectorMeasure.variation_le_of_forall_eNorm_le fun s hs => ?_
-    rw [trim_measurableSet_eq m.le hs]
-    change ‖(if h : MeasurableSet[m.σ] s then ⟨ν s, hmem s h⟩ else (0 : E) : E)‖ₑ ≤ ν.variation s
-    simp only [hs, ↓reduceDIte, eNorm_eq_nnNorm]
-    exact (eNorm_eq_nnNorm (ν s)).symm.trans_le (ν.eNorm_measure_le_variation s)
-  have : @IsFiniteMeasure S m.σ νm.variation := isFiniteMeasure_of_le _ hvar
-  have hac_m : νm.variation ≪ μ.trim m.le :=
-    (Measure.absolutelyContinuous_of_le hvar).trans (hac.trim m.le)
-  have hRNP_m : @HasRNPWith S m.σ E _ _ (μ.trim m.le) :=
-    (hsub E hEclosed hEsep).trim m.le
-  obtain ⟨f, hf, hνm⟩ := @HasRNPWith.exists_density S m.σ E _ _ _ hRNP_m νm _ hac_m
-  let g : S → X := fun s => (f s : X)
-  have hg_trim : Integrable g (μ.trim m.le) :=
-    (E.subtypeL : E →L[ℝ] X).integrable_comp hf
-  have hg : Integrable g μ := integrable_of_integrable_trim m.le hg_trim
-  have hgm : AEStronglyMeasurable[m.σ] g μ := hg_trim.aestronglyMeasurable.of_trim m.le
-  refine ⟨hg.toL1 g, hgm.congr hg.coeFn_toL1.symm, fun A hA => ?_⟩
-  rw [setIntegral_congr_ae (m.le A hA) (hg.coeFn_toL1.mono fun x hx _ => hx)]
-  calc ∫ s in A, g s ∂μ
-      = ∫ s in A, g s ∂(μ.trim m.le) := by
-        have hgm' := hg_trim.aestronglyMeasurable
-        rw [setIntegral_congr_ae (m.le A hA)
-            ((ae_eq_of_ae_eq_trim hgm'.ae_eq_mk).mono fun x hx _ => hx),
-          setIntegral_trim m.le hgm'.stronglyMeasurable_mk hA,
-          ← setIntegral_congr_ae (μ := μ.trim m.le) hA
-            (hgm'.ae_eq_mk.mono fun x hx _ => hx)]
-    _ = (νm A : X) := setIntegral_subtypeL_trim_eq (m := m.σ) hf hνm hA
-    _ = ν A := by simp [νm, restrictToCGSubmodule, hA]
+  exact exists_density_of_mem_submodule hm hEclosed (hsub E hEclosed hEsep) ν hac fun A hA =>
+    VectorMeasure.mem_closedSpan_piSystem_of_measurableSet ν hm hCpi hCuniv hCgen hA
+
+/-- A net indexed by a nonempty directed preorder with values in a pseudometric space is Cauchy if
+its composition with every monotone sequence is Cauchy. -/
+private theorem cauchy_map_atTop_of_forall_monotone {ι X : Type*} [Preorder ι]
+    [IsDirectedOrder ι] [Nonempty ι] [PseudoMetricSpace X] (G : ι → X)
+    (hmono : ∀ M : ℕ → ι, Monotone M → CauchySeq (G ∘ M)) :
+    Cauchy (map G atTop) := by
+  by_contra hnc
+  rw [Metric.cauchy_iff] at hnc
+  push Not at hnc
+  obtain ⟨ε, hε, hstep⟩ := hnc inferInstance
+  have hjump (m : ι) : ∃ m', m ≤ m' ∧ ε / 2 ≤ dist (G m') (G m) := by
+    have hmem : G '' Ici m ∈ map G atTop := by
+      rw [mem_map, mem_atTop_sets]
+      exact ⟨m, fun m' hm' => ⟨m', hm', rfl⟩⟩
+    obtain ⟨_, ⟨m₁, hm₁, rfl⟩, _, ⟨m₂, hm₂, rfl⟩, hdist⟩ := hstep _ hmem
+    by_cases h1 : ε / 2 ≤ dist (G m₁) (G m)
+    · exact ⟨m₁, hm₁, h1⟩
+    · refine ⟨m₂, hm₂, ?_⟩
+      push Not at h1
+      linarith [dist_triangle_right (G m₁) (G m₂) (G m)]
+  choose next hnext_le hnext_dist using hjump
+  let M : ℕ → ι := fun n => Nat.rec (Classical.arbitrary _) (fun _ m => next m) n
+  have hMmono : Monotone M := monotone_nat_of_le_succ fun n => hnext_le (M n)
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (hmono M hMmono) (ε / 2) (half_pos hε)
+  have hbad := hN N le_rfl (N + 1) (Nat.le_succ N)
+  rw [dist_comm] at hbad
+  exact absurd (hnext_dist (M N)) (not_le.2 hbad)
 
 /-- **Separable determination** on a finite measure space for a complete space. -/
 private theorem hasRNPWith_of_forall_separable_of_isFiniteMeasure {S X : Type*}
@@ -366,43 +314,21 @@ private theorem hasRNPWith_of_forall_separable_of_isFiniteMeasure {S X : Type*}
     HasRNPWith X μ := by
   refine hasRNPWith_def.2 fun ν _ hac => ?_
   choose G hGm hGint using exists_cg_density hsub ν hac
-  -- Compatibility: for `m₁ ≤ m₂`, conditioning `G m₂` onto `m₁` gives `G m₁`.
   have hproj {m₁ m₂ : CGSubSigma m0} (hle : m₁ ≤ m₂) :
-      condExpL1Proj X m₁.le μ (G m₂) = G m₁ := by
+      condExpL1Proj X m₁.property.left μ (G m₂) = G m₁ := by
     refine condExpL1Proj_eq_iff.2 ⟨hGm m₁, fun A hA _ => ?_⟩
     rw [hGint m₁ A hA, hGint m₂ A (hle _ hA)]
-  -- The net `m ↦ G m` in `L¹(μ; X)` is Cauchy.
   have hcauchy : Cauchy (map G (atTop : Filter (CGSubSigma m0))) := by
-    by_contra hnc
-    rw [Metric.cauchy_iff] at hnc
-    push Not at hnc
-    obtain ⟨ε, hε, hstep⟩ := hnc inferInstance
-    have hjump (m : CGSubSigma m0) : ∃ m', m ≤ m' ∧ ε / 2 ≤ dist (G m') (G m) := by
-      have hmem : G '' Ici m ∈ map G atTop := by
-        rw [mem_map, mem_atTop_sets]
-        exact ⟨m, fun m' hm' => ⟨m', hm', rfl⟩⟩
-      obtain ⟨_, ⟨m₁, hm₁, rfl⟩, _, ⟨m₂, hm₂, rfl⟩, hdist⟩ := hstep _ hmem
-      by_cases h1 : ε / 2 ≤ dist (G m₁) (G m)
-      · exact ⟨m₁, hm₁, h1⟩
-      · refine ⟨m₂, hm₂, ?_⟩
-        push Not at h1
-        linarith [dist_triangle_right (G m₁) (G m₂) (G m)]
-    choose next hnext_le hnext_dist using hjump
-    let M : ℕ → CGSubSigma m0 := fun n => Nat.rec (Classical.arbitrary _) (fun _ m => next m) n
-    have hMmono : Monotone M := monotone_nat_of_le_succ fun n => hnext_le (M n)
+    refine cauchy_map_atTop_of_forall_monotone G fun M hMmono => ?_
     let m_inf : CGSubSigma m0 :=
-      ⟨⨆ n, (M n).σ, iSup_le fun n => (M n).le,
-        MeasurableSpace.CountablyGenerated.iSup fun n => (M n).cg⟩
+      ⟨⨆ n, (M n).val, iSup_le fun n => (M n).property.left,
+        MeasurableSpace.CountablyGenerated.iSup fun n => (M n).property.right⟩
     have htend : Tendsto (fun n => G (M n)) atTop
-        (𝓝 (condExpL1Proj X m_inf.le μ (G m_inf))) := by
+        (𝓝 (condExpL1Proj X m_inf.property.left μ (G m_inf))) := by
       have hconv := tendsto_condExpL1Proj_of_monotone (μ := μ) (fun _ _ hmn => hMmono hmn)
-        (fun n => (M n).le) (G m_inf)
-      exact hconv.congr fun n => hproj (le_iSup (fun k => (M k).σ) n)
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 htend.cauchySeq (ε / 2) (half_pos hε)
-    have hbad := hN N le_rfl (N + 1) (Nat.le_succ N)
-    rw [dist_comm] at hbad
-    exact absurd (hnext_dist (M N)) (not_le.2 hbad)
-  -- The limit `g_lim` in `L¹(μ; X)` provides the integrable density of `ν`.
+        (fun n => (M n).property.left) (G m_inf)
+      exact hconv.congr fun n => hproj (le_iSup (fun k => (M k).val) n)
+    exact htend.cauchySeq
   obtain ⟨g_lim, hg_lim⟩ := CompleteSpace.complete hcauchy
   refine ⟨g_lim, L1.integrable_coeFn g_lim, VectorMeasure.ext fun A hA => ?_⟩
   rw [withDensityᵥ_apply (L1.integrable_coeFn g_lim) hA]
@@ -446,7 +372,7 @@ theorem hasRNPWith_iff_forall_separable_submodule {S X : Type*} [MeasurableSpace
           Metric.cauchySeq_iff.2 (by simpa [Subtype.dist_eq] using Metric.cauchySeq_iff.1 hu_cauchy)
         obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hcauchyE
         exact hu_nolim y (continuous_subtypeVal.continuousAt.tendsto.comp hy)
-      exact absurd (hsub E hEclosed hEsep) (not_hasRNPWith_of_not_completeSpace_of_ne_zero hEnc hμ)
+      exact absurd ((hsub E hEclosed hEsep).completeSpace hμ) hEnc
   refine (hasRNPWith_iff_forall_restrict (measurableSet_spanningSets μ)
     (iUnion_spanningSets μ)).2 fun n => ?_
   have : IsFiniteMeasure (μ.restrict (spanningSets μ n)) :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.NNNorm
+public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.Operations
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -36,6 +37,8 @@ absolutely continuous with respect to `|μ|`.
   `|μ|`-almost everywhere.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_le`: `|φ ∘ μ| ≤ ‖φ‖₊ • |μ|`.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_absolutelyContinuous`: `|φ ∘ μ| ≪ |μ|`.
+* `MeasureTheory.VectorMeasure.variation_codRestrict_le`: `|μ.codRestrict E hμ| ≤ |μ|`.
+* `MeasureTheory.VectorMeasure.variation_trim_le`: `|μ.trim hle| ≤ |μ|.trim hle`.
 
 ## References
 
@@ -137,6 +140,8 @@ theorem tendsto_apply_of_variation_absolutelyContinuous {μ : VectorMeasure X F}
 
 end Normed
 
+section MapRangeL
+
 variable {X F F' 𝕜 : Type*} [MeasurableSpace X] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
 
@@ -163,5 +168,41 @@ vector measure of finite variation. -/
 instance isFiniteMeasure_variation_mapRangeL (φ : F →L[𝕜] F') (μ : VectorMeasure X F)
     [IsFiniteMeasure μ.variation] : IsFiniteMeasure (mapRangeL φ μ).variation :=
   isFiniteMeasure_of_le _ (variation_mapRangeL_le φ μ)
+
+end MapRangeL
+
+section CodRestrict
+
+variable {X F R : Type*} [MeasurableSpace X] [Ring R] [NormedAddCommGroup F] [Module R F]
+
+/-- Restricting the codomain of a vector measure to a submodule does not increase its variation. -/
+theorem variation_codRestrict_le (μ : VectorMeasure X F) (E : Submodule R F)
+    (hμ : ∀ s, MeasurableSet s → μ s ∈ E) :
+    (μ.codRestrict E hμ).variation ≤ μ.variation := by
+  refine variation_le_of_forall_eNorm_le fun s _ => ?_
+  calc ‖μ.codRestrict E hμ s‖ₑ
+      = ‖μ s‖ₑ := by
+        rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ENNReal.coe_inj, ← NNReal.coe_inj,
+          coe_nnNorm, coe_nnNorm, ← Submodule.norm_coe, coe_codRestrict_apply]
+    _ ≤ μ.variation s := μ.eNorm_measure_le_variation s
+
+/-- Restricting the codomain of a vector measure of finite variation to a submodule preserves
+finite variation. -/
+instance isFiniteMeasure_variation_codRestrict (μ : VectorMeasure X F) (E : Submodule R F)
+    (hμ : ∀ s, MeasurableSet s → μ s ∈ E) [IsFiniteMeasure μ.variation] :
+    IsFiniteMeasure (μ.codRestrict E hμ).variation :=
+  isFiniteMeasure_of_le _ (variation_codRestrict_le μ E hμ)
+
+end CodRestrict
+
+/-- Trimming a vector measure to a sub-σ-algebra does not increase its variation relative to the
+trimmed variation. -/
+theorem variation_trim_le {X V : Type*} {m : MeasurableSpace X} [n : MeasurableSpace X]
+    [TopologicalSpace V] [ENormedAddCommMonoid V] [T2Space V] (μ : VectorMeasure X V)
+    (hle : m ≤ n) :
+    @variation X m V _ _ _ (μ.trim hle) ≤ μ.variation.trim hle := by
+  refine @variation_le_of_forall_eNorm_le X V m _ _ _ _ _ fun s hs => ?_
+  rw [trim_measurableSet_eq hle hs, _root_.MeasureTheory.trim_measurableSet_eq hle hs]
+  exact μ.eNorm_measure_le_variation s
 
 end MeasureTheory.VectorMeasure
