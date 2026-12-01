@@ -98,14 +98,14 @@ theorem not_nullhomotopic_of_compContinuousLinearMap_ne_zero
     {α : GroupLieAlgebra I G [⋀^Fin (n + 1)]→L[ℝ] ℝ}
     (hα : trivialD ℝ (GroupLieAlgebra I G) ℝ (n + 1) α = 0)
     (hne : α.compContinuousLinearMap (φ.toMonoidHom.groupLieAlgebraMap J I) ≠ 0) :
-    ¬(φ : C(K, G)).Nullhomotopic := by
+    ¬(ContinuousMap.ofClass φ).Nullhomotopic := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space K := J.t2Space_of_lieGroup ∞
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
   refine not_nullhomotopic_of_integralTopForm_mpullback_ne_zero
     (Manifold.Orientation.ofTopForm hk _
       (isSmoothForm_leftInvariantForm (m := 0) (n := 1) (zero_add 1).le _)
-      (leftInvariantForm_apply_ne_zero hne)) φ.contMDiff_toFun
+      (leftInvariantForm_apply_ne_zero hne)) (f := ContinuousMap.ofClass φ) φ.contMDiff_toFun
     (φ := leftInvariantSmoothForm I G ℝ (n + 1) α) ?_ ?_
   · rw [mem_closedForms, leftInvariantSmoothForm_val, mextDeriv_leftInvariantForm_eq_zero_iff]
     exact hα
@@ -125,7 +125,7 @@ theorem not_nullhomotopic_of_lie_eq_of_apply_ne_zero (φ : ContMDiffMonoidMorphi
     {x y z : GroupLieAlgebra J K} (hxyz : ⁅y, z⁆ = x)
     (hx : B (φ.toMonoidHom.groupLieAlgebraMap J I x)
       (φ.toMonoidHom.groupLieAlgebraMap J I x) ≠ 0) :
-    ¬(φ : C(K, G)).Nullhomotopic := by
+    ¬(ContinuousMap.ofClass φ).Nullhomotopic := by
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
   refine φ.not_nullhomotopic_of_compContinuousLinearMap_ne_zero hk
     (α := AlternatingMap.toContinuousAlternatingMap (B.cartanThreeForm hB))
@@ -145,7 +145,7 @@ Cartan three-form of `B` pulls back to a form taking the value `B(dφ x, dφ x) 
 theorem not_nullhomotopic_of_injective_lieMap [FiniteDimensional ℝ F] [CompactSpace G]
     (φ : ContMDiffMonoidMorphism J I ∞ K G) (hk : Module.finrank ℝ F = 3)
     (hK : ¬IsLieAbelian (LeftInvariantDerivation J K)) (hφ : Function.Injective (lieMap φ)) :
-    ¬(φ : C(K, G)).Nullhomotopic := by
+    ¬(ContinuousMap.ofClass φ).Nullhomotopic := by
   obtain ⟨B, hinv, -, hpos, -⟩ :=
     Lie.exists_posDef_orthogonal_derivedSeries_one_eq_center_of_compactSpace (I := I) (G := G)
   obtain ⟨y, z, hyz⟩ : ∃ y z : LeftInvariantDerivation J K, ⁅y, z⁆ ≠ 0 := by

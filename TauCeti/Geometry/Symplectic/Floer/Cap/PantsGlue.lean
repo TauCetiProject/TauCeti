@@ -161,7 +161,7 @@ homotopy `F.conjLoopTransHom p₁` on the first input, after transport along the
 `F.basepointPath ⬝ p₁`. -/
 theorem pantsGlue_transport_transportAlong_left (p₁ : Path y₁ x)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨(p₁.conjLoop γ₁).trans δ⟩)
-    (F : HomotopyWith (γ₃ : C(unitInterval, X)) γ₁ fun g => g 0 = g 1)
+    (F : HomotopyWith γ₃.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
     (q₃ : SphericalCapClass ω c γ₃) (q : SphericalCapClass ω c δ) :
     pantsGlue P (transport p₁ (transportAlong F q₃)) q =
       pantsGlue (P ≫ HSpace.pathHmul (F.conjLoopTransHom p₁) (𝟙 _))
@@ -175,7 +175,7 @@ homotopy `F.conjLoopTransHom p₂` on the second input, after transport along th
 `F.basepointPath ⬝ p₂`. -/
 theorem pantsGlue_transport_transportAlong_right (p₂ : Path y₂ x)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨δ.trans (p₂.conjLoop γ₂)⟩)
-    (F : HomotopyWith (γ₃ : C(unitInterval, X)) γ₂ fun g => g 0 = g 1)
+    (F : HomotopyWith γ₃.toContinuousMap γ₂.toContinuousMap fun g => g 0 = g 1)
     (q : SphericalCapClass ω c δ) (q₃ : SphericalCapClass ω c γ₃) :
     pantsGlue P q (transport p₂ (transportAlong F q₃)) =
       pantsGlue (P ≫ HSpace.pathHmul (𝟙 _) (F.conjLoopTransHom p₂)) q
@@ -272,7 +272,8 @@ end PairOfPants
 
 section Cylinder
 
-variable (F : HomotopyWith (orbitLoop x₁ : C(unitInterval, M)) (orbitLoop x₀) fun g => g 0 = g 1)
+variable (F : HomotopyWith (orbitLoop x₁).toContinuousMap (orbitLoop x₀).toContinuousMap
+    fun g => g 0 = g 1)
 
 /-- **Lifting caps of orbits along a cylinder.** For a free homotopy of loops `F` from the loop of
 the orbit `x₁` to that of the orbit `x₀`, such as a Floer cylinder, the cap class of `x₀` obtained
@@ -332,7 +333,8 @@ along `P` is gluing along the composite pair of pants, whose first seam is the s
 followed by `p₁` and whose homotopy of loops is `P` followed by the based homotopy
 `F.conjLoopTransHom p₁` on the first input. -/
 theorem pantsGlue_transportAlong_left
-    (F : HomotopyWith (orbitLoop x₁' : C(unitInterval, M)) (orbitLoop x₁) fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₁').toContinuousMap (orbitLoop x₁).toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ : OrbitCapClass ω c x₁') (q₂ : OrbitCapClass ω c x₂) :
     pantsGlue p₁ p₂ P (transportAlong F q₁) q₂ =
       pantsGlue (F.basepointPath.trans p₁) p₂
@@ -347,7 +349,8 @@ along `P` is gluing along the composite pair of pants, whose second seam is the 
 followed by `p₂` and whose homotopy of loops is `P` followed by the based homotopy
 `F.conjLoopTransHom p₂` on the second input. -/
 theorem pantsGlue_transportAlong_right
-    (F : HomotopyWith (orbitLoop x₂' : C(unitInterval, M)) (orbitLoop x₂) fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₂').toContinuousMap (orbitLoop x₂).toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂') :
     pantsGlue p₁ p₂ P q₁ (transportAlong F q₂) =
       pantsGlue p₁ (F.basepointPath.trans p₂)
@@ -363,7 +366,8 @@ seamed pair of pants of `TauCeti.Floer.OrbitCapClass.pantsGlue_transportAlong_le
 caps `q₁'` of `x₁'`, `q₂` of `x₂` and `q₀` of `x₀`, is the class of `P` plus the class of the
 cylinder `F`, for any cap class `q₁` of the intermediate orbit `x₁`. -/
 theorem productClass_pantsGlue_transportAlong_left
-    (F : HomotopyWith (orbitLoop x₁' : C(unitInterval, M)) (orbitLoop x₁) fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₁').toContinuousMap (orbitLoop x₁).toContinuousMap
+      fun g => g 0 = g 1)
     (q₁' : OrbitCapClass ω c x₁') (q₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂)
     (q₀ : OrbitCapClass ω c x₀) :
     productClass (pantsGlue (F.basepointPath.trans p₁) p₂
@@ -382,7 +386,8 @@ seamed pair of pants of `TauCeti.Floer.OrbitCapClass.pantsGlue_transportAlong_ri
 caps `q₁` of `x₁`, `q₂'` of `x₂'` and `q₀` of `x₀`, is the class of `P` plus the class of the
 cylinder `F`, for any cap class `q₂` of the intermediate orbit `x₂`. -/
 theorem productClass_pantsGlue_transportAlong_right
-    (F : HomotopyWith (orbitLoop x₂' : C(unitInterval, M)) (orbitLoop x₂) fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₂').toContinuousMap (orbitLoop x₂).toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ : OrbitCapClass ω c x₁) (q₂' : OrbitCapClass ω c x₂') (q₂ : OrbitCapClass ω c x₂)
     (q₀ : OrbitCapClass ω c x₀) :
     productClass (pantsGlue p₁ (F.basepointPath.trans p₂)
@@ -452,7 +457,8 @@ theorem action_sub_add_area_cylinderClass_eq
     (hX₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
       (fun p : ℝ × M ↦ (⟨p.2, X₀ p.1 p.2⟩ : TangentBundle I M)))
     (Ham₁ Ham₀ : ℝ → M → ℝ)
-    (F : HomotopyWith (orbitLoop x₁ : C(unitInterval, M)) (orbitLoop x₀) fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₁).toContinuousMap (orbitLoop x₀).toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ q₁' : OrbitCapClass ω c x₁) (q₀ q₀' : OrbitCapClass ω c x₀) :
     action hX₁ hσ hdσ hω Ham₁ ⟨x₁, q₁⟩ - action hX₀ hσ hdσ hω Ham₀ ⟨x₀, q₀⟩ +
         PeriodGroup.area _ _ (cylinderClass (OrbitCapClass.transportAlong F) q₁ q₀) =
@@ -523,7 +529,8 @@ theorem grading_sub_add_two_mul_chern_cylinderClass_eq
     {Ham₁ Ham₀ : ℝ → M → ℝ} (hXH₁ : ∀ t, σ.IsHamiltonianVectorField (Ham₁ t) (X₁ t))
     (hXH₀ : ∀ t, σ.IsHamiltonianVectorField (Ham₀ t) (X₀ t))
     (hHam₁ : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham₁ t)) (hHam₀ : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham₀ t))
-    (F : HomotopyWith (orbitLoop x₁ : C(unitInterval, M)) (orbitLoop x₀) fun g => g 0 = g 1)
+    (F : HomotopyWith (orbitLoop x₁).toContinuousMap (orbitLoop x₀).toContinuousMap
+      fun g => g 0 = g 1)
     (q₁ q₁' : OrbitCapClass ω c x₁) (q₀ q₀' : OrbitCapClass ω c x₀) :
     grading hX₁ hσ hXH₁ hHam₁ hc ⟨x₁, q₁⟩ - grading hX₀ hσ hXH₀ hHam₀ hc ⟨x₀, q₀⟩ +
         2 * PeriodGroup.chern _ _ (cylinderClass (OrbitCapClass.transportAlong F) q₁ q₀) =
