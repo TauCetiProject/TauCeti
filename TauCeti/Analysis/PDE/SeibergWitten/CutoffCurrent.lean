@@ -503,7 +503,7 @@ theorem covariantDeriv_comp_add_smul {W : Type*} [NormedAddCommGroup W] [NormedS
     covariantDeriv (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ α (x₀ + c • z)) y =
       c • covariantDeriv b α (x₀ + c • y) := by
   ext v
-  simp only [covariantDeriv_apply, fderiv_comp_add_smul, FunLike.coe_smul, Pi.smul_apply,
+  simp only [covariantDeriv_apply, fderiv_comp_add_smul,
     smul_apply, smul_eq_mul, smul_add, mul_smul]
 
 end Pullback
