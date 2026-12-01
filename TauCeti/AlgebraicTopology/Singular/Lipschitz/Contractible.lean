@@ -144,7 +144,8 @@ theorem quasiIso_lipschitzSingularChainInclusion_of_convex {E : Type u}
     (ContinuousMap.Homotopy.locallyLipschitz_affineOfConvex hs
       LipschitzWith.id.locallyLipschitz (LipschitzWith.const x).locallyLipschitz)
 
-/-- The Lipschitz and ordinary singular chain complexes of an empty space both vanish. -/
+/-- On an empty space the inclusion of Lipschitz into ordinary singular chains is a
+quasi-isomorphism (both complexes vanish). -/
 theorem quasiIso_lipschitzSingularChainInclusion_of_isEmpty {X : Type u}
     [PseudoEMetricSpace X] [IsEmpty X] : QuasiIso (lipschitzSingularChainInclusion X) := by
   have : IsIso (lipschitzSingularChainInclusion X) :=

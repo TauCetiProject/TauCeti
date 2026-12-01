@@ -14,8 +14,9 @@ import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 /-!
 # Homotopies of Lipschitz singular chains
 
-A Lipschitz homotopy of maps restricts the native simplicial homotopy of singular sets to the
-Lipschitz subcomplexes. The simplicial cylinder uses the affine time coordinate of each
+A locally Lipschitz homotopy between Lipschitz maps restricts the native simplicial homotopy of
+singular sets to the Lipschitz subcomplexes, and induces a chain homotopy and equal maps on
+Lipschitz homology. The simplicial cylinder uses the affine time coordinate of each
 simplex of `Δ[1]`, so the resulting prism simplices retain Euclidean Lipschitz bounds.
 The construction adapts the smooth prism restriction in
 `TauCeti/Geometry/Manifold/SmoothSingular/Homotopy.lean`.
@@ -39,8 +40,12 @@ namespace TopCat
 
 open TauCeti.TopCat TauCeti.Convexity.StdSimplex
 
-/-- The affine time coordinate of any simplicial interval simplex is Euclidean Lipschitz. -/
-private theorem lipschitzWeights_time {n : ℕ} (α : (Δ[1] : SSet.{u}) _⦋n⦌) :
+/-- The affine time coordinate of any simplicial interval simplex is Euclidean Lipschitz: the
+singular simplex of the unit interval given by `α` through `SSet.stdSimplex.toSSetObjI` has
+Lipschitz barycentric weights (compare
+`SSet.stdSimplex.coe_homeomorph_toSSetObjEquiv_toSSetObjI_app`). -/
+theorem _root_.SSet.stdSimplex.lipschitzWeights_homeomorph_toSSetObjEquiv_toSSetObjI_app {n : ℕ}
+    (α : (Δ[1] : SSet.{u}) _⦋n⦌) :
     LipschitzWeights (fun w ↦ TopCat.I.homeomorph
       (TopCat.I.toSSetObjEquiv _ (SSet.stdSimplex.toSSetObjI.app (.op ⦋n⦌) α) w)) := by
   obtain ⟨K, hK⟩ := lipschitzWeights_map (SSet.stdSimplex.objEquiv α)
@@ -76,7 +81,8 @@ private theorem lipschitzWeights_homotopy {n : ℕ} (H : TopCat.Homotopy f g) {K
     rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply]
     exact (congrArg (fun p : ↑(of Y ⊗ TopCat.I) ↦ H.h p)
       (TopCat.toSSetObjEquiv_μ_apply σ t w)).trans (H.h_hom_apply _)
-  obtain ⟨A, hA⟩ := lipschitzWeights_iff.1 (lipschitzWeights_time α)
+  obtain ⟨A, hA⟩ := lipschitzWeights_iff.1
+    (SSet.stdSimplex.lipschitzWeights_homeomorph_toSSetObjEquiv_toSSetObjI_app α)
   obtain ⟨B, hB⟩ := lipschitzWeights_iff.1 hσ
   refine lipschitzWeights_iff.2 ⟨K * max A B, lipschitzWithWeights_iff.2 fun x y ↦ ?_⟩
   rw [hformula, hformula, ENNReal.coe_mul, mul_assoc]
