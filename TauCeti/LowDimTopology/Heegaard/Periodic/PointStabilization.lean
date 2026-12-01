@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.MapRegion
 public import TauCeti.LowDimTopology.Heegaard.PointStabilization
 import Mathlib.Algebra.Order.Group.Unbundled.Int
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -81,56 +80,12 @@ namespace TauCeti
 
 namespace HeegaardRegionSystem
 
-universe u v w w'
+universe u v w
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint}
 
 open Finset Function
-
-section MapRegion
-
-variable {Basepoint' : Type w'} (b : Basepoint' → Region)
-
-/-- Moving the basepoints, along the identity relabelling of the regions, does not change the
-components of `Σ - α`. -/
-@[simp]
-theorem sameAlphaComponent_mapRegion_id_iff {r r' : Region} :
-    (H.mapRegion surjective_id b).SameAlphaComponent r r' ↔ H.SameAlphaComponent r r' := by
-  simp only [sameAlphaComponent_iff, Function.id_comp]
-
-/-- Moving the basepoints, along the identity relabelling of the regions, does not change the
-components of `Σ - β`. -/
-@[simp]
-theorem sameBetaComponent_mapRegion_id_iff {r r' : Region} :
-    (H.mapRegion surjective_id b).SameBetaComponent r r' ↔ H.SameBetaComponent r r' := by
-  simp only [sameBetaComponent_iff, Function.id_comp]
-
-/-- **The point-stabilization domains of a subfamily of the basepoints.** Keeping only the
-basepoints `ι i` of a diagram, by moving its basepoints along the identity relabelling of the
-regions, does not change the point-stabilization domains of the kept basepoints. -/
-@[simp]
-theorem pointStabilizationDomain_mapRegion_id (ι : Basepoint' → Basepoint) (i : Basepoint') :
-    (H.mapRegion surjective_id (H.basepoint ∘ ι)).pointStabilizationDomain i =
-      H.pointStabilizationDomain (ι i) := by
-  ext r
-  rw [pointStabilizationDomain_def, pointStabilizationDomain_def, Pi.sub_apply, Pi.sub_apply]
-  congr 1
-  · by_cases h : H.SameAlphaComponent r (H.basepoint (ι i))
-    · rw [alphaComponentDomain_of_sameAlphaComponent h]
-      exact alphaComponentDomain_of_sameAlphaComponent
-        ((sameAlphaComponent_mapRegion_id_iff _).2 h)
-    · rw [alphaComponentDomain_of_not_sameAlphaComponent h]
-      exact alphaComponentDomain_of_not_sameAlphaComponent
-        (mt (sameAlphaComponent_mapRegion_id_iff _).1 h)
-  · by_cases h : H.SameBetaComponent r (H.basepoint (ι i))
-    · rw [betaComponentDomain_of_sameBetaComponent h]
-      exact betaComponentDomain_of_sameBetaComponent ((sameBetaComponent_mapRegion_id_iff _).2 h)
-    · rw [betaComponentDomain_of_not_sameBetaComponent h]
-      exact betaComponentDomain_of_not_sameBetaComponent
-        (mt (sameBetaComponent_mapRegion_id_iff _).1 h)
-
-end MapRegion
 
 /-- In a diagram whose basepoints lie in distinct components of `Σ - α` and of `Σ - β`, the
 point-stabilization domains are periodic, so they span a subgroup of the periodic domains. -/

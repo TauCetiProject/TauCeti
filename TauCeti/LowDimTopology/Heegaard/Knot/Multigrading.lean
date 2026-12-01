@@ -193,7 +193,7 @@ theorem periodicComponentAlexanderValues_eq_bot_of_finrank_le [Finite Region] {W
   have hP : P ∈ (H.mapRegion Function.surjective_id (H.basepoint ∘ ι)).periodicDomains :=
     (H.mem_periodicDomains_mapRegion_iff Function.surjective_id _).mpr
       ⟨hw, by simpa using hPα, by simpa using hPβ⟩
-  rwa [← hspan, funext (pointStabilizationDomain_mapRegion_id ι)] at hP
+  rwa [← hspan, funext (H.pointStabilizationDomain_mapRegion_id ι)] at hP
 
 section Differentials
 
