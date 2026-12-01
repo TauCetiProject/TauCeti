@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Geometric.Sign
+public import TauCeti.GroupTheory.Coxeter.LongestElement
 
 /-!
 # Elements with every right descent in a standard parabolic subgroup
@@ -41,6 +42,8 @@ identity.
   `ℓ (w * v) + ℓ v = ℓ w`, and `CoxeterSystem.length_le_of_forall_isRightDescent`: so `ℓ v ≤ ℓ w`.
 * `CoxeterSystem.forall_length_le_iff_forall_isRightDescent`: **an element of `W_J` has maximal
   length in `W_J` exactly when every `j ∈ J` is a right descent of it.**
+* `CoxeterSystem.eq_iff_of_forall_isRightDescent`: such an element is the unique element of maximal
+  length of `W_J`.
 
 ## References
 
@@ -132,5 +135,15 @@ theorem forall_length_le_iff_forall_isRightDescent (hw : w ∈ cs.parabolic J) :
     (∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w) ↔ ∀ j ∈ J, cs.IsRightDescent w j := by
   refine ⟨fun h j hj ↦ ?_, fun h v hv ↦ cs.length_le_of_forall_isRightDescent h hv⟩
   exact lt_of_le_of_ne (h _ (mul_mem hw (cs.simple_mem_parabolic hj))) (cs.length_mul_simple_ne w j)
+
+/-- **An element of `W_J` with every `j ∈ J` as a right descent is the unique element of maximal
+length of `W_J`.** -/
+theorem eq_iff_of_forall_isRightDescent {w₀ : W} (hw₀ : w₀ ∈ cs.parabolic J)
+    (h : ∀ j ∈ J, cs.IsRightDescent w₀ j) :
+    w = w₀ ↔ w ∈ cs.parabolic J ∧ ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w := by
+  have hmax (v) (hv : v ∈ cs.parabolic J) := cs.length_le_of_forall_isRightDescent h hv
+  refine ⟨?_, fun ⟨hw, h'⟩ ↦ cs.eq_of_forall_length_le hw₀ hmax hw h'⟩
+  rintro rfl
+  exact ⟨hw₀, hmax⟩
 
 end CoxeterSystem

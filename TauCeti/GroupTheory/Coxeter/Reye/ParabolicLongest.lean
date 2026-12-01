@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Geometric.ParabolicLongest
-public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.GroupTheory.Coxeter.Reye.ModTwo
 
 /-!
@@ -37,7 +36,7 @@ reflection representation, in the coordinates of the roots `βᵢ`, each of them
 of its node set; this is a finite computation, checked by the kernel. By the geometric sign
 criterion every node of the set is then a right descent, so each element has maximal length in its
 parabolic subgroup (`CoxeterSystem.forall_length_le_iff_forall_isRightDescent`), and it is the
-only such element (`CoxeterSystem.eq_of_forall_length_le`).
+only such element (`CoxeterSystem.eq_iff_of_forall_isRightDescent`).
 
 On `R / 2R = F₂¹⁰` (`TauCeti.ReyeReduction`), `B` and `K` act trivially, so the normal closure of
 `B` and `K` lies in the kernel of `TauCeti.reyeReductionAction`. The element `G = K' s₉` acts by the
@@ -58,7 +57,8 @@ so `G` acts trivially on the quotient by that radical but not on `R / 2R`.
   roots of its node set.
 * `TauCeti.reyeReductionAction_reyeLongestE8`, `TauCeti.reyeReductionAction_reyeLongestE7`:
   `B` and `K` act trivially on `R / 2R`, and
-  `TauCeti.normalClosure_reyeLongest_le_ker_reyeReductionAction`: so does their normal closure.
+  `TauCeti.normalClosure_reyeLongestE8_reyeLongestE7_le_ker_reyeReductionAction`: so does their
+  normal closure.
 * `TauCeti.reyeReductionAction_reyeLongestE7'_mul_simple_apply`: `G = K' s₉` acts on `R / 2R` by
   the shear `x ↦ x + x₈ u`, and `TauCeti.reyeReductionAction_reyeLongestE7'_mul_simple_ne_one`:
   it does not act trivially.
@@ -142,34 +142,6 @@ private theorem coe_reflectionRepresentation_wordProd_pow (ω : List (Fin 10)) (
   | zero => simp
   | succ n ih => rw [pow_succ, map_mul, mul_apply_eq_comp, ih, hω, Function.iterate_succ_apply]
 
-/-- An element of `W` negating the root `βⱼ` has `j` as a right descent. -/
-private theorem isRightDescent_of_reflectionRepresentation_single {w : reyeDiagram.Group}
-    {j : Fin 10} (h : reyeDiagram.toCoxeterSystem.reflectionRepresentation
-      (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeDiagram w
-      (Finsupp.single j 1) = -Finsupp.single j 1) :
-    reyeDiagram.toCoxeterSystem.IsRightDescent w j := by
-  rw [← reyeDiagram.toCoxeterSystem.reflectionRepresentation_single_neg_iff
-    (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeDiagram Int.cast_strictMono, h]
-  exact neg_neg_iff_pos.2 (lt_of_le_of_ne (Finsupp.single_nonneg.2 zero_le_one)
-    (Finsupp.single_ne_zero.2 one_ne_zero).symm)
-
-/-- An element of the parabolic subgroup on `J` negating every root `βⱼ`, `j ∈ J`, is its unique
-element of maximal length. -/
-private theorem eq_iff_of_reflectionRepresentation_single {J : Set (Fin 10)}
-    {w₀ : reyeDiagram.Group} (hw₀ : w₀ ∈ reyeDiagram.toCoxeterSystem.parabolic J)
-    (h : ∀ j ∈ J, reyeDiagram.toCoxeterSystem.reflectionRepresentation
-      (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeDiagram w₀
-      (Finsupp.single j 1) = -Finsupp.single j 1) {w : reyeDiagram.Group} :
-    w = w₀ ↔ w ∈ reyeDiagram.toCoxeterSystem.parabolic J ∧
-      ∀ v ∈ reyeDiagram.toCoxeterSystem.parabolic J,
-        reyeDiagram.toCoxeterSystem.length v ≤ reyeDiagram.toCoxeterSystem.length w := by
-  have hmax (v) (hv : v ∈ reyeDiagram.toCoxeterSystem.parabolic J) :=
-    length_le_of_forall_isRightDescent _
-      (fun j hj ↦ isRightDescent_of_reflectionRepresentation_single (h j hj)) hv
-  refine ⟨?_, fun ⟨hw, h'⟩ ↦ eq_of_forall_length_le _ hw₀ hmax hw h'⟩
-  rintro rfl
-  exact ⟨hw₀, hmax⟩
-
 /-- On a basis vector, the action of `W` on `R / 2R` is the reduction of the integral action. -/
 private theorem reyeReductionAction_apply_single (w : reyeDiagram.Group) (k : Fin 10) :
     (reyeReductionAction w : ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) (Pi.single k 1) =
@@ -226,8 +198,9 @@ theorem eq_reyeLongestE8_iff {w : reyeDiagram.Group} :
     w = reyeLongestE8 ↔ w ∈ reyeDiagram.toCoxeterSystem.parabolic {0, 2, 3, 4, 5, 6, 7, 8} ∧
       ∀ v ∈ reyeDiagram.toCoxeterSystem.parabolic {0, 2, 3, 4, 5, 6, 7, 8},
         reyeDiagram.toCoxeterSystem.length v ≤ reyeDiagram.toCoxeterSystem.length w :=
-  eq_iff_of_reflectionRepresentation_single reyeLongestE8_mem_parabolic fun _ ↦
-    reflectionRepresentation_reyeLongestE8_single
+  eq_iff_of_forall_isRightDescent _ reyeLongestE8_mem_parabolic fun _ hj ↦
+    isRightDescent_of_reflectionRepresentation_single_eq_neg _ _
+      algebraMap_integralGramMatrix_reyeDiagram (reflectionRepresentation_reyeLongestE8_single hj)
 
 /-- `B` has maximal length in the parabolic subgroup on `{0, 2, 3, …, 8}`. -/
 theorem length_le_length_reyeLongestE8 {v : reyeDiagram.Group}
@@ -280,8 +253,9 @@ theorem eq_reyeLongestE7_iff {w : reyeDiagram.Group} :
     w = reyeLongestE7 ↔ w ∈ reyeDiagram.toCoxeterSystem.parabolic {0, 1, 2, 3, 4, 5, 6} ∧
       ∀ v ∈ reyeDiagram.toCoxeterSystem.parabolic {0, 1, 2, 3, 4, 5, 6},
         reyeDiagram.toCoxeterSystem.length v ≤ reyeDiagram.toCoxeterSystem.length w :=
-  eq_iff_of_reflectionRepresentation_single reyeLongestE7_mem_parabolic fun _ ↦
-    reflectionRepresentation_reyeLongestE7_single
+  eq_iff_of_forall_isRightDescent _ reyeLongestE7_mem_parabolic fun _ hj ↦
+    isRightDescent_of_reflectionRepresentation_single_eq_neg _ _
+      algebraMap_integralGramMatrix_reyeDiagram (reflectionRepresentation_reyeLongestE7_single hj)
 
 /-- `K` has maximal length in the parabolic subgroup on `{0, 1, …, 6}`. -/
 theorem length_le_length_reyeLongestE7 {v : reyeDiagram.Group}
@@ -298,7 +272,7 @@ theorem reyeReductionAction_reyeLongestE7 : reyeReductionAction reyeLongestE7 = 
     exact reyeLongestE7_mod_two_aux k
 
 /-- **The normal closure of `B` and `K` acts trivially on `R / 2R`.** -/
-theorem normalClosure_reyeLongest_le_ker_reyeReductionAction :
+theorem normalClosure_reyeLongestE8_reyeLongestE7_le_ker_reyeReductionAction :
     Subgroup.normalClosure {reyeLongestE8, reyeLongestE7} ≤ reyeReductionAction.ker := by
   refine Subgroup.normalClosure_le_normal ?_
   rintro _ (rfl | rfl)
@@ -343,8 +317,9 @@ theorem eq_reyeLongestE7'_iff {w : reyeDiagram.Group} :
     w = reyeLongestE7' ↔ w ∈ reyeDiagram.toCoxeterSystem.parabolic {0, 2, 3, 4, 5, 6, 7} ∧
       ∀ v ∈ reyeDiagram.toCoxeterSystem.parabolic {0, 2, 3, 4, 5, 6, 7},
         reyeDiagram.toCoxeterSystem.length v ≤ reyeDiagram.toCoxeterSystem.length w :=
-  eq_iff_of_reflectionRepresentation_single reyeLongestE7'_mem_parabolic fun _ ↦
-    reflectionRepresentation_reyeLongestE7'_single
+  eq_iff_of_forall_isRightDescent _ reyeLongestE7'_mem_parabolic fun _ hj ↦
+    isRightDescent_of_reflectionRepresentation_single_eq_neg _ _
+      algebraMap_integralGramMatrix_reyeDiagram (reflectionRepresentation_reyeLongestE7'_single hj)
 
 /-- `K'` has maximal length in the parabolic subgroup on `{0, 2, 3, …, 7}`. -/
 theorem length_le_length_reyeLongestE7' {v : reyeDiagram.Group}
