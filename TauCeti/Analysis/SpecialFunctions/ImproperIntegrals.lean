@@ -168,24 +168,17 @@ as `|x|` tends to infinity. -/
 theorem eventually_quadratic_div_log_abs_gt (c : ℝ) :
     ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
       c < (x ^ 2 / 2) / log |x| := by
-  rw [Filter.eventually_comap]
-  apply Filter.eventually_atTop.2
-  refine ⟨max (2 * max c 0 + 1) 2, ?_⟩
-  intro t ht x hxt
-  have htA : 2 * max c 0 + 1 ≤ t := le_trans (le_max_left _ _) ht
-  have htB : 2 ≤ t := le_trans (le_max_right _ _) ht
-  have htpos : 0 < t := by linarith
-  have htgt : 1 < t := lt_of_lt_of_le one_lt_two htB
-  have hlogpos : 0 < log t := Real.log_pos htgt
-  have hlogle : log t ≤ t :=
-    (Real.log_le_sub_one_of_pos htpos).trans (by linarith)
-  have hmargin : 0 < t / 2 - max c 0 := by linarith
-  have hquad : max c 0 * t < t ^ 2 / 2 := by
-    have := mul_pos htpos hmargin
-    nlinarith
-  rw [← sq_abs, hxt, lt_div_iff₀ hlogpos]
-  exact (mul_le_mul_of_nonneg_right (le_max_left c 0) hlogpos.le).trans_lt
-    ((mul_le_mul_of_nonneg_left hlogle (le_max_right _ _)).trans_lt hquad)
+  have hsmall := (((isLittleO_log_rpow_atTop (r := 2) (by norm_num)).const_mul_left
+    (2 * c)).comp_tendsto (Filter.tendsto_comap (f := fun x : ℝ => |x|))).bound
+      (by norm_num : (0 : ℝ) < 1 / 2)
+  filter_upwards [hsmall, Filter.tendsto_comap.eventually_gt_atTop 1] with x hsmall hx
+  have hlog : 0 < log |x| := Real.log_pos hx
+  have hsq : 0 < |x| ^ 2 := sq_pos_of_pos (lt_trans zero_lt_one hx)
+  simp only [Function.comp_apply, Real.norm_eq_abs] at hsmall
+  rw [Real.rpow_two, abs_of_nonneg (sq_nonneg |x|)] at hsmall
+  rw [lt_div_iff₀ hlog, ← sq_abs]
+  have h := le_abs_self ((2 * c) * log |x|)
+  nlinarith
 
 /-- For `0 < alpha < 1`, the function `x ↦ x ^ (-(alpha + 1)) * sin x` is integrable on the
 positive half-line. -/

@@ -42,19 +42,14 @@ namespace TauCeti.Probability
 private def twoParticleGaussianBetaGasWeight (β : ℝ) (p : ℝ × ℝ) : ℝ :=
   exp (-β / 2 * (p.1 ^ 2 + p.2 ^ 2)) * |p.1 - p.2| ^ β
 
-private theorem twoParticleGaussianBetaGasWeight_def (β : ℝ) (p : ℝ × ℝ) :
-    twoParticleGaussianBetaGasWeight β p =
-      exp (-β / 2 * (p.1 ^ 2 + p.2 ^ 2)) * |p.1 - p.2| ^ β := by
-  rw [twoParticleGaussianBetaGasWeight]
-
 private lemma betaGasUncenter_weight (β : ℝ) (p : ℝ × ℝ) :
     twoParticleGaussianBetaGasWeight β (TauCeti.MeasureTheory.differenceMidpointEquiv p) =
-      (|p.1| ^ β * exp (-(β / 4 * p.1 ^ 2))) * exp (-(β * p.2 ^ 2)) := by
+      (|p.1| ^ β * exp (-(β / 4) * p.1 ^ 2)) * exp (-(β * p.2 ^ 2)) := by
   simp only [twoParticleGaussianBetaGasWeight, TauCeti.MeasureTheory.differenceMidpointEquiv_apply]
   have hd : (p.2 + p.1 / 2) - (p.2 - p.1 / 2) = p.1 := by ring
   have hexp :
       -β / 2 * ((p.2 + p.1 / 2) ^ 2 + (p.2 - p.1 / 2) ^ 2) =
-        -(β / 4 * p.1 ^ 2) + -(β * p.2 ^ 2) := by ring
+        -(β / 4) * p.1 ^ 2 + -(β * p.2 ^ 2) := by ring
   rw [hd, hexp, exp_add]
   ring
 
@@ -88,20 +83,12 @@ private lemma betaGas_integral_algebra {β : ℝ} (hβ : 0 < β) :
         (β ^ (-((β + 1) / 2)) * β ^ (-(1 : ℝ) / 2)) * Gamma ((β + 1) / 2) := by ring
     _ = _ := by rw [hβpow]; simp only [neg_div]
 
-private lemma betaGas_difference_integral {β : ℝ} (hβ : 0 < β) :
-    (∫ d : ℝ, |d| ^ β * exp (-(β / 4 * d ^ 2))) =
-      (β / 4) ^ (-((β + 1) / 2)) * Gamma ((β + 1) / 2) := by
-  have h := integral_abs_rpow_mul_exp_neg_mul_sq (q := β) (b := β / 4)
-    (by linarith) (by positivity)
-  rw [neg_div] at h
-  simpa only [neg_mul] using h
-
 private theorem twoParticleGaussianBetaGasWeight_integral_eq {β : ℝ} (hβ : 0 < β) :
     (∫ p : ℝ × ℝ, twoParticleGaussianBetaGasWeight β p) =
       2 ^ (β + 1) * sqrt π * β ^ (-(β + 2) / 2) * Gamma ((β + 1) / 2) := by
   rw [Measure.volume_eq_prod]
   let f : ℝ × ℝ → ℝ := twoParticleGaussianBetaGasWeight β
-  let g : ℝ → ℝ := fun d => |d| ^ β * exp (-(β / 4 * d ^ 2))
+  let g : ℝ → ℝ := fun d => |d| ^ β * exp (-(β / 4) * d ^ 2)
   let h : ℝ → ℝ := fun z => exp (-(β * z ^ 2))
   have hpoint : ∀ p, f (TauCeti.MeasureTheory.differenceMidpointEquiv p) =
       g p.1 * h p.2 := by
@@ -116,7 +103,9 @@ private theorem twoParticleGaussianBetaGasWeight_integral_eq {β : ℝ} (hβ : 0
     exact integral_congr_ae (Filter.Eventually.of_forall hpoint)
   have hg : ∫ d : ℝ, g d =
       (β / 4) ^ (-((β + 1) / 2)) * Gamma ((β + 1) / 2) := by
-    exact betaGas_difference_integral hβ
+    simpa only [g, neg_div] using
+      integral_abs_rpow_mul_exp_neg_mul_sq (q := β) (b := β / 4)
+        (by linarith) (by positivity)
   have hh : ∫ z : ℝ, h z = β ^ (-(1 : ℝ) / 2) * sqrt π := by
     exact integral_exp_neg_mul_sq_eq_rpow hβ
   dsimp only [f] at hchange
@@ -131,7 +120,7 @@ private theorem betaGasWeight_two_quadratic_eq (β : ℝ) (x : Fin 2 → ℝ) :
     simp only [mem_betaGasPairs, Finset.mem_singleton]
     fin_cases i <;> fin_cases j <;> decide
   rw [← gaussianBetaGasWeight_eq_betaGasWeight, gaussianBetaGasWeight_eq_exp_mul_prod,
-    twoParticleGaussianBetaGasWeight_def, hpairs]
+    twoParticleGaussianBetaGasWeight, hpairs]
   simp only [Fin.sum_univ_two, Nat.cast_ofNat, Finset.prod_singleton]
   congr 2
   ring
