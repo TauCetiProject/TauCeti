@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Distributions.NegativeBinomial.Cdf
 public import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
 
 import TauCeti.Probability.Moments.IntegrableExpMul
