@@ -340,19 +340,35 @@ theorem riemannianTotalVolume_sphereRoundMetricOfRadius
       r ^ n * roundSphereVolume n := by
   let _ : MeasurableSpace (sphere (0 : E) 1) := borel _
   have : BorelSpace (sphere (0 : E) 1) := ⟨rfl⟩
+  let g₀ := (sphereRoundMetric (E := E) (n := n)).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)
   have hbase :
-      riemannianTotalVolume (𝓡 n)
-        (WithMetric ((sphereRoundMetric (E := E) (n := n)).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω))) =
+      riemannianTotalVolume (𝓡 n) (WithMetric g₀) =
         riemannianTotalVolume (𝓡 n) (sphere (0 : E) 1) :=
     (WithMetric.homeomorph _).riemannianTotalVolume_eq fun x v w ↦ by
       rw [WithMetric.coe_homeomorph, WithMetric.inner_def, ContMDiffRiemannianMetric.ofLE_inner,
         sphereRoundMetric_inner, inner_tangentSpace_sphere]
-  rw [riemannianTotalVolume_def, measureReal_def, sphereRoundMetricOfRadius_def,
-    Bundle.ContMDiffRiemannianMetric.riemannianVolume_rescale_const_sq_apply
-      ((sphereRoundMetric (E := E) (n := n)).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)) hr univ,
-    preimage_univ, ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hr.le _),
-    finrank_euclideanSpace_fin, ← measureReal_def, ← riemannianTotalVolume_def, hbase,
-    riemannianTotalVolume_sphere]
+  have huniv :
+      riemannianVolume (𝓡 n) (WithMetric (sphereRoundMetricOfRadius (E := E) (n := n) r hr)) univ =
+        ENNReal.ofReal (r ^ n) * riemannianVolume (𝓡 n) (WithMetric g₀) univ := by
+    rw [sphereRoundMetricOfRadius_def,
+      Bundle.ContMDiffRiemannianMetric.riemannianVolume_rescale_const_sq_apply g₀ hr univ,
+      preimage_univ, finrank_euclideanSpace_fin]
+  have hreal :
+      (riemannianVolume (𝓡 n)
+          (WithMetric (sphereRoundMetricOfRadius (E := E) (n := n) r hr)) univ).toReal =
+        r ^ n * (riemannianVolume (𝓡 n) (WithMetric g₀) univ).toReal := by
+    rw [huniv, ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hr.le _)]
+  calc
+    riemannianTotalVolume (𝓡 n)
+        (WithMetric (sphereRoundMetricOfRadius (E := E) (n := n) r hr))
+      = (riemannianVolume (𝓡 n)
+          (WithMetric (sphereRoundMetricOfRadius (E := E) (n := n) r hr)) univ).toReal := by
+            rw [riemannianTotalVolume_def, measureReal_def]
+    _ = r ^ n * (riemannianVolume (𝓡 n) (WithMetric g₀) univ).toReal := hreal
+    _ = r ^ n * riemannianTotalVolume (𝓡 n) (WithMetric g₀) := by
+            rw [riemannianTotalVolume_def, measureReal_def]
+    _ = r ^ n * riemannianTotalVolume (𝓡 n) (sphere (0 : E) 1) := by rw [hbase]
+    _ = r ^ n * roundSphereVolume n := by rw [riemannianTotalVolume_sphere]
 
 end TotalVolume
 
