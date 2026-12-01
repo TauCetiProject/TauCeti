@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple
 import TauCeti.Analysis.Complex.Wirtinger.Potential
+import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
@@ -85,26 +86,6 @@ namespace TauCeti
 
 /-! ### Winding around the zeros of a nearly holomorphic function -/
 
-/-- A curve along a circle closes up over `[-π, π]`. -/
-private lemma comp_circleMap_neg_pi {X : Type*} (f : ℂ → X) (c : ℂ) (ρ : ℝ) :
-    (f ∘ circleMap c ρ) (-π) = (f ∘ circleMap c ρ) π := by
-  have h := periodic_circleMap c ρ (-π)
-  rw [show -π + 2 * π = π by ring] at h
-  rw [comp_apply, comp_apply, h]
-
-/-- The conjugate Wirtinger derivative of `exp (-g) f`. -/
-private lemma conjWirtingerDeriv_exp_neg_mul_apply_one {f g : ℂ → ℂ} {z : ℂ}
-    (hg : DifferentiableAt ℝ g z) (hf : DifferentiableAt ℝ f z) :
-    conjWirtingerDeriv (fun w ↦ exp (-g w) * f w) z 1 =
-      exp (-g z) * (conjWirtingerDeriv f z 1 - conjWirtingerDeriv g z 1 * f z) := by
-  have hd : HasFDerivAt (fun w ↦ exp (-g w) * f w)
-      (exp (-g z) • fderiv ℝ f z + f z • (exp (-g z) • -fderiv ℝ g z)) z :=
-    hg.hasFDerivAt.neg.cexp.mul hf.hasFDerivAt
-  simp only [conjWirtingerDeriv_apply, smul_eq_mul]
-  rw [hd.fderiv]
-  simp only [add_apply, smul_apply, smul_eq_mul, neg_apply]
-  ring
-
 /-- `K exp (4 R B) ε < exp (-4 R B) m` as soon as `K exp (8 R B) ε < m`. -/
 private lemma mul_exp_mul_lt_exp_neg_mul {K R B ε m : ℝ}
     (h : K * Real.exp (8 * R * B) * ε < m) :
@@ -162,7 +143,7 @@ private lemma exists_exp_neg_mul {f a : ℂ → ℂ} {c : ℂ} {ρ R B ε m : �
     have hfγ : ContDiff ℝ 1 (f ∘ circleMap c ρ) :=
       hf.comp_contDiff (contDiff_circleMap c ρ) fun θ ↦ hsphB.trans hsub (hsph θ)
     exact (Contour.windingNumber_exp_mul (hg.comp (contDiff_circleMap c ρ)).neg hfγ
-      (congrArg Neg.neg (comp_circleMap_neg_pi g c ρ)) (comp_circleMap_neg_pi f c ρ)
+      (congrArg (fun z ↦ -g z) (circleMap_neg_pi c ρ)) (congrArg f (circleMap_neg_pi c ρ))
       fun t _ ↦ norm_pos_iff.1 (hm₀.trans_le (hm _ (hsph t)))).symm
   · rw [hF_def, norm_mul]
     exact mul_le_mul (hexp (hsphB hz)).1 (hm z hz) hm₀.le (norm_nonneg _)
@@ -186,7 +167,7 @@ private lemma windingNumber_comp_circleMap_eq_card_of_norm_sub_lt {F k : ℂ →
   refine ((IsPiecewiseC1On.of_contDiffOn hFγ.contDiffOn).absolutelyContinuousOnInterval
     |>.windingNumber_eq_of_dist_lt_dist (IsPiecewiseC1On.of_contDiffOn
       hkγ.contDiffOn).absolutelyContinuousOnInterval
-    (comp_circleMap_neg_pi F c ρ) (comp_circleMap_neg_pi k c ρ) fun t _ ↦ ?_).symm
+    (congrArg F (circleMap_neg_pi c ρ)) (congrArg k (circleMap_neg_pi c ρ)) fun t _ ↦ ?_).symm
   simpa [dist_eq_norm, norm_sub_rev] using hlt _ (hsph t)
 
 /-- **A nearly holomorphic function winds nonnegatively.** Let `f` be `C¹` on the disc

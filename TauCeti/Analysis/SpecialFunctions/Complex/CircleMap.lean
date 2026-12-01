@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 ## Main results
 
 * `TauCeti.circleMap_zero_one`: the unit circle about `0` is `θ ↦ e^{iθ}`.
+* `TauCeti.circleMap_neg_pi`: a circle takes the same value at the angles `-π` and `π`.
 * `TauCeti.norm_circleMap_sub_center`: the circle of radius `R ≥ 0` about `c` has distance `R`
   from `c`.
 * `TauCeti.one_sub_mul_circleMap_ne_zero`: a scaled circle subtracted from `1` avoids zero
@@ -63,6 +64,10 @@ open scoped Real
 /-- The unit circle about `0` is `θ ↦ e^{iθ}`. -/
 theorem circleMap_zero_one (θ : ℝ) : circleMap 0 1 θ = exp (θ * I) := by
   rw [circleMap_zero, ofReal_one, one_mul]
+
+/-- A circle takes the same value at the angles `-π` and `π`, so it closes up over `[-π, π]`. -/
+theorem circleMap_neg_pi (c : ℂ) (R : ℝ) : circleMap c R (-π) = circleMap c R π := by
+  rw [← periodic_circleMap c R (-π), show -π + 2 * π = π by ring]
 
 /-- The circle of radius `R ≥ 0` about `c` has distance `R` from `c`. -/
 theorem norm_circleMap_sub_center (c : ℂ) {R : ℝ} (hR : 0 ≤ R) (θ : ℝ) :
