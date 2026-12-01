@@ -413,6 +413,9 @@ theorem sobolevLDetLineEquivPi_comp_equiv
         (LinearEquiv.piCongrLeft ℝ (fun i ↦ V (x i)) σ).symm.detLineCongr := by
   have := VectorBundle.finiteDimensional_pi ℝ F V x
   have := VectorBundle.finiteDimensional_pi ℝ F V (x ∘ σ)
+  -- Unfold both sides to `detLineEquivOfBijectiveProd`; the `FiniteDimensional` instances built
+  -- inside the definition are the two introduced above.
+  rw [sobolevLDetLineEquivPi, sobolevLDetLineEquivPi]
   exact LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr _ _ _
     (fun w ↦ by ext i'; simp [LinearEquiv.piCongrLeft_symm_apply]) _ _
 
