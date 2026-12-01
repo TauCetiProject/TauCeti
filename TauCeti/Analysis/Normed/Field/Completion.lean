@@ -91,7 +91,8 @@ theorem range_completionEmbedding (E : IntermediateField K L) :
   have h := E.toSubalgebra.toSubring.range_mapRingHom_subtype
   rw [Completion.coe_topologicalClosure_map_coeRingHom, Set.image_eq_range] at h
   have hval : (E.val : E →+* L) = E.toSubalgebra.toSubring.subtype :=
-    RingHom.ext fun _ ↦ rfl
+    RingHom.ext fun x ↦ by
+      rw [AlgHom.coe_toRingHom, IntermediateField.coe_val, Subring.subtype_apply]
   have heq : (E.completionEmbedding : Completion E →+* Completion L) =
       Completion.mapRingHom E.toSubalgebra.toSubring.subtype (by fun_prop) := by
     simpa only [completionEmbedding, hval] using

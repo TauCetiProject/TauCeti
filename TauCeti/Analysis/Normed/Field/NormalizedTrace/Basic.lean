@@ -108,21 +108,28 @@ theorem normalizedTraceCompletionEquiv_symm_apply
       algebraMap K (Completion L) x.1 + x.2 :=
   ContinuousLinearEquiv.equivOfRightInverse_symm_apply _ _ _ x
 
+/-- The kernel transport induced by the bounded realization of the algebraic trace. -/
+private noncomputable def normalizedTraceKerEquiv :
+    (normalizedTrace K L).ker ≃ₗᵢ[K] ((normalizedTrace K L).mkContinuous C h).ker :=
+  LinearIsometryEquiv.ofEq _ _
+    (congrArg LinearMap.ker ((normalizedTrace K L).mkContinuous_coe C h)).symm
+
 /-- The isometric inclusion of the algebraic normalized-trace kernel in the completed kernel. -/
 noncomputable def normalizedTraceKerToCompletion :
     (normalizedTrace K L).ker →ₗᵢ[K] (normalizedTraceCompletion K L C h).ker :=
-  let f := (normalizedTrace K L).mkContinuous C h
-  let hk := congrArg LinearMap.ker ((normalizedTrace K L).mkContinuous_coe C h)
-  f.kerToCompletion.comp (LinearIsometryEquiv.ofEq _ _ hk.symm).toLinearIsometry
+  ((normalizedTrace K L).mkContinuous C h).kerToCompletion.comp
+    (normalizedTraceKerEquiv K L C h).toLinearIsometry
 
 /-- On underlying vectors the kernel inclusion is the completion coercion. -/
 @[simp]
 theorem coe_normalizedTraceKerToCompletion (x : (normalizedTrace K L).ker) :
     (normalizedTraceKerToCompletion K L C h x : Completion L) = (x : L) := by
-  exact (ContinuousLinearMap.coe_kerToCompletion ((normalizedTrace K L).mkContinuous C h)
-    _).trans (congrArg (fun y : L ↦ (y : Completion L))
-      (LinearIsometryEquiv.coe_ofEq_apply
-        (congrArg LinearMap.ker ((normalizedTrace K L).mkContinuous_coe C h)).symm x))
+  -- Unfold the completed trace in the implicit kernel type before rewriting the composition.
+  change (((normalizedTrace K L).mkContinuous C h).kerToCompletion.comp
+    (normalizedTraceKerEquiv K L C h).toLinearIsometry x : Completion L) = (x : L)
+  rw [LinearIsometry.coe_comp, Function.comp_apply,
+    LinearIsometryEquiv.coe_toLinearIsometry, ContinuousLinearMap.coe_kerToCompletion]
+  simp only [normalizedTraceKerEquiv, LinearIsometryEquiv.coe_ofEq_apply]
 
 /-- The algebraic normalized-trace kernel is dense in the completed trace kernel. -/
 theorem denseRange_normalizedTraceKerToCompletion :
@@ -131,8 +138,11 @@ theorem denseRange_normalizedTraceKerToCompletion :
     apply ContinuousLinearMap.denseRange_kerToCompletion
     refine ⟨1, fun y _ ↦ ⟨algebraMap K L y, ?_, by simp⟩⟩
     rw [LinearMap.mkContinuous_apply, normalizedTrace_algebraMap_apply_eq_self]
-  let hk := congrArg LinearMap.ker ((normalizedTrace K L).mkContinuous_coe C h)
-  exact hd.comp (LinearIsometryEquiv.ofEq _ _ hk.symm).surjective.denseRange
+  -- As above, expose the completed trace in the implicit codomain kernel before rewriting.
+  change DenseRange (((normalizedTrace K L).mkContinuous C h).kerToCompletion.comp
+    (normalizedTraceKerEquiv K L C h).toLinearIsometry)
+  rw [LinearIsometry.coe_comp, LinearIsometryEquiv.coe_toLinearIsometry]
+  exact hd.comp (normalizedTraceKerEquiv K L C h).surjective.denseRange
     ((normalizedTrace K L).mkContinuous C h).kerToCompletion.continuous
 
 end

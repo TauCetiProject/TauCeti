@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois
+public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Basic
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 
 /-!
@@ -13,7 +13,8 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 
 The normalized trace on `ℚ_p(μ_{p^∞})` extends uniquely to a continuous `ℚ_p`-linear
 retraction from its uniform completion to `ℚ_p`. Its norm is at most `p`, including at
-`p = 2`, and it is invariant under the completed cyclotomic Galois automorphisms.
+`p = 2`. Its invariance under completed cyclotomic Galois automorphisms is developed in
+`TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Galois`.
 The retraction splits the completed tower as `ℚ_p × ker R₀`.
 
 The trace-zero projection is the second coordinate of
@@ -77,15 +78,6 @@ theorem norm_cyclotomicCompletionNormalizedTrace_le :
 theorem cyclotomicCompletionNormalizedTrace_algebraMap (a : ℚ_[p]) :
     cyclotomicCompletionNormalizedTrace p (algebraMap ℚ_[p] Fhat a) = a :=
   normalizedTraceCompletion_algebraMap ℚ_[p] F p (norm_normalizedTrace_cyclotomicTower_le p) a
-
-/-- The completed trace is invariant under every cyclotomic Galois automorphism. -/
-@[simp]
-theorem cyclotomicCompletionNormalizedTrace_completion_eq_self
-    (σ : F ≃ₐ[ℚ_[p]] F) (x : Fhat) :
-    cyclotomicCompletionNormalizedTrace p (σ.completion x) =
-      cyclotomicCompletionNormalizedTrace p x :=
-  normalizedTraceCompletion_completion_eq_self ℚ_[p] F p
-    (norm_normalizedTrace_cyclotomicTower_le p) σ x
 
 /-- The continuous splitting of the completed tower into constants and trace-zero elements. -/
 noncomputable def cyclotomicCompletionNormalizedTraceEquiv :

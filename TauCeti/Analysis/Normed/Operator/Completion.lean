@@ -531,12 +531,13 @@ end UniformSpace.Completion
 
 namespace ContinuousLinearMap
 
-variable {𝕜 E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+variable {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂}
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜₂ F] [CompleteSpace F]
 
-/-- The canonical linear isometry from the kernel of an operator into the kernel of its
+/-- The canonical linear isometry from the kernel of a semilinear map into the kernel of its
 extension to the completion. -/
-noncomputable def kerToCompletion (f : E →L[𝕜] F) :
+noncomputable def kerToCompletion (f : E →SL[σ] F) :
     f.ker →ₗᵢ[𝕜] f.fromCompletion.ker := by
   exact ((Completion.toComplₗᵢ : E →ₗᵢ[𝕜] Completion E).comp f.ker.subtypeₗᵢ).codRestrict
     f.fromCompletion.ker (fun x ↦ by
@@ -546,15 +547,15 @@ noncomputable def kerToCompletion (f : E →L[𝕜] F) :
 
 /-- The kernel linear isometry is induced by completion coercion on underlying vectors. -/
 @[simp]
-theorem coe_kerToCompletion (f : E →L[𝕜] F) (x : f.ker) :
+theorem coe_kerToCompletion (f : E →SL[σ] F) (x : f.ker) :
     (f.kerToCompletion x : Completion E) = (x : E) := by
   simp only [kerToCompletion, LinearIsometry.coe_codRestrict_apply, LinearIsometry.coe_comp,
     Function.comp_apply, Completion.coe_toComplₗᵢ, Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply]
 
 /-- Uniformly bounded lifts on the range imply that the original kernel is dense in the
 kernel of the extension to the completion. This also holds over trivially normed fields,
-where a continuous linear map need not be Lipschitz. -/
-theorem denseRange_kerToCompletion (f : E →L[𝕜] F)
+where a continuous semilinear map need not be Lipschitz. -/
+theorem denseRange_kerToCompletion (f : E →SL[σ] F)
     (h : ∃ C : ℝ, ∀ y ∈ Set.range f, ∃ x, f x = y ∧ ‖x‖ ≤ C * ‖y‖) :
     DenseRange f.kerToCompletion := by
   obtain ⟨C, hC⟩ := h
@@ -566,7 +567,7 @@ theorem denseRange_kerToCompletion (f : E →L[𝕜] F)
     f.fromCompletion.continuous.continuousAt _ hε'
   obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt (x : Completion E)
     (lt_min hδ (half_pos hε))
-  have hx : f.fromCompletion x = 0 := x.property
+  have hx : f.fromCompletion x = 0 := LinearMap.mem_ker.mp x.property
   have hfy : ‖f y‖ < ε / (2 * (|C| + 1)) := by
     have hyδ : dist (y : Completion E) x < δ := by
       simpa only [dist_comm] using lt_of_lt_of_le hy (min_le_left _ _)
