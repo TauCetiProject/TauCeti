@@ -28,8 +28,9 @@ counterpart of `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_inl_eq`.
 
 The dual partners `f'` of `e` are chosen isotropic
 (`LinearMap.BilinForm.IsSymm.exists_dual_isotropic_family`) and placed in the mirror positions
-`l - 1 - i`. For odd `l` the middle vector is a vector of square length `1` orthogonal to `e` and
-`f'` (`LinearMap.BilinForm.IsSymm.exists_orthogonal_apply_self_eq_one`).
+`l - 1 - i`. For odd `l` the middle vector is an anisotropic vector orthogonal to `e` and `f'`
+(`LinearMap.BilinForm.IsSymm.exists_orthogonal_apply_self_ne_zero`), rescaled by a square root to
+have square length `1`.
 
 ## Main declarations
 
@@ -69,9 +70,15 @@ theorem exists_basis_toMatrix_eq_formMatrix_castLE_eq [Invertible (2 : K)]
       (l % 2 = 1 → B u u = 1) := by
     rcases Nat.mod_two_eq_zero_or_one l with h | h
     · exact ⟨0, by simp, by simp, by omega⟩
-    · obtain ⟨u, h1, h2, h3⟩ := hB.exists_orthogonal_apply_self_eq_one hnd hsq
+    · obtain ⟨u, h1, h2, h3⟩ := hB.exists_orthogonal_apply_self_ne_zero hnd
         (fun i ↦ (e i : V)) f' he hf'e hf'f' (by rw [Fintype.card_fin]; omega)
-      exact ⟨u, h1, h2, fun _ ↦ h3⟩
+      obtain ⟨r, hr⟩ := hsq (B u u)
+      have hr0 : r ≠ 0 := by rintro rfl; exact h3 (by rw [hr, mul_zero])
+      refine ⟨r⁻¹ • u, fun i ↦ ?_, fun i ↦ ?_, fun _ ↦ ?_⟩
+      · rw [map_smul, h1 i, smul_zero]
+      · rw [map_smul, h2 i, smul_zero]
+      · simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hr]
+        field_simp
   let d (i : Fin l) : V :=
     if h : (i : ℕ) < l / 2 then e ⟨i, h⟩
     else if h' : l - 1 - i < l / 2 then f' ⟨l - 1 - i, h'⟩ else u
