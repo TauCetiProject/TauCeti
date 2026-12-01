@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Ideal.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.RingTheory.FractionalIdeal.Norm
 import Mathlib.Algebra.BigOperators.Associated
 
 /-!
@@ -16,36 +15,12 @@ import Mathlib.Algebra.BigOperators.Associated
 The product of distinct prime ideals dividing a nonzero ideal divides that ideal, so the
 product of their absolute norms is at most the norm of the ideal. Taking logarithms bounds the
 sum of the prime logarithmic norms by the logarithmic norm of the original ideal.
-
-For products of fractional ideal powers, the logarithmic norm is a signed sum of the
-logarithmic norms of the factors.
 -/
 
 public section
 
 open NumberField IsDedekindDomain
-open scoped NumberField nonZeroDivisors
-
-namespace FractionalIdeal
-
-/-- The logarithmic norm of a product of integer powers of fractional ideals is the sum of the
-logarithmic norms weighted by the exponents. Only factors with nonzero exponent must be nonzero. -/
-theorem log_absNorm_prod_zpow {R K ι : Type*} [CommRing R] [IsDedekindDomain R]
-    [Module.Free ℤ R] [Module.Finite ℤ R] [Field K] [Algebra R K] [IsFractionRing R K]
-    (S : Finset ι) (I : ι → FractionalIdeal R⁰ K) (n : ι → ℤ)
-    (hI : ∀ i ∈ S, n i ≠ 0 → I i ≠ 0) :
-    Real.log (absNorm (∏ i ∈ S, I i ^ n i) : ℝ) =
-      ∑ i ∈ S, (n i : ℝ) * Real.log (absNorm (I i) : ℝ) := by
-  rw [map_prod, Rat.cast_prod, Real.log_prod]
-  · simp only [map_zpow₀, Rat.cast_zpow, Real.log_zpow]
-  · intro i hi
-    by_cases hn : n i = 0
-    · simp [hn]
-    · rw [map_zpow₀, Rat.cast_zpow]
-      exact zpow_ne_zero _ (Rat.cast_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr (hI i hi hn)))
-
-end FractionalIdeal
-
+open scoped NumberField
 namespace TauCeti
 variable {K : Type*} [Field K] [NumberField K]
 
