@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # Extension by zero between restricted `Lᵖ` spaces
@@ -59,6 +61,15 @@ against `μ`, hence against every restriction of `μ`.
 * `MeasureTheory.Lp.norm_le_of_ae_eq_indicator`: a representative of the zero extension from a
   measurable set `s` has `Lᵖ` norm at most the original one, even when the target set does not
   contain `s`.
+* `MeasureTheory.Lp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `0 < p < ∞`, `Lᵖ`
+  classes vanish on a purely infinite set, one whose measurable subsets all have measure zero or
+  infinity. This rests on the corresponding statement for almost everywhere finitely strongly
+  measurable functions,
+  `MeasureTheory.AEFinStronglyMeasurable.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`.
+* `TauCeti.restrictLpEquivₗᵢ`: for `1 ≤ p < ∞`, restriction `Lᵖ(μ; E) ≃ₗᵢ Lᵖ(μ|S₁; E)` away from a
+  purely infinite complement `S₁ᶜ`, with extension by zero as its inverse. The restriction to
+  `p < ∞` is necessary: on a single point of infinite mass, where `S₁ = ∅`, the constant function
+  one is a nonzero class of `L∞`.
 -/
 
 public section
@@ -342,4 +353,108 @@ theorem norm_le_of_ae_eq_indicator {α F : Type*} [MeasurableSpace α] [NormedAd
   exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u)
     (eLpNorm_mono_measure _ (Measure.restrict_mono Set.inter_subset_left le_rfl))
 
+variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X} {p : ℝ≥0∞}
+
+/-- For `0 < p < ∞`, an `Lᵖ` class vanishes almost everywhere on a measurable set all of whose
+measurable subsets have measure zero or infinity. -/
+theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top (f : Lp E p μ) (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) {S₀ : Set X} (hS₀ : MeasurableSet S₀)
+    (h₀ : ∀ s, MeasurableSet s → s ⊆ S₀ → μ s = 0 ∨ μ s = ∞) :
+    f =ᵐ[μ.restrict S₀] 0 :=
+  ((Lp.memLp f).aefinStronglyMeasurable hp0 hp).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
+    hS₀ h₀
+
 end MeasureTheory.Lp
+
+namespace TauCeti
+
+open MeasureTheory Set
+
+open scoped ENNReal
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+section PurelyInfiniteComplement
+
+variable {E : Type*} [NormedAddCommGroup E] (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E]
+  [IsBoundedSMul 𝕜 E] (p : ℝ≥0∞) [Fact (1 ≤ p)] {S₁ : Set X}
+
+/-- Extension by zero from `S₁` inverts restriction to `S₁` when `S₁ᶜ` is purely infinite and
+`p < ∞`. -/
+private theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_forall_measure_eq_zero_or_top
+    (hp : p ≠ ∞) (hS₁ : MeasurableSet S₁)
+    (h₀ : ∀ s, MeasurableSet s → s ⊆ S₁ᶜ → μ s = 0 ∨ μ s = ∞) (f : Lp E p μ) :
+    castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
+      (extendByZeroLpₗᵢ 𝕜 μ hS₁.nullMeasurableSet (subset_univ S₁)
+        (LpToLpRestrictCLM X E 𝕜 μ p S₁ f)) = f :=
+  castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero 𝕜 hS₁.nullMeasurableSet
+    ((ae_restrict_iff' hS₁.compl).1 <| Lp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top f
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp hS₁.compl h₀)
+
+/-- The composite of extension by zero and the identification `Lᵖ(μ|univ) = Lᵖ(μ)`, evaluated. -/
+private theorem castLpₗᵢ_comp_extendByZeroLpₗᵢ_apply (hS₁ : MeasurableSet S₁)
+    (g : Lp E p (μ.restrict S₁)) :
+    (castLpₗᵢ (𝕜 := 𝕜) (E := E) (p := p) Measure.restrict_univ).toLinearIsometry.comp
+        (extendByZeroLpₗᵢ 𝕜 μ hS₁.nullMeasurableSet (subset_univ S₁)) g =
+      castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
+        (extendByZeroLpₗᵢ 𝕜 μ hS₁.nullMeasurableSet (subset_univ S₁) g) := by
+  rw [LinearIsometry.coe_comp, Function.comp_apply, LinearIsometryEquiv.coe_toLinearIsometry]
+
+/-- Extension by zero from `S₁` is onto when `S₁ᶜ` is purely infinite and `p < ∞`. -/
+private theorem surjective_extendByZeroLpₗᵢ (hp : p ≠ ∞) (hS₁ : MeasurableSet S₁)
+    (h₀ : ∀ s, MeasurableSet s → s ⊆ S₁ᶜ → μ s = 0 ∨ μ s = ∞) :
+    Function.Surjective
+      ((castLpₗᵢ (𝕜 := 𝕜) (E := E) (p := p) Measure.restrict_univ).toLinearIsometry.comp
+        (extendByZeroLpₗᵢ 𝕜 μ hS₁.nullMeasurableSet (subset_univ S₁))) := fun f ↦
+  ⟨LpToLpRestrictCLM X E 𝕜 μ p S₁ f, (castLpₗᵢ_comp_extendByZeroLpₗᵢ_apply 𝕜 p hS₁ _).trans
+    (castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_forall_measure_eq_zero_or_top 𝕜 p hp hS₁ h₀ f)⟩
+
+variable (μ) in
+/-- **Restriction away from a purely infinite part.** For `1 ≤ p < ∞`, if every measurable subset
+of the complement of a measurable set `S₁` has measure zero or infinity, then restriction of
+classes is a linear isometric equivalence `Lᵖ(μ; E) ≃ Lᵖ(μ|S₁; E)`, with extension by zero as its
+inverse. -/
+def restrictLpEquivₗᵢ (hp : p ≠ ∞) (hS₁ : MeasurableSet S₁)
+    (h₀ : ∀ s, MeasurableSet s → s ⊆ S₁ᶜ → μ s = 0 ∨ μ s = ∞) :
+    Lp E p μ ≃ₗᵢ[𝕜] Lp E p (μ.restrict S₁) :=
+  (LinearIsometryEquiv.ofSurjective
+    ((castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ).toLinearIsometry.comp
+      (extendByZeroLpₗᵢ 𝕜 μ hS₁.nullMeasurableSet (subset_univ S₁)))
+    (surjective_extendByZeroLpₗᵢ 𝕜 p hp hS₁ h₀)).symm
+
+variable {p} (hp : p ≠ ∞) (hS₁ : MeasurableSet S₁)
+  (h₀ : ∀ s, MeasurableSet s → s ⊆ S₁ᶜ → μ s = 0 ∨ μ s = ∞)
+
+/-- The inverse of `TauCeti.restrictLpEquivₗᵢ` is extension by zero. -/
+@[simp]
+theorem restrictLpEquivₗᵢ_symm_apply (g : Lp E p (μ.restrict S₁)) :
+    (restrictLpEquivₗᵢ μ 𝕜 p hp hS₁ h₀).symm g = castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
+      (extendByZeroLpₗᵢ 𝕜 μ hS₁.nullMeasurableSet (subset_univ S₁) g) := by
+  rw [restrictLpEquivₗᵢ, LinearIsometryEquiv.symm_symm, LinearIsometryEquiv.coe_ofSurjective,
+    castLpₗᵢ_comp_extendByZeroLpₗᵢ_apply 𝕜 p hS₁]
+
+/-- `TauCeti.restrictLpEquivₗᵢ` is restriction of classes. -/
+@[simp]
+theorem restrictLpEquivₗᵢ_apply (f : Lp E p μ) :
+    restrictLpEquivₗᵢ μ 𝕜 p hp hS₁ h₀ f = LpToLpRestrictCLM X E 𝕜 μ p S₁ f :=
+  ((LinearIsometryEquiv.symm_apply_eq _).1 <| by
+    rw [restrictLpEquivₗᵢ_symm_apply]
+    exact castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_forall_measure_eq_zero_or_top
+      𝕜 p hp hS₁ h₀ f).symm
+
+/-- The restricted class has the original representative, almost everywhere on `S₁`. -/
+theorem coeFn_restrictLpEquivₗᵢ (f : Lp E p μ) :
+    restrictLpEquivₗᵢ μ 𝕜 p hp hS₁ h₀ f =ᵐ[μ.restrict S₁] f := by
+  rw [restrictLpEquivₗᵢ_apply]
+  exact LpToLpRestrictCLM_coeFn 𝕜 S₁ f
+
+/-- The inverse of `TauCeti.restrictLpEquivₗᵢ` sends a class to the indicator of its
+representative. -/
+theorem coeFn_restrictLpEquivₗᵢ_symm (g : Lp E p (μ.restrict S₁)) :
+    (restrictLpEquivₗᵢ μ 𝕜 p hp hS₁ h₀).symm g =ᵐ[μ] S₁.indicator g := by
+  rw [restrictLpEquivₗᵢ_symm_apply]
+  exact coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hS₁.nullMeasurableSet g
+
+end PurelyInfiniteComplement
+
+end TauCeti
