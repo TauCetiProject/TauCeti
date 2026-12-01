@@ -23,19 +23,18 @@ this holds at every point of `U`.
 
 ## Main results
 
-* `TauCeti.isStrictlyConcaveLevelSetAt_comp_iff`: the condition depends only on the level sets of
-  `x` near `y`: it is unchanged under `x ↦ h ∘ x` for `h` which is `C²` with `h' > 0` at `x y`, in
-  particular under `x ↦ a x + b` with `a > 0`
-  (`TauCeti.isStrictlyConcaveLevelSetAt_affine_iff`);
+* `TauCeti.isStrictlyConcaveLevelSetAt_comp_iff`: the condition is invariant under increasing
+  `C²` reparametrisations: it is unchanged under `x ↦ h ∘ x` for `h` which is `C²` with `h' > 0`
+  at `x y`, in particular under `x ↦ a x + b` with `a > 0`
+  (`TauCeti.isStrictlyConcaveLevelSetAt_affine_iff`). It depends on the superlevel sets of `x`, not
+  only on its level sets: replacing `x` by `-x` can change it;
 * `TauCeti.isStrictlyConcaveLevelSetAt_congr`: it depends only on the germ of `x` at `y`;
 * `TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt`: for
   a local Riemannian isometry `j : M → N` from a manifold with boundary and `ρ` with `ρ ∘ j` a
   boundary defining function near `q ∈ ∂M`, the boundary is strictly convex at `q` iff the level
   set of `-ρ` through `j q` is strictly concave from the superlevel sets; it is strictly concave at
   `q` iff the level set of `ρ` is
-  (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLevelSetAt`).
-  The proof uses `II(u, u) = -Hess ρ(U, U) / |dρ|` for `U = dj dι u`, and that `dj ∘ dι` maps
-  `T_q∂M` onto `ker dρ_{j q}`;
+  (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLevelSetAt`);
 * `TauCeti.isStrictlyConvexAt_scalarRegularSublevel_iff`: for a regular value `c` of `x`, the
   boundary of the sublevel domain `{x ≤ c}` is strictly convex at `y` iff the level set of `x`
   through `y` is strictly concave from the superlevel sets at `y`; the boundary of the superlevel
@@ -89,31 +88,66 @@ def IsStrictlyConcaveLevelSetOn (x : N → ℝ) (U : Set N) : Prop :=
 
 variable {J}
 
-omit [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- The differential of `h ∘ x` is `h'(x y) dx_y`. -/
-private theorem mvfderiv_comp_apply_eq_deriv_mul {h : ℝ → ℝ} {x : N → ℝ} {y : N}
-    (hh : DifferentiableAt ℝ h (x y)) (hx : MDifferentiableAt J 𝓘(ℝ) x y)
-    (v : TangentSpace J y) :
-    mvfderiv J (h ∘ x) y v = deriv h (x y) * mvfderiv J x y v := by
-  rw [← inner_mgradient, mgradient_comp_deriv hh hx, real_inner_smul_left, inner_mgradient]
+/-- The level set of `x` through `y` is strictly concave from the superlevel sets iff `dx_y ≠ 0`
+and `Hess x(v, v) > 0` for every nonzero `v ∈ ker dx_y`. -/
+theorem isStrictlyConcaveLevelSetAt_iff {x : N → ℝ} {y : N} :
+    IsStrictlyConcaveLevelSetAt J x y ↔ mvfderiv J x y ≠ 0 ∧
+      ∀ v : TangentSpace J y, v ≠ 0 → mvfderiv J x y v = 0 → 0 < hessian J x y v v :=
+  Iff.rfl
 
-/-- **The condition depends only on the level sets.** If `h : ℝ → ℝ` is `C²` at `x y` with
+/-- If the level set of `x` through `y` is strictly concave from the superlevel sets, then
+`dx_y ≠ 0`. -/
+theorem IsStrictlyConcaveLevelSetAt.mvfderiv_ne_zero {x : N → ℝ} {y : N}
+    (h : IsStrictlyConcaveLevelSetAt J x y) : mvfderiv J x y ≠ 0 :=
+  h.1
+
+/-- If the level set of `x` through `y` is strictly concave from the superlevel sets, then
+`Hess x(v, v) > 0` for every nonzero `v ∈ ker dx_y`. -/
+theorem IsStrictlyConcaveLevelSetAt.hessian_pos {x : N → ℝ} {y : N}
+    (h : IsStrictlyConcaveLevelSetAt J x y) {v : TangentSpace J y} (hv0 : v ≠ 0)
+    (hv : mvfderiv J x y v = 0) : 0 < hessian J x y v v :=
+  h.2 v hv0 hv
+
+/-- The level sets of `x` are strictly concave from the superlevel sets on `U` iff the level set
+through every `y ∈ U` is strictly concave from the superlevel sets at `y`. -/
+theorem isStrictlyConcaveLevelSetOn_iff {x : N → ℝ} {U : Set N} :
+    IsStrictlyConcaveLevelSetOn J x U ↔ ∀ y ∈ U, IsStrictlyConcaveLevelSetAt J x y :=
+  Iff.rfl
+
+/-- If the level sets of `x` are strictly concave from the superlevel sets on `U`, then the level
+set through each `y ∈ U` is strictly concave from the superlevel sets at `y`. -/
+theorem IsStrictlyConcaveLevelSetOn.isStrictlyConcaveLevelSetAt {x : N → ℝ} {U : Set N}
+    (h : IsStrictlyConcaveLevelSetOn J x U) {y : N} (hy : y ∈ U) :
+    IsStrictlyConcaveLevelSetAt J x y :=
+  h y hy
+
+/-- Strict concavity of the level sets from the superlevel sets on `U` passes to subsets. -/
+theorem IsStrictlyConcaveLevelSetOn.mono {x : N → ℝ} {U V : Set N}
+    (h : IsStrictlyConcaveLevelSetOn J x U) (hVU : V ⊆ U) : IsStrictlyConcaveLevelSetOn J x V :=
+  fun y hy ↦ h y (hVU hy)
+
+omit [IsManifold J 2 N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
+/-- If `dx_y ≠ 0`, then `ker dx_y` has codimension one in `T_y N`. -/
+private theorem finrank_ker_mvfderiv_add_one {x : N → ℝ} {y : N} (hx : mvfderiv J x y ≠ 0) :
+    finrank ℝ (LinearMap.ker (mvfderiv J x y).toLinearMap) + 1 =
+      finrank ℝ (TangentSpace J y) :=
+  Module.Dual.finrank_ker_add_one_of_ne_zero (ContinuousLinearMap.coe_injective.ne hx)
+
+/-- **Invariance under increasing reparametrisations.** If `h : ℝ → ℝ` is `C²` at `x y` with
 `h'(x y) > 0` and `x` is `C²` at `y`, then the level set of `h ∘ x` through `y` is strictly concave
-from the superlevel sets iff that of `x` is: on `ker dx_y`,
-`Hess (h ∘ x) = h'(x y) Hess x`. -/
+from the superlevel sets iff that of `x` is: on `ker dx_y`, `Hess (h ∘ x) = h'(x y) Hess x`. The
+condition depends on the superlevel sets of `x`, not only on its level sets, so `h` must be
+increasing. -/
 theorem isStrictlyConcaveLevelSetAt_comp_iff {h : ℝ → ℝ} {x : N → ℝ} {y : N}
     (hh : ContDiffAt ℝ 2 h (x y)) (hpos : 0 < deriv h (x y)) (hx : ContMDiffAt J 𝓘(ℝ) 2 x y) :
     IsStrictlyConcaveLevelSetAt J (h ∘ x) y ↔ IsStrictlyConcaveLevelSetAt J x y := by
-  have hd := mvfderiv_comp_apply_eq_deriv_mul (hh.differentiableAt (by norm_num))
-    (hx.mdifferentiableAt (by norm_num))
-  have hD : mvfderiv J (h ∘ x) y = deriv h (x y) • mvfderiv J x y := by
-    ext v
-    rw [hd]
-    rfl
-  unfold IsStrictlyConcaveLevelSetAt
-  rw [hD, smul_ne_zero_iff_right hpos.ne']
+  have hD : mvfderiv J (h ∘ x) y = deriv h (x y) • mvfderiv J x y :=
+    mvfderiv_scalar_comp (hx.mdifferentiableAt (by norm_num)) (hh.differentiableAt (by norm_num))
+  rw [isStrictlyConcaveLevelSetAt_iff, isStrictlyConcaveLevelSetAt_iff, hD,
+    smul_ne_zero_iff_right hpos.ne']
   refine and_congr_right fun _ ↦ forall_congr' fun v ↦ imp_congr_right fun _ ↦ ?_
-  rw [← hD, hd, mul_eq_zero, or_iff_right hpos.ne']
+  rw [smul_apply, smul_eq_mul, mul_eq_zero, or_iff_right hpos.ne']
   refine imp_congr_right fun hv ↦ ?_
   rw [hessian_comp hh hx, hv]
   simp only [mul_zero, add_zero]
@@ -133,20 +167,17 @@ theorem isStrictlyConcaveLevelSetAt_congr {x x' : N → ℝ} {y : N} (h : x =ᶠ
     (hx : ContMDiffAt J 𝓘(ℝ) 2 x y) :
     IsStrictlyConcaveLevelSetAt J x y ↔ IsStrictlyConcaveLevelSetAt J x' y := by
   have hH := J.hessianForm_congr_of_eventuallyEq (mdifferentiableAt_mgradient hx) h
-  unfold IsStrictlyConcaveLevelSetAt
-  simp only [h.mvfderiv_eq, ← J.hessianForm_apply, hH]
+  simp only [isStrictlyConcaveLevelSetAt_iff, h.mvfderiv_eq, ← J.hessianForm_apply, hH]
 
 /-- **Dimension one.** If `N` has dimension one, the level set of `x` through `y` is strictly
 concave from the superlevel sets whenever `dx_y ≠ 0`, since `ker dx_y = 0`. -/
 theorem isStrictlyConcaveLevelSetAt_of_finrank_eq_one (hF : finrank ℝ F = 1) {x : N → ℝ}
     {y : N} (hx : mvfderiv J x y ≠ 0) : IsStrictlyConcaveLevelSetAt J x y := by
   refine ⟨hx, fun v hv0 hv ↦ absurd ?_ hv0⟩
-  have hne : (mvfderiv J x y).toLinearMap ≠ 0 := fun h0 ↦
-    hx (by ext v; exact LinearMap.congr_fun h0 v)
-  have hk := Module.Dual.finrank_ker_add_one_of_ne_zero hne
+  have hk := finrank_ker_mvfderiv_add_one hx
   have hF' : finrank ℝ (TangentSpace J y) = 1 := hF
   rw [hF', add_eq_right, Submodule.finrank_eq_zero] at hk
-  have hmem : v ∈ LinearMap.ker (mvfderiv J x y).toLinearMap := hv
+  have hmem : v ∈ LinearMap.ker (mvfderiv J x y).toLinearMap := LinearMap.mem_ker.2 hv
   rw [hk] at hmem
   exact (Submodule.mem_bot ℝ).1 hmem
 
@@ -206,14 +237,8 @@ omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (
 /-- The differential of `ρ` at `j q` is nonzero. -/
 private theorem mvfderiv_ne_zero_of_comp (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : mvfderiv J ρ (j q) ≠ 0 := by
-  intro h0
-  have hpos := norm_mgradient_pos_of_comp hρU hj hqU hρ
-  have hg : mgradient J ρ (j q) = 0 := by
-    have h := inner_mgradient (I := J) (f := ρ) (x := j q) (mgradient J ρ (j q))
-    rw [h0] at h
-    exact inner_self_eq_zero.1 h
-  simp [hg] at hpos
+    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : mvfderiv J ρ (j q) ≠ 0 :=
+  fun h0 ↦ norm_pos_iff.1 (norm_mgradient_pos_of_comp hρU hj hqU hρ) (mgradient_eq_zero_iff.2 h0)
 
 omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
     (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
@@ -235,17 +260,15 @@ private theorem exists_mfderiv_mfderiv_eq (hρU : IsBoundaryDefiningFunctionOn n
   have hle : LinearMap.range L ≤ LinearMap.ker (mvfderiv J ρ (j q)).toLinearMap := by
     rintro _ ⟨u, rfl⟩
     exact mvfderiv_mfderiv_mfderiv_eq_zero hρU hj hqU u
-  have hne : (mvfderiv J ρ (j q)).toLinearMap ≠ 0 := fun h0 ↦
-    mvfderiv_ne_zero_of_comp hρU hj hqU hρ (by ext v; exact LinearMap.congr_fun h0 v)
   have hF : finrank ℝ (TangentSpace J (j q)) = n + 1 :=
     (hj.isInvertible_mfderiv q).choose.toLinearEquiv.finrank_eq.symm.trans
       finrank_euclideanSpace_fin
-  have hk := Module.Dual.finrank_ker_add_one_of_ne_zero hne
+  have hk := finrank_ker_mvfderiv_add_one (mvfderiv_ne_zero_of_comp hρU hj hqU hρ)
   have hr : finrank ℝ (LinearMap.range L) = n := by
     rw [LinearMap.finrank_range_of_inj hL]
     exact finrank_euclideanSpace_fin
   have heq := Submodule.eq_of_le_of_finrank_eq hle (by omega)
-  have hmem : v ∈ LinearMap.ker (mvfderiv J ρ (j q)).toLinearMap := hv
+  have hmem : v ∈ LinearMap.ker (mvfderiv J ρ (j q)).toLinearMap := LinearMap.mem_ker.2 hv
   rw [← heq] at hmem
   exact hmem
 
@@ -294,19 +317,13 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLev
     (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) :
     IsStrictlyConvexAt q ↔ IsStrictlyConcaveLevelSetAt J (fun y ↦ -ρ y) (j q) := by
   have hρ1 : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt (by norm_num)
-  have hD : mvfderiv J (fun y ↦ -ρ y) (j q) = -mvfderiv J ρ (j q) := by
-    ext v
-    have h := mvfderiv_comp_apply_eq_deriv_mul (h := fun t : ℝ ↦ -t)
-      (differentiableAt_id.neg) hρ1 v
-    simp only [Function.comp_def, deriv_neg'', neg_one_mul] at h
-    simpa using h
+  have hD : mvfderiv J (fun y ↦ -ρ y) (j q) = -mvfderiv J ρ (j q) := mvfderiv_fun_neg
   have hH (v : TangentSpace J (j q)) :
       hessian J (fun y ↦ -ρ y) (j q) v v = -hessian J ρ (j q) v v := by
     simpa using hessian_const_sub 0 hρ v v
   have h := forall_pos_iff hρU hj hqU hρ 1
   simp only [one_mul] at h
-  rw [isStrictlyConvexAt_iff, h]
-  unfold IsStrictlyConcaveLevelSetAt
+  rw [isStrictlyConvexAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
   simp only [hD, neg_ne_zero, neg_apply, neg_eq_zero, hH]
   exact ⟨fun h' ↦ ⟨mvfderiv_ne_zero_of_comp hρU hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
 
@@ -322,7 +339,7 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLe
   have hρ1 : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt (by norm_num)
   have h := forall_pos_iff hρU hj hqU hρ (-1)
   simp only [neg_one_mul, neg_neg, neg_pos] at h
-  rw [isStrictlyConcaveAt_iff, h]
+  rw [isStrictlyConcaveAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
   exact ⟨fun h' ↦ ⟨mvfderiv_ne_zero_of_comp hρU hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
 
 end Isometry
@@ -406,8 +423,8 @@ theorem isStrictlyConcaveLevelSetAt_norm_sq_iff {y : E} :
   have hd (v : TangentSpace 𝓘(ℝ, E) y) :
       mvfderiv 𝓘(ℝ, E) (fun z : E ↦ ‖z‖ ^ 2) y v = 2 * ⟪y, v⟫_ℝ := by
     rw [← inner_mgradient, inner_tangentSpace_vectorSpace,
-      fromTangentSpace_mgradient_norm_sq_model_space, real_inner_smul_left]
-    rfl
+      fromTangentSpace_mgradient_norm_sq_model_space, real_inner_smul_left,
+      NormedSpace.fromTangentSpace_apply]
   refine ⟨fun h hy ↦ h.1 ?_, fun hy ↦ ⟨fun h0 ↦ hy ?_, fun v hv0 _ ↦ ?_⟩⟩
   · ext v
     simp [hy]
