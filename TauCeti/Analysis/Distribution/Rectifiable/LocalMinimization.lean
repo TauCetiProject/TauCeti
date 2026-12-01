@@ -12,8 +12,9 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integral
 
 A locally integral current minimizes locally when compactly supported integral boundary
 perturbations cannot decrease its mass in the comparison region. This file defines that
-comparison and proves restriction to smaller minimization regions, together with lower
-semicontinuity of regional mass under weak convergence.
+comparison and proves restriction to smaller minimization regions, vanishing of locally
+minimizing boundaries with compact integral fillings, and lower semicontinuity of regional
+mass under weak convergence.
 -/
 
 public section
@@ -52,6 +53,25 @@ theorem isLocallyMassMinimizingOn_zero (U : Set E) :
     IsLocallyMassMinimizingOn (0 : 𝒞[k]) U := by
   refine ⟨isLocallyIntegral_zero, fun W _ _ _ Q _ _ ↦ ?_⟩
   simp only [FunLike.coe_zero, localMass_zero, zero_le]
+
+/-- A locally minimizing boundary vanishes if it has a compactly supported integral filling
+whose support lies in the interior of the minimization region. -/
+theorem IsLocallyMassMinimizingOn.eq_zero_of_boundary {Q : 𝒞[k + 1]} {U : Set E}
+    (hT : IsLocallyMassMinimizingOn (Q ∘L extDerivCLM) U)
+    (hQ : IsCompactlySupportedIntegralCurrent Q) (hQU : dsupport Q ⊆ interior U) :
+    Q ∘L extDerivCLM = 0 := by
+  obtain ⟨W, hWo, hQW, hWU, hWc⟩ := exists_open_between_and_isCompact_closure
+    hQ.isCompact_dsupport (isOpen_interior.inter Ω.isOpen)
+    (subset_inter hQU hQ.dsupport_subset)
+  have hmass := hT.2 W hWo hWc (hWU.trans (inter_subset_inter_left _ interior_subset))
+    (-Q) hQ.neg (by simpa only [FunLike.coe_neg, dsupport_neg] using hQW)
+  have hzero : localMass (Q ∘L extDerivCLM) W = 0 := by
+    simpa only [neg_comp, add_neg_cancel, FunLike.coe_zero, localMass_zero, nonpos_iff_eq_zero]
+      using hmass
+  have hdisj := ((localMass_eq_zero_iff_isVanishingOn _ _).1 hzero).disjoint_dsupport hWo
+  apply eq_zero_of_dsupport_subset_empty
+  intro x hx
+  exact (Set.disjoint_left.1 hdisj (hQW (dsupport_comp_extDerivCLM_subset Q hx)) hx).elim
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Local mass is lower semicontinuous under convergence against the smooth test forms. -/
