@@ -122,7 +122,7 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
     rw [map_sum _ (jacobi_left_finite B a b x m n r),
       map_sum _ (jacobi_right_finite B a b x m n r)] at h
-    simpa [Submodule.mkQ_apply] using h
+    simpa only [ncoeff_quotientField_mkQ, map_smul, map_sub] using h
 
 /-- Each field of the quotient weak module is the field with descended ambient modes. -/
 @[simp]
@@ -159,8 +159,10 @@ theorem quotientProjection_apply (B : A.WeakModule M) (p : Submodule R M)
 
 variable {B : A.WeakModule M} {C : A.WeakModule N}
 
+namespace Hom
+
 /-- A module morphism vanishing on the stable subspace descends to the quotient. -/
-def quotientLift (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
+def quotientLift (f : Hom B C) (p : Submodule R M) (hB : B.IsStable p)
     (hf : p ≤ LinearMap.ker f.toLinearMap) : Hom (B.quotient p hB) C where
   toLinearMap := p.liftQ f.toLinearMap hf
   map_ncoeff_field_apply' a n q := by
@@ -170,30 +172,32 @@ def quotientLift (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
 
 /-- The descended morphism has the canonical underlying linear quotient lift. -/
 @[simp]
-theorem toLinearMap_quotientLift (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
+theorem toLinearMap_quotientLift (f : Hom B C) (p : Submodule R M) (hB : B.IsStable p)
     (hf : p ≤ LinearMap.ker f.toLinearMap) :
-    (quotientLift p hB f hf).toLinearMap = p.liftQ f.toLinearMap hf := (rfl)
+    (f.quotientLift p hB hf).toLinearMap = p.liftQ f.toLinearMap hf := (rfl)
 
 /-- The descended morphism acts by the canonical quotient lift. -/
 @[simp]
-theorem coe_quotientLift (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
+theorem coe_quotientLift (f : Hom B C) (p : Submodule R M) (hB : B.IsStable p)
     (hf : p ≤ LinearMap.ker f.toLinearMap) :
-    ⇑(quotientLift p hB f hf) = p.liftQ f.toLinearMap hf := (rfl)
+    ⇑(f.quotientLift p hB hf) = p.liftQ f.toLinearMap hf := (rfl)
 
 /-- The descended morphism evaluates as the original morphism on projected vectors. -/
-theorem quotientLift_mkQ (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
+theorem quotientLift_mkQ (f : Hom B C) (p : Submodule R M) (hB : B.IsStable p)
     (hf : p ≤ LinearMap.ker f.toLinearMap) (x : M) :
-    quotientLift p hB f hf (p.mkQ x) = f x := by
+    f.quotientLift p hB hf (p.mkQ x) = f x := by
   simp only [coe_quotientLift, Submodule.mkQ_apply, Submodule.liftQ_apply,
     Hom.coe_toLinearMap]
 
 /-- Descending and then composing with the projection recovers the original morphism. -/
 @[simp]
-theorem quotientLift_comp_quotientProjection (p : Submodule R M) (hB : B.IsStable p)
-    (f : Hom B C) (hf : p ≤ LinearMap.ker f.toLinearMap) :
-    (quotientLift p hB f hf).comp (B.quotientProjection p hB) = f := by
+theorem quotientLift_comp_quotientProjection (f : Hom B C) (p : Submodule R M)
+    (hB : B.IsStable p) (hf : p ≤ LinearMap.ker f.toLinearMap) :
+    (f.quotientLift p hB hf).comp (B.quotientProjection p hB) = f := by
   ext x
   simp only [Hom.comp_apply, quotientProjection_apply, quotientLift_mkQ]
+
+end Hom
 
 /-- Morphisms from a quotient agree if their compositions with the projection agree. -/
 @[ext high]
@@ -205,13 +209,17 @@ theorem quotient_hom_ext (p : Submodule R M) (hB : B.IsStable p)
   simpa only [Hom.toLinearMap_comp, toLinearMap_quotientProjection] using
     congrArg Hom.toLinearMap H
 
-/-- A morphism vanishing on the stable subspace has a unique quotient factorization. -/
-theorem existsUnique_comp_quotientProjection_eq (p : Submodule R M) (hB : B.IsStable p)
-    (f : Hom B C) (hf : p ≤ LinearMap.ker f.toLinearMap) :
+namespace Hom
+
+/-- A morphism vanishing on a stable subspace factors uniquely through its quotient. -/
+theorem existsUnique_comp_quotientProjection_eq (f : Hom B C) (p : Submodule R M)
+    (hB : B.IsStable p) (hf : p ≤ LinearMap.ker f.toLinearMap) :
     ∃! g : Hom (B.quotient p hB) C, g.comp (B.quotientProjection p hB) = f := by
-  refine ⟨quotientLift p hB f hf, quotientLift_comp_quotientProjection p hB f hf, ?_⟩
+  refine ⟨f.quotientLift p hB hf, f.quotientLift_comp_quotientProjection p hB hf, ?_⟩
   intro g hg
   apply quotient_hom_ext p hB
   rw [hg, quotientLift_comp_quotientProjection]
+
+end Hom
 
 end TauCeti.FormalVertexAxioms.WeakModule
