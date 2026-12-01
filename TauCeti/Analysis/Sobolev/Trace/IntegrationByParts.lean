@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.ProdHalfSpace
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!

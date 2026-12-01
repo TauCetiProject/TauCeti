@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.FlatTrace
 public import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 
 /-!
@@ -47,10 +48,6 @@ local notation "Plane" => WithLp 2 (ℝ × ℝ)
 local notation "H" => normalHalfSpace (E := ℝ) 0
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The half-disc lies in the open disc of the same radius. -/
-theorem halfDisc_le_ball (r : ℝ) : halfDisc r ≤ (⟨ball 0 r, isOpen_ball⟩ : Opens Plane) :=
-  fun _ hx ↦ mem_ball_zero_iff.2 (mem_halfDisc.1 hx).1
 
 private theorem integral_normalAxis_eq_halfDiscFlatSegment {r : ℝ} {g : Plane → ℝ}
     (hg : Continuous g) (hs : tsupport g ⊆ ball 0 r) :
@@ -96,8 +93,7 @@ theorem W1p.setIntegral_halfDisc_fderiv_mul_value_add_mul_inner_gradient (hp : p
       χ x * ⟪v, W1p.gradient u x⟫_ℝ) =
       -(v.fst * ∫ x, W1p.halfDiscFlatTrace hp r u x * χ x
         ∂((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r))) := by
-  have hc : HasCompactSupport χ := (isCompact_closedBall (0 : Plane) r).of_isClosed_subset
-    (isClosed_tsupport χ) (hs.trans ball_subset_closedBall)
+  have hc : HasCompactSupport χ := .of_tsupport_subset_ball hs
   have hL := W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
     (p := p) (Omega := halfDisc r) (mu := volume) hχ hc v
   have hR : Continuous fun w : W1p volume (halfDisc r) p ↦
@@ -151,13 +147,13 @@ theorem W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_flatTraceZero (hp : 
     ∫ x in (halfDisc r : Set Plane), fderiv ℝ χ x v * W1p.value u x =
       -(∫ x in (halfDisc r : Set Plane), χ x * ⟪v, W1p.gradient u x⟫_ℝ) := by
   have hgreen := W1p.setIntegral_halfDisc_fderiv_mul_value_add_mul_inner_gradient hp u hχ hs v
-  have hc : HasCompactSupport χ := (isCompact_closedBall (0 : Plane) r).of_isClosed_subset
-    (isClosed_tsupport χ) (hs.trans ball_subset_closedBall)
-  have hi₁ := W1p.integrable_fderiv_apply_mul_value u hχ hc v
-  have hi₂ : Integrable (fun x => χ x * ⟪v, W1p.gradient u x⟫_ℝ)
+  have hc : HasCompactSupport χ := .of_tsupport_subset_ball hs
+  obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hc hχ one_ne_zero
+  have hi₁ : Integrable (fun x ↦ fderiv ℝ χ x v * W1p.value u x)
       (volume.restrict (halfDisc r : Set Plane)) :=
-    (W1p.integrable_mul_inner_gradient u hχ.continuous hc v).congr
-      (.of_forall fun x ↦ congrArg (χ x * ·) (real_inner_comm _ _))
+    (W1p.integrable_lineDeriv_mul_value u hC hc v).congr (.of_forall fun x ↦ by
+      simp only [(hχ.differentiable one_ne_zero x).lineDeriv_eq_fderiv])
+  have hi₂ := W1p.integrable_mul_const_inner_gradient u hχ.continuous hc v
   have hb : ∫ x, W1p.halfDiscFlatTrace hp r u x * χ x
       ∂((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r)) = 0 := by
     apply integral_eq_zero_of_ae
@@ -182,8 +178,7 @@ theorem W1p.setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_flatTraceZer
   let V : Opens Plane := ⟨ball 0 r, isOpen_ball⟩
   have hsub : halfDisc r ≤ V := halfDisc_le_ball r
   let μ := volume.restrict (halfDisc r : Set Plane)
-  let R : W1p volume V q →L[ℝ] W1p volume (halfDisc r) q :=
-    W1p.restrictL hsub
+  let R : W1p volume V q →L[ℝ] W1p volume (halfDisc r) q := W1p.restrictL hsub
   let L : Plane →L[ℝ] ℝ := innerSL ℝ v
   let B : Lp ℝ q μ →L[ℝ] Lp ℝ p μ →L[ℝ] ℝ :=
     (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ q p
@@ -215,15 +210,11 @@ theorem W1p.setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_flatTraceZer
     rw [hD, hG]
     have hd : (fun x => ⟪v, W1p.gradient (R w) x⟫_ℝ * W1p.value u x) =ᵐ[μ]
         fun x => fderiv ℝ (ψ : Plane → ℝ) x v * W1p.value u x := by
-      filter_upwards [W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
-        hsub ψ]
-        with x hx
+      filter_upwards [W1p.gradient_restrictL_ofTestFunctionₗ_ae (p := q) hsub ψ] with x hx
       rw [hx, real_inner_comm, inner_gradient_left]
     have hg : (fun x => W1p.value (R w) x * ⟪v, W1p.gradient u x⟫_ℝ) =ᵐ[μ]
         fun x => ψ x * ⟪v, W1p.gradient u x⟫_ℝ := by
-      filter_upwards [W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
-        hsub ψ]
-        with x hx
+      filter_upwards [W1p.value_restrictL_ofTestFunctionₗ_ae (p := q) hsub ψ] with x hx
       rw [hx]
     rw [integral_congr_ae hd, integral_congr_ae hg]
     exact W1p.setIntegral_halfDisc_fderiv_mul_value_eq_neg_of_flatTraceZero hp hu
