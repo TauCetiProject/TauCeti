@@ -79,13 +79,52 @@ private theorem exists_repulsion_scale_of_quadratic :
       (hB (hz.imp And.left And.left) (le_max_left D E)))
     (fun φ z hz k ↦ by
       have hz' := hz.imp And.left And.left
-      have he := hE φ (z := z) (hre hz') k
-      rw [ite_div, one_div, zero_div] at he
-      exact he.trans (by
-        rw [div_eq_mul_inv, ← inv_pow]
-        exact mul_le_mul_of_nonneg_right (hB hz' (le_max_right D E)) (by positivity)))
+      simpa only [ite_div, one_div, zero_div, inv_pow, ← div_eq_mul_inv] using
+        (hE φ (hre hz') k).trans
+          (div_le_div_of_nonneg_right (hB hz' (le_max_right D E)) (by positivity)))
   have hscale : 2016 * (8 * B + 2) = K * L := by dsimp [K, B]; ring
   simpa only [hscale] using h
+
+-- A positive repulsion term puts `β` in the classical near-one region, where the zero is simple
+-- and its character is nonprincipal and quadratic.
+private theorem pos_and_quadratic_and_simple_of_mul_lt {d c : ℝ} (hd : d ≤ log 3 / 2)
+    (hc : c ≤ d / 2) {q : ℕ} [NeZero q] {ψ : DirichletCharacter ℂ q}
+    (hregion : ∀ ρ : ℂ, 1 - d / log (q * (|ρ.im| + 3)) ≤ ρ.re →
+      0 < meromorphicOrderAt ψ.LFunction ρ →
+        ρ.im = 0 ∧ ψ ^ 2 = 1 ∧ meromorphicOrderAt ψ.LFunction ρ = 1)
+    {β L : ℝ} (hβ : 0 < meromorphicOrderAt ψ.LFunction (β : ℂ)) (hδ : 0 < 1 - β)
+    (hL : log ((q : ℝ) * 2) ≤ L) (hgap : (1 - β) * L < c) :
+    0 < β ∧ ψ ≠ 1 ∧ ψ.IsQuadratic ∧ meromorphicOrderAt ψ.LFunction (β : ℂ) = 1 := by
+  have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
+  have h₃₂ : log ((q : ℝ) * 3) ≤ 2 * log ((q : ℝ) * 2) := by
+    convert log_mul_two_mul_add_le hq (r := 1) (c := 1) (by norm_num) le_rfl using 3 <;> norm_num
+  have h₃ : log 3 ≤ log ((q : ℝ) * 3) := log_le_log (by norm_num) (by linarith)
+  have hlog₀ := (log_pos (by norm_num : (1 : ℝ) < 3)).trans_le h₃
+  have hnear : 1 - d / log ((q : ℝ) * 3) ≤ β := by
+    rw [sub_le_comm, le_div_iff₀ hlog₀]
+    have hlog := h₃₂.trans (mul_le_mul_of_nonneg_left hL (by norm_num))
+    linarith only [mul_le_mul_of_nonneg_left hlog hδ.le, hgap, hc]
+  have hβ₀ : 0 < β := by
+    linarith only [hnear, (div_le_iff₀ hlog₀).mpr (by linarith only [hd, h₃] : d ≤ 1 / 2 * _)]
+  obtain ⟨_, hsq, hsimple⟩ := hregion (β : ℂ) (by simpa using hnear) hβ
+  exact ⟨hβ₀, ψ.ne_one_of_meromorphicOrderAt_LFunction_pos_ofReal hβ₀ hβ,
+    MulChar.isQuadratic_iff_sq_eq_one.mpr hsq, hsimple⟩
+
+-- Shrinking the constant to `c ≤ K⁻¹` turns the power-sum bound into the stated scale.
+private theorem mul_log_div_le_of_le_inv {K L c δ x : ℝ} (hK : 0 < K) (hL : 0 < L)
+    (hc : 0 < c) (hcK : c ≤ K⁻¹) (hδ : 0 < δ) (hx : 0 ≤ x)
+    (h : log (1 / (K * L * δ)) / (K * L) ≤ x) : c * log (c / (δ * L)) / L ≤ x := by
+  have hcKL : c * (K * L) ≤ L := by
+    simpa [← mul_assoc, hK.ne'] using mul_le_mul_of_nonneg_right hcK (mul_nonneg hK.le hL.le)
+  have hlogle : log (c / (δ * L)) ≤ log (1 / (K * L * δ)) := by
+    refine log_le_log (by positivity) ((div_le_div_iff₀ (by positivity) (by positivity)).2 ?_)
+    convert mul_le_mul_of_nonneg_right hcKL hδ.le using 1 <;> ring
+  rw [div_le_iff₀ hL]
+  calc
+    _ ≤ c * log (1 / (K * L * δ)) := mul_le_mul_of_nonneg_left hlogle hc.le
+    _ ≤ c * (x * (K * L)) := mul_le_mul_of_nonneg_left ((div_le_iff₀ (mul_pos hK hL)).mp h) hc.le
+    _ = x * (c * (K * L)) := by ring
+    _ ≤ x * L := mul_le_mul_of_nonneg_left hcKL hx
 
 /-- **Deuring–Heilbronn repulsion.** There is an absolute `c > 0` such that a real zero `β`
 of `L(·, ψ)` repels every zero `ρ` of `L(·, χ)` with `1 / 2 ≤ ρ.re`, for characters at the same
@@ -111,43 +150,20 @@ theorem deuring_heilbronn_repulsion :
   have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
   have h₂ : log ((q : ℝ) * 2) ≤ L := hL.trans' <| log_le_log (by positivity) <|
     mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (abs_nonneg ρ.im)) (Nat.cast_nonneg q)
-  have h₃₂ : log ((q : ℝ) * 3) ≤ 2 * log ((q : ℝ) * 2) := by
-    convert log_mul_two_mul_add_le hq (r := 1) (c := 1) (by norm_num) le_rfl using 3 <;> norm_num
-  have h₃ : log 3 ≤ log ((q : ℝ) * 3) := log_le_log (by norm_num) (by linarith)
-  have hlog₀ := (log_pos (by norm_num : (1 : ℝ) < 3)).trans_le h₃
   have hL₀ : 0 < L := (log_pos (by linarith : 1 < (q : ℝ) * 2)).trans_le h₂
   by_cases hgap : c ≤ (1 - β) * L
   · refine (div_nonpos_of_nonpos_of_nonneg ?_ hL₀.le).trans hx
     exact mul_nonpos_of_nonneg_of_nonpos hc.le <|
       log_nonpos (by positivity) ((div_le_one (by positivity)).mpr hgap)
-  -- A positive repulsion term puts β in the classical near-one region.
-  have hnear : 1 - d / log ((q : ℝ) * 3) ≤ β := by
-    rw [sub_le_comm, le_div_iff₀ hlog₀]
-    have hlog := h₃₂.trans (mul_le_mul_of_nonneg_left h₂ (by norm_num))
-    linarith only [mul_le_mul_of_nonneg_left hlog hδ.le, lt_of_not_ge hgap, min_le_left (d / 2) K⁻¹]
-  have hβ₀ : 0 < β := by
-    linarith only [hnear, (div_le_iff₀ hlog₀).mpr (by linarith only [hdsmall, h₃] : d ≤ 1 / 2 * _)]
-  have hψ := ψ.ne_one_of_meromorphicOrderAt_LFunction_pos_ofReal hβ₀ hβ
-  obtain ⟨_, hsq, hsimple⟩ := (hregion q ψ).1 (β : ℂ) (by simpa using hnear) hβ
+  obtain ⟨hβ₀, hψ, hquad, hsimple⟩ := pos_and_quadratic_and_simple_of_mul_lt hdsmall
+    (min_le_left _ _) (hregion q ψ).1 hβ hδ h₂ (lt_of_not_ge hgap)
   have hρe : χ.entireLFunction ρ = 0 := by
     obtain rfl | hχ := eq_or_ne χ 1
     · simp [entireLFunction_one_apply (hρreg.resolve_right (not_ne_iff.mpr rfl)), hρz]
     · simpa only [entireLFunction_of_ne_one hχ] using hρz
-  have he := hrep χ ψ hψ (MulChar.isQuadratic_iff_sq_eq_one.mpr hsq) hβ₀.le
-    (by simpa only [entireLFunction_of_ne_one hψ] using hβz) hρ₀ hρe
-    (fun hχ hρβ ↦ (ne_of_gt (hm hχ hρβ) (by rwa [hχ, hρβ])).elim) hL
-  have hcK : c * (K * L) ≤ L := by
-    have h := mul_le_mul_of_nonneg_right (min_le_right (d / 2) K⁻¹) (mul_nonneg hK.le hL₀.le)
-    simpa [← mul_assoc, hK.ne'] using h
-  rw [div_le_iff₀ hL₀]
-  have hlogle : log (c / ((1 - β) * L)) ≤ log (1 / (K * L * (1 - β))) := by
-    refine log_le_log (by positivity) ((div_le_div_iff₀ (by positivity) (by positivity)).2 ?_)
-    convert mul_le_mul_of_nonneg_right hcK hδ.le using 1 <;> ring
-  calc
-    _ ≤ c * log (1 / (K * L * (1 - β))) := mul_le_mul_of_nonneg_left hlogle hc.le
-    _ ≤ c * ((1 - ρ.re) * (K * L)) := mul_le_mul_of_nonneg_left
-      ((div_le_iff₀ (mul_pos hK hL₀)).mp he) hc.le
-    _ = (1 - ρ.re) * (c * (K * L)) := by ring
-    _ ≤ (1 - ρ.re) * L := mul_le_mul_of_nonneg_left hcK hx
+  -- The multiplicity guard is vacuous here: `β` is a simple zero of `L(·, ψ)`.
+  refine mul_log_div_le_of_le_inv hK hL₀ hc (min_le_right _ _) hδ hx <|
+    hrep χ ψ hψ hquad hβ₀.le (by simpa only [entireLFunction_of_ne_one hψ] using hβz) hρ₀ hρe
+      (fun hχ hρβ ↦ (ne_of_gt (hm hχ hρβ) (by rw [hχ, hρβ]; exact hsimple)).elim) hL
 
 end TauCeti.LFunctions
