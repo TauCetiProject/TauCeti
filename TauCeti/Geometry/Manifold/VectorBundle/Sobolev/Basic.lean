@@ -107,6 +107,9 @@ construction in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic`.
 * `TauCeti.SobolevSection.chartValueL_add_ae_coord`,
   `TauCeti.SobolevSection.chartValueL_smul_ae_coord`: the chart data of a sum or a multiple are the
   coordinates of the sum or the multiple of the sections.
+* `TauCeti.SobolevSection.Represents`: a section represents an element of `W^{k,p}(V)` when its
+  readings are the chart data almost everywhere; `TauCeti.SobolevSection.representative` is a
+  chosen such section.
 * `TauCeti.FiniteBundleAtlas.exists_continuous_coord_eqOn_of_ae_eq`: functions continuous on the
   chart images that agree almost everywhere with the chart expressions of a section are the chart
   expressions of a continuous section.
@@ -1406,6 +1409,35 @@ theorem SobolevSection.chartValueL_smul_ae_coord (c : ℝ) {w : SobolevSection A
   (SectionChartData.chartValueL_smul_ae_coord c
     (hs.trans (A.sectionChartData_coord_ae_eq μ i s).symm)).trans
       (A.sectionChartData_coord_ae_eq μ i (c • s))
+
+variable {A μ p k} in
+/-- The section `s` represents `w ∈ W^{k,p}(V)`: in every chart of `A` the chart data of `w` agree
+almost everywhere with the reading `A.coord i s`. -/
+abbrev SobolevSection.Represents (w : SobolevSection A μ p k) (s : ∀ x, V x) : Prop :=
+  ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+
+variable {A μ p k} in
+/-- Representatives of two Sobolev sections add to a representative of their sum. -/
+theorem SobolevSection.Represents.add {w w' : SobolevSection A μ p k} {s s' : ∀ x, V x}
+    (hs : w.Represents s) (hs' : w'.Represents s') : (w + w').Represents (s + s') :=
+  fun i ↦ chartValueL_add_ae_coord (hs i) (hs' i)
+
+variable {A μ p k} in
+/-- A scalar multiple of a representative represents the scalar multiple of the section. -/
+theorem SobolevSection.Represents.smul (c : ℝ) {w : SobolevSection A μ p k} {s : ∀ x, V x}
+    (hs : w.Represents s) : (c • w).Represents (c • s) :=
+  fun i ↦ chartValueL_smul_ae_coord c (hs i)
+
+variable {A μ p k} in
+/-- A chosen section representing `w ∈ W^{k,p}(V)`. -/
+def SobolevSection.representative (w : SobolevSection A μ p k) : ∀ x, V x :=
+  (exists_ae_eq_coord w).choose
+
+variable {A μ p k} in
+/-- The chosen representative of `w` represents `w`. -/
+theorem SobolevSection.represents_representative (w : SobolevSection A μ p k) :
+    w.Represents w.representative :=
+  (exists_ae_eq_coord w).choose_spec
 
 end Sobolev
 
