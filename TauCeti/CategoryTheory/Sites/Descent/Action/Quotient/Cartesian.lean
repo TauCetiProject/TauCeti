@@ -182,4 +182,12 @@ theorem twoFiberProductFiberEquivalenceOfUnique_functor_obj [Unique (T ⟶ X)] (
       (twoFiberProductObjEquiv J (G := G) (X := X) (T := T)).symm (g, default) :=
   (rfl)
 
+/-- The inverse of `twoFiberProductFiberEquivalenceOfUnique` sends an object `(x, y, e)` to its
+label. -/
+@[simp]
+theorem twoFiberProductFiberEquivalenceOfUnique_inverse_obj [Unique (T ⟶ X)]
+    (o : TwoFiberProductFiber J (G := G) (X := X) T) :
+    (twoFiberProductFiberEquivalenceOfUnique J).inverse.obj o = ⟨(twoFiberProductLabel J o).val⟩ :=
+  (rfl)
+
 end CategoryTheory.ModObj.actionQuotient
