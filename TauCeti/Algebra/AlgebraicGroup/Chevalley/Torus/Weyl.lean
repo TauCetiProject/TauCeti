@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Weyl representatives normalize the actual Chevalley torus
@@ -25,10 +26,14 @@ image can be smaller than the actual torus. The proof uses the existing pinning 
 and the simple-coroot root-word identity, rather than extending torus parameters to the
 full weight lattice.
 
-The `ℤ`-linear map `D.simpleReflectionCharacterMap i` represents the simple reflection `sᵢ`
-on `D.weightLattice`, induces `D.simpleReflectionTorusParameter i A` on torus points, is the
-character map of conjugation by the simple Weyl element `D.weylElement (t.simpleIndex ht i) A 1`,
-and equals `-1` in rank one.
+Since the Weyl group preserves `D.weightLattice`
+(`ChevalleyDatum.weylGroup_smul_mem_weightLattice`), it acts on the actual character lattice in the
+chosen basis via `ChevalleyDatum.weylCharacterAut`. The `ℤ`-linear map
+`D.simpleReflectionCharacterMap i` represents the simple reflection `sᵢ` on `D.weightLattice`,
+induces `D.simpleReflectionTorusParameter i A` on torus points, is the character map of conjugation
+by the simple Weyl element `D.weylElement (t.simpleIndex ht i) A 1`, and equals `-1` in rank one;
+conjugation by any element of `D.weylSubgroup K` (`ChevalleyDatum.isCharacterMap_conj_weylSubgroup`)
+has character map given by `weylCharacterAut` of the inverse Weyl element.
 
 ## References
 
@@ -266,6 +271,83 @@ theorem isCharacterMap_conj_weylElement (i : Fin t.rank) (A : Type v) [CommRing 
       (D.simpleReflectionCharacterMap i) := isCharacterMap_iff.mpr fun _ => by
   rw [MonoidHom.coe_ofClass, MulAut.conj_apply, D.weylElement_conj_torusPoints,
     D.torusPointMap_simpleReflectionCharacterMap]
+
+/-! ## The Weyl action on the actual character lattice -/
+
+/-- The simple-reflection `weylCharacterAut` on the actual character lattice coincides with
+`D.simpleReflectionCharacterMap i`. -/
+@[simp] theorem weylCharacterAut_ofIdx_simpleIndex_eq (i : Fin t.rank) :
+    (D.weylCharacterAut (RootPairing.weylGroup.ofIdx
+      (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i))).toLinearMap =
+      D.simpleReflectionCharacterMap i :=
+  LinearMap.ext fun χ => D.weightLatticeEmbedding_injective (by
+    rw [LinearEquiv.coe_coe, D.weightLatticeEmbedding_weylCharacterAut,
+      RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
+      D.weightLatticeEmbedding_simpleReflectionCharacterMap])
+
+/-- The simple reflection on actual torus parameters is dual to the corresponding simple
+reflection on the actual character lattice. -/
+theorem simpleReflectionTorusParameter_eq_torusPointMap (i : Fin t.rank) (A : Type v) [CommRing A] :
+    D.simpleReflectionTorusParameter i A =
+      torusPointMap (D.weylCharacterAut (RootPairing.weylGroup.ofIdx
+        (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i))).toLinearMap := by
+  rw [D.weylCharacterAut_ofIdx_simpleIndex_eq, D.torusPointMap_simpleReflectionCharacterMap]
+
+/-- Conjugation by any element `g` of the Weyl subgroup acts on the actual torus through
+the inverse of its Weyl projection on the actual character lattice, over every field. -/
+theorem isCharacterMap_conj_weylSubgroup (K : Type*) [Field K] (g : D.weylSubgroup K) :
+    IsCharacterMap (D.torusPoints K)
+      (MulAut.conj (g : D.points K)).toMonoidHom
+      (D.weylCharacterAut (D.weylProjection K g)⁻¹).toLinearMap := by
+  let H : Subgroup (D.weylSubgroup K) :=
+    { carrier := {x | IsCharacterMap (D.torusPoints K)
+        (MulAut.conj (x : D.points K)).toMonoidHom
+        (D.weylCharacterAut (D.weylProjection K x)⁻¹).toLinearMap}
+      one_mem' := by simp [isCharacterMap_iff]
+      mul_mem' := fun {x y} hx hy => by
+        have h := hx.conj_mul hy
+        have hmul : (D.weylCharacterAut (D.weylProjection K y)⁻¹).toLinearMap *
+            (D.weylCharacterAut (D.weylProjection K x)⁻¹).toLinearMap =
+            (D.weylCharacterAut (D.weylProjection K (x * y))⁻¹).toLinearMap := by
+          rw [map_mul, mul_inv_rev, map_mul, LinearEquiv.coe_toLinearMap_mul]
+        rwa [← Subgroup.coe_mul, hmul] at h
+      inv_mem' := fun {x} hx => by
+        have h := hx.conj_inv
+        have hchar : (D.weylCharacterAut (D.weylProjection K x)⁻¹).symm.toLinearMap =
+            (D.weylCharacterAut (D.weylProjection K x⁻¹)⁻¹).toLinearMap := by
+          rw [map_inv (D.weylProjection K), inv_inv, map_inv D.weylCharacterAut]
+          exact LinearMap.ext fun χ => (congrFun (LinearEquiv.coe_inv _) χ).symm
+        rwa [← Subgroup.coe_inv, hchar] at h }
+  have htop : H = ⊤ := D.subgroup_eq_top_of_torusPoints_mem_of_weylElement_mem H
+    (fun r => isCharacterMap_iff.mpr fun s => by
+      simpa only [D.weylProjection_torusPoints, inv_one, map_one, LinearEquiv.coe_toLinearMap_one,
+        torusPointMap_id, MonoidHom.id_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
+        ((Commute.all r s).map (D.torusPoints K)).mul_inv_cancel)
+    (fun j => by
+      have hw : (D.weylProjection K
+          ⟨D.weylElement (t.simpleIndex ht j) K 1,
+            D.weylElement_simpleIndex_one_mem_weylSubgroup K j⟩)⁻¹ =
+          RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) (t.simpleIndex ht j) := by
+        rw [D.mk_weylElement_eq_simpleWeylLift, D.weylProjection_simpleWeylLift,
+          RootPairing.weylGroup.ofIdx_inv_eq]
+      have hmem := D.isCharacterMap_conj_weylElement j K
+      rw [← D.weylCharacterAut_ofIdx_simpleIndex_eq j, ← hw] at hmem
+      exact hmem)
+  exact htop.ge (Subgroup.mem_top g)
+
+/-- Conjugating an endomorphism `F` by `g ∈ D.weylSubgroup K` conjugates its character map by
+`weylCharacterAut (weylProjection K g)`. -/
+theorem isCharacterMap_conj_weylSubgroup_comp_conj_inv (K : Type*) [Field K]
+    (g : D.weylSubgroup K) {F : D.points K →* D.points K} {φ : Module.End ℤ (Fin t.rank → ℤ)}
+    (hφ : IsCharacterMap (D.torusPoints K) F φ) :
+    IsCharacterMap (D.torusPoints K)
+      (((MulAut.conj (g : D.points K)).toMonoidHom.comp F).comp
+        (MulAut.conj (g : D.points K)⁻¹).toMonoidHom)
+      ((D.weylCharacterAut (D.weylProjection K g)).toLinearMap * φ *
+        (D.weylCharacterAut (D.weylProjection K g)⁻¹).toLinearMap) := by
+  have hinv := D.isCharacterMap_conj_weylSubgroup K g⁻¹
+  rw [Subgroup.coe_inv, MonoidHom.map_inv (D.weylProjection K), inv_inv] at hinv
+  simpa only [mul_assoc] using ((D.isCharacterMap_conj_weylSubgroup K g).comp hφ).comp hinv
 
 end
 end TauCeti.DynkinType.ChevalleyDatum

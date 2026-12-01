@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Restriction
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The actual torus and the full-weight parametrization of a Chevalley datum
@@ -30,6 +31,14 @@ lattice.
 
 The character evaluation and extension arguments use the general lattice-duality API
 `TauCeti.torusCharacter_torusPointMap` and `TauCeti.torusPointMap_surjective_of_injective`.
+
+The simple coordinate roots are `ℤ`-linearly independent
+(`ChevalleyDatum.linearIndependent_coordinateRoot_simpleIndex`), and over an infinite field every
+root character is nontrivial at some torus parameter
+(`ChevalleyDatum.exists_torusCharacter_coordinateRoot_ne_one`). The Weyl-group action on the
+actual character lattice `Λ(D)` in the chosen basis `D.weightLatticeBasis` is recorded by
+`ChevalleyDatum.weylCharacterAut` (with `ChevalleyDatum.weightLatticeEmbedding_weylCharacterAut`
+and `ChevalleyDatum.weylCharacterAut_coordinateRoot`).
 
 ## References
 
@@ -90,6 +99,81 @@ theorem weightLatticeEmbedding_coordinateRoot (γ : Fin t.numRoots) :
 /-- The coordinate lattice inclusion is injective, even when the weight lattice is proper. -/
 theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmbedding :=
   Subtype.val_injective.comp D.weightLatticeBasis.equivFun.symm.injective
+
+/-- The simple coordinate roots of any Chevalley datum are `ℤ`-linearly independent. -/
+theorem linearIndependent_coordinateRoot_simpleIndex :
+    LinearIndependent ℤ (fun i : Fin t.rank => D.coordinateRoot (t.simpleIndex ht i)) := by
+  have hroot : LinearIndependent ℤ
+      (fun i : Fin t.rank => (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i)) := by
+    simpa only [Function.comp_def, coe_simpleSupportEquivSimplyConnectedBase_apply] using
+      (t.simplyConnectedBase ht).linearIndepOn_root.linearIndependent.comp
+        (t.simpleSupportEquivSimplyConnectedBase ht)
+        (t.simpleSupportEquivSimplyConnectedBase ht).injective
+  refine LinearIndependent.of_comp D.weightLatticeEmbedding ?_
+  simpa only [Function.comp_def, D.weightLatticeEmbedding_coordinateRoot] using hroot
+
+/-- Over an infinite field, every root character of a Chevalley datum is nontrivial at some torus
+parameter. -/
+theorem exists_torusCharacter_coordinateRoot_ne_one {K : Type*} [Field K] [Infinite K]
+    (γ : Fin t.numRoots) :
+    ∃ s : Fin t.rank → Kˣ, torusCharacter s (D.coordinateRoot γ) ≠ 1 := by
+  obtain ⟨s, hs⟩ := exists_torusCharacter_ne (K := K) (D.coordinateRoot_ne_zero γ)
+  exact ⟨s, by simpa only [torusCharacter_zero] using hs⟩
+
+private theorem weylGroup_map_weightLattice (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    D.weightLattice.map (DistribMulAction.toModuleAut ℤ (Fin t.rank → ℤ) w).toLinearMap =
+      D.weightLattice :=
+  le_antisymm
+    (Submodule.map_le_iff_le_comap.mpr fun _ hμ => D.weylGroup_smul_mem_weightLattice w hμ)
+    fun μ hμ => ⟨w⁻¹ • μ, D.weylGroup_smul_mem_weightLattice w⁻¹ hμ, smul_inv_smul w μ⟩
+
+private def weylCharacterEquiv (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    (Fin t.rank → ℤ) ≃ₗ[ℤ] (Fin t.rank → ℤ) :=
+  (D.weightLatticeBasis.equivFun.symm.trans
+    ((DistribMulAction.toModuleAut ℤ (Fin t.rank → ℤ) w).ofSubmodules
+      D.weightLattice D.weightLattice (D.weylGroup_map_weightLattice w))).trans
+    D.weightLatticeBasis.equivFun
+
+private theorem weightLatticeEmbedding_weylCharacterEquiv
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) (χ : Fin t.rank → ℤ) :
+    D.weightLatticeEmbedding (D.weylCharacterEquiv w χ) = w • D.weightLatticeEmbedding χ := by
+  simp only [weightLatticeEmbedding, weylCharacterEquiv, LinearMap.coe_comp,
+    LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, Submodule.coe_subtype, LinearEquiv.ofSubmodules_apply,
+    DistribMulAction.toModuleAut_apply, DistribMulAction.toLinearEquiv_apply]
+
+/-- The Weyl-group action on the actual character lattice `Λ(D)`, written in the chosen basis
+`D.weightLatticeBasis`. -/
+def weylCharacterAut :
+    (t.simplyConnectedRootDatum ht).weylGroup →*
+      ((Fin t.rank → ℤ) ≃ₗ[ℤ] (Fin t.rank → ℤ)) where
+  toFun := D.weylCharacterEquiv
+  map_one' := LinearEquiv.ext fun χ => D.weightLatticeEmbedding_injective <| by
+    rw [LinearEquiv.one_eq_refl, LinearEquiv.refl_apply,
+      D.weightLatticeEmbedding_weylCharacterEquiv, one_smul]
+  map_mul' w₁ w₂ := LinearEquiv.ext fun χ => D.weightLatticeEmbedding_injective <| by
+    rw [LinearEquiv.mul_eq_trans, LinearEquiv.trans_apply,
+      D.weightLatticeEmbedding_weylCharacterEquiv,
+      D.weightLatticeEmbedding_weylCharacterEquiv,
+      D.weightLatticeEmbedding_weylCharacterEquiv, mul_smul]
+
+/-- Applying `weylCharacterAut` in the chosen basis matches the ambient Weyl action on `Λ(D)`. -/
+@[simp]
+theorem weightLatticeEmbedding_weylCharacterAut
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) (χ : Fin t.rank → ℤ) :
+    D.weightLatticeEmbedding (D.weylCharacterAut w χ) = w • D.weightLatticeEmbedding χ :=
+  D.weightLatticeEmbedding_weylCharacterEquiv w χ
+
+/-- Evaluating `weylCharacterAut` on a coordinate root gives the coordinate root of the
+permuted root. -/
+@[simp]
+theorem weylCharacterAut_coordinateRoot
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) (γ : Fin t.numRoots) :
+    D.weylCharacterAut w (D.coordinateRoot γ) =
+      D.coordinateRoot ((t.simplyConnectedRootDatum ht).weylGroupToPerm w γ) := by
+  apply D.weightLatticeEmbedding_injective
+  rw [D.weightLatticeEmbedding_weylCharacterAut, D.weightLatticeEmbedding_coordinateRoot,
+    D.weightLatticeEmbedding_coordinateRoot, RootPairing.weylGroup_apply_root]
 
 variable (A : Type*) [CommRing A]
 

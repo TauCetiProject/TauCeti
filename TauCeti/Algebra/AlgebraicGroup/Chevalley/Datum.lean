@@ -75,6 +75,9 @@ by finitely many weight vectors
 * `TauCeti.DynkinType.ChevalleyDatum.span_range_coordinateWeight_eq_top`: the coordinate weights
   span `Fin t.rank → ℤ`.
 * `TauCeti.DynkinType.ChevalleyDatum.root_mem_weightLattice`: every root lies in `Λ(D)`.
+* `TauCeti.DynkinType.ChevalleyDatum.coordinateRoot_ne_zero`: every coordinate root is nonzero.
+* `TauCeti.DynkinType.ChevalleyDatum.weylGroup_smul_mem_weightLattice`: the Weyl group preserves
+  the weight lattice.
 * `TauCeti.DynkinType.ChevalleyDatum.eq_one_of_forall_smul_weight_eq`: the weights detect the
   Weyl group, including when `Λ(D)` is a proper sublattice of the full weight lattice.
 * `TauCeti.DynkinType.ChevalleyDatum.isNilpotent_representation_rootGenerator`: the numbered root
@@ -332,6 +335,20 @@ theorem coordinateRoot_eq_of_coe_weightLatticeBasis
   funext i
   rw [D.coordinateRoot_def]
   exact D.weightLatticeBasis_repr_of_coe_weightLatticeBasis hb _ i
+
+/-- Every element of the Weyl group preserves the weight lattice of a Chevalley datum. -/
+theorem weylGroup_smul_mem_weightLattice (w : (t.simplyConnectedRootDatum ht).weylGroup)
+    {μ : Fin t.rank → ℤ} (hμ : μ ∈ D.weightLattice) : w • μ ∈ D.weightLattice := by
+  obtain ⟨w, hw⟩ := w
+  induction hw using RootPairing.weylGroup.induction generalizing μ with
+  | mem i =>
+    rw [Subgroup.smul_def, RootPairing.Equiv.reflection_smul, RootPairing.reflection_apply]
+    exact sub_mem hμ (Submodule.smul_mem _ _ (D.root_mem_weightLattice i))
+  | one =>
+    simpa only [Subgroup.smul_def, Subgroup.coe_mk, one_smul] using hμ
+  | mul x y hx hy ih₁ ih₂ =>
+    rw [Subgroup.smul_def, Subgroup.coe_mk, mul_smul]
+    exact ih₁ (by simpa only [Subgroup.smul_def] using ih₂ hμ)
 
 /-- The chosen `ℤ`-basis `D.weightLatticeBasis` identifies the weight-lattice quotient
 `Λ(D) / Q` with the coordinate quotient `(Fin t.rank → ℤ) / span (range D.coordinateRoot)`. -/
