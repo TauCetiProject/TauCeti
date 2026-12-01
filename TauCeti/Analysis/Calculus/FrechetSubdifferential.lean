@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
 # Fréchet superdifferentials and subdifferentials
@@ -59,9 +58,12 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
 * `HasFDerivAt.mem_frechetSuperdifferential_add_iff` — adding a function differentiable at `x`
   translates the superdifferential by its derivative;
 * `ConvexOn.mem_frechetSubdifferential_iff` — for `u` convex on a neighbourhood `s` of `x`, the
-  Fréchet subdifferential is the set of subgradients of `u` on `s` at `x`, and
-  `ConvexOn.innerSL_mem_frechetSubdifferential_iff` identifies it with the convex
-  subdifferential `TauCeti.subdifferential` on an inner product space;
+  Fréchet subdifferential is the set of subgradients of `u` on `s` at `x`;
+  `ConvexOn.mem_frechetSubdifferential_iff_mem_subdifferential` — for `u` convex on all of `V`,
+  it is the convex subdifferential `TauCeti.subdifferential` for the dual pairing; and
+  `ConvexOn.innerSL_mem_frechetSubdifferential_iff` — for `u` convex on all of an inner product
+  space, `innerSL ℝ p ∈ D⁻u(x)` exactly when `p` lies in `TauCeti.subdifferential` for the inner
+  product pairing;
 * `ContinuousOn.subset_closure_setOf_nonempty_frechetSuperdifferential` — for `u` continuous on
   an open subset `Ω` of a finite-dimensional space, the points of `Ω` where `D⁺u` is nonempty are
   dense in `Ω`, and likewise for `D⁻u`;
@@ -132,18 +134,14 @@ theorem frechetSuperdifferential_neg (u : V → ℝ) (x : V) :
 @[simp]
 theorem frechetSubdifferential_neg (u : V → ℝ) (x : V) :
     frechetSubdifferential (fun y ↦ -u y) x = -frechetSuperdifferential u x := by
-  ext p
-  rw [Set.mem_neg, mem_frechetSuperdifferential_iff, mem_frechetSubdifferential_iff]
-  refine forall₂_congr fun ε _ ↦ eventually_congr (Eventually.of_forall fun y ↦ ?_)
-  rw [neg_apply]
-  constructor <;> intro h <;> linarith
+  simpa using (congr_arg Neg.neg (frechetSuperdifferential_neg (fun y ↦ -u y) x)).symm
 
 /-- The superdifferential is convex. -/
 theorem convex_frechetSuperdifferential (u : V → ℝ) (x : V) :
     Convex ℝ (frechetSuperdifferential u x) := by
   intro p hp q hq a b ha hb hab ε hε
   filter_upwards [hp ε hε, hq ε hε] with y hpy hqy
-  rw [add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
+  simp only [add_apply, smul_apply, smul_eq_mul]
   calc u y = a * u y + b * u y := by rw [← add_mul, hab, one_mul]
     _ ≤ a * (u x + p (y - x) + ε * ‖y - x‖) + b * (u x + q (y - x) + ε * ‖y - x‖) :=
       add_le_add (mul_le_mul_of_nonneg_left hpy ha) (mul_le_mul_of_nonneg_left hqy hb)
@@ -188,10 +186,10 @@ theorem add_mem_frechetSuperdifferential (hp : p ∈ frechetSuperdifferential u 
 /-- Subdifferentials add: `D⁻u(x) + D⁻v(x) ⊆ D⁻(u + v)(x)`. -/
 theorem add_mem_frechetSubdifferential (hp : p ∈ frechetSubdifferential u x)
     (hq : q ∈ frechetSubdifferential v x) :
-    p + q ∈ frechetSubdifferential (fun y ↦ u y + v y) x := fun ε hε ↦ by
-  filter_upwards [hp (ε / 2) (half_pos hε), hq (ε / 2) (half_pos hε)] with y hu hv
-  rw [add_apply]
-  linarith
+    p + q ∈ frechetSubdifferential (fun y ↦ u y + v y) x := by
+  have h := add_mem_frechetSuperdifferential (u := fun y ↦ -u y) (v := fun y ↦ -v y)
+    (p := -p) (q := -q) (by simpa using hp) (by simpa using hq)
+  simpa only [← neg_add, frechetSuperdifferential_neg, Set.neg_mem_neg] using h
 
 /-! ### Convex and concave functions -/
 
@@ -210,7 +208,7 @@ theorem _root_.ConvexOn.mem_frechetSubdifferential_iff {s : Set V} (hu : ConvexO
       simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
     obtain ⟨t, ht, ht0, ht1⟩ := ((hline.eventually (hp _ hε)).and
       (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
-    rw [add_sub_cancel_left, map_smul, smul_eq_mul, norm_smul, Real.norm_eq_abs,
+    simp only [add_sub_cancel_left, map_smul, smul_eq_mul, norm_smul, Real.norm_eq_abs,
       abs_of_pos ht0] at ht
     have hconv : u (x + t • (y - x)) ≤ (1 - t) * u x + t * u y := by
       have hpt : x + t • (y - x) = (1 - t) • x + t • y := by module
@@ -238,6 +236,15 @@ theorem _root_.ConcaveOn.mem_frechetSuperdifferential_iff {s : Set V} (hu : Conc
   refine forall₂_congr fun y _ ↦ ?_
   rw [neg_apply]
   constructor <;> intro h <;> linarith
+
+/-- For `u` convex on all of `V`, the Fréchet subdifferential of `u` at `x` is the convex
+subdifferential `TauCeti.subdifferential` for the dual pairing `(v, p) ↦ p v`. -/
+theorem _root_.ConvexOn.mem_frechetSubdifferential_iff_mem_subdifferential
+    (hu : ConvexOn ℝ univ u) :
+    p ∈ frechetSubdifferential u x ↔
+      p ∈ subdifferential (topDualPairing ℝ V).flip (fun y ↦ (u y : EReal)) x := by
+  rw [hu.mem_frechetSubdifferential_iff univ_mem, mem_subdifferential_coe_iff]
+  simp
 
 /-- On a real inner product space, the Fréchet subdifferential of a convex function `u` at `x`
 is the convex subdifferential `TauCeti.subdifferential` for the inner product pairing,
@@ -267,7 +274,8 @@ theorem _root_.HasFDerivAt.mem_frechetSubdifferential (h : HasFDerivAt u p x) :
     linarith [hy.1]
 
 /-- An element of the superdifferential and an element of the subdifferential at the same point
-are equal. In particular each of the two sets is a singleton when the other is nonempty. -/
+are equal. In particular each of the two sets has at most one element when the other is
+nonempty, and both are singletons when both are nonempty. -/
 theorem eq_of_mem_frechetSuperdifferential_of_mem_frechetSubdifferential
     (hp : p ∈ frechetSuperdifferential u x) (hq : q ∈ frechetSubdifferential u x) : p = q := by
   -- `q - p` is a subgradient at `x` of the convex function `u - u = 0`.
@@ -399,18 +407,12 @@ take `φ y = min (u y) (u x + p (y - x))`. -/
 theorem mem_frechetSubdifferential_iff_exists_isLocalMin :
     p ∈ frechetSubdifferential u x ↔
       ∃ φ : V → ℝ, HasFDerivAt φ p x ∧ IsLocalMin (fun y ↦ u y - φ y) x := by
-  refine ⟨fun hp ↦ ?_, fun ⟨φ, hφ, h⟩ ↦ h.mem_frechetSubdifferential hφ⟩
-  have hφx : min (u x) (u x + p (x - x)) = u x := by simp [sub_self, map_zero]
-  refine ⟨fun y ↦ min (u y) (u x + p (y - x)), ?_, Eventually.of_forall fun y ↦ ?_⟩
-  · refine hasFDerivAt_iff_isLittleO.2 (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_)
-    filter_upwards [hp ε hε] with y hy
-    rw [hφx, Real.norm_eq_abs, abs_le]
-    constructor
-    · linarith [le_min hy (sub_le_self _ (mul_nonneg hε.le (norm_nonneg (y - x))))]
-    · linarith [min_le_right (u y) (u x + p (y - x)), mul_nonneg hε.le (norm_nonneg (y - x))]
-  · beta_reduce
-    rw [hφx, sub_self, sub_nonneg]
-    exact min_le_left _ _
+  rw [← Set.neg_mem_neg, ← frechetSuperdifferential_neg,
+    mem_frechetSuperdifferential_iff_exists_isLocalMax]
+  refine ⟨fun ⟨φ, hφ, h⟩ ↦ ⟨fun y ↦ -φ y, neg_neg p ▸ hφ.neg, h.mono fun y hy ↦ ?_⟩,
+    fun ⟨φ, hφ, h⟩ ↦ ⟨fun y ↦ -φ y, hφ.neg, h.mono fun y hy ↦ ?_⟩⟩ <;>
+  · dsimp only at hy ⊢
+    linarith
 
 /-! ### Density -/
 
@@ -465,6 +467,7 @@ theorem _root_.ContinuousOn.subset_closure_setOf_nonempty_frechetSubdifferential
 /-! ### The norm at the origin -/
 
 /-- The subdifferential of the norm at the origin is the closed unit ball of the dual space. -/
+@[simp]
 theorem frechetSubdifferential_norm_zero :
     frechetSubdifferential (fun y : V ↦ ‖y‖) 0 = Metric.closedBall 0 1 := by
   ext p
@@ -479,10 +482,11 @@ theorem frechetSubdifferential_norm_zero :
       mul_le_of_le_one_left (norm_nonneg y) h
 
 /-- On a nontrivial space the superdifferential of the norm at the origin is empty. -/
+@[simp]
 theorem frechetSuperdifferential_norm_zero [Nontrivial V] :
     frechetSuperdifferential (fun y : V ↦ ‖y‖) 0 = ∅ :=
   eq_empty_of_forall_notMem fun p hp ↦ not_differentiableAt_norm_zero V <|
     differentiableAt_iff_nonempty_frechetSuperdifferential_and_nonempty_frechetSubdifferential.2
-      ⟨⟨p, hp⟩, ⟨0, by simp [frechetSubdifferential_norm_zero]⟩⟩
+      ⟨⟨p, hp⟩, ⟨0, by simp⟩⟩
 
 end TauCeti
