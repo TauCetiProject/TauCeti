@@ -48,19 +48,21 @@ normalized positive-definite function `Φ = exp (-t * ψ)` whose GNS representat
 
 ## Main statements
 
+* `Subgroup.HasUniformPosSemidefApprox` and `Subgroup.hasUniformPosSemidefApprox_def`: uniform
+  quantitative positive-definite approximation on a subgroup.
 * `Subgroup.RelativePropertyT.exists_forall_norm_sub_one_lt`,
-  `Subgroup.RelativePropertyT.tendstoUniformlyOn`,
-  `Subgroup.relativePropertyT_iff_forall_exists_forall_norm_sub_one_lt`, and
-  `Subgroup.relativePropertyT_iff_forall_tendstoUniformlyOn`: positive-definite characterizations
+  `Subgroup.RelativePropertyT.tendstoUniformlyOn_of_normal`,
+  `Subgroup.relativePropertyT_iff_hasUniformPosSemidefApprox_of_normal`, and
+  `Subgroup.relativePropertyT_iff_tendstoUniformlyOn_of_normal`: positive-definite characterizations
   for normal subgroups without countability.
 * `Subgroup.relativePropertyT_of_exists_forall_norm_sub_one_lt` and
   `Subgroup.relativePropertyT_of_forall_tendstoUniformlyOn`: sufficient conditions for arbitrary
   subgroups and universes.
 * `Subgroup.relativePropertyT_iff_forall_exists_invariant_norm_sub_lt`: quantitative
   `Λ`-invariant vector characterization for countable groups.
-* `Subgroup.relativePropertyT_iff_forall_posSemidef_norm_sub_one_lt`: quantitative
+* `Subgroup.relativePropertyT_iff_hasUniformPosSemidefApprox`: quantitative
   positive-definite characterization for countable groups.
-* `Subgroup.RelativePropertyT.tendstoUniformlyOn_of_countable`,
+* `Subgroup.RelativePropertyT.tendstoUniformlyOn`,
   `Subgroup.relativePropertyT_iff_tendstoUniformlyOn_nat`, and
   `Subgroup.relativePropertyT_iff_tendstoUniformlyOn`: uniform convergence of normalized
   positive-definite functions on `Λ` for countable groups.
@@ -89,17 +91,28 @@ variable {Γ : Type v} [Group Γ]
 
 section Bridges
 
-/-- Internal shorthand for the quantitative positive-definite approximation property on `Λ`. -/
-private def PosSemidefApprox (Λ : Subgroup Γ) : Prop :=
+/-- A subgroup `Λ` has *uniform positive-definite approximation* if for every `ε > 0`, there exist
+a finite set `F ⊆ Γ` and `δ > 0` such that every normalized positive-definite function `φ : Γ → ℂ`
+within `δ` of `1` on `F` is within `ε` of `1` on all of `Λ`. -/
+def HasUniformPosSemidefApprox (Λ : Subgroup Γ) : Prop :=
   ∀ ε : ℝ, 0 < ε →
     ∃ (F : Finset Γ) (δ : ℝ), 0 < δ ∧
       ∀ φ : Γ → ℂ, (Matrix.of fun a b : Γ ↦ φ (a⁻¹ * b)).PosSemidef → φ 1 = 1 →
         (∀ g ∈ F, ‖φ g - 1‖ < δ) → ∀ h ∈ Λ, ‖φ h - 1‖ < ε
 
+/-- The uniform positive-definite approximation criterion on `Λ`. -/
+theorem hasUniformPosSemidefApprox_def (Λ : Subgroup Γ) :
+    Λ.HasUniformPosSemidefApprox ↔
+      ∀ ε : ℝ, 0 < ε →
+        ∃ (F : Finset Γ) (δ : ℝ), 0 < δ ∧
+          ∀ φ : Γ → ℂ, (Matrix.of fun a b : Γ ↦ φ (a⁻¹ * b)).PosSemidef → φ 1 = 1 →
+            (∀ g ∈ F, ‖φ g - 1‖ < δ) → ∀ h ∈ Λ, ‖φ h - 1‖ < ε :=
+  Iff.rfl
+
 /-- Quantitative positive-definite approximation on `Λ` yields `ε`-close `Λ`-invariant vectors in
 every Hilbert-space universe `u`, via the Alaoglu–Birkhoff orbit projection. -/
 private theorem approx_invariant_of_posSemidef_approx {Λ : Subgroup Γ}
-    (hpd_approx : PosSemidefApprox Λ) {ε : ℝ} (hε : 0 < ε) :
+    (hpd_approx : Λ.HasUniformPosSemidefApprox) {ε : ℝ} (hε : 0 < ε) :
     ∃ (F : Finset Γ) (δ : ℝ), 0 < δ ∧
       ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
         (ρ : ContRepresentation ℂ Γ H), ρ.IsUnitary →
@@ -130,7 +143,7 @@ private theorem approx_invariant_of_posSemidef_approx {Λ : Subgroup Γ}
 /-- Quantitative positive-definite approximation on `Λ` implies uniform convergence on `Λ` along
 any filter of normalized positive-definite functions converging pointwise to `1`. -/
 private theorem tendstoUniformlyOn_of_posSemidef_approx {Λ : Subgroup Γ}
-    (hpd_approx : PosSemidefApprox Λ) {ι : Type w} {l : Filter ι} {φ : ι → Γ → ℂ}
+    (hpd_approx : Λ.HasUniformPosSemidefApprox) {ι : Type w} {l : Filter ι} {φ : ι → Γ → ℂ}
     (hpd : ∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef)
     (h1 : ∀ i, φ i 1 = 1) (hpt : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) :
     TendstoUniformlyOn φ 1 l Λ := by
@@ -143,17 +156,17 @@ private theorem tendstoUniformlyOn_of_posSemidef_approx {Λ : Subgroup Γ}
   filter_upwards [hev] with i hi x hx
   simpa only [Pi.one_apply, dist_eq_norm', norm_sub_rev] using hFδ (φ i) (hpd i) (h1 i) hi x hx
 
-/-- From `¬ PosSemidefApprox Λ` and a family `(A i, δ ε i)` of finite sets and positive tolerances
-(indexed by `ε > 0`), select `ε₀ > 0`, positive-definite functions `φ i`, and subgroup elements
-`s i ∈ Λ` with `‖φ i g - 1‖ < δ ε₀ i` on `A i` yet `ε₀ ≤ ‖φ i (s i) - 1‖`. -/
+/-- From `¬ Λ.HasUniformPosSemidefApprox` and a family `(A i, δ ε i)` of finite sets and positive
+tolerances (indexed by `ε > 0`), select `ε₀ > 0`, positive-definite functions `φ i`, and subgroup
+elements `s i ∈ Λ` with `‖φ i g - 1‖ < δ ε₀ i` on `A i` yet `ε₀ ≤ ‖φ i (s i) - 1‖`. -/
 private theorem exists_bad_seq_of_not_posSemidefApprox {Λ : Subgroup Γ}
-    (hnot : ¬ PosSemidefApprox Λ) {ι : Type w} (A : ι → Finset Γ) (δ : ℝ → ι → ℝ)
+    (hnot : ¬ Λ.HasUniformPosSemidefApprox) {ι : Type w} (A : ι → Finset Γ) (δ : ℝ → ι → ℝ)
     (hδ : ∀ ε > 0, ∀ i, 0 < δ ε i) :
     ∃ (ε₀ : ℝ), 0 < ε₀ ∧ ∃ (φ : ι → Γ → ℂ) (s : ι → Γ),
       (∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef) ∧ (∀ i, φ i 1 = 1) ∧
       (∀ i, ∀ g ∈ A i, ‖φ i g - 1‖ < δ ε₀ i) ∧ (∀ i, s i ∈ Λ) ∧
       (∀ i, ε₀ ≤ ‖φ i (s i) - 1‖) := by
-  unfold PosSemidefApprox at hnot
+  rw [hasUniformPosSemidefApprox_def] at hnot
   push Not at hnot
   obtain ⟨ε₀, hε₀, hbad⟩ := hnot
   have hex (i : ι) := hbad (A i) (δ ε₀ i) (hδ ε₀ hε₀ i)
@@ -172,7 +185,7 @@ private theorem posSemidef_approx_of_tendstoUniformlyOn_of_exhaustion {Λ : Subg
       (∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef) →
         (∀ i, φ i 1 = 1) → (∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) →
           TendstoUniformlyOn φ 1 l Λ) :
-    PosSemidefApprox Λ := by
+    Λ.HasUniformPosSemidefApprox := by
   by_contra hnot
   obtain ⟨ε₀, hε₀, φ, h, hpd, h1, hF, hΛ, hge⟩ :=
     exists_bad_seq_of_not_posSemidefApprox hnot A (fun _ ↦ δ) (fun _ _ ↦ hδ)
@@ -199,7 +212,7 @@ private theorem posSemidef_approx_of_tendstoUniformlyOn_nat [Countable Γ] {Λ :
       (∀ n, (Matrix.of fun a b : Γ ↦ φ n (a⁻¹ * b)).PosSemidef) →
         (∀ n, φ n 1 = 1) → (∀ g, Tendsto (fun n ↦ φ n g) atTop (𝓝 1)) →
           TendstoUniformlyOn φ 1 atTop Λ) :
-    PosSemidefApprox Λ := by
+    Λ.HasUniformPosSemidefApprox := by
   classical
   obtain ⟨A, -, hA⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset Γ)
   exact posSemidef_approx_of_tendstoUniformlyOn_of_exhaustion (l := atTop)
@@ -297,7 +310,7 @@ private theorem tendsto_cexp_neg_tsum_mul_zero {A : ℕ → Finset Γ}
 /-- **Jolissaint – Anantharaman–Popa exponential step.** For a subgroup `Λ` of a countable group
 `Γ`, relative property (T) implies quantitative positive-definite approximation on `Λ`. -/
 private theorem posSemidef_approx_of_relativePropertyT [Countable Γ] {Λ : Subgroup Γ}
-    (hΛ : Λ.RelativePropertyT.{v}) : PosSemidefApprox Λ := by
+    (hΛ : Λ.RelativePropertyT.{v}) : Λ.HasUniformPosSemidefApprox := by
   classical
   -- Fix a Kazhdan pair `(F₀, δ₀)` and assume positive-definite approximation fails at scale `ε₀`.
   obtain ⟨F₀, δ₀, hδ₀, hK⟩ := Λ.relativePropertyT_iff_exists_isKazhdanPair.{v, v}.mp hΛ
@@ -316,7 +329,7 @@ private theorem posSemidef_approx_of_relativePropertyT [Countable Γ] {Λ : Subg
       (fun k x hx ↦ (hF k x hx).le.trans (min_le_left _ _)) g
   let ψ (g : Γ) : ℂ := ∑' k : ℕ, ((k + 1 : ℝ) : ℂ) * (1 - φ k g)
   -- Choose `t > 0` small enough that `Φ = exp (-t * ψ)` is `(F₀, δ₀ ^ 2 / 2)`-close to `1`.
-  obtain ⟨t, ht, htF₀⟩ := Complex.exists_pos_forall_mem_norm_exp_mul_sub_lt F₀ (-ψ)
+  obtain ⟨t, ht, htF₀⟩ := Complex.exists_pos_forall_mem_norm_exp_mul_sub_one_lt F₀ (-ψ)
     (by positivity : 0 < δ₀ ^ 2 / 2)
   let Φ (g : Γ) : ℂ := Complex.exp (-(t : ℂ) * ψ g)
   have hΦ : (Matrix.of fun a b : Γ ↦ Φ (a⁻¹ * b)).PosSemidef :=
@@ -375,11 +388,11 @@ theorem RelativePropertyT.exists_forall_norm_sub_one_lt [Λ.Normal]
 /-- **Relative property (T) by positive-definite functions.** If a normal subgroup `Λ` has relative
 property (T), then every net of positive-definite functions `φᵢ` with `φᵢ 1 = 1` converging
 pointwise to `1` converges to `1` uniformly on `Λ`. -/
-theorem RelativePropertyT.tendstoUniformlyOn [Λ.Normal] (hΛ : Λ.RelativePropertyT.{v})
-    {ι : Type*} {l : Filter ι} {φ : ι → Γ → ℂ}
+theorem RelativePropertyT.tendstoUniformlyOn_of_normal [Λ.Normal] (hΛ : Λ.RelativePropertyT.{v})
+    {ι : Type w} {l : Filter ι} {φ : ι → Γ → ℂ}
     (hφ : ∀ i, (Matrix.of fun g h ↦ φ i (g⁻¹ * h)).PosSemidef) (hφ1 : ∀ i, φ i 1 = 1)
     (hlim : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) :
-    TendstoUniformlyOn φ (fun _ ↦ 1) l Λ :=
+    TendstoUniformlyOn φ 1 l Λ :=
   tendstoUniformlyOn_of_posSemidef_approx
     (fun _ hε ↦ hΛ.exists_forall_norm_sub_one_lt hε) hφ hφ1 hlim
 
@@ -412,7 +425,7 @@ representations. -/
 theorem relativePropertyT_of_forall_tendstoUniformlyOn
     (hΛ : ∀ (ι : Type v) (l : Filter ι) (φ : ι → Γ → ℂ),
       (∀ i, (Matrix.of fun g h ↦ φ i (g⁻¹ * h)).PosSemidef) → (∀ i, φ i 1 = 1) →
-        (∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) → TendstoUniformlyOn φ (fun _ ↦ 1) l Λ) :
+        (∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) → TendstoUniformlyOn φ 1 l Λ) :
     Λ.RelativePropertyT.{u} := by
   classical
   have hA (g : Γ) : ∀ᶠ i : Finset Γ × ℕ in atTop, g ∈ i.1 := by
@@ -427,24 +440,20 @@ theorem relativePropertyT_of_forall_tendstoUniformlyOn
       hA hδ0 (hΛ _ atTop) (1 / 2) (by norm_num)
 
 /-- **Relative property (T) by positive-definite functions, uniform form.** A normal subgroup `Λ`
-has relative property (T) exactly when for every `ε > 0` there are a finite set `F` and a `δ > 0`
-such that every positive-definite function `φ` with `φ 1 = 1` and `‖φ g - 1‖ < δ` for `g ∈ F`
-satisfies `‖φ h - 1‖ < ε` for every `h ∈ Λ`. -/
-theorem relativePropertyT_iff_forall_exists_forall_norm_sub_one_lt [Λ.Normal] :
-    Λ.RelativePropertyT.{v} ↔ ∀ ε > 0, ∃ (F : Finset Γ) (δ : ℝ), 0 < δ ∧ ∀ φ : Γ → ℂ,
-      (Matrix.of fun g h ↦ φ (g⁻¹ * h)).PosSemidef → φ 1 = 1 →
-        (∀ g ∈ F, ‖φ g - 1‖ < δ) → ∀ h ∈ Λ, ‖φ h - 1‖ < ε :=
+has relative property (T) exactly when it satisfies uniform positive-definite approximation. -/
+theorem relativePropertyT_iff_hasUniformPosSemidefApprox_of_normal [Λ.Normal] :
+    Λ.RelativePropertyT.{v} ↔ Λ.HasUniformPosSemidefApprox :=
   ⟨fun hΛ _ hε ↦ hΛ.exists_forall_norm_sub_one_lt hε, fun h ↦
     relativePropertyT_of_exists_forall_norm_sub_one_lt (by norm_num) (h (1 / 2) (by norm_num))⟩
 
 /-- **Relative property (T) by positive-definite functions.** A normal subgroup `Λ` has relative
 property (T) exactly when every net of positive-definite functions `φᵢ` with `φᵢ 1 = 1` converging
 pointwise to `1` converges to `1` uniformly on `Λ` (Anantharaman–Popa, Proposition 14.1.2). -/
-theorem relativePropertyT_iff_forall_tendstoUniformlyOn [Λ.Normal] :
+theorem relativePropertyT_iff_tendstoUniformlyOn_of_normal [Λ.Normal] :
     Λ.RelativePropertyT.{v} ↔ ∀ (ι : Type v) (l : Filter ι) (φ : ι → Γ → ℂ),
       (∀ i, (Matrix.of fun g h ↦ φ i (g⁻¹ * h)).PosSemidef) → (∀ i, φ i 1 = 1) →
-        (∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) → TendstoUniformlyOn φ (fun _ ↦ 1) l Λ :=
-  ⟨fun hΛ _ _ _ hφ hφ1 hlim ↦ hΛ.tendstoUniformlyOn hφ hφ1 hlim,
+        (∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) → TendstoUniformlyOn φ 1 l Λ :=
+  ⟨fun hΛ _ _ _ hφ hφ1 hlim ↦ hΛ.tendstoUniformlyOn_of_normal hφ hφ1 hlim,
     relativePropertyT_of_forall_tendstoUniformlyOn⟩
 
 end
@@ -471,15 +480,10 @@ theorem relativePropertyT_iff_forall_exists_invariant_norm_sub_lt (Λ : Subgroup
   exact (isKazhdanPair_of_exists_invariant_norm_sub_lt_one hF).relativePropertyT hδ
 
 /-- **Quantitative positive-definite characterization of relative property (T).** A subgroup `Λ` of
-a countable discrete group `Γ` has relative property (T) if and only if for every `ε > 0` there is
-a pair `(F, δ)` (`δ > 0`) such that every normalized positive-definite function within `δ` of `1`
-on `F` is within `ε` of `1` on all of `Λ`. -/
-theorem relativePropertyT_iff_forall_posSemidef_norm_sub_one_lt (Λ : Subgroup Γ) :
-    Λ.RelativePropertyT.{u} ↔
-      ∀ ε : ℝ, 0 < ε →
-        ∃ (F : Finset Γ) (δ : ℝ), 0 < δ ∧
-          ∀ φ : Γ → ℂ, (Matrix.of fun a b : Γ ↦ φ (a⁻¹ * b)).PosSemidef → φ 1 = 1 →
-            (∀ g ∈ F, ‖φ g - 1‖ < δ) → ∀ h ∈ Λ, ‖φ h - 1‖ < ε :=
+a countable discrete group `Γ` has relative property (T) if and only if it satisfies uniform
+positive-definite approximation. -/
+theorem relativePropertyT_iff_hasUniformPosSemidefApprox (Λ : Subgroup Γ) :
+    Λ.RelativePropertyT.{u} ↔ Λ.HasUniformPosSemidefApprox :=
   ⟨fun hΛ ↦ posSemidef_approx_of_relativePropertyT hΛ.of_universe, fun hpd_approx ↦
     relativePropertyT_of_exists_forall_norm_sub_one_lt (by norm_num)
       (hpd_approx (1 / 2) (by norm_num))⟩
@@ -487,13 +491,13 @@ theorem relativePropertyT_iff_forall_posSemidef_norm_sub_one_lt (Λ : Subgroup �
 /-- **Uniform convergence of positive-definite nets.** If a subgroup `Λ` of a countable discrete
 group `Γ` has relative property (T), every filter of normalized positive-definite functions
 converging pointwise to `1` on `Γ` converges uniformly to `1` on `Λ`. -/
-theorem RelativePropertyT.tendstoUniformlyOn_of_countable {Λ : Subgroup Γ}
+theorem RelativePropertyT.tendstoUniformlyOn {Λ : Subgroup Γ}
     (hΛ : Λ.RelativePropertyT.{u}) {ι : Type w} {l : Filter ι} {φ : ι → Γ → ℂ}
     (hpd : ∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef)
     (h1 : ∀ i, φ i 1 = 1) (hpt : ∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) :
     TendstoUniformlyOn φ 1 l Λ :=
   tendstoUniformlyOn_of_posSemidef_approx
-    ((Λ.relativePropertyT_iff_forall_posSemidef_norm_sub_one_lt.{u}).mp hΛ) hpd h1 hpt
+    ((Λ.relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mp hΛ) hpd h1 hpt
 
 /-- **Sequential positive-definite characterization of relative property (T).** A subgroup `Λ` of a
 countable discrete group `Γ` has relative property (T) if and only if every sequence of normalized
@@ -504,8 +508,8 @@ theorem relativePropertyT_iff_tendstoUniformlyOn_nat (Λ : Subgroup Γ) :
         (∀ n, (Matrix.of fun a b : Γ ↦ φ n (a⁻¹ * b)).PosSemidef) →
           (∀ n, φ n 1 = 1) → (∀ g, Tendsto (fun n ↦ φ n g) atTop (𝓝 1)) →
             TendstoUniformlyOn φ 1 atTop Λ :=
-  ⟨fun hΛ _ hpd h1 hpt ↦ hΛ.tendstoUniformlyOn_of_countable hpd h1 hpt, fun hunif ↦
-    (Λ.relativePropertyT_iff_forall_posSemidef_norm_sub_one_lt.{u}).mpr
+  ⟨fun hΛ _ hpd h1 hpt ↦ hΛ.tendstoUniformlyOn hpd h1 hpt, fun hunif ↦
+    (Λ.relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mpr
       (posSemidef_approx_of_tendstoUniformlyOn_nat hunif)⟩
 
 /-- **Filter uniform-convergence characterization of relative property (T).** A subgroup `Λ` of a
@@ -517,7 +521,7 @@ theorem relativePropertyT_iff_tendstoUniformlyOn (Λ : Subgroup Γ) :
         (∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef) →
           (∀ i, φ i 1 = 1) → (∀ g, Tendsto (fun i ↦ φ i g) l (𝓝 1)) →
             TendstoUniformlyOn φ 1 l Λ := by
-  refine ⟨fun hΛ _ _ _ hpd h1 hpt ↦ hΛ.tendstoUniformlyOn_of_countable hpd h1 hpt, fun hunif ↦ ?_⟩
+  refine ⟨fun hΛ _ _ _ hpd h1 hpt ↦ hΛ.tendstoUniformlyOn hpd h1 hpt, fun hunif ↦ ?_⟩
   refine (Λ.relativePropertyT_iff_tendstoUniformlyOn_nat.{u}).mpr fun φ hpd h1 hpt ↦ ?_
   have hu := hunif (ULift.{w} ℕ) (Filter.comap ULift.down atTop) (fun i ↦ φ i.down)
     (fun i ↦ hpd i.down) (fun i ↦ h1 i.down)

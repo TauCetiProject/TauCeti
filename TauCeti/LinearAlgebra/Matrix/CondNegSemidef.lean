@@ -38,6 +38,7 @@ is positive semidefinite.
   `Matrix.CondNegSemidef.add`, `Matrix.CondNegSemidef.sub_posSemidef`,
   `Matrix.PosSemidef.const_sub_condNegSemidef`, `Matrix.CondNegSemidef.smul`,
   `Matrix.CondNegSemidef.submatrix`, `Matrix.isClosed_setOfPred_condNegSemidef`,
+  `Matrix.condNegSemidefAddSubmonoid`, `Matrix.mem_condNegSemidefAddSubmonoid_iff`,
   `Matrix.CondNegSemidef.of_hasSum`, `Matrix.CondNegSemidef.tsum`, and
   `Matrix.CondNegSemidef.tsum_of_summable`: closure properties.
 * `Matrix.IsHermitian.condNegSemidef_iff_posSemidef_centered`: the centring criterion.
@@ -202,10 +203,16 @@ theorem isClosed_setOfPred_condNegSemidef [TopologicalSpace R] [IsTopologicalRin
   fun_prop [Finsupp.sum]
 
 /-- The additive submonoid of conditionally negative semidefinite matrices. -/
-private def condNegSemidefAddSubmonoid [IsOrderedAddMonoid R] : AddSubmonoid (Matrix n n R) where
+def condNegSemidefAddSubmonoid [IsOrderedAddMonoid R] : AddSubmonoid (Matrix n n R) where
   carrier := {M | M.CondNegSemidef}
   zero_mem' := condNegSemidef_zero
   add_mem' ha hb := ha.add hb
+
+/-- Membership in `Matrix.condNegSemidefAddSubmonoid` is equivalent to `Matrix.CondNegSemidef`. -/
+@[simp]
+theorem mem_condNegSemidefAddSubmonoid_iff [IsOrderedAddMonoid R] {M : Matrix n n R} :
+    M ∈ (condNegSemidefAddSubmonoid : AddSubmonoid (Matrix n n R)) ↔ M.CondNegSemidef :=
+  Iff.rfl
 
 /-- A `HasSum` limit of conditionally negative semidefinite matrices is conditionally negative
 semidefinite. -/

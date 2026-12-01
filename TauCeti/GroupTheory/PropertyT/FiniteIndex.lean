@@ -206,22 +206,17 @@ theorem relativePropertyT_iff_of_isFiniteRelIndex [Countable Γ] {K Λ : Subgrou
 /-- Inducing positive-definite functions from a finite-index subgroup `H ≤ Γ` via
 `TauCeti.inducedFun` transfers quantitative approximation by normalized positive-definite functions
 from `Λ` to `Λ.subgroupOf H`. -/
-private theorem forall_posSemidef_norm_sub_one_lt_subgroupOf {𝕜 : Type*} [RCLike 𝕜]
-    {Λ H : Subgroup Γ} [H.FiniteIndex]
-    (hΛ : ∀ ε : ℝ, 0 < ε →
-      ∃ (F : Finset Γ) (δ : ℝ), 0 < δ ∧
-        ∀ φ : Γ → 𝕜, (Matrix.of fun a b : Γ ↦ φ (a⁻¹ * b)).PosSemidef → φ 1 = 1 →
-          (∀ g ∈ F, ‖φ g - 1‖ < δ) → ∀ h ∈ Λ, ‖φ h - 1‖ < ε) :
-    ∀ ε : ℝ, 0 < ε →
-      ∃ (F_H : Finset H) (δ : ℝ), 0 < δ ∧
-        ∀ φ : H → 𝕜, (Matrix.of fun a b : H ↦ φ (a⁻¹ * b)).PosSemidef → φ 1 = 1 →
-          (∀ k ∈ F_H, ‖φ k - 1‖ < δ) → ∀ h ∈ Λ.subgroupOf H, ‖φ h - 1‖ < ε := by
+private theorem hasUniformPosSemidefApprox_subgroupOf {Λ H : Subgroup Γ} [H.FiniteIndex]
+    (hΛ : Λ.HasUniformPosSemidefApprox) :
+    (Λ.subgroupOf H).HasUniformPosSemidefApprox := by
   classical
   let : Fintype (Γ ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
   let N : ℕ := Fintype.card (Γ ⧸ H)
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr Fintype.card_pos
+  rw [hasUniformPosSemidefApprox_def]
   intro ε hε
-  obtain ⟨F, δ, hδ, hFδ⟩ := hΛ (ε ^ 2 / (2 * N)) (by positivity)
+  obtain ⟨F, δ, hδ, hFδ⟩ :=
+    (hasUniformPosSemidefApprox_def _).mp hΛ (ε ^ 2 / (2 * N)) (by positivity)
   obtain ⟨S, hS, h1S⟩ := H.exists_isComplement_left 1
   let s : Γ ⧸ H → Γ := H.leftTransversalRep ⟨S, hS⟩
   have hs : ∀ x, (s x : Γ ⧸ H) = x := H.leftTransversalRep_mk ⟨S, hS⟩
@@ -230,7 +225,7 @@ private theorem forall_posSemidef_norm_sub_one_lt_subgroupOf {𝕜 : Type*} [RCL
     fun φ hφ h1 hφF h hh ↦ ?_⟩
   -- Induce `φ` to `Γ` via `s`; closeness on `lWordSamples` makes `ψ` close
   -- to `1` on `F`, hence on `Λ`.
-  let ψ : Γ → 𝕜 := TauCeti.inducedFun s φ
+  let ψ : Γ → ℂ := TauCeti.inducedFun s φ
   have hψF : ∀ g ∈ F, ‖ψ g - 1‖ < δ :=
     TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples hs hφF
   have hψh : ‖ψ (h : Γ) - 1‖ < ε ^ 2 / (2 * N) :=
@@ -260,9 +255,9 @@ theorem relativePropertyT_subgroupOf_iff [Countable Γ] (Λ H : Subgroup Γ) [H.
     have : (Λ ⊓ H).IsFiniteRelIndex Λ :=
       IsFiniteRelIndex.inf inferInstance isFiniteRelIndex_of_finiteIndex
     exact hinfT.of_isFiniteRelIndex Λ
-  · exact ((Λ.subgroupOf H).relativePropertyT_iff_forall_posSemidef_norm_sub_one_lt.{u}).mpr
-      (forall_posSemidef_norm_sub_one_lt_subgroupOf
-        ((Λ.relativePropertyT_iff_forall_posSemidef_norm_sub_one_lt.{u}).mp hΛ))
+  · exact ((Λ.subgroupOf H).relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mpr
+      (hasUniformPosSemidefApprox_subgroupOf
+        ((Λ.relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mp hΛ))
 
 end Countable
 

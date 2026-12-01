@@ -18,7 +18,7 @@ positive `t`.
 ## Main results
 
 * `Complex.tendsto_exp_neg_comap_re_atTop`: `exp (-ζ) → 0` as `Re ζ → +∞`.
-* `Complex.exists_pos_forall_mem_norm_exp_mul_sub_lt`: for a finite set `s` and `f : α → ℂ`,
+* `Complex.exists_pos_forall_mem_norm_exp_mul_sub_one_lt`: for a finite set `s` and `f : α → ℂ`,
   there exists `t > 0` such that `‖exp (t * f a) - 1‖ < ε` for all `a ∈ s`.
 -/
 
@@ -37,7 +37,7 @@ theorem tendsto_exp_neg_comap_re_atTop :
 
 /-- For a finite set `s` and a function `f : α → ℂ`, for every `ε > 0` there exists `t > 0` such
 that `exp (t * f a)` lies within `ε` of `1` for every `a ∈ s`. -/
-theorem exists_pos_forall_mem_norm_exp_mul_sub_lt {α : Type*} (s : Finset α) (f : α → ℂ)
+theorem exists_pos_forall_mem_norm_exp_mul_sub_one_lt {α : Type*} (s : Finset α) (f : α → ℂ)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ t : ℝ, 0 < t ∧ ∀ a ∈ s, ‖exp ((t : ℂ) * f a) - 1‖ < ε := by
   have hev : ∀ᶠ t : ℝ in 𝓝 0, ∀ a ∈ s, ‖exp ((t : ℂ) * f a) - 1‖ < ε := by
