@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
+public import Mathlib.Data.ZMod.Defs
 import Mathlib.Algebra.Group.Subgroup.Actions
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import Mathlib.Tactic.Group
 
 /-!
@@ -35,7 +37,8 @@ Monoid homomorphisms into a group carry the conjugation action in their codomain
 Precomposition induces pullback on the quotient by this action, with identity and composition
 laws. Postcomposition by a target homomorphism is likewise functorial on the quotient, and a
 source isomorphism transports classes by pullback along its inverse. Source automorphisms act on
-that quotient by pullback along their inverses.
+that quotient by pullback along their inverses. A homomorphism from the cyclic group `ℤ/Nℤ` is
+determined by its value at the generator, so its class is the conjugacy class of that value.
 
 Source automorphisms already act on monoid homomorphisms themselves, by the based action
 `φ • ρ = ρ ∘ φ⁻¹`. It commutes with conjugation in the codomain, so the quotient map to conjugacy
@@ -51,6 +54,8 @@ value of `ρ`.
 * `MonoidHom.forall_conj_smul_eq_self_iff`: all inner automorphisms fix `ρ` iff the values of `ρ`
   commute pairwise.
 * `MonoidHom.ConjugacyClass`: monoid homomorphisms modulo simultaneous conjugation.
+* `MonoidHom.conjugacyClass_eq_iff_isConj_mzmod`: two homomorphisms from `ℤ/Nℤ` are conjugate
+  exactly when their values at the generator are.
 * `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
   identity and composition of pullbacks.
 * `MonoidHom.ConjugacyClass.postcomp`: the map of conjugacy classes induced by a target
@@ -218,6 +223,13 @@ theorem conjugacyClass_eq_iff {ρ σ : G →* K} :
     exact ⟨ConjAct.ofConjAct k, hk.symm⟩
   · rintro ⟨k, hk⟩
     exact ⟨ConjAct.toConjAct k, by rw [conjAct_smul_def, ConjAct.ofConjAct_toConjAct, ← hk]⟩
+
+/-- Two homomorphisms from `ℤ/Nℤ` are conjugate exactly when their values at the generator are. -/
+theorem conjugacyClass_eq_iff_isConj_mzmod {N : ℕ} {ρ σ : Multiplicative (ZMod N) →* K} :
+    ρ.conjugacyClass = σ.conjugacyClass ↔ IsConj (ρ (.ofAdd 1)) (σ (.ofAdd 1)) := by
+  rw [conjugacyClass_eq_iff, isConj_comm, isConj_iff]
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; simp⟩, fun ⟨k, hk⟩ ↦ ⟨k, ext_mzmod ?_⟩⟩
+  simp [hk]
 
 namespace ConjugacyClass
 

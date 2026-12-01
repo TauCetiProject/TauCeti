@@ -142,10 +142,7 @@ private theorem absoluteGaloisGroupRestrictEquiv_apply_of_pow_natCard_pow_eq_sel
   have := algebraicExtension_valuativeExtension K (𝓤 f)
   have : IsUnramified K (𝓤 f) := isUnramified_unramifiedExtension
   let : CommGroup Gal(𝓤 f/K) := IsCyclic.commGroup
-  have hmem : x ∈ 𝓤 f := rootSet_subset_unramifiedExtension K _ f <| by
-    rw [mem_rootSet]
-    refine ⟨X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card), ?_⟩
-    simp [hx]
+  have hmem : x ∈ 𝓤 f := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
   -- The restriction of `σ` to the unramified extension is arithmetic Frobenius, since both
   -- represent the Artin symbol of `π` in its abelian Galois group.
   have hres : (𝓤 f).val.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K σ) =

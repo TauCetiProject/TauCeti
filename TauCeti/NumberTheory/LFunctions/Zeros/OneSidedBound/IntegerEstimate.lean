@@ -27,27 +27,28 @@ namespace TauCeti
 /-- Transfer the two-cutoff inequality to a one-sided power bound at integer cutoffs. Here `C`
 is the coefficient of the main term, `y` the second cutoff, `L` the logarithmic scale, and `m`
 the lift count. The two remainders need rapid logarithmic decay at `y`, not at the initial
-cutoff. -/
-theorem eventually_le_rpow_natCast_of_two_cutoffs {R S : ℝ → ℝ} {C ε : ℝ} {B : ℕ} (hC : 0 ≤ C)
-    (hB : 24 ≤ ε * (B : ℝ)) (hR : ∀ᶠ y : ℝ in atTop, |R y| ≤ log y ^ (-(B : ℝ)))
+cutoff. The exponent `η` controlling the growth of the second cutoff can be smaller than the
+exponent `ε` controlling the logarithmic scale, by taking a larger decay order `B`. -/
+theorem eventually_le_rpow_natCast_of_two_cutoffs {R S : ℝ → ℝ} {C ε η : ℝ} {B : ℕ}
+    (hC : 0 ≤ C) (hε : 0 ≤ ε) (hB : 4 ≤ η * (B : ℝ))
+    (hR : ∀ᶠ y : ℝ in atTop, |R y| ≤ log y ^ (-(B : ℝ)))
     (hS : ∀ᶠ y : ℝ in atTop, |S y| ≤ log y ^ (-(B : ℝ)))
     (hMain : ∀ᶠ n : ℕ in atTop, ∃ y > 0, ∃ L ≥ 0, ∃ m : ℝ,
-      (n : ℝ) ^ (ε / 6) - 1 ≤ log y ∧ L ≤ (n : ℝ) ^ ε + 1 ∧ √(n : ℝ) ≤ m ∧
+      (n : ℝ) ^ η - 1 ≤ log y ∧ L ≤ (n : ℝ) ^ ε + 1 ∧ √(n : ℝ) ≤ m ∧
       R n ≤ C * L ^ 6 / m + |R y| + L * |S y|) :
     ∀ᶠ n : ℕ in atTop, R n ≤ (64 * C + 3) * (n : ℝ) ^ (-(1 / 2) + 6 * ε) := by
-  have hε : 0 < ε := pos_of_mul_pos_left (by linarith only [hB]) (Nat.cast_nonneg B)
-  have hδ : 0 < ε / 6 := by positivity
-  have hpowerr : -(ε / 6 / 2) * (B : ℝ) ≤ -2 := by linarith only [hB]
+  have hη : 0 < η := pos_of_mul_pos_left (by linarith only [hB]) (Nat.cast_nonneg B)
+  have hpowerr : -(η / 2) * (B : ℝ) ≤ -2 := by linarith only [hB]
   have hcast : Tendsto (Nat.cast : ℕ → ℝ) atTop atTop := tendsto_natCast_atTop_atTop
   filter_upwards [hMain, eventually_ge_atTop (1 : ℕ),
-    hcast.eventually (eventually_abs_le_rpow_of_log_rpow_decay hδ hpowerr hR),
-    hcast.eventually (eventually_abs_le_rpow_of_log_rpow_decay hδ hpowerr hS)] with n hn hn₁ hRy hSy
+    hcast.eventually (eventually_abs_le_rpow_of_log_rpow_decay hη hpowerr hR),
+    hcast.eventually (eventually_abs_le_rpow_of_log_rpow_decay hη hpowerr hS)] with n hn hn₁ hRy hSy
   obtain ⟨y, hy, L, hL, m, hylog, hLmax, hm, hsum⟩ := hn
   let x : ℝ := n
   have hx₁ : 1 ≤ (n : ℝ) := by exact_mod_cast hn₁
   have hx : 0 < x := zero_lt_one.trans_le hx₁
   have hL₂ : L ≤ 2 * x ^ ε := by
-    have hpow := one_le_rpow hx₁ hε.le
+    have hpow := one_le_rpow hx₁ hε
     linarith only [hLmax, hpow]
   rw [sqrt_eq_rpow] at hm
   have hmain : C * L ^ 6 / m ≤ 64 * C * x ^ (-(1 / 2) + 6 * ε) := by

@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConnectedLevel
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Free
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
+import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Hessian
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.MomentMap
 import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Semidefinite
@@ -52,6 +54,15 @@ it. Such a point is a global minimum of a component `μ^ξ` for some nonzero `ξ
 Then `μ(x)` minimizes the nonzero linear functional `ν ↦ ν(ξ)` on `μ(M)`, hence on its convex hull,
 so it is not an interior point.
 
+For an effective action the same linear algebra gives more. If `A_ξ = 0`, every `exp (t ξ)` fixes
+`x` with derivative the identity, so it acts trivially and `ξ = 0`
+(`TauCeti.injective_isotropyLinearization`). For an injective `A` the semidefinite members span
+`𝔥` (`TauCeti.SymplecticForm.span_setOf_forall_apply_apply_nonneg`), so the `ξ` such that
+`μ^ξ` attains its minimum at `x` span the isotropy algebra
+(`TauCeti.SmoothTwoForm.IsMomentMap.span_setOf_isMinOn_eq_isotropy`). This identifies `𝔤_x` with
+the annihilator of the two-sided directions of the moment polytope at `μ(x)`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face`.
+
 ## Main results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
@@ -64,6 +75,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   semidefinite Hessian at `x` attains its minimum at `x`.
 * `exists_ne_zero_isMinOn_of_isotropy_ne_bot`: a point with nonzero isotropy algebra is a global
   minimum of some nonzero component of the moment map.
+* `span_setOf_isMinOn_eq_isotropy`: for an effective action, the components of the moment map
+  minimized at `x` span the isotropy algebra `𝔤_x`.
 * `isotropy_eq_bot_of_mem_interior_convexHull_range`: over the interior of the moment polytope the
   action is locally free.
 * `stabilizer_eq_bot_of_mem_interior_convexHull_range`: for an effective action, over the interior
@@ -259,6 +272,35 @@ theorem exists_ne_zero_isMinOn_of_isotropy_ne_bot
       IsMinOn (fun y ↦ μ y ξ) univ x := by
   obtain ⟨ξ, hξx, hξ0, hξ⟩ := h.exists_ne_zero_forall_criticalHessian_nonneg hσ hG hdim hx
   exact ⟨ξ, hξx, hξ0, h.isMinOn_of_forall_criticalHessian_nonneg hσ hG hξx hξ⟩
+
+/-- **The components minimized at a point span its isotropy algebra.** Let a compact commutative
+Lie group `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)`
+without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Then for every
+`x ∈ M` the elements `ξ` such that the component `μ^ξ` attains its minimum at `x` span the
+isotropy algebra `𝔤_x`. -/
+theorem span_setOf_isMinOn_eq_isotropy [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) (x : M) :
+    Submodule.span ℝ {ξ | IsMinOn (fun y ↦ μ y ξ) univ x} =
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  refine le_antisymm (Submodule.span_le.2 fun ξ hξ ↦ ?_) ?_
+  -- A minimum of `μ^ξ` is a critical point, so `ξ ∈ 𝔤_x`.
+  · exact h.mem_isotropy_of_isLocalMin (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
+      (hξ.isLocalMin univ_mem) BoundarylessManifold.isInteriorPoint
+  -- For an effective action the linearized isotropy action is injective, so its members with a
+  -- semidefinite Hessian span `𝔤_x`, and each of them is minimized at `x`.
+  have hspan := h.span_setOf_forall_criticalHessian_nonneg hσ hG hdim
+    (injective_isotropyLinearization 𝓘(ℝ, E') I x)
+  rw [← Submodule.map_subtype_top
+    ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule, ← hspan,
+    Submodule.map_span]
+  exact Submodule.span_mono (Set.image_subset_iff.2 fun ξ hξ ↦
+    h.isMinOn_of_forall_criticalHessian_nonneg hσ hG ξ.property hξ)
 
 /-- **The action is locally free over the interior of the moment polytope.** Let a compact
 commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.NoetherianSpace
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Gluing
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
@@ -36,13 +37,13 @@ to the base change of the limit to the quasi-compact open `W` (`IsLimit.pullback
 covers agree over `W ∩ D(f')` for a smaller principal open `D(f')` of `x`, and they glue along it
 (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback`).
 
-With purity, this extends finite étale covers across points of a Noetherian scheme
-(`TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`; Stacks, Lemma 58.21.6 (0EY7)).
-Among the opens containing `U` to which a cover of `U` extends, choose a maximal one `W`. If
-`W ≠ X`, the generic point `x` of an irreducible component of `X ∖ W` has all its proper
-generizations in `W`, so the preimage of `W` in `Spec 𝒪_{X,x}` is the punctured spectrum. Purity
-for `𝒪_{X,x}` extends the cover over `Spec 𝒪_{X,x}`, and spreading out extends it to an open
-strictly larger than `W`, a contradiction.
+With purity, this extends finite étale covers across points of a scheme whose underlying
+topological space is Noetherian (`TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`;
+Stacks, Lemma 58.21.6 (0EY7)). Among the opens containing `U` to which a cover of `U` extends,
+choose a maximal one `W`. If `W ≠ X`, the generic point `x` of an irreducible component of `X ∖ W`
+has all its proper generizations in `W`, so the preimage of `W` in `Spec 𝒪_{X,x}` is the
+punctured spectrum. Purity for `𝒪_{X,x}` extends the cover over `Spec 𝒪_{X,x}`, and spreading out
+extends it to an open strictly larger than `W`, a contradiction.
 
 ## Main results
 
@@ -53,9 +54,9 @@ strictly larger than `W`, a contradiction.
   of `Spec (M⁻¹R)` is the base change of one over some principal localization `Spec R[1/∏ s]`.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: spreading out a
   finite étale cover from `Spec 𝒪_{X,x}` to an open neighbourhood of `x`.
-* `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a Noetherian scheme, if purity
-  holds for the local rings at all points outside an open `U`, every finite étale cover of `U`
-  extends to `X`.
+* `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a scheme with Noetherian
+  underlying topological space, if purity holds for the local rings at all points outside an open
+  `U`, every finite étale cover of `U` extends to `X`.
 
 ## References
 
@@ -338,11 +339,12 @@ private lemma exists_extension_of_purityHolds {X : Scheme.{u}} {W : X.Opens}
   exact ⟨W', hW, hxW', V', e₁⟩
 
 /-- **Extension of finite étale covers across points where purity holds.** Let `U` be an open of
-a Noetherian scheme `X` such that purity holds for the local ring of `X` at every point outside
-`U`. Then every finite étale cover of `U` is the restriction of a finite étale cover of `X`. -/
+a scheme `X` whose underlying topological space is Noetherian, such that purity holds for the
+local ring of `X` at every point outside `U`. Then every finite étale cover of `U` is the
+restriction of a finite étale cover of `X`. -/
 @[stacks 0EY7]
-theorem essSurj_pullback_ι_of_purityHolds {X : Scheme.{u}} [IsNoetherian X] (U : X.Opens)
-    (h : ∀ x : X, x ∉ U → IsLocalRing.PurityHolds (X.presheaf.stalk x)) :
+theorem essSurj_pullback_ι_of_purityHolds {X : Scheme.{u}} [TopologicalSpace.NoetherianSpace X]
+    (U : X.Opens) (h : ∀ x : X, x ∉ U → IsLocalRing.PurityHolds (X.presheaf.stalk x)) :
     (pullback U.ι).EssSurj := by
   refine ⟨fun V ↦ ?_⟩
   -- Among the opens containing `U` to which `V` extends, choose a maximal one by Noetherianity.
@@ -357,6 +359,8 @@ theorem essSurj_pullback_ι_of_purityHolds {X : Scheme.{u}} [IsNoetherian X] (U 
       by_contra! h
       exact hne (eq_top_iff.mpr fun y _ ↦ h y)
     obtain ⟨x, hxW, -, hgen⟩ := W₀.isOpen.isClosed_compl.exists_maximal_specializes hy
+    have : TopologicalSpace.NoetherianSpace W₀.toScheme :=
+      W₀.ι.isOpenEmbedding.isInducing.noetherianSpace
     obtain ⟨W', hW, hxW', V', ⟨e'⟩⟩ :=
       exists_extension_of_purityHolds hxW hgen (h x fun hxU ↦ hxW (hUW₀ hxU)) V₀
     refine hmax W' ⟨hUW₀.trans hW, V',
