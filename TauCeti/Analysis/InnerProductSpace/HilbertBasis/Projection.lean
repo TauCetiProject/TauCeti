@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+public import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Coordinate projections in a Hilbert basis
@@ -202,11 +203,6 @@ theorem hasFiniteRange_projection (hs : s.Finite) :
     (b.projection s : E →ₗ[𝕜] E).HasFiniteRange :=
   b.hasFiniteRange_of_apply_eq_zero _ hs.toFinset fun i hi ↦ by
     simp [Set.indicator_of_notMem (by simpa using hi : i ∉ s)]
-
-/-- The span of finitely many vectors of a Hilbert basis is finite-dimensional. -/
-instance finiteDimensional_span_image [Finite s] :
-    FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' s)) :=
-  FiniteDimensional.span_of_finite 𝕜 ((Set.toFinite s).image b)
 
 section CompleteSpace
 
