@@ -118,7 +118,8 @@ theorem RowFiniteTwistingCocycle.mapRange_cubicalChainModuleEquiv_coefficientDif
         mem_cubicalChainModuleGrading.1 α.property
       rw [m.coefficientDifferential_single _ x α.property, map_add, Units.smul_def, map_zsmul,
         map_finsuppSum]
-      simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single, LinearEquiv.coe_toLinearMap]
+      simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
+          LinearEquiv.coe_toLinearMap]
       rw [rowFiniteTwistedDifferential_single (R := R) (A := normalizedCubicalChainAlgebra G R)
         (𝒜 := cubicalChainGrading G R) (d := cubicalChainDifferential G R) m.m x hα,
         Units.smul_def]

@@ -253,7 +253,7 @@ theorem mem_finitePart_of_forall_mem_pow_exponent (𝔪 : Modulus K) {y : 𝓞 K
   intro v
   -- `maxPowDividing` is, by definition, the prime power recorded by `exponent`.
   have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := by
-    rw [maxPowDividing, exponent_def, count_associates_factors_eq_multiplicity]
+    rw [maxPowDividing, exponent_def, Ideal.count_associates_factors_eq_multiplicity]
   rw [hmax]
   by_cases hv : v.asIdeal ∣ 𝔪.finitePart
   · exact h v hv
@@ -268,7 +268,7 @@ Mathlib's `multiplicity`, which `Ideal.finprod_heightOneSpectrum_pow_multiplicit
 an ideal from its prime factors. -/
 theorem exponent_eq_multiplicity (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     𝔪.exponent v = multiplicity v.asIdeal 𝔪.finitePart := by
-  rw [exponent_def, count_associates_factors_eq_multiplicity]
+  rw [exponent_def, Ideal.count_associates_factors_eq_multiplicity]
 
 /-- **The exponent counts the prime in the factorization of the finite part**: it is the number of
 times `v` occurs in Mathlib's `normalizedFactors` of the finite part. -/

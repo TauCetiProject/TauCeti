@@ -139,7 +139,8 @@ theorem isCongruenceSubgroup_liftSL_iff_forall_mem_Gamma (hM : generalLevel Γ' 
     IsCongruenceSubgroup Γ'.liftSL ↔
       ∀ γ ∈ Gamma M, e.permutationRepresentation (γ : PSL(2, ℤ)) = 1 := by
   rw [isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd hM, Gamma_le_liftSL_iff Γ' e]
-  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+  simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, MonoidHom.comp_apply,
+      QuotientGroup.mk'_apply]
 
 /-- **Congruence as factorization through `SignedQuotient (Fin 2) (ZMod M)`.** For `M ≠ 0` a
 multiple of the general level of `Γ' ≤ PSL(2, ℤ)`, the full preimage `±Γ'` is a congruence subgroup

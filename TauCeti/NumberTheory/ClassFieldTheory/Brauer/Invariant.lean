@@ -190,8 +190,15 @@ theorem unramifiedBr_eq_top : unramifiedBr K = ⊤ := by
   refine eq_top_iff.2 fun x _ => ?_
   obtain ⟨E, _, _, y, rfl⟩ := exists_relBrInfl_eq x
   obtain ⟨z, hz⟩ : relBrInfl K E E.val y ∈ (relBrInfl K (𝓤 (Module.finrank K E)) (𝓤 _).val).range :=
-    sorry
+    range_relBrInfl_eq_range_relBrInfl_unramifiedExtension K E ▸ ⟨y, rfl⟩
+  #adaptation_note /-- Between Mathlib 31ce06ea and 9a422c5b (upstream PR not yet identified),
+  leaving the degree as `_` in the anonymous `ℕ+` made unification time out, so the degree is now
+  given explicitly. The original proof:
+  ```
   exact (mem_unramifiedBr_iff K).2 ⟨⟨_, Module.finrank_pos⟩, z, hz⟩
+  ```
+  -/
+  exact (mem_unramifiedBr_iff K).2 ⟨⟨Module.finrank K E, Module.finrank_pos⟩, z, hz⟩
 
 /-- **The local invariant** `inv_K : Br K ≃+ ℚ/ℤ` of a nonarchimedean local field `K`, normalized
 by arithmetic Frobenius: on the classes inflated from an unramified extension `E/K` inside `Kˢ`
