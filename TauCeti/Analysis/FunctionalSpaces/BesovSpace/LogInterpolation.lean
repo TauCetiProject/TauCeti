@@ -54,8 +54,13 @@ namespace TauCeti.BesovSpace
 
 /-- The constant `1 + (1 - 2^{-s})⁻¹ + (s log 2)⁻¹` in the logarithmic interpolation inequality
 `TauCeti.BesovSpace.norm_toLpCLM_apply_le_mul_posLog_of_le`. -/
-@[expose] noncomputable def logInterpolationConst (s : ℝ) : ℝ :=
+noncomputable def logInterpolationConst (s : ℝ) : ℝ :=
   1 + (1 - 2 ^ (-s))⁻¹ + (s * log 2)⁻¹
+
+/-- The value of the constant `logInterpolationConst s`. -/
+theorem logInterpolationConst_def (s : ℝ) :
+    logInterpolationConst s = 1 + (1 - 2 ^ (-s))⁻¹ + (s * log 2)⁻¹ :=
+  (rfl)
 
 /-- The sum `(1 - 2^{-s})⁻¹` of the geometric series is nonnegative for `s > 0`. -/
 private theorem inv_one_sub_two_rpow_neg_nonneg {s : ℝ} (hs : 0 < s) :
@@ -65,7 +70,7 @@ private theorem inv_one_sub_two_rpow_neg_nonneg {s : ℝ} (hs : 0 < s) :
 /-- The constant `logInterpolationConst s` is nonnegative for `s > 0`. -/
 theorem logInterpolationConst_nonneg {s : ℝ} (hs : 0 < s) : 0 ≤ logInterpolationConst s := by
   have hgeom := inv_one_sub_two_rpow_neg_nonneg hs
-  rw [logInterpolationConst]
+  rw [logInterpolationConst_def]
   positivity
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -151,7 +156,7 @@ theorem norm_toLpCLM_apply_le_mul_posLog_of_le (hs : 0 < s) {u : BesovSpace F φ
         norm_toLpCLM_apply_le_mul_posLog hs huv
     _ ≤ ‖v‖ * (c * (1 + log⁺ (‖u‖ / ‖v‖))) := by
         gcongr
-        rw [div_eq_mul_inv, hcdef, logInterpolationConst]
+        rw [div_eq_mul_inv, hcdef, logInterpolationConst_def]
         nlinarith [posLog_nonneg (x := ‖u‖ / ‖v‖)]
     _ = c * (‖v‖ * (1 + log⁺ (‖u‖ / ‖v‖))) := by ring
     _ ≤ c * (K * A * (1 + log⁺ (K * M / (K * A)))) :=
