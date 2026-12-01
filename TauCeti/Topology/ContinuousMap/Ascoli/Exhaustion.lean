@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ContinuousMap.Ascoli
 import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -24,17 +25,6 @@ public section
 open Filter Set Topology Uniformity
 
 namespace TauCeti
-
-/-- A pointwise eventual compact bound gives a compact bound for the whole sequence
-by adjoining its finitely many earlier values. -/
-private theorem compact_range_bound_of_eventually_mem {Y : Type*} [TopologicalSpace Y]
-    {u : ℕ → Y} {K : Set Y} (hK : IsCompact K) (hu : ∀ᶠ n in atTop, u n ∈ K) :
-    ∃ B : Set Y, IsCompact B ∧ ∀ n, u n ∈ B := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hu
-  refine ⟨u '' Iio N ∪ K, ((finite_Iio N).image u).isCompact.union hK, fun n ↦ ?_⟩
-  rcases lt_or_ge n N with h | h
-  · exact Or.inl (mem_image_of_mem u h)
-  · exact Or.inr (hN n h)
 
 /-- **Arzelà–Ascoli on a countable union with eventual hypotheses.** Suppose that on each open
 set `G j`, a tail of `u` is equicontinuous, and at every point of their union the values
@@ -63,7 +53,7 @@ theorem exists_strictMono_tendstoLocallyUniformlyOn_iUnion_of_eventually_equicon
         simpa only [Function.comp_def, hshift] using ha.comp (fun n ↦ ψ (τ n) - a)
       obtain ⟨σ, hσ, v, hv⟩ := he.exists_strictMono_tendstoLocallyUniformlyOn (hG j) fun x hx ↦ by
         obtain ⟨K, hK, hKu⟩ := himage x (mem_iUnion.2 ⟨j, hx⟩)
-        obtain ⟨B, hB, hBu⟩ := compact_range_bound_of_eventually_mem hK hKu
+        obtain ⟨B, hB, hBu⟩ := hK.exists_isCompact_forall_mem_of_eventually_mem hKu
         exact ⟨B, hB, fun n ↦ hBu (ψ (τ n))⟩
       exact ⟨τ ∘ σ, hτ.comp hσ, v,
         hv.continuousOn (Eventually.of_forall fun n ↦ he.continuousOn (σ n)).frequently,

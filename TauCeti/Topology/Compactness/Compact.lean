@@ -17,7 +17,8 @@ import TauCeti.Topology.Separation.InvFunOn
 # Compactness utilities
 
 General lemmas about compact and σ-compact subsets of topological spaces, limits along
-ultrafilters of families eventually in a compact set, families whose values tend to the
+ultrafilters of families eventually in a compact set, compact sets containing a whole sequence
+that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`), families whose values tend to the
 cocompact filter, whose images therefore lie in no fixed compact set, and passing from constants
 valid near each point of a compact set to one constant valid on all of it, also for eventual
 bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`). Maps converging
@@ -237,6 +238,17 @@ theorem _root_.IsCompact.exists_tendsto_of_eventually_mem {ι : Type*} {s : Set 
     ∃ x ∈ s, Tendsto u U (𝓝 x) := by
   obtain ⟨x, hx, h⟩ := hs.ultrafilter_le_nhds' (U.map u) (Ultrafilter.mem_map.2 hu)
   exact ⟨x, hx, by rwa [Ultrafilter.coe_map] at h⟩
+
+/-- A sequence that eventually lies in a compact set `K` lies, as a whole, in some compact set:
+adjoin its finitely many earlier values to `K`. -/
+theorem _root_.IsCompact.exists_isCompact_forall_mem_of_eventually_mem {u : ℕ → X} {K : Set X}
+    (hK : IsCompact K) (hu : ∀ᶠ n in atTop, u n ∈ K) :
+    ∃ B : Set X, IsCompact B ∧ ∀ n, u n ∈ B := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hu
+  refine ⟨u '' Iio N ∪ K, ((finite_Iio N).image u).isCompact.union hK, fun n ↦ ?_⟩
+  rcases lt_or_ge n N with h | h
+  · exact Or.inl (mem_image_of_mem u h)
+  · exact Or.inr (hN n h)
 
 /-- If the values `u i z` at one point `z ∈ S` tend to the cocompact filter, then no compact set
 contains the images `u i '' S` for every `i`. -/

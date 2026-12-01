@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UniformSpace.Equicontinuity
-import Mathlib.Topology.Homeomorph.Lemmas
-import Mathlib.Topology.UniformSpace.HeineCantor
+public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+import TauCeti.Topology.UniformSpace.Compact
 
 /-!
-# Equicontinuity of a sequence from equicontinuity of a tail
+# Equicontinuity: tails, compact injections and chart pullbacks
 
 Equicontinuity at a point is insensitive to finitely many members of a family, provided each of
 them is continuous there (`equicontinuousAt_finite`). For a sequence `F : ℕ → X → α` this means
@@ -24,8 +24,10 @@ Equicontinuity within a neighbourhood of `x₀` is equicontinuity at `x₀`
 (`EquicontinuousWithinAt.equicontinuousAt`), as for continuity.
 
 `EquicontinuousOn.of_injOn_comp` transfers equicontinuity through a continuous map injective
-on a common compact image. A continuous injection of a compact uniform space into a Hausdorff
-one is uniformly inducing.
+on a common compact image, using that such a map is uniformly inducing on the image
+(`Continuous.isUniformInducing_of_injective`). Equicontinuity of maps read in the target
+coordinates of an open partial homeomorphism pulls back to the corresponding part of its source
+(`OpenPartialHomeomorph.equicontinuousOn_source_inter_preimage`).
 -/
 
 public section
@@ -38,20 +40,6 @@ variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
 theorem EquicontinuousWithinAt.equicontinuousAt {F : ι → X → α} {S : Set X} {x₀ : X}
     (hF : EquicontinuousWithinAt F S x₀) (hS : S ∈ 𝓝 x₀) : EquicontinuousAt F x₀ := by
   rwa [EquicontinuousWithinAt, nhdsWithin_eq_nhds.2 hS] at hF
-
-/-- A continuous injection from a compact uniform space into a Hausdorff uniform
-space induces the source uniformity. -/
-theorem Continuous.isUniformInducing_of_injective [CompactSpace α]
-    {β : Type*} [UniformSpace β] [T2Space β] {f : α → β}
-    (hf : Continuous f) (hfi : Injective f) : IsUniformInducing f := by
-  have : CompactSpace (range f) := isCompact_iff_compactSpace.1 (isCompact_range hf)
-  let e := (hf.isClosedEmbedding hfi).isEmbedding.toHomeomorph
-  have hcomp : e.symm ∘ e = id := funext e.symm_apply_apply
-  have he : IsUniformInducing e :=
-    IsUniformInducing.of_comp (CompactSpace.uniformContinuous_of_continuous e.continuous)
-      (CompactSpace.uniformContinuous_of_continuous e.symm.continuous)
-      (hcomp ▸ IsUniformInducing.id)
-  exact (isUniformInducing_val (range f)).comp he
 
 /-- Equicontinuity of a family composed with a continuous map injective on its common
 compact image implies equicontinuity of the original family. -/
@@ -68,6 +56,19 @@ theorem EquicontinuousOn.of_injOn_comp {β : Type*} [UniformSpace β] [T2Space �
   have huK := hf'.equicontinuous_iff.2
     (hcomp ▸ (equicontinuous_restrict_iff (fun i ↦ f ∘ u i)).2 he)
   exact (equicontinuous_restrict_iff u).1 ((isUniformInducing_val K).equicontinuous_iff.1 huK)
+
+/-- Pull equicontinuity of maps in chart coordinates back to the corresponding part
+of the source of an open partial homeomorphism. -/
+theorem OpenPartialHomeomorph.equicontinuousOn_source_inter_preimage {Y : Type*}
+    [TopologicalSpace Y] (q : OpenPartialHomeomorph X Y) {u : ι → X → α} {W : Set Y}
+    (he : EquicontinuousOn (fun i ↦ u i ∘ q.symm) W) :
+    EquicontinuousOn u (q.source ∩ q ⁻¹' W) := by
+  intro x hx R hR
+  have h := he (q x) hx.2 R hR
+  have hq := ((q.continuousOn.mono inter_subset_left) x hx).tendsto_nhdsWithin
+    (show MapsTo q (q.source ∩ q ⁻¹' W) W from fun _ hy ↦ hy.2)
+  filter_upwards [hq.eventually h, self_mem_nhdsWithin] with y hy hy' i
+  simpa only [Function.comp_apply, q.left_inv hx.1, q.left_inv hy'.1] using hy i
 
 namespace TauCeti
 

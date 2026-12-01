@@ -287,7 +287,10 @@ theorem IsCompact.exists_norm_mvfderiv_le
   obtain ⟨B, hB⟩ := ((hK.norm_le_bundle (F := E) (E := TangentSpace I) 1).image hg.norm).bddAbove
   refine ⟨B.toNNReal, fun y hy ↦ ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) ?_⟩
   intro v hv
+  have hgy : g ⟨y, v⟩ = mvfderiv I f y v := by
+    simp [g, tangentMap, tangentBundleModelSpaceHomeomorph_coe, mvfderiv]
   have h : ‖g ⟨y, v⟩‖ ≤ B := hB (Set.mem_image_of_mem _ ⟨hy, hv.le⟩)
+  rw [hgy] at h
   exact h.trans (Real.le_coe_toNNReal B)
 
 /-- The Riemannian norm of the differential of a `C¹` map on an open subset of a normed
