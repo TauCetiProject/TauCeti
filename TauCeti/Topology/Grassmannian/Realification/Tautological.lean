@@ -68,7 +68,8 @@ noncomputable def realifyTautologicalEquiv (V : finiteGrassmannian ℂ r N) :
       V.realify.toEuclidean.starProjection.range (map_tautological_restrictScalars V))
 
 /-- On ambient vectors the fibre equivalence is the interleaved Euclidean isometry. -/
-theorem realifyTautologicalEquiv_apply_isometry (V : finiteGrassmannian ℂ r N)
+theorem coe_realifyTautologicalEquiv_apply_eq_complexEuclideanRealLinearIsometryEquiv
+    (V : finiteGrassmannian ℂ r N)
     (v : Tautological ℂ r N V) :
     (V.realifyTautologicalEquiv v).val = complexEuclideanRealLinearIsometryEquiv N v.val := by
   simp only [realifyTautologicalEquiv, ContinuousLinearEquiv.trans_apply,
@@ -76,15 +77,15 @@ theorem realifyTautologicalEquiv_apply_isometry (V : finiteGrassmannian ℂ r N)
     LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 /-- On ambient vectors the fibre equivalence splits each complex coordinate. -/
-@[simp] theorem realifyTautologicalEquiv_apply (V : finiteGrassmannian ℂ r N)
+@[simp] theorem coe_realifyTautologicalEquiv_apply (V : finiteGrassmannian ℂ r N)
     (v : Tautological ℂ r N V) :
     (V.realifyTautologicalEquiv v).val =
       WithLp.toLp 2 (complexPiEquivRealPi N (WithLp.ofLp v.val)) := by
-  rw [realifyTautologicalEquiv_apply_isometry, ← ofLp_complexEuclideanRealLinearIsometryEquiv,
-    WithLp.toLp_ofLp]
+  rw [coe_realifyTautologicalEquiv_apply_eq_complexEuclideanRealLinearIsometryEquiv,
+    ← ofLp_complexEuclideanRealLinearIsometryEquiv, WithLp.toLp_ofLp]
 
 /-- The inverse fibre equivalence recombines each pair of adjacent real coordinates. -/
-@[simp] theorem realifyTautologicalEquiv_symm_apply (V : finiteGrassmannian ℂ r N)
+@[simp] theorem coe_realifyTautologicalEquiv_symm_apply (V : finiteGrassmannian ℂ r N)
     (w : Tautological ℝ (2 * r) (2 * N) V.realify) :
     (V.realifyTautologicalEquiv.symm w).val =
       WithLp.toLp 2 ((complexPiEquivRealPi N).symm (WithLp.ofLp w.val)) := by
@@ -123,7 +124,9 @@ def realifyTautologicalHomeomorph :
   refine (continuous_realify.comp (continuous_fst.comp h)).prodMk ?_
   exact ((complexEuclideanRealLinearIsometryEquiv N).continuous.comp
     (continuous_snd.comp h)).congr
-      fun p ↦ (realifyTautologicalEquiv_apply_isometry p.proj p.snd).symm
+      fun p ↦
+        (coe_realifyTautologicalEquiv_apply_eq_complexEuclideanRealLinearIsometryEquiv
+          p.proj p.snd).symm
 
 /-- The forward bundle comparison acts by coordinate realification in each fibre. -/
 @[simp] theorem realifyTautologicalHomeomorph_apply
