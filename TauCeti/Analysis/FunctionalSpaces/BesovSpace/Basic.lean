@@ -183,11 +183,16 @@ and `2^{js} xⱼ ≤ aⱼ`. Splitting `∑ⱼ gⱼ` at `j = k`, the contributing
 theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G]
     {s K T : ℝ} (hK : 0 ≤ K) {k N : ℕ} {g : ℕ → G} {x a : ℕ → ℝ}
     (hg0 : ∀ j, j + N ≤ k → g j = 0) (hgx : ∀ j, ‖g j‖ ≤ K * x j)
-    (hx0 : ∀ j, 0 ≤ x j) (hxa : ∀ j : ℕ, 2 ^ (s * j) * x j ≤ a j)
-    (hsum : Summable fun j ↦ ‖g j‖)
+    (hxa : ∀ j : ℕ, 2 ^ (s * j) * x j ≤ a j)
     (hT : HasSum (fun d ↦ ((2 : ℝ) ^ (-s)) ^ d • a (d + k)) T) :
     2 ^ (s * k) * ‖∑' j, g j‖ ≤
       K * 2 ^ (|s| * N) * ∑ j ∈ Finset.Ico (k - N) (k + N), a j + K * T := by
+  rcases hK.eq_or_lt with rfl | hKpos
+  · -- `K = 0` forces `g = 0`.
+    have hg : ∀ j, g j = 0 := fun j ↦ norm_le_zero_iff.1 (by simpa using hgx j)
+    simp [hg]
+  have hx0 (j : ℕ) : 0 ≤ x j :=
+    (mul_nonneg_iff_of_pos_left hKpos).1 ((norm_nonneg _).trans (hgx j))
   by_cases hgs : Summable g
   swap
   · -- A non-summable family has `tsum` zero, and the right-hand side is nonnegative.
@@ -223,15 +228,19 @@ theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G]
     exact hxa j
   -- The terms above `k`.
   have hhigh : 2 ^ (s * k) * ‖∑' d, g (d + k)‖ ≤ K * T := by
-    have hsum' : Summable fun d ↦ ‖g (d + k)‖ := (summable_nat_add_iff k).2 hsum
+    have hterm (d : ℕ) : 2 ^ (s * k) * ‖g (d + k)‖ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) :=
+      calc 2 ^ (s * k) * ‖g (d + k)‖
+          ≤ ((2 : ℝ) ^ (-s)) ^ d * 2 ^ (s * (d + k : ℕ)) * (K * x (d + k)) := by
+            rw [Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos]
+            exact mul_le_mul_of_nonneg_left (hgx _) (by positivity)
+        _ = K * (((2 : ℝ) ^ (-s)) ^ d * (2 ^ (s * (d + k : ℕ)) * x (d + k))) := by ring
+        _ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) := by rw [smul_eq_mul]; gcongr; exact hxa _
+    have hsum' : Summable fun d ↦ ‖g (d + k)‖ :=
+      Summable.of_nonneg_of_le (fun d ↦ norm_nonneg _)
+        (fun d ↦ (le_inv_mul_iff₀ (by positivity)).2 (hterm d))
+        ((hT.summable.mul_left K).mul_left (2 ^ (s * k) : ℝ)⁻¹)
     refine (mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm hsum') (by positivity)).trans ?_
-    refine hasSum_le (fun d ↦ ?_) (hsum'.hasSum.mul_left _) (hT.mul_left K)
-    calc 2 ^ (s * k) * ‖g (d + k)‖
-        ≤ ((2 : ℝ) ^ (-s)) ^ d * 2 ^ (s * (d + k : ℕ)) * (K * x (d + k)) := by
-          rw [Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos]
-          exact mul_le_mul_of_nonneg_left (hgx _) (by positivity)
-      _ = K * (((2 : ℝ) ^ (-s)) ^ d * (2 ^ (s * (d + k : ℕ)) * x (d + k))) := by ring
-      _ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) := by rw [smul_eq_mul]; gcongr; exact hxa _
+    exact hasSum_le hterm (hsum'.hasSum.mul_left _) (hT.mul_left K)
   calc 2 ^ (s * k) * ‖∑' j, g j‖
       = 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j + ∑' d, g (d + k)‖ := by
         rw [hgs.sum_add_tsum_nat_add k]
@@ -727,8 +736,7 @@ theorem hasSum_norm (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
 
 open Filter Topology in
 omit [Fact (1 ≤ q)] in
-/-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`, since their
-`q`-th powers are summable. -/
+/-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`. -/
 theorem tendsto_rpow_mul_norm_block (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
     Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
   simp_rw [← norm_weightedBlocks_apply]
