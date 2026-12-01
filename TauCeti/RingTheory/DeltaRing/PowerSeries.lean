@@ -71,8 +71,8 @@ theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ
 
 omit hp in
 /-- **`X` is not a Frobenius image**: for every ring endomorphism `σ` of a nontrivial ring `A`
-and every `p ≠ 1`, the coefficient of `X` in `σ(f(X ^ p))` vanishes, so `X` is not in the image
-of `f ↦ σ(f(X ^ p))`. -/
+and every `p ≠ 0, 1`, the coefficient of `X` in `σ(f(X ^ p))` vanishes, so `X` is not in the
+image of `f ↦ σ(f(X ^ p))`. -/
 theorem X_notMem_range_map_comp_expand [Nontrivial A] (σ : A →+* A) (hp₀ : p ≠ 0)
     (hp₁ : p ≠ 1) :
     PowerSeries.X ∉ Set.range

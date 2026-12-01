@@ -155,12 +155,24 @@ noncomputable def PowerSeries.quotientSpanXSubCAlgEquiv (ha : a ∈ I) :
   (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient.symm.trans
     (_root_.Polynomial.quotientSpanXSubCAlgEquiv a)
 
+/-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` evaluates a polynomial at `a`. -/
+@[simp]
+theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe (ha : a ∈ I) (q : A[X]) :
+    PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ (q : A⟦X⟧)) = q.eval a := by
+  rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply,
+    ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk, AlgEquiv.symm_apply_apply,
+    _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk]
+
 /-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` sends `X` to `a`. -/
 @[simp]
 theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_X (ha : a ∈ I) :
     PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ PowerSeries.X) = a := by
-  rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, ← Polynomial.coe_X,
-    ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk, AlgEquiv.symm_apply_apply,
-    _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk, Polynomial.eval_X]
+  simpa using PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe ha Polynomial.X
+
+/-- The inverse of `A⟦X⟧ ⧸ (X - a) ≃ A` is the algebra map. -/
+@[simp]
+theorem PowerSeries.quotientSpanXSubCAlgEquiv_symm_apply (ha : a ∈ I) (b : A) :
+    (PowerSeries.quotientSpanXSubCAlgEquiv ha).symm b = algebraMap A _ b := by
+  simpa using (PowerSeries.quotientSpanXSubCAlgEquiv ha).symm.commutes b
 
 end TauCeti

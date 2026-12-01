@@ -15,11 +15,12 @@ public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 
 The Breuil–Kisin prism is `(W(k)⟦u⟧, (E))` for an Eisenstein polynomial `E`, with Frobenius lift
 `φ = σ ∘ (u ↦ u ^ p)` applying the Witt vector Frobenius `σ` to the coefficients (see
-`TauCeti.DeltaRing.IsFrobeniusLift.powerSeries`). For `k = 𝔽_p` and `E = u - p` over `ℤ_p`:
+`TauCeti.DeltaRing.IsFrobeniusLift.powerSeries`). The checks:
 
-* `u` is not in the image of `φ` (`TauCeti.DeltaRing.X_notMem_range_map_comp_expand`, for any
-  nontrivial coefficient ring and any `σ`), so the prism is not perfect;
-* the ideal `(E)` of `ℤ_p⟦u⟧` is not `(p)`;
+* for any nontrivial `k` of characteristic `p`, `u` is not in the image of `φ` on `W(k)⟦u⟧`
+  (`TauCeti.DeltaRing.X_notMem_range_map_comp_expand`, for any nontrivial coefficient ring and
+  any `σ`), so the prism is not perfect;
+* for `E = u - p` over `ℤ_p`, the ideal `(E)` of `ℤ_p⟦u⟧` is not `(p)`;
 * `ℤ_p⟦u⟧ ⧸ (u - p) ≃ ℤ_p` via `u ↦ p` (`TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv`, from
   Mathlib's Weierstrass division and `Polynomial.quotientSpanXSubCAlgEquiv`).
 -/
