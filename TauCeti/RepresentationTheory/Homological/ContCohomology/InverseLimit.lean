@@ -26,12 +26,16 @@ Use `CategoryTheory.Limits.preservesLimitIso` for the comparison and
 `CategoryTheory.Limits.preservesLimitIso_hom_π` for its projections.
 
 `IsLimit.continuousInhomogeneousCochainsInverseLimitEquiv` identifies the inhomogeneous cochain
-module with the submodule of families compatible with every transition map. The coordinate
-differential formula uses `TopRep.continuousInhomogeneousCochainsD_apply`.
+of the limit with the submodule of families compatible with every transition map, using the
+underlying-space projections.
+`IsLimit.continuousInhomogeneousCochainsInverseLimitEquiv_continuousInhomogeneousCochainsD`
+states that this equivalence sends the limit coboundary to the stagewise coboundaries.
+When the stage actions are jointly continuous, `IsLimit.continuous_action_comp` gives joint
+continuity of the limit action, so the limit coboundary is defined.
 
-This is the cochain comparison underlying the inverse-limit discussion in K. Rubin,
-*Euler Systems*, Appendix B, §2. We use Mathlib's homogeneous cochains, constructed by iterated
-coinduction and invariants, and preservation of limits by compact-open mapping spaces.
+The homogeneous comparison underlies the inverse-limit discussion in K. Rubin, *Euler Systems*,
+Appendix B, §2. It uses Mathlib's homogeneous cochains, constructed by iterated coinduction
+and invariants, and preservation of limits by compact-open mapping spaces.
 The degree functors of the coinduced resolution, packaged as `TopRep.resolutionFunctor`,
 preserve limits of diagrams whose object type is small in their carrier universe `max v w`,
 the maximum of the group and caller carrier universes, again with no restriction on the
