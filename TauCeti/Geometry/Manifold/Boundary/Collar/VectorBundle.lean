@@ -64,19 +64,9 @@ private theorem exists_uniformDepth {N : Type*} [TopologicalSpace N] [CompactSpa
       exact hU.mem_nhds (hzero y)
   obtain ⟨W, hW, V, hV, hWV⟩ := Filter.mem_prod_iff.mp htube
   obtain ⟨O, hOV, hOo, h0O⟩ := mem_nhds_iff.mp hV
-  have hOimage : IsOpen (Subtype.val '' O : Set (EuclideanHalfSpace 1)) :=
-    (normalIioOpens 1).isOpen.isOpenMap_subtypeVal _ hOo
-  have h0image : (0 : EuclideanHalfSpace 1) ∈ Subtype.val '' O :=
-    ⟨normalIioOpensZero zero_lt_one, h0O, coe_normalIioOpensZero zero_lt_one⟩
-  obtain ⟨δ, hδ, hδO⟩ := exists_normalIio_subset hOimage h0image
-  refine ⟨min δ (1 / 2), lt_min hδ (by norm_num),
-    lt_of_le_of_lt (min_le_right _ _) (by norm_num), ?_⟩
-  intro y t ht
-  have htδ : t.val ∈ normalIio δ :=
-    (mem_normalIio).mpr (lt_of_lt_of_le ht (min_le_left _ _))
-  obtain ⟨t', ht'O, htt⟩ := hδO htδ
-  have hteq : t' = t := Subtype.ext htt
-  exact hWV ⟨subset_of_mem_nhdsSet hW (mem_univ y), hOV (hteq ▸ ht'O)⟩
+  obtain ⟨δ, hδ, hδ1, hδO⟩ := exists_forall_mem_of_normalIioOpensZero_mem zero_lt_one hOo h0O
+  refine ⟨δ, hδ, hδ1, fun y t ht ↦ ?_⟩
+  exact hWV ⟨subset_of_mem_nhdsSet hW (mem_univ y), hOV (hδO t ht)⟩
 
 
 
@@ -208,7 +198,9 @@ private theorem exists_admissibleMap (c : SmoothCollar n ∞ M) :
     change t = normalIioOpensZero one_pos at hp
     subst t
     exact (c.apply_zero y).symm
-  exact Pullback.exists_contMDiff_hom_map_I_eq_cast b₀ b₁ D hD hbase
+  obtain ⟨A, hA, hI, hcast⟩ :=
+    Pullback.exists_contMDiff_hom_map_smul_eq_cast (𝕜 := ℂ) (F := F) (V := V) b₀ b₁ D hD hbase
+  exact ⟨A, hA, fun p v ↦ hI p Complex.I v, hcast⟩
 
 private theorem exists_invertibleMap (c : SmoothCollar n ∞ M) :
     let b₀ := sourceBase c 1
