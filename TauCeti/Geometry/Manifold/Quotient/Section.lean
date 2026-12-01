@@ -44,8 +44,8 @@ discontinuous group of biholomorphisms are the invariant holomorphic sections of
   `TauCeti.contMDiff_pullback_section_iff_orbitRelQuotientRec`: the same, with the invariant
   section read as a section of the pullback bundle along the orbit projection.
 * `TauCeti.contMDiff_section_pullbackOrbitSection_orbitRelQuotientRec_iff`,
-  `ContMDiff.section_pullbackOrbitSection_orbitRelQuotientRec`: section descent along an
-  equivariant `C^m` map preserves `C^m` regularity.
+  `ContMDiff.section_pullbackOrbitSection_orbitRelQuotientRec`: pullback along an equivariant
+  `C^m` map commutes with descent along the orbit projections and preserves `C^m` regularity.
 
 ## References
 

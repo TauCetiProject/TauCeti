@@ -34,6 +34,14 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
+/-- Flipping the transpose `precomp 𝕜 T` gives the composition of `T` with the canonical map into
+the bidual. -/
+theorem flip_precomp (T : E →L[𝕜] F) :
+    (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).flip =
+      (NormedSpace.inclusionInDoubleDual 𝕜 F).comp T := by
+  ext x f
+  rfl
+
 section Norm
 
 variable [IsRCLikeNormedField 𝕜]
@@ -44,11 +52,8 @@ theorem norm_precomp (T : E →L[𝕜] F) :
     ‖(ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E)‖ = ‖T‖ := by
   let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   have h : (ContinuousLinearMap.precomp 𝕜 T).flip =
-      (NormedSpace.inclusionInDoubleDualLi (E := F) 𝕜).toContinuousLinearMap.comp T := by
-    ext x f
-    simp only [flip_apply, precomp_apply, comp_apply]
-    -- The bidual isometry has inclusionInDoubleDual as its underlying continuous linear map.
-    exact (NormedSpace.dual_def 𝕜 F (T x) f).symm
+      (NormedSpace.inclusionInDoubleDualLi (E := F) 𝕜).toContinuousLinearMap.comp T :=
+    flip_precomp T
   rw [← opNorm_flip, h]
   exact LinearIsometry.norm_toContinuousLinearMap_comp _
 

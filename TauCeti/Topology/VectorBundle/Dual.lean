@@ -91,10 +91,12 @@ def bundleDualEquiv (e : ∀ x, V₁ x ≃L[𝕜] V₂ x) (x : B) :
     StrongDual 𝕜 (V₂ x) ≃L[𝕜] StrongDual 𝕜 (V₁ x) :=
   (e x).symm.arrowCongr (ContinuousLinearEquiv.refl 𝕜 𝕜)
 
+/-- `TauCeti.bundleDualEquiv` acts on a functional by precomposition with `e x`. -/
 @[simp] theorem bundleDualEquiv_apply (e : ∀ x, V₁ x ≃L[𝕜] V₂ x) (x : B) (α : StrongDual 𝕜 (V₂ x)) :
     bundleDualEquiv e x α = ContinuousLinearMap.precomp 𝕜 (e x).toContinuousLinearMap α := by
   ext v; simp [bundleDualEquiv, ContinuousLinearEquiv.arrowCongr_apply]
 
+/-- The inverse of `TauCeti.bundleDualEquiv` dualizes the inverse family `fun y ↦ (e y).symm`. -/
 @[simp] theorem bundleDualEquiv_symm (e : ∀ x, V₁ x ≃L[𝕜] V₂ x) (x : B) :
     (bundleDualEquiv e x).symm = bundleDualEquiv (fun y ↦ (e y).symm) x := by
   simp [bundleDualEquiv]

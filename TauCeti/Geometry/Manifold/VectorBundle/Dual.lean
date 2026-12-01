@@ -115,17 +115,8 @@ theorem contMDiffWithinAt_clm_bundle_dual_precomp_iff {b : M → B}
   refine ⟨fun hdual ↦ ?_, ContMDiffWithinAt.clm_bundle_dual_precomp⟩
   rw [contMDiffWithinAt_hom_bundle] at hdual ⊢
   refine ⟨hdual.1, ?_⟩
-  -- Cache double-dual normed instances so `compL` synthesizes `TopologicalSpace`.
-  let _ : NormedAddCommGroup (StrongDual 𝕜 (StrongDual 𝕜 F₂)) := inferInstance
-  let _ : NormedSpace 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 F₂)) := inferInstance
-  let j₂ := inclusionInDoubleDualEquiv 𝕜 F₂
   let L_inv : (StrongDual 𝕜 F₂ →L[𝕜] StrongDual 𝕜 F₁) →L[𝕜] F₁ →L[𝕜] F₂ :=
-    (ContinuousLinearMap.compL 𝕜 F₁ (StrongDual 𝕜 (StrongDual 𝕜 F₂)) F₂
-      j₂.symm.toContinuousLinearMap).comp
-      (ContinuousLinearMap.flipₗᵢ 𝕜 (StrongDual 𝕜 F₂) F₁ 𝕜).toLinearIsometry.toContinuousLinearMap
-  have hret (T : F₁ →L[𝕜] F₂) : L_inv (ContinuousLinearMap.precomp 𝕜 T) = T := by
-    ext v; apply j₂.injective; ext α
-    simp [L_inv, j₂, NormedSpace.dual_def]
+    TauCeti.precompLeftInv 𝕜
   have hcomp := L_inv.contDiff.contMDiff.contMDiffAt.comp_contMDiffWithinAt x hdual.2
   have heq : (fun y ↦ ContinuousLinearMap.inCoordinates F₁ V₁ F₂ V₂ (b x) (b y) (b x) (b y) (A y))
       =ᶠ[𝓝[insert x s] x] fun y ↦ L_inv (ContinuousLinearMap.inCoordinates (StrongDual 𝕜 F₂)
@@ -134,8 +125,9 @@ theorem contMDiffWithinAt_clm_bundle_dual_precomp_iff {b : M → B}
     filter_upwards
       [hdual.1.insert.continuousWithinAt.eventually_mem_baseSet_trivializationAt F₁ V₁]
       with y hy₁
+    dsimp only [L_inv]
     rw [ContinuousLinearMap.inCoordinates_precomp (F₃ := 𝕜) (Trivial B 𝕜) (A y) hy₁
-      (by simp [Trivial.eq_trivialization]), hret]
+      (by simp [Trivial.eq_trivialization]), TauCeti.precompLeftInv_precomp]
   exact hcomp.congr_of_eventuallyEq_insert heq
 
 /-- Over a complete field with finite-dimensional target model fibre `F₂`, a Hom-bundle section

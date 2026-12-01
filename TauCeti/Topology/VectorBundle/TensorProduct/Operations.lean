@@ -17,7 +17,7 @@ public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
 For finite-rank topological vector bundles over a complete nontrivially normed field `𝕜`, this file
 constructs the universal property (`TauCeti.bundleTensorLift`, `TauCeti.eq_bundleTensorLift_iff`,
 `TauCeti.continuous_bundleTensorLift_iff`, lifting `ContinuousLinearMap.tensorLift`) into any
-normed-fibre (not necessarily finite-rank) vector bundle, functoriality
+vector bundle with a normed model fibre (not necessarily finite-rank), functoriality
 (`TauCeti.bundleTensorMap`, `TauCeti.bundleTensorCongrHomeomorph`, from
 `ContinuousLinearMap.tensorMap`), symmetry and associativity homeomorphisms, and the dual-tensor-Hom
 isomorphism (`TauCeti.bundleDualTensorHomHomeomorph`).
@@ -60,8 +60,9 @@ theorem bundleTensorLift_eq (Φ : ∀ x, E₁ x →L[𝕜] E₂ x →L[𝕜] E�
 it agrees with `Φ x` on pure tensors. -/
 theorem eq_bundleTensorLift_iff {Φ : ∀ x, E₁ x →L[𝕜] E₂ x →L[𝕜] E₃ x} {x : B}
     {ψ : E₁ x ⊗[𝕜] E₂ x →L[𝕜] E₃ x} :
-    ψ = bundleTensorLift Φ x ↔ ∀ v w, ψ (v ⊗ₜ[𝕜] w) = Φ x v w :=
-  (Φ x).eq_tensorLift_iff
+    ψ = bundleTensorLift Φ x ↔ ∀ v w, ψ (v ⊗ₜ[𝕜] w) = Φ x v w := by
+  rw [bundleTensorLift_eq]
+  exact (Φ x).eq_tensorLift_iff
 end LiftFiber
 section DualTensorHomFiber
 variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]

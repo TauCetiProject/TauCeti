@@ -62,8 +62,9 @@ theorem orbitRelQuotientRec_pullbackOrbitSection
 @[simp] theorem lift_pullbackOrbitSection (F : Type*) (t) (x' : M') :
     Pullback.lift ψ.orbitRelQuotientMap (TotalSpace.mk' F (E := ψ.orbitRelQuotientMap *ᵖ V)
         (Quotient.mk (MulAction.orbitRel G' M') x') (ψ.pullbackOrbitSection t x')) =
-      TotalSpace.mk' F (Quotient.mk (MulAction.orbitRel G M) (ψ x')) (t (ψ x')) :=
-  TotalSpace.mk_cast (ψ.orbitRelQuotientMap_mk x').symm (t (ψ x'))
+      TotalSpace.mk' F (Quotient.mk (MulAction.orbitRel G M) (ψ x')) (t (ψ x')) := by
+  rw [Pullback.lift_mk ψ.orbitRelQuotientMap _ (ψ.pullbackOrbitSection t x')]
+  exact TotalSpace.mk_cast (ψ.orbitRelQuotientMap_mk x').symm (t (ψ x'))
 
 end PullbackSection
 
@@ -89,9 +90,14 @@ theorem lift_totalSpaceMap_pullbackOrbitSection_orbitRelQuotientRec
           (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) p.proj p.snd)) =
       TotalSpace.mk' F₂ (ψ.orbitRelQuotientMap p.proj)
         (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ
-          (ψ.orbitRelQuotientMap p.proj) p.snd) :=
-  congrArg (fun T : V (ψ.orbitRelQuotientMap p.proj) →L[𝕜] W (ψ.orbitRelQuotientMap p.proj) ↦
-      TotalSpace.mk' F₂ (ψ.orbitRelQuotientMap p.proj) (T p.snd))
+          (ψ.orbitRelQuotientMap p.proj) p.snd) := by
+  set T := MulAction.orbitRelQuotientRec
+    (V := fun q' ↦ (ψ.orbitRelQuotientMap *ᵖ V) q' →L[𝕜] (ψ.orbitRelQuotientMap *ᵖ W) q')
+    (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
+    (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) p.proj
+  rw [Pullback.lift_mk ψ.orbitRelQuotientMap p.proj (T p.snd)]
+  exact congrArg (fun S : V (ψ.orbitRelQuotientMap p.proj) →L[𝕜] W (ψ.orbitRelQuotientMap p.proj) ↦
+      TotalSpace.mk' F₂ (ψ.orbitRelQuotientMap p.proj) (S p.snd))
     (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ p.proj)
 
 end TotalSpaceMap

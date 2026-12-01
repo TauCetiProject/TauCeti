@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Determinant
 
 For vector bundles over `M ⧸ G`, quotient descent preserves `C^m` regularity (`m ≤ n`) of
 scalar endomorphism determinants (`ContMDiff.orbitRelQuotientLift_det`), characterizes
-automorphisms
+automorphisms of finite-rank bundles
 (`TauCeti.exists_bundleDiffeomorph_orbitRelQuotientRec_iff_contMDiff_and_det_ne_zero`), and
 commutes with `TauCeti.DetBundle.map` between equal-rank bundles
 (`TauCeti.DetBundle.map_orbitRelQuotientRec`,
@@ -72,7 +72,7 @@ theorem exists_bundleDiffeomorph_orbitRelQuotientRec_iff_contMDiff_and_det_ne_ze
   rw [exists_bundleDiffeomorph_iff_contMDiff_and_det_ne_zero,
     contMDiff_totalSpaceMap_orbitRelQuotientRec_iff hm]
   exact and_congr_right fun _ ↦
-    Quotient.mk_surjective.forall.trans (by simp only [MulAction.orbitRelQuotientRec_mk])
+    MulAction.forall_orbitRelQuotientRec_iff (ht := hφ) (fun q (T : V q →L[𝕜] V q) ↦ T.det ≠ 0)
 
 end Manifold
 
@@ -86,8 +86,10 @@ variable {G X 𝕜 F₁ F₂ : Type*} [Group G] [MulAction G X] [NontriviallyNor
   [∀ q, AddCommGroup (V₁ q)] [∀ q, Module 𝕜 (V₁ q)] [∀ q, TopologicalSpace (V₁ q)]
   [∀ q, AddCommGroup (V₂ q)] [∀ q, Module 𝕜 (V₂ q)] [∀ q, TopologicalSpace (V₂ q)]
 
-/-- Determinant-line functoriality commutes with quotient descent
-`MulAction.orbitRelQuotientRec`. -/
+/-- `TauCeti.DetBundle.map`, the induced map on degree-`r` exterior powers
+(`r = Module.finrank 𝕜 F₁`), commutes with quotient descent `MulAction.orbitRelQuotientRec`. When
+`V₁` and `V₂` are vector bundles with finite-dimensional model fibres `F₁` and `F₂`, `r` is their
+common finite fibre rank and this is functoriality of determinant lines under descent. -/
 theorem DetBundle.map_orbitRelQuotientRec (hr : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F₂)
     {φ : ∀ x : X, V₁ (Quotient.mk (MulAction.orbitRel G X) x) →L[𝕜]
       V₂ (Quotient.mk (MulAction.orbitRel G X) x)}

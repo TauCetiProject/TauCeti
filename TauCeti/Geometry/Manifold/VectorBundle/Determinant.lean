@@ -134,23 +134,19 @@ instance TauCeti.DetBundle.instIsContMDiffVectorPrebundle [ContMDiffVectorBundle
     (TauCeti.DetBundle.vectorPrebundle 𝕜 F V).IsContMDiff IB n where
   exists_contMDiffCoordChange := by
     intro _ h₁ _ h₂
-    obtain ⟨e, he, rfl⟩ := TauCeti.DetBundle.mem_vectorPrebundle_pretrivializationAtlas h₁
-    obtain ⟨e', he', rfl⟩ := TauCeti.DetBundle.mem_vectorPrebundle_pretrivializationAtlas h₂
+    obtain ⟨e, he, rfl⟩ := TauCeti.DetBundle.mem_vectorPrebundle_pretrivializationAtlas_iff.1 h₁
+    obtain ⟨e', he', rfl⟩ := TauCeti.DetBundle.mem_vectorPrebundle_pretrivializationAtlas_iff.1 h₂
     have hcont : ContMDiffOn IB 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜) n
-        (fun x ↦ (e.coordChangeL 𝕜 e' x : F →L[𝕜] F).det • ContinuousLinearMap.id 𝕜 𝕜)
+        (TauCeti.DetBundle.pretrivializationCoordChange (𝕜 := 𝕜) e e')
         (e.baseSet ∩ e'.baseSet) :=
       (((ContinuousLinearMap.contDiff_det (𝕜 := 𝕜) (E := F) (r := n)).contMDiff.comp_contMDiffOn
         (contMDiffOn_coordChangeL (IB := IB) e e')).smul
-          (contMDiffOn_const (c := ContinuousLinearMap.id 𝕜 𝕜))).congr fun _ _ ↦ rfl
-    refine ⟨fun x ↦ (e.coordChangeL 𝕜 e' x : F →L[𝕜] F).det • ContinuousLinearMap.id 𝕜 𝕜,
-      by simpa only [TauCeti.DetBundle.pretrivialization_baseSet] using hcont, ?_⟩
-    rintro x hx c
-    rw [TauCeti.DetBundle.pretrivialization_baseSet, TauCeti.DetBundle.pretrivialization_baseSet]
-      at hx
-    rw [TauCeti.DetBundle.pretrivialization_symm_apply e hx.1,
-      TauCeti.DetBundle.pretrivialization_apply_mk e' hx.2,
-      TauCeti.DetBundle.chartCoord_chartCoord_symm]
-    rfl
+          (contMDiffOn_const (c := ContinuousLinearMap.id 𝕜 𝕜))).congr fun _ _ ↦
+        TauCeti.DetBundle.pretrivializationCoordChange_eq (𝕜 := 𝕜) e e' _
+    refine ⟨TauCeti.DetBundle.pretrivializationCoordChange (𝕜 := 𝕜) e e',
+      by simpa only [TauCeti.DetBundle.pretrivialization_baseSet] using hcont,
+      fun _ hx c ↦ TauCeti.DetBundle.pretrivializationCoordChange_apply (𝕜 := 𝕜) e e'
+        (by simpa only [TauCeti.DetBundle.pretrivialization_baseSet] using hx) c⟩
 
 /-- The determinant line bundle of a `C^n` finite-rank vector bundle is a `C^n` vector bundle. -/
 instance _root_.ContMDiffVectorBundle.detBundle [ContMDiffVectorBundle n F V IB] :

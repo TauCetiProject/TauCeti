@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 /-!
 # Compatibility of quotient bundle descent with tensor products
 
-For finite-rank vector bundles over `M ⧸ G` carrying the `𝕜`-module topology, quotient descent
-preserves `C^m` regularity (`m ≤ n`) for pure tensors
+For finite-rank vector bundles over `M ⧸ G` whose tensor-product fibres carry the `𝕜`-module
+topology, quotient descent preserves `C^m` regularity (`m ≤ n`) for pure tensors
 (`ContMDiff.section_tmul_orbitRelQuotientRec`), `bundleTensorLift`
 (`TauCeti.contMDiff_totalSpaceMap_bundleTensorLift_orbitRelQuotientRec_iff`), `bundleTensorMap`
 (`ContMDiff.totalSpaceMap_bundleTensorMap_orbitRelQuotientRec`,
@@ -68,9 +68,10 @@ theorem _root_.ContMDiff.section_tmul_orbitRelQuotientRec
           (MulAction.apply₂_smul_heq (fun _ v w ↦ v ⊗ₜ[𝕜] w) ht₁ ht₂) q)) :=
   (contMDiff_section_orbitRelQuotientRec_iff hm).2 (ht₁_smooth.tmul_section ht₂_smooth)
 
-/-- **Quotient `C^m` universal property of `V₁ ⊗ V₂`.** Into any normed-fibre target bundle `V₃`
-over `M ⧸ G`, the descended linear bundle map `orbitRelQuotientRec (fun x ↦ (Φ x).tensorLift) ...`
-induces a `C^m` map of total spaces (`m ≤ n`) iff the invariant bilinear family `Φ` is `C^m`. -/
+/-- **Quotient `C^m` universal property of `V₁ ⊗ V₂`.** Into any target vector bundle `V₃` over
+`M ⧸ G` with a normed model fibre `F₃`, the descended linear bundle map
+`orbitRelQuotientRec (fun x ↦ (Φ x).tensorLift) ...` induces a `C^m` map of total spaces
+(`m ≤ n`) iff the invariant bilinear family `Φ` is `C^m`. -/
 theorem contMDiff_totalSpaceMap_bundleTensorLift_orbitRelQuotientRec_iff
     {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃]
     {V₃ : MulAction.orbitRel.Quotient G M → Type*} [∀ q, AddCommGroup (V₃ q)]
@@ -202,15 +203,21 @@ theorem contMDiff_section_bundleDualTensorHom_orbitRelQuotientRec_iff
           (E := fun q ↦ StrongDual 𝕜 (V₁ q) ⊗[𝕜] V₂ q)
           (Quotient.mk (MulAction.orbitRel G M) x) (τ x)) := by
   let Φ := bundleDualTensorHomDiffeomorph I m F₁ V₁ F₂ V₂
-  rw [← contMDiff_section_orbitRelQuotientRec_iff (ht := hτ) hm]
-  simp only [← MulAction.apply_orbitRelQuotientRec
-    (fun q t ↦ bundleDualTensorHom (E₁ := V₁) (E₂ := V₂) q t) hτ]
-  exact ⟨fun h ↦ (Φ.symm.contMDiff.comp h).congr fun q ↦ by
-      simp only [Function.comp_apply, Φ, bundleDualTensorHomDiffeomorph_symm_apply]
-      rw [← bundleDualTensorHomEquiv_toContinuousLinearMap (F₁ := F₁) (F₂ := F₂),
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply],
-    fun h ↦ (Φ.contMDiff.comp h).congr fun q ↦ by
-      simp [Φ, ← ContinuousLinearEquiv.coe_coe, bundleDualTensorHomEquiv_toContinuousLinearMap]⟩
+  have hsec : (fun q ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun q ↦ V₁ q →L[𝕜] V₂ q) q
+        (MulAction.orbitRelQuotientRec (V := fun q ↦ V₁ q →L[𝕜] V₂ q)
+          (fun x ↦ bundleDualTensorHom (E₁ := V₁) (E₂ := V₂)
+            (Quotient.mk (MulAction.orbitRel G M) x) (τ x))
+          (MulAction.apply_smul_heq
+            (fun q t ↦ bundleDualTensorHom (E₁ := V₁) (E₂ := V₂) q t) hτ) q)) =
+      Φ ∘ fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 (StrongDual 𝕜 F₁) F₂)
+        (E := fun q ↦ StrongDual 𝕜 (V₁ q) ⊗[𝕜] V₂ q) q
+        (MulAction.orbitRelQuotientRec
+          (V := fun q ↦ StrongDual 𝕜 (V₁ q) ⊗[𝕜] V₂ q) τ hτ q) := by
+    funext q
+    simp [Φ, MulAction.apply_orbitRelQuotientRec
+      (fun q t ↦ bundleDualTensorHom (E₁ := V₁) (E₂ := V₂) q t) hτ,
+      ← ContinuousLinearEquiv.coe_coe, bundleDualTensorHomEquiv_toContinuousLinearMap]
+  rw [hsec, Φ.contMDiff_diffeomorph_comp_iff le_rfl, contMDiff_section_orbitRelQuotientRec_iff hm]
 
 end Manifold
 

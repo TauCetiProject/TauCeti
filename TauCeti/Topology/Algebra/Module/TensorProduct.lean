@@ -185,8 +185,8 @@ noncomputable def tensorLift (Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃) : V₁ 
 with `Φ` on pure tensors. -/
 theorem eq_tensorLift_iff {Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃}
     {ψ : V₁ ⊗[𝕜] V₂ →L[𝕜] V₃} : ψ = Φ.tensorLift ↔ ∀ v w, ψ (v ⊗ₜ[𝕜] w) = Φ v w :=
-  ⟨fun h v w ↦ by simp [h],
-    fun h ↦ ContinuousLinearMap.coe_injective (_root_.TensorProduct.lift.unique h)⟩
+  ⟨fun h v w ↦ by simp [h], fun h ↦ ContinuousLinearMap.coe_injective <| by
+    rw [toLinearMap_tensorLift]; exact _root_.TensorProduct.lift.unique h⟩
 
 end SingleFiberLift
 
@@ -219,7 +219,9 @@ noncomputable def tensorMap (f : V₁ →L[𝕜] V₁') (g : V₂ →L[𝕜] V�
 @[simp] theorem tensorMap_id :
     (ContinuousLinearMap.id 𝕜 V₁).tensorMap (ContinuousLinearMap.id 𝕜 V₂) =
       ContinuousLinearMap.id 𝕜 (V₁ ⊗[𝕜] V₂) :=
-  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun _root_.TensorProduct.map_id x
+  ContinuousLinearMap.coe_injective <| by
+    simp only [toLinearMap_tensorMap, ContinuousLinearMap.coe_id,
+      _root_.TensorProduct.map_id]
 
 /-- Tensor product of continuous linear maps respects composition. -/
 theorem tensorMap_comp {V₁'' V₂'' : Type*}
@@ -228,8 +230,10 @@ theorem tensorMap_comp {V₁'' V₂'' : Type*}
     [TopologicalSpace (V₁'' ⊗[𝕜] V₂'')] [IsModuleTopology 𝕜 (V₁'' ⊗[𝕜] V₂'')]
     (f₂ : V₁' →L[𝕜] V₁'') (g₂ : V₂' →L[𝕜] V₂'') (f₁ : V₁ →L[𝕜] V₁') (g₁ : V₂ →L[𝕜] V₂') :
     (f₂.comp f₁).tensorMap (g₂.comp g₁) = (f₂.tensorMap g₂).comp (f₁.tensorMap g₁) :=
-  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun
-    (_root_.TensorProduct.map_comp f₂.toLinearMap g₂.toLinearMap f₁.toLinearMap g₁.toLinearMap) x
+  ContinuousLinearMap.coe_injective <| by
+    rw [toLinearMap_tensorMap, ContinuousLinearMap.toLinearMap_comp,
+      ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
+      toLinearMap_tensorMap, toLinearMap_tensorMap, _root_.TensorProduct.map_comp]
 
 end SingleFiberMap
 

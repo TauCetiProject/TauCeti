@@ -106,18 +106,6 @@ theorem existsUnique_contMDiff_bundleMap_iff (hm : m ≤ n) :
     intro ψ hψ
     exact MulAction.eq_orbitRelQuotientRec_iff.2 hψ.2
 
-private theorem bijective_orbitRelQuotientRec_iff {G X 𝕜 : Type*} [Group G] [MulAction G X]
-    [Semiring 𝕜] {V W : MulAction.orbitRel.Quotient G X → Type*}
-    [∀ q, AddCommMonoid (V q)] [∀ q, Module 𝕜 (V q)] [∀ q, TopologicalSpace (V q)]
-    [∀ q, AddCommMonoid (W q)] [∀ q, Module 𝕜 (W q)] [∀ q, TopologicalSpace (W q)]
-    {φ : ∀ x : X, V (Quotient.mk (MulAction.orbitRel G X) x) →L[𝕜]
-      W (Quotient.mk (MulAction.orbitRel G X) x)}
-    (hφ : ∀ (g : G) (x : X), φ (g • x) ≍ φ x) :
-    (∀ q, Function.Bijective
-      (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ q)) ↔
-      ∀ x, Function.Bijective (φ x) :=
-  Quotient.mk_surjective.forall.trans (by simp only [MulAction.orbitRelQuotientRec_mk])
-
 /-- The descended linear family underlies a `C^m` diffeomorphism of total spaces exactly when
 its pulled-back Hom section is `C^m` and all its fibre maps upstairs are bijective. Smoothness of
 the inverse downstairs follows automatically. -/
@@ -132,7 +120,8 @@ theorem exists_bundleDiffeomorph_orbitRelQuotientRec_iff (hm : m ≤ n) :
                 C(M, MulAction.orbitRel.Quotient G M)) *ᵖ (fun q ↦ V q →L[𝕜] W q)))) ∧
         ∀ x, Function.Bijective (φ x) := by
   rw [exists_bundleDiffeomorph_iff, contMDiff_totalSpaceMap_orbitRelQuotientRec_iff hm]
-  exact and_congr_right fun _ ↦ bijective_orbitRelQuotientRec_iff hφ
+  exact and_congr_right fun _ ↦ MulAction.forall_orbitRelQuotientRec_iff (ht := hφ)
+    (fun q (T : V q →L[𝕜] W q) ↦ Function.Bijective T)
 
 section EquivariantPullback
 
@@ -203,7 +192,8 @@ theorem exists_bundleDiffeomorph_pullbackOrbitSection_orbitRelQuotientRec {ψ : 
   exact (congrArg (fun T : V (ψ.orbitRelQuotientMap q') →L[𝕜] W (ψ.orbitRelQuotientMap q') ↦
       Function.Bijective T)
     (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ q')).mpr
-    ((bijective_orbitRelQuotientRec_iff hφ).2 hbij _)
+    ((MulAction.forall_orbitRelQuotientRec_iff (ht := hφ)
+        (fun q (T : V q →L[𝕜] W q) ↦ Function.Bijective T)).2 hbij _)
 
 end EquivariantPullback
 

@@ -39,7 +39,6 @@ theorem fiber_compContinuousLinearMap_eq_det_smul
     (α : V x [⋀^ι]→L[𝕜] 𝕜) (A : V x →L[𝕜] V x) :
     α.compContinuousLinearMap A = A.det • α := by
   let _ : FiniteDimensional 𝕜 (V x) := VectorBundle.finiteDimensional 𝕜 F V x
-  let e := (trivializationAt F V x).continuousLinearEquivAt 𝕜 x (mem_baseSet_trivializationAt F V x)
-  exact α.compContinuousLinearMap_eq_det_smul (h.trans e.toLinearEquiv.symm.finrank_eq) A
+  exact α.compContinuousLinearMap_eq_det_smul (h.trans (VectorBundle.finrank_eq 𝕜 F V x).symm) A
 
 end TauCeti
