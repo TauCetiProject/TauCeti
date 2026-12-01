@@ -39,10 +39,12 @@ the divided powers of `J` restrict to the principal divided powers of `J₀`
 (`TauCeti.periodPDEnvelope.xiIdealDividedPowers`) and to the canonical divided powers of `p D`
 (`TauCeti.periodPDEnvelope.spanNatCastDividedPowers`), which agree on `J₀ ∩ p D`.
 
-The envelope is unchanged by unit multiples of `ξ`: for `a ∈ A` the envelope of `a * ξ` is
-contained in that of `ξ` through a divided power morphism, which sends the ideals `J₀` and `J` of
-the envelope of `a * ξ` into those of `ξ`; for a unit `u` the envelopes of `u * ξ` and `ξ`
-coincide, with the same ideals `J₀` and `J`.
+For `a ∈ A` the envelope of `a * ξ` is contained in that of `ξ`
+(`TauCeti.periodPDEnvelope_mul_left_le`), with equality for a unit multiple
+(`TauCeti.periodPDEnvelope_mul_left_unit`). The inclusion's preservation of the distinguished
+ideals and divided powers follows from the functorial maps in
+`TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map`, via
+`TauCeti.periodPDEnvelope.toRingHom_inclusion_eq_mapPeriodPDEnvelope`.
 
 ## Main definitions
 

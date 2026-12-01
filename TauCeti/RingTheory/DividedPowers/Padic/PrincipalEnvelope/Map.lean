@@ -94,6 +94,8 @@ def mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ) :
       exact ⟨n, by simp⟩)
   refine (F.comp (periodPDEnvelope p A ξ).val.toRingHom).codRestrict
     (periodPDEnvelope p B η).toSubring fun ⟨x, hx⟩ ↦ ?_
+  -- Unfold the inclusion and subring membership before induction, so its motive depends
+  -- only on the ambient element, rather than on its proof of membership in the envelope.
   suffices F x ∈ periodPDEnvelope p B η from this
   rw [periodPDEnvelope_eq_adjoin] at hx
   induction hx using Algebra.adjoin_induction with
@@ -225,17 +227,13 @@ def mapPeriodPDEnvelope (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η
     (by
       apply periodPDEnvelope.ringHom_ext p B η (periodPDEnvelope.isSMulRegular_factorial p B η)
       intro b
-      simp only [RingHom.comp_apply]
-      rw [(e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h' b,
-        (e : A →+* B).mapPeriodPDEnvelope_algebraMap h ((e.symm : B →+* A) b)]
-      simp)
+      simp [(e : A →+* B).mapPeriodPDEnvelope_algebraMap h,
+        (e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h'])
     (by
       apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p A ξ)
       intro a
-      simp only [RingHom.comp_apply]
-      rw [(e : A →+* B).mapPeriodPDEnvelope_algebraMap h a,
-        (e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h' ((e : A →+* B) a)]
-      simp)
+      simp [(e : A →+* B).mapPeriodPDEnvelope_algebraMap h,
+        (e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h'])
 
 /-- The forward homomorphism of the induced equivalence is the induced envelope map. -/
 @[simp]
@@ -268,12 +266,8 @@ theorem mapPeriodPDEnvelope_trans (e : A ≃+* B) (f : B ≃+* C)
   apply RingEquiv.toRingHom_injective
   apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p C ζ)
   intro a
-  simp only [toRingHom_eq_coe, coe_toRingHom, trans_apply, mapPeriodPDEnvelope_apply]
-  rw [((e.trans f : A ≃+* C) : A →+* C).mapPeriodPDEnvelope_algebraMap
-      (hf.trans (map_dvd f he)) a,
-    (e : A →+* B).mapPeriodPDEnvelope_algebraMap he a,
-    (f : B →+* C).mapPeriodPDEnvelope_algebraMap hf ((e : A →+* B) a)]
-  rfl
+  simp [(e : A →+* B).mapPeriodPDEnvelope_algebraMap he,
+    (f : B →+* C).mapPeriodPDEnvelope_algebraMap hf]
 
 /-- Inverting an induced envelope equivalence agrees with inducing the inverse equivalence. -/
 @[simp]
