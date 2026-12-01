@@ -79,12 +79,9 @@ theorem disjoint_range_mulVecLin_ker_of_mul_eq_one [Fintype σ] [Fintype P] [Dec
     Disjoint (LinearMap.range x.mulVecLin) (LinearMap.ker A.mulVecLin) := by
   rw [Submodule.disjoint_def]
   rintro _ ⟨r, rfl⟩ hker
-  have hr : r = 0 := by
-    calc r = (u * (A * x)) *ᵥ r := by rw [hu, one_mulVec]
-      _ = u *ᵥ (A *ᵥ (x *ᵥ r)) := by rw [← mulVec_mulVec, ← mulVec_mulVec]
-      _ = 0 := by
-        rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply] at hker
-        rw [hker, mulVec_zero]
+  have hr : r = 0 := mulVec_injective_of_mul_eq_one hu <| by
+    rw [← mulVec_mulVec, mulVec_zero]
+    exact LinearMap.mem_ker.mp hker
   simp [hr]
 
 /-- If `u * (A * x) = 1`, `A * y = 0`, and `l * y = 1`, then only the zero combination of the
@@ -99,8 +96,7 @@ theorem eq_zero_of_mulVec_mem_range_mulVecLin [Fintype σ] [Fintype P] [Fintype 
     mul_eq_zero_iff_range_mulVecLin_le_ker.mp hAy ⟨t, rfl⟩
   have hyt : y *ᵥ t = 0 :=
     Submodule.disjoint_def.mp (disjoint_range_mulVecLin_ker_of_mul_eq_one hu) _ ht hker
-  calc t = (l * y) *ᵥ t := by rw [hl, one_mulVec]
-    _ = 0 := by rw [← mulVec_mulVec, hyt, mulVec_zero]
+  exact mulVec_injective_of_mul_eq_one hl (by rw [hyt, mulVec_zero])
 
 end CommSemiring
 
@@ -203,9 +199,8 @@ theorem eq_zero_of_mulVec_mem (h : IsKernelExtension A x L y) (t : Fin s → K)
   obtain ⟨M, hM⟩ := h.exists_leftInv
   have hzero : fromCols x y *ᵥ Sum.elim r (-t) = 0 := by
     rw [fromCols_mulVec_sumElim, mulVec_neg, ← mulVecLin_apply, hr, add_neg_cancel]
-  have hcomb : Sum.elim r (-t) = 0 := by
-    calc Sum.elim r (-t) = (M * fromCols x y) *ᵥ Sum.elim r (-t) := by rw [hM, one_mulVec]
-      _ = 0 := by rw [← mulVec_mulVec, hzero, mulVec_zero]
+  have hcomb : Sum.elim r (-t) = 0 :=
+    mulVec_injective_of_mul_eq_one hM (by rw [hzero, mulVec_zero])
   ext i
   exact neg_eq_zero.mp (congrFun hcomb (Sum.inr i))
 

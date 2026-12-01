@@ -88,6 +88,7 @@ vanishing on the range is a dot product with such a `z`.
   admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`: cancel an injective left factor even for
   matrices with an empty output-column index type.
+* `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
 * `Matrix.range_mulVecLin_eq_of_succ`: a matrix with columns in a submodule `L` of `R^(n+1)` has
   column range `L` if it reaches every vector of `L` below the top row and every vector of `L`
   supported on the top row.
@@ -116,6 +117,12 @@ theorem mul_left_cancel_of_mulVec_injective
     exact (hEmpty.false j).elim
   · let : Inhabited κ := ⟨Classical.choice hNonempty⟩
     exact (mul_right_injective_iff_mulVec_injective.mpr hL) hXY
+
+/-- If `L * M = 1`, then matrix-vector multiplication by `M` is injective. -/
+theorem mulVec_injective_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] {L : Matrix n m R} {M : Matrix m n R} (h : L * M = 1) :
+    Function.Injective M.mulVec :=
+  Function.LeftInverse.injective (g := L.mulVec) fun v ↦ by rw [mulVec_mulVec, h, one_mulVec]
 
 end LeftCancellation
 
@@ -258,29 +265,14 @@ theorem _root_.Submodule.exists_matrix_leftInv_range_mulVecLin_eq (L : Submodule
   classical
   let b : Module.Basis (Fin (Module.finrank K L)) K L := Module.finBasis K L
   let y : Matrix m (Fin (Module.finrank K L)) K := Matrix.of fun p j ↦ (b j : m → K) p
-  obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl L
-  set r : (m → K) →ₗ[K] L := L.projectionOnto Q hQ with hr_def
-  set l : Matrix (Fin (Module.finrank K L)) m K :=
-    LinearMap.toMatrix' (b.equivFun.toLinearMap.comp r) with hl_def
-  have hy_vec (c : Fin (Module.finrank K L) → K) : y *ᵥ c = (b.equivFun.symm c : m → K) := by
-    ext p
-    simp only [y, of_apply, mulVec, dotProduct, b.equivFun_symm_apply, Submodule.coe_sum,
-      SetLike.val_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  refine ⟨y, l, ?_, ?_⟩
-  · refine Matrix.ext_iff_mulVec.mpr fun c ↦ ?_
-    rw [one_mulVec, ← mulVec_mulVec, hy_vec, hl_def, ← toLin'_apply, toLin'_toMatrix',
-      LinearMap.comp_apply, hr_def, Submodule.projectionOnto_apply_left hQ, LinearEquiv.coe_coe,
-      b.equivFun.apply_symm_apply]
-  · ext v
-    simp only [LinearMap.mem_range, mulVecLin_apply]
-    constructor
-    · rintro ⟨c, rfl⟩
-      rw [hy_vec]
-      exact (b.equivFun.symm c).property
-    · intro hv
-      refine ⟨b.equivFun ⟨v, hv⟩, ?_⟩
-      rw [hy_vec, b.equivFun.symm_apply_apply]
+  have hcol : y.col = L.subtype ∘ b := by
+    ext j p
+    simp [y]
+  obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col
+    (hcol ▸ b.linearIndependent.map' L.subtype (Submodule.ker_subtype L))
+  refine ⟨y, l, hl, ?_⟩
+  rw [Matrix.range_mulVecLin, hcol, Set.range_comp, Submodule.span_image, b.span_eq,
+    Submodule.map_subtype_top]
 
 end Field
 
