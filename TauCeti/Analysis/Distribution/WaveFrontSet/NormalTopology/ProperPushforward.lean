@@ -103,15 +103,6 @@ theorem mem_supportedIn {u : WaveFrontSpace Ω Γ} :
     u ∈ supportedIn Ω Γ C ↔ dsupport u.toDistribution ⊆ C :=
   Iff.rfl
 
-omit [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] in
-/-- A map proper on `C` is proper on the support of every member of `𝓓'_Γ(Ω)` supported in `C`, so
-these members have pushforwards (`Distribution.pushforward`). -/
-theorem isProperOnSupport_of_mem_supportedIn
-    (hC : ∀ K : Set E', IsCompact K → K ⊆ Ω' → IsCompact ((Ω : Set E) ∩ C ∩ Φ ⁻¹' K))
-    {u : WaveFrontSpace Ω Γ} (hu : u ∈ supportedIn Ω Γ C) :
-    IsProperOnSupport u.toDistribution Φ Ω' :=
-  isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 hu)
-
 omit [FiniteDimensional ℝ E'] in
 /-- On the members of `𝓓'_Γ(Ω)` supported in `C`, the pushforward `Φ_* u` along a map proper on `C`
 agrees, on the test functions supported in a compact `K ⊆ Ω'`, with the pushforward `Φ_* (χ u)`
@@ -121,7 +112,7 @@ private theorem localFourier_pushforward_eq (hΦ : ContDiffOn ℝ ∞ Φ Ω)
     {K : Set E'} {χ : 𝓓(Ω, ℝ)} (hχ : ∀ᶠ x in 𝓝ˢ ((Ω : Set E) ∩ C ∩ Φ ⁻¹' K), χ x = 1)
     (u : supportedIn Ω Γ C) {φ : 𝓓(Ω', ℂ)} (hφK : tsupport φ ⊆ K) (η : E') :
     (pushforward (u : WaveFrontSpace Ω Γ).toDistribution Φ hΦ
-        (isProperOnSupport_of_mem_supportedIn hC u.property)).localFourier φ η =
+        (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))).localFourier φ η =
       (Distribution.cutoffPushforwardCLM χ Φ hΦ
         (u : WaveFrontSpace Ω Γ).toDistribution).localFourier φ η :=
   localFourier_pushforward hΦ _ (hχ.filter_mono (nhdsSet_mono
@@ -139,7 +130,8 @@ private theorem exists_continuous_seminorm_norm_localFourier_zero_le (hΦ : Cont
     (hSK : ∀ φ ∈ S, tsupport φ ⊆ K) :
     ∃ q : Seminorm ℂ (supportedIn Ω Γ C), Continuous q ∧ ∀ u : supportedIn Ω Γ C, ∀ φ ∈ S,
       ‖(pushforward (u : WaveFrontSpace Ω Γ).toDistribution Φ hΦ
-        (isProperOnSupport_of_mem_supportedIn hC u.property)).localFourier φ 0‖ ≤ q u := by
+        (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))).localFourier
+          φ 0‖ ≤ q u := by
   -- A cutoff `χ` equal to one near `Ω ∩ C ∩ Φ⁻¹(K)`, and the continuous map `u ↦ Φ_* (χ u)`.
   obtain ⟨χ, -, hχ, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤) (hC K hK hKΩ')
     Ω.isOpen (inter_subset_left.trans inter_subset_left) subset_rfl
@@ -160,7 +152,8 @@ private theorem exists_continuous_seminorm_decay_le (hΦ : ContDiffOn ℝ ∞ Φ
     (i : WaveFrontSeminormIndex Ω' (covectorPushforward ((Ω : Set E) ∩ C) Φ Γ)) :
     ∃ q : Seminorm ℂ (supportedIn Ω Γ C), Continuous q ∧ ∀ u : supportedIn Ω Γ C, ∀ η ∈ i.cone,
       (1 + ‖η‖) ^ i.order * ‖(pushforward (u : WaveFrontSpace Ω Γ).toDistribution Φ hΦ
-        (isProperOnSupport_of_mem_supportedIn hC u.property)).localFourier i.cutoff η‖ ≤ q u := by
+        (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))).localFourier
+          i.cutoff η‖ ≤ q u := by
   set K := tsupport i.cutoff
   -- The open set `W` of points `x ∈ Ω` at which `Φ x ∉ K` or `DΦ(x)ᵀ` vanishes on no nonzero
   -- covector of `V` contains `Ω ∩ C ∩ Φ⁻¹(K)`, since the data of the seminorm avoid `Φ_* Γ`.
@@ -216,21 +209,21 @@ def pushforwardCLM (Φ : E → E') (hΦ : ContDiffOn ℝ ∞ Φ Ω)
     supportedIn Ω Γ C →L[ℂ] WaveFrontSpace Ω' (covectorPushforward ((Ω : Set E) ∩ C) Φ Γ) :=
   let A : supportedIn Ω Γ C →ₗ[ℂ] WaveFrontSpace Ω' (covectorPushforward ((Ω : Set E) ∩ C) Φ Γ) :=
     { toFun u := mk (pushforward (u : WaveFrontSpace Ω Γ).toDistribution Φ hΦ
-          (isProperOnSupport_of_mem_supportedIn hC u.property))
+          (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)))
         (waveFrontSet_pushforward_subset_covectorPushforward hΦ _
           (u : WaveFrontSpace Ω Γ).waveFrontSet_toDistribution_subset
           (mem_supportedIn.1 u.property))
       map_add' u v := ext <| by
         rw [toDistribution_mk, map_add, toDistribution_mk, toDistribution_mk,
           ← pushforward_add
-            (isProperOnSupport_of_mem_supportedIn hC u.property)
-            (hT := isProperOnSupport_of_mem_supportedIn hC v.property)]
+            (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))
+            (hT := isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 v.property))]
         congr 1
         rw [Submodule.coe_add, map_add]
       map_smul' c u := ext <| by
         rw [toDistribution_mk, map_smul, toDistribution_mk, RingHom.id_apply,
           ← pushforward_smul
-            (hT := isProperOnSupport_of_mem_supportedIn hC u.property) c]
+            (hT := isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) c]
         congr 1
         rw [Submodule.coe_smul, map_smul] }
   ⟨A, continuous_linearMap_of_forall_isCompact_le A
@@ -248,7 +241,7 @@ theorem toDistribution_pushforwardCLM (hΦ : ContDiffOn ℝ ∞ Φ Ω)
     (u : supportedIn Ω Γ C) :
     (pushforwardCLM Φ hΦ hC hΓC hΓ hcone hΓ0 u).toDistribution =
       pushforward (u : WaveFrontSpace Ω Γ).toDistribution Φ hΦ
-        (isProperOnSupport_of_mem_supportedIn hC u.property) :=
+        (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) :=
   toDistribution_mk _ _
 
 end WaveFrontSpace
