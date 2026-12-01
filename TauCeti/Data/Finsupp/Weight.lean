@@ -75,8 +75,8 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
 * `Finsupp.weight_smul_left`: scaling the weight vector scales the weight.
 * `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
   the weight of `w`.
-* `Finsupp.weight_comp_eq_apply_linearCombination`, `Finsupp.weight_comp`: the weight of `u` for
-  the weights `f ∘ w` is `f (∑ i, u i • w i) = f (weight w u)`, for an additive map `f`.
+* `Finsupp.weight_comp`: the weight of `u` for the weights `f ∘ w` is `f (weight w u)`, for an
+  additive map `f`.
 * `Finsupp.weight_lt_weight_of_toLex_lt`: for integer weights `y ≥ 0` with `B * y j < y i`
   whenever `i < j`, the weight `weight y` is strictly monotone for the lexicographic order on
   exponent vectors of a fixed degree at most `B`.
@@ -287,19 +287,12 @@ theorem weight_add_const {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
   simp [weight_apply, degree_apply, Finsupp.sum, smul_add, Finset.sum_add_distrib,
     Finset.sum_smul]
 
-/-- The weight of `u` for the weights `f ∘ w` is the image under `f` of `∑ i, u i • w i`. -/
-theorem weight_comp_eq_apply_linearCombination {D : Type*} [AddCommMonoid M] [AddCommMonoid D]
-    (f : M →+ D) (w : σ → M) (u : σ →₀ ℕ) :
-    weight (f ∘ w) u = f (linearCombination ℕ w u) := by
-  simp [weight_apply, linearCombination_apply, map_finsuppSum]
-
 /-- The weight of `u` for the weights `f ∘ w` is the image under `f` of the weight of `u` for
-`w`. It is `weight_comp_eq_apply_linearCombination`, since `weight w u` is by definition
-`linearCombination ℕ w u`. -/
+`w`. -/
 @[simp]
 theorem weight_comp {D : Type*} [AddCommMonoid M] [AddCommMonoid D] (f : M →+ D) (w : σ → M)
-    (u : σ →₀ ℕ) : weight (f ∘ w) u = f (weight w u) :=
-  weight_comp_eq_apply_linearCombination f w u
+    (u : σ →₀ ℕ) : weight (f ∘ w) u = f (weight w u) := by
+  simp [weight_apply, map_finsuppSum]
 
 end Finsupp
 
