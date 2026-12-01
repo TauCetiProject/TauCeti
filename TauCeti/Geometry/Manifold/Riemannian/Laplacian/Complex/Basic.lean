@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Basic.Complex.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Complex
+import TauCeti.Geometry.Manifold.ContMDiff.Complex.Basic
 import TauCeti.Topology.Algebra.Support.Complex
 
 /-!

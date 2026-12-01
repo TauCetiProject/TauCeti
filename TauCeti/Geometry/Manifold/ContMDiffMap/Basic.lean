@@ -14,7 +14,8 @@ public import Mathlib.Geometry.Manifold.ContMDiffMap
 This file evaluates Mathlib's basic bundled `C^n` maps (`ContMDiffMap.id`, `ContMDiffMap.const`,
 `ContMDiffMap.fst`, `ContMDiffMap.snd`, and `ContMDiffMap.prodMk`) pointwise, and defines the
 `C^n` function `e^{t f}` of a real `C^n` function `f` (`ContMDiffMap.expMul`), with inverse
-`e^{-t f}` (`ContMDiffMap.expMul_mul_expMul_neg`). A continuous map is a `C⁰` map
+`e^{-t f}` (`ContMDiffMap.expMul_mul_expMul_neg`), and the complex exponential as a `C^n` map
+`ℂ → ℂ` over any field acting on `ℂ` (`ContMDiffMap.expMap`). A continuous map is a `C⁰` map
 (`ContMDiffMap.ofContinuous`), with the order written as the cast of the natural number `0`, and a
 `C^n` map between normed spaces is a bundled `C^n` map (`ContMDiffMap.ofContDiff`).
 -/
@@ -86,6 +87,17 @@ theorem coe_ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : ⇑(ofContDiff 
   (rfl)
 
 section Exp
+
+variable [NormedAlgebra 𝕜 ℂ] in
+/-- The complex exponential, as a `C^n` map `ℂ → ℂ`. -/
+noncomputable def expMap : C^n⟮𝓘(𝕜, ℂ), ℂ; 𝓘(𝕜, ℂ), ℂ⟯ :=
+  ⟨Complex.exp, Complex.contDiff_exp.contMDiff⟩
+
+variable [NormedAlgebra 𝕜 ℂ] in
+/-- The `C^n` map `ContMDiffMap.expMap` is the complex exponential. -/
+@[simp]
+theorem expMap_apply (z : ℂ) : (expMap : C^n⟮𝓘(𝕜, ℂ), ℂ; 𝓘(𝕜, ℂ), ℂ⟯) z = Complex.exp z :=
+  (rfl)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]

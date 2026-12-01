@@ -8,9 +8,10 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.Lift
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Geometry.Manifold.ContMDiff.ComplexLog
+import TauCeti.Geometry.Manifold.ContMDiff.Complex.Log
 
 /-!
 # Smooth logarithms of nonvanishing functions on simply connected manifolds
@@ -26,7 +27,7 @@ If `f` is `1` near a connected set `s` containing `x₀`, its branch vanishes ne
 `exp ((1 - t) • branchLog f x₀)` stays among the nowhere-vanishing functions equal to `1` near `s`
 (`ContMDiffMap.nonvanishingEqOneNear`); this formula is `C^n` in the time and the point jointly,
 and for each time it is the postcomposition of the scaled branch with the `C^n` map
-`ContMDiffMap.expMap`.
+`ContMDiffMap.expMap` (in `TauCeti.Geometry.Manifold.ContMDiffMap.Basic`).
 Its continuity in `f`, and the resulting contractibility of `ContMDiffMap.nonvanishingEqOneNear` in
 the weak Whitney topology, are in `TauCeti.Geometry.Manifold.ContMDiffMap.Chart.BranchLog`.
 
@@ -36,7 +37,6 @@ the weak Whitney topology, are in `TauCeti.Geometry.Manifold.ContMDiffMap.Chart.
   with principal value at `x₀`.
 * `ContMDiffMap.nonvanishingEqOneNear I n s`: the nowhere-vanishing `C^n` functions `M → ℂ` equal
   to `1` on a neighbourhood of `s`.
-* `ContMDiffMap.expMap`: the complex exponential, as a `C^n` map `ℂ → ℂ`.
 
 ## Main results
 
@@ -85,14 +85,6 @@ theorem mem_nonvanishingEqOneNear {s : Set M} :
 theorem one_mem_nonvanishingEqOneNear (s : Set M) :
     (1 : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) ∈ nonvanishingEqOneNear I n s :=
   ⟨by simp, by simp⟩
-
-/-- The complex exponential, as a `C^n` map `ℂ → ℂ`. -/
-def expMap : C^n⟮𝓘(𝕜, ℂ), ℂ; 𝓘(𝕜, ℂ), ℂ⟯ := ⟨exp, Complex.contDiff_exp.contMDiff⟩
-
-/-- The `C^n` map `ContMDiffMap.expMap` is the complex exponential. -/
-@[simp]
-theorem expMap_apply (z : ℂ) : (expMap : C^n⟮𝓘(𝕜, ℂ), ℂ; 𝓘(𝕜, ℂ), ℂ⟯) z = exp z :=
-  (rfl)
 
 /-! ### The branch of the logarithm -/
 
