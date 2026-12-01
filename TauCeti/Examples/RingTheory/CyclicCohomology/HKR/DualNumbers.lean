@@ -88,35 +88,31 @@ theorem iCycles_epsCycle :
       tensor k k[ε] 2 fun _ ↦ ε := by
   simp [epsCycle]
 
-private theorem toCycles_comp_lift_epsCochain :
-    ((chainComplex k k[ε]).sc 2).toCycles ≫ (chainComplex k k[ε]).iCycles 2 ≫
-      (chainComplexXIso k k[ε] 2).hom ≫ ModuleCat.ofHom (lift (epsCochain k)) = 0 := by
-  rw [← Category.assoc, HomologicalComplex.iCycles, ShortComplex.toCycles_i,
-    HomologicalComplex.shortComplexFunctor_obj_f]
-  have h (i : ℕ) : (chainComplex k k[ε]).d i 2 ≫ (chainComplexXIso k k[ε] 2).hom ≫
+/-- The cochain `ψ`, as a map out of degree-`2` chains, kills the boundaries from degree `3`. -/
+private theorem d_comp_lift_epsCochain :
+    (chainComplex k k[ε]).d 3 2 ≫ (chainComplexXIso k k[ε] 2).hom ≫
       ModuleCat.ofHom (lift (epsCochain k)) = 0 := by
-    by_cases hi : i = 3
-    · subst hi
-      rw [chainComplex_d_assoc, ← ModuleCat.ofHom_comp, lift_epsCochain_comp_b]
-      simp
-    · rw [(chainComplex k k[ε]).shape _ _ (fun h ↦ hi (by simpa using h.symm)), zero_comp]
-  exact h _
+  rw [chainComplex_d_assoc, ← ModuleCat.ofHom_comp, lift_epsCochain_comp_b]
+  simp
 
 /-- The functional on `HH_2(k[ε]/k)` induced by `ψ`. -/
 def epsHomology : (chainComplex k k[ε]).homology 2 ⟶ ModuleCat.of k k :=
   ((chainComplex k k[ε]).sc 2).descHomology
     ((chainComplex k k[ε]).iCycles 2 ≫ (chainComplexXIso k k[ε] 2).hom ≫
       ModuleCat.ofHom (lift (epsCochain k)))
-    (toCycles_comp_lift_epsCochain k)
+    (toCycles_comp_iCycles_comp_eq_zero k k[ε] (d_comp_lift_epsCochain k))
+
+/-- The functional induced by `ψ` evaluates `ψ` on the underlying chain of a cycle. -/
+@[simp]
+theorem epsHomology_homologyπ (z : (chainComplex k k[ε]).cycles 2) :
+    epsHomology k ((chainComplex k k[ε]).homologyπ 2 z) =
+      lift (epsCochain k) ((chainComplexXIso k k[ε] 2).hom ((chainComplex k k[ε]).iCycles 2 z)) :=
+  ConcreteCategory.congr_hom (((chainComplex k k[ε]).sc 2).π_descHomology _ _) z
 
 /-- The functional induced by `ψ` takes the value `1` on the class of `ε ⊗ ε ⊗ ε`. -/
 theorem epsHomology_homologyπ_epsCycle :
     epsHomology k ((chainComplex k k[ε]).homologyπ 2 (epsCycle k)) = 1 := by
-  have h := ConcreteCategory.congr_hom
-    (((chainComplex k k[ε]).sc 2).π_descHomology _ (toCycles_comp_lift_epsCochain k)) (epsCycle k)
-  simp only [ConcreteCategory.comp_apply] at h
-  rw [epsHomology, HomologicalComplex.homologyπ, h]
-  exact (congrArg (lift (epsCochain k)) (iCycles_epsCycle k)).trans (lift_epsCochain_tensor_eps k)
+  rw [epsHomology_homologyπ, iCycles_epsCycle, lift_epsCochain_tensor_eps]
 
 /-- **`HH_2(k[ε]/k) ≠ 0`** for a nonzero ring `k`: the class of `ε ⊗ ε ⊗ ε` is nonzero. -/
 theorem homologyπ_epsCycle_ne_zero [Nontrivial k] :
