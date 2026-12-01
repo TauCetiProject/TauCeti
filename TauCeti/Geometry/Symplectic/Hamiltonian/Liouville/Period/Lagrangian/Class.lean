@@ -30,9 +30,13 @@ the Poincaré lemma allows near every point (`TauCeti.exists_primitiveCover`). T
 (`IsLagrangianTorusFibration.sectionMapGraph_sectionMapGraph`). The classes `[α j - α i]` modulo
 the period lattice form the primitive cocycle of `s^* σ` (`TauCeti.primitiveCocycle`), the torsor
 cocycle of the local Lagrangian sections `s_i`. Its class does not depend on the choice of the
-primitives (`TauCeti.toHomology_primitiveCocycle_eq`). Informally, this class is, up to sign, the
-image of the de Rham class of `s^* σ` under `H²_dR(B) ≅ H¹(B; Z¹) → H¹(B; Z¹/Λ)`; that comparison
-is not formalized here.
+primitives (`TauCeti.toHomology_primitiveCocycle_eq`). It is the image of the class of `s^* σ` in
+`H¹(U; Z¹)` under the projection `Z¹ → Z¹/Λ` (`TauCeti.homologyMap_toHomology_primitiveCocycle`),
+and it only depends on the de Rham class of `s^* σ`
+(`TauCeti.toHomology_primitiveCocycle_eq_of_sub_mem_exactForms`); the class of `s^* σ` in
+`H¹(U; Z¹)` vanishes exactly when `s^* σ` is exact
+(`TauCeti.toHomology_primitiveCocycle_bot_eq_zero_iff`). The surjectivity of
+`H²_dR(B) → H¹(U; Z¹)` is not formalized here.
 
 **The Lagrangian class is the obstruction to a Lagrangian section**
 (`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain`,
