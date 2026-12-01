@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Renewal.Bernoulli.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Multiples
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -111,10 +112,8 @@ theorem renewalMeasure_bernoulliMeasure_apply_singleton_nsmul
     (hq : 0 < (q : ℝ)) (n : ℕ) (hs : MeasurableSet ({n • a} : Set α))
     (hn : ∀ m : ℕ, m • a = n • a → m = n) :
     (bernoulliMeasure a 0 q).renewalMeasure {n • a} = (ENNReal.ofReal (q : ℝ))⁻¹ := by
-  have hpre : multiplesHom α a ⁻¹' {n • a} = {n} := by
-    refine Set.eq_singleton_iff_unique_mem.mpr ⟨by simp, ?_⟩
-    simpa only [mem_preimage, mem_singleton_iff, multiplesHom_apply] using hn
-  simp [renewalMeasure_bernoulliMeasure_apply hq hs, hpre]
+  simp [renewalMeasure_bernoulliMeasure_eq_smul_map_count hq,
+    Measure.map_multiplesHom_apply_singleton_nsmul _ hs hn]
 
 end AddMonoid
 

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Field
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.RingTheory.Length.Support
 import Mathlib.Algebra.Module.LocalizedModule.Exact
-import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.Length
@@ -29,6 +29,8 @@ The grading uses the dimension of the closure of a point in the ambient spectrum
 `moduleCycle_apply_comap` computes the original cycle's coefficient at the contraction of a prime
 of a localization. It is the localized length when the original dimension is `d`, and zero
 otherwise. The comparison uses `Submonoid.length_localizedModule_under`.
+`moduleCycle_apply_finrank` gives the coefficient of the zero-dimensional module cycle
+of a finite-dimensional vector space at the unique point: it is the vector space's `finrank`.
 
 ## References
 
@@ -259,5 +261,24 @@ theorem cyclesPushforward_moduleCycle {R S : Type u} [CommRing R] [CommRing S] [
     rw [range_comap_of_surjective S (algebraMap R S) hs]
     exact ((Ideal.ker_le_comap (algebraMap R S)).trans_eq Module.comap_annihilator).trans
       (Module.annihilator_le_of_mem_support hxM)
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module.Finite K V]
+
+/-- The zero-dimensional module cycle of a finite-dimensional `K`-vector space `V` has
+coefficient `Module.finrank K V` at the unique point of `Spec K`.
+See [Stacks, Section 42.10](https://stacks.math.columbia.edu/tag/02QV). -/
+@[simp]
+theorem moduleCycle_apply_finrank {p : PrimeSpectrum K} :
+    (moduleCycle V (d := 0)
+      ((Module.supportDim_le_ringKrullDim K V).trans (ringKrullDim_eq_zero_of_field K).le) :
+      AlgebraicCycle (Spec (.of K)) ℤ) (p : Spec (.of K)) = (Module.finrank K V : ℤ) := by
+  have hp : p = IsLocalRing.closedPoint K := Subsingleton.elim _ _
+  rw [hp]
+  refine (moduleCycle_apply_closedPoint V _).trans ?_
+  rw [Module.length_eq_finrank, ENat.toNat_natCast]
+
+end Field
 
 end TauCeti.AlgebraicGeometry.Chow

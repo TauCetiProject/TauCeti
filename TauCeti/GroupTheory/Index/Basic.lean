@@ -53,6 +53,8 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
+  as in the whole group.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
   `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`.
 * `Subgroup.le_of_coprime_index`: if `H` normalises `N` and `[G : H]` is coprime to `Nat.card N`,
@@ -87,6 +89,8 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.infinite_of_finiteIndex`: a finite-index subgroup of an infinite group is infinite.
 * `Subgroup.finiteIndex_map_mk'`: the instance making the image of a finite-index subgroup in a
   quotient group finite-index.
+* `Subgroup.finiteIndex_range_subtype`: the instance making the range of the inclusion of a
+  finite-index subgroup finite-index.
 * `MonoidHom.finiteIndex_range_comp`: finite index of ranges is preserved by composition
   with a homomorphism of finite-index range.
 * `MonoidHom.finiteIndex_range_of_injective_comp`: if the range of `φ₂.comp φ₁` has finite index
@@ -389,6 +393,14 @@ instance finiteIndex_map_mk' {G : Type*} [Group G] (H : Subgroup G) [H.FiniteInd
     (N : Subgroup G) [N.Normal] : (H.map (QuotientGroup.mk' N)).FiniteIndex :=
   .map_of_surjective _ (QuotientGroup.mk'_surjective N)
 
+/-- The range of the inclusion of a finite-index subgroup has finite index. -/
+@[to_additive /-- The range of the inclusion of a finite-index additive subgroup has finite
+index. -/]
+instance finiteIndex_range_subtype {G : Type*} [Group G] (S : Subgroup G) [S.FiniteIndex] :
+    S.subtype.range.FiniteIndex := by
+  rw [range_subtype]
+  infer_instance
+
 /-- `Γ` with the centre of the ambient group adjoined. For `Γ ≤ SL(2, ℤ)` the centre is
 `{±I}`, which acts trivially on `ℍ`; it is the cosets of `Γ·{±I}` — not those of `Γ` itself —
 that name the distinct translates of `𝒟` tiling a `Γ` fundamental domain, since `q` and `-q`
@@ -472,6 +484,15 @@ theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer 
       Quotient.sound' ?_⟩
     rw [QuotientGroup.leftRel_apply, mem_subgroupOf]
     simpa [mul_assoc] using hh
+
+/-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
+in the whole group. -/
+@[to_additive
+  /-- A normal additive subgroup `N` has the same index in a supplement `M` (an additive subgroup
+  with `N ⊔ M = ⊤`) as in the whole group. -/]
+theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
+    N.relIndex M = N.index := by
+  rw [← relIndex_sup_left, h, relIndex_top_right]
 
 /-- **Product formula for a join with a normalised subgroup.** If `H` normalises `N`, for
 instance if `N` is normal, then `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`, that is

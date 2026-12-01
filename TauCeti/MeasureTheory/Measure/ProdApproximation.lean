@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.Prod
 public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import TauCeti.MeasureTheory.Measure.Prod
-public import TauCeti.MeasureTheory.SetAlgebra
 import TauCeti.MeasureTheory.Measure.ApproximateLabel
 
 /-!
@@ -158,8 +157,10 @@ private theorem union_preimage_swap_mem_supClosure {I : Finset (Set (X × X))}
   have hswapUnion : ⋃₀ ((I.image fun r => Prod.swap ⁻¹' r : Finset (Set (X × X))) :
       Set (Set (X × X))) = Prod.swap ⁻¹' ⋃₀ (I : Set (Set (X × X))) := by
     simp only [Finset.coe_image, Set.sUnion_image, Set.preimage_sUnion]
-  exact hC.isSetRing_supClosure.union_mem (sUnion_finset_mem_supClosure hC.empty_mem hIC)
-    (hswapUnion ▸ sUnion_finset_mem_supClosure hC.empty_mem hJC)
+  rw [← hswapUnion, ← Finset.sup_id_set_eq_sUnion, ← Finset.sup_id_set_eq_sUnion]
+  have hR := hC.isSetRing_supClosure
+  exact hR.union_mem (hR.finsetSup_mem fun r hr => subset_supClosure (hIC r hr))
+    (hR.finsetSup_mem fun r hr => subset_supClosure (hJC r hr))
 
 /-- A swap-invariant measurable subset of the square of a finite measure space can be approximated
 by a swap-invariant, pairwise-disjoint finite union of measurable rectangles.

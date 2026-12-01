@@ -73,6 +73,7 @@ quotients, needs a discrete valuation ring and a separable residue extension; it
 * `TauCeti.IsLocalRing.subgroupOf_upperRamificationGroup`: `H ∩ G^v = H^{φ_H(ψ_G(v))}`.
 * `TauCeti.IsLocalRing.upperRamificationGroup_eq_of_herbrandFun_lt_of_le`: `G^v = G_i` for
   `φ(i - 1) < v ≤ φ(i)`.
+* `TauCeti.IsLocalRing.upperRamificationGroup_le_ramificationGroup_one`: `G^v ≤ G_1` for `v > 0`.
 * `TauCeti.IsLocalRing.iInf_upperRamificationGroup_eq_ker`,
   `TauCeti.IsLocalRing.exists_forall_upperRamificationGroup_eq_ker`,
   `TauCeti.IsLocalRing.exists_forall_upperRamificationGroup_eq_bot`: stabilization at the action
@@ -707,6 +708,14 @@ theorem upperRamificationGroup_eq_bot_of_ramificationGroup_zero_eq_bot
   rw [upperRamificationGroup_def, ramificationGroupReal_def,
     inverseHerbrandFun_eq_self_of_ramificationGroup_zero_eq_bot G S h0 hv.le]
   exact eq_bot_iff.2 ((ramificationGroup_antitone G S (Int.le_ceil_iff.2 (by simpa))).trans h0.le)
+
+/-- Above `0` the upper ramification groups lie in the first lower ramification group: `G^v ≤ G_1`
+for every `v > 0`, since then `ψ(v) > 0`. -/
+theorem upperRamificationGroup_le_ramificationGroup_one {v : ℝ} (hv : 0 < v) :
+    upperRamificationGroup G S v ≤ ramificationGroup G S 1 := by
+  rw [upperRamificationGroup_def, ramificationGroupReal_def]
+  exact ramificationGroup_antitone G S
+    (Int.one_le_ceil_iff.2 ((inverseHerbrandFun_pos_iff G S).2 hv))
 
 /-- For `φ(i - 1) < v ≤ φ(i)` with `i : ℤ`, the upper ramification group `G^v` is the lower
 ramification group `G_i`. -/
