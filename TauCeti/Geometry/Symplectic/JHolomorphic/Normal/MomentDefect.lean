@@ -295,13 +295,15 @@ theorem sum_smul_conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_
         (conjWirtingerDeriv (sliceMoment T (· ^ k)) x + (k * sliceMoment T (· ^ k) x) • ν +
           (k * sliceMoment T (fun w ↦ w ^ (k - 1) * conj w) x) • μ) := by
   obtain ⟨hgx, hgx₀⟩ := hg.self_of_nhds
-  rw [smul_sum]
-  refine sum_congr rfl fun k hk ↦ ?_
-  rw [newtonCoeff_sliceMoment_normalFramePullback_inv hgx hgx₀,
-    conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul hg (hM k hk),
-    smul_smul, smul_smul, ← pow_sub_mul_pow (g x) (mem_Icc.1 hk).2]
-  congr 1
-  ring
+  refine (sum_congr rfl fun k _ ↦ ?_).trans
+    (sum_smul_conjWirtingerDeriv_pow_mul_add_add_eq_pow_smul
+      (b := fun i y ↦ newtonCoeff (fun k ↦ sliceMoment T (· ^ k) y) i) hgx hgx₀ hM ν μ
+      (fun ℓ ↦ sliceMoment T (fun w ↦ w ^ ℓ * conj w) x))
+  have hM' : sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) =ᶠ[𝓝 x]
+      fun y ↦ g y ^ k * sliceMoment T (· ^ k) y :=
+    hg.mono fun y hy ↦ sliceMoment_normalFramePullback_inv_pow T hy.1 hy.2 k
+  rw [newtonCoeff_sliceMoment_normalFramePullback_inv hgx hgx₀, hM'.conjWirtingerDeriv_eq,
+    hM'.eq_of_nhds, sliceMoment_normalFramePullback_inv_pow_mul_conj T hgx hgx₀]
 
 end Frame
 

@@ -29,6 +29,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Data.Fin.VecNotation
 
 /-!
@@ -377,17 +378,6 @@ theorem sliceMoment_compContinuousLinearMap_prodMap_smul (T : E × ℂ → (E ×
 
 /-! ### A change of normal frame -/
 
-/-- On the normal plane, the real-linear map `n ↦ c n` has determinant `‖c‖ ^ 2`: a two-form on
-`E × ℂ` takes the value `‖c‖ ^ 2 θ((0, 1), (0, i))` on the fibre vectors `(0, c)` and `(0, c i)`. -/
-private theorem apply_vecCons_mk_zero_mul_I (θ : (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ) (c : ℂ) :
-    θ ![(0, c), (0, c * I)] = ‖c‖ ^ 2 * θ ![(0, 1), (0, I)] := by
-  have h₁ : ((0 : E), c) = c.re • ((0 : E), (1 : ℂ)) + c.im • ((0 : E), I) :=
-    Prod.ext (by simp) (Complex.ext (by simp) (by simp))
-  have h₂ : ((0 : E), c * I) = (-c.im) • ((0 : E), (1 : ℂ)) + c.re • ((0 : E), I) :=
-    Prod.ext (by simp) (Complex.ext (by simp) (by simp))
-  rw [h₁, h₂, θ.apply_vecCons_smul_add_smul, Complex.sq_norm, Complex.normSq_apply, smul_eq_mul]
-  ring
-
 /-- The pullback of a two-form `T` on `E × ℂ` by the change of normal frame
 `Φ (y, w) = (y, f y * w)`, for `f : E → ℂ`. For a nowhere vanishing `f`, this is `T` read in the
 normal coordinate `w` with `f y * w` the old one; so `T` written in the normal frame `W' = g W` is
@@ -420,8 +410,12 @@ theorem sliceMoment_normalFramePullback (T : E × ℂ → (E × ℂ) [⋀^Fin 2]
     fin_cases i <;> simp [fderiv_prodMk_fst_mul_snd hf]
   have hpt (w : ℂ) : normalFramePullback f T (z, w) ![(0, 1), (0, I)] • g w =
       ‖f z‖ ^ 2 • (T (z, f z * w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * (f z * w))) := by
+    have hdet := ((T (z, f z * w)).compContinuousLinearMap
+      (ContinuousLinearMap.inr ℝ E ℂ)).apply_mul_mul (f z) 1 I
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, mul_one,
+      Matrix.comp_vec2, ContinuousLinearMap.inr_apply] at hdet
     rw [normalFramePullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, hframe,
-      apply_vecCons_mk_zero_mul_I, inv_mul_cancel_left₀ hfz, mul_smul]
+      hdet, inv_mul_cancel_left₀ hfz, mul_smul]
   have hcov := integral_comp_smul_eq_inv_distribHaarChar_smul volume
     (fun w ↦ T (z, w) ![(0, 1), (0, I)] • g ((f z)⁻¹ * w)) (Units.mk0 (f z) hfz)
   simp only [Units.smul_mk0, smul_eq_mul, distribHaarChar_complex_eq,
