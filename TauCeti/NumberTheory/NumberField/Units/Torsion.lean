@@ -27,6 +27,7 @@ degree, to every field with a real place, in particular to the real quadratic fi
 
 ## Main results
 
+* `TauCeti.NumberField.Units.orderOf_neg_one`: `-1` has order `2` in `(𝓞 K)ˣ`.
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
   root of unity of order `torsionOrder K`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
@@ -48,6 +49,13 @@ open scoped NumberField
 namespace TauCeti.NumberField.Units
 
 variable {K : Type*} [Field K] [NumberField K]
+
+-- Not `@[simp]`: `simp` already proves it from Mathlib's `Units.orderOf_neg_one` and
+-- `ringChar.eq_zero`, so the `simpNF` linter rejects the tag.
+/-- In a number field, `-1` has order `2` among the units of the ring of integers. -/
+theorem orderOf_neg_one : orderOf (-1 : (𝓞 K)ˣ) = 2 := by
+  rw [_root_.Units.orderOf_neg_one, ringChar.eq_zero]
+  norm_num
 
 /-- A number field contains a primitive root of unity whose order is the torsion order: a
 generator of the cyclic torsion subgroup of the units. The argument is extracted from the proof

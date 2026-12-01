@@ -84,20 +84,14 @@ theorem halfTorsionOrder_eq_of_finrank_eq_two (hK : finrank ℚ K = 2) :
   rw [halfTorsionOrder, torsionOrder_eq_of_finrank_eq_two hK]
   split_ifs <;> norm_num
 
-/-- In a number field, `-1` has order `2` among the units of the ring of integers. -/
-private lemma orderOf_neg_one_units : orderOf (-1 : (𝓞 K)ˣ) = 2 := by
-  rw [Units.orderOf_neg_one, ringChar.eq_zero]
-  norm_num
-
 /-- **Half the number of roots of unity is the index of `{±1}` among them.** In any number
 field, `u = w / 2` is the index of the subgroup `{±1}` in the torsion subgroup of `𝓞_K^×`. -/
 theorem halfTorsionOrder_eq_relIndex_zpowers_neg_one :
     halfTorsionOrder K = (Subgroup.zpowers (-1 : (𝓞 K)ˣ)).relIndex (torsion K) := by
   have hle : Subgroup.zpowers (-1 : (𝓞 K)ˣ) ≤ torsion K :=
-    Subgroup.zpowers_le.mpr ((CommGroup.mem_torsion _).mpr
-      (orderOf_pos_iff.mp (by rw [orderOf_neg_one_units]; norm_num)))
+    Subgroup.zpowers_le.mpr neg_one_mem_torsion
   have h := Subgroup.relIndex_mul_card (Subgroup.zpowers (-1 : (𝓞 K)ˣ)) (torsion K)
-  rw [inf_of_le_left hle, Nat.card_zpowers, orderOf_neg_one_units] at h
+  rw [inf_of_le_left hle, Nat.card_zpowers, orderOf_neg_one] at h
   rw [halfTorsionOrder, torsionOrder, ← h]
   push_cast
   ring
