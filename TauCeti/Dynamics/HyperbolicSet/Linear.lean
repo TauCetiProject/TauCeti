@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HyperbolicSet.Uniqueness
+public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -19,12 +20,12 @@ nonzero vector is not hyperbolic.
 
 For a real inner product space `F`, viewed as a manifold with its canonical Riemannian metric
 (continuous: `TauCeti.instIsContinuousRiemannianBundleTangentSpaceVectorSpace`), a continuous
-linear automorphism `A` is a `C¹` diffeomorphism (`TauCeti.linearDiffeomorph`) whose derivative is
+linear automorphism `A` is a `C¹` diffeomorphism (`A.toContDiffDiffeomorph 1`) whose derivative is
 `A` at every point. The fixed point `0` is a hyperbolic set when `F` splits into `A`-invariant
 complementary subspaces on which the forward and backward iterates of `A` contract at a uniform
-exponential rate (`TauCeti.isHyperbolicSet_singleton_zero_linearDiffeomorph`), and it is not
+exponential rate (`TauCeti.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`), and it is not
 hyperbolic when `A` has a real eigenvalue `±1`
-(`TauCeti.not_isHyperbolicSet_singleton_zero_linearDiffeomorph`).
+(`TauCeti.not_isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`).
 
 These are the linear case of the fixed-point criterion of §7.1 of the
 HyperbolicDynamicsAndThermodynamicFormalism roadmap. The Checks `diag(2, 1/2)` and `diag(2, 1)` on
@@ -85,32 +86,11 @@ instance instIsContinuousRiemannianBundleTangentSpaceVectorSpace :
   ⟨⟨(riemannianMetricVectorSpace F).inner, (riemannianMetricVectorSpace F).contMDiff.continuous,
     fun _ _ _ ↦ rfl⟩⟩
 
-/-- A continuous linear automorphism of a real inner product space, as a `C¹` diffeomorphism. -/
-@[expose]
-def linearDiffeomorph (A : F ≃L[ℝ] F) : F ≃ₘ^1⟮𝓘(ℝ, F), 𝓘(ℝ, F)⟯ F where
-  toEquiv := A.toLinearEquiv.toEquiv
-  contMDiff_toFun := A.contDiff.contMDiff
-  contMDiff_invFun := A.symm.contDiff.contMDiff
-
-@[simp]
-theorem coe_linearDiffeomorph (A : F ≃L[ℝ] F) : ⇑(linearDiffeomorph A) = ⇑(A : F →L[ℝ] F) :=
-  rfl
-
-@[simp]
-theorem coe_linearDiffeomorph_symm (A : F ≃L[ℝ] F) :
-    ⇑(linearDiffeomorph A).symm = ⇑(A.symm : F →L[ℝ] F) :=
-  rfl
-
 /-- The derivative of an iterate of a continuous linear map is the corresponding power. -/
 theorem mfderiv_iterate_continuousLinearMap (A : F →L[ℝ] F) (n : ℕ) (x : F) :
     mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑A)^[n] x = A ^ n := by
-  rw [← FunLike.coe_pow_eq_iterate, mfderiv_eq_fderiv, ContinuousLinearMap.fderiv]
-  rfl
-
-/-- The norm of a tangent vector of an inner product space is its norm in the space. -/
-theorem norm_tangentSpace_eq (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
-    ‖v‖ = @norm F _ v :=
-  norm_tangentSpace_vectorSpace
+  rw [← FunLike.coe_pow_eq_iterate]
+  exact (A ^ n).mfderiv_eq
 
 /-- The derivative of an iterate of a continuous linear map, applied to a tangent vector. -/
 theorem mfderiv_iterate_continuousLinearMap_apply (A : F →L[ℝ] F) (n : ℕ) (x : F)
@@ -124,20 +104,22 @@ vector, is the norm of the iterate in the space. -/
 theorem norm_mfderiv_iterate_continuousLinearMap_apply (A : F →L[ℝ] F) (n : ℕ) (x : F)
     (v : TangentSpace 𝓘(ℝ, F) x) :
     ‖mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑A)^[n] x v‖ = @norm F _ ((⇑A)^[n] v) :=
-  (norm_tangentSpace_eq _ _).trans (congrArg _ (mfderiv_iterate_continuousLinearMap_apply A n x v))
+  norm_tangentSpace_vectorSpace.trans
+    (congrArg _ (mfderiv_iterate_continuousLinearMap_apply A n x v))
 
 /-- **Hyperbolic linear fixed points.** If `F` splits into complementary `A`-invariant subspaces
 `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and `‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some
 `C > 0` and `0 < λ < 1`, then the fixed point `0` is a hyperbolic set of `A`. -/
-theorem isHyperbolicSet_singleton_zero_linearDiffeomorph (A : F ≃L[ℝ] F)
+theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
     {S U : Submodule ℝ F} (hSU : IsCompl S U) (hS : S.map (A : F →ₗ[ℝ] F) = S)
     (hU : U.map (A : F →ₗ[ℝ] F) = U) {C r : ℝ} (hC : 0 < C) (hr0 : 0 < r) (hr1 : r < 1)
     (hs : ∀ n : ℕ, ∀ v ∈ S, ‖(⇑A)^[n] v‖ ≤ C * r ^ n * ‖v‖)
     (hu : ∀ n : ℕ, ∀ v ∈ U, ‖(⇑A.symm)^[n] v‖ ≤ C * r ^ n * ‖v‖) :
-    IsHyperbolicSet 𝓘(ℝ, F) (linearDiffeomorph A) {0} := by
-  have hd (x : F) : mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (linearDiffeomorph A) x = (A : F →L[ℝ] F) := by
-    rw [coe_linearDiffeomorph, mfderiv_eq_fderiv, ContinuousLinearMap.fderiv]
-    rfl
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} := by
+  have hd (x : F) :
+      mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) x = (A : F →L[ℝ] F) := by
+    rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph]
+    exact A.mfderiv_eq
   refine .mk isCompact_singleton (by simp) ?_
   exact
     { C := C
@@ -152,20 +134,24 @@ theorem isHyperbolicSet_singleton_zero_linearDiffeomorph (A : F ≃L[ℝ] F)
       map_stable x := by rw [hd]; exact hS
       map_unstable x := by rw [hd]; exact hU
       norm_stable_le x n v hv := by
-        rw [coe_linearDiffeomorph, norm_mfderiv_iterate_continuousLinearMap_apply,
-          norm_tangentSpace_eq]
+        rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph]
+        refine
+          (norm_mfderiv_iterate_continuousLinearMap_apply (A : F →L[ℝ] F) n x v).trans_le ?_
+        rw [norm_tangentSpace_vectorSpace]
         exact hs n v hv
       norm_unstable_le x n v hv := by
-        rw [coe_linearDiffeomorph_symm, norm_mfderiv_iterate_continuousLinearMap_apply,
-          norm_tangentSpace_eq]
+        rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph_symm]
+        refine
+          (norm_mfderiv_iterate_continuousLinearMap_apply (A.symm : F →L[ℝ] F) n x v).trans_le ?_
+        rw [norm_tangentSpace_vectorSpace]
         exact hu n v hv }
 
 /-- **A real eigenvalue `±1` prevents hyperbolicity.** If `A v = c v` for some `v ≠ 0` and
 `|c| = 1`, then the fixed point `0` is not a hyperbolic set of `A`: the orbit of `v` under `A`
 and `A⁻¹` has constant norm. -/
-theorem not_isHyperbolicSet_singleton_zero_linearDiffeomorph (A : F ≃L[ℝ] F) {v : F}
+theorem not_isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F) {v : F}
     (hv : v ≠ 0) {c : ℝ} (hc : |c| = 1) (hAv : A v = c • v) :
-    ¬ IsHyperbolicSet 𝓘(ℝ, F) (linearDiffeomorph A) {0} := by
+    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} := by
   intro h
   have hc0 : c ≠ 0 := by rintro rfl; simp at hc
   have hAv' : A.symm v = c⁻¹ • v := by
@@ -180,11 +166,11 @@ theorem not_isHyperbolicSet_singleton_zero_linearDiffeomorph (A : F ≃L[ℝ] F)
     | succ n ih => rw [iterate_succ_apply', ih, map_smul, hAv', smul_smul, pow_succ]
   refine hv (h.eq_zero_of_forall_norm_mfderiv_iterate_le (x := 0) rfl (v := v) (B := ‖v‖)
     (fun n ↦ ?_) (fun n ↦ ?_))
-  · rw [coe_linearDiffeomorph]
+  · rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph]
     refine (norm_mfderiv_iterate_continuousLinearMap_apply (A : F →L[ℝ] F) n 0 v).trans_le ?_
     change ‖(⇑A)^[n] v‖ ≤ ‖v‖
     rw [hfwd, norm_smul, norm_pow, Real.norm_eq_abs, hc, one_pow, one_mul]
-  · rw [coe_linearDiffeomorph_symm]
+  · rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph_symm]
     refine (norm_mfderiv_iterate_continuousLinearMap_apply (A.symm : F →L[ℝ] F) n 0 v).trans_le ?_
     change ‖(⇑A.symm)^[n] v‖ ≤ ‖v‖
     rw [hbwd, norm_smul, norm_pow, Real.norm_eq_abs, abs_inv, hc, inv_one, one_pow, one_mul]

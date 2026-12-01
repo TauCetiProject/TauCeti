@@ -32,9 +32,10 @@ namespace TauCeti.Examples
 @[expose]
 def diagCLE (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) :
     EuclideanSpace ℝ (Fin 2) ≃L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  LinearEquiv.toContinuousLinearEquiv <| (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).trans <|
-    (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℝ ℝ (d i) (hd i)).trans
-      (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).symm
+  (EuclideanSpace.equiv (Fin 2) ℝ).trans <|
+    (ContinuousLinearEquiv.piCongrRight fun i ↦
+      ContinuousLinearEquiv.smulLeft (Units.mk0 (d i) (hd i))).trans
+      (EuclideanSpace.equiv (Fin 2) ℝ).symm
 
 theorem diagCLE_apply (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) (x : EuclideanSpace ℝ (Fin 2))
     (i : Fin 2) : diagCLE d hd x i = d i * x i :=
@@ -96,8 +97,8 @@ theorem map_diagCLE_axisKer (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) (i : Fin
 second axis, `E^u` the first, `C = 1` and `λ = 1/2`. -/
 theorem isHyperbolicSet_diag_two_half :
     IsHyperbolicSet 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
-      (linearDiffeomorph (diagCLE ![2, 1 / 2] two_half_ne_zero)) {0} := by
-  refine isHyperbolicSet_singleton_zero_linearDiffeomorph _ isCompl_axisKer
+      ((diagCLE ![2, 1 / 2] two_half_ne_zero).toContDiffDiffeomorph 1) {0} := by
+  refine isHyperbolicSet_singleton_zero_toContDiffDiffeomorph _ isCompl_axisKer
     (map_diagCLE_axisKer _ _ 0) (map_diagCLE_axisKer _ _ 1) one_pos (r := 1 / 2) (by norm_num)
     (by norm_num) (fun n v hv ↦ le_of_eq ?_) (fun n v hv ↦ le_of_eq ?_)
   · rw [mem_axisKer] at hv
@@ -115,8 +116,8 @@ theorem isHyperbolicSet_diag_two_half :
 basis vector is fixed. -/
 theorem not_isHyperbolicSet_diag_two_one :
     ¬ IsHyperbolicSet 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
-      (linearDiffeomorph (diagCLE ![2, 1] two_one_ne_zero)) {0} := by
-  refine not_isHyperbolicSet_singleton_zero_linearDiffeomorph _
+      ((diagCLE ![2, 1] two_one_ne_zero).toContDiffDiffeomorph 1) {0} := by
+  refine not_isHyperbolicSet_singleton_zero_toContDiffDiffeomorph _
     (v := EuclideanSpace.single 1 1) (by simp) (c := 1) (by simp) ?_
   ext i
   fin_cases i <;> simp [diagCLE_apply]
