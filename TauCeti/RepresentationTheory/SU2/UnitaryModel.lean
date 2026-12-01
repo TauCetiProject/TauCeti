@@ -184,22 +184,19 @@ private theorem inner_monomialScale_monomialScale (x y : EuclideanSpace ℂ (Fin
     have hij : d - (i : ℕ) = d - j ↔ i = j := by
       rw [Fin.ext_iff]
       omega
-    simp only [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
-      LinearMap.compl₂_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_toLinearEquiv, Function.comp_apply, monomialScale_single,
-      innerₛₗ_apply_apply, inner_smul_left, inner_smul_right, EuclideanSpace.inner_single_left,
-      Complex.conj_ofReal, PiLp.single_apply, map_one, mul_ite, mul_one, mul_zero,
-      LinearMap.smul_apply, toForm_single, polynomialForm_polynomialMonomial, Nat.sub_le,
-      and_true, smul_eq_mul, hij]
-    split_ifs with h
-    · subst h
-      have hi : (i : ℕ) ≤ d := Nat.lt_succ_iff.mp i.isLt
-      have hc : (d.choose i : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hi).ne'
-      rw [Nat.choose_symm hi, ← Complex.ofReal_mul, ← sq, monomialNorm_sq,
-        ← Nat.choose_mul_factorial_mul_factorial hi]
-      push_cast
-      field_simp
-    · rfl
+    -- both entries vanish off the diagonal, so only the diagonal entries need comparing
+    suffices (if i = j then (monomialNorm d j : ℂ) * monomialNorm d i else 0) =
+        if i = j then (d ! : ℂ) * (d.choose (d - i) : ℂ)⁻¹ else 0 by
+      simpa [monomialScale_single, toForm_single, polynomialForm_polynomialMonomial,
+        EuclideanSpace.inner_single_left, hij, -Complex.coe_smul] using this
+    refine if_ctx_congr Iff.rfl (fun h ↦ ?_) fun _ ↦ rfl
+    subst h
+    have hi : (i : ℕ) ≤ d := Nat.lt_succ_iff.mp i.isLt
+    have hc : (d.choose i : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hi).ne'
+    rw [Nat.choose_symm hi, ← Complex.ofReal_mul, ← sq, monomialNorm_sq,
+      ← Nat.choose_mul_factorial_mul_factorial hi]
+    push_cast
+    field_simp
   simpa using LinearMap.congr_fun₂ key x y
 
 /-! ### The unitary model -/
@@ -246,7 +243,8 @@ theorem unitaryModel_torusExp_single (θ : ℝ) (i : Fin (d + 1)) :
       rw [two_mul_magneticWeight, Complex.ofReal_intCast]
     rw [Circle.coe_exp, ← Complex.exp_intCast_mul, hw]
     push_cast
-    ring_nf
+    congr 1
+    ring
   have hmodel : symPowerModel d (torusExp θ) (EuclideanSpace.single i 1) =
       (Circle.exp θ : ℂ) ^ weight d i • EuclideanSpace.single i 1 := by
     rw [symPowerModel_apply, weightEquiv_symm_single, torusExp_def,
