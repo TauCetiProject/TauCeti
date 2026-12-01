@@ -37,9 +37,9 @@ With `qᵢ = q ^ D.symmetrizer i`, `Kᵢ = simpleK D q i`, and `Kᵢ⁻¹ = simp
   `HopfAlgebra` instances selected automatically by `[Fact (IsGenericQuantumParameter q)]` (using
   `quantumFactorial_serreLength_ne_zero`) without supplying Serre-factorial proofs, with
   `comul_eq_comulAlgHom`, `counit_eq_counitAlgHom`, `antipode_eq_antipodeLinearEquiv`,
-  `instBialgebra_isGroupLikeElem_k`, `antipode_antipode_eq_rescale`, and the
-  `TauCeti.HopfAlgebra.inverseAntipode` generator formulas (`inverseAntipode_e`,
-  `inverseAntipode_f`, `inverseAntipode_k`).
+  `instBialgebra_isGroupLikeElem_k`, `antipode_antipode_eq_rescale`, and
+  `inverseAntipode_eq_symm` (linking `TauCeti.HopfAlgebra.inverseAntipode` to
+  `(antipodeLinearEquiv D q).symm`).
 * `TauCeti.QuantizedEnvelopingAlgebra.mapBialgHom`: functoriality under `CartanDatum.Hom`.
 
 ## References
@@ -541,56 +541,13 @@ theorem antipode_antipode_eq_rescale (x : QuantizedEnvelopingAlgebra D q) :
 
 /-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
 `inverseAntipode` agrees with `(antipodeLinearEquiv D q).symm`. -/
-theorem inverseAntipode_eq_symm
+@[simp] theorem inverseAntipode_eq_symm
     (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
     (x : QuantizedEnvelopingAlgebra D q) :
     TauCeti.HopfAlgebra.inverseAntipode hS x = (antipodeLinearEquiv D q).symm x := by
   apply (antipodeLinearEquiv D q).injective
   rw [LinearEquiv.apply_symm_apply, ← antipode_eq_antipodeLinearEquiv,
     TauCeti.HopfAlgebra.antipode_inverseAntipode]
-
-/-- Generic inverse-antipode formula on `Eᵢ` under `instHopfAlgebra`:
-`S⁻¹(Eᵢ) = -(Eᵢ Kᵢ⁻¹)`. For the unconditional version valid without genericity or Serre
-nonvanishing, use `(antipodeLinearEquiv D q).symm` (`antipodeLinearEquiv_symm_e`). -/
-@[simp] theorem inverseAntipode_e
-    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
-    (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode hS (e D q i) = -(e D q i * simpleKInv D q i) := by
-  rw [inverseAntipode_eq_symm]; simp
-
-/-- Generic inverse-antipode formula on `Fᵢ` under `instHopfAlgebra`:
-`S⁻¹(Fᵢ) = -(Kᵢ Fᵢ)`. For the unconditional version valid without genericity or Serre
-nonvanishing, use `(antipodeLinearEquiv D q).symm` (`antipodeLinearEquiv_symm_f`). -/
-@[simp] theorem inverseAntipode_f
-    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
-    (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode hS (f D q i) = -(simpleK D q i * f D q i) := by
-  rw [inverseAntipode_eq_symm]; simp
-
-/-- Generic inverse-antipode formula on `K_y` under `instHopfAlgebra`: `S⁻¹(K_y) = K_(-y)`.
-For the unconditional version valid without genericity or Serre nonvanishing, use
-`(antipodeLinearEquiv D q).symm` (`antipodeLinearEquiv_symm_k`). -/
-@[simp] theorem inverseAntipode_k
-    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
-    (y : Y) :
-    TauCeti.HopfAlgebra.inverseAntipode hS (k D q y) = k D q (-y) := by
-  rw [inverseAntipode_eq_symm]; simp
-
-/-- Generic inverse-antipode formula on `Kᵢ` under `instHopfAlgebra`: `S⁻¹(Kᵢ) = Kᵢ⁻¹`.
-For the unconditional version, see `(antipodeLinearEquiv D q).symm` in `Antipode.lean`. -/
-@[simp] theorem inverseAntipode_simpleK
-    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
-    (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode hS (simpleK D q i) = simpleKInv D q i := by
-  rw [simpleK_def, inverseAntipode_k, simpleKInv_def]
-
-/-- Generic inverse-antipode formula on `Kᵢ⁻¹` under `instHopfAlgebra`: `S⁻¹(Kᵢ⁻¹) = Kᵢ`.
-For the unconditional version, see `(antipodeLinearEquiv D q).symm` in `Antipode.lean`. -/
-@[simp] theorem inverseAntipode_simpleKInv
-    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
-    (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode hS (simpleKInv D q i) = simpleK D q i := by
-  rw [simpleKInv_def, inverseAntipode_k, neg_neg, simpleK_def]
 
 end Generic
 
