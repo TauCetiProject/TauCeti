@@ -21,7 +21,7 @@ roots at infinity. Its residue modulo four is constant on each coefficient class
 so divisibility by four at one representative is strong divisibility throughout the class.
 In particular, no integral binary-form discriminant has valuation exactly one at two.
 
-The monic case uses Mathlib's `MvPolynomial.esymmAlgEquiv` to descend the even and odd
+The monic case uses `MvPolynomial.vietaAlgEquiv` to descend the even and odd
 parts argument from the roots, adapting the number-field proof in
 `TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger`. The identity
 `Polynomial.discr_integralNormalization` then reduces the universal binary-form case to

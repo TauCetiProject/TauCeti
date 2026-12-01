@@ -131,31 +131,6 @@ theorem vietaAlgHom_X_eq_esymm {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
       (-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)) := by
   rw [vietaAlgHom_X, prod_X_sub_C_coeff R (Fin n) (by simp), Fintype.card_fin]
 
-/-- On variables, `MvPolynomial.vietaAlgEquiv` sends `X i` to the signed elementary symmetric
-polynomial `(-1) ^ (n - i) * esymm (Fin n) R (n - i)` in `symmetricSubalgebra (Fin n) R`. -/
-@[simp]
-theorem vietaAlgEquiv_X {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
-    vietaAlgEquiv R n (X i) =
-      ⟨(-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)), by
-        rw [← vietaAlgHom_X_eq_esymm]
-        exact isSymmetric_vietaAlgHom (X i)⟩ := by
-  apply Subtype.ext
-  rw [coe_vietaAlgEquiv_apply, vietaAlgHom_X_eq_esymm]
-
-/-- The inverse of `MvPolynomial.vietaAlgEquiv` maps the elementary symmetric generator
-`esymm (Fin n) R (j + 1)` to `(-1) ^ (j + 1) * X j.rev`. -/
-@[simp]
-theorem vietaAlgEquiv_symm_esymm {R : Type*} [CommRing R] {n : ℕ} (j : Fin n) :
-    (vietaAlgEquiv R n).symm ⟨esymm (Fin n) R (j + 1), esymm_isSymmetric (Fin n) R _⟩ =
-      (-1) ^ ((j : ℕ) + 1) * X j.rev := by
-  rw [AlgEquiv.symm_apply_eq]
-  apply Subtype.ext
-  rw [coe_vietaAlgEquiv_apply, map_mul, map_pow, map_neg, map_one, vietaAlgHom_X_eq_esymm,
-    Fin.val_rev]
-  have hj := j.isLt
-  have hj' : n - (n - ((j : ℕ) + 1)) = (j : ℕ) + 1 := by omega
-  rw [hj', ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
-
 /-- `MvPolynomial.vietaAlgHom R n` reflects units. -/
 theorem isUnit_of_isUnit_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ}
     {b : MvPolynomial (Fin n) R} (hb : IsUnit (vietaAlgHom R n b)) : IsUnit b := by
