@@ -145,6 +145,12 @@ private theorem measurable_toENNReal_hittingAfter (hA : MeasurableSet A) :
   (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
     (measurable_hittingAfter_coord hA 0)
 
+/-- The mean hitting time of a measurable set from a fixed state, `y ↦ E_y τ_A`, is measurable. -/
+theorem measurable_meanHittingTime_dirac (hA : MeasurableSet A) :
+    Measurable fun y => κ.meanHittingTime (Measure.dirac y) A := by
+  simpa only [meanHittingTime_def, markovChainKernel_apply] using
+    (measurable_toENNReal_hittingAfter hA).lintegral_kernel (κ := κ.markovChainKernel)
+
 /-- **Mixture over the initial law.** The mean hitting time from an initial law `ν` is the average
 over `ν` of the mean hitting times from fixed states. -/
 theorem meanHittingTime_eq_lintegral (hA : MeasurableSet A) (ν : Measure S) :
@@ -234,11 +240,8 @@ theorem meanHittingTime_dirac_of_notMem (hA : MeasurableSet A) {x : S} (hx : x �
 theorem meanHittingTime_dirac_eq_top_of_apply_eq_dirac (hA : MeasurableSet A) {x : S}
     (hxA : x ∉ A) (hκx : κ x = Measure.dirac x) :
     κ.meanHittingTime (Measure.dirac x) A = ⊤ := by
-  have hm : Measurable fun y => κ.meanHittingTime (Measure.dirac y) A := by
-    simpa only [meanHittingTime_def, markovChainKernel_apply] using
-      (measurable_toENNReal_hittingAfter hA).lintegral_kernel (κ := κ.markovChainKernel)
   have h := meanHittingTime_dirac_of_notMem (κ := κ) hA hxA
-  rw [hκx, lintegral_dirac' _ hm] at h
+  rw [hκx, lintegral_dirac' _ (measurable_meanHittingTime_dirac hA)] at h
   by_contra hne
   exact one_ne_zero ((ENNReal.add_left_inj hne).1 (h.symm.trans (zero_add _).symm))
 
