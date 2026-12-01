@@ -36,14 +36,6 @@ namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-omit [CompleteSpace F] in
-private theorem norm_reflectFDerivL_le (R : F ≃ₗᵢ[ℝ] F) (D : ℂ →L[ℝ] F) :
-    ‖reflectFDerivL R.toContinuousLinearEquiv.toContinuousLinearMap D‖ ≤ ‖D‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
-  rw [reflectFDerivL_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-  simpa only [R.norm_map, Complex.norm_conj] using D.le_opNorm (conj z)
-
 /-- Multiplication by the imaginary unit as a real-linear map. -/
 private def mulIL : F →L[ℝ] F := I • ContinuousLinearMap.id ℝ F
 
@@ -67,10 +59,8 @@ private theorem reflectedCoefficient_bound (R : F ≃ₗᵢ[ℝ] F)
   dsimp only [A₀]
   rcases lt_trichotomy z.im 0 with hneg | hzero | hpos
   · rw [crReflectionCoeff_apply_of_im_neg hneg, norm_neg]
-    -- The inverse of `R` as a continuous linear equivalence is the inverse isometry.
-    rw [show R.toContinuousLinearEquiv.symm w = R.symm w from rfl]
-    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv, R.norm_map, sub_apply,
-      mulIL_apply]
+    simp only [R.coe_symm_toContinuousLinearEquiv, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      R.norm_map, sub_apply, mulIL_apply]
     have h := hA (conj z) (Opens.mem_upperHalf.2 ⟨hU z hz, by simpa using hneg⟩) (R.symm w)
     simpa only [R.symm.norm_map] using h
   · rw [crReflectionCoeff_of_im_eq_zero hzero, zero_apply, norm_zero]
@@ -98,8 +88,8 @@ private theorem ae_reflectedEquation (R : F ≃ₗᵢ[ℝ] F)
   refine (ae_restrict_iff' U.isOpen.measurableSet).2 ?_
   filter_upwards [Complex.ae_im_ne_zero, hpos, hneg'] with z hz hp hn hzU
   rcases lt_or_gt_of_ne hz with hzneg | hzpos
-  · have hRinv (w : F) : R.toContinuousLinearEquiv.symm w = R w :=
-      R.injective ((R.toContinuousLinearEquiv.apply_symm_apply w).trans (hR w).symm)
+  · have hRinv (w : F) : R.toContinuousLinearEquiv.symm w = R w := by
+      rw [R.coe_symm_toContinuousLinearEquiv, R.symm_apply_eq, hR]
     have hA' (w : F) : A' z w = -R (A (conj z) (R w)) := by
       dsimp only [A']
       rw [add_apply, crReflectionCoeff_apply_of_im_neg hzneg, hRinv, mulIL_apply, sub_apply,
@@ -111,8 +101,8 @@ private theorem ae_reflectedEquation (R : F ≃ₗᵢ[ℝ] F)
     rw [twistedReflection_of_im_neg hzneg, hA', twistedReflection_of_im_neg hzneg]
     simp only [L, reflectFDerivL_apply, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-    rw [map_one, conj_I, map_neg, hR, map_neg, map_neg, neg_neg, ← map_add]
-    exact congrArg R (hn ⟨hzU, hzneg⟩)
+    have hRR (w : F) : R (R w) = w := hR w
+    simpa [hRR, map_neg] using congrArg R (hn ⟨hzU, hzneg⟩)
   · have hA' : A' z = A z := by
       dsimp only [A']
       rw [crReflectionCoeff_of_im_pos hzpos]
@@ -153,7 +143,8 @@ private theorem halfDiscEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) {δ C : ℝ≥0
       2 * eLpNorm g p (volume.restrict U.upperHalf) := by
     simpa only [hμ] using eLpNorm_twistedReflection_le hU' hL hp g
   have hLp := (hμ ▸ hu).twistedReflection hU' hL hp
-  have hDLp := (hμ ▸ hDp).twistedReflection hU' (norm_reflectFDerivL_le R) hp
+  have hDLp := (hμ ▸ hDp).twistedReflection hU'
+    (norm_reflectFDerivL_apply_le_of_norm_le hL) hp
   have hm : AEStronglyMeasurable A' (volume.restrict U) := by
     have hc : AEStronglyMeasurable (fun z ↦ A z - mulIL)
         (volume.restrict ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im})) := by
@@ -239,7 +230,6 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_norm_sub_I_smul_le {p : ℝ≥
     apply MemLpLoc.mono_exponent (p := p) _ hp.le
     exact MemLp.memLpLoc (hμ ▸ hDp)
   rw [← Opens.interior_inter_setOf_im_nonneg_eq_upperHalf] at hD
-  simp only [reflectFDerivL_def]
   exact hD.twistedReflection (fun z hz _ ↦ hU z hz)
     R.toContinuousLinearEquiv.toContinuousLinearMap hc hfix hD₁
 

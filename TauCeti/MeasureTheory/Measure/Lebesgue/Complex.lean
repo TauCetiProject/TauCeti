@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Complex.Euclidean.Space
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.EquivRealProd
-import TauCeti.Analysis.Complex.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Complex.Isometry
@@ -36,8 +35,8 @@ the open upper half-plane of the function plus its composition with conjugation
 (`Complex.integral_eq_setIntegral_add_comp_conj`), and an almost-everywhere property on the upper
 part of a set containing the conjugates of its lower points holds at the conjugate points of its
 lower part (`TauCeti.ae_restrict_im_neg_of_ae_restrict_im_pos`).
-Conjugation preserves Lebesgue measure restricted to a disc centred on the real axis
-(`TauCeti.measurePreserving_conjLIE_restrict_ball`).
+Conjugation preserves Lebesgue measure restricted to a conjugation-invariant set
+(`TauCeti.measurePreserving_conjLIE_restrict`).
 Interchanging the real and imaginary coordinates preserves planar area. On a rectangle
 `s ×ℂ t`, planar measure is the product of the restrictions to the sides
 (`Complex.volume_reProdIm`, `Complex.volume_real_reProdIm_Icc` for the area), so a function of the
@@ -282,17 +281,15 @@ theorem restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf (Ω : Opens ℂ) :
   rw [Measure.restrict_congr_set (inter_setOf_im_nonneg_ae_eq_interior Ω),
     Opens.interior_inter_setOf_im_nonneg_eq_upperHalf]
 
-/-- Conjugation preserves Lebesgue measure restricted to a disc centred on the real axis. -/
-theorem measurePreserving_conjLIE_restrict_ball {x : ℂ} (hx : x.im = 0) (ρ : ℝ) :
-    MeasurePreserving (Complex.conjLIE : ℂ → ℂ)
-      (volume.restrict (Metric.ball x ρ)) (volume.restrict (Metric.ball x ρ)) := by
-  have hpre : (Complex.conjLIE : ℂ → ℂ) ⁻¹' Metric.ball x ρ = Metric.ball x ρ := by
+/-- Conjugation preserves Lebesgue measure restricted to a conjugation-invariant set. -/
+theorem measurePreserving_conjLIE_restrict {s : Set ℂ} (hs : MapsTo (starRingEnd ℂ) s s) :
+    MeasurePreserving (Complex.conjLIE : ℂ → ℂ) (volume.restrict s) (volume.restrict s) := by
+  have hpre : (Complex.conjLIE : ℂ → ℂ) ⁻¹' s = s := by
     ext z
     rw [mem_preimage, Complex.conjLIE_apply]
-    exact ⟨fun hz ↦ by simpa using conj_mem_ball_of_im_eq_zero hx hz,
-      conj_mem_ball_of_im_eq_zero hx⟩
+    exact ⟨fun hz ↦ by simpa using hs hz, fun hz ↦ hs hz⟩
   have hmp := Complex.conjLIE.measurePreserving.restrict_preimage_emb
-    Complex.conjLIE.toHomeomorph.measurableEmbedding (Metric.ball x ρ)
+    Complex.conjLIE.toHomeomorph.measurableEmbedding s
   rwa [hpre] at hmp
 
 /-- Almost every point, indeed every point, of the interior `Ω ∩ {0 < im}` of the half-disc

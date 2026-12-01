@@ -13,7 +13,6 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Sobolev.Local.Reflection
-import TauCeti.Analysis.Sobolev.Local.Reflection.Odd
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 
@@ -24,7 +23,7 @@ Let `u : ℂ → ℂ` have a weak derivative in `Lᵖ` on an upper half-disc cen
 and let its imaginary part have zero Sobolev trace on the flat segment. Then the conjugate
 reflection `twistedReflection conj u` (`u` above the axis, `conj (u (conj z))` below it) is weakly
 differentiable on every smaller disc
-(`TauCeti.hasWeakFDerivOn_twistedReflection_conjCLE_of_zeroFlatTrace`).
+(`TauCeti.hasWeakFDerivOn_twistedReflection_conjCLE_of_hasZeroRealAxisTrace_im`).
 
 The real part is reflected evenly by the existing planar reflection. For the imaginary part, a
 cutoff removes the circular arc from its support, so zero flat trace becomes zero trace on the
@@ -45,7 +44,7 @@ open scoped ComplexConjugate ContDiff ENNReal Gradient InnerProductSpace NNReal
 namespace TauCeti
 
 /-- Localizing away from the circular arc turns zero flat trace into zero full boundary trace. -/
-private theorem localized_mem_w1p0_of_zeroFlatTrace {p : ℝ≥0∞} [Fact (1 ≤ p)]
+private theorem localized_mem_w1p0_of_mem_halfDiscFlatTraceZeroSubmodule {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ (∞ : ℝ≥0∞)) {r : ℝ} (hr : 0 < r)
     {ψ : WithLp 2 (ℝ × ℝ) → ℝ} (hψ : ContDiff ℝ ∞ ψ) {N : ℝ} (hN : 0 ≤ N)
     (hψN : ∀ y ∈ halfDisc r, |ψ y| ≤ N) (hgN : ∀ y ∈ halfDisc r, ‖∇ ψ y‖ ≤ N)
@@ -136,7 +135,8 @@ private theorem exists_imaginary_zeroExtension {p : ℝ≥0∞} [Fact (1 ≤ p)]
     rw [norm_gradient_eq_norm_fderiv]
     exact (hM (mem_range_self y)).trans (le_max_right _ _)
   let w := W1p.contDiffSMul ψ hψ hN hψN hgN v
-  have hw := localized_mem_w1p0_of_zeroFlatTrace hp hr hψ hN hψN hgN hψsupp v htrace
+  have hw :=
+    localized_mem_w1p0_of_mem_halfDiscFlatTraceZeroSubmodule hp hr hψ hN hψN hgN hψsupp v htrace
   obtain ⟨wC, DwC, hDwC, hwC'⟩ := exists_pullback_zeroExtension x w hw v
     (W1p.value_contDiffSMul_ae hψ hN hψN hgN v) hv
   refine ⟨wC, DwC, hDwC, ?_⟩
@@ -164,7 +164,6 @@ private theorem hasWeakFDerivOn_twistedReflection_conjCLE_of_exists {U : Opens �
     (hG : HasWeakFDerivOn volume U (twistedReflection (conjCLE : ℂ →L[ℝ] ℂ) u) G) :
     HasWeakFDerivOn volume U (twistedReflection (conjCLE : ℂ →L[ℝ] ℂ) u)
       (twistedReflection (reflectFDerivL (conjCLE : ℂ →L[ℝ] ℂ)) D) := by
-  rw [reflectFDerivL_def]
   let Up := U.upperHalf
   let Lo : Opens ℂ := ⟨(U : Set ℂ) ∩ {z : ℂ | z.im < 0},
     U.isOpen.inter (isOpen_lt continuous_im continuous_const)⟩
@@ -186,7 +185,9 @@ private theorem hasWeakFDerivOn_twistedReflection_conjCLE_of_exists {U : Opens �
     (ae_restrict_iff' Lo.isOpen.measurableSet).1 hlo] with z h0 hp hn hz
   rcases lt_or_gt_of_ne h0 with him | him
   · rw [twistedReflection_of_im_neg him]
-    exact hn ⟨hz, him⟩
+    convert hn ⟨hz, him⟩ using 1
+    ext v
+    simp
   · rw [twistedReflection_of_im_pos him]
     exact hp (Opens.mem_upperHalf.2 ⟨hz, him⟩)
 
@@ -195,8 +196,9 @@ derivative `D` in `Lᵖ` on the upper half-disc of radius `r` centred on the rea
 imaginary part of `u` has zero Sobolev trace on the real axis, then the conjugate reflection
 `twistedReflection conj u` is weakly differentiable on every smaller disc, with derivative the
 twisted reflection of `D` by `TauCeti.reflectFDerivL conj`. -/
-theorem hasWeakFDerivOn_twistedReflection_conjCLE_of_zeroFlatTrace {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ (∞ : ℝ≥0∞)) {x : ℂ} (hx : x.im = 0) {ρ r : ℝ} (hρr : ρ < r) (hr : 0 < r)
+theorem hasWeakFDerivOn_twistedReflection_conjCLE_of_hasZeroRealAxisTrace_im {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ (∞ : ℝ≥0∞)) {x : ℂ} (hx : x.im = 0) {ρ r : ℝ} (hρr : ρ < r)
+    (hr : 0 < r)
     {u : ℂ → ℂ} {D : ℂ → ℂ →L[ℝ] ℂ}
     (hD : HasWeakFDerivOn volume (upperHalfDisc x r) u D)
     (hu : MemLp u p (volume.restrict (upperHalfDisc x r)))
@@ -227,14 +229,13 @@ theorem hasWeakFDerivOn_twistedReflection_conjCLE_of_zeroFlatTrace {p : ℝ≥0�
   have hOdd := (hDw.mono (le_top : U ≤ ⊤)).sub
     (hDw.comp_continuousLinearEquiv conjCLE hpres (fun _ _ ↦ trivial : MapsTo conjCLE U ⊤))
   have hSum := (hEven.clm_comp ofRealCLM).add (hOdd.clm_comp (I • ofRealCLM))
-  have hwc := (measurePreserving_conjLIE_restrict_ball hx ρ).quasiMeasurePreserving.ae_eq_comp hw
+  have hwc := (measurePreserving_conjLIE_restrict (s := ball x ρ) fun _ hz ↦ hU _ hz)
+    |>.quasiMeasurePreserving.ae_eq_comp hw
   refine hasWeakFDerivOn_twistedReflection_conjCLE_of_exists hU hD' (hSum.congr_ae ?_)
   filter_upwards [hw, hwc, ae_restrict_of_ae Complex.ae_im_ne_zero] with z hz hzc h0
-  -- Unfold the even real part and the odd imaginary part of the sum, and read `hzc` at `conj z`.
-  change ↑(planarReflection d (fun z ↦ (u z).re) z) +
-    I * ((w z - w (conj z) : ℝ) : ℂ) = _
-  change w (conj z) =
-    {z : ℂ | 0 < z.im}.indicator (fun z ↦ (u z).im) (conj z) at hzc
+  -- Split the sum into its even real part and odd imaginary part, and read `hzc` at `conj z`.
+  simp only [Pi.add_apply, Pi.sub_apply, Function.comp_apply, FunLike.coe_smul,
+    Pi.smul_apply, ofRealCLM_apply, conjCLE_apply, conjLIE_apply, smul_eq_mul] at hzc ⊢
   rcases lt_or_gt_of_ne h0 with him | him
   · have hpos : 0 < (conj z).im := by simpa using him
     rw [indicator_of_notMem (not_lt.2 him.le)] at hz

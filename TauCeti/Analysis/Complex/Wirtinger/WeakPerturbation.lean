@@ -146,11 +146,9 @@ theorem exists_eLpNorm_weakFDeriv_le_of_norm_sub_I_smul_le {p : ℝ≥0∞} (hp 
     simp only [Pi.zero_apply, zero_apply, add_zero]
     gcongr
     exact eLpNorm_half_smul_le (crExpression A (fderiv ℝ (v n))) p μ
-  have hleft := tendsto_eLpNorm_of_tendsto_eLpNorm_sub (fun n ↦ (hvLp n).2.mono_measure hKm)
-    (hDp.mono_measure (hKm.trans hμ)) hDlimK
-  have hright := (tendsto_eLpNorm_of_tendsto_eLpNorm_sub (fun n ↦ hmem _ (hvLp n).2)
-    (hmem _ (hDp.mono_measure hμ)) hflim).add
-      (tendsto_eLpNorm_of_tendsto_eLpNorm_sub (fun n ↦ (hvLp n).1) (hu.mono_measure hμ) hvlim)
+  have hleft := tendsto_eLpNorm_of_tendsto_eLpNorm_sub hp.le hDlimK
+  have hright := (tendsto_eLpNorm_of_tendsto_eLpNorm_sub hp.le hflim).add
+    (tendsto_eLpNorm_of_tendsto_eLpNorm_sub hp.le hvlim)
   refine (le_of_tendsto_of_tendsto hleft
     ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).continuousAt.tendsto.comp hright)
     (.of_forall he)).trans ?_

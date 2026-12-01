@@ -184,8 +184,7 @@ theorem MemWkpLoc.ite_conj (hp : 1 ≤ p) {Ω : Opens ℂ} (hΩ : MapsTo (starRi
     MemWkpLoc p Ω 1 (fun z ↦ if 0 ≤ z.im then f z else L (f (conj z))) := by
   obtain ⟨hfp, D, hD, hDp⟩ := memWkpLoc_succ_iff.1 hf
   rw [memWkpLoc_zero_iff] at hDp
-  set L' := (ContinuousLinearMap.compL ℝ ℂ F F L).comp
-    ((ContinuousLinearMap.compL ℝ ℂ ℂ F).flip (conjCLE : ℂ →L[ℝ] ℂ))
+  set L' := reflectFDerivL L
   refine memWkpLoc_succ_iff_of_isOpen.2 ⟨hfp.ite_conj hΩ L, twistedReflection L' D,
     hD.ite_conj (fun _ hz _ ↦ hΩ hz) L hfc hL (hDp.mono_exponent hp),
     memWkpLoc_zero_iff.2 (hDp.twistedReflection hΩ L')⟩

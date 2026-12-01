@@ -55,7 +55,8 @@ Laplace equation; it needs no hypothesis on `R`.
 ## Main definitions
 
 * `TauCeti.twistedReflection`: the reflection of a function across the real axis twisted by `R`.
-* `TauCeti.reflectFDerivL`: the induced action `D ↦ R ∘ D ∘ conj` on derivative fields.
+* `TauCeti.reflectFDerivL`: the induced action `D ↦ R ∘ D ∘ conj` on derivative fields, of
+  operator norm at most `‖R‖` (`TauCeti.norm_reflectFDerivL_apply_le`).
 
 ## Main results
 
@@ -153,6 +154,26 @@ theorem reflectFDerivL_def (R : V →L[ℝ] V) :
 theorem reflectFDerivL_apply (R : V →L[ℝ] V) (D : ℂ →L[ℝ] V) (w : ℂ) :
     reflectFDerivL R D w = R (D (conj w)) := by
   simp [reflectFDerivL]
+
+@[simp]
+theorem reflectFDerivL_neg (R : V →L[ℝ] V) : reflectFDerivL (-R) = -reflectFDerivL R := by
+  ext D w
+  simp
+
+/-- `TauCeti.reflectFDerivL R` changes the operator norm of a derivative by at most the factor
+`‖R‖`. -/
+theorem norm_reflectFDerivL_apply_le (R : V →L[ℝ] V) (D : ℂ →L[ℝ] V) :
+    ‖reflectFDerivL R D‖ ≤ ‖R‖ * ‖D‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+  rw [reflectFDerivL_apply, mul_assoc, ← Complex.norm_conj w]
+  exact (R.le_opNorm _).trans (by gcongr; exact D.le_opNorm _)
+
+/-- If `R` does not increase norms, neither does `TauCeti.reflectFDerivL R`. -/
+theorem norm_reflectFDerivL_apply_le_of_norm_le (hR : ∀ v, ‖R v‖ ≤ ‖v‖) (D : ℂ →L[ℝ] V) :
+    ‖reflectFDerivL R D‖ ≤ ‖D‖ :=
+  (norm_reflectFDerivL_apply_le R D).trans <| by
+    simpa using mul_le_mul_of_nonneg_right
+      (R.opNorm_le_bound zero_le_one fun v ↦ by simpa using hR v) (norm_nonneg D)
 
 /-- The twisted reflection by `0` is the cutoff to the open upper half-plane. -/
 @[simp]

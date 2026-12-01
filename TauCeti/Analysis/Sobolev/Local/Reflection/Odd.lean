@@ -300,7 +300,7 @@ maps into `Ω`, let `Dg` be the weak derivative of `g` on the upper part of `Ω`
 on `Ω ∩ {0 ≤ im}` and `Dg` integrable on compact subsets of `Ω ∩ {0 ≤ im}`, and let `L` be a
 continuous linear map fixing the values of `g` on `Ω ∩ ℝ`. Then the twisted reflection of `g` by
 `L`, equal to `L (g (conj z))` below the axis, has weak derivative on all of `Ω` the twisted
-reflection of `Dg` by `D ↦ L ∘ D ∘ conj`.
+reflection of `Dg` by `TauCeti.reflectFDerivL L`, that is by `D ↦ L ∘ D ∘ conj`.
 
 The twisted reflection is almost everywhere the even reflection of `L ∘ g` plus the extension by
 zero of `g - L ∘ g`, which vanishes on the axis. For `L = -1` this is the odd reflection, and for
@@ -312,8 +312,7 @@ theorem HasWeakFDerivOn.twistedReflection {Ω : Opens ℂ} (hΩ : ∀ z ∈ Ω, 
     (hg0 : ∀ x : ℝ, (x : ℂ) ∈ Ω → L (g x) = g x)
     (hDg : MemLpLoc 1 ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg) :
     HasWeakFDerivOn volume Ω (TauCeti.twistedReflection L g)
-      (TauCeti.twistedReflection ((ContinuousLinearMap.compL ℝ ℂ F F L).comp
-        ((ContinuousLinearMap.compL ℝ ℂ ℂ F).flip (conjCLE : ℂ →L[ℝ] ℂ))) Dg) := by
+      (TauCeti.twistedReflection (reflectFDerivL L) Dg) := by
   have := hgW.completeSpace
   have hΩ' := imDilation_higherReflectionNode_fin_one_mem hΩ
   have hE := (hgW.clm_comp L).planarReflection hΩ' (hgc.memLpLoc.clm_comp L)
@@ -342,8 +341,7 @@ theorem HasWeakFDerivOn.ite_conj {Ω : Opens ℂ} (hΩ : ∀ z ∈ Ω, z.im < 0 
     (hg0 : ∀ x : ℝ, (x : ℂ) ∈ Ω → L (g x) = g x)
     (hDg : MemLpLoc 1 ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg) :
     HasWeakFDerivOn volume Ω (fun z ↦ if 0 ≤ z.im then g z else L (g (conj z)))
-      (TauCeti.twistedReflection ((ContinuousLinearMap.compL ℝ ℂ F F L).comp
-        ((ContinuousLinearMap.compL ℝ ℂ ℂ F).flip (conjCLE : ℂ →L[ℝ] ℂ))) Dg) :=
+      (TauCeti.twistedReflection (reflectFDerivL L) Dg) :=
   (hgW.twistedReflection hΩ L hgc hg0 hDg).congr_ae
     (ae_restrict_of_ae (ite_conj_ae_eq_twistedReflection L g).symm)
 

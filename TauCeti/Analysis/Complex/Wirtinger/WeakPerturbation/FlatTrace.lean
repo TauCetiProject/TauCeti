@@ -15,7 +15,7 @@ import TauCeti.Analysis.Complex.Basic
 The half-disc estimate for complex-valued maps also holds when the imaginary component has zero
 native Sobolev trace on the flat segment. The conjugate reflection of such a map is weakly
 differentiable on smaller discs
-(`TauCeti.hasWeakFDerivOn_twistedReflection_conjCLE_of_zeroFlatTrace`), so the reflected
+(`TauCeti.hasWeakFDerivOn_twistedReflection_conjCLE_of_hasZeroRealAxisTrace_im`), so the reflected
 estimate `TauCeti.exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection` applies.
 
 ## References
@@ -35,8 +35,8 @@ namespace TauCeti
 zero imaginary flat trace. The weak equation and the trace have their native Sobolev meanings,
 including for exponents at or below two. The instance `Fact (1 ≤ p)` is needed to state the trace
 hypothesis. -/
-theorem exists_eLpNorm_weakFDeriv_halfDisc_le_of_zeroFlatTrace {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+theorem exists_eLpNorm_weakFDeriv_upperHalfDisc_le_of_hasZeroRealAxisTrace_im {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ (x : ℂ), x.im = 0 → ∀ {s r : ℝ}, s < r → 0 < r →
       ∃ C : ℝ≥0, ∀ (u f : ℂ → ℂ) (D A : ℂ → ℂ →L[ℝ] ℂ),
         HasWeakFDerivOn volume (upperHalfDisc x r) u D →
@@ -61,8 +61,8 @@ theorem exists_eLpNorm_weakFDeriv_halfDisc_le_of_zeroFlatTrace {p : ℝ≥0∞} 
   have hμ := Measure.restrict_mono_set (volume : Measure ℂ) (SetLike.coe_subset_coe.mpr hsub)
   have hRI (w : ℂ) : conjLIE (I • w) = -(I • conjLIE w) := by
     simp [conjLIE_apply, map_mul]
-  have hR :=
-    hasWeakFDerivOn_twistedReflection_conjCLE_of_zeroFlatTrace hp_top hx hρr hr hD hu hDp ht
+  have hR := hasWeakFDerivOn_twistedReflection_conjCLE_of_hasZeroRealAxisTrace_im hp_top hx hρr hr
+    hD hu hDp ht
   refine (hC conjLIE (fun _ ↦ star_star _) hRI u f D A hR
     (hu.mono_measure hμ) (hDp.mono_measure hμ) (hA.mono_measure hμ)
     (fun z hz ↦ hAδ z (hsub hz)) (heq.filter_mono (ae_mono hμ))).trans ?_

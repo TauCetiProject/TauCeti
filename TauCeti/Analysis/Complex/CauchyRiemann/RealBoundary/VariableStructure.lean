@@ -93,8 +93,7 @@ theorem IsWeakLinearCauchyRiemannOn.ite_conj (hp : 1 ≤ p)
       (fun z ↦ if 0 ≤ z.im then C z else R.conjContinuousAlgEquiv (C (conj z)))
       (fun z ↦ if 0 ≤ z.im then ξ z else R (ξ (conj z))) := by
   obtain ⟨hc, hu, D, hD, hDp, hae⟩ := isWeakLinearCauchyRiemannOn_iff.1 hξ
-  set L' := (ContinuousLinearMap.compL ℝ ℂ V V (R : V →L[ℝ] V)).comp
-    ((ContinuousLinearMap.compL ℝ ℂ ℂ V).flip (conjCLE : ℂ →L[ℝ] ℂ))
+  set L' := reflectFDerivL (R : V →L[ℝ] V)
   have hD' := hD.ite_conj (fun _ hz _ ↦ hΩ hz) (R : V →L[ℝ] V) hc hξR (hDp.mono_exponent hp)
   refine isWeakLinearCauchyRiemannOn_iff_of_isOpen.2
     ⟨ContinuousOn.ite_conj (fun _ hz _ ↦ hΩ hz) R.continuous hc hξR,

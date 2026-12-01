@@ -121,9 +121,8 @@ def crReflectionCoeff (R : W ≃L[ℝ] W) (J : ℂ → W →L[ℝ] W) : ℂ → 
 axis when `DJ` is that of `J`. -/
 def crReflectionDeriv (R : W ≃L[ℝ] W) (DJ : ℂ → ℂ →L[ℝ] W →L[ℝ] W) :
     ℂ → ℂ →L[ℝ] W →L[ℝ] W :=
-  twistedReflection (-((ContinuousLinearMap.compL ℝ ℂ (W →L[ℝ] W) (W →L[ℝ] W)
-    (R.conjContinuousAlgEquiv.toContinuousLinearEquiv : (W →L[ℝ] W) →L[ℝ] W →L[ℝ] W)).comp
-      ((ContinuousLinearMap.compL ℝ ℂ ℂ (W →L[ℝ] W)).flip (conjCLE : ℂ →L[ℝ] ℂ)))) DJ
+  twistedReflection (-reflectFDerivL
+    (R.conjContinuousAlgEquiv.toContinuousLinearEquiv : (W →L[ℝ] W) →L[ℝ] W →L[ℝ] W)) DJ
 
 /-- The **reflection of the zeroth-order coefficient**: the twisted reflection of `S` by
 `M ↦ R M R⁻¹`. -/
@@ -139,10 +138,8 @@ theorem crReflectionCoeff_def (R : W ≃L[ℝ] W) (J : ℂ → W →L[ℝ] W) :
 
 /-- `TauCeti.crReflectionDeriv` as a twisted reflection. -/
 theorem crReflectionDeriv_def (R : W ≃L[ℝ] W) (DJ : ℂ → ℂ →L[ℝ] W →L[ℝ] W) :
-    crReflectionDeriv R DJ = twistedReflection (-((ContinuousLinearMap.compL ℝ ℂ (W →L[ℝ] W)
-      (W →L[ℝ] W) (R.conjContinuousAlgEquiv.toContinuousLinearEquiv :
-        (W →L[ℝ] W) →L[ℝ] W →L[ℝ] W)).comp
-        ((ContinuousLinearMap.compL ℝ ℂ ℂ (W →L[ℝ] W)).flip (conjCLE : ℂ →L[ℝ] ℂ)))) DJ :=
+    crReflectionDeriv R DJ = twistedReflection (-reflectFDerivL
+      (R.conjContinuousAlgEquiv.toContinuousLinearEquiv : (W →L[ℝ] W) →L[ℝ] W →L[ℝ] W)) DJ :=
   (rfl)
 
 /-- `TauCeti.crReflectionZeroth` as a twisted reflection. -/
@@ -323,7 +320,7 @@ theorem isSobolevCRCoefficients_crReflection (hΩ : MapsTo (starRingEnd ℂ) Ω 
   refine ⟨?_, (memLpLoc_crReflectionCoeff_iff hΩ).2 hJc.memLpLoc,
     (memLpLoc_crReflectionDeriv_iff hΩ).2 hDJ, (memLpLoc_crReflectionZeroth_iff hΩ).2 hS⟩
   rw [crReflectionCoeff_def, crReflectionDeriv_def]
-  rwa [map_neg, ContinuousLinearMap.neg_comp] at h
+  rwa [reflectFDerivL_neg] at h
 
 end SobolevCoefficients
 

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
-import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -340,18 +339,21 @@ end TauCeti
 namespace MeasureTheory
 
 open Filter Topology in
-/-- Convergence in `Lᵖ`, `1 ≤ p`, gives convergence of the `Lᵖ` seminorms: if
-`‖v n - u‖ₚ → 0` then `‖v n‖ₚ → ‖u‖ₚ`. -/
+/-- Convergence in the `Lᵖ` seminorm, `1 ≤ p`, gives convergence of the `Lᵖ` seminorms: if
+`‖v n - u‖ₚ → 0` then `‖v n‖ₚ → ‖u‖ₚ`. No measurability or integrability is needed, and the
+limit may be `∞`. -/
 theorem tendsto_eLpNorm_of_tendsto_eLpNorm_sub {α G ι : Type*} {m : MeasurableSpace α}
-    [NormedAddCommGroup G] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure α} {l : Filter ι}
-    {v : ι → α → G} {u : α → G} (hv : ∀ n, MemLp (v n) p μ) (hu : MemLp u p μ)
-    (h : Tendsto (fun n ↦ eLpNorm (v n - u) p μ) l (𝓝 0)) :
+    [NormedAddCommGroup G] {p : ℝ≥0∞} {μ : Measure α} {l : Filter ι} {v : ι → α → G} {u : α → G}
+    (hp : 1 ≤ p) (h : Tendsto (fun n ↦ eLpNorm (v n - u) p μ) l (𝓝 0)) :
     Tendsto (fun n ↦ eLpNorm (v n) p μ) l (𝓝 (eLpNorm u p μ)) := by
-  have hc (n : ι) : ⇑((hv n).toLp (v n)) =ᵐ[μ] v n := (hv n).coeFn_toLp
-  have ht : Tendsto (fun n ↦ (hv n).toLp (v n)) l (𝓝 (hu.toLp u)) := by
-    refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).2 (h.congr fun n ↦ ?_)
-    exact eLpNorm_congr_ae (((hc n).sub hu.coeFn_toLp).symm)
-  simpa only [Function.comp_def, Lp.eNorm_toLp] using continuous_eNorm.continuousAt.tendsto.comp ht
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
+    (g := fun n ↦ eLpNorm u p μ - eLpNorm (v n - u) p μ)
+    (h := fun n ↦ eLpNorm (v n - u) p μ + eLpNorm u p μ) ?_ ?_ (fun n ↦ ?_) (fun n ↦ ?_)
+  · simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (Or.inr ENNReal.zero_ne_top)
+  · simpa using h.add_const (eLpNorm u p μ)
+  · rw [tsub_le_iff_right]
+    simpa using eLpNorm_sub_le (f := v n) (g := v n - u) (μ := μ) hp
+  · simpa using eLpNorm_add_le (f := v n - u) (g := u) (μ := μ) hp
 
 end MeasureTheory
 
