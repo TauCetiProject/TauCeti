@@ -58,6 +58,12 @@ If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` 
 fourth roots of unity when `p = 2`) acts on a `p`-power root of unity `η` by such an exponent `a`,
 so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1))`.
 
+## Dyadic valuations of `n + 1` from residues
+
+If `n ≡ 3 (mod 8)` then `v₂(n + 1) = 2`, and if `n ≡ 7 (mod 16)` then `v₂(n + 1) = 3`. These are
+the dyadic valuations of `q + 1` for the auxiliary primes `q` in the counts of primes in the full
+dyadic cyclotomic tower.
+
 ## Main statements
 
 * `Nat.multiplicity_pow_sub_pow_of_not_dvd`: for any prime `p` with `p ∣ x - y`, `p ∤ x` and
@@ -75,6 +81,9 @@ so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1)
 * `Nat.not_sq_dvd_geom_sum`: `p ^ 2 ∤ 1 + a + ⋯ + a ^ (p - 1)` when `a ≡ 1 (mod p)`, and
   `a ≡ 1 (mod 4)` if `p = 2`.
 * `TauCeti.exists_modEq_pow_sub_one_eq_mul`: the lift with `b ^ n - 1 = p ^ k * c`, `p ∤ c`.
+* `TauCeti.multiplicity_two_add_one_eq_two_of_mod_eight`,
+  `TauCeti.multiplicity_two_add_one_eq_three_of_mod_sixteen`: `v₂(n + 1)` is `2` for
+  `n ≡ 3 (mod 8)` and `3` for `n ≡ 7 (mod 16)`.
 
 ## References
 
@@ -92,6 +101,11 @@ public section
 theorem TauCeti.multiplicity_two_add_one_eq_two_of_mod_eight {n : ℕ} (hn : n % 8 = 3) :
     multiplicity 2 (n + 1) = 2 :=
   multiplicity_eq_of_dvd_of_not_dvd (by omega) (by omega)
+
+/-- If `n ≡ 7 (mod 16)`, the dyadic valuation of `n + 1` is exactly three. -/
+theorem TauCeti.multiplicity_two_add_one_eq_three_of_mod_sixteen {n : ℕ} (hn : n % 16 = 7) :
+    multiplicity 2 (n + 1) = 3 :=
+  multiplicity_eq_of_dvd_of_not_dvd (by norm_num; omega) (by norm_num; omega)
 
 namespace Nat
 
