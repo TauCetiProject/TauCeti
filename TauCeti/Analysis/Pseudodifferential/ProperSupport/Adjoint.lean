@@ -128,7 +128,7 @@ namespace Symbol
 
 section RightCutoff
 
-variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] {m R : ℝ}
 
 /-- If `χ` vanishes outside the ball of radius `R` about the origin, the right quantization of `b`
@@ -140,6 +140,11 @@ theorem hasNearDiagonalKernel_leftSymbol_ofRightCutoff {χ : CoordinateSpace n �
     ((Amplitude.ofRightCutoff χ hχ b).leftSymbol
       (Amplitude.hasProperInputSupport_ofRightCutoff hχ hχs b)).HasNearDiagonalKernel R := by
   refine hasNearDiagonalKernel_iff.2 fun u x hu ↦ ?_
+  by_cases hV : CompleteSpace V; swap
+  · -- When `V` is incomplete, `𝓕 u` vanishes as a `V`-valued Bochner integral, so the
+    -- quantization is zero identically.
+    simp [quantizeSchwartzValue_def, SchwartzMap.fourier_coe, Real.fourier_eq,
+      integral_of_not_completeSpace hV]
   rw [Amplitude.quantizeSchwartzValue_leftSymbol_ofRightCutoff hχ hχs]
   -- The cut-off integrand `y ↦ χ(x - y) b(y, ξ) u(y)` vanishes identically.
   have h (ζ : CoordinateSpace n) :

@@ -615,8 +615,11 @@ theorem leftSymbol_ofRight_ofSpatial [CompleteSpace W]
   simp only [coefficient_ofRight, Symbol.coefficient_ofSpatial]
   set g := hfs.toSchwartzMap hf
   have hgf : ⇑g = f := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  simp_rw [← hgf, ← SchwartzMap.fourier_coe, ← Circle.smul_def]
-  rw [← Real.fourierInv_eq, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq, hgf]
+  -- Express the integral as `𝓕⁻ (𝓕 g) x` and close by Fourier inversion on the Schwartz map `g`.
+  have hinv : (∫ θ, (𝐞 ⟪θ, x⟫ : ℂ) • 𝓕 f θ) = (𝓕⁻ (𝓕 g)) x := by
+    simp only [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, Circle.smul_def,
+      SchwartzMap.fourier_coe, hgf]
+  rw [hinv, fourierInv_fourier_eq, hgf]
 
 end Amplitude
 
