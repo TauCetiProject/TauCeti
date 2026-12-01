@@ -306,6 +306,11 @@ theorem sq_rpow_one_half (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
   rw [← rpow_two, ← rpow_mul]
   norm_num
 
+/-- In `ℝ≥0∞`, `a ^ 2 ≤ b * c` if and only if `a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹`. -/
+theorem sq_le_mul_iff {a b c : ℝ≥0∞} :
+    a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
+  rw [← mul_rpow_of_nonneg _ _ (by positivity), ← rpow_two, le_rpow_inv_iff (by positivity)]
+
 /-- A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as a product, for every
 exponent `d`. -/
 theorem ofReal_mul_rpow {a : ℝ} (ha : 0 ≤ a) (r d : ℝ) :
