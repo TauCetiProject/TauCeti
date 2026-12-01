@@ -9,12 +9,10 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
-import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Additive characters
@@ -36,8 +34,8 @@ import TauCeti.RingTheory.Valuation.Basic
   integers.
 * `MonoidHom.compAddChar_eq_pow`: if `ψ ^ n = 1` and `σ` sends a primitive `n`-th root of unity
   `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`.
-* `Valuation.map_addChar_eq_one`: the values of an additive character of a finite group have
-  valuation `1` for every valuation of the coefficients.
+* `MonoidHom.orderOf_compAddChar`: composing with an injective monoid homomorphism preserves the
+  order of an additive character.
 -/
 
 public section
@@ -106,11 +104,11 @@ theorem MonoidHom.compAddChar_eq_pow {A S : Type*} [AddMonoid A] [CommRing S] [I
   rw [MonoidHom.coe_compAddChar, Function.comp_apply, _root_.pow_apply]
   exact hζ.map_eq_pow σ hσ <| by rw [← _root_.pow_apply, hψ, _root_.one_apply]
 
-/-- The values of an additive character of a finite additive group are roots of unity, so they
-have valuation `1` for every valuation of the coefficients. -/
-theorem Valuation.map_addChar_eq_one {A R Γ₀ : Type*} [AddGroup A] [Finite A] [Ring R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) (ψ : AddChar A R) (a : A) :
-    v (ψ a) = 1 := by
-  have := Fintype.ofFinite A
-  refine v.map_eq_one_of_pow_eq_one (n := Fintype.card A) Fintype.card_ne_zero ?_
-  rw [← AddChar.map_nsmul_eq_pow, card_nsmul_eq_zero, AddChar.map_zero_eq_one]
+/-- Composing an additive character with an injective monoid homomorphism preserves its order. -/
+theorem MonoidHom.orderOf_compAddChar {A M N : Type*} [AddMonoid A] [CommMonoid M] [CommMonoid N]
+    {f : M →* N} (hf : Function.Injective f) (ψ : AddChar A M) :
+    orderOf (f.compAddChar ψ) = orderOf ψ := by
+  refine orderOf_eq_orderOf_iff.2 fun n ↦ ?_
+  simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.compAddChar_apply,
+    Function.comp_apply, ← map_pow]
+  exact forall_congr' fun x ↦ map_eq_one_iff f hf

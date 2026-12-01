@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Basic
-import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Elementary bounds for valuations
@@ -98,10 +98,8 @@ to `0`. -/
 theorem eq_one_of_pow_eq_one_of_sub_one_lt_one [NoZeroDivisors R] {z : R} {m : ℕ}
     (hz : z ^ m = 1) (hm : v m = 1) (h : v (z - 1) < 1) : z = 1 := by
   by_contra hz1
-  have hsum : ∑ k ∈ Finset.range m, z ^ k = 0 := by
-    have := mul_geom_sum z m
-    rw [hz, sub_self] at this
-    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 hz1)
+  have hsum : ∑ k ∈ Finset.range m, z ^ k = 0 :=
+    (TauCeti.geom_sum_eq_zero_iff_pow_eq_one hz1 m).2 hz
   have hlt : v (∑ k ∈ Finset.range m, (z ^ k - 1)) < 1 :=
     v.map_sum_lt (zero_le.trans_lt h).ne' fun k _ ↦ v.map_pow_sub_one_lt_one h k
   rw [Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_range, nsmul_one, zero_sub,

@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.GaussSum
-public import Mathlib.RingTheory.Valuation.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Basic
-import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
-import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Jacobi-type quotients of Gauss sums
@@ -34,11 +31,10 @@ sends `ψ` to a power `ψ ^ b` acts on `J_c(χ, ψ)` through its action on the v
 complex characters, `J_c(χ, ψ)` has absolute value `1` whenever `J_c(χ, ψ) ≠ 0`.
 
 Over a finite field `F` of characteristic `p`, with `ψ` primitive, `J_c(χ, ψ)` is nonzero, so it
-has absolute value `1` when the values are complex numbers; it is a unit at every place not above
-`p`; and changing `χ` by a character of prime order `ℓ` changes `J_c(χ, ψ)` by a factor congruent
-to `1` at every place above `ℓ`. Over a finite field, the Galois action can also be read on the
-values of `χ` alone. The valuation of `J_c(χ, ψ)` above `p`, from Stickelberger's theorem, is in
-`TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Stickelberger`.
+has absolute value `1` when the values are complex numbers. Over a finite field, the Galois action
+can also be read on the values of `χ` alone. The valuations of `J_c(χ, ψ)` away from `p` are in
+`TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation`, and its valuation above `p`, from
+Stickelberger's theorem, is in `TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Stickelberger`.
 
 ## Main results
 
@@ -57,16 +53,6 @@ values of `χ` alone. The valuation of `J_c(χ, ψ)` above `p`, from Stickelberg
 * `TauCeti.norm_jacobiTypeQuotient_of_ne_zero`, `TauCeti.norm_jacobiTypeQuotient`:
   `‖J_c(χ, ψ)‖ = 1` for complex characters of a finite ring when `J_c(χ, ψ) ≠ 0`, in particular for
   complex characters of a finite field with `ψ` primitive.
-* `Valuation.map_jacobiTypeQuotient_eq_one`: over a finite field, for `ψ` primitive, `J_c(χ, ψ)`
-  is a unit at every place not above the characteristic, as Gauss sums are
-  (`Valuation.map_gaussSum_eq_one`).
-* `Valuation.map_gaussSumPowDiv_mul_div_sub_one_lt_one`,
-  `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one`: over a finite field, for `ψ`
-  primitive, if `η` is congruent to `1` at a place on the units, then so are
-  `j_c(χ η, ψ) / j_c(χ, ψ)` and `J_c(χ η, ψ) / J_c(χ, ψ)`.
-* `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one`: over a finite field,
-  for `ψ` primitive, if `η ^ ℓ = 1` for a prime `ℓ`, then `J_c(χ η, ψ) / J_c(χ, ψ)` is congruent
-  to `1` at every place above `ℓ`.
 
 ## References
 
@@ -126,18 +112,18 @@ theorem jacobiTypeQuotient_mulShift (c : ℕ) (χ : MulChar R K) (ψ : AddChar R
   simp only [jacobiTypeQuotient_def, gaussSumPowDiv_mulShift]
 
 /-- `j_c(χ, ψ)` is the same for all primitive additive characters `ψ`: any two are shifts of each
-other by a unit (`AddChar.IsPrimitive.existsUnique_units_mulShift_eq_of_isDomain`). -/
+other by a unit (`AddChar.IsPrimitive.existsUnique_units_mulShift_eq`). -/
 theorem gaussSumPowDiv_eq_of_isPrimitive (c : ℕ) (χ : MulChar R K) {ψ φ : AddChar R K}
     (hψ : ψ.IsPrimitive) (hφ : φ.IsPrimitive) : gaussSumPowDiv c χ φ = gaussSumPowDiv c χ ψ := by
-  obtain ⟨u, rfl, -⟩ := hψ.existsUnique_units_mulShift_eq_of_isDomain hφ
+  obtain ⟨u, rfl, -⟩ := hψ.existsUnique_units_mulShift_eq hφ
   exact gaussSumPowDiv_mulShift c χ ψ u
 
 /-- `J_c(χ, ψ)` is the same for all primitive additive characters `ψ`: any two are shifts of each
-other by a unit (`AddChar.IsPrimitive.existsUnique_units_mulShift_eq_of_isDomain`). -/
+other by a unit (`AddChar.IsPrimitive.existsUnique_units_mulShift_eq`). -/
 theorem jacobiTypeQuotient_eq_of_isPrimitive (c : ℕ) (χ : MulChar R K) {ψ φ : AddChar R K}
     (hψ : ψ.IsPrimitive) (hφ : φ.IsPrimitive) :
     jacobiTypeQuotient c χ φ = jacobiTypeQuotient c χ ψ := by
-  obtain ⟨u, rfl, -⟩ := hψ.existsUnique_units_mulShift_eq_of_isDomain hφ
+  obtain ⟨u, rfl, -⟩ := hψ.existsUnique_units_mulShift_eq hφ
   exact jacobiTypeQuotient_mulShift c χ ψ u
 
 /-- Inverting the character inverts `J_c(χ, ψ)`. -/
@@ -163,39 +149,22 @@ theorem map_jacobiTypeQuotient (c : ℕ) (χ : MulChar R K) (ψ : AddChar R K) (
     map_gaussSumPowDiv, MulChar.ringHomComp_inv]
 
 /-- **The Galois action on `J_c(χ, ψ)`.** If an endomorphism `σ` of the values sends `χ` to `χ'`
-and `ψ` to `ψ ^ b`, then `σ (J_c(χ, ψ)) = J_c(χ', ψ)`. As `σ` is injective, `b` is prime to the
-order `d` of `ψ`, which divides the characteristic `N` of `R`; a unit of `ZMod N` lifting `b` modulo
-`d` gives a unit `u` of `R` with `ψ ^ b = ψ.mulShift u`, and `J_c` does not see this shift. -/
+and `ψ` to `ψ ^ b`, then `σ (J_c(χ, ψ)) = J_c(χ', ψ)`. As `σ` is injective, `ψ ^ b = σ ∘ ψ` has
+the order of `ψ`, so `b` is prime to it; then `ψ ^ b = ψ.mulShift u` for a unit `u` of `R`
+(`AddChar.exists_units_mulShift_eq_pow`), and `J_c` does not see this shift. -/
 theorem map_jacobiTypeQuotient_of_compAddChar_eq_pow {σ : K →+* K} {χ χ' : MulChar R K}
     {ψ : AddChar R K} {b : ℕ} (hχ : χ.ringHomComp σ = χ')
     (hψ : σ.toMonoidHom.compAddChar ψ = ψ ^ b) (c : ℕ) :
     σ (jacobiTypeQuotient c χ ψ) = jacobiTypeQuotient c χ' ψ := by
-  set N := ringChar R
-  have : NeZero N := ⟨CharP.char_ne_zero_of_finite R N⟩
-  -- the order `d` of `ψ` divides `N`, and `b` is prime to `d`
-  have hψN : ψ ^ N = 1 := by rw [AddChar.pow_mulShift, CharP.cast_eq_zero, AddChar.mulShift_zero]
-  have hdN : orderOf ψ ∣ N := orderOf_dvd_of_pow_eq_one hψN
-  have hord : orderOf (ψ ^ b) = orderOf ψ := by
-    rw [← hψ]
-    refine orderOf_eq_orderOf_iff.2 fun n ↦ ?_
-    simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.compAddChar_apply,
-      Function.comp_apply, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_pow]
-    exact forall_congr' fun x ↦ map_eq_one_iff σ σ.injective
-  have hd0 : 0 < orderOf ψ := Nat.pos_of_dvd_of_pos hdN (NeZero.pos N)
-  have hcop : b.Coprime (orderOf ψ) := by
-    rw [(isOfFinOrder_iff_pow_eq_one.2 ⟨N, NeZero.pos N, hψN⟩).orderOf_pow,
-      Nat.div_eq_self] at hord
-    exact Nat.coprime_comm.1 (hord.resolve_left hd0.ne')
-  -- a unit `u` of `R` with `ψ.mulShift u = ψ ^ b`
-  obtain ⟨w, hw⟩ := ZMod.unitsMap_surjective hdN (ZMod.unitOfCoprime b hcop)
-  have hwb : (w : ZMod N).val ≡ b [MOD orderOf ψ] := by
-    rw [← ZMod.natCast_eq_natCast_iff, ← ZMod.cast_eq_val, ← ZMod.castHom_apply (h := hdN)]
-    exact congrArg Units.val hw
-  let u : Rˣ := Units.map (ZMod.castHom dvd_rfl R).toMonoidHom w
-  have hu : ψ.mulShift u = ψ ^ b := by
-    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ZMod.castHom_apply,
-      ZMod.cast_eq_val, ← AddChar.pow_mulShift]
-    exact (pow_eq_pow_iff_modEq).2 hwb
+  -- `ψ` has finite order, as `ψ ^ N = ψ.mulShift N = 1` for the characteristic `N` of `R`
+  have hfin : IsOfFinOrder ψ := isOfFinOrder_iff_pow_eq_one.2
+    ⟨ringChar R, Nat.pos_of_ne_zero (CharP.char_ne_zero_of_finite R _), by
+      rw [AddChar.pow_mulShift, CharP.cast_eq_zero, AddChar.mulShift_zero]⟩
+  -- `σ ∘ ψ = ψ ^ b` has the order of `ψ`, so `b` is prime to it
+  have hord := MonoidHom.orderOf_compAddChar (f := σ.toMonoidHom) σ.injective ψ
+  rw [hψ, hfin.orderOf_pow, Nat.div_eq_self] at hord
+  obtain ⟨u, hu⟩ := ψ.exists_units_mulShift_eq_pow
+    (Nat.coprime_comm.1 (hord.resolve_left hfin.orderOf_pos.ne'))
   rw [map_jacobiTypeQuotient, hχ, hψ, ← hu, jacobiTypeQuotient_mulShift]
 
 /-- **`J_c(χ, ψ)` has absolute value `1` unless it vanishes.** For complex characters of a finite
@@ -218,7 +187,7 @@ variable {F K : Type*} [Field F] [Fintype F] [Field K]
 /-- `j_c(χ, ψ) ≠ 0` when `ψ` is primitive. -/
 theorem gaussSumPowDiv_ne_zero (c : ℕ) (χ : MulChar F K) {ψ : AddChar F K}
     (hψ : ψ.IsPrimitive) : gaussSumPowDiv c χ ψ ≠ 0 := by
-  have h := hψ.natCast_card_ne_zero
+  have h := natCast_card_ne_zero_of_ne_one hψ.ne_one
   rw [gaussSumPowDiv_def]
   exact div_ne_zero (pow_ne_zero c (gaussSum_ne_zero h χ hψ)) (gaussSum_ne_zero h _ hψ)
 
@@ -273,57 +242,3 @@ theorem norm_jacobiTypeQuotient (c : ℕ) (χ : MulChar F ℂ) {ψ : AddChar F �
 end Field
 
 end TauCeti
-
-namespace Valuation
-
-open TauCeti
-
-variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
-  {F : Type*} [Field F] [Fintype F]
-
-/-- **`J_c(χ, ψ)` is a unit away from the characteristic.** For a primitive additive character
-`ψ` of a finite field and a valuation `v` with `v p = 1`, `p` the characteristic, the quotient
-`J_c(χ, ψ)` has valuation `1`. -/
-theorem map_jacobiTypeQuotient_eq_one (hv : v (ringChar F : K) = 1) (c : ℕ) (χ : MulChar F K)
-    {ψ : AddChar F K} (hψ : ψ.IsPrimitive) : v (jacobiTypeQuotient c χ ψ) = 1 := by
-  simp only [jacobiTypeQuotient_def, gaussSumPowDiv_def, map_div₀, map_pow,
-    v.map_gaussSum_eq_one hv _ hψ, one_pow, div_one]
-
-/-- For a primitive additive character `ψ`, changing `χ` by a character `η` that is congruent to
-`1` at `v` on the units changes `j_c(χ, ψ)` by a factor congruent to `1` at `v`: the quotient is
-`(g(χ η, ψ) / g(χ, ψ)) ^ c / (g(χ ^ c η ^ c, ψ) / g(χ ^ c, ψ))`. -/
-theorem map_gaussSumPowDiv_mul_div_sub_one_lt_one (c : ℕ) (χ : MulChar F K) {η : MulChar F K}
-    (hη : ∀ a : Fˣ, v (η a - 1) < 1) {ψ : AddChar F K} (hψ : ψ.IsPrimitive) :
-    v (gaussSumPowDiv c (χ * η) ψ / gaussSumPowDiv c χ ψ - 1) < 1 := by
-  have hηc : ∀ a : Fˣ, v ((η ^ c) a - 1) < 1 := fun a ↦ by
-    rw [MulChar.pow_apply_coe]; exact v.map_pow_sub_one_lt_one (hη a) c
-  rw [gaussSumPowDiv_def, gaussSumPowDiv_def, mul_pow, div_div_div_comm, ← div_pow]
-  exact v.map_div_sub_one_lt_one
-    (v.map_pow_sub_one_lt_one (v.map_gaussSum_mul_div_sub_one_lt_one χ hη hψ) c)
-    (v.map_gaussSum_mul_div_sub_one_lt_one (χ ^ c) hηc hψ)
-
-/-- For a primitive additive character `ψ`, changing `χ` by a character `η` that is congruent to
-`1` at `v` on the units changes `J_c(χ, ψ)` by a factor congruent to `1` at `v`: the quotient is
-`(j_c(χ η, ψ) / j_c(χ, ψ)) / (j_c(χ⁻¹ η⁻¹, ψ) / j_c(χ⁻¹, ψ))`, and `η⁻¹` is again congruent
-to `1`. -/
-theorem map_jacobiTypeQuotient_mul_div_sub_one_lt_one (c : ℕ) (χ : MulChar F K)
-    {η : MulChar F K} (hη : ∀ a : Fˣ, v (η a - 1) < 1) {ψ : AddChar F K} (hψ : ψ.IsPrimitive) :
-    v (jacobiTypeQuotient c (χ * η) ψ / jacobiTypeQuotient c χ ψ - 1) < 1 := by
-  have hηinv : ∀ a : Fˣ, v (η⁻¹ a - 1) < 1 := fun a ↦ by
-    rw [MulChar.inv_apply_eq_inv']; exact v.map_inv_sub_one_lt_one (hη a)
-  rw [jacobiTypeQuotient_def, jacobiTypeQuotient_def, mul_inv, div_div_div_comm]
-  exact v.map_div_sub_one_lt_one (v.map_gaussSumPowDiv_mul_div_sub_one_lt_one c χ hη hψ)
-    (v.map_gaussSumPowDiv_mul_div_sub_one_lt_one c χ⁻¹ hηinv hψ)
-
-/-- **The congruence of `J_c` at a prime `ℓ`.** If `ψ` is primitive, `η ^ ℓ = 1` for a prime `ℓ`
-and `v` is a valuation with `v ℓ < 1`, then `J_c(χ η, ψ) / J_c(χ, ψ)` is congruent to `1`
-at `v`. -/
-theorem map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one {ℓ : ℕ} (hℓ : ℓ.Prime)
-    (hvℓ : v ℓ < 1) (c : ℕ) (χ : MulChar F K) {η : MulChar F K} (hη : η ^ ℓ = 1)
-    {ψ : AddChar F K} (hψ : ψ.IsPrimitive) :
-    v (jacobiTypeQuotient c (χ * η) ψ / jacobiTypeQuotient c χ ψ - 1) < 1 := by
-  refine v.map_jacobiTypeQuotient_mul_div_sub_one_lt_one c χ (fun a ↦ ?_) hψ
-  refine v.map_sub_one_lt_one_of_pow_eq_one hℓ hvℓ ?_
-  rw [← MulChar.pow_apply_coe, hη, MulChar.one_apply_coe]
-
-end Valuation

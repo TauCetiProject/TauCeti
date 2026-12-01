@@ -23,15 +23,17 @@ such that `ζ - 1` is a uniformizer at `P`, that is `ord_P(ζ - 1) = 1`, let `ω
 character of `𝔽_p` for `P`, so that `ω(x)` reduces to `x` modulo `P`. Write `⟨x⟩ = x - ⌊x⌋` for the
 fractional part and `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋` (`TauCeti.jacobiTypeQuotientOrder`, in
 `TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Order`), a function of `x` modulo `ℤ`.
-Stickelberger's theorem gives the order of the Jacobi-type quotient `J_c(ω⁻ᵃ, ψ)` of
-`TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic` at `P`: with
-`x = a / (p - 1)`, it is `(p - 1) · m_c(x)` in the normalisation `ord_P(ζ - 1) = 1`, and `m_c(x)`
-in the normalisation `ord_P(p) = 1`. In Lean's multiplicative notation, where the valuations
-`v` and `w` take values in `ℤᵐ⁰` and `v x = exp (-ord_P(x))`, the second statement reads
+Write `ord_P` for the integer-valued discrete order at `P`, so that `ord_P(ζ - 1) = 1` and
+`ord_P(p) = p - 1`; Lean's valuation at `P` takes values in `ℤᵐ⁰` and is `v x = exp (-ord_P(x))`.
+The order normalised by `p` is `ord_P(x) / ord_P(p)`. Stickelberger's theorem gives the order of
+the Jacobi-type quotient `J_c(ω⁻ᵃ, ψ)` of `TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic`
+at `P`: with `x = a / (p - 1)`, `ord_P(J_c(ω⁻ᵃ, ψ)) = (p - 1) · m_c(x)`, so its order normalised by
+`p` is `m_c(x)`. In Lean's multiplicative notation the second statement reads
 `v (J_c(ω⁻ᵃ, ψ)) = v (p) ^ m_c(x)`, and it holds as well at every place `w` lying over `P` of a
-Dedekind domain containing the values. The formula depends on `P` through `ω`: at another prime
-`P'` above `p`, with `ζ - 1` a uniformizer at `P'`, it holds for the Teichmüller character of
-`P'`, and it transports from there to the places lying over `P'`.
+Dedekind domain containing the values, where `ord_w(J_c(ω⁻ᵃ, ψ)) / ord_w(p)` is again `m_c(x)`.
+The formula depends on `P` through `ω`: at another prime `P'` above `p`, with `ζ - 1` a
+uniformizer at `P'`, it holds for the Teichmüller character of `P'`, and it transports from there
+to the places lying over `P'`.
 
 ## Main results
 

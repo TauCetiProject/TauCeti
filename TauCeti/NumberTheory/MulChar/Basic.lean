@@ -9,10 +9,8 @@ public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import Mathlib.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
-import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Basic facts about multiplicative characters
@@ -51,10 +49,6 @@ The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exp
 equality for a character that is injective on units
 (`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`). A character of a finite field with `q`
 elements satisfies `χ ^ (q - 1) = 1` (`MulChar.pow_card_sub_one_eq_one`).
-
-The values of a character of a monoid with finitely many units are `0` or roots of unity, so they
-have valuation at most `1` for every valuation of the coefficients
-(`Valuation.map_mulChar_le_one`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -378,15 +372,3 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
 end Transport
 
 end MulChar
-
-/-- The values of a multiplicative character of a monoid with finitely many units are `0` or roots
-of unity, so they have valuation at most `1` for every valuation of the coefficients. -/
-theorem Valuation.map_mulChar_le_one {M R Γ₀ : Type*} [CommMonoid M] [Finite Mˣ] [CommRing R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) (χ : MulChar M R) (a : M) :
-    v (χ a) ≤ 1 := by
-  have := Fintype.ofFinite Mˣ
-  by_cases ha : IsUnit a
-  · refine (v.map_eq_one_of_pow_eq_one (n := Fintype.card Mˣ) Fintype.card_ne_zero ?_).le
-    rw [← ha.unit_spec, ← MulChar.pow_apply_coe, χ.pow_card_eq_one, MulChar.one_apply_coe]
-  · rw [χ.map_nonunit ha, map_zero]
-    exact zero_le
