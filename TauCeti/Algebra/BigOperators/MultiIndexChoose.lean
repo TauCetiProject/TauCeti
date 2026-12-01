@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Pi.Interval
@@ -24,7 +25,8 @@ binomial coefficient `(α choose β) = ∏ᵢ (αᵢ choose βᵢ)`. It vanishes
 (`TauCeti.multiIndexChoose_eq_zero_iff`, `TauCeti.multiIndexChoose_pos_iff`) and satisfies
 Pascal's rule in each coordinate (`TauCeti.multiIndexChoose_add_single`); both are transported
 from the finitely supported form `Finsupp.prod_choose_eq_zero_iff` and
-`Finsupp.prod_choose_add_single` through `Finsupp.equivFunOnFinite`. Summed against an arbitrary
+`Finsupp.prod_choose_add_single` through `Finsupp.equivFunOnFinite`, along the comparison
+`TauCeti.multiIndexChoose_eq_finsupp_prod`. Summed against an arbitrary
 family, Pascal's rule reads
 `Σ_{β ≤ α + eᵢ} (α + eᵢ choose β) T β = Σ_{β ≤ α} (α choose β) (T (β + eᵢ) + T β)`
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
@@ -57,8 +59,10 @@ theorem multiIndexChoose_self (α : ι → ℕ) : multiIndexChoose α α = 1 := 
   simp [multiIndexChoose]
 
 /-- The multi-index binomial coefficient is the finitely supported product
-`β.prod fun j k ↦ (α j).choose k` of `TauCeti/Data/Finsupp/Choose.lean`. -/
-private theorem multiIndexChoose_eq_finsupp_prod (α β : ι → ℕ) :
+`β.prod fun j k ↦ (α j).choose k` of `TauCeti/Data/Finsupp/Choose.lean`, with `α` and `β`
+transported along `Finsupp.equivFunOnFinite`. This bridges the function and the finitely
+supported encodings of multi-indices. -/
+theorem multiIndexChoose_eq_finsupp_prod (α β : ι → ℕ) :
     multiIndexChoose α β = (Finsupp.equivFunOnFinite.symm β).prod
       fun j k ↦ (Finsupp.equivFunOnFinite.symm α j).choose k := by
   rw [multiIndexChoose_def, Finsupp.prod_fintype _ _ fun _ ↦ Nat.choose_zero_right _]
