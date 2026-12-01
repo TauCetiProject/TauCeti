@@ -12,9 +12,9 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 # The smooth transition function as a map into the unit interval
 
 Mathlib's `Real.smoothTransition` takes values in `[0, 1]`, is `0` on `(-∞, 0]` and `1` on
-`[1, ∞)`. `unitInterval.smoothTransition` is the same function as a map `ℝ → I`, the usual
-smooth change of time that makes a motion parametrised by the unit interval stationary near
-both ends.
+`[1, ∞)`. `unitInterval.smoothTransition` is the same function as a map `ℝ → I`. Composed with
+it, a motion parametrised by the unit interval becomes a motion parametrised by `ℝ` that rests
+at its start for times `≤ 0` and at its end for times `≥ 1`.
 
 ## Main declarations
 
