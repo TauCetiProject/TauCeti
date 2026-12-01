@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.SmallMeanOscilla
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.Wkp.Exponent
-import TauCeti.Analysis.Sobolev.Wkp.Interpolation
+import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.Chain

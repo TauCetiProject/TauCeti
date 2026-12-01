@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -69,12 +70,20 @@ hyperplane, using the symmetry of the weak Hessian of `u`
 * `TauCeti.Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le`: the odd
   reflection restricts to `u` on the half-space, and its value and weak Hessian have at most twice
   the `Lᵖ` norms of those of `u`.
+* `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt`: the interpolation inequality
+  `‖∇u‖_p ≤ ε ‖D²u‖_p + (4 n² / ε) ‖u‖_p` on a half-space `H = {x | c < ⟪x, ν⟫}` for
+  `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane. The whole-space inequality
+  `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le` is applied to the odd reflection of `u`, whose
+  value and Hessian have at most twice the norms of those of `u` on `H`, and whose gradient agrees
+  with that of `u` on `H`.
 
 ## References
 
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
   Lemma 9.2 (extension by reflection across a hyperplane).
 * L. C. Evans, *Partial Differential Equations*, §5.4 (extension by reflection).
+* D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Theorem 7.28 (interpolation inequalities).
 -/
 
 public section
@@ -731,6 +740,41 @@ theorem Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le {
     rw [Measure.restrict_univ, univ_inter, ← two_mul] at h
     exact norm_le_two_mul_of_eLpNorm_le hwv h
   · exact norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection u hwD
+
+/-- **The interpolation inequality on a half-space.** Let `H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`, let
+`1 ≤ p < ∞` and `ε > 0`. Every `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense
+that its first-order part lies in `W^{1,p}_0(H)`, satisfies
+
+`‖∇u‖_p ≤ ε ‖D²u‖_p + (4 n² / ε) ‖u‖_p`, `n = dim F`,
+
+where `∇u` is the weak gradient `TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)`,
+`D²u` is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u`, and all norms are taken on `H`. -/
+theorem Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt (hp : p ≠ ∞) {ν : F} (hν : ν ≠ 0)
+    {c : ℝ} {H : Opens F} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {u : Wkp (volume : Measure F) H p 2}
+    (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) {ε : ℝ} (hε : 0 < ε) :
+    ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
+      ε * ‖Wkp.iteratedGradient 1 u‖ + 4 * (Module.finrank ℝ F) ^ 2 / ε * ‖Wkp.value 2 u‖ := by
+  -- The odd reflection `w` of `u` lies in `W^{2,p}(F)` and restricts to `u` on `H`, so their weak
+  -- gradients agree there.
+  obtain ⟨w, hres, h₂, h₃⟩ :=
+    Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le hν hH u hu
+  have hg : (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) : F → F) =ᵐ[volume.restrict (H : Set F)]
+      Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w) := by
+    rw [← hres, Wkp.lowerOrder_restrictL]
+    exact Wkp.iteratedGradient_restrictL_ae _ 0 (Wkp.lowerOrder 1 w)
+  have h₁ : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
+      ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w)‖ :=
+    (Lp.norm_eq_lpNorm_of_ae_eq hg).trans_le
+      (lpNorm_le_norm_of_ae_eq_of_le (Measure.restrict_mono (le_top : H ≤ ⊤) le_rfl) .rfl)
+  -- The whole-space inequality for `w`, with the step `ε / 2`.
+  have hw := Wkp.norm_iteratedGradient_lowerOrder_le hp w (half_pos hε)
+  calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
+      ≤ ε / 2 * ‖Wkp.iteratedGradient 1 w‖ +
+          (Module.finrank ℝ F) ^ 2 / (ε / 2) * ‖Wkp.value 2 w‖ :=
+        h₁.trans hw
+    _ ≤ ε / 2 * (2 * ‖Wkp.iteratedGradient 1 u‖) +
+          (Module.finrank ℝ F) ^ 2 / (ε / 2) * (2 * ‖Wkp.value 2 u‖) := by gcongr
+    _ = _ := by field_simp; ring
 
 end Hyperplane
 
