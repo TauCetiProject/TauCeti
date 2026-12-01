@@ -57,8 +57,7 @@ abbrev cycleGroup : Subgroup (MulAut (QuaternionGroup 2)) :=
 /-- `C_{Q₈}(C₃) = {±1}`. -/
 theorem mem_fixedPoints_subgroup_cycleGroup_iff (g : QuaternionGroup 2) :
     g ∈ FixedPoints.subgroup cycleGroup (QuaternionGroup 2) ↔ g = 1 ∨ g = a 2 := by
-  rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy,
-    MulAut.smul_def]
+  rw [FixedPoints.mem_subgroup_zpowers_iff, MulAut.smul_def]
   revert g
   decide
 
@@ -117,8 +116,7 @@ example : Nat.card {K : ConjClasses (DihedralGroup 3) //
 /-- `C_{S₃}(sr 0) = {1, sr 0}`. -/
 theorem mem_fixedPoints_subgroup_reflectionGroup_iff (g : DihedralGroup 3) :
     g ∈ FixedPoints.subgroup reflectionGroup (DihedralGroup 3) ↔ g = 1 ∨ g = sr 0 := by
-  rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy,
-    MulAut.smul_def, MulAut.conj_apply]
+  rw [FixedPoints.mem_subgroup_zpowers_iff, MulAut.smul_def, MulAut.conj_apply]
   revert g
   decide
 
@@ -140,7 +138,7 @@ abbrev swapGroup : Subgroup (MulAut V₄) :=
 /-- Swapping the factors has order `2`. -/
 theorem orderOf_prodComm : orderOf (MulEquiv.prodComm : V₄ ≃* V₄) = 2 := by
   refine orderOf_eq_prime ?_ fun h ↦ ?_
-  · ext x <;> rfl
+  · ext x <;> simp [sq, MulAut.mul_apply]
   · have := congrArg (fun σ : MulAut V₄ ↦ σ (Multiplicative.ofAdd 1, 1)) h
     revert this
     decide
@@ -148,8 +146,7 @@ theorem orderOf_prodComm : orderOf (MulEquiv.prodComm : V₄ ≃* V₄) = 2 := b
 /-- `C_{C₂ × C₂}(C₂)` is the diagonal. -/
 theorem mem_fixedPoints_subgroup_swapGroup_iff (g : V₄) :
     g ∈ FixedPoints.subgroup swapGroup V₄ ↔ g.1 = g.2 := by
-  rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy,
-    MulAut.smul_def]
+  rw [FixedPoints.mem_subgroup_zpowers_iff, MulAut.smul_def]
   revert g
   decide
 
@@ -161,17 +158,15 @@ example : (∀ s : swapGroup, ∀ h ∈ FixedPoints.subgroup swapGroup V₄, s �
       FixedPoints.subgroup swapGroup V₄) ∧
     ¬ ∃ c ∈ FixedPoints.subgroup swapGroup V₄, ((Multiplicative.ofAdd 1, 1) : V₄)⁻¹ * c ∈
       FixedPoints.subgroup swapGroup V₄ := by
+  have hs (s : swapGroup) (v : V₄) : s • v = v ∨ s • v = v.swap := by
+    obtain h | h := (Subgroup.mem_zpowers_iff_of_orderOf_eq_two orderOf_prodComm).1 s.property
+    · exact .inl (by rw [Subgroup.smul_def, h, one_smul])
+    · exact .inr (by rw [Subgroup.smul_def, h, MulAut.smul_def, MulEquiv.coe_prodComm])
   simp only [mem_fixedPoints_subgroup_swapGroup_iff]
   refine ⟨fun s h hh ↦ ?_, fun s ↦ ?_, ?_⟩
-  · obtain h' | h' := (Subgroup.mem_zpowers_iff_of_orderOf_eq_two orderOf_prodComm).1 s.property
-    · rwa [Subgroup.smul_def, h', one_smul]
-    · rw [Subgroup.smul_def, h', MulAut.smul_def]
-      exact hh.symm
-  · obtain h' | h' := (Subgroup.mem_zpowers_iff_of_orderOf_eq_two orderOf_prodComm).1 s.property
-    · rw [Subgroup.smul_def, h', one_smul]
-      decide
-    · rw [Subgroup.smul_def, h', MulAut.smul_def]
-      decide
+  · obtain h' | h' := hs s h <;> rw [h']
+    exacts [hh, hh.symm]
+  · obtain h' | h' := hs s (Multiplicative.ofAdd 1, 1) <;> rw [h'] <;> decide
   · decide
 
 end TauCeti.Examples.GroupTheory.CoprimeActionFixedPoints
