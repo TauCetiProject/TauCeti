@@ -147,9 +147,20 @@ theorem exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph (h
   -- A height function with continuous derivative makes `Ω` a Lipschitz domain.
   obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv hΩ hbdry
   -- Ehrling's inequality on the Lipschitz domain `Ω` absorbs the lower-order terms.
-  obtain ⟨D, -, hD⟩ := exists_norm_le_of_norm_iteratedGradient_one_le_of_isCompactOperator
-    (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith (p := p) hL hΩ 1) C₀
-  exact ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) (hC₀ u f hu0 heq)⟩
+  obtain ⟨D, -, hD⟩ := exists_norm_le_of_norm_iteratedGradient_le_add_of_isCompactOperator
+    (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith (p := p) hL hΩ 1)
+    (2 * max C₀ 0)
+  refine ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) ?_⟩
+  -- `‖∇u‖` and `‖u‖_{Lᵖ}` are both at most `‖u‖_{W^{1,p}}`.
+  have hg := norm_iteratedGradient_le 0 (lowerOrder 1 u)
+  have hv := norm_value_le 1 (lowerOrder 1 u)
+  rw [← value_succ] at hv
+  have h1 := (hC₀ u f hu0 heq).trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0)
+    (by positivity))
+  have h2 := mul_le_mul_of_nonneg_left (by linarith [norm_nonneg f] :
+    ‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖ ≤
+      2 * (‖f‖ + ‖lowerOrder 1 u‖)) (le_max_right C₀ 0)
+  linarith
 
 /-- The frame of the uniqueness theorems below. Let `Ω ⊆ ℝ × E` be a bounded Lipschitz domain of
 dimension `n`, let `n ≤ p < ∞` and let `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. By Morrey's embedding `u`

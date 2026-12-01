@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -95,7 +96,7 @@ This is the proof of Gilbarg–Trudinger, Theorem 9.13, by flattening the bounda
 * **Covering.** Interior points are handled by the same flat estimate on a ball inside `Ω` and
   inside a half-space. Finitely many of the neighbourhoods cover the compact closure of `Ω`, and
   the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
-  (`TauCeti.exists_norm_iteratedGradient_le_of_forall_mem_closure`).
+  (`TauCeti.Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure`).
 
 ## References
 
@@ -397,41 +398,6 @@ theorem aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le {ι : Type*} [Fin
     (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM) (hAΛ _ (hΦ'.mapsTo hxΩ')) hx
 
 end Transport
-
-section Covering
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {p : ℝ≥0∞}
-  [Fact (1 ≤ p)] {Omega : Opens F}
-
-/-- **From estimates near each point of the closure to an estimate on `Ω`.** Let `Ω` be bounded,
-and give every point `x` of its closure a neighbourhood `V x` and a constant `C x`. There is a
-constant `C'` such that every `u ∈ W^{k+1,p}(Ω)` with
-`‖D^{k+1} u‖_{Lᵖ(Ω ∩ V x)} ≤ C x r` at every point `x` of the closure of `Ω` satisfies
-`‖D^{k+1} u‖_{Lᵖ(Ω)} ≤ C' r`: finitely many of the neighbourhoods cover the compact closure of
-`Ω`, and the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces. -/
-theorem exists_norm_iteratedGradient_le_of_forall_mem_closure {k : ℕ}
-    (hΩ : Bornology.IsBounded (Omega : Set F)) {V : F → Set F}
-    (hV : ∀ x ∈ closure (Omega : Set F), V x ∈ 𝓝 x) (C : F → ℝ) :
-    ∃ C' : ℝ, ∀ (u : Wkp mu Omega p (k + 1)) (r : ℝ),
-      (∀ x ∈ closure (Omega : Set F),
-        lpNorm (iteratedGradient k u) p (mu.restrict ((Omega : Set F) ∩ V x)) ≤ C x * r) →
-      ‖iteratedGradient k u‖ ≤ C' * r := by
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover V hV
-  refine ⟨∑ x ∈ t, C x, fun u r hu => ?_⟩
-  have hcoverΩ : (Omega : Set F) ⊆ ⋃ x ∈ t, (Omega : Set F) ∩ V x := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  calc ‖iteratedGradient k u‖
-      = lpNorm (iteratedGradient k u) p (mu.restrict (Omega : Set F)) :=
-        Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)
-    _ ≤ ∑ x ∈ t, lpNorm (iteratedGradient k u) p (mu.restrict ((Omega : Set F) ∩ V x)) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion Fact.out hcoverΩ fun x _ =>
-          (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * r := Finset.sum_le_sum fun x hxt => hu x (htΩ x hxt)
-    _ = (∑ x ∈ t, C x) * r := (Finset.sum_mul _ _ _).symm
-
-end Covering
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -930,7 +896,7 @@ theorem exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschit
     hcont' hell hb hbβ hc hcγ (x := x) hx
   -- Finitely many such neighbourhoods cover the compact closure of `Ω`; sum the estimates.
   choose! V hxV C hC using hloc
-  obtain ⟨C', hC'⟩ := exists_norm_iteratedGradient_le_of_forall_mem_closure (mu := volume)
+  obtain ⟨C', hC'⟩ := Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure (mu := volume)
     (p := p) (k := 1) hΩ (fun x hx => (V x).isOpen.mem_nhds (hxV x hx)) C
   exact ⟨C', fun u f hu heq => hC' u _ fun x hx => hC x hx u f hu heq⟩
 
