@@ -27,6 +27,10 @@ the fundamental matrix of a finite chain.
 * `ProbabilityTheory.Kernel.transitionMatrix`: the real transition matrix, row-stochastic for a
   Markov kernel (`transitionMatrix_mem_rowStochastic`), with `transitionMatrix_pow` turning kernel
   powers into matrix powers.
+* `ProbabilityTheory.Kernel.transitionMatrix_mulVec`: `P *ᵥ g` is the one-step expectation of
+  `g`; for a Markov kernel it stays between the bounds of `g`
+  (`transitionMatrix_mulVec_apply_le_of_forall_le`,
+  `le_transitionMatrix_mulVec_apply_of_forall_le`).
 * `ProbabilityTheory.Kernel.invariant_iff_vecMul_transitionMatrix`: stationarity of a finite
   measure as the real row-vector identity `π ᵥ* P = π`.
 * `MeasureTheory.Measure.stationaryMatrix`: the matrix with every row equal to `π`.
@@ -84,6 +88,48 @@ theorem sum_transitionMatrix_apply (κ : Kernel S S) [IsMarkovKernel κ] (x : S)
   classical
   exact Matrix.sum_row_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic x
 
+/-- The real transition matrix of a finite kernel sends a function to its expectation after one
+step: `(P *ᵥ g) x = ∫ g ∂(κ x)`. -/
+theorem transitionMatrix_mulVec (κ : Kernel S S) [IsFiniteKernel κ] (g : S → ℝ) :
+    κ.transitionMatrix *ᵥ g = fun x => ∫ y, g y ∂κ x := by
+  funext x
+  simp [Matrix.mulVec, dotProduct, integral_fintype Integrable.of_finite]
+
+/-- One step of a Markov kernel does not raise a function above an upper bound. -/
+theorem transitionMatrix_mulVec_apply_le_of_forall_le {κ : Kernel S S} [IsMarkovKernel κ]
+    {v : S → ℝ} {m : ℝ} (hm : ∀ y, v y ≤ m) (x : S) : (κ.transitionMatrix *ᵥ v) x ≤ m := by
+  calc (κ.transitionMatrix *ᵥ v) x = ∑ y, κ.transitionMatrix x y * v y := by
+        simp only [Matrix.mulVec, dotProduct]
+    _ ≤ ∑ y, κ.transitionMatrix x y * m :=
+        Finset.sum_le_sum fun y _ =>
+          mul_le_mul_of_nonneg_left (hm y) (transitionMatrix_nonneg _ _ _)
+    _ = m := by rw [← Finset.sum_mul, sum_transitionMatrix_apply, one_mul]
+
+/-- One step of a Markov kernel does not lower a function below a lower bound. -/
+theorem le_transitionMatrix_mulVec_apply_of_forall_le {κ : Kernel S S} [IsMarkovKernel κ]
+    {v : S → ℝ} {m : ℝ} (hm : ∀ y, m ≤ v y) (x : S) : m ≤ (κ.transitionMatrix *ᵥ v) x := by
+  have h := transitionMatrix_mulVec_apply_le_of_forall_le (κ := κ) (v := -v) (m := -m)
+    (fun y => neg_le_neg (hm y)) x
+  rwa [Matrix.mulVec_neg, Pi.neg_apply, neg_le_neg_iff] at h
+
+/-- If one step of a Markov kernel leaves a function unchanged at a point where it is maximal,
+then the function takes the same value at every state charged from that point. -/
+theorem apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le {κ : Kernel S S}
+    [IsMarkovKernel κ] {v : S → ℝ} {x y : S} (hx : (κ.transitionMatrix *ᵥ v) x = v x)
+    (hmax : ∀ z, v z ≤ v x) (hy : 0 < κ x {y}) : v y = v x := by
+  have hsum : ∑ z, κ.transitionMatrix x z * (v x - v z) = 0 := by
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_transitionMatrix_apply,
+      one_mul]
+    rw [sub_eq_zero, ← hx]
+    simp only [Matrix.mulVec, dotProduct]
+  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun z _ =>
+    mul_nonneg (transitionMatrix_nonneg _ _ _) (sub_nonneg.mpr (hmax z))).mp hsum y
+    (Finset.mem_univ y)
+  have hpos : 0 < κ.transitionMatrix x y := by
+    rw [transitionMatrix_apply]
+    exact ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)
+  linarith [(mul_eq_zero.mp hzero).resolve_left hpos.ne']
+
 omit [Fintype S] in
 /-- The identity kernel has the identity transition matrix. -/
 @[simp]
@@ -132,12 +178,13 @@ def stationaryMatrix (π : Measure S) : Matrix S S ℝ :=
 /-- The entries of the stationary matrix are the singleton masses of the measure. -/
 @[simp]
 theorem stationaryMatrix_apply (π : Measure S) (x y : S) : π.stationaryMatrix x y = π.real {y} :=
-  (rfl)
+  Matrix.replicateRow_apply _ _ _
 
 variable [Fintype S] [MeasurableSingletonClass S]
 
 /-- The stationary matrix of a finite measure sends a function to the constant function equal to
 its `π`-integral. -/
+@[simp]
 theorem stationaryMatrix_mulVec (π : Measure S) [IsFiniteMeasure π] (v : S → ℝ) :
     π.stationaryMatrix *ᵥ v = fun _ => ∫ y, v y ∂π := by
   funext x
@@ -146,6 +193,7 @@ theorem stationaryMatrix_mulVec (π : Measure S) [IsFiniteMeasure π] (v : S →
 omit [MeasurableSingletonClass S] in
 /-- A row vector times the stationary matrix is the mass vector of `π`, scaled by the sum of the
 row vector. -/
+@[simp]
 theorem vecMul_stationaryMatrix (π : Measure S) (w : S → ℝ) :
     w ᵥ* π.stationaryMatrix = (∑ x, w x) • fun y => π.real {y} := by
   funext y
@@ -158,6 +206,11 @@ theorem stationaryMatrix_mul_stationaryMatrix (π ν : Measure S) [IsFiniteMeasu
     π.stationaryMatrix * ν.stationaryMatrix = π.real Set.univ • ν.stationaryMatrix := by
   ext x y
   simp [Matrix.mul_apply, ← Finset.sum_mul]
+
+/-- The stationary matrix of a probability measure is idempotent: `Π Π = Π`. -/
+theorem stationaryMatrix_mul_self (π : Measure S) [IsProbabilityMeasure π] :
+    π.stationaryMatrix * π.stationaryMatrix = π.stationaryMatrix := by
+  rw [stationaryMatrix_mul_stationaryMatrix, probReal_univ, one_smul]
 
 end MeasureTheory.Measure
 
@@ -198,8 +251,7 @@ theorem transitionMatrix_sub_stationaryMatrix_pow [DecidableEq S] (κ : Kernel S
     have hpow : κ.transitionMatrix ^ t * π.stationaryMatrix = π.stationaryMatrix := by
       rw [← transitionMatrix_pow, transitionMatrix_mul_stationaryMatrix]
     rw [pow_succ, ih ht', pow_succ, sub_mul, mul_sub, mul_sub, hpow,
-      hπ.stationaryMatrix_mul_transitionMatrix, Measure.stationaryMatrix_mul_stationaryMatrix,
-      probReal_univ, one_smul]
+      hπ.stationaryMatrix_mul_transitionMatrix, Measure.stationaryMatrix_mul_self]
     abel
 
 end ProbabilityTheory.Kernel

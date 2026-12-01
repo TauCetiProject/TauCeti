@@ -70,41 +70,6 @@ section Harmonic
 
 variable {κ : Kernel S S} [IsMarkovKernel κ]
 
-/-- One step of a Markov kernel does not raise a function above an upper bound. -/
-private theorem transitionMatrix_mulVec_apply_le {v : S → ℝ} {m : ℝ} (hm : ∀ y, v y ≤ m)
-    (x : S) : (κ.transitionMatrix *ᵥ v) x ≤ m := by
-  calc (κ.transitionMatrix *ᵥ v) x = ∑ y, κ.transitionMatrix x y * v y := by
-        simp only [Matrix.mulVec, dotProduct]
-    _ ≤ ∑ y, κ.transitionMatrix x y * m :=
-        Finset.sum_le_sum fun y _ =>
-          mul_le_mul_of_nonneg_left (hm y) (transitionMatrix_nonneg _ _ _)
-    _ = m := by rw [← Finset.sum_mul, sum_transitionMatrix_apply, one_mul]
-
-/-- One step of a Markov kernel does not lower a function below a lower bound. -/
-private theorem le_transitionMatrix_mulVec_apply {v : S → ℝ} {m : ℝ} (hm : ∀ y, m ≤ v y)
-    (x : S) : m ≤ (κ.transitionMatrix *ᵥ v) x := by
-  have h := transitionMatrix_mulVec_apply_le (κ := κ) (v := -v) (m := -m)
-    (fun y => neg_le_neg (hm y)) x
-  rwa [Matrix.mulVec_neg, Pi.neg_apply, neg_le_neg_iff] at h
-
-/-- If one step of a Markov kernel leaves a function unchanged at a point where it is maximal,
-then the function takes the same value at every state charged from that point. -/
-private theorem apply_eq_of_mulVec_apply_eq {η : Kernel S S} [IsMarkovKernel η] {v : S → ℝ}
-    {x y : S} (hx : (η.transitionMatrix *ᵥ v) x = v x) (hmax : ∀ z, v z ≤ v x)
-    (hy : 0 < η x {y}) : v y = v x := by
-  have hsum : ∑ z, η.transitionMatrix x z * (v x - v z) = 0 := by
-    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_transitionMatrix_apply,
-      one_mul]
-    rw [sub_eq_zero, ← hx]
-    simp only [Matrix.mulVec, dotProduct]
-  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun z _ =>
-    mul_nonneg (transitionMatrix_nonneg _ _ _) (sub_nonneg.mpr (hmax z))).mp hsum y
-    (Finset.mem_univ y)
-  have hpos : 0 < η.transitionMatrix x y := by
-    rw [transitionMatrix_apply]
-    exact ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)
-  linarith [(mul_eq_zero.mp hzero).resolve_left hpos.ne']
-
 variable [IsIrreducible Measure.count κ]
 
 /-- **Maximum principle.** The functions fixed by the transition matrix of an irreducible Markov
@@ -126,7 +91,7 @@ theorem transitionMatrix_mulVec_eq_self_iff {v : S → ℝ} :
     obtain ⟨x₀, hx₀⟩ := Finite.exists_max v
     refine ⟨v x₀, funext fun y => ?_⟩
     obtain ⟨n, hn⟩ := exists_pos_pow_apply_singleton (κ := κ) x₀ y
-    exact apply_eq_of_mulVec_apply_eq (congrFun (hpow n) x₀) hx₀ hn
+    exact apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le (congrFun (hpow n) x₀) hx₀ hn
   · rintro ⟨c, rfl⟩
     funext x
     simp [Matrix.mulVec, dotProduct, ← Finset.sum_mul]
@@ -154,8 +119,8 @@ theorem isUnit_one_sub_transitionMatrix_add_stationaryMatrix (π : Measure S) [I
   have ha : a = 0 := by
     obtain ⟨x₀, hx₀⟩ := Finite.exists_max u
     obtain ⟨x₁, hx₁⟩ := Finite.exists_min u
-    have h₀ := transitionMatrix_mulVec_apply_le (κ := κ) hx₀ x₀
-    have h₁ := le_transitionMatrix_mulVec_apply (κ := κ) hx₁ x₁
+    have h₀ := transitionMatrix_mulVec_apply_le_of_forall_le (κ := κ) hx₀ x₀
+    have h₁ := le_transitionMatrix_mulVec_apply_of_forall_le (κ := κ) hx₁ x₁
     rw [hstep] at h₀ h₁
     linarith
   obtain ⟨c, hc⟩ := transitionMatrix_mulVec_eq_self_iff.mp
@@ -205,13 +170,13 @@ variable {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π]
 private theorem one_sub_add_mul_stationaryMatrix [IsMarkovKernel κ] :
     (1 - κ.transitionMatrix + π.stationaryMatrix) * π.stationaryMatrix = π.stationaryMatrix := by
   rw [add_mul, sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix,
-    Measure.stationaryMatrix_mul_stationaryMatrix, probReal_univ, one_smul, sub_self, zero_add]
+    Measure.stationaryMatrix_mul_self, sub_self, zero_add]
 
 /-- `Π (1 - P + Π) = Π` for a finite kernel and an invariant probability measure. -/
 private theorem stationaryMatrix_mul_one_sub_add [IsFiniteKernel κ] (hπ : κ.Invariant π) :
     π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix) = π.stationaryMatrix := by
   rw [mul_add, mul_sub, mul_one, hπ.stationaryMatrix_mul_transitionMatrix,
-    Measure.stationaryMatrix_mul_stationaryMatrix, probReal_univ, one_smul, sub_self, zero_add]
+    Measure.stationaryMatrix_mul_self, sub_self, zero_add]
 
 /-- The fundamental matrix annihilates the stationary matrix from the right: `Z Π = 0`. -/
 theorem fundamentalMatrix_mul_stationaryMatrix [IsMarkovKernel κ]
@@ -220,8 +185,7 @@ theorem fundamentalMatrix_mul_stationaryMatrix [IsMarkovKernel κ]
   have h := Matrix.nonsing_inv_mul_cancel_left _ π.stationaryMatrix
     ((Matrix.isUnit_iff_isUnit_det _).mp hA)
   rw [one_sub_add_mul_stationaryMatrix] at h
-  rw [fundamentalMatrix_def, sub_mul, h, Measure.stationaryMatrix_mul_stationaryMatrix,
-    probReal_univ, one_smul, sub_self]
+  rw [fundamentalMatrix_def, sub_mul, h, Measure.stationaryMatrix_mul_self, sub_self]
 
 /-- For an invariant probability measure, the fundamental matrix annihilates the stationary
 matrix from the left: `Π Z = 0`. -/
@@ -231,15 +195,14 @@ theorem stationaryMatrix_mul_fundamentalMatrix [IsFiniteKernel κ] (hπ : κ.Inv
   have h := Matrix.mul_nonsing_inv_cancel_right _ π.stationaryMatrix
     ((Matrix.isUnit_iff_isUnit_det _).mp hA)
   rw [stationaryMatrix_mul_one_sub_add hπ] at h
-  rw [fundamentalMatrix_def, mul_sub, h, Measure.stationaryMatrix_mul_stationaryMatrix,
-    probReal_univ, one_smul, sub_self]
+  rw [fundamentalMatrix_def, mul_sub, h, Measure.stationaryMatrix_mul_self, sub_self]
 
 /-- The fundamental matrix kills the constant functions; equivalently, its rows sum to `0`. -/
 theorem fundamentalMatrix_mulVec_const [IsMarkovKernel κ]
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (c : ℝ) :
     κ.fundamentalMatrix π *ᵥ (fun _ => c) = 0 := by
   have hc : π.stationaryMatrix *ᵥ (fun _ => c) = fun _ => c := by
-    simp [Measure.stationaryMatrix_mulVec]
+    simp
   rw [← hc, Matrix.mulVec_mulVec, fundamentalMatrix_mul_stationaryMatrix hA, Matrix.zero_mulVec]
 
 /-- For an invariant probability measure `π`, the row vector of `π` is annihilated by the
@@ -264,8 +227,7 @@ theorem one_sub_transitionMatrix_mul_fundamentalMatrix [IsMarkovKernel κ] (hπ 
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
   rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.mul_nonsing_inv _ hdet,
-    one_sub_add_mul_stationaryMatrix, hstatA, Measure.stationaryMatrix_mul_stationaryMatrix,
-    probReal_univ, one_smul]
+    one_sub_add_mul_stationaryMatrix, hstatA, Measure.stationaryMatrix_mul_self]
   abel
 
 /-- For a Markov kernel with a stationary probability `π` such that `1 - P + Π` is invertible,
@@ -279,8 +241,7 @@ theorem fundamentalMatrix_mul_one_sub_transitionMatrix [IsMarkovKernel κ] (hπ 
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
   rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.nonsing_inv_mul _ hdet, hAstat,
-    stationaryMatrix_mul_one_sub_add hπ, Measure.stationaryMatrix_mul_stationaryMatrix,
-    probReal_univ, one_smul]
+    stationaryMatrix_mul_one_sub_add hπ, Measure.stationaryMatrix_mul_self]
   abel
 
 end Identities
