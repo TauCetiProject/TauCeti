@@ -162,6 +162,15 @@ theorem IsProperOnSupport.mono {G : Type*} [AddCommGroup G] [Module ℝ G] [Topo
     inter_subset_inter_left _ (inter_subset_inter_right _ hST),
     inter_subset_inter_left _ inter_subset_left⟩
 
+/-- A map proper on a set `C`, in the sense that the part `Ω ∩ C ∩ Φ⁻¹(K)` of `C` over every
+compact `K ⊆ Ω'` is compact, is proper on the support of every distribution supported in `C`. -/
+theorem isProperOnSupport_of_dsupport_subset {C : Set E}
+    (hC : ∀ K : Set E', IsCompact K → K ⊆ Ω' → IsCompact ((Ω : Set E) ∩ C ∩ Φ ⁻¹' K))
+    {T : 𝓓'(Ω, F)} (hTC : dsupport T ⊆ C) : IsProperOnSupport T Φ Ω' :=
+  IsProperOnSupport.of_forall_subset fun K hK hKΩ' ↦ ⟨_, hC K hK hKΩ',
+    inter_subset_inter_left _ (inter_subset_inter_right _ hTC),
+    inter_subset_inter_left _ inter_subset_left⟩
+
 omit [TopologicalSpace E'] in
 /-- If the support of `U` lies in the union of those of `S` and `T`, then over every `K` the part
 `Ω ∩ supp U ∩ Φ⁻¹(K)` of the support of `U` lies in the union of the corresponding parts for `S`
