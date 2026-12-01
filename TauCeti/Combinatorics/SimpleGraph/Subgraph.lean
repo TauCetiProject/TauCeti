@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 
+import TauCeti.Data.Sym.Sym2
+
 /-!
 # Subgraphs of simple graphs
 
@@ -15,7 +17,7 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
 ## Main results
 
 * `SimpleGraph.Subgraph.encard_edgeSet_map`: mapping a subgraph along a graph homomorphism
-  injective on its vertices preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`, and
+  injective on its support preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`, and
   `SimpleGraph.Subgraph.ncard_edgeSet_map`: mapping along an injective graph homomorphism
   preserves its `Set.ncard`.
 * `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
@@ -29,26 +31,17 @@ namespace SimpleGraph.Subgraph
 
 variable {V W : Type*}
 
-/-- A graph homomorphism injective on the vertices of a subgraph preserves its edge-set extended
-cardinality. -/
+/-- Mapping a subgraph along a graph homomorphism that is injective on its support, the set of
+endpoints of its edges, preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`. The map
+may identify isolated vertices of the subgraph with other vertices. -/
 theorem encard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
-    (M : G.Subgraph) (hf : Set.InjOn f M.verts) :
+    (M : G.Subgraph) (hf : Set.InjOn f M.support) :
     (M.map f).edgeSet.encard = M.edgeSet.encard := by
   rw [Subgraph.edgeSet_map]
-  refine Set.InjOn.encard_image ?_
-  intro e he e' he' heq
-  revert he he' heq
-  refine Sym2.inductionOn₂ e e' ?_
-  intro a b c d hab hcd heq
-  have h₁ := Subgraph.mem_edgeSet.mp hab
-  have h₂ := Subgraph.mem_edgeSet.mp hcd
-  have ha := M.edge_vert h₁
-  have hb := M.edge_vert h₁.symm
-  have hc := M.edge_vert h₂
-  have hd := M.edge_vert h₂.symm
-  simp only [Sym2.map_mk, Sym2.eq_iff] at heq ⊢
-  exact heq.imp (fun h ↦ ⟨hf ha hc h.1, hf hb hd h.2⟩)
-    (fun h ↦ ⟨hf ha hd h.1, hf hb hc h.2⟩)
+  refine (hf.sym2Map.mono ?_).encard_image
+  intro e he a ha
+  obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.1 ha
+  exact M.mem_support.2 ⟨b, Subgraph.mem_edgeSet.1 he⟩
 
 /-- Mapping a subgraph along an injective graph homomorphism preserves the `Set.ncard` of its edge
 set. -/
