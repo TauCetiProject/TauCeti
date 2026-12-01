@@ -360,35 +360,6 @@ theorem joinedIn_cyclicDistanceCut_iff (hδ : ∀ i, δ i < 1 / 2) {q q' : Fin (
 
 /-! ### The winding numbers that occur -/
 
-/-- The partial sums `∑_{0 < l ≤ i} δ_l` vanish at `0`. -/
-private theorem partialSum_zero : (∑ l : Fin (m + 1), if 0 < l ∧ l ≤ 0 then δ l else 0) = 0 :=
-  Finset.sum_eq_zero fun _ _ ↦ ite_eq_right fun h ↦ lt_irrefl _ (h.1.trans_le h.2)
-
-/-- The partial sums `∑_{0 < l ≤ i} δ_l` end at `∑ δ - δ₀`. -/
-private theorem partialSum_last :
-    (∑ l : Fin (m + 1), if 0 < l ∧ l ≤ Fin.last m then δ l else 0) = ∑ l, δ l - δ 0 := by
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ (f := δ)]
-  simp [Fin.succ_pos, Fin.le_last]
-
-/-- The partial sums `∑_{0 < l ≤ i} δ_l` step by `δᵢ`. -/
-private theorem partialSum_succ_sub_partialSum_castSucc (j : Fin m) :
-    ((∑ l, if 0 < l ∧ l ≤ j.succ then δ l else 0) -
-        ∑ l, if 0 < l ∧ l ≤ j.castSucc then δ l else 0) = δ j.succ := by
-  rw [← Finset.sum_sub_distrib]
-  have hδj : δ j.succ = ∑ l, if l = j.succ then δ l else 0 := by simp
-  rw [hδj]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  by_cases hl : l = j.succ
-  · have hj : ¬ j.succ ≤ j.castSucc := by
-      simp only [Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc]
-      omega
-    simp [hl, Fin.succ_pos, hj]
-  · have hj : l ≤ j.succ ↔ l ≤ j.castSucc := by
-      simp only [Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc]
-      simp only [Fin.ext_iff, Fin.val_succ] at hl
-      omega
-    simp [hl, hj]
-
 /-- **The winding numbers that occur** are the integers `k` with `|k| ≤ ∑ᵢ δᵢ`, when the cut-offs
 are nonnegative and less than `1 / 2`. -/
 theorem exists_cyclicDistanceCutWinding_eq_iff (hδ0 : ∀ i, 0 ≤ δ i) (hδ : ∀ i, δ i < 1 / 2)
@@ -410,15 +381,19 @@ theorem exists_cyclicDistanceCutWinding_eq_iff (hδ0 : ∀ i, 0 ≤ δ i) (hδ :
     · have hk0 : (k : ℝ) = 0 := abs_nonpos_iff.1 (hS0 ▸ hk)
       rw [hk0, zero_div, zero_mul]
     · exact div_mul_cancel₀ _ hS0.ne'
-  let y : Fin (m + 1) → ℝ := fun i ↦ k / (∑ i, δ i) * ∑ l, if 0 < l ∧ l ≤ i then δ l else 0
+  -- The lift climbs by the fraction `k / ∑ δ` of the partial sums `∑_{0 < l ≤ i} δ_l`.
+  let y : Fin (m + 1) → ℝ := fun i ↦ k / (∑ i, δ i) * Fin.partialSum (fun j ↦ δ j.succ) i
+  have hlast : Fin.partialSum (fun j ↦ δ j.succ) (Fin.last m) = ∑ i, δ i - δ 0 := by
+    rw [Fin.partialSum, Fin.val_last, List.take_of_length_le (by simp), List.sum_ofFn,
+      Fin.sum_univ_succ (f := δ), add_sub_cancel_left]
   have hy : y ∈ cyclicDistanceCutLifts δ k := by
     refine mem_cyclicDistanceCutLifts_iff_zero_and_succ.2 ⟨?_, fun j ↦ ?_⟩
     · convert hstep 0 using 2
-      simp only [y, partialSum_zero, partialSum_last]
+      simp only [y, Fin.partialSum_zero, hlast]
       linear_combination -hkSS
     · convert hstep j.succ using 2
-      simp only [y]
-      rw [← mul_sub, partialSum_succ_sub_partialSum_castSucc]
+      simp only [y, Fin.partialSum_succ]
+      ring
   exact ⟨⟨_, circleMk_comp_mem_cyclicDistanceCut hy⟩,
     (cyclicDistanceCutWinding_eq_iff hδ).2 ⟨y, hy, rfl⟩⟩
 
