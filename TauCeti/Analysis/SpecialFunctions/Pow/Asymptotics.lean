@@ -97,6 +97,17 @@ Any fixed multiple of a power of `log x` is eventually at most any positive powe
 `exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
 coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real
 power `x ^ a` is eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
+Similarly a factor `1 + (log x) ^ 2` costs an arbitrarily small power
+(`TauCeti.eventually_rpow_mul_one_add_log_sq_le_rpow`), and a natural number whose logarithm is
+at least `x ^ a`, `a > 0`, eventually exceeds every `K * x ^ r + C`, uniformly in the number
+(`TauCeti.eventually_forall_natCast_gt_of_rpow_le_log`).
+
+## Power windows
+
+A nonempty window `[y, y ^ J]` with `1 < y` has `0 < J`, and its points satisfy
+`x ^ (1 / J) ≤ y`. Hence a statement holding eventually in `x` for all `y ≥ x ^ (1 / J)` holds
+eventually in `y` throughout the window `[y, y ^ J]`
+(`TauCeti.eventually_forall_mem_Icc_rpow_of_forall_ge_rpow_one_div`).
 
 ## Powers outgrowing geometric sequences
 
@@ -500,6 +511,64 @@ theorem eventually_rpow_le_exp_rpow (a : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ x : ℝ in atTop, x ^ a ≤ exp (x ^ δ) := by
   filter_upwards [eventually_rpow_mul_log_add_exp_le_exp_rpow hδ hδ 0 1 0 a] with x hx
   simpa using hx
+
+/-- A factor `1 + (log x) ^ 2` costs an arbitrarily small power: for `δ > 0`, eventually
+`x ^ a * (1 + log x ^ 2) ≤ x ^ (a + δ)`. -/
+theorem eventually_rpow_mul_one_add_log_sq_le_rpow (a : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, x ^ a * (1 + log x ^ 2) ≤ x ^ (a + δ) := by
+  filter_upwards [eventually_gt_atTop (0 : ℝ), eventually_mul_log_pow_le_rpow 2 2 hδ,
+    (tendsto_rpow_atTop hδ).eventually_ge_atTop 2] with x hx hlog hpow
+  calc
+    _ ≤ x ^ a * x ^ δ := by gcongr; linarith
+    _ = _ := (rpow_add hx _ _).symm
+
+/-- A natural number whose logarithm is at least a positive power `x ^ a` exceeds every
+fixed polynomial expression `K * x ^ r + C` in `x`, for all large `x`, uniformly in the
+natural number. -/
+theorem eventually_forall_natCast_gt_of_rpow_le_log {a : ℝ} (ha : 0 < a) (K r C : ℝ) :
+    ∀ᶠ x : ℝ in atTop, ∀ n : ℕ, x ^ a ≤ log (n : ℝ) → K * x ^ r + C < n := by
+  let R := max r 0
+  let B := |K| + |C| + 1
+  filter_upwards [eventually_ge_atTop (1 : ℝ),
+    eventually_rpow_mul_log_add_exp_le_exp_rpow ha ha 0 B 0 R] with x hx hcompare n hn
+  have hx₀ : 0 < x := zero_lt_one.trans_le hx
+  have hpoly : K * x ^ r + C < B * x ^ R := by
+    have hR := one_le_rpow hx (show 0 ≤ R from le_max_right ..)
+    have hr := rpow_le_rpow_of_exponent_le hx (show r ≤ R from le_max_left ..)
+    have hK : K * x ^ r ≤ |K| * x ^ R :=
+      mul_le_mul (le_abs_self K) hr (rpow_nonneg hx₀.le r) (abs_nonneg K)
+    dsimp only [B]
+    nlinarith [le_abs_self C, mul_nonneg (abs_nonneg C) (sub_nonneg.mpr hR)]
+  have hbound : B * x ^ R ≤ exp (x ^ a) := by
+    simpa [mul_comm (x ^ R) B] using hcompare
+  have hpos : 0 < (n : ℝ) := (Nat.cast_nonneg n).lt_of_ne' fun he ↦ by
+    rw [he, log_zero] at hn
+    exact (rpow_pos_of_pos hx₀ _).not_ge hn
+  exact hpoly.trans_le (hbound.trans (by simpa only [exp_log hpos] using exp_le_exp.mpr hn))
+
+/-- A nonempty power window `[y, y ^ J]` with `1 < y` forces `0 < J`, and then every point `x`
+of the window satisfies `x ^ (1 / J) ≤ y`. -/
+theorem pos_and_rpow_one_div_le_of_mem_Icc_rpow {J y x : ℝ} (hy : 1 < y)
+    (hx : x ∈ Set.Icc y (y ^ J)) : 0 < J ∧ x ^ (1 / J) ≤ y := by
+  have hJ : 0 < J := by
+    by_contra! h
+    exact hy.not_ge (hx.1.trans (hx.2.trans (rpow_le_one_of_one_le_of_nonpos hy.le h)))
+  have hy₀ : 0 ≤ y := zero_le_one.trans hy.le
+  rw [one_div]
+  exact ⟨hJ, (rpow_inv_le_iff_of_pos (hy₀.trans hx.1) hy₀ hJ).2 hx.2⟩
+
+/-- Transfer across power windows: a statement holding eventually in `x` for all `y ≥ x ^ (1 / J)`
+holds eventually in `y` for all `x ∈ [y, y ^ J]`. The hypothesis is only needed for `0 < J`,
+since otherwise the windows are eventually empty. -/
+theorem eventually_forall_mem_Icc_rpow_of_forall_ge_rpow_one_div {J : ℝ} {P : ℝ → ℝ → Prop}
+    (h : 0 < J → ∀ᶠ x : ℝ in atTop, ∀ y ≥ x ^ (1 / J), P x y) :
+    ∀ᶠ y : ℝ in atTop, ∀ x ∈ Set.Icc y (y ^ J), P x y := by
+  rcases le_or_gt J 0 with hJ | hJ
+  · filter_upwards [eventually_gt_atTop 1] with y hy x hx
+    exact absurd (pos_and_rpow_one_div_le_of_mem_Icc_rpow hy hx).1 hJ.not_gt
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.mp (h hJ)
+  filter_upwards [eventually_gt_atTop 1, eventually_ge_atTop x₀] with y hy hy₀ x hx
+  exact hx₀ x (hy₀.trans hx.1) y (pos_and_rpow_one_div_le_of_mem_Icc_rpow hy hx).2
 
 end TauCeti
 

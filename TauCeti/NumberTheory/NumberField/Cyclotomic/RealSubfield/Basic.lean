@@ -142,6 +142,13 @@ theorem realCyclotomicSubfield_eq_adjoin_add_inv (h : m ∣ N) {ζ : L}
   rw [heq, IntermediateField.adjoin_map, Set.image_singleton, map_add, map_inv₀]
   simp only [IsScalarTower.coe_toAlgHom', IntermediateField.algebraMap_apply, z]
 
+/-- The real subfield of level `m` lies in every `m`-th cyclotomic subfield. -/
+theorem realCyclotomicSubfield_le (h : m ∣ N) (F : IntermediateField ℚ L)
+    [_root_.IsCyclotomicExtension {m} ℚ F] : realCyclotomicSubfield h ≤ F := by
+  rw [realCyclotomicSubfield_eq_map_maximalRealSubfield h F]
+  rintro _ ⟨x, _, rfl⟩
+  exact x.property
+
 /-- An automorphism that has odd order on `E` has exponent `±1` modulo the dyadic level of
 any real cyclotomic subfield contained in `E`. -/
 theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 2 ^ (n + 1) ∣ N)
@@ -156,14 +163,7 @@ theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 
   have hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := by
     have hs := (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
     simpa only [Subgroup.mem_zpowers_neg_one_iff, u, map_pow] using hs
-  have hord : orderOf u ∣ 2 ^ n := by
-    simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.totient_prime_pow_succ
-      Nat.prime_two, Nat.reduceSub, mul_one] using orderOf_dvd_natCard u
-  -- Taking the odd power is invertible on the dyadic units.
-  obtain ⟨k, hk⟩ := exists_pow_eq_self_of_coprime
-    ((hodd.coprime_two_right.pow_right n).coprime_dvd_right hord)
-  have hus : u ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := hk ▸ Subgroup.pow_mem _ hu k
-  exact Subgroup.mem_zpowers_neg_one_iff.mp hus
+  exact Subgroup.mem_zpowers_neg_one_iff.mp (ZMod.mem_of_pow_mem_of_odd _ hodd hu)
 
 /-- If the Artin image of `-p` in `E` has odd order and `E` contains the real subfield of level
 `2 ^ (n + 2)`, then `p` is `±1` at that level. For a prime `p` coprime to `N`, this Artin image is

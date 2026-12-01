@@ -64,6 +64,11 @@ finite-measure sets.
   `MeasureTheory.Lp.coeFn_restrictOfSubsetL`, the bound
   `MeasureTheory.Lp.norm_restrictOfSubsetL_le` and its compatibility
   `MeasureTheory.Lp.restrictOfSubsetL_LpToLpRestrictCLM` with `MeasureTheory.LpToLpRestrictCLM`.
+* `MeasureTheory.Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL`: if `s, t ⊆ u`
+  cover `u`, then `‖f‖ ≤ ‖f|s‖ + ‖f|t‖` for `f ∈ Lᵖ(μ|u)`, the case of two sets of gluing `Lᵖ`
+  classes along a finite cover (`MeasureTheory.Lp.exists_ae_eq_norm_le_sum_of_subset_iUnion`). So
+  an operator into `Lᵖ(μ|u)` is dominated by its two restrictions, and is compact as soon as they
+  are (`IsCompactOperator.of_norm_le_mul_sum`).
 * `MeasureTheory.MemLp.integrableOn_of_subset` and
   `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_subset`: a function in `Lᵖ(t)`, `1 ≤ p`, is
   integrable on every subset of `t` of finite measure, and for `p = 2` so is its squared distance
@@ -503,6 +508,21 @@ theorem Lp.restrictOfSubsetL_LpToLpRestrictCLM {𝕜 : Type*} [NormedRing 𝕜] 
     ae_restrict_of_ae_restrict_of_subset hst (LpToLpRestrictCLM_coeFn 𝕜 t f),
     LpToLpRestrictCLM_coeFn 𝕜 s f] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
+
+/-- **The `Lᵖ` norm over a cover by two sets.** If `s, t ⊆ u` cover `u`, the norm of
+`f ∈ Lᵖ(μ|u)` is at most the sum of the norms of its restrictions to `s` and to `t`. The sets need
+not be disjoint or measurable. -/
+theorem Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL {u : Set X} (hs : s ⊆ u)
+    (ht : t ⊆ u) (hu : u ⊆ s ∪ t) (f : Lp F p (μ.restrict u)) :
+    ‖f‖ ≤ ‖Lp.restrictOfSubsetL hs f‖ + ‖Lp.restrictOfSubsetL ht f‖ := by
+  -- Glue the two restrictions back along the cover `{s, t}` of `u`; the glued class is `f`.
+  obtain ⟨G, hG, hGle⟩ := Lp.exists_ae_eq_norm_le_sum_of_subset_iUnion (u := fun b => cond b s t)
+    (fun x hx => by simpa [or_comm] using hu hx)
+    (fun b => Bool.rec (motive := fun b => Lp F p (μ.restrict (cond b s t)))
+      (Lp.restrictOfSubsetL ht f) (Lp.restrictOfSubsetL hs f) b)
+    (fun b => by cases b <;> exact Lp.coeFn_restrictOfSubsetL _ f)
+  rw [Fintype.sum_bool] at hGle
+  exact (congrArg norm (Lp.ext hG)).ge.trans hGle
 
 end RestrictOfSubset
 

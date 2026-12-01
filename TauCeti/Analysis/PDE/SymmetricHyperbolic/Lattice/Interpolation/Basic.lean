@@ -56,6 +56,20 @@ def latticeIndicator (s : Finset (Fin n)) : Fin n → ℤ := fun i ↦ if i ∈ 
     latticeIndicator s i = if i ∈ s then 1 else 0 := by
   rw [latticeIndicator]
 
+/-- Each coordinate of the indicator multi-index is zero or one. -/
+theorem latticeIndicator_apply_eq_zero_or_eq_one (s : Finset (Fin n)) (i : Fin n) :
+    latticeIndicator s i = 0 ∨ latticeIndicator s i = 1 := by
+  rw [latticeIndicator_apply]
+  split_ifs <;> simp
+
+/-- Distinct sets of coordinates have distinct indicator multi-indices. -/
+theorem latticeIndicator_injective : Function.Injective (latticeIndicator (n := n)) := by
+  intro s t hst
+  ext i
+  have := congrFun hst i
+  simp only [latticeIndicator_apply] at this
+  split_ifs at this <;> simp_all
+
 /-- The indicator of the empty set of coordinates is zero. -/
 @[simp] theorem latticeIndicator_empty : latticeIndicator (∅ : Finset (Fin n)) = 0 := by
   funext i
@@ -253,9 +267,7 @@ theorem interp_eq_zero_of_lt_abs {h : ℝ} (hh : 0 < h) {v : (Fin n → ℤ) →
   have hxi : J + 1 < |x i / h| := by
     rw [abs_div, abs_of_pos hh, lt_div_iff₀ hh, mul_comm]
     exact_mod_cast hx
-  have hind : latticeIndicator s i = 0 ∨ latticeIndicator s i = 1 := by
-    unfold latticeIndicator
-    split_ifs <;> simp
+  have hind := latticeIndicator_apply_eq_zero_or_eq_one s i
   simp only [Pi.add_apply, interpIndex]
   rcases lt_abs.1 hxi with hpos | hneg
   · have : J + 1 < ⌊x i / h⌋ + 1 := by exact_mod_cast hpos.trans hlt
