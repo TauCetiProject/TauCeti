@@ -110,7 +110,8 @@ theorem nonempty_quotient_range_linearEquiv_pi [IsDomain R] [IsPrincipalIdealRin
     (finrank_quotient_eq_of_le_torsion le_rfl).symm
   rw [hrank]
   set r := Module.finrank R (M ⧸ N)
-  -- Split `M` as `N × Rʳ`, through a section of `M → M ⧸ N` and a basis of `M ⧸ N`.
+  -- Split `M` as `N × Rʳ`, through a section of `M → M ⧸ N` and a basis of `M ⧸ N`, following
+  -- the proof of `Module.equiv_free_prod_directSum`.
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property N.mkQ LinearMap.id N.mkQ_surjective
   let e : M ≃ₗ[R] N × (Fin r → R) :=
     (lequivProdOfRightSplitExact N.injective_subtype (by rw [range_subtype, ker_mkQ]) hσ).symm.trans
