@@ -379,8 +379,9 @@ theorem equivAdditive_symm_apply (m : AddMean (Additive G)) (f : UCB G) :
   erw [map_apply, AddMean.equivMultiplicative_apply]
   congr 1
   ext x
-  trace_state
-  sorry
+  erw [AddUCB.equivMultiplicative_symm_apply, UCB.compRightAlgHom_apply,
+    UCB.equivAdditive_apply]
+  exact congrArg _ (ContinuousMulEquiv.multiplicativeAdditive_apply _)
 
 /-- `equivAdditive` preserves and reflects left invariance. -/
 @[simp]
