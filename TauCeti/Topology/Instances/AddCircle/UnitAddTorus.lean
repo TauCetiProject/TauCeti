@@ -8,17 +8,24 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Instances.AddCircle.Real
 
+import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.ContinuousMap.Basic
 
 /-!
-# The quotient map from `d → ℝ` onto the unit torus
+# Quotient map and integer pairing on the unit torus
 
 The unit torus `UnitAddTorus d = (ℝ / ℤ)^d` is the image of `d → ℝ` under the map
-`x ↦ fun i ↦ (x i : UnitAddCircle)` reducing each coordinate modulo one. This file records that
-this map is a surjective open quotient map whose fibres are the cosets of the integer vectors, so
-that functions on the torus are the same as `ℤ^d`-periodic functions on `d → ℝ`, and continuous
-functions on the torus are the same as continuous `ℤ^d`-periodic functions on `d → ℝ`.
+`x ↦ fun i ↦ (x i : UnitAddCircle)` reducing each coordinate modulo one. This file develops two
+foundational pieces for harmonic analysis on `UnitAddTorus d`:
+
+* The quotient map from `d → ℝ` onto `UnitAddTorus d` is a surjective open quotient map whose
+  fibres are the cosets of `ℤ^d`, identifying (continuous) functions on the torus with (continuous)
+  `ℤ^d`-periodic functions on `d → ℝ`.
+* The biadditive integer pairing `TauCeti.UnitAddTorus.pairing : (d → ℤ) →+ UnitAddTorus d →+
+  UnitAddCircle`, sending `(k, α) ↦ ∑ i, k i • α i` and continuous in `α`, which relates torus
+  monomial characters and `ℤ`-linear combinations of torus points to 1D circle elements.
 
 ## Main results
 
@@ -32,11 +39,15 @@ functions on the torus are the same as continuous `ℤ^d`-periodic functions on 
 * `TauCeti.UnitAddTorus.periodic_comp_coe`: the lift of a function on the torus is `ℤ^d`-periodic.
 * `TauCeti.UnitAddTorus.exists_continuous_comp_coe_eq`: a continuous `ℤ^d`-periodic function on
   `d → ℝ` descends to a continuous function on the torus.
+* `TauCeti.UnitAddTorus.pairing`, `TauCeti.UnitAddTorus.continuous_pairing`: the biadditive integer
+  pairing `(k, α) ↦ ∑ i, k i • α i` and its continuity in `α`.
 -/
 
 public section
 
-namespace TauCeti.UnitAddTorus
+namespace TauCeti
+
+namespace UnitAddTorus
 
 variable {d : Type*}
 
@@ -99,4 +110,33 @@ theorem exists_continuous_comp_coe_eq {X : Type*} [TopologicalSpace X] {G : (d �
     fun x ↦ ?_⟩
   exact DFunLike.congr_fun (hq.lift_comp (f := ⟨_, hq.continuous⟩) ⟨G, hG⟩ hfac) x
 
-end TauCeti.UnitAddTorus
+section Pairing
+
+variable {d : Type*} [Fintype d]
+
+/-- The integer pairing `(k, α) ↦ ∑ i, k i • α i` between frequency vectors `k : d → ℤ` and
+torus points `α : UnitAddTorus d`, packaged as a biadditive map. -/
+noncomputable def pairing : (d → ℤ) →+ UnitAddTorus d →+ UnitAddCircle :=
+  letI := Classical.decEq d
+  let F : (d → ℤ) →ₗ[ℤ] UnitAddTorus d →ₗ[ℤ] UnitAddCircle :=
+    (LinearMap.lsum ℤ (fun _ : d ↦ UnitAddCircle) ℤ).toLinearMap.comp
+      (LinearMap.pi fun i ↦ (LinearMap.lsmul ℤ UnitAddCircle).comp (LinearMap.proj i))
+  LinearMap.toAddMonoidHom'.comp F.toAddMonoidHom
+
+/-- Evaluating the biadditive integer pairing `pairing k α` gives `∑ i, k i • α i`. -/
+@[simp] theorem pairing_apply (k : d → ℤ) (α : UnitAddTorus d) :
+    pairing k α = ∑ i, k i • α i := by
+  simp [pairing]
+
+/-- For each fixed integer frequency vector `k`, the pairing `α ↦ pairing k α` is continuous on
+`UnitAddTorus d`. -/
+@[continuity, fun_prop] theorem continuous_pairing (k : d → ℤ) : Continuous (pairing k) := by
+  have h : (pairing k : UnitAddTorus d → UnitAddCircle) = fun α ↦ ∑ i, k i • α i :=
+    funext (pairing_apply k)
+  rw [h]; fun_prop
+
+end Pairing
+
+end UnitAddTorus
+
+end TauCeti

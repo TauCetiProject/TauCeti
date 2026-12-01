@@ -93,6 +93,8 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
   `∑_{N < n ≤ K N} ⌊K N / n⌋ f(n) = ∑_{1 ≤ j < K} ∑_{N < n ≤ K N / j} f(n)`.
 * `Finset.sum_Ioc_dist_le`: `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for
   `0 < n ≤ H` and nonnegative `w`.
+* `Finset.sum_range_sum_Ico_sub`: reindex pairs `0 ≤ h₁ < h₂ < H` by lag `h = h₂ - h₁` with
+  multiplicity `H - h`.
 -/
 
 public section
@@ -486,5 +488,18 @@ theorem sum_Ioc_dist_le {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing
       simp only [mem_insert, mem_singleton]
       omega
   simpa using Nat.mono_cast (α := R) (hcard.trans card_le_two)
+
+/-- Counting pairs `0 ≤ h₁ < h₂ < H` by their lag `h = h₂ - h₁` gives multiplicity `H - h`. -/
+theorem sum_range_sum_Ico_sub {M : Type*} [AddCommMonoid M] (H : ℕ) (φ : ℕ → M) :
+    ∑ h₁ ∈ range H, ∑ h₂ ∈ Ico (h₁ + 1) H, φ (h₂ - h₁) = ∑ h ∈ Ico 1 H, (H - h) • φ h := by
+  calc ∑ h₁ ∈ range H, ∑ h₂ ∈ Ico (h₁ + 1) H, φ (h₂ - h₁)
+      = ∑ h₁ ∈ range H, ∑ h ∈ Ico 1 (H - h₁), φ h :=
+        sum_congr rfl fun h₁ _ ↦ by
+          rw [sum_Ico_eq_sum_range, sum_Ico_eq_sum_range, Nat.sub_sub]
+          exact sum_congr rfl fun k _ ↦ by congr 1; omega
+    _ = ∑ h ∈ Ico 1 H, ∑ _ ∈ range (H - h), φ h :=
+        sum_comm' fun h₁ h ↦ by simp only [mem_range, mem_Ico]; omega
+    _ = ∑ h ∈ Ico 1 H, (H - h) • φ h :=
+        sum_congr rfl fun h _ ↦ by rw [sum_const, card_range]
 
 end Finset

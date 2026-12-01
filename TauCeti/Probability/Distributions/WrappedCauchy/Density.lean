@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Complex.Poisson.Series
 import TauCeti.MeasureTheory.Integral.Circle.Haar
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier.AddCircle
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!

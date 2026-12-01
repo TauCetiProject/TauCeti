@@ -54,6 +54,9 @@ these natural numbers is zero.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
+* `TauCeti.fwdDiff_sum_range_pow_nsmul`: the step-`h` forward difference of a polynomial
+  sequence `m ↦ ∑ j ≤ s, m ^ j • α j` drops the degree from `s` to `s - 1`, giving
+  `Δ_h (∑_{j ≤ s} m ^ j • α j) n = ∑_{r < s} n ^ r • ∑_{r < j ≤ s} (h ^ (j - r) * C(j, r)) • α j`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
 -/
@@ -84,6 +87,26 @@ theorem neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum (n : ℕ) (F : M → G)
     rw [← pow_add, show n + (n - k) = 2 * (n - k) + k by grind, pow_add, pow_mul]
     simp
   rw [smul_smul, ← mul_assoc, hsign]
+
+open Finset in
+/-- Per-term binomial difference `(n + h) ^ j • a - n ^ j • a` expanded in powers of `n`. -/
+private theorem add_pow_nsmul_sub_nsmul (n h j : ℕ) (a : G) :
+    (n + h) ^ j • a - n ^ j • a = ∑ r ∈ range j, n ^ r • ((h ^ (j - r) * j.choose r) • a) := by
+  rw [add_pow, sum_range_succ]
+  simp [add_nsmul, sum_smul, mul_assoc, mul_nsmul']
+
+open Finset in
+/-- **Forward finite-difference identity for a polynomial sequence**: in an additive abelian group,
+the step-`h` forward difference reduces the degree from `s` to `s - 1`:
+`Δ_h (∑_{j ≤ s} m ^ j • α j) n = ∑_{r < s} n ^ r • ∑_{r < j ≤ s} (h ^ (j - r) * C(j, r)) • α j`. -/
+theorem fwdDiff_sum_range_pow_nsmul (s h : ℕ) (α : ℕ → G) (n : ℕ) :
+    fwdDiff h (fun m : ℕ ↦ ∑ j ∈ range (s + 1), m ^ j • α j) n =
+      ∑ r ∈ range s, n ^ r • ∑ j ∈ Ico (r + 1) (s + 1), (h ^ (j - r) * j.choose r) • α j := by
+  rw [fwdDiff, ← sum_sub_distrib]
+  simp_rw [add_pow_nsmul_sub_nsmul, ← Nat.Ico_zero_eq_range]
+  rw [(sum_Ico_Ico_comm' 0 (s + 1) fun r j ↦ n ^ r • ((h ^ (j - r) * j.choose r) • α j)).symm]
+  simp_rw [Nat.Ico_zero_eq_range]; rw [sum_range_succ, Ico_self, sum_empty, add_zero]
+  exact sum_congr rfl fun r _ ↦ smul_sum.symm
 
 section Ring
 
