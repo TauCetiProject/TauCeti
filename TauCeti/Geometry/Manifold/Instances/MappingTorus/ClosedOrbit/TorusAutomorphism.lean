@@ -239,7 +239,7 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul
 
 section Homology
 
-variable (h0 : IsPeriodicPt φ 1 0) (K : Type*) [CommRing K] [Algebra ℚ K]
+variable (K : Type*) [CommRing K] [Algebra ℚ K]
 
 /-- The class `n • [γ₀] - j c` has time period `n`. -/
 private theorem timePeriodHom_torsionPeriodHom
@@ -316,8 +316,9 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul :
             ⟨x i, ((hxd i).mul_const n).eq⟩))) =
       1 + (∑ᶠ c, single (-fiberCokernelHom φ hφ c)
           (algebraMap ℚ K ((1 - (A : Matrix ι ι ℤ)).det.natAbs : ℚ)⁻¹)) *
-        (ofPowerSeries (closedOrbitHomologyClass h0)
-          (timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos) ((PowerSeries.exp K).subst
+        (ofPowerSeries (closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
+          (timePeriodHom_closedOrbitHomologyClass_pos (isPeriodicPt_zero_of_coe_eq_smul hφ 1)
+            one_pos) ((PowerSeries.exp K).subst
             (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) - 1) := by
   have hxdA : ∀ i, IsPeriodicPt (fun y ↦ A • y) (d i) (x i) := hφ ▸ hxd
   have hminA : ∀ i, minimalPeriod (fun y ↦ A • y) (x i) = d i := hφ ▸ hmin
@@ -352,7 +353,8 @@ theorem coeff_orbitZeta_closedOrbitHomologyClass_of_coe_eq_smul
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff
-        (k • closedOrbitHomologyClass h0 - fiberCokernelHom φ hφ c) =
+        (k • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) -
+          fiberCokernelHom φ hφ c) =
       algebraMap ℚ K ((1 - (A : Matrix ι ι ℤ)).det.natAbs : ℚ)⁻¹ *
         PowerSeries.coeff k ((PowerSeries.exp K).subst
           (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) := by
@@ -371,7 +373,8 @@ form `n • [γ₀] - j c` with `n ≥ 0`, where `j = TauCeti.SmoothMappingTorus
 theorem coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul
     {h : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
     (hh : ∀ (c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup)
-      (n : ℕ), n • closedOrbitHomologyClass h0 - fiberCokernelHom φ hφ c ≠ h) :
+      (n : ℕ), n • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) -
+        fiberCokernelHom φ hφ c ≠ h) :
     (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
@@ -411,15 +414,16 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩))) =
-      ofPowerSeries (closedOrbitHomologyClass h0)
-        (timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos) ((PowerSeries.exp K).subst
+      ofPowerSeries (closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
+        (timePeriodHom_closedOrbitHomologyClass_pos (isPeriodicPt_zero_of_coe_eq_smul hφ 1)
+          one_pos) ((PowerSeries.exp K).subst
           (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) := by
   -- `ℤⁱ / (1 - A) ℤⁱ` has `|det (1 - A)| = 1` element, so the average over it is `1`.
   have hsub : Subsingleton
       ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
     (Nat.card_eq_one_iff_unique.1 ((Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det
       (1 - (A : Matrix ι ι ℤ))).trans hdet)).1
-  rw [orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul hφ hA hxd hd hmin hrep h0 K,
+  rw [orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul hφ hA hxd hd hmin hrep K,
     finsum_eq_single _ 0 fun c hc ↦ absurd (Subsingleton.elim c 0) hc, hdet]
   simp
 
@@ -442,8 +446,7 @@ theorem coeff_orbitZeta_of_intTimePeriodHom_eq
   obtain ⟨⟨c, m⟩, rfl⟩ := torsionPeriodHom_surjective hφ h
   obtain rfl : m = n := by rwa [intTimePeriodHom_torsionPeriodHom] at hh
   rw [torsionPeriodHom_apply, natCast_zsmul]
-  exact coeff_orbitZeta_closedOrbitHomologyClass_of_coe_eq_smul hφ hA hxd hd hmin hrep
-    (isPeriodicPt_zero_of_coe_eq_smul hφ 1) K c hn
+  exact coeff_orbitZeta_closedOrbitHomologyClass_of_coe_eq_smul hφ hA hxd hd hmin hrep K c hn
 
 end Homology
 
