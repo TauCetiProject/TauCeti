@@ -29,7 +29,8 @@ the filter:
 * sums, finite sums, negatives, differences, linear images and passage to lower regularity
   (`IsSymbolAlong.add`, `IsSymbolAlong.sum`, `IsSymbolAlong.neg`, `IsSymbolAlong.sub`,
   `IsSymbolAlong.continuousLinearMap_comp`, `IsSymbolAlong.of_le`), with constants of order `0`
-  (`TauCeti.isSymbolAlong_const`) and the zero map of every order
+  (`TauCeti.isSymbolAlong_const`), continuous linear maps of order `1`
+  (`ContinuousLinearMap.isSymbolAlong`) and the zero map of every order
   (`TauCeti.isSymbolAlong_zero`);
 * **products add orders**: for a continuous bilinear map `B`, if `f` has order `ℓ` and `g` has
   order `m`, then `x ↦ B (f x) (g x)` has order `ℓ + m` (`IsSymbolAlong.bilinear`, with the
@@ -167,6 +168,18 @@ theorem isSymbolAlong_zero : IsSymbolAlong l n ℓ fun _ : E ↦ (0 : F) :=
   ⟨Eventually.of_forall fun _ ↦ contDiffAt_const, fun j _ ↦ by
     rw [iteratedFDeriv_fun_zero]
     exact isBigO_zero _ _⟩
+
+/-- A continuous linear map is a symbol of order `1` along every filter. -/
+theorem _root_.ContinuousLinearMap.isSymbolAlong (L : E →L[ℝ] F) : IsSymbolAlong l n 1 L := by
+  refine ⟨Eventually.of_forall fun _ ↦ L.contDiff.contDiffAt, fun j _ ↦ ?_⟩
+  cases j with
+  | zero =>
+    refine IsBigO.of_bound ‖L‖ (Eventually.of_forall fun z ↦ ?_)
+    simpa using L.le_opNorm z
+  | succ j =>
+    exact isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq (g := fun _ ↦ L)
+      (Eventually.of_forall fun _ ↦ .of_forall fun _ ↦ L.fderiv)
+      ((isSymbolAlong_const (n := ⊤) L).isBigO_iteratedFDeriv le_top) (by ring)
 
 /-- **Differentiation rule.** A map has order `ℓ` and regularity `n + 1` along `l` exactly when it
 is `C^(n + 1)` at the points of a set of `l`, `O(‖x‖ ^ ℓ)` along `l`, and its derivative has order
