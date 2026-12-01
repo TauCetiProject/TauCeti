@@ -182,6 +182,11 @@ theorem shortExact_bassTelescope : (bassTelescope c f).ShortExact := by
   have : PreservesColimitsOfShape (Discrete ℕ) ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
   exact shortExact_map_bassTelescope c f ((U ⋙ E) ⋙ A)
 
+attribute [local instance] Cardinal.fact_isRegular_aleph0
+
+private local instance : IsCardinalFiltered ℕ Cardinal.aleph0.{v} :=
+  (isCardinalFiltered_aleph0_iff ℕ).2 inferInstance
+
 /-- A colimit leg of the Bass diagram vanishes exactly when some transition out of its stage
 vanishes in the original sequence. -/
 theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
@@ -190,8 +195,6 @@ theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
   let F := bassDiagram c f
   constructor
   · intro hi
-    have := Cardinal.fact_isRegular_aleph0.{v}
-    have := (isCardinalFiltered_aleph0_iff.{v} ℕ).2 inferInstance
     obtain ⟨j, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
       (colimit.isColimit F) (i := i) (𝟙 ((yoneda C).obj (c i))) 0 (by
         simpa only [colimit.cocone_ι, id_comp, zero_comp] using hi)
@@ -254,8 +257,6 @@ theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
       F.map (homOfLE hij) ≫ colimit.ι F j := by
     rw [colimit.w]
     simpa only [Category.assoc] using hp
-  have := Cardinal.fact_isRegular_aleph0.{v}
-  have := (isCardinalFiltered_aleph0_iff.{v} ℕ).2 inferInstance
   obtain ⟨l, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
     (colimit.isColimit F) (X := (yoneda C).obj (c i)) _ _ he
   have hjl := leOfHom g

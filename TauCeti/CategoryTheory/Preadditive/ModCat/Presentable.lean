@@ -105,10 +105,8 @@ theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{
     intro M hM
     obtain ⟨X, ⟨e⟩⟩ := hY M hM
     rw [hQ, ObjectProperty.prop_inverseImage_iff]
-    refine (isFinitelyPresentedFunctor C).prop_of_iso (ι.mapIso e) ?_
-    dsimp only [ι, yoneda]
-    rw [ObjectProperty.ι_obj_lift_obj]
-    exact isFinitelyPresentedFunctor_preadditiveYoneda_obj X
+    exact (isFinitelyPresentedFunctor C).prop_of_iso (ι.mapIso e)
+      (isFinitelyPresentedFunctor_of_isFiniteFree (isFiniteFree_yoneda_obj X))
   have he := IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable hgen
     (hY.trans le_isCardinalPresentable_yoneda)
   have hF' := (isCardinalPresentable_iff (κ := Cardinal.aleph0.{v}) F).2 hF
