@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Gauge
 import TauCeti.Analysis.Calculus.Deriv.Mul
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.PDE.SeibergWitten.Rescaling
 
 /-!
@@ -29,21 +28,14 @@ where `B = b + b'` and `ψ = χ + ζ` are the new fields, `F = -dB`, `q` is the 
 operator (`TauCeti.SeibergWitten.flatDirac`). Its zeros are the solutions of the large-parameter
 equations `D_B ψ = 0`, `F + ⋆F = (r / 4) ω - q(√r ψ) - η` in the gauge slice through `(b, χ)`.
 
-**The gauge-fixing row at coupling `c`.** The gauge row `d₀,r*` is the formal `L²` adjoint of the
-charge-one infinitesimal gauge action `d₀ f = (-df, i f χ)` for the coefficient metric
-`|b'|² + λ² |ζ|² / 4`, in which the spinor carries the weight `λ²` of the rescaled Hilbert norms
-(`TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm`). For a coupling `c` the row
-`d₀,c*(b', ζ) = div b' + c Re⟪i χ, ζ⟫ / 4`
-(`TauCeti.SeibergWitten.flatCoupledDeformationGauge`) is the row of the flat normal model
-`TauCeti.SeibergWitten.flatDeformationGauge` with the spinor variation multiplied by `c`
-(`flatCoupledDeformationGauge_eq_flatDeformationGauge_smul`), so it is that row at `c = 1`. It is
-the formal adjoint of `d₀` for the metric `|b'|² + c |ζ|² / 4`
-(`integral_mul_flatCoupledDeformationGauge`), its gauge Laplacian is
-`d₀,c* d₀ f = -Δ f + c |χ|² f / 4`
-(`flatCoupledDeformationGauge_neg_differentialOneForm_flatGaugeSpinor`), and under the dilation
-`z ↦ x₀ + t • z` the row at coupling `t² c` of the pulled-back fields is `t²` times the row at
-coupling `c` (`flatCoupledDeformationGauge_comp_add_smul`). The gauge row of the section is
-`λ⁻² d₀,λ²*`; at `t = h` the dilation turns it into the row at coupling one.
+**The gauge-fixing row.** The gauge row `d₀,r*` is the formal `L²` adjoint of the charge-one
+infinitesimal gauge action `d₀ f = (-df, i f χ)` for the coefficient metric `|b'|² + λ² |ζ|² / 4`,
+in which the spinor carries the weight `λ²` of the rescaled Hilbert norms
+(`TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm`). It is the gauge-fixing row at coupling
+`c = λ²`, `TauCeti.SeibergWitten.flatCoupledDeformationGauge` of
+`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Gauge`. The gauge row of the section is
+`λ⁻² d₀,λ²*`; at `t = h` the dilation `flatCoupledDeformationGauge_comp_add_smul` turns it into the
+row at coupling one.
 
 **The section.** `TauCeti.SeibergWitten.flatPhysicalSection h ω η b χ b' ζ` is the section above,
 with `h` in place of `r`: its curvature row is `h² (F + ⋆F) + q(ψ) / 2 - ω / 8 + h² η`, the flat
@@ -59,24 +51,23 @@ its Dirac row is `h D_B ψ`. Its gauge row is the normal-model row of `(h² b', 
   (`flatPhysicalSection_comp_add_smul`), whose rows are the normal-model gauge row, the flat
   curvature side and the flat Dirac operator of the flat limiting equations
   (`flatPhysicalSection_one`). This identifies the rows of the physical section with those of the
-  plane vortex normalization, with no remaining factor of `λ` in any row.
+  flat limiting equations of `TauCeti.Analysis.PDE.SeibergWitten.Rescaling`, with no remaining
+  factor of `λ` in any row.
 * **Exact expansion.** At every scale the section is its value at `(0, 0)`, plus its linear part,
-  the normal-model rows of `(h² b', ζ)` with the Dirac row multiplied by `h`, plus the quadratic
-  remainders `q(ζ) / 2` and `h i c(b') ζ` (`flatPhysicalSection_eq_add`). The value at `(0, 0)`
-  is the error of the approximate solution, with vanishing gauge row. Along a line of increments
-  `t ↦ (t b', t ζ)` the section is a quadratic polynomial in `t` (`flatPhysicalSection_smul`), so
-  its derivative at `(0, 0)` is the linear part (`hasDerivAt_flatPhysicalSection_smul`).
+  the gauge and curvature rows of the normal model at `(h² b', ζ)` and `h` times the Dirac row
+  `D'_{(b, χ)}(b', ζ)` of the normal model at `(b', ζ)`, plus the quadratic remainders `q(ζ) / 2`
+  and `h i c(b') ζ` (`flatPhysicalSection_eq_add`). The value at `(0, 0)` is the error of the
+  approximate solution, with vanishing gauge row (`flatPhysicalSection_zero_zero`). Along a line
+  of increments `t ↦ (t b', t ζ)` the section is a quadratic polynomial in `t`
+  (`flatPhysicalSection_smul`), so its derivative at `(0, 0)` is the linear part
+  (`hasDerivAt_flatPhysicalSection_smul`).
 
 ## Main definitions
 
-* `TauCeti.SeibergWitten.flatCoupledDeformationGauge`: the gauge-fixing row at coupling `c`.
 * `TauCeti.SeibergWitten.flatPhysicalSection`: Taubes's physical section at scale `h`.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.integral_mul_flatCoupledDeformationGauge`: the coupled row is the formal
-  adjoint of the gauge action for the coupled coefficient metric.
-* `TauCeti.SeibergWitten.flatCoupledDeformationGauge_comp_add_smul`: its dilation law.
 * `TauCeti.SeibergWitten.flatPhysicalSection_eq_zero_iff`: the zeros of the section.
 * `TauCeti.SeibergWitten.flatPhysicalSection_comp_add_smul`: the dilation of the section to the
   unit scale.
@@ -98,8 +89,8 @@ open exteriorPower
 
 namespace TauCeti.SeibergWitten
 
-open CliffordAlgebra Module Complex MeasureTheory
-open scoped RealInnerProductSpace InnerProductSpace Laplacian
+open CliffordAlgebra Module Complex
+open scoped RealInnerProductSpace InnerProductSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
@@ -111,128 +102,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 attribute [local instance] finiteDimensional_of_finrank_four
 
 variable [Fact (finrank ℝ V = 4)]
-
-/-! ### The gauge-fixing row at coupling `c` -/
-
-variable (e) in
-/-- The **gauge-fixing row at coupling `c`** of the linearized large-parameter equations at a
-spinor `ψ`, applied to a variation `(b', ζ)`: the formal `L²` adjoint
-`d₀,c*(b', ζ) = div b' + c Re⟪i ψ, ζ⟫ / 4` of the charge-one infinitesimal gauge action
-`d₀ f = (-df, i f ψ)` for the coefficient metric `|b'|² + c |ζ|² / 4`
-(`integral_mul_flatCoupledDeformationGauge`). At `c = λ² = 2 r` it is Taubes's gauge-fixing row
-`d₀,r*`; at `c = 1` it is the gauge row `flatDeformationGauge` of the flat normal model. -/
-def flatCoupledDeformationGauge (c : ℝ) (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
-    (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) : ℝ :=
-  ∑ k, fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) +
-    c * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re / 4
-
-theorem flatCoupledDeformationGauge_def (c : ℝ) (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
-    (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
-    flatCoupledDeformationGauge e c b' ψ ζ y =
-      ∑ k, fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) +
-        c * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re / 4 :=
-  (rfl)
-
-/-- The gauge-fixing row at coupling `c` is the row of the flat normal model with the spinor
-variation multiplied by `c`. -/
-theorem flatCoupledDeformationGauge_eq_flatDeformationGauge_smul (c : ℝ)
-    (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
-    flatCoupledDeformationGauge e c b' ψ ζ y = flatDeformationGauge e b' ψ (c • ζ) y := by
-  have hζ : (((c • ζ) y : positiveHalfSpinors o ρ) : W) = (c : ℂ) • (ζ y : W) :=
-    (Complex.coe_smul c _).symm
-  rw [flatCoupledDeformationGauge_def, flatDeformationGauge_def, hζ, inner_smul_right,
-    re_ofReal_mul, mul_div_assoc]
-
-/-- At coupling one, the gauge-fixing row is the gauge row of the flat normal model. -/
-@[simp]
-theorem flatCoupledDeformationGauge_one :
-    flatCoupledDeformationGauge e 1 = flatDeformationGauge (o := o) (ρ := ρ) e := by
-  ext b' ψ ζ y
-  rw [flatCoupledDeformationGauge_def, flatDeformationGauge_def, one_mul]
-
-/-- The gauge-fixing row at coupling `c` is linear in the variation `(b', ζ)`: scaling both by `t`
-scales the row by `t`. No differentiability is needed. -/
-theorem flatCoupledDeformationGauge_smul (c t : ℝ) (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
-    (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
-    flatCoupledDeformationGauge e c (t • b') ψ (t • ζ) y =
-      t * flatCoupledDeformationGauge e c b' ψ ζ y := by
-  have hk (k : Fin 4) : fderiv ℝ (fun y' ↦ (t • b') y' (fun _ ↦ e k)) y (e k) =
-      t * fderiv ℝ (fun y' ↦ b' y' (fun _ ↦ e k)) y (e k) := by
-    have hfun : (fun y' ↦ (t • b') y' (fun _ ↦ e k)) = t • fun y' ↦ b' y' (fun _ ↦ e k) := by
-      ext y'
-      simp
-    rw [hfun, fderiv_const_smul_field, Pi.smul_apply, smul_apply, smul_eq_mul]
-  have hζ : (((t • ζ) y : positiveHalfSpinors o ρ) : W) = (t : ℂ) • (ζ y : W) :=
-    (Complex.coe_smul t _).symm
-  simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum, hζ, inner_smul_right,
-    re_ofReal_mul]
-  ring
-
-variable (e) in
-/-- **The gauge Laplacian at coupling `c`**: the gauge-fixing row at coupling `c` of the
-infinitesimal gauge action `d₀ f` at the spinor `ψ` is `d₀,c* d₀ f = -Δ f + c |ψ|² f / 4`,
-wherever `df` is differentiable. -/
-theorem flatCoupledDeformationGauge_neg_differentialOneForm_flatGaugeSpinor (c : ℝ)
-    (ψ : V → positiveHalfSpinors o ρ) (hf : DifferentiableAt ℝ (fderiv ℝ f) y) :
-    flatCoupledDeformationGauge e c (-differentialOneForm ℝ f) ψ (flatGaugeSpinor f ψ) y =
-      -Δ f y + c * ‖(ψ y : W)‖ ^ 2 * f y / 4 := by
-  have hinner : (⟪I • (ψ y : W), (flatGaugeSpinor f ψ y : W)⟫_ℂ).re = ‖(ψ y : W)‖ ^ 2 * f y := by
-    rw [coe_flatGaugeSpinor, inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K,
-      conj_I]
-    simp [mul_re, mul_im, sq]
-    ring
-  have h₁ := flatDeformationGauge_neg_differentialOneForm_flatGaugeSpinor e ψ hf
-  rw [flatDeformationGauge_def, hinner] at h₁
-  rw [flatCoupledDeformationGauge_def, hinner]
-  linear_combination h₁
-
-/-- **The dilation of the gauge-fixing row.** Pulling a variation `(b', ζ)` and a spinor `ψ` back
-along `z ↦ x₀ + t • z`, which turns the connection form into `z ↦ t • b' (x₀ + t • z)`,
-multiplies the divergence by `t²`: the row at coupling `t² c` of the pulled-back fields at `y` is
-`t²` times the row at coupling `c` at `x₀ + t • y`. No differentiability is needed. -/
-theorem flatCoupledDeformationGauge_comp_add_smul (x₀ : V) (t c : ℝ)
-    (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
-    flatCoupledDeformationGauge e (t ^ 2 * c) (fun z ↦ t • b' (x₀ + t • z))
-        (fun z ↦ ψ (x₀ + t • z)) (fun z ↦ ζ (x₀ + t • z)) y =
-      t ^ 2 * flatCoupledDeformationGauge e c b' ψ ζ (x₀ + t • y) := by
-  have hk (k : Fin 4) :
-      fderiv ℝ (fun y' ↦ (t • b' (x₀ + t • y')) (fun _ ↦ e k)) y (e k) =
-        t ^ 2 * fderiv ℝ (fun w ↦ b' w (fun _ ↦ e k)) (x₀ + t • y) (e k) := by
-    have hfun : (fun y' ↦ (t • b' (x₀ + t • y')) (fun _ ↦ e k)) =
-        t • fun y' ↦ (fun w ↦ b' w (fun _ ↦ e k)) (x₀ + t • y') := by
-      ext y'
-      simp
-    rw [hfun, fderiv_const_smul_field, Pi.smul_apply,
-      fderiv_comp_add_smul (fun w ↦ b' w (fun _ ↦ e k)) x₀ t y]
-    simp only [smul_apply, smul_eq_mul]
-    ring
-  simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum]
-  ring
-
-section Adjoint
-
-variable [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure]
-
-/-- **The gauge-fixing row at coupling `c` is the formal adjoint of the infinitesimal gauge
-action** for the coefficient metric `|b'|² + c |ζ|² / 4`: for a compactly supported `C¹` phase
-`f` and a `C¹` connection variation `b'`,
-`∫ f d₀,c*(b', ζ) = ∫ (∑ₖ (-df)(eₖ) b'(eₖ) + c Re⟪i f ψ, ζ⟫ / 4)`, where `d₀ f = (-df, i f ψ)`.
-When `f d₀,c*(b', ζ)` is not integrable, both integrals vanish. -/
-theorem integral_mul_flatCoupledDeformationGauge (c : ℝ) {b' : V → V [⋀^Fin 1]→L[ℝ] ℝ}
-    (ψ ζ : V → positiveHalfSpinors o ρ) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f)
-    (hb' : ContDiff ℝ 1 b') :
-    ∫ y, f y * flatCoupledDeformationGauge e c b' ψ ζ y ∂μ =
-      ∫ y, (∑ k, (-differentialOneForm ℝ f) y (fun _ ↦ e k) * b' y (fun _ ↦ e k) +
-        c * (⟪(flatGaugeSpinor f ψ y : W), (ζ y : W)⟫_ℂ).re / 4) ∂μ := by
-  simp_rw [flatCoupledDeformationGauge_eq_flatDeformationGauge_smul]
-  rw [integral_mul_flatDeformationGauge ψ (c • ζ) hf hfc hb']
-  congr 1
-  ext y
-  have hζ : (((c • ζ) y : positiveHalfSpinors o ρ) : W) = (c : ℂ) • (ζ y : W) :=
-    (Complex.coe_smul c _).symm
-  rw [hζ, inner_smul_right, re_ofReal_mul, mul_div_assoc]
-
-end Adjoint
 
 /-! ### The physical section -/
 
@@ -275,14 +144,28 @@ to `(h² b', ζ)`: `λ⁻² d₀,λ²*(b', ζ) = h² div b' + Re⟪i χ, ζ⟫ /
 theorem fst_flatPhysicalSection (hh : h ≠ 0) :
     (flatPhysicalSection o ρ e hkl h ω η b χ b' ζ y).1 =
       flatDeformationGauge e (h ^ 2 • b') χ ζ y := by
+  -- `h² d₀,h⁻²*(b', ζ) = d₀,h⁻²*(h² b', h² ζ) = d₀*(h² b', h⁻² h² ζ) = d₀*(h² b', ζ)`.
   rw [flatPhysicalSection_def, ← flatCoupledDeformationGauge_smul,
-    ← flatCoupledDeformationGauge_one, flatCoupledDeformationGauge_eq_flatDeformationGauge_smul,
-    flatCoupledDeformationGauge_eq_flatDeformationGauge_smul, one_smul,
-    inv_smul_smul₀ (pow_ne_zero 2 hh)]
+    flatCoupledDeformationGauge_eq_flatDeformationGauge_smul, inv_smul_smul₀ (pow_ne_zero 2 hh)]
+
+/-- **The physical section at `(0, 0)`**, the error of the approximate solution `(b, χ)`: its
+gauge row vanishes, its curvature row is `flatCurvature (h² b) χ - ω / 8 + h² η` and its Dirac row
+is `h D_b χ`. -/
+theorem flatPhysicalSection_zero_zero :
+    flatPhysicalSection o ρ e hkl h ω η b χ 0 0 y =
+      (0, flatCurvature o ρ hkl (h ^ 2 • b) χ y - (8⁻¹ : ℝ) • ω + h ^ 2 • η,
+        (h : ℂ) • flatDirac ρ b (fun y' ↦ (χ y' : W)) y) := by
+  rw [flatPhysicalSection_def, flatCoupledDeformationGauge_zero, mul_zero, add_zero, add_zero]
+
+/-- The gauge row of the physical section vanishes at `(0, 0)`. -/
+@[simp]
+theorem fst_flatPhysicalSection_zero_zero :
+    (flatPhysicalSection o ρ e hkl h ω η b χ 0 0 y).1 = 0 := by
+  rw [flatPhysicalSection_zero_zero]
 
 /-- The curvature row of the physical section is `h² (F + ⋆F) + q(ψ) / 2 - ω / 8 + h² η`, with
 `F = -d(b + b')` and `ψ = χ + ζ`. -/
-theorem snd_fst_flatPhysicalSection :
+theorem fst_snd_flatPhysicalSection :
     (flatPhysicalSection o ρ e hkl h ω η b χ b' ζ y).2.1 =
       h ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv (b + b') y) +
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv (b + b') y))) +
@@ -332,7 +215,7 @@ theorem flatPhysicalSection_eq_zero_iff {r : ℝ} (hr : h ^ 2 * r = 1 / 2) :
           o.hodgeStar hkl (h ^ 2 • (alternatingFormEquiv V 2).symm (-extDeriv (b + b') y)) -
         ((8⁻¹ : ℝ) • ω - (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl ((χ + ζ) y) : ⋀[ℝ]^2 V) -
           h ^ 2 • η) := by
-    rw [snd_fst_flatPhysicalSection, map_smul]
+    rw [fst_snd_flatPhysicalSection, map_smul]
     module
   have h₁ : (flatPhysicalSection o ρ e hkl h ω η b χ b' ζ y).1 = 0 ↔
       flatCoupledDeformationGauge e (2 * r) b' χ ζ y = 0 := by
@@ -371,20 +254,21 @@ theorem flatPhysicalSection_comp_add_smul (hh : h ≠ 0) (x₀ : V) :
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · rw [flatPhysicalSection_def]
     exact hg.symm
-  · rw [snd_fst_flatPhysicalSection, flatCurvature_comp_add_smul]
+  · rw [fst_snd_flatPhysicalSection, flatCurvature_comp_add_smul]
   · have hd := flatDirac_comp_add_smul ρ x₀ h (b + b') (fun w ↦ ((χ + ζ) w : W)) y
     rw [snd_snd_flatPhysicalSection, Complex.coe_smul, ← hd]
 
 /-- **The exact expansion of the physical section.** For `h ≠ 0`, connection forms `b` and `b'`
 differentiable at `y` and spinor fields `χ` and `ζ` differentiable at `y`, the physical section at
-scale `h` near `(b, χ)` applied to the increments `(b', ζ)` is its value at `(0, 0)`, plus the rows
-of the flat normal model at `(h² b', ζ)`, the Dirac row multiplied by `h`, plus the quadratic
-remainders `q(ζ) / 2` and `h i c(b') ζ`:
+scale `h` near `(b, χ)` applied to the increments `(b', ζ)` is its value at `(0, 0)`, plus the gauge
+and curvature rows of the flat normal model at `(h² b', ζ)` and `h` times its Dirac row
+`D'_{(b, χ)}(b', ζ)` at `(b', ζ)`, plus the quadratic remainders `q(ζ) / 2` and `h i c(b') ζ`:
 
 `S(b', ζ) = S(0, 0) + (d₀*(h² b', ζ), F'_χ(h² b', ζ), h D'_{(b, χ)}(b', ζ))`
 `  + (0, q(ζ) / 2, h i c(b') ζ)`.
 
-The value `S(0, 0)` has vanishing gauge row and is the error of the approximate solution. -/
+The value `S(0, 0)` has vanishing gauge row and is the error of the approximate solution
+(`flatPhysicalSection_zero_zero`). -/
 theorem flatPhysicalSection_eq_add (hh : h ≠ 0) (hb : DifferentiableAt ℝ b y)
     (hb' : DifferentiableAt ℝ b' y) (hχ : DifferentiableAt ℝ (fun y' ↦ (χ y' : W)) y)
     (hζ : DifferentiableAt ℝ (fun y' ↦ (ζ y' : W)) y) :
@@ -416,41 +300,24 @@ theorem flatPhysicalSection_smul (hh : h ≠ 0) (hb : DifferentiableAt ℝ b y)
           (h : ℂ) • flatDeformationDirac e b b' χ ζ y) +
         t ^ 2 • ((0 : ℝ), (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ y) : ⋀[ℝ]^2 V),
           (h : ℂ) • flatDirac ρ b' (fun _ ↦ (ζ y : W)) y) := by
-  have hcoe : (fun y' ↦ ((t • ζ) y' : W)) = (t : ℂ) • fun y' ↦ (ζ y' : W) :=
-    funext fun _ ↦ (Complex.coe_smul t _).symm
-  have htζ : DifferentiableAt ℝ (fun y' ↦ ((t • ζ) y' : W)) y := by
-    rw [hcoe]
-    exact hζ.const_smul _
-  have hconst : (fun _ : V ↦ ((t • ζ) y : W)) = (t : ℂ) • fun _ ↦ (ζ y : W) :=
-    funext fun _ ↦ (Complex.coe_smul t _).symm
-  have hq : quadraticTwoForm o ρ hkl ((t • ζ) y) = t ^ 2 • quadraticTwoForm o ρ hkl (ζ y) := by
-    rw [Pi.smul_apply, ← Complex.coe_smul, quadraticTwoForm_smul, Complex.norm_real,
-      Real.norm_eq_abs, sq_abs]
   have hg : flatDeformationGauge e (h ^ 2 • t • b') χ (t • ζ) y =
       t * flatDeformationGauge e (h ^ 2 • b') χ ζ y := by
     rw [smul_comm, ← flatCoupledDeformationGauge_one, flatCoupledDeformationGauge_smul]
-  rw [flatPhysicalSection_eq_add hkl hh hb (hb'.const_smul t) hχ htζ]
+  rw [flatPhysicalSection_zero_zero]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [hg]
-  · simp only [Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst, smul_comm (h ^ 2) t,
-      flatDeformationCurvature_smul, hq, Submodule.coe_smul, smul_comm (2⁻¹ : ℝ) (t ^ 2)]
-  · have hD : flatDirac ρ (t • b') (fun _ ↦ ((t • ζ) y : W)) y =
-        (t : ℂ) ^ 2 • flatDirac ρ b' (fun _ ↦ (ζ y : W)) y := by
-      rw [hconst, flatDirac_smul, flatDirac_smul_connection_const, ← Complex.coe_smul, smul_smul,
-        ← sq]
-    have hD' : flatDeformationDirac e b (t • b') χ (t • ζ) y =
-        (t : ℂ) • flatDeformationDirac e b b' χ ζ y := by
-      rw [flatDeformationDirac_smul, Complex.coe_smul]
-    simp only [Prod.snd_add, Prod.smul_snd]
-    rw [hD, hD']
-    simp only [← Complex.coe_smul, smul_smul]
-    push_cast
-    ring_nf
+  · simp [fst_flatPhysicalSection hkl hh, hg]
+  · rw [flatPhysicalSection_def, smul_add (h ^ 2) b, smul_comm (h ^ 2) t b',
+      flatCurvature_add_smul hkl (hb.const_smul _) (hb'.const_smul _) t]
+    simp only [Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst]
+    abel
+  · rw [snd_snd_flatPhysicalSection, flatDirac_add_smul e hχ hζ t]
+    simp only [Prod.snd_add, Prod.smul_snd, smul_add, smul_comm (h : ℂ) t,
+      smul_comm (h : ℂ) (t ^ 2)]
 
 /-- **The linear part of the physical section is its first variation**: under the hypotheses of
 `flatPhysicalSection_eq_add`, the derivative of `t ↦ S(t b', t ζ)` at `t = 0` is the linear part
-`(d₀*(h² b', ζ), F'_χ(h² b', ζ), h D'_{(b, χ)}(b', ζ))`, the rows of the flat normal model at
-`(h² b', ζ)` with the Dirac row multiplied by `h`. -/
+`(d₀*(h² b', ζ), F'_χ(h² b', ζ), h D'_{(b, χ)}(b', ζ))`: the gauge and curvature rows of the flat
+normal model at `(h² b', ζ)` and `h` times its Dirac row at `(b', ζ)`. -/
 theorem hasDerivAt_flatPhysicalSection_smul (hh : h ≠ 0) (hb : DifferentiableAt ℝ b y)
     (hb' : DifferentiableAt ℝ b' y) (hχ : DifferentiableAt ℝ (fun y' ↦ (χ y' : W)) y)
     (hζ : DifferentiableAt ℝ (fun y' ↦ (ζ y' : W)) y) :
