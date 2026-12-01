@@ -44,20 +44,28 @@ theorem norm_rieszRemainder_and_logDeriv_le_of_legendreTwists
       changeLevel hqN ((quadraticChar (ZMod q)).ringHomComp (Int.castRingHom ℂ)))
     (hβ : MulChar.ofUnitHom (β.comp f) =
       changeLevel hdN ((quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ)))
-    (hχ : ψ.ker ⊓ α.ker ⊓ β.ker ≤ χ.ker) {Y J x θ : ℝ}
-    (hY : 0 < Y) (hx : x ∈ Set.Icc Y (Y ^ J)) :
-    let F (ξ : G →* ℂˣ) := PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ξ.comp f))
-    let S := (F ψ).cyclicFamily
-    let Good (κ : PrimitiveDirichletCharacter) :=
-      (∀ y ∈ Set.Icc Y (Y ^ J), ‖κ.rieszRemainder y‖ ≤ y ^ θ) ∧
-        ‖logDeriv κ.character.LFunction 1‖ ≤ 4 * Real.log Y
-    F χ ∉ S →
-    (∀ κ ∈ S, Good (κ.legendreTwist (Fact.out : q.Prime))) →
-    (∀ κ ∈ S.adjoinLegendreTwists (Fact.out : q.Prime),
-      Good (κ.legendreTwist (Fact.out : d.Prime))) →
-    ‖(F χ).rieszRemainder x‖ ≤ x ^ θ ∧
-      ‖logDeriv (F χ).character.LFunction 1‖ ≤ 4 * Real.log x := by
-  intro F S Good hnot hfirst hsecond
+    (hχ : ψ.ker ⊓ α.ker ⊓ β.ker ≤ χ.ker)
+    (hnot : PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f)) ∉
+      (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily)
+    {Y J x θ : ℝ} (hY : 0 < Y) (hx : x ∈ Set.Icc Y (Y ^ J))
+    (hfirst : ∀ κ ∈ (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily,
+      (∀ y ∈ Set.Icc Y (Y ^ J), ‖(κ.legendreTwist (Fact.out : q.Prime)).rieszRemainder y‖ ≤
+          y ^ θ) ∧
+        ‖logDeriv (κ.legendreTwist (Fact.out : q.Prime)).character.LFunction 1‖ ≤
+          4 * Real.log Y)
+    (hsecond : ∀ κ ∈ (PrimitiveDirichletCharacter.of
+        (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily.adjoinLegendreTwists (Fact.out : q.Prime),
+      (∀ y ∈ Set.Icc Y (Y ^ J), ‖(κ.legendreTwist (Fact.out : d.Prime)).rieszRemainder y‖ ≤
+          y ^ θ) ∧
+        ‖logDeriv (κ.legendreTwist (Fact.out : d.Prime)).character.LFunction 1‖ ≤
+          4 * Real.log Y) :
+    ‖(PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f))).rieszRemainder x‖ ≤ x ^ θ ∧
+      ‖logDeriv (PrimitiveDirichletCharacter.of
+        (MulChar.ofUnitHom (χ.comp f))).character.LFunction 1‖ ≤ 4 * Real.log x := by
+  let F (ξ : G →* ℂˣ) := PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ξ.comp f))
+  let Good (κ : PrimitiveDirichletCharacter) :=
+    (∀ y ∈ Set.Icc Y (Y ^ J), ‖κ.rieszRemainder y‖ ≤ y ^ θ) ∧
+      ‖logDeriv κ.character.LFunction 1‖ ≤ 4 * Real.log Y
   have hpull : (ψ.comp f).ker ⊓ (α.comp f).ker ⊓ (β.comp f).ker ≤ (χ.comp f).ker := by
     intro u hu
     exact hχ hu
@@ -84,15 +92,17 @@ theorem sum_discarded_le_sum_legendreTwists
       changeLevel hqN ((quadraticChar (ZMod q)).ringHomComp (Int.castRingHom ℂ)))
     (hβ : MulChar.ofUnitHom (β.comp f) =
       changeLevel hdN ((quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ)))
-    (D : Finset (G →* ℂˣ)) (R : PrimitiveDirichletCharacter → ℝ≥0) :
-    let F (ξ : G →* ℂˣ) := PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ξ.comp f))
-    let S := (F ψ).cyclicFamily
-    (∀ χ ∈ D, ψ.ker ⊓ α.ker ⊓ β.ker ≤ χ.ker ∧ F χ ∉ S) →
-    ∑ χ ∈ D, R (F χ) ≤ ∑ κ ∈ S,
-      (R (κ.legendreTwist (Fact.out : q.Prime)) + R (κ.legendreTwist (Fact.out : d.Prime)) +
-        R ((κ.legendreTwist (Fact.out : q.Prime)).legendreTwist (Fact.out : d.Prime))) := by
+    (D : Finset (G →* ℂˣ)) (R : PrimitiveDirichletCharacter → ℝ≥0)
+    (hD : ∀ χ ∈ D, ψ.ker ⊓ α.ker ⊓ β.ker ≤ χ.ker ∧
+      PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f)) ∉
+        (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily) :
+    ∑ χ ∈ D, R (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f))) ≤
+      ∑ κ ∈ (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily,
+        (R (κ.legendreTwist (Fact.out : q.Prime)) + R (κ.legendreTwist (Fact.out : d.Prime)) +
+          R ((κ.legendreTwist (Fact.out : q.Prime)).legendreTwist (Fact.out : d.Prime))) := by
   classical
-  intro F S hD
+  let F (ξ : G →* ℂˣ) := PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ξ.comp f))
+  let S := (F ψ).cyclicFamily
   let tq := fun κ : PrimitiveDirichletCharacter ↦ κ.legendreTwist (Fact.out : q.Prime)
   let td := fun κ : PrimitiveDirichletCharacter ↦ κ.legendreTwist (Fact.out : d.Prime)
   let Tq := S.image tq
@@ -120,7 +130,7 @@ theorem sum_discarded_le_sum_legendreTwists
       refine (sum_union_le fun _ _ ↦ zero_le).trans (add_le_add ?_ le_rfl)
       exact sum_union_le fun _ _ ↦ zero_le
     _ = _ := by
-      simp only [Tq, Td, Tqd, sum_image hqinj.injOn, sum_image hdinj.injOn,
+      simp only [S, F, Tq, Td, Tqd, sum_image hqinj.injOn, sum_image hdinj.injOn,
         sum_image (hdinj.comp hqinj).injOn, sum_add_distrib, Function.comp_apply, tq, td]
 
 /-- If each of the two prime searches gives the individual remainder bound `B` at `x`, then
@@ -133,15 +143,20 @@ theorem sum_norm_rieszRemainder_discarded_le
       changeLevel hqN ((quadraticChar (ZMod q)).ringHomComp (Int.castRingHom ℂ)))
     (hβ : MulChar.ofUnitHom (β.comp f) =
       changeLevel hdN ((quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ)))
-    (D : Finset (G →* ℂˣ)) {x B : ℝ} :
-    let F (ξ : G →* ℂˣ) := PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ξ.comp f))
-    let S := (F ψ).cyclicFamily
-    (∀ χ ∈ D, ψ.ker ⊓ α.ker ⊓ β.ker ≤ χ.ker ∧ F χ ∉ S) →
-    (∀ κ ∈ S, ‖(κ.legendreTwist (Fact.out : q.Prime)).rieszRemainder x‖ ≤ B) →
-    (∀ κ ∈ S.adjoinLegendreTwists (Fact.out : q.Prime),
-      ‖(κ.legendreTwist (Fact.out : d.Prime)).rieszRemainder x‖ ≤ B) →
-    ∑ χ ∈ D, ‖(F χ).rieszRemainder x‖ ≤ 3 * (S.card : ℝ) * B := by
-  intro F S hD hfirst hsecond
+    (D : Finset (G →* ℂˣ))
+    (hD : ∀ χ ∈ D, ψ.ker ⊓ α.ker ⊓ β.ker ≤ χ.ker ∧
+      PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f)) ∉
+        (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily)
+    {x B : ℝ}
+    (hfirst : ∀ κ ∈ (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily,
+      ‖(κ.legendreTwist (Fact.out : q.Prime)).rieszRemainder x‖ ≤ B)
+    (hsecond : ∀ κ ∈ (PrimitiveDirichletCharacter.of
+        (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily.adjoinLegendreTwists (Fact.out : q.Prime),
+      ‖(κ.legendreTwist (Fact.out : d.Prime)).rieszRemainder x‖ ≤ B) :
+    ∑ χ ∈ D, ‖(PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f))).rieszRemainder x‖ ≤
+      3 * ((PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily.card : ℝ) *
+        B := by
+  let S := (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily
   let R (κ : PrimitiveDirichletCharacter) := ‖κ.rieszRemainder x‖₊
   have hsum := f.sum_discarded_le_sum_legendreTwists hf ψ α β hqN hdN hα hβ D R hD
   have hle := NNReal.coe_le_coe.mpr hsum
