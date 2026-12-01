@@ -37,7 +37,8 @@ compact on the totally bounded space `Ω`
 For the higher orders, every derivative field `D^i f`, `i ≤ k`, of an element `f` of `C^{k,α}(Ω)`
 is `α`-Hölder on the convex set `Ω`, with constant `3 ‖f‖`
 (`TauCeti.CkHolderSpaceOn.holderOnWith_iteratedFDeriv_of_le`). So `f ↦ D^i f` is a bounded map
-into the Hölder space `C^{0,α}(Ω, E [×i]→L[ℝ] F)` of bounded functions, which is followed by the
+into the Hölder space `C^{0,α}(Ω, E [×i]→L[ℝ] F)` of bounded functions
+(`TauCeti.CkHolderSpaceOn.iteratedFDerivHolderOfConvexL`), which is followed by the
 compact inclusion into `C^{0,β}(Ω, E [×i]→L[ℝ] F)`; its codomain is proper because `E` and `F` are
 finite-dimensional. The `C^{k,β}(Ω)` norm of `f` is at most twice the sum of the norms of these
 `k + 1` compact images, so the inclusion is compact
@@ -83,6 +84,12 @@ open scoped NNReal
 
 variable {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A totally bounded set is totally bounded as a uniform space. -/
+private theorem totallyBounded_univ_of_totallyBounded {X : Type*} [UniformSpace X] {s : Set X}
+    (hs : TotallyBounded s) : TotallyBounded (univ : Set s) := by
+  have h := totallyBounded_preimage (isUniformInducing_val s) hs
+  rwa [Subtype.coe_preimage_self] at h
 
 /-- On a convex open set, an element `f` of `C^{1,α}(Ω)` is `‖f‖`-Lipschitz as a function on `Ω`.
 -/
@@ -130,9 +137,7 @@ operator. -/
 theorem isCompactOperator_inclusionSuccL [ProperSpace F] (hΩ : TotallyBounded (Ω : Set E))
     (hconv : Convex ℝ (Ω : Set E)) (hα : α < 1) :
     IsCompactOperator (inclusionSuccL (k := 0) (F := F) hconv hα.le) := by
-  have hΩ' : TotallyBounded (univ : Set Ω) := by
-    have h := totallyBounded_preimage (isUniformInducing_val (Ω : Set E)) hΩ
-    rwa [Subtype.coe_preimage_self] at h
+  have hΩ' := totallyBounded_univ_of_totallyBounded hΩ
   -- The inclusion is `C^{1,α}(Ω) → C^{0,1}(Ω) → C^{0,α}(Ω)`, read back in `C^{0,α}(Ω)`.
   have h : inclusionSuccL (k := 0) (F := F) hconv hα.le =
       (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
@@ -148,9 +153,7 @@ in a proper space, the inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` is a comp
 theorem isCompactOperator_inclusionL [ProperSpace F] (hΩ : TotallyBounded (Ω : Set E))
     {β : ℝ≥0} (hβα : β < α) :
     IsCompactOperator (inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le) := by
-  have hΩ' : TotallyBounded (univ : Set Ω) := by
-    have h := totallyBounded_preimage (isUniformInducing_val (Ω : Set E)) hΩ
-    rwa [Subtype.coe_preimage_self] at h
+  have hΩ' := totallyBounded_univ_of_totallyBounded hΩ
   -- The inclusion is the Hölder inclusion of bounded functions on `Ω`, read in `C^{0,·}(Ω)`.
   have h : inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le =
       (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
@@ -160,40 +163,6 @@ theorem isCompactOperator_inclusionL [ProperSpace F] (hΩ : TotallyBounded (Ω :
   rw [h, ContinuousLinearMap.coe_comp]
   exact ((HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hβα).comp_clm _).clm_comp _
 
-/-- On a convex open set and for `α ≤ 1`, the `i`-th derivative field of an element of
-`C^{k,α}(Ω)`, as an element of the Hölder space `C^{0,α}(Ω)` of bounded functions, of norm at
-most `4 ‖f‖`. -/
-private def iteratedFDerivHolderOfLeL {k : ℕ} (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
-    (i : Fin (k + 1)) : CkHolderSpaceOn k α Ω F →L[ℝ] HolderSpace α Ω (E [×i]→L[ℝ] F) :=
-  LinearMap.mkContinuous
-    { toFun f := HolderSpace.ofBoundedContinuousFunction (f.iteratedFDeriv i) <| by
-        have h := (f.holderOnWith_iteratedFDeriv_of_le f.extend_apply hconv hα
-          (Nat.lt_succ_iff.1 i.isLt)).holderWith
-        rw [show (Ω : Set E).domRestrict (_root_.iteratedFDeriv ℝ i f.extend) =
-          (f.iteratedFDeriv i : Ω → E [×i]→L[ℝ] F) from
-            funext (f.iteratedFDeriv_extend i)] at h
-        exact h.memHolder
-      map_add' f g := HolderSpace.ext fun x ↦ by
-        simp [HolderSpace.ofBoundedContinuousFunction_apply, iteratedFDeriv_add]
-      map_smul' c f := HolderSpace.ext fun x ↦ by
-        simp [HolderSpace.ofBoundedContinuousFunction_apply, iteratedFDeriv_smul] }
-    4 fun f ↦ by
-      refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := ‖f‖) (K := 3 * ‖f‖₊)
-        (norm_nonneg f) (fun x ↦ ?_) ?_).trans_eq ?_
-      · simpa [HolderSpace.ofBoundedContinuousFunction_apply] using
-          ((f.iteratedFDeriv i).norm_coe_le_norm x).trans (f.norm_iteratedFDeriv_le i)
-      · have h := (f.holderOnWith_iteratedFDeriv_of_le f.extend_apply hconv hα
-          (Nat.lt_succ_iff.1 i.isLt)).holderWith
-        refine fun x y ↦ ?_
-        simpa [HolderSpace.ofBoundedContinuousFunction_apply, f.iteratedFDeriv_extend] using h x y
-      · push_cast
-        ring
-
-private theorem iteratedFDerivHolderOfLeL_apply {k : ℕ} (hconv : Convex ℝ (Ω : Set E))
-    (hα : α ≤ 1) (i : Fin (k + 1)) (f : CkHolderSpaceOn k α Ω F) (x : Ω) :
-    iteratedFDerivHolderOfLeL hconv hα i f x = f.iteratedFDeriv i x := by
-  simp [iteratedFDerivHolderOfLeL, HolderSpace.ofBoundedContinuousFunction_apply]
-
 /-- **Compactness of `C^{k,α}(Ω) → C^{k,β}(Ω)`.** On a totally bounded convex open set `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space and for `α ≤ 1`, the inclusion
 `C^{k,α}(Ω, F) → C^{k,β}(Ω, F)` is a compact operator for every `β < α` and every order `k`. -/
@@ -201,18 +170,16 @@ theorem isCompactOperator_inclusionL_of_convex [FiniteDimensional ℝ E] [Finite
     {k : ℕ} (hΩ : TotallyBounded (Ω : Set E)) (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
     {β : ℝ≥0} (hβα : β < α) :
     IsCompactOperator (inclusionL (k := k) (Ω := Ω) (F := F) hβα.le) := by
-  have hΩ' : TotallyBounded (univ : Set Ω) := by
-    have h := totallyBounded_preimage (isUniformInducing_val (Ω : Set E)) hΩ
-    rwa [Subtype.coe_preimage_self] at h
+  have hΩ' := totallyBounded_univ_of_totallyBounded hΩ
   -- Each derivative field, read in the Hölder space of exponent `β`, is a compact operator.
   let K (i : Fin (k + 1)) : CkHolderSpaceOn k α Ω F →L[ℝ] HolderSpace β Ω (E [×i]→L[ℝ] F) :=
-    HolderSpace.inclusionL hβα.le ∘L iteratedFDerivHolderOfLeL hconv hα i
+    HolderSpace.inclusionL hβα.le ∘L iteratedFDerivHolderOfConvexL hconv hα i
   have hK (i : Fin (k + 1)) : IsCompactOperator (K i) :=
     (HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hβα).comp_clm _
   have hKf (i : Fin (k + 1)) (f : CkHolderSpaceOn k α Ω F) :
       (K i f).toBoundedContinuousFunction = (inclusionL hβα.le f).iteratedFDeriv i := by
     ext x
-    simp [K, iteratedFDerivHolderOfLeL_apply]
+    simp [K]
   refine IsCompactOperator.of_norm_le_mul_sum (C := 2) (inclusionL hβα.le).toLinearMap K hK
     fun f ↦ ?_
   have hsup (i : Fin (k + 1)) : ‖(inclusionL hβα.le f).iteratedFDeriv i‖ ≤ ‖K i f‖ :=
