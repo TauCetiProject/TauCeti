@@ -45,6 +45,9 @@ The main results are:
   conjugates the quotient monodromy on `T_p M ⧸ (ℝ ∙ v p)` to `N`, and projection along `v p`
   (`Submodule.equivOfIsCompl`) conjugates `N` to the restriction of `DΦ_{T₀}` to any
   `DΦ_{T₀}`-invariant complement `ξ` of `ℝ ∙ v p`.
+* `TauCeti.not_hasEigenvalue_returnDerivative_of_surjective`: if the linearization
+  `(τ, ξ) ↦ τ • v p + (DΦ_{T₀} - 1) ξ` of the closed-orbit equation is onto, the return is
+  nondegenerate.
 * `TauCeti.returnDerivative_eq_smul_of_mfderiv_flowOf_eq`: if the monodromy of a second field
   with the same closed orbit through `p` is that of `v` composed with a map acting as
   multiplication by `c` modulo `ℝ ∙ v p`, its linearized return map is `c • DP_p`.
@@ -235,6 +238,49 @@ theorem hasEigenvalue_normalReturnDerivative_iff_hasEigenvalue_mfderiv_flowOf
     (Iff.trans ?_ (Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).symm)
   rw [charpoly_mfderiv_flowOf_eq_X_sub_one_mul hv hP hp hg hgv, IsRoot.def, IsRoot.def, eval_mul,
     eval_sub, eval_X, eval_one, mul_eq_zero, or_iff_right (sub_ne_zero.2 hμ)]
+
+/-- **A transverse linearized closed-orbit equation is a nondegenerate return.** If `p` returns to
+itself at time `T₀` and every tangent vector `u` at `p` is `τ • v p + (DΦ_{T₀} ξ - ξ)` for some
+`τ` and `ξ`, that is, if the linearization `(τ, ξ) ↦ τ • v p + (DΦ_{T₀} - 1) ξ` of the closed-orbit
+equation `Φ_t(x) = x` at `(T₀, p)` is onto, then `1` is not an eigenvalue of the linearized return
+map of any section `{g = g p}` transverse to `v`. -/
+theorem not_hasEigenvalue_returnDerivative_of_surjective
+    (hsurj : ∀ u : TangentSpace I p, ∃ τ : ℝ, ∃ ξ : TangentSpace I p,
+      mfderiv I I (flowOf v T₀) p ξ = u + ξ - τ • v p) :
+    ¬(returnDerivative v g T₀ p).HasEigenvalue 1 := by
+  set Mo : Module.End ℝ (TangentSpace I p) := (mfderiv I I (flowOf v T₀) p).toLinearMap
+  have hL := span_singleton_le_comap_mfderiv_flowOf hv hP hp
+  set Q : Module.End ℝ (TangentSpace I p ⧸ (ℝ ∙ v p)) := (ℝ ∙ v p).mapQ (ℝ ∙ v p) Mo hL
+  -- Modulo the flow line `ℝ ∙ v p` the linearization is `Q - 1` for the quotient monodromy `Q`,
+  -- which is conjugate to the normal return derivative. `Q - 1` is onto, since every vector is
+  -- `τ • v p + (Mo ξ - ξ)` and `Q` ignores `v p`; hence it is injective.
+  have hQsurj : Function.Surjective ⇑(Q - 1) := by
+    intro y
+    obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
+    obtain ⟨τ, ξ, hξ⟩ := hsurj y
+    refine ⟨Submodule.Quotient.mk ξ, ?_⟩
+    rw [LinearMap.sub_apply, one_apply_eq_self, Submodule.mapQ_apply, ← Submodule.Quotient.mk_sub,
+      Submodule.mkQ_apply, Submodule.Quotient.eq]
+    -- `Mo` is the underlying linear map of `mfderiv I I (flowOf v T₀) p`, and `hξ` is stated in
+    -- the tangent space at `Φ_{T₀}(p)`, which is the tangent space at `p` only up to unfolding
+    -- `TangentSpace` to the model space `E`; `simpa [Mo]` cannot bridge the two base points.
+    have hMo : Mo ξ = y + ξ - τ • v p := hξ
+    rw [hMo, show y + ξ - τ • v p - ξ - y = -(τ • v p) by abel]
+    exact (ℝ ∙ v p).neg_mem (Submodule.smul_mem _ τ (Submodule.mem_span_singleton_self (v p)))
+  have hQ : ¬Q.HasEigenvalue 1 := by
+    intro h
+    obtain ⟨x, hx⟩ := h.exists_hasEigenvector
+    have hx1 : (Q - 1 : Module.End ℝ _) x = (Q - 1 : Module.End ℝ _) 0 := by
+      rw [map_zero, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+      simpa using Module.End.mem_eigenspace_iff.1 hx.1
+    exact hx.2 (LinearMap.injective_iff_surjective.2 hQsurj hx1)
+  intro h
+  rw [← hasEigenvalue_normalReturnDerivative_iff
+    (h := range_returnDerivative_le_ker hv hP hp hg hgv) one_ne_zero,
+    ← quotientEquivOfIsCompl_conj_mapQ_mfderiv_flowOf_eq_normalReturnDerivative hv hP hp hg hgv
+      (hL := hL), Module.End.hasEigenvalue_iff_isRoot_charpoly, LinearEquiv.charpoly_conj,
+    ← Module.End.hasEigenvalue_iff_isRoot_charpoly] at h
+  exact hQ h
 
 /-- **Rescaling the monodromy transversally rescales the linearized return map.** Let `w` be a
 second `C¹` field with `w p = v p` along which `p` also returns at time `T₀`. If the monodromy of

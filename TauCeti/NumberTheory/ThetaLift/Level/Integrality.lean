@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ThetaLift.UpOperator.Basic
+public import TauCeti.NumberTheory.ThetaLift.UpOperator
 public import TauCeti.RepresentationTheory.Coinduced.IntegralAt
 
 /-!

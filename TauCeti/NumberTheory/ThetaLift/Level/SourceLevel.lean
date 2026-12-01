@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ThetaLift.UpOperator.Basic
+public import TauCeti.NumberTheory.ThetaLift.UpOperator
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.MarkedColumn
 
@@ -15,8 +15,11 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.MarkedCol
 In the basis of the modified lattice, the source level at the level prime fixes the marked
 column on reduction. Moving the inverse diagonal factor of `Up` past a level element switches
 the column congruence to a row congruence. This permutes the summands of `Up` without changing
-their weights. The local statement is the invariance used in `New.Data.upOperator_mem_sourceForm`
-in `New/UpperBound/Divisibility/SetupAtLevel.lean` of lsernau/grh-lean at `72fead1`.
+their weights. See `New.IsSplitLevel.mirabolic_fix_upOperator` in [LiftLawsModuloN] and
+`New.Data.upOperator_mem_sourceForm` in [SetupAtLevel] of lsernau/grh-lean at `72fead1`.
+
+[LiftLawsModuloN]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftLawsModuloN.lean
+[SetupAtLevel]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Divisibility/SetupAtLevel.lean
 -/
 
 public section
@@ -46,7 +49,7 @@ theorem sum_smul_map_fixed_of_row_eq (π : Representation k (GL ι F) V)
   let f := fun y : ι → R ↦ (B : Matrix ι ι R) *ᵥ y
   let finv := fun y : ι → R ↦ (B⁻¹ : GL ι R).val *ᵥ y
   have hcoord (y : ι → R) : f y l = y l := calc
-    f y l = B.val.row l ⬝ᵥ y := rfl
+    f y l = B.val.row l ⬝ᵥ y := by simp only [f, mulVec, row]
     _ = y l := by rw [hb, single_one_dotProduct]
   have hleft (y : ι → R) : finv (f y) = y := by simp [f, finv, mulVec_mulVec]
   have hright (y : ι → R) : f (finv y) = y := by simp [f, finv, mulVec_mulVec]

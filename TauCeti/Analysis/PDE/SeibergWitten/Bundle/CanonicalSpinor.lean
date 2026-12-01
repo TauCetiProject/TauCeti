@@ -43,6 +43,11 @@ lifting the rotation with the complex determinant, and such a lift is unique
 `TauCeti.OrthonormalFrameBundle.canonicalSpinor`, a section of `W⁺` built from `J` alone. It has
 the norm of `u` (`TauCeti.OrthonormalFrameBundle.norm_canonicalSpinor`), so it is a unit section
 for a unit `u`, and it is continuous (`TauCeti.OrthonormalFrameBundle.continuous_canonicalSpinor`).
+In the preferred chart of `W⁺` at `x₀` it has the constant coordinate `u` on the base set
+(`TauCeti.OrthonormalFrameBundle.trivializationAt_canonicalSpinor_snd`): the chart of the principal
+bundle `P ×_σ Spinᶜ(4)` of `𝔰` reads `[p, 1]` as `σ` of the coordinate of `p` in the chart of the
+unitary frames `P` (`TauCeti.PrincipalBundle.Extend.trivializationAt_inl`), so the frame `p` with
+coordinate `1` gives `u₀(y) = [[p, 1], u]` the coordinate `σ(1) • u = u`.
 Since a unitary frame carries `J₀` to `J`, the vector frame of `[p, 1]` carries `J` to `JV`
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), hence the
 Kähler two-vector `ω` of `J` to that of `JV`
@@ -95,6 +100,8 @@ manifold.
 * `TauCeti.OrthonormalFrameBundle.norm_canonicalSpinor`,
   `TauCeti.OrthonormalFrameBundle.continuous_canonicalSpinor`: `u₀` has the norm of `u` and is
   continuous.
+* `TauCeti.OrthonormalFrameBundle.trivializationAt_canonicalSpinor_snd`: in the preferred chart of
+  `W⁺` at `x₀`, `u₀` has the constant coordinate `u` on the base set.
 * `TauCeti.OrthonormalFrameBundle.cliffordRestriction_kahlerForm_canonicalSpinor`,
   `TauCeti.OrthonormalFrameBundle.quadraticTwoForm_canonicalSpinor`: `C(iω) u₀ = 2 u₀` and
   `q(u₀) = (‖u‖² / 4) ω`.
@@ -199,6 +206,32 @@ theorem canonicalSpinor_eq_mk {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).
       h₂ hQ b hJV (b.ne_zero_of_neg_norm_sq hQ) _) _ ?_).symm
   have h := bivectorExterior_apply_of_cliffordProjection_apply_eq_self o ρ hu
   rwa [coe_toPositiveHalfSpinors] at h
+
+include hJV hu in
+/-- **The canonical spinor in a preferred chart.** In the preferred chart of the positive
+half-spinor bundle at `x₀`, the canonical spinor `u₀` over every point `y` of the base set of the
+chart has coordinate `u`, when `u` lies on the canonical line of the model. -/
+theorem trivializationAt_canonicalSpinor_snd {x₀ y : X}
+    (hy : y ∈ (trivializationAt SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P
+      x₀).baseSet) :
+    (trivializationAt (o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) x₀
+        ⟨y, canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u y⟩).2 = u := by
+  -- `Trivialization.symm` takes a `Zero` instance on the fibres for its value off the base set;
+  -- the unitary frames have none, and the value off the base set is never used below.
+  let : ∀ y, Zero ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P y) := fun _ ↦ ⟨Classical.arbitrary _⟩
+  set t := trivializationAt (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x₀
+  -- The principal bundle of the canonical `Spinᶜ` structure is the extension of the unitary
+  -- frames along `σ`, with the charts of `TauCeti.PrincipalBundle.Extend`.
+  have hyU : y ∈ t.baseSet :=
+    (PrincipalBundle.Extend.baseSet_trivializationAt (P := (unitaryFrameLift hJ hJ₂ hJ₀ hF).P)
+      (unitarySpinCLift hJ₀ e h₀ h₂) (continuous_unitarySpinCLift hJ₀ e h₀ h₂) x₀).le hy
+  have hinl := PrincipalBundle.Extend.trivializationAt_inl (unitarySpinCLift hJ₀ e h₀ h₂)
+    (continuous_unitarySpinCLift hJ₀ e h₀ h₂) hyU (t.symm y 1)
+  rw [t.apply_mk_symm hyU, map_one] at hinl
+  rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu (t.symm y 1),
+    AssociatedBundle.trivializationAt_mk_snd hy, canonicalSpinCStructureInl]
+  exact (congrArg (fun q ↦ q.2 • u) hinl).trans (one_smul _ u)
 
 /-- **The canonical spinor has the norm of the model spinor**: `‖u₀(x)‖ = ‖u‖` at every point. -/
 @[simp]
