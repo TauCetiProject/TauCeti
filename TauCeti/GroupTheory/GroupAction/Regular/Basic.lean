@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.Hom
+public import Mathlib.Algebra.Group.Action.Faithful
+public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.GroupTheory.Complement
-public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # Regular actions
@@ -43,10 +43,10 @@ The order of a group acting freely divides the degree by
 * `MulAction.natCard_eq_of_regular`: the order of a group acting regularly on a nonempty set is the
   degree.
 * `MulAction.isPretransitive_of_natCard_eq`, `MulAction.isCancelSMul_of_natCard_eq`: for a finite
-  set acted on by a group of the same order, freeness gives transitivity and transitivity gives
+  set acted on by a monoid of the same order, freeness gives transitivity and transitivity gives
   freeness.
-* `MulAction.isCancelSMul_of_isMulCommutative`: a faithful transitive action of a commutative group
-  is regular.
+* `MulAction.isCancelSMul_of_isMulCommutative`: a faithful transitive action of a commutative
+  semigroup is regular.
 * `Subgroup.isComplement'_stabilizer_of_regular`,
   `Subgroup.natCard_mul_natCard_stabilizer_of_regular`: a regular subgroup is a complement of each
   point stabilizer, so the product of their orders is the order of the group.
@@ -141,6 +141,34 @@ theorem isPretransitive_of_natCard_eq [SMul G Ω] [Finite Ω] [IsCancelSMul G Ω
     (Function.Injective.bijective_of_nat_card_le (fun _ _ ↦ IsCancelSMul.right_cancel _ _ a)
       h.ge).surjective⟩
 
+/-- A transitive action of a monoid whose order equals the finite degree is free. -/
+theorem isCancelSMul_of_natCard_eq [Monoid G] [MulAction G Ω] [Finite Ω] [IsPretransitive G Ω]
+    (h : Nat.card G = Nat.card Ω) : IsCancelSMul G Ω := by
+  have hinj {g g' : G} {a : Ω} (e : g • a = g' • a) : g = g' := by
+    have : Nonempty Ω := ⟨a⟩
+    have : Finite G := Nat.finite_of_card_ne_zero (h ▸ Nat.card_pos.ne')
+    exact (Function.Surjective.bijective_of_nat_card_le (exists_smul_eq G a) h.le).injective e
+  refine { left_cancel' := fun g a b e ↦ ?_, right_cancel' := fun _ _ _ ↦ hinj }
+  obtain ⟨k, hk⟩ := exists_smul_eq G (g • a) a
+  have hkg : k * g = 1 := hinj (a := a) (by rw [mul_smul, hk, one_smul])
+  rw [← one_smul G a, ← one_smul G b, ← hkg, mul_smul, mul_smul, e]
+
+/-- A faithful transitive action of a commutative semigroup is free. -/
+theorem isCancelSMul_of_isMulCommutative [Semigroup G] [SemigroupAction G Ω]
+    [IsMulCommutative G] [FaithfulSMul G Ω] [IsPretransitive G Ω] : IsCancelSMul G Ω := by
+  have hcomm (m n : G) (c : Ω) : m • n • c = n • m • c := by
+    rw [← mul_smul, mul_comm', mul_smul]
+  refine { left_cancel' := fun g a b e ↦ ?_, right_cancel' := fun g g' a e ↦ ?_ }
+  · obtain ⟨h, hh⟩ := exists_smul_eq G (g • a) a
+    obtain ⟨k, rfl⟩ := exists_smul_eq G a b
+    calc a = h • g • a := hh.symm
+      _ = h • g • k • a := by rw [e]
+      _ = k • h • g • a := by rw [hcomm g k, hcomm h k]
+      _ = k • a := by rw [hh]
+  · refine eq_of_smul_eq_smul fun b : Ω ↦ ?_
+    obtain ⟨k, rfl⟩ := exists_smul_eq G a b
+    rw [hcomm g k, hcomm g' k, e]
+
 variable [Group G] [MulAction G Ω]
 
 /-- Translating the base point by `m` multiplies the coordinate of a point on the right by
@@ -148,11 +176,6 @@ variable [Group G] [MulAction G Ω]
 theorem regularEquiv_smul_base_symm_apply [IsPretransitive G Ω] [IsCancelSMul G Ω] (a b : Ω)
     (m : G) : (regularEquiv G (m • a)).symm b = (regularEquiv G a).symm b * m⁻¹ := by
   rw [regularEquiv_symm_apply_eq_iff, mul_smul, inv_smul_smul, regularEquiv_symm_smul]
-
-/-- A transitive action of a group whose order equals the finite degree is free. -/
-theorem isCancelSMul_of_natCard_eq [Finite Ω] [IsPretransitive G Ω]
-    (h : Nat.card G = Nat.card Ω) : IsCancelSMul G Ω :=
-  isCancelSMul_iff_stabilizer_eq_bot.mpr (TauCeti.stabilizer_eq_bot_of_natCard_eq h)
 
 /-- A regular subgroup is complementary to any point stabilizer. -/
 theorem _root_.Subgroup.isComplement'_stabilizer_of_regular (N : Subgroup G)
@@ -166,12 +189,5 @@ theorem _root_.Subgroup.natCard_mul_natCard_stabilizer_of_regular (N : Subgroup 
     [IsPretransitive N Ω] [IsCancelSMul N Ω] (a : Ω) :
     Nat.card N * Nat.card (stabilizer G a) = Nat.card G :=
   (N.isComplement'_stabilizer_of_regular a).card_mul_card
-
-/-- A faithful transitive action of a commutative group is free. -/
-theorem isCancelSMul_of_isMulCommutative [IsMulCommutative G] [FaithfulSMul G Ω]
-    [IsPretransitive G Ω] : IsCancelSMul G Ω := by
-  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g a ha ↦ eq_of_smul_eq_smul fun (b : Ω) ↦ ?_
-  obtain ⟨k, rfl⟩ := exists_smul_eq G a b
-  rw [← mul_smul, mul_comm', mul_smul, ha, one_smul]
 
 end MulAction
