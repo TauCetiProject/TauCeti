@@ -61,6 +61,8 @@ representation need neither.
   `Representation.rid_tprod_ofLinearCharacter_apply`: `TensorProduct.lid` and `TensorProduct.rid`
   carry the action of `(ofLinearCharacter χ) ⊗ ρ` and of `ρ ⊗ (ofLinearCharacter χ)` to the action
   of `ρ` rescaled by `χ`.
+* `Representation.lid_ofLinearCharacter_tprod_ofLinearCharacter_apply`: `TensorProduct.lid k k`
+  carries the action of the tensor product of the lines of `χ₁` and `χ₂` to that of `χ₁ χ₂`.
 * `Representation.comp_charTwist_eq_charTwist_comp_iff`: a linear map intertwines two
   representations exactly when it intertwines their twists by a common character.
 * `Representation.isIrreducible_charTwist_iff`: **the twist of an irreducible representation is
@@ -250,13 +252,23 @@ theorem tprodEquivCharTwist_symm_apply (v : V) :
     (tprodEquivCharTwist χ ρ).symm v = (1 : k) ⊗ₜ[k] v :=
   (rfl)
 
+/-- **The multiplication `TensorProduct.lid k k` carries the action of the tensor product of the
+lines of `χ₁` and `χ₂` to the action on the line of `χ₁ χ₂`.**  This is the equivariance datum
+behind `Representation.ofLinearCharacterTprodEquiv`, recorded on elements so that it can be used
+without unfolding that equivalence. -/
+theorem lid_ofLinearCharacter_tprod_ofLinearCharacter_apply (χ₁ χ₂ : G →* kˣ) (g : G)
+    (x : k ⊗[k] k) :
+    _root_.TensorProduct.lid k k (((ofLinearCharacter χ₁).tprod (ofLinearCharacter χ₂)) g x)
+      = ofLinearCharacter (χ₁ * χ₂) g (_root_.TensorProduct.lid k k x) := by
+  simpa [mul_assoc] using lid_ofLinearCharacter_tprod_apply χ₁ (ofLinearCharacter χ₂) g x
+
 /-- **The tensor product of two lines is the line of the product character**, along the
 multiplication `TensorProduct.lid k k : k ⊗ k ≃ k`. This is the unbundled form of
 `FDRep.ofTensorOfIso`, over any commutative semiring. -/
 noncomputable def ofLinearCharacterTprodEquiv (χ₁ χ₂ : G →* kˣ) :
     ((ofLinearCharacter χ₁).tprod (ofLinearCharacter χ₂)).Equiv (ofLinearCharacter (χ₁ * χ₂)) :=
-  .mk (_root_.TensorProduct.lid k k) fun g ↦ LinearMap.ext fun x ↦ by
-    simpa [mul_assoc] using lid_ofLinearCharacter_tprod_apply χ₁ (ofLinearCharacter χ₂) g x
+  .mk (_root_.TensorProduct.lid k k) fun g ↦
+    LinearMap.ext (lid_ofLinearCharacter_tprod_ofLinearCharacter_apply χ₁ χ₂ g)
 
 /-- The linear equivalence underlying `Representation.ofLinearCharacterTprodEquiv` is the
 multiplication `TensorProduct.lid k k`. -/
