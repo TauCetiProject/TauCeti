@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Hamilton
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.RepresentationTheory.ScalarCommutator
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 
 /-!
@@ -20,8 +21,8 @@ in `SU(2)` (`TauCeti.SU2.binaryDihedralHom 2`): `i = a 1 ↦ !![√-1, 0; 0, -�
 `j = xa 0 ↦ !![0, 1; -1, 0]` and `k = xa 3 ↦ !![0, √-1; √-1, 0]`. In quaternion coordinates these
 are the matrices `Quaternion.toComplexMatrix` of the images of Hamilton's quaternions
 (`TauCeti.quaternionGroupTwoToQuaternion`).
-Its commutant is the scalars, and its character is `2` at `1`, `-2` at `-1 = a 2` and `0`
-elsewhere, so it is invariant under every automorphism of `Q₈`.
+Its commutant is the scalars, it is irreducible, and its character is `2` at `1`, `-2` at
+`-1 = a 2` and `0` elsewhere, so it is invariant under every automorphism of `Q₈`.
 
 ## Main definitions
 
@@ -32,6 +33,7 @@ elsewhere, so it is invariant under every automorphism of `Q₈`.
 
 * `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix`: its matrices in quaternion coordinates.
 * `TauCeti.exists_eq_algebraMap_of_commute_quaternionGroupTwoRep`: its commutant is the scalars.
+* `TauCeti.isIrreducible_quaternionGroupTwoRep`: it is irreducible.
 * `TauCeti.trace_quaternionGroupTwoMatrix`: its character values.
 * `TauCeti.character_quaternionGroupTwoRep_mulAut_apply`: its character is invariant under every
   automorphism of `Q₈`.
@@ -146,6 +148,17 @@ theorem exists_eq_algebraMap_of_commute_quaternionGroupTwoRep (f : Module.End �
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_quaternionGroupTwoMatrix (hc (a 1)) (hc (xa 0))
   refine ⟨c, LinearMap.toMatrix'.injective ?_⟩
   rw [hc, LinearMap.toMatrix'_algebraMap, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
+
+/-- **The two-dimensional representation of `Q₈` is irreducible**: `-1 = a 2` is a commutator and
+acts by `-1`, a primitive square root of unity. -/
+instance isIrreducible_quaternionGroupTwoRep : quaternionGroupTwoRep.IsIrreducible := by
+  have h := quaternionGroup_a_two_mul_mem_commutator (n := 2) 1
+  rw [mul_one] at h
+  refine Representation.isIrreducible_of_mem_commutator h (ζ := -1) ?_ ?_
+  · rw [Module.finrank_fin_fun]
+    exact IsPrimitiveRoot.neg_one 0 (by norm_num)
+  · ext v i
+    simp [quaternionGroupTwoRep_apply, quaternionGroupTwoMatrix_a_two]
 
 /-- The character of `quaternionGroupTwoRep` is the trace of `quaternionGroupTwoMatrix`. -/
 theorem character_quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :

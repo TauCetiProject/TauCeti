@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.LinearAlgebra.Projection.SplittingEquiv
 import TauCeti.Geometry.Manifold.Flow.Locality
+import TauCeti.LinearAlgebra.Charpoly.Eigenline
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
@@ -130,12 +131,8 @@ theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ (hv0 : v p ≠ 0)
         ((ℝ ∙ v p).mapQ (ℝ ∙ v p) (mfderiv I I (flowOf v T₀) p).toLinearMap hL).charpoly := by
   let Mo : Module.End ℝ (TangentSpace I p) := (mfderiv I I (flowOf v T₀) p).toLinearMap
   have hfix : Mo (v p) = v p := (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
-  have hres : Mo.restrict (p := ℝ ∙ v p) (q := ℝ ∙ v p) hL = 1 := by
-    ext ⟨x, hx⟩
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    rw [LinearMap.coe_restrict_apply, map_smul, hfix, one_apply_eq_self]
-  rw [LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ (ℝ ∙ v p) Mo hL, hres,
-    LinearMap.charpoly_one, finrank_span_singleton hv0, pow_one]
+  simpa using LinearMap.charpoly_eq_X_sub_C_mul_charpoly_mapQ (T := Mo) (a := 1)
+    ⟨Module.End.mem_eigenspace_iff.2 (by rw [hfix, one_smul]), hv0⟩ hL
 
 /-- **Characteristic polynomial of the monodromy on an invariant complement.** If `p` returns to
 itself at time `T₀` with `v p ≠ 0`, `ξ` is a complement of `ℝ ∙ v p`, and `R : Module.End ℝ ξ`
