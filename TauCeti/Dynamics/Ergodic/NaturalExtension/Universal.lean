@@ -36,41 +36,27 @@ namespace TauCeti
 variable {X Z : Type*} {T : X → X} [MeasurableSpace Z] {ρ : Measure Z}
   {R : Z ≃ᵐ Z} {π : Z → X}
 
-/-- A map that intertwines the backward shift of histories with `R⁻¹`, almost everywhere,
-along the iterates. -/
-private theorem ae_iterate_naturalExtensionBackward_comp (hR : MeasurePreserving R ρ ρ)
-    {Ψ : Z → NaturalExtensionSpace T} (hΨ : Ψ ∘ R =ᵐ[ρ] naturalExtensionForward ∘ Ψ) (k : ℕ) :
-    naturalExtensionBackward^[k] ∘ Ψ =ᵐ[ρ] Ψ ∘ (⇑R.symm)^[k] := by
-  have hRs : MeasurePreserving R.symm ρ ρ := hR.symm R
-  have h₁ : naturalExtensionBackward ∘ Ψ =ᵐ[ρ] Ψ ∘ R.symm := by
-    have h := hRs.quasiMeasurePreserving.ae_eq_comp hΨ
-    filter_upwards [h] with z hz
-    simp only [comp_apply, MeasurableEquiv.apply_symm_apply] at hz ⊢
-    rw [hz, naturalExtensionBackward_forward]
-  induction k with
-  | zero => exact .rfl
-  | succ k ih =>
-    have h₂ := hRs.quasiMeasurePreserving.ae_eq_comp ih
-    filter_upwards [h₁, h₂] with z hz₁ hz₂
-    simp only [comp_apply] at hz₁ hz₂ ⊢
-    rw [iterate_succ_apply, hz₁, hz₂, iterate_succ_apply]
-
-/-- **Coordinates of a lift.** If `Ψ` intertwines `R` with the forward shift of histories and
-lifts `π` almost everywhere, then almost every `Ψ z` is the history `k ↦ π (R.symm^[k] z)`. -/
-theorem ae_naturalExtensionCoordinate_eq (hR : MeasurePreserving R ρ ρ)
+/-- **Coordinates of a lift.** Let `R.symm` be quasi-measure preserving. If `Ψ` intertwines `R`
+with the forward shift of histories and lifts `π` almost everywhere, then almost every `Ψ z` is the
+history `k ↦ π (R.symm^[k] z)`. -/
+theorem ae_naturalExtensionCoordinate_eq (hR : QuasiMeasurePreserving R.symm ρ ρ)
     {Ψ : Z → NaturalExtensionSpace T} (hΨ : Ψ ∘ R =ᵐ[ρ] naturalExtensionForward ∘ Ψ)
     (hπ : naturalExtensionProjection ∘ Ψ =ᵐ[ρ] π) :
     ∀ᵐ z ∂ρ, ∀ k : ℕ, naturalExtensionCoordinate k (Ψ z) = π ((⇑R.symm)^[k] z) := by
+  have h₁ : Ψ ∘ R.symm =ᵐ[ρ] naturalExtensionBackward ∘ Ψ := by
+    filter_upwards [hR.ae_eq_comp hΨ] with z hz
+    simp only [comp_apply, MeasurableEquiv.apply_symm_apply] at hz ⊢
+    rw [hz, naturalExtensionBackward_forward]
   rw [ae_all_iff]
   intro k
-  have hk := ((hR.symm R).iterate k).quasiMeasurePreserving.ae_eq_comp hπ
-  filter_upwards [ae_iterate_naturalExtensionBackward_comp hR hΨ k, hk] with z hz hz'
+  filter_upwards [hR.comp_iterate_ae_eq h₁ k, (hR.iterate k).ae_eq_comp hπ] with z hz hz'
   simp only [comp_apply] at hz hz'
-  rw [← naturalExtensionProjection_iterate_backward, hz, hz']
+  rw [← naturalExtensionProjection_iterate_backward, ← hz, hz']
 
-/-- **Uniqueness of the lift.** Two intertwiners from `R` to the forward shift of histories
-that both lift `π` almost everywhere agree almost everywhere. -/
-theorem ae_eq_of_naturalExtensionProjection_comp (hR : MeasurePreserving R ρ ρ)
+/-- **Uniqueness of the lift.** Let `R.symm` be quasi-measure preserving. Two intertwiners from
+`R` to the forward shift of histories that both lift `π` almost everywhere agree almost
+everywhere. -/
+theorem ae_eq_of_naturalExtensionProjection_comp (hR : QuasiMeasurePreserving R.symm ρ ρ)
     {Ψ₁ Ψ₂ : Z → NaturalExtensionSpace T} (hΨ₁ : Ψ₁ ∘ R =ᵐ[ρ] naturalExtensionForward ∘ Ψ₁)
     (hΨ₂ : Ψ₂ ∘ R =ᵐ[ρ] naturalExtensionForward ∘ Ψ₂)
     (hπ₁ : naturalExtensionProjection ∘ Ψ₁ =ᵐ[ρ] π)
@@ -82,30 +68,19 @@ theorem ae_eq_of_naturalExtensionProjection_comp (hR : MeasurePreserving R ρ ρ
 
 variable [MeasurableSpace X]
 
-/-- The points along whose backward `R`-orbit `π` intertwines `R` with `T` form a measurable
-conull set. -/
-private theorem exists_conull_intertwining [MeasurableEq X] (hT : Measurable T)
-    (hR : MeasurePreserving R ρ ρ) (hπm : Measurable π) (hπ : π ∘ R =ᵐ[ρ] T ∘ π) :
-    ∃ G : Set Z, MeasurableSet G ∧ (∀ᵐ z ∂ρ, z ∈ G) ∧
-      ∀ z ∈ G, ∀ k : ℕ, π (R ((⇑R.symm)^[k] z)) = T (π ((⇑R.symm)^[k] z)) := by
-  let E : Set Z := {w | π (R w) = T (π w)}
-  have hE : MeasurableSet E :=
-    _root_.measurableSet_eq_fun (hπm.comp R.measurable) (hT.comp hπm)
-  refine ⟨⋂ k : ℕ, (⇑R.symm)^[k] ⁻¹' E,
-    .iInter fun k ↦ hE.preimage (R.symm.measurable.iterate k), ?_,
-    fun z hz k ↦ mem_iInter.1 hz k⟩
-  simp only [mem_iInter, mem_preimage, ae_all_iff]
-  exact fun k ↦ (((hR.symm R).iterate k).quasiMeasurePreserving.ae hπ)
-
 /-- Off a null set, the sequences of past positions `k ↦ π (R.symm^[k] z)` are histories of `T`,
 and redefining them on that null set gives a measurable intertwiner lifting `π`. -/
-private theorem exists_measurable_lift [MeasurableEq X] (hT : Measurable T)
-    (hR : MeasurePreserving R ρ ρ) (hπm : Measurable π) (hπ : π ∘ R =ᵐ[ρ] T ∘ π)
-    (hρ : ρ ≠ 0) :
+private theorem exists_measurable_lift (hR : MeasurePreserving R ρ ρ) (hπm : Measurable π)
+    (hπ : π ∘ R =ᵐ[ρ] T ∘ π) (hρ : ρ ≠ 0) :
     ∃ Φ : Z → NaturalExtensionSpace T, Measurable Φ ∧
       Φ ∘ R =ᵐ[ρ] naturalExtensionForward ∘ Φ ∧ naturalExtensionProjection ∘ Φ =ᵐ[ρ] π := by
   classical
-  obtain ⟨G, hG, hGae, hGE⟩ := exists_conull_intertwining hT hR hπm hπ
+  obtain ⟨G, hG, hG0, hmaps, hGE₀⟩ := exists_measurableSet_mapsTo_of_ae R.symm.measurable
+    (hR.symm R).quasiMeasurePreserving (p := fun w ↦ π (R w) = T (π w)) hπ
+  have hGae : ∀ᵐ z ∂ρ, z ∈ G := mem_ae_iff.2 hG0
+  have hGE (z : Z) (hz : z ∈ G) (k : ℕ) :
+      π (R ((⇑R.symm)^[k] z)) = T (π ((⇑R.symm)^[k] z)) :=
+    hGE₀ _ (hmaps.iterate k hz)
   obtain ⟨z₀, hz₀⟩ : G.Nonempty := by
     by_contra h
     rw [not_nonempty_iff_eq_empty] at h
@@ -150,7 +125,7 @@ theorem exists_isFactorMap_naturalExtension (hT : MeasurePreserving T μ μ)
   have hρ : ρ ≠ 0 := by
     rintro rfl
     exact IsProbabilityMeasure.ne_zero μ (by simpa using hπ.measurePreserving.map_eq.symm)
-  obtain ⟨Φ, hΦm, hint, hproj⟩ := exists_measurable_lift hT.measurable hR
+  obtain ⟨Φ, hΦm, hint, hproj⟩ := exists_measurable_lift hR
     hπ.measurePreserving.measurable hπ.comp_ae_eq hρ
   -- The image law is invariant and projects to `μ`, so it is the history law.
   have hFm : Measurable (naturalExtensionEquiv (T := T) hT.measurable) :=
