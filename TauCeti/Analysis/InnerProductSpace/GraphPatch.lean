@@ -61,7 +61,8 @@ of it with all segments from `x` to the closed ball of radius `θ ε` about `p` 
 to reach a point of the boundary from inside the domain.
 
 A set `Ω` has *`C¹` graph boundary* (`Set.HasC1GraphBoundary`) if it has such a patch, on a ball
-and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. These
+and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point; such a
+set has Lipschitz graph boundary (`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). These
 are the domains of global `W^{1,p}` regularity in
 `TauCeti/Analysis/PDE/Regularity/Boundary/GraphGradientLp.lean`.
 
@@ -424,6 +425,15 @@ theorem HasC11GraphBoundary.hasC1GraphBoundary {Ω : Set E} (h : Ω.HasC11GraphB
   refine hasC1GraphBoundary_iff.2 fun x hx => ?_
   obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ := hasC11GraphBoundary_iff.1 h x hx
   exact ⟨ν, γ, G, r, hν, contDiff_one_iff_fderiv.2 ⟨hγ, hM.continuous⟩, hγν, hG, hr, hΩr⟩
+
+/-- A set with `C¹` graph boundary has Lipschitz graph boundary: near each frontier point it is
+the region above the graph of a function with `‖Dγ‖ ≤ G`, which is `G`-Lipschitz. -/
+theorem HasC1GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC1GraphBoundary) :
+    Ω.HasLipschitzGraphBoundary := by
+  refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
+  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hpatch⟩ := hasC1GraphBoundary_iff.1 h x hx
+  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero)
+    fun z => hG z, hγν, hr, hpatch⟩
 
 end Set
 
