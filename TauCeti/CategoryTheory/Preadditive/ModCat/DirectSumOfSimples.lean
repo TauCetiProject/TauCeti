@@ -28,11 +28,21 @@ public section
 
 open CategoryTheory Limits
 
-universe v u
+universe w v u
 
 namespace TauCeti.ModCat
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- A module over an essentially small preadditive category is semisimple, in the sense that
+its subobject lattice is complemented, if and only if it is a small coproduct of simple
+modules. -/
+theorem isSemisimple_iff_exists_iso_sigma [EssentiallySmall.{w} C] (M : ModCat.{w} C) :
+    ComplementedLattice (Subobject M) ↔
+      ∃ (ι : Type w) (A : ι → ModCat.{w} C), (∀ i, Simple (A i)) ∧ Nonempty (M ≅ ∐ A) :=
+  Subobject.complementedLattice_iff_exists_iso_sigma M
+
+variable [EssentiallySmall.{v} C]
 
 /-- Every module has complemented subobjects if and only if every representable does. -/
 theorem forall_complementedLattice_subobject_iff_yoneda :
@@ -46,8 +56,7 @@ theorem forall_complementedLattice_subobject_iff_yoneda :
     intro N f g hfg
     apply isSeparating_yoneda f g
     rintro _ ⟨Y⟩ k
-    obtain ⟨ι, A, hA, ⟨e⟩⟩ :=
-      (Subobject.complementedLattice_iff_exists_iso_sigma _).1 (h Y)
+    obtain ⟨ι, A, hA, ⟨e⟩⟩ := (isSemisimple_iff_exists_iso_sigma _).1 (h Y)
     have hfac : S.Factors k := (S.factors_comp_iff_of_epi e.inv k).1
       (Subobject.sSup_atoms_factors_of_sigma A hA (e.inv ≫ k))
     have hk := S.factorThru_arrow k hfac

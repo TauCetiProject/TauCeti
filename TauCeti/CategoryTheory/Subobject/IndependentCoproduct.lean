@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 public import Mathlib.CategoryTheory.Subobject.Limits
+public import Mathlib.Order.SupIndep
 
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Subobject.Limits
@@ -42,22 +43,20 @@ theorem mono_arrow_comp_cokernel_π_of_disjoint {S T : Subobject X} (h : Disjoin
   rw [← h.eq_bot, inf_factors]
   exact ⟨factors_comp_arrow g, hT⟩
 
-/-- Finite subobjects are independent if each is disjoint from a subobject containing all
-the others. In this case their coproduct map is monic. -/
-theorem mono_sigmaDesc_of_disjoint_of_finite {ι : Type*} [Finite ι]
-    (S : ι → Subobject X)
-    (h : ∀ i, ∃ T : Subobject X, Disjoint (S i) T ∧ ∀ j, j ≠ i → S j ≤ T) :
+/-- The coproduct map of a finite supremum-independent family of subobjects is monic. -/
+theorem mono_sigmaDesc_of_supIndep_univ {ι : Type*} [Fintype ι]
+    (S : ι → Subobject X) (h : Finset.univ.SupIndep S) :
     Mono (Sigma.desc fun i ↦ (S i).arrow) := by
   classical
-  let := Fintype.ofFinite ι
   let A (i : ι) := (S i : D)
   let f : (∐ A) ⟶ X := Sigma.desc fun i ↦ (S i).arrow
   apply Preadditive.mono_of_cancel_zero
   intro Y g hg
   have hcoord (i : ι) : g ≫ Sigma.π A i = 0 := by
-    obtain ⟨T, hT, hle⟩ := h i
+    let T := (Finset.univ.erase i).sup S
     let q := cokernel.π T.arrow
-    have hmono : Mono ((S i).arrow ≫ q) := mono_arrow_comp_cokernel_π_of_disjoint hT
+    have hmono : Mono ((S i).arrow ≫ q) := mono_arrow_comp_cokernel_π_of_disjoint
+      ((Finset.supIndep_iff_disjoint_erase.mp h) i (Finset.mem_univ i))
     have hπ : f ≫ q = Sigma.π A i ≫ (S i).arrow ≫ q := by
       apply Sigma.hom_ext
       intro j
@@ -65,7 +64,8 @@ theorem mono_sigmaDesc_of_disjoint_of_finite {ι : Type*} [Finite ι]
       · subst j
         simp [f]
       · have hz : (S j).arrow ≫ q = 0 := by
-          rw [← ofLE_arrow (hle j hj), Category.assoc, cokernel.condition, comp_zero]
+          have hle : S j ≤ T := Finset.le_sup (Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩)
+          rw [← ofLE_arrow hle, Category.assoc, cokernel.condition, comp_zero]
         simpa only [f, Sigma.ι_comp_desc_assoc, Sigma.ι_π_of_ne_assoc A hj, zero_comp] using hz
     apply zero_of_comp_mono ((S i).arrow ≫ q)
     rw [Category.assoc, ← hπ, ← Category.assoc, hg, zero_comp]
@@ -77,12 +77,12 @@ theorem mono_sigmaDesc_of_disjoint_of_finite {ι : Type*} [Finite ι]
   rw [← Category.comp_id g, ← hsum, Preadditive.comp_sum]
   simp [← Category.assoc, hcoord]
 
-/-- The coproduct map of a family of subobjects is monic if each is disjoint from a subobject
-containing all the others and the filtered colimit of finite subcoproducts is exact. -/
-theorem mono_sigmaDesc_of_disjoint {ι : Type w} (S : ι → Subobject X)
+/-- The coproduct map of a family of subobjects is monic if every finite subfamily is
+supremum-independent and the filtered colimit of finite subcoproducts is exact. -/
+theorem mono_sigmaDesc_of_forall_supIndep {ι : Type w} (S : ι → Subobject X)
     [HasCoproduct fun i ↦ (S i : D)] [HasColimitsOfShape (Finset (Discrete ι)) D]
     [HasExactColimitsOfShape (Finset (Discrete ι)) D]
-    (h : ∀ i, ∃ T : Subobject X, Disjoint (S i) T ∧ ∀ j, j ≠ i → S j ≤ T) :
+    (h : ∀ s : Finset ι, s.SupIndep S) :
     Mono (Sigma.desc fun i ↦ (S i).arrow) := by
   let A (i : ι) := (S i : D)
   let c := CoproductsFromFiniteFiltered.finiteSubcoproductsCocone A
@@ -101,10 +101,8 @@ theorem mono_sigmaDesc_of_disjoint {ι : Type w} (S : ι → Subobject X)
         Sigma.ι (fun k : J ↦ A k.val.as) j ≫ Sigma.desc (fun k : J ↦ (S k.val.as).arrow)
       simp [f]
     rw [he]
-    apply mono_sigmaDesc_of_disjoint_of_finite
-    intro j
-    obtain ⟨T, hT, hle⟩ := h j.val.as
-    exact ⟨T, hT, fun k hk ↦ hle k.val.as (fun heq ↦ hk (Subtype.ext (Discrete.ext heq)))⟩
+    apply mono_sigmaDesc_of_supIndep_univ
+    exact (Finset.supIndep_map.mp (h (J.map discreteEquiv.toEmbedding))).attach
   have : Mono α := NatTrans.mono_of_mono_app α
   let : IsConnected (Finset (Discrete ι)) := IsFiltered.isConnected _
   exact colim.map_mono' α (CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone A)

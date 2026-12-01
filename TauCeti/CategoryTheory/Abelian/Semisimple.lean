@@ -5,22 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.CompactlyGenerated.Basic
 
-import Mathlib.CategoryTheory.Preadditive.Schur
+import TauCeti.CategoryTheory.Abelian.ImageSubobject
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
-# Semisimple objects in Grothendieck abelian categories
+# Semisimple objects in abelian categories
 
-An object with a compactly generated subobject lattice is a coproduct of simple objects
-if and only if its subobject lattice is complemented. A supremum-independent family of
-subobjects embeds as a coproduct, by exactness of the filtered colimit of finite subsums.
+With exact filtered colimits, an object with a compactly generated subobject lattice is a
+coproduct of simple objects if and only if its subobject lattice is complemented. A
+supremum-independent family of subobjects embeds as a coproduct, by exactness of the
+filtered colimit of finite subsums.
 
 See B. Mitchell, *Rings with several objects*, §4, p. 19, for semisimple objects defined
 by coproduct decompositions. The ring-module criterion is in R. Wisbauer,
@@ -36,36 +37,7 @@ universe w v u
 namespace CategoryTheory.Subobject
 
 variable {D : Type u} [Category.{v} D] [Abelian D] {X : D}
-
-/-- The image of a nonzero morphism from a simple object is a simple subobject. -/
-theorem isAtom_imageSubobject_of_ne_zero {A : D} [Simple A] (f : A ⟶ X) (hf : f ≠ 0) :
-    IsAtom (imageSubobject f) := by
-  have : Mono f := mono_of_ne_zero_from_simple hf
-  rw [imageSubobject_mono]
-  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (underlyingIso f))
-
-variable [IsGrothendieckAbelian.{w} D]
-
-/-- If simple subobjects have supremum top, the ambient object has a small coproduct
-decomposition into simple subobjects. -/
-theorem exists_isIso_sigmaDesc_of_sSup_atoms_eq_top [IsCompactlyGenerated (Subobject X)]
-    (h : sSup {S : Subobject X | IsAtom S} = ⊤) :
-    ∃ (ι : Type w) (A : ι → Subobject X), (∀ i, Simple (A i : D)) ∧
-      IsIso (Sigma.desc fun i ↦ (A i).arrow) := by
-  obtain ⟨s, hind, hsup, hatom⟩ := exists_sSupIndep_of_sSup_atoms_eq_top h
-  let e := (equivShrink.{w} s).symm
-  let A (i : Shrink.{w} s) := (e i).val
-  have hind' : iSupIndep A := ((sSupIndep_iff s).mp hind).comp e.injective
-  have hrange : Set.range A = s :=
-    (e.surjective.range_comp Subtype.val).trans Subtype.range_coe
-  let f := Sigma.desc fun i ↦ (A i).arrow
-  have hf : Mono f := mono_sigmaDesc_of_disjoint A fun i ↦
-    ⟨⨆ (j) (_ : j ≠ i), A j, hind' i, fun j hj ↦ le_iSup₂_of_le j hj le_rfl⟩
-  have htop : imageSubobject f = ⊤ :=
-    ((isLUB_imageSubobject_sigmaDesc A).unique (isLUB_sSup _)).trans
-      ((congrArg SupSet.sSup hrange).trans hsup)
-  have hiso : IsIso f := (isIso_iff_mk_eq_top f).2 ((imageSubobject_mono f).symm.trans htop)
-  exact ⟨_, A, fun i ↦ (subobject_simple_iff_isAtom (A i)).2 (hatom (e i).property), hiso⟩
+variable [LocallySmall.{w} D] [WellPowered.{w} D] [HasCoproducts.{w} D]
 
 /-- Every map from a coproduct of simple objects factors through the supremum of the simple
 subobjects of its target. -/
@@ -82,6 +54,8 @@ theorem sSup_atoms_factors_of_sigma {ι : Type w} (A : ι → D) (hA : ∀ i, Si
   have hg : g ≫ S.arrow = f := Sigma.hom_ext _ _ (fun i ↦ by simp [g])
   exact hg ▸ factors_comp_arrow g
 
+variable [HasWidePullbacks.{w} D]
+
 /-- An epimorphic image of a small coproduct of simple objects has a complemented subobject
 lattice whenever its subobjects are compactly generated. -/
 theorem complementedLattice_of_epi_sigma [IsCompactlyGenerated (Subobject X)]
@@ -92,6 +66,28 @@ theorem complementedLattice_of_epi_sigma [IsCompactlyGenerated (Subobject X)]
   have hEpi : Epi S.arrow := epi_of_epi_fac
     (S.factorThru_arrow f (sSup_atoms_factors_of_sigma A hA f))
   exact (mk_arrow S).symm.trans ((epi_iff_mk_eq_top S.arrow).1 hEpi)
+
+variable [HasFilteredColimitsOfSize.{w, w} D] [AB5OfSize.{w, w} D]
+
+/-- If simple subobjects have supremum top, the ambient object has a small coproduct
+decomposition into simple subobjects. -/
+theorem exists_isIso_sigmaDesc_of_sSup_atoms_eq_top [IsCompactlyGenerated (Subobject X)]
+    (h : sSup {S : Subobject X | IsAtom S} = ⊤) :
+    ∃ (ι : Type w) (A : ι → Subobject X), (∀ i, Simple (A i : D)) ∧
+      IsIso (Sigma.desc fun i ↦ (A i).arrow) := by
+  obtain ⟨s, hind, hsup, hatom⟩ := exists_sSupIndep_of_sSup_atoms_eq_top h
+  let e := (equivShrink.{w} s).symm
+  let A (i : Shrink.{w} s) := (e i).val
+  have hind' : iSupIndep A := ((sSupIndep_iff s).mp hind).comp e.injective
+  have hrange : Set.range A = s :=
+    (e.surjective.range_comp Subtype.val).trans Subtype.range_coe
+  let f := Sigma.desc fun i ↦ (A i).arrow
+  have hf : Mono f := mono_sigmaDesc_of_forall_supIndep A fun s ↦ hind'.supIndep' s
+  have htop : imageSubobject f = ⊤ :=
+    ((isLUB_imageSubobject_sigmaDesc A).unique (isLUB_sSup _)).trans
+      ((congrArg SupSet.sSup hrange).trans hsup)
+  have hiso : IsIso f := (isIso_iff_mk_eq_top f).2 ((imageSubobject_mono f).symm.trans htop)
+  exact ⟨_, A, fun i ↦ (subobject_simple_iff_isAtom (A i)).2 (hatom (e i).property), hiso⟩
 
 /-- An object with compactly generated subobjects has a complemented subobject lattice if and
 only if it is a small coproduct of simple objects. -/

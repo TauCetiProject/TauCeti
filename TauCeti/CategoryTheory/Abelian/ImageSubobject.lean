@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Refinements
+public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
+
+import Mathlib.CategoryTheory.Preadditive.Schur
 
 /-!
 # Image subobjects in abelian categories
@@ -32,6 +35,8 @@ map lies in the image of the source map (`imageSubobject_factors_of_comm`).
   when its precomposition with an epimorphism does.
 * `CategoryTheory.imageSubobject_factors_of_comm`: lifting factorizations through image
   subobjects along a commutative square.
+* `CategoryTheory.Subobject.isAtom_imageSubobject_of_ne_zero`: the image subobject of a nonzero
+  morphism from a simple object is an atom.
 -/
 
 public section
@@ -43,6 +48,13 @@ universe v u
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : C}
+
+/-- The image of a nonzero morphism from a simple object is a simple subobject. -/
+theorem Subobject.isAtom_imageSubobject_of_ne_zero [Simple X] (f : X ⟶ Y) (hf : f ≠ 0) :
+    IsAtom (imageSubobject f) := by
+  have : Mono f := mono_of_ne_zero_from_simple hf
+  rw [imageSubobject_mono]
+  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (underlyingIso f))
 
 /-- A morphism factors through the image subobject of `f` if and only if it lifts along `f`
 up to refinements. -/
