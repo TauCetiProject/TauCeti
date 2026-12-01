@@ -244,6 +244,17 @@ theorem
           LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) :=
   (coe_realCliffordSpecialOrthogonalLieEquivSo_apply n X).symm
 
+private theorem coe_realCliffordSpecialOrthogonalLieEquivSo_eq_unitsLieAlgebraEquiv (n : ℕ)
+    (W : LeftInvariantDerivation 𝓘(ℝ, SpecialOrthogonalLieModel(n))
+      (SpecialOrthogonalUnitsRange(n))) :
+    ((realCliffordSpecialOrthogonalLieEquivSo n W :
+        LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
+      unitsLieAlgebraEquiv
+        (lieMap (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).subtypeVal W) := by
+  rw [coe_realCliffordSpecialOrthogonalLieEquivSo_apply,
+    TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_apply,
+    TauCeti.Lie.unitsLieAlgebraLieEquiv_apply]
+
 /-- In skew-matrix coordinates, the group adjoint action of `u ∈ SpecialOrthogonalUnitsRange(n)`
 on `Lie(SO(n))` is conjugation by `u` (using transpose since `u` is orthogonal). -/
 theorem coe_realCliffordSpecialOrthogonalLieEquivSo_Ad (n : ℕ)
@@ -257,23 +268,31 @@ theorem coe_realCliffordSpecialOrthogonalLieEquivSo_Ad (n : ℕ)
         ((realCliffordSpecialOrthogonalLieEquivSo n W :
           LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
         ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
-  have h := congrArg (TauCeti.Lie.unitsLieAlgebraLieEquiv (R := Matrix (Fin n) (Fin n) ℝ))
-    (ContMDiffMonoidMorphism.lieMap_Ad
-      (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).subtypeVal u W)
-  rw [← TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_apply,
-    unitsLieAlgebraLieEquiv_lieMapSubtypeVal_eq_coe_realCliffordSpecialOrthogonalLieEquivSo,
-    TauCeti.Lie.unitsLieAlgebraLieEquiv_apply,
-    TauCeti.Lie.EmbeddedLieSubgroupData.subtypeVal_apply,
-    TauCeti.Lie.unitsLieAlgebraEquiv_Ad,
-    ← TauCeti.Lie.unitsLieAlgebraLieEquiv_apply,
-    ← TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_apply,
-    unitsLieAlgebraLieEquiv_lieMapSubtypeVal_eq_coe_realCliffordSpecialOrthogonalLieEquivSo] at h
   have hu : ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) ∈
       Matrix.specialOrthogonalGroup (Fin n) ℝ :=
     (QuadraticMap.mem_range_specialOrthogonalToGeneralLinear_realCliffordForm_iff n
       (u : GL (Fin n) ℝ)).mp u.property
-  rw [h, Matrix.coe_units_inv, Matrix.inv_eq_right_inv hu.1.2, Matrix.star_eq_conjTranspose,
-    Matrix.conjTranspose_eq_transpose_of_trivial]
+  calc
+    ((realCliffordSpecialOrthogonalLieEquivSo n
+        (TauCeti.Lie.Ad (I := 𝓘(ℝ, SpecialOrthogonalLieModel(n))) u W) :
+        LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)
+      = unitsLieAlgebraEquiv
+          (lieMap (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).subtypeVal
+            (TauCeti.Lie.Ad (I := 𝓘(ℝ, SpecialOrthogonalLieModel(n))) u W)) :=
+        coe_realCliffordSpecialOrthogonalLieEquivSo_eq_unitsLieAlgebraEquiv n _
+    _ = ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
+          unitsLieAlgebraEquiv
+            (lieMap (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).subtypeVal W) *
+          ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)⁻¹ := by
+        rw [ContMDiffMonoidMorphism.lieMap_Ad, TauCeti.Lie.unitsLieAlgebraEquiv_Ad,
+          TauCeti.Lie.EmbeddedLieSubgroupData.subtypeVal_apply, Matrix.coe_units_inv]
+    _ = ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
+          ((realCliffordSpecialOrthogonalLieEquivSo n W :
+            LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) *
+          ((u : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
+        rw [← coe_realCliffordSpecialOrthogonalLieEquivSo_eq_unitsLieAlgebraEquiv n W,
+          Matrix.inv_eq_right_inv hu.1.2, Matrix.star_eq_conjTranspose,
+          Matrix.conjTranspose_eq_transpose_of_trivial]
 
 /-- The continuous projection between the closed real Spin and special-orthogonal carriers,
 regarded as a smooth homomorphism by automatic smoothness. -/

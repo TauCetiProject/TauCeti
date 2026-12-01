@@ -119,56 +119,28 @@ local notation "𝔰" => LeftInvariantDerivation IS (spinGroup (realCliffordForm
 local notation "𝔬" => LeftInvariantDerivation ISO SpecialOrthogonalUnitsRange
 local notation "d" => ContinuousMonoidHom.lieWeight (I := IC) (detContinuousMonoidHom _ hQ)
 
-/-- Retype `realCliffordSpecialOrthogonalContinuousMulEquivRange` to
-`Matrix.linftyOpTopologicalSpace` via `Matrix.linftyOpTopologicalSpace_eq`. -/
-private def realSpecialOrthogonalRangeEquiv :
-    QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) ≃ₜ*
-      SpecialOrthogonalUnitsRange :=
-  realCliffordSpecialOrthogonalContinuousMulEquivRange n
-
-private theorem realSpecialOrthogonalRangeEquiv_apply
-    (A : QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)) :
-    realSpecialOrthogonalRangeEquiv n A =
-      realCliffordSpecialOrthogonalContinuousMulEquivRange n A :=
-  rfl
-
-/-- Retype `realCliffordSpinToSpecialOrthogonalRange` to `Matrix.linftyOpTopologicalSpace` via
-`Matrix.linftyOpTopologicalSpace_eq`. -/
-private def realSpinToSpecialOrthogonalRangeHom :
-    SpinUnitsRange →ₜ* SpecialOrthogonalUnitsRange :=
-  realCliffordSpinToSpecialOrthogonalRange n
-
-private theorem realSpinToSpecialOrthogonalRangeHom_apply (x : SpinUnitsRange) :
-    realSpinToSpecialOrthogonalRangeHom n x = realCliffordSpinToSpecialOrthogonalRange n x :=
-  rfl
-
-private theorem lieMap_realSpinToSpecialOrthogonalRangeHom :
-    ContinuousMonoidHom.lieMap (I := IS) (I' := ISO)
-        (realSpinToSpecialOrthogonalRangeHom n) =
-      realCliffordSpinToSpecialOrthogonalRangeLieMap n := by
-  rw [realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_lieMap, ContinuousMonoidHom.lieMap_def]
-  apply congrArg _root_.lieMap
-  apply DFunLike.coe_injective
-  funext x
-  rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism,
-    realSpinToSpecialOrthogonalRangeHom_apply, realCliffordSpinToSpecialOrthogonalSmoothRange_apply]
-
 /-- The rotation homomorphism on compact `Spinᶜ(n)` into the closed `SO(n)` matrix-units
 carrier. -/
 def realToSpecialOrthogonalRange : G →ₜ* SpecialOrthogonalUnitsRange where
   toMonoidHom :=
-    (realSpecialOrthogonalRangeEquiv n).toMonoidHom.comp
+    -- Retype to `Matrix.linftyOpTopologicalSpace` (`Matrix.linftyOpTopologicalSpace_eq`).
+    (realCliffordSpecialOrthogonalContinuousMulEquivRange n :
+        QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) ≃ₜ*
+          SpecialOrthogonalUnitsRange).toMonoidHom.comp
       (toSpecialOrthogonal (realCliffordForm n 0) hQ)
   continuous_toFun :=
-    (realSpecialOrthogonalRangeEquiv n).continuous.comp
+    (realCliffordSpecialOrthogonalContinuousMulEquivRange n).continuous.comp
       (continuous_toSpecialOrthogonal_pi (realCliffordForm n 0) hQ)
 
 /-- `realToSpecialOrthogonalRange` transports `toSpecialOrthogonal` into the matrix-units range. -/
 theorem realToSpecialOrthogonalRange_apply (g : G) :
     realToSpecialOrthogonalRange n hQ g =
       realCliffordSpecialOrthogonalContinuousMulEquivRange n
-        (toSpecialOrthogonal (realCliffordForm n 0) hQ g) :=
-  realSpecialOrthogonalRangeEquiv_apply n (toSpecialOrthogonal (realCliffordForm n 0) hQ g)
+        (toSpecialOrthogonal (realCliffordForm n 0) hQ g) := by
+  rw [realToSpecialOrthogonalRange]
+  -- Both sides evaluate `realCliffordSpecialOrthogonalContinuousMulEquivRange n` on
+  -- `toSpecialOrthogonal`.
+  rfl
 
 /-- On a quotient representative `[s, z]`, `realToSpecialOrthogonalRange` evaluates to the matrix
 of `π(s)`. -/
@@ -202,16 +174,17 @@ theorem realToSpecialOrthogonalRange_comp_ofCircleContinuousMonoidHom :
 
 private theorem realToSpecialOrthogonalRange_comp_ofSpinContinuousMonoidHom :
     (realToSpecialOrthogonalRange n hQ).comp (ofSpinContinuousMonoidHom _ hQ) =
-      (realSpinToSpecialOrthogonalRangeHom n).comp
+      -- Retype to `Matrix.linftyOpTopologicalSpace` (`Matrix.linftyOpTopologicalSpace_eq`).
+      (show SpinUnitsRange →ₜ* SpecialOrthogonalUnitsRange from
+          realCliffordSpinToSpecialOrthogonalRange n).comp
         (realCliffordSpinContinuousMulEquivUnitsRange n :
           spinGroup (realCliffordForm n 0) →ₜ* SpinUnitsRange) := by
   ext1 s
-  rw [ContinuousMonoidHom.coe_comp, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply, Function.comp_apply, ContinuousMonoidHom.coe_coe,
-    ofSpinContinuousMonoidHom_apply, realToSpecialOrthogonalRange_ofSpin,
-    realSpinToSpecialOrthogonalRangeHom_apply,
-    realCliffordSpecialOrthogonalContinuousMulEquivRange_apply,
-    realCliffordSpinContinuousMulEquivUnitsRange_apply]
+  conv_rhs =>
+    rw [ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_coe,
+      realCliffordSpinContinuousMulEquivUnitsRange_apply]
+  simp only [Nat.add_zero, ContinuousMonoidHom.comp_toFun, ofSpinContinuousMonoidHom_apply,
+    realToSpecialOrthogonalRange_ofSpin, realCliffordSpecialOrthogonalContinuousMulEquivRange_apply]
   exact (realCliffordSpinToSpecialOrthogonalRange_apply_toUnits n s).symm
 
 local notation "πO" =>
@@ -250,13 +223,16 @@ theorem lieMap_realToSpecialOrthogonalRange_lieMap_ofSpinContinuousMonoidHom (X 
         (ContinuousMonoidHom.lieMap_comp_apply (I := IS) (I' := IC) (I'' := ISO)
           (ofSpinContinuousMonoidHom _ hQ) (realToSpecialOrthogonalRange n hQ) X).symm
     _ = ContinuousMonoidHom.lieMap (I := IS) (I' := ISO)
-          ((realSpinToSpecialOrthogonalRangeHom n).comp
+          -- Retype to `Matrix.linftyOpTopologicalSpace` (`Matrix.linftyOpTopologicalSpace_eq`).
+          ((show SpinUnitsRange →ₜ* SpecialOrthogonalUnitsRange from
+              realCliffordSpinToSpecialOrthogonalRange n).comp
             (realCliffordSpinContinuousMulEquivUnitsRange n :
               spinGroup (realCliffordForm n 0) →ₜ* SpinUnitsRange)) X := by
         rw [realToSpecialOrthogonalRange_comp_ofSpinContinuousMonoidHom]
     _ = realSpinToSpecialOrthogonalLieEquiv n X := by
         rw [ContinuousMonoidHom.lieMap_comp_apply (I := IS) (I' := IS) (I'' := ISO),
-          lieMap_realSpinToSpecialOrthogonalRangeHom, realSpinToSpecialOrthogonalLieEquiv_apply,
+          ← realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_continuousMonoidHomLieMap,
+          realSpinToSpecialOrthogonalLieEquiv_apply,
           realCliffordSpinToSpecialOrthogonalRangeLieEquiv_apply, realSpinLieEquivUnitsRange_apply]
 
 /-- Evaluating the rotation differential on `realSpinProdDetLinearEquiv (X, a)` projects onto the
@@ -292,14 +268,33 @@ theorem ker_lieMap_realToSpecialOrthogonalRange_toLinearMap :
 /-- The paired rotation-and-determinant continuous homomorphism
 `Spinᶜ(n) →ₜ* SpecialOrthogonalUnitsRange(n) × Circle`. -/
 def realToSpecialOrthogonalProdDetRange : G →ₜ* SpecialOrthogonalUnitsRange × Circle :=
-  (realToSpecialOrthogonalRange n hQ).prod (detContinuousMonoidHom _ hQ)
+  -- Retype `realCliffordSpecialOrthogonalContinuousMulEquivRange` to
+  -- `Matrix.linftyOpTopologicalSpace` (`Matrix.linftyOpTopologicalSpace_eq`).
+  (((show QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) ≃ₜ*
+          SpecialOrthogonalUnitsRange from
+        realCliffordSpecialOrthogonalContinuousMulEquivRange n).prodCongr
+      (ContinuousMulEquiv.refl Circle) :
+        QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) × Circle ≃ₜ*
+          SpecialOrthogonalUnitsRange × Circle) :
+      QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) × Circle →ₜ*
+        SpecialOrthogonalUnitsRange × Circle).comp
+    ⟨(toSpecialOrthogonal (realCliffordForm n 0) hQ).prod (det (realCliffordForm n 0) hQ),
+      continuous_toSpecialOrthogonal_prod_det (realCliffordForm n 0) hQ⟩
 
 /-- Pointwise evaluation of `realToSpecialOrthogonalProdDetRange`. -/
 @[simp]
 theorem realToSpecialOrthogonalProdDetRange_apply (g : G) :
     realToSpecialOrthogonalProdDetRange n hQ g =
-      (realToSpecialOrthogonalRange n hQ g, det (realCliffordForm n 0) hQ g) :=
-  Prod.ext rfl (detContinuousMonoidHom_apply _ hQ g)
+      (realToSpecialOrthogonalRange n hQ g, det (realCliffordForm n 0) hQ g) := by
+  rw [realToSpecialOrthogonalProdDetRange, realToSpecialOrthogonalRange,
+    ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_coe, ContinuousMonoidHom.coe_mk,
+    ContinuousMulEquiv.prodCongr_apply, ContinuousMulEquiv.refl_apply, MonoidHom.prod_apply]
+  rfl
+
+private theorem realToSpecialOrthogonalProdDetRange_eq_prod :
+    realToSpecialOrthogonalProdDetRange n hQ =
+      (realToSpecialOrthogonalRange n hQ).prod (detContinuousMonoidHom _ hQ) := by
+  ext g <;> simp
 
 /-- **The `Lie(SO(n)) × ℝ` splitting of `Lie(Spinᶜ(n))`**. It lifts an infinitesimal orthogonal
 transformation via `(realSpinToSpecialOrthogonalLieEquiv n).symm` and a determinant weight via
@@ -384,7 +379,7 @@ theorem lieMap_realToSpecialOrthogonalProdDetRange_bijective :
     funext Y
     simp [e, realSpecialOrthogonalProdDetLinearEquiv_symm_apply,
       ContinuousMonoidHom.lieWeight_apply]
-  rw [realToSpecialOrthogonalProdDetRange, TauCeti.Lie.bijective_lieMap_prod_iff, hfun]
+  rw [realToSpecialOrthogonalProdDetRange_eq_prod, TauCeti.Lie.bijective_lieMap_prod_iff, hfun]
   exact e.bijective
 
 /-- The Lie-algebra equivalence `Lie(Spinᶜ(n)) ≃ₗ⁅ℝ⁆ Lie(SO(n)) × Lie(Circle)` induced by the
@@ -403,7 +398,7 @@ theorem realToSpecialOrthogonalProdDetLieEquiv_apply (Y : 𝔤) :
     realToSpecialOrthogonalProdDetLieEquiv n hQ Y =
       (πO Y, ContinuousMonoidHom.lieMap (I := IC) (I' := 𝓡 1) (detContinuousMonoidHom _ hQ) Y) := by
   rw [realToSpecialOrthogonalProdDetLieEquiv, LieEquiv.trans_apply,
-    LieEquiv.ofBijective_apply, realToSpecialOrthogonalProdDetRange]
+    LieEquiv.ofBijective_apply, realToSpecialOrthogonalProdDetRange_eq_prod]
   simp
 
 /-- Inverse of `realToSpecialOrthogonalProdDetLieEquiv`: it lifts a pair `(W, X)` of
@@ -565,51 +560,29 @@ theorem isLocalDiffeomorph_realToSpecialOrthogonalProdDetRange :
     (realToSpecialOrthogonalProdDetRange n hQ)
     (lieMap_realToSpecialOrthogonalProdDetRange_bijective n hQ)
 
-private theorem toMonoidHom_realToSpecialOrthogonalProdDetRange :
-    (realToSpecialOrthogonalProdDetRange n hQ).toMonoidHom =
-      ((realSpecialOrthogonalRangeEquiv n).prodCongr
-        (ContinuousMulEquiv.refl Circle)).toMulEquiv.toMonoidHom.comp
-        ((toSpecialOrthogonal (realCliffordForm n 0) hQ).prod
-          (det (realCliffordForm n 0) hQ)) := by
-  apply MonoidHom.ext
-  intro g
-  have hf :
-      (realToSpecialOrthogonalProdDetRange n hQ).toMonoidHom g =
-        realToSpecialOrthogonalProdDetRange n hQ g :=
-    DFunLike.congr_fun
-      (ContinuousMonoidHom.coe_toMonoidHom (realToSpecialOrthogonalProdDetRange n hQ)) g
-  rw [hf, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
-    ContinuousMulEquiv.coe_toMulEquiv, ContinuousMulEquiv.prodCongr_apply,
-    ContinuousMulEquiv.refl_apply, MonoidHom.prod_apply, realToSpecialOrthogonalProdDetRange_apply,
-    realToSpecialOrthogonalRange_apply, ← realSpecialOrthogonalRangeEquiv_apply]
-
-private theorem coe_realToSpecialOrthogonalProdDetRange :
-    ⇑(realToSpecialOrthogonalProdDetRange n hQ) =
-      ((realSpecialOrthogonalRangeEquiv n).prodCongr
-        (ContinuousMulEquiv.refl Circle)).toHomeomorph ∘
-        ((toSpecialOrthogonal (realCliffordForm n 0) hQ).prod
-          (det (realCliffordForm n 0) hQ)) :=
-  congrArg DFunLike.coe (toMonoidHom_realToSpecialOrthogonalProdDetRange n hQ)
-
 /-- The kernel of the smooth bundled projection `realToSpecialOrthogonalProdDetRange` coincides
 with the kernel of the native rotation-and-determinant projection. -/
 theorem ker_realToSpecialOrthogonalProdDetRange :
     (realToSpecialOrthogonalProdDetRange n hQ).ker =
       ((toSpecialOrthogonal (realCliffordForm n 0) hQ).prod
         (det (realCliffordForm n 0) hQ)).ker := by
-  rw [toMonoidHom_realToSpecialOrthogonalProdDetRange]
-  exact MonoidHom.ker_mulEquiv_comp _
-    ((realSpecialOrthogonalRangeEquiv n).prodCongr (ContinuousMulEquiv.refl Circle)).toMulEquiv
+  rw [realToSpecialOrthogonalProdDetRange]
+  exact MonoidHom.ker_mulEquiv_comp _ _
 
 /-- The paired rotation-and-determinant homomorphism `Spinᶜ(n) → SO(n) × Circle` is a quotient
 covering map by its kernel. -/
 theorem isQuotientCoveringMap_realToSpecialOrthogonalProdDetRange :
     IsQuotientCoveringMap (realToSpecialOrthogonalProdDetRange n hQ)
       (realToSpecialOrthogonalProdDetRange n hQ).ker := by
-  rw [ker_realToSpecialOrthogonalProdDetRange, coe_realToSpecialOrthogonalProdDetRange]
+  rw [ker_realToSpecialOrthogonalProdDetRange, realToSpecialOrthogonalProdDetRange,
+    ContinuousMonoidHom.coe_comp]
   exact (isQuotientCoveringMap_toSpecialOrthogonal_prod_det (realCliffordForm n 0) hQ
     (Or.inl (posDef_realCliffordForm_zero n))).homeomorph_comp
-      ((realSpecialOrthogonalRangeEquiv n).prodCongr
+      -- Retype `realCliffordSpecialOrthogonalContinuousMulEquivRange` to
+      -- `Matrix.linftyOpTopologicalSpace` (`Matrix.linftyOpTopologicalSpace_eq`).
+      ((show QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) ≃ₜ*
+            SpecialOrthogonalUnitsRange from
+          realCliffordSpecialOrthogonalContinuousMulEquivRange n).prodCongr
         (ContinuousMulEquiv.refl Circle)).toHomeomorph
 
 /-- The paired rotation-and-determinant homomorphism `Spinᶜ(n) → SO(n) × Circle` is surjective. -/

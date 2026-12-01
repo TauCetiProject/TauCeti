@@ -21,6 +21,8 @@ arbitrary models with corners and independent model and carrier universes.
 
 * `TauCeti.Lie.prodLieEquiv`: the Lie-algebra equivalence induced by the two projections.
 * `TauCeti.Lie.prodLieEquiv_apply`: its two components are the native Lie maps of the projections.
+* `TauCeti.Lie.prodLieEquiv_toLieHom_comp_continuousMonoidHom_lieMap_prod`: the bundled naturality
+  law intertwining `lieMap (f.prod g)` with `(lieMap f).prod (lieMap g)`.
 * `TauCeti.Lie.lieMap_fst_prodLieEquiv_symm` and
   `TauCeti.Lie.lieMap_snd_prodLieEquiv_symm`: the projections recover the two input derivations.
 * `ContinuousMonoidHom.lieMap_inl`, `ContinuousMonoidHom.lieMap_inr`, and
@@ -137,6 +139,33 @@ theorem lieMap_snd_prodLieEquiv_symm
     ((prodLieEquiv (I := I) (I' := I') (G := G) (G' := G')).apply_symm_apply p)
   simpa only [prodLieEquiv_apply] using h
 
+/-- The product Lie equivalence intertwines the Lie map of a continuous product homomorphism
+`f.prod g` with the product of the Lie maps of `f` and `g`. -/
+theorem prodLieEquiv_toLieHom_comp_continuousMonoidHom_lieMap_prod
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+    {K : Type*} [TopologicalSpace K] [ChartedSpace H'' K] [Group K] [LieGroup I'' ∞ K]
+    (f : K →ₜ* G) (g : K →ₜ* G') :
+    (prodLieEquiv (I := I) (I' := I') (G := G) (G' := G')).toLieHom.comp
+        (ContinuousMonoidHom.lieMap (I := I'') (I' := I.prod I') (f.prod g)) =
+      (ContinuousMonoidHom.lieMap (I := I'') (I' := I) f).prod
+        (ContinuousMonoidHom.lieMap (I := I'') (I' := I') g) := by
+  ext1 D
+  simp only [LieHom.comp_apply, LieEquiv.coe_toLieHom, prodLieEquiv_apply, LieHom.prod_apply]
+  apply Prod.ext
+  · have h := ContinuousMonoidHom.lieMap_comp_apply (I := I'') (I' := I.prod I') (I'' := I)
+      (f.prod g) (ContinuousMonoidHom.fst G G') D
+    rw [ContinuousMonoidHom.fst_comp_prod,
+      ContinuousMonoidHom.lieMap_def (I := I.prod I') (I' := I) (ContinuousMonoidHom.fst G G'),
+      ContinuousMonoidHom.toContMDiffMonoidMorphism_fst] at h
+    exact h.symm
+  · have h := ContinuousMonoidHom.lieMap_comp_apply (I := I'') (I' := I.prod I') (I'' := I')
+      (f.prod g) (ContinuousMonoidHom.snd G G') D
+    rw [ContinuousMonoidHom.snd_comp_prod,
+      ContinuousMonoidHom.lieMap_def (I := I.prod I') (I' := I') (ContinuousMonoidHom.snd G G'),
+      ContinuousMonoidHom.toContMDiffMonoidMorphism_snd] at h
+    exact h.symm
+
 /-- The first smooth projection Lie map applied to the Lie map of a continuous product
 homomorphism recovers the first component's Lie map. -/
 @[simp]
@@ -148,12 +177,12 @@ theorem lieMap_fst_continuousMonoidHom_lieMap_prod
     lieMap (ContMDiffMonoidMorphism.fst (I := I) (I' := I') (G := G) (G' := G'))
       (ContinuousMonoidHom.lieMap (I := I'') (I' := I.prod I') (f.prod g) D) =
       ContinuousMonoidHom.lieMap (I := I'') (I' := I) f D := by
-  have h := ContinuousMonoidHom.lieMap_comp_apply (I := I'') (I' := I.prod I') (I'' := I)
-    (f.prod g) (ContinuousMonoidHom.fst G G') D
-  rw [ContinuousMonoidHom.fst_comp_prod,
-    ContinuousMonoidHom.lieMap_def (I := I.prod I') (I' := I) (ContinuousMonoidHom.fst G G'),
-    ContinuousMonoidHom.toContMDiffMonoidMorphism_fst] at h
-  exact h.symm
+  have h := congrArg Prod.fst
+    (LieHom.congr_fun
+      (prodLieEquiv_toLieHom_comp_continuousMonoidHom_lieMap_prod (I := I) (I' := I')
+        (G := G) (G' := G') f g) D)
+  simpa only [LieHom.comp_apply, LieEquiv.coe_toLieHom, prodLieEquiv_apply, LieHom.prod_apply]
+    using h
 
 /-- The second smooth projection Lie map applied to the Lie map of a continuous product
 homomorphism recovers the second component's Lie map. -/
@@ -166,12 +195,12 @@ theorem lieMap_snd_continuousMonoidHom_lieMap_prod
     lieMap (ContMDiffMonoidMorphism.snd (I := I) (I' := I') (G := G) (G' := G'))
       (ContinuousMonoidHom.lieMap (I := I'') (I' := I.prod I') (f.prod g) D) =
       ContinuousMonoidHom.lieMap (I := I'') (I' := I') g D := by
-  have h := ContinuousMonoidHom.lieMap_comp_apply (I := I'') (I' := I.prod I') (I'' := I')
-    (f.prod g) (ContinuousMonoidHom.snd G G') D
-  rw [ContinuousMonoidHom.snd_comp_prod,
-    ContinuousMonoidHom.lieMap_def (I := I.prod I') (I' := I') (ContinuousMonoidHom.snd G G'),
-    ContinuousMonoidHom.toContMDiffMonoidMorphism_snd] at h
-  exact h.symm
+  have h := congrArg Prod.snd
+    (LieHom.congr_fun
+      (prodLieEquiv_toLieHom_comp_continuousMonoidHom_lieMap_prod (I := I) (I' := I')
+        (G := G) (G' := G') f g) D)
+  simpa only [LieHom.comp_apply, LieEquiv.coe_toLieHom, prodLieEquiv_apply, LieHom.prod_apply]
+    using h
 
 /-- The first smooth projection undoes the first inclusion on Lie algebras. -/
 @[simp]
@@ -311,9 +340,10 @@ theorem bijective_lieMap_prod_iff
       (prodLieEquiv (I := I) (I' := I') (G := G) (G' := G') ∘
         ContinuousMonoidHom.lieMap (I := I'') (I' := I.prod I') (f.prod g)) =
         fun D ↦ (ContinuousMonoidHom.lieMap (I := I'') (I' := I) f D,
-          ContinuousMonoidHom.lieMap (I := I'') (I' := I') g D) := by
-    funext D
-    simp
+          ContinuousMonoidHom.lieMap (I := I'') (I' := I') g D) :=
+    congrArg DFunLike.coe
+      (prodLieEquiv_toLieHom_comp_continuousMonoidHom_lieMap_prod (I := I) (I' := I')
+        (G := G) (G' := G') f g)
   rw [← hcomp]
   exact ((prodLieEquiv (I := I) (I' := I') (G := G) (G' := G')).bijective.of_comp_iff' _).symm
 
