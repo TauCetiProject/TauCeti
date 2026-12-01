@@ -133,50 +133,6 @@ theorem card_mul_threeAPCount {G : Type*} [AddCommGroup G] [Fintype G] [Decidabl
   rw [sum_sum_addChar_eq_card_mul_card_filter, threeAPCount_def]
   simp only [sub_eq_zero]
 
-private def negDoubleChar {G : Type*} [AddGroup G] (ψ : AddChar G ℂ) : AddChar G ℂ where
-  toFun y := ψ (-(y + y))
-  map_zero_eq_one' := by simp
-  map_add_eq_mul' a b := by
-    simp only [neg_add_rev, AddChar.map_add_eq_mul]
-    ring
-
-@[simp]
-private theorem negDoubleChar_apply {G : Type*} [AddGroup G] (ψ : AddChar G ℂ) (y : G) :
-    negDoubleChar ψ y = ψ (-(y + y)) := by
-  rfl
-
-private theorem neg_re_charSum_mul_le {G : Type*} [AddGroup G] (A : Finset G)
-    {M : ℝ} (hM₀ : 0 ≤ M) (hM : ∀ ψ : AddChar G ℂ, ψ ≠ 0 → ‖charSum A ψ‖ ≤ M)
-    (ψ : AddChar G ℂ) :
-    -(charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))).re ≤ M * ‖charSum A ψ‖ ^ 2 := by
-  have hchar : ∑ y ∈ A, ψ (-(y + y)) = charSum A (negDoubleChar ψ) := by
-    rw [charSum_def]
-    simp only [negDoubleChar_apply]
-  rw [hchar]
-  by_cases hφ : negDoubleChar ψ = 0
-  · have h2 : 2 • ψ = 0 := by
-      ext a
-      have ha := DFunLike.congr_fun hφ a
-      rw [negDoubleChar_apply, AddChar.zero_apply, AddChar.map_neg_eq_inv, inv_eq_one] at ha
-      simpa [two_smul, AddChar.add_apply, ← AddChar.map_add_eq_mul] using ha
-    have hsum : charSum A ψ = ((charSum A ψ).re : ℂ) := by
-      apply Complex.ext
-      · exact (Complex.ofReal_re _).symm
-      · rw [Complex.ofReal_im, charSum_def, Complex.im_sum]
-        exact sum_eq_zero fun a _ ↦ AddChar.im_apply_eq_zero_of_two_nsmul_eq_zero h2 a
-    have hcard : charSum A (negDoubleChar ψ) = #A := by rw [hφ, charSum_zero]
-    rw [hsum, hcard]
-    norm_cast
-    have hnonneg : 0 ≤ (charSum A ψ).re ^ 2 * #A := by positivity
-    exact (neg_nonpos.mpr hnonneg).trans (by positivity)
-  · have hle : ‖charSum A (negDoubleChar ψ)‖ ≤ M := hM (negDoubleChar ψ) hφ
-    calc -(charSum A ψ ^ 2 * charSum A (negDoubleChar ψ)).re
-        ≤ ‖charSum A ψ ^ 2 * charSum A (negDoubleChar ψ)‖ :=
-          (neg_le_abs _).trans (Complex.abs_re_le_norm _)
-      _ = ‖charSum A ψ‖ ^ 2 * ‖charSum A (negDoubleChar ψ)‖ := by rw [norm_mul, norm_pow]
-      _ ≤ ‖charSum A ψ‖ ^ 2 * M := by gcongr
-      _ = M * ‖charSum A ψ‖ ^ 2 := mul_comm _ _
-
 /-- **The counting lemma**: if every nontrivial character sum of `A` has modulus at most `M ≥ 0`,
 then `|A|³ ≤ |G| (N₃(A) + M |A|)`. -/
 theorem card_pow_three_le {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] (A : Finset G)
@@ -189,22 +145,42 @@ theorem card_pow_three_le {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq 
       (#A : ℝ) ^ 3 := by
     simp only [charSum_zero, AddChar.zero_apply, sum_const, nsmul_eq_mul, mul_one]
     norm_cast
-  rw [h0] at hre
+  have hterm (ψ : AddChar G ℂ) :
+      -(charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))).re ≤ M * ‖charSum A ψ‖ ^ 2 := by
+    have hchar : ∑ y ∈ A, ψ (-(y + y)) = charSum A (-(ψ + ψ)) := by
+      rw [charSum_def]
+      refine sum_congr rfl fun y _ ↦ ?_
+      rw [AddChar.neg_apply, AddChar.add_apply, ← AddChar.map_add_eq_mul, neg_add]
+    rw [hchar]
+    by_cases hφ : -(ψ + ψ) = 0
+    · have h2 : 2 • ψ = 0 := by rw [two_smul]; exact neg_eq_zero.mp hφ
+      have hsum : charSum A ψ = ((charSum A ψ).re : ℂ) := by
+        refine Complex.ext (Complex.ofReal_re _).symm ?_
+        rw [Complex.ofReal_im, charSum_def, Complex.im_sum]
+        exact sum_eq_zero fun a _ ↦ AddChar.im_apply_eq_zero_of_two_nsmul_eq_zero h2 a
+      rw [hsum, hφ, charSum_zero]
+      norm_cast
+      exact (neg_nonpos.mpr (by positivity)).trans (by positivity)
+    · have hle : ‖charSum A (-(ψ + ψ))‖ ≤ M := hM (-(ψ + ψ)) hφ
+      calc -(charSum A ψ ^ 2 * charSum A (-(ψ + ψ))).re
+          ≤ ‖charSum A ψ ^ 2 * charSum A (-(ψ + ψ))‖ :=
+            (neg_le_abs _).trans (Complex.abs_re_le_norm _)
+        _ = ‖charSum A ψ‖ ^ 2 * ‖charSum A (-(ψ + ψ))‖ := by rw [norm_mul, norm_pow]
+        _ ≤ M * ‖charSum A ψ‖ ^ 2 := by
+            rw [mul_comm]
+            exact mul_le_mul_of_nonneg_right hle (sq_nonneg _)
   have hbound : -∑ ψ ∈ univ.erase (0 : AddChar G ℂ),
-      (charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))).re ≤
-      M * (Fintype.card G * #A) := by
+      (charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))).re ≤ M * (Fintype.card G * #A) := by
     calc -∑ ψ ∈ univ.erase (0 : AddChar G ℂ),
           (charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))).re
         = ∑ ψ ∈ univ.erase (0 : AddChar G ℂ),
             -(charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))).re := by rw [sum_neg_distrib]
       _ ≤ ∑ ψ ∈ univ.erase (0 : AddChar G ℂ), M * ‖charSum A ψ‖ ^ 2 :=
-          sum_le_sum fun ψ _ ↦ neg_re_charSum_mul_le A hM₀ hM ψ
+          sum_le_sum fun ψ _ ↦ hterm ψ
       _ = M * ((Fintype.card G : ℝ) * #A - (#A : ℝ) ^ 2) := by
           rw [← mul_sum, sum_erase_zero_norm_charSum_sq]
-      _ ≤ M * (Fintype.card G * #A) := by
-          gcongr
-          exact sub_le_self _ (sq_nonneg _)
-  linarith
+      _ ≤ M * (Fintype.card G * #A) := by gcongr; exact sub_le_self _ (sq_nonneg _)
+  linarith [hre, h0, hbound]
 
 /-- A set without nontrivial three-term progressions in a nontrivial finite abelian group has a
 nontrivial character sum of modulus at least `|A|² / |G| - 1`. -/
