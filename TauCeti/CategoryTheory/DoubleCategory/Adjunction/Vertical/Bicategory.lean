@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 
@@ -311,18 +312,13 @@ private theorem verticalPreimage_whiskerLeft {a b c : Co (Adj B)} (f : a ⟶ b) 
         (Opposite.unop f) (Opposite.unop g) (Opposite.unop g')
         ((fullyFaithfulVerticalGeneratorEvaluation B ⟨b.unco.obj⟩ ⟨c.unco.obj⟩).preimage
           (X := Opposite.unop g) (Y := Opposite.unop g') α) := by
-  apply ((verticalGeneratorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulVerticalGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(verticalGeneratorEvaluation B).map₂_whisker_left]
-  have h :=
-    (fullyFaithfulVerticalGeneratorEvaluation B ⟨b.unco.obj⟩ ⟨c.unco.obj⟩).map_preimage
-      (X := Opposite.unop g) (Y := Opposite.unop g') α
-  dsimp only [PrelaxFunctor.mapFunctor] at h
-  rw [h, verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapComp]
-  -- Normalize the object wrappers before cancelling the identity comparisons.
-  change f ◁ α = 𝟙 _ ≫ f ◁ α ≫ 𝟙 _
-  simp
+  have hp := Pseudofunctor.preimage_whiskerLeft
+    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
+    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩) (c := ⟨c.unco.obj⟩)
+    (Opposite.unop f) (g := (Opposite.unop g)) (g' := Opposite.unop g') α
+  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
+  erw [Category.id_comp, Category.comp_id] at hp
+  exact hp
 
 private theorem verticalPreimage_whiskerRight {a b c : Co (Adj B)}
     {f f' : a ⟶ b} (α : f ⟶ f') (g : b ⟶ c) :
@@ -332,18 +328,13 @@ private theorem verticalPreimage_whiskerRight {a b c : Co (Adj B)}
         _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ ⟨c.unco.obj⟩ (Opposite.unop f) (Opposite.unop f')
         ((fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage
           (X := Opposite.unop f) (Y := Opposite.unop f') α) (Opposite.unop g) := by
-  apply ((verticalGeneratorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulVerticalGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(verticalGeneratorEvaluation B).map₂_whisker_right]
-  have h :=
-    (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).map_preimage
-      (X := Opposite.unop f) (Y := Opposite.unop f') α
-  dsimp only [PrelaxFunctor.mapFunctor] at h
-  rw [h, verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapComp]
-  -- Normalize the object wrappers before cancelling the identity comparisons.
-  change α ▷ g = 𝟙 _ ≫ α ▷ g ≫ 𝟙 _
-  simp
+  have hp := Pseudofunctor.preimage_whiskerRight
+    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
+    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩) (c := ⟨c.unco.obj⟩)
+    (f := (Opposite.unop f)) (f' := Opposite.unop f') α (Opposite.unop g)
+  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
+  erw [Category.id_comp, Category.comp_id] at hp
+  exact hp
 
 private theorem verticalPreimage_leftUnitor {a b : Co (Adj B)} (f : a ⟶ b) :
     (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage
@@ -351,28 +342,28 @@ private theorem verticalPreimage_leftUnitor {a b : Co (Adj B)} (f : a ⟶ b) :
       (Y := Opposite.unop f) (λ_ f).hom =
         (@CategoryTheory.Bicategory.leftUnitor (verticalRepresentation B).GeneratorBicategory
           _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ (Opposite.unop f)).hom := by
-  apply ((verticalGeneratorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulVerticalGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(verticalGeneratorEvaluation B).map₂_left_unitor]
-  rw [verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapId]
-  -- Normalize the object wrappers in the mapped identity constraint.
-  change (λ_ f).hom = 𝟙 _ ≫ 𝟙 _ ▷ f ≫ (λ_ f).hom
-  simp
+  have hp := Pseudofunctor.preimage_leftUnitor
+    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
+    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩)
+    (Opposite.unop f)
+  simp only [verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapId,
+    Iso.refl_hom] at hp
+  erw [id_whiskerRight, Category.id_comp, Category.id_comp] at hp
+  exact hp
 
 private theorem verticalPreimage_rightUnitor {a b : Co (Adj B)} (f : a ⟶ b) :
     (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨b.unco.obj⟩).preimage
       (X := Opposite.unop (f ≫ 𝟙 b)) (Y := Opposite.unop f) (ρ_ f).hom =
         (@CategoryTheory.Bicategory.rightUnitor (verticalRepresentation B).GeneratorBicategory
           _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ (Opposite.unop f)).hom := by
-  apply ((verticalGeneratorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulVerticalGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(verticalGeneratorEvaluation B).map₂_right_unitor]
-  rw [verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapId]
-  -- Normalize the object wrappers in the mapped identity constraint.
-  change (ρ_ f).hom = 𝟙 _ ≫ f ◁ 𝟙 _ ≫ (ρ_ f).hom
-  simp
+  have hp := Pseudofunctor.preimage_rightUnitor
+    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
+    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩)
+    (Opposite.unop f)
+  simp only [verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapId,
+    Iso.refl_hom] at hp
+  erw [whiskerLeft_id, Category.id_comp, Category.id_comp] at hp
+  exact hp
 
 private theorem verticalPreimage_associator {a b c d : Co (Adj B)}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
@@ -381,16 +372,14 @@ private theorem verticalPreimage_associator {a b c d : Co (Adj B)}
         (@CategoryTheory.Bicategory.associator (verticalRepresentation B).GeneratorBicategory
           _ ⟨a.unco.obj⟩ ⟨b.unco.obj⟩ ⟨c.unco.obj⟩ ⟨d.unco.obj⟩
           (Opposite.unop f) (Opposite.unop g) (Opposite.unop h)).hom := by
-  apply ((verticalGeneratorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulVerticalGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(verticalGeneratorEvaluation B).map₂_associator]
-  rw [verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapComp,
-    verticalGeneratorEvaluation_mapComp, verticalGeneratorEvaluation_mapComp]
-  dsimp only [Iso.refl_hom, Iso.refl_inv]
-  erw [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.id_comp,
-    Category.comp_id, Category.comp_id]
-  rfl
+  have hp := Pseudofunctor.preimage_associator
+    (verticalGeneratorEvaluation B).toPseudofunctor (fullyFaithfulVerticalGeneratorEvaluation B)
+    (a := ⟨a.unco.obj⟩) (b := ⟨b.unco.obj⟩) (c := ⟨c.unco.obj⟩) (d := ⟨d.unco.obj⟩)
+    (Opposite.unop f) (Opposite.unop g) (Opposite.unop h)
+  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
+  erw [id_whiskerRight, whiskerLeft_id,
+    Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at hp
+  exact hp
 
 variable (B)
 
