@@ -284,14 +284,11 @@ theorem quaternionGroup_a_two_mul_mem_commutator (i : ZMod (2 * n)) :
   have h := Subgroup.commutator_mem_commutator
     (Subgroup.mem_top (QuaternionGroup.a i : QuaternionGroup n))
     (Subgroup.mem_top (QuaternionGroup.xa 0 : QuaternionGroup n))
-  rw [← commutator_def, commutatorElement_def, QuaternionGroup.a_mul_xa, inv_quaternionGroup_a,
-    QuaternionGroup.xa_mul_a, inv_quaternionGroup_xa, QuaternionGroup.xa_mul_xa] at h
-  convert h using 2
   have hn : ((n : ZMod (2 * n)) + n) = 0 := by
     rw [← two_mul]
     exact_mod_cast ZMod.natCast_self (2 * n)
-  rw [add_zero, hn]
-  simp [two_mul]
+  rw [commutator_def]
+  simpa [commutatorElement_def, two_mul, hn] using h
 
 /-- `QuaternionGroup n` has cardinality `4 * n` for every `n : ℕ`, including `n = 0` where both
 sides are zero. -/

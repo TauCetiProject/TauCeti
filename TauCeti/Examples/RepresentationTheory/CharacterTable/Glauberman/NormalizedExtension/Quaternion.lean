@@ -202,7 +202,7 @@ theorem toMatrix'_inr_cycleGen
   obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h cycleGen (by simp [hdet])
     binaryTetrahedralOmega_inv_mul_quaternionGroupTwoMatrix
   have h3 : ρ' (inr cycleGen) ^ 3 = 1 := by
-    rw [← map_pow, ← map_pow, cycleGen_pow_three, map_one, map_one]
+    simp only [← map_pow, cycleGen_pow_three, map_one]
   replace h3 : LinearMap.toMatrix' (ρ' (inr cycleGen)) ^ 3 = 1 :=
     (map_pow LinearMap.toMatrixAlgEquiv' _ 3).symm.trans (by rw [h3, map_one])
   rw [hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,

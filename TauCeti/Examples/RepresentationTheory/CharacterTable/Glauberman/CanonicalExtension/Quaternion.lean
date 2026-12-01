@@ -44,7 +44,7 @@ noncomputable abbrev χ₂ : QuaternionGroup 2 → ℂ := quaternionGroupTwoRep.
 
 /-- `χ₂` is an irreducible character of `Q₈`. -/
 theorem χ₂_mem_irreducibleCharacters : χ₂ ∈ irreducibleCharacters ℂ (QuaternionGroup 2) :=
-  mem_irreducibleCharacters_iff.2 ⟨2, _, isIrreducible_quaternionGroupTwoRep, rfl⟩
+  character_mem_irreducibleCharacters quaternionGroupTwoRep
 
 /-- `|Q₈| = 8` and `|C₃| = 3` are coprime. -/
 theorem coprime_card : (Nat.card (QuaternionGroup 2)).Coprime (Nat.card quaternionCycleGroup) := by
@@ -162,19 +162,15 @@ example (x : SL23) : ∃ q : ℚ, naturalRep.character x = q := by
 example : naturalRep.character 1 = 2 ∧ naturalRep.character (inl (a 2)) = -2 ∧
     naturalRep.character (inl (a 1)) = 0 ∧ naturalRep.character (inr cycleGen) = -1 ∧
     naturalRep.character (inl (a 2) * inr cycleGen) = 1 := by
-  have hinl (g : QuaternionGroup 2) : naturalRep.character (inl g) = χ₂ g :=
-    congrFun (character_comp_inl naturalRep naturalRep_inl) g
+  have hinl (g : QuaternionGroup 2) :
+      naturalRep.character (inl g) = (quaternionGroupTwoMatrix g).trace :=
+    (congrFun (character_comp_inl naturalRep naturalRep_inl) g).trans
+      (character_quaternionGroupTwoRep_apply g)
   refine ⟨?_, ?_, ?_, character_inr_cycleGen _ naturalRep_inl (det_naturalRep_inr _),
     character_inl_a_two_mul_inr_cycleGen _ naturalRep_inl (det_naturalRep_inr _)⟩
-  · have h1 := hinl 1
-    rw [map_one] at h1
-    rw [h1, χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
-    simp
-  · rw [hinl, χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
-    simp [show (a 2 : QuaternionGroup 2) ≠ 1 by decide]
-  · rw [hinl, χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
-    simp [show (a 1 : QuaternionGroup 2) ≠ 1 by decide,
-      show (a 1 : QuaternionGroup 2) ≠ a 2 by decide]
+  · simp
+  · simp [hinl]
+  · simp [hinl]
 
 /-- **`ψ λ` is not integer-valued on `C₃`**, unlike the canonical extension
 (`TauCeti.IsCanonicalExtension.exists_int_eq_apply_inr`): for `λ(s) = ω` a primitive cube root of

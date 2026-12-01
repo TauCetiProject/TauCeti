@@ -151,7 +151,7 @@ theorem exists_eq_algebraMap_of_commute_quaternionGroupTwoRep (f : Module.End �
 
 /-- **The two-dimensional representation of `Q₈` is irreducible**: `-1 = a 2` is a commutator and
 acts by `-1`, a primitive square root of unity. -/
-theorem isIrreducible_quaternionGroupTwoRep : quaternionGroupTwoRep.IsIrreducible := by
+instance isIrreducible_quaternionGroupTwoRep : quaternionGroupTwoRep.IsIrreducible := by
   have h := quaternionGroup_a_two_mul_mem_commutator (n := 2) 1
   rw [mul_one] at h
   refine Representation.isIrreducible_of_mem_commutator h (ζ := -1) ?_ ?_
