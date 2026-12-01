@@ -545,7 +545,7 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_extChartAt_s
   -- The constant family over a one-point parameter space.
   have hπ : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2)) ((univ ×ˢ D) ×ˢ K) W :=
     fun q hq ↦ hDKW ⟨hq.1.2, hq.2⟩
-  obtain ⟨A, hA0, B, hB0, hpt⟩ :=
+  obtain ⟨A, -, B, -, hpt⟩ :=
     hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le (J := fun (_ : Unit) ↦ J)
       (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) α isCompact_univ hD hK hKα
       (Floer.continuousOn_almostComplexInChartAt_uncurry_const hJ.continuousOn hπ)
@@ -557,7 +557,7 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_extChartAt_s
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le_of_finiteDimensional
       hW hJ (contDiffOn_hamiltonianOneFormInChartAt hXs hXt) hD hK hDKW
-      (fun z _ _ hy ↦ almostComplexInChartAt_apply_apply (hKα hy) z) hA0 hB0
+      (fun z _ _ hy ↦ almostComplexInChartAt_apply_apply (hKα hy) z) (A := A) (B := B)
   refine ⟨δ, hδ, fun Ω u E₀ hΩ hΩD hu hfl huK hint hE ↦ ?_⟩
   have hus (k : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ω) : u k z ∈ e.source := (huK k hz).1
   have hdiff (k : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ω) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u k) z :=
