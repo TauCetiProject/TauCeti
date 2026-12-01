@@ -78,6 +78,18 @@ theorem coeFn_fourier_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
   rw [← Lp.fourier_toTemperedDistribution_eq]
   exact Lp.fourier_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
 
+/-- On `L¹ ∩ L²`, the inverse Fourier transform on `L²` agrees almost everywhere with the
+inverse Fourier integral. -/
+theorem coeFn_fourierInv_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
+    ⇑(𝓕⁻ (hf₂.toLp f) : Lp F 2 (volume : Measure E)) =ᵐ[volume] 𝓕⁻ f := by
+  have hc : Continuous (𝓕⁻ f) := by
+    rw [Real.fourierInv_eq_fourier_comp_neg]
+    have hn := (Measure.measurePreserving_neg (volume : Measure E)).integrable_comp_of_integrable hf
+    exact hn.continuous_fourier
+  refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _ hc.locallyIntegrable fun φ ↦ ?_
+  rw [← Lp.fourierInv_toTemperedDistribution_eq]
+  exact Lp.fourierInv_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
+
 /-- **Plancherel's theorem on `L¹ ∩ L²`.** The Fourier integral of an integrable, square
 integrable function has the same `L²` norm as the function. -/
 theorem eLpNorm_fourier_two_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
@@ -177,5 +189,30 @@ theorem fourier_dilateLp {r : ℝ} (hr : 0 < r) (f : Lp F 2 (volume : Measure E)
     ENNReal.ofNat_ne_top).equalizer hc₁ hc₂ (funext fun φ ↦ fourier_dilateLp_toLp hr φ)) f
 
 end Dilation
+
+end MeasureTheory.Lp
+
+namespace MeasureTheory.Lp
+
+open Set
+open scoped Real
+
+/-- A square-integrable function with bounded frequency support is integrable. -/
+theorem integrable_of_ae_bandlimited {t : ℝ} (g : Lp ℂ 2 (volume : Measure ℝ))
+    (h : ∀ᵐ ξ ∂volume, t < 2 * π * |ξ| → g ξ = 0) : Integrable (fun ξ ↦ g ξ) := by
+  let K := Icc (-(t / (2 * π))) (t / (2 * π))
+  let : IsFiniteMeasure (volume.restrict K) :=
+    isFiniteMeasure_restrict.mpr isCompact_Icc.measure_lt_top.ne
+  have hi : IntegrableOn (fun ξ ↦ g ξ) K := ((Lp.memLp g).restrict _).integrable one_le_two
+  refine ((integrable_indicator_iff measurableSet_Icc).mpr hi).congr ?_
+  filter_upwards [h] with ξ hξ
+  by_cases hK : ξ ∈ K
+  · exact indicator_of_mem hK _
+  · rw [indicator_of_notMem hK, hξ]
+    by_contra! hh
+    apply hK
+    have hh' : |ξ| ≤ t / (2 * π) :=
+      (le_div_iff₀ Real.two_pi_pos).mpr (by simpa only [mul_comm] using hh)
+    exact abs_le.mp hh'
 
 end MeasureTheory.Lp

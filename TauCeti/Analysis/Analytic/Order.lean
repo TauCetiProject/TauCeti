@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # The analytic order of products, power maps and derivatives
@@ -21,11 +22,12 @@ and characterized by comparison with the powers `(z - z₀) ^ n`, and at a zero 
 difference `dslope f a` has order one less than `f`. The order is finite at a point with a
 punctured neighbourhood free of zeros, in particular wherever the zeros nearby are confined to a
 finite set, and, over a connected, locally connected field, at every point of an open set on
-which the function is analytic with compact zero set. The exponent `m` of a local factorization
-`(w - z) ^ m v w`, with `v` continuous and nonzero at `z`, is unique, and multiplying an analytic
-function by a factor continuous and nonzero at `z` keeps its order as that exponent. The
-finiteness of the zero set itself on a compact is
-`AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided by
+which the function is analytic with compact zero set. If `σ` is analytic at `z` of finite
+order `n` and `Φ` is a scalar factor continuous and nonzero at `z`, then `Φ • σ` factors near `z`
+as `(w - z) ^ n • v w` with `v` continuous and nonzero at `z`, and `n` is the only exponent of
+such a factorization off `z`, even among integer exponents
+(`ContinuousAt.eq_of_eventually_sub_zpow_smul_eq`). The finiteness of the zero set itself on a
+compact is `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided by
 `TauCeti.Analysis.Analytic.IsolatedZeros`, which mentions no order.
 
 ## Main declarations
@@ -69,11 +71,10 @@ finiteness of the zero set itself on a compact is
   `AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact`: over a connected, locally connected
   field, an analytic function on an open set with compact zero set has finite order at every
   point, and positive finite order at each of its zeros.
-* `TauCeti.eq_of_eventually_sub_pow_mul_eq`: the exponent of a local factorization
-  `(w - z) ^ m v w`, with `v` continuous and nonzero at `z`, is unique.
-* `TauCeti.exists_eventually_mul_eq_sub_pow_mul`, `TauCeti.eq_of_eventually_mul_eq_sub_pow_mul`:
-  for `Φ` continuous and nonzero at `z` and `σ` analytic of order `n` at `z`, `Φ σ` factors with
-  exponent `n`, and every such factorization has exponent `n`.
+* `ContinuousAt.exists_eventually_smul_eq_sub_pow_smul`,
+  `ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul`: for `Φ` continuous and nonzero at `z` and
+  `σ` analytic at `z` of finite order `n`, `Φ • σ` factors with exponent `n` and a factor
+  continuous and nonzero at `z`, and every such factorization off `z` has exponent `n`.
 
 ## References
 
@@ -358,51 +359,32 @@ theorem _root_.AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact [Preconnecte
     exact analyticOrderAt_ne_zero.2 ⟨hf z₀ hz₀, hf₀⟩
   exact Nat.one_le_iff_ne_zero.2 (by exact_mod_cast this)
 
-/-- The exponent of a local factorization `(w - z) ^ m * v w`, with `v` continuous and nonzero at
-`z`, is unique. -/
-theorem eq_of_eventually_sub_pow_mul_eq {z : 𝕜} {m n : ℕ} {u v : 𝕜 → 𝕜}
-    (hu : ContinuousAt u z) (hu₀ : u z ≠ 0) (hv : ContinuousAt v z) (hv₀ : v z ≠ 0)
-    (h : ∀ᶠ w in 𝓝 z, (w - z) ^ m * u w = (w - z) ^ n * v w) : m = n := by
-  wlog hmn : m < n generalizing m n u v
-  · rcases (not_lt.mp hmn).eq_or_lt with h' | h'
-    · exact h'.symm
-    · exact (this hv hv₀ hu hu₀ (h.mono fun w hw ↦ hw.symm) h').symm
-  exfalso
-  -- Off `z`, cancelling `(w - z) ^ m` gives `u w = (w - z) ^ (n - m) * v w`, which tends to `0`.
-  have hlim : Tendsto (fun w ↦ (w - z) ^ (n - m) * v w) (𝓝[≠] z) (𝓝 (u z)) := by
-    refine (hu.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-    filter_upwards [nhdsWithin_le_nhds h, self_mem_nhdsWithin] with w hw hwz
-    apply mul_left_cancel₀ (pow_ne_zero m (sub_ne_zero.mpr hwz))
-    rw [hw, ← mul_assoc, ← pow_add, Nat.add_sub_cancel' hmn.le]
-  have h0 : Tendsto (fun w ↦ (w - z) ^ (n - m) * v w) (𝓝[≠] z) (𝓝 0) := by
-    have hc : ContinuousAt (fun w ↦ (w - z) ^ (n - m) * v w) z :=
-      ((continuousAt_id.sub continuousAt_const).pow _).mul hv
-    simpa [zero_pow (Nat.sub_ne_zero_of_lt hmn)] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  exact hu₀ (tendsto_nhds_unique hlim h0)
-
-/-- If `Φ` is continuous and nonzero at `z` and `σ` is analytic with a zero of order `n` at `z`,
-then `Φ σ` factors near `z` as `(w - z) ^ n` times a function continuous and nonzero at `z`. -/
-theorem exists_eventually_mul_eq_sub_pow_mul {Φ σ : 𝕜 → 𝕜} {z : 𝕜} {n : ℕ}
+/-- If `Φ` is continuous and nonzero at `z` and `σ` is analytic at `z` of finite analytic order
+`n`, then `Φ • σ` factors near `z` as `(w - z) ^ n • v w` with `v` continuous and nonzero at
+`z`. -/
+theorem _root_.ContinuousAt.exists_eventually_smul_eq_sub_pow_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {Φ : 𝕜 → 𝕜} {σ : 𝕜 → E} {z : 𝕜} {n : ℕ}
     (hΦ : ContinuousAt Φ z) (hΦ₀ : Φ z ≠ 0) (hσ : AnalyticAt 𝕜 σ z)
     (hn : analyticOrderAt σ z = n) :
-    ∃ v : 𝕜 → 𝕜, ContinuousAt v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, Φ w * σ w = (w - z) ^ n * v w := by
+    ∃ v : 𝕜 → E, ContinuousAt v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, Φ w • σ w = (w - z) ^ n • v w := by
   obtain ⟨g, hg, hg₀, hgσ⟩ := hσ.analyticOrderAt_eq_natCast.mp hn
-  refine ⟨fun w ↦ Φ w * g w, hΦ.mul hg.continuousAt, mul_ne_zero hΦ₀ hg₀, ?_⟩
+  refine ⟨fun w ↦ Φ w • g w, hΦ.smul hg.continuousAt, smul_ne_zero hΦ₀ hg₀, ?_⟩
   filter_upwards [hgσ] with w hw
-  rw [hw, smul_eq_mul]
-  ring
+  rw [hw, smul_comm]
 
-/-- The zero orders of `Φ σ` are those of `σ`: for `Φ` continuous and nonzero at `z` and `σ`
-analytic with a zero of order `n` at `z`, every local factorization `Φ σ = (w - z) ^ m v`, with `v`
-continuous and nonzero at `z`, has `m = n`. -/
-theorem eq_of_eventually_mul_eq_sub_pow_mul {Φ σ v : 𝕜 → 𝕜} {z : 𝕜} {m n : ℕ}
+/-- Scaling by `Φ` keeps the analytic order of `σ` as the exponent of every local factorization:
+for `Φ` continuous and nonzero at `z` and `σ` analytic at `z` of finite analytic order `n`, every
+factorization `Φ w • σ w = (w - z) ^ m • v w` off `z`, with `m : ℤ` and `v` continuous and nonzero
+at `z`, has `m = n`. -/
+theorem _root_.ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {Φ : 𝕜 → 𝕜} {σ v : 𝕜 → E} {z : 𝕜} {m : ℤ} {n : ℕ}
     (hΦ : ContinuousAt Φ z) (hΦ₀ : Φ z ≠ 0) (hσ : AnalyticAt 𝕜 σ z)
     (hn : analyticOrderAt σ z = n) (hv : ContinuousAt v z) (hv₀ : v z ≠ 0)
-    (h : ∀ᶠ w in 𝓝 z, Φ w * σ w = (w - z) ^ m * v w) : m = n := by
-  obtain ⟨u, hu, hu₀, hσu⟩ := exists_eventually_mul_eq_sub_pow_mul hΦ hΦ₀ hσ hn
-  exact eq_of_eventually_sub_pow_mul_eq hv hv₀ hu hu₀ <| by
-    filter_upwards [h, hσu] with w hw hw'
-    rw [← hw, hw']
+    (h : ∀ᶠ w in 𝓝[≠] z, Φ w • σ w = (w - z) ^ m • v w) : m = n := by
+  obtain ⟨u, hu, hu₀, hσu⟩ := hΦ.exists_eventually_smul_eq_sub_pow_smul hΦ₀ hσ hn
+  refine hv.eq_of_eventually_sub_zpow_smul_eq hv₀ hu hu₀ ?_
+  filter_upwards [h, nhdsWithin_le_nhds hσu] with w hw hw'
+  rw [← hw, hw', zpow_natCast]
 
 end TauCeti
 

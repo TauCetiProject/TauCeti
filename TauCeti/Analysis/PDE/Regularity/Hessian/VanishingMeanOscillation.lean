@@ -72,7 +72,8 @@ zero-order shift `λ u`, `λ ≥ λ₀`, which removes `‖u‖_{Lᵖ}` from the
   everywhere, since the uniformly elliptic operators form a closed convex set, and has BMO seminorm
   at most `(2 + 20 · 8ⁿ⁺¹) δ`
   (`MeasureTheory.LocallyIntegrable.exists_forall_mem_and_bmoSeminorm_le_and_eqOn`). On every ball
-  it is therefore close in mean to its average, which is uniformly elliptic.
+  it is therefore close in mean to its average, which is uniformly elliptic
+  (`TauCeti.PDE.exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le`).
 * **Localization.** For a cutoff `ζ` between `B_s` and `B_t`, `t ≤ R`, the product `ζ u` lies in
   `W^{2,p}_0(B_t)`, and its Hessian is `ζ D²u + T` with the Leibniz remainder
   `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ`. Its extension by zero lies in `W^{2,p}(ℝ^{n+1})` and is a
@@ -117,7 +118,7 @@ operators on `ℝⁿ`. Then `a` agrees on `B(x₀, R)` with a measurable coeffic
 elliptic with the constants `λ, Λ` everywhere, whose mean deviation from some constant matrix,
 uniformly elliptic with the same constants, is at most `(2 + 20 · 8ⁿ) δ` on every ball, of any
 radius, in the operator norm of the attached bilinear forms. -/
-private theorem exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le {lam Lam δ R : ℝ}
+theorem exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le {lam Lam δ R : ℝ}
     (hδ : 0 ≤ δ) (hR : 0 < R) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {x₀ : EuclideanSpace ℝ ι}
     (hloc : LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam)

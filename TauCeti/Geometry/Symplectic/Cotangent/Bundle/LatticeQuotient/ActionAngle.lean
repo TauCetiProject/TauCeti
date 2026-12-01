@@ -108,7 +108,7 @@ private def chartCover (z : CotangentBundle I B) :
 private theorem chartCover_add_sum (x : B) (q : TangentSpace I x →L[ℝ] ℝ) (k : ι → ℤ) :
     chartCover hα p a ⟨x, q + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) x⟩ =
       chartCover hα p a ⟨x, q⟩ := by
-  simp only [chartCover, coord_add_sum hα x q k]
+  simp only [chartCover, coord_add_sum hα (mem_univ x) q k]
   rw [← actionAngleCover_add_intCast_mul p (-(p • coord hα ⟨x, q⟩)) (a x) (-k)]
   congr 2
   ext i

@@ -11,6 +11,7 @@ public import TauCeti.Logic.Function.Update
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The Markov trace on the Temperley-Lieb algebra
@@ -381,7 +382,7 @@ theorem commute_diagonal_spinWeight_spinRep {δ : R} (hδ : δ = -((q : R) + ((q
     (x : TemperleyLieb R δ n) : Commute (diagonal (spinWeight q)) (spinRep q hδ x) := by
   have hle : (spinRep (n := n) q hδ).range ≤
       Subalgebra.centralizer R {diagonal (spinWeight q)} := by
-    rw [← Algebra.map_top, ← adjoin_range_e, AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+    rw [← Algebra.adjoin_image_eq_range _ adjoin_range_e, Algebra.adjoin_le_iff]
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     rw [SetLike.mem_coe, Subalgebra.mem_centralizer_iff]
     rintro _ rfl

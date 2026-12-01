@@ -15,6 +15,11 @@ resolvent `z ↦ (z1 - a)⁻¹` has a derivative at every point of the resolvent
 that fact as differentiability on the resolvent set, the form in which it enters contour integrals
 of the resolvent. It also records that a sphere enclosing the spectrum lies in the resolvent set,
 which is how large circles serve as comparison contours for these integrals.
+
+If the powers of `a` are bounded, `‖aⁿ‖ ≤ M`, then the Neumann series `∑ z⁻⁽ⁿ⁺¹⁾ aⁿ` converges
+for every `‖z‖ > 1`, not only for `‖z‖ > ‖a‖`, and its sum is the resolvent
+(`spectrum.hasSum_resolvent_of_norm_pow_le`); in particular the spectrum of a power-bounded element
+lies in the closed unit disc (`spectrum.mem_resolventSet_of_norm_pow_le`).
 -/
 
 public section
@@ -37,5 +42,44 @@ variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedA
 /-- The resolvent `z ↦ (z1 - a)⁻¹` is holomorphic on the resolvent set. -/
 theorem differentiableOn_resolvent (a : A) : DifferentiableOn 𝕜 (resolvent a) (resolventSet 𝕜 a) :=
   fun _ hz ↦ (hasDerivAt_resolvent_const_left hz).differentiableAt.differentiableWithinAt
+
+/-- If `‖aⁿ‖ ≤ M` for every `n` and `‖z‖ > 1`, then `z1 - a = z (1 - z⁻¹ a)` is a unit whose
+inverse is `z⁻¹ ∑ (z⁻¹ a)ⁿ`. -/
+private theorem exists_units_of_norm_pow_le {a : A} {M : ℝ} (ha : ∀ n : ℕ, ‖a ^ n‖ ≤ M) {z : 𝕜}
+    (hz : 1 < ‖z‖) : Summable ((z⁻¹ • a) ^ ·) ∧ ∃ u : Aˣ, (u : A) = algebraMap 𝕜 A z - a ∧
+      ((u⁻¹ : Aˣ) : A) = z⁻¹ • ∑' n : ℕ, (z⁻¹ • a) ^ n := by
+  have hz0 : z ≠ 0 := norm_pos_iff.mp (one_pos.trans hz)
+  have hlt : ‖z⁻¹‖ < 1 := by
+    rw [norm_inv]
+    exact inv_lt_one_of_one_lt₀ hz
+  have hsum : Summable ((z⁻¹ • a) ^ ·) := by
+    refine Summable.of_norm_bounded
+      ((summable_geometric_of_lt_one (norm_nonneg _) hlt).mul_left M) fun n ↦ ?_
+    rw [smul_pow, norm_smul, norm_pow, mul_comm M]
+    gcongr
+    exact ha n
+  have hfac : algebraMap 𝕜 A z - a = z • (1 - z⁻¹ • a) := by
+    rw [smul_sub, smul_smul, mul_inv_cancel₀ hz0, one_smul, Algebra.algebraMap_eq_smul_one]
+  refine ⟨hsum, ⟨algebraMap 𝕜 A z - a, z⁻¹ • ∑' n : ℕ, (z⁻¹ • a) ^ n, ?_, ?_⟩, rfl, rfl⟩
+  · rw [hfac, smul_mul_smul_comm, mul_inv_cancel₀ hz0, one_smul, hsum.one_sub_mul_tsum_pow]
+  · rw [hfac, smul_mul_smul_comm, inv_mul_cancel₀ hz0, one_smul, hsum.tsum_pow_mul_one_sub]
+
+/-- An element whose powers are bounded has its spectrum in the closed unit disc: every `z` with
+`‖z‖ > 1` lies in the resolvent set. -/
+theorem mem_resolventSet_of_norm_pow_le {a : A} {M : ℝ} (ha : ∀ n : ℕ, ‖a ^ n‖ ≤ M) {z : 𝕜}
+    (hz : 1 < ‖z‖) : z ∈ resolventSet 𝕜 a := by
+  obtain ⟨-, u, hu, -⟩ := exists_units_of_norm_pow_le ha hz
+  exact mem_resolventSet_iff.mpr (hu ▸ u.isUnit)
+
+/-- **The Neumann series of the resolvent of a power-bounded element.** If `‖aⁿ‖ ≤ M` for every
+`n`, then for `‖z‖ > 1` the resolvent is `(z1 - a)⁻¹ = ∑ z⁻⁽ⁿ⁺¹⁾ aⁿ`. For `‖z‖ > ‖a‖` this is the
+usual Neumann series; the power bound extends its convergence to the whole exterior of the closed
+unit disc. -/
+theorem hasSum_resolvent_of_norm_pow_le {a : A} {M : ℝ} (ha : ∀ n : ℕ, ‖a ^ n‖ ≤ M) {z : 𝕜}
+    (hz : 1 < ‖z‖) : HasSum (fun n : ℕ ↦ z⁻¹ ^ (n + 1) • a ^ n) (resolvent a z) := by
+  obtain ⟨hsum, u, hu, hu'⟩ := exists_units_of_norm_pow_le ha hz
+  rw [resolvent, ← hu, Ring.inverse_unit, hu']
+  convert hsum.hasSum.const_smul z⁻¹ using 2 with n
+  rw [smul_pow, smul_smul, pow_succ']
 
 end spectrum
