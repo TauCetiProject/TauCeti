@@ -261,11 +261,7 @@ theorem coe_centerEquivOfLe {H : Subgroup (D.points K)}
   simp only [centerEquivOfLe, MulEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
     Subgroup.coe_centerEquivOfMapSubtypeEq, D.coe_torusInfCentralizerRootTorusSubgroupEquiv K]
   refine congrArg (D.torusPoints K) (funext fun i => ?_)
-  have hsingle : D.weightLatticeBasis.equivFun.symm (Pi.single i 1) = D.weightLatticeBasis i := by
-    rw [LinearEquiv.symm_apply_eq]
-    ext j
-    simp [Pi.single_apply, eq_comm]
-  simp [quotientCharTorusPoint_apply, hsingle]
+  simp [quotientCharTorusPoint_apply]
 
 /-- The inverse equivalence `centerEquivOfLe` evaluates a quotient class on the torus parameter of
 the given central element. -/
