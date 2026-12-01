@@ -61,7 +61,8 @@ on matrices entrywise.
 * **Restriction.** The generators satisfying a predicate `p` span a type `D` structure with the
   same idempotents and coefficients (`TauCeti.TypeDStructure.restrict`) when no coefficient leads
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
-  idempotents is cut out of the one over the ground ring.
+  idempotents is cut out of the one over the ground ring. Between such generators its iterates are
+  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
 * **Iterates of `δ¹`.** The coefficient of `z` in `δᵏ x` is the sum over the paths
   `x = r 0, …, r k = z` of `coeff (r 0) (r 1) ⊗ ⋯ ⊗ coeff (r (k-1)) (r k)` in the `k`-th tensor
   power of `A` over `R` (`TauCeti.TypeDStructure.iteratedCoeff`), with `δ⁰` the identity, `δ¹` the
@@ -859,6 +860,32 @@ theorem not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero [IsDomain R] [Module.Pro
     {x : X} (hx : ∀ y, y ≠ x → N.coeff x y = 0) (hxx : N.coeff x x ≠ 0) : ¬N.IsBounded :=
   N.not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero hx fun _ =>
     PiTensorProduct.tprod_ne_zero fun _ => hxx
+
+/-- **The iterates of a restriction.** If no coefficient of `N` leads from a generator satisfying
+`p` to one that does not, then between generators satisfying `p` the iterates `δᵏ` of the
+restriction `N.restrict p hp` are those of `N`: a path of `N` which leaves the generators
+satisfying `p` carries a zero coefficient. -/
+@[simp]
+theorem iteratedCoeff_restrict {p : X → Prop} [DecidablePred p]
+    (hp : ∀ x y, p x → ¬p y → N.coeff x y = 0) (k : ℕ) (x z : {x // p x}) :
+    (N.restrict p hp).iteratedCoeff k x z = N.iteratedCoeff k x z := by
+  -- Compare the two iterates under the multilinear maps to a fixed tensor power, along the
+  -- recursion `δᵏ⁺¹ = (1 ⊗ δᵏ) ∘ δ¹`; for `f = tprod` this is the equality itself.
+  suffices h : ∀ (m k : ℕ) (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => A)
+      (PiTensorProduct R fun _ : Fin m => A)) (x : {x // p x}),
+      PiTensorProduct.lift f ((N.restrict p hp).iteratedCoeff k x z) =
+        PiTensorProduct.lift f (N.iteratedCoeff k x z) by
+    simpa only [PiTensorProduct.lift_tprod, LinearMap.id_apply] using
+      h k k (PiTensorProduct.tprod R) x
+  intro m k
+  induction k with
+  | zero => simp only [iteratedCoeff_zero, Subtype.ext_iff, implies_true]
+  | succ k ih =>
+    intro f x
+    rw [lift_iteratedCoeff_succ, lift_iteratedCoeff_succ, ← Fintype.sum_subtype_add_sum_subtype p,
+      Finset.sum_eq_zero (s := Finset.univ (α := {y // ¬p y})) fun y _ => by
+        rw [hp x y x.property y.property, map_zero, map_zero, LinearMap.zero_apply], add_zero]
+    exact Finset.sum_congr rfl fun y _ => ih _ y
 
 /-- Relabelling the generators along `e` relabels the iterates: `δᵏ` of `N.reindex e` from `x` to
 `z` is `δᵏ` of `N` from `e.symm x` to `e.symm z`. -/
