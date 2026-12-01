@@ -77,16 +77,35 @@ theorem logEmbedding_apply_inr (S : Finset (HeightOneSpectrum (𝓞 K)))
       Real.log (FinitePlace.mk v.val (x : Kˣ)) :=
   (rfl)
 
-/-- An `S`-unit has normalized absolute value one at every finite place outside `S`. -/
-theorem normalizedAbsValue_inl_eq_one_of_notMem
-    (S : Finset (HeightOneSpectrum (𝓞 K)))
-    (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
+/-- An `S`-unit has adic absolute value one at finite places outside `S`. -/
+@[simp]
+theorem adicAbv_eq_one_of_notMem
+    {S : Set (HeightOneSpectrum (𝓞 K))} (x : S.unit K)
     {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
-    GlobalNumberFields.normalizedAbsValue (Sum.inl v) ((x : Kˣ) : K) = 1 := by
-  have hvone : v.valuation K ((x : Kˣ) : K) = 1 :=
-    Set.unit_valuation_eq_one (S : Set (HeightOneSpectrum (𝓞 K))) K x hv
-  rw [GlobalNumberFields.normalizedAbsValue_inl, HeightOneSpectrum.adicAbv_def, hvone]
+    HeightOneSpectrum.adicAbv K v ((x : Kˣ) : K) = 1 := by
+  rw [HeightOneSpectrum.adicAbv_def, Set.unit_valuation_eq_one S K x hv]
   simp
+
+/-- The degree-normalized logarithms of an `S`-unit at the places in `S` and the infinite places,
+including the distinguished infinite place. -/
+def localLogEmbedding (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    Additive ((S : Set (HeightOneSpectrum (𝓞 K))).unit K) →+
+      (↥(S.disjSum (Finset.univ : Finset (InfinitePlace K))) → ℝ) where
+  toFun x v := Real.log (GlobalNumberFields.normAbs v ((x.toMul : Kˣ) : K))
+  map_zero' := by
+    ext v
+    simp
+  map_add' x y := by
+    ext v
+    simp [Real.log_mul, (GlobalNumberFields.normAbs_pos _ (x.toMul : Kˣ).ne_zero).ne',
+      (GlobalNumberFields.normAbs_pos _ (y.toMul : Kˣ).ne_zero).ne']
+
+@[simp]
+theorem localLogEmbedding_apply (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
+    (v : ↥(S.disjSum (Finset.univ : Finset (InfinitePlace K)))) :
+    localLogEmbedding S (Additive.ofMul x) v =
+      Real.log (GlobalNumberFields.normAbs v ((x : Kˣ) : K)) := (rfl)
 
 /-- The product formula for an `S`-unit, with the finite contribution restricted to `S`. -/
 theorem sum_mult_mul_log_add_sum_log_finitePlace
@@ -101,7 +120,8 @@ theorem sum_mult_mul_log_add_sum_log_finitePlace
         GlobalNumberFields.normalizedAbsValue (Sum.inl v) ((x : Kˣ) : K)) ⊆ S := by
     intro v hv
     by_contra hvS
-    exact hv (normalizedAbsValue_inl_eq_one_of_notMem S x hvS)
+    apply hv
+    simpa only [GlobalNumberFields.normalizedAbsValue_inl] using adicAbv_eq_one_of_notMem x hvS
   have hfinite (v : HeightOneSpectrum (𝓞 K)) :
       GlobalNumberFields.normalizedAbsValue (Sum.inl v) ((x : Kˣ) : K) =
         FinitePlace.mk v ((x : Kˣ) : K) := by

@@ -111,8 +111,8 @@ theorem scalarSumHeight_lt_of_absoluteLogHeightAff_le {n : ℕ} {x z : Fin n →
   · simp only [scalarSumHeight_def, Finset.univ_eq_empty, Finset.sum_empty]
     positivity
   have hN : (n : ℝ) ≠ 0 := by positivity
-  calc scalarSumHeight z ≤ n * absoluteLogHeightAff z :=
-        scalarSumHeight_le_mul_absoluteLogHeightAff z hz
+  calc scalarSumHeight z ≤ n * absoluteLogHeightAff z := by
+        simpa using scalarSumHeight_le_mul_absoluteLogHeightAff z hz
     _ ≤ n * ((n : ℝ)⁻¹ * exp (-((5 * n : ℝ) ^ (3 * n))) * (1 + absoluteLogHeightAff x)) :=
         mul_le_mul_of_nonneg_left hzx (Nat.cast_nonneg n)
     _ = exp (-((5 * n : ℝ) ^ (3 * n))) * (1 + absoluteLogHeightAff x) := by

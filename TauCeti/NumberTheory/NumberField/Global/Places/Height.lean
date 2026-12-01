@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.FiniteSupport.Basic
-public import TauCeti.NumberTheory.Height.NumberField
+public import TauCeti.NumberTheory.Height.ProjectiveTuple
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
@@ -32,8 +32,11 @@ statement holds for `x = 0` as well, where all the terms vanish.
 
 The multiplicative height of a tuple `x` is likewise the product over all places of its largest
 normalized absolute value, `mulHeight x = ∏ᶠ v, max_i ‖x_i‖_v`.
-For the degree-normalized `normAbs`, the corresponding logarithms sum to zero, their absolute
-values sum to twice the absolute scalar height.
+The absolute affine logarithmic height sums the maximum of zero and the degree-normalized
+logarithms `log (normAbs v (x i))` over the places.
+
+For a scalar `x`, the degree-normalized logarithms `log (normAbs v x)` sum to zero, and their
+absolute values sum to twice the absolute scalar height.
 
 ## Main results
 
@@ -65,6 +68,9 @@ values sum to twice the absolute scalar height.
   `TauCeti.GlobalNumberFields.two_mul_absLogHeight₁_eq_finsum_abs_log_normAbs` and
   `TauCeti.GlobalNumberFields.finsum_comp_log_normAbs_eq_sum`: the product, absolute height
   and finite restriction formulas for the degree-normalized absolute values.
+
+* `TauCeti.GlobalNumberFields.absoluteLogHeightAff_eq_finsum_max_log_normAbs`: the absolute
+  affine logarithmic height is the sum of the nonnegative local maxima.
 
 ## References
 
@@ -193,32 +199,63 @@ theorem mulHeight_eq_finprod_iSup_normalizedAbsValue {ι : Type*} [Finite ι] {x
     exact Finite.map_iSup_of_monotoneOn (pow_left_monotoneOn (M₀ := ℝ))
       fun i ↦ Set.mem_Ici.mpr (apply_nonneg w (x i))
 
-/-- The logarithm of the degree-normalized absolute value is the local logarithm divided by
-the degree of the number field. -/
-theorem log_normAbs_eq_div (v : Place K) (x : K) :
-    log (normAbs v x) = log (normalizedAbsValue v x) / Module.finrank ℚ K := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  rw [normAbs_apply, log_rpow (normalizedAbsValue_pos v hx), one_div_mul_eq_div]
-
-private theorem finsum_div {ι : Type*} (f : ι → ℝ) (d : ℝ) :
-    ∑ᶠ i, f i / d = (∑ᶠ i, f i) / d := by
-  simp only [div_eq_mul_inv, finsum_mul]
-
 /-- The product formula for the logarithms of the degree-normalized absolute values. -/
+@[simp]
 theorem finsum_log_normAbs (x : K) : ∑ᶠ v : Place K, log (normAbs v x) = 0 := by
-  simp_rw [log_normAbs_eq_div, finsum_div, finsum_log_normalizedAbsValue, zero_div]
+  simp_rw [log_normAbs_eq_div, div_eq_mul_inv, ← finsum_mul, finsum_log_normalizedAbsValue,
+    zero_mul]
 
 /-- Twice the absolute logarithmic height is the sum of the absolute values of the
 degree-normalized local logarithms. -/
 theorem two_mul_absLogHeight₁_eq_finsum_abs_log_normAbs (x : K) :
     2 * absLogHeight₁ x = ∑ᶠ v : Place K, |log (normAbs v x)| := by
-  simp_rw [log_normAbs_eq_div, abs_div, Nat.abs_cast, finsum_div,
-    ← two_mul_logHeight₁_eq_finsum_abs_log_normalizedAbsValue, absLogHeight₁_eq_div, mul_div_assoc]
+  simp_rw [log_normAbs_eq_div, abs_div, Nat.abs_cast, div_eq_mul_inv, ← finsum_mul,
+    ← two_mul_logHeight₁_eq_finsum_abs_log_normalizedAbsValue, absLogHeight₁_eq_div,
+    div_eq_mul_inv, mul_assoc]
+
+/-- The absolute affine logarithmic height of a finite tuple is the sum over the places of
+the maximum of zero and its degree-normalized local logarithms. -/
+theorem absoluteLogHeightAff_eq_finsum_max_log_normAbs {ι : Type*} [Finite ι] (x : ι → K) :
+    absoluteLogHeightAff x = ∑ᶠ v : Place K, max 0 (⨆ i, log (normAbs v (x i))) := by
+  have hx : (fun o : Option ι ↦ o.elim 1 x) ≠ 0 := fun h ↦
+    one_ne_zero (congrFun h none)
+  rw [absoluteLogHeightAff_eq_logHeightAff_div, logHeightAff_eq_log_mulHeightAff, mulHeightAff_def,
+    mulHeight_eq_finprod_iSup_normalizedAbsValue hx,
+    Real.log_finprod (fun v ↦ zero_lt_one.trans_le (one_le_iSup_option_elim
+      (normalizedAbsValue v) x))]
+  simp only [div_eq_inv_mul, mul_finsum]
+  refine congrArg finsum (funext fun v ↦ ?_)
+  simp only [iSup_option_elim_eq_max, log_normAbs_eq_div]
+  have hd : 0 ≤ (Module.finrank ℚ K : ℝ)⁻¹ := by positivity
+  simp only [div_eq_inv_mul, ← Real.mul_iSup_of_nonneg hd]
+  rw [← mul_zero ((Module.finrank ℚ K : ℝ)⁻¹), ← mul_max_of_nonneg _ _ hd]
+  congr 1
+  rcases isEmpty_or_nonempty ι with h | h
+  · simp
+  rw [max_comm (⨆ i, normalizedAbsValue v (x i)),
+    ← Real.posLog_eq_log_max_one (Real.iSup_nonneg fun i ↦ normalizedAbsValue_nonneg v (x i)),
+    Finite.map_iSup_of_monotoneOn Real.monotoneOn_posLog
+      (fun i ↦ Set.mem_Ici.2 ((by norm_num : (-1 : ℝ) ≤ 0).trans
+        (normalizedAbsValue_nonneg v (x i))))]
+  exact (Finite.map_iSup_of_monotoneOn (g := max (0 : ℝ))
+    (f := fun i : ι ↦ Real.log (normalizedAbsValue v (x i)))
+    ((monotone_const.max monotone_id).monotoneOn (s := Set.univ)) (fun _ ↦ Set.mem_univ _)).symm
 
 section Finset
 
 variable (S : Finset (HeightOneSpectrum (𝓞 K))) {x : K}
+
+/-- If a function on places vanishes at the finite places outside `S`, its sum is the finite
+sum over `S` and the infinite places. -/
+theorem finsum_eq_sum_disjSum_infinitePlace {A : Type*} [AddCommMonoid A] (f : Place K → A)
+    (hf : ∀ v ∉ S, f (.inl v) = 0) :
+    ∑ᶠ v, f v = ∑ v ∈ S.disjSum Finset.univ, f v := by
+  classical
+  refine finsum_eq_sum_of_support_subset _ ?_
+  rintro (v | w) hv
+  · contrapose hv
+    simpa using hf v (by simpa using hv)
+  · simp
 
 /-- If `x` is a unit outside a finite set `S` of finite places and `f 0 = 0`, then the sum of
 `f (log ‖x‖_v)` over all places is a sum over the places of `S` plus a sum over the infinite
@@ -229,12 +266,9 @@ theorem finsum_comp_log_normalizedAbsValue_eq_sum {f : ℝ → ℝ} (hf : f 0 = 
       ∑ v ∈ S, f (log (HeightOneSpectrum.adicAbv K v x)) +
         ∑ w : InfinitePlace K, f (w.mult * log (w x)) := by
   classical
-  rw [finsum_eq_sum_of_support_subset (s := S.disjSum Finset.univ), Finset.sum_disjSum]
-  · simp [log_pow]
-  · rintro (v | w) hv
-    · contrapose hv
-      simp [hS v (by simpa using hv), hf]
-    · simp
+  rw [finsum_eq_sum_disjSum_infinitePlace S _ (fun v hv ↦ by simp [hS v hv, hf]),
+    Finset.sum_disjSum]
+  simp [log_pow]
 
 /-- For an element that is a unit outside `S`, a function of the degree-normalized logarithms
 that vanishes at zero can be summed over just `S` and the infinite places. -/
@@ -243,10 +277,7 @@ theorem finsum_comp_log_normAbs_eq_sum {f : ℝ → ℝ} (hf : f 0 = 0)
     ∑ᶠ v : Place K, f (log (normAbs v x)) =
       ∑ v ∈ S.disjSum Finset.univ, f (log (normAbs v x)) := by
   classical
-  simp_rw [log_normAbs_eq_div]
-  rw [finsum_comp_log_normalizedAbsValue_eq_sum S
-    (f := fun t ↦ f (t / Module.finrank ℚ K)) (by simpa using hf) hS, Finset.sum_disjSum]
-  simp [log_pow]
+  exact finsum_eq_sum_disjSum_infinitePlace S _ (fun v hv ↦ by simp [hS v hv, hf])
 
 /-- **The product formula** in logarithmic form, for an element `x` of a number field which is a
 unit outside a finite set `S` of finite places: the logarithms of its absolute values at the

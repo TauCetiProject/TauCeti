@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.MeasureTheory.Covering.PackingNumber
 
-import Mathlib.LinearAlgebra.Dimension.DivisionRing
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
 
 /-!
@@ -313,19 +313,6 @@ end Normed
 
 end TauCeti
 
-namespace AddMonoidHom
-
-/-- The real span of the image of an additive homomorphism has rank at most any natural
-upper bound on the integer rank of its domain. -/
-theorem rank_span_range_le {M E : Type*} [AddCommGroup M] [AddCommGroup E] [Module ℝ E]
-    (f : M →+ E) {r : ℕ} (hr : Module.rank ℤ M ≤ r) :
-    Module.rank ℝ (Submodule.span ℝ (f.toIntLinearMap.range : Set E)) ≤ r := by
-  simpa using
-    (Cardinal.lift_le.2 (Submodule.rank_span_le_rank (K := ℝ) f.toIntLinearMap.range)).trans
-      ((lift_rank_range_le f.toIntLinearMap).trans (Cardinal.lift_le.2 hr))
-
-end AddMonoidHom
-
 namespace Seminorm
 
 variable {M E : Type*} [AddCommGroup M] [AddCommGroup E] [Module ℝ E]
@@ -341,7 +328,9 @@ theorem card_le_of_rank_le (p : Seminorm ℝ E) (f : M →+ E) {r : ℕ} (hr : M
   classical
   -- The real span `V` of the image of `f` has dimension at most `r`.
   let V := Submodule.span ℝ (f.toIntLinearMap.range : Set E)
-  have hVr : Module.rank ℝ V ≤ r := f.rank_span_range_le hr
+  have hVr : Module.rank ℝ V ≤ r := by
+    simpa [V] using (f.toIntLinearMap.lift_rank_span_range_le (K := ℝ)).trans
+      (Cardinal.lift_le.2 hr)
   have : FiniteDimensional ℝ V :=
     Module.rank_lt_aleph0_iff.1 (hVr.trans_lt (Cardinal.natCast_lt_aleph0))
   -- Restrict `p` to `V`, making `V` a seminormed space.

@@ -264,6 +264,14 @@ noncomputable def normAbs (v : Place K) : K →*₀ ℝ where
 theorem normAbs_apply (v : Place K) (x : K) :
     normAbs v x = normalizedAbsValue v x ^ ((1 : ℝ) / Module.finrank ℚ K) := (rfl)
 
+/-- The logarithm of the degree-normalized absolute value is the local logarithm divided by
+the degree of the number field. -/
+theorem log_normAbs_eq_div (v : Place K) (x : K) :
+    Real.log (normAbs v x) = Real.log (normalizedAbsValue v x) / Module.finrank ℚ K := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  rw [normAbs_apply, Real.log_rpow (normalizedAbsValue_pos v hx), one_div_mul_eq_div]
+
 /-- At a finite place `v`, the degree-normalized absolute value is the `[K : ℚ]`-th root of the
 `v`-adic absolute value. -/
 @[simp]

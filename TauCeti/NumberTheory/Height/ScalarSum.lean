@@ -140,16 +140,16 @@ theorem absoluteLogHeightAff_le_scalarSumHeight {n : ℕ} (x : Fin n → F) :
       absoluteLogHeightAff_eq_logHeightAff_div, scalarSumHeight_eq_div]
     exact div_le_div_of_nonneg_right (logHeightAff_le_sum_logHeight₁ y) (Nat.cast_nonneg _)
   · obtain ⟨i, hi⟩ := not_forall.mp hx
-    have h : ¬ IsIntegral ℚ ((Fin.cons 1 x : Fin (n + 1) → F) i.succ) := by
-      simpa using fun h : IsIntegral ℚ (x i) ↦ hi h.isAlgebraic
-    rw [absoluteLogHeightAff_def, absoluteProjectiveTupleHeight_of_not_isIntegral h, Real.log_one]
+    have h := absoluteProjectiveTupleHeight_of_not_isIntegral
+      (x := fun o : Option (Fin n) ↦ o.elim 1 x) (i := some i) (fun h ↦ hi h.isAlgebraic)
+    rw [absoluteLogHeightAff_def, h, Real.log_one]
     exact scalarSumHeight_nonneg x
 
-/-- The scalar-sum height of an algebraic `n`-tuple is at most `n` times its absolute
-  affine logarithmic height. -/
-theorem scalarSumHeight_le_mul_absoluteLogHeightAff {n : ℕ} (x : Fin n → F)
+/-- The scalar-sum height of a finite algebraic tuple is at most its absolute affine logarithmic
+height times the number of coordinates. -/
+theorem scalarSumHeight_le_mul_absoluteLogHeightAff (x : ι → F)
     (hx : ∀ i, IsAlgebraic ℚ (x i)) :
-    scalarSumHeight x ≤ n * absoluteLogHeightAff x := by
+    scalarSumHeight x ≤ Fintype.card ι * absoluteLogHeightAff x := by
   obtain ⟨K, f, y, rfl⟩ := exists_numberField_comp hx
   rw [absoluteLogHeightAff_comp, scalarSumHeight_comp,
     absoluteLogHeightAff_eq_logHeightAff_div, scalarSumHeight_eq_div, ← mul_div_assoc]

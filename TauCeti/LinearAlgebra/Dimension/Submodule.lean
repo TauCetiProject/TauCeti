@@ -444,6 +444,17 @@ theorem finrank_comap_subtype {R M : Type*} [Semiring R] [AddCommMonoid M] [Modu
 
 end Submodule
 
+/-- In a scalar tower, the rank of the span of the range over the larger scalar ring is at
+most the rank of the domain over the smaller ring. -/
+theorem LinearMap.lift_rank_span_range_le
+    {R K : Type*} {M : Type u} {E : Type v} [CommRing R] [Nontrivial R] [DivisionRing K]
+    [SMulWithZero R K] [FaithfulSMul R K] [IsScalarTower R K K]
+    [AddCommGroup M] [Module R M] [AddCommGroup E] [Module R E] [Module K E] [IsScalarTower R K E]
+    (f : M →ₗ[R] E) :
+    Cardinal.lift.{u} (Module.rank K (Submodule.span K (f.range : Set E))) ≤
+      Cardinal.lift.{v} (Module.rank R M) :=
+  (Cardinal.lift_le.2 (Submodule.rank_span_le_rank f.range)).trans (lift_rank_range_le f)
+
 namespace LinearMap
 
 variable {𝕜 M N : Type*} {M' : Type u} {N' : Type v} [Semiring 𝕜] [StrongRankCondition 𝕜]
