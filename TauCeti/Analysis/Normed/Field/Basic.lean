@@ -227,4 +227,27 @@ theorem norm_sub_div_le_of_dist_div_le {𝕜 : Type*} [NormedField 𝕜] {F w c 
   calc ‖F - w / c‖ ≤ η / ‖c‖ * ‖w‖ := hmul
     _ = η * ‖w / c‖ := by rw [norm_div]; ring
 
+/-- A quotient perturbation bound. If the first denominator has norm at least one and the
+second numerator has norm at most that of its denominator, the quotient difference is
+bounded by the sum of the numerator and denominator differences. -/
+theorem norm_div_sub_div_le_of_one_le_norm {𝕜 : Type*} [NormedField 𝕜]
+    {a b c d : 𝕜} (ha : 1 ≤ ‖a‖) (hd : ‖d‖ ≤ ‖c‖) :
+    ‖b / a - d / c‖ ≤ ‖b - d‖ + ‖a - c‖ := by
+  by_cases hc : c = 0
+  · subst c
+    have hd0 : d = 0 := by simpa using hd
+    subst d
+    simp only [zero_div, sub_zero, norm_div]
+    exact (div_le_self (norm_nonneg _) ha).trans (le_add_of_nonneg_right (norm_nonneg _))
+  have ha' := norm_pos_iff.mp (zero_lt_one.trans_le ha)
+  have he : b / a - d / c = ((b - d) - (d / c) * (a - c)) / a := by
+    field_simp
+    ring
+  rw [he, norm_div]
+  refine (div_le_self (norm_nonneg _) ha).trans
+    ((norm_sub_le (b - d) ((d / c) * (a - c))).trans ?_)
+  rw [norm_mul, norm_div]
+  exact add_le_add_right (mul_le_of_le_one_left (norm_nonneg (a - c))
+    ((div_le_one (norm_pos_iff.mpr hc)).mpr hd)) _
+
 end TauCeti
