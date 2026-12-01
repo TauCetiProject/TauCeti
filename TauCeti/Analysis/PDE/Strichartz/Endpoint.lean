@@ -97,6 +97,8 @@ transfers the bound from the finite sums of atoms to `F` and `G`.
 * `TauCeti.exists_enorm_integral_adjoint_le_of_endpoint`: the endpoint dual estimate.
 * `TauCeti.exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_endpoint`: the retarded
   endpoint estimate.
+* `TauCeti.integrable_adjoint_apply`: the dual integrands `t ↦ U(t)* F(t)` of an integrable `F`
+  are integrable.
 
 ## References
 
@@ -482,8 +484,10 @@ private theorem norm_adjoint_le {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥
   exact ((U t)†).le_of_opNorm_le h v
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ H] in
-/-- The dual integrands of an integrable family are integrable. -/
-private theorem integrable_adjoint {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥0} (hM : ∀ t, ‖U t‖ₑ ≤ M)
+/-- The dual integrands of an integrable family are integrable: for bounded operators
+`U(t) : H → L²(X, μ)`, `‖U(t)‖ ≤ M`, depending measurably on `t`, and an integrable
+`F : ℝ → L²(X, μ)`, the function `t ↦ U(t)* F(t)` is integrable. -/
+theorem integrable_adjoint_apply {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥0} (hM : ∀ t, ‖U t‖ₑ ≤ M)
     (hUm : ∀ G : ℝ → Lp E 2 μ, AEStronglyMeasurable G →
       AEStronglyMeasurable fun t ↦ ((U t)†) (G t))
     {F : ℝ → Lp E 2 μ} (hF : Integrable F) : Integrable fun t ↦ ((U t)†) (F t) :=
@@ -507,8 +511,8 @@ private theorem enorm_setIntegral_inner_adjoint_le_tsum_tsum {U : ℝ → H →L
     ∑ i ∈ Finset.range (2 * N), Lp.dyadicLayer ((i : ℤ) - N) (G t)
   have hint (k l : ℤ) : Integrable (fun z : ℝ × ℝ ↦ ⟪((U z.1)†) (Lp.dyadicLayer k (F z.1)),
       ((U z.2)†) (Lp.dyadicLayer l (G z.2))⟫_𝕜) (volume.prod volume) :=
-    (integrable_adjoint hM hUm (hF.dyadicLayer k)).inner_fst_snd
-      (integrable_adjoint hM hUm (hG.dyadicLayer l))
+    (integrable_adjoint_apply hM hUm (hF.dyadicLayer k)).inner_fst_snd
+      (integrable_adjoint_apply hM hUm (hG.dyadicLayer l))
   -- The pairing of the truncations expands into the pairings of the layers.
   have hsum (N : ℕ) :
       ∫ z in R, ⟪((U z.1)†) (FN N z.1), ((U z.2)†) (GN N z.2)⟫_𝕜 ∂(volume.prod volume) =
@@ -624,8 +628,8 @@ theorem exists_enorm_setIntegral_inner_adjoint_le_of_endpoint {σ : ℝ} (hσ : 
     finiteness
   refine ⟨B.toNNReal, fun U hM hD hK hUm R hR F G hF hG ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hB]
-  have hUF (k : ℤ) := integrable_adjoint hM hUm (hF.dyadicLayer k)
-  have hUG (l : ℤ) := integrable_adjoint hM hUm (hG.dyadicLayer l)
+  have hUF (k : ℤ) := integrable_adjoint_apply hM hUm (hF.dyadicLayer k)
+  have hUG (l : ℤ) := integrable_adjoint_apply hM hUm (hG.dyadicLayer l)
   set y : ℤ → ℝ≥0∞ := fun k ↦ 2 ^ ((k : ℝ) * r'.toReal⁻¹) * levelNorm μ F k
   set z : ℤ → ℝ≥0∞ := fun l ↦ 2 ^ ((l : ℝ) * r'.toReal⁻¹) * levelNorm μ G l
   set w : ℤ → ℝ≥0∞ := fun m ↦ 2 ^ (-(δ / 2 * |(m : ℝ)|))
@@ -680,7 +684,7 @@ theorem exists_enorm_integral_adjoint_le_of_endpoint {σ : ℝ} (hσ : 1 < σ)
     (μ := μ) (E := E) hσ hb hbσ hp hr' A M K
   refine ⟨NNReal.sqrt C, fun U hM hD hK hUm F hF ↦
     enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := 𝕜)
-      (integrable_adjoint hM hUm hF) ?_⟩
+      (integrable_adjoint_apply hM hUm hF) ?_⟩
   have h := hC U hM hD hK hUm Set.univ MeasurableSet.univ F F hF hF
   rwa [Measure.restrict_univ] at h
 
@@ -718,7 +722,7 @@ theorem exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_endpoint {σ :
   refine ⟨C, fun U hM hD hK hUm F G hF hG ↦ ?_⟩
   have hφ : Integrable (fun z : ℝ × ℝ ↦ ⟪((U z.1)†) (F z.1), ((U z.2)†) (G z.2)⟫_𝕜)
       (volume.prod volume) :=
-    (integrable_adjoint hM hUm hF).inner_fst_snd (integrable_adjoint hM hUm hG)
+    (integrable_adjoint_apply hM hUm hF).inner_fst_snd (integrable_adjoint_apply hM hUm hG)
   rw [integral_setIntegral_Iio_eq_setIntegral hφ.integrableOn]
   exact hC U hM hD hK hUm _ (measurableSet_lt measurable_fst measurable_snd) F G hF hG
 
