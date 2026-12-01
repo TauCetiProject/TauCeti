@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
 public import TauCeti.Analysis.Distribution.TestFunction.WeightedENorm
 public import TauCeti.Analysis.Normed.Module.Exhaustion
-public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Face-flat separable Banach carriers of smooth functions
