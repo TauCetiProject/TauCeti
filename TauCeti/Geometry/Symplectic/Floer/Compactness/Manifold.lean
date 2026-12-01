@@ -583,12 +583,12 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_extChartAt_s
 omit [FiniteDimensional ℝ E] in
 /-- **The Floer energy over a subdomain as a Bochner integral, for a manifold target.** Let `u` be
 `C¹` on an open set `S ⊆ ℝ × ℝ`, let the Hamiltonian vector fields of `K = K_s ds + K_t dt` be
-continuous on `S × M` as maps into the tangent bundle, and let `Ω ⊆ S` be measurable with Floer
+continuous on `S × M` as maps into the tangent bundle, and let `Ω ⊆ S` have Floer
 energy density nonnegative on `Ω`. If the energy of `u` over `S` is at most `E ≥ 0`, then the
 density is integrable on `Ω` and its integral over `Ω` is at most `E`. The vector-space case is
 `TauCeti.SymplecticForm.integrableOn_and_setIntegral_floerEnergyDensity_le`. -/
 theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SmoothTwoForm I M)
-    {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩ : MeasurableSet Ω) (hΩS : Ω ⊆ S)
+    {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩS : Ω ⊆ S)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u S)
     (hXs : ContinuousOn (fun p : (ℝ × ℝ) × M ↦
       (⟨p.2, ω.hamiltonianVectorField (Ks p.1) p.2⟩ : TangentBundle I M)) (S ×ˢ univ))
@@ -598,9 +598,8 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SmoothTwoForm I
     (hE : ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω ∧
       ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E :=
-  integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
-    (((ω.continuousOn_floerEnergyDensity hS hu hXs hXt).mono hΩS).aestronglyMeasurable hΩ)
-    (ae_restrict_of_forall_mem hΩ hf0) hΩS hE0 hE
+  integrableOn_and_setIntegral_le_of_continuousOn_of_setLIntegral_ofReal_le hS
+    (ω.continuousOn_floerEnergyDensity hS hu hXs hXt) hΩS hf0 hE0 hE
 
 end SmoothTwoForm
 

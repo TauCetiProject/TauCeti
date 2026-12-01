@@ -1409,21 +1409,7 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SymplecticForm 
     (hE : ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω ∧
       ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E := by
-  have hcont := ω.continuousOn_floerEnergyDensity hS hu hKs hKt
-  -- The set where the density is negative is measurable and misses `Ω`, hence is `Ω`-null.
-  have hT : IsOpen (S ∩ ω.floerEnergyDensity Ks Kt u ⁻¹' Iio 0) :=
-    hcont.isOpen_inter_preimage hS isOpen_Iio
-  have hT0 : (volume.restrict Ω) (S ∩ ω.floerEnergyDensity Ks Kt u ⁻¹' Iio 0) = 0 := by
-    rw [Measure.restrict_apply hT.measurableSet]
-    convert measure_empty (μ := volume)
-    refine eq_empty_of_forall_notMem fun z hz ↦ ?_
-    exact absurd (hf0 z hz.2) (not_le.2 hz.1.2)
-  have hnonneg : 0 ≤ᵐ[volume.restrict Ω] ω.floerEnergyDensity Ks Kt u := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hT0,
-      ae_restrict_of_ae_restrict_of_subset hΩS (ae_restrict_mem hS.measurableSet)] with z hzT hzS
-    exact not_lt.1 fun h ↦ hzT ⟨hzS, h⟩
-  exact integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
-    ((hcont.aestronglyMeasurable hS.measurableSet).mono_measure
-      (Measure.restrict_mono_set _ hΩS)) hnonneg hΩS hE0 hE
+  exact integrableOn_and_setIntegral_le_of_continuousOn_of_setLIntegral_ofReal_le hS
+    (ω.continuousOn_floerEnergyDensity hS hu hKs hKt) hΩS hf0 hE0 hE
 
 end TauCeti.SymplecticForm
