@@ -26,6 +26,7 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 
 * `Complex.exp_pi_mul_I_mul_eq_of_sub_eq`: `exp (π i a) = exp (π i b)` whenever `a - b` is an
   even integer.
+* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`.
 * `Complex.exists_int_eq_of_exp_pi_mul_I_eq`: if `exp (π x i)` is real for real `x`, then
   `x` is an integer `k` and `exp (π x i) = (-1) ^ k`.
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
@@ -63,6 +64,10 @@ namespace Complex
 theorem exp_pi_mul_I_mul_eq_of_sub_eq {a b : ℂ} {m : ℤ} (h : a - b = 2 * m) :
     cexp (π * I * a) = cexp (π * I * b) :=
   exp_eq_exp_iff_exists_int.mpr ⟨m, by linear_combination (π * I) * h⟩
+
+/-- The sign `(-1) ^ n` as an exponential: `(-1) ^ n = exp (n π i)` for an integer `n`. -/
+theorem neg_one_zpow_eq_exp_intCast_mul_pi_mul_I (n : ℤ) : (-1 : ℂ) ^ n = cexp (n * (π * I)) := by
+  rw [exp_intCast_mul, exp_pi_mul_I]
 
 /-- If `exp (π x i)` is a real number `u` for a real number `x`, then `x` is an integer `k` with
 `(-1) ^ k = u`. -/

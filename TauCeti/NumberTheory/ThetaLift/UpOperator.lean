@@ -246,9 +246,9 @@ end UpFamily
 
 section UpOperator
 
-variable {k A F R : Type*} [CommRing k] [CommRing A] [CommRing F] [Algebra A F] [Monoid R]
+variable {k A F R : Type*} [CommSemiring k] [CommRing A] [CommRing F] [Algebra A F] [Monoid R]
   [Fintype R] [DecidableEq R] {m : Type*} [Fintype m] [DecidableEq m] {V : Type*}
-  [AddCommGroup V] [Module k V]
+  [AddCommMonoid V] [Module k V]
 
 /-- The operator `Up = π(D) ∑_y ψ(y_l) π(g_y)` on a representation `π` of `GL_m(F)`, the sum over
 the vectors `y` of `m → R` whose entry at `l` is a unit. Here `g` is an integral family, in the

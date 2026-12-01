@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+import Mathlib.Analysis.Normed.Operator.Banach
 
 /-!
 # Hölder spaces of sections of a vector bundle
@@ -61,6 +62,8 @@ section (`TauCeti.HolderSection.toSection`), which is continuous. Conversely a s
 * `TauCeti.HolderSection.norm_coord_toSection_le`: the readings are bounded by the norm.
 * `TauCeti.HolderSection.continuous_coord_toSection`: the readings at a point depend continuously
   on the element.
+* `TauCeti.HolderSection.continuous_of_continuous_coord_chart`: a linear map from a Banach space
+  into `C^{k,α}(V)` is continuous when its pointwise readings are, by the closed graph theorem.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_iff_exists_toSection_eq`: the sections with
   `C^{k,α}` readings are exactly the underlying sections of the elements of `C^{k,α}(V)`.
 
@@ -277,6 +280,20 @@ theorem continuous_coord_toSection {i : Fin A.n} {y : E} (hy : y ∈ A.image i) 
     ((continuous_apply i).comp continuous_subtypeVal)).congr fun w ↦ ?_
   rw [Function.comp_apply, Function.comp_apply, coord_toSection w i ⟨y, hy⟩,
     ← CkHolderSpaceOn.extend_apply]
+
+/-- **Continuity from pointwise readings.** When the model fibre is complete, a linear map from a
+Banach space into `C^{k,α}(V)` is continuous as soon as the reading of the underlying section at the
+image of each point of each chart domain depends continuously on the argument: by the closed graph
+theorem, since these readings determine the section. -/
+theorem continuous_of_continuous_coord_chart {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [CompleteSpace X] [CompleteSpace F] (L : X →ₗ[ℝ] HolderSection A k α)
+    (h : ∀ i x, x ∈ A.dom i → Continuous fun u ↦ A.coord i (toSection (L u)) (A.chart i x)) :
+    Continuous L :=
+  L.continuous_of_seq_closed_graph fun _ w v hu hv ↦ ext <| funext fun x ↦
+    let ⟨i, hx⟩ := A.exists_mem_dom x
+    A.eq_of_coord_chart_eq hx <| tendsto_nhds_unique
+      (((continuous_coord_toSection (A.mem_image.2 ⟨x, hx, rfl⟩)).tendsto v).comp hv)
+      (((h i x hx).tendsto w).comp hu)
 
 /-- The element of `C^{k,α}(V)` defined by a section whose readings are `C^{k,α}`. -/
 def ofSection (s : ∀ x, V x) (hs : A.MemHolderSection k α s) : HolderSection A k α :=

@@ -337,6 +337,14 @@ theorem isMicrolocallySmoothAt_of_notMem_waveFrontSet {T : 𝓓'(Ω, ℂ)} {x ξ
     (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.waveFrontSet) : T.IsMicrolocallySmoothAt x ξ :=
   not_not.1 fun hs => h ⟨hx, hξ, hs⟩
 
+/-- Microlocal smoothness passes to a distribution with a smaller wave front set: if
+`WF(S) ⊆ WF(T)` and `T` is microlocally smooth at `(x, ξ)` with `x ∈ Ω` and `ξ ≠ 0`, then so is
+`S`. -/
+theorem IsMicrolocallySmoothAt.of_waveFrontSet_subset {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (hST : S.waveFrontSet ⊆ T.waveFrontSet) (hx : x ∈ Ω) (hξ : ξ ≠ 0)
+    (h : T.IsMicrolocallySmoothAt x ξ) : S.IsMicrolocallySmoothAt x ξ :=
+  isMicrolocallySmoothAt_of_notMem_waveFrontSet hx hξ fun hm ↦ (hST hm).2.2 h
+
 /-- The wave front set lies in `Ω × (E \ {0})`. -/
 theorem waveFrontSet_subset (T : 𝓓'(Ω, ℂ)) :
     T.waveFrontSet ⊆ (Ω : Set E) ×ˢ {0}ᶜ :=
@@ -411,6 +419,12 @@ theorem IsMicrolocallySmoothAt.smul {T : 𝓓'(Ω, ℂ)} {x ξ : E} (h : T.IsMic
   refine ⟨‖c‖ * C, fun η hη => ?_⟩
   rw [localFourier_smul, norm_mul, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (hC η hη) (norm_nonneg c)
+
+/-- A real multiple of `T` is microlocally smooth wherever `T` is: `IsMicrolocallySmoothAt.smul`
+for the real scalar action on complex distributions. -/
+theorem IsMicrolocallySmoothAt.real_smul {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySmoothAt x ξ) (r : ℝ) : (r • T).IsMicrolocallySmoothAt x ξ :=
+  Complex.coe_smul r T ▸ h.smul (r : ℂ)
 
 /-- A nonzero scalar multiple of `T` is microlocally smooth exactly where `T` is. -/
 theorem isMicrolocallySmoothAt_smul_iff_of_ne_zero {T : 𝓓'(Ω, ℂ)} {x ξ : E} {c : ℂ}

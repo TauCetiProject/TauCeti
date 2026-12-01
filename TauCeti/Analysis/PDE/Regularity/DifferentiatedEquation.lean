@@ -32,9 +32,11 @@ coefficients the derivative also falls on `a`, and `∂ₑu` solves
 
 The commutator `∂ᵢ((∂ₑaⁱʲ) ∂ⱼu)` is a distribution in general. Once `u` has second weak
 derivatives it is the function `∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`, which lies in `L²_loc(Ω)` when
-`u ∈ H²_loc(Ω)`. This is the induction step of interior `Hᵏ` regularity for differentiable
-coefficients: interior `H²` regularity for `∂ₑu`, a solution of an equation with `L²` data, puts
-`u` in `H³`, and so on.
+`u ∈ H²_loc(Ω)`. This computation serves the tangential step of half-space regularity
+(`TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic`). Interior `Hᵏ` regularity is proved in
+`TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients` for coefficients in
+`W^{k+1,∞}`, where the derivative `∂ᵢ` falls on the Sobolev product `(∂ₑaⁱʲ) ∂ⱼu` instead
+(`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`).
 
 All three statements are identities against test functions and need neither ellipticity, nor
 boundedness of the coefficients, nor a boundary condition on `u`. Moving a derivative across the
@@ -44,6 +46,8 @@ right-hand side contains `∂ᵢ∂ₑaⁱʲ`, needs them to be `C²`; the Leibn
 
 ## Main declarations
 
+* `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_sum_sum`: the energy form of a continuous
+  coefficient field against a test function, entry by entry.
 * `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_neg_sub_of_hasWeakLineDerivOn`: a weak derivative
   `∂ₑ` moves from the solution onto the test function across the energy form of a `C¹`
   coefficient field, at the cost of the energy form of the coefficient field `∂ₑa`.
@@ -52,6 +56,8 @@ right-hand side contains `∂ᵢ∂ₑaⁱʲ`, needs them to be `C²`; the Leibn
   function is integration against the function `-∂ᵢ(Bⁱʲ ∂ⱼu)`.
 * `TauCeti.PDE.ae_sum_sum_eq_neg_of_hasWeakLineDerivOn`: a weak solution of
   `-∂ᵢ(aⁱʲ ∂ⱼu) = f` with second weak derivatives satisfies the equation almost everywhere.
+* `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_contDiff`: conversely, a `C²`
+  function satisfying the equation pointwise is a weak solution.
 * `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn`: the weak
   derivative `∂ₑu` of a weak solution with second weak derivatives solves the differentiated
   equation with the data `∂ₑf + ∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`.
@@ -82,7 +88,7 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 
 /-- The drift- and mass-free energy form of `w ∈ H¹(Ω)` against a test function `φ`, entry by
 entry: `a(w, φ) = ∑ᵢ ∑ⱼ ∫ (∂ᵢφ) (aⁱʲ ∂ⱼw)`, each integral taken over the whole space. -/
-private theorem energyFormH1_ofTestFunctionₗ_eq_sum_sum {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+theorem energyFormH1_ofTestFunctionₗ_eq_sum_sum {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     (ha : ∀ i j, ContinuousOn (fun x => a x i j) Omega) (w : W1p mu Omega 2)
     (φ : 𝓓(Omega, ℝ)) :
     energyFormH1 a 0 0 w (W1p.ofTestFunctionₗ mu Omega 2 φ) =
@@ -264,6 +270,55 @@ theorem ae_sum_sum_eq_neg_of_hasWeakLineDerivOn
   rw [hset, hset]
   simp only [neg_mul, integral_neg]
   linarith
+
+/-- **A classical solution is a weak solution.** Let `Ω` be bounded, let the entries of `a` be
+`C¹` on `Ω`, and let `u ∈ H¹(Ω)` agree almost everywhere on `Ω` with a `C²` function `w` on the
+whole space which satisfies
+
+`∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼw + aⁱʲ ∂ᵢ∂ⱼw) = -f` at every point of `Ω`,
+
+where `∂ᵢ` is the derivative along the `i`-th standard basis vector `bᵢ` and
+`∂ᵢ∂ⱼw = D²w(bᵢ, bⱼ)`. Then `u` is a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`:
+`∫_Ω ⟨∇φ, a ∇u⟩ = ∫_Ω f φ` for every test function `φ`. This is the converse of
+`TauCeti.PDE.ae_sum_sum_eq_neg_of_hasWeakLineDerivOn`. No ellipticity or boundedness of `a` is
+needed, and no boundary condition is imposed on `u`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_contDiff
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (ha : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Omega)
+    {f w : EuclideanSpace ℝ ι → ℝ} (hw : ContDiff ℝ 2 w) {u : W1p mu Omega 2}
+    (hu : W1p.value u =ᵐ[mu.restrict Omega] w)
+    (hwf : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∑ i, ∑ j,
+      (fderiv ℝ (fun y => a y i j) x (EuclideanSpace.basisFun ι ℝ i) *
+          fderiv ℝ w x (EuclideanSpace.basisFun ι ℝ j) +
+        a x i j * fderiv ℝ (fderiv ℝ w) x (EuclideanSpace.basisFun ι ℝ i)
+          (EuclideanSpace.basisFun ι ℝ j)) = -f x)
+    (φ : 𝓓(Omega, ℝ)) :
+    energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) = ∫ x in Omega, f x * φ x ∂mu := by
+  have hw1 : ContDiff ℝ 1 (fderiv ℝ w) := hw.fderiv_right (m := 1) (by norm_num)
+  -- The first derivatives `∂ⱼw` lie in `H¹(Ω)`, as `D j`, and are the weak derivatives of `u`.
+  choose D hDv hDg using fun j => W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
+    (mu := mu) (Omega := Omega) (p := 2) isOpen_univ
+    (hw1.clm_apply contDiff_const : ContDiff ℝ 1 fun x =>
+      fderiv ℝ w x (EuclideanSpace.basisFun ι ℝ j)).contDiffOn
+    hb.isCompact_closure subset_closure (subset_univ _)
+  have hug := W1p.gradient_ae_eq_of_contDiffOn u (hw.of_le (by norm_num)).contDiffOn hu
+  have hD : ∀ j, HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.value (D j))
+      (EuclideanSpace.basisFun ι ℝ j) := fun j =>
+    ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (EuclideanSpace.basisFun ι ℝ j)).congr_ae_deriv (by
+      filter_upwards [hug, hDv j] with x h1 h2
+      rw [h2, innerSL_apply_apply, h1, inner_gradient_left])
+  rw [energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_of_hasWeakLineDerivOn ha hD, ← integral_neg]
+  refine integral_congr_ae ?_
+  filter_upwards [hug, ae_all_iff.2 hDg, ae_restrict_mem Omega.isOpen.measurableSet]
+    with x h1 h2 hx
+  have h2w : ∀ i j, fderiv ℝ (fun y => fderiv ℝ w y (EuclideanSpace.basisFun ι ℝ j)) x
+      (EuclideanSpace.basisFun ι ℝ i) = fderiv ℝ (fderiv ℝ w) x (EuclideanSpace.basisFun ι ℝ i)
+        (EuclideanSpace.basisFun ι ℝ j) := fun i j => by
+    rw [fderiv_clm_apply (hw1.differentiable one_ne_zero x) (differentiableAt_const _)]
+    simp
+  simp only [h1, h2, inner_gradient_left, h2w]
+  rw [hwf x hx]
+  ring
 
 /-- **The differentiated equation for `C²` coefficients.** Let the entries of `a` be `C²` on
 `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`, in the sense that

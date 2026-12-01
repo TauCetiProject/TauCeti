@@ -55,6 +55,10 @@ For a countable first factor with measurable singletons, the converse is charact
 then gives a measure bind (`MeasureTheory.Measure.map_uncurry_prod_eq_bind_map`), with evaluation
 specializations for function-valued and product laws.
 
+`MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
+on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
+`MeasureTheory.Measure.map_prod_map`.
+
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
 identical factors negates the difference.
@@ -71,11 +75,37 @@ by a set `s` gives no first-marginal mass to a point at distance at least `r` fr
 
 Projecting the graph pushforward along `(T, id)` onto the second coordinate recovers the original
 measure (`MeasureTheory.Measure.snd_map_prodMk_id₀` and `MeasureTheory.Measure.snd_map_prodMk_id`).
+
+Product-measure equality cancels a factor admitting a set of finite positive measure
+(`MeasureTheory.Measure.eq_of_prod_eq_right`, `MeasureTheory.Measure.eq_of_prod_eq_left`), yielding
+single-factor invariance from product pushforward invariance
+(`MeasureTheory.Measure.map_eq_self_of_prod_map_left`,
+`MeasureTheory.Measure.map_eq_self_of_prod_map_right`).
 -/
 
 public section
 
 open scoped ENNReal
+
+namespace MeasureTheory.MeasurePreserving
+
+/-- Measure-preserving maps on both factors preserve the product if s-finiteness of the target
+right measure implies s-finiteness of the source right measure. In particular, this condition
+holds for a self-map preserving the right measure. -/
+theorem prodMap_of_sfinite_imp {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace γ] [MeasurableSpace δ] {μ : Measure α} {μ' : Measure β}
+    {ν : Measure γ} {ν' : Measure δ} {f : α → β} {g : γ → δ}
+    (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
+    (hν : SFinite ν' → SFinite ν) :
+    MeasurePreserving (Prod.map f g) (μ.prod ν) (μ'.prod ν') := by
+  refine ⟨hf.measurable.prodMap hg.measurable, ?_⟩
+  by_cases hs : SFinite ν
+  · rw [← Measure.map_prod_map _ _ hf.measurable hg.measurable, hf.map_eq, hg.map_eq]
+  · have hs' : ¬ SFinite ν' := fun h ↦ hs (hν h)
+    simp only [Measure.prod_eq_zero_of_not_sfinite hs, Measure.prod_eq_zero_of_not_sfinite hs',
+      Measure.map_zero]
+
+end MeasureTheory.MeasurePreserving
 
 namespace MeasureTheory.Measure
 
@@ -561,5 +591,45 @@ theorem snd_map_prodMk_id {X S : Type*} [MeasurableSpace X] [MeasurableSpace S]
     {μ : Measure X} {T : X → S} (hT : Measurable T) :
     (μ.map fun x ↦ (T x, x)).snd = μ :=
   snd_map_prodMk_id₀ hT.aemeasurable
+
+/-- Left-factor cancellation for product measures: if `μ'.prod η = μ.prod η` and `η` is `s`-finite
+with a set of finite positive measure, then `μ' = μ`. -/
+theorem eq_of_prod_eq_right {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ μ' : Measure α} {η : Measure β} [SFinite η]
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) (hprod : μ'.prod η = μ.prod η) :
+    μ' = μ := by
+  obtain ⟨V, hV_ne, hV_fin⟩ := hη
+  refine Measure.ext fun S _ ↦ (ENNReal.mul_left_inj hV_ne hV_fin).1 ?_
+  simpa only [prod_prod] using congrArg (fun m ↦ m (S ×ˢ V)) hprod
+
+/-- Right-factor cancellation for product measures: if `μ.prod η' = μ.prod η`, both `η` and `η'`
+are `s`-finite, and `μ` has a set of finite positive measure, then `η' = η`. -/
+theorem eq_of_prod_eq_left {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {η η' : Measure β} [SFinite η] [SFinite η']
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤) (hprod : μ.prod η' = μ.prod η) :
+    η' = η := by
+  obtain ⟨U, hU_ne, hU_fin⟩ := hμ
+  refine Measure.ext fun T _ ↦ (ENNReal.mul_right_inj hU_ne hU_fin).1 ?_
+  simpa only [prod_prod] using congrArg (fun m ↦ m (U ×ˢ T)) hprod
+
+/-- If `f` is a.e. measurable, `(μ.prod η).map (Prod.map f id) = μ.prod η`, and `η` is `s`-finite
+with a set of finite positive measure, then `μ.map f = μ`. -/
+theorem map_eq_self_of_prod_map_left {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {η : Measure β} [SFinite η] {f : α → α} (hf : AEMeasurable f μ)
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) (hprod : (μ.prod η).map (Prod.map f id) = μ.prod η) :
+    μ.map f = μ :=
+  eq_of_prod_eq_right hη <| by
+    conv_lhs => rw [← map_id (μ := η)]
+    rw [map_prod_map_of_aemeasurable μ η hf aemeasurable_id, hprod]
+
+/-- If `g` is a.e. measurable, `(μ.prod η).map (Prod.map id g) = μ.prod η`, `η` is `s`-finite, and
+`μ` has a set of finite positive measure, then `η.map g = η`. -/
+theorem map_eq_self_of_prod_map_right {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {η : Measure β} [SFinite η] {g : β → β} (hg : AEMeasurable g η)
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤) (hprod : (μ.prod η).map (Prod.map id g) = μ.prod η) :
+    η.map g = η :=
+  eq_of_prod_eq_left hμ <| by
+    conv_lhs => rw [← map_id (μ := μ)]
+    rw [map_prod_map_of_aemeasurable μ η aemeasurable_id hg, hprod]
 
 end MeasureTheory.Measure

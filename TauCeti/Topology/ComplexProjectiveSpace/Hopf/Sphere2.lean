@@ -43,6 +43,7 @@ vanishes.
 * `TauCeti.hopfSphere2HomotopyGroupMulEquiv`: the induced isomorphism of homotopy groups.
 * `TauCeti.nonempty_addEquiv_int_homotopyGroup_three_sphere2`: `π₃(S²) ≅ ℤ`.
 * `TauCeti.hopfSphere2Hom_mem_serreFibrations`: the Hopf map `S³ → S²` is a Serre fibration.
+* `TauCeti.isHurewiczFibration_hopfSphere2`: it is a Hurewicz fibration.
 * `TauCeti.hopfSphere2FiberHomeomorph`: its fibres are circles, those of the Hopf fibration
   `S³ → CP¹` (`TauCeti.preimage_hopfSphere2_singleton`).
 
@@ -62,6 +63,8 @@ open Metric
 open scoped Topology
 
 namespace TauCeti
+
+universe w
 
 open ComplexProjectiveSpace
 
@@ -126,6 +129,17 @@ theorem hopfSphere2Hom_mem_serreFibrations : TopCat.serreFibrations hopfSphere2H
     simp
   rw [← this]
   exact MorphismProperty.RespectsIso.postcomp _ _ _ (mk_mem_serreFibrations 1)
+
+/-- **The Hopf map `S³ → S²` is a Hurewicz fibration**, for test spaces in every universe: it is
+the Hopf fibration `S³ → CP¹`, a Hurewicz fibration
+(`TauCeti.ComplexProjectiveSpace.isHurewiczFibration_mk`), followed by the homeomorphism
+`CP¹ ≃ₜ S²`. -/
+theorem isHurewiczFibration_hopfSphere2 : IsHurewiczFibration.{w} hopfSphere2 := by
+  have : (hopfSphere2 : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 → Sphere2) =
+      homeomorphSphere2 ∘ mk 1 :=
+    funext fun v ↦ (homeomorphSphere2_mk v).symm
+  rw [this]
+  exact homeomorphSphere2.isHurewiczFibration.comp (isHurewiczFibration_mk 1)
 
 /-- The fibre of the Hopf map `S³ → S²` over `x` is the fibre of the Hopf fibration `S³ → CP¹`
 over the point of `CP¹` corresponding to `x` under `CP¹ ≃ₜ S²`. -/
