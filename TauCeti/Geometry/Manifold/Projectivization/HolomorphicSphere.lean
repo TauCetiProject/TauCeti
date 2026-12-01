@@ -13,6 +13,8 @@ import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
+import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.Topology.Algebra.Projectivization
 import TauCeti.Topology.Compactification.OnePoint.Nhds
@@ -54,6 +56,15 @@ The proof goes through the field of meromorphic functions on the sphere.
   reflected polynomials `Rⱼ(w) = w^d Pⱼ(1 / w)`, whose value at `w = 0` is the coefficient vector
   of `X^d`.
 
+Conversely, polynomials `P₀, …, Pₙ` without common zero in `ℂ` whose coefficient vector of `X^d`
+is nonzero define the map `z ↦ [P₀(z) : ⋯ : Pₙ(z)]`, `∞ ↦ [P₀.coeff d : ⋯ : Pₙ.coeff d]`
+(`TauCeti.RiemannSurface.polynomialSphere`), and when the `Pⱼ` have degree at most `d` it is
+holomorphic (`TauCeti.RiemannSurface.contMDiff_polynomialSphere`): read through
+`OnePoint.equivProjectivization`, it is the map `[x₀ : x₁] ↦ [F₀(x₀, x₁) : ⋯ : Fₙ(x₀, x₁)]` of
+the homogenizations `Fⱼ = x₁^d Pⱼ(x₀ / x₁)`, which are polynomial in `(x₀, x₁)`, homogeneous of
+degree `d` and without common zero on `ℂ² ∖ 0`. This produces the explicit holomorphic spheres
+of projective space, such as a parametrized nodal cubic.
+
 ## Main results
 
 * `TauCeti.RiemannSurface.meromorphicAt_rep_div_rep`: the ratios of the homogeneous coordinates
@@ -67,6 +78,9 @@ The proof goes through the field of meromorphic functions on the sphere.
   projective space is given by polynomials.
 * `TauCeti.RiemannSurface.exists_injective_eq_map_of_natDegree_le_one`: when these polynomials
   have degree at most one, the map is a line `[x] ↦ [A x]`.
+* `TauCeti.RiemannSurface.polynomialSphere`, `TauCeti.RiemannSurface.contMDiff_polynomialSphere`:
+  conversely, polynomials without common zero and of degree at most `d`, with nonzero coefficient
+  vector of `X^d`, define a holomorphic map from the Riemann sphere to projective space.
 
 ## References
 
@@ -329,5 +343,119 @@ theorem exists_injective_eq_map_of_natDegree_le_one {P : Fin (n + 1) → ℂ[X]}
     exact heval t
 
 end Sphere
+
+/-! ### Polynomial spheres -/
+
+section Polynomial
+
+open scoped ContDiff
+
+/-- The **polynomial sphere** of polynomials `P₀, …, Pₙ` without common zero in `ℂ` and with
+nonzero coefficient vector of `X^d`: the map from the Riemann sphere to projective space sending a
+finite point `z` to `[P₀(z) : ⋯ : Pₙ(z)]` and `∞` to `[P₀.coeff d : ⋯ : Pₙ.coeff d]`. When the
+`Pⱼ` have degree at most `d` it is holomorphic
+(`TauCeti.RiemannSurface.contMDiff_polynomialSphere`), and every holomorphic map is of this form
+(`TauCeti.RiemannSurface.exists_polynomial_eq_mk`). -/
+noncomputable def polynomialSphere (P : Fin (n + 1) → ℂ[X]) (d : ℕ)
+    (hc : (fun j ↦ (P j).coeff d) ≠ 0) (hP : ∀ z : ℂ, (fun j ↦ (P j).eval z) ≠ 0) :
+    OnePoint ℂ → ℙ ℂ (Fin (n + 1) → ℂ) :=
+  fun x ↦ x.elim (mk ℂ _ hc) fun z ↦ mk ℂ _ (hP z)
+
+variable {P : Fin (n + 1) → ℂ[X]} {d : ℕ} {hc : (fun j ↦ (P j).coeff d) ≠ 0}
+  {hP : ∀ z : ℂ, (fun j ↦ (P j).eval z) ≠ 0}
+
+@[simp]
+theorem polynomialSphere_infty : polynomialSphere P d hc hP ∞ = mk ℂ _ hc :=
+  (rfl)
+
+@[simp]
+theorem polynomialSphere_coe (z : ℂ) : polynomialSphere P d hc hP z = mk ℂ _ (hP z) :=
+  (rfl)
+
+/-- The homogenizations `x₁^d Pⱼ(x₀ / x₁) = ∑_{k ≤ d} (Pⱼ.coeff k) x₀^k x₁^(d - k)` of the
+polynomials, as a map `ℂ² → ℂⁿ⁺¹`. -/
+private noncomputable def homogenize (P : Fin (n + 1) → ℂ[X]) (d : ℕ) (v : Fin 2 → ℂ) :
+    Fin (n + 1) → ℂ :=
+  fun j ↦ ∑ k ∈ Finset.range (d + 1), (P j).coeff k * v 0 ^ k * v 1 ^ (d - k)
+
+private theorem contDiff_homogenize : ContDiff ℂ ω (homogenize P d) := by
+  have h0 : ContDiff ℂ ω fun v : Fin 2 → ℂ ↦ v 0 :=
+    (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 2 ↦ ℂ) 0).contDiff
+  have h1 : ContDiff ℂ ω fun v : Fin 2 → ℂ ↦ v 1 :=
+    (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 2 ↦ ℂ) 1).contDiff
+  exact contDiff_pi.2 fun _ ↦ ContDiff.sum fun _ _ ↦
+    (contDiff_const.mul (h0.pow _)).mul (h1.pow _)
+
+private theorem homogenize_smul (a : ℂ) (v : Fin 2 → ℂ) :
+    homogenize P d (a • v) = a ^ d • homogenize P d v := by
+  funext j
+  simp only [homogenize, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  rw [mul_pow, mul_pow, show a ^ d = a ^ k * a ^ (d - k) by rw [← pow_add, Nat.add_sub_cancel' hk]]
+  ring
+
+private theorem homogenize_coe (hdeg : ∀ j, (P j).natDegree ≤ d) (t : ℂ) :
+    homogenize P d ![t, 1] = fun j ↦ (P j).eval t := by
+  funext j
+  simp only [homogenize, Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, mul_one]
+  rw [eval_eq_sum_range' (Nat.lt_succ_of_le (hdeg j))]
+
+private theorem homogenize_infty : homogenize P d ![1, 0] = fun j ↦ (P j).coeff d := by
+  funext j
+  simp only [homogenize, Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, mul_one]
+  rw [Finset.sum_eq_single d]
+  · simp
+  · intro k hk hkd
+    have : 0 < d - k := by
+      have := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+      omega
+    simp [zero_pow this.ne']
+  · simp
+
+/-- A nonzero vector is a multiple of `(1, 0)` or of `(t, 1)`, where the homogenizations are the
+coefficient vector of `X^d` and the values `Pⱼ(t)`; so they have no common zero on `ℂ² ∖ 0`. -/
+private theorem homogenize_ne_zero (hdeg : ∀ j, (P j).natDegree ≤ d)
+    (hc : (fun j ↦ (P j).coeff d) ≠ 0) (hP : ∀ z : ℂ, (fun j ↦ (P j).eval z) ≠ 0)
+    {v : Fin 2 → ℂ} (hv : v ≠ 0) : homogenize P d v ≠ 0 := by
+  rcases eq_or_ne (v 1) 0 with h1 | h1
+  · have h0 : v 0 ≠ 0 := fun h0 ↦ hv (funext fun i ↦ by fin_cases i <;> simp [h0, h1])
+    have hv' : v = v 0 • ![1, 0] := funext fun i ↦ by fin_cases i <;> simp [h1]
+    rw [hv', homogenize_smul, homogenize_infty]
+    exact smul_ne_zero (pow_ne_zero _ h0) hc
+  · have hv' : v = v 1 • ![(v 1)⁻¹ * v 0, 1] :=
+      funext fun i ↦ by fin_cases i <;> simp [mul_inv_cancel_left₀ h1]
+    rw [hv', homogenize_smul, homogenize_coe hdeg]
+    exact smul_ne_zero (pow_ne_zero _ h1) (hP _)
+
+/-- **Polynomial spheres are holomorphic.** If the polynomials `P₀, …, Pₙ` have degree at most
+`d`, no common zero in `ℂ` and nonzero coefficient vector of `X^d`, then the map
+`z ↦ [P₀(z) : ⋯ : Pₙ(z)]`, `∞ ↦ [P₀.coeff d : ⋯ : Pₙ.coeff d]` from the Riemann sphere to
+projective space is analytic, that is holomorphic. -/
+theorem contMDiff_polynomialSphere (hdeg : ∀ j, (P j).natDegree ≤ d) :
+    ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) ω (polynomialSphere P d hc hP) := by
+  -- Read through `OnePoint.equivProjectivization`, the sphere is the map of the homogenizations.
+  have hf : ContMDiff 𝓘(ℂ, Fin 1 → ℂ) 𝓘(ℂ, Fin n → ℂ) ω
+      (polynomialSphere P d hc hP ∘ (equivProjectivization ℂ).symm) := by
+    refine Projectivization.contMDiff_of_contDiffOn (F := homogenize P d)
+      contDiff_homogenize.contDiffOn (fun v hv ↦ homogenize_ne_zero hdeg hc hP hv) fun v hv ↦ ?_
+    rw [comp_apply, equivProjectivization_symm_apply_mk]
+    split_ifs with h1
+    · have h0 : v 0 ≠ 0 := fun h0 ↦ hv (funext fun i ↦ by fin_cases i <;> simp [h0, h1])
+      have hFv : homogenize P d v = v 0 ^ d • fun j ↦ (P j).coeff d := by
+        conv_lhs => rw [show v = v 0 • ![1, 0] from funext fun i ↦ by fin_cases i <;> simp [h1]]
+        rw [homogenize_smul, homogenize_infty]
+      rw [polynomialSphere_infty, mk_eq_mk_iff']
+      exact ⟨(v 0 ^ d)⁻¹, by rw [hFv, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ h0), one_smul]⟩
+    · have hFv : homogenize P d v = v 1 ^ d • fun j ↦ (P j).eval ((v 1)⁻¹ * v 0) := by
+        conv_lhs => rw [show v = v 1 • ![(v 1)⁻¹ * v 0, 1] from
+          funext fun i ↦ by fin_cases i <;> simp [mul_inv_cancel_left₀ h1]]
+        rw [homogenize_smul, homogenize_coe hdeg]
+      rw [polynomialSphere_coe, mk_eq_mk_iff']
+      exact ⟨(v 1 ^ d)⁻¹, by rw [hFv, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ h1), one_smul]⟩
+  have h := hf.comp contMDiff_equivProjectivization
+  simpa [Function.comp_def] using h
+
+end Polynomial
 
 end TauCeti.RiemannSurface
