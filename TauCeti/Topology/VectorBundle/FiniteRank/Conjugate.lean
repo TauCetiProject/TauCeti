@@ -22,8 +22,8 @@ point-indexed vector-bundle cores, with no hypothesis on the base.
 `doubleConjugateIso` and `doubleConjugateNatIso` identify double conjugation with
 the identity, by the identity map on every fibre. Conjugation commutes with
 pullback by `conjugatePullbackIso`, naturally in bundle maps. It preserves trivial
-bundles by `CoordinateFunctor.mapCoreTrivialIso`, and, being additive, preserves
-Whitney biproducts. All constructions include rank zero and empty bases.
+bundles by `CoordinateFunctor.mapCoreTrivialIso` (`conjugateTrivialIso`), and, being additive,
+preserves Whitney biproducts. All constructions include rank zero and empty bases.
 
 The chartwise construction uses `CoordinateFunctor.mapCore` and Mathlib's
 intrinsic star on `WithConv` continuous linear maps.
@@ -99,6 +99,22 @@ theorem conjugate_map {A D : FiniteRankBundleCore ℂ B} (f : A ⟶ D) :
 @[simp] theorem fiberMap_conjugate_map {A D : FiniteRankBundleCore ℂ B} (f : A ⟶ D) (x : B) :
     ((conjugate B).map f).fiberMap x = (star (toConv (f.fiberMap x))).ofConv :=
   CoordinateFunctor.fiberMap_mapHom _ f x
+
+variable (B) in
+/-- Conjugation sends the trivial core of rank `n` to itself, by the identity on every fibre.
+This is `CoordinateFunctor.mapCoreTrivialIso` with its source stated as an object of the
+conjugate functor. -/
+noncomputable def conjugateTrivialIso (n : ℕ) :
+    (conjugate B).obj (trivial ℂ B n) ≅ trivial ℂ B n :=
+  CoordinateFunctor.conjugate.mapCoreTrivialIso B n
+
+@[simp] theorem fiberMap_conjugateTrivialIso_hom (n : ℕ) (x : B) :
+    (conjugateTrivialIso B n).hom.fiberMap x = ContinuousLinearMap.id ℂ (Fin n → ℂ) :=
+  CoordinateFunctor.fiberMap_mapCoreTrivialIso_hom _ n x
+
+@[simp] theorem fiberMap_conjugateTrivialIso_inv (n : ℕ) (x : B) :
+    (conjugateTrivialIso B n).inv.fiberMap x = ContinuousLinearMap.id ℂ (Fin n → ℂ) :=
+  CoordinateFunctor.fiberMap_mapCoreTrivialIso_inv _ n x
 
 /-- Double conjugation is isomorphic to the original bundle by the identity on every fibre. -/
 noncomputable def doubleConjugateIso (A : FiniteRankBundleCore ℂ B) :

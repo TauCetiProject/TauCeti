@@ -168,7 +168,8 @@ variable {A D C : FiniteRankBundleCore 𝕜 B}
     ContinuousLinearMap.id_apply]
 
 /-- An automorphism of a finite-rank core has nonzero determinant on every fibre. -/
-theorem det_fiberMap_hom_ne_zero (e : A ≅ A) (x : B) : (e.hom.fiberMap x).det ≠ 0 := by
+theorem _root_.CategoryTheory.Iso.det_fiberMap_hom_ne_zero (e : A ≅ A) (x : B) :
+    (e.hom.fiberMap x).det ≠ 0 := by
   have h : Function.LeftInverse (e.inv.fiberMap x) (e.hom.fiberMap x) :=
     e.fiberMap_hom_inv_id_apply x
   exact fun hz ↦ (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hz) (LinearMap.ker_eq_bot.mpr h.injective)
@@ -313,7 +314,9 @@ theorem continuous_fiberMap_trivial_trivial {m : ℕ} (f : trivial 𝕜 B m ⟶ 
   apply ContinuousLinearMap.ext
   intro v
   simp only [inChartCoordinates_core_apply, coordChange_trivial]
-  -- In the coordinates `Fin m → 𝕜` and `Fin n → 𝕜`, the two identity maps act by evaluation.
+  -- `ContinuousLinearMap.id_apply` does not fire syntactically because the source fibre is
+  -- `Fin (trivial 𝕜 B m).rank → 𝕜`; that rank is `m` by `rfl` (`rank_trivial`), so both
+  -- identity maps reduce to their argument definitionally.
   rfl
 
 /-- Multiplying the coordinates of the trivial core by a continuous scalar function is continuous
