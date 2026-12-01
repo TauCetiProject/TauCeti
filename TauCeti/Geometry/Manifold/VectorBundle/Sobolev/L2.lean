@@ -40,9 +40,11 @@ sections are taken, so this isomorphism lets pseudodifferential operators betwee
 act on the spaces `H^s(M; E)` (`TauCeti.sectionChartSobolevExtension`), be read as operators in
 `L²(E, μ)`. For `s ≥ 0` the space `H^s(M; E)` is a subspace of `L²(E, μ)`
 (`TauCeti.sectionChartSobolevToLpSection`, injective by
-`TauCeti.sectionChartSobolevToLpSection_injective`), and if `Q` is a formal adjoint of `P` for `μ`
-and the fibre metrics, then any extensions of `P` and `Q` to the Sobolev scale are adjoint for
-the `L²` inner product
+`TauCeti.sectionChartSobolevToLpSection_injective`), and the smooth sections are exactly the
+elements of `L²(E, μ)` lying in all of them
+(`TauCeti.exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection`). If `Q` is a
+formal adjoint of `P` for `μ` and the fibre metrics, then any extensions of `P` and `Q` to the
+Sobolev scale are adjoint for the `L²` inner product
 (`TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`).
 
 ## The argument
