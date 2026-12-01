@@ -67,7 +67,7 @@ theorem congruenceIdeal_anti {r s m n : ℕ} (hrs : r ≤ s) (hmn : m ≤ n) :
     rw [← jointFiniteProjection_cast r s hrs, hμ]
     exact Finsupp.mapRange_zero
   have hq : (T.q m).toContinuousMap =
-      (⟨T.t hmn, continuous_of_discreteTopology⟩ : C(A n, A m)).comp (T.q n) := by
+      (⟨T.t hmn, continuous_of_discreteTopology⟩ : C(A n, A m)).comp (T.q n).toContinuousMap := by
     ext
     simp
   rw [hq, jointFiniteProjection_comp, hprec, Finsupp.mapDomain_zero]
