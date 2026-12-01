@@ -47,7 +47,7 @@ private theorem baseChangedStageSquare {a b : Arrow I} (q : a ⟶ b)
   let R := stageFunctorFactorization F (D := D) a.hom q.right r rfl
   let S := stageFunctorFactorization F (D := D) q.left b.hom r q.w
   have h : (F.stageArrowSquareIso D q).hom.app V = R.inv.app V ≫ S.hom.app V :=
-    F.stageArrowSquareIso_hom_app_factor D q V
+    F.stageArrowSquareIso_hom_app_factor D q r rfl q.w V
   let L := F.stageLimitFunctor c b.right
   apply (cancel_epi (L.map (R.hom.app V))).mp
   rw [h]

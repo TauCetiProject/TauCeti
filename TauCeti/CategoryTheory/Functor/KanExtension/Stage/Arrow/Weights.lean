@@ -42,16 +42,16 @@ def stageArrowSquareIso {a b : Arrow I} (g : a ⟶ b) :
   Cat.Hom.toNatIso (F.isoMapOfCommSq (stageArrowCommSq D g).toLoc)
 
 /-- The square comparison factors through the pseudofunctor image of
-its diagonal. -/
+any diagonal of the square. -/
 theorem stageArrowSquareIso_hom_app_factor {a b : Arrow I} (q : a ⟶ b)
+    (r : a.left ⟶ b.right) (hr₁ : a.hom ≫ q.right = r) (hr₂ : q.left ≫ b.hom = r)
     (V : F.obj (.mk (D.obj a.left))) :
     (F.stageArrowSquareIso D q).hom.app V =
-      (F.stageFunctorFactorization D a.hom q.right (a.hom ≫ q.right) rfl).inv.app V ≫
-        (F.stageFunctorFactorization D q.left b.hom (a.hom ≫ q.right) q.w).hom.app V := by
+      (F.stageFunctorFactorization D a.hom q.right r hr₁).inv.app V ≫
+        (F.stageFunctorFactorization D q.left b.hom r hr₂).hom.app V := by
   unfold stageArrowSquareIso
-  have hIso := F.isoMapOfCommSq_eq (stageArrowCommSq D q).toLoc
-    (D.map (a.hom ≫ q.right)).toLoc
-    (congrArg Quiver.Hom.toLoc (D.map_comp a.hom q.right).symm)
+  have hIso := F.isoMapOfCommSq_eq (stageArrowCommSq D q).toLoc (D.map r).toLoc
+    (congrArg Quiver.Hom.toLoc ((D.map_comp a.hom q.right).symm.trans (congrArg D.map hr₁)))
   exact NatTrans.congr_app (congrArg (fun e ↦ Cat.Hom₂.toNatTrans e.hom) hIso) V
 
 variable (U : ∀ i, F.obj (.mk (D.obj i)))
@@ -216,12 +216,8 @@ theorem stageArrowSquareIso_sourceRow {i : I} {a b : Under i} (f : a ⟶ b)
     Arrow.homMk (𝟙 i) f.right ((Category.id_comp _).trans (Under.w f).symm)
   let R := F.stageFunctorFactorization D a.hom f.right b.hom (Under.w f)
   let S := F.stageFunctorFactorization D (𝟙 i) b.hom b.hom (Category.id_comp _)
-  have h : (F.stageArrowSquareIso D q).hom.app V = R.inv.app V ≫ S.hom.app V := by
-    unfold stageArrowSquareIso
-    have hIso := F.isoMapOfCommSq_eq (stageArrowCommSq D q).toLoc (D.map b.hom).toLoc
-      (congrArg Quiver.Hom.toLoc ((D.map_comp a.hom f.right).symm.trans
-        (congrArg D.map (Under.w f))))
-    exact NatTrans.congr_app (congrArg (fun e ↦ Cat.Hom₂.toNatTrans e.hom) hIso) V
+  have h : (F.stageArrowSquareIso D q).hom.app V = R.inv.app V ≫ S.hom.app V :=
+    F.stageArrowSquareIso_hom_app_factor D q b.hom (Under.w f) (Category.id_comp _) V
   have hId : S.hom.app V ≫
       (F.stageFunctor D b.hom).map ((F.stageFunctorId D i).hom.app V) = 𝟙 _ :=
     F.mapComp'_hom_app_comp_map_mapId'_hom_app (D.map (𝟙 i)).toLoc
@@ -269,8 +265,8 @@ def stageSectionDiagram
         (P k).map ((F.stageFunctor D g).map (μ f)).op at hn
     rw [reassoc_of% hn]
 
-/-- The stage section diagram assigns to a stage arrow the colimit of its Hom
-weight with coefficients in the sheaf at the source stage. -/
+/-- The weighted stage-arrow diagram assigns to a stage arrow the colimit of its Hom
+weight with coefficients in the presheaf at the source stage. -/
 def stageArrowWeightedDiagram
     (pId : ∀ i, p (𝟙 i) = whiskerRight (NatTrans.op (F.stageFunctorId D i).hom) (P i))
     (pComp : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : j ⟶ k),
