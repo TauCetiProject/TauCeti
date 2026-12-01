@@ -15,6 +15,7 @@ public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic
 import Mathlib.Data.Fintype.Fin
+import TauCeti.Data.Fin.Basic
 -- Non-public: a cycle and an adjacent transposition generate the permutation group.
 import Mathlib.GroupTheory.Perm.Closure
 
@@ -55,6 +56,8 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   first-coordinate insertion, including dimension zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
 * `Equiv.Perm.IsSwap.two_le`: if `Fin n` admits a transposition, then `2 ≤ n`.
+* `Equiv.Perm.rotatedLift`: every permutation of `Fin (n + 1)` is uniquely a permutation fixing `0`
+  followed by an inverse power of `finRotate (n + 1)`; `Equiv.Perm.sign_rotatedLift` gives its sign.
 * `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
 -/
 
@@ -419,6 +422,50 @@ lemma castSucc_insertLastEquiv_symm_snd {n : ℕ} (τ : Perm (Fin (n + 1))) (j :
       τ ((τ.symm (Fin.last n)).succAbove j) := by
   obtain ⟨⟨p, σ⟩, rfl⟩ := (insertLastEquiv n).surjective τ
   rw [← insertLastEquiv_symm_fst, Equiv.symm_apply_apply, insertLastEquiv_apply_succAbove]
+
+/-- Every permutation of `Fin (n + 1)` is uniquely a permutation fixing `0` followed by an inverse
+power of the rotation `finRotate (n + 1)`: the pair `(k, σ)` goes to the permutation fixing `0`
+and acting by `σ` on the remaining points, followed by the inverse of the `k`-th power of the
+rotation. The resulting permutation sends `k` to `0`. -/
+def rotatedLift (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
+  Equiv.ofBijective
+    (fun p ↦ decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm) <| by
+    have hself (p : Fin (n + 1) × Perm (Fin n)) :
+        (decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm) p.1 = 0 := by
+      rw [mul_apply, (Equiv.symm_apply_eq _).2 (Fin.finRotate_pow_apply_zero p.1).symm,
+        decomposeFin_symm_apply_zero]
+    rw [Fintype.bijective_iff_injective_and_card]
+    refine ⟨fun p q h ↦ ?_, by simp [Fintype.card_perm, Nat.factorial_succ]⟩
+    beta_reduce at h
+    have hk : p.1 = q.1 := by
+      apply (decomposeFin.symm (0, q.2) * (finRotate (n + 1) ^ (q.1 : ℕ)).symm).injective
+      rw [hself, ← h, hself]
+    rw [hk] at h
+    exact Prod.ext hk (Prod.ext_iff.mp (decomposeFin.symm.injective (mul_right_cancel h))).2
+
+/-- The permutation `rotatedLift n (k, σ)` is the permutation fixing `0` and acting by `σ` on the
+remaining points, followed by the inverse of the `k`-th power of `finRotate (n + 1)`. -/
+-- The definition is not `@[expose]`d; the parentheses in `(rfl)` keep the definitional step inside
+-- this module.
+theorem rotatedLift_apply (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    rotatedLift n p = decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm :=
+  (rfl)
+
+/-- The permutation `rotatedLift n (k, σ)` sends `k` to `0`. -/
+@[simp]
+theorem rotatedLift_apply_fst (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    rotatedLift n p p.1 = 0 := by
+  rw [rotatedLift_apply, mul_apply,
+    (Equiv.symm_apply_eq _).2 (Fin.finRotate_pow_apply_zero p.1).symm, decomposeFin_symm_apply_zero]
+
+/-- The sign of `rotatedLift n (k, σ)` is `sign σ · (-1) ^ (n k)`: the sign of the `k`-th power of
+a cycle of length `n + 1` is `(-1) ^ (n k)`. -/
+@[simp]
+theorem sign_rotatedLift (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    sign (rotatedLift n p) = sign p.2 * (-1) ^ (n * (p.1 : ℕ)) := by
+  rw [rotatedLift_apply, sign_mul, sign_symm, map_pow, sign_finRotate,
+    Equiv.Perm.decomposeFin.symm_sign]
+  simp [pow_mul]
 
 end Equiv.Perm
 

@@ -30,8 +30,7 @@ theorem homologyB_X_pow (m : ℕ) :
       antisymmetrizedClass R R[X] 1 (m • X ^ (m - 1)) ![X] := by
   have hcons : (Fin.cons (X ^ m) Fin.elim0 : Fin 1 → R[X]) = ![X ^ m] := by
     funext i
-    rw [Fin.fin_one_eq_zero i]
-    rfl
+    rw [Fin.fin_one_eq_zero i, Fin.cons_zero, Matrix.cons_val_zero]
   have hD : (fun i : Fin 1 ↦ KaehlerDifferential.D R R[X] (![X ^ m] i)) =
       fun i : Fin 1 ↦ (m • X ^ (m - 1) : R[X]) • KaehlerDifferential.D R R[X] (![X] i) := by
     funext i

@@ -13,6 +13,7 @@ import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Antisymmetrized normalized Hochschild cycles
@@ -74,6 +75,24 @@ theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n �
   refine Finset.sum_eq_zero fun σ _ ↦ ?_
   rw [tensor_eq_zero R A _ (σ.symm i).succ (Fin.succ_ne_zero _) (by simp [hi])]
   exact smul_zero (Perm.sign σ)
+
+/-- **Connes' boundary of an antisymmetrized chain**: `B` sends the antisymmetrization of
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to the antisymmetrization of `1 ⊗ a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. The cyclic rotations
+of the words `a₀ a_σ(1) ⋯ a_σ(n)` run once through all orderings of `a₀, …, aₙ`
+(`Equiv.Perm.rotatedLift`), and the sign `(-1)^(nk)` of the `k`-th rotation is the sign of the
+`k`-th power of the cyclic permutation of `n + 1` letters. -/
+@[simp]
+theorem B_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    B R A n (antisymmetrizedChain R A n a₀ a) =
+      antisymmetrizedChain R A (n + 1) 1 (Fin.cons a₀ a) := by
+  rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum,
+    ← (Perm.rotatedLift n).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [Units.smul_def, map_zsmul, B_tensor, ← Fin.sum_univ_eq_sum_range, ← Finset.sum_zsmul]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Perm.sign_rotatedLift, Perm.rotatedLift_apply, Perm.coe_mul, ← comp_assoc,
+    ← Fin.cons_comp_perm, mul_smul, Units.smul_def, Units.smul_def, Units.val_pow_eq_pow_val,
+    Units.val_neg, Units.val_one]
 
 end Chain
 
