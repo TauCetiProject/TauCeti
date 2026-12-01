@@ -127,9 +127,9 @@ theorem IsBoundaryDefiningFunctionOn.inner_curvatureTensor_eq_inner_curvatureTen
   have ht : (leviCivitaConnection J N).IsTorsionFree :=
     (isTorsionFree_iff_torsion_eq_zero _).2
       (isLeviCivitaConnection_leviCivitaConnection J (M := N)).torsion
-  have hf : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J ∞
+  have hf : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J 3
       (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) V :=
-    hj.contMDiff.comp_subtypeVal_boundary.contMDiffOn
+    hj.contMDiff.comp_subtypeVal_boundary.contMDiffOn.of_le (by norm_num)
   rw [TauCeti.inner_curvatureTensor_eq_inner_curvatureTensor_add h
     (isMetricCompatible_leviCivitaConnection J) ht hV hqV hf
     (fun y hy ↦ inner_mfderiv_comp_subtypeVal hj y (hh y hy))]
@@ -163,9 +163,9 @@ theorem IsBoundaryDefiningFunctionOn.sectionalCurvature_eq_sectionalCurvature_ad
   have ht : (leviCivitaConnection J N).IsTorsionFree :=
     (isTorsionFree_iff_torsion_eq_zero _).2
       (isLeviCivitaConnection_leviCivitaConnection J (M := N)).torsion
-  have hf : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J ∞
+  have hf : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J 3
       (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) V :=
-    hj.contMDiff.comp_subtypeVal_boundary.contMDiffOn
+    hj.contMDiff.comp_subtypeVal_boundary.contMDiffOn.of_le (by norm_num)
   rw [TauCeti.sectionalCurvature_eq_sectionalCurvature_add h
     (isMetricCompatible_leviCivitaConnection J) ht hV hqV hf
     (fun y hy ↦ inner_mfderiv_comp_subtypeVal hj y (hh y hy))]
