@@ -440,6 +440,12 @@ theorem weightedReducedMeasure_univ [NeZero a] [NeZero b] :
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (Real.sqrt_nonneg _),
       ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
 
+/-- The weighted area measure is finite: its total mass is `2 π ε / (a b)`
+(`TauCeti.Toric.weightedReducedMeasure_univ`). -/
+instance isFiniteMeasure_weightedReducedMeasure [NeZero a] [NeZero b] :
+    IsFiniteMeasure (weightedReducedMeasure a b ε) :=
+  ⟨by rw [weightedReducedMeasure_univ]; exact ENNReal.ofReal_lt_top⟩
+
 /-- A set of orbits cut out by a closed condition invariant under the weighted rotations is
 measurable, since its preimage in the ellipsoid is the set of points satisfying the condition. -/
 private theorem measurableSet_image_mk_setOf {p : ℂ × ℂ → Prop}
