@@ -34,7 +34,8 @@ This file computes the basic metric structure of `O n`, for every prime `p`:
 * the uniformizer `ϖ n = ζ n - 1` satisfies `‖ϖ n‖ ^ (p ^ n * (p - 1)) = p⁻¹`, which follows from
   `ϖ n ^ (p ^ n * (p - 1)) = p u` for a unit `u`; in particular `‖ϖ n‖ < 1`;
 * `O n` is compact, being a finite module over the compact ring `ℤ_p`;
-* the norm topology of `O n` is linear: the open balls about zero are ideals.
+* the norm topology of `O n` is linear: the open balls about zero are ideals; this holds for the
+  integers of any intermediate field `ℚ_p ⊆ K ⊆ Ω`.
 
 Compactness, completeness and linearity of the topology, together with `‖ϖ n‖ < 1`, are what
 convergent evaluation of power series in `ℤ_p⟦T⟧` at `ϖ n` requires.
@@ -54,7 +55,8 @@ convergent evaluation of power series in `ℤ_p⟦T⟧` at `ϖ n` requires.
 * `TauCeti.padicCyclotomicField.norm_integralRoot_sub_one_pow`:
   `‖ϖ n‖ ^ (p ^ n * (p - 1)) = p⁻¹`.
 * `TauCeti.padicCyclotomicField.norm_integralRoot_sub_one_lt_one`: `‖ϖ n‖ < 1`.
-* The instances `CompactSpace (O n)` and `IsLinearTopology (O n) (O n)`.
+* The instances `CompactSpace (O n)` and `IsLinearTopology (O n) (O n)`, the latter for the
+  integers of any intermediate field `ℚ_p ⊆ K ⊆ Ω`.
 
 ## References
 
@@ -110,6 +112,14 @@ theorem norm_eq_one_of_isUnit {K : IntermediateField ℚ_[p] Ω} {x : integralCl
     (hx : IsUnit x) : ‖x‖ = 1 :=
   TauCeti.norm_map_eq_one_of_isUnit (φ := (integralClosure ℤ_[p] _).val.toRingHom)
     (norm_le_one p Ω) hx
+
+/-- The norm topology on the integers of an intermediate field `ℚ_p ⊆ K ⊆ Ω`, such as a cyclotomic
+level, is linear: the open balls about zero are ideals, since every element has norm at most
+one. -/
+instance isLinearTopology (K : IntermediateField ℚ_[p] Ω) :
+    IsLinearTopology (integralClosure ℤ_[p] K) (integralClosure ℤ_[p] K) :=
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := Ω)
+  isLinearTopology_of_norm_le_one (norm_le_one p Ω)
 
 variable [IsAlgClosed Ω]
 
@@ -192,13 +202,5 @@ theorem isIntegral_iff_norm_le_one {n : ℕ} {x : padicCyclotomicField p Ω n} :
 instance compactSpace (n : ℕ) :
     CompactSpace (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
   Module.Finite.compactSpace ℤ_[p] _
-
-/-- The norm topology on the integers of a cyclotomic level is linear: the open balls about zero
-are ideals, since every element has norm at most one. -/
-instance isLinearTopology (n : ℕ) :
-    IsLinearTopology (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))
-      (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
-  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := Ω)
-  isLinearTopology_of_norm_le_one (norm_le_one p Ω)
 
 end TauCeti.padicCyclotomicField
