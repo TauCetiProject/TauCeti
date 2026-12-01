@@ -131,15 +131,23 @@ def finiteIntermediateFieldEquivOpenSubgroup :
     {M : IntermediateField K Ω // FiniteDimensional K M} ≃o (OpenSubgroup Gal(Ω/K))ᵒᵈ :=
   letI : Algebra.IsSeparable K (⊤ : IntermediateField K Ω) :=
     (isSeparable_top K Ω).mpr inferInstance
-  let e := finiteSubextensionEquivOpenSubgroup (⊤ : IntermediateField K Ω)
-  { toFun := fun M ↦ OrderDual.toDual (OrderDual.ofDual (e ⟨M.val, le_top, M.prop⟩)).val
-    invFun := fun U ↦ ⟨(e.symm (OrderDual.toDual ⟨OrderDual.ofDual U, by
-      rw [fixingSubgroup_top]; exact bot_le⟩)).val,
-      (e.symm (OrderDual.toDual ⟨OrderDual.ofDual U, by
-        rw [fixingSubgroup_top]; exact bot_le⟩)).prop.2⟩
-    left_inv := fun M ↦ Subtype.ext <| by simp
-    right_inv := fun U ↦ OrderDual.ofDual_inj.mp <| OpenSubgroup.toSubgroup_injective <| by simp
-    map_rel_iff' := fun {_ _} ↦ e.map_rel_iff }
+  let subIso : {M : IntermediateField K Ω // FiniteDimensional K M} ≃o
+      {M : IntermediateField K Ω // M ≤ (⊤ : IntermediateField K Ω) ∧ FiniteDimensional K M} :=
+    { toFun := fun M ↦ ⟨M.val, le_top, M.prop⟩
+      invFun := fun M ↦ ⟨M.val, M.prop.2⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_rel_iff' := Iff.rfl }
+  let openIso :
+      {U : OpenSubgroup Gal(Ω/K) // (⊤ : IntermediateField K Ω).fixingSubgroup ≤ U.toSubgroup} ≃o
+        OpenSubgroup Gal(Ω/K) :=
+    { toFun := fun U ↦ U.val
+      invFun := fun U ↦ ⟨U, by rw [fixingSubgroup_top]; exact bot_le⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_rel_iff' := Iff.rfl }
+  (subIso.trans (finiteSubextensionEquivOpenSubgroup (⊤ : IntermediateField K Ω))).trans
+    openIso.dual
 
 /-- The finite-intermediate-field correspondence sends a field to its pointwise fixing
 subgroup. -/
