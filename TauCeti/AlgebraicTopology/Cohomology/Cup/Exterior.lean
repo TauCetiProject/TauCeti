@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Iterated cup products of classes of degree one
@@ -254,34 +255,26 @@ theorem range_singularCupExteriorPower (n : ℕ) :
 
 /-- **The exterior power map is multiplicative on a vector**: for `a ∈ H¹(X)` and `z ∈ ⋀ᵐ H¹(X)`,
 the map `⋀ᵐ⁺¹ H¹(X) → Hᵐ⁺¹(X)` sends `a ∧ z` to `a ⌣ z`. The product `a ∧ z` is taken in the
-exterior algebra, and `hz` records that it lies in `⋀ᵐ⁺¹ H¹(X)`. -/
+exterior algebra, where it lies in `⋀ᵐ⁺¹ H¹(X)` by
+`TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower`. -/
 theorem singularCupExteriorPower_ι_mul {m : ℕ}
     (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)
-    (z : ⋀[k]^m (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1))
-    (hz : ExteriorAlgebra.ι k a * z ∈
-      ⋀[k]^(m + 1) (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)) :
-    singularCupExteriorPower k hX (m + 1) ⟨ExteriorAlgebra.ι k a * z, hz⟩ =
+    (z : ⋀[k]^m (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)) :
+    singularCupExteriorPower k hX (m + 1)
+        ⟨ExteriorAlgebra.ι k a * z, TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower a z.property⟩ =
       X.singularCup k (λ_ _).inv (λ_ _).hom 1 m (m + 1) (add_comm 1 m) a
         (singularCupExteriorPower k hX m z) := by
   -- Both sides are linear in `z`; compare them on `z = w₀ ∧ ⋯ ∧ wₘ₋₁`.
-  let ιMul : ⋀[k]^m (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1) →ₗ[k]
-      ⋀[k]^(m + 1) (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1) :=
-    (LinearMap.mulLeft k (ExteriorAlgebra.ι k a)).restrict fun y hy ↦ by
-      rw [ExteriorAlgebra.exteriorPower, pow_succ']
-      exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ a) hy
-  have key : (singularCupExteriorPower k hX (m + 1)).comp ιMul =
+  have key : (singularCupExteriorPower k hX (m + 1)).comp (TauCeti.ExteriorAlgebra.wedgeLeft a m) =
       (X.singularCup k (λ_ _).inv (λ_ _).hom 1 m (m + 1) (add_comm 1 m) a).comp
         (singularCupExteriorPower k hX m) := by
     ext v
-    -- `a ∧ (v₀ ∧ ⋯ ∧ vₘ₋₁)` is the wedge product of the `m + 1` vectors `a, v₀, …, vₘ₋₁`.
-    have hv : ιMul (exteriorPower.ιMulti k m v) =
-        exteriorPower.ιMulti k (m + 1) (Matrix.vecCons a v) := by
-      ext1
-      simp [ιMul, ExteriorAlgebra.ιMulti_succ_apply]
-    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, hv,
-      singularCupExteriorPower_ιMulti, singularCupMultilinear_succ_apply, Matrix.cons_val_zero,
-      Fin.tail_def, Matrix.cons_val_succ]
-  exact LinearMap.congr_fun key z
+    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+      TauCeti.ExteriorAlgebra.wedgeLeft_ιMulti, singularCupExteriorPower_ιMulti,
+      singularCupMultilinear_succ_apply, Fin.cons_zero, Fin.tail_cons]
+  exact (congrArg (singularCupExteriorPower k hX (m + 1))
+    (Subtype.ext (TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply a m z).symm)).trans
+      (LinearMap.congr_fun key z)
 
 /-- The case `x = v₀ ∧ ⋯ ∧ vₚ₋₁` of `singularCupExteriorPower_mul`, by induction on `p`. -/
 private lemma singularCupExteriorPower_ιMulti_mul {q : ℕ}
@@ -308,8 +301,9 @@ private lemma singularCupExteriorPower_ιMulti_mul {q : ℕ}
         ExteriorAlgebra.ι k (v 0) * ↑(⟨_, hm⟩ : ⋀[k]^n _) := by
       simp [ExteriorAlgebra.ιMulti_succ_apply, mul_assoc, Matrix.vecTail, Fin.tail_def,
         Function.comp_def]
-    have hv : (⟨_, hxy⟩ : ⋀[k]^(n + 1) _) = ⟨_, heq ▸ hxy⟩ := Subtype.ext heq
-    rw [hv, singularCupExteriorPower_ι_mul hX (v 0) ⟨_, hm⟩ (heq ▸ hxy),
+    have hv : (⟨_, hxy⟩ : ⋀[k]^(n + 1) _) =
+        ⟨_, TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower (v 0) hm⟩ := Subtype.ext heq
+    rw [hv, singularCupExteriorPower_ι_mul hX (v 0) ⟨_, hm⟩,
       singularCupExteriorPower_ιMulti_mul y p (Fin.tail v) n (by omega) hm,
       singularCupMultilinear_succ_apply,
       X.singularCup_assoc_tensorUnit k (μ := (λ_ _).hom) (MonObj.mul_assoc _) (add_comm 1 p) h
