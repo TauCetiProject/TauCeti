@@ -55,6 +55,12 @@ parametrized intersections, and Morse–Smale pseudo-gradients `X₀` and `X₁`
   point of the parametrized intersection from `p` to a critical point `b` with `ind b = ind p + 1`,
   followed by a trajectory of `X₁` from `b` to `q`
   (`IsParametrizedMorseSmalePair.closure_parametrizedPairSlice_subset`).
+* **Reversal.** When the maps `Φ λ` have inverses `Ψ λ`, with `(λ, y) ↦ Φ λ y` and
+  `(λ, y) ↦ Ψ λ y` differentiable, `(λ, y) ↦ (λ, Φ λ y)` carries the parametrized intersections of
+  `(X₀, X₁, Φ)` to those of `(-X₁, -X₀, Ψ)`, with source and target exchanged
+  (`mk_apply_mem_parametrizedPairSlice_neg_iff`), and the reversed family is Morse–Smale
+  (`IsParametrizedMorseSmalePair.neg`). This turns statements at the target of a parametrized
+  intersection into statements at the source.
 
 For the transition maps of a family of continuations, the finiteness is that of the rigid digon
 trajectories, so that the coefficients of the mod-two digon homotopy count finite sets.
@@ -77,6 +83,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   closed and finite.
 * `IsParametrizedMorseSmalePair.closure_parametrizedPairSlice_subset`: the limits of points of a
   one-dimensional parametrized intersection break at most once.
+* `mk_apply_mem_parametrizedPairSlice_neg_iff` and `IsParametrizedMorseSmalePair.neg`: reversing
+  the fields and inverting the family.
 
 ## References
 
@@ -200,6 +208,19 @@ theorem finrank_quotient_span_mtangentConeAt_stableSet (hX₁ : IsAdaptedPseudoG
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y))
   omega
 
+/-- **Reversing a parametrized intersection.** Let `Ψ λ` be a left inverse of `Φ λ` for every `λ`.
+Reversing both fields exchanges unstable and stable sets, so `(λ, y)` lies in the parametrized
+intersection from `a` to `b` for `(X₀, X₁, Φ)` exactly when `(λ, Φ λ y)` lies in the one from `b`
+to `a` for `(-X₁, -X₀, Ψ)`, adapted to `(-f₁, -f₀)`. -/
+theorem mk_apply_mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    {Ψ : ℝ → M → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) {s : ℝ} {y : M} :
+    (s, Φ s y) ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ b a ↔
+      (s, y) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b := by
+  simp only [mem_parametrizedPairSlice, hΨΦ, ← hX₁.stableSet_eq_unstableSet_neg hf₁,
+    ← hX₀.unstableSet_eq_stableSet_neg hf₀]
+  tauto
+
 namespace IsParametrizedMorseSmalePair
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -215,6 +236,52 @@ theorem map_sup_span_mtangentConeAt_eq_top (h : IsParametrizedMorseSmalePair hX�
           (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   h hz
+
+/-- **Reversing a Morse–Smale family.** Let `Ψ λ` be the inverse of `Φ λ` for every `λ`, with
+`(λ, y) ↦ Φ λ y` and `(λ, y) ↦ Ψ λ y` differentiable. If the family `Φ` is Morse–Smale for the
+pair `(X₀, X₁)`, then the family `Ψ` is Morse–Smale for the pair `(-X₁, -X₀)`, adapted to
+`(-f₁, -f₀)`. -/
+theorem neg (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {Ψ : ℝ → M → M}
+    (hΦ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ))
+    (hΨ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Ψ))
+    (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) (hΦΨ : ∀ s y, Φ s (Ψ s y) = y) :
+    IsParametrizedMorseSmalePair (hX₁.neg hf₁) (hX₀.neg hf₀) Ψ := by
+  rintro b a ⟨s, w⟩ hw
+  -- `w = Φ s y` for the point `(s, y)`, `y = Ψ s w`, of the intersection from `a` to `b`.
+  obtain ⟨y, rfl⟩ : ∃ y, w = Φ s y := ⟨Ψ s w, (hΦΨ s w).symm⟩
+  have htr := h ((mk_apply_mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΨΦ).1 hw)
+  dsimp only at htr ⊢
+  rw [hΨΦ, ← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₀.unstableSet_eq_stableSet_neg hf₀]
+  -- If `B (μ, A (μ, v)) = v` for all `μ` and `v`, then every `x` is `B (0, A (0, x))`; splitting
+  -- `A (0, x)` along `A (ℝ × U) ⊔ S` writes `x` in `B (ℝ × S) ⊔ U`.
+  have key (A B : ℝ × E →L[ℝ] E) (U S : Submodule ℝ E) (hBA : ∀ μ v, B (μ, A (μ, v)) = v)
+      (hAS : ((⊤ : Submodule ℝ ℝ).prod U).map (A : ℝ × E →ₗ[ℝ] E) ⊔ S = ⊤) :
+      ((⊤ : Submodule ℝ ℝ).prod S).map (B : ℝ × E →ₗ[ℝ] E) ⊔ U = ⊤ := by
+    refine eq_top_iff.2 fun x _ ↦ ?_
+    obtain ⟨_, ⟨⟨μ, u⟩, ⟨-, hu⟩, rfl⟩, t, ht, hsum⟩ :=
+      Submodule.mem_sup.1 (hAS ▸ Submodule.mem_top : A (0, x) ∈ _)
+    refine Submodule.mem_sup.2 ⟨B (-μ, t), ⟨(-μ, t), ⟨Submodule.mem_top, ht⟩, rfl⟩, u, hu, ?_⟩
+    have hBu : B (0, A (μ, u)) = B (μ, A (μ, u)) - B (μ, 0) := by
+      rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
+    have hBt : B (-μ, t) = B (0, t) - B (μ, 0) := by
+      rw [← map_sub, Prod.mk_sub_mk, zero_sub, sub_zero]
+    calc B (-μ, t) + u = B (0, A (μ, u)) + B (0, t) := by
+          rw [hBt, hBu, hBA]
+          abel
+      _ = x := by
+          rw [← map_add, Prod.mk_add_mk, add_zero, ← ContinuousLinearMap.coe_coe A, hsum, hBA]
+  -- Differentiating `Ψ λ (Φ λ y) = y` at `(s, y)` gives `B (μ, A (μ, v)) = v` for the
+  -- derivatives `A` of `(λ, y) ↦ Φ λ y` at `(s, y)` and `B` of `(λ, w) ↦ Ψ λ w` at `(s, Φ s y)`.
+  refine key _ _ _ _ (fun μ v ↦ ?_) htr
+  have hcomp : uncurry Ψ ∘ (fun z : ℝ × M ↦ (z.1, uncurry Φ z)) = Prod.snd :=
+    funext fun z ↦ hΨΦ z.1 z.2
+  have hk : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ).prod 𝓘(ℝ, E))
+      (fun z : ℝ × M ↦ (z.1, uncurry Φ z)) (s, y) :=
+    mdifferentiableAt_fst.prodMk (hΦ (s, y))
+  have hd := mfderiv_comp (s, y) (hΨ (s, Φ s y)) hk
+  rw [hcomp, mfderiv_snd, mfderiv_prodMk mdifferentiableAt_fst (hΦ _), mfderiv_fst] at hd
+  exact (DFunLike.congr_fun hd (μ, v)).symm
 
 /-- Transversality makes the derivative of `(λ, y) ↦ Φ λ y` on `ℝ × T W^u(a)`, followed by the
 quotient by `T W^s(b)`, onto. -/
