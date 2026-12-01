@@ -217,15 +217,12 @@ theorem hasLaw_prodMk_compProd_gaussianKernel (hX : HasLaw X μ₀ P)
     (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) :
     HasLaw (fun ω ↦ (X ω, c • X ω + s • Z ω)) (μ₀ ⊗ₘ gaussianKernel c (s ^ 2)) P := by
   have := hZ.isProbabilityMeasure
-  have := hX.isProbabilityMeasure_iff.1 inferInstance
-  have hXZlaw := hXZ.hasLaw_prod hX hZ
-  have h := (hasLaw_map (P := μ₀.prod (stdGaussian (EuclideanSpace ℝ ι)))
-    (X := fun q : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ (q.1, c • q.1 + s • q.2))
-    (by fun_prop)).comp hXZlaw
-  rw [Kernel.map_prod_eq_compProd_of_map (gaussianKernel c (s ^ 2)) _
-    (fun x z ↦ c • x + s • z) (by fun_prop) fun x ↦ ?_, Function.comp_def] at h
-  · exact h
-  rw [gaussianKernel_apply, EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian]
+  refine ⟨hX.aemeasurable.prodMk ((hX.aemeasurable.const_smul c).add
+    (hZ.aemeasurable.const_smul s)), ?_⟩
+  rw [hXZ.map_prodMk_eq_compProd_of_map hX.aemeasurable hZ (gaussianKernel c (s ^ 2))
+    (fun x z ↦ c • x + s • z) (by fun_prop) fun x ↦ by
+      rw [gaussianKernel_apply, EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian],
+    hX.map_eq]
 
 /-- **The posterior law of the signal.** If `X` has law `μ₀` and `Z` is a standard Gaussian vector
 independent of `X`, then for `s ≠ 0` the conditional distribution of `X` given
