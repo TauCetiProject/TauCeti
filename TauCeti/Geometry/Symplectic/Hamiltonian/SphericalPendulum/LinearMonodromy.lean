@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.ActionAngle
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
