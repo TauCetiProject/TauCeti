@@ -32,8 +32,8 @@ For a DG right module `𝓕` over `R`, the twisted complex `𝓕 ⊗_R K` of thi
 (`TauCeti.zeroCellBrownModelCoefficientIso`): the zero cocycle on one generator of index `0` adds
 nothing to the differential of `𝓕`. Since every Brown model computes the derived tensor product
 with the ground ring (`TauCeti.BrownModel.nonempty_localizedFunctor_iso_derivedTensor`), so does
-`- ⊗_R K` (`TauCeti.nonempty_zeroCellCocycle_localizedFunctor_iso_derivedTensor`). For a point,
-`R = C_*(Ω(pt))` is quasi-isomorphic to the ground ring
+`- ⊗_R K` (`TauCeti.nonempty_zero_localizedFunctor_iso_derivedTensor_loopChainAugmentation`).
+For a point, `R = C_*(Ω(pt))` is quasi-isomorphic to the ground ring
 (`TauCeti.bijective_cohomologyMap_loopChainAugmentation`), its Brown model is `R`, and
 `𝓕 ⊗_R K = 𝓕`.
 
@@ -45,8 +45,8 @@ with the ground ring (`TauCeti.BrownModel.nonempty_localizedFunctor_iso_derivedT
 
 ## Main results
 
-* `TauCeti.nonempty_zeroCellCocycle_localizedFunctor_iso_derivedTensor`: tensoring with the free
-  module on one generator computes the derived tensor product with the ground ring.
+* `TauCeti.nonempty_zero_localizedFunctor_iso_derivedTensor_loopChainAugmentation`: tensoring
+  with the free module on one generator computes the derived tensor product with the ground ring.
 
 ## References
 
@@ -179,6 +179,24 @@ def zeroCellBrownModelCoefficientIso (hM : IsDGRightModule (loopChain_isDGAlgebr
       shiftedModuleComplex.{uR, max uB uR, uM, uP} hM 0 :=
   RowFiniteTwistingCocycle.coefficientCochainComplexIsoOfUnique hM (by simp)
 
+/-- The identification of the twisted complex of the Brown model of a single `0`-cell with `𝓕` is
+the evaluation at the generator. -/
+@[simp]
+theorem zeroCellBrownModelCoefficientIso_hom
+    (hM : IsDGRightModule (loopChain_isDGAlgebra B b R) ℳ dM) :
+    (zeroCellBrownModelCoefficientIso (H := H) (P := P) hM).hom =
+      (zeroCellBrownModel b H R P).cocycle.coefficientEval hM (by simp) default :=
+  RowFiniteTwistingCocycle.coefficientCochainComplexIsoOfUnique_hom hM _
+
+/-- The inverse identification of `𝓕` with the twisted complex of the Brown model of a single
+`0`-cell is the insertion at the generator. -/
+@[simp]
+theorem zeroCellBrownModelCoefficientIso_inv
+    (hM : IsDGRightModule (loopChain_isDGAlgebra B b R) ℳ dM) :
+    (zeroCellBrownModelCoefficientIso (H := H) (P := P) hM).inv =
+      (zeroCellBrownModel b H R P).cocycle.coefficientSingle hM (by simp) default :=
+  RowFiniteTwistingCocycle.coefficientCochainComplexIsoOfUnique_inv hM _
+
 end Coefficients
 
 section DerivedTensor
@@ -197,7 +215,7 @@ over `C_*(Ω_b B; R)` with the free module on one generator of index `0` and the
 which gives the twisted complex `𝓕` (`TauCeti.zeroCellBrownModelCoefficientIso`), induces on any
 localizations at the quasi-isomorphisms a functor isomorphic to the derived tensor product
 `- ⊗^L R` with the ground ring. -/
-theorem nonempty_zeroCellCocycle_localizedFunctor_iso_derivedTensor :
+theorem nonempty_zero_localizedFunctor_iso_derivedTensor_loopChainAugmentation :
     Nonempty (((0 : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
         (cubicalChainGrading (MooreLoopSpace B b) R)
         (cubicalChainDifferential (MooreLoopSpace B b) R) P fun _ ↦ 0).coefficientLocalizerMorphism
