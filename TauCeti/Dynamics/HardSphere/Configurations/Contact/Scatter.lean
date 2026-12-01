@@ -11,7 +11,6 @@ import TauCeti.Dynamics.HardSphere.Configurations.Measure
 public import TauCeti.Dynamics.HardSphere.Scattering.Matching
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Hard-sphere contact scattering and time reversal
@@ -22,6 +21,9 @@ function, with the contact normal of each particle towards its partner. Time rev
 scattering followed by velocity negation. Both maps are involutions, commute with relabelling and
 common translations, and preserve the native phase volume. At single contacts, scattering
 exchanges the two strict normal-velocity signs and time reversal preserves each sign.
+
+See Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann* (arXiv:1208.5753v2),
+Chapter 4.
 -/
 
 public section
@@ -61,6 +63,7 @@ theorem contactScatter_def (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fi
         else 0)
     else Z := (rfl)
 
+/-- Scattering leaves each position fixed. -/
 @[simp] theorem contactScatter_fst (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
     (i : Fin N) : (contactScatter d ε Z i).1 = (Z i).1 := by
   classical
@@ -83,12 +86,14 @@ theorem contactScatter_mem_hardCoreSet_iff (ε δ : ℝ)
     contactScatter d ε Z ∈ hardCoreSet δ N ↔ Z ∈ hardCoreSet δ N :=
   mem_hardCoreSet_congr_fst (contactScatter_fst ε Z)
 
+/-- Without a contact matching, scattering is the identity. -/
 theorem contactScatter_eq_of_not_isContactMatching {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : ¬ IsContactMatching ε Z) :
     contactScatter d ε Z = Z := by
   classical
   simp [contactScatter, h]
 
+/-- A particle in no contact pair keeps its velocity. -/
 theorem contactScatter_snd_of_no_partner {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
     {i : Fin N} (hi : ∀ j, s(i, j) ∉ contactPairs ε Z) :
     (contactScatter d ε Z i).2 = (Z i).2 := by

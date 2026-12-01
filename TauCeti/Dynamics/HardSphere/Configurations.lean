@@ -19,6 +19,9 @@ in a pseudometric position space with an arbitrary velocity type.
 The closed set is the phase space of Deng, Hani and Ma, *Long time derivation of the
 Boltzmann equation from hard sphere dynamics*, (1.1). The strict version is used in
 Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, Chapter 4.
+
+The file also defines coordinatewise velocity negation `negateVelocities`, which fixes every
+position and is an involution; contact time reversal is scattering followed by this negation.
 -/
 
 public section
