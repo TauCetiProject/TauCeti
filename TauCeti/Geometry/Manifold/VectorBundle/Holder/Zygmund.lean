@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.VectorBundle.Section
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Atlas
 
 /-!
@@ -69,9 +68,9 @@ each is a bounded `α`-Hölder function `gᵢⱼ`
 (`TemperedDistribution.memBesov_iff_exists_holderSpace`).
 The section reading as `χᵢ c⁻¹ ∑ⱼ Re gᵢⱼ eⱼ` in chart `i` and vanishing off its domain is
 continuous, where `eⱼ` is the predual basis of the model fibre and `c` the factor between two Haar
-measures. Computing the distributional section of a section supported in one chart as an integral
-over the chart image (`TauCeti.FiniteBundleAtlas.ofSection_apply_of_forall_notMem_eq_zero`) shows
-that the sum of these sections has distributional section `T`. Being continuous, it lies in
+measures. Each of them pairs a test as the sum of the real parts of the `gᵢⱼ` at its localizations
+(`TauCeti.FiniteBundleAtlas.ofSection_apply_eq_sum_re_testLocalization`), so the sum of these
+sections has distributional section `T`. Being continuous, it lies in
 `C^{k,α}(V)` by the first part.
 
 ## References
@@ -192,18 +191,6 @@ private theorem continuous_sqrtNormalized_smul_chartSection (hρ : ρ.IsSubordin
   exact (hG.comp_continuousOn ((A.chart i).continuousOn.mono
     (A.dom_subset_chart_source i))).congr fun x hx ↦ triv_chartSection G hx
 
-/-- The chart reading `y ↦ c • ∑ⱼ Re (gⱼ y) • eⱼ` assembled from the real parts of complex
-functions `gⱼ`, one for each vector of the fixed basis of `F →L[ℝ] ℝ`, against the predual basis
-`eⱼ` of `F`. -/
-private def chartReading (c : ℝ) (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ) (y : E) : F :=
-  c • ∑ j, (g j y).re • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem continuous_chartReading (c : ℝ) {g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ}
-    (hg : ∀ j, Continuous (g j)) : Continuous (chartReading c g) :=
-  continuous_const.smul (continuous_finsetSum _ fun j _ ↦
-    (Complex.continuous_re.comp (hg j)).smul continuous_const)
-
 variable (hρ : ρ.IsSubordinate A.dom)
 
 local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
@@ -220,51 +207,20 @@ private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
         fun j y ↦ g j y) x) ψ =
       ∑ j, (((BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) : 𝓢'(E, ℂ))
         ((𝒫).testLocalization i j ψ)).re := by
-  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
-  have hc : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (finBasis ℝ E).addHaar volume).ne'
-  have hμ : (finBasis ℝ E).addHaar = c • (volume : Measure E) :=
-    Measure.isAddLeftInvariant_eq_smul _ _
-  have hs := continuous_sqrtNormalized_smul_chartSection ρ hρ i
-    (continuous_chartReading (c : ℝ)⁻¹ fun j ↦ (g j).continuous)
-  have hint (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
-      Integrable (fun y ↦ ((𝒫).testLocalization i j ψ y •
-        (BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) y).re) volume :=
-    (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j ψ)
-      (BoundedContinuousFunction.toLpTop volume ℂ (g j))).re
-  -- Both sides are integrals over the image of chart `i`.
-  rw [A.ofSection_apply_of_forall_notMem_eq_zero (hs.locallyIntegrableSection _) (fun x hx ↦ by
-      rw [chartSection_eq_zero fun h ↦ absurd h hx, smul_zero]) ψ, hμ, Measure.restrict_smul,
-    integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, ← integral_const_mul]
-  have hre (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
-      (((BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) : 𝓢'(E, ℂ))
-        ((𝒫).testLocalization i j ψ)).re = ∫ y, ((𝒫).testLocalization i j ψ y •
-          (BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) y).re := by
-    rw [Lp.toTemperedDistribution_apply]
-    exact (integral_re (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j ψ)
-      (BoundedContinuousFunction.toLpTop volume ℂ (g j)))).symm
-  simp_rw [hre]
-  rw [← integral_finsetSum _ fun j _ ↦ hint j]
-  conv_rhs => rw [← setIntegral_eq_integral_of_forall_compl_eq_zero
-    fun y hy ↦ Finset.sum_eq_zero fun j _ ↦ by
-      rw [(𝒫).testLocalization_apply_eq_zero i j ψ fun hyc ↦
-        A.dualDensitySquareChartPartition_cutoff_symm_eq_zero ρ hρ i hyc hy, zero_smul,
-        Complex.zero_re]]
-  refine setIntegral_congr_ae (A.image i).isOpen.measurableSet ?_
-  filter_upwards [ae_all_iff.2 fun j ↦ BoundedContinuousFunction.coeFn_toLpTop
-    (μ := (volume : Measure E)) (𝕜 := ℂ) (g j)] with y hy hyi
+  have hs := continuous_sqrtNormalized_smul_chartSection ρ hρ i (continuous_chartReading
+    (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
+    fun j ↦ (g j).continuous)
+  refine A.ofSection_apply_eq_sum_re_testLocalization ρ hρ (hs.locallyIntegrableSection _)
+    (fun x hx ↦ by rw [chartSection_eq_zero fun h ↦ absurd h hx, smul_zero]) ?_ ψ
+  filter_upwards [ae_restrict_of_ae (ae_all_iff.2 fun j ↦ BoundedContinuousFunction.coeFn_toLpTop
+    (μ := (volume : Measure E)) (𝕜 := ℂ) (g j)),
+    ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
   have hyc : y ∈ ((𝒫).chartData i).chart.target := by
     simpa using A.image_subset_dualDensityCenterChart_target i hyi
-  rw [A.coord_fun_smul i _ _ hyi, coord_chartSection _ hyi, chartReading]
-  simp only [map_smul, map_sum, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [(𝒫).testLocalization_apply_of_mem i j ψ hyc, hy j,
-    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart,
-    A.dualDensityCenterChart_symm_apply i (by simpa using hyc)]
-  simp only [Module.Basis.apply_predualVector, Complex.re_ofReal_mul,
-    FiniteBundleAtlas.dualDensitySquareChartPartition_cutoff,
-    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_trivialization]
-  field_simp
+  rw [A.coord_fun_smul i _ _ hyi, coord_chartSection _ hyi, (𝒫).chartCutoff_apply_of_mem hyc,
+    dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
+    A.dualDensityCenterChart_symm_apply i (by simpa using hyc), Complex.ofReal_re]
+  simp only [chartReading, hy]
 
 end Surjective
 

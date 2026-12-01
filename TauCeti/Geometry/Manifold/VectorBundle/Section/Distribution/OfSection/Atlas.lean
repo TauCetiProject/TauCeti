@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The distributional section of a section supported in one chart
@@ -23,6 +27,12 @@ for the Haar measure of the fixed basis of `E`
 
 This is how distributional sections assembled chart by chart, for instance from the localizations
 of a distribution over a partition of unity, are compared with the distributions they come from.
+For the square chart partition `TauCeti.FiniteBundleAtlas.dualDensitySquareChartPartition` built
+from `A` and a partition of unity, with cutoffs `χᵢ` and test localizations `φᵢⱼ`, a section
+supported in chart `i` reading almost everywhere as `χᵢ c⁻¹ ∑ⱼ Re gⱼ eⱼ` there, for `Lᵖ`
+functions `gⱼ`, the predual basis `eⱼ` of the model fibre and the factor `c` between the Haar
+measure of the fixed basis of `E` and `volume`, pairs `φ` as `∑ⱼ Re gⱼ(φᵢⱼ)`
+(`TauCeti.FiniteBundleAtlas.ofSection_apply_eq_sum_re_testLocalization`).
 -/
 
 public section
@@ -30,7 +40,7 @@ public section
 noncomputable section
 
 open Bundle Set MeasureTheory Module
-open scoped Manifold ContDiff
+open scoped ENNReal Manifold ContDiff SchwartzMap Distributions
 
 universe u
 
@@ -85,5 +95,94 @@ theorem ofSection_apply_of_forall_notMem_eq_zero {i : Fin A.n} {s : ∀ x, V x}
   dsimp only [d]
   rw [RoughDensity.inChartAt_pairing φ s (A.center i) ht (by simpa using hb), A.coord_def]
   simp
+
+/-! ### Sections reading as localizations in one chart -/
+
+section Reconstruction
+
+variable [FiniteDimensional ℝ F]
+
+/-- The chart reading `y ↦ c • ∑ⱼ Re (gⱼ y) • eⱼ` assembled from the real parts of complex
+functions `gⱼ`, one for each vector of the fixed basis of `F →L[ℝ] ℝ`, against the predual basis
+`eⱼ` of `F`. -/
+@[expose] def chartReading (c : ℝ) (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ) (y : E) : F :=
+  c • ∑ j, (g j y).re • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+theorem continuous_chartReading (c : ℝ) {g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ}
+    (hg : ∀ j, Continuous (g j)) : Continuous (chartReading c g) :=
+  continuous_const.smul (continuous_finsetSum _ fun j _ ↦
+    (Complex.continuous_re.comp (hg j)).smul continuous_const)
+
+variable (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom)
+
+local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
+
+omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M] in
+/-- The localizations of a test along `A.dualDensitySquareChartPartition ρ hρ` in chart `i`
+vanish off the image of chart `i`. -/
+theorem testLocalization_eq_zero_of_notMem_image (i : Fin A.n)
+    (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) (φ : DualDensityTest 𝓘(ℝ, E) M F V) {y : E}
+    (hy : y ∉ A.image i) : (𝒫).testLocalization i j φ y = 0 :=
+  (𝒫).testLocalization_apply_eq_zero i j φ fun hyc ↦
+    A.dualDensitySquareChartPartition_cutoff_symm_eq_zero ρ hρ i hyc hy
+
+omit [T2Space M] [SigmaCompactSpace M] in
+/-- The real part of the pairing of an `Lᵖ` function `g` with a localization of a test along
+`A.dualDensitySquareChartPartition ρ hρ` in chart `i` is an integral over the image of chart
+`i`. -/
+theorem eval_testLocalization_eq_setIntegral {p : ℝ≥0∞} [Fact (1 ≤ p)] (i : Fin A.n)
+    (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) (φ : DualDensityTest 𝓘(ℝ, E) M F V)
+    (g : Lp ℂ p (volume : Measure E)) :
+    ((g : 𝓢'(E, ℂ)) ((𝒫).testLocalization i j φ)).re =
+      ∫ y in A.image i, ((𝒫).testLocalization i j φ y • g y).re := by
+  rw [Lp.toTemperedDistribution_apply]
+  have hre := integral_re (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j φ) g)
+  refine hre.symm.trans (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ ?_).symm
+  rw [A.testLocalization_eq_zero_of_notMem_image ρ hρ i j φ hy, zero_smul, map_zero]
+
+/-- **Reconstruction in one chart.** Let `c` be the factor between the Haar measure of the fixed
+basis of `E` and `volume`, and let `gⱼ` be `Lᵖ` functions. A locally integrable section vanishing
+off the domain of chart `i` whose reading in chart `i` is almost everywhere
+`χᵢ • c⁻¹ • ∑ⱼ Re gⱼ • eⱼ` on the chart image, for the chart cutoff `χᵢ` of
+`A.dualDensitySquareChartPartition ρ hρ`, pairs a test `φ` as the sum over `j` of the real parts
+of the regular distributions of `gⱼ` at the localizations `φᵢⱼ`. -/
+theorem ofSection_apply_eq_sum_re_testLocalization {p : ℝ≥0∞} [Fact (1 ≤ p)] {i : Fin A.n}
+    {g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ p (volume : Measure E)} {s : ∀ x, V x}
+    (hs : LocallyIntegrableSection 𝓘(ℝ, E) F s) (h0 : ∀ x ∉ A.dom i, s x = 0)
+    (hcoord : A.coord i s =ᵐ[volume.restrict (A.image i)] fun y ↦
+      ((𝒫).chartCutoff i y).re • chartReading
+        (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
+        (fun j ↦ g j) y)
+    (φ : DualDensityTest 𝓘(ℝ, E) M F V) :
+    BundleDistribution.ofSection 𝓘(ℝ, E) F s φ =
+      ∑ j, ((g j : 𝓢'(E, ℂ)) ((𝒫).testLocalization i j φ)).re := by
+  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
+  have hc : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
+    (finBasis ℝ E).addHaar volume).ne'
+  have hμ : (finBasis ℝ E).addHaar = c • (volume : Measure E) :=
+    Measure.isAddLeftInvariant_eq_smul _ _
+  have hint (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
+      Integrable (fun y ↦ ((𝒫).testLocalization i j φ y • g j y).re) (volume : Measure E) :=
+    (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j φ) (g j)).re
+  rw [A.ofSection_apply_of_forall_notMem_eq_zero hs h0 φ, hμ, Measure.restrict_smul,
+    integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, ← integral_const_mul]
+  simp_rw [A.eval_testLocalization_eq_setIntegral ρ hρ i _ φ]
+  rw [← integral_finsetSum _ fun j _ ↦ (hint j).integrableOn]
+  refine integral_congr_ae ?_
+  filter_upwards [hcoord, ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
+  have hyc : y ∈ ((𝒫).chartData i).chart.target := by
+    simpa using A.image_subset_dualDensityCenterChart_target i hyi
+  rw [hy, chartReading, (𝒫).chartCutoff_apply_of_mem hyc]
+  simp only [Finset.smul_sum, map_sum, map_smul, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [(𝒫).testLocalization_apply_of_mem i j φ hyc,
+    dualDensitySquareChartPartition_chartData_chart,
+    A.dualDensityCenterChart_symm_apply i (by simpa using hyc)]
+  simp only [Complex.ofReal_re, Module.Basis.apply_predualVector, Complex.re_ofReal_mul,
+    dualDensitySquareChartPartition_chartData_trivialization]
+  field_simp
+
+end Reconstruction
 
 end TauCeti.FiniteBundleAtlas

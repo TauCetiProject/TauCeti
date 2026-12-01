@@ -85,17 +85,10 @@ variable (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.I
 
 local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
 
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] in
-private theorem testLocalization_eq_zero_of_notMem_image (i : Fin A.n)
-    (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) (φ : DualDensityTest 𝓘(ℝ, E) M F V) {y : E}
-    (hy : y ∉ A.image i) : (𝒫).testLocalization i j φ y = 0 :=
-  (𝒫).testLocalization_apply_eq_zero i j φ fun hyc ↦
-    A.dualDensitySquareChartPartition_cutoff_symm_eq_zero ρ hρ i hyc hy
-
 /-- The primal chart reading from the real parts of the localized functions. -/
 private def chartRepresentative (i : Fin A.n) (c : ℝ)
     (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ 2 (volume : Measure E)) (y : E) : F :=
-  ∑ j, (c * (((𝒫).chartCutoff i y).re * (g j y).re)) • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j
+  ((𝒫).chartCutoff i y).re • FiniteBundleAtlas.chartReading c (fun j ↦ g j) y
 
 omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 private theorem memLp_chartRepresentative (i : Fin A.n) (c : ℝ)
@@ -105,9 +98,13 @@ private theorem memLp_chartRepresentative (i : Fin A.n) (c : ℝ)
     Complex.reCLM.comp_memLp' (((𝒫).chartCutoff i).continuous.memLp_top_of_hasCompactSupport
       ((𝒫).chartCutoff i).hasCompactSupport volume)
   have hmem (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
-      MemLp (fun y ↦ c * (((𝒫).chartCutoff i y).re * (g j y).re)) 2 (volume : Measure E) :=
-    (hcut.mul (Complex.reCLM.comp_memLp (g j))).const_mul c
-  unfold chartRepresentative
+      MemLp (fun y ↦ ((𝒫).chartCutoff i y).re * (c * (g j y).re)) 2 (volume : Measure E) :=
+    hcut.mul ((Complex.reCLM.comp_memLp (g j)).const_mul c)
+  have heq : chartRepresentative A ρ hρ i c g = fun y ↦ ∑ j,
+      (((𝒫).chartCutoff i y).re * (c * (g j y).re)) • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j := by
+    ext y
+    simp only [chartRepresentative, FiniteBundleAtlas.chartReading, Finset.smul_sum, smul_smul]
+  rw [heq]
   apply MemLp.restrict
   exact memLp_finsetSum _ fun j _ ↦
     ((ContinuousLinearMap.id ℝ ℝ).smulRight
@@ -137,27 +134,18 @@ private def chartComponents (i : Fin A.n) (c : ℝ)
     rw [hy]
     simp [chartRepresentative, (𝒫).chartCutoff_apply_of_mem (y := y) (by simpa using hyc), hz]⟩
 
-omit [T2Space M] in
-private theorem eval_testLocalization_eq_setIntegral (i : Fin A.n)
-    (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) (φ : DualDensityTest 𝓘(ℝ, E) M F V)
-    (g : Lp ℂ 2 (volume : Measure E)) :
-    ((g : 𝓢'(E, ℂ)) ((𝒫).testLocalization i j φ)).re =
-      ∫ y in A.image i, ((𝒫).testLocalization i j φ y • g y).re := by
-  rw [Lp.toTemperedDistribution_apply]
-  have hre := integral_re (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j φ) g)
-  refine hre.symm.trans (setIntegral_eq_integral_of_forall_compl_eq_zero ?_).symm
-  intro y hy
-  rw [testLocalization_eq_zero_of_notMem_image A ρ hρ i j φ hy, zero_smul, map_zero]
-
 private theorem toBundleDistribution_extendByZero_chartComponents
     (hext : HasExtensionByZero A volume 2 0) (i : Fin A.n)
-    (c : ℝ≥0) (hc : c ≠ 0) (hμ : (finBasis ℝ E).addHaar = c • (volume : Measure E))
     (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ 2 (volume : Measure E))
     (φ : DualDensityTest 𝓘(ℝ, E) M F V) :
     toBundleDistribution A volume 2 0
         (extendByZeroL hext (isClosed_tsupport _) (hρ.tsupport_sqrtNormalized_subset i)
-          (chartComponents A ρ hρ i (↑c : ℝ)⁻¹ g)) φ =
+          (chartComponents A ρ hρ i
+            (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹ g))
+        φ =
       ∑ j, ((g j : 𝓢'(E, ℂ)) ((𝒫).testLocalization i j φ)).re := by
+  have := A.compactSpace
+  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
   let L := tsupport (ρ.sqrtNormalized i)
   have hL : L ⊆ A.dom i := hρ.tsupport_sqrtNormalized_subset i
   let w := extendByZeroL hext (isClosed_tsupport _) hL
@@ -165,8 +153,10 @@ private theorem toBundleDistribution_extendByZero_chartComponents
   have hw : w ∈ aeZeroOff A volume 2 0 L := extendByZeroL_mem_aeZeroOff _ _ _ _
   -- Name the extension by zero so that its supportedness and chart reading share the same term.
   change toBundleDistribution A volume 2 0 w φ = _
-  rw [toBundleDistribution_apply_of_mem_aeZeroOff A hL hw, hμ, Measure.restrict_smul,
-    integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, ← integral_const_mul]
+  obtain ⟨s, hs, hs0⟩ := exists_ae_eq_coord_eq_zero_off hw
+  rw [toBundleDistribution_eq_ofSection hs]
+  refine A.ofSection_apply_eq_sum_re_testLocalization ρ hρ (locallyIntegrableSection hs)
+    (fun x hx ↦ hs0 x fun h ↦ hx (hL h)) ?_ φ
   have hcoeff (j : Fin (finrank ℝ F)) :
       Wkp.value 0 (w.val i j) =ᵐ[volume.restrict (A.image i)]
         fun y ↦ (finBasis ℝ F).repr (chartRepresentative A ρ hρ i (↑c : ℝ)⁻¹ g y) j := by
@@ -178,30 +168,11 @@ private theorem toBundleDistribution_extendByZero_chartComponents
         (Wkp.value_zero _)
     rw [hz]
     exact (memLp_chartCoordinate A ρ hρ i (↑c : ℝ)⁻¹ g j).coeFn_toLp
-  have hint (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
-      Integrable (fun y ↦ ((𝒫).testLocalization i j φ y • g j y).re) (volume : Measure E) :=
-    (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j φ) (g j)).re
-  simp_rw [eval_testLocalization_eq_setIntegral A ρ hρ i _ φ]
-  rw [← integral_finsetSum Finset.univ (fun j _ ↦ (hint j).integrableOn)]
-  apply integral_congr_ae
-  filter_upwards [A.sectionChartData.chartValueL_apply_ae volume 2 0 i w, ae_all_iff.2 hcoeff,
-    ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hcoef hyi
-  have hyc : y ∈ ((𝒫).chartData i).chart.target := by
-    simpa using A.image_subset_dualDensityCenterChart_target i hyi
-  have hrep : A.sectionChartData.chartValueL volume 2 0 i w y =
-      chartRepresentative A ρ hρ i (↑c : ℝ)⁻¹ g y := by
-    rw [hy]
-    simp_rw [hcoef]
-    exact (finBasis ℝ F).sum_repr _
-  rw [hrep, chartRepresentative, map_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [(𝒫).testLocalization_apply_of_mem i j φ hyc, (𝒫).chartCutoff_apply_of_mem hyc,
-    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart,
-    A.dualDensityCenterChart_symm_apply i (by simpa using hyc)]
-  simp only [Complex.ofReal_re, map_smul, smul_eq_mul, Module.Basis.apply_predualVector,
-    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_trivialization,
-    Complex.re_ofReal_mul]
-  field_simp [NNReal.coe_ne_zero.mpr hc]
+  filter_upwards [hs i, A.sectionChartData.chartValueL_apply_ae volume 2 0 i w,
+    ae_all_iff.2 hcoeff] with y hys hy hcoef
+  rw [← hys, hy]
+  simp_rw [hcoef]
+  exact (finBasis ℝ F).sum_repr _
 
 end Reconstruction
 
@@ -221,10 +192,6 @@ theorem exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero
   choose g hg using fun (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) ↦
     TemperedDistribution.memSobolev_zero_iff.1 (B.memSobolev_iff.1 hB i j)
   let c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
-  have hc : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (finBasis ℝ E).addHaar volume).ne'
-  have hμ : (finBasis ℝ E).addHaar = c • (volume : Measure E) :=
-    Measure.isAddLeftInvariant_eq_smul _ _
   let w (i : Fin A.n) := extendByZeroL hext (isClosed_tsupport _)
     (hρ.tsupport_sqrtNormalized_subset i) (chartComponents A ρ hρ i (↑c : ℝ)⁻¹ (g i))
   refine ⟨∑ i, w i, ?_⟩
@@ -235,7 +202,7 @@ theorem exists_toBundleDistribution_eq_of_memSobolev_zero_of_hasExtensionByZero
     simp only [FunLike.coe_sum, Finset.sum_apply]
   rw [hsum, ← B.reconstruction_localization T, B.reconstruction_apply, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [toBundleDistribution_extendByZero_chartComponents A ρ hρ hext i c hc hμ]
+  rw [toBundleDistribution_extendByZero_chartComponents A ρ hρ hext i]
   exact Finset.sum_congr rfl fun j _ ↦ congrArg Complex.re
     (congrArg (fun S : 𝓢'(E, ℂ) ↦ S (B.testLocalization i j φ)) (hg i j).symm)
 
