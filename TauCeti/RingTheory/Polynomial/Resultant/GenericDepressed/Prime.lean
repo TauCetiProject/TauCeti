@@ -104,19 +104,6 @@ theorem depressedDiscr_prime {R : Type*} [CommRing R] [IsDomain R] {m : ℕ} (h2
     (hm : IsUnit (m : R)) (hm2 : 2 ≤ m) : Prime (depressedDiscr R m) :=
   (prime_depressedDiscr_iff_of_isUnit hm2 hm).mpr h2
 
-/-- Specializing the `X`-variable `⟨m - 3, _⟩` of `genericDepressed A m` (`3 ≤ m`) to
-`Polynomial.X` and all other variables to `0` produces `X ^ m + C X * X` over `A[X]`. -/
-private theorem map_aeval_single_X_genericDepressed (A : Type*) [CommSemiring A] {m : ℕ}
-    (hm : 3 ≤ m) :
-    (genericDepressed A m).map
-        (MvPolynomial.aeval fun j : Fin (m - 1) ↦
-          if j = ⟨m - 3, by omega⟩ then (Polynomial.X : A[X]) else 0).toRingHom =
-      Polynomial.X ^ m + Polynomial.C (Polynomial.X : A[X]) * Polynomial.X := by
-  rw [map_aeval_genericDepressed,
-    Finset.sum_eq_single ⟨m - 3, by omega⟩
-      (fun j _ hj ↦ by simp [hj]) (by simp)]
-  simp [show m - 2 - (m - 3) = 1 by omega]
-
 /-- Over a quotient `R₀ = R ⧸ Ideal.span {(m : R)}` with `3 ≤ m`, `depressedDiscr R₀ m` has a
 unit coefficient and is therefore regular in `MvPolynomial (Fin (m - 1)) R₀`. -/
 private theorem isRegular_depressedDiscr_quotient {R : Type*} [CommRing R] {m : ℕ} (hm : 3 ≤ m) :
@@ -133,8 +120,9 @@ private theorem isRegular_depressedDiscr_quotient {R : Type*} [CommRing R] {m : 
         (MvPolynomial.aeval fun j : Fin (m - 1) ↦
           if j = j₀ then (Polynomial.X : R₀[X]) else 0).toRingHom =
       Polynomial.X ^ m - Polynomial.C (-Polynomial.X : R₀[X]) * Polynomial.X := by
-    dsimp only [j₀]
-    rw [map_aeval_single_X_genericDepressed R₀ hm, map_neg]
+    rw [map_aeval_ite_genericDepressed j₀ (Polynomial.X : R₀[X]), map_neg]
+    simp only [j₀]
+    rw [show m - 2 - (m - 3) = 1 by omega, pow_one]
     ring
   let u : R₀ˣ := (-1) ^ ((m - 1) * (m - 2) / 2 + (m - 1))
   have hdiscr_val :
@@ -236,19 +224,14 @@ theorem not_prime_depressedDiscr_three_of_three_eq_zero {R : Type*} [CommRing R]
   intro hp
   have hp' : Prime (MvPolynomial.X 0 ^ 3 : MvPolynomial (Fin 2) R) := by
     simpa using Prime.neg hp
-  obtain ⟨q, hq⟩ := hp'.dvd_of_dvd_pow
-    (dvd_rfl : (MvPolynomial.X 0 : MvPolynomial (Fin 2) R) ^ 3 ∣ _)
+  have hdvd : (MvPolynomial.X 0 : MvPolynomial (Fin 2) R) ^ 3 ∣ MvPolynomial.X 0 :=
+    hp'.dvd_of_dvd_pow dvd_rfl
   let ev : MvPolynomial (Fin 2) R →+* R[X] :=
     MvPolynomial.eval₂Hom Polynomial.C ![Polynomial.X, 0]
-  have hev := congrArg ev hq
-  simp only [ev, map_mul, map_pow, eval₂Hom_X', Matrix.cons_val_zero] at hev
-  have hevq0 : ev q ≠ 0 := fun h0 ↦ by
-    rw [h0, mul_zero] at hev
-    exact X_ne_zero hev
-  have hdeg3 : (Polynomial.X ^ 3 * ev q : R[X]).natDegree = 3 + (ev q).natDegree := by
-    rw [(monic_X_pow 3).natDegree_mul' hevq0, natDegree_X_pow]
-  rw [← hev, natDegree_X] at hdeg3
-  omega
+  have hdvd' : (Polynomial.X : R[X]) ^ 3 ∣ Polynomial.X := by
+    simpa [ev] using map_dvd ev hdvd
+  have hcoeff := (Polynomial.X_pow_dvd_iff.mp hdvd') 1 (by omega)
+  simp at hcoeff
 
 /-- Over `ℤ`, `depressedDiscr ℤ 2 = -4 X₀` is not prime because `2` is not a unit in `ℤ`
 (witnessing that at `m = 2`, replacing `IsUnit (m : R)` by `(m : R) ≠ 0` in

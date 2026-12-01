@@ -69,7 +69,6 @@ sign appears: that is the dual Pieri rule.
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
 * `TauCeti.prod_Ioi_X_sub_X_eq_neg_one_pow_mul_alternant`, `TauCeti.alternant_fin_val_sq`: sign
   and square conversion between `∏_{i < j} (X_i - X_j)` and the Vandermonde alternant.
-* `TauCeti.isSymmetric_alternant_of_two_eq_zero`: symmetry of alternants when `2 = 0`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -389,20 +388,6 @@ theorem alternant_fin_val_sq (n : ℕ) :
       (∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j : MvPolynomial (Fin n) R)) ^ 2 := by
   rw [prod_Ioi_X_sub_X_eq_neg_one_pow_mul_alternant, mul_pow, ← pow_mul, mul_comm _ 2,
     pow_mul, neg_one_sq, one_pow, one_mul]
-
-/-- Over a ring in which `2 = 0`, every alternant is symmetric. -/
-theorem isSymmetric_alternant_of_two_eq_zero (h2 : (2 : R) = 0) (α : σ → ℕ) :
-    (alternant σ R α).IsSymmetric := by
-  intro e
-  rw [rename_alternant]
-  rcases Int.units_eq_one_or e.sign with hs | hs
-  · simp [hs]
-  · have h2' : (2 : MvPolynomial σ R) = 0 := by rw [← map_ofNat C 2, h2, map_zero]
-    have hneg : (-1 : MvPolynomial σ R) = 1 := by
-      calc (-1 : MvPolynomial σ R) = 1 - 2 := by ring
-        _ = 1 := by rw [h2', sub_zero]
-    rw [hs, Units.smul_def, Units.val_neg, Units.val_one, neg_smul, one_smul, neg_eq_neg_one_mul,
-      hneg, one_mul]
 
 end TauCeti
 

@@ -146,26 +146,18 @@ private theorem map_tschirnhausFromDepressed_comp_C_genericDepressed {R : Type*}
   have hP₀_deg : (tschirnhausCentered hmu).natDegree = m := by
     rw [hP₀_eq, natDegree_taylor, natDegree_freeMonic]
   have hP₀_next : (tschirnhausCentered hmu).nextCoeff = 0 := by
-    have hmu' : IsUnit ((freeMonic R m).natDegree : MvPolynomial (Fin m) R) := by
-      rw [natDegree_freeMonic, ← map_natCast (MvPolynomial.C : R →+* MvPolynomial (Fin m) R)]
-      exact hmu.map MvPolynomial.C
     have hm_mul : ((freeMonic R m).natDegree : MvPolynomial (Fin m) R) *
         MvPolynomial.C (↑hmu.unit⁻¹ : R) = 1 := by
       rw [natDegree_freeMonic, ← map_natCast MvPolynomial.C, ← map_mul, hmu.mul_val_inv, map_one]
-    have hinv : (↑hmu'.unit⁻¹ : MvPolynomial (Fin m) R) = MvPolynomial.C (↑hmu.unit⁻¹ : R) := by
-      calc (↑hmu'.unit⁻¹ : MvPolynomial (Fin m) R)
-          = ↑hmu'.unit⁻¹ * (((freeMonic R m).natDegree : MvPolynomial (Fin m) R) *
-              MvPolynomial.C (↑hmu.unit⁻¹ : R)) := by rw [hm_mul, mul_one]
-        _ = MvPolynomial.C (↑hmu.unit⁻¹ : R) := by rw [← mul_assoc, hmu'.val_inv_mul, one_mul]
     have hfn : (freeMonic R m).nextCoeff = MvPolynomial.X ⟨m - 1, hm⟩ := by
       rw [nextCoeff_of_natDegree_pos (by rw [natDegree_freeMonic]; omega), natDegree_freeMonic]
       exact coeff_freeMonic_fin ⟨m - 1, hm⟩
     have hr : -tschirnhausNegBarycenter hmu =
-        -(↑hmu'.unit⁻¹ : MvPolynomial (Fin m) R) * (freeMonic R m).nextCoeff := by
+        -MvPolynomial.C (↑hmu.unit⁻¹ : R) * (freeMonic R m).nextCoeff := by
       rw [tschirnhausNegBarycenter, dite_eq_left hm, Algebra.smul_def, MvPolynomial.algebraMap_eq,
-        hinv, hfn, neg_mul]
+        hfn, neg_mul]
     rw [hP₀_eq, hr]
-    exact (monic_freeMonic R m).nextCoeff_taylor_neg_inv_mul hmu'
+    exact (monic_freeMonic R m).nextCoeff_taylor_neg_inv_mul hm_mul
   have hbase : (tschirnhausFromDepressed hmu).toRingHom.comp Polynomial.C =
       (MvPolynomial.aeval (R := R) fun i : Fin (m - 1) ↦
         (tschirnhausCentered hmu).coeff (m - 2 - (i : ℕ))).toRingHom :=
@@ -187,11 +179,7 @@ private theorem tschirnhausToDepressed_comp_tschirnhausFromDepressed {R : Type*}
         simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
           congrArg (fun q ↦ Polynomial.X - Polynomial.C q)
             (tschirnhausToDepressed_tschirnhausNegBarycenter hmu)
-      rw [hX_map]
-      have htay := Polynomial.taylor_neg_taylor (Polynomial.X : (MvPolynomial (Fin (m - 1)) R)[X])
-        ((genericDepressed R m).map Polynomial.C)
-      rw [Polynomial.taylor_apply, Polynomial.taylor_apply, map_neg, ← sub_eq_add_neg] at htay
-      exact htay
+      rw [hX_map, Polynomial.comp_X_add_C_comp_X_sub_C]
     have hcoeff := congrArg (fun p : (MvPolynomial (Fin (m - 1)) R)[X][X] ↦
       p.coeff (m - 2 - (i : ℕ))) hcomp
     rw [Polynomial.coeff_map, Polynomial.coeff_map, coeff_genericDepressed_sub_two_sub] at hcoeff
@@ -218,11 +206,7 @@ private theorem tschirnhausFromDepressed_comp_tschirnhausToDepressed {R : Type*}
       simp only [Polynomial.map_add, Polynomial.map_X, Polynomial.map_C]
       simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
         congrArg (fun q ↦ Polynomial.X + Polynomial.C q) (tschirnhausFromDepressed_X hmu)
-    rw [hX_inv, tschirnhausCentered]
-    have htay := Polynomial.taylor_neg_taylor (-tschirnhausNegBarycenter hmu) (freeMonic R m)
-    rw [neg_neg, Polynomial.taylor_apply, Polynomial.taylor_apply, map_neg,
-      ← sub_eq_add_neg] at htay
-    exact htay
+    rw [hX_inv, tschirnhausCentered, Polynomial.comp_X_sub_C_comp_X_add_C]
   have hcoeff := congrArg (fun p : (MvPolynomial (Fin m) R)[X] ↦ p.coeff k) hcomp
   rw [Polynomial.map_map, Polynomial.coeff_map, coeff_freeMonic_fin] at hcoeff
   simpa using hcoeff

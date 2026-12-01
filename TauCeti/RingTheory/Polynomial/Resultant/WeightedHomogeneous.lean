@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.Polynomial.FreePoly
 public import TauCeti.RingTheory.Polynomial.Resultant.Normalization
@@ -20,13 +19,14 @@ generic polynomial `X ^ n + c₁ X ^ (n - 1) + ⋯ + cₙ` with `cᵢ` of weight
 which a root has weight `1`. Then the discriminant of `p` is weighted homogeneous of weight
 `(n * (n - 1)) • u`.
 
-In the natural-number case `u = 1`, substituting `cᵢ ↦ cᵢ T ^ i` turns `p` into
-`p.scaleRoots T`, whose discriminant is `T ^ (n (n - 1))` times that of `p`
-(`Polynomial.discr_scaleRoots`); the coefficient of `T ^ (n (n - 1))` in the substitution is the
-weighted homogeneous component of that weight. Pushing the natural weights of the universal
-polynomial `Polynomial.freePoly R n` of formal degree `n` (whose actual degree is `n` over a
-nontrivial ring) along `multiplesHom M u` and evaluating at the coefficients of `p` yields the
-general monoid statement.
+In the natural-number case `u = 1`, adjoining `T` (working over `(MvPolynomial σ R)[T]`) and
+scaling each underlying variable `X j` by `T ^ w j` scales each coefficient `p.coeff i` by
+`T ^ (n - i)` by weighted homogeneity, turning `p` into `(p.map C).scaleRoots T`, whose
+discriminant is `T ^ (n (n - 1))` times that of `p` (`Polynomial.discr_scaleRoots`); the
+coefficient of `T ^ (n (n - 1))` in the substitution is the weighted homogeneous component of that
+weight. Pushing the natural weights of the universal polynomial `Polynomial.freePoly R n` of
+formal degree `n` (whose actual degree is `n` over a nontrivial ring) along `multiplesHom M u` and
+evaluating at the coefficients of `p` yields the general monoid statement.
 
 ## Main results
 
@@ -35,9 +35,6 @@ general monoid statement.
   `natDegree * (natDegree - 1)`.
 * `Polynomial.isWeightedHomogeneous_discr_freePoly`: the discriminant of `Polynomial.freePoly R n`
   is weighted homogeneous of weight `n * (n - 1)` when `X i` has weight `n - i`.
-* `Polynomial.isWeightedHomogeneous_discr_freeMonic`: the discriminant of
-  `Polynomial.freeMonic R m` is weighted homogeneous of weight `m * (m - 1)` when `X i` has weight
-  `m - i`.
 * `Polynomial.isWeightedHomogeneous_discr_smul`: the discriminant of a polynomial whose coefficient
   of `X ^ i` has weight `(natDegree - i) • u` is weighted homogeneous of weight
   `(natDegree * (natDegree - 1)) • u`.
@@ -99,23 +96,6 @@ theorem isWeightedHomogeneous_discr_freePoly (R : Type*) [CommRing R] (n : ℕ) 
     · exact MvPolynomial.isWeightedHomogeneous_zero R w (n - k)
   have h := isWeightedHomogeneous_discr hp
   rwa [natDegree_freePoly] at h
-
-/-- The discriminant of `Polynomial.freeMonic R m` is weighted homogeneous of weight `m * (m - 1)`
-when the variable `X i` (the coefficient in degree `i`) is given weight `m - i`. -/
-theorem isWeightedHomogeneous_discr_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
-    (freeMonic R m).discr.IsWeightedHomogeneous (fun i : Fin m ↦ m - (i : ℕ)) (m * (m - 1)) := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · rw [Subsingleton.elim (freeMonic R m).discr 0]
-    exact MvPolynomial.isWeightedHomogeneous_zero R _ _
-  let w : Fin m → ℕ := fun i ↦ m - (i : ℕ)
-  have h := isWeightedHomogeneous_discr (w := w) (p := freeMonic R m) fun i ↦ by
-    rw [natDegree_freeMonic, coeff_freeMonic]
-    split_ifs with hi him
-    · exact MvPolynomial.isWeightedHomogeneous_X R w ⟨i, hi⟩
-    · rw [him, Nat.sub_self]; exact MvPolynomial.isWeightedHomogeneous_one R w
-    · exact MvPolynomial.isWeightedHomogeneous_zero R w (m - i)
-  rw [natDegree_freeMonic] at h
-  exact h
 
 /-- **The discriminant is isobaric (general monoid weights).** If the coefficient of `X ^ i` in `p`
 is weighted homogeneous of weight `(p.natDegree - i) • u` in an additive commutative monoid `M` for

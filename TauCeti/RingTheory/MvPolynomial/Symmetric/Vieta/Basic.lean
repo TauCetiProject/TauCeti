@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
-public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import Mathlib.Algebra.Polynomial.Coeff
-import TauCeti.RingTheory.Polynomial.UniversalFactorizationRing
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
@@ -30,9 +28,10 @@ characteristic polynomial are the coefficients of `∏ⱼ (T - Xⱼ)`.
 
 * `MvPolynomial.vietaAlgHom`: `Xᵢ ↦` the coefficient of `T^i` in `∏ⱼ (T - Xⱼ)`.
 * `MvPolynomial.vietaAlgHom_injective`, `MvPolynomial.range_vietaAlgHom`,
-  `MvPolynomial.vietaAlgEquiv`, `MvPolynomial.mem_range_vietaAlgHom_iff`,
-  `MvPolynomial.isUnit_of_isUnit_vietaAlgHom`, `MvPolynomial.map_vietaAlgHom_freeMonic`: it is an
-  isomorphism onto the symmetric polynomials, reflects units, and splits `Polynomial.freeMonic`.
+  `MvPolynomial.vietaAlgEquiv`, `MvPolynomial.vietaAlgEquiv_X`,
+  `MvPolynomial.vietaAlgEquiv_symm_esymm`, `MvPolynomial.mem_range_vietaAlgHom_iff`,
+  `MvPolynomial.isUnit_of_isUnit_vietaAlgHom`: it is an isomorphism onto the symmetric polynomials
+  and reflects units.
 -/
 
 public section
@@ -133,6 +132,28 @@ theorem vietaAlgHom_X_eq_esymm {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
       (-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)) := by
   rw [vietaAlgHom_X, prod_X_sub_C_coeff R (Fin n) (by simp), Fintype.card_fin]
 
+/-- On variables, `MvPolynomial.vietaAlgEquiv` sends `X i` to the bundled signed elementary
+symmetric polynomial `(-1) ^ (n - i) * esymm (Fin n) R (n - i)` in
+`MvPolynomial.symmetricSubalgebra (Fin n) R`. -/
+@[simp]
+theorem vietaAlgEquiv_X {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
+    vietaAlgEquiv R n (X i) =
+      ⟨(-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)),
+        (vietaAlgHom_X_eq_esymm (R := R) i ▸ isSymmetric_vietaAlgHom (X i))⟩ :=
+  Subtype.ext ((coe_vietaAlgEquiv_apply (X i)).trans (vietaAlgHom_X_eq_esymm i))
+
+/-- The inverse of `MvPolynomial.vietaAlgEquiv` sends the bundled signed elementary symmetric
+generator `(-1) ^ (n - i) * esymm (Fin n) R (n - i)` in
+`MvPolynomial.symmetricSubalgebra (Fin n) R` to `X i`. -/
+@[simp]
+theorem vietaAlgEquiv_symm_esymm {R : Type*} [CommRing R] {n : ℕ} (i : Fin n)
+    (h : (-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)) ∈
+      symmetricSubalgebra (Fin n) R) :
+    (vietaAlgEquiv R n).symm
+        ⟨(-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)), h⟩ =
+      X i :=
+  (vietaAlgEquiv R n).symm_apply_eq.mpr (vietaAlgEquiv_X i).symm
+
 /-- `MvPolynomial.vietaAlgHom R n` reflects units. -/
 theorem isUnit_of_isUnit_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ}
     {b : MvPolynomial (Fin n) R} (hb : IsUnit (vietaAlgHom R n b)) : IsUnit b := by
@@ -150,24 +171,5 @@ theorem isUnit_of_isUnit_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ}
   obtain ⟨d, hd⟩ := mem_range_vietaAlgHom_iff.mpr hc_symm
   have hbd : b * d = 1 := vietaAlgHom_injective R n (by rw [map_mul, map_one, hd, hc])
   exact IsUnit.of_mul_eq_one d hbd
-
-/-- Mapping `Polynomial.freeMonic R m` along `MvPolynomial.vietaAlgHom` factors it into linear
-root factors `∏ j, (Polynomial.X - Polynomial.C (X j))`. -/
-theorem map_vietaAlgHom_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
-    (Polynomial.freeMonic R m).map (vietaAlgHom R m).toRingHom =
-      ∏ j : Fin m, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin m) R)) := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim _ _
-  let P : Polynomial (MvPolynomial (Fin m) R) :=
-    ∏ j : Fin m, (Polynomial.X - Polynomial.C (X j))
-  have hmon : P.Monic :=
-    Polynomial.monic_prod_of_monic Finset.univ _ fun j _ ↦ Polynomial.monic_X_sub_C _
-  have hdeg : P.natDegree = m := by
-    simp [P, Polynomial.natDegree_finsetProd_X_sub_C_eq_card]
-  have hv_eq : vietaAlgHom R m = aeval (fun k : Fin m ↦ P.coeff k) := by
-    refine algHom_ext fun k : Fin m ↦ ?_
-    rw [aeval_X, vietaAlgHom_X]
-  rw [hv_eq]
-  exact Polynomial.map_aeval_coeff_freeMonic hmon hdeg
 
 end MvPolynomial

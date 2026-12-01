@@ -80,11 +80,9 @@ theorem weierstrassDiscrFactor_eq_neg_depressedDiscr_three (R : Type*) [CommRing
 `X₀` and `X₁` are given integer weights `4` and `6`. -/
 theorem isWeightedHomogeneous_weierstrassDiscrFactor (R : Type*) [CommRing R] :
     (weierstrassDiscrFactor R).IsWeightedHomogeneous ![(4 : ℤ), 6] 12 := by
-  have hw : (![(4 : ℤ), 6] : Fin 2 → ℤ) = fun i : Fin 2 ↦ ((i : ℕ) + 2) • (2 : ℤ) :=
-    funext (Fin.forall_fin_two.mpr ⟨by decide, by decide⟩)
-  rw [weierstrassDiscrFactor_eq_neg_depressedDiscr_three, hw,
+  rw [weierstrassDiscrFactor_eq_neg_depressedDiscr_three,
     ← MvPolynomial.mem_weightedHomogeneousSubmodule]
-  exact Submodule.neg_mem _ (depressedDiscr_mem_smul R 3 (2 : ℤ))
+  exact Submodule.neg_mem _ (depressedDiscr_three_mem_four_six R)
 
 /-- Over an integral domain `R` with `(2 : R) ≠ 0` and `(3 : R) ≠ 0`, the Weierstrass cubic
 discriminant factor `TauCeti.weierstrassDiscrFactor R` is prime in `MvPolynomial (Fin 2) R`. -/

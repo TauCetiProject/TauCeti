@@ -56,6 +56,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   `Polynomial.taylor_X_sub_C_pow`: the Taylor expansion at `r` of `p * (X - C r) ^ m` is
   `taylor r p * X ^ m`, and that of `(X - C r) ^ m` is `X ^ m`, over any ring.
 * `Polynomial.taylor_neg_taylor`: the Taylor expansion at `-r` undoes that at `r`, over any ring.
+* `Polynomial.comp_X_add_C_comp_X_sub_C`, `Polynomial.comp_X_sub_C_comp_X_add_C`: composing with
+  `X + C r` and `X - C r` in either order recovers `p`, over any ring.
 * `Polynomial.mem_span_X_sub_C_pow_iff_forall_eval_hasseDeriv_eq_zero`: `p = g * (X - C r) ^ n`
   for some `g` if and only if the Hasse derivatives of `p` of order less than `n` vanish at `r`,
   over any ring.
@@ -82,8 +84,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   expansion and the Hasse derivatives of a rescaled polynomial `p(a X)`.
 * `Polynomial.nextCoeff_taylor`: the subleading coefficient of the Taylor expansion of `p` at `r`
   is `p.nextCoeff + p.natDegree * p.leadingCoeff * r`, over any semiring.
-* `Polynomial.Monic.nextCoeff_taylor_neg_inv_mul`: for a monic polynomial `p` whose `natDegree` is
-  a unit over a ring, translating by `-(↑hu.unit⁻¹ : R) * p.nextCoeff` annihilates `nextCoeff`.
+* `Polynomial.Monic.nextCoeff_taylor_neg_inv_mul`: for a monic polynomial `p` and a right inverse
+  `c` of `(p.natDegree : R)`, translating by `-c * p.nextCoeff` annihilates `nextCoeff`.
 * `TauCeti.taylorJet_sum_smul_X_sub_C_pow`, `TauCeti.taylorJet_surjective`: the coordinates `c`
   are attained by `∑ k, c k • (X - C r) ^ k`, over any ring.
 * `TauCeti.taylorJet_eq_zero_iff`, `TauCeti.ker_taylorJet`: the Taylor coordinates of order below
@@ -156,6 +158,18 @@ theorem taylor_neg_taylor {R : Type*} [Ring R] (r : R) (p : R[X]) :
     rw [taylor_monomial, ← smul_eq_C_mul, map_smul, h, taylor_X_sub_C_pow, smul_eq_C_mul,
       C_mul_X_pow_eq_monomial]
 
+/-- Composing `p(X + r)` with `X - r` recovers `p`, over any ring. -/
+@[simp]
+theorem comp_X_add_C_comp_X_sub_C {R : Type*} [Ring R] (r : R) (p : R[X]) :
+    (p.comp (X + C r)).comp (X - C r) = p := by
+  simpa only [taylor_apply, map_neg, ← sub_eq_add_neg] using taylor_neg_taylor r p
+
+/-- Composing `p(X - r)` with `X + r` recovers `p`, over any ring. -/
+@[simp]
+theorem comp_X_sub_C_comp_X_add_C {R : Type*} [Ring R] (r : R) (p : R[X]) :
+    (p.comp (X - C r)).comp (X + C r) = p := by
+  simpa only [sub_eq_add_neg, ← map_neg, neg_neg] using comp_X_add_C_comp_X_sub_C (-r) p
+
 /-- Taylor expansion commutes with rescaling the variable: the expansion of `p(a X)` at `r` is
 the expansion of `p` at `a r`, rescaled. -/
 @[simp]
@@ -186,13 +200,13 @@ theorem nextCoeff_taylor {R : Type*} [Semiring R] (p : R[X]) (r : R) :
   simp only [eval_add, eval_C_mul, eval_X, eval_C, hasseDeriv_coeff]
   simp [leadingCoeff, hd, add_comm 1 d, add_comm (p.coeff d)]
 
-/-- **Ring-level Tschirnhaus centering for monic polynomials.** If `p` is monic and
-`(p.natDegree : R)` is a unit, then translating by `-(↑hu.unit⁻¹ : R) * p.nextCoeff` annihilates
-the subleading coefficient. -/
+/-- **Ring-level Tschirnhaus centering for monic polynomials.** If `p` is monic and `c` is a right
+inverse of `(p.natDegree : R)`, then translating by `-c * p.nextCoeff` annihilates the subleading
+coefficient. -/
 theorem Monic.nextCoeff_taylor_neg_inv_mul {R : Type*} [Ring R] {p : R[X]} (hp : p.Monic)
-    (hu : IsUnit (p.natDegree : R)) :
-    (taylor (-(↑hu.unit⁻¹ : R) * p.nextCoeff) p).nextCoeff = 0 := by
-  rw [nextCoeff_taylor, hp.leadingCoeff, mul_one, neg_mul, mul_neg, ← mul_assoc, hu.mul_val_inv,
+    {c : R} (hc : (p.natDegree : R) * c = 1) :
+    (taylor (-c * p.nextCoeff) p).nextCoeff = 0 := by
+  rw [nextCoeff_taylor, hp.leadingCoeff, mul_one, neg_mul, mul_neg, ← mul_assoc, hc,
     one_mul, add_neg_cancel]
 
 /-- The Hasse derivative of order `i` of `(X - r) ^ m` is `1` at `r` if `i = m`, and `0`

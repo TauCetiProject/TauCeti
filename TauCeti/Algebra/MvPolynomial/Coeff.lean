@@ -132,15 +132,10 @@ private theorem mem_nonZeroDivisors_fin_of_coeff_mem :
     exact mem_nonZeroDivisors_of_injective e.injective (hcoeff ▸ hd)
   | n + 1, q, d, hd => by
     let e := finSuccEquiv R n
-    let d' : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm fun j ↦ d j.succ
-    have hcons : d'.cons (d 0) = d := by
-      ext k
-      refine Fin.cases rfl (fun j ↦ ?_) k
-      simp [d', Finsupp.cons_succ]
-    have hcoeff : ((e q).coeff (d 0)).coeff d' = q.coeff d := by
-      rw [finSuccEquiv_coeff_coeff, hcons]
+    have hcoeff : ((e q).coeff (d 0)).coeff d.tail = q.coeff d := by
+      rw [finSuccEquiv_coeff_coeff, Finsupp.cons_tail]
     have hq' : (e q).coeff (d 0) ∈ (MvPolynomial (Fin n) R)⁰ :=
-      mem_nonZeroDivisors_fin_of_coeff_mem d' (hcoeff ▸ hd)
+      mem_nonZeroDivisors_fin_of_coeff_mem d.tail (hcoeff ▸ hd)
     have heq : e q ∈ (MvPolynomial (Fin n) R)[X]⁰ :=
       Polynomial.mem_nonZeroDivisors_of_coeff_mem (d 0) hq'
     exact mem_nonZeroDivisors_of_injective e.injective heq

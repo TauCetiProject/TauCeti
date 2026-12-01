@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.Polynomial.Monic
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Logic.Function.Update

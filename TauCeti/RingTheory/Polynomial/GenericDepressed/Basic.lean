@@ -42,8 +42,9 @@ as characterized by `Polynomial.Monic.map_genericDepressed_eq_iff` (for ring hom
   coefficient for `0 < m`, and `natDegree` / degree `m` when `R` is nontrivial).
 * `TauCeti.isWeightedHomogeneous_coeff_genericDepressed`: the `Xⁱ` coefficient of
   `genericDepressed R m` is weighted homogeneous of weight `m - i` for weights `j ↦ j + 2`.
-* `TauCeti.map_genericDepressed`, `TauCeti.map_aeval_genericDepressed`: base change and
-  evaluation at an arbitrary tuple `a : Fin (m - 1) → S`.
+* `TauCeti.map_genericDepressed`, `TauCeti.map_aeval_genericDepressed`,
+  `TauCeti.map_aeval_ite_genericDepressed`: base change, evaluation at an arbitrary tuple
+  `a : Fin (m - 1) → S`, and single-variable binomial specialization.
 * `Polynomial.Monic.map_genericDepressed_eq_iff`,
   `Polynomial.Monic.map_aeval_genericDepressed`, `TauCeti.map_algHom_genericDepressed_eq_iff`:
   every monic polynomial of `natDegree` `m` with `nextCoeff = 0` is a specialization of the generic
@@ -180,6 +181,17 @@ theorem map_aeval_genericDepressed {S : Type*} [CommSemiring S] [Algebra R S]
     (genericDepressed R m).map (MvPolynomial.aeval (R := R) a).toRingHom =
       X ^ m + ∑ j : Fin (m - 1), C (a j) * X ^ (m - 2 - j) := by
   simp [genericDepressed, Polynomial.map_sum]
+
+/-- Specializing `TauCeti.genericDepressed R m` by sending `j₀` to `a` and all other variables
+to `0` gives the binomial-like polynomial `X ^ m + C a * X ^ (m - 2 - j₀)`. -/
+theorem map_aeval_ite_genericDepressed {S : Type*} [CommSemiring S] [Algebra R S]
+    (j₀ : Fin (m - 1)) (a : S) :
+    (genericDepressed R m).map
+        (MvPolynomial.aeval (R := R) fun j : Fin (m - 1) ↦ if j = j₀ then a else 0).toRingHom =
+      X ^ m + C a * X ^ (m - 2 - (j₀ : ℕ)) := by
+  rw [map_aeval_genericDepressed,
+    Finset.sum_eq_single j₀ (fun j _ hj ↦ by simp [hj]) (by simp)]
+  simp
 
 /-- For `m = 0`, `TauCeti.genericDepressed R 0` is the constant polynomial `1`. -/
 @[simp]

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 
-import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 

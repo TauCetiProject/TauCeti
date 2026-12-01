@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 
+import Mathlib.Algebra.MvPolynomial.Equiv
+
 /-!
 # Sending every variable to the same single variable
 
@@ -111,20 +113,16 @@ theorem coeff_aeval_ite_X {A : Type*} [CommSemiring A] [DecidableEq σ]
     (j₀ : σ) (P : MvPolynomial σ A) (k : ℕ) :
     (aeval (fun j : σ ↦ if j = j₀ then (Polynomial.X : A[X]) else 0) P).coeff k =
       P.coeff (Finsupp.single j₀ k) := by
-  induction P using MvPolynomial.induction_on generalizing k with
-  | C a =>
-    simp [Polynomial.coeff_C, MvPolynomial.coeff_C, eq_comm]
-  | add p q hp hq =>
-    simp [hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, MvPolynomial.aeval_X]
-    by_cases hi : i = j₀
-    · subst hi
-      simp only [↓reduceIte]
-      rcases k with _ | k
-      · simp [MvPolynomial.coeff_mul_X']
-      · rw [Polynomial.coeff_mul_X, hp k]
-        simp [Finsupp.single_add]
-    · simp [hi, MvPolynomial.coeff_mul_X']
+  let f : Unit → σ := fun _ ↦ j₀
+  have hf : Function.Injective f := fun _ _ _ ↦ rfl
+  have haeval : aeval (fun j : σ ↦ if j = j₀ then (Polynomial.X : A[X]) else 0) =
+      (uniqueAlgEquiv A Unit).toAlgHom.comp (killCompl hf) := by
+    refine algHom_ext fun j ↦ ?_
+    by_cases hj : j = j₀
+    · subst hj
+      simp [f, killCompl]
+    · simp [hj, killCompl, f]
+  rw [haeval, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, coeff_uniqueAlgEquiv, coeff_killCompl]
+  simp [f]
 
 end MvPolynomial
