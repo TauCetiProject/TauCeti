@@ -37,7 +37,7 @@ In coordinates, `rotation θ` has automorphy factor `j(k_θ, i) = e^{-iθ}` at `
 (`denom_rotation_I`), its inverse acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`
 (`coe_rotation_inv_smul`), and `k_θ⁻¹ • z + i = e^{iθ} (z + i) / j(k_θ⁻¹, z)`
 (`coe_rotation_inv_smul_add_I`). The infinitesimal rotation is `z ↦ -(1 + z ^ 2)`
-(`hasDerivAt_rotation_inv_smul`).
+(`hasDerivAt_rotation_inv_smul_zero`).
 
 ## Main declarations
 
@@ -51,7 +51,7 @@ In coordinates, `rotation θ` has automorphy factor `j(k_θ, i) = e^{-iθ}` at `
   `TauCeti.UpperHalfPlane.sin_mul_add_cos_ne_zero`,
   `TauCeti.UpperHalfPlane.coe_rotation_inv_smul`,
   `TauCeti.UpperHalfPlane.coe_rotation_inv_smul_add_I` and
-  `TauCeti.UpperHalfPlane.hasDerivAt_rotation_inv_smul` — the action of the rotations in
+  `TauCeti.UpperHalfPlane.hasDerivAt_rotation_inv_smul_zero` — the action of the rotations in
   coordinates.
 -/
 
@@ -158,7 +158,7 @@ theorem coe_rotation_inv_smul_add_I (θ : ℝ) (τ : ℍ) :
 
 /-- The derivative of `θ ↦ k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)` at `θ = 0` is
 `-(1 + z ^ 2)`. -/
-theorem hasDerivAt_rotation_inv_smul (z : ℂ) :
+theorem hasDerivAt_rotation_inv_smul_zero (z : ℂ) :
     HasDerivAt (fun θ : ℝ ↦ (Real.cos θ * z - Real.sin θ) / (Real.sin θ * z + Real.cos θ))
       (-(1 + z ^ 2)) 0 := by
   have hc : HasDerivAt (fun θ : ℝ ↦ (Real.cos θ : ℂ)) (-Real.sin 0 : ℝ) 0 :=

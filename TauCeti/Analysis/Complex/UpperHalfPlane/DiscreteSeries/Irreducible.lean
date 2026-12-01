@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Continuous
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
-public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
@@ -23,7 +22,7 @@ Let `π_n` be the weight-`n` action of `SL(2, ℝ)` on the weighted Bergman spac
 half-plane (`TauCeti.holomorphicDiscreteSeries`). Every closed subspace of `A²_n` invariant under
 `π_n` is `⊥` or `⊤` (`TauCeti.eq_bot_or_eq_top_of_holomorphicDiscreteSeries_mem`), so for
 `n ≥ 2`, where `A²_n ≠ 0`, the representation is topologically irreducible
-(`TauCeti.isTopologicallyIrreducible_holomorphicDiscreteSeriesContRep`).
+(`TauCeti.isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation`).
 
 The proof uses the rotations `k_θ = rotation θ` fixing `i` and the reproducing kernel vector
 `K_i` of the point `i`, with `⟪K_i, u⟫ = u(i)`.
@@ -48,9 +47,9 @@ The proof uses the rotations `k_θ = rotation θ` fixing `i` and the reproducing
   `π_n(k_θ) w = e^{-inθ} w` for all `θ` is a multiple of `(z + i) ^ (-n)`.
 * `TauCeti.eq_bot_or_eq_top_of_holomorphicDiscreteSeries_mem`: closed invariant subspaces of
   `A²_n` are trivial.
-* `TauCeti.holomorphicDiscreteSeriesContRep n`: `π_n` as a `ContRepresentation`, and
-  `TauCeti.isTopologicallyIrreducible_holomorphicDiscreteSeriesContRep`: it is topologically
-  irreducible for `n ≥ 2`.
+* `TauCeti.isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation`: the
+  `ContRepresentation` `TauCeti.holomorphicDiscreteSeriesContRepresentation n` (from
+  `DiscreteSeries/Continuous.lean`) is topologically irreducible for `n ≥ 2`.
 
 ## References
 
@@ -63,7 +62,7 @@ public noncomputable section
 open Complex Set Matrix.SpecialLinearGroup Filter
 open UpperHalfPlane (denom denom_ne_zero upperHalfPlaneSet)
 open TauCeti.UpperHalfPlane (sin_mul_add_cos_ne_zero denom_rotation_inv denom_rotation_I
-  coe_rotation_inv_smul coe_rotation_inv_smul_add_I hasDerivAt_rotation_inv_smul)
+  coe_rotation_inv_smul coe_rotation_inv_smul_add_I hasDerivAt_rotation_inv_smul_zero)
 open scoped InnerProductSpace ComplexConjugate MatrixGroups Topology
 
 namespace TauCeti
@@ -121,7 +120,7 @@ private theorem deriv_representative_mul_add_I_pow_eq_zero (w : discreteSeriesSp
     funext θ
     rw [← coe_rotation_inv_smul]
     exact representative_rotation_inv_smul_mul w hw θ τ
-  have h := (hH.comp (0 : ℝ) (hasDerivAt_rotation_inv_smul (τ : ℂ))).unique
+  have h := (hH.comp (0 : ℝ) (hasDerivAt_rotation_inv_smul_zero (τ : ℂ))).unique
     (hconst ▸ hasDerivAt_const (0 : ℝ) (H τ))
   have hne : 1 + (τ : ℂ) ^ 2 ≠ 0 := by
     intro h0
@@ -176,6 +175,11 @@ private theorem inner_kerI (x : discreteSeriesSpace n) :
     ⟪kerI n, x⟫_ℂ = WeightedBergmanSpace.representative x I :=
   WeightedBergmanSpace.kerFun_one_inner _ x
 
+/-- `K_i` vanishes exactly when its value at `i` does. -/
+private theorem kerI_eq_zero_iff :
+    kerI n = 0 ↔ WeightedBergmanSpace.representative (kerI n) I = 0 := by
+  rw [← inner_self_eq_zero (𝕜 := ℂ), inner_kerI]
+
 /-- The matrix coefficients of `K_i` are `⟪K_i, π_n(g) x⟫ = j(g⁻¹, i) ^ (-n) x(g⁻¹ • i)`. -/
 private theorem inner_kerI_holomorphicDiscreteSeries (g : SL(2, ℝ)) (x : discreteSeriesSpace n) :
     ⟪kerI n, holomorphicDiscreteSeries n g x⟫_ℂ =
@@ -207,30 +211,12 @@ private theorem holomorphicDiscreteSeries_rotation_kerI (θ : ℝ) :
   rw [LinearIsometryEquiv.inner_map_eq_flip, hsymm, inner_smul_left (E := discreteSeriesSpace n),
     inner_kerI_holomorphicDiscreteSeries, inv_inv, UpperHalfPlane.rotation_smul_I,
     denom_rotation_I, inner_kerI, ← exp_natCast_mul, ← exp_neg, ← exp_conj]
-  congr 2
-  simp only [map_neg, map_mul, conj_natCast, conj_ofReal, conj_I]
-  ring_nf
+  have hconj : conj (-(n * θ * I) : ℂ) = -(n * -(θ * I)) := by
+    simp only [map_neg, map_mul, conj_natCast, conj_ofReal, conj_I]
+    ring
+  rw [hconj, UpperHalfPlane.coe_I]
 
 /-! ### Irreducibility -/
-
-/-- **The holomorphic discrete series as a continuous representation**: the weight-`n` action of
-`SL(2, ℝ)` on `A²_n` by continuous linear maps, obtained from
-`TauCeti.holomorphicDiscreteSeriesStrongUnitary n`. -/
-def holomorphicDiscreteSeriesContRep (n : ℕ) :
-    ContRepresentation ℂ SL(2, ℝ) (discreteSeriesSpace n) :=
-  StrongUnitary.toContRepresentation (holomorphicDiscreteSeriesStrongUnitary n)
-
-/-- `TauCeti.holomorphicDiscreteSeriesContRep n g` acts as `π_n(g)`. -/
-@[simp]
-theorem holomorphicDiscreteSeriesContRep_apply (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
-    holomorphicDiscreteSeriesContRep n g u = holomorphicDiscreteSeries n g u := by
-  rw [holomorphicDiscreteSeriesContRep, StrongUnitary.toContRepresentation_apply_apply,
-    holomorphicDiscreteSeriesStrongUnitary_apply]
-
-/-- `TauCeti.holomorphicDiscreteSeriesContRep n` is unitary. -/
-theorem isUnitary_holomorphicDiscreteSeriesContRep :
-    (holomorphicDiscreteSeriesContRep n).IsUnitary :=
-  StrongUnitary.isUnitary_toContRepresentation _
 
 /-- The orthogonal projection onto a closed invariant subspace commutes with `π_n`, by
 `ContRepresentation.IsUnitary.starProjection_apply_comm`. -/
@@ -240,8 +226,9 @@ private theorem starProjection_holomorphicDiscreteSeries (V : Submodule ℂ (dis
     (x : discreteSeriesSpace n) :
     V.starProjection (holomorphicDiscreteSeries n g x) =
       holomorphicDiscreteSeries n g (V.starProjection x) := by
-  simpa using isUnitary_holomorphicDiscreteSeriesContRep.starProjection_apply_comm (W := V)
-    (fun g v hv ↦ by simpa using hinv g v hv) g x
+  simpa using
+    isUnitary_holomorphicDiscreteSeriesContRepresentation.starProjection_apply_comm (W := V)
+      (fun g v hv ↦ by simpa using hinv g v hv) g x
 
 /-- If the orthogonal projection `P` onto a closed invariant subspace maps `K_i` to `c K_i`, then
 `P` is the scalar `conj c`. -/
@@ -290,13 +277,10 @@ theorem eq_bot_or_eq_top_of_holomorphicDiscreteSeries_mem
   · -- then `K_i = 0`, so every vector vanishes
     left
     refine (Submodule.eq_bot_iff V).2 fun x _ ↦ eq_zero_of_forall_inner_kerI fun g ↦ ?_
-    have h0 : kerI n = 0 := by
-      rw [← inner_self_eq_zero (𝕜 := ℂ), inner_kerI]
-      exact hK
-    rw [h0, inner_zero_left]
+    rw [kerI_eq_zero_iff.2 hK, inner_zero_left]
   obtain ⟨c, hc⟩ := exists_starProjection_kerI_eq_smul V hinv hK
   have hP := starProjection_eq_smul_of_kerI V hinv hc
-  have hK0 : kerI n ≠ 0 := fun h0 ↦ hK (by rw [← inner_kerI, h0, inner_zero_left])
+  have hK0 : kerI n ≠ 0 := mt kerI_eq_zero_iff.1 hK
   -- `P` is idempotent, so `conj c ∈ {0, 1}`
   have hidem : conj c * conj c = conj c := by
     have h := V.starProjection_eq_self_iff.2 (V.starProjection_apply_mem (kerI n))
@@ -313,8 +297,8 @@ theorem eq_bot_or_eq_top_of_holomorphicDiscreteSeries_mem
     rwa [hP, h1, one_smul] at this
 
 /-- **The holomorphic discrete series is topologically irreducible** for `n ≥ 2`. -/
-theorem isTopologicallyIrreducible_holomorphicDiscreteSeriesContRep (hn : 2 ≤ n) :
-    (holomorphicDiscreteSeriesContRep n).IsTopologicallyIrreducible := by
+theorem isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation (hn : 2 ≤ n) :
+    (holomorphicDiscreteSeriesContRepresentation n).IsTopologicallyIrreducible := by
   rw [ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant]
   refine ⟨Submodule.nontrivial_iff_ne_bot.2
     (weightedBergmanSpace_upperHalfPlaneWeightedMeasure_natCast_sub_two_ne_bot ℂ hn),
