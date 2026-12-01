@@ -66,6 +66,9 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `TauCeti.HasRNPWith.mono_ac`: passage to an absolutely continuous σ-finite measure with a
   Lebesgue decomposition.
 * `TauCeti.hasRNPWith_congr_ac`: equivalent σ-finite measures give the same property.
+* `TauCeti.HasRNPWith.completeSpace` and `TauCeti.HasRNP.completeSpace`: the property with respect
+  to a measure with a set of finite positive measure, in particular the intrinsic property, forces
+  completeness.
 * `TauCeti.HasRNPWith.eq_zero_of_forall_apply_mem_of_not_completeSpace`: a vector measure with
   values in an incomplete subspace having the property vanishes.
 * `TauCeti.HasRNPWith.exists_density_of_forall_apply_mem`: for complete `X`, a vector measure with
@@ -370,6 +373,37 @@ theorem HasRNPWith.eq_zero_of_not_completeSpace (h : HasRNPWith X μ) (hX : ¬Co
   ext A hA
   rw [withDensityᵥ_apply hf hA, integral_of_not_completeSpace hX]
   simp
+
+/-- The Radon–Nikodým property with respect to a measure `μ` that gives some set `s` finite
+positive measure forces completeness: in an incomplete space no nonzero vector measure, such as
+`A ↦ μ(A ∩ s) • x` for `x ≠ 0`, has a Bochner-integrable density. -/
+theorem HasRNPWith.completeSpace (h : HasRNPWith X μ) {s : Set S} (hs₀ : μ s ≠ 0)
+    (hs₁ : μ s ≠ ∞) : CompleteSpace X := by
+  by_contra hX
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs₁
+  set v : VectorMeasure S ℝ := (μ.restrict s).withDensityᵥ fun _ => (1 : ℝ)
+  have : IsFiniteMeasure v.variation := by
+    rw [Measure.variation_withDensityᵥ_one]
+    infer_instance
+  have hvac : v.variation ≪ μ := by
+    rw [Measure.variation_withDensityᵥ_one]
+    exact Measure.absolutelyContinuous_of_le Measure.restrict_le_self
+  -- Every `x` is zero, since the vector measure `A ↦ v A • x` vanishes.
+  have hzero (x : X) : x = 0 := by
+    have hm := h.eq_zero_of_not_completeSpace hX (VectorMeasure.mapRangeL
+      (ContinuousLinearMap.toSpanSingleton ℝ x) v)
+      ((VectorMeasure.variation_mapRangeL_absolutelyContinuous _ _).trans hvac)
+    have hmu := congrArg (fun m : VectorMeasure S X => m univ) hm
+    simp only [VectorMeasure.mapRangeL_apply, ContinuousLinearMap.toSpanSingleton_apply,
+      zero_apply, v, withDensityᵥ_one_apply MeasurableSet.univ,
+      measureReal_restrict_apply_univ] at hmu
+    exact (smul_eq_zero.1 hmu).resolve_left (ENNReal.toReal_ne_zero.2 ⟨hs₀, hs₁⟩)
+  have : Subsingleton X := ⟨fun a b => by rw [hzero a, hzero b]⟩
+  exact hX inferInstance
+
+/-- A real normed space with the Radon–Nikodým property is complete. -/
+theorem HasRNP.completeSpace (h : HasRNP X) : CompleteSpace X :=
+  (hasRNP_def.1 h).completeSpace (s := Icc 0 1) (by simp) (by simp)
 
 /-- A vector measure of finite variation, absolutely continuous with respect to `μ`, whose values
 lie in an incomplete subspace `E` with the Radon–Nikodým property with respect to `μ` vanishes. -/
