@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.SmoothChart
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Smoothness from all Sobolev orders near a smooth boundary graph
@@ -27,21 +28,6 @@ namespace TauCeti.Wkp
 variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
   [MeasurableSpace X] [BorelSpace X] [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
   {Ω W : Opens X} {e : X ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × Y)} {γ : Y → ℝ} {h r : ℝ}
-
-omit [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
-private theorem preimage_inter_of_image_inter (Φ : X ≃ₜ X) {S T U U' B : Set X}
-    (hB : B ⊆ U') (hΦ : MapsTo Φ U' U) (himage : Φ '' (T ∩ U') = S ∩ U) :
-    Φ ⁻¹' (S ∩ Φ.symm ⁻¹' B) = T ∩ B := by
-  ext x
-  simp only [mem_preimage, mem_inter_iff, Φ.symm_apply_apply]
-  constructor
-  · rintro ⟨hxS, hxB⟩
-    have hx : Φ x ∈ S ∩ U := ⟨hxS, hΦ (hB hxB)⟩
-    obtain ⟨y, hy, hyx⟩ := himage.symm ▸ hx
-    exact ⟨Φ.injective hyx ▸ hy.1, hxB⟩
-  · rintro ⟨hxT, hxB⟩
-    have hxS : Φ x ∈ S ∩ U := himage ▸ mem_image_of_mem Φ ⟨hxT, hB hxB⟩
-    exact ⟨hxS.1, hxB⟩
 
 /-- On a smooth curved boundary chart, membership at all Sobolev orders gives a single
 representative smooth on the closure of a smaller patch around the boundary point. -/
@@ -92,7 +78,7 @@ theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_contDiff_graph
     ((isCompact_closedBall x₀ ρ).image Φ.continuous).of_isClosed_subset isClosed_closure
       ((closure_mono inter_subset_right).trans hcl)
   have heq : Φ ⁻¹' ((Ω ⊓ V : Opens X) : Set X) = {x | c₀ < ⟪x, ν⟫_ℝ} ∩ B :=
-    preimage_inter_of_image_inter Φ (fun _ hx ↦ (hρB (ball_subset_closedBall hx)).1)
+    Φ.toEquiv.preimage_inter_of_image_inter (fun _ hx ↦ (hρB (ball_subset_closedBall hx)).1)
       hΦ.mapsTo himage
   have hconvH : Convex ℝ {x : X | c₀ < ⟪x, ν⟫_ℝ} := by
     simpa only [ContinuousLinearMap.coe_coe, innerSL_apply_apply, real_inner_comm] using
