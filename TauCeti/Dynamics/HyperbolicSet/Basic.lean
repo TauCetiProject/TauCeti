@@ -140,6 +140,13 @@ theorem C_mul_rate_pow_mul_le (S : HyperbolicSplitting I f Λ) (n : ℕ) {K : �
   mul_le_mul_of_nonneg_right
     (mul_le_of_le_one_right S.C_pos.le (pow_le_one₀ S.rate_pos.le S.rate_lt_one.le)) hK
 
+/-- For `K ≥ 0`, the hyperbolicity bound `C λⁿ K` is monotone in the constant and the rate. -/
+theorem C_mul_rate_pow_mul_le_of_le (S : HyperbolicSplitting I f Λ) {C r : ℝ} (hC : S.C ≤ C)
+    (hr : S.rate ≤ r) (n : ℕ) {K : ℝ} (hK : 0 ≤ K) :
+    S.C * S.rate ^ n * K ≤ C * r ^ n * K :=
+  mul_le_mul_of_nonneg_right (mul_le_mul hC (pow_le_pow_left₀ S.rate_pos.le hr n)
+    (pow_nonneg S.rate_pos.le n) (S.C_pos.le.trans hC)) hK
+
 /-- The restriction of a hyperbolic splitting over `Λ` to a subset `Λ'` mapped into itself by
 `f`, with the same subspaces and constants. -/
 @[expose, simps]
@@ -212,6 +219,10 @@ theorem IsHyperbolicSet.isCompact (h : IsHyperbolicSet I f Λ) : IsCompact Λ :=
 
 theorem IsHyperbolicSet.image_eq (h : IsHyperbolicSet I f Λ) : ⇑f '' Λ = Λ :=
   h.2.2.1
+
+/-- A hyperbolic set is mapped into itself by `f⁻¹`. -/
+theorem IsHyperbolicSet.mapsTo_symm (h : IsHyperbolicSet I f Λ) : MapsTo f.symm Λ Λ :=
+  (f.image_eq_preimage_symm Λ ▸ h.image_eq).ge
 
 theorem IsHyperbolicSet.nonempty_hyperbolicSplitting (h : IsHyperbolicSet I f Λ) :
     Nonempty (HyperbolicSplitting I f Λ) :=
