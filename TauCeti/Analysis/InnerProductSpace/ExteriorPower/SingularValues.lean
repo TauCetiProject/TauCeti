@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+public import Mathlib.Analysis.InnerProductSpace.ExteriorPower
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+
+import TauCeti.Data.Finset.Sort
 
 /-!
 # The norm of an exterior power of a linear map
@@ -94,14 +96,8 @@ theorem norm_exteriorPower_map_eq_prod_singularValues (A : E →ₗ[ℝ] F) (k :
     have hle (s : Set.powersetCard (Fin (finrank ℝ E)) k) :
         ∏ j, A.singularValues (Set.powersetCard.ofFinEmbEquiv.symm s j) ^ 2 ≤
           (∏ i ∈ Finset.range k, A.singularValues i) ^ 2 := by
-      have hf (j : Fin k) : (j : ℕ) ≤ Set.powersetCard.ofFinEmbEquiv.symm s j := by
-        obtain ⟨j, hj⟩ := j
-        induction j with
-        | zero => exact Nat.zero_le _
-        | succ i ih =>
-          exact (ih (by omega)).trans_lt
-            ((Set.powersetCard.ofFinEmbEquiv.symm s).strictMono (a := ⟨i, by omega⟩)
-              (b := ⟨i + 1, hj⟩) (Nat.lt_succ_self i))
+      have hf (j : Fin k) : (j : ℕ) ≤ Set.powersetCard.ofFinEmbEquiv.symm s j :=
+        s.val.val_le_val_orderEmbOfFin s.prop j
       rw [← prod_pow, ← Fin.prod_univ_eq_prod_range (fun i ↦ A.singularValues i ^ 2)]
       exact prod_le_prod₀ (fun j _ ↦ sq_nonneg _) fun j _ ↦ A.sq_singularValues_antitone (hf j)
     rw [coe_toContinuousLinearMap', ← pow_le_pow_iff_left₀ (norm_nonneg _)
@@ -127,12 +123,7 @@ theorem norm_exteriorPower_map_eq_prod_singularValues (A : E →ₗ[ℝ] F) (k :
 theorem norm_exteriorPower_map_comp_le (A : F →ₗ[ℝ] G) (B : E →ₗ[ℝ] F) (k : ℕ) :
     ‖toContinuousLinearMap (map k (A ∘ₗ B))‖ ≤
       ‖toContinuousLinearMap (map k A)‖ * ‖toContinuousLinearMap (map k B)‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _)
-    (ContinuousLinearMap.opNorm_nonneg _)) fun x ↦ ?_
-  have hA := (toContinuousLinearMap (map k A)).le_opNorm (map k B x)
-  have hB := (toContinuousLinearMap (map k B)).le_opNorm x
-  rw [coe_toContinuousLinearMap'] at hA hB
-  rw [coe_toContinuousLinearMap', exteriorPower.map_comp, comp_apply, mul_assoc]
-  exact hA.trans (mul_le_mul_of_nonneg_left hB (ContinuousLinearMap.opNorm_nonneg _))
+  rw [exteriorPower.map_comp]
+  exact (toContinuousLinearMap (map k A)).opNorm_comp_le (toContinuousLinearMap (map k B))
 
 end LinearMap
