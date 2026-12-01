@@ -449,21 +449,20 @@ def algEquivTrivSqZeroExt :
 
 end TrivSqZeroExt
 
-section Classification
+section Shear
 
 variable {k A M : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
   [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
-  [SMulCommClass A Aᵐᵒᵖ M] {f f' : hochschildBimoduleCocycles k A M 2}
+  {f f' : (Fin 2 → A) →ₘₗ[k] M}
 
-omit [SMulCommClass A Aᵐᵒᵖ M] in
 /-- The shear `(a, m) ↦ (a, m + g a)` from `A ⊕_f M` to `A ⊕_{f'} M` is multiplicative if and
 only if `f - f' = δg`. -/
-private theorem shear_mul_iff (g : A →ₗ[k] M) :
-    (∀ x y : TwistedSqZeroExt (f : (Fin 2 → A) →ₘₗ[k] M),
+theorem shear_mul_iff (g : A →ₗ[k] M) :
+    (∀ x y : TwistedSqZeroExt f,
       (⟨(x * y).fst, (x * y).snd + g (x * y).fst⟩ :
-        TwistedSqZeroExt (f' : (Fin 2 → A) →ₘₗ[k] M)) =
+        TwistedSqZeroExt f') =
         ⟨x.fst, x.snd + g x.fst⟩ * ⟨y.fst, y.snd + g y.fst⟩) ↔
-      (f : (Fin 2 → A) →ₘₗ[k] M) - f' =
+      f - f' =
         hochschildBimoduleCoboundary k A M 1
           (MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 g) := by
   refine ⟨fun h ↦ MultilinearMap.ext_vecCons₂ fun a b ↦ ?_, fun h x y ↦ ?_⟩
@@ -477,6 +476,14 @@ private theorem shear_mul_iff (g : A →ₗ[k] M) :
     · simp
     · simp only [snd_mul, fst_mul, smul_add]
       linear_combination (norm := abel) hxy
+
+end Shear
+
+section Classification
+
+variable {k A M : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
+  [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M] {f f' : hochschildBimoduleCocycles k A M 2}
 
 /-- **Shears.** For cocycles with `f - f' = δg`, the map `(a, m) ↦ (a, m + g a)` is a
 `k`-algebra isomorphism `A ⊕_f M ≃ A ⊕_{f'} M`, compatible with the projections to `A` and the
@@ -511,6 +518,20 @@ def shearAlgEquiv (g : A →ₗ[k] M)
         (MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 g))
     (x : TwistedSqZeroExt (f : (Fin 2 → A) →ₘₗ[k] M)) :
     (shearAlgEquiv g h x).snd = x.snd + g x.fst := (rfl)
+
+@[simp] theorem fst_shearAlgEquiv_symm (g : A →ₗ[k] M)
+    (h : (f : (Fin 2 → A) →ₘₗ[k] M) - f' =
+      hochschildBimoduleCoboundary k A M 1
+        (MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 g))
+    (x : TwistedSqZeroExt (f' : (Fin 2 → A) →ₘₗ[k] M)) :
+    ((shearAlgEquiv g h).symm x).fst = x.fst := (rfl)
+
+@[simp] theorem snd_shearAlgEquiv_symm (g : A →ₗ[k] M)
+    (h : (f : (Fin 2 → A) →ₘₗ[k] M) - f' =
+      hochschildBimoduleCoboundary k A M 1
+        (MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 g))
+    (x : TwistedSqZeroExt (f' : (Fin 2 → A) →ₘₗ[k] M)) :
+    ((shearAlgEquiv g h).symm x).snd = x.snd - g x.fst := (rfl)
 
 /-- A `k`-algebra map `A ⊕_f M → A ⊕_{f'} M` compatible with the projections and the inclusions
 of `M` is a shear, so `f - f'` is a coboundary. -/

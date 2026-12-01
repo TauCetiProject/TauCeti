@@ -134,6 +134,7 @@ theorem map_vecCons_smul_right (c : S) (x y : M) : m ![x, c • y] = σ c • m 
 theorem ext_vecCons₂ {m n : (Fin 2 → M) →ₘₛₗ[σ] P}
     (h : ∀ x y, m ![x, y] = n ![x, y]) : m = n := by
   ext v
+  -- On Fin 2, etaExpand v is the pair ![v 0, v 1].
   rw [← FinVec.etaExpand_eq v]
   exact h _ _
 
@@ -164,11 +165,8 @@ theorem isAlt_toBilinMap {m : MultilinearMap (RingHom.id R) (fun _ : Fin 2 => V)
 /-- **A multilinear map in two variables is determined by its bilinear map.**  Every argument of
 `m` is a `![x, y]`, and the bilinear map records the value of `m` there. -/
 theorem toBilinMap_injective :
-    Function.Injective (toBilinMap : MultilinearMap (RingHom.id R) (fun _ : Fin 2 => V) N → _) := by
-  intro m n h
-  ext f
-  rw [← FinVec.etaExpand_eq f]
-  exact congr($h (f 0) (f 1))
+    Function.Injective (toBilinMap : MultilinearMap (RingHom.id R) (fun _ : Fin 2 => V) N → _) :=
+  fun _ _ h ↦ ext_vecCons₂ fun x y ↦ congr($h x y)
 
 end MultilinearMap
 
