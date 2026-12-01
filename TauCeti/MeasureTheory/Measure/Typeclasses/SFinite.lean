@@ -7,9 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
-# σ-finiteness of restrictions to countable unions and σ-compact sets
+# σ-finiteness of restrictions to countable unions, σ-compact sets and completions
 
 A measure that is finite on compact sets is σ-finite on a σ-compact space
 (`MeasureTheory.SigmaFinite.of_isFiniteMeasureOnCompacts`). This file records the relative
@@ -18,6 +19,9 @@ itself is not σ-finite. For instance, a Haar measure on a locally compact group
 σ-compact is not σ-finite, but its restriction to a σ-compact open subgroup is, so Fubini's
 theorem applies there. No separation or measurability assumptions on the space are needed:
 compact sets are replaced by their measurable envelopes.
+
+The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
+`sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
 
 ## Main results
 
@@ -29,6 +33,12 @@ compact sets are replaced by their measurable envelopes.
   sets is sigma-finite.
 * `Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite`: the restriction to a countable union of
   sets with sigma-finite restrictions is sigma-finite.
+* `sigmaFinite_iff_of_forall_apply_eq`: measures, possibly for different σ-algebras, with the same
+  value on every set are σ-finite together.
+* `Measure.sigmaFinite_completion_restrict_iff`: the completion of a measure has σ-finite
+  restriction to a set exactly when the measure does.
+* `Measure.ae_iff_forall_ae_sfiniteSeq`: a property holds almost everywhere for an s-finite measure
+  if and only if it does for each finite summand `sfiniteSeq μ n`.
 * `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
   same intersections with all sets of finite measure are a.e. equal.
 -/
@@ -74,6 +84,34 @@ instance MeasureTheory.Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite {α ι
   refine μ.sigmaFinite_restrict_iUnion _ fun p ↦ ?_
   rw [inter_comm, ← Measure.restrict_apply (measurableSet_spanningSets _ _)]
   exact measure_spanningSets_lt_top _ _
+
+/-- Two measures, possibly for different σ-algebras, that take the same value on every set are
+σ-finite together: σ-finiteness only involves these values, since spanning sets need not be
+measurable. -/
+theorem MeasureTheory.sigmaFinite_iff_of_forall_apply_eq {α : Type*} {m₁ m₂ : MeasurableSpace α}
+    {ν₁ : Measure[m₁] α} {ν₂ : Measure[m₂] α} (h : ∀ t, ν₁ t = ν₂ t) :
+    SigmaFinite ν₁ ↔ SigmaFinite ν₂ := by
+  have transfer {m₁ m₂ : MeasurableSpace α} (ν₁ : Measure[m₁] α) (ν₂ : Measure[m₂] α)
+      (h : ∀ t, ν₁ t = ν₂ t) (_ : SigmaFinite ν₁) : SigmaFinite ν₂ :=
+    Measure.sigmaFinite_of_countable (countable_range (spanningSets ν₁))
+      (by rintro _ ⟨n, rfl⟩; rw [← h]; exact measure_spanningSets_lt_top ν₁ n) (by simp)
+  exact ⟨transfer _ _ h, transfer _ _ fun t ↦ (h t).symm⟩
+
+/-- The completion of `μ` has σ-finite restriction to a set exactly when `μ` does. The set need
+not be null measurable. -/
+@[simp]
+theorem MeasureTheory.Measure.sigmaFinite_completion_restrict_iff {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {s : Set α} :
+    SigmaFinite (μ.completion.restrict s) ↔ SigmaFinite (μ.restrict s) :=
+  sigmaFinite_iff_of_forall_apply_eq (μ.completion_restrict_apply s)
+
+/-- A property holds almost everywhere for an s-finite measure if and only if it holds almost
+everywhere for each of its finite summands `sfiniteSeq μ n`. -/
+theorem MeasureTheory.Measure.ae_iff_forall_ae_sfiniteSeq {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SFinite μ] {q : α → Prop} :
+    (∀ᵐ x ∂μ, q x) ↔ ∀ n, ∀ᵐ x ∂sfiniteSeq μ n, q x := by
+  conv_lhs => rw [← sum_sfiniteSeq μ]
+  exact Measure.ae_sum_iff
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
 

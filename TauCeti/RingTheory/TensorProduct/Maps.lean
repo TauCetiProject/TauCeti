@@ -11,6 +11,7 @@ public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Maps between tensor products of algebras
@@ -578,7 +579,7 @@ variable {A B : Type*} [CommSemiring A] [Semiring B] [Algebra A B]
 along `Spec T → Spec A`. -/
 noncomputable def sectionBaseChange (s : B →ₐ[A] A) (T : Type*) [CommSemiring T] [Algebra A T] :
     T ⊗[A] B →ₐ[T] T :=
-  Algebra.TensorProduct.productLeftAlgHom (AlgHom.id T T) ((Algebra.ofId A T).comp s)
+  liftEquiv A T B T ((Algebra.ofId A T).comp s)
 
 @[simp]
 theorem sectionBaseChange_tmul (s : B →ₐ[A] A) {T : Type*} [CommSemiring T] [Algebra A T] (t : T)
@@ -599,9 +600,8 @@ theorem sectionBaseChange_sum_tmul (s : B →ₐ[A] A) {T : Type*} [CommSemiring
 theorem sectionBaseChange_rTensor (s : B →ₐ[A] A) {T T' : Type*} [CommSemiring T] [Algebra A T]
     [CommSemiring T'] [Algebra A T'] (φ : T →ₐ[A] T') (x : T ⊗[A] B) :
     s.sectionBaseChange T' (Algebra.TensorProduct.rTensor B φ x) = φ (s.sectionBaseChange T x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul t b => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  simpa only [sectionBaseChange, ← AlgHom.comp_assoc, Algebra.comp_ofId] using
+    liftEquiv_rTensor_apply ((Algebra.ofId A T).comp s) φ φ (fun _ ↦ rfl) x
 
 /-- Base change of a section is transitive: along `A → A' → T`, base changing `s` to `A'` and
 then to `T` is base changing `s` to `T`, through the identification
