@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -36,7 +35,7 @@ where the power is `z/2`.
 * `Complex.hasSum_struveH`, `Complex.hasSum_struveL` — the series
   `𝐇_ν(z) = ∑ₖ (−1)ᵏ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))` and its analogue without
   `(−1)ᵏ` for `𝐋_ν`, for `z ≠ 0` (DLMF 11.2.1–11.2.2).
-* `Complex.hasSum_struveH_zero`, `Complex.hasSum_struveL_zero` — the order-zero series
+* `Complex.hasSum_struveH_zero_left`, `Complex.hasSum_struveL_zero_left` — the order-zero series
   `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²`, and the same without `(−1)ᵏ` for `𝐋₀`, for
   every `z` (DLMF 11.2.3–11.2.4).
 * `Complex.struveH_zero`, `Complex.struveL_zero` — `𝐇_ν(0) = 𝐋_ν(0)` is `2/π` for `ν = -1` and
@@ -178,13 +177,13 @@ private theorem hasSum_mul_regularizedHGFun_three_halves (c z : ℂ) :
         ring
 
 /-- DLMF 11.2.3: `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²`, for every `z`. -/
-theorem hasSum_struveH_zero (z : ℂ) :
+theorem hasSum_struveH_zero_left (z : ℂ) :
     HasSum (fun k : ℕ => 2 / π * ((-1) ^ k * z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2))
       (struveH 0 z) := by
   simpa [struveH_def, neg_div] using hasSum_mul_regularizedHGFun_three_halves (-1) z
 
 /-- DLMF 11.2.4: `𝐋₀(z) = (2/π) ∑ₖ z^{2k+1} / ((2k + 1)!!)²`, for every `z`. -/
-theorem hasSum_struveL_zero (z : ℂ) :
+theorem hasSum_struveL_zero_left (z : ℂ) :
     HasSum (fun k : ℕ => 2 / π * (z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2)) (struveL 0 z) := by
   simpa [struveL_def] using hasSum_mul_regularizedHGFun_three_halves 1 z
 

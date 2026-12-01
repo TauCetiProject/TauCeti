@@ -301,23 +301,15 @@ theorem Gamma_natCast_add_half_eq_factorial (n : ℕ) :
   exact h
 
 open scoped Real in
-/-- The complex half-integer value `Γ(k + 3 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the double
-factorial form of `Complex.Gamma_natCast_add_half_eq_factorial` at `k + 1`. -/
+/-- The complex half-integer value `Γ(k + 3 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the complex cast
+of Mathlib's `Real.Gamma_nat_add_one_add_half`. -/
 theorem Gamma_natCast_add_three_halves (k : ℕ) :
     Gamma (k + 3 / 2) = ((2 * k + 1)‼ : ℂ) * (√π : ℝ) / 2 ^ (k + 1) := by
-  have h := Gamma_natCast_add_half_eq_factorial (k + 1)
-  -- `(2k + 2)! = (2k + 2)‼ (2k + 1)‼ = 2^{k+1} (k + 1)! (2k + 1)‼`
-  have hfac : (2 * (k + 1))! = 2 ^ (k + 1) * (k + 1)! * (2 * k + 1)‼ := by
-    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, Nat.factorial_eq_mul_doubleFactorial,
-      show 2 * k + 1 + 1 = 2 * (k + 1) by ring, Nat.doubleFactorial_two_mul]
-  have h4 : (4 : ℂ) ^ (k + 1) = 2 ^ (k + 1) * 2 ^ (k + 1) := by
-    rw [← mul_pow]
-    norm_num
-  rw [show ((k + 1 : ℕ) : ℂ) + 1 / 2 = k + 3 / 2 by push_cast; ring, hfac, h4] at h
-  rw [h]
-  have hk : ((k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  -- `k + 3/2` as the cast of the real argument `k + 1 + 1/2` of the Mathlib lemma.
+  have hcast : (k : ℂ) + 3 / 2 = ((k + 1 + 1 / 2 : ℝ) : ℂ) := by push_cast; ring
+  rw [hcast, Gamma_ofReal, Real.Gamma_nat_add_one_add_half]
   push_cast
-  field_simp
+  ring
 
 /-- `Γ(c + k) = (c)ₖ Γ(c)` for `c` off the poles of `Γ`. -/
 theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) :
