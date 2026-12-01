@@ -363,6 +363,7 @@ theorem mapsTo_spherePathCube :
         (toMoorePath_spherePathCube h d).symm)⟩
 
 /-- The end point of the path cube of the top cell is the characteristic map of the top cell. -/
+@[simp]
 theorem endpoint_comp_spherePathCube :
     (MoorePathFrom.endpoint Sph (spherePolePoint h)).comp (spherePathCube h) = sphereCubeMap h :=
   ContinuousMap.ext fun d ↦ (MoorePathFrom.endpoint_apply _).trans ((congrArg MoorePath.target
@@ -755,27 +756,10 @@ private theorem map_endpoint_leftAct_spherePathCube
   rw [hom_fst_sphereEndpointPairMap]
   change NormalizedCubicalChain.map k
     ((sphereToTopSkeleton h).comp (MoorePathFrom.endpoint Sph (spherePolePoint h))) _ _ = _
-  rw [map_leftAct_eq_map_leftAct_map_const_one
+  rw [map_leftAct_zero_of_apply_smul
       ((sphereToTopSkeleton h).comp (MoorePathFrom.endpoint Sph (spherePolePoint h)))
-      (fun ω γ ↦ congrArg (sphereToTopSkeleton h) (MoorePathFrom.endpoint_leftAct ω γ)),
-    NormalizedCubicalChain.map_const_zero, ← NormalizedCubicalChain.one_def, map_smul,
-    LinearMap.smul_apply, map_smul]
-  congr 1
-  have h1 := NormalizedCubicalChain.one_leftAct (G := MooreLoopSpace Sph (spherePolePoint h))
-    (R := k) (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
-      (spherePathCube h))
-  have h2 : NormalizedCubicalChain.leftAct (MooreLoopSpace Sph (spherePolePoint h))
-        (MoorePathFrom Sph (spherePolePoint h)) k 0 (m + 1 + 1)
-        (NormalizedCubicalChain.one (MooreLoopSpace Sph (spherePolePoint h)) k)
-        (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
-          (spherePathCube h)) =
-      NormalizedCubicalChain.cast k (Nat.zero_add _).symm
-        (NormalizedCubicalChain.ofCube (MoorePathFrom Sph (spherePolePoint h)) k
-          (spherePathCube h)) := by
-    conv_rhs => rw [← h1]
-    rw [NormalizedCubicalChain.cast_cast, NormalizedCubicalChain.cast_rfl]
-  rw [h2, NormalizedCubicalChain.map_cast]
-  congr 1
+      (fun ω γ ↦ congrArg (sphereToTopSkeleton h) (MoorePathFrom.endpoint_leftAct ω γ))]
+  congr 2
   exact (NormalizedCubicalChain.map_ofCube _ _ _).trans
     (congrArg _ (sphereToTopSkeleton_comp_endpoint_comp_spherePathCube h))
 
