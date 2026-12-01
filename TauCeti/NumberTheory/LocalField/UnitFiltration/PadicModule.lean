@@ -20,22 +20,12 @@ the continuous `ℤ_[p]`-action given by p-adic powers.
 
 public section
 
-open Filter Topology ValuativeRel IsLocalRing IsNonarchimedeanLocalField
+open ValuativeRel IsLocalRing IsNonarchimedeanLocalField
 
 namespace TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-/-- The multiplicative group of a local field has a basis of open subgroups at one. -/
-instance instNonarchimedeanGroupLocalFieldUnits : NonarchimedeanGroup Kˣ where
-  is_nonarchimedean s hs := by
-    obtain ⟨i, -, hi⟩ := hasBasis_nhds_one_unitFiltration.mem_iff.mp hs
-    exact ⟨⟨unitFiltration K i, isOpen_unitFiltration i⟩, hi⟩
-
-/-- Each step of the unit filtration is compact with its subgroup topology. -/
-instance instCompactSpaceUnitFiltration (i : ℕ) : CompactSpace (unitFiltration K i) :=
-  isCompact_iff_compactSpace.mp (isCompact_unitFiltration i)
 
 variable {p : ℕ} [Fact p.Prime] [CharP 𝓀[K] p]
 

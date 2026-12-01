@@ -43,9 +43,8 @@ theorem normUnits_mem_unitFiltration_one {x : Lˣ} (hx : x ∈ unitFiltration L 
   have hnorm : Algebra.normUnits K x =
       Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) (Algebra.normUnits 𝒪[K] u) := by
     apply Units.ext
-    rw [Algebra.coe_normUnits, Units.coe_map, MonoidHom.coe_ofClass, Subring.subtype_apply,
-      Algebra.coe_normUnits, coe_norm_integerRing, ← hu, Units.coe_map]
-    rfl
+    rw [← hu]
+    simp [Algebra.coe_normUnits, Subring.subtype_apply]
   rw [hnorm, mem_unitFiltration_one_iff_residue_eq_one, Algebra.coe_normUnits,
     IsDiscreteValuationRing.residue_norm, hres, map_one, one_pow]
 
