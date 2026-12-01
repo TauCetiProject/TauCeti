@@ -348,7 +348,8 @@ theorem coe_annulusClosingBlockHomeomorph_apply_coe {x : ℝ} {v : {i : Fin n //
     (annulusClosingBlockHomeomorph P hc hF hinj ⟨((x, v), u), h⟩ :
         (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples 1) =
       stripBrokenOrbitConfig F n x (stripInputs P u v) :=
-  closingBlockConfig_coe hF x v u
+  (coe_annulusClosingBlockHomeomorph_apply hc hF hinj _).trans <|
+    mk_stripBrokenOrbitConfig_equivIco_coe hF x (stripInputs_mem_Icc u v)
 
 /-- **The inverse of the homeomorphism.** If `y_k ∈ [0, 1]` are momenta of a block configuration
 `q`, `X_k(q_k, y_k) = q_(k+1)`, the inverse homeomorphism sends the class of `q` to the starting
