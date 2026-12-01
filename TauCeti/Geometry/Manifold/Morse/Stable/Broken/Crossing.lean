@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Frame
 import TauCeti.Geometry.Manifold.Morse.Bott.LinearOrbit
-import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
 # Orbits near a broken trajectory cross the Morse chart linearly
@@ -51,16 +50,10 @@ linear orbit stays in the chart it is the actual orbit
 flow, the second time is the earlier one: the forward and the backward linear pieces of the orbit
 overlap, and together they cover the whole crossing.
 
-The time spent near the break diverges: if `yₙ → y₀ ∈ W^s(x)` and `Φ_{tₙ} yₙ → z₀ ∈ W^u(x)` with
-`f z₀ < f y₀`, then `tₙ → +∞`
-(`TauCeti.IsAdaptedPseudoGradient.tendsto_atTop_of_tendsto_flow_of_mem_stableSet`).
-
 ## Main results
 
 * `TauCeti.IsAdaptedPseudoGradient.eventually_forall_linearFlow_mem_target_of_broken`: orbits near
   a broken trajectory cross the Morse chart at the break along its linear flow.
-* `TauCeti.IsAdaptedPseudoGradient.tendsto_atTop_of_tendsto_flow_of_mem_stableSet`: the times
-  taking points near `W^s(x)` to points near `W^u(x)` tend to `+∞`.
 
 ## References
 
@@ -207,38 +200,6 @@ theorem eventually_forall_linearFlow_mem_target_of_broken (hf : IsMorse 𝓘(ℝ
     hfb.eventually (φ.toChart.open_source.mem_nhds hb'.1)] with n hn₁ hn₂ hna hnb t ht
   exact forall_mem_Icc_linearFlow_mem_target hφ (add_pos hc₁ hc₂) hna hnb hn₁ hn₂ t
     (by rwa [show -b + T n - a = T n - a - b by ring])
-
-omit hφ in
-/-- **Passage times near a critical point diverge.** Let `yₙ` tend to a point `y₀` of `W^s(x)`,
-and let times `tₙ` carry `yₙ` along the flow to points tending to a point `z₀` of `W^u(x)` below
-`y₀`, `f z₀ < f y₀`, as for the two points of a trajectory broken at `x`. Then `tₙ → +∞`: no time
-takes `y₀` to `z₀`, so the times are unbounded (`Flow.tendsto_abs_atTop_of_forall_apply_ne`), and
-they are eventually positive since `f` decreases along the flow. -/
-theorem tendsto_atTop_of_tendsto_flow_of_mem_stableSet {y₀ z₀ : M}
-    (hy₀ : y₀ ∈ hX.flow.stableSet x) (hz₀ : z₀ ∈ hX.flow.unstableSet x) (hlt : f z₀ < f y₀)
-    {ι : Type*} {l : Filter ι} {y : ι → M} {t : ι → ℝ} (hy : Tendsto y l (𝓝 y₀))
-    (hz : Tendsto (fun n ↦ hX.flow (t n) (y n)) l (𝓝 z₀)) :
-    Tendsto t l atTop := by
-  have hcont : Continuous f := hX.mdifferentiable.continuous
-  -- A time taking `y₀` to `z₀` would put both on `W^u(x) ∩ W^s(x)`, where `f` is `f x`.
-  have hne : ∀ s, hX.flow s y₀ ≠ z₀ := fun s hs ↦ by
-    have h₁ := Flow.le_of_mem_unstableSet_of_antitone
-      ((Flow.apply_mem_unstableSet_iff hX.flow s).1 (hs ▸ hz₀)) hcont.continuousAt
-      (hX.antitone_flow y₀)
-    have h₂ := Flow.le_of_mem_stableSet_of_antitone
-      (hs ▸ (Flow.apply_mem_stableSet_iff hX.flow s).2 hy₀) hcont.continuousAt
-      (hX.antitone_flow z₀)
-    exact (lt_of_lt_of_le hlt (h₁.trans h₂)).false
-  have habs := hX.flow.tendsto_abs_atTop_of_forall_apply_ne hne hy hz
-  -- Eventually `f` is lower at `Φ_{tₙ} yₙ` than at `yₙ`, so `tₙ > 0`.
-  obtain ⟨m, hzm, hmy⟩ := exists_between hlt
-  have hpos : ∀ᶠ n in l, 0 < t n := by
-    filter_upwards [((hcont.tendsto z₀).comp hz).eventually (gt_mem_nhds hzm),
-      ((hcont.tendsto y₀).comp hy).eventually (lt_mem_nhds hmy)] with n hn₁ hn₂
-    refine (hX.antitone_flow (y n)).reflect_lt ?_
-    rw [Flow.map_zero_apply]
-    exact hn₁.trans hn₂
-  exact habs.congr' (hpos.mono fun _ hn ↦ abs_of_pos hn)
 
 end IsAdaptedPseudoGradient
 
