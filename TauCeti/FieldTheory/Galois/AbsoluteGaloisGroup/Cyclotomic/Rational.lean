@@ -25,9 +25,9 @@ all `p`-power levels, or all positive levels at once.
 The `p`-adic statements cover both `localCyclotomicCharacter` on the absolute Galois group
 and Mathlib's `cyclotomicCharacter` on ring automorphisms of `AlgebraicClosure ℚ`.
 
-These statements concern the full rational absolute Galois group. They do not assert
-surjectivity over arbitrary number fields, though over any finite extension `E / ℚ` inside
-`AlgebraicClosure ℚ` the image of `E.fixingSubgroup` under `localCyclotomicCharacter p ℚ`
+The surjectivity statements concern the full rational absolute Galois group and do not assert
+surjectivity over arbitrary number fields. For a finite extension `E / ℚ` inside
+`AlgebraicClosure ℚ`, the image of `E.fixingSubgroup` under `localCyclotomicCharacter p ℚ`
 has finite index in `ℤ_[p]ˣ` and is therefore infinite. Simultaneous realization of independently
 specified `p`-adic units at different primes is the profinite statement, since `(Additive zHat)ˣ`
 is the product of the groups `ℤ_[p]ˣ` (`TauCeti.zHat.unitsEquivPiPadicInt`).

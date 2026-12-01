@@ -53,6 +53,8 @@ algebra with a CAR algebra; none of that is supplied.
 * `TauCeti.traceBilinForm_lieInvariant`: the trace form is invariant, by cyclicity of the trace.
 * `TauCeti.traceBilinForm_nondegenerate`: it is nondegenerate over any commutative semiring, a
   matrix being determined by the traces of its products.
+* `TauCeti.traceBilinForm_restrict_range_diagonalLinearMap_nondegenerate`: its restriction to the
+  subspace of diagonal matrices is nondegenerate over any commutative semiring.
 * `TauCeti.polarBilin_traceQuadraticForm`: the polar form of the trace quadratic form is
   `2 * trace (X * Y)`;
   `TauCeti.polarBilin_traceQuadraticForm_eq_two_smul` is the same statement as an equality of
@@ -131,6 +133,26 @@ matrix is determined by the traces of its products. -/
 theorem traceBilinForm_nondegenerate : (traceBilinForm R n).Nondegenerate :=
   ⟨fun _ hX => Matrix.ext_iff_trace_mul_right.mpr fun Y => by simpa [traceBilinForm] using hX Y,
     fun _ hY => Matrix.ext_iff_trace_mul_left.mpr fun X => by simpa [traceBilinForm] using hY X⟩
+
+/-- The trace form `TauCeti.traceBilinForm` is nondegenerate when restricted to the subspace of
+diagonal matrices over any commutative semiring. -/
+theorem traceBilinForm_restrict_range_diagonalLinearMap_nondegenerate [DecidableEq n] :
+    ((traceBilinForm R n).restrict
+      (LinearMap.range (Matrix.diagonalLinearMap n R R))).Nondegenerate := by
+  have hsymm := (traceBilinForm_isSymm R n).restrict
+    (LinearMap.range (Matrix.diagonalLinearMap n R R))
+  have hleft : ((traceBilinForm R n).restrict
+      (LinearMap.range (Matrix.diagonalLinearMap n R R))).SeparatingLeft := by
+    rintro ⟨_, ⟨x, rfl⟩⟩ hx
+    refine Subtype.ext ?_
+    ext i j
+    by_cases hij : i = j
+    · subst hij
+      have h := hx ⟨Matrix.diagonal (Pi.single i 1), ⟨Pi.single i 1, rfl⟩⟩
+      simpa [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, traceBilinForm,
+        Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal, Pi.single_apply, mul_ite] using h
+    · simp [hij]
+  exact ⟨hleft, fun y hy => hleft y fun x => hsymm.eq y x ▸ hy x⟩
 
 variable {R n}
 
