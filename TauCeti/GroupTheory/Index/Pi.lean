@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-import TauCeti.GroupTheory.QuotientGroup.Pi
+import TauCeti.GroupTheory.Coset.Pi
 
 /-!
 # Index of product subgroups
@@ -19,7 +19,7 @@ index read as `0`, `Finset.subgroup_index_pi`), generalizing Mathlib's `Subgroup
 constant to dependent families of groups and to arbitrary finite index subsets.
 
 For the underlying coordinate-restriction coset equivalence `Set.quotientPiEquiv`, see
-`TauCeti/GroupTheory/QuotientGroup/Pi.lean`. For the reduction
+`TauCeti/GroupTheory/Coset/Pi.lean`. For the reduction
 `Subgroup.pi Set.univ H = Subgroup.pi I H` when `H i = ⊤` outside `I`, see
 `TauCeti/Algebra/Group/Subgroup/Pi.lean`.
 

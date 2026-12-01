@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.GroupTheory.Coset.Defs
-import Mathlib.GroupTheory.Coset.Basic
+import Mathlib.Order.Setoid.Basic
 import TauCeti.Logic.Function.Extend
 
 /-!
