@@ -44,7 +44,10 @@ If moreover `J` and `G` are differentiable in `y`, with bounded, jointly continu
 `J'`, `G'` that are uniformly equicontinuous, it is strictly differentiable, with derivative the
 linearization `TauCeti.quasilinearLinearization` of these coefficients
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`), and hence continuously differentiable
-(`TauCeti.SymplecticForm.contDiff_floerSection`).
+(`TauCeti.SymplecticForm.contDiff_floerSection`). If `J` and `G` are twice differentiable in `y`,
+with bounded, continuous, uniformly equicontinuous second derivatives `J''`, `G''`, it is `C²`
+(`TauCeti.SymplecticForm.contDiff_two_floerSection`), the regularity the Sard–Smale theorem asks
+of it for problems of index one.
 
 **The derivative is the linearized Floer operator.** The zeroth-order part of the linearized Floer
 operator along a map `u` is `η ↦ (dJ(z, u) η) ∂t u + dG(z, u) η`
@@ -113,6 +116,8 @@ Floer cylinders, where `w` is a pre-glued map and `c = F(w)` its error.
   differentiable, with derivative the linearization of the Floer coefficients.
 * `TauCeti.SymplecticForm.contDiff_floerSection`: under the same hypotheses, the Floer section is
   `C¹`.
+* `TauCeti.SymplecticForm.contDiff_two_floerSection`: with bounded, uniformly equicontinuous second
+  derivatives of the coefficients, the Floer section is `C²`.
 * `TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`: at a point whose
   value has bounded classical `t`-derivative equal to its weak one, the linearization of the Floer
   coefficients is the Sobolev realization of the linearized Floer operator.
@@ -308,6 +313,46 @@ theorem contDiff_floerSection
     ContDiff ℝ 1 (ω.floerSection e J Ks Kt w) :=
   contDiff_one_of_forall_hasStrictFDerivAt fun x₀ ↦ hasStrictFDerivAt_floerSection he hJc hGc
     hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
+
+section ContDiffTwo
+
+/- The operator-space shortcuts of `TauCeti.Analysis.Sobolev.QuasilinearSection`, under which
+instance search finds the norm on the space `V →L[ℝ] V →L[ℝ] V →L[ℝ] V` of second derivatives of
+the first-order coefficient. -/
+attribute [local instance] instNormedAddCommGroupBilinOp instNormedSpaceBilinOp
+  instNormedAddCommGroupTrilinOp instNormedSpaceTrilinOp
+
+/-- **The Floer section is `C²`.** Let `e` give continuous representatives of the values of the
+elements of `X`, and let `∂t w` be bounded. Let `J` and the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` be twice differentiable in `y`, with `J`, its derivative `J'` and the
+derivative `G'` of `G` bounded, and with second derivatives `J''` and `G''` that are bounded and
+uniformly continuous in `y` uniformly in `z`; let `J`, `G` and their derivatives be continuous in
+`(z, y)`. Then the Floer section is twice continuously differentiable. This is the regularity the
+Sard–Smale theorem asks of the section for Fredholm problems of index one, such as the Floer
+cylinders of the differential. -/
+theorem contDiff_two_floerSection
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {J'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V →L[ℝ] V} {G'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hJ''c : Continuous (Function.uncurry J'')) (hG''c : Continuous (Function.uncurry G''))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ' : ∀ z y, HasFDerivAt (J' z) (J'' z y) y) (hJ''K : ∀ z y, ‖J'' z y‖ ≤ M)
+    (hJ''u : UniformEquicontinuous J'')
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG' : ∀ z y, HasFDerivAt (G' z) (G'' z y) y)
+    (hG''K : ∀ z y, ‖G'' z y‖ ≤ N) (hG''u : UniformEquicontinuous G'') :
+    ContDiff ℝ 2 (ω.floerSection e J Ks Kt w) := by
+  rw [floerSection_def]
+  exact contDiff_two_quasilinearSection he hJc hGc hJ'c hG'c hJ''c hG''c hw
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG hG'K
+    hG' hG''K hG''u
+
+end ContDiffTwo
 
 /-! ### The derivative is the linearized Floer operator -/
 
