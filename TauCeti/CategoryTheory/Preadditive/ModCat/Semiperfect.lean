@@ -24,6 +24,9 @@ whose endomorphism rings are semiperfect. The result uses the module-value unive
 * H. Krause, *Krull-Schmidt categories and projective covers*, Expo. Math. 33 (2015),
   535–549, Lemma 3.6 and Proposition 4.1, (2) implies (3). The construction here uses
   a representable in place of the regular module.
+* D. Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
+  Fund. Math. 96 (1977), 91–116, Theorem 5.6, p. 110, gives the semiperfectness criterion for
+  covariant modules over a small additive category. Here `ModCat C` uses contravariant modules.
 -/
 
 public section
