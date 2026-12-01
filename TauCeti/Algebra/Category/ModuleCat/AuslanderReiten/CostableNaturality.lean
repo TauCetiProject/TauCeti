@@ -80,17 +80,18 @@ theorem stableAuslanderReitenFormula_map_comp_inv
   rw [stableAuslanderReitenFormula_apply, Category.assoc, Iso.inv_hom_id, Category.comp_id,
     EnoughInjectives.injectiveStableHomLinearEquiv_map, ModuleCat.auslanderReitenFormula_map_apply]
 
-/-- Every costable morphism to the stable translate is the stable class of a map to the dual
-transpose of the chosen presentation. -/
-theorem exists_map_comp_stableTranslateObjIsoMatlisDualTranspose_inv_eq
-    (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
-    (a : (S).injectiveStableFunctor.obj N ⟶ (stableTranslate R A E).obj X) :
-    ∃ b : N ⟶ ModuleCat.matlisDualTranspose R E X.presentation,
-      (S).injectiveStableFunctor.map b ≫
-        (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X).inv = a := by
-  obtain ⟨b, hb⟩ := (S).injectiveStableFunctor.map_surjective
-    (a ≫ (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X).hom)
-  exact ⟨b, by rw [hb, Category.assoc, Iso.hom_inv_id, Category.comp_id]⟩
+/-- The composite-representative form of `stableAuslanderReitenFormula_map_comp_inv`, for
+simp normal forms in which the stable class of `f ≫ g` has been split by `Functor.map_comp`. -/
+@[simp]
+theorem stableAuslanderReitenFormula_map_comp_map_comp_inv
+    (X : FinitelyPresentedStableModule.{u, max u v} A) {N N'' : ModuleCat.{max u v} A}
+    (f : N ⟶ N'') (g : N'' ⟶ ModuleCat.matlisDualTranspose R E X.presentation)
+    (ξ : (S).Ext1 X.obj.as N) :
+    stableAuslanderReitenFormula (R := R) (E := E) X N
+        ((S).injectiveStableFunctor.map f ≫ (S).injectiveStableFunctor.map g ≫
+          (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X).inv) ξ =
+      ModuleCat.auslanderReitenForm R E X.presentation (ξ.pushout (f ≫ g)) := by
+  rw [← Category.assoc, ← Functor.map_comp, stableAuslanderReitenFormula_map_comp_inv]
 
 /-- In the stable pairing, pullback along `t` corresponds to postcomposition with the translate
 of its stable class. -/
@@ -106,26 +107,23 @@ theorem stableAuslanderReitenFormula_pullback
   obtain ⟨t₀, t₁, ht₀, ht₁⟩ := exists_lift_projective_presentation
     X.presentation.exact.linearMap_comp_eq_zero X'.presentation.exact X'.presentation.surjective
     t.hom
-  obtain ⟨b, rfl⟩ := exists_map_comp_stableTranslateObjIsoMatlisDualTranspose_inv_eq X a
-  -- The translate of `t` is the class of `D Tr(t)`, so the right side is evaluated on the class
-  -- of `b ≫ D Tr(t)`.
-  have hcomp :
-      ((S).injectiveStableFunctor.map b ≫
-          (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X).inv) ≫
-        (stableTranslate R A E).map (ObjectProperty.homMk ((S).projectiveStableFunctor.map t)) =
-      (S).injectiveStableFunctor.map
-          (b ≫ ModuleCat.matlisDualTransposeMap R E X.presentation X'.presentation ht₁) ≫
-        (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X').inv := by
-    rw [Category.assoc, Iso.eq_comp_inv, Category.assoc, Category.assoc,
-      stableTranslateObjIsoMatlisDualTranspose_naturality (R := R) (E := E) t ht₀ ht₁,
-      Iso.inv_hom_id_assoc, Functor.map_comp]
-  have h := DFunLike.congr_fun
-    (ModuleCat.auslanderReitenFormula_comap R E X.presentation X'.presentation N ht₀ ht₁
-      ((S).injectivelyTrivialIdeal.quotientFunctor.map b)) ξ
-  rw [← Functor.map_comp, ModuleCat.auslanderReitenFormula_map_apply, LinearMap.comp_apply,
-    Ext1.pullbackLinearMap_apply, ModuleCat.auslanderReitenFormula_map_apply] at h
-  rw [hcomp, stableAuslanderReitenFormula_map_comp_inv, stableAuslanderReitenFormula_map_comp_inv,
-    h]
+  -- The translate of `t` is the class of `D Tr(t)`, so the right side is the formula of `X'`
+  -- on `a` followed by `D Tr(t)`, which `auslanderReitenFormula_comap` computes.
+  have hsq : (a ≫ (stableTranslate R A E).map
+        (ObjectProperty.homMk ((S).projectiveStableFunctor.map t))) ≫
+        (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X').hom =
+      (a ≫ (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X).hom) ≫
+        (S).injectiveStableFunctor.map
+          (ModuleCat.matlisDualTransposeMap R E X.presentation X'.presentation ht₁) := by
+    rw [Category.assoc, stableTranslateObjIsoMatlisDualTranspose_naturality t ht₀ ht₁,
+      Category.assoc]
+  rw [stableAuslanderReitenFormula_apply, stableAuslanderReitenFormula_apply, hsq,
+    EnoughInjectives.injectiveStableHomLinearEquiv_apply,
+    EnoughInjectives.injectiveStableHomLinearEquiv_apply,
+    Functor.map_comp _ (a ≫ (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X).hom),
+    injectiveStableToTrivialFunctor_map,
+    ModuleCat.auslanderReitenFormula_comap R E X.presentation X'.presentation N ht₀ ht₁,
+    LinearMap.comp_apply, Ext1.pullbackLinearMap_apply]
 
 /-- In the stable pairing, pushout along a map of coefficient modules corresponds to
 precomposition with its costable class. -/
@@ -137,9 +135,14 @@ theorem stableAuslanderReitenFormula_pushout
     stableAuslanderReitenFormula (R := R) (E := E) X N' a (ξ.pushout f) =
       stableAuslanderReitenFormula (R := R) (E := E) X N
         ((S).injectiveStableFunctor.map f ≫ a) ξ := by
-  obtain ⟨b, rfl⟩ := exists_map_comp_stableTranslateObjIsoMatlisDualTranspose_inv_eq X a
-  rw [← Category.assoc, ← Functor.map_comp, stableAuslanderReitenFormula_map_comp_inv,
-    stableAuslanderReitenFormula_map_comp_inv, Ext1.pushout_pushout]
+  -- Precomposition with the class of `f` is the dual of cobase change along `f`
+  -- (`auslanderReitenFormula_naturality`).
+  rw [stableAuslanderReitenFormula_apply, stableAuslanderReitenFormula_apply, Category.assoc,
+    EnoughInjectives.injectiveStableHomLinearEquiv_apply,
+    EnoughInjectives.injectiveStableHomLinearEquiv_apply,
+    Functor.map_comp _ ((S).injectiveStableFunctor.map f), injectiveStableToTrivialFunctor_map,
+    ModuleCat.auslanderReitenFormula_naturality,
+    LinearMap.comp_apply, Ext1.pushoutLinearMap_apply]
 
 variable (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
 
@@ -222,7 +225,7 @@ noncomputable def ext1EquivDualCostableHomOfArtinAlgebra
 /-- Over an Artin algebra, the first Auslander–Reiten formula evaluates the stable pairing on any
 costable morphism. -/
 @[simp]
-theorem ext1EquivDualCostableHomOfArtinAlgebra_apply
+theorem ext1EquivDualCostableHomOfArtinAlgebra_apply_apply
     (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
     [Module.Finite A N] (ξ : (S).Ext1 X.obj.as N)
     (a : (S).injectiveStableFunctor.obj N ⟶ (stableTranslate R A E).obj X) :
@@ -241,7 +244,7 @@ theorem ext1EquivDualCostableHomOfArtinAlgebra_pullback
       ext1EquivDualCostableHomOfArtinAlgebra hE X' N ξ
         (a ≫ (stableTranslate R A E).map
           (ObjectProperty.homMk ((S).projectiveStableFunctor.map t))) := by
-  simpa only [ext1EquivDualCostableHomOfArtinAlgebra_apply] using
+  simpa only [ext1EquivDualCostableHomOfArtinAlgebra_apply_apply] using
     stableAuslanderReitenFormula_pullback (R := R) (E := E) t ξ a
 
 /-- Pushout in the first Auslander–Reiten formula over an Artin algebra corresponds to the dual
@@ -252,7 +255,7 @@ theorem ext1EquivDualCostableHomOfArtinAlgebra_pushout
     (a : (S).injectiveStableFunctor.obj N' ⟶ (stableTranslate R A E).obj X) :
     ext1EquivDualCostableHomOfArtinAlgebra hE X N' (ξ.pushout f) a =
       ext1EquivDualCostableHomOfArtinAlgebra hE X N ξ ((S).injectiveStableFunctor.map f ≫ a) := by
-  simpa only [ext1EquivDualCostableHomOfArtinAlgebra_apply] using
+  simpa only [ext1EquivDualCostableHomOfArtinAlgebra_apply_apply] using
     stableAuslanderReitenFormula_pushout (R := R) (E := E) X f ξ a
 
 end TauCeti

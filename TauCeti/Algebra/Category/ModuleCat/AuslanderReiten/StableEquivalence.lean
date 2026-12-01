@@ -243,6 +243,41 @@ theorem stableTranslateObjIsoMatlisDualTranspose_naturality
     Functor.mapIso_hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
     Iso.inv_hom_id_assoc, key]
 
+omit [IsArtinianRing R] [Module.Finite R A] in
+/-- `stableTranslateObjIsoMatlisDualTranspose_naturality` read through the inverse comparison:
+conjugating the translate of the stable class of `t` gives the class of `D Tr(t)`. -/
+theorem stableTranslateObjIsoMatlisDualTranspose_inv_naturality
+    {X X' : FinitelyPresentedStableModule.{u, max u v} A} (t : X.obj.as ⟶ X'.obj.as)
+    {t₀ : (FinitelyPresentedStableModule.presentation X).P₀ →ₗ[A]
+      (FinitelyPresentedStableModule.presentation X').P₀}
+    {t₁ : (FinitelyPresentedStableModule.presentation X).P₁ →ₗ[A]
+      (FinitelyPresentedStableModule.presentation X').P₁}
+    (ht₀ : (FinitelyPresentedStableModule.presentation X').π ∘ₗ t₀ =
+      t.hom ∘ₗ (FinitelyPresentedStableModule.presentation X).π)
+    (ht₁ : t₀ ∘ₗ (FinitelyPresentedStableModule.presentation X).p =
+      (FinitelyPresentedStableModule.presentation X').p ∘ₗ t₁) :
+    (stableTranslateObjIsoMatlisDualTranspose X).inv ≫
+        (stableTranslate R A E).map
+          (ObjectProperty.homMk ((ExactStructure.abelian _).projectiveStableFunctor.map t)) ≫
+      (stableTranslateObjIsoMatlisDualTranspose X').hom =
+    (ExactStructure.abelian _).injectiveStableFunctor.map
+      (ModuleCat.matlisDualTransposeMap R E _ _ ht₁) := by
+  rw [Iso.inv_comp_eq]
+  exact stableTranslateObjIsoMatlisDualTranspose_naturality t ht₀ ht₁
+
+omit [IsArtinianRing R] [Module.Finite R A] in
+/-- Every costable morphism to the stable translate is the stable class of a map to the dual
+transpose of the chosen presentation. -/
+theorem exists_map_comp_stableTranslateObjIsoMatlisDualTranspose_inv_eq
+    (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
+    (a : (ExactStructure.abelian _).injectiveStableFunctor.obj N ⟶ (stableTranslate R A E).obj X) :
+    ∃ b : N ⟶ ModuleCat.matlisDualTranspose R E (FinitelyPresentedStableModule.presentation X),
+      (ExactStructure.abelian _).injectiveStableFunctor.map b ≫
+        (stableTranslateObjIsoMatlisDualTranspose X).inv = a := by
+  obtain ⟨b, hb⟩ := (ExactStructure.abelian _).injectiveStableFunctor.map_surjective
+    (a ≫ (stableTranslateObjIsoMatlisDualTranspose X).hom)
+  exact ⟨b, by rw [hb, Category.assoc, Iso.hom_inv_id, Category.comp_id]⟩
+
 include hE in
 /-- **`τ τ⁻ N ≅ N`** modulo injectives, with `τ` computed as `D Tr` of the presentation chosen by
 `TauCeti.stableTranspose`. -/
@@ -292,8 +327,8 @@ theorem matlisDualTransposeInverseIso_naturality
       (stableTranslateEquivalence R A E hE).inverse.map g :=
     ObjectProperty.hom_ext _ ht
   -- The three component squares: `τ ≅ D Tr`, `τ ≅ finiteStableTranslate`, and the counit.
-  have h₁ := stableTranslateObjIsoMatlisDualTranspose_naturality (R := R) (E := E) t ht₀ ht₁
-  rw [hs, ← Iso.inv_comp_eq] at h₁
+  have h₁ := stableTranslateObjIsoMatlisDualTranspose_inv_naturality (R := R) (E := E) t ht₀ ht₁
+  rw [hs] at h₁
   have h₃ := congrArg (ObjectProperty.ι _).map (finiteStableTranslateInverseIso_naturality hE g)
   rw [Functor.map_comp, Functor.map_comp, ObjectProperty.ι_map (f := g)] at h₃
   simp only [matlisDualTransposeInverseIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
