@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.FractionalPower
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
+import TauCeti.Geometry.Manifold.Sobolev.ComplexInterpolation
 
 /-!
-# Sobolev domains of the integer powers of an elliptic operator on a compact manifold
+# Sobolev domains of the powers of an elliptic operator on a compact manifold
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, and `P` an elliptic classical pseudodifferential operator of order `m ≥ 0` whose
@@ -34,8 +36,8 @@ This file identifies the domains of the integer powers with the Sobolev spaces:
 norm of `A^k` with the norm of `H^{k m}(M)`: there is `C` with `‖x‖_{H^{k m}} ≤ C ‖A^k x‖` and
 `‖A^k x‖ ≤ C ‖x‖_{H^{k m}}` (`TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow_natCast`).
 Equivalently, `A^{-k}` is an isomorphism of `L²(M, μ)` onto `H^{k m}(M)`
-(`TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`). On a
-smooth function `u`, `A^k u` is the class of `P^k u`
+(`TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_natCast`).
+On a smooth function `u`, `A^k u` is the class of `P^k u`
 (`TauCeti.IsClassicalElliptic.posPow_natCast_chartSobolevRealization_toLp`). For instance, on the
 circle with `A = 1 - ∂²`, `dom A^k = H^{2 k}`, and `‖A^k u‖`, the `ℓ²` norm of the Fourier
 coefficients `(1 + j²)^k û(j)`, is equivalent to the norm of `H^{2 k}`.
@@ -55,8 +57,25 @@ show that the Green operator gains exactly `m` orders: for `t ≥ 0`, `G f ∈ H
 if `f ∈ H^t(M)`, and `G^k f ∈ H^{t + k m}(M)` if and only if `f ∈ H^t(M)`
 (`TauCeti.IsClassicalElliptic.greenOperator_pow_chartSobolevRealization_mem_range_iff`).
 
-For real `s ≥ 0`, the domain of `A^s` lies between consecutive integer levels: it is contained in
-`H^{j m}(M)` for natural `j ≤ s` and contains `H^{k m}(M)` for natural `k ≥ s`. If `m > 0`, every
+The same holds for every real `s ≥ 0`:
+
+`dom A^s = H^{s m}(M)`
+
+(`TauCeti.IsClassicalElliptic.domain_posPow_chartSobolevRealization`), and `A^{-s}` is an
+isomorphism of `L²(M, μ)` onto `H^{s m}(M)`
+(`TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`), so the
+norm of `H^{s m}(M)` is equivalent to `‖A^s x‖`
+(`TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow`). For `0 ≤ θ ≤ 1` this is complex
+interpolation: the domain of `A^θ` is the interpolation space `[L²(M, μ), dom A]_θ`
+(`LinearPMap.domainCoupleComplexMethodEquiv`), the isomorphisms `H⁰(M) ≃ L²(M, μ)` and
+`A^{-1} : L²(M, μ) ≃ H^m(M)` identify the couple `(L²(M, μ), dom A)` with `(H⁰(M), H^m(M))`, and
+`[H⁰(M), H^m(M)]_θ = H^{θ m}(M)` (`TauCeti.chartSobolevComplexMethodEquiv`). A general `s` is
+`k + θ` with `k = ⌊s⌋`, and `A^{-s} = G^k A^{-θ}`, where `G^k` gains exactly `k m` orders. For
+instance, on the circle with `A = 1 - ∂²`, `dom A^{1/2} = H^1`.
+
+For real `s ≥ 0`, the domain of `A^s` therefore lies between consecutive integer levels: it is
+contained in `H^{j m}(M)` for natural `j ≤ s` and contains `H^{k m}(M)` for natural `k ≥ s`.
+If `m > 0`, every
 power `A^{-s}` and `A^s` maps smooth functions to smooth functions, and smooth functions lie in the
 domain of every `A^s`: a smooth function lies in every `H^{k m}(M)`, so it is `A^{-k} g` for some
 `g ∈ L²(M, μ)`, and the powers of `A` commute.
@@ -98,10 +117,17 @@ bounded `L²(M, μ) → H^{k m}(M)`, uniformly in `t`, describes `A^{-σ}` modul
   `A^k` is `H^{k m}(M)`.
 * `TauCeti.IsClassicalElliptic.posPow_natCast_chartSobolevRealization_toLp`: on smooth
   functions, `A^k` is `P^k`.
-* `TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`:
+* `TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_natCast`:
   `A^{-k}` is an isomorphism of `L²(M, μ)` onto `H^{k m}(M)`.
 * `TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow_natCast`: the norm of
   `H^{k m}(M)` is equivalent to the graph norm `‖A^k x‖` of `A^k`.
+* `TauCeti.IsClassicalElliptic.range_negPow_chartSobolevRealization`,
+  `TauCeti.IsClassicalElliptic.domain_posPow_chartSobolevRealization`: for real `s ≥ 0`, the range
+  of `A^{-s}` and the domain of `A^s` are `H^{s m}(M)`.
+* `TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`,
+  `TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow`: for real `s ≥ 0`, `A^{-s}` is an
+  isomorphism of `L²(M, μ)` onto `H^{s m}(M)`, and the norm of `H^{s m}(M)` is equivalent to
+  `‖A^s x‖`.
 * `TauCeti.IsClassicalElliptic.domain_posPow_chartSobolevRealization_subset_range`,
   `TauCeti.IsClassicalElliptic.range_chartSobolevToLp_subset_domain_posPow_chartSobolevRealization`:
   `H^{k m}(M) ⊆ dom A^s ⊆ H^{j m}(M)` for natural `j ≤ s ≤ k`.
@@ -129,13 +155,16 @@ bounded `L²(M, μ) → H^{k m}(M)`, uniformly in `t`, describes `A^{-σ}` modul
   compact manifold as closed operators in `L²`).
 * R. T. Seeley, *Complex powers of an elliptic operator*, Proc. Sympos. Pure Math. 10 (1967),
   288–307.
+* H. Triebel, *Interpolation Theory, Function Spaces, Differential Operators*, North-Holland,
+  1978, §1.18.10 (the domains of the fractional powers of a positive self-adjoint operator are
+  complex interpolation spaces).
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Set OpenPartialHomeomorph
+open MeasureTheory Set OpenPartialHomeomorph TauCeti.CompatibleCouple
 open scoped ENNReal NNReal ContDiff Manifold Distributions BesselPotentialSpace InnerProductSpace
 
 namespace TauCeti
@@ -442,7 +471,7 @@ include hpos in
 `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)` that has compact
 resolvent. For every `k : ℕ`, there is an isomorphism of Banach spaces `e : L²(M, μ) ≃ H^{k m}(M)`
 whose composition with the inclusion `H^{k m}(M) ⊆ L²(M, μ)` is the spectral power `A^{-k}`. -/
-theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow
+theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_natCast
     (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
     (k : ℕ) :
     ∃ e : Lp ℂ 2 μ ≃L[ℂ] chartSobolevSpace hc ψ (k * m), ∀ f,
@@ -458,6 +487,36 @@ theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_neg
   exact ⟨e, DFunLike.congr_fun he⟩
 
 include hpos in
+/-- If `A^{-s}` is an isomorphism `e` of `L²(M, μ)` onto `H^t(M)`, read in `L²(M, μ)`, then the
+norm of `H^t(M)` is equivalent to the norm `‖A^s x‖`. -/
+private theorem exists_norm_le_mul_norm_posPow_of_negPow_eq
+    (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥) {s : ℝ≥0} {t : ℝ} (ht : 0 ≤ t)
+    (e : Lp ℂ 2 μ ≃L[ℂ] chartSobolevSpace hc ψ t)
+    (he : ∀ f, chartSobolevToLp μ hc ψ hμ hψ ht (e f) =
+      (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h s f)
+    (hx : ∀ x, chartSobolevToLp μ hc ψ hμ hψ ht x ∈
+      ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s).domain) :
+    ∃ C, ∀ x : chartSobolevSpace hc ψ t,
+      ‖x‖ ≤ C * ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s ⟨_, hx x⟩‖ ∧
+      ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s ⟨_, hx x⟩‖ ≤ C * ‖x‖ := by
+  refine ⟨max ‖(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ t)‖
+    ‖(e.symm : chartSobolevSpace hc ψ t →L[ℂ] Lp ℂ 2 μ)‖, fun x ↦ ?_⟩
+  -- `A^s x` is `e⁻¹ x`, since `A^{-s} (A^s x) = x`.
+  have hx' : (chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s ⟨_, hx x⟩ = e.symm x := by
+    refine e.injective (chartSobolevToLp_injective hc ψ hμ hψ ht ?_)
+    rw [he, LinearPMap.negPow_posPow hpos hker, ContinuousLinearEquiv.apply_symm_apply]
+  rw [hx']
+  constructor
+  · calc ‖x‖ = ‖e (e.symm x)‖ := by rw [ContinuousLinearEquiv.apply_symm_apply]
+      _ ≤ ‖(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ t)‖ * ‖e.symm x‖ :=
+        (e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ t).le_opNorm _
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+  · calc ‖e.symm x‖
+        ≤ ‖(e.symm : chartSobolevSpace hc ψ t →L[ℂ] Lp ℂ 2 μ)‖ * ‖x‖ :=
+          (e.symm : chartSobolevSpace hc ψ t →L[ℂ] Lp ℂ 2 μ).le_opNorm _
+      _ ≤ _ := by gcongr; exact le_max_right _ _
+
+include hpos in
 /-- **The Sobolev norm of `H^{k m}(M)` is equivalent to the norm `‖A^k x‖`.** Let `P` be
 elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)`
 that has compact resolvent. For every `k : ℕ` there is a constant `C` such that for all
@@ -471,26 +530,214 @@ theorem IsClassicalElliptic.exists_norm_le_mul_norm_posPow_natCast
         ⟨_, hPe.chartSobolevToLp_mem_domain_posPow_natCast hA h hpos hker x⟩‖ ∧
       ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k
         ⟨_, hPe.chartSobolevToLp_mem_domain_posPow_natCast hA h hpos hker x⟩‖ ≤ C * ‖x‖ := by
-  obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker k
-  refine ⟨max ‖(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (k * m))‖
-    ‖(e.symm : chartSobolevSpace hc ψ (k * m) →L[ℂ] Lp ℂ 2 μ)‖, fun x ↦ ?_⟩
-  -- `A^k x` is `e⁻¹ x`, since `A^{-k} (A^k x) = x`.
-  have hx : (chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k
-      ⟨_, hPe.chartSobolevToLp_mem_domain_posPow_natCast hA h hpos hker x⟩ = e.symm x := by
-    refine e.injective (chartSobolevToLp_injective hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm) ?_)
-    rw [he, LinearPMap.negPow_posPow hpos hker, ContinuousLinearEquiv.apply_symm_apply]
-  rw [hx]
-  constructor
-  · calc ‖x‖ = ‖e (e.symm x)‖ := by rw [ContinuousLinearEquiv.apply_symm_apply]
-      _ ≤ ‖(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (k * m))‖ * ‖e.symm x‖ :=
-        (e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (k * m)).le_opNorm _
-      _ ≤ _ := by gcongr; exact le_max_left _ _
-  · calc ‖e.symm x‖
-        ≤ ‖(e.symm : chartSobolevSpace hc ψ (k * m) →L[ℂ] Lp ℂ 2 μ)‖ * ‖x‖ :=
-          (e.symm : chartSobolevSpace hc ψ (k * m) →L[ℂ] Lp ℂ 2 μ).le_opNorm _
-      _ ≤ _ := by gcongr; exact le_max_right _ _
+  obtain ⟨e, he⟩ :=
+    hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_natCast hA h hpos hker k
+  exact exists_norm_le_mul_norm_posPow_of_negPow_eq hA h hpos hker _ e he _
 
 end Integer
+
+/-! ### The domains of the real powers -/
+
+section RealPower
+
+variable {hm : 0 ≤ m} (hA : IsSelfAdjoint (chartSobolevRealization hμ hc ψ hψ P hm))
+  (h : (chartSobolevRealization hμ hc ψ hψ P hm).HasCompactResolvent)
+  (hpos : ∀ u : (chartSobolevRealization hμ hc ψ hψ P hm).domain,
+    0 ≤ RCLike.re ⟪chartSobolevRealization hμ hc ψ hψ P hm u, (u : Lp ℂ 2 μ)⟫_ℂ)
+
+include hpos
+
+/-- `A^{-1}` and `H⁰(M) ≃ L²(M, μ)` identify the couple `(L²(M, μ), dom A)` with
+`(H⁰(M), H^m(M))`, so their complex interpolation spaces are isomorphic, compatibly with the
+inclusions into `L²(M, μ)`. -/
+private theorem IsClassicalElliptic.exists_domainCouple_complexMethodSpace_equiv
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (θ : ℝ) :
+    ∃ E : ((chartSobolevRealization hμ hc ψ hψ P hm).domainCouple hA h hpos
+        hker).ComplexMethodSpace θ ≃L[ℂ]
+        (chartSobolevCouple hc ψ 0 ((1 : ℕ) * m)).ComplexMethodSpace θ,
+      ∀ u, chartSobolevToLp μ hc ψ hμ hψ (le_min le_rfl (mul_nonneg (Nat.cast_nonneg 1) hm))
+        ((chartSobolevCouple hc ψ 0 ((1 : ℕ) * m)).sumSpaceEmbed (ComplexMethodSpace.toSum (E u))) =
+        ((chartSobolevRealization hμ hc ψ hψ P hm).domainCouple hA h hpos hker).sumSpaceEmbed
+          (ComplexMethodSpace.toSum u) := by
+  -- `A^{-1}` is an isomorphism `e₁ : L²(M, μ) ≃ H^m(M)`, and `e₀ : L²(M, μ) ≃ H⁰(M)`.
+  obtain ⟨e₁, he₁⟩ :=
+    hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_natCast hA h hpos hker 1
+  set e₀ := (chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).symm
+  set D := (chartSobolevRealization hμ hc ψ hψ P hm).domainCouple hA h hpos hker
+  set S := chartSobolevCouple hc ψ 0 ((1 : ℕ) * m)
+  have h0 : (0 : ℝ) ≤ min 0 ((1 : ℕ) * m) := le_min le_rfl (mul_nonneg (Nat.cast_nonneg 1) hm)
+  -- Read in `L²(M, μ)`, the couple `(H⁰(M), H^m(M))` is `(L²(M, μ), dom A)` through `e₀`, `e₁`.
+  have hS₀ (a : Lp ℂ 2 μ) : chartSobolevToLp μ hc ψ hμ hψ h0 (S.embed₀ (e₀ a)) = a := by
+    simp [S, e₀, chartSobolevToLp_chartSobolevInclusion, chartSobolevToLp_zero]
+  have hS₁ (b : Lp ℂ 2 μ) : chartSobolevToLp μ hc ψ hμ hψ h0 (S.embed₁ (e₁ b)) =
+      (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h 1 b := by
+    simpa [S, chartSobolevToLp_chartSobolevInclusion] using he₁ b
+  have hD : ∀ x : D.inter, S.fstToSum (e₀ (D.interFst x)) = S.sndToSum (e₁ (D.interSnd x)) :=
+    fun x ↦ S.sumSpace_ext <| chartSobolevToLp_injective hc ψ hμ hψ h0 <| by
+      rw [S.sumSpaceEmbed_fstToSum, S.sumSpaceEmbed_sndToSum, hS₀, hS₁]
+      simpa [D] using D.embed₀_interFst x
+  have hDsymm : ∀ y : S.inter,
+      D.fstToSum (e₀.symm (S.interFst y)) = D.sndToSum (e₁.symm (S.interSnd y)) := fun y ↦ by
+    have := congrArg (chartSobolevToLp μ hc ψ hμ hψ h0) (S.embed₀_interFst y)
+    rw [← e₁.apply_symm_apply (S.interSnd y), hS₁] at this
+    refine D.sumSpace_ext ?_
+    simpa [D, e₀, D.sumSpaceEmbed_fstToSum, D.sumSpaceEmbed_sndToSum, S,
+      chartSobolevToLp_chartSobolevInclusion, chartSobolevToLp_zero] using this
+  refine ⟨ComplexMethodSpace.mapEquiv θ e₀ e₁ hD hDsymm, fun u ↦ ?_⟩
+  rw [ComplexMethodSpace.toSum_mapEquiv]
+  obtain ⟨a, b, hab⟩ := D.exists_fstToSum_add_sndToSum_eq (ComplexMethodSpace.toSum u)
+  rw [← hab, map_add]
+  -- `toSum_mapEquiv` states `sumLift` with the instances of the complex method, which differ
+  -- syntactically from those `sumLift_fstToSum` synthesizes here, so `rw` cannot match them.
+  erw [CompatibleCouple.sumLift_fstToSum, CompatibleCouple.sumLift_sndToSum]
+  simp only [map_add, ContinuousLinearMap.comp_apply, sumSpaceEmbed_fstToSum,
+    sumSpaceEmbed_sndToSum, D, LinearPMap.domainCouple_embed₀, LinearPMap.domainCouple_embed₁,
+    ContinuousLinearMap.id_apply]
+  exact congrArg₂ (· + ·) (hS₀ a) (hS₁ b)
+
+/-- **The range of `A^{-θ}` for `0 ≤ θ ≤ 1`**, by complex interpolation. The domain of `A^θ` is
+the interpolation space `[L²(M, μ), dom A]_θ`, which `A^{-1}` identifies with
+`[H⁰(M), H^m(M)]_θ = H^{θ m}(M)`. -/
+private theorem IsClassicalElliptic.range_negPow_chartSobolevRealization_of_le_one
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    {θ : ℝ≥0} (hθ : θ ≤ 1) :
+    LinearMap.range ((chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h θ :
+        Lp ℂ 2 μ →ₗ[ℂ] Lp ℂ 2 μ) =
+      LinearMap.range (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg θ.coe_nonneg hm) :
+        chartSobolevSpace hc ψ (θ * m) →ₗ[ℂ] _) := by
+  obtain ⟨E₂, hE₂⟩ := hPe.exists_domainCouple_complexMethodSpace_equiv hA h hpos hker θ
+  have h0 : (0 : ℝ) ≤ min 0 ((1 : ℕ) * m) := le_min le_rfl (mul_nonneg (Nat.cast_nonneg 1) hm)
+  have hθ' : (θ : ℝ) ∈ Icc 0 1 := ⟨θ.coe_nonneg, by exact_mod_cast hθ⟩
+  have hle : min 0 ((1 : ℕ) * m) ≤ (1 - θ) * 0 + θ * ((1 : ℕ) * m) :=
+    Convex.min_le_combo _ _ (sub_nonneg.2 hθ'.2) hθ'.1 (sub_add_cancel 1 _)
+  -- `L²(M, μ) ≃ [L², dom A]_θ ≃ [H⁰(M), H^m(M)]_θ ≃ H^{θ m}(M)`, read in `L²(M, μ)`, is `A^{-θ}`.
+  set E₁ := ((chartSobolevRealization hμ hc ψ hψ P hm).domainCoupleComplexMethodEquiv hA h hpos
+    hker θ hθ).symm
+  set E₃ := chartSobolevComplexMethodEquiv hc ψ 0 ((1 : ℕ) * m) hψ hθ'
+  have hE (f : Lp ℂ 2 μ) : chartSobolevToLp μ hc ψ hμ hψ (h0.trans hle) (E₃ (E₂ (E₁ f))) =
+      (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h θ f := by
+    rw [← chartSobolevToLp_chartSobolevInclusion hc ψ hμ hψ h0 hle,
+      chartSobolevInclusion_chartSobolevComplexMethodEquiv, hE₂,
+      LinearPMap.sumSpaceEmbed_toSum_domainCoupleComplexMethodEquiv_symm_apply]
+  refine SetLike.coe_injective ?_
+  simp only [LinearMap.coe_range, ContinuousLinearMap.coe_coe]
+  rw [range_chartSobolevToLp_congr hc ψ hμ hψ (by push_cast; ring) _ (h0.trans hle)]
+  ext f
+  refine ⟨fun ⟨g, hg⟩ ↦ ⟨E₃ (E₂ (E₁ g)), (hE g).trans hg⟩, fun ⟨y, hy⟩ ↦ ⟨E₁.symm (E₂.symm
+    (E₃.symm y)), ?_⟩⟩
+  rw [← hE, LinearIsometryEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ContinuousLinearEquiv.apply_symm_apply, hy]
+
+/-- **The range of `A^{-s}` is `H^{s m}(M)`.** Let `P` be elliptic of order `m ≥ 0`, with a
+strictly positive self-adjoint realization `A` in `L²(M, μ)` that has compact resolvent. For every
+real `s ≥ 0`, the range of the spectral power `A^{-s}` is the image of `H^{s m}(M)` in
+`L²(M, μ)`. -/
+theorem IsClassicalElliptic.range_negPow_chartSobolevRealization
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (s : ℝ≥0) :
+    LinearMap.range ((chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h s :
+        Lp ℂ 2 μ →ₗ[ℂ] Lp ℂ 2 μ) =
+      LinearMap.range (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm) :
+        chartSobolevSpace hc ψ (s * m) →ₗ[ℂ] _) := by
+  -- Write `s = k + θ` with `k = ⌊s⌋` and `0 ≤ θ ≤ 1`, so that `A^{-s} = G^k A^{-θ}`.
+  set k := ⌊s⌋₊
+  set θ := s - k
+  have hks : (k : ℝ≥0) ≤ s := Nat.floor_le (by positivity)
+  have hθ : θ ≤ 1 := tsub_le_iff_left.2 (Nat.lt_floor_add_one s).le
+  have hs : (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h s =
+      (chartSobolevRealization hμ hc ψ hψ P hm).greenOperator hA h ^ k *
+        (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h θ := by
+    rw [← LinearPMap.negPow_natCast hpos, ← LinearPMap.negPow_add hpos, add_tsub_cancel_of_le hks]
+  have hθm : (0 : ℝ) ≤ θ * m := mul_nonneg θ.coe_nonneg hm
+  have hsm : θ * m + k * m = (s : ℝ) * m := by
+    rw [← add_mul, ← NNReal.coe_natCast, ← NNReal.coe_add, tsub_add_cancel_of_le hks]
+  -- `G^k f ∈ H^{s m}(M)` exactly when `f ∈ H^{θ m}(M)`, and `A^{-θ}` has range `H^{θ m}(M)`.
+  have hG := hPe.greenOperator_pow_chartSobolevRealization_mem_range_iff hA h k hθm
+  rw [range_chartSobolevToLp_congr hc ψ hμ hψ hsm _ (mul_nonneg s.coe_nonneg hm)] at hG
+  have hθr := hPe.range_negPow_chartSobolevRealization_of_le_one hA h hpos hker hθ
+  ext f
+  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, hs, mul_apply_eq_comp]
+  constructor
+  · rintro ⟨g, rfl⟩
+    obtain ⟨y, hy⟩ : (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h θ g ∈
+        LinearMap.range (chartSobolevToLp μ hc ψ hμ hψ hθm :
+          chartSobolevSpace hc ψ (θ * m) →ₗ[ℂ] _) := by
+      rw [← hθr]
+      exact LinearMap.mem_range_self _ g
+    exact (hG _).2 ⟨y, hy⟩
+  · rintro ⟨x, rfl⟩
+    -- `x ∈ H^{s m}(M) ⊆ H^{k m}(M)` is `G^k g`, so `g ∈ H^{θ m}(M)` is `A^{-θ} g'`.
+    obtain ⟨g, hg⟩ : chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm) x ∈
+        LinearMap.range (((chartSobolevRealization hμ hc ψ hψ P hm).greenOperator hA h ^ k :
+          Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) : Lp ℂ 2 μ →ₗ[ℂ] Lp ℂ 2 μ) := by
+      rw [hPe.range_greenOperator_pow_chartSobolevRealization hA h hker]
+      exact range_chartSobolevToLp_subset hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm)
+        (by rw [← hsm]; linarith) ⟨x, rfl⟩
+    simp only [ContinuousLinearMap.coe_coe] at hg
+    obtain ⟨g', hg'⟩ : g ∈ LinearMap.range
+        ((chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h θ : Lp ℂ 2 μ →ₗ[ℂ] Lp ℂ 2 μ) := by
+      rw [hθr]
+      exact (hG g).1 (hg ▸ ⟨x, rfl⟩)
+    simp only [ContinuousLinearMap.coe_coe] at hg'
+    exact ⟨g', by rw [hg', hg]⟩
+
+/-- **The domain of `A^s` is `H^{s m}(M)`.** On a compact manifold, let `P` be an elliptic
+classical pseudodifferential operator of order `m ≥ 0` whose realization `A` in `L²(M, μ)`, with
+domain `H^m(M)`, is self-adjoint with compact resolvent and strictly positive. For every real
+`s ≥ 0`, the domain of the spectral power `A^s` is the image of `H^{s m}(M)` in `L²(M, μ)`. -/
+theorem IsClassicalElliptic.domain_posPow_chartSobolevRealization
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (s : ℝ≥0) :
+    ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s).domain =
+      LinearMap.range (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm) :
+        chartSobolevSpace hc ψ (s * m) →ₗ[ℂ] _) := by
+  rw [LinearPMap.posPow_domain, hPe.range_negPow_chartSobolevRealization hA h hpos hker]
+
+/-- The image in `L²(M, μ)` of an element of `H^{s m}(M)` lies in the domain of `A^s`. -/
+theorem IsClassicalElliptic.chartSobolevToLp_mem_domain_posPow
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    {s : ℝ≥0} (x : chartSobolevSpace hc ψ (s * m)) :
+    chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm) x ∈
+      ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s).domain := by
+  rw [hPe.domain_posPow_chartSobolevRealization hA h hpos hker]
+  exact LinearMap.mem_range_self _ x
+
+/-- **`A^{-s}` is an isomorphism of `L²(M, μ)` onto `H^{s m}(M)`.** Let `P` be elliptic of order
+`m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)` that has compact
+resolvent. For every real `s ≥ 0`, there is an isomorphism of Banach spaces
+`e : L²(M, μ) ≃ H^{s m}(M)` whose composition with the inclusion `H^{s m}(M) ⊆ L²(M, μ)` is the
+spectral power `A^{-s}`. -/
+theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (s : ℝ≥0) :
+    ∃ e : Lp ℂ 2 μ ≃L[ℂ] chartSobolevSpace hc ψ (s * m), ∀ f,
+      chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm) (e f) =
+        (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h s f := by
+  obtain ⟨e, he⟩ := ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq
+    ((chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h s) _
+    (LinearPMap.negPow_injective hpos hker s)
+    (chartSobolevToLp_injective hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm))
+    (hPe.range_negPow_chartSobolevRealization hA h hpos hker s)
+  exact ⟨e, DFunLike.congr_fun he⟩
+
+/-- **The Sobolev norm of `H^{s m}(M)` is equivalent to the norm `‖A^s x‖`.** Let `P` be
+elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)`
+that has compact resolvent. For every real `s ≥ 0` there is a constant `C` such that for all
+`x ∈ H^{s m}(M)`, `‖x‖_{H^{s m}} ≤ C ‖A^s x‖` and `‖A^s x‖ ≤ C ‖x‖_{H^{s m}}`, the norms of
+`A^s x` taken in `L²(M, μ)`. -/
+theorem IsClassicalElliptic.exists_norm_le_mul_norm_posPow
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (s : ℝ≥0) :
+    ∃ C, ∀ x : chartSobolevSpace hc ψ (s * m),
+      ‖x‖ ≤ C * ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s
+        ⟨_, hPe.chartSobolevToLp_mem_domain_posPow hA h hpos hker x⟩‖ ∧
+      ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s
+        ⟨_, hPe.chartSobolevToLp_mem_domain_posPow hA h hpos hker x⟩‖ ≤ C * ‖x‖ := by
+  obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker s
+  exact exists_norm_le_mul_norm_posPow_of_negPow_eq hA h hpos hker _ e he _
+
+end RealPower
 
 /-! ### Negative powers from approximate resolvents -/
 
@@ -534,7 +781,8 @@ theorem IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_su
           (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm)).comp S := by
   -- `A^{-k} = ι e` for the inclusion `ι : H^{k m}(M) → L²(M, μ)` and an isomorphism `e`, so the
   -- remainders are `ι R t = A^{-k} e⁻¹ R t`, of the form of `LinearPMap`'s abstract statement.
-  obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker k
+  obtain ⟨e, he⟩ :=
+    hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_natCast hA h hpos hker k
   set E : chartSobolevSpace hc ψ (k * m) →L[ℂ] Lp ℂ 2 μ := e.symm.toContinuousLinearMap
   obtain ⟨S, hS⟩ := LinearPMap.exists_negPow_eq_integral_sub_negPow_mul hpos hker k hσ hσ1
     (R := fun t ↦ E.comp (R t)) (fun t ht f ↦ by simpa [E, ← he] using hBR t ht f)
