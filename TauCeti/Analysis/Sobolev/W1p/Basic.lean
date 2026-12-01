@@ -97,6 +97,9 @@ space. The inner product is needed to interpret the gradient as a weak derivativ
 * `TauCeti.W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact`: a function of class
   `C¹` on an open set `U` is an element of `W^{1,p}(Ω)` for every `Ω` inside a compact subset
   of `U`.
+* `TauCeti.W1p.exists_value_gradient_ae_eq_of_hasFDerivAt_of_continuousOn_closure`: on `Ω` with
+  compact closure, a function differentiable on `Ω` whose value and derivative are continuous on
+  the closure is an element of `W^{1,p}(Ω)`.
 * `TauCeti.W1p.exists_value_gradient_ae_eq_continuousLinearMap`: on a bounded `Ω`, a continuous
   linear functional is an element of `W^{1,p}(Ω)` whose weak gradient is its dual vector.
 * `TauCeti.W1p.exists_value_gradient_ae_eq_apply`: on a bounded `Ω` in Euclidean space, the
@@ -1182,6 +1185,34 @@ theorem W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact {u : E → �
     ((hu.continuousOn.mono hKU).memLp_restrict_of_subset_isCompact hK Omega.isOpen.measurableSet
       hΩK p)
     ((hgrad.mono hKU).memLp_restrict_of_subset_isCompact hK Omega.isOpen.measurableSet hΩK p)
+
+open scoped Gradient in
+/-- **A function `C¹` up to the boundary is a Sobolev function.** If `Ω` has compact closure, `u`
+has derivative `du x` at every point of `Ω`, and `u` and `du` are continuous on the closure of `Ω`,
+then `u` is represented by an element of `W^{1,p}(Ω)` whose weak gradient is the classical
+gradient `∇u`. -/
+theorem W1p.exists_value_gradient_ae_eq_of_hasFDerivAt_of_continuousOn_closure {u : E → ℝ}
+    {du : E → E →L[ℝ] ℝ} (hΩ : IsCompact (closure (Omega : Set E)))
+    (hu : ContinuousOn u (closure Omega)) (hdu : ContinuousOn du (closure Omega))
+    (hder : ∀ x ∈ Omega, HasFDerivAt u (du x) x) :
+    ∃ v : W1p mu Omega p, W1p.value v =ᵐ[mu.restrict Omega] u ∧
+      W1p.gradient v =ᵐ[mu.restrict Omega] ∇ u := by
+  have hC : ContDiffOn ℝ 1 u Omega := by
+    rw [← zero_add (1 : WithTop ℕ∞), contDiffOn_succ_iff_fderiv_of_isOpen Omega.isOpen]
+    refine ⟨fun x hx ↦ (hder x hx).differentiableAt.differentiableWithinAt, by simp, ?_⟩
+    rw [contDiffOn_zero]
+    exact (hdu.mono subset_closure).congr fun x hx ↦ (hder x hx).fderiv
+  have hG : ContinuousOn (fun x ↦ (InnerProductSpace.toDual ℝ E).symm (du x)) (closure Omega) :=
+    (InnerProductSpace.toDual ℝ E).symm.continuous.comp_continuousOn hdu
+  have hgrad : MemLp (∇ u) p (mu.restrict Omega) := by
+    refine (hG.memLp_restrict_of_subset_isCompact hΩ Omega.isOpen.measurableSet subset_closure
+      p).ae_eq ?_
+    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    apply (InnerProductSpace.toDual ℝ E).injective
+    rw [toDual_gradient, LinearIsometryEquiv.apply_symm_apply]
+    exact (hder x hx).fderiv.symm
+  exact W1p.exists_value_gradient_ae_eq_of_contDiffOn hC
+    (hu.memLp_restrict_of_subset_isCompact hΩ Omega.isOpen.measurableSet subset_closure p) hgrad
 
 open scoped Gradient in
 /-- **A continuous linear functional is a Sobolev function on a bounded domain.** If `Ω` is

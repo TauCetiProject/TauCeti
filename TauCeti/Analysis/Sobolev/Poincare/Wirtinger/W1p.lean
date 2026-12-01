@@ -413,7 +413,7 @@ theorem W1p.setAverage_norm_sub_setAverage_le_of_convex
 
 /-- **The Poincaré–Wirtinger inequality for functions of mean zero.** On a bounded convex open set
 `Ω` of positive measure, an element of `W^{1,p}(Ω)` with vanishing integral over `Ω` has norm at
-most a constant, depending only on `Ω`, times the `Lᵖ` norm of its weak gradient. -/
+most a constant times the `Lᵖ` norm of its weak gradient. -/
 theorem W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex
     [IsFiniteMeasure (mu.restrict (Omega : Set E))] (hconv : Convex ℝ (Omega : Set E))
     (hb : Bornology.IsBounded (Omega : Set E)) (h0 : mu Omega ≠ 0) :

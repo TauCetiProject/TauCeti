@@ -35,19 +35,15 @@ private theorem exists_radialQuadratic_jet :
     ∃ v : W1p0 volume D 2, W1p.value (v : W1p volume D 2) =ᵐ[μ] radialQuadratic ∧
       W1p.gradient (v : W1p volume D 2) =ᵐ[μ] fun z ↦ (-2 : ℝ) • z := by
   have hg : ContDiff ℝ 1 radialQuadratic := contDiff_const.sub (contDiff_norm_sq ℝ)
-  have hD : (D : Set ℂ) ⊆ closedBall 0 1 := by
-    simpa only [coe_unitBallOpens] using (ball_subset_closedBall : ball (0 : ℂ) 1 ⊆ closedBall 0 1)
-  have hbounded : Bornology.IsBounded (D : Set ℂ) := by
-    simp only [coe_unitBallOpens, isBounded_ball]
   obtain ⟨v, hv, hvg⟩ :=
     W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := volume) (Omega := D) (p := 2)
-      isOpen_univ hg.contDiffOn (isCompact_closedBall 0 1) hD (subset_univ _)
+      isOpen_univ hg.contDiffOn (isCompact_closedBall 0 1) (unitBallOpens_subset_closedBall ℂ)
+      (subset_univ _)
   have hv₀ : v ∈ w1p0Submodule volume D 2 := by
-    refine W1p.mem_w1p0Submodule_of_continuousOn_closure (by simp) hbounded
+    refine W1p.mem_w1p0Submodule_of_continuousOn_closure (by simp) (isBounded_unitBallOpens ℂ)
       hg.continuous.continuousOn ?_ hv
     intro z hz
-    have hz' : z ∈ sphere (0 : ℂ) 1 := by
-      simpa only [coe_unitBallOpens, frontier_ball (0 : ℂ) one_ne_zero] using hz
+    have hz' : z ∈ sphere (0 : ℂ) 1 := by rwa [frontier_unitBallOpens] at hz
     simp [radialQuadratic, mem_sphere_zero_iff_norm.mp hz']
   have hgrad (z : ℂ) : ∇ radialQuadratic z = (-2 : ℝ) • z := by
     have he : radialQuadratic = fun a : ℂ ↦ ((-2 : ℝ) / 2) * ‖a‖ ^ 2 + 1 := by
@@ -59,16 +55,16 @@ private theorem exists_radialQuadratic_jet :
 
 /-- The imaginary radial quadratic gives a real-trace Sobolev solution for the nonzero forcing
 `z ↦ -I * z`. -/
-theorem exists_radial_quadratic_sobolevConjWirtingerL :
+theorem exists_radial_quadratic_sobolevConjWirtingerDerivL :
     ∃ u : X,
       W1p.value u.1 = 0 ∧
       W1p.value (u.2 : W1p volume D 2) =ᵐ[μ] (fun z ↦ 1 - ‖z‖ ^ 2) ∧
-      TauCeti.UnitDisc.sobolevConjWirtingerL u =ᵐ[μ] (fun z ↦ -Complex.I * z) ∧
-      TauCeti.UnitDisc.sobolevConjWirtingerL u ≠ 0 := by
+      TauCeti.UnitDisc.sobolevConjWirtingerDerivL u =ᵐ[μ] (fun z ↦ -Complex.I * z) ∧
+      TauCeti.UnitDisc.sobolevConjWirtingerDerivL u ≠ 0 := by
   obtain ⟨v, hv, hvg⟩ := exists_radialQuadratic_jet
   let u : X := ⟨0, v⟩
-  have hderiv : TauCeti.UnitDisc.sobolevConjWirtingerL u =ᵐ[μ] fun z ↦ -Complex.I * z := by
-    filter_upwards [TauCeti.UnitDisc.sobolevConjWirtingerL_apply_ae u, hvg,
+  have hderiv : TauCeti.UnitDisc.sobolevConjWirtingerDerivL u =ᵐ[μ] fun z ↦ -Complex.I * z := by
+    filter_upwards [TauCeti.UnitDisc.sobolevConjWirtingerDerivL_apply_ae u, hvg,
       Lp.coeFn_zero ℂ 2 μ] with z hz hzv hz₀
     have hv' : W1p.gradient (u.2 : W1p volume D 2) z = (-2 : ℝ) • z := by
       simpa only [u] using hzv
@@ -87,7 +83,7 @@ theorem exists_radial_quadratic_sobolevConjWirtingerL :
   have hn : ∀ᵐ z ∂μ, z ≠ (0 : ℂ) :=
     ae_restrict_of_ae (by simp [ae_iff])
   have : (ae μ).NeBot :=
-    ae_restrict_neBot.2 ((unitBallOpens ℂ).isOpen.measure_ne_zero volume ⟨0, by simp⟩)
+    ae_restrict_neBot.2 (measure_unitBallOpens_ne_zero ℂ volume)
   obtain ⟨_, hz, hzn⟩ := (hzero.and hn).exists
   exact hzn hz
 
