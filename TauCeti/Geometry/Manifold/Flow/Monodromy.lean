@@ -264,6 +264,9 @@ theorem not_hasEigenvalue_returnDerivative_of_surjective
     refine ⟨Submodule.Quotient.mk ξ, ?_⟩
     rw [LinearMap.sub_apply, one_apply_eq_self, Submodule.mapQ_apply, ← Submodule.Quotient.mk_sub,
       Submodule.mkQ_apply, Submodule.Quotient.eq]
+    -- `Mo` is the underlying linear map of `mfderiv I I (flowOf v T₀) p`, and `hξ` is stated in
+    -- the tangent space at `Φ_{T₀}(p)`, which is the tangent space at `p` only up to unfolding
+    -- `TangentSpace` to the model space `E`; `simpa [Mo]` cannot bridge the two base points.
     have hMo : Mo ξ = y + ξ - τ • v p := hξ
     rw [hMo, show y + ξ - τ • v p - ξ - y = -(τ • v p) by abel]
     exact (ℝ ∙ v p).neg_mem (Submodule.smul_mem _ τ (Submodule.mem_span_singleton_self (v p)))
