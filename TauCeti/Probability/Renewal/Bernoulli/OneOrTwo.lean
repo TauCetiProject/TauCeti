@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Renewal.Countdown.Mass
-public import TauCeti.Probability.Renewal.Lattice.Basic
+public import TauCeti.Probability.Renewal.Nat
 public import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.MeasureTheory.Measure.Multiples
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -29,9 +29,10 @@ U({n a}) = (1 + q (-q)ⁿ) / (1 + q)   for every n ≥ 0 and every q ∈ [0, 1].
 
 For `q < 1` the masses converge to `1 / (1 + q)`, alternately from above and below when `q > 0`.
 The limit is the greatest span `a` divided by the mean `a (1 + q)`, as the lattice renewal theorem
-predicts. For `q = 1/2` the masses are `2/3 + (1/3) (-1/2)ⁿ`: `1, 1/2, 3/4, 5/8, …`. For `q = 1`
-the law is the point mass at `2a`, whose greatest span is `2a`, and the masses alternate between
-`1` and `0`.
+predicts; the greatest span is computed in
+`TauCeti.Probability.isGreatest_setOf_isLatticeSpan_bernoulliMeasure_two_mul`. For `q = 1/2` the
+masses are `2/3 + (1/3) (-1/2)ⁿ`: `1, 1/2, 3/4, 5/8, …`. For `q = 1` the law is the point mass at
+`2a`, whose greatest span is `2a`, and the masses alternate between `1` and `0`.
 
 ## Main results
 
@@ -41,10 +42,6 @@ the law is the point mass at `2a`, whose greatest span is `2a`, and the masses a
   closed form at the multiples `n • a` of a step `a` in an additive monoid.
 * `TauCeti.Probability.renewalMeasure_bernoulliMeasure_two_mul_real_singleton_mul` — the closed
   form at the multiples `n a` of a nonzero step `a` in `ℝ≥0`, as real masses.
-* `TauCeti.Probability.isLatticeSpan_bernoulliMeasure_two_mul` — for a positive `a` the law
-  `Ber(2a, a, q)` has span `a`.
-* `TauCeti.Probability.isGreatest_setOf_isLatticeSpan_bernoulliMeasure_two_mul` — for `q < 1` the
-  greatest span is `a`, so the lattice renewal theorem applies with span `a`.
 
 ## References
 
@@ -152,10 +149,8 @@ theorem renewalMeasure_bernoulliMeasure_two_nsmul_apply_singleton_nsmul (n : ℕ
   have hlaw : (bernoulliMeasure (2 : ℕ) 1 q).map (multiplesHom α a) =
       bernoulliMeasure (2 • a) a q := by
     simp [map_bernoulliMeasure' _ _ hf]
-  have hpre : multiplesHom α a ⁻¹' {n • a} = {n} := by
-    refine Set.eq_singleton_iff_unique_mem.mpr ⟨by simp, ?_⟩
-    simpa only [mem_preimage, mem_singleton_iff, multiplesHom_apply] using hn
-  rw [← hlaw, ← Measure.map_renewalMeasure _ _ hf, Measure.map_apply hf hs, hpre,
+  rw [← hlaw, ← Measure.map_renewalMeasure _ _ hf,
+    Measure.map_multiplesHom_apply_singleton_nsmul _ hs hn,
     renewalMeasure_bernoulliMeasure_two_one_apply_singleton]
 
 end AddMonoid
@@ -172,22 +167,5 @@ theorem renewalMeasure_bernoulliMeasure_two_mul_real_singleton_mul {a : ℝ≥0}
     (measurableSet_singleton _) fun m hm ↦ by simpa [nsmul_eq_mul, ha] using hm
   rw [nsmul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat] at h
   rw [measureReal_def, h, ENNReal.toReal_ofReal (renewalMass_nonneg q n)]
-
-variable {q}
-
-/-- For a positive step `a`, increments equal to `2a` with probability `q` and `a` otherwise have
-span `a`. -/
-theorem isLatticeSpan_bernoulliMeasure_two_mul {a : ℝ≥0} (ha : 0 < a) :
-    (bernoulliMeasure (2 * a) a q).IsLatticeSpan a := by
-  simpa using Measure.isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 2 1 ha
-
-/-- For a positive step `a` and `q < 1`, the law of increments equal to `2a` with probability `q`
-and `a` otherwise has greatest span `a`. For `q = 1` it is the point mass at `2a`, whose greatest
-span is `2a`. -/
-theorem isGreatest_setOf_isLatticeSpan_bernoulliMeasure_two_mul {a : ℝ≥0} (ha : 0 < a)
-    (hq : (q : ℝ) < 1) :
-    IsGreatest {b | (bernoulliMeasure (2 * a) a q).IsLatticeSpan b} a :=
-  (isLatticeSpan_bernoulliMeasure_two_mul ha).isGreatest_of_measure_singleton_pos
-    (pos_iff_ne_zero.2 (bernoulliMeasure_singleton_right_ne_zero hq))
 
 end TauCeti.Probability
