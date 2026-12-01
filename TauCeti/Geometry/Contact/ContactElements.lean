@@ -346,6 +346,21 @@ private noncomputable def angleNormal (z : (ℝ × ℝ) × AddCircle π) (τ : �
     TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) z :=
   (((cos τ, sin τ), 0) : (ℝ × ℝ) × ℝ)
 
+/-- The contact-element component of a tangent vector `v` minus a multiple of the normal
+`((cos τ, sin τ), 0)`. The vector operations of the tangent space of the model are those of
+`(ℝ × ℝ) × ℝ`. -/
+private theorem sub_smul_angleNormal_fst {z : (ℝ × ℝ) × AddCircle π}
+    (v : TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) z) (c τ : ℝ) :
+    (v - c • angleNormal z τ).1 = (v.1.1 - c * cos τ, v.1.2 - c * sin τ) :=
+  rfl
+
+/-- The normal of the contact element of angle `τ + π` is the negative of that of angle `τ`. -/
+private theorem angleNormal_add_pi (z : (ℝ × ℝ) × AddCircle π) (τ : ℝ) :
+    angleNormal z (τ + π) = -angleNormal z τ := by
+  -- Negation on the tangent space of the model is negation on `(ℝ × ℝ) × ℝ`.
+  change (((cos (τ + π), sin (τ + π)), 0) : (ℝ × ℝ) × ℝ) = -(((cos τ, sin τ), 0) : (ℝ × ℝ) × ℝ)
+  simp [cos_add_pi, sin_add_pi]
+
 /-- A covector at `(q, τ)` annihilating the contact element of angle `τ` and vanishing on its normal
 `((cos τ, sin τ), 0)` is zero: the contact element and its normal span the tangent space. -/
 private theorem eq_zero_of_mem_annihilatorSpace_of_apply_angleNormal (q : ℝ × ℝ) (τ : ℝ)
@@ -359,9 +374,7 @@ private theorem eq_zero_of_mem_annihilatorSpace_of_apply_angleNormal (q : ℝ ×
   -- `v` minus its component along the normal lies on the contact element.
   have hmem : v - (cos τ * v.1.1 + sin τ * v.1.2) • angleNormal _ τ ∈
       contactElementDistribution ((q, (τ : AddCircle π)) : (ℝ × ℝ) × AddCircle π) := by
-    rw [mem_contactElementDistribution, mem_contactElementLine_coe]
-    -- The components of `angleNormal` are by definition `cos τ`, `sin τ` and `0`.
-    change cos τ * (v.1.1 - _ * cos τ) + sin τ * (v.1.2 - _ * sin τ) = 0
+    rw [mem_contactElementDistribution, mem_contactElementLine_coe, sub_smul_angleNormal_fst]
     linear_combination (-(cos τ * v.1.1 + sin τ * v.1.2)) * sin_sq_add_cos_sq τ
   have h := hσ _ hmem
   rw [map_sub, map_smul, h₀, smul_zero, sub_zero] at h
@@ -370,10 +383,7 @@ private theorem eq_zero_of_mem_annihilatorSpace_of_apply_angleNormal (q : ℝ ×
 /-- **The fibres of the space of contact elements have nontrivial contact line.** For every
 `q ∈ ℝ²`, the annihilator line of the contact structure has no continuous section vanishing nowhere
 along the circle `θ ↦ (q, θ)` of contact elements at `q`: the annihilator line, and with it the
-contact line `TM ⧸ ξ`, is not trivial along this circle. A contact form defining `ξ` near the circle
-would restrict to such a section. Going once around the circle, from `τ` to `τ + π`, reverses the
-normal `(cos τ, sin τ)` of the contact elements, so the value of a section on it would change
-sign. -/
+contact line `TM ⧸ ξ`, is not trivial along this circle. -/
 theorem not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk (q : ℝ × ℝ) :
     ¬ ∃ σ : Π θ : AddCircle π,
         TangentSpace (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) ((q, θ) : (ℝ × ℝ) × AddCircle π) →L[ℝ] ℝ,
@@ -411,10 +421,7 @@ theorem not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk
   have hdeck (τ : ℝ) : g (τ + π) = -g τ := by
     have h : ((τ + π : ℝ) : AddCircle π) = τ := AddCircle.coe_add_period π τ
     simp only [hg]
-    rw [h, ← map_neg]
-    congr 1
-    simp only [angleNormal, cos_add_pi, sin_add_pi]
-    exact Prod.ext (Prod.ext rfl rfl) neg_zero.symm
+    rw [h, angleNormal_add_pi, map_neg]
   -- A continuous function vanishing nowhere on `ℝ` cannot change sign.
   rcases (hg₀ 0).lt_or_gt with hneg | hpos
   · obtain ⟨τ, hτ⟩ := intermediate_value_univ 0 π hgc ⟨hneg.le, by
@@ -425,10 +432,9 @@ theorem not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk
     exact hg₀ τ hτ
 
 /-- **The space of contact elements is not coorientable.** Its contact structure is not the kernel
-of any smooth one-form on `ℝ² × AddCircle π` vanishing nowhere. The restriction of such a form to
-the circle of contact elements at a point would be a continuous section of the annihilator line
-vanishing nowhere, which
-`TauCeti.not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk` excludes. -/
+of any smooth one-form on `ℝ² × AddCircle π` vanishing nowhere. See also
+`TauCeti.not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk` for the
+nontriviality of the contact line along each circle of contact elements. -/
 theorem not_exists_smoothForm_ker_eq_contactElementDistribution :
     ¬ ∃ β : SmoothForm (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) ((ℝ × ℝ) × AddCircle π) ℝ 1,
       ∀ z, β.val z ≠ 0 ∧ RoughForm.ker β.val z = contactElementDistribution z := by
@@ -436,16 +442,8 @@ theorem not_exists_smoothForm_ker_eq_contactElementDistribution :
   refine not_exists_continuous_annihilatorSpace_contactElementDistribution_prodMk 0
     ⟨fun θ ↦ SmoothForm.degreeOneEquiv β (0, θ),
       (SmoothForm.degreeOneEquiv β).contMDiff.continuous.comp (by fun_prop), fun θ ↦ ⟨?_, ?_⟩⟩
-  · refine fun h ↦ (hβ (0, θ)).1 (ContinuousAlternatingMap.ext fun v ↦ ?_)
-    have hv : v = fun _ ↦ v 0 := funext fun i ↦ by rw [Subsingleton.elim i 0]
-    rw [hv, ← SmoothForm.degreeOneEquiv_apply_apply,
-      show SmoothForm.degreeOneEquiv β (0, θ) = 0 from h]
-    simp
-  · rw [CotangentBundle.mem_annihilatorSpace_iff]
-    intro v hv
-    rw [← (hβ (0, θ)).2, RoughForm.mem_ker] at hv
-    rw [SmoothForm.degreeOneEquiv_apply_apply, ← hv]
-    exact congrArg _ (funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl)
+  · exact SmoothForm.degreeOneEquiv_ne_zero (hβ (0, θ)).1
+  · exact SmoothForm.degreeOneEquiv_mem_annihilatorSpace (hβ (0, θ)).2
 
 /-- The contact structure of the space of contact elements of the plane has no global contact
 form. -/
