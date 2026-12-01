@@ -280,11 +280,16 @@ theorem not_isContractibleCStarAlgebra_complex :
     (congrArg FundamentalGroup.fromPath (Quotient.sound ⟨windingNullHomotopy H⟩)).trans
       FundamentalGroup.one_def.symm
   have hw := congrArg (AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ))) hfg
-  rw [AddCircle.windingNumber_zsmulLoop (p := (1 : ℝ)) 0 1] at hw
-  -- The winding number is a homomorphism, so it sends `1` to `0`.
-  have hw1 : AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ)) 1 = 0 := by
-    rw [AddCircle.windingNumber, map_one, toAdd_one]
-  exact one_ne_zero (hw.trans hw1)
+  -- The loop of winding number `0` is the constant loop, which represents `1`.
+  have h0 : (FundamentalGroup.fromPath
+      (Path.Homotopic.Quotient.mk (AddCircle.zsmulLoop (1 : ℝ) 0 0)) :
+        FundamentalGroup (AddCircle (1 : ℝ)) (0 : ℝ)) = 1 := by
+    have hrefl : AddCircle.zsmulLoop (1 : ℝ) 0 0 = Path.refl _ := by
+      ext t; rw [AddCircle.zsmulLoop_apply]; simp
+    rw [hrefl, Path.Homotopic.Quotient.mk_refl, FundamentalGroup.one_def]
+  rw [AddCircle.windingNumber_zsmulLoop (p := (1 : ℝ)) 0 1, ← h0,
+    AddCircle.windingNumber_zsmulLoop (p := (1 : ℝ)) 0 0] at hw
+  exact one_ne_zero hw
 
 end NonContractibleComplex
 
