@@ -10,7 +10,6 @@ import TauCeti.Analysis.Fredholm.OrthogonalSplitting.IteratedDeriv
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Weighted estimates for the parameter derivatives of every order of the vortex splitting
@@ -73,13 +72,24 @@ field whose coordinates have derivatives bounded by `Mʲ` through order `k`, the
 (`TauCeti.Vortex.exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le`,
 `TauCeti.Vortex.exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`), with
 `K` depending only on `m`, `R₀`, a bound `B` on the derivatives of the vortex through order `k`,
-`c`, `k` and `n`. Differentiating `L Q = 1` and `L π = 0` `n` times gives
+`c`, `k` and `n`. Like the weighted `L²` induction, the Sobolev induction is carried out for an
+arbitrary weight `exp(c φ)`: if `x` and `exp(c φ)` satisfy the weighted elliptic estimate with
+constant `K₁`, then `‖exp(c φ) Qₙ f‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c φ) f‖_(H^k)` and
+`‖exp(c φ) πₙ e‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c φ) e‖₂` with `K` depending only on `k`, `n`, `K₁` and the
+four costs
+(`exists_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`).
+The radial estimates above are its instance at `φ = ρ`, and the instance at the soft minimum of the
+distances to the zeros is in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred`.
+Differentiating `L Q = 1` and `L π = 0` `n` times gives
 `L_x (Qₙ f) = -∑_{i < n} (n choose i) Z(a_(n-i), Qᵢ f)` and the same with `πᵢ e` in place of
 `Qᵢ f`. By induction on `n` the arguments `Qᵢ f` and `πᵢ e`, `i < n`, lie in weighted `H^(k+1)`, so
 the right side lies in weighted `H^k`, and the weighted elliptic estimate for solutions of
 `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`
 (`TauCeti.Vortex.exists_forall_exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`),
-with the weighted `L²` estimate of order `n`, concludes.
+with the weighted `L²` estimate of order `n`, concludes. The case `n = 0` is the weighted Sobolev
+estimate for `Q` and `π` with any weight
+(`TauCeti.Vortex.exists_norm_exp_mul_smul_orthogonalRightInverse_le_of_eLpNorm_le`,
+`TauCeti.Vortex.exists_norm_exp_mul_smul_orthogonalKerProjection_le_of_eLpNorm_le`).
 
 ## Main results
 
@@ -91,6 +101,10 @@ with the weighted `L²` estimate of order `n`, concludes.
   the weighted estimate for the derivatives of every order of the orthogonal right inverses.
 * `TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`:
   the same for the orthogonal kernel projections.
+* `exists_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`:
+  the weighted Sobolev estimates for the derivatives of every order of the orthogonal right
+  inverses and kernel projections, for an arbitrary weight satisfying the weighted elliptic
+  estimate, from the costs of the weight on the kernel and on the right inverse.
 * `TauCeti.Vortex.exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le`:
   the weighted Sobolev estimate for the derivatives of every order of the orthogonal right inverses.
 * `TauCeti.Vortex.exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`:
@@ -830,54 +844,34 @@ private def IsIteratedDerivSobolevBound (k n : ℕ) (K₁ : ℝ) (kc kn qc qn : 
           sobolevFieldValues e z) 2 volume).toReal
 
 /-- **The estimates of order `0`.** `Q f` and `π e` are weak solutions of `L_x Y = f` and
-`L_x Y = 0` whose weighted `L²` norms are controlled by the costs, so the weighted elliptic
-estimate applies. -/
+`L_x Y = 0` whose weighted `L²` norms are controlled by the costs `qc` and `kc kn`, so the
+weighted elliptic estimate applies
+(`exists_norm_exp_mul_smul_orthogonalRightInverse_le_of_eLpNorm_le`,
+`exists_norm_exp_mul_smul_orthogonalKerProjection_le_of_eLpNorm_le`). -/
 private theorem isIteratedDerivSobolevBound_zero (k : ℕ) {K₁ : ℝ} (hK₁ : 0 ≤ K₁)
     (kc kn qc qn : ℝ≥0) :
     IsIteratedDerivSobolevBound k 0 K₁ kc kn qc qn (K₁ * (1 + 4 * qc) + K₁ * (kc * kn)) := by
   intro φ _ m x hx hsol hframe a t₀ hax _ β M _ _ _ c hK₁b hkc hkn hqc _
-  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
   have hKQ : 0 ≤ K₁ * (kc * kn : ℝ≥0) := by positivity
   refine ⟨fun f w hw ↦ ?_, fun e he ↦ ?_⟩
-  · have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective
-      hsurj
-    -- `Q f` solves `L_x Y = f` weakly, with weighted `L²` norm at most `4 qc ‖w‖`.
-    have hqf := hqc f
+  · have hqf := hqc f
     rw [eLpNorm_restrict_coe_opens_top, eLpNorm_restrict_coe_opens_top] at hqf
-    obtain ⟨hQm, hQn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity) hqf
-      (eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hw)
-    obtain ⟨u, hu, hun⟩ := hK₁b f _
-      ((Lp.memLp f).mono_measure (Measure.restrict_coe_opens_top _).ge)
-      ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge) (fun η hη hηc ↦ by
-        rw [integral_inner_sobolevFieldValues_gaugeFixedAdjoint hx.continuous hax _ hη hηc,
-          hQ.rightInverse f]) hQm w hw
+    obtain ⟨u, hu, hun⟩ :=
+      exists_norm_exp_mul_smul_orthogonalRightInverse_le_of_eLpNorm_le hx hsol hframe hK₁ hK₁b
+        hax hqf hw
     refine ⟨u, by simpa only [iteratedDeriv_zero] using hu, hun.trans ?_⟩
-    calc K₁ * (‖w‖ + _) ≤ K₁ * (‖w‖ + qc * (4 * ‖w‖)) := by gcongr
-      _ ≤ (K₁ * (1 + 4 * qc) + K₁ * (kc * kn : ℝ≥0)) * M ^ 0 * ‖w‖ := by
-        rw [pow_zero, mul_one]
-        nlinarith [norm_nonneg w]
-  · have := hT.finite_ker
-    have hπ0 : sobolevGaugeFixedOperator (a t₀) (orthogonalKerProjection sobolevFieldValues
-        (sobolevGaugeFixedOperator (a t₀)) e) = 0 :=
-      (isOrthogonalKerProjection_orthogonalKerProjection sobolevFieldValues_injective _).mem_ker e
-    -- `π e` solves `L_x Y = 0` weakly, with weighted `L²` norm at most `kc kn ‖exp(c φ) e‖₂`.
-    have hπe := eLpNorm_exp_mul_smul_orthogonalKerProjection_le hx hsol hframe hax hkc hkn e
+    rw [pow_zero, mul_one]
+    gcongr
+    exact le_add_of_nonneg_right hKQ
+  · have hπe := eLpNorm_exp_mul_smul_orthogonalKerProjection_le hx hsol hframe hax hkc hkn e
     rw [eLpNorm_restrict_coe_opens_top, eLpNorm_restrict_coe_opens_top] at hπe
-    obtain ⟨hπm, hπn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul ENNReal.toReal_nonneg
-      (K := kc * kn) (by simpa only [ENNReal.coe_mul] using hπe)
-      (ENNReal.ofReal_toReal he.eLpNorm_lt_top.ne).ge
-    obtain ⟨u, hu, hun⟩ := hK₁b (0 : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) _
-      ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge)
-      ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge) (fun η hη hηc ↦ by
-        rw [integral_inner_sobolevFieldValues_gaugeFixedAdjoint hx.continuous hax _ hη hηc,
-          hπ0]) hπm 0 fun i ↦ .of_forall fun z ↦ by simp
-    rw [norm_zero, zero_add] at hun
+    obtain ⟨u, hu, hun⟩ :=
+      exists_norm_exp_mul_smul_orthogonalKerProjection_le_of_eLpNorm_le hx hsol hframe hK₁ hK₁b
+        hax hπe he
     refine ⟨u, by simpa only [iteratedDeriv_zero] using hu, hun.trans ?_⟩
-    calc _ ≤ K₁ * ((kc * kn : ℝ≥0) * (eLpNorm (fun z ↦ Real.exp (c * φ z) •
-          sobolevFieldValues e z) 2 volume).toReal) := by gcongr
-      _ ≤ _ := by
-        rw [pow_zero, mul_one, add_mul, ← mul_assoc]
-        exact le_add_of_nonneg_left (by positivity)
+    rw [pow_zero, mul_one]
+    gcongr
+    exact le_add_of_nonneg_left (by positivity)
 
 /-- **The induction step.** The weighted Sobolev estimates of order `n ≠ 0` follow from those of
 lower order, the weighted `L²` estimates of order `n` and the weighted elliptic estimate. -/

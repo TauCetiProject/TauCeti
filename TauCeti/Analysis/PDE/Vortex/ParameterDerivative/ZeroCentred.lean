@@ -643,28 +643,15 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_orthogonalRightInverse_le (m
     exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_softMinDist_smul k
       one_pos B c
   set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
-  refine ⟨K₁ * (1 + 4 * (E ^ 2 * qc : ℝ≥0)), by positivity, ?_⟩
-  intro x D hx hxb hsol hframe hD a hax f w hw
-  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
-  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
-  -- The values of `Q f` solve `L_x Y = f` weakly. The zero-centred weighted `L²` estimate, moved to
-  -- the weight `exp(c Φ_D)`, bounds them by `4 E² qc ‖w‖`, and the weighted elliptic estimate
-  -- applies.
-  obtain ⟨hQm, hQn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
-    (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
-      (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
-      ((Lp.aestronglyMeasurable f).mono_measure (Measure.restrict_coe_opens_top _).ge)
-      ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge)
-      (hqc x D hx hsol hframe hD a hax f))
-    (eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hw)
-  obtain ⟨u, hu, hun⟩ := hK₁b D.toFinset x hx hxb f _
-    ((Lp.memLp f).mono_measure (Measure.restrict_coe_opens_top _).ge)
-    ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge) (fun η hη hηc ↦ by
-      rw [integral_inner_sobolevFieldValues_gaugeFixedAdjoint hx.continuous hax _ hη hηc,
-        hQ.rightInverse f]) hQm w hw
-  refine ⟨u, hu, hun.trans ?_⟩
-  calc K₁ * (‖w‖ + _) ≤ K₁ * (‖w‖ + (E ^ 2 * qc : ℝ≥0) * (4 * ‖w‖)) := by gcongr
-    _ = K₁ * (1 + 4 * (E ^ 2 * qc : ℝ≥0)) * ‖w‖ := by ring
+  -- The zero-centred weighted `L²` estimate, moved to the weight `exp(c Φ_D)`, costs `E² qc`.
+  exact ⟨K₁ * (1 + 4 * (E ^ 2 * qc : ℝ≥0)), by positivity,
+    fun x D hx hxb hsol hframe hD a hax f w hw ↦
+      exists_norm_exp_mul_smul_orthogonalRightInverse_le_of_eLpNorm_le hx hsol hframe hK₁
+        (hK₁b D.toFinset x hx hxb) hax (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
+          (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+          ((Lp.aestronglyMeasurable f).mono_measure (Measure.restrict_coe_opens_top _).ge)
+          ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge)
+          (hqc x D hx hsol hframe hD a hax f)) hw⟩
 
 /-- **The weighted Sobolev estimate centred on the zeros for the orthogonal kernel projection,
 uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and order `k`
@@ -705,29 +692,15 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_orthogonalKerProjection_le (
     exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_softMinDist_smul k
       one_pos B c
   set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
-  refine ⟨K₁ * (E ^ 2 * kπ : ℝ≥0), by positivity, ?_⟩
-  intro x D hx hbound hxb hsol hframe hD a hax e he
-  obtain ⟨hT, -⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
-  have := hT.finite_ker
-  have hπ0 : sobolevGaugeFixedOperator a (orthogonalKerProjection sobolevFieldValues
-      (sobolevGaugeFixedOperator a) e) = 0 :=
-    (isOrthogonalKerProjection_orthogonalKerProjection sobolevFieldValues_injective _).mem_ker e
-  -- `π e` is a weak solution of `L_x Y = 0` with weighted `L²` norm at most
-  -- `E² kπ ‖exp(c Φ_D) e‖₂`, by the zero-centred estimate moved to the weight `exp(c Φ_D)`.
-  obtain ⟨hπm, hπn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
-    (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
-      (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
-      ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge)
-      ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge)
-      (hkπ x D hx hbound hsol hframe hD a hax e))
-    (ENNReal.ofReal_toReal he.eLpNorm_lt_top.ne).ge
-  obtain ⟨u, hu, hun⟩ := hK₁b D.toFinset x hx hxb (0 : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) _
-    ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge)
-    ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge) (fun η hη hηc ↦ by
-      rw [integral_inner_sobolevFieldValues_gaugeFixedAdjoint hx.continuous hax _ hη hηc,
-        hπ0]) hπm 0 fun i ↦ .of_forall fun z ↦ by simp
-  rw [norm_zero, zero_add] at hun
-  exact ⟨u, hu, hun.trans (by rw [mul_assoc]; gcongr)⟩
+  -- The zero-centred weighted `L²` estimate, moved to the weight `exp(c Φ_D)`, costs `E² kπ`.
+  exact ⟨K₁ * (E ^ 2 * kπ : ℝ≥0), by positivity,
+    fun x D hx hbound hxb hsol hframe hD a hax e he ↦
+      exists_norm_exp_mul_smul_orthogonalKerProjection_le_of_eLpNorm_le hx hsol hframe hK₁
+        (hK₁b D.toFinset x hx hxb) hax (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
+          (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+          ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge)
+          ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge)
+          (hkπ x D hx hbound hsol hframe hD a hax e)) he⟩
 
 /-- **The weighted Sobolev estimate centred on the zeros for the parameter derivative of the
 orthogonal right inverses, uniformly over the moduli space.** For every degree `m`, bound `B`, rate
