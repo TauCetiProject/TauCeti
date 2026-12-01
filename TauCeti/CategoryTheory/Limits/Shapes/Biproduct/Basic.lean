@@ -30,7 +30,8 @@ biproduct comparison.
 In a category with zero morphisms, a zero object and binary biproducts give all finite biproducts
 (`TauCeti.hasFiniteBiproducts_of_hasBinaryBiproducts`), and a biproduct indexed by
 `Option J` splits off its `none` summand (`TauCeti.biproductOptionIso`); the latter is the
-inductive step for computing additive invariants of finite biproducts, with explicit factorizations
+inductive step for computing additive invariants of finite biproducts. It commutes with
+componentwise maps (`TauCeti.biproductOptionIso_hom_naturality`) and gives explicit factorizations
 of `biproduct.desc` and `biproduct.lift` through an isomorphism on the `some` summands
 (`TauCeti.biproductOptionIso_hom_comp_biprod_desc`,
 `TauCeti.biprod_lift_comp_biproductOptionIso_inv`). Similarly, `TauCeti.biproductSumIso` splits a
@@ -361,6 +362,21 @@ theorem biproduct_ι_biprod_inr_biproductOptionIso_inv (j : J) :
   classical
   apply biproduct.hom_ext
   rintro (_ | k) <;> simp [biproductOptionIso, biproduct.ι_π]
+
+/-- The `Option` splitting `biproductOptionIso` commutes with componentwise biproduct maps. -/
+@[reassoc]
+theorem biproductOptionIso_hom_naturality {g : Option J → C} [HasBiproduct g]
+    [HasBiproduct fun j ↦ g (some j)] [HasBinaryBiproduct (g none) (⨁ fun j ↦ g (some j))]
+    (p : ∀ j, f j ⟶ g j) :
+    biproduct.map p ≫ (biproductOptionIso g).hom =
+      (biproductOptionIso f).hom ≫ biprod.map (p none) (biproduct.map fun j ↦ p (some j)) := by
+  apply biprod.hom_ext
+  · simp only [Category.assoc, biprod.map_fst, biproductOptionIso_hom_fst,
+      reassoc_of% biproductOptionIso_hom_fst f, biproduct.map_π]
+  · apply biproduct.hom_ext
+    intro j
+    simp only [Category.assoc, biprod.map_snd_assoc, biproduct.map_π,
+      biproductOptionIso_hom_snd_π, reassoc_of% biproductOptionIso_hom_snd_π f j]
 
 /-- Factoring `biproduct.desc φ` on an `Option`-indexed family through `biproductOptionIso` and an
 isomorphism `(⨁ fun j ↦ f (some j)) ≅ W` of the remaining summands. -/

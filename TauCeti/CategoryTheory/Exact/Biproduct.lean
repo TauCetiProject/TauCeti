@@ -5,11 +5,13 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Data.Fintype.Option
 public import TauCeti.CategoryTheory.Exact.ExactStructure
+public import TauCeti.CategoryTheory.Exact.Split
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
-# Binary biproducts of conflations
+# Biproducts of conflations
 
 Distinguished conflations in an exact category are closed under binary direct sums.  The proof
 uses only Quillen's axioms.  First, E2 shows that adjoining an identity summand to an inflation
@@ -23,12 +25,15 @@ X₁ ⊞ X₂  --(i₁ ⊞ 1)-->  Y₁ ⊞ X₂  --(1 ⊞ i₂)-->  Y₁ ⊞ Y�
 The dual argument applies to deflations.  Finally, the direct sum of the two underlying
 kernel--cokernel pairs identifies the cokernel supplied by E1 with the componentwise direct sum,
 so the componentwise short complex `CategoryTheory.ShortComplex.biprod` itself is a conflation.
+For finite families, `Finite.induction_empty_option` reduces the result to the zero conflation
+`TauCeti.ExactStructure.conflation_zero_id` and the binary case.
 
 ## Main declarations
 
 * `TauCeti.ExactStructure.isInflation_biprod`: binary direct sums preserve inflations.
 * `TauCeti.ExactStructure.isDeflation_biprod`: binary direct sums preserve deflations.
 * `TauCeti.ExactStructure.conflation_biprod`: binary direct sums preserve conflations.
+* `TauCeti.ExactStructure.conflation_biproduct`: finite direct sums preserve conflations.
 
 ## References
 
@@ -39,13 +44,15 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits ZeroObject
 
 universe v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 namespace ExactStructure
+
+section Binary
 
 variable [HasZeroObject C] [HasBinaryBiproducts C]
 
@@ -124,6 +131,34 @@ theorem conflation_biprod (E : ExactStructure C) {S₁ S₂ : ShortComplex C}
       change E.inflations (S₁.biprod S₂).f
       rw [ShortComplex.biprod_f]
       exact E.isInflation_biprod (E.isInflation_f hS₁) (E.isInflation_f hS₂))
+
+end Binary
+
+attribute [local instance] hasBinaryBiproducts_of_finite_biproducts
+
+/-- The componentwise finite biproduct `ShortComplex.biproduct` of `E`-conflations
+is an `E`-conflation, including the empty biproduct. -/
+theorem conflation_biproduct [HasFiniteBiproducts C] (E : ExactStructure C)
+    {ι : Type*} [Finite ι] {S : ι → ShortComplex C} (hS : ∀ i, E.Conflation (S i)) :
+    E.Conflation (ShortComplex.biproduct S) := by
+  refine Finite.induction_empty_option
+    (P := fun α => ∀ [Finite α] (T : α → ShortComplex C),
+      (∀ i, E.Conflation (T i)) → E.Conflation (ShortComplex.biproduct T))
+    ?_ ?_ ?_ ι S hS
+  · intro α β e ih _ T hT
+    have : Finite α := Finite.of_equiv β e.symm
+    have h : E.Conflation (ShortComplex.biproduct (fun i ↦ T (e i))) :=
+      ih _ (fun i ↦ hT (e i))
+    exact (E.toConflationClass.conflation_iff_of_iso
+      (ShortComplex.biproductIsoWhiskerEquiv T e)).mp h
+  · intro _ T _
+    exact (E.toConflationClass.conflation_iff_of_iso
+      (ShortComplex.biproductIsoOfIsEmpty T)).mpr (E.conflation_zero_id (0 : C))
+  · intro α _ ih _ T hT
+    have h : E.Conflation (ShortComplex.biproduct (fun i ↦ T (some i))) :=
+      ih _ (fun i ↦ hT (some i))
+    exact (E.toConflationClass.conflation_iff_of_iso
+      (ShortComplex.biproductOptionIso T)).mpr (E.conflation_biprod (hT none) h)
 
 end ExactStructure
 
