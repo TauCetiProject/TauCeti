@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Complex.B
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannian
 public import TauCeti.Geometry.Manifold.VectorField.ComplexDerivation
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
@@ -74,35 +76,6 @@ local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
-omit [I.Boundaryless] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Differentiation along a vector field does not enlarge the support of a complex-valued
-function. -/
-private theorem complexify_vectorFieldDerivation_apply_eq_zero
-    (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) {u : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} {x : M}
-    (hx : x ∉ tsupport u) : Derivation.complexify (vectorFieldDerivation X) u x = 0 := by
-  have hX := (vectorFieldDerivation X).mem_differentialOperators_one
-  have h (f : C^∞⟮I, M; ℝ⟯) (hf : tsupport f ⊆ tsupport u) : vectorFieldDerivation X f x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦
-      hx (hf (tsupport_differentialOperators_apply_subset hX f h))
-  have hre : tsupport u.re ⊆ tsupport u :=
-    closure_mono fun y (hy : u.re y ≠ 0) (h : u y = 0) ↦ hy (by simp [h])
-  have him : tsupport u.im ⊆ tsupport u :=
-    closure_mono fun y (hy : u.im y ≠ 0) (h : u y = 0) ↦ hy (by simp [h])
-  simp [h _ hre, h _ him]
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The pairings of complex-valued smooth functions, one of which has compact support, are
-integrable for the Riemannian volume. -/
-private theorem integrable_inner {f g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hfg : HasCompactSupport f ∨ HasCompactSupport g) :
-    Integrable (fun x ↦ ⟪f x, g x⟫_ℂ) (riemannianVolume I M) := by
-  refine (f.contMDiff.continuous.inner g.contMDiff.continuous).integrable_of_hasCompactSupport ?_
-  rcases hfg with hf | hg
-  · exact hf.mono' fun x hx ↦ subset_tsupport _ fun h ↦ hx (by simp [h])
-  · exact hg.mono' fun x hx ↦ subset_tsupport _ fun h ↦ hx (by simp [h])
-
 /-- **Integration by parts along a vector field, for complex-valued functions.** For complex-valued
 smooth functions `u` and `v`, one of which has compact support, and a smooth vector field `X`,
 `∫ ⟪X u, v⟫_ℂ dV = -∫ ⟪u, X v + (div X) v⟫_ℂ dV`: the formal adjoint of `X` for the Hermitian
@@ -127,7 +100,16 @@ theorem integral_inner_complexify_vectorFieldDerivation
       congr 1 with x
       rw [← inner_neg_right]
       congr 1
-      apply Complex.ext <;> simp <;> ring
+      simp only [Complex.ext_iff, map_sub, map_neg, LinearMap.sub_apply, LinearMap.neg_apply,
+        LinearMap.mulLeft_apply, ContMDiffMap.complexifyLinearMap_apply,
+        Derivation.complexify_apply, Derivation.coeFn_coe, ContMDiffMap.coe_sub,
+        ContMDiffMap.coe_add, ContMDiffMap.coe_neg, ContMDiffMap.coe_mul, Pi.sub_apply,
+        Pi.add_apply, Pi.neg_apply, Pi.mul_apply, ContMDiffMap.complex_smul_apply,
+        ContMDiffMap.ofReal_apply, smoothDivergence_apply, ContMDiffMap.re_apply,
+        ContMDiffMap.im_apply, Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im,
+        Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+        Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      constructor <;> ring
 
 /-- **The formal adjoint of a complex first-order operator.** For complex-valued smooth
 coefficients `a` and `c` and a smooth vector field `X`, the formal adjoint of `P = a X + c` for the
@@ -143,18 +125,24 @@ theorem integral_inner_mul_complexify_vectorFieldDerivation_add_mul
           conj (a x) * divergence I X x) * v x⟫_ℂ ∂riemannianVolume I M := by
   set δ := Derivation.complexify (vectorFieldDerivation X)
   set w := ContMDiffMap.conj a * v
+  -- Differentiation along `X` does not enlarge supports.
+  have hδ (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hf : HasCompactSupport f) : HasCompactSupport (δ f) := by
+    have h : δ f = ContMDiffMap.complexifyLinearMap (vectorFieldDerivation X).toLinearMap f := by
+      simp [δ]
+    rw [h]
+    exact hf.mono' ((subset_tsupport _).trans
+      (ContMDiffMap.tsupport_complexifyLinearMap_apply_subset
+        (tsupport_vectorFieldDerivation_apply_subset X) f))
   -- Move `a` and `c` to the right as `conj a` and `conj c`.
-  have hδ (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hf : HasCompactSupport f) : HasCompactSupport (δ f) :=
-    hf.mono' fun x hx ↦ by_contra fun h ↦ hx (complexify_vectorFieldDerivation_apply_eq_zero X h)
-  have hw : HasCompactSupport v → HasCompactSupport w := fun hv ↦
-    hv.mono' fun x hx ↦ subset_tsupport _ fun h ↦ hx (by simp [w, h])
+  have hw : HasCompactSupport v → HasCompactSupport w := fun hv ↦ hv.mul_left
   have huw : HasCompactSupport u ∨ HasCompactSupport w := huv.imp_right hw
   have hcv : HasCompactSupport u ∨ HasCompactSupport (ContMDiffMap.conj c * v) :=
-    huv.imp_right fun hv ↦ hv.mono' fun x hx ↦ subset_tsupport _ fun h ↦ hx (by simp [h])
+    huv.imp_right fun hv ↦ hv.mul_left
   have h1 : (fun x ↦ ⟪a x * δ u x + c x * u x, v x⟫_ℂ) =
       fun x ↦ ⟪δ u x, w x⟫_ℂ + ⟪u x, (ContMDiffMap.conj c * v) x⟫_ℂ := by
     ext x
-    simp [w, RCLike.inner_apply]
+    simp only [w, RCLike.inner_apply, map_add, map_mul, ContMDiffMap.coe_mul, Pi.mul_apply,
+      ContMDiffMap.conj_apply, RCLike.star_def]
     ring
   -- `X (conj a v) = conj a X v + (X conj a) v`, by the Leibniz rule.
   have h2 (x : M) : δ w x + divergence I X x * w x = conj (a x) * δ v x +
@@ -162,13 +150,15 @@ theorem integral_inner_mul_complexify_vectorFieldDerivation_add_mul
     have := congr($(Derivation.leibniz δ (ContMDiffMap.conj a) v) x)
     simp only [w] at this ⊢
     rw [this]
-    simp
+    simp only [smul_eq_mul, ContMDiffMap.coe_add, ContMDiffMap.coe_mul, Pi.add_apply, Pi.mul_apply,
+      ContMDiffMap.conj_apply, RCLike.star_def]
     ring
-  have hi1 := integrable_inner (huv.imp (hδ u) hw)
-  have hi2 := integrable_inner hcv
+  have hi1 := ContMDiffMap.integrable_inner (μ := riemannianVolume I M) (huv.imp (hδ u) hw)
+  have hi2 := ContMDiffMap.integrable_inner (μ := riemannianVolume I M) hcv
   have hi3 :
       Integrable (fun x ↦ ⟪u x, δ w x + divergence I X x * w x⟫_ℂ) (riemannianVolume I M) := by
-    convert integrable_inner (g := δ w + ContMDiffMap.ofReal (smoothDivergence I M X) * w)
+    convert ContMDiffMap.integrable_inner (μ := riemannianVolume I M)
+      (g := δ w + ContMDiffMap.ofReal (smoothDivergence I M X) * w)
       (huw.imp_right fun hw' ↦ (hδ w hw').add hw'.mul_left) using 3 with x
     simp
   rw [h1, integral_add hi1 hi2, integral_inner_complexify_vectorFieldDerivation X huw,
@@ -176,37 +166,13 @@ theorem integral_inner_mul_complexify_vectorFieldDerivation_add_mul
   congr 1 with x
   rw [h2 x, ← inner_neg_right, ← inner_add_right]
   congr 1
-  simp
+  simp only [neg_add_rev, ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.conj_apply,
+    RCLike.star_def]
   ring
 
 /-! ### The real line -/
 
 section Line
-
-/-- On the real line, the derivative of a complex-valued smooth function along the constant
-vector field `∂ₓ` is its derivative. -/
-private theorem complexify_vectorFieldDerivation_constVectorFieldSection_one_apply
-    (u : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), ℂ⟯) (x : ℝ) :
-    Derivation.complexify (vectorFieldDerivation (constVectorFieldSection ∞ (1 : ℝ))) u x =
-      deriv u x := by
-  have hre := (u.re.contMDiff.contDiff.differentiable (by simp) x).hasDerivAt
-  have him := (u.im.contMDiff.contDiff.differentiable (by simp) x).hasDerivAt
-  have hu : HasDerivAt u (deriv u.re x + Complex.I * deriv u.im x) x := by
-    convert hre.ofReal_comp.add (him.ofReal_comp.const_mul Complex.I) using 1
-    ext y
-    apply Complex.ext <;> simp
-  rw [hu.deriv]
-  simp
-
-/-- The constant vector field `∂ₓ` on the real line has divergence `0`. -/
-private theorem divergence_constVectorFieldSection_one (x : ℝ) :
-    divergence 𝓘(ℝ) (constVectorFieldSection ∞ (1 : ℝ)) x = 0 := by
-  have hX : (constVectorFieldSection ∞ (1 : ℝ) : ∀ y : ℝ, TangentSpace 𝓘(ℝ) y) =
-      fun _ ↦ (1 : ℝ) :=
-    -- Each tangent space of `ℝ` is `ℝ` itself, so the value `1` of the field is the real `1`.
-    funext fun y ↦ by simp [NormedSpace.fromTangentSpace_symm_apply]; rfl
-  rw [hX, divergence_eq_trace_fderiv_model_space (differentiableAt_const (1 : ℝ))]
-  simp
 
 /-- **The formal adjoint of `a ∂ₓ` on the real line.** For complex-valued smooth functions `a`,
 `u` and `v` on `ℝ`, with `u` or `v` compactly supported,
@@ -218,7 +184,9 @@ theorem integral_inner_mul_deriv (a : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), �
       ∫ x, ⟪u x, -(conj (a x) * deriv v x) - conj (deriv a x) * v x⟫_ℂ := by
   have h := integral_inner_mul_complexify_vectorFieldDerivation_add_mul
     (constVectorFieldSection ∞ (1 : ℝ)) a 0 huv
-  simp only [riemannianVolume_eq_volume, divergence_constVectorFieldSection_one,
+  have hdiv (x : ℝ) : divergence 𝓘(ℝ) (constVectorFieldSection ∞ (1 : ℝ)) x = 0 :=
+    divergence_constVectorFieldSection_model_space 1 x
+  simp only [riemannianVolume_eq_volume, hdiv,
     complexify_vectorFieldDerivation_constVectorFieldSection_one_apply] at h
   have ha (x : ℝ) : deriv (ContMDiffMap.conj a) x = conj (deriv a x) := by
     rw [show (ContMDiffMap.conj a : ℝ → ℂ) = fun y ↦ star (a y) from

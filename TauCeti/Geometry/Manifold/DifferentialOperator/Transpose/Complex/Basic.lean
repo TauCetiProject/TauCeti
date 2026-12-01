@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Topology.Algebra.Support.Complex
 
 /-!
 # Formal adjoints of complexified operators
@@ -75,34 +76,31 @@ theorem IsFormalTranspose.integral_inner_complexifyLinearMap (h : D.IsFormalTran
         hc'.integrable_of_hasCompactSupport
           (HasCompactSupport.mul_left (hg.mono' ((subset_tsupport _).trans (hD' g))))⟩
   -- The real and imaginary parts of a compactly supported function have compact support.
-  have hre {w : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hw : HasCompactSupport w) : HasCompactSupport w.re :=
-    hw.mono' fun x hx ↦ subset_tsupport _ fun h ↦ hx (by simp [h])
-  have him {w : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hw : HasCompactSupport w) : HasCompactSupport w.im :=
-    hw.mono' fun x hx ↦ subset_tsupport _ fun h ↦ hx (by simp [h])
-  have hpart (f g : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hfg : HasCompactSupport f ∨ HasCompactSupport g) :
-      (HasCompactSupport f.re ∨ HasCompactSupport g.re) ∧
-        (HasCompactSupport f.re ∨ HasCompactSupport g.im) ∧
-        (HasCompactSupport f.im ∨ HasCompactSupport g.re) ∧
-        (HasCompactSupport f.im ∨ HasCompactSupport g.im) := by
-    rcases hfg with hf | hg
-    · exact ⟨.inl (hre hf), .inl (hre hf), .inl (him hf), .inl (him hf)⟩
-    · exact ⟨.inr (hre hg), .inr (him hg), .inr (hre hg), .inr (him hg)⟩
-  obtain ⟨h₁₁, h₁₂, h₂₁, h₂₂⟩ := hpart u v huv
+  have hc {w : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hw : HasCompactSupport w) :
+      HasCompactSupport w.re ∧ HasCompactSupport w.im := by
+    simpa only [← ContMDiffMap.re_apply, ← ContMDiffMap.im_apply] using And.intro hw.re hw.im
+  have h₁₁ := huv.imp (hc · |>.1) (hc · |>.1)
+  have h₁₂ := huv.imp (hc · |>.1) (hc · |>.2)
+  have h₂₁ := huv.imp (hc · |>.2) (hc · |>.1)
+  have h₂₂ := huv.imp (hc · |>.2) (hc · |>.2)
   obtain ⟨i₁₁, j₁₁⟩ := hint _ _ h₁₁
   obtain ⟨i₁₂, j₁₂⟩ := hint _ _ h₁₂
   obtain ⟨i₂₁, j₂₁⟩ := hint _ _ h₂₁
   obtain ⟨i₂₂, j₂₂⟩ := hint _ _ h₂₂
   -- Split both pairings into real and imaginary parts.
-  have hL : (fun x ↦ ⟪ContMDiffMap.complexifyLinearMap D u x, v x⟫_ℂ) = fun x ↦
+  obtain ⟨hL, hR⟩ : (fun x ↦ ⟪ContMDiffMap.complexifyLinearMap D u x, v x⟫_ℂ) = (fun x ↦
       ((D u.re x * v.re x + D u.im x * v.im x : ℝ) : ℂ) +
-        Complex.I * ((D u.re x * v.im x - D u.im x * v.re x : ℝ) : ℂ) := by
-    ext x
-    apply Complex.ext <;> simp [RCLike.inner_apply] <;> ring
-  have hR : (fun x ↦ ⟪u x, ContMDiffMap.complexifyLinearMap D' v x⟫_ℂ) = fun x ↦
-      ((u.re x * D' v.re x + u.im x * D' v.im x : ℝ) : ℂ) +
-        Complex.I * ((u.re x * D' v.im x - u.im x * D' v.re x : ℝ) : ℂ) := by
-    ext x
-    apply Complex.ext <;> simp [RCLike.inner_apply] <;> ring
+        Complex.I * ((D u.re x * v.im x - D u.im x * v.re x : ℝ) : ℂ)) ∧
+      (fun x ↦ ⟪u x, ContMDiffMap.complexifyLinearMap D' v x⟫_ℂ) = fun x ↦
+        ((u.re x * D' v.re x + u.im x * D' v.im x : ℝ) : ℂ) +
+          Complex.I * ((u.re x * D' v.im x - u.im x * D' v.re x : ℝ) : ℂ) := by
+    constructor <;> ext x <;>
+      simp only [Complex.ext_iff, ContMDiffMap.complexifyLinearMap_apply, ContMDiffMap.coe_add,
+        Pi.add_apply, ContMDiffMap.complex_smul_apply, ContMDiffMap.ofReal_apply,
+        ContMDiffMap.re_apply, ContMDiffMap.im_apply, RCLike.inner_apply, Complex.add_re,
+        Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im] <;>
+      constructor <;> ring
   have iL : Integrable (fun x ↦ D u.re x * v.re x + D u.im x * v.im x) μ := i₁₁.add i₂₂
   have iL' : Integrable (fun x ↦ D u.re x * v.im x - D u.im x * v.re x) μ := i₁₂.sub i₂₁
   have iR : Integrable (fun x ↦ u.re x * D' v.re x + u.im x * D' v.im x) μ := j₁₁.add j₂₂

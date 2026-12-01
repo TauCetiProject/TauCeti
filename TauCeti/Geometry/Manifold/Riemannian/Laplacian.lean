@@ -16,6 +16,7 @@ public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
@@ -51,8 +52,8 @@ hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
 `Γ` the Christoffel symbols of `g`. On a finite-dimensional inner-product space, the operator
-agrees with Mathlib's flat Laplacian, and the Hessian of the squared norm is twice the inner
-product. The Hessian conventions follow Lee, *Introduction to
+agrees with Mathlib's flat Laplacian, constant vector fields have divergence `0`, and the Hessian of
+the squared norm is twice the inner product. The Hessian conventions follow Lee, *Introduction to
 Riemannian Manifolds*, Chapter 3.
 
 The Laplace–Beltrami locality lemmas are adapted from Giada Franz's locality helper.
@@ -1125,6 +1126,22 @@ theorem divergence_eq_trace_fderiv_model_space
       _ = e (A v) := (hconj v).symm
   rw [hA]
   exact (LinearMap.trace_conj' _ e.toLinearEquiv).symm
+
+/-- On a finite-dimensional real inner-product space with its standard metric, a constant vector
+field has divergence `0`. -/
+theorem divergence_constVectorFieldSection_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {n : ℕ∞ω} (v x : F) :
+    let _ : RiemannianBundle (fun y : F ↦ TangentSpace (modelWithCornersSelf ℝ F) y) :=
+      ⟨(riemannianMetricVectorSpace F).toRiemannianMetric⟩
+    divergence (modelWithCornersSelf ℝ F) (constVectorFieldSection n v) x = 0 := by
+  intro _
+  -- Each tangent space of `F` is `F` itself, so the field is the constant map `v`.
+  have hV : (constVectorFieldSection n v : ∀ y : F, TangentSpace (modelWithCornersSelf ℝ F) y) =
+      fun _ ↦ v :=
+    funext fun y ↦ by simp [NormedSpace.fromTangentSpace_symm_apply]; rfl
+  rw [hV, divergence_eq_trace_fderiv_model_space (differentiableAt_const v)]
+  simp
 
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
 Hessian is the second Fréchet derivative. -/
