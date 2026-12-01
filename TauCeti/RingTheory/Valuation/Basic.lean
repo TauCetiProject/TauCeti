@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 
 /-!
@@ -14,7 +15,8 @@ Three elementary consequences of the ultrametric inequality `v (x + y) ≤ max (
 persists after raising both sides to a power, every natural number has value at most `1`, and
 when `v x ≠ v y` the corresponding inequality for `x - y` is an equality,
 `v (x - y) = max (v x) (v y)`. The closed ball `{x | v x ≤ γ}` is also recorded as the
-underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
+underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`, and two elements of an
+additive subgroup have the same class modulo it exactly when their difference lies in the ball.
 
 ## Main results
 
@@ -22,6 +24,8 @@ underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
 * `Valuation.map_natCast_le_one`: `v n ≤ 1` for every natural number `n`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
+* `Valuation.quotientMk_eq_iff_map_sub_le`, `Valuation.quotientMk_eq_zero_iff_map_le`: classes
+  modulo `v.leAddSubgroup γ` in an additive subgroup `S` agree exactly when `v (a - b) ≤ γ`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
 -/
@@ -49,6 +53,22 @@ theorem map_sub_of_distinct_val {x y : R} (h : v x ≠ v y) : v (x - y) = max (v
 theorem coe_leAddSubgroup {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀)
     (γ : Γ₀) : (v.leAddSubgroup γ : Set R) = {x | v x ≤ γ} :=
   Set.ext fun _ ↦ mem_leAddSubgroup_iff
+
+/-- Two elements of an additive subgroup `S` have the same class modulo the closed ball
+`{x | v x ≤ γ}`, restricted to `S`, exactly when `v (a - b) ≤ γ`. -/
+theorem quotientMk_eq_iff_map_sub_le {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation R Γ₀} {γ : Γ₀} {S : AddSubgroup R} (a b : S) :
+    (QuotientAddGroup.mk a : S ⧸ (v.leAddSubgroup γ).addSubgroupOf S) = QuotientAddGroup.mk b ↔
+      v ((a : R) - b) ≤ γ := by
+  rw [QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf, mem_leAddSubgroup_iff]
+  simp [Valuation.map_sub_swap, neg_add_eq_sub]
+
+/-- An element of an additive subgroup `S` has the zero class modulo the closed ball
+`{x | v x ≤ γ}`, restricted to `S`, exactly when `v a ≤ γ`. -/
+theorem quotientMk_eq_zero_iff_map_le {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation R Γ₀} {γ : Γ₀} {S : AddSubgroup R} (a : S) :
+    (QuotientAddGroup.mk a : S ⧸ (v.leAddSubgroup γ).addSubgroupOf S) = 0 ↔ v (a : R) ≤ γ := by
+  simpa using quotientMk_eq_iff_map_sub_le a 0
 
 /-- If `v a ≤ v b` in a division ring, then `v (a * c * b⁻¹) ≤ v c`. -/
 theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
