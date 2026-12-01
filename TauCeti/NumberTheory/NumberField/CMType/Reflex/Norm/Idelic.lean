@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
+public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The idelic reflex norm
@@ -16,14 +17,12 @@ field. The reflex norm on `R`-points `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_ℚ 
 (`TauCeti.CMType.reflexNormUnits`) with `R = 𝔸_ℚ` the adeles of `ℚ` gives the **idelic reflex
 norm** `𝔸_kˣ → 𝔸_Eˣ` (Milne, *Complex Multiplication*, p.16, as cited by the roadmap
 ShimuraVarieties §5.1: "Taking `R` to be the adeles gives the idelic map"), through the base
-change of adeles `𝔸_ℚ ⊗_ℚ L ≃ 𝔸_L` (`TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv`) for
-`L = k` and `L = E`. On the principal ideles `kˣ ⊆ 𝔸_kˣ` it is the reflex norm `N_{k,Φ} : k → E`
-on rational points.
+change of adeles `𝔸_ℚ ⊗_ℚ L ≃ 𝔸_L` (`TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv`),
+with its factors swapped by `AlgEquiv.ofCommRight`, for `L = k` and `L = E`. On the principal
+ideles `kˣ ⊆ 𝔸_kˣ` it is the reflex norm `N_{k,Φ} : k → E` on rational points.
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.adeleTensorRingEquiv L`: the ring isomorphism
-  `L ⊗_ℚ 𝔸_ℚ ≃ 𝔸_L`.
 * `TauCeti.CMType.idelicReflexNorm Φ hk`: the idelic reflex norm `𝔸_kˣ →* 𝔸_Eˣ`.
 
 ## Main results
@@ -43,35 +42,6 @@ open scoped TensorProduct AdeleExtension
 
 namespace TauCeti
 
-namespace GlobalNumberFields
-
-variable (L : Type*) [Field L] [NumberField L]
-
-/-- **The adeles of `L` as the `𝔸_ℚ`-points of `L`.** The ring isomorphism
-`L ⊗_ℚ 𝔸_ℚ ≃ 𝔸_L`: the base change of adeles `𝔸_ℚ ⊗_ℚ L ≃ 𝔸_L` after swapping the factors. -/
-def adeleTensorRingEquiv : L ⊗[ℚ] AdeleRing (𝓞 ℚ) ℚ ≃+* AdeleRing (𝓞 L) L :=
-  (Algebra.TensorProduct.comm ℚ L (AdeleRing (𝓞 ℚ) ℚ)).toRingEquiv.trans
-    (adeleBaseChangeAlgEquiv ℚ L).toRingEquiv
-
-theorem adeleTensorRingEquiv_apply (t : L ⊗[ℚ] AdeleRing (𝓞 ℚ) ℚ) :
-    adeleTensorRingEquiv L t =
-      adeleBaseChangeAlgEquiv ℚ L (Algebra.TensorProduct.comm ℚ L (AdeleRing (𝓞 ℚ) ℚ) t) :=
-  (rfl)
-
-/-- `L ⊗_ℚ 𝔸_ℚ ≃ 𝔸_L` sends `x ⊗ 1` to the principal adele `x`. -/
-@[simp]
-theorem adeleTensorRingEquiv_tmul_one (x : L) :
-    adeleTensorRingEquiv L (x ⊗ₜ 1) = algebraMap L (AdeleRing (𝓞 L) L) x := by
-  simp [adeleTensorRingEquiv]
-
-/-- The inverse of `L ⊗_ℚ 𝔸_ℚ ≃ 𝔸_L` sends the principal adele `x` to `x ⊗ 1`. -/
-@[simp]
-theorem adeleTensorRingEquiv_symm_algebraMap (x : L) :
-    (adeleTensorRingEquiv L).symm (algebraMap L (AdeleRing (𝓞 L) L) x) = x ⊗ₜ 1 :=
-  (RingEquiv.symm_apply_eq _).2 (adeleTensorRingEquiv_tmul_one L x).symm
-
-end GlobalNumberFields
-
 namespace CMType
 
 open GlobalNumberFields
@@ -86,17 +56,21 @@ attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
 `k ⊗_ℚ 𝔸_ℚ ≃ 𝔸_k` and `E ⊗_ℚ 𝔸_ℚ ≃ 𝔸_E`. -/
 def idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
     (AdeleRing (𝓞 k) k)ˣ →* (AdeleRing (𝓞 E) E)ˣ :=
-  (Units.mapEquiv (adeleTensorRingEquiv E).toMulEquiv).toMonoidHom.comp
+  (Units.mapEquiv ((adeleBaseChangeAlgEquiv ℚ E).ofCommRight
+      (adeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMulEquiv).toMonoidHom.comp
     ((Φ.reflexNormUnits hk (AdeleRing (𝓞 ℚ) ℚ)).comp
-      (Units.mapEquiv (adeleTensorRingEquiv k).symm.toMulEquiv).toMonoidHom)
+      (Units.mapEquiv ((adeleBaseChangeAlgEquiv ℚ k).ofCommRight
+        (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm.toMulEquiv).toMonoidHom)
 
 /-- The idelic reflex norm is the reflex norm on `𝔸_ℚ`-points, transported by the base change of
 adeles. -/
 theorem coe_idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k)
     (a : (AdeleRing (𝓞 k) k)ˣ) :
     (Φ.idelicReflexNorm hk a : AdeleRing (𝓞 E) E) =
-      adeleTensorRingEquiv E (Φ.reflexNormBaseChange hk (AdeleRing (𝓞 ℚ) ℚ)
-        ((adeleTensorRingEquiv k).symm a)) := by
+      (adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E)
+        (Φ.reflexNormBaseChange hk (AdeleRing (𝓞 ℚ) ℚ)
+          (((adeleBaseChangeAlgEquiv ℚ k).ofCommRight
+            (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) := by
   simp only [idelicReflexNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     Units.coe_mapEquiv, coe_reflexNormUnits_apply]
   rfl
@@ -108,8 +82,9 @@ theorem idelicReflexNorm_algebraMap (Φ : CMType E) (hk : Φ.reflexField ≤ k) 
         AdeleRing (𝓞 E) E) =
       algebraMap E (AdeleRing (𝓞 E) E) (Φ.reflexNorm hk a) := by
   rw [coe_idelicReflexNorm, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    adeleTensorRingEquiv_symm_algebraMap, reflexNormBaseChange_tmul_one,
-    adeleTensorRingEquiv_tmul_one]
+    AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
+    RingHom.id_apply, reflexNormBaseChange_tmul_one]
+  exact AlgEquiv.commutes _ (Φ.reflexNorm hk a)
 
 end CMType
 
