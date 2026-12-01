@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -278,21 +278,6 @@ theorem integral_stripRowMean_det_fderiv_sub_one_eq_zero
 
 /-! ### The area-preserving correction of an isotopy -/
 
-/-- The derivative of a map of the plane commuting with the deck translation is invariant under
-it. -/
-private theorem fderiv_add_one_zero (hdeck : ∀ p, h (p + (1, 0)) = h p + (1, 0)) (p : ℝ × ℝ) :
-    fderiv ℝ h (p + (1, 0)) = fderiv ℝ h p := by
-  have := congrArg (fun F ↦ fderiv ℝ F p) (funext hdeck : (fun q ↦ h (q + (1, 0))) = _)
-  simpa only [fderiv_comp_add_right, fderiv_add_const] using this
-
-/-- The Jacobian determinant of a jointly `C^(r+1)` family of maps is jointly `C^r`. -/
-private theorem contDiff_det_fderiv {r : ℕ∞} {h : ℝ → ℝ × ℝ → ℝ × ℝ}
-    (hh : ContDiff ℝ (r + 1) (uncurry h)) :
-    ContDiff ℝ r fun q : ℝ × (ℝ × ℝ) ↦ (fderiv ℝ (h q.1) q.2).det :=
-  ContinuousLinearMap.contDiff_det.comp <|
-    ContDiff.fderiv (f := fun (q : ℝ × (ℝ × ℝ)) (y : ℝ × ℝ) ↦ h q.1 y)
-      (hh.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_cast)
-
 /-- **The area-preserving correction of an isotopy of the annulus.** Let `h u`, `u ∈ [0, 1]`, be
 maps of the plane, jointly `C^(r+1)` in `u` and the point (`r ≥ 1`), commuting with the deck
 translation `(x, y) ↦ (x + 1, y)`, and for `u ∈ [0, 1]` mapping the strip `ℝ × [0, 1]` bijectively
@@ -306,9 +291,8 @@ with the deck translation, such that for `u ∈ [0, 1]`:
 * `h u ∘ ψ u` preserves `dx ∧ dy` on the strip: `det D(h u ∘ ψ u) = 1` there;
 * if `h u` already preserves `dx ∧ dy` on the strip, then `ψ u` is the identity on the strip.
 
-The map `ψ u` is the time-one map of the Moser flow of the density `det D(h u)`
-(`TauCeti.exists_stripMoserFlow_family`), whose total-area hypothesis holds by
-`TauCeti.integral_stripRowMean_det_fderiv_sub_one_eq_zero`. -/
+This is `TauCeti.exists_det_fderiv_comp_stripMoserFlow_eq_one` for the densities `det D(h u)`, whose
+total-area hypothesis holds by `TauCeti.integral_stripRowMean_det_fderiv_sub_one_eq_zero`. -/
 theorem exists_det_fderiv_comp_eq_one_of_bijOn {r : ℕ∞} (hr : 1 ≤ r) {h : ℝ → ℝ × ℝ → ℝ × ℝ}
     (hh : ContDiff ℝ (r + 1) (uncurry h)) (hdeck : ∀ u p, h u (p + (1, 0)) = h u p + (1, 0))
     (hbij : ∀ u ∈ Icc (0 : ℝ) 1, BijOn (h u) (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1))
@@ -328,41 +312,24 @@ theorem exists_det_fderiv_comp_eq_one_of_bijOn {r : ℕ∞} (hr : 1 ≤ r) {h : 
       (by simp))
   -- The densities `1 + g u = det D(h u)`.
   set g : ℝ → ℝ × ℝ → ℝ := fun u p ↦ (fderiv ℝ (h u) p).det - 1 with hg_def
-  have hg : ContDiff ℝ r (uncurry g) := (contDiff_det_fderiv hh).sub contDiff_const
+  have hg : ContDiff ℝ r (uncurry g) :=
+    (ContDiff.det_fderiv (f := fun (q : ℝ × (ℝ × ℝ)) (y : ℝ × ℝ) ↦ h q.1 y)
+      (hh.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd (by norm_cast)).sub
+      contDiff_const
   have hper (u x y : ℝ) : g u (x + 1, y) = g u (x, y) := by
     simpa only [hg_def, Prod.mk_add_mk, add_zero] using
-      congrArg (fun L ↦ L.det - 1) (fderiv_add_one_zero (hdeck u) (x, y))
+      congrArg (fun L ↦ L.det - 1) (fderiv_add_eq_of_forall_add_eq_add (𝕜 := ℝ) (hdeck u) (x, y))
   have hpos' (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) (x y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) :
       0 < 1 + g u (x, y) := by
     simpa [hg_def] using hpos u hu (x, y) ⟨mem_univ _, hy⟩
   have harea (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) : ∫ y in (0 : ℝ)..1, stripRowMean (g u) y = 0 :=
     integral_stripRowMean_det_fderiv_sub_one_eq_zero (fun p _ ↦ hdeck u p) (hbij u hu)
       (fun p _ ↦ hhu u p) fun p hp ↦ (hpos u hu p hp).le
-  obtain ⟨ψ, hψ, hψsymm, hψ₀, -, hdeckψ, hbot, hfam⟩ :=
-    exists_stripMoserFlow_family hr hg hper (fun u hu x y hy ↦ hpos' u hu x y hy) harea
-  refine ⟨fun u ↦ ψ u 1, hψ 1, hψsymm 1, fun u ↦ hdeckψ u 1, fun u hu ↦ ?_⟩
-  obtain ⟨horbit, htop, hbijψ, hdet₁⟩ := hfam u hu
-  refine ⟨hbot u 1, htop 1, hbijψ 1, fun p hp ↦ ?_, fun h₁ p hp ↦ ?_⟩
-  · -- The chain rule and the multiplicativity of the determinant.
-    have hψd : DifferentiableAt ℝ (ψ u 1) p :=
-      ((ψ u 1).contMDiff.contDiff.of_le (by exact_mod_cast hr)).differentiable one_ne_zero p
-    have hcomp : (fderiv ℝ (h u ∘ ψ u 1) p).det =
-        (fderiv ℝ (h u) (ψ u 1 p)).det * (fderiv ℝ (ψ u 1) p).det := by
-      rw [fderiv_comp p (hhu u _) hψd, ContinuousLinearMap.det_comp]
-    have := hdet₁ p hp
-    simp only [hg_def, add_sub_cancel] at this
-    simpa [hcomp] using this
-  · -- If `g u` vanishes on the strip, so does its Moser field, and the orbit of `p` is constant.
-    have hzero : EqOn (g u) 0 (univ ×ˢ Icc 0 1) := fun q hq ↦ by
-      simp [hg_def, h₁ q hq]
-    have hderiv (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-        HasDerivAt (fun s ↦ ψ u s p) 0 t := by
-      have := horbit t ht p hp
-      rwa [stripMoserVectorField_eq_zero_of_eqOn hzero t ((hbijψ t).mapsTo hp).2] at this
-    have hconst := constant_of_has_deriv_right_zero
-      (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt)
-      (fun t ht ↦ (hderiv t (Ico_subset_Icc_self ht)).hasDerivWithinAt) 1
-      ⟨zero_le_one, le_rfl⟩
-    simpa [hψ₀ u p] using hconst
+  obtain ⟨ψ, hψ, hψsymm, -, hdeckψ, hfam⟩ :=
+    exists_det_fderiv_comp_stripMoserFlow_eq_one hr hg hper (fun u hu x y hy ↦ hpos' u hu x y hy)
+      harea (h := h) fun u _ p _ ↦ by simp [hg_def]
+  refine ⟨ψ, hψ, hψsymm, hdeckψ, fun u hu ↦ ?_⟩
+  obtain ⟨hbot, htop, hbijψ, hdet, hid⟩ := hfam u hu
+  exact ⟨hbot, htop, hbijψ, hdet, fun h₁ ↦ hid fun q hq ↦ by simp [hg_def, h₁ q hq]⟩
 
 end TauCeti
