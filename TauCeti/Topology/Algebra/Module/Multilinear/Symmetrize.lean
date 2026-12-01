@@ -33,6 +33,8 @@ it is the symmetrization of finite jets `TauCeti.symmetrizeJets`
   permutations.
 * `ContinuousMultilinearMap.symmetrize_apply_comp_perm`: its values are symmetric.
 * `ContinuousMultilinearMap.symmetrize_eq_self`: it fixes symmetric maps in characteristic zero.
+  In particular it fixes every map of at most one argument
+  (`ContinuousMultilinearMap.symmetrize_eq_self_of_subsingleton`).
 * `ContinuousMultilinearMap.symmetrize_apply_const`: it keeps the values on the diagonal in
   characteristic zero.
 -/
@@ -83,6 +85,13 @@ theorem symmetrize_eq_self [CharZero 𝕜] {A : ContinuousMultilinearMap 𝕜 (f
   have hcard : (Fintype.card (Perm ι) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   rw [symmetrize_apply, Finset.sum_congr rfl fun σ _ ↦ hA v σ, Finset.sum_const,
     Finset.card_univ, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul, inv_mul_cancel₀ hcard, one_smul]
+
+/-- The symmetrization fixes every map of at most one argument over a field of characteristic
+zero: permuting at most one argument does nothing. -/
+@[simp]
+theorem symmetrize_eq_self_of_subsingleton [CharZero 𝕜] [Subsingleton ι]
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) : symmetrize 𝕜 ι F G A = A :=
+  symmetrize_eq_self fun v σ ↦ by rw [Subsingleton.elim σ 1, Perm.coe_one, Function.comp_id]
 
 /-- **The symmetrization keeps the values on the diagonal** over a field of characteristic
 zero. -/
