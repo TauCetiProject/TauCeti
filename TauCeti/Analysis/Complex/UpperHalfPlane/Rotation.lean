@@ -134,10 +134,8 @@ theorem sin_mul_add_cos_ne_zero (θ : ℝ) (τ : ℍ) : Real.sin θ * (τ : ℂ)
 @[simp]
 theorem denom_rotation_I (θ : ℝ) :
     denom (mapGL ℝ (rotation θ)) Complex.I = exp (-(θ * Complex.I)) := by
-  have h := denom_rotation_inv (-θ) Complex.I
-  rw [rotation_inv, neg_neg, Real.sin_neg, Real.cos_neg] at h
-  rw [h, ← neg_mul, ← ofReal_neg, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_neg,
-    Real.sin_neg, ofReal_neg]
+  rw [← neg_mul, exp_mul_I]
+  simp [denom, mapGL_coe_matrix]
   ring
 
 /-- The inverse rotation acts by `k_θ⁻¹ • z = (cos θ z - sin θ) / (sin θ z + cos θ)`. -/

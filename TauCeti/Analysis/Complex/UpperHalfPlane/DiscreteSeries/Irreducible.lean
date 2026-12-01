@@ -208,13 +208,14 @@ private theorem holomorphicDiscreteSeries_rotation_kerI (θ : ℝ) :
   have hsymm : (holomorphicDiscreteSeries n (rotation θ)).symm =
       holomorphicDiscreteSeries n (rotation θ)⁻¹ := by
     rw [map_inv, LinearIsometryEquiv.inv_def]
+  have hconj : conj (-(n * θ * I) : ℂ) = -(n * -(θ * I)) := by
+    simp
+    ring
+  have hexp : (exp (-(θ * I)) ^ n)⁻¹ = conj (exp (-(n * θ * I))) := by
+    rw [← exp_conj, hconj, ← exp_natCast_mul, exp_neg]
   rw [LinearIsometryEquiv.inner_map_eq_flip, hsymm, inner_smul_left (E := discreteSeriesSpace n),
     inner_kerI_holomorphicDiscreteSeries, inv_inv, UpperHalfPlane.rotation_smul_I,
-    denom_rotation_I, inner_kerI, ← exp_natCast_mul, ← exp_neg, ← exp_conj]
-  have hconj : conj (-(n * θ * I) : ℂ) = -(n * -(θ * I)) := by
-    simp only [map_neg, map_mul, conj_natCast, conj_ofReal, conj_I]
-    ring
-  rw [hconj, UpperHalfPlane.coe_I]
+    denom_rotation_I, inner_kerI, hexp, UpperHalfPlane.coe_I]
 
 /-! ### Irreducibility -/
 
