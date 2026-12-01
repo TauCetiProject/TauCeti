@@ -45,7 +45,7 @@ continuous.
 * `TauCeti.AdelicPoints.harishChandra_mapDomain`: naturality, `H_{G'} ∘ φ_𝔸 = a(φ) ∘ H_G`.
 * `TauCeti.AdelicPoints.continuous_harishChandra`: continuity, for finitely generated
   characters.
-* `TauCeti.AdelicPoints.harishChandra_laurentPolynomial`: for `𝔾ₘ`, the pairing with the
+* `TauCeti.AdelicPoints.harishChandra_apply_groupLikeT`: for `𝔾ₘ`, the pairing with the
   coordinate character is the logarithm of the idele norm.
 
 ## References
@@ -66,22 +66,25 @@ open GlobalNumberFields
 
 variable (K H : Type*) [Field K] [NumberField K] [Semiring H] [HopfAlgebra K H]
 
+/-- The logarithm of a product of units of `ℝ≥0` is the sum of the logarithms. -/
+private theorem log_units_mul (u v : ℝ≥0ˣ) :
+    Real.log ((u * v : ℝ≥0ˣ) : ℝ≥0) = Real.log (u : ℝ≥0) + Real.log (v : ℝ≥0) := by
+  rw [Units.val_mul, NNReal.coe_mul, Real.log_mul (by simp) (by simp)]
+
 /-- The **Harish-Chandra map** `H_G : G(𝔸_K) → a_G` of `G = Spec H`, defined by
 `⟨H_G(x), χ⟩ = log ‖χ(x)‖` for every rational character `χ`, where `‖·‖` is the idele norm. As
 `a_G` is written additively, it is a homomorphism to `Multiplicative a_G`. -/
 def harishChandra : AdelicPoints (𝓞 K) K H →* Multiplicative (RealCharacterSpace K H) where
   toFun x := .ofAdd <| RealCharacterSpace.mk
     (fun χ ↦ Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K) x) : ℝ≥0)) fun χ ψ ↦ by
-      rw [GroupLike.characterValue_mul, map_mul, Units.val_mul, NNReal.coe_mul,
-        Real.log_mul (NNReal.coe_ne_zero.2 (Units.ne_zero _))
-          (NNReal.coe_ne_zero.2 (Units.ne_zero _))]
+      rw [GroupLike.characterValue_mul, map_mul, log_units_mul]
   map_one' := by
     refine congrArg Multiplicative.ofAdd (RealCharacterSpace.ext fun χ ↦ ?_)
     simp
   map_mul' x y := by
     refine congrArg Multiplicative.ofAdd (RealCharacterSpace.ext fun χ ↦ ?_)
-    simpa using Real.log_mul (NNReal.coe_ne_zero.2 (ideleNorm (χ.characterValue _ x)).ne_zero)
-      (NNReal.coe_ne_zero.2 (ideleNorm (χ.characterValue _ y)).ne_zero)
+    simp only [RealCharacterSpace.mk_apply, toAdd_ofAdd,
+      RealCharacterSpace.add_apply, map_mul, log_units_mul]
 
 variable {K H}
 
@@ -130,12 +133,10 @@ theorem harishChandra_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra K H']
     (φ : H' →ₐc[K] H) (x : AdelicPoints (𝓞 K) K H) :
     harishChandra K H' (φ.mapDomain x) =
       .ofAdd (RealCharacterSpace.map φ (harishChandra K H x).toAdd) := by
-  have hχ' (χ' : GroupLike K H') : χ'.characterValue (AdeleRing (𝓞 K) K) (φ.mapDomain x) =
-      (φ.mapGroupLike χ').characterValue _ x :=
-    Units.ext <| by simp
   apply Multiplicative.toAdd.injective
   ext χ'
-  rw [toAdd_ofAdd, RealCharacterSpace.map_apply, harishChandra_apply, harishChandra_apply, hχ']
+  rw [toAdd_ofAdd, RealCharacterSpace.map_apply, harishChandra_apply, harishChandra_apply,
+    GroupLike.characterValue_mapDomain]
 
 variable (K H) in
 /-- **Continuity of the Harish-Chandra map.** When the rational characters of `G` are finitely
@@ -144,7 +145,7 @@ generated, `H_G` is continuous for the vector space topology of `a_G`. -/
 theorem continuous_harishChandra [Group.FG (GroupLike K H)] : Continuous (harishChandra K H) := by
   have h (χ : GroupLike K H) : Continuous fun x ↦ (harishChandra K H x).toAdd χ := by
     simp only [harishChandra_apply]
-    refine Real.continuousOn_log.comp_continuous ?_ fun x ↦ NNReal.coe_ne_zero.2 (Units.ne_zero _)
+    refine Real.continuousOn_log.comp_continuous ?_ fun x ↦ by simp
     exact NNReal.continuous_coe.comp <| Units.continuous_val.comp <|
       continuous_ideleNorm.comp χ.continuous_characterValue
   exact continuous_ofAdd.comp (f := fun x ↦ (harishChandra K H x).toAdd)
@@ -153,7 +154,7 @@ theorem continuous_harishChandra [Group.FG (GroupLike K H)] : Continuous (harish
 /-- **The Harish-Chandra map of `𝔾ₘ`.** For the multiplicative group, whose adelic points are the
 ideles through `TauCeti.MultiplicativeGroup.pointsMulEquiv`, the pairing of `H_G(x)` with the
 coordinate character `T` is the logarithm of the idele norm of `x`. -/
-theorem harishChandra_laurentPolynomial (x : AdelicPoints (𝓞 K) K K[T;T⁻¹]) :
+theorem harishChandra_apply_groupLikeT (x : AdelicPoints (𝓞 K) K K[T;T⁻¹]) :
     (harishChandra K K[T;T⁻¹] x).toAdd (MultiplicativeGroup.groupLikeT K) =
       Real.log (ideleNorm (MultiplicativeGroup.pointsMulEquiv x) : ℝ≥0) := by
   rw [harishChandra_apply, MultiplicativeGroup.characterValue_groupLikeT]
