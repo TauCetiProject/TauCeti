@@ -81,11 +81,6 @@ theorem abelianizationBasis_apply (b : FreeGroupBasis ι H) (i : ι) :
   -- abelianized isomorphism sends to the class of `b.repr.symm (FreeGroup.of i) = b i`.
   rfl
 
-/-- The standard basis of the free group is the identity coordinate system. -/
-@[simp]
-theorem ofFreeGroup_repr : (ofFreeGroup ι).repr = MulEquiv.refl (FreeGroup ι) :=
-  (rfl)
-
 /-- For the standard basis of a free group, the basis of the abelianization consists of the
 classes of the generators. -/
 theorem abelianizationBasis_ofFreeGroup_apply (i : ι) :

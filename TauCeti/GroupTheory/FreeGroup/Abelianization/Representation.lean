@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
+import TauCeti.GroupTheory.FreeGroup.Basis
 
 /-!
 # The abelianization representation of `Aut(F_n)`
