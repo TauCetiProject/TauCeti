@@ -73,12 +73,14 @@ noncomputable def familyMatrixRep (u : Y → G →* Matrix σ σ L) :
     (MonoidHom.pi fun x ↦ ((algebraMap L B).mapMatrix : Matrix σ σ L →+* _).toMonoidHom.comp (u x))
 
 /-- The entries of `familyMatrixRep u g` are, at each `x`, those of `u_x(g)` mapped to `B`. -/
+@[simp]
 theorem familyMatrixRep_apply (u : Y → G →* Matrix σ σ L) (g : G) (i j : σ) (x : Y) :
     familyMatrixRep (B := B) u g i j x = algebraMap L B (u x g i j) := by
   simp [familyMatrixRep]
 
 /-- The entries of the image of `w ∈ O[G]` under `familyMatrixRep u` are, at each `x`, those of
 `u_x(w)` mapped to `B`. -/
+@[simp]
 theorem lift_familyMatrixRep_apply (u : Y → G →* Matrix σ σ L) (w : MonoidAlgebra O G)
     (i j : σ) (x : Y) :
     MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w i j x =
@@ -87,7 +89,7 @@ theorem lift_familyMatrixRep_apply (u : Y → G →* Matrix σ σ L) (w : Monoid
     simp only [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply O L B]
   induction w using MonoidAlgebra.induction with
   | zero => simp
-  | single_add a b f _ _ ih => simp [ih, familyMatrixRep_apply, hC]
+  | single_add a b f _ _ ih => simp [ih, hC]
 
 /-- Evaluating the image of `w ∈ O[G]` under `familyMatrixRep u` at `x` gives `u_x(w)` mapped to
 `B`. -/
