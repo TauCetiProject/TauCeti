@@ -50,6 +50,9 @@ isomorphism of groups, and under translation:
 * `QuotientGroup.iUnion_out_smul_eq` and `QuotientGroup.pairwise_disjoint_out_smul`: for an
   action on a type `α` and `V : Set α` mapped onto itself by `H`, the translates `q.out • V`
   cover `⋃ g, g • V`, and they are pairwise disjoint when every `g ∉ H` moves `V` off itself.
+  In particular, for `K ≤ H`, `QuotientGroup.iUnion_out_smul_subgroupOf_eq` and
+  `QuotientGroup.pairwise_disjoint_out_smul_subgroupOf` cut `H` into the disjoint left cosets
+  `q.out • K`, `q : H ⧸ K.subgroupOf H`.
 * `QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk` and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk`: the right-to-left-coset
   equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back.
@@ -513,6 +516,41 @@ theorem pairwise_disjoint_out_smul (hdisj : ∀ g ∉ H, Disjoint (g • V) V) :
     exact hqq' h.symm
   have := (Set.disjoint_smul_set (a := (q'.out : G))).2 (hdisj _ hmem)
   rwa [smul_smul, mul_inv_cancel_left] at this
+
+variable {K : Subgroup G}
+
+/-- For subgroups `K ≤ H`, the left cosets `q.out • K` of `K`, for the chosen representatives of
+`q : H ⧸ K.subgroupOf H`, cover `H`. -/
+@[to_additive /-- For additive subgroups `K ≤ H`, the cosets `q.out +ᵥ K` of `K`, for the chosen
+representatives of `q : H ⧸ K.addSubgroupOf H`, cover `H`. -/]
+theorem iUnion_out_smul_subgroupOf_eq (hKH : K ≤ H) :
+    ⋃ q : H ⧸ K.subgroupOf H, ((q.out : H) : G) • (K : Set G) = H := by
+  ext x
+  simp only [Set.mem_iUnion, SetLike.mem_coe]
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨q, k, hk, rfl⟩
+    exact H.mul_mem (q.out : H).property (hKH hk)
+  obtain ⟨h, hh⟩ := mk_out_eq_mul (K.subgroupOf H) ⟨x, hx⟩
+  refine ⟨QuotientGroup.mk (s := K.subgroupOf H) ⟨x, hx⟩, ((h : H) : G)⁻¹,
+    K.inv_mem (Subgroup.mem_subgroupOf.mp h.property), ?_⟩
+  simp [hh]
+
+/-- For subgroups `K ≤ H`, the left cosets `q.out • K` of `K` for distinct
+`q : H ⧸ K.subgroupOf H` are disjoint. -/
+@[to_additive /-- For additive subgroups `K ≤ H`, the cosets `q.out +ᵥ K` of `K` for distinct
+`q : H ⧸ K.addSubgroupOf H` are disjoint. -/]
+theorem pairwise_disjoint_out_smul_subgroupOf :
+    Pairwise (Function.onFun Disjoint
+      fun q : H ⧸ K.subgroupOf H ↦ ((q.out : H) : G) • (K : Set G)) := by
+  intro q q' hqq'
+  refine Set.disjoint_left.mpr ?_
+  rintro _ ⟨k, hk, rfl⟩ ⟨k', hk', hkk'⟩
+  refine hqq' (QuotientGroup.out_eq' q ▸ QuotientGroup.out_eq' q' ▸ ?_)
+  refine (QuotientGroup.eq (s := K.subgroupOf H)).2 (Subgroup.mem_subgroupOf.mpr ?_)
+  have : ((q.out : H) : G)⁻¹ * (q'.out : H) = k * k'⁻¹ := by
+    simp only [smul_eq_mul] at hkk'
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hkk']
+  simpa [this] using K.mul_mem hk (K.inv_mem hk')
 
 end Action
 
