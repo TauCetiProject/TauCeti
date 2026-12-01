@@ -29,7 +29,9 @@ in general it is a linear combination of the gradients of the coordinates of `μ
   every regular point `x` of `μ`, where `dμ_x` is onto (`TauCeti.Manifold.mvfderiv_gradientLift`).
   When `w` has no preimage orthogonal to `ker dμ_x`, the gradient lift is `0`
   (`TauCeti.Manifold.gradientLift_eq_zero_of_not_exists`). The gradient lift of `0` is `0`
-  (`TauCeti.Manifold.gradientLift_zero`).
+  (`TauCeti.Manifold.gradientLift_zero`), the gradient lift is homogeneous in `w`
+  (`TauCeti.Manifold.gradientLift_smul`), and it is additive on the image of `dμ_x`
+  (`TauCeti.Manifold.gradientLift_add`).
 * **Smoothness.** For a smooth metric and a smooth map `μ` to a finite-dimensional space, the
   vector field `x ↦ gradientLift I μ w x` is smooth near every regular point
   (`TauCeti.Manifold.contMDiffAt_gradientLift`). Near such a point it is
@@ -149,6 +151,32 @@ theorem mvfderiv_gradientLift_of_mem_range (hw : w ∈ (mvfderiv I μ x).range) 
 theorem mvfderiv_gradientLift (hx : IsRegularPoint I 𝓘(ℝ, F) μ x) (w : F) :
     mvfderiv I μ x (gradientLift I μ w x) = w :=
   mvfderiv_gradientLift_of_mem_range (isRegularPoint_iff_surjective_mvfderiv.1 hx w)
+
+omit [FiniteDimensional ℝ E] in
+/-- The gradient lift is homogeneous in `w`: the gradient lift of `r • w` is `r` times the gradient
+lift of `w`. -/
+@[simp]
+theorem gradientLift_smul (r : ℝ) (w : F) :
+    gradientLift I μ (r • w) x = r • gradientLift I μ w x := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  by_cases h : ∃ u ∈ (mvfderiv I μ x).kerᗮ, mvfderiv I μ x u = w
+  · obtain ⟨u, hu, rfl⟩ := h
+    rw [← eq_gradientLift hu rfl, ← eq_gradientLift (Submodule.smul_mem _ r hu) (map_smul _ r u)]
+  · rw [gradientLift_eq_zero_of_not_exists h, smul_zero]
+    refine gradientLift_eq_zero_of_not_exists fun ⟨u, hu, huw⟩ ↦
+      h ⟨r⁻¹ • u, Submodule.smul_mem _ _ hu, ?_⟩
+    rw [map_smul, huw, inv_smul_smul₀ hr]
+
+/-- The gradient lift is additive on the image of `dμ_x`, in particular at every regular point:
+the gradient lift of `w + w'` is the sum of the gradient lifts of `w` and `w'`. -/
+theorem gradientLift_add {w' : F} (hw : w ∈ (mvfderiv I μ x).range)
+    (hw' : w' ∈ (mvfderiv I μ x).range) :
+    gradientLift I μ (w + w') x = gradientLift I μ w x + gradientLift I μ w' x :=
+  (eq_gradientLift (add_mem (gradientLift_mem_orthogonal_ker w)
+    (gradientLift_mem_orthogonal_ker w')) (by
+      rw [map_add, mvfderiv_gradientLift_of_mem_range hw,
+        mvfderiv_gradientLift_of_mem_range hw'])).symm
 
 /-! ### The gradient lift in coordinates -/
 
