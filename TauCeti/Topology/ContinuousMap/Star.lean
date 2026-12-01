@@ -28,8 +28,6 @@ cones), we need the corresponding non-unital `⋆`-algebra homomorphisms (`A →
 * `ContinuousMap.evalNonUnitalStarAlgHom` and `ContinuousMap.constNonUnitalStarAlgHom`: evaluation
   `C(X, A) →⋆ₙₐ[𝕜] A` at `x : X` and constant-function homomorphism `A →⋆ₙₐ[𝕜] C(X, A)`
   (injective when `X` is nonempty).
-* `Homeomorph.compStarAlgEquivOfNonUnital'`: transport `C(Y, A) ≃⋆ₐ[𝕜] C(X, A)` along `X ≃ₜ Y` for
-  possibly non-unital `A`.
 * `ContinuousMap.curryStarAlgEquiv`: currying `C(X × Y, A) ≃⋆ₐ[𝕜] C(X, C(Y, A))` when `Y` is
   locally compact.
 * `ContinuousMap.nonUnitalStarAlgHomOfPointwise`: bundle a map `A → C(X, B)` that is pointwise
@@ -212,41 +210,3 @@ def nonUnitalStarAlgHomOfPointwise (f : A → C(X, B))
 end Pointwise
 
 end ContinuousMap
-
-namespace Homeomorph
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-variable (𝕜 A : Type*) [TopologicalSpace A] [Add A] [ContinuousAdd A] [Mul A] [ContinuousMul A]
-  [SMul 𝕜 A] [ContinuousConstSMul 𝕜 A] [Star A] [ContinuousStar A]
-
-/-- Precomposition along a homeomorphism `f : X ≃ₜ Y` as a `⋆`-algebra equivalence
-`C(Y, A) ≃⋆ₐ[𝕜] C(X, A)` for possibly non-unital `A`. -/
-def compStarAlgEquivOfNonUnital' (f : X ≃ₜ Y) : C(Y, A) ≃⋆ₐ[𝕜] C(X, A) where
-  toFun g := g.comp (f : C(X, Y))
-  invFun g := g.comp (f.symm : C(Y, X))
-  left_inv g := by ext y; simp
-  right_inv g := by ext x; simp
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  map_star' _ := rfl
-
-@[simp] theorem compStarAlgEquivOfNonUnital'_apply (f : X ≃ₜ Y) (g : C(Y, A)) :
-    f.compStarAlgEquivOfNonUnital' 𝕜 A g = g.comp (f : C(X, Y)) := (rfl)
-
-@[simp] theorem compStarAlgEquivOfNonUnital'_symm_apply (f : X ≃ₜ Y) (g : C(X, A)) :
-    (f.compStarAlgEquivOfNonUnital' 𝕜 A).symm g = g.comp (f.symm : C(Y, X)) := (rfl)
-
-@[simp] theorem compStarAlgEquivOfNonUnital'_refl :
-    (Homeomorph.refl X).compStarAlgEquivOfNonUnital' 𝕜 A = StarAlgEquiv.refl 𝕜 C(X, A) :=
-  StarAlgEquiv.ext fun _ => ContinuousMap.ext fun _ => rfl
-
-theorem compStarAlgEquivOfNonUnital'_symm (f : X ≃ₜ Y) :
-    (f.compStarAlgEquivOfNonUnital' 𝕜 A).symm = f.symm.compStarAlgEquivOfNonUnital' 𝕜 A := (rfl)
-
-theorem compStarAlgEquivOfNonUnital'_trans {Z : Type*} [TopologicalSpace Z]
-    (f : X ≃ₜ Y) (g : Y ≃ₜ Z) :
-    (f.trans g).compStarAlgEquivOfNonUnital' 𝕜 A =
-      (g.compStarAlgEquivOfNonUnital' 𝕜 A).trans (f.compStarAlgEquivOfNonUnital' 𝕜 A) := (rfl)
-
-end Homeomorph

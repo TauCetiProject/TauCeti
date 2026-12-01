@@ -11,6 +11,7 @@ public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.ContinuousMap.Star
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Path
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Path algebras, homotopies of `⋆`-homomorphisms, and contractible C⋆-algebras
@@ -255,8 +256,8 @@ theorem trans {φ₀ φ₁ φ₂ : A →⋆ₙₐ[𝕜] B} :
 /-- Homotopy is an equivalence relation on non-unital `⋆`-algebra homomorphisms `A →⋆ₙₐ[𝕜] B`. -/
 theorem equivalence : Equivalence (Homotopic (𝕜 := 𝕜) (A := A) (B := B)) := ⟨refl, symm, trans⟩
 
-/-- Precomposition preserves homotopy without any continuity hypothesis on `ψ`, because
-evaluating a path at a fixed image `ψ c` stays continuous in time. -/
+/-- Precomposition with any `ψ : C →⋆ₙₐ[𝕜] A` preserves homotopy (no continuity hypothesis on `ψ`
+is needed). -/
 theorem compRight {C : Type*} [NonUnitalNonAssocSemiring C] [DistribMulAction 𝕜 C] [Star C]
     {φ₀ φ₁ : A →⋆ₙₐ[𝕜] B} (h : Homotopic φ₀ φ₁) (ψ : C →⋆ₙₐ[𝕜] A) :
     Homotopic (φ₀.comp ψ) (φ₁.comp ψ) := let ⟨H⟩ := h; ⟨H.compRight ψ⟩
@@ -285,9 +286,8 @@ end Homotopy
 
 section NormedIdempotent
 
-/-- Homotopic `⋆`-homomorphisms into a non-unital normed ring vanish on the exact same idempotent
-elements: the norms along a continuous path of idempotents take values in `{0} ∪ [1, ∞)` on the
-connected interval `[0, 1]`. -/
+/-- Homotopic `⋆`-homomorphisms into a non-unital normed ring vanish on the same idempotent
+elements. -/
 theorem Homotopy.apply_eq_zero_iff_of_isIdempotentElem {𝕜 A B : Type*} [Monoid 𝕜]
     [NonUnitalNonAssocSemiring A] [DistribMulAction 𝕜 A] [Star A]
     [NonUnitalNormedRing B] [DistribMulAction 𝕜 B] [ContinuousConstSMul 𝕜 B]
@@ -298,19 +298,18 @@ theorem Homotopy.apply_eq_zero_iff_of_isIdempotentElem {𝕜 A B : Type*} [Monoi
     ⟨hfwd H, hfwd H.symm⟩
   intro ψ₀ ψ₁ H' h0
   by_contra h1
-  have hidem : ψ₁ e * ψ₁ e = ψ₁ e := by rw [← map_mul, he.eq]
-  have hone : 1 ≤ ‖ψ₁ e‖ :=
-    le_of_mul_le_mul_left (by simpa only [mul_one, hidem] using norm_mul_le (ψ₁ e) (ψ₁ e))
-      (norm_pos_iff.mpr h1)
-  obtain ⟨t, ht⟩ : (2⁻¹ : ℝ) ∈ Set.range fun t : I => ‖H'.toHom e t‖ :=
+  -- The norm of the path of idempotents `t ↦ H'.eval t e` never takes the value `2⁻¹`,
+  -- but it is continuous and runs from `0` to a value at least `1`.
+  have hone : 1 ≤ ‖H'.toHom e 1‖ := by
+    simpa only [Homotopy.toHom_apply_one] using (he.map ψ₁).one_le_norm h1
+  obtain ⟨t, ht : ‖H'.toHom e t‖ = 2⁻¹⟩ : (2⁻¹ : ℝ) ∈ Set.range fun t : I => ‖H'.toHom e t‖ :=
     intermediate_value_univ (0 : I) (1 : I) (H'.toHom e).continuous.norm
-      ⟨by simp [h0], by simp; linarith⟩
-  have hidem_t : H'.toHom e t * H'.toHom e t = H'.toHom e t := by
-    rw [← ContinuousMap.mul_apply, ← map_mul, he.eq]
-  have hle : ‖H'.toHom e t‖ ≤ ‖H'.toHom e t‖ * ‖H'.toHom e t‖ := by
-    simpa only [hidem_t] using norm_mul_le (H'.toHom e t) (H'.toHom e t)
-  dsimp only at ht
-  rw [ht] at hle
+      ⟨by simp [h0], (by norm_num : (2⁻¹ : ℝ) ≤ 1).trans hone⟩
+  have hne : H'.eval t e ≠ 0 := by
+    rw [Homotopy.eval_apply, ← norm_ne_zero_iff, ht]
+    norm_num
+  have hle := (he.map (H'.eval t)).one_le_norm hne
+  rw [Homotopy.eval_apply, ht] at hle
   norm_num at hle
 
 /-- In any non-unital normed `⋆`-algebra, a homotopy from the identity homomorphism to `0` forces
@@ -438,13 +437,16 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 theorem eq_zero_of_isIdempotentElem (hA : IsContractibleCStarAlgebra A) {e : A}
     (he : IsIdempotentElem e) : e = 0 := let ⟨H⟩ := hA; H.eq_zero_of_isIdempotentElem he
 
+/-- Every `⋆`-homomorphism that factors through a contractible C⋆-algebra is homotopic to `0`. -/
+theorem homotopic_comp_zero {C D : Type*} [NonUnitalCStarAlgebra C] [NonUnitalCStarAlgebra D]
+    (hA : IsContractibleCStarAlgebra A) (φ : C →⋆ₙₐ[ℂ] A) (ψ : A →⋆ₙₐ[ℂ] D) :
+    (ψ.comp φ).Homotopic 0 := by
+  convert (hA.compRight φ).compLeft ψ (map_continuous ψ) using 1 <;> ext <;> simp
+
 /-- Contractibility is preserved along `StarHomotopyEquiv`. -/
 theorem of_starHomotopyEquiv (e : StarHomotopyEquiv A B) (hA : IsContractibleCStarAlgebra A) :
-    IsContractibleCStarAlgebra B := by
-  obtain ⟨H⟩ := hA
-  have hzero : e.toFun.comp ((0 : A →⋆ₙₐ[ℂ] A).comp e.invFun) = 0 := by ext b; simp
-  exact e.right_inv.symm.trans <|
-    hzero ▸ ⟨(H.compRight e.invFun).compLeft e.toFun (map_continuous e.toFun)⟩
+    IsContractibleCStarAlgebra B :=
+  e.right_inv.symm.trans (hA.homotopic_comp_zero e.invFun e.toFun)
 
 /-- Contractibility of C⋆-algebras is invariant under `StarHomotopyEquiv`. -/
 theorem iff_of_starHomotopyEquiv (e : StarHomotopyEquiv A B) :
@@ -461,19 +463,12 @@ theorem prod_iff (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra 
     IsContractibleCStarAlgebra (A × B) ↔
       IsContractibleCStarAlgebra A ∧ IsContractibleCStarAlgebra B := by
   constructor
-  · rintro ⟨H⟩
-    have hfst : (NonUnitalStarAlgHom.fst ℂ A B).comp (NonUnitalStarAlgHom.inl ℂ A B) = .id ℂ A := by
-      ext; rfl
-    have hfst0 : (NonUnitalStarAlgHom.fst ℂ A B).comp
-        ((0 : A × B →⋆ₙₐ[ℂ] A × B).comp (NonUnitalStarAlgHom.inl ℂ A B)) = 0 := by
+  · intro h
+    constructor
+    · convert h.homotopic_comp_zero (.inl ℂ A B) (.fst ℂ A B) using 1
       ext; simp
-    have hsnd : (NonUnitalStarAlgHom.snd ℂ A B).comp (NonUnitalStarAlgHom.inr ℂ A B) = .id ℂ B := by
-      ext; rfl
-    have hsnd0 : (NonUnitalStarAlgHom.snd ℂ A B).comp
-        ((0 : A × B →⋆ₙₐ[ℂ] A × B).comp (NonUnitalStarAlgHom.inr ℂ A B)) = 0 := by
+    · convert h.homotopic_comp_zero (.inr ℂ A B) (.snd ℂ A B) using 1
       ext; simp
-    exact ⟨⟨hfst ▸ hfst0 ▸ (H.compRight (.inl ℂ A B)).compLeft (.fst ℂ A B) (map_continuous _)⟩,
-      ⟨hsnd ▸ hsnd0 ▸ (H.compRight (.inr ℂ A B)).compLeft (.snd ℂ A B) (map_continuous _)⟩⟩
   · rintro ⟨⟨HA⟩, ⟨HB⟩⟩
     refine ⟨{
       toHom := ContinuousMap.nonUnitalStarAlgHomOfPointwise
@@ -485,7 +480,7 @@ theorem prod_iff (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra 
       toHom_apply_one := fun p => by ext <;> simp
     }⟩
 
-/-- No nontrivial unital C⋆-algebra is contractible, since `1 ≠ 0` is idempotent. -/
+/-- No nontrivial unital C⋆-algebra is contractible. -/
 theorem not_of_unital_of_nontrivial {A : Type*} [CStarAlgebra A] [Nontrivial A] :
     ¬IsContractibleCStarAlgebra A := fun hA =>
   one_ne_zero (hA.eq_zero_of_isIdempotentElem IsIdempotentElem.one)
