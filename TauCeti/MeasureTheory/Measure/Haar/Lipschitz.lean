@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.LocallyNull
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -50,6 +51,9 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
   equivalences.
 * `LocallyLipschitzOn.euclideanHausdorffMeasure_image_eq_zero_of_subset` — a map locally Lipschitz
   on `s` sends every `μHE[d]`-null subset `t ⊆ s` to a `μHE[d]`-null set.
+* `LocallyLipschitzOn.addHaar_image_eq_zero` — a map locally Lipschitz on `s` sends every Haar-null
+  subset of `s` to a Haar-null set, from a finite-dimensional real normed space to one of at least
+  the same dimension.
 -/
 
 public section
@@ -311,3 +315,19 @@ theorem LocallyLipschitzOn.euclideanHausdorffMeasure_image_eq_zero_of_subset {X 
   refine measure_iUnion_null fun n => nonpos_iff_eq_zero.mp <|
     (((hLip n).mono (Set.inter_subset_inter_left _ hts)).euclideanHausdorffMeasure_image_le d)
       |>.trans_eq (by rw [measure_mono_null Set.inter_subset_left ht0, mul_zero])
+
+/-- **Locally Lipschitz maps preserve Haar-null sets.** If `f : E → F` is locally Lipschitz on `s`
+and `E`, `F` are finite-dimensional real normed spaces with `finrank ℝ E ≤ finrank ℝ F`, then `f`
+maps every `μ`-null subset of `s` to a `ν`-null set, for any additive Haar measures `μ` and `ν`. -/
+theorem LocallyLipschitzOn.addHaar_image_eq_zero {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
+    [BorelSpace F] (μ : Measure E) [IsAddHaarMeasure μ] (ν : Measure F) [IsAddHaarMeasure ν]
+    (hdim : finrank ℝ E ≤ finrank ℝ F) {s N : Set E} {f : E → F} (hf : LocallyLipschitzOn s f)
+    (hNs : N ⊆ s) (hN : μ N = 0) : ν (f '' N) = 0 := by
+  refine TauCeti.measure_image_null_of_locally_null (HereditarilyLindelofSpace.isLindelof N)
+    fun x hx ↦ ?_
+  obtain ⟨K, v, hv, hfv⟩ := hf (hNs hx)
+  exact ⟨N ∩ v, Filter.inter_mem self_mem_nhdsWithin (nhdsWithin_mono x hNs hv),
+    (hfv.mono inter_subset_right).addHaar_image_eq_zero μ ν hdim
+      (measure_mono_null inter_subset_left hN)⟩

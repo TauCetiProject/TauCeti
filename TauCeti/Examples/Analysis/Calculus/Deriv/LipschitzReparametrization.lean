@@ -16,9 +16,8 @@ import Mathlib.Tactic.Positivity
 The cube `s ↦ s³` is a strictly increasing homeomorphism of the line, but not an admissible
 change of parameter for curves with nonzero velocity: it has derivative `0` at `0`, so every
 curve differentiable at `0` acquires velocity `0` there after reparametrizing by it
-(`hasDerivAt_comp_cube_zero`). Accordingly its inverse is not Lipschitz near `0`: no bound
-`|a| ≤ K |a³|` holds for all small `a ≠ 0` (`not_exists_abs_le_mul_abs_pow_three`), so the cube is
-not locally bi-Lipschitz there.
+(`hasDerivAt_comp_cube_zero`). Accordingly its inverse is not Lipschitz on `(-1, 1)`: no bound
+`|a| ≤ K |a³|` holds for all `0 < |a| < 1` (`not_exists_abs_le_mul_abs_pow_three`).
 -/
 
 public section
@@ -34,8 +33,8 @@ theorem hasDerivAt_comp_cube_zero {F : Type*} [NormedAddCommGroup F] [NormedSpac
   have := hγ.hasDerivAt.scomp_of_eq (0 : ℝ) hc (by simp)
   simpa using this
 
-/-- The inverse of the cube is not Lipschitz near `0`: there is no `K` with `|a| ≤ K |a|³` for all
-`0 < |a| < 1`. -/
+/-- The inverse of the cube is not Lipschitz on `(-1, 1)`: there is no `K` with `|a| ≤ K |a|³` for
+all `0 < |a| < 1`. -/
 theorem not_exists_abs_le_mul_abs_pow_three :
     ¬∃ K : ℝ, ∀ a : ℝ, 0 < |a| → |a| < 1 → |a| ≤ K * |a| ^ 3 := by
   rintro ⟨K, hK⟩
