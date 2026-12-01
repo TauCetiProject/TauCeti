@@ -290,13 +290,13 @@ theorem evenAlgEquivSplitEvenCorners_reverseEven (Q : QuadraticForm K V)
     (e : Subalgebra.center K (even Q) ≃ₐ[K] K × K) (x : even Q) :
     evenAlgEquivSplitEvenCorners Q hQ hV e (reverseEven Q x) =
       star (evenAlgEquivSplitEvenCorners Q hQ hV e x) := by
-  have h1 := Prod.mk.inj (evenAlgEquivSplitCenterCorners_apply Q e (reverseEven Q x))
-  have h2 := Prod.mk.inj (evenAlgEquivSplitCenterCorners_apply Q e x)
+  -- The corner components of `evenAlgEquivSplitEvenCorners` are by definition `eᵢ x eᵢ`
+  -- (`evenAlgEquivSplitCenterCorners_apply` is `rfl`), so the projection lemma applies directly.
   refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-  · exact h1.1.trans <| (reverseEven_splitCenterProjection Q hQ hV e 0 x).symm.trans
-      (congrArg (reverseEven Q) h2.1.symm)
-  · exact h1.2.trans <| (reverseEven_splitCenterProjection Q hQ hV e 1 x).symm.trans
-      (congrArg (reverseEven Q) h2.2.symm)
+  · exact (reverseEven_splitCenterProjection Q hQ hV e 0 x).symm.trans
+      (val_star_splitEvenCorner Q hQ hV e 0 (evenAlgEquivSplitEvenCorners Q hQ hV e x).1).symm
+  · exact (reverseEven_splitCenterProjection Q hQ hV e 1 x).symm.trans
+      (val_star_splitEvenCorner Q hQ hV e 1 (evenAlgEquivSplitEvenCorners Q hQ hV e x).2).symm
 
 /-- In dimension four, a split centre identifies Spin with the product of the reverse-unitary
 groups of the two central corners. -/
