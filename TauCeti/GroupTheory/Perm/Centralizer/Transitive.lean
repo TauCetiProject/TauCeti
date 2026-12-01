@@ -49,8 +49,8 @@ commutative, `C = H`. When `H` is primitive and does not act freely, `C` is triv
   centralizer.
 * `Subgroup.regularMulEquivCentralizer_apply_smul`: for a regular group `H`, the element `h` goes to
   the permutation `k • a ↦ (k * h⁻¹) • a`.
-* `Subgroup.centralizer_eq_of_commutative_of_isPretransitive`: a transitive commutative group is
-  its own centralizer.
+* `Subgroup.centralizer_eq_of_isPretransitive_of_isMulCommutative`: a transitive commutative group
+  is its own centralizer.
 * `Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul`: a primitive group that does
   not act freely has trivial centralizer.
 
@@ -168,8 +168,9 @@ private theorem range_quotientStabilizerEquiv_permutationRepresentation (a : Ω)
   rw [h]
   exact Subtype.range_coe_subtype
 
-/-- Right multiplication by the inverse of a normalizer representative induces a centralizing
-permutation. This identifies the normalizer quotient of a point stabilizer with the centralizer. -/
+/-- For a transitive permutation group `H`, right multiplication by the inverse of a normalizer
+representative induces a centralizing permutation. This identifies the normalizer quotient of a
+point stabilizer of `H` with the centralizer of `H`. -/
 noncomputable def normalizerQuotientStabilizerMulEquivCentralizer (a : Ω) :
     (stabilizer H a).normalizerQuotient ≃* centralizer (H : Set (Equiv.Perm Ω)) :=
   let e := TauCeti.quotientStabilizerEquiv H a
@@ -214,8 +215,9 @@ theorem normalizerQuotientStabilizerMulEquivCentralizer_mk_smul (a : Ω)
   rw [normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_eq,
     coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_smul, coe_inv]
 
-/-- For a finite point stabilizer, the orbit under the centralizer is its fixed-point set.
-In particular this holds on a finite set of points. -/
+/-- For a transitive permutation group with a finite point stabilizer, the orbit under the
+centralizer is the fixed-point set of that stabilizer. In particular this holds for a transitive
+group on a finite set of points. -/
 theorem orbit_centralizer_eq_fixedPoints_stabilizer (a : Ω) [Finite (stabilizer H a)] :
     orbit (centralizer (H : Set (Equiv.Perm Ω))) a = fixedPoints (stabilizer H a) Ω := by
   rw [orbit_centralizer_eq_setOf_stabilizer_eq]
@@ -232,7 +234,8 @@ theorem orbit_centralizer_eq_fixedPoints_stabilizer (a : Ω) [Finite (stabilizer
     exact (eq_of_le_of_card_ge (fun s hs ↦ mem_stabilizer_iff.mpr (h ⟨s, hs⟩))
       (Nat.card_congr e.toEquiv).ge).symm
 
-/-- The centralizer is trivial exactly when the point stabilizer is self-normalizing. -/
+/-- The centralizer of a transitive permutation group is trivial exactly when a point stabilizer is
+self-normalizing. -/
 theorem centralizer_eq_bot_iff_normalizer_stabilizer_eq (a : Ω) :
     centralizer (H : Set (Equiv.Perm Ω)) = ⊥ ↔
       normalizer (stabilizer H a : Set H) = stabilizer H a := by
@@ -279,7 +282,7 @@ theorem centralizer_centralizer_eq_of_regular [IsPretransitive H Ω] [IsCancelSM
     (X := Ω) (le_centralizer_iff.mp (le_refl (centralizer (H : Set (Equiv.Perm Ω)))))).symm
 
 /-- A transitive commutative permutation group is its own centralizer. -/
-theorem centralizer_eq_of_commutative_of_isPretransitive [IsPretransitive H Ω]
+theorem centralizer_eq_of_isPretransitive_of_isMulCommutative [IsPretransitive H Ω]
     [IsMulCommutative H] : centralizer (H : Set (Equiv.Perm Ω)) = H := by
   have := isCancelSMul_centralizer (G := H) (by infer_instance)
   exact (TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
