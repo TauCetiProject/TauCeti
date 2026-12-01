@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhatPi
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
 
 /-!
 # Schwartz–Bruhat functions on an adelic vector space and Fourier inversion
@@ -82,17 +82,17 @@ of the basis `b ⊗ 1` lies in `S(𝔸^ι)`. -/
 theorem mem_adeleTensorSchwartzBruhat_iff (b : Basis ι K V) {f : 𝔸[K] ⊗[K] V → ℂ} :
     f ∈ adeleTensorSchwartzBruhat K V ↔
       f ∘ (b.baseChange 𝔸[K]).equivFun.symm ∈ adelePiSchwartzBruhat K ι := by
+  rw [adeleTensorSchwartzBruhat, Submodule.mem_comap]
   set e := ((Module.finBasis K V).baseChange 𝔸[K]).equivFun
   set T := (b.baseChange 𝔸[K]).equivFun.symm.trans e
-  change f ∘ e.symm ∈ adelePiSchwartzBruhat K (Fin (finrank K V)) ↔ _
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T h using 1
     funext x
     simp [T]
   · convert comp_linearEquiv_mem_adelePiSchwartzBruhat T.symm h using 1
     funext x
-    simp only [comp_apply, T, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-      LinearEquiv.symm_apply_apply]
+    simp only [LinearMap.funLeft_apply, comp_apply, T, LinearEquiv.symm_trans_apply,
+      LinearEquiv.symm_symm, LinearEquiv.symm_apply_apply]
 
 variable [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
   [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)] {B : LinearMap.BilinForm K V}

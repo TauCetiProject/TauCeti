@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Dilation
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SelfDualHaar
 import TauCeti.Analysis.Fourier.Dilation
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 Let `K` be a number field with discriminant `d_K` and adeles `𝔸_K`, with standard character `ψ`.
 The adelic Fourier transform `adeleFourier` of
-`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat` is taken for the
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Basic` is taken for the
 normalized Haar measure `adeleHaar` and satisfies `𝓕 (𝓕 f) (x) = |d_K| • f (-x)` on the adelic
 Schwartz–Bruhat space `S(𝔸_K)`. This file takes the transform
 
