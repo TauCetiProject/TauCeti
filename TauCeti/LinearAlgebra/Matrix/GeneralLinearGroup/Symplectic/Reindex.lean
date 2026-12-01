@@ -60,6 +60,8 @@ presentation to `Fin (2 * n)` (`TauCeti.reindex_finCongr_JFin`,
   transposition.
 * `TauCeti.realifyRangeFin`, `TauCeti.mem_realifyRangeFin_iff`: the realified `GL(n, ℂ)` on
   `Fin (n + n)`, the centralizer of `TauCeti.JFin`.
+* `TauCeti.realifyRangeFinMulEquiv`: its identification with the realified `GL(n, ℂ)` on
+  `Fin n ⊕ Fin n`, parallel to `TauCeti.GLSymplecticFin.mulEquivGLSymplectic`.
 -/
 
 public section
@@ -285,5 +287,31 @@ theorem star_mem_realifyRangeFin {g : GL (Fin (n + n)) ℝ} (hg : g ∈ realifyR
     star g ∈ realifyRangeFin n := by
   rw [realifyRangeFin_def] at hg ⊢
   exact Matrix.GeneralLinearGroup.star_mem_map_reindexGL_range_realify hg
+
+/-- The two presentations of the realified `GL(n, ℂ)` agree: reindexing along `finSumFinEquiv`
+identifies `TauCeti.realifyRangeFin n` with the realified `GL(n, ℂ)` on `Fin n ⊕ Fin n`. -/
+noncomputable def realifyRangeFinMulEquiv :
+    realifyRangeFin n ≃* (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range :=
+  ((MulEquiv.subgroupCongr (realifyRangeFin_def n)).trans
+    (((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ).subgroupMap
+      (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range).symm)
+
+/-- The identification of the two presentations of the realified `GL(n, ℂ)` reindexes the
+underlying invertible matrix along `finSumFinEquiv.symm`. -/
+@[simp]
+theorem coe_realifyRangeFinMulEquiv (M : realifyRangeFin n) :
+    ((realifyRangeFinMulEquiv n M : (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range) :
+        GL (Fin n ⊕ Fin n) ℝ) =
+      Equiv.reindexGL finSumFinEquiv.symm ℝ (M : GL (Fin (n + n)) ℝ) := by
+  simp [realifyRangeFinMulEquiv, MulEquiv.subgroupMap_symm_apply]
+
+/-- The inverse of the identification of the two presentations of the realified `GL(n, ℂ)`
+reindexes the underlying invertible matrix along `finSumFinEquiv`. -/
+@[simp]
+theorem coe_realifyRangeFinMulEquiv_symm_apply
+    (N : (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range) :
+    (((realifyRangeFinMulEquiv n).symm N : realifyRangeFin n) : GL (Fin (n + n)) ℝ) =
+      Equiv.reindexGL finSumFinEquiv ℝ (N : GL (Fin n ⊕ Fin n) ℝ) := by
+  simp [realifyRangeFinMulEquiv]
 
 end TauCeti

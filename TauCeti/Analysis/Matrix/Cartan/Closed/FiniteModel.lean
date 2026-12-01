@@ -42,7 +42,11 @@ A merely compatible lift of `h ↦ (hᵀ)⁻¹` need not fix the kernel of `π` 
 cover of `SO₀(2, 1)`, the map `g ↦ -(gᵀ)⁻¹` also lifts it but is not a homomorphism), so the model
 uses the lift fixing all of `K`. A closed transpose-stable `H` is its own model, with `π` the
 identity (`TauCeti.FiniteCartanMatrixModel.ofSubgroup`), and its `K` is then `O(N) ∩ H`
-(`TauCeti.FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup`).
+(`TauCeti.FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup`). Its lifted
+exponential is then the matrix exponential
+(`TauCeti.FiniteCartanMatrixModel.val_ofSubgroup_coverExp`), so its Cartan decomposition is the
+factorization `g = k * exp X` with `k ∈ H ∩ O(N)` and `X ∈ 𝔭_H`
+(`TauCeti.FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq`).
 
 ## Main definitions
 
@@ -284,5 +288,34 @@ theorem FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup {N : ℕ}
   -- matrix type depends on that field, so `ofSubgroup_π` cannot be rewritten here: the two sides
   -- agree by unfolding
   exact Iff.rfl
+
+section OfSubgroup
+
+variable {N : ℕ} {H : Subgroup (GL (Fin N) ℝ)} (hH : IsClosed (H : Set (GL (Fin N) ℝ)))
+  (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H))
+
+/-- In the model `ofSubgroup H`, the lifted exponential is the matrix exponential. -/
+theorem FiniteCartanMatrixModel.val_ofSubgroup_coverExp
+    {X : Matrix (Fin N) (Fin N) ℝ} (hX : X ∈ H.hermitianLieSubmodule) :
+    ((((ofSubgroup H hH hstar hfin).coverExp ⟨X, hX⟩ : H) : GL (Fin N) ℝ) :
+      Matrix (Fin N) (Fin N) ℝ) = NormedSpace.exp X :=
+  -- `π` is `MonoidHom.id H` and the size field reduces to `N` (`ofSubgroup` is exposed), so this
+  -- is `val_map_coverExp` by unfolding.
+  val_map_coverExp (ofSubgroup H hH hstar hfin) ⟨X, hX⟩
+
+/-- **The Cartan decomposition of the model `ofSubgroup H` is the factorization `g = k * exp X`**:
+if `k ∈ H` is orthogonal, `X` lies in the Hermitian part `𝔭_H` of the Lie algebra of `H` and
+`g = k * exp X`, then `(k, X)` is the Cartan decomposition of `g`. -/
+theorem FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq {g k : H}
+    (hk : (k : GL (Fin N) ℝ) ∈ unitarySubgroup (GL (Fin N) ℝ)) {X : Matrix (Fin N) (Fin N) ℝ}
+    (hX : X ∈ H.hermitianLieSubmodule)
+    (hg : ((g : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) =
+      ((k : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) * NormedSpace.exp X) :
+    (ofSubgroup H hH hstar hfin).cartanHomeomorph.symm g =
+      (⟨k, (mem_compactSubgroup_iff _).2 hk⟩, ⟨X, hX⟩) := by
+  refine (Homeomorph.symm_apply_eq _).2 (Subtype.ext (Units.ext ?_))
+  rw [cartanHomeomorph_apply, Subgroup.coe_mul, Units.val_mul, val_ofSubgroup_coverExp, hg]
+
+end OfSubgroup
 
 end TauCeti

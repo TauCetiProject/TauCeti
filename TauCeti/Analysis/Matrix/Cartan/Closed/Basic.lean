@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Algebra.Group.Submonoid.Units
@@ -17,9 +18,11 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Exponential.Mostow
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -72,7 +75,9 @@ subgroup of `GL(2, ℝ)` stable under transpose, which contains no other point o
   `Subgroup.linearLieSubalgebra H`.
 * `Subgroup.hermitianLieSubmodule`: the Hermitian part `𝔭_H` of the Lie algebra of `H`, a real
   subspace of the matrices, with `Subgroup.mem_hermitianLieSubmodule_iff` describing it for closed
-  `H` as the Hermitian `X` with `exp (t X) ∈ H` for every real `t`.
+  `H` as the Hermitian `X` with `exp (t X) ∈ H` for every real `t`; reindexing rows and columns
+  carries it into the Hermitian part of the reindexed subgroup
+  (`Subgroup.reindex_mem_hermitianLieSubmodule_map_reindexGL`).
 * `Subgroup.cartanHomeomorphOfIsClosed`: the homeomorphism `K_H × 𝔭_H ≃ₜ H`,
   `(k, X) ↦ k * exp X`, with `val_cartanHomeomorphOfIsClosed_apply`.
 * `Subgroup.existsUnique_unitary_mul_exp_of_isClosed`: every `g ∈ H` is uniquely `k * exp X` with
@@ -670,5 +675,27 @@ theorem restrictStarInv_mul_subgroupOfCartanHomeomorphOfIsClosed
   exact Subtype.ext (by rw [coe_restrictStarInv_apply, he, coe_inv])
 
 end SubgroupOf
+
+end Subgroup
+
+namespace Subgroup
+
+open Matrix
+
+variable {n p 𝕜 : Type*} [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p] [RCLike 𝕜]
+  {e : n ≃ p}
+
+/-- Reindexing carries the Hermitian part `𝔭_H` of the Lie algebra of a closed subgroup `H` of
+`GL n 𝕜` into the Hermitian part of the Lie algebra of the reindexed subgroup. -/
+theorem reindex_mem_hermitianLieSubmodule_map_reindexGL {H : Subgroup (GL n 𝕜)}
+    (hH : IsClosed (H : Set (GL n 𝕜))) {X : Matrix n n 𝕜} (hX : X ∈ H.hermitianLieSubmodule) :
+    reindex e e X ∈ (H.map (e.reindexGL 𝕜 : _ →* GL p 𝕜)).hermitianLieSubmodule := by
+  rw [mem_hermitianLieSubmodule_iff hH] at hX
+  rw [mem_hermitianLieSubmodule_iff (Equiv.isClosed_map_reindexGL hH)]
+  refine ⟨hX.1.submatrix e.symm, fun t ↦ ?_⟩
+  obtain ⟨h, hh, hexp⟩ := hX.2 t
+  refine ⟨e.reindexGL 𝕜 h, mem_map_of_mem _ hh, ?_⟩
+  rw [Equiv.coe_reindexGL, hexp, ← reindex_apply, ← exp_reindex, reindex_apply, reindex_apply,
+    submatrix_smul, Pi.smul_apply, Pi.smul_apply]
 
 end Subgroup
