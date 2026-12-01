@@ -26,7 +26,7 @@ open Matrix
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
 
 /-- The unit state `δ₀` at the origin, with one component. -/
-noncomputable def unitAtOrigin (n : ℕ) : State n 1 := Finsupp.single 0 fun _ ↦ 1
+@[expose] noncomputable def unitAtOrigin (n : ℕ) : State n 1 := Finsupp.single 0 fun _ ↦ 1
 
 /-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
 private theorem interp_one {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ)
