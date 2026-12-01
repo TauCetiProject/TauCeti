@@ -44,6 +44,8 @@ form `-dλ`, the radial field `p ∂_p` is the Liouville field of the primitive 
   `L_Z dλ = dλ`.
 * `TauCeti.mlieDerivForm_apply_eq_self_of_eventually_interior_eq`: if `ω` is closed and
   `ι_Z ω` is a primitive of `ω` near a point, then `L_Z ω = ω` at that point.
+* `TauCeti.mlieDerivForm_apply_eq_self_of_isOpen`: if `dα = ω` and `ι_Z ω = α` on an open set,
+  then `L_Z ω = ω` there.
 * `TauCeti.mlieDerivForm_eq_self_of_interior_eq`: `ι_Z dλ = λ` implies `L_Z λ = λ`.
 * `TauCeti.isLiouvilleVectorField_extDeriv_iff`: the characterization on a normed space.
 * `TauCeti.isLiouvilleVectorField_cotangentLiouvilleField`: the radial field of the linear
@@ -128,6 +130,28 @@ theorem mlieDerivForm_apply_eq_self_of_eventually_interior_eq [IsManifold I 1 M]
     (h : ∀ᶠ y in nhds x, ω.interior Z y = α y) :
     mlieDerivForm Z ω x = ω x := by
   rw [mlieDerivForm_eq_mextDeriv_interior_apply hω hZ hdω, mextDeriv_congr_of_eventuallyEq h, hdα]
+
+/-- **A Liouville field on an open set.** Let `α` be a smooth one-form and `ω` a two-form with
+`dα = ω` and `ι_Z ω = α` on an open set `U`. Then `ω` is closed and differentiable on `U`, and
+`L_Z ω = ω` at every point of `U` where `Z` is differentiable. -/
+theorem mlieDerivForm_apply_eq_self_of_isOpen [IsManifold I 2 M] {ω : RoughForm I M ℝ 2}
+    {α : SmoothForm I M ℝ 1} {Z : (x : M) → TangentSpace I x} {U : Set M} (hU : IsOpen U)
+    (hdα : ∀ x ∈ U, mextDeriv α.val x = ω x) (hZα : ∀ x ∈ U, ω.interior Z x = α.val x) {x : M}
+    (hx : x ∈ U) (hZ : MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x) :
+    mlieDerivForm Z ω x = ω x := by
+  have hdα' : ∀ᶠ y in nhds x, mextDeriv α.val y = ω y :=
+    Filter.eventually_of_mem (hU.mem_nhds hx) hdα
+  have hdω : mextDeriv ω x = 0 := by
+    rw [← mextDeriv_congr_of_eventuallyEq hdα', SmoothForm.mextDeriv_mextDeriv, Pi.zero_apply]
+  have hω : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] ℝ))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 2]→L[ℝ] ℝ) y (ω y)) x := by
+    refine (((isSmoothBundleForm_def 1 _).mp (isSmoothBundleForm_mextDeriv α.val
+      α.isSmoothBundleForm (n := 1) (by simp))).mdifferentiableAt one_ne_zero).congr_of_eventuallyEq
+      ?_
+    filter_upwards [hdα'] with y hy
+    rw [hy]
+  exact mlieDerivForm_apply_eq_self_of_eventually_interior_eq hω hZ hdω (hdα x hx)
+    (Filter.eventually_of_mem (hU.mem_nhds hx) hZα)
 
 /-- **A primitive has Lie derivative equal to itself along its Liouville field.** If the
 differentiable vector field `Z` satisfies `ι_Z dλ = λ` for a differentiable one-form `λ`, then

@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.Liouville.ContactType
 Let `σ` be a nondegenerate two-form on `M` and `ι : S → M` a hypersurface, with a vector field `Z`
 which near the hypersurface is the Liouville field of a primitive `α` of `σ`: `dα = σ` and
 `ι_Z σ = α` on an open set `U`, so that `L_Z σ = σ` there
-(`TauCeti.mlieDerivForm_apply_eq_self_of_eventually_interior_eq`). Nothing is assumed of `Z` away
+(`TauCeti.mlieDerivForm_apply_eq_self_of_isOpen`). Nothing is assumed of `Z` away
 from `U`, and its maximal flow `φ` need not be complete. Suppose that for some `ε > 0` the flow
 sweeps out the levels of a function `F` near `0`: `φₜ(ι s)` is defined and lies in `U` with
 `F(φₜ(ι s)) = t` for `|t| < ε`, and every point with `|F| < ε` is of this form. In other words,
@@ -119,20 +119,6 @@ variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topologic
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
   [BoundarylessManifold J S] [CompactSpace S]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- On an open set where `dα = σ` and `ι_Z σ = α`, the form `σ` is closed and `Z` is a Liouville
-field of it. -/
-private theorem mlieDerivForm_apply_eq_self_of_mem {α : SmoothForm I M ℝ 1}
-    (hZ : ContMDiff I I.tangent 1 (T% Z)) {U : Set M} (hU : IsOpen U)
-    (hdα : ∀ x ∈ U, mextDeriv α.val x = σ.val x)
-    (hZα : ∀ x ∈ U, RoughForm.interior Z σ.val x = α.val x) {x : M} (hx : x ∈ U) :
-    mlieDerivForm Z σ.val x = σ.val x := by
-  have hdσ : mextDeriv σ.val x = 0 := by
-    rw [← mextDeriv_congr_of_eventuallyEq (eventually_of_mem (hU.mem_nhds hx) hdα),
-      SmoothForm.mextDeriv_mextDeriv, Pi.zero_apply]
-  exact mlieDerivForm_apply_eq_self_of_eventually_interior_eq (σ.mdifferentiable x)
-    (hZ.mdifferentiable one_ne_zero x) hdσ (hdα x hx) (eventually_of_mem (hU.mem_nhds hx) hZα)
-
 /-- **The contact-type step, with a closed Reeb orbit.** Let `σ` be a nondegenerate two-form, and
 `ι : S → M` a smooth injective immersion of a compact manifold of one dimension less. Let `Z` be a
 `C¹` vector field which on an open set `U` is the Liouville field of a primitive `α` of `σ`:
@@ -163,7 +149,8 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleAlmostExistenc
   have hιU (s : S) : ι s ∈ U := by simpa [flowOf_zero] using (hFι s 0 h0).2.1
   -- The level `F⁻¹(0)` carries a closed characteristic `δ` contractible in `M`.
   have hcc := hσ.hasContractibleClosedCharacteristic_of_apply_flowOf_eq hZ hε
-    (fun s t ht ↦ mlieDerivForm_apply_eq_self_of_mem hZ hU hdα hZα (hFι s t ht).2.1) hFι' hFlev
+    (fun s t ht ↦ mlieDerivForm_apply_eq_self_of_isOpen hU hdα hZα (hFι s t ht).2.1
+      (hZ.mdifferentiable one_ne_zero _)) hFι' hFlev
     (fun x _ ↦ (hF x).mdifferentiableAt (by simp)) h
   -- The tangent images of `ι` are the kernels of `dF`, and `Z` is transverse to them. So `ι^* α`
   -- is a contact form.
