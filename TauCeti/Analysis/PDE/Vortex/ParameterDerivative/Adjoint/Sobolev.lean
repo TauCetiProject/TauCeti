@@ -41,7 +41,11 @@ since `Q' f = -Q (Z (Q f))` up to its kernel component, whose pairing with `y₀
 `⟪Q f, Q (Z y₀)⟫`, and `Z†` is multiplication by the transposed matrix of `Z(β, ·)`. The
 weighted Sobolev estimates for `Q` and `Q†` and multiplication by `β` on `H^k` then give
 `‖exp(c ρ) (Q†)' g‖_(H^(k+1)) ≤ K M ‖exp(c ρ) g‖_(H^k)` (the same name with `fderiv_adjoint` in
-place of `adjoint`).
+place of `adjoint`). Both reductions are proved for a single vortex and any weight, from the
+estimates they use
+(`exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero`,
+`exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero`), and
+specialized here to the weight `exp(c ρ)`.
 
 The second derivative `(Q†)''` along `w` of `p ↦ D(Q†)(p) v`, along a family of coefficients `C²`
 at `p₀`, is the adjoint of `Q''` (`inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply`),
@@ -92,33 +96,6 @@ local notation "μ⊤" => Measure.restrict (volume : Measure ℂ) ((⊤ : Opens 
 
 /-! ### Weighted Sobolev estimates for the adjoints -/
 
-/-- **The coordinates of the zeroth-order term.** For every order `k` there is a constant `C`
-with the following property. Let `b` be the `L∞` class of a smooth field `β` whose coordinates have
-derivatives bounded by `M` through order `k`, let `φ` be a real weight, and let
-`u : Fin 4 → H^(k+1)(ℂ)` be coordinates of `φ y` for some `y ∈ L²`. Then `φ Z(b, y)` has
-coordinates `W : Fin 4 → H^k(ℂ)` with `‖W‖ ≤ C M ‖u‖`. -/
-theorem exists_forall_exists_inclusionLp_ae_eq_holderL (k : ℕ) :
-    ∃ C ≥ 0, ∀ (b : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (β : ℂ → EuclideanSpace ℝ (Fin 4))
-      (M : ℝ) (φ : ℂ → ℝ), b =ᵐ[μ⊤] β → ContDiff ℝ ∞ β →
-      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β z i) z‖ ≤ M) →
-      ∀ (y : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
-      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume] fun z ↦ ((φ z • y z) i : ℂ)) →
-      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
-        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (W i)) =ᵐ[volume]
-          fun z ↦ ((φ z • gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 b y z) i : ℂ)) ∧
-        ‖W‖ ≤ C * M * ‖u‖ := by
-  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
-  refine ⟨C, hC, fun b β M φ hb hβ hβb y u hu ↦ ?_⟩
-  -- `φ Z(b, y)` is `Z(β, φ y)`, whose negative has coordinates `W` in `H^k`.
-  obtain ⟨W, hW, hWn⟩ := hCb β hβ M hβb _ u hu
-  refine ⟨-W, fun i ↦ ?_, by rwa [norm_neg]⟩
-  rw [Pi.neg_apply]
-  filter_upwards [coeFn_inclusionLp_neg_ae_eq _ (hW i),
-    (coeFn_holder (r := 2) gaugeFixedZerothOrder b y).filter_mono
-      (ae_mono (Measure.restrict_coe_opens_top _).ge),
-    hb.filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z h₁ h₂ h₃
-  rw [h₁, holderL_apply_apply, h₂, h₃, map_smul, PiLp.neg_apply, ofReal_neg, neg_neg]
-
 /-- **The coordinates of the adjoint zeroth-order term.** For every order `k` there is a constant
 `C` with the following property. Let `b` be the `L∞` class of a smooth field `β` whose coordinates
 have derivatives bounded by `M` through order `k`, let `φ` be a real weight, and let
@@ -157,60 +134,6 @@ theorem exists_forall_exists_inclusionLp_ae_eq_adjoint_holderL (k : ℕ) :
   · rw [norm_zero, zero_add]
     have hM : 0 ≤ M := (norm_nonneg _).trans (hβb 0 0 (Nat.zero_le k) 0)
     gcongr
-
-/-- Coordinates of `φ F` and `φ G` in `H^s(ℂ)`, for a real weight `φ`, give coordinates of
-`φ (F - G)`, for `F, G ∈ L²`. -/
-theorem coeFn_inclusionLp_sub_ae_eq_smul_sub {s : ℝ} {hs : 0 ≤ s} {φ : ℂ → ℝ}
-    {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
-    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume] fun z ↦ ((φ z • F z) i : ℂ))
-    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume] fun z ↦ ((φ z • G z) i : ℂ)) :
-    ⇑(inclusionLp hs (v₁ - v₂)) =ᵐ[volume] fun z ↦ ((φ z • (F - G) z) i : ℂ) := by
-  filter_upwards [coeFn_inclusionLp_sub_ae_eq _ h₁ h₂,
-    (Lp.coeFn_sub F G).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
-  rw [hz, hz', Pi.sub_apply, smul_sub, PiLp.sub_apply, ofReal_sub]
-
-/-- Coordinates of `φ F` and `φ G` in `H^s(ℂ)`, for a real weight `φ`, give coordinates of
-`φ (F + G)`, for `F, G ∈ L²`. -/
-theorem coeFn_inclusionLp_add_ae_eq_smul_add {s : ℝ} {hs : 0 ≤ s} {φ : ℂ → ℝ}
-    {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
-    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume] fun z ↦ ((φ z • F z) i : ℂ))
-    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume] fun z ↦ ((φ z • G z) i : ℂ)) :
-    ⇑(inclusionLp hs (v₁ + v₂)) =ᵐ[volume] fun z ↦ ((φ z • (F + G) z) i : ℂ) := by
-  filter_upwards [coeFn_inclusionLp_add_ae_eq _ h₁ h₂,
-    (Lp.coeFn_add F G).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
-  rw [hz, hz', Pi.add_apply, smul_add, PiLp.add_apply, ofReal_add]
-
-/-- **The projection onto the values of the kernel.** Let `x` be a smooth plane vortex with the
-degree-`m` end framing and `a` its `L∞` class. Every `g ∈ L²` has a kernel element `y₀` of the
-realization `L_a` whose values are the `L²`-orthogonal projection of `g` onto the values of the
-kernel, so that `g - y₀` is orthogonal to them and `‖y₀‖₂² = ⟪y₀, g⟫`. -/
-theorem exists_mem_ker_inner_sub_eq_zero_and_sq_norm_le_abs_inner {m : ℕ}
-    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
-    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-    {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} (hax : a =ᵐ[μ⊤] x)
-    (g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) :
-    ∃ y₀ ∈ (sobolevGaugeFixedOperator a).ker,
-      (∀ y ∈ (sobolevGaugeFixedOperator a).ker,
-        ⟪g - sobolevFieldValues y₀, sobolevFieldValues y⟫ = 0) ∧
-      ‖sobolevFieldValues y₀‖ ^ 2 ≤ |⟪sobolevFieldValues y₀, g⟫| := by
-  have := (isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax).1.finite_ker
-  -- The values of the kernel form a finite-dimensional subspace, onto which `g` projects.
-  set V := (sobolevGaugeFixedOperator a).ker.map
-    (sobolevFieldValues : _ →ₗ[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)
-  obtain ⟨y₀, hy₀, he⟩ := Submodule.mem_map.1 (V.starProjection_apply_mem g)
-  have horth (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)
-      (hy : y ∈ (sobolevGaugeFixedOperator a).ker) :
-      ⟪g - sobolevFieldValues y₀, sobolevFieldValues y⟫ = 0 := by
-    have h := Submodule.sub_starProjection_mem_orthogonal (K := V) g
-    rw [Submodule.mem_orthogonal'] at h
-    simp only [coe_coe] at he
-    rw [he]
-    exact h _ (Submodule.mem_map_of_mem hy)
-  refine ⟨y₀, hy₀, horth, ?_⟩
-  have h := horth y₀ hy₀
-  rw [inner_sub_left, sub_eq_zero, real_inner_self_eq_norm_sq, real_inner_comm] at h
-  rw [h]
-  exact le_abs_self _
 
 /-- **The projection onto the values of the kernel, with weights.** For every degree `m`, radius
 `R₀`, bound `B`, rate `|c| < 1/2` and order `k` there is a constant `K` with the following
@@ -264,41 +187,148 @@ theorem exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq (m 
   gcongr
   exact hen.trans_eq (by push_cast; ring)
 
-/-- `exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_norm_le` for a measure
-equal to the volume, such as the volume restricted to the whole plane, in which the values of the
-fields of `H¹(ℂ)⁴` are taken. -/
-private theorem exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_eq_volume (m : ℕ)
-    (r B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
-    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
-      (∀ z, equation x z = 0) →
-      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
-      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) → (∀ a ∈ D, ‖a‖ ≤ r) →
-      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
-      ∀ {μ : Measure ℂ}, μ = volume →
-      ∀ Q : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
+/-- **`Q†` vanishes on the values of the kernel.** Let `x` be a smooth plane vortex with the
+degree-`m` end framing, `a` its `L∞` class, and `Q` the right inverse of the realization `L_a`
+with values `L²`-orthogonal to its kernel, read as an operator on `L²(ℂ; ℝ⁴)` through the values
+of the fields. Then `Q† y₀ = 0` for the values of every kernel element `y₀` of `L_a`. -/
+theorem adjoint_comp_orthogonalRightInverse_apply_sobolevFieldValues_eq_zero {m : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} (hax : a =ᵐ[μ⊤] x)
+    {y₀ : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2} (hy₀ : y₀ ∈ (sobolevGaugeFixedOperator a).ker) :
+    ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+      orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator a))
+        (sobolevFieldValues y₀) = 0 := by
+  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
+  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
+  exact ext_inner_right ℝ fun f ↦ by
+    rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
+      hQ.inner_eq_zero f y₀ hy₀]
+
+/-- A weighted Sobolev estimate for the adjoints of the operators on `L²(ℂ; ℝ⁴)` for the volume,
+as given by the window estimates of `TauCeti.Analysis.PDE.Vortex.WindowEstimate`, holds for every
+measure equal to the volume, such as the volume restricted to the whole plane, in which the values
+of the fields of `H¹(ℂ)⁴` are taken. -/
+private theorem forall_exists_inclusionLp_ae_eq_adjoint_of_eq_volume
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} {φ : ℂ → ℝ} {k : ℕ} {K : ℝ}
+    (h : ∀ P : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume →L[ℝ]
+        Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
       (∀ f η, ContDiff ℝ 2 η → HasCompactSupport η →
-        ∫ z, ⟪Q f z, gaugeFixedAdjoint x η z⟫ ∂μ = ∫ z, ⟪f z, η z⟫ ∂μ) →
+        ∫ z, ⟪P f z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) →
+      (∀ f w : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ = 0) →
+        ∫ z, ⟪P f z, w z⟫ = 0) →
+      ∀ g : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+      (∀ w : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ = 0) →
+        ∫ z, ⟪g z, w z⟫ = 0) →
+      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
+      (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (v i)) =ᵐ[volume] fun z ↦ ((φ z • g z) i : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+          fun z ↦ ((φ z • ContinuousLinearMap.adjoint P g z) i : ℂ)) ∧
+        ‖u‖ ≤ K * ‖v‖)
+    {μ : Measure ℂ} (hμ : μ = volume) :
+    ∀ P : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
+      (∀ f η, ContDiff ℝ 2 η → HasCompactSupport η →
+        ∫ z, ⟪P f z, gaugeFixedAdjoint x η z⟫ ∂μ = ∫ z, ⟪f z, η z⟫ ∂μ) →
       (∀ f w : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
         (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
           ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ ∂μ = 0) →
-        ∫ z, ⟪Q f z, w z⟫ ∂μ = 0) →
+        ∫ z, ⟪P f z, w z⟫ ∂μ = 0) →
       ∀ g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
       (∀ w : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
         (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
           ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ ∂μ = 0) →
         ∫ z, ⟪g z, w z⟫ ∂μ = 0) →
       ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
-      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume]
-        fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • g z) a : ℂ)) →
+      (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (v i)) =ᵐ[volume] fun z ↦ ((φ z • g z) i : ℂ)) →
       ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
-        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume]
-          fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • ContinuousLinearMap.adjoint Q g z) a : ℂ)) ∧
+        (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+          fun z ↦ ((φ z • ContinuousLinearMap.adjoint P g z) i : ℂ)) ∧
         ‖u‖ ≤ K * ‖v‖ := by
-  obtain ⟨K, hK, h⟩ :=
-    exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_norm_le m r B hc k
-  refine ⟨K, hK, fun x D hx hsol hframe hD hDr hxb μ hμ ↦ ?_⟩
   subst hμ
-  exact h x D hx hsol hframe hD hDr hxb
+  exact h
+
+/-- **The weighted Sobolev estimate for the adjoint of the orthogonal right inverse, for any
+weight.** Let `x` be a smooth plane vortex with the degree-`m` end framing, `a` its `L∞` class,
+`Q` the right inverse of the realization `L_a : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` with values `L²`-orthogonal to
+its kernel, read as an operator on `L²(ℂ; ℝ⁴)` through the values of the fields, and `φ` a real
+weight. Suppose that `‖φ P† f‖_(H^(k+1)) ≤ K₂ ‖φ f‖_(H^k)` for every operator `P` on `L²(ℂ; ℝ⁴)`
+whose values solve `L_x y = f` weakly and are orthogonal to the weak kernel of `L_x`, and every `f`
+orthogonal to that weak kernel, as the window estimates of
+`TauCeti.Analysis.PDE.Vortex.WindowEstimate` give. Let the coordinates of `φ g` be given by
+`w : Fin 4 → H^k(ℂ)`, and let `y₀` be a kernel element of `L_a` whose values are the
+`L²`-orthogonal projection of `g` onto the values of the kernel, with `φ y₀` having coordinates
+`u₀ : Fin 4 → H^(k+1)(ℂ)`, `‖u₀‖ ≤ K₀ ‖w‖`. Then the coordinates of `φ Q† g` are given by some
+`u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K₂ (1 + K₀) ‖w‖`.
+
+Indeed `Q†` vanishes on the values of the kernel, so `Q† g = Q† (g - y₀)`, and `g - y₀` is
+orthogonal to the kernel. -/
+theorem exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero {m : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} (hax : a =ᵐ[μ⊤] x) {φ : ℂ → ℝ} {k : ℕ}
+    {K₀ K₂ : ℝ} (hK₂ : 0 ≤ K₂)
+    (hP : ∀ P : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume →L[ℝ]
+        Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+      (∀ f η, ContDiff ℝ 2 η → HasCompactSupport η →
+        ∫ z, ⟪P f z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) →
+      (∀ f w : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ = 0) →
+        ∫ z, ⟪P f z, w z⟫ = 0) →
+      ∀ f : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+      (∀ w : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ = 0) →
+        ∫ z, ⟪f z, w z⟫ = 0) →
+      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
+      (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (v i)) =ᵐ[volume] fun z ↦ ((φ z • f z) i : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+          fun z ↦ ((φ z • ContinuousLinearMap.adjoint P f z) i : ℂ)) ∧
+        ‖u‖ ≤ K₂ * ‖v‖)
+    {g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {w : Fin 4 → H^{(k : ℝ)}(ℂ)}
+    (hw : ∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (w i)) =ᵐ[volume] fun z ↦ ((φ z • g z) i : ℂ))
+    {y₀ : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2} (hy₀ : y₀ ∈ (sobolevGaugeFixedOperator a).ker)
+    (horth : ∀ y ∈ (sobolevGaugeFixedOperator a).ker,
+      ⟪g - sobolevFieldValues y₀, sobolevFieldValues y⟫ = 0)
+    {u₀ : Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    (hu₀ : ∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
+      fun z ↦ ((φ z • sobolevFieldValues y₀ z) i : ℂ)) (hu₀n : ‖u₀‖ ≤ K₀ * ‖w‖) :
+    ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+        fun z ↦ ((φ z • ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+          orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator a)) g z) i : ℂ)) ∧
+      ‖u‖ ≤ K₂ * (1 + K₀) * ‖w‖ := by
+  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
+  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
+  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
+  obtain ⟨hu₀n', hu₀'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) hu₀
+  -- Weak solutions of `L_x w = 0` are values of the kernel, orthogonal to `g - y₀` and to `Q f`.
+  obtain ⟨hweak, hQorth⟩ := integral_inner_gaugeFixedAdjoint_eq_and_integral_inner_eq_zero
+    hx.continuous hax hQ
+  obtain ⟨u, hu, hun⟩ := forall_exists_inclusionLp_ae_eq_adjoint_of_eq_volume hP
+    (Measure.restrict_coe_opens_top volume) (sobolevFieldValues ∘L
+      orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator a)) hweak hQorth
+    (g - sobolevFieldValues y₀) (fun w' hw' ↦ by
+      obtain ⟨y, hy, rfl⟩ := exists_mem_ker_sobolevFieldValues_eq hx.continuous hax hw'
+      rw [← L2.inner_def]
+      exact horth y hy)
+    (fun i ↦ w i - inclusion hk1 (u₀ i)) fun i ↦ coeFn_inclusionLp_sub_ae_eq_smul_sub
+      (hw i) (hu₀' i)
+  -- `Q†` vanishes on the values of the kernel, so `Q† g = Q† (g - y₀)`.
+  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ by
+    rw [map_sub, adjoint_comp_orthogonalRightInverse_apply_sobolevFieldValues_eq_zero hx hsol
+      hframe hax hy₀, sub_zero]), hun.trans ?_⟩
+  calc K₂ * ‖fun i ↦ w i - inclusion hk1 (u₀ i)‖ ≤ K₂ * (‖w‖ + ‖u₀‖) := by
+        gcongr
+        exact (norm_sub_le w fun i ↦ inclusion hk1 (u₀ i)).trans (by gcongr)
+    _ ≤ K₂ * (‖w‖ + K₀ * ‖w‖) := by gcongr
+    _ = K₂ * (1 + K₀) * ‖w‖ := by ring
 
 /-- **The weighted Sobolev estimate for the adjoint of the orthogonal right inverse, uniformly over
 a window of divisors.** For every degree `m`, radius `R₀`, bound `B`, rate `|c| < 1/2` and order
@@ -337,37 +367,12 @@ theorem exists_forall_norm_exp_mul_smul_adjoint_orthogonalRightInverse_le_of_for
   obtain ⟨K₀, hK₀, hK₀b⟩ :=
     exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq m R₀ B hc k
   obtain ⟨K₂, hK₂, hK₂b⟩ :=
-    exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_eq_volume m R₀ B hc k
+    exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_norm_le m R₀ B hc k
   refine ⟨K₂ * (1 + K₀), by positivity, ?_⟩
   intro x D hx hbound hxb hsol hframe hD hD₀ a hax g w hw
-  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
-  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
-  set Q := orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator a)
   obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ := hK₀b x D hx hbound hxb hsol hframe hD hD₀ a hax g w hw
-  -- `Q†` vanishes on the values of the kernel, so `Q† g = Q† (g - y₀)`.
-  have hQe : ContinuousLinearMap.adjoint (sobolevFieldValues ∘L Q) (sobolevFieldValues y₀) = 0 :=
-    ext_inner_right ℝ fun f ↦ by
-      rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
-        hQ.inner_eq_zero f y₀ hy₀]
-  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
-  obtain ⟨hu₀n', hu₀'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) hu₀
-  -- Weak solutions of `L_x w = 0` are values of the kernel, orthogonal to `g - y₀` and to `Q f`.
-  obtain ⟨hweak, hQorth⟩ := integral_inner_gaugeFixedAdjoint_eq_and_integral_inner_eq_zero
-    hx.continuous hax hQ
-  obtain ⟨u, hu, hun⟩ := hK₂b x D hx hsol hframe hD hD₀ hxb (Measure.restrict_coe_opens_top _)
-    (sobolevFieldValues ∘L Q) hweak hQorth (g - sobolevFieldValues y₀) (fun w' hw' ↦ by
-      obtain ⟨y, hy, rfl⟩ := exists_mem_ker_sobolevFieldValues_eq hx.continuous hax hw'
-      rw [← L2.inner_def]
-      exact horth y hy)
-    (fun i ↦ w i - inclusion hk1 (u₀ i)) fun i ↦ coeFn_inclusionLp_sub_ae_eq_smul_sub
-      (hw i) (hu₀' i)
-  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ by rw [map_sub, hQe, sub_zero]),
-    hun.trans ?_⟩
-  calc K₂ * ‖fun i ↦ w i - inclusion hk1 (u₀ i)‖ ≤ K₂ * (‖w‖ + ‖u₀‖) := by
-        gcongr
-        exact (norm_sub_le w fun i ↦ inclusion hk1 (u₀ i)).trans (by gcongr)
-    _ ≤ K₂ * (‖w‖ + K₀ * ‖w‖) := by gcongr
-    _ = K₂ * (1 + K₀) * ‖w‖ := by ring
+  exact exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero hx hsol
+    hframe hax hK₂ (hK₂b x D hx hsol hframe hD hD₀ hxb) hw hy₀ horth hu₀ hu₀n
 
 /-- **The derivative of the adjoints of the orthogonal right inverses.** Let `x` be a smooth plane
 vortex with the degree-`m` end framing, `a` a family of `L∞` coefficients, differentiable at `p₀`,
@@ -437,6 +442,93 @@ theorem fderiv_adjoint_orthogonalRightInverse_apply_eq {m : ℕ}
   rw [adjoint_inner_left, adjoint_inner_left, ContinuousLinearMap.comp_apply, h1, inner_add_right,
     inner_neg_right, inner_sub_left, h4]
   linarith
+
+/-- **The weighted Sobolev estimate for the parameter derivative of the adjoints of the orthogonal
+right inverses, for any weight.** Let `x` be a smooth plane vortex with the degree-`m` end framing,
+`a` a family of `L∞` coefficients, differentiable at `p₀`, with `a p₀` the class of `x`, `Q p` the
+right inverse of the realization `L_(a p)` with values `L²`-orthogonal to its kernel, read as an
+operator on `L²(ℂ; ℝ⁴)` through the values of the fields, `Z = Z(Da(p₀) v, ·)`, and `φ` a real
+weight. Suppose that, for the coordinates in `H^k(ℂ)` and `H^(k+1)(ℂ)` of the fields multiplied
+by `φ`, `Q(p₀)†` and `Q(p₀)` are bounded from `H^k` to `H^(k+1)` by `KA` and `KQ`, and `Z` and
+`Z†` from `H^(k+1)` to `H^k` by `CZ` and `CZt`. Let the coordinates of `φ g` be given by
+`w : Fin 4 → H^k(ℂ)`, and let `y₀` be a kernel element of `L_(a p₀)` whose values are the
+`L²`-orthogonal projection of `g` onto the values of the kernel, with `φ y₀` having coordinates
+`u₀ : Fin 4 → H^(k+1)(ℂ)`, `‖u₀‖ ≤ K₀ ‖w‖`. Then the coordinates of `φ (Q†)' g`, for the
+derivative `(Q†)'` of the adjoints at `p₀` along `v`, are given by some `u : Fin 4 → H^(k+1)(ℂ)`
+with `‖u‖ ≤ KA (KQ CZ K₀ + CZt KA) ‖w‖`.
+
+Indeed `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))`
+(`fderiv_adjoint_orthogonalRightInverse_apply_eq`). -/
+theorem exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero
+    {m : ℕ} {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x)
+    (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {a : X → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {p₀ : X} (hax : a p₀ =ᵐ[μ⊤] x)
+    (ha : DifferentiableAt ℝ a p₀) (v : X) {φ : ℂ → ℝ} {k : ℕ} {KA KQ CZ CZt K₀ : ℝ}
+    (hKA : 0 ≤ KA) (hKQ : 0 ≤ KQ) (hCZ : 0 ≤ CZ) (hCZt : 0 ≤ CZt)
+    (hA : ∀ (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (w : Fin 4 → H^{(k : ℝ)}(ℂ)),
+      (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (w i)) =ᵐ[volume] fun z ↦ ((φ z • f z) i : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+          fun z ↦ ((φ z • ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+            orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p₀))) f z) i :
+              ℂ)) ∧
+        ‖u‖ ≤ KA * ‖w‖)
+    (hQ : ∀ (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (w : Fin 4 → H^{(k : ℝ)}(ℂ)),
+      (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (w i)) =ᵐ[volume] fun z ↦ ((φ z • f z) i : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+          fun z ↦ ((φ z • sobolevFieldValues (orthogonalRightInverse sobolevFieldValues
+            (sobolevGaugeFixedOperator (a p₀)) f) z) i : ℂ)) ∧
+        ‖u‖ ≤ KQ * ‖w‖)
+    (hZ : ∀ (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume] fun z ↦ ((φ z • f z) i : ℂ)) →
+      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (W i)) =ᵐ[volume]
+          fun z ↦ ((φ z • gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (fderiv ℝ a p₀ v) f z) i : ℂ)) ∧
+        ‖W‖ ≤ CZ * ‖u‖)
+    (hZt : ∀ (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume] fun z ↦ ((φ z • f z) i : ℂ)) →
+      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (W i)) =ᵐ[volume]
+          fun z ↦ ((φ z • ContinuousLinearMap.adjoint
+            (gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (fderiv ℝ a p₀ v)) f z) i : ℂ)) ∧
+        ‖W‖ ≤ CZt * ‖u‖)
+    {g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {w : Fin 4 → H^{(k : ℝ)}(ℂ)}
+    (hw : ∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (w i)) =ᵐ[volume] fun z ↦ ((φ z • g z) i : ℂ))
+    {y₀ : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2} (hy₀ : y₀ ∈ (sobolevGaugeFixedOperator (a p₀)).ker)
+    (horth : ∀ y ∈ (sobolevGaugeFixedOperator (a p₀)).ker,
+      ⟪g - sobolevFieldValues y₀, sobolevFieldValues y⟫ = 0)
+    {u₀ : Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    (hu₀ : ∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
+      fun z ↦ ((φ z • sobolevFieldValues y₀ z) i : ℂ)) (hu₀n : ‖u₀‖ ≤ K₀ * ‖w‖) :
+    ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+        fun z ↦ ((φ z • fderiv ℝ (fun p ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+          orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p)))) p₀ v
+            g z) i : ℂ)) ∧
+      ‖u‖ ≤ KA * (KQ * CZ * K₀ + CZt * KA) * ‖w‖ := by
+  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
+  -- `Z y₀`, `Q (Z y₀)`, `Q† g` and `Z† (Q† g)`.
+  obtain ⟨WS, hWS, hWSn⟩ := hZ _ u₀ hu₀
+  obtain ⟨uS, huS, huSn⟩ := hQ _ WS hWS
+  obtain ⟨ug, hug, hugn⟩ := hA g w hw
+  obtain ⟨W, hW, hWn⟩ := hZt _ ug hug
+  obtain ⟨huSn', huS'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) huS
+  -- `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))`, and the estimate for `Q†` applies.
+  obtain ⟨u, hu, hun⟩ := hA _ (fun i ↦ inclusion hk1 (uS i) - W i) fun i ↦
+    coeFn_inclusionLp_sub_ae_eq_smul_sub (huS' i) (hW i)
+  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ ?_), hun.trans ?_⟩
+  · rw [fderiv_adjoint_orthogonalRightInverse_apply_eq hx hsol hframe hax ha v g hy₀ horth]
+  calc KA * ‖fun i ↦ inclusion hk1 (uS i) - W i‖ ≤ KA * (‖uS‖ + ‖W‖) := by
+        gcongr
+        exact (norm_sub_le (fun i ↦ inclusion hk1 (uS i)) W).trans (by gcongr)
+    _ ≤ KA * (KQ * (CZ * (K₀ * ‖w‖)) + CZt * (KA * ‖w‖)) := by
+        gcongr
+        · exact huSn.trans (by gcongr; exact hWSn.trans (by gcongr))
+        · exact hWn.trans (by gcongr)
+    _ = KA * (KQ * CZ * K₀ + CZt * KA) * ‖w‖ := by ring
 
 /-- **The coordinates of `Q (Z y)`.** For every degree `m`, radius `R₀`, bound `B`, rate
 `|c| < 1/2` and order `k` there is a constant `K` with the following property, where
@@ -526,35 +618,22 @@ theorem
       hc k
   obtain ⟨K₀, hK₀, hK₀b⟩ :=
     exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq m R₀ B hc k
-  obtain ⟨KS, hKS, hKSb⟩ :=
-    exists_forall_exists_inclusionLp_ae_eq_orthogonalRightInverse_holderL m R₀ B hc k
+  obtain ⟨KQ, hKQ, hKQb⟩ :=
+    exists_forall_norm_exp_mul_smul_orthogonalRightInverse_le_of_forall_mem_norm_le m R₀ B hc k
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_holderL k
   obtain ⟨Ct, hCt, hCtb⟩ := exists_forall_exists_inclusionLp_ae_eq_adjoint_holderL k
-  refine ⟨KA * (KS * K₀ + Ct * KA), by positivity, ?_⟩
+  refine ⟨KA * (KQ * C * K₀ + Ct * KA), by positivity, ?_⟩
   intro x D hx hbound hxb hsol hframe hD hD₀ X _ _ a p₀ hax ha v β M hb hβ hβb g w hw
   have hM : 0 ≤ M := (norm_nonneg _).trans (hβb 0 0 (Nat.zero_le k) 0)
-  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
-  -- The projection `y₀` of `g` onto the values of the kernel, `Q (Z y₀)`, `Q† g` and `Z† (Q† g)`.
   obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ :=
     hK₀b x D hx hbound hxb hsol hframe hD hD₀ (a p₀) hax g w hw
-  obtain ⟨uS, huS, huSn⟩ :=
-    hKSb x D hx hxb hsol hframe hD hD₀ (a p₀) hax _ β M hb hβ hβb _ u₀ hu₀
-  obtain ⟨ug, hug, hugn⟩ := hKAb x D hx hbound hxb hsol hframe hD hD₀ (a p₀) hax g w hw
-  obtain ⟨W, hW, hWn⟩ := hCtb _ β M _ hb hβ hβb _ ug hug
-  obtain ⟨huSn', huS'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) huS
-  -- `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))`, and the estimate for `Q†` applies.
-  obtain ⟨u, hu, hun⟩ := hKAb x D hx hbound hxb hsol hframe hD hD₀ (a p₀) hax _
-    (fun i ↦ inclusion hk1 (uS i) - W i) fun i ↦ coeFn_inclusionLp_sub_ae_eq_smul_sub
-      (huS' i) (hW i)
-  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ ?_), hun.trans ?_⟩
-  · rw [fderiv_adjoint_orthogonalRightInverse_apply_eq hx hsol hframe hax ha v g hy₀ horth]
-  calc KA * ‖fun i ↦ inclusion hk1 (uS i) - W i‖ ≤ KA * (‖uS‖ + ‖W‖) := by
-        gcongr
-        exact (norm_sub_le (fun i ↦ inclusion hk1 (uS i)) W).trans (by gcongr)
-    _ ≤ KA * (KS * M * (K₀ * ‖w‖) + Ct * M * (KA * ‖w‖)) := by
-        gcongr
-        · exact huSn.trans (by gcongr)
-        · exact hWn.trans (by gcongr)
-    _ = KA * (KS * K₀ + Ct * KA) * M * ‖w‖ := by ring
+  obtain ⟨u, hu, hun⟩ :=
+    exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero hx hsol
+      hframe hax ha v hKA hKQ (mul_nonneg hC hM) (mul_nonneg hCt hM)
+      (hKAb x D hx hbound hxb hsol hframe hD hD₀ (a p₀) hax)
+      (hKQb x D hx hxb hsol hframe hD hD₀ (a p₀) hax) (hCb _ β M _ hb hβ hβb)
+      (hCtb _ β M _ hb hβ hβb) hw hy₀ horth hu₀ hu₀n
+  exact ⟨u, hu, hun.trans_eq (by ring)⟩
 
 /-! ### The second parameter derivative of the adjoints -/
 

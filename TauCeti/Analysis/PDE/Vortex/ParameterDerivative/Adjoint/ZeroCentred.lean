@@ -50,7 +50,12 @@ orthogonal complement of the kernel the zero-centred estimate for `Q†` of
 `TauCeti.Analysis.PDE.Vortex.WindowEstimate` applies. The derivative is again given through `Q†`,
 `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))` with `Z = Z(Da(p₀) v, ·)`
 (`TauCeti.Vortex.fderiv_adjoint_orthogonalRightInverse_apply_eq`), and the zero-centred
-estimates for `Q` and `Q†` and multiplication by `Da(p₀) v` on `H^k` bound each term.
+estimates for `Q` and `Q†` and multiplication by `Da(p₀) v` on `H^k` bound each term. Both
+reductions are the weight-generic ones of
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`
+(`exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero`,
+`exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero`),
+applied with the weight `exp(c Φ_D)`.
 
 ## References
 
@@ -131,43 +136,6 @@ theorem exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq_sof
   gcongr
   exact hen.trans_eq (by push_cast; ring)
 
-/-- `exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm` for a measure equal to
-the volume, such as the volume restricted to the whole plane, in which the values of the fields of
-`H¹(ℂ)⁴` are taken. -/
-private theorem exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm_of_eq_volume
-    (m : ℕ) (B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
-    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
-      (∀ z, equation x z = 0) →
-      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
-      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
-      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
-      ∀ {μ : Measure ℂ}, μ = volume →
-      ∀ Q : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
-      (∀ f η, ContDiff ℝ 2 η → HasCompactSupport η →
-        ∫ z, ⟪Q f z, gaugeFixedAdjoint x η z⟫ ∂μ = ∫ z, ⟪f z, η z⟫ ∂μ) →
-      (∀ f w : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
-        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
-          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ ∂μ = 0) →
-        ∫ z, ⟪Q f z, w z⟫ ∂μ = 0) →
-      ∀ g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
-      (∀ w : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ,
-        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
-          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ ∂μ = 0) →
-        ∫ z, ⟪g z, w z⟫ ∂μ = 0) →
-      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
-      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume]
-        fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • g z) a : ℂ)) →
-      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
-        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume]
-          fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) •
-            ContinuousLinearMap.adjoint Q g z) a : ℂ)) ∧
-        ‖u‖ ≤ K * ‖v‖ := by
-  obtain ⟨K, hK, h⟩ :=
-    exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm m B hc k
-  refine ⟨K, hK, fun x D hx hsol hframe hD hxb μ hμ ↦ ?_⟩
-  subst hμ
-  exact h x D hx hsol hframe hD hxb
-
 /-- **The weighted Sobolev estimate centred on the zeros for the adjoint of the orthogonal right
 inverse, uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and
 order `k` there is a constant `K` with the following property. Let `x` be a smooth plane vortex
@@ -205,37 +173,12 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_adjoint_orthogonalRightInver
   obtain ⟨K₀, hK₀, hK₀b⟩ :=
     exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq_softMinDist m B hc k
   obtain ⟨K₂, hK₂, hK₂b⟩ :=
-    exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm_of_eq_volume m B hc k
+    exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm m B hc k
   refine ⟨K₂ * (1 + K₀), by positivity, ?_⟩
   intro x D hx hbound hxb hsol hframe hD a hax g w hw
-  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
-  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
-  set Q := orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator a)
   obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ := hK₀b x D hx hbound hxb hsol hframe hD a hax g w hw
-  -- `Q†` vanishes on the values of the kernel, so `Q† g = Q† (g - y₀)`.
-  have hQe : ContinuousLinearMap.adjoint (sobolevFieldValues ∘L Q) (sobolevFieldValues y₀) = 0 :=
-    ext_inner_right ℝ fun f ↦ by
-      rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
-        hQ.inner_eq_zero f y₀ hy₀]
-  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
-  obtain ⟨hu₀n', hu₀'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) hu₀
-  -- Weak solutions of `L_x w = 0` are values of the kernel, orthogonal to `g - y₀` and to `Q f`.
-  obtain ⟨hweak, hQorth⟩ := integral_inner_gaugeFixedAdjoint_eq_and_integral_inner_eq_zero
-    hx.continuous hax hQ
-  obtain ⟨u, hu, hun⟩ := hK₂b x D hx hsol hframe hD hxb (Measure.restrict_coe_opens_top _)
-    (sobolevFieldValues ∘L Q) hweak hQorth (g - sobolevFieldValues y₀) (fun w' hw' ↦ by
-      obtain ⟨y, hy, rfl⟩ := exists_mem_ker_sobolevFieldValues_eq hx.continuous hax hw'
-      rw [← L2.inner_def]
-      exact horth y hy)
-    (fun i ↦ w i - inclusion hk1 (u₀ i)) fun i ↦ coeFn_inclusionLp_sub_ae_eq_smul_sub
-      (hw i) (hu₀' i)
-  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ by rw [map_sub, hQe, sub_zero]),
-    hun.trans ?_⟩
-  calc K₂ * ‖fun i ↦ w i - inclusion hk1 (u₀ i)‖ ≤ K₂ * (‖w‖ + ‖u₀‖) := by
-        gcongr
-        exact (norm_sub_le w fun i ↦ inclusion hk1 (u₀ i)).trans (by gcongr)
-    _ ≤ K₂ * (‖w‖ + K₀ * ‖w‖) := by gcongr
-    _ = K₂ * (1 + K₀) * ‖w‖ := by ring
+  exact exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero hx hsol
+    hframe hax hK₂ (hK₂b x D hx hsol hframe hD hxb) hw hy₀ horth hu₀ hu₀n
 
 /-- **The weighted Sobolev estimate centred on the zeros for the parameter derivative of the
 adjoints of the orthogonal right inverses, uniformly over the moduli space.** For every degree `m`,
@@ -292,29 +235,14 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_fderiv_adjoint_orthogonalRig
   refine ⟨KA * (KQ * C * K₀ + Ct * KA), by positivity, ?_⟩
   intro x D hx hbound hxb hsol hframe hD X _ _ a p₀ hax ha v β M hb hβ hβb g w hw
   have hM : 0 ≤ M := (norm_nonneg _).trans (hβb 0 0 (Nat.zero_le k) 0)
-  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
-  -- The projection `y₀` of `g` onto the values of the kernel, `Z y₀`, `Q (Z y₀)`, `Q† g` and
-  -- `Z† (Q† g)`, with `Z = Z(Da(p₀) v, ·)`.
   obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ :=
     hK₀b x D hx hbound hxb hsol hframe hD (a p₀) hax g w hw
-  obtain ⟨WS, hWS, hWSn⟩ := hCb _ β M _ hb hβ hβb _ u₀ hu₀
-  obtain ⟨uS, huS, huSn⟩ := hKQb x D hx hxb hsol hframe hD (a p₀) hax _ WS hWS
-  obtain ⟨ug, hug, hugn⟩ := hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax g w hw
-  obtain ⟨W, hW, hWn⟩ := hCtb _ β M _ hb hβ hβb _ ug hug
-  obtain ⟨huSn', huS'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) huS
-  -- `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))`, and the estimate for `Q†` applies.
-  obtain ⟨u, hu, hun⟩ := hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax _
-    (fun i ↦ inclusion hk1 (uS i) - W i) fun i ↦ coeFn_inclusionLp_sub_ae_eq_smul_sub
-      (huS' i) (hW i)
-  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ ?_), hun.trans ?_⟩
-  · rw [fderiv_adjoint_orthogonalRightInverse_apply_eq hx hsol hframe hax ha v g hy₀ horth]
-  calc KA * ‖fun i ↦ inclusion hk1 (uS i) - W i‖ ≤ KA * (‖uS‖ + ‖W‖) := by
-        gcongr
-        exact (norm_sub_le (fun i ↦ inclusion hk1 (uS i)) W).trans (by gcongr)
-    _ ≤ KA * (KQ * (C * M * (K₀ * ‖w‖)) + Ct * M * (KA * ‖w‖)) := by
-        gcongr
-        · exact huSn.trans (by gcongr; exact hWSn.trans (by gcongr))
-        · exact hWn.trans (by gcongr)
-    _ = KA * (KQ * C * K₀ + Ct * KA) * M * ‖w‖ := by ring
+  obtain ⟨u, hu, hun⟩ :=
+    exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse_of_inner_sub_eq_zero hx hsol
+      hframe hax ha v hKA hKQ (mul_nonneg hC hM) (mul_nonneg hCt hM)
+      (hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax)
+      (hKQb x D hx hxb hsol hframe hD (a p₀) hax) (hCb _ β M _ hb hβ hβb)
+      (hCtb _ β M _ hb hβ hβb) hw hy₀ horth hu₀ hu₀n
+  exact ⟨u, hu, hun.trans_eq (by ring)⟩
 
 end TauCeti.Vortex
