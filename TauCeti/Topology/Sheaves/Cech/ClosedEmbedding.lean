@@ -38,7 +38,7 @@ of `f_* Q` is `Q(∅)`, while every Čech cohomology group on the empty space va
   with closed range and an isomorphism of coefficients `P ≅ f_* Q`, the pullback
   `Hⁿ(Y, P) ⟶ Hⁿ(X, Q)` is an isomorphism.
 * `TauCeti.Topology.cechCohomologyPushforwardIso`: the isomorphism `Hⁿ(Y, f_* Q) ≅ Hⁿ(X, Q)`,
-  natural in `Q` (`TauCeti.Topology.cechCohomologyPushforwardIso_hom_naturality`).
+  natural in `Q` (`TauCeti.Topology.cechCohomologyPushforwardIso_naturality`).
 
 ## References
 
@@ -221,7 +221,7 @@ theorem cechCohomologyPushforwardIso_hom :
 
 /-- The isomorphism `Hⁿ(Y, f_* Q) ≅ Hⁿ(X, Q)` is natural in the presheaf `Q`. -/
 @[reassoc]
-theorem cechCohomologyPushforwardIso_hom_naturality {Q' : X.Presheaf A} (γ : Q ⟶ Q') :
+theorem cechCohomologyPushforwardIso_naturality {Q' : X.Presheaf A} (γ : Q ⟶ Q') :
     (cechCohomology Y A n).map ((TopCat.Presheaf.pushforward A f).map γ) ≫
         (cechCohomologyPushforwardIso hf hr n Q').hom =
       (cechCohomologyPushforwardIso hf hr n Q).hom ≫ (cechCohomology X A n).map γ := by
