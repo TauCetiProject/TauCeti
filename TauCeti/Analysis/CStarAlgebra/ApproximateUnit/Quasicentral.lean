@@ -49,8 +49,12 @@ The proof follows Arveson's Hahn–Banach / Mazur convexification argument:
    (`TwoSidedIdeal.exists_ge_norm_lt_one_commutator_lt`).
 3. These sections form a filter basis for `TwoSidedIdeal.quasicentralApproximateUnit I : Filter A`,
    whose pullback to `I.toNonUnitalStarSubalgebra` refines the canonical approximate unit of `I`,
-   yielding `TwoSidedIdeal.exists_quasicentral_approximateUnit` and, in the separable case,
-   `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit`.
+   yielding `TwoSidedIdeal.exists_quasicentral_approximateUnit`,
+   `TwoSidedIdeal.exists_quasicentral_isIncreasingApproximateUnit`,
+   `TwoSidedIdeal.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt`, and in the separable case
+   `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit` and
+   `TwoSidedIdeal.exists_seq_quasicentral_isIncreasingApproximateUnit` (together with their
+   `NonUnitalStarSubalgebra` variants).
 
 ## Main declarations
 
@@ -64,10 +68,17 @@ The proof follows Arveson's Hahn–Banach / Mazur convexification argument:
   of a closed two-sided ideal, with basis `TwoSidedIdeal.hasBasis_quasicentralApproximateUnit`,
   membership characterization `TwoSidedIdeal.mem_quasicentralApproximateUnit_iff`, and universal
   property `TwoSidedIdeal.le_quasicentralApproximateUnit_iff`.
-* `TwoSidedIdeal.exists_quasicentral_approximateUnit`: existence of a positive contractive
-  quasicentral approximate unit filter for any closed two-sided ideal.
-* `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit`: in a separable C⋆-algebra, every closed
-  two-sided ideal admits a monotone increasing sequential quasicentral approximate unit.
+* `TwoSidedIdeal.exists_quasicentral_approximateUnit`,
+  `TwoSidedIdeal.exists_quasicentral_isIncreasingApproximateUnit`,
+  `TwoSidedIdeal.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt`,
+  `NonUnitalStarSubalgebra.exists_quasicentral_isIncreasingApproximateUnit`, and
+  `NonUnitalStarSubalgebra.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt`: existence and
+  quantitative finite-family forms of a positive contractive quasicentral approximate unit.
+* `TwoSidedIdeal.exists_seq_quasicentral_approximateUnit`,
+  `TwoSidedIdeal.exists_seq_quasicentral_isIncreasingApproximateUnit`, and
+  `NonUnitalStarSubalgebra.exists_seq_quasicentral_isIncreasingApproximateUnit`: in a separable
+  C⋆-algebra, every closed two-sided ideal admits a monotone increasing sequential quasicentral
+  approximate unit.
 
 ## References
 
@@ -524,8 +535,178 @@ theorem exists_seq_quasicentral_approximateUnit [TopologicalSpace.SeparableSpace
         (hf_comm m (seq m).val (seq m).property.1 (seq m).property.2 k hm).le
   exact ⟨u, hu_mono, hu_prop, hu_mul_right, hu_mul_left, hu_comm⟩
 
+/-- **Arveson's theorem:** every closed two-sided ideal `I` of a C⋆-algebra `A` admits a
+quasicentral increasing approximate unit `l : Filter I` of strict contractions eventually
+dominating any strict positive contraction `u₀`, meaning `l.IsIncreasingApproximateUnit` and
+`(e : A) * a - a * (e : A) → 0` along `l` for every `a : A`. -/
+theorem exists_quasicentral_isIncreasingApproximateUnit :
+    ∃ l : Filter I, l.IsIncreasingApproximateUnit ∧
+      (∀ u₀ : I, 0 ≤ u₀ → ‖u₀‖ < 1 → ∀ᶠ e in l, u₀ ≤ e ∧ ‖e‖ < 1) ∧
+      ∀ a : A, Tendsto (fun e : I => (e : A) * a - a * (e : A)) l (𝓝 0) := by
+  let l₁ : Filter A := I.quasicentralApproximateUnit ⊓ 𝓟 (Metric.ball (0 : A) 1)
+  have hl₁_neBot : l₁.NeBot := by
+    refine (I.hasBasis_quasicentralApproximateUnit.inf_principal
+      (Metric.ball (0 : A) 1)).neBot_iff.mpr fun {p} hp => ?_
+    obtain ⟨e, heI, he_ge, he_norm, he_comm⟩ :=
+      I.exists_ge_norm_lt_one_commutator_lt p.fst.property.1 p.fst.property.2.1
+        p.fst.property.2.2 p.snd.fst hp
+    exact ⟨e, ⟨heI, he_ge, he_norm.le, he_comm⟩, by simpa using he_norm⟩
+  let lS : Filter I.toNonUnitalStarSubalgebra := l₁.comap ((↑) : I.toNonUnitalStarSubalgebra → A)
+  have hmemS : (I.toNonUnitalStarSubalgebra : Set A) ∈ l₁ :=
+    Filter.mem_inf_of_left (I.eventually_mem_quasicentralApproximateUnit.mono fun _ he =>
+      I.mem_toNonUnitalStarSubalgebra.mpr he.1)
+  have hlS_neBot : lS.NeBot :=
+    Filter.comap_coe_neBot_of_le_principal (le_principal_iff.mpr hmemS)
+  have hlS : lS.IsIncreasingApproximateUnit :=
+    I.isIncreasingApproximateUnit_comap_quasicentralApproximateUnit.mono
+      (Filter.comap_mono inf_le_left)
+  let φ := I.toNonUnitalStarSubalgebraEquiv.symm
+  refine ⟨lS.map φ, hlS.map φ φ.surjective, fun u₀ hu₀_0 hu₀_1 => ?_, fun a => ?_⟩
+  · rw [eventually_map, eventually_comap]
+    have hge : ∀ᶠ e : A in I.quasicentralApproximateUnit, (u₀ : A) ≤ e :=
+      Filter.mem_of_superset
+        (I.hasBasis_quasicentralApproximateUnit.mem_of_mem
+          (i := (⟨u₀, u₀.property, hu₀_0, hu₀_1⟩, ∅, 1)) zero_lt_one)
+        fun _ he => he.2.1
+    have hball : ∀ᶠ e : A in 𝓟 (Metric.ball (0 : A) 1), ‖e‖ < 1 := by
+      simp [Metric.mem_ball, dist_zero_right]
+    filter_upwards [hge.filter_mono inf_le_left, hball.filter_mono inf_le_right] with
+      y hy_ge hy_norm x hx
+    rw [← hx] at hy_ge hy_norm
+    refine ⟨?_, ?_⟩
+    · change (u₀ : A) ≤ (φ x : A)
+      rw [show (φ x : A) = x from I.coe_toNonUnitalStarSubalgebraEquiv_symm_apply x]
+      exact hy_ge
+    · change ‖(φ x : A)‖ < 1
+      rw [show (φ x : A) = x from I.coe_toNonUnitalStarSubalgebraEquiv_symm_apply x]
+      exact hy_norm
+  · rw [tendsto_map'_iff]
+    refine (((I.tendsto_commutator_quasicentralApproximateUnit a).mono_left
+      inf_le_left).comp tendsto_comap).congr fun x => ?_
+    simp [φ]
+
+/-- Quantitative finite-family **Arveson lemma** for closed two-sided ideals: given a strict
+positive contraction `u₀ ∈ I`, finite families `f : ι → A` and `g : κ → I`, and `ε > 0`, some
+strict contraction `e ∈ I` with `u₀ ≤ e` simultaneously left-approximates `g` and commutes with `f`
+within `ε`. -/
+theorem exists_ge_norm_lt_one_mul_sub_lt_commutator_lt {u₀ : I} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1)
+    {ι κ : Type*} [Finite ι] [Finite κ] (f : ι → A) (g : κ → I) {ε : ℝ} (hε : 0 < ε) :
+    ∃ e : I, u₀ ≤ e ∧ ‖e‖ < 1 ∧
+      (∀ j, ‖e * g j - g j‖ < ε) ∧
+      (∀ i, ‖(e : A) * f i - f i * (e : A)‖ < ε) := by
+  obtain ⟨l, hl, hstrict, hcomm⟩ := I.exists_quasicentral_isIncreasingApproximateUnit
+  have := hl.neBot
+  have hg : ∀ᶠ e : I in l, ∀ j : κ, ‖e * g j - g j‖ < ε :=
+    eventually_all.mpr fun j =>
+      (tendsto_iff_norm_sub_tendsto_zero.mp (hl.tendsto_mul_right (g j))).eventually
+        (gt_mem_nhds hε)
+  have hf : ∀ᶠ e : I in l, ∀ i : ι, ‖(e : A) * f i - f i * (e : A)‖ < ε :=
+    eventually_all.mpr fun i => by
+      simpa [dist_zero_right] using Metric.tendsto_nhds.mp (hcomm (f i)) ε hε
+  obtain ⟨e, ⟨he_ge, he_norm⟩, he_g, he_f⟩ := ((hstrict u₀ hu₀ hu₀_norm).and (hg.and hf)).exists
+  exact ⟨e, he_ge, he_norm, he_g, he_f⟩
+
+/-- Separable sequential form of **Arveson's theorem:** when `A` is separable, every closed
+two-sided ideal `I` of `A` admits a monotone sequence `u : ℕ → I` of nonnegative strict
+contractions forming a quasicentral increasing approximate unit of `I`. -/
+theorem exists_seq_quasicentral_isIncreasingApproximateUnit [TopologicalSpace.SeparableSpace A] :
+    ∃ u : ℕ → I, Monotone u ∧ (∀ n, 0 ≤ u n) ∧ (∀ n, ‖u n‖ < 1) ∧
+      (atTop.map u).IsIncreasingApproximateUnit ∧
+      ∀ a : A, Tendsto (fun n => (u n : A) * a - a * (u n : A)) atTop (𝓝 0) := by
+  obtain ⟨u, hu_mono, hu_prop, hu_mul_right, _, hu_comm⟩ :=
+    I.exists_seq_quasicentral_approximateUnit
+  let uI : ℕ → I := fun n => ⟨u n, (hu_prop n).1⟩
+  refine ⟨uI, fun _ _ hmn => hu_mono hmn, fun n => (hu_prop n).2.1, fun n => (hu_prop n).2.2,
+    ?_, hu_comm⟩
+  refine Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right
+    (eventually_map.mpr (.of_forall fun n => (hu_prop n).2.1))
+    (eventually_map.mpr (.of_forall fun n => (hu_prop n).2.2.le))
+    fun x => tendsto_map'_iff.mpr ?_
+  exact Topology.IsInducing.subtypeVal.tendsto_nhds_iff.mpr (hu_mul_right (x : A) x.property)
+
 end Quasicentral
 
 end TwoSidedIdeal
+
+namespace NonUnitalStarSubalgebra
+
+section Quasicentral
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- Quantitative finite-family **Arveson lemma** for closed star ideals: given a strict positive
+contraction `u₀ ∈ S`, finite families `f : ι → A` and `g : κ → S`, and `ε > 0`, some strict
+contraction `e ∈ S` with `u₀ ≤ e` simultaneously left-approximates `g` and commutes with `f` within
+`ε`. -/
+theorem exists_ge_norm_lt_one_mul_sub_lt_commutator_lt
+    (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S)
+    {u₀ : S} (hu₀ : 0 ≤ u₀) (hu₀_norm : ‖u₀‖ < 1)
+    {ι κ : Type*} [Finite ι] [Finite κ] (f : ι → A) (g : κ → S) {ε : ℝ} (hε : 0 < ε) :
+    ∃ e : S, u₀ ≤ e ∧ ‖e‖ < 1 ∧
+      (∀ j, ‖e * g j - g j‖ < ε) ∧
+      (∀ i, ‖(e : A) * f i - f i * (e : A)‖ < ε) := by
+  let I := S.toTwoSidedIdeal hmul
+  let ψ := S.toTwoSidedIdealEquiv hmul
+  obtain ⟨eI, heI_u₀, heI_norm, heI_g, heI_f⟩ :=
+    I.exists_ge_norm_lt_one_mul_sub_lt_commutator_lt (u₀ := ψ u₀)
+      ((S.toTwoSidedIdealEquiv_nonneg_iff hmul).mpr hu₀)
+      ((S.norm_toTwoSidedIdealEquiv hmul u₀).symm ▸ hu₀_norm) f (fun j => ψ (g j)) hε
+  refine ⟨ψ.symm eI, ?_, ?_, fun j => ?_, fun i => ?_⟩
+  · rw [← ψ.symm_apply_apply u₀]
+    exact (S.toTwoSidedIdealEquiv_symm_le_iff hmul).mpr heI_u₀
+  · exact (S.norm_toTwoSidedIdealEquiv_symm hmul eI).symm ▸ heI_norm
+  · rw [← ψ.symm_apply_apply (g j), ← map_mul, ← map_sub, S.norm_toTwoSidedIdealEquiv_symm]
+    exact heI_g j
+  · simpa only [ψ, S.coe_toTwoSidedIdealEquiv_symm_apply] using heI_f i
+
+/-- **Arveson's theorem** for closed star ideals: every closed `NonUnitalStarSubalgebra ℂ A` closed
+under left multiplication by `A` admits an increasing approximate unit `l` of strict contractions
+eventually dominating any strict positive contraction `u₀` and quasicentral in `A`, meaning
+`(e : A) * a - a * (e : A) → 0` along `l` for every `a : A`. -/
+theorem exists_quasicentral_isIncreasingApproximateUnit
+    (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) :
+    ∃ l : Filter S, l.IsIncreasingApproximateUnit ∧
+      (∀ u₀ : S, 0 ≤ u₀ → ‖u₀‖ < 1 → ∀ᶠ e in l, u₀ ≤ e ∧ ‖e‖ < 1) ∧
+      ∀ a : A, Tendsto (fun e : S => (e : A) * a - a * (e : A)) l (𝓝 0) := by
+  let I := S.toTwoSidedIdeal hmul
+  let ψ := (S.toTwoSidedIdealEquiv hmul).symm
+  obtain ⟨lI, hlI, hstrict, hcomm⟩ := I.exists_quasicentral_isIncreasingApproximateUnit
+  refine ⟨lI.map ψ, hlI.map ψ ψ.surjective, fun u₀ hu₀_0 hu₀_1 => ?_, fun a => ?_⟩
+  · rw [eventually_map]
+    refine (hstrict (ψ.symm u₀)
+      ((S.toTwoSidedIdealEquiv_nonneg_iff hmul).mpr hu₀_0)
+      ((S.norm_toTwoSidedIdealEquiv hmul u₀).symm ▸ hu₀_1)).mono fun e he => ⟨?_, ?_⟩
+    · rw [← ψ.apply_symm_apply u₀]
+      exact (S.toTwoSidedIdealEquiv_symm_le_iff hmul).mpr he.1
+    · exact (S.norm_toTwoSidedIdealEquiv_symm hmul e).symm ▸ he.2
+  · rw [tendsto_map'_iff]
+    simpa only [ψ, Function.comp_def, S.coe_toTwoSidedIdealEquiv_symm_apply] using hcomm a
+
+/-- Separable sequential form of Arveson's theorem for closed star ideals: when `A` is separable,
+`S` admits a monotone sequence `u : ℕ → S` of nonnegative strict contractions forming a
+quasicentral increasing approximate unit of `S`. -/
+theorem exists_seq_quasicentral_isIncreasingApproximateUnit [TopologicalSpace.SeparableSpace A]
+    (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) :
+    ∃ u : ℕ → S, Monotone u ∧ (∀ n, 0 ≤ u n) ∧ (∀ n, ‖u n‖ < 1) ∧
+      (atTop.map u).IsIncreasingApproximateUnit ∧
+      ∀ a : A, Tendsto (fun n => (u n : A) * a - a * (u n : A)) atTop (𝓝 0) := by
+  let I := S.toTwoSidedIdeal hmul
+  let ψ := (S.toTwoSidedIdealEquiv hmul).symm
+  obtain ⟨uI, huI_mono, huI_0, huI_1, huI_approx, huI_comm⟩ :=
+    I.exists_seq_quasicentral_isIncreasingApproximateUnit
+  refine ⟨fun n => ψ (uI n),
+    fun _ _ hmn => (S.toTwoSidedIdealEquiv_symm_le_iff hmul).mpr (huI_mono hmn),
+    fun n => (S.toTwoSidedIdealEquiv_symm_nonneg_iff hmul).mpr (huI_0 n),
+    fun n => (S.norm_toTwoSidedIdealEquiv_symm hmul (uI n)).symm ▸ huI_1 n, ?_, ?_⟩
+  · have heq : atTop.map (fun n => ψ (uI n)) = (atTop.map uI).map ψ := (Filter.map_map).symm
+    exact heq ▸ huI_approx.map ψ ψ.surjective
+  · simpa only [ψ, S.coe_toTwoSidedIdealEquiv_symm_apply] using huI_comm
+
+end Quasicentral
+
+end NonUnitalStarSubalgebra
 
 end

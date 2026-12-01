@@ -26,7 +26,7 @@ while `(c • e) * a ∈ I` by left ideal absorption. For self-adjointness, the 
 `⋆`-subalgebra of `A`, hence a nonunital C⋆-algebra containing `star a * a` for every `a ∈ I`.
 Along the increasing approximate unit `e` of `S`, right ideal absorption gives
 `(e : A) * star a ∈ I`, while
-`Filter.IsIncreasingApproximateUnit.tendsto_mul_star_of_star_mul_self_mem` gives
+`Filter.IsApproximateUnit.tendsto_mul_right_star_of_star_mul_self_mem` gives
 `(e : A) * star a → star a` (see, e.g., Gerard J. Murphy, *C*-Algebras and Operator Theory*,
 Theorem 3.1.3, or Kenneth R. Davidson, *C*-Algebras by Example*, Theorem I.5.3).
 
@@ -39,6 +39,9 @@ Theorem 3.1.3, or Kenneth R. Davidson, *C*-Algebras by Example*, Theorem I.5.3).
   C⋆-algebras are closed under `star`.
 * `TwoSidedIdeal.toSubmodule` and `TwoSidedIdeal.toNonUnitalStarSubalgebra`: bundle a closed
   two-sided ideal of a C⋆-algebra as a `Submodule ℂ A` and as a `NonUnitalStarSubalgebra ℂ A`.
+* `NonUnitalStarSubalgebra.toTwoSidedIdeal` and `NonUnitalStarSubalgebra.toTwoSidedIdealEquiv`:
+  conversely, bundle a `NonUnitalStarSubalgebra` closed under left multiplication by `A` as a
+  `TwoSidedIdeal A`, together with its `⋆`-isomorphism when closed in a C⋆-algebra.
 * `TwoSidedIdeal.nonUnitalCStarAlgebra`: a closed two-sided ideal `I : TwoSidedIdeal A` is a
   `NonUnitalCStarAlgebra` on its subtype carrier, with canonical isometric `⋆`-monomorphism
   `TwoSidedIdeal.starAlgHom : I →⋆ₙₐ[ℂ] A`, `⋆`-isomorphism
@@ -119,7 +122,7 @@ theorem star_mem_of_isClosed {a : A} (ha : a ∈ I) : star a ∈ I := by
   have := hl.neBot
   have hmem : star a * a ∈ S := L.mem_starSubalgebra.mpr
     ⟨I.mul_mem_left (star a) a ha, by rw [star_mul, star_star]; exact I.mul_mem_left (star a) a ha⟩
-  refine hI.mem_of_tendsto (hl.tendsto_mul_star_of_star_mul_self_mem hmem) ?_
+  refine hI.mem_of_tendsto (hl.tendsto_mul_right_star_of_star_mul_self_mem hmem) ?_
   exact Eventually.of_forall fun e =>
     I.mul_mem_right (e : A) (star a) (L.mem_starSubalgebra.mp e.property).1
 
@@ -346,6 +349,134 @@ theorem coe_topologicalClosure_span_eq_closure_span_univ_mul_univ {A : Type*}
       (J.mul_mem_left x _ (TwoSidedIdeal.le_topologicalClosure _ (TwoSidedIdeal.subset_span hb)))
 
 end TwoSidedIdeal
+
+namespace NonUnitalStarSubalgebra
+
+section TwoSidedIdeal
+
+variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A] [StarMul A]
+
+/-- Bundle a `NonUnitalStarSubalgebra` closed under left multiplication by elements of `A` as a
+`TwoSidedIdeal A` with the same underlying carrier. -/
+def toTwoSidedIdeal (S : NonUnitalStarSubalgebra R A)
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) : TwoSidedIdeal A :=
+  TwoSidedIdeal.mk' (S : Set A) S.zero_mem S.add_mem S.neg_mem
+    (fun hx => hmul _ _ hx)
+    (fun {x a} hx => by
+      simpa [star_mul, star_star] using star_mem (hmul (star a) (star x) (star_mem hx)))
+
+@[simp]
+theorem coe_toTwoSidedIdeal (S : NonUnitalStarSubalgebra R A)
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) :
+    ((S.toTwoSidedIdeal hmul : TwoSidedIdeal A) : Set A) = S :=
+  Set.ext fun _ => TwoSidedIdeal.mem_mk' ..
+
+@[simp, grind =]
+theorem mem_toTwoSidedIdeal (S : NonUnitalStarSubalgebra R A)
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x : A} :
+    x ∈ S.toTwoSidedIdeal hmul ↔ x ∈ S := by
+  simp [toTwoSidedIdeal]
+
+instance isClosed_toTwoSidedIdeal [TopologicalSpace A]
+    (S : NonUnitalStarSubalgebra R A) [hS : IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) :
+    IsClosed ((S.toTwoSidedIdeal hmul : TwoSidedIdeal A) : Set A) := by
+  rw [coe_toTwoSidedIdeal]
+  exact hS
+
+end TwoSidedIdeal
+
+section CStarAlgebra
+
+variable {A : Type*} [NonUnitalCStarAlgebra A]
+
+@[simp]
+theorem toNonUnitalStarSubalgebra_toTwoSidedIdeal (S : NonUnitalStarSubalgebra ℂ A)
+    [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) :
+    (S.toTwoSidedIdeal hmul).toNonUnitalStarSubalgebra = S :=
+  SetLike.ext fun _ => by simp
+
+@[simp]
+theorem _root_.TwoSidedIdeal.toTwoSidedIdeal_toNonUnitalStarSubalgebra
+    (I : TwoSidedIdeal A) [IsClosed (I : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ I.toNonUnitalStarSubalgebra, a * x ∈ I.toNonUnitalStarSubalgebra) :
+    I.toNonUnitalStarSubalgebra.toTwoSidedIdeal hmul = I :=
+  SetLike.ext fun _ => by simp
+
+/-- The canonical `⋆`-algebra isomorphism between a closed `NonUnitalStarSubalgebra ℂ A` closed
+under left multiplication and its associated closed two-sided ideal `S.toTwoSidedIdeal hmul`. -/
+def toTwoSidedIdealEquiv (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) :
+    S ≃⋆ₐ[ℂ] S.toTwoSidedIdeal hmul where
+  toFun x := ⟨x, (S.mem_toTwoSidedIdeal hmul).mpr x.property⟩
+  invFun x := ⟨x, (S.mem_toTwoSidedIdeal hmul).mp x.property⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Subtype.ext rfl
+  map_mul' _ _ := Subtype.ext rfl
+  map_add' _ _ := Subtype.ext rfl
+  map_smul' _ _ := Subtype.ext rfl
+  map_star' _ := Subtype.ext rfl
+
+theorem toTwoSidedIdealEquiv_apply (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S) :
+    S.toTwoSidedIdealEquiv hmul x = ⟨x, (S.mem_toTwoSidedIdeal hmul).mpr x.property⟩ :=
+  (rfl)
+
+theorem toTwoSidedIdealEquiv_symm_apply (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S.toTwoSidedIdeal hmul) :
+    (S.toTwoSidedIdealEquiv hmul).symm x = ⟨x, (S.mem_toTwoSidedIdeal hmul).mp x.property⟩ :=
+  (rfl)
+
+@[simp]
+theorem coe_toTwoSidedIdealEquiv_apply (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S) :
+    (S.toTwoSidedIdealEquiv hmul x : A) = x :=
+  (rfl)
+
+@[simp]
+theorem coe_toTwoSidedIdealEquiv_symm_apply (S : NonUnitalStarSubalgebra ℂ A)
+    [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S)
+    (x : S.toTwoSidedIdeal hmul) :
+    ((S.toTwoSidedIdealEquiv hmul).symm x : A) = x :=
+  (rfl)
+
+theorem norm_toTwoSidedIdealEquiv (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S) :
+    ‖S.toTwoSidedIdealEquiv hmul x‖ = ‖x‖ :=
+  (rfl)
+
+theorem norm_toTwoSidedIdealEquiv_symm (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
+    (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S.toTwoSidedIdeal hmul) :
+    ‖(S.toTwoSidedIdealEquiv hmul).symm x‖ = ‖x‖ :=
+  (rfl)
+
+@[simp]
+theorem toTwoSidedIdealEquiv_le_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
+    [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x y : S} :
+    S.toTwoSidedIdealEquiv hmul x ≤ S.toTwoSidedIdealEquiv hmul y ↔ x ≤ y :=
+  Iff.rfl
+
+@[simp]
+theorem toTwoSidedIdealEquiv_symm_le_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
+    [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x y : S.toTwoSidedIdeal hmul} :
+    (S.toTwoSidedIdealEquiv hmul).symm x ≤ (S.toTwoSidedIdealEquiv hmul).symm y ↔ x ≤ y :=
+  Iff.rfl
+
+@[simp]
+theorem toTwoSidedIdealEquiv_nonneg_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
+    [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x : S} :
+    0 ≤ S.toTwoSidedIdealEquiv hmul x ↔ 0 ≤ x :=
+  Iff.rfl
+
+@[simp]
+theorem toTwoSidedIdealEquiv_symm_nonneg_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
+    [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x : S.toTwoSidedIdeal hmul} :
+    0 ≤ (S.toTwoSidedIdealEquiv hmul).symm x ↔ 0 ≤ x :=
+  Iff.rfl
+
+end CStarAlgebra
+
+end NonUnitalStarSubalgebra
 
 namespace Ideal
 

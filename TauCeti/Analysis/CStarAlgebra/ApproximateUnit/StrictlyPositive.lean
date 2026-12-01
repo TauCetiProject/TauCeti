@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 public import TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Quotient
 public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
@@ -19,6 +20,7 @@ import Mathlib.Analysis.InnerProductSpace.StarOrder
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Star.Basic
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
@@ -26,6 +28,7 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Nondegenerate
 import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
+import TauCeti.Analysis.CStarAlgebra.State.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Operator.Dense
@@ -62,10 +65,12 @@ every `a : A`. When `h` is strictly positive, `eₙ` is an increasing approximat
   3. `Dense (Set.range (· * h))`;
   4. `∀ φ : A →P[ℂ] ℂ, φ ≠ 0 → 0 < (φ h).re`;
   5. `(Filter.atTop.map (strictlyPositiveApproximateUnit h)).IsIncreasingApproximateUnit`.
+  In addition, `isStrictlyPositive_iff_forall_positiveLinearMap_pos` characterizes strict positivity
+  (without assuming `0 ≤ h`) by `0 < φ h` on every nonzero `φ : A →ₚ[ℂ] ℂ`.
 * `TauCeti.CStarAlgebra.IsStrictlyPositive.of_le`, `add_nonneg`, `nonneg_add`, `smul`, `map`,
-  `dense_range_of_isNondegenerate`, and
+  `map_equiv_iff`, `ne_zero`, `dense_range_of_isNondegenerate`, and
   `tendsto_apply_strictlyPositiveApproximateUnit_of_isNondegenerate`:
-  order, cone, dense-range *-homomorphism permanence, and nondegenerate-representation actions
+  order, cone, homomorphism/equivalence permanence, and nondegenerate-representation actions
   of strict positivity.
 * `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` and
   `exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero`: constructing strictly positive
@@ -75,6 +80,11 @@ every `a : A`. When `h` is strictly positive, `eₙ` is an increasing approximat
   `exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_right`, and
   `exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_left`: characterizations of σ-unital
   C⋆-algebras (Blackadar II.4.2.4).
+* `TauCeti.CStarAlgebra.IsSigmaUnital`: typeclass for σ-unital C⋆-algebras, with
+  `isSigmaUnital_iff_exists_isStrictlyPositive`,
+  `isSigmaUnital_iff_exists_isCountablyGenerated_and_isIncreasingApproximateUnit`,
+  `isSigmaUnital_iff_exists_seq_isIncreasingApproximateUnit`, instances for unital, separable,
+  and quotient C⋆-algebras, `IsSigmaUnital.of_surjective`, and `StarAlgEquiv.isSigmaUnital_iff`.
 * `TauCeti.CStarAlgebra.exists_isStrictlyPositive_of_separableSpace` and
   `exists_seq_monotone_isIncreasingApproximateUnit_of_separableSpace`: every separable C⋆-algebra
   is σ-unital.
@@ -82,7 +92,7 @@ every `a : A`. When `h` is strictly positive, `eₙ` is an increasing approximat
 ## References
 
 * Bruce Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*,
-  Propositions II.4.2.1 and II.4.2.4.
+  Propositions II.4.2.1, II.4.2.4, and II.4.2.5.
 * Gert K. Pedersen, *C*-Algebras and their Automorphism Groups*, Proposition 3.10.5.
 * Gerard J. Murphy, *C*-Algebras and Operator Theory*, Section 3.1.
 -/
@@ -143,6 +153,13 @@ theorem isStrictlyPositive_zero_iff :
 theorem IsStrictlyPositive.of_subsingleton [Subsingleton A] {a : A} :
     CStarAlgebra.IsStrictlyPositive a :=
   Subsingleton.elim a 0 ▸ isStrictlyPositive_zero_iff.mpr inferInstance
+
+/-- In a nontrivial C⋆-algebra, every strictly positive element is nonzero. -/
+@[grind →]
+theorem IsStrictlyPositive.ne_zero [Nontrivial A] {h : A}
+    (hh : CStarAlgebra.IsStrictlyPositive h) : h ≠ 0 := by
+  rintro rfl
+  exact not_isStrictlyPositive_zero hh
 
 end Basic
 
@@ -538,7 +555,7 @@ theorem isStrictlyPositive_tfae {h : A} (hh : 0 ≤ h) :
     exact tendsto_strictlyPositiveApproximateUnit_mul_of_mem_closure_range_mul_left hh (hdense a)
   tfae_have 5 → 1 := fun hl => by
     refine isStrictlyPositive_def.mpr ⟨hh, Set.eq_univ_of_forall fun a => ?_⟩
-    exact mem_closure_of_tendsto (tendsto_map'_iff.mp (hl.tendsto_mul_self a))
+    exact mem_closure_of_tendsto (tendsto_map'_iff.mp (hl.tendsto_mul_mul a))
       (Eventually.of_forall fun n => strictlyPositiveApproximateUnit_mul_mul_mem_range h n a)
   tfae_finish
 
@@ -649,6 +666,14 @@ theorem IsStrictlyPositive.map {B F : Type*} [NonUnitalCStarAlgebra B] [PartialO
     ((hf.dense_image (map_continuous f) hh.dense_range_mul_mul).mono ?_).closure_eq⟩
   rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
   exact ⟨f a, by simp [map_mul]⟩
+
+/-- Star-algebra equivalences preserve strict positivity in both directions. -/
+@[simp]
+theorem IsStrictlyPositive.map_equiv_iff {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B]
+    [StarOrderedRing B] (e : A ≃⋆ₐ[ℂ] B) {h : A} :
+    CStarAlgebra.IsStrictlyPositive (e h) ↔ CStarAlgebra.IsStrictlyPositive h :=
+  ⟨fun hh => e.symm_apply_apply h ▸ hh.map e.symm e.symm.surjective.denseRange,
+    fun hh => hh.map e e.surjective.denseRange⟩
 
 /-- If `b : ι → A` is a summable family of nonnegative elements such that no nonzero positive
 continuous linear functional vanishes on every `b i`, then `∑' i, b i` is strictly positive. -/
@@ -790,7 +815,119 @@ theorem exists_seq_monotone_isIncreasingApproximateUnit_of_separableSpace
   exists_isStrictlyPositive_iff_exists_seq_monotone_isIncreasingApproximateUnit.mp
     exists_isStrictlyPositive_of_separableSpace
 
+/-- **Blackadar II.4.2.4 (state / positive functional characterization).** An element `h` of a
+C⋆-algebra is strictly positive if and only if `0 < φ h` for every nonzero positive linear
+functional `φ : A →ₚ[ℂ] ℂ` (no nonnegativity hypothesis on `h` is needed). -/
+theorem isStrictlyPositive_iff_forall_positiveLinearMap_pos {h : A} :
+    CStarAlgebra.IsStrictlyPositive h ↔ ∀ φ : A →ₚ[ℂ] ℂ, φ ≠ 0 → 0 < φ h := by
+  constructor
+  · intro hh φ hφ
+    have hlt := hh.re_apply_pos_of_ne_zero (φ := PositiveContinuousLinearMap.ofClass φ)
+      fun h0 => hφ (DFunLike.ext _ _ fun x => DFunLike.congr_fun h0 x)
+    refine lt_of_le_of_ne (map_nonneg φ hh.nonneg) fun h0 => ?_
+    have h0' : (PositiveContinuousLinearMap.ofClass φ) h = 0 := h0.symm
+    rw [h0', Complex.zero_re] at hlt
+    exact lt_irrefl 0 hlt
+  · intro hpos
+    have hh : 0 ≤ h := by
+      rw [TauCeti.nonneg_iff_forall_mem_stateSpace]
+      intro ψ hψ
+      let ω := TauCeti.StateSpace.toPositiveLinearMap ⟨ψ, hψ⟩
+      have hω_ne : ω ≠ 0 := fun h0 => by
+        have hnorm := TauCeti.norm_toStrongDual_of_mem_stateSpace hψ
+        have hzero : WeakDual.toStrongDual ψ = 0 := ContinuousLinearMap.ext fun x => by
+          simpa [ω] using DFunLike.congr_fun h0 x
+        simp [hzero] at hnorm
+      exact (hpos ω hω_ne).le.trans_eq (TauCeti.StateSpace.toPositiveLinearMap_apply ⟨ψ, hψ⟩ h)
+    refine (isStrictlyPositive_iff_forall_positiveContinuousLinearMap_pos hh).mpr fun φ hφ => ?_
+    have hlt := hpos φ.toPositiveLinearMap fun h0 =>
+      hφ (DFunLike.ext _ _ fun x => DFunLike.congr_fun h0 x)
+    exact (Complex.lt_def.mp hlt).1
+
 end NonUnital
+
+section SigmaUnital
+
+/-- A C⋆-algebra `A` is *σ-unital* if it admits a countably generated approximate unit. By
+`isSigmaUnital_iff_exists_isStrictlyPositive` and
+`isSigmaUnital_iff_exists_seq_isIncreasingApproximateUnit`, this is equivalent to possessing a
+strictly positive element or a monotone sequential increasing approximate unit. -/
+class IsSigmaUnital (A : Type*) [NonUnitalCStarAlgebra A] : Prop where
+  exists_isCountablyGenerated_and_isApproximateUnit :
+    ∃ l : Filter A, l.IsCountablyGenerated ∧ l.IsApproximateUnit
+
+/-- **Blackadar II.4.2.5 (strictly positive element characterization).** A C⋆-algebra is σ-unital
+if and only if it contains a strictly positive element. -/
+theorem isSigmaUnital_iff_exists_isStrictlyPositive {A : Type*} [NonUnitalCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] :
+    IsSigmaUnital A ↔ ∃ h : A, CStarAlgebra.IsStrictlyPositive h := by
+  refine ⟨fun ⟨⟨l, hcg, hl⟩⟩ => ?_, fun ⟨h, hh⟩ =>
+    ⟨atTop.map (strictlyPositiveApproximateUnit h), inferInstance,
+      hh.isIncreasingApproximateUnit.toIsApproximateUnit⟩⟩
+  have := hl.neBot
+  obtain ⟨v, hv⟩ := Filter.exists_seq_tendsto l
+  exact exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_right.mpr
+    ⟨v, fun a => (hl.tendsto_mul_right a).comp hv⟩
+
+/-- A C⋆-algebra is σ-unital if and only if it admits a countably generated increasing approximate
+unit. -/
+theorem isSigmaUnital_iff_exists_isCountablyGenerated_and_isIncreasingApproximateUnit
+    {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
+    IsSigmaUnital A ↔ ∃ l : Filter A, l.IsCountablyGenerated ∧ l.IsIncreasingApproximateUnit := by
+  rw [isSigmaUnital_iff_exists_isStrictlyPositive]
+  refine ⟨fun ⟨h, hh⟩ => ⟨atTop.map (strictlyPositiveApproximateUnit h), inferInstance,
+    hh.isIncreasingApproximateUnit⟩,
+    fun ⟨l, hcg, hl⟩ => isSigmaUnital_iff_exists_isStrictlyPositive.mp
+      ⟨⟨l, hcg, hl.toIsApproximateUnit⟩⟩⟩
+
+/-- **Blackadar II.4.2.5 (monotone sequential approximate unit).** A C⋆-algebra is σ-unital if and
+only if it admits a monotone sequence `u : ℕ → A` of nonnegative strict contractions forming an
+increasing approximate unit. -/
+theorem isSigmaUnital_iff_exists_seq_isIncreasingApproximateUnit {A : Type*}
+    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
+    IsSigmaUnital A ↔ ∃ u : ℕ → A, Monotone u ∧ (∀ n, 0 ≤ u n) ∧ (∀ n, ‖u n‖ < 1) ∧
+      (atTop.map u).IsIncreasingApproximateUnit := by
+  rw [isSigmaUnital_iff_exists_isStrictlyPositive,
+    exists_isStrictlyPositive_iff_exists_seq_monotone_isIncreasingApproximateUnit]
+  exact ⟨fun ⟨u, hm, hprop, hu⟩ => ⟨u, hm, fun n => (hprop n).1, fun n => (hprop n).2, hu⟩,
+    fun ⟨u, hm, h0, h1, hu⟩ => ⟨u, hm, fun n => ⟨h0 n, h1 n⟩, hu⟩⟩
+
+/-- Every unital C⋆-algebra is σ-unital. -/
+instance instIsSigmaUnitalOfUnital {A : Type*} [CStarAlgebra A] : IsSigmaUnital A :=
+  ⟨⟨pure 1, inferInstance, .pure_one A⟩⟩
+
+/-- Every separable C⋆-algebra is σ-unital (and hence possesses a strictly positive element and a
+monotone sequential increasing approximate unit). -/
+instance instIsSigmaUnitalOfSeparableSpace {A : Type*} [NonUnitalCStarAlgebra A]
+    [TopologicalSpace.SeparableSpace A] : IsSigmaUnital A := by
+  let _ : PartialOrder A := CStarAlgebra.spectralOrder A
+  have : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
+  exact isSigmaUnital_iff_exists_isStrictlyPositive.mpr
+    exists_isStrictlyPositive_of_separableSpace
+
+/-- Surjective star-algebra homomorphisms carry σ-unitality to the codomain; in particular
+quotients of σ-unital C⋆-algebras are σ-unital. -/
+theorem IsSigmaUnital.of_surjective {A B F : Type*} [NonUnitalCStarAlgebra A] [IsSigmaUnital A]
+    [NonUnitalCStarAlgebra B] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (f : F) (hf : Function.Surjective f) :
+    IsSigmaUnital B := by
+  obtain ⟨l, hcg, hl⟩ := IsSigmaUnital.exists_isCountablyGenerated_and_isApproximateUnit (A := A)
+  exact ⟨⟨l.map f, inferInstance, hl.map f (map_continuous f) hf⟩⟩
+
+/-- Quotients of σ-unital C⋆-algebras by closed two-sided ideals are σ-unital. -/
+instance instIsSigmaUnitalQuotient {A : Type*} [NonUnitalCStarAlgebra A] [IsSigmaUnital A]
+    (I : TwoSidedIdeal A) [IsClosed (I : Set A)] : IsSigmaUnital (A ⧸ I) :=
+  IsSigmaUnital.of_surjective (TwoSidedIdeal.Quotient.mkStarAlgHom I)
+    (TwoSidedIdeal.Quotient.mkStarAlgHom_surjective I)
+
+/-- Star-algebra equivalences preserve σ-unitality in both directions. -/
+theorem _root_.StarAlgEquiv.isSigmaUnital_iff {A B : Type*} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] (e : A ≃⋆ₐ[ℂ] B) :
+    IsSigmaUnital A ↔ IsSigmaUnital B :=
+  ⟨fun _ => IsSigmaUnital.of_surjective e e.surjective,
+    fun _ => IsSigmaUnital.of_surjective e.symm e.symm.surjective⟩
+
+end SigmaUnital
 
 end TauCeti.CStarAlgebra
 

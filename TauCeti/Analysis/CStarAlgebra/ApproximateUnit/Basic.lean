@@ -5,35 +5,51 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
+public import TauCeti.Topology.ApproximateUnit
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
+import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
+import TauCeti.Analysis.Normed.Ring.Convex
 
 /-!
-# Increasing approximate units: images and uniform convergence
+# Increasing approximate units: subnets, convexification, transport and estimates
 
 A star-algebra homomorphism between C⋆-algebras is positive and contractive, so it maps the
 positive part of the closed unit ball into itself. Hence the image of an increasing approximate
 unit under a surjective homomorphism is an increasing approximate unit of the target,
-`Filter.IsIncreasingApproximateUnit.map`. This transfers approximate-unit limits, such as the
-norm of a positive functional, from a C⋆-algebra to its quotients.
+`Filter.IsIncreasingApproximateUnit.map`, and star-algebra equivalences preserve increasing
+approximate units in both directions, `Filter.IsIncreasingApproximateUnit.map_equiv_iff`. Passing
+to a proper subfilter (`Filter.IsIncreasingApproximateUnit.mono`) or replacing every member of the
+filter by its real convex hull (`Filter.IsIncreasingApproximateUnit.lift'_convexHull`) also
+preserves `Filter.IsIncreasingApproximateUnit`.
+`Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right` constructs an increasing approximate unit
+from right-multiplication convergence of nonnegative contractions, and
+`Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right_of_dense` weakens the check to any dense
+subset.
 
-Since an increasing approximate unit eventually lies in the closed unit ball, two-sided
-compressions `e * a * e` converge to `a` (`Filter.IsIncreasingApproximateUnit.tendsto_mul_self`),
-the convergence `e * a → a` is uniform for `a` in a compact set
-(`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_right`), and so is the convergence
-`a * e → a` (`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_left`). This controls
-`e * α_r(b) → α_r(b)` uniformly along a compact set of group elements `r` for a continuous action
-`α`, as needed for approximate units of twisted convolution algebras.
+Along any approximate unit of a C⋆-algebra, two-sided compression `e * a * e` converges in norm to
+`a` (`Filter.IsApproximateUnit.tendsto_mul_mul`), and more generally `u i * a * v i → a`
+for any left and right approximate identities `u, v` along a filter
+(`TauCeti.CStarAlgebra.tendsto_mul_mul`). An approximate unit of `B` mapped into `A` by a
+star-algebra homomorphism `f` right-approximates every `a` with `star a * a ∈ Set.range f`
+(`Filter.IsApproximateUnit.tendsto_mul_left_of_star_mul_self_mem_range`) and left-approximates
+every `a` with `a * star a ∈ Set.range f`
+(`Filter.IsApproximateUnit.tendsto_mul_right_of_mul_star_self_mem_range`). For closed
+`⋆`-subalgebras `B`, `Filter.IsApproximateUnit.tendsto_mul_right_star_of_star_mul_self_mem`,
+`Filter.IsApproximateUnit.tendsto_mul_left_of_star_mul_self_mem`, and
+`Filter.IsApproximateUnit.tendsto_mul_right_of_mul_star_self_mem` specialize this to approximate
+units of `B`. Since an increasing approximate unit eventually lies in the closed unit
+ball, the convergence `e * a → a` is uniform for `a` in a compact set,
+`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_right`, and so is `a * e → a`,
+`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_left`.
 
-`TauCeti.CStarAlgebra.norm_mul_star_sub_star_sq_le` is the estimate for a positive contraction `e`
-that drives the approximate-unit argument showing that closed two-sided ideals are self-adjoint and
-that `x * e → x` along an increasing approximate unit of a closed `⋆`-subalgebra `B` containing
-`star x * x` (`Filter.IsIncreasingApproximateUnit.tendsto_mul_star_of_star_mul_self_mem` and
-`Filter.IsIncreasingApproximateUnit.tendsto_mul_of_star_mul_self_mem`):
-`‖e * star a - star a‖ ^ 2 ≤ ‖star a * a - e * (star a * a)‖`. Its companions
+`TauCeti.CStarAlgebra.norm_mul_star_sub_star_sq_le` gives the quantitative estimate for a positive
+contraction `e`: `‖e * star a - star a‖ ^ 2 ≤ ‖star a * a - e * (star a * a)‖`. Its companions
 `TauCeti.CStarAlgebra.norm_sub_mul_sq_le`, `‖a - a * e‖ ^ 2 ≤ ‖star a * a + z‖ + ‖z - z * e‖`, and
 `TauCeti.CStarAlgebra.norm_sub_mul_le_of_star_mul_self_le`, `‖x - x * e‖ ≤ ‖y - y * e‖` whenever
 `star x * x ≤ star y * y`, drive the quotient C⋆-identity and order-heredity arguments.
@@ -55,6 +71,112 @@ public section
 
 open Filter Topology
 open scoped CStarAlgebra ComplexOrder
+
+namespace TauCeti.CStarAlgebra
+
+/-- If `u` is a left approximate identity and `v` is a right approximate identity along a filter
+`l` in a C⋆-algebra (with no norm-boundedness hypothesis), then two-sided compression
+`u i * a * v i` converges in norm to `a` for every `a`. -/
+theorem tendsto_mul_mul {ι A : Type*} [NonUnitalCStarAlgebra A]
+    {l : Filter ι} {u v : ι → A}
+    (hu : ∀ x : A, Tendsto (fun i => u i * x) l (𝓝 x))
+    (hv : ∀ x : A, Tendsto (fun i => x * v i) l (𝓝 x)) (a : A) :
+    Tendsto (fun i => u i * a * v i) l (𝓝 a) := by
+  let _ := CStarAlgebra.spectralOrder A
+  have _ := CStarAlgebra.spectralOrderedRing A
+  have ha : a ∈ Submodule.span ℂ {x : A | 0 ≤ x} := by simp [CStarAlgebra.span_nonneg]
+  induction ha using Submodule.span_induction with
+  | mem b hb =>
+    rw [← CFC.sqrt_mul_sqrt_self b]
+    exact ((hu (CFC.sqrt b)).mul (hv (CFC.sqrt b))).congr fun _ => by simp only [mul_assoc]
+  | zero => simpa using tendsto_const_nhds
+  | add x y _ _ hx hy => exact (hx.add hy).congr fun _ => by rw [mul_add, add_mul]
+  | smul c x _ hx => exact (hx.const_smul c).congr fun _ => by rw [mul_smul_comm, smul_mul_assoc]
+
+end TauCeti.CStarAlgebra
+
+namespace Filter.IsApproximateUnit
+
+/-- Along any approximate unit of a C⋆-algebra, two-sided compression `e * a * e` converges in
+norm to `a`, without assuming positivity or norm boundedness of the filter. -/
+theorem tendsto_mul_mul {A : Type*} [NonUnitalCStarAlgebra A] {l : Filter A}
+    (hl : l.IsApproximateUnit) (a : A) :
+    Tendsto (fun e => e * a * e) l (𝓝 a) :=
+  TauCeti.CStarAlgebra.tendsto_mul_mul hl.tendsto_mul_right hl.tendsto_mul_left a
+
+/-- Along any approximate unit `l` of `B` mapped into `A` by a star-algebra homomorphism `f`, right
+multiplication `a * f e` converges to `a` whenever `star a * a` lies in the range of `f`. In
+particular, if `B` is a closed C⋆-subalgebra of `A` and `star a * a ∈ B`, then `a * e → a` along
+any approximate unit of `B`. -/
+theorem tendsto_mul_left_of_star_mul_self_mem_range {A B F : Type*} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] [FunLike F B A] [NonUnitalAlgHomClass F ℂ B A] [StarHomClass F B A]
+    {l : Filter B} (hl : l.IsApproximateUnit) (f : F) {a : A} (ha : star a * a ∈ Set.range f) :
+    Tendsto (fun e => a * f e) l (𝓝 a) := by
+  obtain ⟨b, hb⟩ := ha
+  have hstar_right (x : B) : Tendsto (fun e => star e * x) l (𝓝 x) :=
+    tendsto_map'_iff.mp (hl.map_star.tendsto_mul_right x)
+  have hquad : Tendsto (fun e => star e * b * e - star e * b - b * e + b) l (𝓝 0) := by
+    simpa using (((TauCeti.CStarAlgebra.tendsto_mul_mul hstar_right hl.tendsto_mul_left b).sub
+      (hstar_right b)).sub (hl.tendsto_mul_left b)).add (tendsto_const_nhds (x := b))
+  have hf_quad : Tendsto (fun e => star (a * f e - a) * (a * f e - a)) l (𝓝 0) := by
+    have hlim := ((map_continuous f).tendsto 0).comp hquad
+    rw [map_zero] at hlim
+    refine hlim.congr fun e => ?_
+    simp only [Function.comp_apply, map_add, map_sub, map_mul, StarHomClass.map_star, hb, star_sub,
+      star_mul]
+    noncomm_ring
+  have hnorm_sq : Tendsto (fun e => ‖a * f e - a‖ * ‖a * f e - a‖) l (𝓝 0) := by
+    simpa only [Function.comp_def, CStarRing.norm_star_mul_self, norm_zero] using
+      (continuous_norm.tendsto (0 : A)).comp hf_quad
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hsqrt := (Real.continuous_sqrt.tendsto 0).comp hnorm_sq
+  rw [Real.sqrt_zero] at hsqrt
+  exact hsqrt.congr fun e => Real.sqrt_mul_self (norm_nonneg _)
+
+/-- Along any approximate unit `l` of `B` mapped into `A` by a star-algebra homomorphism `f`, left
+multiplication `f e * a` converges to `a` whenever `a * star a` lies in the range of `f`. -/
+theorem tendsto_mul_right_of_mul_star_self_mem_range {A B F : Type*} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] [FunLike F B A] [NonUnitalAlgHomClass F ℂ B A] [StarHomClass F B A]
+    {l : Filter B} (hl : l.IsApproximateUnit) (f : F) {a : A} (ha : a * star a ∈ Set.range f) :
+    Tendsto (fun e => f e * a) l (𝓝 a) := by
+  have ha' : star (star a) * star a ∈ Set.range f := by rwa [star_star]
+  have hlim := (continuous_star.tendsto (star a)).comp
+    (tendsto_map'_iff.mp (hl.map_star.tendsto_mul_left_of_star_mul_self_mem_range f ha'))
+  rw [star_star] at hlim
+  exact hlim.congr fun e => by simp [star_mul, ← StarHomClass.map_star]
+
+section Subalgebra
+
+variable {A : Type*} [NonUnitalCStarAlgebra A]
+  {B : NonUnitalStarSubalgebra ℂ A} [IsClosed (B : Set A)]
+
+/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * star x → star x` along
+any approximate unit `l` of `B`. -/
+theorem tendsto_mul_right_star_of_star_mul_self_mem {l : Filter B} (hl : l.IsApproximateUnit)
+    {x : A} (hx : star x * x ∈ B) :
+    Tendsto (fun e : B => (e : A) * star x) l (𝓝 (star x)) :=
+  hl.tendsto_mul_right_of_mul_star_self_mem_range
+    (NonUnitalStarSubalgebraClass.subtype B) ⟨⟨_, hx⟩, by simp⟩
+
+/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `x * (e : A) → x` along any
+approximate unit `l` of `B`. -/
+theorem tendsto_mul_left_of_star_mul_self_mem {l : Filter B} (hl : l.IsApproximateUnit)
+    {x : A} (hx : star x * x ∈ B) :
+    Tendsto (fun e : B => x * (e : A)) l (𝓝 x) :=
+  hl.tendsto_mul_left_of_star_mul_self_mem_range
+    (NonUnitalStarSubalgebraClass.subtype B) ⟨⟨_, hx⟩, rfl⟩
+
+/-- If `x * star x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * x → x` along any
+approximate unit `l` of `B`. -/
+theorem tendsto_mul_right_of_mul_star_self_mem {l : Filter B} (hl : l.IsApproximateUnit)
+    {x : A} (hx : x * star x ∈ B) :
+    Tendsto (fun e : B => (e : A) * x) l (𝓝 x) :=
+  hl.tendsto_mul_right_of_mul_star_self_mem_range
+    (NonUnitalStarSubalgebraClass.subtype B) ⟨⟨_, hx⟩, rfl⟩
+
+end Subalgebra
+
+end Filter.IsApproximateUnit
 
 namespace Filter.IsIncreasingApproximateUnit
 
@@ -83,12 +205,6 @@ theorem of_tendsto_mul_right [StarOrderedRing A] {l : Filter A} [l.NeBot]
   neBot := ‹_›
   eventually_nonneg := hnonneg
   eventually_norm := hnorm
-
-/-- Along an increasing approximate unit, two-sided compression `e * a * e` tends to `a`. -/
-theorem tendsto_mul_self {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a : A) :
-    Tendsto (fun e => e * a * e) l (𝓝 a) :=
-  TauCeti.tendsto_mul_mul_of_isBoundedUnder ⟨1, eventually_map.mpr hl.eventually_norm⟩
-    (hl.tendsto_mul_right a) (hl.tendsto_mul_left a)
 
 /-- Along an increasing approximate unit, `e * a → a` uniformly for `a` in a compact set. -/
 theorem tendstoUniformlyOn_mul_right {l : Filter A} (hl : l.IsIncreasingApproximateUnit)
@@ -157,6 +273,41 @@ theorem map {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (f : F)
 
 end Map
 
+/-- An eventually nonnegative, eventually contractive proper filter `l` is an increasing
+approximate unit as soon as `e * x → x` along `l` for every `x` in a dense set `s`. -/
+theorem of_tendsto_mul_right_of_dense {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {l : Filter A} [l.NeBot] {s : Set A} (hs : Dense s)
+    (hright : ∀ x ∈ s, Tendsto (· * x) l (𝓝 x))
+    (hnonneg : ∀ᶠ x in l, 0 ≤ x) (hnorm : ∀ᶠ x in l, ‖x‖ ≤ 1) :
+    l.IsIncreasingApproximateUnit :=
+  of_tendsto_mul_right hnonneg hnorm (TauCeti.tendsto_mul_right_of_dense hs hnorm hright)
+
+/-- Convexification of an increasing approximate unit: replacing every member of `l` by its real
+convex hull yields a coarser increasing approximate unit. -/
+theorem lift'_convexHull {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {l : Filter A} (hl : l.IsIncreasingApproximateUnit) :
+    (l.lift' (convexHull ℝ)).IsIncreasingApproximateUnit where
+  toIsApproximateUnit := hl.toIsApproximateUnit.lift'_convexHull
+  eventually_nonneg :=
+    eventually_of_mem (mem_lift' hl.eventually_nonneg)
+      fun _ hx => convexHull_min subset_rfl (convex_Ici (0 : A)) hx
+  eventually_norm := by
+    refine eventually_of_mem (mem_lift' hl.closedBall_mem) fun x hx => ?_
+    have hmem := convexHull_min subset_rfl (convex_closedBall (0 : A) 1) hx
+    simpa [Metric.mem_closedBall, dist_zero_right] using hmem
+
+/-- Transporting a filter along a star-algebra equivalence preserves increasing approximate units
+in both directions. -/
+@[simp]
+theorem map_equiv_iff {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    (e : A ≃⋆ₐ[ℂ] B) {l : Filter A} :
+    (l.map e).IsIncreasingApproximateUnit ↔ l.IsIncreasingApproximateUnit := by
+  refine ⟨fun h => ?_, fun h => h.map e e.surjective⟩
+  have hsymm := h.map e.symm e.symm.surjective
+  have hcomp : (e.symm : B → A) ∘ e = id := funext e.symm_apply_apply
+  rwa [Filter.map_map, hcomp, Filter.map_id] at hsymm
+
 end Filter.IsIncreasingApproximateUnit
 
 namespace TauCeti.CStarAlgebra
@@ -165,15 +316,18 @@ open Unitization
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
+/-- For a positive contraction `e` in a nonunital C⋆-algebra `A`, `1 - (e : A⁺¹)` is a positive
+contraction in the unitization `A⁺¹`. -/
+theorem one_sub_inr_nonneg_and_norm_le_one {e : A} (he₀ : 0 ≤ e) (he₁ : ‖e‖ ≤ 1) :
+    0 ≤ 1 - (e : A⁺¹) ∧ ‖1 - (e : A⁺¹)‖ ≤ 1 :=
+  CStarAlgebra.mem_Icc_iff_norm_le_one.mp <|
+    Set.sub_mem_Icc_zero_iff_right.mpr (CStarAlgebra.inr_mem_Icc_iff_norm_le.mpr ⟨he₀, he₁⟩)
+
 /-- For a positive contraction `e` in a nonunital C⋆-algebra and any `a`, the C⋆-identity in the
 unitization gives `‖e * star a - star a‖ ^ 2 ≤ ‖star a * a - e * (star a * a)‖`. -/
 theorem norm_mul_star_sub_star_sq_le {e : A} (he₀ : 0 ≤ e) (he₁ : ‖e‖ ≤ 1) (a : A) :
     ‖e * star a - star a‖ ^ 2 ≤ ‖star a * a - e * (star a * a)‖ := by
-  have he_icc : (e : A⁺¹) ∈ Set.Icc (0 : A⁺¹) 1 :=
-    CStarAlgebra.inr_mem_Icc_iff_norm_le.mpr ⟨he₀, he₁⟩
-  have h1_icc : 1 - (e : A⁺¹) ∈ Set.Icc (0 : A⁺¹) 1 :=
-    Set.sub_mem_Icc_zero_iff_right.mpr he_icc
-  obtain ⟨h1_nonneg, h1_norm⟩ := CStarAlgebra.mem_Icc_iff_norm_le_one.mp h1_icc
+  obtain ⟨h1_nonneg, h1_norm⟩ := one_sub_inr_nonneg_and_norm_le_one he₀ he₁
   have h1_star : star (1 - (e : A⁺¹)) = 1 - (e : A⁺¹) :=
     (IsSelfAdjoint.of_nonneg h1_nonneg).star_eq
   let b : A⁺¹ := (1 - (e : A⁺¹)) * star (a : A⁺¹)
@@ -204,9 +358,7 @@ last term tends to `0`; this bounds `‖mk I a‖ ^ 2` by `‖star a * a + z‖`
 -/
 theorem norm_sub_mul_sq_le {e : A} (he₀ : 0 ≤ e) (he₁ : ‖e‖ ≤ 1) (a z : A) :
     ‖a - a * e‖ ^ 2 ≤ ‖star a * a + z‖ + ‖z - z * e‖ := by
-  have h1_icc : 1 - (e : A⁺¹) ∈ Set.Icc (0 : A⁺¹) 1 :=
-    Set.sub_mem_Icc_zero_iff_right.mpr (CStarAlgebra.inr_mem_Icc_iff_norm_le.mpr ⟨he₀, he₁⟩)
-  obtain ⟨h1_nonneg, h1_norm⟩ := CStarAlgebra.mem_Icc_iff_norm_le_one.mp h1_icc
+  obtain ⟨h1_nonneg, h1_norm⟩ := one_sub_inr_nonneg_and_norm_le_one he₀ he₁
   have h1_star : star (1 - (e : A⁺¹)) = 1 - (e : A⁺¹) :=
     (IsSelfAdjoint.of_nonneg h1_nonneg).star_eq
   have hb : ((a - a * e : A) : A⁺¹) = (a : A⁺¹) * (1 - (e : A⁺¹)) := by
@@ -289,60 +441,19 @@ namespace Filter.IsIncreasingApproximateUnit
 
 section Subalgebra
 
-variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
   {B : NonUnitalStarSubalgebra ℂ A} [IsClosed (B : Set A)]
 
 /-- Along an increasing approximate unit `l` of a closed `⋆`-subalgebra `B`, right convergence
 `x * (e : A) → x` implies left convergence `(e : A) * star x → star x` via `star` continuity. -/
-theorem tendsto_coe_mul_star_of_tendsto_mul_coe {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
+theorem tendsto_coe_mul_star_of_tendsto_mul_coe [StarOrderedRing A] {l : Filter B}
+    (hl : l.IsIncreasingApproximateUnit)
     {x : A} (h : Tendsto (fun e : B => x * (e : A)) l (𝓝 x)) :
     Tendsto (fun e : B => (e : A) * star x) l (𝓝 (star x)) := by
   refine ((continuous_star.tendsto x).comp h).congr' ?_
   filter_upwards [hl.eventually_nonneg] with e he
   simp only [Function.comp_def, star_mul,
     (IsSelfAdjoint.of_nonneg (Subtype.coe_le_coe.mpr he)).star_eq]
-
-/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * star x → star x` along
-any increasing approximate unit `l` of `B`. -/
-theorem tendsto_mul_star_of_star_mul_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
-    {x : A} (hx : star x * x ∈ B) :
-    Tendsto (fun e : B => (e : A) * star x) l (𝓝 (star x)) := by
-  let k : B := ⟨star x * x, hx⟩
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hsq : ∀ᶠ e : B in l, ‖(e : A) * star x - star x‖ ^ 2 ≤ ‖e * k - k‖ := by
-    filter_upwards [hl.eventually_nonneg, hl.eventually_norm] with e he₀ he₁
-    have h := TauCeti.CStarAlgebra.norm_mul_star_sub_star_sq_le (A := A)
-      (Subtype.coe_le_coe.mpr he₀) he₁ x
-    rwa [norm_sub_rev (star x * x)] at h
-  have hk_lim : Tendsto (fun e : B => Real.sqrt ‖e * k - k‖) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp
-        (tendsto_iff_norm_sub_tendsto_zero.mp (hl.tendsto_mul_right k))
-  refine squeeze_zero_norm' ?_ hk_lim
-  filter_upwards [hsq] with e he
-  rw [Real.norm_of_nonneg (norm_nonneg _)]
-  exact Real.le_sqrt_of_sq_le he
-
-/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `x * (e : A) → x` along any
-increasing approximate unit `l` of `B`. -/
-theorem tendsto_mul_of_star_mul_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
-    {x : A} (hx : star x * x ∈ B) :
-    Tendsto (fun e : B => x * (e : A)) l (𝓝 x) := by
-  have hstar := (continuous_star.tendsto (star x)).comp
-    (hl.tendsto_mul_star_of_star_mul_self_mem hx)
-  rw [star_star] at hstar
-  refine hstar.congr' ?_
-  filter_upwards [hl.eventually_nonneg] with e he
-  simp only [Function.comp_def, star_mul, star_star,
-    (IsSelfAdjoint.of_nonneg (Subtype.coe_le_coe.mpr he)).star_eq]
-
-/-- If `x * star x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * x → x` along any
-increasing approximate unit `l` of `B`. -/
-theorem tendsto_mul_of_mul_star_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
-    {x : A} (hx : x * star x ∈ B) :
-    Tendsto (fun e : B => (e : A) * x) l (𝓝 x) := by
-  simpa only [star_star] using
-    hl.tendsto_mul_star_of_star_mul_self_mem (x := star x) (by simpa only [star_star] using hx)
 
 end Subalgebra
 
