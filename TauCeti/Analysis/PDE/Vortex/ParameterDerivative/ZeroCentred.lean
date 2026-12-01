@@ -54,10 +54,10 @@ collide, separate or move off to infinity.
 
 **Weighted Sobolev estimates.** With the smooth weight `exp(c Φ_D)`, where
 `Φ_D = softMinDist 1 D.toFinset` is the soft minimum of the regularized distances to the zeros,
-within `1 + log m` of `d_D`, the estimates for `Q`, `π` and their parameter derivatives gain one
-derivative. If the coordinates of `x` have derivatives bounded by `B` through order `k`, and
-`Da(p₀) v` is the class of a smooth field whose coordinates have derivatives bounded by `M` through
-order `k`, then
+within `1 + log m` of `d_D`, the estimates for `Q`, `π`, their first derivatives and their
+derivatives of every order along a curve gain one derivative. If the coordinates of `x` have
+derivatives bounded by `B` through order `k`, and `Da(p₀) v` is the class of a smooth field whose
+coordinates have derivatives bounded by `M` through order `k`, then
 
 * `‖exp(c Φ_D) Q f‖_(H^(k+1)) ≤ K ‖exp(c Φ_D) f‖_(H^k)`
   (`exists_forall_norm_exp_mul_softMinDist_smul_orthogonalRightInverse_le`),
