@@ -93,6 +93,14 @@ adds `dim C + dim D`, and the extended operator has index `λ_C - λ_D + dim C`
 before dividing by the translations of time. When `C` and `D` are critical points, the free
 variables are zero and it is the Morse count `λ_C - λ_D`.
 
+**Common domains.** The end tail is defined more generally for a family `A(s) : D →L[ℝ] H` of
+operators on a Banach space `D` embedded into `H` by `ι : D →L[ℝ] H`, as
+`TauCeti.domainEndTail w χ ι A v = exp w • (χ' • ι v + χ • A v)`, the weighted image of `χ • v`
+under `u ↦ (ι ∘ u)' + A u`; the weighted-tail condition `TauCeti.memLp_domainEndTail` is proved in
+that generality, and `TauCeti.endTail` is the case `ι = id` (`TauCeti.domainEndTail_id`). The
+extended operator over a common domain is developed in
+`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint`.
+
 For the constant trajectory at a critical manifold filling `E`, the coefficient is `A = 0`. With
 the weight `log cosh` the weighted operator is `d/ds - tanh s`, of index `-dim E`, and the two end
 variables raise the index to `dim E`, the dimension of the critical manifold
@@ -117,49 +125,51 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-section EndTail
+section DomainEndTail
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {w χ : ℝ → ℝ}
-  {A : ℝ → F →L[ℝ] F}
+variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
+  [NormedSpace ℝ H] {w χ : ℝ → ℝ} {ι : D →L[ℝ] H} {A : ℝ → D →L[ℝ] H}
 
-/-- The **end tail** of a free endpoint variable `v`: the image `χ' • v + χ • A v` of its cutoff
-extension `χ • v` under the trajectory operator `u ↦ u' + A u`, multiplied by the weight
-`exp w`. -/
-def endTail (w χ : ℝ → ℝ) (A : ℝ → F →L[ℝ] F) (v : F) (s : ℝ) : F :=
-  Real.exp (w s) • (deriv χ s • v + χ s • A s v)
+/-- The **end tail** of a free endpoint variable `v ∈ D` over the common domain `D` embedded by
+`ι`: the image `χ' • ι v + χ • A v` of its cutoff extension `χ • v` under the trajectory operator
+`u ↦ (ι ∘ u)' + A u`, multiplied by the weight `exp w`. -/
+def domainEndTail (w χ : ℝ → ℝ) (ι : D →L[ℝ] H) (A : ℝ → D →L[ℝ] H) (v : D) (s : ℝ) : H :=
+  Real.exp (w s) • (deriv χ s • ι v + χ s • A s v)
 
-theorem endTail_apply (v : F) (s : ℝ) :
-    endTail w χ A v s = Real.exp (w s) • (deriv χ s • v + χ s • A s v) := (rfl)
+theorem domainEndTail_apply (v : D) (s : ℝ) :
+    domainEndTail w χ ι A v s = Real.exp (w s) • (deriv χ s • ι v + χ s • A s v) := (rfl)
 
 @[simp]
-theorem endTail_zero : endTail w χ A (0 : F) = 0 := by
+theorem domainEndTail_zero : domainEndTail w χ ι A (0 : D) = 0 := by
   ext s
-  simp [endTail_apply]
+  simp [domainEndTail_apply]
 
-theorem endTail_add (v v' : F) : endTail w χ A (v + v') = endTail w χ A v + endTail w χ A v' := by
+theorem domainEndTail_add (v v' : D) :
+    domainEndTail w χ ι A (v + v') = domainEndTail w χ ι A v + domainEndTail w χ ι A v' := by
   ext s
-  simp only [endTail_apply, Pi.add_apply, map_add, smul_add]
+  simp only [domainEndTail_apply, Pi.add_apply, map_add, smul_add]
   abel
 
-theorem endTail_smul (c : ℝ) (v : F) : endTail w χ A (c • v) = c • endTail w χ A v := by
+theorem domainEndTail_smul (c : ℝ) (v : D) :
+    domainEndTail w χ ι A (c • v) = c • domainEndTail w χ ι A v := by
   ext s
-  simp only [endTail_apply, Pi.smul_apply, map_smul, smul_add, smul_comm c]
+  simp only [domainEndTail_apply, Pi.smul_apply, map_smul, smul_add, smul_comm c]
 
-theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : Continuous A) (v : F) :
-    Continuous (endTail w χ A v) :=
+theorem continuous_domainEndTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : Continuous A)
+    (v : D) : Continuous (domainEndTail w χ ι A v) :=
   hw.rexp.smul (((hχ.continuous_deriv le_rfl).smul continuous_const).add
     (hχ.continuous.smul (hA.clm_apply continuous_const)))
 
 /-- **The weighted-tail condition.** Let `A₀` be the limit of `A` at an end and `v ∈ ker A₀`. If
 the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
 two-sided exponential, then the end tail of `v` lies in `Lᵖ`. -/
-theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : F →L[ℝ] F} {v : F}
+theorem memLp_domainEndTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+    (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : D →L[ℝ] H} {v : D}
     (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
     (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
-    MemLp (endTail w χ A v) p := by
+    MemLp (domainEndTail w χ ι A v) p := by
   -- The derivative of the cutoff contributes a compactly supported continuous term.
-  have h₁ : MemLp (fun s ↦ (Real.exp (w s) * deriv χ s) • v) p :=
+  have h₁ : MemLp (fun s ↦ (Real.exp (w s) * deriv χ s) • ι v) p :=
     ((hw.rexp.mul (hχ.continuous_deriv le_rfl)).smul continuous_const).memLp_of_hasCompactSupport
       (hχ'.mul_left.smul_right)
   -- The cutoff itself contributes a term dominated by the two-sided exponential.
@@ -180,15 +190,71 @@ theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1
           rw [mul_right_comm]
           gcongr
           exact le_abs_self C
-  refine (h₁.add h₂).congr_norm (continuous_endTail hw hχ hA v).aestronglyMeasurable
+  refine (h₁.add h₂).congr_norm (continuous_domainEndTail hw hχ hA v).aestronglyMeasurable
     (.of_forall fun s ↦ ?_)
-  simp [endTail_apply, smul_add, mul_smul]
+  simp [domainEndTail_apply, smul_add, mul_smul]
+
+end DomainEndTail
+
+section EndTail
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {w χ : ℝ → ℝ}
+  {A : ℝ → F →L[ℝ] F}
+
+/-- The **end tail** of a free endpoint variable `v`: the image `χ' • v + χ • A v` of its cutoff
+extension `χ • v` under the trajectory operator `u ↦ u' + A u`, multiplied by the weight
+`exp w`. -/
+def endTail (w χ : ℝ → ℝ) (A : ℝ → F →L[ℝ] F) (v : F) (s : ℝ) : F :=
+  Real.exp (w s) • (deriv χ s • v + χ s • A s v)
+
+theorem endTail_apply (v : F) (s : ℝ) :
+    endTail w χ A v s = Real.exp (w s) • (deriv χ s • v + χ s • A s v) := (rfl)
+
+/-- For the identity embedding `ι = id`, the end tail over a common domain is the end tail
+`TauCeti.endTail` of the trajectory operator `u ↦ u' + A u`. -/
+@[simp]
+theorem domainEndTail_id :
+    domainEndTail w χ (ContinuousLinearMap.id ℝ F) A = endTail w χ A := by
+  ext v s
+  simp [domainEndTail_apply, endTail_apply]
+
+@[simp]
+theorem endTail_zero : endTail w χ A (0 : F) = 0 := by
+  ext s
+  simp [endTail_apply]
+
+theorem endTail_add (v v' : F) : endTail w χ A (v + v') = endTail w χ A v + endTail w χ A v' := by
+  ext s
+  simp only [endTail_apply, Pi.add_apply, map_add, smul_add]
+  abel
+
+theorem endTail_smul (c : ℝ) (v : F) : endTail w χ A (c • v) = c • endTail w χ A v := by
+  ext s
+  simp only [endTail_apply, Pi.smul_apply, map_smul, smul_add, smul_comm c]
+
+theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : Continuous A) (v : F) :
+    Continuous (endTail w χ A v) := by
+  simpa using continuous_domainEndTail (ι := ContinuousLinearMap.id ℝ F) hw hχ hA v
+
+/-- **The weighted-tail condition.** Let `A₀` be the limit of `A` at an end and `v ∈ ker A₀`. If
+the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
+two-sided exponential, then the end tail of `v` lies in `Lᵖ`. This is the case `ι = id` of
+`TauCeti.memLp_domainEndTail`. -/
+theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+    (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : F →L[ℝ] F} {v : F}
+    (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
+    (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
+    MemLp (endTail w χ A v) p := by
+  simpa using memLp_domainEndTail (ι := ContinuousLinearMap.id ℝ F) (p := p) hw hχ hχ' hA hv hε
+    htail
 
 /-- **Decay faster than the weight gives the weighted-tail bound.** If, on the support of a cutoff
 `χ` with `|χ| ≤ 1`, the weight grows at most like `δ |s| + c` and `‖A - A₀‖` decays like
 `C exp (-κ |s|)`, then `exp w * |χ| * ‖A - A₀‖` is bounded by the two-sided exponential
-`C exp c exp (-(κ - δ) |s|)`, which decays when `δ < κ`. -/
-theorem exp_mul_abs_mul_norm_sub_le (hχ : ∀ s, |χ s| ≤ 1) {A₀ : F →L[ℝ] F} {C c δ κ : ℝ}
+`C exp c exp (-(κ - δ) |s|)`, which decays when `δ < κ`. Only the norm of `A - A₀` enters, so
+`A` may take values in any seminormed group, such as operators `D →L[ℝ] H` between two spaces. -/
+theorem exp_mul_abs_mul_norm_sub_le {G : Type*} [SeminormedAddCommGroup G] {A : ℝ → G}
+    (hχ : ∀ s, |χ s| ≤ 1) {A₀ : G} {C c δ κ : ℝ}
     (hC : 0 ≤ C) (hw : ∀ s ∈ Function.support χ, w s ≤ δ * |s| + c)
     (hA : ∀ s ∈ Function.support χ, ‖A s - A₀‖ ≤ C * Real.exp (-(κ * |s|))) (s : ℝ) :
     Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp c * Real.exp (-((κ - δ) * |s|)) := by
