@@ -66,6 +66,11 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`). It is compact for every `s > 0`
   (`LinearPMap.isCompactOperator_negPow`).
 * `LinearPMap.negPow_apply_of_apply_eq_smul`: `A^{-s} u = λ^{-s} u` on eigenvectors.
+* `LinearPMap.range_negPow_eq_of_le_one`: the ranges of all `A^{-s}` follow from those of order
+  `s ≤ 1` and the action of the integer powers on a scale of subspaces.
+* `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
+  `LinearPMap.negPow_mem_range_iff_of_negPow_eq`: if `A^{-τ}` and `A^{-(σ + τ)}` map `H`
+  isomorphically onto normed spaces `X` and `Y`, then `A^{-σ}` maps `X` isomorphically onto `Y`.
 * `LinearPMap.posPow`: the positive power `A^s`, a self-adjoint operator
   (`LinearPMap.isSelfAdjoint_posPow`) inverse to `A^{-s}`
   (`LinearPMap.posPow_negPow`, `LinearPMap.negPow_posPow`), with `A^1 = A`
@@ -233,6 +238,61 @@ theorem hasSum_negPow_apply (hker : A.ker = ⊥) (s : ℝ≥0) {κ : Type*} (b :
   have hb0 : b k ≠ 0 := b.orthonormal.ne_zero k
   exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩
     (pos_of_apply_eq_smul hpos hker (u := ⟨b k, hk⟩) hb0 hAk) hAk
+
+/-- **The ranges of the real powers from those of order at most one.** Let `Y r`, `r ≥ 0`, be
+subspaces of `H`, such as Sobolev spaces, such that the range of `A^{-θ}` is `Y θ` for `θ ≤ 1`, and
+such that for `k : ℕ` and `θ ≤ 1`, `Y (k + θ)` lies in the range of `A^{-k}`, and `A^{-k} f` lies
+in `Y (k + θ)` exactly when `f` lies in `Y θ`. Then the range of `A^{-s}` is `Y s` for every
+`s ≥ 0`, since `s = k + θ` with `k = ⌊s⌋` and `A^{-s} = A^{-k} A^{-θ}`. -/
+theorem range_negPow_eq_of_le_one {Y : ℝ≥0 → Submodule ℂ H}
+    (hY : ∀ θ ≤ 1, LinearMap.range (A.negPow hA h θ : H →ₗ[ℂ] H) = Y θ)
+    (hle : ∀ (k : ℕ) θ, θ ≤ 1 → Y (k + θ) ≤ LinearMap.range (A.negPow hA h k : H →ₗ[ℂ] H))
+    (hmem : ∀ (k : ℕ) θ, θ ≤ 1 → ∀ f, A.negPow hA h k f ∈ Y (k + θ) ↔ f ∈ Y θ) (s : ℝ≥0) :
+    LinearMap.range (A.negPow hA h s : H →ₗ[ℂ] H) = Y s := by
+  obtain ⟨k, θ, hθ, rfl⟩ : ∃ (k : ℕ) (θ : ℝ≥0), θ ≤ 1 ∧ s = k + θ :=
+    ⟨⌊s⌋₊, s - ⌊s⌋₊, tsub_le_iff_left.2 (Nat.lt_floor_add_one s).le,
+      (add_tsub_cancel_of_le (Nat.floor_le (by positivity))).symm⟩
+  ext x
+  rw [LinearMap.mem_range]
+  simp only [ContinuousLinearMap.coe_coe, negPow_add hpos, mul_apply_eq_comp]
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact (hmem k θ hθ _).2 (hY θ hθ ▸ LinearMap.mem_range_self _ g)
+  · intro hx
+    -- `x = A^{-k} g` with `g ∈ Y θ`, the range of `A^{-θ}`.
+    obtain ⟨g, rfl⟩ := LinearMap.mem_range.1 (hle k θ hθ hx)
+    obtain ⟨g', hg'⟩ := LinearMap.mem_range.1 ((hY θ hθ).symm ▸ (hmem k θ hθ g).1 hx)
+    exact ⟨g', by rw [← hg']; rfl⟩
+
+/-- **Isomorphisms carried by `A^{-σ}`.** If `A^{-τ}` and `A^{-(σ + τ)}`, read in `H` through maps
+`ιX : X → H` and `ιY : Y → H`, are isomorphisms `L : H ≃ X` and `L' : H ≃ Y`, then `A^{-σ}`, read
+in `H`, is an isomorphism `X ≃ Y`. For an elliptic operator of order `m`, this is `A^{-σ}` mapping
+`H^{τ m}` onto `H^{(σ + τ) m}`. -/
+theorem exists_continuousLinearEquiv_eq_negPow_of_negPow_eq {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y] {ιX : X → H} {ιY : Y → H}
+    {σ τ : ℝ≥0} (L : H ≃L[ℂ] X) (hL : ∀ f, ιX (L f) = A.negPow hA h τ f) (L' : H ≃L[ℂ] Y)
+    (hL' : ∀ f, ιY (L' f) = A.negPow hA h (σ + τ) f) :
+    ∃ e : X ≃L[ℂ] Y, ∀ x, ιY (e x) = A.negPow hA h σ (ιX x) := by
+  -- `e = L' ∘ L⁻¹`, and `A^{-(σ + τ)} = A^{-σ} A^{-τ}`.
+  refine ⟨L.symm.trans L', fun x ↦ ?_⟩
+  rw [ContinuousLinearEquiv.trans_apply, hL', negPow_add hpos, mul_apply_eq_comp, ← hL,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **`A^{-σ}` gains exactly the difference of two levels.** If `A^{-τ}` and `A^{-(σ + τ)}`, read in
+`H` through maps `ιX : X → H` and `ιY : Y → H`, are isomorphisms `L : H ≃ X` and `L' : H ≃ Y`, then
+`A^{-σ} f` lies in the image of `Y` exactly when `f` lies in the image of `X`. -/
+theorem negPow_mem_range_iff_of_negPow_eq (hker : A.ker = ⊥) {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y] {ιX : X → H} {ιY : Y → H}
+    {σ τ : ℝ≥0} (L : H ≃L[ℂ] X) (hL : ∀ f, ιX (L f) = A.negPow hA h τ f) (L' : H ≃L[ℂ] Y)
+    (hL' : ∀ f, ιY (L' f) = A.negPow hA h (σ + τ) f) (f : H) :
+    A.negPow hA h σ f ∈ Set.range ιY ↔ f ∈ Set.range ιX := by
+  obtain ⟨e, he⟩ := exists_continuousLinearEquiv_eq_negPow_of_negPow_eq hpos L hL L' hL'
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨e.symm y, negPow_injective (hA := hA) (h := h) hpos hker σ ?_⟩
+    rw [← he, ContinuousLinearEquiv.apply_symm_apply, hy]
+  · rintro ⟨x, rfl⟩
+    exact ⟨e x, he x⟩
 
 end NegPow
 
