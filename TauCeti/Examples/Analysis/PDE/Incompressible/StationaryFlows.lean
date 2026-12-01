@@ -34,7 +34,7 @@ the sign conventions for vorticity, and the interplay between the convective ter
 `ℝ²` with `v = e₂` and `w = e₁` it is `u = (g(x₂), 0)`.
 
 * The convective term, written with `fderiv`, vanishes for every `g`
-  (`TauCeti.fderiv_comp_inner_smul_apply_self`); where `u` is not differentiable this only
+  (`TauCeti.fderiv_comp_inner_smul_apply_self_eq_zero`); where `u` is not differentiable this only
   reflects the default value `0` of `fderiv`. Where `g` is differentiable, `u` is divergence-free
   (`TauCeti.trace_fderiv_comp_inner_smul_eq_zero`). So for `g` of class `C¹`, `u` with zero
   pressure is a classical stationary Euler solution.
@@ -100,7 +100,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ �
 At points where `u` is not differentiable this only reflects the default value `0` of `fderiv`.
 For `g` of class `C¹`, `u` with zero pressure is a classical stationary solution of the Euler
 equations. -/
-theorem fderiv_comp_inner_smul_apply_self (hvw : ⟪v, w⟫_ℝ = 0) (x : E) :
+theorem fderiv_comp_inner_smul_apply_self_eq_zero (hvw : ⟪v, w⟫_ℝ = 0) (x : E) :
     fderiv ℝ (fun y ↦ g ⟪v, y⟫_ℝ • w) x (g ⟪v, x⟫_ℝ • w) = 0 := by
   have h := fderiv_comp_inner (fun s ↦ g s • w) v x
   simp [h, hvw]
