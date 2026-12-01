@@ -45,8 +45,8 @@ coset of `H`.
   homeomorphism `indV H σ ≃L[A] (S → U)`.
 * `TauCeti.ContinuousRep.indInvariantsEquiv`: Shapiro's lemma on invariants,
   `(ind H σ)^Γ ≃ U^H` by evaluation at `1`.
-* `TauCeti.ContinuousRep.indTrivialEquiv`: `Ind 1` as the module of functions on the right
-  cosets `H\Γ`.
+* `TauCeti.ContinuousRep.indTrivialEquiv`: the induction of the trivial representation on `U`
+  as the module of functions `H\Γ → U` on the right cosets.
 
 ## Main results
 
@@ -458,25 +458,26 @@ end Ring
 
 section Trivial
 
-variable {Γ A : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
-  [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
-  {H : Subgroup Γ} (hH : IsOpen (H : Set Γ))
+variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+  [Ring A] [TopologicalSpace A] [AddCommGroup U] [Module A U] [TopologicalSpace U]
+  [IsTopologicalAddGroup U] [ContinuousSMul A U] {H : Subgroup Γ} (hH : IsOpen (H : Set Γ))
 
 omit [IsTopologicalGroup Γ] in
 /-- An element of the induced module of the trivial representation is constant on right cosets
 of `H`. -/
-theorem indV_trivial_apply_eq_of_rightRel (f : indV H (trivial H A A)) {x y : Γ}
-    (hxy : QuotientGroup.rightRel H x y) : (f : C(Γ, A)) x = (f : C(Γ, A)) y := by
+theorem indV_trivial_apply_eq_of_rightRel (f : indV H (trivial H A U)) {x y : Γ}
+    (hxy : QuotientGroup.rightRel H x y) : (f : C(Γ, U)) x = (f : C(Γ, U)) y := by
   rw [QuotientGroup.rightRel_apply] at hxy
   have h := (mem_indV _).1 f.property ⟨y * x⁻¹, hxy⟩ x
   rw [inv_mul_cancel_right, trivial_apply] at h
   exact h.symm
 
-/-- **`Ind 1` is the module of functions on the right cosets `H\Γ`.** -/
+/-- **`Ind 1` is the module of functions on the right cosets `H\Γ`.** More generally, the
+induction of the trivial representation on `U` is the module of functions `H\Γ → U`. -/
 noncomputable def indTrivialEquiv :
-    indV H (trivial H A A) ≃ₗ[A] (Quotient (QuotientGroup.rightRel H) → A) where
-  toFun f := Quotient.lift (f : C(Γ, A)) fun _ _ ↦ indV_trivial_apply_eq_of_rightRel f
-  invFun φ := indVMk (trivial H A A) hH (fun x ↦ φ (Quotient.mk _ x)) fun h x ↦ by
+    indV H (trivial H A U) ≃ₗ[A] (Quotient (QuotientGroup.rightRel H) → U) where
+  toFun f := Quotient.lift (f : C(Γ, U)) fun _ _ ↦ indV_trivial_apply_eq_of_rightRel f
+  invFun φ := indVMk (trivial H A U) hH (fun x ↦ φ (Quotient.mk _ x)) fun h x ↦ by
     rw [trivial_apply]
     exact congrArg φ (Quotient.sound (by simp [QuotientGroup.rightRel_apply]))
   map_add' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
@@ -485,25 +486,25 @@ noncomputable def indTrivialEquiv :
   right_inv φ := funext fun q ↦ Quotient.inductionOn q fun x ↦ indVMk_apply _ hH _ _ x
 
 @[simp]
-theorem indTrivialEquiv_apply_mk (f : indV H (trivial H A A)) (x : Γ) :
-    indTrivialEquiv hH f (Quotient.mk _ x) = (f : C(Γ, A)) x :=
+theorem indTrivialEquiv_apply_mk (f : indV H (trivial H A U)) (x : Γ) :
+    indTrivialEquiv hH f (Quotient.mk _ x) = (f : C(Γ, U)) x :=
   (rfl)
 
 @[simp]
-theorem indTrivialEquiv_symm_apply (φ : Quotient (QuotientGroup.rightRel H) → A) (x : Γ) :
-    ((indTrivialEquiv hH).symm φ : C(Γ, A)) x = φ (Quotient.mk _ x) :=
+theorem indTrivialEquiv_symm_apply (φ : Quotient (QuotientGroup.rightRel H) → U) (x : Γ) :
+    ((indTrivialEquiv (A := A) hH).symm φ : C(Γ, U)) x = φ (Quotient.mk _ x) :=
   (rfl)
 
 /-- **`Ind 1` is the permutation representation.** Under `indTrivialEquiv`, `g` acts by right
 translation of the right cosets, `Hx ↦ Hxg`. -/
-theorem indTrivialEquiv_ind [LocallyCompactSpace Γ] (g : Γ) (f : indV H (trivial H A A)) (x : Γ) :
-    indTrivialEquiv hH (ind H (trivial H A A) g f) (Quotient.mk _ x) =
+theorem indTrivialEquiv_ind [LocallyCompactSpace Γ] (g : Γ) (f : indV H (trivial H A U)) (x : Γ) :
+    indTrivialEquiv hH (ind H (trivial H A U) g f) (Quotient.mk _ x) =
       indTrivialEquiv hH f (Quotient.mk _ (x * g)) := by
   rw [indTrivialEquiv_apply_mk, indTrivialEquiv_apply_mk, ind_apply_apply]
 
 include hH in
 /-- For `H` of finite index, `Ind 1` has rank `[Γ : H]`. -/
-theorem finrank_indV_trivial [StrongRankCondition A] [H.FiniteIndex] :
+theorem finrank_indV_trivial [IsTopologicalRing A] [StrongRankCondition A] [H.FiniteIndex] :
     Module.finrank A (indV H (trivial H A A)) = H.index := by
   have := H.fintypeQuotientOfFiniteIndex
   rw [(indTrivialEquiv hH).finrank_eq, Module.finrank_fintype_fun_eq_card,
