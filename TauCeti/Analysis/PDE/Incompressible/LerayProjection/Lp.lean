@@ -15,7 +15,6 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
-import TauCeti.MeasureTheory.Function.Lp.Subsingleton
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 
 /-!
@@ -184,7 +183,7 @@ private theorem lerayProjectionLp_of_mem_solenoidalLp (hp₁ : 1 < p) (hp : p �
     {u : Lp E p (volume : Measure E)} (hu : u ∈ solenoidalLp E p volume) :
     lerayProjectionLp hp₁ hp u = u := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact Subsingleton.elim _ _
+  · exact ((subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl hE)).elim _ _
   refine Lp.ext (ae_eq_of_forall_inner (𝕜 := ℝ) fun v ↦ ?_)
   have h0 := (ae_eq_pressureOperator_rankOne_iff hp₁ hp v u one_le_two ENNReal.ofNat_ne_top
     (q := fun _ ↦ 0) MemLp.zero).2 fun φ ↦ by
@@ -199,7 +198,7 @@ theorem HasWeakFDerivOn.lerayProjectionLp_eq_zero (hp₁ : 1 < p) (hp : p ≠ �
     (hπ : HasWeakFDerivOn volume ⊤ π fun x ↦ innerSL ℝ (w x)) :
     lerayProjectionLp hp₁ hp w = 0 := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact Subsingleton.elim _ _
+  · exact ((subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl hE)).elim _ _
   refine Lp.ext (ae_eq_of_forall_inner (𝕜 := ℝ) fun v ↦ ?_)
   have h0 := (ae_eq_pressureOperator_rankOne_iff hp₁ hp v w Fact.out hp
     (q := fun x ↦ -⟪v, w x⟫) ((Lp.memLp w).const_inner v).neg).2 fun φ ↦ by
@@ -337,26 +336,17 @@ theorem ker_lerayProjectionLp (hp₁ : 1 < p) (hp : p ≠ ∞) :
     have hq₁ : 1 < q := (ENNReal.HolderConjugate.lt_top_iff_one_lt p q).1 hp.lt_top
     have hq : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp₁).ne
     have : Fact (1 ≤ q) := ⟨hq₁.le⟩
-    let G := (Lp.strongDualEquiv (H := E) ℝ volume q p hp₁ hp).symm Λ
-    let L : StrongDual ℝ E →L[ℝ] E :=
-      (toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap
-    let w : Lp E q (volume : Measure E) := L.compLp G
-    have hw (f : Lp E p (volume : Measure E)) : Λ f = ∫ x, ⟪w x, f x⟫ := by
-      rw [← Lp.integral_strongDualEquiv_symm_apply (p := q) hp₁ hp Λ f]
-      refine integral_congr_ae ?_
-      filter_upwards [L.coeFn_compLp G] with x hx
-      rw [hx]
-      exact (toDual_symm_apply (𝕜 := ℝ)).symm
+    obtain ⟨w, rfl⟩ := Lp.exists_innerLpCLM_eq (p := q) hp₁ hp Λ
     have hws : w ∈ solenoidalLp E q volume := by
       refine mem_solenoidalLp_iff_integral_inner_eq_zero.2 fun φ ↦ ?_
-      rw [← hΛ _ ⟨φ, rfl⟩, hw]
+      rw [← hΛ _ ⟨φ, rfl⟩, MemLp.innerLpCLM_apply]
       refine integral_congr_ae ?_
       filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := volume)
         (TestFunction.gradientCLM φ)] with x hx
       rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, hx,
         TestFunction.gradientCLM_apply]
     have hu0 : lerayProjectionLp hp₁ hp u = 0 := LinearMap.mem_ker.1 hu
-    rw [hw, ← lerayProjectionLp_of_mem_solenoidalLp hq₁ hq hws,
+    rw [MemLp.innerLpCLM_apply, ← lerayProjectionLp_of_mem_solenoidalLp hq₁ hq hws,
       integral_inner_lerayProjectionLp_left_eq_right hq₁ hq hp₁ hp, hu0]
     simp
   · rintro _ ⟨φ, rfl⟩
