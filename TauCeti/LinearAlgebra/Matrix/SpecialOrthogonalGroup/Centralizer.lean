@@ -99,10 +99,9 @@ def detBlockSucc : orthogonalGroup (Fin m) R →* specialOrthogonalGroup (Fin (m
       mem_specialOrthogonalGroup_iff.2
         ⟨(UnitaryGroup.prodBlockSucc R m (UnitaryGroup.detUnitary B, B)).property, by
           rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.prod_apply,
-            MonoidHom.id_apply, Submonoid.coe_subtype, UnitaryGroup.coe_prodBlockSucc,
-            det_reindex_self, det_fromBlocks_zero₂₁, det_diagonal, Fin.prod_univ_one,
+            MonoidHom.id_apply, Submonoid.coe_subtype, UnitaryGroup.det_prodBlockSucc,
             UnitaryGroup.coe_detUnitary]
-          exact Unitary.star_mul_self_of_mem (det_of_mem_unitary B.property)⟩)
+          exact TauCeti.det_mul_self_of_mem_orthogonalGroup B.property⟩)
 
 /-- The matrix `diag(det B, B)` is `Matrix.UnitaryGroup.prodBlockSucc` applied to `(det B, B)`. -/
 theorem coe_detBlockSucc_eq_prodBlockSucc (B : orthogonalGroup (Fin m) R) :
@@ -175,12 +174,8 @@ theorem mem_range_detBlockSucc_iff {g : specialOrthogonalGroup (Fin (m + 1)) R} 
   -- The determinant of `g = diag(c, B)` is `c det B = 1`.
   have hdet : (c : R) * (B : Matrix (Fin m) (Fin m) R).det = 1 := by
     have h := (mem_specialOrthogonalGroup_iff.1 g.property).2
-    rw [← hcoe, UnitaryGroup.coe_prodBlockSucc, det_reindex_self, det_fromBlocks_zero₂₁,
-      det_diagonal, Fin.prod_univ_one] at h
-    exact h
-  -- For the trivial star, `star (det B) * det B = 1` reads `(det B)² = 1`.
-  have hB : (B : Matrix (Fin m) (Fin m) R).det * (B : Matrix (Fin m) (Fin m) R).det = 1 :=
-    Unitary.star_mul_self_of_mem (det_of_mem_unitary B.property)
+    rwa [← hcoe, UnitaryGroup.det_prodBlockSucc] at h
+  have hB := TauCeti.det_mul_self_of_mem_orthogonalGroup B.property
   have hc : c = UnitaryGroup.detUnitary B := Subtype.ext <| by
     rw [UnitaryGroup.coe_detUnitary]
     calc (c : R) = c * ((B : Matrix (Fin m) (Fin m) R).det *
@@ -222,8 +217,9 @@ theorem coe_centralizerMulEquiv_symm_apply (h2 : IsRegular (2 : R))
     (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1))
     (B : orthogonalGroup (Fin m) R) :
     ((centralizerMulEquiv h2 hu).symm B : specialOrthogonalGroup (Fin (m + 1)) R) =
-      detBlockSucc R m B :=
-  (rfl)
+      detBlockSucc R m B := by
+  rw [centralizerMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+    MulEquiv.subgroupCongr_symm_apply, MonoidHom.ofInjective_apply]
 
 /-- `centralizerMulEquiv` sends a matrix of the centralizer to its lower-right block. -/
 @[simp]
