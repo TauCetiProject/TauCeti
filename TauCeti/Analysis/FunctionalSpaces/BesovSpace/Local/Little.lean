@@ -253,14 +253,9 @@ exactly when `T` is. -/
 theorem isLocallyMemLittleBesovAt_smulLeftCLM_iff {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (hx : g x ≠ 0) :
     (Distribution.smulLeftCLM hg T).IsLocallyMemLittleBesovAt φ s p x ↔
-      T.IsLocallyMemLittleBesovAt φ s p x := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.smulLeftCLM hg⟩
-  -- A cutoff `χ` for `g T` gives the cutoff `g χ` for `T`, which does not vanish at `x`.
-  obtain ⟨χ, hχx, hχ⟩ :=
-    isLocallyMemLittleBesovAt_iff_exists_ne_zero_memLittleBesov_cutoffTempered.1 h
-  refine isLocallyMemLittleBesovAt_iff_exists_ne_zero_memLittleBesov_cutoffTempered.2
-    ⟨TestFunction.smulLeftCLM hg χ, by simp [hx, hχx], ?_⟩
-  rwa [← cutoffTempered_smulLeftCLM]
+      T.IsLocallyMemLittleBesovAt φ s p x :=
+  exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff (P := (·.MemLittleBesov φ s p))
+    (fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ) hg hx
 
 /-- **Smooth points.** A distribution is `b^s_{p,∞}` near every point of `Ω` outside its singular
 support: near such a point it is a smooth function, whose cut-offs are Schwartz functions. -/
