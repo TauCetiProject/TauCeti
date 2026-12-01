@@ -73,18 +73,17 @@ theorem hasLaplace_totient_mul_exp_mul_primeRemainder (d q : ℕ) [Fact d.Prime]
     logDerivMean_eq_residueClassAux_add hd hc, logDerivMean_eq_residueClassAux_add hd hc]
   simpa only [Finset.sum_sub_distrib] using H
 
-/-- A one-sided bound for the signed remainder gives zero exclusion at `ρ`, provided the
-Legendre twists by the chosen odd prime have no zero with `β < Re z < 1` and
-`|Im z| ≤ |Im ρ|`. -/
+/-- An eventual upper bound `C * y ^ (β - 1)` for the signed remainder gives nonvanishing
+at `ρ` with `0 ≤ β < Re ρ`, except at the principal pole, provided the Legendre twists by
+the chosen odd prime have no zero with `β < Re z < 1` and `|Im z| ≤ |Im ρ|`. -/
 theorem LFunction_ne_zero_of_primeRemainder_le {q d : ℕ} [NeZero q] [Fact d.Prime]
-    (hd : d ≠ 2) (hc : q.Coprime d) (χ : DirichletCharacter ℂ q) {β : ℝ} {ρ : ℂ}
+    (hd : d ≠ 2) (hc : q.Coprime d) (χ : DirichletCharacter ℂ q) {β C : ℝ} {ρ : ℂ}
     (hβ : 0 ≤ β) (hρ : β < ρ.re) (hreg : ρ ≠ 1 ∨ χ ≠ 1)
-    (hR : ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ y ^ (β - 1))
+    (hR : ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ C * y ^ (β - 1))
     (htwist : ∀ ψ : DirichletCharacter ℂ q, ∀ z : ℂ, β < z.re → z.re < 1 →
       |z.im| ≤ |ρ.im| → (ψ.legendreTwist d).LFunction z ≠ 0) : χ.LFunction ρ ≠ 0 := by
   let : NeZero (q * d) := ⟨Nat.mul_ne_zero (NeZero.ne q) (Fact.out : d.Prime).ne_zero⟩
-  have ha := (analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_le d q hd hc hβ
-    (C := 1) (by simpa only [one_mul] using hR)
+  have ha := (analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_le d q hd hc hβ hR
     (fun b hb ψ ↦ htwist ψ b (by simpa using hb.1) (by simpa using hb.2) (by simp)) hρ).1
   have htw (ψ : DirichletCharacter ℂ q) : (quadraticTwist d ψ).entireLFunction ρ ≠ 0 := by
     rcases lt_or_ge ρ.re 1 with h | h

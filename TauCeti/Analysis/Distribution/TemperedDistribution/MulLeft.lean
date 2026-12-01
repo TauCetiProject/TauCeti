@@ -58,6 +58,8 @@ basis. It reduces statements about `A u` to the scalar multiplication and to con
   the identity (`TemperedDistribution.mulLeftCLM_id_apply`).
 * `TemperedDistribution.mulLeftCLM_toTemperedDistributionCLM_eq`: on Schwartz functions `A u` is
   the pointwise product, for the embedding against any measure of temperate growth.
+* `TemperedDistribution.postcomp_smulLeftCLM`: a constant operator acting on the values commutes
+  with the scalar multiplication.
 -/
 
 public section
@@ -72,6 +74,14 @@ namespace TemperedDistribution
 variable {E F G H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
   [NormedAddCommGroup H] [NormedSpace ℂ H]
+
+/-- Applying an operator `L` to the values of a tempered distribution commutes with multiplication
+by a scalar function. -/
+theorem postcomp_smulLeftCLM (L : F →L[ℂ] G) (c : E → ℂ) (u : 𝓢'(E, F)) :
+    PointwiseConvergenceCLM.postcomp _ L (smulLeftCLM F c u) =
+      smulLeftCLM G c (PointwiseConvergenceCLM.postcomp _ L u) := by
+  ext φ
+  simp only [PointwiseConvergenceCLM.postcomp_apply_apply, smulLeftCLM_apply_apply]
 
 variable [FiniteDimensional ℂ F] [FiniteDimensional ℂ G]
 

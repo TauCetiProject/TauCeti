@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
 
@@ -47,6 +48,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.proj_succ`: consecutive components satisfy `p • x_(n+1) = x_n`.
 * `TauCeti.TateModule.proj_smul`: projection is semilinear for reduction
   `ℤ_p → ZMod (p ^ n)`.
+* `TauCeti.TateModule.exact_map`: Tate modules are left exact. An exact sequence
+  `0 → A → B → C` induces an exact sequence `0 → T_p A → T_p B → T_p C`
+  (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -258,6 +262,13 @@ theorem map_injective (f : A →+ B)
   intro x y h
   exact ext fun n ↦ hf n (by simpa only [proj_map] using congrArg (proj n) h)
 
+/-- An injective homomorphism induces an injective map on Tate modules. -/
+theorem map_injective_of_injective {f : A →+ B} (hf : Function.Injective f) :
+    Function.Injective (map (p := p) f) := by
+  intro x y h
+  refine ext fun n ↦ Subtype.ext (hf ?_)
+  simpa only [proj_map, levelMap_apply] using congrArg (fun z ↦ (proj n z : B)) h
+
 /-- If a homomorphism is injective on each torsion level, a Tate-module point lies in its
 image exactly when each component lies in the corresponding finite-level image. Uniqueness
 of the finite-level preimages ensures their compatibility. -/
@@ -279,6 +290,31 @@ theorem mem_range_map_iff (f : A →+ B)
       rw [hnext, hnow]
       exact congrArg Subtype.val (proj_succ x n)
     exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
+
+variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
+
+/-- For an exact sequence `0 → A → B → C`, the sequence `T_p A → T_p B → T_p C` is exact.
+Injectivity of the first map is `map_injective_of_injective`. -/
+theorem exact_map (hfg : Function.Exact f g) (hf : Function.Injective f) :
+    Function.Exact (map (p := p) f) (map (p := p) g) := by
+  intro x
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe,
+    mem_range_map_iff f fun n x y h ↦ injective_torsionByMap (r := ((p ^ n : ℕ) : ℤ))
+      (f := f.toIntLinearMap) hf (a₁ := x) (a₂ := y) (Subtype.ext <| by
+        simpa only [Subtype.ext_iff, levelMap_apply, coe_torsionByMap_apply,
+          AddMonoidHom.coe_toIntLinearMap] using h),
+    TateModule.ext_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [proj_map, map_zero, AddMonoidHom.mem_range]
+  have h := exact_torsionByMap (r := ((p ^ n : ℕ) : ℤ)) (f := f.toIntLinearMap)
+    (g := g.toIntLinearMap) hfg hf (proj n x)
+  simp only [Set.mem_range, Subtype.ext_iff, coe_torsionByMap_apply,
+    AddMonoidHom.coe_toIntLinearMap, ZeroMemClass.coe_zero] at h
+  simp only [Subtype.ext_iff, levelMap_apply, ZeroMemClass.coe_zero]
+  -- Mathlib defines `AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`.
+  -- Both existential binders therefore have the same carrier. After the application lemmas
+  -- above, their predicates differ only by the coercions of that carrier to `A`.
+  exact h.trans (exists_congr fun _ ↦ Iff.rfl)
 
 end Map
 
@@ -340,6 +376,21 @@ def mapLinearMap (f : A →+ B) : TateModule p A →ₗ[ℤ_[p]] TateModule p B 
 @[simp]
 theorem mapLinearMap_apply (f : A →+ B) (x : TateModule p A) : mapLinearMap f x = map f x :=
   (rfl)
+
+/-- The linear map induced on Tate modules by an injective homomorphism is injective. -/
+theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
+    Function.Injective (mapLinearMap (p := p) f) := by
+  simpa only [Function.Injective, mapLinearMap_apply] using
+    map_injective_of_injective (p := p) hf
+
+variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
+
+/-- For an exact sequence `0 → A → B → C`, the image of `T_p A` in `T_p B` is the kernel of the
+map `T_p B → T_p C`. -/
+theorem range_mapLinearMap_eq_ker (hfg : Function.Exact f g) (hf : Function.Injective f) :
+    LinearMap.range (mapLinearMap (p := p) f) = LinearMap.ker (mapLinearMap (p := p) g) :=
+  ((LinearMap.exact_iff (f := mapLinearMap (p := p) f) (g := mapLinearMap (p := p) g)).mp
+    (exact_map hfg hf)).symm
 
 /-- An additive equivalence induces a `ℤ_p`-linear equivalence of Tate modules. -/
 def mapLinearEquiv (e : A ≃+ B) : TateModule p A ≃ₗ[ℤ_[p]] TateModule p B :=
