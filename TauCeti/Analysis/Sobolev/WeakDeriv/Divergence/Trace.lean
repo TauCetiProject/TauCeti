@@ -183,22 +183,38 @@ theorem _root_.TestFunction.integral_divergenceCLM_eq_zero [BorelSpace E] [μ.Is
     simpa using hasWeakLineDerivOn_const (μ := μ) (Ω := Ω) (v := v) (1 : ℝ)
   simpa using h.integral_divergenceCLM_smul_eq_neg_integral φ
 
-omit [MeasurableSpace E] in
-/-- The trace of the derivative of a vector field `V` is continuous on a set where `V` is `C¹`. -/
+omit [MeasurableSpace E] [FiniteDimensional ℝ E] in
+/-- The trace of the derivative of a vector field `V` is continuous on a set where `V` is `C¹`. In
+infinite dimension the trace is `0` by Mathlib's convention, so this is a constant. -/
 theorem continuousOn_trace_fderiv {V : E → E} {s : Set E} (hV : ∀ x ∈ s, ContDiffAt ℝ 1 V x) :
-    ContinuousOn (fun x => LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) s := fun x hx => by
-  simpa only [Function.comp_def, traceCLM_apply] using ((traceCLM ℝ E).continuous.continuousAt.comp
-    ((hV x hx).fderiv_right (m := 0) le_rfl).continuousAt).continuousWithinAt
+    ContinuousOn (fun x => LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) s := by
+  by_cases h : FiniteDimensional ℝ E
+  · exact fun x hx => by
+      simpa only [Function.comp_def, traceCLM_apply] using
+        ((traceCLM ℝ E).continuous.continuousAt.comp
+          ((hV x hx).fderiv_right (m := 0) le_rfl).continuousAt).continuousWithinAt
+  · have hb : ¬∃ t : Finset E, Nonempty (Module.Basis t ℝ E) := fun ⟨_, ⟨b⟩⟩ ↦
+      h (Module.Finite.of_basis b)
+    have h0 (f : E →ₗ[ℝ] E) : LinearMap.trace ℝ E f = 0 := by simp [LinearMap.trace, hb]
+    simp only [h0]
+    exact continuousOn_const
 
-/-- If `χ` is continuous with compact support inside an open set `U` on which the vector field `V`
-is `C¹`, then `χ tr (DV)` is integrable. This is the integrability of the right-hand side of the
-weak divergence identity for a classical derivative. -/
+omit [FiniteDimensional ℝ E] in
+/-- If `χ` is continuous with compact support inside a set `U` on which the vector field `V` is
+`C¹`, then `χ tr (DV)` is integrable. This is the integrability of the right-hand side of the
+weak divergence identity for a classical derivative. The set `U` need not be open, since the set
+where `V` is `C¹` is open. -/
 theorem integrable_mul_trace_fderiv [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ]
-    {U : Set E} (hU : IsOpen U) {χ : E → ℝ} {V : E → E} (hχ : Continuous χ)
+    {U : Set E} {χ : E → ℝ} {V : E → E} (hχ : Continuous χ)
     (hχc : HasCompactSupport χ) (hχU : tsupport χ ⊆ U) (hV : ∀ x ∈ U, ContDiffAt ℝ 1 V x) :
-    Integrable (fun x => χ x * LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ :=
-  ((hχ.continuousOn.mul (continuousOn_trace_fderiv hV)).continuous_of_tsupport_subset hU
-    (tsupport_mul_subset_left.trans hχU)).integrable_of_hasCompactSupport hχc.mul_right
+    Integrable (fun x => χ x * LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ := by
+  have hopen : IsOpen {x | ContDiffAt ℝ 1 V x} :=
+    isOpen_iff_mem_nhds.2 fun x hx ↦ (hx.eventually (by simp))
+  have hc := hχ.continuousOn.mul
+    (continuousOn_trace_fderiv (V := V) (s := {x | ContDiffAt ℝ 1 V x}) fun x hx ↦ hx)
+  exact (hc.continuous_of_tsupport_subset
+    hopen (tsupport_mul_subset_left.trans (hχU.trans hV))).integrable_of_hasCompactSupport
+      hχc.mul_right
 
 /-- Vector fields supported in a fixed set `K` whose derivatives are uniformly close have
 close divergence pairings `∫ div φ * u dμ` with a function `u` integrable on `K`. The constant is
