@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.Analysis.Normed.Ring.Ultra
+import Mathlib.Analysis.Normed.Field.UnitBall
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -116,7 +117,10 @@ theorem IsCoordinateIntegralAt.smul {K : Type w} [SeminormedRing K] {place : R �
     (ha : ‖place a‖ ≤ 1) : IsCoordinateIntegralAt place b (a • x) := by
   intro j
   rw [map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul]
-  simpa only [one_mul] using norm_mul_le_of_le ha (hx j)
+  have ha' : place a ∈ Subsemigroup.unitClosedBall K := mem_closedBall_zero_iff.mpr ha
+  have hx' : place (b.repr x j) ∈ Subsemigroup.unitClosedBall K :=
+    mem_closedBall_zero_iff.mpr (hx j)
+  exact mem_closedBall_zero_iff.mp (mul_mem ha' hx')
 
 end AddCommMonoid
 
@@ -131,6 +135,13 @@ theorem IsCoordinateIntegralAt.neg {K : Type w} [SeminormedRing K]
     map_neg (place.toAddMonoidHom.comp (b.coord j).toAddMonoidHom) x
   rw [hneg, norm_neg]
   exact hx j
+
+/-- Negation leaves the coordinate-integrality condition unchanged. -/
+@[simp]
+theorem isCoordinateIntegralAt_neg_iff {K : Type w} [SeminormedRing K]
+    {place : R →+* K} {b : Basis ι R E} {x : E} :
+    IsCoordinateIntegralAt place b (-x) ↔ IsCoordinateIntegralAt place b x :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, IsCoordinateIntegralAt.neg⟩
 
 /-- The coordinate lattice at an ultrametric place, as an additive subgroup of the ambient space. -/
 noncomputable def coordinateIntegralLattice {K : Type w} [SeminormedRing K] [IsUltrametricDist K]
@@ -184,6 +195,19 @@ theorem mem_coordinateIntegralSubmodule {place : R →+* K} {b : Basis ι R E} {
     x ∈ coordinateIntegralSubmodule place b ↔ IsCoordinateIntegralAt place b x :=
   mem_coordinateIntegralLattice
 
+/-- The local coordinate submodule is spanned over the integral scalars by the basis vectors. -/
+theorem coordinateIntegralSubmodule_eq_span (place : R →+* K) (b : Basis ι R E) :
+    coordinateIntegralSubmodule place b =
+      Submodule.span (integralScalarSubring place) (Set.range b) := by
+  refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.mpr ?_)
+  · have hx' := mem_coordinateIntegralSubmodule.mp hx
+    rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    let a : integralScalarSubring place := ⟨b.repr x i, mem_integralScalarSubring.mpr (hx' i)⟩
+    exact Submodule.smul_mem _ a (Submodule.subset_span (Set.mem_range_self i))
+  · rintro _ ⟨i, rfl⟩
+    exact mem_coordinateIntegralSubmodule.mpr (isCoordinateIntegralAt_basis place b i)
+
 end IntegralScalars
 
 section Global
@@ -207,6 +231,11 @@ theorem isCoordinateIntegralEverywhere_basis (p : ℕ) [Fact p.Prime] (b : Basis
   fun place ↦ isCoordinateIntegralAt_basis place b i
 
 variable {p : ℕ} [Fact p.Prime] {b : Basis ι ℂ E} {x y : E}
+
+/-- Global coordinate integrality implies coordinate integrality at each chosen place. -/
+theorem IsCoordinateIntegralEverywhere.at_place (hx : IsCoordinateIntegralEverywhere p b x)
+    (place : ℂ →+* ℂ_[p]) : IsCoordinateIntegralAt place b x :=
+  isCoordinateIntegralEverywhere_def.mp hx place
 
 /-- The zero vector is globally coordinate-integral. -/
 @[simp]
@@ -232,6 +261,13 @@ theorem IsCoordinateIntegralEverywhere.neg [AddCommGroup E] [Module ℂ E] {p : 
     {b : Basis ι ℂ E} {x : E} (hx : IsCoordinateIntegralEverywhere p b x) :
     IsCoordinateIntegralEverywhere p b (-x) :=
   fun place ↦ (hx place).neg
+
+/-- Negation leaves the global coordinate-integrality condition unchanged. -/
+@[simp]
+theorem isCoordinateIntegralEverywhere_neg_iff [AddCommGroup E] [Module ℂ E] {p : ℕ}
+    [Fact p.Prime] {b : Basis ι ℂ E} {x : E} :
+    IsCoordinateIntegralEverywhere p b (-x) ↔ IsCoordinateIntegralEverywhere p b x := by
+  simp only [isCoordinateIntegralEverywhere_def, isCoordinateIntegralAt_neg_iff]
 
 end CoordinateIntegrality
 
@@ -265,29 +301,32 @@ theorem denominatorLe_def {p : ℕ} [Fact p.Prime] {K : Type w}
           ∀ y', IsCoordinateIntegralEverywhere p b y' →
             ‖place ⟪y', ((Λ (Z.orthogonalProjectionOnto y) : Z) : E)⟫_ℂ‖ ≤ 1 := Iff.rfl
 
-/-- The projection to the zero subspace has every denominator bound, witnessed by the zero
-endomorphism, whose determinant is one on the zero space. -/
+/-- A denominator bound for the zero subspace holds exactly when the norm of one is at least one.
+Every endomorphism of the zero space has determinant one. -/
 @[simp]
-theorem denominatorLe_bot (p : ℕ) [Fact p.Prime] {K : Type w} [SeminormedRing K] [NormOneClass K]
+theorem denominatorLe_bot (p : ℕ) [Fact p.Prime] {K : Type w} [SeminormedRing K]
     [IsUltrametricDist K] (place : ℂ →+* K) (b : Basis ι ℂ E) (admissible : Submodule ℂ E)
     (r : ℕ) (β : ℝ) :
-    DenominatorLe p place b ⊥ admissible r β := by
-  refine ⟨0, ?_, ?_⟩
-  · simp
-  · intro y _ _
+    DenominatorLe p place b ⊥ admissible r β ↔ 1 ≤ ‖(1 : K)‖ := by
+  constructor
+  · rintro ⟨Λ, hΛ, _⟩
+    simpa [LinearMap.det_eq_one_of_subsingleton] using hΛ
+  · intro h₁
+    refine ⟨0, by simpa using h₁, ?_⟩
+    intro y _ _
     simp
 
 /-- If every globally integral vector pairs integrally with the locally integral vectors in
 `admissible`, then the projection to the whole space has denominator zero, witnessed by
 `LinearMap.id`. -/
 theorem denominatorLe_top_zero (p : ℕ) [Fact p.Prime] {K : Type w}
-    [SeminormedRing K] [NormOneClass K] [IsUltrametricDist K]
+    [SeminormedRing K] [IsUltrametricDist K]
     (place : ℂ →+* K) (b : Basis ι ℂ E) [FiniteDimensional ℂ E]
-    (admissible : Submodule ℂ E) (r : ℕ)
+    (admissible : Submodule ℂ E) (r : ℕ) (h₁ : 1 ≤ ‖(1 : K)‖)
     (hpair : ∀ y', IsCoordinateIntegralEverywhere p b y' →
       ∀ y ∈ coordinateIntegralLattice place b, y ∈ admissible → ‖place ⟪y', y⟫_ℂ‖ ≤ 1) :
     DenominatorLe p place b ⊤ admissible r 0 := by
-  refine ⟨LinearMap.id, by simp, ?_⟩
+  refine ⟨LinearMap.id, by simpa using h₁, ?_⟩
   intro y hy hadm
   simpa [Submodule.starProjection_top] using And.intro hy (fun y' hy' ↦ hpair y' hy' y hy hadm)
 
@@ -371,7 +410,8 @@ theorem DenominatorLe.sup_of_orthogonal_of_le {p : ℕ} [Fact p.Prime] {K : Type
   let e := Z₁.prodEquivSupOfDisjoint Z₂ hortho.disjoint
   refine ⟨e.conj (LinearMap.prodMap Λ₁ Λ₂), ?_, ?_⟩
   · have hdim : Module.finrank ℂ ↥(Z₁ ⊔ Z₂) = Module.finrank ℂ Z₁ + Module.finrank ℂ Z₂ := by
-      rw [← e.finrank_eq, Module.finrank_prod]
+      rw [← Z₁.finrank_sup_add_finrank_inf_eq Z₂, hortho.disjoint.eq_bot,
+        finrank_bot, add_zero]
     rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj,
       LinearMap.det_prodMap, map_mul, norm_mul]
     refine le_trans (Real.exp_le_exp.mpr ?_)
