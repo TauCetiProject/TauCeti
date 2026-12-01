@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import Mathlib.Analysis.Normed.Module.DoubleDual
-import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Normed.Module.Dual.Separable
 import TauCeti.MeasureTheory.Function.AEAdditiveFamily
@@ -25,9 +24,9 @@ respect to `μ`. In the duality theory of Bochner
 spaces this is the hypothesis on `X⋆` under which, for `1 ≤ p < ∞` and a σ-finite measure `μ`,
 functionals on `Lᵖ(μ; X)` are represented by `L^q(μ; X⋆)` densities, where `1/p + 1/q = 1`.
 
-The main step is a bounded version on a finite measure space: a vector measure `m` with
-`‖m A‖ ≤ C ν(A)` has a strongly measurable density `φ` with `‖φ s‖ ≤ C` everywhere
-(`TauCeti.exists_density_strongDual_of_norm_le`).
+The main step is a bounded version on a finite measure space, stated for the dual of a real
+normed space: a vector measure `m` with `‖m A‖ ≤ C ν(A)` has a strongly measurable density `φ`
+with `‖φ s‖ ≤ C` everywhere (`TauCeti.exists_density_strongDual_of_norm_le`).
 
 For each `x` in the predual, the scalar measure `A ↦ m A x` has a Radon–Nikodým derivative
 `gₓ` with `|gₓ| ≤ C ‖x‖` almost everywhere, and `x ↦ gₓ` is additive up to null sets. The predual
@@ -43,14 +42,14 @@ a bounded density with respect to `|m|`; if `|m| ≪ μ` for a σ-finite `μ`, m
 `d|m|/dμ` gives a density with respect to `μ`.
 
 For a complex space `X`, taking real parts is an isometric real-linear equivalence from the
-complex dual onto the dual of the underlying real space (`StrongDual.extendRCLikeₗᵢ`). Both duals
-are therefore separable together, and the Radon–Nikodým property, which only concerns the real
-structure, passes from one to the other.
+complex dual onto the dual of the underlying real space (`(StrongDual.extendRCLikeₗᵢ).symm`).
+Both duals are therefore separable together, and the Radon–Nikodým property, which only concerns
+the real structure, passes from one to the other (`ContinuousLinearEquiv.hasRNPWith_iff`).
 
 ## Main declarations
 
-* `TauCeti.exists_density_strongDual_of_norm_le`: bounded densities for dual-valued measures
-  dominated by a finite measure.
+* `TauCeti.exists_density_strongDual_of_norm_le`: bounded densities for measures with values in
+  the dual of a real normed space, dominated by a finite measure.
 * `MeasureTheory.Measure.hasRNPWith_strongDual_of_separable`: a separable dual space has the
   Radon–Nikodým property with respect to every σ-finite measure.
 * `TauCeti.hasRNP_strongDual_of_separable`: a separable dual space has the Radon–Nikodým
