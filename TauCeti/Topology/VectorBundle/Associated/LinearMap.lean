@@ -101,6 +101,14 @@ theorem continuousLinearMap_comp (L' : F₂ →L[𝕜] F₃) (hL' : ∀ (g : G) 
   ext v
   exact map_comp (⟨L, hL⟩ : F₁ →[G] F₂) ⟨L', hL'⟩ v
 
+/-- On total spaces, the descended map is the map `TauCeti.AssociatedBundle.totalSpaceMap`
+induced by `L`. -/
+theorem totalSpaceMap_eq_continuousLinearMap {b : B} (v : AssociatedBundle G P F₁ b) :
+    totalSpaceMap (⟨L, hL⟩ : F₁ →[G] F₂) ⟨b, v⟩ = ⟨b, continuousLinearMap L hL b v⟩ := by
+  obtain ⟨p, w, rfl⟩ := exists_mk v
+  rw [totalSpaceMap_mk, continuousLinearMap_mk]
+  rfl
+
 /-- In preferred associated charts, the descended map is the model map. -/
 theorem trivializationAt_continuousLinearMap_snd {b b' : B}
     (hb : b ∈ (trivializationAt G P b').baseSet) (v : AssociatedBundle G P F₁ b) :
@@ -140,8 +148,7 @@ end Hom
 
 end TauCeti.AssociatedBundle
 
-open Filter Set TauCeti TauCeti.AssociatedBundle
-open scoped Topology
+open TauCeti TauCeti.AssociatedBundle
 
 variable {𝕜 B G F₁ F₂ X : Type*} [NontriviallyNormedField 𝕜]
   [TopologicalSpace B] [Group G] [TopologicalSpace G]
@@ -160,13 +167,8 @@ theorem ContinuousWithinAt.associatedBundleContinuousLinearMap
       (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) s x₀) :
     ContinuousWithinAt (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
       TotalSpace F₂ (AssociatedBundle G P F₂))) s x₀ := by
-  rw [FiberBundle.continuousWithinAt_totalSpace] at hv ⊢
-  refine ⟨hv.1, ?_⟩
-  have h := L.continuous.continuousAt.comp_continuousWithinAt hv.2
-  have h₀ := mem_baseSet_trivializationAt G P (f x₀)
-  refine h.congr_of_eventuallyEq ?_ (trivializationAt_continuousLinearMap_snd L hL h₀ _)
-  filter_upwards [hv.1 ((trivializationAt G P (f x₀)).open_baseSet.mem_nhds h₀)] with x hx
-  exact trivializationAt_continuousLinearMap_snd L hL hx _
+  simpa only [Function.comp_def, totalSpaceMap_eq_continuousLinearMap] using
+    (continuous_totalSpaceMap (P := P) ⟨L, hL⟩ L.continuous).continuousAt.comp_continuousWithinAt hv
 
 /-- A descended linear map preserves families continuous at a point. -/
 theorem ContinuousAt.associatedBundleContinuousLinearMap
@@ -174,21 +176,22 @@ theorem ContinuousAt.associatedBundleContinuousLinearMap
       (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) x₀) :
     ContinuousAt (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
       TotalSpace F₂ (AssociatedBundle G P F₂))) x₀ := by
-  rw [← continuousWithinAt_univ] at hv ⊢
-  exact ContinuousWithinAt.associatedBundleContinuousLinearMap L hL hv
+  simpa only [Function.comp_def, totalSpaceMap_eq_continuousLinearMap] using
+    (continuous_totalSpaceMap (P := P) ⟨L, hL⟩ L.continuous).continuousAt.comp hv
 
 /-- A descended linear map preserves continuous families on a set. -/
 theorem ContinuousOn.associatedBundleContinuousLinearMap
     (hv : ContinuousOn
       (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁))) s) :
     ContinuousOn (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
-      TotalSpace F₂ (AssociatedBundle G P F₂))) s :=
-  fun x hx ↦ (hv x hx).associatedBundleContinuousLinearMap L hL
+      TotalSpace F₂ (AssociatedBundle G P F₂))) s := by
+  simpa only [Function.comp_def, totalSpaceMap_eq_continuousLinearMap] using
+    (continuous_totalSpaceMap (P := P) ⟨L, hL⟩ L.continuous).comp_continuousOn hv
 
 /-- A descended linear map preserves continuous families, including sections. -/
 theorem Continuous.associatedBundleContinuousLinearMap
     (hv : Continuous (fun x ↦ (⟨f x, v x⟩ : TotalSpace F₁ (AssociatedBundle G P F₁)))) :
     Continuous (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
-      TotalSpace F₂ (AssociatedBundle G P F₂))) :=
-  continuous_iff_continuousAt.mpr fun _ ↦
-    hv.continuousAt.associatedBundleContinuousLinearMap L hL
+      TotalSpace F₂ (AssociatedBundle G P F₂))) := by
+  simpa only [Function.comp_def, totalSpaceMap_eq_continuousLinearMap] using
+    (continuous_totalSpaceMap (P := P) ⟨L, hL⟩ L.continuous).comp hv

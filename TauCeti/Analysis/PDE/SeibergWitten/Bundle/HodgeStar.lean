@@ -229,6 +229,32 @@ theorem selfDualPartTwoFormBundle_eq_self_iff (s : SpinCStructure F E 4) {x : X}
   · rw [selfDualPartTwoFormBundle_apply, h, ← two_smul ℝ α, smul_smul,
       inv_mul_cancel₀ two_ne_zero, one_smul]
 
+/-- **The self-dual part is a projection**: `P⁺ (P⁺ α) = P⁺ α`. -/
+@[simp]
+theorem selfDualPartTwoFormBundle_selfDualPartTwoFormBundle (s : SpinCStructure F E 4) {x : X}
+    (α : s.twoFormBundle hQ b x) :
+    s.selfDualPartTwoFormBundle o hQ b x (s.selfDualPartTwoFormBundle o hQ b x α) =
+      s.selfDualPartTwoFormBundle o hQ b x α :=
+  (selfDualPartTwoFormBundle_eq_self_iff s).2 (hodgeStarTwoFormBundle_selfDualPartTwoFormBundle s α)
+
+/-- **The self-dual part absorbs the Hodge star**: `P⁺ (⋆α) = P⁺ α`. -/
+@[simp]
+theorem selfDualPartTwoFormBundle_hodgeStarTwoFormBundle (s : SpinCStructure F E 4) {x : X}
+    (α : s.twoFormBundle hQ b x) :
+    s.selfDualPartTwoFormBundle o hQ b x (s.hodgeStarTwoFormBundle o hQ b x α) =
+      s.selfDualPartTwoFormBundle o hQ b x α := by
+  rw [selfDualPartTwoFormBundle_apply, selfDualPartTwoFormBundle_apply,
+    hodgeStarTwoFormBundle_hodgeStarTwoFormBundle (o := o) s α]
+  exact congrArg ((2⁻¹ : ℝ) • ·) (add_comm _ _)
+
+/-- **The self-dual part kills exactly the anti-self-dual vectors**: `P⁺ α = 0` if and only if
+`⋆α = -α`. -/
+theorem selfDualPartTwoFormBundle_eq_zero_iff (s : SpinCStructure F E 4) {x : X}
+    {α : s.twoFormBundle hQ b x} :
+    s.selfDualPartTwoFormBundle o hQ b x α = 0 ↔ s.hodgeStarTwoFormBundle o hQ b x α = -α := by
+  rw [selfDualPartTwoFormBundle_apply, smul_eq_zero, or_iff_right (inv_ne_zero two_ne_zero),
+    add_eq_zero_iff_eq_neg']
+
 /-! ### The Hodge star of the fibres -/
 
 variable [∀ x, Fact (finrank ℝ (E x) = 4)]

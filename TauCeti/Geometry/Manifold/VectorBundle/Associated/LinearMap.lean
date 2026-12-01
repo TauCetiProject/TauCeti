@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.FiberBundle.Associated.Map
 public import TauCeti.Topology.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -28,8 +29,8 @@ themselves is supplied separately by smooth principal transitions and smooth act
 
 public section
 
-open Bundle Filter Set TauCeti TauCeti.AssociatedBundle
-open scoped Manifold Topology ContDiff
+open Bundle TauCeti TauCeti.AssociatedBundle
+open scoped Manifold ContDiff
 
 variable {n : ℕ∞ω} {𝕜 B G F₁ F₂ M : Type*} [NontriviallyNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
@@ -69,14 +70,9 @@ theorem ContMDiffWithinAt.associatedBundleContinuousLinearMap
     ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, F₂)) n
       (fun x ↦ (⟨f x, continuousLinearMap L hL (f x) (v x)⟩ :
         TotalSpace F₂ (AssociatedBundle G P F₂))) s x₀ := by
-  rw [contMDiffWithinAt_totalSpace_iff] at hv ⊢
-  refine ⟨hv.1, ?_⟩
-  have h := L.contDiff.comp_contMDiffWithinAt hv.2
-  have h₀ := mem_baseSet_trivializationAt G P (f x₀)
-  refine h.congr_of_eventuallyEq ?_ (trivializationAt_continuousLinearMap_snd L hL h₀ _)
-  filter_upwards [hv.1.continuousWithinAt
-    ((trivializationAt G P (f x₀)).open_baseSet.mem_nhds h₀)] with x hx
-  exact trivializationAt_continuousLinearMap_snd L hL hx _
+  rw [contMDiffWithinAt_totalSpace_iff, ← ManifoldTotalSpace.contMDiffWithinAt_iff] at hv ⊢
+  simpa only [totalSpaceMap_eq_continuousLinearMap] using
+    hv.associatedBundleTotalSpaceMap ⟨L, hL⟩ L.contDiff.contMDiff.contMDiffAt
 
 /-- A descended linear map preserves families `C^n` at a point. -/
 theorem ContMDiffAt.associatedBundleContinuousLinearMap
