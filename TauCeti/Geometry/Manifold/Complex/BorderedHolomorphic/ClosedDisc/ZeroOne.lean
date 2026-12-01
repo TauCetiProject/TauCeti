@@ -159,8 +159,8 @@ theorem zeroOneForm_apply_angularTangent {w : 𝕔𝔻} {η : TangentSpace ID w 
       DFunLike.congr_fun (eq_zeroOneCoefficient_smul_dzbar hη) _
     _ = _ := by rw [smul_apply, dzbar_angularTangent, smul_eq_mul, mul_comm]
 
-/-- The boundary fixed-line equation for the native angular evaluation is the shifted rotating
-line equation for `I` times the conjugate coefficient. -/
+/-- The rotating-line boundary equation of twist `k` for the native angular evaluation is the
+rotating-line equation of twist `-k - 2` for `I` times the conjugate coefficient. -/
 theorem zeroOneForm_angularTangent_adjoint_boundary_iff {k : ℤ} {w : 𝕔𝔻}
     (hw : ‖(w : ℂ)‖ = 1) {η : TangentSpace ID w →L[ℝ] ℂ}
     (hη : (ofBorderedHolomorphic 𝕔𝔻).IsZeroOneForm (V := Trivial 𝕔𝔻 ℂ) η) :
@@ -183,12 +183,7 @@ theorem zeroOneForm_angularTangent_halfTwist_iff (k : ℤ) {w : 𝕔𝔻}
   have hfib (j : ℤ) (r : ℝ) :
       ((halfTwistIso j).hom.fiberMap w (fun _ : Fin 1 ↦ (r : ℂ))) (0 : Fin 1) =
         (w : ℂ) ^ ((j : ℂ) / 2) * (r : ℂ) := by
-    rw [fiberMap_halfTwistIso_hom_of_norm_eq_one j hw]
-    -- The fibre map is typed by `Fin (halfTwistCore j).rank`, which is `Fin 1` only by unfolding
-    -- the bundle core, so `simp` cannot see the scalar multiple of the identity. Retype it first.
-    change (((w : ℂ) ^ ((j : ℂ) / 2) • ContinuousLinearMap.id ℂ (Fin 1 → ℂ))
-      (fun _ : Fin 1 ↦ (r : ℂ))) (0 : Fin 1) = _
-    simp only [smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply, smul_eq_mul]
+    rw [fiberMap_halfTwistIso_hom_apply_of_norm_eq_one j hw, Pi.smul_apply, smul_eq_mul]
   refine exists_congr fun r ↦ ?_
   rw [hfib, hfib, zeroOneForm_apply_angularTangent hη]
   simpa only [conj_conj] using adjoint_halfTwist_boundary_iff hw k (conj (zeroOneCoefficient η)) r

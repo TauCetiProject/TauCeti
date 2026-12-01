@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary
-import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The adjoint problem on the disc with boundary values on a rotating line
@@ -101,18 +101,6 @@ theorem adjoint_boundary_iff {w : ℂ} (hw : ‖w‖ = 1) (c : ℂ) :
   · intro h
     linear_combination (-(w ^ k) * w) * h + I * conj c * conj w * e₂ -
       I * conj c * w ^ k * w ^ (-k - 2) * w * e₁
-
-/-- On the unit circle, `w ^ ((-k - 2) / 2)` is `w⁻¹` times the conjugate of `w ^ (k / 2)`. -/
-theorem cpow_neg_sub_two_div_two_eq_inv_mul_conj_cpow {w : ℂ} (hw : ‖w‖ = 1) (k : ℤ) :
-    w ^ (((-k - 2 : ℤ) : ℂ) / 2) = w⁻¹ * conj (w ^ ((k : ℂ) / 2)) := by
-  have hw₀ := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
-  have hn : ‖w ^ ((k : ℂ) / 2)‖ = 1 := by
-    rw [norm_cpow_of_ne_zero hw₀, hw]
-    simp
-  have hexp : ((-k - 2 : ℤ) : ℂ) / 2 = -1 + -((k : ℂ) / 2) := by
-    push_cast
-    ring
-  rw [hexp, cpow_add _ _ hw₀, cpow_neg_one, cpow_neg, inv_eq_conj hn]
 
 /-- The angular adjoint equation preserves the real coefficient when expressed
 in the half-twist line of index `-k-2`. -/
