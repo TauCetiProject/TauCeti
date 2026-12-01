@@ -146,6 +146,20 @@ theorem invariantChainsFunctorObstructionPairHomologyIso_hom (B : Finset A) (n :
           fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)).hom :=
   (rfl)
 
+/-- The inverse identification of the top local homology with the cohomology of the invariant
+chains of the obstruction pair in degree `n - m_B` is the inverse of the inclusion of the invariant
+chains followed by the identification of the homology of an extended complex. -/
+@[reassoc]
+theorem invariantChainsFunctorObstructionPairHomologyIso_inv (B : Finset A) (n : ℤ) {q : ℤ}
+    (hq : n - finrank ℝ ((α : B) → E α) = q) :
+    (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n hq).inv =
+      (Representation.limitComplZeroPairChainsHomologyIso (Representation.externalPi
+          fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)).inv ≫
+        (HomologicalComplex.extendHomologyIso (limit (TopPair.diagonalChainAction
+          (partialVirtualCoefficients ρ k B) (obstructionPair ρ B)))
+            (ComplexShape.embeddingUpIntLE n) hq).inv :=
+  (rfl)
+
 include hΓ in
 /-- **The obstruction complex has cohomology only in degree `0`** (Pardon, Section 4.2): for
 `q ≠ 0`, `H^q(B_B) = 0`. -/
@@ -225,15 +239,12 @@ theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair (B 
     (i := finrank ℝ ((α : B) → E α)) hq hq' hqq']
   congr 1
   -- Both identifications with the top local homology pass through the same identification of
-  -- the homology of the invariant chains in degree `m_B`. They are stated for the values of
-  -- `invariantChainsFunctor`, which are by definition the extensions of the invariant chains
-  -- (`invariantChainsFunctor_obj`); `change` restates them on the extensions, so that the
-  -- composite is typed on one side only and the identifications cancel.
-  change _ = (HomologicalComplex.extendHomologyIso _ _ hq ≪≫
-      Representation.limitComplZeroPairChainsHomologyIso _ _).hom ≫
-    (HomologicalComplex.extendHomologyIso _ _ hq' ≪≫
-      Representation.limitComplZeroPairChainsHomologyIso (Representation.externalPi fun α : B ↦ ρ α)
-        (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)).inv
-  simp
+  -- the homology of the invariant chains in degree `m_B`, which cancels. The composite of the
+  -- identifications is typed on the extended complexes, which are by definition the values of
+  -- `invariantChainsFunctor` (`invariantChainsFunctor_obj`), so the cancellation is closed by
+  -- `exact` rather than by a rewrite.
+  rw [invariantChainsFunctorObstructionPairHomologyIso_hom_assoc,
+    invariantChainsFunctorObstructionPairHomologyIso_inv]
+  exact congrArg _ (Iso.hom_inv_id_assoc _ _).symm
 
 end TauCeti.ImplicitAtlas

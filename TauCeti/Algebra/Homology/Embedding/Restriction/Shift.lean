@@ -164,11 +164,8 @@ theorem homologyMap_extendFunctorEmbeddingUpIntLEIsoShift (h : n' + k = n)
     subst hab
     simp
   rw [← cancel_mono ((K.extend _).iCycles q')]
-  simp only [Embedding.extendFunctor_obj, Category.assoc, shiftCyclesIso_hom_iCycles,
-    shiftFunctor_obj_X', shiftFunctorObjXIso, cyclesMap_i_assoc, extendCyclesIso_inv_iCycles_assoc,
-    Linear.units_smul_comp, extendCyclesIso_inv_iCycles,
-    extendFunctorEmbeddingUpIntLEIsoShift_hom_app_f C k h K hq (hq'.trans (by lia)),
-    Linear.comp_units_smul, Linear.units_smul_comp, Iso.inv_hom_id_assoc, key]
+  simp [shiftFunctorObjXIso, key,
+    extendFunctorEmbeddingUpIntLEIsoShift_hom_app_f C k h K hq (hq'.trans (by lia))]
 
 end Extend
 
