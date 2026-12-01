@@ -6,30 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Affinoid.Continuity
+import TauCeti.Analysis.Normed.Algebra.ContinuousAlgEquiv
 
 /-!
-# Invariance of boundedness and integral elements under changes of affinoid norm
+# Invariance of boundedness and power-boundedness under changes of affinoid norm
 
-The equivalence `IsAffinoidAlgebra.toContinuousAlgEquiv` preserves and reflects
-norm-bounded sets (`IsAffinoidAlgebra.bounded_iff_of_toContinuousAlgEquiv`) and
-power-bounded elements
-(`IsAffinoidAlgebra.isPowerBounded_iff_of_toContinuousAlgEquiv`). Applying these results
-to the identity algebra isomorphism compares two complete norms on the same algebra.
+An algebra isomorphism onto an affinoid algebra preserves and reflects norm-bounded sets
+(`IsAffinoidAlgebra.isBounded_image_iff`) and power-bounded elements
+(`IsAffinoidAlgebra.isPowerBounded_apply_iff`). Both results use
+`IsAffinoidAlgebra.toContinuousAlgEquiv` to obtain continuity in both directions. Applying them
+to the identity algebra isomorphism compares two complete ultrametric norms on the same algebra.
 -/
 
 public section
-
-namespace ContinuousLinearEquiv
-
-/-- A continuous linear equivalence preserves and reflects bounded sets. -/
-theorem isBounded_image_iff {K : Type*} [NontriviallyNormedField K] {A B : Type*}
-    [SeminormedAddCommGroup A] [SeminormedAddCommGroup B] [NormedSpace K A] [NormedSpace K B]
-    (f : A ≃L[K] B) {S : Set A} : Bornology.IsBounded (f '' S) ↔ Bornology.IsBounded S := by
-  refine ⟨fun h ↦ ?_, f.lipschitzWith.isBounded_image⟩
-  have hS : f.symm '' (f '' S) = S := f.left_inv.image_image S
-  simpa only [hS] using f.symm.lipschitzWith.isBounded_image h
-
-end ContinuousLinearEquiv
 
 namespace TauCeti.IsAffinoidAlgebra
 
@@ -37,20 +26,20 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
     {A B : Type*} [NormedCommRing A] [NormedAlgebra K A] [IsUltrametricDist A] [CompleteSpace A]
     [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
 
-/-- Under `toContinuousAlgEquiv`, a set is norm-bounded exactly when its image is. -/
-theorem bounded_iff_of_toContinuousAlgEquiv (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B)
-    {S : Set A} :
-    Bornology.IsBounded ((hB.toContinuousAlgEquiv e) '' S) ↔ Bornology.IsBounded S := by
-  let f : A ≃L[K] B := (hB.toContinuousAlgEquiv e).toContinuousLinearEquiv
-  exact f.isBounded_image_iff
+/-- An algebra isomorphism onto a completely normed affinoid algebra preserves and reflects
+norm-bounded sets when the source is also complete and the norms are ultrametric. -/
+theorem isBounded_image_iff (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B) {S : Set A} :
+    Bornology.IsBounded (e '' S) ↔ Bornology.IsBounded S := by
+  simpa only [coe_toContinuousAlgEquiv] using
+    (hB.toContinuousAlgEquiv e).isBounded_image_iff (s := S)
 
-/-- Under `toContinuousAlgEquiv`, an element is power-bounded exactly when its image is. -/
-theorem isPowerBounded_iff_of_toContinuousAlgEquiv (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B)
-    {a : A} :
-    Huber.IsPowerBounded (hB.toContinuousAlgEquiv e a) ↔ Huber.IsPowerBounded a := by
-  let f : A ≃A[K] B := hB.toContinuousAlgEquiv e
-  have hf : Huber.IsPowerBounded (f a) ↔ Huber.IsPowerBounded a :=
-    Huber.isPowerBounded_ringEquiv_iff f.toAlgEquiv.toRingEquiv f.continuous f.symm.continuous
-  exact hf
+/-- An algebra isomorphism onto a completely normed affinoid algebra preserves and reflects
+power-bounded elements when the source is also complete and the norms are ultrametric.
+
+Not `@[simp]`: the target affinoid witness cannot be inferred from the expression. -/
+theorem isPowerBounded_apply_iff (hB : IsAffinoidAlgebra K B) (e : A ≃ₐ[K] B) {a : A} :
+    Huber.IsPowerBounded (e a) ↔ Huber.IsPowerBounded a := by
+  simpa only [coe_toContinuousAlgEquiv] using
+    (hB.toContinuousAlgEquiv e).isPowerBounded_apply_iff (a := a)
 
 end TauCeti.IsAffinoidAlgebra
