@@ -174,9 +174,6 @@ theorem exists_simple_face_of_one_or_two (W : LabeledClosedWeb ℕ)
       Injective (fun i : Fin n ↦ (W.toClosedWeb.facePerm^[i.val] d).1) :=
   ClosedWeb.IsCompatiblyPlanar.exists_simple_face W.toClosedWeb hp
     (fun v ↦ (W.ends (v, 0)).2)
-    (fun d ↦ by
-      simpa only [ClosedWeb.endSwap_apply] using
-        W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
-          (fun _ ↦ hl _) (fun _ ↦ hl _))
+    (W.incident_endSwap_orientation_of_one_or_two hl)
 
 end TauCeti.LabeledClosedWeb
