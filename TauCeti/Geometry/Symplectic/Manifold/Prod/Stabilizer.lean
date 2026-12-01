@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Diffeomorphism.HomologyAction
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 
 /-!
 # Diffeomorphisms preserving a product form
 
-On a product `M × N` of manifolds carrying two-forms `σ` and `τ`, this file describes two kinds of
+On a product `M × N` of manifolds carrying two-forms `σ` and `τ`, this file describes the
 diffeomorphisms preserving the product form `pr₁*σ + pr₂*τ` (`TauCeti.SmoothTwoForm.prod`).
 
 * **Product maps.** The determination of the factors of a product form by the form
@@ -22,22 +23,34 @@ diffeomorphisms preserving the product form `pr₁*σ + pr₂*τ` (`TauCeti.Smoo
 * **The factor swap.** Exchanging the factors pulls `pr₁*τ + pr₂*σ` on `N × M` back to
   `pr₁*σ + pr₂*τ` on `M × N` (`TauCeti.SmoothTwoForm.mpullback_prodComm_prod`). So on `M × M` the
   swap `(x, y) ↦ (y, x)` preserves `pr₁*σ + pr₂*σ`
-  (`TauCeti.SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self`): for two area forms of
-  equal area on `S² × S²`, the swap is a symplectomorphism exchanging the two rulings.
+  (`TauCeti.SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self`): when both factors carry
+  the same area form (e.g. `a • ω_FS` on each sphere of `S² × S²`), the swap is a
+  symplectomorphism exchanging the two rulings.
+* **The homologically trivial part.** For a compact connected oriented manifold `M` of
+  positive dimension `n`, the swap acts nontrivially on `Hₙ(M × M; ℤ)`, so the diffeomorphisms
+  preserving `pr₁*σ + pr₂*σ` and acting trivially on `Hₙ(M × M; ℤ)` form a proper subgroup of
+  all diffeomorphisms preserving it
+  (`HomologicalOrientation.homologicallyTrivialStabilizer_lt_diffeomorphStabilizer_prod_self`).
+  For an equal-area form on `S² × S²` this is the proper inclusion of Gromov's group `G₀` in the
+  symplectomorphism group.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.prod_inj`: the product form determines its two factors.
 * `TauCeti.SmoothTwoForm.prodCongr_mem_diffeomorphStabilizer_prod_iff`: a product of
   diffeomorphisms preserves the product form exactly when each factor preserves its form.
 * `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`,
   `TauCeti.SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self`: the factor swap exchanges
   the two factors of a product form, and preserves the product of a form with itself.
+* `HomologicalOrientation.homologicallyTrivialStabilizer_lt_diffeomorphStabilizer_prod_self`: the
+  diffeomorphisms preserving `pr₁*σ + pr₂*σ` and acting trivially on `Hₙ(M × M; ℤ)` form a proper
+  subgroup of the stabilizer.
 
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
   Colloquium Publications **52** (2012), §9.5 (the symplectomorphisms of `S² × S²`).
+* M. Gromov, *Pseudo holomorphic curves in symplectic manifolds*, Invent. Math. **82** (1985),
+  307–347, §2.4 (the symplectomorphism group of `S² × S²`).
 -/
 
 public section
@@ -53,41 +66,6 @@ variable {E H M F H' N : Type*}
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
-
-/-- The product form `pr₁*σ + pr₂*τ` evaluated on two tangent vectors of the first factor at
-`(x, y)` is `σ` evaluated on them. -/
-private theorem eval₂_prod_inl (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (x : M) (y : N)
-    (v w : TangentSpace I x) :
-    (prod σ τ).eval₂ (x, y) ((Manifold.tangentSpaceProdEquiv (x, y)).symm (v, 0))
-        ((Manifold.tangentSpaceProdEquiv (x, y)).symm (w, 0)) =
-      σ.eval₂ x v w := by
-  rw [eval₂_prod, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
-    SmoothBundleForm.eval₂_self, add_zero]
-
-/-- The product form `pr₁*σ + pr₂*τ` evaluated on two tangent vectors of the second factor at
-`(x, y)` is `τ` evaluated on them. -/
-private theorem eval₂_prod_inr (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (x : M) (y : N)
-    (v w : TangentSpace J y) :
-    (prod σ τ).eval₂ (x, y) ((Manifold.tangentSpaceProdEquiv (x, y)).symm (0, v))
-        ((Manifold.tangentSpaceProdEquiv (x, y)).symm (0, w)) =
-      τ.eval₂ y v w := by
-  rw [eval₂_prod, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
-    SmoothBundleForm.eval₂_self, zero_add]
-
-/-- **The product form determines its factors.** On a product of nonempty manifolds,
-`pr₁*σ + pr₂*τ = pr₁*σ' + pr₂*τ'` exactly when `σ = σ'` and `τ = τ'`: restricted to the tangent
-vectors of one factor, the product form is the form of that factor. -/
-theorem prod_inj [Nonempty M] [Nonempty N] {σ σ' : SmoothTwoForm I M}
-    {τ τ' : SmoothTwoForm J N} : prod σ τ = prod σ' τ' ↔ σ = σ' ∧ τ = τ' := by
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ h.1 ▸ h.2 ▸ rfl⟩
-  · obtain ⟨y⟩ := ‹Nonempty N›
-    refine SmoothBundleForm.ext fun x v ↦ ?_
-    rw [SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_]
-    rw [← eval₂_prod_inl σ τ x y, ← eval₂_prod_inl σ' τ' x y, h]
-  · obtain ⟨x⟩ := ‹Nonempty M›
-    refine SmoothBundleForm.ext fun y v ↦ ?_
-    rw [SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_]
-    rw [← eval₂_prod_inr σ τ x y, ← eval₂_prod_inr σ' τ' x y, h]
 
 /-- **Product maps preserving a product form.** On a product of nonempty manifolds, the product
 `f × g` of diffeomorphisms preserves `pr₁*σ + pr₂*τ` exactly when `f` preserves `σ` and `g`
@@ -120,3 +98,27 @@ theorem prodComm_mem_diffeomorphStabilizer_prod_self (σ : SmoothTwoForm I M) :
   SmoothForm.mem_diffeomorphStabilizer.mpr (mpullback_prodComm_prod σ σ)
 
 end TauCeti.SmoothTwoForm
+
+namespace TauCeti.HomologicalOrientation
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [ConnectedSpace M] {n : ℕ}
+
+/-- **The homologically trivial stabilizer of `pr₁*σ + pr₂*σ` is a proper subgroup.** For a
+compact connected oriented manifold `M` of positive dimension `n` and every two-form `σ` on `M`,
+the diffeomorphisms preserving `pr₁*σ + pr₂*σ` and acting trivially on `Hₙ(M × M; ℤ)` form a proper
+subgroup of all diffeomorphisms preserving `pr₁*σ + pr₂*σ`: the factor swap preserves the form but
+acts nontrivially on homology. For an equal-area form on `S² × S²` and `n = 2`, this says that
+Gromov's group `G₀` is a proper subgroup of the symplectomorphism group. -/
+theorem homologicallyTrivialStabilizer_lt_diffeomorphStabilizer_prod_self
+    (o : HomologicalOrientation M E n) (hn : Module.finrank ℝ E = n) (hn0 : n ≠ 0)
+    (σ : SmoothTwoForm 𝓘(ℝ, E) M) :
+    (σ.prod σ).homologicallyTrivialStabilizer (ModuleCat.of ℤ (ULift.{0} ℤ)) n <
+      SmoothForm.diffeomorphStabilizer (σ.prod σ) :=
+  IsConcreteLE.lt_iff_le_and_exists.2
+    ⟨SmoothForm.homologicallyTrivialStabilizer_le_diffeomorphStabilizer, _,
+      SmoothTwoForm.prodComm_mem_diffeomorphStabilizer_prod_self σ,
+      o.prodComm_notMem_homologicallyTrivialStabilizer hn hn0 _⟩
+
+end TauCeti.HomologicalOrientation
