@@ -24,6 +24,7 @@ element of `T` has a multiple in `S`. This is the converse of Mathlib's
   bijectively, the identity is a localization map at `S`.
 * `IsLocalizedModule.of_isLocalizedModule_of_le_of_exists_mul_mem`: a localization map at `T` is
   one at `S ≤ T` when every element of `T` has a multiple in `S`.
+* `LocalizedModule.exists_mk`: every element of `LocalizedModule S M` is of the form `mk x s`.
 -/
 
 public section
@@ -68,3 +69,13 @@ theorem of_isLocalizedModule_of_le_of_exists_mul_mem (S T : Submonoid R) (h : S 
     exact ⟨⟨_, hm⟩, by simpa [Submonoid.smul_def, mul_smul] using congr(m • $hc)⟩
 
 end IsLocalizedModule
+
+namespace LocalizedModule
+
+/-- Every element of `LocalizedModule S M` is of the form `LocalizedModule.mk x s`. -/
+theorem exists_mk {R M : Type*} [CommSemiring R] {S : Submonoid R}
+    [AddCommMonoid M] [Module R M] (y : LocalizedModule S M) :
+    ∃ x s, LocalizedModule.mk x s = y :=
+  y.induction_on fun x s ↦ ⟨x, s, rfl⟩
+
+end LocalizedModule

@@ -45,6 +45,8 @@ finite product is the product of its component extensions.
 If the images of any two elements of `I` are comparable for divisibility, as when the source or
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
 of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
+Contraction along a ring homomorphism commutes with preimages and images under compatible ring
+automorphisms (`RingHom.comap_comap_ringEquiv`, `RingHom.comap_map_ringEquiv`).
 -/
 
 public section
@@ -317,3 +319,27 @@ theorem map_eq_span_singleton_and_annihilator {A L L' : Type*} [CommSemiring A]
       congrArg e (hx (e.symm y) (by simpa only [e.apply_symm_apply] using hy))
 
 end AlgEquiv
+
+namespace RingHom
+
+/-- Contraction along a ring homomorphism `f : A →+* B` commutes with preimages under compatible
+ring automorphisms. -/
+theorem comap_comap_ringEquiv {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B)
+    (ιA : A ≃+* A) (ιB : B ≃+* B) (hcomm : ∀ a, f (ιA a) = ιB (f a)) (J : Ideal B) :
+    (J.comap ιB.toRingHom).comap f = (J.comap f).comap ιA.toRingHom := by
+  ext a
+  simp only [Ideal.mem_comap, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hcomm]
+
+/-- Contraction along a ring homomorphism `f : A →+* B` commutes with images under compatible ring
+automorphisms. -/
+theorem comap_map_ringEquiv {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B)
+    (ιA : A ≃+* A) (ιB : B ≃+* B) (hcomm : ∀ a, f (ιA a) = ιB (f a)) (J : Ideal B) :
+    (J.map ιB.toRingHom).comap f = (J.comap f).map ιA.toRingHom := by
+  rw [RingEquiv.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+    Ideal.map_comap_of_equiv ιB, Ideal.map_comap_of_equiv ιA]
+  have h := comap_comap_ringEquiv f ιA.symm ιB.symm (fun a ↦ by
+    apply ιB.injective
+    rw [ιB.apply_symm_apply, ← hcomm, ιA.apply_symm_apply]) J
+  simpa [Ideal.ext_iff] using h
+
+end RingHom

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
+public import Mathlib.RingTheory.Ideal.Maps
 
 /-!
 # Localizing a localization map
@@ -20,6 +21,11 @@ the module of sections of a quasi-coherent sheaf this says that restricting from
 Injectivity and surjectivity of a map `g : M → N` can partly be read off from its localization
 `M' → N'`: when `S` acts regularly on `M`, `g` is injective if its localization is, and the
 cokernel of `g` is `S`-torsion when the localization is surjective.
+
+Similarly, a semilinear map `e : M →ₛₗ[res] N` along a ring isomorphism `res : A ≃+* A₀` induces
+a canonical `res`-semilinear map `M_{I₀.comap res} →ₛₗ[res] N_{I₀}`
+(`RingEquiv.localizedMapOfRingEquiv`), which is bijective whenever `e` is
+(`RingEquiv.localizedMapOfRingEquiv_bijective`).
 
 ## Main statements
 
@@ -36,6 +42,8 @@ cokernel of `g` is `S`-torsion when the localization is surjective.
   `A`-linear map is a localization at the image of `S`.
 * `IsLocalizedModule.liftOfLE_comp_map`, `IsLocalizedModule.liftOfLE_map_apply`: naturality of
   `IsLocalizedModule.liftOfLE` with respect to `IsLocalizedModule.map`.
+* `RingEquiv.localizedMapOfRingEquiv`, `RingEquiv.localizedMapOfRingEquiv_bijective`:
+  localization transport along a ring isomorphism `A ≃+* A₀`.
 -/
 
 public section
@@ -158,3 +166,131 @@ theorem liftOfLE_map_apply (u : M →ₗ[R] N) (x : M₁) :
   LinearMap.congr_fun (liftOfLE_comp_map S₁ S₂ h f₁ f₂ g₁ g₂ u) x
 
 end IsLocalizedModule
+
+namespace RingEquiv
+
+section RingEquivTransfer
+
+variable {A A₀ M N : Type*} [CommSemiring A] [CommSemiring A₀]
+  [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A₀ N]
+  (res : A ≃+* A₀) (e : M →ₛₗ[(res : A →+* A₀)] N)
+
+private noncomputable def localizedMapOfRingEquivBase (I₀ : Ideal A₀) [I₀.IsPrime] :
+    letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
+    M →ₗ[A] LocalizedModule I₀.primeCompl N :=
+  letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
+  have hsmul (a : A) (y : LocalizedModule I₀.primeCompl N) :
+      a • y = res a • y := rfl
+  { toFun x := LocalizedModule.mk (e x) 1
+    map_add' x y := by
+      rw [e.map_add, ← LocalizedModule.mkLinearMap_apply I₀.primeCompl N,
+        ← LocalizedModule.mkLinearMap_apply I₀.primeCompl N (e x),
+        ← LocalizedModule.mkLinearMap_apply I₀.primeCompl N (e y), map_add]
+    map_smul' a x := by
+      rw [RingHom.id_apply, e.map_smulₛₗ, RingEquiv.coe_toRingHom, hsmul,
+        LocalizedModule.smul'_mk] }
+
+private lemma localizedMapOfRingEquiv_isUnit (I₀ : Ideal A₀) [I₀.IsPrime]
+    (s : (I₀.comap (res : A →+* A₀)).primeCompl) :
+    letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
+    IsUnit (algebraMap A (Module.End A (LocalizedModule I₀.primeCompl N)) s) := by
+  let := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
+  have hsmul (a : A) (y : LocalizedModule I₀.primeCompl N) :
+      a • y = res a • y := rfl
+  rw [Module.End.isUnit_iff]
+  let t : I₀.primeCompl := ⟨res s, s.property⟩
+  refine ⟨fun y₁ y₂ heq ↦ ?_, fun y ↦ ⟨LocalizedModule.divBy t y, ?_⟩⟩
+  · dsimp only [Module.algebraMap_end_apply] at heq
+    rw [hsmul, hsmul, ← Submonoid.smul_def t, ← Submonoid.smul_def t] at heq
+    exact IsLocalizedModule.smul_injective (LocalizedModule.mkLinearMap I₀.primeCompl N) t heq
+  · induction y using LocalizedModule.induction_on with | h n r =>
+    dsimp only [Module.algebraMap_end_apply]
+    rw [hsmul, LocalizedModule.divBy_apply, LocalizedModule.liftOn_mk]
+    dsimp only
+    rw [LocalizedModule.smul'_mk, ← Submonoid.smul_def t n,
+      LocalizedModule.mk_cancel_common_right]
+
+/-- Canonical `res`-semilinear map between localizations at `I₀.comap res` and `I₀` induced by
+a `res`-semilinear map `e : M →ₛₗ[res] N`. -/
+noncomputable def localizedMapOfRingEquiv (I₀ : Ideal A₀) [I₀.IsPrime] :
+    LocalizedModule (I₀.comap (res : A →+* A₀)).primeCompl M →ₛₗ[(res : A →+* A₀)]
+      LocalizedModule I₀.primeCompl N :=
+  letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
+  { toFun := LocalizedModule.lift (I₀.comap (res : A →+* A₀)).primeCompl
+      (localizedMapOfRingEquivBase res e I₀) (localizedMapOfRingEquiv_isUnit (N := N) res I₀)
+    map_add' := (LocalizedModule.lift (I₀.comap (res : A →+* A₀)).primeCompl
+      (localizedMapOfRingEquivBase res e I₀)
+      (localizedMapOfRingEquiv_isUnit (N := N) res I₀)).map_add
+    map_smul' a x := (LocalizedModule.lift (I₀.comap (res : A →+* A₀)).primeCompl
+      (localizedMapOfRingEquivBase res e I₀)
+      (localizedMapOfRingEquiv_isUnit (N := N) res I₀)).map_smul a x }
+
+@[simp]
+theorem localizedMapOfRingEquiv_mk (I₀ : Ideal A₀) [I₀.IsPrime] (x : M)
+    (s : (I₀.comap (res : A →+* A₀)).primeCompl) :
+    res.localizedMapOfRingEquiv e I₀ (LocalizedModule.mk x s) =
+      LocalizedModule.mk (e x) ⟨res s, s.property⟩ := by
+  let t : I₀.primeCompl := ⟨res s, s.property⟩
+  have hmul : t • res.localizedMapOfRingEquiv e I₀ (LocalizedModule.mk x s) =
+      LocalizedModule.mk (e x) 1 := by
+    let := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
+    have hs : res.localizedMapOfRingEquiv e I₀ (s.val • LocalizedModule.mk x s) =
+        res s • res.localizedMapOfRingEquiv e I₀ (LocalizedModule.mk x s) :=
+      (res.localizedMapOfRingEquiv e I₀).map_smulₛₗ s.val _
+    rw [Submonoid.smul_def, ← hs, LocalizedModule.smul'_mk, ← Submonoid.smul_def,
+      LocalizedModule.mk_cancel]
+    exact LocalizedModule.lift_mk_one (S := (I₀.comap (res : A →+* A₀)).primeCompl)
+      (g := localizedMapOfRingEquivBase res e I₀)
+      (localizedMapOfRingEquiv_isUnit (N := N) res I₀) x
+  have hmk : LocalizedModule.mk (e x) (1 : I₀.primeCompl) = t • LocalizedModule.mk (e x) t := by
+    rw [Submonoid.smul_def, LocalizedModule.smul'_mk, ← Submonoid.smul_def t,
+      LocalizedModule.mk_cancel]
+  rw [hmk] at hmul
+  exact IsLocalizedModule.smul_injective (LocalizedModule.mkLinearMap I₀.primeCompl N) t hmul
+
+/-- When `e : M →ₛₗ[res] N` is bijective, `RingEquiv.localizedMapOfRingEquiv res e I₀` is a
+bijective `res`-semilinear map. -/
+theorem localizedMapOfRingEquiv_bijective (I₀ : Ideal A₀) [I₀.IsPrime]
+    (he : Function.Bijective e) :
+    Function.Bijective (res.localizedMapOfRingEquiv e I₀) := by
+  constructor
+  · intro z₁ z₂ h
+    induction z₁ using LocalizedModule.induction_on with | h m₁ s₁ =>
+    induction z₂ using LocalizedModule.induction_on with | h m₂ s₂ =>
+    rw [localizedMapOfRingEquiv_mk, localizedMapOfRingEquiv_mk, LocalizedModule.mk_eq] at h
+    obtain ⟨⟨c₀, hc₀⟩, hc⟩ := h
+    have hcmem : res.symm c₀ ∈ (I₀.comap (res : A →+* A₀)).primeCompl := fun hmem ↦
+      hc₀ (by simpa [Ideal.mem_comap] using hmem)
+    rw [LocalizedModule.mk_eq]
+    refine ⟨⟨res.symm c₀, hcmem⟩, he.1 ?_⟩
+    simp only [Submonoid.smul_def] at hc ⊢
+    rw [e.map_smulₛₗ, e.map_smulₛₗ, e.map_smulₛₗ, e.map_smulₛₗ]
+    simp only [RingEquiv.coe_toRingHom, res.apply_symm_apply]
+    exact hc
+  · intro w
+    induction w using LocalizedModule.induction_on with | h n r =>
+    obtain ⟨m, rfl⟩ := he.2 n
+    have hsmem : res.symm r ∈ (I₀.comap (res : A →+* A₀)).primeCompl := fun hmem ↦
+      r.property (by simpa [Ideal.mem_comap] using hmem)
+    refine ⟨LocalizedModule.mk m ⟨res.symm r, hsmem⟩, ?_⟩
+    rw [localizedMapOfRingEquiv_mk]
+    congr 1
+    exact Subtype.ext (res.apply_symm_apply r)
+
+/-- Transfer of subsingleton localization along a bijective `res`-semilinear map. -/
+theorem subsingleton_localizedModule_iff (I₀ : Ideal A₀) [I₀.IsPrime]
+    (he : Function.Bijective e) :
+    Subsingleton (LocalizedModule (I₀.comap (res : A →+* A₀)).primeCompl M) ↔
+      Subsingleton (LocalizedModule I₀.primeCompl N) :=
+  (Equiv.ofBijective _ (res.localizedMapOfRingEquiv_bijective e I₀ he)).subsingleton_congr
+
+/-- Transfer of nontrivial localization along a bijective `res`-semilinear map. -/
+theorem nontrivial_localizedModule_iff (I₀ : Ideal A₀) [I₀.IsPrime]
+    (he : Function.Bijective e) :
+    Nontrivial (LocalizedModule (I₀.comap (res : A →+* A₀)).primeCompl M) ↔
+      Nontrivial (LocalizedModule I₀.primeCompl N) :=
+  (Equiv.ofBijective _ (res.localizedMapOfRingEquiv_bijective e I₀ he)).nontrivial_congr
+
+end RingEquivTransfer
+
+end RingEquiv
