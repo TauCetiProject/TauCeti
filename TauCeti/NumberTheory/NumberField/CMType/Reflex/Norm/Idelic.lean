@@ -15,9 +15,8 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 Let `Φ` be a CM type on a number field `E` and `k ⊆ ℂ` a number field containing the reflex
 field. The reflex norm on `R`-points `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_ℚ R)ˣ`
 (`TauCeti.CMType.reflexNormUnits`) with `R = 𝔸_ℚ` the adeles of `ℚ` gives the **idelic reflex
-norm** `𝔸_kˣ → 𝔸_Eˣ` (Milne, *Complex Multiplication*, p.16, as cited by the roadmap
-ShimuraVarieties §5.1: "Taking `R` to be the adeles gives the idelic map"), through the base
-change of adeles `𝔸_ℚ ⊗_ℚ L ≃ 𝔸_L` (`TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv`),
+norm** `𝔸_kˣ → 𝔸_Eˣ` between the idele groups (Milne, *Complex Multiplication*, p.16), through
+the base change of adeles `𝔸_ℚ ⊗_ℚ L ≃ 𝔸_L` (`TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv`),
 with its factors swapped by `AlgEquiv.ofCommRight`, for `L = k` and `L = E`. On the principal
 ideles `kˣ ⊆ 𝔸_kˣ` it is the reflex norm `N_{k,Φ} : k → E` on rational points.
 
@@ -27,9 +26,9 @@ ideles `kˣ ⊆ 𝔸_kˣ` it is the reflex norm `N_{k,Φ} : k → E` on rational
 
 ## Main results
 
-* `TauCeti.CMType.coe_idelicReflexNorm`: the idelic reflex norm is the reflex norm on
+* `TauCeti.CMType.coe_idelicReflexNorm_apply`: the idelic reflex norm is the reflex norm on
   `𝔸_ℚ`-points, transported by the base change of adeles.
-* `TauCeti.CMType.idelicReflexNorm_algebraMap`: on a principal idele `a ∈ kˣ` it is the
+* `TauCeti.CMType.idelicReflexNorm_unitEmbedding`: on a principal idele `a ∈ kˣ` it is the
   principal idele `N_{k,Φ}(a) ∈ Eˣ`.
 -/
 
@@ -55,7 +54,7 @@ attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
 `k ⊆ ℂ` containing the reflex field: the reflex norm `N_{k,Φ}` on `𝔸_ℚ`-points, transported by
 `k ⊗_ℚ 𝔸_ℚ ≃ 𝔸_k` and `E ⊗_ℚ 𝔸_ℚ ≃ 𝔸_E`. -/
 def idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
-    (AdeleRing (𝓞 k) k)ˣ →* (AdeleRing (𝓞 E) E)ˣ :=
+    IdeleGroup (𝓞 k) k →* IdeleGroup (𝓞 E) E :=
   (Units.mapEquiv ((adeleBaseChangeAlgEquiv ℚ E).ofCommRight
       (adeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMulEquiv).toMonoidHom.comp
     ((Φ.reflexNormUnits hk (AdeleRing (𝓞 ℚ) ℚ)).comp
@@ -64,27 +63,23 @@ def idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
 
 /-- The idelic reflex norm is the reflex norm on `𝔸_ℚ`-points, transported by the base change of
 adeles. -/
-theorem coe_idelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k)
-    (a : (AdeleRing (𝓞 k) k)ˣ) :
+theorem coe_idelicReflexNorm_apply (Φ : CMType E) (hk : Φ.reflexField ≤ k)
+    (a : IdeleGroup (𝓞 k) k) :
     (Φ.idelicReflexNorm hk a : AdeleRing (𝓞 E) E) =
       (adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E)
         (Φ.reflexNormBaseChange hk (AdeleRing (𝓞 ℚ) ℚ)
           (((adeleBaseChangeAlgEquiv ℚ k).ofCommRight
             (adeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) := by
-  simp only [idelicReflexNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Units.coe_mapEquiv, coe_reflexNormUnits_apply]
-  rfl
+  simp [idelicReflexNorm]
 
 /-- **The idelic reflex norm on principal ideles.** For `a ∈ kˣ`, the idelic reflex norm of the
 principal idele `a` is the principal idele `N_{k,Φ}(a)`. -/
-theorem idelicReflexNorm_algebraMap (Φ : CMType E) (hk : Φ.reflexField ≤ k) (a : kˣ) :
-    (Φ.idelicReflexNorm hk (Units.map (algebraMap k (AdeleRing (𝓞 k) k)).toMonoidHom a) :
-        AdeleRing (𝓞 E) E) =
-      algebraMap E (AdeleRing (𝓞 E) E) (Φ.reflexNorm hk a) := by
-  rw [coe_idelicReflexNorm, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
-    RingHom.id_apply, reflexNormBaseChange_tmul_one]
-  exact AlgEquiv.commutes _ (Φ.reflexNorm hk a)
+@[simp]
+theorem idelicReflexNorm_unitEmbedding (Φ : CMType E) (hk : Φ.reflexField ≤ k) (a : kˣ) :
+    Φ.idelicReflexNorm hk (IdeleGroup.unitEmbedding (𝓞 k) k a) =
+      IdeleGroup.unitEmbedding (𝓞 E) E (Units.map (Φ.reflexNorm hk) a) := by
+  ext
+  simp [coe_idelicReflexNorm_apply, Algebra.TensorProduct.algebraMap_apply]
 
 end CMType
 
