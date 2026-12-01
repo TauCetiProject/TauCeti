@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+public import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 public import TauCeti.LinearAlgebra.End.MulGenerator
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal
@@ -54,6 +55,10 @@ from the subgroup `Lˣ` of `GL_k(L)`.
   nonzero finite-dimensional `V`, by applying the generator case to `k(z)`.
 * `TauCeti.HallAlgebra.rankInner_greenCuspidal_fun_mul_moebius`: the torus identity
   `⟨C_η, B · μ⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · B(z ·)`.
+* `TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal`: the inner product of two Green's
+  cuspidal functions, `⟨C_η, C_η'⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · Σ_{i < m} η' (φ z ^ |k| ^ i)`.
+* `TauCeti.HallAlgebra.rankInner_greenCuspidal_constOne`:
+  `⟨C_η, 𝟙⟩_m = -𝔼 z : Lˣ, conj (η (φ z))`.
 
 ## References
 
@@ -65,7 +70,8 @@ from the subgroup `Lˣ` of `GL_k(L)`.
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.moebius_and_greenCuspidal_lsmul`, `New.moebius_simClassOf_lsmul`,
   `New.mulMoebius_greenCuspidal_lsmul`, `New.card_GL_eq_prod` and
-  `New.rankInner_greenCuspidal_mulMoebius`.
+  `New.rankInner_greenCuspidal_mulMoebius`; the inner products with `C_η'` and with `𝟙` follow the
+  first steps of `New.rankInner_greenTau` in `src/Lib/LocalGL/Green/TauFunctions.lean`.
 -/
 
 public section
@@ -510,6 +516,51 @@ theorem rankInner_greenCuspidal_fun_mul_moebius (φ : L →ₐ[k] K) (B : HallAl
   -- `Fintype.ofFinite`; `Fintype Lˣ` is a subsingleton.
   congr 2
   exact congrArg (@Finset.univ Lˣ) (Subsingleton.elim _ _)
+
+variable [Fintype k] [DecidableEq k] in
+/-- **The inner product of two Green's cuspidal functions.** Let `L` be a finite extension of the
+finite field `k` of degree `m` and `φ : L → K` a `k`-algebra map. Then `⟨C_η, C_η'⟩_m` is the mean
+over `z ∈ Lˣ` of `conj (η (φ z))` times the sum of `η'` over the conjugates `φ z ^ |k| ^ i`,
+`i < m`, of `φ z`. -/
+theorem rankInner_greenCuspidal_greenCuspidal (φ : L →ₐ[k] K) (η' : K → ℂ) :
+    rankInner (finrank k L) (greenCuspidal K η : HallAlgebra k) (greenCuspidal K η') =
+      𝔼 z : Lˣ, conj (η (φ z)) *
+        ∑ i ∈ Finset.range (finrank k L), η' (φ z ^ Nat.card k ^ i) := by
+  let o : SimilarityClass k := ofEnd (0 : Module.End k (Fin 0 → k))
+  have ho : o.dim = 0 := by simp [o]
+  -- `C_η' = F ∗ 𝟙` for `F = β_η' · μ`, which vanishes in size `0`; by the Leibniz rule for the
+  -- cuspidal `C_η`, only `⟨C_η, F⟩` remains, which is the torus identity for `B = β_η'`.
+  rw [greenCuspidal_eq_mul_constOne K η' (F := fun c ↦ eigenvalueSum K η' c * moebius c)
+      fun _ ↦ rfl, rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal K η)
+      Module.finrank_pos.ne' _ _ ho, eigenvalueSum_eq_zero_of_dim_eq_zero K η' ho, zero_mul,
+    zero_mul, add_zero, constOne_apply, mul_one, rankInner_greenCuspidal_fun_mul_moebius η φ]
+  refine Finset.expect_congr rfl fun z _ ↦ ?_
+  -- The eigenvalues of multiplication by `z` are the conjugates of `φ z`.
+  have h_lmul : Algebra.lmul k L z = LinearMap.mulLeft k (z : L) :=
+    LinearMap.ext fun v ↦ by simp
+  rw [eigenvalueSum_ofEnd, h_lmul, φ.aroots_charpoly_mulLeft, Multiset.map_map,
+    Finset.sum_eq_multiset_sum, Finset.range_val, Function.comp_def]
+
+variable [Fintype k] [DecidableEq k] in
+/-- Let `L` be a finite extension of the finite field `k` of degree `m` and `φ : L → K` a
+`k`-algebra map. The inner product of Green's cuspidal function `C_η` with the constant function
+`𝟙` in rank `m` is minus the mean of `conj (η (φ z))` over `z ∈ Lˣ`. -/
+theorem rankInner_greenCuspidal_constOne (φ : L →ₐ[k] K) :
+    rankInner (finrank k L) (greenCuspidal K η : HallAlgebra k) constOne =
+      -𝔼 z : Lˣ, conj (η (φ z)) := by
+  let o : SimilarityClass k := ofEnd (0 : Module.End k (Fin 0 → k))
+  have ho : o.dim = 0 := by simp [o]
+  have hm : finrank k L ≠ 0 := Module.finrank_pos.ne'
+  -- `μ ∗ 𝟙 = 1` lives in size `0`, so by the Leibniz rule `0 = ⟨C_η, μ⟩ + ⟨C_η, 𝟙⟩`, and
+  -- `⟨C_η, μ⟩` is the torus identity for `B = 𝟙`.
+  have h_leibniz := rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal K η) hm moebius
+    constOne ho
+  have h_torus := rankInner_greenCuspidal_fun_mul_moebius η φ constOne
+  simp only [constOne_apply, one_mul, mul_one] at h_torus
+  rw [moebius_mul_constOne, one_eq_rankPart, rankInner_rankPart_right, ite_eq_right hm,
+    constOne_apply, mul_one, moebius_eq_one_of_dim_eq_zero ho, one_mul] at h_leibniz
+  rw [← h_torus]
+  linear_combination -h_leibniz
 
 end Torus
 
