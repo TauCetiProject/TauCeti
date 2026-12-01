@@ -57,27 +57,36 @@ private theorem toMatrix_apply (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) (a : 
   (rfl)
 
 private theorem injective_toMatrix {π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ}
-    (hπ : Function.Injective π) : Function.Injective (toMatrix π).toLinearMap := fun a b h ↦
-  hπ <| ofMatrix.symm.injective <| by
-    rwa [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom,
-      toMatrix_apply, toMatrix_apply] at h
+    (hπ : Function.Injective π) : Function.Injective (toMatrix π) := fun _ _ h ↦
+  hπ <| ofMatrix.symm.injective h
+
+/-- Multiplying the right argument by `π b` on the left is adjoint to multiplying the left
+argument by `π (star b)` on the left. -/
+private theorem inner_toMatrix_mul_left (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) (b c : A)
+    (X : Matrix n n ℂ) : ⟪toMatrix π c, toMatrix π b * X⟫_ℂ = ⟪toMatrix π (star b * c), X⟫_ℂ := by
+  rw [map_mul, map_star, Matrix.star_eq_conjTranspose,
+    Matrix.frobenius_inner_conjTranspose_mul_left]
+
+/-- Multiplying the right argument by `π b` on the right is adjoint to multiplying the left
+argument by `π (star b)` on the right. -/
+private theorem inner_toMatrix_mul_right (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) (b c : A)
+    (X : Matrix n n ℂ) : ⟪toMatrix π c, X * toMatrix π b⟫_ℂ = ⟪toMatrix π (c * star b), X⟫_ℂ := by
+  rw [map_mul, map_star, Matrix.star_eq_conjTranspose,
+    Matrix.frobenius_inner_mul_conjTranspose_left]
 
 /-- The underlying linear map of the trace-orthogonal expectation: project onto the range of `π`
 in ordinary matrices and read the result back in `A`. -/
 private def expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) (hπ : Function.Injective π) :
     CStarMatrix n n ℂ →ₗ[ℂ] A :=
-  (LinearEquiv.ofInjective _ (injective_toMatrix hπ)).symm.toLinearMap ∘ₗ
+  (LinearEquiv.ofInjective (toMatrix π).toLinearMap (injective_toMatrix hπ)).symm.toLinearMap ∘ₗ
     (LinearMap.range (toMatrix π).toLinearMap).orthogonalProjectionOnto.toLinearMap ∘ₗ
       (ofMatrixₗ (R := ℂ)).symm.toLinearMap
 
 private theorem toMatrix_expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (hπ : Function.Injective π) (x : CStarMatrix n n ℂ) :
     toMatrix π (expectationₗ π hπ x) =
-      (LinearMap.range (toMatrix π).toLinearMap).starProjection (ofMatrix.symm x) := by
-  rw [← StarAlgHom.coe_toAlgHom, ← AlgHom.toLinearMap_apply, expectationₗ, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.ofInjective_symm_apply,
-    ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe, ofMatrixₗ_symm_apply,
-    Submodule.starProjection_apply]
+      (LinearMap.range (toMatrix π).toLinearMap).starProjection (ofMatrix.symm x) :=
+  LinearEquiv.ofInjective_symm_apply (f := (toMatrix π).toLinearMap) (h := injective_toMatrix hπ) _
 
 /-- The expectation of `x` is orthogonal to `x` against the range of `π`. -/
 private theorem inner_expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
@@ -96,14 +105,12 @@ private theorem expectationₗ_eq (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (h : ∀ c : A, ⟪toMatrix π c, toMatrix π a⟫_ℂ = ⟪toMatrix π c, ofMatrix.symm x⟫_ℂ) :
     expectationₗ π hπ x = a := by
   refine injective_toMatrix hπ ?_
-  rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom,
-    toMatrix_expectationₗ]
+  rw [toMatrix_expectationₗ]
   refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
     (LinearMap.mem_range_self _ a) ?_
   rintro _ ⟨c, rfl⟩
-  rw [AlgHom.toLinearMap_apply, inner_sub_left, sub_eq_zero, ← inner_conj_symm]
-  conv_rhs => rw [← inner_conj_symm]
-  exact congrArg _ (h c).symm
+  rw [AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom, inner_sub_left, sub_eq_zero,
+    ← inner_conj_symm, ← h c, inner_conj_symm]
 
 private theorem expectationₗ_apply_map (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (hπ : Function.Injective π) (a : A) : expectationₗ π hπ (π a) = a :=
@@ -113,19 +120,15 @@ private theorem expectationₗ_mul_left (π : A →⋆ₐ[ℂ] CStarMatrix n n �
     (hπ : Function.Injective π) (b : A) (x : CStarMatrix n n ℂ) :
     expectationₗ π hπ (π b * x) = b * expectationₗ π hπ x := by
   refine expectationₗ_eq π hπ fun c ↦ ?_
-  rw [ofMatrix_symm_mul, ← toMatrix_apply, map_mul,
-    ← Matrix.frobenius_inner_conjTranspose_mul_left,
-    ← Matrix.frobenius_inner_conjTranspose_mul_left,
-    ← Matrix.star_eq_conjTranspose, ← map_star, ← map_mul, inner_expectationₗ]
+  rw [ofMatrix_symm_mul, ← toMatrix_apply, map_mul, inner_toMatrix_mul_left,
+    inner_toMatrix_mul_left, inner_expectationₗ]
 
 private theorem expectationₗ_mul_right (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (hπ : Function.Injective π) (x : CStarMatrix n n ℂ) (b : A) :
     expectationₗ π hπ (x * π b) = expectationₗ π hπ x * b := by
   refine expectationₗ_eq π hπ fun c ↦ ?_
-  rw [ofMatrix_symm_mul, ← toMatrix_apply, map_mul,
-    ← Matrix.frobenius_inner_mul_conjTranspose_left,
-    ← Matrix.frobenius_inner_mul_conjTranspose_left,
-    ← Matrix.star_eq_conjTranspose, ← map_star, ← map_mul, inner_expectationₗ]
+  rw [ofMatrix_symm_mul, ← toMatrix_apply, map_mul, inner_toMatrix_mul_right,
+    inner_toMatrix_mul_right, inner_expectationₗ]
 
 private theorem expectationₗ_star (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (hπ : Function.Injective π) (x : CStarMatrix n n ℂ) :
@@ -137,37 +140,40 @@ private theorem expectationₗ_star (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
 
 variable [PartialOrder A] [StarOrderedRing A]
 
+/-- The image of the negative part `a⁻` of a self-adjoint `a` pairs with the image of `a` to minus
+its squared Frobenius norm, since `a⁻` is orthogonal to the positive part `a⁺`. -/
+private theorem inner_toMatrix_negPart (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) {a : A}
+    (ha : IsSelfAdjoint a) :
+    ⟪toMatrix π a⁻, toMatrix π a⟫_ℂ = -(‖toMatrix π a⁻‖ : ℂ) ^ 2 := by
+  have hdecomp : toMatrix π a = toMatrix π a⁺ - toMatrix π a⁻ := by
+    rw [← map_sub, CFC.posPart_sub_negPart a ha]
+  rw [hdecomp, inner_sub_right, ← mul_one (toMatrix π a⁺), inner_toMatrix_mul_left,
+    (CFC.posPart_nonneg a).isSelfAdjoint.star_eq, CFC.posPart_mul_negPart, map_zero,
+    inner_zero_left, inner_self_eq_norm_sq_to_K, zero_sub]
+  rfl
+
 private theorem expectationₗ_nonneg (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (hπ : Function.Injective π) {x : CStarMatrix n n ℂ} (hx : 0 ≤ x) :
     0 ≤ expectationₗ π hπ x := by
   set a := expectationₗ π hπ x
   have ha : IsSelfAdjoint a := by
     rw [IsSelfAdjoint, ← expectationₗ_star, (IsSelfAdjoint.of_nonneg hx).star_eq]
-  -- The inner product of the positive matrices `π a⁻ = π (s⋆ s)` and `x = y⋆ y` is a squared norm.
+  -- `⟪π a⁻, x⟫ = ⟪π a⁻, π a⟫ = -‖π a⁻‖²`, while for `a⁻ = s⋆ s` and `x = y⋆ y` the left side is
+  -- the squared Frobenius norm of `π s * yᴴ`, so `π a⁻ = 0`.
   obtain ⟨s, hs⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (CFC.negPart_nonneg a)
   obtain ⟨y, hy⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hx
-  have hz : ⟪toMatrix π a⁻, ofMatrix.symm x⟫_ℂ =
-      ⟪toMatrix π s * (ofMatrix.symm y)ᴴ, toMatrix π s * (ofMatrix.symm y)ᴴ⟫_ℂ := by
+  have hz : ⟪toMatrix π a⁻, ofMatrix.symm x⟫_ℂ = (‖toMatrix π s * (ofMatrix.symm y)ᴴ‖ : ℂ) ^ 2 := by
     rw [hs, hy, map_mul, map_star, ofMatrix_symm_mul, ofMatrix_symm_star,
-      Matrix.star_eq_conjTranspose, Matrix.frobenius_inner_conjTranspose_mul_left,
-      Matrix.frobenius_inner_mul_conjTranspose_left, Matrix.mul_assoc]
-  have hpos : ⟪toMatrix π a⁻, toMatrix π a⁺⟫_ℂ = 0 := by
-    rw [← mul_one (toMatrix π a⁺), ← Matrix.frobenius_inner_conjTranspose_mul_left,
-      ← Matrix.star_eq_conjTranspose, ← map_star, (CFC.posPart_nonneg a).isSelfAdjoint.star_eq,
-      ← map_mul, CFC.posPart_mul_negPart, map_zero, inner_zero_left]
-  have hdecomp : toMatrix π a = toMatrix π a⁺ - toMatrix π a⁻ := by
-    rw [← map_sub, CFC.posPart_sub_negPart a ha]
-  have hself : ⟪toMatrix π a⁻, toMatrix π a⟫_ℂ = -⟪toMatrix π a⁻, toMatrix π a⁻⟫_ℂ := by
-    rw [hdecomp, inner_sub_right, hpos, zero_sub]
+      Matrix.star_eq_conjTranspose, Matrix.frobenius_inner_conjTranspose_mul_self]
+    rfl
   have key := inner_expectationₗ π hπ x a⁻
-  rw [hz, hself, neg_eq_iff_add_eq_zero] at key
-  have hre := congrArg RCLike.re key
-  rw [map_add, inner_self_eq_norm_sq, inner_self_eq_norm_sq, map_zero] at hre
-  have h0 : toMatrix π a⁻ = 0 :=
-    norm_eq_zero.1 <| pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 hre).1
+  rw [inner_toMatrix_negPart π ha, hz] at key
+  have hsq : ‖toMatrix π a⁻‖ ^ 2 = 0 := by
+    have key' : -‖toMatrix π a⁻‖ ^ 2 = ‖toMatrix π s * (ofMatrix.symm y)ᴴ‖ ^ 2 := by
+      exact_mod_cast key
+    nlinarith [sq_nonneg ‖toMatrix π s * (ofMatrix.symm y)ᴴ‖, sq_nonneg ‖toMatrix π a⁻‖]
   have hneg : a⁻ = 0 := injective_toMatrix hπ <| by
-    rw [AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom, h0, map_zero]
+    rw [norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hsq), map_zero]
   rw [← CFC.posPart_sub_negPart a ha, hneg, sub_zero]
   exact CFC.posPart_nonneg a
 

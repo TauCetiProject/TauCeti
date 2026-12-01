@@ -48,6 +48,8 @@ and the inner product together.
 * `Matrix.frobenius_inner_conjTranspose_mul_left`, `Matrix.frobenius_inner_mul_conjTranspose_left`
   — `⟪Mᴴ * A, B⟫ = ⟪A, M * B⟫` and `⟪A * Mᴴ, B⟫ = ⟪A, B * M⟫` for rectangular `M`, and
   `Matrix.frobenius_inner_conjTranspose_right` — `⟪A, Bᴴ⟫ = conj ⟪Aᴴ, B⟫`.
+* `Matrix.frobenius_inner_conjTranspose_mul_self` — `⟪Sᴴ * S, Yᴴ * Y⟫ = ‖S * Yᴴ‖ ^ 2`, so the
+  inner product of two positive matrices has non-negative real part.
 * `Matrix.frobenius_real_inner_eq_re_inner` — the real inner product is the real part of the
   scalar inner product, hence is `Re tr(Aᴴ * B)`.
 * `Matrix.frobenius_real_inner_one_right` — the real inner product with the identity matrix is
@@ -253,6 +255,14 @@ theorem frobenius_inner_conjTranspose_right (A : Matrix n m 𝕜) (B : Matrix m 
   rw [frobenius_inner_eq_trace_conjTranspose_mul, frobenius_inner_eq_trace_conjTranspose_mul,
     conjTranspose_conjTranspose, ← conjTranspose_mul, trace_conjTranspose, trace_mul_comm,
     RCLike.star_def]
+
+/-- The Frobenius inner product of the positive matrices `Sᴴ * S` and `Yᴴ * Y` is the squared
+Frobenius norm of `S * Yᴴ`; in particular its real part is non-negative. -/
+theorem frobenius_inner_conjTranspose_mul_self {k l : Type*} [Fintype k] [Fintype l]
+    (S : Matrix l m 𝕜) (Y : Matrix k m 𝕜) :
+    ⟪Sᴴ * S, Yᴴ * Y⟫_𝕜 = (‖S * Yᴴ‖ : 𝕜) ^ 2 := by
+  rw [frobenius_inner_conjTranspose_mul_left, ← Matrix.mul_assoc,
+    ← frobenius_inner_mul_conjTranspose_left, inner_self_eq_norm_sq_to_K]
 
 /-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
 @[simp]
