@@ -120,9 +120,7 @@ theorem interlaces_eigenvalues₀_conjTranspose_mul_mul (hA : A.IsHermitian) (hS
       hA.eigenvalues₀ := by
   have hB := isHermitian_conjTranspose_mul_mul S hA
   set ι := toEuclideanLinearIsometry hS
-  have hST x : ⟪(Sᴴ * A * S).toEuclideanLin x, x⟫_𝕜 = ⟪A.toEuclideanLin (ι x), ι x⟫_𝕜 := by
-    rw [coe_toEuclideanLinearIsometry, ← inner_conj_symm, ← inner_toEuclideanLin_toEuclideanLin,
-      inner_conj_symm]
+  have hST x := (inner_toEuclideanLin_toEuclideanLinearIsometry hS A x).symm
   have hT := isSymmetric_toEuclideanLin_iff.mpr hA
   have hTB := isSymmetric_toEuclideanLin_iff.mpr hB
   have hmn : Fintype.card m ≤ Fintype.card n := by
@@ -147,9 +145,7 @@ theorem mul_eq_of_isTightInterlacing (hA : A.IsHermitian) (hS : Sᴴ * S = 1)
     A * S = S * (Sᴴ * A * S) := by
   have hB := isHermitian_conjTranspose_mul_mul S hA
   set ι := toEuclideanLinearIsometry hS
-  have hST x : ⟪(Sᴴ * A * S).toEuclideanLin x, x⟫_𝕜 = ⟪A.toEuclideanLin (ι x), ι x⟫_𝕜 := by
-    rw [coe_toEuclideanLinearIsometry, ← inner_conj_symm, ← inner_toEuclideanLin_toEuclideanLin,
-      inner_conj_symm]
+  have hST x := (inner_toEuclideanLin_toEuclideanLinearIsometry hS A x).symm
   obtain ⟨-, k, -, hup, hlow⟩ := TauCeti.isTightInterlacing_iff.mp h
   rw [hA.eigenvalues₀_eq_eigenvalues, hB.eigenvalues₀_eq_eigenvalues] at hup hlow
   have key := (isSymmetric_toEuclideanLin_iff.mpr hA).apply_isometry_eq_of_eigenvalues_eq
