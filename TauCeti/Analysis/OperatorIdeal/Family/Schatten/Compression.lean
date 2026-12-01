@@ -30,9 +30,16 @@ instance finite-rank orthogonal projections increasing to the identities
 (`TauCeti.schattenGauge_le_liminf_schattenGauge_comp_comp`).
 
 At `p = ∞` only the case `n = 0` survives: `‖X‖ ≤ liminf ‖T_i‖`
-(`TauCeti.enorm_le_liminf_enorm_of_tendsto`). The extended gauge bound fails at `p = ∞` for every
-non-compact `X` when the `P_i` and `Q_i` are finite-rank orthogonal projections: the compressions
-have finite rank and, both factors being contractions, `‖Q_i X P_i‖_∞ ≤ ‖X‖`, while `‖X‖_∞ = ∞`.
+(`ContinuousLinearMap.enorm_le_liminf_enorm_of_tendsto`). The extended gauge bound fails at
+`p = ∞` for every non-compact `X` when the `P_i` and `Q_i` are finite-rank orthogonal projections:
+the compressions have finite rank and, both factors being contractions, `‖Q_i X P_i‖_∞ ≤ ‖X‖`,
+while `‖X‖_∞ = ∞`.
+
+## References
+
+* B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 2.
+* I. C. Gohberg, M. G. Krein, *Introduction to the Theory of Linear Nonselfadjoint Operators*,
+  Translations of Mathematical Monographs 18, AMS, 1969, Chapter III.
 -/
 
 public section

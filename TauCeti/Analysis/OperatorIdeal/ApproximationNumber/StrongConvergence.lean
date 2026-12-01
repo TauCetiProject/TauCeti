@@ -28,7 +28,14 @@ strong convergence `T_i → X` holds in operator norm
 (`TauCeti.eventually_lt_singularValue_of_tendsto`).
 
 The case `n = 0` is the lower semicontinuity of the operator norm under strong convergence,
-`‖X‖ ≤ liminf ‖T_i‖` (`TauCeti.enorm_le_liminf_enorm_of_tendsto`).
+`‖X‖ ≤ liminf ‖T_i‖`, which holds between any seminormed spaces
+(`ContinuousLinearMap.enorm_le_liminf_enorm_of_tendsto`).
+
+## References
+
+* B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 2.
+* I. C. Gohberg, M. G. Krein, *Introduction to the Theory of Linear Nonselfadjoint Operators*,
+  Translations of Mathematical Monographs 18, AMS, 1969, Chapter II.
 -/
 
 public section
@@ -82,14 +89,5 @@ theorem singularValue_le_liminf_singularValue_of_tendsto
   have hc' : (c : ℝ) < X.singularValue n := by exact_mod_cast hc
   filter_upwards [eventually_lt_singularValue_of_tendsto hT n hc'] with i hi
   exact_mod_cast hi.le
-
-/-- **The operator norm under strong convergence.** If `T_i` converges strongly to `X`, then
-`‖X‖ ≤ liminf_i ‖T_i‖`. This is the case `n = 0` of
-`TauCeti.singularValue_le_liminf_singularValue_of_tendsto`, the part of the Schatten compression
-bound that survives at `p = ∞`. -/
-theorem enorm_le_liminf_enorm_of_tendsto (hT : ∀ x, Tendsto (fun i ↦ T i x) l (𝓝 (X x))) :
-    ‖X‖ₑ ≤ liminf (fun i ↦ ‖T i‖ₑ) l := by
-  simpa only [ContinuousLinearMap.singularValue_zero, eNorm_eq_nnNorm] using
-    singularValue_le_liminf_singularValue_of_tendsto hT 0
 
 end TauCeti
