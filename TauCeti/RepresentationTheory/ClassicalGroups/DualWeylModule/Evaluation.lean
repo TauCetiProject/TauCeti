@@ -25,8 +25,8 @@ be used to test linear maps on the Weyl module.
 ## Main results
 
 * `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
-* `TauCeti.DualWeylModule.span_range_eval_bideterminant_eq_top`: evaluations on a box with infinite
-  sides span.
+* `TauCeti.DualWeylModule.span_range_evalVector_eq_top`: evaluations on a box with infinite sides
+  span.
 
 The evaluation criterion is the field case of `New.GL.ext_weylEval` in
 [lsernau/grh-lean][short-proof], using the standard bideterminant basis.
@@ -72,11 +72,18 @@ end EvalVector
 /-- Evaluation vectors of the matrices in a box with infinite sides span the Weyl module in dual
 basis coordinates. The matrices can be restricted to the complement of
 the zero locus of a nonzero polynomial, for example a product of specified minors. -/
-theorem span_range_eval_bideterminant_eq_top {K : Type*} [Field K] {N n : ℕ}
+theorem span_range_evalVector_eq_top {K : Type*} [Field K] {N n : ℕ}
     (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) {s : Fin N × Fin n → Set K}
     (hs : ∀ i, (s i).Infinite) {g : MvPolynomial (Fin N × Fin n) K} (hg : g ≠ 0) :
     Submodule.span K (Set.range fun x : {x ∈ pi univ s | eval x g ≠ 0} ↦
-      evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b))) = ⊤ :=
-  (span_range_eval_eq_top_iff _ hs hg).2 (linearIndependent_bideterminant_ssytFilling K N μ hμ)
+      evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b))) = ⊤ := by
+  have hv : (fun x : {x ∈ pi univ s | eval x g ≠ 0} ↦
+      evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b))) =
+        fun x U ↦ eval x.val (bideterminant K μ hμ (ssytFilling U)) := by
+    funext x U
+    simp only [evalVector_apply, Matrix.of_apply, Prod.mk.eta]
+  rw [hv]
+  exact (span_range_eval_eq_top_iff _ hs hg).2
+    (linearIndependent_bideterminant_ssytFilling K N μ hμ)
 
 end TauCeti.DualWeylModule

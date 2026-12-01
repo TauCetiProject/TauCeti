@@ -47,8 +47,8 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
 * `Module.Basis.toMatrix_exteriorPower_map_eq_compound` and
   `Matrix.toMatrix_exteriorPower_map_toLin'`: `A.compound r` represents `exteriorPower.map r` in
   the exterior-power bases.
-* `Matrix.compound_mul`: the Cauchy–Binet formula
-  `(A * B).compound r = A.compound r * B.compound r`.
+* `Matrix.det_submatrix_mul_eq_sum` and `Matrix.compound_mul`: the Cauchy–Binet formula, for a
+  minor of a product and in the form `(A * B).compound r = A.compound r * B.compound r`.
 * `Matrix.compound_zero`, `Matrix.compound_one`, `Matrix.compound_diagonal`,
   `Matrix.compound_zero_right`, `Matrix.compound_ofSingleton`, `Matrix.compound_two_eq_pairMinor`,
   `Matrix.compound_card`: the zero, unit, and diagonal rules and the cases `r = 0, 1, 2, #ι`.
@@ -151,29 +151,41 @@ theorem compound_smul (c : R) (A : Matrix ι κ R) (r : ℕ) :
   ext S T
   simp [compound_apply, submatrix_smul]
 
+/-- **The Cauchy–Binet formula for a minor of a product**: the minor of `A * B` on the rows `row`
+and the columns `col` is the sum, over the `r`-subsets `T` of the middle index type listed in
+increasing order, of the minor of `A` on the rows `row` and the columns `T` times the minor of `B`
+on the rows `T` and the columns `col`. -/
+theorem det_submatrix_mul_eq_sum {α β : Type*} [Fintype κ] (A : Matrix α κ R) (B : Matrix κ β R)
+    {r : ℕ} (row : Fin r → α) (col : Fin r → β) :
+    ((A * B).submatrix row col).det = ∑ T : Set.powersetCard κ r,
+      (A.submatrix row (ofFinEmbEquiv.symm T)).det *
+        (B.submatrix (ofFinEmbEquiv.symm T) col).det := by
+  let x : Fin r → κ → R := fun i k ↦ A (row i) k
+  let y : Fin r → κ → R := fun j k ↦ B k (col j)
+  have hAB : (A * B).submatrix row col = Matrix.of x * (Matrix.of y)ᵀ := by
+    ext i j
+    simp [x, y, Matrix.mul_apply]
+  have hx (T : Set.powersetCard κ r) :
+      TauCeti.plucker x T = (A.submatrix row (ofFinEmbEquiv.symm T)).det := by
+    rw [TauCeti.plucker_apply]
+    apply congrArg Matrix.det
+    ext i j
+    simp [x]
+  have hy (T : Set.powersetCard κ r) :
+      TauCeti.plucker y T = (B.submatrix (ofFinEmbEquiv.symm T) col).det := by
+    rw [TauCeti.plucker_apply, ← det_transpose]
+    apply congrArg Matrix.det
+    ext i j
+    simp [y]
+  rw [hAB, TauCeti.det_mul_transpose_eq_sum_plucker_mul]
+  exact Finset.sum_congr rfl fun T _ ↦ by rw [hx, hy]
+
 /-- **The Cauchy–Binet formula in compound-matrix form**: the `r`-th compound of a product is the
 product of the `r`-th compounds. -/
 theorem compound_mul [Fintype κ] (A : Matrix ι κ R) (B : Matrix κ ν R) (r : ℕ) :
     (A * B).compound r = A.compound r * B.compound r := by
   ext S U
-  let x : Fin r → κ → R := fun i k ↦ A (ofFinEmbEquiv.symm S i) k
-  let y : Fin r → κ → R := fun j k ↦ B k (ofFinEmbEquiv.symm U j)
-  have hAB : (A * B).submatrix (ofFinEmbEquiv.symm S) (ofFinEmbEquiv.symm U) =
-      Matrix.of x * (Matrix.of y)ᵀ := by
-    ext i j
-    simp [x, y, Matrix.mul_apply]
-  have hx (T : Set.powersetCard κ r) : TauCeti.plucker x T = A.compound r S T := by
-    rw [TauCeti.plucker_apply, compound_apply]
-    apply congrArg Matrix.det
-    ext i j
-    simp [x]
-  have hy (T : Set.powersetCard κ r) : TauCeti.plucker y T = B.compound r T U := by
-    rw [TauCeti.plucker_apply, compound_apply, ← det_transpose]
-    apply congrArg Matrix.det
-    ext i j
-    simp [y]
-  rw [compound_apply, hAB, TauCeti.det_mul_transpose_eq_sum_plucker_mul, Matrix.mul_apply]
-  exact Finset.sum_congr rfl fun T _ ↦ by rw [hx, hy]
+  simp only [compound_apply, det_submatrix_mul_eq_sum, Matrix.mul_apply]
 
 /-- For `r ≠ 0`, the `r`-th compound of the zero matrix is `0`. -/
 @[simp]

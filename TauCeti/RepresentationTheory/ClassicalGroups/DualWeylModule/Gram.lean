@@ -6,43 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.LinearAlgebra.Matrix.Compound
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
-import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # The Gram matrix of a Weyl module
 
-Let `R` be a commutative ring, `μ` a Young diagram and `y` the `N × n` matrix of variables, with
-`n ≥ μ.colLen 0`. The standard bideterminants `b_U`, over the semistandard tableaux `U` of shape
-`μ` in the letters `0, …, N - 1`, form a basis of the dual Weyl module
-(`TauCeti.DualWeylModule.standardBasis`); the Weyl module is `R ^ BoundedSSYT N μ`, read as the
-linear functionals on it, and a matrix acts on it through its Schur matrix
-(`TauCeti.DualWeylModule.schurMatrix`). This file puts an integral, symmetric, positive definite
-and contravariant form on the Weyl module.
-
-**The tensor embedding.** A *column-strict filling* `S` of `μ` (`TauCeti.ColumnStrictFilling N μ`)
-assigns to each column `j` of `μ` a set `S j` of `μ.colLen j` letters, listed increasingly down
-the column. These index the basis tensors of the tensor product over the columns `j` of the
-exterior powers `⋀^{μ.colLen j} R^N`. The bideterminant `Π_S` of such a filling is the product
-over the columns of the minors of `y` on the rows `S j` and the first `μ.colLen j` columns. Its
-coordinates in the standard basis form the **tensor embedding**
-`ι = TauCeti.DualWeylModule.tensorEmbedding R N μ`: `Π_S = ∑ U, ι S U • b_U`. The entries are
-integers, the same over every ring. Semistandard tableaux have strictly increasing columns, and
-their rows of `ι` are the rows of the identity matrix, so `ι` is injective. A matrix `g` acts on
-the tensors by the product over the columns of its compound matrices
-(`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet formula gives
-`ι * S(g) = Λ(g) * ι`.
+Let `R` be a commutative ring, `μ` a Young diagram, and `n ≥ μ.colLen 0`. The Weyl module is
+`R ^ BoundedSSYT N μ`, dual to the standard bideterminant basis of the dual Weyl module, and a
+matrix acts on it through its Schur matrix (`TauCeti.DualWeylModule.schurMatrix`). This file puts
+an integral, symmetric and contravariant form on the Weyl module, built from the tensor embedding
+`ι = TauCeti.DualWeylModule.tensorEmbedding R N μ`; it is positive definite over the commutative
+star rings with a translation-invariant partial order in which `0 < star x * x` for `x ≠ 0`.
 
 **The Gram matrix.** The **Weyl kernel** `K(x, y)` of two `N × n` matrices is the product over the
 columns `j` of `μ` of the leading `μ.colLen j` minors of `yᵀ * x`. By the Cauchy–Binet formula it
-is `∑ S, Π_S(x) * Π_S(y)`; expanding each `Π_S` in the standard basis gives
+is `∑ S, Π_S(x) * Π_S(y)`, the sum over the column-strict fillings `S` of `μ` of the products of
+the values of their bideterminants; expanding each `Π_S` in the standard basis gives
 `K(x, y) = ev_x ⬝ᵥ (G *ᵥ ev_y)` for the **Gram matrix** `G = ιᵀ * ι`
 (`TauCeti.DualWeylModule.gramMatrix R N μ`), `ev_x` the values of the standard bideterminants at
 `x` (`TauCeti.DualWeylModule.evalVector`). Over an infinite integral domain, `ℤ` for instance,
-`G` is the only matrix with this property. It is symmetric and positive definite over `ℤ`, `ℚ`,
-`ℝ` and `ℂ` (indeed over every ordered star ring in which `star x * x > 0` for `x ≠ 0`).
+`G` is the only matrix with this property. It is symmetric, and positive definite over `ℤ`, `ℚ`,
+`ℝ` and `ℂ`: indeed over every commutative star ring with a translation-invariant partial order in
+which `0 < star x * x` for every nonzero `x`.
 
 **Contravariance.** The Gram matrix defines the symmetric bilinear pairing
 `⟨v, w⟩ = v ⬝ᵥ (G *ᵥ w)` on the Weyl module; over `ℂ` this is the bilinear form, not the
@@ -52,25 +38,11 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 
 ## Main definitions
 
-* `TauCeti.DualWeylModule.tensorEmbedding R N μ`: the coordinates of the bideterminants of
-  column-strict fillings in the standard basis.
-* `TauCeti.DualWeylModule.tensorCompound μ g`: the action of `g` on the tensors, the product over
-  the columns of its compound matrices.
 * `TauCeti.DualWeylModule.weylKernel μ hμ x y`: the Weyl kernel.
 * `TauCeti.DualWeylModule.gramMatrix R N μ`: the Gram matrix `ιᵀ * ι`.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.bideterminant_filling_eq_sum` and
-  `TauCeti.DualWeylModule.tensorEmbedding_eq_iff`: the expansion that defines the tensor
-  embedding, and its uniqueness.
-* `TauCeti.DualWeylModule.tensorEmbedding_map`: base change; the entries are integers.
-* `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT` and
-  `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`: the rows of the semistandard
-  tableaux form the identity matrix, so the embedding is injective.
-* `TauCeti.DualWeylModule.tensorCompound_one` and `TauCeti.DualWeylModule.tensorCompound_mul`:
-  `Λ(1) = 1` and `Λ(g * h) = Λ(g) * Λ(h)`.
-* `TauCeti.DualWeylModule.tensorEmbedding_mul_schurMatrix`: `ι * S(g) = Λ(g) * ι`.
 * `TauCeti.DualWeylModule.weylKernel_eq_sum`: the Cauchy–Binet expansion of the Weyl kernel.
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, and is the
@@ -82,21 +54,16 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 
 ## References
 
-* K. Akin, D. A. Buchsbaum, J. Weyman, *Schur functors and Schur complexes*, Adv. Math. **44**
-  (1982), 207-278: the embedding of the Weyl module into tensor products of exterior powers.
 * J. C. Jantzen, *Representations of algebraic groups*, 2nd ed., Math. Surveys Monogr. **107**,
   Amer. Math. Soc. (2003): the contravariant form on Weyl modules.
 
 The construction of the Gram matrix as `ιᵀ * ι` through the Cauchy–Binet expansion of the kernel,
 and the derivation of its properties from it, follow the route of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), which proves
-these statements in `src/Lib/GLn/SchurModule/TensorModel.lean`
-(`New.fillingMatrix`, `New.minorsMatrix`, `New.fillingMatrixOver_mul_schur`,
-`New.exists_fillingMatrix_leftInverse`) and `src/Lib/GLn/SchurModule/WeylKernel.lean`
-(`New.weylKernel`, `New.weylGram`, `New.fillingMatrix_transpose_mul_self`,
-`New.weylGramOver_posDef`, `New.weylGramOver_mul_schur`), where it is set up for the
-semi-invariants of a Borel subgroup and a basis that is not identified with the semistandard
-tableaux.
+these statements in `src/Lib/GLn/SchurModule/WeylKernel.lean` (`New.weylKernel`, `New.weylGram`,
+`New.fillingMatrix_transpose_mul_self`, `New.weylGramOver_posDef`, `New.weylGramOver_mul_schur`),
+where it is set up for the semi-invariants of a Borel subgroup and a basis that is not identified
+with the semistandard tableaux.
 -/
 
 public section
@@ -108,155 +75,6 @@ namespace TauCeti
 namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] {N N' n : ℕ} {μ : YoungDiagram}
-
-open ColumnStrictFilling
-
-/-! ### The tensor embedding -/
-
-variable (R N μ) in
-/-- The **tensor embedding** of the Weyl module: the entry at a column-strict filling `S` and a
-semistandard tableau `U` is the coordinate at `b_U` of the bideterminant `Π_S` of `S` in the
-standard basis, read off in the matrix of variables with `μ.colLen 0` columns
-(`TauCeti.DualWeylModule.bideterminant_filling_eq_sum`). -/
-noncomputable def tensorEmbedding : Matrix (ColumnStrictFilling N μ) (BoundedSSYT N μ) R :=
-  Matrix.of fun S U ↦ (standardBasis R N (n := μ.colLen 0) le_rfl).repr
-    ⟨bideterminant R μ le_rfl S.filling, bideterminant_mem_dualWeylModule R μ le_rfl _⟩ U
-
-theorem tensorEmbedding_apply (S : ColumnStrictFilling N μ) (U : BoundedSSYT N μ) :
-    tensorEmbedding R N μ S U = (standardBasis R N (n := μ.colLen 0) le_rfl).repr
-      ⟨bideterminant R μ le_rfl S.filling, bideterminant_mem_dualWeylModule R μ le_rfl _⟩ U :=
-  (rfl)
-
-/-- **The tensor embedding expands the bideterminants of column-strict fillings.** For the `N × n`
-matrix of variables, `n ≥ μ.colLen 0`: `Π_S = ∑ U, ι S U • b_U`. -/
-theorem bideterminant_filling_eq_sum (hμ : μ.colLen 0 ≤ n) (S : ColumnStrictFilling N μ) :
-    bideterminant R μ hμ S.filling =
-      ∑ U, tensorEmbedding R N μ S U • bideterminant R μ hμ (ssytFilling U) := by
-  have h := congrArg Subtype.val ((standardBasis R N (n := μ.colLen 0) le_rfl).sum_repr
-    ⟨bideterminant R μ le_rfl S.filling, bideterminant_mem_dualWeylModule R μ le_rfl _⟩)
-  simp only [Submodule.coe_sum, Submodule.coe_smul, coe_standardBasis] at h
-  rw [← rename_bideterminant R μ le_rfl hμ, ← h, map_sum]
-  simp only [map_smul, rename_bideterminant, tensorEmbedding_apply]
-
-/-- **Uniqueness of the tensor embedding.** For any number `n ≥ μ.colLen 0` of columns of the
-matrix of variables, the tensor embedding is the only matrix `A` with `Π_S = ∑ U, A S U • b_U` for
-every column-strict filling `S`. -/
-theorem tensorEmbedding_eq_iff (hμ : μ.colLen 0 ≤ n)
-    {A : Matrix (ColumnStrictFilling N μ) (BoundedSSYT N μ) R} :
-    tensorEmbedding R N μ = A ↔ ∀ S, bideterminant R μ hμ S.filling =
-      ∑ U, A S U • bideterminant R μ hμ (ssytFilling U) := by
-  refine ⟨fun h S ↦ h ▸ bideterminant_filling_eq_sum hμ S, fun h ↦ ?_⟩
-  ext S U
-  refine congrFun
-    ((linearIndependent_bideterminant_ssytFilling R N μ hμ).fintypeLinearCombination_injective ?_) U
-  simp only [Fintype.linearCombination_apply, ← bideterminant_filling_eq_sum hμ, ← h S]
-
-/-- **Base change.** The tensor embedding commutes with every homomorphism of commutative rings
-`φ : R → S`, applied entrywise. In particular its entries are integers: it is the image of the
-tensor embedding over `ℤ`. -/
-theorem tensorEmbedding_map {S : Type*} [CommRing S] (φ : R →+* S) :
-    (tensorEmbedding R N μ).map φ = tensorEmbedding S N μ := by
-  symm
-  rw [tensorEmbedding_eq_iff le_rfl]
-  intro T
-  have h := congrArg (MvPolynomial.map φ) (bideterminant_filling_eq_sum (R := R) le_rfl T)
-  rw [map_bideterminant, map_sum] at h
-  simpa only [smul_eq_C_mul, map_mul, map_C, map_bideterminant, Matrix.map_apply] using h
-
-/-- **The rows of the semistandard tableaux form the identity matrix.** The bideterminant of the
-column-strict filling of a semistandard tableau `U` is the standard bideterminant `b_U`. -/
-@[simp]
-theorem submatrix_tensorEmbedding_ofBoundedSSYT [DecidableEq (BoundedSSYT N μ)] :
-    (tensorEmbedding R N μ).submatrix ofBoundedSSYT id = 1 := by
-  ext U V
-  have h : (⟨bideterminant R μ le_rfl (ofBoundedSSYT U).filling,
-      bideterminant_mem_dualWeylModule R μ le_rfl _⟩ :
-        dualWeylModule R N fun s : Fin (μ.colLen 0) ↦ μ.rowLen s) =
-      standardBasis R N le_rfl U :=
-    Subtype.ext (by rw [coe_standardBasis, filling_ofBoundedSSYT])
-  rw [submatrix_apply, id_eq, tensorEmbedding_apply, h, Module.Basis.repr_self,
-    Finsupp.single_apply, Matrix.one_apply]
-
-/-- **The tensor embedding is injective**: it has the left inverse that keeps the rows of the
-semistandard tableaux. -/
-theorem tensorEmbedding_mulVec_injective :
-    Function.Injective (tensorEmbedding R N μ).mulVec := by
-  classical
-  intro v w hvw
-  have h (u : BoundedSSYT N μ → R) : u = (tensorEmbedding R N μ *ᵥ u) ∘ ofBoundedSSYT := by
-    have h₁ := submatrix_mulVec_equiv (tensorEmbedding R N μ) u ofBoundedSSYT (Equiv.refl _)
-    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id,
-      submatrix_tensorEmbedding_ofBoundedSSYT, one_mulVec] at h₁
-    exact h₁
-  rw [h v, h w, hvw]
-
-/-! ### The action on tensors -/
-
-variable (μ) in
-/-- The action of a matrix `g : Matrix (Fin N') (Fin N) R` on the tensors over the columns of `μ`:
-the entry at the column-strict fillings `S` (in `N'` letters) and `T` (in `N` letters) is the
-product over the columns `j` of `μ` of the minors of `g` on the rows `S j` and the columns `T j`,
-the matrix of `⨂ⱼ ⋀^{μ.colLen j} g` in the basis tensors. -/
-noncomputable def tensorCompound (g : Matrix (Fin N') (Fin N) R) :
-    Matrix (ColumnStrictFilling N' μ) (ColumnStrictFilling N μ) R :=
-  Matrix.of fun S T ↦ ∏ j : Fin (μ.rowLen 0), g.compound (μ.colLen j) (S j) (T j)
-
-theorem tensorCompound_apply (g : Matrix (Fin N') (Fin N) R) (S : ColumnStrictFilling N' μ)
-    (T : ColumnStrictFilling N μ) :
-    tensorCompound μ g S T = ∏ j : Fin (μ.rowLen 0), g.compound (μ.colLen j) (S j) (T j) :=
-  (rfl)
-
-/-- The identity matrix acts on the tensors as the identity. -/
-@[simp]
-theorem tensorCompound_one [DecidableEq (ColumnStrictFilling N μ)] :
-    tensorCompound μ (1 : Matrix (Fin N) (Fin N) R) = 1 := by
-  ext S T
-  simp [tensorCompound_apply, Matrix.one_apply, Fintype.prod_boole, funext_iff]
-
-/-- **The action on tensors is multiplicative**, for rectangular matrices too: by the Cauchy–Binet
-formula `Matrix.compound_mul` in each column. -/
-@[simp]
-theorem tensorCompound_mul {N'' : ℕ} (g : Matrix (Fin N'') (Fin N') R)
-    (h : Matrix (Fin N') (Fin N) R) :
-    tensorCompound μ (g * h) = tensorCompound μ g * tensorCompound μ h := by
-  ext S T
-  simp only [tensorCompound_apply, compound_mul, Matrix.mul_apply, Finset.prod_univ_sum,
-    Fintype.piFinset_univ, Finset.prod_mul_distrib]
-
-/-- The action on tensors commutes with transposition. -/
-@[simp]
-theorem tensorCompound_transpose (g : Matrix (Fin N') (Fin N) R) :
-    (tensorCompound μ g)ᵀ = tensorCompound μ gᵀ := by
-  ext T S
-  simp only [transpose_apply, tensorCompound_apply, ← compound_transpose g]
-
-/-- **Substitution in the bideterminant of a column-strict filling.** For the `N × n` matrix of
-variables `y`, `n ≥ μ.colLen 0`: `Π_S(g * y) = ∑ T, Λ(g) S T • Π_T(y)`, by the Cauchy–Binet
-formula in each column. -/
-theorem mvPolynomialMulLeft_bideterminant_filling (hμ : μ.colLen 0 ≤ n)
-    (g : Matrix (Fin N') (Fin N) R) (S : ColumnStrictFilling N' μ) :
-    mvPolynomialMulLeft g (bideterminant R μ hμ S.filling) =
-      ∑ T, tensorCompound μ g S T • bideterminant R μ hμ T.filling := by
-  simp only [bideterminant_filling, map_prod, mvPolynomialMulLeft_mvPolynomialMinor_eq_sum,
-    prod_univ_sum, Fintype.piFinset_univ, tensorCompound_apply, smul_eq_C_mul, map_prod,
-    prod_mul_distrib, compound_apply]
-
-/-- **The tensor embedding intertwines the Schur matrices with the action on tensors**:
-`ι * S(g) = Λ(g) * ι` for every rectangular matrix `g`. -/
-theorem tensorEmbedding_mul_schurMatrix (g : Matrix (Fin N') (Fin N) R) :
-    tensorEmbedding R N' μ * schurMatrix μ g = tensorCompound μ g * tensorEmbedding R N μ := by
-  ext S V
-  refine congrFun ((linearIndependent_bideterminant_ssytFilling R N μ
-    (le_refl (μ.colLen 0))).fintypeLinearCombination_injective ?_) V
-  have h₁ := congrArg (mvPolynomialMulLeft g)
-    (bideterminant_filling_eq_sum (R := R) (le_refl (μ.colLen 0)) S)
-  rw [mvPolynomialMulLeft_bideterminant_filling, map_sum] at h₁
-  simp only [map_smul, mvPolynomialMulLeft_bideterminant μ le_rfl g,
-    bideterminant_filling_eq_sum le_rfl, Finset.smul_sum, smul_smul] at h₁
-  rw [Finset.sum_comm] at h₁
-  conv_rhs at h₁ => rw [Finset.sum_comm]
-  simp only [← Finset.sum_smul] at h₁
-  simp only [Fintype.linearCombination_apply, Matrix.mul_apply, h₁]
 
 /-! ### The Weyl kernel -/
 
@@ -288,18 +106,8 @@ theorem weylKernel_eq_sum (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n
           (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det *
         (y.submatrix (ofFinEmbEquiv.symm T)
           (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
-    set c := Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)
-    have hM : (yᵀ * x).submatrix c c =
-        Matrix.of (fun i k ↦ y k (c i)) * (Matrix.of fun i k ↦ x k (c i))ᵀ := by
-      ext i i'
-      simp [Matrix.mul_apply]
-    -- The Plücker coordinate of the columns `c` of `z` at `T` is the minor on the rows `T`.
-    have hpl (z : Matrix (Fin N) (Fin n) R) (T : Set.powersetCard (Fin N) (μ.colLen j)) :
-        TauCeti.plucker (fun i k ↦ z k (c i)) T = (z.submatrix (ofFinEmbEquiv.symm T) c).det := by
-      rw [TauCeti.plucker_apply, ← det_transpose]
-      exact congrArg det (Matrix.ext fun _ _ ↦ by simp)
-    rw [hM, TauCeti.det_mul_transpose_eq_sum_plucker_mul]
-    exact Finset.sum_congr rfl fun T _ ↦ by rw [hpl, hpl, mul_comm]
+    rw [det_submatrix_mul_eq_sum]
+    exact Finset.sum_congr rfl fun T _ ↦ by rw [← transpose_submatrix, det_transpose, mul_comm]
   simp only [weylKernel_def, hj, prod_univ_sum, Fintype.piFinset_univ,
     eval_bideterminant_filling, prod_mul_distrib]
 
@@ -327,13 +135,9 @@ values of the standard bideterminants at `x`. -/
 theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
     (x y : Matrix (Fin N) (Fin n) R) :
     weylKernel μ hμ x y = evalVector μ hμ x ⬝ᵥ (gramMatrix R N μ *ᵥ evalVector μ hμ y) := by
-  have h (z : Matrix (Fin N) (Fin n) R) (S : ColumnStrictFilling N μ) :
-      eval (fun p ↦ z p.1 p.2) (bideterminant R μ hμ S.filling) =
-        (tensorEmbedding R N μ *ᵥ evalVector μ hμ z) S := by
-    simp [bideterminant_filling_eq_sum hμ, mulVec, dotProduct, smul_eval]
   rw [weylKernel_eq_sum, gramMatrix_def, ← mulVec_mulVec, dotProduct_mulVec,
     vecMul_transpose]
-  simp only [h, dotProduct]
+  simp only [← tensorEmbedding_mulVec_evalVector_apply hμ, dotProduct]
 
 /-- **Uniqueness of the Gram matrix.** Over an infinite integral domain, for instance `ℤ`, the
 Gram matrix is the only matrix `A` with `K(x, y) = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all `N × n` matrices
@@ -348,15 +152,18 @@ theorem gramMatrix_eq_iff [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n)
   have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
   -- The evaluations at the points with coordinates in `R` span the Weyl module over the field
   -- of fractions, and each of them is the image of an evaluation vector over `R`.
-  have hspan := span_range_eval_bideterminant_eq_top (N := N) μ hμ
+  have hspan := span_range_evalVector_eq_top (N := N) μ hμ
     (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
   have hv (x : {x ∈ Set.pi Set.univ fun _ : Fin N × Fin n ↦ Set.range φ |
       eval x (1 : MvPolynomial (Fin N × Fin n) (FractionRing R)) ≠ 0}) :
       ∃ x' : Matrix (Fin N) (Fin n) R,
         evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b)) = φ ∘ evalVector μ hμ x' := by
-    choose x' hx' using fun p ↦ Set.mem_univ_pi.mp x.prop.1 p
-    have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ :=
-      Matrix.ext fun a b ↦ by rw [Matrix.map_apply, Matrix.of_apply, Matrix.of_apply, hx' (a, b)]
+    obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
+      rw [Set.range_piMap]
+      exact x.prop.1
+    have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ := by
+      ext a b
+      rw [Matrix.map_apply, Matrix.of_apply, Matrix.of_apply, ← hx', Pi.map_apply]
     exact ⟨Matrix.of fun a b ↦ x' (a, b), by rw [hx, evalVector_map]⟩
   suffices hA : (A - gramMatrix R N μ).map φ = 0 by
     rw [eq_comm, ← sub_eq_zero]
@@ -373,12 +180,12 @@ theorem gramMatrix_eq_iff [IsDomain R] [Infinite R] (hμ : μ.colLen 0 ≤ n)
   simp only [hx', hy', toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
   rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
 
-/-- **The Gram matrix is positive definite** over every star ring with a translation-invariant
-partial order in which `star x * x` is positive for every nonzero `x`: over `ℤ`, `ℚ` and `ℝ`
-(`mul_self_pos`), over `ℂ` and every star-ordered ring with a proper star
-(`star_mul_self_pos_iff`), and over ordered rings that are not star-ordered, such as `ℤ[X]` ordered
-by the sign of the leading coefficient. It is `ιᴴ * ι` for the injective `ι`, whose entries are
-integers (`Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos`). -/
+/-- **The Gram matrix is positive definite** over every commutative star ring with a
+translation-invariant partial order in which `star x * x` is positive for every nonzero `x`: over
+`ℤ`, `ℚ` and `ℝ` (`mul_self_pos`), over `ℂ` and every commutative star-ordered ring with a proper
+star (`star_mul_self_pos_iff`), and over commutative ordered rings that are not star-ordered, such
+as `ℤ[X]` ordered by the sign of the leading coefficient. It is `ιᴴ * ι` for the injective `ι`,
+whose entries are integers (`Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos`). -/
 theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
     (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (gramMatrix R N μ).PosDef := by
   have hι : (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
