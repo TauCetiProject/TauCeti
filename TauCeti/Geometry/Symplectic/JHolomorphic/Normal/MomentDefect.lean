@@ -47,9 +47,10 @@ anti-invariant under `J_N`
 
 **A change of normal frame.** In the normal frame `W' = g W`, for `g` real differentiable and
 nonvanishing near the base point, the form `T` reads as
-`TauCeti.normalFramePullback (fun y ↦ (g y)⁻¹) T` and the coefficients of `D_C` become
-`ν - g⁻¹ \bar∂g` and `(g / \bar g) μ`
-(`TauCeti.isJHolomorphicOn_prodMk_fst_mul_normalModelStructure`).
+`TauCeti.normalFramePullback (fun y ↦ (g y)⁻¹) T`, and the frame laws below take as the new
+coefficients of `D_C` the values `ν - g⁻¹ \bar∂g` and `(g / \bar g) μ`. For a one-dimensional base
+`V = ℂ` and scalar coefficients, this coefficient law is
+`TauCeti.isJHolomorphicOn_prodMk_fst_mul_normalModelStructure`.
 The moments then become `gᵏ M_k` (`TauCeti.sliceMoment_normalFramePullback_inv_pow`), so the
 Newton coefficients become `gʲ b_j` (`TauCeti.newtonCoeff_sliceMoment_normalFramePullback_inv`),
 the defects become `gᵏ E_k`
@@ -246,8 +247,9 @@ theorem newtonCoeff_sliceMoment_normalFramePullback_inv (hg : DifferentiableAt �
 /-- **The frame law of the moment defects of a two-form.** Let `g` be real differentiable and
 nonzero near `x`, and read a two-form `T` on `V × ℂ` in the normal frame `W' = g W`, as
 `T' = TauCeti.normalFramePullback (fun y ↦ (g y)⁻¹) T`. In the new frame the normal operator
-`D_C = \bar∂ + ν W + μ \bar W` has the coefficients `ν - g⁻¹ \bar∂g` and `(g / \bar g) μ`
-(`TauCeti.isJHolomorphicOn_prodMk_fst_mul_normalModelStructure`). The defect
+`D_C = \bar∂ + ν W + μ \bar W` is taken with the coefficients `ν - g⁻¹ \bar∂g` and
+`(g / \bar g) μ`; for a one-dimensional base `V = ℂ` and scalar coefficients, this is the
+coefficient law of `TauCeti.isJHolomorphicOn_prodMk_fst_mul_normalModelStructure`. The defect
 `E_k = \bar∂ M_k + k M_k ν + k Q_{k-1} μ` of the moment equation of order `k`, computed from the
 moments of `T'` with the new coefficients, is `(g x)ᵏ` times the defect computed from the moments
 of `T` with the old ones. -/
