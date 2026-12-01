@@ -500,6 +500,19 @@ lemma isTresRamifiee_twist (d : SerreWeightData p) :
     split_ifs <;> simp
   | wild => simp [twist_wild]
 
+/-- Twisting by the cyclotomic character keeps tame data tame. -/
+@[simp]
+lemma wildExponents_twist_eq_none_iff (d : SerreWeightData p) :
+    d.twist.wildExponents = none ↔ d.wildExponents = none := by
+  cases d with
+  | niveauOne a b hab hb =>
+    simp only [twist_niveauOne]
+    split_ifs <;> simp
+  | niveauTwo a b hab hb =>
+    simp only [twist_niveauTwo]
+    split_ifs <;> simp
+  | wild => simp [twist_wild]
+
 /-- Twisting by `χ` multiplies the determinant by `χ ^ 2`. -/
 theorem detExponent_twist (hp : 2 ≤ p) (d : SerreWeightData p) :
     d.twist.detExponent ≡ d.detExponent + 2 [MOD p - 1] := by
@@ -676,6 +689,14 @@ theorem twistCharExponents_iterate (p n : ℕ) :
 theorem charExponents_twist_iterate (hp : 2 ≤ p) (n : ℕ) (d : SerreWeightData p) :
     (twist^[n] d).charExponents = twistCharExponents p n d.charExponents := by
   rw [(Function.Semiconj.iterate_right (charExponents_twist hp) n).eq, twistCharExponents_iterate]
+
+/-- Iterated cyclotomic twists keep tame data tame. -/
+@[simp]
+lemma wildExponents_twist_iterate_eq_none_iff (n : ℕ) (d : SerreWeightData p) :
+    (twist^[n] d).wildExponents = none ↔ d.wildExponents = none := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Function.iterate_succ_apply', wildExponents_twist_eq_none_iff, ih]
 
 /-- Twisting the exponents `p - 1` times by `χ` changes nothing, as `χ ^ (p - 1) = 1`. -/
 theorem twistCharExponents_sub_one (p : ℕ) (x : CharExponents p) :

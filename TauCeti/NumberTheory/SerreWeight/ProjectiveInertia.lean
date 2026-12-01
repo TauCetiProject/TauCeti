@@ -112,6 +112,23 @@ lemma ratioExponent_wild {α β : ℕ} {hα : α ≤ p - 2} {hβ : 1 ≤ β} {h�
 lemma ratioExponent_unramified : (unramified p).ratioExponent = 0 := by
   simp [unramified_def]
 
+/-- `p ^ 2 - 1` vanishes in `ZMod (p ^ 2 - 1)`, written through the cast of `p`. -/
+private lemma natCast_sq_sub_one (hp : 0 < p) : (p : ZMod (p ^ 2 - 1)) ^ 2 - 1 = 0 := by
+  have h0 := ZMod.natCast_self (p ^ 2 - 1)
+  push_cast [Nat.cast_sub (Nat.one_le_pow 2 p hp)] at h0
+  exact h0
+
+/-- The factorisation `p ^ 2 - 1 = (p - 1) * (p + 1)` in `ℕ`. -/
+private lemma sq_sub_one_eq (p : ℕ) : p ^ 2 - 1 = (p - 1) * (p + 1) := by
+  rcases p with _ | p
+  · rfl
+  · simp only [Nat.add_sub_cancel]
+    exact Nat.sub_eq_of_eq_add (by ring)
+
+private lemma sq_sub_one_ne_zero (hp : 2 ≤ p) : p ^ 2 - 1 ≠ 0 := by
+  rw [sq_sub_one_eq]
+  exact Nat.mul_ne_zero (by omega) (by omega)
+
 -- In the three cases below, the ratio changes by a multiple of `p ^ 2 - 1 = 0` once a wrapped
 -- exponent is expressed through `p`.
 
@@ -125,8 +142,7 @@ private lemma ratioExponent_twist_niveauOne {a b : ℕ} {hab : a ≤ b} {hb : b 
     push_cast
     ring
   · right
-    have h0 := ZMod.natCast_self (p ^ 2 - 1)
-    push_cast [Nat.cast_sub (Nat.one_le_pow 2 p (by omega))] at h0
+    have h0 := natCast_sq_sub_one (p := p) (by omega)
     have hbp := congrArg (Nat.cast (R := ZMod (p ^ 2 - 1))) (show b + 2 = p by omega)
     simp only [ratioExponent_niveauOne]
     push_cast at hbp ⊢
@@ -139,8 +155,7 @@ private lemma ratioExponent_twist_niveauTwo {a b : ℕ} {hab : a < b} {hb : b �
     (niveauTwo a b hab hb).twist.ratioExponent = (niveauTwo a b hab hb).ratioExponent ∨
       (niveauTwo a b hab hb).twist.ratioExponent = -(niveauTwo a b hab hb).ratioExponent := by
   simp only [twist_niveauTwo]
-  have h0 := ZMod.natCast_self (p ^ 2 - 1)
-  push_cast [Nat.cast_sub (Nat.one_le_pow 2 p (by omega))] at h0
+  have h0 := natCast_sq_sub_one (p := p) (by omega)
   split_ifs with h h'
   · left
     simp only [ratioExponent_niveauTwo]
@@ -162,8 +177,7 @@ private lemma ratioExponent_twist_wild {α β : ℕ} {hα : α ≤ p - 2} {hβ :
     {hβp : β ≤ p - 1} {tres : Bool} {htres : tres = true → β = α + 1} :
     (wild α β hα hβ hβp tres htres).twist.ratioExponent =
       (wild α β hα hβ hβp tres htres).ratioExponent := by
-  have h0 := ZMod.natCast_self (p ^ 2 - 1)
-  push_cast [Nat.cast_sub (Nat.one_le_pow 2 p (by omega))] at h0
+  have h0 := natCast_sq_sub_one (p := p) (by omega)
   simp only [twist_wild, ratioExponent_wild]
   split_ifs
   · push_cast
@@ -188,41 +202,21 @@ theorem ratioExponent_twist (d : SerreWeightData p) :
   | niveauTwo => exact ratioExponent_twist_niveauTwo
   | wild => exact .inl ratioExponent_twist_wild
 
-/-- The order of the projective image of inertia is invariant under cyclotomic twists. -/
+/-- The additive order of `ratioExponent` (on tame data, the order of the projective image of
+inertia) is invariant under cyclotomic twists. -/
 @[simp]
 theorem addOrderOf_ratioExponent_twist (d : SerreWeightData p) :
     addOrderOf d.twist.ratioExponent = addOrderOf d.ratioExponent := by
   rcases ratioExponent_twist d with h | h <;> simp [h]
 
-/-- The order of the projective image of inertia is invariant under iterated cyclotomic
-twists. -/
+/-- The additive order of `ratioExponent` (on tame data, the order of the projective image of
+inertia) is invariant under iterated cyclotomic twists. -/
 @[simp]
 theorem addOrderOf_ratioExponent_twist_iterate (n : ℕ) (d : SerreWeightData p) :
     addOrderOf (twist^[n] d).ratioExponent = addOrderOf d.ratioExponent := by
   induction n with
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', addOrderOf_ratioExponent_twist, ih]
-
-/-- Twisting by the cyclotomic character keeps tame data tame. -/
-@[simp]
-lemma wildExponents_twist_eq_none_iff (d : SerreWeightData p) :
-    d.twist.wildExponents = none ↔ d.wildExponents = none := by
-  cases d with
-  | niveauOne a b hab hb =>
-    simp only [twist_niveauOne]
-    split_ifs <;> simp
-  | niveauTwo a b hab hb =>
-    simp only [twist_niveauTwo]
-    split_ifs <;> simp
-  | wild => simp [twist_wild]
-
-/-- Iterated cyclotomic twists keep tame data tame. -/
-@[simp]
-lemma wildExponents_twist_iterate_eq_none_iff (n : ℕ) (d : SerreWeightData p) :
-    (twist^[n] d).wildExponents = none ↔ d.wildExponents = none := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', wildExponents_twist_eq_none_iff, ih]
 
 /-! ### The order of the projective image of inertia -/
 
@@ -234,8 +228,7 @@ theorem addOrderOf_ratioExponent_niveauOne (hp : 2 ≤ p) {a b : ℕ} {hab : a �
   have hcast : (niveauOne a b hab hb).ratioExponent = (((b - a) * (p + 1) : ℕ) :
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab]
-  rw [hcast, ZMod.addOrderOf_coe _ (by have := Nat.pow_le_pow_left hp 2; omega),
-    ← one_pow 2, Nat.sq_sub_sq, one_pow, mul_comm (p + 1), Nat.gcd_mul_right,
+  rw [hcast, ZMod.addOrderOf_coe _ (sq_sub_one_ne_zero hp), sq_sub_one_eq, Nat.gcd_mul_right,
     Nat.mul_div_mul_right _ _ (Nat.succ_pos p)]
 
 /-- On tame data of niveau two with exponents `(a, b)`, the projective image of inertia has order
@@ -245,10 +238,8 @@ theorem addOrderOf_ratioExponent_niveauTwo {a b : ℕ} {hab : a < b} {hb : b ≤
   have hcast : (niveauTwo a b hab hb).ratioExponent = (((b - a) * (p - 1) : ℕ) :
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab.le, Nat.cast_sub (show 1 ≤ p by omega)]
-  have hp : 2 ≤ p := by omega
-  rw [hcast, ZMod.addOrderOf_coe _ (by have := Nat.pow_le_pow_left hp 2; omega),
-    ← one_pow 2, Nat.sq_sub_sq, one_pow, Nat.gcd_mul_right,
-    Nat.mul_div_mul_right _ _ (by omega : 0 < p - 1)]
+  rw [hcast, ZMod.addOrderOf_coe _ (sq_sub_one_ne_zero (by omega)), sq_sub_one_eq,
+    mul_comm (p - 1), Nat.gcd_mul_right, Nat.mul_div_mul_right _ _ (by omega : 0 < p - 1)]
 
 /-- On tame data of niveau one, the projective image of inertia has order two exactly when the
 exponents differ by `(p - 1) / 2`. -/
@@ -266,7 +257,9 @@ theorem addOrderOf_ratioExponent_niveauTwo_eq_two_iff {a b : ℕ} {hab : a < b} 
 /-! ### The bad-dihedral weights -/
 
 /-- **The normalised bad-dihedral constraint.** Tame data of weight `k ≤ p + 1` whose projective
-image of inertia has order two have `2 k = p + 1` (niveau one) or `2 k = p + 3` (niveau two). -/
+image of inertia has order two have `2 k = p + 1` or `2 k = p + 3`. The statement does not record
+the niveau; the proof shows that the first case comes from niveau one and the second from niveau
+two. -/
 theorem two_mul_weight_eq_add_one_or_add_three {d : SerreWeightData p}
     (hd : d.wildExponents = none) (hr : addOrderOf d.ratioExponent = 2)
     (hk : d.weight ≤ p + 1) :
@@ -301,8 +294,9 @@ theorem two_mul_weight_eq_add_one_or_add_three {d : SerreWeightData p}
   | wild => simp at hd
 
 /-- Tame data of weight `k` with `2 k < p + 1` do not have projective inertia of order two. In
-particular, data of weight `k` at a prime `p > 2 k` are not those of a bad-dihedral
-representation. -/
+particular this holds for tame data of weight `k` at a prime `p > 2 k`. The link from
+bad-dihedral representations to projective inertia of order two (Khare–Wintenberger
+Lemma 6.2(ii)) is not formalised here. -/
 theorem addOrderOf_ratioExponent_ne_two_of_two_mul_weight_lt {d : SerreWeightData p}
     (hd : d.wildExponents = none) (hk : 2 * d.weight < p + 1) :
     addOrderOf d.ratioExponent ≠ 2 := fun hr => by

@@ -26,8 +26,9 @@ Concrete values of `TauCeti.SerreWeightData.weight` and `TauCeti.SerreWeightData
   row `(0, 4)` have projective inertia of order two and weights `4 = (7 + 1) / 2` and
   `5 = (7 + 3) / 2`, while the row `(0, 2)` of weight `3` has projective inertia of order three;
 * at `p = 3` the supersingular row `(0, 1)` has weight `2 = (3 + 1) / 2` but projective inertia of
-  order four, and the très ramifiée row `(0, 1)` has projective inertia of order two and weight
-  `4`, so the bad-dihedral constraint needs tame data.
+  order four, and the très ramifiée row `(0, 1)` has inertial ratio `χ` of order two (additive
+  order of `ratioExponent` two) and weight `4`, so the bad-dihedral constraint needs tame data,
+  where that order is the order of projective inertia.
 -/
 
 public section
