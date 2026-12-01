@@ -188,8 +188,7 @@ theorem W1p.mem_w1p0Submodule_of_value_ae_eq_of_isLipschitzDomain (hp : p ≠ �
 Lipschitz domain of a nontrivial finite-dimensional real inner product space, with an additive Haar
 measure, and let `1 ≤ p` and `1 ≤ q < ∞`. If `v ∈ W^{1,p}_0(Ω)` has its weak gradient in
 `L^q(Ω)`, then `v` is an element `u` of `W^{1,q}_0(Ω)`: `u` has the value and the weak gradient of
-`v`. For `q ≤ p` this is the inclusion `W^{1,p}_0(Ω) ⊆ W^{1,q}_0(Ω)`; for `q > p` the value gains
-integrability by the Sobolev embedding, and the boundary values by the trace. -/
+`v`. -/
 theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain (hq : q ≠ ∞)
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : Bornology.IsBounded (Ω : Set F))
     {v : W1p mu Ω p} (hv : v ∈ w1p0Submodule mu Ω p)

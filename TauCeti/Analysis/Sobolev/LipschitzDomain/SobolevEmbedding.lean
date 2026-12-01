@@ -56,8 +56,7 @@ Lebesgue measure, whose Sobolev space is the same
   `TauCeti.W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain`: the same on
   bounded Lipschitz domains of a Euclidean space, for every additive Haar measure.
 * `TauCeti.W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain`: on such a domain, a function
-  of `W^{1,p}(Ω)` whose gradient lies in `L^q(Ω)`, `q < ∞`, has its value in `L^q(Ω)`, by
-  finitely many applications of the subcritical estimate.
+  of `W^{1,p}(Ω)` whose gradient lies in `L^q(Ω)`, `q < ∞`, has its value in `L^q(Ω)`.
 
 ## References
 
@@ -340,9 +339,7 @@ private theorem memLp_value_of_memLp_gradient_of_isLipschitzDomain_aux [Nontrivi
 domains.** Let `Ω` be a bounded Lipschitz domain in a finite-dimensional real inner product space
 `F`, let `μ` be an additive Haar measure on `F` and let `1 ≤ p` and `q < ∞`. If
 `u ∈ W^{1,p}(Ω)` has its weak gradient in `L^q(Ω)`, then its value lies in `L^q(Ω)`, so that
-`u ∈ W^{1,q}(Ω)` (`TauCeti.W1p.exists_value_gradient_ae_eq_of_memLp`). For `q > p` the Sobolev
-embedding raises the exponent of the value by a fixed amount in the reciprocal at each step, as
-long as the gradient allows. -/
+`u ∈ W^{1,q}(Ω)` (`TauCeti.W1p.exists_value_gradient_ae_eq_of_memLp`). -/
 theorem W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain {q : ℝ≥0∞} (hq : q ≠ ∞)
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F))
     {u : W1p mu Ω p} (hu : MemLp (W1p.gradient u) q (mu.restrict (Ω : Set F))) :

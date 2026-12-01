@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 import TauCeti.Analysis.PDE.Regularity.Boundary.Meyers
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 import TauCeti.Analysis.Sobolev.FiniteMeasure
@@ -17,14 +17,14 @@ import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Data.ENNReal.Holder
 
 /-!
-# The global `W^{1,p}` estimate on a bounded `C¹` domain for `1 < p ≤ 2`
+# Well-posedness of the `W^{1,p}` Dirichlet problem on a bounded `C¹` domain for `1 < p ≤ 2`
 
 Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`): near
 each frontier point, `Ω` is the region above the graph of a `C¹` function with bounded derivative.
 Let `a` be measurable on `Ω`, uniformly elliptic with constants `λ, Λ` on `closure Ω`, not
 necessarily symmetric, and continuous within `Ω` at every point of `closure Ω`. Let `1 < p ≤ 2`, and
-let `q ≥ 2` be the conjugate exponent. This file proves the `W^{1,p}` estimate and existence for the
-Dirichlet problem
+let `q ≥ 2` be the conjugate exponent. This file proves the `W^{1,p}` estimate, existence and
+uniqueness for the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`,
 
@@ -219,37 +219,6 @@ section TestClass
 
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
 
-/-- The drift- and mass-free energy form of `u ∈ W^{1,p}(Ω)` against `v ∈ W^{1,q}(Ω)` is the
-integral of `⟪∇v, a ∇u⟫` over `Ω`. -/
-private theorem energyFormIntegral_jetField_eq_setIntegral {Ω : Opens (EuclideanSpace ℝ ι)}
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
-    (u : W1p mu Ω p) (v : W1p mu Ω q) :
-    energyFormIntegral (mu.restrict Ω) a 0 0 (jetField u) (jetField v) =
-      ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu := by
-  rw [energyFormIntegral_zero_zero_eq_integral]
-  simp only [jetField_apply]
-
-/-- For Hölder conjugate `p` and `q` and a uniformly elliptic `a`, the energy form
-`a(u, v) = ∫_Ω ⟪∇v, a ∇u⟫` of `u ∈ W^{1,p}(Ω)` against `v ∈ W^{1,q}(Ω)` is additive in `u`: both
-densities are integrable, by Hölder's inequality. -/
-private theorem energyFormIntegral_jetField_sub_left [DecidableEq ι]
-    {Ω : Opens (EuclideanSpace ℝ ι)} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    [p.HolderConjugate q] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (h : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Ω)) (u₁ u₂ : W1p mu Ω p) (v : W1p mu Ω q) :
-    energyFormIntegral (mu.restrict Ω) a 0 0 (jetField (u₁ - u₂)) (jetField v) =
-      energyFormIntegral (mu.restrict Ω) a 0 0 (jetField u₁) (jetField v) -
-        energyFormIntegral (mu.restrict Ω) a 0 0 (jetField u₂) (jetField v) := by
-  have hG := h.memLp_matrixBilinearForm_gradient ha v
-  have hint (u : W1p mu Ω p) : Integrable
-      (fun x => matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x)) (mu.restrict Ω) :=
-    memLp_one_iff_integrable.1 <| (ContinuousLinearMap.id ℝ
-      (EuclideanSpace ℝ ι →L[ℝ] ℝ)).memLp_of_bilin 1 hG (Lp.memLp (W1p.gradient u))
-  simp only [energyFormIntegral_jetField_eq_setIntegral]
-  rw [← integral_sub (hint u₁) (hint u₂)]
-  refine integral_congr_ae ((W1p.gradient_sub_ae u₁ u₂).mono fun x hx => ?_)
-  simp only [hx, Pi.sub_apply, map_sub]
-
 /-- **The `W^{1,q}_0(Ω)` test class on a bounded Lipschitz domain.** Let `Ω` be a bounded
 Lipschitz domain of `ℝⁿ`, `n ≥ 1`, with an additive Haar measure, and let `2 ≤ q < ∞`. A function
 `u ∈ W^{1,p}(Ω)` satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it
@@ -298,16 +267,6 @@ theorem forall_energyFormIntegral_eq_iff_of_isLipschitzDomain [Nonempty ι] {E' 
 
 end TestClass
 
-/-- A set with `C¹` graph boundary is a Lipschitz domain: a `C¹` function whose derivative is
-bounded by `G` is `G`-Lipschitz. -/
-private theorem isLipschitzDomain_of_hasC1GraphBoundary {Ω : Set E} (h : Ω.HasC1GraphBoundary) :
-    Ω.IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) := by
-  refine Set.HasLipschitzGraphBoundary.isLipschitzDomain (by simp)
-    (Set.hasLipschitzGraphBoundary_iff.2 fun x hx => ?_)
-  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hpatch⟩ := Set.hasC1GraphBoundary_iff.1 h x hx
-  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero)
-    fun z => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG z, hγν, hr, hpatch⟩
-
 /-- **The global `W^{1,p}` estimate on a bounded `C¹` domain for `1 < p ≤ 2`, against `W^{1,q}_0`
 test functions.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded
 open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`). Let `a` be measurable on `Ω`,
@@ -336,7 +295,8 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_g
   obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two
     (q := q) hp hp2 hΩ hbdry ha hcont hell
   exact ⟨C, fun u F hu => hC u F ((forall_energyFormIntegral_eq_iff_of_isLipschitzDomain
-    (isLipschitzDomain_of_hasC1GraphBoundary (n := n) hbdry) hΩ hq hq_top a F _).1 hu)⟩
+    (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (n := n) (by simp)) hΩ hq hq_top a F _).1
+      hu)⟩
 
 /-- **Well-posedness of the Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data,
 `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded
@@ -367,18 +327,13 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_contDiff_graph
     exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_graph (q := q) hp hp2 hΩ
       hbdry ha hcont hell
   have h0 := hC (w - u) 0 fun v => by
-    rw [Submodule.coe_sub, energyFormIntegral_jetField_sub_left (hell.mono_set subset_closure) ha,
+    rw [Submodule.coe_sub, (hell.mono_set subset_closure).energyFormIntegral_jetField_sub_left ha,
       hw v, hu v, sub_self]
     simp
   rw [eLpNorm_zero, mul_zero, nonpos_iff_eq_zero] at h0
   -- The Poincaré inequality on `W^{1,p}_0(Ω)` then gives `w - u = 0`.
-  obtain ⟨P, hP⟩ := W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top
-    (mu := volume) (Omega := Ω) (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2)
-    hΩ.measure_lt_top.ne
-  have hwu := hP _ (w - u).property
-  rw [Lp.eNorm_def, h0, mul_zero, nonpos_iff_eq_zero, eNorm_eq_nnNorm, ENNReal.coe_eq_zero,
-    nnNorm_eq_zero, Submodule.coe_eq_zero, sub_eq_zero] at hwu
-  exact hwu
+  exact sub_eq_zero.1 (W1p0.eq_zero_of_eLpNorm_gradient_eq_zero
+    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) hΩ.measure_lt_top.ne h0)
 
 end PDE
 
