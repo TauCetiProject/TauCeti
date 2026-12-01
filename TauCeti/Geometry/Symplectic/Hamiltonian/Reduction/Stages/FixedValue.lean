@@ -280,11 +280,10 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
     .of_le (n := ∞) ENat.LEInfty.out
   intro η₂ η hη₁ hη₂ hη
   -- The reduced space of `μ` at `c` is the reduced space of `μ + ν` at `0`, through the identity
-  -- of `M`. As `c = -ν` is coadjoint-fixed, the stabilizers of `c` and of `0` are both `G`.
+  -- of `M`. As `ν` is coadjoint-fixed, `0 = c + ν` and `c` have the same stabilizer.
   have hstab : (Lie.coadjointRepresentation ℝ I G).stabilizer 0 =
       (Lie.coadjointRepresentation ℝ I G).stabilizer c :=
-    (Representation.stabilizer_zero _).trans (Representation.stabilizer_eq_top_of_forall fun _ ↦ by
-      rw [eq_neg_of_add_eq_zero_left hc, map_neg, hν]).symm
+    hc ▸ Representation.stabilizer_add_of_forall hν c
   let d₀ : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer 0) F :=
     hstab ▸ d
   let _ := hμν.levelSubMulActionChartedSpace 0 hregν hn

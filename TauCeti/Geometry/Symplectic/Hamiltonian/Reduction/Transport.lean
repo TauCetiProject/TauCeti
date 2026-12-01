@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Transport of Marsden–Weinstein–Meyer reduced spaces
@@ -558,15 +559,26 @@ variable (h : σ.IsEquivariantMomentMap μ)
   (d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F)
   (d' : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c') F)
 
-omit [FiniteDimensional ℝ E] in
-include hν hc' in
-/-- `Ad*_g (c + ν) = Ad*_g c + ν`, so `c' = c + ν` and `c` have the same stabilizer. -/
-private theorem stabilizer_eq_of_add_eq :
-    (Lie.coadjointRepresentation ℝ I G).stabilizer c' =
-      (Lie.coadjointRepresentation ℝ I G).stabilizer c := by
-  ext g
-  rw [← hc', Representation.mem_stabilizer, Representation.mem_stabilizer, map_add, hν,
-    add_left_inj]
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [IsManifold I' ∞ M] [MulAction G M] [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] in
+/-- The identity of `M` carries the level `μ⁻¹(c)` onto the level `(μ + ν)⁻¹(c + ν)`. -/
+private theorem refl_mem_level_iff_add_eq (hc' : c + ν = c') (x : M) :
+    μ (Diffeomorph.refl I' M ∞ x) = c ↔ μ x + ν = c' :=
+  hc' ▸ (add_left_inj ν).symm
+
+omit [TopologicalSpace G] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] in
+/-- The identity of `M` intertwines the actions of two equal subgroups of `G`. -/
+private theorem refl_smul_eq_subgroupCongr_smul {K K' : Subgroup G} (e : K = K') (k : K)
+    (x : M) :
+    Diffeomorph.refl I' M ∞ (k • x) = MulEquiv.subgroupCongr e k • Diffeomorph.refl I' M ∞ x := by
+  simp only [Diffeomorph.coe_refl, id, Subgroup.smul_def, MulEquiv.subgroupCongr_apply]
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless] [ProperSMul G M] in
+/-- Pulling `σ` back along the identity of `M` leaves it unchanged. -/
+private theorem mpullback_refl_eq_self :
+    SmoothForm.mpullback _ (Diffeomorph.refl I' M ∞).contMDiff σ = σ := by
+  simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply]
 
 include hc' in
 /-- **The diffeomorphism of reduced spaces induced by a coadjoint-fixed shift.** If `ν ∈ 𝔤*` is
@@ -583,8 +595,9 @@ def addConstOrbitRelQuotientDiffeomorph :
       MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
         (h.levelSubMulAction c) :=
   (h.add_const hν).orbitRelQuotientDiffeomorph h hreg' hn hreg hn (Diffeomorph.refl I' M ∞)
-    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
-    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) fun _ _ ↦ rfl
+    (refl_mem_level_iff_add_eq hc') d' d
+    (MulEquiv.subgroupCongr (hc' ▸ Representation.stabilizer_add_of_forall hν c))
+    (refl_smul_eq_subgroupCongr_smul _)
 
 /-- The diffeomorphism induced by a coadjoint-fixed shift sends the orbit of `w` to the orbit of the
 same point of `M`. -/
@@ -596,8 +609,9 @@ theorem addConstOrbitRelQuotientDiffeomorph_mk (w : (h.add_const hν).levelSubMu
         (Quotient.mk (MulAction.orbitRel _ _) w) =
       Quotient.mk (MulAction.orbitRel _ _) z :=
   ((h.add_const hν).orbitRelQuotientDiffeomorph_mk h hreg' hn hreg hn (Diffeomorph.refl I' M ∞)
-    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
-    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) (fun _ _ ↦ rfl) w).trans
+    (refl_mem_level_iff_add_eq hc') d' d
+    (MulEquiv.subgroupCongr (hc' ▸ Representation.stabilizer_add_of_forall hν c))
+    (refl_smul_eq_subgroupCongr_smul _) w).trans
     (congrArg _ (Subtype.ext hwz))
 
 /-- **Reduced forms transport along a coadjoint-fixed shift.** If `η` is a reduced form of
@@ -627,9 +641,10 @@ theorem mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph :
             ((h.add_const hν).isSmoothEmbedding_coe_levelSubMulAction hreg' hn).contMDiff σ :=
   (h.add_const hν).mpullback_quotientMk_mpullback_orbitRelQuotientDiffeomorph h hreg' hn hreg
     hn (Diffeomorph.refl I' M ∞)
-    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
-    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) (fun _ _ ↦ rfl)
-    (by simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply])
+    (refl_mem_level_iff_add_eq hc') d' d
+    (MulEquiv.subgroupCongr (hc' ▸ Representation.stabilizer_add_of_forall hν c))
+    (refl_smul_eq_subgroupCongr_smul _)
+    mpullback_refl_eq_self
 
 /-- **A coadjoint-fixed shift preserves the reduced forms.** The diffeomorphism
 `(μ + ν)⁻¹(c') / G_{c'} ≃ μ⁻¹(c) / G_c` induced by the identity of `M` pulls the reduced form `η`
@@ -660,9 +675,10 @@ theorem mpullback_addConstOrbitRelQuotientDiffeomorph :
             (h.addConstOrbitRelQuotientDiffeomorph hν hc' hreg hreg' hn d d').contMDiff η = η' :=
   fun η η' hη hη' ↦ (h.add_const hν).mpullback_orbitRelQuotientDiffeomorph h hreg' hn hreg hn
     (Diffeomorph.refl I' M ∞)
-    (fun _ ↦ hc' ▸ (add_left_inj ν).symm) d' d
-    (MulEquiv.subgroupCongr (stabilizer_eq_of_add_eq hν hc')) (fun _ _ ↦ rfl)
-    (by simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply])
+    (refl_mem_level_iff_add_eq hc') d' d
+    (MulEquiv.subgroupCongr (hc' ▸ Representation.stabilizer_add_of_forall hν c))
+    (refl_smul_eq_subgroupCongr_smul _)
+    mpullback_refl_eq_self
     η' η hη' hη
 
 end AddConst
