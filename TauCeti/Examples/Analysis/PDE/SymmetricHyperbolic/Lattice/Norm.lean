@@ -30,11 +30,6 @@ open Matrix
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
 
-/-- The sign `(-1)^j` squares to `1`: `(-1)^j (-1)^j = 1`. -/
-private theorem neg_one_pow_mul_self (j : ℕ) : (-1 : ℝ) ^ j * (-1) ^ j = 1 := by
-  rw [← mul_pow]
-  norm_num
-
 /-- The natural number `j` as the point `j` of the one-dimensional lattice. -/
 def latticePt : ℕ ↪ (Fin 1 → ℤ) :=
   (Nat.castEmbedding (R := ℤ)).trans ⟨Function.const _, Function.const_injective⟩
@@ -81,7 +76,7 @@ theorem gridNormSq_altBlock (h : ℝ) (L : ℕ) : gridNormSq h (altBlock L) = h 
         1 := by
     rw [altBlock_const_of_lt (Finset.mem_range.1 hj)]
     simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
-    exact neg_one_pow_mul_self j
+    exact pow_mul_pow_eq_one j (by norm_num)
   simp only [latticePt_apply]
   rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
 
@@ -107,7 +102,7 @@ theorem fwdQuot_altBlock_dotProduct_self (h : ℝ) {L j : ℕ} (hj : j + 1 < L) 
       (2 * h⁻¹) ^ 2 := by
   rw [fwdQuot_altBlock_apply h hj]
   simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
-  linear_combination (2 * h⁻¹) ^ 2 * neg_one_pow_mul_self j
+  linear_combination (2 * h⁻¹) ^ 2 * pow_mul_pow_eq_one j (by norm_num : (-1 : ℝ) * -1 = 1)
 
 /-- The alternating block of length `L` has `‖D₊ v‖²_h ≥ h (L - 1) (2 h⁻¹)²`. -/
 theorem le_gridNormSq_fwdQuot_altBlock {h : ℝ} (hh : 0 ≤ h) (L : ℕ) :
