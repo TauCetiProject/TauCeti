@@ -91,6 +91,9 @@ along which the restriction and induction in each summand of the Mackey decompos
   dichotomy reads: `H` meets each of its conjugates in `⊥` or in itself.
 * `TauCeti.exists_notMem_mackeySubgroup_eq_bot_of_prime_card_of_not_normal`: a non-normal subgroup
   of prime order therefore has a conjugate meeting it trivially.
+* `TauCeti.mackeySubgroup_comap`, `TauCeti.finite_mackeySubgroup_comap`: pulling back subgroups
+  along a group homomorphism commutes with forming the Mackey subgroup, and preserves finiteness
+  when the homomorphism is injective.
 
 ## References
 
@@ -471,5 +474,28 @@ theorem exists_notMem_mackeySubgroup_eq_bot_of_prime_card_of_not_normal
       (hcon g hg)
 
 end PrimeCard
+
+section Comap
+
+/-- Pulling back two subgroups along a group homomorphism `f : G' →* G` commutes with forming
+the Mackey subgroup. -/
+theorem mackeySubgroup_comap {G' : Type*} [Group G'] (f : G' →* G) (h : G') (H K : Subgroup G) :
+    mackeySubgroup h (H.comap f) (K.comap f) = (mackeySubgroup (f h) H K).comap f := by
+  ext x
+  simp [mem_mackeySubgroup_iff, map_mul, map_inv]
+
+/-- If `f : G' →* G` is injective and `mackeySubgroup (f h) H K` is finite, then
+`mackeySubgroup h (H.comap f) (K.comap f)` is finite. -/
+theorem finite_mackeySubgroup_comap {G' : Type*} [Group G'] {f : G' →* G}
+    (hf : Function.Injective f) {h : G'} {H K : Subgroup G}
+    [Finite (mackeySubgroup (f h) H K)] :
+    Finite (mackeySubgroup h (H.comap f) (K.comap f)) := by
+  rw [mackeySubgroup_comap]
+  exact Finite.of_injective
+    (fun x : (mackeySubgroup (f h) H K).comap f ↦
+      (⟨f x.val, x.property⟩ : mackeySubgroup (f h) H K))
+    fun x y hxy ↦ Subtype.ext (hf (congrArg Subtype.val hxy))
+
+end Comap
 
 end TauCeti

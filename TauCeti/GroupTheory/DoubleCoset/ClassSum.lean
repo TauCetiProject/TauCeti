@@ -255,17 +255,6 @@ theorem doubleCosetClassSum_ite_natCard_mackeySubgroup (Γ K : Subgroup G) (g₀
   simp only [DoubleCoset.out_eq', ↓reduceIte, smul_eq_mul]
   exact inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
 
-private theorem finite_mackeySubgroup_comap {H : Type*} [Group H] {Γ K : Subgroup G}
-    {ι : H →* G} (hι : Function.Injective ι) {h : H} [Finite (mackeySubgroup (ι h) K Γ)] :
-    Finite (mackeySubgroup h (K.comap ι) (Γ.comap ι)) := by
-  refine Finite.of_injective (f := fun x : mackeySubgroup h (K.comap ι) (Γ.comap ι) ↦
-    (⟨ι x.val, by
-      obtain ⟨hxΓ, hxK⟩ := mem_mackeySubgroup_iff.mp x.property
-      rw [mem_mackeySubgroup_iff]
-      exact ⟨hxΓ, by simpa [map_mul, map_inv] using hxK⟩⟩ : mackeySubgroup (ι h) K Γ)) ?_
-  intro x y hxy
-  exact Subtype.ext (hι (congrArg Subtype.val hxy))
-
 open Classical in
 private theorem card_filter_smul_eq {H X : Type*} [Group H] [MulAction G X]
     {Γ K : Subgroup G} {e : X} {ι : H →* G} (hι : Function.Injective ι)
@@ -450,10 +439,7 @@ theorem doubleCosetClassSum_ncard_orbit_inter_stabilizer {X : Type*} [MulAction 
         (fun g : G ↦ ((MulAction.orbit Γ e ∩ g • MulAction.orbit K e).ncard : ℚ)) =
       orbitMass (K.subgroupOf (MulAction.stabilizer G e))
         (MulAction.stabilizer G e ⧸ Γ.subgroupOf (MulAction.stabilizer G e)) := by
-  have : Finite (DoubleCoset.Quotient
-      ((Γ.comap (MulAction.stabilizer G e).subtype : Subgroup (MulAction.stabilizer G e)) :
-        Set (MulAction.stabilizer G e))
-      (K.comap (MulAction.stabilizer G e).subtype)) := hfin
+  simp only [← Subgroup.comap_subtype] at hfin ⊢
   exact doubleCosetClassSum_ncard_orbit_inter (H := MulAction.stabilizer G e) Γ K e
     (MulAction.stabilizer G e).subtype Subtype.val_injective (by simp) hΓ
 
