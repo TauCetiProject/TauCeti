@@ -38,7 +38,10 @@ envelopes.
 
 * `AlgHom.sub_algebraMap_apply_mem_ker`: `x - algebraMap R A (ε x) ∈ ker ε`.
 * `AlgHom.augmentationProjection`: the `R`-linear projection `A →ₗ[R] ker ε`,
-  `x ↦ x - algebraMap R A (ε x)`.
+  `x ↦ x - algebraMap R A (ε x)`, vanishing on scalars
+  (`AlgHom.augmentationProjection_algebraMap`), surjective
+  (`AlgHom.augmentationProjection_surjective`), with kernel
+  `LinearMap.range (Algebra.linearMap R A)` (`AlgHom.ker_augmentationProjection`).
 * `AlgHom.augmentationProjection_mul`: product formula for `ε.augmentationProjection (a * b)`.
 * `AlgHom.isAugmentation_ker`: `ker ε` is an augmentation ideal.
 * `AlgHom.equivProdKer`: the `R`-linear splitting `A ≃ₗ[R] R × ker ε`,
@@ -109,6 +112,32 @@ theorem augmentationProjection_of_mem_ker {R A : Type*} [CommSemiring R] [Ring A
     ε.augmentationProjection x = ⟨x, hx⟩ := by
   ext
   simp [RingHom.mem_ker.mp hx]
+
+/-- The augmentation projection vanishes on scalars. -/
+@[simp]
+theorem augmentationProjection_algebraMap {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) (r : R) :
+    ε.augmentationProjection (algebraMap R A r) = 0 := by
+  ext
+  simp
+
+/-- Every element of `RingHom.ker ε` is in the image of `ε.augmentationProjection`. -/
+theorem augmentationProjection_surjective {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) :
+    Function.Surjective ε.augmentationProjection :=
+  fun x ↦ ⟨x, ε.augmentationProjection_of_mem_ker x.property⟩
+
+/-- The kernel of `ε.augmentationProjection` is the range of `Algebra.linearMap R A`. -/
+theorem ker_augmentationProjection {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) :
+    LinearMap.ker ε.augmentationProjection = LinearMap.range (Algebra.linearMap R A) := by
+  ext x
+  refine ⟨fun hx ↦ ⟨ε x, ?_⟩, ?_⟩
+  · have hsub : x - algebraMap R A (ε x) = 0 := by
+      simpa using congrArg Subtype.val (LinearMap.mem_ker.mp hx)
+    exact (sub_eq_zero.mp hsub).symm
+  · rintro ⟨r, rfl⟩
+    simp
 
 /-- Product identity for `AlgHom.augmentationProjection` in `RingHom.ker ε`. -/
 theorem augmentationProjection_mul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]

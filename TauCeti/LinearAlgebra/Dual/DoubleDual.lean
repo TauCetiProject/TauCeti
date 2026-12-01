@@ -32,10 +32,9 @@ this holds for every finitely generated torsion-free `R`-module
 (`TauCeti.Module.Dual.injective_eval_of_finite`), obtained by clearing denominators of a
 `FractionRing R`-linear functional on the localized module across a finite generating set.
 Combined with base change to `k`, the same separation property shows that along a ring
-homomorphism `f : S →+* k`, the existence of a nonzero `((algebraMap k (FractionRing k)).comp f)`-
-semilinear functional `M →ₛₗ[(algebraMap k (FractionRing k)).comp f] FractionRing k` implies the
-existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
-(`RingHom.exists_semilinearMap_ne_zero_of_fractionRing`).
+homomorphism `f : S →+* k` compatible with `[Algebra S k]`, the existence of a nonzero `S`-linear
+functional `M →ₗ[S] FractionRing k` implies the existence of a nonzero `f`-semilinear functional
+`M →ₛₗ[f] k` (`RingHom.exists_semilinearMap_ne_zero_of_fractionRing`).
 
 ## Main declarations
 
@@ -46,8 +45,8 @@ existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
 * `TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional`: over a field, double-dual evaluation
   is surjective exactly in finite dimension.
 * `RingHom.exists_semilinearMap_ne_zero_of_fractionRing`: for `f : S →+* k` into an integral domain
-  `k`, the existence of a nonzero `((algebraMap k (FractionRing k)).comp f)`-semilinear functional
-  into `FractionRing k` implies the existence of a nonzero `f`-semilinear functional into `k`.
+  `k` compatible with `Algebra S k`, the existence of a nonzero `S`-linear functional
+  `M →ₗ[S] FractionRing k` implies the existence of a nonzero `f`-semilinear functional into `k`.
 * `TauCeti.Module.Dual.evalHomEquiv`: precomposition with evaluation is a linear equivalence on maps
   to a reflexive target, provided the dual of the source is reflexive.
 -/
@@ -175,30 +174,21 @@ end TauCeti.Module.Dual
 
 namespace RingHom
 
-/-- Given a ring homomorphism `f : S →+* k` into an integral domain `k` and a nonzero
-`((algebraMap k (FractionRing k)).comp f)`-semilinear functional on a finite `S`-module `M`, there
-exists a nonzero `f`-semilinear functional `M →ₛₗ[f] k`. -/
+/-- Given a ring homomorphism `f : S →+* k` into an integral domain `k` compatible with
+`[Algebra S k]`, and a nonzero `S`-linear functional `M →ₗ[S] FractionRing k` on a finite
+`S`-module `M`, there exists a nonzero `f`-semilinear functional `M →ₛₗ[f] k`. -/
 theorem exists_semilinearMap_ne_zero_of_fractionRing {S k : Type*} [CommRing S] [CommRing k]
-    [IsDomain k] (f : S →+* k) {M : Type*} [AddCommGroup M] [Module S M] [Module.Finite S M]
-    (l : M →ₛₗ[(algebraMap k (FractionRing k)).comp f] FractionRing k) (hl : l ≠ 0) :
+    [IsDomain k] (f : S →+* k) [Algebra S k] (hf : algebraMap S k = f)
+    {M : Type*} [AddCommGroup M] [Module S M] [Module.Finite S M]
+    (l : M →ₗ[S] FractionRing k) (hl : l ≠ 0) :
     ∃ l₀ : M →ₛₗ[f] k, l₀ ≠ 0 := by
-  -- `LinearMap.liftBaseChange k` needs an `S`-linear map over the local `Algebra S k :=
-  -- f.toAlgebra` tower; package `l` as an `S`-linear map `l'` over `Localization.algebra'`.
-  let : Algebra S k := f.toAlgebra
   have hs1 (s : S) : s • (1 : k) = f s := by
-    rw [Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra]
-  have hsmul (s : S) (z : FractionRing k) : s • z = algebraMap k (FractionRing k) (f s) * z := by
-    rw [← one_smul k z, ← smul_assoc, hs1, Algebra.smul_def, one_smul]
-  let l' : M →ₗ[S] FractionRing k :=
-    { toFun := l
-      map_add' := map_add l
-      map_smul' s m := by
-        rw [l.map_smulₛₗ, RingHom.comp_apply, RingHom.id_apply, hsmul, smul_eq_mul] }
-  let L : TensorProduct S k M →ₗ[k] FractionRing k := l'.liftBaseChange k
+    rw [Algebra.smul_def, mul_one, hf]
+  let L : TensorProduct S k M →ₗ[k] FractionRing k := l.liftBaseChange k
   let R : Submodule k (FractionRing k) := LinearMap.range L
   have : Module.Finite k R := Module.Finite.range L
   obtain ⟨m, hm⟩ : ∃ m, l m ≠ 0 := by simpa [LinearMap.ext_iff] using hl
-  have hm_mem : l m ∈ R := ⟨1 ⊗ₜ[S] m, by simp [L, l']⟩
+  have hm_mem : l m ∈ R := ⟨1 ⊗ₜ[S] m, by simp [L]⟩
   have hm_ne : (⟨l m, hm_mem⟩ : R) ≠ 0 := by simpa [Subtype.ext_iff] using hm
   obtain ⟨φ, hφ⟩ :=
     (TauCeti.Module.Dual.injective_eval_iff.mp
@@ -212,7 +202,7 @@ theorem exists_semilinearMap_ne_zero_of_fractionRing {S k : Type*} [CommRing S] 
         simp [TensorProduct.smul_tmul'] }
   refine ⟨ψ, fun h ↦ hφ ?_⟩
   have hL : L.rangeRestrict (1 ⊗ₜ[S] m) = ⟨l m, hm_mem⟩ :=
-    Subtype.ext (LinearMap.liftBaseChange_one_tmul k l' m)
+    Subtype.ext (LinearMap.liftBaseChange_one_tmul k l m)
   simpa [ψ, hL] using DFunLike.congr_fun h m
 
 end RingHom

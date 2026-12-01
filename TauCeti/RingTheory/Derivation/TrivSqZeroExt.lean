@@ -229,19 +229,9 @@ noncomputable def tangentDualLift (ho : (Algebra.ofId V k).comp x = o)
   letI : Algebra S k := (o : S →+* k).toAlgebra
   (tangentDerivation ho l).liftTrivSqZeroExt o
     (fun s y ↦ by simp [RingHom.smul_toAlgebra])
-    (fun s y ↦ by simp [RingHom.smul_toAlgebra, mul_comm])
-
-/-- Value of `TauCeti.tangentDualLift` on an element `s : S`. -/
-theorem tangentDualLift_apply (ho : (Algebra.ofId V k).comp x = o)
-    (l : RingHom.ker x →ₛₗ[(o : S →+* k)] k) (s : S) :
-    tangentDualLift ho l s =
-      TrivSqZeroExt.inl (o s) +
-        TrivSqZeroExt.inr (l ⟨s - algebraMap V S (x s), x.sub_algebraMap_apply_mem_ker s⟩) :=
-  letI : Algebra S k := (o : S →+* k).toAlgebra
-  (Derivation.liftTrivSqZeroExt_apply (tangentDerivation ho l) o _ _ s).trans <| by
-    rw [tangentDerivation_apply]
-    exact congrArg (fun u ↦ TrivSqZeroExt.inl (o s) + TrivSqZeroExt.inr (l u))
-      (Subtype.ext (x.coe_augmentationProjection s))
+    (fun s y ↦ by
+      simp only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
+      exact mul_comm _ _)
 
 /-- The scalar component of `TauCeti.tangentDualLift` is `o`. -/
 @[simp]
@@ -262,6 +252,16 @@ theorem tangentDualLift_snd (ho : (Algebra.ofId V k).comp x = o)
     congr 1
     ext
     exact x.coe_augmentationProjection s
+
+/-- Value of `TauCeti.tangentDualLift` on an element `s : S`. -/
+theorem tangentDualLift_apply (ho : (Algebra.ofId V k).comp x = o)
+    (l : RingHom.ker x →ₛₗ[(o : S →+* k)] k) (s : S) :
+    tangentDualLift ho l s =
+      TrivSqZeroExt.inl (o s) +
+        TrivSqZeroExt.inr (l ⟨s - algebraMap V S (x s), x.sub_algebraMap_apply_mem_ker s⟩) := by
+  ext
+  · simp
+  · simp [tangentDualLift_snd]
 
 /-- On `RingHom.ker x`, the infinitesimal component of `TauCeti.tangentDualLift` is `l`. -/
 @[simp]

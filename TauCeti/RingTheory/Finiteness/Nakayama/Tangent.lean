@@ -27,9 +27,11 @@ with `V → k`.
 When `(RingHom.ker o).IsPrime` and `RingHom.ker x ⧸ I` (written as
 `Submodule.map I.mkQ (RingHom.ker x)`) is a finite `S`-module (for example when `S` is of finite
 type over `V`), if every dual-number lift of `o` killing `I` has zero infinitesimal part, then
-`RingHom.ker x ⧸ I` has no nonzero `o`-semilinear functional to `S ⧸ RingHom.ker o`, hence is
-annihilated by some `b : S` with `o b ≠ 0`; equivalently, `b ∈ I.colon (RingHom.ker x)`
-(`TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent`).
+some `b ∈ I.colon (RingHom.ker x)` satisfies `o b ≠ 0`
+(`TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent`). The proof reduces via
+`Ideal.kerLiftAlg` to the integral domain `S ⧸ RingHom.ker o`, uses base change to
+`FractionRing (S ⧸ RingHom.ker o)` to produce a nonzero functional on `RingHom.ker x ⧸ I` valued in
+`S ⧸ RingHom.ker o`, and lifts it to a dual-number point over `S ⧸ RingHom.ker o`.
 
 ## Main results
 
@@ -65,9 +67,10 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
     ∃ b ∈ I.colon (RingHom.ker x), o b ≠ 0 := by
   let M : Submodule S (S ⧸ I) := Submodule.map I.mkQ (RingHom.ker x)
   let K := FractionRing k
-  let : Algebra S K := ((algebraMap k K).comp o.toRingHom).toAlgebra
+  let : Algebra S k := o.toRingHom.toAlgebra
   have h_alg (r : S) : algebraMap S K r = algebraMap k K (o r) := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    rw [IsScalarTower.algebraMap_apply S k K, RingHom.algebraMap_toAlgebra,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   by_contra! h_colon
   have hnt : Nontrivial (TensorProduct S K M) := not_subsingleton_iff_nontrivial.mp fun hsub ↦ by
     obtain ⟨b, hbo, hbm⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero (M := M) hsub
@@ -77,27 +80,20 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
   have : Nontrivial (M →ₗ[S] K) :=
     (LinearMap.liftBaseChangeEquiv K).nontrivial_congr.2 ((Module.nontrivial_dual_iff K).2 hnt)
   obtain ⟨l, hl⟩ := exists_ne (0 : M →ₗ[S] K)
-  let l' : M →ₛₗ[(algebraMap k K).comp o.toRingHom] K :=
-    { toFun := l
-      map_add' := map_add l
-      map_smul' s m := by simp [Algebra.smul_def, h_alg] }
-  have hl' : l' ≠ 0 := fun h ↦ hl (LinearMap.ext fun m ↦ DFunLike.congr_fun h m)
-  obtain ⟨l₀, hl₀⟩ := o.toRingHom.exists_semilinearMap_ne_zero_of_fractionRing l' hl'
-  let g := (I.mkQ : S →ₗ[S] S ⧸ I).domRestrict (RingHom.ker x)
-  let q : RingHom.ker x →ₗ[S] M :=
-    (LinearEquiv.ofEq g.range M (LinearMap.range_domRestrict (RingHom.ker x) _)).toLinearMap.comp
-      g.rangeRestrict
+  obtain ⟨l₀, hl₀⟩ :=
+    o.toRingHom.exists_semilinearMap_ne_zero_of_fractionRing (RingHom.algebraMap_toAlgebra _) l hl
+  let q : RingHom.ker x →ₗ[S] M := (I.mkQ : S →ₗ[S] S ⧸ I).submoduleMap (RingHom.ker x)
   have h_kill (s : S) (hs : s ∈ I) : (l₀.comp q) ⟨s, hI hs⟩ = 0 := by
     have hq0 : q ⟨s, hI hs⟩ = 0 := Subtype.ext <| by
-      simpa [q, g, Submodule.mkQ_apply] using (Submodule.Quotient.mk_eq_zero I).mpr hs
+      rw [LinearMap.submoduleMap_coe_apply, Submodule.mkQ_apply,
+        (Submodule.Quotient.mk_eq_zero I).mpr hs, Submodule.coe_zero]
     simp only [LinearMap.comp_apply, hq0, map_zero]
   have h_snd : ∀ a : S, (tangentDualLift ho (l₀.comp q) a).snd = 0 :=
     h_tan (tangentDualLift ho (l₀.comp q)) (tangentDualLift_fst ho (l₀.comp q))
       (le_ker_tangentDualLift ho hI (l₀.comp q) h_kill)
   refine hl₀ (LinearMap.ext fun m ↦ ?_)
-  obtain ⟨a, ha, ha_eq⟩ := Submodule.mem_map.mp m.property
-  have hm : m = q ⟨a, ha⟩ := Subtype.ext ha_eq.symm
-  rw [hm, LinearMap.zero_apply, ← LinearMap.comp_apply (f := l₀) (g := q)]
+  obtain ⟨⟨a, ha⟩, rfl⟩ := (I.mkQ : S →ₗ[S] S ⧸ I).submoduleMap_surjective (RingHom.ker x) m
+  rw [LinearMap.zero_apply, ← LinearMap.comp_apply (f := l₀) (g := q)]
   exact (tangentDualLift_snd_of_mem_ker ho (l₀.comp q) ha).symm.trans (h_snd a)
 
 /-- **Nakayama's lemma in tangent form.** Let `x : S →ₐ[V] V` be a `V`-algebra augmentation of a

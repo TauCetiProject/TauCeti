@@ -83,11 +83,11 @@ lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  rw [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
+  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
   ext
-  exact (_root_.Bialgebra.counitAlgHom R A).coe_augmentationProjection a
+  simp
 
 /-- The cotangent map vanishes on the unit of the coordinate algebra. -/
 @[simp]
@@ -127,11 +127,13 @@ lemma cotangentMap_mul (a b : A) :
       (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
         counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =
       (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) := by
-    have h := sub_eq_iff_eq_add'.mpr (Subtype.ext_iff.mp (ε.augmentationProjection_mul a b))
-    simpa only [ε, AlgHom.coe_augmentationProjection, Submodule.coe_add,
-      Submodule.coe_smul_of_tower, smul_eq_mul, _root_.Bialgebra.counitAlgHom_apply] using h
+    rw [sub_eq_iff_eq_add']
+    simpa [ε] using congrArg Subtype.val (ε.augmentationProjection_mul a b)
   rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply]
-  exact (AugmentationIdeal R A).toCotangent_eq.mpr (hsub ▸ hmul)
+  apply (AugmentationIdeal R A).toCotangent_eq.mpr
+  simp only [Submodule.coe_add, Submodule.coe_smul_of_tower]
+  rw [hsub]
+  exact hmul
 
 /-- The preimage of the augmentation ideal of `K` under a bialgebra map `f : H → K` is the
 augmentation ideal of `H`, because `f` commutes with the counits. -/
