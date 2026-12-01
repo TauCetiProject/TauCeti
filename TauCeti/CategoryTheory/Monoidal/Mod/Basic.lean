@@ -178,9 +178,9 @@ def ModObj.ofMono (i : X' ⟶ X) [Mono i] (v : M ⊙ₗ X' ⟶ X')
       actionHomRight_comp_assoc, tensor_actionHomRight_assoc, Iso.inv_hom_id_assoc]
 
 /-- The action on an invariant subobject is computed by its defining lift. -/
-@[to_additive (attr := simp) AddModObj.vadd_ofMono /-- The action on an invariant subobject is
+@[to_additive (attr := simp) AddModObj.ofMono_vadd /-- The action on an invariant subobject is
 computed by its defining lift. -/]
-theorem ModObj.smul_ofMono (i : X' ⟶ X) [Mono i] (v : M ⊙ₗ X' ⟶ X')
+theorem ModObj.ofMono_smul (i : X' ⟶ X) [Mono i] (v : M ⊙ₗ X' ⟶ X')
     (hv : v ≫ i = M ⊴ₗ i ≫ γ[M,X]) :
     letI := ModObj.ofMono i v hv
     γ[M,X'] = v :=
