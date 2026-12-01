@@ -42,7 +42,9 @@ The diagonal torus `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)` is in
 * `TauCeti.AntidiagonalSpecialOrthogonal.formMatrix`: the antidiagonal matrix `J_l`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.formMatrix_mul_transpose_mul_formMatrix`: the adjoint
   `J_l Yᵀ J_l` for `J_l` is the antitranspose `Matrix.antitranspose`; a matrix `g` preserves `J_l`
-  exactly when `g * gᴬ = 1` (`mul_formMatrix_mul_transpose_eq_iff`).
+  exactly when `g * gᴬ = 1` (`mul_formMatrix_mul_transpose_eq_iff`), equivalently
+  `gᵀ J_l g = J_l` (`transpose_mul_formMatrix_mul_eq_iff`), and `Yᴬ = -Y` exactly when
+  `Yᵀ J_l + J_l Y = 0` (`antitranspose_eq_neg_iff`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.pointsSubgroup`: the subgroup
   `{g ∈ GL_l(A) : det g = 1, g J_l gᵀ = J_l}`, with its maps along ring homomorphisms.
 * `TauCeti.AntidiagonalSpecialOrthogonal.definingHopfIdeal`,
@@ -194,6 +196,37 @@ theorem mul_formMatrix_mul_transpose_eq_iff {T : Type*} [Semiring T] {l : ℕ}
           g * (formMatrix T l * gᵀ * formMatrix T l) * formMatrix T l := by
           simp only [Matrix.mul_assoc, formMatrix_mul_self, Matrix.mul_one]
       _ = formMatrix T l := by rw [h, Matrix.one_mul]
+
+/-- **`gᵀ J_l g = J_l` exactly when the antitranspose of `g` is a right inverse**:
+`gᵀ J_l g = J_l ↔ g * gᴬ = 1`. -/
+theorem transpose_mul_formMatrix_mul_eq_iff {T : Type*} [CommRing T] {l : ℕ}
+    (g : Matrix (Fin l) (Fin l) T) :
+    gᵀ * formMatrix T l * g = formMatrix T l ↔ g * g.antitranspose = 1 := by
+  rw [mul_eq_one_comm, ← formMatrix_mul_transpose_mul_formMatrix]
+  constructor
+  · intro h
+    rw [Matrix.mul_assoc] at h
+    simp only [Matrix.mul_assoc, h, formMatrix_mul_self]
+  · intro h
+    calc gᵀ * formMatrix T l * g
+        = formMatrix T l * (formMatrix T l * gᵀ * formMatrix T l * g) := by
+          simp only [← Matrix.mul_assoc, formMatrix_mul_self, Matrix.one_mul]
+      _ = formMatrix T l := by rw [h, Matrix.mul_one]
+
+/-- **A matrix is anti-fixed by the antitranspose exactly when it is skew for `J_l`**:
+`Yᴬ = -Y ↔ Yᵀ J_l + J_l Y = 0`. -/
+theorem antitranspose_eq_neg_iff {T : Type*} [Ring T] {l : ℕ} (Y : Matrix (Fin l) (Fin l) T) :
+    Y.antitranspose = -Y ↔ Yᵀ * formMatrix T l + formMatrix T l * Y = 0 := by
+  rw [← formMatrix_mul_transpose_mul_formMatrix]
+  constructor
+  · intro h
+    calc Yᵀ * formMatrix T l + formMatrix T l * Y
+        = formMatrix T l * (formMatrix T l * Yᵀ * formMatrix T l) + formMatrix T l * Y := by
+          simp only [← Matrix.mul_assoc, formMatrix_mul_self, Matrix.one_mul]
+      _ = 0 := by rw [h, Matrix.mul_neg, neg_add_cancel]
+  · intro h
+    rw [Matrix.mul_assoc, eq_neg_of_add_eq_zero_left h, Matrix.mul_neg, ← Matrix.mul_assoc,
+      formMatrix_mul_self, Matrix.one_mul]
 
 /-- The determinant of `J_l` is a unit, as `J_l² = 1`. -/
 theorem isUnit_det_formMatrix {T : Type*} [CommRing T] {l : ℕ} : IsUnit (formMatrix T l).det :=

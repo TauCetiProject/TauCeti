@@ -11,7 +11,7 @@ import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Ring.CayleyChart
 import TauCeti.Algebra.Ring.Invertible
-import TauCeti.LinearAlgebra.Matrix.Antitranspose.Cayley
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.LinearAlgebra.Matrix.Triangular.Cayley
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -31,8 +31,9 @@ units `s_k`, `k < l / 2`) and `u` upper unitriangular. The
 Cayley coordinate `TauCeti.cayleyCoord 1`, `x ↦ (1 - x)(1 + x)⁻¹`, is an involution when `2` is
 invertible, so the unipotent factor is `u = (1 - Y)(1 + Y)⁻¹` for the strictly upper triangular
 `Y = (1 - u)(1 + u)⁻¹`, which satisfies `J_l Yᵀ J_l = -Y`, that is `Yᴬ = -Y` for the
-antitranspose `Matrix.antitranspose` (`Matrix.antitranspose_cayleyCoord_one`); since `Y` is
-nilpotent, `u` is a
+antitranspose `Matrix.antitranspose`. With the trivial star, this is the Cayley transform of the
+unitary group of the form `J_l` (`Matrix.star_cayleyCoord_one_mul_add_mul_cayleyCoord_one` and
+`Matrix.star_cayleyCoord_one_mul_mul_cayleyCoord_one`); since `Y` is nilpotent, `u` is a
 polynomial in `Y` (`TauCeti.cayleyCoord_one_eq_mul_geom_sum`). The matrix `Y` is free in
 its entries `(i, j)` with `i < j` and `i + j < l - 1`; the others are determined by
 `Yᴬ = -Y`, which forces the antidiagonal entries to vanish when `2` is invertible.
@@ -203,8 +204,15 @@ private theorem diagonal_mul_cayleyCoord_one_nilMatrix [Invertible (2 : A)] (hde
   have hu := isUpperUnitriangular_unipotentPart hg hform hdet
   have h2 : IsUnit (2 : A) := isUnit_of_invertible 2
   have hU := hu.isUnit_one_add h2
+  -- The Cayley transform of a matrix preserving the form `J_l` is skew for it. Under the trivial
+  -- star `starRingOfComm`, `star M` is `Mᵀ` by definition, so skewness reads `Yᵀ J_l + J_l Y = 0`.
+  have hY := (antitranspose_eq_neg_iff (cayleyCoord 1 (unipotentPart hg hform))).mpr
+    (letI := starRingOfComm (R := A)
+    star_cayleyCoord_one_mul_add_mul_cayleyCoord_one (A := formMatrix A l)
+      (g := unipotentPart hg hform)
+      ((transpose_mul_formMatrix_mul_eq_iff _).mpr (unipotentPart_mul_antitranspose hg hform)))
   rw [← eq_nilMatrix (hu.isUpperTriangular_cayleyCoord_one h2) (hu.cayleyCoord_one_apply_diag h2)
-      (antitranspose_cayleyCoord_one hU (unipotentPart_mul_antitranspose hg hform)),
+      hY,
     cayleyCoord_one_cayleyCoord_one h2.ofNat_of_algebra hU,
     diagonal_torusCharacter_mul_unipotentPart]
 
@@ -253,11 +261,15 @@ private theorem det_paramMatrix (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l
 private theorem paramMatrix_mem (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l × Fin l → A) :
     paramMatrix s x * formMatrix A l * (paramMatrix s x)ᵀ = formMatrix A l ∧
       (paramMatrix s x).IsUpperTriangular := by
-  have hC := (mul_formMatrix_mul_transpose_eq_iff _).mpr
-    (cayleyCoord_one_mul_antitranspose_cayleyCoord_one
-      (isNilpotent_of_isUpperTriangular_of_diag_eq_zero (isUpperTriangular_nilMatrix x)
-        (nilMatrix_apply_self x)).isUnit_one_add
-      (antitranspose_nilMatrix x))
+  -- The Cayley transform of a matrix skew for the form `J_l` preserves it. Under the trivial
+  -- star `starRingOfComm`, `star M` is `Mᵀ` by definition, so this reads `uᵀ J_l u = J_l`.
+  have hC := (mul_formMatrix_mul_transpose_eq_iff _).mpr <|
+    (transpose_mul_formMatrix_mul_eq_iff (cayleyCoord 1 (nilMatrix x))).mp
+      (letI := starRingOfComm (R := A)
+      star_cayleyCoord_one_mul_mul_cayleyCoord_one (A := formMatrix A l) (X := nilMatrix x)
+        ((antitranspose_eq_neg_iff (nilMatrix x)).mp (antitranspose_nilMatrix x))
+        (isNilpotent_of_isUpperTriangular_of_diag_eq_zero (isUpperTriangular_nilMatrix x)
+          (nilMatrix_apply_self x)).isUnit_one_add)
   exact ⟨ConstantForm.mul_mul_mul_transpose_mul
     (diagonal_torusCharacter_mul_formMatrix_mul_transpose s) hC,
     (blockTriangular_diagonal _).mul
