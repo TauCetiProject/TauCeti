@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Basic
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Uniform
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
 
@@ -24,9 +23,10 @@ preferred source chart at `x` whose image lies in the preferred target chart at 
 that the chart data of the almost complex structures and inhomogeneous terms converge in `C^ℓ`
 (hypotheses `hJt` and `hνt`) and that the weak chart differentials are eventually bounded in `Lᵖ`
 (hypothesis `hGrad`). Then
-`exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn` gives, on that
-ball, eventual `W^(ℓ+1,p)` bounds, `C^ℓ` regularity of the limit, the limiting weak equation and
-locally uniform convergence of the chart derivatives through order `ℓ`.
+`exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn` gives eventual
+`W^(ℓ+1,p)` bounds on subsets with compact closure in that ball, `C^ℓ` regularity of the limit,
+the limiting weak equation and locally uniform convergence of the chart derivatives through
+order `ℓ`.
 
 The common coordinates come from the topological theorem
 `exists_common_chart_ball_of_tendstoLocallyUniformly`, and the planar estimate is
@@ -196,8 +196,9 @@ theorem exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorph
     (fun k hk ↦ (hJt k hk).comp_tendsto hShift) (fun k hk ↦ (hνt k hk).comp_tendsto hShift)
     hJ2 (isCompact_closedBall _ _)
     (fun n _ hz ↦ ((hTail n).2.1 (ball_subset_closedBall hz)).2)
-    (fun _ hz ↦ (hvK (ball_subset_closedBall hz)).2) (fun n ↦ (hChart n).1)
-    ⟨B, fun n ↦ ⟨_, (hChart n).2, (hTail n).2.2⟩⟩
+    (fun n ↦ (hChart n).1)
+    (fun _ _ hW'W ↦ ⟨B, fun n ↦
+      ⟨_, (hChart n).2.mono_eLpNorm_le (hTail n).2.2 (subset_closure.trans hW'W)⟩⟩)
     ((hcv.mono ball_subset_closedBall).tendstoLocallyUniformlyOn.comp_tendsto hShift)
     hc (fun z _ ↦ hεq (hcε z)) (fun _ hz ↦ hcId _ (ball_subset_closedBall hz))
     hd (fun w _ ↦ hT ▸ hρT (hdρ w)) hdId

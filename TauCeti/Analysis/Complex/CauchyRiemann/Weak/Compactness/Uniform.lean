@@ -105,8 +105,6 @@ derivative, and a pointwise bound on compact sets bounds it in `Lᵖ` on sets of
 * `TauCeti.forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn`: the same
   conclusions for data that are only `C^ℓ` on an open product `S ×ˢ T`, read through cutoffs `c`
   and `d` that are the identity on `Ω` and on a compact set containing the values.
-* `TauCeti.exists_hasWeakFDerivOn_eLpNorm_le_mono`: an `Lᵖ`-bounded weak derivative restricts to a
-  smaller open set with the same bound.
 * `TauCeti.exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn`: for smooth
   data converging in `C^∞`, a subsequence converges in `C^∞` on compact subsets to a smooth
   solution of the limiting equation.
@@ -666,16 +664,6 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_norm
         (hη n).contDiffOn (fun _ _ => mem_univ _) (hJ2 n) (hu n)).of_le
         (by exact_mod_cast hℓ)) hC)
 
-omit [FiniteDimensional ℝ V] in
-/-- A weak derivative on `W` with `Lᵖ(W)` norm at most `B` restricts to a weak derivative on any
-smaller open set `V'`, with `Lᵖ(V')` norm still at most `B`. -/
-theorem exists_hasWeakFDerivOn_eLpNorm_le_mono {f : ℂ → V} {p B : ℝ≥0∞} {W V' : Opens ℂ}
-    (hsub : (V' : Set ℂ) ⊆ W)
-    (h : ∃ D, HasWeakFDerivOn volume W f D ∧ eLpNorm D p (volume.restrict W) ≤ B) :
-    ∃ D, HasWeakFDerivOn volume V' f D ∧ eLpNorm D p (volume.restrict V') ≤ B :=
-  h.imp fun _ hD ↦ ⟨hD.1.mono hsub,
-    (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)).trans hD.2⟩
-
 /-- **Full-sequence convergence to a given limit.** Let `2 < p < ∞` and `1 ≤ ℓ`, let the data
 `J n`, `η n` be `C^ℓ` and converge in `C^ℓ` to `J₀`, `η₀`, and let the solutions `u n` of
 `∂ₛu + J n ∂ₜu = η n` on `Ω` stay in compact sets over compact subsets of `Ω` and have weak
@@ -739,13 +727,13 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoL
 /-- **Full-sequence convergence for data on an open product.** This is
 `forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn` for
 data `F n`, `G n` that are `C^ℓ` only on an open product `S ×ˢ T` and converge in `C^ℓ` there to
-`F₀`, `G₀`, with `F n z w` a complex structure for `z ∈ S`, `w ∈ T`. The solutions `u n` and the
-limit `v` take values in a compact `K` over `Ω`, and the weak derivatives of the `u n` are bounded
-in `Lᵖ(Ω)` uniformly in `n`. Smooth maps `c : ℂ → S` and `d : V → T` that are the identity on `Ω`
-and on `K` extend the data to all of `ℂ × V` without changing the equations on `Ω`. The
-conclusions are those of the global-data version: uniform `W^(ℓ+1,p)` bounds on sets with compact
-closure in `Ω`, `C^ℓ` regularity of `v` and the limiting equation on `Ω`, and locally uniform
-convergence on `Ω` of the derivatives through order `ℓ`. -/
+`F₀`, `G₀`, with `F n z w` a complex structure for `z ∈ S`, `w ∈ T`. The solutions `u n` take
+values in a compact `K` over `Ω`, and on each open set with compact closure in `Ω` the weak
+derivatives of the `u n` are bounded in `Lᵖ` uniformly in `n`. Smooth maps `c : ℂ → S` and
+`d : V → T` that are the identity on `Ω` and on `K` extend the data to all of `ℂ × V` without
+changing the equations on `Ω`. The conclusions are those of the global-data version: uniform
+`W^(ℓ+1,p)` bounds on sets with compact closure in `Ω`, `C^ℓ` regularity of `v` and the limiting
+equation on `Ω`, and locally uniform convergence on `Ω` of the derivatives through order `ℓ`. -/
 theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn
     {p : ℝ≥0∞} (hp : 2 < p) (hp' : p ≠ ⊤) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
     {S : Set ℂ} (hS : IsOpen S) {T : Set V} (hT : IsOpen T)
@@ -763,10 +751,11 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiff
       (iteratedFDeriv ℝ k fun z : ℂ × V ↦ G₀ z.1 z.2) atTop (S ×ˢ T))
     (hF2 : ∀ n, ∀ z ∈ S, ∀ w ∈ T, F n z w * F n z w = -1)
     {Ω : Opens ℂ} {K : Set V} (hK : IsCompact K) {u : ℕ → ℂ → V} {v : ℂ → V}
-    (hKmaps : ∀ n, MapsTo (u n) Ω K) (hvK : MapsTo v Ω K)
+    (hKmaps : ∀ n, MapsTo (u n) Ω K)
     (hu : ∀ n, IsWeakCauchyRiemannOn p Ω (F n) (G n) (u n))
-    (hD : ∃ B : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume Ω (u n) D ∧
-      eLpNorm D p (volume.restrict Ω) ≤ B)
+    (hD : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
+      ∃ B : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
+        eLpNorm D p (volume.restrict W) ≤ B)
     (hconv : TendstoLocallyUniformlyOn u v atTop Ω)
     {c : ℂ → ℂ} (hc : ContDiff ℝ (⊤ : ℕ∞) c) (hcS : MapsTo c univ S) (hcId : EqOn c id Ω)
     {d : V → V} (hd : ContDiff ℝ (⊤ : ℕ∞) d) (hdT : MapsTo d univ T) (hdId : EqOn d id K) :
@@ -787,7 +776,8 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiff
   have hu' (n : ℕ) : IsWeakCauchyRiemannOn p Ω (fun z w ↦ F n (c z) (d w))
       (fun z w ↦ G n (c z) (d w)) (u n) :=
     (isWeakCauchyRiemannOn_comp_eqOn_id_iff hcId fun _ hz ↦ hdId (hKmaps n hz)).2 (hu n)
-  obtain ⟨B, hB⟩ := hD
+  have hvK : MapsTo v Ω K := fun z hz ↦
+    hK.isClosed.mem_of_tendsto (hconv.tendsto_at hz) (Eventually.of_forall fun n ↦ hKmaps n hz)
   obtain ⟨hBd, hv, hvsol, ht⟩ :=
     forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn
     hp hp' hℓ (u := u) (v := v)
@@ -796,9 +786,7 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiff
     hFc hGc hFct hGct
     (fun n ↦ Eventually.of_forall fun z ↦
       hF2 n (c z) (hcS (mem_univ z)) (d (u n z)) (hdT (mem_univ (u n z))))
-    hu' (fun _ hQ _ ↦ ⟨K, hK, fun n ↦ (hKmaps n).mono_left hQ⟩)
-    (fun _ _ hWΩ ↦ ⟨B, fun n ↦
-      exists_hasWeakFDerivOn_eLpNorm_le_mono (subset_closure.trans hWΩ) (hB n)⟩) hconv
+    hu' (fun _ hQ _ ↦ ⟨K, hK, fun n ↦ (hKmaps n).mono_left hQ⟩) hD hconv
   exact ⟨hBd, hv, (isWeakCauchyRiemannOn_comp_eqOn_id_iff hcId
     fun _ hz ↦ hdId (hvK hz)).1 hvsol, ht⟩
 

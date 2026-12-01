@@ -160,6 +160,8 @@ weaken them for no gain.
   `Ω`.
 * `TauCeti.HasWeakLineDerivOn.mono` and `TauCeti.HasWeakFDerivOn.mono`: a weak derivative on `Ω`
   is one on every smaller open set.
+* `TauCeti.HasWeakFDerivOn.mono_eLpNorm_le`: the restriction keeps an `Lᵖ` bound on the weak
+  derivative.
 * `TauCeti.HasWeakLineDerivOn.congr_ae` and `.congr_ae_deriv`, together with their
   `TauCeti.HasWeakFDerivOn` counterparts: the notion only sees the function and its weak
   derivative up to almost-everywhere equality on `Ω`.
@@ -351,6 +353,13 @@ theorem HasWeakLineDerivOn.mono {Ω' : Opens E} (h : HasWeakLineDerivOn μ Ω u 
 /-- A weak Fréchet derivative on `Ω` is one on every smaller open set. -/
 theorem HasWeakFDerivOn.mono {U : E → E →L[ℝ] F} {Ω' : Opens E} (h : HasWeakFDerivOn μ Ω u U)
     (hΩ : Ω' ≤ Ω) : HasWeakFDerivOn μ Ω' u U := fun v => (h v).mono hΩ
+
+/-- A weak Fréchet derivative on `Ω` whose `Lᵖ(Ω)` norm is at most `B` restricts to a weak
+derivative on every smaller open set `Ω'`, with `Lᵖ(Ω')` norm still at most `B`. -/
+theorem HasWeakFDerivOn.mono_eLpNorm_le {U : E → E →L[ℝ] F} {Ω' : Opens E} {p B : ENNReal}
+    (h : HasWeakFDerivOn μ Ω u U) (hB : eLpNorm U p (μ.restrict Ω) ≤ B) (hΩ : Ω' ≤ Ω) :
+    HasWeakFDerivOn μ Ω' u U ∧ eLpNorm U p (μ.restrict Ω') ≤ B :=
+  ⟨h.mono hΩ, (eLpNorm_mono_measure _ (Measure.restrict_mono hΩ le_rfl)).trans hB⟩
 
 /-- Every direction of a weak Fréchet derivative is a weak directional derivative. -/
 theorem HasWeakFDerivOn.hasWeakLineDerivOn {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U)

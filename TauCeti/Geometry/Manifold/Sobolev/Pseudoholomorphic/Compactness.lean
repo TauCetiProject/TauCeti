@@ -186,8 +186,8 @@ private theorem exists_ball_forall_exists_subseq (hp : 2 < p) (hℓ : 1 ≤ ℓ)
         (isWeakCauchyRiemannOn_chartAt (hu _) x (ball_subset_closedBall.trans hcl)
           (hmaps.mono_right (hN _ (hNψ n)).1)))
       (fun Q hQW _ ↦ ⟨K, hK, fun n z hz ↦ (hN _ (hNψ n)).2.1 (hmaps (hQW hz))⟩)
-      fun W' _ hW'W ↦ ⟨C, fun n ↦
-        exists_hasWeakFDerivOn_eLpNorm_le_mono (subset_closure.trans hW'W) (hN _ (hNψ n)).2.2⟩
+      fun W' _ hW'W ↦ ⟨C, fun n ↦ (hN _ (hNψ n)).2.2.imp fun _ hD ↦
+        hD.1.mono_eLpNorm_le hD.2 (subset_closure.trans hW'W)⟩
   exact ⟨fun n ↦ N + ψ' n, fun m n hmn ↦ by simpa using hψ' hmn, w,
     (isWeakCauchyRiemannOn_comp_eqOn_id_iff (u := w) (d := id) hcid' (fun _ _ ↦ rfl)).1 hw, hconv⟩
 
