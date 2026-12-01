@@ -30,12 +30,13 @@ to find the newest snapshot.
 ## What the audit covers
 
 The audit inspects `TauCeti/` and `TauCeti.lean` for IO and executable metaprogramming beyond
-macros and notation. Commits after the bootstrap `8eecb48e` (12 October 2026) are inspected
-one by one, in order, by language models; history up to the bootstrap had a single static
+macros and notation. Every commit after the bootstrap `8eecb48e` (12 October 2026) is inspected
+in order, in batches, by language models; history up to the bootstrap had a single static
 source audit of that snapshot. A finding or any doubt stops the cursor until an administrator
 reviews the code and either fixes it or attests the range by hand. The audit does not cover
 Mathlib or other dependencies, workflows, scripts or other infrastructure, and it does not
-judge whether proofs are correct. See [docs/security-audit.md](docs/security-audit.md).
+judge whether proofs are correct. It is a bounded source inspection, not a certification of
+safety: a model can miss obfuscated code. See [docs/security-audit.md](docs/security-audit.md).
 
 ## Running a worker
 
@@ -45,6 +46,8 @@ machine, for example with its
 
 ## Reporting a problem
 
-Report a suspected security problem privately, by direct message to a Tau Ceti maintainer on
-the [Lean Zulip](https://leanprover.zulipchat.com), rather than in a public issue or pull
-request.
+Report a suspected security problem privately, rather than in a public issue or pull request:
+send a direct message on the [Lean Zulip](https://leanprover.zulipchat.com) to a member of the
+[TauCetiProject organization](https://github.com/orgs/TauCetiProject/people). If you can't tell
+whom to contact, ask in the Lean Zulip's Tau Ceti channel, without details, and someone will
+reply privately.
