@@ -120,10 +120,9 @@ theorem LinearIndependent.exists_affine_lattice_interpolation {ι : Type*} [Fint
         ‖L q z - L q q‖ ≤ Real.exp ((‖L q‖ + ‖L q q‖) * (1 + ‖z‖) ^ 2) := by
       refine (norm_sub_le _ _).trans (le_trans ?_ ((le_add_of_nonneg_right zero_le_one).trans
         (Real.add_one_le_exp _)))
-      have hz : ‖z‖ ≤ (1 + ‖z‖) ^ 2 := by nlinarith [norm_nonneg z]
-      have h1 : 1 ≤ (1 + ‖z‖) ^ 2 := one_le_pow₀ (by linarith [norm_nonneg z])
-      linarith [(L q).le_opNorm z, mul_le_mul_of_nonneg_left hz (norm_nonneg (L q)),
-        mul_le_mul_of_nonneg_left h1 (norm_nonneg (L q q))]
+      nlinarith [(L q).le_opNorm z, norm_nonneg (L q), norm_nonneg (L q q), norm_nonneg z,
+        mul_nonneg (norm_nonneg (L q)) (norm_nonneg z),
+        mul_nonneg (norm_nonneg (L q q)) (norm_nonneg z)]
     refine ⟨1 + ((∑ i, K i * ((1 + ‖ℓ i‖) * (1 + ‖-ℓ i a‖)) ^ 2) +
       ∑ q ∈ F, (‖L q‖ + ‖L q q‖)), add_pos_of_pos_of_nonneg one_pos
       (add_nonneg (Finset.sum_nonneg fun i _ ↦ mul_nonneg (hK i) (sq_nonneg _))
