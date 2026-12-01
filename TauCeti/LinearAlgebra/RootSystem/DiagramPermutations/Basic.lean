@@ -14,7 +14,9 @@ public import Mathlib.GroupTheory.OrderOfElement
 
 This file pins the permutations of Bourbaki-numbered simple roots used by the graph automorphisms
 and exceptional isogenies in the construction of finite groups of Lie type.  Bourbaki node `i` is
-represented by `Fin` index `i - 1`, as in `TauCeti.DynkinType.cartanMatrix`.
+represented by `Fin` index `i - 1`, as in `TauCeti.DynkinType.cartanMatrix`, except in type `D`,
+where the numbering is Mathlib's `CartanMatrix.D`: the fork nodes are `0` and `1`, the branch node
+is `2`, and the chain continues from `2` to `n - 1`, so Bourbaki node `i` is at index `n - i`.
 
 The ordinary graph automorphisms preserve the relevant Cartan matrix.  The Suzuki--Ree
 permutations instead exchange long and short nodes; the corresponding special isogenies attach
@@ -25,7 +27,7 @@ The conventions follow Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, p
 ## Main definitions
 
 * `TauCeti.graphPermA`: reversal of the `Aₙ` chain.
-* `TauCeti.graphPermD`: exchange of the final two indices, giving the fork symmetry of `Dₙ` for
+* `TauCeti.graphPermD`: exchange of the indices `0` and `1`, giving the fork symmetry of `Dₙ` for
   `4 ≤ n`.
 * `TauCeti.graphPermE6`: the order-two symmetry of `E₆`.
 * `TauCeti.trialityPermD4`: the order-three triality symmetry of `D₄`.
@@ -70,18 +72,20 @@ namespace TauCeti
 def graphPermA (n : ℕ) : Equiv.Perm (Fin n) :=
   Fin.revPerm
 
-/-- The permutation exchanging the final two indices of `Fin n`. For `4 ≤ n`, this is the `Dₙ`
-diagram automorphism exchanging its two fork nodes and fixing the chain. -/
+/-- The permutation exchanging the indices `0` and `1` of `Fin n`. For `4 ≤ n`, this is the `Dₙ`
+diagram automorphism exchanging its two fork nodes and fixing the chain, in the numbering of
+`CartanMatrix.D`. -/
 def graphPermD (n : ℕ) (hn : 2 ≤ n) : Equiv.Perm (Fin n) :=
-  Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
+  Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩
 
 /-- The `E₆` diagram automorphism, exchanging Bourbaki nodes `1 ↔ 6` and `3 ↔ 5`. -/
 def graphPermE6 : Equiv.Perm (Fin 6) :=
   Equiv.swap 0 5 * Equiv.swap 2 4
 
-/-- Triality of `D₄`, cycling its three outer nodes `(0 2 3)` and fixing the central node `1`. -/
+/-- Triality of `D₄`, cycling its three outer nodes `(3 1 0)` and fixing the central node `2`, in
+the numbering of `CartanMatrix.D`. In Bourbaki's numbering this is `α₁ ↦ α₃ ↦ α₄ ↦ α₁`. -/
 def trialityPermD4 : Equiv.Perm (Fin 4) :=
-  Equiv.swap 0 3 * Equiv.swap 0 2
+  Equiv.swap 3 0 * Equiv.swap 3 1
 
 /-- The length-exchanging permutation of the two nodes of `B₂` and `G₂`. -/
 def lengthPermRankTwo : Equiv.Perm (Fin 2) :=
@@ -114,34 +118,34 @@ theorem graphPermA_ne_one {n : ℕ} (hn : 2 ≤ n) : graphPermA n ≠ 1 := by
 @[simp] theorem orderOf_graphPermA {n : ℕ} (hn : 2 ≤ n) : orderOf (graphPermA n) = 2 :=
   orderOf_eq_prime (graphPermA_sq n) (graphPermA_ne_one hn)
 
-/-- The final-index swap sends index `n - 2` to index `n - 1`; for `4 ≤ n`, these are the two
-`Dₙ` fork nodes. -/
+/-- The fork swap sends index `0` to index `1`; for `4 ≤ n`, these are the two `Dₙ` fork
+nodes. -/
 @[simp] lemma graphPermD_apply_left (n : ℕ) (hn : 2 ≤ n) :
-    graphPermD n hn ⟨n - 2, by omega⟩ = ⟨n - 1, by omega⟩ := by
+    graphPermD n hn ⟨0, by omega⟩ = ⟨1, by omega⟩ := by
   simp [graphPermD]
 
-/-- The final-index swap sends index `n - 1` to index `n - 2`; for `4 ≤ n`, these are the two
-`Dₙ` fork nodes. -/
+/-- The fork swap sends index `1` to index `0`; for `4 ≤ n`, these are the two `Dₙ` fork
+nodes. -/
 @[simp] lemma graphPermD_apply_right (n : ℕ) (hn : 2 ≤ n) :
-    graphPermD n hn ⟨n - 1, by omega⟩ = ⟨n - 2, by omega⟩ := by
+    graphPermD n hn ⟨1, by omega⟩ = ⟨0, by omega⟩ := by
   simp [graphPermD]
 
-/-- The final-index swap fixes every index except `n - 2` and `n - 1`; for `4 ≤ n`, these are the
-two `Dₙ` fork nodes. -/
+/-- The fork swap fixes every index except `0` and `1`; for `4 ≤ n`, these are the two `Dₙ` fork
+nodes. -/
 @[simp] lemma graphPermD_apply_of_ne_of_ne (n : ℕ) (hn : 2 ≤ n) (i : Fin n)
-    (hi : (i : ℕ) ≠ n - 2) (hi' : (i : ℕ) ≠ n - 1) : graphPermD n hn i = i := by
+    (hi : (i : ℕ) ≠ 0) (hi' : (i : ℕ) ≠ 1) : graphPermD n hn i = i := by
   apply Equiv.swap_apply_of_ne_of_ne <;> simpa [Fin.ext_iff]
 
-/-- The final-index swap is its own inverse. -/
+/-- The fork swap is its own inverse. -/
 @[simp] lemma graphPermD_symm (n : ℕ) (hn : 2 ≤ n) :
     (graphPermD n hn).symm = graphPermD n hn := by
   simp [graphPermD]
 
-/-- Swapping the final two indices twice is the identity. -/
+/-- Swapping the two fork indices twice is the identity. -/
 @[simp] theorem graphPermD_sq (n : ℕ) (hn : 2 ≤ n) : graphPermD n hn ^ 2 = 1 := by
   simp [graphPermD, pow_two]
 
-/-- Applying the final-index swap twice returns an index to itself. -/
+/-- Applying the fork swap twice returns an index to itself. -/
 @[simp] theorem graphPermD_apply_apply (n : ℕ) (hn : 2 ≤ n) (i : Fin n) :
     graphPermD n hn (graphPermD n hn i) = i := by
   simp [graphPermD]
@@ -150,10 +154,10 @@ two `Dₙ` fork nodes. -/
 theorem graphPermD_ne_one (n : ℕ) (hn : 2 ≤ n) : graphPermD n hn ≠ 1 := by
   rw [graphPermD, ne_eq, Equiv.swap_eq_one_iff]
   intro h
-  have : n - 2 = n - 1 := congrArg Fin.val h
+  have : (0 : ℕ) = 1 := congrArg Fin.val h
   omega
 
-/-- Exchanging the final two indices has order exactly two. -/
+/-- Exchanging the two fork indices has order exactly two. -/
 @[simp] theorem orderOf_graphPermD (n : ℕ) (hn : 2 ≤ n) : orderOf (graphPermD n hn) = 2 :=
   orderOf_eq_prime (graphPermD_sq n hn) (graphPermD_ne_one n hn)
 
@@ -180,14 +184,14 @@ theorem graphPermD_ne_one (n : ℕ) (hn : 2 ≤ n) : graphPermD n hn ≠ 1 := by
 @[simp] theorem orderOf_graphPermE6 : orderOf graphPermE6 = 2 :=
   orderOf_eq_prime graphPermE6_sq (by decide)
 
-/-- Triality sends outer node `0` to outer node `2`. -/
-@[simp] lemma trialityPermD4_apply_zero : trialityPermD4 0 = 2 := by decide
-/-- Triality fixes the central node `1`. -/
-@[simp] lemma trialityPermD4_apply_one : trialityPermD4 1 = 1 := by decide
-/-- Triality sends outer node `2` to outer node `3`. -/
-@[simp] lemma trialityPermD4_apply_two : trialityPermD4 2 = 3 := by decide
-/-- Triality sends outer node `3` to outer node `0`. -/
-@[simp] lemma trialityPermD4_apply_three : trialityPermD4 3 = 0 := by decide
+/-- Triality sends outer node `0` to outer node `3`. -/
+@[simp] lemma trialityPermD4_apply_zero : trialityPermD4 0 = 3 := by decide
+/-- Triality sends outer node `1` to outer node `0`. -/
+@[simp] lemma trialityPermD4_apply_one : trialityPermD4 1 = 0 := by decide
+/-- Triality fixes the central node `2`. -/
+@[simp] lemma trialityPermD4_apply_two : trialityPermD4 2 = 2 := by decide
+/-- Triality sends outer node `3` to outer node `1`. -/
+@[simp] lemma trialityPermD4_apply_three : trialityPermD4 3 = 1 := by decide
 
 /-- Applying triality three times is the identity. -/
 @[simp] theorem trialityPermD4_pow_three : trialityPermD4 ^ 3 = 1 := by decide
@@ -258,48 +262,18 @@ theorem reindex_cartanMatrix_A_graphPermA (n : ℕ) :
   rw [Matrix.reindex_apply, Matrix.submatrix_apply, graphPermA_symm, ← DynkinType.cartanMatrix_A]
   exact cartanMatrix_A_graphPermA n i j
 
--- Every defining condition of `CartanMatrix.D n` is invariant under exchanging the two fork
--- indices, hence so is the whole `if`-chain; `key` records that exchange on index values.
-private lemma cartanMatrix_D_swap_fork (n : ℕ) (hn : 4 ≤ n) (a b : Fin n) (ha : (a : ℕ) = n - 2)
-    (hb : (b : ℕ) = n - 1) (i j : Fin n) :
-    CartanMatrix.D n (Equiv.swap a b i) (Equiv.swap a b j) = CartanMatrix.D n i j := by
-  have key : ∀ k : Fin n,
-      ((Equiv.swap a b k : Fin n) : ℕ) = n - 1 ∧ (k : ℕ) = n - 2 ∨
-      ((Equiv.swap a b k : Fin n) : ℕ) = n - 2 ∧ (k : ℕ) = n - 1 ∨
-      ((Equiv.swap a b k : Fin n) : ℕ) = (k : ℕ) ∧ (k : ℕ) ≠ n - 2 ∧ (k : ℕ) ≠ n - 1 := by
-    intro k
-    rcases eq_or_ne k a with rfl | hka
-    · exact Or.inl ⟨by rw [Equiv.swap_apply_left, hb], ha⟩
-    · rcases eq_or_ne k b with rfl | hkb
-      · exact Or.inr (Or.inl ⟨by rw [Equiv.swap_apply_right, ha], hb⟩)
-      · exact Or.inr (Or.inr ⟨by rw [Equiv.swap_apply_of_ne_of_ne hka hkb],
-          fun h => hka (Fin.ext (ha ▸ h)), fun h => hkb (Fin.ext (hb ▸ h))⟩)
-  have hx := key i
-  have hy := key j
-  have hi := i.isLt
-  have hj := j.isLt
-  have e1 : ((Equiv.swap a b i : Fin n) : ℕ) = ((Equiv.swap a b j : Fin n) : ℕ) ↔
-      (i : ℕ) = (j : ℕ) := by omega
-  have e2 : ((Equiv.swap a b i : Fin n) : ℕ) + 1 = ((Equiv.swap a b j : Fin n) : ℕ) ∧
-      ((Equiv.swap a b j : Fin n) : ℕ) + 2 < n ↔ (i : ℕ) + 1 = (j : ℕ) ∧ (j : ℕ) + 2 < n := by
-    omega
-  have e3 : ((Equiv.swap a b j : Fin n) : ℕ) + 1 = ((Equiv.swap a b i : Fin n) : ℕ) ∧
-      ((Equiv.swap a b i : Fin n) : ℕ) + 2 < n ↔ (j : ℕ) + 1 = (i : ℕ) ∧ (i : ℕ) + 2 < n := by
-    omega
-  have e4 : ((Equiv.swap a b i : Fin n) : ℕ) + 3 = n ∧
-      (((Equiv.swap a b j : Fin n) : ℕ) + 2 = n ∨ ((Equiv.swap a b j : Fin n) : ℕ) + 1 = n) ↔
-      (i : ℕ) + 3 = n ∧ ((j : ℕ) + 2 = n ∨ (j : ℕ) + 1 = n) := by omega
-  have e5 : ((Equiv.swap a b j : Fin n) : ℕ) + 3 = n ∧
-      (((Equiv.swap a b i : Fin n) : ℕ) + 2 = n ∨ ((Equiv.swap a b i : Fin n) : ℕ) + 1 = n) ↔
-      (j : ℕ) + 3 = n ∧ ((i : ℕ) + 2 = n ∨ (i : ℕ) + 1 = n) := by omega
-  simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff, e1, e2, e3, e4, e5]
-
 /-- Swapping the fork nodes is an automorphism of the type-`D` Cartan matrix. -/
 @[simp] theorem cartanMatrix_D_graphPermD (n : ℕ) (hn : 4 ≤ n) (i j : Fin n) :
     (DynkinType.D n).cartanMatrix (graphPermD n (by omega) i) (graphPermD n (by omega) j) =
       (DynkinType.D n).cartanMatrix i j := by
-  simp only [DynkinType.cartanMatrix_D, graphPermD]
-  exact cartanMatrix_D_swap_fork n hn _ _ rfl rfl i j
+  have : n.AtLeastTwo := ⟨by omega⟩
+  have h0 : (0 : Fin n) = ⟨0, by omega⟩ := rfl
+  have h1 : (1 : Fin n) = ⟨1, by omega⟩ := Fin.ext (Nat.mod_eq_of_lt (show 1 < n by omega))
+  have h := CartanMatrix.D_submatrix_swap n (graphPermD n (by omega))
+    (by rw [h0, h1, graphPermD_apply_left]) (by rw [h0, h1, graphPermD_apply_right])
+    fun k hk ↦ graphPermD_apply_of_ne_of_ne n _ k (by omega) (by omega)
+  rw [DynkinType.cartanMatrix_D]
+  exact congrFun₂ h i j
 
 /-- The pinned order-two permutation is an automorphism of the type-`E₆` Cartan matrix. -/
 @[simp] theorem cartanMatrix_E6_graphPermE6 (i j : Fin 6) :
