@@ -39,8 +39,9 @@ Module.finrank R M * (Module.finrank R M + 1) / 2` in arbitrary characteristic.
   form is both symmetric and alternating.
 * `LinearMap.BilinForm.finrank_symmSubmodule`: `Module.finrank R (symmSubmodule R M) =
   Module.finrank R M * (Module.finrank R M + 1) / 2` on a finite free module.
-* `LinearMap.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two`: a symmetric bilinear form on a
-  plane with a nonzero vector in its kernel has `B(u, u) B(v, v) = B(u, v)²`.
+* `LinearMap.BilinForm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero`: a
+  symmetric bilinear form on a plane with a nonzero vector in its kernel has
+  `B(u, u) B(v, v) = B(u, v)²`.
 -/
 
 public section
@@ -224,17 +225,15 @@ theorem finrank_symmSubmodule {R M : Type*} [CommSemiring R] [AddCommMonoid M] [
 
 end FiniteFree
 
-end LinearMap.BilinForm
-
-namespace LinearMap
+section Field
 
 open Module
 
 /-- A symmetric bilinear form on a plane with a nonzero vector in its kernel has
 `B(u, u) B(v, v) = B(u, v)²` for all `u`, `v`. -/
-theorem apply_self_mul_apply_self_eq_sq_of_finrank_eq_two {K W : Type*} [Field K]
-    [AddCommGroup W] [Module K W] (B : W →ₗ[K] W →ₗ[K] K) (hW : finrank K W = 2)
-    (hBs : ∀ u w, B u w = B w u) {z : W} (hz : z ≠ 0) (hBz : ∀ w, B z w = 0) (u v : W) :
+theorem apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero {K W : Type*}
+    [Field K] [AddCommGroup W] [Module K W] {B : BilinForm K W} (hB : B.IsSymm)
+    (hW : finrank K W = 2) {z : W} (hz : z ≠ 0) (hBz : B z = 0) (u v : W) :
     B u u * B v v = B u v ^ 2 := by
   have : FiniteDimensional K W := Module.finite_of_finrank_pos (by rw [hW]; norm_num)
   -- Extend `z` to a basis `![e, z]` of the plane.
@@ -251,10 +250,12 @@ theorem apply_self_mul_apply_self_eq_sq_of_finrank_eq_two {K W : Type*} [Field K
   have hrepr (x : W) : x = b.repr x 0 • e + b.repr x 1 • z := by
     conv_lhs => rw [← b.sum_repr x]
     simp [Fin.sum_univ_two, b]
-  have hBz' (w : W) : B w z = 0 := by rw [hBs, hBz]
+  have hBz' (w : W) : B w z = 0 := by rw [hB.eq, hBz, LinearMap.zero_apply]
   rw [hrepr u, hrepr v]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hBz,
-    hBz']
+    LinearMap.zero_apply, hBz']
   ring
 
-end LinearMap
+end Field
+
+end LinearMap.BilinForm
