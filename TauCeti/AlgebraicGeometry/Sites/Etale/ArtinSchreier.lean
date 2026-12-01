@@ -26,6 +26,7 @@ import TauCeti.RingTheory.LocalRing.ArtinSchreier
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # The Artin–Schreier sequence
@@ -170,7 +171,7 @@ theorem isLocallySurjective_artinSchreierHom (p : ℕ) [Fact p.Prime]
       MorphismProperty.Over.homMk (𝒰.f i)
     refine (smallEtaleTopology S).superset_covering ?_
       ((ofArrows_mem_smallEtaleTopology_iff f).2 ?_)
-    · rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    · rw [Sieve.ofArrows_le_iff]
       intro i
       obtain ⟨b, hb⟩ := h𝒰 i
       exact ⟨b, (artinSchreierHom_app_apply S p hchar (Etale.mk (𝒰.f i ≫ U.hom)) b).trans hb⟩
@@ -314,7 +315,7 @@ private instance artinSchreierConstToKernel_locallySurjective (p : ℕ) [Fact p.
       MorphismProperty.Over.homMk (V x).ι
     refine (smallEtaleTopology S).superset_covering ?_
       ((ofArrows_mem_smallEtaleTopology_iff f).2 ?_)
-    · rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    · rw [Sieve.ofArrows_le_iff]
       intro x
       refine ⟨ULift.up (c x), artinSchreierKernel_ι_injective S p hchar _ ?_⟩
       have h := DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom (ι.naturality (f x).op)) t
