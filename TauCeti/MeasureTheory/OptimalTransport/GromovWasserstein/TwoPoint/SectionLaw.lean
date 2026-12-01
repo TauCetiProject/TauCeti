@@ -50,7 +50,7 @@ at the off-diagonal value. This also covers coincident atoms. -/
 
 /-- At every label the extended Lᵖ eccentricity about zero is the off-diagonal magnitude
 multiplied by the Lᵖ norm of an event of probability one half. -/
-@[simp] theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞} (hp : p ≠ 0) :
+theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞} (hp : p ≠ 0) :
     kernelEccentricity p (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel a) 0 i =
       (2 : ℝ≥0∞) ^ (-1 / p.toReal) * ENNReal.ofReal |a| := by
   have heq : (fun j ↦ edist (twoPointKernel a (i, j)) 0) =
@@ -66,7 +66,7 @@ multiplied by the Lᵖ norm of an event of probability one half. -/
 
 /-- The uniform two-point kernel has the same Lᵖ size about zero as the eccentricity of either
 label. The formula includes infinite exponent. -/
-@[simp] theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p ≠ 0) :
+theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     gromovWassersteinSize p (Measure.uniformOfFinset (.univ : Finset (Fin 2)))
       (twoPointKernel a) 0 =
       (2 : ℝ≥0∞) ^ (-1 / p.toReal) * ENNReal.ofReal |a| := by
