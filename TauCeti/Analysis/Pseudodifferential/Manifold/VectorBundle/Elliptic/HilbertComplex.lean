@@ -110,42 +110,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {m : ℝ}
 
-/-! ### Formal adjoints -/
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [BorelSpace M] [IsFiniteMeasure μ] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [ContinuousFiberNorm W F] in
-/-- **Formal adjoints are symmetric.** If `P'` is a formal adjoint of `P` for `μ`, that is
-`∫ ⟪P u, v⟫ dμ = ∫ ⟪u, P' v⟫ dμ` for all smooth sections `u` and `v`, then `P` is a formal adjoint
-of `P'`: conjugating the identity swaps the two factors of each inner product, since conjugation
-commutes with the integral (`integral_conj`). This is the bundle version of
-`TauCeti.integral_inner_symm_of_forall_integral_inner_eq`. -/
-theorem forall_integral_inner_eq_symm
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
-    ∀ u v, ∫ x, ⟪P' u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := fun u v ↦ by
-  simpa only [← integral_conj, inner_conj_symm] using congrArg (starRingEnd ℂ) (hPP' v u).symm
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [FiniteDimensional ℂ U] [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)]
-  [ContinuousFiberNorm U G] in
-/-- **The Laplacian is formally self-adjoint.** If `P'` and `Q'` are formal adjoints of `P` and `Q`
-for `μ`, then the Laplacian `P P' + Q' Q` is its own formal adjoint. -/
-theorem forall_integral_inner_comp_add_comp_eq
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) :
-    ∀ u v, ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ =
-      ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
-  intro u v
-  -- Expand in `L²`, then move `P`, `Q'` across with `hPP'`, `hQQ'` and their symmetric forms.
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, ← ContMDiffSection.inner_toLp, map_add,
-    inner_add_left, inner_add_right]
-  simp only [ContMDiffSection.inner_toLp]
-  rw [hPP', ← forall_integral_inner_eq_symm hPP', forall_integral_inner_eq_symm hQQ', ← hQQ']
-
 /-! ### The Laplacian in the weak sense -/
 
 section Weak

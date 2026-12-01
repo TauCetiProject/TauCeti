@@ -93,6 +93,8 @@ functions.
   is annihilated by the pairings with the kernel of the formal adjoint.
 * `TauCeti.eq_of_forall_sectionChartSobolevPairing_eq`: an element of `H^s(M; E)` is determined by
   its pairings with smooth sections.
+* `TauCeti.forall_integral_inner_eq_symm`: for Hermitian fibres, formal adjunction
+  `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, P' v⟫ dμ` is symmetric in `P` and `P'`.
 
 ## References
 
@@ -552,5 +554,32 @@ theorem sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEq
         sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ] LpSection ℂ V E 2 μ))
       fun u ↦ by simp [ContMDiffSection.inner_toLp, extendRCLike_innerₗ_eq_inner],
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, innerSL_apply_apply]
+
+end TauCeti
+
+/-! ### Formal adjoints for Hermitian fibres -/
+
+namespace TauCeti
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [MeasurableSpace M] {μ : Measure M}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+
+/-- **Formal adjoints are symmetric.** If `P'` is a formal adjoint of `P` for `μ` and Hermitian
+fibre metrics, that is `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, P' v⟫ dμ` for all smooth sections `u` and `v`, then
+`P` is a formal adjoint of `P'`: conjugating the identity swaps the two factors of each inner
+product, since conjugation commutes with the integral (`integral_conj`). This is the bundle version
+of `TauCeti.integral_inner_symm_of_forall_integral_inner_eq`. -/
+theorem forall_integral_inner_eq_symm
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
+    ∀ u v, ∫ x, ⟪P' u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := fun u v ↦ by
+  simpa only [← integral_conj, inner_conj_symm] using congrArg (starRingEnd ℂ) (hPP' v u).symm
 
 end TauCeti
