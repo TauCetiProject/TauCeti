@@ -43,14 +43,14 @@ contour, the bound on its pole order suffices for Hungerbühler–Wasem conditio
 
 ## Main results
 
-* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero` — the principal value along the
-  half-disc boundary, with possible enclosed singularities and a possible singularity at the
+* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero` — the principal value along
+  the half-disc boundary, with possible enclosed singularities and a possible singularity at the
   origin on the contour.
-* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero` — the same with the arc
-  contribution subtracted off, leaving the principal value along the diameter and an explicit
-  `circleMap` integral for the arc, the form Jordan's lemma bounds.
-* `TauCeti.Contour.hasCauchyPV_realSegment_of_simple_pole_at_zero` — the same restated along the straight
-  line `t ↦ t`, the form a real-axis improper integral consumes.
+* `TauCeti.Contour.hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero` — the same with
+  the arc contribution subtracted off, leaving the principal value along the diameter and an
+  explicit `circleMap` integral for the arc, the form Jordan's lemma bounds.
+* `TauCeti.Contour.hasCauchyPV_realSegment_of_simple_pole_at_zero` — the same restated along the
+  straight line `t ↦ t`, the form a real-axis improper integral consumes.
 
 ## References
 
