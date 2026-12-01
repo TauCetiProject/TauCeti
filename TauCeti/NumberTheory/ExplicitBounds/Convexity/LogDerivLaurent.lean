@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Calculus.IteratedDeriv.Star
 import TauCeti.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
@@ -169,7 +170,8 @@ private theorem riemannZeta_ne_zero_of_mem_rect (hZ : ZetaZeroFreeUpTo 4) {s : �
   intro h0
   by_cases htriv : ∃ n : ℕ, s = -2 * (n + 1)
   · obtain ⟨n, rfl⟩ := htriv
-    have hn : (n : ℝ) < 1 := by simp at hre; linarith
+    have hre' : -3 ≤ -2 * ((n : ℝ) + 1) := by simpa using hre
+    have hn : (n : ℝ) < 1 := by linarith
     have hn0 : n = 0 := by exact_mod_cast Nat.lt_one_iff.1 (by exact_mod_cast hn)
     exact hs (by simp [hn0])
   · have hstrip := re_mem_Ioo_of_riemannZeta_eq_zero h0 htriv
@@ -219,9 +221,10 @@ private theorem norm_kalmyninG_le (hZ : ZetaZeroFreeUpTo 4) (hK : KalmyninRecord
   have hedge : w ∈ kalmyninRect ∧ (w.re = -3 ∨ w.re = 5 ∨ |w.im| = 4) := by
     rcases hw' with hw' | hw' <;> rw [mem_reProdIm] at hw' ⊢
     · obtain ⟨hre, him | him⟩ := hw' <;>
-        exact ⟨⟨hre, by rw [him]; norm_num⟩, by simp_all⟩
-    · obtain ⟨hre | hre, him⟩ := hw' <;>
-        exact ⟨⟨by rw [hre]; norm_num, him⟩, by simp_all⟩
+        exact ⟨⟨hre, by rw [him]; norm_num⟩, Or.inr (Or.inr (by rw [him]; norm_num))⟩
+    · obtain ⟨hre | hre, him⟩ := hw'
+      · exact ⟨⟨by rw [hre]; norm_num, him⟩, Or.inl hre⟩
+      · exact ⟨⟨by rw [hre]; norm_num, him⟩, Or.inr (Or.inl hre)⟩
   have hmem := hedge.1
   rw [mem_reProdIm] at hmem
   have hw₁ : w ≠ 1 := by rintro rfl; norm_num at hedge
@@ -240,13 +243,12 @@ private theorem im_iteratedDeriv_kalmyninG (n : ℕ) :
     simp [zetaQuotient_conj]
   have hG : conj ∘ kalmyninG ∘ conj = kalmyninG := by
     funext z
-    have hd := congrFun (deriv_conj_conj (f := zetaQuotient)) z
+    have hd := logDeriv_conj_conj zetaQuotient z
     rw [hW] at hd
-    simp only [kalmyninG, Function.comp_apply, logDeriv_apply, map_neg, map_div₀, hd,
-      zetaQuotient_conj, RCLike.conj_conj]
+    rw [Function.comp_apply, Function.comp_apply, kalmyninG, kalmyninG, map_neg, ← hd]
   have h := congrFun (iteratedDeriv_conj_conj n kalmyninG) 1
-  rw [hG] at h
-  simpa using (conj_eq_iff_im.1 (by simpa using h.symm))
+  rw [hG, Function.comp_apply, Function.comp_apply, map_one] at h
+  exact conj_eq_iff_im.1 h.symm
 
 /-- Cauchy's estimate on the circle `|s - 1| = 4`. -/
 private theorem norm_iteratedDeriv_kalmyninG_le (hZ : ZetaZeroFreeUpTo 4)
@@ -266,7 +268,6 @@ private theorem kalmyninG_one (hZ : ZetaZeroFreeUpTo 4) :
     (by rw [mem_reProdIm]; norm_num)
   have h := logDeriv_LFunctionTrivChar₁_one_eq (by norm_num) hW
   rw [DirichletCharacter.logDeriv_LFunctionTrivChar₁_one_one] at h
-  norm_num at h
   rw [kalmyninG]
   linear_combination h
 
@@ -281,9 +282,8 @@ private theorem hasSum_neg_inv_add_two {s : ℂ} (hs : ‖s - 1‖ < 3) :
     HasSum (fun n : ℕ ↦ ((-1 : ℂ) ^ (n + 1) / 3 ^ (n + 1)) * (s - 1) ^ n)
       (-1 / (s + 2)) := by
   have hq : ‖-(s - 1) / 3‖ < 1 := by
-    rw [norm_div, norm_neg]
-    norm_num
-    linarith
+    rw [norm_div, norm_neg, Complex.norm_ofNat, div_lt_one (by norm_num)]
+    exact hs
   have h := (hasSum_geometric_of_norm_lt_one hq).mul_left (-1 / 3)
   have h3 : (1 - -(s - 1) / 3) = (s + 2) / 3 := by ring
   rw [h3, inv_div, ← mul_div_assoc, show (-1 / 3 : ℂ) * 3 = -1 by ring] at h
@@ -315,7 +315,7 @@ private theorem hasSum_laurentCoeff (hZ : ZetaZeroFreeUpTo 4) {s : ℂ} (hs₁ :
   funext n
   have hre : ((iteratedDeriv n kalmyninG 1).re : ℂ) =
       iteratedDeriv n kalmyninG 1 :=
-    ext rfl (by simp [im_iteratedDeriv_kalmyninG])
+    Complex.ext (ofReal_re _) (by simp [im_iteratedDeriv_kalmyninG])
   simp only [laurentCoeff, ofReal_add, ofReal_div, ofReal_pow, ofReal_neg, ofReal_one,
     ofReal_natCast, ofReal_ofNat, hre, smul_eq_mul]
   ring
@@ -341,7 +341,7 @@ private theorem laurentCoeff_pos_of_five_le (hZ : ZetaZeroFreeUpTo 4) (hK : Kalm
     calc |D.re| ≤ ‖D‖ := abs_re_le_norm D
       _ ≤ n ! * 1.396 / 4 ^ n := norm_iteratedDeriv_kalmyninG_le hZ hK n
       _ = 1.396 / 4 ^ n * n ! := by ring
-  have hsq : ((-1 : ℝ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; norm_num
+  have hsq : ((-1 : ℝ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := pow_mul_pow_eq_one _ (by norm_num)
   have hlow : -(1.396 / 4 ^ n) ≤ (-1 : ℝ) ^ (n + 1) * (D.re / n !) := by
     have := neg_abs_le ((-1 : ℝ) ^ (n + 1) * (D.re / n !))
     rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul] at this
@@ -365,7 +365,6 @@ theorem neg_logDeriv_riemannZeta_laurent (hZ : ZetaZeroFreeUpTo 4) (hK : Kalmyni
       ∀ s : ℂ, s ≠ 1 → ‖s - 1‖ < 3 →
         HasSum (fun n : ℕ ↦ (-1 : ℂ) ^ (n + 1) * (a n : ℂ) * (s - 1) ^ n)
           (-(deriv riemannZeta s / riemannZeta s) - 1 / (s - 1)) := by
-  have hsq (n : ℕ) : ((-1 : ℂ) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; norm_num
   have ha0 : (-1 : ℝ) ^ (0 + 1) * laurentCoeff 0 = Real.eulerMascheroniConstant := by
     have h1 := congrArg re (kalmyninG_one hZ)
     simp only [laurentCoeff, iteratedDeriv_zero, Nat.factorial_zero, Nat.cast_one, div_one]
@@ -387,6 +386,6 @@ theorem neg_logDeriv_riemannZeta_laurent (hZ : ZetaZeroFreeUpTo 4) (hK : Kalmyni
   · convert hasSum_laurentCoeff hZ hs₁ hs using 1
     funext n
     push_cast
-    rw [← mul_assoc, hsq, one_mul]
+    rw [← mul_assoc, pow_mul_pow_eq_one _ (by norm_num : (-1 : ℂ) * -1 = 1), one_mul]
 
 end TauCeti

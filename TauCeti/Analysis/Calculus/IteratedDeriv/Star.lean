@@ -34,6 +34,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [StarRing 𝕜] [NormedSt
   [ContinuousStar F]
 
 /-- The `n`-th iterated derivative of `star ∘ f ∘ conj` is `star ∘ iteratedDeriv n f ∘ conj`. -/
+@[simp]
 theorem iteratedDeriv_star_conj (n : ℕ) (f : 𝕜 → F) :
     iteratedDeriv n (star ∘ f ∘ conj) = star ∘ iteratedDeriv n f ∘ conj := by
   induction n with
@@ -41,6 +42,7 @@ theorem iteratedDeriv_star_conj (n : ℕ) (f : 𝕜 → F) :
   | succ n ih => rw [iteratedDeriv_succ, iteratedDeriv_succ, ih, deriv_star_conj]
 
 /-- The `n`-th iterated derivative of `conj ∘ f ∘ conj` is `conj ∘ iteratedDeriv n f ∘ conj`. -/
+@[simp]
 theorem iteratedDeriv_conj_conj (n : ℕ) (f : 𝕜 → 𝕜) :
     iteratedDeriv n (conj ∘ f ∘ conj) = conj ∘ iteratedDeriv n f ∘ conj :=
   iteratedDeriv_star_conj n f
