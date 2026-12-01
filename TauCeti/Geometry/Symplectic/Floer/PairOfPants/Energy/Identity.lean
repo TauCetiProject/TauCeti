@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Regularity
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -213,6 +214,15 @@ private theorem truncation_endChart {T : ℝ} (hT : 0 ≤ T) {q : Puncture} {ζ 
   · intro r _ hrq
     rw [smoothTransition.zero_of_nonpos (by linarith [hr r hrq]), sub_zero]
   · simp
+
+/-- The cutoff increases with the height. -/
+private theorem truncation_le_truncation {T T' : ℝ} (h : T ≤ T') (z : ℝ × ℝ) :
+    truncation T z ≤ truncation T' z := by
+  rw [truncation, truncation]
+  split_ifs
+  · exact le_rfl
+  · exact Finset.prod_le_prod₀ (fun q _ ↦ sub_nonneg.2 (smoothTransition.le_one _))
+      fun q _ ↦ sub_le_sub_left (smoothTransition.monotone (by linarith)) 1
 
 end Cutoff
 
@@ -654,15 +664,6 @@ section Limit
 
 variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {u : ℝ × ℝ → V} {T₀ : ℝ}
 
-/-- The cutoff increases with the height. -/
-private theorem truncation_le_truncation {T T' : ℝ} (h : T ≤ T') (z : ℝ × ℝ) :
-    truncation T z ≤ truncation T' z := by
-  rw [truncation, truncation]
-  split_ifs
-  · exact le_rfl
-  · exact Finset.prod_le_prod₀ (fun q _ ↦ sub_nonneg.2 (smoothTransition.le_one _))
-      fun q _ ↦ sub_le_sub_left (smoothTransition.monotone (by linarith)) 1
-
 /-- As the height tends to infinity, the integrals of an integrable function against the cutoffs
 tend to its integral, by dominated convergence. -/
 private theorem tendsto_integral_truncation_mul {f : ℝ × ℝ → ℝ} (hf : Integrable f) :
@@ -918,11 +919,7 @@ theorem integrable_floerEnergyDensity_of_eq_smul_endAngularForm (ω : Symplectic
     rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
     exact (continuousOn_floerEnergyDensity_thricePuncturedSphereReal ω hK hu).aestronglyMeasurable
       isOpen_thricePuncturedSphereReal.measurableSet
-  · rw [HasFiniteIntegral, lintegral_congr_ae (g := fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z)) (by
-        filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz
-        exact Real.eNorm_eq_ofReal (he z hz)),
+  · rw [hasFiniteIntegral_iff_ofReal (ae_mem_thricePuncturedSphereReal.mono he),
       lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm ω hK hKH hH hHc hu he hR hA]
     exact ENNReal.ofReal_lt_top
 
@@ -944,23 +941,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 section Parts
 
 omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- The components of a datum which is `C¹` on `S × M`, read in real coordinates, are `C¹`
-jointly in the domain point of `S` and the target point. -/
-private theorem contMDiffOn_perturbation
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x)) (v : ℂ) :
-    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) := by
-  rintro ⟨z, x⟩ ⟨hz, -⟩
-  have hφ : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ, ℂ).prod I) 1
-      (fun p : (ℝ × ℝ) × M ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x) :=
-    (Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _ contMDiffAt_fst).prodMk
-      contMDiffAt_snd
-  exact (((hK ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp (z, x) hφ).clm_apply
-    contMDiffAt_const).contMDiffWithinAt
-
-omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- A datum which is `C¹` on `S × M`, evaluated along a map which is `C¹` on `S`, is `C¹` on
 `S`. -/
 private theorem contDiffOn_perturbation_comp
@@ -969,8 +949,9 @@ private theorem contDiffOn_perturbation_comp
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (v : ℂ) :
     ContDiffOn ℝ 1 (fun z ↦ K (Complex.equivRealProdCLM.symm z) (u z) v)
       thricePuncturedSphereReal :=
-  contMDiffOn_iff_contDiffOn.mp ((contMDiffOn_perturbation hK v).comp
-    (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩)
+  contMDiffOn_iff_contDiffOn.mp
+    ((contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).comp
+      (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩)
 
 /-- On `S`, the energy density plus the curvature is the symplectic area density plus the
 exterior derivative `∂_s(K_t(u)) - ∂_t(K_s(u))` of the one-form `K(u)`. -/
@@ -992,8 +973,9 @@ private theorem IsNondegenerate.floerEnergyDensity_add_hamiltonianCurvature_eq
             stdComplexLineReal -
           fderiv ℝ (fun w ↦ K (Complex.equivRealProdCLM.symm w) (u w) 1) z stdComplexLineImag) := by
   have hzS : (z, u z) ∈ thricePuncturedSphereReal ×ˢ (univ : Set M) := ⟨hz, mem_univ _⟩
-  have hKz (v : ℂ) := ((contMDiffOn_perturbation hK v).contMDiffAt
-    ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds hzS)).mdifferentiableAt
+  have hKz (v : ℂ) :=
+    ((contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).contMDiffAt
+      ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds hzS)).mdifferentiableAt
       one_ne_zero
   rw [hω.floerEnergyDensity_eq ((hu.contMDiffAt
     (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt one_ne_zero) (hKz 1)
@@ -1384,24 +1366,8 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_of_eq_smul_endAngularForm
     Integrable (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) := by
-  -- The energy density is a limit of the integrable weighted densities, hence measurable.
-  have hm : AEStronglyMeasurable (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) volume := by
-    refine aestronglyMeasurable_of_tendsto_ae (u := atTop) (f := fun n : ℕ ↦ fun z ↦
-      SymplecticForm.truncation n z * ω.floerEnergyDensity
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z)
-      (fun n ↦ (hω.integral_truncation_mul_floerEnergyDensity_eq hK hu hR n).1.1) ?_
-    filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz
-    simpa using ((SymplecticForm.tendsto_truncation hz).comp
-      tendsto_natCast_atTop_atTop).mul_const _
-  refine ⟨hm, ?_⟩
-  rw [HasFiniteIntegral, lintegral_congr_ae (g := fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z)) (by
-        filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz
-        exact Real.eNorm_eq_ofReal (he z hz)),
+  refine ⟨hω.aestronglyMeasurable_floerEnergyDensity hK hu, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (ae_mem_thricePuncturedSphereReal.mono he),
     hω.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm hK hKH hH hu he hA hR hh]
   exact ENNReal.ofReal_lt_top
 

@@ -166,7 +166,7 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_endChart_atTop_of_floer
         fun t ↦ hxB _
       rw [mul_zero] at hnd₀
       obtain ⟨ε, hε, h⟩ :=
-        exists_pos_forall_eq_of_isNondegenerateFixedPt_positiveEndHamiltonian hL hx hnd₀
+        ω.exists_pos_forall_eq_of_isNondegenerateFixedPt_positiveEndHamiltonian hL hx hnd₀
       exact ⟨ε, hε, fun y hyper hy _ hyx ↦ h y hyper hy (hyx 0)⟩
   refine ⟨fun t ↦ x (q.endSign * t), periodic_comp_endSign_mul hxper,
     hasDerivAt_comp_endSign_mul hx, ?_⟩

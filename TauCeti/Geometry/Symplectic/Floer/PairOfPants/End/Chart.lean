@@ -956,21 +956,6 @@ theorem eq_comp_positiveEndChart {α β : Type*} {u : ℝ × ℝ → α} {J : �
   simp only [comp_apply, positiveEndChart_mk]
   exact hJ s _ hz
 
-/-- If the end loops `t ↦ u(φ_q(±s, t))` converge uniformly to `y`, then the loops of `u ∘ φ'_q`
-converge uniformly to `t ↦ y(±t)`. -/
-theorem tendstoUniformly_comp_positiveEndChart {α : Type*} [UniformSpace α] {u : ℝ × ℝ → α}
-    {q : Puncture} {y : ℝ → α} {l : Filter ℝ}
-    (h : TendstoUniformly (fun s t ↦ u (endChart q (q.endSign * s, t))) y l) :
-    TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart q) (s, t)) (fun t ↦ y (q.endSign * t))
-      l := by
-  have hloop (s : ℝ) : (fun t ↦ (u ∘ positiveEndChart q) (s, t)) =
-      (fun t ↦ u (endChart q (q.endSign * s, t))) ∘ fun t ↦ q.endSign * t := by
-    rw [comp_endChart_eq_comp_positiveEndChart]
-    funext t
-    simp only [comp_apply, endSign_mul_endSign_mul]
-  rw [funext hloop]
-  exact h.comp _
-
 /-- The positive end chart is `1`-periodic in the angular coordinate. -/
 theorem positiveEndChart_add_one (q : Puncture) (s t : ℝ) :
     positiveEndChart q (s, t + 1) = positiveEndChart q (s, t) := by
