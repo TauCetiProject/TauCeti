@@ -27,8 +27,13 @@ finite dimensional (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_in
 file proves the Hodge theorem on smooth sections, as opposed to the `L²` statements of
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.HilbertComplex`.
 
-* **Hodge decomposition.** Every smooth section of `F` is `h + Δ w` with `w` smooth and `h`
-  harmonic (`TauCeti.IsSectionClassicalElliptic.range_comp_add_comp_sup_ker_inf_ker_eq_top`), hence
+* **Fredholm alternative.** For any formally self-adjoint elliptic `L : Γ(F) → Γ(F)` of positive
+  order, the smooth sections of `F` are the direct sum of the range and the kernel of `L`
+  (`TauCeti.IsSectionClassicalElliptic.range_sup_ker_eq_top`,
+  `TauCeti.IsSectionClassicalElliptic.isCompl_range_ker`).
+* **Hodge decomposition.** Applied to `L = Δ`, every smooth section of `F` is `h + Δ w` with `w`
+  smooth and `h` harmonic
+  (`TauCeti.IsSectionClassicalElliptic.range_comp_add_comp_sup_ker_inf_ker_eq_top`), hence
   `P u + h + Q' w` with `u`, `w` smooth
   (`TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`).
   If `Q ∘ P = 0` the sum is direct: `P Γ(E) + ℋ` and `Q' Γ(G)` are complements
@@ -44,9 +49,10 @@ file proves the Hodge theorem on smooth sections, as opposed to the `L²` statem
 
 ## The argument
 
-Read `Δ` in `L²(F, μ)` through its realization `A` with domain `H^{2m}(M; F)`
-(`TauCeti.sectionChartSobolevRealization`). Since `Δ` is elliptic and formally self-adjoint
-(`TauCeti.forall_integral_inner_comp_add_comp_eq`), `A` is self-adjoint with compact resolvent
+Let `L : Γ(F) → Γ(F)` be elliptic of order `k > 0` and formally self-adjoint, for instance
+`L = Δ` with `k = 2m` (`TauCeti.forall_integral_inner_comp_add_comp_eq`). Read `L` in `L²(F, μ)`
+through its realization `A` with domain `H^k(M; F)` (`TauCeti.sectionChartSobolevRealization`).
+Then `A` is self-adjoint with compact resolvent
 (`TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`,
 `TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`), so its
 range is the orthogonal complement of its kernel (`IsSelfAdjoint.range_eq_orthogonal_ker`). By
@@ -55,8 +61,8 @@ elliptic regularity
 element of the domain which `A` maps to a smooth section lies in every `H^s(M; F)`, hence is
 smooth (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq`).
 So for a smooth `f`, the orthogonal projection of `f` onto `ker A` is a smooth section `h` with
-`Δ h = 0`, which is harmonic since `∫ ⟪Δ h, h⟫ dμ = ∫ ‖P' h‖² dμ + ∫ ‖Q h‖² dμ`
-(`TauCeti.ker_comp_add_comp_eq_inf_ker`), and `f - h = Δ w` for a smooth `w`. Then
+`L h = 0`, and `f - h = L w` for a smooth `w`. For `L = Δ`, `h` is harmonic since
+`∫ ⟪Δ h, h⟫ dμ = ∫ ‖P' h‖² dμ + ∫ ‖Q h‖² dμ` (`TauCeti.ker_comp_add_comp_eq_inf_ker`), and
 
 `f = P (P' w) + h + Q' (Q w)`.
 
@@ -66,6 +72,9 @@ set.
 
 ## Main results
 
+* `TauCeti.IsSectionClassicalElliptic.range_sup_ker_eq_top`,
+  `TauCeti.IsSectionClassicalElliptic.isCompl_range_ker`: the range and the kernel of a formally
+  self-adjoint elliptic operator of positive order are complements in the smooth sections.
 * `TauCeti.IsSectionClassicalElliptic.range_comp_add_comp_sup_ker_inf_ker_eq_top`: every smooth
   section is a harmonic section plus an element of the range of the Laplacian.
 * `TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`: the Hodge
@@ -160,58 +169,93 @@ variable {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (Coordina
 include hμ hψ hρψ
 
 include t hρ in
-/-- **The Hodge splitting of a smooth section**, for chart and frame data of `F`: every smooth
-section `f` of `F` is `h + Δ w` with `h` harmonic and `w` smooth, where `Δ = P P' + Q' Q`. -/
-private theorem exists_mem_ker_inf_ker_comp_add_comp_apply_eq_sub
-    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+/-- **The Fredholm alternative for a smooth section**, for chart and frame data of `F`: if `L` is a
+formally self-adjoint elliptic operator of order `k > 0` on `Γ(F)`, every smooth section `f` of `F`
+is `h + L w` with `L h = 0` and `w` smooth. -/
+private theorem exists_mem_ker_apply_eq_sub
+    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {k : ℝ}
+    (hL : IsSectionClassicalElliptic k L)
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hm : 0 < m)
+    (hLk : L ∈ sectionClassicalPseudodifferentialOperators k)
+    (hLL : ∀ u v, ∫ x, ⟪L u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, L v x⟫_ℂ ∂μ) (hk : 0 < k)
     (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-    ∃ h ∈ LinearMap.ker P' ⊓ LinearMap.ker Q, ∃ w, (P ∘ₗ P' + Q' ∘ₗ Q) w = f - h := by
+    ∃ h ∈ LinearMap.ker L, ∃ w, L w = f - h := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hm2 : 0 < 2 * m := by positivity
   -- A basis of the model fibre `W`.
   let b := Module.finBasis ℂ W
-  have hΔm := comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ'
-  have hΔΔ := forall_integral_inner_comp_add_comp_eq hPP' hQQ'
-  -- The realization `A` of `Δ` in `L²(F, μ)`, self-adjoint with compact resolvent.
-  set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-    (P ∘ₗ P' + Q' ∘ₗ Q) hm2.le
-  have hA : IsSelfAdjoint A := hΔ.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ
-    hρψ hm2.le hF hΔm hΔΔ
-  have hres : A.HasCompactResolvent := hΔ.hasCompactResolvent_sectionChartSobolevRealization hμ he
-    ψ t ρ hρ b hψ hρψ hF hΔm hm2 hΔΔ
+  -- The realization `A` of `L` in `L²(F, μ)`, self-adjoint with compact resolvent.
+  set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ L hk.le
+  have hA : IsSelfAdjoint A := hL.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ
+    hρψ hk.le hF hLk hLL
+  have hres : A.HasCompactResolvent := hL.hasCompactResolvent_sectionChartSobolevRealization hμ he
+    ψ t ρ hρ b hψ hρψ hF hLk hk hLL
   have := hres.hasOrthogonalProjection_ker
-  -- On smooth sections `A` is `Δ`.
+  -- On smooth sections `A` is `L`.
   have hAtoLp (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (z : A.domain)
-      (hz : ContMDiffSection.toLp 2 μ u = z) : A z = ContMDiffSection.toLp 2 μ
-        ((P ∘ₗ P' + Q' ∘ₗ Q) u) := by
+      (hz : ContMDiffSection.toLp 2 μ u = z) : A z = ContMDiffSection.toLp 2 μ (L u) := by
     rw [← sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _
-      hm2.le hΔm u]
+      hk.le hLk u]
     exact congrArg A (Subtype.ext hz.symm)
-  -- The projection of `f` onto `ker A` is a smooth harmonic section `h`.
+  -- The projection of `f` onto `ker A` is a smooth section `h` with `L h = 0`.
   obtain ⟨y, hy, hAy⟩ := LinearPMap.mem_ker_iff.1
     (A.ker.starProjection_apply_mem (ContMDiffSection.toLp 2 μ f))
-  obtain ⟨h, hh⟩ := hΔ.exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ
-    he ψ t ρ hρ b hψ hρψ hm2.le hΔm y (g := 0) (by rw [hAy, map_zero])
-  refine ⟨h, (ker_comp_add_comp_eq_inf_ker hPP' hQQ').le
-    (ContMDiffSection.toLp_injective 2 μ ?_), ?_⟩
+  obtain ⟨h, hh⟩ := hL.exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ
+    he ψ t ρ hρ b hψ hρψ hk.le hLk y (g := 0) (by rw [hAy, map_zero])
+  refine ⟨h, LinearMap.mem_ker.2 (ContMDiffSection.toLp_injective 2 μ ?_), ?_⟩
   · rw [← hAtoLp h y hh, hAy, map_zero]
   -- The rest `f - h` is orthogonal to `ker A`, hence `A z` for some smooth `z = w`.
   obtain ⟨z, hz⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker hres).2
     (A.ker.sub_starProjection_mem_orthogonal (ContMDiffSection.toLp 2 μ f))
   have hz' : A z = ContMDiffSection.toLp 2 μ (f - h) := by rw [hz, hy, ← hh, map_sub]
-  obtain ⟨w, hw⟩ := hΔ.exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ
-    he ψ t ρ hρ b hψ hρψ hm2.le hΔm z hz'
+  obtain ⟨w, hw⟩ := hL.exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ
+    he ψ t ρ hρ b hψ hρψ hk.le hLk z hz'
   exact ⟨w, ContMDiffSection.toLp_injective 2 μ (by rw [← hAtoLp w z hw, hz'])⟩
 
 end Regularity
+
+/-! ### Formally self-adjoint elliptic operators -/
+
+section SelfAdjoint
+
+variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {k : ℝ}
+  (hL : IsSectionClassicalElliptic k L)
+  (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+  (hLk : L ∈ sectionClassicalPseudodifferentialOperators k)
+  (hLL : ∀ u v, ∫ x, ⟪L u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, L v x⟫_ℂ ∂μ) (hk : 0 < k)
+
+include hμ hL hF hLk hLL hk
+
+/-- **The Fredholm alternative on smooth sections.** On a compact manifold modelled on `ℝⁿ`, with a
+finite measure `μ` that has a smooth positive density, let `F` be a bundle with a smooth Hermitian
+metric and `L : Γ(F) → Γ(F)` a formally self-adjoint elliptic classical pseudodifferential operator
+of order `k > 0`. Then every smooth section of `F` is `L w + h` with `w` smooth and `L h = 0`. -/
+theorem IsSectionClassicalElliptic.range_sup_ker_eq_top :
+    LinearMap.range L ⊔ LinearMap.ker L = ⊤ := by
+  -- Chart and frame data for `F`, with chart cutoffs adding up to `1`.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := W) (V := F)
+  refine eq_top_iff.2 fun f _ ↦ ?_
+  obtain ⟨h, hh, w, hw⟩ := exists_mem_ker_apply_eq_sub
+    (he := fun i ↦ IsManifold.chart_mem_maximalAtlas (c i))
+    (t := fun i ↦ trivializationAt W F (c i)) (hρ := hρ) hμ hψ hρψ hL hF hLk hLL hk f
+  rw [← sub_add_cancel f h, ← hw]
+  exact Submodule.add_mem_sup ⟨w, rfl⟩ hh
+
+/-- **The range and the kernel of a formally self-adjoint elliptic operator are complements.**
+Under the hypotheses of `TauCeti.IsSectionClassicalElliptic.range_sup_ker_eq_top`, the smooth
+sections of `F` are the direct sum of the range and the kernel of `L`: since `L` is its own formal
+adjoint, its range meets its kernel only in `0`
+(`ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`). -/
+theorem IsSectionClassicalElliptic.isCompl_range_ker :
+    IsCompl (LinearMap.range L) (LinearMap.ker L) :=
+  ⟨disjoint_range_ker_of_hasSmoothPositiveDensity hμ hLL,
+    codisjoint_iff.2 (hL.range_sup_ker_eq_top hμ hF hLk hLL hk)⟩
+
+end SelfAdjoint
 
 /-! ### The Hodge decomposition -/
 
@@ -235,20 +279,16 @@ include hμ hΔ hF hP hP' hQ hQ' hPP' hQQ' hm
 with Hermitian fibres, that of `F` smooth. Let `Γ(E) --P--> Γ(F) --Q--> Γ(G)` be classical
 pseudodifferential operators of order `m > 0`, with formal adjoints `P'` and `Q'` of order `m`,
 such that the Laplacian `Δ = P P' + Q' Q` is elliptic of order `2m`. Then every smooth section of
-`F` is `h + Δ w` with `w` smooth and `h` harmonic, `P' h = 0` and `Q h = 0`. -/
+`F` is `h + Δ w` with `w` smooth and `h` harmonic, `P' h = 0` and `Q h = 0`. This is
+`TauCeti.IsSectionClassicalElliptic.range_sup_ker_eq_top` for the formally self-adjoint `Δ`, whose
+kernel is `ker P' ∩ ker Q` (`TauCeti.ker_comp_add_comp_eq_inf_ker`). -/
 theorem IsSectionClassicalElliptic.range_comp_add_comp_sup_ker_inf_ker_eq_top :
     LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q) ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) = ⊤ := by
-  -- Chart and frame data for `F`, with chart cutoffs adding up to `1`.
-  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
-      (F := W) (V := F)
-  refine eq_top_iff.2 fun f _ ↦ ?_
-  obtain ⟨h, hh, w, hw⟩ := exists_mem_ker_inf_ker_comp_add_comp_apply_eq_sub
-    (he := fun i ↦ IsManifold.chart_mem_maximalAtlas (c i))
-    (t := fun i ↦ trivializationAt W F (c i)) (hρ := hρ) hμ hψ hρψ hΔ
-    hF hP hP' hQ hQ' hPP' hQQ' hm f
-  rw [← sub_add_cancel f h, ← hw]
-  exact Submodule.add_mem_sup ⟨w, rfl⟩ hh
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  rw [← ker_comp_add_comp_eq_inf_ker hPP' hQQ']
+  exact hΔ.range_sup_ker_eq_top hμ hF
+    (comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ')
+    (forall_integral_inner_comp_add_comp_eq hPP' hQQ') (by positivity)
 
 /-- **The Hodge decomposition of smooth sections.** On a compact manifold modelled on `ℝⁿ`, with a
 finite measure `μ` that has a smooth positive density, let `E`, `F`, `G` be bundles with Hermitian
