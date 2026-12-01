@@ -39,6 +39,8 @@ namespace TauCeti
 noncomputable def iooZeroOneOrderIsoPiHalf :
     Ioo (0 : ℝ) 1 ≃o Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
   (StrictMonoOn.orderIso (affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero)
+    -- The ascription gives the proof the type `StrictMonoOn`, not its unfolded form, so that
+    -- `StrictMonoOn.orderIso_apply_coe` fires under `simp` in `coe_iooZeroOneOrderIsoPiHalf`.
     (Ioo (0 : ℝ) 1) (show StrictMonoOn (affineHomeomorph Real.pi (-(Real.pi / 2)) _) _ from
       fun _ _ _ _ h => by simp [Real.pi_pos, h])).trans <|
     Set.orderIsoOfEq _ _ <| by

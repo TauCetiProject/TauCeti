@@ -183,7 +183,7 @@ theorem isOpenEmbedding_inclusion_Ioc_Icc {α : Type*} [TopologicalSpace α] [Pr
   Topology.IsOpenEmbedding.inclusion Ioc_subset_Icc_self <| by
     convert ha.preimage continuous_subtypeVal using 1
     ext x
-    exact and_iff_left x.property.2
+    simp [x.property.2]
 
 /-- The canonical inclusion `Ioo a b → Ioc a b` is an open embedding whenever `Set.Iio b` is
 open. -/
@@ -193,7 +193,7 @@ theorem isOpenEmbedding_inclusion_Ioo_Ioc {α : Type*} [TopologicalSpace α] [Pr
   Topology.IsOpenEmbedding.inclusion Ioo_subset_Ioc_self <| by
     convert hb.preimage continuous_subtypeVal using 1
     ext x
-    exact and_iff_right x.property.1
+    simp [x.property.1]
 
 /-- At a point `t₀` of `(a, b)`, a function continuous on `[a, b]` is continuous at every point
 near `t₀`, and a property holding on `[a, b]` holds at every point near `t₀`. -/
