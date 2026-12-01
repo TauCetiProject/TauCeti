@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethod
+public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethodRetract
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 
 /-!
 # Complex interpolation of the Sobolev spaces of a vector bundle
@@ -51,11 +50,9 @@ is a left inverse of the inclusion `H^s(M; E) ⊆ ⨁ᵢₖ H^s(ℝⁿ)`
 reconstructions of different orders commute with the inclusions
 (`TauCeti.sectionChartSobolevInclusion_sectionChartSobolevReconstruction`). So
 `(H^{s₀}(M; E), H^{s₁}(M; E))` is a retract of the couple `(⨁ᵢₖ H^{s₀}(ℝⁿ), ⨁ᵢₖ H^{s₁}(ℝⁿ))`,
-whose interpolation spaces are computed coordinatewise
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.ofPiLp`,
-`TauCeti.CompatibleCouple.ComplexMethodSpace.piLpProj`), and the open mapping theorem turns the
-resulting continuous bijection `H^{s_θ}(M; E) → [H^{s₀}(M; E), H^{s₁}(M; E)]_θ` into an
-isomorphism.
+and the interpolation of such retracts
+(`TauCeti.CompatibleCouple.besselPotentialRangeClosureComplexMethodEquiv`) gives the isomorphism.
+The same theorem gives the case of functions.
 
 ## Main declarations
 
@@ -110,11 +107,9 @@ the basis `(b_k)`, both included in `H^{min s₀ s₁}(M; E)`
 def sectionChartSobolevCouple :
     CompatibleCouple ℂ (sectionChartSobolevSpace he ψ t ρ hρ b s₀)
       (sectionChartSobolevSpace he ψ t ρ hρ b s₁)
-      (sectionChartSobolevSpace he ψ t ρ hρ b (min s₀ s₁)) where
-  embed₀ := sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left s₀ s₁)
-  embed₁ := sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right s₀ s₁)
-  embed₀_injective := sectionChartSobolevInclusion_injective he ψ t ρ hρ b _
-  embed₁_injective := sectionChartSobolevInclusion_injective he ψ t ρ hρ b _
+      (sectionChartSobolevSpace he ψ t ρ hρ b (min s₀ s₁)) :=
+  besselPotentialRangeClosure (sectionChartReading he ψ t ρ hρ b)
+    (piMap_inclusion_sectionChartReading he ψ t ρ hρ b) s₀ s₁
 
 variable {s₀ s₁}
 
@@ -122,200 +117,21 @@ variable {s₀ s₁}
 theorem sectionChartSobolevCouple_embed₀_apply (x : sectionChartSobolevSpace he ψ t ρ hρ b s₀) :
     (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).embed₀ x =
       sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left s₀ s₁) x :=
-  (rfl)
+  besselPotentialRangeClosure_embed₀_apply _ _ x
 
 @[simp]
 theorem sectionChartSobolevCouple_embed₁_apply (x : sectionChartSobolevSpace he ψ t ρ hρ b s₁) :
     (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).embed₁ x =
       sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right s₀ s₁) x :=
-  (rfl)
+  besselPotentialRangeClosure_embed₁_apply _ _ x
 
 end Couple
-
-/-! ### The couple as a retract of `(⨁ᵢₖ H^{s₀}(ℝⁿ), ⨁ᵢₖ H^{s₁}(ℝⁿ))` -/
-
-section Retract
-
-variable {s₀ s₁ : ℝ}
-
-variable (n ι κ s₀ s₁) in
-/-- The couple `(⨁ᵢₖ H^{s₀}(ℝⁿ), ⨁ᵢₖ H^{s₁}(ℝⁿ))` of Hilbert sums of Bessel-potential spaces,
-embedded coordinatewise in the tempered distributions. -/
-private abbrev besselPotentialPiLpCouple :=
-  (besselPotentialSpace (CoordinateSpace n) ℂ s₀ 2 s₁ 2).piLp (ι × κ) 2 2
-
-/-- The inclusions `H^{sⱼ}(M; E) ⊆ ⨁ᵢₖ H^{sⱼ}(ℝⁿ)` agree on `H^{s₀}(M; E) ∩ H^{s₁}(M; E)`. -/
-private theorem fstToSum_subtypeL_eq (x : (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).inter) :
-    (besselPotentialPiLpCouple n ι κ s₀ s₁).fstToSum
-        ((sectionChartSobolevSpace he ψ t ρ hρ b s₀).subtypeL
-          ((sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).interFst x)) =
-      (besselPotentialPiLpCouple n ι κ s₀ s₁).sndToSum
-        ((sectionChartSobolevSpace he ψ t ρ hρ b s₁).subtypeL
-          ((sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).interSnd x)) := by
-  refine sumSpace_ext _ (funext fun ik ↦ ?_)
-  have h := congrArg
-    (fun y : sectionChartSobolevSpace he ψ t ρ hρ b (min s₀ s₁) ↦ (y.val ik).toDistr)
-    ((sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).embed₀_interFst x)
-  simpa [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, LinearMap.coe_rangeClosureMap_apply,
-    BesselPotentialSpace.toDistr_inclusion] using h
-
-variable [T2Space M] (χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-
-/-- The reconstructions `⨁ᵢₖ H^{sⱼ}(ℝⁿ) → H^{sⱼ}(M; E)` agree on the intersection
-`⨁ᵢₖ H^{s₀}(ℝⁿ) ∩ ⨁ᵢₖ H^{s₁}(ℝⁿ)`. -/
-private theorem fstToSum_sectionChartSobolevReconstruction_eq
-    (y : (besselPotentialPiLpCouple n ι κ s₀ s₁).inter) :
-    (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).fstToSum
-        (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₀
-          ((besselPotentialPiLpCouple n ι κ s₀ s₁).interFst y)) =
-      (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).sndToSum
-        (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₁
-          ((besselPotentialPiLpCouple n ι κ s₀ s₁).interSnd y)) := by
-  refine sumSpace_ext _ ?_
-  simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
-    sectionChartSobolevCouple_embed₀_apply, sectionChartSobolevCouple_embed₁_apply,
-    sectionChartSobolevInclusion_sectionChartSobolevReconstruction]
-  congr 1
-  ext1 ik
-  refine BesselPotentialSpace.ext ?_
-  simpa [BesselPotentialSpace.toDistr_inclusion] using
-    congrFun ((besselPotentialPiLpCouple n ι κ s₀ s₁).embed₀_interFst y) ik
-
-/-- The map `⨁ᵢₖ H^{s₀}(ℝⁿ) + ⨁ᵢₖ H^{s₁}(ℝⁿ) → H^{s₀}(M; E) + H^{s₁}(M; E)` induced by the
-reconstructions. -/
-private abbrev sumLiftSectionChartSobolevReconstruction :
-    (besselPotentialPiLpCouple n ι κ s₀ s₁).SumSpace →L[ℂ]
-      (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).SumSpace :=
-  (besselPotentialPiLpCouple n ι κ s₀ s₁).sumLift
-    ((sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).fstToSum.comp
-      (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₀))
-    ((sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).sndToSum.comp
-      (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₁))
-    (fstToSum_sectionChartSobolevReconstruction_eq he ψ t ρ hρ b χ)
-
-/-- The map `⨁ᵢₖ H^{s₀}(ℝⁿ) + ⨁ᵢₖ H^{s₁}(ℝⁿ) → H^{s₀}(M; E) + H^{s₁}(M; E)` induced by the
-reconstructions, read in `H^{min s₀ s₁}(M; E)`, is the reconstruction of any tuple of
-`⨁ᵢₖ H^{min s₀ s₁}(ℝⁿ)` with the same distributions. -/
-private theorem sumSpaceEmbed_sumLiftSectionChartSobolevReconstruction
-    (w : (besselPotentialPiLpCouple n ι κ s₀ s₁).SumSpace)
-    (Y : PiLp 2 fun _ : ι × κ ↦ H^{min s₀ s₁}(CoordinateSpace n))
-    (hY : ∀ ik, (Y ik).toDistr = (besselPotentialPiLpCouple n ι κ s₀ s₁).sumSpaceEmbed w ik) :
-    (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).sumSpaceEmbed
-        (sumLiftSectionChartSobolevReconstruction he ψ t ρ hρ b χ w) =
-      sectionChartSobolevReconstruction he ψ t ρ hρ b χ (min s₀ s₁) Y := by
-  obtain ⟨y₀, y₁, rfl⟩ :=
-    (besselPotentialPiLpCouple n ι κ s₀ s₁).exists_fstToSum_add_sndToSum_eq w
-  have hY' : Y = PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion (min_le_left s₀ s₁)) y₀ +
-      PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion (min_le_right s₀ s₁)) y₁ := by
-    ext1 ik
-    refine BesselPotentialSpace.ext ?_
-    simpa [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
-      BesselPotentialSpace.toDistr_inclusion] using hY ik
-  have h₀ : sumLiftSectionChartSobolevReconstruction he ψ t ρ hρ b χ
-      ((besselPotentialPiLpCouple n ι κ s₀ s₁).fstToSum y₀) = _ :=
-    sumLift_fstToSum (W := (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).SumSpace) _ _ _ _ y₀
-  have h₁ : sumLiftSectionChartSobolevReconstruction he ψ t ρ hρ b χ
-      ((besselPotentialPiLpCouple n ι κ s₀ s₁).sndToSum y₁) = _ :=
-    sumLift_sndToSum (W := (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).SumSpace) _ _ _ _ y₁
-  simp [h₀, h₁, hY', sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum]
-
-end Retract
 
 /-! ### Complex interpolation -/
 
 section ComplexMethod
 
 variable [T2Space M] {s₀ s₁ θ : ℝ}
-
-variable (χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-
-/-- The continuous inclusion `H^{s_θ}(M; E) → [H^{s₀}(M; E), H^{s₁}(M; E)]_θ`: an element of
-`H^{s_θ}(M; E)` is read in `⨁ᵢₖ H^{s_θ}(ℝⁿ) = ⨁ᵢₖ [H^{s₀}(ℝⁿ), H^{s₁}(ℝⁿ)]_θ`, sent to
-`[⨁ᵢₖ H^{s₀}(ℝⁿ), ⨁ᵢₖ H^{s₁}(ℝⁿ)]_θ` and reconstructed. -/
-private def toSectionChartSobolevComplexMethod (hθ : θ ∈ Icc 0 1) :
-    sectionChartSobolevSpace he ψ t ρ hρ b ((1 - θ) * s₀ + θ * s₁) →L[ℂ]
-      (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).ComplexMethodSpace θ :=
-  ComplexMethodSpace.map θ (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₀)
-      (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₁)
-      (fstToSum_sectionChartSobolevReconstruction_eq he ψ t ρ hρ b χ) ∘L
-    ComplexMethodSpace.ofPiLp (ι := ι × κ) hθ
-      (by rw [← add_mul, ← ENNReal.ofReal_add (by linarith [hθ.2]) hθ.1, sub_add_cancel,
-        ENNReal.ofReal_one, one_mul])
-      (fun h ↦ absurd h (by simp)) ∘L
-      PiLp.piMap 2 (fun _ ↦ ((besselPotentialSpaceComplexMethodEquiv (CoordinateSpace n) ℂ s₀ s₁
-        hθ).symm.toContinuousLinearEquiv : H^{(1 - θ) * s₀ + θ * s₁}(CoordinateSpace n) →L[ℂ] _)) ∘L
-        (sectionChartSobolevSpace he ψ t ρ hρ b ((1 - θ) * s₀ + θ * s₁)).subtypeL
-
-/-- An element `u` of `[H^{s₀}(M; E), H^{s₁}(M; E)]_θ` is, in `H^{min s₀ s₁}(M; E)`, the
-reconstruction of any tuple of `⨁ᵢₖ H^{min s₀ s₁}(ℝⁿ)` with the distributions of its chart
-readings. -/
-private theorem sumSpaceEmbed_toSum_eq_sectionChartSobolevReconstruction
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1)
-    (u : (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).ComplexMethodSpace θ)
-    (Y : PiLp 2 fun _ : ι × κ ↦ H^{min s₀ s₁}(CoordinateSpace n))
-    (hY : ∀ ik, (Y ik).toDistr =
-      (besselPotentialPiLpCouple n ι κ s₀ s₁).sumSpaceEmbed
-        (ComplexMethodSpace.toSum (ComplexMethodSpace.map θ
-          (sectionChartSobolevSpace he ψ t ρ hρ b s₀).subtypeL
-          (sectionChartSobolevSpace he ψ t ρ hρ b s₁).subtypeL
-          (fstToSum_subtypeL_eq he ψ t ρ hρ b) u)) ik) :
-    (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) =
-      sectionChartSobolevReconstruction he ψ t ρ hρ b χ (min s₀ s₁) Y := by
-  rw [← ComplexMethodSpace.leftInverse_map _ _ (fstToSum_subtypeL_eq he ψ t ρ hρ b)
-      (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₀)
-      (sectionChartSobolevReconstruction he ψ t ρ hρ b χ s₁)
-      (fstToSum_sectionChartSobolevReconstruction_eq he ψ t ρ hρ b χ)
-      (fun x ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b χ hψ hρψ hχ x)
-      (fun x ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b χ hψ hρψ hχ x) u,
-    ComplexMethodSpace.toSum_map]
-  exact sumSpaceEmbed_sumLiftSectionChartSobolevReconstruction he ψ t ρ hρ b χ _ Y hY
-
-/-- The inclusion `H^{s_θ}(M; E) → [H^{s₀}(M; E), H^{s₁}(M; E)]_θ` lies over the inclusion
-`H^{s_θ}(M; E) ⊆ H^{min s₀ s₁}(M; E)`. -/
-private theorem sumSpaceEmbed_toSum_toSectionChartSobolevComplexMethod
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) (hθ : θ ∈ Icc 0 1)
-    (h : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁)
-    (x : sectionChartSobolevSpace he ψ t ρ hρ b ((1 - θ) * s₀ + θ * s₁)) :
-    (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).sumSpaceEmbed
-        (ComplexMethodSpace.toSum (toSectionChartSobolevComplexMethod he ψ t ρ hρ b χ hθ x)) =
-      sectionChartSobolevInclusion he ψ t ρ hρ b h x := by
-  rw [toSectionChartSobolevComplexMethod, ContinuousLinearMap.comp_apply,
-    ComplexMethodSpace.toSum_map,
-    sumSpaceEmbed_sumLiftSectionChartSobolevReconstruction he ψ t ρ hρ b χ _
-      (PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion h) x)
-      fun ik ↦ by simp [BesselPotentialSpace.toDistr_inclusion]]
-  simp [← sectionChartSobolevInclusion_sectionChartSobolevReconstruction,
-    sectionChartSobolevReconstruction_coe he ψ t ρ hρ b χ hψ hρψ hχ]
-
-private theorem bijective_toSectionChartSobolevComplexMethod
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) (hθ : θ ∈ Icc 0 1) :
-    Function.Bijective
-      (toSectionChartSobolevComplexMethod he ψ t ρ hρ b (s₀ := s₀) (s₁ := s₁) χ hθ) := by
-  have h : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁ :=
-    Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)
-  refine ⟨fun x y hxy ↦ sectionChartSobolevInclusion_injective he ψ t ρ hρ b h ?_, fun u ↦ ?_⟩
-  · rw [← sumSpaceEmbed_toSum_toSectionChartSobolevComplexMethod he ψ t ρ hρ b χ hψ hρψ hχ hθ h,
-      ← sumSpaceEmbed_toSum_toSectionChartSobolevComplexMethod he ψ t ρ hρ b χ hψ hρψ hχ hθ h, hxy]
-  -- The chart readings of `u` lie in `⨁ᵢₖ [H^{s₀}(ℝⁿ), H^{s₁}(ℝⁿ)]_θ = ⨁ᵢₖ H^{s_θ}(ℝⁿ)`.
-  set v := ComplexMethodSpace.map θ (sectionChartSobolevSpace he ψ t ρ hρ b s₀).subtypeL
-    (sectionChartSobolevSpace he ψ t ρ hρ b s₁).subtypeL (fstToSum_subtypeL_eq he ψ t ρ hρ b) u
-  set X : PiLp 2 fun _ : ι × κ ↦ H^{(1 - θ) * s₀ + θ * s₁}(CoordinateSpace n) :=
-    WithLp.toLp 2 fun ik ↦ besselPotentialSpaceComplexMethodEquiv (CoordinateSpace n) ℂ s₀ s₁ hθ
-      (ComplexMethodSpace.piLpProj 2 2 ik v)
-  have hX (ik : ι × κ) : (PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion h) X ik).toDistr =
-      (besselPotentialPiLpCouple n ι κ s₀ s₁).sumSpaceEmbed (ComplexMethodSpace.toSum v) ik := by
-    simp [X, BesselPotentialSpace.toDistr_inclusion, sumSpaceEmbed_sumProj]
-  refine ⟨sectionChartSobolevReconstruction he ψ t ρ hρ b χ _ X,
-    ComplexMethodSpace.ext <| sumSpace_ext _ ?_⟩
-  rw [sumSpaceEmbed_toSum_toSectionChartSobolevComplexMethod he ψ t ρ hρ b χ hψ hρψ hχ hθ h,
-    sectionChartSobolevInclusion_sectionChartSobolevReconstruction,
-    sumSpaceEmbed_toSum_eq_sectionChartSobolevReconstruction he ψ t ρ hρ b χ hψ hρψ hχ u _ hX]
 
 variable (s₀ s₁) in
 /-- **Complex interpolation of the Sobolev spaces of a vector bundle.** For sections of `E` read
@@ -330,11 +146,14 @@ def sectionChartSobolevComplexMethodEquiv
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hθ : θ ∈ Icc 0 1) :
     (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).ComplexMethodSpace θ ≃L[ℂ]
       sectionChartSobolevSpace he ψ t ρ hρ b ((1 - θ) * s₀ + θ * s₁) :=
-  have hb := bijective_toSectionChartSobolevComplexMethod he ψ t ρ hρ b
-    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose hψ hρψ
-    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec (s₀ := s₀) (s₁ := s₁) hθ
-  (ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.2 hb.1)
-    (LinearMap.range_eq_top.2 hb.2)).symm
+  besselPotentialRangeClosureComplexMethodEquiv
+    (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
+    (sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
+    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
+    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) s₀ s₁ hθ
 
 /-- The inverse of `TauCeti.sectionChartSobolevComplexMethodEquiv` lies over the inclusion
 `H^{s_θ}(M; E) ⊆ H^{min s₀ s₁}(M; E)`. -/
@@ -348,8 +167,14 @@ theorem sumSpaceEmbed_toSum_sectionChartSobolevComplexMethodEquiv_symm_apply
           ((sectionChartSobolevComplexMethodEquiv he ψ t ρ hρ b s₀ s₁ hψ hρψ hθ).symm x)) =
       sectionChartSobolevInclusion he ψ t ρ hρ b
         (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)) x :=
-  sumSpaceEmbed_toSum_toSectionChartSobolevComplexMethod he ψ t ρ hρ b _ hψ hρψ
-    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec hθ _ x
+  sumSpaceEmbed_toSum_besselPotentialRangeClosureComplexMethodEquiv_symm_apply
+    (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
+    (sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
+    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
+    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ x
 
 /-- `TauCeti.sectionChartSobolevComplexMethodEquiv` is compatible with the inclusions into
 `H^{min s₀ s₁}(M; E)`: it does not change the element of `H^{min s₀ s₁}(M; E)` represented. -/
@@ -362,11 +187,15 @@ theorem sectionChartSobolevInclusion_sectionChartSobolevComplexMethodEquiv
     sectionChartSobolevInclusion he ψ t ρ hρ b h
         (sectionChartSobolevComplexMethodEquiv he ψ t ρ hρ b s₀ s₁ hψ hρψ hθ u) =
       (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).sumSpaceEmbed
-        (ComplexMethodSpace.toSum u) := by
-  conv_rhs =>
-    rw [← (sectionChartSobolevComplexMethodEquiv he ψ t ρ hρ b s₀ s₁ hψ hρψ hθ).symm_apply_apply u]
-  exact (sumSpaceEmbed_toSum_sectionChartSobolevComplexMethodEquiv_symm_apply he ψ t ρ hρ b hψ hρψ
-    hθ _).symm
+        (ComplexMethodSpace.toSum u) :=
+  rangeClosureMap_besselPotentialRangeClosureComplexMethodEquiv
+    (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
+    (sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
+    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
+    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ h u
 
 /-- **Complex interpolation of the Sobolev spaces of a vector bundle**, membership form: for
 sections read through a chart partition, trivializations with cutoffs `ρᵢ = 1` on
@@ -381,15 +210,15 @@ theorem exists_complexMethodSpace_toSum_eq_iff_mem_range_sectionChartSobolevIncl
         ComplexMethodSpace.toSum v = w) ↔
       (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).sumSpaceEmbed w ∈
         range (sectionChartSobolevInclusion he ψ t ρ hρ b
-          (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ))) := by
-  refine ⟨?_, fun ⟨x, hx⟩ ↦
-    ⟨(sectionChartSobolevComplexMethodEquiv he ψ t ρ hρ b s₀ s₁ hψ hρψ hθ).symm x,
-      sumSpace_ext _ ?_⟩⟩
-  · rintro ⟨v, rfl⟩
-    exact ⟨_, sectionChartSobolevInclusion_sectionChartSobolevComplexMethodEquiv he ψ t ρ hρ b hψ
-      hρψ hθ _ v⟩
-  · rw [sumSpaceEmbed_toSum_sectionChartSobolevComplexMethodEquiv_symm_apply he ψ t ρ hρ b hψ hρψ
-      hθ, hx]
+          (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ))) :=
+  exists_complexMethodSpace_toSum_eq_iff_mem_range_rangeClosureMap
+    (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
+    (sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
+    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
+    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
+      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ
 
 end ComplexMethod
 
