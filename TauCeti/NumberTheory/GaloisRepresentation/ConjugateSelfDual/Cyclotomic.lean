@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual
+public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
@@ -17,28 +17,53 @@ import Mathlib.Algebra.Polynomial.Roots
 /-!
 # Conjugate self-duality of inverse cyclotomic powers
 
-For a number field `E` inside an algebraic closure of `ℚ`, the inverse cyclotomic
-character on `Gal(ℚᵃˡᵍ/E)` has distinct powers. The direct sum of its first `t`
-powers is conjugate self-dual for the action of any lift that normalizes this Galois
-group. This gives the diagonal example in §1.2 of Congruences of Twisted Theta Lifts.
+For a number field `E` inside an algebraic closure of `ℚ`, the inverse `ℓ`-adic cyclotomic
+character on `Gal(ℚᵃˡᵍ/E)` has infinite image and therefore pairwise distinct powers. Consequently,
+the direct sum of its first `t` powers is conjugate self-dual for the conjugation action of any
+element normalizing `Gal(ℚᵃˡᵍ/E)` (such as a lift of complex conjugation preserving `E`).
+
+## Main definitions
+
+* `TauCeti.ConjSelfDual.inverseCyclotomicCharacter`: the inverse `ℓ`-adic cyclotomic character on
+  `Gal(ℚᵃˡᵍ/E)` with coefficients mapped from `ℚ_[ℓ]` to `K`.
+
+## Main results
+
+* `TauCeti.ConjSelfDual.infinite_range_inverseCyclotomicCharacter`: the inverse `ℓ`-adic
+  cyclotomic character on `Gal(ℚᵃˡᵍ/E)` has infinite image for finite-degree `E / ℚ`.
+* `TauCeti.ConjSelfDual.isConjSelfDual_diagonalRep_inverseCyclotomicCharacter`: the direct sum of
+  the first `t` powers of the inverse `ℓ`-adic cyclotomic character on `Gal(ℚᵃˡᵍ/E)` is conjugate
+  self-dual with twist `t`.
 -/
 
-@[expose] public noncomputable section
+public section
+
+noncomputable section
 
 namespace TauCeti.ConjSelfDual
 
 open scoped Polynomial
 
-variable {ℓ : ℕ} [Fact ℓ.Prime] {K : Type*} [Field K]
+variable {ℓ : ℕ} [Fact ℓ.Prime] {K : Type*}
 
 /-- The inverse `ℓ`-adic cyclotomic character on the subgroup of `G_ℚ` fixing `E`, with
 coefficients mapped from `ℚ_[ℓ]` to `K`. -/
-def inverseCyclotomicCharacter (E : IntermediateField ℚ (AlgebraicClosure ℚ))
-    (ι : ℚ_[ℓ] →+* K) : E.fixingSubgroup →* K :=
+def inverseCyclotomicCharacter [Semiring K]
+    (E : IntermediateField ℚ (AlgebraicClosure ℚ)) (ι : ℚ_[ℓ] →+* K) :
+    E.fixingSubgroup →* K :=
   ι.toMonoidHom.comp ((PadicInt.Coe.ringHom (p := ℓ)).toMonoidHom.comp
     ((Units.coeHom ℤ_[ℓ]).comp (((localCyclotomicCharacter ℓ ℚ)⁻¹).comp E.fixingSubgroup.subtype)))
 
-private theorem infinite_range_inverseCyclotomicCharacter
+@[simp]
+theorem inverseCyclotomicCharacter_apply [Semiring K]
+    (E : IntermediateField ℚ (AlgebraicClosure ℚ)) (ι : ℚ_[ℓ] →+* K) (g : E.fixingSubgroup) :
+    inverseCyclotomicCharacter E ι g =
+      ι (PadicInt.Coe.ringHom (p := ℓ) ((localCyclotomicCharacter ℓ ℚ g.val)⁻¹ : ℤ_[ℓ]ˣ)) :=
+  (rfl)
+
+/-- For a finite-degree intermediate field `E / ℚ`, the inverse `ℓ`-adic cyclotomic character on
+`Gal(ℚᵃˡᵍ/E)` has infinite image in any nontrivial ring receiving `ℚ_[ℓ]`. -/
+theorem infinite_range_inverseCyclotomicCharacter [Semiring K] [Nontrivial K]
     (E : IntermediateField ℚ (AlgebraicClosure ℚ)) [FiniteDimensional ℚ E]
     (ι : ℚ_[ℓ] →+* K) : (Set.range (inverseCyclotomicCharacter E ι)).Infinite := by
   let H := E.fixingSubgroup
@@ -67,7 +92,7 @@ private theorem infinite_range_inverseCyclotomicCharacter
 /-- The first `t` inverse cyclotomic powers on `Gal(ℚᵃˡᵍ/E)` are conjugate self-dual.
 The element `c` acts by conjugation as an element of the normalizer of the fixing subgroup,
 as does a lift of complex conjugation that preserves `E`. -/
-theorem isConjSelfDual_diagonalRep_inverseCyclotomicCharacter
+theorem isConjSelfDual_diagonalRep_inverseCyclotomicCharacter [Field K]
     (E : IntermediateField ℚ (AlgebraicClosure ℚ)) [FiniteDimensional ℚ E]
     [TopologicalSpace K] [ContinuousMul K] (ι : ℚ_[ℓ] →+* K) (hι : Continuous ι)
     (c : Subgroup.normalizer (↑E.fixingSubgroup : Set Gal(AlgebraicClosure ℚ/ℚ))) (t : ℕ) :

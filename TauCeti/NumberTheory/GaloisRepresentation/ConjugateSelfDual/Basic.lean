@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Diagonal
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Conjugate self-dual representations with a twist
@@ -18,19 +18,21 @@ public import Mathlib.LinearAlgebra.Matrix.Diagonal
 Let `G` be a topological group with an automorphism `c` (the conjugation `g ↦ g^c` by a lift of
 complex conjugation), `K` a topological field, `χ : G →* K` a character and `t ∈ ℕ`. A
 representation `R : G →* Mat_n(K)` is **conjugate self-dual with twist `t`** if it is continuous,
-the trace form `(X, Y) ↦ tr (X Y)` is nondegenerate on the `K`-span of `R(G)`, and
-`tr R(g^c) = χ(g)^(t - 1) * tr R(g⁻¹)` for all `g`, where `t - 1` is read as `0` when `t = 0`
-(natural subtraction).
+the trace form `(X, Y) ↦ tr (X Y)` (`TauCeti.traceBilinForm`) is nondegenerate on the `K`-span of
+`R(G)`, and `tr R(g^c) = χ(g)^(t - 1) * tr R(g⁻¹)` for all `g`, where `t - 1` is read as `0` when
+`t = 0` (natural subtraction).
 
 ## Main definitions
 
-* `TauCeti.ConjSelfDual.traceForm`: the trace form `(X, Y) ↦ tr (X Y)` on `n × n` matrices.
-* `TauCeti.ConjSelfDual.IsConjSelfDual`: the notion above.
+* `TauCeti.ConjSelfDual.IsConjSelfDual`: conjugate self-duality with twist `t`.
+* `TauCeti.ConjSelfDual.diagonalRep`: the diagonal representation `⊕_{e < t} χ ^ e`.
 
 ## Main results
 
+* `TauCeti.ConjSelfDual.span_range_diagonalRep`: if the powers `χ ^ e` for `e < t` are pairwise
+  distinct, then the image of `⊕_{e < t} χ ^ e` spans all diagonal matrices.
 * `TauCeti.ConjSelfDual.isConjSelfDual_diagonalRep`: if `χ` is continuous, `χ(g^c) = χ(g)` and the
-  powers `χ^e` for `e < t` are pairwise distinct, then `⊕_{e < t} χ^e` is conjugate
+  powers `χ ^ e` for `e < t` are pairwise distinct, then `⊕_{e < t} χ ^ e` is conjugate
   self-dual with twist `t`.
 -/
 
@@ -42,35 +44,19 @@ namespace TauCeti.ConjSelfDual
 
 variable {G K : Type*} {n : ℕ}
 
-section Defs
-
-variable (K n) [CommSemiring K]
-
-/-- The trace form `(X, Y) ↦ tr (X Y)` on `n × n` matrices over `K`. -/
-@[expose] def traceForm : LinearMap.BilinForm K (Matrix (Fin n) (Fin n) K) :=
-  (LinearMap.mul K _).compr₂ (Matrix.traceLinearMap (Fin n) K K)
-
-variable {K n}
-
-@[simp]
-theorem traceForm_apply (X Y : Matrix (Fin n) (Fin n) K) : traceForm K n X Y = (X * Y).trace :=
-  rfl
-
-end Defs
-
 section IsConjSelfDual
 
-variable [Group G] [CommSemiring K]
-
-variable [TopologicalSpace G] [TopologicalSpace K]
+variable [Group G] [CommSemiring K] [TopologicalSpace G] [TopologicalSpace K]
 
 /-- A representation `R : G →* Mat_n(K)` is **conjugate self-dual with twist `t`** (relative to
-the automorphism `c` and the character `χ`) if it is continuous, its trace form is nondegenerate
-on the span of its image, and `tr R(g^c) = χ(g)^(t - 1) * tr R(g⁻¹)`. -/
+the automorphism `c` and the character `χ`) if it is continuous, the trace form
+`TauCeti.traceBilinForm` is nondegenerate on the span of its image, and
+`tr R(g^c) = χ(g)^(t - 1) * tr R(g⁻¹)`. -/
 @[expose] def IsConjSelfDual (c : G ≃* G) (χ : G →* K) (t : ℕ)
     (R : G →* Matrix (Fin n) (Fin n) K) : Prop :=
   Continuous R ∧
-    ((traceForm K n).restrict (Submodule.span K (Set.range R))).Nondegenerate ∧
+    ((TauCeti.traceBilinForm K (Fin n)).restrict
+      (Submodule.span K (Set.range R))).Nondegenerate ∧
     ∀ g, (R (c g)).trace = χ g ^ (t - 1) * (R g⁻¹).trace
 
 end IsConjSelfDual
@@ -84,14 +70,15 @@ section
 variable [Monoid G] [CommSemiring K]
 
 /-- The representation `⊕_{e < t} χ ^ e`, as a homomorphism to diagonal matrices. -/
-@[expose] def diagonalRep (χ : G →* K) (t : ℕ) : G →* Matrix (Fin t) (Fin t) K where
+def diagonalRep (χ : G →* K) (t : ℕ) : G →* Matrix (Fin t) (Fin t) K where
   toFun g := Matrix.diagonal fun e : Fin t => χ g ^ (e : ℕ)
   map_one' := by simp
   map_mul' g h := by simp [Matrix.diagonal_mul_diagonal, mul_pow]
 
+@[simp]
 theorem diagonalRep_apply (χ : G →* K) (g : G) :
     diagonalRep χ t g = Matrix.diagonal fun e : Fin t => χ g ^ (e : ℕ) :=
-  rfl
+  (rfl)
 
 theorem trace_diagonalRep (χ : G →* K) (g : G) :
     (diagonalRep χ t g).trace = ∑ e : Fin t, χ g ^ (e : ℕ) := by
@@ -152,11 +139,16 @@ theorem isConjSelfDual_diagonalRep [Group G] [Field K]
         simpa [Matrix.trace_diagonal, Pi.single_apply, mul_ite] using
           h (Matrix.diagonal (Pi.single i 1)) ⟨_, rfl⟩
       · simp [hij]
-    refine ⟨fun x hx => ?_, fun y hy => ?_⟩
-    · exact Subtype.ext (key x x.property fun Y hY => hx ⟨Y, hY⟩)
-    · refine Subtype.ext (key y y.property fun Y hY => ?_)
-      rw [Matrix.trace_mul_comm]
-      exact hy ⟨Y, hY⟩
+    refine ⟨fun x hx => Subtype.ext (key x x.property fun Y hY => ?_),
+      fun y hy => Subtype.ext (key y y.property fun Y hY => ?_)⟩
+    · have h := hx ⟨Y, hY⟩
+      rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+        TauCeti.traceBilinForm_apply] at h
+      exact h
+    · have h := hy ⟨Y, hY⟩
+      rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+        TauCeti.traceBilinForm_apply, Matrix.trace_mul_comm] at h
+      exact h
   · intro g
     have hmul : χ g * χ g⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
     simp only [trace_diagonalRep, hc, Finset.mul_sum]
