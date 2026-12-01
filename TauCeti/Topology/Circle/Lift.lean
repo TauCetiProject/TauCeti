@@ -22,8 +22,9 @@ simply connected.
 A full turn of the argument moves any such lift by `2π` times the degree of `f`
 (`Circle.lift_add_two_pi`). Lifts compose, so the degree is multiplicative under composition
 (`ContinuousMap.circleDegree_comp`), and a homeomorphism of the circle has degree `1` or `-1`
-(`Homeomorph.circleDegree_eq_one_or_eq_neg_one`). A lift of an injective circle map of degree `1`
-is strictly increasing (`Circle.strictMono_lift`), and conversely a circle map with a continuous
+(`Homeomorph.circleDegree_eq_one_or_eq_neg_one`). A lift of a homeomorphism of degree `1` is
+strictly increasing (`Circle.strictMono_lift`, transported from
+`AddCircle.strictMono_or_strictAnti_of_lift`), and conversely a circle map with a continuous
 strictly increasing lift that moves by `2π` under a full turn is bijective
 (`Circle.bijective_of_strictMono_lift`, transported from `AddCircle.bijective_of_lift`).
 
@@ -35,7 +36,7 @@ strictly increasing lift that moves by `2π` under a full turn is bijective
   (`Circle.lift_add_two_pi_of_circleDegree_eq_one`).
 * `ContinuousMap.circleDegree_comp`: `deg (f ∘ g) = deg f · deg g`.
 * `Homeomorph.circleDegree_eq_one_or_eq_neg_one`: homeomorphisms of the circle have degree `±1`.
-* `Circle.strictMono_lift`: lifts of injective circle maps of degree `1` are strictly increasing.
+* `Circle.strictMono_lift`: lifts of homeomorphisms of degree `1` are strictly increasing.
 * `Circle.bijective_of_strictMono_lift`: a circle map with a continuous strictly increasing lift
   that moves by `2π` under a full turn is bijective.
 -/
@@ -119,25 +120,22 @@ theorem Homeomorph.circleDegree_eq_one_or_eq_neg_one (f : Circle ≃ₜ Circle) 
 
 namespace Circle
 
-variable {f : C(Circle, Circle)} {F : ℝ → ℝ}
-
-/-- **Lifts of injective degree-one circle maps are strictly increasing.** -/
-theorem strictMono_lift (hf : Injective f) (hd : f.circleDegree = 1) (hF : Continuous F)
-    (hFf : ∀ θ, exp (F θ) = f (exp θ)) : StrictMono F := by
-  have hper := lift_add_two_pi_of_circleDegree_eq_one hd hF hFf
-  have hinj : Injective F := fun a b hab ↦ by
-    -- equal values of `F` give equal points of the circle, so `a` and `b` differ by full turns
-    have hab' : f (exp a) = f (exp b) := by rw [← hFf, ← hFf, hab]
-    obtain ⟨m, hm⟩ := exp_eq_exp.1 (hf hab')
-    have h := AddCircle.lift_add_int_mul hper b m
-    rw [← hm, hab, left_eq_add] at h
-    have hπ : (2 * π) ≠ 0 := by positivity
-    rw [hm, (mul_eq_zero.1 h).resolve_right hπ, zero_mul, add_zero]
-  refine (hF.strictMono_of_inj hinj).resolve_right fun hanti ↦ ?_
-  -- a decreasing lift cannot move forward by `2π` under a full turn
-  have h := hper 0
-  rw [zero_add] at h
-  have := hanti (by positivity : (0 : ℝ) < 2 * π)
+open AddCircle in
+/-- **Lifts of degree-one homeomorphisms of the circle are strictly increasing.** This is
+`AddCircle.strictMono_or_strictAnti_of_lift`, transported along `AddCircle.homeomorphCircle'`;
+its orientation-reversing case is excluded by the degree. -/
+theorem strictMono_lift {f : Circle ≃ₜ Circle} (hd : (f : C(Circle, Circle)).circleDegree = 1)
+    {F : ℝ → ℝ} (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp θ)) : StrictMono F := by
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  have hφ : ∀ θ : ℝ, homeomorphCircle'.trans (f.trans homeomorphCircle'.symm) θ = F θ :=
+    fun θ ↦ by
+      rw [Homeomorph.trans_apply, Homeomorph.trans_apply, homeomorphCircle'_apply_mk, ← hFf,
+        ← homeomorphCircle'_apply_mk, Homeomorph.symm_apply_apply]
+  refine (strictMono_or_strictAnti_of_lift hF hφ).elim And.left fun ⟨_, h⟩ ↦ ?_
+  -- a lift cannot move by both `2π` and `-2π` under a full turn
+  have h₁ := h 0
+  have h₂ := lift_add_two_pi_of_circleDegree_eq_one hd hF hFf 0
+  rw [zero_add] at h₁ h₂
   linarith [pi_pos]
 
 open AddCircle in

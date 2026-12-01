@@ -59,7 +59,7 @@ is ambient by compactness and invariance of domain. -/
 theorem mem_ambientIsotopicToIdSubgroup_of_circleDegree_eq_one (f : Circle ≃ₜ Circle)
     (hd : (f : C(Circle, Circle)).circleDegree = 1) : f ∈ ambientIsotopicToIdSubgroup Circle := by
   obtain ⟨F, hF, hFf⟩ := exists_lift_continuousMap (f : C(Circle, Circle))
-  have hmono := strictMono_lift f.injective hd hF hFf
+  have hmono := strictMono_lift hd hF hFf
   have hper := lift_add_two_pi_of_circleDegree_eq_one hd hF hFf
   -- `θ ↦ F θ - θ` is `2π`-periodic, so it descends to a function `u` on the circle
   have hq : Topology.IsQuotientMap exp := isCoveringMap_exp.isQuotientMap exp_surjective
