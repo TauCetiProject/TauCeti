@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
+public import TauCeti.ModelTheory.Infinitary.CodedConnectives
+public import TauCeti.ModelTheory.Infinitary.FreeVarSupport
 public import TauCeti.ModelTheory.Infinitary.Infinite
 public import TauCeti.ModelTheory.RelationalConfiguration.Isomorphism
 import TauCeti.Data.Setoid.Countable
+import TauCeti.MeasureTheory.MeasurableSpace.Invariants
 import TauCeti.ModelTheory.Syntax
 
 /-!
@@ -24,9 +28,11 @@ configurations at each valuation of its variables. In a relational language ever
 variable, so atomic formulas are cylinders or constant conditions; implication, countable
 conjunction and disjunction, and quantification over the countable carrier preserve Borelness.
 In particular model classes of `L_{ω₁ω}` sentences are Borel, hence standard Borel subspaces when
-the language has countably many relation symbols. Model classes are closed under isomorphism of
-the decoded structures, across carriers, and by `Equiv.realize_encodeVia` a structure transported
-to any bijective carrier lies in the model class of each sentence it satisfies.
+the language has countably many relation symbols. The satisfaction set of a formula depends only on
+the free-variable support of the formula and transforms equivariantly under carrier relabelling and
+the logic action. Model classes are fixed blocks of the logic action, closed under isomorphism
+across carriers, and, for sentences with countable branching (in particular `L_{ω₁ω}`), measurable
+for the invariant σ-algebra on countable carriers.
 
 This is the easy direction of the López–Escobar theorem, which conversely presents every
 isomorphism-invariant Borel set of configurations on `ℕ` as a model class; see Gao, *Invariant
@@ -43,17 +49,26 @@ Descriptive Set Theory*, and Kechris, *Classical Descriptive Set Theory*.
 * `TauCeti.RelationalConfiguration.mem_modelsOf_toInf`: the model class of a first-order sentence
   consists of the configurations satisfying it.
 * `TauCeti.RelationalConfiguration.modelsOf_inf`, `modelsOf_sup`, `modelsOf_iInf`,
-  `modelsOf_iSup`, `modelsOf_not`, `modelsOf_imp`, `modelsOf_top` and `modelsOf_bot`: model
-  classes turn the connectives into the Boolean set operations.
+  `modelsOf_iSup`, `modelsOf_iInfAlong`, `modelsOf_iSupAlong`, `modelsOf_not`, `modelsOf_imp`,
+  `modelsOf_top` and `modelsOf_bot`: model classes turn the connectives into the Boolean set
+  operations.
+* `TauCeti.RelationalConfiguration.setOf_realize_eq_of_eqOn_freeVarSupport`: realization sets
+  depend only on the valuation on the free-variable support.
+* `TauCeti.RelationalConfiguration.image_relabel_setOf_realize` and
+  `TauCeti.RelationalConfiguration.smul_setOf_realize`: realization sets transform equivariantly
+  under carrier relabelling and the logic action.
 * `TauCeti.RelationalConfiguration.measurableSet_setOf_realize`: on a countable carrier, the
   configurations realizing an infinitary formula with countable branching at a fixed valuation
   form a measurable set.
 * `TauCeti.RelationalConfiguration.measurableSet_modelsOf`: model classes of such sentences are
-  measurable, and `TauCeti.RelationalConfiguration.standardBorelSpace_modelsOf` makes them
-  standard Borel.
-* `FirstOrder.Language.Equiv.mem_modelsOf_iff` and
-  `TauCeti.RelationalConfiguration.isomorphismInvariant_modelsOf`: model classes are invariant
-  under isomorphism of the decoded structures.
+  measurable, `TauCeti.RelationalConfiguration.measurableSet_iInf_invariants_modelsOf` places them
+  in the invariant σ-algebra, and
+  `TauCeti.RelationalConfiguration.standardBorelSpace_modelsOf` makes them standard Borel.
+* `FirstOrder.Language.Equiv.mem_modelsOf_iff`,
+  `TauCeti.RelationalConfiguration.smul_modelsOf`,
+  `TauCeti.RelationalConfiguration.isFixedBlock_modelsOf`, and
+  `TauCeti.RelationalConfiguration.isomorphismInvariant_modelsOf`: model classes are fixed by the
+  logic action and invariant under isomorphism of the decoded structures.
 * `TauCeti.RelationalConfiguration.countable_quotient_isoSetoidOn_iff`: a sentence `φ` has at
   most countably many models on `V` up to isomorphism iff `modelsOf φ` meets at most countably
   many isomorphism classes.
@@ -65,9 +80,10 @@ Descriptive Set Theory*, and Kechris, *Classical Descriptive Set Theory*.
 
 public section
 
-universe u v w w' uι
+universe u v w w' uι uκ
 
-open FirstOrder FirstOrder.Language
+open FirstOrder FirstOrder.Language MeasureTheory
+open scoped Pointwise
 
 namespace TauCeti.RelationalConfiguration
 
@@ -163,6 +179,75 @@ theorem modelsOf_iSup (φs : ι → L.SentenceInf ι) :
   ext c
   simp
 
+/-- The model class of a coded conjunction is the intersection of the model classes of its
+conjuncts. -/
+@[simp]
+theorem modelsOf_iInfAlong {κ : Type uκ} (c : IndexCoding κ ι) (φs : κ → L.SentenceInf ι) :
+    modelsOf (V := V) (BoundedFormulaInf.iInfAlong c φs) = ⋂ i, modelsOf (φs i) := by
+  ext x
+  simp
+
+/-- The model class of a coded disjunction is the union of the model classes of its
+disjuncts. -/
+@[simp]
+theorem modelsOf_iSupAlong {κ : Type uκ} (c : IndexCoding κ ι) (φs : κ → L.SentenceInf ι) :
+    modelsOf (V := V) (BoundedFormulaInf.iSupAlong c φs) = ⋃ i, modelsOf (φs i) := by
+  ext x
+  simp
+
+/-! ### Locality and action equivariance -/
+
+/-- **Locality of satisfaction.** The configurations realizing an infinitary formula depend only on
+the values of the free-variable valuation on its free-variable support. -/
+theorem setOf_realize_eq_of_eqOn_freeVarSupport {α : Type*} {n : ℕ}
+    {φ : L.BoundedFormulaInf ι α n} {v v' : α → V}
+    (h : Set.EqOn v v' φ.freeVarSupport) (xs : Fin n → V) :
+    {c : RelationalConfiguration L V |
+        @BoundedFormulaInf.Realize L ι α V c.toStructure n φ v xs} =
+      {c : RelationalConfiguration L V |
+        @BoundedFormulaInf.Realize L ι α V c.toStructure n φ v' xs} := by
+  ext c
+  let := c.toStructure
+  exact φ.realize_congr_freeVarSupport h xs
+
+/-- Relabelling along a bijection of carriers transports the realization set of an infinitary
+formula by composing both valuations with the bijection. -/
+theorem image_relabel_setOf_realize {W : Type w'} (e : V ≃ W) {α : Type*} {n : ℕ}
+    (φ : L.BoundedFormulaInf ι α n) (v : α → V) (xs : Fin n → V) :
+    relabel e ''
+        {c : RelationalConfiguration L V |
+          @BoundedFormulaInf.Realize L ι α V c.toStructure n φ v xs} =
+      {c : RelationalConfiguration L W |
+        @BoundedFormulaInf.Realize L ι α W c.toStructure n φ (e ∘ v) (e ∘ xs)} := by
+  rw [(relabel e).image_eq_preimage_symm, relabel_symm]
+  ext c
+  simpa only [Set.mem_preimage, Set.mem_ofPred_eq, ← Function.comp_assoc,
+    Equiv.symm_comp_self, Function.id_comp] using realize_relabel e.symm c φ (e ∘ v) (e ∘ xs)
+
+/-- **Equivariance of satisfaction.** The logic action of a permutation `σ` transforms the
+realization set of an infinitary formula by composing the free and bound valuations with `σ`. -/
+@[simp]
+theorem smul_setOf_realize (σ : Equiv.Perm V) {α : Type*} {n : ℕ}
+    (φ : L.BoundedFormulaInf ι α n) (v : α → V) (xs : Fin n → V) :
+    σ • {c : RelationalConfiguration L V |
+        @BoundedFormulaInf.Realize L ι α V c.toStructure n φ v xs} =
+      {c : RelationalConfiguration L V |
+        @BoundedFormulaInf.Realize L ι α V c.toStructure n φ (σ ∘ v) (σ ∘ xs)} := by
+  rw [← Set.image_smul]
+  simpa only [← relabel_perm] using image_relabel_setOf_realize σ φ v xs
+
+/-- Relabelling along a bijection of carriers maps the model class of an infinitary sentence on `V`
+onto its model class on `W`. -/
+@[simp]
+theorem image_relabel_modelsOf {W : Type w'} (e : V ≃ W) (φ : L.SentenceInf ι) :
+    relabel e '' modelsOf (V := V) φ = modelsOf (V := W) φ := by
+  rw [(relabel e).image_eq_preimage_symm, relabel_symm]
+  ext c
+  rw [Set.mem_preimage, mem_modelsOf, mem_modelsOf]
+  exact realize_sentenceInf_relabel e.symm c φ
+
+/-! ### Borelness and invariance -/
+
 /-- On a countable carrier, the configurations realizing an infinitary formula with countable
 branching, at fixed valuations of its free and bound variables, form a measurable set. Neither the
 language nor its relation symbols need be countable. -/
@@ -237,6 +322,26 @@ theorem isomorphismInvariant_modelsOf (φ : L.SentenceInf ι) :
   isomorphismInvariant_iff.2 fun _ _ h hc => by
     obtain ⟨e⟩ := isoSetoid_apply.1 h
     exact (e.mem_modelsOf_iff φ).1 hc
+
+/-- Model classes of infinitary sentences are fixed blocks of the logic action, on any carrier and
+for any branching index. -/
+theorem isFixedBlock_modelsOf (φ : L.SentenceInf ι) :
+    MulAction.IsFixedBlock (Equiv.Perm V) (modelsOf (V := V) φ) :=
+  (isomorphismInvariant_modelsOf φ).isFixedBlock
+
+/-- Every permutation of the carrier fixes the model class of every infinitary sentence. -/
+@[simp]
+theorem smul_modelsOf (σ : Equiv.Perm V) (φ : L.SentenceInf ι) :
+    σ • modelsOf (V := V) φ = modelsOf (V := V) φ :=
+  isFixedBlock_modelsOf φ σ
+
+/-- On a countable carrier, the model class of an infinitary sentence with countable branching is
+measurable for the invariant σ-algebra of the logic action. -/
+theorem measurableSet_iInf_invariants_modelsOf [Countable ι] [Countable V] (φ : L.SentenceInf ι) :
+    MeasurableSet[⨅ σ : Equiv.Perm V,
+        MeasurableSpace.invariants (fun c : RelationalConfiguration L V => σ • c)]
+      (modelsOf (V := V) φ) :=
+  TauCeti.measurableSet_iInf_invariants_iff.2 ⟨measurableSet_modelsOf φ, isFixedBlock_modelsOf φ⟩
 
 variable (V) in
 /-- Isomorphism of decoded structures, restricted to the configurations on `V` that decode to
