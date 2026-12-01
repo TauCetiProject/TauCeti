@@ -56,14 +56,14 @@ and increased by the correction. -/
   simp [initialNode, hn, hτ]
 
 /-- At a thin place the initial node is just the thin scale rounded up. -/
-@[simp] theorem initialNode_of_not_mem {ι : Type*} {tops thick : Set ι}
+@[simp] theorem initialNode_of_notMem_of_notMem {ι : Type*} {tops thick : Set ι}
     (bottom : ι → ℤ) (correction : ι → ℕ) (offset b w : ℝ) {τ : ι}
     (hn : τ ∉ tops) (ht : τ ∉ thick) :
     initialNode tops thick bottom correction offset b w τ = ⌈w⌉ := by
   simp [initialNode, hn, ht]
 
 /-- The step weights above the chosen nodes stay in the thick cap interval at thick places,
-and below twice the smaller cap elsewhere. The same lower bound `w` works at all places. -/
+and are at most `2 * b'` elsewhere. The same lower bound `w` works at all places. -/
 theorem stepWeight_initialNode_bounds {ι : Type*} {tops thick : Set ι} (hd : Disjoint tops thick)
     {bottom : ι → ℤ} {correction : ι → ℕ} {S h : ℕ} {m : ℕ}
     {offset b b' w : ℝ} (hw : w ≤ b') (hwb : w ≤ b) (ho₀ : 0 ≤ offset)
@@ -98,7 +98,7 @@ theorem stepWeight_initialNode_bounds {ι : Type*} {tops thick : Set ι} (hd : D
       (Int.le_ceil b).trans (by linarith [Nat.cast_nonneg (α := ℝ) (correction τ)])
     exact ⟨hwb.trans hbv, fun _ ↦ ⟨hbv, by linarith [Int.ceil_lt_add_one b]⟩,
       fun hn ↦ (hn hT).elim⟩
-  · simp only [initialNode_of_not_mem _ _ _ _ _ ht hT]
+  · simp only [initialNode_of_notMem_of_notMem _ _ _ _ _ ht hT]
     exact ⟨by linarith [Int.le_ceil w], fun h ↦ (hT h).elim,
       fun _ ↦ by linarith [Int.ceil_lt_add_one w, hS]⟩
 
