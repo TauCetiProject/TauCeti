@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
 
 /-!
 # Universal factorization rings and specialization of the free monic polynomial
@@ -17,9 +16,8 @@ reduction `R → R ⧸ I` reduces both factors modulo `I`
 `Polynomial.UniversalCoprimeFactorizationRing.homEquiv_mkₐ_comp_snd`).
 
 For `Polynomial.freeMonic`, `Polynomial.coeff_freeMonic_fin` gives the in-range coefficients as
-variables, `Polynomial.map_aeval_coeff_freeMonic` records its specialization to any monic
-polynomial of the matching `natDegree`, and `MvPolynomial.map_vietaAlgHom_freeMonic` specializes it
-along `MvPolynomial.vietaAlgHom` to `∏ j, (X - C (X j))`.
+variables, and `Polynomial.map_aeval_coeff_freeMonic` records its specialization to any monic
+polynomial of the matching `natDegree`.
 -/
 
 public section
@@ -43,29 +41,6 @@ theorem map_aeval_coeff_freeMonic {R S : Type*} [CommRing R] [CommRing S] [Algeb
   congrArg Subtype.val ((MvPolynomial.mapEquivMonic R S n).apply_symm_apply (.mk p hp hdeg))
 
 end Polynomial
-
-namespace MvPolynomial
-
-/-- Mapping `Polynomial.freeMonic R m` along `MvPolynomial.vietaAlgHom` factors it into linear
-root factors `∏ j, (Polynomial.X - Polynomial.C (X j))`. -/
-theorem map_vietaAlgHom_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
-    (Polynomial.freeMonic R m).map (vietaAlgHom R m).toRingHom =
-      ∏ j : Fin m, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin m) R)) := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim _ _
-  let P : Polynomial (MvPolynomial (Fin m) R) :=
-    ∏ j : Fin m, (Polynomial.X - Polynomial.C (X j))
-  have hmon : P.Monic :=
-    Polynomial.monic_prod_of_monic Finset.univ _ fun j _ ↦ Polynomial.monic_X_sub_C _
-  have hdeg : P.natDegree = m := by
-    simp [P, Polynomial.natDegree_finsetProd_X_sub_C_eq_card]
-  have hv_eq : vietaAlgHom R m = aeval (fun k : Fin m ↦ P.coeff k) := by
-    refine algHom_ext fun k : Fin m ↦ ?_
-    rw [aeval_X, vietaAlgHom_X]
-  rw [hv_eq]
-  exact Polynomial.map_aeval_coeff_freeMonic hmon hdeg
-
-end MvPolynomial
 
 namespace Polynomial.UniversalCoprimeFactorizationRing
 

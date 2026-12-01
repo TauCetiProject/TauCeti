@@ -21,10 +21,10 @@ and degree `m`, and for `0 < m` this means the coefficient of `Xᵐ⁻¹` vanish
 (`TauCeti.depressedWeight`).
 
 Over any commutative `R`-algebra `S`, every monic polynomial of `natDegree` `m` with
-`nextCoeff = 0` is uniquely realized by an `R`-algebra homomorphism out of
-`TauCeti.genericDepressed R m`, as characterized by `Polynomial.Monic.map_genericDepressed_eq_iff`
-(for ring homomorphisms) and `TauCeti.map_algHom_genericDepressed_eq_iff` (uniquely among
-`R`-algebra homomorphisms).
+`nextCoeff = 0` is uniquely realized by an `R`-algebra homomorphism from
+`MvPolynomial (Fin (m - 1)) R` to `S` acting coefficientwise on `TauCeti.genericDepressed R m`,
+as characterized by `Polynomial.Monic.map_genericDepressed_eq_iff` (for ring homomorphisms) and
+`TauCeti.map_algHom_genericDepressed_eq_iff` (uniquely among `R`-algebra homomorphisms).
 
 ## Main definitions
 

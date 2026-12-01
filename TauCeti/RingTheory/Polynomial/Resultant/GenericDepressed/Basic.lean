@@ -73,6 +73,7 @@ noncomputable def depressedDiscr : MvPolynomial (Fin (m - 1)) R :=
 variable {R m}
 
 /-- `depressedDiscr R m` is the discriminant of the generic depressed polynomial. -/
+@[simp]
 theorem discr_genericDepressed : (genericDepressed R m).discr = depressedDiscr R m := (rfl)
 
 /-- Evaluating `TauCeti.depressedDiscr R m` at `a : Fin (m - 1) → S` computes the discriminant of

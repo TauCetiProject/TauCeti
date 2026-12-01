@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 
 import Mathlib.RingTheory.MvPolynomial.Ideal
-import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
@@ -50,18 +49,9 @@ theorem dvd_of_C_pow_mul_dvd_of_isRegular_map_quotient {r : R} (hr : IsRegular r
       Ideal.Quotient.mk (Ideal.span {C r}) D := by
     simp [e]
   have hD' : IsRegular (Ideal.Quotient.mk (Ideal.span {C r}) D) := by
-    rw [← heD]
-    refine ⟨fun x y hxy ↦ ?_, fun x y hxy ↦ ?_⟩
-    · obtain ⟨x', rfl⟩ := e.surjective x
-      obtain ⟨y', rfl⟩ := e.surjective y
-      dsimp only at hxy
-      rw [← map_mul, ← map_mul] at hxy
-      exact congrArg e (hreg.left (e.injective hxy))
-    · obtain ⟨x', rfl⟩ := e.surjective x
-      obtain ⟨y', rfl⟩ := e.surjective y
-      dsimp only at hxy
-      rw [← map_mul, ← map_mul] at hxy
-      exact congrArg e (hreg.right (e.injective hxy))
+    rw [← heD, isRegular_iff_mem_nonZeroDivisors]
+    apply mem_nonZeroDivisors_of_injective e.symm.injective
+    simpa using isRegular_iff_mem_nonZeroDivisors.mp hreg
   intro k f hf
   rw [map_pow] at hf
   exact Ideal.dvd_of_pow_mul_dvd_of_isRegular_mk hCr hD' k f hf

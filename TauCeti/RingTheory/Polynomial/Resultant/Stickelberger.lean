@@ -8,9 +8,12 @@ module
 public import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
 public import TauCeti.RingTheory.MvPolynomial.StronglyDvd
 
+import TauCeti.LinearAlgebra.Matrix.LeibnizPart
 import TauCeti.RingTheory.MvPolynomial.SquareModFour
+import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 import TauCeti.RingTheory.Polynomial.Resultant.Normalization
+import TauCeti.RingTheory.Polynomial.UniversalFactorizationRing
 
 /-!
 # Stickelberger's congruence for binary forms
@@ -21,9 +24,9 @@ roots at infinity. Its residue modulo four is constant on each coefficient class
 so divisibility by four at one representative is strong divisibility throughout the class.
 In particular, no integral binary-form discriminant has valuation exactly one at two.
 
-The monic case uses `MvPolynomial.vietaAlgEquiv` to descend the even and odd
-parts argument from the roots, adapting the number-field proof in
-`TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger`. The identity
+The monic case (`Polynomial.Monic.exists_discr_eq_sq_sub_four_mul`) uses
+`MvPolynomial.vietaAlgEquiv` to descend the even and odd parts argument from the roots, adapting the
+number-field proof in `TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger`. The identity
 `Polynomial.discr_integralNormalization` then reduces the universal binary-form case to
 cancelling an even power of the leading variable.
 
@@ -36,6 +39,47 @@ cancelling an even power of the leading variable.
 public section
 
 open MvPolynomial
+
+namespace Polynomial
+
+private theorem exists_discr_freeMonic_eq_sq_sub_four_mul (R : Type*) [CommRing R] (n : ℕ) :
+    ∃ s t : MvPolynomial (Fin n) R, (freeMonic R n).discr = s ^ 2 - 4 * t := by
+  let A := MvPolynomial (Fin n) R
+  let M : Matrix (Fin n) (Fin n) A := Matrix.vandermonde (MvPolynomial.X (R := R))
+  have hM (σ : Equiv.Perm (Fin n)) : M.map (rename σ) = M.submatrix σ id := by
+    ext i j
+    simp [M, Matrix.vandermonde_apply]
+  have hS : M.permanent.IsSymmetric := fun σ ↦ by
+    have hperm : (rename σ) M.permanent = (M.map (rename σ)).permanent := by
+      simp [Matrix.permanent, map_sum, map_prod]
+    rw [hperm, hM, Matrix.permanent_permute_cols]
+  have hT : (M.leibnizPart 1 * M.leibnizPart (-1)).IsSymmetric := fun σ ↦ by
+    rw [map_mul, ← Matrix.leibnizPart_map, ← Matrix.leibnizPart_map, hM,
+      Matrix.leibnizPart_one_mul_leibnizPart_neg_one_submatrix_left]
+  obtain ⟨s, hs⟩ := (vietaAlgEquiv R n).surjective ⟨_, hS⟩
+  obtain ⟨t, ht⟩ := (vietaAlgEquiv R n).surjective ⟨_, hT⟩
+  refine ⟨s, t, (vietaAlgEquiv R n).injective (Subtype.ext ?_)⟩
+  rw [coe_vietaAlgEquiv_apply, vietaAlgHom_discr_freeMonic, ← Matrix.det_vandermonde]
+  have hfour : (↑(4 : symmetricSubalgebra (Fin n) R) : A) = 4 :=
+    map_ofNat (symmetricSubalgebra (Fin n) R).val 4
+  simpa [hs, ht, map_ofNat, hfour] using M.det_sq_eq_permanent_sq_sub_four_mul
+
+/-- The discriminant of a monic polynomial is a square minus four times an element of its
+coefficient ring. -/
+theorem Monic.exists_discr_eq_sq_sub_four_mul {R : Type*} [CommRing R] {f : R[X]} (hf : f.Monic) :
+    ∃ s t : R, f.discr = s ^ 2 - 4 * t := by
+  let φ := MvPolynomial.aeval (R := R) fun i : Fin f.natDegree ↦ f.coeff i
+  obtain ⟨s, t, h⟩ := exists_discr_freeMonic_eq_sq_sub_four_mul R f.natDegree
+  refine ⟨φ s, φ t, ?_⟩
+  have hmap : (freeMonic R f.natDegree).map φ.toRingHom = f :=
+    map_aeval_coeff_freeMonic hf rfl
+  calc
+    f.discr = ((freeMonic R f.natDegree).map φ.toRingHom).discr := congrArg discr hmap.symm
+    _ = φ s ^ 2 - 4 * φ t := by
+      rw [(monic_freeMonic R _).discr_map, h]
+      simp [map_ofNat]
+
+end Polynomial
 
 namespace TauCeti
 

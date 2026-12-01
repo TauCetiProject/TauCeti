@@ -205,40 +205,20 @@ section LowDegree
 `IsUnit (2 : R)`. -/
 theorem prime_depressedDiscr_two_iff {R : Type*} [CommRing R] [IsDomain R] :
     Prime (depressedDiscr R 2) ↔ IsUnit (2 : R) := by
-  rw [depressedDiscr_two]
+  rw [depressedDiscr_two, show (-4 : MvPolynomial (Fin 1) R) * MvPolynomial.X 0 =
+    MvPolynomial.C (-4 : R) * MvPolynomial.X 0 by rw [map_neg, map_ofNat]]
+  have h4 : (-4 : R) = -(2 ^ 2) := by norm_num
   constructor
-  · intro hp
-    have h2 : (2 : R) ≠ 0 := fun h ↦ by
-      apply hp.ne_zero
-      have h4 : (-4 : R) = 0 := by linear_combination -2 * h
-      calc (-4 : MvPolynomial (Fin 1) R) * MvPolynomial.X 0
-          = MvPolynomial.C (-4 : R) * MvPolynomial.X 0 := by rw [map_neg, map_ofNat]
-        _ = 0 := by rw [h4, map_zero, zero_mul]
-    have hdvd : (-4 : MvPolynomial (Fin 1) R) * MvPolynomial.X 0 ∣
-        (-2 : MvPolynomial (Fin 1) R) * (2 * MvPolynomial.X 0) := ⟨1, by ring⟩
-    rcases hp.dvd_or_dvd hdvd with ⟨q, hq⟩ | ⟨q, hq⟩
-    · have hev := congrArg (MvPolynomial.eval (fun _ ↦ (0 : R))) hq
-      simp only [map_mul, map_neg, map_ofNat, MvPolynomial.eval_X, mul_zero, zero_mul] at hev
-      exact absurd (neg_eq_zero.mp hev) h2
-    · have hmul : MvPolynomial.X 0 * (2 : MvPolynomial (Fin 1) R) =
-          MvPolynomial.X 0 * (-4 * q) := by
-        rw [mul_comm (MvPolynomial.X 0) 2, hq]; ring
-      have h2eq : (2 : MvPolynomial (Fin 1) R) = -4 * q :=
-        mul_left_cancel₀ (MvPolynomial.X_ne_zero 0) hmul
-      have hev := congrArg (MvPolynomial.eval (fun _ ↦ (0 : R))) h2eq
-      simp only [map_ofNat, map_mul, map_neg] at hev
-      exact IsUnit.of_mul_eq_one (-(MvPolynomial.eval (fun _ ↦ 0) q))
-        (mul_left_cancel₀ h2 (by linear_combination -hev))
+  · rw [prime_mul_iff]
+    rintro (⟨_, hu⟩ | ⟨hu, _⟩)
+    · exact absurd hu MvPolynomial.prime_X.not_isUnit
+    · have hu' : IsUnit (-4 : R) := by simpa using hu.map MvPolynomial.constantCoeff
+      rwa [h4, IsUnit.neg_iff, isUnit_pow_iff two_ne_zero] at hu'
   · intro hu
-    have h4 : (-4 : R) = -(2 ^ 2) := by norm_num
     have h4u : IsUnit (MvPolynomial.C (-4 : R) : MvPolynomial (Fin 1) R) := by
       rw [h4]
       exact ((hu.pow 2).neg).map MvPolynomial.C
-    have hC4 : (-4 : MvPolynomial (Fin 1) R) * MvPolynomial.X 0 =
-        MvPolynomial.C (-4 : R) * MvPolynomial.X 0 := by rw [map_neg, map_ofNat]
-    rw [hC4]
-    exact ((associated_unit_mul_left (MvPolynomial.X (0 : Fin 1) : MvPolynomial (Fin 1) R) _
-      h4u).symm).prime MvPolynomial.prime_X
+    exact (prime_isUnit_mul h4u).mpr MvPolynomial.prime_X
 
 /-- When `(2 : R) = 0`, `depressedDiscr R 2` is not prime. -/
 theorem not_prime_depressedDiscr_two_of_two_eq_zero {R : Type*} [CommRing R] (h2 : (2 : R) = 0) :
