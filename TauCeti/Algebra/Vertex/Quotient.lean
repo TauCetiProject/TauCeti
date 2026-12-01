@@ -5,7 +5,7 @@ Authors: Fedor K. Popov, jcguu95
 -/
 module
 
-public import Mathlib.Algebra.Vertex.VertexOperator
+public import TauCeti.Algebra.Vertex.VertexOperator
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
