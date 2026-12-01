@@ -112,17 +112,16 @@ theorem sum_smul_wittenLaplacian_funSMulₗ_apply (o : Manifold.Orientation I M 
         J a x ^ 2 • (t • (wittenHessianTerm o f hkl α).val x +
           (t ^ 2 * ‖Manifold.mgradient I f x‖ ^ 2) • α.val x)) := by
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [wittenLaplacian_apply, wittenHessianTerm_funSMulₗ, SmoothForm.coe_funSMulₗ,
-      SmoothForm.coe_funSMulₗ, smul_add, smul_add, hΔ]
-    module
+    simp only [wittenLaplacian_apply, wittenHessianTerm_funSMulₗ, SmoothForm.coe_funSMulₗ]
+    linear_combination (norm := module) hΔ a
   -- Summing, `∑ₐ Jₐ (Jₐ α) = α` and `∑ₐ Jₐ² = 1`.
   have hΔsum : ∑ a, (SmoothForm.hodgeLaplacian o hkl
       (SmoothForm.funSMulₗ (J a) (SmoothForm.funSMulₗ (J a) α))).val x =
         (SmoothForm.hodgeLaplacian o hkl α).val x := by
     rw [← Finset.sum_apply, ← Submodule.coe_sum, ← map_sum, SmoothForm.sum_funSMulₗ_funSMulₗ hJ]
-  rw [hsum, Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib,
-    ← Finset.smul_sum, hΔsum, ← Finset.sum_smul, ← Finset.sum_div, hJ, ← Finset.sum_smul,
-    ← Finset.sum_smul, hJ, wittenLaplacian_apply]
+  rw [hsum]
+  simp only [Finset.sum_add_distrib, ← Finset.smul_sum, ← Finset.sum_smul, ← Finset.sum_div,
+    hΔsum, hJ, wittenLaplacian_apply]
   module
 
 /-- **The integrated IMS localization formula for the Witten Laplacian**: for smooth functions
