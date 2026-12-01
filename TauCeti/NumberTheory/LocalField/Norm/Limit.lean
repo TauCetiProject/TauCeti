@@ -84,6 +84,8 @@ preceding coordinate. -/
 theorem mem_principalUnitNormLimit {u : ∀ n, Additive (unitFiltration (K n) 1)} :
     u ∈ principalUnitNormLimit K p ↔
       ∀ n, principalUnitNormLinear (K n) (K (n + 1)) p (u (n + 1)) = u n := by
+  -- The product uses bundled `ModuleCat` stages. In the final type match, `using!`
+  -- lets `Functor.ofOpSequence` unfold to the native principal-unit modules.
   simpa only [principalUnitNormTower_transition, ContinuousLinearMap.coe_coe] using!
     (principalUnitNormTower K p).mem_limWithTopology (x := u)
 
@@ -121,6 +123,8 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → principalUnit
 @[simp, simp↓]
 theorem principalUnitNormLinear_val_succ (n : ℕ) (u : principalUnitNormLimit K p) :
     principalUnitNormLinear (K n) (K (n + 1)) p (u.val (n + 1)) = u.val n := by
+  -- As in `mem_principalUnitNormLimit`, the final type match identifies the bundled
+  -- stage with the native principal-unit module at that level.
   simpa only [principalUnitNormTower_transition, ContinuousLinearMap.coe_coe] using!
     (principalUnitNormTower K p).transition_val_limWithTopology_succ u n
 
@@ -172,6 +176,8 @@ def lift (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     E →L[ℤ_[p]] principalUnitNormLimit K p :=
   (principalUnitNormTower K p).limWithTopologyLift f fun n ↦ by
     rw [principalUnitNormTower_transition]
+    -- The generic lift asks for compatibility of the underlying linear maps. The final type
+    -- match unfolds the bundled stages to the principal-unit modules used in `hf`.
     simpa only [ContinuousLinearMap.toLinearMap_comp] using!
       congrArg ContinuousLinearMap.toLinearMap (hf n)
 

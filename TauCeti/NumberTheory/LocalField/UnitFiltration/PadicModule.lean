@@ -13,9 +13,12 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 /-!
 # The p-adic module of principal units
 
-The unit filtration gives the multiplicative group of a local field a basis of open subgroups.
-The positive-depth steps are compact abelian pro-`p` groups. Written additively, they carry
-the continuous `ℤ_[p]`-action given by p-adic powers.
+Written additively, the positive-depth filtration subgroups are `ℤ_[p]`-modules.
+Scalar multiplication is given by p-adic powers and is continuous for the subspace topology.
+The theorem `TauCeti.toMul_smul_unitFiltration` gives the scalar action in multiplicative notation.
+
+The construction uses the compactness and open-subgroup basis from `UnitFiltration.Basic`
+and the pro-`p` property from `UnitFiltration.ProP`.
 -/
 
 public section
