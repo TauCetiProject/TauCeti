@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.NumberTheory.NumberField.Discriminant.Tower
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # Relative different and discriminant of quadratic extensions
@@ -64,33 +65,28 @@ theorem NumberField.RingOfIntegers.sub_mapAlgEquiv_mem_differentIdeal (σ : L �
   · subst hσ
     rw [NumberField.RingOfIntegers.mapAlgEquiv_one_apply, sub_self]
     exact zero_mem _
-  have h_mem : ((y - NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) ∈
-      IsLocalization.coeSubmodule L (differentIdeal (𝓞 K) (𝓞 L)) := by
-    rw [coeSubmodule_differentIdeal _ K, mem_div_iff_forall_mul_mem]
-    intro x hx
-    have h_trace (u : 𝓞 L) : IsIntegral ℤ (algebraMap K L (trace K L (x * u))) := by
-      have hint : IsIntegral (𝓞 K) (trace K L (x * u)) := by
-        simpa only [Algebra.traceForm_apply] using
-          mem_traceDual_iff_isIntegral.mp hx u (mem_one.mpr ⟨u, rfl⟩)
-      exact isIntegral_trans (A := 𝓞 K) _ hint.algebraMap
-    have h_tr (z : L) : algebraMap K L (trace K L z) = z + σ z :=
-      Algebra.IsQuadraticExtension.algebraMap_trace_eq_add K L hσ z
-    have h_eq : (((y - NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) * x) =
-        algebraMap K L (trace K L (x * y)) -
-          ((NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) *
-            algebraMap K L (trace K L (x * (1 : 𝓞 L))) := by
-      simp only [h_tr, map_mul, map_sub, map_one, mul_one,
-        ← NumberField.RingOfIntegers.coe_eq_algebraMap,
-        NumberField.RingOfIntegers.mapAlgEquiv_apply]
-      ring
-    have hint_prod : IsIntegral ℤ
-        (((y - NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) * x) := by
-      rw [h_eq]
-      exact (h_trace y).sub
-        ((NumberField.RingOfIntegers.mapAlgEquiv σ y).isIntegral_coe.mul (h_trace 1))
-    exact mem_one.mpr ((IsIntegralClosure.isIntegral_iff (A := 𝓞 L)).mp hint_prod)
-  obtain ⟨z, hz, hzy⟩ := (IsLocalization.mem_coeSubmodule L _).mp h_mem
-  exact NumberField.RingOfIntegers.coe_injective hzy ▸ hz
+  refine (TauCeti.mem_differentIdeal_iff_forall_mem_traceDual (K := K) (L := L)).mpr fun x hx ↦ ?_
+  have h_trace (u : 𝓞 L) : IsIntegral ℤ (algebraMap K L (trace K L (x * u))) := by
+    have hint : IsIntegral (𝓞 K) (trace K L (x * u)) := by
+      simpa only [Algebra.traceForm_apply] using
+        mem_traceDual_iff_isIntegral.mp hx u (mem_one.mpr ⟨u, rfl⟩)
+    exact isIntegral_trans (A := 𝓞 K) _ hint.algebraMap
+  have h_tr (z : L) : algebraMap K L (trace K L z) = z + σ z :=
+    Algebra.IsQuadraticExtension.algebraMap_trace_eq_add K L hσ z
+  have h_eq : x * algebraMap (𝓞 L) L (y - NumberField.RingOfIntegers.mapAlgEquiv σ y) =
+      algebraMap K L (trace K L (x * y)) -
+        ((NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) *
+          algebraMap K L (trace K L (x * (1 : 𝓞 L))) := by
+    simp only [h_tr, map_mul, map_sub, map_one, mul_one,
+      ← NumberField.RingOfIntegers.coe_eq_algebraMap,
+      NumberField.RingOfIntegers.mapAlgEquiv_apply]
+    ring
+  have hint_prod : IsIntegral ℤ
+      (x * algebraMap (𝓞 L) L (y - NumberField.RingOfIntegers.mapAlgEquiv σ y)) := by
+    rw [h_eq]
+    exact (h_trace y).sub
+      ((NumberField.RingOfIntegers.mapAlgEquiv σ y).isIntegral_coe.mul (h_trace 1))
+  exact mem_one.mpr ((IsIntegralClosure.isIntegral_iff (A := 𝓞 L)).mp hint_prod)
 
 /-- If `y - mapAlgEquiv σ y` is a unit in `𝓞 L` for a `K`-automorphism `σ` of a quadratic
 extension `L / K` of number fields, then `differentIdeal (𝓞 K) (𝓞 L) = ⊤`. -/
