@@ -540,12 +540,18 @@ theorem duistermaatHeckmanMeasure_smul_sphereAreaForm_mul_height (r : ℝ) :
       ENNReal.ofReal |r⁻¹| • volume.restrict (Icc (-|r|) |r|) := by
     rw [← hpre, ← Measure.restrict_map (measurable_const_mul r) measurableSet_Icc,
       Real.map_volume_mul_left hr, Measure.restrict_smul]
-  rw [show (fun x : S² ↦ r * (x : ℝ³) 2) = (r * ·) ∘ fun x : S² ↦ (x : ℝ³) 2 from rfl,
-    SmoothTwoForm.duistermaatHeckmanMeasure_comp (measurable_const_mul r) measurable_height,
-    duistermaatHeckmanMeasure_sphereAreaForm_height,
-    Measure.map_smul _ (measurable_const_mul r).aemeasurable, hmap, smul_smul, smul_smul,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), pow_one, abs_inv,
-    mul_right_comm, mul_inv_cancel₀ (abs_ne_zero.2 hr), one_mul]
+  -- The moment map `r h` is the composite `(r * ·) ∘ h`, so its measure is a pushforward.
+  have hcomp : sphereAreaForm.duistermaatHeckmanMeasure 1 (fun x : S² ↦ r * (x : ℝ³) 2) =
+      (sphereAreaForm.duistermaatHeckmanMeasure 1 fun x : S² ↦ (x : ℝ³) 2).map (r * ·) :=
+    SmoothTwoForm.duistermaatHeckmanMeasure_comp (g := (r * ·)) (μ := fun x : S² ↦ (x : ℝ³) 2)
+      (measurable_const_mul r) measurable_height
+  rw [hcomp, duistermaatHeckmanMeasure_sphereAreaForm_height,
+    Measure.map_smul _ (measurable_const_mul r).aemeasurable, hmap, smul_smul, smul_smul]
+  congr 1
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [abs_inv]
+  field_simp
 
 /-- **The Duistermaat–Heckman measure of `S² × S²`.** Let the torus `S¹ × S¹` rotate the two
 factors of `S² × S²` about their vertical axes, with the product of the forms `r σ` and `s σ` of
@@ -572,14 +578,19 @@ theorem liouvilleMeasure_prod_sphereAreaForm_setOf_mem_Icc {r s a b c d : ℝ} (
         {p : S² × S² | r * (p.1 : ℝ³) 2 ∈ Icc a b ∧ s * (p.2 : ℝ³) 2 ∈ Icc c d} =
       ENNReal.ofReal (2 * π) ^ 2 * ENNReal.ofReal (b - a) * ENNReal.ofReal (d - c) := by
   have hS : MeasurableSet (Icc a b ×ˢ Icc c d) := measurableSet_Icc.prod measurableSet_Icc
-  rw [show {p : S² × S² | r * (p.1 : ℝ³) 2 ∈ Icc a b ∧ s * (p.2 : ℝ³) 2 ∈ Icc c d} =
+  have hset : {p : S² × S² | r * (p.1 : ℝ³) 2 ∈ Icc a b ∧ s * (p.2 : ℝ³) 2 ∈ Icc c d} =
       Prod.map (fun x : S² ↦ r * (x : ℝ³) 2) (fun y : S² ↦ s * (y : ℝ³) 2) ⁻¹'
-        (Icc a b ×ˢ Icc c d) from rfl,
-    ← SmoothTwoForm.duistermaatHeckmanMeasure_apply
+        (Icc a b ×ˢ Icc c d) := by
+    ext p
+    simp only [mem_ofPred_eq, mem_preimage, mem_prod, Prod.map_fst, Prod.map_snd]
+  have hrect : volume.restrict (Icc (-|r|) |r| ×ˢ Icc (-|s|) |s|) (Icc a b ×ˢ Icc c d) =
+      ENNReal.ofReal (b - a) * ENNReal.ofReal (d - c) := by
+    rw [Measure.restrict_apply hS, prod_inter_prod, inter_eq_left.2 (Icc_subset_Icc ha hb),
+      inter_eq_left.2 (Icc_subset_Icc hc hd)]
+    rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
+  rw [hset, ← SmoothTwoForm.duistermaatHeckmanMeasure_apply
       ((measurable_const_mul_height r).prodMap (measurable_const_mul_height s)) hS,
-    duistermaatHeckmanMeasure_prod_sphereAreaForm_mul_height, smul_apply,
-    Measure.restrict_apply hS, prod_inter_prod, inter_eq_left.2 (Icc_subset_Icc ha hb),
-    inter_eq_left.2 (Icc_subset_Icc hc hd), Measure.volume_eq_prod, Measure.prod_prod,
-    Real.volume_Icc, Real.volume_Icc, smul_eq_mul, mul_assoc]
+    duistermaatHeckmanMeasure_prod_sphereAreaForm_mul_height, smul_apply, hrect, smul_eq_mul,
+    mul_assoc]
 
 end TauCeti
