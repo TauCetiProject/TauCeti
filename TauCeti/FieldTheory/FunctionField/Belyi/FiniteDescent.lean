@@ -249,8 +249,8 @@ theorem finiteDimensional_fieldOfModuli [IsGalois ℚ k] (c : IsoClass k) :
 moduli of a class over `ℚ` is its true orbit size. -/
 theorem finrank_fieldOfModuli_eq_trueOrbitSize [IsGalois ℚ k] (c : IsoClass k) :
     Module.finrank ℚ c.fieldOfModuli = c.trueOrbitSize := by
-  rw [fieldOfModuli_def, IntermediateField.fixedField_eq_fixedPoints]
-  exact (Subgroup.finrank_fixedPoints_of_isOpen c.isOpen_stabilizer).trans
+  rw [fieldOfModuli_def]
+  exact (OpenSubgroup.finrank_fixedField ⟨_, c.isOpen_stabilizer⟩).trans
     c.trueOrbitSize_eq_index.symm
 
 /-- **Galois orbits are finite**: over a field `k` algebraic over `ℚ`, such as

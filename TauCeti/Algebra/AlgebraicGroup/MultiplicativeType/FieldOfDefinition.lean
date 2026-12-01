@@ -235,18 +235,21 @@ theorem cocharacterFieldOfDefinition_le_iff {F : IntermediateField k (AlgebraicC
 /-- The field of definition of a geometric cocharacter is a finite extension of the base. -/
 instance instFiniteDimensionalCocharacterFieldOfDefinition (μ : cocharacterLattice T) :
     FiniteDimensional k (cocharacterFieldOfDefinition T μ) := by
-  rw [cocharacterFieldOfDefinition_def, IntermediateField.fixedField_eq_fixedPoints]
-  exact Subgroup.finiteDimensional_fixedPoints_of_isOpen (isOpen_cocharacterStabilizer μ)
+  rw [cocharacterFieldOfDefinition_def]
+  exact OpenSubgroup.finiteDimensional_fixedField ⟨_, isOpen_cocharacterStabilizer μ⟩
 
 /-- **The degree of the field of definition is the size of the Galois orbit** of the
 cocharacter. -/
 theorem finrank_cocharacterFieldOfDefinition (μ : cocharacterLattice T) :
     Module.finrank k (cocharacterFieldOfDefinition T μ) =
       Nat.card (MulAction.orbit (Field.absoluteGaloisGroup k) μ) := by
-  rw [cocharacterFieldOfDefinition_def, IntermediateField.fixedField_eq_fixedPoints]
-  exact (Subgroup.finrank_fixedPoints_of_isOpen (isOpen_cocharacterStabilizer μ)).trans
-    ((MulAction.index_stabilizer (Field.absoluteGaloisGroup k) μ).trans
-      (Nat.card_coe_set_eq _).symm)
+  rw [cocharacterFieldOfDefinition_def,
+    OpenSubgroup.finrank_fixedField ⟨_, isOpen_cocharacterStabilizer μ⟩]
+  -- `cocharacterStabilizer T μ` is by definition the stabilizer of `μ` in
+  -- `Field.absoluteGaloisGroup k`, Mathlib's named copy of `Gal(AlgebraicClosure k/k)` with no
+  -- bridge lemma, so Mathlib's index formula for that stabilizer is this goal.
+  exact (MulAction.index_stabilizer (Field.absoluteGaloisGroup k) μ).trans
+    (Nat.card_coe_set_eq _).symm
 
 /-- The field of definition is the base field exactly when the cocharacter is Galois-invariant,
 that is, defined over `k`. -/

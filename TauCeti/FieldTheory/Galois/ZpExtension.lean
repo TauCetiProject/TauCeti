@@ -198,8 +198,8 @@ instance finiteDimensional_layer (n : ℕ) : FiniteDimensional K (E.layer n) :=
 @[simp]
 theorem finrank_layer (n : ℕ) : Module.finrank K (E.layer n) = p ^ n := by
   have := E.isGalois
-  rw [layer, IntermediateField.fixedField_eq_fixedPoints]
-  exact (Subgroup.finrank_fixedPoints_of_isOpen (E.layerSubgroup n).isOpen).trans
+  rw [layer]
+  exact (OpenSubgroup.finrank_fixedField (E.layerSubgroup n).toOpenSubgroup).trans
     (E.index_layerSubgroup n)
 
 /-- The layers increase strictly. -/

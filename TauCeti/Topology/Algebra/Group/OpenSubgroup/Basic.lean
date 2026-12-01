@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
@@ -47,6 +48,8 @@ A compact set meets only finitely many left cosets of an open subgroup
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
+* `ContinuousMulEquiv.openSubgroupOrderIso`: transport of open subgroups along an isomorphism
+  of topological groups.
 -/
 
 public section
@@ -208,3 +211,59 @@ theorem isOpen_conjAct_smul_subgroupOf {G : Type*} [Group G] [TopologicalSpace G
   H.subgroupOf_isOpen _ (by rw [coe_pointwise_smul]; exact hK.smul _)
 
 end Subgroup
+
+namespace ContinuousMulEquiv
+
+section Transport
+
+variable {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpace H]
+
+/-- A topological group isomorphism transports open subgroups, preserving inclusion. -/
+def openSubgroupOrderIso (e : G ≃ₜ* H) : OpenSubgroup G ≃o OpenSubgroup H where
+  toFun U :=
+    { toSubgroup := e.toMulEquiv.mapSubgroup U.toSubgroup
+      isOpen' := by
+        -- The carrier of `Subgroup.map` is stored as an existential rather than an image.
+        change IsOpen (e '' (U : Set G))
+        exact e.toHomeomorph.isOpen_image.mpr U.isOpen }
+  invFun V :=
+    { toSubgroup := e.toMulEquiv.mapSubgroup.symm V.toSubgroup
+      isOpen' := by
+        -- The carrier of `Subgroup.map` is stored as an existential rather than an image.
+        change IsOpen (e.symm '' (V : Set H))
+        exact e.symm.toHomeomorph.isOpen_image.mpr V.isOpen }
+  left_inv U := OpenSubgroup.toSubgroup_injective (e.toMulEquiv.mapSubgroup.left_inv U.toSubgroup)
+  right_inv V := OpenSubgroup.toSubgroup_injective (e.toMulEquiv.mapSubgroup.right_inv V.toSubgroup)
+  map_rel_iff' := e.toMulEquiv.mapSubgroup.map_rel_iff
+
+/-- The underlying subgroup transported by `ContinuousMulEquiv.openSubgroupOrderIso` is the
+image of the original subgroup. -/
+@[simp]
+theorem openSubgroupOrderIso_apply_toSubgroup (e : G ≃ₜ* H) (U : OpenSubgroup G) :
+    (e.openSubgroupOrderIso U).toSubgroup = U.toSubgroup.map e.toMulEquiv.toMonoidHom :=
+  (rfl)
+
+/-- The inverse transport of an open subgroup is its image under the inverse topological group
+isomorphism. -/
+@[simp]
+theorem openSubgroupOrderIso_symm_apply_toSubgroup (e : G ≃ₜ* H) (V : OpenSubgroup H) :
+    (e.openSubgroupOrderIso.symm V).toSubgroup = V.toSubgroup.map e.symm.toMulEquiv.toMonoidHom :=
+  (rfl)
+
+/-- An element lies in a transported open subgroup exactly when its inverse image lies in the
+original one. -/
+@[simp]
+theorem mem_openSubgroupOrderIso (e : G ≃ₜ* H) (U : OpenSubgroup G) {h : H} :
+    h ∈ e.openSubgroupOrderIso U ↔ e.symm h ∈ U :=
+  Subgroup.mem_map_equiv
+
+/-- An element lies in an inversely transported open subgroup exactly when its image lies in the
+original one. -/
+@[simp]
+theorem mem_openSubgroupOrderIso_symm (e : G ≃ₜ* H) (V : OpenSubgroup H) {g : G} :
+    g ∈ e.openSubgroupOrderIso.symm V ↔ e g ∈ V :=
+  Subgroup.mem_map_equiv
+
+end Transport
+
+end ContinuousMulEquiv

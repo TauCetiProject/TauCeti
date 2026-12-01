@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.GroupAction.FixedPoints
 import TauCeti.Topology.Algebra.MulAction.Discrete
@@ -58,14 +59,14 @@ formulas, and the open-subgroup / finite-extension correspondence transfer to `�
   locally constant and fix `j(K)`.
 * `MonoidHom.range_eq_fixingSubgroup_of_smul_eq_smul`,
   `MonoidHom.index_range_eq_finrank_of_smul_eq_smul`,
-  `MonoidHom.isClosedEmbedding_of_smul_eq_smul`, `MonoidHom.isOpenEmbedding_of_smul_eq_smul`:
-  image, index-degree equality, closed-embedding, and finite-degree open-embedding theorems for
-  compatible homomorphisms.
+  `MonoidHom.isOpenEmbedding_of_smul_eq_smul`:
+  image, index-degree equality, and finite-degree open-embedding theorems for compatible
+  homomorphisms.
 * `IntermediateField.fixedPoints_fixingSubgroup`,
   `TauCeti.IsProfiniteGaloisGroup.fixingSubgroup_isClosed`,
   `IntermediateField.fixingSubgroup_isClosed_of_isProfiniteGaloisGroup`,
   `Subgroup.fixingSubgroup_fixedPoints`, `Subgroup.finrank_fixedPoints`,
-  `Subgroup.finrank_fixedPoints_of_isOpen`,
+  `Subgroup.finrank_fixedPoints_of_isOpen`, `OpenSubgroup.finrank_fixedField`,
   `IntermediateField.isOpen_fixingSubgroup_iff_finiteDimensional`,
   `TauCeti.IsProfiniteGaloisGroup.finiteIntermediateFieldEquivOpenSubgroup`: the infinite Galois
   correspondence, closed/open-subgroup fixed-field degree formulas, and the order isomorphism
@@ -299,17 +300,18 @@ theorem _root_.RingHom.restrictContinuousMonoidHom_eq_iff [TopologicalSpace Γ]
   exact G.faithful.eq_of_smul_eq_smul fun x ↦
     j.injective ((j.restrictContinuousMonoidHom_smul h_lc h_fix g' x).trans (h x).symm)
 
-/-- A map between profinite Galois groups that intertwines their actions along a ring homomorphism
-`j : Ω →+* Ω'` is continuous. -/
+/-- A map from a topological monoid `Γ'` to a profinite Galois group `Γ` that intertwines their
+actions along a ring homomorphism `j : Ω →+* Ω'` is continuous whenever the orbit maps
+`g ↦ g • j x` are locally constant for every `x : Ω`. -/
 theorem _root_.RingHom.continuous_of_apply_smul_eq [TopologicalSpace Γ]
-    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' K' Ω' : Type*} [Group Γ'] [TopologicalSpace Γ']
-    [Field K'] [Field Ω'] [Algebra K' Ω'] [MulSemiringAction Γ' Ω']
-    [G' : IsProfiniteGaloisGroup Γ' K' Ω'] (j : Ω →+* Ω') {φ : Γ' → Γ}
-    (hφ : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x) :
+    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [Monoid Γ'] [TopologicalSpace Γ']
+    [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω') {φ : Γ' → Γ}
+    (hφ : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
+    (h_lc : ∀ x : Ω, IsLocallyConstant fun g : Γ' ↦ g • j x) :
     Continuous φ :=
   have := G.faithful
   continuous_of_isLocallyConstant_smul (fun x ↦ isLocallyConstant_smul (G.isOpen_stabilizer x))
-    j.injective hφ fun x ↦ isLocallyConstant_smul (G'.isOpen_stabilizer (j x))
+    j.injective hφ h_lc
 
 /-- For a faithful action of `Γ` on `Ω` and a profinite Galois group `Γ'` of `Ω / L`, the range
 of a homomorphism `φ : Γ' →* Γ` compatible with the actions on `Ω` is the subgroup of `Γ` fixing
@@ -345,19 +347,6 @@ theorem _root_.MonoidHom.index_range_eq_finrank_of_smul_eq_smul [TopologicalSpac
     simp [TauCeti.mem_embeddingSubgroup_iff, mem_fixingSubgroup_iff]
   rw [← hcomap, Subgroup.index_comap_of_surjective _ G.toAlgAut_surjective,
     TauCeti.index_embeddingSubgroup]
-
-/-- For profinite Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, a homomorphism `φ : Γ' →* Γ`
-compatible with the actions on `Ω` is a closed embedding. -/
-theorem _root_.MonoidHom.isClosedEmbedding_of_smul_eq_smul [TopologicalSpace Γ]
-    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' L : Type*} [Group Γ'] [TopologicalSpace Γ'] [Field L]
-    [Algebra L Ω] [MulSemiringAction Γ' Ω] [J : IsProfiniteGaloisGroup Γ' L Ω]
-    (φ : Γ' →* Γ) (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
-    Topology.IsClosedEmbedding φ :=
-  have := G.faithful
-  have := J.faithful
-  TauCeti.isClosedEmbedding_of_smul_eq_smul
-    (fun x ↦ isLocallyConstant_smul (G.isOpen_stabilizer x))
-    (fun x ↦ isLocallyConstant_smul (J.isOpen_stabilizer x)) φ hφ
 
 /-- For `K ⊆ L ⊆ Ω` with `L / K` finite and profinite Galois groups `Γ` of `Ω / K` and `Γ'` of
 `Ω / L`, a homomorphism `φ : Γ' →* Γ` compatible with the actions on `Ω` is an open embedding. -/
@@ -443,6 +432,13 @@ theorem _root_.Subgroup.finrank_fixedPoints_of_isOpen [TopologicalSpace Γ]
   have := Subgroup.isClosed_of_isOpen U hU
   U.finrank_fixedPoints
 
+/-- The fixed field of an open subgroup of `Gal(Ω/K)` has degree `U.toSubgroup.index` over `K`. -/
+theorem _root_.OpenSubgroup.finrank_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
+    [IsGalois K Ω] (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
+    Module.finrank K (IntermediateField.fixedField U.toSubgroup) = U.toSubgroup.index := by
+  rw [IntermediateField.fixedField_eq_fixedPoints]
+  exact Subgroup.finrank_fixedPoints_of_isOpen U.isOpen
+
 /-- An intermediate field `E` of `Ω / K` has an open fixing subgroup in `Γ` if and only if `E`
 is finite-dimensional over `K`. -/
 theorem _root_.IntermediateField.isOpen_fixingSubgroup_iff_finiteDimensional [TopologicalSpace Γ]
@@ -456,9 +452,49 @@ theorem _root_.IntermediateField.isOpen_fixingSubgroup_iff_finiteDimensional [To
   rw [hpre, G.toAlgAutContinuousMulEquiv.toHomeomorph.isOpen_preimage]
   exact InfiniteGalois.isOpen_iff_finite E
 
-private theorem isSeparable_top (K Ω : Type*) [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω] :
-    Algebra.IsSeparable K (⊤ : IntermediateField K Ω) :=
-  AlgEquiv.Algebra.isSeparable (IntermediateField.topEquiv (F := K) (E := Ω)).symm
+private def finiteSubextensionTopOrderIso (K Ω : Type*) [Field K] [Field Ω] [Algebra K Ω] :
+    {E : IntermediateField K Ω // FiniteDimensional K E} ≃o
+      {M : IntermediateField K Ω // M ≤ (⊤ : IntermediateField K Ω) ∧ FiniteDimensional K M} where
+  toFun E := ⟨E.val, le_top, E.prop⟩
+  invFun M := ⟨M.val, M.prop.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+private theorem finiteSubextensionTopOrderIso_apply (K Ω : Type*) [Field K] [Field Ω]
+    [Algebra K Ω] (E : {E : IntermediateField K Ω // FiniteDimensional K E}) :
+    (finiteSubextensionTopOrderIso K Ω E).val = E.val :=
+  rfl
+
+@[simp]
+private theorem finiteSubextensionTopOrderIso_symm_apply (K Ω : Type*) [Field K] [Field Ω]
+    [Algebra K Ω]
+    (M : {M : IntermediateField K Ω // M ≤ (⊤ : IntermediateField K Ω) ∧ FiniteDimensional K M}) :
+    ((finiteSubextensionTopOrderIso K Ω).symm M).val = M.val :=
+  rfl
+
+private def openSubgroupFixingTopOrderIso (K Ω : Type*) [Field K] [Field Ω] [Algebra K Ω] :
+    {U : OpenSubgroup Gal(Ω/K) // (⊤ : IntermediateField K Ω).fixingSubgroup ≤ U.toSubgroup} ≃o
+      OpenSubgroup Gal(Ω/K) where
+  toFun U := U.val
+  invFun V := ⟨V, (IntermediateField.fixingSubgroup_top (F := K) (E := Ω)).symm ▸ bot_le⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+private theorem openSubgroupFixingTopOrderIso_apply (K Ω : Type*) [Field K] [Field Ω]
+    [Algebra K Ω]
+    (U : {U : OpenSubgroup Gal(Ω/K) // (⊤ : IntermediateField K Ω).fixingSubgroup ≤ U.toSubgroup}) :
+    openSubgroupFixingTopOrderIso K Ω U = U.val :=
+  rfl
+
+@[simp]
+private theorem openSubgroupFixingTopOrderIso_symm_apply_val (K Ω : Type*) [Field K] [Field Ω]
+    [Algebra K Ω] (V : OpenSubgroup Gal(Ω/K)) :
+    ((openSubgroupFixingTopOrderIso K Ω).symm V).val = V :=
+  rfl
 
 /-- The Galois correspondence between finite-dimensional intermediate fields of `Ω / K` and open
 subgroups of `Γ` in reverse order. -/
@@ -467,42 +503,32 @@ noncomputable def finiteIntermediateFieldEquivOpenSubgroup (Γ K Ω : Type*) [Gr
     [G : IsProfiniteGaloisGroup Γ K Ω] :
     {E : IntermediateField K Ω // FiniteDimensional K E} ≃o (OpenSubgroup Γ)ᵒᵈ :=
   have := G.isGalois
-  have := isSeparable_top K Ω
-  let eTop : {E : IntermediateField K Ω // FiniteDimensional K E} ≃o
-      {M : IntermediateField K Ω // M ≤ (⊤ : IntermediateField K Ω) ∧ FiniteDimensional K M} :=
-    { toFun := fun E ↦ ⟨E.val, le_top, E.prop⟩
-      invFun := fun M ↦ ⟨M.val, M.prop.2⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_rel_iff' := Iff.rfl }
-  let e := G.toAlgAutContinuousMulEquiv
-  let eSub : {U : OpenSubgroup Gal(Ω/K) //
-      (⊤ : IntermediateField K Ω).fixingSubgroup ≤ U.toSubgroup} ≃o OpenSubgroup Γ :=
-    { toFun := fun U ↦ U.val.comap e e.continuous
-      invFun := fun V ↦ ⟨V.comap e.symm e.symm.continuous, by
-        rw [IntermediateField.fixingSubgroup_top]
-        exact bot_le⟩
-      left_inv := fun U ↦ Subtype.ext <| OpenSubgroup.toSubgroup_injective <| by
-        ext σ
-        simp
-      right_inv := fun V ↦ OpenSubgroup.toSubgroup_injective <| by
-        ext g
-        simp
-      map_rel_iff' := fun {U₁ U₂} ↦
-        ⟨fun h σ hσ ↦ by simpa using h (by simpa using hσ : e.symm σ ∈ U₁.val.comap e e.continuous),
-          fun h g hg ↦ h hg⟩ }
-  eTop.trans <|
+  have : Algebra.IsSeparable K (⊤ : IntermediateField K Ω) :=
+    (IntermediateField.isSeparable_top K Ω).mpr inferInstance
+  (finiteSubextensionTopOrderIso K Ω).trans <|
     (IntermediateField.finiteSubextensionEquivOpenSubgroup (⊤ : IntermediateField K Ω)).trans
-      eSub.dual
+      ((openSubgroupFixingTopOrderIso K Ω).trans
+        G.toAlgAutContinuousMulEquiv.symm.openSubgroupOrderIso).dual
 
 @[simp]
 theorem finiteIntermediateFieldEquivOpenSubgroup_apply [TopologicalSpace Γ]
     [G : IsProfiniteGaloisGroup Γ K Ω] (E : {E : IntermediateField K Ω // FiniteDimensional K E}) :
     (OrderDual.ofDual (finiteIntermediateFieldEquivOpenSubgroup Γ K Ω E)).toSubgroup =
       fixingSubgroup Γ (E.val : Set Ω) := by
+  have := G.isGalois
+  have : Algebra.IsSeparable K (⊤ : IntermediateField K Ω) :=
+    (IntermediateField.isSeparable_top K Ω).mpr inferInstance
+  dsimp only [finiteIntermediateFieldEquivOpenSubgroup]
+  rw [OrderIso.trans_apply, OrderIso.trans_apply, OrderIso.dual_apply, OrderDual.ofDual_toDual,
+    OrderIso.trans_apply]
   ext g
-  simp [finiteIntermediateFieldEquivOpenSubgroup, mem_fixingSubgroup_iff,
-    IntermediateField.mem_fixingSubgroup_iff]
+  rw [OpenSubgroup.mem_toSubgroup, ContinuousMulEquiv.mem_openSubgroupOrderIso,
+    ContinuousMulEquiv.symm_symm, ← OpenSubgroup.mem_toSubgroup,
+    openSubgroupFixingTopOrderIso_apply,
+    IntermediateField.finiteSubextensionEquivOpenSubgroup_apply,
+    finiteSubextensionTopOrderIso_apply, IntermediateField.mem_fixingSubgroup_iff,
+    mem_fixingSubgroup_iff]
+  simp
 
 @[simp]
 theorem finiteIntermediateFieldEquivOpenSubgroup_symm_apply [TopologicalSpace Γ]
@@ -510,12 +536,19 @@ theorem finiteIntermediateFieldEquivOpenSubgroup_symm_apply [TopologicalSpace Γ
     ((finiteIntermediateFieldEquivOpenSubgroup Γ K Ω).symm (OrderDual.toDual U)).val =
       FixedPoints.intermediateField (F := K) U.toSubgroup := by
   have := G.isGalois
-  have := isSeparable_top K Ω
+  have : Algebra.IsSeparable K (⊤ : IntermediateField K Ω) :=
+    (IntermediateField.isSeparable_top K Ω).mpr inferInstance
   have hsep : separableClosure K Ω = ⊤ :=
     eq_top_iff.mpr (le_separableClosure K Ω ⊤)
+  dsimp only [finiteIntermediateFieldEquivOpenSubgroup]
+  rw [OrderIso.symm_trans_apply, OrderIso.symm_trans_apply, OrderIso.dual_symm_apply,
+    OrderIso.symm_trans_apply, OrderDual.ofDual_toDual, finiteSubextensionTopOrderIso_symm_apply,
+    IntermediateField.finiteSubextensionEquivOpenSubgroup_symm_apply,
+    openSubgroupFixingTopOrderIso_symm_apply_val,
+    ContinuousMulEquiv.openSubgroupOrderIso_symm_apply_toSubgroup, hsep, inf_top_eq]
   ext x
-  simp [finiteIntermediateFieldEquivOpenSubgroup, hsep, IntermediateField.mem_fixedField_iff,
-    FixedPoints.mem_intermediateField_iff, G.toAlgAutContinuousMulEquiv.symm.surjective.forall]
+  simp [IntermediateField.mem_fixedField_iff, FixedPoints.mem_intermediateField_iff,
+    G.toAlgAutContinuousMulEquiv.symm.surjective.forall]
 
 end GaloisCorrespondence
 
