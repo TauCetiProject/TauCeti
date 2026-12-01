@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Norms on the integers of the local cyclotomic tower
@@ -71,18 +72,13 @@ namespace TauCeti.padicCyclotomicField
 variable (p : ℕ) [Fact p.Prime] (Ω : Type*) [NormedField Ω] [NormedAlgebra ℚ_[p] Ω]
   [Algebra ℤ_[p] Ω] [IsScalarTower ℤ_[p] ℚ_[p] Ω]
 
-/-- The norm of a `p`-adic integer in `Ω` is its `p`-adic norm. -/
-private theorem norm_algebraMap_padicInt (a : ℤ_[p]) : ‖algebraMap ℤ_[p] Ω a‖ = ‖a‖ := by
-  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Ω, norm_algebraMap', PadicInt.algebraMap_apply,
-    PadicInt.norm_def]
-
 /-- The norm of a `p`-adic integer in the integers of an intermediate field `ℚ_p ⊆ K ⊆ Ω`, such
 as a cyclotomic level, is its `p`-adic norm. -/
 theorem norm_algebraMap (K : IntermediateField ℚ_[p] Ω) (a : ℤ_[p]) :
     ‖algebraMap ℤ_[p] (integralClosure ℤ_[p] K) a‖ = ‖a‖ := by
   have h : ((algebraMap ℤ_[p] (integralClosure ℤ_[p] K) a : K) : Ω) = algebraMap ℤ_[p] Ω a := by
     simp [IsScalarTower.algebraMap_apply ℤ_[p] K Ω]
-  rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm, h, norm_algebraMap_padicInt]
+  rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm, h, PadicInt.norm_algebraMap]
 
 /-- The scalar map `ℤ_p → integralClosure ℤ_p K` into the integers of an intermediate field
 `ℚ_p ⊆ K ⊆ Ω`, such as a cyclotomic level, is an isometry. -/
@@ -104,7 +100,7 @@ theorem norm_le_one {K : IntermediateField ℚ_[p] Ω} (x : integralClosure ℤ_
   rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm]
   exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul
     norm_nonneg norm_mul_le (fun x n _ ↦ norm_pow x n)
-    (fun a ↦ (norm_algebraMap_padicInt p Ω a).trans_le (PadicInt.norm_le_one a)) hx
+    (fun a ↦ (PadicInt.norm_algebraMap a).trans_le (PadicInt.norm_le_one a)) hx
 
 /-- Every unit of the integers of an intermediate field `ℚ_p ⊆ K ⊆ Ω`, such as a cyclotomic level,
 has norm one. -/
