@@ -18,8 +18,10 @@ pairings and pairings into a divisible torsion module. No global duality theorem
 or asserted by this construction.
 
 Duality exchanges strict and relaxed conditions when the pairings separate the dual local
-modules. For perfect pairings of finite `ℤ/n`-modules, dualising again with the flipped
-pairings and the original localisation maps recovers `D`. Neither primality of `n` nor
+modules. Double duality holds whenever each local condition equals its double orthogonal;
+triple duality holds without assumptions on the pairings. For perfect pairings of finite
+`ℤ/n`-modules, dualising again with the flipped pairings and the original localisation maps
+recovers `D`. Neither primality of `n` nor
 freeness of the local modules is required. These are the algebraic operations needed to
 equip paired cohomology diagrams with dual Selmer conditions.
 
@@ -122,6 +124,25 @@ theorem dual_strict_relax {A C : Set ι} (hAC : Disjoint A C)
     simp [ha, hc]
   · by_cases hc : v ∈ C <;> simp [ha, hc]
 
+/-- Double duality recovers the original datum when each local condition equals its double
+orthogonal under the supplied pairings. -/
+theorem dual_dual
+    (h : ∀ v, ((D.localCondition v).orthogonalBilin (B v)).orthogonalBilin (B v).flip =
+      D.localCondition v) :
+    (D.dual res B).dual D.localization (fun v => (B v).flip) = D := by
+  apply SelmerData.ext (by simp)
+  funext v
+  simpa only [dual_localCondition] using h v
+
+/-- Dualising three times gives the first dual datum, without nondegeneracy assumptions. -/
+@[simp]
+theorem dual_dual_dual :
+    ((D.dual res B).dual D.localization (fun v => (B v).flip)).dual res B =
+      D.dual res B := by
+  apply SelmerData.ext (by simp)
+  funext v
+  simp
+
 end General
 
 section Finite
@@ -141,10 +162,9 @@ variable {n : ℕ} [NeZero n] {ι : Type*}
 local pairings and the original global and localisation diagram on the second step. -/
 @[simp]
 theorem dual_dual_zmod :
-    (D.dual res B).dual D.localization (fun v => (B v).flip) = D := by
-  apply SelmerData.ext (by simp)
-  funext v
-  simp
+    (D.dual res B).dual D.localization (fun v => (B v).flip) = D :=
+  D.dual_dual res B fun v =>
+    Submodule.orthogonalBilin_flip_orthogonalBilin_zmod (D.localCondition v) (B v)
 
 end Finite
 
