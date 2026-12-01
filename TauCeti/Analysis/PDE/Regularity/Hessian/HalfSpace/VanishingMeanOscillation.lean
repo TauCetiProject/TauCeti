@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.Analysis.PDE.Ellipticity.EllipticCLMSet
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm

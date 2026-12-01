@@ -36,8 +36,6 @@ deviation from the field is the mean oscillation of the operators.
   and almost everywhere equal there to a uniformly elliptic field is uniformly elliptic on it, with
   the same constants. This is what lets a continuous representative of a coefficient field, such
   as the precise representative of a Sobolev field, replace the field.
-* `TauCeti.PDE.le_of_mem_ellipticCLMSet`: an operator on a nonzero Euclidean space which is
-  elliptic with constant `λ` and bounded by `Λ` has `λ ≤ Λ`.
 -/
 
 public section
@@ -133,28 +131,6 @@ theorem of_ae_eq_of_continuousOn [TopologicalSpace X] [OpensMeasurableSpace X]
   exact ((hU.inter hs).measure_pos μ ⟨x, hxU⟩).ne' hnull
 
 end UniformlyEllipticOn
-
-section EllipticOperators
-
-open scoped InnerProductSpace
-
-variable {n : Type*} [Fintype n] [Nonempty n]
-
-/-- An operator on a nonzero Euclidean space which is elliptic with constant `λ` and bounded by
-`Λ` has `λ ≤ Λ`: test both conditions on a unit vector. -/
-theorem le_of_mem_ellipticCLMSet {lam Lam : ℝ}
-    {M : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n} (hM : M ∈ ellipticCLMSet lam Lam) :
-    lam ≤ Lam := by
-  classical
-  obtain ⟨hlow, hup⟩ := mem_ellipticCLMSet_iff.1 hM
-  set ξ : EuclideanSpace ℝ n := EuclideanSpace.single (Classical.arbitrary n) 1
-  have hξ : ‖ξ‖ = 1 := by simp [ξ]
-  have h₁ := hlow ξ
-  have h₂ := hup ξ ξ
-  rw [hξ] at h₁ h₂
-  linarith [le_abs_self ⟪ξ, M ξ⟫_ℝ]
-
-end EllipticOperators
 
 end PDE
 
