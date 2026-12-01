@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -220,12 +221,6 @@ theorem conjTranspose_gradedStringFrame [StarRing R] {s : ℕ} {t r : R}
   ext a b
   exact star_gradedStringFrame_apply ht hr b a
 
-omit [Ring R] in
-/-- At most one index in `Fin s` is fixed by `Fin.rev`. -/
-private theorem eq_of_eq_rev_of_eq_rev {s : ℕ} {a b : Fin s} (ha : a = a.rev) (hb : b = b.rev) :
-    a = b :=
-  Fin.ext (by grind)
-
 /-- **Unitarity of the string frame when `r ^ 2 = 1`.** Over any star ring `R`, if `t` and `r` are
 self-adjoint with `2 * t ^ 2 = 1` and `r ^ 2 = 1`, then `gradedStringFrame s t r` is unitary
 (`Fᴴ * F = 1`). -/
@@ -242,7 +237,7 @@ theorem conjTranspose_gradedStringFrame_mul_self [StarRing R] {s : ℕ} {t r : R
   by_cases ha : a = a.rev
   · simp only [eq_true ha, ↓reduceIte]
     by_cases hb : b = b.rev
-    · obtain rfl := eq_of_eq_rev_of_eq_rev ha hb
+    · obtain rfl := Fin.eq_of_eq_rev_of_eq_rev ha hb
       rw [gradedStringFrame_apply_of_eq_rev ha]
       simpa [sq] using hr
     · rw [gradedStringFrame_apply_of_ne_rev hb]
@@ -298,7 +293,7 @@ theorem conjTranspose_gradedStringFrame_mul_mul {X : Type*} [DecidableEq X] {s :
   by_cases ha : a = a.rev
   · simp only [eq_true ha, ↓reduceIte]
     by_cases hb : b = b.rev
-    · obtain rfl := eq_of_eq_rev_of_eq_rev ha hb
+    · obtain rfl := Fin.eq_of_eq_rev_of_eq_rev ha hb
       rw [← ha, gradedStringFrame_apply_of_eq_rev ha, gradedStringSign_eq_neg_one_of_eq_rev ha]
       simp only [↓reduceIte, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]
       calc r * (-N * r) = -(r ^ 2 * N) := by ring
