@@ -437,7 +437,7 @@ theorem exists_isHopfIdeal_map (e : K ≃ₐc[B] L) {P : Submodule B K}
   rw [Submodule.restrictScalars_mem,
     Ideal.mem_map_iff_of_surjective (e.toBialgHom : K →+* L) e.surjective]
   simp only [Submodule.mem_map, AlgEquiv.toLinearMap_apply, BialgEquiv.coe_toAlgEquiv,
-    RingHom.coe_coe, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
+    RingHom.coe_coe, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
     Submodule.restrictScalars_mem]
 
 /-- A bialgebra equivalence preserves and reflects the property that a submodule underlies a
