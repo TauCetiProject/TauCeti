@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 
@@ -43,6 +44,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
   seminorm.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv`:
   `‖u ∘ e‖_p = |det e|^(-1 / p) * ‖u‖_p`.
+* `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv`: the same identity for the real
+  `Lᵖ` norm.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`: the same identity
   for the `Lᵖ` seminorms on `e ⁻¹' s` and on `s`.
 * `MeasureTheory.Measure.eLpNorm_comp_smul_restrict_preimage`: the dilation case,
@@ -112,6 +115,14 @@ theorem eLpNorm_comp_continuousLinearEquiv (u : E → G) (e : E ≃L[ℝ] E) (p 
     eLpNorm (u ∘ e) p μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal *
       eLpNorm u p μ := by
   simpa using eLpNorm_comp_continuousLinearEquiv_restrict_preimage μ u e p (s := Set.univ)
+
+/-- **Linear change of variables in the real `Lᵖ` norm:** composing with a linear automorphism `e`
+multiplies the `Lᵖ` norm against an additive Haar measure by `|det e|^(-1 / p)`. -/
+theorem lpNorm_comp_continuousLinearEquiv {G' : Type*} [NormedAddCommGroup G'] (u : E → G')
+    (e : E ≃L[ℝ] E) (p : ℝ≥0∞) :
+    lpNorm (u ∘ e) p μ = |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal * lpNorm u p μ := by
+  rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_comp_continuousLinearEquiv, ENNReal.toReal_mul,
+    ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _)]
 
 /-- **Dilation scaling of the `Lᵖ` seminorm on a set:** for `c ≠ 0` and any set `s`,
 `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`, where `n` is the dimension of the

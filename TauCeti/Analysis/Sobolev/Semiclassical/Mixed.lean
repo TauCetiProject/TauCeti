@@ -372,17 +372,11 @@ theorem lpNorm_comp_normalDilation {G : Type*} [NormedAddCommGroup G] [μ.IsAddH
     lpNorm (u ∘ V.normalDilation h) p μ =
       h ^ (-(finrank ℝ V : ℝ) / p.toReal) * lpNorm u p μ := by
   have hc := Measure.eLpNorm_comp_continuousLinearEquiv μ u (V.normalDilationEquiv hh.ne') p
-  have hdet : LinearMap.det ((V.normalDilationEquiv hh.ne' : E ≃ₗ[ℝ] E) : E →ₗ[ℝ] E) =
-      h ^ finrank ℝ V := by
-    rw [← V.det_normalDilation h]
-    congr 1
-    ext x
-    simp
   have hval : |(h ^ finrank ℝ V)⁻¹| ^ (1 / p).toReal = h ^ (-(finrank ℝ V : ℝ) / p.toReal) := by
     rw [abs_of_pos (by positivity), ← Real.rpow_natCast, ← Real.rpow_neg hh.le,
       ← Real.rpow_mul hh.le, one_div, ENNReal.toReal_inv, div_eq_mul_inv]
   rw [← toReal_eLpNorm, ← toReal_eLpNorm]
-  rw [hdet] at hc
+  rw [V.det_normalDilationEquiv hh.ne'] at hc
   rw [← V.coeFn_normalDilationEquiv hh.ne', hc,
     ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _), hval]
 
