@@ -158,14 +158,31 @@ theorem measureReal_renewalCountNat_eq_of_bernoulliMeasure
     simp
 
 /-- Arrivals at zero have a geometric law: they are the zero increments preceding the first
-positive increment. The artificial arrival `arrival T 0 = 0` is excluded. -/
+positive increment. The artificial arrival `arrival T 0 = 0` is excluded. At `q = 0` every
+increment vanishes almost surely, so the count takes its explosive-path value `0`, and the
+geometric law is `dirac 0`. -/
 theorem hasLaw_renewalCountNat_zero_geometricMeasure
     (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 q) P)
-    (ha : 0 < a) (hq : 0 < (q : ℝ)) :
+    (ha : 0 < a) :
     HasLaw (renewalCountNat T 0) (geometricMeasure q) P := by
-  have hq0 : q ≠ 0 := by intro h; simp [h] at hq
-  simpa [geometricMeasure_eq_negativeBinomialMeasure_one q hq0] using
-    hasLaw_renewalCountNat_negativeBinomialMeasure hindep hlaw ha hq 0
+  rcases eq_or_ne q 0 with rfl | hq0
+  · have := hindep.isProbabilityMeasure
+    have hzero (n : ℕ) : T n =ᵐ[P] 0 := by
+      have h : ∀ᵐ x ∂P.map (T n), x = 0 := by
+        rw [(hlaw n).map_eq, bernoulliMeasure_zero]
+        exact (ae_dirac_iff (measurableSet_singleton 0)).mpr rfl
+      exact (ae_map_iff (hlaw n).aemeasurable (measurableSet_singleton 0)).mp h
+    have hcount : renewalCountNat T 0 =ᵐ[P] fun _ ↦ 0 := by
+      filter_upwards [renewalCountNat_congr_ae hzero] with ω hω
+      rw [hω 0]
+      exact renewalCountNat_eq_zero_of_not_tendsto _
+        (by simpa [arrival_def] using not_tendsto_const_atTop (0 : ℝ≥0) atTop) 0
+    simp only [geometricMeasure, ne_eq, not_true_eq_false, ↓reduceIte]
+    exact ⟨aemeasurable_renewalCountNat (fun n ↦ (hlaw n).aemeasurable) 0,
+      by rw [Measure.map_congr hcount, Measure.map_const, measure_univ, one_smul]⟩
+  · have hq : 0 < (q : ℝ) := lt_of_le_of_ne q.property.1 (Subtype.coe_ne_coe.mpr hq0.symm)
+    simpa [geometricMeasure_eq_negativeBinomialMeasure_one q hq0] using
+      hasLaw_renewalCountNat_negativeBinomialMeasure hindep hlaw ha hq 0
 
 /-- The expected number of two-point renewal arrivals through time `t` is
 `(⌊t/a⌋₊ + 1) / q - 1`. In particular the mean at time zero is `(1-q)/q`. -/
