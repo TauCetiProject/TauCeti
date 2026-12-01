@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
+import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
@@ -20,7 +21,8 @@ arithmetic progressions: the residue is the character itself, not its inverse.
 
 For a cyclotomic extension of `ℚ` of nonzero level `n` with `n % 4 ≠ 2`, the identification
 holds at every prime: primes dividing the level ramify and their residues are not units.
-The restriction excludes levels twice an odd number, where `2` is unramified. In particular,
+At levels twice an odd number, `2` is unramified and the same exact description holds after
+reducing the norm and the tag modulo the odd half-level. In particular,
 the four Frobenius fibres of `ℚ(ζ₅)` are precisely the four invertible residue classes modulo five.
 At every nonzero level the symmetric difference is finite, which suffices to transfer density
 from Frobenius fibres to arithmetic progressions.
@@ -125,6 +127,28 @@ theorem frobeniusPrimeSet_galEquivZMod_symm_eq_setOf_natCast_absNorm_eq (hn : n 
     have hdvd := (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd 𝔭).mp hm
     exact ((Rat.HeightOneSpectrum.prime_absNorm_asIdeal 𝔭).coprime_iff_not_dvd.mp hcop) hdvd
   · rw [mem_frobeniusPrimeSet_galEquivZMod_symm_iff F n hm, Set.mem_ofPred_eq]
+
+/-- At a level congruent to two modulo four, the cyclotomic Frobenius fibre is the arithmetic
+progression modulo the odd half-level, with its tag reduced accordingly. This includes the prime
+above two: for instance, the fibre tagged by `5` at level `6` contains the prime of norm `2`. -/
+theorem frobeniusPrimeSet_galEquivZMod_symm_eq_setOf_natCast_absNorm_div_two
+    (hn : n % 4 = 2) (a : (ZMod n)ˣ) :
+    frobeniusPrimeSet ℚ F (ConjClasses.mk ((Rat.galEquivZMod n F).symm a)) =
+      {𝔭 : HeightOneSpectrum (𝓞 ℚ) | (Ideal.absNorm 𝔭.asIdeal : ZMod (n / 2)) =
+        (a : ZMod n).cast} := by
+  have : NeZero (n / 2) := ⟨by omega⟩
+  have := singleton_div_two_of_mod_four_eq_two (A := ℚ) (B := F) hn
+  have hdvd : n / 2 ∣ n := ⟨2, by omega⟩
+  let σ := (Rat.galEquivZMod n F).symm a
+  have htag : Rat.galEquivZMod (n / 2) F σ = ZMod.unitsMap hdvd a := by
+    have hζ := zeta_spec (n / 2) ℚ F
+    have h := hζ.autToPow_eq_unitsMap_galEquivZMod hdvd σ
+    simpa only [hζ.autToPow_eq_unitsMap_galEquivZMod dvd_rfl, ZMod.unitsMap_self,
+      MonoidHom.id_apply, σ, MulEquiv.apply_symm_apply] using h
+  have h := frobeniusPrimeSet_galEquivZMod_symm_eq_setOf_natCast_absNorm_eq F (n / 2)
+    (by omega) (Rat.galEquivZMod (n / 2) F σ)
+  rw [MulEquiv.symm_apply_apply] at h
+  simpa only [htag, ZMod.unitsMap_val] using h
 
 /-- At every nonzero level, the cyclotomic Frobenius fibre differs from its arithmetic
 progression at only finitely many primes. This includes levels congruent to two modulo four,
