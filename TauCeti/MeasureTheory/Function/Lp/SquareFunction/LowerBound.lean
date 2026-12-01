@@ -16,7 +16,9 @@ function. If each `g j` with `j` in a finite set `s` has `L¹` norm at least `c`
 
 `√#s · c ≤ ‖S‖₁`
 
-(`TauCeti.card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow`). Pointwise, by the
+(`TauCeti.card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow`); in particular `n²` such
+functions give `n c ≤ ‖S‖₁` (`TauCeti.nat_mul_le_eLpNorm_one_tsum_enorm_sq_rpow`). The functions
+may take values in any space with a continuous extended norm. Pointwise, by the
 Cauchy–Schwarz inequality, a sum of `#s` nonnegative numbers is at most `√#s` times the square root
 of the sum of their squares; integrating gives `#s · c ≤ √#s · ‖S‖₁`.
 
@@ -35,8 +37,8 @@ namespace TauCeti
 /-- **A lower bound for the `L¹` norm of a square function.** If each of the functions `g j`,
 `j ∈ s`, has `L¹` norm at least `c`, then the square function `(∑ⱼ ‖g j‖²)^{1/2}` has `L¹` norm at
 least `√#s · c`. -/
-theorem card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow {ι X E : Type*} [MeasurableSpace X]
-    {μ : Measure X} [NormedAddCommGroup E] {g : ι → X → E}
+theorem card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow {ι X ε : Type*}
+    [MeasurableSpace X] {μ : Measure X} [TopologicalSpace ε] [ContinuousENorm ε] {g : ι → X → ε}
     (s : Finset ι) (hg : ∀ j ∈ s, AEStronglyMeasurable (g j) μ) {c : ℝ≥0∞}
     (hc : ∀ j ∈ s, c ≤ eLpNorm (g j) 1 μ) :
     (s.card : ℝ≥0∞) ^ (2⁻¹ : ℝ) * c ≤ eLpNorm (fun x ↦ (∑' j, ‖g j x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 1 μ := by
@@ -73,5 +75,18 @@ theorem card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow {ι X E : Type*}
   rw [eLpNorm_one_eq_lintegral_eNorm hmeas]
   simp_rw [eNorm_eq_self]
   exact (ENNReal.mul_le_mul_iff_right hr0 hrtop).1 hint
+
+/-- **`n²` pieces bound the `L¹` norm of a square function by `n` times their common lower bound.**
+If each of the `n ^ 2` functions `g j`, `j ∈ s`, has `L¹` norm at least `c`, then the square
+function `(∑ⱼ ‖g j‖²)^{1/2}` has `L¹` norm at least `n c`. -/
+theorem nat_mul_le_eLpNorm_one_tsum_enorm_sq_rpow {ι X ε : Type*} [MeasurableSpace X]
+    {μ : Measure X} [TopologicalSpace ε] [ContinuousENorm ε] {g : ι → X → ε} {n : ℕ}
+    (s : Finset ι) (hs : s.card = n ^ 2) (hg : ∀ j ∈ s, AEStronglyMeasurable (g j) μ)
+    {c : ℝ≥0∞} (hc : ∀ j ∈ s, c ≤ eLpNorm (g j) 1 μ) :
+    n * c ≤ eLpNorm (fun x ↦ (∑' j, ‖g j x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) 1 μ := by
+  have h := card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow s hg hc
+  have hn : ((n ^ 2 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) = n := by
+    simpa using ENNReal.pow_rpow_inv_natCast two_ne_zero (n : ℝ≥0∞)
+  rwa [hs, hn] at h
 
 end TauCeti

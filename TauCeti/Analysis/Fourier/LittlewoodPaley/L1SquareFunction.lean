@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
+import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction.LowerBound
@@ -37,11 +38,12 @@ so that `S f = ‖f‖`.
 ## The argument
 
 If `n²` of the blocks `Pⱼ f` each have `L¹` norm at least `c`, then `‖S f‖₁ ≥ n c`
-(`TauCeti.card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow`), by the Cauchy–Schwarz
+(`TauCeti.nat_mul_le_eLpNorm_one_tsum_enorm_sq_rpow`), by the Cauchy–Schwarz
 inequality. Such functions are easy to write down on the Fourier side. Let `f` be the
 function whose Fourier transform is `φ (2^{-N} ·)`, which is `1` on the ball of radius `2^N φ.rIn`.
 Every cutoff `ψⱼ` supported in that ball satisfies `ψⱼ φ (2^{-N} ·) = ψⱼ`, so `Pⱼ f = 𝓕⁻ ψⱼ`
-exactly, and `𝓕⁻ ψⱼ` is an `L¹`-normalized dilate of `𝓕⁻ ψ₀`, whose `L¹` norm `c` is positive.
+exactly, and each homogeneous cutoff `ψⱼ` is a dilate of `ψ = φ - φ (2 ·)`, so `𝓕⁻ ψⱼ` is an
+`L¹`-normalized dilate of `𝓕⁻ ψ`, whose `L¹` norm `c` is positive.
 Meanwhile `f` is an `L¹`-normalized dilate of `𝓕⁻ φ`, so `‖f‖₁` does not depend on `N`.
 
 For the homogeneous cutoffs infinitely many `ψⱼ`, all those with `2^j φ.rOut ≤ φ.rIn`, are
@@ -73,17 +75,6 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
-omit [CompleteSpace F] in
-/-- Carrying a scalar Schwartz function to `F` along a unit vector `v` preserves its `L¹` norm. -/
-private theorem eLpNorm_one_compLp_toSpanSingleton_toLp {v : F} (hv : ‖v‖ = 1) (ρ : 𝓢(V, ℂ)) :
-    eLpNorm ((ContinuousLinearMap.toSpanSingleton ℂ v).compLp
-      (ρ.toLp 2 : Lp ℂ 2 (volume : Measure V))) 1
-      volume = eLpNorm ρ 1 volume := by
-  refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) ρ.continuous.aestronglyMeasurable ?_
-  filter_upwards [(ContinuousLinearMap.toSpanSingleton ℂ v).coeFn_compLp
-    (ρ.toLp 2 : Lp ℂ 2 (volume : Measure V)), ρ.coeFn_toLp 2 volume] with x h₁ h₂
-  rw [h₁, h₂, ContinuousLinearMap.toSpanSingleton_apply, norm_smul, hv, mul_one]
-
 /-- **A block of a band-limited function.** If `σ` is `1` on the support of the cutoff `τ`, so that
 `τ σ = τ`, then the multiplier with symbol `τ` sends the function `𝓕⁻ σ`, carried to `F` along a
 unit vector, to `𝓕⁻ τ` carried along the same vector; in particular its `L¹` norm is that of
@@ -97,26 +88,32 @@ private theorem eLpNorm_one_fourierMultiplierCLM_compLp_eq {m : Lp ℂ ∞ (volu
   have h : (𝓕⁻ τ).toLp 2 = Lp.fourierMultiplierCLM ℂ m ((𝓕⁻ σ).toLp 2 : Lp ℂ 2 volume) :=
     SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul m hm fun ξ ↦ by
       simp [FourierTransform.fourier_fourierInv_eq, hστ]
-  rw [Lp.fourierMultiplierCLM_compLp, ← h, eLpNorm_one_compLp_toSpanSingleton_toLp hv,
-    SchwartzMap.fourierInv_coe]
+  rw [Lp.fourierMultiplierCLM_compLp, ← h, ContinuousLinearMap.eLpNorm_toSpanSingleton_compLp,
+    ← ofReal_norm v, hv, ENNReal.ofReal_one, one_mul,
+    eLpNorm_congr_ae ((𝓕⁻ τ).coeFn_toLp 2 volume), SchwartzMap.fourierInv_coe]
 
-/-- The kernel `𝓕⁻ ψ₀` of the homogeneous block at scale `1` has positive `L¹` norm. -/
+/-- At `p = 1` dilation does not change the `L¹` norm of the kernel: `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ‖₁` for the
+homogeneous cutoff `ψ = φ - φ (2 ·)` at scale `1`. -/
+private theorem eLpNorm_one_fourierInv_littlewoodPaley_eq (φ : ContDiffBump (0 : V)) (j : ℤ) :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 1 volume =
+      eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume := by
+  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
+  -- At `p = 1` the dilation factor `2^{j (n - n / p)}` is `1`.
+  rw [TauCeti.eLpNorm_fourierInv_comp_inv_smul (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))
+    (zpow_pos two_pos j) 1]
+  simp
+
+/-- The kernel `𝓕⁻ ψ` of the homogeneous cutoff `ψ = φ - φ (2 ·)` has positive `L¹` norm, since
+it is a dilate of the kernel of the inhomogeneous piece `ψ₁`. -/
 private theorem eLpNorm_one_fourierInv_littlewoodPaley_zero_ne_zero [Nontrivial V]
     (φ : ContDiffBump (0 : V)) :
     eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume ≠ 0 := by
-  rw [← coe_littlewoodPaleySchwartz, ← SchwartzMap.fourierInv_coe]
-  intro h
-  rw [eLpNorm_eq_zero_iff one_ne_zero] at h
-  have h0 : 𝓕⁻ (φ.littlewoodPaleySchwartz 0) = 0 := SchwartzMap.ext (congrFun
-    ((Continuous.ae_eq_iff_eq volume (SchwartzMap.continuous _) continuous_zero).1 h))
-  obtain ⟨ξ, hξ⟩ := φ.exists_littlewoodPaley_pos 0
-  have h1 := congrArg (fun σ : 𝓢(V, ℂ) ↦ 𝓕 σ ξ) h0
-  have h2 : (𝓕 (0 : 𝓢(V, ℂ))) ξ = 0 := by simp
-  simp only [FourierTransform.fourier_fourierInv_eq, littlewoodPaleySchwartz_apply, h2] at h1
-  exact hξ.ne' (by exact_mod_cast h1)
+  rw [← φ.eLpNorm_one_fourierInv_littlewoodPaley_eq ((1 : ℕ) : ℤ),
+    ← φ.inhomogeneousLittlewoodPaley_of_ne_zero (j := 1) one_ne_zero]
+  exact φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero 1 one_ne_zero
 
 /-- The `L¹` norm of the block `Pⱼ` applied to a band-limited function whose Fourier transform is
-`1` on the support of `ψⱼ` is the `L¹` norm of `𝓕⁻ ψ₀`. -/
+`1` on the support of `ψⱼ` is the `L¹` norm of `𝓕⁻ ψ`, for `ψ = φ - φ (2 ·)`. -/
 private theorem eLpNorm_one_fourierMultiplierCLM_littlewoodPaley_eq (φ : ContDiffBump (0 : V))
     {j : ℤ} {m : Lp ℂ ∞ (volume : Measure V)}
     (hm : m =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) {σ : 𝓢(V, ℂ)}
@@ -128,11 +125,7 @@ private theorem eLpNorm_one_fourierMultiplierCLM_littlewoodPaley_eq (φ : ContDi
     rw [coe_littlewoodPaleySchwartz]
     exact hm
   rw [eLpNorm_one_fourierMultiplierCLM_compLp_eq hm' (fun ξ ↦ ?_) hv, coe_littlewoodPaleySchwartz]
-  · simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
-    -- At `p = 1` the dilation factor `2^{j (n - n / p)}` is `1`.
-    rw [TauCeti.eLpNorm_fourierInv_comp_inv_smul (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))
-      (zpow_pos two_pos j) 1]
-    simp
+  · exact φ.eLpNorm_one_fourierInv_littlewoodPaley_eq j
   · rcases lt_or_ge ‖ξ‖ (2 ^ j * φ.rOut) with hξ | hξ
     · rw [hσ ξ hξ, mul_one]
     · rw [littlewoodPaleySchwartz_apply, φ.littlewoodPaley_eq_zero_of_le_norm hξ,
@@ -160,7 +153,8 @@ theorem exists_eLpNorm_one_ne_top_and_eLpNorm_one_tsum_enorm_littlewoodPaley_sq_
   obtain ⟨k, hk⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
   set σ := φ.inhomogeneousLittlewoodPaleySchwartz 0
   refine ⟨(ContinuousLinearMap.toSpanSingleton ℂ v).compLp ((𝓕⁻ σ).toLp 2), ?_, ?_⟩
-  · rw [eLpNorm_one_compLp_toSpanSingleton_toLp hv]
+  · rw [ContinuousLinearMap.eLpNorm_toSpanSingleton_compLp, ← ofReal_norm v, hv,
+      ENNReal.ofReal_one, one_mul, eLpNorm_congr_ae ((𝓕⁻ σ).coeFn_toLp 2 volume)]
     exact ((𝓕⁻ σ).memLp 1 volume).eLpNorm_ne_top
   -- Every cutoff `ψⱼ` with `j ≤ -k` is supported in the ball of radius `φ.rIn`, where `φ = 1`.
   have hblock (j : ℤ) (hj : j ≤ -k) :
@@ -176,17 +170,14 @@ theorem exists_eLpNorm_one_ne_top_and_eLpNorm_one_tsum_enorm_littlewoodPaley_sq_
             rw [← mul_assoc, ← zpow_natCast, ← zpow_add₀ two_ne_zero]
             simp
     simp [σ, φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (hξ.le.trans hle))]
-  -- The `n²` blocks with `-k - n² < j ≤ -k` give `‖S f‖₁ ≥ n ‖𝓕⁻ ψ₀‖₁`.
+  -- The `n²` blocks with `-k - n² < j ≤ -k` give `‖S f‖₁ ≥ n ‖𝓕⁻ ψ‖₁`, `ψ = φ - φ (2 ·)`.
   have hlow (n : ℕ) : n * eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume ≤
       eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j)
         ((ContinuousLinearMap.toSpanSingleton ℂ v).compLp ((𝓕⁻ σ).toLp 2)) x‖ₑ ^ 2) ^
           (2⁻¹ : ℝ)) 1 volume := by
-    have h := TauCeti.card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow
-      (Finset.Ioc (-(k : ℤ) - n ^ 2) (-k)) (fun j _ ↦ Lp.aestronglyMeasurable _)
-      fun j hj ↦ (hblock j (Finset.mem_Ioc.1 hj).2).ge
-    have hn : ((n ^ 2 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) = n := by
-      simpa using ENNReal.pow_rpow_inv_natCast two_ne_zero (n : ℝ≥0∞)
-    rwa [Int.card_Ioc, sub_sub_cancel, ← Nat.cast_pow, Int.toNat_natCast, hn] at h
+    exact TauCeti.nat_mul_le_eLpNorm_one_tsum_enorm_sq_rpow
+      (Finset.Ioc (-(k : ℤ) - n ^ 2) (-k)) (by simp; norm_cast)
+      (fun j _ ↦ Lp.aestronglyMeasurable _) fun j hj ↦ (hblock j (Finset.mem_Ioc.1 hj).2).ge
   by_contra h
   obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt
     (eLpNorm_one_fourierInv_littlewoodPaley_zero_ne_zero φ) h
@@ -220,7 +211,7 @@ theorem not_exists_eLpNorm_one_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_s
 /-- The inhomogeneous witnesses: for every `n`, the function `f` whose Fourier transform is
 `φ (2^{-N} ·)` for a suitable `N`, carried to `F` along a unit vector, has `‖f‖₁ = ‖𝓕⁻ φ‖₁`, while
 its blocks `Δ₁ f, …, Δ_{n²} f` are the kernels `𝓕⁻ ψⱼ`, so that its square function has `L¹` norm
-at least `n ‖𝓕⁻ ψ₀‖₁`. -/
+at least `n ‖𝓕⁻ (φ - φ (2 ·))‖₁`. -/
 private theorem exists_eLpNorm_one_eq_and_nat_mul_le_eLpNorm_one_tsum_enorm_sq_rpow
     (φ : ContDiffBump (0 : V)) {m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V)}
     (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) {v : F}
@@ -238,7 +229,9 @@ private theorem exists_eLpNorm_one_eq_and_nat_mul_le_eLpNorm_one_tsum_enorm_sq_r
     simp [σ]
   refine ⟨(ContinuousLinearMap.toSpanSingleton ℂ v).compLp ((𝓕⁻ σ).toLp 2), ?_, ?_⟩
   · -- The partial sum `σ` is the dilate `φ (2^{-N} ·)`, and at `p = 1` dilation is harmless.
-    rw [eLpNorm_one_compLp_toSpanSingleton_toLp hv, SchwartzMap.fourierInv_coe]
+    rw [ContinuousLinearMap.eLpNorm_toSpanSingleton_compLp, ← ofReal_norm v, hv,
+      ENNReal.ofReal_one, one_mul, eLpNorm_congr_ae ((𝓕⁻ σ).coeFn_toLp 2 volume),
+      SchwartzMap.fourierInv_coe]
     have h : (σ : V → ℂ) = fun ξ ↦ (fun η ↦ (φ η : ℂ)) (((2 : ℝ) ^ N)⁻¹ • ξ) :=
       funext fun ξ ↦ by rw [hσ, φ.sum_inhomogeneousLittlewoodPaley_range]
     rw [h, TauCeti.eLpNorm_fourierInv_comp_inv_smul (fun η ↦ (φ η : ℂ)) (pow_pos two_pos N) 1]
@@ -260,11 +253,8 @@ private theorem exists_eLpNorm_one_eq_and_nat_mul_le_eLpNorm_one_tsum_enorm_sq_r
         rw [← mul_assoc, ← pow_add]
         exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (by rw [hN]; omega))
           φ.rIn_pos.le
-  have h := TauCeti.card_rpow_inv_two_mul_le_eLpNorm_one_tsum_enorm_sq_rpow
-    (Finset.Icc 1 (n ^ 2)) (fun j _ ↦ Lp.aestronglyMeasurable _) hblock
-  have hn : ((n ^ 2 : ℕ) : ℝ≥0∞) ^ (2⁻¹ : ℝ) = n := by
-    simpa using ENNReal.pow_rpow_inv_natCast two_ne_zero (n : ℝ≥0∞)
-  rwa [Nat.card_Icc, Nat.add_sub_cancel, hn] at h
+  exact TauCeti.nat_mul_le_eLpNorm_one_tsum_enorm_sq_rpow (Finset.Icc 1 (n ^ 2)) (by simp)
+    (fun j _ ↦ Lp.aestronglyMeasurable _) hblock
 
 /-- **The Littlewood–Paley inequality fails at `p = 1`.** Let `V` and the complex Hilbert space `F`
 be nonzero, let `φ` be a smooth bump function on `V`, and let `Δⱼ`, `j ∈ ℕ`, be the `L²` Fourier
@@ -274,9 +264,7 @@ Littlewood–Paley partition as symbols. No constant `C` satisfies
 `‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖₁ ≤ C ‖f‖₁`
 
 for every `f ∈ L²(V, F)`, unlike every exponent `1 < p < ∞`
-(`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`). The functions whose Fourier
-transforms are the dilates `φ (2^{-N} ·)`, times a unit vector of `F`, have the same `L¹` norm for
-every `N`, while the `L¹` norms of their square functions are unbounded. Each symbol enters as any
+(`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`). Each symbol enters as any
 element of `L^∞` almost everywhere equal to `ψⱼ`. -/
 theorem not_exists_eLpNorm_one_tsum_enorm_fourierMultiplierCLM_sq_rpow_le [Nontrivial V]
     [Nontrivial F] (φ : ContDiffBump (0 : V)) {m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V)}
