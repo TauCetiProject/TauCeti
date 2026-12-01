@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReciprocalWeight
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -44,7 +45,8 @@ spaces used to extend operators to distributions by transposition. The pairing i
 sesquilinear: no complex conjugation is involved, and the identification is complex-linear. The
 Bessel potentials `J^s : H^{s,p} → Lᵖ` and `J^{-s} : H^{-s,q} → L^q` are isometric isomorphisms,
 which reduce the statement to the duality `L^q(E, F⋆) ≃ (Lᵖ(E, F))⋆` of Lebesgue–Bochner spaces
-with values in a Hilbert space (`MeasureTheory.Lp.strongDualEquiv`).
+with values in a uniformly convex space, such as a Hilbert space
+(`MeasureTheory.Lp.strongDualEquiv`).
 
 The sesquilinear counterpart is the `L²` inner product: for Schwartz functions `a` and `b` with
 values in a complex Hilbert space, the inner product of the `L²` parts of `a ∈ H^{-r}` and
@@ -78,6 +80,8 @@ values in a complex Hilbert space, the inner product of the `L²` parts of `a �
   the `H^r` norm for the `L²` pairing.
 * `SchwartzMap.inner_toLp_besselPotentialCLM_left`: the Bessel potentials `J^a` of real order are
   symmetric for the `L²` inner product of Schwartz functions.
+* `BesselPotentialSpace.eq_zero_of_forall_inner_toLp_eq_zero`: an element of `H^r` whose `L²` part
+  is orthogonal to the `L²` parts of all Schwartz functions in `H^{-r}` is zero.
 * `BesselPotentialSpace.inner_inclusion_toBesselPotentialSpaceCLM`,
   `BesselPotentialSpace.norm_inner_inclusion_le`: for `m ≤ r`, the `H^m` inner product of
   `Y ∈ H^r` with a Schwartz function `φ` is `⟪Y, J^{2 (m - r)} φ⟫_{H^r}`, hence bounded by
@@ -228,6 +232,8 @@ theorem inner_toLp_toLp {s : ℝ} (f g : H^{s}(E, F)) : inner ℂ f.toLp g.toLp 
   rfl
 
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
+
+attribute [local instance] InnerProductSpace.uniformConvexSpace
 
 /-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the functional on `Lᵖ(E, F)` represented by
 the `L^q` part of `w`, applied to the `Lᵖ` part. -/
@@ -443,6 +449,18 @@ theorem inner_inclusion_toBesselPotentialSpaceCLM {m r : ℝ} (h : m ≤ r) (Y :
   rw [hψ, inner_toLp_besselPotentialCLM_left, besselPotentialCLM_besselPotentialCLM_apply,
     besselPotentialCLM_besselPotentialCLM_apply,
     show (m : ℂ) + ((m - r : ℝ) : ℂ) = ((2 * (m - r) : ℝ) : ℂ) + r by push_cast; ring]
+
+/-- **`H^{-r}` separates the points of `H^r` under the `L²` pairing.** An element `x` of `H^r`
+whose `L²` part is orthogonal to the `L²` parts of all Schwartz functions read in `H^{-r}` is zero.
+Indeed these are dense in `L²`, and `x` is determined by its `L²` part. -/
+theorem eq_zero_of_forall_inner_toLp_eq_zero {r : ℝ} (x : H^{r}(E, F))
+    (hx : ∀ b : 𝓢(E, F), ⟪(toBesselPotentialSpaceCLM (-r) 2 b).toLp, x.toLp⟫_ℂ = 0) : x = 0 := by
+  have hdense : DenseRange (toLpₗᵢ E F (-r) 2 ∘ toBesselPotentialSpaceCLM (-r) 2) :=
+    (toLpₗᵢ E F (-r) 2).surjective.denseRange.comp
+      (denseRange_toBesselPotentialSpaceCLM (-r) ENNReal.ofNat_ne_top)
+      (toLpₗᵢ E F (-r) 2).continuous
+  have h : x.toLp = 0 := hdense.eq_zero_of_inner_right ℂ fun b ↦ by simpa using hx b
+  rw [← norm_eq_zero, ← norm_toLp_eq, h, norm_zero]
 
 /-- For `x ∈ H^s` and `m ≤ s`, the `H^m` inner product of a Schwartz function `φ` with `x` is
 bounded by `‖φ‖_{H^{2m - s}} ‖x‖_{H^s}`. -/

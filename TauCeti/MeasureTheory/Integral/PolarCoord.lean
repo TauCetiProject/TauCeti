@@ -5,24 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.PolarCoord
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+public import TauCeti.Analysis.SpecialFunctions.Complex.PolarCoord
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
-# Polar-coordinate derivatives and integration over a closed annulus
+# Polar integration over a closed annulus
 
 The polar-coordinate change of variables for a translated closed annulus is the integral on
 `[a, b] × [-π, π]` with radial Jacobian `r`, when `a ≥ 0`; for its closed upper half
@@ -39,11 +36,13 @@ with the angular variable running over `[0, π]`. The complex polar pullback wit
 integrable on the polar chart exactly when the planar function is integrable
 (`TauCeti.integrableOn_comp_complexPolarCoord_symm_iff`). For a radial function,
 `TauCeti.integral_fun_norm_complex` reduces the integral over `ℂ` to `2π` times its radial
-integral against `r`.
+integral against `r`; for instance, the integral of `(1 + |w|²)⁻¹` over the closed disc of
+radius `a` is `π log (1 + a²)` (`TauCeti.setIntegral_closedBall_inv_one_add_sq_norm`).
 
-The derivative formulas describe the radial and angular vectors of the inverse complex polar
-map. Evaluating the alternating part of a bilinear pairing on those vectors gives its value on
-`1` and `Complex.I`, multiplied by the radial Jacobian.
+The identity `LinearMap.apply_exp_circleMap_sub_swap` evaluates the alternating part of a
+bilinear pairing on the radial and angular vectors as its value on `1` and `Complex.I`,
+multiplied by the radial Jacobian. The vector formulas live in
+`TauCeti.Analysis.SpecialFunctions.Complex.PolarCoord`.
 -/
 
 public section
@@ -54,12 +53,6 @@ open scoped Real
 namespace TauCeti
 
 open Complex
-
-/-- The translated inverse complex polar map is smooth, including at zero radius. -/
-theorem contDiff_add_polarCoord_symm (z₀ : ℂ) {n : WithTop ℕ∞} :
-    ContDiff ℝ n (fun p ↦ z₀ + Complex.polarCoord.symm p) := by
-  simp only [Complex.polarCoord_symm_apply, ← Complex.ofRealCLM_apply]
-  fun_prop
 
 /-- A constant-radius slice of the translated polar map is the circle parametrization. -/
 theorem add_polarCoord_symm_eq_circleMap (z₀ : ℂ) (p : ℝ × ℝ) :
@@ -91,30 +84,6 @@ theorem add_polarCoord_symm_mem_openUpperHalfAnnulus (z₀ : ℂ) {a b : ℝ} (h
   rw [mem_ofPred_eq, add_sub_cancel_left, Complex.norm_polarCoord_symm, abs_of_pos hr,
     add_polarCoord_symm_eq_circleMap, circleMap_im, lt_add_iff_pos_right]
   exact ⟨mul_pos hr (Real.sin_pos_of_pos_of_lt_pi hθ₁ hθ₂), hr₁, hr₂⟩
-
-/-- The derivative of the translated inverse complex polar-coordinate map at any `(r, θ)`.
-No restriction to the positive-radius chart is needed for this derivative formula. -/
-theorem hasFDerivAt_add_polarCoord_symm (p : ℝ × ℝ) (z₀ : ℂ) :
-    HasFDerivAt (fun p ↦ z₀ + Complex.polarCoord.symm p)
-      (Complex.equivRealProdCLM.symm.toContinuousLinearMap.comp (fderivPolarCoordSymm p)) p :=
-  (Complex.equivRealProdCLM.symm.hasFDerivAt.comp p (hasFDerivAt_polarCoord_symm p)).const_add z₀
-
-/-- The radial derivative of the inverse polar-coordinate map, expressed as a complex number,
-is the unit vector at the given angle. -/
-theorem equivRealProd_symm_fderivPolarCoordSymm_apply_one_zero (p : ℝ × ℝ) :
-    Complex.equivRealProdCLM.symm (fderivPolarCoordSymm p (1, 0)) =
-      Complex.exp (p.2 * I) := by
-  simp [fderivPolarCoordSymm, Matrix.toLin_finTwoProd_toContinuousLinearMap,
-    Complex.equivRealProdCLM_symm_apply, Complex.exp_mul_I]
-
-/-- The angular derivative of the inverse polar-coordinate map, expressed as a complex number,
-is the tangent vector to the circle with the given radius and angle. -/
-theorem equivRealProd_symm_fderivPolarCoordSymm_apply_zero_one (p : ℝ × ℝ) :
-    Complex.equivRealProdCLM.symm (fderivPolarCoordSymm p (0, 1)) =
-      circleMap 0 p.1 p.2 * I := by
-  apply Complex.ext <;>
-  simp [fderivPolarCoordSymm, Matrix.toLin_finTwoProd_toContinuousLinearMap,
-    Complex.equivRealProdCLM_symm_apply, Complex.exp_mul_I, circleMap]
 
 /-- The alternating part of a bilinear map, after a real-linear map `L`, evaluated
 on the radial and angular polar-coordinate vectors is the radius times its value on `1` and `I`.
@@ -333,8 +302,40 @@ the length of the unit circle, times its radial integral against `r`. No integra
 assumed: when one side is not integrable, neither is the other and both are `0`. -/
 theorem integral_fun_norm_complex (f : ℝ → F) :
     ∫ z : ℂ, f ‖z‖ = (2 * π) • ∫ r in Ioi (0 : ℝ), r • f r := by
-  rw [integral_fun_norm_addHaar volume f, Complex.finrank_real_complex, measureReal_def,
-    Complex.volume_ball, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+  rw [integral_fun_norm_addHaar volume f, Complex.finrank_real_complex,
+    Complex.volume_real_ball 0 zero_le_one, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
   norm_num
+
+/-- The integral of `(1 + |w|²)⁻¹` over the closed disc `|w| ≤ a` of `ℂ` is `π log (1 + a²)`. -/
+theorem setIntegral_closedBall_inv_one_add_sq_norm {a : ℝ} (ha : 0 ≤ a) :
+    ∫ w in Metric.closedBall (0 : ℂ) a, (1 + ‖w‖ ^ 2)⁻¹ = π * Real.log (1 + a ^ 2) := by
+  set f : ℝ → ℝ := (Iic a).indicator fun r ↦ (1 + r ^ 2)⁻¹
+  have hf : (Metric.closedBall (0 : ℂ) a).indicator (fun w ↦ (1 + ‖w‖ ^ 2)⁻¹) =
+      fun w ↦ f ‖w‖ := by
+    funext w
+    by_cases h : ‖w‖ ≤ a <;> simp [f, h]
+  rw [← integral_indicator Metric.isClosed_closedBall.measurableSet, hf, integral_fun_norm_complex]
+  -- The radial integral is `∫₀ᵃ r / (1 + r²) dr = log (1 + a²) / 2`.
+  have hrad : ∫ r in Ioi (0 : ℝ), r • f r = Real.log (1 + a ^ 2) / 2 := by
+    have hind : (fun r ↦ r • f r) = (Iic a).indicator fun r ↦ r * (1 + r ^ 2)⁻¹ := by
+      funext r
+      by_cases h : r ≤ a <;> simp [f, h]
+    rw [hind, setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic,
+      ← intervalIntegral.integral_of_le ha]
+    have hderiv (r : ℝ) : HasDerivAt (fun r ↦ Real.log (1 + r ^ 2) / 2)
+        (r * (1 + r ^ 2)⁻¹) r := by
+      have h := (((hasDerivAt_pow 2 r).const_add 1).log (by positivity)).div_const 2
+      convert h using 1
+      field_simp
+      norm_num
+      ring
+    have hcont : Continuous fun r : ℝ ↦ r * (1 + r ^ 2)⁻¹ :=
+      continuous_id.mul ((by fun_prop : Continuous fun r : ℝ ↦ 1 + r ^ 2).inv₀ fun r ↦ by
+        positivity)
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
+      (hcont.intervalIntegrable _ _)]
+    simp
+  rw [hrad, smul_eq_mul]
+  ring
 
 end TauCeti

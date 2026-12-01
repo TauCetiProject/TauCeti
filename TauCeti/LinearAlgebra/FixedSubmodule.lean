@@ -84,6 +84,12 @@ theorem sum_range_pow_apply_mem_fixedSubmodule {R M : Type*} [Semiring R] [AddCo
     rw [Finset.sum_range_succ, hx, Finset.sum_range_succ' (fun i ↦ (f ^ i) x) m, pow_zero,
       Module.End.one_eq_id, LinearMap.id_apply, add_comm]
 
+/-- The fixed submodule of an endomorphism is invariant under it. -/
+theorem fixedSubmodule_le_comap_fixedSubmodule {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] (f : M →ₗ[R] M) : f.fixedSubmodule ≤ f.fixedSubmodule.comap f := fun x hx ↦ by
+  rw [Submodule.mem_comap, mem_fixedSubmodule_iff, mem_fixedSubmodule_iff.1 hx]
+  exact hx
+
 section Restrict
 
 variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]

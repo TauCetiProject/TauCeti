@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 
@@ -29,8 +30,11 @@ atlas `A.ofBaseSet h`. The isomorphism `Φ` induces isomorphisms of Banach space
 complex linear map sends `(0,1)`-forms to `(0,1)`-forms. They intertwine the two realizations
 (`TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevL`): on smooth sections
 the realizations are the operators themselves, and smooth sections are dense in `W^{1,p}`
-(`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). Conjugation by isomorphisms preserves
-Fredholmness and the index.
+(`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). For the same reason two operators which
+agree on `C¹` sections have the same realization
+(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`), so the transport may be replaced by any
+operator that agrees with it on `C¹` sections. Conjugation by isomorphisms preserves Fredholmness
+and the index.
 
 ## Main definitions
 
@@ -38,6 +42,8 @@ Fredholmness and the index.
 
 ## Main results
 
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`: operators agreeing on `C¹` sections have
+  the same realization.
 * `TauCeti.chartValueL_zeroOneTransportEquivL_symm_ae_coord`: the inverse isomorphism of
   `(0,1)`-forms sends `θ` to `Φ⁻¹ ∘ θ`.
 * `TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevL`: the induced
@@ -46,6 +52,9 @@ Fredholmness and the index.
   transport has the index of the realization of `D`; it is Fredholm for `1 < p < ∞` by
   `TauCeti.IsRealCauchyRiemannOperator.isFredholm_sobolevL` applied to
   `TauCeti.IsRealCauchyRiemannOperator.transport_of_contMDiff`.
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_sectionTransport_of_atlas`: the same with the
+  realization of the transport built on any finite bundle atlas of `W`, since the index does not
+  depend on the atlas (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_of_atlas`).
 
 ## References
 
@@ -212,6 +221,31 @@ variable [T2Space M] {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, �
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
 
+omit [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
+/-- **The realization only sees `C¹` sections.** Two smooth real Cauchy–Riemann operators on `V`
+which agree on `C¹` sections have the same realization `W^{1,p} → L^p`, for `1 ≤ p < ∞`: `C¹`
+sections are dense in `W^{1,p}`, and on them the realization is the operator. -/
+theorem sobolevL_congr {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ)
+    (hDD' : ∀ s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯, D' s = D s) (hp : p ≠ ⊤) :
+    hD'.sobolevL A hD's μ p = hD.sobolevL A hDs μ p := by
+  refine ContinuousLinearMap.ext fun w ↦
+    (SobolevSection.denseRange_ofContMDiffSection A μ p 1 hp).induction_on w
+      (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
+      fun s ↦ Subtype.ext (SobolevSection.eq_of_ae_eq_coord (s := D s)
+        (fun (i : Fin A.n) ↦ ?_) fun (i : Fin A.n) ↦ ?_)
+  all_goals
+    have hμ : μ.restrict (A.image i : Set ℂ) = μ.restrict (A.tangentHom.image i : Set ℂ) :=
+      congrArg (fun U : TopologicalSpace.Opens ℂ ↦ μ.restrict (U : Set ℂ))
+        (A.image_tangentHom i).symm
+  · have key := chartValueL_sobolevL_ofContMDiffSection_ae A hD' hD's μ p s i
+    simp only [hμ, hDD' s] at key
+    exact key
+  · have key := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs μ p s i
+    simp only [hμ] at key
+    exact key
+
 /-- **The isomorphisms induced by `Φ` intertwine the realizations.** For `1 ≤ p < ∞`, the
 realization `W^{1,p}(W) → L^p(Λ^{0,1} ⊗ W)` of the transport of `D` along `Φ`, composed with the
 isomorphism `W^{1,p}(V) ≃ W^{1,p}(W)`, is the realization of `D` followed by the isomorphism
@@ -278,6 +312,21 @@ theorem index_sobolevL_sectionTransport (hp_top : p ≠ ⊤) :
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       ContinuousLinearEquiv.apply_symm_apply]
   rw [hS, ContinuousLinearMap.index_comp_equiv, ContinuousLinearMap.index_equiv_comp]
+
+/-- **The index is invariant under bundle isomorphisms, for any atlases.** On a closed surface, the
+realization `W^{1,p} → L^p` of a smooth real Cauchy–Riemann operator `D` on `V`, built on a finite
+bundle atlas `A` of `V`, and that of its transport along a smooth bundle isomorphism `Φ : V ≃ W`,
+built on any finite bundle atlas `B` of `W`, have the same index, for every finite `p ≥ 1`. -/
+theorem index_sobolevL_sectionTransport_of_atlas (B : FiniteBundleAtlas ℂ M G W)
+    (hp_top : p ≠ ⊤) :
+    ((hD.transport_of_contMDiff hΦ).sobolevL B (hDs.sectionTransport_of_contMDiff hΦ)
+        μ p).index = (hD.sobolevL A hDs μ p).index := by
+  have := A.compactSpace
+  obtain ⟨A₀, h₀⟩ := FiniteBundleAtlas.exists_closure_dom_subset_baseSet G W (E := ℂ) (F := F)
+    (V := V)
+  rw [(hD.transport_of_contMDiff hΦ).index_sobolevL_eq_of_atlas (A₀.ofBaseSet h₀) B _ μ hp_top,
+    index_sobolevL_sectionTransport μ p hΦ A₀ h₀ hD hDs hp_top,
+    hD.index_sobolevL_eq_of_atlas A A₀ hDs μ hp_top]
 
 end IsRealCauchyRiemannOperator
 

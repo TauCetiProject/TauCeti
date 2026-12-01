@@ -24,7 +24,9 @@ translating the polytope and changing the lattice.
   kernel torus of one presentation to those of another, then `z ↦ z ∘ e.symm` descends to a
   homeomorphism of Delzant quotients (`TauCeti.Toric.DelzantQuotient.congr`), which intertwines
   the residual torus actions after relabelling the angles along `e`
-  (`TauCeti.Toric.DelzantQuotient.congr_coe_vadd`).
+  (`TauCeti.Toric.DelzantQuotient.congr_coe_vadd`) and matches the moment values of corresponding
+  facets, measured from their support constants
+  (`TauCeti.Toric.DelzantQuotient.reducedMomentMap_congr_apply_sub`).
 * **Relabelling the facets.** Listing the facets along `e` gives the presentation
   `(u ∘ e, c ∘ e)` of the same polytope, and its Delzant quotient is identified with that of
   `(u, c)` (`TauCeti.Toric.DelzantQuotient.relabel`), preserving the reduced moment map.
@@ -79,7 +81,8 @@ manifolds obtained from the presentations of a Delzant polytope related by these
   `TauCeti.Toric.DelzantQuotient.translate_vadd`,
   `TauCeti.Toric.DelzantQuotient.latticeCongr_coe_vadd`: these identifications intertwine the
   residual torus actions.
-* `TauCeti.Toric.DelzantQuotient.reducedMomentMap_relabel`,
+* `TauCeti.Toric.DelzantQuotient.reducedMomentMap_congr_apply_sub`,
+  `TauCeti.Toric.DelzantQuotient.reducedMomentMap_relabel`,
   `TauCeti.Toric.DelzantQuotient.reducedMomentMap_translate`,
   `TauCeti.Toric.DelzantQuotient.reducedMomentMap_latticeCongr_comp`: their effect on the reduced
   moment map.
@@ -128,8 +131,7 @@ namespace DelzantQuotient
 section Congr
 
 variable (e : ι' ≃ ι)
-  (hZ : ∀ x, Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i' u' c')
+  (hZ : ∀ x, weightReindex e x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i' u' c')
   (hN : ∀ θ : ι' → AddCircle (2 * π),
     θ ∘ e.symm ∈ (facetTorusHom i u (2 * π)).ker ↔ θ ∈ (facetTorusHom i' u' (2 * π)).ker)
 
@@ -172,6 +174,20 @@ theorem congr_coe_vadd (θ : ι' → AddCircle (2 * π)) (q : DelzantQuotient i'
   induction q using DelzantQuotient.inductionOn with | h x =>
   rw [coe_vadd_mk, congr_mk, congr_mk, delzantLevelCongr_vadd, coe_vadd_mk]
 
+/-- **The homeomorphism `congr` matches the moment values of corresponding facets.** On the facet
+`e j` of `(u, c)`, the reduced moment map at `congr e hZ hN q` exceeds the support constant
+`c (e j)` by as much as the reduced moment map at `q` exceeds `c' j` on the facet `j` of
+`(u', c')`: both differences are `½ |z_j|²` for a point `z` of the level over `q`. -/
+theorem reducedMomentMap_congr_apply_sub [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
+    (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
+    (hβ' : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i' (u' j)))
+    (q : DelzantQuotient i' u' c') (j : ι') :
+    reducedMomentMap hβ (congr e hZ hN q) (i (u (e j))) - c (e j) =
+      reducedMomentMap hβ' q (i' (u' j)) - c' j := by
+  induction q using DelzantQuotient.inductionOn with | h x =>
+  rw [congr_mk, reducedMomentMap_mk_apply, reducedMomentMap_mk_apply]
+  simp [coe_delzantLevelCongr]
+
 end Congr
 
 /-! ### Relabelling the facets -/
@@ -184,23 +200,21 @@ variable (e : ι' ≃ ι)
 `e : ι' ≃ ι` gives a homeomorphic Delzant quotient, by the relabelling `z ↦ z ∘ e.symm` of the
 coordinates of `ℂ^ι'`. -/
 def relabel : DelzantQuotient i (u ∘ e) (c ∘ e) ≃ₜ DelzantQuotient i u c :=
-  congr e (fun _ ↦ prodMap_piLpCongrLeft_mem_delzantLevel_iff e) fun θ ↦ by
+  congr e (fun _ ↦ weightReindex_mem_delzantLevel_iff e) fun θ ↦ by
     rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, facetTorusHom_comp_equiv]
 
 @[simp]
 theorem relabel_mk (x : delzantLevel i (u ∘ e) (c ∘ e)) :
-    relabel e (mk x) = mk ⟨Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x,
-        (prodMap_piLpCongrLeft_mem_delzantLevel_iff e).2 x.property⟩ := by
+    relabel e (mk x) =
+      mk ⟨weightReindex e x, (weightReindex_mem_delzantLevel_iff e).2 x.property⟩ := by
   rw [relabel, congr_mk]
   exact congrArg mk (Subtype.ext (coe_delzantLevelCongr _ _ x))
 
 @[simp]
 theorem relabel_symm_mk (x : delzantLevel i u c) :
-    (relabel e).symm (mk x) = mk ⟨Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm)
-      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm) x,
+    (relabel e).symm (mk x) = mk ⟨weightReindex e.symm x,
         by rw [← coe_delzantLevelCongr_symm e
-          fun _ ↦ prodMap_piLpCongrLeft_mem_delzantLevel_iff e]; exact Subtype.prop _⟩ := by
+          fun _ ↦ weightReindex_mem_delzantLevel_iff e]; exact Subtype.prop _⟩ := by
   rw [relabel, congr_symm_mk]
   exact congrArg mk (Subtype.ext (coe_delzantLevelCongr_symm e _ x))
 
@@ -222,8 +236,7 @@ theorem reducedMomentMap_relabel [FiniteDimensional ℝ V]
   induction q using DelzantQuotient.inductionOn with | h x =>
   rw [relabel_mk, reducedMomentMap_mk_eq_iff]
   intro j
-  simpa [coe_delzantLevelCongr, LinearIsometryEquiv.piLpCongrLeft_apply,
-    Equiv.piCongrLeft'_apply] using (reducedMomentMap_mk_apply hβ' x (e.symm j)).symm
+  simpa using (reducedMomentMap_mk_apply hβ' x (e.symm j)).symm
 
 end Relabel
 
@@ -342,8 +355,7 @@ variable [FiniteDimensional ℝ V] [FiniteDimensional ℝ V'] (hΔ : IsDelzant i
 section Congr
 
 variable (e : ι' ≃ ι)
-  (hZ : ∀ x, Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i' u' c')
+  (hZ : ∀ x, weightReindex e x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i' u' c')
   (hN : ∀ θ : ι' → AddCircle (2 * π),
     θ ∘ e.symm ∈ (facetTorusHom i u (2 * π)).ker ↔ θ ∈ (facetTorusHom i' u' (2 * π)).ker)
 
@@ -363,15 +375,13 @@ def delzantLevelCongrDiffeomorph :
   { toEquiv := (delzantLevelCongr e hZ).toEquiv
     contMDiff_toFun := by
       convert hΔ.contMDiff_codRestrict_delzantLevel hi
-        (((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).contDiff.prodMap
-          (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).contDiff).contMDiff.comp
+        ((weightReindex e).contDiff.contMDiff.comp
             (hΔ'.contMDiff_coe_delzantLevel hi' (m := ∞)))
         (fun x ↦ (hZ x).2 x.property) using 1
       exact funext fun x ↦ Subtype.ext (coe_delzantLevelCongr e hZ x)
     contMDiff_invFun := by
       convert hΔ'.contMDiff_codRestrict_delzantLevel hi'
-        (((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm).contDiff.prodMap
-          (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm).contDiff).contMDiff.comp
+        ((weightReindex e.symm).contDiff.contMDiff.comp
             (hΔ.contMDiff_coe_delzantLevel hi (m := ∞)))
         (fun x ↦ by
           rw [Function.comp_apply, ← coe_delzantLevelCongr_symm e hZ]
@@ -466,21 +476,17 @@ theorem mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel :
   let _ := hΔ'.delzantLevelChartedSpace hi'
   have := hΔ.isManifold_delzantLevel hi ∞
   have := hΔ'.isManifold_delzantLevel hi' ∞
-  -- Read in `ℂ^ι' → ℂ^ι`, the relabelling of the levels is the linear equivalence `L`, which
-  -- preserves the standard symplectic forms.
-  let L : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃L[ℝ]
-      EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
-    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv.prodCongr
-      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv
+  -- Read in `ℂ^ι' → ℂ^ι`, the relabelling of the levels is the linear equivalence
+  -- `weightReindex e`, which preserves the standard symplectic forms.
   have hL : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
-      (L : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃ₗ[ℝ]
+      (weightReindex e : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃ₗ[ℝ]
         EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :=
-    SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ by
-      simp [L, LinearIsometryEquiv.inner_map_map]
+    SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ stdSymplecticForm_weightReindex e v w
   rw [SmoothForm.mpullback_mpullback_of_comp_eq
       (hΔ.delzantLevelCongrDiffeomorph hΔ' hi hi' e hZ).contMDiff
       (hΔ.contMDiff_coe_delzantLevel hi) (hΔ'.contMDiff_coe_delzantLevel hi')
-      L.toDiffeomorph.contMDiff (funext fun x ↦ coe_delzantLevelCongr e hZ x),
+      (weightReindex e).toDiffeomorph.contMDiff
+      (funext fun x ↦ coe_delzantLevelCongr e hZ x),
     SymplecticForm.IsSymplectomorphism.mpullback_constSmooth hL]
 
 /-- **Changing the presentation of a Delzant quotient is a symplectomorphism.** The
@@ -574,7 +580,7 @@ def delzantQuotientRelabelDiffeomorph :
       𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
         (Fin (Fintype.card ι + finrank ℝ V) → ℝ))⟯ DelzantQuotient i u c :=
   hΔ.delzantQuotientCongrDiffeomorph (hΔ.comp_equiv e) hi hi e
-    (fun _ ↦ prodMap_piLpCongrLeft_mem_delzantLevel_iff e) fun θ ↦ by
+    (fun _ ↦ weightReindex_mem_delzantLevel_iff e) fun θ ↦ by
       rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, facetTorusHom_comp_equiv]
 
 @[simp]

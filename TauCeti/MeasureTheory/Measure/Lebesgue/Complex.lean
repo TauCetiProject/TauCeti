@@ -44,9 +44,10 @@ Splitting complex vectors into real and imaginary blocks preserves product volum
 Mathlib's `Complex.volume_preserving_equiv_real_prod` coordinatewise and
 `PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
 The real coordinates `(x, y) ↦ x + y i` of the plane preserve area
-(`Complex.measurePreserving_equivRealProdCLM_symm`). Since the disc `|w| ≤ r`, read in the real
-coordinates, lies in the square `‖z‖ ≤ r`, the integral of a nonnegative function over the disc is
-at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
+(`Complex.measurePreserving_equivRealProdCLM_symm`), so integrals over preimages under them are
+integrals over the plane (`Complex.setIntegral_preimage_equivRealProdCLM_symm`). Since the disc
+`|w| ≤ r`, read in the real coordinates, lies in the square `‖z‖ ≤ r`, the integral of a
+nonnegative function over the disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
 (`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`).
 Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
 (`Complex.integral_comp_mul_left_of_norm_eq_one`).
@@ -200,6 +201,15 @@ theorem measurePreserving_equivRealProdCLM_symm :
   rw [heq]
   exact volume_preserving_equiv_real_prod.symm
 
+/-- An integral over the preimage of a set `s` of the plane under the real coordinates
+`(x, y) ↦ x + y i` is the integral over `s` itself, read through `Complex.equivRealProdCLM`. -/
+theorem setIntegral_preimage_equivRealProdCLM_symm {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (f : ℝ × ℝ → E) (s : Set ℂ) :
+    ∫ z in equivRealProdCLM.symm ⁻¹' s, f z = ∫ w in s, f (equivRealProdCLM w) := by
+  simpa only [ContinuousLinearEquiv.apply_symm_apply] using
+    measurePreserving_equivRealProdCLM_symm.setIntegral_preimage_emb
+      equivRealProdCLM.symm.toHomeomorph.measurableEmbedding (fun w ↦ f (equivRealProdCLM w)) s
+
 /-- On a rectangle `s ×ℂ t`, a function of the real part integrates as `volume t` times its
 integral over `s`. -/
 theorem setLIntegral_reProdIm_comp_re (s t : Set ℝ) {F : ℝ → ℝ≥0∞} (hF : Measurable F) :
@@ -303,5 +313,37 @@ theorem volume_preserving_complexToRealPi {ι : Type*} [Fintype ι] :
     (volume_preserving_complexToRealEuclidean (ι := ι)) using 1
   ext z k
   simp
+
+/-- The real coordinates `(x, y) ↦ (xᵢ + yᵢ i)ᵢ` of `ℂⁿ`, from the product of two real Euclidean
+spaces. -/
+noncomputable def euclideanReImEquiv (n : ℕ) :
+    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ≃L[ℝ] (Fin n → ℂ) :=
+  ((EuclideanSpace.equiv (Fin n) ℝ).prodCongr (EuclideanSpace.equiv (Fin n) ℝ)).trans
+    ((show ((Fin n → ℝ) × (Fin n → ℝ)) ≃ₗ[ℝ] (Fin n → ℝ × ℝ) from
+      { (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm.toEquiv with
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl }).toContinuousLinearEquiv.trans
+      (ContinuousLinearEquiv.piCongrRight fun _ ↦ Complex.equivRealProdCLM.symm))
+
+@[simp]
+theorem euclideanReImEquiv_apply (n : ℕ)
+    (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    euclideanReImEquiv n p i = ⟨p.1 i, p.2 i⟩ := (rfl)
+
+@[simp]
+theorem euclideanReImEquiv_symm_apply_fst (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).1 i = (z i).re := (rfl)
+
+@[simp]
+theorem euclideanReImEquiv_symm_apply_snd (n : ℕ) (z : Fin n → ℂ) (i : Fin n) :
+    ((euclideanReImEquiv n).symm z).2 i = (z i).im := (rfl)
+
+/-- The real coordinates `TauCeti.euclideanReImEquiv` preserve volume. -/
+theorem measurePreserving_euclideanReImEquiv (n : ℕ) :
+    MeasurePreserving (euclideanReImEquiv n) volume volume := by
+  have h₁ := (PiLp.volume_preserving_ofLp (Fin n)).prod (PiLp.volume_preserving_ofLp (Fin n))
+  have h₂ := (volume_measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm
+  have h₃ := volume_preserving_pi fun _ : Fin n ↦ Complex.measurePreserving_equivRealProdCLM_symm
+  exact h₃.comp (h₂.comp h₁)
 
 end TauCeti

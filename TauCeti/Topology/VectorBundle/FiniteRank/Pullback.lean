@@ -8,8 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.FiniteRank.Biproduct
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Topology.VectorBundle.Constructions
-import TauCeti.Topology.FiberBundle.Pullback
-import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # Pullback of point-indexed finite-rank bundle cores
@@ -547,16 +546,7 @@ variable {n : ℕ} (E : Y → Type*) [∀ y, AddCommMonoid (E y)] [∀ y, Module
       htriv x, Trivialization.pullback_baseSet]
   · funext x; exact (pointIndexedCore_indexAt 𝕜 (Fin n → 𝕜) ((⇑f) *ᵖ E) x).symm
   · funext i j x; rw [pointIndexedCore_coordChange, pointIndexedCore_coordChange]; simp only [htriv]
-    set eᵢ := trivializationAt (Fin n → 𝕜) E (f i); set eⱼ := trivializationAt (Fin n → 𝕜) E (f j)
-    by_cases hx : x ∈ (eᵢ.pullback f).baseSet ∩ (eⱼ.pullback f).baseSet
-    · have hfx : f x ∈ eᵢ.baseSet ∩ eⱼ.baseSet := hx
-      refine ContinuousLinearMap.ext fun v ↦ ?_; simp only [ContinuousLinearEquiv.coe_coe]
-      rw [Trivialization.coordChangeL_apply' eᵢ eⱼ hfx,
-        Trivialization.coordChangeL_apply' (eᵢ.pullback f) (eⱼ.pullback f) hx]
-      exact (eᵢ.coordChange_pullback eⱼ f hfx.1 v).symm
-    · have hfx : f x ∉ eᵢ.baseSet ∩ eⱼ.baseSet := hx
-      rw [eᵢ.coordChangeL_of_notMem 𝕜 eⱼ hfx,
-        (eᵢ.pullback f).coordChangeL_of_notMem 𝕜 (eⱼ.pullback f) hx]
+    rw [Trivialization.coordChangeL_pullback]
 
 /-- Reconstruction of `(ofBundle 𝕜 n E).pullback f` is homeomorphic to Mathlib's pullback bundle
 `TotalSpace (Fin n → 𝕜) ((⇑f) *ᵖ E)`, acting via `pointIndexedCoreFiberEquiv` at `f x`. -/
@@ -589,24 +579,24 @@ noncomputable def pullbackOfBundleHomeomorph :
       ⟨p.proj, (pointIndexedCoreFiberEquiv 𝕜 (Fin n → 𝕜) E (f p.proj)).symm p.snd⟩ := (rfl)
 end OfBundle
 
+variable (𝕜) in
+/-- Isomorphism classes of rank-`n` vector-bundle cores over `X`. -/
+abbrev RankClass (X : Type u) [TopologicalSpace X] (n : ℕ) :=
+  Quotient ((CategoryTheory.isIsomorphicSetoid (FiniteRankBundleCore 𝕜 X)).comap
+    (Subtype.val : {A : FiniteRankBundleCore 𝕜 X // A.rank = n} → _))
+
 /-- Pullback of isomorphism classes of rank-`n` vector-bundle cores along `f : C(X, Y)`. -/
-def pullbackRankClass (f : C(X, Y)) (n : ℕ) :
-    Quotient ((CategoryTheory.isIsomorphicSetoid (FiniteRankBundleCore 𝕜 Y)).comap
-        (Subtype.val : {A : FiniteRankBundleCore 𝕜 Y // A.rank = n} → _)) →
-      Quotient ((CategoryTheory.isIsomorphicSetoid (FiniteRankBundleCore 𝕜 X)).comap
-        (Subtype.val : {A : FiniteRankBundleCore 𝕜 X // A.rank = n} → _)) :=
+def pullbackRankClass (f : C(X, Y)) (n : ℕ) : RankClass 𝕜 Y n → RankClass 𝕜 X n :=
   Quotient.map (fun A ↦ ⟨A.val.pullback f, A.property⟩) fun _ _ ⟨α⟩ ↦ ⟨(pullbackFunctor f).mapIso α⟩
 @[simp] theorem pullbackRankClass_mk (f : C(X, Y)) (n : ℕ)
     (A : {A : FiniteRankBundleCore 𝕜 Y // A.rank = n}) :
     pullbackRankClass f n (Quotient.mk _ A) = Quotient.mk _ ⟨A.val.pullback f, A.property⟩ := (rfl)
 @[simp] theorem pullbackRankClass_id (n : ℕ)
-    (c : Quotient ((CategoryTheory.isIsomorphicSetoid (FiniteRankBundleCore 𝕜 Y)).comap
-      (Subtype.val : {A : FiniteRankBundleCore 𝕜 Y // A.rank = n} → _))) :
+    (c : RankClass 𝕜 Y n) :
     pullbackRankClass (ContinuousMap.id Y) n c = c :=
   Quotient.inductionOn c fun A ↦ congrArg (Quotient.mk _) (Subtype.ext (pullback_id A.val))
 @[simp] theorem pullbackRankClass_comp (f : C(X, Y)) (g : C(Y, Z)) (n : ℕ)
-    (c : Quotient ((CategoryTheory.isIsomorphicSetoid (FiniteRankBundleCore 𝕜 Z)).comap
-      (Subtype.val : {A : FiniteRankBundleCore 𝕜 Z // A.rank = n} → _))) :
+    (c : RankClass 𝕜 Z n) :
     pullbackRankClass f n (pullbackRankClass g n c) = pullbackRankClass (g.comp f) n c :=
   Quotient.inductionOn c fun A ↦ congrArg (Quotient.mk _) (Subtype.ext (pullback_comp A.val f g))
 end TauCeti.FiniteRankBundleCore
