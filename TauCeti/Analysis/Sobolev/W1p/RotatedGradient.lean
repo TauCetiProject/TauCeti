@@ -19,7 +19,8 @@ On an open subset `Ω` of the complex plane, the weak gradient of any `u ∈ W^{
 (`TauCeti.W1p.inner_gradient_compLpL_I_smul_gradient_eq_zero`). For a test function `v` this is
 the commutation of the mixed partial derivatives `∂₁∂₂ v = ∂₂∂₁ v` after integration by parts, and
 density extends it to all of `W^{1,2}_0(Ω)`. It is the cancellation behind the energy identity
-`4 ‖∂̄ (u + i v)‖² = ‖∇u‖² + ‖∇v‖²` of the Cauchy–Riemann operator with zero imaginary trace.
+`4 ‖(∇u + I ∇v) / 2‖² = ‖∇u‖² + ‖∇v‖²` of the Cauchy–Riemann operator with zero imaginary
+trace.
 -/
 
 public section
