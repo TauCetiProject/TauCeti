@@ -220,6 +220,16 @@ theorem div_le_div (h : S ≤ T) (n : ℕ) : S / n ≤ T / n :=
 theorem div_mem_div (hm : m ∈ S) (h : n ∣ m) : m / n ∈ S / n := by
   rwa [mem_div, Nat.mul_div_cancel' h]
 
+/-- Multiplication by `n` maps `S / n` onto the multiples of `n` in `S`. -/
+theorem image_mul_coe_div (S : TruncationSet) (n : ℕ) :
+    (n * ·) '' ((S / n : TruncationSet) : Set ℕ) = {m | m ∈ S ∧ n ∣ m} := by
+  ext m
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    exact ⟨he, dvd_mul_right n e⟩
+  · rintro ⟨hm, e, rfl⟩
+    exact ⟨e, hm, rfl⟩
+
 /-- `S / n` is nonempty exactly when `n ∈ S`. -/
 theorem one_mem_div_iff : 1 ∈ S / n ↔ n ∈ S := by
   simp
