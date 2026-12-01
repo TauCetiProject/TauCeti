@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.CharacteristicMap
 public import TauCeti.Topology.VectorBundle.Attachment
 public import TauCeti.Topology.VectorBundle.Subbundle
 public import TauCeti.Topology.Order.Sublevel
+import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Level
 import TauCeti.Geometry.Manifold.Morse.Deformation.Cohomology
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Thom.Attachment.Basic
@@ -681,56 +682,27 @@ private theorem exists_isIso_negativeNormalGauge [T2Space M] [CompactSpace S]
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
-  have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
-  have hV := h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn (k := ∞) (by simp)
-    (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g hr
-  let := hV.fiberBundle
-  have := hV.vectorBundle
-  obtain ⟨ε₀, hε₀, hmain⟩ :=
-    h.exists_sublevel_union_negativeDiscBundle_deformation_of_normalForm hn hfs hdim g Θ hΘz hΘi hΘf
-  refine ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
-  set D := h.negativeDiscBundle hn P g.toRiemannianMetric ε
-  obtain ⟨hDΘ, ret, -, ⟨G⟩⟩ := hmain ε ⟨hε, hεε₀⟩ hcompact hcrit
-  set ρ := h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε
-  -- The inclusion `ι` of the negative normal bundle into the normal bundle carries `D_ρ` onto `D`.
-  set ι := fun v : TotalSpace (Fin r → ℝ)
-      (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
-    (⟨v.proj, v.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)
-  have hι : IsEmbedding ι := isEmbedding_totalSpace_subbundle P _ _
-  have hdisc : ι '' gaugeDiscBundle ρ = D :=
-    IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε
-  have hΘD (x) (hx : x ∈ D) : f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd :=
-    hΘf x (hDΘ hx)
-  -- `Θ ∘ ι` is continuous and injective on the compact set `D_ρ`, so it embeds it as a closed set.
-  have : T2Space S := i.isEmbedding.t2Space
-  have : CompactSpace (gaugeDiscBundle ρ) := isCompact_iff_compactSpace.1 <|
-    hι.isCompact_iff.2 (hdisc ▸ h.isCompact_negativeDiscBundle hn hfs hdim g ε)
-  have hmaps : MapsTo ι (gaugeDiscBundle ρ) D := hdisc ▸ mapsTo_image ι _
-  have hg : IsClosedEmbedding ((gaugeDiscBundle ρ).domRestrict (Θ ∘ ι)) :=
-    Continuous.isClosedEmbedding ((Θ.contMDiffOn.continuousOn.mono hDΘ).comp_continuous
-      (hι.continuous.comp continuous_subtypeVal) fun v ↦ hmaps v.property)
-      fun v w hvw ↦ Subtype.ext (hι.injective
-        (Θ.injOn (hDΘ (hmaps v.property)) (hDΘ (hmaps w.property)) hvw))
-  have hρ := IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
-    g.toRiemannianMetric (F' := Fin r → ℝ) (by simp) (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε
-  -- On `D` the normal form gives `f ∘ Θ ≤ c`.
-  have hDT : Θ '' D ⊆ {y | f y ≤ c + ε} := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact (IsCriticalSubmanifold.apply_le_of_mem_negativeDiscBundle hΘD hx).trans (by linarith)
-  -- A point of `D_ρ` is carried into `{f ≤ c - ε}` exactly when it lies in `S_ρ`.
-  have hgA (v) (hv : v ∈ gaugeDiscBundle ρ) :
-      (Θ ∘ ι) v ∈ {y | f y ≤ c - ε} ↔ v ∈ gaugeSphereBundle ρ := by
-    rw [IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)]
-    exact (IsCriticalSubmanifold.mem_negativeSphereBundle_iff_apply_le hΘD
-      ((IsCriticalSubmanifold.mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 hv)).symm
-  obtain ⟨ψ, hψ, hhom, hcohom⟩ := exists_isIso_of_homotopyRel_attach_discBundle hρ
-    (sublevel_mono f (by linarith)) (isClosed_le hfs.continuous continuous_const) hg
-    (by rw [image_comp, hdisc]) hDT hgA ret G
-  -- `ψ` is `Θ` on the disc bundle, so it is the characteristic map of `Θ`.
-  obtain rfl := h.eq_negativeDiscCharacteristicMap hn _ _ hε (Θ.contMDiffOn.continuousOn.mono hDΘ)
-    (fun x hx ↦ hΘf x (hDΘ hx)) ψ hψ
-  exact ⟨hDΘ, hhom, hcohom⟩
+  -- This is the case of a level carrying one submanifold, indexed by `Unit`.
+  obtain ⟨ε₁, hε₁, hhom⟩ :=
+    exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap (ι := Unit)
+      (S := fun _ ↦ S) (P := fun _ ↦ P) (J := fun _ ↦ J) (i := fun _ ↦ i) hn (fun _ ↦ h) hfs
+      Subsingleton.pairwise (fun _ ↦ hdim) (fun _ ↦ g) (r := fun _ ↦ r) (fun _ ↦ hr)
+      (fun _ ↦ Θ) (fun _ ↦ hΘz) (fun _ ↦ hΘi) (fun _ ↦ hΘf)
+  obtain ⟨ε₂, hε₂, hcohom⟩ :=
+    exists_isIso_biproductLift_singularCohomologyMap_negativeDiscCharacteristicMap (ι := Unit)
+      (S := fun _ ↦ S) (P := fun _ ↦ P) (J := fun _ ↦ J) (i := fun _ ↦ i) hn (fun _ ↦ h) hfs
+      Subsingleton.pairwise (fun _ ↦ hdim) (fun _ ↦ g) (r := fun _ ↦ r) (fun _ ↦ hr)
+      (fun _ ↦ Θ) (fun _ ↦ hΘz) (fun _ ↦ hΘi) (fun _ ↦ hΘf)
+  refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
+  rw [← iUnion_const (ι := Unit) (range i)] at hcrit
+  obtain ⟨hD, hhom⟩ := hhom ε hε (hεε₀.trans_le (min_le_left _ _)) hcompact hcrit
+  obtain ⟨_, hcohom⟩ := hcohom ε hε (hεε₀.trans_le (min_le_right _ _)) hcompact hcrit
+  refine ⟨hD (), fun {C} _ _ _ R n ↦ ?_, fun R k _ _ N n ↦ ?_⟩
+  · have := Abelian.hasFiniteBiproducts (C := C)
+    have h₁ := hhom R n
+    rwa [isIso_biproductDesc_iff_of_unique] at h₁
+  · have h₁ := hcohom R k N n
+    rwa [isIso_biproductLift_iff_of_unique] at h₁
 
 /-- **Every Morse–Bott normal form attaches the disc bundle of the negative normal bundle across the
 level of a compact Morse–Bott submanifold.** Let `i : S → M` be a nondegenerate critical
