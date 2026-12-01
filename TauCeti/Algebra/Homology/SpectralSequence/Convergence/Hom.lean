@@ -19,8 +19,8 @@ isomorphisms `β : E_∞(pq) ≅ gr^s H^n` identify the limit page at a position
 A morphism `(f, h)` of weakly converging spectral sequences is a morphism `f : E ⟶ E'` of spectral
 sequences together with filtered morphisms `h_n : H^n ⟶ H′^n` such that
 `E_∞(f, pq) ≫ β′ = β ≫ gr^s(h_n)` at every position of total degree `n ∈ I`. These form a category
-with forgetful functors to spectral sequences and to families of filtered objects, which together
-determine morphisms, and restricting the set of degrees is a functor.
+with forgetful functors to spectral sequences and to families of filtered objects, and restricting
+the set of degrees is a functor.
 
 ## Main definitions
 
@@ -148,13 +148,6 @@ def forgetAbutment : WeaklyConvergingSpectralSequence C A I ⥤ (ℤ → Filtere
   map φ := φ.h
 
 variable {C A I}
-
-/-- A morphism of weakly converging spectral sequences is determined by its images under the two
-forgetful functors. -/
-lemma hom_ext_of_forget {X Y : WeaklyConvergingSpectralSequence C A I} {φ ψ : X ⟶ Y}
-    (hf : (forgetSpectralSequence C A I).map φ = (forgetSpectralSequence C A I).map ψ)
-    (hh : (forgetAbutment C A I).map φ = (forgetAbutment C A I).map ψ) : φ = ψ :=
-  hom_ext hf (congrFun hh)
 
 /-- The restriction of a weakly converging spectral sequence to a smaller set of degrees. -/
 @[simps]
