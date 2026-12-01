@@ -76,7 +76,7 @@ theorem exists_isExactLagrangianMap_comp_zeroSection_of_mem_hamiltonianGroup
 finite-dimensional manifold `M`, for a smooth function `k` on `M` and a Hamiltonian
 diffeomorphism `φ` of the canonical symplectic form of `T*M`, the image under `φ` of the graph of
 `dk` is an exact Lagrangian map for the Liouville form, with primitive `k + g ∘ s_{dk}` for a
-smooth function `g` on `T*M` depending only on `φ`. -/
+smooth function `g` on `T*M`. -/
 theorem exists_isExactLagrangianMap_comp_section_of_mem_hamiltonianGroup
     (k : SmoothForm I M ℝ 0) (hφ : φ ∈ SmoothForm.hamiltonianGroup (symplecticForm I M)) :
     ∃ g : CotangentBundle I M → ℝ, ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) ∞ g ∧

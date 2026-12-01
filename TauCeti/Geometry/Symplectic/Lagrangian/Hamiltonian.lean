@@ -71,6 +71,18 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {θ : SmoothForm I M ℝ 1}
   {φ : M ≃ₘ⟮I, I⟯ M}
 
+/-- The common transport step: if `φ` is a Hamiltonian diffeomorphism of `σ` and `dg = φ^* θ - θ`,
+then `φ ∘ f` is an exact Lagrangian map with primitive `h + g ∘ f` exactly when `f` is one with
+primitive `h`. -/
+private theorem isExactLagrangianMap_comp_iff_of_mextDeriv_eq
+    (hφ : φ ∈ SmoothForm.hamiltonianGroup σ) {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) ∞ g)
+    (hdg : mextDeriv (RoughForm.ofFunction I g) =
+      ((SmoothForm.mpullback φ φ.contMDiff θ - θ : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1))
+    {f : N → M} {h : N → ℝ} (hf : ContMDiff J I ∞ f) :
+    hσ.IsExactLagrangianMap J θ (φ ∘ f) (h + g ∘ f) ↔ hσ.IsExactLagrangianMap J θ f h :=
+  φ.isExactLagrangianMap_comp_iff (SmoothForm.mpullback_eq_of_mem_hamiltonianGroup hφ) hg
+    (by rw [hdg, Submodule.coe_sub, SmoothForm.coe_mpullback, add_sub_cancel]) hf
+
 /-- **Hamiltonian images of exact Lagrangian maps.** Let `σ = -dθ` and let `φ` be a Hamiltonian
 diffeomorphism of `σ`. There is a smooth function `g` on `M` such that, for every smooth map
 `f : N → M`, the image `φ ∘ f` is an exact Lagrangian map with primitive `h + g ∘ f` exactly when
@@ -79,13 +91,9 @@ theorem exists_forall_isExactLagrangianMap_comp_iff_of_mem_hamiltonianGroup
     (hθ : σ = -mextDerivₗ I 1 θ) (hφ : φ ∈ SmoothForm.hamiltonianGroup σ) :
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ g ∧ ∀ {f : N → M} {h : N → ℝ}, ContMDiff J I ∞ f →
       (hσ.IsExactLagrangianMap J θ (φ ∘ f) (h + g ∘ f) ↔ hσ.IsExactLagrangianMap J θ f h) := by
-  have hφσ := SmoothForm.mem_diffeomorphStabilizer.1
-    (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer
-      (SmoothForm.hamiltonianGroup_le_isotopyStabilizer hφ))
   obtain ⟨g, hg, hdg⟩ := exists_contMDiff_mextDeriv_eq_of_mem_exactForms I
     (SmoothForm.mpullback_sub_mem_exactForms_of_mem_hamiltonianGroup hθ hφ)
-  refine ⟨g, hg, fun hf ↦ φ.isExactLagrangianMap_comp_iff hφσ hg ?_ hf⟩
-  rw [hdg, Submodule.coe_sub, SmoothForm.coe_mpullback, add_sub_cancel]
+  exact ⟨g, hg, isExactLagrangianMap_comp_iff_of_mextDeriv_eq hφ hg hdg⟩
 
 /-- **Compactly supported Hamiltonian images of exact Lagrangian maps.** Let `σ = -dθ` and let `φ`
 be a compactly supported Hamiltonian diffeomorphism of `σ`. There is a smooth compactly supported
@@ -98,21 +106,18 @@ theorem exists_forall_isExactLagrangianMap_comp_iff_of_mem_compactHamiltonianGro
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ g ∧ HasCompactSupport g ∧
       ∀ {f : N → M} {h : N → ℝ}, ContMDiff J I ∞ f →
         (hσ.IsExactLagrangianMap J θ (φ ∘ f) (h + g ∘ f) ↔ hσ.IsExactLagrangianMap J θ f h) := by
-  have hφσ := SmoothForm.mem_diffeomorphStabilizer.1
-    (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer
-      (SmoothForm.hamiltonianGroup_le_isotopyStabilizer
-        (SmoothForm.compactHamiltonianGroup_le_hamiltonianGroup hφ)))
   obtain ⟨g, hg, hgc, hdg⟩ :=
     exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I
       (SmoothForm.mpullback_sub_mem_exactCompactlySupportedForms_of_mem_compactHamiltonianGroup
         hθ hφ)
-  refine ⟨g, hg, hgc, fun hf ↦ φ.isExactLagrangianMap_comp_iff hφσ hg ?_ hf⟩
-  rw [hdg, Submodule.coe_sub, SmoothForm.coe_mpullback, add_sub_cancel]
+  exact ⟨g, hg, hgc, isExactLagrangianMap_comp_iff_of_mextDeriv_eq
+    (SmoothForm.compactHamiltonianGroup_le_hamiltonianGroup hφ) hg hdg⟩
 
 /-- **The Hamiltonian image of an exact Lagrangian map is exact Lagrangian.** If `σ = -dθ`, `φ` is
 a Hamiltonian diffeomorphism of `σ` and the smooth map `f` is an exact Lagrangian map with
 primitive `h`, then `φ ∘ f` is an exact Lagrangian map with primitive `h + g ∘ f` for a smooth
-function `g` on `M` depending only on `φ`. -/
+function `g` on `M`. A choice of `g` that works for every `f` at once is given by
+`exists_forall_isExactLagrangianMap_comp_iff_of_mem_hamiltonianGroup`. -/
 theorem IsExactLagrangianMap.exists_comp_of_mem_hamiltonianGroup {f : N → M} {h : N → ℝ}
     (hL : hσ.IsExactLagrangianMap J θ f h) (hf : ContMDiff J I ∞ f) (hθ : σ = -mextDerivₗ I 1 θ)
     (hφ : φ ∈ SmoothForm.hamiltonianGroup σ) :
