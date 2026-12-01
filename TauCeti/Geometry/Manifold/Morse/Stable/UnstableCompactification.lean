@@ -245,62 +245,6 @@ theorem exists_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ}
   have ⟨w, hw⟩ := hX.exists_forall_apply_eq_max_of_chain hreg hc hx0 hxc hz hy
   ⟨w, k, x, z, hx0, hxc, hxne, hz, hy, hw⟩
 
-/-- **Upper level points along points tending to a regular end on the level.** If points `u a`
-of `W^u(p)` tend to a regular point `y` on a level `c < f p`, their upper level points at `c` tend
-to `y`: those of the `u a` above the level are the `u a`, and those below it are their level
-points, which tend to the level point `y` of the trajectory through `y`. -/
-private theorem tendsto_upperLevelPoint_of_apply_eq {p y : M} {c : ℝ}
-    (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (hcy : f y = c) (hcp : c < f p) {α : Type*}
-    {l : Filter α} {u : α → M} (hu : ∀ a, u a ∈ hX.flow.unstableSet p)
-    (hlim : Tendsto u l (𝓝 y)) : Tendsto (fun a ↦ hX.upperLevelPoint c (u a)) l (𝓝 y) := by
-  -- The orbit of `y` runs between distinct critical points `b` and `r`, crossing the level at `y`.
-  obtain ⟨b, -, hb⟩ := hX.exists_tendsto_atBot y
-  obtain ⟨r, -, hr⟩ := hX.exists_tendsto_atTop y
-  have hyr : y ∈ hX.flow.unstableSet b ∩ hX.flow.stableSet r :=
-    ⟨Flow.mem_unstableSet.2 hb, Flow.mem_stableSet.2 hr⟩
-  have hbr : b ≠ r := fun he ↦ hy (by
-    rw [hX.eq_of_mem_unstableSet_inter_stableSet (x := r) (y := y) (he ▸ hyr)]
-    exact hX.mfderiv_eq_zero_of_mem_stableSet hyr.2)
-  have hval := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr hyr
-  have hlevy : hX.levelPoint c y = y := by
-    rw [hX.levelPoint_eq hbr hyr (t := 0) (by rw [Flow.map_zero_apply, hcy]),
-      Flow.map_zero_apply]
-  have hbelow := hX.tendsto_levelPoint hyr (hcy ▸ hval.1) (hcy ▸ hval.2)
-    (hlim.mono_left (inf_le_left (b := 𝓟 {a | ¬ c ≤ f (u a)})))
-    (eventually_inf_principal.2 (.of_forall fun a ha ↦
-      hX.exists_flow_eq_of_mem_unstableSet (hu a) hcp (not_le.1 ha)))
-  rw [hlevy] at hbelow
-  classical
-  refine (Tendsto.if (p := fun a ↦ c ≤ f (u a)) (hlim.mono_left inf_le_left) hbelow).congr
-    fun a ↦ ?_
-  split_ifs with ha
-  · exact (hX.upperLevelPoint_of_le ha).symm
-  · exact (hX.upperLevelPoint_of_lt (not_le.1 ha)).symm
-
-/-- **Upper level points along orbits passing near a trajectory.** Let `z` lie on a trajectory from
-`q` to `r` whose orbit meets the level `c`, with `f r < c < f q` and `c < f p`, at the point `w`.
-If points `u a` of `W^u(p)` eventually lie below the level and their orbits pass, at the times
-`s a`, through points tending to `z`, then their upper level points at `c` tend to `w`. -/
-private theorem tendsto_upperLevelPoint_of_tendsto_flow {p q r z w : M} {c : ℝ}
-    (hz : z ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) (hrc : f r < c) (hcq : c < f q)
-    (hcp : c < f p) {t : ℝ} (ht : hX.flow t z = w) (hw : f w = c) {α : Type*} {l : Filter α}
-    {u : α → M} (hu : ∀ a, u a ∈ hX.flow.unstableSet p) {s : α → ℝ}
-    (hlim : Tendsto (fun a ↦ hX.flow (s a) (u a)) l (𝓝 z)) (hbelow : ∀ᶠ a in l, f (u a) < c) :
-    Tendsto (fun a ↦ hX.upperLevelPoint c (u a)) l (𝓝 w) := by
-  have hqr : q ≠ r := by rintro rfl; exact (hrc.trans hcq).false
-  -- The level points of the shifted points tend to the level point `w` of `z`.
-  have h1 := hX.tendsto_levelPoint hz hrc hcq hlim (hbelow.mono fun a ha ↦ by
-    obtain ⟨τ, hτ⟩ := hX.exists_flow_eq_of_mem_unstableSet (hu a) hcp ha
-    exact ⟨τ - s a, by rwa [← Flow.map_add, sub_add_cancel]⟩)
-  rw [hX.levelPoint_eq hqr hz (ht ▸ hw), ht] at h1
-  -- Shifting a point along its orbit does not move its level point.
-  refine h1.congr' (hbelow.mono fun a ha ↦ ?_)
-  beta_reduce
-  rw [hX.upperLevelPoint_of_lt ha]
-  obtain ⟨b', hpb', hub'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet (hu a)
-    (ne_of_apply_ne f (ha.trans hcp).ne)
-  exact hX.levelPoint_flow hpb' hub' (hX.exists_flow_eq_of_mem_unstableSet (hu a) hcp ha) _
-
 /-- **Broken convergence gives convergence of the records.** Let `(y, w)` record a broken
 half-trajectory from `p`, with chain `x` and components `z j`, on levels `c i < f p` containing no
 critical point. Let `u a` be points of `W^u(p)` converging to the end `y`, such that for each
@@ -352,17 +296,13 @@ theorem tendsto_upperLevelPoint_of_tendsto_broken {p : M} {c : ι → ℝ}
     rw [ht, hwi] at hval
     exact hX.tendsto_upperLevelPoint_of_tendsto_flow (hz j) hval.1 hval.2 (hc i) ht hwi hu
       (hzlim j) hbelow
-  · -- The orbit of `y` runs from `x k` to its forward limit `r ≠ x k`, as it leaves the level of
-    -- `y`.
-    obtain ⟨r, -, hr⟩ := hX.exists_tendsto_atTop y
-    have hyr : y ∈ hX.flow.unstableSet (x (Fin.last k)) ∩ hX.flow.stableSet r :=
-      ⟨hy, Flow.mem_stableSet.2 hr⟩
-    have hxr : x (Fin.last k) ≠ r := by
-      rintro he
-      have hyr' : y = r := hX.eq_of_mem_unstableSet_inter_stableSet (x := r) (y := y) (he ▸ hyr)
-      rw [hyr', hX.flow_apply_of_mfderiv_eq_zero (hX.mfderiv_eq_zero_of_mem_stableSet hyr.2),
-        ← hyr'] at ht
-      exact hyc.ne' (by rw [← hwi, ← ht])
+  · -- The orbit of `y` leaves the level of `y`, so `y` is not the critical point `x k`, and it runs
+    -- from `x k` to a critical point `r ≠ x k`.
+    have hyx : y ≠ x (Fin.last k) := fun he ↦ by
+      rw [he, hX.flow_apply_of_mfderiv_eq_zero (hX.mfderiv_eq_zero_of_mem_unstableSet hy), ← he]
+        at ht
+      exact hyc.ne (by rw [ht, hwi])
+    obtain ⟨r, hxr, hyr⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hy hyx
     have hval := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr
       (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t hyr)
     rw [ht, hwi] at hval
@@ -431,8 +371,7 @@ theorem closure_morseUnstableRecords_subset [Countable ι] {p : M} {c : ι → �
 
 /-- Points of `W^u(p)` approximating a broken half-trajectory whose end `y` is not the last critical
 point `x k` of its chain: the orbit of `y` runs from `x k` to its forward limit `r`, and the chain
-prolonged by `r` is glued
-(`IsMorseSmale.exists_mem_unstableSet_inter_stableSet_forall_flow_mem`). The points `v n` of the
+prolonged by `r` is glued (`IsMorseSmale.exists_seq_tendsto_broken`). The points `v n` of the
 glued trajectories near `y` tend to `y`, and the points of their orbits at the times `s j n` tend to
 the components `z j`. -/
 private theorem exists_seq_tendsto_broken_of_ne {p y : M} {k : ℕ} {x : Fin (k + 1) → M}
@@ -441,7 +380,6 @@ private theorem exists_seq_tendsto_broken_of_ne {p y : M} {k : ℕ} {x : Fin (k 
     (hy : y ∈ hX.flow.unstableSet (x (Fin.last k))) (hyx : y ≠ x (Fin.last k)) :
     ∃ (v : ℕ → M) (s : Fin k → ℕ → ℝ), (∀ n, v n ∈ hX.flow.unstableSet p) ∧
       Tendsto v atTop (𝓝 y) ∧ ∀ j, Tendsto (fun n ↦ hX.flow (s j n) (v n)) atTop (𝓝 (z j)) := by
-  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
   obtain ⟨r, hxr, hyr⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hy hyx
   set x' : Fin (k + 2) → M := Fin.snoc x r
   set z' : Fin (k + 1) → M := Fin.snoc z y
@@ -458,12 +396,7 @@ private theorem exists_seq_tendsto_broken_of_ne {p y : M} {k : ℕ} {x : Fin (k 
     | cast j =>
       simp only [x', z', Fin.succ_castSucc, Fin.snoc_castSucc]
       exact hz j
-  choose B hB using fun j ↦ (𝓝 (z' j)).exists_antitone_basis
-  choose u hu s hs using fun n ↦
-    h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem hf hxne' hz'
-      (N := fun j ↦ B j n) fun j ↦ (hB j).mem n
-  have hlim (j : Fin (k + 1)) : Tendsto (fun n ↦ hX.flow (s n j) (u n)) atTop (𝓝 (z' j)) :=
-    (hB j).tendsto fun n ↦ hs n j
+  obtain ⟨u, s, hu, hlim⟩ := h.exists_seq_tendsto_broken hf hxne' hz'
   refine ⟨fun n ↦ hX.flow (s n (Fin.last k)) (u n),
     fun j n ↦ s n j.castSucc - s n (Fin.last k), fun n ↦ ?_, ?_, fun j ↦ ?_⟩
   · have hx0' : x' 0 = p := by
@@ -479,8 +412,8 @@ private theorem exists_seq_tendsto_broken_of_ne {p y : M} {k : ℕ} {x : Fin (k 
 
 /-- Points of `W^u(p)` approximating a broken half-trajectory with at least one component whose end
 is the last critical point `x (k + 1)` of its chain: the chain is glued into trajectories from `p`
-to `x (k + 1)` (`IsMorseSmale.exists_mem_unstableSet_inter_stableSet_forall_flow_mem`), which are
-followed forward until they come near `x (k + 1)`. -/
+to `x (k + 1)` (`IsMorseSmale.exists_seq_tendsto_broken`), which are followed forward until they
+come near `x (k + 1)`. -/
 private theorem exists_seq_tendsto_broken_of_eq {p : M} {k : ℕ} {x : Fin (k + 2) → M}
     {z : Fin (k + 1) → M} (hx0 : x 0 = p) (hxne : ∀ j : Fin (k + 1), x j.castSucc ≠ x j.succ)
     (hz : ∀ j : Fin (k + 1),
@@ -489,14 +422,11 @@ private theorem exists_seq_tendsto_broken_of_eq {p : M} {k : ℕ} {x : Fin (k + 
       Tendsto v atTop (𝓝 (x (Fin.last (k + 1)))) ∧
       ∀ j, Tendsto (fun n ↦ hX.flow (s j n) (v n)) atTop (𝓝 (z j)) := by
   have := Manifold.metrizableSpace 𝓘(ℝ, E) M
-  choose B hB using fun j ↦ (𝓝 (z j)).exists_antitone_basis
-  choose u hu s hs using fun n ↦
-    h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem hf hxne hz
-      (N := fun j ↦ B j n) fun j ↦ (hB j).mem n
+  obtain ⟨u, s, hu, hlim⟩ := h.exists_seq_tendsto_broken hf hxne hz
   obtain ⟨C, hC⟩ := (𝓝 (x (Fin.last (k + 1)))).exists_antitone_basis
   choose T hT using fun n ↦ ((Flow.mem_stableSet.1 (hu n).2).eventually (hC.mem n)).exists
   refine ⟨fun n ↦ hX.flow (T n) (u n), fun j n ↦ s n j - T n, fun n ↦ ?_,
-    hC.tendsto hT, fun j ↦ ((hB j).tendsto fun n ↦ hs n j).congr fun n ↦ ?_⟩
+    hC.tendsto hT, fun j ↦ (hlim j).congr fun n ↦ ?_⟩
   · rw [Flow.apply_mem_unstableSet_iff, ← hx0]
     exact (hu n).1
   · rw [← Flow.map_add, sub_add_cancel]
