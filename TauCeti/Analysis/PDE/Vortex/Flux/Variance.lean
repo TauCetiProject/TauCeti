@@ -40,11 +40,11 @@ small-negative-mass hypotheses of the compact moment lemma, which compares a mea
 counting measure of the roots of its Newton polynomial.
 
 **Closeness to the counting measure.** The dilated density is positive everywhere, so it is not
-carried by a disc, but its tails are small: outside the disc of radius `R + 1` the points `w` have
-`|w| ≥ 1 / ε` and lie at distance at least `|w| / (R + 1)` from every zero, so the absolute moments
-of order at most `m` there are bounded by the integral of a fixed multiple of
-`exp (-|w| / (8 (R + 1)))` over `|w| ≥ 1 / ε`, which tends to zero with `ε` uniformly over the
-vortices. The compact moment lemma with small tails
+carried by a disc, but its tails are small: the points `w` whose dilate `ε w` lies outside the
+disc of radius `R + 1` have `|w| ≥ 1 / ε` and lie at distance at least `|w| / (R + 1)` from every
+zero, so the absolute moments of order at most `m` there are bounded by the integral of a fixed
+multiple of `exp (-|w| / (8 (R + 1)))` over `|w| ≥ 1 / ε`, which tends to zero with `ε` uniformly
+over the vortices. The compact moment lemma with small tails
 (`TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le`) therefore applies,
 and the roots of `P` are `ε D`. So the dilated flux density is uniformly close to the counting
 measure of `ε D` in the bounded-Lipschitz distance as `ε → 0`
@@ -407,6 +407,15 @@ section DilatedFlux
 
 variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 
+/-- The density `ofReal ((1 - |α|²) / (16π))` of the flux measure of a field with continuous
+components is measurable. -/
+private theorem measurable_ofReal_one_sub_normSq_div (hp : Continuous fun w ↦ x w 2)
+    (hq : Continuous fun w ↦ x w 3) :
+    Measurable fun w ↦ ENNReal.ofReal ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π)) :=
+  ENNReal.measurable_ofReal.comp
+    ((continuous_const.sub (continuous_const.mul ((hp.pow 2).add (hq.pow 2)))).div_const
+      _).measurable
+
 /-- Integrals against the dilated flux density, for a field with `|α| ≤ 1` and continuous
 components: `∫ g dμ_ε = ∫ (1 - |α(w)|²) / (16π) • g(ε w) dw`. -/
 private theorem integral_dilatedFlux (hp : Continuous fun w ↦ x w 2)
@@ -415,10 +424,7 @@ private theorem integral_dilatedFlux (hp : Continuous fun w ↦ x w 2)
     (hg : StronglyMeasurable g) :
     ∫ W, g W ∂dilatedFlux x ε =
       ∫ w, ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π)) • g ((ε : ℂ) * w) := by
-  have hdens : Measurable fun w ↦ ENNReal.ofReal ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π)) :=
-    ENNReal.measurable_ofReal.comp
-      ((continuous_const.sub (continuous_const.mul ((hp.pow 2).add (hq.pow 2)))).div_const
-        _).measurable
+  have hdens := measurable_ofReal_one_sub_normSq_div hp hq
   have hφ : Measurable fun w : ℂ ↦ (ε : ℂ) * w := measurable_id.const_mul _
   rw [dilatedFlux, integral_map hφ.aemeasurable hg.aestronglyMeasurable,
     integral_withDensity_eq_integral_toReal_smul hdens (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -429,6 +435,11 @@ variable (hb₁ : ContDiff ℝ 2 (fun w ↦ x w 0)) (hb₂ : ContDiff ℝ 2 (fun
   (hsol : ∀ z, equation x z = 0)
   (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
 include hp hq hsol hlim
+
+/-- The modulus defect `1 - |α|²` of a vortex with `|α| → 1` at infinity is nonnegative. -/
+private theorem one_sub_normSq_nonneg_of_tendsto (w : ℂ) :
+    0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
+  sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
 
 /-- The dilated flux density of a vortex with `|α| → 1` at infinity is a finite measure. -/
 private theorem isFiniteMeasure_dilatedFlux (ε : ℝ) : IsFiniteMeasure (dilatedFlux x ε) := by
@@ -441,13 +452,9 @@ private theorem isFiniteMeasure_dilatedFlux (ε : ℝ) : IsFiniteMeasure (dilate
 integrable. -/
 private theorem integrable_pow_dilatedFlux {ε : ℝ} (hε₀ : 0 ≤ ε) (k : ℕ) :
     Integrable (fun W : ℂ ↦ W ^ k) (dilatedFlux x ε) := by
-  have hu₀ (w : ℂ) : 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
-    sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
+  have hu₀ := one_sub_normSq_nonneg_of_tendsto hp hq hsol hlim
   have hφ : Measurable fun w : ℂ ↦ (ε : ℂ) * w := measurable_id.const_mul _
-  have hdens : Measurable fun w ↦ ENNReal.ofReal ((1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) / (16 * π)) :=
-    ENNReal.measurable_ofReal.comp
-      ((continuous_const.sub (continuous_const.mul ((hp.continuous.pow 2).add
-        (hq.continuous.pow 2)))).div_const _).measurable
+  have hdens := measurable_ofReal_one_sub_normSq_div hp.continuous hq.continuous
   rw [dilatedFlux, integrable_map_measure (continuous_pow k).aestronglyMeasurable hφ.aemeasurable,
     integrable_withDensity_iff_integrable_smul₀' hdens.aemeasurable
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -467,8 +474,7 @@ private theorem newtonPolynomial_dilatedFlux {D : Multiset ℂ}
     (hD : IsZeroMultiplicity (sectionValue x) (D.count ·)) (ε : ℝ) :
     newtonPolynomial (fun k ↦ ∫ W, W ^ k ∂dilatedFlux x ε - ∫ W, W ^ k ∂(0 : Measure ℂ))
       (Multiset.card D) = ((D.map ((ε : ℂ) * ·)).map fun t ↦ X - C t).prod := by
-  have hu₀ (w : ℂ) : 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
-    sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
+  have hu₀ := one_sub_normSq_nonneg_of_tendsto hp hq hsol hlim
   have hM : (fun k ↦ ∫ W, W ^ k ∂dilatedFlux x ε - ∫ W, W ^ k ∂(0 : Measure ℂ)) =
       fun k ↦ (16 * π : ℂ)⁻¹ * ∫ w, (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) • ((ε : ℂ) * w) ^ k := by
     funext k
@@ -488,8 +494,7 @@ include hb₁ hb₂ in
 private theorem measureReal_univ_dilatedFlux {D : Multiset ℂ}
     (hD : IsZeroMultiplicity (sectionValue x) (D.count ·)) (ε : ℝ) :
     (dilatedFlux x ε).real Set.univ = Multiset.card D := by
-  have hu₀ (w : ℂ) : 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
-    sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
+  have hu₀ := one_sub_normSq_nonneg_of_tendsto hp hq hsol hlim
   have := isFiniteMeasure_dilatedFlux hp hq hsol hlim ε
   have h := integral_dilatedFlux hp.continuous hq.continuous hu₀ ε (g := fun _ ↦ (1 : ℝ))
     stronglyMeasurable_const
@@ -536,8 +541,7 @@ private theorem abs_integral_mul_sub_sum_le_of_le {m : ℕ} {R δ η K : ℝ} (h
   have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
   have hlim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
   have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := ((contDiff_piLp _).1 hx i).of_le (by simp)
-  have hu₀ (w : ℂ) : 0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
-    sub_nonneg.2 (normSq_le_one_of_tendsto (hxi 2) (hxi 3) hsol hlim w)
+  have hu₀ := one_sub_normSq_nonneg_of_tendsto (hxi 2) (hxi 3) hsol hlim
   have := isFiniteMeasure_dilatedFlux (hxi 2) (hxi 3) hsol hlim ε
   have htr {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℂ → E}
       (hg : StronglyMeasurable g) :=
