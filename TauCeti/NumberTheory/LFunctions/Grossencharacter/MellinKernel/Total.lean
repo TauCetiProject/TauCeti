@@ -129,22 +129,18 @@ private theorem summand_eq_of_mk_eq (χ : Grossencharacter K 𝔪) {D : Set (rea
         χ.heckeMellinKernel D (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) u := by
   obtain ⟨a, ha⟩ := (NumberFieldArithmetic.exists_principalIdealAway_mul_eq_iff _ I J).mp hIJ
   let a' : primeToSubgroup χ.conductor :=
-    ⟨(a : Kˣ), by simpa [χ.support_unitaryPart_eq_conductor] using a.property⟩
+    ⟨a, by simpa [χ.support_unitaryPart_eq_conductor] using a.property⟩
   have hIval : (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) =
       toPrincipalIdeal (𝓞 K) K (a' : Kˣ) * (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) := by
-    simpa [NumberFieldArithmetic.coe_principalIdealAway, a'] using congrArg Subtype.val ha
+    simpa [NumberFieldArithmetic.coe_principalIdealAway] using congrArg Subtype.val ha
   have ha' : toPrincipalIdeal (𝓞 K) K (a' : Kˣ) ∈
       idealsPrimeTo χ.toHeckeCharacter.unitaryModulus :=
     (χ.toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff a').mpr a'.property
-  have ha_eq : NumberFieldArithmetic.principalIdealAway K _ a =
-      ⟨toPrincipalIdeal (𝓞 K) K (a' : Kˣ), ha'⟩ :=
-    Subtype.ext (NumberFieldArithmetic.coe_principalIdealAway _ a)
   have hchar : (χ.toHeckeCharacter.unitaryPart.idealCharacter I : ℂ) =
       (χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨_, ha'⟩ : ℂ) *
         (χ.toHeckeCharacter.unitaryPart.idealCharacter J : ℂ) := by
-    rw [ha, ha_eq]
-    exact congrArg Units.val
-      (map_mul χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨_, ha'⟩ J)
+    rw [ha, χ.principalIdealAway_eq_toPrincipalIdeal_unitaryPart a]
+    exact congrArg Units.val (map_mul χ.toHeckeCharacter.unitaryPart.idealCharacter _ J)
   rw [hIval, χ.heckeMellinKernel_toPrincipalIdeal_mul (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) a' hD hu,
     hchar, mul_inv]
   have hnz : (χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨_, ha'⟩ : ℂ) ≠ 0 := Units.ne_zero _
@@ -287,7 +283,7 @@ private def invIdealCharacterHom (χ : Grossencharacter K 𝔪) (hε : χ.heckeE
       obtain ⟨a, ha⟩ := hI'
       obtain ⟨hf, hdeg⟩ := χ.heckeEpsilon_eq_one_iff.mp hε
       let a' : primeToSubgroup χ.conductor :=
-        ⟨(a : Kˣ), by simpa [χ.support_unitaryPart_eq_conductor] using a.property⟩
+        ⟨a, by simpa [χ.support_unitaryPart_eq_conductor] using a.property⟩
       have ha' := χ.finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_norm
         a' ((χ.toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff a').mpr a'.property)
       rw [χ.primitive.finiteCharacterK_eq_one_of_finitePart_eq_top (by rwa [finitePart_conductor]),
@@ -295,7 +291,7 @@ private def invIdealCharacterHom (χ : Grossencharacter K 𝔪) (hε : χ.heckeE
         Complex.ofReal_one, mul_one] at ha'
       have hI_eq : I = ⟨toPrincipalIdeal (𝓞 K) K (a' : Kˣ),
           (χ.toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff a').mpr a'.property⟩ :=
-        ha.symm.trans (Subtype.ext (NumberFieldArithmetic.coe_principalIdealAway _ a))
+        ha.symm.trans (χ.principalIdealAway_eq_toPrincipalIdeal_unitaryPart a)
       have hI_one : χ.toHeckeCharacter.unitaryPart.idealCharacter I = 1 :=
         Units.ext ((congrArg (fun X : idealsPrimeTo χ.toHeckeCharacter.unitaryModulus ↦
           (χ.toHeckeCharacter.unitaryPart.idealCharacter X : ℂ)) hI_eq).trans ha'.symm)

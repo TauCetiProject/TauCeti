@@ -147,6 +147,18 @@ theorem toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff (χ : Grossencharacte
   rw [χ.idealsPrimeTo_unitaryPart_eq_conductor, idealsPrimeTo]
   exact NumberFieldArithmetic.toPrincipalIdeal_mem_idealsAway_iff
 
+/-- For a unit `a` away from `χ.toHeckeCharacter.unitaryModulus.support`, its principal ideal away
+from that support equals `toPrincipalIdeal (𝓞 K) K a` in
+`idealsPrimeTo χ.toHeckeCharacter.unitaryModulus`. -/
+theorem principalIdealAway_eq_toPrincipalIdeal_unitaryPart (χ : Grossencharacter K 𝔪)
+    (a : primeToSubgroup χ.toHeckeCharacter.unitaryModulus) :
+    NumberFieldArithmetic.principalIdealAway (R := 𝓞 K) K
+        χ.toHeckeCharacter.unitaryModulus.support a =
+      ⟨toPrincipalIdeal (𝓞 K) K (a : Kˣ),
+        (χ.toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff a).mpr
+          (by simpa [χ.support_unitaryPart_eq_conductor] using a.property)⟩ :=
+  Subtype.ext (NumberFieldArithmetic.coe_principalIdealAway _ a)
+
 /-- The Hecke Mellin kernel at `(a)J` is the kernel at `J` multiplied by the unitary
 character value at `(a)`. This factor cancels against the inverse character weight in a class
 sum. -/
