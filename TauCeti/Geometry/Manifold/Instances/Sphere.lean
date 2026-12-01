@@ -635,23 +635,9 @@ theorem toSpanSingleton_deriv_comp_circleExp {f : Circle → V} {t : ℝ} :
     ContinuousLinearMap.toSpanSingleton ℝ (deriv (f ∘ Circle.exp) t) =
       (mfderiv (𝓡 1) 𝓘(ℝ, V) f (Circle.exp t) : EuclideanSpace ℝ (Fin 1) →L[ℝ] V).comp
         (mfderiv 𝓘(ℝ, ℝ) (𝓡 1) Circle.exp t) := by
-  by_cases hf : MDifferentiableAt (𝓡 1) 𝓘(ℝ, V) f (Circle.exp t)
-  swap
-  · -- Neither `f` nor `f ∘ Circle.exp` is differentiable, so both sides are zero.
-    have hγ : ¬ DifferentiableAt ℝ (f ∘ Circle.exp) t := fun h ↦ hf
-      (((isLocalDiffeomorphAt_circleExp (n := 1) t).mdifferentiableAt_comp_iff one_ne_zero).1
-        (mdifferentiableAt_iff_differentiableAt.2 h))
-    rw [deriv_zero_of_not_differentiableAt hγ, mfderiv_zero_of_not_mdifferentiableAt hf,
-      ContinuousLinearMap.toSpanSingleton_zero, ContinuousLinearMap.zero_comp]
-    -- The two zero maps differ only by the `TangentSpace` type synonyms of their domain and
-    -- codomain (`TangentSpace 𝓘(ℝ, ℝ) t` is `ℝ` and `TangentSpace 𝓘(ℝ, V) _` is `V`).
-    rfl
-  have hexp := (contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero (x := t)
-  have hγ : DifferentiableAt ℝ (f ∘ Circle.exp) t :=
-    mdifferentiableAt_iff_differentiableAt.mp (hf.comp t hexp)
-  have hcomp := mfderiv_comp t hf hexp
-  rw [mfderiv_eq_fderiv, hγ.hasDerivAt.hasFDerivAt.fderiv] at hcomp
-  exact hcomp
+  rw [toSpanSingleton_deriv]
+  exact (mfderiv_eq_fderiv (f := f ∘ Circle.exp) (x := t)).symm.trans
+    ((isLocalDiffeomorphAt_circleExp (n := 1) t).mfderiv_comp one_ne_zero f)
 
 /-- The chain rule for a map `f` of the circle into a manifold, read along `Circle.exp` in a chart
 `φ` of the maximal atlas at `f (exp (t i))`: the derivative of `s ↦ φ (f (exp (s i)))` at `t`, as a
