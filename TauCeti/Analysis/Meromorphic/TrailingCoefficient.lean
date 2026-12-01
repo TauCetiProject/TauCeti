@@ -151,3 +151,23 @@ theorem meromorphicTrailingCoeffAt_pos_of_eventually_real_bddBelow
   exact hF.meromorphicTrailingCoeffAt_ne_zero hfin (Complex.ext he.symm hIm)
 
 end TauCeti
+
+/-- The finite order at zero of a meromorphic germ invariant under negation is even. -/
+theorem MeromorphicAt.even_of_meromorphicOrderAt_eq_of_even {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
+    (hf : MeromorphicAt f 0) (he : ∀ᶠ z in 𝓝[≠] 0, f (-z) = f z)
+    {k : ℤ} (hk : meromorphicOrderAt f 0 = k) : Even k := by
+  have h := TauCeti.meromorphicTrailingCoeffAt_comp_mul_const (f := f) (x := 0) (c := -1)
+    (by norm_num)
+  have he' : f ∘ (· * (-1 : ℂ)) =ᶠ[𝓝[≠] 0] f :=
+    he.mono fun z hz ↦ by simpa only [Function.comp_apply, mul_neg_one] using hz
+  rw [meromorphicTrailingCoeffAt_congr_nhdsNE he', zero_mul, hk, WithTop.untop₀_coe] at h
+  by_contra hn
+  rw [(Int.not_even_iff_odd.mp hn).neg_one_zpow, neg_smul, one_smul] at h
+  have hzero : (2 : ℂ) • meromorphicTrailingCoeffAt f 0 = 0 := by
+    rw [two_smul]
+    exact calc
+      _ = -meromorphicTrailingCoeffAt f 0 + meromorphicTrailingCoeffAt f 0 := congrArg (· + _) h
+      _ = 0 := neg_add_cancel _
+  exact hf.meromorphicTrailingCoeffAt_ne_zero (hk.trans_ne WithTop.coe_ne_top)
+    ((smul_eq_zero.mp hzero).resolve_left (by norm_num))
