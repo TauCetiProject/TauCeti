@@ -47,10 +47,10 @@ yields the ideal-zeta bound `∫⁻ b, ‖G(b)‖ₑ db ≤ ζ_Ô(k) · μ(Ô)^|
   CM-field properties of the conductor ideal `TauCeti.finiteAdeleConductor` (defined in
   `TauCeti/NumberTheory/NumberField/Global/Adeles/Conductor.lean`) for a self-adjoint finite adele.
 * `TauCeti.adelicGaussSum`: the adelic Gauss sum `G(b)` over `Ô^ι` with respect to a measure `μ`.
-* `MeasureTheory.Measure.norm_adelicGaussSum_eq_pow`: product factorization `‖G(b)‖ = ‖G₁(b)‖^|ι|`.
-* `MeasureTheory.Measure.cardQuot_pow_mul_norm_adelicGaussSum_sq_le`: Weyl differencing bound
+* `TauCeti.norm_adelicGaussSum_eq_pow`: product factorization `‖G(b)‖ = ‖G₁(b)‖^|ι|`.
+* `TauCeti.cardQuot_pow_mul_norm_adelicGaussSum_sq_le`: Weyl differencing bound
   `[Ô : I(b)]^|ι| · ‖G(b)‖² ≤ μ(Ô)^{2|ι|}`.
-* `MeasureTheory.Measure.lintegral_enorm_adelicGaussSum_le_submoduleZeta`: ideal-zeta bound
+* `TauCeti.lintegral_enorm_adelicGaussSum_le_submoduleZeta`: ideal-zeta bound
   `∫⁻ b, ‖G(b)‖ₑ db ≤ ζ_Ô(k) · μ(Ô)^|ι|` for `2 (k + 1) ≤ |ι|`.
 
 ## Provenance
@@ -134,7 +134,7 @@ private theorem coe_finiteAdeleAddChar_add (x y : 𝔸ᶠ[E]) :
 
 /-- Product factorization of the norm of `adelicGaussSum`: the shift `Γ` contributes a phase of
 norm `1`, and the integral over `Ô^ι` splits into `|ι|` copies of the 1D integral over `Ô`. -/
-theorem _root_.MeasureTheory.Measure.norm_adelicGaussSum_eq_pow {ι : Type*} [Fintype ι]
+theorem norm_adelicGaussSum_eq_pow {ι : Type*} [Fintype ι]
     (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ] (b : selfAdjoint 𝔸ᶠ[E]) (Γ : 𝔸ᶠ[E]) :
     ‖adelicGaussSum E ι μ b Γ‖ =
       ‖∫ x in (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]),
@@ -357,13 +357,13 @@ private theorem cardQuot_mul_norm_adelicGaussSumOne_sq_le (μ : Measure 𝔸ᶠ[
 /-- **Weyl differencing bound for adelic Gauss sums**:
 `[Ô : I(b)]^|ι| · ‖G(b)‖² ≤ μ(Ô)^{2|ι|}` for every self-adjoint finite adele `b`, shift `Γ`,
 and translation-invariant measure `μ` finite on compacts. -/
-theorem _root_.MeasureTheory.Measure.cardQuot_pow_mul_norm_adelicGaussSum_sq_le {ι : Type*}
+theorem cardQuot_pow_mul_norm_adelicGaussSum_sq_le {ι : Type*}
     [Fintype ι] (μ : Measure 𝔸ᶠ[E]) [μ.IsAddLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] (b : selfAdjoint 𝔸ᶠ[E]) (Γ : 𝔸ᶠ[E]) :
     ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) ^ Fintype.card ι *
         ‖adelicGaussSum E ι μ b Γ‖ ^ 2 ≤
       (μ (integralAdeles (𝓞 E) E)).toReal ^ (2 * Fintype.card ι) := by
-  rw [μ.norm_adelicGaussSum_eq_pow]
+  rw [norm_adelicGaussSum_eq_pow]
   have h := pow_le_pow_left₀ (by positivity)
     (cardQuot_mul_norm_adelicGaussSumOne_sq_le μ b) (Fintype.card ι)
   simp only [adelicGaussSumOne, adelicGaussPhase] at h
@@ -491,7 +491,7 @@ private theorem cardQuot_pow_mul_enorm_adelicGaussSum_le {ι : Type*} [Fintype �
     calc (q : ℝ) ^ (2 * (k + 1)) * ‖adelicGaussSum E ι μ b Γ‖ ^ 2
         ≤ (q : ℝ) ^ Fintype.card ι * ‖adelicGaussSum E ι μ b Γ‖ ^ 2 := by gcongr
       _ ≤ (μ (integralAdeles (𝓞 E) E)).toReal ^ (2 * Fintype.card ι) :=
-          μ.cardQuot_pow_mul_norm_adelicGaussSum_sq_le (ι := ι) b Γ
+          cardQuot_pow_mul_norm_adelicGaussSum_sq_le (ι := ι) μ b Γ
   have hlin : (q : ℝ) ^ (k + 1) * ‖adelicGaussSum E ι μ b Γ‖ ≤
       (μ (integralAdeles (𝓞 E) E)).toReal ^ Fintype.card ι := by
     refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) (two_ne_zero (α := ℕ))).mp ?_
@@ -501,7 +501,7 @@ private theorem cardQuot_pow_mul_enorm_adelicGaussSum_le {ι : Type*} [Fintype �
 
 /-- **Ideal-zeta bound for adelic Gauss sums**: whenever `2 * (k + 1) ≤ Fintype.card ι`,
 `∫⁻ b : selfAdjoint 𝔸ᶠ[E], ‖G(b)‖ₑ ∂(selfAdjointFiniteAdeleHaar E) ≤ ζ_Ô(k) · μ(Ô)^|ι|`. -/
-theorem _root_.MeasureTheory.Measure.lintegral_enorm_adelicGaussSum_le_submoduleZeta {ι : Type*}
+theorem lintegral_enorm_adelicGaussSum_le_submoduleZeta {ι : Type*}
     [Fintype ι] (μ : Measure 𝔸ᶠ[E]) [μ.IsAddLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] (Γ : 𝔸ᶠ[E]) {k : ℕ} (hk : 2 * (k + 1) ≤ Fintype.card ι) :
     ∫⁻ b : selfAdjoint 𝔸ᶠ[E], ‖adelicGaussSum E ι μ b Γ‖ₑ ∂(selfAdjointFiniteAdeleHaar E) ≤
@@ -511,7 +511,7 @@ theorem _root_.MeasureTheory.Measure.lintegral_enorm_adelicGaussSum_le_submodule
   · by_cases hμ0 : μ (integralAdeles (𝓞 E) E) = 0
     · have hzero : ∀ b : selfAdjoint 𝔸ᶠ[E], adelicGaussSum E ι μ b Γ = 0 := by
         intro b
-        have h := μ.norm_adelicGaussSum_eq_pow (ι := ι) b Γ
+        have h := norm_adelicGaussSum_eq_pow (ι := ι) μ b Γ
         have h1 : adelicGaussSumOne μ b = 0 := by
           rw [adelicGaussSumOne, Measure.restrict_eq_zero.mpr hμ0, integral_zero_measure]
         simp only [adelicGaussSumOne, adelicGaussPhase] at h1
