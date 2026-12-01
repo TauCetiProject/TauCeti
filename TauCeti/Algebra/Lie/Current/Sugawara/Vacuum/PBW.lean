@@ -102,8 +102,9 @@ theorem pbwGradedPieceMk_vacuumPBWEquiv_symm_sugawaraVacuum_eq_pbwHomogeneousCom
         ⟨SymmetricAlgebra.map K (negativeSingle Φ hΦ hΦs neg_one_lt_zero) (symmetricCasimir K L),
           TauCeti.SymmetricAlgebra.map_mem_homogeneousSubmodule _
             (symmetricCasimir_mem_homogeneousSubmodule K L)⟩ := by
-  -- Expand both sides in `b = Module.finBasis K L`, apply `pbwHomogeneousComponentMap_ι_mul_ι`
-  -- termwise, and sum to recover the PBW preimage of `S₋₂ |0⟩`.
+  -- Expand both sides in `b = Module.finBasis K L`, apply
+  -- `pbwHomogeneousComponentMap_prod_map_ι_of_length_eq` termwise to `[e (b i), e (b' i)]`,
+  -- and sum to recover the PBW preimage of `S₋₂ |0⟩`.
   set b := Module.finBasis K L
   set e := negativeSingle Φ hΦ hΦs (neg_one_lt_zero : (-1 : ℤ) < 0)
   have hp :
@@ -117,8 +118,21 @@ theorem pbwGradedPieceMk_vacuumPBWEquiv_symm_sugawaraVacuum_eq_pbwHomogeneousCom
             (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule K Nneg _)
             (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule K Nneg _)⟩ :=
     Subtype.ext (by simp [symmetricCasimir_eq_sum b])
+  have hterm (x y : Nneg) :
+      pbwHomogeneousComponentMap K Nneg 2
+          ⟨SymmetricAlgebra.ι K Nneg x * SymmetricAlgebra.ι K Nneg y,
+            SetLike.mul_mem_graded
+              (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule K Nneg x)
+              (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule K Nneg y)⟩ =
+        pbwGradedPieceMk K Nneg 2
+          ⟨_root_.UniversalEnvelopingAlgebra.ι K x * _root_.UniversalEnvelopingAlgebra.ι K y,
+            mul_mem_pbwFiltration K Nneg (ι_mem_pbwFiltration_one K Nneg x)
+              (ι_mem_pbwFiltration_one K Nneg y)⟩ := by
+    simpa only [pbwGradedPieceMk_apply, List.map_cons, List.map_nil, List.prod_cons,
+      List.prod_nil, mul_one] using
+      pbwHomogeneousComponentMap_prod_map_ι_of_length_eq (n := 2) K Nneg [x, y] rfl
   rw [hp, map_sum]
-  simp_rw [pbwHomogeneousComponentMap_ι_mul_ι]
+  simp_rw [hterm]
   rw [← map_sum (pbwGradedPieceMk K Nneg 2)]
   exact congrArg (pbwGradedPieceMk K Nneg 2) (Subtype.ext (by
     simp only [Submodule.coe_sum, e, vacuumPBWEquiv_symm_sugawaraVacuum b]))

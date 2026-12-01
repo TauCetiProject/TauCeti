@@ -26,8 +26,8 @@ polynomials `x ↦ tr (ρ(x) ^ m)` of a representation `ρ`, are compared with t
 central elements of the enveloping algebra, which live in `S(L)^L`, in the proof of the
 Harish-Chandra isomorphism by Chevalley's restriction theorem.
 
-Applying generator multiplication to the canonical Killing Casimir tensor
-`TauCeti.killingCasimirTensor K L ∈ L ⊗[K] L` yields the **quadratic symmetric Casimir**
+Applying generator multiplication to the Killing Casimir tensor
+`(killingForm K L).casimir ∈ L ⊗[K] L` yields the **quadratic symmetric Casimir**
 `∑ᵢ xᵢ yᵢ ∈ S²(L)` (`TauCeti.symmetricCasimir`), which expands identically in any basis, is
 homogeneous of degree two, and evaluates under `κ(v, ·)` to `κ(v, v)`. Away from characteristic
 two it is nonzero whenever `L` is nontrivial; in characteristic two, the nondegenerate Killing form
@@ -131,18 +131,18 @@ theorem map_killingSymmetricEquiv_lieInvariants :
 /-! ### The quadratic symmetric Casimir -/
 
 /-- **The quadratic symmetric Casimir** `∑ᵢ xᵢ yᵢ ∈ S(L)`, obtained by applying generator
-multiplication to `TauCeti.killingCasimirTensor K L`. It is the degree-two PBW symbol of the
+multiplication to `(killingForm K L).casimir`. It is the degree-two PBW symbol of the
 Casimir element of `U(L)`. -/
 noncomputable def symmetricCasimir : SymmetricAlgebra K L :=
   LinearMap.mul' K (SymmetricAlgebra K L)
-    (TensorProduct.map (ι K L) (ι K L) (killingCasimirTensor K L))
+    (TensorProduct.map (ι K L) (ι K L) (killingForm K L).casimir)
 
 /-- The quadratic symmetric Casimir is obtained by applying generator multiplication to
-`TauCeti.killingCasimirTensor K L`. -/
+`(killingForm K L).casimir`. -/
 theorem symmetricCasimir_def :
     symmetricCasimir K L =
       LinearMap.mul' K (SymmetricAlgebra K L)
-        (TensorProduct.map (ι K L) (ι K L) (killingCasimirTensor K L)) := by
+        (TensorProduct.map (ι K L) (ι K L) (killingForm K L).casimir) := by
   rw [symmetricCasimir]
 
 variable {K L} in
@@ -150,8 +150,13 @@ variable {K L} in
 theorem symmetricCasimir_eq_sum {ι' : Type*} [DecidableEq ι'] [Fintype ι']
     (b : Module.Basis ι' K L) :
     symmetricCasimir K L = ∑ i, ι K L (b i) * ι K L (killingDualBasis b i) := by
-  rw [symmetricCasimir, killingCasimirTensor_eq_sum b, map_sum, map_sum]
-  simp only [TensorProduct.map_tmul, LinearMap.mul'_apply]
+  have hdb : ⇑((killingForm K L).leftDualBasis b) = killingDualBasis b :=
+    (((killingForm K L).eq_leftDualBasis_iff b).2
+      (LinearMap.BilinForm.apply_dualBasis_left
+        (IsKilling.killingForm_nondegenerate K L) b)).symm
+  rw [symmetricCasimir, LinearMap.casimir_eq_sum_tmul_leftDualBasis (killingForm K L) b,
+    map_sum, map_sum]
+  simp only [hdb, TensorProduct.map_tmul, LinearMap.mul'_apply]
 
 /-- **The quadratic symmetric Casimir is homogeneous of degree two.** -/
 theorem symmetricCasimir_mem_homogeneousSubmodule :

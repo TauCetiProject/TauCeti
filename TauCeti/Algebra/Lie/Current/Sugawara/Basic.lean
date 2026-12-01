@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 Let `L` be a finite-dimensional Lie algebra over a field `K` whose Killing form `κ_L` is
 nondegenerate, let `Φ` be an invariant symmetric form on `L`, and let `Û = lim_N U / I_N` be the
 completed enveloping algebra of the residue central extension of `Φ` at the central value `a`
-(`TauCeti.CurrentAlgebra.CompletedEnveloping`). Applying `normalOrderedMode` to the canonical
-Killing Casimir tensor `TauCeti.killingCasimirTensor K L ∈ L ⊗[K] L` yields the **Segal--Sugawara
+(`TauCeti.CurrentAlgebra.CompletedEnveloping`). Applying `normalOrderedMode` to the Killing
+Casimir tensor `(killingForm K L).casimir ∈ L ⊗[K] L` yields the **Segal--Sugawara
 modes**
 
 `Sₙ = ∑ᵢ :xᵢ yᵢ:_n ∈ Û`,
@@ -138,20 +138,20 @@ private theorem sum_smul_toCompletedEnveloping {ι : Type*} (s : Finset ι) (r :
 variable [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
 
 /-- **The Segal--Sugawara modes** `Sₙ = ∑ᵢ :xᵢ yᵢ:_n` in `Û`, obtained by applying
-`TauCeti.CurrentAlgebra.normalOrderedMode` to `TauCeti.killingCasimirTensor K L`: the modes of
+`TauCeti.CurrentAlgebra.normalOrderedMode` to `(killingForm K L).casimir`: the modes of
 the normally ordered Casimir field `∑ᵢ :J^{xᵢ}(z) J^{yᵢ}(z):`, without any normalising factor.
 `TauCeti.CurrentAlgebra.sugawaraMode_eq_sum` evaluates `Sₙ` as `∑ᵢ :bᵢ b'ᵢ:_n` in any basis `b`
 and its Killing-dual basis `b'`. -/
 def sugawaraMode (n : ℤ) : CompletedEnveloping Φ hΦ hΦs a :=
-  TensorProduct.lift (normalOrderedMode Φ hΦ hΦs a n) (killingCasimirTensor K L)
+  TensorProduct.lift (normalOrderedMode Φ hΦ hΦs a n) (killingForm K L).casimir
 
 variable {Φ hΦ hΦs a}
 
 /-- The Segal--Sugawara mode `Sₙ` is obtained by applying `normalOrderedMode` to
-`TauCeti.killingCasimirTensor K L`. -/
+`(killingForm K L).casimir`. -/
 theorem sugawaraMode_def (n : ℤ) :
     sugawaraMode Φ hΦ hΦs a n =
-      TensorProduct.lift (normalOrderedMode Φ hΦ hΦs a n) (killingCasimirTensor K L) :=
+      TensorProduct.lift (normalOrderedMode Φ hΦ hΦs a n) (killingForm K L).casimir :=
   (rfl)
 
 /-- **The Segal--Sugawara modes may be computed in any basis**: `Sₙ = ∑ᵢ :xᵢ yᵢ:_n` for every basis
@@ -160,8 +160,12 @@ theorem sugawaraMode_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι] (b : Modu
     (n : ℤ) :
     sugawaraMode Φ hΦ hΦs a n =
       ∑ i, normalOrderedMode Φ hΦ hΦs a n (b i) (killingDualBasis b i) := by
-  rw [sugawaraMode, killingCasimirTensor_eq_sum b, map_sum]
-  simp only [TensorProduct.lift.tmul]
+  have hdb : ⇑((killingForm K L).leftDualBasis b) = killingDualBasis b :=
+    (((killingForm K L).eq_leftDualBasis_iff b).2
+      (LinearMap.BilinForm.apply_dualBasis_left
+        (LieAlgebra.IsKilling.killingForm_nondegenerate K L) b)).symm
+  rw [sugawaraMode, LinearMap.casimir_eq_sum_tmul_leftDualBasis (killingForm K L) b, map_sum]
+  simp only [hdb, TensorProduct.lift.tmul]
 
 /-- Under the coordinate substitution `t ↦ u t`, the Segal--Sugawara mode `Sₙ` maps to
 `u ^ n • Sₙ`. This holds at every central value, without a critical-level assumption. -/
