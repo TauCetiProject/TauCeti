@@ -433,6 +433,13 @@ theorem natCast_rowLen_detShiftShape_add_detShift (l : DominantWeight n) (i : Fi
   rw [rowLen_detShiftShape]
   omega
 
+/-- The number of boxes in the polynomial part is the total weight minus the contribution
+of the determinant twist. This includes the empty weight. -/
+theorem natCast_card_detShiftShape (l : DominantWeight n) :
+    (l.detShiftShape.card : ℤ) = (∑ i, l.val i) - n * l.detShift := by
+  rw [detShiftShape, natCast_card_shape l.isPolynomial_shift_neg_detShift]
+  simp [← sub_eq_add_neg, Finset.sum_sub_distrib]
+
 /-- The weight of the polynomial part of `λ` is `λ` itself, shifted down by `λₙ`. -/
 @[simp]
 theorem weightOfShape_detShiftShape (l : DominantWeight n) :
@@ -463,6 +470,30 @@ theorem colLen_zero_detShiftShape_le_pred (l : DominantWeight n) :
 form consumed by the dictionary between weights and Young diagrams. -/
 theorem colLen_zero_detShiftShape_le (l : DominantWeight n) : l.detShiftShape.colLen 0 ≤ n :=
   (colLen_zero_detShiftShape_le_pred l).trans (Nat.sub_le n 1)
+
+/-- In ranks zero and one there are no boxes in the determinant-normalized shape. -/
+@[simp]
+theorem card_detShiftShape_of_le_one (l : DominantWeight n) (hn : n ≤ 1) :
+    l.detShiftShape.card = 0 := by
+  have hrows : l.detShiftShape.colLen 0 ≤ 0 :=
+    l.colLen_zero_detShiftShape_le_pred.trans (Nat.sub_eq_zero_of_le hn).le
+  rw [YoungDiagram.card_eq_sum_range_rowLen _ hrows, Finset.range_zero, Finset.sum_empty]
+
+/-- For a weight constant except for a first-entry increment `a`, the determinant-normalized
+shape has `a` boxes in rank at least two. In ranks zero and one it has no boxes, regardless of
+its entries. -/
+theorem card_detShiftShape_of_val_eq_add_ite (l : DominantWeight n) (a : ℕ) (c : ℤ)
+    (hl : 1 < n → ∀ i, l.val i = c + if i.val = 0 then (a : ℤ) else 0) :
+    l.detShiftShape.card = if 1 < n then a else 0 := by
+  by_cases hn : 1 < n
+  · rw [ite_eq_left hn]
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 + 1 := ⟨n - 2, by omega⟩
+    have hshift : l.detShift = c := by
+      simp only [detShift_succ, hl hn, Fin.val_last, Nat.succ_ne_zero, ite_false, add_zero]
+    apply Int.ofNat_inj.mp
+    rw [natCast_card_detShiftShape, hshift]
+    simp [hl hn, Finset.sum_add_distrib, add_comm]
+  · rw [ite_eq_right hn, l.card_detShiftShape_of_le_one (Nat.le_of_not_gt hn)]
 
 /-- **Shifting does not move the polynomial part**: `λ` and `λ + m·(1, …, 1)` have the same Young
 diagram, because the shift moves the last entry by `m` as well and is then subtracted off again.
