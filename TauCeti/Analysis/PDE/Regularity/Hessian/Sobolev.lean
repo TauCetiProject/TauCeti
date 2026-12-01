@@ -43,7 +43,9 @@ operator norm, so that `⟪D²u(x) eᵢ, eⱼ⟫` is the weak second derivative 
 
 On an open set `Ω ⊆ V`, a non-divergence-form operator `u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u` with
 bounded measurable coefficients is a bounded operator `W^{2,p}(Ω) → Lᵖ(Ω)`
-(`TauCeti.exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul`).
+(`TauCeti.exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul`). Along the segment
+`(1 - t) Δ + t L` the operators keep this form, with coefficients `(1 - t) I + t A`, `t b` and
+`t c` (`TauCeti.ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply`).
 
 ## The argument
 
@@ -300,6 +302,33 @@ theorem exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul {μ : Measure
     Wkp.valueL_apply 2 u] at h1 h2 h3 h4 h5 ⊢
   simp only [h1, Pi.add_apply, h2, h3, h4, h5, h6, h7, ContinuousLinearMap.mul_apply']
   rw [innerSL_apply_apply]
+
+/-- **The segment from the Laplacian to a non-divergence-form operator.** If `T₀` and `T₁` realize
+`u ↦ tr D²u` and `u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u` on `W^{2,p}(Ω)`, then `(1 - t) T₀ + t T₁`
+realizes the operator of the same form with coefficients `(1 - t) I + t A`, `t b` and `t c`. This
+is the family along which the method of continuity deforms the Laplacian into the operator. -/
+theorem ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply {μ : Measure V}
+    [μ.IsAddHaarMeasure] {Omega : Opens V}
+    {A : V → V →L[ℝ] V} {b : V → V} {c : V → ℝ}
+    {T₀ T₁ : Wkp μ Omega p 2 →L[ℝ] Lp ℝ p (μ.restrict Omega)}
+    (hT₀ : ∀ u, ∀ᵐ x ∂μ.restrict Omega,
+      T₀ u x = LinearMap.trace ℝ V (Wkp.iteratedGradient 1 u x))
+    (hT₁ : ∀ u, ∀ᵐ x ∂μ.restrict Omega,
+      T₁ u x = traceCLM ℝ V (A x ∘L Wkp.iteratedGradient 1 u x) +
+        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x)
+    (t : ℝ) (u : Wkp μ Omega p 2) :
+    ∀ᵐ x ∂μ.restrict Omega,
+      traceCLM ℝ V (((1 - t) • ContinuousLinearMap.id ℝ V + t • A x) ∘L
+          Wkp.iteratedGradient 1 u x) +
+        ⟪t • b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + t * c x * Wkp.value 2 u x =
+      AffineMap.lineMap T₀ T₁ t u x := by
+  rw [AffineMap.lineMap_apply_module]
+  filter_upwards [hT₀ u, hT₁ u, Lp.coeFn_add ((1 - t) • T₀ u) (t • T₁ u),
+    Lp.coeFn_smul (1 - t) (T₀ u), Lp.coeFn_smul t (T₁ u)] with x h₀ h₁ hadd hs₀ hs₁
+  simp only [add_apply, smul_apply, hadd, Pi.add_apply, hs₀, hs₁, Pi.smul_apply, h₀, h₁,
+    ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
+    map_add, map_smul, traceCLM_apply, smul_eq_mul, real_inner_smul_left]
+  ring
 
 end InnerProductSpace
 

@@ -295,14 +295,8 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
       rw [abs_mul, abs_of_nonneg ht.1]
       nlinarith [abs_nonneg (c x), ht.2])
     (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos ht.1 hx)
-  refine ⟨C, fun u hu0 => hC u _ hu0 ?_⟩
-  rw [AffineMap.lineMap_apply_module]
-  filter_upwards [hT₀ u, hT₁ u, Lp.coeFn_add ((1 - t) • T₀ u) (t • T₁ u),
-    Lp.coeFn_smul (1 - t) (T₀ u), Lp.coeFn_smul t (T₁ u)] with x h₀ h₁ hadd hs₀ hs₁
-  simp only [add_apply, smul_apply, hadd, Pi.add_apply, hs₀, hs₁, Pi.smul_apply, h₀, h₁,
-    ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
-    map_add, map_smul, traceCLM_apply, smul_eq_mul, real_inner_smul_left]
-  ring
+  exact ⟨C, fun u hu0 =>
+    hC u _ hu0 (ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t u)⟩
 
 /-- The Laplacian is onto `Lᵖ(Ω)` from `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` once it is bounded below there.
 Its range is then closed, and it contains the simple functions: they lie in `L^q(Ω)` for
