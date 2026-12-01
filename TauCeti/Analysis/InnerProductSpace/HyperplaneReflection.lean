@@ -514,10 +514,6 @@ theorem eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (hp : 1 ≤
     (hU : Set.MapsTo (hyperplaneReflection ν c) U U) :
     eLpNorm (fun x => H.indicator f x - H.indicator g (hyperplaneReflection ν c x)) p
       (μ.restrict U) ≤ eLpNorm f p (μ.restrict (U ∩ H)) + eLpNorm g p (μ.restrict (U ∩ H)) := by
-  have hnorm (k : F → E) :
-      eLpNorm (H.indicator k) p (μ.restrict U) = eLpNorm k p (μ.restrict (U ∩ H)) := by
-    rw [eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
-      Measure.restrict_restrict hHm, Set.inter_comm]
   by_cases hg : AEStronglyMeasurable g (μ.restrict (U ∩ H))
   swap
   · simp [eLpNorm_of_not_aestronglyMeasurable hg]
@@ -531,7 +527,9 @@ theorem eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (hp : 1 ≤
           eLpNorm (H.indicator g ∘ hyperplaneReflection ν c) p (μ.restrict U) :=
         eLpNorm_sub_le hp
     _ = eLpNorm f p (μ.restrict (U ∩ H)) + eLpNorm g p (μ.restrict (U ∩ H)) := by
-        rw [eLpNorm_comp_measurePreserving hg' hρ, hnorm, hnorm]
+        rw [eLpNorm_comp_measurePreserving hg' hρ,
+          eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hHm,
+          eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hHm, Set.inter_comm]
 
 /-- **The odd reflection of a vector field.** Let `U` be a measurable set mapped into itself by
 the hyperplane reflection `ρ`, let `H` be measurable, let `1 ≤ p` and let `T` be a linear isometry

@@ -331,10 +331,11 @@ theorem setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball (hν : ν ≠ 0)
     ring
 
 /-- Averages over half-balls are at most twice averages over balls: for a ball `B(x, r)` centred in
-the closed half-space `{c ≤ ⟪·, ν⟫}` and a nonnegative function `f` integrable on it,
-`⨍_{B(x, r) ∩ {c < ⟪·, ν⟫}} f ≤ 2 ⨍_{B(x, r)} f`, for any additive Haar measure. -/
+the closed half-space `{c ≤ ⟪·, ν⟫}` and a function `f` integrable and almost everywhere
+nonnegative on it, `⨍_{B(x, r) ∩ {c < ⟪·, ν⟫}} f ≤ 2 ⨍_{B(x, r)} f`, for any additive Haar
+measure. -/
 theorem setAverage_ball_inter_setOf_lt_inner_le_two_mul (hν : ν ≠ 0) {c : ℝ} {x : E}
-    (hx : c ≤ ⟪x, ν⟫) {r : ℝ} {f : E → ℝ} (hf0 : ∀ y, 0 ≤ f y)
+    (hx : c ≤ ⟪x, ν⟫) {r : ℝ} {f : E → ℝ} (hf0 : ∀ᵐ y ∂μ.restrict (Metric.ball x r), 0 ≤ f y)
     (hfi : IntegrableOn f (Metric.ball x r) μ) :
     ⨍ y in Metric.ball x r ∩ {y | c < ⟪y, ν⟫}, f y ∂μ ≤ 2 * ⨍ y in Metric.ball x r, f y ∂μ := by
   have : Nontrivial E := ⟨⟨ν, 0, hν⟩⟩
@@ -350,8 +351,8 @@ theorem setAverage_ball_inter_setOf_lt_inner_le_two_mul (hν : ν ≠ 0) {c : �
     rw [ENNReal.toReal_div, ENNReal.toReal_ofNat, ← measureReal_def, ← measureReal_def] at h
     linarith
   exact (setAverage_le_div_mul_setAverage_of_subset inter_subset_left measure_ball_lt_top.ne hfi
-    (ae_of_all _ hf0)).trans (mul_le_mul_of_nonneg_right
-      (div_le_of_le_mul₀ measureReal_nonneg zero_le_two hBS) (average_nonneg fun y => hf0 y))
+    hf0).trans (mul_le_mul_of_nonneg_right
+      (div_le_of_le_mul₀ measureReal_nonneg zero_le_two hBS) (average_nonneg_of_ae hf0))
 
 /-- At every point of the boundary hyperplane of a half-space with nonzero normal, its
 density with respect to any additive Haar measure is one half. -/

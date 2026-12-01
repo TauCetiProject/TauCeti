@@ -491,6 +491,45 @@ theorem eLpNorm_indicator_inner_sub_matrixBilinearForm_le
       (ae_of_all _ fun y => ?_) q
     exact ((matrixBilinearForm (a y)).le_opNorm₂ _ _).trans (by gcongr; exacts [hbd y, hgradL y])
 
+/-- On a measurable set `V`, the divergence datum `ζ G + v (a ∇ζ)` cut off to `V` lies in `Lᵖ` when
+`G` and `v` lie in `Lᵖ(V)`, for a cutoff `ζ` with `|ζ| ≤ 1` and `‖∇ζ‖ ≤ L`, and a coefficient field
+`a` whose bilinear forms have norm at most `Λ`. -/
+theorem memLp_indicator_smul_add_smul_toEuclideanCLM
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
+    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {V : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hV : MeasurableSet V)
+    {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hζc : Continuous ζ) (hζ1 : ∀ x, |ζ x| ≤ 1)
+    (hgζ : Continuous (∇ ζ)) {L : ℝ} (hgradL : ∀ x, ‖∇ ζ x‖ ≤ L)
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    (hG : MemLp G p (volume.restrict V))
+    {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hv : MemLp v p (volume.restrict V)) :
+    MemLp (V.indicator fun y => ζ y • G y + v y • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)) p
+      volume :=
+  memLp_iff.2 <| (eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ha hbd hV hζc hζ1 hgζ hgradL
+    hG.aestronglyMeasurable hv.aestronglyMeasurable).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
+        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top⟩)
+
+/-- On a measurable set `V`, the scalar forcing `⟪G, ∇ζ⟫ - ⟪∇ζ, a g⟫` cut off to `V` lies in `L^q`
+when `G` and `g` lie in `L^q(V)`, for a function `ζ` with `‖∇ζ‖ ≤ L` and a coefficient field `a`
+whose bilinear forms have norm at most `Λ`. -/
+theorem memLp_indicator_inner_sub_matrixBilinearForm
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
+    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {V : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hV : MeasurableSet V)
+    {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hgζ : Continuous (∇ ζ)) {L : ℝ}
+    (hgradL : ∀ x, ‖∇ ζ x‖ ≤ L)
+    {G g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    (hG : MemLp G q (volume.restrict V)) (hg : MemLp g q (volume.restrict V)) :
+    MemLp (V.indicator fun y => ⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (g y)) q
+      volume :=
+  memLp_iff.2 <| (eLpNorm_indicator_inner_sub_matrixBilinearForm_le ha hbd hV hgζ hgradL
+    hG.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
+      (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top,
+        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top⟩)
+
 /-- Moving the scalar part of a weak equation on `V` into the divergence datum: if `-div H` is the
 scalar `1_V k` against a test function `φ`, on any open set, then
 `∫_V (⟪F, ∇φ⟫ + k φ) = ∫ ⟪1_V F + H, ∇φ⟫`. -/
@@ -582,13 +621,10 @@ theorem exists_wholeSpace_cutoff
     hζ1 hgζ hgradL hG.aestronglyMeasurable hvc.aestronglyMeasurable
   have hhle := eLpNorm_indicator_inner_sub_matrixBilinearForm_le (q := q) ha hbd hU hgζ hgradL
     hG.aestronglyMeasurable hg.aestronglyMeasurable
-  have hG₁ : MemLp G₁ p volume :=
-    hG₁le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
-      ENNReal.mul_lt_top ENNReal.ofReal_lt_top hvc.eLpNorm_lt_top⟩)
-  have hh : MemLp h q volume :=
-    hhle.trans_lt (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (hG.mono_exponent hqp).eLpNorm_lt_top,
-      ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hg.mono_exponent hqp).eLpNorm_lt_top⟩)
+  have hG₁ : MemLp G₁ p volume := memLp_indicator_smul_add_smul_toEuclideanCLM ha hbd hU
+    hζ.continuous hζ1 hgζ hgradL hG hvc
+  have hh : MemLp h q volume := memLp_indicator_inner_sub_matrixBilinearForm ha hbd hU hgζ hgradL
+    (hG.mono_exponent hqp) (hg.mono_exponent hqp)
   obtain ⟨H, hH, hHle, hHφ⟩ := hD hh (ae_of_all _ fun x hx => indicator_of_notMem hx _)
     (by rw [integral_indicator measurableSet_ball]; exact hmean)
   refine ⟨w, G₁ + H, hw, hG₁.add hH, fun φ => ?_, ?_⟩
@@ -858,7 +894,9 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le {p : ℝ≥
     hδθ.trans (inv_strictAnti₀ (by positivity) (by linarith))
   obtain ⟨Cs, δ₀, hδ₀, hstep⟩ :=
     exists_eLpNorm_gradient_ball_le_step (n := n) hp hp_top hq1 hq2p.2 hqδ hδn lam Lam
-  obtain ⟨C, habs⟩ := exists_eLpNorm_ball_half_le_of_forall_eLpNorm_ball_le hp hθ0 hθ1 hqinv Cs
+  obtain ⟨C, habs⟩ := exists_eLpNorm_ball_half_le_of_forall_eLpNorm_ball_le
+    (F := EuclideanSpace ℝ (Fin (n + 1))) (volume : Measure (EuclideanSpace ℝ (Fin (n + 1))))
+    hp hθ0 hθ1 hqinv Cs
   refine ⟨C, δ₀, hδ₀, fun {a r₀} ha hbd hosc {Ω x₀ R} hR hRr₀ hball u G hu hv hg hG => ?_⟩
   exact habs hR hg hG.eLpNorm_ne_top (fun hs hst htR =>
     hstep ha hbd hosc hRr₀ hball u G hu hv hg hG (by linarith) hst htR)

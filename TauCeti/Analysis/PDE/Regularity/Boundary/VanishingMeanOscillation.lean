@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
 /-!
@@ -163,7 +164,7 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_gradient_eq_zero_of_halfS
         ≤ 2 * ⨍ x in ball c r, ‖matrixBilinearForm (b x) - matrixBilinearForm A‖ := by
           rw [hHs]
           exact setAverage_ball_inter_setOf_lt_inner_le_two_mul hν hc
-            (fun _ => ContinuousLinearMap.opNorm_nonneg _) hint
+            (ae_of_all _ fun _ => ContinuousLinearMap.opNorm_nonneg _) hint
       _ ≤ 2 * (4 * 8 ^ (n + 1) * (δ / (2 * (4 * 8 ^ (n + 1))))) := by gcongr
       _ = δ := by field_simp
   · rw [← hu φ]
@@ -345,13 +346,10 @@ theorem exists_halfSpace_cutoff {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤
     hζ.continuous hζ1 hgζ hgradL hG.aestronglyMeasurable hv.aestronglyMeasurable
   have hhle := eLpNorm_indicator_inner_sub_matrixBilinearForm_le (q := q) ha hbd hVm hgζ hgradL
     hG.aestronglyMeasurable hg.aestronglyMeasurable
-  have hG₁ : MemLp G₁ p volume :=
-    hG₁le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
-      ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top⟩)
-  have hh : MemLp h q volume :=
-    hhle.trans_lt (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (hG.mono_exponent hqp).eLpNorm_lt_top,
-      ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hg.mono_exponent hqp).eLpNorm_lt_top⟩)
+  have hG₁ : MemLp G₁ p volume := memLp_indicator_smul_add_smul_toEuclideanCLM ha hbd hVm
+    hζ.continuous hζ1 hgζ hgradL hG hv
+  have hh : MemLp h q volume := memLp_indicator_inner_sub_matrixBilinearForm ha hbd hVm hgζ hgradL
+    (hG.mono_exponent hqp) (hg.mono_exponent hqp)
   obtain ⟨Fh, hFh, hFhle, hFhφ⟩ := hD hh
     (ae_of_all _ fun x hx => indicator_of_notMem (fun (hxV : x ∈ V) => hx ⟨hxV.2, hVH hxV⟩) _)
   have hweq : ∀ φ : 𝓓(H, ℝ), energyFormH1 a 0 0 (W1p.restrictL (le_top : H ≤ ⊤) w)
@@ -370,14 +368,6 @@ end Cutoff
 /-! ### The step between concentric half-balls -/
 
 section Step
-
-/-- Norms of `1_Ω f` over a ball are norms of `f` over the part of the ball in `Ω`. -/
-private theorem eLpNorm_indicator_restrict_ball_eq {Ω : Opens E} (f : E → E) (r : ℝ≥0∞) (y₀ : E)
-    (σ : ℝ) :
-    eLpNorm ((Ω : Set E).indicator f) r (volume.restrict (ball y₀ σ)) =
-      eLpNorm f r (volume.restrict ((Ω : Set E) ∩ ball y₀ σ)) := by
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict Ω.isOpen.measurableSet.nullMeasurableSet,
-    Measure.restrict_restrict Ω.isOpen.measurableSet]
 
 /-- The arithmetic of the step between concentric half-balls: with `L = c₁ / (t - s)` the gradient
 bound of the cutoff and `R/2 ≤ s < t`, the bound produced by the half-space estimate is at most
@@ -542,7 +532,8 @@ private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞
       neg_add_cancel, ENNReal.rpow_zero]
   have hgq : eLpNorm (W1p.gradient u : E → E) q (volume.restrict V) =
       eLpNorm ((Ω : Set E).indicator (W1p.gradient u : E → E)) q
-        (volume.restrict (ball y₀ t)) := (eLpNorm_indicator_restrict_ball_eq _ q y₀ t).symm
+        (volume.restrict (ball y₀ t)) :=
+    (eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter Ω.isOpen.measurableSet _ _ _).symm
   calc eLpNorm ((Ω : Set E).indicator (W1p.gradient u : E → E)) p (volume.restrict (ball y₀ s))
       ≤ CW * eLpNorm F p volume :=
         (hlow.trans hmain).trans
@@ -624,13 +615,14 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le {p : ℝ≥0∞} 
     hδθ.trans (inv_strictAnti₀ (by positivity) (by linarith))
   obtain ⟨Cs, δ₀, hδ₀, hstep⟩ :=
     exists_eLpNorm_indicator_gradient_ball_le_step (n := n) hp hp_top hq1 hq2p.2 hqδ hδn lam Lam
-  obtain ⟨C, habs⟩ := exists_eLpNorm_ball_half_le_of_forall_eLpNorm_ball_le hp hθ0 hθ1 hqinv Cs
+  obtain ⟨C, habs⟩ := exists_eLpNorm_ball_half_le_of_forall_eLpNorm_ball_le (F := E)
+    (volume : Measure E) hp hθ0 hθ1 hqinv Cs
   refine ⟨C, δ₀, hδ₀, fun {a r₀} ha hbd hosc {Ω H ν y₀ c₀ R} hν hH hy₀ hR hRr₀ hΩ u G hu hu0 hv hg
     hG => ?_⟩
   have hΩm : MeasurableSet (Ω : Set E) := Ω.isOpen.measurableSet
   have hgR : MemLp ((Ω : Set E).indicator (W1p.gradient u : E → E)) p
       (volume.restrict (ball y₀ R)) :=
-    (memLp_indicator_iff_restrict hΩm.nullMeasurableSet).2 (by rwa [Measure.restrict_restrict hΩm])
+    memLp_indicator_of_memLp_restrict_inter hΩm (by rwa [inter_comm] at hg)
   have hΓ : eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
       ENNReal.ofReal R⁻¹ *
         eLpNorm (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) ≠ ⊤ :=
@@ -638,7 +630,8 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le {p : ℝ≥0∞} 
       ENNReal.mul_ne_top ENNReal.ofReal_ne_top hv.eLpNorm_ne_top⟩
   have h := habs hR hgR hΓ
     (fun hs hst htR => hstep ha hbd hosc hν hH hy₀ hRr₀ hΩ u G hu hu0 hv hg hG hs hst htR)
-  rw [eLpNorm_indicator_restrict_ball_eq, eLpNorm_indicator_restrict_ball_eq] at h
+  rw [eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hΩm,
+    eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hΩm] at h
   exact h.trans_eq (by rw [add_assoc])
 
 end PDE

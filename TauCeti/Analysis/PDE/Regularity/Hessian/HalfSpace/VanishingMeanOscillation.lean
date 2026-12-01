@@ -181,7 +181,7 @@ private theorem forall_exists_setAverage_inter_le {lam Lam δ : ℝ}
       ≤ 2 * ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ := by
         rw [hHs]
         exact setAverage_ball_inter_setOf_lt_inner_le_two_mul hν hc
-          (fun _ => ContinuousLinearMap.opNorm_nonneg _) hint
+          (ae_of_all _ fun _ => ContinuousLinearMap.opNorm_nonneg _) hint
     _ ≤ 2 * δ := by gcongr
 
 /-- **The half-space estimate near a flat boundary portion.** Let `2 < p < ∞`, let `a` be
