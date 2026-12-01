@@ -45,6 +45,7 @@ the second by inclusion–exclusion over the multiples of `a`, `b` and `ab`. For
 * `TauCeti.cuspCount_pos_iff`: `ℓ(a,b,m) > 0` iff `m - a - b ∈ ⟨a, b⟩`.
 * `TauCeti.cuspCount_add_mul`: `ℓ(a,b,m + ab) = ℓ(a,b,m) + 1` for coprime `a, b` and `m ≥ 1`.
 * `TauCeti.cuspCount_le_one`: `ℓ(a,b,m) ≤ 1` for `m ≤ ab`.
+* `TauCeti.cuspCount_mem_Icc`: `ℓ(a,b,m) ∈ {r, r+1}` for `rab < m ≤ (r+1)ab`.
 * `TauCeti.cuspCount_mul_left`: `ℓ(a,b,an) = (n - 1) / b`.
 * `TauCeti.ncard_cuspTruncationSet`: `2 * #S(a,b,r) + 2 = (a+1)(b+1) + 2rab`.
 * `TauCeti.ncard_cuspCoprimeSet`: `2 * #T(a,b,r) = (2r+1)(a-1)(b-1)`.
@@ -113,8 +114,7 @@ theorem cuspCount_comm (a b m : ℕ) : cuspCount a b m = cuspCount b a m := by
 theorem cuspCount_zero (a b : ℕ) : cuspCount a b 0 = 0 := by
   simp [cuspCount]
 
-/-- `ℓ(a,b,-)` is monotone for divisibility: a solution of `a * i + b * j = s` gives the solution
-`(ti, tj)` of `a * i + b * j = st`. -/
+/-- If `n ∣ m` and `m ≠ 0`, then `ℓ(a,b,n) ≤ ℓ(a,b,m)`. -/
 theorem cuspCount_le_of_dvd (hm : m ≠ 0) (h : n ∣ m) : cuspCount a b n ≤ cuspCount a b m := by
   obtain ⟨t, rfl⟩ := h
   have ht : 0 < t := Nat.pos_of_ne_zero (right_ne_zero_of_mul hm)
@@ -139,10 +139,9 @@ theorem cuspCount_pos_iff (ha : 0 < a) (hb : 0 < b) :
   · rintro ⟨⟨i, j⟩, hi, hj, h⟩
     dsimp only at hi hj h
     refine ⟨by nlinarith, i - 1, j - 1, ?_⟩
-    rw [Nat.sub_mul, Nat.sub_mul, one_mul, one_mul]
-    have : a ≤ i * a := Nat.le_mul_of_pos_left a hi
-    have : b ≤ j * b := Nat.le_mul_of_pos_left b hj
-    rw [mul_comm i a, mul_comm j b] at *
+    rw [Nat.sub_mul, Nat.sub_mul, one_mul, one_mul, mul_comm i a, mul_comm j b]
+    have : a ≤ a * i := Nat.le_mul_of_pos_right a hi
+    have : b ≤ b * j := Nat.le_mul_of_pos_right b hj
     omega
   · rintro ⟨hle, x, y, h⟩
     refine ⟨(x + 1, y + 1), by omega, by omega, ?_⟩
@@ -151,16 +150,6 @@ theorem cuspCount_pos_iff (ha : 0 < a) (hb : 0 < b) :
     omega
 
 /-! ### Uniqueness of small solutions -/
-
-/-- Two solutions of `a * i + b * j = m` differ in `j` by a multiple of `a`. -/
-private theorem dvd_sub_of_add_mul_eq (hab : a.Coprime b) {i j i' j' : ℕ}
-    (h : a * i + b * j = a * i' + b * j') (hj : j ≤ j') : a ∣ j' - j := by
-  have h' : (((j' - j) * b : ℕ) : ℤ) = a * ((i : ℤ) - i') := by
-    push_cast [Nat.cast_sub hj]
-    have := congrArg (Nat.cast : ℕ → ℤ) h
-    push_cast at this
-    linarith
-  exact hab.dvd_of_dvd_mul_right (Int.natCast_dvd_natCast.mp ⟨_, h'⟩)
 
 /-- For coprime `a` and `b`, a solution `(i,j)` of `a * i + b * j = m` in positive integers is
 determined by `m` once `j ≤ a`. -/
@@ -175,7 +164,7 @@ private theorem eq_of_mem_cuspSolutions (ha : 0 < a) (hab : a.Coprime b) {p q : 
   have key : ∀ {i j i' j' : ℕ}, 0 < j → j' ≤ a → a * i + b * j = a * i' + b * j' →
       j ≤ j' → i = i' ∧ j = j' := by
     intro i j i' j' hj hj' h hle
-    have hd := dvd_sub_of_add_mul_eq hab h hle
+    have hd := hab.dvd_sub_of_mul_add_mul_eq h hle
     have h0 : j' - j = 0 := Nat.eq_zero_of_dvd_of_lt hd (by omega)
     have hjj : j = j' := by omega
     subst hjj
@@ -354,6 +343,38 @@ theorem cuspCount_eq_zero_of_dvd_right (hab : a.Coprime b) (hm : m ≤ a * b) (h
   rw [cuspCount_comm]
   exact cuspCount_eq_zero_of_dvd_left hab.symm (by rwa [mul_comm]) h
 
+/-! ### The window `rab < m ≤ (r+1)ab` -/
+
+/-- A natural number `m` with `rab < m ≤ (r+1)ab` is `m₀ + rab` with `1 ≤ m₀ ≤ ab`; in
+particular `a` and `b` are positive. -/
+private theorem exists_eq_add_mul_mul (hlo : r * (a * b) < m) (hhi : m ≤ (r + 1) * (a * b)) :
+    0 < a ∧ 0 < b ∧ ∃ m₀, 0 < m₀ ∧ m₀ ≤ a * b ∧ m = m₀ + r * (a * b) := by
+  rw [add_mul, one_mul] at hhi
+  have hab : 0 < a * b := by omega
+  exact ⟨Nat.pos_of_mul_pos_right hab, Nat.pos_of_mul_pos_left hab, m - r * (a * b), by omega,
+    by omega, by omega⟩
+
+/-- For coprime `a` and `b`, `ℓ(a,b,m) ∈ {r, r+1}` whenever `rab < m ≤ (r+1)ab`. -/
+theorem cuspCount_mem_Icc (hab : a.Coprime b) (hlo : r * (a * b) < m)
+    (hhi : m ≤ (r + 1) * (a * b)) : cuspCount a b m ∈ Set.Icc r (r + 1) := by
+  obtain ⟨ha, hb, m₀, hm₀, hm₀ab, rfl⟩ := exists_eq_add_mul_mul hlo hhi
+  have := cuspCount_le_one hab hm₀ab
+  rw [cuspCount_add_mul_mul ha hb hab hm₀, Set.mem_Icc]
+  omega
+
+/-- For coprime `a` and `b`, `ℓ(a,b,m) = r` when `a ∣ m` and `rab < m ≤ (r+1)ab`. -/
+theorem cuspCount_eq_of_dvd_left (hab : a.Coprime b) (hlo : r * (a * b) < m)
+    (hhi : m ≤ (r + 1) * (a * b)) (h : a ∣ m) : cuspCount a b m = r := by
+  obtain ⟨ha, hb, m₀, hm₀, hm₀ab, rfl⟩ := exists_eq_add_mul_mul hlo hhi
+  rw [Nat.dvd_add_left ((dvd_mul_right a b).mul_left r)] at h
+  rw [cuspCount_add_mul_mul ha hb hab hm₀, cuspCount_eq_zero_of_dvd_left hab hm₀ab h, zero_add]
+
+/-- For coprime `a` and `b`, `ℓ(a,b,m) = r` when `b ∣ m` and `rab < m ≤ (r+1)ab`. -/
+theorem cuspCount_eq_of_dvd_right (hab : a.Coprime b) (hlo : r * (a * b) < m)
+    (hhi : m ≤ (r + 1) * (a * b)) (h : b ∣ m) : cuspCount a b m = r := by
+  rw [cuspCount_comm]
+  exact cuspCount_eq_of_dvd_left hab.symm (by rwa [mul_comm b a]) (by rwa [mul_comm b a]) h
+
 /-! ### The cusp truncation set -/
 
 /-- The cusp truncation set `S(a,b,r) = {m ≥ 1 : ℓ(a,b,m) ≤ r}`. It is closed under divisors
@@ -432,7 +453,7 @@ theorem cuspCoprimeSet_le_cuspTruncationSet (a b r : ℕ) :
 /-! ### The cardinality of `S(a,b,r)` -/
 
 /-- For coprime positive `a` and `b`, `S(a,b,r) ⊆ [1, (r+1)ab]`. -/
-private theorem coe_cuspTruncationSet_subset (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
+theorem coe_cuspTruncationSet_subset_Icc (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
     (r : ℕ) : (cuspTruncationSet a b r : Set ℕ) ⊆ Set.Icc 1 ((r + 1) * (a * b)) := by
   rintro m ⟨hm, hle⟩
   refine ⟨hm, ?_⟩
@@ -446,7 +467,12 @@ private theorem coe_cuspTruncationSet_subset (ha : 0 < a) (hb : 0 < b) (hab : a.
 /-- For coprime positive `a` and `b`, the cusp truncation set `S(a,b,r)` is finite. -/
 theorem finite_cuspTruncationSet (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (r : ℕ) :
     (cuspTruncationSet a b r : Set ℕ).Finite :=
-  (Set.finite_Icc _ _).subset (coe_cuspTruncationSet_subset ha hb hab r)
+  (Set.finite_Icc _ _).subset (coe_cuspTruncationSet_subset_Icc ha hb hab r)
+
+/-- For coprime positive `a` and `b`, the coprime part `T(a,b,r)` is finite. -/
+theorem finite_cuspCoprimeSet (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (r : ℕ) :
+    (cuspCoprimeSet a b r : Set ℕ).Finite :=
+  (finite_cuspTruncationSet ha hb hab r).subset (cuspCoprimeSet_le_cuspTruncationSet a b r)
 
 /-- For positive `a` and `b`, `S(a,b,0)` consists of the integers in `[1, a + b)` together with
 the translates by `a + b` of the gaps of the numerical semigroup `⟨a, b⟩`. -/
@@ -483,8 +509,9 @@ private theorem ncard_cuspTruncationSet_zero (ha : 0 < a) (hb : 0 < b) (hab : a.
     AddSubmonoid.numericalGenus_def]
   omega
 
-/-- `S(a,b,r+1)` is the disjoint union of `[1, ab]` and the translate of `S(a,b,r)` by `ab`. -/
-private theorem coe_cuspTruncationSet_succ (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
+/-- For coprime positive `a` and `b`, `S(a,b,r+1)` is the disjoint union of `[1, ab]` and the
+translate of `S(a,b,r)` by `ab`. -/
+theorem coe_cuspTruncationSet_succ (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
     (r : ℕ) : (cuspTruncationSet a b (r + 1) : Set ℕ) =
       Set.Icc 1 (a * b) ∪ (· + a * b) '' (cuspTruncationSet a b r : Set ℕ) := by
   ext m
@@ -536,33 +563,27 @@ theorem ncard_cuspTruncationSet (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (r
   linarith
 
 /-- **Sylvester's count.** For coprime positive `a` and `b`, the coprime part `T(a,b,r)` of the
-cusp truncation set is finite with `½(2r+1)(a-1)(b-1)` elements. Since `Set.ncard` vanishes on
-infinite sets, the finiteness is also part of the content. The proof is inclusion–exclusion
-on the multiples of `a`, of `b` and of `ab` in `S(a,b,r)`. -/
+cusp truncation set has `½(2r+1)(a-1)(b-1)` elements. It is finite by `finite_cuspCoprimeSet`. -/
 theorem ncard_cuspCoprimeSet (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (r : ℕ) :
     2 * (cuspCoprimeSet a b r : Set ℕ).ncard = (2 * r + 1) * (a - 1) * (b - 1) := by
+  -- Inclusion–exclusion on the multiples of `a`, of `b` and of `ab` in `S(a,b,r)`.
   set S := cuspTruncationSet a b r
   have hSfin : (S : Set ℕ).Finite := finite_cuspTruncationSet ha hb hab r
   set A := {m | m ∈ S ∧ a ∣ m}
   set B := {m | m ∈ S ∧ b ∣ m}
   have hA : A.ncard = (r + 1) * b := by
-    simp only [A]
-    rw [← TruncationSet.image_mul_coe_div,
-      Set.ncard_image_of_injective _ (mul_right_injective₀ ha.ne'),
-      coe_cuspTruncationSet_div_left ha hb hab, Set.ncard_Icc_nat, Nat.add_sub_cancel]
+    rw [← TruncationSet.ncard_coe_div ha.ne', coe_cuspTruncationSet_div_left ha hb hab,
+      Set.ncard_Icc_nat, Nat.add_sub_cancel]
   have hB : B.ncard = (r + 1) * a := by
-    simp only [B]
-    rw [← TruncationSet.image_mul_coe_div,
-      Set.ncard_image_of_injective _ (mul_right_injective₀ hb.ne'),
-      coe_cuspTruncationSet_div_right ha hb hab, Set.ncard_Icc_nat, Nat.add_sub_cancel]
+    rw [← TruncationSet.ncard_coe_div hb.ne', coe_cuspTruncationSet_div_right ha hb hab,
+      Set.ncard_Icc_nat, Nat.add_sub_cancel]
   have hAB : (A ∩ B).ncard = r + 1 := by
     have hAB' : A ∩ B = {m | m ∈ S ∧ a * b ∣ m} := by
       ext m
       simp only [A, B, Set.mem_inter_iff, Set.mem_ofPred_eq]
       exact ⟨fun ⟨⟨h, h₁⟩, _, h₂⟩ ↦ ⟨h, hab.mul_dvd_of_dvd_of_dvd h₁ h₂⟩, fun ⟨h, h'⟩ ↦
         ⟨⟨h, (dvd_mul_right a b).trans h'⟩, h, (dvd_mul_left b a).trans h'⟩⟩
-    rw [hAB', ← TruncationSet.image_mul_coe_div,
-      Set.ncard_image_of_injective _ (mul_right_injective₀ (Nat.mul_pos ha hb).ne'),
+    rw [hAB', ← TruncationSet.ncard_coe_div (Nat.mul_pos ha hb).ne',
       coe_cuspTruncationSet_div_mul ha hb hab, Set.ncard_Icc_nat, Nat.add_sub_cancel]
   have hT : (cuspCoprimeSet a b r : Set ℕ) = (S : Set ℕ) \ (A ∪ B) := by
     ext m

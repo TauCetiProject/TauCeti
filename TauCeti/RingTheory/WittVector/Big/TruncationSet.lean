@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.SetLike.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.NumberTheory.Divisors
 
 /-!
@@ -229,6 +230,11 @@ theorem image_mul_coe_div (S : TruncationSet) (n : ℕ) :
     exact ⟨he, dvd_mul_right n e⟩
   · rintro ⟨hm, e, rfl⟩
     exact ⟨e, hm, rfl⟩
+
+/-- For `n ≠ 0`, `S / n` has as many elements as there are multiples of `n` in `S`. -/
+theorem ncard_coe_div (hn : n ≠ 0) :
+    ((S / n : TruncationSet) : Set ℕ).ncard = {m | m ∈ S ∧ n ∣ m}.ncard := by
+  rw [← image_mul_coe_div, Set.ncard_image_of_injective _ (mul_right_injective₀ hn)]
 
 /-- `S / n` is nonempty exactly when `n ∈ S`. -/
 theorem one_mem_div_iff : 1 ∈ S / n ↔ n ∈ S := by
