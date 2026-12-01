@@ -53,6 +53,8 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
 
 * `IsLocallyConstant.exists_forall_periodic_leAddSubgroup_uniformizer_zpow`: a locally constant
   compactly supported function on `K` is periodic under some `P ^ m`.
+* `AddChar.fourierIntegral_eq_zero_of_not_continuous`: for a discontinuous `ψ`, the Fourier
+  transform of a locally constant compactly supported function vanishes off `0`.
 * `AddChar.selfDualMeasure_integer`,
   `AddChar.selfDualMeasure_setOf_valuation_le_uniformizer_zpow`: the self-dual measure gives `O`
   mass `q ^ (-ν / 2)` and `P ^ m` mass `q ^ (-m - ν / 2)`.
@@ -255,6 +257,26 @@ theorem hasCompactSupport_fourierIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1) 
   refine VectorFourier.hasCompactSupport_fourierIntegral ψ μ (LinearMap.mul K K) hm ?_
   rw [characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1]
   exact isCompact_leAddSubgroup K _
+
+/-- For a discontinuous additive character `ψ` of `K`, the Fourier transform of a locally constant
+compactly supported function vanishes off `0`: a period `u` of `f` kills `𝓕f(y)` unless
+`ψ(u y) = 1`, and `ψ` is not trivial on the neighbourhood `y P ^ m` of `0`, where `P ^ m` is a
+lattice of periods of `f`. -/
+theorem fourierIntegral_eq_zero_of_not_continuous (hψ : ¬ Continuous ψ) (μ : Measure K)
+    [μ.IsAddRightInvariant] {f : K → E} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f)
+    {y : K} (hy : y ≠ 0) : Fourier.fourierIntegral ψ μ f y = 0 := by
+  obtain ⟨m, hm⟩ := hf.exists_forall_periodic_leAddSubgroup_uniformizer_zpow hfc
+  rw [Fourier.fourierIntegral_eq_vectorFourierIntegral]
+  refine Function.notMem_support.1 fun hf0 ↦ hψ ?_
+  have hya := AddSubgroup.mem_characterAnnihilator.1 <|
+    VectorFourier.support_fourierIntegral_subset ψ μ (LinearMap.mul K K) hm hf0
+  have h0 : {u | ψ.mulShift y u = 1} ∈ 𝓝 (0 : K) := by
+    filter_upwards [(hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem
+      (i := m) trivial] with u hu
+    simpa [mul_comm] using hya u hu
+  have h := setOf_mulShift_eq_one_mem_nhds_zero h0 y⁻¹
+  rw [mulShift_mulShift, mul_inv_cancel₀ hy, mulShift_one] at h
+  exact (isLocallyConstant_of_setOf_eq_one_mem_nhds_zero h).continuous
 
 /-- **Symmetry of the Fourier pairing.** For a continuous additive character `ψ`, integrable `f`,
 `g` and every `t`, `∫ f(x) 𝓕g(x t) dμ(x) = ∫ g(x) 𝓕f(x t) dμ(x)`: this is Mathlib's

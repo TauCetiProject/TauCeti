@@ -40,11 +40,11 @@ continuous and nontrivial. Write
 `z(s, ω; f) = ∫_{Kˣ} f(x) ω(x) |x| ^ s dν(x)` (`TauCeti.TateZeta.localZetaIntegral`), which
 converges for `re s + r > 0`.
 
-Tate's setting is a continuous nontrivial `ψ`, but the statements below hold for every `ψ`: if
-`ψ` is discontinuous, `𝓕f` vanishes off `0`, and if `ψ = 1`, `𝓕f` is a constant, whose zeta
-integral `z(1 - s, ω⁻¹; 𝓕f)` is `0` on `re s + r < 1` (the integral diverges unless the constant
-is `0`). In both cases both sides of the functional equation are `0`, and so is `γ(s, ω, ψ)`
-below on `re s + r < 1`.
+Tate's setting is a continuous nontrivial `ψ`, but the symmetric identity, the local functional
+equation and the holomorphy of `γ` below hold for every `ψ`: if `ψ` is discontinuous, `𝓕f`
+vanishes off `0`, and if `ψ = 1`, `𝓕f` is a constant, whose zeta integral `z(1 - s, ω⁻¹; 𝓕f)` is
+`0` on `re s + r < 1` (the integral diverges unless the constant is `0`). In both cases both sides
+of the functional equation are `0`, and so is `γ(s, ω, ψ)` below on `re s + r < 1`.
 
 **Tate's local functional equation.** For `f, g ∈ S(K)` and `0 < re s + r < 1`,
 
@@ -67,8 +67,7 @@ property. Rescaling `μ` by `c` rescales `𝓕`, hence `γ`, by `c`.
 
 For unramified `ω`, continuous nontrivial `ψ` of conductor exponent `0` and `μ(𝒪[K]) = 1`, `1_𝒪`
 is its own transform, so `γ(s, ω, ψ) = L(1 - s, ω⁻¹) / L(s, ω)` with
-`L(s, ω) = (1 - ω(ϖ) q ^ (-s))⁻¹` on the strip, and then on the whole half-plane `re s + r < 1` by
-the identity theorem: the `ε`-factor is `1`.
+`L(s, ω) = (1 - ω(ϖ) q ^ (-s))⁻¹` on the half-plane `re s + r < 1`: the `ε`-factor is `1`.
 
 ## Main definitions
 
@@ -132,7 +131,7 @@ variable (μ : Measure K) [μ.IsAddHaarMeasure] (ν : Measure Kˣ) [ν.IsHaarMea
 `c⁻¹ ∫ f(x) 𝓕g(x t) dμ(x)` against `ω⁻¹(t) |t| ^ (1 - s) dν(t)`, where `c` relates `μ` to
 `|u| dν(u)`. -/
 private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (ω : Kˣ →ₜ* ℂˣ) {c : ℝ} (hμν : ∀ h : K → ℂ,
+    (ω : Kˣ →ₜ* ℂˣ) {c : ℝ} (hc : 0 < c) (hμν : ∀ h : K → ℂ,
       ∫ x, h x ∂μ = c • ∫ u : Kˣ, h u * ((normalizedAbsoluteValue K (u : K) : ℝ) : ℂ) ∂ν)
     {f g : K → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
     (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) {s : ℂ}
@@ -140,14 +139,6 @@ private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ 
     𝔷[ν] ω f s * 𝔷[ν] ω⁻¹ (𝓕[ψ, μ] g) (1 - s) =
       ∫ t : Kˣ, ((c : ℂ)⁻¹ * ∫ x, f x * 𝓕[ψ, μ] g (x * t) ∂μ) *
         ((ω⁻¹ t : ℂ) * ((normalizedAbsoluteValue K (t : K) : ℝ) : ℂ) ^ (1 - s)) ∂ν := by
-  -- `c ≠ 0`, since `μ(𝒪[K]) ≠ 0`.
-  have hc : c ≠ 0 := by
-    rintro rfl
-    have hO : IsCompact (𝒪[K] : Set K) := IsNonarchimedeanLocalField.isCompact_closedBall K 1
-    have h := hμν ((𝒪[K] : Set K).indicator fun _ ↦ 1)
-    rw [integral_indicator_const _ Valuation.isOpen_integer.measurableSet, zero_smul,
-      smul_eq_zero, or_iff_left one_ne_zero, measureReal_eq_zero_iff hO.measure_ne_top] at h
-    exact Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩ h
   have := (Units.isEmbedding_val₀ (G₀ := K)).secondCountableTopology
   have hψ' := AddChar.continuous_inv hψ
   have hgl := AddChar.isLocallyConstant_fourierIntegral hψ' μ hgc
@@ -159,7 +150,7 @@ private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ 
   rw [integral_mul_integral_eq_integral_integral_mul ν hA hB]
   refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
   simp only
-  rw [hμν, Complex.real_smul, inv_mul_cancel_left₀ (by exact_mod_cast hc),
+  rw [hμν, Complex.real_smul, inv_mul_cancel_left₀ (by exact_mod_cast hc.ne'),
     ← integral_mul_const]
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
   have hu : (0 : ℝ) < normalizedAbsoluteValue K (u : K) := by
@@ -179,27 +170,6 @@ private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ 
     ((normalizedAbsoluteValue K (t : K) : ℝ) : ℂ) ^ (1 - s)
   linear_combination A * hpow + A * (U ^ s * U ^ (1 - s)) * hωu
 
-omit [μ.IsAddHaarMeasure] in
-/-- For a discontinuous `ψ`, the transform `𝓕f` of a locally constant compactly supported `f`
-vanishes off `0`: a period `u` of `f` kills `𝓕f(y)` unless `ψ(u y) = 1`, and `ψ` is not trivial
-on the neighbourhood `y P ^ m` of `0`, where `P ^ m` is a lattice of periods of `f`. -/
-private theorem fourierIntegral_eq_zero_of_not_continuous [μ.IsAddRightInvariant]
-    (hψ : ¬ Continuous ψ) {f : K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f)
-    {y : K} (hy : y ≠ 0) : 𝓕[ψ, μ] f y = 0 := by
-  obtain ⟨m, hm⟩ := hf.exists_forall_periodic_leAddSubgroup_uniformizer_zpow hfc
-  rw [Fourier.fourierIntegral_eq_vectorFourierIntegral]
-  refine Function.notMem_support.1 fun hf0 ↦ hψ ?_
-  have hya := AddSubgroup.mem_characterAnnihilator.1 <|
-    VectorFourier.support_fourierIntegral_subset ψ⁻¹ μ (LinearMap.mul K K) hm hf0
-  have h0 : {u | (ψ⁻¹).mulShift y u = 1} ∈ 𝓝 (0 : K) := by
-    filter_upwards [(hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem
-      (i := m) trivial] with u hu
-    simpa [mul_comm] using hya u hu
-  have h := AddChar.setOf_mulShift_eq_one_mem_nhds_zero h0 y⁻¹
-  rw [AddChar.mulShift_mulShift, mul_inv_cancel₀ hy, AddChar.mulShift_one] at h
-  simpa using AddChar.continuous_inv
-    (AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero h).continuous
-
 omit [μ.IsAddHaarMeasure] [ν.IsHaarMeasure] in
 /-- Outside Tate's setting, that is for `ψ` trivial or discontinuous, `z(1 - s, ω⁻¹; 𝓕f) = 0`
 on the half-plane `re s + r < 1` for every locally constant compactly supported `f`. For
@@ -211,15 +181,17 @@ private theorem localZetaIntegral_fourierIntegral_eq_zero [μ.IsAddRightInvarian
     (hs₁ : s.re + characterExponent K ω < 1) : 𝔷[ν] ω⁻¹ (𝓕[ψ, μ] f) (1 - s) = 0 := by
   rcases not_and_or.1 hψ with hψ | h1
   · simp [localZetaIntegral_def,
-      fourierIntegral_eq_zero_of_not_continuous μ hψ hf hfc (Units.ne_zero _)]
+      AddChar.fourierIntegral_eq_zero_of_not_continuous
+        (fun h ↦ hψ (by simpa using AddChar.continuous_inv (ψ := ψ⁻¹) h)) μ hf hfc
+        (Units.ne_zero _)]
   obtain rfl := not_ne_iff.1 h1
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   refine localZetaIntegral_eq_zero_of_comp_mul_left ν _ ω⁻¹
     (fun x ↦ coe_normalizedAbsoluteValue_pos x) (fun x y ↦ by simp) (b := ϖ) (c := 1)
     (fun x ↦ by simp [Fourier.fourierIntegral_def]) fun h ↦ ?_
   have hlt := norm_apply_mul_natCard_cpow_lt_one hϖ (one_sub_re_add_characterExponent_inv_pos hs₁)
-  rw [one_mul, ← coe_normalizedAbsCpowCharacter_apply, coe_normalizedAbsCpowCharacter_apply_eq_zpow,
-    (isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd, zpow_one] at h
+  rw [one_mul, ← coe_normalizedAbsCpowCharacter_apply,
+    coe_normalizedAbsCpowCharacter_apply_of_isUniformizer _ hϖ] at h
   simp only [h, norm_one, lt_self_iff_false] at hlt
 
 variable (ψ) in
@@ -235,9 +207,9 @@ theorem localZetaIntegral_mul_localZetaIntegral_fourierIntegral_comm (ω : Kˣ �
     𝔷[ν] ω f s * 𝔷[ν] ω⁻¹ (𝓕[ψ, μ] g) (1 - s) = 𝔷[ν] ω g s * 𝔷[ν] ω⁻¹ (𝓕[ψ, μ] f) (1 - s) := by
   by_cases hψ : Continuous ψ ∧ ψ ≠ 1
   · obtain ⟨hψ, h1⟩ := hψ
-    obtain ⟨c, -, hμν⟩ := exists_pos_forall_integral_eq_smul_integral_units μ ν
-    rw [localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hμν hf.continuous hfc hg hgc hs₀ hs₁,
-      localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hμν hg.continuous hgc hf hfc hs₀ hs₁]
+    obtain ⟨c, hc, hμν⟩ := exists_pos_forall_integral_eq_smul_integral_units μ ν
+    rw [localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hc hμν hf.continuous hfc hg hgc hs₀ hs₁,
+      localZetaIntegral_mul_fourier_eq μ ν hψ h1 ω hc hμν hg.continuous hgc hf hfc hs₀ hs₁]
     simp_rw [AddChar.integral_mul_fourierIntegral_mul_comm (AddChar.continuous_inv hψ) μ
       (hf.continuous.integrable_of_hasCompactSupport hfc)
       (hg.continuous.integrable_of_hasCompactSupport hgc)]
@@ -303,8 +275,9 @@ theorem hasCompactSupport_fourierIntegral_gammaTestFunction {ψ : AddChar K Circ
   · exact AddChar.hasCompactSupport_fourierIntegral (AddChar.continuous_inv hψ) (inv_ne_one.2 h1)
       μ (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω)
   · exact HasCompactSupport.intro isCompact_singleton fun y hy ↦
-      fourierIntegral_eq_zero_of_not_continuous μ hψ (isLocallyConstant_gammaTestFunction ω)
-        (hasCompactSupport_gammaTestFunction ω) hy
+      AddChar.fourierIntegral_eq_zero_of_not_continuous
+        (fun h ↦ hψ (by simpa using AddChar.continuous_inv (ψ := ψ⁻¹) h)) μ
+        (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω) hy
 
 /-- The zeta integral of Tate's test vector is the volume of `U(K, c(ω))`, for every `s`. -/
 @[simp]
@@ -385,6 +358,15 @@ theorem eq_gammaFactor_of_forall {s γ : ℂ} (hγ : ∀ f : K → ℂ, IsLocall
 
 omit [μ.IsAddHaarMeasure] in
 variable (ψ) in
+/-- **Outside Tate's setting the gamma factor vanishes.** For `ψ` trivial or discontinuous,
+`γ(s, ω, ψ) = 0` on the half-plane `re s + r < 1`, where `r` is the exponent of `ω`. -/
+theorem gammaFactor_eq_zero_of_not [μ.IsAddRightInvariant] (hψ : ¬ (Continuous ψ ∧ ψ ≠ 1))
+    {s : ℂ} (hs : s.re + characterExponent K ω < 1) : gammaFactor ω μ ψ s = 0 := by
+  rw [gammaFactor, localZetaIntegral_fourierIntegral_eq_zero μ (unitsHaar K) hψ ω
+    (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω) hs, zero_div]
+
+omit [μ.IsAddHaarMeasure] in
+variable (ψ) in
 /-- **Holomorphy of the gamma factor.** `s ↦ γ(s, ω, ψ)` is holomorphic on the half-plane
 `re s + r < 1`, where `r` is the exponent of `ω`; on the strip `0 < re s + r < 1` it is the
 ratio of the two sides of Tate's functional equation. For `ψ` trivial or discontinuous it is `0`
@@ -398,18 +380,14 @@ theorem differentiableOn_gammaFactor [μ.IsAddRightInvariant] :
     exact (hd.comp (s := {s | s.re + characterExponent K ω < 1})
       ((differentiable_const 1).sub differentiable_id).differentiableOn
       fun s hs ↦ one_sub_re_add_characterExponent_inv_pos hs).div_const _
-  · refine (differentiableOn_const 0).congr fun s hs ↦ ?_
-    rw [gammaFactor, localZetaIntegral_fourierIntegral_eq_zero μ (unitsHaar K) hψ ω
-      (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω) hs, zero_div]
+  · exact (differentiableOn_const 0).congr fun s hs ↦ gammaFactor_eq_zero_of_not ω μ ψ hψ hs
 
 /-! ### The unramified gamma factor -/
 
 /-- **The unramified gamma factor.** If `ω` is unramified, `ψ` is continuous and nontrivial of
 conductor exponent `0` and `μ(𝒪[K]) = 1`, then on the half-plane `re s + r < 1`,
 `γ(s, ω, ψ) = (1 - ω(ϖ) q ^ (-s)) (1 - ω(ϖ)⁻¹ q ^ (-(1 - s)))⁻¹ = L(1 - s, ω⁻¹) / L(s, ω)`, so
-that the epsilon factor is `1`. On the strip `0 < re s + r < 1` this is the local equation for
-`1_𝒪`, which is its own Fourier transform; both sides are holomorphic on the half-plane, so they
-agree there by the identity theorem. -/
+that the epsilon factor is `1`. -/
 theorem gammaFactor_of_unramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hψ0 : ψ.conductorExponent = 0) (hμ : μ 𝒪[K] = 1) (hω : unitFiltration K 0 ≤ ω.ker)
     {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) {s : ℂ} (hs₁ : s.re + characterExponent K ω < 1) :
@@ -417,7 +395,8 @@ theorem gammaFactor_of_unramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s)))⁻¹ := by
   set r := characterExponent K ω
   have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
-  -- The formula on the strip.
+  -- The formula on the strip is the local equation for `1_𝒪`, which is its own Fourier
+  -- transform.
   have hstrip (s : ℂ) (hs₀ : 0 < s.re + r) (hs₁ : s.re + r < 1) :
       gammaFactor ω μ ψ s = (1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s)) *
         (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s)))⁻¹ := by
@@ -431,7 +410,8 @@ theorem gammaFactor_of_unramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω hϖ hs₀,
       ContinuousMonoidHom.inv_apply, Units.val_inv_eq_inv_val] at hFE
     rw [hFE, mul_left_comm, mul_inv_cancel₀ hX, mul_one]
-  -- Both sides are holomorphic on the connected half-plane `U` and agree near `1 / 2 - r`.
+  -- Both sides are holomorphic on the connected half-plane `U` and agree near `1 / 2 - r`, so
+  -- they agree on `U` by the identity theorem.
   set U := {s : ℂ | s.re + r < 1}
   have hc : Continuous fun s : ℂ ↦ s.re + r := continuous_re.add continuous_const
   have hU : IsOpen U := isOpen_lt hc continuous_const
