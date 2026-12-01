@@ -35,8 +35,11 @@ The units of a ring without zero divisors act freely on the nonzero vectors of a
 module, Mathlib's `Units.nonZeroSubMul`: `a • v = b • v` with `v ≠ 0` forces `a = b`. This covers
 the units of a division ring acting on the nonzero vectors of any module.
 
-The complements of the identity and zero are invariant under the respective automorphism
-actions.
+The complement of a point fixed by a group action is invariant:
+`SubMulAction.complFixedPoint`. Examples are the nonidentity elements of a monoid on which a
+group acts by automorphisms, and the nonzero elements of an additive monoid on which a group
+acts by additive automorphisms; for the units of a monoid the latter is `Units.nonZeroSubMul`
+(`SubMulAction.complFixedPoint_units_zero`).
 -/
 
 public section
@@ -114,44 +117,33 @@ instance isCancelSMul_nonZero : IsCancelSMul Rˣ {v : V // v ≠ 0} where
 
 end Units
 
-namespace MulDistribMulAction
+namespace SubMulAction
 
-variable (M N : Type*) [Group M] [Monoid N] [MulDistribMulAction M N]
+variable (M : Type*) {α : Type*} [Group M] [MulAction M α]
 
-/-- The nonidentity elements are invariant under a group acting by monoid automorphisms.
+/-- The complement of a fixed point of a group action, as an invariant subset.
 
-The class `MulDistribMulAction` is Mathlib's carrier of `smul_one` for an action; no weaker class
-combines an action of a group with the preservation of `1`. -/
-def nonidentity : SubMulAction M N where
-  carrier := {n | n ≠ 1}
-  smul_mem' g _ hn := fun h ↦ hn ((MulAction.injective g) (h.trans (smul_one g).symm))
+Mathlib's `SubMulAction.ofStabilizer` is the complement of an arbitrary point, on which only the
+stabilizer of that point acts. Here the point is fixed by the whole group, which therefore acts
+on the complement. The hypothesis says that `a ∈ MulAction.fixedPoints M α`. -/
+@[to_additive /-- The complement of a fixed point of an additive group action, as an invariant
+subset. -/]
+def complFixedPoint (a : α) (ha : ∀ g : M, g • a = a) : SubMulAction M α where
+  carrier := {a}ᶜ
+  smul_mem' g _ hb := fun h ↦ hb (MulAction.injective g (h.trans (ha g).symm))
 
-variable {M N} in
-/-- Membership in the nonidentity subaction is inequality to one. -/
-@[simp] theorem mem_nonidentity {n : N} : n ∈ nonidentity M N ↔ n ≠ 1 := Iff.rfl
+variable {M} in
+@[to_additive (attr := simp)]
+theorem mem_complFixedPoint {a : α} {ha : ∀ g : M, g • a = a} {b : α} :
+    b ∈ complFixedPoint M a ha ↔ b ≠ a :=
+  Iff.rfl
 
-end MulDistribMulAction
-
-namespace DistribMulAction
-
-variable (M A : Type*) [Group M] [AddMonoid A] [DistribMulAction M A]
-
-/-- The nonzero elements are invariant under a group acting by additive automorphisms.
-
-This is the invariance statement `smul_ne_zero_iff_ne` of Mathlib as a `SubMulAction`. For the
-group of units of a monoid it is Mathlib's `Units.nonZeroSubMul`; see `nonzero_units`. -/
-def nonzero : SubMulAction M A where
-  carrier := {a | a ≠ 0}
-  smul_mem' g _ ha := (smul_ne_zero_iff_ne g).2 ha
-
-variable {M A} in
-/-- Membership in the nonzero subaction is inequality to zero. -/
-@[simp] theorem mem_nonzero {a : A} : a ∈ nonzero M A ↔ a ≠ 0 := Iff.rfl
-
-/-- For the units of a monoid acting distributively, the nonzero subaction is Mathlib's
+/-- For the units of a monoid acting distributively, the complement of zero is Mathlib's
 `Units.nonZeroSubMul`. -/
-theorem nonzero_units (R B : Type*) [Monoid R] [AddCommMonoid B] [DistribMulAction R B] :
-    nonzero Rˣ B = Units.nonZeroSubMul R B :=
+@[simp]
+theorem complFixedPoint_units_zero (R B : Type*) [Monoid R] [AddCommMonoid B]
+    [DistribMulAction R B] (h : ∀ g : Rˣ, g • (0 : B) = 0) :
+    complFixedPoint Rˣ (0 : B) h = Units.nonZeroSubMul R B :=
   SubMulAction.ext fun _ ↦ Iff.rfl
 
-end DistribMulAction
+end SubMulAction

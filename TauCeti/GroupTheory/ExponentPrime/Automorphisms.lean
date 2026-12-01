@@ -69,7 +69,7 @@ theorem exists_prime_pow_eq_one_of_forall_exists_mulAut {N : Type*} [Group N] [F
 nonidentity elements has exponent dividing two. -/
 theorem sq_eq_one_of_two_pretransitive_mulAut {N : Type*} [Group N]
     {H : Subgroup (MulAut N)}
-    (h2 : IsMultiplyPretransitive H (MulDistribMulAction.nonidentity H N) 2)
+    (h2 : IsMultiplyPretransitive H (SubMulAction.complFixedPoint H (1 : N) smul_one) 2)
     (hN : 4 ≤ ENat.card N) (n : N) : n ^ 2 = 1 := by
   classical
   by_contra hn
@@ -81,9 +81,12 @@ theorem sq_eq_one_of_two_pretransitive_mulAut {N : Type*} [Group N]
   obtain ⟨y, hy⟩ := Finset.exists_notMem_of_card_lt_enatCard hc
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hy
   -- The three nonidentity elements `n`, `n ^ 2` and `y` as points of the subaction.
-  let u : MulDistribMulAction.nonidentity H N := ⟨n, MulDistribMulAction.mem_nonidentity.2 hn1⟩
-  let v : MulDistribMulAction.nonidentity H N := ⟨n ^ 2, MulDistribMulAction.mem_nonidentity.2 hn⟩
-  let w : MulDistribMulAction.nonidentity H N := ⟨y, MulDistribMulAction.mem_nonidentity.2 hy.1⟩
+  let u : SubMulAction.complFixedPoint H (1 : N) smul_one :=
+    ⟨n, SubMulAction.mem_complFixedPoint.2 hn1⟩
+  let v : SubMulAction.complFixedPoint H (1 : N) smul_one :=
+    ⟨n ^ 2, SubMulAction.mem_complFixedPoint.2 hn⟩
+  let w : SubMulAction.complFixedPoint H (1 : N) smul_one :=
+    ⟨y, SubMulAction.mem_complFixedPoint.2 hy.1⟩
   have huv : u ≠ v := Subtype.coe_ne_coe.mp hnn.symm
   have huw : u ≠ w := Subtype.coe_ne_coe.mp (Ne.symm hy.2.1)
   obtain ⟨g, hgn, hgy⟩ := is_two_pretransitive_iff.mp h2 huv huw
