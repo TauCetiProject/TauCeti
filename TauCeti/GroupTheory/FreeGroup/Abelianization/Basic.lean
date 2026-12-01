@@ -80,7 +80,6 @@ theorem abelianizationBasis_apply (b : FreeGroupBasis ι H) (i : ι) :
 
 /-- For the standard basis of a free group, the basis of the abelianization consists of the
 classes of the generators. -/
-@[simp]
 theorem abelianizationBasis_ofFreeGroup_apply (i : ι) :
     (ofFreeGroup ι).abelianizationBasis i = .ofMul (.of (FreeGroup.of i)) := by
   rw [abelianizationBasis_apply, ofFreeGroup_apply]
