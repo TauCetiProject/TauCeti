@@ -26,6 +26,11 @@ and `f` of `B` the family `e t ⊗ₜ f u` is orthogonal when both are
 (`Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne`) and sums to `1` when both do
 (`Algebra.TensorProduct.sum_tmul_eq_one`).
 
+Multiplying `a ⊗ₜ b` by `k : ℕ` scales the right factor (`Algebra.TensorProduct.natCast_mul_tmul`),
+so `k * (a ⊗ₜ k⁻¹) = a ⊗ₜ 1` when `(k : B) ≠ 0` in a division semiring `B`
+(`Algebra.TensorProduct.natCast_mul_tmul_natCast_inv`; in particular for `k = n !` when `B` has
+characteristic zero, `Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`).
+
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
 `algebraMap A Q a * algebraMap B Q b`.
@@ -115,6 +120,27 @@ theorem prod_tmul (s : Finset ι) (a : ι → A) (b : ι → B) :
   induction s using Finset.induction_on with
   | empty => simp [one_def]
   | insert i s hi ih => simp [Finset.prod_insert hi, ih]
+
+/-- Multiplying a pure tensor `a ⊗ₜ[R] b` by a natural number `k` multiplies the right factor
+by `k`. -/
+theorem natCast_mul_tmul {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (k : ℕ) (a : A) (b : B) :
+    (k : A ⊗[R] B) * (a ⊗ₜ[R] b) = a ⊗ₜ[R] ((k : B) * b) := by
+  rw [← nsmul_eq_mul, ← TensorProduct.tmul_smul, nsmul_eq_mul]
+
+/-- Multiplying a pure tensor `a ⊗ₜ[R] (k : B)⁻¹` by `k` yields `a ⊗ₜ[R] 1` when `(k : B)` is
+nonzero in a division semiring `B`. -/
+theorem natCast_mul_tmul_natCast_inv {R A B : Type*} [CommSemiring R] [Semiring A]
+    [DivisionSemiring B] [Algebra R A] [Algebra R B] {k : ℕ} (hk : (k : B) ≠ 0) (a : A) :
+    (k : A ⊗[R] B) * (a ⊗ₜ[R] (k : B)⁻¹) = a ⊗ₜ[R] (1 : B) := by
+  rw [natCast_mul_tmul, mul_inv_cancel₀ hk]
+
+/-- Multiplying a pure tensor `a ⊗ₜ[R] (n ! : B)⁻¹` by `n !` yields `a ⊗ₜ[R] 1` in any
+characteristic-zero division semiring `B`. -/
+theorem factorial_mul_tmul_factorial_inv {R A B : Type*} [CommSemiring R] [Semiring A]
+    [DivisionSemiring B] [CharZero B] [Algebra R A] [Algebra R B] (a : A) (n : ℕ) :
+    (n.factorial : A ⊗[R] B) * (a ⊗ₜ[R] (n.factorial : B)⁻¹) = a ⊗ₜ[R] (1 : B) :=
+  natCast_mul_tmul_natCast_inv (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) a
 
 end Algebra.TensorProduct
 
