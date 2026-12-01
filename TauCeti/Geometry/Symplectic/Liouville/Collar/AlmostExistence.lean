@@ -9,6 +9,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic
 import TauCeti.Geometry.Contact.Pullback
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.ClosedCharacteristic
 import TauCeti.Geometry.Symplectic.Liouville.ContactType
 
 /-!
@@ -41,8 +42,10 @@ form and its Reeb vector field spans the characteristic line field of `Σ`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isMIntegralCurve_reebVectorField_comp_eq`). The
 closed characteristic is therefore a closed Reeb orbit of `ι^* α` whose loop `ι ∘ γ`, run at
 another speed, is contractible in `M`
-(`exists_isMIntegralCurve_reebVectorField_of_hasContractibleAlmostExistence` in
-`TauCeti.SmoothTwoForm.IsNondegenerate`).
+(`exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic` and
+`exists_isMIntegralCurve_reebVectorField_of_hasContractibleAlmostExistence`, both in
+`TauCeti.SmoothTwoForm.IsNondegenerate`). The transversality of `Z` and the regularity of the level
+come from the flow alone (`TauCeti.range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one`).
 
 This is how almost existence for the hypersurfaces near a hypersurface of contact type in a
 cotangent bundle gives a contractible closed Reeb orbit on the hypersurface itself, in the
@@ -85,22 +88,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {σ : SmoothTwoForm I M} {Z : (x : M) → TangentSpace I x} {F : M → ℝ} {S : Type*} {ι : S → M}
   {ε : ℝ}
 
-omit [FiniteDimensional ℝ E] in
-/-- On the band `|F| < ε` swept out of `ι` by the flow, with `F(φₜ(ι s)) = t`, the flow translates
-`F`: whenever `F x` and `F x + t` lie in the band, `φₜ x` is defined and `F(φₜ x) = F x + t`. -/
-private theorem mem_flowDomain_and_apply_flowOf_eq_add (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hFι : ∀ s, ∀ t ∈ Ioo (-ε) ε, (t, ι s) ∈ flowDomain Z ∧ F (flowOf Z t (ι s)) = t)
-    (hFlev : ∀ x, F x ∈ Ioo (-ε) ε → ∃ s, flowOf Z (F x) (ι s) = x) {x : M} {t : ℝ}
-    (hx : F x ∈ Ioo (-ε) ε) (hxt : F x + t ∈ Ioo (-ε) ε) :
-    (t, x) ∈ flowDomain Z ∧ F (flowOf Z t x) = F x + t := by
-  obtain ⟨s, hs⟩ := hFlev x hx
-  have ha := (hFι s _ hx).1
-  have hd : (t, flowOf Z (F x) (ι s)) ∈ flowDomain Z :=
-    (mem_flowDomain_flowOf_iff hZ ha).2 (hFι s _ hxt).1
-  have hadd := (flowOf_add hZ ha hd).2
-  rw [hs] at hd hadd
-  exact ⟨hd, by rw [hadd, (hFι s _ hxt).2]⟩
-
 namespace IsNondegenerate
 
 /-- **The contact-type step.** Let `σ` be a nondegenerate two-form and `Z` a `C¹` vector field, not
@@ -131,32 +118,6 @@ theorem hasContractibleClosedCharacteristic_of_apply_flowOf_eq (hσ : σ.IsNonde
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
   [BoundarylessManifold J S] [CompactSpace S]
-
-omit [IsManifold J ∞ S] [CompactSpace S] [BoundarylessManifold J S] in
-/-- A hypersurface `ι` from which the flow of `Z` sweeps out the levels of a `C¹` function `F` near
-`0` is the regular level `F⁻¹(0)`, transverse to `Z`: the tangent images of `ι` are the kernels of
-`dF`, and `dF(Z) = 1` along `ι`. -/
-private theorem range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one
-    (hZ : ContMDiff I I.tangent 1 (T% Z)) (hιs : ∀ s, Injective (mfderiv J I ι s))
-    (hdim : Module.finrank ℝ E' + 1 = Module.finrank ℝ E) (hε : 0 < ε)
-    (hFι : ∀ s, ∀ t ∈ Ioo (-ε) ε, (t, ι s) ∈ flowDomain Z ∧ F (flowOf Z t (ι s)) = t)
-    (hFlev : ∀ x, F x ∈ Ioo (-ε) ε → ∃ s, flowOf Z (F x) (ι s) = x)
-    (hF : ContMDiff I 𝓘(ℝ) 1 F) (s : S) :
-    (mfderiv J I ι s).range = (mvfderiv I F (ι s)).ker ∧ mvfderiv I F (ι s) (Z (ι s)) = 1 := by
-  have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
-  have hFι0 (s : S) : F (ι s) = 0 := by simpa [flowOf_zero] using (hFι s 0 h0).2
-  have hreg : IsRegularValue I 𝓘(ℝ) F 0 :=
-    isRegularValue_of_apply_flowOf_eq_add hZ (a := -ε) (b := ε)
-      (fun x _ ↦ (hF x).mdifferentiableAt one_ne_zero)
-      (fun x t hx hxt ↦ (mem_flowDomain_and_apply_flowOf_eq_add hZ hFι hFlev hx hxt).2) h0
-  refine ⟨?_, mvfderiv_apply_eq_one_of_eventually_apply_flowOf_eq_add hZ
-    ((hF _).mdifferentiableAt one_ne_zero) ?_⟩
-  · rw [ker_mvfderiv]
-    exact (hreg.isRegularPoint (hFι0 s)).range_mfderiv_eq_ker_mfderiv
-      (Eventually.of_forall hFι0) (hιs s) (by simpa using hdim)
-  · filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hε) hε] with t ht
-    rw [hFι0, zero_add]
-    exact (hFι s t ht).2
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- On an open set where `dα = σ` and `ι_Z σ = α`, the form `σ` is closed and `Z` is a Liouville
@@ -205,7 +166,7 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleAlmostExistenc
     (fun s t ht ↦ mlieDerivForm_apply_eq_self_of_mem hZ hU hdα hZα (hFι s t ht).2.1) hFι' hFlev
     (fun x _ ↦ (hF x).mdifferentiableAt (by simp)) h
   -- The tangent images of `ι` are the kernels of `dF`, and `Z` is transverse to them. So `ι^* α`
-  -- and `ι^* (-α)` are contact forms, with `d(-α) = -σ` along `ι`.
+  -- is a contact form.
   have hKZ := range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one hZ hιs hdim hε hFι' hFlev
     (hF.of_le (by norm_num))
   have hα : (SmoothForm.mpullback ι hι α).IsContactForm :=
@@ -214,26 +175,17 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleAlmostExistenc
         rwa [(hKZ s).1, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, (hKZ s).2] at hz))
       fun s v ↦ by
         simpa only [RoughForm.interior_apply] using congrArg (fun a ↦ a ![v]) (hZα _ (hιU s))
-  have hαneg : (SmoothForm.mpullback ι hι (-α)).IsContactForm :=
-    (SmoothForm.isContactForm_mpullback_neg_iff hι α).2 hα
-  have hdθ (s : S) : mextDeriv (-α).val (ι s) = -σ.val (ι s) := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, Pi.neg_apply, hdα _ (hιU s)]
-  -- The closed characteristic starts on the image of `ι`, so it is a closed Reeb orbit of
-  -- `ι^* (-α)` run at another speed.
-  obtain ⟨T, δ, hT, hδ, hper, -, hδF, g, hg, hgδ⟩ := hasContractibleClosedCharacteristic_iff.1 hcc
-  have hδ₀ : δ 0 ∈ range ι := by
-    obtain ⟨s, hs⟩ := hFlev (δ 0) (by rw [hδF]; exact h0)
-    rw [hδF, flowOf_zero] at hs
+  -- The closed characteristic starts on the image of `ι`, the level `F⁻¹(0)`, so it is a closed
+  -- Reeb orbit of `ι^* α` run backwards at another speed.
+  have hcι (x : M) (hx : F x = 0) : x ∈ range ι := by
+    obtain ⟨s, hs⟩ := hFlev x (by rw [hx]; exact h0)
+    rw [hx, flowOf_zero] at hs
     exact ⟨s, hs⟩
-  obtain ⟨γ, hγ, ⟨τ, hτ, hγτ⟩, ψ, -, hδeq⟩ := hσ.exists_isMIntegralCurve_reebVectorField_comp_eq
-    hι hιi hαneg hF hdθ (fun s ↦ (hKZ s).1) hδ hδ₀ hT.ne' hper
-  -- Reversing time turns it into a closed Reeb orbit of `ι^* α`.
-  refine ⟨γ ∘ (· * -1), ?_, ⟨τ / -1, by simpa using hτ, hγτ.mul_const' (-1)⟩, T,
-    ψ.trans (Homeomorph.neg ℝ), hT, (ContinuousMap.mk Subtype.val continuous_subtypeVal).comp g,
-    hg.comp_right _, fun t ↦ ?_⟩
-  · refine (isMIntegralCurve_congr_vectorField fun t ↦ ?_).1 (hγ.comp_mul (-1))
-    rw [Pi.smul_apply, map_neg, hα.reebVectorField_neg, neg_one_smul, neg_neg]
-  · simp [hgδ, hδeq]
+  obtain ⟨γ, hγ, hper, T, ψ, hT, g, hg, hgγ⟩ :=
+    hσ.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic hι hιi hα
+      (fun s ↦ hdα _ (hιU s)) hF (fun s ↦ (hKZ s).1) hcι hcc
+  exact ⟨γ, hγ, hper, T, ψ, hT, (ContinuousMap.mk Subtype.val continuous_subtypeVal).comp g,
+    hg.comp_right _, hgγ⟩
 
 end IsNondegenerate
 

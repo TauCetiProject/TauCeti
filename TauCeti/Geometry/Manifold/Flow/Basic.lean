@@ -77,6 +77,10 @@ compact set.
   translates at unit speed has derivative `1` along the field, so
   (`TauCeti.isRegularValue_of_apply_flowOf_eq_add`) the values it is translated through are
   regular.
+* `TauCeti.mem_flowDomain_and_apply_flowOf_eq_add`: a flow that sweeps the levels of a function
+  out of a map translates the function, and
+  `TauCeti.range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one`: the map it sweeps them out of is then
+  a regular level, transverse to the field.
 * `TauCeti.mfderiv_flowOf_apply_self`: the differential of the time-`t` map carries the field to
   itself.
 * `TauCeti.mfderiv_flowOf_add_apply`: the differential of the composition of two local flow maps.
@@ -330,6 +334,25 @@ theorem mem_flowDomain_flowOf_and_flowOf_eq_add
   have hmem : σ + s ∈ uIcc 0 T := Icc_subset_uIcc ⟨by linarith [hs.1], by linarith [hs.2]⟩
   have hd := (mem_flowDomain_flowOf_iff hv hσdom).2 (uIcc_subset_setOf_mem_flowDomain hT hmem)
   exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
+
+/-- **A flow sweeping out the levels of a function translates it.** Let `B` be a set of times and
+suppose that the maximal flow `φ` of `v` sweeps the band `f ∈ B` out of a map `ι`: for `t ∈ B`,
+`φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and every point `x` with `f x ∈ B` is `φ_{f x}(ι s)`
+for some `s`. Then whenever `f x` and `f x + t` lie in `B`, `φₜ x` is defined and
+`f(φₜ x) = f x + t`. -/
+theorem mem_flowDomain_and_apply_flowOf_eq_add
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {S : Type*} {ι : S → M}
+    {f : M → ℝ} {B : Set ℝ} (hfι : ∀ s, ∀ t ∈ B, (t, ι s) ∈ flowDomain v ∧ f (flowOf v t (ι s)) = t)
+    (hflev : ∀ x, f x ∈ B → ∃ s, flowOf v (f x) (ι s) = x) {x : M} {t : ℝ} (hx : f x ∈ B)
+    (hxt : f x + t ∈ B) :
+    (t, x) ∈ flowDomain v ∧ f (flowOf v t x) = f x + t := by
+  obtain ⟨s, hs⟩ := hflev x hx
+  have ha := (hfι s _ hx).1
+  have hd : (t, flowOf v (f x) (ι s)) ∈ flowDomain v :=
+    (mem_flowDomain_flowOf_iff hv ha).2 (hfι s _ hxt).1
+  have hadd := (flowOf_add hv ha hd).2
+  rw [hs] at hd hadd
+  exact ⟨hd, by rw [hadd, (hfι s _ hxt).2]⟩
 
 /-- The flow can be run backwards along a trajectory: if time `t` is defined at `x`, then time
 `-t` is defined at `flowOf v t x`. -/
@@ -686,6 +709,37 @@ theorem isRegularValue_of_apply_flowOf_eq_add
     exact hfv x s hc hs
   rw [h0] at h1
   exact zero_ne_one h1
+
+/-- **A hypersurface swept out by a flow is a regular level transverse to it.** Suppose that for
+some `ε > 0` the maximal flow `φ` of `v` sweeps the band `|f| < ε` of a `C¹` function `f` out of a
+map `ι : S → M` with injective differentials, from a manifold of one dimension less: for
+`|t| < ε`, `φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and every point `x` with `|f x| < ε` is
+`φ_{f x}(ι s)` for some `s`. Then `ι` lies in the regular level `f⁻¹(0)`, its tangent images are
+the kernels of `df`, and `v` is transverse to it: `df(v) = 1` along `ι`. -/
+theorem range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one [FiniteDimensional ℝ E]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {E' H' S : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace S] [ChartedSpace H' S] {ι : S → M}
+    (hιs : ∀ s, Injective (mfderiv J I ι s)) (hdim : Module.finrank ℝ E' + 1 = Module.finrank ℝ E)
+    {f : M → ℝ} {ε : ℝ} (hε : 0 < ε)
+    (hfι : ∀ s, ∀ t ∈ Ioo (-ε) ε, (t, ι s) ∈ flowDomain v ∧ f (flowOf v t (ι s)) = t)
+    (hflev : ∀ x, f x ∈ Ioo (-ε) ε → ∃ s, flowOf v (f x) (ι s) = x)
+    (hf : CMDiff 1 f) (s : S) :
+    (mfderiv J I ι s).range = (mvfderiv I f (ι s)).ker ∧ mvfderiv I f (ι s) (v (ι s)) = 1 := by
+  have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
+  have hfι0 (s : S) : f (ι s) = 0 := by simpa [flowOf_zero] using (hfι s 0 h0).2
+  have hreg : IsRegularValue I 𝓘(ℝ) f 0 :=
+    isRegularValue_of_apply_flowOf_eq_add hv (a := -ε) (b := ε)
+      (fun x _ ↦ (hf x).mdifferentiableAt one_ne_zero)
+      (fun x t hx hxt ↦ (mem_flowDomain_and_apply_flowOf_eq_add hv hfι hflev hx hxt).2) h0
+  refine ⟨?_, mvfderiv_apply_eq_one_of_eventually_apply_flowOf_eq_add hv
+    ((hf _).mdifferentiableAt one_ne_zero) ?_⟩
+  · rw [ker_mvfderiv]
+    exact (hreg.isRegularPoint (hfι0 s)).range_mfderiv_eq_ker_mfderiv
+      (Eventually.of_forall hfι0) (hιs s) (by simpa using hdim)
+  · filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hε) hε] with t ht
+    rw [hfι0, zero_add]
+    exact (hfι s t ht).2
 
 /-- **The flow preserves its generating field.** If time `t` is defined at `x`, the derivative of
 the time-`t` map of the flow carries `v x` to `v (flowOf v t x)`. -/
