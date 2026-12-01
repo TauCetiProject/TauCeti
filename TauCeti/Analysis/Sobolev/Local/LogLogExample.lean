@@ -52,7 +52,7 @@ chain rule `TauCeti.W1p.exists_value_gradient_ae_eq_log` gives the weak derivati
 from the origin `u` is smooth. Hence `u` lies in the local class `W^{1,p}` of `ball 0 4` for every
 `p ≤ 2` (`TauCeti.memWkpLoc_logLogInterior`). Translating, the boundary profile
 `TauCeti.logLogTraceExample`, `log log (4 / ‖1 - z‖)`, lies in the local class `W^{1,p}` of
-`ball 1 4` for `p ≤ 2` (`TauCeti.memWkpLoc_logLogTraceExample_ball`).
+every subset of `ball 1 4` for `p ≤ 2` (`TauCeti.memWkpLoc_logLogTraceExample`).
 
 On the other hand `u(z) → ∞` as `z → 0` (`TauCeti.tendsto_logLogInterior`), so no function equal
 to `u` almost everywhere near the origin is continuous at the origin
@@ -254,9 +254,10 @@ theorem memWkpLoc_logLogInterior {p : ℝ≥0∞} {U : Set ℂ} (hp : p ≤ 2)
   exact (h2.mono_exponent hp).mono hU
 
 /-- **The translated profile `log log (4 / ‖1 - z‖)` is in the local class `W^{1,p}` for
-`p ≤ 2`** on the disc `ball 1 4`, by translating `memWkpLoc_logLogInterior`. -/
-theorem memWkpLoc_logLogTraceExample_ball {p : ℝ≥0∞} (hp : p ≤ 2) :
-    MemWkpLoc p (ball (1 : ℂ) 4) 1 logLogTraceExample := by
+`p ≤ 2`** on every subset of the disc `ball 1 4`, by translating `memWkpLoc_logLogInterior`. -/
+theorem memWkpLoc_logLogTraceExample {p : ℝ≥0∞} {U : Set ℂ} (hp : p ≤ 2)
+    (hU : U ⊆ ball (1 : ℂ) 4) : MemWkpLoc p U 1 logLogTraceExample := by
+  refine MemWkpLoc.mono ?_ hU
   have hmaps : MapsTo (fun z : ℂ ↦ (ContinuousLinearEquiv.refl ℝ ℂ) z + -1)
       (ball (1 : ℂ) 4) (ball (0 : ℂ) 4) := by
     intro z hz

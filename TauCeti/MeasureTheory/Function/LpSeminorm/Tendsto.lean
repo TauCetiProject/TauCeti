@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
+public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -21,6 +22,9 @@ a family that eventually becomes uniformly small almost everywhere tends to `0` 
 finite measure, or uniform convergence of a coefficient multiplying a fixed `Lᵖ` function, is
 turned into convergence in `Lᵖ`. No lower bound on `p` is needed.
 
+In particular, uniform convergence on a measurable set `K` is convergence in `L^∞` of the
+restricted measure (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
+
 The case `p = ∞` needs no finiteness of the measure. A family of fields `M ν`, depending on a
 parameter `ν` in a topological space `X`, which is jointly continuous at every point of `{ν₀} × K`
 for a compact set `K` and, for `ν` near `ν₀`, agrees with `M ν₀` off `K`, converges uniformly on
@@ -33,9 +37,9 @@ off `K` as `ν → ν₀` within a set of parameters
 (`TauCeti.tendsto_eLpNorm_top_sub_of_continuousAt_of_norm_sub_le`), as for coefficient fields that
 also move on the noncompact part of the domain, but uniformly.
 
-A real function tending to `+∞` at a point of the closure of an open set `D` is not essentially
-bounded on `D` for a measure that charges every nonempty open set
-(`TauCeti.not_memLp_top_of_tendsto_nhdsWithin_atTop`).
+A function whose norm tends to `+∞` at a point of the closure of an open set `D` is not
+essentially bounded on `D` for a measure that charges every nonempty open set
+(`TauCeti.not_memLp_top_of_tendsto_norm_nhdsWithin_atTop`).
 -/
 
 public section
@@ -71,6 +75,19 @@ theorem tendsto_eLpNorm_zero_of_eventually_ae_le [IsFiniteMeasure μ]
   filter_upwards [h δ hδ] with i hi
   filter_upwards [hi] with x hx
   simpa using hx
+
+/-- Uniform convergence on a measurable set `K` gives convergence in `L^∞(μ|_K)`. -/
+theorem tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn {G : Type*} [NormedAddCommGroup G]
+    {f : ι → α → G} {f₀ : α → G} {K : Set α} (hK : MeasurableSet K)
+    (hf : ∀ᶠ j in l, AEStronglyMeasurable (f j) (μ.restrict K))
+    (hf₀ : AEStronglyMeasurable f₀ (μ.restrict K)) (h : TendstoUniformlyOn f f₀ l K) :
+    Tendsto (fun j ↦ eLpNorm (f j - f₀) ∞ (μ.restrict K)) l (𝓝 0) := by
+  refine tendsto_eLpNorm_zero_of_eventually_le_mul (b := fun _ => (1 : ℝ))
+    (memLp_top_const 1).eLpNorm_ne_top (hf.mono fun j hj => hj.sub hf₀) fun δ hδ => ?_
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h δ (NNReal.coe_pos.2 hδ)] with j hj
+  filter_upwards [ae_restrict_mem hK] with x hx
+  rw [eNorm_one, mul_one, Pi.sub_apply, ← eDist_eq_eNorm_sub, edist_comm]
+  exact (edist_lt_coe.2 (hj x hx)).le
 
 /-- **`L^∞` continuity of a family, uniformly close off a compact set.** Let `M ν` be fields on a
 measurable set `S`, depending on a parameter `ν` in a topological space `X`, which are jointly
@@ -118,12 +135,12 @@ theorem tendsto_eLpNorm_top_sub_of_continuousAt_of_eq {X α E : Type*} [Topologi
     fun ε hε =>
       heq.mono fun ν hν z hz hzK => by rw [hν z hz hzK, sub_self, norm_zero]; exact hε.le
 
-/-- A real function tending to `+∞` at a point of the closure of an open set `D` is not essentially
-bounded on `D`, for a measure positive on nonempty open sets. -/
-theorem not_memLp_top_of_tendsto_nhdsWithin_atTop {X : Type*} [TopologicalSpace X]
+/-- A function whose norm tends to `+∞` at a point of the closure of an open set `D` is not
+essentially bounded on `D`, for a measure positive on nonempty open sets. -/
+theorem not_memLp_top_of_tendsto_norm_nhdsWithin_atTop {X E : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [μ.IsOpenPosMeasure]
-    {D : Set X} (hD : IsOpen D) {b : X} (hb : b ∈ closure D) {f : X → ℝ}
-    (hf : Tendsto f (𝓝[D] b) atTop) :
+    [NormedAddCommGroup E] {D : Set X} (hD : IsOpen D) {b : X} (hb : b ∈ closure D) {f : X → E}
+    (hf : Tendsto (fun x ↦ ‖f x‖) (𝓝[D] b) atTop) :
     ¬ MemLp f ∞ (μ.restrict D) := by
   intro h
   let M := eLpNormEssSup f (μ.restrict D)
@@ -140,7 +157,7 @@ theorem not_memLp_top_of_tendsto_nhdsWithin_atTop {X : Type*} [TopologicalSpace 
     (measure_mono_null (fun z hz ↦ ?_) (ae_iff.1 hbound))
   intro hle
   have hreal := ENNReal.toReal_mono hM.ne (hle hz.2)
-  rw [Real.eNorm_eq_ofReal_abs, ENNReal.toReal_ofReal (abs_nonneg _)] at hreal
-  exact (not_lt_of_ge ((le_abs_self _).trans hreal)) (hsub hz)
+  rw [toReal_eNorm] at hreal
+  exact (not_lt_of_ge hreal) (hsub hz)
 
 end TauCeti

@@ -48,36 +48,41 @@ theorem logLogTraceSection_apply (z : Disc) :
     (logLogTraceSection z : ℝ) = logLogTraceExample (z : ℂ) := by
   rw [logLogTraceSection]
 
-private theorem coe_chartSymm_eq_inverseCayley (A : Atlas) (i : Fin A.n) {z : ℂ}
-    (hz : 0 ≤ z.im) :
-    ((A.chart i).symm (closedUpperHalfPlaneModel.symm z) : ℂ) =
-      CenteredClosedDisc.chartCenter (A.center i) * (I - z) / (z + I) := by
-  simp only [FiniteBundleAtlas.chart, CenteredClosedDisc.chartAt_eq,
-    CenteredClosedDisc.coe_cayleyChart_symm_apply,
-    coe_closedUpperHalfPlaneModel_symm_of_im_nonneg hz]
+/-- The inverse Cayley map `w ↦ ζ (i - w) / (w + i)` of the `i`th chart, with `ζ` its center. -/
+private def inverseCayley (A : Atlas) (i : Fin A.n) : ℂ → ℂ :=
+  fun w ↦ CenteredClosedDisc.chartCenter (A.center i) * (I - w) / (w + I)
+
+private theorem inverseCayley_def (A : Atlas) (i : Fin A.n) :
+    inverseCayley A i = fun w ↦ CenteredClosedDisc.chartCenter (A.center i) * (I - w) / (w + I) :=
+  rfl
+
+private theorem inverseCayley_apply (A : Atlas) (i : Fin A.n) (w : ℂ) :
+    inverseCayley A i w = CenteredClosedDisc.chartCenter (A.center i) * (I - w) / (w + I) :=
+  rfl
 
 private theorem eq_inverseCayley_halfCoord (A : Atlas) {i : Fin A.n} {z : ℂ}
     (hz : z ∈ A.halfImage i) :
-    A.halfCoord i logLogTraceSection z =
-      logLogTraceExample (CenteredClosedDisc.chartCenter (A.center i) * (I - z) / (z + I)) := by
+    A.halfCoord i logLogTraceSection z = logLogTraceExample (inverseCayley A i z) := by
   simp only [FiniteBundleAtlas.halfCoord_def, FiniteBundleAtlas.coord_def, FiniteBundleAtlas.triv,
     Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply, logLogTraceSection,
-    coe_chartSymm_eq_inverseCayley A i (A.mem_halfImage.1 hz).2.le]
+    coe_chart_symm_closedUpperHalfPlaneModel_symm A i (A.mem_halfImage.1 hz).2.le,
+    inverseCayley_def]
 
 private theorem exists_chartWkp (A : Atlas) (i : Fin A.n) (m : Fin (Module.finrank ℝ ℝ)) :
     ∃ v : Wkp volume (A.halfImage i) 2 1,
       (Wkp.value 1 v : ℂ → ℝ) =ᵐ[volume.restrict (A.halfImage i : Set ℂ)]
         fun z ↦ (Module.finBasis ℝ ℝ).coord m
           (A.halfSectionChartData.coord i logLogTraceSection z) := by
-  let ζ := CenteredClosedDisc.chartCenter (A.center i)
-  have hζ : ‖ζ‖ = 1 := CenteredClosedDisc.norm_chartCenter _
-  have hζ0 : ζ ≠ 0 := norm_ne_zero_iff.mp (hζ ▸ one_ne_zero)
-  let f : ℂ → ℂ := fun w ↦ ζ * (I - w) / (w + I)
+  have hζ : ‖CenteredClosedDisc.chartCenter (A.center i)‖ = 1 :=
+    CenteredClosedDisc.norm_chartCenter _
+  have hζ0 : CenteredClosedDisc.chartCenter (A.center i) ≠ 0 :=
+    norm_ne_zero_iff.mp (hζ ▸ one_ne_zero)
   have hP : IsOpen {w : ℂ | w + I ≠ 0} :=
     isOpen_ne_fun (continuous_id.add continuous_const) continuous_const
-  have hf : ContDiffOn ℝ 1 f {w | w + I ≠ 0} :=
-    (TauCeti.contDiffOn_mul_I_sub_div_add_I ζ).restrict_scalars ℝ
-  let Ω := {w : ℂ | w + I ≠ 0} ∩ f ⁻¹' ball (1 : ℂ) 4
+  have hf : ContDiffOn ℝ 1 (inverseCayley A i) {w | w + I ≠ 0} := by
+    rw [inverseCayley_def]
+    exact (TauCeti.contDiffOn_mul_I_sub_div_add_I _).restrict_scalars ℝ
+  let Ω := {w : ℂ | w + I ≠ 0} ∩ inverseCayley A i ⁻¹' ball (1 : ℂ) 4
   have hΩ : IsOpen Ω := hf.continuousOn.isOpen_inter_preimage hP isOpen_ball
   have hclosure : closure (A.halfImage i : Set ℂ) ⊆ Ω := by
     intro z hz
@@ -85,25 +90,28 @@ private theorem exists_chartWkp (A : Atlas) (i : Fin A.n) (m : Fin (Module.finra
       (fun w hw ↦ (A.mem_halfImage.1 hw).2.le)
       (isClosed_le continuous_const continuous_im) hz
     refine ⟨TauCeti.add_I_ne_zero_of_im_nonneg him, ?_⟩
+    have hn : ‖inverseCayley A i z‖ ≤ 1 := by
+      rw [inverseCayley_def]
+      exact TauCeti.norm_mul_I_sub_div_add_I_le_one hζ.le him
     simp only [mem_preimage, mem_ball, dist_eq_norm]
     calc
-      ‖f z - 1‖ ≤ ‖f z‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
+      ‖inverseCayley A i z - 1‖ ≤ ‖inverseCayley A i z‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ < 4 := by
         rw [norm_one]
-        have hn : ‖f z‖ ≤ 1 :=
-          TauCeti.norm_mul_I_sub_div_add_I_le_one hζ.le him
         linarith
-  have hloc : MemWkpLoc 2 Ω 1 (fun z ↦ logLogTraceExample (f z)) :=
-    (memWkpLoc_logLogTraceExample_ball le_rfl).comp_contDiffOn_diffeo (le_refl 1) hP hf
-      (fun z hz ↦ TauCeti.det_fderiv_mul_I_sub_div_add_I_ne_zero hζ0 hz.1)
-      inter_subset_left (fun z hz ↦ hz.2)
+  have hdet (z : ℂ) (hz : z ∈ Ω) : (fderiv ℝ (inverseCayley A i) z).det ≠ 0 := by
+    rw [inverseCayley_def]
+    exact TauCeti.det_fderiv_mul_I_sub_div_add_I_ne_zero hζ0 hz.1
+  have hloc : MemWkpLoc 2 Ω 1 (fun z ↦ logLogTraceExample (inverseCayley A i z)) :=
+    (memWkpLoc_logLogTraceExample le_rfl Subset.rfl).comp_contDiffOn_diffeo (le_refl 1) hP hf
+      hdet inter_subset_left (fun z hz ↦ hz.2)
   have hb := hloc.clm_comp ((Module.finBasis ℝ ℝ).coord m).toContinuousLinearMap
   let O : Opens ℂ := ⟨Ω, hΩ⟩
   obtain ⟨v, hv⟩ := hb.exists_wkp (Ω := O) (A.isCompact_closure_halfImage i) hclosure
   refine ⟨v, hv.trans ?_⟩
   filter_upwards [ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz
-  rw [A.halfSectionChartData_coord_of_mem logLogTraceSection hz, eq_inverseCayley_halfCoord A hz]
-  simp only [LinearMap.coe_toContinuousLinearMap', f, ζ]
+  rw [A.halfSectionChartData_coord_of_mem logLogTraceSection hz, eq_inverseCayley_halfCoord A hz,
+    LinearMap.coe_toContinuousLinearMap']
 
 /-- The log-log section is represented in `W^{1,2}` on every finite atlas of the closed disc. -/
 theorem exists_borderedSobolevSection_logLogTraceSection (A : Atlas) :
@@ -114,56 +122,41 @@ theorem exists_borderedSobolevSection_logLogTraceSection (A : Atlas) :
     (A := A) (p := 2) (k := 1) (exists_chartWkp A)
 
 private theorem inverseCayley_mem_ball_of_halfImage (A : Atlas) {i : Fin A.n} {z : ℂ}
-    (hz : z ∈ A.halfImage i) :
-    CenteredClosedDisc.chartCenter (A.center i) * (I - z) / (z + I) ∈ ball 0 1 := by
-  let q := closedUpperHalfPlaneModel.symm z
-  let y := (A.chart i).symm q
-  have hq : q ∈ A.image i := (A.mem_halfImage.1 hz).1
-  have hinv : (A.chart i) y = q :=
-    (A.chart i).right_inv ((A.closure_image_subset_target i) (subset_closure hq))
-  have hpos : 0 < ((A.chart i) y : ℂ).im := by
-    rw [hinv, coe_closedUpperHalfPlaneModel_symm_of_im_nonneg (A.mem_halfImage.1 hz).2.le]
-    exact (A.mem_halfImage.1 hz).2
-  have hy : ‖(y : ℂ)‖ < 1 := by
-    apply CenteredClosedDisc.im_cayleyChart_pos_iff.1
-    simpa only [FiniteBundleAtlas.chart, CenteredClosedDisc.chartAt_eq] using hpos
-  rw [← coe_chartSymm_eq_inverseCayley A i (A.mem_halfImage.1 hz).2.le]
-  simpa only [mem_ball, dist_zero_right] using hy
+    (hz : z ∈ A.halfImage i) : inverseCayley A i z ∈ ball 0 1 := by
+  rw [inverseCayley_apply, mem_ball, dist_zero_right,
+    ← coe_chart_symm_closedUpperHalfPlaneModel_symm A i (A.mem_halfImage.1 hz).2.le]
+  exact norm_coe_chart_symm_lt_one_of_mem_halfImage A hz
 
-private def discOne : Disc :=
-  CenteredClosedDisc.mk 1 (by simp)
-
-private theorem tendsTo_logLog_halfCoord (A : Atlas) {i : Fin A.n} (hi : discOne ∈ A.dom i) :
-    Tendsto (A.halfCoord i logLogTraceSection) (𝓝[(A.halfImage i : Set ℂ)] (A.chart i discOne : ℂ))
-      atTop := by
-  let w : ℂ := A.chart i discOne
-  let ζ := CenteredClosedDisc.chartCenter (A.center i)
-  have hw : 0 ≤ w.im := (A.chart i discOne).property
-  let f : ℂ → ℂ := fun w ↦ ζ * (I - w) / (w + I)
+private theorem tendsTo_logLog_halfCoord (A : Atlas) {i : Fin A.n}
+    (hi : CenteredClosedDisc.mk 1 (by simp) ∈ A.dom i) :
+    Tendsto (A.halfCoord i logLogTraceSection)
+      (𝓝[(A.halfImage i : Set ℂ)] (A.chart i (CenteredClosedDisc.mk 1 (by simp)) : ℂ)) atTop := by
+  let w : ℂ := A.chart i (CenteredClosedDisc.mk 1 (by simp))
+  have hw : 0 ≤ w.im := (A.chart i (CenteredClosedDisc.mk 1 (by simp))).property
   have hp : w + I ≠ 0 := TauCeti.add_I_ne_zero_of_im_nonneg hw
-  have hv : f w = 1 := by
-    simp only [f, ζ]
-    rw [← coe_chartSymm_eq_inverseCayley A i hw, closedUpperHalfPlaneModel_symm_coe,
-      (A.chart i).left_inv (A.dom_subset_chart_source i hi)]
-    simp only [discOne, CenteredClosedDisc.coe_mk]
-  have hmaps : Tendsto f (𝓝[(A.halfImage i : Set ℂ)] w) (𝓝[ball 0 1] 1) := by
+  have hv : inverseCayley A i w = 1 := by
+    rw [inverseCayley_apply, ← coe_chart_symm_closedUpperHalfPlaneModel_symm A i hw,
+      closedUpperHalfPlaneModel_symm_coe, (A.chart i).left_inv (A.dom_subset_chart_source i hi),
+      CenteredClosedDisc.coe_mk]
+  have hmaps : Tendsto (inverseCayley A i) (𝓝[(A.halfImage i : Set ℂ)] w) (𝓝[ball 0 1] 1) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have hc : ContinuousAt f w :=
-        (TauCeti.contDiffAt_mul_I_sub_div_add_I (n := 0) ζ hp).continuousAt
+    · have hc : ContinuousAt (inverseCayley A i) w := by
+        rw [inverseCayley_def]
+        exact (TauCeti.contDiffAt_mul_I_sub_div_add_I (n := 0) _ hp).continuousAt
       exact (hv ▸ hc.tendsto).mono_left nhdsWithin_le_nhds
     · exact eventually_nhdsWithin_of_forall fun z hz ↦ inverseCayley_mem_ball_of_halfImage A hz
   refine (tendsto_logLogTraceExample.comp hmaps).congr' ?_
   exact eventually_nhdsWithin_of_forall fun z hz ↦ (eq_inverseCayley_halfCoord A hz).symm
 
 private theorem exists_chart_not_memLp_top (A : Atlas) :
-    ∃ i, discOne ∈ A.dom i ∧ ¬ MemLp (A.halfCoord i logLogTraceSection) ∞
-      (volume.restrict (A.halfImage i : Set ℂ)) := by
-  obtain ⟨i, hi⟩ := A.exists_mem_dom discOne
-  refine ⟨i, hi, not_memLp_top_of_tendsto_nhdsWithin_atTop (A.halfImage i).isOpen ?_
-    (tendsTo_logLog_halfCoord A hi)⟩
+    ∃ i, CenteredClosedDisc.mk 1 (by simp) ∈ A.dom i ∧
+      ¬ MemLp (A.halfCoord i logLogTraceSection) ∞ (volume.restrict (A.halfImage i : Set ℂ)) := by
+  obtain ⟨i, hi⟩ := A.exists_mem_dom (CenteredClosedDisc.mk 1 (by simp))
+  refine ⟨i, hi, not_memLp_top_of_tendsto_norm_nhdsWithin_atTop (A.halfImage i).isOpen ?_
+    (tendsto_abs_atTop_atTop.comp (tendsTo_logLog_halfCoord A hi))⟩
   exact A.halfClosedImage_subset_closure_halfImage i
     ((A.halfClosedImage_eq_image_val i).symm ▸ mem_image_of_mem Subtype.val
-      (A.mem_image.2 ⟨discOne, hi, rfl⟩))
+      (A.mem_image.2 ⟨_, hi, rfl⟩))
 
 /-- A native first-order Sobolev section of the closed disc can have an essentially unbounded
 chart value in a chart that contains the boundary point one. The example agrees with the
