@@ -153,6 +153,16 @@ theorem holderOnWith_iteratedFDerivWithin_inter_ball_of_le {G : E → E'} {z : E
     (inter_subset_inter_right _ (Metric.ball_subset_ball hrR))
     (I.uniqueDiffOn.inter Metric.isOpen_ball) (I.uniqueDiffOn.inter Metric.isOpen_ball) hG ha).symm
 
+/-- The relative chart ball of radius `min r₁ r₂` lies in the relative chart balls of radii `r₁`
+and `r₂`, and has unique derivatives: the common chart domain of two maps. -/
+private theorem inter_ball_min_subset (z : E) (r₁ r₂ : ℝ) :
+    range I ∩ Metric.ball z (min r₁ r₂) ⊆ range I ∩ Metric.ball z r₁ ∧
+      range I ∩ Metric.ball z (min r₁ r₂) ⊆ range I ∩ Metric.ball z r₂ ∧
+      UniqueDiffOn ℝ (range I ∩ Metric.ball z (min r₁ r₂)) :=
+  ⟨inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _)),
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _)),
+    I.uniqueDiffOn.inter Metric.isOpen_ball⟩
+
 /-- Equality near a point preserves the chart Hölder condition at that point. -/
 theorem ContMDiffHolderAt.congr_of_eventuallyEq (hf : ContMDiffHolderAt I J k α f x)
     (hfg : g =ᶠ[𝓝 x] f) : ContMDiffHolderAt I J k α g x := by
@@ -335,10 +345,7 @@ theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
   obtain ⟨hcg, r₂, hr₂, C₂, hdom₂, hd₂, hH₂⟩ := hg
   let z := extChartAt I x x
   let s := range I ∩ Metric.ball z (min r₁ r₂)
-  have hs₁ : s ⊆ range I ∩ Metric.ball z r₁ :=
-    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
-  have hs₂ : s ⊆ range I ∩ Metric.ball z r₂ :=
-    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
+  obtain ⟨hs₁, hs₂, -⟩ := inter_ball_min_subset (I := I) z r₁ r₂
   have hU (r : ℝ) : UniqueDiffOn ℝ (range I ∩ Metric.ball z r) :=
     I.uniqueDiffOn.inter Metric.isOpen_ball
   -- The representative of the pair is the pair of the representatives.
@@ -406,12 +413,7 @@ theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
   obtain ⟨hcu, r₁, hr₁, C₁, hdom₁, hd₁, hH₁⟩ := hu
   obtain ⟨hcv, r₂, hr₂, C₂, -, hd₂, hH₂⟩ := hv
   let z := extChartAt I x x
-  let s := range I ∩ Metric.ball z (min r₁ r₂)
-  have hs₁ : s ⊆ range I ∩ Metric.ball z r₁ :=
-    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
-  have hs₂ : s ⊆ range I ∩ Metric.ball z r₂ :=
-    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
-  have hU : UniqueDiffOn ℝ s := I.uniqueDiffOn.inter Metric.isOpen_ball
+  obtain ⟨hs₁, hs₂, hU⟩ := inter_ball_min_subset (I := I) z r₁ r₂
   have hrep : writtenInExtChartAt I 𝓘(ℝ, F) x (u + v) =
       writtenInExtChartAt I 𝓘(ℝ, F) x u + writtenInExtChartAt I 𝓘(ℝ, F) x v := by
     simp only [writtenInExtChartAt_modelWithCornersSelf, Pi.add_comp]
@@ -530,11 +532,7 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[�
   obtain ⟨hcw, r₂, hr₂, C₂, -, hd₂, hH₂⟩ := hw
   let z := extChartAt I x x
   let s := range I ∩ Metric.ball z (min r₁ r₂)
-  have hs₁ : s ⊆ range I ∩ Metric.ball z r₁ :=
-    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
-  have hs₂ : s ⊆ range I ∩ Metric.ball z r₂ :=
-    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
-  have hU : UniqueDiffOn ℝ s := I.uniqueDiffOn.inter Metric.isOpen_ball
+  obtain ⟨hs₁, hs₂, hU⟩ := inter_ball_min_subset (I := I) z r₁ r₂
   have hconv : Convex ℝ s := I.convex_range.inter (convex_ball _ _)
   have hbdd : Bornology.IsBounded s := Metric.isBounded_ball.subset inter_subset_right
   have hrep : writtenInExtChartAt I 𝓘(ℝ, K) x (fun y ↦ B (u y) (w y)) =
