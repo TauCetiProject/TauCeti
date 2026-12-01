@@ -109,8 +109,6 @@ theorem isDecomposedGenericPrime_comp_restrictNormalHom_iff :
       exact hIQ (hσ.mul_inv_mem_inertia hres)
     exact isGenericAt_iff.2 ⟨hIQ, hrσ ▸ hgen⟩
   · intro h Q' _ _ σ' hσ'
-    have : (Q'.under (𝓞 L)).LiesOver (span {(p : ℤ)}) :=
-      ⟨by rw [under_under, ← over_def Q' (span {(p : ℤ)})]⟩
     obtain ⟨hI, hgen⟩ := isGenericAt_iff.1 (h (Q'.under (𝓞 L)) _ hσ'.restrictNormal)
     exact isGenericAt_iff.2 ⟨(hker Q').2 hI, hgen⟩
 
@@ -144,10 +142,6 @@ theorem IsDecomposedGenericPrime.of_comp_restrictScalarsHom
     rw [← RingOfIntegers.rank]
     exact ncard_primesOver_eq_finrank_tower_bot (T := 𝓞 F) _ hsplit
   refine isDecomposedGenericPrime_iff.2 ⟨hp, hpk, hsplitK, fun Q _ _ σ hσ ↦ ?_⟩
-  have : (Q.under (𝓞 K)).LiesOver (span {(p : ℤ)}) :=
-    ⟨by rw [under_under, ← over_def Q (span {(p : ℤ)})]⟩
-  have : (Q.under (𝓞 F)).LiesOver (span {(p : ℤ)}) :=
-    ⟨by rw [under_under, ← over_def Q (span {(p : ℤ)})]⟩
   have h𝔭 : ((Q.under (𝓞 K)).primesOver (𝓞 F)).ncard = finrank K F := by
     rw [IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F)]
     exact ncard_primesOver_eq_finrank_tower_top _ _ hsplit
@@ -164,7 +158,12 @@ theorem IsDecomposedGenericPrime.of_comp_restrictScalarsHom
   obtain ⟨hI, hgenτ⟩ := isGenericAt_iff.1 (hgen Q τ hτ)
   refine isGenericAt_iff.2 ⟨fun g hg ↦ ?_, hgenτ⟩
   obtain ⟨g, rfl⟩ := hstab (Q.inertia_le_stabilizer hg)
-  exact hI (mem_inertia.2 (mem_inertia.1 hg))
+  -- `g` and its image in `Gal(L/K)` act in the same way on `𝓞 L`.
+  have hact (x : 𝓞 L) : AlgEquiv.restrictScalarsHom K g • x = g • x := by
+    ext
+    simp only [AlgEquiv.restrictScalarsHom_apply, algebraMap_smul_eq_apply,
+      AlgEquiv.coe_restrictScalars]
+  exact hI (by simpa only [mem_inertia, hact] using hg)
 
 /-- **Descent of decomposed genericity.** For finite extensions `K ⊆ F ⊆ L` of number fields with
 `L / K` Galois, if the restriction of `r : Gal(L/K) →* GL n k` to `Gal(L/F)` is decomposed generic,
