@@ -545,9 +545,9 @@ private theorem exists_le_weight_of_mem_deepForms_of_isDomain [IsDomain K] [Char
     charP_of_injective_ringHom hx T.p
   have h_card : ∏ v : Fin (2 * r + m) × ZMod N, T.deepOrder r v ≤
       Fintype.card (Fin r × Option (Fin m) → IsLocalRing.ResidueField W) := by
-    rw [prod_deepOrder, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
-      Fintype.card_option, Fintype.card_fin, ← Nat.card_eq_fintype_card,
-      T.card_residueField_eq_q]
+    simp only [prod_deepOrder, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
+      Fintype.card_option]
+    rw [← Nat.card_eq_fintype_card, T.card_residueField_eq_q]
   have h_ne : specializeExcept (T.IsDeep r) x (formToMvPolynomial F) ≠ 0 := by
     apply (map_ne_zero_iff _ (specializeExcept_injective (T.IsDeep r) hx)).mpr
     simpa only [formToMvPolynomial_zero] using formToMvPolynomial_injective.ne hF_ne

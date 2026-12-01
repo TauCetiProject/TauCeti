@@ -44,6 +44,8 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   noncommutative algebra to the residue field of a commutative local ring is a maximal ideal.
 * `TauCeti.IsLocalRing.algHom_residueField_eq_of_ker_eq`: two algebra maps to the residue field of
   a commutative local ring with the same kernel coincide.
+* `IsLocalRing.residue_eq_of_map_eq`: elements with equal images under a ring homomorphism to a
+  nontrivial ring have equal residues.
 * `AlgHom.ker_residue_comp_eq_comap_maximalIdeal` and `AlgHom.comap_ker_residueField`: the kernel
   of a reduced retraction and the preimage of the kernel of an algebra map to the residue field.
 -/

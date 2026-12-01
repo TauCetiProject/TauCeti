@@ -27,11 +27,15 @@ arbitrary field `K`. Each variable `u : ι` is assigned a positive integer `κ u
 agrees with a polynomial `g u` whose monomials all have weight strictly less than `1`, every
 nonzero polynomial `f : MvPolynomial ι K` that vanishes to order `d` at all points `z t`
 (meaning `f ∈ MvPolynomial.vanishingIdeal K {z t} ^ d`) has a monomial of weight at least `d`.
+The theorem `exists_eval_eq_linearMap_of_mem_span` supplies the weight-below-one equations from a
+span condition for use in this Nullstellensatz.
 
 ## Main results
 
 * `TauCeti.exists_le_weight_of_mem_vanishingIdeal_pow`: weighted Combinatorial Nullstellensatz
   with multiplicity.
+* `TauCeti.exists_eval_eq_linearMap_of_mem_span`: a span condition yields low-weight polynomial
+  equations for the weighted Combinatorial Nullstellensatz.
 
 ## References
 

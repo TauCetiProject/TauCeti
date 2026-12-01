@@ -54,6 +54,8 @@ sign appears: that is the dual Pieri rule.
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
   nonzero.
+* `TauCeti.det_X_pow_ne_zero`: the determinant of powers of variables is nonzero when the
+  exponents are distinct by row and the variables are distinct by column.
 * `TauCeti.isHomogeneous_alternant`: `a_α` is homogeneous of degree `∑ i, α i`.
 * `TauCeti.rename_alternant`: `a_α` is antisymmetric, permuting the variables by `e` multiplying
   it by `sign e`.

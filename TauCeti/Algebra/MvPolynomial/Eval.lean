@@ -276,17 +276,7 @@ theorem specializeExcept_monomial (x : MvPolynomial σ R →+* S) (β : σ →�
     simp [f, (Finset.mem_filter.mp (Finsupp.support_filter (fun v ↦ ¬p v) β ▸ hv)).2]
   rw [h_keep, h_eval]
   simp only [monomial_eq, map_mul]
-  calc
-    C (x (C c)) * (((β.filter p).prod fun v d ↦ (X v) ^ d) *
-        C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d))) =
-      C (x (C c)) *
-        (C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d)) *
-          (β.filter p).prod fun v d ↦ (X v) ^ d) := by
-        exact congrArg (fun z : MvPolynomial σ S ↦ C (x (C c)) * z)
-          (mul_comm ((β.filter p).prod fun v d ↦ (X v) ^ d)
-            (C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d))))
-    _ = C (x (C c)) * C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d)) *
-        (β.filter p).prod fun v d ↦ (X v) ^ d := (mul_assoc _ _ _).symm
+  ring
 
 /-- Each exponent in the support of the specialization comes from a supported exponent of the
 original polynomial by filtering its variables. -/
