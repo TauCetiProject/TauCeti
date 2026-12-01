@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Geometry.Euclidean.Volume.UnitBall
 
 /-!
 # The ball of radius one half is not a fundamental domain of `ℤ^d`
@@ -121,8 +121,7 @@ covering map of the unit flat torus has total mass `π/4`. -/
 theorem map_restrict_ball_half_univ_two :
     (volume.restrict (ball (0 : E[2]) (1 / 2))).map (LatticeTorus.mk (FlatTorus.lattice 2))
       univ = ENNReal.ofReal (π / 4) := by
-  rw [map_restrict_ball_half_univ, EuclideanSpace.volume_ball_fin_two,
-    ← ENNReal.ofReal_pow (by norm_num), ← ENNReal.ofReal_mul (by positivity)]
+  rw [map_restrict_ball_half_univ, volume_ball_fin_two_eq_ofReal _ (by norm_num)]
   congr 1
   ring
 

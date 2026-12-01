@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Torus
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Geometry.Euclidean.Volume.UnitBall
 
 /-!
 # The lattice torus of `2ℤ × ℤ`
@@ -75,12 +75,12 @@ and its second coordinate is an integer. -/
 theorem mem_twoZTimesZ_iff {x : E[2]} :
     x ∈ twoZTimesZ ↔ (∃ k : ℤ, x 0 = 2 * k) ∧ ∃ k : ℤ, x 1 = k := by
   rw [twoZTimesZ, Basis.mem_span_iff_repr_mem, Fin.forall_fin_two]
-  simp only [twoZTimesZBasis, Basis.repr_isUnitSMul, OrthonormalBasis.coe_toBasis_repr_apply,
-    EuclideanSpace.basisFun_repr, Matrix.cons_val_zero, Matrix.cons_val_one, Units.smul_def,
-    smul_eq_mul, Units.val_inv_eq_inv_val, IsUnit.unit_spec, inv_one, one_mul, algebraMap_int_eq,
-    eq_intCast, Set.mem_range]
-  refine and_congr ⟨fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩⟩
-    ⟨fun ⟨k, hk⟩ ↦ ⟨k, hk.symm⟩, fun ⟨k, hk⟩ ↦ ⟨k, hk.symm⟩⟩ <;> (rw [hk]; ring)
+  have h₀ : twoZTimesZBasis.repr x 0 = 2⁻¹ * x 0 := by
+    simp [twoZTimesZBasis, Basis.repr_isUnitSMul, Units.smul_def]
+  have h₁ : twoZTimesZBasis.repr x 1 = x 1 := by
+    simp [twoZTimesZBasis, Basis.repr_isUnitSMul]
+  rw [h₀, h₁, algebraMap_int_eq, Int.coe_castRingHom]
+  constructor <;> rintro ⟨⟨k, hk⟩, ⟨m, hm⟩⟩ <;> exact ⟨⟨k, by linarith⟩, ⟨m, hm.symm⟩⟩
 
 /-- The lattice `2ℤ × ℤ` has covolume `2`. -/
 @[simp]
@@ -139,8 +139,7 @@ theorem injOn_mk_ball_twoZTimesZ :
 /-- The ball `B(0, 1/4)` of the plane has volume `π/16`. -/
 private theorem volume_ball_quarter :
     volume (ball (0 : E[2]) (1 / 4)) = ENNReal.ofReal (π / 16) := by
-  rw [EuclideanSpace.volume_ball_fin_two, ← ENNReal.ofReal_pow (by norm_num),
-    ← ENNReal.ofReal_mul (by positivity)]
+  rw [volume_ball_fin_two_eq_ofReal _ (by norm_num)]
   congr 1
   ring
 
