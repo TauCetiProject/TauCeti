@@ -54,7 +54,7 @@ their additive homomorphisms to `ZMod n`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
-  monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
+  commutative monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
 
 ## Provenance
 

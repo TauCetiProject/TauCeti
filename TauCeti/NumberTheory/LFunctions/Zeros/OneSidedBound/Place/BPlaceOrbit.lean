@@ -246,8 +246,7 @@ private theorem norm_half_one_add_baseRoot_mul_conj_lt_one {ℓ : ℕ} [Fact ℓ
 /-- **Equal CM signs when `ℓ ∣ (P.d + 1) / 4`.** For any field isomorphism
 `ι : ℂ ≃+* AlgebraicClosure ℚ_[ℓ]`, embedding `e : P.hostField s →+* AlgebraicClosure ℚ_[ℓ]`, and
 `ℚ_[ℓ]`-automorphisms `g, g'`, the orbit embeddings `P.orbitEmbedding s ι e g.toRingEquiv` and
-`P.orbitEmbedding s ι e g'.toRingEquiv` have the same CM sign (with no place-label restriction),
-since the ultrametric norm on `(1 ± √-d) / 2` forces `g * g'⁻¹` to fix `e(P.baseRoot)`. -/
+`P.orbitEmbedding s ι e g'.toRingEquiv` have the same CM sign (with no place-label restriction). -/
 theorem hostEmbeddingSign_eq_of_dvd_d_add_one_div_four {ℓ : ℕ} [Fact ℓ.Prime]
     (hℓ : ℓ ∣ (P.d + 1) / 4) (ι : ℂ ≃+* AlgebraicClosure ℚ_[ℓ])
     (e : P.hostField s →+* AlgebraicClosure ℚ_[ℓ])
