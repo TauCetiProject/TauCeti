@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
@@ -24,6 +25,7 @@ synonym `FormSpace A` so that different forms give different metrics on the same
 
 * `TauCeti.PosDefForm.FormSpace A`: the coordinate space `ℝⁿ` with `⟪x, y⟫ = xᵀAy`.
 * `TauCeti.PosDefForm.FormSpace.toCoords A`: the coordinates of a point of `FormSpace A`.
+* `TauCeti.PosDefForm.intCast v`: the integer vector `v ∈ ℤⁿ` read in `ℝⁿ`.
 * `TauCeti.PosDefForm.stdBasis A`: the standard basis of `FormSpace A`, with Gram matrix `A`.
 * `TauCeti.PosDefForm.stdLattice A`: the lattice `ℤⁿ ⊆ FormSpace A`, a `ZLattice`.
 * `TauCeti.PosDefForm.stdLatticeEquiv A`: the identification of `ℤⁿ` with `stdLattice A`.
@@ -132,14 +134,28 @@ noncomputable def stdLattice : Submodule ℤ (FormSpace A) :=
 theorem stdLattice_eq_span : stdLattice A = span ℤ (Set.range (stdBasis A)) :=
   (rfl)
 
+/-- The integer vector `v ∈ ℤⁿ` read in `ℝⁿ`. -/
+@[expose] noncomputable def intCast (v : Fin n → ℤ) : Fin n → ℝ := fun i ↦ (v i : ℝ)
+
+@[simp]
+theorem intCast_apply (v : Fin n → ℤ) (i : Fin n) : intCast v i = (v i : ℝ) :=
+  rfl
+
 /-- A point of `FormSpace A` lies in `stdLattice A` exactly when its coordinates are integers. -/
 theorem mem_stdLattice_iff {x : FormSpace A} :
-    x ∈ stdLattice A ↔ ∃ v : Fin n → ℤ, toCoords A x = fun i ↦ (v i : ℝ) := by
+    x ∈ stdLattice A ↔ ∃ v : Fin n → ℤ, toCoords A x = intCast v := by
   rw [stdLattice_eq_span, (stdBasis A).mem_span_iff_repr_mem ℤ]
-  simp only [stdBasis_repr_apply, Set.mem_range, algebraMap_int_eq, eq_intCast]
-  refine ⟨fun h ↦ ?_, fun ⟨v, hv⟩ i ↦ ⟨v i, by rw [hv]⟩⟩
+  simp only [stdBasis_repr_apply, Set.mem_range, algebraMap_int_eq, eq_intCast, funext_iff,
+    intCast_apply]
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv⟩ i ↦ ⟨v i, (hv i).symm⟩⟩
   choose v hv using h
-  exact ⟨v, funext fun i ↦ (hv i).symm⟩
+  exact ⟨v, fun i ↦ (hv i).symm⟩
+
+/-- The point of `FormSpace A` with integer coordinates `v` lies in `stdLattice A`. -/
+@[simp]
+theorem toCoords_symm_intCast_mem_stdLattice (v : Fin n → ℤ) :
+    (toCoords A).symm (intCast v) ∈ stdLattice A :=
+  (mem_stdLattice_iff A).2 ⟨v, (toCoords A).apply_symm_apply _⟩
 
 instance : DiscreteTopology (stdLattice A) :=
   inferInstanceAs (DiscreteTopology (span ℤ (Set.range (stdBasis A))))
@@ -168,7 +184,7 @@ noncomputable def stdLatticeEquiv : (Fin n → ℤ) ≃ₗ[ℤ] stdLattice A :=
 /-- The integer vector `v` sits in `FormSpace A` with coordinates `v`. -/
 @[simp]
 theorem toCoords_stdLatticeEquiv (v : Fin n → ℤ) :
-    toCoords A (stdLatticeEquiv A v) = fun i ↦ (v i : ℝ) := by
+    toCoords A (stdLatticeEquiv A v) = intCast v := by
   ext i
   simp [stdLatticeEquiv, Basis.equivFun_symm_apply, Pi.single_apply]
 
@@ -177,11 +193,11 @@ theorem toCoords_stdLatticeEquiv (v : Fin n → ℤ) :
 theorem intCast_stdLatticeEquiv_symm_apply (x : stdLattice A) (i : Fin n) :
     ((stdLatticeEquiv A).symm x i : ℝ) = toCoords A x i := by
   conv_rhs => rw [← (stdLatticeEquiv A).apply_symm_apply x]
-  rw [toCoords_stdLatticeEquiv]
+  rw [toCoords_stdLatticeEquiv, intCast_apply]
 
 /-- The squared length of the lattice vector with coordinates `v ∈ ℤⁿ` is `vᵀAv`. -/
 theorem norm_sq_stdLatticeEquiv (v : Fin n → ℤ) :
-    ‖(stdLatticeEquiv A v : FormSpace A)‖ ^ 2 = A.eval fun i ↦ (v i : ℝ) := by
+    ‖(stdLatticeEquiv A v : FormSpace A)‖ ^ 2 = A.eval (intCast v) := by
   rw [norm_sq_eq_eval, toCoords_stdLatticeEquiv]
 
 /-! ### The action of `GL_n(ℤ)` -/
@@ -206,20 +222,19 @@ theorem toCoords_actGLIsometry (U : GL (Fin n) ℤ) (x : FormSpace (actGL U A)) 
 theorem toCoords_actGLIsometry_symm (U : GL (Fin n) ℤ) (y : FormSpace A) :
     toCoords (actGL U A) ((actGLIsometry A U).symm y) =
       (U : Matrix (Fin n) (Fin n) ℤ)⁻¹.map ((↑) : ℤ → ℝ) *ᵥ toCoords A y := by
-  have hU := U.coe_map_inv_mul_map (Int.castRingHom ℝ)
-  rw [Int.coe_castRingHom] at hU
   conv_rhs => rw [← (actGLIsometry A U).apply_symm_apply y, toCoords_actGLIsometry]
-  rw [mulVec_mulVec, hU, one_mulVec]
+  exact (U.coe_map_inv_mulVec_map_mulVec (Int.castRingHom ℝ) _).symm
 
 /-- `x ↦ Ux` carries `ℤⁿ ⊆ FormSpace (UᵀAU)` onto `ℤⁿ ⊆ FormSpace A`. -/
+@[simp]
 theorem actGLIsometry_mem_stdLattice_iff (U : GL (Fin n) ℤ) {x : FormSpace (actGL U A)} :
     actGLIsometry A U x ∈ stdLattice A ↔ x ∈ stdLattice (actGL U A) := by
   simp only [mem_stdLattice_iff, toCoords_actGLIsometry]
   refine ⟨fun ⟨w, hw⟩ ↦ ⟨(U : Matrix (Fin n) (Fin n) ℤ)⁻¹ *ᵥ w, ?_⟩, fun ⟨v, hv⟩ ↦
-    ⟨(U : Matrix (Fin n) (Fin n) ℤ) *ᵥ v, by rw [hv, map_intCast_mulVec]⟩⟩
-  have hU := U.coe_map_inv_mul_map (Int.castRingHom ℝ)
-  rw [Int.coe_castRingHom] at hU
-  rw [← map_intCast_mulVec, ← hw, mulVec_mulVec, hU, one_mulVec]
+    ⟨(U : Matrix (Fin n) (Fin n) ℤ) *ᵥ v, by rw [hv]; exact map_intCast_mulVec _ v⟩⟩
+  rw [← U.coe_map_inv_mulVec_map_mulVec (Int.castRingHom ℝ) (toCoords _ x), Int.coe_castRingHom,
+    hw]
+  exact map_intCast_mulVec _ w
 
 /-- The isometry `x ↦ Ux` maps `stdLattice (UᵀAU)` onto `stdLattice A`. -/
 theorem map_stdLattice_actGLIsometry (U : GL (Fin n) ℤ) :
@@ -264,6 +279,7 @@ theorem norm_smulPosEquiv (c : ℝ) (hc : 0 < c) (x : FormSpace A) :
     Real.sqrt_mul hc.le]
 
 /-- `smulPosEquiv` carries `ℤⁿ ⊆ FormSpace A` onto `ℤⁿ ⊆ FormSpace (c • A)`. -/
+@[simp]
 theorem smulPosEquiv_mem_stdLattice_iff (c : ℝ) (hc : 0 < c) {x : FormSpace A} :
     smulPosEquiv A c hc x ∈ stdLattice (smulPos c hc A) ↔ x ∈ stdLattice A := by
   simp only [mem_stdLattice_iff, toCoords_smulPosEquiv]
