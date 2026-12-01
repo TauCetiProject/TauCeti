@@ -18,7 +18,8 @@ import Mathlib.Tactic.Linarith
 
 Write `x[i ↦ t]` for the point `x` with its `i`th coordinate replaced by `t`. Along each
 coordinate line the multilinear interpolant `interp h v` is affine on every cell
-`h m ≤ t ≤ h (m + 1)`, with the values at the two cell faces as end values
+`t/h ∈ [m, m + 1]` (for `h > 0`, the interval `h m ≤ t ≤ h (m + 1)`), with the values at the
+two cell faces as end values
 (`interp_update_eq`): with `m = ⌊t/h⌋` and `θ = t/h − m`,
 
     interp h v (x[i ↦ t]) = (1 − θ) • interp h v (x[i ↦ h m]) + θ • interp h v (x[i ↦ h m + h]).
@@ -67,9 +68,10 @@ section Module
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
-/-- **Cell decomposition along a coordinate.** On the cell `h m ≤ t < h (m + 1)` with
-`m = ⌊t/h⌋`, the interpolant along the `i`th coordinate line is the affine combination of its
-values on the two faces of the cell, with weights `1 − θ` and `θ = t/h − m`. -/
+/-- **Cell decomposition along a coordinate.** On the cell `t/h ∈ [m, m + 1)` with
+`m = ⌊t/h⌋` (for `h > 0`, the interval `h m ≤ t < h (m + 1)`), the interpolant along the
+`i`th coordinate line is the affine combination of its values on the two faces of the cell,
+with weights `1 − θ` and `θ = t/h − m`. -/
 theorem interp_update_eq (h : ℝ) (v : (Fin n → ℤ) → E)
     (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) (t : ℝ) :
     interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i t)) =
