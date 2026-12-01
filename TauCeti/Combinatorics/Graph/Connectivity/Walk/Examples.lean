@@ -46,7 +46,7 @@ theorem eq_loopWalk_iff_length_eq_one
 
 /-- The distinguished loop walk has length one. -/
 @[simp]
-theorem loopWalk_length : loopWalk.length = 1 :=
+theorem length_loopWalk : loopWalk.length = 1 :=
   (eq_loopWalk_iff_length_eq_one loopWalk).mp rfl
 
 /-- The unique length-one walk around a loop is a cycle. -/
@@ -67,7 +67,7 @@ def repeatedEdgeWalk : (banana false true (Set.univ : Set Bool)).Walk false fals
 
 /-- The walk on the two distinct parallel edges has length two. -/
 @[simp]
-theorem parallelCycle_length : parallelCycle.length = 2 := by
+theorem length_parallelCycle : parallelCycle.length = 2 := by
   simp [parallelCycle]
 
 /-- The two distinct parallel edges form a cycle. -/
@@ -77,7 +77,7 @@ theorem isCycle_parallelCycle : parallelCycle.IsCycle := by
 
 /-- Traversing one parallel edge out and back also has length two. -/
 @[simp]
-theorem repeatedEdgeWalk_length : repeatedEdgeWalk.length = 2 := by
+theorem length_repeatedEdgeWalk : repeatedEdgeWalk.length = 2 := by
   simp [repeatedEdgeWalk]
 
 /-- Traversing one edge in both directions is not a cycle because its edge identity repeats. -/
