@@ -305,19 +305,19 @@ theorem assignment_apply_of_mem_arrows_of_mem_cycles {c : WeightedClosedWalk Q K
   rw [WeightedClosedWalk.assignment_def]
   exact walkAssignment_eq_of_mem (D.isCycle_walk c hc).nodup_arrows _ he
 
-/-- A decomposition of a circulation has no path components. -/
-theorem paths_eq_nil (hf : IsCirculation f) : D.paths = [] :=
-  List.eq_nil_iff_forall_not_mem.2 fun p hp ↦
-    D.source_ne_of_mem_paths hp ((isCirculation_iff f).1 hf p.source).ge rfl
-
 /-- A path–cycle decomposition has no path components exactly when the decomposed assignment is a
 circulation. -/
 @[simp]
 theorem paths_eq_nil_iff : D.paths = [] ↔ IsCirculation f := by
   classical
-  refine ⟨fun hpaths ↦ (isCirculation_iff f).2 fun v ↦ ?_, D.paths_eq_nil⟩
-  rw [D.excessAt_eq_sum_sub_sum v, hpaths]
-  simp
+  constructor
+  · intro hpaths
+    refine (isCirculation_iff f).2 fun v ↦ ?_
+    rw [D.excessAt_eq_sum_sub_sum v, hpaths]
+    simp
+  · intro hf
+    exact List.eq_nil_iff_forall_not_mem.2 fun p hp ↦
+      D.source_ne_of_mem_paths hp ((isCirculation_iff f).1 hf p.source).ge rfl
 
 /-- A path–cycle decomposition has a path component whenever the decomposed assignment has
 nonzero excess at some vertex. -/
@@ -432,7 +432,8 @@ theorem paths_eq_nil_and_cycles_eq_nil_iff : D.paths = [] ∧ D.cycles = [] ↔ 
     rw [← D.pathAssignment_add_cycleAssignment, pathAssignment_def, cycleAssignment_def, hp, hc]
     simp
   · rintro rfl
-    refine ⟨D.paths_eq_nil isCirculation_zero, List.eq_nil_iff_forall_not_mem.2 fun c hc ↦ ?_⟩
+    refine ⟨D.paths_eq_nil_iff.2 isCirculation_zero,
+      List.eq_nil_iff_forall_not_mem.2 fun c hc ↦ ?_⟩
     have hcyc := D.isCycle_walk c hc
     obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil c.walk.arrows hcyc.arrows_ne_nil
     simpa using D.pos_of_mem_arrows_of_mem_cycles hc ha
