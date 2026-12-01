@@ -62,11 +62,11 @@ theorem exists_affine_surjective_etale_restriction_eq_zero
       exact Set.mem_iUnion.mpr ⟨⟨i, hit⟩, hz⟩
   let V' (i : t) := V i
   have (i : t) : IsAffine (V' i).left := hV i
-  refine ⟨Etale.sigma V', Etale.sigmaDesc V' fun i ↦ f i, inferInstance,
+  refine ⟨∐ V', Sigma.desc fun i ↦ f i, inferInstance,
     Etale.surjective_sigmaDesc_left V' _ hcover,
-    R.cohomologyPresheaf_eq_zero_of_isLimit_restrictions n (Etale.sigmaι V')
+    R.cohomologyPresheaf_eq_zero_of_isLimit_restrictions n (Sigma.ι V')
       (Etale.isLimitSectionsSigma V') _ fun i ↦ ?_⟩
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, Etale.sigmaι_sigmaDesc]
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, Sigma.ι_comp_desc]
   simpa [T, Presheaf.equalizerSieve_apply] using hf i
 
 end CategoryTheory.Sheaf

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
-public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
+import Mathlib.AlgebraicGeometry.LimitsOver
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 import TauCeti.AlgebraicGeometry.Sites.Small
 
@@ -29,10 +29,11 @@ relations. This is the product of sections used for the strict-henselization fib
 * `AlgebraicGeometry.Scheme.Etale.isLimitSheafSectionsSigma` and
   `AlgebraicGeometry.Scheme.Etale.isLimitSheafSectionsSpecPi`: the coproduct and
   finite product ring cases.
-* `AlgebraicGeometry.Scheme.Etale.isColimitSigma`: the disjoint union `Etale.sigma V` of a small
-  family of étale `X`-schemes is their coproduct in the small étale site.
-* `AlgebraicGeometry.Scheme.Etale.isLimitSectionsSigma`: restriction to the pieces of
-  `Etale.sigma V` exhibits the sections of any sheaf as a product.
+* `AlgebraicGeometry.Scheme.Etale.hasCoproductsOfShape`: the small étale site has coproducts of
+  small families, from Mathlib's coproducts in `P.Over ⊤ X`; `sigmaLeftIso` identifies the
+  underlying scheme of `∐ V` with the coproduct of the underlying schemes.
+* `AlgebraicGeometry.Scheme.Etale.isLimitSectionsSigma`: restriction to the pieces of `∐ V`
+  exhibits the sections of any sheaf as a product.
 -/
 
 public noncomputable section
@@ -214,86 +215,65 @@ section EtaleCoproduct
 
 variable {ι : Type*} [Small.{u} ι] (V : ι → X.Etale)
 
-/-- The coproduct of a small family of objects of the small étale site: the disjoint union of
-the underlying schemes, étale over `X`. -/
-def sigma : X.Etale :=
-  Etale.mk (Sigma.desc fun i ↦ (V i).hom)
+/-- The small étale site has coproducts of small families. This is Mathlib's instance for
+`P.Over ⊤ X` with `P` local at the source, applied by name: instance search sees neither through
+`Scheme.Etale` nor that `Etale` is local at the source. -/
+instance hasCoproductsOfShape : HasCoproductsOfShape ι X.Etale :=
+  have : IsZariskiLocalAtSource @AlgebraicGeometry.Etale.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Etale)
+  instHasCoproductsOfShapeOverSchemeTopMorphismPropertyOfSmall _
 
-/-- The underlying scheme of the disjoint union is isomorphic to the coproduct of the underlying
-schemes. -/
-def sigmaLeftIso : (sigma V).left ≅ ∐ fun i ↦ (V i).left :=
-  Iso.refl _
+/-- The forgetful functor to schemes over `X` preserves coproducts of small families. -/
+instance preservesColimitsOfShape_forget :
+    PreservesColimitsOfShape (Discrete ι) (Etale.forget X) :=
+  have : IsZariskiLocalAtSource @AlgebraicGeometry.Etale.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Etale)
+  @preservesColimitOfShape_of_createsColimitsOfShape_and_hasColimitsOfShape _ _ _ _ _ _
+    (Etale.forget X)
+    (instCreatesColimitsOfShapeOverSchemeTopMorphismPropertyOverDiscreteForgetOfSmall
+      @AlgebraicGeometry.Etale.{u} (S := X) ι) _
 
-/-- Under `sigmaLeftIso`, the structure map of the disjoint union is induced by the structure maps
-of the pieces. -/
-@[simp]
-theorem sigma_hom : (sigma V).hom = (sigmaLeftIso V).hom ≫ Sigma.desc fun i ↦ (V i).hom :=
-  (rfl)
+/-- The underlying scheme of a coproduct in the small étale site is the coproduct of the
+underlying schemes. -/
+def sigmaLeftIso : (∐ V).left ≅ ∐ fun i ↦ (V i).left :=
+  PreservesCoproduct.iso (Etale.forget X ⋙ Over.forget X) V
 
-/-- The inclusion of a piece into the disjoint union in the small étale site. -/
-def sigmaι (i : ι) : V i ⟶ sigma V :=
-  MorphismProperty.Over.homMk (Sigma.ι (fun j ↦ (V j).left) i) (Sigma.ι_comp_desc _ i)
-
-/-- Under `sigmaLeftIso`, the underlying scheme map of a disjoint-union inclusion is the coproduct
-inclusion. -/
-@[simp]
+/-- Under `sigmaLeftIso`, the underlying scheme map of a coproduct inclusion is the coproduct
+inclusion of the underlying schemes. -/
 theorem sigmaι_left (i : ι) :
-    (sigmaι V i).left = Sigma.ι (fun j ↦ (V j).left) i ≫ (sigmaLeftIso V).inv :=
-  (rfl)
+    (Sigma.ι V i).left = Sigma.ι (fun j ↦ (V j).left) i ≫ (sigmaLeftIso V).inv := by
+  rw [sigmaLeftIso, PreservesCoproduct.iso_inv]
+  exact (ι_comp_sigmaComparison (Etale.forget X ⋙ Over.forget X) V i).symm
 
-/-- The morphism out of the disjoint union induced by morphisms out of its pieces. -/
-def sigmaDesc {U : X.Etale} (f : ∀ i, V i ⟶ U) : sigma V ⟶ U :=
-  MorphismProperty.Over.homMk (Sigma.desc fun i ↦ (f i).left)
-    (Sigma.hom_ext _ _ fun i ↦ (Sigma.ι_comp_desc_assoc _ i U.hom).trans
-      ((MorphismProperty.Over.w (f i)).trans (Sigma.ι_comp_desc (fun j ↦ (V j).hom) i).symm))
-
-/-- Under `sigmaLeftIso`, the underlying scheme map of `sigmaDesc` is the induced map out of the
-coproduct. -/
-@[simp]
+/-- Under `sigmaLeftIso`, the underlying scheme map of `Sigma.desc` is the induced map out of the
+coproduct of the underlying schemes. -/
 theorem sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U) :
-    (sigmaDesc V f).left = (sigmaLeftIso V).hom ≫ Sigma.desc fun i ↦ (f i).left :=
-  (rfl)
+    (Sigma.desc f).left = (sigmaLeftIso V).hom ≫ Sigma.desc fun i ↦ (f i).left := by
+  rw [← Iso.inv_comp_eq, sigmaLeftIso, PreservesCoproduct.iso_inv]
+  exact sigmaComparison_map_desc (Etale.forget X ⋙ Over.forget X) V U f
 
-/-- The induced map out of the disjoint union restricts to the given map on each piece. -/
-@[reassoc (attr := simp)]
-theorem sigmaι_sigmaDesc {U : X.Etale} (f : ∀ i, V i ⟶ U) (i : ι) :
-    sigmaι V i ≫ sigmaDesc V f = f i :=
-  MorphismProperty.Over.Hom.ext (Sigma.ι_comp_desc _ i)
-
-/-- Two maps out of the disjoint union agree if they agree on every piece. -/
-@[ext]
-theorem sigma_hom_ext {U : X.Etale} {g h : sigma V ⟶ U}
-    (H : ∀ i, sigmaι V i ≫ g = sigmaι V i ≫ h) : g = h :=
-  MorphismProperty.Over.Hom.ext <| Sigma.hom_ext _ _ fun i ↦
-    -- The underlying map of `sigmaι V i` is `Sigma.ι` by `sigmaι_left`.
-    (MorphismProperty.Comma.comp_left (sigmaι V i) g).symm.trans <|
-      (congrArg (fun φ ↦ φ.left) (H i)).trans (MorphismProperty.Comma.comp_left (sigmaι V i) h)
-
-/-- The disjoint union with its inclusions is a coproduct in the small étale site. -/
-def isColimitSigma : IsColimit (Cofan.mk (sigma V) (sigmaι V)) :=
-  Cofan.IsColimit.mk _ (fun s ↦ sigmaDesc V s.inj) (fun s i ↦ sigmaι_sigmaDesc V s.inj i)
-    fun s m hm ↦ sigma_hom_ext V fun i ↦ by rw [sigmaι_sigmaDesc, ← hm i, cofan_mk_inj]
-
-/-- A finite disjoint union of affine étale `X`-schemes is affine. -/
+/-- A finite coproduct of affine étale `X`-schemes is affine. -/
 instance isAffine_sigma_left [Finite ι] [∀ i, IsAffine (V i).left] :
-    IsAffine (sigma V).left :=
-  IsAffine.of_isIso (sigmaLeftIso V).hom
+    IsAffine (∐ V).left :=
+  .of_isIso (sigmaLeftIso V).hom
 
-/-- The induced map out of the disjoint union is surjective when the pieces cover the target. -/
+/-- The induced map out of a coproduct is surjective when the pieces cover the target. -/
 theorem surjective_sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U)
-    (hcover : ⋃ i, Set.range (f i).left = Set.univ) : Surjective (sigmaDesc V f).left :=
-  Surjective.sigmaDesc_of_union_range_eq_univ hcover
+    (hcover : ⋃ i, Set.range (f i).left = Set.univ) : Surjective (Sigma.desc f).left := by
+  rw [sigmaDesc_left]
+  have := Surjective.sigmaDesc_of_union_range_eq_univ hcover
+  infer_instance
 
-/-- Restriction to the pieces of a disjoint union in the small étale site exhibits the sections
+/-- Restriction to the pieces of a coproduct in the small étale site exhibits the sections
 of a sheaf as the product of its sections on the pieces. -/
 def isLimitSectionsSigma (G : Sheaf (smallEtaleTopology X) A) :
-    IsLimit (Fan.mk (G.obj.obj (op (sigma V))) fun i ↦ G.obj.map (sigmaι V i).op) := by
+    IsLimit (Fan.mk (G.obj.obj (op (∐ V))) fun i ↦ G.obj.map (Sigma.ι V i).op) := by
   let W (i : ι) := (V i).left
   let e := sigmaLeftIso V
-  have hrange (i : ι) : Set.range (sigmaι V i).left = e.inv '' Set.range (Sigma.ι W i) := by
+  have hrange (i : ι) : Set.range (Sigma.ι V i).left = e.inv '' Set.range (Sigma.ι W i) := by
     rw [sigmaι_left, ← Set.range_comp]
     exact congrArg Set.range (funext fun x ↦ Scheme.Hom.comp_apply _ _ x)
-  have (i : ι) : Mono (sigmaι V i).left := by
+  have (i : ι) : Mono (Sigma.ι V i).left := by
     rw [sigmaι_left]
     infer_instance
   apply isLimitSectionsDisjointCover
