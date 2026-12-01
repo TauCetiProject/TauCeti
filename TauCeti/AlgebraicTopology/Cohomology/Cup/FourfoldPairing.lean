@@ -120,18 +120,21 @@ private theorem singularCupPairing_singularCup_eq_zero_of_eq [Invertible (2 : k)
   -- adjacent classes, and `2` is invertible.
   refine TauCeti.apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg (R := k)
     (f := fun w ↦ B (m (w 0) (w 1)) (m (w 2) (w 3))) (fun w i ↦ ?_) hv hij
-  fin_cases i
+  match i with
+  | 0 => ?_
+  | 1 => ?_
+  | 2 => ?_
+  -- Evaluate the arguments permuted by the adjacent transposition.
+  all_goals simp only [Function.comp_apply, Fin.reduceCastSucc, Fin.reduceSucc,
+    Equiv.swap_apply_def, Fin.reduceEq, ↓reduceIte]
   -- The first two classes anticommute.
-  · change B (m (w 1) (w 0)) (m (w 2) (w 3)) = -B (m (w 0) (w 1)) (m (w 2) (w 3))
-    simp only [m, singularCup_one_one_comm (w 0) (w 1), map_neg, LinearMap.neg_apply]
+  · simp only [m, singularCup_one_one_comm (w 0) (w 1), map_neg, LinearMap.neg_apply]
   -- Exchanging the middle two classes changes the sign of the product.
-  · change B (m (w 0) (w 2)) (m (w 1) (w 3)) = -B (m (w 0) (w 1)) (m (w 2) (w 3))
-    simp only [B, m, singularCupPairing_apply]
+  · simp only [B, m, singularCupPairing_apply]
     rw [singularCup_singularCup_swap_middle (w 0) (w 1) (w 2) (w 3)]
     simp
   -- The last two classes anticommute.
-  · change B (m (w 0) (w 1)) (m (w 3) (w 2)) = -B (m (w 0) (w 1)) (m (w 2) (w 3))
-    simp only [m, singularCup_one_one_comm (w 2) (w 3), map_neg]
+  · simp only [m, singularCup_one_one_comm (w 2) (w 3), map_neg]
 
 variable (X k) [Invertible (2 : k)]
   (μ : ((singularHomologyFunctor (ModuleCat.{w} k) 4).obj (𝟙_ (ModuleCat.{w} k))).obj X)
