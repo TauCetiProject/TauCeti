@@ -22,12 +22,49 @@ such subspace has a complement of the same kind
 the semisimplicity of a representation is checked through the stabilizers of subspaces, as for
 the Mumford–Tate group of a polarizable Hodge structure.
 
+## Main declarations
+
+* `Submodule.stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict`:
+  `W.stabilizerHopfIdeal H ≤ J` iff `W` is an `(H ⧸ J.toIdeal)`-subcomodule under corestriction.
+* `TauCeti.Comodule.isCompletelyReducible_corestrict_mkQuotient_iff`: complete reducibility under
+  a closed subgroup via stabilizer Hopf ideals.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Chapters 4 and 10.
 -/
 
 public section
+
+namespace Submodule
+
+open TauCeti
+
+universe u v w
+
+variable {k : Type u} {H : Type v} {M : Type w} [Field k] [CommRing H] [HopfAlgebra k H]
+  [AddCommGroup M] [Module k M] [Comodule k H M]
+
+/-- A subspace `W` of an `H`-comodule `M` has stabilizer Hopf ideal at most `J` if and only if `W`
+is the underlying submodule of an `(H ⧸ J.toIdeal)`-subcomodule under corestriction. -/
+theorem stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict
+    (W : Submodule k M) (J : HopfIdeal k H) :
+    W.stabilizerHopfIdeal H ≤ J ↔
+      (letI : Comodule k (H ⧸ J.toIdeal) M :=
+        Comodule.Corestrict
+          (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H) J).hom.toCoalgHom
+       ∃ N : Subcomodule k (H ⧸ J.toIdeal) M, N.toSubmodule = W) := by
+  let _ : Comodule k (H ⧸ J.toIdeal) M :=
+    Comodule.Corestrict (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H) J).hom.toCoalgHom
+  have hbot : W.stabilizerHopfIdeal H ≤ J ↔ W.stabilizerHopfIdeal (H ⧸ J.toIdeal) = ⊥ := by
+    rw [Submodule.stabilizerHopfIdeal_corestrict_eq_bot_iff, ← HopfIdeal.toIdeal_le_toIdeal]
+    exact Iff.of_eq (congrArg ((W.stabilizerHopfIdeal H).toIdeal ≤ ·)
+      (_root_.CommHopfAlgCat.mkQuotient_ker (_root_.CommHopfAlgCat.of k H) J)).symm
+  rw [hbot, Submodule.stabilizerHopfIdeal_eq_bot_iff]
+  exact ⟨fun h ↦ ⟨Subcomodule.ofSubmodule W h, rfl⟩,
+    by rintro ⟨N, rfl⟩ w hw; exact N.coact_mem hw⟩
+
+end Submodule
 
 namespace TauCeti.Comodule
 
@@ -44,23 +81,17 @@ theorem isCompletelyReducible_corestrict_mkQuotient_iff (I : HopfIdeal k H) :
       ∀ W : Submodule k M, W.stabilizerHopfIdeal H ≤ I →
         ∃ W' : Submodule k M, IsCompl W W' ∧ W'.stabilizerHopfIdeal H ≤ I := by
   let _ := Comodule.Corestrict (M := M) (_root_.CommHopfAlgCat.mkQuotient H I).hom.toCoalgHom
-  have key (W : Submodule k M) :
-      W.stabilizerHopfIdeal (_root_.CommHopfAlgCat.quotient H I) = ⊥ ↔
-        W.stabilizerHopfIdeal H ≤ I := by
-    rw [Submodule.stabilizerHopfIdeal_corestrict_eq_bot_iff, ← HopfIdeal.toIdeal_le_toIdeal]
-    exact Iff.of_eq (congrArg _ (_root_.CommHopfAlgCat.mkQuotient_ker H I))
   constructor
   · intro h W hW
-    obtain ⟨Q, hQ⟩ := h.exists_isCompl
-      (Subcomodule.ofSubmodule W ((Submodule.stabilizerHopfIdeal_eq_bot_iff W).mp
-        ((key W).mpr hW)))
-    refine ⟨Q.toSubmodule, hQ, (key _).mp ?_⟩
-    exact (Submodule.stabilizerHopfIdeal_eq_bot_iff _).mpr fun m hm ↦ Q.coact_mem hm
+    obtain ⟨N, rfl⟩ := (W.stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict I).mp hW
+    obtain ⟨Q, hQ⟩ := h.exists_isCompl N
+    exact ⟨Q.toSubmodule, hQ,
+      (Q.toSubmodule.stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict I).mpr ⟨Q, rfl⟩⟩
   · intro h
     refine IsCompletelyReducible.of_exists_isCompl fun W ↦ ?_
-    obtain ⟨W', hW', hW'I⟩ := h W.toSubmodule ((key _).mp
-      ((Submodule.stabilizerHopfIdeal_eq_bot_iff _).mpr fun m hm ↦ W.coact_mem hm))
-    exact ⟨Subcomodule.ofSubmodule W' ((Submodule.stabilizerHopfIdeal_eq_bot_iff W').mp
-      ((key W').mpr hW'I)), hW'⟩
+    obtain ⟨W', hW', hW'I⟩ := h W.toSubmodule
+      ((W.toSubmodule.stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict I).mpr ⟨W, rfl⟩)
+    obtain ⟨N', rfl⟩ := (W'.stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict I).mp hW'I
+    exact ⟨N', hW'⟩
 
 end TauCeti.Comodule

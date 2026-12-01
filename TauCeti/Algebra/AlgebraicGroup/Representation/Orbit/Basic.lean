@@ -280,9 +280,10 @@ theorem coset_stabilizerHopfIdeal_eq_iff_exists_units_matrixCoefficient (v : M)
           c * g.ofConv (matrixCoefficient (C := H) φ ((v, 1) : M × k)) := by
   refine HopfIdeal.coset_eq_iff_exists_units_matrixCoefficient _ _
     (Module.isUnimodular_mk_one v) A (fun a ↦ ?_) g h
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, stabilizerHopfIdeal_def,
-    ← Submodule.stabilizerHopfIdeal_le_ker_iff]
-  exact ⟨fun ha x hx ↦ ha x hx, fun ha x hx ↦ ha hx⟩
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  -- Put pointwise vanishing into ideal-inclusion form to match `stabilizerHopfIdeal_le_ker_iff`.
+  change (stabilizerHopfIdeal k H v).toIdeal ≤ RingHom.ker a.ofConv ↔ _
+  rw [stabilizerHopfIdeal_def, ← Submodule.stabilizerHopfIdeal_le_ker_iff]
 
 end Coset
 
