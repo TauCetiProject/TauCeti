@@ -166,7 +166,9 @@ theorem mem_range_posDefProperClassToHomothetyClass_iff
   exact ⟨Quotient.mk _ f, rfl⟩
 
 /-- The homothety classes of complex period lattices whose left order is the quadratic order
-`complexOrder (-n)` of discriminant `-n`. -/
+`complexOrder (-n)` of discriminant `-n`. These are the classes with complex multiplication by
+that order when `n ≠ 0`, the case assumed by every result about them; at `n = 0` the order is
+`ℤ`. -/
 abbrev CMHomothetyClass (hn : (-n : ℤ) % 4 = 0 ∨ (-n : ℤ) % 4 = 1) : Type :=
   {x : PeriodPairHomothetyClass // x.leftOrder = QuadraticOrder.complexOrder (-n)
     (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg n)) hn}

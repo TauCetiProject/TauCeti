@@ -9,8 +9,9 @@ public import Mathlib.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ComplexMultiplication
+import Mathlib.Data.Fintype.Lattice
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Analysis.Normed.Ring.CycleBound
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 
 /-!
@@ -30,12 +31,12 @@ homothety classes of lattices stable under `ω` (their multiplier ring is the or
 `ℤ[ω]` of discriminant `-d`, and the classes correspond to its proper form classes). Along the
 cycles of this permutation, a norm above one would be replaced by its square root at each step;
 hence, for every ring homomorphism `ι` from `ℂ` into an ultrametric ring with multiplicative
-norm, such as `ℂ_[p]`, the three numbers `ι (s_Λ(u))` are integral. Multiplying the second
-relation over all classes gives `∏ s(t) = (-1)^h`, `h` the number of classes, so `ι (s_Λ(t))`
-is a unit.
+norm, such as `ℂ_[p]`, the three numbers `ι (s_Λ(u))` are integral
+(`IsUltrametricDist.norm_le_one_of_step`). Multiplying the second relation over all classes gives
+`∏ s(t) = (-1)^h`, `h` the number of classes, so `ι (s_Λ(t))` has norm one when `‖1‖ = 1`.
 
 For a CM lattice `(Λ, t, a₁)`, normalised by `℘''(t) = 2` and `a₁² = 12 ℘(t)`, the number `s_Λ(t)`
-is the discriminant `a₁⁴ - 64`. Hence `‖ι (a₁⁴ - 64)‖ = 1` and `‖ι a₁‖ ≤ 1`.
+is the discriminant `a₁⁴ - 64`. Hence `‖ι (a₁⁴ - 64)‖ = 1` when `‖1‖ = 1`, and `‖ι a₁‖ ≤ 1`.
 
 ## Main results
 
@@ -47,6 +48,8 @@ is the discriminant `a₁⁴ - 64`. Hence `‖ι (a₁⁴ - 64)‖ = 1` and `‖
 * `PeriodPair.IsCMPoint.scaledDiscr_mul_scaledDiscr_eq_of_mem_iff`,
   `PeriodPair.IsCMPoint.scaledDiscr_mul_scaledDiscr_eq_neg_of_mem_iff`: the two relations along
   the isogeny.
+* `IsUltrametricDist.norm_le_one_of_step`: integrality of numbers `s(c)` along a self-map `σ` of
+  a finite set, under the relations satisfied along the isogenies.
 * `PeriodPair.finprod_scaledDiscr_eq_neg_one_pow`: the product of `s(t)` over the homothety classes
   of lattices stable under `ω` is `(-1)^h`.
 * `PeriodPair.IsCMPoint.norm_map_scaledDiscr_mul_le_one`,
@@ -65,12 +68,49 @@ is the discriminant `a₁⁴ - 64`. Hence `‖ι (a₁⁴ - 64)‖ = 1` and `‖
   `New.CMLattice.norm_scaledDisc_le_one`, `New.CMLattice.prod_scaledDisc_t` and
   `New.CMLattice.norm_disc_eq_one`. There the chain of isogenies runs over a family of CM lattices
   indexed by the ideal class group; here it runs over the homothety classes of lattices, and the
-  permutation property comes from recovering `Λ` from `Λ + ℤ b t`.
+  permutation property comes from recovering `Λ` from `Λ + ℤ b t`. The statement of
+  `IsUltrametricDist.norm_le_one_of_step` follows `New.norm_le_one_of_cycle` there, stated for a
+  finite group acting on itself.
 -/
 
 public section
 
 open TauCeti
+
+/-! ### Integrality along a cycle in an ultrametric ring -/
+
+namespace IsUltrametricDist
+
+variable {R : Type*} [SeminormedRing R] [NormMulClass R] [IsUltrametricDist R]
+
+/-- **Integrality along a cycle.** Let `σ` be a map from a finite set to itself and `s`, `s'`, `s₀`
+functions with values in an ultrametric ring with multiplicative seminorm such that, for every
+`c`, the sum `s c + s' c + s₀ c` and the product `s c * s' (σ c)` are integral, and
+`‖s (σ c) * s₀ (σ c)‖ = ‖s c‖`. Then every `s c` is integral: a norm `‖s c‖ > 1` is replaced by
+its square root at the step `c ↦ σ c`, so no such norm can be the least one. -/
+theorem norm_le_one_of_step {X : Type*} [Finite X] (σ : X → X) {s s' s₀ : X → R}
+    (h_sum : ∀ c, ‖s c + s' c + s₀ c‖ ≤ 1) (h_dual : ∀ c, ‖s c * s' (σ c)‖ ≤ 1)
+    (h_step : ∀ c, ‖s (σ c) * s₀ (σ c)‖ = ‖s c‖) (c : X) : ‖s c‖ ≤ 1 := by
+  have halve (c : X) (hc : 1 < ‖s c‖) : ‖s (σ c)‖ ^ 2 = ‖s c‖ := by
+    have hs' : ‖s' (σ c)‖ ≤ 1 := by
+      have := h_dual c
+      rw [norm_mul] at this
+      nlinarith [norm_nonneg (s' (σ c))]
+    have h_add : ‖s (σ c) + s₀ (σ c)‖ ≤ 1 := by
+      have h := (norm_add_le_max (s (σ c) + s' (σ c) + s₀ (σ c)) (-s' (σ c))).trans
+        (max_le (h_sum (σ c)) (by rwa [norm_neg]))
+      rwa [add_right_comm, add_neg_cancel_right] at h
+    rw [norm_sq_eq_norm_mul_of_norm_add_le_one h_add (by rwa [h_step]), h_step]
+  by_contra! hc
+  -- an index of least norm among those with norm above one has a successor of smaller norm
+  have : Nonempty {c // 1 < ‖s c‖} := ⟨⟨c, hc⟩⟩
+  obtain ⟨⟨c₀, hc₀⟩, hmin⟩ := Finite.exists_min fun c : {c // 1 < ‖s c‖} ↦ ‖s c‖
+  have h := halve c₀ hc₀
+  have h_gt : 1 < ‖s (σ c₀)‖ := lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by rwa [one_pow, h])
+  have h_lt : ‖s (σ c₀)‖ < ‖s c₀‖ := h ▸ lt_self_pow₀ h_gt one_lt_two
+  exact (hmin ⟨_, h_gt⟩).not_gt h_lt
+
+end IsUltrametricDist
 
 namespace PeriodPair
 
@@ -209,7 +249,7 @@ theorem cmOmega_mul_mem_of_mem_iff (hd : d % 8 = 7)
     ring
 
 /-- **Recovering `Λ` from `Λ' = Λ + ℤ b t`**: for `d ≡ 7 mod 8` and `b = ω` or `conj(ω)`, the
-lattice `Λ` is `2 Λ' + (1 - b) Λ'`, the image of the dual isogeny. -/
+lattice `Λ` is `2 Λ' + (1 - b) Λ'`. -/
 theorem mem_lattice_iff_exists_two_mul_add_one_sub_mul_of_mem_iff (hd : d % 8 = 7)
     (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d))
     (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + b * t ∈ L.lattice) (z : ℂ) :
