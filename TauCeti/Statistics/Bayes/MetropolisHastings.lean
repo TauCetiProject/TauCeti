@@ -129,15 +129,15 @@ theorem mul_mul_metropolisAcceptance_nonpos {π : ι → ℝ} {q : Matrix ι ι 
       mul_div_cancel₀ _ h.ne']
     exact (min_le_right _ _).trans (mul_nonpos_of_nonpos_of_nonneg hy.le hyx)
 
-private theorem ofReal_mul_metropolisAcceptance {π : ι → ℝ} {q : Matrix ι ι ℝ} {x y : ι}
+private theorem ofReal_mul_densityMetropolisAcceptance {π : ι → ℝ} {q : Matrix ι ι ℝ} {x y : ι}
     (hx : 0 < π x) (hy : 0 ≤ π y) (hxy : 0 ≤ q x y) :
-    ENNReal.ofReal (q x y) * ProbabilityTheory.Kernel.metropolisAcceptance
+    ENNReal.ofReal (q x y) * densityMetropolisAcceptance
         (fun z ↦ ENNReal.ofReal (π z)) (fun a b ↦ ENNReal.ofReal (q a b)) x y =
       ENNReal.ofReal (q x y * metropolisAcceptance π q x y) := by
   rcases hxy.eq_or_lt with hq0 | hq0
   · simp [← hq0]
   have hden_pos : 0 < π x * q x y := mul_pos hx hq0
-  rw [ProbabilityTheory.Kernel.metropolisAcceptance_def, ← ENNReal.ofReal_mul hy,
+  rw [densityMetropolisAcceptance_def, ← ENNReal.ofReal_mul hy,
     ← ENNReal.ofReal_mul hx.le, ← ENNReal.ofReal_div_of_pos hden_pos, ← ENNReal.ofReal_one,
     ← ENNReal.ofReal_min, ← metropolisAcceptance_of_mul_ne_zero hden_pos.ne',
     ← ENNReal.ofReal_mul hxy]
@@ -322,9 +322,9 @@ theorem metropolisHastingsKernel_eq_metropolisHastings {π : ι → ℝ} {q : Ma
     (hQ : ∀ x, Q x = Measure.count.withDensity fun y ↦ ENNReal.ofReal (q x y)) :
     metropolisHastingsKernel π q =
       Q.metropolisHastings
-        (ProbabilityTheory.Kernel.metropolisAcceptance
+        (densityMetropolisAcceptance
           (fun x ↦ ENNReal.ofReal (π x)) (fun x y ↦ ENNReal.ofReal (q x y))) := by
-  let a : ι → ι → ℝ≥0∞ := ProbabilityTheory.Kernel.metropolisAcceptance
+  let a : ι → ι → ℝ≥0∞ := densityMetropolisAcceptance
     (fun x ↦ ENNReal.ofReal (π x)) (fun x y ↦ ENNReal.ofReal (q x y))
   have ha_meas : Measurable (Function.uncurry a) := measurable_of_countable _
   have hlint_set (x : ι) {s : Set ι} (hs : MeasurableSet s) :
@@ -333,7 +333,7 @@ theorem metropolisHastingsKernel_eq_metropolisHastings {π : ι → ℝ} {q : Ma
     rw [hQ x, setLIntegral_withDensity_eq_lintegral_mul₀ (measurable_of_countable _).aemeasurable
       (measurable_of_countable _).aemeasurable hs]
     exact setLIntegral_congr_fun hs fun y _ ↦
-      ofReal_mul_metropolisAcceptance (hπ x) (hπ y).le (hq x y)
+      ofReal_mul_densityMetropolisAcceptance (hπ x) (hπ y).le (hq x y)
   refine ProbabilityTheory.Kernel.ext fun x ↦ Measure.ext_of_singleton fun y ↦ ?_
   rw [metropolisHastingsKernel_apply_singleton,
     ProbabilityTheory.Kernel.metropolisHastings_apply_of_measurable Q ha_meas x

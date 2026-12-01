@@ -25,14 +25,14 @@ is equivalent to reversibility of the accepted part for any measure. On disjoint
 destination sets the rejection part contributes no mass.
 
 For measurable target density `p` and jointly measurable proposal density `q` against a common
-s-finite reference measure `lam`, `Kernel.metropolisAcceptance p q` gives the acceptance
+s-finite reference measure `lam`, `TauCeti.densityMetropolisAcceptance p q` gives the acceptance
 probability `min 1 (p y * q y x / (p x * q x y))`. Whenever `Q x = lam.withDensity (q x)` holds
 `lam`-almost everywhere, `p` is `lam`-almost everywhere finite, and `(x, y) ↦ q x y` is
-`lam.prod lam`-almost everywhere finite, `Q.metropolisHastings (metropolisAcceptance p q)` is
-reversible with respect to `lam.withDensity p`.
+`lam.prod lam`-almost everywhere finite, `Q.metropolisHastings (densityMetropolisAcceptance p q)`
+is reversible with respect to `lam.withDensity p`.
 
 For a deterministic proposal `f` with acceptance weight `a`,
-`Kernel.deterministicMetropolisHastings f a` moves from `x` to `f x` with weight `a x` and stays
+`TauCeti.deterministicMetropolisHastings f a` moves from `x` to `f x` with weight `a x` and stays
 at `x` with weight `1 - a x` (giving a Markov kernel with acceptance probability `a x` when
 `a x ≤ 1` everywhere). When `f` is a measurable involution, reversibility with respect to `π` is
 equivalent to `f`-invariance of `π.withDensity a`. When `lam.map f = lam.withDensity j` for
@@ -46,10 +46,10 @@ additive Haar measure `μ` and measurable, `μ`-almost everywhere finite `p`,
 
 * `ProbabilityTheory.Kernel.metropolisHastings`: Metropolis–Hastings kernel of a proposal and
   acceptance function.
-* `ProbabilityTheory.Kernel.metropolisAcceptance`: acceptance ratio for densities against a
-  reference measure.
-* `ProbabilityTheory.Kernel.deterministicMetropolisHastings`: Metropolis–Hastings kernel for a
-  deterministic proposal.
+* `TauCeti.densityMetropolisAcceptance`: acceptance ratio for densities against a reference
+  measure.
+* `TauCeti.deterministicMetropolisHastings`: Metropolis–Hastings kernel for a deterministic
+  proposal.
 
 ## Main results
 
@@ -57,14 +57,16 @@ additive Haar measure `μ` and measurable, `μ`-almost everywhere finite `p`,
   is Markov and the acceptance weight is at most `1`.
 * `ProbabilityTheory.Kernel.isReversible_metropolisHastings_iff`: detailed balance reduces to
   detailed balance of the accepted proposal kernel.
-* `ProbabilityTheory.Kernel.isReversible_metropolisHastings_metropolisAcceptance`: detailed balance
-  for reference-density Metropolis–Hastings.
-* `ProbabilityTheory.Kernel.isReversible_involutiveMetropolisHastings_iff`: detailed balance for an
-  involutive proposal is equivalent to `f`-invariance of `π.withDensity a`.
-* `ProbabilityTheory.Kernel.isReversible_involutiveMetropolisHastings_of_map_eq_withDensity`:
-  Jacobian form of detailed balance for an involutive proposal.
-* `ProbabilityTheory.Kernel.isReversible_involutiveMetropolisHastings_of_differentiable`:
-  differentiable Haar-measure Jacobian form of detailed balance.
+* `TauCeti.isReversible_metropolisHastings_densityMetropolisAcceptance`: detailed balance for
+  reference-density Metropolis–Hastings.
+* `TauCeti.isReversible_deterministicMetropolisHastings_iff`: detailed balance for an involutive
+  proposal is equivalent to `f`-invariance of `π.withDensity a`.
+* `TauCeti.isReversible_deterministicMetropolisHastings_of_map_eq_withDensity`: Jacobian form of
+  detailed balance for an involutive proposal.
+* `TauCeti.isReversible_deterministicMetropolisHastings_of_measurePreserving`: measure-preserving
+  form of detailed balance for an involutive proposal.
+* `TauCeti.isReversible_deterministicMetropolisHastings_of_differentiable`: differentiable
+  Haar-measure Jacobian form of detailed balance.
 
 ## References
 
@@ -194,50 +196,58 @@ theorem isReversible_metropolisHastings_iff (Q : Kernel X X) [IsSFiniteKernel Q]
 
 end MetropolisHastings
 
-section MetropolisAcceptance
+end ProbabilityTheory.Kernel
+
+namespace TauCeti
+
+open ProbabilityTheory
+
+section DensityMetropolisAcceptance
 
 variable {X : Type*}
 
 /-- The **Metropolis–Hastings acceptance probability** `min 1 (p y * q y x / (p x * q x y))`
 for a target density `p` and proposal density `q` against a common reference measure. -/
-noncomputable def metropolisAcceptance (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) (x y : X) : ℝ≥0∞ :=
+noncomputable def densityMetropolisAcceptance (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) (x y : X) :
+    ℝ≥0∞ :=
   min 1 (p y * q y x / (p x * q x y))
 
-theorem metropolisAcceptance_def (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) (x y : X) :
-    metropolisAcceptance p q x y = min 1 (p y * q y x / (p x * q x y)) := (rfl)
+theorem densityMetropolisAcceptance_def (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) (x y : X) :
+    densityMetropolisAcceptance p q x y = min 1 (p y * q y x / (p x * q x y)) := (rfl)
 
 /-- The Metropolis acceptance probability is at most `1`. -/
 @[simp]
-theorem metropolisAcceptance_le_one (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) (x y : X) :
-    metropolisAcceptance p q x y ≤ 1 :=
+theorem densityMetropolisAcceptance_le_one (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) (x y : X) :
+    densityMetropolisAcceptance p q x y ≤ 1 :=
   min_le_left _ _
 
 /-- Multiplying the forward flux `p x * q x y` by the Metropolis acceptance probability yields the
 symmetric flux `min (p x * q x y) (p y * q y x)` whenever `p x * q x y ≠ ∞`. -/
-theorem mul_metropolisAcceptance_eq_min {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞} {x y : X}
+theorem mul_densityMetropolisAcceptance_eq_min {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞} {x y : X}
     (hxy : p x * q x y ≠ ∞) :
-    p x * q x y * metropolisAcceptance p q x y = min (p x * q x y) (p y * q y x) :=
+    p x * q x y * densityMetropolisAcceptance p q x y = min (p x * q x y) (p y * q y x) :=
   ENNReal.mul_min_one_div_eq_min hxy
 
 /-- Scaling the target density by a positive finite constant leaves the Metropolis acceptance
 probability unchanged. -/
-theorem metropolisAcceptance_smul_left (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) {c : ℝ≥0∞}
+theorem densityMetropolisAcceptance_smul_left (p : X → ℝ≥0∞) (q : X → X → ℝ≥0∞) {c : ℝ≥0∞}
     (hc0 : c ≠ 0) (hc : c ≠ ∞) (x y : X) :
-    metropolisAcceptance (fun z ↦ c * p z) q x y = metropolisAcceptance p q x y := by
-  simp only [metropolisAcceptance, mul_assoc, ENNReal.mul_div_mul_left _ _ hc0 hc]
+    densityMetropolisAcceptance (c • p) q x y = densityMetropolisAcceptance p q x y := by
+  simp only [densityMetropolisAcceptance, Pi.smul_apply, smul_eq_mul, mul_assoc,
+    ENNReal.mul_div_mul_left _ _ hc0 hc]
 
-end MetropolisAcceptance
+end DensityMetropolisAcceptance
 
-section MetropolisAcceptanceReversible
+section DensityMetropolisAcceptanceReversible
 
 variable {X : Type*} [MeasurableSpace X]
 
 /-- The Metropolis acceptance function is jointly measurable when `p` is measurable and `q` is
 jointly measurable. -/
 @[fun_prop]
-theorem measurable_metropolisAcceptance {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞}
+theorem measurable_densityMetropolisAcceptance {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞}
     (hp : Measurable p) (hq : Measurable (Function.uncurry q)) :
-    Measurable (Function.uncurry (metropolisAcceptance p q)) := by
+    Measurable (Function.uncurry (densityMetropolisAcceptance p q)) := by
   refine measurable_const.min ?_
   have hnum : Measurable (fun z : X × X ↦ p z.2 * q z.2 z.1) :=
     (hp.comp measurable_snd).mul (hq.comp measurable_swap)
@@ -248,17 +258,17 @@ theorem measurable_metropolisAcceptance {p : X → ℝ≥0∞} {q : X → X → 
 /-- **Detailed balance for reference-density Metropolis–Hastings.** If `p` is measurable and
 `lam`-almost everywhere finite, `q` is jointly measurable and `lam.prod lam`-almost everywhere
 finite (for an s-finite reference measure `lam`), and `Q x = lam.withDensity (q x)`
-`lam`-almost everywhere, then `Q.metropolisHastings (metropolisAcceptance p q)` is reversible with
-respect to the unnormalized target `lam.withDensity p`. -/
-theorem isReversible_metropolisHastings_metropolisAcceptance {lam : Measure X} [SFinite lam]
+`lam`-almost everywhere, then `Q.metropolisHastings (densityMetropolisAcceptance p q)` is
+reversible with respect to the unnormalized target `lam.withDensity p`. -/
+theorem isReversible_metropolisHastings_densityMetropolisAcceptance {lam : Measure X} [SFinite lam]
     {Q : Kernel X X} [IsSFiniteKernel Q] {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞}
     (hp : Measurable p) (hq : Measurable (Function.uncurry q))
     (hp_top : ∀ᵐ x ∂lam, p x ≠ ∞) (hq_top : ∀ᵐ z ∂(lam.prod lam), q z.1 z.2 ≠ ∞)
     (hQ : ∀ᵐ x ∂lam, Q x = lam.withDensity (q x)) :
-    (Q.metropolisHastings (metropolisAcceptance p q)).IsReversible (lam.withDensity p) := by
-  rw [isReversible_metropolisHastings_iff]
-  set a : X → X → ℝ≥0∞ := metropolisAcceptance p q
-  have ha : Measurable (Function.uncurry a) := measurable_metropolisAcceptance hp hq
+    (Q.metropolisHastings (densityMetropolisAcceptance p q)).IsReversible (lam.withDensity p) := by
+  rw [Kernel.isReversible_metropolisHastings_iff]
+  set a : X → X → ℝ≥0∞ := densityMetropolisAcceptance p q
+  have ha : Measurable (Function.uncurry a) := measurable_densityMetropolisAcceptance hp hq
   have hq_top_ae : ∀ᵐ x ∂lam, ∀ᵐ y ∂lam, q x y ≠ ∞ := Measure.ae_ae_of_ae_prod hq_top
   have flow (S T : Set X) (hS : MeasurableSet S) (hT : MeasurableSet T) :
       ∫⁻ x in S, Q.withDensity a x T ∂(lam.withDensity p) =
@@ -273,7 +283,8 @@ theorem isReversible_metropolisHastings_metropolisAcceptance {lam : Measure X} [
         (ha.of_uncurry_left.aemeasurable) hT, ← lintegral_const_mul' _ _ hpx]
     refine setLIntegral_congr_fun_ae hT ?_
     filter_upwards [hqtopx] with y hqxy _
-    rw [Pi.mul_apply, ← mul_assoc, mul_metropolisAcceptance_eq_min (ENNReal.mul_ne_top hpx hqxy)]
+    rw [Pi.mul_apply, ← mul_assoc,
+      mul_densityMetropolisAcceptance_eq_min (ENNReal.mul_ne_top hpx hqxy)]
   have hf_meas : Measurable (fun z : X × X ↦ min (p z.1 * q z.1 z.2) (p z.2 * q z.2 z.1)) :=
     ((hp.comp measurable_fst).mul hq).min ((hp.comp measurable_snd).mul (hq.comp measurable_swap))
   intro A B hA hB
@@ -283,7 +294,7 @@ theorem isReversible_metropolisHastings_metropolisAcceptance {lam : Measure X} [
     MeasureTheory.setLIntegral_prod_symm _ hf_meas.aemeasurable.restrict]
   simp_rw [min_comm]
 
-end MetropolisAcceptanceReversible
+end DensityMetropolisAcceptanceReversible
 
 section DeterministicMetropolisHastings
 
@@ -307,16 +318,17 @@ theorem deterministicMetropolisHastings_of_not_measurable_left {f : X → X} (hf
     by_cases ha : Measurable (Function.uncurry fun x (_ : X) ↦ a x)
     · ext x
       simp [Kernel.withDensity_apply _ ha]
-    · exact withDensity_of_not_measurable _ ha
-  simp [deterministicMetropolisHastings, map_of_not_measurable _ hf, metropolisHastings, hwd]
+    · exact Kernel.withDensity_of_not_measurable _ ha
+  simp [deterministicMetropolisHastings, Kernel.map_of_not_measurable _ hf,
+    Kernel.metropolisHastings, hwd]
 
 @[simp]
 theorem deterministicMetropolisHastings_of_not_measurable_right (f : X → X) {a : X → ℝ≥0∞}
     (ha : ¬ Measurable a) : deterministicMetropolisHastings f a = Kernel.id := by
-  rw [deterministicMetropolisHastings, metropolisHastings_of_not_measurable]
+  rw [deterministicMetropolisHastings, Kernel.metropolisHastings_of_not_measurable]
   rcases isEmpty_or_nonempty X with _ | _
   · exact fun _ ↦ absurd (measurable_of_finite a) ha
-  · exact fun h ↦ ha (TauCeti.MeasureTheory.measurable_comp_fst_iff.mp h)
+  · exact fun h ↦ ha (_root_.TauCeti.MeasureTheory.measurable_comp_fst_iff.mp h)
 
 /-- Evaluation of `deterministicMetropolisHastings f a x` when both `f` and `a` are measurable. -/
 theorem deterministicMetropolisHastings_apply {f : X → X} (hf : Measurable f) {a : X → ℝ≥0∞}
@@ -325,41 +337,41 @@ theorem deterministicMetropolisHastings_apply {f : X → X} (hf : Measurable f) 
       a x • Measure.dirac (f x) + (1 - a x) • Measure.dirac x := by
   have hua : Measurable (Function.uncurry fun x (_ : X) ↦ a x) := ha.comp measurable_fst
   have hmap : ((Kernel.id : Kernel X X).map f) x = Measure.dirac (f x) := by
-    rw [Kernel.map_apply _ hf, id_apply, Measure.map_dirac' hf]
+    rw [Kernel.map_apply _ hf, Kernel.id_apply, Measure.map_dirac' hf]
   have hwd : (((Kernel.id : Kernel X X).map f).withDensity fun x _ ↦ a x) x =
       a x • Measure.dirac (f x) := by
     rw [Kernel.withDensity_apply _ hua, hmap, dirac_withDensity' measurable_const]
-  rw [deterministicMetropolisHastings, metropolisHastings_apply, hwd]
+  rw [deterministicMetropolisHastings, Kernel.metropolisHastings_apply, hwd]
   simp
 
 @[simp]
 theorem deterministicMetropolisHastings_zero (f : X → X) :
     deterministicMetropolisHastings f 0 = Kernel.id := by
-  exact metropolisHastings_zero ((Kernel.id : Kernel X X).map f)
+  exact Kernel.metropolisHastings_zero ((Kernel.id : Kernel X X).map f)
 
 @[simp]
 theorem deterministicMetropolisHastings_one {f : X → X} (hf : Measurable f) :
     deterministicMetropolisHastings f 1 = (Kernel.id : Kernel X X).map f := by
-  have : IsMarkovKernel ((Kernel.id : Kernel X X).map f) := IsMarkovKernel.map _ hf
-  exact metropolisHastings_one _
+  have : IsMarkovKernel ((Kernel.id : Kernel X X).map f) := Kernel.IsMarkovKernel.map _ hf
+  exact Kernel.metropolisHastings_one _
 
 /-- If `a x ≤ 1` everywhere, `deterministicMetropolisHastings f a` is a Markov kernel. -/
 theorem isMarkovKernel_deterministicMetropolisHastings {f : X → X} {a : X → ℝ≥0∞}
     (ha : ∀ x, a x ≤ 1) : IsMarkovKernel (deterministicMetropolisHastings f a) := by
   by_cases hf : Measurable f
-  · have : IsMarkovKernel ((Kernel.id : Kernel X X).map f) := IsMarkovKernel.map _ hf
-    exact isMarkovKernel_metropolisHastings _ fun x _ ↦ ha x
+  · have : IsMarkovKernel ((Kernel.id : Kernel X X).map f) := Kernel.IsMarkovKernel.map _ hf
+    exact Kernel.isMarkovKernel_metropolisHastings _ fun x _ ↦ ha x
   · rw [deterministicMetropolisHastings_of_not_measurable_left hf]
     infer_instance
 
 /-- **Reversibility criterion for involutive proposals.** For a measurable involution `f` and
 measurable acceptance weight `a`, `deterministicMetropolisHastings f a` is reversible with respect
 to `π` if and only if `π.withDensity a` is invariant under `f`. -/
-theorem isReversible_involutiveMetropolisHastings_iff {π : Measure X} {f : X → X} {a : X → ℝ≥0∞}
-    (hf : Measurable f) (hff : Function.Involutive f) (ha : Measurable a) :
+theorem isReversible_deterministicMetropolisHastings_iff {π : Measure X} {f : X → X}
+    {a : X → ℝ≥0∞} (hf : Measurable f) (hff : Function.Involutive f) (ha : Measurable a) :
     (deterministicMetropolisHastings f a).IsReversible π ↔
       (π.withDensity a).map f = π.withDensity a := by
-  rw [deterministicMetropolisHastings, isReversible_metropolisHastings_iff]
+  rw [deterministicMetropolisHastings, Kernel.isReversible_metropolisHastings_iff]
   have hua : Measurable (Function.uncurry fun x (_ : X) ↦ a x) := ha.comp measurable_fst
   have flow (A B : Set X) (hA : MeasurableSet A) (hB : MeasurableSet B) :
       ∫⁻ x in A, (((Kernel.id : Kernel X X).map f).withDensity fun x _ ↦ a x) x B ∂π =
@@ -367,7 +379,7 @@ theorem isReversible_involutiveMetropolisHastings_iff {π : Measure X} {f : X �
     have hpt (x : X) :
         (((Kernel.id : Kernel X X).map f).withDensity fun x _ ↦ a x) x B =
           (f ⁻¹' B).indicator a x := by
-      rw [Kernel.withDensity_apply' _ hua x B, Kernel.map_apply _ hf, id_apply,
+      rw [Kernel.withDensity_apply' _ hua x B, Kernel.map_apply _ hf, Kernel.id_apply,
         Measure.map_dirac' hf, ← lintegral_indicator hB,
         lintegral_dirac' _ (measurable_const.indicator hB)]
       by_cases hx : f x ∈ B <;> simp [hx]
@@ -397,7 +409,7 @@ theorem isReversible_involutiveMetropolisHastings_iff {π : Measure X} {f : X �
 `lam.map f = lam.withDensity j` for measurable `j`, and `p` is measurable and `lam`-a.e. finite,
 then `deterministicMetropolisHastings f fun x ↦ min 1 (p (f x) * j x / p x)` is reversible with
 respect to `lam.withDensity p`. -/
-theorem isReversible_involutiveMetropolisHastings_of_map_eq_withDensity {lam : Measure X}
+theorem isReversible_deterministicMetropolisHastings_of_map_eq_withDensity {lam : Measure X}
     {f : X → X} {p j : X → ℝ≥0∞} (hf : Measurable f)
     (hff : Function.Involutive f) (hp : Measurable p) (hp_top : ∀ᵐ x ∂lam, p x ≠ ∞)
     (hj : Measurable j) (hlam : lam.map f = lam.withDensity j) :
@@ -405,7 +417,7 @@ theorem isReversible_involutiveMetropolisHastings_of_map_eq_withDensity {lam : M
       (lam.withDensity p) := by
   set a : X → ℝ≥0∞ := fun x ↦ min 1 (p (f x) * j x / p x)
   have ha : Measurable a := measurable_const.min (((hp.comp hf).mul hj).div hp)
-  rw [isReversible_involutiveMetropolisHastings_iff hf hff ha,
+  rw [isReversible_deterministicMetropolisHastings_iff hf hff ha,
     ← withDensity_mul₀ hp.aemeasurable ha.aemeasurable,
     Measure.map_withDensity_of_involutive_eq_withDensity hf hff hj.aemeasurable hlam
       (hp.mul ha).aemeasurable]
@@ -421,7 +433,7 @@ theorem isReversible_involutiveMetropolisHastings_of_map_eq_withDensity {lam : M
     ← lintegral_inter_add_sdiff (fun x ↦ (p * a) (f x) * j x) B hE,
     ← lintegral_inter_add_sdiff (p * a) B hE]
   congr 1
-  · refine TauCeti.setLIntegral_eq_of_forall_lt_top_eq_zero_of_eq_zero_iff (hB.inter hE)
+  · refine setLIntegral_eq_of_forall_lt_top_eq_zero_of_eq_zero_iff (hB.inter hE)
       (fun C hC hCBE hCt ↦ hEzero C hC (hCBE.trans Set.inter_subset_right) hCt)
       (((hp.mul ha).comp hf).mul hj).aemeasurable (hp.mul ha).aemeasurable ?_
     refine ae_restrict_of_ae ?_
@@ -444,12 +456,12 @@ theorem isReversible_involutiveMetropolisHastings_of_map_eq_withDensity {lam : M
 involution of `lam` and `p` is measurable and `lam`-a.e. finite, then
 `deterministicMetropolisHastings f fun x ↦ min 1 (p (f x) / p x)` is reversible with respect to
 `lam.withDensity p`. -/
-theorem isReversible_involutiveMetropolisHastings_of_measurePreserving {lam : Measure X}
+theorem isReversible_deterministicMetropolisHastings_of_measurePreserving {lam : Measure X}
     {f : X → X} {p : X → ℝ≥0∞} (hf : MeasurePreserving f lam lam)
     (hff : Function.Involutive f) (hp : Measurable p) (hp_top : ∀ᵐ x ∂lam, p x ≠ ∞) :
     (deterministicMetropolisHastings f fun x ↦ min 1 (p (f x) / p x)).IsReversible
       (lam.withDensity p) := by
-  have h := isReversible_involutiveMetropolisHastings_of_map_eq_withDensity
+  have h := isReversible_deterministicMetropolisHastings_of_map_eq_withDensity
     hf.measurable hff hp hp_top measurable_const
     (hf.map_eq.trans MeasureTheory.withDensity_one.symm)
   convert h using 2
@@ -457,14 +469,14 @@ theorem isReversible_involutiveMetropolisHastings_of_measurePreserving {lam : Me
 
 end DeterministicMetropolisHastings
 
-section DifferentiableInvolutiveMetropolisHastings
+section DifferentiableDeterministicMetropolisHastings
 
 /-- **Differentiable Jacobian form for involutive proposals.** If `f` is a differentiable
 involution on a finite-dimensional real normed space `E` with an additive Haar measure `μ`, and `p`
 is measurable and `μ`-a.e. finite, then `deterministicMetropolisHastings` with acceptance weight
 `min 1 (p (f x) * ENNReal.ofReal |(fderiv ℝ f x).det| / p x)` is reversible with respect to
 `μ.withDensity p`. -/
-theorem isReversible_involutiveMetropolisHastings_of_differentiable {E : Type*}
+theorem isReversible_deterministicMetropolisHastings_of_differentiable {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] (μ : Measure E) [Measure.IsAddHaarMeasure μ] {f : E → E} {p : E → ℝ≥0∞}
     (hf : Differentiable ℝ f) (hff : Function.Involutive f) (hp : Measurable p)
@@ -489,9 +501,9 @@ theorem isReversible_involutiveMetropolisHastings_of_differentiable {E : Type*}
         Measure.map_map hf.continuous.measurable hf.continuous.measurable
       _ = μ.withDensity fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| := by
         rw [hff.comp_self, Measure.map_id]
-  exact isReversible_involutiveMetropolisHastings_of_map_eq_withDensity
+  exact isReversible_deterministicMetropolisHastings_of_map_eq_withDensity
     hf.continuous.measurable hff hp hp_top hj hlam
 
-end DifferentiableInvolutiveMetropolisHastings
+end DifferentiableDeterministicMetropolisHastings
 
-end ProbabilityTheory.Kernel
+end TauCeti
