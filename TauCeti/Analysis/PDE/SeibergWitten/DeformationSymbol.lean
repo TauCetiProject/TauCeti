@@ -240,11 +240,8 @@ theorem deformationSymbolSelfDual_injective {ξ : V} (hξ : ξ ≠ 0) :
 /-- The target `ℝ ⊕ Λ⁺` of the symbol is four-dimensional, since `dim Λ⁺ = 3`. -/
 theorem finrank_prod_eigenspace_hodgeStar_one :
     finrank ℝ (ℝ × Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1) = 4 := by
-  have hsd := o.two_mul_finrank_eigenspace_hodgeStar_one even_two two_pos hkl
-  have hchoose : Nat.choose 4 2 = 6 := by decide
-  rw [hchoose] at hsd
-  rw [Module.finrank_prod, Module.finrank_self]
-  omega
+  rw [Module.finrank_prod, Module.finrank_self,
+    o.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four hkl]
 
 /-- **Ellipticity as bijectivity**: at every nonzero covector `ξ ≠ 0`, the principal symbol of `δ₀`
 is a bijection `V → ℝ × Λ⁺`. -/
@@ -607,10 +604,8 @@ theorem forall_deformationSymbol_toLinearMap_smul_snd_iff {ξ : V} (hξ : ξ ≠
           ((deformationSymbol o hkl ξ a).1, t • (deformationSymbol o hkl ξ a).2)) ↔ t = 1 := by
   refine ⟨fun h ↦ ?_, fun ht a ↦ ?_⟩
   · have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
-    have hω : J.kahlerForm ≠ 0 := fun h0 ↦ by
-      have h2 := AlmostComplexStructure.inner_kahlerForm_self hJ
-      rw [h0, inner_zero_left, Fact.out (p := finrank ℝ V = 4)] at h2
-      norm_num at h2
+    have : Nontrivial V := nontrivial_of_ne ξ 0 hξ
+    have hω := AlmostComplexStructure.kahlerForm_ne_zero hJ
     have hc : √2 / 2 * ‖ξ‖ ^ 2 ≠ 0 := by positivity
     have h' := congrArg Prod.snd (h ξ)
     simp only [deformationSymbol_toLinearMap_self hkl he h₀ h₂, deformationSymbol_self,
