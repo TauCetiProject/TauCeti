@@ -22,7 +22,15 @@ precomposition with a retraction of a section is a section of precomposition
 (`LinearMap.prodMap_comp_prodCongr_eq_of_comp_eq`), that negation commutes with every linear
 map (`LinearMap.comp_neg_eq_neg_comp`), and that a composite `P ∘ L` is bijective exactly when
 `L` is injective, `P` is onto, and the kernel of `P` is complementary to the range of `L`
-(`LinearMap.bijective_comp_iff`).
+(`LinearMap.bijective_comp_iff`). It also defines `TauCeti.LinearMap.compUpTo`, the composite
+`L (j - 1) ∘ₗ ⋯ ∘ₗ L 0 : M 0 →ₗ[R] M j` of an initial segment of a chain of linear maps.
+
+## Provenance
+
+`TauCeti.LinearMap.compUpTo` and its lemmas are adapted from `New.compUpTo` in
+`grh/src/Lib/General/LinearAlgebra/TensorChains.lean` of `grh-lean`
+(`https://github.com/lsernau/grh-lean`, Apache 2.0, Copyright 2026 Anthropic PBC), generalized from
+`ℂ`-vector spaces to modules over an arbitrary semiring `R`.
 -/
 
 public section
@@ -105,3 +113,48 @@ theorem bijective_comp_iff {L : E →ₗ[R] F} {P : F →ₗ[R] Y} :
 end Ring
 
 end LinearMap
+
+/-! ### Composites of initial segments of chains of linear maps -/
+
+namespace TauCeti.LinearMap
+
+variable {R : Type*} [Semiring R] {M : ℕ → Type*}
+  [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)]
+
+/-- For a chain of linear maps `L j : M j →ₗ[R] M (j + 1)`, the composite
+`L (j - 1) ∘ₗ ⋯ ∘ₗ L 0 : M 0 →ₗ[R] M j`; the identity for `j = 0`. -/
+def compUpTo (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) : ∀ j : ℕ, M 0 →ₗ[R] M j
+  | 0 => _root_.LinearMap.id
+  | j + 1 => L j ∘ₗ compUpTo L j
+
+/-- The `0`-step composite of a chain of linear maps is the identity. -/
+@[simp]
+theorem compUpTo_zero (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) :
+    compUpTo L 0 = _root_.LinearMap.id := by
+  rw [compUpTo]
+
+/-- Extending a chain composite by one step composes on the left with `L j`. -/
+@[simp]
+theorem compUpTo_succ (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (j : ℕ) :
+    compUpTo L (j + 1) = L j ∘ₗ compUpTo L j := by
+  rw [compUpTo]
+
+/-- Applying `compUpTo L 0` to `x` returns `x`. -/
+theorem compUpTo_zero_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (x : M 0) :
+    compUpTo L 0 x = x := by
+  rw [compUpTo_zero, _root_.LinearMap.id_apply]
+
+/-- Applying `compUpTo L (j + 1)` to `x` applies `L j` to `compUpTo L j x`. -/
+theorem compUpTo_succ_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (j : ℕ) (x : M 0) :
+    compUpTo L (j + 1) x = L j (compUpTo L j x) := by
+  rw [compUpTo_succ, _root_.LinearMap.comp_apply]
+
+/-- Composing `2 * (p + 1)` steps extends the `2 * p`-step composite by steps `2 * p` and
+`2 * p + 1`. -/
+theorem compUpTo_two_mul_succ (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (p : ℕ) (x : M 0) :
+    compUpTo L (2 * (p + 1)) x = L (2 * p + 1) (L (2 * p) (compUpTo L (2 * p) x)) :=
+  -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`, so `compUpTo_succ_apply` applies twice.
+  (compUpTo_succ_apply L (2 * p + 1) x).trans
+    (congrArg (L (2 * p + 1)) (compUpTo_succ_apply L (2 * p) x))
+
+end TauCeti.LinearMap
