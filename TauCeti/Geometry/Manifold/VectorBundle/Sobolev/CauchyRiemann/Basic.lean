@@ -58,6 +58,8 @@ sections the realization agrees with `D`
 
 ## Main results
 
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr_of_eq`: equal operators have equal
+  realizations.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_ae`: in chart `i` the realization is
   `∂bar uᵢ + Zᵢ uᵢ`, for the weak derivative of the chart data `uᵢ`.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae`: on `C¹`
@@ -356,6 +358,15 @@ def sobolevL : SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0
   (((dataL A hD hDs μ p).comp (A.sectionChartData.sobolevSections μ p 1).subtypeL).codRestrict
     (A.tangentHom.sectionChartData.sobolevSections μ p 0) (dataL_mem A hD hDs μ p)).codRestrict
       (zeroOneSobolevSections A μ p 0) (dataL_mem_zeroOne A hD hDs μ p)
+
+/-- Equal operators have equal realizations, at every exponent; the proofs that they are smooth
+real Cauchy–Riemann operators do not matter. -/
+theorem sobolevL_congr_of_eq {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ) (h : D' = D) :
+    hD'.sobolevL A hD's μ p = hD.sobolevL A hDs μ p := by
+  subst h
+  rfl
 
 /-- **The chart formula of the realization.** In chart `i`, the realization of a Sobolev section
 with chart data `uᵢ` is `∂bar uᵢ + Zᵢ uᵢ` almost everywhere on the image of the chart, where
