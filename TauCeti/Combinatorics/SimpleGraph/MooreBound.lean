@@ -45,9 +45,10 @@ vertices that a walk of length at most `d` joins to `x` number at most the Moore
 
 ## References
 
-* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012, §12.7,
-  pp. 177–178. The book states the bound for `k`-regular graphs; the same count gives it for
-  graphs whose degrees are at most `k`.
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, monograph version of 1 February 2011
+  (`win.tue.nl/~aeb/2WF02/spectra.pdf`), published by Springer, Universitext, 2012: §12.7,
+  pp. 177–178 of that file. The text states the bound for `k`-regular graphs; the same count
+  gives it for graphs whose degrees are at most `k`.
 -/
 
 public section
