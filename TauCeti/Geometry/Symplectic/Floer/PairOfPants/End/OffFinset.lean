@@ -76,10 +76,8 @@ theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart (hω : ω.IsNondeg
   -- subset of `S`, since the end chart has period one in `t`.
   set f : ℝ → ℝ × ℝ := fun t ↦ endChart q (q.endSign * max T₀ 0, t)
   have hf : Periodic f 1 := fun t ↦ endChart_add_one q _ t
-  have hD : IsCompact (range f) := by
-    rw [← hf.image_Icc one_pos 0]
-    exact isCompact_Icc.image ((contDiff_endChart q 0).continuous.comp
-      (continuous_const.prodMk continuous_id))
+  have hD : IsCompact (range f) := hf.compact_of_continuous one_ne_zero
+    ((contDiff_endChart q 0).continuous.comp (continuous_const.prodMk continuous_id))
   have hDS : range f ⊆ thricePuncturedSphereReal := by
     rintro _ ⟨t, rfl⟩
     exact endChart_mem_thricePuncturedSphereReal (by simp [← mul_assoc])
