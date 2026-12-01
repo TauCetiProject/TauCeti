@@ -133,19 +133,21 @@ private theorem exists_besselPotential_littlewoodPaleyBlock_eq_fourierMultiplier
       (∀ u : 𝓢'(E, H), besselPotential E H t (littlewoodPaleyBlock H φ k u) =
         fourierMultiplierCLM H σ
           (heatSemigroup E H (3 / 4 * (1 / 4) ^ k) u - heatSemigroup E H ((1 / 4) ^ k) u)) ∧
-      ∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * (2 ^ k) ^ t ∧
-      ∫ x, ‖x‖ * ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * (2 ^ k) ^ (t - 1) := by
+      ∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * 2 ^ (t * k) ∧
+      ∫ x, ‖x‖ * ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * 2 ^ ((t - 1) * k) := by
   set θ : E → ℝ := fun ξ ↦ φ.littlewoodPaley 0 ξ / heatDiffSymbol ξ
   have hθ : ContDiff ℝ ∞ θ := contDiff_littlewoodPaley_div_heatDiffSymbol φ
   have hθs : tsupport θ ⊆ tsupport (φ.littlewoodPaley 0) := by
     have hθψ : θ = φ.littlewoodPaley 0 * heatDiffSymbol⁻¹ := funext fun ξ ↦ div_eq_mul_inv _ _
     rw [hθψ]
     exact tsupport_mul_subset_left
-  obtain ⟨C, hC, hCσ⟩ := TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow t hθ
-    (mul_pos (zpow_pos two_pos (0 - 1)) φ.rIn_pos)
-    fun ξ hξ ↦ φ.tsupport_littlewoodPaley_subset 0 (hθs hξ)
+  obtain ⟨C, hC, hCσ⟩ :=
+    TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow_and_integral_le t hθ
+      (mul_pos (zpow_pos two_pos (0 - 1)) φ.rIn_pos)
+      fun ξ hξ ↦ φ.tsupport_littlewoodPaley_subset 0 (hθs hξ)
   refine ⟨C, hC, fun k hk ↦ ?_⟩
   obtain ⟨σ, hσ, hσ₀, hσ₁⟩ := hCσ (2 ^ k) (one_le_pow₀ one_le_two)
+  rw [← Real.rpow_natCast_mul zero_le_two, mul_comm (k : ℝ)] at hσ₀ hσ₁
   refine ⟨σ, fun u ↦ ?_, hσ₀, hσ₁⟩
   have hh := hasTemperateGrowth_heatSymbol (E := E)
   have hψ := φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley k
@@ -213,7 +215,7 @@ private theorem exists_toReal_eLpNorm_norm_mul_norm_le (t : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ k : ℕ, k ≠ 0 → ∀ g b : Lp H ∞ (volume : Measure E),
       besselPotential E H t (littlewoodPaleyBlock H φ k (g : 𝓢'(E, H))) = b →
       ∀ v : Lp H 2 (volume : Measure E), Lp.eHomogeneousSobolevNorm v 1 ≠ ⊤ →
-      (eLpNorm (fun x ↦ ‖v x‖ * ‖b x‖) 2 volume).toReal ≤ C * (2 ^ k) ^ t *
+      (eLpNorm (fun x ↦ ‖v x‖ * ‖b x‖) 2 volume).toReal ≤ C * 2 ^ (t * k) *
         ((eLpNorm (fun x ↦ ‖v x‖ * ‖(TauCeti.heatKernel (3 / 4 * (1 / 4) ^ k) ⋆ (g : E → H)) x -
           (TauCeti.heatKernel ((1 / 4) ^ k) ⋆ (g : E → H)) x‖) 2 volume).toReal +
           2 * ‖g‖ * (1 / 2) ^ k * (Lp.eHomogeneousSobolevNorm v 1).toReal) := by
@@ -254,7 +256,7 @@ private theorem exists_toReal_eLpNorm_norm_mul_norm_le (t : ℝ) :
   have hDtop : D ≠ ⊤ := by
     rw [← hD]
     exact (memLp_norm_mul_norm v _).eLpNorm_ne_top
-  have hA : ∫⁻ z, ‖𝓕⁻ (σ : E → ℂ) z‖ₑ ≤ ENNReal.ofReal (C * (2 ^ k) ^ t) := by
+  have hA : ∫⁻ z, ‖𝓕⁻ (σ : E → ℂ) z‖ₑ ≤ ENNReal.ofReal (C * 2 ^ (t * k)) := by
     rw [← ofReal_integral_norm_eq_lintegral_eNorm hκ]
     exact ENNReal.ofReal_le_ofReal hσ₀
   have hle := key.trans (add_le_add (mul_le_mul' hA hD.le) (mul_le_mul_right
@@ -263,7 +265,7 @@ private theorem exists_toReal_eLpNorm_norm_mul_norm_le (t : ℝ) :
   rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
     ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity),
-    Real.rpow_sub_one (by positivity), one_div_pow]
+    sub_one_mul, Real.rpow_sub two_pos, Real.rpow_natCast, one_div_pow]
   ring
 
 /-- The gradients of the heat averages of `f` at the dyadic times are finite, with square sum at
@@ -320,7 +322,7 @@ private theorem sum_toReal_eLpNorm_heatKernel_sub_sq_le (g : Lp H ∞ (volume : 
 private theorem exists_norm_le_of_besselPotential_littlewoodPaleyBlock_eq (t : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (k : ℕ) (g b : Lp H ∞ (volume : Measure E)),
       besselPotential E H t (littlewoodPaleyBlock H φ k (g : 𝓢'(E, H))) = b →
-        ‖b‖ ≤ C * (2 ^ k) ^ t * ‖g‖ := by
+        ‖b‖ ≤ C * 2 ^ (t * k) * ‖g‖ := by
   obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := H) φ
   obtain ⟨C₁, hC₁, h₁⟩ := exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le (F := H) φ t
   refine ⟨C₁ * max C₀ 0, by positivity, fun k g b hb ↦ ?_⟩
@@ -331,9 +333,7 @@ private theorem exists_norm_le_of_besselPotential_littlewoodPaleyBlock_eq (t : �
     _ ≤ C₁ * 2 ^ (t * k) * (max C₀ 0 * ‖g‖) := by
         gcongr
         exact hun.trans (by gcongr; exact le_max_left _ _)
-    _ = C₁ * max C₀ 0 * (2 ^ k) ^ t * ‖g‖ := by
-        rw [← Real.rpow_natCast 2 k, ← Real.rpow_mul zero_le_two, mul_comm (k : ℝ)]
-        ring
+    _ = C₁ * max C₀ 0 * 2 ^ (t * k) * ‖g‖ := by ring
 
 /-- If `X k ≤ C (D k + 2 m 2^{-k} G k)` for `k ≥ 1`, then the square sum of `X` is controlled by
 `X 0`, by that of `D`, and by that of `2^{-k} G k`. -/
@@ -380,7 +380,7 @@ the functions `b k`. For `f ∈ L²` the products `2^{-kt} b k · e^{4^{-k} Δ} 
 private theorem exists_sum_eLpNorm_heatSemigroup_mul_sq_le (t : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (g : Lp H ∞ (volume : Measure E)) (b : ℕ → Lp H ∞ (volume : Measure E)),
       (∀ k, besselPotential E H t (littlewoodPaleyBlock H φ k (g : 𝓢'(E, H))) = b k) →
-      ∀ (f : Lp H 2 (volume : Measure E)) (n : ℕ), ∑ k ∈ Finset.range n, (((2 ^ k) ^ t)⁻¹ *
+      ∀ (f : Lp H 2 (volume : Measure E)) (n : ℕ), ∑ k ∈ Finset.range n, ((2 ^ (t * k))⁻¹ *
         (eLpNorm (fun x ↦ ‖TauCeti.heatSemigroup (p := 2) ENNReal.ofNat_ne_top ((1 / 4) ^ k) f x‖ *
           ‖b k x‖) 2 volume).toReal) ^ 2 ≤ C * (‖g‖ * ‖f‖) ^ 2 := by
   obtain ⟨C, -, hCb⟩ := exists_toReal_eLpNorm_norm_mul_norm_le (H := H) φ t
@@ -395,7 +395,7 @@ private theorem exists_sum_eLpNorm_heatSemigroup_mul_sq_le (t : ℝ) :
   set D : ℕ → ℝ := fun k ↦ (eLpNorm (fun x ↦ ‖v k x‖ *
     ‖(TauCeti.heatKernel (3 / 4 * (1 / 4) ^ k) ⋆ (g : E → H)) x -
       (TauCeti.heatKernel ((1 / 4) ^ k) ⋆ (g : E → H)) x‖) 2 volume).toReal
-  set X : ℕ → ℝ := fun k ↦ ((2 ^ k) ^ t)⁻¹ *
+  set X : ℕ → ℝ := fun k ↦ (2 ^ (t * k))⁻¹ *
     (eLpNorm (fun x ↦ ‖v k x‖ * ‖b k x‖) 2 volume).toReal
   have hD : ∑ k ∈ Finset.range n, D k ^ 2 ≤ Cd * (‖g‖ * ‖f‖) ^ 2 :=
     sum_toReal_eLpNorm_heatKernel_sub_sq_le g f n
@@ -405,7 +405,7 @@ private theorem exists_sum_eLpNorm_heatSemigroup_mul_sq_le (t : ℝ) :
         ENNReal.ofNat_ne_top).contracting _) f |>.trans_eq (one_mul _)
     have h₂ : ‖b 0‖ ≤ C₀ * ‖g‖ := by simpa using hC₀b 0 g (b 0) (hb 0)
     have h₃ : X 0 ≤ ‖f‖ * (C₀ * ‖g‖) := by
-      simp only [X, pow_zero, Real.one_rpow, inv_one, one_mul]
+      simp only [X, Nat.cast_zero, mul_zero, Real.rpow_zero, inv_one, one_mul]
       exact (toReal_eLpNorm_norm_mul_norm_le _ _).trans (by gcongr)
     calc X 0 ^ 2 ≤ (‖f‖ * (C₀ * ‖g‖)) ^ 2 := by gcongr
       _ = C₀ ^ 2 * (‖g‖ * ‖f‖) ^ 2 := by ring
@@ -535,7 +535,7 @@ theorem exists_norm_sum_smul_littlewoodPaleyBlock_le (t R : ℝ) :
         (𝓕 ((a k • b k : Lp H 2 (volume : Measure E)) : 𝓢'(E, H)) : 𝓢'(E, H))
           (closedBall 0 (2 ^ k * R))ᶜ) →
       ‖∑ k ∈ Finset.range n, (a k • b k : Lp H 2 (volume : Measure E))‖ ≤
-        C * ‖g‖ * √(∑ k ∈ Finset.range n, ((2 ^ k) ^ t * ‖a k‖) ^ 2) := by
+        C * ‖g‖ * √(∑ k ∈ Finset.range n, (2 ^ (t * k) * ‖a k‖) ^ 2) := by
   obtain ⟨C₀, -, hb₀⟩ :=
     exists_norm_le_of_besselPotential_littlewoodPaleyBlock_eq (H := H) φ t
   obtain ⟨C₁, hC₁, hX⟩ := exists_sum_eLpNorm_heatSemigroup_mul_sq_le (H := H) φ t
@@ -547,13 +547,13 @@ theorem exists_norm_sum_smul_littlewoodPaleyBlock_le (t R : ℝ) :
   obtain ⟨Y, hY0, hYw, hYn⟩ := hY W
   set v : ℕ → Lp H 2 (volume : Measure E) := fun k ↦
     TauCeti.heatSemigroup (p := 2) ENNReal.ofNat_ne_top ((1 / 4) ^ k) W
-  set A : ℕ → ℝ := fun k ↦ (2 ^ k) ^ t * ‖a k‖
-  set X : ℕ → ℝ := fun k ↦ ((2 ^ k) ^ t)⁻¹ *
+  set A : ℕ → ℝ := fun k ↦ 2 ^ (t * k) * ‖a k‖
+  set X : ℕ → ℝ := fun k ↦ (2 ^ (t * k))⁻¹ *
     (eLpNorm (fun x ↦ ‖v k x‖ * ‖b k x‖) 2 volume).toReal
   -- Pair each term with `W`, after replacing `W` by its heat average at the scale of the term.
   have hpair (k : ℕ) (hk : k < n) : ‖⟪w k, W⟫_ℂ‖ ≤ A k * (X k + C₀ * ‖g‖ * Y k) := by
     have hYk : ‖w k‖ * Y k ≤ A k * (C₀ * ‖g‖ * Y k) := by
-      calc ‖w k‖ * Y k ≤ ‖a k‖ * (C₀ * (2 ^ k) ^ t * ‖g‖) * Y k := by
+      calc ‖w k‖ * Y k ≤ ‖a k‖ * (C₀ * 2 ^ (t * k) * ‖g‖) * Y k := by
             have := hY0 k
             gcongr
             exact (Lp.norm_smul_le _ _).trans (by gcongr; exact hb₀ k g (b k) (hb k))

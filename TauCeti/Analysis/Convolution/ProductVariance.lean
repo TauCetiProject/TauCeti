@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Moments.ProductVariance
 import TauCeti.Probability.Moments.Variance
 
@@ -37,7 +38,7 @@ probability measures `γ(y) dy`, seen from each point `x`, integrated in `x`.
 
 public section
 
-open ContinuousLinearMap
+open ContinuousLinearMap TauCeti.MeasureTheory
 open scoped Convolution
 
 namespace MeasureTheory
@@ -46,23 +47,6 @@ variable {G H : Type*} [MeasurableSpace G] [AddCommGroup G] [MeasurableAdd₂ G]
   {μ : Measure G} [SFinite μ] [μ.IsAddLeftInvariant]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {γ ρ V : G → ℝ} {U : G → H} {C M : ℝ}
-
-omit [AddCommGroup G] [MeasurableAdd₂ G] [MeasurableNeg G] [SFinite μ] [μ.IsAddLeftInvariant] in
-/-- A probability density `κ` is the density of a probability measure. -/
-private theorem isProbabilityMeasure_withDensity_ofReal {κ : G → ℝ} (hκ : 0 ≤ κ)
-    (hκ1 : ∫ y, κ y ∂μ = 1) :
-    IsProbabilityMeasure (μ.withDensity fun y ↦ ENNReal.ofReal (κ y)) := ⟨by
-  rw [withDensity_apply _ .univ, Measure.restrict_univ, ← ofReal_integral_eq_lintegral_ofReal
-    (integrable_of_integral_eq_one hκ1) (.of_forall hκ), hκ1, ENNReal.ofReal_one]⟩
-
-omit [AddCommGroup G] [MeasurableAdd₂ G] [MeasurableNeg G] [SFinite μ] [μ.IsAddLeftInvariant] in
-/-- The integral against the probability measure with density `κ` is the `κ`-weighted integral. -/
-private theorem integral_withDensity_ofReal {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {κ : G → ℝ} (hκ : 0 ≤ κ) (hκ1 : ∫ y, κ y ∂μ = 1) (f : G → X) :
-    ∫ y, f y ∂(μ.withDensity fun y ↦ ENNReal.ofReal (κ y)) = ∫ y, κ y • f y ∂μ := by
-  rw [integral_withDensity_eq_integral_toReal_smul₀
-    (integrable_of_integral_eq_one hκ1).aemeasurable.ennreal_ofReal (by simp)]
-  simp only [ENNReal.toReal_ofReal (hκ _)]
 
 /-- Jensen's inequality for the average of `U` against `ρ`, followed by `ρ ≤ C γ`: the squared
 distance of this average to a point `a` is at most `C` times the average of `‖U - a‖²` against
@@ -74,9 +58,10 @@ private theorem norm_integral_smul_sub_sq_le (hγ1 : ∫ y, γ y ∂μ = 1) (hρ
   have hsub := quasiMeasurePreserving_sub_left_of_right_invariant μ x
   have hUx : AEStronglyMeasurable (fun y ↦ U (x - y)) μ := hU.comp_quasiMeasurePreserving hsub
   have hUMx : ∀ᵐ y ∂μ, ‖U (x - y)‖ ≤ M := hsub.ae hUM
+  have hρm : AEMeasurable ρ μ := (integrable_of_integral_eq_one hρ1).aemeasurable
   set Q := μ.withDensity fun y ↦ ENNReal.ofReal (ρ y)
   have hac : Q ≪ μ := withDensity_absolutelyContinuous _ _
-  have hQ : IsProbabilityMeasure Q := isProbabilityMeasure_withDensity_ofReal hρ hρ1
+  have hQ : IsProbabilityMeasure Q := isProbabilityMeasure_withDensity_ofReal (.of_forall hρ) hρ1
   have hUQ : MemLp (fun y ↦ U (x - y)) 2 Q := .of_bound (hUx.mono_ac hac) M (hac.ae_le hUMx)
   have hjensen : ‖∫ y, (U (x - y) - a) ∂Q‖ ^ 2 ≤ ∫ y, ‖U (x - y) - a‖ ^ 2 ∂Q := by
     have h := (hUQ.sub (memLp_const a)).integral_norm_sub_integral_sq
@@ -84,8 +69,8 @@ private theorem norm_integral_smul_sub_sq_le (hγ1 : ∫ y, γ y ∂μ = 1) (hρ
     linarith [integral_nonneg (μ := Q) fun y ↦
       sq_nonneg ‖U (x - y) - a - ∫ y, (U (x - y) - a) ∂Q‖]
   rw [integral_sub (hUQ.integrable one_le_two) (integrable_const a), integral_const,
-    probReal_univ, one_smul, integral_withDensity_ofReal hρ hρ1,
-    integral_withDensity_ofReal hρ hρ1] at hjensen
+    probReal_univ, one_smul, integral_withDensity_ofReal hρm (.of_forall hρ),
+    integral_withDensity_ofReal hρm (.of_forall hρ)] at hjensen
   have hbdd {κ : G → ℝ} (hκ : Integrable κ μ) :
       Integrable (fun y ↦ κ y • ‖U (x - y) - a‖ ^ 2) μ := by
     refine hκ.mul_bdd (c := (M + ‖a‖) ^ 2)
@@ -119,7 +104,7 @@ private theorem sq_convolution_mul_norm_convolution_sub_sq_le (hγ : 0 ≤ γ) (
   -- Averages against the density `γ` are integrals for a probability measure `P`.
   set P := μ.withDensity fun y ↦ ENNReal.ofReal (γ y)
   have hac : P ≪ μ := withDensity_absolutelyContinuous _ _
-  have hP : IsProbabilityMeasure P := isProbabilityMeasure_withDensity_ofReal hγ hγ1
+  have hP : IsProbabilityMeasure P := isProbabilityMeasure_withDensity_ofReal (.of_forall hγ) hγ1
   have hUx : AEStronglyMeasurable (fun y ↦ U (x - y)) μ := hU.comp_quasiMeasurePreserving hsub
   have hUMx : ∀ᵐ y ∂μ, ‖U (x - y)‖ ≤ M := hsub.ae hUM
   have hVx : MemLp (fun y ↦ V (x - y)) 2 P := by
@@ -135,7 +120,7 @@ private theorem sq_convolution_mul_norm_convolution_sub_sq_le (hγ : 0 ≤ γ) (
     rw [integral_const_mul, hρ1, hγ1] at h
     linarith
   simp only [convolution_def, lsmul_apply]
-  simp only [P, integral_withDensity_ofReal hγ hγ1] at key
+  simp only [P, integral_withDensity_ofReal hγi.aemeasurable (.of_forall hγ)] at key
   set a := ∫ y, γ y • U (x - y) ∂μ
   have hdiff := norm_integral_smul_sub_sq_le hγ1 hρ hρ1 hργ hU hUM x a
   calc _ ≤ (∫ y, γ y • V (x - y) ∂μ) ^ 2 * (C * ∫ y, γ y • ‖U (x - y) - a‖ ^ 2 ∂μ) := by gcongr

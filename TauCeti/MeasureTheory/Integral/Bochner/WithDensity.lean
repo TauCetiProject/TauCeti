@@ -24,6 +24,8 @@ take that step once.
   against `μ`;
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal`: integration against the measure is
   integration of the `ρ`-weighted integrand against `μ`;
+* `TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal`: if `ρ` has integral `1`, the
+  measure is a probability measure;
 * `TauCeti.MeasureTheory.measureReal_withDensity_ofReal`: the real mass of a null-measurable set is
   the integral of `ρ` over it.
 -/
@@ -75,6 +77,13 @@ theorem integral_withDensity_ofReal (hρ : AEMeasurable ρ μ) (hnn : 0 ≤ᵐ[�
   refine integral_congr_ae ?_
   filter_upwards [hnn] with x hx
   rw [ENNReal.toReal_ofReal hx]
+
+/-- A density that is nonnegative almost everywhere and has integral `1` is the density of a
+probability measure. -/
+theorem isProbabilityMeasure_withDensity_ofReal (hnn : 0 ≤ᵐ[μ] ρ) (hρ : ∫ x, ρ x ∂μ = 1) :
+    IsProbabilityMeasure (μ.withDensity fun x => ENNReal.ofReal (ρ x)) := ⟨by
+  rw [withDensity_apply _ .univ, Measure.restrict_univ, ← ofReal_integral_eq_lintegral_ofReal
+    (integrable_of_integral_eq_one hρ) hnn, hρ, ENNReal.ofReal_one]⟩
 
 /-- Integrating a density that is nonnegative and measurable on `s` computes the real mass of `s`
 under the measure presented by that density. The set `s` need only be null-measurable for the

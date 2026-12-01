@@ -25,7 +25,7 @@ if `u` and `a u` both have frequencies in an annulus `2^j α ≤ ‖ξ‖ ≤ 2^
 `‖J^t (a u) - a J^t u‖_p ≤ C 2^{j(t-1)} K ‖u‖_p`,
 
 where `K` is the Lipschitz constant of `a`
-(`TemperedDistribution.exists_besselPotential_smul_sub_smul_norm_le`). Compare
+(`TemperedDistribution.exists_norm_besselPotential_smul_sub_smul_le`). Compare
 `TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_isVanishingOn`, the bound
 `‖J^t u‖_p ≤ C 2^{jt} ‖u‖_p`. The size of `a` does not enter the constant. Summed over the terms
 `S_{j-N} a · Δⱼ v` of a paraproduct, this is the part of the Kato–Ponce commutator estimate in
@@ -35,7 +35,7 @@ On both `u` and `a u`, `J^t` is convolution with the same kernel, that of the Be
 to frequencies of size `2^j`. The estimate is then the commutator estimate
 `TemperedDistribution.eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq`, and the first moment of the
 kernel is `O(2^{j(t-1)})`
-(`TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow`).
+(`TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow_and_integral_le`).
 
 ## References
 
@@ -112,8 +112,9 @@ private theorem exists_besselPotential_eq_fourierMultiplierCLM_and_integral_le (
         besselPotential E F t u = fourierMultiplierCLM F σ u) ∧
       ∫ x, ‖x‖ * ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * 2 ^ ((t - 1) * j) := by
   obtain ⟨θ, b, hθ, hθs, hθ1⟩ := exists_contDiff_eq_one_near_annulus (E := E) hα β
-  obtain ⟨C, hC, hCσ⟩ := TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow t hθ
-    (by positivity : 0 < α / 4) hθs
+  obtain ⟨C, hC, hCσ⟩ :=
+    TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow_and_integral_le t hθ
+      (by positivity : 0 < α / 4) hθs
   refine ⟨C, hC, fun j ↦ ?_⟩
   have hj : (0 : ℝ) < 2 ^ j := by positivity
   obtain ⟨σ, hσ, -, hσ₁⟩ := hCσ (2 ^ j) (one_le_pow₀ one_le_two)
@@ -131,11 +132,18 @@ private theorem exists_besselPotential_eq_fourierMultiplierCLM_and_integral_le (
     rw [besselPotential, fourierMultiplierCLM_fourierMultiplierCLM_apply hχ (by fun_prop)]
     congr 2
     exact funext fun ξ ↦ (hσ ξ).symm
-  · rw [← Real.rpow_natCast 2 j, ← Real.rpow_mul zero_le_two, mul_comm (j : ℝ)]
+  · rw [← Real.rpow_natCast_mul zero_le_two, mul_comm (j : ℝ)]
 
 /-- **The commutator of a Bessel potential with a Lipschitz function at frequencies of size
-`2^j`.** -/
-theorem exists_besselPotential_smul_sub_smul_norm_le (t : ℝ) {α : ℝ} (hα : 0 < α) (β : ℝ) :
+`2^j`.** Let `t` and `β` be real and `α > 0`. There is `C ≥ 0` with the following property. Let
+`1 ≤ p ≤ ∞` and `j : ℕ`, let `a'` be a bounded function almost everywhere equal to a `K`-Lipschitz
+function `a`, and let `u ∈ Lᵖ`. If `u` and `a' u` both have frequencies in the annulus
+`2^j α ≤ ‖ξ‖ ≤ 2^j β`, and `J^t u` and `J^t (a' u)` are the `Lᵖ` functions `w` and `w'`, then
+
+`‖w' - a' w‖_p ≤ C 2^{j(t-1)} K ‖u‖_p`.
+
+The constant `C` depends neither on `p` and `j` nor on `a` and its size. -/
+theorem exists_norm_besselPotential_smul_sub_smul_le (t : ℝ) {α : ℝ} (hα : 0 < α) (β : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) {a : E → ℂ} {K : ℝ≥0},
       LipschitzWith K a → ∀ a' : Lp ℂ ∞ (volume : Measure E), a' =ᵐ[volume] a →
       ∀ u w w' : Lp F p (volume : Measure E),

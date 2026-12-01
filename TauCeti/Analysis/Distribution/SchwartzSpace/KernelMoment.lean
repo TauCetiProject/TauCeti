@@ -30,7 +30,7 @@ This file proves this in the two settings in which the `L¹` bounds are known:
 
 For the Bessel symbol `(1 + ‖ξ‖ ^ 2) ^ (t / 2)` and the dilates `χ = θ (R⁻¹ ·)`, `R ≥ 1`, of a
 cutoff `θ` supported away from the origin, both kernel bounds are given together in
-`TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow`.
+`TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow_and_integral_le`.
 
 The first moment of a kernel bounds the commutator of its convolution operator with a Lipschitz
 function (`MeasureTheory.eLpNorm_integral_sub_smul_smul_le`).
@@ -169,8 +169,8 @@ function such that `a R ^ 2 ≤ 1 + ‖ξ‖ ^ 2 ≤ b R ^ 2` on the support of 
 `‖D^k χ‖ ≤ B k / R ^ k` for every `k`. Then the product of `χ` and the symbol
 `(1 + ‖ξ‖ ^ 2) ^ (t / 2)` of the Bessel potential `J^t` is a Schwartz function `σ` with
 `∫ ‖𝓕⁻ σ x‖ dx ≤ C R ^ t` and `∫ ‖x‖ ‖𝓕⁻ σ x‖ dx ≤ C R ^ (t - 1)`. -/
-private theorem exists_schwartzMap_eq_mul_one_add_norm_sq_rpow (t : ℝ) {a b : ℝ} (ha : 0 < a)
-    (B : ℕ → ℝ) :
+private theorem exists_schwartzMap_eq_mul_one_add_norm_sq_rpow_and_integral_le (t : ℝ)
+    {a b : ℝ} (ha : 0 < a) (B : ℕ → ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (R : ℝ) (χ : E → ℝ), 0 < R → ContDiff ℝ ∞ χ →
       (∀ ξ ∈ tsupport χ, a * R ^ 2 ≤ 1 + ‖ξ‖ ^ 2 ∧ 1 + ‖ξ‖ ^ 2 ≤ b * R ^ 2) →
       (∀ k ξ, ‖iteratedFDeriv ℝ k χ ξ‖ ≤ B k / R ^ k) →
@@ -209,8 +209,8 @@ real function with support in an annulus `α ≤ ‖ξ‖ ≤ β`, where `α > 0
 for every `R ≥ 1` the product of the dilate `θ (R⁻¹ ·)` and the symbol `(1 + ‖ξ‖ ^ 2) ^ (t / 2)` of
 the Bessel potential `J^t` is a Schwartz function `σ` with `∫ ‖𝓕⁻ σ x‖ dx ≤ C R ^ t` and
 `∫ ‖x‖ ‖𝓕⁻ σ x‖ dx ≤ C R ^ (t - 1)`. -/
-theorem exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow (t : ℝ) {θ : E → ℝ}
-    (hθ : ContDiff ℝ ∞ θ) {α β : ℝ} (hα : 0 < α)
+theorem exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow_and_integral_le (t : ℝ)
+    {θ : E → ℝ} (hθ : ContDiff ℝ ∞ θ) {α β : ℝ} (hα : 0 < α)
     (hθs : ∀ ξ ∈ tsupport θ, α ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ β) :
     ∃ C, 0 ≤ C ∧ ∀ R : ℝ, 1 ≤ R → ∃ σ : 𝓢(E, ℂ),
       (∀ ξ, σ ξ = θ (R⁻¹ • ξ) * (((1 + ‖ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) ∧
@@ -221,7 +221,7 @@ theorem exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow (t : ℝ) {
   choose B hB using fun i : ℕ ↦ (hθ.continuous_iteratedFDeriv (m := i) (mod_cast le_top)
     |>.norm).bounded_above_of_compact_support (hθc.iteratedFDeriv i).norm
   simp only [norm_norm] at hB
-  obtain ⟨C, hC, hCσ⟩ := exists_schwartzMap_eq_mul_one_add_norm_sq_rpow (E := E) t
+  obtain ⟨C, hC, hCσ⟩ := exists_schwartzMap_eq_mul_one_add_norm_sq_rpow_and_integral_le (E := E) t
     (a := α ^ 2) (b := 1 + β ^ 2) (by positivity) B
   refine ⟨C, hC, fun R hR ↦ ?_⟩
   have hR0 : 0 < R := one_pos.trans_le hR

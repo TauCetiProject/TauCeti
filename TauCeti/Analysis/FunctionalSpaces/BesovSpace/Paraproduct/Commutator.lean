@@ -13,8 +13,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
 
 /-!
 # The commutator of a Bessel potential with a paraproduct
@@ -23,13 +22,13 @@ Let `f` be a bounded Lipschitz function and `T_f v = ∑ⱼ S_{j-N} f · Δⱼ v
 at low frequency. The commutator of `T_f` with the Bessel potential `J^t` is of order `t - 1`: for
 every real `s` and all `1 ≤ p, q ≤ ∞` it maps `B^s_{p,q}` to `B^{s-t+1}_{p,q}`, with norm at most a
 multiple of the Lipschitz constant of `f`
-(`TauCeti.BesovSpace.exists_toDistr_eq_besselPotential_paraproductLpCLM_sub`). Neither `‖f‖_∞` nor
-any higher regularity of `f` enters the bound.
+(`TauCeti.BesovSpace.exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le`). Neither
+`‖f‖_∞` nor any higher regularity of `f` enters the bound.
 
 The truncations `S_{j-N} f` are Lipschitz with a constant independent of `j`
 (`TauCeti.BesovSpace.exists_lipschitzWith_lowPass_ofLpCLM`). Each term of the commutator has
 frequencies of size `2^j` and is bounded by
-`TemperedDistribution.exists_besselPotential_smul_sub_smul_norm_le`. The terms are summed by
+`TemperedDistribution.exists_norm_besselPotential_smul_sub_smul_le`. The terms are summed by
 `TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_annulus`.
 
 ## References
@@ -49,45 +48,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 namespace TauCeti.BesovSpace
-
-/-- **The low-frequency cut-offs of a Lipschitz function are uniformly Lipschitz.** There is `A`,
-depending only on `φ`, such that for every bounded `K`-Lipschitz function `f` every cut-off `S_m f`
-is almost everywhere equal to an `A K`-Lipschitz function. -/
-theorem exists_lipschitzWith_lowPass_ofLpCLM (φ : ContDiffBump (0 : E)) :
-    ∃ A : ℝ≥0, ∀ {f : Lp F ∞ (volume : Measure E)} {a : E → F} {K : ℝ≥0},
-      LipschitzWith K a → f =ᵐ[volume] a → ∀ m : ℕ, ∃ b : E → F, LipschitzWith (A * K) b ∧
-        (ofLpCLM F φ ∞ f).lowPass m =ᵐ[volume] b := by
-  set κ : E → ℂ := 𝓕⁻ fun ξ ↦ (φ ξ : ℂ)
-  have hκ : Integrable κ := φ.integrable_fourierInv
-  refine ⟨⟨∫ x, ‖κ x‖, integral_nonneg fun x ↦ norm_nonneg _⟩,
-    fun {f a K} ha hfa m ↦ ?_⟩
-  rcases m with _ | m
-  · refine ⟨0, LipschitzWith.const' 0, ?_⟩
-    rw [lowPass_zero_right]
-    exact Lp.coeFn_zero _ _ _
-  have hg : littlewoodPaleyLowPass F φ (m + 1) (f : 𝓢'(E, F)) =
-      (ofLpCLM F φ ∞ f).lowPass (m + 1) := by
-    rw [coe_lowPass, toDistr_ofLpCLM]
-  set c : ℝ := ((2 : ℝ) ^ m)⁻¹
-  have hbdd (x : E) : ‖a x‖ ≤ ‖f‖ :=
-    Lp.norm_le_norm_top_of_ae_eq_of_continuousAt hfa ha.continuous.continuousAt
-  have hint (x : E) : Integrable fun y ↦ κ y • a (x - c • y) :=
-    hκ.smul_bdd ‖f‖ (ha.continuous.comp (by fun_prop)).aestronglyMeasurable
-      (.of_forall fun y ↦ hbdd _)
-  refine ⟨fun x ↦ ∫ y, κ y • a (x - c • y), LipschitzWith.of_dist_le_mul fun x x' ↦ ?_, ?_⟩
-  · rw [dist_eq_norm, dist_eq_norm, ← integral_sub (hint x) (hint x')]
-    calc ‖∫ y, (κ y • a (x - c • y) - κ y • a (x' - c • y))‖
-        ≤ ∫ y, ‖κ y‖ * (K * ‖x - x'‖) := by
-          refine norm_integral_le_of_norm_le (hκ.norm.mul_const _) (.of_forall fun y ↦ ?_)
-          rw [← smul_sub, norm_smul]
-          gcongr
-          simpa [dist_eq_norm] using ha.dist_le_mul (x - c • y) (x' - c • y)
-      _ = (∫ y, ‖κ y‖) * K * ‖x - x'‖ := by rw [integral_mul_const, mul_assoc]
-  · refine (ae_eq_integral_of_littlewoodPaleyLowPass_succ_eq φ m hg).trans (.of_forall fun x ↦ ?_)
-    have hqmp : QuasiMeasurePreserving (fun y : E ↦ x - c • y) volume volume :=
-      (quasiMeasurePreserving_sub_left_of_right_invariant volume x).comp
-        (Measure.quasiMeasurePreserving_smul volume (by positivity : c ≠ 0))
-    exact integral_congr_ae ((hqmp.ae hfa).mono fun y hy ↦ by dsimp only; rw [hy])
 
 /-- The inner radius of the annulus containing the frequencies of a paraproduct is positive. -/
 private theorem sub_div_two_pow_div_two_pos {r R : ℝ} {N : ℕ} (hN : R < 2 ^ N * r) :
@@ -135,7 +95,7 @@ private theorem exists_besselPotential_lowPass_smul_block_sub_eq (φ : ContDiffB
   set α : ℝ := (φ.rIn - φ.rOut / 2 ^ N) / 2
   set β : ℝ := 2 * φ.rOut
   have hα : 0 < α := sub_div_two_pow_div_two_pos hN
-  obtain ⟨C, hC, hCc⟩ := exists_besselPotential_smul_sub_smul_norm_le (E := E) (F := F) t hα β
+  obtain ⟨C, hC, hCc⟩ := exists_norm_besselPotential_smul_sub_smul_le (E := E) (F := F) t hα β
   obtain ⟨_, -, hJ⟩ :=
     exists_besselPotential_eq_and_norm_le_of_isVanishingOn (E := E) (F := F) t hα β
   refine ⟨C * A, by positivity, fun {s s'} hs' {p q} _ _ {f a K} ha hfa v j ↦ ?_⟩
@@ -171,10 +131,19 @@ private theorem exists_besselPotential_lowPass_smul_block_sub_eq (φ : ContDiffB
     push_cast
     ring
 
-/-- **The commutator of a Bessel potential with a paraproduct.** -/
-theorem exists_toDistr_eq_besselPotential_paraproductLpCLM_sub (φ : ContDiffBump (0 : E)) {N : ℕ}
-    (hN : φ.rOut < 2 ^ N * φ.rIn) (t : ℝ) {s s' s'' : ℝ} (hs' : s' = s - t)
-    (hs'' : s'' = s - t + 1) :
+/-- **The commutator of a Bessel potential with a paraproduct.** Let `T_f` be the paraproduct
+with a gap `N` such that `φ.rOut < 2 ^ N * φ.rIn`, and let `s` and `t` be real. There is `C ≥ 0`
+with the following property. Let `1 ≤ p, q ≤ ∞`, let `f` be a bounded function almost everywhere
+equal to a `K`-Lipschitz function `a`, and let `v ∈ B^s_{p,q}`. Then `J^t T_f v - T_f J^t v` is the
+tempered distribution of an element `z` of `B^{s-t+1}_{p,q}` with
+
+`‖z‖ ≤ C K ‖v‖`.
+
+The constant `C` depends neither on `p` and `q` nor on `f` and `‖f‖_∞`. The regularities `s - t` of
+`J^t v` and `s - t + 1` of `z` enter as variables `s'` and `s''`, with equations for them. -/
+theorem exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le
+    (φ : ContDiffBump (0 : E)) {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn) (t : ℝ) {s s' s'' : ℝ}
+    (hs' : s' = s - t) (hs'' : s'' = s - t + 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
       {f : Lp ℂ ∞ (volume : Measure E)} {a : E → ℂ} {K : ℝ≥0}, LipschitzWith K a →
       f =ᵐ[volume] a → ∀ v : BesovSpace F φ s p q, ∃ z : BesovSpace F φ s'' p q,

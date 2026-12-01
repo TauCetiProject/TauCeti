@@ -44,21 +44,20 @@ by `2^{ks}`, are square-summable. -/
 private theorem sqrt_sum_sq_norm_sum_block_le {φ : ContDiffBump (0 : E)} {s : ℝ}
     (u : BesovSpace ℂ φ s 2 2) {L : ℕ} {t : ℕ → Finset ℕ}
     (ht : ∀ k, t k ⊆ Finset.Ico (k - L) (k + L)) (M : ℕ) :
-    √(∑ k ∈ Finset.range M, ((2 ^ k) ^ s * ‖∑ j ∈ t k, u.block j‖) ^ 2) ≤
+    √(∑ k ∈ Finset.range M, (2 ^ (s * k) * ‖∑ j ∈ t k, u.block j‖) ^ 2) ≤
       2 ^ (|s| * L) * (2 * L) * ‖u‖ := by
   obtain ⟨W, hW, hWn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm u.weightedBlocks) L
   rw [lp.norm_toNorm, u.norm_weightedBlocks] at hWn
-  have hk (k : ℕ) : (2 ^ k) ^ s * ‖∑ j ∈ t k, u.block j‖ ≤ 2 ^ (|s| * L) * ‖W k‖ := by
+  have hk (k : ℕ) : 2 ^ (s * k) * ‖∑ j ∈ t k, u.block j‖ ≤ 2 ^ (|s| * L) * ‖W k‖ := by
     have h := TauCeti.two_rpow_mul_norm_sum_Ico_le s (C := 1)
       (g := fun j ↦ if j ∈ t k then u.block j else 0) (x := u.block)
       (fun j ↦ by split_ifs <;> simp) k L
     rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 (ht k), max_eq_left zero_le_one, one_mul] at h
-    rw [← Real.rpow_natCast 2 k, ← Real.rpow_mul zero_le_two, mul_comm (k : ℝ)]
     refine h.trans (mul_le_mul_of_nonneg_left ((le_of_eq ?_).trans (Real.le_norm_self _))
       (by positivity))
     simp only [hW, lp.toNorm_coe, u.norm_weightedBlocks_apply]
   refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-  calc ∑ k ∈ Finset.range M, ((2 ^ k) ^ s * ‖∑ j ∈ t k, u.block j‖) ^ 2
+  calc ∑ k ∈ Finset.range M, (2 ^ (s * k) * ‖∑ j ∈ t k, u.block j‖) ^ 2
       ≤ ∑ k ∈ Finset.range M, (2 ^ (|s| * L)) ^ 2 * ‖W k‖ ^ 2 := Finset.sum_le_sum fun k _ ↦ by
         rw [← mul_pow]
         exact pow_le_pow_left₀ (by positivity) (hk k) 2
@@ -112,7 +111,7 @@ theorem exists_norm_sum_block_smul_sum_block_le (φ : ContDiffBump (0 : E)) (N :
     ring
   rw [hswap]
   refine (hCb g v.block (fun k ↦ by rw [coe_block, hv]) a M fun k _ ↦ hspec k).trans ?_
-  calc C * ‖g‖ * √(∑ k ∈ Finset.range M, ((2 ^ k) ^ s * ‖a k‖) ^ 2)
+  calc C * ‖g‖ * √(∑ k ∈ Finset.range M, (2 ^ (s * k) * ‖a k‖) ^ 2)
       ≤ C * ‖g‖ * (2 ^ (|s| * (N + 1 : ℕ)) * (2 * (N + 1 : ℕ)) * ‖u‖) := by
         gcongr
         refine sqrt_sum_sq_norm_sum_block_le u (fun k j hj ↦ ?_) M

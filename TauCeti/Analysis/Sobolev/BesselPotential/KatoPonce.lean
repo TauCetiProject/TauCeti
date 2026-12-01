@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.WeakLimit
-import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Commutator
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Endpoint
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Product
@@ -28,8 +28,10 @@ for bounded `f : E → ℂ` and `g : E → H`, with `C` depending only on `E`, `
 (`TemperedDistribution.exists_besselPotential_smul_eq_and_norm_sub_smul_le`). The quantity
 `‖∇f‖_∞` enters as a Lipschitz constant of `f`. On the right-hand side no more than `s` derivatives
 fall on `f`, and no more than `s - 1` on `g`. This is the estimate that closes the energy estimates
-in `H^s` for transport-type equations such as the incompressible Euler equations, where `f` is the
-velocity and `g` is the gradient of the transported quantity.
+in `H^s` for transport-type equations such as the incompressible Euler equations. The transport term
+`(u · ∇) v = ∑ᵢ uᵢ ∂ᵢ v` is treated one summand at a time: `f` is a component `uᵢ` of the velocity,
+`g` is the partial derivative `∂ᵢ v` of the transported quantity, and the estimates are summed over
+`i`.
 
 ## The proof
 
@@ -37,7 +39,8 @@ Both `f g` and `f J^s g` are decomposed into paraproducts and a resonant part. W
 paraproduct with `f` at low frequency, the difference `J^s (f g) - f J^s g` is the sum of
 
 * the commutator `J^s T_f g - T_f J^s g`, bounded in `L²` by the Lipschitz constant of `f` times
-  `‖J^{s-1} g‖₂` (`TauCeti.BesovSpace.exists_toDistr_eq_besselPotential_paraproductLpCLM_sub`);
+  `‖J^{s-1} g‖₂`
+  (`TauCeti.BesovSpace.exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le`);
 * `J^s` applied to `T_g f` and to the resonant part of `f g`. Since `s > 0`, both lie in
   `B^s_{2,2} = H^s`, with norm `O(‖J^s f‖₂ ‖g‖_∞)`;
 * minus the paraproduct with `J^s g` at low frequency. It is `O(‖J^s f‖₂ ‖g‖_∞)`, since `J^s g` lies
@@ -94,39 +97,6 @@ private theorem exists_toDistr_eq_and_norm_le_of_besselPotential_eq (φ : ContDi
     ⟨u, w, hw⟩).trans_eq ?_
   rw [← BesselPotentialSpace.norm_toLp_eq]
 
-/-- The low-frequency cut-offs of an element of a Besov space that is an `L²` function converge to
-it in `L²`. -/
-private theorem tendsto_lowPass_of_toDistr_eq {φ : ContDiffBump (0 : E)} {s : ℝ} {q : ℝ≥0∞}
-    {z : BesovSpace H φ s 2 q} {w : Lp H 2 (volume : Measure E)} (hz : z.toDistr = w) :
-    Tendsto z.lowPass atTop (𝓝 w) := by
-  have hm (j : ℕ) : MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞
-      (volume : Measure E) :=
-    ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
-      (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) volume).ofReal
-  refine (Lp.tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley φ
-    (fun j ↦ (hm j).coeFn_toLp) w).congr fun M ↦ ?_
-  rw [lowPass_eq_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ Lp.toTemperedDistribution_injective ?_
-  dsimp only
-  rw [coe_block, hz, littlewoodPaleyBlock_apply]
-  exact (Lp.fourierMultiplierCLM_toTemperedDistribution_eq w
-    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) (hm j)).symm
-
-omit [InnerProductSpace ℂ H] [CompleteSpace H] in
-/-- Products of `Lᵖ` functions whose factors agree almost everywhere define the same tempered
-distribution, also when the factors and the products lie in different Lebesgue spaces. -/
-private theorem toTemperedDistribution_smul_eq_of_ae_eq {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [CompleteSpace F] {p q r p' q' r' : ℝ≥0∞} [p.HolderTriple q r]
-    [p'.HolderTriple q' r'] [Fact (1 ≤ r)] [Fact (1 ≤ r')] {f : Lp ℂ p (volume : Measure E)}
-    {g : Lp F q (volume : Measure E)} {f' : Lp ℂ p' (volume : Measure E)}
-    {g' : Lp F q' (volume : Measure E)} (hf : f =ᵐ[volume] f') (hg : g =ᵐ[volume] g') :
-    ((f • g : Lp F r (volume : Measure E)) : 𝓢'(E, F)) =
-      ((f' • g' : Lp F r' (volume : Measure E)) : 𝓢'(E, F)) := by
-  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 ?_
-  filter_upwards [Lp.coeFn_lpSMul (r := r) f g, Lp.coeFn_lpSMul (r := r') f' g', hf, hg]
-    with x h₁ h₂ h₃ h₄
-  rw [h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄]
-
 /-- The products of the low-frequency cut-offs of `u ∈ B^s_{2,2}`, `s > 0`, and of `v` converge to
 the product `f w` in the tempered distributions, if `u` is the bounded function `f` and `v`, an
 element of a Besov space on `L^∞`, is the `L²` function `w`. -/
@@ -138,14 +108,15 @@ private theorem tendsto_lowPass_smul_lowPass_of_toDistr_eq {φ : ContDiffBump (0
       atTop (𝓝 ((f • w : Lp H 2 (volume : Measure E)) : 𝓢'(E, H))) := by
   -- All products are computed in `L¹`.
   have hlim := ((Lp.toTemperedDistributionCLM H volume 1).continuous.tendsto _).comp
-    (Lp.tendsto_lpSMul (r := 1) (tendsto_lowPass hs u) (tendsto_lowPass_of_toDistr_eq hv₀))
+    (Lp.tendsto_lpSMul (r := 1) (tendsto_lowPass hs u)
+      (tendsto_lowPass_of_toDistr_eq ENNReal.ofNat_ne_top hv₀))
   have huf : toLpCLM ℂ φ 2 2 hs u =ᵐ[volume] f :=
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by rw [coe_toLpCLM, hu])
   have hv (M : ℕ) : v₀.lowPass M =ᵐ[volume] v.lowPass M :=
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by
       rw [coe_lowPass, coe_lowPass, hv, hv₀])
-  rw [← toTemperedDistribution_smul_eq_of_ae_eq (r := 1) huf .rfl]
-  exact hlim.congr fun M ↦ toTemperedDistribution_smul_eq_of_ae_eq .rfl (hv M)
+  rw [← Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq (r := 1) huf .rfl]
+  exact hlim.congr fun M ↦ Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq .rfl (hv M)
 
 /-- **Bony's decomposition of `f J^s g`.** For `s > 0`, let `u ∈ B^s_{2,2}` be the bounded function
 `f`, let `g` be bounded, and let `J^s g` be the `L²` function `w`, represented by `v₀` in a space
@@ -167,7 +138,7 @@ private theorem exists_smul_eq_paraproduct_add_and_norm_le (φ : ContDiffBump (0
   have h₁ : HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j : Lp H 2 (volume : Measure E)) :
       𝓢'(E, H))) (paraproductLpCLM 2 hN f v₀).toDistr :=
     (hasSum_paraproductLpCLM (r := 2) hN f v₀).congr_fun fun j ↦
-      toTemperedDistribution_smul_eq_of_ae_eq
+      Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq
         (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by
           rw [coe_lowPass, coe_lowPass, toDistr_ofLpCLM, hu]))
         (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by
@@ -264,7 +235,7 @@ private theorem exists_besselPotential_smul_eq_add_and_norm_le (φ : ContDiffBum
   have huf : toLpCLM ℂ φ 2 2 hs u =ᵐ[volume] f :=
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by rw [coe_toLpCLM, hu])
   refine ⟨r, ?_, hrn.trans ?_⟩
-  · rw [← hr, ← map_add, ← toTemperedDistribution_smul_eq_of_ae_eq (r := 2) huf .rfl,
+  · rw [← hr, ← map_add, ← Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq (r := 2) huf .rfl,
       ← toDistr_paraproductLpCLM_add hN hs u v hu hv, toDistr_add, toDistr_inclusion, add_assoc]
   · calc C₃ * ‖y‖ ≤ C₃ * (C₁ * ‖u‖ * ‖g‖ + C₂ * ‖u‖ * (C₀ * ‖g‖)) := by gcongr
       _ = C₃ * (C₁ + C₂ * C₀) * ‖u‖ * ‖g‖ := by ring
@@ -294,8 +265,9 @@ theorem exists_besselPotential_smul_eq_and_norm_sub_smul_le {s : ℝ} (hs : 0 < 
   obtain ⟨A', hA', hg'⟩ :=
     exists_toDistr_eq_and_norm_le_of_besselPotential_eq (H := H) φ (s - 1)
   obtain ⟨C₀, hC₀, h₀⟩ := exists_besselPotential_toDistr_eq_and_norm_le (H := H) φ 0
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_toDistr_eq_besselPotential_paraproductLpCLM_sub (F := H) φ hN s
-    (s := s - 1) rfl (by ring : (0 : ℝ) = s - 1 - s + 1)
+  obtain ⟨C₁, hC₁, h₁⟩ :=
+    exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le (F := H) φ hN s
+      (s := s - 1) rfl (by ring : (0 : ℝ) = s - 1 - s + 1)
   obtain ⟨C₂, hC₂, h₂⟩ := exists_smul_eq_paraproductLpCLM_add_and_norm_le (H := H) φ hN hs
   obtain ⟨C₃, hC₃, h₃⟩ := exists_besselPotential_smul_eq_add_and_norm_le (H := H) φ hN hs
   refine ⟨C₀ * C₁ * A' + (C₂ + C₃) * A, by positivity,
