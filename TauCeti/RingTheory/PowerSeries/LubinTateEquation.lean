@@ -135,9 +135,9 @@ theorem C_dvd_sub_pow_sub_X_of_rescale_eq_smul_subst {π : R} (hπ : IsLeftRegul
   rw [sub_eq_iff_eq_add] at hH
   -- `G(Y) = Y - Y ^ q + π H(Y)`.
   have hGY : G.subst Y = Y - Y ^ q + C π * H.subst Y := by
-    rw [hH, ← smul_eq_C_mul, ← smul_eq_C_mul, ← coe_substAlgHom hY, map_add, map_smul, map_sub,
-      map_pow, substAlgHom_X hY]
-    ring
+    rw [hH, ← smul_eq_C_mul, ← smul_eq_C_mul]
+    simp only [subst_add hY, subst_sub hY, subst_pow hY, subst_smul hY, subst_X hY]
+    abel
   -- `G(Y) ≡ z` modulo `π`, from the functional equation.
   have hW : C π ∣ G.subst Y - X := by
     rw [C_dvd_iff_dvd_coeff]
@@ -179,6 +179,14 @@ theorem coeff_sumXPowPow {R : Type*} [Semiring R] (q n : ℕ) [Decidable (∃ j,
     coeff n (sumXPowPow R q) = if ∃ j, q ^ j = n then 1 else 0 := by
   rw [sumXPowPow, coeff_mk]
   congr
+
+/-- For `q ≠ 0`, the series `∑_{j ≥ 0} X ^ (q ^ j)` has no constant term. -/
+@[simp]
+theorem constantCoeff_sumXPowPow {R : Type*} [Semiring R] {q : ℕ} (hq : q ≠ 0) :
+    constantCoeff (sumXPowPow R q) = 0 := by
+  classical
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_sumXPowPow]
+  simp [hq]
 
 @[simp]
 theorem map_sumXPowPow {R S : Type*} [Semiring R] [Semiring S] (φ : R →+* S) (q : ℕ) :
@@ -228,10 +236,7 @@ theorem eq_sumXPowPow_of_sub_pow_eq_X {f : ℕ} (hf : f ≠ 0) {s : A⟦X⟧}
   set d := s - t
   -- `d` has no constant term and `d = d ^ q`, a series in `X ^ q`.
   have hd₀ : constantCoeff d = 0 := by
-    classical
-    have h0 : ¬∃ j, (p ^ f) ^ j = 0 := fun ⟨j, hj⟩ ↦ pow_ne_zero j (by omega) hj
-    rw [map_sub, hs₀, ← coeff_zero_eq_constantCoeff_apply, coeff_sumXPowPow]
-    simp only [h0, ite_false, sub_zero]
+    rw [map_sub, hs₀, constantCoeff_sumXPowPow (by omega), sub_zero]
   have hd : d = map (iterateFrobenius A p f) (expand (p ^ f) (pow_ne_zero f hp.ne_zero) d) := by
     rw [map_sub, map_sub, map_iterateFrobenius_expand p hp.ne_zero,
       map_iterateFrobenius_expand p hp.ne_zero]

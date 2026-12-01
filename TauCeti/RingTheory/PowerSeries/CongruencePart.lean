@@ -244,9 +244,8 @@ theorem natCast_smul_congruencePart_eq_sum (hζ : IsPrimitiveRoot ζ m) (r : ℕ
   simp only [map_smul, coeff_congruencePart, smul_eq_mul, map_sum, coeff_rescale]
   have hterm (a : ℕ) : ((ζ ^ a)⁻¹) ^ r * ((ζ ^ a) ^ n * coeff n f) =
       (ζ ^ ((n : ℤ) - r)) ^ a * coeff n f := by
-    rw [← mul_assoc, ← zpow_natCast, ← zpow_natCast, ← zpow_natCast, ← zpow_natCast,
-      ← zpow_neg_one, ← zpow_mul, ← zpow_mul, ← zpow_mul, ← zpow_mul, ← zpow_add₀ hζ₀]
-    congr 2
+    rw [zpow_sub₀ hζ₀, zpow_natCast, zpow_natCast]
+    field_simp
     ring
   simp only [hterm, ← sum_mul, ← Fin.sum_univ_eq_sum_range (fun a ↦ (ζ ^ ((n : ℤ) - r)) ^ a),
     hζ.sum_zpow_pow_eq]
