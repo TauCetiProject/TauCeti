@@ -17,6 +17,10 @@ which is not syntactically a preimage.
 
 The file also records the first coordinate of the inverse of Mathlib's `Homeomorph.prodUnique`
 (`Homeomorph.prodUnique_symm_apply_fst`), for which Mathlib generates only the second coordinate.
+
+Finally, a family of equivalences `e₂ x : Y ≃ Z` whose evaluation and inverse evaluation are jointly
+continuous in `(x, y)` gives the shear homeomorphism `(x, y) ↦ (e₁ x, e₂ x y)`
+(`Homeomorph.prodShear`), the topological form of Mathlib's `Equiv.prodShear`.
 -/
 
 @[expose] public section
@@ -40,5 +44,36 @@ identity. -/
 @[simp]
 theorem prodUnique_symm_apply_fst [Unique Y] (x : X) : ((prodUnique X Y).symm x).1 = x :=
   rfl
+
+section prodShear
+
+variable {X' Z : Type*} [TopologicalSpace X'] [TopologicalSpace Z]
+
+/-- The shear homeomorphism `(x, y) ↦ (e₁ x, e₂ x y)` of products, for a family of equivalences
+`e₂ x : Y ≃ Z` whose evaluation and inverse evaluation are jointly continuous. It is the
+topological form of `Equiv.prodShear`. -/
+def prodShear (e₁ : X ≃ₜ X') (e₂ : X → Y ≃ Z) (he₂ : Continuous fun p : X × Y ↦ e₂ p.1 p.2)
+    (he₂' : Continuous fun p : X × Z ↦ (e₂ p.1).symm p.2) : X × Y ≃ₜ X' × Z where
+  toEquiv := e₁.toEquiv.prodShear e₂
+  continuous_toFun := (e₁.continuous.comp continuous_fst).prodMk he₂
+  continuous_invFun := (e₁.symm.continuous.comp continuous_fst).prodMk
+    (he₂'.comp ((e₁.symm.continuous.comp continuous_fst).prodMk continuous_snd))
+
+variable (e₁ : X ≃ₜ X') (e₂ : X → Y ≃ Z) (he₂ : Continuous fun p : X × Y ↦ e₂ p.1 p.2)
+  (he₂' : Continuous fun p : X × Z ↦ (e₂ p.1).symm p.2)
+
+/-- The shear homeomorphism sends `(x, y)` to `(e₁ x, e₂ x y)`. -/
+@[simp]
+theorem prodShear_apply (p : X × Y) : prodShear e₁ e₂ he₂ he₂' p = (e₁ p.1, e₂ p.1 p.2) :=
+  rfl
+
+/-- The inverse of the shear homeomorphism sends `(x', z)` to `(x, (e₂ x).symm z)`, where
+`x = e₁.symm x'`. -/
+@[simp]
+theorem prodShear_symm_apply (q : X' × Z) :
+    (prodShear e₁ e₂ he₂ he₂').symm q = (e₁.symm q.1, (e₂ (e₁.symm q.1)).symm q.2) :=
+  rfl
+
+end prodShear
 
 end Homeomorph

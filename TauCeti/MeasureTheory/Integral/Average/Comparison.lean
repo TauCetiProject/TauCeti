@@ -18,6 +18,9 @@ otherwise. This passes pointwise estimates to averages.
 The average of a nonnegative function integrable on `t` over a subset `s ⊆ t` is at most
 `μ t / μ s` times its average over `t` (`TauCeti.setAverage_le_div_mul_setAverage_of_subset`), the
 real-valued form of `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`.
+
+An integral bound `∫_s f ≤ a ∫_t g` between sets with `μ t = k μ s`, `k > 0`, gives
+`⨍_s f ≤ a k ⨍_t g` (`TauCeti.setAverage_le_mul_mul_setAverage_of_setIntegral_le`).
 -/
 
 public section
@@ -58,5 +61,18 @@ theorem setAverage_le_div_mul_setAverage_of_subset {X : Type*} [MeasurableSpace 
           (inv_nonneg.2 measureReal_nonneg)
     _ = μ.real t / μ.real s * ((μ.real t)⁻¹ * ∫ x in t, g x ∂μ) := by
         field_simp
+
+/-- **Averages from an integral bound.** If `∫_s f ≤ a ∫_t g` and `μ t = k μ s` with `k > 0` and
+`μ s > 0` (in real measure), then `⨍_s f ≤ a k ⨍_t g`. This turns integral estimates between
+sets of comparable measure, such as images of a ball under a change of variables, into estimates
+of averages. -/
+theorem setAverage_le_mul_mul_setAverage_of_setIntegral_le {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {s t : Set X} {f g : X → ℝ} {a k : ℝ} (hs : 0 < μ.real s) (hk : 0 < k)
+    (ht : μ.real t = k * μ.real s) (h : ∫ x in s, f x ∂μ ≤ a * ∫ x in t, g x ∂μ) :
+    ⨍ x in s, f x ∂μ ≤ a * k * ⨍ x in t, g x ∂μ := by
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, ht]
+  calc (μ.real s)⁻¹ * ∫ x in s, f x ∂μ ≤ (μ.real s)⁻¹ * (a * ∫ x in t, g x ∂μ) :=
+        mul_le_mul_of_nonneg_left h (inv_nonneg.2 hs.le)
+    _ = _ := by field_simp
 
 end TauCeti

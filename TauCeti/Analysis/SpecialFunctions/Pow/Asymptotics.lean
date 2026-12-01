@@ -95,7 +95,8 @@ Any fixed multiple of a power of `log x` is eventually at most any positive powe
 (`TauCeti.eventually_mul_log_pow_le_rpow`), the inequality form of Mathlib's
 `isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ` and `β < δ`, an exponential
 `exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
-coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`).
+coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real
+power `x ^ a` is eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
 
 ## Powers outgrowing geometric sequences
 
@@ -493,6 +494,12 @@ theorem eventually_rpow_mul_log_add_exp_le_exp_rpow {β δ : ℝ} (hδ : 0 < δ)
     _ = exp (log C + log x * (κ + 1) + max D 0 * x ^ β) := by
       rw [exp_add, exp_add, exp_log (by linarith), ← rpow_def_of_pos hx0]
     _ ≤ exp (x ^ δ) := exp_le_exp.mpr (by linarith [hlogsum, hsmall, hpow])
+
+/-- Every real power is eventually at most `exp (x ^ δ)` for `0 < δ`. -/
+theorem eventually_rpow_le_exp_rpow (a : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, x ^ a ≤ exp (x ^ δ) := by
+  filter_upwards [eventually_rpow_mul_log_add_exp_le_exp_rpow hδ hδ 0 1 0 a] with x hx
+  simpa using hx
 
 end TauCeti
 
