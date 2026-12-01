@@ -207,16 +207,6 @@ theorem det_fderiv_realChart_cylindricalEndLift_pos (p : PSSPlane) (z : ℝ × �
   rw [TauCeti.Complex.det_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)]
   simp [Complex.normSq_pos, Real.pi_ne_zero, p.cylindricalEndLift_ne_zero]
 
-/-- The real and imaginary parts of the derivative of the end lift of a PSS plane in the direction
-`∂s` have squared norm the Jacobian of the end lift. -/
-theorem sq_add_sq_fderiv_realChart_cylindricalEndLift (p : PSSPlane) (ζ : ℝ × ℝ) :
-    (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 ^ 2 +
-        (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 =
-      (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det := by
-  rw [TauCeti.Complex.fderiv_realChart_apply (p.hasDerivAt_cylindricalEndLift _),
-    TauCeti.Complex.det_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _), Complex.normSq_apply]
-  simp [stdComplexLineReal, sq]
-
 /-- **The Jacobian of the end lift.** In real coordinates, the Jacobian determinant of the end lift
 `φ` at `ζ` is `4π² |φ(ζ)|²`. -/
 theorem det_fderiv_realChart_cylindricalEndLift (p : PSSPlane) (ζ : ℝ × ℝ) :
@@ -757,8 +747,7 @@ private theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) 
         (realChart p.cylindricalEndLift w) x =
       p.endSign * deriv smoothTransition (p.endSign * w.1 - 1) * H w.2 x := by
   have hHt : DifferentiableAt ℝ (fun t ↦ H t x) w.2 :=
-    ((hHs.contMDiffAt.comp (f := fun t : ℝ ↦ (t, x)) w.2
-      (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt).differentiableAt one_ne_zero
+    hHs.contMDiffAt.differentiableAt_slice_fst (t := w.2) (x := x) one_ne_zero
   rw [← ω.hamiltonianCurvature_perturbationPullback
       (contDiff_realChart (n := 2) p.contDiff_cylindricalEndLift).contDiffAt
       (differentiableAt_perturbation_domain hH hHs _ _ 1)

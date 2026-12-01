@@ -177,6 +177,22 @@ theorem exists_norm_restrictedEval₂_eq_norm (hφ : ∀ r, ‖φ r‖ = ‖r‖
   refine ⟨j, ?_⟩
   rwa [htotal, norm_mul, hw, one_mul] at hj
 
+/-- For a nonzero restricted series on the unit polydisc, there is a natural number of norm
+one strictly larger than every exponent of every coefficient attaining the Gauss norm. -/
+theorem _root_.TauCeti.MvPowerSeries.exists_norm_natCast_eq_one_forall_lt_of_norm_coeff_eq
+    {σ A : Type*} [NormedRing A] [NormOneClass A] [IsUltrametricDist A]
+    (f : IsRestricted.subring (R := A) (fun _ : σ ↦ 1)) (hf : f ≠ 0) :
+    ∃ m : ℕ, ‖(m : A)‖ = 1 ∧
+      ∀ t, ‖coeff t (f : MvPowerSeries σ A)‖ = ‖f‖ → ∀ i, t i < m := by
+  classical
+  have hD : {t : σ →₀ ℕ | ‖coeff t (f : MvPowerSeries σ A)‖ = ‖f‖}.Finite :=
+    (f.property.finite_setOfPred_achievesGaussNorm (by simpa using hf)).subset fun t ht ↦ by
+      simpa [AchievesGaussNorm, norm_eq_gaussNorm] using ht
+  obtain ⟨m, hdeg, hm⟩ := IsUltrametricDist.exists_lt_norm_natCast_eq_one A
+    (hD.toFinset.sup Finsupp.degree)
+  exact ⟨m, hm, fun t ht i ↦
+    (Finsupp.le_degree i t).trans_lt ((Finset.le_sup (hD.mem_toFinset.mpr ht)).trans_lt hdeg)⟩
+
 section FiniteExtension
 
 universe u
@@ -198,16 +214,8 @@ theorem exists_finiteDimensional_norm_restrictedEval₂_eq_norm (f : T) :
   rcases eq_or_ne f 0 with rfl | hf
   · exact ⟨K, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, 0,
       fun _ ↦ by simp, by simp⟩
-  -- Choose `m` of norm one exceeding every exponent of every coefficient of norm `‖f‖`; there are
-  -- finitely many such coefficients since `f` is restricted and nonzero.
-  have hD : {t : Fin n →₀ ℕ | ‖coeff t (f : MvPowerSeries (Fin n) K)‖ = ‖f‖}.Finite :=
-    (f.property.finite_setOfPred_achievesGaussNorm (by simpa using hf)).subset fun t ht ↦ by
-      simpa [AchievesGaussNorm, norm_eq_gaussNorm] using ht
-  obtain ⟨m, hNm, hm⟩ := IsUltrametricDist.exists_lt_norm_natCast_eq_one K
-    (hD.toFinset.sup Finsupp.degree)
-  have hfm (t : Fin n →₀ ℕ) (ht : ‖coeff t (f : MvPowerSeries (Fin n) K)‖ = ‖f‖) (i : Fin n) :
-      t i < m :=
-    (Finsupp.le_degree i t).trans_lt ((Finset.le_sup (hD.mem_toFinset.mpr ht)).trans_lt hNm)
+  obtain ⟨m, hm, hfm⟩ := TauCeti.MvPowerSeries.exists_norm_natCast_eq_one_forall_lt_of_norm_coeff_eq
+    f hf
   -- Evaluate at roots of unity in the cyclotomic extension `E = K(μₘ)` with its spectral norm.
   have : NeZero (m : K) := ⟨fun h ↦ by simp [h] at hm⟩
   have : NeZero m := ⟨fun h ↦ by simp [h] at hm⟩
