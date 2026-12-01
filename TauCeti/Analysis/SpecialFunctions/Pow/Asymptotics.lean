@@ -12,6 +12,7 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
 
 /-!
 # Power-law asymptotics
@@ -96,6 +97,9 @@ Any fixed multiple of a power of `log x` is eventually at most any positive powe
 `isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ` and `β < δ`, an exponential
 `exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
 coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`).
+
+A real power factor does not affect the comparison of stretched exponentials: for `0 < β` and
+`α < β`, `x ^ d * exp (x ^ α) = o(exp (x ^ β))` (`Real.isLittleO_rpow_mul_exp_rpow_atTop`).
 
 ## Powers outgrowing geometric sequences
 
@@ -727,5 +731,23 @@ theorem isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop {δ : ℝ} (hδ
     rw [← rpow_add hL, sub_add_cancel, rpow_one]
   exact (isLittleO_mul_iff_isLittleO_div
     ((tendsto_log_atTop.eventually_gt_atTop 0).mono fun _ h ↦ h.ne')).1 h2
+
+/-- `x ^ d * exp (x ^ α)` is little-o of `exp (x ^ β)` when `α < β` and `0 < β`. -/
+theorem isLittleO_rpow_mul_exp_rpow_atTop (d : ℝ) {α β : ℝ} (hβ : 0 < β) (hαβ : α < β) :
+    (fun x : ℝ ↦ x ^ d * exp (x ^ α)) =o[atTop] fun x ↦ exp (x ^ β) := by
+  have hpoly : (fun x : ℝ ↦ x ^ d) =o[atTop] fun x ↦ exp ((1 / 2) * x ^ β) := by
+    refine ((TauCeti.isLittleO_exp_neg_mul_rpow_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2) hβ
+      (-d)).inv_rev (.of_forall fun x h ↦ absurd h (exp_ne_zero _))).congr' ?_ ?_ <;>
+      filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
+    · rw [rpow_neg hx, inv_inv]
+    · rw [neg_mul, exp_neg, inv_inv]
+  have hsmall : (fun x : ℝ ↦ exp (x ^ α)) =O[atTop] fun x ↦ exp ((1 / 2) * x ^ β) := by
+    apply IsBigO.of_bound 1
+    filter_upwards [TauCeti.eventually_const_mul_rpow_le_rpow hαβ 2] with x h
+    simp only [Real.norm_eq_abs, abs_of_pos (exp_pos _), one_mul]
+    exact exp_le_exp.mpr (by linarith only [h])
+  refine (hpoly.mul_isBigO hsmall).congr_right fun x ↦ ?_
+  rw [← exp_add]
+  ring_nf
 
 end Real
