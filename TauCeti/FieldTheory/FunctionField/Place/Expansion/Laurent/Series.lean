@@ -95,7 +95,15 @@ end FractionField
 completion of the local function field with the Laurent-series field over the constants.  This is
 the fraction-field extension of `TauCeti.Place.completionIntegersEquivPowerSeries`. -/
 noncomputable def completionEquivLaurentSeries : P.Completion ≃ₐ[k] LaurentSeries k :=
-  IsFractionRing.algEquivOfAlgEquiv (P.completionIntegersEquivPowerSeries hP ht)
+  -- The `k`-action on `k⸨X⸩` in the statement is the coefficientwise one, while the fraction-ring
+  -- extension is linear for the `k`-algebra structure inherited from `k⟦X⟧`.
+  let e := IsFractionRing.algEquivOfAlgEquiv (K := P.Completion) (L := LaurentSeries k)
+    (P.completionIntegersEquivPowerSeries hP ht)
+  { e with
+    map_smul' r x := by
+      change e (r • x) = r • e x
+      rw [← HahnSeries.C_mul_eq_smul, ← LaurentSeries.algebraMap_apply, ← Algebra.smul_def]
+      exact map_smul e r x }
 
 /-- Laurent-series expansion restricts to power-series expansion on the completed valuation
 ring. -/
