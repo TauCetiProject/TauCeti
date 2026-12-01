@@ -142,8 +142,7 @@ private theorem hasWeakLineDerivOn_cutoffChangePath (v : Π i, K i) :
     rw [h₁, h₂, Function.comp_apply]
   · filter_upwards [(memLp_deriv_cutoffChangePath (p := p) (ι := ι) hw hχ hχ' hsupp v).coeFn_toLp]
       with s hs
-    rw [hs, fderiv_apply_one_eq_deriv]
-    rfl
+    rw [hs, fderiv_apply_one_eq_deriv, Function.comp_def]
 
 variable (ι) in
 /-- The **change of cutoffs** on the free endpoint variables over a common domain: the continuous

@@ -290,8 +290,7 @@ noncomputable def detLineCoprodCongr {D₂' : Λ →L[𝕜] F} (e : (E × Λ) �
     ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine ≃ₗ[𝕜]
       ((D₁.coprod D₂' : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine :=
   LinearMap.detLineCongr _ e.toLinearEquiv (LinearEquiv.refl 𝕜 F) (by
-    rw [LinearEquiv.refl_toLinearMap, LinearMap.id_comp]
-    exact congrArg ContinuousLinearMap.toLinearMap hD)
+    simpa using congrArg ContinuousLinearMap.toLinearMap hD)
 
 omit [FiniteDimensional 𝕜 (D₁ : E →ₗ[𝕜] F).ker] [FiniteDimensional 𝕜 (F ⧸ (D₁ : E →ₗ[𝕜] F).range)]
   [FiniteDimensional 𝕜 Λ] in
