@@ -315,13 +315,11 @@ theorem convex_setOfPred_symm_pos_isVonNBounded :
     · simp
     · exact (hg v hv).le
   rw [convex_iff_forall_pos]
-  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', -⟩ a b ha hb -
+  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', -⟩ a b ha hb hab
   have hab' (v : V) : (a • g + b • g') v v = a * g v v + b * g' v v := by simp
-  refine ⟨fun v w ↦ by simp [hgs v w, hgs' v w], fun v hv ↦ ?_, ?_⟩
-  · rw [hab']
-    exact add_pos (mul_pos ha (hgp v hv)) (mul_pos hb (hgp' v hv))
-  · exact isVonNBounded_setOfPred_lt_one_of_le ha (fun v ↦ by
-      rw [hab']; nlinarith [nonneg hgp' v, mul_nonneg hb.le (nonneg hgp' v)]) hgb
+  obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha.le hb.le hab
+  exact ⟨hs, hp, isVonNBounded_setOfPred_lt_one_of_le ha (fun v ↦ by
+    rw [hab']; exact le_add_of_nonneg_right (mul_nonneg hb.le (nonneg hgp' v))) hgb⟩
 
 omit [ContinuousConstSMul ℝ V] in
 /-- A continuous bilinear form that reads as the inner product of a real inner product space
