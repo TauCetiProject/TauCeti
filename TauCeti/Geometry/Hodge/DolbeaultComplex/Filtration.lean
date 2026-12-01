@@ -88,13 +88,34 @@ theorem realSubcomplex_X (n : ℤ) : (X.realSubcomplex P hP).X n = ModuleCat.of 
 /-- The differential of a real subcomplex between degrees `n` and `m = n + 1` is the total
 differential. -/
 @[simp]
-theorem realSubcomplex_d_apply {n m : ℤ} (h : n + 1 = m) (x : P n) :
-    Subtype.val (p := (· ∈ P m)) ((X.realSubcomplex P hP).d n m x) = X.d x := by
+theorem realSubcomplex_d_apply {n m : ℤ} (h : n + 1 = m) (x : (X.realSubcomplex P hP).X n) :
+    Subtype.val (p := (· ∈ P m)) ((X.realSubcomplex P hP).d n m x) =
+      X.d (Subtype.val (p := (· ∈ P n)) x) := by
   subst h
   simp only [realSubcomplex, CochainComplex.of_d, ModuleCat.hom_ofHom]
   -- The terms of `CochainComplex.of` are only definitionally the subtypes `P n`, so
   -- `LinearMap.coe_restrict_apply` cannot be rewritten here and is applied up to that unfolding.
   exact LinearMap.coe_restrict_apply _ x
+
+/-- Addition in a term of a real subcomplex is addition of vectors. -/
+@[simp]
+theorem realSubcomplex_coe_add {n : ℤ} (x y : (X.realSubcomplex P hP).X n) :
+    Subtype.val (p := (· ∈ P n)) (x + y) =
+      Subtype.val (p := (· ∈ P n)) x + Subtype.val (p := (· ∈ P n)) y :=
+  (rfl)
+
+/-- Negation in a term of a real subcomplex is negation of vectors. -/
+@[simp]
+theorem realSubcomplex_coe_neg {n : ℤ} (x : (X.realSubcomplex P hP).X n) :
+    Subtype.val (p := (· ∈ P n)) (-x) = -Subtype.val (p := (· ∈ P n)) x :=
+  (rfl)
+
+/-- Subtraction in a term of a real subcomplex is subtraction of vectors. -/
+@[simp]
+theorem realSubcomplex_coe_sub {n : ℤ} (x y : (X.realSubcomplex P hP).X n) :
+    Subtype.val (p := (· ∈ P n)) (x - y) =
+      Subtype.val (p := (· ∈ P n)) x - Subtype.val (p := (· ∈ P n)) y :=
+  (rfl)
 
 section Hom
 
@@ -120,9 +141,9 @@ noncomputable def Hom.realSubcomplexMap (f : Hom X Y) (hf : ∀ n x, x ∈ P n �
 /-- In each degree, the map of real subcomplexes induced by a morphism is the morphism. -/
 @[simp]
 theorem Hom.realSubcomplexMap_f_apply (f : Hom X Y) (hf : ∀ n x, x ∈ P n → f x ∈ Q n) (n : ℤ)
-    (x : P n) :
-    Subtype.val (p := (· ∈ Q n))
-      ((f.realSubcomplexMap (hP := hP) (hQ := hQ) hf).f n x) = f x :=
+    (x : (X.realSubcomplex P hP).X n) :
+    Subtype.val (p := (· ∈ Q n)) ((f.realSubcomplexMap (hQ := hQ) hf).f n x) =
+      f (Subtype.val (p := (· ∈ P n)) x) :=
   (rfl)
 
 variable (X) in
@@ -132,9 +153,7 @@ theorem Hom.realSubcomplexMap_id :
     (Hom.id X).realSubcomplexMap (hP := hP) (hQ := hP) (fun _ _ hx ↦ by rwa [Hom.id_apply]) =
       𝟙 (X.realSubcomplex P hP) := by
   ext n x
-  -- The terms of `realSubcomplex` are only definitionally the subtypes `P n`, so
-  -- `realSubcomplexMap_f_apply` cannot be rewritten here and is applied up to that unfolding.
-  exact Subtype.ext ((Hom.realSubcomplexMap_f_apply (Hom.id X) _ n x).trans (Hom.id_apply _))
+  exact Subtype.ext (by simp)
 
 /-- The maps of real subcomplexes induced by two morphisms compose to the map induced by their
 composite. -/
@@ -146,9 +165,7 @@ theorem Hom.realSubcomplexMap_comp_realSubcomplexMap (f : Hom X Y) (g : Hom Y Z)
         rw [Hom.comp_apply]
         exact hg n _ (hf n x hx) := by
   ext n x
-  -- As in `realSubcomplexMap_id`, `realSubcomplexMap_f_apply` is applied up to unfolding the
-  -- terms.
-  exact Subtype.ext (Hom.comp_apply g f x.val).symm
+  exact Subtype.ext (by simp)
 
 end Hom
 
@@ -212,21 +229,21 @@ theorem d_mem_hodgeFiltrationPiece {p n : ℤ} {x : A} (hx : x ∈ hodgeFiltrati
 
 variable (X)
 
-/-- The real Dolbeault complex `A` as a real cochain complex, with term `Aⁿ` in degree `n`. -/
-@[expose]
-noncomputable def totalComplex : CochainComplex (ModuleCat.{u} ℝ) ℤ :=
+/-- The real Dolbeault complex `A` as a real cochain complex, with term `Aⁿ` in degree `n`.
+
+This and the two complexes below are abbreviations, so that the lemmas about
+`TauCeti.Hodge.DolbeaultComplex.realSubcomplex` apply to their terms and differentials. -/
+noncomputable abbrev totalComplex : CochainComplex (ModuleCat.{u} ℝ) ℤ :=
   X.realSubcomplex (totalPiece 𝒜) fun _ _ ↦ d_mem_totalPiece
 
 /-- The twisted real part `A_ℝ(p) = (2πi)ᵖ A_ℝ` of a real Dolbeault complex, with term
 `Aⁿ ∩ A_ℝ(p)` in degree `n`. -/
-@[expose]
-noncomputable def twistComplex (p : ℤ) : CochainComplex (ModuleCat.{u} ℝ) ℤ :=
+noncomputable abbrev twistComplex (p : ℤ) : CochainComplex (ModuleCat.{u} ℝ) ℤ :=
   X.realSubcomplex (X.twistPiece p) fun _ _ ↦ d_mem_twistPiece
 
 /-- The `p`-th step `FᵖA` of the Hodge filtration of a real Dolbeault complex, as a real cochain
 complex: its term in degree `n` is the sum of the types `(r, s)` with `r + s = n` and `p ≤ r`. -/
-@[expose]
-noncomputable def hodgeFiltrationComplex (p : ℤ) : CochainComplex (ModuleCat.{u} ℝ) ℤ :=
+noncomputable abbrev hodgeFiltrationComplex (p : ℤ) : CochainComplex (ModuleCat.{u} ℝ) ℤ :=
   X.realSubcomplex (hodgeFiltrationPiece 𝒜 p) fun _ _ ↦ d_mem_hodgeFiltrationPiece
 
 /-- The inclusion `A_ℝ(p) ⟶ A` of the twisted real part. -/
@@ -241,20 +258,24 @@ noncomputable def hodgeFiltrationToTotal (p : ℤ) : X.hodgeFiltrationComplex p 
 
 /-- In each degree, the inclusion of the twisted real part is the inclusion of vectors. -/
 @[simp]
-theorem twistToTotal_f_apply (p n : ℤ) (x : X.twistPiece p n) :
-    Subtype.val (p := (· ∈ totalPiece 𝒜 n)) ((X.twistToTotal p).f n x) = x :=
+theorem twistToTotal_f_apply (p n : ℤ) (x : (X.twistComplex p).X n) :
+    Subtype.val (p := (· ∈ totalPiece 𝒜 n)) ((X.twistToTotal p).f n x) =
+      Subtype.val (p := (· ∈ X.twistPiece p n)) x :=
   Hom.id_apply _
 
 /-- In each degree, the inclusion of the Hodge filtration step is the inclusion of vectors. -/
 @[simp]
-theorem hodgeFiltrationToTotal_f_apply (p n : ℤ) (x : hodgeFiltrationPiece 𝒜 p n) :
-    Subtype.val (p := (· ∈ totalPiece 𝒜 n)) ((X.hodgeFiltrationToTotal p).f n x) = x :=
+theorem hodgeFiltrationToTotal_f_apply (p n : ℤ) (x : (X.hodgeFiltrationComplex p).X n) :
+    Subtype.val (p := (· ∈ totalPiece 𝒜 n)) ((X.hodgeFiltrationToTotal p).f n x) =
+      Subtype.val (p := (· ∈ hodgeFiltrationPiece 𝒜 p n)) x :=
   Hom.id_apply _
 
 section Hom
 
 variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Submodule ℂ B}
   {Y : DolbeaultComplex ℬ}
+  {C : Type u} [AddCommGroup C] [Module ℂ C] {𝒞 : ℤ × ℤ → Submodule ℂ C}
+  {Z : DolbeaultComplex 𝒞}
 
 variable {X}
 
@@ -291,30 +312,76 @@ noncomputable def Hom.hodgeFiltrationMap (f : Hom X Y) (p : ℤ) :
 
 /-- In each degree, the map `A ⟶ B` induced by a morphism is the morphism. -/
 @[simp]
-theorem Hom.totalMap_f_apply (f : Hom X Y) (n : ℤ) (x : totalPiece 𝒜 n) :
-    Subtype.val (p := (· ∈ totalPiece ℬ n)) (f.totalMap.f n x) = f x :=
+theorem Hom.totalMap_f_apply (f : Hom X Y) (n : ℤ) (x : X.totalComplex.X n) :
+    Subtype.val (p := (· ∈ totalPiece ℬ n)) (f.totalMap.f n x) =
+      f (Subtype.val (p := (· ∈ totalPiece 𝒜 n)) x) :=
   (rfl)
 
 /-- In each degree, the map of twisted real parts induced by a morphism is the morphism. -/
 @[simp]
-theorem Hom.twistMap_f_apply (f : Hom X Y) (p n : ℤ) (x : X.twistPiece p n) :
-    Subtype.val (p := (· ∈ Y.twistPiece p n)) ((f.twistMap p).f n x) = f x :=
+theorem Hom.twistMap_f_apply (f : Hom X Y) (p n : ℤ) (x : (X.twistComplex p).X n) :
+    Subtype.val (p := (· ∈ Y.twistPiece p n)) ((f.twistMap p).f n x) =
+      f (Subtype.val (p := (· ∈ X.twistPiece p n)) x) :=
   (rfl)
 
 /-- In each degree, the map of Hodge filtration steps induced by a morphism is the morphism. -/
 @[simp]
 theorem Hom.hodgeFiltrationMap_f_apply (f : Hom X Y) (p n : ℤ)
-    (x : hodgeFiltrationPiece 𝒜 p n) :
-    Subtype.val (p := (· ∈ hodgeFiltrationPiece ℬ p n)) ((f.hodgeFiltrationMap p).f n x) = f x :=
+    (x : (X.hodgeFiltrationComplex p).X n) :
+    Subtype.val (p := (· ∈ hodgeFiltrationPiece ℬ p n)) ((f.hodgeFiltrationMap p).f n x) =
+      f (Subtype.val (p := (· ∈ hodgeFiltrationPiece 𝒜 p n)) x) :=
   (rfl)
+
+variable (X) in
+/-- The identity morphism induces the identity of `A`. -/
+@[simp]
+theorem Hom.totalMap_id : (Hom.id X).totalMap = 𝟙 X.totalComplex := by
+  ext n x
+  exact Subtype.ext (by simp)
+
+/-- The map `A ⟶ C` induced by a composite is the composite of the induced maps. -/
+@[reassoc, simp]
+theorem Hom.totalMap_comp (g : Hom Y Z) (f : Hom X Y) :
+    (g.comp f).totalMap = f.totalMap ≫ g.totalMap := by
+  ext n x
+  exact Subtype.ext (by simp)
+
+variable (X) in
+/-- The identity morphism induces the identity of the twisted real part `A_ℝ(p)`. -/
+@[simp]
+theorem Hom.twistMap_id (p : ℤ) : (Hom.id X).twistMap p = 𝟙 (X.twistComplex p) := by
+  ext n x
+  exact Subtype.ext (by simp)
+
+/-- The map of twisted real parts induced by a composite is the composite of the induced maps. -/
+@[reassoc, simp]
+theorem Hom.twistMap_comp (g : Hom Y Z) (f : Hom X Y) (p : ℤ) :
+    (g.comp f).twistMap p = f.twistMap p ≫ g.twistMap p := by
+  ext n x
+  exact Subtype.ext (by simp)
+
+variable (X) in
+/-- The identity morphism induces the identity of the Hodge filtration step `FᵖA`. -/
+@[simp]
+theorem Hom.hodgeFiltrationMap_id (p : ℤ) :
+    (Hom.id X).hodgeFiltrationMap p = 𝟙 (X.hodgeFiltrationComplex p) := by
+  ext n x
+  exact Subtype.ext (by simp)
+
+/-- The map of Hodge filtration steps induced by a composite is the composite of the induced
+maps. -/
+@[reassoc, simp]
+theorem Hom.hodgeFiltrationMap_comp (g : Hom Y Z) (f : Hom X Y) (p : ℤ) :
+    (g.comp f).hodgeFiltrationMap p = f.hodgeFiltrationMap p ≫ g.hodgeFiltrationMap p := by
+  ext n x
+  exact Subtype.ext (by simp)
 
 /-- The inclusions of the twisted real parts commute with the maps induced by a morphism. -/
 @[reassoc (attr := simp)]
 theorem Hom.twistMap_comp_twistToTotal (f : Hom X Y) (p : ℤ) :
     f.twistMap p ≫ Y.twistToTotal p = X.twistToTotal p ≫ f.totalMap := by
   ext n x
-  -- Both composites send `x` to `f x`; the identity morphism enters through `Hom.id_apply`.
-  exact Subtype.ext ((Hom.id_apply (f x.val)).trans (congrArg f (Hom.id_apply x.val)).symm)
+  exact Subtype.ext (by simp)
 
 /-- The inclusions of the Hodge filtration steps commute with the maps induced by a morphism. -/
 @[reassoc (attr := simp)]
@@ -322,8 +389,7 @@ theorem Hom.hodgeFiltrationMap_comp_hodgeFiltrationToTotal (f : Hom X Y) (p : �
     f.hodgeFiltrationMap p ≫ Y.hodgeFiltrationToTotal p =
       X.hodgeFiltrationToTotal p ≫ f.totalMap := by
   ext n x
-  -- Both composites send `x` to `f x`; the identity morphism enters through `Hom.id_apply`.
-  exact Subtype.ext ((Hom.id_apply (f x.val)).trans (congrArg f (Hom.id_apply x.val)).symm)
+  exact Subtype.ext (by simp)
 
 end Hom
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Homotopy
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Basic
+public import TauCeti.Geometry.Hodge.DolbeaultComplex.Filtration
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -105,17 +106,13 @@ local macro "region_omega" : tactic =>
 /-- The term `Kⁿ = (Aⁿ ∩ A_ℝ(p)) × (Aⁿ ∩ FᵖA) × Aⁿ⁻¹` of the Deligne cone, where `Aⁿ` is the sum
 of the types `(r, s)` with `r + s = n` and `FᵖA` the sum of those with `p ≤ r`. -/
 def deligneConePiece (p n : ℤ) : Submodule ℝ (A × A × A) :=
-  ((⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n}, 𝒜 i).restrictScalars ℝ ⊓ X.conj.twist p).prod
-    (((⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1}, 𝒜 i).restrictScalars ℝ).prod
-      ((⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n - 1}, 𝒜 i).restrictScalars ℝ))
+  (X.twistPiece p n).prod ((hodgeFiltrationPiece 𝒜 p n).prod (totalPiece 𝒜 (n - 1)))
 
 variable {X} in
 /-- Membership in a term of the Deligne cone, componentwise. -/
 theorem mem_deligneConePiece {p n : ℤ} {x : A × A × A} :
     x ∈ X.deligneConePiece p n ↔
-      (x.1 ∈ (⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n}, 𝒜 i) ∧ x.1 ∈ X.conj.twist p) ∧
-        x.2.1 ∈ (⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1}, 𝒜 i) ∧
-        x.2.2 ∈ (⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n - 1}, 𝒜 i) :=
+      x.1 ∈ X.twistPiece p n ∧ x.2.1 ∈ hodgeFiltrationPiece 𝒜 p n ∧ x.2.2 ∈ totalPiece 𝒜 (n - 1) :=
   Iff.rfl
 
 /-- The differential `(r, f, ω) ↦ (d r, d f, f - r - d ω)` of the Deligne cone, on the ambient
@@ -143,13 +140,11 @@ variable {X}
 /-- The differential of the Deligne cone carries `Kⁿ` into `Kⁿ⁺¹`. -/
 theorem deligneConeDiff_mem {p n : ℤ} {x : A × A × A} (hx : x ∈ X.deligneConePiece p n) :
     X.deligneConeDiff x ∈ X.deligneConePiece p (n + 1) := by
-  obtain ⟨⟨hr, hr'⟩, hf, hω⟩ := mem_deligneConePiece.1 hx
-  have hn : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1} ⊆ {i | i.1 + i.2 = n} := fun _ hi ↦ hi.1
-  have hf' : x.2.1 ∈ ⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n}, 𝒜 i := mem_iSup_of_subset hn hf
-  refine mem_deligneConePiece.2 ⟨⟨X.d_mem_iSup_degree rfl hr,
-    X.conj.map_mem_twist X.conj (conj_d X) hr'⟩, X.d_mem_iSup (by region_omega) hf, ?_⟩
-  · rw [add_sub_cancel_right]
-    exact sub_mem (sub_mem hf' hr) (X.d_mem_iSup_degree (sub_add_cancel n 1) hω)
+  obtain ⟨hr, hf, hω⟩ := mem_deligneConePiece.1 hx
+  refine mem_deligneConePiece.2 ⟨d_mem_twistPiece hr, d_mem_hodgeFiltrationPiece hf, ?_⟩
+  rw [add_sub_cancel_right]
+  exact sub_mem (sub_mem (hodgeFiltrationPiece_le_totalPiece p n hf) (mem_twistPiece.1 hr).1)
+    (sub_add_cancel n 1 ▸ d_mem_totalPiece hω)
 
 variable (X)
 
@@ -178,9 +173,9 @@ theorem deligneCone_X (p n : ℤ) :
 /-- The differential of the Deligne cone between degrees `n` and `m = n + 1` is the restriction of
 `TauCeti.Hodge.DolbeaultComplex.deligneConeDiff`. -/
 @[simp]
-theorem deligneCone_d_apply (p : ℤ) {n m : ℤ} (h : n + 1 = m) (x : X.deligneConePiece p n) :
+theorem deligneCone_d_apply (p : ℤ) {n m : ℤ} (h : n + 1 = m) (x : (X.deligneCone p).X n) :
     Subtype.val (p := (· ∈ X.deligneConePiece p m)) ((X.deligneCone p).d n m x) =
-      X.deligneConeDiff x := by
+      X.deligneConeDiff (Subtype.val (p := (· ∈ X.deligneConePiece p n)) x) := by
   subst h
   simp only [deligneCone, CochainComplex.of_d, ModuleCat.hom_ofHom]
   -- The terms of `CochainComplex.of` are only definitionally the subtypes `deligneConePiece`, so
@@ -596,7 +591,8 @@ theorem deligneToConeMap_mem {p n : ℤ} {x : A} (hx : x ∈ X.delignePiece p n)
         {i | i.1 + i.2 = n ∧ p ≤ i.1} := fun i hi ↦ ⟨hi.2, hi.1.1⟩
     have hD : {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p} ⊆ {i | i.1 + i.2 = n - 1} :=
       fun _ hi ↦ hi.1
-    rw [deligneToConeMap_of_lt h, mem_deligneConePiece]
+    simp only [deligneToConeMap_of_lt h, mem_deligneConePiece, mem_twistPiece,
+      mem_hodgeFiltrationPiece, mem_totalPiece]
     exact ⟨⟨sub_mem (supportedProj_mem_iSup_of_mem hdx) (supportedProj_mem_iSup_of_mem hdx), ht⟩,
       nsmul_mem (mem_iSup_of_subset hF (supportedProj_mem_iSup_inter hdx)) 2,
       mem_iSup_of_subset hD hx.1⟩
@@ -605,13 +601,15 @@ theorem deligneToConeMap_mem {p n : ℤ} {x : A} (hx : x ∈ X.delignePiece p n)
       fun _ hi ↦ hi.1
     have h₂ : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2} ⊆ {i | i.1 + i.2 = n ∧ p ≤ i.1} :=
       fun _ hi ↦ ⟨hi.1, hi.2.1⟩
-    rw [deligneToConeMap_of_le h, mem_deligneConePiece]
+    simp only [deligneToConeMap_of_le h, mem_deligneConePiece, mem_twistPiece,
+      mem_hodgeFiltrationPiece, mem_totalPiece]
     exact ⟨⟨mem_iSup_of_subset h₁ hx.1, hx.2⟩, mem_iSup_of_subset h₂ hx.1, zero_mem _⟩
 
 /-- The projection carries the term `Kⁿ` of the Deligne cone into `Dⁿ(A, p)`. -/
 theorem coneToDeligneMap_mem {p n : ℤ} {x : A × A × A} (hx : x ∈ X.deligneConePiece p n) :
     X.coneToDeligneMap p n x ∈ X.delignePiece p n := by
-  obtain ⟨⟨hr, hr'⟩, -, hω⟩ := mem_deligneConePiece.1 hx
+  simp only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece, mem_totalPiece] at hx
+  obtain ⟨⟨hr, hr'⟩, -, hω⟩ := hx
   rcases lt_or_ge n (2 * p) with h | h
   · have hS : ∀ i ∈ {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p},
         i.swap ∈ {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p} := by
@@ -640,7 +638,8 @@ theorem coneToDeligneMap_mem {p n : ℤ} {x : A × A × A} (hx : x ∈ X.deligne
 theorem deligneConeContraction_mem {p n : ℤ} {x : A × A × A}
     (hx : x ∈ X.deligneConePiece p (n + 1)) :
     X.deligneConeContraction p x ∈ X.deligneConePiece p n := by
-  obtain ⟨-, -, hω⟩ := mem_deligneConePiece.1 hx
+  simp only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece, mem_totalPiece] at hx
+  obtain ⟨-, -, hω⟩ := hx
   rw [add_sub_cancel_right] at hω
   have hS : ∀ i ∈ {i : ℤ × ℤ | i.1 + i.2 = n}, i.swap ∈ {i : ℤ × ℤ | i.1 + i.2 = n} := by
     region_omega
@@ -648,7 +647,8 @@ theorem deligneConeContraction_mem {p n : ℤ} {x : A × A × A}
     fun _ hi ↦ ⟨hi.2, hi.1⟩
   have hF' : ({i : ℤ × ℤ | p ≤ i.1 ∧ i.2 < p} ∩ {i | i.1 + i.2 = n}) ⊆
       {i | i.1 + i.2 = n ∧ p ≤ i.1} := fun _ hi ↦ ⟨hi.2, hi.1.1⟩
-  rw [deligneConeContraction_eq, mem_deligneConePiece]
+  rw [deligneConeContraction_eq]
+  simp only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece, mem_totalPiece]
   refine ⟨⟨?_, ?_⟩, ?_, zero_mem _⟩
   · rw [contractionFst_apply]
     exact add_mem (X.twistProj_mem_iSup hS p (supportedProj_mem_iSup_of_mem hω))
@@ -729,7 +729,9 @@ theorem deligneToConeMap_coneToDeligneMap {p n : ℤ} {x : A × A × A}
     X.deligneToConeMap p n (X.coneToDeligneMap p n x) =
       X.deligneConeContraction p (X.deligneConeDiff x) +
         X.deligneConeDiff (X.deligneConeContraction p x) + x := by
-  obtain ⟨⟨hr, hr'⟩, hf, hω⟩ := mem_deligneConePiece.1 hx
+  obtain ⟨⟨hr, hr'⟩, hf, hω⟩ := by
+    simpa only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece,
+      mem_totalPiece] using hx
   have hF : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1} ⊆ {i | p ≤ i.1} := fun _ hi ↦ hi.2
   rw [contraction_deligneConeDiff_add hF hr' hf]
   have hdq : X.d (supportedProj 𝒜 {i | i.1 < p ∧ p ≤ i.2} x.2.2) ∈
@@ -794,17 +796,17 @@ noncomputable def coneToDeligne (p : ℤ) : X.deligneCone p ⟶ X.deligneComplex
 /-- In each degree, the inclusion into the Deligne cone is
 `TauCeti.Hodge.DolbeaultComplex.deligneToConeMap`. -/
 @[simp]
-theorem deligneToCone_f_apply (p n : ℤ) (x : X.delignePiece p n) :
+theorem deligneToCone_f_apply (p n : ℤ) (x : (X.deligneComplex p).X n) :
     Subtype.val (p := (· ∈ X.deligneConePiece p n)) ((X.deligneToCone p).f n x) =
-      X.deligneToConeMap p n x :=
+      X.deligneToConeMap p n (Subtype.val (p := (· ∈ X.delignePiece p n)) x) :=
   (rfl)
 
 /-- In each degree, the projection onto the Deligne complex is
 `TauCeti.Hodge.DolbeaultComplex.coneToDeligneMap`. -/
 @[simp]
-theorem coneToDeligne_f_apply (p n : ℤ) (x : X.deligneConePiece p n) :
+theorem coneToDeligne_f_apply (p n : ℤ) (x : (X.deligneCone p).X n) :
     Subtype.val (p := (· ∈ X.delignePiece p n)) ((X.coneToDeligne p).f n x) =
-      X.coneToDeligneMap p n x :=
+      X.coneToDeligneMap p n (Subtype.val (p := (· ∈ X.deligneConePiece p n)) x) :=
   (rfl)
 
 /-- The projection after the inclusion is the identity of the Deligne complex. -/
@@ -913,11 +915,8 @@ variable {X}
 /-- A morphism of real Dolbeault complexes, applied in each coordinate, carries each term of the
 Deligne cone into the corresponding one. -/
 theorem Hom.map_mem_deligneConePiece (f : Hom X Y) {p n : ℤ} {x : A × A × A}
-    (hx : x ∈ X.deligneConePiece p n) : (f x.1, f x.2.1, f x.2.2) ∈ Y.deligneConePiece p n := by
-  obtain ⟨⟨hr, hr'⟩, hf, hω⟩ := mem_deligneConePiece.1 hx
-  exact mem_deligneConePiece.2 ⟨⟨f.map_mem_iSup hr,
-    X.conj.map_mem_twist Y.conj (fun y ↦ (f.map_conj y).symm) hr'⟩, f.map_mem_iSup hf,
-    f.map_mem_iSup hω⟩
+    (hx : x ∈ X.deligneConePiece p n) : (f x.1, f x.2.1, f x.2.2) ∈ Y.deligneConePiece p n :=
+  ⟨f.map_mem_twistPiece hx.1, f.map_mem_hodgeFiltrationPiece hx.2.1, f.map_mem_totalPiece hx.2.2⟩
 
 /-- A morphism of real Dolbeault complexes, applied in each coordinate, commutes with the
 differentials of the Deligne cones. -/
@@ -942,9 +941,11 @@ noncomputable def deligneConeMap (f : Hom X Y) (p : ℤ) : X.deligneCone p ⟶ Y
 /-- In each degree, the map of Deligne cones induced by a morphism applies the morphism in each
 coordinate. -/
 @[simp]
-theorem deligneConeMap_f_apply (f : Hom X Y) (p n : ℤ) (x : X.deligneConePiece p n) :
+theorem deligneConeMap_f_apply (f : Hom X Y) (p n : ℤ) (x : (X.deligneCone p).X n) :
     Subtype.val (p := (· ∈ Y.deligneConePiece p n)) ((deligneConeMap f p).f n x) =
-      (f x.val.1, f x.val.2.1, f x.val.2.2) :=
+      (f (Subtype.val (p := (· ∈ X.deligneConePiece p n)) x).1,
+        f (Subtype.val (p := (· ∈ X.deligneConePiece p n)) x).2.1,
+        f (Subtype.val (p := (· ∈ X.deligneConePiece p n)) x).2.2) :=
   (rfl)
 
 variable (X) in
@@ -952,18 +953,14 @@ variable (X) in
 @[simp]
 theorem deligneConeMap_id (p : ℤ) : deligneConeMap (Hom.id X) p = 𝟙 (X.deligneCone p) := by
   ext n x
-  -- The terms of `deligneCone` are only definitionally the subtypes `deligneConePiece`, so
-  -- `deligneConeMap_f_apply` cannot be rewritten here and is applied up to that unfolding.
-  exact Subtype.ext ((deligneConeMap_f_apply (Hom.id X) p n x).trans (by simp))
+  exact Subtype.ext (by simp)
 
 /-- The map of Deligne cones induced by a composite is the composite of the induced maps. -/
 @[reassoc, simp]
 theorem deligneConeMap_comp (g : Hom Y Z) (f : Hom X Y) (p : ℤ) :
     deligneConeMap (g.comp f) p = deligneConeMap f p ≫ deligneConeMap g p := by
   ext n x
-  -- As in `deligneConeMap_id`, `deligneConeMap_f_apply` is applied up to unfolding the terms.
-  exact Subtype.ext ((deligneConeMap_f_apply (g.comp f) p n x).trans
-    (by simp only [Hom.comp_apply]; rfl))
+  exact Subtype.ext (by simp)
 
 variable [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
 
@@ -1001,20 +998,14 @@ theorem Hom.map_deligneConeContraction (f : Hom X Y) (p : ℤ) (x : A × A × A)
 theorem deligneMap_comp_deligneToCone (f : Hom X Y) (p : ℤ) :
     deligneMap f p ≫ Y.deligneToCone p = X.deligneToCone p ≫ deligneConeMap f p := by
   ext n x
-  -- The terms of the complexes are only definitionally the subtypes, so the value lemmas are
-  -- applied up to that unfolding.
-  exact Subtype.ext (((deligneToCone_f_apply Y p n _).trans
-    (congrArg (Y.deligneToConeMap p n) (deligneMap_f_apply f p n x))).trans
-      (f.map_deligneToConeMap p n x.val).symm)
+  exact Subtype.ext (by simp [← Hom.map_deligneToConeMap])
 
 /-- The projections of the Deligne cones onto the Deligne complexes are natural. -/
 @[reassoc]
 theorem deligneConeMap_comp_coneToDeligne (f : Hom X Y) (p : ℤ) :
     deligneConeMap f p ≫ Y.coneToDeligne p = X.coneToDeligne p ≫ deligneMap f p := by
   ext n x
-  -- As in `deligneMap_comp_deligneToCone`, the value lemmas are applied up to unfolding.
-  exact Subtype.ext ((f.map_coneToDeligneMap p n x.val).symm.trans
-    (deligneMap_f_apply f p n ((X.coneToDeligne p).f n x)).symm)
+  exact Subtype.ext (by simp [Hom.map_coneToDeligneMap])
 
 end Hom
 
