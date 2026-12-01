@@ -7,11 +7,16 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Topology.Algebra.Valued.ValuedField
+public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.Topology.Algebra.Ring.Compact
+import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
-# The residue field of an algebraically closed valued field
+# Residue fields of valued fields
+
+Reduction of valuation-ring units is locally constant because the maximal ideal is open.
 
 Let `K` be a valued field with valuation ring `𝒪[K]` and residue field `𝓀[K]`. If `K` is
 algebraically closed then so is `𝓀[K]`: a monic polynomial over `𝓀[K]` lifts to a monic
@@ -20,6 +25,8 @@ residues are roots of the given polynomial.
 
 ## Main results
 
+* `Valued.isLocallyConstant_unitGroupToResidueFieldUnits`: reduction of valuation-ring units is
+  locally constant for the topology inherited from the field's units.
 * `Valued.instIsAlgClosedResidueField`: the residue field of an algebraically closed valued field
   is algebraically closed.
 
@@ -36,6 +43,26 @@ open scoped Valued
 namespace Valued
 
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
+
+variable (K) in
+/-- Reduction of valuation-ring units is locally constant for the topology inherited from `Kˣ`. -/
+theorem isLocallyConstant_unitGroupToResidueFieldUnits :
+    IsLocallyConstant ((Valued.v (R := K)).valuationSubring.unitGroupToResidueFieldUnits) := by
+  let O := (Valued.v (R := K)).valuationSubring
+  let q (u : O.unitGroup) : O := ↑(O.unitGroupMulEquiv u)
+  have hq : Continuous q := by
+    apply Topology.IsInducing.subtypeVal.continuous_iff.mpr
+    simpa only [Function.comp_def, q, ValuationSubring.coe_unitGroupMulEquiv_apply] using
+      Units.continuous_val.comp (continuous_subtypeVal : Continuous ((↑) : O.unitGroup → Kˣ))
+  let : TopologicalSpace (IsLocalRing.ResidueField O) := ⊥
+  let : DiscreteTopology (IsLocalRing.ResidueField O) := ⟨rfl⟩
+  let : IsTopologicalRing O := O.toSubring.instIsTopologicalRing
+  have hopen : IsOpen (IsLocalRing.maximalIdeal O : Set O) :=
+    TauCeti.isOpen_maximalIdeal_integer (K := K)
+  refine IsLocallyConstant.desc (O.unitGroupToResidueFieldUnits : O.unitGroup → _) Units.val
+    ((IsLocallyConstant.iff_continuous _).mpr ?_) Units.val_injective
+  simpa only [Function.comp_def, q, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
+    ← IsLocalRing.residue_def] using (continuous_residue hopen).comp hq
 
 /-- **The residue field of an algebraically closed valued field is algebraically closed.** -/
 instance instIsAlgClosedResidueField [IsAlgClosed K] : IsAlgClosed 𝓀[K] := by

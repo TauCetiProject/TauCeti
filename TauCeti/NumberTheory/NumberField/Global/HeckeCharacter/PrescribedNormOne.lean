@@ -7,12 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Archimedean
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
-import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.CharacterExtension
-import TauCeti.Topology.Algebra.Ring.Compact
+import TauCeti.Topology.Algebra.Valued.ResidueField
 
 /-!
 # Automorphic characters of norm-one ideles with prescribed local factors
@@ -78,25 +76,20 @@ theorem exists_normOneCharacter_iff (e : InfinitePlace E → ℤ)
         ⟨FiniteAdeleRing.unitsProj E v x, (Valuation.mem_unitGroup_iff _ Valued.v _).2 (by
           simpa only [FiniteAdeleRing.coe_unitsProj_apply] using
             FiniteAdeleRing.mem_integralUnits_iff.1 x.property v)⟩
-      let q (x : integralUnits (𝓞 E) E) : O := ↑(O.unitGroupMulEquiv (u x))
-      have hq : Continuous q := ((Units.continuous_val.comp
-        (FiniteAdeleRing.continuous_unitsProj v)).comp continuous_subtypeVal).subtype_mk _
-      let : TopologicalSpace (IsLocalRing.ResidueField O) := ⊥
-      let : DiscreteTopology (IsLocalRing.ResidueField O) := ⟨rfl⟩
-      have hres : IsLocallyConstant (IsLocalRing.residue O ∘ q) :=
-        (IsLocallyConstant.iff_continuous _).mpr ((IsLocalRing.continuous_residue
-          (by simpa using v.isOpen_maximalIdeal_pow_adicCompletionIntegers (K := E) 1)).comp hq)
-      have hred : Units.val ∘ v.integralUnitsReduction = IsLocalRing.residue O ∘ q := by
-        funext x
-        simp only [Function.comp_apply, v.integralUnitsReduction_eq_of_unitsProj_eq x (u x) rfl]
-        exact O.coe_unitGroupToResidueFieldUnits_apply (u x)
-      exact (((IsLocallyConstant.desc _ _ (hred ▸ hres) Units.val_injective).comp_continuous
-        hg).comp (ψ w)).continuous
+      have hu : Continuous u :=
+        ((FiniteAdeleRing.continuous_unitsProj v).comp continuous_subtypeVal).subtype_mk _
+      have hred : (v.integralUnitsReduction (K := E) : _ → _) =
+          O.unitGroupToResidueFieldUnits ∘ u :=
+        funext fun x ↦ v.integralUnitsReduction_eq_of_unitsProj_eq x (u x) rfl
+      have hres : IsLocallyConstant (v.integralUnitsReduction (K := E)) := by
+        rw [hred]
+        exact (Valued.isLocallyConstant_unitGroupToResidueFieldUnits
+          (v.adicCompletion E)).comp_continuous hu
+      exact ((hres.comp_continuous hg).comp (ψ w)).continuous
     let χ : H →* Circle := (normOneWeightCharacter e).toMonoidHom.domRestrict H * ∏ w : S, χw w
     have hχ (x : H) : χ x = normOneWeightCharacter e x.val * ∏ w : S, χw w x := by
-      simp only [χ, MonoidHom.mul_apply, MonoidHom.domRestrict_apply, MonoidHom.finsetProd_apply]
-      -- Evaluating a continuous homomorphism uses its underlying monoid homomorphism.
-      rfl
+      simp only [χ, MonoidHom.mul_apply, MonoidHom.domRestrict_apply, MonoidHom.finsetProd_apply,
+        ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
     have hc : Continuous χ := by
       rw [funext hχ]
       exact ((normOneWeightCharacter e).continuous.comp continuous_subtypeVal).mul
