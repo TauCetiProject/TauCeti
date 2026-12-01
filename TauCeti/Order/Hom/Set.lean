@@ -22,8 +22,8 @@ exposed in order to compute with it.
 
 The same holds for `OrderIso.Set.univ : univ ≃o α`, evaluated by `OrderIso.Set.univ_apply`, and for
 `StrictMonoOn.orderIso`, the order isomorphism `s ≃o f '' s` induced by a map `f` strictly
-monotone on `s`: `StrictMonoOn.orderIso_apply` evaluates it to `f`. These two lemmas evaluate the
-forward direction only.
+monotone on `s`: `StrictMonoOn.orderIso_apply_coe` evaluates it to `f`. These two lemmas evaluate
+the forward direction only.
 -/
 
 public section
@@ -54,7 +54,7 @@ end OrderIso
 
 /-- **Applying the order isomorphism induced by a strictly monotone map is applying the map.** -/
 @[simp]
-theorem StrictMonoOn.orderIso_apply {α β : Type*} [LinearOrder α] [Preorder β] (f : α → β)
+theorem StrictMonoOn.orderIso_apply_coe {α β : Type*} [LinearOrder α] [Preorder β] (f : α → β)
     (s : Set α) (hf : StrictMonoOn f s) (x : s) : (hf.orderIso f s x : β) = f x :=
   rfl
 
