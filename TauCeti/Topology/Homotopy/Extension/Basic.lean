@@ -32,6 +32,9 @@ with that property to one that extends homotopies with values in a space in any 
 * `TauCeti.HasHomotopyExtensionProperty`: the homotopy extension property of a subset, together
   with `TauCeti.hasHomotopyExtensionProperty_iff` and
   `TauCeti.HasHomotopyExtensionProperty.exists_extension` restating it.
+* `TauCeti.HasHomotopyExtensionProperty.exists_homotopic_eq_on`: a map whose restriction to `A` is
+  homotopic to `k` is homotopic to a map equal to `k` on `A`, for targets in the universe of `X`
+  and with no closedness hypothesis.
 * `TauCeti.hasHomotopyExtensionProperty_iff_exists_retraction`: **a closed subset has the
   homotopy extension property exactly when `{0} × X ∪ I × A` is a retract of `I × X`.**
 * `TauCeti.HasHomotopyExtensionProperty.exists_extension_of_isClosed` and
@@ -128,6 +131,19 @@ theorem HasHomotopyExtensionProperty.exists_extension (h : HasHomotopyExtensionP
     (hH : ∀ a : A, H (0, a) = f a) :
     ∃ G : C(I × X, Y), (∀ x, G (0, x) = f x) ∧ ∀ (t : I) (a : A), G (t, a) = H (t, a) :=
   h f H hH
+
+/-- If the restriction of `f : C(X, Y)` to a subset `A` with the homotopy extension property is
+homotopic to `k : C(A, Y)`, then `f` is homotopic to a map which is `k` on `A`. -/
+theorem HasHomotopyExtensionProperty.exists_homotopic_eq_on (h : HasHomotopyExtensionProperty A)
+    {Y : Type u} [TopologicalSpace Y] (f : C(X, Y)) {k : C(A, Y)}
+    (hk : (f.restrict A).Homotopic k) :
+    ∃ f' : C(X, Y), f.Homotopic f' ∧ ∀ a : A, f' a = k a := by
+  obtain ⟨H⟩ := hk
+  -- Extend the homotopy from `A` to `X`, starting at `f`, and take its end map.
+  obtain ⟨G, hG₀, hG₁⟩ := h.exists_extension f H.toContinuousMap fun a => H.apply_zero a
+  exact ⟨⟨fun x => G (1, x), by fun_prop⟩,
+    ⟨{ toContinuousMap := G, map_zero_left := hG₀, map_one_left := fun _ => rfl }⟩,
+    fun a => (hG₁ 1 a).trans (H.apply_one a)⟩
 
 /-- A retraction of the cylinder `I × X` onto `{0} × X ∪ I × A` solves every homotopy extension
 problem for a closed subset `A ⊆ X`, with values in a space in any universe. -/

@@ -220,16 +220,13 @@ theorem HasHomotopyExtensionProperty.exists_homotopic_invFun_eq_on
     simp only [ContinuousMap.comp_id, ContinuousMap.id_comp, ContinuousMap.comp_assoc] at e₁ e₂
     rw [← ContinuousMap.comp_assoc (subtypeVal B), hι, ContinuousMap.comp_assoc] at e₁
     exact e₁.trans e₂
-  obtain ⟨M⟩ := hM
-  -- Deform `h⁻¹`, following `M` on `B`, to a map `g₁` which is `g₀` on `B`.
-  obtain ⟨G₁, hG₁₀, hG₁₁⟩ := hB.exists_extension h.invFun M.toContinuousMap M.apply_zero
-  let g₁ : C(Y, X) := ⟨fun y => G₁ (1, y), by fun_prop⟩
-  have hg₁ (b : B) : g₁ b = g₀ b := (hG₁₁ 1 b).trans (M.apply_one b)
-  have hg₁h : h.invFun.Homotopic g₁ :=
-    ⟨{ toContinuousMap := G₁
-       map_zero_left := hG₁₀
-       map_one_left := fun _ => rfl }⟩
-  exact ⟨g₁, hg₁h, hg₁⟩
+  -- Deform `h⁻¹`, following this homotopy on `B`, to a map `g₁` which is `g₀` on `B`.
+  have hres : h.invFun.restrict B = h.invFun.comp (subtypeVal B) := by
+    ext
+    simp
+  rw [← hres] at hM
+  obtain ⟨g₁, hg₁h, hg₁⟩ := hB.exists_homotopic_eq_on h.invFun hM
+  exact ⟨g₁, hg₁h, fun b => by simpa using hg₁ b⟩
 
 /-- **Extending a homotopy inverse from the subspaces.** Let `A ⊆ X` and `B ⊆ Y` have the
 homotopy extension property, and let `h : X ≃ₕ Y` restrict to a homotopy equivalence
