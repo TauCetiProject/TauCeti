@@ -39,7 +39,8 @@ Over a unital C⋆-algebra `A`, `TauCeti.CStarModule.opSynthesisLinearMap` and
   `CStarModule.IsParsevalFrame.completeSpace`,
   `TauCeti.CStarModule.isParsevalFrame_iff_isStarProjection_gram_and_synthesis_surjective`
 * `TauCeti.CStarModule.piOpEquiv`, `TauCeti.CStarModule.opSynthesisLinearMap`,
-  `TauCeti.CStarModule.opAnalysisLinearMap`
+  `TauCeti.CStarModule.opAnalysisLinearMap`, `TauCeti.CStarModule.continuous_opAnalysisLinearMap`,
+  `TauCeti.CStarModule.isStrictlyPositive_gram_splitting`
 -/
 
 public section
@@ -221,8 +222,8 @@ theorem _root_.CStarModule.IsParsevalFrame.completeSpace {A ι E : Type*} [Finty
     {x : ι → E} (hx : IsParsevalFrame A x) : CompleteSpace E := by
   let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule A E
   let f : E →ₗᵢ[ℂ] C⋆ᵐᵒᵈ(A, ι → A) :=
-    (AdjointableMap.analysis A x).toContinuousLinearMap.toLinearMap.isometryOfInnerCStarModule
-      fun z ↦ hx.inner_analysis_analysis z z
+    AdjointableMap.toLinearIsometryOfAdjointCompSelfEqId
+      (by rw [AdjointableMap.adjoint_analysis]; exact hx.synthesis_comp_analysis_eq_id)
   exact f.isometry.isUniformInducing.completeSpace
     (Function.LeftInverse.isClosed_range (fun z ↦ by simpa [f] using hx.sum_inner_smul z)
       (AdjointableMap.synthesis A x).continuous f.continuous).isComplete
@@ -293,32 +294,49 @@ theorem inner_piOpEquiv {A ι : Type*} [Fintype ι] [CStarAlgebra A] [PartialOrd
   simp [WithCStarModule.pi_inner, CStarModule.inner_op_op]
 
 variable {A ι E : Type*} [Fintype ι] [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [Module Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
+  [SeminormedAddCommGroup E] [NormedSpace ℂ E] [Module Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
 
 variable (A) in
 /-- Right `A`-linear synthesis map `v ↦ ∑ i, op (v i) • x i` from `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` to `E`. -/
 noncomputable def opSynthesisLinearMap (x : ι → E) : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) →ₗ[Aᵐᵒᵖ] E :=
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   (AdjointableMap.synthesis Aᵐᵒᵖ x).toCoeffLinearMap.comp (piOpEquiv A ι).toLinearMap
 
 @[simp]
 theorem opSynthesisLinearMap_apply (x : ι → E) (v : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)) :
     opSynthesisLinearMap A x v = ∑ i, op (v i) • x i := by
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   simp [opSynthesisLinearMap]
 
 variable (A) in
 /-- Right `A`-linear analysis map `z ↦ (⟨x i, z⟩_A)_i` from `E` to `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)`. -/
 noncomputable def opAnalysisLinearMap (x : ι → E) : E →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) :=
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   (piOpEquiv A ι).symm.toLinearMap.comp (AdjointableMap.analysis Aᵐᵒᵖ x).toCoeffLinearMap
 
 @[simp]
 theorem opAnalysisLinearMap_apply_apply (x : ι → E) (z : E) (i : ι) :
     opAnalysisLinearMap A x z i = unop (inner Aᵐᵒᵖ (x i) z) := by
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   simp [opAnalysisLinearMap]
+
+/-- The right `A`-linear analysis map `opAnalysisLinearMap A x` is continuous. -/
+theorem continuous_opAnalysisLinearMap (x : ι → E) :
+    Continuous (opAnalysisLinearMap A x) := by
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
+  have h1 : Continuous fun z : E ↦ fun i : ι ↦ unop (inner Aᵐᵒᵖ (x i) z) :=
+    continuous_pi fun i ↦ continuous_unop.comp <|
+      ((continuous_apply i).comp ((WithCStarModule.equivL Aᵐᵒᵖ (A := Aᵐᵒᵖ)
+        (E := ι → Aᵐᵒᵖ)).continuous.comp (AdjointableMap.analysis Aᵐᵒᵖ x).continuous)).congr
+        fun z ↦ by simp
+  exact ((WithCStarModule.equivL Aᵐᵒᵖ (A := Aᵐᵒᵖ) (E := ι → A)).symm.continuous.comp h1).congr
+    fun z ↦ by ext i; simp
 
 /-- For a Parseval frame `x`, `opSynthesisLinearMap A x` is a left inverse to
 `opAnalysisLinearMap A x`. -/
 theorem opSynthesisLinearMap_opAnalysisLinearMap {x : ι → E} (hx : IsParsevalFrame Aᵐᵒᵖ x)
     (z : E) : opSynthesisLinearMap A x (opAnalysisLinearMap A x z) = z := by
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   simpa [opSynthesisLinearMap, opAnalysisLinearMap] using
     congrArg (fun S : AdjointableMap Aᵐᵒᵖ E E ↦ S z) hx.synthesis_comp_analysis_eq_id
 
@@ -328,7 +346,7 @@ theorem opAnalysisLinearMap_comp_opSynthesisLinearMap (x : ι → E) :
     (opAnalysisLinearMap A x).comp (opSynthesisLinearMap A x) =
       mulVecLinearMap (CStarMatrix.gram A x) := by
   ext v i
-  simp [opSynthesisLinearMap, opAnalysisLinearMap]
+  simp
 
 /-- Pointwise evaluation of `opAnalysisLinearMap A x` after `opSynthesisLinearMap A x` as
 `mulVecLinearMap (CStarMatrix.gram A x)`. -/
@@ -353,6 +371,7 @@ theorem range_opAnalysisLinearMap {x : ι → E} (hx : IsParsevalFrame Aᵐᵒ�
 product. -/
 theorem inner_opAnalysisLinearMap {x : ι → E} (hx : IsParsevalFrame Aᵐᵒᵖ x) (y z : E) :
     inner Aᵐᵒᵖ (opAnalysisLinearMap A x y) (opAnalysisLinearMap A x z) = inner Aᵐᵒᵖ y z := by
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   calc inner Aᵐᵒᵖ (opAnalysisLinearMap A x y) (opAnalysisLinearMap A x z)
       = inner Aᵐᵒᵖ (piOpEquiv A ι (opAnalysisLinearMap A x y))
           (piOpEquiv A ι (opAnalysisLinearMap A x z)) := (inner_piOpEquiv _ _).symm
@@ -366,6 +385,7 @@ theorem isAdjointPair_opSynthesisLinearMap_opAnalysisLinearMap (x : ι → E) :
     LinearMap.IsAdjointPair (innerₛₗ (A := Aᵐᵒᵖ) (E := C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))).flip
       (innerₛₗ (A := Aᵐᵒᵖ) (E := E)).flip
       (opSynthesisLinearMap A x) (opAnalysisLinearMap A x) := by
+  let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
   rw [isAdjointPair_inner_iff]; intro v z
   calc inner Aᵐᵒᵖ (opSynthesisLinearMap A x v) z
       = inner Aᵐᵒᵖ (AdjointableMap.synthesis Aᵐᵒᵖ x (piOpEquiv A ι v)) z := by
@@ -383,6 +403,55 @@ theorem isAdjointPair_opAnalysisLinearMap_opSynthesisLinearMap (x : ι → E) :
       (innerₛₗ (A := Aᵐᵒᵖ) (E := C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))).flip
       (opAnalysisLinearMap A x) (opSynthesisLinearMap A x) :=
   (isAdjointPair_opSynthesisLinearMap_opAnalysisLinearMap A x).symm_cstarModule
+
+private lemma unop_inner_add_self_le_of_le_smul (x y : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)) {u : A} (hu : 0 ≤ u)
+    {c : ℝ} (hc : 0 ≤ c) (hx : unop (inner Aᵐᵒᵖ x x) ≤ c • u) :
+    unop (inner Aᵐᵒᵖ (x + y) (x + y)) ≤
+      (2 * (1 + c)) • (u + unop (inner Aᵐᵒᵖ y y)) := by
+  have hcombine : c • u + unop (inner Aᵐᵒᵖ y y) ≤
+      (1 + c) • (u + unop (inner Aᵐᵒᵖ y y)) :=
+    (add_le_add (le_add_of_nonneg_left hu)
+      (le_add_of_nonneg_right
+        (smul_nonneg hc (unop_nonneg.mpr (CStarModule.inner_self_nonneg (x := y)))))).trans_eq
+      (by rw [add_add_add_comm, add_smul, one_smul, smul_add])
+  exact (unop_inner_add_add_self_le (A := A) x y).trans
+    (((nsmul_le_nsmul_right ((add_le_add hx le_rfl).trans hcombine) 2).trans_eq
+      (by rw [two_smul, ← two_smul ℝ])).trans_eq (mul_smul _ _ _).symm)
+
+/-- For a right `A`-linear map `f : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) →ₗ[Aᵐᵒᵖ] E'` and a continuous right
+`A`-linear map `g : E' →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)`, the Gram matrix of the splitting family
+`i ↦ (f e_i, e_i - g (f e_i))` in `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, E' × C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))` is strictly positive. -/
+theorem isStrictlyPositive_gram_splitting [DecidableEq ι] {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [Module Aᵐᵒᵖ E'] [CStarModule Aᵐᵒᵖ E']
+    (f : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) →ₗ[Aᵐᵒᵖ] E') (g : E' →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))
+    (hg : Continuous g) :
+    IsStrictlyPositive (CStarMatrix.gram A fun i : ι ↦
+      let e : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) :=
+        (WithCStarModule.equiv Aᵐᵒᵖ (ι → A)).symm (Pi.single i (1 : A))
+      (WithCStarModule.equiv Aᵐᵒᵖ (E' × C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))).symm (f e, e - g (f e))) := by
+  have : IsScalarTower ℂ Aᵐᵒᵖ E' := CStarModule.isScalarTower Aᵐᵒᵖ E'
+  have : IsScalarTower ℂ Aᵐᵒᵖ C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) := CStarModule.isScalarTower _ _
+  let gL : E' →L[ℂ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) := ⟨g.restrictScalars ℂ, hg⟩
+  let S : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, E' × C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)) :=
+    (WithCStarModule.linearEquiv Aᵐᵒᵖ Aᵐᵒᵖ _).symm.toLinearMap ∘ₗ f.prod (LinearMap.id - g ∘ₗ f)
+  have hS_apply (v : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)) :
+      S v = (WithCStarModule.equiv Aᵐᵒᵖ _).symm (f v, v - g (f v)) := by
+    simp [S]
+  have hC : (0 : ℝ) < 2 * (1 + ‖gL‖ ^ 2) := by positivity
+  refine (isStrictlyPositive_algebraMap (inv_pos.mpr hC)).of_le <|
+    (TauCeti.CStarMatrix.algebraMap_le_gram_iff _).mpr fun w ↦ ?_
+  rw [inv_smul_le_iff_of_pos hC]
+  have hw_sum : ∑ i : ι, op (w i) • S ((WithCStarModule.equiv Aᵐᵒᵖ (ι → A)).symm (Pi.single i 1)) =
+      S w := by
+    simp_rw [← map_smul, ← map_sum, WithCStarModule.sum_op_smul_single_one]
+  simp_rw [← hS_apply]
+  rw [hw_sum, hS_apply w, WithCStarModule.prod_inner, WithCStarModule.equiv_symm_fst,
+    WithCStarModule.equiv_symm_snd, unop_add]
+  have hg_le : unop (inner Aᵐᵒᵖ (g (f w)) (g (f w))) ≤
+      ‖gL‖ ^ 2 • unop (inner Aᵐᵒᵖ (f w) (f w)) :=
+    gL.unop_inner_map_map_le_norm_sq_smul (fun b z ↦ g.map_smul (op b) z) (f w)
+  simpa only [add_sub_cancel] using unop_inner_add_self_le_of_le_smul (g (f w)) (w - g (f w))
+    (unop_nonneg.mpr CStarModule.inner_self_nonneg) (sq_nonneg ‖gL‖) hg_le
 
 end OpLinear
 

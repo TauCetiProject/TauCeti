@@ -583,29 +583,6 @@ lemma unop_inner_add_add_self_le {A E : Type*} [NonUnitalRing A] [StarRing A] [M
   simpa only [unop_smul, unop_add] using
     unop_le_unop.mpr (inner_add_add_self_le (A := Aᵐᵒᵖ) x y)
 
-/-- Scalar-order combine bound for nonnegative elements: if `0 ≤ u`, `0 ≤ v`, and `0 ≤ c`, then
-`c • u + v ≤ (1 + c) • (u + v)`. -/
-lemma smul_add_le_one_add_smul {A : Type*} [AddCommMonoid A] [PartialOrder A]
-    [IsOrderedAddMonoid A] [Module ℝ A] [PosSMulMono ℝ A] {u v : A} (hu : 0 ≤ u) (hv : 0 ≤ v)
-    {c : ℝ} (hc : 0 ≤ c) : c • u + v ≤ (1 + c) • (u + v) :=
-  (add_le_add (le_add_of_nonneg_left hu) (le_add_of_nonneg_right (smul_nonneg hc hv))).trans_eq
-    (by rw [add_add_add_comm, add_smul, one_smul, smul_add])
-
-/-- Parallelogram lower-bound helper for a sum of two vectors when the first vector satisfies
-`⟨x, x⟩_A ≤ c • u` with `0 ≤ u` and `0 ≤ c`:
-`⟨x + y, x + y⟩_A ≤ (2 * (1 + c)) • (u + ⟨y, y⟩_A)`. -/
-lemma unop_inner_add_self_le_of_le_smul {A E : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A]
-    [PartialOrder A] [Norm Aᵐᵒᵖ] [IsOrderedAddMonoid A] [Module ℝ A] [PosSMulMono ℝ A]
-    [AddCommGroup E] [Module ℂ E] [SMul Aᵐᵒᵖ E] [Norm E] [CStarModule Aᵐᵒᵖ E]
-    (x y : E) {u : A} (hu : 0 ≤ u) {c : ℝ} (hc : 0 ≤ c)
-    (hx : unop (inner Aᵐᵒᵖ x x) ≤ c • u) :
-    unop (inner Aᵐᵒᵖ (x + y) (x + y)) ≤
-      (2 * (1 + c)) • (u + unop (inner Aᵐᵒᵖ y y)) :=
-  (unop_inner_add_add_self_le (A := A) x y).trans
-    (((nsmul_le_nsmul_right ((add_le_add hx le_rfl).trans
-      (smul_add_le_one_add_smul hu (unop_nonneg.mpr CStarModule.inner_self_nonneg) hc)) 2).trans_eq
-      (by rw [two_smul, ← two_smul ℝ])).trans_eq (mul_smul _ _ _).symm)
-
 end Parallelogram
 
 /-! ### Paschke's inequality -/

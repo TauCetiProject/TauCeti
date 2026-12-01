@@ -101,17 +101,15 @@ theorem _root_.CStarModule.IsParsevalFrame.equivRangeGram_symm_apply {x : ι →
   exact opSynthesisLinearMap_apply x u.val
 
 /-- The forward map of `hx.equivRangeGram` sends `z` to `opAnalysisLinearMap A x z`. -/
-theorem _root_.CStarModule.IsParsevalFrame.coe_equivRangeGram_apply
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [Module Aᵐᵒᵖ E']
-    [CStarModule Aᵐᵒᵖ E'] {x : ι → E'} (hx : IsParsevalFrame Aᵐᵒᵖ x) (z : E') :
+theorem _root_.CStarModule.IsParsevalFrame.coe_equivRangeGram_apply {x : ι → E}
+    (hx : IsParsevalFrame Aᵐᵒᵖ x) (z : E) :
     (hx.equivRangeGram z : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)) = opAnalysisLinearMap A x z := by
   ext i
   rw [hx.coe_equivRangeGram_apply_apply, opAnalysisLinearMap_apply_apply]
 
 /-- The inverse map of `hx.equivRangeGram` sends `u` to `opSynthesisLinearMap A x u.val`. -/
-theorem _root_.CStarModule.IsParsevalFrame.equivRangeGram_symm_eq
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [Module Aᵐᵒᵖ E']
-    [CStarModule Aᵐᵒᵖ E'] {x : ι → E'} (hx : IsParsevalFrame Aᵐᵒᵖ x)
+theorem _root_.CStarModule.IsParsevalFrame.equivRangeGram_symm_eq {x : ι → E}
+    (hx : IsParsevalFrame Aᵐᵒᵖ x)
     (u : LinearMap.range (mulVecLinearMap (CStarMatrix.gram A x))) :
     hx.equivRangeGram.symm u = opSynthesisLinearMap A x u.val := by
   rw [hx.equivRangeGram_symm_apply, opSynthesisLinearMap_apply]
@@ -212,30 +210,6 @@ variable {A E : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [SeminormedAddCommGroup E] [NormedSpace ℂ E] [Module Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
   [CompleteSpace E]
 
-private theorem isStrictlyPositive_gram_splitting {ι E' : Type*} [Fintype ι] [DecidableEq ι]
-    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [Module Aᵐᵒᵖ E'] [CStarModule Aᵐᵒᵖ E']
-    [CompleteSpace E'] (f : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) →ₗ[Aᵐᵒᵖ] E')
-    (g : E' →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)) (hfg : f ∘ₗ g = LinearMap.id) :
-    IsStrictlyPositive (CStarMatrix.gram A (splittingFamily f g)) := by
-  have : IsScalarTower ℂ Aᵐᵒᵖ E' := CStarModule.isScalarTower Aᵐᵒᵖ E'
-  have : IsScalarTower ℂ Aᵐᵒᵖ C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) := CStarModule.isScalarTower _ _
-  let gL : E' →L[ℂ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) :=
-    ⟨g.restrictScalars ℂ, f.continuous_rightInverse_of_comp_eq_id_of_finite_pi_cstarModule g hfg⟩
-  have hC : (0 : ℝ) < 2 * (1 + ‖gL‖ ^ 2) := by positivity
-  refine (isStrictlyPositive_algebraMap (inv_pos.mpr hC)).of_le <|
-    (TauCeti.CStarMatrix.algebraMap_le_gram_iff (splittingFamily f g)).mpr fun w ↦ ?_
-  rw [inv_smul_le_iff_of_pos hC]
-  have hw_sum : ∑ i, op (w i) • splittingFamily f g i = splittingMap f g w := by
-    simp_rw [splittingFamily, ← map_smul, ← map_sum, stdBasis,
-      WithCStarModule.sum_op_smul_single_one]
-  rw [hw_sum, splittingMap_apply f g w, WithCStarModule.prod_inner, WithCStarModule.equiv_symm_fst,
-    WithCStarModule.equiv_symm_snd, unop_add]
-  have hg_le : unop (inner Aᵐᵒᵖ (g (f w)) (g (f w))) ≤
-      ‖gL‖ ^ 2 • unop (inner Aᵐᵒᵖ (f w) (f w)) :=
-    gL.unop_inner_map_map_le_norm_sq_smul (fun b z ↦ g.map_smul (op b) z) (f w)
-  simpa only [add_sub_cancel] using unop_inner_add_self_le_of_le_smul (A := A) (g (f w))
-    (w - g (f w)) (unop_nonneg.mpr CStarModule.inner_self_nonneg) (sq_nonneg ‖gL‖) hg_le
-
 /-- Any complete right Hilbert `A`-module `E` that splits as a right `A`-linear retract of
 `C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)` (`f ∘ₗ g = LinearMap.id`) admits an `ι`-indexed Parseval frame. -/
 theorem exists_isParsevalFrame_of_comp_eq_id {ι : Type*} [Fintype ι]
@@ -243,8 +217,15 @@ theorem exists_isParsevalFrame_of_comp_eq_id {ι : Type*} [Fintype ι]
     (hfg : f ∘ₗ g = LinearMap.id) : ∃ x : ι → E, IsParsevalFrame Aᵐᵒᵖ x := by
   classical
   let : NormedAddCommGroup E := normedAddCommGroupOfCStarModule Aᵐᵒᵖ E
-  have hsp : IsStrictlyPositive (CStarMatrix.gram A (splittingFamily f g)) :=
-    isStrictlyPositive_gram_splitting f g hfg
+  have hsp : IsStrictlyPositive (CStarMatrix.gram A (splittingFamily f g)) := by
+    have hfam : splittingFamily f g = fun i : ι ↦
+        let e : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) :=
+          (WithCStarModule.equiv Aᵐᵒᵖ (ι → A)).symm (Pi.single i (1 : A))
+        (WithCStarModule.equiv Aᵐᵒᵖ (E × C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))).symm (f e, e - g (f e)) := by
+      ext i; simp [splittingFamily, splittingMap_apply, stdBasis]
+    rw [hfam]
+    exact TauCeti.CStarModule.isStrictlyPositive_gram_splitting f g
+      (f.continuous_rightInverse_of_comp_eq_id_of_finite_pi_cstarModule g hfg)
   let B := CFC.sqrt (Ring.inverse (CStarMatrix.gram A (splittingFamily f g)))
   let S := CFC.sqrt (CStarMatrix.gram A (splittingFamily f g))
   have hgram_η : CStarMatrix.gram A (fun j ↦ ∑ k, op (B k j) • splittingFamily f g k) = 1 :=

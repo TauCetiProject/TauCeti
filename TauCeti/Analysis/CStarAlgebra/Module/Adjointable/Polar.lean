@@ -9,23 +9,28 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Order
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 
 /-!
-# Polar decomposition of invertible adjointable maps
+# Polar decomposition of bounded-below and invertible adjointable maps
 
 Over a (possibly non-unital) C⋆-algebra `A`, any adjointable operator `T : AdjointableMap A E F`
-on a complete Hilbert C⋆-module `E` that admits a bounded complex-linear two-sided inverse
-`T_inv : F →L[ℂ] E` has a strictly positive square `T* ∘ T`
-(`TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_leftInverse`), hence an invertible
-modulus `|T|` (`TauCeti.AdjointableMap.isUnit_abs_of_leftInverse`), and a unitary polar factor
-`U = T ∘ |T|⁻¹ : CStarModuleUnitary A E F` (`TauCeti.AdjointableMap.polarUnitary`) satisfying
-`U (|T| x) = T x` (`TauCeti.AdjointableMap.polarUnitary_apply_abs`). It also establishes uniqueness
-of the positive self-adjoint modulus `|T|` (`TauCeti.AdjointableMap.eq_abs_of_inner_eq`).
+on a complete Hilbert C⋆-module `E` that is bounded below (`∀ z, ‖z‖ ≤ C * ‖T z‖`) has a strictly
+positive square `T* ∘ T` (`TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_norm_le`)
+and an invertible modulus `|T|` (`TauCeti.AdjointableMap.isUnit_abs_of_norm_le`). In particular,
+this holds when `T` admits a bounded complex-linear left inverse `T_inv : F →L[ℂ] E`
+(`TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_leftInverse`,
+`TauCeti.AdjointableMap.isUnit_abs_of_leftInverse`). When `T` also has a right inverse `T_inv`, it
+admits a unitary polar factor `U = T ∘ |T|⁻¹ : CStarModuleUnitary A E F`
+(`TauCeti.AdjointableMap.polarUnitary`) satisfying `U (|T| x) = T x`
+(`TauCeti.AdjointableMap.polarUnitary_apply_abs`). This file also establishes uniqueness of the
+positive self-adjoint modulus `|T|` (`TauCeti.AdjointableMap.eq_abs_of_inner_eq`).
 
 ## Main declarations
 
-* `TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_leftInverse`: strict positivity
-  of `T* ∘ T` when `T` has a bounded complex-linear two-sided inverse.
-* `TauCeti.AdjointableMap.isUnit_abs_of_leftInverse`: invertibility of `T.abs` under the same
-  hypothesis.
+* `TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_norm_le`,
+  `TauCeti.AdjointableMap.isUnit_abs_of_norm_le`: strict positivity of `T* ∘ T` and invertibility
+  of `T.abs` for bounded-below `T`.
+* `TauCeti.AdjointableMap.isStrictlyPositive_adjoint_comp_self_of_leftInverse`,
+  `TauCeti.AdjointableMap.isUnit_abs_of_leftInverse`: specializations when `T` has a bounded
+  complex-linear left inverse.
 * `TauCeti.AdjointableMap.polarUnitary`, `TauCeti.AdjointableMap.polarUnitary_apply_abs`,
   `TauCeti.AdjointableMap.polarUnitary_symm_map`, `TauCeti.AdjointableMap.polarUnitary_symm_apply`:
   unitary polar factor `U = T ∘ |T|⁻¹` and its characteristic evaluation identities.
@@ -49,65 +54,76 @@ variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
-/-- Over any (possibly non-unital) C⋆-algebra `A`, if `T : AdjointableMap A E F` has a bounded
-complex-linear two-sided inverse `T_inv : F →L[ℂ] E`, then `T* ∘ T` is strictly positive in
-`AdjointableMap A E E`. -/
-theorem isStrictlyPositive_adjoint_comp_self_of_leftInverse (T : AdjointableMap A E F)
-    {T_inv : F →L[ℂ] E} (hleft : Function.LeftInverse T_inv T)
-    (hright : Function.RightInverse T_inv T) :
+/-- Over any (possibly non-unital) C⋆-algebra `A`, if `T : AdjointableMap A E F` is bounded below
+(`∀ z, ‖z‖ ≤ C * ‖T z‖`), then `T* ∘ T` is strictly positive in `AdjointableMap A E E`. -/
+theorem isStrictlyPositive_adjoint_comp_self_of_norm_le (T : AdjointableMap A E F) {C : ℝ}
+    (hC : ∀ z : E, ‖z‖ ≤ C * ‖T z‖) :
     IsStrictlyPositive (T.adjoint.comp T) := by
-  have hpos : (0 : ℝ) < 1 + ‖T_inv‖ ^ 2 := by positivity
+  have hpos : (0 : ℝ) < 1 + C ^ 2 := by positivity
   refine (isStrictlyPositive_algebraMap (inv_pos.mpr hpos)).of_le ?_
   rw [AdjointableMap.le_iff_forall_inner_le]
   intro z
   rw [AdjointableMap.algebraMap_apply, AdjointableMap.comp_apply, T.adjoint_inner_right]
-  have hTinv_smul (a : A) (y : F) : T_inv (a • y) = a • T_inv y := by
-    calc T_inv (a • y) = T_inv (a • T (T_inv y)) := by rw [hright y]
-      _ = T_inv (T (a • T_inv y)) := by rw [T.map_smul_coeff]
-      _ = a • T_inv y := hleft _
-  have hpas : inner A z z ≤ ‖T_inv‖ ^ 2 • inner A (T z) (T z) := by
-    simpa [hleft z] using ContinuousLinearMap.inner_map_map_le_norm_sq_smul T_inv hTinv_smul (T z)
+  have hpas : inner A z z ≤ C ^ 2 • inner A (T z) (T z) :=
+    TauCeti.CStarModule.inner_self_le_of_norm_smul_le (T z) z fun a ↦ by
+      simpa only [T.map_smul_coeff] using hC (a • z)
   rw [← Complex.coe_smul, inner_smul_right_complex, Complex.coe_smul]
-  calc (1 + ‖T_inv‖ ^ 2)⁻¹ • inner A z z
-      ≤ (1 + ‖T_inv‖ ^ 2)⁻¹ • ((1 + ‖T_inv‖ ^ 2) • inner A (T z) (T z)) := by
+  calc (1 + C ^ 2)⁻¹ • inner A z z
+      ≤ (1 + C ^ 2)⁻¹ • ((1 + C ^ 2) • inner A (T z) (T z)) := by
         refine smul_le_smul_of_nonneg_left (hpas.trans ?_) (by positivity)
         exact smul_le_smul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) inner_self_nonneg
     _ = inner A (T z) (T z) := by rw [smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
 
-/-- If `T : AdjointableMap A E F` has a bounded complex-linear two-sided inverse `T_inv`, then its
-modulus `T.abs = √(T* ∘ T)` is a unit in `AdjointableMap A E E`. -/
-theorem isUnit_abs_of_leftInverse (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) :
+/-- If `T : AdjointableMap A E F` is bounded below (`∀ z, ‖z‖ ≤ C * ‖T z‖`), then its modulus
+`T.abs = √(T* ∘ T)` is a unit in `AdjointableMap A E E`. -/
+theorem isUnit_abs_of_norm_le (T : AdjointableMap A E F) {C : ℝ}
+    (hC : ∀ z : E, ‖z‖ ≤ C * ‖T z‖) :
     IsUnit T.abs := by
   have hu_sq : IsUnit (T.abs * T.abs) := by
     rw [AdjointableMap.abs_mul_abs]
     exact (IsStrictlyPositive.iff_of_unital.mp
-      (isStrictlyPositive_adjoint_comp_self_of_leftInverse T hleft hright)).2
+      (isStrictlyPositive_adjoint_comp_self_of_norm_le T hC)).2
   exact ((Commute.refl _).isUnit_mul_iff.mp hu_sq).1
 
+/-- Over any (possibly non-unital) C⋆-algebra `A`, if `T : AdjointableMap A E F` has a bounded
+complex-linear left inverse `T_inv : F →L[ℂ] E`, then `T* ∘ T` is strictly positive in
+`AdjointableMap A E E`. -/
+theorem isStrictlyPositive_adjoint_comp_self_of_leftInverse (T : AdjointableMap A E F)
+    {T_inv : F →L[ℂ] E} (hleft : Function.LeftInverse T_inv T) :
+    IsStrictlyPositive (T.adjoint.comp T) :=
+  T.isStrictlyPositive_adjoint_comp_self_of_norm_le fun z ↦ by
+    simpa [hleft z] using T_inv.le_opNorm (T z)
+
+/-- If `T : AdjointableMap A E F` has a bounded complex-linear left inverse `T_inv`, then its
+modulus `T.abs = √(T* ∘ T)` is a unit in `AdjointableMap A E E`. -/
+theorem isUnit_abs_of_leftInverse (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
+    (hleft : Function.LeftInverse T_inv T) :
+    IsUnit T.abs :=
+  T.isUnit_abs_of_norm_le fun z ↦ by simpa [hleft z] using T_inv.le_opNorm (T z)
+
 private noncomputable def invAbs (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
-    (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) :
+    (hleft : Function.LeftInverse T_inv T) :
     AdjointableMap A E E :=
-  ((T.isUnit_abs_of_leftInverse hleft hright).unit⁻¹ : (AdjointableMap A E E)ˣ)
+  ((T.isUnit_abs_of_leftInverse hleft).unit⁻¹ : (AdjointableMap A E E)ˣ)
 
 /-- Unitary polar factor `U = T ∘ |T|⁻¹ : CStarModuleUnitary A E F` of an adjointable operator
 `T : AdjointableMap A E F` with a bounded complex-linear two-sided inverse `T_inv`. -/
 noncomputable def polarUnitary (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
     (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) :
     CStarModuleUnitary A E F :=
-  CStarModuleUnitary.ofSurjective (fun x ↦ T (T.invAbs hleft hright x))
+  CStarModuleUnitary.ofSurjective (fun x ↦ T (T.invAbs hleft x))
     (fun y ↦ ⟨T.abs (T_inv y), by
-      have hinv_mul : T.invAbs hleft hright * T.abs = 1 :=
-        (T.isUnit_abs_of_leftInverse hleft hright).val_inv_mul
+      have hinv_mul : T.invAbs hleft * T.abs = 1 :=
+        (T.isUnit_abs_of_leftInverse hleft).val_inv_mul
       dsimp only
-      rw [← AdjointableMap.comp_apply (T.invAbs hleft hright) T.abs,
+      rw [← AdjointableMap.comp_apply (T.invAbs hleft) T.abs,
         ← AdjointableMap.mul_def, hinv_mul, AdjointableMap.one_def, AdjointableMap.id_apply,
         hright y]⟩)
     (fun x y ↦ by
-      have hmul : T.abs * T.invAbs hleft hright = 1 :=
-        (T.isUnit_abs_of_leftInverse hleft hright).mul_val_inv
-      rw [← T.inner_abs_abs, ← AdjointableMap.comp_apply T.abs (T.invAbs hleft hright),
-        ← AdjointableMap.comp_apply T.abs (T.invAbs hleft hright), ← AdjointableMap.mul_def, hmul,
+      have hmul : T.abs * T.invAbs hleft = 1 :=
+        (T.isUnit_abs_of_leftInverse hleft).mul_val_inv
+      rw [← T.inner_abs_abs, ← AdjointableMap.comp_apply T.abs (T.invAbs hleft),
+        ← AdjointableMap.comp_apply T.abs (T.invAbs hleft), ← AdjointableMap.mul_def, hmul,
         AdjointableMap.one_def]
       simp_rw [AdjointableMap.id_apply])
 
@@ -116,14 +132,14 @@ noncomputable def polarUnitary (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E
 theorem polarUnitary_apply_abs (T : AdjointableMap A E F) {T_inv : F →L[ℂ] E}
     (hleft : Function.LeftInverse T_inv T) (hright : Function.RightInverse T_inv T) (x : E) :
     T.polarUnitary hleft hright (T.abs x) = T x := by
-  have hinv_mul : T.invAbs hleft hright * T.abs = 1 :=
-    (T.isUnit_abs_of_leftInverse hleft hright).val_inv_mul
+  have hinv_mul : T.invAbs hleft * T.abs = 1 :=
+    (T.isUnit_abs_of_leftInverse hleft).val_inv_mul
   calc T.polarUnitary hleft hright (T.abs x)
-      = T (T.invAbs hleft hright (T.abs x)) := by
+      = T (T.invAbs hleft (T.abs x)) := by
           rw [polarUnitary]
           exact CStarModuleUnitary.ofSurjective_apply _ _ _ (T.abs x)
     _ = T x := by
-          rw [← AdjointableMap.comp_apply (T.invAbs hleft hright) T.abs,
+          rw [← AdjointableMap.comp_apply (T.invAbs hleft) T.abs,
             ← AdjointableMap.mul_def, hinv_mul, AdjointableMap.one_def, AdjointableMap.id_apply]
 
 /-- Applying the inverse polar unitary to `T x` recovers `|T| x`. -/

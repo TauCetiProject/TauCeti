@@ -861,11 +861,11 @@ theorem equivLinearIsometryEquiv_symm_apply (f : E ≃ₗᵢ[A] F) (x : E) :
     (equivLinearIsometryEquiv.symm f : CStarModuleUnitary A E F) x = f x := (rfl)
 
 @[simp]
-theorem equivLinearIsometryEquiv_symm_symm_apply (U : CStarModuleUnitary A E F) (y : F) :
+theorem equivLinearIsometryEquiv_apply_symm_apply (U : CStarModuleUnitary A E F) (y : F) :
     (equivLinearIsometryEquiv U).symm y = U.symm y := (rfl)
 
 @[simp]
-theorem symm_equivLinearIsometryEquiv_symm_apply (f : E ≃ₗᵢ[A] F) (y : F) :
+theorem equivLinearIsometryEquiv_symm_apply_symm_apply (f : E ≃ₗᵢ[A] F) (y : F) :
     (equivLinearIsometryEquiv.symm f).symm y = f.symm y := (rfl)
 
 end TauCeti.CStarModuleUnitary

@@ -154,17 +154,10 @@ private theorem equivSymmCLM_rightInverse {x : ι → E} (hx : IsParsevalFrame A
     (T : E ≃ₗ[Aᵐᵒᵖ] F) : Function.RightInverse (equivSymmCLM hx T) (equivAdjointableMap hx T) :=
   fun w ↦ by simp [equivSymmCLM, equivAdjointableMap]
 
-private theorem inner_le_norm_sq_smul_equivSymmCLM {x : ι → E} (hx : IsParsevalFrame Aᵐᵒᵖ x)
-    (T : E ≃ₗ[Aᵐᵒᵖ] F) (z : E) :
-    inner Aᵐᵒᵖ z z ≤ ‖equivSymmCLM hx T‖ ^ 2 • inner Aᵐᵒᵖ (T z) (T z) := by
-  have h := ContinuousLinearMap.inner_map_map_le_norm_sq_smul (equivSymmCLM hx T)
-    (fun a y ↦ (T.symm.map_smul a y : _)) (T z)
-  simpa [equivSymmCLM] using h
-
 private noncomputable def polarModulusAux {x : ι → E} (hx : IsParsevalFrame Aᵐᵒᵖ x)
     (T : E ≃ₗ[Aᵐᵒᵖ] F) : E ≃ₗ[Aᵐᵒᵖ] E :=
   let hunit := (equivAdjointableMap hx T).isUnit_abs_of_leftInverse
-    (equivSymmCLM_leftInverse hx T) (equivSymmCLM_rightInverse hx T)
+    (equivSymmCLM_leftInverse hx T)
   LinearEquiv.ofBijective (equivAdjointableMap hx T).abs.toCoeffLinearMap
     ((Module.End.isUnit_iff _).mp (by simpa using hunit.map AdjointableMap.toCoeffLinearMapRingHom))
 
@@ -314,56 +307,32 @@ theorem _root_.CStarModule.IsParsevalFrame.isStrictlyPositive_polarMatrix [Decid
       ← CStarMatrix.gram_apply (A := A) (x := fun k ↦ mulVecCLM (1 - p) (e k)),
       hp.one_sub.gram_mulVecCLM_single_one]
   rw [hgram]
-  let T_inv := equivSymmCLM hx T
-  have hC : (0 : ℝ) < 1 + ‖T_inv‖ ^ 2 := by positivity
-  refine (isStrictlyPositive_algebraMap (inv_pos.mpr hC)).of_le <|
-    (CStarMatrix.algebraMap_le_gram_iff y).mpr fun w ↦ ?_
-  rw [inv_smul_le_iff_of_pos hC]
-  let z : E := opSynthesisLinearMap A x w
-  let π₂ := _root_.WithCStarModule.sndLinearMap Aᵐᵒᵖ Aᵐᵒᵖ F C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)
-  have hw_fst : (∑ i, op (w i) • y i).fst = T z := by
-    rw [← _root_.WithCStarModule.fstLinearMap_apply Aᵐᵒᵖ Aᵐᵒᵖ, map_sum]
-    simp [y, z]
-  have hw_snd : (∑ i, op (w i) • y i).snd = mulVecCLM (1 - p) w := by
-    rw [← _root_.WithCStarModule.sndLinearMap_apply Aᵐᵒᵖ Aᵐᵒᵖ, map_sum]
-    calc ∑ i, π₂ (op (w i) • y i)
-        = ∑ i, op (w i) • mulVecLinearMap (1 - p) (e i) := by
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          simp [π₂, y, ← CStarMatrix.coe_mulVecLinearMap]
-      _ = mulVecLinearMap (1 - p) (∑ i, op (w i) • e i) := by simp_rw [map_sum, map_smul]
-      _ = mulVecCLM (1 - p) w := by
-          rw [WithCStarModule.sum_op_smul_single_one, CStarMatrix.coe_mulVecLinearMap]
-  rw [WithCStarModule.prod_inner, hw_fst, hw_snd, unop_add]
-  let P : AdjointableMap Aᵐᵒᵖ C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) :=
-    AdjointableMap.ofAdjointPair (mulVecCLM p) (mulVecCLM p) fun u v ↦ by
-      have h := (CStarMatrix.isAdjointPair_mulVecCLM_conjTranspose p).inner_eq_cstarModule u v
-      rwa [← CStarMatrix.star_eq_conjTranspose, hp.isSelfAdjoint.star_eq] at h
-  have hP : IsStarProjection P :=
-    { isIdempotentElem := AdjointableMap.ext fun v ↦ by
-        simp [mul_apply_eq_comp, P, hp.isIdempotentElem.eq]
-      isSelfAdjoint := by
-        rw [IsSelfAdjoint, AdjointableMap.star_eq_adjoint]
-        exact AdjointableMap.ext fun v ↦ by simp [P] }
-  have hp_gram : inner Aᵐᵒᵖ (P w) (P w) = inner Aᵐᵒᵖ z z := by
-    calc inner Aᵐᵒᵖ (P w) (P w)
-        = inner Aᵐᵒᵖ (mulVecCLM p w) (mulVecCLM p w) := by simp [P]
-      _ = inner Aᵐᵒᵖ (opAnalysisLinearMap A x z) (opAnalysisLinearMap A x z) := by
-          rw [← CStarMatrix.coe_mulVecLinearMap, ← opAnalysisLinearMap_opSynthesisLinearMap]
-      _ = inner Aᵐᵒᵖ z z := inner_opAnalysisLinearMap hx z z
-  have h1P : (1 - P) w = mulVecCLM (1 - p) w := by
-    rw [sub_apply, one_apply_eq_self, map_sub, CStarMatrix.mulVecCLM_one,
-      sub_apply, ContinuousLinearMap.id_apply, AdjointableMap.ofAdjointPair_apply]
-  have hw_orth : unop (inner Aᵐᵒᵖ w w) =
-      unop (inner Aᵐᵒᵖ z z) + unop (inner Aᵐᵒᵖ (mulVecCLM (1 - p) w) (mulVecCLM (1 - p) w)) := by
-    have h := congrArg unop (AdjointableMap.inner_eq_add_inner_one_sub_of_isStarProjection hP w w)
-    rwa [hp_gram, h1P, unop_add] at h
-  have hT_le : unop (inner Aᵐᵒᵖ z z) ≤ ‖T_inv‖ ^ 2 • unop (inner Aᵐᵒᵖ (T z) (T z)) := by
-    simpa only [unop_smul] using unop_le_unop.mpr (inner_le_norm_sq_smul_equivSymmCLM hx T z)
-  rw [hw_orth]
-  exact (add_le_add hT_le le_rfl).trans
-    (smul_add_le_one_add_smul (unop_nonneg.mpr (CStarModule.inner_self_nonneg (A := Aᵐᵒᵖ)))
-      (unop_nonneg.mpr (CStarModule.inner_self_nonneg (A := Aᵐᵒᵖ) (E := C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))))
-      (sq_nonneg _))
+  let f : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) →ₗ[Aᵐᵒᵖ] F := T.toLinearMap.comp (opSynthesisLinearMap A x)
+  let g : F →ₗ[Aᵐᵒᵖ] C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A) := (opAnalysisLinearMap A x).comp T.symm.toLinearMap
+  have hg : Continuous g := by
+    have hEq :
+        (⇑g : F → C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A)) = fun w ↦ opAnalysisLinearMap A x (equivSymmCLM hx T w) :=
+      funext fun w ↦ by simp [g, equivSymmCLM]
+    rw [hEq]
+    exact (continuous_opAnalysisLinearMap x).comp (equivSymmCLM hx T).continuous
+  have hy_eq : y = fun i : ι ↦
+      (WithCStarModule.equiv Aᵐᵒᵖ (F × C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))).symm (f (e i), e i - g (f (e i))) := by
+    funext i
+    have hfe : opSynthesisLinearMap A x (e i) = x i := by
+      rw [opSynthesisLinearMap_apply, Finset.sum_eq_single i]
+      · simp [e]
+      · intro j _ hj
+        simp [e, Pi.single_eq_of_ne hj]
+      · simp
+    refine congrArg (WithCStarModule.equiv Aᵐᵒᵖ (F × C⋆ᵐᵒᵈ(Aᵐᵒᵖ, ι → A))).symm (Prod.ext ?_ ?_)
+    · simp [f, hfe]
+    · have hgfe : g (f (e i)) = mulVecCLM p (e i) := by
+        simp only [g, f, LinearMap.comp_apply, LinearEquiv.coe_coe, hfe, T.symm_apply_apply]
+        rw [← hfe, opAnalysisLinearMap_opSynthesisLinearMap, ← hp_def,
+          CStarMatrix.coe_mulVecLinearMap]
+      rw [hgfe, map_sub, CStarMatrix.mulVecCLM_one, sub_apply, ContinuousLinearMap.id_apply]
+  rw [hy_eq]
+  exact isStrictlyPositive_gram_splitting f g hg
 
 /-- `CFC.sqrt (polarMatrix A x T)` is a unit in `CStarMatrix ι ι A`, justifying taking its
 matrix inverse in the frame-coordinate formula `polarModulus_symm_apply`. -/
