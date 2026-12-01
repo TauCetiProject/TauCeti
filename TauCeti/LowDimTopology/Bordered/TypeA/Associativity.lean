@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # Associativity of the box tensor product with a type `DA` bimodule
@@ -101,7 +102,7 @@ private theorem blockMatrix_eq_pathBlock {n : ℕ} (x : Fin (n + 1) → X) {c c'
     P.blockMatrix (fun l => N.coeff (x l.castSucc) (x l.succ)) c c' =
       P.coeff len (pathBlock N x s len h) := by
   rw [P.blockMatrix_apply_of_le _ (by omega)]
-  refine P.coeff_congr (by omega) fun l => ?_
+  refine multilinearFamily_congr P.coeff (by omega) fun l => ?_
   simp only [pathBlock]
   congr 2 <;> ext <;> simp [hc]
 

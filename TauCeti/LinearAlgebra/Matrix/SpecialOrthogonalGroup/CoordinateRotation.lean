@@ -20,6 +20,8 @@ interface for arguments with the standard representation of a special orthogonal
 
 * `TauCeti.Matrix.SpecialOrthogonalGroup.coordinateRotation`: the signed coordinate transposition.
 * `TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn`: its square, negating two coordinates.
+* `TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn_mul_self`: a coordinate half-turn is an
+  involution.
 
 ## References
 
@@ -95,5 +97,14 @@ theorem coordinateHalfTurn_mulVec (i j : n) (hij : i ≠ j) (w : n → R) (a : n
   rw [coordinateHalfTurn, pow_two, Submonoid.coe_mul, ← Matrix.mulVec_mulVec]
   simp only [coordinateRotation_mulVec]
   grind
+
+/-- A coordinate half-turn is an involution. -/
+@[simp]
+theorem coordinateHalfTurn_mul_self (i j : n) (hij : i ≠ j) :
+    coordinateHalfTurn (R := R) i j hij * coordinateHalfTurn i j hij = 1 :=
+  Subtype.ext <| ext_of_mulVec_single fun k ↦ funext fun l ↦ by
+    rw [Submonoid.coe_mul, Submonoid.coe_one, ← Matrix.mulVec_mulVec, Matrix.one_mulVec]
+    simp only [coordinateHalfTurn_mulVec]
+    split_ifs <;> simp
 
 end TauCeti.Matrix.SpecialOrthogonalGroup

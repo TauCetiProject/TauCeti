@@ -107,17 +107,11 @@ variable {B : Type u} [TopologicalSpace B] {F : Type u} [NormedAddCommGroup F] [
   {ι : Type} {X : Type u} [TopologicalSpace X] {f : C(X, B)}
   {s : C(X, VectorBundleOrientationCover F E ι)}
 
-/-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
-of `E` to the orientation cover, `-1` acting by the lift of the deck involution. -/
-local instance liftThomPairFstMulAction : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
-
-/-- The action of `ℤˣ` on the total space of the Thom pair of the pull-back of `E` to the
-orientation cover is continuous (`thomPairFstMulAction_continuousConstSMul`). -/
-local instance liftThomPairFstContinuousConstSMul : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction_continuousConstSMul
+-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
+-- of `E` to the orientation cover, `-1` acting by the lift of the deck involution, and its
+-- continuity.
+attribute [local instance] instMulActionUnitsIntThomPairFst
+  instContinuousConstSMulUnitsIntThomPairFst
 
 /-! ### The map of Thom pairs over a lift to the orientation cover -/
 
