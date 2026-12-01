@@ -236,19 +236,6 @@ private def markedEdgeEquiv : (Y.dualGraph pY).Edge ≃ (X.dualGraph pX).Edge :=
     H.dualGraphIso.edgeEquiv.trans <|
       (X.dualGraphEdgeEquiv (K := K) Empty.elim).trans (X.dualGraphEdgeEquiv pX).symm
 
-omit [IsAlgClosed K] in
-/-- The dual graphs of a curve with two choices of markings have the same components and nodes,
-so they have the same ends of corresponding edges. -/
-private theorem map_ends_dualGraph_eq {ι' : Type*} {Z : Scheme.{u}}
-    {M : Type u} [Field M] [IsSepClosed M] [Z.Over (Spec (.of M))]
-    [PrestableFamily (Z ↘ Spec (.of M))] (p : ι → (Z ↘ Spec (.of M)).smoothLocus)
-    (p' : ι' → (Z ↘ Spec (.of M)).smoothLocus) (e : (Z.dualGraph p).Edge) :
-    ((Z.dualGraph p).ends e).map (Z.dualGraphVertexEquiv p) =
-      ((Z.dualGraph p').ends ((Z.dualGraphEdgeEquiv p').symm (Z.dualGraphEdgeEquiv p e))).map
-        (Z.dualGraphVertexEquiv p') := by
-  simp only [DualGraph.ends_def, Sym2.map_mk, dualGraphVertexEquiv_endpoint]
-  rw [Equiv.apply_symm_apply]
-
 /-- The edge map `markedEdgeEquiv` carries the ends of an edge to the ends of its image under
 `markedVertexEquiv`, after mapping the vertices of `X` to the components of its blowup. -/
 private theorem map_ends_markedEdgeEquiv (e : (Y.dualGraph pY).Edge) :
@@ -256,8 +243,8 @@ private theorem map_ends_markedEdgeEquiv (e : (Y.dualGraph pY).Edge) :
       ((Y.dualGraph pY).ends e).map
         (fun w ↦ X.dualGraphVertexEquiv pX (markedVertexEquiv H pY pX w)) := by
   let e' := (Y.dualGraphEdgeEquiv (K := L) Empty.elim).symm (Y.dualGraphEdgeEquiv pY e)
-  have hX := map_ends_dualGraph_eq pX (ι' := Empty) Empty.elim (markedEdgeEquiv H pY pX e)
-  have hY := map_ends_dualGraph_eq pY (ι' := Empty) Empty.elim e
+  have hX := X.map_ends_dualGraph_eq_of_marking pX Empty.elim (markedEdgeEquiv H pY pX e)
+  have hY := Y.map_ends_dualGraph_eq_of_marking pY Empty.elim e
   have hf := congrArg (Sym2.map (X.dualGraphVertexEquiv (K := K) Empty.elim))
     (H.dualGraphIso.ends_edgeEquiv e')
   have he : (X.dualGraphEdgeEquiv (K := K) Empty.elim).symm
