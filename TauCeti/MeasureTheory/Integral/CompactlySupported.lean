@@ -51,6 +51,12 @@ mass of `U`, and at least the mass of `K` for measures finite on compact sets.
 * `MeasureTheory.Measure.ext_of_integral_eq_on_compactlySupported_of_isOpen`: measures carried by
   an open set and finite on its compact subsets are determined by the integrals of the compactly
   supported continuous functions supported in it.
+* `TauCeti.integrable_smul_of_eqOn_compact`: `p • a` is integrable when `a` is continuous and
+  vanishes off a compact set `K` on which `p` agrees with a continuous function; `p` itself need
+  not be measurable.
+* `TauCeti.tsupport_slice_subset`, `TauCeti.integrable_slice`: the slices `y ↦ a (x, y)` of a
+  continuous map on a product with support in a closed ball about zero have support in the ball of
+  the same radius, and so are integrable.
 -/
 
 public section
@@ -175,3 +181,52 @@ theorem IsCompact.exists_compactlySupported_measure_le_integral_le {K U : Set X}
       (image_eq_zero_of_notMem_tsupport fun h ↦ hx (hfU h)).le
 
 end Cutoff
+
+namespace TauCeti
+
+/-- **Integrability against a function that is continuous on the support.** If `a` is continuous
+and vanishes off a compact set `K`, and `p` agrees on `K` with a continuous function `p'`, then
+`x ↦ p x • a x` is integrable for every measure finite on compact sets. -/
+theorem integrable_smul_of_eqOn_compact {E V : Type*}
+    [TopologicalSpace E] [R1Space E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
+    [NormedAddCommGroup V] [NormedSpace ℂ V] {K : Set E} (hK : IsCompact K)
+    {p p' : E → ℂ} (hp' : Continuous p') (hp : EqOn p p' K) {a : E → V} (ha : Continuous a)
+    (has : ∀ x ∉ K, a x = 0) : Integrable (fun x ↦ p x • a x) μ := by
+  have h : (fun x ↦ p x • a x) = fun x ↦ p' x • a x := by
+    funext x
+    by_cases hx : x ∈ K
+    · rw [hp hx]
+    · simp [has x hx]
+  rw [h]
+  refine (hp'.smul ha).integrable_of_hasCompactSupport ?_
+  apply HasCompactSupport.of_support_subset_isCompact hK
+  intro x hx
+  exact by_contra fun h ↦ hx (by simp [has x h])
+
+/-- A slice `y ↦ a (x, y)` of a map on a product whose topological support lies in
+`closedBall 0 R` has topological support in `closedBall 0 R`, since the product norm is the
+maximum of the coordinate norms. -/
+theorem tsupport_slice_subset {E F V : Type*} [SeminormedAddCommGroup E]
+    [SeminormedAddCommGroup F] [Zero V] {a : E × F → V} {R : ℝ}
+    (ha : tsupport a ⊆ closedBall 0 R) (x : E) :
+    tsupport (fun y ↦ a (x, y)) ⊆ closedBall 0 R := by
+  refine closure_minimal ?_ isClosed_closedBall
+  intro y hy
+  have h := ha (subset_tsupport a (show (x, y) ∈ Function.support a from hy))
+  rw [mem_closedBall, dist_zero_right, Prod.norm_def] at h
+  exact mem_closedBall.mpr (by simpa using (le_max_right ‖x‖ ‖y‖).trans h)
+
+/-- The slices `y ↦ a (x, y)` of a continuous map on a product whose topological support lies in a
+closed ball about zero are integrable, for every measure finite on compact sets of a proper
+second factor. -/
+theorem integrable_slice {E F V : Type*} [SeminormedAddCommGroup E] [NormedAddCommGroup F]
+    [ProperSpace F] [MeasurableSpace F] [OpensMeasurableSpace F] {μ : Measure F}
+    [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup V] {a : E × F → V} {R : ℝ}
+    (ha : Continuous a) (hc : tsupport a ⊆ closedBall 0 R) (x : E) :
+    Integrable (fun y ↦ a (x, y)) μ :=
+  (ha.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 R)
+      ((subset_tsupport _).trans (tsupport_slice_subset hc x)))
+
+end TauCeti
