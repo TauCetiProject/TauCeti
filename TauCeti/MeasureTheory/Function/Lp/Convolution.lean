@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Translation
+public import TauCeti.MeasureTheory.Integral.Dilation
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
@@ -14,7 +15,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Convolution with an integrable kernel as an operator on `Lᵖ`
@@ -47,12 +47,15 @@ convolution semigroup rests:
   `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p`;
 * **associativity**: convolving with `k₁ ⋆ k₂` is convolving with `k₂` and then with `k₁`.
 
-It also proves that the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of any integrable kernel, with
-`d` the dimension of `E`, form an approximate identity: `k_ε ⋆ f → (∫ k) • f` in `Lᵖ` as
-`ε → 0⁺`, with no sign, normalization or support condition on `k`. This is proved for real or
-complex kernels acting on Banach-valued functions through the `Lᵖ`-valued integral of
-translates: after the substitution `y = ε • z` the integrand is `k(z) • f(· - ε • z)`, which tends
-to `k(z) • f` and is dominated by `‖k(z)‖ ‖f‖_p`. The underlying convergence of dilated-kernel
+For real or complex kernels the same `Lᵖ`-valued integral of translates is the bilinear
+convolution `MeasureTheory.Lp.addConvolutionL` with the `L¹` class of the kernel.
+
+It also proves that the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of any integrable real or complex
+kernel, with `d` the dimension of `E`, form an approximate identity: `k_ε ⋆ f → (∫ k) • f` in `Lᵖ`
+as `ε → 0⁺`, with no sign, normalization or support condition on `k`. This is proved for
+Banach-valued functions through the `Lᵖ`-valued integral of translates: after the substitution
+`y = ε • z` the integrand is `k(z) • f(· - ε • z)`, which tends to `k(z) • f` and is dominated by
+`‖k(z)‖ ‖f‖_p`. The underlying convergence of dilated-kernel
 averages of a bounded function continuous at `0`, `TauCeti.tendsto_integral_comp_inv_smul_smul`,
 is in `TauCeti.MeasureTheory.Integral.Dilation`.
 
@@ -65,6 +68,11 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
 * `MeasureTheory.Lp.norm_addConvolutionL_apply_le`: Young's inequality `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p`.
 * `MeasureTheory.Lp.compLpL_addConvolutionL`: convolution commutes with postcomposition by a
   continuous linear map between Banach spaces.
+* `TauCeti.integral_smul_translateLp_eq_addConvolutionL`: for `p < ∞` and a real or complex
+  kernel, the `Lᵖ`-valued integral of translates `∫ y, k(y) • f(· - y) dμ(y)` is
+  `MeasureTheory.Lp.addConvolutionL` at the `L¹` class of the kernel, and
+  `TauCeti.integral_smul_translateLp_ae_eq_convolution` represents it by the pointwise
+  convolution `k ⋆ f`.
 * `TauCeti.convolutionLp_eq_addConvolutionL`: for `p < ∞` and a real kernel, the translate-integral
   operator `TauCeti.convolutionLp` is `MeasureTheory.Lp.addConvolutionL` at the `L¹` class of the
   kernel.
@@ -91,9 +99,12 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   postcomposition by a continuous linear map between Banach spaces.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul_translateLp`: for an integrable real or complex
   kernel `k`, the averages `∫ y, k_ε(y) • f(· - y) dμ(y)` converge to `(∫ k) • f` in `Lᵖ`.
-* `TauCeti.tendsto_convolutionLp_comp_inv_smul`: for a real kernel, `k_ε ⋆ f → (∫ k) • f` in
-  `Lᵖ` as `ε → 0⁺`, and `TauCeti.norm_convolutionLp_comp_inv_smul_le` bounds the operator norms
-  of these convolutions by `∫ ‖k‖`, uniformly in `ε`.
+* `TauCeti.tendsto_addConvolutionL_comp_inv_smul`: for a real or complex kernel,
+  `k_ε ⋆ f → (∫ k) • f` in `Lᵖ` as `ε → 0⁺`, for the bilinear convolution
+  `MeasureTheory.Lp.addConvolutionL`, and `TauCeti.norm_addConvolutionL_comp_inv_smul_le` bounds
+  the operator norms of these convolutions on `Lᵖ`, `1 ≤ p ≤ ∞`, by `∫ ‖k‖`, uniformly in `ε`.
+* `TauCeti.tendsto_convolutionLp_comp_inv_smul` and `TauCeti.norm_convolutionLp_comp_inv_smul_le`:
+  the same convergence and bound for a real kernel and the operator `TauCeti.convolutionLp`.
 
 ## References
 
@@ -264,9 +275,11 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
   {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable kernel
-gives a Bochner-integrable `Lᵖ`-valued function of `y`. -/
-theorem integrable_smul_translateLp (hp : p ≠ ∞) {k : E → ℝ} (hk : Integrable k μ)
-    (f : Lp F p μ) : Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
+gives a Bochner-integrable `Lᵖ`-valued function of `y`. The kernel may take values in any normed
+field acting on `F`, for instance `ℝ` or `ℂ`. -/
+theorem integrable_smul_translateLp {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] (hp : p ≠ ∞)
+    {k : E → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
+    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
   hk.smul_of_top_left <| memLp_top_of_bound
     ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
     (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
@@ -419,14 +432,15 @@ theorem convolutionLp_comp_comm [CompleteSpace F] (hp : p ≠ ∞) (k₁ k₂ : 
 
 /-- On a set `s` of finite measure, the convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an
 integrable kernel `k` and an `Lᵖ` function `f` is integrable: `∫_s ‖f(x - y)‖ dx` is bounded
-uniformly in `y`, by the `Lᵖ` norm of `f`. -/
-theorem integrable_convolution_integrand_restrict {k : E → ℝ}
-    (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) {s : Set E} (hμs : μ s < ∞) :
+uniformly in `y`, by the `Lᵖ` norm of `f`. The kernel may be real or complex. -/
+theorem integrable_convolution_integrand_restrict {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] {k : E → 𝕜} (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ)
+    {s : Set E} (hμs : μ s < ∞) :
     Integrable (Function.uncurry fun x y ↦ k y • f (x - y)) ((μ.restrict s).prod μ) := by
   have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
   have hmeas : AEStronglyMeasurable (Function.uncurry fun x y ↦ k y • f (x - y))
       ((μ.restrict s).prod μ) :=
-    (hk.aestronglyMeasurable.convolution_integrand (lsmul ℝ ℝ) hf.aestronglyMeasurable).mono_measure
+    (hk.aestronglyMeasurable.convolution_integrand (lsmul 𝕜 𝕜) hf.aestronglyMeasurable).mono_measure
       (Measure.prod_mono Measure.restrict_le_self le_rfl)
   -- The restriction to `s` of a translate of `f`, as an `L¹(s)` class, has norm at most `C`.
   set R := Set.LpToL1RestrictCLM (𝕜 := ℝ) (F := F) (p := p) s hμs
@@ -450,12 +464,17 @@ theorem integrable_convolution_integrand_restrict {k : E → ℝ}
     rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (integral_nonneg fun _ ↦ norm_nonneg _))]
     exact mul_le_mul_of_nonneg_left (hbound y) (norm_nonneg _)
 
-/-- **The pointwise representative of `convolutionLp`.** For an integrable kernel `k` and
-`f ∈ Lᵖ`, the `Lᵖ` class `convolutionLp hp k μ f` is represented almost everywhere by the
-classical convolution `(k ⋆ f)(x) = ∫ y, k(y) • f(x - y) dμ(y)`. -/
-theorem convolutionLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞) {k : E → ℝ}
-    (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) :
-    convolutionLp hp k μ (hf.toLp f) =ᵐ[μ] k ⋆[lsmul ℝ ℝ, μ] f := by
+section Representative
+
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+/-- **The pointwise representative of an average of translates.** For an integrable real or
+complex kernel `k`, `1 ≤ p < ∞` and `f ∈ Lᵖ`, the `Lᵖ`-valued integral
+`∫ y, k(y) • f(· - y) dμ(y)` is represented almost everywhere by the classical convolution
+`(k ⋆ f)(x) = ∫ y, k(y) • f(x - y) dμ(y)`. -/
+theorem integral_smul_translateLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞)
+    {k : E → 𝕜} (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) :
+    ⇑(∫ y, k y • μ.translateLp p (-y) (hf.toLp f) ∂μ) =ᵐ[μ] k ⋆[lsmul 𝕜 𝕜, μ] f := by
   refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
     (fun s _ hμs ↦ ?_) (fun s _ hμs ↦ ?_) fun s _ hμs ↦ ?_
   · have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
@@ -464,12 +483,12 @@ theorem convolutionLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞) {k : 
     simp only [Function.uncurry_apply_pair] at h
     exact h.congr (ae_of_all _ fun x ↦ convolution_lsmul.symm)
   -- Integrate over `s` inside the `Lᵖ`-valued integral, then exchange the two integrals.
-  set S := Set.setIntegralLp (𝕜 := ℝ) (F := F) (p := p) s hμs
-  calc ∫ x in s, convolutionLp hp k μ (hf.toLp f) x ∂μ
-      = S (convolutionLp hp k μ (hf.toLp f)) := (Set.setIntegralLp_apply s hμs _).symm
+  set S := Set.setIntegralLp (𝕜 := 𝕜) (F := F) (p := p) s hμs
+  calc ∫ x in s, (∫ y, k y • μ.translateLp p (-y) (hf.toLp f) ∂μ : Lp F p μ) x ∂μ
+      = S (∫ y, k y • μ.translateLp p (-y) (hf.toLp f) ∂μ) :=
+        (Set.setIntegralLp_apply s hμs _).symm
     _ = ∫ y, k y • ∫ x in s, f (x - y) ∂μ ∂μ := by
-        rw [convolutionLp_apply hp hk,
-          ← S.integral_comp_comm (integrable_smul_translateLp hp hk _)]
+        rw [← S.integral_comp_comm (integrable_smul_translateLp hp hk _)]
         refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
         dsimp only
         rw [map_smul, Set.setIntegralLp_apply]
@@ -478,9 +497,33 @@ theorem convolutionLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞) {k : 
         filter_upwards [hf.coeFn_translateLp_toLp (-y)] with x hx
         rw [hx, sub_eq_add_neg]
     _ = ∫ y, ∫ x in s, k y • f (x - y) ∂μ ∂μ := by simp only [integral_smul]
-    _ = ∫ x in s, (k ⋆[lsmul ℝ ℝ, μ] f) x ∂μ := by
+    _ = ∫ x in s, (k ⋆[lsmul 𝕜 𝕜, μ] f) x ∂μ := by
         rw [← integral_integral_swap (integrable_convolution_integrand_restrict hk hf hμs)]
         simp only [convolution_lsmul]
+
+/-- **Averages of translates are convolutions.** For an integrable real or complex kernel `k`
+and `1 ≤ p < ∞`, the `Lᵖ`-valued integral `∫ y, k(y) • f(· - y) dμ(y)` of the translates of
+`f ∈ Lᵖ` is the bilinear convolution `MeasureTheory.Lp.addConvolutionL` of `f` with the `L¹` class
+of `k`. -/
+theorem integral_smul_translateLp_eq_addConvolutionL [CompleteSpace F] (hp : p ≠ ∞)
+    {k : E → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
+    ∫ y, k y • μ.translateLp p (-y) f ∂μ = Lp.addConvolutionL μ p (hk.toL1 k) f := by
+  have h := integral_smul_translateLp_ae_eq_convolution hp hk (Lp.memLp f)
+  rw [Lp.toLp_coeFn] at h
+  refine Lp.ext ?_
+  filter_upwards [h, Lp.coeFn_addConvolutionL (hk.toL1 k) f] with x h₁ h₂
+  rw [h₁, h₂, convolution_congr _ hk.coeFn_toL1 Filter.EventuallyEq.rfl]
+
+end Representative
+
+/-- **The pointwise representative of `convolutionLp`.** For an integrable kernel `k` and
+`f ∈ Lᵖ`, the `Lᵖ` class `convolutionLp hp k μ f` is represented almost everywhere by the
+classical convolution `(k ⋆ f)(x) = ∫ y, k(y) • f(x - y) dμ(y)`. -/
+theorem convolutionLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞) {k : E → ℝ}
+    (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) :
+    convolutionLp hp k μ (hf.toLp f) =ᵐ[μ] k ⋆[lsmul ℝ ℝ, μ] f := by
+  rw [convolutionLp_apply hp hk]
+  exact integral_smul_translateLp_ae_eq_convolution hp hk hf
 
 /-- The pointwise representative of `convolutionLp` applied to an element `f` of `Lᵖ`: the class
 `convolutionLp hp k μ f` is represented almost everywhere by `k ⋆ f`, for integrable `k`. -/
@@ -494,10 +537,7 @@ theorem convolutionLp_ae_eq_convolution_coeFn [CompleteSpace F] (hp : p ≠ ∞)
 theorem convolutionLp_eq_addConvolutionL [CompleteSpace F] (hp : p ≠ ∞) {k : E → ℝ}
     (hk : Integrable k μ) (f : Lp F p μ) :
     convolutionLp hp k μ f = Lp.addConvolutionL μ p (hk.toL1 k) f := by
-  refine Lp.ext ?_
-  filter_upwards [convolutionLp_ae_eq_convolution_coeFn hp hk f,
-    Lp.coeFn_addConvolutionL (hk.toL1 k) f] with x h₁ h₂
-  rw [h₁, h₂, convolution_congr _ hk.coeFn_toL1 Filter.EventuallyEq.rfl]
+  rw [convolutionLp_apply hp hk, integral_smul_translateLp_eq_addConvolutionL hp hk f]
 
 /-- **Convolution with a nonnegative kernel preserves positivity**: if `k ≥ 0` almost everywhere
 and `f ∈ Lᵖ` is nonnegative, then so is `k ⋆ f`. -/
@@ -557,7 +597,9 @@ For `ε > 0` the dilation `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of a kernel `k`,
 `k_ε` converge to `(∫ k) • g 0` as `ε → 0⁺` (`TauCeti.tendsto_integral_comp_inv_smul_smul`). No
 sign, normalization or support condition on `k` is needed, and the kernel may be real or complex.
 Applied to the translates `y ↦ f(· - y)` of an `Lᵖ` function, this is the `Lᵖ` convergence of the
-dilated convolutions `k_ε ⋆ f` to `(∫ k) • f`. -/
+dilated convolutions `k_ε ⋆ f` to `(∫ k) • f`. The dilation `k_ε` is integrable for every real `ε`
+(`MeasureTheory.Integrable.pow_inv_smul_comp_inv_smul`), so its `L¹` class is defined along the
+whole family. -/
 
 section Dilation
 
@@ -579,6 +621,32 @@ theorem tendsto_integral_comp_inv_smul_smul_translateLp [CompleteSpace V] (hp : 
     tendsto_integral_comp_inv_smul_smul hk hτ.aestronglyMeasurable
       (ae_of_all _ fun y ↦ (LinearIsometryEquiv.norm_map _ f).le) hτ.continuousAt
 
+/-- **Dilations of an integrable kernel form an approximate identity for convolution.** For an
+integrable real or complex kernel `k`, `1 ≤ p < ∞` and `f ∈ Lᵖ(μ; V)` with `V` a Banach space,
+the convolutions `k_ε ⋆ f` with the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` converge to `(∫ k) • f`
+in `Lᵖ` as `ε → 0⁺`. Here `k_ε ⋆ f` is `MeasureTheory.Lp.addConvolutionL` applied to the `L¹`
+class of `k_ε`. -/
+theorem tendsto_addConvolutionL_comp_inv_smul [CompleteSpace V] (hp : p ≠ ∞) {k : E → 𝕜}
+    (hk : Integrable k μ) (f : Lp V p μ) :
+    Tendsto (fun ε : ℝ ↦ Lp.addConvolutionL μ p ((hk.pow_inv_smul_comp_inv_smul ε).toL1 _) f)
+      (𝓝[>] 0) (𝓝 ((∫ y, k y ∂μ) • f)) := by
+  simpa only [integral_smul_translateLp_eq_addConvolutionL hp (hk.pow_inv_smul_comp_inv_smul _)]
+    using tendsto_integral_comp_inv_smul_smul_translateLp hp hk f
+
+/-- **Young's inequality for dilated kernels.** For `ε ≠ 0` and every `1 ≤ p ≤ ∞`, convolution
+on `Lᵖ(μ; V)` with the dilation `ε⁻ᵈ k(ε⁻¹ • ·)` of an integrable real or complex kernel `k` has
+operator norm at most `∫ ‖k‖`, uniformly in `ε`. -/
+theorem norm_addConvolutionL_comp_inv_smul_le {k : E → 𝕜} (hk : Integrable k μ) {ε : ℝ}
+    (hε : ε ≠ 0) :
+    ‖Lp.addConvolutionL (X := V) μ p ((hk.pow_inv_smul_comp_inv_smul ε).toL1 _)‖ ≤
+      ∫ y, ‖k y‖ ∂μ := by
+  refine opNorm_le_bound _ (integral_nonneg fun _ ↦ norm_nonneg _) fun f ↦
+    (Lp.norm_addConvolutionL_apply_le _ f).trans_eq ?_
+  rw [L1.norm_eq_integral_norm, ← integral_norm_pow_inv_smul_comp_inv_smul (μ := μ) hε k]
+  congr 1
+  exact integral_congr_ae ((hk.pow_inv_smul_comp_inv_smul ε).coeFn_toL1.mono fun y hy ↦
+    congrArg norm hy)
+
 end Dilation
 
 /-- **Dilations of an integrable kernel form an approximate identity for convolution.** For an
@@ -589,20 +657,14 @@ theorem tendsto_convolutionLp_comp_inv_smul [CompleteSpace F] (hp : p ≠ ∞) {
     (hk : Integrable k μ) (f : Lp F p μ) :
     Tendsto (fun ε : ℝ ↦ convolutionLp hp (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ f)
       (𝓝[>] 0) (𝓝 ((∫ y, k y ∂μ) • f)) :=
-  (tendsto_integral_comp_inv_smul_smul_translateLp hp hk f).congr'
-    (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦ by
-      have hkε : Integrable (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ := by
-        simpa only [smul_eq_mul] using (hk.comp_smul (inv_ne_zero hε.ne')).const_mul _
-      exact (convolutionLp_apply hp hkε f).symm)
+  (tendsto_integral_comp_inv_smul_smul_translateLp hp hk f).congr fun ε ↦
+    (convolutionLp_apply hp (hk.pow_inv_smul_comp_inv_smul ε) f).symm
 
 /-- **Young's inequality for dilated kernels.** For `ε > 0`, convolution with the dilation
 `ε⁻ᵈ k(ε⁻¹ • ·)` of a real kernel `k` has operator norm at most `∫ ‖k‖`, uniformly in `ε`. -/
 theorem norm_convolutionLp_comp_inv_smul_le (hp : p ≠ ∞) (k : E → ℝ) {ε : ℝ} (hε : 0 < ε) :
     ‖convolutionLp (F := F) hp (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ‖ ≤
-      ∫ y, ‖k y‖ ∂μ := by
-  refine (norm_convolutionLp_le hp _).trans_eq ?_
-  simp_rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg hε.le _))]
-  rw [integral_const_mul, Measure.integral_comp_inv_smul_of_nonneg μ (fun y ↦ ‖k y‖) hε.le,
-    smul_eq_mul, inv_mul_cancel_left₀ (pow_ne_zero _ hε.ne')]
+      ∫ y, ‖k y‖ ∂μ :=
+  (norm_convolutionLp_le hp _).trans_eq (integral_norm_pow_inv_smul_comp_inv_smul hε.ne' k)
 
 end TauCeti
