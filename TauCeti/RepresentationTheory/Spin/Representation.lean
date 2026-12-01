@@ -19,9 +19,9 @@ import Mathlib.Algebra.Central.End
 # The Spin-group representation on the exterior model
 
 This file restricts the Fock action of a Clifford algebra to its Spin group, to its even
-subalgebra, and to its quadratic Lie subalgebra (both as endomorphisms and in any finite spinor
-basis as matrices), and proves, when the first isotropic summand is finite free, that the
-underlying Clifford action generates every endomorphism of the exterior model.
+subalgebra, and to its quadratic Lie subalgebra (in any finite spinor basis as matrices), and
+proves, when the first isotropic summand is finite free, that the underlying Clifford action
+generates every endomorphism of the exterior model.
 
 The Spin group lies inside the even subalgebra (`spinGroup.mem_even`), so the Spin representation
 factors through the even Clifford action `TauCeti.evenSpinAction` along the inclusion

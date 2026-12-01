@@ -151,6 +151,16 @@ theorem specialOrthogonalContinuousMulEquivRange_symm_apply
   rw [specialOrthogonalContinuousMulEquivRange]
   exact ContinuousMonoidHom.equivRangeOfIsEmbedding_symm_apply _ _ g
 
+/-- Reconstructing an element of `SO(Q)` from the general-linear range preserves its coordinate
+matrix unit. -/
+@[simp]
+theorem coe_specialOrthogonalContinuousMulEquivRange_symm_apply
+    (Q : QuadraticMap R (n → R) N) (u : MonoidHom.range Q.specialOrthogonalToGeneralLinear) :
+    Q.specialOrthogonalToGeneralLinear (Q.specialOrthogonalContinuousMulEquivRange.symm u) =
+      (u : Matrix.GeneralLinearGroup n R) := by
+  obtain ⟨_, g, rfl⟩ := u
+  rw [specialOrthogonalContinuousMulEquivRange_symm_apply]
+
 end RangeEquiv
 
 end

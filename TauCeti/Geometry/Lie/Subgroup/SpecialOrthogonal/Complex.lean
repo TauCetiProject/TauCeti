@@ -135,11 +135,10 @@ theorem coe_complexSpecialOrthogonalLieEquivSkewAdjoint_apply_apply [Fact Q.Nond
           (skewAdjointMatricesLieSubalgebra (LinearMap.BilinForm.toMatrix' Q.polarBilin))
           (complexSpecialOrthogonalLieEquivSkewAdjointMatrices (Q := Q) X)) :
         Matrix (Fin n) (Fin n) ℂ) *ᵥ v := by
-  have htoLin (A : Matrix (Fin n) (Fin n) ℂ) :
-      Matrix.toLinAlgEquiv (Pi.basisFun ℂ (Fin n)) A = Matrix.toLin' A := by
-    change Matrix.toLin (Pi.basisFun ℂ (Fin n)) (Pi.basisFun ℂ (Fin n)) A = Matrix.toLin' A
-    rw [Matrix.toLin_eq_toLin']
   rw [coe_complexSpecialOrthogonalLieEquivSkewAdjoint]
-  simp only [TauCeti.coe_skewAdjointLieEquivOfBasis_apply, htoLin, Matrix.toLin'_apply]
+  simp only [TauCeti.coe_skewAdjointLieEquivOfBasis_apply, Matrix.toLinAlgEquiv_apply]
+  ext i
+  simp [Pi.basisFun_apply, Finset.sum_apply, Pi.single_apply, Matrix.mulVec, dotProduct,
+    Pi.basisFun_repr]
 
 end TauCeti.Lie
