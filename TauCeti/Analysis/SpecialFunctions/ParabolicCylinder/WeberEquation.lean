@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Basic
+import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
@@ -22,27 +23,31 @@ The even and odd solutions
 
 (`TauCeti.parabolicCylinderEven`, `TauCeti.parabolicCylinderOdd`) solve Weber's equation
 `w'' = (z²/4 + a) w` (DLMF 12.2.2) for all complex `a`, with initial values
-`u₁(a, 0) = 1`, `u₁'(a, 0) = 0`, `u₂(a, 0) = 0`, `u₂'(a, 0) = 1`; `u₁` is even and `u₂` is odd
-in `z`. With `w = z²/2`, Kummer's equation for `𝐌(c, b, w)` (DLMF 13.2.1) becomes Weber's
-equation after the substitution, the factor `e^{−z²/4}` removing the first-derivative term
-exactly for `b = ½` (and, with the extra factor `z`, for `b = 3/2`).
+`u₁(a, 0) = 1`, `u₁'(a, 0) = 0`, `u₂(a, 0) = 0`, `u₂'(a, 0) = 1`. Each solution is a prefactor
+`p` times `𝐌(c, b, ·)` composed with the chart `w = z²/2`, so the product and chain rule
+`AnalyticAt.hasDerivAt_deriv_mul_comp` gives its second derivative, and Kummer's equation for
+`𝐌(c, b, w)` (DLMF 13.2.1, `Complex.regularizedHGFun_singleton_ode`) turns it into Weber's
+equation: the factor `e^{−z²/4}` removes the first-derivative term exactly for `b = ½` (and, with
+the extra factor `z`, for `b = 3/2`).
 
 ## Main results
 
-* `TauCeti.hasDerivAt_parabolicCylinderEven`, `TauCeti.hasDerivAt_parabolicCylinderOdd`: the
-  derivatives of `u₁` and `u₂` in `z`, in terms of `𝐌`.
+* `TauCeti.differentiable_parabolicCylinderEven`, `TauCeti.differentiable_parabolicCylinderOdd`:
+  both solutions are entire in `z`.
+* `TauCeti.hasDerivAt_deriv_parabolicCylinderEven`,
+  `TauCeti.hasDerivAt_deriv_parabolicCylinderOdd`: the first derivatives have derivative
+  `(z²/4 + a) u`.
 * `TauCeti.deriv_deriv_parabolicCylinderEven`, `TauCeti.deriv_deriv_parabolicCylinderOdd`:
   Weber's equation `deriv^[2] u = (z²/4 + a) u` (DLMF 12.2.2).
 * `TauCeti.deriv_parabolicCylinderEven_zero_right`,
   `TauCeti.deriv_parabolicCylinderOdd_zero_right`: `u₁'(a, 0) = 0` and `u₂'(a, 0) = 1`.
-* `TauCeti.parabolicCylinderEven_neg_right`, `TauCeti.parabolicCylinderOdd_neg_right`:
-  `u₁(a, −z) = u₁(a, z)` and `u₂(a, −z) = −u₂(a, z)`.
 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, [§12.2](https://dlmf.nist.gov/12.2) and
   [§12.7(iv)](https://dlmf.nist.gov/12.7.iv).
-* N. M. Temme, *Asymptotic Methods for Integrals*, World Scientific, 2015, (7.20), p. 179.
+* N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
+  Physics*, Wiley, 1996, §7.3.3, p. 179, equation (7.20).
 
 The computation is adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/ParabolicCylinder/Basic/WeberEquation.lean`
@@ -57,130 +62,131 @@ noncomputable section
 
 open Complex
 
-namespace Complex
-
-/-- The chain rule for `z ↦ 𝐌(c, b, z²/2)`: its derivative is `z c 𝐌(c + 1, b + 1, z²/2)`
-(DLMF 13.3.15). -/
-theorem hasDerivAt_regularizedHGFun_sq_div_two (c b z : ℂ) :
-    HasDerivAt (fun z => regularizedHGFun {c} {b} (z ^ 2 / 2))
-      (z * (c * regularizedHGFun {c + 1} {b + 1} (z ^ 2 / 2))) z := by
-  have h := (hasDerivAt_regularizedHGFun_singleton c b (z ^ 2 / 2)).comp z
-    (TauCeti.hasDerivAt_sq_div_const 2 z)
-  exact h.congr_deriv (by ring)
-
-end Complex
-
 namespace TauCeti
 
-/-- The derivative of the even solution in `z`:
-`u₁'(a, z) = z e^{−z²/4} Γ(½) ((a/2 + ¼) 𝐌(a/2 + 5/4, 3/2, z²/2) − 𝐌(a/2 + ¼, ½, z²/2)/2)`. -/
-theorem hasDerivAt_parabolicCylinderEven (a z : ℂ) :
-    HasDerivAt (parabolicCylinderEven a) (z * exp (-z ^ 2 / 4) * (Gamma (1 / 2) *
-      ((a / 2 + 1 / 4) * regularizedHGFun {a / 2 + 5 / 4} {3 / 2} (z ^ 2 / 2) -
-        regularizedHGFun {a / 2 + 1 / 4} {1 / 2} (z ^ 2 / 2) / 2))) z := by
-  -- The Gaussian factor: `d/dz e^{−z²/4} = −(z/2) e^{−z²/4}`.
-  have hG : HasDerivAt (fun z => exp (-z ^ 2 / 4)) (-(z / 2) * exp (-z ^ 2 / 4)) z := by
-    convert hasDerivAt_cexp_mul_sub_sq (-(1 / 4)) 0 z using 1 <;> ring_nf
-  have hM := hasDerivAt_regularizedHGFun_sq_div_two (a / 2 + 1 / 4) (1 / 2) z
-  rw [show a / 2 + 1 / 4 + 1 = a / 2 + 5 / 4 by ring, show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num]
-    at hM
-  rw [show parabolicCylinderEven a = _ from funext (parabolicCylinderEven_def a)]
-  exact (hG.mul (hM.const_mul (Gamma (1 / 2)))).congr_deriv
-    (by ring)
+/-- The Gaussian factor: `d/dz e^{−z²/4} = e^{−z²/4} · (−z/2)`. -/
+private theorem hasDerivAt_exp_neg_sq_div_four (z : ℂ) :
+    HasDerivAt (fun z => exp (-z ^ 2 / 4)) (exp (-z ^ 2 / 4) * -(z / 2)) z := by
+  convert hasDerivAt_cexp_mul_sub_sq (-(1 / 4)) 0 z using 1 <;> ring_nf
 
-/-- The derivative of the odd solution in `z`:
-`u₂'(a, z) = e^{−z²/4} Γ(3/2) ((1 − z²/2) 𝐌(a/2 + ¾, 3/2, z²/2) +
-(a/2 + ¾) z² 𝐌(a/2 + 7/4, 5/2, z²/2))`. -/
-theorem hasDerivAt_parabolicCylinderOdd (a z : ℂ) :
-    HasDerivAt (parabolicCylinderOdd a) (exp (-z ^ 2 / 4) * (Gamma (3 / 2) *
-      ((1 - z ^ 2 / 2) * regularizedHGFun {a / 2 + 3 / 4} {3 / 2} (z ^ 2 / 2) +
-        (a / 2 + 3 / 4) * z ^ 2 * regularizedHGFun {a / 2 + 7 / 4} {5 / 2} (z ^ 2 / 2)))) z := by
-  -- The Gaussian factor: `d/dz e^{−z²/4} = −(z/2) e^{−z²/4}`.
-  have hG : HasDerivAt (fun z => exp (-z ^ 2 / 4)) (-(z / 2) * exp (-z ^ 2 / 4)) z := by
-    convert hasDerivAt_cexp_mul_sub_sq (-(1 / 4)) 0 z using 1 <;> ring_nf
-  have hM := hasDerivAt_regularizedHGFun_sq_div_two (a / 2 + 3 / 4) (3 / 2) z
-  rw [show a / 2 + 3 / 4 + 1 = a / 2 + 7 / 4 by ring, show (3 / 2 : ℂ) + 1 = 5 / 2 by norm_num]
-    at hM
-  rw [show parabolicCylinderOdd a = _ from funext (parabolicCylinderOdd_def a)]
-  exact (((hasDerivAt_id z).mul hG).mul
-    (hM.const_mul (Gamma (3 / 2)))).congr_deriv (by simp only [Pi.mul_apply, id]; ring)
+/-- `𝐌(c, b, ·)` is entire, hence analytic at every point. -/
+private theorem analyticAt_regularizedHGFun_singleton (c b w : ℂ) :
+    AnalyticAt ℂ (regularizedHGFun {c} {b}) w :=
+  analyticAt_regularizedHGFun_of_card_le (by simp) w
+
+/-- The chart `w = z²/2` has first derivative `z`. -/
+private theorem deriv_sq_div_two : deriv (fun z : ℂ => z ^ 2 / 2) = fun z => z :=
+  funext fun z => (hasDerivAt_sq_div_const 2 z).deriv.trans (by ring)
+
+/-- The chart `w = z²/2` is analytic. -/
+private theorem analyticAt_sq_div_two {z : ℂ} : AnalyticAt ℂ (fun w : ℂ => w ^ 2 / 2) z :=
+  (analyticAt_id.pow 2).div_const
+
+/-- The even solution as the prefactor `e^{−z²/4} Γ(½)` times `𝐌(a/2 + ¼, ½, ·)` at `z²/2`. -/
+private theorem parabolicCylinderEven_eq_mul_comp (a : ℂ) :
+    parabolicCylinderEven a = fun z => exp (-z ^ 2 / 4) * Gamma (1 / 2) *
+      regularizedHGFun {a / 2 + 1 / 4} {1 / 2} (z ^ 2 / 2) :=
+  funext fun z => by rw [parabolicCylinderEven_def, mul_assoc]
+
+/-- The odd solution as the prefactor `z e^{−z²/4} Γ(3/2)` times `𝐌(a/2 + ¾, 3/2, ·)` at
+`z²/2`. -/
+private theorem parabolicCylinderOdd_eq_mul_comp (a : ℂ) :
+    parabolicCylinderOdd a = fun z => z * exp (-z ^ 2 / 4) * Gamma (3 / 2) *
+      regularizedHGFun {a / 2 + 3 / 4} {3 / 2} (z ^ 2 / 2) :=
+  funext fun z => by rw [parabolicCylinderOdd_def]; ring
+
+/-- The derivative of the odd prefactor: `(z e^{−z²/4} Γ(3/2))' = e^{−z²/4} Γ(3/2) (1 − z²/2)`. -/
+private theorem hasDerivAt_odd_prefactor (z : ℂ) :
+    HasDerivAt (fun z => z * exp (-z ^ 2 / 4) * Gamma (3 / 2))
+      (exp (-z ^ 2 / 4) * Gamma (3 / 2) * (1 - z ^ 2 / 2)) z :=
+  (((hasDerivAt_id z).mul (hasDerivAt_exp_neg_sq_div_four z)).mul_const _).congr_deriv
+    (by simp only [id]; ring)
+
+/-- The even solution is entire in `z`. -/
+theorem differentiable_parabolicCylinderEven (a : ℂ) :
+    Differentiable ℂ (parabolicCylinderEven a) := by
+  rw [parabolicCylinderEven_eq_mul_comp]
+  exact fun z => ((hasDerivAt_exp_neg_sq_div_four z).differentiableAt.mul_const _).mul
+    ((analyticAt_regularizedHGFun_singleton _ _ _).differentiableAt.comp z
+      (hasDerivAt_sq_div_const 2 z).differentiableAt)
+
+/-- The odd solution is entire in `z`. -/
+theorem differentiable_parabolicCylinderOdd (a : ℂ) :
+    Differentiable ℂ (parabolicCylinderOdd a) := by
+  rw [parabolicCylinderOdd_eq_mul_comp]
+  exact fun z => (hasDerivAt_odd_prefactor z).differentiableAt.mul
+    ((analyticAt_regularizedHGFun_singleton _ _ _).differentiableAt.comp z
+      (hasDerivAt_sq_div_const 2 z).differentiableAt)
+
+/-- The derivative of the even solution has derivative `(z²/4 + a) u₁(a, z)`: Weber's equation
+(DLMF 12.2.2) in `HasDerivAt` form. -/
+theorem hasDerivAt_deriv_parabolicCylinderEven (a z : ℂ) :
+    HasDerivAt (deriv (parabolicCylinderEven a))
+      ((z ^ 2 / 4 + a) * parabolicCylinderEven a z) z := by
+  have hp (w : ℂ) : HasDerivAt (fun z => exp (-z ^ 2 / 4) * Gamma (1 / 2))
+      (exp (-w ^ 2 / 4) * Gamma (1 / 2) * -(w / 2)) w :=
+    ((hasDerivAt_exp_neg_sq_div_four w).mul_const _).congr_deriv (by ring)
+  have hp' := hasDerivAt_deriv_of_eventually_hasDerivAt_mul (.of_forall hp)
+    ((hasDerivAt_id' z).div_const 2).neg
+  have hpa : AnalyticAt ℂ (fun z => exp (-z ^ 2 / 4) * Gamma (1 / 2)) z :=
+    ((analyticAt_id.pow 2).neg.div_const.cexp).mul analyticAt_const
+  have hK := regularizedHGFun_singleton_ode (a / 2 + 1 / 4) (1 / 2) (z ^ 2 / 2)
+  rw [Function.iterate_succ_apply', Function.iterate_one] at hK
+  rw [parabolicCylinderEven_eq_mul_comp]
+  refine (hpa.hasDerivAt_deriv_mul_comp analyticAt_sq_div_two
+    (analyticAt_regularizedHGFun_singleton _ _ _)).congr_deriv ?_
+  rw [hp'.deriv, funext fun w => (hp w).deriv, deriv_sq_div_two, deriv_id'']
+  linear_combination 2 * exp (-z ^ 2 / 4) * Gamma (1 / 2) * hK
+
+/-- The derivative of the odd solution has derivative `(z²/4 + a) u₂(a, z)`: Weber's equation
+(DLMF 12.2.2) in `HasDerivAt` form. -/
+theorem hasDerivAt_deriv_parabolicCylinderOdd (a z : ℂ) :
+    HasDerivAt (deriv (parabolicCylinderOdd a))
+      ((z ^ 2 / 4 + a) * parabolicCylinderOdd a z) z := by
+  have hp' : HasDerivAt (fun z => exp (-z ^ 2 / 4) * Gamma (3 / 2) * (1 - z ^ 2 / 2))
+      (exp (-z ^ 2 / 4) * Gamma (3 / 2) * (z ^ 3 / 4 - 3 * z / 2)) z :=
+    (((hasDerivAt_exp_neg_sq_div_four z).mul_const _).mul
+      ((hasDerivAt_sq_div_const 2 z).const_sub 1)).congr_deriv (by ring)
+  have hpa : AnalyticAt ℂ (fun z => z * exp (-z ^ 2 / 4) * Gamma (3 / 2)) z :=
+    (analyticAt_id.mul (analyticAt_id.pow 2).neg.div_const.cexp).mul analyticAt_const
+  have hK := regularizedHGFun_singleton_ode (a / 2 + 3 / 4) (3 / 2) (z ^ 2 / 2)
+  rw [Function.iterate_succ_apply', Function.iterate_one] at hK
+  rw [parabolicCylinderOdd_eq_mul_comp]
+  refine (hpa.hasDerivAt_deriv_mul_comp analyticAt_sq_div_two
+    (analyticAt_regularizedHGFun_singleton _ _ _)).congr_deriv ?_
+  rw [funext fun w => (hasDerivAt_odd_prefactor w).deriv, hp'.deriv, deriv_sq_div_two,
+    deriv_id'']
+  linear_combination 2 * z * exp (-z ^ 2 / 4) * Gamma (3 / 2) * hK
 
 /-- **Weber's equation** (DLMF 12.2.2) for the even solution:
 `u₁''(a, z) = (z²/4 + a) u₁(a, z)` for all complex `a` and `z`. -/
 theorem deriv_deriv_parabolicCylinderEven (a z : ℂ) :
     deriv^[2] (parabolicCylinderEven a) z = (z ^ 2 / 4 + a) * parabolicCylinderEven a z := by
-  -- The Gaussian factor: `d/dz e^{−z²/4} = −(z/2) e^{−z²/4}`.
-  have hG : HasDerivAt (fun z => exp (-z ^ 2 / 4)) (-(z / 2) * exp (-z ^ 2 / 4)) z := by
-    convert hasDerivAt_cexp_mul_sub_sq (-(1 / 4)) 0 z using 1 <;> ring_nf
-  have h0 := hasDerivAt_regularizedHGFun_sq_div_two (a / 2 + 1 / 4) (1 / 2) z
-  have h1 := hasDerivAt_regularizedHGFun_sq_div_two (a / 2 + 5 / 4) (3 / 2) z
-  have hK := regularizedHGFun_singleton_ode_contiguous (a / 2 + 1 / 4) (1 / 2) (z ^ 2 / 2)
-  rw [show a / 2 + 1 / 4 + 1 = a / 2 + 5 / 4 by ring, show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num]
-    at h0 hK
-  rw [show a / 2 + 5 / 4 + 1 = a / 2 + 9 / 4 by ring, show (3 / 2 : ℂ) + 1 = 5 / 2 by norm_num]
-    at h1
-  rw [show a / 2 + 1 / 4 + 2 = a / 2 + 9 / 4 by ring, show (1 / 2 : ℂ) + 2 = 5 / 2 by norm_num]
-    at hK
-  have h := (((hasDerivAt_id z).mul hG).mul
-    (((h1.const_mul (a / 2 + 1 / 4)).sub (h0.div_const 2)).const_mul (Gamma (1 / 2))))
-  rw [Function.iterate_succ_apply', Function.iterate_one,
-    funext fun z => (hasDerivAt_parabolicCylinderEven a z).deriv, parabolicCylinderEven_def]
-  refine ((h.congr_deriv ?_).congr_of_eventuallyEq (.of_eq (funext fun t => ?_))).deriv
-  · simp only [id, Pi.mul_apply, Pi.sub_apply]
-    linear_combination 2 * exp (-z ^ 2 / 4) * Gamma (1 / 2) * hK
-  · simp only [id, Pi.mul_apply, Pi.sub_apply]
+  rw [Function.iterate_succ_apply', Function.iterate_one]
+  exact (hasDerivAt_deriv_parabolicCylinderEven a z).deriv
 
 /-- **Weber's equation** (DLMF 12.2.2) for the odd solution:
 `u₂''(a, z) = (z²/4 + a) u₂(a, z)` for all complex `a` and `z`. -/
 theorem deriv_deriv_parabolicCylinderOdd (a z : ℂ) :
     deriv^[2] (parabolicCylinderOdd a) z = (z ^ 2 / 4 + a) * parabolicCylinderOdd a z := by
-  -- The Gaussian factor: `d/dz e^{−z²/4} = −(z/2) e^{−z²/4}`.
-  have hG : HasDerivAt (fun z => exp (-z ^ 2 / 4)) (-(z / 2) * exp (-z ^ 2 / 4)) z := by
-    convert hasDerivAt_cexp_mul_sub_sq (-(1 / 4)) 0 z using 1 <;> ring_nf
-  have h0 := hasDerivAt_regularizedHGFun_sq_div_two (a / 2 + 3 / 4) (3 / 2) z
-  have h1 := hasDerivAt_regularizedHGFun_sq_div_two (a / 2 + 7 / 4) (5 / 2) z
-  have hK := regularizedHGFun_singleton_ode_contiguous (a / 2 + 3 / 4) (3 / 2) (z ^ 2 / 2)
-  rw [show a / 2 + 3 / 4 + 1 = a / 2 + 7 / 4 by ring, show (3 / 2 : ℂ) + 1 = 5 / 2 by norm_num]
-    at h0 hK
-  rw [show a / 2 + 7 / 4 + 1 = a / 2 + 11 / 4 by ring, show (5 / 2 : ℂ) + 1 = 7 / 2 by norm_num]
-    at h1
-  rw [show a / 2 + 3 / 4 + 2 = a / 2 + 11 / 4 by ring, show (3 / 2 : ℂ) + 2 = 7 / 2 by norm_num]
-    at hK
-  have hp := TauCeti.hasDerivAt_sq_div_const (2 : ℂ) z
-  have h := hG.mul
-    ((((((hasDerivAt_const z (1 : ℂ)).sub hp).mul h0).add
-      (((hasDerivAt_pow 2 z).const_mul (a / 2 + 3 / 4)).mul h1))).const_mul (Gamma (3 / 2)))
-  rw [Function.iterate_succ_apply', Function.iterate_one,
-    funext fun z => (hasDerivAt_parabolicCylinderOdd a z).deriv, parabolicCylinderOdd_def]
-  refine ((h.congr_deriv ?_).congr_of_eventuallyEq (.of_eq (funext fun t => ?_))).deriv
-  · simp only [Pi.mul_apply, Pi.add_apply, Pi.sub_apply]
-    push_cast
-    linear_combination 2 * z * exp (-z ^ 2 / 4) * Gamma (3 / 2) * hK
-  · simp only [Pi.mul_apply, Pi.add_apply, Pi.sub_apply]
+  rw [Function.iterate_succ_apply', Function.iterate_one]
+  exact (hasDerivAt_deriv_parabolicCylinderOdd a z).deriv
 
 /-- The even solution has derivative `0` at the origin: `u₁'(a, 0) = 0`. -/
 @[simp]
-theorem deriv_parabolicCylinderEven_zero_right (a : ℂ) : deriv (parabolicCylinderEven a) 0 = 0 := by
-  simp [(hasDerivAt_parabolicCylinderEven a 0).deriv]
+theorem deriv_parabolicCylinderEven_zero_right (a : ℂ) : deriv (parabolicCylinderEven a) 0 = 0 :=
+  Function.Even.deriv_zero (parabolicCylinderEven_neg_right a)
 
 /-- The odd solution has derivative `1` at the origin: `u₂'(a, 0) = 1`. -/
 @[simp]
 theorem deriv_parabolicCylinderOdd_zero_right (a : ℂ) : deriv (parabolicCylinderOdd a) 0 = 1 := by
   have hΓ : Gamma (3 / 2) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
-  rw [(hasDerivAt_parabolicCylinderOdd a 0).deriv, zero_pow two_ne_zero, zero_div,
-    regularizedHGFun_zero, regularizedHGFunCoeff_singleton_zero]
-  simp [hΓ]
-
-/-- The even solution is even in `z`: `u₁(a, −z) = u₁(a, z)`. -/
-@[simp]
-theorem parabolicCylinderEven_neg_right (a z : ℂ) :
-    parabolicCylinderEven a (-z) = parabolicCylinderEven a z := by
-  simp only [parabolicCylinderEven_def, neg_sq]
-
-/-- The odd solution is odd in `z`: `u₂(a, −z) = −u₂(a, z)`. -/
-@[simp]
-theorem parabolicCylinderOdd_neg_right (a z : ℂ) :
-    parabolicCylinderOdd a (-z) = -parabolicCylinderOdd a z := by
-  simp only [parabolicCylinderOdd_def, neg_sq, neg_mul]
+  have h : HasDerivAt (fun z => z * exp (-z ^ 2 / 4) * Gamma (3 / 2) *
+      regularizedHGFun {a / 2 + 3 / 4} {3 / 2} (z ^ 2 / 2)) _ 0 :=
+    (hasDerivAt_odd_prefactor 0).mul
+      ((analyticAt_regularizedHGFun_singleton _ _ _).differentiableAt.hasDerivAt.comp 0
+        (hasDerivAt_sq_div_const 2 0))
+  rw [parabolicCylinderOdd_eq_mul_comp, h.deriv]
+  simp [regularizedHGFun_zero, regularizedHGFunCoeff_singleton_zero, hΓ]
 
 end TauCeti
