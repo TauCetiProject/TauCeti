@@ -22,6 +22,8 @@ public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.Pi
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 
 /-!
@@ -70,43 +72,6 @@ namespace Matrix
 variable {ι E 𝕜 : Type*} [Fintype ι] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- The componentwise divergence product rule for a matrix field times a vector field. -/
-theorem sum_fderiv_mulVec_eq_trace_add
-    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
-    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
-    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x) :
-    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
-      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace +
-        ∑ j, v x j * (∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
-  have hdc (i : ι) : fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
-      ∑ j, (A x i j * fderiv 𝕜 (fun y ↦ v y j) x (e i) +
-        v x j * fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
-    simp only [Matrix.mulVec, dotProduct]
-    rw [fderiv_fun_sum (u := Finset.univ) (A := fun j y ↦ A y i j * v y j)
-      (fun j _ ↦ (hA i j).mul (hv j))]
-    simp only [sum_apply]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [fderiv_fun_mul (hA i j) (hv j)]
-    simp only [add_apply, smul_apply, smul_eq_mul]
-  simp_rw [hdc, Finset.sum_add_distrib]
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply]
-  congr 1
-  rw [Finset.sum_comm]
-  simp only [Finset.mul_sum]
-
-/-- If every column of a matrix field has zero directional divergence, the divergence of its
-flux is the trace contraction with the directional Jacobian of the vector field. -/
-theorem sum_fderiv_mulVec_eq_trace_of_sum_fderiv_eq_zero
-    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
-    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
-    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x)
-    (hdiv : ∀ j, ∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i) = 0) :
-    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
-      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace := by
-  rw [sum_fderiv_mulVec_eq_trace_add A v e x hA hv]
-  simp only [hdiv, mul_zero, Finset.sum_const_zero, add_zero]
-
 /-- If every entry of `M : E → Matrix κ ι 𝕜` is differentiable within `s` at `x`, then the
 induced operator family `y ↦ (M y).mulVecCLM` is differentiable within `s` at `x`. -/
 theorem differentiableWithinAt_mulVecCLM {κ : Type*} [Finite κ]
@@ -152,22 +117,49 @@ theorem fderiv_mulVec_apply {κ : Type*} [Finite κ]
     fderiv 𝕜 (fun y ↦ M y *ᵥ v y) x d =
       of (fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) *ᵥ v x + M x *ᵥ fderiv 𝕜 v x d := by
   cases nonempty_fintype κ
-  have hvj (j : ι) : DifferentiableAt 𝕜 (fun y ↦ v y j) x := differentiableAt_pi.1 hv j
-  have hcomp {Φ : E → κ → 𝕜} (hΦ : DifferentiableAt 𝕜 Φ x) (i : κ) :
-      fderiv 𝕜 Φ x d i = fderiv 𝕜 (fun y ↦ Φ y i) x d := by
-    rw [fderiv_apply hΦ i, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-  have hvd (j : ι) : fderiv 𝕜 v x d j = fderiv 𝕜 (fun y ↦ v y j) x d := by
-    rw [fderiv_apply hv j, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-  ext i
-  rw [hcomp (differentiableAt_mulVec hM hv) i]
-  simp only [mulVec_apply_eq_sum, Pi.add_apply, of_apply, hvd]
-  rw [fderiv_fun_sum (u := Finset.univ) (A := fun j y ↦ M y i j * v y j)
-      fun j _ ↦ (hM i j).mul (hvj j), ← Finset.sum_add_distrib]
-  simp only [sum_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [fderiv_fun_mul (hM i j) (hvj j)]
-  simp only [add_apply, smul_apply, smul_eq_mul]
-  ring
+  have hline : HasLineDerivAt 𝕜 (fun y ↦ M y *ᵥ v y)
+      (of (fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) *ᵥ v x + M x *ᵥ fderiv 𝕜 v x d) x d := by
+    have hMd (i : κ) (j : ι) := (hM i j).hasFDerivAt.hasLineDerivAt d
+    have hvd := hv.hasFDerivAt.hasLineDerivAt d
+    unfold HasLineDerivAt at hMd hvd ⊢
+    simpa only [zero_smul, add_zero] using hasDerivAt_mulVec_of_entries
+      (A' := of fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) hMd hvd
+  exact ((differentiableAt_mulVec hM hv).hasFDerivAt.hasLineDerivAt d).unique hline
+
+/-- The componentwise divergence product rule for a matrix field times a vector field. -/
+theorem sum_fderiv_mulVec_eq_trace_add
+    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
+    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
+    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x) :
+    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
+      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace +
+        ∑ j, v x j * (∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
+  have hv' : DifferentiableAt 𝕜 v x := differentiableAt_pi.2 hv
+  have hdc (i : ι) : fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
+      ∑ j, (A x i j * fderiv 𝕜 (fun y ↦ v y j) x (e i) +
+        v x j * fderiv 𝕜 (fun y ↦ A y i j) x (e i)) := by
+    simp only [fderiv_apply (differentiableAt_mulVec hA hv'), fderiv_apply hv',
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+    rw [fderiv_mulVec_apply hA hv', Pi.add_apply, mulVec_apply_eq_sum, mulVec_apply_eq_sum,
+      ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [of_apply]; ring
+  simp_rw [hdc, Finset.sum_add_distrib]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply]
+  congr 1
+  rw [Finset.sum_comm]
+  simp only [Finset.mul_sum]
+
+/-- If every column of a matrix field has zero directional divergence, the divergence of its
+flux is the trace contraction with the directional Jacobian of the vector field. -/
+theorem sum_fderiv_mulVec_eq_trace_of_sum_fderiv_eq_zero
+    (A : E → Matrix ι ι 𝕜) (v : E → ι → 𝕜) (e : ι → E) (x : E)
+    (hA : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ A y i j) x)
+    (hv : ∀ j, DifferentiableAt 𝕜 (fun y ↦ v y j) x)
+    (hdiv : ∀ j, ∑ i, fderiv 𝕜 (fun y ↦ A y i j) x (e i) = 0) :
+    ∑ i, fderiv 𝕜 (fun y ↦ (A y *ᵥ v y) i) x (e i) =
+      (A x * Matrix.of (fun j i ↦ fderiv 𝕜 (fun y ↦ v y j) x (e i))).trace := by
+  rw [sum_fderiv_mulVec_eq_trace_add A v e x hA hv]
+  simp only [hdiv, mul_zero, Finset.sum_const_zero, add_zero]
 
 /-- If every entry of `M : E → Matrix κ ι 𝕜` is differentiable on `s`, then the induced operator
 family `y ↦ (M y).mulVecCLM` is differentiable on `s`. -/

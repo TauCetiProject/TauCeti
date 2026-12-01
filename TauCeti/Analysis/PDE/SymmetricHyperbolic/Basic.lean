@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
@@ -136,12 +134,8 @@ theorem LinearSystem.IsSymmetricHyperbolic.posSemidef_sub {S : LinearSystem n N}
 theorem LinearSystem.IsSymmetricHyperbolic.posDef_A0 {S : LinearSystem n N}
     {lowerBound : ℝ} (hS : S.IsSymmetricHyperbolic lowerBound) (t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) : (S.A0 t x).PosDef := by
-  obtain ⟨hLower, hco⟩ := (S.isSymmetricHyperbolic_iff lowerBound).mp hS
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos (isHermitian_iff_isSymm.mpr (hco t x).1)
-    fun ξ hξ ↦ ?_
-  have hξξ : 0 < ξ ⬝ᵥ ξ := by simpa only [star_trivial] using dotProduct_self_star_pos_iff.mpr hξ
-  rw [star_trivial]
-  exact (mul_pos hLower hξξ).trans_le ((hco t x).2.2 ξ)
+  simpa only [sub_add_cancel] using Matrix.PosDef.posSemidef_add (hS.posSemidef_sub t x)
+    (Matrix.PosDef.one.smul ((S.isSymmetricHyperbolic_iff lowerBound).mp hS).1)
 
 /-- The bound of the spatial principal symbol by the time coefficient with constant `c`. -/
 def LinearSystem.IsPropagationSpeed (S : LinearSystem n N) (c : ℝ) : Prop :=
