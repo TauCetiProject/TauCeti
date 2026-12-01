@@ -16,9 +16,11 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 For a complex rate `a` with positive real part, the function
 `x ↦ exp (-(a * |x|))` is little-o of every real power of `|x|` outside compact
-subsets of the real line. Its norm is the real exponential with rate `a.re`. On the closed
-left half-plane `Re z ≤ 0` the exponential is `1`-Lipschitz, so `‖1 - exp (-ζ)‖ ≤ ‖ζ‖` for
-`0 ≤ ζ.re`.
+subsets of the real line. Its norm is the real exponential with rate `a.re`, so it is at most one
+for a nonnegative real part and a nonnegative parameter. In particular an oscillatory exponential
+with nonnegative frequency and parameter has norm at most one on the closed upper half-plane. On
+the closed left half-plane `Re z ≤ 0` the exponential is `1`-Lipschitz, so
+`‖1 - exp (-ζ)‖ ≤ ‖ζ‖` for `0 ≤ ζ.re`.
 
 As `z → ∞` in `ℂ`, `e^{-z} = o(1)` in every closed sector `|arg z| ≤ π/2 - δ` with `δ > 0`, but
 not in the open right half-plane `|arg z| < π/2` (DLMF §2.1(i), after 2.1.7). These follow the
@@ -28,6 +30,9 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 ## Main results
 
 * `Complex.norm_exp_neg_mul_ofReal`: `‖exp (-(a r))‖ = exp (-(a.re r))` for real `r`.
+* `Complex.norm_exp_neg_mul_ofReal_le_one`: `‖exp (-w u)‖ ≤ 1` for `0 ≤ w.re` and `0 ≤ u`.
+* `Complex.norm_exp_mul_I_mul_ofReal_mul_le_one`: `‖exp (c i (u z))‖ ≤ 1` for `0 ≤ c`, `0 ≤ u`
+  and `0 ≤ z.im`.
 * `TauCeti.norm_cexp_neg_mul_lt_one`: `‖exp (-(h : ℂ) * z)‖ < 1` for `h > 0` and `0 < z.re`.
 * `TauCeti.cexp_neg_mul_abs_isLittleO_abs_rpow_cocompact`: two-sided decay with a
   complex rate of positive real part.
@@ -45,6 +50,28 @@ open Filter Asymptotics
 theorem Complex.norm_exp_neg_mul_ofReal (a : ℂ) (r : ℝ) :
     ‖Complex.exp (-(a * r))‖ = Real.exp (-(a.re * r)) := by
   simp only [Complex.norm_exp, Complex.neg_re, Complex.re_mul_ofReal]
+
+/-- For `0 ≤ w.re` and `0 ≤ u`, the exponential `exp (-w * u)` has norm at most one. -/
+theorem Complex.norm_exp_neg_mul_ofReal_le_one {w : ℂ} (hw : 0 ≤ w.re) {u : ℝ} (hu : 0 ≤ u) :
+    ‖Complex.exp (-w * u)‖ ≤ 1 := by
+  rw [neg_mul, Complex.norm_exp_neg_mul_ofReal, Real.exp_le_one_iff, neg_nonpos]
+  exact mul_nonneg hw hu
+
+open scoped ComplexOrder in
+/-- For `0 ≤ c` in the complex order and nonnegative `u` and imaginary part of `z`,
+`exp (c * I * (u * z))` has norm at most one: it is `exp (-w * u)` with `w = -(c * I * z)`, and
+`w.re = c.re * z.im`. -/
+theorem Complex.norm_exp_mul_I_mul_ofReal_mul_le_one {c z : ℂ} {u : ℝ}
+    (hc : 0 ≤ c) (hu : 0 ≤ u) (hz : 0 ≤ z.im) :
+    ‖Complex.exp (c * Complex.I * (u * z))‖ ≤ 1 := by
+  obtain ⟨hre, him⟩ := Complex.nonneg_iff.1 hc
+  have hw : (-(c * Complex.I * z)).re = c.re * z.im := by
+    simp only [Complex.neg_re, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
+      ← him]
+    ring
+  have hphase : c * Complex.I * (u * z) = -(-(c * Complex.I * z)) * u := by ring
+  rw [hphase]
+  exact Complex.norm_exp_neg_mul_ofReal_le_one (by rw [hw]; exact mul_nonneg hre hz) hu
 
 /-- On the closed left half-plane `Re z ≤ 0` the exponential is `1`-Lipschitz: its derivative
 `exp z` has norm `exp (Re z) ≤ 1` there. -/

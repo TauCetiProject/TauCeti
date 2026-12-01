@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
 import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Data.Set.Function
+import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
 # Half-open gluing charts into a transverse set
@@ -551,7 +552,7 @@ private theorem exists_homeomorph_Ico_of_gluingArc {hX : IsAdaptedPseudoGradient
     refine continuous_iff_continuousAt.2 fun s ↦ ?_
     obtain ⟨b, hpb, hb, hfb⟩ := hB s
     obtain ⟨σ₁, hσ₁, -⟩ :=
-      hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpb hb hfb hfa₁.2
+      hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hb hfb hfa₁.2
     have h₁ := hX.tendsto_flow_levelCrossingTime hpb hb hσ₁
       ((continuous_fst.comp hBc).tendsto s) (.of_forall fun s' ↦ by
         obtain ⟨b', hpb', hb', -⟩ := hB s'
@@ -574,7 +575,7 @@ private theorem exists_homeomorph_Ico_of_gluingArc {hX : IsAdaptedPseudoGradient
     obtain ⟨hs₁, hsZ, t, ht⟩ := hBS s hs
     obtain ⟨b, hpb, hb, hfb⟩ := hB s
     obtain ⟨σ₁, hσ₁, -⟩ :=
-      hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpb hb hfb hfa₁.2
+      hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hb hfb hfa₁.2
     have e₁ := Flow.flow_levelCrossingTime_flow
       (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpb hb) hσ₁ 0
     rw [Flow.map_zero_apply] at e₁
@@ -616,7 +617,7 @@ private theorem exists_homeomorph_Ico_of_gluingArc {hX : IsAdaptedPseudoGradient
     obtain ⟨b, hpb, hb, hfb⟩ := hrec w hw hw2
     obtain ⟨⟨-, hw2Z⟩, hw1f, t, ht⟩ := hw
     have hanti₁ := hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpb hb
-    obtain ⟨σ₁, hσ₁, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpb hb
+    obtain ⟨σ₁, hσ₁, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hb
       (by linarith) hfy₁.2
     set τ₁ := Flow.levelCrossingTime hX.flow f (f (hX.flow T₁ a₁)) w.1
     obtain ⟨s, hs, ⟨t₁, ht₁⟩, ht₂⟩ := hfw
@@ -1249,56 +1250,41 @@ private theorem IsMorseSmale.exists_isSliceChart_stableSet_inter_level
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet r ∩ f ⁻¹' {f a₂}) a₂) ⊔
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) a₂) = ⊤ := by
   have hqr' : q ≠ r := by rintro rfl; omega
-  -- The level cut is flattened near `a₂`, since `df (X a₂) ≠ 0` and `X`
-  -- is tangent to `W^s(r)`.
-  obtain ⟨L, φr, hLr, ha₂φr, hφr, hSr⟩ :=
+  -- The level cut is the level slice of the invariant set `W^s(r)` at `a₂`, where `df ≠ 0`.
+  obtain ⟨L, φr, -, ha₂φr, hφr, hSr⟩ :=
     hX.exists_isSliceChart_stableSet (hX.mfderiv_eq_zero_of_mem_stableSet ha₂.2) ha₂.2
+  have hB := hX.isBottAdaptedPseudoGradient
+  have hTr : IsInvariant hB.flow (hX.flow.stableSet r) :=
+    hX.isBottAdaptedPseudoGradient_flow ▸ hX.flow.isInvariant_stableSet r
+  have hy0 := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hqr' ha₂
   set T := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet r) a₂) with hTdef
   set U := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) a₂)
-  -- The differential of `f` at `a₂`, read on the model space. `mvfderiv` is a map on
-  -- `TangentSpace 𝓘(ℝ, E) a₂`, which is `E` only by definition, so `rw` cannot pass between
-  -- `mvfderiv` and `df`; the `change` steps below restate goals across this identification.
+  -- `df` is `df_{a₂}` read on `E`, which is `TangentSpace 𝓘(ℝ, E) a₂` only by definition, so `rw`
+  -- cannot pass between `mvfderiv` and `df`; the `change` below restates `hspan` across this.
   set df : E →ₗ[ℝ] ℝ := (mvfderiv 𝓘(ℝ, E) f a₂).toLinearMap
   set v₀ : E := X a₂
   have hXT : v₀ ∈ T := Submodule.subset_span
     (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_stableSet r) ha₂.2)
   have hXU : v₀ ∈ U := Submodule.subset_span
     (hX.mem_mtangentConeAt_of_isInvariant (hX.flow.isInvariant_unstableSet q) ha₂.1)
-  have hdf : df v₀ ≠ 0 := (hX.mvfderiv_apply_lt_zero a₂
-    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hqr' ha₂)).ne
-  have hrange : (mvfderiv 𝓘(ℝ, E) f a₂).range = ⊤ :=
-    LinearMap.range_eq_top_of_surjective _ fun c ↦ ⟨(c / df v₀) • v₀, by
-      -- Read the differential on `E` (see `df`).
-      change df ((c / df v₀) • v₀) = c
-      rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hdf]⟩
+  have hdf : df v₀ ≠ 0 := (hX.mvfderiv_apply_lt_zero a₂ hy0).ne
   set K : Submodule ℝ E := LinearMap.ker df with hKdef
-  have htrK : T ⊔ K = ⊤ := top_unique <|
-    (LinearMap.span_singleton_sup_ker_eq_top df hdf).ge.trans
-      (sup_le_sup_right ((Submodule.span_singleton_le_iff_mem _ _).2 hXT) _)
-  have hcc (P : Submodule ℝ E) : P.ClosedComplemented :=
-    .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
-  obtain ⟨φZ, ha₂φZ, hφZ, hZ⟩ :=
-    exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hφr hSr
-      ha₂φr isOpen_univ (mem_univ _) hf.contMDiff.contMDiffOn rfl hrange htrK (hcc _) (hcc _)
-      (hcc _)
-  have hspan := span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top
-    (by simp) hφr hSr ha₂φr isOpen_univ (mem_univ _) hf.contMDiff.contMDiffOn rfl hrange
-    htrK (hcc _) (hcc _) (hcc _)
+  have hlevel : {x | f x = f a₂} = f ⁻¹' {f a₂} := by ext; simp
+  obtain ⟨φZ, ha₂φZ, hφZ, hZ⟩ := hB.exists_isSliceChart_inter_level_of_isInvariant hf.contMDiff
+    hTr ha₂.2 hy0 hφr ha₂φr hSr rfl
+  have hspan := hB.span_mtangentConeAt_inter_level_of_isInvariant hf.contMDiff hTr ha₂.2 hy0 hφr
+    ha₂φr hSr rfl
+  rw [hlevel] at hZ hspan
+  -- It has dimension `n - ind q`: cutting `W^s(r)` by the transverse hyperplane `ker df`.
+  have hdim : Module.finrank ℝ ↥(T ⊓ (mvfderiv 𝓘(ℝ, E) f a₂).ker) +
+      manifoldMorseIndex 𝓘(ℝ, E) f q = Module.finrank ℝ E := by
+    have hcut := hB.finrank_span_mtangentConeAt_inf_ker_add_one_of_isInvariant hTr ha₂.2 hy0
+    have hT := hX.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex ha₂.2
+    rw [← hTdef] at hT hcut
+    omega
   -- Read the kernel of the differential on `E` (see `df`).
   rw [← hTdef] at hspan
   change _ = T ⊓ K at hspan
-  -- It has dimension `n - ind q`: cutting `W^s(r)` by the transverse hyperplane `ker df`.
-  have hdim : Module.finrank ℝ ↥(T ⊓ K) + manifoldMorseIndex 𝓘(ℝ, E) f q =
-      Module.finrank ℝ E := by
-    have hT := hX.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex ha₂.2
-    have hsum := Submodule.finrank_sup_add_finrank_inf_eq T K
-    have hker := LinearMap.finrank_range_add_finrank_ker df
-    rw [htrK, finrank_top] at hsum
-    -- Read the range of the differential on `E` (see `df`).
-    rw [show LinearMap.range df = ⊤ from hrange, finrank_top, Module.finrank_self, ← hKdef]
-      at hker
-    rw [← hTdef] at hT
-    omega
   -- It is transverse to `W^u(q)`: a tangent vector of `W^s(r)` is a vector of the cut plus a
   -- multiple of `X a₂`, which is tangent to `W^u(q)`.
   have htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
