@@ -706,12 +706,9 @@ private theorem exists_isIso_negativeNormalGauge [T2Space M] [CompactSpace S]
   have : T2Space S := i.isEmbedding.t2Space
   have : CompactSpace (gaugeDiscBundle ρ) := isCompact_iff_compactSpace.1 <|
     hι.isCompact_iff.2 (hdisc ▸ h.isCompact_negativeDiscBundle hn hfs hdim g ε)
-  have hmaps : MapsTo ι (gaugeDiscBundle ρ) D := hdisc ▸ mapsTo_image ι _
   have hg : IsClosedEmbedding ((gaugeDiscBundle ρ).domRestrict (Θ ∘ ι)) :=
-    Continuous.isClosedEmbedding ((Θ.contMDiffOn.continuousOn.mono hDΘ).comp_continuous
-      (hι.continuous.comp continuous_subtypeVal) fun v ↦ hmaps v.property)
-      fun v w hvw ↦ Subtype.ext (hι.injective
-        (Θ.injOn (hDΘ (hmaps v.property)) (hDΘ (hmaps w.property)) hvw))
+    h.isClosedEmbedding_domRestrict_negativeNormalGauge hn _ _ hε
+      (Θ.contMDiffOn.continuousOn.mono hDΘ) (Θ.injOn.mono hDΘ) inferInstance
   have hρ := IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
     g.toRiemannianMetric (F' := Fin r → ℝ) (by simp) (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε
   -- On `D` the normal form gives `f ∘ Θ ≤ c`.
@@ -719,14 +716,11 @@ private theorem exists_isIso_negativeNormalGauge [T2Space M] [CompactSpace S]
     rintro _ ⟨x, hx, rfl⟩
     exact (IsCriticalSubmanifold.apply_le_of_mem_negativeDiscBundle hΘD hx).trans (by linarith)
   -- A point of `D_ρ` is carried into `{f ≤ c - ε}` exactly when it lies in `S_ρ`.
-  have hgA (v) (hv : v ∈ gaugeDiscBundle ρ) :
-      (Θ ∘ ι) v ∈ {y | f y ≤ c - ε} ↔ v ∈ gaugeSphereBundle ρ := by
-    rw [IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)]
-    exact (IsCriticalSubmanifold.mem_negativeSphereBundle_iff_apply_le hΘD
-      ((IsCriticalSubmanifold.mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 hv)).symm
   obtain ⟨ψ, hψ, hhom, hcohom⟩ := exists_isIso_of_homotopyRel_attach_discBundle hρ
     (sublevel_mono f (by linarith)) (isClosed_le hfs.continuous continuous_const) hg
-    (by rw [image_comp, hdisc]) hDT hgA ret G
+    (by rw [image_comp, hdisc]) hDT
+    (fun _ hv ↦ (IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge_iff_apply_le hn
+      hε hΘD hv).symm) ret G
   -- `ψ` is `Θ` on the disc bundle, so it is the characteristic map of `Θ`.
   obtain rfl := h.eq_negativeDiscCharacteristicMap hn _ _ hε (Θ.contMDiffOn.continuousOn.mono hDΘ)
     (fun x hx ↦ hΘf x (hDΘ hx)) ψ hψ

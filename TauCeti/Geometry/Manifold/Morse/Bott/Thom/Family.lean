@@ -40,8 +40,9 @@ normal forms of the same function.
 
 The proof attaches the negative disc bundles through the normal forms
 (`exists_sublevel_union_iUnion_negativeDiscBundle_deformation_of_normalForm`, in the namespace
-`TauCeti.SmoothEmbedding`) and applies the decomposition of a finite disc-bundle attachment
-inside a strong deformation retract
+`TauCeti.SmoothEmbedding`), reads the characteristic maps with values in the attached space
+(`TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeDiscAttachingMap`) and applies the
+decomposition of a finite disc-bundle attachment inside a strong deformation retract
 (`TauCeti.isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles` and
 `TauCeti.isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles`).
 
@@ -89,42 +90,8 @@ variable (h : i.IsCriticalSubmanifold f)
   (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) (F' : Type*)
   {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M} {c ε : ℝ}
 
-/-- The characteristic map of `Θ` (`IsCriticalSubmanifold.negativeDiscCharacteristicMap`) with
-its values in a set `U` between the lower sublevel `{f ≤ c - ε}` and `{f ≤ c + ε}` which contains
-the image of the negative disc bundle: the map of pairs `(D_ρ(ν⁻), S_ρ(ν⁻)) ⟶ (U, {f ≤ c - ε})`
-given by `v ↦ Θ v`. -/
-private def negativeDiscAttachingMap (hε : 0 < ε)
-    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
-    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
-      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    gaugeDiscSpherePair (h.negativeNormalGauge hn g F' ε) ⟶
-      TopPair.ofInclusion (X := TopCat.of M) hXU :=
-  letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-  have hD (v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :
-      (⟨v.val.proj, v.val.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) ∈
-        h.negativeDiscBundle hn P g ε :=
-    (mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property
-  TopPair.ofInclusionMap _ _
-    ⟨fun v ↦ ⟨Θ ⟨v.val.proj, v.val.snd⟩, hDU (mem_image_of_mem Θ (hD v))⟩,
-      (hΘc.comp_continuous ((isEmbedding_totalSpace_subbundle P F'
-        (h.negativeNormalSpace hn g)).continuous.comp continuous_subtypeVal) hD).subtype_mk _⟩
-    fun v hv ↦ (mem_negativeSphereBundle_iff_apply_le hΘf (hD v)).1
-      ((mem_gaugeSphereBundle_negativeNormalGauge hn hε).1 hv)
-
-private theorem coe_negativeDiscAttachingMap_fst_apply (hε : 0 < ε)
-    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
-    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
-      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    ∀ v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε),
-      (TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU) v).val =
-        Θ ⟨v.val.proj, v.val.snd⟩ := by
-  simp [negativeDiscAttachingMap]
-
-/-- The range of `negativeDiscAttachingMap` is the image of the negative disc bundle under `Θ`. -/
+/-- The range of `IsCriticalSubmanifold.negativeDiscAttachingMap` is the image of the negative
+disc bundle under `Θ`. -/
 private theorem range_negativeDiscAttachingMap_fst (hε : 0 < ε)
     (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
     (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
@@ -142,29 +109,8 @@ private theorem range_negativeDiscAttachingMap_fst (hε : 0 < ε)
   rintro ⟨v, rfl⟩
   exact ⟨_, (mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property, (hφ v).symm⟩
 
-/-- A point of the negative disc bundle which `negativeDiscAttachingMap` sends into the lower
-sublevel `{f ≤ c - ε}` lies in the negative sphere bundle. -/
-private theorem mem_gaugeSphereBundle_of_negativeDiscAttachingMap_fst_mem (hε : 0 < ε)
-    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
-    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
-      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    ∀ v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε),
-      TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU) v ∈
-          (Subtype.val ⁻¹' {y | f y ≤ c - ε} : Set U) →
-        (v : TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s) ∈
-          gaugeSphereBundle (h.negativeNormalGauge hn g F' ε) := fun v hv ↦ by
-  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-  have hv' : (TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU) v).val ∈
-      {y | f y ≤ c - ε} := hv
-  rw [h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf hXU hDU v] at hv'
-  exact (mem_gaugeSphereBundle_negativeNormalGauge hn hε).2
-    ((mem_negativeSphereBundle_iff_apply_le hΘf
-      ((mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property)).2 hv')
-
 /-- If `Θ` is injective on the negative disc bundle, and the disc bundle of the gauge is compact,
-then `negativeDiscAttachingMap` is a closed embedding of it. -/
+then `IsCriticalSubmanifold.negativeDiscAttachingMap` is a closed embedding of it. -/
 private theorem isClosedEmbedding_negativeDiscAttachingMap_fst [T2Space M] (hε : 0 < ε)
     (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
     (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
@@ -177,33 +123,12 @@ private theorem isClosedEmbedding_negativeDiscAttachingMap_fst [T2Space M] (hε 
         (TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU)) := by
   let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
   intro hc
-  have : CompactSpace (gaugeDiscSpherePair (h.negativeNormalGauge hn g F' ε)).fst := hc
-  have : T2Space (TopPair.ofInclusion (X := TopCat.of M) hXU).fst := inferInstanceAs (T2Space U)
-  have hφ := h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf hXU hDU
-  have hD (v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :=
-    (mem_gaugeDiscBundle_negativeNormalGauge hn hε (P := P)).1 v.property
-  refine (TopPair.Hom.fst _).hom.continuous.isClosedEmbedding fun v w hvw ↦ Subtype.ext ?_
-  refine injective_totalSpace_subbundle P F' _ (hΘi (hD v) (hD w) ?_)
-  rw [← hφ v, ← hφ w, hvw]
-
-/-- Followed by the inclusion `(U, {f ≤ c - ε}) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`,
-`negativeDiscAttachingMap` is the characteristic map of `Θ`. -/
-private theorem negativeDiscAttachingMap_comp_ofInclusionMap [FiniteDimensional ℝ E] (hε : 0 < ε)
-    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
-    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
-      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U)
-    (hUT : U ⊆ {y | f y ≤ c + ε}) :
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-    h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU ≫
-        TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hXU (hXU.trans hUT)
-          (ContinuousMap.inclusion hUT) (fun _ hx ↦ by simpa using hx) =
-      h.negativeDiscCharacteristicMap hn g F' hε hΘc hΘf :=
-  h.eq_negativeDiscCharacteristicMap hn g F' hε hΘc hΘf _ fun v ↦ by
-    simp only [TopPair.Hom.fst_comp]
-    exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply (X := TopCat.of M)
-      (Y := TopCat.of M) (hst := hXU) (hst' := hXU.trans hUT) _ _ _)).trans
-        (h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf hXU hDU v)
+  -- Followed by the inclusion of `U` into `M`, the map is `v ↦ Θ v`.
+  have hM : Subtype.val ∘ TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU) =
+      (gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)).domRestrict fun v ↦ Θ ⟨v.proj, v.snd⟩ :=
+    funext (h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf hXU hDU)
+  exact .of_comp .subtypeVal
+    (hM ▸ h.isClosedEmbedding_domRestrict_negativeNormalGauge hn g F' hε hΘc hΘi hc)
 
 end IsCriticalSubmanifold
 
@@ -221,12 +146,16 @@ variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpace ℝ (P j)] [∀ j, FiniteDimensional ℝ (P j)]
   {f : M → ℝ} {i : ∀ j, SmoothEmbedding (J j) I ∞ (S j) M} (hn : (∞ : ℕ∞ω) ≠ 0)
 
-/-- The characteristic maps of normal forms `Θ j` along finitely many compact Morse–Bott
-submanifolds, with values in a set `U` which consists of the lower sublevel `{f ≤ c - ε}` and the
-images `Θ j (D_ε j)` of the negative disc bundles, attach the negative disc bundles to
-`{f ≤ c - ε}` inside `U` when these images are pairwise disjoint: they are closed embeddings of
-the disc bundles, which meet `{f ≤ c - ε}` only along the sphere bundles, and their images cover
-`U` together with `{f ≤ c - ε}`. -/
+/-- Let `Θ j` be normal forms along finitely many compact Morse–Bott submanifolds whose negative
+disc bundles `D_ε j` lie in their sources and have pairwise disjoint images, and let `{f ≤ c + ε}`
+strong deformation retract onto `U = {f ≤ c - ε} ∪ ⋃ j, Θ j (D_ε j)`. Then the characteristic maps
+of the `Θ j` with values in `U` (`IsCriticalSubmanifold.negativeDiscAttachingMap`) satisfy the
+hypotheses of
+`TauCeti.isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles`: the
+gauges are fibre gauges, `{f ≤ c - ε}` is closed in `U`, the maps are closed embeddings of the disc
+bundles which meet `{f ≤ c - ε}` only along the sphere bundles, have pairwise disjoint images
+outside it and cover `U` together with it, and `U ⊆ {f ≤ c + ε}` carries the deformation. Followed
+by the inclusion of `U` into `{f ≤ c + ε}` they are the characteristic maps of the `Θ j`. -/
 private theorem attach_negativeDiscAttachingMap [T2Space M] [∀ j, CompactSpace (S j)]
     (h : ∀ j, (i j).IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     {c ε : ℝ} (hε : 0 < ε)
@@ -250,16 +179,25 @@ private theorem attach_negativeDiscAttachingMap [T2Space M] [∀ j, CompactSpace
     letI : ∀ j, TopologicalSpace (TotalSpace (Fin (r j) → ℝ)
         fun s ↦ (h j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
       fun j ↦ subbundleTopology (P j) ((h j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    ∀ (hD : ∀ j, (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε ⊆ (Θ j).source)
-      {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U)
-      (hDU : ∀ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε ⊆ U),
-      U ⊆ {y | f y ≤ c - ε} ∪
-        ⋃ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε →
+    ∀ (hD : ∀ j, (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε ⊆ (Θ j).source),
       Pairwise (Disjoint on fun j ↦
         Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε) →
+      ∀ ret : C({y | f y ≤ c + ε}, ↥({y | f y ≤ c + ε} ∩ ({y | f y ≤ c - ε} ∪
+        ⋃ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε))),
+      ((ContinuousMap.inclusion inter_subset_left).comp ret).HomotopyRel (ContinuousMap.id _)
+        {y | (y : M) ∈ {y | f y ≤ c - ε} ∪
+          ⋃ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε} →
+      let U := {y | f y ≤ c - ε} ∪
+        ⋃ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε
       let φ := fun j ↦ (h j).negativeDiscAttachingMap hn (g j).toRiemannianMetric
         (Fin (r j) → ℝ) hε ((Θ j).contMDiffOn.continuousOn.mono (hD j))
-        (fun x hx ↦ hΘf j x (hD j hx)) hXU (hDU j)
+        (fun x hx ↦ hΘf j x (hD j hx)) (subset_union_left : {y | f y ≤ c - ε} ⊆ U)
+        ((subset_iUnion (fun j ↦
+          Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε) j).trans
+            subset_union_right)
+      (∀ j, IsFiberGauge
+        ((h j).negativeNormalGauge hn (g j).toRiemannianMetric (Fin (r j) → ℝ) ε)) ∧
+      IsClosed (Subtype.val ⁻¹' {y | f y ≤ c - ε} : Set U) ∧
       (∀ j, IsClosedEmbedding (TopPair.Hom.fst (φ j))) ∧
       (∀ j (v : gaugeDiscBundle
           ((h j).negativeNormalGauge hn (g j).toRiemannianMetric (Fin (r j) → ℝ) ε)),
@@ -271,8 +209,16 @@ private theorem attach_negativeDiscAttachingMap [T2Space M] [∀ j, CompactSpace
       (Pairwise fun j l ↦
         Disjoint (range (TopPair.Hom.fst (φ j)) \ Subtype.val ⁻¹' {y | f y ≤ c - ε})
           (range (TopPair.Hom.fst (φ l)) \ Subtype.val ⁻¹' {y | f y ≤ c - ε})) ∧
-      (Subtype.val ⁻¹' {y | f y ≤ c - ε} : Set U) ∪ ⋃ j, range (TopPair.Hom.fst (φ j)) =
-        univ := by
+      (Subtype.val ⁻¹' {y | f y ≤ c - ε} : Set U) ∪ ⋃ j, range (TopPair.Hom.fst (φ j)) = univ ∧
+      ∃ hUT : U ⊆ {y | f y ≤ c + ε},
+        Nonempty (((ContinuousMap.inclusion hUT).comp
+          ((ContinuousMap.inclusion inter_subset_right).comp ret)).HomotopyRel
+            (ContinuousMap.id _) {y | (y : M) ∈ U}) ∧
+        ∀ j, φ j ≫ TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
+            subset_union_left (subset_union_left.trans hUT) (ContinuousMap.inclusion hUT)
+            (fun _ hx ↦ hx) =
+          (h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (Fin (r j) → ℝ) hε
+            ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx) := by
   let _ (j : ι) : FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
     (i j).normalSpaceFiberBundle hn (hdim j)
   have _ (j : ι) : VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -280,123 +226,48 @@ private theorem attach_negativeDiscAttachingMap [T2Space M] [∀ j, CompactSpace
   let _ (j : ι) : TopologicalSpace (TotalSpace (Fin (r j) → ℝ)
       fun s ↦ (h j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
     subbundleTopology (P j) ((h j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  intro hD U hXU hDU hU hdisj φ
+  intro hD hdisj ret G U φ
   have (j : ι) : T2Space (S j) := (i j).isEmbedding.t2Space
-  have hrange (j : ι) : range (TopPair.Hom.fst (φ j)) =
-      Subtype.val ⁻¹' (Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε) :=
-    (h j).range_negativeDiscAttachingMap_fst hn (g j).toRiemannianMetric _ hε _ _ hXU (hDU j)
-  refine ⟨fun j ↦ ?_, fun j ↦ (h j).mem_gaugeSphereBundle_of_negativeDiscAttachingMap_fst_mem hn
-    (g j).toRiemannianMetric _ hε _ _ hXU (hDU j), fun j l hjl ↦ ?_, ?_⟩
-  · refine (h j).isClosedEmbedding_negativeDiscAttachingMap_fst hn (g j).toRiemannianMetric _ hε
-      _ _ ((Θ j).injOn.mono (hD j)) hXU (hDU j) ?_
-    -- The disc bundle of the gauge is the compact negative disc bundle.
-    refine isCompact_iff_compactSpace.1 <|
-      (isEmbedding_totalSpace_subbundle (P j) _ _).isCompact_iff.2 ?_
-    rw [IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε]
-    exact (h j).isCompact_negativeDiscBundle hn hfs (hdim j) (g j) ε
+  set D := fun j ↦ (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε
+  have hΘc (j : ι) : ContinuousOn (Θ j) (D j) := (Θ j).contMDiffOn.continuousOn.mono (hD j)
+  have hΘD (j : ι) (x) (hx : x ∈ D j) := hΘf j x (hD j hx)
+  have hDU (j : ι) : Θ j '' D j ⊆ U :=
+    (subset_iUnion (fun j ↦ Θ j '' D j) j).trans subset_union_right
+  have hφ (j : ι) := (h j).coe_negativeDiscAttachingMap_fst_apply hn (g j).toRiemannianMetric
+    (Fin (r j) → ℝ) hε (hΘc j) (hΘD j) subset_union_left (hDU j)
+  have hrange (j : ι) : range (TopPair.Hom.fst (φ j)) = Subtype.val ⁻¹' (Θ j '' D j) :=
+    (h j).range_negativeDiscAttachingMap_fst hn (g j).toRiemannianMetric _ hε _ _ _ (hDU j)
+  have hUT : U ⊆ {y | f y ≤ c + ε} := union_subset (sublevel_mono f (by linarith)) <|
+    iUnion_subset fun j ↦ image_subset_iff.2 fun x hx ↦
+      (IsCriticalSubmanifold.apply_le_of_mem_negativeDiscBundle (hΘD j) hx).trans (by linarith)
+  refine ⟨fun j ↦ IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn
+      (h j).toIsCriticalSubmanifold (g j).toRiemannianMetric (by simp)
+      (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) hε,
+    (isClosed_le hfs.continuous continuous_const).preimage continuous_subtypeVal,
+    fun j ↦ ?_, fun j v hv ↦ ?_, fun j l hjl ↦ ?_, ?_,
+    hUT, ⟨G.cast (ContinuousMap.ext fun _ ↦ rfl) rfl⟩, fun j ↦ ?_⟩
+  · -- The disc bundle of the gauge is the compact negative disc bundle, embedded by `Θ j`.
+    have hc : CompactSpace (gaugeDiscBundle
+        ((h j).negativeNormalGauge hn (g j).toRiemannianMetric (Fin (r j) → ℝ) ε)) := by
+      refine isCompact_iff_compactSpace.1 <|
+        (isEmbedding_totalSpace_subbundle (P j) _ _).isCompact_iff.2 ?_
+      rw [IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε]
+      exact (h j).isCompact_negativeDiscBundle hn hfs (hdim j) (g j) ε
+    exact (h j).isClosedEmbedding_negativeDiscAttachingMap_fst hn _ _ hε (hΘc j) (hΘD j)
+      ((Θ j).injOn.mono (hD j)) subset_union_left (hDU j) hc
+  · have hv' := mem_preimage.1 hv
+    rw [hφ j] at hv'
+    exact (IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge_iff_apply_le hn hε
+      (hΘD j) v.property).2 hv'
   · dsimp only
     rw [hrange j, hrange l]
     exact ((hdisj hjl).preimage Subtype.val).mono sdiff_subset sdiff_subset
-  · refine eq_univ_of_forall fun u ↦ ?_
-    rcases hU u.property with hu | hu
-    · exact Or.inl hu
-    · obtain ⟨j, hj⟩ := mem_iUnion.1 hu
-      exact Or.inr (mem_iUnion.2 ⟨j, (hrange j).ge hj⟩)
-
-/-- Given an attachment of the negative disc bundles of finitely many compact Morse–Bott
-submanifolds through normal forms `Θ j` inside a strong deformation retract of `{f ≤ c + ε}`, the
-characteristic maps of the `Θ j` induce direct-sum isomorphisms on relative singular homology and
-cohomology. -/
-private theorem isIso_negativeDiscCharacteristicMap_of_homotopyRel [T2Space M] [Finite ι]
-    [∀ j, CompactSpace (S j)] (h : ∀ j, (i j).IsNondegenerateCriticalSubmanifold f)
-    (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {c ε : ℝ} (hε : 0 < ε)
-    (hdim : ∀ j, Module.finrank ℝ (P j) = Module.finrank ℝ E - Module.finrank ℝ (E' j))
-    (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
-    {r : ι → ℕ} (hr : ∀ j s, manifoldMorseIndex I f (i j s) = r j)
-    (Θ : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      ∀ j, PartialDiffeomorph ((J j).prod 𝓘(ℝ, P j)) I
-        (TotalSpace (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn) M ∞)
-    (hΘf : ∀ j, ∀ x ∈ (Θ j).source,
-      f (Θ j x) = c + 2⁻¹ * (h j).normalHessian hn x.proj x.snd x.snd) :
-    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-    letI : ∀ j, TopologicalSpace (TotalSpace (Fin (r j) → ℝ)
-        fun s ↦ (h j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
-      fun j ↦ subbundleTopology (P j) ((h j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    ∀ (hD : ∀ j, (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε ⊆ (Θ j).source),
-      Pairwise (Disjoint on fun j ↦
-        Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε) →
-      ∀ ret : C({y | f y ≤ c + ε}, ↥({y | f y ≤ c + ε} ∩ ({y | f y ≤ c - ε} ∪
-        ⋃ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε))),
-      ((ContinuousMap.inclusion inter_subset_left).comp ret).HomotopyRel (ContinuousMap.id _)
-        {y | (y : M) ∈ {y | f y ≤ c - ε} ∪
-          ⋃ j, Θ j '' (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε} →
-      (∀ {C : Type w} [Category.{v} C] [HasCoproducts.{u} C] [Abelian C] [HasFiniteBiproducts C]
-          (R : C) (k : ℕ),
-        IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap
-          ((h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (Fin (r j) → ℝ) hε
-            ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx)) R k)) ∧
-      ∀ {C : Type w} [Category.{v} C] [HasCoproducts.{u} C] [Abelian C] (R : C)
-        (K : Type*) [Ring K] [Linear K C] (N : C) (k : ℕ),
-        IsIso (biproduct.lift fun j ↦ TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
-          ((h j).negativeDiscCharacteristicMap hn (g j).toRiemannianMetric (Fin (r j) → ℝ) hε
-            ((Θ j).contMDiffOn.continuousOn.mono (hD j)) fun x hx ↦ hΘf j x (hD j hx)) k) := by
-  let _ (j : ι) : FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    (i j).normalSpaceFiberBundle hn (hdim j)
-  have _ (j : ι) : VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ (j : ι) : TopologicalSpace (TotalSpace (Fin (r j) → ℝ)
-      fun s ↦ (h j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
-    subbundleTopology (P j) ((h j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
-  have (j : ι) : IsManifold (J j) (∞ + 1) (S j) := by
-    simpa using (inferInstance : IsManifold (J j) ∞ (S j))
-  have hV (j : ι) := (h j).hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn (k := ∞)
-    (by simp) (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) (g j) (hr j)
-  let _ (j : ι) := (hV j).fiberBundle
-  have _ (j : ι) := (hV j).vectorBundle
-  set D := fun j ↦ (h j).negativeDiscBundle hn (P j) (g j).toRiemannianMetric ε
-  set U := {y | f y ≤ c - ε} ∪ ⋃ j, Θ j '' D j
-  intro hD hdisj ret G
-  have hΘc (j : ι) : ContinuousOn (Θ j) (D j) := (Θ j).contMDiffOn.continuousOn.mono (hD j)
-  have hΘD (j : ι) (x) (hx : x ∈ D j) := hΘf j x (hD j hx)
-  have hXU : {y | f y ≤ c - ε} ⊆ U := subset_union_left
-  have hDU (j : ι) : Θ j '' D j ⊆ U :=
-    (subset_iUnion (fun j ↦ Θ j '' D j) j).trans subset_union_right
-  have hUT : U ⊆ {y | f y ≤ c + ε} := union_subset (sublevel_mono f (by linarith)) <|
-    iUnion_subset fun j ↦ by
-      rintro _ ⟨x, hx, rfl⟩
-      exact (IsCriticalSubmanifold.apply_le_of_mem_negativeDiscBundle (hΘD j) hx).trans
-        (by linarith)
-  -- The characteristic maps, with values in `U`, attach the negative disc bundles to
-  -- `{f ≤ c - ε}` inside `U`, and `{f ≤ c + ε}` deformation retracts onto `U`.
-  obtain ⟨hφ, hφX, hφdisj, hφcover⟩ :=
-    attach_negativeDiscAttachingMap hn h hfs hε hdim g r Θ hΘf hD hXU hDU subset_rfl hdisj
-  have hρ (j : ι) := IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn
-    (h j).toIsCriticalSubmanifold (g j).toRiemannianMetric (F' := Fin (r j) → ℝ) (by simp)
-    (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) hε
-  have hX : IsClosed (Subtype.val ⁻¹' {y | f y ≤ c - ε} : Set U) :=
-    (isClosed_le hfs.continuous continuous_const).preimage continuous_subtypeVal
-  have G' : ((ContinuousMap.inclusion hUT).comp
-      ((ContinuousMap.inclusion inter_subset_right).comp ret)).HomotopyRel (ContinuousMap.id _)
-      {y | (y : M) ∈ U} :=
-    G.cast (ContinuousMap.ext fun _ ↦ rfl) rfl
-  have hcomp (j : ι) := (h j).negativeDiscAttachingMap_comp_ofInclusionMap hn
-    (g j).toRiemannianMetric (Fin (r j) → ℝ) hε (hΘc j) (hΘD j) hXU (hDU j) hUT
-  refine ⟨fun R k ↦ ?_, fun R K _ _ N k ↦ ?_⟩
-  · have := isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles hρ hXU
-      hUT hφ hX hφX hφdisj hφcover _ G' R k
-    simpa only [hcomp] using this
-  · have := isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles hρ
-      hXU hUT hφ hX hφX hφdisj hφcover _ G' R K N k
-    simpa only [hcomp] using this
+  · refine eq_univ_of_forall fun u ↦ u.property.imp _root_.id fun hu ↦ ?_
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hu
+    exact mem_iUnion.2 ⟨j, (hrange j).ge hj⟩
+  · rw [IsCriticalSubmanifold.negativeDiscAttachingMap_comp_ofInclusionMap]
+    exact (h j).eq_negativeDiscCharacteristicMap hn _ _ hε _ _ _
+      ((h j).coe_negativeDiscAttachingMap_fst_apply hn _ _ hε _ _ _ _)
 
 /-- **The characteristic maps of any Morse–Bott normal forms decompose the relative homology
 across a level of finitely many Morse–Bott submanifolds.** Let `i j : S j → M`, for `j` in a
@@ -459,9 +330,23 @@ theorem exists_isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristi
       hΘz hΘi hΘf
   refine ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
   obtain ⟨hD, hdisj, ret, -, ⟨G⟩⟩ := hmain ε ⟨hε, hεε₀⟩ hcompact hcrit
-  -- The universe of the unused cohomology coefficient ring is irrelevant; take it to be `0`.
-  exact ⟨hD, (isIso_negativeDiscCharacteristicMap_of_homotopyRel.{u, v, w, _, _, _, _, _, 0} hn h
-    hfs hε hdim g hr Θ hΘf hD hdisj ret G).1⟩
+  refine ⟨hD, fun R k ↦ ?_⟩
+  let _ (j : ι) : TopologicalSpace (TotalSpace (Fin (r j) → ℝ)
+      fun s ↦ (h j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
+    subbundleTopology (P j) ((h j).negativeNormalSpace hn (g j).toRiemannianMetric)
+  -- The negative normal spaces form vector bundles, to which the attachment applies.
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have (j : ι) : IsManifold (J j) (∞ + 1) (S j) := by
+    simpa using (inferInstance : IsManifold (J j) ∞ (S j))
+  have hV (j : ι) := (h j).hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn (k := ∞)
+    (by simp) (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) (g j) (hr j)
+  let _ (j : ι) := (hV j).fiberBundle
+  have _ (j : ι) := (hV j).vectorBundle
+  obtain ⟨hρ, hX, hφ, hφX, hφdisj, hφcover, hUT, ⟨G'⟩, hcomp⟩ :=
+    attach_negativeDiscAttachingMap hn h hfs hε hdim g r Θ hΘf hD hdisj ret G
+  simpa only [hcomp] using
+    isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles hρ
+      subset_union_left hUT hφ hX hφX hφdisj hφcover _ G' R k
 
 /-- **The characteristic maps of any Morse–Bott normal forms decompose the relative cohomology
 across a level of finitely many Morse–Bott submanifolds.** Under the hypotheses of
@@ -513,8 +398,23 @@ theorem exists_isIso_biproductLift_singularCohomologyMap_negativeDiscCharacteris
       hΘz hΘi hΘf
   refine ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
   obtain ⟨hD, hdisj, ret, -, ⟨G⟩⟩ := hmain ε ⟨hε, hεε₀⟩ hcompact hcrit
-  exact ⟨hD, (isIso_negativeDiscCharacteristicMap_of_homotopyRel hn h hfs hε hdim g hr Θ hΘf hD
-    hdisj ret G).2⟩
+  refine ⟨hD, fun R K _ _ N k ↦ ?_⟩
+  let _ (j : ι) : TopologicalSpace (TotalSpace (Fin (r j) → ℝ)
+      fun s ↦ (h j).negativeNormalSpace hn (g j).toRiemannianMetric s) :=
+    subbundleTopology (P j) ((h j).negativeNormalSpace hn (g j).toRiemannianMetric)
+  -- The negative normal spaces form vector bundles, to which the attachment applies.
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have (j : ι) : IsManifold (J j) (∞ + 1) (S j) := by
+    simpa using (inferInstance : IsManifold (J j) ∞ (S j))
+  have hV (j : ι) := (h j).hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn (k := ∞)
+    (by simp) (fun s ↦ (hfs (i j s)).of_le (by simp)) (hdim j) (g j) (hr j)
+  let _ (j : ι) := (hV j).fiberBundle
+  have _ (j : ι) := (hV j).vectorBundle
+  obtain ⟨hρ, hX, hφ, hφX, hφdisj, hφcover, hUT, ⟨G'⟩, hcomp⟩ :=
+    attach_negativeDiscAttachingMap hn h hfs hε hdim g r Θ hΘf hD hdisj ret G
+  simpa only [hcomp] using
+    isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles hρ
+      subset_union_left hUT hφ hX hφX hφdisj hφcover _ G' R K N k
 
 end Family
 

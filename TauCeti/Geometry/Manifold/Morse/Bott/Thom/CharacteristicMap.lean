@@ -28,10 +28,18 @@ Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` there sends `D_ε` b
 `S_ε` into the level `c - ε`. So it is a map of pairs
 `(D_{ρ_ε}(ν⁻), S_{ρ_ε}(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, the characteristic map of `Θ`
 (`IsCriticalSubmanifold.negativeDiscCharacteristicMap`), whose restriction to `S_ε` attaches `D_ε`
-to the lower sublevel. Crossing the level of a compact Morse–Bott submanifold, for any smooth
-normal form there is an `ε₀ > 0` such that for `0 < ε < ε₀` with the band `f⁻¹[c - ε, c + ε]`
-compact and all its critical points on `i`, the characteristic map is an isomorphism on relative
-singular homology and cohomology
+to the lower sublevel. It is the case `U = {f ≤ c + ε}` of the map of pairs
+`(D_{ρ_ε}(ν⁻), S_{ρ_ε}(ν⁻)) ⟶ (U, {f ≤ c - ε})` given by `Θ`, for any set `U` containing
+`{f ≤ c - ε}` and `Θ (D_ε)` (`IsCriticalSubmanifold.negativeDiscAttachingMap`); for instance `U`
+can be the lower sublevel with the disc bundles of several critical submanifolds attached. If `Θ`
+is injective on `D_ε` and `D_ε` is compact, `Θ` embeds `D_ε` in `M` as a closed set
+(`IsCriticalSubmanifold.isClosedEmbedding_domRestrict_negativeNormalGauge`), and it carries a point
+of `D_ε` into `{f ≤ c - ε}` exactly when the point lies in `S_ε`
+(`IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge_iff_apply_le`).
+
+Crossing the level of a compact Morse–Bott submanifold, for any smooth normal form there is an
+`ε₀ > 0` such that for `0 < ε < ε₀` with the band `f⁻¹[c - ε, c + ε]` compact and all its critical
+points on `i`, the characteristic map is an isomorphism on relative singular homology and cohomology
 (`exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap` and
 `exists_isIso_singularCohomologyMap_negativeDiscCharacteristicMap`, in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`, in
@@ -178,6 +186,108 @@ variable (h : i.IsCriticalSubmanifold f)
   (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) (F' : Type*)
   {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M} {c ε : ℝ}
 
+omit [FiniteDimensional ℝ E] in
+variable {h g F'} in
+/-- A vector of the disc bundle of the gauge of size `ε > 0` is carried by a Morse–Bott normal form
+`Θ` into the lower sublevel `{f ≤ c - ε}` exactly when it lies in the sphere bundle of the
+gauge. -/
+theorem mem_gaugeSphereBundle_negativeNormalGauge_iff_apply_le (hε : 0 < ε)
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {v : TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s}
+    (hv : v ∈ gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :
+    v ∈ gaugeSphereBundle (h.negativeNormalGauge hn g F' ε) ↔ f (Θ ⟨v.proj, v.snd⟩) ≤ c - ε := by
+  rw [mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)]
+  exact mem_negativeSphereBundle_iff_apply_le hΘf
+    ((mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 hv)
+
+omit [FiniteDimensional ℝ E] in
+/-- If `Θ` is continuous and injective on the negative disc bundle of size `ε > 0`, and the disc
+bundle of the gauge of size `ε` is compact, then `v ↦ Θ v` embeds the disc bundle of the gauge
+into `M` as a closed subset. -/
+theorem isClosedEmbedding_domRestrict_negativeNormalGauge [T2Space M] (hε : 0 < ε)
+    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘi : InjOn Θ (h.negativeDiscBundle hn P g ε)) :
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+    CompactSpace (gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) →
+      IsClosedEmbedding ((gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)).domRestrict
+        fun v ↦ Θ ⟨v.proj, v.snd⟩) := by
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+  intro _
+  have hD (v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :=
+    (mem_gaugeDiscBundle_negativeNormalGauge hn hε (P := P)).1 v.property
+  exact (hΘc.comp_continuous ((isEmbedding_totalSpace_subbundle P F'
+    (h.negativeNormalSpace hn g)).continuous.comp continuous_subtypeVal) hD).isClosedEmbedding
+      fun v w hvw ↦ Subtype.ext (injective_totalSpace_subbundle P F' _ (hΘi (hD v) (hD w) hvw))
+
+/-- The **characteristic map of the negative disc bundle with values in a set `U`.** Let `Θ` be a
+map from the total space of the normal bundle of a critical submanifold to `M` which is continuous
+on the negative disc bundle `D_ε`, `ε > 0`, and puts `f` in the Morse–Bott normal form
+`f (Θ v) = c + ½ Hessₛ (v, v)` there, and let `U` be a set containing the lower sublevel
+`{f ≤ c - ε}` and the image `Θ (D_ε)`. Give the negative normal spaces the topology of a subspace
+of the normal bundle. Then `v ↦ Θ v` is the map of pairs `(D_ρ(ν⁻), S_ρ(ν⁻)) ⟶ (U, {f ≤ c - ε})`
+from the disc-sphere pair of the gauge `ρ = IsCriticalSubmanifold.negativeNormalGauge` of size
+`ε`, whose disc and sphere bundles are `D_ε` and `S_ε`: the normal form puts the boundary `S_ε` on
+the level `c - ε`. Such maps attach the negative disc bundles to `{f ≤ c - ε}` inside `U`.
+
+For `U = {f ≤ c + ε}` it is the characteristic map of `Θ`
+(`IsCriticalSubmanifold.negativeDiscCharacteristicMap`), and enlarging `U` composes it with the
+inclusion (`IsCriticalSubmanifold.negativeDiscAttachingMap_comp_ofInclusionMap`). -/
+def negativeDiscAttachingMap (hε : 0 < ε)
+    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+    gaugeDiscSpherePair (h.negativeNormalGauge hn g F' ε) ⟶
+      TopPair.ofInclusion (X := TopCat.of M) hXU :=
+  letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+  have hD (v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :
+      (⟨v.val.proj, v.val.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) ∈
+        h.negativeDiscBundle hn P g ε :=
+    (mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property
+  TopPair.ofInclusionMap _ _
+    ⟨fun v ↦ ⟨Θ ⟨v.val.proj, v.val.snd⟩, hDU (mem_image_of_mem Θ (hD v))⟩,
+      (hΘc.comp_continuous ((isEmbedding_totalSpace_subbundle P F'
+        (h.negativeNormalSpace hn g)).continuous.comp continuous_subtypeVal) hD).subtype_mk _⟩
+    fun v hv ↦ (mem_gaugeSphereBundle_negativeNormalGauge_iff_apply_le hn hε hΘf v.property).1 hv
+
+omit [FiniteDimensional ℝ E] in
+@[simp]
+theorem coe_negativeDiscAttachingMap_fst_apply (hε : 0 < ε)
+    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+    ∀ v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε),
+      (TopPair.Hom.fst (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU) v).val =
+        Θ ⟨v.val.proj, v.val.snd⟩ := by
+  simp [negativeDiscAttachingMap]
+
+omit [FiniteDimensional ℝ E] in
+/-- Followed by the inclusion `(U, {f ≤ c - ε}) ⟶ (U', {f ≤ c - ε})` into a larger set `U'`, the
+characteristic map of `Θ` with values in `U` is the one with values in `U'`. -/
+theorem negativeDiscAttachingMap_comp_ofInclusionMap (hε : 0 < ε)
+    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {U U' : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U)
+    (hUU' : U ⊆ U') :
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+    h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU ≫
+        TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hXU (hXU.trans hUU')
+          (ContinuousMap.inclusion hUU') (fun _ hx ↦ hx) =
+      h.negativeDiscAttachingMap hn g F' hε hΘc hΘf (hXU.trans hUU') (hDU.trans hUU') := by
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+  refine TopPair.hom_ext_of_fst _ ?_
+  ext v
+  refine Subtype.ext ?_
+  rw [h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf _ _ v, TopPair.Hom.fst_comp]
+  exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply (X := TopCat.of M)
+    (Y := TopCat.of M) (hst := hXU) (hst' := hXU.trans hUU') _ _ _)).trans
+      (h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf hXU hDU v)
+
 /-- The **characteristic map of the negative disc bundle** through a Morse–Bott normal form. Let
 `Θ` be a map from the total space of the normal bundle of a critical submanifold to `M` which is
 continuous on the negative disc bundle `D_ε`, `ε > 0`, and puts `f` in the Morse–Bott normal form
@@ -186,7 +296,8 @@ of the normal bundle. Then `v ↦ Θ v` is the map of pairs
 `(D_ρ(ν⁻), S_ρ(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` from the disc-sphere pair of the gauge
 `ρ = IsCriticalSubmanifold.negativeNormalGauge` of size `ε`, whose disc and sphere bundles are
 `D_ε` and `S_ε`: the normal form puts `D_ε` below the level `c` and its boundary `S_ε` on the
-level `c - ε`.
+level `c - ε`. It is `IsCriticalSubmanifold.negativeDiscAttachingMap` with values in
+`{f ≤ c + ε}`.
 
 For a smooth normal form across the level of a compact Morse–Bott submanifold there is an
 `ε₀ > 0` such that for `0 < ε < ε₀` with the band `f⁻¹[c - ε, c + ε]` compact and all its critical
@@ -201,18 +312,8 @@ def negativeDiscCharacteristicMap (hε : 0 < ε)
     letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
     gaugeDiscSpherePair (h.negativeNormalGauge hn g F' ε) ⟶
       sublevelPair f (a := c - ε) (b := c + ε) (by linarith) :=
-  letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
-  have hD (v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε)) :
-      (⟨v.val.proj, v.val.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) ∈
-        h.negativeDiscBundle hn P g ε :=
-    (mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 v.property
-  TopPair.ofInclusionMap _ _
-    ⟨fun v ↦ ⟨Θ ⟨v.val.proj, v.val.snd⟩,
-        (apply_le_of_mem_negativeDiscBundle hΘf (hD v)).trans (by linarith)⟩,
-      (hΘc.comp_continuous ((isEmbedding_totalSpace_subbundle P F'
-        (h.negativeNormalSpace hn g)).continuous.comp continuous_subtypeVal) hD).subtype_mk _⟩
-    fun v hv ↦ (mem_negativeSphereBundle_iff_apply_le hΘf (hD v)).1
-      ((mem_gaugeSphereBundle_negativeNormalGauge hn hε).1 hv)
+  h.negativeDiscAttachingMap hn g F' hε hΘc hΘf (sublevel_mono f (by linarith))
+    (image_subset_iff.2 fun _ hx ↦ (apply_le_of_mem_negativeDiscBundle hΘf hx).trans (by linarith))
 
 @[simp]
 theorem coe_negativeDiscCharacteristicMap_fst_apply (hε : 0 < ε)
@@ -222,8 +323,8 @@ theorem coe_negativeDiscCharacteristicMap_fst_apply (hε : 0 < ε)
     letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
     ∀ v : gaugeDiscBundle (h.negativeNormalGauge hn g F' ε),
       (TopPair.Hom.fst (h.negativeDiscCharacteristicMap hn g F' hε hΘc hΘf) v).val =
-        Θ ⟨v.val.proj, v.val.snd⟩ := by
-  simp [negativeDiscCharacteristicMap]
+        Θ ⟨v.val.proj, v.val.snd⟩ :=
+  h.coe_negativeDiscAttachingMap_fst_apply hn g F' hε hΘc hΘf _ _
 
 @[simp]
 theorem coe_negativeDiscCharacteristicMap_snd_apply (hε : 0 < ε)
@@ -234,7 +335,7 @@ theorem coe_negativeDiscCharacteristicMap_snd_apply (hε : 0 < ε)
     ∀ v : gaugeSphereBundle (h.negativeNormalGauge hn g F' ε),
       (TopPair.Hom.snd (h.negativeDiscCharacteristicMap hn g F' hε hΘc hΘf) v).val =
         Θ ⟨v.val.proj, v.val.snd⟩ := by
-  simp [negativeDiscCharacteristicMap]
+  simp [negativeDiscCharacteristicMap, negativeDiscAttachingMap]
 
 /-- A map of pairs `(D_ρ(ν⁻), S_ρ(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` which is `Θ` on the disc
 bundle is the characteristic map of `Θ`. -/
