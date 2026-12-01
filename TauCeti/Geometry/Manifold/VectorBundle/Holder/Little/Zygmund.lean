@@ -8,13 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LittleBesov
-import TauCeti.Analysis.Holder.Little.Distribution
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Zygmund
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 
 /-!
 # The little Hölder–Zygmund spaces of sections are the little Hölder spaces
@@ -77,65 +75,6 @@ open Bundle Set Filter MeasureTheory
 open scoped NNReal ENNReal Manifold ContDiff Topology
 
 universe u
-
-/-! ### Local little Hölder–Zygmund regularity of a section, read in a chart -/
-
-namespace TauCeti.BundleDistribution
-
-open BundleTest
-
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
-  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
-  {φ : ContDiffBump (0 : E)} {u : (x : M) → W x} {α : M} {c : OpenPartialHomeomorph M E}
-  (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
-  (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
-    (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
-  (hcα : ∀ x ∈ c.source, c x = extChartAt I α x) {x : M}
-
-include hc hcs hct hcα in
-/-- **Local little Besov regularity of a section, read in a chart.** Let `u` be a locally
-integrable section of `W` and `c` a restriction of the preferred chart at `α` to the base set of
-the preferred frame of the dual-density bundle. At a point `x` of the source of `c`, the
-distributional section of `u` is `b^s_{p,∞}` near `x` exactly when every real component
-`y ↦ ℓ (u read at y)` of the reading of `u` at `α` is `b^s_{p,∞}` near `c x`. -/
-theorem isLocallyMemLittleBesovAt_ofSection_iff {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hu : LocallyIntegrableSection I G u) (hx : x ∈ c.source) :
-    IsLocallyMemLittleBesovAt φ s p (ofSection I G u) x ↔ ∀ ℓ : G →L[ℝ] ℝ,
-      (Distribution.ofFun ⟨c.target, c.open_target⟩
-        (fun y ↦ (ℓ (FirstJetBundle.localRep I G u α y) : ℂ)) volume ⊤).IsLocallyMemLittleBesovAt
-          φ s p (c x) := by
-  rw [isLocallyMemLittleBesovAt_iff _ hc hcs hct hx]
-  simp only [chartComponent_ofSection c hc hct hcα hu,
-    Distribution.isLocallyMemLittleBesovAt_ofFun_iff_volume]
-
-include hc hcs hct hcα in
-/-- **Local little Hölder–Zygmund regularity of a continuous section, read in a chart.** Let `u`
-be a continuous section of `W`, `c` a restriction of the preferred chart at `α` to the base set of
-the preferred frame of the dual-density bundle, and `0 < α' < 1`. At a point `x` of the source of
-`c`, the distributional section of `u` is `b^{k+α'}_{∞,∞}` near `x`, that is locally in the little
-Hölder–Zygmund space `c^{k+α'}`, exactly when the reading of `u` at `α` is `C^k` on a
-neighbourhood of `c x` on which its `k`-th derivative has `α'`-Hölder quotients tending to zero
-at small scales. -/
-theorem isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn {k : ℕ} {α' : ℝ≥0} (hα0 : 0 < α')
-    (hα1 : α' < 1) (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) (hx : x ∈ c.source) :
-    IsLocallyMemLittleBesovAt φ (k + α') ∞ (ofSection I G u) x ↔
-      ∃ N ∈ 𝓝 (c x), ContDiffOn ℝ k (FirstJetBundle.localRep I G u α) N ∧
-        MemLittleHolder α'
-          (N.domRestrict (iteratedFDeriv ℝ k (FirstJetBundle.localRep I G u α))) := by
-  rw [isLocallyMemLittleBesovAt_ofSection_iff hc hcs hct hcα (hu.locallyIntegrableSection I) hx]
-  exact Distribution.forall_isLocallyMemLittleBesovAt_ofFun_iff φ hα0 hα1
-    (((hu.locallyIntegrableSection I).locallyIntegrableOn_target c hct hcα).of_isAddHaarMeasure
-      volume) (c.open_target.mem_nhds (c.map_source hx))
-    ((hu.continuousOn_localRep I α).mono (target_subset_inter_preimage_baseSet c hct hcα))
-    (c.map_source hx)
-
-end TauCeti.BundleDistribution
 
 /-! ### Little Hölder sections and the little Hölder–Zygmund space -/
 
