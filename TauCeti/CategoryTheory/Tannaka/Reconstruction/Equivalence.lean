@@ -62,42 +62,6 @@ variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [EssentiallySmall.
   [Abelian C] (ω : C ⥤ ModuleCat.{u} K) [ω.Additive] [PreservesFiniteLimits ω]
   [ω.PreservesEpimorphisms] [∀ X, Module.Finite K (ω.obj X)]
 
-/-- A finite comodule over the coalgebra of `ω` descends to the dual coalgebra of a stage. -/
-private theorem exists_reconstructionStage_comodule (M : Type u) [AddCommGroup M] [Module K M]
-    [σ : Comodule K ω.reconstructionCoalgebra M] [Module.Finite K M] :
-    ∃ s, ∃ σ' : Comodule K (ω.ReconstructionStage s) M,
-      (ω.toReconstructionCoalgebra s).toLinearMap.lTensor M ∘ₗ σ'.coact = σ.coact := by
-  classical
-  have := Module.finitePresentation_of_finite K M
-  exact @Comodule.exists_comoduleFactor_ofCoalgHom K _ _ _ _ _ ω.ReconstructionStage _ _
-    (fun _ ↦ inferInstance) (fun s t h ↦ ω.reconstructionTransition s t h) _ M _ _ σ _ _
-
-/-- A morphism of comodules over the coalgebra of `ω` between the fibres of two members of the
-hull of `X_s` is a morphism of the comodules of some larger stage. -/
-private theorem exists_le_map_comp_coact_eq {s : Finset (SmallModel.{u} C)} {Y Y' : C}
-    (h : subquotientHull (smallModelBiproduct C s) Y)
-    (h' : subquotientHull (smallModelBiproduct C s) Y') (φ : ω.obj Y →ₗ[K] ω.obj Y')
-    (hφ : TensorProduct.map φ LinearMap.id ∘ₗ (ω.reconstructionComodule Y).coact =
-      (ω.reconstructionComodule Y').coact ∘ₗ φ) :
-    ∃ t, ∃ hst : s ≤ t, TensorProduct.map φ LinearMap.id ∘ₗ (ω.reconstructionStageComodule
-        (subquotientHull_le_of_mem (subquotientHull_smallModelBiproduct_of_le hst) _ h)).coact =
-      (ω.reconstructionStageComodule (subquotientHull_le_of_mem
-        (subquotientHull_smallModelBiproduct_of_le hst) _ h')).coact ∘ₗ φ := by
-  classical
-  let := ω.reconstructionComodule Y
-  let := ω.reconstructionComodule Y'
-  let g : Comodule.Hom K ω.reconstructionCoalgebra (ω.obj Y) (ω.obj Y') := ⟨φ, hφ⟩
-  obtain ⟨t, hst, ht⟩ := @Comodule.Hom.exists_map_lTensor_comp_coact_eq K _ _ _ _ _
-    ω.ReconstructionStage _ _ (fun _ ↦ inferInstance)
-    (fun s t h ↦ ω.reconstructionTransition s t h) _ (ω.obj Y) _ _ (ω.reconstructionComodule Y)
-    (ω.obj Y') _ _ (ω.reconstructionComodule Y') _ g s (ω.reconstructionStageComodule h)
-    (ω.reconstructionStageComodule h') (ω.reconstructionComodule_coact h).symm
-    (ω.reconstructionComodule_coact h').symm
-  refine ⟨t, hst, ?_⟩
-  rw [← ω.lTensor_reconstructionTransition_comp_coact hst h,
-    ← ω.lTensor_reconstructionTransition_comp_coact hst h', LinearMap.comp_assoc]
-  exact ht
-
 /-- The lift of `ω` to comodules is faithful. -/
 instance [ω.Faithful] : ω.toReconstructionComodule.Faithful :=
   Functor.Faithful.of_comp_iso ω.toReconstructionComoduleCompForget₂Iso
@@ -108,7 +72,8 @@ variable [CategoryTheory.Linear K C] [ω.Linear K] [ω.Faithful]
 instance : ω.toReconstructionComodule.Full where
   map_surjective {Y Y'} φ := by
     obtain ⟨s, h, h'⟩ := exists_subquotientHull_smallModelBiproduct Y Y'
-    obtain ⟨t, hst, ht⟩ := ω.exists_le_map_comp_coact_eq h h' φ.hom.toLinearMap φ.hom.map_coact
+    obtain ⟨t, hst, ht⟩ := ω.exists_le_map_comp_reconstructionStageComodule_coact_eq
+      h h' φ.hom.toLinearMap φ.hom.map_coact
     have hφ := (ω.map_comp_reconstructionStageComodule_coact_iff _ _ _).1 ht
     let φ' : (ω.hullModuleFunctor (smallModelBiproduct C t)).obj ⟨Y, _⟩ ⟶
         (ω.hullModuleFunctor (smallModelBiproduct C t)).obj ⟨Y', _⟩ :=
@@ -139,19 +104,18 @@ instance : ω.toReconstructionComodule.EssSurj where
       (M := M)).comp (ω.hullEndAlgEquiv (smallModelBiproduct C s)).toAlgHom
     let : Module (End ((subquotientHull (smallModelBiproduct C s)).ι ⋙ ω)) M :=
       Module.compHom M ρ.toRingHom
+    have action_smul (η : End ((subquotientHull (smallModelBiproduct C s)).ι ⋙ ω))
+        (m : M) : η • m = ρ η m := rfl
     have : IsScalarTower K (End ((subquotientHull (smallModelBiproduct C s)).ι ⋙ ω)) M :=
       IsScalarTower.of_algebraMap_smul fun c m ↦ by
-        -- The natural endomorphisms act on `M` through `ρ`, by the definition of
-        -- `Module.compHom`.
-        change ρ (algebraMap K _ c) m = c • m
-        rw [AlgHom.commutes, Module.algebraMap_end_apply]
+        rw [action_smul, AlgHom.commutes, Module.algebraMap_end_apply]
     have : Module.Finite (End ((subquotientHull (smallModelBiproduct C s)).ι ⋙ ω)) M :=
       Module.Finite.of_restrictScalars_finite K _ M
     obtain ⟨Y, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
       (F := ω.hullModuleFunctor (smallModelBiproduct C s)) (FGModuleCat.of _ M)
     let e' : ((subquotientHull (smallModelBiproduct C s)).ι ⋙ ω).obj Y ≃ₗ[
         End ((subquotientHull (smallModelBiproduct C s)).ι ⋙ ω)] M :=
-      ((ModuleCat.isFG _).ι.mapIso e).toLinearEquiv
+      FGModuleCat.isoToLinearEquiv e
     let ℓ : ω.obj Y.obj ≃ₗ[K] M := e'.restrictScalars K
     have key : TensorProduct.map ℓ.toLinearMap LinearMap.id ∘ₗ
         (ω.reconstructionStageComodule Y.property).coact = σ.coact ∘ₗ ℓ.toLinearMap := by
@@ -164,16 +128,18 @@ instance : ω.toReconstructionComodule.EssSurj where
           -- `End`-linearity of `e'`.
           exact e'.map_smul η y
       rwa [Comodule.ofAlgebraAction_algebraAction] at this
-    have hcomm : (ω.toReconstructionCoalgebra s).toLinearMap.lTensor M ∘ₗ
-        TensorProduct.map ℓ.toLinearMap LinearMap.id =
-          TensorProduct.map ℓ.toLinearMap LinearMap.id ∘ₗ
-            (ω.toReconstructionCoalgebra s).toLinearMap.lTensor (ω.obj Y.obj) :=
-      by simp only [LinearMap.lTensor_comp_map, LinearMap.map_comp_lTensor,
-        LinearMap.comp_id, LinearMap.id_comp]
     have hℓ : TensorProduct.map ℓ.toLinearMap LinearMap.id ∘ₗ
         (ω.reconstructionComodule Y.obj).coact = Comodule.coact ∘ₗ ℓ.toLinearMap := by
-      rw [ω.reconstructionComodule_coact Y.property, ← hσ, ← LinearMap.comp_assoc,
-        ← hcomm, LinearMap.comp_assoc, key, LinearMap.comp_assoc]
+      let := ω.reconstructionStageComodule Y.property
+      let f : Comodule.Hom K (ω.ReconstructionStage s) (ω.obj Y.obj) M :=
+        ⟨ℓ.toLinearMap, key⟩
+      let := Comodule.Corestrict (M := ω.obj Y.obj) (ω.toReconstructionCoalgebra s)
+      let := Comodule.Corestrict (M := M) (ω.toReconstructionCoalgebra s)
+      have hℓ := (Comodule.corestrictHom (ω.toReconstructionCoalgebra s) f).map_coact
+      simp only [Comodule.corestrictHom_toLinearMap, Comodule.corestrict_coact,
+        Comodule.corestrictCoact_eq_lTensor, ← ω.reconstructionComodule_coact Y.property,
+        hσ] at hℓ
+      exact hℓ
     refine ⟨Y.obj, ⟨FGComoduleCat.isoOfLinearEquiv ℓ ?_⟩⟩
     rw [coact_toReconstructionComodule_obj]
     exact hℓ
