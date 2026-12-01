@@ -103,12 +103,10 @@ theorem explicitCor2_unitsCoeff_bijective (U : Subgroup (AbsoluteGaloisGroup K))
   -- Read through the transport `T` from `G_E` to `Gal(Kˢ/E)`, corestriction is `brCor`, and `T`
   -- is surjective, with a right inverse given by the transport the other way.
   let T := explicitMap2 (AbsoluteGaloisGroup E) (UnitsCoeff E) ↥E.val.fieldRange.fixingSubgroup
-    (UnitsCoeff K) ((absoluteGaloisGroupEquivFixingSubgroup K E E.val).symm :
-      ↥E.val.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup E)
+    (UnitsCoeff K) (absoluteGaloisGroupEquivFixingSubgroup K E E.val).symm.toContinuousMonoidHom
     (unitsCoeffMapSymm K E E.val) continuous_of_discreteTopology (unitsCoeffMapSymm_smul K E E.val)
   have hT : Function.RightInverse (explicitMap2 ↥E.val.fieldRange.fixingSubgroup (UnitsCoeff K)
-      (AbsoluteGaloisGroup E) (UnitsCoeff E) (absoluteGaloisGroupEquivFixingSubgroup K E E.val :
-        AbsoluteGaloisGroup E →ₜ* ↥E.val.fieldRange.fixingSubgroup)
+      (AbsoluteGaloisGroup E) (UnitsCoeff E) (absoluteGaloisGroupEquivFixingSubgroup K E E.val).toContinuousMonoidHom
       (unitsCoeffMap K E E.val) continuous_of_discreteTopology (unitsCoeffMap_smul K E E.val)) T :=
     explicitMap2_unitsCoeffMapSymm_explicitMap2_unitsCoeffMap K E E.val
   have hcomp : explicitCor2 (AbsoluteGaloisGroup K) (UnitsCoeff K) _ hU ∘ T =
