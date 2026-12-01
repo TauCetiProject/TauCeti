@@ -23,9 +23,11 @@ For a real-valued `μ` and `w = 1` it is `grad μ / |grad μ|²` wherever the gr
 in general it is a linear combination of the gradients of the coordinates of `μ`.
 
 * **Characterization.** A vector `u` orthogonal to `ker dμ_x` with `dμ_x u = w` is the gradient
-  lift (`TauCeti.Manifold.eq_gradientLift`). At a regular point `x` of `μ`, where `dμ_x` is onto,
-  the gradient lift is such a vector (`TauCeti.Manifold.gradientLift_mem_orthogonal_ker`,
-  `TauCeti.Manifold.mvfderiv_gradientLift`). When there is no such vector, the gradient lift is `0`
+  lift (`TauCeti.Manifold.eq_gradientLift`). The gradient lift is always orthogonal to `ker dμ_x`
+  (`TauCeti.Manifold.gradientLift_mem_orthogonal_ker`), and it is a preimage of `w` whenever `w` is
+  in the image of `dμ_x` (`TauCeti.Manifold.mvfderiv_gradientLift_of_mem_range`), in particular at
+  every regular point `x` of `μ`, where `dμ_x` is onto (`TauCeti.Manifold.mvfderiv_gradientLift`).
+  When `w` has no preimage orthogonal to `ker dμ_x`, the gradient lift is `0`
   (`TauCeti.Manifold.gradientLift_eq_zero_of_not_exists`). The gradient lift of `0` is `0`
   (`TauCeti.Manifold.gradientLift_zero`).
 * **Smoothness.** For a smooth metric and a smooth map `μ` to a finite-dimensional space, the
@@ -53,8 +55,9 @@ equivariantly into each other (`TauCeti.Manifold.exists_equivariant_flow_apply_e
 ## Main results
 
 * `TauCeti.Manifold.eq_gradientLift`: the characterization of the gradient lift.
-* `TauCeti.Manifold.mvfderiv_gradientLift`, `TauCeti.Manifold.gradientLift_mem_orthogonal_ker`:
-  at a regular point, `dμ_x (gradientLift I μ w x) = w` and the lift is orthogonal to `ker dμ_x`.
+* `TauCeti.Manifold.gradientLift_mem_orthogonal_ker`: the lift is orthogonal to `ker dμ_x`.
+* `TauCeti.Manifold.mvfderiv_gradientLift_of_mem_range`, `TauCeti.Manifold.mvfderiv_gradientLift`:
+  `dμ_x (gradientLift I μ w x) = w` when `w` is in the image of `dμ_x`, e.g. at a regular point.
 * `TauCeti.Manifold.contMDiffAt_gradientLift`: the gradient lift is smooth near regular points.
 * `TauCeti.Manifold.mfderiv_gradientLift`: isometries preserving `μ` carry gradient lifts to
   gradient lifts.
@@ -86,8 +89,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable (I) in
 /-- The **gradient lift** of a vector `w ∈ F` along `μ : M → F` at `x`: the unique tangent vector
 `u` orthogonal to the kernel of `dμ_x` with `dμ_x u = w`, the preimage of `w` of least length, and
-`0` if `w` is not in the image of `dμ_x`. At a regular point of `μ` it is a preimage of `w`
-(`TauCeti.Manifold.mvfderiv_gradientLift`). -/
+`0` if `w` is not in the image of `dμ_x`. When `w` is in that image it is a preimage of `w`
+(`TauCeti.Manifold.mvfderiv_gradientLift_of_mem_range`). -/
 def gradientLift (μ : M → F) (w : F) (x : M) : TangentSpace I x := by
   classical
   exact if h : ∃ u ∈ (mvfderiv I μ x).kerᗮ, mvfderiv I μ x u = w then h.choose else 0
@@ -120,26 +123,32 @@ omit [FiniteDimensional ℝ E] in
 theorem gradientLift_zero : gradientLift I μ 0 x = 0 :=
   (eq_gradientLift (Submodule.zero_mem _) (map_zero _)).symm
 
-/-- At a regular point, every vector of `F` has a preimage under `dμ_x` orthogonal to its kernel:
-the orthogonal component of any preimage. -/
-private theorem exists_mem_orthogonal_ker_mvfderiv_eq (hx : IsRegularPoint I 𝓘(ℝ, F) μ x)
-    (w : F) : ∃ u ∈ (mvfderiv I μ x).kerᗮ, mvfderiv I μ x u = w := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  obtain ⟨v, rfl⟩ := isRegularPoint_iff_surjective_mvfderiv.1 hx w
-  exact LinearMap.exists_mem_orthogonal_ker_apply_eq (mvfderiv I μ x : TangentSpace I x →ₗ[ℝ] F) v
-
-/-- At a regular point, the gradient lift of `w` is orthogonal to the kernel of `dμ_x`. -/
-theorem gradientLift_mem_orthogonal_ker (hx : IsRegularPoint I 𝓘(ℝ, F) μ x) (w : F) :
+omit [FiniteDimensional ℝ E] in
+/-- The gradient lift of `w` is orthogonal to the kernel of `dμ_x`. -/
+theorem gradientLift_mem_orthogonal_ker (w : F) :
     gradientLift I μ w x ∈ (mvfderiv I μ x).kerᗮ := by
-  obtain ⟨u, hu, huw⟩ := exists_mem_orthogonal_ker_mvfderiv_eq hx w
-  exact eq_gradientLift hu huw ▸ hu
+  by_cases h : ∃ u ∈ (mvfderiv I μ x).kerᗮ, mvfderiv I μ x u = w
+  · obtain ⟨u, hu, huw⟩ := h
+    exact eq_gradientLift hu huw ▸ hu
+  · rw [gradientLift_eq_zero_of_not_exists h]
+    exact Submodule.zero_mem _
+
+/-- When `w` is in the image of `dμ_x`, the gradient lift of `w` is a preimage of `w`:
+`dμ_x (gradientLift) = w`. It is the component orthogonal to `ker dμ_x` of any preimage. -/
+theorem mvfderiv_gradientLift_of_mem_range (hw : w ∈ (mvfderiv I μ x).range) :
+    mvfderiv I μ x (gradientLift I μ w x) = w := by
+  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
+  obtain ⟨v, rfl⟩ := hw
+  obtain ⟨u, hu, huw⟩ :=
+    LinearMap.exists_mem_orthogonal_ker_apply_eq (mvfderiv I μ x : TangentSpace I x →ₗ[ℝ] F) v
+  rw [← eq_gradientLift hu huw]
+  exact huw
 
 /-- At a regular point, the gradient lift of `w` is a preimage of `w`: `dμ_x (gradientLift) = w`.
 -/
 theorem mvfderiv_gradientLift (hx : IsRegularPoint I 𝓘(ℝ, F) μ x) (w : F) :
-    mvfderiv I μ x (gradientLift I μ w x) = w := by
-  obtain ⟨u, hu, huw⟩ := exists_mem_orthogonal_ker_mvfderiv_eq hx w
-  rw [← eq_gradientLift hu huw, huw]
+    mvfderiv I μ x (gradientLift I μ w x) = w :=
+  mvfderiv_gradientLift_of_mem_range (isRegularPoint_iff_surjective_mvfderiv.1 hx w)
 
 /-! ### The gradient lift in coordinates -/
 
@@ -325,6 +334,6 @@ theorem mfderiv_gradientLift {f : M → M} (hf : MDifferentiableAt I I f x)
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hchain]
     exact LinearMap.mem_ker.1 hk
   rw [hinner]
-  exact Submodule.inner_right_of_mem_orthogonal hk' (gradientLift_mem_orthogonal_ker hx w)
+  exact Submodule.inner_right_of_mem_orthogonal hk' (gradientLift_mem_orthogonal_ker w)
 
 end TauCeti.Manifold
