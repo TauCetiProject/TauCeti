@@ -96,10 +96,14 @@ private def rescaleHomotopy
   thomPairSmulHomotopy (b := fun x : h.negativeDiscBundle hn P g ε ↦ x.val.proj)
     (s := fun x : h.negativeDiscBundle hn P g ε ↦ A x.val.proj
       ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn x.property⟩)
-    (fun x ↦ (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA))
-      (h.negativeDiscThomPairMap_fst_apply hn P g r hε x)).trans
-        (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) hA _))
-    (fun x ↦ h.negativeDiscThomPairMap_fst_apply_of_eq hn P g r hε _ (hρ x)) hc
+    (fun x ↦ by
+      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
+      exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA))
+        (h.negativeDiscThomPairMap_fst_apply hn P g r hε x)).trans
+          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) hA _))
+    (fun x ↦ by
+      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
+      exact h.negativeDiscThomPairMap_fst_apply_of_eq hn P g r hε _ (hρ x)) hc
 
 /-- **A self-map of the negative disc-sphere pair rescaling a fibrewise automorphism acts on
 homology as the automorphism.** Let `i` be a critical submanifold of `f`, `g` a fibre metric on its

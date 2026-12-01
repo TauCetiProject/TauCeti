@@ -167,6 +167,15 @@ def thomPairSmulHomotopy {c : P.fst → ℝ}
     (hc : ∀ x : P.snd, 0 < c (P.map x)) : TopPair.Homotopy φ ψ :=
   thomPairSegmentHomotopy hφ hψ fun x ↦ zero_notMem_segment_smul (ne_zero_of_hom_fst_eq hφ x) (hc x)
 
+@[simp]
+theorem thomPairSmulHomotopy_fst_apply {c : P.fst → ℝ}
+    (hφ : ∀ x, TopPair.Hom.fst φ x = TotalSpace.mk' F (b x) (s x))
+    (hψ : ∀ x, TopPair.Hom.fst ψ x = TotalSpace.mk' F (b x) (c x • s x))
+    (hc : ∀ x : P.snd, 0 < c (P.map x)) (τ : unitInterval) (x : P.fst) :
+    (thomPairSmulHomotopy hφ hψ hc).fst (τ, x) =
+      TotalSpace.mk' F (b x) ((1 - (τ : ℝ)) • s x + (τ : ℝ) • (c x • s x)) :=
+  (rfl)
+
 /-- **A positive fibrewise rescaling of a map into a Thom pair does not change it on homology.**
 Let `φ ψ : P ⟶ (E, E₀)` be maps of pairs into the Thom pair of a real vector bundle, given at every
 point `x` of the ambient space of `P` by vectors `s x` and `c x • s x` of the same fibre. If `c` is
