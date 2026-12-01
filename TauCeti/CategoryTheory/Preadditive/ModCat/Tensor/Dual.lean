@@ -8,8 +8,6 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Dual
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
-
 /-!
 # The scalar-linear tensor–dual comparison
 
@@ -192,17 +190,6 @@ theorem linearTensorDualHomEquiv_symm_naturality (i : G ⟶ G') (k : G' ⟶ D) :
       ((linearTensor_flip_map_hom_apply R F i (tmul X x y)).trans
         (tensor_map_app_tmul i F X x y))).symm
     _ = _ := (ModuleCat.comp_apply _ _ _).symm
-
-private lemma mono_tensor_map_iff_mono_linearTensor_map (i : G ⟶ G') :
-    Mono ((tensor.map i).app F) ↔ Mono ((T).map i) := by
-  rw [AddCommGrpCat.mono_iff_injective, ModuleCat.mono_iff_injective]
-  have hmap (z : (T).obj G) : (T).map i z = (tensor.map i).app F z :=
-    linearTensor_flip_map_hom_apply R F i z
-  constructor
-  · intro h x y hxy
-    exact h ((hmap x).symm.trans (hxy.trans (hmap y)))
-  · intro h x y hxy
-    exact h ((hmap x).trans (hxy.trans (hmap y).symm))
 
 /-- If tensoring a morphism gives a monomorphism, every map into the scalar dual with
 injective coefficients extends along the morphism. -/

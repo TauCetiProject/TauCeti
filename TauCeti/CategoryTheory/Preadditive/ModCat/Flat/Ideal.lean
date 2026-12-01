@@ -105,56 +105,33 @@ private noncomputable def relationTensor (y : ∀ j, F.obj.obj (op (Y j))) : ten
 private lemma relationTensor_proj (y : ∀ j, F.obj.obj (op (Y j))) (j : Fin n) :
     (yonedaTensorObjIso (Y j) F).hom ((tensor.map (π j)).app F (relationTensor y)) = y j := by
   classical
-  let T := tensor.flip.obj F
-  have hh (k : Fin n) (hk : k ≠ j) : T.map (ι k ≫ π j) = 0 := by
-    rw [biproduct.ι_π_ne _ hk, Functor.map_zero]
-  rw [relationTensor, map_sum, map_sum, Finset.sum_eq_single j]
-  · have h := ConcreteCategory.congr_hom (T.map_comp (ι j) (π j))
-        ((yonedaTensorObjIso (Y j) F).inv (y j))
-    rw [biproduct.ι_π_self, T.map_id, ConcreteCategory.id_apply, ConcreteCategory.comp_apply] at h
-    exact (congrArg (fun x ↦ (yonedaTensorObjIso (Y j) F).hom x) h.symm).trans
-      (by simp)
-  · intro k _ hk
-    have h := ConcreteCategory.congr_hom (T.map_comp (ι k) (π j))
-        ((yonedaTensorObjIso (Y k) F).inv (y k))
-    rw [hh k hk, AddCommGrpCat.zero_apply, ConcreteCategory.comp_apply] at h
-    exact (congrArg (fun x ↦ (yonedaTensorObjIso (Y j) F).hom x) h.symm).trans (map_zero _)
+  have hcomp (k : Fin n) :
+      (tensor.map (π j)).app F ((tensor.map (ι k)).app F ((yonedaTensorObjIso (Y k) F).inv (y k))) =
+        (tensor.flip.obj F).map (ι k ≫ π j) ((yonedaTensorObjIso (Y k) F).inv (y k)) := by
+    rw [Functor.map_comp, ConcreteCategory.comp_apply, Functor.flip_obj_map, Functor.flip_obj_map]
+  simp only [relationTensor, map_sum, hcomp]
+  rw [Finset.sum_eq_single j]
   · simp
-
-private lemma yonedaTensorObjIso_hom_map_inv {V W : C} (f : W ⟶ V)
-    (y : F.obj.obj (op V)) :
-    (yonedaTensorObjIso W F).hom
-      ((tensor.map ((yoneda Cᵒᵖ).map f.op)).app F ((yonedaTensorObjIso V F).inv y)) =
-      F.obj.map f.op y := by
-  let g := (yoneda Cᵒᵖ).map f.op
-  have hg : g.hom.app (op (op V)) (𝟙 (op V)) = f.op := by
-    change (preadditiveYoneda.map f.op).app (op (op V)) (𝟙 (op V)) = _
-    rw [preadditiveYoneda_map_app_apply, Category.id_comp]
-  calc
-    _ = (yonedaTensorObjIso W F).hom (tmul V (g.hom.app (op (op V)) (𝟙 (op V))) y) :=
-      congrArg (yonedaTensorObjIso W F).hom
-        ((congrArg ((tensor.map g).app F) (yonedaTensorObjIso_inv_apply V F y)).trans
-          (tensor_map_app_tmul g F V (𝟙 (op V)) y))
-    _ = _ := by rw [hg, yonedaTensorObjIso_hom_tmul]
+  · intro k _ hk
+    rw [biproduct.ι_π_ne _ hk, Functor.map_zero, AddCommGrpCat.zero_apply, map_zero]
+  · simp
 
 private lemma relationTensor_arrow (y : ∀ j, F.obj.obj (op (Y j))) :
     (yonedaTensorObjIso X F).hom
       ((tensor.map (imageSubobject b).arrow).app F ((tensor.map q).app F (relationTensor y))) =
       ∑ j, F.obj.map (β j).op (y j) := by
-  let T := tensor.flip.obj F
-  change (yonedaTensorObjIso X F).hom
-    (T.map (imageSubobject b).arrow (T.map q (relationTensor y))) = _
+  rw [← Functor.flip_obj_map, ← Functor.flip_obj_map]
   simp only [relationTensor, map_sum]
   apply Finset.sum_congr rfl
   intro j _
   have hj : ι j ≫ q ≫ (imageSubobject b).arrow = (yoneda Cᵒᵖ).map (β j).op := by
     rw [imageSubobject_arrow_comp, biproduct.ι_desc]
   have h : (yonedaTensorObjIso X F).hom
-      (T.map (ι j ≫ q ≫ (imageSubobject b).arrow) ((yonedaTensorObjIso (Y j) F).inv (y j))) =
+      ((tensor.flip.obj F).map (ι j ≫ q ≫ (imageSubobject b).arrow)
+        ((yonedaTensorObjIso (Y j) F).inv (y j))) =
       F.obj.map (β j).op (y j) := by
-    rw [hj, Functor.flip_obj_map]
-    exact yonedaTensorObjIso_hom_map_inv (β j) (y j)
-  simpa only [T, Functor.map_comp, Functor.flip_obj_map, NatTrans.comp_app,
+    rw [hj, Functor.flip_obj_map, yonedaTensorObjIso_hom_map_inv]
+  simpa only [Functor.map_comp, Functor.flip_obj_map, NatTrans.comp_app,
     ConcreteCategory.comp_apply] using h
 
 omit [EssentiallySmall.{v} C] in
@@ -173,11 +150,16 @@ private lemma sum_kernel_components {Z : C} (a : (kernel q : ModCat.{v} Cᵒᵖ)
   have h := congrArg (yonedaHomEquiv (X := op Z) (M := (yoneda Cᵒᵖ).obj (op X))) (p ≫= hz)
   simp only [comp_zero, Preadditive.comp_sum, map_sum, map_zero, yonedaHomEquiv_comp,
     p, AddEquiv.apply_symm_apply] at h
-  change (∑ j, (preadditiveYoneda.map (β j).op).app (op (op Z))
-    ((π j).hom.app (op (op Z)) ((kernel.ι q).hom.app (op (op Z)) a))) = (0 : op Z ⟶ op X) at h
+  -- Elements of the lifted representable at `op (op Z)` are arrows out of `op Z`.
+  have hmap (j : Fin n) (g : ((yoneda Cᵒᵖ).obj (op (Y j))).obj.obj (op (op Z))) :
+      ((yoneda Cᵒᵖ).map (β j).op).hom.app (op (op Z)) g =
+        (g : op Z ⟶ op (Y j)) ≫ (β j).op :=
+    preadditiveYoneda_map_app_apply (β j).op _ g
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ConcreteCategory.comp_apply, hmap] at h
   apply Quiver.Hom.op_inj
-  rw [op_sum, op_zero]
-  simpa only [op_comp, Quiver.Hom.op_unop, preadditiveYoneda_map_app_apply] using! h
+  simp only [op_sum, op_zero, op_comp]
+  exact h
 
 private lemma isTrivialRelation_of_kernel_tensor (t : tensorObj (kernel q) F) :
     F.IsTrivialRelation β (fun j ↦ (yonedaTensorObjIso (Y j) F).hom
@@ -203,7 +185,10 @@ theorem flat_of_mono_tensor_map_coyonedaSpan
     let b := biproduct.desc fun j ↦ (yoneda Cᵒᵖ).map (β j).op
     let q := factorThruImageSubobject b
     let T := (tensor.flip.obj F)
-    have : Mono ((tensor.map (imageSubobject b).arrow).app F) := h β
+    have : Mono ((tensor.map (imageSubobject b).arrow).app F) := by
+      have hb := h β
+      rw [coyonedaSpan, yonedaSpan_eq (C := Cᵒᵖ) (Y := fun j ↦ op (Y j))] at hb
+      exact hb
     have hz : T.map q (relationTensor y) = 0 := by
       apply (AddCommGrpCat.mono_iff_injective _).mp
         (inferInstance : Mono ((tensor.map (imageSubobject b).arrow).app F))

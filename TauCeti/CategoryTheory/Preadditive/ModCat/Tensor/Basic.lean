@@ -423,6 +423,23 @@ private lemma tensorObjYonedaIso_naturality {G G' : ModCat.{v} Cᵒᵖ} (α : G 
     tensorObjYonedaIso_hom_tmul] using
     (ConcreteCategory.congr_hom (α.hom.naturality f.op.op) x).symm
 
+/-- Under the Yoneda evaluation isomorphism, tensoring the representable map induced by
+`f` acts as `F.map f.op`. -/
+@[simp↓]
+lemma yonedaTensorObjIso_hom_map_inv {V W : C} (f : W ⟶ V) (F : ModCat.{v} C)
+    (y : F.obj.obj (op V)) :
+    (yonedaTensorObjIso W F).hom
+      ((tensor.map ((yoneda Cᵒᵖ).map f.op)).app F ((yonedaTensorObjIso V F).inv y)) =
+      F.obj.map f.op y := by
+  let g := (yoneda Cᵒᵖ).map f.op
+  -- The Yoneda lift acts on morphisms through the underlying natural transformation.
+  have h : g.hom.app (op (op V)) (𝟙 (op V)) = f.op :=
+    (preadditiveYoneda_map_app_apply f.op _ _).trans (Category.id_comp f.op)
+  calc
+    _ = (yonedaTensorObjIso W F).hom (tmul V (g.hom.app (op (op V)) (𝟙 (op V))) y) := by
+      rw [yonedaTensorObjIso_inv_apply, tensor_map_app_tmul g F V (𝟙 (op V)) y]
+    _ = _ := by rw [h, yonedaTensorObjIso_hom_tmul]
+
 private lemma yonedaTensorObjIso_naturality {F F' : ModCat.{v} C} (β : F ⟶ F') (X : C) :
     (tensor.obj ((yoneda Cᵒᵖ).obj (op X))).map β ≫ (yonedaTensorObjIso X F').hom =
       (yonedaTensorObjIso X F).hom ≫ β.hom.app (op X) := by

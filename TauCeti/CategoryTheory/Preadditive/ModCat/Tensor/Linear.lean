@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
+
 /-!
 # Scalar-linear tensor products of modules over a linear category
 
@@ -126,6 +128,21 @@ theorem linearTensor_flip_map_hom_apply (F : ModCat.{w} C) {G G' : ModCat.{w} C�
   AdditiveFunctor.liftToModuleCatFunctor_map_app_apply R
     (((additiveFunctor (ModCat.{w} C) AddCommGrpCat.{w}).lift tensor
       (fun G ↦ (additiveFunctor_iff (tensor.obj G)).2 inferInstance)).map α) F z
+
+/-- A tensor map is monic on the underlying abelian groups exactly when it is monic
+on the scalar-linear tensor products. -/
+theorem mono_tensor_map_iff_mono_linearTensor_map
+    {F : ModCat.{w} C} {G G' : ModCat.{w} Cᵒᵖ} (i : G ⟶ G') :
+    Mono ((tensor.map i).app F) ↔ Mono (((linearTensor R).flip.obj F).map i) := by
+  rw [AddCommGrpCat.mono_iff_injective, ModuleCat.mono_iff_injective]
+  have hmap (z : ((linearTensor R).flip.obj F).obj G) :
+      ((linearTensor R).flip.obj F).map i z = (tensor.map i).app F z :=
+    linearTensor_flip_map_hom_apply R F i z
+  constructor
+  · intro h x y hxy
+    exact h ((hmap x).symm.trans (hxy.trans (hmap y)))
+  · intro h x y hxy
+    exact h ((hmap x).trans (hxy.trans (hmap y).symm))
 
 /-- For a fixed left module, the flipped scalar-linear tensor functor is additive in the right
 module. -/
