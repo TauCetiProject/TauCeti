@@ -73,7 +73,8 @@ private theorem tsum_factorial_bound_eq {v c : ℝ≥0} {t : ℝ} (ht : 0 ≤ t)
     sub_nonneg.2
       (by simpa using mul_le_mul_of_nonneg_left hinv (by positivity : 0 ≤ (v : ℝ) * t ^ 2 / 2))
   rw [hfirst, htail, ← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hg1.summable,
-    hg1.tsum_eq, Finset.sum_range_one, pow_zero, mul_one, ← ENNReal.ofReal_add (by positivity) hsub]
+    hg1.tsum_eq]
+  rw [Finset.sum_range_one, pow_zero, mul_one, ← ENNReal.ofReal_add (by positivity) hsub]
   congr 1
   field_simp
   ring
@@ -121,8 +122,8 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     TauCeti.HasSubgammaMGF (fun ω ↦ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)) v c μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   have hXi_int (i : ι) (hi : i ∈ s) : Integrable (X i) μ :=
-    MeasureTheory.integrable_of_lintegral_ofReal_sq_le (hX i hi)
-      ((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2)
+    MeasureTheory.integrable_of_lintegral_ofReal_sq_ne_top (hX i hi)
+      (((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2).trans_lt ENNReal.coe_lt_top).ne
   rw [TauCeti.hasSubgammaMGF_iff]
   intro t ht hct
   rcases ht.eq_or_lt with rfl | htpos
@@ -145,8 +146,8 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     h_indep.comp (fun i y ↦ y - ∫ ω', X i ω' ∂μ) fun _ ↦ measurable_id.sub_const _
   have hmeas : ∀ i ∈ s, AEMeasurable (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ :=
     fun i hi ↦ (hX i hi).sub_const _
-  refine ⟨hcent.integrable_exp_mul_sum_of_aemeasurable hmeas fun i hi ↦ by
-    simpa [mul_sub, Real.exp_sub] using (hexp_int i hi).div_const _, ?_⟩
+  refine ⟨hcent.integrable_exp_mul_sum_of_aemeasurable hmeas fun i hi ↦
+    integrable_exp_mul_sub_const_iff.2 (hexp_int i hi), ?_⟩
   have hcoord (i : ι) (hi : i ∈ s) : mgf (fun ω ↦ X i ω - ∫ ω', X i ω' ∂μ) μ t ≤
       Real.exp (∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) :=
     TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one (hXi_int i hi)
@@ -156,7 +157,7 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
     rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ hnn i ω]
     exact Finset.sum_congr rfl fun i hi ↦
       ofReal_integral_eq_lintegral_ofReal (hphi_int i hi) (.of_forall (hnn i))
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (hofReal.symm ▸ hlin_sum)
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (by rw [hofReal]; exact hlin_sum)
 
 end BernsteinMoment
 

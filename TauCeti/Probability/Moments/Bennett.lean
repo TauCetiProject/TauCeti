@@ -15,10 +15,10 @@ import TauCeti.Probability.Moments.Basic
 # Bennett's inequality
 
 Let `X₁, …, Xₙ` be independent square-integrable real random variables satisfying `Xᵢ ≤ b` almost
-surely for some `b : ℝ`, and let `∑ᵢ E Xᵢ² ≤ v`. Bennett's inequality bounds the moment-generating
-function of the centred sum `S = ∑ᵢ (Xᵢ - E Xᵢ)` at `t ≥ 0` by
-`exp (v / b² * (exp (b * t) - b * t - 1))`, and its upper tail at `ε ≥ 0` by
-`exp (-(v / b² * bennettH (b * ε / v)))`, where `Real.bennettH` is defined in
+surely for some `b : ℝ`, and let `∑ᵢ E Xᵢ² ≤ v`. When `b ≠ 0`, Bennett's inequality bounds the
+moment-generating function of the centred sum `S = ∑ᵢ (Xᵢ - E Xᵢ)` at `t ≥ 0` by
+`exp (v / b² * (exp (b * t) - b * t - 1))`. Its upper tail bound holds for every `b : ℝ` and `ε ≥ 0`
+as `exp (-(v / b² * bennettH (b * ε / v)))`, where `Real.bennettH` is defined in
 `TauCeti.Analysis.SpecialFunctions.Log.Bennett`.
 
 ## Main results

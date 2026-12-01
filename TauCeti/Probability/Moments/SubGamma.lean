@@ -10,7 +10,6 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Moments.Basic
@@ -29,6 +28,9 @@ parameter `c : ℝ≥0` under a measure `μ` (`TauCeti.HasSubgammaMGF X v c μ`)
   moment-generating function;
 * `TauCeti.HasSubgammaMGF.congr` and `TauCeti.HasSubgammaMGF.mono`: stability under a.e. equality
   and monotonicity in the parameters;
+* `TauCeti.HasSubgammaMGF.isFiniteMeasure`, `TauCeti.HasSubgammaMGF.measureReal_le_one`, and
+  `TauCeti.HasSubgammaMGF.aemeasurable`: finite-measure, subprobability, and measurability
+  consequences;
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le_exp`, `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le`,
   and `TauCeti.HasSubgammaMGF.measureReal_ge_le`: sub-gamma Chernoff and tail bounds;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: stability under finite independent sums;
@@ -113,10 +115,11 @@ theorem isFiniteMeasure {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v
   (integrable_const_iff_isFiniteMeasure one_ne_zero).1 <| by
     simpa using h.integrable_exp_mul le_rfl (by simp)
 
-/-- The total mass of a measure carrying a sub-gamma variable is at most `1`. -/
-theorem measureReal_univ_le_one {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
-    μ.real Set.univ ≤ 1 := by
-  simpa using h.mgf_le le_rfl (by simp)
+/-- Every set has real measure at most `1` under a measure carrying a sub-gamma variable. -/
+theorem measureReal_le_one {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) (s : Set Ω) :
+    μ.real s ≤ 1 := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  exact (measureReal_mono (Set.subset_univ s)).trans (by simpa using h.mgf_le le_rfl (by simp))
 
 /-- A sub-gamma random variable is almost everywhere measurable. -/
 theorem aemeasurable {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) :
@@ -147,8 +150,7 @@ private theorem measureReal_gt_sqrt_le_zero {X : Ω → ℝ} {c : ℝ≥0} (h : 
     μ.real {ω | (c : ℝ) * t < X ω} ≤ Real.exp (-t) := by
   have : IsFiniteMeasure μ := h.isFiniteMeasure
   rcases lt_or_ge t 0 with ht | ht
-  · exact (measureReal_mono (Set.subset_univ _)).trans
-      (h.measureReal_univ_le_one.trans (Real.one_le_exp (by linarith)))
+  · exact (h.measureReal_le_one _).trans (Real.one_le_exp (by linarith))
   have hbd (n : ℕ) : μ.real {ω | (c : ℝ) * t + 1 / ((n : ℝ) + 1) ≤ X ω} ≤ Real.exp (-t) := by
     set δ : ℝ := 1 / ((n : ℝ) + 1)
     set s : ℝ := t / ((c : ℝ) * t + δ)
@@ -184,8 +186,7 @@ theorem measureReal_gt_sqrt_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgamma
     μ.real {ω | Real.sqrt (2 * v * t) + c * t < X ω} ≤ Real.exp (-t) := by
   have : IsFiniteMeasure μ := h.isFiniteMeasure
   rcases lt_or_ge t 0 with ht | ht
-  · exact (measureReal_mono (Set.subset_univ _)).trans
-      (h.measureReal_univ_le_one.trans (Real.one_le_exp (by linarith)))
+  · exact (h.measureReal_le_one _).trans (Real.one_le_exp (by linarith))
   rcases eq_or_ne v 0 with rfl | hv
   · simpa using measureReal_gt_sqrt_le_zero h t
   have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
@@ -214,11 +215,11 @@ theorem measureReal_ge_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X
     μ.real {ω | ε ≤ X ω} ≤ Real.exp (-(ε ^ 2 / (2 * (v + c * ε)))) := by
   have : IsFiniteMeasure μ := h.isFiniteMeasure
   rcases hε.eq_or_lt with rfl | hεpos
-  · simpa using (measureReal_mono (Set.subset_univ _)).trans h.measureReal_univ_le_one
+  · simpa using h.measureReal_le_one _
   rcases eq_or_ne v 0 with rfl | hv
   · by_cases hc : c = 0
     · subst hc
-      simpa using (measureReal_mono (Set.subset_univ _)).trans h.measureReal_univ_le_one
+      simpa using h.measureReal_le_one _
     · have hcpos : 0 < (c : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
       set s : ℝ := (2 * (c : ℝ))⁻¹
       have hs : 0 ≤ s := by positivity
@@ -389,15 +390,15 @@ theorem hasSubgammaMGF_gammaMeasure {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
     rwa [Real.coe_toNNReal _ (inv_nonneg.2 hr.le), inv_mul_lt_iff₀ hr, mul_one] at hct
   have hint_id : Integrable (fun x ↦ Real.exp (t * x)) (gammaMeasure a r) :=
     TauCeti.Probability.integrable_exp_mul_id_gammaMeasure ha hr htr
-  have hint : Integrable (fun x ↦ Real.exp (t * (x - a / r))) (gammaMeasure a r) := by
-    simpa only [mul_sub, Real.exp_sub, div_eq_mul_inv] using hint_id.mul_const _
+  have hint : Integrable (fun x ↦ Real.exp (t * (x - a / r))) (gammaMeasure a r) :=
+    integrable_exp_mul_sub_const_iff.2 hint_id
   refine ⟨hint, ?_⟩
   have h1tr : 0 < 1 - t / r := sub_pos.2 ((div_lt_one hr).2 htr)
   have hmgf : mgf (fun x ↦ x - a / r) (gammaMeasure a r) t =
       Real.exp (-a * Real.log (1 - t / r) - t * (a / r)) := by
-    have hsub : (fun x : ℝ ↦ x - a / r) = fun x ↦ id x + -(a / r) :=
-      funext fun x ↦ sub_eq_add_neg _ _
-    rw [hsub, mgf_add_const (-(a / r)), TauCeti.Probability.mgf_id_gammaMeasure ha hr htr,
+    have hsub : mgf (fun x ↦ x - a / r) (gammaMeasure a r) t =
+        Real.exp (-(t * (a / r))) * mgf id (gammaMeasure a r) t := mgf_sub_const (a / r)
+    rw [hsub, TauCeti.Probability.mgf_id_gammaMeasure ha hr htr,
       Real.rpow_def_of_pos h1tr, ← Real.exp_add]
     congr 1
     ring
@@ -420,12 +421,8 @@ theorem not_hasSubgammaMGF_gammaMeasure_of_lt {a r : ℝ} (ha : 0 < a) (v : ℝ�
   have hcr : (c : ℝ) * r < 1 := by
     simpa [inv_mul_cancel₀ hr.ne'] using mul_lt_mul_of_pos_right hc hr
   have hint := h.integrable_exp_mul hr.le hcr
-  have hint_id : Integrable (fun x ↦ Real.exp (r * x)) (gammaMeasure a r) := by
-    have heq : (fun x ↦ Real.exp (r * x)) =
-        fun x ↦ Real.exp (r * (x - a / r)) * Real.exp (r * (a / r)) := by
-      ext x; rw [← Real.exp_add]; congr 1; ring
-    rw [heq]
-    exact hint.mul_const _
+  have hint_id : Integrable (fun x ↦ Real.exp (r * x)) (gammaMeasure a r) :=
+    integrable_exp_mul_sub_const_iff.1 hint
   exact TauCeti.Probability.not_integrable_exp_mul_id_gammaMeasure ha hr le_rfl hint_id
 
 end SubGamma

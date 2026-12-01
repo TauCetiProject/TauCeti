@@ -61,6 +61,9 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   `mgf (X + Y) μ θ ≤ √(mgf X μ (2θ) * mgf Y μ (2θ))` without independence.
 * `TauCeti.mgf_add_le_of_mgf_two_mul_le`, `TauCeti.mgf_add_le_exp_half_add`: its AM-GM and
   exponential consequences.
+* `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
+  integrability of `exp (t * X)`.
+* `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
 * `TauCeti.lintegral_exp_sub_sub_one_le`: Lebesgue-integral exponential remainder series bound
   for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_sub_sub_one`: centred MGF bound by
@@ -293,6 +296,34 @@ theorem mgf_add_le_exp_half_add {Y : Ω → ℝ} {θ a b : ℝ}
 
 end AddBounds
 
+end TauCeti
+
+namespace ProbabilityTheory
+
+/-- Shifting a real random variable by a constant preserves integrability of `exp (t * X)`. -/
+theorem integrable_exp_mul_sub_const_iff {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {X : Ω → ℝ} {t c : ℝ} :
+    Integrable (fun ω ↦ Real.exp (t * (X ω - c))) μ ↔
+      Integrable (fun ω ↦ Real.exp (t * X ω)) μ := by
+  have heq : (fun ω ↦ Real.exp (t * (X ω - c))) =
+      fun ω ↦ Real.exp (t * X ω) * Real.exp (-(t * c)) := by
+    ext ω; rw [← Real.exp_add]; congr 1; ring
+  rw [heq]
+  exact integrable_mul_const_iff (Real.exp_pos (-(t * c))).ne'.isUnit _
+
+/-- The moment-generating function of a shifted variable `X - c` is
+`exp (-(t * c)) * mgf X μ t`. -/
+theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ} {t : ℝ}
+    (c : ℝ) : mgf (fun ω ↦ X ω - c) μ t = Real.exp (-(t * c)) * mgf X μ t := by
+  have hsub : (fun ω ↦ X ω - c) = fun ω ↦ X ω + -c := funext fun ω ↦ sub_eq_add_neg _ _
+  rw [hsub, mgf_add_const (-c), mul_comm, mul_neg]
+
+end ProbabilityTheory
+
+namespace TauCeti
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
 section ExpRemainder
 
 open scoped Nat ENNReal
@@ -335,15 +366,7 @@ theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one [IsProbabilityMeasure �
       Real.exp (∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ) := by
   by_cases hexp : Integrable (fun ω ↦ Real.exp (t * Y ω)) μ
   swap
-  · have hnot : ¬ Integrable (fun ω ↦ Real.exp (t * (Y ω - ∫ ω', Y ω' ∂μ))) μ := by
-      intro h
-      apply hexp
-      have heq : (fun ω ↦ Real.exp (t * Y ω)) =
-          fun ω ↦ Real.exp (t * (Y ω - ∫ ω', Y ω' ∂μ)) * Real.exp (t * ∫ ω', Y ω' ∂μ) := by
-        ext ω; rw [← Real.exp_add]; congr 1; ring
-      rw [heq]
-      exact h.mul_const _
-    rw [mgf, integral_undef hnot]
+  · rw [mgf, integral_undef (integrable_exp_mul_sub_const_iff.not.2 hexp)]
     exact (Real.exp_pos _).le
   set m := ∫ ω', Y ω' ∂μ
   set a := ∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ
@@ -352,13 +375,10 @@ theorem mgf_sub_integral_le_exp_integral_exp_sub_sub_one [IsProbabilityMeasure �
     rw [integral_sub (f := fun ω ↦ Real.exp (t * Y ω) - t * Y ω) (g := fun _ ↦ (1 : ℝ))
         (hexp.sub (hY.const_mul t)) (integrable_const 1),
       integral_sub (f := fun ω ↦ Real.exp (t * Y ω)) (g := fun ω ↦ t * Y ω)
-        hexp (hY.const_mul t),
-      integral_const_mul, integral_const, probReal_univ, smul_eq_mul, mul_one, mgf]
-  have hmgf_m : mgf (fun ω ↦ Y ω - m) μ t = Real.exp (-(t * m)) * mgf Y μ t := by
-    have hsub : (fun ω ↦ Y ω - m) = fun ω ↦ Y ω + -m := funext fun ω ↦ sub_eq_add_neg _ _
-    rw [hsub, mgf_add_const (-m), mul_comm, mul_neg]
+        hexp (hY.const_mul t)]
+    rw [integral_const_mul, integral_const, probReal_univ, smul_eq_mul, mul_one, mgf]
   have h1 : mgf Y μ t ≤ Real.exp (t * m + a) := by linarith [Real.add_one_le_exp (t * m + a)]
-  rw [hmgf_m]
+  rw [mgf_sub_const m]
   calc Real.exp (-(t * m)) * mgf Y μ t
       ≤ Real.exp (-(t * m)) * Real.exp (t * m + a) :=
         mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le

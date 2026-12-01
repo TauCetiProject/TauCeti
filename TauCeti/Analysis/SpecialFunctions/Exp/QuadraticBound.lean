@@ -32,8 +32,12 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u`;
 * `Real.one_sub_rpow_neg_half_le_exp`: for `0 ≤ u ≤ 1 / 2`,
   `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
+* `Real.monotoneOn_exp_sub_sub_one_div_sq_Iio`: monotonicity of `(exp x - x - 1) / x ^ 2`
+  on `(-∞, 0)`.
 * `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
   `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
+* `Real.hasSum_pow_add_two_div_factorial` and `Real.hasSum_pow_add_three_div_factorial`:
+  shifted exponential Taylor series starting at degrees `2` and `3`.
 * `Real.exp_sub_sub_one_le_half_sq_add_tsum`: for every real `u`,
   `exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / (k + 3)!`.
 * `Real.ofReal_exp_mul_sub_sub_one_le`: pointwise `ENNReal.ofReal` series bound for
@@ -65,9 +69,13 @@ open scoped Nat ENNReal
 
 namespace Real
 
-private theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
+/-- The exponential series shifted by `2` sums to `exp x - 1 - x`. -/
+theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
     HasSum (fun n : ℕ ↦ x ^ (n + 2) / ((n + 2)! : ℝ)) (exp x - 1 - x) := by
-  have hs := (hasSum_nat_add_iff' 2).2 (exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x)
+  have hexp : HasSum (fun n : ℕ ↦ x ^ n / (n ! : ℝ)) (exp x) := by
+    rw [exp_eq_exp_ℝ]
+    exact NormedSpace.expSeries_div_hasSum_exp x
+  have hs := (hasSum_nat_add_iff' 2).2 hexp
   rw [Finset.sum_range_succ, Finset.sum_range_one] at hs
   simpa [Nat.factorial_zero, Nat.factorial_one, sub_sub] using hs
 
@@ -233,7 +241,8 @@ private theorem bennett_cubic_nonpos {x : ℝ} (hx : x ≤ 0) :
     linarith [h0, hle]
   simpa [h] using hh_mono hx (by simp : (0 : ℝ) ∈ Set.Iic 0) hx
 
-private theorem exp_sub_sub_one_div_sq_mono_neg :
+/-- On `(-∞, 0)`, the ratio `(exp x - x - 1) / x ^ 2` is monotone. -/
+theorem monotoneOn_exp_sub_sub_one_div_sq_Iio :
     MonotoneOn (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) (Set.Iio 0) := by
   refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iio 0)
     (f' := fun x ↦ ((x - 2) * exp x + x + 2) / x ^ 3) ?_ ?_ ?_
@@ -258,7 +267,7 @@ theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0)
     exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1) := by
   rcases hb.lt_or_gt with hbneg | hbpos
   · have hx0 : x < 0 := hxb.trans_lt hbneg
-    have hmono := exp_sub_sub_one_div_sq_mono_neg hx0 hbneg hxb
+    have hmono := monotoneOn_exp_sub_sub_one_div_sq_Iio hx0 hbneg hxb
     have := mul_le_mul_of_nonneg_right hmono (sq_nonneg x)
     rw [div_mul_cancel₀ _ (pow_ne_zero 2 hx0.ne)] at this
     refine this.trans_eq (by ring)
@@ -280,7 +289,8 @@ theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0)
     ((hasSum_pow_add_two_div_factorial b).mul_left ((x / b) ^ 2))
   linarith
 
-private theorem hasSum_pow_add_three_div_factorial (x : ℝ) :
+/-- The exponential series shifted by `3` sums to `exp x - 1 - x - x ^ 2 / 2`. -/
+theorem hasSum_pow_add_three_div_factorial (x : ℝ) :
     HasSum (fun k : ℕ ↦ x ^ (k + 3) / ((k + 3)! : ℝ)) (exp x - 1 - x - x ^ 2 / 2) := by
   simpa [Finset.sum_range_one, Nat.factorial_two, sub_sub] using
     (hasSum_nat_add_iff' 1).2 (hasSum_pow_add_two_div_factorial x)
