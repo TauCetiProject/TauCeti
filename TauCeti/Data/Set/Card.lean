@@ -512,7 +512,7 @@ theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α �
     (f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard := by
   have hpair : S.PairwiseDisjoint fun y => f ⁻¹' {y} := fun y _ z _ hyz =>
     Disjoint.preimage f (disjoint_singleton.2 hyz)
-  rw [show f ⁻¹' S = ⋃ y ∈ S, f ⁻¹' {y} by ext; simp, hS.ncard_biUnion hf hpair,
+  rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
     finsum_mem_eq_finite_toFinset_sum _ hS]
 
 end Set

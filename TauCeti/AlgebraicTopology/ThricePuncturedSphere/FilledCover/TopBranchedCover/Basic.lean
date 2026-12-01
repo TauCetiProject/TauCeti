@@ -372,24 +372,51 @@ private theorem cycleData_monodromyTriple_connectedCover (ν : X.restrict ⁻¹'
       X.isCoveringMap_restrict ν X.connectedCoverHomeomorph
       (funext X.restrict_connectedCoverHomeomorph)).symm
 
+/-- On `TopBranchedCover.{0} n`, `ramificationPartitions` equals `cycleData` of the monodromy. -/
+theorem ramificationPartitions_eq_cycleData_monodromyTriple {n : ℕ} (X : TopBranchedCover.{0} n)
+    (ν : X.restrict ⁻¹' {basePt} ≃ Fin n) :
+    X.ramificationPartitions = (X.isCoveringMap_restrict.monodromyTriple ν).cycleData := by
+  obtain ⟨ν'⟩ := X.connectedCover.nonempty_equiv_fin
+  have hp := X.connectedCover.cover.isCoveringMap_proj
+  have h0 : (X.ramificationPartition ((0 : ℂ) : OnePoint ℂ)).parts =
+      fullCycleType (hp.monodromyTriple ν').σ0 := by
+    have := Finite.of_equiv _ (hp.sameCycleQuotientσ0EquivConnectedComponents ν')
+    have := Fintype.ofFinite
+      (ConnectedComponents (X.connectedCover.cover.proj ⁻¹' puncturedNeighborhoodZero))
+    -- The components over `zero.neighborhood` are those over `puncturedNeighborhoodZero` by
+    -- definition, so the instance found for the latter is supplied for the former.
+    rw [← Puncture.toOnePoint_zero, parts_ramificationPartition_toOnePoint X .zero (hq := this)]
+    simp only [FilledPoint.sigmaEquiv_symm_zero]
+    exact map_degree_overZero hp ν'
+  have h1 : (X.ramificationPartition ((1 : ℂ) : OnePoint ℂ)).parts =
+      fullCycleType (hp.monodromyTriple ν').σ1 := by
+    have := Finite.of_equiv _ (hp.sameCycleQuotientσ1EquivConnectedComponents ν')
+    have := Fintype.ofFinite
+      (ConnectedComponents (X.connectedCover.cover.proj ⁻¹' puncturedNeighborhoodOne))
+    rw [← Puncture.toOnePoint_one, parts_ramificationPartition_toOnePoint X .one (hq := this)]
+    simp only [FilledPoint.sigmaEquiv_symm_one]
+    exact map_degree_overOne hp ν'
+  have hinf : (X.ramificationPartition (∞ : OnePoint ℂ)).parts =
+      fullCycleType (hp.monodromyTriple ν').σinf := by
+    have := Finite.of_equiv _ (hp.sameCycleQuotientσinfEquivConnectedComponents ν')
+    have := Fintype.ofFinite
+      (ConnectedComponents (X.connectedCover.cover.proj ⁻¹' puncturedNeighborhoodInf))
+    rw [← Puncture.toOnePoint_inf, parts_ramificationPartition_toOnePoint X .inf (hq := this)]
+    simp only [FilledPoint.sigmaEquiv_symm_inf]
+    exact map_degree_overInf hp ν'
+  rw [TopBranchedCover.ramificationPartitions_def, h0, h1, hinf]
+  simpa [PermutationTriple.cycleData, fullCycleType_def] using
+    cycleData_monodromyTriple_connectedCover X ν ν'
+
 /-- **The ramification partition over `0`.** The local degrees of a topological branched cover at
 the points over `0` are the cycle lengths of `σ0` in its monodromy triple, fixed points
 included. -/
 theorem parts_ramificationPartition_zero (ν : X.restrict ⁻¹' {basePt} ≃ Fin n) :
     (X.ramificationPartition ((0 : ℂ) : OnePoint ℂ)).parts =
       fullCycleType (X.isCoveringMap_restrict.monodromyTriple ν).σ0 := by
-  obtain ⟨ν'⟩ := X.connectedCover.nonempty_equiv_fin
-  have hp := X.connectedCover.cover.isCoveringMap_proj
-  have := Finite.of_equiv _ (hp.sameCycleQuotientσ0EquivConnectedComponents ν')
-  have := Fintype.ofFinite
-    (ConnectedComponents (X.connectedCover.cover.proj ⁻¹' puncturedNeighborhoodZero))
-  -- The components over `zero.neighborhood` are those over `puncturedNeighborhoodZero` by
-  -- definition, so the instance found for the latter is supplied for the former.
-  rw [← Puncture.toOnePoint_zero, parts_ramificationPartition_toOnePoint X .zero (hq := this)]
-  simp only [FilledPoint.sigmaEquiv_symm_zero]
-  refine (map_degree_overZero hp ν').trans ?_
-  rw [fullCycleType_def, fullCycleType_def, ← PermutationTriple.cycleData_σ0,
-    ← PermutationTriple.cycleData_σ0, cycleData_monodromyTriple_connectedCover X ν ν']
+  simpa [TopBranchedCover.ramificationPartitions_def, PermutationTriple.cycleData,
+    fullCycleType_def] using
+    congrArg Prod.fst (X.ramificationPartitions_eq_cycleData_monodromyTriple ν)
 
 /-- **The ramification partition over `1`.** The local degrees of a topological branched cover at
 the points over `1` are the cycle lengths of `σ1` in its monodromy triple, fixed points
@@ -397,17 +424,9 @@ included. -/
 theorem parts_ramificationPartition_one (ν : X.restrict ⁻¹' {basePt} ≃ Fin n) :
     (X.ramificationPartition ((1 : ℂ) : OnePoint ℂ)).parts =
       fullCycleType (X.isCoveringMap_restrict.monodromyTriple ν).σ1 := by
-  obtain ⟨ν'⟩ := X.connectedCover.nonempty_equiv_fin
-  have hp := X.connectedCover.cover.isCoveringMap_proj
-  have := Finite.of_equiv _ (hp.sameCycleQuotientσ1EquivConnectedComponents ν')
-  have := Fintype.ofFinite
-    (ConnectedComponents (X.connectedCover.cover.proj ⁻¹' puncturedNeighborhoodOne))
-  -- As over `0`, the instance is supplied explicitly.
-  rw [← Puncture.toOnePoint_one, parts_ramificationPartition_toOnePoint X .one (hq := this)]
-  simp only [FilledPoint.sigmaEquiv_symm_one]
-  refine (map_degree_overOne hp ν').trans ?_
-  rw [fullCycleType_def, fullCycleType_def, ← PermutationTriple.cycleData_σ1,
-    ← PermutationTriple.cycleData_σ1, cycleData_monodromyTriple_connectedCover X ν ν']
+  simpa [TopBranchedCover.ramificationPartitions_def, PermutationTriple.cycleData,
+    fullCycleType_def] using
+    congrArg (fun x ↦ x.2.1) (X.ramificationPartitions_eq_cycleData_monodromyTriple ν)
 
 /-- **The ramification partition over `∞`.** The local degrees of a topological branched cover at
 the points over `∞` are the cycle lengths of `σinf` in its monodromy triple, fixed points
@@ -415,25 +434,9 @@ included. -/
 theorem parts_ramificationPartition_inf (ν : X.restrict ⁻¹' {basePt} ≃ Fin n) :
     (X.ramificationPartition (∞ : OnePoint ℂ)).parts =
       fullCycleType (X.isCoveringMap_restrict.monodromyTriple ν).σinf := by
-  obtain ⟨ν'⟩ := X.connectedCover.nonempty_equiv_fin
-  have hp := X.connectedCover.cover.isCoveringMap_proj
-  have := Finite.of_equiv _ (hp.sameCycleQuotientσinfEquivConnectedComponents ν')
-  have := Fintype.ofFinite
-    (ConnectedComponents (X.connectedCover.cover.proj ⁻¹' puncturedNeighborhoodInf))
-  -- As over `0`, the instance is supplied explicitly.
-  rw [← Puncture.toOnePoint_inf, parts_ramificationPartition_toOnePoint X .inf (hq := this)]
-  simp only [FilledPoint.sigmaEquiv_symm_inf]
-  refine (map_degree_overInf hp ν').trans ?_
-  rw [fullCycleType_def, fullCycleType_def, ← PermutationTriple.cycleData_σinf,
-    ← PermutationTriple.cycleData_σinf, cycleData_monodromyTriple_connectedCover X ν ν']
-
-/-- On `TopBranchedCover.{0} n`, `ramificationPartitions` equals `cycleData` of the monodromy. -/
-theorem ramificationPartitions_eq_cycleData_monodromyTriple {n : ℕ} (X : TopBranchedCover.{0} n)
-    (ν : X.restrict ⁻¹' {basePt} ≃ Fin n) :
-    X.ramificationPartitions = (X.isCoveringMap_restrict.monodromyTriple ν).cycleData := by
-  simp [TopBranchedCover.ramificationPartitions_def, parts_ramificationPartition_zero X ν,
-    parts_ramificationPartition_one X ν, parts_ramificationPartition_inf X ν,
-    PermutationTriple.cycleData, fullCycleType_def]
+  simpa [TopBranchedCover.ramificationPartitions_def, PermutationTriple.cycleData,
+    fullCycleType_def] using
+    congrArg (fun x ↦ x.2.2) (X.ramificationPartitions_eq_cycleData_monodromyTriple ν)
 
 end TopBranchedCover
 

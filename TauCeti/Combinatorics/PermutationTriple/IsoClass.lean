@@ -210,12 +210,12 @@ instance : DecidableEq (ConnectedIsoClass n) := fun c c' =>
 instance : Fintype (ConnectedIsoClass n) := Fintype.ofSurjective mk mk_surjective
 
 /-- There are no connected isomorphism classes of permutation triples in degree zero. -/
-instance : IsEmpty (ConnectedIsoClass 0) := ⟨Quotient.ind isEmptyElim⟩
+instance : IsEmpty (ConnectedIsoClass 0) :=
+  inferInstanceAs (IsEmpty (MulAction.orbitRel.Quotient (Perm (Fin 0)) (ConnectedTriple 0)))
 
 /-- Up to simultaneous relabeling there is a unique connected permutation triple of degree one. -/
-instance : Unique (ConnectedIsoClass 1) where
-  default := mk default
-  uniq := Quotient.ind fun t => congrArg mk (Subsingleton.elim t default)
+instance : Unique (ConnectedIsoClass 1) :=
+  inferInstanceAs (Unique (MulAction.orbitRel.Quotient (Perm (Fin 1)) (ConnectedTriple 1)))
 
 /-- Every degree admitting a connected isomorphism class is nonzero. -/
 theorem ne_zero (c : ConnectedIsoClass n) : n ≠ 0 :=

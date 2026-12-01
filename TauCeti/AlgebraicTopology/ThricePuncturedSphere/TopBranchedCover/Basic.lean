@@ -640,7 +640,7 @@ def IsoClass.lift {α : Sort*} (f : TopBranchedCover.{u} n → α)
 instance : IsEmpty (TopBranchedCover.{u} 0) := ⟨fun X ↦ X.ne_zero rfl⟩
 
 /-- There are no isomorphism classes of topological branched covers of degree zero. -/
-instance : IsEmpty (IsoClass.{u} 0) := ⟨Quotient.ind isEmptyElim⟩
+instance : IsEmpty (IsoClass.{u} 0) := inferInstanceAs (IsEmpty (Quotient (isoSetoid.{u} 0)))
 
 /-- The ordered triple of ramification partitions over `0`, `1` and `∞` on `IsoClass`. -/
 def IsoClass.ramificationPartitions : IsoClass.{u} n → Multiset ℕ × Multiset ℕ × Multiset ℕ :=

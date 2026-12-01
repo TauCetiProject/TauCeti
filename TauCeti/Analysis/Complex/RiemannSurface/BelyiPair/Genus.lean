@@ -9,12 +9,10 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Basic
 public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 
-import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
-
 /-!
 # Euler characteristic and genus of analytic Belyi pairs
 
-Invariance, degree-one evaluations, and `isoSetoid` descent for `eulerChar` and `genus`.
+Invariance and `isoSetoid` descent for `eulerChar` and `genus`.
 -/
 
 public noncomputable section
@@ -32,16 +30,6 @@ theorem Iso.eulerChar_eq {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) :
 /-- Isomorphic analytic Belyi pairs have the same topological genus. -/
 theorem Iso.genus_eq {P Q : AnalyticBelyiPair.{u}} (e : P.Iso Q) : genus P.X = genus Q.X :=
   e.toHomeomorph.toHomotopyEquiv.genus_eq
-
-/-- **An analytic Belyi pair of degree one has Euler characteristic `2`.** -/
-theorem eulerChar_X_eq_two_of_degree_eq_one {P : AnalyticBelyiPair.{u}} (hP : degree P.β = 1) :
-    eulerChar P.X = 2 :=
-  P.β.eulerChar_eq_two_of_degree_eq_one hP
-
-/-- **An analytic Belyi pair of degree one has genus `0`.** -/
-theorem genus_X_eq_zero_of_degree_eq_one {P : AnalyticBelyiPair.{u}} (hP : degree P.β = 1) :
-    genus P.X = 0 :=
-  P.β.genus_eq_zero_of_degree_eq_one hP
 
 /-- The Euler characteristic of an isomorphism class of degree-`n` analytic Belyi pairs. -/
 def isoClassEulerChar (n : ℕ) : Quotient (isoSetoid.{u} n) → ℤ :=

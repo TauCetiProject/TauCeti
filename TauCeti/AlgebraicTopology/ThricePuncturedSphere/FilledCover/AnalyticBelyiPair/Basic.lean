@@ -417,19 +417,17 @@ theorem isoClassEquivTopBranchedCoverIsoClass_trans_equivConnectedIsoClass (n : 
 
 /-! ### Ramification over `0`, `1` and `∞` -/
 
-/-- A numbering of the fibre over `1/2` of the cover attached to `P` determines the degree of `P`,
-and the monodromy triple it gives has the cycle data of the unbranched part of the underlying
-topological branched cover. -/
-private theorem exists_cycleData_monodromyTriple_eq (P : AnalyticBelyiPair.{0}) {n : ℕ}
+/-- On `AnalyticBelyiPair.{0}`, `ramificationPartitions` equals `cycleData` of the monodromy. -/
+theorem ramificationPartitions_eq_cycleData_monodromyTriple (P : AnalyticBelyiPair.{0}) {n : ℕ}
     (ν : P.restrict ⁻¹' {basePt} ≃ Fin n) :
-    ∃ (hn : degree P.β = n) (ν' : (P.toTopBranchedCover hn).restrict ⁻¹' {basePt} ≃ Fin n),
-      ((P.toTopBranchedCover hn).isCoveringMap_restrict.monodromyTriple ν').cycleData =
-        (P.isCoveringMap_restrict.monodromyTriple ν).cycleData := by
+    P.ramificationPartitions = (P.isCoveringMap_restrict.monodromyTriple ν).cycleData := by
   have hn : degree P.β = n := P.degree_β_eq_of_restrict_preimage_singleton_equiv ν
   obtain ⟨ν'⟩ := (P.toTopBranchedCover hn).nonempty_restrict_preimage_singleton_equiv basePt
-  exact ⟨hn, ν', PermutationTriple.cycleData_eq_of_equivalent <|
+  rw [← P.ramificationPartitions_toTopBranchedCover hn,
+    (P.toTopBranchedCover hn).ramificationPartitions_eq_cycleData_monodromyTriple ν']
+  exact PermutationTriple.cycleData_eq_of_equivalent <|
     PermutationTriple.IsoClass.mk_eq_mk_iff.1 <|
-      P.isoClass_monodromyTriple_toTopBranchedCover hn ν ν'⟩
+      P.isoClass_monodromyTriple_toTopBranchedCover hn ν ν'
 
 /-- **The ramification of a Belyi map over `0`.** The local multiplicities of the Belyi map of
 an analytic Belyi pair at the points over `0` are the cycle lengths of `σ0` in the monodromy
@@ -438,10 +436,8 @@ theorem map_localMultiplicity_fiber_zero (P : AnalyticBelyiPair.{0}) {n : ℕ}
     (ν : P.restrict ⁻¹' {basePt} ≃ Fin n) :
     (P.β.finite_fiber ((0 : ℂ) : OnePoint ℂ)).toFinset.val.map (localMultiplicity P.β) =
       fullCycleType (P.isCoveringMap_restrict.monodromyTriple ν).σ0 := by
-  obtain ⟨hn, ν', h⟩ := P.exists_cycleData_monodromyTriple_eq ν
-  rw [← P.parts_ramificationPartition_toTopBranchedCover hn,
-    TopBranchedCover.parts_ramificationPartition_zero _ ν', fullCycleType_def, fullCycleType_def,
-    ← PermutationTriple.cycleData_σ0, ← PermutationTriple.cycleData_σ0, h]
+  simpa [ramificationPartitions_def, PermutationTriple.cycleData, fullCycleType_def] using
+    congrArg Prod.fst (P.ramificationPartitions_eq_cycleData_monodromyTriple ν)
 
 /-- **The ramification of a Belyi map over `1`.** The local multiplicities of the Belyi map of
 an analytic Belyi pair at the points over `1` are the cycle lengths of `σ1` in the monodromy
@@ -450,10 +446,8 @@ theorem map_localMultiplicity_fiber_one (P : AnalyticBelyiPair.{0}) {n : ℕ}
     (ν : P.restrict ⁻¹' {basePt} ≃ Fin n) :
     (P.β.finite_fiber ((1 : ℂ) : OnePoint ℂ)).toFinset.val.map (localMultiplicity P.β) =
       fullCycleType (P.isCoveringMap_restrict.monodromyTriple ν).σ1 := by
-  obtain ⟨hn, ν', h⟩ := P.exists_cycleData_monodromyTriple_eq ν
-  rw [← P.parts_ramificationPartition_toTopBranchedCover hn,
-    TopBranchedCover.parts_ramificationPartition_one _ ν', fullCycleType_def, fullCycleType_def,
-    ← PermutationTriple.cycleData_σ1, ← PermutationTriple.cycleData_σ1, h]
+  simpa [ramificationPartitions_def, PermutationTriple.cycleData, fullCycleType_def] using
+    congrArg (fun x ↦ x.2.1) (P.ramificationPartitions_eq_cycleData_monodromyTriple ν)
 
 /-- **The ramification of a Belyi map over `∞`.** The local multiplicities of the Belyi map of
 an analytic Belyi pair at the points over `∞` are the cycle lengths of `σinf` in the monodromy
@@ -462,18 +456,8 @@ theorem map_localMultiplicity_fiber_inf (P : AnalyticBelyiPair.{0}) {n : ℕ}
     (ν : P.restrict ⁻¹' {basePt} ≃ Fin n) :
     (P.β.finite_fiber (∞ : OnePoint ℂ)).toFinset.val.map (localMultiplicity P.β) =
       fullCycleType (P.isCoveringMap_restrict.monodromyTriple ν).σinf := by
-  obtain ⟨hn, ν', h⟩ := P.exists_cycleData_monodromyTriple_eq ν
-  rw [← P.parts_ramificationPartition_toTopBranchedCover hn,
-    TopBranchedCover.parts_ramificationPartition_inf _ ν', fullCycleType_def, fullCycleType_def,
-    ← PermutationTriple.cycleData_σinf, ← PermutationTriple.cycleData_σinf, h]
-
-/-- On `AnalyticBelyiPair.{0}`, `ramificationPartitions` equals `cycleData` of the monodromy. -/
-theorem ramificationPartitions_eq_cycleData_monodromyTriple (P : AnalyticBelyiPair.{0}) {n : ℕ}
-    (ν : P.restrict ⁻¹' {basePt} ≃ Fin n) :
-    P.ramificationPartitions = (P.isCoveringMap_restrict.monodromyTriple ν).cycleData := by
-  simp [ramificationPartitions_def, P.map_localMultiplicity_fiber_zero ν,
-    P.map_localMultiplicity_fiber_one ν, P.map_localMultiplicity_fiber_inf ν,
-    PermutationTriple.cycleData, fullCycleType_def]
+  simpa [ramificationPartitions_def, PermutationTriple.cycleData, fullCycleType_def] using
+    congrArg (fun x ↦ x.2.2) (P.ramificationPartitions_eq_cycleData_monodromyTriple ν)
 
 /-- **A Belyi map is unramified over `0` exactly when `σ0` is the identity**, in the monodromy
 triple of the pair for any numbering of its fibre over `1/2`. -/
