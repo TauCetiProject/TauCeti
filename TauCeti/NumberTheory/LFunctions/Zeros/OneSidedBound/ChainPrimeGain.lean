@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
+import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # The logarithmic sum of the prime gains of a theta chain
@@ -24,7 +25,6 @@ lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 public section
 
 open Finset
-open TauCeti.ComplexMultiplication
 
 namespace TauCeti.OneSidedBound
 
@@ -60,15 +60,13 @@ order at most the cap at the corresponding successor place. -/
 theorem placeLocalPrimeSum_eq_zero_of_forall_div_le {p : ℕ}
     (hκ : ∀ e > 0, p ^ e ≤ A → y / (p ^ e : ℕ) ≤ κ (next (p ^ e) σ)) :
     placeLocalPrimeSum d A κ next y σ p = 0 := by
-  rw [placeLocalPrimeSum_def, localPrimeSum_def]
-  have hzero (e : positivePartnerExponents d p) :
-      (if p ^ (e : ℕ) ≤ A then max (y / (p ^ (e : ℕ) : ℕ) - κ (next (p ^ (e : ℕ)) σ)) 0
-        else 0) = 0 := by
-    by_cases hA : p ^ (e : ℕ) ≤ A
-    · have he := (mem_positivePartnerExponents_iff.mp e.property).2
-      rw [ite_eq_left hA, max_eq_right (sub_nonpos.mpr (hκ e he hA))]
+  rw [placeLocalPrimeSum_def]
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · exact localPrimeSum_zero _
+  · refine localPrimeSum_eq_zero_of_lt_prime hp fun e he _ ↦ ?_
+    by_cases hA : p ^ e ≤ A
+    · rw [ite_eq_left hA, max_eq_right (sub_nonpos.mpr (hκ e he hA))]
     · exact ite_eq_right hA
-  rw [tsum_congr hzero, tsum_zero, mul_zero]
 
 /-- At `p ≥ X`, the local sum vanishes if the order is at most `X * W` and the
 caps at positive powers of `p` up to `A` are at least `W ≥ 0`. -/
@@ -101,9 +99,9 @@ theorem sum_primeWeight_mul_max_eq_sum_primesBelow_placeLocalPrimeSum {U : ℕ} 
     ∑ n ∈ Icc 1 A, primeWeight d 1 n * max (y / n - κ (next n σ)) 0 =
       ∑ p ∈ Nat.primesBelow U, (2 * Real.log p) * placeLocalPrimeSum d A κ next y σ p := by
   rw [sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum]
-  let S := (Nat.primesLE A).filter (· < U)
   calc
-    _ = ∑ p ∈ S, (2 * Real.log p) * placeLocalPrimeSum d A κ next y σ p := by
+    _ = ∑ p ∈ (Nat.primesLE A).filter (· < U),
+        (2 * Real.log p) * placeLocalPrimeSum d A κ next y σ p := by
       symm
       refine sum_subset (filter_subset _ _) fun p hp hpS ↦ ?_
       have hU : U ≤ p := le_of_not_gt fun h ↦ hpS (mem_filter.mpr ⟨hp, h⟩)
@@ -112,16 +110,15 @@ theorem sum_primeWeight_mul_max_eq_sum_primesBelow_placeLocalPrimeSum {U : ℕ} 
           hκ _ (mem_Icc.mpr ⟨hU.trans (Nat.le_self_pow he.ne' p), hA⟩)
       rw [hzero, mul_zero]
     _ = _ := by
-      refine sum_subset (fun p hp ↦ ?_) fun p hp hpS ↦ ?_
-      · exact Nat.mem_primesBelow.mpr
-          ⟨(mem_filter.mp hp).2, Nat.prime_of_mem_primesLE (mem_filter.mp hp).1⟩
-      · obtain ⟨hlt, hprime⟩ := Nat.mem_primesBelow.mp hp
-        have hA : A < p := lt_of_not_ge fun h ↦ hpS
-          (mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨h, hprime⟩, hlt⟩)
-        have hzero : placeLocalPrimeSum d A κ next y σ p = 0 :=
-          placeLocalPrimeSum_eq_zero_of_forall_div_le d fun e he hle ↦
-            ((hA.trans_le (Nat.le_self_pow he.ne' p)).not_ge hle).elim
-        rw [hzero, mul_zero]
+      rw [Nat.primesLE_filter_lt_eq_primesBelow_min A U]
+      refine sum_subset (Nat.primesBelow_mono (min_le_right _ _)) fun p hp hpS ↦ ?_
+      obtain ⟨hlt, hprime⟩ := Nat.mem_primesBelow.mp hp
+      have hA : A < p := lt_of_not_ge fun h ↦ hpS
+        (Nat.mem_primesBelow.mpr ⟨lt_min (Nat.lt_succ_of_le h) hlt, hprime⟩)
+      have hzero : placeLocalPrimeSum d A κ next y σ p = 0 :=
+        placeLocalPrimeSum_eq_zero_of_forall_div_le d fun e he hle ↦
+          ((hA.trans_le (Nat.le_self_pow he.ne' p)).not_ge hle).elim
+      rw [hzero, mul_zero]
 
 variable [Fintype ι]
 
