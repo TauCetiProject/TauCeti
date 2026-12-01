@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Containment
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.RingTheory.Derivation.Idempotent
@@ -70,6 +71,37 @@ theorem lieSubalgebra_identityComponentHopfIdeal_eq_top :
   rintro x rfl
   have he : IsIdempotentElem e := PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent _
   rw [map_sub, d.map_one_eq_zero, d.apply_eq_zero_of_isIdempotentElem he, sub_zero]
+
+/-- The cotangent-dual Lie algebra of the identity component is canonically Lie-equivalent to
+that of the ambient group. -/
+noncomputable def identityComponentCotangentDualLieEquiv
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    Module.Dual k (Bialgebra.CotangentSpace k (FiniteTypeCommHopfAlgCat.identityComponent H)) ≃ₗ⁅k⁆
+      Module.Dual k (Bialgebra.CotangentSpace k H) :=
+  let I := HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)
+  let htop : I.lieSubalgebra (B := k) = ⊤ := lieSubalgebra_identityComponentHopfIdeal_eq_top
+  (Derivation.cotangentDualLieEquiv (R := k)
+      (H := FiniteTypeCommHopfAlgCat.identityComponent H)).trans <|
+    (I.quotientLieEquiv (B := k)).trans <|
+      (LieEquiv.ofEq I.lieSubalgebra ⊤ (congrArg SetLike.coe htop)).trans <|
+        (LieSubalgebra.topEquiv (R := k)
+          (L := Derivation k H (Bialgebra.CounitAlgebra k H k))).trans
+          (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm
+
+/-- `identityComponentCotangentDualLieEquiv` corresponds on derivations to precomposition with
+the identity-component quotient map `H → H°`. -/
+theorem derivation_cotangentDualLieEquiv_identityComponentCotangentDualLieEquiv
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k)
+    (x : Module.Dual k (Bialgebra.CotangentSpace k
+      (FiniteTypeCommHopfAlgCat.identityComponent H))) :
+    Derivation.cotangentDualLieEquiv (R := k) (H := H)
+        (identityComponentCotangentDualLieEquiv H x) =
+      quotientLieHom (B := k) (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
+        (Derivation.cotangentDualLieEquiv (R := k)
+          (H := FiniteTypeCommHopfAlgCat.identityComponent H) x) := by
+  simp only [identityComponentCotangentDualLieEquiv, LieEquiv.trans_apply,
+    LieEquiv.apply_symm_apply]
+  exact quotientLieEquiv_apply_coe _ _
 
 /-- A smooth closed subgroup of a connected finite-type affine group over an algebraically
 closed field is the whole group as soon as its Lie algebra is the whole Lie algebra. The ambient

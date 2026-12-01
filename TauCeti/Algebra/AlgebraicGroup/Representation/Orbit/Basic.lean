@@ -9,9 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dense
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 public import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ChartFibers
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # Orbits of vectors as homogeneous spaces
@@ -137,6 +140,93 @@ theorem basePointsRepresentation_eq_of_span_eq {g : WithConv (H →ₐ[k] k)} {v
   obtain ⟨c, hc⟩ := Submodule.span_singleton_eq_span_singleton.mp h
   have h1 : (c : k) = 1 := by simpa [Units.smul_def] using congrArg Prod.snd hc
   simpa [Units.smul_def, h1] using congrArg Prod.fst hc
+
+omit [Module.Finite k M] in
+/-- Under the affine chart identification `awaySndEquiv`, the homogeneous orbit coordinates of
+`(m, 1)` in `M × k` pull back to the affine orbit coordinates of `m` in `M` as algebra
+homomorphisms. -/
+theorem awayLiftAlgHom_orbitCoordinates_comp_awaySndEquiv (m : M)
+    (hm : IsUnit (orbitCoordinates (H := H) ((m, 1) : M × k)
+      (_root_.SymmetricAlgebra.ι k (Module.Dual k (M × k)) (LinearMap.snd k M k)))) :
+    (HomogeneousLocalization.Away.liftAlgHom
+        (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k)))
+        (orbitCoordinates (H := H) ((m, 1) : M × k)) hm).comp
+        (_root_.SymmetricAlgebra.awaySndEquiv k M).toAlgHom =
+      orbitCoordinates (R := k) (H := H) m := by
+  refine _root_.SymmetricAlgebra.algHom_ext <| LinearMap.ext fun φ ↦ ?_
+  have hfst0 : (φ ∘ₗ LinearMap.fst k M k) (0, (1 : k)) = 0 := by simp
+  have hfstl : (φ ∘ₗ LinearMap.fst k M k) ∘ₗ LinearMap.inl k M k = φ := by
+    ext _; simp
+  have h1 : hm.unit = 1 := Units.ext <| by
+    have hsnd0 : LinearMap.snd k M k (0, (1 : k)) = 1 := rfl
+    have hsndl : LinearMap.snd k M k ∘ₗ LinearMap.inl k M k = 0 := by ext _; simp
+    simp [orbitCoordinates_ι, matrixCoefficient_prodTrivial, hsnd0, hsndl]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← AlgHom.toLinearMap_eq_coe,
+    ← AlgHom.toLinearMap_eq_coe, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,
+    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, _root_.SymmetricAlgebra.awaySndEquiv_ι,
+    HomogeneousLocalization.Away.liftAlgHom_mk, pow_one, h1, inv_one, Units.val_one, mul_one,
+    orbitCoordinates_ι, orbitCoordinates_ι, matrixCoefficient_prodTrivial, hfst0, hfstl,
+    map_zero, add_zero]
+
+omit [Module.Finite k M] in
+/-- Under the affine chart identification `awaySndEquiv`, the homogeneous orbit coordinates of
+`(m, 1)` in `M × k` pull back to the affine orbit coordinates of `m` in `M`. -/
+theorem awayLift_orbitCoordinates_comp_awaySndEquiv (m : M)
+    (hm : IsUnit (orbitCoordinates (H := H) ((m, 1) : M × k)
+      (_root_.SymmetricAlgebra.ι k (Module.Dual k (M × k)) (LinearMap.snd k M k)))) :
+    (HomogeneousLocalization.Away.lift
+        (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k)))
+        (orbitCoordinates (H := H) ((m, 1) : M × k)).toRingHom hm).comp
+        (_root_.SymmetricAlgebra.awaySndEquiv k M).toAlgHom.toRingHom =
+      (orbitCoordinates (R := k) (H := H) m).toRingHom := by
+  refine RingHom.ext fun x ↦ ?_
+  have h := DFunLike.congr_fun (awayLiftAlgHom_orbitCoordinates_comp_awaySndEquiv m hm) x
+  simpa only [RingHom.comp_apply, AlgHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AlgEquiv.coe_toAlgHom, HomogeneousLocalization.Away.liftAlgHom_apply] using h
+
+/-- **Affine-to-projective orbit factorization.** The projective orbit morphism of `(m, 1)` factors
+through the affine orbit morphism `Spec (orbitCoordinates m)` via the standard `snd ≠ 0` open
+chart of `P((M × k)*)`. -/
+theorem projectiveOrbitMap_mk_one_eq_specMap_comp (m : M) :
+    projectiveOrbitMap (H := H) ((m, 1) : M × k) (Module.isUnimodular_mk_one m) =
+      Spec.map (CommRingCat.ofHom (orbitCoordinates (R := k) (H := H) m).toRingHom) ≫
+        (Spec.map (CommRingCat.ofHom
+            (_root_.SymmetricAlgebra.awaySndEquiv k M).symm.toRingEquiv.toRingHom) ≫
+          Proj.awayι (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k)))
+            (_root_.SymmetricAlgebra.ι k (Module.Dual k (M × k)) (LinearMap.snd k M k))
+            (SymmetricAlgebra.ι_mem_homogeneousSubmodule k (Module.Dual k (M × k))
+              (LinearMap.snd k M k))
+            one_pos) := by
+  have hu :
+      IsUnit (matrixCoefficient (C := H) (LinearMap.snd k M k) ((m, 1) : M × k)) := by
+    have hsnd0 : LinearMap.snd k M k (0, (1 : k)) = 1 := rfl
+    have hsndl : LinearMap.snd k M k ∘ₗ LinearMap.inl k M k = 0 := by ext _; simp
+    simp [matrixCoefficient_prodTrivial, hsnd0, hsndl]
+  have hu_coord : IsUnit (orbitCoordinates (H := H) ((m, 1) : M × k)
+      (_root_.SymmetricAlgebra.ι k (Module.Dual k (M × k)) (LinearMap.snd k M k))) := by
+    simpa [orbitCoordinates_ι] using hu
+  have hspec_chart := projectiveOrbitMap_SpecMap_eq_awayLift
+    (R := k) (H := H) ((m, 1) : M × k) (Module.isUnimodular_mk_one m)
+    (AlgHom.id k H) (LinearMap.snd k M k) hu
+  simp only [AlgHom.id_comp] at hspec_chart
+  have hcomp_lift :
+      HomogeneousLocalization.Away.lift
+          (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k)))
+          (orbitCoordinates (H := H) ((m, 1) : M × k)).toRingHom hu_coord =
+        (orbitCoordinates (R := k) (H := H) m).toRingHom.comp
+          (_root_.SymmetricAlgebra.awaySndEquiv k M).symm.toRingEquiv.toRingHom := by
+    refine RingHom.ext fun x ↦ ?_
+    have h := DFunLike.congr_fun
+      (awayLift_orbitCoordinates_comp_awaySndEquiv m hu_coord)
+      ((_root_.SymmetricAlgebra.awaySndEquiv k M).symm x)
+    simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      AlgEquiv.coe_toAlgHom, RingEquiv.toRingHom_eq_coe, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.apply_symm_apply] using h
+  have hid : Spec.map (CommRingCat.ofHom (AlgHom.id k H).toRingHom) = 𝟙 (Spec (.of H)) := by
+    simp [AlgHom.toRingHom_eq_coe]
+  rw [← Category.id_comp (projectiveOrbitMap (H := H) ((m, 1) : M × k)
+      (Module.isUnimodular_mk_one m)), ← hid, hspec_chart, hcomp_lift, CommRingCat.ofHom_comp,
+    Spec.map_comp, Category.assoc]
 
 end Chart
 
@@ -361,6 +451,101 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range [Ch
     induction d using ENat.recTopCoe with
     | top => norm_cast at horbit
     | coe d => norm_cast at horbit ⊢; omega
+
+omit [IsAlgClosed k] [Algebra.FiniteType k H] in
+/-- The affine orbit image `Set.range (PrimeSpectrum.comap (orbitCoordinates m))` in
+`Spec (Sym(M*))` is the inverse image of the projective orbit of `(m, 1)` under the standard
+`snd ≠ 0` open immersion. -/
+private theorem preimage_chartAwaySnd_range_projectiveOrbitMap (m : M) :
+    (Spec.map (CommRingCat.ofHom
+        (_root_.SymmetricAlgebra.awaySndEquiv k M).symm.toRingEquiv.toRingHom) ≫
+      Proj.awayι (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k)))
+        (_root_.SymmetricAlgebra.ι k (Module.Dual k (M × k)) (LinearMap.snd k M k))
+        (SymmetricAlgebra.ι_mem_homogeneousSubmodule k (Module.Dual k (M × k))
+          (LinearMap.snd k M k))
+        one_pos).base ⁻¹'
+        Set.range (projectiveOrbitMap (H := H) ((m, 1) : M × k) (Module.isUnimodular_mk_one m)) =
+      (Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) m).toRingHom) :
+        Set (Spec (.of (_root_.SymmetricAlgebra k (Module.Dual k M))))) := by
+  let ψ := (_root_.SymmetricAlgebra.awaySndEquiv k M).symm.toRingEquiv.toRingHom
+  let j := Spec.map (CommRingCat.ofHom ψ) ≫
+    Proj.awayι (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k)))
+      (_root_.SymmetricAlgebra.ι k (Module.Dual k (M × k)) (LinearMap.snd k M k))
+      (SymmetricAlgebra.ι_mem_homogeneousSubmodule k (Module.Dual k (M × k))
+        (LinearMap.snd k M k))
+      one_pos
+  have : IsIso (CommRingCat.ofHom ψ) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      (_root_.SymmetricAlgebra.awaySndEquiv k M).symm.bijective
+  have : IsOpenImmersion j := inferInstance
+  let fSpec := Spec.map (CommRingCat.ofHom (orbitCoordinates (R := k) (H := H) m).toRingHom)
+  have hcomp :
+      ⇑(projectiveOrbitMap (H := H) ((m, 1) : M × k) (Module.isUnimodular_mk_one m)) =
+        j.base ∘ fSpec.base := by
+    ext x
+    rw [projectiveOrbitMap_mk_one_eq_specMap_comp, Scheme.Hom.comp_apply, Function.comp_apply]
+  have hrange :
+      Set.range fSpec.base =
+        (Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) m).toRingHom) :
+          Set (Spec (.of (_root_.SymmetricAlgebra k (Module.Dual k M))))) := by
+    let φ := CommRingCat.ofHom (orbitCoordinates (R := k) (H := H) m).toRingHom
+    ext p
+    simp only [Set.mem_range, fSpec]
+    exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, (Spec.map_apply φ x).symm.trans hx⟩,
+      fun ⟨x, hx⟩ ↦ ⟨(x : Spec (.of H)), (Spec.map_apply φ (x : Spec (.of H))).trans hx⟩⟩
+  rw [hcomp, Set.range_comp, hrange]
+  exact Set.preimage_image_eq _ j.isOpenEmbedding.injective
+
+/-- **Affine orbit images are locally closed.** Over an algebraically closed field, the affine
+orbit image `Set.range (PrimeSpectrum.comap (orbitCoordinates m))` in `Spec (Sym(M*))` is locally
+closed. -/
+theorem isLocallyClosed_range_comap_orbitCoordinates (m : M) :
+    IsLocallyClosed
+      (Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) m).toRingHom) :
+        Set (Spec (.of (_root_.SymmetricAlgebra k (Module.Dual k M))))) := by
+  rw [← preimage_chartAwaySnd_range_projectiveOrbitMap (H := H) m]
+  exact (isLocallyClosed_range_projectiveOrbitMap (H := H) ((m, 1) : M × k)
+    (Module.isUnimodular_mk_one m)).preimage (Scheme.Hom.continuous _)
+
+/-- **Dimension of an affine orbit closure.** Over an algebraically closed field, for any vector
+`m` in a finite-dimensional comodule of a finite-type affine group, the closure of the affine
+orbit image `Set.range (PrimeSpectrum.comap (orbitCoordinates m))` in `Spec (Sym(M*))` has the
+same Krull dimension as the projective orbit of `(m, 1)`. -/
+theorem topologicalKrullDim_closure_range_comap_orbitCoordinates (m : M) :
+    topologicalKrullDim (closure (Set.range (PrimeSpectrum.comap
+        (orbitCoordinates (R := k) (H := H) m).toRingHom))) =
+      topologicalKrullDim (Set.range (projectiveOrbitMap (H := H) ((m, 1) : M × k)
+        (Module.isUnimodular_mk_one m))) := by
+  let P := _root_.SymmetricAlgebra k (Module.Dual k M)
+  let ψ := (_root_.SymmetricAlgebra.awaySndEquiv k M).symm.toRingEquiv.toRingHom
+  let j := Spec.map (CommRingCat.ofHom ψ) ≫
+    Proj.awayι (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k (M × k)))
+      (_root_.SymmetricAlgebra.ι k (Module.Dual k (M × k)) (LinearMap.snd k M k))
+      (SymmetricAlgebra.ι_mem_homogeneousSubmodule k (Module.Dual k (M × k))
+        (LinearMap.snd k M k))
+      one_pos
+  have : IsIso (CommRingCat.ofHom ψ) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      (_root_.SymmetricAlgebra.awaySndEquiv k M).symm.bijective
+  have : IsOpenImmersion j := inferInstance
+  have hsub :
+      Set.range (projectiveOrbitMap (H := H) ((m, 1) : M × k) (Module.isUnimodular_mk_one m)) ⊆
+        Set.range j.base := by
+    rintro _ ⟨y, rfl⟩
+    rw [projectiveOrbitMap_mk_one_eq_specMap_comp, Scheme.Hom.comp_apply]
+    exact ⟨_, rfl⟩
+  let S : Set (Spec (.of P)) :=
+    Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) m).toRingHom)
+  have hdim_cl : topologicalKrullDim (closure S) = topologicalKrullDim S :=
+    TauCeti.AlgebraicGeometry.topologicalKrullDim_closure_of_isLocallyClosed
+      (Spec.algebraMap k P) (isLocallyClosed_range_comap_orbitCoordinates m)
+  have hdim_S : topologicalKrullDim S =
+      topologicalKrullDim (Set.range (projectiveOrbitMap (H := H) ((m, 1) : M × k)
+        (Module.isUnimodular_mk_one m))) := by
+    rw [show S = _ from (preimage_chartAwaySnd_range_projectiveOrbitMap (H := H) m).symm,
+      j.isOpenEmbedding.isEmbedding.topologicalKrullDim_preimage _,
+      Set.inter_eq_left.mpr hsub]
+  exact hdim_cl.trans hdim_S
 
 end Dimension
 

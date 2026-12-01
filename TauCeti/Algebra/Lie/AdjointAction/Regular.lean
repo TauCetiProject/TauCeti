@@ -316,6 +316,8 @@ open LieAlgebra
 
 universe u v
 
+section Field
+
 variable {K : Type*} {L : Type u} {L' : Type v} [Field K] [LieRing L] [LieAlgebra K L]
   [LieRing L'] [LieAlgebra K L']
 
@@ -339,5 +341,38 @@ theorem isCentralizerRegular_apply_iff (e : L ≃ₗ⁅K⁆ L') {x : L} :
     rw [← Cardinal.lift_le.{u}, coe_toLieHom, lift_rank_ker_ad_apply,
       lift_rank_ker_ad_apply, Cardinal.lift_le]
     exact h y
+
+end Field
+
+/-- **Rank is invariant under Lie algebra isomorphisms**, for finite free Lie algebras over any
+nontrivial commutative ring. -/
+theorem rank_eq {R : Type*} {L : Type u} {L' : Type v} [CommRing R] [Nontrivial R]
+    [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+    [Module.Finite R L] [Module.Free R L] [Module.Finite R L'] [Module.Free R L']
+    (e : L ≃ₗ⁅R⁆ L') :
+    LieAlgebra.rank R L = LieAlgebra.rank R L' := by
+  classical
+  let : LieRing (Module.End R L) := LieRing.ofAssociativeRing
+  let : LieRing (Module.End R L') := LieRing.ofAssociativeRing
+  let b := Module.Free.chooseBasis R L
+  let b' := b.map e.toLinearEquiv
+  rw [LieAlgebra.rank_eq_natTrailingDegree R L b, LieAlgebra.rank_eq_natTrailingDegree R L' b',
+    LinearMap.polyCharpoly_eq_of_basis _ b b, LinearMap.polyCharpoly_eq_of_basis _ b' b']
+  have hmv :
+      (ad R L').toLinearMap.toMvPolynomial b' b'.end =
+        (ad R L).toLinearMap.toMvPolynomial b b.end := by
+    funext ⟨i, j⟩
+    simp only [LinearMap.toMvPolynomial]
+    congr 1
+    ext x
+    simp only [LinearMap.toMatrix_apply, Module.Basis.end_repr_apply, LieHom.coe_toLinearMap,
+      Module.Basis.map_apply, LieEquiv.coe_toLinearEquiv, b']
+    congr 2
+    ext a c
+    simp only [LinearMap.toMatrix_apply, LieAlgebra.ad_apply, Module.Basis.map_apply,
+      LieEquiv.coe_toLinearEquiv, ← LieEquiv.map_lie]
+    rw [Module.Basis.map_repr]
+    exact congrArg (fun u ↦ b.repr u a) (e.toLinearEquiv.symm_apply_apply _)
+  rw [hmv]
 
 end LieEquiv

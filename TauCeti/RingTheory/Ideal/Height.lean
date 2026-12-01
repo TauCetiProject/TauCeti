@@ -164,6 +164,11 @@ theorem height_le_height_under_of_strictMono {R S : Type*} [CommRing R] [CommRin
     (⟨Q.under R, inferInstance⟩ : PrimeSpectrum R).height_eq_orderHeight]
   exact Order.height_le_height_apply_of_strictMono _ h ⟨Q, ‹_›⟩
 
+/-- Taking the radical of an ideal preserves its height. -/
+@[simp]
+theorem height_radical {R : Type*} [CommRing R] (I : Ideal R) : I.radical.height = I.height := by
+  rw [height_eq_inf_minimalPrimes, radical_minimalPrimes, ← height_eq_inf_minimalPrimes]
+
 end Ideal
 
 namespace TauCeti

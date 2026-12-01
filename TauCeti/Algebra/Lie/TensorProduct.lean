@@ -55,3 +55,20 @@ theorem prodToTensor_apply (f : L →ₗ⁅R⁆ A) (g : M →ₗ⁅R⁆ B) (z : 
     Algebra.TensorProduct.includeRight_apply]
 
 end LieHom
+
+namespace TauCeti
+
+/-- The Lie bracket of `L`, viewed as a linear map `L ⊗_R L →ₗ[R] L`. -/
+def lieBracketLinearMap (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] :
+    (L ⊗[R] L) →ₗ[R] L :=
+  TensorProduct.lift <|
+    LinearMap.mk₂ R (fun x y : L ↦ ⁅x, y⁆) add_lie smul_lie lie_add lie_smul
+
+/-- On a pure tensor `x ⊗ₜ y`, `lieBracketLinearMap R L` evaluates to the Lie bracket `⁅x, y⁆`. -/
+@[simp]
+theorem lieBracketLinearMap_tmul {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    (x y : L) :
+    lieBracketLinearMap R L (x ⊗ₜ[R] y) = ⁅x, y⁆ := by
+  simp [lieBracketLinearMap]
+
+end TauCeti

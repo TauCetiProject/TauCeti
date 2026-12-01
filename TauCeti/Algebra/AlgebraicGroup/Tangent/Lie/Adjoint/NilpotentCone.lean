@@ -488,6 +488,32 @@ theorem nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal :
   · exact mem_nilpotentConeIdeal_of_mem_adjointInvariantPolynomials
       (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mpr hp) hp₀
 
+/-- The ideal of the nilpotent cone lies in the kernel of the orbit coordinate homomorphism at `x`
+if and only if it lies in the kernel of evaluation at `x`. -/
+theorem nilpotentConeIdeal_le_ker_orbitCoordinates_iff {x : 𝔤} :
+    nilpotentConeIdeal k H ≤ RingHom.ker (Comodule.orbitCoordinates (H := H) x) ↔
+      nilpotentConeIdeal k H ≤
+        RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x)) := by
+  let _ := Comodule.dual k H 𝔤
+  simp only [nilpotentConeIdeal_le_iff, RingHom.mem_ker]
+  constructor
+  · intro h p hp hp₀
+    have horb := h p hp hp₀
+    rw [Comodule.orbitCoordinates_of_mem_coinvariants x
+      (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mp hp)] at horb
+    simpa using congrArg (Bialgebra.counitAlgHom k H) horb
+  · intro h p hp hp₀
+    rw [Comodule.orbitCoordinates_of_mem_coinvariants x
+      (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mp hp), h p hp hp₀, map_zero]
+
+/-- For any `ad`-nilpotent element `x ∈ 𝔤`, the ideal of the nilpotent cone lies in the kernel of
+its orbit coordinate homomorphism `orbitCoordinates x : Sym(𝔤*) →ₐ[k] H`. -/
+theorem nilpotentConeIdeal_le_ker_orbitCoordinates [CharZero k] [LieAlgebra.IsKilling k 𝔤]
+    {x : 𝔤} (hx : IsNilpotent (LieAlgebra.ad k 𝔤 x)) :
+    nilpotentConeIdeal k H ≤ RingHom.ker (Comodule.orbitCoordinates (H := H) x) :=
+  nilpotentConeIdeal_le_ker_orbitCoordinates_iff.mpr
+    (nilpotentConeIdeal_le_ker_lift_eval_of_isNilpotent hx)
+
 end Coinvariants
 
 section Connected
@@ -509,6 +535,14 @@ theorem adjointInvariantPolynomials_eq_lieInvariants :
     (Comodule.coact_eq_tmul_one_iff_forall_differential_eq_zero p).mpr fun d ↦ by
       rw [differential_adjointPolynomialComoduleAlgebra]
       exact SymmetricAlgebra.mem_lieInvariants.mp hp _
+
+/-- **Hilbert-ideal description of the nilpotent cone.** For a connected affine group of finite
+type over an algebraically closed field of characteristic zero, the ideal of the nilpotent cone
+equals the Hilbert ideal of the Lie-invariant polynomial algebra `S(𝔤*)^𝔤`. -/
+theorem nilpotentConeIdeal_eq_hilbertIdeal_lieInvariants :
+    nilpotentConeIdeal k H =
+      (SymmetricAlgebra.lieInvariants k 𝔤 (Module.Dual k 𝔤)).symmetricAlgebraHilbertIdeal := by
+  rw [nilpotentConeIdeal, adjointInvariantPolynomials_eq_lieInvariants]
 
 /-- **Points of the nilpotent cone are the common zeros of the Lie invariants.** For a connected
 affine group over an algebraically closed field of characteristic zero, a ring homomorphism `f`

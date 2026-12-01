@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
+public import TauCeti.Algebra.Lie.TensorProduct
 
 /-!
 # Basic identities for Lie algebra base change and scalar restriction
@@ -20,6 +21,8 @@ the scalar factor by `a ^ m` while iterating the action of `u` on `M`.
   Lie bracket.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
+* `LieAlgebra.ExtendScalars.lieBracketLinearMap_baseChange_distribBaseChange_symm_tmul`:
+  scalar extension of `lieBracketLinearMap` computes the bracket on `A ⊗[R] L`.
 
 ## References
 
@@ -65,5 +68,23 @@ theorem ad_pow_tmul {S R A L : Type*} [CommRing S] [CommRing R] [CommRing A] [Al
     (LieAlgebra.ad S (A ⊗[R] L) (a ⊗ₜ[R] u) ^ m) (b ⊗ₜ[R] v) =
       (a ^ m * b) ⊗ₜ[R] ((LieAlgebra.ad R L u ^ m) v) :=
   toEnd_pow_tmul a b u v m
+
+/-- Scalar extension of the tensor-linear Lie bracket computes the Lie bracket on `A ⊗[R] L`. -/
+theorem lieBracketLinearMap_baseChange_distribBaseChange_symm_tmul
+    {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
+    (x y : A ⊗[R] L) :
+    (TauCeti.lieBracketLinearMap R L).baseChange A
+        ((TensorProduct.AlgebraTensorModule.distribBaseChange R A L L).symm (x ⊗ₜ[A] y)) =
+      ⁅x, y⁆ := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ hx₁ hx₂ =>
+    simp only [TensorProduct.add_tmul, map_add, add_lie, hx₁, hx₂]
+  | tmul a₁ l₁ =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ hy₁ hy₂ =>
+      simp only [TensorProduct.tmul_add, map_add, lie_add, hy₁, hy₂]
+    | tmul a₂ l₂ =>
+      simp [TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul,
+        LieAlgebra.ExtendScalars.bracket_tmul, mul_comm a₁ a₂]
 
 end LieAlgebra.ExtendScalars

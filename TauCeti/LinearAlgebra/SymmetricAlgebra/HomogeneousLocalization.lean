@@ -27,6 +27,9 @@ Let `M` be a module over a commutative ring `R`, and grade the symmetric algebra
   `Sym(M)_(x)`; it takes the value `1` at `x` (`AlgHom.chartFunctional_self`).
 * `AlgHom.apply_awayMk_eq_lift_chartFunctional`: such a `ψ` evaluates `a / xⁿ` as `a` at its
   functional.
+* `SymmetricAlgebra.dehomogSndAlgHom`, `SymmetricAlgebra.awaySndInvAlgHom`, and
+  `SymmetricAlgebra.awaySndEquiv`: dehomogenization identifying `Sym(M*)` with the
+  homogeneous localization of `Sym((M × R)*)` at the last coordinate `snd`.
 -/
 
 public section
@@ -128,3 +131,153 @@ theorem _root_.AlgHom.apply_awayMk_eq_lift_chartFunctional {A : Type w} [CommRin
   ψ.apply_awayMk_eq_lift _ (fun m ↦ (ψ.chartFunctional_apply m).symm) ha
 
 end TauCeti.SymmetricAlgebra
+
+namespace SymmetricAlgebra
+
+open TauCeti.SymmetricAlgebra
+
+section AwaySnd
+
+variable (R : Type u) [CommRing R] (M : Type v) [AddCommMonoid M] [Module R M]
+
+/-- Dehomogenization of `Sym((M × R)*)` at the last coordinate `snd`: sends a linear form `Φ` on
+`M × R` to the restriction `Φ ∘ inl` plus the constant term `Φ (0, 1)`. -/
+noncomputable def dehomogSndAlgHom :
+    SymmetricAlgebra R (Module.Dual R (M × R)) →ₐ[R]
+      SymmetricAlgebra R (Module.Dual R M) :=
+  SymmetricAlgebra.lift <|
+    SymmetricAlgebra.ι R (Module.Dual R M) ∘ₗ (LinearMap.inl R M R).dualMap +
+      (Algebra.ofId R (SymmetricAlgebra R (Module.Dual R M))).toLinearMap ∘ₗ
+        Module.Dual.eval R (M × R) (0, 1)
+
+/-- `dehomogSndAlgHom` sends a linear form `Φ` on `M × R` to
+`ι (Φ ∘ inl) + algebraMap (Φ (0, 1))`. -/
+@[simp]
+theorem dehomogSndAlgHom_ι (Φ : Module.Dual R (M × R)) :
+    dehomogSndAlgHom R M (SymmetricAlgebra.ι R (Module.Dual R (M × R)) Φ) =
+      SymmetricAlgebra.ι R (Module.Dual R M) (Φ ∘ₗ LinearMap.inl R M R) +
+        algebraMap R (SymmetricAlgebra R (Module.Dual R M)) (Φ (0, 1)) := by
+  simp only [dehomogSndAlgHom, SymmetricAlgebra.lift_ι_apply, LinearMap.add_apply,
+    LinearMap.comp_apply, AlgHom.toLinearMap_apply, Algebra.ofId_apply, Module.Dual.eval_apply]
+  rfl
+
+/-- The forward algebra homomorphism from `Sym(M*)` to `Sym((M × R)*)_(snd)`, sending a linear
+form `φ` on `M` to the degree-one fraction `(φ ∘ fst) / snd`. -/
+private noncomputable def awaySndFwdAlgHom :
+    SymmetricAlgebra R (Module.Dual R M) →ₐ[R]
+      Away (homogeneousSubmodule R (Module.Dual R (M × R)))
+        (SymmetricAlgebra.ι R (Module.Dual R (M × R)) (LinearMap.snd R M R)) :=
+  SymmetricAlgebra.lift
+    (awayLinearMap R (LinearMap.snd R M R) ∘ₗ (LinearMap.fst R M R).dualMap)
+
+/-- The inverse algebra homomorphism from `Sym((M × R)*)_(snd)` to `Sym(M*)`, induced by
+`dehomogSndAlgHom`. -/
+noncomputable def awaySndInvAlgHom :
+    Away (homogeneousSubmodule R (Module.Dual R (M × R)))
+        (SymmetricAlgebra.ι R (Module.Dual R (M × R)) (LinearMap.snd R M R)) →ₐ[R]
+      SymmetricAlgebra R (Module.Dual R M) :=
+  Away.liftAlgHom (homogeneousSubmodule R (Module.Dual R (M × R)))
+    (dehomogSndAlgHom R M) (by simp)
+
+/-- On a degree-one fraction `ι Φ / snd`, `awaySndInvAlgHom` evaluates to
+`ι (Φ ∘ inl) + algebraMap (Φ (0, 1))`. -/
+@[simp]
+theorem awaySndInvAlgHom_mk_ι (Φ : Module.Dual R (M × R)) :
+    awaySndInvAlgHom R M
+        (Away.mk (homogeneousSubmodule R (Module.Dual R (M × R)))
+          (ι_mem_homogeneousSubmodule R (Module.Dual R (M × R)) (LinearMap.snd R M R))
+          1 (SymmetricAlgebra.ι R (Module.Dual R (M × R)) Φ) (by simp)) =
+      SymmetricAlgebra.ι R (Module.Dual R M) (Φ ∘ₗ LinearMap.inl R M R) +
+        algebraMap R (SymmetricAlgebra R (Module.Dual R M)) (Φ (0, 1)) := by
+  simp [awaySndInvAlgHom]
+
+private theorem awaySndFwdAlgHom_comp_awaySndInvAlgHom :
+    (awaySndFwdAlgHom R M).comp (awaySndInvAlgHom R M) = AlgHom.id R _ := by
+  refine Away.algHom_ext (ι_mem_homogeneousSubmodule R (Module.Dual R (M × R))
+    (LinearMap.snd R M R)) fun n a ha ↦ ?_
+  have ha' : a ∈ homogeneousSubmodule R (Module.Dual R (M × R)) n := by
+    simpa only [smul_eq_mul, mul_one] using ha
+  rw [AlgHom.apply_awayMk_eq_lift_chartFunctional _ ha',
+    AlgHom.apply_awayMk_eq_lift_chartFunctional _ ha']
+  congr 2
+  ext Φ
+  simp only [AlgHom.chartFunctional_apply, AlgHom.comp_apply, AlgHom.id_apply,
+    awaySndInvAlgHom_mk_ι, map_add, awaySndFwdAlgHom, SymmetricAlgebra.lift_ι_apply,
+    LinearMap.comp_apply, AlgHom.commutes, awayLinearMap_apply]
+  simp only [val_add, Away.val_mk, val_algebraMap]
+  let f := SymmetricAlgebra.ι R (Module.Dual R (M × R)) (LinearMap.snd R M R)
+  let s : Submonoid.powers f := ⟨f ^ 1, ⟨1, rfl⟩⟩
+  have hdecomp :
+      Φ = (Φ ∘ₗ LinearMap.inl R M R) ∘ₗ LinearMap.fst R M R +
+        Φ (0, 1) • LinearMap.snd R M R := by
+    refine LinearMap.ext fun ⟨m, c⟩ ↦ ?_
+    have hvec : (m, c) = (m, (0 : R)) + c • ((0 : M), (1 : R)) := by ext <;> simp
+    rw [hvec, map_add, map_smul]
+    simp [smul_eq_mul, mul_comm]
+  have hmk :
+      algebraMap R (Localization.Away f) (Φ (0, 1)) =
+        Localization.mk
+          (algebraMap R (SymmetricAlgebra R (Module.Dual R (M × R))) (Φ (0, 1)) * f)
+          s := by
+    rw [IsScalarTower.algebraMap_apply R (SymmetricAlgebra R (Module.Dual R (M × R)))
+      (Localization.Away f), ← Localization.mk_one_eq_algebraMap,
+      Localization.mk_eq_mk_iff, Localization.r_eq_r']
+    exact ⟨1, by simp [s, pow_one, mul_comm]⟩
+  -- Rewrite the scalar term as a fraction with denominator `f ^ 1` before adding.
+  change Localization.mk _ s + algebraMap R (Localization.Away f) (Φ (0, 1)) = _
+  rw [hmk, Localization.add_mk_self]
+  congr 1
+  conv_rhs => rw [hdecomp, map_add, map_smul]
+  rw [Algebra.smul_def]
+  rfl
+
+private theorem awaySndInvAlgHom_comp_awaySndFwdAlgHom :
+    (awaySndInvAlgHom R M).comp (awaySndFwdAlgHom R M) = AlgHom.id R _ := by
+  refine SymmetricAlgebra.algHom_ext <| LinearMap.ext fun φ ↦ ?_
+  change (awaySndInvAlgHom R M)
+      (awaySndFwdAlgHom R M (SymmetricAlgebra.ι R (Module.Dual R M) φ)) =
+    SymmetricAlgebra.ι R (Module.Dual R M) φ
+  simp only [awaySndFwdAlgHom, SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply,
+    awayLinearMap_apply, LinearMap.dualMap_apply, awaySndInvAlgHom_mk_ι]
+  have h1 : (LinearMap.fst R M R).dualMap φ ∘ₗ LinearMap.inl R M R = φ := by
+    ext _; simp
+  have h2 : φ (LinearMap.fst R M R (0, 1)) = 0 := by simp
+  rw [h1, h2, map_zero, add_zero]
+
+/-- **Dehomogenizing at the last coordinate.** For any `R`-module `M`, the symmetric algebra of
+the dual module `Sym(M*)` is isomorphic to the homogeneous localization of `Sym((M × R)*)` at the
+trivial coordinate `snd`. -/
+noncomputable def awaySndEquiv :
+    SymmetricAlgebra R (Module.Dual R M) ≃ₐ[R]
+      Away (homogeneousSubmodule R (Module.Dual R (M × R)))
+        (SymmetricAlgebra.ι R (Module.Dual R (M × R)) (LinearMap.snd R M R)) :=
+  AlgEquiv.ofAlgHom (awaySndFwdAlgHom R M) (awaySndInvAlgHom R M)
+    (awaySndFwdAlgHom_comp_awaySndInvAlgHom R M)
+    (awaySndInvAlgHom_comp_awaySndFwdAlgHom R M)
+
+/-- The chart identification sends a linear form `φ` on `M` to `(φ ∘ fst) / snd`. -/
+@[simp]
+theorem awaySndEquiv_ι (φ : Module.Dual R M) :
+    awaySndEquiv R M (SymmetricAlgebra.ι R (Module.Dual R M) φ) =
+      Away.mk (homogeneousSubmodule R (Module.Dual R (M × R)))
+        (ι_mem_homogeneousSubmodule R (Module.Dual R (M × R)) (LinearMap.snd R M R)) 1
+        (SymmetricAlgebra.ι R (Module.Dual R (M × R)) (φ ∘ₗ LinearMap.fst R M R))
+        (by simp) := by
+  simp [awaySndEquiv, awaySndFwdAlgHom]
+  rfl
+
+/-- The inverse chart identification sends a degree-one fraction `ι Φ / snd` to
+`ι (Φ ∘ inl) + algebraMap (Φ (0, 1))`. -/
+@[simp]
+theorem awaySndEquiv_symm_mk_ι (Φ : Module.Dual R (M × R)) :
+    (awaySndEquiv R M).symm
+        (Away.mk (homogeneousSubmodule R (Module.Dual R (M × R)))
+          (ι_mem_homogeneousSubmodule R (Module.Dual R (M × R)) (LinearMap.snd R M R))
+          1 (SymmetricAlgebra.ι R (Module.Dual R (M × R)) Φ) (by simp)) =
+      SymmetricAlgebra.ι R (Module.Dual R M) (Φ ∘ₗ LinearMap.inl R M R) +
+        algebraMap R (SymmetricAlgebra R (Module.Dual R M)) (Φ (0, 1)) :=
+  awaySndInvAlgHom_mk_ι R M Φ
+
+end AwaySnd
+
+end SymmetricAlgebra

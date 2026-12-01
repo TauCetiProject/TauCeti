@@ -266,6 +266,31 @@ theorem _root_.LieModuleEquiv.map_lieInvariants (e : M ≃ₗ⁅R,L⁆ N) :
     rw [← mapEquiv_apply, AlgEquiv.apply_symm_apply]
   exact ⟨_, e.map_mem_lieInvariants_iff.mp (hq'.symm ▸ hq), hq'⟩
 
+/-- **Transport of coadjoint invariants**: a Lie algebra equivalence carries the coadjoint
+invariants of `S(L₁*)` onto those of `S(L₂*)`. -/
+theorem _root_.LieEquiv.map_lieInvariants_dual {L₁ L₂ : Type*} [LieRing L₁] [LieAlgebra R L₁]
+    [LieRing L₂] [LieAlgebra R L₂] (e : L₁ ≃ₗ⁅R⁆ L₂) :
+    (lieInvariants R L₁ (Module.Dual R L₁)).map
+        (map R (e.symm.toLinearEquiv.dualMap : Module.Dual R L₁ →ₗ[R] Module.Dual R L₂)) =
+      lieInvariants R L₂ (Module.Dual R L₂) := by
+  let : LieRingModule L₁ (Module.Dual R L₂) :=
+    LieRingModule.compLieHom (Module.Dual R L₂) e.toLieHom
+  let : LieModule R L₁ (Module.Dual R L₂) :=
+    LieModule.compLieHom (Module.Dual R L₂) e.toLieHom
+  let f : Module.Dual R L₁ ≃ₗ⁅R,L₁⁆ Module.Dual R L₂ :=
+    { e.symm.toLinearEquiv.dualMap with
+      map_lie' := fun {x φ} ↦ LinearMap.ext fun y ↦ by
+        simp [LieRingModule.compLieHom_apply, LieEquiv.map_lie] }
+  have hmap := f.map_lieInvariants
+  have hcomp_eq :
+      lieInvariants R L₁ (Module.Dual R L₂) = lieInvariants R L₂ (Module.Dual R L₂) := by
+    ext q
+    simp only [mem_lieInvariants]
+    refine ⟨fun h y ↦ ?_, fun h x ↦ h (e x)⟩
+    obtain ⟨x, rfl⟩ := e.surjective y
+    exact h x
+  exact hmap.trans hcomp_eq
+
 end Equiv
 
 /-! ### Vanishing at eigenvectors -/

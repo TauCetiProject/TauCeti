@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.Borel
 public import TauCeti.Algebra.Lie.Sl2.Principal
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Lie.CartanExists
 
 /-!
 # Density of the regular nilpotent elements
@@ -45,6 +46,7 @@ nilpotent cone. No conjugation by the adjoint group and no irreducibility of the
 
 ## Main results
 
+* `TauCeti.exists_isNilpotent_ad_isCentralizerRegular`: existence of a regular nilpotent element.
 * `TauCeti.lift_eval_eq_zero_of_forall_isCentralizerRegular_of_mem_positiveNilradical`: the
   regular elements of `n⁺` are Zariski dense in `n⁺`.
 * `TauCeti.lift_eval_eq_zero_of_forall_isCentralizerRegular`: over an algebraically closed field,
@@ -67,6 +69,16 @@ variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [IsKilling K L]
 
 namespace TauCeti
+
+/-- **Existence of a regular nilpotent element.** Every finite-dimensional Lie algebra with
+nondegenerate Killing form over an algebraically closed field of characteristic zero contains an
+`ad`-nilpotent element whose centralizer has minimal dimension. -/
+theorem exists_isNilpotent_ad_isCentralizerRegular (K L : Type*) [Field K] [CharZero K]
+    [IsAlgClosed K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [IsKilling K L] :
+    ∃ e : L, IsNilpotent (ad K L e) ∧ IsCentralizerRegular K e := by
+  obtain ⟨H, _, ⟨b⟩⟩ := exists_isCartanSubalgebra_base K L
+  obtain ⟨e, he, hreg⟩ := exists_mem_positiveNilradical_isCentralizerRegular b
+  exact ⟨e, isNilpotent_toEnd_of_mem_positiveNilradical he, hreg⟩
 
 section Split
 

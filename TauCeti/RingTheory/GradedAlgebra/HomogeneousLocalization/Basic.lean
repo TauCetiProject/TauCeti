@@ -295,6 +295,39 @@ theorem awayMap_algebraMap {e : ι} {f g x : A} (hg : g ∈ 𝒜 e) (hx : x = f 
     awayMap 𝒜 hg hx (algebraMap R (Away 𝒜 f) r) = algebraMap R (Away 𝒜 x) r := by
   simp only [algebraMap_eq_comp, RingHom.comp_apply, awayMap_fromZeroRingHom]
 
+variable (𝒜) in
+/-- The algebra homomorphism `A_{(f)} →ₐ[R] B`, `a / fⁿ ↦ φ a / (φ f)ⁿ`, induced by an algebra
+homomorphism `φ : A →ₐ[R] B` inverting `f`. -/
+noncomputable def Away.liftAlgHom {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) {f : A} (hf : IsUnit (φ f)) : Away 𝒜 f →ₐ[R] B where
+  __ := Away.lift 𝒜 φ.toRingHom hf
+  commutes' r := by
+    rw [RingHom.toFun_eq_coe, Away.lift_apply, val_algebraMap,
+      IsScalarTower.algebraMap_apply R A (Localization (Submonoid.powers f)),
+      IsLocalization.Away.lift_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes]
+
+/-- The underlying ring homomorphism of `Away.liftAlgHom` is `Away.lift`. -/
+theorem Away.liftAlgHom_toRingHom {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) {f : A} (hf : IsUnit (φ f)) :
+    (Away.liftAlgHom 𝒜 φ hf).toRingHom = Away.lift 𝒜 φ.toRingHom hf := by
+  unfold Away.liftAlgHom
+  rfl
+
+/-- `Away.liftAlgHom` agrees pointwise with `Away.lift`. -/
+theorem Away.liftAlgHom_apply {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) {f : A} (hf : IsUnit (φ f)) (z : Away 𝒜 f) :
+    Away.liftAlgHom 𝒜 φ hf z = Away.lift 𝒜 φ.toRingHom hf z := by
+  unfold Away.liftAlgHom
+  rfl
+
+/-- `Away.liftAlgHom` sends `a / fⁿ` to `φ a / (φ f)ⁿ`. -/
+@[simp]
+theorem Away.liftAlgHom_mk {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) {f : A} (hf : IsUnit (φ f)) {d : ι} (hfd : f ∈ 𝒜 d) (n : ℕ)
+    (a : A) (ha : a ∈ 𝒜 (n • d)) :
+    Away.liftAlgHom 𝒜 φ hf (Away.mk 𝒜 hfd n a ha) = φ a * ↑(hf.unit ^ n)⁻¹ := by
+  simp [Away.liftAlgHom_apply]
+
 /-- Fractions with a fixed homogeneous denominator depend linearly on the numerator. -/
 noncomputable def Away.mkLinearMap {f : A} {d : ι} (hf : f ∈ 𝒜 d) (n : ℕ) :
     𝒜 (n • d) →ₗ[R] Away 𝒜 f where

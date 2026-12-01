@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Rank
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.Coroot
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Weights.Rank
@@ -23,7 +24,8 @@ the invariant polynomials form a polynomial algebra: there are homogeneous invar
 `f₁, …, f_r` of positive degree, `r = rank L`, such that `K[X₁, …, X_r] → S(L)^L`, `Xᵢ ↦ fᵢ`, is an
 isomorphism (`TauCeti.exists_bijective_aeval_lieInvariants`). The same holds for the invariant
 polynomial functions `S(L*)^L` on `L` (`TauCeti.exists_bijective_aeval_lieInvariants_dual`), the
-form in which the generators cut out the nilpotent cone.
+form in which the generators cut out the nilpotent cone
+(`TauCeti.exists_symmetricAlgebraHilbertIdeal_lieInvariants_eq_span`).
 
 The proof combines Chevalley's restriction theorem with Chevalley's theorem for the Weyl group.
 
@@ -57,6 +59,9 @@ from it.
   algebra on `rank L` homogeneous invariants of positive degree.
 * `TauCeti.exists_bijective_aeval_lieInvariants_dual`: the same for the invariant polynomial
   functions `S(L*)^L`.
+* `TauCeti.exists_symmetricAlgebraHilbertIdeal_lieInvariants_eq_span`: `rank L` homogeneous basic
+  invariants of positive degree generate both `S(L*)^L` as a polynomial algebra and its Hilbert
+  ideal.
 
 ## References
 
@@ -167,5 +172,22 @@ theorem exists_bijective_aeval_lieInvariants_dual :
   simp only [e, Function.comp_apply, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.subalgebraMap_apply_coe, killingSymmetricEquiv_apply]
   exact map_mem_homogeneousSubmodule _ hfd
+
+/-- **Basic invariants generate the Hilbert ideal.** There exist `rank K L` homogeneous invariant
+polynomial functions on `L` of positive degree that generate `S(L*)^L` as a polynomial algebra and
+generate the Hilbert ideal `(S(L*)^L)₊ · S(L*)`. -/
+theorem exists_symmetricAlgebraHilbertIdeal_lieInvariants_eq_span :
+    ∃ f : Fin (LieAlgebra.rank K L) → lieInvariants K L (Dual K L),
+      (∀ i, ∃ d, 0 < d ∧
+        (f i : _root_.SymmetricAlgebra K (Dual K L)) ∈ homogeneousSubmodule K (Dual K L) d) ∧
+        Function.Bijective (MvPolynomial.aeval (R := K) f) ∧
+        (lieInvariants K L (Dual K L)).symmetricAlgebraHilbertIdeal =
+          Ideal.span (Set.range fun i ↦ (f i : _root_.SymmetricAlgebra K (Dual K L))) := by
+  obtain ⟨f, hf, hbij⟩ := exists_bijective_aeval_lieInvariants_dual K L
+  refine ⟨f, hf, hbij, Subalgebra.symmetricAlgebraHilbertIdeal_eq_span_of_surjective f (fun i ↦ ?_)
+    hbij.2⟩
+  obtain ⟨d, hd, hfd⟩ := hf i
+  exact TauCeti.SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.1
+    (HomogeneousIdeal.mem_irrelevant_of_mem _ hd hfd)
 
 end TauCeti
