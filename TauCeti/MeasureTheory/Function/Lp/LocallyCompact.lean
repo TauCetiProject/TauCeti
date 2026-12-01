@@ -156,12 +156,6 @@ namespace CompactlySupportedContinuousMap
 
 variable {X E : Type*} [TopologicalSpace X] [MeasurableSpace X] [NormedAddCommGroup E]
 
-/-- For `p = 1`, `CompactlySupportedContinuousMap.toLp` agrees with `Integrable.toL1`. -/
-theorem toLp_one_eq_toL1 [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
-    (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (f : C_c(X, E)) :
-    toLp 1 μ 𝕜 f = f.integrable.toL1 f :=
-  Lp.ext ((coeFn_toLp 𝕜 f).trans (f.integrable.coeFn_toL1).symm)
-
 /-- Compactly supported continuous functions have dense range in `Lp E p μ` for `p < ∞`. -/
 theorem denseRange_toLp [R1Space X] [WeaklyLocallyCompactSpace X] [BorelSpace X]
     [NormedSpace ℝ E] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (μ : Measure X)

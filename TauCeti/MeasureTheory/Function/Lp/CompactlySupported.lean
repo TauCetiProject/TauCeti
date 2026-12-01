@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Integral.CompactlySupported
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
@@ -32,6 +33,8 @@ proved separately in `TauCeti.MeasureTheory.Function.Lp.LocallyCompact`.
 
 * `CompactlySupportedContinuousMap.memLp`: every `f : C_c(X, E)` belongs to `MemLp f p μ`.
 * `CompactlySupportedContinuousMap.coeFn_toLp`: `toLp p μ 𝕜 f` is represented a.e. by `f`.
+* `CompactlySupportedContinuousMap.toLp_one_eq_toL1`: for `p = 1`, `toLp` agrees with
+  `Integrable.toL1`.
 * `CompactlySupportedContinuousMap.norm_toLp`: `‖toLp p μ 𝕜 f‖ = ENNReal.toReal (eLpNorm f p μ)`.
 * `CompactlySupportedContinuousMap.toLp_injective` and `CompactlySupportedContinuousMap.toLp_inj`:
   `toLp` is injective when `μ` gives positive measure to every nonempty open set.
@@ -77,6 +80,12 @@ theorem coeFn_toLp [OpensMeasurableSpace X] {p : ℝ≥0∞} {μ : Measure X}
     (f : C_c(X, E)) :
     toLp p μ 𝕜 f =ᵐ[μ] f :=
   (f.memLp p μ).coeFn_toLp
+
+/-- For `p = 1`, `CompactlySupportedContinuousMap.toLp` agrees with `Integrable.toL1`. -/
+theorem toLp_one_eq_toL1 [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (f : C_c(X, E)) :
+    toLp 1 μ 𝕜 f = f.integrable.toL1 f :=
+  Lp.ext ((coeFn_toLp 𝕜 f).trans (f.integrable.coeFn_toL1).symm)
 
 /-- The `Lᵖ` norm of `toLp p μ 𝕜 f` is the `ℒp` seminorm of `f`. -/
 @[simp]
