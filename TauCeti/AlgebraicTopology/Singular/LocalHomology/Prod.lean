@@ -671,6 +671,18 @@ def prodPairIso (S : Set M) (T : Set N) :
   ofSubsetIso (Homeomorph.refl (M × N)) fun _ ↦
     ⟨fun hp hST ↦ hp.elim (· hST.1) (· hST.2), fun hp ↦ (not_and_or.1 hp).imp id id⟩
 
+/-- The ambient map of `prodPairIso S T` is the identity of `M × N`. -/
+@[simp]
+lemma prodPairIso_hom_fst (S : Set M) (T : Set N) :
+    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+  (congrArg Hom.fst (ofSubsetIso_hom _ _)).trans (ofSubsetMap_fst _ _)
+
+/-- The ambient map of the inverse of `prodPairIso S T` is the identity of `M × N`. -/
+@[simp]
+lemma prodPairIso_inv_fst (S : Set M) (T : Set N) :
+    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+  (congrArg Hom.fst (ofSubsetIso_inv _ _)).trans (ofSubsetMap_fst _ _)
+
 /-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the
 pairs `(M, M ∖ S)` and `(N, N ∖ T)`, read in the integral local homology of `M × N` along
 `S × T`: a map `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`. -/
@@ -729,15 +741,10 @@ theorem localHomologyCross_comp_localHomologyRestriction {S S' : Set M} {T T' : 
     reassoc_of% hnat, ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
   congr 3
   exact congrArg (TopPair.singularHomologyMap · _ _) (TopPair.hom_ext_of_fst _ (by
-    -- Both ambient maps of `prodPairIso` are the identity of `M × N`, read through
-    -- `ofSubsetIso_hom` as a term because its type only matches after unfolding the carrier of
-    -- `TopCat.of M ⊗ TopCat.of N`.
-    have h (S : Set M) (T : Set N) :
-        Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)) :=
-      (congrArg Hom.fst (ofSubsetIso_hom _ _)).trans (ofSubsetMap_fst _ _)
     -- The restriction is induced by the identity, whose `MapsTo` proof is a subset proof, so
     -- `ofSubsetMap_fst` is applied to it explicitly rather than by rewriting.
-    rw [Hom.fst_comp, Hom.fst_comp, h, h, ofSubsetMap_fst, id_tensorHom_id]
+    rw [Hom.fst_comp, Hom.fst_comp, prodPairIso_hom_fst, prodPairIso_hom_fst, ofSubsetMap_fst,
+      id_tensorHom_id]
     exact (congrArg (TopCat.ofHom _ ≫ ·) (ofSubsetMap_fst (g := 𝟙 (TopCat.of (M × N))) _)).trans
       ((Category.comp_id _).trans (Category.id_comp _).symm)))
 
