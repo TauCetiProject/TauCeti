@@ -65,10 +65,11 @@ theorem HasEigenvalue.of_restrict_biSup_maxGenEigenspace_ne {R M : Type*} [CommR
   obtain ⟨x, hx⟩ := h.exists_hasEigenvector
   have hxf : (x : M) ∈ f.eigenspace ν := f.eigenspace_restrict_le_eigenspace hf ν ⟨x, hx.1, rfl⟩
   have hx0 : (x : M) ≠ 0 := by simpa using hx.2
-  refine ⟨hasEigenvalue_of_hasEigenvector ⟨hxf, hx0⟩, fun hνμ ↦ hx0 ?_⟩
-  subst hνμ
-  exact Submodule.disjoint_def.1 (f.independent_maxGenEigenspace.disjoint_biSup
-    (y := {μ | μ ≠ ν}) fun h ↦ h rfl) x (eigenspace_le_maxGenEigenspace hxf) x.property
+  refine ⟨hasEigenvalue_of_hasEigenvector ⟨hxf, hx0⟩, ?_⟩
+  rintro rfl
+  exact hasEigenvalue_iff.1 h <| eigenspace_restrict_eq_bot hf <|
+    (f.independent_maxGenEigenspace.disjoint_biSup (y := {μ | μ ≠ ν}) fun h ↦ h rfl).mono_left
+      eigenspace_le_maxGenEigenspace
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [IsAlgClosed K]
   [FiniteDimensional K V]
