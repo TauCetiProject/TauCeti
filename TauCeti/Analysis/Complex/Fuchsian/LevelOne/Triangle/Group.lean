@@ -70,6 +70,7 @@ public section
 noncomputable section
 
 open MulAction UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open Matrix.ProjectiveSpecialLinearGroup (upperRightHom)
 open TauCeti.UpperHalfPlane
 open scoped MatrixGroups OnePoint Real

@@ -91,7 +91,7 @@ theorem exists_isPositivelyExpansive_toralEndomorphism (A : Matrix ι ι ℤ)
     ∃ δ > 0, IsPositivelyExpansive (toralEndomorphism A) δ := by
   obtain ⟨N, -, hdouble⟩ :=
     (A.map ((↑) : ℤ → ℝ)).toLin'.exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots
-      (by rwa [charpoly_toLin']) 2
+      (by rwa [toLin'_apply', charpoly_mulVecLin]) 2
   set K := ‖LinearMap.toContinuousLinearMap ((A.map ((↑) : ℤ → ℝ)).toLin' ^ N)‖
   have hK0 : 0 ≤ K := norm_nonneg _
   refine ⟨1 / (4 * (K + 1)), by positivity, isPositivelyExpansive_iff.2 fun x y hxy ↦ ?_⟩

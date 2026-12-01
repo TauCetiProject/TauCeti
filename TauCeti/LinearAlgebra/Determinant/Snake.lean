@@ -331,7 +331,8 @@ theorem detLineEquivOfExact_prodMap :
   obtain ⟨r, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (V := TauCeti.detLine K (ker (f.prodMap g)))
     _ hβ₀).1 (TauCeti.finrank_detLine K (ker (f.prodMap g))) b
   have h := detLineEquivOfExact_prodMap_tmul_eq_smul f g _ _ hβ φ
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, ← smul_tmul', LinearEquiv.map_smul, h]
+  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, ← smul_tmul', LinearEquiv.map_smul,
+      h]
   exact smul_comm _ _ _
 
 end Prod

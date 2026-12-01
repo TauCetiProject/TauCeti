@@ -55,6 +55,7 @@ Substituting `x ↦ -x` turns `x² - x + 1` into the polynomial `x² + x + 1` of
 public section
 
 open Matrix Matrix.SpecialLinearGroup MulAction UpperHalfPlane ModularGroup CongruenceSubgroup
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups
 
 namespace TauCeti

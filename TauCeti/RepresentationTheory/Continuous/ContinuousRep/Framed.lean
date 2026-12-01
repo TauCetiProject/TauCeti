@@ -78,7 +78,7 @@ def ofFramed (ρ : Γ →ₜ* GL n A) : ContinuousRep Γ A (n → A) where
   continuous_action := by
     refine (TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix
       (Pi.basisFun A n) (Pi.basisFun A n) _).2 ?_
-    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.ofGL_apply,
+    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.ofGL_apply, Matrix.toLin'_apply',
       Matrix.toMatrix'_mulVecLin]
     exact Units.continuous_val.comp ρ.continuous
 

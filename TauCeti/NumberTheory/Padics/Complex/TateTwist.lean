@@ -133,7 +133,8 @@ containing `ℚ_p`. -/
 theorem smul_twist {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
     [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (i : ℤ)
     (τ : PadicAlgCl p ≃+* PadicAlgCl p) : σ • twist i τ = twist i τ := by
-  rw [twist, ← algEquiv_restrictScalars_smul (R := ℚ_[p]), smul_algebraMap]
+  rw [twist, ← algEquiv_restrictScalars_smul (R := ℚ_[p])]
+  exact smul_algebraMap (R := ℚ_[p]) (A := ℂ_[p]) (AlgEquiv.restrictScalars ℚ_[p] σ) _
 
 /-- The full cyclotomic extension `ℚ_p(μ_{p^∞})` inside `PadicAlgCl p`. -/
 local notation "𝔽" => TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p)

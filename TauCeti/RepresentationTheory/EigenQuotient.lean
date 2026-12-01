@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.BaseChange.DirectSum
 public import TauCeti.RepresentationTheory.Intertwining.Span
 import TauCeti.LinearAlgebra.LinearMap.Ker
+import Mathlib.LinearAlgebra.DirectSum.Finite
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Eigenquotients of families of representations

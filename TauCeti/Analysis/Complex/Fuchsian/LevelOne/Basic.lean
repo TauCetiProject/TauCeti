@@ -77,6 +77,7 @@ public section
 noncomputable section
 
 open MeasureTheory MulAction UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 
 open scoped MatrixGroups
 
