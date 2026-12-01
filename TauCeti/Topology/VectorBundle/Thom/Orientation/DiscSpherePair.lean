@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
+public import TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Naturality
 
 /-!
@@ -13,18 +13,19 @@ public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Naturality
 
 Let `E → B` be a real vector bundle of rank `r` and `ρ` a fibre gauge on it
 (`TauCeti.IsFiberGauge`), with disc-sphere pair `(D_ρ(E), S_ρ(E))`
-(`TauCeti.gaugeDiscSpherePair`). This file compares such pairs along bundle isomorphisms and
-identifies their homology, and the homology of the spaces obtained by attaching `D_ρ(E)` along
-`S_ρ(E)`, with the homology of the base twisted by the orientation local system `o(E)`
-(`TauCeti.VectorBundleOrientationCover.signLocalSystem`), naturally in the bundle.
+(`TauCeti.gaugeDiscSpherePair`). This file identifies their homology, and the homology of the
+spaces obtained by attaching `D_ρ(E)` along `S_ρ(E)`, with the homology of the base twisted by the
+orientation local system `o(E)` (`TauCeti.VectorBundleOrientationCover.signLocalSystem`), naturally
+in the bundle.
 
 A family of continuous linear equivalences `φ b' : E'_{b'} ≃ E_{g b'}` over a continuous map
 `g : B' → B` with continuous total-space map, which carries a fibre gauge `ρ'` of `E'` to a fibre
 gauge `ρ` of `E` (`ρ (φ v) = ρ' v`), maps `D_{ρ'}(E')` into `D_ρ(E)` and `S_{ρ'}(E')` into
 `S_ρ(E)`. This is a map of pairs `(D_{ρ'}(E'), S_{ρ'}(E')) ⟶ (D_ρ(E), S_ρ(E))`
-(`TauCeti.gaugeDiscSpherePairMapOfFiberwise`). Followed by the inclusion of `(D_ρ(E), S_ρ(E))` into
-the Thom pair `(E, E₀)` (`TauCeti.gaugeDiscSpherePairMap`), it is the map of Thom pairs of `φ`
-(`TauCeti.thomPairMapOfFiberwise`) composed after the inclusion for `E'`
+(`TauCeti.gaugeDiscSpherePairMapOfFiberwise`, in
+`TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv`). Followed by the inclusion of
+`(D_ρ(E), S_ρ(E))` into the Thom pair `(E, E₀)` (`TauCeti.gaugeDiscSpherePairMap`), it is the map
+of Thom pairs of `φ` (`TauCeti.thomPairMapOfFiberwise`) composed after the inclusion for `E'`
 (`TauCeti.gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap`).
 
 The inclusion `(D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` is an isomorphism on homology
@@ -67,8 +68,6 @@ description of the homology across a critical level.
 
 ## Main definitions
 
-* `TauCeti.gaugeDiscSpherePairMapOfFiberwise`: the map of disc-sphere pairs of a bundle isomorphism
-  preserving the fibre gauges.
 * `TauCeti.VectorBundleOrientationCover.gaugeDiscSpherePairSingularHomologyIsoTwistedHomology`:
   `Hₚ₊ᵣ(D_ρ(E), S_ρ(E); k) ≅ Hₚ(B; o(E) ⊗ k)`.
 * `TauCeti.VectorBundleOrientationCover.singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair`:
@@ -77,8 +76,6 @@ description of the homology across a critical level.
 
 ## Main results
 
-* `TauCeti.gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap`: the map of disc-sphere
-  pairs and the map of Thom pairs of a bundle isomorphism commute with the inclusions.
 * `gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality` and
   `singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair_hom_naturality`, in the namespace
   `TauCeti.VectorBundleOrientationCover`: naturality of these identifications along bundle
@@ -100,57 +97,6 @@ open Bundle CategoryTheory Module TauCeti.LocalCoefficientSystem
 namespace TauCeti
 
 universe w
-
-section Map
-
-variable {B : Type w} {F : Type*} {E : B → Type w} [∀ b, AddCommGroup (E b)]
-  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
-  {B' : Type w} {F' : Type*} {E' : B' → Type w} [∀ b, AddCommGroup (E' b)]
-  [∀ b, Module ℝ (E' b)] [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F' E')]
-  [TopologicalSpace B] [TopologicalSpace B'] {g : C(B', B)} {φ : ∀ b', E' b' ≃L[ℝ] E (g b')}
-  (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F (g v.proj) (φ v.proj v.snd))
-  {ρ : TotalSpace F E → ℝ} {ρ' : TotalSpace F' E' → ℝ}
-  (hρ : ∀ v : TotalSpace F' E', ρ (TotalSpace.mk' F (g v.proj) (φ v.proj v.snd)) = ρ' v)
-
-/-- **The map of disc-sphere pairs of a bundle isomorphism.** A family of continuous linear
-equivalences `φ b' : E'_{b'} ≃ E_{g b'}` over a continuous map `g : B' → B`, whose total-space map
-`v ↦ (g (π v), φ (π v) v)` is continuous and carries the function `ρ'` on `E'` to the function `ρ`
-on `E`, `ρ (φ v) = ρ' v`, as a map of pairs
-`(D_{ρ'}(E'), S_{ρ'}(E')) ⟶ (D_ρ(E), S_ρ(E))` of the disc-sphere pairs `{ρ ≤ 1} ⊇ {ρ = 1}`. -/
-def gaugeDiscSpherePairMapOfFiberwise : gaugeDiscSpherePair ρ' ⟶ gaugeDiscSpherePair ρ :=
-  TopPair.ofInclusionMap _ _
-    ⟨fun v ↦ ⟨TotalSpace.mk' F (g v.val.proj) (φ v.val.proj v.val.snd),
-        mem_gaugeDiscBundle.2 ((hρ v.val).trans_le (mem_gaugeDiscBundle.1 v.property))⟩,
-      (hφ.comp continuous_subtypeVal).subtype_mk _⟩
-    fun v hv ↦ mem_gaugeSphereBundle.2 ((hρ v.val).trans (mem_gaugeSphereBundle.1 hv))
-
-@[simp]
-theorem coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (v : gaugeDiscBundle ρ') :
-    (TopPair.Hom.fst (gaugeDiscSpherePairMapOfFiberwise hφ hρ) v).val =
-      TotalSpace.mk' F (g v.val.proj) (φ v.val.proj v.val.snd) := by
-  simp [gaugeDiscSpherePairMapOfFiberwise]
-
-@[simp]
-theorem coe_gaugeDiscSpherePairMapOfFiberwise_snd_apply (v : gaugeSphereBundle ρ') :
-    (TopPair.Hom.snd (gaugeDiscSpherePairMapOfFiberwise hφ hρ) v).val =
-      TotalSpace.mk' F (g v.val.proj) (φ v.val.proj v.val.snd) := by
-  simp [gaugeDiscSpherePairMapOfFiberwise]
-
-/-- The map of disc-sphere pairs of a bundle isomorphism `φ` preserving the fibre gauges, followed
-by the inclusion of the disc-sphere pair of `E` into its Thom pair, is the inclusion for `E'`
-followed by the map of Thom pairs of `φ`. -/
-@[reassoc]
-theorem gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap (hρE : IsFiberGauge ρ)
-    (hρE' : IsFiberGauge ρ') :
-    gaugeDiscSpherePairMapOfFiberwise hφ hρ ≫ gaugeDiscSpherePairMap hρE =
-      gaugeDiscSpherePairMap hρE' ≫ thomPairMapOfFiberwise hφ := by
-  refine TopPair.hom_ext_of_fst _ (TopCat.ext fun (v : gaugeDiscBundle ρ') ↦ ?_)
-  exact ((gaugeDiscSpherePairMap_fst_apply hρE _).trans
-    (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply hφ hρ v)).trans
-      ((thomPairMapOfFiberwise_fst_apply hφ v.val).symm.trans
-        (congrArg _ (gaugeDiscSpherePairMap_fst_apply hρE' v).symm))
-
-end Map
 
 namespace VectorBundleOrientationCover
 
