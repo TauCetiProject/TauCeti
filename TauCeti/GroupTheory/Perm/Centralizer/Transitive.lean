@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Opposite
 public import TauCeti.Algebra.GroupAction.CosetRepresentation
-public import TauCeti.GroupTheory.Perm.Centralizer.Basic
+public import TauCeti.GroupTheory.Perm.Centralizer.Orbit
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.Transitive
 
