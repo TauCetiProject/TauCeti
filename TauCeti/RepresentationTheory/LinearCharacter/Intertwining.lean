@@ -29,8 +29,10 @@ restriction problem:
 
 For instance, the circle group `U(1)` acting on two lines by `z` and `z⁻¹` has a one-dimensional
 space of invariant functionals on their tensor product, while acting by `z` on both lines it has
-none. More generally, for any representations `ρ` and `σ`, an intertwining map `ρ ⊗ σ → ψ` vanishes
-on `v ⊗ w` as soon as some `g` fixes `v` and `w` while `ψ g ≠ 1`.
+none. More generally, over a commutative ring without zero divisors, an intertwining map from
+any representation to the line of `ψ` vanishes on every vector fixed by some `g` with `ψ g ≠ 1`;
+in particular an intertwining map `ρ ⊗ σ → ψ` vanishes on `v ⊗ w` as soon as some such `g` fixes
+`v` and `w`.
 
 ## Main definitions
 
