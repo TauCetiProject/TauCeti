@@ -63,6 +63,12 @@ instance : BorelSpace (LatticeTorus L) :=
 def mk : E[d] →+ LatticeTorus L := QuotientAddGroup.mk' L.toAddSubgroup
 
 omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The covering homomorphism is the quotient map. -/
+theorem coe_mk : ⇑(mk L) = ((↑) : E[d] → E[d] ⧸ L.toAddSubgroup) := by
+  unfold mk
+  exact QuotientAddGroup.coe_mk' _
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
 /-- Two torus positions are equal exactly when the difference of their lifts is a lattice vector. -/
 theorem mk_eq_mk_iff {a b : E[d]} : mk L a = mk L b ↔ a - b ∈ L := by
   exact QuotientAddGroup.eq_iff_sub_mem
