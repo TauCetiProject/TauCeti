@@ -37,8 +37,9 @@ height cochain, so `R` is tileable if and only if such an `h` exists.
   function `H` on `R`.
 * `TauCeti.isHeightFunctionOn_thurstonHeight`, `TauCeti.thurstonHeight_eqOn`,
   `TauCeti.isTiling_tilingOfHeightOn_thurstonHeight`: the construction.
-* `TauCeti.IsHeightFunctionOn.le_thurstonHeight`: on a finite connected region, Thurston's height
-  is the greatest height function with the given boundary values.
+* `TauCeti.IsHeightFunctionOn.le_thurstonHeight`: on a finite connected region, every height
+  function agreeing with `h` on the boundary vertices lies below Thurston's height of `h`; with
+  `TauCeti.thurstonHeight_eqOn`, it is the greatest such when `h` satisfies the inequalities.
 * `TauCeti.exists_isTiling_isExactCochainOn_iff`: a finite connected region has a tiling with
   exact height cochain if and only if it has a boundary height satisfying the inequalities.
 * `TauCeti.thurston_tileable_iff`: **Thurston's criterion**, a finite simply connected region is
