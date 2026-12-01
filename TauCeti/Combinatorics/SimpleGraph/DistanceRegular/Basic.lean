@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Combinatorics.SimpleGraph.Diam
+public import TauCeti.Combinatorics.SimpleGraph.Metric
 
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Order.SuccPred.Archimedean
@@ -42,6 +43,8 @@ disconnected graph pairs in different components count as pairs at distance `0`.
 * `SimpleGraph.IsDistanceRegular.card_adj_dist_eq_intersectionCount`: for `x`, `y` at distance
   `i`, `y` has `intersectionCount i j` neighbours at distance `j` from `x`; in particular `b_i`,
   `a_i`, `c_i` neighbours at distance `i + 1`, `i`, `i - 1`.
+* `SimpleGraph.intersectionCount_eq_zero`: `intersectionCount i j = 0` unless `j` is `i - 1`,
+  `i` or `i + 1`, for every graph.
 * `SimpleGraph.IsDistanceRegular.isRegularOfDegree`: a distance-regular graph is `b_0`-regular.
 * `SimpleGraph.IsDistanceRegular.intersectionA_add_intersectionB_add_intersectionC`:
   `a_i + b_i + c_i = b_0` for `i ≤ diam`.
@@ -53,7 +56,8 @@ disconnected graph pairs in different components count as pairs at distance `0`.
   for `i < diam`.
 * `SimpleGraph.IsDistanceRegular.card_dist_eq_sphereCount`: every vertex has `k_i` vertices at
   distance `i`; and `SimpleGraph.IsDistanceRegular.sphereCount_succ_mul_intersectionC`:
-  `k_(i+1) c_(i+1) = k_i b_i`.
+  `k_(i+1) c_(i+1) = k_i b_i`; `SimpleGraph.IsDistanceRegular.sphereCount_zero`,
+  `SimpleGraph.IsDistanceRegular.sphereCount_one`: `k_0 = 1` and `k_1 = b_0`.
 
 ## References
 
@@ -146,6 +150,15 @@ theorem intersectionCount_le_iff {i j n : ℕ} :
   · exact h p.1 p.2 hp
   · exact Nat.zero_le n
 
+/-- `intersectionCount i j = 0` unless `j` is `i - 1`, `i` or `i + 1`: the distances from `x` of
+`y` and of a neighbour of `y` differ by at most `1`. -/
+theorem intersectionCount_eq_zero {i j : ℕ} (h : i + 1 < j ∨ j + 1 < i) :
+    G.intersectionCount i j = 0 := by
+  refine Nat.eq_zero_of_le_zero (intersectionCount_le_iff.2 fun x y hxy ↦ ?_)
+  refine (card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ ⟨hz, hzj⟩ ↦ ?_)).le
+  subst hxy hzj
+  rcases hz.diff_dist_adj (u := x) with h' | h' | h' <;> omega
+
 /-- On a preconnected graph, `c_0 = 0`: no neighbour of `x` is at distance `0` from `x`. -/
 theorem Preconnected.intersectionC_zero (hG : G.Preconnected) : G.intersectionC 0 = 0 := by
   refine Nat.eq_zero_of_le_zero (intersectionCount_le_iff.2 fun x y hxy ↦ ?_)
@@ -208,11 +221,6 @@ private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' 
     congrArg card (filter_congr fun z _ ↦ and_congr_right fun _ ↦ by omega)
   have hbj : ∀ x y : V, j = G.dist x y + 1 → #{z | G.Adj y z ∧ G.dist x z = j} =
       #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} := fun x y h ↦ by rw [h]
-  have hzero : ∀ x y : V, j + 1 ≠ G.dist x y → j ≠ G.dist x y → j ≠ G.dist x y + 1 →
-      #{z | G.Adj y z ∧ G.dist x z = j} = 0 := fun x y h1 h2 h3 ↦
-    card_eq_zero.2 <| filter_eq_empty_iff.2 fun z _ ⟨hz, hzj⟩ ↦ by
-      subst hzj
-      rcases hz.diff_dist_adj (u := x) with h | h | h <;> omega
   by_cases h1 : j + 1 = G.dist x y
   · rw [hcj x y h1, hcj x' y' (h1.trans h), hc]
   by_cases h3 : j = G.dist x y + 1
@@ -224,7 +232,12 @@ private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' 
     subst h2
     rw [h] at e hc hb ⊢
     omega
-  · rw [hzero x y h1 h2 h3, hzero x' y' (h ▸ h1) (h ▸ h2) (h ▸ h3)]
+  · have hij : G.dist x y + 1 < j ∨ j + 1 < G.dist x y := by omega
+    have e := card_adj_dist_le_intersectionCount (G := G) x y j
+    have e' := card_adj_dist_le_intersectionCount (G := G) x' y' j
+    rw [intersectionCount_eq_zero hij] at e
+    rw [← h, intersectionCount_eq_zero hij] at e'
+    omega
 
 /-- **The intersection numbers.** In a distance-regular graph, for vertices `x`, `y`, the vertex
 `y` has `intersectionCount (dist x y) j` neighbours at distance `j` from `x`. -/
@@ -364,6 +377,20 @@ theorem sphereCount_succ_mul_intersectionC (i : ℕ) :
     G.sphereCount (i + 1) * G.intersectionC (i + 1) = G.sphereCount i * G.intersectionB i := by
   obtain ⟨x⟩ := hG.connected.nonempty
   rw [← hG.card_dist_eq_sphereCount x, ← hG.card_dist_eq_sphereCount x, hG.card_dist_succ_mul]
+
+/-- In a distance-regular graph `k_0 = 1`: the only vertex at distance `0` from `x` is `x`. -/
+theorem sphereCount_zero : G.sphereCount 0 = 1 := by
+  obtain ⟨x⟩ := hG.connected.nonempty
+  rw [← hG.card_dist_eq_sphereCount x]
+  exact card_eq_one.2 ⟨x, by ext y; simp [hG.connected.dist_eq_zero_iff, eq_comm]⟩
+
+/-- In a distance-regular graph `k_1 = b_0`: the vertices at distance `1` from `x` are its
+neighbours. -/
+theorem sphereCount_one : G.sphereCount 1 = G.intersectionB 0 := by
+  obtain ⟨x⟩ := hG.connected.nonempty
+  rw [← hG.card_dist_eq_sphereCount x, ← hG.isRegularOfDegree.degree_eq x,
+    ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+  exact congrArg card (filter_congr fun y _ ↦ dist_eq_one_iff_adj)
 
 end IsDistanceRegular
 
