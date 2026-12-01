@@ -37,8 +37,8 @@ file develops the map and its basic properties, which hold for every coadjoint-e
   (`chamberMap_smul`), and its image is the set of points of `C` whose covectors are values of `μ`
   (`range_chamberMap`): the image of `μ₊` is `μ(M) ∩ t*₊`, read in `t` through `B`. When `M` is
   compact and `μ` continuous, this set is compact
-  (`TauCeti.isCompact_closedChamber_inter_preimage_range`, proved for any finite-dimensional space
-  in `TauCeti.Geometry.Convex.Cone.ClosedChamber`).
+  (`TauCeti.isCompact_closedChamber_inter_preimage` with `K = μ(M)`, proved for any compact set of
+  covectors of any finite-dimensional space in `TauCeti.Geometry.Convex.Cone.ClosedChamber`).
 * **Fibres.** The fibre of `μ₊` over `p` is the saturation `G · μ⁻¹(B p)` of the fibre of `μ`
   (`preimage_chamberMap_singleton`). So it is preconnected when the fibre of `μ` is
   (`isPreconnected_preimage_chamberMap_singleton`).
