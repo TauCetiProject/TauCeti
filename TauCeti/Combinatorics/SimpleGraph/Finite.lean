@@ -29,12 +29,15 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
   neighbours.
+* `SimpleGraph.filter_neighborFinset_eq_filter_adj` — the neighbours of `v` satisfying `p` are
+  the vertices satisfying `p` that are adjacent to `v`.
 * `SimpleGraph.finite_setOf_exists_mem_and_mem` — in a locally finite graph only finitely many
   edges share a vertex with an edge of a finite set of edges.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
   graph it generates.
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
   `G₁.edgeFinset ∆ G₂.edgeFinset`.
+* `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
 * `SimpleGraph.prod_filter_le_le_eq_prod_Icc_edgeFinset` and its additive version
   `SimpleGraph.sum_filter_le_le_eq_sum_Icc_edgeFinset` — a product (sum) over the graphs between
   `F` and `H` of a function of their edge finsets is the product (sum) of that function over
@@ -92,6 +95,14 @@ theorem sum_neighborFinset_comm (G : SimpleGraph V) [Fintype V] [G.LocallyFinite
     simp only [mem_univ, true_and, and_true, mem_neighborFinset]
     exact ⟨Adj.symm, Adj.symm⟩
 
+/-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
+`v`. -/
+theorem filter_neighborFinset_eq_filter_adj (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
+    (p : V → Prop) [DecidablePred p] (v : V) :
+    {w ∈ G.neighborFinset v | p w} = ({w | p w} : Finset V).filter (G.Adj v) := by
+  rw [neighborFinset_eq_filter, filter_filter, filter_filter]
+  simp_rw [and_comm]
+
 /-- For a locally finite graph, only finitely many edges share a vertex with an edge of a finite
 set `F`. -/
 theorem finite_setOf_exists_mem_and_mem (G : SimpleGraph V) [G.LocallyFinite]
@@ -122,6 +133,14 @@ theorem edgeFinset_symmDiff {G₁ G₂ : SimpleGraph V} [Fintype G₁.edgeSet] [
     (G₁ ∆ G₂).edgeFinset = G₁.edgeFinset ∆ G₂.edgeFinset := by
   ext e
   simp only [mem_edgeFinset, edgeSet_symmDiff, Finset.mem_symmDiff, Set.mem_symmDiff]
+
+/-- In the union of two edge-disjoint graphs, the degree of a vertex is the sum of its degrees in
+the two graphs. -/
+theorem degree_sup_of_disjoint {G₁ G₂ : SimpleGraph V} (v : V)
+    [Fintype ((G₁ ⊔ G₂).neighborSet v)] [Fintype (G₁.neighborSet v)] [Fintype (G₂.neighborSet v)]
+    (h : Disjoint G₁ G₂) : (G₁ ⊔ G₂).degree v = G₁.degree v + G₂.degree v := by
+  simp only [← card_neighborFinset_eq_degree, neighborFinset_sup_of_disjoint _ h,
+    card_disjUnion]
 
 variable [Fintype V] [DecidableEq V] [CommMonoid M]
 

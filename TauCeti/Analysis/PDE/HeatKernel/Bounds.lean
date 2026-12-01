@@ -50,6 +50,9 @@ The derivative bound comes from Mathlib's Faà di Bruno estimate
   `TauCeti.integrable_laplacian_heatKernel_comp`: the kernel, derivative and Laplacian cases.
 * `TauCeti.exists_integrable_norm_iteratedFDeriv_heatKernel_add_le`: integrable domination of the
   derivatives on translates of any bounded radius.
+* `TauCeti.memLp_iteratedFDeriv_heatKernel`, `TauCeti.memLp_gradient_heatKernel` and
+  `TauCeti.memLp_laplacian_heatKernel`: the derivatives, the gradient and the Laplacian of `K_t`
+  lie in every `Lᵠ`.
 * `TauCeti.integrable_iteratedFDeriv_heatKernel`: every derivative is integrable.
 -/
 
@@ -60,7 +63,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Module Real
-open scoped Nat
+open scoped ENNReal Nat
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -300,12 +303,47 @@ theorem exists_integrable_norm_iteratedFDeriv_heatKernel_add_le {t : ℝ} (ht : 
         · exact (heatKernel_pos (by positivity) z).le
     _ = _ := by ring
 
+/-- At every positive time `t`, each derivative `D^m K_t` of the heat kernel belongs to every `Lᵠ`,
+`0 ≤ q ≤ ∞`: it is dominated by a multiple of `K_{2t}`. -/
+theorem memLp_iteratedFDeriv_heatKernel {t : ℝ} (ht : 0 < t) (m : ℕ) {q : ℝ≥0∞} :
+    MemLp (iteratedFDeriv ℝ m (heatKernel t : E → ℝ)) q volume := by
+  obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_heatKernel_le (E := E) ht m
+  refine ((memLp_heatKernel (E := E) (by positivity : 0 < 2 * t)).const_mul C).of_le
+    ((contDiff_heatKernel t).continuous_iteratedFDeriv
+      (by exact_mod_cast le_top)).aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
+  exact (hC x).trans (le_abs_self _)
+
 /-- Every derivative of the heat kernel is integrable. -/
 theorem integrable_iteratedFDeriv_heatKernel {t : ℝ} (ht : 0 < t) (m : ℕ) :
-    Integrable (iteratedFDeriv ℝ m (heatKernel t : E → ℝ)) := by
-  obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_heatKernel_le (E := E) ht m
-  exact ((integrable_heatKernel (by positivity : 0 < 2 * t)).const_mul C).mono'
-    ((contDiff_heatKernel t).continuous_iteratedFDeriv
-      (by exact_mod_cast le_top)).aestronglyMeasurable (Filter.Eventually.of_forall hC)
+    Integrable (iteratedFDeriv ℝ m (heatKernel t : E → ℝ)) :=
+  memLp_one_iff_integrable.1 (memLp_iteratedFDeriv_heatKernel ht m)
+
+/-- At every positive time `t`, the gradient `∇K_t` of the heat kernel belongs to every `Lᵠ`,
+`0 ≤ q ≤ ∞`. -/
+theorem memLp_gradient_heatKernel {t : ℝ} (ht : 0 < t) {q : ℝ≥0∞} :
+    MemLp (gradient (heatKernel t : E → ℝ)) q volume := by
+  have hc : Continuous (gradient (heatKernel t : E → ℝ)) :=
+    (InnerProductSpace.toDual ℝ E).symm.continuous.comp
+      ((contDiff_heatKernel t (k := 1)).continuous_fderiv one_ne_zero)
+  refine (memLp_iteratedFDeriv_heatKernel ht 1).of_le hc.aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x => ?_)
+  rw [norm_iteratedFDeriv_one, gradient, LinearIsometryEquiv.norm_map]
+
+/-- At every positive time `t`, the Laplacian `Δ K_t` of the heat kernel belongs to every `Lᵠ`,
+`0 ≤ q ≤ ∞`: it is dominated by a multiple of `K_{2t}`. -/
+theorem memLp_laplacian_heatKernel {t : ℝ} (ht : 0 < t) {q : ℝ≥0∞} :
+    MemLp (Laplacian.laplacian (heatKernel t : E → ℝ)) q volume := by
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_iteratedFDeriv_heatKernel_le (E := E) ht 2
+  refine ((memLp_heatKernel (E := E) (by positivity : 0 < 2 * t)).const_mul
+    (finrank ℝ E * C)).of_le (contDiff_heatKernel t).continuous_laplacian.aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x => ?_)
+  have hK := heatKernel_pos (E := E) (by positivity : 0 < 2 * t) x
+  calc ‖Laplacian.laplacian (heatKernel t : E → ℝ) x‖
+      ≤ finrank ℝ E * ‖iteratedFDeriv ℝ 2 (heatKernel t) x‖ :=
+        norm_laplacian_le_norm_iteratedFDeriv_two _ x
+    _ ≤ finrank ℝ E * (C * heatKernel (2 * t) x) := by gcongr; exact hC x
+    _ = ‖finrank ℝ E * C * heatKernel (2 * t) x‖ := by
+        rw [Real.norm_of_nonneg (by positivity)]
+        ring
 
 end TauCeti

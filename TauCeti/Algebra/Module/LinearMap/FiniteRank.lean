@@ -40,6 +40,9 @@ continuous (`ContinuousLinearMap.IsCompletelyContinuous.injective_one_sub_iff_su
 ## Main results
 
 * `LinearMap.HasFiniteRange.isFiniteRank`: a map with finitely generated range has finite rank.
+* `LinearMap.isFiniteRank_iff_exists_fg_range_le_span`: in a scalar tower, the finitely generated
+  submodule witnessing finite rank can be taken over the smaller ring and then spanned over the
+  larger ring.
 * `LinearMap.isFiniteRank_iff_hasFiniteRange`: over a Noetherian ring, finite rank is equivalent to
   finitely generated range.
 * `LinearMap.IsFiniteRank.add`, `LinearMap.IsFiniteRank.smul`, `LinearMap.IsFiniteRank.comp_left`,
@@ -85,6 +88,20 @@ theorem isFiniteRank_iff_forall_mem {f : M →ₗ[R] N} :
   exists_congr fun _ ↦ and_congr_right fun _ ↦ ⟨fun h x ↦ h (mem_range_self f x),
     fun h ↦ by rintro _ ⟨x, rfl⟩; exact h x⟩
 
+/-- In a scalar tower, a linear map has finite rank if and only if its range lies in the
+`R`-span of a finitely generated submodule over the smaller scalar ring `S`. -/
+theorem isFiniteRank_iff_exists_fg_range_le_span (S : Type*) [Semiring S] [SMul S R]
+    [Module S N] [IsScalarTower S R N] {f : M →ₗ[R] N} :
+    f.IsFiniteRank ↔ ∃ L : Submodule S N, L.FG ∧ range f ≤ span R (L : Set N) := by
+  rw [isFiniteRank_iff]
+  have hspan (t : Finset N) : span R (span S (t : Set N) : Set N) = span R (t : Set N) :=
+    span_span_of_tower S R _
+  constructor
+  · rintro ⟨Q, ⟨t, rfl⟩, h⟩
+    exact ⟨span S (t : Set N), fg_span t.finite_toSet, h.trans (hspan t).ge⟩
+  · rintro ⟨L, ⟨t, rfl⟩, h⟩
+    exact ⟨span R (t : Set N), fg_span t.finite_toSet, h.trans (hspan t).le⟩
+
 theorem HasFiniteRange.isFiniteRank {f : M →ₗ[R] N} (hf : f.HasFiniteRange) : f.IsFiniteRank :=
   ⟨range f, hf, le_rfl⟩
 
@@ -96,6 +113,13 @@ theorem IsFiniteRank.zero : (0 : M →ₗ[R] N).IsFiniteRank :=
 @[simp]
 theorem IsFiniteRank.of_finite_rng [Module.Finite R N] {f : M →ₗ[R] N} : f.IsFiniteRank :=
   ⟨⊤, Module.Finite.fg_top, le_top⟩
+
+/-- The codomain of a surjective map of finite rank is finitely generated. -/
+theorem IsFiniteRank.finite_of_surjective {f : M →ₗ[R] N} (hf : f.IsFiniteRank)
+    (hs : Function.Surjective f) : Module.Finite R N := by
+  obtain ⟨Q, hQ, h⟩ := hf
+  rw [range_eq_top.mpr hs, top_le_iff] at h
+  exact ⟨h ▸ hQ⟩
 
 theorem IsFiniteRank.add {f g : M →ₗ[R] N} (hf : f.IsFiniteRank) (hg : g.IsFiniteRank) :
     (f + g).IsFiniteRank := by
@@ -122,6 +146,17 @@ theorem IsFiniteRank.smul {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCom
   exact h ▸ hf.comp_left _
 
 end Semiring
+
+/-- If two endomorphisms differ by a map of finite rank, so do their `n`-th powers. -/
+theorem IsFiniteRank.pow_sub_pow [Semiring R] [AddCommGroup M] [Module R M]
+    {f g : Module.End R M} (h : (f - g).IsFiniteRank) (n : ℕ) :
+    (f ^ n - g ^ n).IsFiniteRank := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- Split the difference at the mixed product g ^ n * f.
+    simpa only [← Module.End.mul_eq_comp, sub_mul, mul_sub, sub_add_sub_cancel, pow_succ]
+      using (ih.comp_right f).add (h.comp_left (g ^ n))
 
 section Ring
 

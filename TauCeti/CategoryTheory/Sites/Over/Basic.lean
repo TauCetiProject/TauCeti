@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 
+import TauCeti.CategoryTheory.Sites.Hypercover.One
+
 /-!
 # Sheaves on `Over S` as sheaves on `C`
 
@@ -37,6 +39,9 @@ presheaves on the category of all schemes.
   with respect to the corresponding sieve on `Y.left`.
 * `CategoryTheory.Over.isSheaf_over_iff_isSheaf_sigmaPresheaf`: `P` is a sheaf for `J.over S`
   if and only if `sigmaPresheaf P` is a sheaf for `J`, when `S` is a sheaf for `J`.
+* `CategoryTheory.PreOneHypercover.over` and
+  `CategoryTheory.GrothendieckTopology.OneHypercover.over`: lift a (pre-)`1`-hypercover of
+  `Y.left` in `C` to a (pre-)`1`-hypercover of `Y` in `Over X`.
 * `CategoryTheory.Presieve.IsSheaf.isSheafFor_ofArrows_over`: a sheaf for `J.over S` satisfies
   the sheaf condition for a family of morphisms over `S` whose underlying morphisms in `C`
   generate a covering sieve for `J`.
@@ -52,6 +57,9 @@ presheaves on the category of all schemes.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
+* `CategoryTheory.Sheaf.app_eq_zero_of_epi_comp`: a morphism of sheaves intertwined over `U`,
+  under a morphism restricting to an epimorphism over `U`, with a morphism vanishing on all objects
+  over `U` also vanishes on all objects over `U`.
 
 ## References
 
@@ -217,6 +225,111 @@ theorem isSheaf_over_iff_isSheaf_sigmaPresheaf (J : GrothendieckTopology C)
 
 end CategoryTheory.Over
 
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C]
+
+/-- Lift a pre-`1`-hypercover of `Y.left` in `C` to a pre-`1`-hypercover of `Y` in `Over X`. -/
+-- Exposed so that consumers retain definitional access to the index types `I₀` and `I₁`.
+@[expose, simps I₀ X f I₁ Y p₁ p₂]
+def PreOneHypercover.over {X : C} (Y : Over X) (E : PreOneHypercover.{w} Y.left) :
+    PreOneHypercover.{w} Y where
+  I₀ := E.I₀
+  X i := Over.mk (E.f i ≫ Y.hom)
+  f i := Over.homMk (E.f i) rfl
+  I₁ := E.I₁
+  Y _ _ k := Over.mk (E.p₁ k ≫ E.f _ ≫ Y.hom)
+  p₁ _ _ k := Over.homMk (E.p₁ k) rfl
+  p₂ _ _ k := Over.homMk (E.p₂ k) (by simp [← Category.assoc, E.w])
+  w _ _ k := Over.OverMorphism.ext (E.w k)
+
+/-- Forgetting the lift of a pre-`1`-hypercover `E` along `Over.forget X` recovers `E`. -/
+@[simp]
+lemma PreOneHypercover.map_over_forget {X : C} (Y : Over X) (E : PreOneHypercover.{w} Y.left) :
+    (E.over Y).map (Over.forget X) = E := by
+  obtain ⟨⟨I₀, X₀, f₀⟩, I₁, Y₀, p₁, p₂, w⟩ := E
+  refine PreOneHypercover.ext_sameIndex (I₀ := I₀) (I₁ := I₁)
+    (fun i ↦ ?_) (fun i ↦ ?_) (fun _ _ k ↦ ?_) (fun _ _ k ↦ ?_) (fun _ _ k ↦ ?_)
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+
+/-- Lifting the forgetful image of a pre-`1`-hypercover `E` in `Over X` back to `Over X` recovers
+`E`. -/
+@[simp]
+lemma PreOneHypercover.over_map_forget {X : C} {Y : Over X} (E : PreOneHypercover.{w} Y) :
+    (E.map (Over.forget X)).over Y = E := by
+  obtain ⟨⟨I₀, X₀, f₀⟩, I₁, Y₀, p₁, p₂, w⟩ := E
+  have hE' : ({ I₀ := I₀, X := X₀, f := f₀, I₁ := I₁, Y := Y₀, p₁ := p₁, p₂ := p₂, w := w } :
+      PreOneHypercover.{w} Y).map (Over.forget X) =
+      ⟨⟨I₀, fun i ↦ (X₀ i).left, fun i ↦ (f₀ i).left⟩,
+        I₁, fun _ _ k ↦ (Y₀ k).left, fun _ _ k ↦ (p₁ k).left, fun _ _ k ↦ (p₂ k).left,
+        fun _ _ k ↦ congrArg CommaMorphism.left (w k)⟩ := by
+    refine PreOneHypercover.ext_sameIndex (I₀ := I₀) (I₁ := I₁)
+      (fun i ↦ ?_) (fun i ↦ ?_) (fun _ _ k ↦ ?_) (fun _ _ k ↦ ?_) (fun _ _ k ↦ ?_)
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+  rw [hE']
+  have h_over : ∀ {A B : Over X} (g : A ⟶ B) {A' B' : Over X},
+      A' = A → B' = B → ∀ {g' : A' ⟶ B'}, g'.left ≍ g.left → g' ≍ g := by
+    rintro A B g _ _ rfl rfl g' hg
+    exact heq_of_eq (Over.OverMorphism.ext (eq_of_heq hg))
+  have hX (i : I₀) : Over.mk ((f₀ i).left ≫ Y.hom) = X₀ i := by
+    rw [Over.w (f₀ i)]
+    rfl
+  have hY ⦃i₁ i₂ : I₀⦄ (k : I₁ i₁ i₂) :
+      Over.mk ((p₁ k).left ≫ (f₀ i₁).left ≫ Y.hom) = Y₀ k := by
+    rw [Over.w (f₀ i₁), Over.w (p₁ k)]
+    rfl
+  refine PreOneHypercover.ext_sameIndex (I₀ := I₀) (I₁ := I₁)
+    (fun i ↦ ?_) (fun i ↦ ?_) (fun _ _ k ↦ ?_) (fun _ _ k ↦ ?_) (fun _ _ k ↦ ?_)
+  · exact hX i
+  · exact h_over (f₀ i) (hX i) rfl (by simp [Over.homMk_left])
+  · exact hY k
+  · exact h_over (p₁ k) (hY k) (hX _) (by simp [Over.homMk_left])
+  · exact h_over (p₂ k) (hY k) (hX _) (by simp [Over.homMk_left])
+
+/-- Lift a `J`-`1`-hypercover of `Y.left` in `C` to a `(J.over X)`-`1`-hypercover of `Y` in
+`Over X`. -/
+-- Exposed so that consumers retain definitional access to the index types `I₀` and `I₁`.
+@[expose, simps! toPreOneHypercover]
+def GrothendieckTopology.OneHypercover.over {J : GrothendieckTopology C} {X : C}
+    (Y : Over X) (E : J.OneHypercover.{w} Y.left) :
+    (J.over X).OneHypercover.{w} Y where
+  toPreOneHypercover := E.toPreOneHypercover.over Y
+  mem₀ := by
+    rw [GrothendieckTopology.mem_over_iff, PreZeroHypercover.sieve₀, Sieve.overEquiv_ofArrows]
+    exact E.mem₀
+  mem₁ i₁ i₂ W q₁ q₂ hw := by
+    rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_preOneHypercover_sieve₁]
+    exact E.mem₁ i₁ i₂ q₁.left q₂.left congr($(hw).left)
+
+/-- Forgetting the lift of a `J`-`1`-hypercover `E` along `Over.forget X` recovers `E`. -/
+@[simp]
+lemma GrothendieckTopology.OneHypercover.map_over_forget {J : GrothendieckTopology C} {X : C}
+    (Y : Over X) (E : J.OneHypercover.{w} Y.left) :
+    (E.over Y).map (Over.forget X) J = E :=
+  OneHypercover.toPreOneHypercover_injective <| by
+    rw [OneHypercover.map_toPreOneHypercover, OneHypercover.over_toPreOneHypercover,
+      PreOneHypercover.map_over_forget]
+
+/-- Lifting the forgetful image of a `(J.over X)`-`1`-hypercover `E` back to `Over X` recovers
+`E`. -/
+@[simp]
+lemma GrothendieckTopology.OneHypercover.over_map_forget {J : GrothendieckTopology C} {X : C}
+    {Y : Over X} (E : (J.over X).OneHypercover.{w} Y) :
+    (E.map (Over.forget X) J).over Y = E :=
+  OneHypercover.toPreOneHypercover_injective <| by
+    rw [OneHypercover.over_toPreOneHypercover, OneHypercover.map_toPreOneHypercover,
+      PreOneHypercover.over_map_forget]
+
+end CategoryTheory
+
 namespace CategoryTheory.Presieve.IsSheaf
 
 /-- A sheaf for the induced topology `J.over S` satisfies the sheaf condition for a family of
@@ -313,5 +426,30 @@ lemma overIsoRestrict_inv_hom_app {F F' : Sheaf J A} {Y V : C} (e : F.over Y ≅
     Sheaf.pushforwardOverMapIso_inv_hom_app, Sheaf.pushforwardOverMapIso_hom_hom_app]
   -- As in `overIsoRestrict_hom_hom_app`, the identities only match up to unfolding `Over.map`.
   exact (Category.comp_id _).trans (Category.id_comp _)
+
+open Limits in
+/-- Let `π₁ : G₁ ⟶ Z₁` be a morphism of sheaves valued in a category with zero morphisms whose
+restriction to the over site `J.over U` is an epimorphism, for instance an epimorphism when that
+restriction preserves epimorphisms. If `π₁ ≫ ζ` and `φ ≫ π₂` agree after restriction to `J.over U`,
+where `φ : G₁ ⟶ G₂` vanishes on every object admitting a morphism to `U`, then `ζ : Z₁ ⟶ Z₂` also
+vanishes on every such object. -/
+theorem app_eq_zero_of_epi_comp [HasZeroMorphisms A] {G₁ G₂ Z₁ Z₂ : Sheaf J A}
+    (π₁ : G₁ ⟶ Z₁) (π₂ : G₂ ⟶ Z₂) (φ : G₁ ⟶ G₂) (ζ : Z₁ ⟶ Z₂) {U : C}
+    (hcomm : (J.overPullback A U).map (π₁ ≫ ζ) = (J.overPullback A U).map (φ ≫ π₂))
+    (hπ₁ : Epi ((J.overPullback A U).map π₁))
+    (hφ : ∀ ⦃V : C⦄, (V ⟶ U) → φ.hom.app (op V) = 0) ⦃V : C⦄ (f : V ⟶ U) :
+    ζ.hom.app (op V) = 0 := by
+  have hPφ : (J.overPullback A U).map φ = 0 := by
+    ext W
+    simp only [Functor.sheafPushforwardContinuous_map_hom_app, Over.forget_obj,
+      ObjectProperty.zero_hom, zero_app]
+    exact hφ W.unop.hom
+  have hPζ : (J.overPullback A U).map ζ = 0 :=
+    zero_of_epi_comp ((J.overPullback A U).map π₁)
+      (by simpa only [Functor.map_comp, hPφ, zero_comp] using hcomm)
+  have hPζf := congrArg (·.hom.app (op (Over.mk f))) hPζ
+  simp only [Functor.sheafPushforwardContinuous_map_hom_app, Over.forget_obj, Over.mk_left,
+    ObjectProperty.zero_hom, zero_app] at hPζf
+  exact hPζf
 
 end CategoryTheory.Sheaf

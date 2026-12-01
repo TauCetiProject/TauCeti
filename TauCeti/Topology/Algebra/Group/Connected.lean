@@ -21,7 +21,8 @@ topological group `G`: it is a closed normal subgroup, it lies in every open sub
 homomorphisms preserve it, a continuous homomorphism from a connected group with open range is
 onto it, and the quotient of `G` by it is totally disconnected.  Thus a group
 whose quotient by its identity component is compact is an extension of a profinite group by a
-connected one.
+connected one. Finally, the image of a path connected subgroup under a continuous homomorphism
+is path connected.
 
 ## Main results
 
@@ -54,6 +55,8 @@ connected one.
   the identity component onto the identity component.
 * `QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne`: the quotient of a
   topological group by its identity component is totally disconnected.
+* `Subgroup.pathConnectedSpace_map`: a continuous homomorphism maps a path connected subgroup
+  onto a path connected subgroup.
 
 ## References
 
@@ -324,5 +327,12 @@ instance _root_.QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne :
   exact (QuotientGroup.eq_one_iff g).mpr hy
 
 end IdentityComponent
+
+/-- The image of a path connected subgroup under a continuous homomorphism is path connected. -/
+theorem _root_.Subgroup.pathConnectedSpace_map {G G' : Type*} [Group G] [TopologicalSpace G]
+    [Group G'] [TopologicalSpace G'] (K : Subgroup G) [PathConnectedSpace K] (f : G →* G')
+    (hf : Continuous f) : PathConnectedSpace (K.map f) :=
+  (f.subgroupMap_surjective K).pathConnectedSpace
+    ((hf.comp continuous_subtypeVal).subtype_mk _)
 
 end TauCeti

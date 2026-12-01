@@ -129,7 +129,10 @@ from two `C¹` maps to every point `u + μ (u' - u)` of the segment between them
 (`TauCeti.tendstoUniformlyOn_add_smul_sub_and_sliceDefect`), and the defect condition passes to
 every continuous vector field that agrees with `X` along `x`
 (`TauCeti.tendstoUniformlyOn_sliceDefect_of_apply_eq`). These are the asymptotics along which the
-linearized Floer operator is deformed.
+linearized Floer operator is deformed. The defect at a point only depends on the germ of the map
+there (`Filter.EventuallyEq.sliceDefect_eq`), so the defect condition read through a continuous
+chart also passes to every map that agrees with `u` near the far part of the end
+(`TauCeti.tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq`).
 
 ## References
 
@@ -166,17 +169,49 @@ theorem sliceDefect_def (X : ℝ → V → V) (u : ℝ × ℝ → V) (z : ℝ ×
     sliceDefect X u z = fderiv ℝ u z (0, 1) - X z.2 (u z) :=
   (rfl)
 
+/-- A map which agrees near `z` with the map `(s, t) ↦ x(t)` constant in `s`, where `x` solves
+`x' = X(t, x)` at `t = z.2`, has vanishing defect at `z`. -/
+theorem sliceDefect_eq_zero_of_eventuallyEq {x : ℝ → V} {z : ℝ × ℝ}
+    (hx : HasDerivAt x (X z.2 (x z.2)) z.2) (hu : u =ᶠ[𝓝 z] fun w ↦ x w.2) :
+    sliceDefect X u z = 0 := by
+  have h : HasFDerivAt (fun w : ℝ × ℝ ↦ x w.2) _ z :=
+    hx.hasFDerivAt.comp z (hasFDerivAt_snd (p := z))
+  simp [sliceDefect_def, hu.fderiv_eq, hu.eq_of_nhds, h.fderiv]
+
+/-- The slice defect of a map at `z` only depends on the germ of the map at `z`. -/
+theorem _root_.Filter.EventuallyEq.sliceDefect_eq {v : ℝ × ℝ → V} {z : ℝ × ℝ}
+    (h : u =ᶠ[𝓝 z] v) : sliceDefect X u z = sliceDefect X v z := by
+  rw [sliceDefect_def, sliceDefect_def, h.fderiv_eq, h.eq_of_nhds]
+
 /-- The map `(s, t) ↦ x(t)` constant in `s` along a solution of `x' = X(t, x)` has vanishing
 defect. -/
 theorem sliceDefect_comp_snd_eq_zero {x : ℝ → V} (hx : ∀ t, HasDerivAt x (X t (x t)) t) :
-    sliceDefect X (fun w : ℝ × ℝ ↦ x w.2) = 0 := by
-  funext z
-  obtain ⟨s, t⟩ := z
-  have h : HasFDerivAt (fun w : ℝ × ℝ ↦ x w.2)
-      ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (X t (x t))).comp
-        (ContinuousLinearMap.snd ℝ ℝ ℝ)) (s, t) :=
-    (hx t).hasFDerivAt.comp (s, t) (hasFDerivAt_snd (p := (s, t)))
-  simp [sliceDefect_def, h.fderiv]
+    sliceDefect X (fun w : ℝ × ℝ ↦ x w.2) = 0 :=
+  funext fun z ↦ sliceDefect_eq_zero_of_eventuallyEq (hx z.2) EventuallyEq.rfl
+
+/-- A map which, eventually along a filter `l` in `s`, agrees near every point `(s, t)` with the
+map `(s, t) ↦ x(t)` constant in `s`, along a solution of `x' = X(t, x)`, has loops converging
+uniformly to `x` along `l`, with slice defects tending uniformly to zero. -/
+theorem tendstoUniformly_and_sliceDefect_of_eventuallyEq {l : Filter ℝ} {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (X t (x t)) t) (hu : ∀ᶠ s in l, ∀ t, u =ᶠ[𝓝 (s, t)] fun w ↦ x w.2) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x l ∧
+      TendstoUniformly (fun s t ↦ sliceDefect X u (s, t)) 0 l :=
+  ⟨tendstoUniformlyOn_univ.1 <| (tendstoUniformlyOn_const x l univ).congr
+      (hu.mono fun _ hs t _ ↦ (hs t).eq_of_nhds.symm),
+    tendstoUniformlyOn_univ.1 <| (tendstoUniformlyOn_const 0 l univ).congr
+      (hu.mono fun _ hs t _ ↦ (sliceDefect_eq_zero_of_eventuallyEq (hx t) (hs t)).symm)⟩
+
+/-- If a map `v` agrees with `u` near the image under a continuous map `φ` of every point
+`(s, t)` with `s > a`, then the slice defects of `v ∘ φ` tend uniformly to zero on a set of times as
+`s → ∞` when those of `u ∘ φ` do: beyond `s = a` they are equal. -/
+theorem tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq {φ : ℝ × ℝ → ℝ × ℝ}
+    (hφ : Continuous φ) {v : ℝ × ℝ → V} {T : Set ℝ}
+    (hvu : ∀ ζ : ℝ × ℝ, a < ζ.1 → v =ᶠ[𝓝 (φ ζ)] u)
+    (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect X (u ∘ φ) (s, t)) 0 atTop T) :
+    TendstoUniformlyOn (fun s t ↦ sliceDefect X (v ∘ φ) (s, t)) 0 atTop T :=
+  hδ.congr ((eventually_gt_atTop a).mono fun s hs t _ ↦
+    have h : v ∘ φ =ᶠ[𝓝 (s, t)] u ∘ φ := (hvu (s, t) hs).comp_tendsto hφ.continuousAt
+    h.sliceDefect_eq.symm)
 
 /-- The defect of a map that is `C¹` on an open set `U` is continuous on `U`, for a continuous
 vector field. -/

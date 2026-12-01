@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -25,11 +25,14 @@ For a Schwartz function valued in a finite `L^p` product, such as Euclidean spac
 coordinate commutes with differentiation along any direction
 (`SchwartzMap.fderiv_apply_eq_lineDerivOp_apply`).
 On the plane `ℂ`, the Laplacian is the sum of the second derivatives along `1` and `I`.
+On `𝓢(ℝ, F)`, the `m`-th power of `SchwartzMap.derivCLM` is the `m`-th iterated derivative
+(`SchwartzMap.coe_derivCLM_pow`).
 
 Applying a continuous real- or complex-linear map to the values of a Schwartz function commutes
 with directional differentiation, and hence with the Laplacian. In particular, real and imaginary
 parts, and the embedding of real-valued functions into complex Schwartz space, commute with
-differentiation.
+differentiation, and complex conjugation commutes with the Laplacian
+(`SchwartzMap.laplacian_conjCLM`).
 
 Pairing with a function `g` of temperate growth through a continuous bilinear map `B` satisfies
 the Leibniz rule `∂_v B(f, g) = B(f, ∂_v g) + B(∂_v f, g)` (`SchwartzMap.lineDerivOp_bilinLeftCLM`).
@@ -95,6 +98,18 @@ theorem laplacian_postcompCLM {W : Type*} [NormedAddCommGroup W] [InnerProductSp
   simpa only [laplacian_apply, coe_postcompCLM, postcompCLM_apply,
     ContinuousLinearMap.coe_restrictScalars', Function.comp_apply] using h
 
+open Laplacian in
+/-- The Laplacian commutes with complex conjugation of the values of a Schwartz function. -/
+@[simp]
+theorem laplacian_conjCLM {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+    [FiniteDimensional ℝ W] (φ : 𝓢(W, 𝕜)) : Δ (conjCLM φ) = conjCLM (Δ φ) := by
+  -- Conjugation is postcomposition with a real-linear map.
+  have hc (ψ : 𝓢(W, 𝕜)) :
+      conjCLM ψ = ψ.postcompCLM (RCLike.conjCLE : 𝕜 ≃L[ℝ] 𝕜).toContinuousLinearMap := by
+    ext x
+    simp
+  rw [hc, hc, laplacian_postcompCLM (𝕜 := ℝ)]
+
 /-- **Directional derivatives of Schwartz functions commute.** -/
 theorem lineDerivOp_comm (f : 𝓢(V, F)) (v w : V) : ∂_{v} (∂_{w} f) = ∂_{w} (∂_{v} f) := by
   ext x
@@ -113,6 +128,17 @@ theorem lineDerivOp_compSubConstCLM (f : 𝓢(V, F)) (a v : V) :
   ext x
   rw [lineDerivOp_apply_eq_fderiv, funext (compSubConstCLM_apply f a), fderiv_comp_sub,
     compSubConstCLM_apply, lineDerivOp_apply_eq_fderiv]
+
+/-- The `m`-th power of the one-dimensional derivative on Schwartz space is the `m`-th iterated
+derivative. -/
+@[simp]
+theorem coe_derivCLM_pow (m : ℕ) (f : 𝓢(ℝ, F)) :
+    ⇑((derivCLM 𝕜 F ^ m) f) = iteratedDeriv m f := by
+  induction m generalizing f with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ, mul_apply_eq_comp, ih, iteratedDeriv_succ',
+      show ⇑(derivCLM 𝕜 F f) = deriv f from funext (derivCLM_apply 𝕜 f)]
 
 end RCLike
 

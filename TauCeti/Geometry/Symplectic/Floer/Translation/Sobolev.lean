@@ -19,12 +19,12 @@ Its data do not depend on `s`, so its translates `u(· + c, ·)` are Floer traje
 the infinitesimal translation `∂s u` solves the linearized equation `D_u (∂s u) = 0`
 (`TauCeti.SymplecticForm.floerLinearization_fderiv_stdComplexLineReal_eq_zero`). This file shows
 that `∂s u` is an element of the kernel of the Sobolev realization
-`D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` (`TauCeti.SymplecticForm.floerSobolevOperator`) as soon
+`D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` (`TauCeti.SymplecticForm.floerSobolevOperator 2`) as soon
 as it is square integrable on the cylinder, as it is for a trajectory of finite energy
 (`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_valueL_eq`). Since `D_u` satisfies the
 semi-Fredholm estimate, the jet of `∂s u` is square integrable
 (`TauCeti.CylinderSobolev.memLp_jet_of_hasSemiFredholmEstimate`), and
-`TauCeti.CylinderSobolev.toLp_jet_mem_H1` places it in `W^{1,2}` although `∂s u` does not vanish
+`TauCeti.CylinderSobolev.toLp_jet_mem_W1p` places it in `W^{1,2}` although `∂s u` does not vanish
 for `|s|` large. For a trajectory that is not stationary, `∂s u` does not vanish identically, so
 this element is nonzero and the kernel of `D_u` is nontrivial
 (`TauCeti.SymplecticForm.ker_floerSobolevOperator_ne_bot`).
@@ -99,7 +99,7 @@ theorem exists_mem_ker_floerSobolevOperator_valueL_eq (ω : SymplecticForm V) {H
       (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 atTop
         (Icc 0 1))
     (hξ : MemLp (fun z ↦ fderiv ℝ u z (1, 0)) 2 stripMeasure) :
-    ∃ x ∈ (ω.floerSobolevOperator (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+    ∃ x ∈ (ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker,
       valueL 2 x = hξ.toLp fun z ↦ fderiv ℝ u z (1, 0) := by
   have hξd : ContDiff ℝ 2 fun z ↦ fderiv ℝ u z (1, 0) :=
@@ -114,7 +114,7 @@ theorem exists_mem_ker_floerSobolevOperator_valueL_eq (ω : SymplecticForm V) {H
       (fun _ _ ↦ 0) (fun w ↦ H w.2) u z (jet (fun z ↦ fderiv ℝ u z (1, 0)) z)) 2 stripMeasure := by
     simp only [hD0, MemLp.zero']
   have hj := memLp_jet_of_hasSemiFredholmEstimate hM hest hξd hξper hξ hD
-  have hmem := toLp_jet_mem_H1 hξd hξper hj
+  have hmem := toLp_jet_mem_W1p ENNReal.ofNat_ne_top hξd hξper hj
   refine ⟨⟨_, hmem⟩, ?_, ?_⟩
   · -- `D_u` sends the jet of `∂s u` to the class of `D_u (∂s u) = 0`.
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, floerSobolevOperator_def,
@@ -157,7 +157,7 @@ theorem ker_floerSobolevOperator_ne_bot (ω : SymplecticForm V) {H : ℝ → V �
         (Icc 0 1))
     (hξ : MemLp (fun z ↦ fderiv ℝ u z (1, 0)) 2 stripMeasure)
     (hne : ∃ z, fderiv ℝ u z (1, 0) ≠ 0) :
-    (ω.floerSobolevOperator (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+    (ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker ≠ ⊥ := by
   obtain ⟨x, hx, hval⟩ := exists_mem_ker_floerSobolevOperator_valueL_eq ω hX hH hxm hndm hxp hndp
     hJ hJxm hJxp hu hJu hper hF huxm huxp hδm hδp hξ

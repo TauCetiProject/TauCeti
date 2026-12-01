@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!
 # Weighted coefficient bounds for products, powers and substitutions of power series
@@ -38,6 +40,8 @@ zero.
 * `MvPowerSeries.norm_coeff_pow_mul_prod_le`: the same for `g ^ j`, with the bound `ρ ^ j`.
 * `MvPowerSeries.norm_coeff_pow_succ_mul_prod_le`: the positive-power bound without an assumption
   on `‖1‖`.
+* `MvPowerSeries.norm_coeff_pow_le_rpow_sub`: the bound for powers of a zero-constant series
+  from bounds at strictly lower degrees.
 * `PowerSeries.norm_coeff_subst_mul_prod_le`: the same for the substitution `f(g)`.
 * `PowerSeries.hasGaussNorm_subst`, `PowerSeries.gaussNorm_subst_le`: the Gauss-norm form.
 
@@ -101,6 +105,63 @@ theorem norm_coeff_pow_succ_mul_prod_le (hc : 0 ≤ c) {g : MvPowerSeries σ R}
   | succ j ih =>
     rw [pow_succ g, pow_succ ρ]
     exact norm_coeff_mul_mul_prod_le hc (fun m hm ↦ ih fun m' hm' ↦ hg m' (hm'.trans hm)) hg
+
+/-- If `r ≤ 1` and every coefficient of `g` through degree `B` has norm at most `r`, then every
+coefficient of `g ^ j` (`j ≠ 0`) through degree `B` has norm at most `r`. -/
+theorem norm_coeff_pow_le_of_degree_le {g : MvPowerSeries σ R} {r : ℝ}
+    (hr1 : r ≤ 1) {B : ℕ} (hg : ∀ d : σ →₀ ℕ, d.degree ≤ B → ‖coeff d g‖ ≤ r) {j : ℕ}
+    (hj : j ≠ 0) {d : σ →₀ ℕ} (hd : d.degree ≤ B) :
+    ‖coeff d (g ^ j)‖ ≤ r := by
+  have hr0 : 0 ≤ r := (norm_nonneg (coeff 0 g)).trans (hg 0 (by simp))
+  rcases Nat.exists_eq_succ_of_ne_zero hj with ⟨k, rfl⟩
+  have h1 := norm_coeff_pow_succ_mul_prod_le (c := fun _ : σ ↦ (1 : ℝ))
+    (fun _ ↦ zero_le_one) (g := g) (n := d) (ρ := r) (fun m hm ↦ by
+      simpa [Finsupp.prod] using hg m ((Finsupp.degree_mono hm).trans hd)) k
+  exact (by simpa [Finsupp.prod] using h1 : ‖coeff d (g ^ (k + 1))‖ ≤ r ^ (k + 1)).trans
+    (pow_le_of_le_one hr0 hr1 (Nat.succ_ne_zero k))
+
+/-- In a power of exponent `k ≥ 2` of a series without constant term, only coefficients
+of degree below `n.degree` contribute. Bounds `r ^ (d - 1)` on those coefficients give
+the bound `r ^ (n.degree - k)` on the coefficient of the power. -/
+theorem norm_coeff_pow_le_rpow_sub
+    {f : MvPowerSeries σ R} (hf₀ : constantCoeff f = 0) {r : ℝ} (hr : 0 < r) (n : σ →₀ ℕ)
+    {k : ℕ} (hk : 2 ≤ k)
+    (hf : ∀ t : σ →₀ ℕ, t.degree < n.degree → t ≠ 0 →
+      ‖coeff t f‖ ≤ r ^ ((t.degree : ℝ) - 1)) :
+    ‖coeff n (f ^ k)‖ ≤ r ^ ((n.degree : ℝ) - k) := by
+  let f' : MvPowerSeries σ R := fun t ↦ if t.degree < n.degree then coeff t f else 0
+  have hcoeff (t : σ →₀ ℕ) : coeff t f' = if t.degree < n.degree then coeff t f else 0 :=
+    coeff_apply f' t
+  have hf'₀ : constantCoeff f' = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, hcoeff]
+    simp [hf₀]
+  have hdiff : (n.degree : ℕ∞) ≤ (f - f').order := by
+    refine nat_le_order fun t ht ↦ ?_
+    rw [map_sub, hcoeff, ite_eq_left ht, sub_self]
+  have hlt : (n.degree : ℕ∞) < ((n.degree + k - 1 : ℕ) : ℕ∞) := by
+    exact_mod_cast (by omega : n.degree < n.degree + k - 1)
+  have h := coeff_eq_of_lt_order_sub (d := n) (hlt.trans_le (le_order_pow_sub_pow hf₀ hf'₀ hdiff))
+  have hscale (d j : ℕ) : (r⁻¹) ^ j / (r⁻¹) ^ d = r ^ ((d : ℝ) - j) := by
+    rw [inv_pow, inv_pow, inv_div_inv, Real.rpow_sub_natCast hr.ne', Real.rpow_natCast]
+  have hweight (t : σ →₀ ℕ) : t.prod ((fun _ ↦ r⁻¹) · ^ ·) = (r⁻¹) ^ t.degree := by
+    simp only [Finsupp.prod, Finsupp.degree_apply, Finset.prod_pow_eq_pow_sum]
+  have hbound (t : σ →₀ ℕ) : ‖coeff t f'‖ * (r⁻¹) ^ t.degree ≤ r⁻¹ := by
+    by_cases ht : t = 0
+    · simp [ht, hf'₀, hr.le]
+    rw [hcoeff]
+    split_ifs with ht'
+    · apply (le_div_iff₀ (pow_pos (inv_pos.mpr hr) _)).mp
+      have hone : r⁻¹ / (r⁻¹) ^ t.degree = r ^ ((t.degree : ℝ) - 1) := by
+        simpa only [pow_one, Nat.cast_one] using hscale t.degree 1
+      rw [hone]
+      exact hf t ht' ht
+    · simp [hr.le]
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+  have hpow := norm_coeff_pow_succ_mul_prod_le (c := fun _ ↦ r⁻¹) (fun _ ↦ inv_nonneg.mpr hr.le)
+    (n := n) (g := f') (fun t _ ↦ by simpa only [hweight] using hbound t) j
+  rw [h, ← hscale n.degree (j + 1)]
+  exact (le_div_iff₀ (pow_pos (inv_pos.mpr hr) n.degree)).mpr
+    (by simpa only [hweight] using hpow)
 
 /-- If the weighted coefficients `‖coeff m g‖ * ∏ᵢ cᵢ ^ mᵢ` of `g` are at most `ρ` for `m ≤ n`,
 then the weighted coefficient of `g ^ j` at `n` is at most `ρ ^ j`. -/

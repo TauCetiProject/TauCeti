@@ -33,7 +33,11 @@ operator
 `∇_v ψ = dψ(v) + i b(v) ψ`  (`TauCeti.SeibergWitten.covariantDeriv`),
 `D ψ = ∑ₖ c(eₖ) ∇_{eₖ} ψ`  (`flatDirac`),
 
-for any orthonormal basis `(eₖ)` (`flatDirac_eq_sum`). Without a basis, `D ψ` is the metric
+for any orthonormal basis `(eₖ)` (`flatDirac_eq_sum`). The covariant derivative at `x` depends only
+on the germ of the field at `x` (`covariantDeriv_congr_of_eventuallyEq`). It, and the sum
+`∑ₖ ∇_{eₖ} ∇_{eₖ}` of second covariant derivatives, commute with constant complex-linear maps
+(`covariantDeriv_continuousLinearMap_comp`,
+`sum_covariantDeriv_covariantDeriv_continuousLinearMap_comp`). Without a basis, `D ψ` is the metric
 trace of the Clifford pairing `(v, w) ↦ c(v) ∇_w ψ` (`AlgHom.cliffordPairing`, `flatDirac_def`).
 This is the Dirac operator of the twisted spinors on a flat chart in which the background
 connection is trivial. For `ψ = α u₀` with `u₀` constant it is the operator of the flat limiting
@@ -42,7 +46,9 @@ is additive in fields differentiable at the point (`flatDirac_add`) and affine i
 `D_{b + b'} ψ = D_b ψ + i c(b') ψ` (`flatDirac_add_connection`), where the Clifford multiplication
 `i c(b') φ` is the flat Dirac operator of the constant field `φ` for the connection `b'`
 (`flatDirac_const_eq_smul_ι`); it has norm `‖b'‖ ‖φ‖` (`norm_flatDirac_const`) and is
-locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Since the `c(eₖ)`
+locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Pulling a pair
+back along a dilation `z ↦ x₀ + c • z`, with connection form `z ↦ c • b (x₀ + c • z)`, multiplies
+the Dirac operator by `c` (`flatDirac_comp_add_smul`). Since the `c(eₖ)`
 satisfy the Clifford relations and the commutator of covariant derivatives is the
 curvature, `∇_v ∇_w ψ - ∇_w ∇_v ψ = i db(v, w) ψ` (`covariantDeriv_sub_swap`), the square of `D` is
 
@@ -54,7 +60,8 @@ inner product. Pairing with `ψ` turns the rough Laplacian into the Laplacian of
 
 `Δ |ψ|² / 2 = Re ⟪ψ, ∑ₖ ∇_{eₖ} ∇_{eₖ} ψ⟫ + ∑ₖ |∇_{eₖ} ψ|²`
 
-(`laplacian_norm_sq_eq`), with `Δ = div ∘ grad`. On the positive half-spinors of an oriented
+(`laplacian_norm_sq_eq`, and along a single direction `fderiv_fderiv_norm_sq_apply_self`), with
+`Δ = div ∘ grad`. On the positive half-spinors of an oriented
 four-space the Clifford action of `db` pairs with `ψ` through the quadratic two-form `q`,
 `Re ⟪ψ, i c₂(db) ψ⟫ = 4 ⟪q(ψ), db⟫` (`TauCeti.SeibergWitten.inner_quadraticTwoForm_eq_re_inner`),
 so a solution of the Dirac equation `D ψ = 0` taking a value in `W⁺` at `x` satisfies, at `x`,
@@ -190,11 +197,58 @@ theorem covariantDeriv_sum_apply [FiniteDimensional ℂ W] {κ : Type*} [Fintype
   rw [covariantDeriv_apply, H.fderiv]
   simp [Finset.smul_sum, ← Finset.sum_add_distrib, map_smul, LinearMap.map_smul_of_tower]
 
+/-- The covariant derivative at `x` only sees the germ of the field at `x`. -/
+theorem covariantDeriv_congr_of_eventuallyEq {f g : V → W} (h : f =ᶠ[𝓝 x] g) :
+    covariantDeriv b f x = covariantDeriv b g x := by
+  ext v
+  rw [covariantDeriv_apply, covariantDeriv_apply, h.fderiv_eq, h.eq_of_nhds]
+
 /-- The covariant derivative of a field vanishing near `x` vanishes at `x`. -/
 theorem covariantDeriv_eq_zero_of_eventuallyEq {φ : V → W} (h : φ =ᶠ[𝓝 x] 0) :
     covariantDeriv b φ x = 0 := by
   ext v
-  simp [covariantDeriv_apply, h.fderiv_eq, h.eq_of_nhds]
+  simp [covariantDeriv_congr_of_eventuallyEq h, covariantDeriv_apply]
+
+/-- The covariant derivative commutes with a constant complex-linear map: `∇_v (L ψ) = L (∇_v ψ)`.
+-/
+theorem covariantDeriv_continuousLinearMap_comp {W' : Type*} [NormedAddCommGroup W']
+    [NormedSpace ℂ W'] (L : W →L[ℂ] W') (hψ : DifferentiableAt ℝ ψ x) (v : V) :
+    covariantDeriv b (fun y ↦ L (ψ y)) x v = L (covariantDeriv b ψ x v) := by
+  have H : HasFDerivAt (fun y ↦ L (ψ y)) ((L.restrictScalars ℝ).comp (fderiv ℝ ψ x)) x :=
+    (L.restrictScalars ℝ).hasFDerivAt.comp x hψ.hasFDerivAt
+  rw [covariantDeriv_apply, covariantDeriv_apply, H.fderiv]
+  simp [map_smul]
+
+/-- The second covariant derivative commutes with a constant complex-linear map:
+`∇_v ∇_w (L ψ) = L (∇_v ∇_w ψ)`, for a field differentiable near `x` whose derivative is
+differentiable at `x`. -/
+theorem covariantDeriv_covariantDeriv_continuousLinearMap_comp {W' : Type*}
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (L : W →L[ℂ] W')
+    (hψ : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ ψ y) (hψ' : DifferentiableAt ℝ (fderiv ℝ ψ) x)
+    (hb : DifferentiableAt ℝ b x) (v w : V) :
+    covariantDeriv b (fun y ↦ covariantDeriv b (fun z ↦ L (ψ z)) y w) x v =
+      L (covariantDeriv b (fun y ↦ covariantDeriv b ψ y w) x v) := by
+  have heq : (fun y ↦ covariantDeriv b (fun z ↦ L (ψ z)) y w) =ᶠ[𝓝 x]
+      fun y ↦ L (covariantDeriv b ψ y w) :=
+    hψ.mono fun y hy ↦ covariantDeriv_continuousLinearMap_comp L hy w
+  rw [covariantDeriv_congr_of_eventuallyEq heq, covariantDeriv_continuousLinearMap_comp L
+    (differentiableAt_covariantDeriv_apply hψ.self_of_nhds hψ' hb w)]
+
+/-- The sum `∑ₖ ∇_{eₖ} ∇_{eₖ} ψ` of second covariant derivatives, which is minus the rough
+Laplacian when `(eₖ)` is an orthonormal basis, commutes with a constant complex-linear map, for a
+`C²` field. -/
+theorem sum_covariantDeriv_covariantDeriv_continuousLinearMap_comp {W' : Type*}
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (L : W →L[ℂ] W') (hψ : ContDiffAt ℝ 2 ψ x)
+    (hb : DifferentiableAt ℝ b x) {κ : Type*} [Fintype κ] (e : κ → V) :
+    ∑ k, covariantDeriv b (fun y ↦ covariantDeriv b (fun z ↦ L (ψ z)) y (e k)) x (e k) =
+      L (∑ k, covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x (e k)) := by
+  have hψ₁ : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ ψ y :=
+    (hψ.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
+  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
+    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun k _ ↦
+    covariantDeriv_covariantDeriv_continuousLinearMap_comp L hψ₁ hψ₂ hb (e k) (e k)
 
 end CovariantDeriv
 
@@ -230,6 +284,25 @@ private theorem re_inner_add_norm_sq_covariantDeriv (hψ : DifferentiableAt ℝ 
   linear_combination (2 * b x fun _ ↦ v) * h₂ (ψ x) (fderiv ℝ ψ x v) +
     (b x fun _ ↦ v) * real_inner_comm (fderiv ℝ ψ x v) (I • ψ x)
 
+/-- **The second derivative of `|ψ|²` through the covariant derivative**: for a `C²` spinor field
+and a differentiable connection form, along every vector `v`,
+
+`D² |ψ|² (v, v) = 2 (Re ⟪ψ, ∇_v ∇_v ψ⟫ + |∇_v ψ|²)`.
+
+The connection terms cancel because `|ψ|²` is gauge invariant. -/
+theorem fderiv_fderiv_norm_sq_apply_self (hψ : ContDiffAt ℝ 2 ψ x) (hb : DifferentiableAt ℝ b x)
+    (v : V) :
+    fderiv ℝ (fderiv ℝ fun y ↦ ‖ψ y‖ ^ 2) x v v =
+      2 * ((⟪ψ x, covariantDeriv b (fun y ↦ covariantDeriv b ψ y v) x v⟫_ℂ).re +
+        ‖covariantDeriv b ψ x v‖ ^ 2) := by
+  have hψ₁ : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
+  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
+    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  rw [re_inner_add_norm_sq_covariantDeriv hψ₁ hψ₂ hb]
+  let := InnerProductSpace.complexToReal (G := W)
+  simpa [real_inner_eq_re_inner ℂ, real_inner_self_eq_norm_sq, add_comm] using
+    fderiv_fderiv_norm_sq_sub_comp_apply (a := (0 : W)) hψ v v
+
 /-- **The Laplacian of `|ψ|²` through the covariant derivative**: for a `C²` spinor field and a
 differentiable connection form, in any orthonormal basis `(eₖ)`,
 
@@ -241,15 +314,9 @@ theorem laplacian_norm_sq_eq [FiniteDimensional ℝ V] (hψ : ContDiffAt ℝ 2 �
     Δ (fun y ↦ ‖ψ y‖ ^ 2) x =
       2 * ∑ k, ((⟪ψ x, covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x
         (e k)⟫_ℂ).re + ‖covariantDeriv b ψ x (e k)‖ ^ 2) := by
-  have hψ₁ : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
-  have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
-    (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ e, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [re_inner_add_norm_sq_covariantDeriv hψ₁ hψ₂ hb, iteratedFDeriv_two_apply]
-  let := InnerProductSpace.complexToReal (G := W)
-  simpa [real_inner_eq_re_inner ℂ, real_inner_self_eq_norm_sq, add_comm] using
-    fderiv_fderiv_norm_sq_sub_comp_apply (a := (0 : W)) hψ (e k) (e k)
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    simpa [iteratedFDeriv_two_apply] using fderiv_fderiv_norm_sq_apply_self hψ hb (e k)
 
 /-! ### The Dirac operator and the Weitzenböck formula -/
 
@@ -334,6 +401,16 @@ theorem flatDirac_const_eq_smul_ι (φ : W) :
   conv_rhs => rw [← e.sum_repr' v]
   simp [covariantDeriv_apply, hv, map_sum, Finset.smul_sum, real_inner_comm,
     LinearMap.map_smul_of_tower, smul_comm I]
+
+/-- **The flat Dirac operator under an affine dilation.** Pulling a pair `(b, ψ)` back along
+`z ↦ x₀ + c • z`, which turns the connection form into `z ↦ c • b (x₀ + c • z)`, multiplies the flat
+Dirac operator by `c`. No differentiability is needed. -/
+theorem flatDirac_comp_add_smul (x₀ : V) (c : ℝ)
+    (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (y : V) :
+    flatDirac ρ (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ ψ (x₀ + c • z)) y =
+      c • flatDirac ρ b ψ (x₀ + c • y) := by
+  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_comp_add_smul,
+    smul_apply, LinearMap.map_smul_of_tower, Finset.smul_sum]
 
 variable [FiniteDimensional ℂ W]
 

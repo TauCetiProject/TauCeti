@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.CompactSupp
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Pullback
 public import Mathlib.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
@@ -23,7 +24,8 @@ The resulting chart formula characterizes the oriented integral of such forms; o
 finite-dimensional normed space with a constant orientation it is the Haar integral of the
 coefficient in a positively oriented basis. On `ℝ` with its standard orientation
 `TauCeti.Manifold.Orientation.real` it is the Lebesgue integral of the value on `1`
-(`TauCeti.integralTopForm_real_eq_integral`).
+(`TauCeti.integralTopForm_real_eq_integral`). On a compact manifold the integral is additive, and
+integration of smooth top forms is a linear functional (`TauCeti.SmoothForm.integralTopFormₗ`).
 -/
 
 public section
@@ -50,13 +52,11 @@ theorem IsSmoothForm.integrableTopForm (hφ : IsSmoothForm I n φ)
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
   let : LocallyCompactSpace H := I.locallyCompactSpace
-  obtain ⟨m, β, u, B, hu, hcover⟩ := exists_finite_precompact_chart_cover (I := I) hc
-  apply φ.integrableTopForm_of_open_cover hc b β u (fun i ↦ (hu i).1)
-    (fun i ↦ by simpa only [extChartAt_source] using (hu i).2.1) hcover
-  intro i
-  exact (((φ.continuousOn_signedInChartAt b (β i) (fun _ ↦ 1) continuous_const
-    (hφ.continuousOn_inChartAt (β i))).mono (hu i).2.2.2.1).integrableOn_compact
-      (hu i).2.2.1 (μ := b.addHaar)).mono_set (hu i).2.2.2.2
+  obtain ⟨c, hc'⟩ := exists_chartCover_integrableOn (I := I) hc (ν := b.addHaar)
+    fun α ↦ φ.continuousOn_signedInChartAt b α (fun _ ↦ 1) continuous_const
+      (hφ.continuousOn_inChartAt α)
+  exact φ.integrableTopForm_of_open_cover hc b c.center c.domain c.isOpen_domain
+    (fun i ↦ by simpa only [extChartAt_source] using c.domain_subset i) c.covers hc'
 
 omit [FiniteDimensional ℝ E] in
 /-- Every positive signed preferred-chart coefficient of a compactly supported C0 form is
@@ -148,6 +148,23 @@ theorem integralTopForm_add_of_compactSpace [CompactSpace M] (o : Manifold.Orien
     {ψ : RoughForm I M ℝ k} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ) :
     integralTopForm o (φ + ψ) = integralTopForm o φ + integralTopForm o ψ :=
   integralTopForm_add o hφ hψ (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- On a compact manifold, integration of smooth top forms over an orientation, as a linear
+functional. -/
+def SmoothForm.integralTopFormₗ [CompactSpace M] (o : Manifold.Orientation I M (Fin k)) :
+    SmoothForm I M ℝ k →ₗ[ℝ] ℝ where
+  toFun φ := integralTopForm o φ.val
+  map_add' φ ψ := integralTopForm_add_of_compactSpace o (φ.isSmoothForm.of_le (by simp))
+    (ψ.isSmoothForm.of_le (by simp))
+  map_smul' c φ := by
+    rw [Submodule.coe_smul, integralTopForm_smul, smul_eq_mul, RingHom.id_apply]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+@[simp]
+theorem SmoothForm.integralTopFormₗ_apply [CompactSpace M] (o : Manifold.Orientation I M (Fin k))
+    (φ : SmoothForm I M ℝ k) : SmoothForm.integralTopFormₗ o φ = integralTopForm o φ.val :=
+  (rfl)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- On a compact manifold, the oriented integral against a fixed `C^n` top form `φ` is additive in

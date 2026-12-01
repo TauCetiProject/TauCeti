@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
-public import TauCeti.LinearAlgebra.BilinearForm.LagrangianBasis
+public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import Mathlib.LinearAlgebra.Basis.Prod
-import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
 
 /-!
 # Isotropic subspaces of an alternating form and the transitivity of its isometries
@@ -25,15 +25,15 @@ subspaces of every dimension up to half that of `V`, this says that the isotropi
 dimension `r` form a single nonempty orbit of the symplectic group when `2 * r ≤ dim V`, and that
 there are none otherwise.
 
-The argument is the standard one for the totally isotropic case of Witt's extension theorem.
-An isotropic `U` lies in a maximal isotropic subspace `L`, and `L` is
-self-orthogonal: a vector of the orthogonal complement of `L` outside `L` could be added to it,
-since an alternating form pairs every vector trivially with itself. A basis of `U` extends to a
-basis of `L`, which extends to a symplectic basis of `V` with the basis of `L` as its isotropic
-half (`LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_inl_eq`). The linear automorphism
-matching two such symplectic bases preserves `B`, since both have Gram matrix `Matrix.J`, and it
-carries the first isotropic subspace onto the second. Nothing here divides by two, so all results
-hold in characteristic two.
+An isotropic `U` lies in a maximal isotropic subspace `L`, and `L` is self-orthogonal: a vector of
+the orthogonal complement of `L` outside `L` could be added to it, since an alternating form pairs
+every vector trivially with itself. A basis of `U` extends to a basis of `L`, which extends to a
+symplectic basis of `V` with the basis of `L` as its isotropic half
+(`LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_inl_eq`). Transitivity is the totally
+isotropic case of Witt's extension theorem
+(`LinearMap.BilinForm.IsAlt.exists_isometryEquiv_extend`): any linear isomorphism between two
+isotropic subspaces preserves the form, which vanishes on both, so it extends to an isometry.
+Nothing here divides by two, so all results hold in characteristic two.
 
 ## Main results
 
@@ -66,25 +66,11 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm
 
 /-- Every isotropic submodule of an alternating form lies in a self-orthogonal submodule. A
 maximal isotropic submodule containing it, which exists by Zorn's lemma, is self-orthogonal. No
-finiteness or nondegeneracy is needed. -/
+finiteness or nondegeneracy is needed. This is the case of scalar values of
+`LinearMap.IsAlt.exists_le_eq_orthogonalBilin`. -/
 theorem IsAlt.exists_le_eq_orthogonal (hB : B.IsAlt) {U : Submodule R M}
     (hU : U ≤ B.orthogonal U) : ∃ L, U ≤ L ∧ L = B.orthogonal L := by
-  -- The supremum of a nonempty chain of isotropic submodules is isotropic, since any two of its
-  -- vectors lie in a common member of the chain.
-  have hchain : ∀ c ⊆ {W | U ≤ W ∧ W ≤ B.orthogonal W}, IsChain (· ≤ ·) c →
-      ∀ W ∈ c, ∃ ub ∈ {W | U ≤ W ∧ W ≤ B.orthogonal W}, ∀ W' ∈ c, W' ≤ ub := by
-    intro c hcS hc W hW
-    refine ⟨sSup c, ⟨(hcS hW).1.trans (le_sSup hW), fun x hx ↦ ?_⟩, fun _ ↦ le_sSup⟩
-    refine mem_orthogonal_iff.mpr fun y hy ↦ ?_
-    obtain ⟨W₁, hW₁, hx⟩ := (mem_sSup_of_directed ⟨W, hW⟩ hc.directedOn).mp hx
-    obtain ⟨W₂, hW₂, hy⟩ := (mem_sSup_of_directed ⟨W, hW⟩ hc.directedOn).mp hy
-    obtain ⟨W₃, hW₃, h₁, h₂⟩ := hc.directedOn W₁ hW₁ W₂ hW₂
-    exact mem_orthogonal_iff.mp ((hcS hW₃).2 (h₁ hx)) y (h₂ hy)
-  obtain ⟨L, hUL, ⟨-, hL⟩, hmax⟩ := zorn_le_nonempty₀ _ hchain U ⟨le_rfl, hU⟩
-  refine ⟨L, hUL, le_antisymm hL fun v hv ↦ ?_⟩
-  have hle : L ⊔ R ∙ v ≤ L :=
-    hmax ⟨hUL.trans le_sup_left, hB.sup_span_singleton_le_orthogonal hL hv⟩ le_sup_left
-  exact hle (mem_sup_right (mem_span_singleton_self v))
+  simpa only [orthogonal] using LinearMap.IsAlt.exists_le_eq_orthogonalBilin hB hU
 
 end CommRing
 
@@ -101,6 +87,15 @@ theorem eq_orthogonal_iff_two_mul_finrank_eq (hnd : B.Nondegenerate) {U : Submod
   have hle := Submodule.finrank_le U
   refine ⟨fun h ↦ ?_, fun h ↦ eq_of_le_of_finrank_le hU (by omega)⟩
   rw [← h] at horth
+  omega
+
+/-- An isotropic complement of a self-orthogonal subspace is itself self-orthogonal. -/
+theorem eq_orthogonal_of_isCompl_of_le_orthogonal (hnd : B.Nondegenerate)
+    {L Y : Submodule K V} (hL : L = B.orthogonal L)
+    (hc : IsCompl L Y) (hY : Y ≤ B.orthogonal Y) : Y = B.orthogonal Y := by
+  apply (eq_orthogonal_iff_two_mul_finrank_eq hnd hY).2
+  have := (eq_orthogonal_iff_two_mul_finrank_eq hnd hL.le).1 hL
+  have := finrank_add_eq_of_isCompl hc
   omega
 
 /-- For an alternating form on a finite-dimensional space, there are isotropic subspaces of every
@@ -156,26 +151,16 @@ theorem; it holds in every characteristic, including two. -/
 theorem IsAlt.exists_isometryEquiv_map_eq (hB : B.IsAlt) (hnd : B.Nondegenerate)
     {U₁ U₂ : Submodule K V} (h₁ : U₁ ≤ B.orthogonal U₁) (h₂ : U₂ ≤ B.orthogonal U₂)
     (h : finrank K U₁ = finrank K U₂) : ∃ g : B.IsometryEquiv B, U₁.map (g : V →ₗ[K] V) = U₂ := by
-  obtain ⟨m, hm⟩ := hB.even_finrank hnd
-  have hr := two_mul_finrank_le_finrank_of_le_orthogonal hnd h₁
-  let e₁ : Basis (Fin (finrank K U₁)) K U₁ := finBasisOfFinrankEq K U₁ rfl
-  let e₂ : Basis (Fin (finrank K U₁)) K U₂ := finBasisOfFinrankEq K U₂ h.symm
-  have hdim : 2 * (Fintype.card (Fin (finrank K U₁)) + Fintype.card (Fin (m - finrank K U₁))) =
-      finrank K V := by
-    simp only [Fintype.card_fin]
-    omega
-  obtain ⟨b₁, hb₁, he₁⟩ := hB.exists_basis_toMatrix_eq_J_inl_inl_eq hnd e₁ h₁ hdim
-  obtain ⟨b₂, hb₂, he₂⟩ := hB.exists_basis_toMatrix_eq_J_inl_inl_eq hnd e₂ h₂ hdim
-  -- The automorphism matching the two symplectic bases preserves `B`.
-  let g := b₁.isometryEquivOfToMatrixEq b₂ (hb₁.trans hb₂.symm)
-  refine ⟨g, ?_⟩
-  -- Both subspaces are spanned by the first vectors of their symplectic bases.
-  have hspan (U : Submodule K V) (e : Basis (Fin (finrank K U₁)) K U) :
-      span K (Set.range fun i ↦ (e i : V)) = U :=
-    (span_range_subtype_eq_top_iff U fun i ↦ (e i).property).mp e.span_eq
-  rw [← hspan U₁ e₁, ← hspan U₂ e₂, map_span, ← Set.range_comp]
-  refine congrArg (fun v ↦ span K (Set.range v)) (funext fun i ↦ ?_)
-  simp [g, ← he₁, ← he₂]
+  -- Any linear isomorphism `U₁ ≃ U₂` preserves the form, which vanishes on both.
+  let f := LinearEquiv.ofFinrankEq U₁ U₂ h
+  obtain ⟨g, hg⟩ := hB.exists_isometryEquiv_extend hnd hB hnd rfl (U₂.subtype ∘ₗ f.toLinearMap)
+    (U₂.injective_subtype.comp f.injective) fun x y => by
+      simp [mem_orthogonal_iff.1 (h₂ (f y).property) _ (f x).property,
+        mem_orthogonal_iff.1 (h₁ y.property) _ x.property]
+  refine ⟨g, le_antisymm ?_ fun y hy => ⟨f.symm ⟨y, hy⟩, (f.symm ⟨y, hy⟩).property, ?_⟩⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    simp [hg ⟨x, hx⟩]
+  · simpa using hg (f.symm ⟨y, hy⟩)
 
 end Field
 

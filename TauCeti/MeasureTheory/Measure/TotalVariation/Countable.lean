@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
@@ -32,6 +33,13 @@ probability measures is at most two, not one.
 
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`, `MeasureTheory.tvDist_eq_tsum_abs_singleton`:
   extended and real total variation distances as singleton series;
+* `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
+  squared total variation distance by the cardinality times the squared ℓ² distance of the
+  singleton masses;
+* `MeasureTheory.measureReal_singleton_false`: on `Bool`, the mass at `false` is the total mass
+  minus the mass at `true`;
+* `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_true`: on `Bool`, for measures of equal total
+  mass, the distance is twice the difference of the masses at `true`;
 * `MeasureTheory.iSup_measure_sub_eq_tsum_singleton`,
   `MeasureTheory.measure_setOf_lt_sub_eq_tsum_singleton`: event excess on countable spaces and
   its attainment on `{x | ν {x} < μ {x}}`;
@@ -85,6 +93,35 @@ theorem tvDist_eq_tsum_abs_singleton :
   simp
 
 end TotalVariation
+
+/-- On a finite type, the squared total variation distance is at most the cardinality times the
+sum of the squared differences of singleton masses, by the Cauchy–Schwarz inequality applied to
+`tvDist_eq_tsum_abs_singleton`. -/
+theorem tvDist_sq_le_card_mul_sum_sq {α : Type*} [MeasurableSpace α] [Fintype α]
+    [MeasurableSingletonClass α] (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    tvDist μ ν ^ 2 ≤ Fintype.card α * ∑ x, (μ.real {x} - ν.real {x}) ^ 2 := by
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
+  simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+    (f := fun x => |μ.real {x} - ν.real {x}|)
+
+/-- On `Bool`, the mass of a finite measure at `false` is its total mass minus its mass at
+`true`. -/
+theorem measureReal_singleton_false {μ : Measure Bool} [IsFiniteMeasure μ] :
+    μ.real {false} = μ.real Set.univ - μ.real {true} := by
+  rw [← measureReal_compl (measurableSet_singleton true), Bool.compl_singleton, Bool.not_true]
+
+/-- On `Bool`, the total variation distance between two finite measures of the same total mass
+(e.g. two probability measures) is twice the absolute difference of their masses at `true`. -/
+theorem tvDist_eq_two_mul_abs_measureReal_true {μ ν : Measure Bool} [IsFiniteMeasure μ]
+    (h : μ Set.univ = ν Set.univ) :
+    tvDist μ ν = 2 * |μ.real {true} - ν.real {true}| := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
+  have huniv : μ.real Set.univ = ν.real Set.univ := by simp only [measureReal_def, h]
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, Fintype.sum_bool,
+    measureReal_singleton_false (μ := μ), measureReal_singleton_false (μ := ν), huniv,
+    show ν.real Set.univ - μ.real {true} - (ν.real Set.univ - ν.real {true}) =
+      -(μ.real {true} - ν.real {true}) by ring,
+    abs_neg, two_mul]
 
 section Excess
 

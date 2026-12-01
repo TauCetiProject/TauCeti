@@ -29,6 +29,7 @@ over commutative semirings, needs commutativity.
 * `LaurentPolynomial.coeff_mul_T`: `(f * T n).coeff d = f.coeff (d - n)`.
 * `LaurentPolynomial.T_mul_eq_self_iff`: a nonzero Laurent polynomial is fixed by multiplication
   by `T n` only for `n = 0`.
+* `LaurentPolynomial.mul_T_eq_mul_T_iff`: cancelling a monomial from both sides of an equation.
 * `LaurentPolynomial.invert_T_mul_eq_self_iff`: if a nonzero Laurent polynomial `f` is fixed by
   `invert`, then `T n * f` is fixed by `invert` only for `n = 0`.
 * `LaurentPolynomial.coeff_C_mul`: constants scale coefficients. For natural-number constants
@@ -37,6 +38,7 @@ over commutative semirings, needs commutativity.
 * `LaurentPolynomial.coeff_C_mul_T`: the coefficients of `a Tⁿ`.
 * `LaurentPolynomial.coeff_one`: the coefficients of `1`.
 * `LaurentPolynomial.coeff_trunc`: `(trunc f).coeff n = f.coeff (n : ℤ)`.
+* `LaurentPolynomial.coeff_toLaurent_natCast`: `p.toLaurent.coeff (n : ℤ) = p.coeff n`.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
@@ -69,6 +71,12 @@ theorem T_mul_eq_self_iff {n : ℤ} {f : R[T;T⁻¹]} : T n * f = f ↔ n = 0 �
       (mt (isOfFinAddOrder_iff_eq_zero n).mp hn) h
   · rintro (rfl | rfl) <;> simp [T_zero]
 
+/-- Cancelling a monomial: `p * T c' = q * T c` exactly when `p = q * T (c - c')`. -/
+theorem mul_T_eq_mul_T_iff {p q : R[T;T⁻¹]} {c c' : ℤ} :
+    p * T c' = q * T c ↔ p = q * T (c - c') := by
+  refine Iff.trans ?_ (isUnit_T c').mul_left_inj
+  rw [mul_assoc q, ← T_add, sub_add_cancel]
+
 /-- Left multiplication by a constant scales every coefficient. -/
 @[simp]
 theorem coeff_C_mul (t : R) (f : R[T;T⁻¹]) (d : ℤ) : (C t * f).coeff d = t * f.coeff d := by
@@ -87,6 +95,11 @@ theorem coeff_one (d : ℤ) : (1 : R[T;T⁻¹]).coeff d = if d = 0 then 1 else 0
 /-- Truncation retains every coefficient of nonnegative exponent. -/
 @[simp]
 theorem coeff_trunc (f : R[T;T⁻¹]) (n : ℕ) : (trunc f).coeff n = f.coeff (n : ℤ) := (rfl)
+
+/-- The inclusion of polynomials keeps the coefficient of every natural exponent. -/
+theorem coeff_toLaurent_natCast (p : Polynomial R) (n : ℕ) :
+    p.toLaurent.coeff (n : ℤ) = p.coeff n :=
+  Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective p.coeff n
 
 end Semiring
 
@@ -141,7 +154,7 @@ theorem leadingCoeff_toLaurent (p : Polynomial R) :
     simp only [support_coeff_toLaurent, Finset.sup_map, Function.comp_def,
       Nat.castEmbedding_apply, WithBot.map_coe, Polynomial.support]
   rw [leadingCoeff, hd, Polynomial.degree_eq_natDegree hp, Nat.cast_withBot, WithBot.map_coe,
-    Function.leftInverse_invFun WithBot.coe_injective, ← coeff_trunc, Polynomial.trunc_toLaurent,
+    Function.leftInverse_invFun WithBot.coe_injective, coeff_toLaurent_natCast,
     Polynomial.coeff_natDegree]
 
 /-- Shifting an arbitrary Laurent polynomial preserves its highest coefficient. -/

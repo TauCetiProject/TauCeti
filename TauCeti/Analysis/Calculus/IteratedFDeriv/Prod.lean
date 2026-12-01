@@ -40,7 +40,9 @@ For a function `g` on a normed space `E` and a normed algebra `A`, the product
 iterated derivative has norm at most `‖z.2‖ ‖D^k g (z.1)‖ + k ‖D^(k-1) g (z.1)‖`
 (`TauCeti.norm_iteratedFDeriv_snd_mul_comp_fst_le`). The fibrewise multiplication
 `z ↦ (z.1, z.2 * g z.1)` therefore has `k`-th iterated derivative of norm at most the maximum of `1`
-and this bound when `1 ≤ k` (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`).
+and this bound when `1 ≤ k` (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`). If
+`‖z.2‖ ≤ Θ` and the derivatives of `g` of order at most `k` are bounded by `C ≥ 1`, this is at most
+`(Θ + k) C` (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le`).
 -/
 
 public section
@@ -148,6 +150,14 @@ theorem norm_iteratedFDeriv_prod_right_le (hf : ContDiffAt 𝕜 n f (p, x)) (m :
   exact (iteratedFDeriv 𝕜 m f (p, x)).norm_compContinuous_linearIsometry_le
     fun _ ↦ LinearIsometry.inr 𝕜 P E
 
+/-- An iterated derivative in the first variable is bounded by the total iterated derivative:
+`‖Dᵐ (q ↦ f (q, x)) p‖ ≤ ‖Dᵐ f (p, x)‖` when `f` is `C^n` at `(p, x)` and `m ≤ n`. -/
+theorem norm_iteratedFDeriv_prod_left_le (hf : ContDiffAt 𝕜 n f (p, x)) (m : ℕ) (hm : m ≤ n) :
+    ‖iteratedFDeriv 𝕜 m (fun q ↦ f (q, x)) p‖ ≤ ‖iteratedFDeriv 𝕜 m f (p, x)‖ := by
+  rw [hf.iteratedFDeriv_prod_left m hm]
+  exact (iteratedFDeriv 𝕜 m f (p, x)).norm_compContinuous_linearIsometry_le
+    fun _ ↦ LinearIsometry.inl 𝕜 P E
+
 end ContDiffAt
 
 namespace ContDiff
@@ -225,6 +235,25 @@ theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le {g : E → A} {k : �
     ContinuousMultilinearMap.opNorm_prod]
   exact max_le_max (norm_iteratedFDeriv_fst_le_one hk z)
     (norm_iteratedFDeriv_snd_mul_comp_fst_le hg z)
+
+/-- **Derivative bound for a fibrewise multiplication by a bounded function.** For `g : E → A` of
+class `C^k` with `1 ≤ k`, if `‖z.2‖ ≤ Θ` and `‖D^j g (z.1)‖ ≤ C` for all `j ≤ k`, with `1 ≤ C`,
+then the `k`-th iterated derivative of `w ↦ (w.1, w.2 * g w.1)` on `E × A` has norm at most
+`(Θ + k) C` at `z`. -/
+theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le {g : E → A} {k : ℕ}
+    (hg : ContDiff 𝕜 k g) (hk : 1 ≤ k) {z : E × A} {Θ C : ℝ} (hz : ‖z.2‖ ≤ Θ) (hC : 1 ≤ C)
+    (hD : ∀ j, j ≤ k → ‖iteratedFDeriv 𝕜 j g z.1‖ ≤ C) :
+    ‖iteratedFDeriv 𝕜 k (fun w : E × A ↦ (w.1, w.2 * g w.1)) z‖ ≤ (Θ + k) * C := by
+  have hΘ : 0 ≤ Θ := (norm_nonneg _).trans hz
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  refine (norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le hg hk z).trans (max_le ?_ ?_)
+  · nlinarith
+  · calc ‖z.2‖ * ‖iteratedFDeriv 𝕜 k g z.1‖ + (k : ℝ) * ‖iteratedFDeriv 𝕜 (k - 1) g z.1‖
+        ≤ Θ * C + k * C := by
+          gcongr
+          · exact hD k le_rfl
+          · exact hD (k - 1) (Nat.sub_le k 1)
+      _ = (Θ + k) * C := by ring
 
 end Product
 

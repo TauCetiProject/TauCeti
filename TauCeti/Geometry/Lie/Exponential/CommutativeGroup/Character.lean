@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Commutative
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import TauCeti.Analysis.SpecialFunctions.Complex.UnitaryAddChar
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -53,6 +55,8 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
 ## Main definitions
 
 * `TauCeti.periodLattice I G`: the period lattice `Λ_ℤ = (2π)⁻¹ ker(exp)`.
+* `TauCeti.periodLatticeMap I G`: the period lattice, read in the Lie algebra `T₁G` of tangent
+  vectors at the identity, where `TauCeti.mulInvariantExp` is the exponential.
 * `ContinuousMonoidHom.lieWeight χ`: the real weight `α_χ` of a circle character.
 
 ## Main results
@@ -60,12 +64,16 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
 * `TauCeti.mem_periodLattice`: `X ∈ Λ_ℤ ↔ exp(2π X) = 1`.
 * `TauCeti.isZLattice_periodLattice`, `TauCeti.isIntegralLattice_periodLattice`: for compact `G`,
   the period lattice is a full lattice, and `𝔤` is its real scalar extension.
+* `TauCeti.mulInvariantExp_two_pi_smul_eq_one_iff`, `TauCeti.isIntegralLattice_periodLatticeMap`:
+  the same description and integrality of the period lattice in `T₁G`.
 * `ContinuousMonoidHom.lieMap_mem_periodLattice`: continuous homomorphisms preserve period lattices.
 * `ContinuousMonoidHom.apply_lieExp_eq_circleExp_lieWeight`, `ContinuousMonoidHom.eq_lieWeight`:
   the defining identity `χ (exp X) = Circle.exp (α_χ X)`, and uniqueness of a functional
   satisfying it.
 * `ContinuousMonoidHom.lieWeight_mul`, `ContinuousMonoidHom.lieWeight_comp`: weights are additive
   in the character and natural in the group.
+* `ContinuousMonoidHom.exists_linearMap_apply_mulInvariantExp_eq`: real weights of characters of a
+  subgroup `K`, on a linear subspace of `𝔤` that `exp` maps into `K`.
 * `ContinuousMonoidHom.lieWeight_lie`, `ContinuousMonoidHom.lieWeight_Ad`: weights vanish on
   brackets and are adjoint-invariant, including for noncommutative groups.
 * `ContinuousMonoidHom.exists_lieWeight_apply_eq_intCast_mul_of_mem_ker`,
@@ -144,6 +152,39 @@ instance discreteTopology_periodLattice : DiscreteTopology (periodLattice I G) :
     (by fun_prop)
     (fun X Y h ↦ Subtype.ext (smul_right_injective _ two_pi_pos.ne' (congrArg Subtype.val h)))
 
+/-! ### The period lattice in the Lie algebra -/
+
+variable (I G) in
+/-- The period lattice `Λ_ℤ = {X | exp (2π X) = 1}` (`TauCeti.periodLattice`), a lattice of
+left-invariant derivations, mapped into the Lie algebra `𝔤 = T₁G` of tangent vectors at `1`. -/
+noncomputable def periodLatticeMap : periodLattice I G →+ E :=
+  ((leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint).toLinearMap.toAddMonoidHom.comp
+      (periodLattice I G).subtype : periodLattice I G →+ GroupLieAlgebra I G)
+
+variable (I G) in
+@[simp]
+theorem periodLatticeMap_apply (X : periodLattice I G) :
+    periodLatticeMap I G X = leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint X :=
+  (rfl)
+
+variable (I G) in
+/-- `exp (2π ξ) = 1` exactly when `ξ` lies in the period lattice. -/
+theorem mulInvariantExp_two_pi_smul_eq_one_iff (ξ : E) :
+    mulInvariantExp (I := I) (G := G) ((2 * π) • ξ) = 1 ↔ ξ ∈ Set.range (periodLatticeMap I G) := by
+  let ε := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  -- `exp (2π ε X) = lieExp (2π X)`, where the scalar multiplications of `E` and `𝔤` agree.
+  have hexp (X : LeftInvariantDerivation I G) :
+      mulInvariantExp (I := I) (G := G) ((2 * π) • (ε X : E)) = lieExp ((2 * π) • X) := by
+    rw [lieExp_eq_mulInvariantExp, map_smul]
+  refine ⟨fun hξ ↦ ?_, ?_⟩
+  · obtain ⟨X, rfl⟩ := ε.surjective ξ
+    exact ⟨⟨X, mem_periodLattice.2 ((hexp X).symm.trans hξ)⟩, rfl⟩
+  · rintro ⟨X, rfl⟩
+    exact (hexp X).trans (mem_periodLattice.1 X.property)
+
 section Compact
 
 variable [IsTopologicalGroup G] [CompactSpace G]
@@ -173,6 +214,13 @@ period lattice.** -/
 theorem isIntegralLattice_periodLattice :
     Toric.IsIntegralLattice (periodLattice I G).subtype :=
   Toric.isIntegralLattice_subtype_of_isZLattice (periodLattice I G).toIntSubmodule
+
+variable (I G) in
+/-- The period lattice of a compact commutative Lie group, read in `𝔤`, is an integral lattice. -/
+theorem isIntegralLattice_periodLatticeMap : Toric.IsIntegralLattice (periodLatticeMap I G) :=
+  (Toric.isIntegralLattice_congr (AddEquiv.refl _)
+    (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint) fun _ ↦ rfl).1 isIntegralLattice_periodLattice
 
 end Compact
 
@@ -358,6 +406,43 @@ theorem lieWeight_circleExpGenerator_eq_intCast_iff (f : Circle →ₜ* Circle) 
       rw [hf, ContinuousMonoidHom.zpow_apply, coe_id, id_eq]
     rw [h, lieWeight_zpow, lieWeight_id_circle, LinearMap.smul_apply, LinearEquiv.coe_coe,
       circleLieAlgebraEquiv_apply_generator, zsmul_one]
+
+/-! ### Real weights of characters of subgroups -/
+
+section Subgroup
+
+variable [IsMulCommutative G]
+
+/-- **Real weights of characters of a subgroup.** Let `S` be a linear subspace of the Lie algebra
+`𝔤` of a commutative Lie group whose exponentials lie in a subgroup `K`. Every continuous character
+`χ` of `K` is `e^{i ℓ}` on `exp(S)`, for a real-linear functional `ℓ` on `S`: `exp` is a
+continuous homomorphism on the commutative group `G`, so `ξ ↦ χ (exp ξ)` is a continuous unitary
+character of `S`. -/
+theorem exists_linearMap_apply_mulInvariantExp_eq {K : Subgroup G} (χ : K →ₜ* Circle)
+    {S : Submodule ℝ E}
+    (hS : ∀ ξ ∈ S, mulInvariantExp (I := I) (G := G) (ξ : GroupLieAlgebra I G) ∈ K) :
+    ∃ ℓ : S →ₗ[ℝ] ℝ, ∀ ξ : S, χ ⟨_, hS ξ ξ.property⟩ = Circle.exp (ℓ ξ) := by
+  -- `ξ ↦ exp ξ` is a continuous homomorphism from `S` to `K`.
+  let e : S → K := fun ξ ↦ ⟨_, hS ξ ξ.property⟩
+  have he (ξ η : S) : e (ξ + η) = e ξ * e η := Subtype.ext <| by
+    have h := congrArg Additive.toMul (map_add (mulInvariantExpAddMonoidHom I G) (ξ : E) η)
+    simp only [mulInvariantExpAddMonoidHom_apply, toMul_ofMul, toMul_add] at h
+    -- The coercions of `S` and of `K` commute with `+` and `*` by definition.
+    exact h
+  have hcont : Continuous e := Continuous.subtype_mk
+    ((contMDiff_mulInvariantExp (I := I) (G := G)).continuous.comp continuous_subtypeVal) _
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  let ψ : AddChar S ℂ :=
+    { toFun := fun ξ ↦ (χ (e ξ) : ℂ)
+      map_zero_eq_one' := by
+        rw [show e 0 = 1 from Subtype.ext (mulInvariantExp_zero (I := I) (G := G)), map_one,
+          Circle.coe_one]
+      map_add_eq_mul' := fun ξ η ↦ by rw [he, map_mul, Circle.coe_mul] }
+  obtain ⟨ℓ, hℓ⟩ := AddChar.exists_eq_exp_mul_I ψ
+    (continuous_subtypeVal.comp ((map_continuous χ).comp hcont)) fun ξ ↦ Circle.norm_coe _
+  exact ⟨ℓ.toLinearMap, fun ξ ↦ Circle.ext ((hℓ ξ).trans (Circle.coe_exp _).symm)⟩
+
+end Subgroup
 
 /-! ### Integrality of weights -/
 
