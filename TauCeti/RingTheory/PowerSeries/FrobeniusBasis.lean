@@ -519,6 +519,7 @@ theorem frobeniusAssembly_frobeniusCoord (f : R⟦X⟧) :
     (frobeniusBasis R p)).symm_apply_apply f
 
 /-- **Frobenius basis expansion:** `∑ i < p, (1 + X) ^ i * φ(cᵢ(f)) = f`. -/
+@[simp]
 theorem sum_one_add_X_pow_mul_frobeniusSubst_frobeniusCoord (f : R⟦X⟧) :
     ∑ i : Fin p, (1 + X) ^ (i : ℕ) * frobeniusSubst R p (frobeniusCoord R p i f) = f := by
   rw [← frobeniusAssembly_apply]
