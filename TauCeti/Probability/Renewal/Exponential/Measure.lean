@@ -27,8 +27,10 @@ These are the measure-level forms of the expected-count identities of
 `TauCeti.Probability.Renewal.Exponential.Basic` and of the intensity identity
 `TauCeti.Probability.bind_renewalArrivalMeasure_of_expMeasure`: the proof realizes the
 exponential increments on the canonical product space and identifies the intensity of the
-arrival measure in two ways. A zero rate is allowed. Then `nnrealExpMeasure 0 = 0`, the
-renewal measure is `δ₀`, and both sides vanish once `δ₀` is removed.
+arrival measure in two ways. The convolution identities then follow from the Lebesgue-measure
+case `TauCeti.Probability.renewalConv_smul_nnvolume`. A zero rate is allowed. Then
+`nnrealExpMeasure 0 = 0`, the renewal measure is `δ₀`, and both sides vanish once `δ₀` is
+removed.
 
 ## Main statements
 
@@ -105,28 +107,7 @@ theorem renewalConv_renewalMeasure_sub_dirac_nnrealExpMeasure (r : ℝ≥0) (h :
     (t : ℝ≥0) :
     renewalConv h ((nnrealExpMeasure r).renewalMeasure - Measure.dirac 0) t =
       r * ∫ x in (0 : ℝ)..t, h x.toNNReal := by
-  have he : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
-    NNReal.isEmbedding_coe.measurableEmbedding (NNReal.range_coe ▸ measurableSet_Ici)
-  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Iic (t : ℝ) = Iic t := by
-    ext s
-    simp
-  -- Transfer the integral to the real line and reflect `[0, t]` about its midpoint.
-  have hint : ∫ s in Iic t, h (t - s) ∂nnvolume = ∫ x in (0 : ℝ)..t, h x.toNNReal := by
-    calc ∫ s in Iic t, h (t - s) ∂nnvolume
-        = ∫ s in ((↑) : ℝ≥0 → ℝ) ⁻¹' Iic (t : ℝ), h (t - (s : ℝ).toNNReal) ∂nnvolume := by
-          simp only [hpre, Real.toNNReal_coe]
-      _ = ∫ x in Icc 0 (t : ℝ), h (t - x.toNNReal) := by
-          rw [← he.setIntegral_map (fun x ↦ h (t - x.toNNReal)), map_coe_nnvolume,
-            Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ici]
-      _ = ∫ x in (0 : ℝ)..t, h (t - x).toNNReal := by
-          rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le t.coe_nonneg]
-          refine intervalIntegral.integral_congr fun x hx ↦ ?_
-          rw [uIcc_of_le t.coe_nonneg] at hx
-          simp only [NNReal.sub_def, Real.coe_toNNReal x hx.1]
-      _ = ∫ x in (0 : ℝ)..t, h x.toNNReal := by
-          simp [intervalIntegral.integral_comp_sub_left (fun x ↦ h x.toNNReal) (t : ℝ)]
-  rw [renewalMeasure_sub_dirac_nnrealExpMeasure, renewalConv_def, Measure.restrict_smul,
-    integral_smul_measure, hint, ENNReal.coe_toReal, smul_eq_mul]
+  rw [renewalMeasure_sub_dirac_nnrealExpMeasure, renewalConv_smul_nnvolume, ENNReal.coe_toReal]
 
 /-- **The key renewal limit for exponential increments.** For the exponential law of rate `r`,
 the convolution of `h` with `U - δ₀` converges to `r ∫₀^∞ h` whenever `h` is integrable on
@@ -136,8 +117,7 @@ theorem tendsto_renewalConv_renewalMeasure_sub_dirac_nnrealExpMeasure (r : ℝ�
     {h : ℝ≥0 → ℝ} (hint : IntegrableOn (fun x : ℝ ↦ h x.toNNReal) (Ioi 0)) :
     Tendsto (renewalConv h ((nnrealExpMeasure r).renewalMeasure - Measure.dirac 0)) atTop
       (𝓝 (r * ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
-  rw [funext (renewalConv_renewalMeasure_sub_dirac_nnrealExpMeasure r h)]
-  exact ((intervalIntegral_tendsto_integral_Ioi 0 hint
-    (NNReal.tendsto_coe_atTop.2 tendsto_id)).const_mul _)
+  rw [renewalMeasure_sub_dirac_nnrealExpMeasure, ← ENNReal.coe_toReal r]
+  exact tendsto_renewalConv_smul_nnvolume _ hint
 
 end TauCeti.Probability

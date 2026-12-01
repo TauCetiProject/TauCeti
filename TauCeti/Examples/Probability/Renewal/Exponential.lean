@@ -47,9 +47,11 @@ example (r t h : ℝ≥0) :
     NNReal.coe_mul, NNReal.coe_add]
   ring
 
-/-- The reciprocal mean of the exponential increments of rate `r` is `r`: the renewal
-increments `m(t + h) - m(t) = r * h` are `h` times the reciprocal mean, as the nonlattice
-renewal theorem predicts. The zero rate is included: its mean is zero. -/
+/-- For a positive rate `r`, the reciprocal mean of the exponential increments is `r`: the
+renewal increments `m(t + h) - m(t) = r * h` are `h` times the reciprocal mean, as the
+nonlattice renewal theorem predicts. At the zero rate the measure is zero, so its mean is zero
+and the reciprocal mean is `∞`; the identity holds there only by the convention
+`ENNReal.toReal ∞ = 0`. -/
 example (r : ℝ≥0) : ((∫⁻ x, (x : ℝ≥0∞) ∂nnrealExpMeasure r)⁻¹).toReal = r := by
   rw [lintegral_coe_nnrealExpMeasure, ENNReal.toReal_inv, ENNReal.toReal_ofReal (by positivity),
     inv_inv]
