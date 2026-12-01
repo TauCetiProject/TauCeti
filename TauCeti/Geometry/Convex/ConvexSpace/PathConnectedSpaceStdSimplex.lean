@@ -51,6 +51,7 @@ lemma homeomorphI_symm_weights_zero (t : unitInterval) :
 
 /-- Reversing the vertices of the standard `1`-simplex reverses its parametrization by the unit
 interval. -/
+@[simp]
 lemma map_fin_rev_homeomorphI_symm (t : unitInterval) :
     (homeomorphI.symm t).map Fin.rev = homeomorphI.symm (unitInterval.symm t) := by
   apply homeomorphI.injective

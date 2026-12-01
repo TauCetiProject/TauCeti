@@ -123,7 +123,15 @@ opposite `F.op` of a functor with the opposite of the nerve of `F`. -/
 lemma opIso_hom_naturality {D : Type u} [Category.{v} D] (F : C ⥤ D) :
     nerveMap F.op ≫ (opIso D).hom = (opIso C).hom ≫ SSet.opFunctor.map (nerveMap F) := by
   ext n G
-  -- Both sides reverse the string `G` and apply `F` to its objects and arrows.
-  rfl
+  induction n using Opposite.rec with | op n => ?_
+  induction n using SimplexCategory.rec with | _ n => ?_
+  apply (nerve D).opObjEquiv.injective
+  -- Both sides send the vertex `i` of the string `G` to `F.obj (unop (G.obj i.rev))`, and its
+  -- arrows to the images under `F` of the opposite arrows of `G`, up to identity transports.
+  -- This is definitional: `nerveMap` postcomposes with `F` and `opIso` applies
+  -- `ComposableArrows.opEquivalence`, which commute on the nose (Mathlib's
+  -- `Functor.mapComposableArrowsOpIso` is `Iso.refl _`).
+  exact ComposableArrows.ext (fun _ ↦ rfl)
+    (fun _ _ ↦ ((Category.id_comp _).trans (Category.comp_id _)).symm)
 
 end CategoryTheory.nerve

@@ -68,17 +68,13 @@ private noncomputable def opToToSSetObjToTop : X.op ⟶ TopCat.toSSet.obj |X| wh
     induction m using Opposite.rec with | op m => ?_
     induction n using SimplexCategory.rec with | _ n => ?_
     induction m using SimplexCategory.rec with | _ m => ?_
-    obtain ⟨θ⟩ := f
     ext x
-    apply (TopCat.toSSetObjEquiv _ _).injective
-    ext w
-    simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply, TypeCat.ofHom_apply,
-      Equiv.apply_symm_apply, ContinuousMap.coe_mk, X.op_map]
-    rw [toTopObjMk_map, StdSimplex.map_rev_map_fin_rev]
-    -- The singular simplicial set acts by precomposition with `StdSimplex.map θ`
-    -- (`TopCat.toSSetObjEquiv_symm_naturality`, which holds by `rfl`), and `opObjEquiv` is the
-    -- identity of simplices.
-    rfl
+    simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply, TypeCat.ofHom_apply]
+    -- The singular simplicial set acts by precomposition with `StdSimplex.map`.
+    refine (congrArg _ (ContinuousMap.ext fun w ↦ ?_)).trans
+      (TopCat.toSSetObjEquiv_symm_naturality f.unop _).symm
+    rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.coe_mk, ContinuousMap.coe_mk,
+      X.op_map, Equiv.apply_symm_apply, toTopObjMk_map, StdSimplex.map_rev_map_fin_rev]
 
 /-- The continuous map `|X.op| ⟶ |X|` sending the point of an `n`-simplex `x` of `X.op` with
 barycentric coordinates `w` to the point of `x`, as a simplex of `X`, with the reversed
