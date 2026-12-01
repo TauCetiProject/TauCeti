@@ -32,10 +32,6 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C] [HasZero
 
 attribute [local instance] Functor.preservesInitialObject_of_preservesZeroMorphisms
 
-/-- Forgetting the differential is strong monoidal for the total tensor product of complexes. -/
-noncomputable instance forgetMonoidal : (forget C c).Monoidal :=
-  Monoidal.fromInducedMonoidal _ (Monoidal.inducingFunctorData C c)
-
 /-- The unit map of `forget` compares the two objects concentrated in degree zero. -/
 theorem forget_ε : Functor.LaxMonoidal.ε (forget C c) = (tensorUnitIso C c).hom :=
   (rfl)

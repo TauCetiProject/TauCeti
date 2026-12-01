@@ -29,9 +29,7 @@ variable (R : Type v) [CommRing R] (C : Type u)
 
 /-- Objects of a DG category viewed with the enrichment in graded modules obtained by forgetting
 the differentials of all its Hom complexes. -/
--- The object accessors use the same underlying type across imports.
-@[expose]
-noncomputable def DGUnderlyingGradedCategory :=
+noncomputable abbrev DGUnderlyingGradedCategory :=
   TransportEnrichment (HomologicalComplex.forget (ModuleCat.{v} R) (ComplexShape.up ℤ)) C
 
 namespace DGUnderlyingGradedCategory
@@ -45,16 +43,6 @@ noncomputable abbrev of (X : C) : DGUnderlyingGradedCategory R C := X
 noncomputable abbrev underlying (X : DGUnderlyingGradedCategory R C) : C := X
 
 variable [DGCategory R C]
-
-/-- Transport the DG enrichment along the forgetful functor. The Hom field computes on the
-original DG Hom complex so homogeneous morphisms use the same modules in both enrichments. -/
-@[reducible]
-noncomputable instance instEnrichedCategory :
-    EnrichedCategory (GradedObject ℤ (ModuleCat.{v} R)) (DGUnderlyingGradedCategory R C) :=
-  { (inferInstance : EnrichedCategory (GradedObject ℤ (ModuleCat.{v} R))
-      (TransportEnrichment
-        (HomologicalComplex.forget (ModuleCat.{v} R) (ComplexShape.up ℤ)) C)) with
-    Hom X Y := (dgHomComplex R (underlying R X) (underlying R Y)).X }
 
 /-- The enriched Hom object is the graded object of the original Hom complex. Its `n`-th
 component is the module of degree-`n` DG morphisms. -/
