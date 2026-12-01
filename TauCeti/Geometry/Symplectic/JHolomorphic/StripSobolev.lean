@@ -12,11 +12,9 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.ODE.BoundaryValue.Eigenbasis
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.Sobolev.Strip.ProductSection
-import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
-import TauCeti.Geometry.Symplectic.CompatibleMetric
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ChordEigenbasis
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -41,11 +39,11 @@ For transverse Lagrangian `L₀` and `L₁` it is moreover onto, hence an isomor
 (`TauCeti.StripSobolev.isInvertible_cauchyRiemann`). Its range has no orthogonal complement
 (`TauCeti.StripSobolev.eq_zero_of_forall_inner_cauchyRiemann_eq_zero`), by separation of
 variables: `J d/dt` on paths `[0, 1] → V` with boundary values in `L₀` and `L₁` has an orthonormal
-eigenbasis with nonzero eigenvalues `λ` (`TauCeti.Analysis.ODE.BoundaryValue.Eigenbasis`), whose
-members are smooth (`TauCeti.PathSobolev.exists_hasDerivAt_and_valueL_ae_eq_of_derivL_eq`); on the
-product section `φ(s) e(t)` the operator acts as `(φ' + λ φ) e`, so the pairing of an orthogonal
-section `η` with `e` on the segments `{s} × [0, 1]` solves `A' = λ A` weakly with bounded local
-integrals, and vanishes; and these pairings with a Hilbert basis determine `η`
+eigenbasis of smooth eigenfunctions with nonzero eigenvalues `λ`
+(`TauCeti.Floer.exists_hilbertBasis_hasDerivAt_eq_neg_smul`); on the product section
+`φ(s) e(t)` the operator acts as `(φ' + λ φ) e`, so the pairing of an orthogonal section `η` with
+`e` on the segments `{s} × [0, 1]` solves `A' = λ A` weakly with bounded local integrals, and
+vanishes; and these pairings with a Hilbert basis determine `η`
 (`TauCeti.Analysis.Sobolev.Strip.ProductSection`).
 
 Adding a continuous zeroth-order term `A` that vanishes for `|s|` large, the operator
@@ -75,7 +73,8 @@ Lagrangian boundary conditions
   `TauCeti.StripSobolev.isInvertible_cauchyRiemann`: with transverse Lagrangian boundary subspaces
   the Cauchy--Riemann operator is onto, hence an isomorphism `W^{1,2} ≃ L²`.
 * `TauCeti.StripSobolev.isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff`:
-  `∂s + J ∂t + A` with `A` compactly supported in `s` is Fredholm of index `0`.
+  `∂s + J ∂t + A` with `A` compactly supported in `s` and transverse Lagrangian boundary subspaces
+  is Fredholm of index `0`.
 
 ## References
 
@@ -475,64 +474,6 @@ section Surjective
 variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 variable {ω : SymplecticForm V} {J : AlmostComplexStructure V} {L₀ L₁ : Submodule ℝ V}
 
-local notation "μ₁" => (volume.restrict (Ioc (0 : ℝ) 1))
-
-/-- **Eigenfunctions of `J d/dt` at transverse Lagrangian boundary conditions.** With `J`
-compatible with `ω` and `L₀`, `L₁` transverse Lagrangian subspaces, `L²((0, 1], V)` has a Hilbert
-basis `b` of functions agreeing on `(0, 1]` with solutions of `e' = -λ J e` on the line, that is
-`J e' = λ e`, with `λ ≠ 0`, `e 0 ∈ L₀` and `e 1 ∈ L₁`. -/
-private theorem exists_hilbertBasis_hasDerivAt_eq_neg_smul (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
-    (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁) :
-    ∃ (ι : Type u) (b : HilbertBasis ι ℝ (Lp V 2 μ₁)) (e : ι → ℝ → V) (lam : ι → ℝ), ∀ i,
-      lam i ≠ 0 ∧ (∀ t, HasDerivAt (e i) ((-lam i) • J (e i t)) t) ∧ e i 0 ∈ L₀ ∧ e i 1 ∈ L₁ ∧
-        (b i : ℝ → V) =ᵐ[μ₁] e i := by
-  set Jc : V →L[ℝ] V := LinearMap.toContinuousLinearMap J.toLinearMap
-  have hJJ (v : V) : Jc (Jc v) = -v := J.apply_apply v
-  have hJinv : Jc.IsInvertible := by
-    simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
-  have hiso {L : Submodule ℝ V} (hL' : ω.IsLagrangian L) : ∀ u ∈ L, ∀ v ∈ L, ⟪Jc u, v⟫ = 0 :=
-    fun u hu v hv ↦ by
-      rw [LinearMap.coe_toContinuousLinearMap',
-        SymplecticForm.inner_apply_left_eq_of_apply_apply_eq_inner hg]
-      exact SymplecticForm.mem_orthogonal_iff.1
-        (SymplecticForm.isIsotropic_iff_le.1 hL'.isIsotropic hv) u hu
-  have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V := by
-    have h₀ := hL₀.two_mul_finrank
-    have h₁ := hL₁.two_mul_finrank
-    omega
-  have hSymm : ∀ᵐ t ∂μ₁, ∀ u v : V,
-      ⟪(0 : Lp (V →L[ℝ] V) ∞ μ₁) t u, Jc v⟫ = ⟪Jc u, (0 : Lp (V →L[ℝ] V) ∞ μ₁) t v⟫ :=
-    (Lp.coeFn_zero ..).mono fun t ht u v ↦ by
-      rw [ht]
-      simp
-  obtain ⟨ι, b, x, lam, c, hc, hx⟩ :=
-    PathSobolev.exists_hilbertBasis_compLpL_comp_boundaryValueOperator_eq_smul
-      (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg) hJinv (hiso hL₀)
-      (hiso hL₁) hSymm (PathSobolev.isInvertible_boundaryValueOperator_zero hL hdim)
-  suffices key : ∀ i, ∃ e : ℝ → V, lam i ≠ 0 ∧ (∀ t, HasDerivAt e ((-lam i) • J (e t)) t) ∧
-      e 0 ∈ L₀ ∧ e 1 ∈ L₁ ∧ (b i : ℝ → V) =ᵐ[μ₁] e by
-    choose e he using key
-    exact ⟨ι, b, e, lam, he⟩
-  intro i
-  obtain ⟨hxb, hcl, hxl⟩ := hx i
-  -- `J x' = λ x` in `L²` gives `x' = -λ J x`, so `x` is a classical solution of `e' = -λ J e`.
-  have hd : PathSobolev.derivL L₀ L₁ (x i) =
-      ((-lam i) • Jc).compLpL 2 μ₁ (PathSobolev.valueL L₀ L₁ (x i)) := by
-    rw [ContinuousLinearMap.comp_apply, PathSobolev.boundaryValueOperator_zero_apply, ← hxb]
-      at hxl
-    have hxl' := congrArg (fun y : Lp V 2 μ₁ ↦ (y : ℝ → V)) hxl
-    refine Lp.ext ?_
-    filter_upwards [Jc.coeFn_compLpL (p := 2) (PathSobolev.derivL L₀ L₁ (x i)),
-      ((-lam i) • Jc).coeFn_compLpL (p := 2) (PathSobolev.valueL L₀ L₁ (x i)),
-      Lp.coeFn_smul (lam i) (PathSobolev.valueL L₀ L₁ (x i))] with t h1 h2 h3
-    have h6 := congrArg Jc (show Jc ((PathSobolev.derivL L₀ L₁ (x i) : ℝ → V) t) =
-        lam i • (PathSobolev.valueL L₀ L₁ (x i) : ℝ → V) t by rw [← h1, hxl', h3, Pi.smul_apply])
-    rw [hJJ, map_smul] at h6
-    rw [h2, smul_apply, neg_smul, ← h6, neg_neg]
-  obtain ⟨e, he, he₀, he₁, hve⟩ :=
-    PathSobolev.exists_hasDerivAt_and_valueL_ae_eq_of_derivL_eq hL hdim hd
-  exact ⟨e, fun h0 ↦ by rw [h0, abs_zero] at hcl; linarith, he, he₀, he₁, hxb ▸ hve⟩
-
 omit [FiniteDimensional ℝ V] in
 /-- On the product section `φ(s) e(t)`, for a solution `e` of `e' = -λ J e`, the Cauchy--Riemann
 operator acts by `(φ' + λ φ) e`. -/
@@ -606,9 +547,8 @@ Sobolev space `W^{1,2}` of the strip with boundary values in `L₀` and `L₁`, 
 
 The proof separates variables. The operator `J d/dt` on paths `[0, 1] → V` with boundary values in
 `L₀` and `L₁` has an orthonormal eigenbasis of `L²((0, 1], V)` with nonzero eigenvalues `λ`
-(`TauCeti.PathSobolev.exists_hilbertBasis_compLpL_comp_boundaryValueOperator_eq_smul`), whose
-members are smooth solutions `e` of `J e' = λ e` with `e 0 ∈ L₀`, `e 1 ∈ L₁`
-(`TauCeti.PathSobolev.exists_hasDerivAt_and_valueL_ae_eq_of_derivL_eq`). On the test section
+whose members are smooth solutions `e` of `J e' = λ e` with `e 0 ∈ L₀`, `e 1 ∈ L₁`
+(`TauCeti.Floer.exists_hilbertBasis_hasDerivAt_eq_neg_smul`). On the test section
 `φ(s) e(t)` the operator acts as `(φ' + λ φ) e`, so the slice pairing `s ↦ ∫₀¹ ⟪e, η(s, ·)⟫` is a
 distributional solution of `A' = λ A` with uniformly bounded integrals over unit intervals, hence
 zero (`MeasureTheory.LocallyIntegrable.ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero`). The
@@ -617,7 +557,7 @@ slice pairings with a Hilbert basis vanishing, `η` vanishes
 theorem eq_zero_of_forall_inner_cauchyRiemann_eq_zero (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁)
     {η : Lp V 2 stripMeasure} (h : ∀ x, ⟪cauchyRiemann J L₀ L₁ x, η⟫ = 0) : η = 0 := by
-  obtain ⟨ι, b, e, lam, he⟩ := exists_hilbertBasis_hasDerivAt_eq_neg_smul hg hL₀ hL₁ hL
+  obtain ⟨ι, b, e, lam, he⟩ := Floer.exists_hilbertBasis_hasDerivAt_eq_neg_smul hg hL₀ hL₁ hL
   refine Lp.ext ((ae_eq_zero_of_forall_slice_inner_ae_eq_zero (Lp.memLp η) b fun i ↦ ?_).trans
     (Lp.coeFn_zero ..).symm)
   obtain ⟨hlam, hde, he₀, he₁, hbe⟩ := he i
