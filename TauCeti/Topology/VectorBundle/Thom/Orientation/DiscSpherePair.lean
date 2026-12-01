@@ -53,7 +53,11 @@ induced by `φ` (`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiber
 (`gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality`). It is the naturality of
 the twisted Thom isomorphism along `φ`
 (`thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairMapOfFiberwise`)
-transported to the disc-sphere pairs.
+transported to the disc-sphere pairs. Since the vertical maps and the bottom map are isomorphisms,
+and both disc-sphere pairs have zero homology below the rank, `φ_*` is an isomorphism on
+`Hₙ(-; k)` in every degree `n`
+(`isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise`), with no continuity assumption on
+the inverses `(φ b)⁻¹`.
 
 A map of pairs `ψ : (D_ρ(E), S_ρ(E)) ⟶ (X, A)` which is an isomorphism on homology, such as the
 characteristic map of the disc bundle attached along `S_ρ(E)` to a closed subspace `A`, then gives
@@ -102,6 +106,9 @@ coefficients being the direct sum of the changes along the isomorphisms `o(E' j)
   `singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_naturality`, in the
   namespace `TauCeti.VectorBundleOrientationCover`: naturality of these identifications along
   bundle isomorphisms.
+* `isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise`, in the namespace
+  `TauCeti.VectorBundleOrientationCover`: bundle isomorphisms induce isomorphisms on the homology
+  of disc-sphere pairs.
 
 ## References
 
@@ -185,6 +192,29 @@ theorem gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality (p 
     TopPair.singularHomologyMap_comp, Category.assoc,
     thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairMapOfFiberwise,
     Category.assoc]
+
+include hρ hρ' in
+/-- **Bundle isomorphisms induce isomorphisms on the homology of disc-sphere pairs.** Let
+`φ b : E'_b ≃ E_b` be a fibrewise isomorphism of real vector bundles over `B` with continuous
+total-space map, carrying a fibre gauge `ρ'` of `E'` to a fibre gauge `ρ` of `E`. Then the map of
+disc-sphere pairs of `φ` induces an isomorphism on `Hₙ(-; k)` in every degree `n`, over every
+commutative ring `k`. The inverses `(φ b)⁻¹` need not have a continuous total-space map: from the
+rank on, the twisted Thom isomorphisms turn the map into the change of coefficients along the
+isomorphism `o(E') ≅ o(E)` induced by `φ`, and below the rank both groups vanish. -/
+theorem isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap
+      (gaugeDiscSpherePairMapOfFiberwise (g := ContinuousMap.id B) hφ hρρ') (ModuleCat.of k k)
+        n) := by
+  rcases lt_or_ge n (finrank ℝ F) with hn | hn
+  · exact isIso_of_source_target_iso_zero _
+      (isZero_singularHomology_gaugeDiscSpherePair hρ' _ hn).isoZero
+      (isZero_singularHomology_gaugeDiscSpherePair hρ _ hn).isoZero
+  · obtain ⟨p, rfl⟩ : ∃ p, n = p + finrank ℝ F := ⟨n - finrank ℝ F, by omega⟩
+    have hnat := gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality
+      (Fintype.card_fin _) k (Module.finBasis ℝ F).orientation hρ hφ hρ' hρρ' p
+    rw [← Iso.eq_comp_inv, ← twistedHomologyCoefficientIso_inv] at hnat
+    rw [hnat]
+    infer_instance
 
 end DiscSpherePair
 
