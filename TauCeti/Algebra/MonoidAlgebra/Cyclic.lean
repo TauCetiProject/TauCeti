@@ -54,6 +54,7 @@ and the kernel computation identifies the finite levels `ℤ_p[Γ ⧸ U]` of tha
 * `TauCeti.MonoidAlgebra.aeval_of_sub_one_surjective`,
   `TauCeti.MonoidAlgebra.ker_aeval_of_sub_one`: evaluation at `σ - 1` is a surjection
   `R[X] → R[C]` with kernel `((1 + X) ^ |C| - 1)`.
+* `TauCeti.MonoidAlgebra.aeval_of_surjective`: evaluation at `σ` is a surjection `R[X] → R[C]`.
 -/
 
 public section
@@ -202,6 +203,14 @@ theorem aeval_of_sub_one_surjective (hσ : ∀ x, x ∈ Subgroup.zpowers σ) :
     ← span_range_of_sub_one_pow_eq_top hσ, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
   exact ⟨X ^ (i : ℕ), by simp⟩
+
+/-- Evaluation at a generator `σ` of the finite cyclic group `C` is a surjection `R[X] → R[C]`:
+every element of the group algebra is a polynomial in `σ`. -/
+theorem aeval_of_surjective (hσ : ∀ x, x ∈ Subgroup.zpowers σ) :
+    Function.Surjective (aeval (MonoidAlgebra.of R C σ) : R[X] →ₐ[R] MonoidAlgebra R C) := by
+  intro y
+  obtain ⟨P, rfl⟩ := aeval_of_sub_one_surjective hσ y
+  exact ⟨P.comp (X - 1), by rw [aeval_comp, map_sub, aeval_X, map_one]⟩
 
 /-- Evaluation at an element `τ` of infinite order is injective on `R[X]`: the powers of `τ` are
 linearly independent in the monoid algebra `R[M]` of a left-cancellative monoid. -/
