@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Independence.ZeroOne
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
-import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.Process.Tail.InfinitePi
 
 /-!
 # K-systems
@@ -105,7 +105,7 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
     simp only [mem_Ici] at hi ⊢
     omega
   generates s hs := by
-    refine ⟨s, ?_, Eventually.of_forall fun _ ↦ Iff.rfl⟩
+    refine ⟨s, ?_, by rfl⟩
     rw [← cylinderEvents_univ] at hs
     refine MeasureTheory.cylinderEvents_le_iff.2 (fun k _ ↦ ?_) s hs
     refine Measurable.mono ?_ (le_iSup _ k.natAbs) le_rfl
@@ -119,32 +119,24 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
   tail_trivial s hs := by
     by_cases hp : IsProbabilityMeasure p
     swap
-    · have hp' : ¬ ∀ _ : ℤ, IsProbabilityMeasure p := fun h ↦ hp (h 0)
-      left
-      rw [Measure.infinitePi, dite_eq_right hp', FunLike.coe_zero, Pi.zero_apply]
-    have hle (i : ℕ) : MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA ≤ MeasurableSpace.pi :=
-      (measurable_pi_apply (i : ℤ)).comap_le
-    have hind : iIndep (fun i : ℕ ↦ MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA)
-        (Measure.infinitePi fun _ : ℤ ↦ p) :=
-      ((Probability.iIndepFun_eval_infinitePi fun _ : ℤ ↦ p).precomp Nat.cast_injective).iIndep
-    -- The tail lies in the tail σ-algebra of the coordinates at nonnegative times.
-    have htail : MeasurableSet[limsup (fun i : ℕ ↦
-        MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA) atTop] s := by
-      rw [limsup_eq_iInf_iSup_of_nat', MeasurableSpace.measurableSet_iInf]
-      intro n
-      have hn := MeasurableSpace.measurableSet_iInf.1 hs n
+    · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ hp (h 0)]
+      exact Or.inl rfl
+    -- The tail of the future is a tail event of the product: each finite `Λ` lies below some `n`.
+    have ht : MeasurableSet[Probability.tailEvents] s := by
+      refine Probability.measurableSet_tailEvents_iff.2 fun Λ ↦ ?_
+      obtain ⟨m, hm⟩ := Λ.bddAbove
+      have hn := MeasurableSpace.measurableSet_iInf.1 hs (m.toNat + 1)
       rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, shift_iterate,
         comap_shift_cylinderEvents] at hn
-      suffices h : cylinderEvents ((n • (1 : ℤ) + ·) '' Ici 0) ≤
-          ⨆ i : ℕ, MeasurableSpace.comap (fun x : ℤ → A ↦ x ↑(i + n)) mA from h s hn
-      refine MeasureTheory.cylinderEvents_le_iff.2 fun j hj ↦ ?_
-      obtain ⟨i, hi, rfl⟩ := hj
-      lift i to ℕ using hi
-      refine Measurable.of_comap_le (le_iSup_of_le i (le_of_eq ?_))
-      rw [nsmul_one, Nat.cast_add, add_comm]
-    rcases measure_zero_or_one_of_measurableSet_limsup_atTop hle hind htail with h | h
+      refine cylinderEvents_mono ?_ s hn
+      rintro _ ⟨i, hi, rfl⟩ hΛ
+      have := hm hΛ
+      simp only [mem_Ici, nsmul_one] at hi this
+      omega
+    rcases Probability.infinitePi_eq_zero_or_one_of_measurableSet_tailEvents
+        (P := fun _ : ℤ ↦ p) ht with h | h
     · exact Or.inl h
-    · exact Or.inr ((prob_compl_eq_zero_iff (limsup_le_iSup.trans (iSup_le hle) s htail)).2 h)
+    · exact Or.inr ((prob_compl_eq_zero_iff (Probability.tailEvents_le_pi s ht)).2 h)
 
 /-- **Two-sided Bernoulli shifts are K-systems** (Sarig2023, Proposition 3.5). -/
 theorem isKSystem_shiftEquiv_infinitePi (p : Measure A) :
