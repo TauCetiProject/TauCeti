@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.DiscBundle
-import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -25,9 +24,10 @@ not yet `Θ` composed with a self-map of the disc-sphere pair `(D_ε, S_ε)`.
 
 This file deforms it into one, the linear stages of Milnor's comparison of the cells of two Morse
 charts, carried out over the whole critical submanifold. Let `T` be a map of the total space of `ν`
-which is continuous near the zero section, keeps the zero section in the zero section and does not
-raise the normal Hessian of negative normal vectors: `Hessₛ (T v, T v) ≤ Hessₛ (v, v)` for
-`v ∈ ν⁻`. Write `w = T v` and `P⁻ w` for the component of `w` in `ν⁻` along `ν⁺`.
+which is continuous on an open neighbourhood `W` of the zero section, keeps the zero section in the
+zero section and does not raise the normal Hessian of the negative normal vectors of `W`:
+`Hessₛ (T v, T v) ≤ Hessₛ (v, v)` for `v ∈ W ∩ ν⁻`. Write `w = T v` and `P⁻ w` for the component
+of `w` in `ν⁻` along `ν⁺`.
 
 1. Contracting the positive component, `t ↦ P⁻ w + (1 - t) (w - P⁻ w)` deforms `w` to `P⁻ w`. The
    two components are orthogonal for the normal Hessian, which is nonnegative on `ν⁺`, so the
@@ -38,17 +38,18 @@ raise the normal Hessian of negative normal vectors: `Hessₛ (T v, T v) ≤ Hes
    `Hessₛ (P⁻ w, P⁻ w) ≤ Hessₛ (v, v) ≤ 0`, the factor `ρ` lies in `[0, 1]` and the normal Hessian
    stays at most `Hessₛ (v, v)`.
 
-For small `ε` the two stages give a homotopy from `Θ ∘ T` to `Θ ∘ R` on `D_ε` along which `f` stays
-at most `c + ½ Hessₛ (v, v)`
+For small `ε` the disc bundle `D_ε` lies in `W`, and the two stages give a homotopy from `Θ ∘ T`
+to `Θ ∘ R` on `D_ε` along which `f` stays at most `c + ½ Hessₛ (v, v)`
 (`IsNondegenerateCriticalSubmanifold.exists_homotopy_comp_negativeComponentRescale`). So it keeps
 `S_ε` in the sublevel `{f ≤ c - ε}` and `D_ε` in `{f ≤ c}`. The rescaled negative component `R v`
 lies in `ν⁻` and has the normal Hessian of `v`
 (`IsNondegenerateCriticalSubmanifold.normalHessian_negativeComponentRescale`), so `R` carries `D_ε`
-into `D_ε` and `S_ε` into `S_ε`, and it is continuous wherever `T` is
-(`IsNondegenerateCriticalSubmanifold.continuousOn_negativeComponentRescale`). Hence, as maps of
-pairs `(D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, `Θ ∘ T` is homotopic to `Θ` composed with the
-self-map `R` of `(D_ε, S_ε)`. At each nonzero `v ∈ ν⁻`, `R v` is a positive multiple of `P⁻ (T v)`
-(`IsNondegenerateCriticalSubmanifold.negativeComponentRescale_def`).
+into `D_ε` and `S_ε` into `S_ε`. It is continuous on any set of negative normal vectors on which
+`T` is continuous and does not raise the normal Hessian
+(`IsNondegenerateCriticalSubmanifold.continuousOn_negativeComponentRescale`), so on `D_ε`. Hence,
+as maps of pairs `(D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, `Θ ∘ T` is homotopic to `Θ` composed
+with the self-map `R` of `(D_ε, S_ε)`. At each nonzero `v ∈ ν⁻`, `R v` is a positive multiple of
+`P⁻ (T v)` (`IsNondegenerateCriticalSubmanifold.negativeComponentRescale_def`).
 
 For an isolated critical point the stages are those of `HasFDerivAt.exists_negativeDisc_homotopy`,
 which deforms the negative block further to its polar factor. Here the radial rescaling replaces the
@@ -67,11 +68,12 @@ continuously with the base point, and ends at a self-map of `(D_ε, S_ε)`.
 * `IsNondegenerateCriticalSubmanifold.mapsTo_negativeComponentRescale_negativeDiscBundle` and
   `IsNondegenerateCriticalSubmanifold.mapsTo_negativeComponentRescale_negativeSphereBundle`: it maps
   `D_ε` and `S_ε` into themselves.
-* `IsNondegenerateCriticalSubmanifold.continuousOn_negativeComponentRescale`: it is continuous
-  wherever `T` is.
+* `IsNondegenerateCriticalSubmanifold.continuousOn_negativeComponentRescale`: it is continuous on
+  any set of negative normal vectors on which `T` is continuous and does not raise the normal
+  Hessian.
 * `IsNondegenerateCriticalSubmanifold.exists_homotopy_comp_negativeComponentRescale`: on small
-  negative disc bundles, `Θ ∘ T` is homotopic to `Θ ∘ R` through maps along which `f` stays at most
-  `c + ½ Hessₛ (v, v)`.
+  negative disc bundles, which lie in `W`, `Θ ∘ T` is homotopic to `Θ ∘ R` through maps along which
+  `f` stays at most `c + ½ Hessₛ (v, v)`.
 
 All of these are in the namespace `TauCeti.SmoothEmbedding`.
 
@@ -89,13 +91,6 @@ noncomputable section
 open Bundle Set Topology
 open scoped ContDiff Manifold
 
-/-- For `p ≤ q ≤ 0` the rescaling factor `√(q / p)` lies in `[0, 1]`. -/
-private theorem sqrt_div_le_one_of_le_of_nonpos {p q : ℝ} (hpq : p ≤ q) (hq : q ≤ 0) :
-    √(q / p) ≤ 1 := by
-  rcases (hpq.trans hq).lt_or_eq with hp | hp
-  · exact Real.sqrt_le_one.2 ((div_le_one_of_neg hp).2 hpq)
-  · simp [hp]
-
 /-- Along the rescaling `t ↦ (1 - t) + t √(q / p)` of a vector with quadratic value `p ≤ q ≤ 0`,
 the quadratic value stays at most `q`. -/
 private theorem sq_mul_le_of_le_of_nonpos {p q t : ℝ} (hpq : p ≤ q) (hq : q ≤ 0)
@@ -103,7 +98,7 @@ private theorem sq_mul_le_of_le_of_nonpos {p q t : ℝ} (hpq : p ≤ q) (hq : q 
   rcases (hpq.trans hq).lt_or_eq with hp | hp
   · have hqp : 0 ≤ q / p := div_nonneg_of_nonpos hq hp.le
     have hρ := Real.sqrt_nonneg (q / p)
-    have hρ₁ := sqrt_div_le_one_of_le_of_nonpos hpq hq
+    have hρ₁ := Real.sqrt_le_one.2 ((div_le_one_of_neg hp).2 hpq)
     have hlam : √(q / p) ≤ (1 - t) + t * √(q / p) := by nlinarith
     have hsq : q / p ≤ ((1 - t) + t * √(q / p)) ^ 2 :=
       (Real.sq_sqrt hqp).symm.le.trans (pow_le_pow_left₀ hρ hlam 2)
@@ -170,17 +165,6 @@ theorem negativeComponentRescale_snd_mem :
   rw [negativeComponentRescale_def]
   exact Submodule.smul_mem _ _ (h.negativeNormalProjection_apply_mem hn g _)
 
-/-- The normal Hessian of the negative component of a normal vector is at most that of the
-vector: the components are orthogonal for the normal Hessian, which is nonnegative on the positive
-normal space. -/
-private theorem negativeNormalProjection_normalHessian_le {s : S}
-    (w : i.isImmersion.NormalSpace s hn) :
-    h.normalHessian hn s (h.negativeNormalProjection hn g s w)
-      (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
-  rw [h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w]
-  linarith [h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
-    (h.sub_negativeNormalProjection_apply_mem hn g w)]
-
 /-- **The rescaled negative component has the normal Hessian of `v`.** If `v` is a negative normal
 vector and `Hessₛ (T v, T v) ≤ Hessₛ (v, v)`, then the rescaled negative component of `T` at `v` has
 normal Hessian `Hessₛ (v, v)`. -/
@@ -212,9 +196,13 @@ private theorem scale_mem_Icc (hv : v.snd ∈ h.negativeNormalSpace hn g v.proj)
   have hρ₀ := Real.sqrt_nonneg (h.normalHessian hn v.proj v.snd v.snd /
       h.normalHessian hn (T v).proj (h.negativeNormalProjection hn g (T v).proj (T v).snd)
         (h.negativeNormalProjection hn g (T v).proj (T v).snd))
-  have hρ₁ := sqrt_div_le_one_of_le_of_nonpos
-    ((h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv)
-    (h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv)
+  have hpq := (h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv
+  have hq := h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv
+  have hρ₁ : √(h.normalHessian hn v.proj v.snd v.snd /
+      h.normalHessian hn (T v).proj (h.negativeNormalProjection hn g (T v).proj (T v).snd)
+        (h.negativeNormalProjection hn g (T v).proj (T v).snd)) ≤ 1 := by
+    rw [Real.sqrt_le_one, ← neg_div_neg_eq]
+    exact div_le_one_of_le₀ (neg_le_neg hpq) (neg_nonneg.2 (hpq.trans hq))
   exact ⟨by nlinarith [ht.1, ht.2], by nlinarith [ht.1, ht.2]⟩
 
 /-- The rescaled negative component carries the negative disc bundle `D_ε` into itself, for a map
@@ -243,60 +231,16 @@ theorem mapsTo_negativeComponentRescale_negativeSphereBundle {ε : ℝ}
     ⟨h.negativeComponentRescale_snd_mem hn g T v, ?_⟩
   rwa [h.normalHessian_negativeComponentRescale hn g T v hv₁ (hT v hv)]
 
-/-- Rescale the negative component of a normal vector by `a` and its positive component by `b`. -/
-private def scaleComponents (a b : ℝ) (w : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
-    TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn :=
-  ⟨w.proj, a • h.negativeNormalProjection hn g w.proj w.snd +
-    b • (w.snd - h.negativeNormalProjection hn g w.proj w.snd)⟩
-
-/-- Rescaling the components fixes the zero section. -/
-private theorem scaleComponents_zeroSection (a b : ℝ) (s : S) :
-    h.scaleComponents hn g a b (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) =
-      zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s :=
-  calc h.scaleComponents hn g a b (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s)
-      _ = ⟨s, a • h.negativeNormalProjection hn g s 0 +
-          b • (0 - h.negativeNormalProjection hn g s 0)⟩ := (rfl)
-      _ = ⟨s, 0⟩ := by rw [map_zero, smul_zero, sub_zero, smul_zero, add_zero]
-
-/-- Rescaling the components of a normal vector rescales their normal Hessians, which add up to
-that of the rescaled vector. -/
-private theorem normalHessian_smul_add_smul {s : S} (a b : ℝ)
-    (w : i.isImmersion.NormalSpace s hn) :
-    h.normalHessian hn s (a • h.negativeNormalProjection hn g s w +
-        b • (w - h.negativeNormalProjection hn g s w))
-      (a • h.negativeNormalProjection hn g s w + b • (w - h.negativeNormalProjection hn g s w)) =
-      a ^ 2 * h.normalHessian hn s (h.negativeNormalProjection hn g s w)
-          (h.negativeNormalProjection hn g s w) +
-        b ^ 2 * h.normalHessian hn s (w - h.negativeNormalProjection hn g s w)
-          (w - h.negativeNormalProjection hn g s w) := by
-  have hu := h.negativeNormalProjection_apply_mem hn g w
-  have hr := h.sub_negativeNormalProjection_apply_mem hn g w
-  have h₁ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
-  have h₂ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
-  rw [(h.isSymm_normalHessian hn s).eq] at h₂
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h₁, h₂]
-  ring
-
-private theorem normalHessian_scaleComponents (a b : ℝ)
-    (w : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
-    h.normalHessian hn (h.scaleComponents hn g a b w).proj (h.scaleComponents hn g a b w).snd
-        (h.scaleComponents hn g a b w).snd =
-      a ^ 2 * h.normalHessian hn w.proj (h.negativeNormalProjection hn g w.proj w.snd)
-          (h.negativeNormalProjection hn g w.proj w.snd) +
-        b ^ 2 * h.normalHessian hn w.proj (w.snd - h.negativeNormalProjection hn g w.proj w.snd)
-          (w.snd - h.negativeNormalProjection hn g w.proj w.snd) :=
-  h.normalHessian_smul_add_smul hn g a b w.snd
-
 /-- Along the first stage, contracting the positive component of `T v`, the normal Hessian stays at
 most that of `v`. -/
-private theorem normalHessian_scaleComponents_one_le
+private theorem normalHessian_rescale_one_le
     (hTv : h.normalHessian hn (T v).proj (T v).snd (T v).snd ≤
       h.normalHessian hn v.proj v.snd v.snd)
     {b : ℝ} (hb : b ^ 2 ≤ 1) :
-    h.normalHessian hn (h.scaleComponents hn g 1 b (T v)).proj
-        (h.scaleComponents hn g 1 b (T v)).snd (h.scaleComponents hn g 1 b (T v)).snd ≤
+    h.normalHessian hn (h.rescale hn g 1 b (T v)).proj
+        (h.rescale hn g 1 b (T v)).snd (h.rescale hn g 1 b (T v)).snd ≤
       h.normalHessian hn v.proj v.snd v.snd := by
-  rw [h.normalHessian_scaleComponents hn g 1 b (T v)]
+  rw [h.normalHessian_rescale hn g (T v) 1 b]
   have := h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g
     (T v).snd (T v).snd
   have := h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
@@ -305,16 +249,16 @@ private theorem normalHessian_scaleComponents_one_le
 
 /-- Along the second stage, rescaling the negative component of `T v`, the normal Hessian stays at
 most that of `v`. -/
-private theorem normalHessian_scaleComponents_scale_le
+private theorem normalHessian_rescale_scale_le
     (hv : v.snd ∈ h.negativeNormalSpace hn g v.proj)
     (hTv : h.normalHessian hn (T v).proj (T v).snd (T v).snd ≤
       h.normalHessian hn v.proj v.snd v.snd)
     {t : ℝ} (ht : t ≤ 1) :
-    letI w := h.scaleComponents hn g (1 - t + t * √(h.normalHessian hn v.proj v.snd v.snd /
+    letI w := h.rescale hn g (1 - t + t * √(h.normalHessian hn v.proj v.snd v.snd /
       h.normalHessian hn (T v).proj (h.negativeNormalProjection hn g (T v).proj (T v).snd)
         (h.negativeNormalProjection hn g (T v).proj (T v).snd))) 0 (T v)
     h.normalHessian hn w.proj w.snd w.snd ≤ h.normalHessian hn v.proj v.snd v.snd := by
-  rw [h.normalHessian_scaleComponents]
+  rw [h.normalHessian_rescale]
   have := sq_mul_le_of_le_of_nonpos
     ((h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv)
     (h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv) ht
@@ -336,8 +280,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 namespace IsNondegenerateCriticalSubmanifold
 
-/-- The projections onto the negative and positive normal spaces and the quadratic form of the
-normal Hessian are continuous on the total space of the normal bundle. -/
+/-- The projection onto the negative normal space and the quadratic form of the normal Hessian are
+continuous on the total space of the normal bundle. -/
 private theorem continuous_negativeNormalProjection_normalHessian
     (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
@@ -349,9 +293,6 @@ private theorem continuous_negativeNormalProjection_normalHessian
     (Continuous fun w : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
         TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) w.proj
           (h.negativeNormalProjection hn g.toRiemannianMetric w.proj w.snd)) ∧
-      (Continuous fun w : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) w.proj
-          (w.snd - h.negativeNormalProjection hn g.toRiemannianMetric w.proj w.snd)) ∧
       Continuous fun w : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
         h.normalHessian hn w.proj w.snd w.snd := by
   have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
@@ -361,27 +302,7 @@ private theorem continuous_negativeNormalProjection_normalHessian
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   exact ⟨(h.contMDiff_negativeNormalProjection hn hk hf2 hdim g).continuous,
-    (h.contMDiff_sub_negativeNormalProjection hn hk hf2 hdim g).continuous,
     (h.toIsCriticalSubmanifold.contMDiff_normalHessian_apply_self hn hk hf2 hdim).continuous⟩
-
-/-- Rescaling the negative and positive components of a normal vector is jointly continuous in
-the two scales and the vector. -/
-private theorem continuous_scaleComponents (h : i.IsNondegenerateCriticalSubmanifold f)
-    (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
-    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
-    (g : letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) :
-    letI := i.normalSpaceFiberBundle hn hdim
-    letI := i.normalSpaceVectorBundle hn hdim
-    Continuous fun p : (ℝ × ℝ) × TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-      h.scaleComponents hn g.toRiemannianMetric p.1.1 p.1.2 p.2 := by
-  let := i.normalSpaceFiberBundle hn hdim
-  let := i.normalSpaceVectorBundle hn hdim
-  obtain ⟨hP, hQ, -⟩ := h.continuous_negativeNormalProjection_normalHessian hn hfs hdim g
-  exact ((continuous_fst.comp continuous_fst).smul_totalSpace
-    (hP.comp continuous_snd)).add_totalSpace ℝ
-      ((continuous_snd.comp continuous_fst).smul_totalSpace (hQ.comp continuous_snd))
 
 /-- The second stage, rescaling the negative component of `T v` by
 `(1 - t) + t √(Hessₛ (v, v) / Hessₛ (P⁻ (T v), P⁻ (T v)))`, is jointly continuous in `t ∈ [0, 1]`
@@ -415,7 +336,7 @@ private theorem continuous_scaleNegativeComponent (h : i.IsNondegenerateCritical
         h.negativeNormalProjection hn g.toRiemannianMetric (T p.2).proj (T p.2).snd) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  obtain ⟨hP, -, hH⟩ := h.continuous_negativeNormalProjection_normalHessian hn hfs hdim g
+  obtain ⟨hP, hH⟩ := h.continuous_negativeNormalProjection_normalHessian hn hfs hdim g
   have hTc : Continuous fun p : unitInterval × A ↦ T p.2 :=
     (continuousOn_iff_continuous_domRestrict.1 hT).comp continuous_snd
   refine (hP.comp hTc).smul_totalSpace_of_norm_le (C := 1) (fun p ↦ ?_) (fun p hp ↦ ?_)
@@ -436,9 +357,9 @@ private theorem continuous_scaleNegativeComponent (h : i.IsNondegenerateCritical
     exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).continuousAt.add
       ((continuous_subtypeVal.comp continuous_fst).continuousAt.mul hρ)
 
-/-- **The rescaled negative component is continuous wherever the map is.** Let `T` be continuous
-on a set `A` of negative normal vectors on which it does not raise the normal Hessian. Then the
-rescaled negative component of `T` is continuous on `A`. -/
+/-- **The rescaled negative component is continuous where the map is and does not raise the
+normal Hessian.** Let `T` be continuous on a set `A` of negative normal vectors on which it does not
+raise the normal Hessian. Then the rescaled negative component of `T` is continuous on `A`. -/
 theorem continuousOn_negativeComponentRescale (h : i.IsNondegenerateCriticalSubmanifold f)
     (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
@@ -471,7 +392,7 @@ neighbourhood `W` of the zero section and keeping the zero section in the zero s
 `δ > 0` such that the negative disc bundle `D_δ` lies in `W` and the rescalings of the components of
 `T v`, by scales in `[0, 1]`, lie in a prescribed open neighbourhood `O` of the zero section for all
 `v ∈ D_δ`. This is the tube lemma over the compact zero section and the compact square of scales. -/
-private theorem exists_pos_scaleComponents_mem [T2Space S] [CompactSpace S]
+private theorem exists_pos_rescale_mem [T2Space S] [CompactSpace S]
     (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
     (g : letI := i.normalSpaceFiberBundle hn hdim
@@ -494,7 +415,7 @@ private theorem exists_pos_scaleComponents_mem [T2Space S] [CompactSpace S]
     letI := i.normalSpaceVectorBundle hn hdim
     ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ W ∧
       ∀ v ∈ h.negativeDiscBundle hn P g.toRiemannianMetric δ, ∀ a ∈ Icc (0 : ℝ) 1,
-        ∀ b ∈ Icc (0 : ℝ) 1, h.scaleComponents hn g.toRiemannianMetric a b (T v) ∈ O := by
+        ∀ b ∈ Icc (0 : ℝ) 1, h.rescale hn g.toRiemannianMetric a b (T v) ∈ O := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   have hzero (w : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) (hw : w.snd = 0) :
@@ -506,10 +427,9 @@ private theorem exists_pos_scaleComponents_mem [T2Space S] [CompactSpace S]
   -- the zero section into `O`.
   obtain ⟨U, V, -, hV, hU, hzV, hUV⟩ := generalized_tube_lemma (isCompact_Icc.prod isCompact_Icc)
     (isCompact_range (Trivialization.continuous_zeroSection ℝ))
-    (hO.preimage (h.continuous_scaleComponents hn hfs hdim g)) (by
+    (hO.preimage (h.contMDiff_rescale hn hfs hdim g).continuous) (by
       rintro ⟨ab, w⟩ ⟨-, s, rfl⟩
-      rw [mem_preimage, h.scaleComponents_zeroSection hn g.toRiemannianMetric ab.1 ab.2 s]
-      exact hzO s)
+      simpa [rescale_def, zeroSection] using hzO s)
   -- Small negative disc bundles lie in `W` and are carried by `T` into `V`.
   obtain ⟨δ, hδ, hδV⟩ := h.exists_pos_negativeDiscBundle_subset hn hfs hdim g
     (hT.isOpen_inter_preimage hW hV) fun s ↦ ⟨hzW s, hzV (hzero _ (hTz s))⟩
@@ -573,11 +493,15 @@ continuous on an open neighbourhood `W` of the zero section, which keeps the zer
 zero section and satisfies `Hessₛ (T v, T v) ≤ Hessₛ (v, v)` for the negative normal vectors `v` of
 `W`.
 
-Then for some `δ > 0` and every `ε ≤ δ` there is a homotopy `H` on the negative disc bundle `D_ε`
-from `Θ ∘ T` to `Θ ∘ R`, where `R` is the rescaled negative component of `T`
-(`IsNondegenerateCriticalSubmanifold.negativeComponentRescale`), along which
-`f (H (t, v)) ≤ c + ½ Hessₛ (v, v)`. In particular it keeps the negative sphere bundle `S_ε` in
-`{f ≤ c - ε}` and `D_ε` in `{f ≤ c}`, while `R` carries `D_ε` into `D_ε` and `S_ε` into `S_ε`. -/
+Then for some `δ > 0` the negative disc bundle `D_δ` lies in `W`, and for every `ε ≤ δ` there is a
+homotopy `H` on the negative disc bundle `D_ε` from `Θ ∘ T` to `Θ ∘ R`, where `R` is the rescaled
+negative component of `T` (`IsNondegenerateCriticalSubmanifold.negativeComponentRescale`), along
+which `f (H (t, v)) ≤ c + ½ Hessₛ (v, v)`. In particular `H` keeps the negative sphere bundle `S_ε`
+in `{f ≤ c - ε}` and `D_ε` in `{f ≤ c}`. Since `D_ε ⊆ D_δ ⊆ W`, the map `T` is continuous on `D_ε`
+and does not raise the normal Hessian there, so `R` carries `D_ε` into `D_ε` and `S_ε` into `S_ε`
+(`IsNondegenerateCriticalSubmanifold.mapsTo_negativeComponentRescale_negativeDiscBundle` and
+`IsNondegenerateCriticalSubmanifold.mapsTo_negativeComponentRescale_negativeSphereBundle`) and is
+continuous on `D_ε` (`IsNondegenerateCriticalSubmanifold.continuousOn_negativeComponentRescale`). -/
 theorem exists_homotopy_comp_negativeComponentRescale [T2Space S] [CompactSpace S]
     (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
@@ -608,15 +532,16 @@ theorem exists_homotopy_comp_negativeComponentRescale [T2Space S] [CompactSpace 
           h.normalHessian hn v.proj v.snd v.snd) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    ∃ δ > 0, ∀ ε ≤ δ, ∃ H : C(unitInterval × h.negativeDiscBundle hn P g.toRiemannianMetric ε, M),
+    ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ W ∧
+      ∀ ε ≤ δ, ∃ H : C(unitInterval × h.negativeDiscBundle hn P g.toRiemannianMetric ε, M),
       (∀ v, H (0, v) = Θ (T v)) ∧
       (∀ v, H (1, v) = Θ (h.negativeComponentRescale hn g.toRiemannianMetric T v)) ∧
       ∀ t v, f (H (t, v)) ≤ c + 2⁻¹ * h.normalHessian hn v.val.proj v.val.snd v.val.snd := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   obtain ⟨δ, hδ, hδW, hδO⟩ :=
-    h.exists_pos_scaleComponents_mem hn hfs hdim g hO hzO hW hzW hT hTz
-  refine ⟨δ, hδ, fun ε hε ↦ ?_⟩
+    h.exists_pos_rescale_mem hn hfs hdim g hO hzO hW hzW hT hTz
+  refine ⟨δ, hδ, hδW, fun ε hε ↦ ?_⟩
   set D := h.negativeDiscBundle hn P g.toRiemannianMetric ε
   have hDδ : D ⊆ h.negativeDiscBundle hn P g.toRiemannianMetric δ :=
     h.negativeDiscBundle_mono hn P g.toRiemannianMetric hε
@@ -635,32 +560,32 @@ theorem exists_homotopy_comp_negativeComponentRescale [T2Space S] [CompactSpace 
   -- The two stages, as maps into the normal bundle: contract the positive component of `T v`,
   -- then rescale its negative component.
   set A : unitInterval × D → TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) :=
-    fun p ↦ h.scaleComponents hn g.toRiemannianMetric 1 (1 - p.1) (T p.2)
+    fun p ↦ h.rescale hn g.toRiemannianMetric 1 (1 - p.1) (T p.2)
   set B : unitInterval × D → TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) :=
-    fun p ↦ h.scaleComponents hn g.toRiemannianMetric (lam p) 0 (T p.2)
+    fun p ↦ h.rescale hn g.toRiemannianMetric (lam p) 0 (T p.2)
   have hAO (p : unitInterval × D) : A p ∈ O := hδO _ (hDδ p.2.property) 1 ⟨zero_le_one, le_rfl⟩
     (1 - p.1) ⟨sub_nonneg.2 p.1.property.2, sub_le_self _ p.1.property.1⟩
   have hBO (p : unitInterval × D) : B p ∈ O :=
     hδO _ (hDδ p.2.property) _ (hlam p) 0 ⟨le_rfl, zero_le_one⟩
-  have hA : Continuous A := (h.continuous_scaleComponents hn hfs hdim g).comp
+  have hA : Continuous A := (h.contMDiff_rescale hn hfs hdim g).continuous.comp
     ((continuous_const.prodMk
       (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))).prodMk
       ((hT.comp_continuous continuous_subtypeVal fun v ↦ hδW (hDδ v.property)).comp continuous_snd))
   have hB : Continuous B := (h.continuous_scaleNegativeComponent hn hfs hdim g
     (hT.mono fun v hv ↦ hδW (hDδ hv)) fun v hv ↦ hTD ⟨v, hv⟩).congr fun p ↦ by
-      simp [B, lam, scaleComponents]
+      simp [B, lam, rescale_def]
   -- Along both stages the normal Hessian stays at most that of `v`; they meet at `P⁻ (T v)`.
   obtain ⟨H, hH₀, hH₁, hHf⟩ := h.exists_homotopy_of_stages hn hdim hΘ hΘf hA hB hAO hBO
     (fun v ↦ by simp [A, B, lam])
-    (fun p ↦ h.normalHessian_scaleComponents_one_le hn g.toRiemannianMetric T p.2.val (hTD p.2).2
+    (fun p ↦ h.normalHessian_rescale_one_le hn g.toRiemannianMetric T p.2.val (hTD p.2).2
       (by nlinarith [p.1.property.1, p.1.property.2]))
-    (fun p ↦ h.normalHessian_scaleComponents_scale_le hn g.toRiemannianMetric T p.2.val
+    (fun p ↦ h.normalHessian_rescale_scale_le hn g.toRiemannianMetric T p.2.val
       (hTD p.2).1 (hTD p.2).2 p.1.property.2)
   refine ⟨H, fun v ↦ ?_, fun v ↦ ?_, hHf⟩
   · rw [hH₀]
-    simp [A, scaleComponents]
+    simp [A, rescale_def]
   · rw [hH₁]
-    simp [B, lam, scaleComponents, negativeComponentRescale_def]
+    simp [B, lam, rescale_def, negativeComponentRescale_def]
 
 end IsNondegenerateCriticalSubmanifold
 

@@ -81,6 +81,11 @@ section, such a sublevel lies in any given compact neighbourhood of the compact 
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeSphereBundle`: the negative sphere bundle
   `S_ε = {v ∈ ν⁻ | -½ Hessₛ (v, v) = ε}`, contained in the negative disc bundle of the same size
   (`IsCriticalSubmanifold.negativeSphereBundle_subset_negativeDiscBundle`).
+* `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.rescale`: the rescaling
+  `(u, w) ↦ (a u, b w)` of the components of a normal vector in `ν⁻` and `ν⁺`. It rescales their
+  normal Hessians by `a²` and `b²` (`IsNondegenerateCriticalSubmanifold.normalHessian_rescale`) and
+  is jointly smooth in the scales and the vector
+  (`IsNondegenerateCriticalSubmanifold.contMDiff_rescale`).
 
 ## Main results
 
@@ -221,8 +226,9 @@ private def posSq (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) : 
   2⁻¹ * h.normalHessian hn x.proj (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
     (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
 
-/-- Rescale the negative part of a normal vector by `a` and its positive part by `b`. -/
-private def rescale (a b : ℝ) (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
+/-- Rescale the negative part of a normal vector by `a` and its positive part by `b`, the parts
+being its components in the negative and positive normal spaces relative to the fibre metric `g`. -/
+def rescale (a b : ℝ) (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
     TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn :=
   ⟨x.proj, a • h.negativeNormalProjection hn g x.proj x.snd +
     b • (x.snd - h.negativeNormalProjection hn g x.proj x.snd)⟩
@@ -242,10 +248,21 @@ private theorem posSq_mk : h.posSq hn g
       (v - h.negativeNormalProjection hn g s v) :=
   rfl
 
-private theorem rescale_def (a b : ℝ) : h.rescale hn g a b x =
+theorem rescale_def (a b : ℝ) : h.rescale hn g a b x =
     ⟨x.proj, a • h.negativeNormalProjection hn g x.proj x.snd +
       b • (x.snd - h.negativeNormalProjection hn g x.proj x.snd)⟩ :=
-  rfl
+  (rfl)
+
+/-- Rescaling the components of a normal vector by `a` and `b` rescales their normal Hessians by
+`a ^ 2` and `b ^ 2`, and these add up to the normal Hessian of the rescaled vector. -/
+theorem normalHessian_rescale (a b : ℝ) :
+    h.normalHessian hn (h.rescale hn g a b x).proj (h.rescale hn g a b x).snd
+        (h.rescale hn g a b x).snd =
+      a ^ 2 * h.normalHessian hn x.proj (h.negativeNormalProjection hn g x.proj x.snd)
+          (h.negativeNormalProjection hn g x.proj x.snd) +
+        b ^ 2 * h.normalHessian hn x.proj (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
+          (x.snd - h.negativeNormalProjection hn g x.proj x.snd) :=
+  h.normalHessian_smul_add_smul hn g a b x.snd
 
 private theorem negSq_nonneg : 0 ≤ h.negSq hn g x := by
   have := h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g
@@ -425,6 +442,21 @@ private theorem contMDiff_negSq_posSq_rescale (h : i.IsNondegenerateCriticalSubm
     rw [Trivialization.coe_linearMapAt_of_mem _ hp]
   simp only [rescale, TotalSpace.mk', Pi.add_apply, Pi.smul_apply', comp_apply,
     hlin, map_add, map_smul]
+
+/-- **Rescaling the components of normal vectors is jointly smooth** in the two scales and the
+normal vector. -/
+theorem contMDiff_rescale (h : i.IsNondegenerateCriticalSubmanifold f)
+    (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod (J.prod 𝓘(ℝ, P))) (J.prod 𝓘(ℝ, P)) ∞
+      fun p : (ℝ × ℝ) × TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        h.rescale hn g.toRiemannianMetric p.1.1 p.1.2 p.2 :=
+  (h.contMDiff_negSq_posSq_rescale hn hfs hdim g).2.2
 
 end IsNondegenerateCriticalSubmanifold
 
