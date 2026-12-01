@@ -484,7 +484,7 @@ theorem eLpNorm_edist_midpoint_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤ b)
   have hv := variance_id_uniformMeasure hab.le
   have hlp : MemLp id 2 (uniformMeasure a b) :=
     memLp_two_of_variance_ne_zero aestronglyMeasurable_id (by rw [hv]; positivity)
-  rw [← hv, ofReal_variance hlp, evariance_eq_eLpNorm_edist_integral_sq aestronglyMeasurable_id]
+  rw [← hv, ofReal_variance hlp, aestronglyMeasurable_id.evariance_eq_eLpNorm_edist_integral_sq]
   simp only [id_eq, integral_id_uniformMeasure hab]
 
 end Probability

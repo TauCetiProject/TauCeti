@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.MeasureTheory.Measure.Sub
@@ -706,8 +705,8 @@ theorem IsCoupling.eq_map_prodMk (hπ : IsCoupling π (Measure.dirac x) ν) :
   · rw [Measure.map_apply measurable_prodMk_left MeasurableSet.univ, preimage_univ,
       ← hπ.measure_univ_right]
 
-/-- The extended Lᵖ cost under a coupling with a Dirac first marginal is the cost of the
-corresponding slice under the second marginal. -/
+/-- For a cost function almost everywhere strongly measurable under a coupling with a Dirac
+first marginal, the extended Lᵖ cost is the cost of the slice under the second marginal. -/
 theorem IsCoupling.eLpNorm_dirac_left {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
     (hπ : IsCoupling π (Measure.dirac x) ν) {f : X × Y → ε}
     (hf : AEStronglyMeasurable f π) (p : ℝ≥0∞) :
