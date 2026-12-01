@@ -21,10 +21,11 @@ chain system on these spaces representing classes of `H_{ind x - ind y - 1}(L(x,
 the fundamental classes relative to the boundary.
 
 In general the existence and uniqueness of such representing chain systems rest on the corner
-structure of the compactified trajectory spaces, which is available here in index differences at
+structure of the compactified trajectory spaces, which gives existence in index differences at
 most two
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`,
-`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`). This file
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`) and
+uniqueness in index differences at most three
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`). This file
 treats, in every index difference, the case in which no trajectory breaks: the boundary
 `∂L(x, y)` is empty whenever `ind y < ind x`, as it is when no critical value lies strictly
 between two others
