@@ -65,12 +65,7 @@ theorem LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one
       L Complex.I = J.toLinearMap (L 1) := by
   rw [isComplexLinearMap_iff_apply]
   simp only [AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul]
-  rw [L.forall_apply_I_mul_eq_iff J.apply_apply]
-  constructor
-  · intro h
-    rw [eq_neg_of_add_eq_zero_left h, map_neg, J.apply_apply, neg_neg]
-  · intro h
-    rw [h, J.apply_apply, add_neg_cancel]
+  exact L.forall_apply_I_mul_eq_iff_apply_I_eq J.apply_apply
 
 namespace TauCeti
 
