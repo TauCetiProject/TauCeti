@@ -13,12 +13,13 @@ import TauCeti.MeasureTheory.Function.Lp.BallAverage
 /-!
 # Uniqueness for the Poisson equation in Lebesgue spaces
 
-On a nontrivial finite-dimensional real inner product space, a function in `Lᵖ` and a function
-in `L^q`, with `1 ≤ p, q < ∞`, that have the same distributional Laplacian are equal almost
-everywhere (`MeasureTheory.MemLp.ae_eq_of_integral_laplacian_smul_eq`). The case in which one of
-the functions is `0` is Liouville's theorem in `Lᵖ`: a weakly harmonic function in `Lᵖ`
-vanishes. The two exponents need not be equal, so the theorem also identifies the solutions
-that a singular integral operator produces in different Lebesgue spaces.
+Let `E` be a nontrivial finite-dimensional real inner product space and `F` a finite-dimensional
+real normed space. A function in `Lᵖ(E, F)` and a function in `L^q(E, F)`, with `1 ≤ p, q < ∞`,
+that have the same distributional Laplacian are equal almost everywhere
+(`MeasureTheory.MemLp.ae_eq_of_integral_laplacian_smul_eq`). The case in which one of the
+functions is `0` is Liouville's theorem in `Lᵖ`: a weakly harmonic function in `Lᵖ(E, F)`
+vanishes almost everywhere. The two exponents need not be equal, so the theorem also identifies
+the solutions that a singular integral operator produces in different Lebesgue spaces.
 
 By Weyl's lemma the difference is a harmonic function, so its value at each point is its average
 over the unit ball about that point. The averages of an `Lᵖ` function over the unit balls tend to
@@ -42,9 +43,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p q : ℝ≥0∞} {f g : E → F}
 
-/-- **Uniqueness for the Poisson equation in Lebesgue spaces.** Functions `f ∈ Lᵖ` and
-`g ∈ L^q`, `1 ≤ p, q < ∞`, with the same distributional Laplacian on the whole space agree almost
-everywhere. For `g = 0` this is **Liouville's theorem** for weakly harmonic functions in `Lᵖ`. -/
+/-- **Uniqueness for the Poisson equation in Lebesgue spaces.** Let `E` be nontrivial and let the
+real normed space `F` be finite-dimensional. Functions `f ∈ Lᵖ(E, F)` and `g ∈ L^q(E, F)`,
+`1 ≤ p, q < ∞`, with the same distributional Laplacian on the whole space agree almost everywhere.
+For `g = 0` this is **Liouville's theorem** for weakly harmonic functions in `Lᵖ(E, F)`. -/
 theorem ae_eq_of_integral_laplacian_smul_eq [Nontrivial E] [FiniteDimensional ℝ F]
     (hp₁ : 1 ≤ p) (hp : p ≠ ∞) (hq₁ : 1 ≤ q) (hq : q ≠ ∞) (hf : MemLp f p μ) (hg : MemLp g q μ)
     (h : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
