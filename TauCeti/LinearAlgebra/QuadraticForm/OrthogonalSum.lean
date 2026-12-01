@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
+import TauCeti.LinearAlgebra.QuadraticForm.Prod
 
 /-!
 # Orthogonal sums of quadratic maps on coordinate spaces
@@ -96,27 +98,10 @@ halves are. -/
 theorem nondegenerate_polarBilin_orthogonalSum_iff {Q : QuadraticMap R (ι → M) N}
     {Q' : QuadraticMap R (ι' → M) N} :
     (polarBilin (Q.orthogonalSum Q')).Nondegenerate ↔
-      (polarBilin Q).Nondegenerate ∧ (polarBilin Q').Nondegenerate := by
-  simp only [(isRefl_polarBilin _).nondegenerate_iff_separatingLeft]
-  refine ⟨fun h ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩, fun ⟨h, h'⟩ x hx ↦ ?_⟩
-  · have := h (Sum.elim x 0) fun y ↦ by
-      rw [← Sum.elim_comp_inl_inr y]
-      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_left, add_zero]
-        using hx _
-    exact funext fun i ↦ congrFun this (.inl i)
-  · have := h (Sum.elim 0 x) fun y ↦ by
-      rw [← Sum.elim_comp_inl_inr y]
-      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_left, zero_add]
-        using hx _
-    exact funext fun i ↦ congrFun this (.inr i)
-  · rw [← Sum.elim_comp_inl_inr x] at hx ⊢
-    have hl := h _ fun y ↦ by
-      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_right, add_zero]
-        using hx (Sum.elim y 0)
-    have hr := h' _ fun y ↦ by
-      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_right, zero_add]
-        using hx (Sum.elim 0 y)
-    rw [hl, hr, Sum.elim_zero_zero]
+      (polarBilin Q).Nondegenerate ∧ (polarBilin Q').Nondegenerate :=
+  ((Q.prod Q').isometryEquivOfCompLinearEquiv
+    (LinearEquiv.sumArrowLequivProdArrow ι ι' R M)).nondegenerate_polarBilin_iff.symm.trans
+      nondegenerate_polarBilin_prod_iff
 
 section Matrix
 
