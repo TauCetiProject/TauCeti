@@ -20,8 +20,8 @@ the grading is `γ ⊕ γ'` (`EvenFredholmModule.prod`).
 The index pairings are additive under this sum. The compressions of `F ⊕ F'` defining the
 pairings are the block sums of the compressions of `F` and `F'`, and the Fredholm index adds
 under block sums, so `⟨[e], M ⊕ M'⟩ = ⟨[e], M⟩ + ⟨[e], M'⟩` for every idempotent `e`
-(`EvenFredholmModule.indexPairing_prod`) and `⟨[u], M ⊕ M'⟩ = ⟨[u], M⟩ + ⟨[u], M'⟩` for every unit
-`u` (`FredholmModule.oddIndexPairing_prod`).
+(`EvenFredholmModule.indexPairing_prod`) and, when `F² = 1` and `F'² = 1`,
+`⟨[u], M ⊕ M'⟩ = ⟨[u], M⟩ + ⟨[u], M'⟩` for every unit `u` (`FredholmModule.oddIndexPairing_prod`).
 
 ## Main definitions
 
