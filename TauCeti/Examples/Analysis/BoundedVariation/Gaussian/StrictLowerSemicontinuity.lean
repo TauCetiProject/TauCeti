@@ -11,6 +11,7 @@ import TauCeti.Analysis.BoundedVariation.Weighted.Interval
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
+import TauCeti.Probability.Distributions.Gaussian.SmallBall
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 
 /-!
@@ -127,36 +128,30 @@ theorem tendsto_gaussianReal_symmDiff_U :
     Tendsto (fun k => gaussianReal 0 1 (U k ∆ Ioo (-1) 2)) atTop (𝓝 0) := by
   have hsub : ∀ k, U k ∆ Ioo (-1) 2 ⊆ Icc 1 (1 + 1 / ((k : ℝ) + 2)) := fun k x hx => by
     have h1 := one_lt_endpoint k
-    rcases hx with ⟨hx, hx'⟩ | ⟨hx, hx'⟩
-    · exact absurd (by rcases hx with hx | hx <;> exact ⟨by linarith [hx.1], by linarith [hx.2]⟩)
-        hx'
-    · simp only [U_def, mem_union, mem_Ioo, not_or, not_and_or, not_lt] at hx'
-      refine ⟨?_, ?_⟩
+    simp only [mem_symmDiff, U_def, mem_union, mem_Ioo, not_or, not_and_or, not_lt] at hx
+    rcases hx with ⟨hx | hx, h | h⟩ | ⟨hx, hx'⟩
+    · linarith [hx.1]
+    · linarith [hx.2]
+    · linarith [hx.1]
+    · linarith [hx.2]
+    · refine ⟨?_, ?_⟩
       · rcases hx'.1 with h | h
         · linarith [hx.1]
         · exact h
       · rcases hx'.2 with h | h
         · exact h
         · linarith [hx.2]
-  -- `γ([1, 1 + δ]) ≤ (2π)^{-1/2} δ`.
+  -- `γ([1, 1 + δ]) ≤ δ / √(2π)`.
   have hle : ∀ k : ℕ, gaussianReal 0 1 (U k ∆ Ioo (-1) 2) ≤
-      ENNReal.ofReal (√(2 * Real.pi * ((1 : NNReal) : ℝ)))⁻¹ *
-        ENNReal.ofReal (1 / ((k : ℝ) + 2)) := fun k => by
-    calc gaussianReal 0 1 (U k ∆ Ioo (-1) 2)
-        ≤ gaussianReal 0 1 (Icc 1 (1 + 1 / ((k : ℝ) + 2))) := measure_mono (hsub k)
-      _ = ∫⁻ x in Icc 1 (1 + 1 / ((k : ℝ) + 2)), gaussianPDF 0 1 x :=
-          gaussianReal_apply 0 one_ne_zero _
-      _ ≤ ∫⁻ _ in Icc 1 (1 + 1 / ((k : ℝ) + 2)),
-            ENNReal.ofReal (√(2 * Real.pi * ((1 : NNReal) : ℝ)))⁻¹ :=
-          lintegral_mono fun x => Probability.gaussianPDF_le 0 1 x
-      _ = _ := by rw [setLIntegral_const, Real.volume_Icc, add_sub_cancel_left]
-  have hδ : Tendsto (fun k : ℕ => ENNReal.ofReal (1 / ((k : ℝ) + 2))) atTop (𝓝 0) := by
-    rw [← ENNReal.ofReal_zero]
-    exact (ENNReal.continuous_ofReal.tendsto 0).comp tendsto_one_div_add_two
-  have hC := ENNReal.Tendsto.const_mul
-    (a := ENNReal.ofReal (√(2 * Real.pi * ((1 : NNReal) : ℝ)))⁻¹) hδ (Or.inr ENNReal.ofReal_ne_top)
-  rw [mul_zero] at hC
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hC (fun _ => zero_le) hle
+      ENNReal.ofReal (1 / ((k : ℝ) + 2) / √(2 * Real.pi * ((1 : NNReal) : ℝ))) := fun k =>
+    (measure_mono (hsub k)).trans <| by
+      simpa only [add_sub_cancel_left] using
+        Probability.gaussianReal_Icc_le 0 one_ne_zero 1 (1 + 1 / ((k : ℝ) + 2))
+  have hδ : Tendsto (fun k : ℕ => ENNReal.ofReal (1 / ((k : ℝ) + 2) /
+      √(2 * Real.pi * ((1 : NNReal) : ℝ)))) atTop (𝓝 0) := by
+    rw [← ENNReal.ofReal_zero, ← zero_div (√(2 * Real.pi * ((1 : NNReal) : ℝ)))]
+    exact (ENNReal.continuous_ofReal.tendsto _).comp (tendsto_one_div_add_two.div_const _)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hδ (fun _ => zero_le) hle
 
 /-- **The inequality of lower semicontinuity is strict here**: `P_γ((−1, 2)) = φ(1) + φ(2)` is
 smaller than the limit `3 φ(1) + φ(2)` of `P_γ(U_k)`. -/
