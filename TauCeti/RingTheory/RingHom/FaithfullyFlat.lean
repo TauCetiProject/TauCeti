@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RingHom.Flat
 
 /-!
@@ -168,26 +169,24 @@ theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [Com
   algebraize [f]
   rw [← RingHom.algebraMap_toAlgebra f, RingHom.faithfullyFlat_algebraMap_iff]
   refine ⟨fun m hm ↦ ?_⟩
-  -- Suppose `1 = ∑ cᵢ f(aᵢ)` in `B` with `aᵢ ∈ m`.
+  -- Suppose `1 ∈ m.map f`, that is, `1 = ∑ cᵢ f(aᵢ)` in `B` for a finite set of `aᵢ ∈ m`.
   rw [Ideal.smul_top_eq_map, Ne, Submodule.restrictScalars_eq_top_iff, Ideal.eq_top_iff_one,
-    ← Ideal.span_eq m, Ideal.map_span, ← Ideal.submodule_span_eq, Submodule.mem_span_set']
-  rintro ⟨n, c, g, hcg⟩
-  choose a ha hag using fun i ↦ (g i).property
-  simp only [← hag, RingHom.algebraMap_toAlgebra, smul_eq_mul] at hcg
+    Ideal.mem_map_iff_exists_sum_mul_map]
+  rintro ⟨a, ha, c, hcg⟩
   -- The same equation holds in a faithfully flat stage `A' → B'`, where `m ∩ A'` is proper.
-  obtain ⟨A', B', hAB, hs, ht, hff⟩ := h _ (Set.finite_range a) _ (Set.finite_range c)
+  obtain ⟨A', B', hAB, hs, ht, hff⟩ := h _ a.finite_toSet _ (Set.finite_range c)
   let I : Ideal A' := m.comap (SubringClass.subtype A')
   have hI : I ≠ ⊤ := fun hI ↦ hm.ne_top <| (Ideal.eq_top_iff_one _).mpr <| by
     simpa [I] using (Ideal.eq_top_iff_one I).mp hI
   -- A prime `Q` of `B'` lies over a maximal ideal containing `m ∩ A'`, so `Q` contains `1`.
   obtain ⟨M, hM, hIM⟩ := I.exists_le_maximal hI
   obtain ⟨Q, hQ⟩ := (iff_flat_and_comap_surjective.mp hff).2 ⟨M, hM.isPrime⟩
-  have hmem (i : Fin n) : f.restrict A' B' hAB ⟨a i, hs ⟨i, rfl⟩⟩ ∈ Q.asIdeal := by
+  have hmem (i : a) : f.restrict A' B' hAB ⟨i, hs i.property⟩ ∈ Q.asIdeal := by
     rw [← Ideal.mem_comap, ← PrimeSpectrum.comap_asIdeal, hQ]
-    exact hIM (by simpa [I] using ha i)
-  have h1 : (1 : B') = ∑ i, (⟨c i, ht ⟨i, rfl⟩⟩ : B') *
-      f.restrict A' B' hAB ⟨a i, hs ⟨i, rfl⟩⟩ :=
-    Subtype.ext (by simpa using hcg.symm)
+    exact hIM (by simpa [I] using ha i.property)
+  have h1 : (1 : B') = ∑ i : a, (⟨c i, ht ⟨i, rfl⟩⟩ : B') *
+      f.restrict A' B' hAB ⟨i, hs i.property⟩ :=
+    Subtype.ext (by simpa [RingHom.algebraMap_toAlgebra] using hcg.symm)
   exact Q.isPrime.ne_top <| (Ideal.eq_top_iff_one _).mpr <|
     h1 ▸ Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (hmem i)
 

@@ -85,14 +85,6 @@ theorem faithfullyFlat_of_forall_finiteType (f : H ⟶ K)
   exact hg ▸ h _ _ (hopfSubalgebraι hA) (hopfSubalgebraι hB) g (hopfSubalgebraι_injective hA)
     (hopfSubalgebraι_injective hB) (liftHopfSubalgebra_comp_hopfSubalgebraι _ _ _)
 
-/-- In a commutative square `g ≫ j = i ≫ f` with `f` and `i` injective, `g` is injective. -/
-private theorem injective_of_comp_eq {P Q : _root_.CommHopfAlgCat.{u} k} {f : H ⟶ K}
-    {i : P ⟶ H} {j : Q ⟶ K} {g : P ⟶ Q} (hf : Function.Injective f.hom)
-    (hi : Function.Injective i.hom) (hg : g ≫ j = i ≫ f) : Function.Injective g.hom := by
-  have hcomp : Function.Injective (g ≫ j).hom := hg ▸ hf.comp hi
-  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp] at hcomp
-  exact hcomp.of_comp
-
 /-- **An injective morphism of commutative Hopf algebras with geometrically reduced source is
 faithfully flat.** Neither algebra needs to be of finite type. Geometrically, a homomorphism of
 affine groups over a field whose target is geometrically reduced and whose coordinate map is
@@ -100,20 +92,20 @@ injective is faithfully flat. Over a perfect field, reducedness of `H` suffices.
 theorem faithfullyFlat_of_injective_of_isGeometricallyReduced
     [Algebra.IsGeometricallyReduced k H] (f : H ⟶ K) (hf : Function.Injective f.hom) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  faithfullyFlat_of_forall_finiteType f fun _ _ _ _ i _ g hi _ hg ↦
+  faithfullyFlat_of_forall_finiteType f fun _ _ _ _ i j g hi _ hg ↦
     have := Algebra.IsGeometricallyReduced.of_injective i.hom.toAlgHom hi
     (faithfullyFlat_iff_injective_of_isGeometricallyReduced g).mpr
-      (injective_of_comp_eq hf hi hg)
+      (Function.Injective.of_comp (f := j.hom) (hg ▸ hf.comp hi : Function.Injective (g ≫ j).hom))
 
 /-- **Over a field of characteristic zero, every injective morphism of commutative Hopf algebras
 is faithfully flat.** Neither algebra needs to be of finite type. -/
 theorem faithfullyFlat_of_injective_of_charZero [CharZero k] (f : H ⟶ K)
     (hf : Function.Injective f.hom) : f.hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  faithfullyFlat_of_forall_finiteType f fun P _ _ _ _ _ g hi _ hg ↦
+  faithfullyFlat_of_forall_finiteType f fun P _ _ _ _ j g hi _ hg ↦
     -- Each finite-type approximation has smooth, hence geometrically reduced, source (Cartier).
     have : Algebra.Smooth k P :=
       (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k P)
     (faithfullyFlat_iff_injective_of_isGeometricallyReduced g).mpr
-      (injective_of_comp_eq hf hi hg)
+      (Function.Injective.of_comp (f := j.hom) (hg ▸ hf.comp hi : Function.Injective (g ≫ j).hom))
 
 end TauCeti.CommHopfAlgCat
