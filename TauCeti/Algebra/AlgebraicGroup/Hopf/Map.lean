@@ -75,6 +75,13 @@ lemma _root_.BialgHom.mapDomain_apply (φ : H₁ →ₐc[R] H₂)
     (f : WithConv (H₂ →ₐ[R] A)) :
     mapDomain φ f = toConv (f.ofConv.comp (φ : H₁ →ₐ[R] H₂)) := (rfl)
 
+/-- On underlying homomorphisms, `mapDomain φ` is precomposition with `φ`, as functions. -/
+lemma _root_.BialgHom.ofConv_comp_mapDomain (φ : H₁ →ₐc[R] H₂) :
+    ofConv ∘ mapDomain (A := A) φ =
+      (fun f : H₂ →ₐ[R] A ↦ f.comp (φ : H₁ →ₐ[R] H₂)) ∘ ofConv := by
+  funext f
+  simp only [Function.comp_apply, BialgHom.mapDomain_apply, ofConv_toConv]
+
 /-- Pointwise form of `mapDomain_apply`. -/
 lemma _root_.BialgHom.mapDomain_apply_apply (φ : H₁ →ₐc[R] H₂)
     (f : WithConv (H₂ →ₐ[R] A)) (h : H₁) :
