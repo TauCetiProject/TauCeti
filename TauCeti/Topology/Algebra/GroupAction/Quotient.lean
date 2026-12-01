@@ -387,7 +387,7 @@ continuous map: the map `MulActionHom.orbitRelQuotientMap` induced by the identi
 the quotient map `Setoid.map_of_le` of the inequality of orbit relations
 (`Setoid.map_of_le_orbitRel_subgroup_le`). As a continuous map it is the base map along which
 bundles over `M ⧸ G` pull back to `M ⧸ K`. -/
-@[expose] def orbitRelQuotientContinuousMap (K : Subgroup G) :
+def orbitRelQuotientContinuousMap (K : Subgroup G) :
     C(MulAction.orbitRel.Quotient K M, MulAction.orbitRel.Quotient G M) :=
   ⟨MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M) ⟨id, fun _ _ ↦ rfl⟩,
     Setoid.map_of_le_orbitRel_subgroup_le (X := M) K ▸ continuous_map_of_le _⟩

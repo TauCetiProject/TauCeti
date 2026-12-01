@@ -415,7 +415,7 @@ private theorem exists_diffeomorph_quotientMk_eq_pullbackFibrationReductionMap :
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := IG) (I' := I) (M := Q) hc
   have hσ' : ContMDiff _ _ ∞
       (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q) :=
-    (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+    (Subgroup.isSubmersion_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
       (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff
   have hρc := (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := IG) (I' := I) (M := Q)
     hc).contMDiff
@@ -539,7 +539,7 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
       (E := fun x : MulAction.orbitRel.Quotient G Q ↦
         TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E) x →L[ℝ] ℝ) (n := ∞)
       (f := ((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q)
-      (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+      (Subgroup.isSubmersion_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
         (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff
     ∀ {β : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := IG)
           ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)).toSubmodule E)
@@ -563,7 +563,8 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
                 ((Bundle.Pullback.contMDiff_lift
                   (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap
                     Q)
-                  (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+                  (Subgroup.isSubmersion_orbitRelQuotientContinuousMap (I := IG) (I' := I)
+                    (M := Q)
                     (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff).prodMk
                   (contMDiff_proj _))
                 (SmoothTwoForm.prod (symplecticForm 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)
@@ -580,7 +581,7 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := IG) (I' := I) (M := Q) hc
   have hσ' : ContMDiff _ _ ∞
       (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q) :=
-    (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+    (Subgroup.isSubmersion_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
       (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff
   have := Bundle.Pullback.contMDiffVectorBundle
     (F := ProperSMul.QuotientModelSpace EG E →L[ℝ] ℝ)
