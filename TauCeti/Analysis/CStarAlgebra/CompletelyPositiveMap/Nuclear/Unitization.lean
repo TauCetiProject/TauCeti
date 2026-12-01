@@ -122,11 +122,6 @@ theorem IsNuclearContraction.unitization {φ : A →CP B} (h : φ.IsNuclearContr
     rw [← hx', Unitization.norm_inr]
     exact hF _ (Finset.mem_image_of_mem _ hx)
 
-/-- An element of the unitization with zero scalar part is the image of its `A`-part. -/
-private theorem inr_snd_of_fst_eq_zero {R A : Type*} [Zero R] {x : Unitization R A}
-    (hx : x.fst = 0) : (x.snd : Unitization R A) = x := by
-  ext <;> simp [hx]
-
 section Compression
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
