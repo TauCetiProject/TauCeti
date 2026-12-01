@@ -471,13 +471,10 @@ private theorem bijective_cliffordSelfDual (h₂ : finrank ℂ (positiveHalfSpin
       eq_comm, smul_eq_zero] at h
     exact h.resolve_left four_ne_zero
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
-  have h₃ := Orientation.two_mul_finrank_eigenspace_hodgeStar_one
-    (s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x) even_two two_pos
-    (hklE x)
   rw [selfDualForms, finrank_traceFreeSelfAdjoint, finrank_halfSpinorBundle,
-    ← positiveHalfSpinors_eq_eigenspace, h₂]
-  norm_num [Nat.choose] at h₃ ⊢
-  omega
+    ← positiveHalfSpinors_eq_eigenspace, h₂,
+    Orientation.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four]
+  rfl
 
 variable (o hQ b ρ hρ) in
 /-- **The Clifford isomorphism on a fibre**
