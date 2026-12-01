@@ -505,8 +505,7 @@ private theorem exists_path_latticeMonodromy_sphericalPendulum_period
     refine ⟨a.trans q, n, (congrArg Subtype.val
       (latticeMonodromy_trans hL (.mk a) (.mk q) ⟨α₀, h₀⟩)).trans ?_⟩
     rw [ha]
-    refine ((coe_latticeMonodromy_add hL (.mk q) h₁ (zsmul_mem hJ n)).trans
-      (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL (.mk q) hJ n))).trans ?_
+    refine (coe_latticeMonodromy_add_zsmul hL (.mk q) h₁ hJ n).trans ?_
     exact congrArg₂ (· + n • ·) h₂ hqJ
   · -- Above the axis: a path above the axis, along which `γ₂` is a continuous section.
     obtain ⟨q, hq⟩ := exists_path_forall_apply_one_ne_zero (σ := 1) (by norm_num) (b := b)
@@ -570,13 +569,11 @@ theorem latticeMonodromy_sphericalPendulum_period_eq_add_zsmul
   -- So `q` transports `z = γ₂(x₀) - n γ_J` to `γ₂(b)`, and `q ℓ q⁻¹` transports it to
   -- `γ₂(x₀) + (k - n) γ_J`, which `q` transports to `γ₂(b) + k γ_J`.
   have hqz : latticeMonodromy hL (.mk q) ⟨_, add_mem h₀ (zsmul_mem hJ₀ (-n))⟩ = ⟨α₂, h₂⟩ :=
-    Subtype.ext <| ((coe_latticeMonodromy_add hL _ h₀ (zsmul_mem hJ₀ (-n))).trans
-      (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL _ hJ₀ (-n)))).trans <|
+    Subtype.ext <| (coe_latticeMonodromy_add_zsmul hL _ h₀ hJ₀ (-n)).trans <|
         (congrArg₂ (· + -n • ·) hq hqJ).trans (by module : α₂ + n • αJ + -n • αJ = α₂)
   have hℓz : latticeMonodromy hL (.mk (q.trans (ℓ.trans q.symm)))
       ⟨_, add_mem h₀ (zsmul_mem hJ₀ (-n))⟩ = ⟨_, add_mem h₀ (zsmul_mem hJ₀ (k + -n))⟩ :=
-    Subtype.ext <| ((coe_latticeMonodromy_add hL _ h₀ (zsmul_mem hJ₀ (-n))).trans
-      (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL _ hJ₀ (-n)))).trans <|
+    Subtype.ext <| (coe_latticeMonodromy_add_zsmul hL _ h₀ hJ₀ (-n)).trans <|
         (congrArg₂ (· + -n • ·) h' hℓJ).trans
           (by module : α₀ + k • αJ + -n • αJ = α₀ + (k + -n) • αJ)
   rw [← hqz]
@@ -584,8 +581,7 @@ theorem latticeMonodromy_sphericalPendulum_period_eq_add_zsmul
     (latticeMonodromy_apply_latticeMonodromy hL (.mk q) (.mk ℓ) _)).trans ?_
   rw [← Path.Homotopic.Quotient.mk_symm, ← Path.Homotopic.Quotient.mk_trans,
     ← Path.Homotopic.Quotient.mk_trans, hℓz]
-  refine ((coe_latticeMonodromy_add hL _ h₀ (zsmul_mem hJ₀ (k + -n))).trans
-    (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL _ hJ₀ (k + -n)))).trans ?_
+  refine (coe_latticeMonodromy_add_zsmul hL _ h₀ hJ₀ (k + -n)).trans ?_
   exact (congrArg₂ (· + (k + -n) • ·) hq hqJ).trans
     (by module : α₂ + n • αJ + (k + -n) • αJ = α₂ + k • αJ)
 

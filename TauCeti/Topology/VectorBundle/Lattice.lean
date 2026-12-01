@@ -39,9 +39,9 @@ representation of the fundamental group by automorphisms of the lattice `L x`
 (`TauCeti.latticeMonodromyHom`). For a family of full lattices of rank `n`, `AddAut (L x)` is
 `GL(n, ℤ)` after choosing a basis of `L x`: this is the **linear monodromy** of the lattice family.
 Transport is additive on the values of lattice vectors (`TauCeti.coe_latticeMonodromy_add`,
-`TauCeti.coe_latticeMonodromy_zsmul`), and changing the base point of a loop `γ` along a path `P`
-conjugates transport around `γ` to transport around `P γ P⁻¹`
-(`TauCeti.latticeMonodromy_apply_latticeMonodromy`). Whether the linear monodromy is
+`TauCeti.coe_latticeMonodromy_zsmul`, `TauCeti.coe_latticeMonodromy_add_zsmul`), and changing the
+base point of a loop `γ` along a path `P` conjugates transport around `γ` to transport around
+`P γ P⁻¹` (`TauCeti.latticeMonodromy_apply_latticeMonodromy`). Whether the linear monodromy is
 faithful does not depend on the base point within a path component
 (`TauCeti.latticeMonodromyHom_injective_of_path`).
 
@@ -388,6 +388,14 @@ theorem coe_latticeMonodromy_zsmul {x y : B} (γ : Path.Homotopic.Quotient x y) 
       n • (latticeMonodromy hL γ ⟨c, hc⟩ : E y) := by
   rw [show (⟨n • c, zsmul_mem hc n⟩ : L x) = n • ⟨c, hc⟩ from
     Subtype.ext (AddSubgroup.coe_zsmul (L x) ⟨c, hc⟩ n).symm, map_zsmul, AddSubgroup.coe_zsmul]
+
+/-- Transport carries `a + n c` to the transport of `a` plus `n` times the transport of `c`, on
+the values of lattice vectors. -/
+theorem coe_latticeMonodromy_add_zsmul {x y : B} (γ : Path.Homotopic.Quotient x y) {a c : E x}
+    (ha : a ∈ L x) (hc : c ∈ L x) (n : ℤ) :
+    (latticeMonodromy hL γ ⟨a + n • c, add_mem ha (zsmul_mem hc n)⟩ : E y) =
+      latticeMonodromy hL γ ⟨a, ha⟩ + n • (latticeMonodromy hL γ ⟨c, hc⟩ : E y) := by
+  rw [coe_latticeMonodromy_add hL γ ha (zsmul_mem hc n), coe_latticeMonodromy_zsmul hL γ hc n]
 
 /-- **Transport around a loop after a change of base point.** Transport around a loop `γ` at `y`
 after transport along `P` from `x` to `y` is transport around the conjugate loop `P γ P⁻¹` at `x`
