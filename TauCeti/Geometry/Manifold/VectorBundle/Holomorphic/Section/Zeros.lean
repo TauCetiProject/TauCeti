@@ -36,36 +36,34 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(
 section General
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-  {V : X → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℂ F V]
-  [ContMDiffVectorBundle 1 F V 𝓘(ℂ)]
-  {σ : ∀ x, V x}
+  {V : X → Type*} [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] {σ : ∀ x, V x}
 
 /-- The preferred chart reading of a section holomorphic near a point is analytic there. -/
 theorem analyticAt_preferredChartReading {x : X}
     (hσ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) 1 (fun y ↦ TotalSpace.mk' F y (σ y)) x) :
     AnalyticAt ℂ (preferredChartReading ℂ F σ x) (chartAt ℂ x x) := by
-  have h := ((trivializationAt F V x).contMDiffAt_section_iff (IB := 𝓘(ℂ)) (n := 1)
-    (mem_baseSet_trivializationAt F V x)).1 hσ
+  rw [preferredChartReading_eq_comp]
   exact analyticAt_comp_chartAt_symm
-    ((contMDiffAt_iff_eventually_mdifferentiableAt one_ne_zero).1 h)
+    ((contMDiffAt_iff_eventually_mdifferentiableAt one_ne_zero).1
+      ((Bundle.contMDiffAt_section_iff x).1 hσ))
+
+/-- The extended order of the preferred chart reading is positive precisely at a zero of
+a holomorphic section. -/
+theorem analyticOrderAt_preferredChartReading_pos_iff [∀ x, AddCommMonoid (V x)]
+    [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] {x : X}
+    (hσ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) 1 (fun y ↦ TotalSpace.mk' F y (σ y)) x) :
+    0 < analyticOrderAt (preferredChartReading ℂ F σ x) (chartAt ℂ x x) ↔ σ x = 0 := by
+  rw [pos_iff_ne_zero, (analyticAt_preferredChartReading hσ).analyticOrderAt_ne_zero,
+    preferredChartReading_chartAt ℂ F σ (mem_chart_source ℂ x)]
+  exact (trivializationAt F V x).snd_apply_eq_zero_iff ℂ (v := TotalSpace.mk' F x (σ x))
+    (mem_baseSet_trivializationAt F V x)
 
 end General
 
 variable {L : X → Type*} [∀ x, AddCommGroup (L x)] [∀ x, Module ℂ (L x)]
   [∀ x, TopologicalSpace (L x)] [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L]
-  [VectorBundle ℂ ℂ L] [ContMDiffVectorBundle 1 ℂ L 𝓘(ℂ)]
-  {σ : ∀ x, L x}
-
-/-- The extended order of the preferred chart reading is positive precisely at a zero of
-a holomorphic section. -/
-theorem analyticOrderAt_preferredChartReading_pos_iff {x : X}
-    (hσ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ)) 1 (fun y ↦ TotalSpace.mk' ℂ y (σ y)) x) :
-    0 < analyticOrderAt (preferredChartReading ℂ ℂ σ x) (chartAt ℂ x x) ↔ σ x = 0 := by
-  rw [pos_iff_ne_zero, (analyticAt_preferredChartReading hσ).analyticOrderAt_ne_zero,
-    preferredChartReading_chartAt ℂ ℂ σ (mem_chart_source ℂ x)]
-  exact (trivializationAt ℂ L x).snd_apply_eq_zero_iff ℂ (v := TotalSpace.mk' ℂ x (σ x))
-    (mem_baseSet_trivializationAt ℂ L x)
+  [VectorBundle ℂ ℂ L] {σ : ∀ x, L x}
 
 variable [CompactSpace X] [PreconnectedSpace X]
 
@@ -80,7 +78,8 @@ theorem finite_setOf_section_eq_zero_of_contMDiff
   refine finite_setOf_section_eq_zero_of_eventually_eq_mul (chartAt ℂ) (trivializationAt ℂ L)
     (mem_chart_source ℂ) (mem_baseSet_trivializationAt ℂ L) (fun x ↦ ?_) hne
   exact ⟨fun _ ↦ 1, preferredChartReading ℂ ℂ σ x, continuousAt_const, one_ne_zero,
-    analyticAt_preferredChartReading (hσ x), .of_forall fun _ ↦ (one_mul _).symm⟩
+    analyticAt_preferredChartReading (hσ x),
+    .of_forall fun _ ↦ by rw [one_mul, preferredChartReading_apply]⟩
 
 /-- The preferred chart reading of a nonzero holomorphic line section on a compact
 preconnected curve has finite analytic order at every point. -/
@@ -98,6 +97,7 @@ theorem analyticOrderAt_preferredChartReading_ne_top_of_contMDiff
   have hf := (finite_setOf_section_eq_zero_of_contMDiff hσ hne).image c
   refine analyticOrderAt_ne_top_of_zeros_subset (U := c.target ∩ c.symm ⁻¹' e.baseSet)
     (S := hf.toFinset) (c.isOpen_inter_preimage_symm e.open_baseSet) hcenter fun w hw h0 ↦ ?_
+  rw [preferredChartReading_apply] at h0
   rw [Finite.mem_toFinset]
   exact ⟨c.symm w, (e.snd_apply_eq_zero_iff ℂ (v := TotalSpace.mk' ℂ (c.symm w) (σ (c.symm w)))
     hw.2).1 h0, c.right_inv hw.1⟩
