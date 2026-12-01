@@ -64,6 +64,10 @@ For a map whose derivative is `α`-Hölder with constant `H` on the closed ball 
 `x`, the linearization error at `x` of an increment between two points of that ball is at most
 `H R^α` times the increment (`TauCeti.norm_sub_sub_le_of_holderOnWith`).
 
+A map with derivative `f' x` at every point and `‖f' x‖ ≤ K` is `K`-Lipschitz
+(`TauCeti.lipschitzWith_of_norm_hasFDerivAt_le`), the `HasFDerivAt` form of Mathlib's
+`lipschitzWith_of_nnNorm_fderiv_le`.
+
 ## Integrating a little-o derivative bound
 
 If `f` is differentiable near `a` and `Df(x) = o(‖x - a‖ ^ r)` as `x → a`, where `r ≥ 0`, then
@@ -210,6 +214,12 @@ give the two-sided form: if `‖f' r‖ ≤ C |r - s| ^ n` on `[a, b]`, then
 `‖f u - f s‖ ≤ C |u - s| ^ (n + 1) / (n + 1)` for `s`, `u` in `[a, b]`
 (`TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow`). These integrate the bounds on the
 derivatives of Taylor residuals.
+
+## Coordinate increments on a product
+
+On a convex subset of `U × S`, a derivative bound `δ` bounds the increment between `x` and `y` by
+`δ (‖x.1 - y.1‖ + ‖x.2 - y.2‖)` (`Convex.norm_image_sub_le_of_norm_fderivWithin_le_prod`). This
+is the form of the nonlinear increment bounds in the Hadamard–Perron cone estimates.
 -/
 
 public section
@@ -416,6 +426,18 @@ theorem norm_sub_le_of_norm_fderiv_sub_id_le {c : E} {h : E → E} {r δ : ℝ}
     (mem_closedBall_self ((dist_nonneg).trans (mem_closedBall.1 hx))) hx
   rw [hhc, sub_self, sub_zero] at this
   exact this.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hx) hδ0)
+
+open scoped NNReal in
+/-- The mean value theorem: if `f` has derivative `f' x` at every point `x` and `‖f' x‖ ≤ K`, then
+`f` is `K`-Lipschitz. This is Mathlib's `lipschitzWith_of_nnNorm_fderiv_le`, stated with
+`HasFDerivAt` and a real-valued norm bound. -/
+theorem lipschitzWith_of_norm_hasFDerivAt_le {𝕜 E' F : Type*} [NontriviallyNormedField 𝕜]
+    [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : E' → F} {f' : E' → E' →L[𝕜] F} {K : ℝ≥0}
+    (hf : ∀ x, HasFDerivAt f (f' x) x) (hK : ∀ x, ‖f' x‖ ≤ K) : LipschitzWith K f :=
+  lipschitzWith_of_nnNorm_fderiv_le (fun x ↦ (hf x).differentiableAt) fun x ↦ by
+    rw [(hf x).fderiv]
+    exact NNReal.coe_le_coe.1 (hK x)
 
 open Metric in
 open scoped NNReal in
@@ -1154,3 +1176,24 @@ theorem norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow {f f' : ℝ → E} {a
 end PolynomialMajorant
 
 end TauCeti
+
+namespace Convex
+
+/-- A derivative bound on a convex subset of a product bounds an increment by the sum of the
+two coordinate distances. -/
+theorem norm_image_sub_le_of_norm_fderivWithin_le_prod
+    {𝕜 U S V : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedSpace 𝕜 U]
+    [NormedAddCommGroup S] [NormedSpace ℝ S] [NormedSpace 𝕜 S]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {D : Set (U × S)} (hD : Convex ℝ D) {r : U × S → V}
+    (hr : DifferentiableOn 𝕜 r D) {δ : ℝ} (hderiv : ∀ z ∈ D, ‖fderivWithin 𝕜 r D z‖ ≤ δ)
+    {x y : U × S} (hx : x ∈ D) (hy : y ∈ D) :
+    ‖r x - r y‖ ≤ δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖) := by
+  have hδ := (norm_nonneg _).trans (hderiv x hx)
+  refine (hD.norm_image_sub_le_of_norm_fderivWithin_le hr hderiv hy hx).trans
+    (mul_le_mul_of_nonneg_left ?_ hδ)
+  rw [Prod.norm_def]
+  exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
+
+end Convex

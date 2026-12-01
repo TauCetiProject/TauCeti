@@ -47,6 +47,8 @@ import TauCeti.Data.Set.PowersetCard
   `Finset.sum_Icc_neg_one_pow_card_sub_card_right` compute the Möbius function of the Boolean
   lattice of finsets: the signed sum over an interval `[s, t]` is `1` if `s = t` and `0`
   otherwise.
+* `Finset.sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc` interchanges a double sum over
+  `S ∈ U.powerset` and `T ∈ S.powerset` into a sum over `T ∈ U.powerset` and `S ∈ Icc T U`.
 * `Finset.neg_one_pow_card_filter_lt_mul_insert`, `Finset.neg_one_pow_card_filter_lt_mul_erase`
   and `Finset.neg_one_pow_card_filter_lt_mul_insert_insert` show that inserting a new element and
   deleting an existing element of an ordered finset in either order, deleting two distinct
@@ -90,6 +92,8 @@ import TauCeti.Data.Set.PowersetCard
   away from a set of exceptional elements, and a comparison at the exceptional elements.
 * `Finset.sum_filter_le_sum_filter_le` reindexes a double sum over chains in a finite type with a
   `≤` relation.
+* `Finset.sum_sum_add_swap_mul` splits `∑ i ∈ s, (∑ j ∈ s, (a i j + a j i)) * f i` into the
+  double sums of `a i j * f i` and `a i j * f j`.
 * `Finset.filter_ne_product_of_disjoint` says that every pair in the product of disjoint finsets
   has distinct coordinates, `Finset.filter_ne_product_nonempty` finds such a pair when the first
   factor has two elements and the second is nonempty, `Finset.card_filter_ne_product` counts the
@@ -112,6 +116,12 @@ import TauCeti.Data.Set.PowersetCard
   replacement by a point outside the finset does not change injectivity.
 * `Finset.sdiff_coe_filter_mem_eq`: removing from a set `U` the points of a finset `S` lying in
   `U` is removing all of `S`.
+* `Finset.filter_le_eq_insert_filter_lt`, `Finset.filter_lt_eq_empty_or_exists_filter_le`, and
+  `Finset.forall_filter_lt_of_forall_filter_le`: for a ranking `o : ι → α` into a linear order on a
+  finite type, `{l | o l ≤ o k}` splits as `insert k {l | o l < o k}` (when `o` is injective),
+  every strict initial segment `{l | o l < o k}` is empty or a closed initial segment
+  `{l | o l ≤ o m}`, and any property holding on `∅` and on all closed initial segments holds on
+  all strict initial segments.
 -/
 
 public section
@@ -508,6 +518,15 @@ theorem sum_filter_le_sum_filter_le {α M : Type*} [Fintype α] [LE α] [Decidab
       ∑ c, ∑ b ∈ univ.filter (fun b => a ≤ b ∧ b ≤ c), f b c :=
   sum_comm' fun _ _ => by simp
 
+/-- Summing `(∑ j ∈ s, (a i j + a j i)) * f i` over `i ∈ s` separates into the double sums of
+`a i j * f i` and `a i j * f j`. -/
+theorem sum_sum_add_swap_mul {α R : Type*} [NonUnitalNonAssocSemiring R] (s : Finset α)
+    (a : α → α → R) (f : α → R) :
+    ∑ i ∈ s, (∑ j ∈ s, (a i j + a j i)) * f i =
+      (∑ i ∈ s, ∑ j ∈ s, a i j * f i) + ∑ i ∈ s, ∑ j ∈ s, a i j * f j := by
+  simp only [sum_add_distrib, add_mul, sum_mul]
+  rw [sum_comm (f := fun i j ↦ a i j * f j)]
+
 /-- Let `m` be a lower bound of `s`. The positions of `s` other than `m`, up to a position `y`,
 contain every position of `s` between two of them. -/
 theorem convex_filter_erase_le {α : Type*} [Preorder α] [DecidableEq α] [DecidableLE α]
@@ -596,6 +615,17 @@ theorem sum_Icc_neg_one_pow_card_sub_card_right {α R : Type*} [DecidableEq α] 
   rw [sum_congr rfl hterm, ← mul_sum, sum_Icc_neg_one_pow_card_sub_card_left]
   split_ifs with h <;> simp [h]
 
+/-- Interchanging a double sum over `S ∈ U.powerset` and `T ∈ S.powerset` gives a sum over
+`T ∈ U.powerset` and `S ∈ Icc T U`. -/
+theorem sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc {α M : Type*} [DecidableEq α]
+    [AddCommMonoid M] (U : Finset α) (g : Finset α → Finset α → M) :
+    (∑ S ∈ U.powerset, ∑ T ∈ S.powerset, g S T) =
+      ∑ T ∈ U.powerset, ∑ S ∈ Icc T U, g S T := by
+  refine sum_comm' (t' := U.powerset) (s' := fun T ↦ Icc T U) ?_
+  intro S T
+  simp only [mem_powerset, mem_Icc]
+  exact ⟨fun ⟨hSU, hTS⟩ ↦ ⟨⟨hTS, hSU⟩, hTS.trans hSU⟩, fun ⟨⟨hTS, hSU⟩, _⟩ ↦ ⟨hSU, hTS⟩⟩
+
 /-- **Inserting a new element and deleting an existing element of an ordered finset in either order
 gives opposite Koszul signs.** For `c ∉ s` and `k ∈ s` in a linear order, the sign of inserting `c`
 into `s` and then deleting `k` is the opposite of the sign of deleting `k` from `s` and then
@@ -647,6 +677,16 @@ theorem neg_one_pow_card_filter_lt_mul_insert_insert {α R : Type*} [LinearOrder
   · have hj' : j ∉ {k ∈ s | k < i} := by simp [hj]
     simp only [filter_insert, hji, hji.not_gt, ↓reduceIte, card_insert_of_notMem hj', pow_succ]
     simp [← pow_add, add_comm]
+
+/-- **The Koszul signs of the two elements of a two-element ordered finset cancel**: no element lies
+below the smaller one and one lies below the larger, so the signed sum
+`∑ i ∈ s, (-1) ^ #{j ∈ s | j < i} • x` is `x - x = 0`. -/
+theorem sum_neg_one_pow_card_filter_lt_zsmul_eq_zero_of_card_eq_two {α M : Type*} [LinearOrder α]
+    [AddCommGroup M] {s : Finset α} (hs : s.card = 2) (x : M) :
+    ∑ i ∈ s, (-1 : ℤ) ^ ({j ∈ s | j < i}).card • x = 0 := by
+  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 hs
+  rw [sum_pair hab, filter_insert, filter_insert]
+  rcases hab.lt_or_gt with h | h <;> simp [h, h.not_gt, filter_singleton]
 
 /-- Splitting a finset of a linear order at one of its elements: the elements below it and the
 elements above it account for all the others. -/
@@ -919,3 +959,43 @@ theorem sum_piecewise_eq_sum_update_of_card_eq_succ {ι : Type*} {α : ι → Ty
     Finset.piecewise_erase_univ]
 
 end TauCeti
+
+namespace Finset
+
+/-- For an injective ranking `o : ι → α` into a linear order, the closed initial segment
+`{l | o l ≤ o k}` is `insert k` on the strict initial segment `{l | o l < o k}`. -/
+theorem filter_le_eq_insert_filter_lt {ι α : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder α]
+    {o : ι → α} (ho : Function.Injective o) (k : ι) :
+    Finset.univ.filter (fun l ↦ o l ≤ o k) = insert k (Finset.univ.filter fun l ↦ o l < o k) := by
+  ext l
+  simp only [mem_filter, mem_univ, true_and, mem_insert, le_iff_lt_or_eq, ho.eq_iff, or_comm]
+
+/-- In a finite type with a ranking `o : ι → α` into a linear order, every strict initial segment
+`{l | o l < o k}` is either empty or equals a closed initial segment `{l | o l ≤ o m}` for some
+`m : ι`. -/
+theorem filter_lt_eq_empty_or_exists_filter_le {ι α : Type*} [Fintype ι] [LinearOrder α]
+    (o : ι → α) (k : ι) :
+    Finset.univ.filter (fun l ↦ o l < o k) = ∅ ∨
+      ∃ m : ι, Finset.univ.filter (fun l ↦ o l < o k) =
+        Finset.univ.filter (fun l ↦ o l ≤ o m) := by
+  rcases (Finset.univ.filter (fun l ↦ o l < o k)).eq_empty_or_nonempty with h | hne
+  · exact Or.inl h
+  · obtain ⟨m, hm, hmax⟩ := Finset.exists_max_image _ o hne
+    refine Or.inr ⟨m, ?_⟩
+    ext l
+    simp only [mem_filter, mem_univ, true_and]
+    exact ⟨fun hl ↦ hmax l (mem_filter.mpr ⟨mem_univ l, hl⟩),
+      fun hl ↦ hl.trans_lt (mem_filter.mp hm).2⟩
+
+/-- In a finite type with a ranking `o : ι → α` into a linear order, a property holding on `∅` and
+on every closed initial segment `{l | o l ≤ o k}` also holds on every strict initial segment
+`{l | o l < o k}`. -/
+theorem forall_filter_lt_of_forall_filter_le {ι α : Type*} [Fintype ι] [LinearOrder α]
+    (o : ι → α) {P : Finset ι → Prop}
+    (hle : ∀ k, P (Finset.univ.filter (fun l ↦ o l ≤ o k))) (h0 : P ∅) (k : ι) :
+    P (Finset.univ.filter (fun l ↦ o l < o k)) := by
+  rcases filter_lt_eq_empty_or_exists_filter_le o k with h | ⟨m, h⟩
+  · exact h ▸ h0
+  · exact h ▸ hle m
+
+end Finset
