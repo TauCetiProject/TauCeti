@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Curvature
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
@@ -49,8 +50,7 @@ is the single-neck model of the same deformation.
   `TauCeti.Floer.contDiff_cappedPerturbation_apply`), hence differentiable in the target point
   (`TauCeti.Floer.differentiableAt_cappedPerturbation_apply`); the family `K_R` is smooth in `R`
   (`TauCeti.Floer.contMDiff_cappedComparisonPerturbation`), and so are its components
-  (`TauCeti.Floer.contMDiff_cappedComparisonPerturbation_apply`,
-  `TauCeti.Floer.contMDiff_uncurry_cappedComparisonPerturbation_apply`, and on a vector space
+  (`TauCeti.Floer.contMDiff_cappedComparisonPerturbation_apply`, and on a vector space
   `TauCeti.Floer.contDiff_cappedComparisonPerturbation_apply`), hence differentiable in the target
   point (`TauCeti.Floer.mdifferentiable_cappedComparisonPerturbation_target`).
 * On the part `±s > 0` of the end `q` it pulls back to `a β(σ - 1) β(L + 3 - σ) H_q(t) dt`
@@ -658,33 +658,18 @@ theorem contMDiff_cappedComparisonPerturbation {n : ℕ∞} (hH : ∀ q, Functio
     (contMDiff_fst.prodMk ((hρL.comp (contMDiff_fst.comp contMDiff_snd)).prodMk
       (contMDiff_snd.comp contMDiff_snd)))
 
-/-- The components of the comparison family are `C^n` jointly in the family parameter `R`, the
-point of the plane chart `ℝ × ℝ` and the target point. -/
-theorem contMDiff_cappedComparisonPerturbation_apply {n : ℕ∞}
-    (hH : ∀ q, Function.Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry (H q))) (v : ℂ) :
-    ContMDiff (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℝ × ℝ).prod I)) 𝓘(ℝ, ℝ) n (fun p : ℝ × ((ℝ × ℝ) × M) ↦
-      cappedComparisonPerturbation H p.1 (Complex.equivRealProdCLM.symm p.2.1) p.2.2 v) := by
-  have hι : ContMDiff (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℝ × ℝ).prod I)) (𝓘(ℝ, ℂ).prod (𝓘(ℝ, ℝ).prod I)) n
-      fun p : ℝ × ((ℝ × ℝ) × M) ↦ (Complex.equivRealProdCLM.symm p.2.1, (p.1, p.2.2)) :=
-    (Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp
-      (contMDiff_fst.comp contMDiff_snd)).prodMk
-        (contMDiff_fst.prodMk (contMDiff_snd.comp contMDiff_snd))
-  exact ((contMDiff_cappedComparisonPerturbation hH hHs).comp hι).clm_apply contMDiff_const
-
 /-- The components of the comparison family are `C^n` as functions of the pair `(R, z)` of the
 family parameter and the point of the plane chart `ℝ × ℝ`, and of the target point. This is the
 form taken by the regularity hypotheses on parametrised Hamiltonians in the charts of `M`. -/
-theorem contMDiff_uncurry_cappedComparisonPerturbation_apply {n : ℕ∞}
+theorem contMDiff_cappedComparisonPerturbation_apply {n : ℕ∞}
     (hH : ∀ q, Function.Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry (H q))) (v : ℂ) :
     ContMDiff (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦
       cappedComparisonPerturbation H p.1 (Complex.equivRealProdCLM.symm p.2) x v) :=
-  ((contMDiff_cappedComparisonPerturbation hH hHs).comp
-    (((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp
-      contMDiff_fst).prodMk
-        ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))).clm_apply
-    contMDiff_const
+  (((contMDiff_cappedComparisonPerturbation hH hHs).comp
+    ((contMDiff_fst.comp contMDiff_snd).prodMk
+      (contMDiff_fst.prodMk (contMDiff_snd.comp contMDiff_snd)))).comp
+        contMDiff_prodMk_equivRealProdCLM_symm).clm_apply contMDiff_const
 
 /-- The comparison datum `K_R` is differentiable in the target point, for every `R`. -/
 theorem mdifferentiable_cappedComparisonPerturbation_target (hH : ∀ q, Function.Periodic (H q) 1)

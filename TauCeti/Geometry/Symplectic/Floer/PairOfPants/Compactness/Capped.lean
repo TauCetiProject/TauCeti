@@ -467,7 +467,7 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation
       cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
       (univ ×ˢ (extChartAt I α).target) :=
   hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-    (fun _ _ _ ↦ (contMDiff_uncurry_cappedComparisonPerturbation_apply (n := 3) hH hHs w
+    (fun _ _ _ ↦ (contMDiff_cappedComparisonPerturbation_apply (n := 3) hH hHs w
       ).contMDiffAt) α
 
 /-- **Solutions of the capped comparison family in a symplectic chart of a manifold converge off
