@@ -61,9 +61,9 @@ projective index (`Subgroup.projectiveIndex_pointwise_smul`) and the same determ
 
 ## Main results
 
-* `TauCeti.range_mapGL_zmod`: the reduction `SL(2, ℤ) → GL₂(ℤ / N)` has image `SL₂(ℤ / N)`.
 * `TauCeti.index_comap_mapGL_zmod`: a level whose determinant is surjective has the same index as
-  its preimage in `SL(2, ℤ)`.
+  its preimage in `SL(2, ℤ)` (using `TauCeti.range_mapGL_zmod` from
+  `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`).
 * `TauCeti.comap_mapGL_GL2Borel`, `TauCeti.comap_mapGL_GL2Gamma1`, `TauCeti.ker_mapGL_zmod`: the
   preimages of the standard levels are `Γ₀(N)`, `Γ₁(N)` and `Γ(N)`.
 * `TauCeti.comap_mapGL_GL2Mirabolic`: the preimage of the level `Γ₁^μ(N)` is also `Γ₁(N)`.
@@ -96,17 +96,7 @@ namespace TauCeti
 
 section Reduction
 
-variable (N : ℕ)
-
-/-- **The image of `SL(2, ℤ)` in `GL₂(ℤ / N)` is `SL₂(ℤ / N)`**: the matrices of determinant `1`.
-This is strong approximation for `SL₂`, `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`. -/
-theorem range_mapGL_zmod :
-    (mapGL (ZMod N) : SL(2, ℤ) →* GL (Fin 2) (ZMod N)).range = GeneralLinearGroup.det.ker := by
-  rw [mapGL, MonoidHom.range_comp, MonoidHom.range_eq_top_of_surjective _ (by
-    simpa only [algebraMap_int_eq] using map_intCast_zmod_surjective (d := N)),
-    ← MonoidHom.range_eq_map, range_toGL_eq_ker_det]
-
-variable {N}
+variable {N : ℕ}
 
 /-- **A level with surjective determinant has the index of its preimage in `SL(2, ℤ)`.** If
 `det : H → (ℤ / N)ˣ` is surjective, then `H` meets every coset of `SL₂(ℤ / N)`, so its index in
@@ -215,36 +205,15 @@ section ChangeOfLevel
 
 variable {m n : ℕ} (h : n ∣ m)
 
-/-- **Lifting with a prescribed determinant.** An element `g` of `GL₂(ℤ / n)` lifts to an element
-of `GL₂(ℤ / m)` with any prescribed determinant `u` reducing to `det g`. Write `g` as an element of
-`SL₂(ℤ / n)` times `!![det g, 0; 0, 1]`; the first factor lifts through `SL(2, ℤ)` by strong
-approximation, and the second lifts to `!![u, 0; 0, 1]`. -/
-theorem exists_map_castHom_eq_and_det_eq (g : GL (Fin 2) (ZMod n)) {u : (ZMod m)ˣ}
-    (hu : ZMod.unitsMap h u = GeneralLinearGroup.det g) :
-    ∃ g' : GL (Fin 2) (ZMod m),
-      GeneralLinearGroup.map (ZMod.castHom h (ZMod n)) g' = g ∧ GeneralLinearGroup.det g' = u := by
-  set f := GeneralLinearGroup.map (n := Fin 2) (ZMod.castHom h (ZMod n))
-  have hD (v : (ZMod m)ˣ) : f (GL2Borel.mk v 1 0) = GL2Borel.mk (ZMod.unitsMap h v) 1 0 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [f, GeneralLinearGroup.map_apply, ZMod.unitsMap_def, -ZMod.castHom_apply]
-  -- The determinant-one factor `s = g * !![det g, 0; 0, 1]⁻¹` lifts through `SL(2, ℤ)`.
-  set s := g * (GL2Borel.mk (GeneralLinearGroup.det g) 1 0)⁻¹ with hs
-  have hs1 : s ∈ (GeneralLinearGroup.det : GL (Fin 2) (ZMod n) →* _).ker := by
-    simp [hs]
-  obtain ⟨γ, hγ⟩ := (range_mapGL_zmod n).ge hs1
-  have hγ' : f (mapGL (ZMod m) γ) = s := by
-    rw [← hγ, map_mapGL_int]
-  refine ⟨mapGL (ZMod m) γ * GL2Borel.mk u 1 0, ?_, by simp⟩
-  rw [map_mul, hD, hu, hγ', hs, inv_mul_cancel_right]
-
 /-- **The reduction `GL₂(ℤ / m) → GL₂(ℤ / n)` is surjective** for `n ∣ m` and `m ≠ 0`. For
 `m = 0` it is the reduction from `GL₂(ℤ)`, whose determinants are only `±1`. -/
 theorem map_castHom_surjective [NeZero m] :
     Function.Surjective (GeneralLinearGroup.map (n := Fin 2) (ZMod.castHom h (ZMod n))) := by
   intro g
   obtain ⟨u, hu⟩ := ZMod.unitsMap_surjective h (GeneralLinearGroup.det g)
-  obtain ⟨g', hg', -⟩ := exists_map_castHom_eq_and_det_eq h g hu
+  obtain ⟨g', hg', -⟩ :=
+    GeneralLinearGroup.exists_map_zmod_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g
+      (by simpa [ZMod.unitsMap_def] using hu)
   exact ⟨g', hg'⟩
 
 /-- **Change of level preserves the projective index**: the preimage in `GL₂(ℤ / m)` of a level
@@ -267,7 +236,9 @@ theorem map_det_comap_map_castHom (H : Subgroup (GL (Fin 2) (ZMod n))) :
   · rintro ⟨g, hg, rfl⟩
     exact ⟨_, hg, by rw [GeneralLinearGroup.map_det, ZMod.unitsMap_def]⟩
   · rintro ⟨g, hg, hgu⟩
-    obtain ⟨g', hg', hdet⟩ := exists_map_castHom_eq_and_det_eq h g hgu.symm
+    obtain ⟨g', hg', hdet⟩ :=
+      GeneralLinearGroup.exists_map_zmod_eq_and_det_eq n (ZMod.castHom h (ZMod n)) g
+        (by simpa [ZMod.unitsMap_def] using hgu.symm)
     exact ⟨g', hg' ▸ hg, hdet⟩
 
 end ChangeOfLevel

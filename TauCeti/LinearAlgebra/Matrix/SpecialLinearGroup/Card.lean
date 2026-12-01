@@ -49,6 +49,9 @@ cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinit
 * `TauCeti.natCard_SL_fin_two`, `TauCeti.natCard_SL_fin_two_zmod`: `|SL₂(𝔽_q)| = q (q² - 1)`.
 * `TauCeti.natCard_SL_fin_two_zmod_prime_pow`: `|SL₂(ℤ/p^kℤ)| = p^(3k - 2) (p² - 1)` for `1 ≤ k`.
 * `TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors`: `|SL₂(ℤ/N)| = N³ ∏_{p ∣ N} (1 - 1/p²)`.
+* `TauCeti.natCard_SL_fin_two_zmod_eq_mul_div`:
+  `Nat.card SL(2, ZMod N) = N · (N / ∏_{p ∈ N.primeFactors} p)² · ∏_{p ∈ N.primeFactors} (p² - 1)`
+  (for `N ≥ 1`, and returning `0` at `N = 0`, where `SL₂(ℤ)` is infinite and `0.primeFactors = ∅`).
 
 ## References
 
@@ -197,5 +200,30 @@ theorem natCard_SL_fin_two_zmod_mul_prod_primeFactors (N : ℕ) :
     (Finsupp.mem_support_iff.mp (Nat.support_factorization N ▸ hp))
   rw [natCard_SL_fin_two_zmod, hk, Fintype.card_fin, Nat.add_sub_cancel]
   ring
+
+/-- **`Nat.card` of `SL₂(ℤ/N)`** in the factored form
+`N · (N / ∏_{p ∈ N.primeFactors} p)² · ∏_{p ∈ N.primeFactors} (p² − 1)`, obtained from
+`TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors` by cancelling `∏ p ∈ N.primeFactors, p ^ 2`.
+At `N = 0`, `SL₂(ℤ)` is infinite, so `Nat.card` returns `0` and the empty product over
+`0.primeFactors` gives `0` on the right-hand side as well. -/
+theorem natCard_SL_fin_two_zmod_eq_mul_div (N : ℕ) :
+    Nat.card SL(2, ZMod N) =
+      N * (N / ∏ p ∈ N.primeFactors, p) ^ 2 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
+  rcases eq_or_ne N 0 with rfl | _
+  · simp [Nat.card_eq_zero_of_infinite]
+  have hpos : 0 < ∏ p ∈ N.primeFactors, p ^ 2 :=
+    Finset.prod_pos fun p hp ↦ pow_pos (Nat.prime_of_mem_primeFactors hp).pos 2
+  refine Nat.mul_right_cancel hpos ?_
+  rw [natCard_SL_fin_two_zmod_mul_prod_primeFactors]
+  calc
+    N ^ 3 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1)
+      = N * ((N / ∏ p ∈ N.primeFactors, p) * ∏ p ∈ N.primeFactors, p) ^ 2 *
+          ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
+          rw [Nat.div_mul_cancel (Nat.prod_primeFactors_dvd N)]
+          ring
+    _ = N * (N / ∏ p ∈ N.primeFactors, p) ^ 2 * (∏ p ∈ N.primeFactors, (p ^ 2 - 1)) *
+          ∏ p ∈ N.primeFactors, p ^ 2 := by
+          rw [mul_pow, Finset.prod_pow]
+          ring
 
 end TauCeti

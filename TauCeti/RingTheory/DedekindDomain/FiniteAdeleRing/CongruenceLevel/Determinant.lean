@@ -20,7 +20,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 Over the finite adeles of a Dedekind domain `R` with fraction field `K`, with `Ô` the integral
 adeles, the determinants of the levels of `GL₂` over a commutative ring
 (`TauCeti.GL2K1.map_det`, `TauCeti.GL2K0.map_det`) and of the reduction kernel
-(`Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`), transported along the inclusion
+(`Matrix.GeneralLinearGroup.map_det_ker_map`), transported along the inclusion
 `GL₂(Ô) → GL₂(𝔸_f)` (`IsDedekindDomain.FiniteAdeleRing.map_det_map_integralGL`), give for every
 ideal `N` of `R`:
 
@@ -75,7 +75,7 @@ theorem map_det_principalLevel (N : Ideal R) :
           integralAdeles R K →* integralAdeles R K ⧸ completedIdeal K N)).ker.map
         (Units.map ((integralAdeles R K).val.toRingHom : integralAdeles R K →* 𝔸ᶠ[R, K])) := by
   rw [principalLevel_eq_map_ker, map_det_map_integralGL,
-    GeneralLinearGroup.map_det_ker_map_quotientMk]
+    GeneralLinearGroup.map_det_ker_map]
 
 variable {K}
 
