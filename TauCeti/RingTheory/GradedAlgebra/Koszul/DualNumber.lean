@@ -34,11 +34,9 @@ theorem dualNumberIntegerInternalGrading_not_isRightKoszul :
     ¬ (dualNumberIntegerInternalGrading k).IsRightKoszul := by
   let G := dualNumberIntegerInternalGrading k
   intro hk
-  have hneg : ∀ p < 0, G.piece p = ⊥ :=
-    fun _ hp => by simpa [G] using dualNumberIntegerGrade_eq_bot_of_neg k hp
   have hone : G.piece 1 = ⊥ :=
     by simpa [G] using dualNumberIntegerGrade_eq_bot k (d := 1) (by decide) (by decide)
-  have hspan := hk.augmentationIdeal_eq_span G hneg
+  have hspan := hk.augmentationIdeal_eq_span G
   have hh : G.opposite.piece 1 = ⊥ := by simp [hone]
   have hm : MulOpposite.op (DualNumber.eps : DualNumber k) ∈ G.opposite.piece 2 :=
     (G.op_mem_opposite_piece_iff _ _).2 (by simpa [G] using eps_mem_dualNumberIntegerGrade_two k)
@@ -86,14 +84,15 @@ private noncomputable def dualNumberIntegerGradeZeroRingEquiv :
 /-- With the generator in degree two, the right augmentation module over the dual numbers
 has a nonzero off-diagonal graded self-extension in some bidegree. -/
 theorem dualNumberIntegerInternalGrading_exists_offDiagonalExt :
-    ∃ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p ∧
-      ¬ Subsingleton (Ext (dualNumberIntegerInternalGrading F).rightAugmentationModule
-        ((dualNumberIntegerInternalGrading F).rightAugmentationModule.shiftObj p) n) := by
+    let S := (dualNumberIntegerInternalGrading F).rightAugmentationModule
+      (fun _ hp => by simpa using dualNumberIntegerGrade_eq_bot_of_neg F hp)
+    ∃ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p ∧ ¬ Subsingleton (Ext S (S.shiftObj p) n) := by
   let G := dualNumberIntegerInternalGrading F
   let : IsSemisimpleRing (G.piece 0) :=
     (dualNumberIntegerGradeZeroRingEquiv F).symm.isSemisimpleRing
   have hneg : ∀ p < 0, G.piece p = ⊥ :=
     fun _ hp => by simpa [G] using dualNumberIntegerGrade_eq_bot_of_neg F hp
+  dsimp only
   by_contra! h
   exact dualNumberIntegerInternalGrading_not_isRightKoszul F
     ((G.isRightKoszul_iff_subsingleton_ext hneg).2 h)

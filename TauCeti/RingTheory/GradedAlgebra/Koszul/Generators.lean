@@ -97,9 +97,9 @@ theorem isGeneratedInDegree_one_headKernel (hneg : ∀ p < 0, 𝒜 p = ⊥)
 spanned by the opposite degree-one piece. Equivalently the positive right ideal is generated
 by degree one. -/
 theorem InternalGrading.IsRightKoszul.augmentationIdeal_eq_span (G : InternalGrading k A ℤ)
-    [GradedAlgebra G.piece] (hneg : ∀ p < 0, G.piece p = ⊥) (h : G.IsRightKoszul) :
+    [GradedAlgebra G.piece] (h : G.IsRightKoszul) :
     gradedPositiveMulIdeal G.opposite.piece 1 = Ideal.span (G.opposite.piece 1 : Set Aᵐᵒᵖ) := by
-  obtain ⟨r, hr⟩ := h
+  obtain ⟨hneg, r, hr⟩ := h
   have hK := isGeneratedInDegree_one_headKernel (fun p hp => by simp [hneg p hp]) hr
   let K := kernelObj (headMap G.opposite.piece)
   let ι : K →ₗ[Aᵐᵒᵖ] Aᵐᵒᵖ := (Ideal.span {(1 : Aᵐᵒᵖ)}).subtype.comp
@@ -122,10 +122,10 @@ theorem InternalGrading.IsRightKoszul.augmentationIdeal_eq_span (G : InternalGra
 /-- The degree-zero and degree-one pieces generate a nonnegatively graded right Koszul
 algebra as an algebra over the ground ring. This allows a noncentral degree-zero ring. -/
 theorem InternalGrading.IsRightKoszul.adjoin_eq_top (G : InternalGrading k A ℤ)
-    [GradedAlgebra G.piece] (hneg : ∀ p < 0, G.piece p = ⊥) (h : G.IsRightKoszul) :
+    [GradedAlgebra G.piece] (h : G.IsRightKoszul) :
     Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A)) = ⊤ := by
   let B := Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A))
-  obtain ⟨r, hr⟩ := h
+  obtain ⟨hneg, r, hr⟩ := h
   let K := kernelObj (headMap G.opposite.piece)
   let _ := K.gradedSMul
   have hK : K.grading.IsGeneratedInDegree Aᵐᵒᵖ 1 :=
