@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Fibration
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Cohomology
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.ReplacementFiber
+public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Sphere2
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 import TauCeti.AlgebraicTopology.Singular.Sphere
@@ -37,9 +38,11 @@ homology (`TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot_of_isZero`). Fo
 fibration `S²ⁿ⁺¹ → CPⁿ`, whose `F'` is homotopy equivalent to a circle
 (`TauCeti.ComplexProjectiveSpace.hopfReplacementFiberHomotopyEquiv`), it has no cohomology in the
 degrees `-k`, `k ≥ 2`
-(`TauCeti.ComplexProjectiveSpace.fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot`); this is
-the vanishing of `H_q(𝓕)` for `q ≥ 2` used in the Wang sequence of the twisted complex of `S²`
-with coefficients in the DG local system of the Hopf fibration `S³ → S²`.
+(`TauCeti.ComplexProjectiveSpace.fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot`). The same
+holds for the Hopf map `S³ → S²` to the round sphere, a Hurewicz fibration whose fibres are circles
+(`TauCeti.fibrationLocalSystem_hopfSphere2_cohomologyGrading_eq_bot`); this is the vanishing of
+`H_q(𝓕)` for `q ≥ 2` used in the Wang sequence of the twisted complex of `S²` with coefficients in
+the DG local system of the Hopf fibration.
 
 ## Main definitions
 
@@ -56,6 +59,8 @@ with coefficients in the DG local system of the Hopf fibration `S³ → S²`.
   Hurewicz fibration has no cohomology in degree `-n` when the fibre has no homology in degree `n`.
 * `TauCeti.ComplexProjectiveSpace.fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot`: the DG
   local system of the Hopf fibration has no cohomology in the degrees `-k`, `k ≥ 2`.
+* `TauCeti.fibrationLocalSystem_hopfSphere2_cohomologyGrading_eq_bot`: the same for the Hopf map
+  `S³ → S²`.
 
 ## References
 
@@ -164,5 +169,23 @@ theorem fibrationLocalSystem_hopfHom_cohomologyGrading_eq_bot (b : ComplexProjec
     (isZero_normalizedCubicalChainComplex_homology_hopfReplacementFiber R n b hk)
 
 end ComplexProjectiveSpace
+
+/-- **The DG local system of the Hopf fibration `S³ → S²` has no cohomology in the degrees `-q`,
+`q ≥ 2`**: at every point `b` of `S²`, the Hopf map is a Hurewicz fibration whose fibre over `b` is
+a circle (`TauCeti.hopfSphere2FiberHomeomorph`), so the cohomology of the DG local system `C_*(F')`
+vanishes in these degrees. -/
+theorem fibrationLocalSystem_hopfSphere2_cohomologyGrading_eq_bot (k : Type) [CommRing k]
+    (b : Sphere2) {q : ℕ} (hq : 2 ≤ q) :
+    (fibrationLocalSystem k hopfSphere2 b).isDGRightModule.cohomologyGrading (-(q : ℤ)) = ⊥ := by
+  obtain ⟨v, hv⟩ := hopfSphere2_surjective b
+  refine fibrationLocalSystem_cohomologyGrading_eq_bot_of_isZero k isHurewiczFibration_hopfSphere2
+    b ?_
+  -- The fibre `hopfSphere2 ⁻¹' {b}` of `hopfSphere2FiberHomeomorph` is read as the subtype
+  -- `{e // hopfSphere2 e = b}` of `fibrationLocalSystemCohomologyEquiv`.
+  exact ((isZero_singularHomology_circle_of_two_le (ModuleCat.of k k) hq).of_iso
+    (singularCubicalHomologyIso k (TopCat.of Circle) q).symm).of_iso
+    ((ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv k
+      (Circle.homeomorphSphere.trans ((hopfSphere2FiberHomeomorph v hv).trans
+        ((Homeomorph.refl _).subtype fun _ ↦ by simp))).toHomotopyEquiv).toHomologyIso q).symm
 
 end TauCeti
