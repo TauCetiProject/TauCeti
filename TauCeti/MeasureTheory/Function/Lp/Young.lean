@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
 
 /-!

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.PDE.HeatKernel.OffDiagonal
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
@@ -33,6 +34,8 @@ solutions with values in `Lʳ`.
   `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u(s) ⊗ v(s)) ds` as a Bochner integral in `L^q`.
 * `TauCeti.oseenDuhamel_ae_eq`: the Duhamel terms computed in two exponents agree.
 * `TauCeti.IsNavierStokesMildSolution`: mild solutions on `[0, T]` with values in `Lʳ`.
+* `TauCeti.isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel`: if `ν > 0` and the exponent of the
+  datum is at most `r`, the integral equation is an equation in `Lʳ`.
 
 ## References
 
@@ -142,6 +145,24 @@ theorem isNavierStokesMildSolution_iff (hp₀ : p₀ ≠ ∞) {ν T : ℝ}
       ⇑((heatSemigroup hp₀).realOperator (ν * t) u₀) -
         ⇑(oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t) :=
   .rfl
+
+/-- **The integral equation in `Lʳ`.** Let `ν > 0`, `p₀ < ∞` and `p₀ ≤ r`. The heat flow of
+`u₀ ∈ L^p₀` then takes values in `Lʳ` at positive times (`TauCeti.heatConvolutionL`), and `u` is a
+mild solution if and only if `u(t) = e^{νtΔ} u₀ - ∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ u)(s) ds` in `Lʳ` for
+every `t ∈ (0, T]`. -/
+theorem isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel (hp₀ : p₀ ≠ ∞) (hp₀r : p₀ ≤ r)
+    {ν T : ℝ} (hν : 0 < ν) {u₀ : Lp E p₀ (volume : Measure E)}
+    {u : ℝ → Lp E r (volume : Measure E)} :
+    IsNavierStokesMildSolution p hp₀ ν T u₀ u ↔ ∀ t ∈ Ioc 0 T,
+      u t = heatConvolutionL hp₀r (ν * t) u₀ -
+        oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t := by
+  rw [isNavierStokesMildSolution_iff]
+  refine forall₂_congr fun t ht ↦ ?_
+  have hfree := heatConvolutionL_ae_eq_realOperator hp₀ hp₀r (mul_pos hν ht.1) u₀
+  rw [Lp.ext_iff]
+  constructor <;> intro h
+  · exact h.trans ((hfree.symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
+  · exact h.trans ((Lp.coeFn_sub _ _).trans (hfree.sub .rfl))
 
 /-- The restriction of a mild solution to a shorter time interval is a mild solution. -/
 theorem IsNavierStokesMildSolution.mono {hp₀ : p₀ ≠ ∞} {ν T T' : ℝ}

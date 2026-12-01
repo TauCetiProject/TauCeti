@@ -39,8 +39,8 @@ weakly singular and scale invariant, and the abstract theory of
 
 * `TauCeti.exists_norm_oseenDuhamel_le`: the bilinear estimates in `L^{2d}` and `L^d`, with the
   constants `C ν^(-3/4)` and `C ν^(-1/2)`.
-* `TauCeti.norm_rpow_smul_heatConvolutionL_le`,
-  `TauCeti.continuousOn_rpow_smul_heatConvolutionL`: the linear estimate with the constant
+* `TauCeti.norm_rpow_smul_heatConvolutionL_mul_apply_le`,
+  `TauCeti.continuousOn_rpow_smul_heatConvolutionL_mul_apply`: the linear estimate with the constant
   `(4πν)^(-1/4)`, and the heat flow of `u₀ ∈ L^d` lies in the class.
 * `TauCeti.exists_isNavierStokesMildSolution`: local existence.
 * `TauCeti.exists_isNavierStokesMildSolution_of_norm_le`: existence on `[0, T]` for every `T` for
@@ -225,8 +225,8 @@ theorem continuousOn_oseenDuhamel_self (hd : (Module.finrank ℝ E : ℝ≥0∞)
 
 /-- **The linear estimate in Kato's class.** Let `p = d` and `r = 2d`, where `d` is the dimension of
 `E`. Then `t^(1/4) ‖e^{νtΔ} u₀‖_{2d} ≤ (4πν)^(-1/4) ‖u₀‖_d` for `u₀ ∈ L^d` and `t ≥ 0`. -/
-theorem norm_rpow_smul_heatConvolutionL_le (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν)
-    (u₀ : Lp E p (volume : Measure E)) (ht : 0 ≤ t) :
+theorem norm_rpow_smul_heatConvolutionL_mul_apply_le (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
+    (hν : 0 < ν) (u₀ : Lp E p (volume : Measure E)) (ht : 0 ≤ t) :
     ‖t ^ (1 / 4 : ℝ) • heatConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t) u₀‖ ≤
       (4 * Real.pi * ν) ^ (-(1 / 4) : ℝ) * ‖u₀‖ := by
   rcases ht.eq_or_lt with rfl | ht
@@ -247,7 +247,7 @@ theorem norm_rpow_smul_heatConvolutionL_le (hd : (Module.finrank ℝ E : ℝ≥0
 /-- **The heat flow of `u₀ ∈ L^d` lies in Kato's class.** Let `p = d` and `r = 2d`, where `d` is the
 dimension of `E`. The map `t ↦ t^(1/4) e^{νtΔ} u₀` is continuous from `[0, ∞)` to `L^{2d}`, with
 value `0` at `t = 0`. -/
-theorem continuousOn_rpow_smul_heatConvolutionL (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
+theorem continuousOn_rpow_smul_heatConvolutionL_mul_apply (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
     (hν : 0 < ν) (u₀ : Lp E p (volume : Measure E)) :
     ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) •
       heatConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t) u₀) (Ici 0) := by
@@ -276,24 +276,16 @@ private theorem norm_neg_tensorLpL_le (u v : Lp E r (volume : Measure E)) :
   rw [neg_apply, neg_apply, norm_neg, one_mul]
   exact norm_tensorLpL_le u v
 
-/-- For `ν > 0`, a path is a mild solution if and only if it solves the abstract quadratic Duhamel
-equation. -/
+/-- `isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel` for `p₀ = p`, in the form of the abstract
+quadratic Duhamel equation with the nonlinearity `-(u ⊗ u)`. -/
 private theorem isNavierStokesMildSolution_iff_eq_add_integral (hp : p ≠ ∞) (hν : 0 < ν)
     {u₀ : Lp E p (volume : Measure E)} {u : ℝ → Lp E r (volume : Measure E)} :
     IsNavierStokesMildSolution p hp ν T u₀ u ↔ ∀ t ∈ Ioc 0 T,
       u t = heatConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t) u₀ +
         ∫ s in 0..t, oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * (t - s))
           ((-tensorLpL p) (u s) (u s)) := by
-  rw [isNavierStokesMildSolution_iff]
-  refine forall₂_congr fun t ht ↦ ?_
-  simp only [neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
-    ← sub_eq_add_neg]
-  have hfree := heatConvolutionL_ae_eq_realOperator hp (ENNReal.HolderTriple.le r r p)
-    (mul_pos hν ht.1) u₀
-  rw [Lp.ext_iff]
-  constructor <;> intro h
-  · exact h.trans ((hfree.symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
-  · exact h.trans ((Lp.coeFn_sub _ _).trans (hfree.sub .rfl))
+  simp only [isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel hp (ENNReal.HolderTriple.le r r p)
+    hν, neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def, ← sub_eq_add_neg]
 
 /-! ### Existence and uniqueness -/
 
@@ -348,8 +340,8 @@ theorem exists_isNavierStokesMildSolution_of_norm_le (hd : (Module.finrank ℝ E
   obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
   obtain ⟨u, hu, hub, hu'⟩ := exists_eq_add_integral_clm_apply_bilin (by norm_num) (by norm_num)
     hSr hSCr zero_le_one norm_neg_tensorLpL_le
-    ((continuousOn_rpow_smul_heatConvolutionL hd hν u₀).mono Icc_subset_Ici_self)
-    (fun t ht ↦ norm_rpow_smul_heatConvolutionL_le hd hν u₀ ht.1) hsmall
+    ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν u₀).mono Icc_subset_Ici_self)
+    (fun t ht ↦ norm_rpow_smul_heatConvolutionL_mul_apply_le hd hν u₀ ht.1) hsmall
   exact ⟨u, (isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 hu', hu, hub⟩
 
 /-- **Local existence in Kato's theorem.** Let `p = d`, the dimension of `E`, `r = 2d` and `ν > 0`.
@@ -364,7 +356,7 @@ theorem exists_isNavierStokesMildSolution (hd : (Module.finrank ℝ E : ℝ≥0�
   obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
   obtain ⟨T, hT, u, hu, hu'⟩ := exists_pos_eq_add_integral_clm_apply_bilin
     (by norm_num) (by norm_num) hSr hSCr zero_le_one norm_neg_tensorLpL_le one_pos
-    ((continuousOn_rpow_smul_heatConvolutionL hd hν u₀).mono Icc_subset_Ici_self)
+    ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν u₀).mono Icc_subset_Ici_self)
   exact ⟨T, hT.1, u, (isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 hu', hu⟩
 
 /-- **Kato solutions are continuous into `L^d`.** Let `p = d`, the dimension of `E`, `r = 2d` and
