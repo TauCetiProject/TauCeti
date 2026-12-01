@@ -154,32 +154,37 @@ end ConditionallyCompleteLattice
 
 section Topological
 
-variable [TopologicalSpace β] [LinearOrder γ] {φ : α → Set β} {f : α → β → γ} {x : α}
+variable [TopologicalSpace β] [Preorder γ] {φ : α → Set β} {f : α → β → γ} {x : α}
 
-private lemma exists_isClosed_iInter_eq_argmaxCorr
-    (hf : UpperSemicontinuousOn (f x) (φ x)) :
-    ∃ v : φ x → Set β, (∀ z, IsClosed (v z)) ∧ argmaxCorr φ f x = φ x ∩ ⋂ z, v z := by
-  choose v hv hveq using fun z : φ x ↦ upperSemicontinuousOn_iff_preimage_Ici.1 hf (f x z.val)
-  refine ⟨v, hv, ?_⟩
-  ext y
-  simp only [mem_argmaxCorr, mem_inter_iff, mem_iInter, Subtype.forall]
-  refine and_congr_right fun hy ↦ forall₂_congr fun z hz ↦ ?_
-  have hmem : y ∈ φ x ∩ f x ⁻¹' Ici (f x z) ↔ y ∈ φ x ∩ v ⟨z, hz⟩ := by rw [hveq ⟨z, hz⟩]
-  simpa [hy] using hmem
+private lemma isClosed_preimage_argmaxCorr (hf : UpperSemicontinuousOn (f x) (φ x)) :
+    IsClosed ((Subtype.val : φ x → β) ⁻¹' argmaxCorr φ f x) := by
+  refine closure_subset_iff_isClosed.1 fun ⟨y₀, hy₀⟩ hy₀_cl ↦ ?_
+  by_contra hy₀_max
+  obtain ⟨⟨y₁, _⟩, _, hy₁_max⟩ := mem_closure_iff_nhds.1 hy₀_cl univ univ_mem
+  have hlt : f x y₀ < f x y₁ :=
+    lt_of_le_not_ge (hy₁_max.2 y₀ hy₀) fun hle ↦
+      hy₀_max ⟨hy₀, fun z hz ↦ (hy₁_max.2 z hz).trans hle⟩
+  have hmem : ∀ᶠ y : φ x in 𝓝 ⟨y₀, hy₀⟩, f x y.val < f x y₁ := by
+    have h := hf y₀ hy₀ (f x y₁) hlt
+    rwa [nhdsWithin_eq_map_subtypeVal hy₀, eventually_map] at h
+  obtain ⟨⟨y, _⟩, hy_lt, hy_max⟩ := mem_closure_iff_nhds.1 hy₀_cl _ hmem
+  exact hy_lt.not_ge (hy_max.2 y₁ hy₁_max.1)
 
 /-- If `φ x` is closed and `f x` is upper semicontinuous on `φ x`, then `argmaxCorr φ f x` is
 closed. -/
 theorem isClosed_argmaxCorr (hcl : IsClosed (φ x)) (hf : UpperSemicontinuousOn (f x) (φ x)) :
     IsClosed (argmaxCorr φ f x) := by
-  obtain ⟨v, hv, heq⟩ := exists_isClosed_iInter_eq_argmaxCorr hf
-  exact heq ▸ hcl.inter (isClosed_iInter hv)
+  rw [← inter_eq_right.2 argmaxCorr_subset, ← Subtype.image_preimage_coe]
+  exact hcl.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.1
+    (isClosed_preimage_argmaxCorr hf)
 
 /-- If `φ x` is compact and `f x` is upper semicontinuous on `φ x`, then `argmaxCorr φ f x` is
 compact. -/
 theorem isCompact_argmaxCorr (hcpt : IsCompact (φ x)) (hf : UpperSemicontinuousOn (f x) (φ x)) :
     IsCompact (argmaxCorr φ f x) := by
-  obtain ⟨v, hv, heq⟩ := exists_isClosed_iInter_eq_argmaxCorr hf
-  exact heq ▸ hcpt.inter_right (isClosed_iInter hv)
+  rw [← inter_eq_right.2 argmaxCorr_subset, ← Subtype.image_preimage_coe]
+  exact ((isCompact_iff_isCompact_univ.1 hcpt).of_isClosed_subset
+    (isClosed_preimage_argmaxCorr hf) (subset_univ _)).image continuous_subtypeVal
 
 end Topological
 
@@ -248,6 +253,16 @@ theorem UpperHemicontinuousAt.eventually_bddAbove_image {α β γ : Type*}
   · refine .of_forall fun x ↦ ⟨b, fun z _ ↦ ?_⟩
     exact not_lt.1 fun hz ↦ hgt ⟨z, hz⟩
 
+private lemma exists_lt_eventually_le_of_forall_lt {ι γ : Type*} [LinearOrder γ]
+    {l : Filter ι} {a b : γ} {S : ι → Set γ}
+    (hab : a < b) (hS : ∀ c, a < c → ∀ᶠ i in l, ∀ z ∈ S i, z < c) :
+    ∃ c' < b, ∀ᶠ i in l, ∀ z ∈ S i, z ≤ c' := by
+  by_cases hbetween : ∃ c, a < c ∧ c < b
+  · obtain ⟨c, hac, hcb⟩ := hbetween
+    exact ⟨c, hcb, (hS c hac).mono fun _ hi z hz ↦ (hi z hz).le⟩
+  · refine ⟨a, hab, (hS b hab).mono fun _ hi z hz ↦ ?_⟩
+    exact not_lt.1 fun h ↦ hbetween ⟨z, h, hi z hz⟩
+
 section Berge
 
 variable {α β γ : Type*} [TopologicalSpace α] [TopologicalSpace β]
@@ -292,16 +307,11 @@ theorem UpperHemicontinuousAt.upperSemicontinuousAt_sSup_image
   have hlt₀ : ∀ y ∈ φ x₀, f x₀ y ≤ sSup (f x₀ '' φ x₀) := fun y hy ↦
     le_csSup ((upperSemicontinuousOn_slice hf x₀).bddAbove_of_isCompact hcpt₀)
       (mem_image_of_mem _ hy)
-  obtain ⟨c', hc'c, hev⟩ : ∃ c' < c, ∀ᶠ x in 𝓝 x₀, ∀ y ∈ φ x, f x y ≤ c' := by
-    by_cases hbetween : ∃ c', sSup (f x₀ '' φ x₀) < c' ∧ c' < c
-    · obtain ⟨c', hmc', hc'c⟩ := hbetween
-      exact ⟨c', hc'c, (eventually_forall_mem_lt hu hcpt₀ hf
-        fun y hy ↦ (hlt₀ y hy).trans_lt hmc').mono fun _ hx y hy ↦ (hx y hy).le⟩
-    · refine ⟨sSup (f x₀ '' φ x₀), hc, ?_⟩
-      exact (eventually_forall_mem_lt hu hcpt₀ hf fun y hy ↦ (hlt₀ y hy).trans_lt hc).mono
-        fun _ hx y hy ↦ not_lt.1 fun hm ↦ hbetween ⟨_, hm, hx y hy⟩
+  obtain ⟨c', hc'c, hev⟩ := exists_lt_eventually_le_of_forall_lt (S := fun x ↦ f x '' φ x) hc
+    fun d hd ↦ (eventually_forall_mem_lt hu hcpt₀ hf fun y hy ↦ (hlt₀ y hy).trans_lt hd).mono
+      fun _ hx _ ⟨y, hy, hyz⟩ ↦ hyz ▸ hx y hy
   filter_upwards [hev, hne] with x hx hne_x
-  exact (csSup_le (hne_x.image _) (forall_mem_image.2 hx)).trans_lt hc'c
+  exact (csSup_le (hne_x.image _) hx).trans_lt hc'c
 
 /-- If `φ` is both upper and lower hemicontinuous at `x₀` with `φ x₀` nonempty and compact, and
 `f` is continuous on the graph of `φ`, then `x ↦ sSup (f x '' φ x)` is continuous at `x₀`. -/
@@ -337,12 +347,10 @@ theorem UpperHemicontinuousAt.argmaxCorr_of_lowerSemicontinuousAt_sSup
     have hVf : ∀ c < sSup (f x₀ '' φ x₀),
         {p : α × β | c < sSup (f p.1 '' φ p.1)} ∈ 𝓝[{p : α × β | p.2 ∈ φ p.1}] (x₀, y) :=
       fun c hc ↦ nhdsWithin_le_nhds (continuous_fst.continuousAt (x := (x₀, y)) (hV c hc))
-    by_cases hbetween : ∃ c, f x₀ y < c ∧ c < sSup (f x₀ '' φ x₀)
-    · obtain ⟨c, hyc, hcV⟩ := hbetween
-      filter_upwards [hf (x₀, y) hyφ c hyc, hVf c hcV] with p hfc hcV'
-      exact lt_trans hfc hcV'
-    · filter_upwards [hf (x₀, y) hyφ (sSup (f x₀ '' φ x₀)) hlt, hVf (f x₀ y) hlt] with p hfV hyV'
-      exact lt_of_le_of_lt (not_lt.1 fun h ↦ hbetween ⟨f p.1 p.2, h, hfV⟩) hyV'
+    obtain ⟨c, hcV, hfc⟩ := exists_lt_eventually_le_of_forall_lt (S := fun p ↦ {f p.1 p.2}) hlt
+      fun c hyc ↦ (hf (x₀, y) hyφ c hyc).mono fun _ h _ hz ↦ hz.symm ▸ h
+    filter_upwards [hfc, hVf c hcV] with p hfc' hcV'
+    exact lt_of_le_of_lt (hfc' _ rfl) hcV'
   have hφGH : ∀ᶠ x in 𝓝 x₀, φ x \ G ⊆ H :=
     (hu.inter hG.isClosed_compl).forall_isOpen H hHopen hKH
   filter_upwards [hUopen.mem_nhds hx₀U, hφGH] with x hxU hxH y hy_max
