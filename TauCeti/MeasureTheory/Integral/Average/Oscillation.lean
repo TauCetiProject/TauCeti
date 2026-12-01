@@ -23,8 +23,10 @@ the case `γ = 1` of the latter. Divided by `μ s`, the same comparison holds fo
 
 `⨍_s ‖f - f_s‖ ^ γ ≤ 2 ^ γ ⨍_s ‖f - c‖ ^ γ`.
 
-These are the Bochner-integral forms of the `Lᵖ` comparison `TauCeti.eLpNorm_sub_setAverage_le`;
-the `L²` analogue, with factor `4`, is `TauCeti.setIntegral_norm_sub_setAverage_sq_le`. Jensen's
+These are the Bochner-integral forms of the `Lᵖ` comparison `TauCeti.eLpNorm_sub_setAverage_le`.
+Its lower-integral form `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ` needs only measurability of `f`,
+not integrability: if `f` is not integrable on `s`, its right side is infinite. The `L²`
+analogue, with factor `4`, is `TauCeti.setIntegral_norm_sub_setAverage_sq_le`. Jensen's
 inequality `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` is recorded alongside. In a real inner product space the
 average is the best constant for the square deviation, with no loss, and this also holds for the
 averaged square deviation: `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²`.
@@ -38,6 +40,9 @@ and in any normed space of values the `γ`-th powers satisfy the same bound up t
 ## Main results
 
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
+* `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul`,
+  `TauCeti.setLIntegral_enorm_sub_setAverage_le_two_mul`:
+  `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ` for `1 ≤ γ`, and its case `γ = 1`, for measurable `f`.
 * `TauCeti.setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul`:
   `∫_s ‖f - f_s‖^γ ≤ 2^γ ∫_s ‖f - c‖^γ` for `1 ≤ γ`.
 * `TauCeti.rpow_setAverage_norm_le_setAverage_norm_rpow`: Jensen's inequality
@@ -96,6 +101,33 @@ theorem setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ ⊤)
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) hfin) h).trans_eq ?_
   rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow]
   simp
+
+/-- **The `L^γ` mean oscillation about the average, in lower integrals.** On a set `s` of finite
+measure, for `1 ≤ γ` and every constant `c`, `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ`, where `f_s`
+is the average of `f` over `s`. Only measurability of `f` is needed: when `f` is not integrable
+on `s`, the right side is infinite. -/
+theorem setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ ⊤) {γ : ℝ}
+    (hγ : 1 ≤ γ) (hf : AEStronglyMeasurable f (μ.restrict s)) (c : F) :
+    ∫⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ^ γ ∂μ ≤ 2 ^ γ * ∫⁻ x in s, ‖f x - c‖ₑ ^ γ ∂μ := by
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  -- `∫⁻_s ‖g‖^γ` is `‖g‖_{L^γ(s)}^γ`.
+  have hconv : ∀ g : X → F, AEStronglyMeasurable g (μ.restrict s) →
+      ∫⁻ x in s, ‖g x‖ₑ ^ γ ∂μ = eLpNorm g (ENNReal.ofReal γ) (μ.restrict s) ^ γ := fun g hg ↦ by
+    rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.2 hγ0).ne' ENNReal.ofReal_ne_top hg,
+      ENNReal.toReal_ofReal hγ0.le, lintegral_rpow_eNorm_eq_rpow_eLpNorm' hγ0]
+  rw [hconv (fun x ↦ f x - ⨍ y in s, f y ∂μ) (hf.sub aestronglyMeasurable_const),
+    hconv (fun x ↦ f x - c) (hf.sub aestronglyMeasurable_const),
+    ← ENNReal.mul_rpow_of_nonneg _ _ hγ0.le]
+  exact ENNReal.rpow_le_rpow (eLpNorm_sub_setAverage_le hs
+    (by simpa using ENNReal.ofReal_le_ofReal hγ) c) hγ0.le
+
+/-- **The `L¹` mean oscillation about the average, in lower integrals.** On a set `s` of finite
+measure, `∫⁻_s ‖f - f_s‖ ≤ 2 ∫⁻_s ‖f - c‖` for every constant `c`, where `f_s` is the average of
+`f` over `s`. Only measurability of `f` is needed. -/
+theorem setLIntegral_enorm_sub_setAverage_le_two_mul (hs : μ s ≠ ⊤)
+    (hf : AEStronglyMeasurable f (μ.restrict s)) (c : F) :
+    ∫⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ∫⁻ x in s, ‖f x - c‖ₑ ∂μ := by
+  simpa using setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul hs le_rfl hf c
 
 /-- **The `L¹` mean oscillation about the average.** On a set `s` of finite measure,
 `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖` for every constant `c`, where `f_s` is the average of `f` over
