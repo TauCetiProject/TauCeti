@@ -23,7 +23,9 @@ Since each test only sees derivatives at points of a compact set, maps which eve
 with `f` near every compact set converge to `f`
 (`ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet`), however far they
 move points outside it.
-Evaluation is continuous, so the map space is Hausdorff when the target is Hausdorff.
+Evaluation is continuous, so the map space is Hausdorff when the target is Hausdorff. For a
+boundaryless model and a vector target, the weak Whitney topology is finer than the compact-open
+topology (`ContMDiffMap.continuous_coe_continuousMap`).
 The topology is not a global function-space instance; use `open scoped
 TauCeti.ManifoldWeakWhitney` to select it, which also supplies the Hausdorff instance.
 
@@ -252,6 +254,56 @@ theorem continuous_manifoldWeakWhitney_iff_chartIteratedFDeriv
     apply continuous_manifoldWeakWhitney_iff_compact_chartIteratedFDeriv.mpr
     intro x m hm K
     exact (ContinuousMap.continuous_restrict (K : Set _)).comp (h x m hm)
+
+/-- **The weak Whitney topology is finer than the compact-open topology.** For a boundaryless
+model, a vector-valued map that sends a compact set `K` into an open set `U` keeps doing so on a
+weak Whitney neighbourhood: near each point of `K`, the order `0` chart test on a compact
+coordinate neighbourhood controls the values. -/
+theorem continuous_coe_continuousMap [I.Boundaryless] [LocallyCompactSpace E] :
+    Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ ↦ (f : C(M, F))) := by
+  refine ContinuousMap.continuous_compactOpen.2 fun K hK U hU ↦
+    isOpen_iff_mem_nhds.2 fun f₀ hf₀ ↦ ?_
+  -- Membership in the compact-open test `{g | MapsTo g K U}` unfolds to a pointwise statement.
+  have hf₀' : ∀ x ∈ K, f₀ x ∈ U := hf₀
+  suffices h : ∀ᶠ f in 𝓝 f₀, ∀ y ∈ K, f y ∈ U from h
+  refine hK.eventually_forall_of_forall_eventually
+    (P := fun (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (y : M) ↦ f y ∈ U) fun x hx ↦ ?_
+  -- Choose a compact coordinate neighbourhood `L'` of `x` on which `f₀` stays in `U`.
+  set e := extChartAt I x
+  have hW : IsOpen (e.target ∩ e.symm ⁻¹' (f₀ ⁻¹' U)) :=
+    (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
+      (hU.preimage (map_continuous f₀))
+  have hxW : e x ∈ e.target ∩ e.symm ⁻¹' (f₀ ⁻¹' U) :=
+    ⟨mem_extChartAt_target x, by simpa [e, extChartAt_to_inv] using hf₀' x hx⟩
+  obtain ⟨L', hL', hxL', hL'W⟩ := exists_compact_subset hW hxW
+  let L : Set e.target := Subtype.val ⁻¹' L'
+  have hL : IsCompact L := by
+    rw [Subtype.isCompact_iff, Subtype.image_preimage_coe,
+      inter_eq_right.2 fun z hz ↦ (hL'W hz).1]
+    exact hL'
+  let V : Set (E [×0]→L[𝕜] F) := (fun A ↦ A 0) ⁻¹' U
+  have hm : ((0 : ℕ) : WithTop ℕ∞) ≤ n := by simp
+  have hS : IsOpen (chartJetSet (J := 𝓘(𝕜, F)) x (0 : F) 0 L V) :=
+    isOpen_chartJetSet x 0 0 hm hL (hU.preimage (continuous_eval_const _))
+  -- A map passing the order `0` test on `L` sends the chart preimage of `L` into `U`.
+  have hmem {f : C^n⟮I, M; 𝓘(𝕜, F), F⟯} (hf : f ∈ chartJetSet x (0 : F) 0 L V) (z : e.target)
+      (hz : (z : E) ∈ L') : f (e.symm z) ∈ U := by
+    rw [chartJetSet_self_target x 0 0 hm] at hf
+    -- `L` is the preimage of `L'` in the chart target, so `hz` is membership in `L`.
+    have h := hf (show z ∈ L from hz)
+    rwa [mem_preimage, chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_zero_apply]
+      at h
+  have hf₀S : f₀ ∈ chartJetSet x (0 : F) 0 L V := by
+    rw [chartJetSet_self_target x 0 0 hm]
+    intro z hz
+    rw [mem_preimage, chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_zero_apply]
+    exact (hL'W hz).2
+  have hN : e ⁻¹' interior L' ∩ e.source ∈ 𝓝 x :=
+    inter_mem (continuousAt_extChartAt x (isOpen_interior.mem_nhds hxL'))
+      (extChartAt_source_mem_nhds x)
+  filter_upwards [prod_mem_nhds (hS.mem_nhds hf₀S) hN] with p ⟨hp₁, hp₂, hp₃⟩
+  have h := hmem hp₁ ⟨e p.2, e.map_source hp₃⟩ (interior_subset hp₂)
+  rwa [e.left_inv hp₃] at h
 
 /-- The linear map recording every chart derivative restricted to every compact coordinate set,
 with each component valued in its native supremum-norm continuous-map space. -/
