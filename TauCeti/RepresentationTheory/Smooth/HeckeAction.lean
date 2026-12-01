@@ -27,12 +27,14 @@ So `V` is a module over the Hecke algebra `H(G, A)`
 (`TauCeti.HaarMeasureWithValues.integratedActionHom`, a non-unital algebra map to `End_A(V)`).
 Left translation of the test function is the action of `G`,
 `(λ_g f) · v = ρ(g) (f · v)`, and a test function invariant under left translation by `U` lands
-in `V^U`, the vectors whose stabilizer contains `U`. The indicator of a compact open subgroup `U`
-acts on `V^U` by `μ(U)`.
+in `V^U`, the vectors whose stabilizer contains `U`. The indicator of a compact open set `K` acts
+by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open subgroup `U` acts on
+`V^U` by `μ(U)`.
 
 ## Main definitions
 
-* `Representation.orbitIntegrand ρ f v`: the test function `g ↦ f(g) • ρ(g) v`.
+* `Representation.orbitIntegrand ρ f v`: the test function `g ↦ f(g) • ρ(g) v`, bilinear in `f`
+  and `v`.
 * `TauCeti.HaarMeasureWithValues.integratedAction μ ρ`: `f · v = ∫ f(g) ρ(g) v dμ(g)`, an
   `A`-bilinear map `C_c^∞(G, A) → V → V`.
 * `TauCeti.HaarMeasureWithValues.integratedActionHom μ ρ`: the same as a non-unital `A`-algebra
@@ -46,8 +48,8 @@ acts on `V^U` by `μ(U)`.
   `(λ_g f) · v = ρ(g) (f · v)`.
 * `TauCeti.HaarMeasureWithValues.le_stabilizer_integratedAction`: if `f` is invariant under left
   translation by a subgroup `U`, then `U` fixes `f · v`.
-* `TauCeti.HaarMeasureWithValues.integratedAction_compactOpenIndicator_of_le_stabilizer`:
-  `1_U · v = μ(U) • v` for `v ∈ V^U`, `U` a compact open subgroup.
+* `TauCeti.HaarMeasureWithValues.integratedAction_compactOpenIndicator`:
+  `(1_K • a) · v = μ(K) • a • v` for `K` compact open and `v` fixed by `K`.
 
 ## References
 
@@ -67,14 +69,19 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [AddCom
   [Module A V] [ContinuousConstSMul G G] (ρ : Representation A G V) [ρ.IsSmooth]
 
 /-- The test function `g ↦ f(g) • ρ(g) v` on `G`, whose integral is the integrated action
-`f · v`. -/
-def orbitIntegrand (f : compactlySupported A G A) (v : V) : compactlySupported A G V :=
-  compactlySupported.smulLocallyConstant f (ρ.orbitLocallyConstant v)
+`f · v`, as an `A`-bilinear map in `f` and `v`. -/
+def orbitIntegrand : compactlySupported A G A →ₗ[A] V →ₗ[A] compactlySupported A G V :=
+  LinearMap.mk₂ A (fun f v => compactlySupported.smulLocallyConstant f (ρ.orbitLocallyConstant v))
+    (fun _ _ _ => by ext; simp [add_smul])
+    (fun _ _ _ => by ext; simp [mul_smul])
+    (fun _ _ _ => by ext; simp)
+    (fun c _ _ => by ext; simp [smul_comm c])
 
 @[simp]
 theorem orbitIntegrand_apply (f : compactlySupported A G A) (v : V) (g : G) :
     (ρ.orbitIntegrand f v : LocallyConstant G V) g = (f : LocallyConstant G A) g • ρ g v := by
-  rw [orbitIntegrand, compactlySupported.smulLocallyConstant_apply, orbitLocallyConstant_apply]
+  rw [orbitIntegrand, LinearMap.mk₂_apply, compactlySupported.smulLocallyConstant_apply,
+    orbitLocallyConstant_apply]
 
 end Representation
 
@@ -93,27 +100,7 @@ variable [ContinuousConstSMul G G] (μ : HaarMeasureWithValues A G) (ρ : Repres
 /-- The **integrated action** of test functions on a smooth representation,
 `f · v = ∫ f(g) ρ(g) v dμ(g)`, an `A`-bilinear map. -/
 noncomputable def integratedAction : compactlySupported A G A →ₗ[A] V →ₗ[A] V :=
-  LinearMap.mk₂ A (fun f v => μ.integral (ρ.orbitIntegrand f v))
-    (fun f₁ f₂ v => by
-      rw [← map_add]
-      congr 1
-      ext g
-      simp [orbitIntegrand_apply, add_smul])
-    (fun c f v => by
-      rw [← map_smul]
-      congr 1
-      ext g
-      simp [orbitIntegrand_apply, mul_smul])
-    (fun f v₁ v₂ => by
-      rw [← map_add]
-      congr 1
-      ext g
-      simp [orbitIntegrand_apply])
-    (fun c f v => by
-      rw [← map_smul]
-      congr 1
-      ext g
-      simp [orbitIntegrand_apply, smul_comm c])
+  ρ.orbitIntegrand.compr₂ μ.integral
 
 /-- `f · v` is the integral of `g ↦ f(g) • ρ(g) v`. -/
 theorem integratedAction_apply (f : compactlySupported A G A) (v : V) :
@@ -141,20 +128,21 @@ theorem le_stabilizer_integratedAction {U : Subgroup G} {f : compactlySupported 
     U ≤ ρ.stabilizer (integratedAction μ ρ f v) := fun u hu => by
   rw [mem_stabilizer, ← integratedAction_compactlySupportedRep, hf u hu]
 
-/-- **The indicator of a compact open subgroup acts on its invariants by its volume.** For `U` a
-compact open subgroup and `v ∈ V^U`, `1_U · v = μ(U) • v`. -/
-theorem integratedAction_compactOpenIndicator_of_le_stabilizer (U : OpenSubgroup G)
-    (hU : IsCompact (U : Set G)) {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) :
-    integratedAction μ ρ ⟨compactOpenIndicator ⟨⟨U, hU⟩, U.isOpen⟩ 1,
-      compactOpenIndicator_mem_compactlySupported _ 1⟩ v = μ ⟨⟨U, hU⟩, U.isOpen⟩ • v := by
+/-- **An indicator acts on the vectors it fixes by its volume.** For `K` compact open and `v`
+fixed by every point of `K`, `(1_K • a) · v = μ(K) • a • v`; for instance `1_U · v = μ(U) • v`
+for `U` a compact open subgroup and `v ∈ V^U`. -/
+theorem integratedAction_compactOpenIndicator (K : CompactOpens G) (a : A) {v : V}
+    (hv : ∀ g ∈ K, ρ g v = v) :
+    integratedAction μ ρ ⟨compactOpenIndicator K a, compactOpenIndicator_mem_compactlySupported K a⟩
+      v = μ K • a • v := by
   classical
   rw [integratedAction_apply, ← integral_compactOpenIndicator]
   congr 1
   ext g
   simp only [orbitIntegrand_apply, coe_compactOpenIndicator]
-  by_cases hg : g ∈ (U : Set G)
-  · simp [Set.indicator_of_mem hg, mem_stabilizer.1 (hv hg)]
-  · simp [Set.indicator_of_notMem hg]
+  by_cases hg : g ∈ K
+  · simp [Set.indicator_of_mem (SetLike.mem_coe.2 hg), hv g hg]
+  · simp [Set.indicator_of_notMem (mt SetLike.mem_coe.1 hg)]
 
 end Action
 

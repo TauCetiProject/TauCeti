@@ -269,7 +269,7 @@ theorem isLocallyConstant_orbit (v : V) : IsLocallyConstant fun g : G => ρ g v 
   refine ⟨(x⁻¹ • ·) ⁻¹' (ρ.stabilizer v : Set G),
     (IsSmooth.isOpen_stabilizer v).preimage (continuous_const_smul x⁻¹), by simp,
     fun y hy => ?_⟩
-  have hy : ρ (x⁻¹ * y) v = v := mem_stabilizer.1 hy
+  rw [Set.mem_preimage, SetLike.mem_coe, smul_eq_mul, mem_stabilizer] at hy
   rw [← mul_inv_cancel_left x y, map_mul, mul_apply_eq_comp, hy]
 
 /-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation, as a locally constant
