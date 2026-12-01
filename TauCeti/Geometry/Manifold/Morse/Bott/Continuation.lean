@@ -64,10 +64,10 @@ pushforwards are Bott data of the cobordism function on the components of both
 (`TauCeti.BottChainData.Continuation.cylinder`), whose face relation at `(C × {0}, D' × {1})` is
 that of the continuation pushforwards. Its Bott differential is the mapping cone of `Ψ`: at
 `D' × {1}` it is `D'` plus `Ψ` applied to the chains `(-1)^λ_C x_C` on `M × {0}`
-(`TauCeti.BottChainData.Continuation.cylinder_differential_inr`), and at `M × {0}` it is the Bott
-differential of `B` with its degrees shifted by one
-(`TauCeti.BottChainData.Continuation.cylinder_differential_inl`). The chain map identity is the
-vanishing of the off-diagonal block of its square.
+(`TauCeti.BottChainData.Continuation.differential_cylinder_apply_inr`), and at `M × {0}` it is
+the Bott differential of `B` with its degrees shifted by one
+(`TauCeti.BottChainData.Continuation.differential_cylinder_apply_inl`). The chain map identity
+is the vanishing of the off-diagonal block of its square.
 
 **The identity continuation.** For the constant homotopy from `f` to itself, the continuation
 trajectories from `C` to `C` are the constant ones, so `𝓝(C, C) = C`, oriented by
@@ -99,9 +99,9 @@ map is the identity (`TauCeti.BottChainData.Continuation.map_refl`): the signs a
 * `TauCeti.BottChainData.Continuation.differential_map`: the continuation map is a chain map.
 * `TauCeti.BottChainData.Continuation.map_refl`, `TauCeti.BottChainData.Continuation.chainMap_refl`:
   the identity continuation induces the identity.
-* `TauCeti.BottChainData.Continuation.cylinder_differential_inl`,
-  `TauCeti.BottChainData.Continuation.cylinder_differential_inr`: the Bott differential of the
-  cobordism function is the mapping cone of the continuation map.
+* `TauCeti.BottChainData.Continuation.differential_cylinder_apply_inl`,
+  `TauCeti.BottChainData.Continuation.differential_cylinder_apply_inr`: the Bott differential of
+  the cobordism function is the mapping cone of the continuation map.
 
 ## References
 
@@ -191,6 +191,7 @@ theorem bottContinuationTargetFaceExponent_def (C : ι) (E D : ι') :
 
 /-- The Bott trajectories of the cobordism function from `C × {0}` to `D × {1}` are the
 continuation trajectories: `m = n_CD`. -/
+@[simp]
 theorem bottTrajectoryDim_bottCylinderRank_inl_inr (C : ι) (D : ι') :
     bottTrajectoryDim (bottCylinderRank rank rank') (Sum.elim dim dim') (.inl C) (.inr D) =
       bottContinuationDim rank rank' dim C D := by
@@ -292,23 +293,11 @@ theorem negOnePow_bottCorrespondenceExponent_bottCylinderRank_inl_inl (C E : ι)
   push_cast
   exact ⟨dim C - rank E - 1, by ring⟩
 
-/-- The polynomial identity behind the parity at the start, on `ZMod 2`. -/
-private theorem source_face_parity :
-    ∀ c e d x y : ZMod 2,
-      d + (c + (d + 1) * (c - d + x)) +
-          (x + (c - e + x - 1) + y * (e + 1) + (c - e + x - 1) * (e - d + y) +
-            y * ((c - e + x - 1) + (e - d + y)) + y) =
-        e + (d + 1) * (e - d + y) + (e + 1) * (c - e + x - 1) := by
-  decide
-
-/-- The polynomial identity behind the parity at the end, on `ZMod 2`. -/
-private theorem target_face_parity :
-    ∀ c e d x y : ZMod 2,
-      d + (c + (d + 1) * (c - d + x)) +
-          ((c - e + x) + y * e + (c - e + x) * (e - d + y - 1) +
-            y * ((c - e + x) + (e - d + y - 1)) + y) =
-        (d + 1) * (e - d + y - 1) + (c + (e + 1) * (c - e + x)) + 1 := by
-  decide
+/-- Integers with the same parity have the same sign: the parity identities below are checked
+on `ZMod 2`. -/
+private theorem negOnePow_eq_negOnePow_of_intCast {a b : ℤ} (h : (a : ZMod 2) = b) :
+    a.negOnePow = b.negOnePow := by
+  rw [Int.negOnePow_eq_iff, ← ZMod.intCast_eq_zero_iff_even, Int.cast_sub, h, sub_self]
 
 /-- **The parity at the start**: with `ψ` the continuation exponents and `g` the correspondence
 exponents of `f`,
@@ -320,12 +309,15 @@ theorem negOnePow_bottContinuationSourceFaceExponent (C E : ι) (D : ι') :
         (bottContinuationSourceFaceExponent rank rank' dim C E D).negOnePow =
       (bottContinuationExponent rank rank' dim E D).negOnePow *
         (bottCorrespondenceExponent rank dim C E).negOnePow := by
-  rw [← Int.negOnePow_add, ← Int.negOnePow_add, ← Int.negOnePow_add, Int.negOnePow_eq_iff,
-    ← ZMod.intCast_eq_zero_iff_even, Int.cast_sub, sub_eq_zero]
+  simp only [← Int.negOnePow_add]
+  apply negOnePow_eq_negOnePow_of_intCast
   simp only [bottContinuationExponent, bottContinuationSourceFaceExponent,
     bottCorrespondenceExponent_def, bottTrajectoryDim_def, bottContinuationDim]
   push_cast
-  exact source_face_parity _ _ _ _ _
+  generalize (rank C : ZMod 2) = c, (rank E : ZMod 2) = e, (rank' D : ZMod 2) = d,
+    (dim C : ZMod 2) = x, (dim E : ZMod 2) = y
+  revert c e d x y
+  decide
 
 /-- **The parity at the end**: with `ψ` the continuation exponents and `g'` the correspondence
 exponents of `f'`,
@@ -337,20 +329,14 @@ theorem negOnePow_bottContinuationTargetFaceExponent (C : ι) (E D : ι') :
         (bottContinuationTargetFaceExponent rank rank' dim dim' C E D).negOnePow =
       -((bottCorrespondenceExponent rank' dim' E D).negOnePow *
         (bottContinuationExponent rank rank' dim C E).negOnePow) := by
-  rw [← Int.negOnePow_add, ← Int.negOnePow_add, ← Int.negOnePow_add, ← Int.negOnePow_succ,
-    Int.negOnePow_eq_iff, ← ZMod.intCast_eq_zero_iff_even, Int.cast_sub, sub_eq_zero]
+  simp only [← Int.negOnePow_add, ← Int.negOnePow_succ]
+  apply negOnePow_eq_negOnePow_of_intCast
   simp only [bottContinuationExponent, bottContinuationTargetFaceExponent,
     bottCorrespondenceExponent_def, bottTrajectoryDim_def, bottContinuationDim]
   push_cast
-  exact target_face_parity _ _ _ _ _
-
-/-- The polynomial identity behind the identity continuation, on `ZMod 2`. -/
-private theorem refl_face_parity :
-    ∀ c d x y : ZMod 2,
-      (x + (c - d + x - 1) + y * (d + 1) + (c - d + x - 1) * (d - d + y) +
-            y * ((c - d + x - 1) + (d - d + y)) + y) + (d + y * (d + 1)) =
-        ((c - c + x) + x * c + (c - c + x) * (c - d + x - 1) +
-            x * ((c - c + x) + (c - d + x - 1)) + x) + (c + x * (c + 1)) + 1 := by
+  generalize (rank C : ZMod 2) = c, (rank' E : ZMod 2) = e, (rank' D : ZMod 2) = d,
+    (dim C : ZMod 2) = x, (dim' E : ZMod 2) = y
+  revert c e d x y
   decide
 
 /-- **The parity of the identity continuation**: if the constant continuation trajectories from
@@ -362,12 +348,15 @@ theorem negOnePow_bottContinuationSourceFaceExponent_self (C D : ι) :
         (rank D + dim D * (rank D + 1))).negOnePow =
       -(bottContinuationTargetFaceExponent rank rank dim dim C C D +
         (rank C + dim C * (rank C + 1))).negOnePow := by
-  rw [← Int.negOnePow_succ, Int.negOnePow_eq_iff, ← ZMod.intCast_eq_zero_iff_even, Int.cast_sub,
-    sub_eq_zero]
+  rw [← Int.negOnePow_succ]
+  apply negOnePow_eq_negOnePow_of_intCast
   simp only [bottContinuationSourceFaceExponent_def, bottContinuationTargetFaceExponent_def,
     bottTrajectoryDim_def, bottContinuationDim]
   push_cast
-  exact refl_face_parity _ _ _ _
+  generalize (rank C : ZMod 2) = c, (rank D : ZMod 2) = d, (dim C : ZMod 2) = x,
+    (dim D : ZMod 2) = y
+  revert c d x y
+  decide
 
 /-- The constant continuation trajectories from `C` to `C` carry the sign of the continuation
 correspondence: `(-1)^ψ_CC (-1)^(λ_C + dim C (λ_C + 1)) = 1`. -/
@@ -544,6 +533,7 @@ def refl : Continuation B B where
     (LinearMap.proj D ∘ₗ LinearMap.single R M C)
   boundary_comp_pushforward := boundary_comp_reflPushforward B
 
+@[simp]
 theorem refl_pushforward_apply (C D : ι) (x : M C) :
     (refl B).pushforward C D x =
       ((B.rank C : ℤ) + B.dim C * (B.rank C + 1)).negOnePow • Pi.single C x D :=
@@ -554,11 +544,9 @@ the chains of `B`. -/
 @[simp]
 theorem map_refl : (refl B).map = LinearMap.id := by
   refine LinearMap.ext fun x ↦ funext fun D ↦ ?_
-  rw [map_apply, Finset.sum_eq_single D (fun C _ hC ↦ by
-      rw [correspondence_apply, refl_pushforward_apply, Pi.single_eq_of_ne' hC, smul_zero,
-        smul_zero]) (by simp),
-    correspondence_apply, refl_pushforward_apply, Pi.single_eq_same, smul_smul,
-    negOnePow_bottContinuationExponent_self, one_smul, LinearMap.id_apply]
+  rw [map_apply, Finset.sum_eq_single D
+    (fun C _ hC ↦ by simp [correspondence_apply, Pi.single_eq_of_ne' hC]) (by simp)]
+  simp [correspondence_apply, smul_smul, negOnePow_bottContinuationExponent_self]
 
 end Refl
 
@@ -570,9 +558,7 @@ end BottChainData
 
 namespace BottChainData.Continuation
 
-universe u v
-
-variable {ι ι' : Type u} {R : Type*} [Semiring R] [Fintype ι] [Fintype ι'] {N : ι ⊕ ι' → Type v}
+variable {ι ι' : Type*} {R : Type*} [Semiring R] [Fintype ι] [Fintype ι'] {N : ι ⊕ ι' → Type*}
   [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)] {B : BottChainData R ι fun C ↦ N (.inl C)}
   {B' : BottChainData R ι' fun D ↦ N (.inr D)} (Q : Continuation B B')
 
@@ -671,24 +657,24 @@ theorem cylinder_pushforward_inr_inr (E D : ι') :
 
 /-- **The continuation correspondences are the off-diagonal block of the cobordism function**:
 its correspondence from `C × {0}` to `D × {1}` is `(-1)^λ_C Ψ_CD`. -/
+@[simp]
 theorem correspondence_cylinder_inl_inr (C : ι) (D : ι') :
     Q.cylinder.correspondence (.inl C) (.inr D) =
       (B.rank C : ℤ).negOnePow • Q.correspondence C D := by
   ext x
-  rw [BottChainData.correspondence_apply, LinearMap.smul_apply, correspondence_apply, smul_smul,
-    bottContinuationExponent_eq_add_bottCorrespondenceExponent, Int.negOnePow_add, ← mul_assoc,
-    Int.units_mul_self, one_mul, cylinder_rank, cylinder_dim, cylinder_pushforward_inl_inr]
+  simp [BottChainData.correspondence_apply, correspondence_apply, smul_smul,
+    bottContinuationExponent_eq_add_bottCorrespondenceExponent (dim' := B'.dim), Int.negOnePow_add,
+    ← mul_assoc]
 
 /-- Inside `M × {0}`, the correspondences of the cobordism function are `-(-1)^(λ_C + λ_E)` times
 those of `B`: the Bott complex of `B` with its degrees shifted by one. -/
+@[simp]
 theorem correspondence_cylinder_inl_inl (C E : ι) :
     Q.cylinder.correspondence (.inl C) (.inl E) =
       -(((B.rank C : ℤ) + B.rank E).negOnePow • B.correspondence C E) := by
   ext x
-  rw [BottChainData.correspondence_apply, cylinder_pushforward_inl_inl, LinearMap.smul_apply,
-    smul_smul, cylinder_rank, cylinder_dim,
-    negOnePow_bottCorrespondenceExponent_bottCylinderRank_inl_inl, LinearMap.neg_apply,
-    LinearMap.smul_apply, BottChainData.correspondence_apply, smul_smul, Units.neg_smul]
+  simp [BottChainData.correspondence_apply, smul_smul,
+    negOnePow_bottCorrespondenceExponent_bottCylinderRank_inl_inl]
 
 /-- Inside `M × {1}`, the correspondences of the cobordism function are those of `B'`. -/
 @[simp]
@@ -708,7 +694,7 @@ theorem correspondence_cylinder_inr_inl (D : ι') (C : ι) :
 /-- **The Bott differential of the cobordism function on `M × {1}`**: the component of
 `D x` at `D × {1}` is the Bott differential of `B'` applied to the chains on `M × {1}` plus the
 continuation map applied to the chains `(-1)^λ_C x_C` on `M × {0}`. -/
-theorem cylinder_differential_inr (x : ∀ i, N i) (D : ι') :
+theorem differential_cylinder_apply_inr (x : ∀ i, N i) (D : ι') :
     Q.cylinder.differential x (.inr D) =
       B'.differential (fun E ↦ x (.inr E)) D +
         Q.map (fun C ↦ (B.rank C : ℤ).negOnePow • x (.inl C)) D := by
@@ -720,7 +706,7 @@ theorem cylinder_differential_inr (x : ∀ i, N i) (D : ι') :
 /-- **The Bott differential of the cobordism function on `M × {0}`**: up to the signs
 `(-1)^λ_C`, it is the negative of the Bott differential of `B`, which is the Bott complex of `B`
 with its degrees shifted by one. -/
-theorem cylinder_differential_inl (x : ∀ i, N i) (D : ι) :
+theorem differential_cylinder_apply_inl (x : ∀ i, N i) (D : ι) :
     Q.cylinder.differential x (.inl D) =
       -((B.rank D : ℤ).negOnePow •
         B.differential (fun C ↦ (B.rank C : ℤ).negOnePow • x (.inl C)) D) := by
@@ -731,9 +717,8 @@ theorem cylinder_differential_inl (x : ∀ i, N i) (D : ι) :
     neg_add,
     Finset.sum_neg_distrib, ← Int.negOnePow_add]
   congr 1
-  · rw [Nat.cast_add, Nat.cast_one, Int.negOnePow_succ, Units.neg_smul,
-      (Int.negOnePow_eq_iff (B.rank D) (B.rank D + (B.rank D + B.rank D))).2
-        ⟨-(B.rank D : ℤ), by ring⟩]
+  · rw [Nat.cast_add, Nat.cast_one, Int.negOnePow_succ, Units.neg_smul, Int.negOnePow_add,
+      Int.negOnePow_add, Int.units_mul_self, mul_one]
   · simp_rw [add_comm (B.rank D : ℤ)]
 
 end BottChainData.Continuation
@@ -828,8 +813,7 @@ theorem chainMap_refl
       𝟙 _ := by
   ext k x : 3
   refine Subtype.ext ((chainMap_f_apply _ _ _ _ _ _ k x).trans ?_)
-  rw [map_refl, LinearMap.id_apply]
-  rfl
+  simp
 
 end BottChainData.Continuation
 
