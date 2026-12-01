@@ -60,6 +60,9 @@ operator into `C^n` dependence of its fixed points on parameters.
   `C^n` at `f₀`.
   `BoundedContinuousFunction.contDiffAt_comp_of_uniformContDiffOn` is the case of
   `BoundedContinuousFunction.comp`.
+* `BoundedContinuousFunction.contDiffAt_prod_comp_of_uniformContDiffOn`: for a family `H c` of
+  maps with a common Lipschitz constant, uniformly `C^n` in `(c, x)`, the parametric superposition
+  `(c, f) ↦ H c ∘ f` is jointly `C^n`.
 * `BoundedContinuousFunction.exists_contDiffAt_forall_apply_eq`: for `G` of class `C^n`, a
   superposition operator near a function whose values stay inside a compact set is `C^n` there.
 * `BoundedContinuousFunction.exists_contDiff_apply_eq`: for `G` smooth on a product of proper
@@ -295,6 +298,80 @@ theorem contDiff_comp (hG : LipschitzWith C G) (hGs : ∀ x, HasFDerivAt G (G' x
   contDiff_iff_contDiffAt.2 fun f₀ ↦
     contDiffAt_comp hG (fun x _ ↦ hGs x) (hG' (‖f₀‖ + 1)) one_pos fun t ↦
       ball_subset_ball' <| by rw [dist_zero_right]; linarith [norm_coe_le_norm f₀ t]
+
+private theorem norm_prodMk_apply_le {Λ : Type*} [NormedAddCommGroup Λ] (p : Λ × (α →ᵇ X))
+    (t : α) : ‖(p.1, p.2 t)‖ ≤ ‖p‖ := by
+  rw [Prod.norm_def, Prod.norm_def]
+  exact max_le_max le_rfl (norm_coe_le_norm p.2 t)
+
+omit [IsRCLikeNormedField 𝕜] in
+/-- The continuous linear map `(c, f) ↦ (t ↦ (c, f t))` into bounded continuous functions with
+values in the product. -/
+private noncomputable def constProdCLM {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace 𝕜 Λ] :
+    Λ × (α →ᵇ X) →L[𝕜] α →ᵇ (Λ × X) :=
+  LinearMap.mkContinuous
+    { toFun := fun p ↦ .ofNormedAddCommGroup (fun t ↦ (p.1, p.2 t))
+        (continuous_const.prodMk p.2.continuous) ‖p‖ (norm_prodMk_apply_le p)
+      map_add' := fun _ _ ↦ by ext <;> simp
+      map_smul' := fun _ _ ↦ by ext <;> simp } 1 fun p ↦ by
+        rw [one_mul]
+        exact norm_ofNormedAddCommGroup_le _ (norm_nonneg _) (norm_prodMk_apply_le p)
+
+/-- **Superposition by a parametrized family is jointly `C^n`.** Let `H c` be a Lipschitz map
+for every parameter `c`, with a common constant, and suppose that `(c, x) ↦ H c x` is uniformly
+`C^n` on a set `u` (`TauCeti.UniformContDiffOn`). If the points `(c₀, f₀ t)` stay a distance
+`δ > 0` inside `u`, then `(c, f) ↦ H c ∘ f` is `C^n` at `(c₀, f₀)` for the sup norm. -/
+theorem contDiffAt_prod_comp_of_uniformContDiffOn {Λ : Type*} [NormedAddCommGroup Λ]
+    [NormedSpace 𝕜 Λ] {H : Λ → X → Y} (hH : ∀ c, LipschitzWith C (H c)) {n : ℕ}
+    {u : Set (Λ × X)} (hHn : TauCeti.UniformContDiffOn 𝕜 n (fun p : Λ × X ↦ H p.1 p.2) u)
+    {c₀ : Λ} (hδ : 0 < δ) (hf₀ : ∀ t, ball (c₀, f₀ t) δ ⊆ u) :
+    ContDiffAt 𝕜 n (fun p : Λ × (α →ᵇ X) ↦ p.2.comp (H p.1) (hH p.1)) (c₀, f₀) := by
+  set Hp : Λ × X → Y := fun p ↦ H p.1 p.2
+  -- Near `t ↦ (c₀, f₀ t)` the values of `Hp` stay within `1` of their values along it.
+  obtain ⟨η, hη, hηH⟩ := Metric.uniformContinuousOn_iff.1 hHn.uniformContinuousOn 1 one_pos
+  set ρ := min δ η
+  have hρ : 0 < ρ := lt_min hδ hη
+  set L : Λ × (α →ᵇ X) →L[𝕜] α →ᵇ (Λ × X) := constProdCLM
+  have hL (p : Λ × (α →ᵇ X)) (t : α) : L p t = (p.1, p.2 t) := (rfl)
+  have hball (t : α) : ball (L (c₀, f₀) t) ρ ⊆ u :=
+    (ball_subset_ball (min_le_left _ _)).trans (hf₀ t)
+  -- Along the ball of radius `ρ` the superposition by `Hp` is bounded, by uniform continuity and
+  -- the Lipschitz bound of `H c₀` along `f₀`.
+  have hbound (F : α →ᵇ Λ × X) (hF : F ∈ ball (L (c₀, f₀)) ρ) (t : α) :
+      F t ∈ u ∧ ‖Hp (F t)‖ ≤ ‖H c₀ 0‖ + C * ‖f₀‖ + 1 := by
+    have hFt : F t ∈ ball (L (c₀, f₀) t) ρ :=
+      (dist_coe_le_dist t).trans_lt (mem_ball.1 hF)
+    have hFu : F t ∈ u := hball t hFt
+    have h₀u : L (c₀, f₀) t ∈ u := hball t (mem_ball_self hρ)
+    have h1 : dist (Hp (F t)) (Hp (L (c₀, f₀) t)) < 1 :=
+      hηH _ hFu _ h₀u ((mem_ball.1 hFt).trans_le (min_le_right _ _))
+    have h2 : ‖H c₀ (f₀ t)‖ ≤ ‖H c₀ 0‖ + C * ‖f₀‖ := by
+      have := (hH c₀).dist_le_mul (f₀ t) 0
+      rw [dist_zero_right, dist_eq_norm] at this
+      have hf : ‖f₀ t‖ ≤ ‖f₀‖ := norm_coe_le_norm f₀ t
+      calc ‖H c₀ (f₀ t)‖ ≤ ‖H c₀ 0‖ + ‖H c₀ (f₀ t) - H c₀ 0‖ := norm_le_insert' _ _
+        _ ≤ ‖H c₀ 0‖ + C * ‖f₀‖ := by gcongr; exact this.trans (by gcongr)
+    refine ⟨hFu, ?_⟩
+    rw [dist_eq_norm] at h1
+    have h3 := norm_le_insert' (Hp (F t)) (Hp (L (c₀, f₀) t))
+    simp only [Hp, hL] at h1 h3 ⊢
+    linarith
+  -- The superposition by `Hp`, defined on all bounded continuous functions with values in the
+  -- product, and agreeing with `F ↦ Hp ∘ F` on the ball of radius `ρ`.
+  classical
+  set Θ : (α →ᵇ Λ × X) → α →ᵇ Y := fun F ↦
+    if hF : F ∈ ball (L (c₀, f₀)) ρ then
+      .ofNormedAddCommGroup (fun t ↦ Hp (F t))
+        (hHn.continuousOn.comp_continuous F.continuous fun t ↦ (hbound F hF t).1) _
+        fun t ↦ (hbound F hF t).2
+    else 0
+  have hΘ : ∀ F ∈ ball (L (c₀, f₀)) ρ, ∀ t, Θ F t = Hp (F t) := fun F hF t ↦ by
+    simp only [Θ, dite_eq_left hF, coe_ofNormedAddCommGroup]
+  have hΘc : ContDiffAt 𝕜 n Θ (L (c₀, f₀)) := contDiffAt_of_forall_apply_eq hHn hρ hball hΘ
+  refine (hΘc.comp (c₀, f₀) L.contDiff.contDiffAt).congr_of_eventuallyEq ?_
+  filter_upwards [L.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hρ)] with p hp
+  ext t
+  rw [Function.comp_apply, hΘ _ hp t, comp_apply, hL]
 
 end Local
 
