@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.SpectralSequence
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.Coinvariants
 public import TauCeti.AlgebraicTopology.Singular.Sphere
+public import TauCeti.Geometry.Sphere.Connected
 public import TauCeti.Topology.Circle.PowerCover
 
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
@@ -151,11 +152,6 @@ end PowCover
 
 section Monodromy
 
-/-- The unit circle of `ℝ²` is path-connected, as the image of `Circle`. -/
-local instance : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
-  EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
-    EuclideanSpace.sphereHomeomorphCircle.symm.continuous
-
 /-- The CW structure of the unit circle of `ℝ²` is relative to an empty base. -/
 private theorem isEmpty_complexBasePair_univ_snd :
     letI := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
@@ -267,10 +263,7 @@ theorem monodromyRepresentation_powCoverSphere_two_circlePoleLoop
         (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
         ((singularHomology₀Section (X := (Circle.powCoverSphere 2).fiber circlePole)
           (ModuleCat.of R R)
-          ⟨-e, by
-            rw [mem_preimage, mem_singleton_iff, Circle.powCoverSphere_apply, neg_sq,
-              Circle.pow_eq_of_mem_preimage_powCoverSphere e.property,
-              Homeomorph.symm_apply_apply]⟩).hom r) := by
+          ⟨-e, Circle.neg_mem_preimage_powCoverSphere_two e.property⟩).hom r) := by
   have h : ZMod.toCircle (1 : ZMod 2) = -1 :=
     Subtype.ext (by simpa using ZMod.coe_toCircle_natCast_self 1)
   rw [monodromyRepresentation_powCoverSphere_circlePoleLoop]
