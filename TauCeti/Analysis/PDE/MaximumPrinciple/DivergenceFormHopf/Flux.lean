@@ -48,7 +48,7 @@ The flux term is absorbed into the principal part by a change of unknown.
   (in the namespace `TauCeti.W1p`,
   `setIntegral_value_mul_inner_gradient_add_setIntegral_inner_gradient_mul_value_eq_zero`).
 * **The change of unknown.** With `s₀ = g x₀`, the function `v = e^H (u - s₀)` lies in `H¹(B)`
-  (`TauCeti.W1p.exists_value_gradient_ae_eq_lipschitzOnWith_mul`), and
+  (`TauCeti.W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith`), and
   `a ∇u + e (u - s₀) = e^{-H} a ∇v + σ (u - s₀)`. Using the sign condition for the shift by
   `s₀ ≤ 0` and the divergence identity for the `σ` terms, `v ≥ 0` is a weak supersolution of
   `-∂ᵢ(e^{-H} aⁱʲ ∂ⱼv) + e^{-H} (β - σ)ⁱ ∂ᵢv + c' v ≥ 0` with
@@ -469,7 +469,7 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
     rw [h1, Pi.sub_apply, h2]
   have hwg : W1p.gradient w = W1p.gradient uU := by
     rw [W1p.gradient_sub, W1p.gradient_const, sub_zero]
-  obtain ⟨v, hvv, hvg⟩ := W1p.exists_value_gradient_ae_eq_lipschitzOnWith_mul
+  obtain ⟨v, hvv, hvg⟩ := W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith
     ((hHlip.rexp_of_le fun x hx => (le_abs_self _).trans (hMH x hx)).mono ball_subset_closedBall)
     (M := Real.exp MH) (fun x hx => by
       rw [abs_of_pos (Real.exp_pos _)]

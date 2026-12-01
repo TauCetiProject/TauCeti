@@ -25,7 +25,7 @@ Rademacher's theorem, and its derivative is its weak derivative. Hence:
   on `Ω`, then the weak gradient of `u` is the classical gradient `∇G`.
 * `TauCeti.W1p.ae_norm_gradient_le_of_lipschitzOnWith`: if `G` is `K`-Lipschitz on `Ω`, this weak
   gradient is bounded by `K`.
-* `TauCeti.W1p.exists_value_gradient_ae_eq_lipschitzOnWith_mul`: multiplication by a bounded
+* `TauCeti.W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith`: multiplication by a bounded
   Lipschitz function `ψ` preserves `W^{1,p}(Ω)`, and the weak gradient of `ψ u` is `ψ ∇u + u ∇ψ`.
 
 This is the Lipschitz counterpart of `TauCeti.W1p.exists_value_gradient_ae_eq_of_contDiffOn` and
@@ -101,7 +101,7 @@ theorem W1p.ae_norm_gradient_le_of_lipschitzOnWith (u : W1p mu Omega p) {G : E �
 then for every `u ∈ W^{1,p}(Ω)` the product `ψ u` lies in `W^{1,p}(Ω)`, with weak gradient
 `ψ ∇u + u ∇ψ`, where `∇ψ` is the classical gradient, which exists almost everywhere on `Ω` by
 Rademacher's theorem. -/
-theorem W1p.exists_value_gradient_ae_eq_lipschitzOnWith_mul {ψ : E → ℝ} {K : ℝ≥0} {M : ℝ}
+theorem W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith {ψ : E → ℝ} {K : ℝ≥0} {M : ℝ}
     (hψ : LipschitzOnWith K ψ Omega) (hψb : ∀ x ∈ Omega, |ψ x| ≤ M) (u : W1p mu Omega p) :
     ∃ v : W1p mu Omega p, W1p.value v =ᵐ[mu.restrict Omega] (fun x => ψ x * W1p.value u x) ∧
       W1p.gradient v =ᵐ[mu.restrict Omega]
