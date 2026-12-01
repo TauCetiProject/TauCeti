@@ -9,7 +9,6 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 public import TauCeti.Analysis.Holder.Zygmund.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.ComplexPairing
-import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
@@ -341,12 +340,11 @@ theorem forall_isLocallyCkHolderAt_ofFun_iff [FiniteDimensional ℝ F] {g : E �
       (inter_mem (inter_mem hU (Ω.isOpen.mem_nhds hx)) (iInter_mem.2 hV))
     have hcomp (j) : EqOn (fun y ↦ (b.coord j (g y) : ℂ)) (f j) (Metric.ball x r) := by
       set T : F →L[ℝ] ℂ := ofRealCLM.comp (LinearMap.toContinuousLinearMap (b.coord j))
-      exact eqOn_of_forall_ofFun_apply_eq Metric.isOpen_ball (fun y hy ↦ (hrV hy).1.2)
-        (T.locallyIntegrableOn_comp hg)
-        ((f j).contDiff.continuous.locallyIntegrable.locallyIntegrableOn _)
+      exact Metric.isOpen_ball.eqOn_of_integral_smul_eq (μ := volume) (fun y hy ↦ (hrV hy).1.2)
         (T.continuous.comp_continuousOn (hgU.mono fun y hy ↦ (hrV hy).1.1))
         (f j).contDiff.continuous.continuousOn fun ψ hψ ↦
-          hf j ψ (hψ.trans fun y hy ↦ mem_iInter.1 (hrV hy).2 j)
+          (ofFun_apply (T.locallyIntegrableOn_comp hg)).symm.trans
+            (hf j ψ (hψ.trans fun y hy ↦ mem_iInter.1 (hrV hy).2 j))
     set A : Fin (Module.finrank ℝ F) → ℂ →L[ℝ] F := fun j ↦ reCLM.smulRight (b j)
     have heq : EqOn g (fun y ↦ ∑ j, A j (f j y)) (Metric.ball x r) := fun y hy ↦ by
       conv_lhs => rw [← b.sum_repr (g y)]
