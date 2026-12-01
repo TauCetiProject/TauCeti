@@ -309,9 +309,8 @@ theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_grap
 of endomorphisms of `ℝ^{n+1}` of vanishing mean oscillation, bounded by `Λ` on `ℝ^{n+1}` and
 elliptic with constant `λ > 0` at every point of `B(x, ρ)`, and let `b` and `c` be measurable with
 `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere on `Ω`. Then for every compact `K ⊆ B(x, ρ)` there is a
-constant `C` such that every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ`
-compactly supported in `B(x, ρ)`, solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost
-everywhere on `Ω`, satisfies `‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+constant `C` such that every `u ∈ W^{2,p}(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)`
+almost everywhere on `Ω` satisfies `‖D²u‖_{Lᵖ(K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
 This is the estimate near a flat boundary portion
 (`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq`) on a ball inside `Ω` and
 inside a half-space, which meets no boundary of `Ω`. -/
@@ -325,9 +324,6 @@ theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset {p : ℝ≥0�
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
     (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) :
     ∃ C : ℝ, ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
-      (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ ball x ρ →
-        ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
-          =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * Wkp.value 2 u x) →
       (∀ᵐ x ∂volume.restrict (Omega : Set E),
         traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
@@ -356,7 +352,18 @@ theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset {p : ℝ≥0�
         exact mul_le_mul_of_nonneg_left ((A y).le_of_opNorm_le (hAΛ y) ξ) (norm_nonneg η)⟩
   obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq hp hp_top hA hlam
     (ne_zero_of_norm_ne_zero (hν ▸ one_ne_zero)) (fun _ => Iff.rfl) hΩB hellB hK hKρ hb hbβ hc hcκ
-  refine ⟨C, fun u f hu heq => ?_⟩
+  refine ⟨C, fun u f heq => ?_⟩
+  -- A cut-off supported in `B(x, ρ) ⊆ Ω` puts `ψ u` in `W^{1,p}_0(Ω)`.
+  have hu : ∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ B →
+      ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
+        =ᵐ[volume.restrict (Omega : Set E)] fun y => ψ y * Wkp.value 2 u y := by
+    intro ψ hψ hψc hψB
+    obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
+    refine ⟨⟨_, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp_top hψ hM
+      (fun y _ => hψM y) (fun y _ => hgradM y) hψc (hψB.trans hρΩ) (firstOrder 1 u)⟩, ?_⟩
+    filter_upwards [W1p.value_contDiffSMul_ae hψ hM (fun y _ => hψM y) (fun y _ => hgradM y)
+      (firstOrder 1 u)] with y hy
+    rw [hy, smul_eq_mul, value_firstOrder]
   simpa only [inter_eq_right.2 (hKρ.trans hρΩ)] using hC u f hu heq
 
 /-- **The estimate near a point of the closure, for VMO coefficients.** Under the hypotheses of
@@ -388,10 +395,9 @@ private theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_mem_closure {p : 
       (isCompact_closedBall x (ρ / 2)) (closedBall_subset_ball (half_lt_self hρ)) hA hAΛ hlam
       (fun y hy => hell y (hΩW (subset_closure (hρΩ hy)))) hb hbβ hc hcκ
     refine ⟨closedBall x (ρ / 2), closedBall_mem_nhds x (half_pos hρ), C,
-      fun u f hu heq => ?_⟩
+      fun u f _ heq => ?_⟩
     rw [inter_eq_right.2 ((closedBall_subset_ball (half_lt_self hρ)).trans hρΩ)]
-    exact hC u f (fun ψ hψ hψc _ => by simpa only [value_firstOrder] using
-      W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc hu) heq
+    exact hC u f heq
   · obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hDγ, hr, hpatch⟩ :=
       hasC11GraphBoundary_iff.1 hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
     -- Shrink the patch to a ball on which the coefficients are elliptic.
