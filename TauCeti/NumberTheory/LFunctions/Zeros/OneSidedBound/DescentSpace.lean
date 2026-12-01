@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.RowGap
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.TargetGap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 
@@ -49,14 +49,6 @@ theorem exists_integralIdele_star_mul_self_eq_neg_one :
 private def descentFrameUnit : (integralAdeles (𝓞 (P.hostField s)) (P.hostField s))ˣ :=
   (P.exists_integralIdele_star_mul_self_eq_neg_one s).choose
 
-private theorem star_descentFrameUnit_mul :
-    star (((P.descentFrameUnit s : _) : 𝔸ᶠ[P.hostField s])) *
-      ((P.descentFrameUnit s : _) : 𝔸ᶠ[P.hostField s]) = -1 := by
-  have h : star (P.descentFrameUnit s) * P.descentFrameUnit s = -1 :=
-    (P.exists_integralIdele_star_mul_self_eq_neg_one s).choose_spec
-  rw [← coe_star_integralAdeles, ← Units.coe_star, ← Subalgebra.coe_mul, ← Units.val_mul,
-    h, Units.val_neg, Units.val_one, Subalgebra.coe_neg, OneMemClass.coe_one]
-
 end Parameters
 
 namespace AdmissibleData
@@ -67,13 +59,16 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 same finite adelic norm witness at every stage. Stage `j` has the sign cut `k + j - 1`,
 where `k = 3 ^ D.e' + 1 - 2 ^ D.e`. -/
 def descentSpace (j : ℕ) : FramedHermitianSpace (P.hostField (22 * D.e))
-    (fun i : Fin (3 ^ D.e') ↦ descentPairSign (3 ^ D.e' + 1 - 2 ^ D.e) j i) :=
-  FramedHermitianSpace.signed _ _ (P.star_descentFrameUnit_mul (22 * D.e)) _
+    (fun i : Fin (3 ^ D.e') ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i) :=
+  FramedHermitianSpace.signed _ _
+    (coe_star_mul_self_eq_neg_one (E := P.hostField (22 * D.e))
+      (ν := P.descentFrameUnit (22 * D.e))
+      (P.exists_integralIdele_star_mul_self_eq_neg_one (22 * D.e)).choose_spec) _
 
 /-- The Gram matrix of the descent space is the diagonal matrix of its signs. -/
 theorem gram_descentSpace (j : ℕ) :
     (D.descentSpace j).gram = diagonal fun i : Fin (3 ^ D.e') ↦
-      ((descentPairSign (3 ^ D.e' + 1 - 2 ^ D.e) j i : ℤ) : P.hostField (22 * D.e)) := by
+      ((descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i : ℤ) : P.hostField (22 * D.e)) := by
   rw [descentSpace, FramedHermitianSpace.gram_signed]
 
 /-- The rational basis is already an archimedean sign frame. -/
@@ -87,28 +82,22 @@ theorem exists_forall_val_frame_snd_descentSpace :
       star ν * ν = -1 ∧ ∀ j : ℕ,
         ((D.descentSpace j).frame.2 : Matrix _ _ 𝔸ᶠ[P.hostField (22 * D.e)]) =
           diagonal fun i : Fin (3 ^ D.e') ↦
-            if descentPairSign (3 ^ D.e' + 1 - 2 ^ D.e) j i = 1 then 1
+            if descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i = 1 then 1
             else ((ν : _) : 𝔸ᶠ[P.hostField (22 * D.e)]) := by
   refine ⟨P.descentFrameUnit _, (P.exists_integralIdele_star_mul_self_eq_neg_one _).choose_spec,
     fun j ↦ ?_⟩
   rw [descentSpace, FramedHermitianSpace.val_frame_snd_signed]
 
-/-- At the last stage the sign cut lies past every target coordinate, so the Gram matrix
-is the identity. -/
-theorem descentPairSign_last (i : Fin (3 ^ D.e')) :
-    descentPairSign (3 ^ D.e' + 1 - 2 ^ D.e) (2 ^ D.e) i = 1 := by
-  rw [descentPairSign_apply, ite_eq_left (by omega)]
-
 /-- The last descent space has the standard Gram matrix. -/
 @[simp] theorem gram_descentSpace_last : (D.descentSpace (2 ^ D.e)).gram = 1 := by
-  simp only [gram_descentSpace, D.descentPairSign_last, Units.val_one, Int.cast_one, diagonal_one]
+  simp only [gram_descentSpace, descentCutSign_last, Units.val_one, Int.cast_one, diagonal_one]
 
 /-- At the last stage the finite frame is the identity, as is the archimedean frame. -/
 @[simp] theorem frame_snd_descentSpace_last : (D.descentSpace (2 ^ D.e)).frame.2 = 1 := by
   obtain ⟨_, _, hframe⟩ := D.exists_forall_val_frame_snd_descentSpace
   apply Units.ext
   rw [hframe]
-  simp only [D.descentPairSign_last, ite_true, diagonal_one, Units.val_one]
+  simp only [descentCutSign_last, ite_true, diagonal_one, Units.val_one]
 
 end AdmissibleData
 

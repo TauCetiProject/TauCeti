@@ -65,16 +65,26 @@ theorem hasGap_targetParameter_alternating {r k κ g : ℕ} (hr : Odd r) (hg : 0
   intro i j hi hj
   simp [Nat.sub_eq_zero_of_le hi.le, Nat.sub_eq_zero_of_le hj.le]
 
+/-- The sign at coordinate `i` of a descent space with cut `c`: positive strictly before the
+cut and negative from the cut onwards. -/
+def descentCutSign (c i : ℕ) : ℤˣ :=
+  if i < c then 1 else -1
+
+/-- At stage `m` the cut `(r + 1 - m) + m - 1` covers all `r` coordinates. -/
+theorem descentCutSign_last (r m : ℕ) (i : Fin r) :
+    descentCutSign ((r + 1 - m) + m - 1) i = 1 := by
+  rw [descentCutSign, ite_eq_left (by omega)]
+
 /-- The descent spaces assign positive signs up to a cut and negative signs thereafter. If the
 cut includes the stem, their doubled parameter has gap `2g`. -/
 theorem hasGap_targetParameter_cut {r k κ g c : ℕ} (hr : Odd r) (hg : 0 < g)
     (hκ : k ≤ k / 2 + κ + 1) (hc : k - 1 ≤ c) :
-    HasGap (2 * g) (fun i : Fin r ↦ if i.val < c then (1 : ℤˣ) else -1)
+    HasGap (2 * g) (fun i : Fin r ↦ descentCutSign c i)
       (fun i ↦ 2 * targetParameter k κ g i.val) := by
   apply hasGap_targetParameter hr hg hκ
   intro i j hi hj
   have hic : i.val < c := by omega
   have hjc : j.val < c := by omega
-  simp [hic, hjc]
+  simp [descentCutSign, hic, hjc]
 
 end TauCeti.OneSidedBound
