@@ -91,6 +91,7 @@ theorem semilinearContraction_pairComp {a : R →+* R'} {b : R' →+* R''} {c : 
 
 /-- For any semilinear map `f : M →ₛₗ[a] M'`, `semilinearMap f` intertwines module scaling
 `ExteriorAlgebra.map (r • LinearMap.id)` with `ExteriorAlgebra.map (a r • LinearMap.id)`. -/
+@[simp]
 theorem semilinearMap_map_smul {a : R →+* R'} (f : M →ₛₗ[a] M') (r : R)
     (x : ExteriorAlgebra R M) :
     semilinearMap f (ExteriorAlgebra.map (r • LinearMap.id) x) =
@@ -105,6 +106,7 @@ theorem semilinearMap_map_smul {a : R →+* R'} (f : M →ₛₗ[a] M') (r : R)
 /-- **Weight-1 scaling equivariance for semilinear exterior contraction.** Precomposing
 `semilinearContraction φ` with the exterior algebra endomorphism induced by `m ↦ r • m` equals
 postcomposing with `a r • ExteriorAlgebra.map (a r • LinearMap.id)`. -/
+@[simp]
 theorem semilinearContraction_map_smul {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') (r : R)
     (x : ExteriorAlgebra R M) :
     semilinearContraction φ (ExteriorAlgebra.map (r • LinearMap.id) x) =

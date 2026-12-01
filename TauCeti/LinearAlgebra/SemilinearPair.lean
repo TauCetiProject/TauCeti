@@ -93,6 +93,7 @@ theorem inr_pairComp {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') :
     (LinearMap.inr R' R' M').pairComp φ = φ := by
   ext m <;> simp
 
+@[simp]
 theorem pairComp_assoc {a : R →+* R'} {b : R' →+* R''} {c : R'' →+* R'''}
     {ab : R →+* R''} {bc : R' →+* R'''} {abc : R →+* R'''}
     [RingHomCompTriple a b ab] [RingHomCompTriple b c bc]
