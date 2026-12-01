@@ -434,12 +434,6 @@ theorem trans_h (η₁ : ParametrizedCocycle ν₀ ν₁) (η₂ : ParametrizedC
     (η₁.trans η₂).h = η₁.h + η₂.h :=
   (rfl)
 
-/-- The sign twist of a continuation cocycle has entries of the same degrees. -/
-private theorem signTwist_ν_mem_graded (μ : ContinuationCocycle mT mP) (x : T) (w : P) :
-    (Matrix.of μ.ν).signTwist indT ind x w ∈ 𝒜 (ind w - indT x) := by
-  rw [Matrix.signTwist_apply, Units.smul_def]
-  exact zsmul_mem (μ.mem_graded x w) _
-
 variable [GradedAlgebra 𝒜] (hA : IsDGAlgebra 𝒜 d)
 
 /-- **Composing on the right with a continuation cocycle**: a parametrized cocycle `η` from `ν₀`
@@ -480,13 +474,15 @@ def compLeft (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle mT
   h := (Matrix.of μ.ν).signTwist indT ind * Matrix.of η.h
   mem_graded x y := by
     rw [sub_right_comm]
-    exact matMul_mem_graded (indS := fun y ↦ indQ y - 1) _ η.h (signTwist_ν_mem_graded μ)
+    exact matMul_mem_graded (indS := fun y ↦ indQ y - 1) _ η.h
+      (Matrix.signTwist_apply_mem (F := Matrix.of μ.ν) μ.mem_graded)
       (fun w y ↦ by rw [sub_right_comm]; exact η.mem_graded w y) x y
   parametrized := by
     refine (parametrized_iff_map (d := d) (ind := indT) (indQ := indQ)
       ((Matrix.of μ.ν).signTwist indT ind * Matrix.of η.h) (μ.comp hA ν₀).ν (μ.comp hA ν₁).ν
       (Matrix.of mT.m) (Matrix.of mQ.m)).2 ?_
-    rw [hA.map_mul_matrix_of_mem (f := indT) (g := ind) (signTwist_ν_mem_graded μ),
+    rw [hA.map_mul_matrix_of_mem (f := indT) (g := ind)
+        (Matrix.signTwist_apply_mem (F := Matrix.of μ.ν) μ.mem_graded),
       Matrix.signTwist_signTwist, Matrix.map_signTwist,
       (continuation_iff_map (Matrix.of μ.ν) (Matrix.of mT.m) (Matrix.of mP.m)).1 μ.continuation,
       Matrix.signTwist_sub, Matrix.signTwist_mul (Matrix.of mT.m) (Matrix.of μ.ν) indT indT ind,

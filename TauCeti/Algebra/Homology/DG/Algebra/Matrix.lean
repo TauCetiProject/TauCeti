@@ -30,6 +30,7 @@ entries of degree `g y - f x` are the matrices of twisting and continuation cocy
 
 * `Matrix.signTwist_mul`, `Matrix.signTwist_one`: the sign twist is multiplicative and fixes the
   identity matrix.
+* `Matrix.signTwist_apply_mem`: the sign twist keeps each entry in its graded piece.
 * `Matrix.signTwist_signTwist`: the sign twist is an involution.
 * `Matrix.signTwist_add`, `Matrix.signTwist_neg`, `Matrix.signTwist_sub`: the sign twist is
   additive.
@@ -53,6 +54,14 @@ def signTwist (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) : Matrix P Q A 
 theorem signTwist_apply (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) (x : P) (y : Q) :
     F.signTwist f g x y = (g y - f x).negOnePow • F x y :=
   (rfl)
+
+/-- The sign twist keeps each entry in its graded piece: if `F x y` has degree `g y - f x`, so
+does the entry of `F.signTwist f g`. -/
+theorem signTwist_apply_mem {σ : Type*} [SetLike σ A] [AddSubgroupClass σ A] {𝒜 : ℤ → σ}
+    {F : Matrix P Q A} {f : P → ℤ} {g : Q → ℤ} (hF : ∀ x y, F x y ∈ 𝒜 (g y - f x)) (x : P)
+    (y : Q) : F.signTwist f g x y ∈ 𝒜 (g y - f x) := by
+  rw [signTwist_apply, Units.smul_def]
+  exact zsmul_mem (hF x y) _
 
 /-- The sign twist is multiplicative. -/
 theorem signTwist_mul [Fintype Q] (F : Matrix P Q A) (G : Matrix Q S A) (f : P → ℤ) (g : Q → ℤ)

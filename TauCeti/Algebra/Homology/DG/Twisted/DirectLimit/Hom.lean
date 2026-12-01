@@ -24,10 +24,13 @@ morphism induces, for every differential graded right module, a natural transfor
 the cohomology functors (`TauCeti.ContinuationSystem.homologyMap`), functorially, and hence a map
 between the direct limits. Morphisms whose continuation cocycles are joined by parametrized
 cocycles induce the same maps, so a morphism with an inverse up to such homotopies induces
-isomorphisms. The Viterbo transfer of an exact embedding of Liouville domains is the direct limit
-of such a morphism, from the system of the larger domain to a reindexing of that of the smaller
-one, and the transfer of the identity embedding is the identity
-(`TauCeti.ContinuationSystem.homologyMap_id`).
+isomorphisms. In particular the identity morphism induces the identity
+(`TauCeti.ContinuationSystem.homologyMap_id`). The Viterbo transfer of an exact embedding of
+Liouville domains is the direct limit of such a morphism, from the system of the larger domain to
+a reindexing of that of the smaller one. That the transfer of the identity embedding is the
+identity is not proved here: it needs the transfer morphism itself, and a proof that it is joined
+by parametrized cocycles to `TauCeti.ContinuationSystem.toComap` or to the identity
+(`TauCeti.ContinuationSystem.homologyMap_eq_of_nonempty`).
 
 A continuation system over `ι'` restricts along a monotone map `f : ι →o ι'`
 (`TauCeti.ContinuationSystem.comap`), with cohomology functors the composites with `f`. When
@@ -195,6 +198,7 @@ theorem homologyMap_app (φ : S ⟶ S') (hM : IsDGRightModule h ℳ dM) (n : ℤ
     (homologyMap φ hM n).app i = HomologicalComplex.homologyMap ((φ.σ i).continuationHom hM) n :=
   (rfl)
 
+/-- The identity morphism induces the identity of cohomology functors. -/
 @[simp]
 theorem homologyMap_id (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
     homologyMap (𝟙 S) hM n = 𝟙 _ := by
@@ -205,6 +209,7 @@ theorem homologyMap_id (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
   -- unfolding `homologyFunctor`, so the two identities agree by definition.
   rfl
 
+/-- The map induced by a composite of morphisms is the composite of the induced maps. -/
 @[simp, reassoc]
 theorem homologyMap_comp (φ : S ⟶ S') (ψ : S' ⟶ S'') (hM : IsDGRightModule h ℳ dM)
     (n : ℤ) :
