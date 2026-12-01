@@ -27,7 +27,9 @@ points (`MeasureTheory.Measure.prod_graph_eq_zero`). More generally, for an s-fi
 the graph has measure `∑' y, μ (f ⁻¹' {y}) * ν {y}` (`MeasureTheory.Measure.prod_graph`), and the
 diagonal carries mass `∑' x, μ {x} * ν {x}` (`MeasureTheory.Measure.prod_diagonal`, with real-valued
 counterparts `MeasureTheory.Measure.hasSum_prod_real_diagonal` and
-`MeasureTheory.Measure.prod_real_diagonal` for finite measures).
+`MeasureTheory.Measure.prod_real_diagonal` for finite measures). In particular a finite measure
+has no atoms exactly when `∑' x, μ.real {x} ^ 2 = 0`
+(`MeasureTheory.Measure.tsum_measureReal_singleton_sq_eq_zero_iff`).
 For a probability measure `μ`, the pairs with a coordinate in a set `s` have `μ.prod μ`-measure
 at most `2 * μ s` (`MeasureTheory.Measure.prod_self_union_le_two_mul`). Weighting by a function
 of the first coordinate commutes with taking the first marginal (`fst_withDensity`).
@@ -312,6 +314,17 @@ theorem prod_real_diagonal {α : Type*} [MeasurableSpace α] [MeasurableEq α]
     (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
     (μ.prod ν).real (Set.diagonal α) = ∑' x : α, μ.real {x} * ν.real {x} :=
   (hasSum_prod_real_diagonal μ ν).tsum_eq.symm
+
+/-- A finite measure on a space with measurable diagonal has no atoms exactly when the sum
+`∑' x, μ.real {x} ^ 2` of the squared masses of its singletons vanishes. -/
+theorem tsum_measureReal_singleton_sq_eq_zero_iff {α : Type*} [MeasurableSpace α]
+    [MeasurableEq α] (μ : Measure α) [IsFiniteMeasure μ] :
+    ∑' x : α, μ.real {x} ^ 2 = 0 ↔ ∀ x, μ {x} = 0 := by
+  have hsum : Summable fun x : α ↦ μ.real {x} ^ 2 := by
+    simpa only [sq] using (hasSum_prod_real_diagonal μ μ).summable
+  rw [← hsum.hasSum_iff, hasSum_zero_iff_of_nonneg fun _ ↦ sq_nonneg _, funext_iff]
+  refine forall_congr' fun x ↦ ?_
+  rw [Pi.zero_apply, sq_eq_zero_iff, measureReal_eq_zero_iff (measure_ne_top _ _)]
 
 /-- For a probability measure `μ` and any set `s`, the pairs having a first or a second coordinate
 in `s` have `μ.prod μ`-measure at most twice `μ s`. No measurability is needed. -/
