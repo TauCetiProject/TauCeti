@@ -53,8 +53,6 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   exponent.
 * `ContinuousLinearMap.compLpL_toSpanSingleton`: a scalar functional after rank-one
   reconstruction is scalar multiplication.
-* `ContinuousLinearMap.eLpNorm_toSpanSingleton_compLp`: rank-one reconstruction along `v`
-  multiplies every `Lᵠ` seminorm by `‖v‖ₑ`.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
 * `ContinuousLinearMap.compLp_compLp`, `ContinuousLinearMap.compLpL_comp_compLpL`,
@@ -274,16 +272,6 @@ theorem compLp_comp_toSpanSingleton (ℓ : F →L[𝕜] 𝕜) (v : F) (u : Lp �
     Lp.coeFn_smul (ℓ v) u] with x hℓ hs
   simp only [hℓ, hs, ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
     map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
-
-omit [Fact (1 ≤ p)] in
-/-- Rank-one reconstruction along `v` multiplies every `Lᵠ` seminorm by `‖v‖ₑ`. -/
-theorem eLpNorm_toSpanSingleton_compLp (v : F) (u : Lp 𝕜 p μ) (q : ℝ≥0∞) :
-    eLpNorm ((ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp u) q μ = ‖v‖ₑ * eLpNorm u q μ := by
-  have hu := Lp.aestronglyMeasurable u
-  rw [← eLpNorm_norm _ hu, ← eNorm_norm v, ← eLpNorm_const_smul]
-  refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (hu.norm.const_smul _) ?_
-  filter_upwards [(ContinuousLinearMap.toSpanSingleton 𝕜 v).coeFn_compLp u] with x hx
-  simp [hx, norm_smul, mul_comm]
 
 end ContinuousLinearMap
 

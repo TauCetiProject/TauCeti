@@ -144,7 +144,8 @@ blocks `Δⱼ u`.
   `Lʳ` norms grow like `2^{j n (1 - 1/r)}`;
   `ContDiffBump.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero`,
   `ContDiffBump.norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_pos`: each kernel `𝓕⁻ ψⱼ`
-  is nonzero in every `Lʳ`.
+  is nonzero in every `Lʳ`, and `ContDiffBump.eLpNorm_one_fourierInv_littlewoodPaley_zero_ne_zero`:
+  so is the `L¹` norm of the kernel of the homogeneous cutoff `φ.littlewoodPaley 0`.
 * `ContDiffBump.integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ` and
   `ContDiffBump.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le`: the
   `k`-th moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jk})`.
@@ -461,6 +462,15 @@ theorem norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_pos [Nontrivia
   refine ENNReal.toReal_pos ?_ (SchwartzMap.eLpNorm_lt_top _ r volume).ne
   rw [SchwartzMap.fourierInv_coe, φ.coe_inhomogeneousLittlewoodPaleySchwartz]
   exact φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero j hr
+
+open MeasureTheory in
+/-- On a nontrivial space, the kernel `𝓕⁻ ψ` of the homogeneous cutoff `ψ = φ - φ (2 ·)` has
+nonzero `L¹` norm, since it is a dilate of the kernel `𝓕⁻ ψ₁` of the inhomogeneous piece `ψ₁`. -/
+theorem eLpNorm_one_fourierInv_littlewoodPaley_zero_ne_zero [Nontrivial E] :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume ≠ 0 := by
+  rw [← φ.eLpNorm_one_fourierInv_littlewoodPaley_eq ((1 : ℕ) : ℤ),
+    ← φ.inhomogeneousLittlewoodPaley_of_ne_zero (j := 1) one_ne_zero]
+  exact φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero 1 one_ne_zero
 
 end ContDiffBump
 
