@@ -22,9 +22,9 @@ centred at `c` is a translate of it, and its version is not formalised. This fil
 parametrised counterpart of these values, with the real inner product of `ℂ`, for Mathlib's
 parametrisation `i = circleMap c R`, `i(θ) = c + R e^{iθ}`:
 
-* `D²i(θ)(1, 1) = -R e^{iθ}` (`TauCeti.fderiv_fderiv_circleMap_apply_one_one`, from
-  `TauCeti.deriv_deriv_circleMap`), which is already
-  normal to the tangent line `ℝ i'(θ)` (`TauCeti.neg_circleMap_zero_mem_orthogonal_range_fderiv`),
+* `D²i(θ)(1, 1) = i''(θ) = -R e^{iθ}` (`TauCeti.fderiv_fderiv_apply_one_one`,
+  `TauCeti.deriv_deriv_circleMap`), which is already normal to the tangent line `ℝ i'(θ)`
+  (`TauCeti.neg_circleMap_zero_mem_orthogonal_range_fderiv`),
   so the second fundamental form `B_i = TauCeti.secondFundamentalForm ℝ i` is
   `B_i(θ)(1, 1) = -R e^{iθ} = c - i(θ)` (`TauCeti.secondFundamentalForm_circleMap_one_one`);
 * paired with the inward unit normal `ν_in = -e^{iθ}` of the disc (for `R > 0`) this gives
@@ -54,11 +54,6 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-/-- The second derivative of `circleMap c R`: `D²i(θ)(1, 1) = -R e^{iθ}`. -/
-theorem fderiv_fderiv_circleMap_apply_one_one (c : ℂ) (R θ : ℝ) :
-    fderiv ℝ (fderiv ℝ (circleMap c R)) θ 1 1 = -circleMap 0 R θ := by
-  rw [fderiv_fderiv_apply_one_one, deriv_deriv_circleMap]
-
 /-- The vector `-R e^{iθ}` is normal to the tangent line of `circleMap c R` at `θ`: it is
 orthogonal to the velocity `R e^{iθ} i`. -/
 theorem neg_circleMap_zero_mem_orthogonal_range_fderiv (c : ℂ) (R θ : ℝ) :
@@ -72,7 +67,7 @@ theorem neg_circleMap_zero_mem_orthogonal_range_fderiv (c : ℂ) (R θ : ℝ) :
 `B_i(θ)(1, 1) = -R e^{iθ} = c - i(θ)`: the second derivative is already normal. -/
 theorem secondFundamentalForm_circleMap_one_one (c : ℂ) (R θ : ℝ) :
     secondFundamentalForm ℝ (circleMap c R) θ 1 1 = -circleMap 0 R θ := by
-  rw [secondFundamentalForm_apply, fderiv_fderiv_circleMap_apply_one_one]
+  rw [secondFundamentalForm_apply, fderiv_fderiv_apply_one_one, deriv_deriv_circleMap]
   exact Submodule.starProjection_eq_self_iff.mpr
     (neg_circleMap_zero_mem_orthogonal_range_fderiv c R θ)
 

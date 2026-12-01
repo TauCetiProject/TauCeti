@@ -97,6 +97,7 @@ theorem hasDerivAt_circleMap_radius (c : ℂ) (R θ : ℝ) :
     ((hasDerivAt_id' R).ofReal_comp.mul_const (exp (θ * I))).const_add c
 
 /-- The second derivative of `circleMap c R` is `θ ↦ -R e^{iθ}`. -/
+@[simp]
 theorem deriv_deriv_circleMap (c : ℂ) (R : ℝ) :
     deriv (deriv (circleMap c R)) = fun θ ↦ -circleMap 0 R θ := by
   have h : deriv (circleMap c R) = fun θ ↦ circleMap 0 R θ * I := funext (deriv_circleMap c R)
