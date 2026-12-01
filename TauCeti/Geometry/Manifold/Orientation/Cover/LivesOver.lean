@@ -49,12 +49,12 @@ At a single point `b` more is true: the localization of `[M]_or` generates
 `[M]_or` is a fundamental class with coefficients twisted by `o(TM)`, in the sense of Hatcher,
 Section 3.H. That group is the fibre of `o(TM)` at `b`
 (`TauCeti.TopCat.twistedHomologyComplSingletonIso`), a copy of `ℤ`
-(`TauCeti.Manifold.OrientationCover.twistedLocalHomologyLinearEquiv`), and so is the local homology
-`Hₙ₊₁(M', M' ∖ {x}; ℤ)` of the cover at a point `x` over `b`. The comparison above, followed by
-restriction to `x`, is a linear map between these two copies of `ℤ` which sends the localization of
-`[M]_or` to the local image of `[M']`, a generator since `[M']` is a fundamental class
-(`TauCeti.Manifold.OrientationCover.isFundamentalClass_coverFundamentalClass`). A class whose image
-under such a map generates is itself a generator
+(`TauCeti.Manifold.OrientationCover.nonempty_twistedLocalHomology_linearEquiv`), and so is the
+local homology `Hₙ₊₁(M', M' ∖ {x}; ℤ)` of the cover at a point `x` over `b`. The comparison above,
+followed by restriction to `x`, is a linear map between these two copies of `ℤ` which sends the
+localization of `[M]_or` to the local image of `[M']`, a generator since `[M']` is a fundamental
+class (`TauCeti.Manifold.OrientationCover.isFundamentalClass_coverFundamentalClass`). A class whose
+image under such a map generates is itself a generator
 (`LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top`).
 
 ## Main results
@@ -66,8 +66,8 @@ under such a map generates is itself a generator
   orientation-twisted fundamental class lives over the fundamental class at every point.
 * `TauCeti.Manifold.OrientationCover.span_fiberLocalization_twistedFundamentalClass_eq_top`: its
   localization at every point generates the twisted local homology there.
-* `TauCeti.Manifold.OrientationCover.twistedLocalHomologyLinearEquiv`: the twisted local homology
-  `Hₙ₊₁(M, M ∖ {b}; o(TM))` is a copy of `ℤ`, given an orientation of the tangent space at `b`.
+* `TauCeti.Manifold.OrientationCover.nonempty_twistedLocalHomology_linearEquiv`: the twisted local
+  homology `Hₙ₊₁(M, M ∖ {b}; o(TM))` is a copy of `ℤ`.
 
 ## References
 
@@ -179,29 +179,30 @@ private theorem localHomologyRestriction_fiberLocalization_twistedFundamentalCla
   exact (singularHomologyToLocalHomology_eq_localHomologyRestriction (ModuleCat.of ℤ ℤ)
     (Set.mem_preimage.2 hx) _).symm
 
-/-- **The twisted local homology of `M` at a point is a copy of `ℤ`**: for a point `x` of the
-orientation cover over `b`, that is an orientation of the tangent space at `b`, the twisted local
-homology `Hₙ₊₁(M, M ∖ {b}; o(TM))` is identified with `ℤ`. It is the fibre of `o(TM)` at `b`
-(`TauCeti.TopCat.twistedHomologyComplSingletonIso`), read in the basis given by evaluation at `x`
-(`TauCeti.signFiberEquiv`). -/
-noncomputable def twistedLocalHomologyLinearEquiv {b : M} {x : OrientationCover 𝓘(ℝ, E) M}
-    (hx : projHom M x = b) :
-    (TopPair.ofSubset ((id ⁻¹' {b})ᶜ : Set (TopCat.of M))).twistedHomology
+omit [CompactSpace M] in
+include hE in
+/-- **The twisted local homology of `M` at a point is a copy of `ℤ`**: the twisted local homology
+`Hₙ₊₁(M, M ∖ {b}; o(TM))` is the fibre of `o(TM)` at `b`
+(`TauCeti.TopCat.twistedHomologyComplSingletonIso`), which evaluation at an orientation of the
+tangent space at `b` identifies with `ℤ` (`TauCeti.signFiberEquiv`). -/
+theorem nonempty_twistedLocalHomology_linearEquiv (b : M) :
+    Nonempty ((TopPair.ofSubset ((id ⁻¹' {b})ᶜ : Set (TopCat.of M))).twistedHomology
         ((isCoveringMap_projHom E M).signLocalSystem ℤ _
-          VectorBundleOrientationCover.proj_comp_deck) (n + 1) ≃ₗ[ℤ] ℤ :=
-  have hε := Metric.isOpen_iff.1 (chartAt E b).open_target (chartAt E b b)
+          VectorBundleOrientationCover.proj_comp_deck) (n + 1) ≃ₗ[ℤ] ℤ) := by
+  obtain ⟨x, hx⟩ := VectorBundleOrientationCover.surjective_proj (F := E)
+    (E := (TangentSpace 𝓘(ℝ, E) : M → Type)) (Fintype.card_fin _) b
+  obtain ⟨ε, hε₀, hε⟩ := Metric.isOpen_iff.1 (chartAt E b).open_target (chartAt E b b)
     ((chartAt E b).map_source (mem_chart_source E b))
-  let e₁ : (TopPair.ofSubset ((id ⁻¹' {b})ᶜ : Set (TopCat.of M))).twistedHomology
+  have e₁ : (TopPair.ofSubset ((id ⁻¹' {b})ᶜ : Set (TopCat.of M))).twistedHomology
         ((isCoveringMap_projHom E M).signLocalSystem ℤ _
           VectorBundleOrientationCover.proj_comp_deck) (n + 1) ≅
       ((isCoveringMap_projHom E M).signLocalSystem ℤ _
           VectorBundleOrientationCover.proj_comp_deck).obj (FundamentalGroupoid.mk b) :=
-    hE ▸ TopCat.twistedHomologyComplSingletonIso _ (chartAt E b) (mem_chart_source E b)
-      hε.choose_spec.2 hε.choose_spec.1
-  (e₁.toLinearEquiv.trans ((isCoveringMap_projHom E M).signLocalSystemObjEquiv _
+    hE ▸ TopCat.twistedHomologyComplSingletonIso _ (chartAt E b) (mem_chart_source E b) hε hε₀
+  exact ⟨(e₁.toLinearEquiv.trans ((isCoveringMap_projHom E M).signLocalSystemObjEquiv _
     VectorBundleOrientationCover.proj_comp_deck (FundamentalGroupoid.mk b))).trans
       (signFiberEquiv VectorBundleOrientationCover.deck_ne_self
-        (fun _ _ h ↦ VectorBundleOrientationCover.eq_or_eq_deck (Fintype.card_fin _) h) ⟨x, hx⟩)
+        (fun _ _ h ↦ VectorBundleOrientationCover.eq_or_eq_deck (Fintype.card_fin _) h) ⟨x, hx⟩)⟩
 
 /-- **The twisted fundamental class generates the twisted local homology at every point**: the
 localization `Hₙ₊₁(M; o(TM)) → Hₙ₊₁(M, M ∖ {b}; o(TM))` sends the orientation-twisted fundamental
@@ -215,7 +216,7 @@ theorem span_fiberLocalization_twistedFundamentalClass_eq_top (b : M) :
   obtain ⟨x, hx⟩ := VectorBundleOrientationCover.surjective_proj (F := E)
     (E := (TangentSpace 𝓘(ℝ, E) : M → Type)) (Fintype.card_fin _) b
   -- The twisted local homology at `b` and the local homology of the cover at `x` are copies of `ℤ`.
-  let eM := twistedLocalHomologyLinearEquiv hE hx
+  obtain ⟨eM⟩ := nonempty_twistedLocalHomology_linearEquiv hE b
   let eN := localHomologySingletonLinearEquiv (M := OrientationCover 𝓘(ℝ, E) M)
     (ModuleCat.of ℤ ℤ) hE (LinearEquiv.refl ℤ ℤ) x
   refine LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top

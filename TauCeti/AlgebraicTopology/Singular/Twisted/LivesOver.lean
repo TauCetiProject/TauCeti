@@ -147,7 +147,10 @@ theorem twistedHomologyMap_comp_fiberLocalization (σ : E ⟶ E') {p : E → M} 
 map `Hₖ(E, E ∖ T; K) → Hₖ(E, E ∖ S; K)` induced by the map of pairs `(E, E ∖ T) ⟶ (E, E ∖ S)`. That
 map of pairs has the identity of `E` as ambient component by definition, so its twisted homology
 map has source coefficients the pullback of `K` along the identity, identified with `K` first. This
-is the twisted counterpart of `TauCeti.localHomologyRestriction`. -/
+is the twisted counterpart of `TauCeti.localHomologyRestriction`. The map of pairs is
+`TopPair.ofSubsetMap (𝟙 E)` written out, as for
+`TauCeti.LocalCoefficientSystem.fiberComplPairMap`, so that its ambient component is `𝟙 E` by
+definition and the pullback of `K` along it can be identified with `K`. -/
 noncomputable def twistedHomologyComplRestriction {S T : Set E} (h : S ⊆ T) (k : ℕ) :
     (TopPair.ofSubset Tᶜ).twistedHomology K k ⟶ (TopPair.ofSubset Sᶜ).twistedHomology K k :=
   have hσ : MapsTo (𝟙 E : E ⟶ E) Tᶜ Sᶜ := fun _ hx hxS ↦ hx (h hxS)
@@ -159,13 +162,13 @@ noncomputable def twistedHomologyComplRestriction {S T : Set E} (h : S ⊆ T) (k
 /-- `TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction` is the identification of `K`
 with its pullback along the identity of `E`, followed by the map of pairs `(E, E ∖ T) ⟶ (E, E ∖ S)`
 whose ambient component is the identity of `E`. -/
-theorem twistedHomologyComplRestriction_def {S T : Set E} (h : S ⊆ T) (k : ℕ)
-    (hσ : MapsTo (𝟙 E : E ⟶ E) Tᶜ Sᶜ) :
+theorem twistedHomologyComplRestriction_def {S T : Set E} (h : S ⊆ T) (k : ℕ) :
     K.twistedHomologyComplRestriction h k =
       (TopPair.ofSubset Tᶜ).twistedHomologyCoefficientMap ((pullbackIdIso E).inv.app K) k ≫
         TopPair.twistedHomologyMap
           (TopPair.ofHom (𝟙 E)
-              (TopCat.ofHom ⟨hσ.restrict, (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩)
+              (TopCat.ofHom ⟨MapsTo.restrict (𝟙 E : E ⟶ E) Tᶜ Sᶜ (compl_subset_compl.2 h),
+                (𝟙 E : E ⟶ E).hom.continuous.restrict (compl_subset_compl.2 h)⟩)
             : TopPair.ofSubset Tᶜ ⟶ TopPair.ofSubset Sᶜ) K k :=
   (rfl)
 
@@ -178,7 +181,7 @@ theorem twistedHomologyComplRestriction_refl (S : Set E) (k : ℕ) :
     ext x : 2
     simp only [pullbackIdIso_inv_app_app, eqToHom_app]
     rfl
-  rw [twistedHomologyComplRestriction_def K _ k hσ, hK]
+  rw [twistedHomologyComplRestriction_def K _ k, hK]
   have hg : (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict,
       (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩) : TopPair.ofSubset Sᶜ ⟶ TopPair.ofSubset Sᶜ) =
       𝟙 _ := by
@@ -202,9 +205,9 @@ theorem twistedHomologyComplRestriction_comp {S T W : Set E} (h₁ : S ⊆ T) (h
     ext x : 2
     simp only [pullbackIdIso_inv_app_app, eqToHom_app]
     rfl
-  rw [twistedHomologyComplRestriction_def K h₂ k hσ₂,
-    twistedHomologyComplRestriction_def K h₁ k hσ₁,
-    twistedHomologyComplRestriction_def K (h₁.trans h₂) k hσ, hK]
+  rw [twistedHomologyComplRestriction_def K h₂ k,
+    twistedHomologyComplRestriction_def K h₁ k,
+    twistedHomologyComplRestriction_def K (h₁.trans h₂) k, hK]
   have hw : (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict,
       (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩) : TopPair.ofSubset Wᶜ ⟶ TopPair.ofSubset Sᶜ) =
       (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ₂.restrict,

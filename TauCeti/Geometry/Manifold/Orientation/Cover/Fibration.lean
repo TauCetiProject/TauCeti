@@ -35,8 +35,9 @@ local homology `Hₙ₊₁(M, M ∖ {y}; o(TM))`
 (`TauCeti.Manifold.OrientationCover.span_fiberLocalization_twistedFundamentalClass_eq_top`), which
 is a copy of `ℤ`: it is the fibre of `o(TM)` at `y`
 (`TauCeti.TopCat.twistedHomologyComplSingletonIso`), identified with `ℤ` by evaluation at a local
-orientation over `y` (`TauCeti.Manifold.OrientationCover.twistedLocalHomologyLinearEquiv`). The
-isomorphism `η` carries both facts to the coefficients `p*L`
+orientation over `y`
+(`TauCeti.Manifold.OrientationCover.nonempty_twistedLocalHomology_linearEquiv`). The isomorphism
+`η` carries both facts to the coefficients `p*L`
 (`TopPair.span_twistedHomologyCoefficientMap_apply_eq_top_iff`), and the
 general statement for pulled-back coefficients
 (`TauCeti.LocalCoefficientSystem.span_twistedHomologyComplFiberIso_hom_fiberLocalization_eq_top`)
@@ -98,12 +99,10 @@ private theorem exists_linearEquiv_and_span_fiberLocalization_eq_top (y : M) :
       (ℤ ∙ (((pullback p.hom).obj L).fiberLocalization id y (n + 1)).hom
         ((twistedHomologyCoefficientMap η.hom (n + 1)).hom (twistedFundamentalClass M hE))) =
         ⊤ := by
-  obtain ⟨x, hx⟩ := VectorBundleOrientationCover.surjective_proj (F := E)
-    (E := (TangentSpace 𝓘(ℝ, E) : M → Type)) (Fintype.card_fin _) y
+  obtain ⟨eM⟩ := nonempty_twistedLocalHomology_linearEquiv hE y
   -- The isomorphism `η` carries the coefficients `o(TM)` to `p*L`, compatibly with localization.
   refine ⟨((TopPair.ofSubset (((id : M → M) ⁻¹' {y})ᶜ : Set (_root_.TopCat.of M))
-    ).twistedHomologyCoefficientIso η (n + 1)).toLinearEquiv.symm.trans
-      (twistedLocalHomologyLinearEquiv hE hx), ?_⟩
+    ).twistedHomologyCoefficientIso η (n + 1)).toLinearEquiv.symm.trans eM, ?_⟩
   have hloc := congrArg (fun φ ↦ φ.hom (twistedFundamentalClass M hE))
     (twistedHomologyCoefficientMap_comp_fiberLocalization η.hom (id : M → M) y (n + 1))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hloc
