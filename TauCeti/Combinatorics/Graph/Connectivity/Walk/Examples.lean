@@ -102,16 +102,6 @@ theorem simplifiedClosedWalk_support_unattach_eq_repeatedEdgeWalk_support :
     simplifiedClosedWalk.support.unattach = repeatedEdgeWalk.support := by
   simp [simplifiedClosedWalk, repeatedEdgeWalk]
 
-/-- The simplified closed walk is not a cycle, since its source walk has length less than three. -/
-@[simp]
-theorem not_isCycle_simplifiedClosedWalk : ¬simplifiedClosedWalk.IsCycle := by
-  intro hcycle
-  have hlength := simplifiedClosedWalk.length_eq_of_support_unattach_eq parallelCycle
-    simplifiedClosedWalk_support_unattach_eq_parallelCycle_support
-  simp at hlength
-  have hthree := hcycle.three_le_length
-  omega
-
 /-- No cycle in the simplification has the vertex sequence of the parallel-edge cycle. -/
 theorem not_exists_isCycle_support_eq_parallelCycle_support :
     ¬∃ p : (banana false true (Set.univ : Set Bool)).toSimpleGraph.Walk
@@ -122,5 +112,12 @@ theorem not_exists_isCycle_support_eq_parallelCycle_support :
   simp at hlength
   have hthree := hp.three_le_length
   omega
+
+/-- The simplified closed walk is not a cycle, since its source walk has length less than three. -/
+@[simp]
+theorem not_isCycle_simplifiedClosedWalk : ¬simplifiedClosedWalk.IsCycle := by
+  intro hcycle
+  exact not_exists_isCycle_support_eq_parallelCycle_support ⟨simplifiedClosedWalk, hcycle,
+    simplifiedClosedWalk_support_unattach_eq_parallelCycle_support⟩
 
 end TauCeti.Examples.MultigraphWalk
