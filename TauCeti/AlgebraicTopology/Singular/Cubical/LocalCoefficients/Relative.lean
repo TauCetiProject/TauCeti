@@ -36,7 +36,10 @@ absolute to relative homology
 (`TopPair.twistedCubicalHomologyπ_comp_twistedCubicalSingularHomologyIso_hom`), with the connecting
 morphisms (`TopPair.twistedCubicalHomologyδ_comp_homologyMap_twistedCubicalToSingularMap`), with
 morphisms of local systems (`TopPair.twistedCubicalSingularHomologyIso_hom_naturality`) and with
-maps of pairs (`TopPair.twistedCubicalSingularHomologyIso_hom_naturality_map`). A map of pairs
+maps of pairs (`TopPair.twistedCubicalSingularHomologyIso_hom_naturality_map`). The construction
+follows the untwisted relative comparison `TopPair.cubicalToSingularRel`, with
+`TopPair.cubicalToSingularShortComplex` and `TopPair.quasiIso_cubicalToSingularRel`, in
+`TauCeti/AlgebraicTopology/Singular/Cubical/Comparison/Relative/Basic.lean`. A map of pairs
 `f : (X, A) → (Y, B)` induces a chain map `TopPair.twistedCubicalChainComplexMap f L` of relative
 cubical chains, from the coefficients `f⁎L` to `L`, because the maps it induces on the cubical
 chains of the subspaces and of the ambient spaces form a commutative square
@@ -67,6 +70,9 @@ along a map of pairs, for instance along the characteristic map of a cell, pushe
 
 * `TopPair.shortExact_twistedCubicalChainComplexShortComplex`: the chains of the subspace, of the
   ambient space and of the pair form a short exact sequence.
+* `TopPair.twistedCubicalChainComplexCoefficientMap_comp`,
+  `TopPair.twistedCubicalChainComplexMap_id`, `TopPair.twistedCubicalChainComplexMap_comp`:
+  functoriality of relative cubical chains in the local system and in maps of pairs.
 * `TopPair.quasiIso_twistedCubicalToSingularRel`: the relative comparison map is a
   quasi-isomorphism.
 * `TopPair.twistedCubicalToSingularRel_naturality`,
@@ -87,11 +93,12 @@ noncomputable section
 
 open CategoryTheory Limits TauCeti TauCeti.LocalCoefficientSystem
 
-universe u v
+universe u v w
 
 namespace TopPair
 
-variable {R : Type u} [Ring R] (P : TopPair.{v}) (L : LocalCoefficientSystem.{u, v, v} R P.fst)
+variable {R : Type u} [Ring R] (P : TopPair.{v})
+  (L : LocalCoefficientSystem.{u, v, max v w} R P.fst)
 
 /-! ### Relative cubical chains with local coefficients -/
 
@@ -104,7 +111,7 @@ instance mono_normalizedTwistedCubicalChainComplexMap_map :
 /-- The **relative normalized cubical chain complex with local coefficients** of a pair `(X, A)`:
 the quotient of the normalized cubical chains of `X` with coefficients in `L` by those of `A` with
 coefficients in the restriction of `L`. -/
-def twistedCubicalChainComplex : ChainComplex (ModuleCat.{v} R) ℕ :=
+def twistedCubicalChainComplex : ChainComplex (ModuleCat.{max v w} R) ℕ :=
   cokernel (normalizedTwistedCubicalChainComplexMap P.map.hom L)
 
 /-- The quotient map from the cubical chains of the ambient space onto the relative cubical
@@ -131,14 +138,15 @@ def isColimitCokernelCoforkTwistedCubicalChainComplex :
 
 /-- Two chain maps out of the relative cubical chains agree when they agree on the chains of the
 ambient space. -/
-lemma twistedCubicalChainComplex_hom_ext {K : ChainComplex (ModuleCat.{v} R) ℕ}
+lemma twistedCubicalChainComplex_hom_ext {K : ChainComplex (ModuleCat.{max v w} R) ℕ}
     {f g : P.twistedCubicalChainComplex L ⟶ K}
     (h : P.twistedCubicalChainComplexπ L ≫ f = P.twistedCubicalChainComplexπ L ≫ g) : f = g :=
   (cancel_epi _).1 h
 
 /-- The cubical chain sequence of a pair with local coefficients: the chains of the subspace, of
 the ambient space, and of the pair. -/
-abbrev twistedCubicalChainComplexShortComplex : ShortComplex (ChainComplex (ModuleCat.{v} R) ℕ) :=
+abbrev twistedCubicalChainComplexShortComplex :
+    ShortComplex (ChainComplex (ModuleCat.{max v w} R) ℕ) :=
   ShortComplex.mk _ _ (P.normalizedTwistedCubicalChainComplexMap_comp_twistedCubicalChainComplexπ L)
 
 /-- **The cubical chain sequence of a pair with local coefficients is short exact.** -/
@@ -151,7 +159,7 @@ lemma shortExact_twistedCubicalChainComplexShortComplex :
 
 section Coefficients
 
-variable {L} {K : LocalCoefficientSystem.{u, v, v} R P.fst} (η : L ⟶ K)
+variable {L} {K J : LocalCoefficientSystem.{u, v, max v w} R P.fst} (η : L ⟶ K)
 
 /-- The chain map of relative cubical chains induced by a morphism of local systems. -/
 def twistedCubicalChainComplexCoefficientMap :
@@ -169,6 +177,22 @@ lemma twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexCoefficientMap
       normalizedTwistedCubicalChainComplexCoefficientMap η ≫ P.twistedCubicalChainComplexπ K :=
   cokernel.π_desc _ _ _
 
+variable (L) in
+/-- The identity of a local system induces the identity on relative cubical chains. -/
+@[simp]
+lemma twistedCubicalChainComplexCoefficientMap_id :
+    P.twistedCubicalChainComplexCoefficientMap (𝟙 L) = 𝟙 (P.twistedCubicalChainComplex L) :=
+  P.twistedCubicalChainComplex_hom_ext L (by simp)
+
+/-- Relative cubical chain maps respect composition of morphisms of local systems. -/
+@[simp, reassoc]
+lemma twistedCubicalChainComplexCoefficientMap_comp (θ : K ⟶ J) :
+    P.twistedCubicalChainComplexCoefficientMap (η ≫ θ) =
+      P.twistedCubicalChainComplexCoefficientMap η ≫
+        P.twistedCubicalChainComplexCoefficientMap θ :=
+  P.twistedCubicalChainComplex_hom_ext L
+    (by simp [normalizedTwistedCubicalChainComplexCoefficientMap_comp])
+
 end Coefficients
 
 /-! ### Relative cubical homology with local coefficients -/
@@ -176,7 +200,7 @@ end Coefficients
 section Homology
 
 /-- **Relative cubical homology with local coefficients** of a pair. -/
-abbrev twistedCubicalHomology (n : ℕ) : ModuleCat.{v} R :=
+abbrev twistedCubicalHomology (n : ℕ) : ModuleCat.{max v w} R :=
   (P.twistedCubicalChainComplex L).homology n
 
 /-- The map from the cubical homology of the ambient space to the relative cubical homology. -/
@@ -197,13 +221,16 @@ end Homology
 
 section Comparison
 
+-- As in the absolute case, the comparison with simplicial chains is only available for
+-- coefficients in the universe of the space.
+variable (L : LocalCoefficientSystem.{u, v, v} R P.fst)
+
 /-- The cubical chains of the subspace, compared with simplicial chains in the ambient space,
 vanish in the relative simplicial chains. -/
 private lemma normalizedTwistedCubicalChainComplexMap_comp_twistedCubicalToSingularMap_comp :
     normalizedTwistedCubicalChainComplexMap P.map.hom L ≫ twistedCubicalToSingularMap L ≫
         P.twistedChainComplexπ.{u, v, v} L = 0 := by
-  rw [← Category.assoc, twistedCubicalToSingularMap_naturality P.map L, Category.assoc,
-    P.twistedChainComplexMap_comp_twistedChainComplexπ, comp_zero]
+  simp [reassoc_of% twistedCubicalToSingularMap_naturality P.map L]
 
 /-- The **relative comparison map** from relative cubical to relative simplicial chains with local
 coefficients, induced by `TauCeti.LocalCoefficientSystem.twistedCubicalToSingularMap`. -/
@@ -296,11 +323,7 @@ lemma twistedCubicalToSingularRel_naturality {K : LocalCoefficientSystem.{u, v, 
     P.twistedCubicalChainComplexCoefficientMap η ≫ P.twistedCubicalToSingularRel K =
       P.twistedCubicalToSingularRel L ≫ P.twistedChainComplexCoefficientMap.{u, v, v} η := by
   refine P.twistedCubicalChainComplex_hom_ext L ?_
-  rw [twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexCoefficientMap_assoc,
-    twistedCubicalChainComplexπ_comp_twistedCubicalToSingularRel,
-    twistedCubicalChainComplexπ_comp_twistedCubicalToSingularRel_assoc,
-    P.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap, ← Category.assoc,
-    twistedCubicalToSingularMap_coefficientMap_naturality, Category.assoc]
+  simp [reassoc_of% twistedCubicalToSingularMap_coefficientMap_naturality η]
 
 /-- The comparison isomorphism on relative homology is natural in the local system. -/
 @[reassoc]
@@ -319,7 +342,11 @@ end Comparison
 
 section Map
 
-variable {P} {Q : TopPair.{v}} (f : P ⟶ Q) (L : LocalCoefficientSystem.{u, v, v} R Q.fst)
+variable {P} {Q : TopPair.{v}} (f : P ⟶ Q)
+
+section
+
+variable (L : LocalCoefficientSystem.{u, v, max v w} R Q.fst)
 
 /-- The map on cubical chains of the subspaces induced by a map of pairs. Its source is first
 identified with the pullback of the target subspace system
@@ -328,7 +355,7 @@ def twistedSubspaceCubicalChainComplexMap :
     (P.subspaceSystem ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
         L)).normalizedTwistedCubicalChainComplex ⟶
       (Q.subspaceSystem L).normalizedTwistedCubicalChainComplex :=
-  normalizedTwistedCubicalChainComplexCoefficientMap (subspaceSystemPullbackIso.{u, v, v} f L).hom ≫
+  normalizedTwistedCubicalChainComplexCoefficientMap (subspaceSystemPullbackIso.{u, v, w} f L).hom ≫
     normalizedTwistedCubicalChainComplexMap (Hom.snd f).hom (Q.subspaceSystem L)
 
 /-- The subspace chain map is the change of coefficients along the restriction-pullback
@@ -336,7 +363,7 @@ comparison, followed by the chain map of the subspace component. -/
 lemma twistedSubspaceCubicalChainComplexMap_def :
     twistedSubspaceCubicalChainComplexMap f L =
       normalizedTwistedCubicalChainComplexCoefficientMap
-          (subspaceSystemPullbackIso.{u, v, v} f L).hom ≫
+          (subspaceSystemPullbackIso.{u, v, w} f L).hom ≫
         normalizedTwistedCubicalChainComplexMap (Hom.snd f).hom (Q.subspaceSystem L) :=
   (rfl)
 
@@ -354,13 +381,16 @@ lemma normalizedTwistedCubicalChainComplexMap_naturality_pair :
     (NormalizedTwistedCubicalChain.hom_ext fun c ↦ LinearMap.ext fun a ↦ ?_)
   simp only [twistedSubspaceCubicalChainComplexMap_def, HomologicalComplex.comp_f,
     normalizedTwistedCubicalChainComplexMap_f, normalizedTwistedCubicalChainComplexCoefficientMap_f]
-  -- Composites of `ModuleCat` morphisms are composites of linear maps by definition.
+  -- Evaluate the composites at the cube. This needs `change`: the composites are of morphisms
+  -- between the objects of the chain complexes, which are the modules of normalized chains only up
+  -- to unfolding, so the goal is not type-correct at the transparency at which
+  -- `rw [ModuleCat.hom_comp, LinearMap.comp_apply]` or `simp` work.
   change NormalizedTwistedCubicalChain.map (Hom.fst f).hom L n
       (NormalizedTwistedCubicalChain.map P.map.hom _ n
         (NormalizedTwistedCubicalChain.ofCube _ c a)) =
     NormalizedTwistedCubicalChain.map Q.map.hom L n
       (NormalizedTwistedCubicalChain.map (Hom.snd f).hom _ n
-        (NormalizedTwistedCubicalChain.coefficientMap (subspaceSystemPullbackIso.{u, v, v} f L).hom
+        (NormalizedTwistedCubicalChain.coefficientMap (subspaceSystemPullbackIso.{u, v, w} f L).hom
           n (NormalizedTwistedCubicalChain.ofCube _ c a)))
   rw [NormalizedTwistedCubicalChain.map_ofCube, NormalizedTwistedCubicalChain.coefficientMap_ofCube,
     NormalizedTwistedCubicalChain.map_ofCube, subspaceSystemPullbackIso_hom_app]
@@ -394,6 +424,76 @@ lemma twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap :
       normalizedTwistedCubicalChainComplexMap (Hom.fst f).hom L ≫ Q.twistedCubicalChainComplexπ L :=
   cokernel.π_desc _ _ _
 
+/-- The identity map of a pair induces the change of coefficients along the identification of a
+system with its pullback along the identity. -/
+@[simp]
+lemma twistedCubicalChainComplexMap_id (L : LocalCoefficientSystem.{u, v, max v w} R P.fst) :
+    twistedCubicalChainComplexMap (𝟙 P) L =
+      P.twistedCubicalChainComplexCoefficientMap (fstPullbackIdIso P L).hom := by
+  refine P.twistedCubicalChainComplex_hom_ext _ ?_
+  rw [twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap,
+    twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexCoefficientMap]
+  congr 1
+  -- The ambient component of the identity map of pairs is the identity by definition.
+  refine (normalizedTwistedCubicalChainComplexMap_id L).trans (congrArg _ ?_)
+  ext x : 2
+  -- Both components are identities of fibres that agree by definition.
+  simp only [LocalCoefficientSystem.pullbackIdIso_hom_app_app, fstPullbackIdIso_hom_app]
+  rfl
+
+variable {S : TopPair.{v}} (g : Q ⟶ S) (K : LocalCoefficientSystem.{u, v, max v w} R S.fst)
+
+/-- Maps of relative cubical chain complexes respect composition of maps of pairs, after the
+canonical comparison between pullback along a composite and iterated pullback. -/
+@[simp, reassoc]
+lemma twistedCubicalChainComplexMap_comp :
+    twistedCubicalChainComplexMap (f ≫ g) K =
+      P.twistedCubicalChainComplexCoefficientMap (fstPullbackCompIso f g K).hom ≫
+        twistedCubicalChainComplexMap f
+          ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K) ≫
+        twistedCubicalChainComplexMap g K := by
+  refine P.twistedCubicalChainComplex_hom_ext _ ?_
+  rw [twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap,
+    twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexCoefficientMap_assoc,
+    twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap_assoc,
+    twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap]
+  simp only [← Category.assoc]
+  congr 1
+  -- The ambient component of a composite of maps of pairs is the composite by definition.
+  refine (normalizedTwistedCubicalChainComplexMap_comp (Hom.fst f).hom (Hom.fst g).hom K).trans
+    ?_
+  rw [← Category.assoc]
+  refine congrArg (· ≫ _) (congrArg (· ≫ _) (congrArg _ ?_))
+  ext x : 2
+  -- Both components are identities of fibres that agree by definition.
+  simp only [LocalCoefficientSystem.pullbackCompIso_hom_app_app, fstPullbackCompIso_hom_app]
+  rfl
+
+/-- Two composable maps of pairs induce on relative cubical chains the map induced by any map
+equal to their composite, after the canonical identifications of the pulled-back coefficient
+systems. -/
+@[reassoc]
+lemma twistedCubicalChainComplexMap_comp_of_comp_eq {φ : P ⟶ S} (hφ : f ≫ g = φ) :
+    twistedCubicalChainComplexMap f ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K) ≫
+        twistedCubicalChainComplexMap g K =
+      P.twistedCubicalChainComplexCoefficientMap
+          ((fstPullbackCompIso f g K).inv ≫
+            eqToHom (congrArg (fun h : P ⟶ S ↦
+              (LocalCoefficientSystem.pullback (Hom.fst h).hom).obj K) hφ)) ≫
+        twistedCubicalChainComplexMap φ K := by
+  subst hφ
+  simp only [twistedCubicalChainComplexMap_comp, eqToHom_refl, Category.comp_id,
+    ← twistedCubicalChainComplexCoefficientMap_comp_assoc, Iso.inv_hom_id,
+    twistedCubicalChainComplexCoefficientMap_id, Category.id_comp]
+
+end
+
+section Comparison
+
+-- As in the absolute case, the comparison with simplicial chains is only available for
+-- coefficients in the universe of the space.
+variable (L : LocalCoefficientSystem.{u, v, v} R Q.fst)
+
 /-- The relative comparison map is natural in maps of pairs. -/
 @[reassoc]
 lemma twistedCubicalToSingularRel_naturality_map :
@@ -401,11 +501,7 @@ lemma twistedCubicalToSingularRel_naturality_map :
       P.twistedCubicalToSingularRel ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L) ≫
         TopPair.twistedChainComplexMap.{u, v, v} f L := by
   refine P.twistedCubicalChainComplex_hom_ext _ ?_
-  rw [twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap_assoc,
-    twistedCubicalChainComplexπ_comp_twistedCubicalToSingularRel,
-    twistedCubicalChainComplexπ_comp_twistedCubicalToSingularRel_assoc,
-    TopPair.twistedChainComplexπ_comp_twistedChainComplexMap, ← Category.assoc,
-    twistedCubicalToSingularMap_naturality (Hom.fst f) L, Category.assoc]
+  simp [reassoc_of% twistedCubicalToSingularMap_naturality (Hom.fst f) L]
 
 /-- The comparison isomorphism on relative homology is natural in maps of pairs: on relative
 cubical homology with local coefficients, a map of pairs induces its relative singular homology
@@ -419,6 +515,8 @@ lemma twistedCubicalSingularHomologyIso_hom_naturality_map (n : ℕ) :
         TopPair.twistedHomologyMap.{u, v, v} f L n := by
   simp only [twistedCubicalSingularHomologyIso_hom, ← HomologicalComplex.homologyMap_comp,
     twistedCubicalToSingularRel_naturality_map]
+
+end Comparison
 
 end Map
 
