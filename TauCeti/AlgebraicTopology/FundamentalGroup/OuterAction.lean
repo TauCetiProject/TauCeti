@@ -44,6 +44,11 @@ noncomputable def _root_.Path.outerAutMulEquivOfPath (σ : Path x x') :
     OuterAut (FundamentalGroup X x) ≃* OuterAut (FundamentalGroup X x') :=
   OuterAut.congr (fundamentalGroupMulEquivOfPath σ)
 
+/-- Path transport of outer automorphisms is transport along the basepoint-change isomorphism. -/
+theorem _root_.Path.outerAutMulEquivOfPath_eq_congr (σ : Path x x') :
+    Path.outerAutMulEquivOfPath σ = OuterAut.congr (fundamentalGroupMulEquivOfPath σ) := by
+  rfl
+
 /-- Path transport evaluates on an outer class by conjugating its representative. -/
 @[simp]
 theorem _root_.Path.outerAutMulEquivOfPath_mk (σ : Path x x')

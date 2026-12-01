@@ -17,8 +17,9 @@ import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 A product of substituted bideterminants expands in products of Schur-matrix entries, with
 coefficients obtained by evaluating the bideterminants of the direction matrices. These
 coefficient polynomials use disjoint blocks of variables at different places. With infinite
-residue field, one integral family of directions attains the largest multiplicative valuation
-among the entries of a fixed row of the resulting Schur-matrix jet.
+residue field, one integral family of directions attains the supremum of the multiplicative
+valuations in a fixed row of the Schur-matrix jet. This is the maximum for a nonempty row
+and zero for an empty row.
 
 The comparison is `New.exists_norm_schurJet_le_norm_jet_minorProd` in
 `grh/src/New/Derivatives/Divisibility/Count.lean` of [lsernau/grh-lean][short-proof]. Here the
@@ -30,31 +31,16 @@ those columns are already included in the evaluations.
 
 public section
 
-open Matrix MvPolynomial IsLocalRing
+open Matrix MvPolynomial IsLocalRing TauCeti TauCeti.DualWeylModule
 
-namespace TauCeti.DualWeylModule
-
-open Classical in
-/-- Expand a product of evaluations at `Z i * Y i` in the Schur-matrix entries of `Z i`.
-The indices of the sum are families of semistandard tableaux, one at each factor. -/
-theorem prod_evalVector_mul_eq_sum {R I : Type*} [CommRing R] [Fintype I] {N N' n : ℕ}
-    (μ : I → YoungDiagram) (hμ : ∀ i, (μ i).colLen 0 ≤ n)
-    (Z : I → Matrix (Fin N') (Fin N) R) (Y : I → Matrix (Fin N) (Fin n) R)
-    (T : ∀ i, BoundedSSYT N' (μ i)) :
-    (∏ i, evalVector (μ i) (hμ i) (Z i * Y i) (T i)) =
-      ∑ U : ∀ i, BoundedSSYT N (μ i),
-        (∏ i, evalVector (μ i) (hμ i) (Y i) (U i)) *
-          ∏ i, schurMatrix (μ i) (Z i) (T i) (U i) := by
-  classical
-  simp only [← schurMatrix_mulVec_evalVector, mulVec, dotProduct, Fintype.prod_sum,
-    Finset.prod_mul_distrib, mul_comm]
+namespace Valuation
 
 open Classical in
-/-- Given a fixed row of the product of Schur matrices of polynomial matrices, some integral
-family of directions `Y` gives a product of substituted bideterminants whose jet has
-multiplicative valuation equal to the maximum valuation in that row. The same `Y` therefore
+/-- Given a fixed row of Schur jets for polynomial matrices, some integral family of directions
+`Y` gives a product of substituted bideterminants whose jet has multiplicative valuation equal
+to the supremum in that row (the maximum if nonempty, zero otherwise). The same `Y` therefore
 bounds every entry of the row. There is no condition on the formal series `F`. -/
-theorem exists_valuation_jetPairing_eq_sup {K Γ I σ : Type*} [Field K]
+theorem exists_jetPairing_prod_evalVector_eq_sup {K Γ I σ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ] [Fintype I] (v : Valuation K Γ)
     [Infinite (ResidueField v.valuationSubring)] {N N' n : ℕ}
     (μ : I → YoungDiagram) (hμ : ∀ i, (μ i).colLen 0 ≤ n)
@@ -75,17 +61,8 @@ theorem exists_valuation_jetPairing_eq_sup {K Γ I σ : Type*} [Field K]
     simp only [b, map_bideterminant]
     exact linearIndependent_bideterminant_ssytFilling k N (μ i) (hμ i)
   have hP : LinearIndependent k (fun U ↦ MvPolynomial.map (residue O) (P U)) := by
-    let E : MvPolynomial (Σ _ : I, Fin N × Fin n) k →ₗ[k]
-        (((Σ _ : I, Fin N × Fin n) → k) → k) := LinearMap.pi fun x ↦ (aeval x).toLinearMap
-    apply LinearIndependent.of_comp E
-    have hE : (E ∘ fun U ↦ MvPolynomial.map (residue O) (P U)) =
-        fun U x ↦ eval x (∏ i, rename (Sigma.mk i) (MvPolynomial.map (residue O) (b i (U i)))) := by
-      funext U x
-      simp only [E, P, Function.comp_apply, LinearMap.pi_apply, AlgHom.toLinearMap_apply,
-        aeval_eq_eval, map_prod, map_rename]
-    rw [hE]
-    exact linearIndependent_eval_prod_rename (K := k) (σ := fun _ ↦ Fin N × Fin n)
-      (J := fun i ↦ BoundedSSYT N (μ i)) (fun i U ↦ MvPolynomial.map (residue O) (b i U)) hb
+    simpa only [P, map_prod, map_rename] using linearIndependent_prod_rename
+      (fun i U ↦ MvPolynomial.map (residue O) (b i U)) hb
   let c (U : ∀ i, BoundedSSYT N (μ i)) :=
     jetPairing (∏ i, schurMatrix (μ i) (Z i) (T i) (U i)) F
   have hone : MvPolynomial.map (residue O) (1 : MvPolynomial (Σ _ : I, Fin N × Fin n) O) ≠ 0 :=
@@ -110,4 +87,4 @@ theorem exists_valuation_jetPairing_eq_sup {K Γ I σ : Type*} [Field K]
   simpa only [LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, c, mul_comm]
     using hx
 
-end TauCeti.DualWeylModule
+end Valuation

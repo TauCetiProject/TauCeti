@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
@@ -61,8 +62,6 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 ## Main definitions
 
 * `TauCeti.DualWeylModule.schurMatrix μ z`: the Schur matrix of `z`.
-* `TauCeti.DualWeylModule.evalVector μ hμ y`: the values of the standard bideterminants at a matrix
-  `y`.
 * `TauCeti.DualWeylModule.schurMatrixHom μ` and `TauCeti.DualWeylModule.schurRep μ e`: the Schur
   matrices of square matrices as a monoid homomorphism, and the representation
   `g ↦ det g ^ e • schurMatrix μ g` of `GL_N(R)`.
@@ -87,6 +86,11 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   `TauCeti.DualWeylModule.trace_schurMatrix_diagonal_mul_det`: the character is the Schur
   polynomial, and Weyl's character formula in the cross-multiplied form: the character times the
   alternant `det (x_a ^ (N - 1 - b))` is the alternant `det (x_a ^ (μ.rowLen b + N - 1 - b))`.
+* `TauCeti.DualWeylModule.trace_schurMatrix_eq_of_mul_eq_mul`: the character is a class function.
+* `TauCeti.DualWeylModule.trace_schurMatrix_eq_eval_of_mul_eq_mul_diagonal` and
+  `TauCeti.DualWeylModule.trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal`: the same two formulas
+  at a conjugate `P * diagonal x * P⁻¹` of a diagonal matrix, the second for `μ` with at most `N`
+  rows.
 * `TauCeti.DualWeylModule.schurMatrix_eq_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.submatrix_schurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_bideterminant_eq_pow_mul`,
@@ -281,26 +285,6 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
 
 /-! ### Evaluation vectors -/
 
-/-- The **evaluation vector** of a matrix `y` with `n ≥ μ.colLen 0` columns: the values at `y` of
-the standard bideterminants of the tableaux of shape `μ` in `N` letters. -/
-noncomputable def evalVector (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
-    BoundedSSYT N μ → R :=
-  fun U => eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U))
-
-@[simp]
-theorem evalVector_apply (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R)
-    (U : BoundedSSYT N μ) :
-    evalVector μ hμ y U = eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U)) :=
-  (rfl)
-
-/-- Evaluation vectors commute with a change of coefficient ring. -/
-@[simp] theorem evalVector_map {S : Type*} [CommRing S] (φ : R →+* S)
-    (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
-    evalVector μ hμ (y.map φ) = φ ∘ evalVector μ hμ y := by
-  funext T
-  simp only [Function.comp_apply, evalVector_apply, MvPolynomial.map_eval, map_bideterminant,
-    Matrix.map_apply, Function.comp_def]
-
 /-- **The Schur matrix acts on evaluation vectors**: `S(z) *ᵥ ev_y = ev_{z * y}`. -/
 theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin N') (Fin N) R)
     (y : Matrix (Fin N) (Fin n) R) :
@@ -309,6 +293,24 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
   rw [evalVector_apply, ← eval_mvPolynomialMulLeft, mvPolynomialMulLeft_bideterminant μ hμ,
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
+
+open Classical in
+/-- Expand a product of evaluations at `Z i * Y i` in the Schur-matrix entries of `Z i`.
+The indices of the sum are families of semistandard tableaux, one at each factor.
+This is `New.minorProd_eq_sum` in [grh-lean's `Count.lean`][short-proof], with the full-height
+columns included in the semistandard bideterminants.
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Divisibility/Count.lean
+-/
+theorem prod_evalVector_mul_eq_sum {I : Type*} [Fintype I] (μ : I → YoungDiagram)
+    (hμ : ∀ i, (μ i).colLen 0 ≤ n) (Z : I → Matrix (Fin N') (Fin N) R)
+    (Y : I → Matrix (Fin N) (Fin n) R) (T : ∀ i, BoundedSSYT N' (μ i)) :
+    (∏ i, evalVector (μ i) (hμ i) (Z i * Y i) (T i)) =
+      ∑ U : ∀ i, BoundedSSYT N (μ i),
+        (∏ i, evalVector (μ i) (hμ i) (Y i) (U i)) *
+          ∏ i, schurMatrix (μ i) (Z i) (T i) (U i) := by
+  simp only [← schurMatrix_mulVec_evalVector, mulVec, dotProduct, Fintype.prod_sum,
+    Finset.prod_mul_distrib, mul_comm]
 
 /-! ### Diagonal matrices and the character -/
 
@@ -349,6 +351,35 @@ theorem trace_schurMatrix_diagonal_mul_det (hμ : μ.colLen 0 ≤ N) (x : Fin N 
   rw [map_mul, eval_alternant, eval_alternant] at h
   simp only [YoungDiagram.betaNumber_def] at h
   rw [trace_schurMatrix_diagonal, h]
+
+/-! ### The character at conjugates of diagonal matrices -/
+
+/-- **The character is a class function.** If `A * P = P * B` for an invertible `P`, the Schur
+matrices of `A` and `B` have the same trace. -/
+theorem trace_schurMatrix_eq_of_mul_eq_mul {A B : Matrix (Fin N) (Fin N) R} {P : GL (Fin N) R}
+    (h : A * P = P * B) : trace (schurMatrix μ A) = trace (schurMatrix μ B) := by
+  classical
+  have hc := trace_units_conj' (Units.map (schurMatrixHom μ) P) (schurMatrix μ A)
+  rw [Units.coe_map_inv, Units.coe_map, schurMatrixHom_apply, schurMatrixHom_apply] at hc
+  rw [(Units.eq_inv_mul_iff_mul_eq P).2 h.symm, ← mul_assoc, schurMatrix_mul, schurMatrix_mul, hc]
+
+/-- **The character at a conjugate of a diagonal matrix.** If `A * P = P * diagonal x` for an
+invertible `P`, the trace of the Schur matrix of `A` is the Schur polynomial of `μ` evaluated at
+`x`. -/
+theorem trace_schurMatrix_eq_eval_of_mul_eq_mul_diagonal {A : Matrix (Fin N) (Fin N) R}
+    {P : GL (Fin N) R} {x : Fin N → R} (h : A * P = P * diagonal x) :
+    trace (schurMatrix μ A) = eval x (diagramSchurPoly N R μ) := by
+  rw [trace_schurMatrix_eq_of_mul_eq_mul μ h, trace_schurMatrix_diagonal]
+
+/-- **Weyl's character formula at a conjugate of a diagonal matrix.** If `A * P = P * diagonal x`
+for an invertible `P` and `μ` has at most `N` rows, the trace of the Schur matrix of `A` times the
+alternant `det (x a ^ (N - 1 - b))` is the alternant `det (x a ^ (μ.rowLen b + N - 1 - b))`. -/
+theorem trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal (hμ : μ.colLen 0 ≤ N)
+    {A : Matrix (Fin N) (Fin N) R} {P : GL (Fin N) R} {x : Fin N → R}
+    (h : A * P = P * diagonal x) :
+    trace (schurMatrix μ A) * det (of fun a b : Fin N => x a ^ (N - 1 - (b : ℕ))) =
+      det (of fun a b : Fin N => x a ^ (μ.rowLen b + (N - 1 - b))) := by
+  rw [trace_schurMatrix_eq_of_mul_eq_mul μ h, trace_schurMatrix_diagonal_mul_det μ hμ]
 
 end SchurMatrix
 
