@@ -203,6 +203,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_rpow_inv_mul_of_rpow_le`: `x ≤ r ^ r⁻¹ n` when `x ^ r ≤ (r - 1) y ^ r + z ^ r` with
   `1 ≤ r` and `0 ≤ y, z ≤ n`, the step turning an `Lʳ` trace inequality into a linear bound.
 * `Real.quasiconvexOn_rpow_Ioi`: `u ↦ u ^ t` is quasiconvex on `(0, ∞)`.
+* `Real.natCast_mul_rpow_le_sum_pow`: `q * x ^ ((q - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)` for
+  `0 ≤ x`.
 * `Finsupp.prod_pow_rpow`: `(μ.prod (c · ^ ·)) ^ a = μ.prod fun i k ↦ (c i ^ a) ^ k` for `c`
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
@@ -753,6 +755,51 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
   · exact ((monotoneOn_rpow_Ici_of_exponent_nonneg ht).mono Set.Ioi_subset_Ici_self).quasiconvexOn
       (convex_Ioi 0)
   · exact (antitoneOn_rpow_Ioi_of_exponent_nonpos ht).quasiconvexOn (convex_Ioi 0)
+
+/-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
+for every `q : ℕ` and `0 ≤ x`. -/
+theorem natCast_mul_rpow_le_sum_pow (q : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    (q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  have hq : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr hq0
+  rcases hx.eq_or_lt with rfl | hx
+  · rcases eq_or_ne q 1 with rfl | hq1
+    · simp
+    · have hne : (((q : ℝ) - 1) / 2) ≠ 0 := by
+        have : (1 : ℝ) < q := by exact_mod_cast (by omega : 1 < q)
+        linarith
+      rw [zero_rpow hne, mul_zero]
+      exact Finset.sum_nonneg fun _ _ ↦ pow_nonneg le_rfl _
+  let f : Fin q → Fin q := fun j ↦ ⟨q - 1 - j, by omega⟩
+  have hf : Function.Bijective f := (Function.Involutive.bijective fun j ↦ by
+    ext; simp [f]; omega)
+  have hpair (j : Fin q) :
+      2 * x ^ (((q : ℝ) - 1) / 2) ≤ x ^ (j : ℕ) + x ^ (f j : ℕ) := by
+    have hsq := sq_nonneg (x ^ ((j : ℝ) / 2) - x ^ ((f j : ℝ) / 2))
+    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((f j : ℝ) / 2) = x ^ (((q : ℝ) - 1) / 2) := by
+      rw [← rpow_add hx]
+      congr 1
+      have hsum : (j : ℕ) + (f j : ℕ) = q - 1 := by simp [f]; omega
+      have hcast : (j : ℝ) + (f j : ℝ) = (q : ℝ) - 1 := by
+        rw [← Nat.cast_add, hsum, Nat.cast_sub hq, Nat.cast_one]
+      linarith
+    have hsq1 : (x ^ ((j : ℝ) / 2)) ^ 2 = x ^ (j : ℕ) := by
+      rw [← rpow_natCast (x ^ ((j : ℝ) / 2)) 2, ← rpow_mul hx.le]
+      simp [rpow_natCast]
+    have hsq2 : (x ^ ((f j : ℝ) / 2)) ^ 2 = x ^ (f j : ℕ) := by
+      rw [← rpow_natCast (x ^ ((f j : ℝ) / 2)) 2, ← rpow_mul hx.le]
+      simp [rpow_natCast]
+    linarith
+  have h2sum : 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2)) ≤ 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
+    calc 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2))
+        = ∑ _j : Fin q, 2 * x ^ (((q : ℝ) - 1) / 2) := by simp; ring
+      _ ≤ ∑ j : Fin q, (x ^ (j : ℕ) + x ^ (f j : ℕ)) := Finset.sum_le_sum fun j _ ↦ hpair j
+      _ = ∑ j : Fin q, x ^ (j : ℕ) + ∑ j : Fin q, x ^ (f j : ℕ) := Finset.sum_add_distrib
+      _ = 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
+          rw [Fintype.sum_bijective f hf (fun j ↦ x ^ (f j : ℕ)) (fun j ↦ x ^ (j : ℕ))
+            (fun _ ↦ rfl), two_mul]
+  linarith
 
 end Real
 

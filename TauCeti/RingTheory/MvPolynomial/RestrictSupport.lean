@@ -42,6 +42,8 @@ with the native degree spaces.
 * `MvPolynomial.uniqueAlgEquiv_mem_degreeLT_iff`, `MvPolynomial.map_restrictSupport_uniqueAlgEquiv`:
   in one variable, the box `{μ | μ default < N}` corresponds to `Polynomial.degreeLT R N` under
   `MvPolynomial.uniqueAlgEquiv`.
+* `MvPolynomial.eq_C_of_mem_restrictDegree_zero`: a polynomial of partial degree `0` in every
+  variable is a constant `C (p.coeff 0)`.
 -/
 
 public section
@@ -182,6 +184,18 @@ theorem mem_restrictSupport_of_degreeOf_lt {n : σ} {d : ℕ} {F : MvPolynomial 
     (hF : F.degreeOf n < d) : F ∈ restrictSupport R {μ : σ →₀ ℕ | μ n < d} :=
   (mem_restrictSupport_iff (R := R)).mpr fun μ hμ ↦
     (degreeOf_lt_iff ((Nat.zero_le _).trans_lt hF)).mp hF μ hμ
+
+/-- A polynomial of partial degree `0` in every variable is a constant `C (p.coeff 0)`. -/
+theorem eq_C_of_mem_restrictDegree_zero {p : MvPolynomial σ R}
+    (hp : p ∈ restrictDegree σ R 0) : p = C (p.coeff 0) := by
+  classical
+  have hsupp : ∀ μ ∈ p.support, μ = 0 := fun μ hμ ↦
+    Finsupp.ext fun i ↦ Nat.eq_zero_of_le_zero ((mem_restrictDegree σ p 0).mp hp μ hμ i)
+  ext μ
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  · rw [notMem_support_iff.mp fun h ↦ hμ (hsupp μ h), coeff_C]
+    exact (ite_eq_right_iff.mpr fun h ↦ (hμ h.symm).elim).symm
 
 /-! ### Examples -/
 

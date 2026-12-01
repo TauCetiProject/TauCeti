@@ -162,17 +162,6 @@ private lemma ker_evalₗ_restrictDegree_of_finite {σ K : Type*} [Field K] [Fin
     simp [S]
   exact (LinearMap.ker_eq_bot_iff_range_eq_top_of_finrank_eq_finrank hfin).mpr hrange
 
-private lemma eq_C_of_mem_restrictDegree_zero {σ K : Type*} [CommSemiring K] {p : MvPolynomial σ K}
-    (hp : p ∈ restrictDegree σ K 0) : p = C (p.coeff 0) := by
-  classical
-  have hsupp : ∀ μ ∈ p.support, μ = 0 := fun μ hμ =>
-    Finsupp.ext fun i => Nat.eq_zero_of_le_zero ((mem_restrictDegree σ p 0).mp hp μ hμ i)
-  ext μ
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · simp
-  · rw [notMem_support_iff.mp fun h => hμ (hsupp μ h), coeff_C]
-    exact (ite_eq_right_iff.mpr fun h => (hμ h.symm).elim).symm
-
 /-- Evaluation `MvPolynomial.evalₗ K σ` is injective on `restrictDegree σ K (Nat.card K - 1)`
 for every field `K` and every index type `σ`, without requiring `σ` and `K` to share a universe.
 Over an infinite field `Nat.card K = 0` and `restrictDegree σ K 0` consists only of constants. -/

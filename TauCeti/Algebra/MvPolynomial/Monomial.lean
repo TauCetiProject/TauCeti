@@ -39,6 +39,8 @@ univariate polynomial in the variable `Xᵢ`, on monomials.
 * `MvPolynomial.monomial_extendDomain`: the monomial of an exponent on a finite subtype, extended
   by zero, is `C a * ∏ X i ^ p i` over that subtype.
 * `MvPolynomial.prod_pow_ite_C_mul_X`: substituting `c * X j` for `X i` in a monomial.
+* `MvPolynomial.prod_X_comp_pow`: a product of powers `X (f i) ^ g i` is the monomial with
+  exponent `∑ i ∈ s, Finsupp.single (f i) (g i)`.
 * `MvPolynomial.eval₂_monomial_sumElim_of_eq_one`: evaluating `c X^a Y^e` with every `X`
   variable set to `1` gives the value of `c Y^e`.
 * `Polynomial.toMvPolynomial_monomial`: a univariate monomial placed in `Xᵢ` is the multivariate
@@ -152,6 +154,18 @@ theorem prod_pow_ite_C_mul_X {σ : Type*} [Fintype σ] [DecidableEq σ] {i : σ}
       fun l hl => by rw [Finsupp.erase_ne (h_ne hl)]]
   simp only [ite_true, Finsupp.erase_same, pow_zero, one_mul, mul_pow, map_pow]
   ring
+
+/-- A product of powers `X (f i) ^ g i` over a finite set `s` is the monomial whose exponent
+vector sums `Finsupp.single (f i) (g i)` over `i ∈ s`. -/
+theorem prod_X_comp_pow {σ : Type*} (f : ι → σ) (g : ι → ℕ) (s : Finset ι) :
+    ∏ i ∈ s, (X (f i) : MvPolynomial σ A) ^ g i =
+      monomial (∑ i ∈ s, Finsupp.single (f i) (g i)) (1 : A) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, X_pow_eq_monomial,
+      monomial_mul_monomial, one_mul]
 
 /-- Evaluating the monomial `c X^a Y^e` in the variables `τ ⊕ σ` at a point whose `.inl`
 coordinates are all `1` gives the value of `c Y^e` at the `.inr` coordinates. -/

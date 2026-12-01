@@ -13,6 +13,8 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.ZMod.Defs
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.FieldTheory.Finite.Polynomial
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -32,13 +34,13 @@ sets in `𝔽_qⁿ`, the exponential bound in `𝔽_qⁿ`, and its specializatio
 
 ## Main results
 
-* `TauCeti.card_filter_eval_ne_zero_le`: the Croot–Lev–Pach lemma in the form of Ellenberg and
+* `Finset.card_filter_eval_ne_zero_le`: the Croot–Lev–Pach lemma in the form of Ellenberg and
   Gijswijt.
-* `TauCeti.card_le_three_mul_monomialCount`: the Ellenberg–Gijswijt theorem.
-* `TauCeti.card_le_of_threeAPFree`: the monomial-count bound for `ThreeAPFree` subsets of `𝔽_qⁿ`.
-* `TauCeti.card_le_of_threeAPFree_sum_pow_div`: the exponential bound for `ThreeAPFree` subsets
+* `Finset.card_le_three_mul_monomialCount`: the Ellenberg–Gijswijt theorem.
+* `Finset.card_le_of_threeAPFree`: the monomial-count bound for `ThreeAPFree` subsets of `𝔽_qⁿ`.
+* `Finset.card_le_of_threeAPFree_sum_pow_div`: the exponential bound for `ThreeAPFree` subsets
   of `𝔽_qⁿ`.
-* `TauCeti.card_le_of_threeAPFree_zmod_three`: the exponential cap set bound in `𝔽₃ⁿ`.
+* `Finset.card_le_of_threeAPFree_zmod_three`: the exponential cap set bound in `𝔽₃ⁿ`.
 
 ## References
 
@@ -199,61 +201,6 @@ theorem pow_sub_monomialCount_le (q n : ℕ) (d : ℝ) :
   rw [hsum, Nat.cast_sub (hle e), Nat.cast_mul, Nat.cast_sub hq, Nat.cast_one]
   linarith
 
-private lemma prod_X_pow_eq_monomial {q : ℕ} {ι : Type*} (s : Finset ι) (f : ι → Fin q)
-    (g : ι → ℕ) :
-    ∏ i ∈ s, (MvPolynomial.X (f i) : MvPolynomial (Fin q) ℕ) ^ g i =
-      MvPolynomial.monomial (∑ i ∈ s, Finsupp.single (f i) (g i)) 1 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [prod_insert ha, sum_insert ha, ih, MvPolynomial.X_pow_eq_monomial,
-      MvPolynomial.monomial_mul_monomial, one_mul]
-
-private lemma card_filter_count_eq_multinomial {q n : ℕ} {k : Fin q → ℕ}
-    (hk : k ∈ piAntidiag (univ : Finset (Fin q)) n) :
-    #{e : Fin n → Fin q | (fun j : Fin q => #{i : Fin n | e i = j}) = k} =
-      Nat.multinomial univ k := by
-  classical
-  let c (e : Fin n → Fin q) : Fin q → ℕ := fun j => #{i : Fin n | e i = j}
-  have hmul_prod (e : Fin n → Fin q) :
-      (∏ i : Fin n, (MvPolynomial.X (e i) : MvPolynomial (Fin q) ℕ)) =
-        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm (c e)) 1 := by
-    have h1 := prod_X_pow_eq_monomial (univ : Finset (Fin n)) e (fun _ => 1)
-    simp only [pow_one] at h1
-    rw [h1]
-    refine congr_arg (fun s => MvPolynomial.monomial s (1 : ℕ)) ?_
-    ext j
-    rw [Finset.sum_apply']
-    simp only [c, Finsupp.single_apply, sum_boole, Nat.cast_id]
-    simp
-  have hpow_lhs : ((∑ j : Fin q, (MvPolynomial.X j : MvPolynomial (Fin q) ℕ)) ^ n) =
-      ∑ e : Fin n → Fin q, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm (c e)) 1 := by
-    have hprod_const : (∑ j : Fin q, (MvPolynomial.X j : MvPolynomial (Fin q) ℕ)) ^ n =
-        ∏ _i : Fin n, ∑ j : Fin q, MvPolynomial.X j := by simp
-    rw [hprod_const, Fintype.prod_sum]
-    exact sum_congr rfl fun e _ => hmul_prod e
-  have hpow_rhs : ((∑ j : Fin q, (MvPolynomial.X j : MvPolynomial (Fin q) ℕ)) ^ n) =
-      ∑ m ∈ piAntidiag (univ : Finset (Fin q)) n,
-        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm m) (Nat.multinomial univ m) := by
-    rw [sum_pow_eq_sum_piAntidiag univ (fun j => (MvPolynomial.X j : MvPolynomial (Fin q) ℕ)) n]
-    refine sum_congr rfl fun m _ => ?_
-    have hterm : (∏ j : Fin q, (MvPolynomial.X j : MvPolynomial (Fin q) ℕ) ^ m j) =
-        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm m) 1 := by
-      have hsub := prod_X_pow_eq_monomial (univ : Finset (Fin q)) id m
-      simp only [id_eq] at hsub
-      rw [hsub]
-      refine congr_arg (fun s => MvPolynomial.monomial s (1 : ℕ)) ?_
-      ext j
-      rw [Finset.sum_apply']
-      simp [Finsupp.single_apply]
-    rw [hterm, ← nsmul_eq_mul, MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
-  have hcoeff := congrArg (fun p : MvPolynomial (Fin q) ℕ =>
-      p.coeff (Finsupp.equivFunOnFinite.symm k)) (hpow_lhs.symm.trans hpow_rhs)
-  simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
-    Finsupp.equivFunOnFinite.symm.injective.eq_iff] at hcoeff
-  simpa [c, sum_boole, hk] using hcoeff
-
 /-- Multinomial expansion of `monomialCount q n d` over tuples `k : Fin q → ℕ` summing to
 `n` with weighted sum `∑ j, j * k j ≤ d`. -/
 theorem monomialCount_eq_sum_piAntidiag (q n : ℕ) (d : ℝ) :
@@ -288,7 +235,9 @@ theorem monomialCount_eq_sum_piAntidiag (q n : ℕ) (d : ℝ) :
   rw [card_eq_sum_ones, ← sum_fiberwise_of_maps_to hmaps]
   refine sum_congr rfl fun k hk => ?_
   have hk' := mem_filter.mp hk
-  rw [← card_filter_count_eq_multinomial hk'.1, card_eq_sum_ones]
+  have hk_card : k ∈ piAntidiag (univ : Finset (Fin q)) (Fintype.card (Fin n)) := by
+    simpa [Fintype.card_fin] using hk'.1
+  rw [← Finset.card_filter_count_eq_multinomial hk_card, card_eq_sum_ones]
   refine sum_congr ?_ fun _ _ => rfl
   ext e
   simp only [mem_filter, mem_univ, true_and]
@@ -444,8 +393,8 @@ private lemma exists_matrix_eval_eq_sum_vecMulVec {F : Type*} [Field F] [Finite 
 /-- The Croot–Lev–Pach lemma in the form of Ellenberg and Gijswijt: let `α + β + γ = 0`
 and let `P` have total degree at most `d`. If `P (α a + β b) = 0` for all distinct `a, b ∈ A`,
 then `P (−γ a) ≠ 0` for at most `2 m_{d/2}` elements `a ∈ A`. -/
-theorem card_filter_eval_ne_zero_le {F : Type*} [Field F] [Finite F] [DecidableEq F] {n : ℕ}
-    (A : Finset (Fin n → F)) {α β γ : F} (hsum : α + β + γ = 0)
+theorem _root_.Finset.card_filter_eval_ne_zero_le {F : Type*} [Field F] [Finite F]
+    [DecidableEq F] {n : ℕ} (A : Finset (Fin n → F)) {α β γ : F} (hsum : α + β + γ = 0)
     (P : MvPolynomial (Fin n) F) {d : ℕ} (hP : P.totalDegree ≤ d)
     (hvan : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → MvPolynomial.eval (α • a + β • b) P = 0) :
     #{a ∈ A | MvPolynomial.eval (-γ • a) P ≠ 0} ≤
@@ -565,7 +514,7 @@ private lemma exists_poly_vanish_outside_image {F : Type*} [Field F] [Finite F] 
 
 /-- The Ellenberg–Gijswijt theorem: let `α + β + γ = 0`. If the only solutions of
 `α a₁ + β a₂ + γ a₃ = 0` in `A³` have `a₁ = a₂ = a₃`, then `|A| ≤ 3 m_{(q - 1) n / 3}`. -/
-theorem card_le_three_mul_monomialCount {F : Type*} [Field F] [Finite F] {n : ℕ}
+theorem _root_.Finset.card_le_three_mul_monomialCount {F : Type*} [Field F] [Finite F] {n : ℕ}
     (A : Finset (Fin n → F)) {α β γ : F} (hsum : α + β + γ = 0)
     (hA : ∀ a₁ ∈ A, ∀ a₂ ∈ A, ∀ a₃ ∈ A, α • a₁ + β • a₂ + γ • a₃ = 0 → a₁ = a₂ ∧ a₂ = a₃) :
     #A ≤ 3 * monomialCount (Nat.card F) n (((Nat.card F : ℝ) - 1) * n / 3) := by
@@ -592,7 +541,7 @@ theorem card_le_three_mul_monomialCount {F : Type*} [Field F] [Finite F] {n : �
       rw [mem_image]
       rintro ⟨c, hc, hceq⟩
       exact hab (hA a ha b hb c hc (by rw [← hceq, neg_smul, neg_add_cancel])).1
-    have hhigh := card_filter_eval_ne_zero_le A hsum P hPdeg hvan
+    have hhigh := A.card_filter_eval_ne_zero_le hsum P hPdeg hvan
     have hAq : #A ≤ Nat.card F ^ n := by
       cases nonempty_fintype F
       simpa [Fintype.card_fun, Fintype.card_fin, Nat.card_eq_fintype_card] using card_le_univ A
@@ -608,12 +557,12 @@ theorem card_le_three_mul_monomialCount {F : Type*} [Field F] [Finite F] {n : �
     omega
 
 /-- The bound for sets without three-term progressions over every finite field, the case
-`α = β = 1`, `γ = -2` of `card_le_three_mul_monomialCount`: such a subset of `𝔽_qⁿ` has at most
-`3 m_{(q - 1) n / 3}` elements. -/
-theorem card_le_of_threeAPFree {F : Type*} [Field F] [Finite F] {n : ℕ}
+`α = β = 1`, `γ = -2` of `Finset.card_le_three_mul_monomialCount`: such a subset of `𝔽_qⁿ` has at
+most `3 m_{(q - 1) n / 3}` elements. -/
+theorem _root_.Finset.card_le_of_threeAPFree {F : Type*} [Field F] [Finite F] {n : ℕ}
     (A : Finset (Fin n → F)) (hA : ThreeAPFree (A : Set (Fin n → F))) :
     #A ≤ 3 * monomialCount (Nat.card F) n (((Nat.card F : ℝ) - 1) * n / 3) := by
-  refine card_le_three_mul_monomialCount A (α := 1) (β := 1) (γ := -2) (by ring) ?_
+  refine A.card_le_three_mul_monomialCount (α := 1) (β := 1) (γ := -2) (by ring) ?_
   intro a₁ ha₁ a₂ ha₂ a₃ ha₃ h0
   have h12 : a₁ + a₂ = a₃ + a₃ := by
     have h2 : (-2 : F) • a₃ = -(a₃ + a₃) := by
@@ -649,41 +598,9 @@ private lemma monomialCount_mul_rpow_le (q n : ℕ) {x : ℝ} (hx : 0 < x) (hx1 
         (Fintype.prod_sum (fun (_ : Fin n) (j : Fin q) => x ^ (j : ℕ))).symm
     _ = (∑ j : Fin q, x ^ (j : ℕ)) ^ n := by simp
 
-private lemma natCast_mul_rpow_le_sum_pow {q : ℕ} (hq : 1 ≤ q) {x : ℝ} (hx : 0 < x) :
-    (q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ) := by
-  let f : Fin q → Fin q := fun j => ⟨q - 1 - j, by omega⟩
-  have hf : Function.Bijective f := (Function.Involutive.bijective fun j => by
-    ext; simp [f]; omega)
-  have hpair (j : Fin q) :
-      2 * x ^ (((q : ℝ) - 1) / 2) ≤ x ^ (j : ℕ) + x ^ (f j : ℕ) := by
-    have hsq := sq_nonneg (x ^ ((j : ℝ) / 2) - x ^ ((f j : ℝ) / 2))
-    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((f j : ℝ) / 2) = x ^ (((q : ℝ) - 1) / 2) := by
-      rw [← Real.rpow_add hx]
-      congr 1
-      have hsum : (j : ℕ) + (f j : ℕ) = q - 1 := by simp [f]; omega
-      have hcast : (j : ℝ) + (f j : ℝ) = (q : ℝ) - 1 := by
-        rw [← Nat.cast_add, hsum, Nat.cast_sub hq, Nat.cast_one]
-      linarith
-    have hsq1 : (x ^ ((j : ℝ) / 2)) ^ 2 = x ^ (j : ℕ) := by
-      rw [← Real.rpow_natCast (x ^ ((j : ℝ) / 2)) 2, ← Real.rpow_mul hx.le]
-      simp [Real.rpow_natCast]
-    have hsq2 : (x ^ ((f j : ℝ) / 2)) ^ 2 = x ^ (f j : ℕ) := by
-      rw [← Real.rpow_natCast (x ^ ((f j : ℝ) / 2)) 2, ← Real.rpow_mul hx.le]
-      simp [Real.rpow_natCast]
-    linarith
-  have h2sum : 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2)) ≤ 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
-    calc 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2))
-        = ∑ _j : Fin q, 2 * x ^ (((q : ℝ) - 1) / 2) := by simp; ring
-      _ ≤ ∑ j : Fin q, (x ^ (j : ℕ) + x ^ (f j : ℕ)) := sum_le_sum fun j _ => hpair j
-      _ = ∑ j : Fin q, x ^ (j : ℕ) + ∑ j : Fin q, x ^ (f j : ℕ) := sum_add_distrib
-      _ = 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
-          rw [Fintype.sum_bijective f hf (fun j => x ^ (f j : ℕ)) (fun j => x ^ (j : ℕ))
-            (fun _ => rfl), two_mul]
-  linarith
-
 /-- Exponential bound for sets without three-term progressions over an arbitrary finite field `F`
 of cardinality `q`: for every `x > 0`, `|A| ≤ 3 (∑ j < q, x^j)ⁿ / x^((q - 1)n / 3)`. -/
-theorem card_le_of_threeAPFree_sum_pow_div {F : Type*} [Field F] [Finite F] {n : ℕ}
+theorem _root_.Finset.card_le_of_threeAPFree_sum_pow_div {F : Type*} [Field F] [Finite F] {n : ℕ}
     (A : Finset (Fin n → F)) (hA : ThreeAPFree (A : Set (Fin n → F))) {x : ℝ} (hx : 0 < x) :
     (#A : ℝ) ≤ 3 * (∑ j : Fin (Nat.card F), x ^ (j : ℕ)) ^ n /
       x ^ (((Nat.card F : ℝ) - 1) * n / 3) := by
@@ -692,7 +609,7 @@ theorem card_le_of_threeAPFree_sum_pow_div {F : Type*} [Field F] [Finite F] {n :
   rw [le_div_iff₀ hpos]
   by_cases hx1 : x ≤ 1
   · have hEG : (#A : ℝ) ≤ 3 * (monomialCount q n (((q : ℝ) - 1) * n / 3) : ℝ) := by
-      exact_mod_cast card_le_of_threeAPFree A hA
+      exact_mod_cast A.card_le_of_threeAPFree hA
     calc (#A : ℝ) * x ^ (((q : ℝ) - 1) * n / 3)
         ≤ 3 * (monomialCount q n (((q : ℝ) - 1) * n / 3) : ℝ) *
             x ^ (((q : ℝ) - 1) * n / 3) := mul_le_mul_of_nonneg_right hEG hpos.le
@@ -714,7 +631,7 @@ theorem card_le_of_threeAPFree_sum_pow_div {F : Type*} [Field F] [Finite F] {n :
       linarith
     have hbase : (q : ℝ) * x ^ (((q : ℝ) - 1) / 3) ≤ ∑ j : Fin q, x ^ (j : ℕ) :=
       (mul_le_mul_of_nonneg_left hrpow (Nat.cast_nonneg q)).trans
-        (natCast_mul_rpow_le_sum_pow hq hx)
+        (Real.natCast_mul_rpow_le_sum_pow q hx.le)
     have hpow : (q : ℝ) ^ n * x ^ (((q : ℝ) - 1) * n / 3) ≤
         (∑ j : Fin q, x ^ (j : ℕ)) ^ n := by
       have hexp : x ^ (((q : ℝ) - 1) * n / 3) = (x ^ (((q : ℝ) - 1) / 3)) ^ n := by
@@ -731,10 +648,10 @@ theorem card_le_of_threeAPFree_sum_pow_div {F : Type*} [Field F] [Finite F] {n :
 
 /-- The exponential cap set bound in `𝔽₃ⁿ`: for every `x > 0`, a subset `A` free of nontrivial
 three-term progressions satisfies `|A| ≤ 3 (1 + x + x²)ⁿ / x^(2n/3)`. -/
-theorem card_le_of_threeAPFree_zmod_three {n : ℕ} (A : Finset (Fin n → ZMod 3))
+theorem _root_.Finset.card_le_of_threeAPFree_zmod_three {n : ℕ} (A : Finset (Fin n → ZMod 3))
     (hA : ThreeAPFree (A : Set (Fin n → ZMod 3))) {x : ℝ} (hx : 0 < x) :
     (#A : ℝ) ≤ 3 * (1 + x + x ^ 2) ^ n / x ^ ((2 * n : ℝ) / 3) := by
-  have h := card_le_of_threeAPFree_sum_pow_div A hA hx
+  have h := A.card_le_of_threeAPFree_sum_pow_div hA hx
   have hsum : (∑ j : Fin (Nat.card (ZMod 3)), x ^ (j : ℕ)) = 1 + x + x ^ 2 := by
     rw [Nat.card_eq_fintype_card, ZMod.card 3, Fin.sum_univ_three]
     simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one]
