@@ -244,48 +244,32 @@ theorem coe_edgeSetEquivInitialSumEarAt_symm_apply_inr (d : G.EarDecomposition H
     ((d.edgeSetEquivInitialSumEarAt.symm (Sum.inr e) : E(H)) : β) = e.2 :=
   d.coe_edgeSetEquivInitialSumEarAt_symm_apply (Sum.inr e)
 
-/-- An initial edge is sent to the initial summand of the edge partition. -/
-theorem edgeSetEquivInitialSumEarAt_apply_of_mem_initial (d : G.EarDecomposition H)
-    {e : E(H)} (he : (e : β) ∈ E(d.initial)) :
-    d.edgeSetEquivInitialSumEarAt e = Sum.inl ⟨e, he⟩ := by
-  apply d.edgeSetEquivInitialSumEarAt.symm.injective
-  apply Subtype.ext
-  simp
-
-/-- An edge of a displayed ear is sent to that ear's summand of the edge partition. -/
-theorem edgeSetEquivInitialSumEarAt_apply_of_mem_earAt (d : G.EarDecomposition H)
-    (i : Fin d.length) {e : E(H)} (he : (e : β) ∈ E((d.earAt i).2.toGraph)) :
-    d.edgeSetEquivInitialSumEarAt e = Sum.inr ⟨i, e, he⟩ := by
-  apply d.edgeSetEquivInitialSumEarAt.symm.injective
-  apply Subtype.ext
-  simp
-
 /-- Equality of a partition value with an initial tag is equality of the edge identities. -/
 @[simp]
 theorem edgeSetEquivInitialSumEarAt_apply_eq_inl_iff (d : G.EarDecomposition H)
     (e : E(H)) (f : E(d.initial)) :
     d.edgeSetEquivInitialSumEarAt e = Sum.inl f ↔ (e : β) = f := by
-  constructor
-  · intro h
-    have h' := congrArg d.edgeSetEquivInitialSumEarAt.symm h
-    simpa using congrArg (fun x : E(H) ↦ (x : β)) h'
-  · intro h
-    apply d.edgeSetEquivInitialSumEarAt.symm.injective
-    apply Subtype.ext
-    simpa using h
+  rw [← d.edgeSetEquivInitialSumEarAt.eq_symm_apply, Subtype.ext_iff,
+    coe_edgeSetEquivInitialSumEarAt_symm_apply_inl]
 
 /-- Equality of a partition value with an ear tag is equality of the edge identities. -/
 @[simp]
 theorem edgeSetEquivInitialSumEarAt_apply_eq_inr_iff (d : G.EarDecomposition H)
     (e : E(H)) (f : Σ i : Fin d.length, E((d.earAt i).2.toGraph)) :
     d.edgeSetEquivInitialSumEarAt e = Sum.inr f ↔ (e : β) = f.2 := by
-  constructor
-  · intro h
-    have h' := congrArg d.edgeSetEquivInitialSumEarAt.symm h
-    simpa using congrArg (fun x : E(H) ↦ (x : β)) h'
-  · intro h
-    apply d.edgeSetEquivInitialSumEarAt.symm.injective
-    apply Subtype.ext
-    simpa using h
+  rw [← d.edgeSetEquivInitialSumEarAt.eq_symm_apply, Subtype.ext_iff,
+    coe_edgeSetEquivInitialSumEarAt_symm_apply_inr]
+
+/-- An initial edge is sent to the initial summand of the edge partition. -/
+theorem edgeSetEquivInitialSumEarAt_apply_of_mem_initial (d : G.EarDecomposition H)
+    {e : E(H)} (he : (e : β) ∈ E(d.initial)) :
+    d.edgeSetEquivInitialSumEarAt e = Sum.inl ⟨e, he⟩ :=
+  (d.edgeSetEquivInitialSumEarAt_apply_eq_inl_iff e ⟨e, he⟩).mpr rfl
+
+/-- An edge of a displayed ear is sent to that ear's summand of the edge partition. -/
+theorem edgeSetEquivInitialSumEarAt_apply_of_mem_earAt (d : G.EarDecomposition H)
+    (i : Fin d.length) {e : E(H)} (he : (e : β) ∈ E((d.earAt i).2.toGraph)) :
+    d.edgeSetEquivInitialSumEarAt e = Sum.inr ⟨i, e, he⟩ :=
+  (d.edgeSetEquivInitialSumEarAt_apply_eq_inr_iff e ⟨i, e, he⟩).mpr rfl
 
 end Graph.EarDecomposition
