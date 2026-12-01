@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
+public import TauCeti.NumberTheory.DirichletCharacter.FixedField
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.CharacterSubfield
 
 /-!
@@ -73,3 +74,20 @@ theorem absNorm_abelianConductor_finitePart_sup (E F : IntermediateField ℚ L) 
     Subgroup.dirichletConductor_sup]
 
 end TauCeti.ClassFieldTheory
+
+namespace DirichletCharacter
+
+open TauCeti.ClassFieldTheory
+
+/-- The finite conductor of the field cut out by a complex Dirichlet character equals the
+conductor of the character, including when the character is imprimitive. -/
+@[simp] theorem absNorm_abelianConductor_finitePart_cyclotomicFixedField
+    {n : ℕ} [NeZero n] (χ : DirichletCharacter ℂ n) (L : Type) [Field L] [NumberField L]
+    [IsCyclotomicExtension {n} ℚ L] :
+    Ideal.absNorm (abelianConductor ℚ (χ.cyclotomicFixedField L)).finitePart = χ.conductor := by
+  let := IsCyclotomicExtension.isAbelianGalois {n} ℚ L
+  rw [absNorm_abelianConductor_finitePart_eq_dirichletConductor (N := n),
+    intermediateFieldEquivSubgroupChar_cyclotomicFixedField, Subgroup.zpowers_eq_closure,
+    Subgroup.dirichletConductor_closure_singleton]
+
+end DirichletCharacter
