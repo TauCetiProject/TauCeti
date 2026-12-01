@@ -56,8 +56,9 @@ hypothesis under which its punctures and its end are analysed. In the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`, this is
 `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`.
 
-The bubbles at the points of `Z` and the breaking of Floer cylinders off the end are not treated
-here.
+The bubbles at the points of `Z` are constructed in
+`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Bubble`; the breaking of Floer cylinders off
+the end is not treated here.
 
 ## Main results
 
