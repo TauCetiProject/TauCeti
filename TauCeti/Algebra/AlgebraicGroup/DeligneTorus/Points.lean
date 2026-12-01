@@ -157,10 +157,7 @@ theorem complexSplitting_pointsMulEquiv_symm_includeRight (r : Rˣ) :
         (Units.map ((Algebra.TensorProduct.includeRight : R →ₐ[ℝ] ℂ ⊗[ℝ] R) : R →* ℂ ⊗[ℝ] R)
           r)) =
       (r, r) := by
-  have h :
-      ((Algebra.TensorProduct.includeRight : R →ₐ[ℝ] ℂ ⊗[ℝ] R) : R →* ℂ ⊗[ℝ] R) =
-        (Algebra.TensorProduct.includeRight : R →ₐ[ℝ] ℂ ⊗[ℝ] R).toMonoidHom := rfl
-  rw [h, ← pointsMulEquiv_diagonal, MulEquiv.symm_apply_apply, complexSplitting_diagonal]
+  ext <;> simp
 
 end Splitting
 

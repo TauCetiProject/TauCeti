@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 public import TauCeti.Data.Finsupp.Fin
+import TauCeti.Algebra.Bialgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
@@ -114,16 +115,8 @@ theorem rankTwoTensorBialgEquiv_single (R : Type v) [CommSemiring R]
     rankTwoTensorBialgEquiv.{u} R (MonoidAlgebra.single m r) =
       LaurentPolynomial.T (m.toAdd ⟨0⟩) ⊗ₜ[R]
         (LaurentPolynomial.C r * LaurentPolynomial.T (m.toAdd ⟨1⟩)) := by
-  have hdom : MonoidAlgebra.domCongrBialgEquiv R R finTwoMulEquiv.{u}
-      (MonoidAlgebra.single m r) =
-      MonoidAlgebra.single (Multiplicative.ofAdd (m.toAdd ⟨0⟩),
-        Multiplicative.ofAdd (m.toAdd ⟨1⟩)) r := by
-    simp [MonoidAlgebra.domCongrBialgEquiv]
-  rw [rankTwoTensorBialgEquiv, ← BialgEquiv.coe_toBialgHom, BialgEquiv.trans_toBialgHom,
-    BialgHom.comp_apply, BialgEquiv.trans_toBialgHom, BialgHom.comp_apply,
-    BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom, hdom,
-    MonoidAlgebra.prodTensorBialgEquiv_single, TauCeti.Bialgebra.TensorProduct.congr_tmul]
-  simp [LaurentPolynomial.single_eq_C_mul_T]
+  simp [rankTwoTensorBialgEquiv, MonoidAlgebra.domCongrBialgEquiv,
+    LaurentPolynomial.single_eq_C_mul_T]
 
 /-- Evaluating a tensor-product point transported along `rankTwoTensorBialgEquiv` at any character
 monomial `single m 1`. -/

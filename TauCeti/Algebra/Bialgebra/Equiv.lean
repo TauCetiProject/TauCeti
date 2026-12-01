@@ -29,6 +29,8 @@ whole condition. This is the common form of the statement that an affine group i
 
 ## Main results
 
+* `BialgEquiv.coe_coalgEquiv`, `BialgEquiv.coe_coalgEquiv_symm`, and `BialgEquiv.coe_trans`:
+  coercion of `BialgEquiv` to `CoalgEquiv` and function composition under `BialgEquiv.trans`.
 * `BialgEquiv.arrowCongr_apply` and `BialgEquiv.arrowCongr_symm_apply`: it and its inverse are
   conjugation by the two equivalences.
 * `Bialgebra.counitBialgEquivOfSurjective_apply` and
@@ -39,6 +41,32 @@ whole condition. This is the common form of the statement that an affine group i
 public section
 
 namespace BialgEquiv
+
+section Coercions
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Semiring C]
+  [Algebra R A] [Algebra R B] [Algebra R C]
+  [CoalgebraStruct R A] [CoalgebraStruct R B] [CoalgebraStruct R C]
+
+/-- Coercing a bialgebra equivalence to a coalgebra equivalence does not change its underlying
+function. -/
+@[simp]
+theorem coe_coalgEquiv (e : A ≃ₐc[R] B) : ⇑(e : A ≃ₗc[R] B) = e :=
+  rfl
+
+/-- Coercing the inverse of a bialgebra equivalence via `CoalgEquiv.symm` does not change its
+underlying function. -/
+@[simp]
+theorem coe_coalgEquiv_symm (e : A ≃ₐc[R] B) : ⇑(e : A ≃ₗc[R] B).symm = e.symm :=
+  rfl
+
+/-- The composition of two bialgebra equivalences acts by applying them in sequence. -/
+@[simp]
+theorem coe_trans (e₁ : A ≃ₐc[R] B) (e₂ : B ≃ₐc[R] C) :
+    ⇑(e₁.trans e₂) = e₂ ∘ e₁ :=
+  rfl
+
+end Coercions
 
 variable {R A₁ A₂ A₁' A₂' : Type*} [CommSemiring R] [Semiring A₁] [Semiring A₂] [Semiring A₁']
   [Semiring A₂'] [Algebra R A₁] [Algebra R A₂] [Algebra R A₁'] [Algebra R A₂']

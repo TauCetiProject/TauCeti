@@ -171,10 +171,10 @@ noncomputable def muConjBialgHom : baseChangeComplex →ₐc[ℂ] ℂ[T;T⁻¹] 
 theorem muBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
     muBialgHom (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)) =
       LaurentPolynomial.C r * LaurentPolynomial.T p := by
-  rw [muBialgHom, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
-    baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single,
-    Bialgebra.TensorProduct.projectLeft_tmul, Algebra.smul_def, ← LaurentPolynomial.C_eq_algebraMap]
-  simp
+  simpa [muBialgHom, Algebra.smul_def, ← LaurentPolynomial.C_eq_algebraMap,
+    -baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single] using
+    congrArg (Bialgebra.TensorProduct.projectLeft (R := ℂ) (H₁ := ℂ[T;T⁻¹]) (H₂ := ℂ[T;T⁻¹]))
+      (baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single p q r)
 
 /-- Evaluating `muConjBialgHom` on the coordinate basis element
 `splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)` yields `C r * T q`. -/
@@ -182,11 +182,10 @@ theorem muBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
 theorem muConjBialgHom_splittingBialgEquiv_symm_single (p q : ℤ) (r : ℂ) :
     muConjBialgHom (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) r)) =
       LaurentPolynomial.C r * LaurentPolynomial.T q := by
-  rw [muConjBialgHom, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
-    baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single,
-    Bialgebra.TensorProduct.projectRight_tmul, Algebra.smul_def,
-    ← LaurentPolynomial.C_eq_algebraMap]
-  simp
+  simpa [muConjBialgHom, Algebra.smul_def, ← LaurentPolynomial.C_eq_algebraMap,
+    -baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single] using
+    congrArg (Bialgebra.TensorProduct.projectRight (R := ℂ) (H₁ := ℂ[T;T⁻¹]) (H₂ := ℂ[T;T⁻¹]))
+      (baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single p q r)
 
 /-- **Compatibility of `muBialgHom` with `mu` on points** over every commutative `ℂ`-algebra `R`
 with compatible `ℝ`-algebra structure. -/
@@ -272,9 +271,9 @@ theorem not_exists_bialgHom_eq_muBialgHom :
   have hpt := congrArg (fun ψ ↦ baseChangeComplexPointsMulEquiv ℂ (BialgHom.mapDomain ψ g)) hφ
   rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, hg, BialgHom.mapDomain_pointsBaseChange,
     baseChangeComplexPointsMulEquiv_mapDomain_muBialgHom, AlgHom.pointsBaseChange_def,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply,
-    MulEquiv.symm_apply_apply] at hpt
-  exact hpt
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← baseChangeComplexPointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply] at hpt
+  simpa [x, g] using hpt
 
 end Cocharacters
 
