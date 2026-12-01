@@ -111,7 +111,8 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   are finite.
 * `TauCeti.exists_isOpen_forall_mem_closure_apply_eq_imp_eq`: each point has arbitrarily small
   open neighbourhoods whose closures meet its fibre only at that point.
-* `TauCeti.eventually_ne_imp_notMem_criticalValuePreimage`: points sufficiently near a given
+* `TauCeti.eventually_ne_imp_notMem_criticalValuePreimage`,
+  `TauCeti.eventually_nhdsNE_notMem_criticalValuePreimage`: points sufficiently near a given
   source point other than that point lie outside the preimage of the critical values.
 * `TauCeti.eq_id_of_comp_eq_of_isPseudoholomorphic`,
   `TauCeti.finite_setOf_comp_eq_of_isPseudoholomorphic`: a reparametrization preserving a
@@ -702,6 +703,14 @@ theorem eventually_ne_imp_notMem_criticalValuePreimage [CompactSpace S] [Preconn
   have hB := ((finite_criticalValuePreimage hu hJu hne).sdiff (t := {z})).isClosed
   filter_upwards [hB.compl_mem_nhds (fun hz ↦ hz.2 rfl)] with w hw hwz hwB
   exact hw ⟨hwB, hwz⟩
+
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
+preimage of the critical values is avoided in the punctured neighbourhood filter at every point. -/
+theorem eventually_nhdsNE_notMem_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
+    ∀ᶠ w in 𝓝[≠] z, w ∉ criticalValuePreimage I u :=
+  eventually_nhdsWithin_iff.2 (eventually_ne_imp_notMem_criticalValuePreimage hu hJu hne z)
 
 /-! ### Reparametrizations preserving a curve -/
 

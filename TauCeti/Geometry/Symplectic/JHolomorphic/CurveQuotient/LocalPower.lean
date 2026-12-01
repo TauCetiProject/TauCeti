@@ -98,29 +98,6 @@ private theorem not_eventuallyConst_branchProduct_comp_mk
   have : PerfectSpace S := ChartedSpace.perfectSpace (H := ℂ)
   exact (infinite_of_mem_nhds z hmem) (finite_preimage_mk hu hJu hne _)
 
-private theorem exists_chart_branchProduct_eq_pow_localMultiplicity
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {z : S} {V : Set S} {φ : S → ℂ}
-    (hf : ∀ᶠ w in 𝓝 z, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
-      (branchProduct V φ ∘ mk I u) w)
-    (hzero : ∀ᶠ w in 𝓝 z, branchProduct V φ (mk I u w) = 0 ↔
-      mk I u w = mk I u z) {W : Set S} (hW : W ∈ 𝓝 z) :
-    0 < localMultiplicity (branchProduct V φ ∘ mk I u) z ∧
-      ∃ χ : OpenPartialHomeomorph S ℂ, χ ∈ maximalAtlas 𝓘(ℂ) 1 S ∧
-        z ∈ χ.source ∧ χ z = 0 ∧ χ.source ⊆ W ∧
-        ∀ w ∈ χ.source, branchProduct V φ (mk I u w) =
-          χ w ^ localMultiplicity (branchProduct V φ ∘ mk I u) z := by
-  have hf0 : branchProduct V φ (mk I u z) = 0 := hzero.self_of_nhds.2 rfl
-  have hnc := not_eventuallyConst_branchProduct_comp_mk hu hJu hne hzero
-  obtain ⟨χ, hχ, hzχ, hχ0, hχW, hpow⟩ := exists_chart_eq_pow_localMultiplicity hf hnc
-    (chart_mem_maximalAtlas (branchProduct V φ (mk I u z))) (mem_chart_source ℂ _) hW
-  refine ⟨(localMultiplicity_pos_iff hf).2 hnc, χ, hχ, hzχ, hχ0, hχW, ?_⟩
-  intro w hw
-  simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq, Function.comp_apply,
-    hf0, sub_zero]
-    using (hpow w hw).2
-
 private theorem eventually_norm_branchProduct_bounds
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
@@ -166,6 +143,58 @@ private theorem eventually_norm_branchProduct_bounds
   simpa only [hc hwreg] using norm_branchProduct_bounds hfin (norm_nonneg (χ w))
     (fun y hy ↦ (hbounds y hy).1) (fun y hy ↦ (hbounds y hy).2)
 
+private theorem localMultiplicity_branchProduct_comp_mk_and_exists_chart
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {z : S} {V : Set S}
+    (his : ∀ y ∈ closure V, mk I u y = mk I u z → y = z)
+    {φ : OpenPartialHomeomorph S ℂ} (hφ : φ ∈ maximalAtlas 𝓘(ℂ) 1 S)
+    (hzφ : z ∈ φ.source) (hφ0 : φ z = 0)
+    (hf : ∀ᶠ w in 𝓝 z, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
+      (branchProduct V φ ∘ mk I u) w)
+    (hzero : ∀ᶠ w in 𝓝 z, branchProduct V φ (mk I u w) = 0 ↔
+      mk I u w = mk I u z)
+    (hcount : ∀ᶠ w in 𝓝 z, w ∉ criticalValuePreimage I u →
+      (V ∩ mk I u ⁻¹' {mk I u w}).ncard = coincidentBranchMultiplicity I u z)
+    {W : Set S} (hW : W ∈ 𝓝 z) :
+    localMultiplicity (branchProduct V φ ∘ mk I u) z = coincidentBranchMultiplicity I u z ∧
+      ∃ χ : OpenPartialHomeomorph S ℂ, χ ∈ maximalAtlas 𝓘(ℂ) 1 S ∧
+        z ∈ χ.source ∧ χ z = 0 ∧ χ.source ⊆ W ∧
+        ∀ w ∈ χ.source, branchProduct V φ (mk I u w) =
+          χ w ^ coincidentBranchMultiplicity I u z := by
+  classical
+  let f := branchProduct V φ ∘ mk I u
+  have hf0 : f z = 0 := hzero.self_of_nhds.2 rfl
+  have hnc : ¬ EventuallyConst f (𝓝 z) :=
+    not_eventuallyConst_branchProduct_comp_mk (hu.of_le one_le_two) hJu hne hzero
+  obtain ⟨χ, hχ, hzχ, hχ0, hχW, hpow⟩ :=
+    exists_chart_sub_eq_pow_localMultiplicity (g := f) hf hnc hW
+  simp only [hf0, sub_zero] at hpow
+  obtain ⟨C, D, hbound⟩ := eventually_norm_branchProduct_bounds hu hJu hne his
+    hφ hχ hzφ hzχ hφ0 hχ0 ((localMultiplicity_pos_iff hf).2 hnc) hpow hcount
+  have hzχ' : χ.symm 0 = z := hχ0 ▸ χ.left_inv hzχ
+  have hrep : AnalyticAt ℂ (f ∘ χ.symm) 0 := hχ0 ▸ analyticAt_comp_chart_symm hχ hzχ hf
+  have htheta : (f ∘ χ.symm) =Θ[𝓝 0] fun t : ℂ ↦ t ^ coincidentBranchMultiplicity I u z := by
+    have ht : Tendsto χ.symm (𝓝 0) (𝓝 z) := by
+      convert (χ.continuousAt_symm (hχ0 ▸ χ.map_source hzχ)).tendsto using 1
+      rw [hzχ']
+    have he := (ht.eventually hbound).and
+      (χ.open_target.mem_nhds (hχ0 ▸ χ.map_source hzχ))
+    constructor
+    · refine Asymptotics.IsBigO.of_bound (C ^ coincidentBranchMultiplicity I u z) ?_
+      filter_upwards [he] with t ht
+      simpa only [f, Function.comp_apply, χ.right_inv ht.2, norm_pow] using ht.1.1
+    · refine Asymptotics.IsBigO.of_bound (D ^ coincidentBranchMultiplicity I u z) ?_
+      filter_upwards [he] with t ht
+      simpa only [f, Function.comp_apply, χ.right_inv ht.2, norm_pow] using ht.1.2
+  have horder := (hrep.analyticOrderAt_eq_natCast_iff_isTheta).2 (by simpa using htheta)
+  have hnat : analyticOrderNatAt (f ∘ χ.symm) 0 = coincidentBranchMultiplicity I u z := by
+    simp only [analyticOrderNatAt, horder, ENat.toNat_natCast]
+  have hm : localMultiplicity f z = coincidentBranchMultiplicity I u z := by
+    rw [localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub (g := f) hχ hzχ hf, hχ0]
+    simpa only [hf0, sub_zero, Function.comp_def] using hnat
+  exact ⟨hm, χ, hχ, hzχ, hχ0, hχW, fun w hw ↦ (hpow w hw).trans (congrArg (χ w ^ ·) hm)⟩
+
 /-- An isolating local branch product has exactly the coincident-branch multiplicity as its
 holomorphic vanishing order. The cardinality hypothesis is the local degree property of the
 quotient, expressed on the chosen product support. -/
@@ -183,41 +212,9 @@ theorem localMultiplicity_branchProduct_comp_mk
     (hcount : ∀ᶠ w in 𝓝 z, w ∉ criticalValuePreimage I u →
       (V ∩ mk I u ⁻¹' {mk I u w}).ncard = coincidentBranchMultiplicity I u z) :
     localMultiplicity (branchProduct V φ ∘ mk I u) z =
-      coincidentBranchMultiplicity I u z := by
-  classical
-  let f := branchProduct V φ ∘ mk I u
-  have hf0 : f z = 0 := hzero.self_of_nhds.2 rfl
-  obtain ⟨hk, χ, hχ, hzχ, hχ0, -, hpow⟩ :=
-    exists_chart_branchProduct_eq_pow_localMultiplicity (hu.of_le one_le_two) hJu hne hf hzero
-      univ_mem
-  obtain ⟨C, D, hbound⟩ := eventually_norm_branchProduct_bounds hu hJu hne his
-    hφ hχ hzφ hzχ hφ0 hχ0 hk hpow hcount
-  have hzχ' : χ.symm 0 = z := hχ0 ▸ χ.left_inv hzχ
-  have hrep : AnalyticAt ℂ (f ∘ χ.symm) 0 := by
-    have ha := analyticAt_chart_comp_comp_symm hχ (chart_mem_maximalAtlas (f z)) hzχ
-      (mem_chart_source ℂ (f z)) hf
-    simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, hχ0,
-      Function.comp_def, id_eq] using ha
-  have htheta : (f ∘ χ.symm) =Θ[𝓝 0] fun t : ℂ ↦ t ^ coincidentBranchMultiplicity I u z := by
-    have ht : Tendsto χ.symm (𝓝 0) (𝓝 z) := by
-      convert (χ.continuousAt_symm (hχ0 ▸ χ.map_source hzχ)).tendsto using 1
-      rw [hzχ']
-    have he := (ht.eventually hbound).and
-      (χ.open_target.mem_nhds (hχ0 ▸ χ.map_source hzχ))
-    constructor
-    · refine Asymptotics.IsBigO.of_bound (C ^ coincidentBranchMultiplicity I u z) ?_
-      filter_upwards [he] with t ht
-      simpa only [f, Function.comp_apply, χ.right_inv ht.2, norm_pow] using ht.1.1
-    · refine Asymptotics.IsBigO.of_bound (D ^ coincidentBranchMultiplicity I u z) ?_
-      filter_upwards [he] with t ht
-      simpa only [f, Function.comp_apply, χ.right_inv ht.2, norm_pow] using ht.1.2
-  have horder := (hrep.analyticOrderAt_eq_natCast_iff_isTheta).2 (by simpa using htheta)
-  have hnat : analyticOrderNatAt (f ∘ χ.symm) 0 = coincidentBranchMultiplicity I u z := by
-    simp only [analyticOrderNatAt, horder, ENat.toNat_natCast]
-  rw [localMultiplicity_eq_analyticOrderNatAt hχ (chart_mem_maximalAtlas (f z)) hzχ
-    (mem_chart_source ℂ (f z)) hf]
-  simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, hf0, sub_zero,
-    hχ0, Function.comp_def, id_eq] using hnat
+      coincidentBranchMultiplicity I u z :=
+  (localMultiplicity_branchProduct_comp_mk_and_exists_chart hu hJu hne his
+    hφ hzφ hφ0 hf hzero hcount univ_mem).1
 
 /-- There is an open neighbourhood `V ⊆ W ∩ φ.source` of `z` on which to take the branch product.
 Its pullback is holomorphic near `z` and has vanishing order `coincidentBranchMultiplicity I u z`,
@@ -261,15 +258,10 @@ theorem exists_isOpen_branchProduct_eq_pow
       rwa [preimage_image_mk_criticalValuePreimage hu.continuous]
     exact hw hwB'
   have hzero' := Filter.Eventually.of_forall (f := 𝓝 z) fun w ↦ hzero (mk I u w)
-  have hm := localMultiplicity_branchProduct_comp_mk hu hJu hne
+  obtain ⟨hm, hchart⟩ := localMultiplicity_branchProduct_comp_mk_and_exists_chart hu hJu hne
     (fun y hy h ↦ his y (closure_mono hVU hy) (apply_eq_of_mk_eq hu.continuous h))
-    hφ hzφ hφ0 hf hzero' hcnt
-  obtain ⟨-, χ, hχ, hzχ, hχ0, hχV, hpow⟩ :=
-    exists_chart_branchProduct_eq_pow_localMultiplicity (hu.of_le one_le_two) hJu hne hf hzero'
-      (hVo.mem_nhds hzV)
-  refine ⟨V, hVU.trans (hUsub.trans inter_subset_left),
-    (fun y hy ↦ (hUsub (hVU hy)).2.2), hVo, hzV, hf, hzero, hm,
-    χ, hχ, hzχ, hχ0, hχV, ?_⟩
-  simpa only [hm] using hpow
+    hφ hzφ hφ0 hf hzero' hcnt (hVo.mem_nhds hzV)
+  exact ⟨V, hVU.trans (hUsub.trans inter_subset_left),
+    (fun y hy ↦ (hUsub (hVU hy)).2.2), hVo, hzV, hf, hzero, hm, hchart⟩
 
 end TauCeti.CoincidentBranchQuotient

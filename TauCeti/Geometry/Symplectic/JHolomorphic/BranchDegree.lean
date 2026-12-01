@@ -756,8 +756,7 @@ private theorem exists_notMem_criticalValuePreimage_of_eventually [CompactSpace 
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {z : S}
     {P : S → Prop} (h : ∀ᶠ w in 𝓝 z, P w) : ∃ w ∉ criticalValuePreimage I u, P w := by
   have : PerfectSpace S := ChartedSpace.perfectSpace (H := ℂ)
-  have hB : ∀ᶠ w in 𝓝[≠] z, w ∉ criticalValuePreimage I u :=
-    eventually_nhdsWithin_iff.2 (eventually_ne_imp_notMem_criticalValuePreimage hu hJu hne z)
+  have hB := eventually_nhdsNE_notMem_criticalValuePreimage hu hJu hne z
   obtain ⟨w, hw, hwB⟩ := ((h.filter_mono nhdsWithin_le_nhds).and hB).exists
   exact ⟨w, hwB, hw⟩
 
