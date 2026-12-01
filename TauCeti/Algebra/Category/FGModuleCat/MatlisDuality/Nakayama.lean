@@ -51,7 +51,7 @@ noncomputable section
 open CategoryTheory Opposite
 open scoped ModuleCat.Algebra
 
-universe u v w z t
+universe u v w z
 
 namespace TauCeti.IsInjectiveEnvelope
 
@@ -71,12 +71,6 @@ private def nakayamaAux (R : Type u) [CommRing R] (A : Type v) [Ring A] [Algebra
 private instance : (nakayamaAux.{u, v, w, z} R A E).Additive := by
   unfold nakayamaAux
   infer_instance
-
-/-- A projective object of `FGModuleCat A` has a projective underlying module. -/
-private instance [Small.{t} A] (P : (isProjective (FGModuleCat.{t} A)).FullSubcategory) :
-    Module.Projective A P.obj :=
-  have : Projective P.obj := P.property
-  FGModuleCat.moduleProjective_of_projective P.obj
 
 /-- The value of `nakayamaAux` at `P` is `D_R (Hom_A(P, A))`, where `R` acts on the regular dual
 through its action on linear maps. -/
