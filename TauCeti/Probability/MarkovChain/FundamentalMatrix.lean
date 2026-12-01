@@ -126,10 +126,8 @@ theorem isUnit_one_sub_transitionMatrix_add_stationaryMatrix (π : Measure S) [I
     (funext fun x => by rw [hstep, ha, add_zero])
   -- A constant with `π`-mean zero vanishes.
   have hc0 : c = 0 := by
-    have hmass : π.real Set.univ ≠ 0 :=
-      (ENNReal.toReal_pos (NeZero.ne' (π Set.univ)).symm (measure_ne_top _ _)).ne'
     rw [ha_def, hc, integral_const, smul_eq_mul] at ha
-    exact (mul_eq_zero.mp ha).resolve_left hmass
+    exact (mul_eq_zero.mp ha).resolve_left measureReal_univ_ne_zero
   rw [hc0, ← Pi.zero_def] at hc
   exact sub_eq_zero.mp hc
 

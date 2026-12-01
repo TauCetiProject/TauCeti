@@ -70,8 +70,9 @@ theorem transitionMatrix_apply (κ : Kernel S S) (x y : S) :
   simp [transitionMatrix, measureReal_def, ENNReal.coe_toNNReal_eq_toReal]
 
 /-- The entries of a real transition matrix are nonnegative. -/
-theorem transitionMatrix_nonneg (κ : Kernel S S) (x y : S) : 0 ≤ κ.transitionMatrix x y :=
-  NNReal.coe_nonneg _
+theorem transitionMatrix_nonneg (κ : Kernel S S) (x y : S) : 0 ≤ κ.transitionMatrix x y := by
+  rw [transitionMatrix_apply]
+  exact measureReal_nonneg
 
 section Fintype
 
@@ -136,7 +137,7 @@ theorem apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le {κ : Kernel S
     mul_nonneg (transitionMatrix_nonneg _ _ _) (sub_nonneg.mpr (hmax z))).mp hsum y
     (Finset.mem_univ y)
   have hpos : 0 < κ.transitionMatrix x y := by
-    rw [transitionMatrix_apply]
+    rw [transitionMatrix_apply, measureReal_def]
     exact ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)
   linarith [(mul_eq_zero.mp hzero).resolve_left hpos.ne']
 
