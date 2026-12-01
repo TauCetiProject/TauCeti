@@ -17,6 +17,12 @@ in `K' ⊗[K] V`. Taking its dual for a nondegenerate bilinear form commutes wit
 extension. No flatness of `A'` over `A` is required: the assertion follows from the
 dual bases over the two fields.
 
+Over an arbitrary commutative `K`-algebra `R`, pairing with the base change of a `B`-dual basis
+reads off coordinates (`LinearMap.BilinForm.baseChange_one_tmul_dualBasis`), so the base change of
+a nondegenerate form on a finite-dimensional space is a perfect pairing: `y ↦ B_R (·, y)` is a
+bijection onto the `R`-linear dual (`LinearMap.BilinForm.bijective_flip_baseChange`). Here `R` need
+not be a field or a domain, for instance the adele ring of a number field.
+
 Applied to a trace form, this compares complementary modules under scalar extension,
 including the semilocal scalar extensions used to study differents at completed places.
 -/
@@ -41,6 +47,41 @@ theorem dualBasis_baseChange (B : LinearMap.BilinForm K V) (hB : B.Nondegenerate
   apply (dualBasis_eq_iff _ _ _).mpr
   intro i j
   simp [apply_dualBasis_left]
+
+section Ring
+
+variable {R : Type*} [CommRing R] [Algebra K R]
+
+/-- Pairing against the base change of a `B`-dual basis reads off the coordinates in the base
+change of the basis, over any commutative `K`-algebra `R`. -/
+theorem baseChange_one_tmul_dualBasis (B : LinearMap.BilinForm K V) (hB : B.Nondegenerate)
+    (b : Basis ι K V) (y : R ⊗[K] V) (i : ι) :
+    B.baseChange R (1 ⊗ₜ B.dualBasis hB b i) y = (b.baseChange R).repr y i := by
+  have h : B.baseChange R (1 ⊗ₜ B.dualBasis hB b i) = (b.baseChange R).coord i :=
+    (b.baseChange R).ext fun j ↦ by
+      simp [apply_dualBasis_left, Finsupp.single_apply, ite_smul]
+  exact LinearMap.congr_fun h y
+
+omit [Finite ι] [DecidableEq ι] in
+/-- **Base change of a nondegenerate form is a perfect pairing**: for a nondegenerate bilinear
+form `B` on a finite-dimensional `K`-vector space and any commutative `K`-algebra `R`, the map
+`y ↦ B_R (·, y)` is a bijection from `R ⊗[K] V` onto its `R`-linear dual. -/
+theorem bijective_flip_baseChange [FiniteDimensional K V] {B : LinearMap.BilinForm K V}
+    (hB : B.Nondegenerate) : Function.Bijective (B.baseChange R).flip := by
+  classical
+  let b := Module.finBasis K V
+  refine ⟨fun y y' h ↦ (b.baseChange R).ext_elem fun i ↦ ?_, fun ℓ ↦ ?_⟩
+  · rw [← baseChange_one_tmul_dualBasis B hB, ← baseChange_one_tmul_dualBasis B hB]
+    exact LinearMap.congr_fun h _
+  · let y := (b.baseChange R).repr.symm
+      (Finsupp.equivFunOnFinite.symm fun j ↦ ℓ (1 ⊗ₜ B.dualBasis hB b j))
+    refine ⟨y, ((B.dualBasis hB b).baseChange R).ext fun i ↦ ?_⟩
+    have h := baseChange_one_tmul_dualBasis B hB b y i
+    rw [LinearEquiv.apply_symm_apply, Finsupp.equivFunOnFinite_symm_apply_apply] at h
+    rw [Basis.baseChange_apply]
+    exact h
+
+end Ring
 
 variable {A A' : Type*} [CommRing A] [CommRing A']
   [Algebra A K] [Algebra A A'] [Algebra A K'] [Algebra A' K']
