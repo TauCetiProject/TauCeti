@@ -53,6 +53,8 @@ tree of finite sequences of natural numbers, relabelled along a bijection with `
   strict total order gives a coded linear order.
 * `TauCeti.RelationalConfiguration.type_eq_of_isoSetoid_addDiag`: isomorphic codes with the
   diagonal added come from coded strict well-orders of the same type.
+* `TauCeti.RelationalConfiguration.isoSetoid_iff_type_eq`: two coded strict well-orders are
+  isomorphic exactly when they have the same order type.
 * `TauCeti.RelationalConfiguration.mem_treeClass_iff_mem_modelsOfTheory_and`: `treeClass` is the
   class of models of `Language.order.partialOrderTheory` with a least element and finite chains as
   principal down-sets.
@@ -227,6 +229,27 @@ theorem type_eq_of_isoSetoid_addDiag {c d : RelationalConfiguration Language.ord
     exact ⟨fun h => absurd h (irrefl _), fun h => absurd h (irrefl _)⟩
   · have hσxy : σ x ≠ σ y := σ.injective.ne hxy
     simpa [hxy, hσxy] using hrefl x y
+
+/-- **Coded strict well-orders are classified by their order type.** Two coded strict well-orders
+are isomorphic exactly when their relations have the same order type. -/
+theorem isoSetoid_iff_type_eq {c d : RelationalConfiguration Language.order V}
+    (hc : c ∈ wellOrderClass leSymb) (hd : d ∈ wellOrderClass leSymb) :
+    isoSetoid Language.order V c d ↔
+      @Ordinal.type V (codeRel leSymb c) (mem_wellOrderClass.1 hc) =
+        @Ordinal.type V (codeRel leSymb d) (mem_wellOrderClass.1 hd) := by
+  have := mem_wellOrderClass.1 hc
+  have := mem_wellOrderClass.1 hd
+  rw [isoSetoid_iff_exists_perm_smul_eq]
+  constructor
+  · rintro ⟨σ, rfl⟩
+    exact RelIso.ordinalType_congr ⟨σ, fun {x y} => by simp⟩
+  · intro h
+    obtain ⟨f⟩ := Ordinal.type_eq.1 h
+    have hrel : codeRel leSymb (f.toEquiv • c) = codeRel leSymb d := by
+      ext x y
+      rw [codeRel_perm_smul, ← f.map_rel_iff, ← RelIso.coe_fn_toEquiv, Equiv.apply_symm_apply,
+        Equiv.apply_symm_apply]
+    exact ⟨f.toEquiv, (ofRel_codeRel _).symm.trans ((congrArg ofRel hrel).trans (ofRel_codeRel d))⟩
 
 /-! ### Coded trees -/
 

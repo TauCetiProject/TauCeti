@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.Action.Basic
 public import Mathlib.Dynamics.Ergodic.Extreme
 public import TauCeti.MeasureTheory.Group.Action
-public import TauCeti.MeasureTheory.Group.CountableAction
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Dynamics.Ergodic.RadonNikodym
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
@@ -16,20 +16,19 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 /-!
 # Ergodic group actions and extreme invariant measures
 
-For a countable group `G` acting measurably on `X`, an invariant measure of finite total mass is
-ergodic if and only if it is an extreme point of the `G`-invariant measures of that total mass;
-in particular an invariant probability measure is ergodic if and only if it is an extreme point of
-the invariant measures of total mass one. This is the group-action form of Mathlib's
+For an action of `G` on `X` with measurable scalar maps, an invariant measure of finite total
+mass is ergodic exactly when it is an extreme point of the invariant measures of that total mass.
+For probabilities, this characterizes ergodicity by extremality among invariant probabilities.
+This is the action form of Mathlib's
 `Ergodic.iff_mem_extremePoints`, which concerns a single measure-preserving map.
 
 Two general facts about an ergodic action carry the characterisation and are useful on their
 own: an almost invariant function is almost everywhere constant
 (`ErgodicSMul.ae_eq_const_of_forall_ae_eq_comp_smul₀`), and an invariant measure absolutely
 continuous with respect to an ergodic one is a multiple of it
-(`ErgodicSMul.eq_smul_of_absolutelyContinuous`). These, the invariant-measure set and the
-forward direction of the characterisation need only an action by a type with a scalar
-multiplication; the group and its countability enter only in the reverse direction, through the
-saturation of an almost invariant event in `CountableAction.lean`.
+(`ErgodicSMul.eq_smul_of_absolutelyContinuous`). The reverse direction conditions on a
+measurable almost invariant event and its complement. These conditional probabilities are
+invariant under every scalar map.
 
 Extremality also has an integral form: an ergodic probability measure written as a mixture
 `κ ∘ₘ π` of almost surely invariant probability measures has almost every component equal to
@@ -223,12 +222,11 @@ theorem mem_extremePoints {G : Type*} [SMul G X] [MeasurableConstSMul G X]
 
 end SMul
 
-/-! ### The reverse direction, for a countable group action -/
+/-! ### The reverse direction -/
 
-section Group
+section Action
 
-variable {G X : Type*} [Group G] [Countable G] [MulAction G X] {m : MeasurableSpace X}
-  [MeasurableConstSMul G X] {μ : Measure X}
+variable {G X : Type*} [SMul G X] {m : MeasurableSpace X} {μ : Measure X}
 
 /-- **An extreme invariant measure of finite total mass is ergodic.** -/
 theorem of_mem_extremePoints_measure_univ_eq {c : ℝ≥0∞} (hc : c ≠ ∞)
@@ -239,20 +237,21 @@ theorem of_mem_extremePoints_measure_univ_eq {c : ℝ≥0∞} (hc : c ≠ ∞)
     subst this
     exact ⟨fun _ _ => EventuallyEmptyOrUniv.bot.anti ae_zero.le⟩
   have : IsFiniteMeasure μ := ⟨by rw [h.1.2]; exact lt_top_iff_ne_top.mpr hc⟩
-  -- an exactly invariant `t` of intermediate mass would write `μ` as a proper combination of
-  -- the invariant measures `c • μ[|t]` and `c • μ[|tᶜ]` of mass `c`; countability of `G` reduces
-  -- almost invariant events to exactly invariant ones
-  refine TauCeti.MeasureTheory.ergodicSMul_iff_forall_smul_invariant.2 fun t htm htinv => ?_
-  have hmem {u : Set X} (hum : MeasurableSet u) (huinv : ∀ g : G, (fun x => g • x) ⁻¹' u = u)
+  refine ⟨fun {t} htm htinv ↦ ?_⟩
+  have hmem {u : Set X} (hum : MeasurableSet u)
+      (huinv : ∀ g : G, (fun x => g • x) ⁻¹' u =ᵐ[μ] u)
       (hu0 : μ u ≠ 0) : c • μ[|u] ∈ invariantMeasuresOfMeasureUnivEq G X c := by
-    have := SMulInvariantMeasure.cond (G := G) (μ := μ) hum fun g => by rw [huinv g]
+    have := SMulInvariantMeasure.cond hum huinv
     refine ⟨inferInstance, ?_⟩
-    · rw [_root_.smul_apply, (cond_isProbabilityMeasure hu0).measure_univ, smul_eq_mul, mul_one]
+    rw [_root_.smul_apply, (cond_isProbabilityMeasure hu0).measure_univ, smul_eq_mul, mul_one]
   by_contra H
   obtain ⟨hs, hs'⟩ : μ t ≠ 0 ∧ μ tᶜ ≠ 0 := by
     simpa [eventuallyEmptyOrUniv_iff, ae_iff, and_comm] using! H
   have hcond : c • μ[|t] = μ := by
-    apply h.2 (hmem htm htinv hs) (hmem htm.compl (fun g => by rw [preimage_compl, htinv g]) hs')
+    have htinv_compl (g : G) : (fun x => g • x) ⁻¹' tᶜ =ᵐ[μ] tᶜ := by
+      rw [preimage_compl]
+      exact (htinv g).compl
+    apply h.2 (hmem htm htinv hs) (hmem htm.compl htinv_compl hs')
     refine ⟨μ t / c, μ tᶜ / c, ENNReal.div_pos hs hc, ENNReal.div_pos hs' hc, ?_, ?_⟩
     · rw [← ENNReal.add_div, measure_add_measure_compl htm, h.1.2, ENNReal.div_self hc₀ hc]
     · simp [ProbabilityTheory.cond, smul_smul, ← mul_assoc, ENNReal.div_mul_cancel,
@@ -267,21 +266,22 @@ theorem of_mem_extremePoints
     (h : μ ∈ extremePoints ℝ≥0∞ (invariantMeasuresOfMeasureUnivEq G X 1)) : ErgodicSMul G X μ :=
   of_mem_extremePoints_measure_univ_eq ENNReal.one_ne_top h
 
-/-- **Ergodicity is extremality** for a countable group action, among the invariant measures of
-the same finite total mass. -/
+variable [MeasurableConstSMul G X]
+
+/-- **Ergodicity is extremality** for an action with measurable scalar maps, among
+invariant measures of the same finite total mass. -/
 theorem iff_mem_extremePoints_measure_univ_eq [IsFiniteMeasure μ] :
     ErgodicSMul G X μ ↔ μ ∈ extremePoints ℝ≥0∞ (invariantMeasuresOfMeasureUnivEq G X (μ univ)) :=
   ⟨fun _ => mem_extremePoints_measure_univ_eq,
     of_mem_extremePoints_measure_univ_eq (measure_ne_top μ _)⟩
 
-/-- **Ergodicity is extremality** for a countable group action: an invariant probability measure
-is ergodic if and only if it is an extreme point of the invariant measures of total mass one, the
+/-- **Ergodicity is extremality** for an action with measurable scalar maps, among
 invariant probability measures. -/
 theorem iff_mem_extremePoints [IsProbabilityMeasure μ] :
     ErgodicSMul G X μ ↔ μ ∈ extremePoints ℝ≥0∞ (invariantMeasuresOfMeasureUnivEq G X 1) :=
   ⟨fun _ => mem_extremePoints, of_mem_extremePoints⟩
 
-end Group
+end Action
 
 /-! ### Integral decompositions of an ergodic measure -/
 

@@ -49,6 +49,7 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
 * `TauCeti.absolutelyContinuousOnInterval_propagator_left`,
   `TauCeti.ae_hasDerivAt_propagator_left`: `t ↦ N_P(t, s)` is absolutely continuous, with
   derivative `P(t) N_P(t, s)` at almost every `t`.
+* `TauCeti.hasDerivAt_propagator_left`: for continuous `P`, this derivative exists at every `t`.
 * `TauCeti.absolutelyContinuousOnInterval_propagator_right`,
   `TauCeti.ae_hasDerivAt_propagator_right`: `s ↦ N_P(t, s)` is absolutely continuous, with
   derivative `-N_P(t, s) P(s)` at almost every `s`.
@@ -476,6 +477,28 @@ theorem ae_hasDerivAt_propagator_left (hP : IntegrableOn P (Icc a b)) (hs : s �
     hM integrableOn_zero (continuousOn_propagator_left hP hs) fun r hr ↦
       (propagator_eq_one_add_integral hP hs hr).trans (picard_mul P _ s r).symm] with t hd ht
   simpa [ContinuousLinearMap.mul_def] using hd ht
+
+/-- **The derivative in the final time, for a continuous coefficient.** If `P` is continuous,
+`t ↦ N_P(t, s)` has derivative `P(t) N_P(t, s)` at every time `t`. -/
+theorem hasDerivAt_propagator_left (hP : Continuous P) (s t : ℝ) :
+    HasDerivAt (fun r ↦ propagator P r s) (P t ∘L propagator P t s) t := by
+  set a := min s t - 1
+  set b := max s t + 1
+  have hPi : IntegrableOn P (Icc a b) := hP.integrableOn_Icc
+  have hs : s ∈ Ioo a b :=
+    ⟨(sub_one_lt _).trans_le (min_le_left s t), (le_max_left s t).trans_lt (lt_add_one _)⟩
+  have ht : t ∈ Ioo a b :=
+    ⟨(sub_one_lt _).trans_le (min_le_right s t), (le_max_right s t).trans_lt (lt_add_one _)⟩
+  have hc : ContinuousOn (fun u ↦ P u ∘L propagator P u s) (Icc a b) :=
+    hP.continuousOn.clm_comp (continuousOn_propagator_left hPi (Ioo_subset_Icc_self hs))
+  have hst : uIcc s t ⊆ Icc a b :=
+    uIcc_subset_Icc (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self ht)
+  have hd := integral_hasDerivAt_right (hc.mono hst).intervalIntegrable
+    ((hc.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo t ht)
+    (hc.continuousAt (Icc_mem_nhds ht.1 ht.2))
+  refine (hd.const_add 1).congr_of_eventuallyEq ?_
+  filter_upwards [Ioo_mem_nhds ht.1 ht.2] with r hr using
+    propagator_eq_one_add_integral hPi (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self hr)
 
 /-- **The derivative in the initial time.** `s ↦ N_P(t, s)` has derivative `-N_P(t, s) P(s)` at
 almost every `s ∈ (a, b)`. -/

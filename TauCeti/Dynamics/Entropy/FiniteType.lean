@@ -38,6 +38,8 @@ comparisons are in `TauCeti.Dynamics.SymbolicDynamics.FiniteType`.
 
 * `TauCeti.languageCount_sftOneSided`: if every symbol has a successor, the number of words of
   length `n + 1` read off `sftOneSided A` is `∑ i, (M ^ n *ᵥ 1) i`.
+* `TauCeti.log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le`: the lower
+  bound `log ρ` for any set whose words bound the admissible words up to a shift and a factor.
 * `TauCeti.coverEntropy_shift_sftOneSided`: the entropy formula, for every relation `A`.
 * `TauCeti.coverEntropyInf_shift_sftOneSided`: the same formula for the `liminf` entropy.
 
@@ -69,6 +71,33 @@ theorem languageCount_sftOneSided {R : Type*} [CommSemiring R] {A : α → α �
   rw [languageCount_def, hwords, ncard_coe_finset, card_sftAdmissibleWords]
 
 omit [DecidableEq α] in
+/-- For a finite discrete alphabet and any relation `A`, if the admissible words of length
+`n + k + 1` are at most `b` times the words of length `n + 1` of a set `Y ⊆ ℕ → α`, then the
+topological entropy of `Y` under the shift is at least `log (spectralRadius ℝ M)` for the `0`-`1`
+transition matrix `M` of `A`. -/
+theorem log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le
+    [UniformSpace α] [DiscreteUniformity α] (A : α → α → Bool) {Y : Set (ℕ → α)} {k b : ℕ}
+    (h : ∀ n, (sftAdmissibleWords A (n + k)).card ≤ b * languageCount Y (n + 1)) :
+    ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A)) ≤ coverEntropy (shift (1 : ℕ)) Y := by
+  classical
+  set L : ℕ → ℝ≥0∞ := fun n ↦ (languageCount Y n : ℝ≥0∞)
+  set N : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (∑ i, (sftTransitionMatrix ℝ A ^ n *ᵥ 1) i)
+  have hmono : Monotone L := fun _ _ h ↦ Nat.cast_le.2 (languageCount_mono _ h)
+  have hNL (n : ℕ) : N (n + k) ≤ (b : ℝ≥0∞) * L (n + k + 1) := by
+    simp only [N, ← card_sftAdmissibleWords (R := ℝ), ENNReal.ofReal_natCast]
+    calc _ ≤ ((b * languageCount Y (n + 1) : ℕ) : ℝ≥0∞) := Nat.cast_le.2 (h n)
+      _ ≤ (b : ℝ≥0∞) * L (n + k + 1) := by
+          rw [Nat.cast_mul]
+          gcongr
+          exact hmono (by omega)
+  rw [coverEntropy_shift_nat_eq_expGrowthSup, ← hmono.expGrowthSup_comp_add 1,
+    ← Matrix.expGrowthSup_sum_pow_mulVec_eq (sftTransitionMatrix_nonneg A)]
+  refine expGrowthSup_le_of_eventually_le (b := b) (ENNReal.natCast_ne_top _)
+    (Filter.eventually_atTop.2 ⟨k, fun m hm ↦ ?_⟩)
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
+  exact hNL n
+
+omit [DecidableEq α] in
 /-- **Entropy of a subshift of finite type.** For a finite discrete alphabet and any relation `A`,
 the one-sided subshift of finite type `sftOneSided A` has topological entropy
 `log (spectralRadius ℝ M)` for the `0`-`1` transition matrix `M` of `A`. Symbols without
@@ -79,29 +108,17 @@ theorem coverEntropy_shift_sftOneSided [UniformSpace α] [DiscreteUniformity α]
     coverEntropy (shift (1 : ℕ)) (sftOneSided A) =
       ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A)) := by
   classical
-  set c := Fintype.card α
   set L : ℕ → ℝ≥0∞ := fun n ↦ (languageCount (sftOneSided A) n : ℝ≥0∞)
   set N : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (∑ i, (sftTransitionMatrix ℝ A ^ n *ᵥ 1) i)
   have hmono : Monotone L := fun _ _ h ↦ Nat.cast_le.2 (languageCount_mono _ h)
-  -- The two comparisons between the language counts `L` and the admissible counts `N`.
   have hLN (n : ℕ) : L (n + 1) ≤ N n := by
     simp only [L, N, ← card_sftAdmissibleWords (R := ℝ), ENNReal.ofReal_natCast, Nat.cast_le]
     exact languageCount_sftOneSided_le A n
-  have hNL (n : ℕ) : N (n + c) ≤ ((c ^ c : ℕ) : ℝ≥0∞) * L (n + c + 1) := by
-    simp only [N, ← card_sftAdmissibleWords (R := ℝ), ENNReal.ofReal_natCast]
-    calc _ ≤ ((c ^ c * languageCount (sftOneSided A) (n + 1) : ℕ) : ℝ≥0∞) :=
-          Nat.cast_le.2 (card_sftAdmissibleWords_le_mul_languageCount A n)
-      _ ≤ ((c ^ c : ℕ) : ℝ≥0∞) * L (n + c + 1) := by
-          rw [Nat.cast_mul]
-          gcongr
-          exact hmono (by omega)
+  refine le_antisymm ?_ (log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le A
+    (card_sftAdmissibleWords_le_mul_languageCount A))
   rw [coverEntropy_shift_nat_eq_expGrowthSup, ← hmono.expGrowthSup_comp_add 1,
     ← Matrix.expGrowthSup_sum_pow_mulVec_eq (sftTransitionMatrix_nonneg A)]
-  refine le_antisymm (expGrowthSup_monotone hLN)
-    (expGrowthSup_le_of_eventually_le (b := (c ^ c : ℕ)) (ENNReal.natCast_ne_top _)
-      (Filter.eventually_atTop.2 ⟨c, fun m hm ↦ ?_⟩))
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
-  exact hNL n
+  exact expGrowthSup_monotone hLN
 
 omit [DecidableEq α] in
 /-- The `liminf` topological entropy of a subshift of finite type is also

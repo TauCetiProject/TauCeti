@@ -57,6 +57,9 @@ presheaves on the category of all schemes.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
+* `CategoryTheory.Sheaf.app_eq_zero_of_epi_comp`: a morphism of sheaves intertwined over `U`,
+  under a morphism restricting to an epimorphism over `U`, with a morphism vanishing on all objects
+  over `U` also vanishes on all objects over `U`.
 
 ## References
 
@@ -423,5 +426,30 @@ lemma overIsoRestrict_inv_hom_app {F F' : Sheaf J A} {Y V : C} (e : F.over Y ≅
     Sheaf.pushforwardOverMapIso_inv_hom_app, Sheaf.pushforwardOverMapIso_hom_hom_app]
   -- As in `overIsoRestrict_hom_hom_app`, the identities only match up to unfolding `Over.map`.
   exact (Category.comp_id _).trans (Category.id_comp _)
+
+open Limits in
+/-- Let `π₁ : G₁ ⟶ Z₁` be a morphism of sheaves valued in a category with zero morphisms whose
+restriction to the over site `J.over U` is an epimorphism, for instance an epimorphism when that
+restriction preserves epimorphisms. If `π₁ ≫ ζ` and `φ ≫ π₂` agree after restriction to `J.over U`,
+where `φ : G₁ ⟶ G₂` vanishes on every object admitting a morphism to `U`, then `ζ : Z₁ ⟶ Z₂` also
+vanishes on every such object. -/
+theorem app_eq_zero_of_epi_comp [HasZeroMorphisms A] {G₁ G₂ Z₁ Z₂ : Sheaf J A}
+    (π₁ : G₁ ⟶ Z₁) (π₂ : G₂ ⟶ Z₂) (φ : G₁ ⟶ G₂) (ζ : Z₁ ⟶ Z₂) {U : C}
+    (hcomm : (J.overPullback A U).map (π₁ ≫ ζ) = (J.overPullback A U).map (φ ≫ π₂))
+    (hπ₁ : Epi ((J.overPullback A U).map π₁))
+    (hφ : ∀ ⦃V : C⦄, (V ⟶ U) → φ.hom.app (op V) = 0) ⦃V : C⦄ (f : V ⟶ U) :
+    ζ.hom.app (op V) = 0 := by
+  have hPφ : (J.overPullback A U).map φ = 0 := by
+    ext W
+    simp only [Functor.sheafPushforwardContinuous_map_hom_app, Over.forget_obj,
+      ObjectProperty.zero_hom, zero_app]
+    exact hφ W.unop.hom
+  have hPζ : (J.overPullback A U).map ζ = 0 :=
+    zero_of_epi_comp ((J.overPullback A U).map π₁)
+      (by simpa only [Functor.map_comp, hPφ, zero_comp] using hcomm)
+  have hPζf := congrArg (·.hom.app (op (Over.mk f))) hPζ
+  simp only [Functor.sheafPushforwardContinuous_map_hom_app, Over.forget_obj, Over.mk_left,
+    ObjectProperty.zero_hom, zero_app] at hPζf
+  exact hPζf
 
 end CategoryTheory.Sheaf

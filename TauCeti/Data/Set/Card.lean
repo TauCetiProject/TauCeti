@@ -42,7 +42,9 @@ and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
-on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`).
+on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
+the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
+(`Set.ncard_preimage_fst`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -84,6 +86,9 @@ coinfiniteness from this counting invariant.
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
+
+The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
+(`Set.encard_setOf_natCast_lt`).
 
 The fibre of the first pullback projection has the same `Set.ncard` as the original fibre
 (`Function.Pullback.ncard_preimage_fst_singleton`). An equivalence onto the preimage of a subset
@@ -443,12 +448,25 @@ theorem ncard_setOf_fst {α β : Type*} (P : α → Prop) :
   rw [show {p : α × β | P p.1} = {a | P a} ×ˢ (univ : Set β) by ext; simp, ncard_prod,
     ncard_univ, mul_comm]
 
+/-- The preimage of `s : Set α` under `Prod.fst : α × β → α` has `Nat.card β` times as many
+elements as `s`. Both sides are `0` when `β` or `s` is infinite. -/
+theorem ncard_preimage_fst {α β : Type*} (s : Set α) :
+    (Prod.fst ⁻¹' s : Set (α × β)).ncard = Nat.card β * s.ncard :=
+  ncard_setOf_fst (· ∈ s)
+
 /-- Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other
 than `k`. -/
 theorem ncard_preimage_succAbove {n : ℕ} (k : Fin (n + 1)) (s : Set (Fin (n + 1))) :
     (k.succAbove ⁻¹' s).ncard = (s \ {k}).ncard := by
   rw [← ncard_image_of_injective _ Fin.succAbove_right_injective, image_preimage_eq_inter_range,
     Fin.range_succAbove, ← sdiff_eq]
+
+/-- The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`. -/
+@[simp]
+theorem encard_setOf_natCast_lt (m : ℕ∞) : {k : ℕ | (k : ℕ∞) < m}.encard = m := by
+  induction m using ENat.recTopCoe with
+  | top => simp
+  | coe n => simpa using Nat.encard_range n
 
 /-- For finite sets, equality of `Set.encard` is equivalent to equality of `Set.ncard`. -/
 theorem encard_eq_encard_iff_ncard_eq_ncard {α β : Type*} {s : Set α} {t : Set β}

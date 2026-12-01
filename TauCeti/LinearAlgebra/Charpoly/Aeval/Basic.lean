@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.Tower
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
@@ -21,8 +23,8 @@ the spectral mapping theorem `Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_sp
 roots read in an arbitrary domain over `R`, such as an algebraic closure of a field of
 coefficients.
 
-The splitting hypothesis cannot be dropped: a rotation by a quarter turn of `ℚ²` has no rational
-characteristic roots, while its square `-1` has the double root `-1`.
+The splitting hypothesis in the multiplicity formulas cannot be dropped. A quarter turn on
+`ℚ²` has no rational characteristic roots, while its square has the double root `-1`.
 
 These are the statements used to read the eigenvalues of a power `F ^ r` of a Frobenius
 endomorphism, the geometric Frobenius over an extension of degree `r` of a finite field, from
@@ -91,5 +93,34 @@ counted with algebraic multiplicity. -/
 theorem aroots_charpoly_pow (f : Module.End R M) (hf : (f.charpoly.map (algebraMap R S)).Splits)
     (r : ℕ) : (f ^ r).charpoly.aroots S = (f.charpoly.aroots S).map (· ^ r) := by
   simpa using aroots_charpoly_aeval f hf (X ^ r)
+
+/-- An annihilating polynomial vanishes at every characteristic root, even if the characteristic
+polynomial has other factors that do not split over the root domain. -/
+theorem aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (g : End R M)
+    {p : R[X]} (hp : aeval g p = 0) {z : S} (hz : z ∈ g.charpoly.aroots S) :
+    aeval z p = 0 := by
+  classical
+  let b := Module.Free.chooseBasis R M
+  let A := (toMatrix b b g).map (algebraMap R S)
+  let gS := Matrix.toLinAlgEquiv' A
+  have hzS : gS.charpoly.IsRoot z := by
+    have hr := (mem_roots ((g.charpoly_monic).map _).ne_zero).1 hz
+    have hgS : gS = Matrix.toLin' A := LinearMap.ext fun v ↦ by
+      simp only [gS, Matrix.toLinAlgEquiv'_apply, Matrix.toLin'_apply]
+    simpa only [hgS, Matrix.charpoly_toLin', A,
+      Matrix.charpoly_map, charpoly_toMatrix] using hr
+  have he := (End.hasEigenvalue_iff_isRoot_charpoly gS z).2 hzS
+  obtain ⟨v, hv⟩ := he.exists_hasEigenvector
+  let φ := (Matrix.toLinAlgEquiv'.toAlgHom.restrictScalars R).comp
+    ((Algebra.ofId R S).mapMatrix.comp (toMatrixAlgEquiv b).toAlgHom)
+  have hφ : φ g = gS := rfl
+  have hzero : aeval gS (p.map (algebraMap R S)) = 0 := by
+    rw [aeval_map_algebraMap]
+    calc
+      _ = φ (aeval g p) := by rw [← hφ, aeval_algHom_apply]
+      _ = _ := by rw [hp, map_zero]
+  have hpv := End.aeval_apply_of_hasEigenvector (p := p.map (algebraMap R S)) hv
+  rw [hzero, LinearMap.zero_apply, eval_map_algebraMap] at hpv
+  exact (smul_eq_zero.1 hpv.symm).resolve_right hv.2
 
 end LinearMap

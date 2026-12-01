@@ -72,6 +72,9 @@ points.
 * `TauCeti.isContMDiff_specialUnitarySphereAtlas`: the atlas is smooth.
 * `TauCeti.contMDiffFiberBundle_specialUnitarySphereAtlas`: the fibres of `A ↦ A e₀` form a smooth
   fibre bundle over `S^(2n+1)` with fibre `SU(n)`.
+* `TauCeti.isRegularPoint_specialUnitarySphereMap`: `A ↦ A e₀` is a submersion.
+* `TauCeti.isRegularValue_specialUnitarySphereMap`: every point of `S^(2n+1)` is a regular value of
+  `A ↦ A e₀`.
 
 ## References
 
@@ -383,19 +386,22 @@ variable (n) in
 /-- An atlas of smooth charts of `SU(n) → SU(1 + n) → S^(2n+1)`: around `p` it takes the chart
 `TauCeti.specialUnitarySphereTrivialization g` through a chosen `g` with `g e₀ = p`. -/
 def specialUnitarySphereAtlas :
-    MapFiber.Atlas (specialUnitaryGroup (Fin n) ℂ) (specialUnitarySphereMap (𝕜 := ℂ) n) where
-  trivAt p := specialUnitarySphereTrivialization (surjective_specialUnitarySphereMap p).choose
-  mem_baseSet_trivAt p := by
-    simpa only [(surjective_specialUnitarySphereMap p).choose_spec] using
-      mem_specialUnitarySphereTrivialization_baseSet
-        (surjective_specialUnitarySphereMap (𝕜 := ℂ) p).choose
+    MapFiber.Atlas (specialUnitaryGroup (Fin n) ℂ) (specialUnitarySphereMap (𝕜 := ℂ) n) :=
+  MapFiber.Atlas.ofTrivAt
+    (fun p ↦ specialUnitarySphereTrivialization (surjective_specialUnitarySphereMap p).choose)
+    fun p ↦ by
+      simpa only [(surjective_specialUnitarySphereMap p).choose_spec] using
+        mem_specialUnitarySphereTrivialization_baseSet
+          (surjective_specialUnitarySphereMap (𝕜 := ℂ) p).choose
 
 /-- The charts of `TauCeti.specialUnitarySphereAtlas` are diffeomorphisms onto their images. -/
 theorem isContMDiff_specialUnitarySphereAtlas :
     (specialUnitarySphereAtlas n).IsContMDiff ∞ (𝓡 (2 * n + 1))
-      (specialUnitaryGroup.model (Fin n) ℂ) (specialUnitaryGroup.model (Fin (1 + n)) ℂ) where
-  contMDiffOn_trivAt _ := contMDiffOn_specialUnitarySphereTrivialization _
-  contMDiffOn_trivAt_symm _ := contMDiffOn_specialUnitarySphereTrivialization_symm _
+      (specialUnitaryGroup.model (Fin n) ℂ) (specialUnitaryGroup.model (Fin (1 + n)) ℂ) := by
+  refine ⟨?_, ?_⟩ <;> rw [specialUnitarySphereAtlas, MapFiber.Atlas.charts_ofTrivAt] <;>
+    rintro _ ⟨p, rfl⟩
+  · exact contMDiffOn_specialUnitarySphereTrivialization _
+  · exact contMDiffOn_specialUnitarySphereTrivialization_symm _
 
 /-- **`SU(n) → SU(1 + n) → S^(2n+1)` is a smooth fibre bundle.** For `n ≥ 1`, the fibres of
 `A ↦ A e₀` form a smooth fibre bundle over the sphere `S^(2n+1)` with fibre `SU(n)`. For `n = 2`
@@ -406,5 +412,20 @@ theorem contMDiffFiberBundle_specialUnitarySphereAtlas :
       (MapFiber (specialUnitarySphereMap (𝕜 := ℂ) n)) (𝓡 (2 * n + 1))
       (specialUnitaryGroup.model (Fin n) ℂ) :=
   MapFiber.Atlas.contMDiffFiberBundle isContMDiff_specialUnitarySphereAtlas
+
+/-- **`A ↦ A e₀` is a submersion.** For `n ≥ 1`, every point of `SU(1 + n)` is a regular point of
+the evaluation map `SU(1 + n) → S^(2n+1)`: its derivative is onto. -/
+theorem isRegularPoint_specialUnitarySphereMap (A : specialUnitaryGroup (Fin (1 + n)) ℂ) :
+    IsRegularPoint (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (𝓡 (2 * n + 1))
+      (specialUnitarySphereMap n) A :=
+  isContMDiff_specialUnitarySphereAtlas.isRegularPoint_proj (by simp) A
+
+/-- For `n ≥ 1`, every point of `S^(2n+1)` is a regular value of the evaluation map
+`SU(1 + n) → S^(2n+1)`, `A ↦ A e₀`. -/
+theorem isRegularValue_specialUnitarySphereMap
+    (c : sphere (0 : EuclideanSpace ℂ (Fin (1 + n))) 1) :
+    IsRegularValue (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (𝓡 (2 * n + 1))
+      (specialUnitarySphereMap n) c :=
+  isRegularValue_iff.2 fun A _ ↦ isRegularPoint_specialUnitarySphereMap A
 
 end TauCeti

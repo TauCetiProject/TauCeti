@@ -150,11 +150,11 @@ theorem isExtreme_dimerGibbsInvariant
     rw [← hmap₁]
     exact isDimerGibbs_map_val hw h₁.2
 
-/-- **Ergodic invariant dimer Gibbs measures are the extreme ones.** For a countable group `Γ` that
+/-- **Ergodic invariant dimer Gibbs measures are the extreme ones.** For a group `Γ` that
 moves every finite set of edges off every finite set of edges, and a positive weight, an invariant
 dimer Gibbs measure is an extreme point of the invariant dimer Gibbs measures if and only if it is
 ergodic. -/
-theorem mem_extremePoints_dimerGibbsInvariant_iff_ergodicSMul [Countable Γ]
+theorem mem_extremePoints_dimerGibbsInvariant_iff_ergodicSMul
     (hΓ : ∀ g : Γ, ∃ φ : G ≃g G, ∀ e, g • e = φ.mapEdgeSet e) [MulAction Γ (G.edgeSet → Bool)]
     (hσ : ∀ (g : Γ) (ω : G.edgeSet → Bool) e, (g • ω) e = ω (g⁻¹ • e)) {w : G.edgeSet → ℝ}
     (hw : ∀ e, 0 < w e) (hmove : ∀ F Λ : Finset G.edgeSet, ∃ g : Γ, ∀ e ∈ F, g • e ∉ Λ)

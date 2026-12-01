@@ -37,7 +37,9 @@ This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.norm_fderiv_shearAlong_le`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
 along `ν`, this derivative is a transvection, of Jacobian determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
-and invariant along `ν`). For `γ` invariant along `ν` the derivative of the inverse shear at
+and invariant along `ν`). The derivative is Lipschitz with the constant of `Dγ`
+(`TauCeti.lipschitzWith_fderiv_shearAlong`), which makes the shear a `C^{1,1}` chart when `γ` is
+of class `C^{1,1}`. For `γ` invariant along `ν` the derivative of the inverse shear at
 `shearAlong γ ν y` inverts it (`TauCeti.fderiv_shearAlong_neg_comp_fderiv`,
 `TauCeti.fderiv_comp_fderiv_shearAlong_neg`). Its second
 derivative is `D²γ(h, k) ν` (`TauCeti.fderiv_fderiv_shearAlong`), so for `‖ν‖ ≤ 1` it is bounded
@@ -229,6 +231,16 @@ theorem norm_fderiv_shearAlong_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : E} (
     (hK : ‖fderiv ℝ γ y‖ ≤ K) : ‖fderiv ℝ (shearAlong γ ν) y‖ ≤ 1 + K := by
   rw [fderiv_shearAlong hγ]
   exact_mod_cast norm_id_add_smulRight_le hν hK
+
+/-- The derivative of the shear by a differentiable `γ` is `K`-Lipschitz when `Dγ` is, for
+`‖ν‖ ≤ 1`. -/
+theorem lipschitzWith_fderiv_shearAlong (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} (hγ : Differentiable ℝ γ)
+    (hK : LipschitzWith K (fderiv ℝ γ)) : LipschitzWith K (fderiv ℝ (shearAlong γ ν)) := by
+  have h : fderiv ℝ (shearAlong γ ν) =
+      fun y => ContinuousLinearMap.id ℝ E + (fderiv ℝ γ y).smulRight ν :=
+    funext fun y => fderiv_shearAlong (hγ y)
+  rw [h, ← lipschitzOnWith_univ, ← holderOnWith_one]
+  exact holderOnWith_id_add_smulRight hν (holderOnWith_one.2 hK.lipschitzOnWith)
 
 /-- The inverse shear `shearAlong (-γ) ν` has derivative of norm at most `1 + K` at `y` when
 `‖Dγ(y)‖ ≤ K` and `‖ν‖ ≤ 1`. -/

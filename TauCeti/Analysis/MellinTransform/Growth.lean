@@ -168,7 +168,7 @@ theorem exists_norm_integral_cpow_smul_le_exp_mul_log {f : ℝ → E} {C₀ c α
     ∃ C > 0, ∀ s : ℂ, ‖∫ (u : ℝ) in Ioi 1, (u : ℂ) ^ (s - 1) • f u‖ ≤
       exp (C * (1 + ‖s‖) * log (2 + ‖s‖)) := by
   have hC₀ := nonneg_of_norm_le_mul_exp_on_Ioi hbound
-  obtain ⟨C, hC, hCG⟩ := exists_rpow_mul_Gamma_div_le_exp_mul_log hc hα
+  obtain ⟨C, hC, hCG⟩ := exists_rpow_mul_Gamma_div_le_exp_mul_log c hα
   refine ⟨C + 2 * C₀, by positivity, fun s ↦ ?_⟩
   calc
     _ ≤ C₀ * (c ^ (-(‖s‖ + 1) / α) * Gamma ((‖s‖ + 1) / α) / α) :=

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Flow.Related
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Covering.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
-import TauCeti.Topology.ContinuousOn.Extension
 import TauCeti.Topology.Covering.Convex
 
 /-!
@@ -19,8 +18,9 @@ A covering map which is a local diffeomorphism lifts integral curves of related 
 through any prescribed point above their initial point. The maximal existence intervals agree,
 so completeness of the base field implies completeness of the lifted field.
 
-The lifting construction follows the continuous-lift and extension argument in
-`TauCeti.Geometry.Manifold.Riemannian.Covering.Complete`. Its first-order differential step uses
+The curve is first lifted continuously (`IsCoveringMap.exists_continuousOn_lift_of_convex`), as
+for geodesics in `TauCeti.Geometry.Manifold.Riemannian.Covering.Complete`. The first-order
+differential step uses
 `HasMFDerivWithinAt.of_comp_of_leftInverse` with the inverse of the covering differential.
 Neither uniqueness of the vector fields' integral curves nor completeness of their model spaces
 is needed for the interval equality.
@@ -69,15 +69,8 @@ theorem exists_isMIntegralCurveOn_lift (hcov : IsCoveringMap p)
     (hs : s.OrdConnected) {t₀ : ℝ} (ht₀ : t₀ ∈ s) (hγ : IsMIntegralCurveOn γ Y s)
     (x : M) (hx : γ t₀ = p x) :
     ∃ Γ : ℝ → M, Γ t₀ = x ∧ IsMIntegralCurveOn Γ X s ∧ EqOn (p ∘ Γ) γ s := by
-  obtain ⟨L, ⟨hL₀, hL⟩, -⟩ := hcov.existsUnique_continuousMap_lifts_of_convex hs.convex
-    ⟨s.domRestrict γ, hγ.continuousOn.domRestrict⟩ ⟨t₀, ht₀⟩ x hx.symm
-  have : Nonempty M := ⟨x⟩
-  obtain ⟨Γ, hΓc, hΓL⟩ := L.continuous.exists_continuousOn_eq (A := s)
-  have hΓ₀ : Γ t₀ = x := (hΓL ⟨t₀, ht₀⟩).trans hL₀
-  have hΓγ : EqOn (p ∘ Γ) γ s := by
-    intro t ht
-    simpa only [Function.comp_apply, hΓL ⟨t, ht⟩, ContinuousMap.coe_mk, Set.domRestrict] using
-      congrFun hL ⟨t, ht⟩
+  obtain ⟨Γ, hΓc, hΓ₀, hΓγ⟩ := hcov.exists_continuousOn_lift_of_convex hs.convex
+    hγ.continuousOn ht₀ hx.symm
   exact ⟨Γ, hΓ₀, hp.isMIntegralCurveOn_of_comp hn (fun t _ ↦ hXY (Γ t)) hΓc
     (hγ.congr hΓγ), hΓγ⟩
 

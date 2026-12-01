@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Eisenstein.PowerBasis
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.LocalField.Monogenic
+import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
 
 /-!

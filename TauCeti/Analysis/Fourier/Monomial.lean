@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -179,13 +180,9 @@ theorem norm_fourier_coe_sub_sub_le (n : ℤ) (φ ψ : ℝ) :
 `‖e_n h - 1‖ ≤ ‖2πin/T‖ ‖h‖`, where `‖h‖` is the distance from `h` to `0`. -/
 theorem norm_fourier_sub_one_le (n : ℤ) (h : AddCircle T) :
     ‖fourier n h - 1‖ ≤ ‖(2 * π * I * n / T : ℂ)‖ * ‖h‖ := by
-  induction h using QuotientAddGroup.induction_on with | H x => ?_
-  -- Read `h` on its representative `x - round (x / T) * T` closest to `0`.
-  have hy : ((x - round (T⁻¹ * x) * T : ℝ) : AddCircle T) = x := by
-    rw [AddCircle.coe_sub, sub_eq_self, AddCircle.coe_eq_zero_iff]
-    exact ⟨round (T⁻¹ * x), zsmul_eq_mul _ _⟩
-  have h := norm_fourier_coe_sub_le (T := T) n (x - round (T⁻¹ * x) * T) 0
-  rwa [QuotientAddGroup.mk_zero, fourier_eval_zero, sub_zero, ← AddCircle.norm_eq, hy] at h
+  obtain ⟨t, ht, hnorm⟩ := h.exists_coe_eq_and_abs_eq_norm
+  simpa only [QuotientAddGroup.mk_zero, fourier_eval_zero, sub_zero, ht, hnorm] using
+    norm_fourier_coe_sub_le (T := T) n t 0
 
 /-- `1 ≤ ‖e_n x - 1‖` for `T / (6 |n|) ≤ x ≤ T / (3 |n|)`, where the half angle `π n x / T` lies
 between `π / 6` and `π / 3` in absolute value. -/

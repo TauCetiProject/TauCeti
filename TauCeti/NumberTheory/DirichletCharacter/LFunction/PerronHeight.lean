@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.ZeroSum
 
 /-!
 # Choosing the Perron height for a conductor-uniform prime sum
@@ -16,6 +17,14 @@ In a truncated explicit formula, increasing the height `T` improves the truncati
 worsens the zero-free region through `log (q * (T + 2))`. Choosing
 `T = max (exp (sqrt (log x))) q` gives a saving with denominator `sqrt (log x) + log q`.
 The height also controls the endpoint error in a dyadic decomposition of the prime sum.
+For a whole-interval formula, the larger truncation error `T * log (q * x)^3` fits the same
+saving: `T ≤ √x` leaves a power of `x` to absorb the logarithms.
+
+In Linnik's range `x ≥ q ^ L`, the height `q² exp (√(log x))` is used instead. Its logarithmic
+scale `log (q * (T + 2))` lies between `log q` and `4 log q + √(log x)`; for `L = 16 B²` the
+cutoff logarithm is at least `B` times this scale, and a saving `exp (-c' log x / ℒ)` at this
+scale splits into a small-modulus saving `exp (-c log x / log q)` and a large-cutoff saving
+`exp (-c √(log x))`.
 
 For the prime number theorem with the exceptional term, see Iwaniec–Kowalski,
 *Analytic Number Theory*, Theorem 5.27.
@@ -203,5 +212,214 @@ theorem exists_perron_height_mem_Icc_and_error_le {a : ℝ} (ha : 0 < a) :
       mul_le_mul_of_nonneg_left (one_add_pow_mul_exp_neg_add_mul_le (t := r) hb
         (by linarith) 4) (by positivity)
     _ = _ := by ring
+
+-- The larger whole-interval error is harmless because the selected height is at most `√x`.
+private theorem perron_whole_range_error_tail_le {q x T b : ℝ}
+    (hq : exp 1 ≤ q) (hx : exp 4 ≤ x) (hqx : q ≤ √x) (hT : T ≤ √x) (hb : b ≤ 1 / 2) :
+    T * log (q * x) ^ 3 ≤ 18 ^ 3 *
+      (x * exp (-b * (log x / (√(log x) + log q)))) := by
+  have hq₀ : 0 < q := (exp_pos _).trans_le hq
+  have hx₀ : 0 < x := (exp_pos _).trans_le hx
+  have hu := (le_log_iff_exp_le hq₀).mpr hq
+  have hL := (le_log_iff_exp_le hx₀).mpr hx
+  have huL : log q ≤ log x / 2 := (log_sqrt hx₀.le) ▸ log_le_log hq₀ hqx
+  have hs : 2 ≤ √(log x) := le_sqrt_of_sq_le (by linarith)
+  have hlog : log (q * x) ≤ (3 / 2) * log x := by rw [log_mul hq₀.ne' hx₀.ne']; linarith
+  have hlog₀ : 0 ≤ log (q * x) := by rw [log_mul hq₀.ne' hx₀.ne']; linarith
+  have hr : log x / (√(log x) + log q) ≤ log x / 2 :=
+    div_le_div_of_nonneg_left (by linarith) (by norm_num) (by linarith)
+  have hrate : b * (log x / (√(log x) + log q)) ≤ log x / 4 := by
+    calc
+      _ ≤ (1 / 2) * (log x / (√(log x) + log q)) := by gcongr
+      _ ≤ _ := by linarith only [hr]
+  have hxpow : x ^ (3 / 4 : ℝ) ≤ x * exp (-b * (log x / (√(log x) + log q))) := by
+    rw [rpow_def_of_pos hx₀]
+    calc
+      _ ≤ exp (log x + -b * (log x / (√(log x) + log q))) :=
+        exp_le_exp.mpr (by linarith only [hrate])
+      _ = _ := by rw [exp_add, exp_log hx₀]
+  calc
+    _ ≤ √x * (((3 / 2 : ℝ) * log x) ^ 3) :=
+      mul_le_mul hT (pow_le_pow_left₀ hlog₀ hlog _) (by positivity) (sqrt_nonneg _)
+    _ = ((3 / 2 : ℝ) ^ 3) * (√x * log x ^ 3) := by rw [mul_pow]; ring
+    _ ≤ ((3 / 2 : ℝ) ^ 3) * (√x * (12 ^ 3 * x ^ (1 / 4 : ℝ))) := by
+      gcongr
+      have h := log_pow_le_div_pow_mul_rpow (x := x) (ε := 1 / 4)
+        (by linarith [add_one_le_exp (4 : ℝ)]) (by norm_num) 3
+      norm_num at h ⊢
+      exact h
+    _ = 18 ^ 3 * x ^ (3 / 4 : ℝ) := by
+      rw [sqrt_eq_rpow]
+      calc
+        _ = 18 ^ 3 * (x ^ (1 / 2 : ℝ) * x ^ (1 / 4 : ℝ)) := by ring
+        _ = _ := by rw [← rpow_add hx₀]; norm_num
+    _ ≤ _ := by gcongr
+
+-- Put the zero sum, lower-endpoint cost and truncation error into the height budget.
+private theorem whole_range_perron_budget_le {x T q ell F A W a e : ℝ}
+    (hx : 1 ≤ x) (hT : 0 ≤ T) (hF : 0 ≤ F)
+    (hW : W ≤ A * ell ^ 2) (haT : a ≤ T) (he : |e| ≤ 1) :
+    2 * F * W + 2 * |e| * a + A * (x / T * log (q * x) ^ 2 + T * log (q * x) ^ 3) ≤
+      max 2 (2 * A) * (ell ^ 2 * F + x / T * log (q * x) ^ 2 + T +
+        log x * log (q * x) ^ 2) + A * (T * log (q * x) ^ 3) := by
+  let M : ℝ := max 2 (2 * A)
+  have hM : 0 ≤ M := by dsimp [M]; positivity
+  have hx₀ := zero_le_one.trans hx
+  have hlog := log_nonneg hx
+  have h1 := mul_le_mul_of_nonneg_left hW (by positivity : 0 ≤ 2 * F)
+  have h2 : |e| * T ≤ T := mul_le_of_le_one_left hT he
+  have h2' := mul_le_mul_of_nonneg_left haT (abs_nonneg e)
+  have h3 := mul_le_mul_of_nonneg_right (le_max_right 2 (2 * A))
+    (by positivity : 0 ≤ ell ^ 2 * F)
+  have h4 := mul_le_mul_of_nonneg_right (by dsimp [M]; linarith [le_max_right 2 (2 * A)] :
+    A ≤ M) (mul_nonneg (div_nonneg hx₀ hT) (sq_nonneg (log (q * x))))
+  have h5 := mul_le_mul_of_nonneg_right (le_max_left 2 (2 * A)) hT
+  have h6 : 0 ≤ M * (log x * log (q * x) ^ 2) := mul_nonneg hM (mul_nonneg hlog (sq_nonneg _))
+  dsimp [M] at h3 h4 h5 h6
+  linarith only [h1, h2, h2', h3, h4, h5, h6]
+
+/-- Convert the whole-interval truncated explicit formula at the selected Perron height to
+its mixed-exponential estimate, with a possible real exceptional term retained. The input
+formula has truncation error `O(x log²(qx) / T + T log³(qx))`, and the retained spectrum is
+counted by capped reciprocals. The conclusion loses neither a factor of `log x` near exponent
+zero nor a power of `log q` beyond the fourth. -/
+theorem exists_norm_add_exceptionalTerm_le_of_perron_estimate {d : ℝ} (hd : 0 < d) (A : ℝ) :
+    ∃ b > 0, ∃ C > 0, ∀ {q x : ℝ}, exp 1 ≤ q → exp 4 ≤ x → q ≤ √x →
+      let T := max (exp (√(log x))) q
+      let ell := log (q * (T + 2))
+      ∀ (S : Finset ℂ) (m : ℂ → ℕ) (P : ℂ) (a β e : ℝ),
+      1 ≤ a → a ≤ T → 1 / 2 ≤ β → β ≤ 1 → |e| ≤ 1 →
+      (∀ ρ ∈ S, ρ.re ≤ 1 - d / ell) →
+      (∑ ρ ∈ S, (m ρ : ℝ) * min 1 ‖ρ‖⁻¹) ≤ A * ell ^ 2 →
+      ‖P + (∑ ρ ∈ S, (m ρ : ℂ) * (((x : ℂ) ^ ρ - (a : ℂ) ^ ρ) / ρ)) +
+        ((e * ((x ^ β - a ^ β) / β) : ℝ) : ℂ)‖ ≤
+        A * (x / T * log (q * x) ^ 2 + T * log (q * x) ^ 3) →
+      ‖P + ((e * (x ^ β / β) : ℝ) : ℂ)‖ ≤
+        C * x * log q ^ 4 * exp (-b * (log x / (√(log x) + log q))) := by
+  let d' := min d (1 / 2)
+  let b := min (d' / 3) 1 / 2
+  have hd' : 0 < d' := lt_min hd (by norm_num)
+  have hb : 0 < b := half_pos (lt_min (by positivity) zero_lt_one)
+  have hb_le : b ≤ 1 / 2 := div_le_div_of_nonneg_right (min_le_right _ _) zero_le_two
+  obtain ⟨K, hK, hbudget⟩ := exists_perron_height_mem_Icc_and_error_le hd'
+  let M := max 2 (2 * A)
+  refine ⟨b, hb, M * K + max A 0 * 18 ^ 3, by dsimp [M]; positivity, ?_⟩
+  intro q x hq hx hqx T ell S m P a β e ha haT hβ₀ hβ₁ he hS hcount hP
+  obtain ⟨hT, herr⟩ := hbudget hq hx hqx
+  have hq₀ : 0 < q := (exp_pos _).trans_le hq
+  have hx₀ : 0 < x := (exp_pos _).trans_le hx
+  have hu := (le_log_iff_exp_le hq₀).mpr hq
+  have hx1 : 1 ≤ x := by linarith [add_one_le_exp (4 : ℝ)]
+  have hTx : T ≤ x := hT.2.trans (Real.sqrt_le_self_iff.mpr (Or.inr hx1))
+  have hT₂ : 2 ≤ T := (le_max_left _ _).trans hT.1
+  have hT₀ : 0 ≤ T := by linarith
+  have hell : 1 ≤ ell := by
+    dsimp [ell]
+    rw [log_mul hq₀.ne' (by linarith : T + 2 ≠ 0)]
+    linarith [log_nonneg (by linarith : 1 ≤ T + 2)]
+  have hσ : 1 / 2 ≤ 1 - d' / ell := by
+    have h := div_le_self hd'.le hell
+    linarith [min_le_right d (1 / 2 : ℝ)]
+  have hxσ : x ^ (1 - d' / ell) = x * exp (-d' * log x / ell) := by
+    rw [rpow_def_of_pos hx₀, ← exp_log hx₀, ← exp_add, log_exp]
+    congr 1
+    ring
+  have hS' ρ (hρ : ρ ∈ S) : ρ.re ≤ 1 - d' / ell := (hS ρ hρ).trans
+    (sub_le_sub_left (div_le_div_of_nonneg_right (min_le_left _ _) (by linarith)) _)
+  have hA : 0 ≤ A := nonneg_of_mul_nonneg_left
+    ((Finset.sum_nonneg fun _ _ ↦ by positivity).trans hcount) (by positivity)
+  have hmain := S.norm_add_exceptionalTerm_le_of_subtractedPerron m ha (haT.trans hTx)
+    hσ hβ₀ hβ₁ hS' hP
+  rw [hxσ] at hmain
+  rw [max_eq_left hA]
+  calc
+    _ ≤ M * (ell ^ 2 * (x * exp (-d' * log x / ell)) + x / T * log (q * x) ^ 2 + T +
+        log x * log (q * x) ^ 2) + A * (T * log (q * x) ^ 3) :=
+      hmain.trans (whole_range_perron_budget_le hx1 hT₀ (by positivity) hcount haT he)
+    _ ≤ _ := by
+      have htail := perron_whole_range_error_tail_le hq hx hqx hT.2 hb_le
+      have hpow : 1 ≤ log q ^ 4 := one_le_pow₀ hu
+      have htail' := htail.trans (by
+        gcongr
+        exact le_mul_of_one_le_right hx₀.le hpow :
+        _ ≤ 18 ^ 3 * (x * log q ^ 4 * exp (-b * (log x / (√(log x) + log q)))))
+      exact (add_le_add (mul_le_mul_of_nonneg_left herr (by dsimp [M]; positivity))
+        (mul_le_mul_of_nonneg_left htail' hA)).trans_eq (by ring)
+
+/-- At the height `q² exp (√(log x))`, the logarithmic zero-counting scale is at least
+`log q`. -/
+theorem log_le_log_mul_sq_mul_exp_sqrt_log_add_two {q : ℝ} (x : ℝ) (hq : 1 ≤ q) :
+    log q ≤ log (q * (q ^ 2 * exp (√(log x)) + 2)) := by
+  have hq₀ : 0 < q := zero_lt_one.trans_le hq
+  exact log_le_log hq₀ (le_mul_of_one_le_right hq₀.le
+    (le_add_of_nonneg_of_le (by positivity) one_le_two))
+
+/-- At the height `q² exp (√(log x))`, with `q ≥ 2`, the logarithmic zero-counting scale is at
+most `4 log q + √(log x)`. -/
+theorem log_mul_sq_mul_exp_sqrt_log_add_two_le {q : ℝ} (x : ℝ) (hq : 2 ≤ q) :
+    log (q * (q ^ 2 * exp (√(log x)) + 2)) ≤ 4 * log q + √(log x) := by
+  have hq₀ : 0 < q := by linarith
+  have hq₂ : 2 ≤ q ^ 2 := hq.trans (le_self_pow₀ (by linarith) (by decide))
+  have hT : 2 ≤ q ^ 2 * exp (√(log x)) :=
+    hq₂.trans (le_mul_of_one_le_right (by positivity) (one_le_exp (sqrt_nonneg _)))
+  have hTp : 0 < q ^ 2 * exp (√(log x)) := by linarith
+  rw [log_mul hq₀.ne' (by positivity)]
+  have h := log_le_log (by positivity) (by linarith :
+    q ^ 2 * exp (√(log x)) + 2 ≤ 2 * (q ^ 2 * exp (√(log x))))
+  rw [log_mul two_ne_zero hTp.ne', log_mul (pow_ne_zero _ hq₀.ne') (exp_ne_zero _), log_exp,
+    log_pow] at h
+  push_cast at h
+  linarith [log_le_log two_pos hq]
+
+/-- For `q ≥ 2`, `B ≥ 1` and `x ≥ q ^ (16 B²)`, the cutoff logarithm `log x` is at least `4`
+and at least `B` times the zero-counting scale `4 log q + √(log x)` at the height
+`q² exp (√(log x))`. -/
+theorem mul_four_mul_log_add_sqrt_log_le_log_of_rpow_le {q x B : ℝ} (hq : 2 ≤ q) (hB : 1 ≤ B)
+    (hx : q ^ (16 * B ^ 2) ≤ x) :
+    B * (4 * log q + √(log x)) ≤ log x ∧ 4 ≤ log x := by
+  have hq₀ : 0 < q := by linarith
+  have hqlog : 1 / 2 ≤ log q := by
+    have h := one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
+    norm_num at h
+    exact h.trans (log_le_log (by norm_num) hq)
+  have h := log_le_log (rpow_pos_of_pos hq₀ _) hx
+  rw [log_rpow hq₀] at h
+  have hBsq : B ≤ B ^ 2 := le_self_pow₀ hB (by decide)
+  have hB₁₆ : 0 ≤ 16 * B ^ 2 := by positivity
+  have hBq : 0 ≤ B ^ 2 * log q := mul_nonneg (sq_nonneg B) (by linarith)
+  have hxlog : 8 * B ^ 2 ≤ log x := by
+    nlinarith only [h, mul_le_mul_of_nonneg_left hqlog hB₁₆]
+  have hqpart : 4 * B * log q ≤ log x / 2 := by
+    calc
+      4 * B * log q ≤ 4 * B ^ 2 * log q := by gcongr
+      _ ≤ log x / 2 := by linarith only [h, hBq]
+  have hroot : 2 * B ≤ √(log x) := by
+    rw [le_sqrt (by linarith) (by linarith : 0 ≤ log x)]
+    nlinarith only [hxlog, sq_nonneg B]
+  have hs := mul_le_mul_of_nonneg_right hroot (sqrt_nonneg (log x))
+  rw [mul_self_sqrt (by linarith : 0 ≤ log x)] at hs
+  constructor <;> nlinarith only [hs, hqpart, hxlog, hBsq, hB]
+
+/-- If the zero-counting scale satisfies `0 < ℒ ≤ 4 log q + √(log x)`, then the saving
+`exp (-(c / 4) log x / ℒ)` is at most the sum of the small-modulus saving
+`exp (-(c / 20) log x / log q)` and the large-cutoff saving `exp (-(c / 20) √(log x))`. -/
+theorem exp_neg_mul_log_div_le_exp_add_exp {q x ℒ c : ℝ} (hV : 0 < log x) (hℒ : 0 < ℒ)
+    (hscale : ℒ ≤ 4 * log q + √(log x)) (hc : 0 ≤ c) :
+    exp (-(c / 4) * log x / ℒ) ≤
+      exp (-(c / 20) * log x / log q) + exp (-(c / 20) * √(log x)) := by
+  have hcx : 0 ≤ c / 4 * log x := mul_nonneg (by positivity) hV.le
+  have hcompare (u : ℝ) (hle : ℒ ≤ 5 * u) :
+      exp (-(c / 4) * log x / ℒ) ≤ exp (-(c / 20) * log x / u) := by
+    apply exp_le_exp.mpr
+    calc
+      _ ≤ -(c / 4) * log x / (5 * u) := by
+        simpa only [neg_mul, neg_div] using neg_le_neg (div_le_div_of_nonneg_left hcx hℒ hle)
+      _ = _ := by ring
+  by_cases hs : √(log x) ≤ log q
+  · exact (hcompare _ (hscale.trans (by linarith))).trans
+      (le_add_of_nonneg_right (exp_pos _).le)
+  · have h := hcompare (√(log x)) (hscale.trans (by linarith [le_of_not_ge hs]))
+    rw [mul_div_assoc (-(c / 20)), div_sqrt] at h
+    exact h.trans (le_add_of_nonneg_left (exp_pos _).le)
 
 end TauCeti

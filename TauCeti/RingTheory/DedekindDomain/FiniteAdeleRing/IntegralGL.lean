@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -48,6 +48,12 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   determinant `1` whose entries are integral at every finite place comes from `SL_n(R)`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_map_integralGL_iff`: entrywise membership in the image of
   a subgroup of `GL_n(Ô)`.
+* `IsDedekindDomain.FiniteAdeleRing.eventually_map_proj_mem_range`: the component at `v` of a
+  matrix of `GL_n(𝔸_f)` lies in `GL_n(𝒪_v)` for all but finitely many finite places `v`.
+* `IsDedekindDomain.FiniteAdeleRing.ofLocalIntegralGL`,
+  `IsDedekindDomain.FiniteAdeleRing.map_proj_ofLocalIntegralGL`,
+  `IsDedekindDomain.FiniteAdeleRing.ofLocalIntegralGL_mem_range_integralGL`: assemble a family of
+  local integral matrices in `∏_v GL_n(𝒪_v)` into a global matrix in the range of `integralGL`.
 * `IsDedekindDomain.FiniteAdeleRing.det_integralGL`,
   `IsDedekindDomain.FiniteAdeleRing.map_det_map_integralGL`: compatibility with determinants.
 -/
@@ -166,5 +172,55 @@ theorem mem_map_integralGL_iff {H : Subgroup (GL ι (integralAdeles R K))}
         (∀ i j, (↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K) ∧
           P (Matrix.of fun i j ↦ ⟨_, hg i j⟩) :=
   Matrix.GeneralLinearGroup.mem_map_map_val_iff hH
+
+/-! ### Components at the finite places -/
+
+/-- **Almost all components are integral.** The component at `v` of a matrix of `GL_n(𝔸_f)` lies
+in the image `GL_n(𝒪_v)` of the general linear group over the local integers for all but finitely
+many finite places `v`: the entries of the matrix and of its inverse are integral there. -/
+theorem eventually_map_proj_mem_range (g : GL ι 𝔸ᶠ[R, K]) :
+    ∀ᶠ v in Filter.cofinite, Matrix.GeneralLinearGroup.map (proj K v).toRingHom g ∈
+      (Matrix.GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range := by
+  have hS (v : HeightOneSpectrum R) (x : v.adicCompletion K) :
+      x ∈ (v.adicCompletionIntegers K).subtype.range ↔ x ∈ v.adicCompletionIntegers K :=
+    ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
+  have hent (A : Matrix ι ι 𝔸ᶠ[R, K]) :
+      ∀ᶠ v in Filter.cofinite, ∀ i j, A i j v ∈ v.adicCompletionIntegers K :=
+    Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦
+      (A i j).cofinite_mem_adicCompletionIntegers
+  filter_upwards [hent g, hent ↑g⁻¹] with v h₁ h₂
+  simpa only [Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective
+    (ValuationSubring.subtype_injective _), hS, ← map_inv, Matrix.GeneralLinearGroup.map_apply,
+    Matrix.map_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ContinuousAlgHom.coe_coe,
+    proj_apply] using And.intro h₁ h₂
+
+variable (K ι) in
+/-- Assemble a family of local integral matrices `k v ∈ GL_n(𝒪_v)` into a global matrix in
+`GL_n(𝔸_f)`: combine them into a matrix over `Ô` via `Matrix.GeneralLinearGroup.piEquiv.symm`
+and `integralAdelesEquivPi.symm`, then include it with `integralGL`. -/
+def ofLocalIntegralGL :
+    (∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K)) →* GL ι 𝔸ᶠ[R, K] :=
+  (integralGL K ι).comp
+    ((Matrix.GeneralLinearGroup.map (integralAdelesEquivPi K).symm.toRingHom).comp
+      (Matrix.GeneralLinearGroup.piEquiv
+        (fun v : HeightOneSpectrum R ↦ v.adicCompletionIntegers K)).symm.toMonoidHom)
+
+/-- The component at `v` of `ofLocalIntegralGL K ι k` is `k v`, viewed in `GL_n(K_v)`. -/
+@[simp]
+theorem map_proj_ofLocalIntegralGL
+    (k : ∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K))
+    (v : HeightOneSpectrum R) :
+    Matrix.GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)
+      (ofLocalIntegralGL K ι k) =
+      Matrix.GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype (k v) :=
+  Units.ext <| Matrix.ext fun i j ↦ by
+    simp [ofLocalIntegralGL, integralGL_apply, ← coe_integralProj_apply,
+      integralProj_integralAdelesEquivPi_symm]
+
+/-- Every matrix assembled from local integral matrices lies in the range of `integralGL`. -/
+theorem ofLocalIntegralGL_mem_range_integralGL
+    (k : ∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K)) :
+    ofLocalIntegralGL K ι k ∈ (integralGL K ι).range :=
+  ⟨_, rfl⟩
 
 end IsDedekindDomain.FiniteAdeleRing

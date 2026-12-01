@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The Newtonian potential of a ball
@@ -220,8 +221,8 @@ private theorem pow_mul_integral_toSphere_newtonianKernel_smul (hn : n ≠ 0) {s
         newtonianKernel n (s • (θ : _)) ∂volume.toSphere = s / ((n : ℝ) - 2) := by
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
   have hsθ : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ‖s • (θ : EuclideanSpace ℝ (Fin n))‖ = s := fun θ ↦ by
-    rw [norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg hs.le]
+      ‖s • (θ : EuclideanSpace ℝ (Fin n))‖ = s := fun θ ↦
+    norm_smul_of_mem_sphere hs.le θ
   have hω := (volume_real_unitBall_pos n).ne'
   have hθ : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, newtonianKernel n (s • (θ : _)) =
       s ^ 2 / (n * (n - 2)) / (s ^ n * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1)) :=

@@ -97,15 +97,18 @@ after `simp` has rewritten `Fintype.card (Fin n)` to `n`. -/
 theorem normalizedEsymm_card_fin {n : ℕ} (μ : Fin n → ℝ) : normalizedEsymm n μ = ∏ i, μ i := by
   simpa using normalizedEsymm_card μ
 
-private theorem eval_esymm_eq_esymm_map (μ : ι → ℝ) (k : ℕ) :
-    eval μ (esymm ι ℝ k) = (univ.val.map μ).esymm k :=
-  aeval_esymm_eq_multiset_esymm ι ℝ k μ
+/-- `S_k(1, …, 1) = 1` for `k ≤ n`, where `n` is the cardinality of `ι`. -/
+@[simp]
+theorem normalizedEsymm_one_right {k : ℕ} (hk : k ≤ Fintype.card ι) :
+    normalizedEsymm k (1 : ι → ℝ) = 1 := by
+  rw [normalizedEsymm, div_eq_one_iff_eq (by exact_mod_cast (Nat.choose_pos hk).ne')]
+  simp [esymm, card_powersetCard]
 
 private theorem normalizedEsymm_eq_esymm_div_choose (k : ℕ) (μ : ι → ℝ) :
     normalizedEsymm k μ =
       (univ.val.map μ).esymm k / (Multiset.card (univ.val.map μ)).choose k := by
-  rw [normalizedEsymm, eval_esymm_eq_esymm_map, Multiset.card_map, Finset.card_val,
-    Finset.card_univ]
+  rw [normalizedEsymm, ← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, Multiset.card_map,
+    Finset.card_val, Finset.card_univ]
 
 private theorem forall_mem_map_univ_val {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) :
     ∀ a ∈ univ.val.map μ, 0 ≤ a := fun a ha ↦ by
@@ -128,6 +131,16 @@ theorem normalizedEsymm_mul_normalizedEsymm_le_sq (μ : ι → ℝ) (k : ℕ) :
     normalizedEsymm k μ * normalizedEsymm (k + 2) μ ≤ normalizedEsymm (k + 1) μ ^ 2 := by
   simpa only [normalizedEsymm_eq_esymm_div_choose] using
     Multiset.esymm_div_choose_mul_esymm_div_choose_le_sq _ k
+
+/-- **Strict unnormalized Newton inequality** when the middle elementary symmetric value is
+nonzero. -/
+theorem eval_esymm_mul_eval_esymm_lt_sq_of_ne_zero {K : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] {j : ℕ} (μ : ι → K)
+    (hmid : eval μ (esymm ι K (j + 1)) ≠ 0) :
+    eval μ (esymm ι K j) * eval μ (esymm ι K (j + 2)) <
+      eval μ (esymm ι K (j + 1)) ^ 2 := by
+  simp only [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm] at hmid ⊢
+  exact (univ.val.map μ).esymm_mul_esymm_lt_sq_of_ne_zero hmid
 
 /-- The equality case of Newton's inequality: if `S_{k+2}(λ) ≠ 0` and
 `S_k(λ) S_{k+2}(λ) = S_{k+1}(λ)²`, then all `λ_i` are equal. The hypothesis `S_{k+2} ≠ 0` holds on
@@ -183,7 +196,7 @@ theorem mem_hessianCone {n k : ℕ} {μ : Fin n → ℝ} :
 /-- A vector with positive entries lies in `Γ_k` for every `k ≤ n`. -/
 theorem mem_hessianCone_of_pos {n k : ℕ} {μ : Fin n → ℝ} (hμ : ∀ i, 0 < μ i) (hk : k ≤ n) :
     μ ∈ hessianCone n k := fun j hj ↦ by
-  rw [eval_esymm_eq_esymm_map, Finset.esymm_map_val]
+  rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, Finset.esymm_map_val]
   exact Finset.sum_pos (fun A _ ↦ Finset.prod_pos fun i _ ↦ hμ i)
     (Finset.powersetCard_nonempty.mpr (by simpa using (Finset.mem_Icc.mp hj).2.trans hk))
 
@@ -206,6 +219,11 @@ theorem hessianCone_subset_hessianCone {n k j : ℕ} (hjk : j ≤ k) :
     hessianCone n k ⊆ hessianCone n j := fun _ hμ ↦ mem_hessianCone.2 fun i hi ↦
   mem_hessianCone.1 hμ i (mem_Icc.2 ⟨(mem_Icc.1 hi).1, (mem_Icc.1 hi).2.trans hjk⟩)
 
+/-- `Γ_{max(k, p)}` is the intersection of `Γ_k` and `Γ_p`. -/
+theorem hessianCone_max_eq_inter (n k p : ℕ) :
+    hessianCone n (max k p) = hessianCone n k ∩ hessianCone n p :=
+  Antitone.map_sup (fun _ _ h ↦ hessianCone_subset_hessianCone h) k p
+
 /-- `Γ_1` is the half-space `σ_1 = λ_1 + ⋯ + λ_n > 0`. -/
 theorem hessianCone_one (n : ℕ) : hessianCone n 1 = {μ : Fin n → ℝ | 0 < ∑ i, μ i} := by
   ext μ
@@ -223,7 +241,7 @@ theorem normalizedEsymm_pos_of_mem_hessianCone {n k j : ℕ} {μ : Fin n → ℝ
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp
   have hσ := hμ j (Finset.mem_Icc.mpr ⟨hj0, hj⟩)
-  rw [eval_esymm_eq_esymm_map] at hσ
+  rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm] at hσ
   rw [normalizedEsymm_eq_esymm_div_choose]
   exact Multiset.esymm_div_choose_pos _ hσ
 

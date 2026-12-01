@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
 
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Map
-import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow
+import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Ring
 
 /-!

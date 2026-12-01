@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Proportional smooth one-forms
@@ -71,11 +72,8 @@ theorem existsUnique_fun_smul_of_ker_le (hα : ∀ x, α.val x ≠ 0)
       have hv' : v ∈ RoughForm.ker α.val x := RoughForm.mem_ker.mpr
         ((degreeOneEquiv_coe_apply α x v).symm.trans hv)
       exact (degreeOneEquiv_coe_apply β x v).trans (RoughForm.mem_ker.mp (hker x hv'))
-    have hb : b ∈ Submodule.span ℝ ({a} : Set (Module.Dual ℝ (TangentSpace I x))) := by
-      simpa only [Set.range_const, iInf_const] using
-        (mem_span_of_iInf_ker_le_ker (L := fun _ : Unit ↦ a) (K := b)
-          (by simpa only [iInf_const] using hk))
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hb
+    obtain ⟨c, hc⟩ :=
+      Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hk)
     refine ⟨c, ?_⟩
     ext w
     have h := congrArg (fun L : Module.Dual ℝ (TangentSpace I x) ↦ L (w 0)) hc
