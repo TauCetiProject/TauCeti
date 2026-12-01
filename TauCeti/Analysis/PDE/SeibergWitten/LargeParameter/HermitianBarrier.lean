@@ -94,14 +94,6 @@ section Holomorphic
 variable [FiniteDimensional ℝ V] {J : AlmostComplexStructure V}
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ} {x : V}
 
-/-- A section with `∂bar_a α = 0` satisfies `∇_{J w} α = i ∇_w α`. -/
-private theorem covariantDeriv_apply_apply_eq_I_mul (hα : covariantDBar J b α x = 0) (w : V) :
-    covariantDeriv b α x (J w) = I * covariantDeriv b α x w := by
-  have h := congrArg (· w) hα
-  simp only [covariantDBar_apply, _root_.zero_apply, div_eq_zero_iff,
-    OfNat.ofNat_ne_zero, or_false] at h
-  linear_combination (-I) * h + covariantDeriv b α x (J w) * I_sq
-
 /-- **Second derivatives of `|α|²` for a holomorphic section.** If `∂bar_a α = 0` near `x`, for a
 section `α` that is `C²` at `x` and a connection form `b` differentiable at `x`, then along every
 vector `v`,
@@ -122,7 +114,7 @@ theorem fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero (hα : ContDiffAt 
   -- of `∇_v α`.
   have hJv : (fun y ↦ covariantDeriv b α y (J v)) =ᶠ[𝓝 x]
       fun y ↦ (I • ContinuousLinearMap.id ℂ ℂ) (covariantDeriv b α y v) :=
-    hdbar.mono fun y hy ↦ by simp [covariantDeriv_apply_apply_eq_I_mul hy v]
+    hdbar.mono fun y hy ↦ by simp [(covariantDBar_eq_zero_iff J b α y).1 hy v]
   have hout (u : V) : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x u =
       I * covariantDeriv b (fun y ↦ covariantDeriv b α y v) x u := by
     rw [covariantDeriv_congr_of_eventuallyEq hJv, covariantDeriv_continuousLinearMap_comp _
@@ -138,7 +130,7 @@ theorem fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero (hα : ContDiffAt 
       (covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v -
         extDeriv b x ![v, J v] * α x) * I_sq
   have hnorm : ‖covariantDeriv b α x (J v)‖ = ‖covariantDeriv b α x v‖ := by
-    rw [covariantDeriv_apply_apply_eq_I_mul hdbar.self_of_nhds, norm_mul, norm_I, one_mul]
+    rw [(covariantDBar_eq_zero_iff J b α x).1 hdbar.self_of_nhds v, norm_mul, norm_I, one_mul]
   rw [fderiv_fderiv_norm_sq_apply_self hα hb, fderiv_fderiv_norm_sq_apply_self hα hb, hJJ,
     hnorm]
   simp only [RCLike.inner_apply]

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
@@ -117,23 +118,6 @@ private theorem sum_apply_eq_two_mul_sum (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w
 
 variable {J}
 
-/-- The second derivative of a field of two-forms read through a fixed linear functional. -/
-private theorem iteratedFDeriv_two_comp_apply {G : V → V [⋀^Fin 2]→L[ℝ] ℝ} {x : V}
-    (hG : ContDiffAt ℝ 2 G x) (L : (V [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ) (u u' : V) :
-    iteratedFDeriv ℝ 2 (fun y ↦ L (G y)) x ![u, u'] = L (fderiv ℝ (fderiv ℝ G) x u u') := by
-  have h := L.iteratedFDeriv_comp_left hG (i := 2) le_rfl
-  simp only [Function.comp_def] at h
-  simp [h, iteratedFDeriv_two_apply]
-
-/-- Evaluation of two-forms at a pair of vectors, as a continuous linear functional. -/
-private noncomputable def evalPair (p q : V) : (V [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ :=
-  (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 2 ↦ V) ℝ ![p, q]).comp
-    (ContinuousAlternatingMap.toContinuousMultilinearMapCLM ℝ)
-
-private theorem evalPair_apply (p q : V) (ω : V [⋀^Fin 2]→L[ℝ] ℝ) :
-    evalPair p q ω = ω ![p, q] :=
-  (rfl)
-
 /-- If a two-form field `G`, `C²` at `x`, is closed near `x`, then so is each directional
 derivative of its derivative at `x`: `D²G(u, a)(p, q) - D²G(u, p)(a, q) + D²G(u, q)(a, p) = 0`. -/
 private theorem fderiv_fderiv_apply_sub_add_eq_zero {G : V → V [⋀^Fin 2]→L[ℝ] ℝ} {x : V}
@@ -203,13 +187,13 @@ theorem laplacian_apply_eq_of_extDeriv_eq_zero (hJ : ∀ v w, ⟪J v, J w⟫ = �
   have hLap : Δ (fun y ↦ G y ![v, J v]) x = ∑ k, T (f k) (f k) ![v, J v] := by
     rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ f]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simpa only [evalPair_apply] using iteratedFDeriv_two_comp_apply hG (evalPair v (J v)) _ _
+    rw [iteratedFDeriv_two_apply]
+    exact (ContinuousAlternatingMap.apply ℝ V ℝ ![v, J v]).fderiv_fderiv_comp_apply hG _ _
   have htr (u : V) : fderiv ℝ (fderiv ℝ fun y ↦ ∑ i, G y ![f i, J (f i)]) x u u =
       ∑ i, T u u ![f i, J (f i)] := by
-    have h := iteratedFDeriv_two_comp_apply hG (∑ i, evalPair (f i) (J (f i))) u u
-    simp only [_root_.sum_apply, evalPair_apply, iteratedFDeriv_two_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one] at h
-    exact h
+    have h := (∑ i, ContinuousAlternatingMap.apply ℝ V ℝ ![f i, J (f i)]).fderiv_fderiv_comp_apply
+      hG u u
+    simpa only [_root_.sum_apply, ContinuousAlternatingMap.apply_apply] using h
   -- The divergence of each `T u` is a derivative of the trace.
   have hdiv (u w : V) := sum_apply_eq_two_mul_sum J hJ (T u) (hTc u) (hTJ u) f w
   have hk (k : ι) : T (f k) (f k) ![v, J v] =
