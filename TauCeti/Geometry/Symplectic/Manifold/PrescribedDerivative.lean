@@ -30,7 +30,8 @@ along `i(Q)`. The relative Moser theorem in this form
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_fix_embedding_eventually_mpullback_eq`) gives a
 diffeomorphism `Θ` of the source of `Ψ` which fixes `i(Q)`, has the identity as differential along
 it, and pulls `Ψ^* σ` back to `θ` near `i(Q)`. The correction is `φ = Ψ ∘ Θ`, and the chain rule
-gives `dφ = dΨ ∘ dΘ = dΨ` along `i(Q)`.
+gives `dφ = dΨ ∘ dΘ = dΨ` along `i(Q)`
+(`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_comp_eq_of_mpullback_eq`).
 
 The same correction works under weaker hypotheses, at the price of the first-order statement:
 it suffices that `Ψ^* σ` and `θ` have the same pullback to `Q` and that the affine path
@@ -131,17 +132,13 @@ private theorem exists_diffeomorph_source_eventually_mpullback_eq (f : SmoothEmb
   set θU := SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal θ
   set σU := SmoothForm.mpullback _ hΨU σ
   -- At `f q`, the forms `θU` and `σU = Ψ^* σ` on `U` evaluate as `θ` and as `σ` through `dΨ`.
-  -- Tangent vectors of `U` are compared with those of `M` through `eval₂_apply`, not by rewriting.
   have hθU (q : Q) (v w : TangentSpace I (⟨f q, hsrc q⟩ : U)) :
       SmoothBundleForm.eval₂ θU ⟨f q, hsrc q⟩ v w = SmoothBundleForm.eval₂ θ (f q) v w :=
-    (SmoothBundleForm.eval₂_apply _ _ _ _).trans ((congrArg (fun φ ↦ φ ![v, w])
-      (SmoothForm.coe_mpullback_subtype_val_apply θ ⟨f q, hsrc q⟩)).trans
-        (SmoothBundleForm.eval₂_apply θ (f q) _ _).symm)
+    eval₂_mpullback_subtype_val _ v w
   have hσU (q : Q) (v w : TangentSpace I (⟨f q, hsrc q⟩ : U)) :
       SmoothBundleForm.eval₂ σU ⟨f q, hsrc q⟩ v w = SmoothBundleForm.eval₂ σ (Ψ (f q))
-        (mfderiv I K Ψ (f q) v) (mfderiv I K Ψ (f q) w) := by
-    rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_comp_subtype_val_apply,
-      Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
+        (mfderiv I K Ψ (f q) v) (mfderiv I K Ψ (f q) w) :=
+    eval₂_mpullback_comp_subtype_val hΨU σ _ v w
   -- Both forms pull back along `f` through `U`, where `Ψ^* σ` and `θ` agree.
   have hpullU : SmoothForm.mpullback fU fU.contMDiff σU =
       SmoothForm.mpullback fU fU.contMDiff θU := by
@@ -175,6 +172,64 @@ private theorem exists_diffeomorph_source_eventually_mpullback_eq (f : SmoothEmb
   refine ⟨Θ, hΘf, fun q hq ↦ hΘ1 q (SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_), hΘ⟩
   rw [hσU, hθU]
   exact hq v w
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [SecondCountableTopology M] in
+/-- **Correcting a partial diffeomorphism by a diffeomorphism of an open subset of its source.**
+Let `Ψ` be a partial diffeomorphism from `M` to `N`, `W` an open subset of its source, and `Θ` a
+diffeomorphism of `W` pulling `Ψ^* σ` back to `θ` at every point of an open subset `A` of `W`. Then
+`Ψ ∘ Θ` restricts to a diffeomorphism `φ` from `A`, read as an open subset `U₀` of `M`, onto an
+open subset `U₁` of `N`, pulling the restriction of `σ` back to the restriction of `θ`. At every
+point of `U₀` fixed by `Θ`, `φ` agrees with `Ψ`, and it has the same differential as `Ψ` where
+moreover `Θ` has identity differential. -/
+theorem exists_diffeomorph_opens_comp_eq_of_mpullback_eq {θ : SmoothTwoForm I M}
+    {σ : SmoothTwoForm K N} (Ψ : PartialDiffeomorph I K M N ∞) {W : Opens M}
+    (hWΨ : (W : Set M) ⊆ Ψ.source) (hΨW : ContMDiff I K ∞ (Ψ ∘ (Subtype.val : W → M)))
+    (Θ : W ≃ₘ⟮I, I⟯ W) {A : Opens W}
+    (hAΘ : ∀ z ∈ A, (SmoothForm.mpullback Θ Θ.contMDiff (SmoothForm.mpullback _ hΨW σ)).val z =
+      (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val z) :
+    ∃ (U₀ : Opens M) (hU₀ : U₀ ≤ W) (U₁ : Opens N) (φ : U₀ ≃ₘ⟮I, K⟯ U₁),
+      (∀ x : W, (x : M) ∈ U₀ ↔ x ∈ A) ∧
+      Subtype.val ∘ ⇑φ = (Ψ ∘ Subtype.val) ∘ Θ ∘ Opens.inclusion hU₀ ∧
+      (∀ (x : W) (h : (x : M) ∈ U₀), Θ x = x → (φ ⟨x, h⟩ : N) = Ψ x ∧
+        (mfderiv I I Θ x = ContinuousLinearMap.id ℝ (TangentSpace I x) →
+          ∀ v, mfderiv I K φ ⟨x, h⟩ v = mfderiv I K Ψ x v)) ∧
+      SmoothForm.mpullback φ φ.contMDiff
+          (SmoothForm.mpullback (Subtype.val : U₁ → N) contMDiff_subtypeVal σ) =
+        SmoothForm.mpullback (Subtype.val : U₀ → M) contMDiff_subtypeVal θ := by
+  let U₀ : Opens M := ⟨Subtype.val '' (A : Set W),
+    W.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ A.isOpen⟩
+  have hU₀ : U₀ ≤ W := Subtype.coe_image_subset (W : Set M) _
+  have hU₀A (x : W) : (x : M) ∈ U₀ ↔ x ∈ A :=
+    ⟨fun ⟨y, hy, h⟩ ↦ Subtype.ext h ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
+  have hιval : Subtype.val ∘ Opens.inclusion hU₀ = Subtype.val := Set.val_comp_inclusion hU₀
+  have hι : ContMDiff I I ∞ (Opens.inclusion hU₀) := contMDiff_inclusion hU₀
+  have hιx (x : W) (h : (x : M) ∈ U₀) : Opens.inclusion hU₀ ⟨x, h⟩ = x :=
+    Subtype.ext (congrFun hιval _)
+  obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq hWΨ Θ hU₀
+  refine ⟨U₀, hU₀, U₁, φ, hU₀A, hφ, fun x h hx ↦ ⟨?_, fun hx1 v ↦ ?_⟩, ?_⟩
+  · rw [← Function.comp_apply (f := Subtype.val), hφ, Function.comp_apply, Function.comp_apply,
+      Function.comp_apply, hιx x h, hx]
+  · -- By the chain rule, `dφ = dΨ ∘ dΘ ∘ dι`, where `dΘ` and `dι` are identities at `x`.
+    rw [← Manifold.mfderiv_subtype_val_comp_apply, hφ,
+      mfderiv_comp_apply _ (hΨW.mdifferentiableAt (by simp))
+        ((Θ.contMDiff.comp hι).mdifferentiableAt (by simp)),
+      mfderiv_comp_apply _ (Θ.contMDiff.mdifferentiableAt (by simp))
+        (hι.mdifferentiableAt (by simp)),
+      Manifold.mfderiv_comp_subtype_val_apply, Manifold.mfderiv_inclusion_apply, hιx x h, hx1]
+    -- The base point `Θ (ι ⟨x, _⟩)` is `x` only propositionally; `mfderiv_congr_point`
+    -- compares the differentials of `Ψ` at the two points as maps of model spaces.
+    have hpt : (((Θ ∘ Opens.inclusion hU₀) ⟨x, h⟩ : W) : M) = x := by
+      rw [Function.comp_apply, hιx x h, hx]
+    exact DFunLike.congr_fun (mfderiv_congr_point (I := I) (I' := K) (f := Ψ) hpt) v
+  · -- On `U₀`, the pullback by `φ` is the pullback along `ι` of the pullback by `Θ` of `Ψ^* σ`.
+    rw [SmoothForm.mpullback_mpullback_of_comp_eq φ.contMDiff contMDiff_subtypeVal
+      (Θ.contMDiff.comp hι) hΨW hφ, ← SmoothForm.mpullback_mpullback _ _ hι Θ.contMDiff]
+    refine Subtype.ext (funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+    rw [SmoothForm.mpullback_apply _ hι, hAΘ _ ((hU₀A _).1 z.property),
+      SmoothForm.coe_mpullback_subtype_val_apply, SmoothForm.coe_mpullback_subtype_val_apply]
+    simp only [Manifold.mfderiv_inclusion_apply]
+    -- The base point `ι z` of `W` is `z` in `M`, by `hιval`.
+    exact congrArg (fun x : M ↦ θ.val x v) (congrFun hιval z)
 
 /-- **Correcting a partial diffeomorphism to pull `σ` back to `θ` near `f(Q)`.** Let `θ` and `σ`
 be closed two-forms on `M` and `N`, with `M` boundaryless, Hausdorff and second countable, let
@@ -212,43 +267,12 @@ theorem exists_diffeomorph_opens_eq_of_eval₂_mfderiv_eq (f : SmoothEmbedding J
   -- Restrict to an open neighbourhood `U₀ ⊆ U` of `f(Q)` on which `Θ` pulls `Ψ^* σ` back to `θ`,
   -- and correct `Ψ` there to `φ = Ψ ∘ Θ`.
   obtain ⟨A, ⟨hA, hfA⟩, hAΘ⟩ := (hasBasis_nhdsSet _).mem_iff.1 hΘ
-  let U₀ : Opens M := ⟨Subtype.val '' A, U.isOpen.isOpenEmbedding_subtypeVal.isOpenMap A hA⟩
-  have hU₀ : U₀ ≤ U := Subtype.coe_image_subset (U : Set M) A
-  have hιval : Subtype.val ∘ Opens.inclusion hU₀ = Subtype.val := Set.val_comp_inclusion hU₀
-  have hι : ContMDiff I I ∞ (Opens.inclusion hU₀) := contMDiff_inclusion hU₀
-  have hq (q : Q) : f q ∈ U₀ := ⟨⟨f q, hsrc q⟩, hfA (mem_range_self q), rfl⟩
-  have hιq (q : Q) : Opens.inclusion hU₀ ⟨f q, hq q⟩ = ⟨f q, hsrc q⟩ :=
-    Subtype.ext (congrFun hιval _)
-  obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq Θ hU₀
-  refine ⟨U₀, U₁, φ, fun q ↦ ⟨hq q, ?_, fun heq v ↦ ?_⟩, ?_⟩
-  · rw [← Function.comp_apply (f := Subtype.val), hφ]
-    simp only [Function.comp_apply]
-    rw [hιq, hΘf]
-  · -- By the chain rule, `dφ = dΨ ∘ dΘ ∘ dι`, where `dΘ` and `dι` are identities at `f q`.
-    rw [← Manifold.mfderiv_subtype_val_comp_apply, hφ,
-      mfderiv_comp_apply _ (hΨU.mdifferentiableAt (by simp))
-        ((Θ.contMDiff.comp hι).mdifferentiableAt (by simp)),
-      mfderiv_comp_apply _ (Θ.contMDiff.mdifferentiableAt (by simp))
-        (hι.mdifferentiableAt (by simp)),
-      Manifold.mfderiv_comp_subtype_val_apply, Manifold.mfderiv_inclusion_apply, hιq,
-      hΘ1 q heq]
-    -- The base point `Θ (ι ⟨f q, _⟩)` is `f q` only propositionally; `mfderiv_congr_point`
-    -- compares the differentials of `Ψ` at the two points as maps of model spaces.
-    have hpt : (((Θ ∘ Opens.inclusion hU₀) ⟨f q, hq q⟩ : U) : M) = f q := by
-      rw [Function.comp_apply, hιq, hΘf]
-    exact DFunLike.congr_fun (mfderiv_congr_point (I := I) (I' := K) (f := Ψ) hpt) v
-  · -- On `U₀`, the pullback by `φ` is the pullback along `ι` of the pullback by `Θ` of `Ψ^* σ`.
-    rw [SmoothForm.mpullback_mpullback_of_comp_eq φ.contMDiff contMDiff_subtypeVal
-      (Θ.contMDiff.comp hι) hΨU hφ, ← SmoothForm.mpullback_mpullback _ _ hι Θ.contMDiff]
-    refine Subtype.ext (funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-    have hzA : Opens.inclusion hU₀ z ∈ A := by
-      obtain ⟨a, ha, h⟩ := z.property
-      rwa [show Opens.inclusion hU₀ z = a from Subtype.ext ((congrFun hιval z).trans h.symm)]
-    rw [SmoothForm.mpullback_apply _ hι, hAΘ hzA, SmoothForm.coe_mpullback_subtype_val_apply,
-      SmoothForm.coe_mpullback_subtype_val_apply]
-    simp only [Manifold.mfderiv_inclusion_apply]
-    -- The base point `ι z` of `U` is `z` in `M`, by `hιval`.
-    exact congrArg (fun x : M ↦ θ.val x v) (congrFun hιval z)
+  obtain ⟨U₀, -, U₁, φ, hU₀A, -, hφf, hpull⟩ :=
+    exists_diffeomorph_opens_comp_eq_of_mpullback_eq Ψ subset_rfl hΨU Θ (A := ⟨A, hA⟩) hAΘ
+  refine ⟨U₀, U₁, φ, fun q ↦ ?_, hpull⟩
+  have hq : f q ∈ U₀ := (hU₀A ⟨f q, hsrc q⟩).2 (hfA (mem_range_self q))
+  obtain ⟨hφq, hdφ⟩ := hφf ⟨f q, hsrc q⟩ hq (hΘf q)
+  exact ⟨hq, hφq, fun heq ↦ hdφ (hΘ1 q heq)⟩
 
 /-- **Correcting a partial diffeomorphism to pull `σ` back to `θ` near `f(Q)`, keeping its
 differential along `f(Q)`.** Let `θ` and `σ` be

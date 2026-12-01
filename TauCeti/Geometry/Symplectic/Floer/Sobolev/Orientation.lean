@@ -12,7 +12,7 @@ import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 
 /-!
-# Orientation transport for the linearized Floer operator along paths of Floer data
+# Orientation transport for the linearized Floer operator along paths of data and maps
 
 Let `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` be the Sobolev realization
 (`TauCeti.SymplecticForm.floerSobolevOperator`) of the linearized Floer operator along a map `u`
@@ -52,6 +52,20 @@ compatible. The homotopy of data is cylindrical near the ends with the same end 
 Fredholm and continuous on the parameter rectangle, and orientation transport is invariant under it
 (`TauCeti.detLineOrientationTransport_eq_of_homotopy_of_eq`).
 
+A moduli space of Floer trajectories varies the map as well as the data, so orientations of the
+determinant lines must also be compared along paths of maps. The maps here are `u + d(μ, ·)` for a
+`C³` path `d` vanishing for `|s| ≥ R_d`: they agree with `u` near the ends, so they have the same
+asymptotic orbits, and they need not solve the Floer equation. Moving the map is moving the data
+(`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`): along `u + d(μ, ·)` the
+operator is that along `u` of the data read at the target point moved by `d(μ, ·)`, with `K_t`
+corrected by the linear function `-ω(∂t d(μ, ·), ·)`. The moved data are again compatible, `C¹`
+with `C²` Hamiltonians, and cylindrical near the ends with the same end data, so the statements
+for paths of data apply to them. Hence orientation transport along paths of data and maps with
+fixed ends depends only on the endpoints
+(`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_fun_add_congr`), and it
+is trivial around loops of data and maps
+(`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_fun_add_eq_map`).
+
 ## Main results
 
 * `TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_congr`: orientation
@@ -59,6 +73,9 @@ Fredholm and continuous on the parameter rectangle, and orientation transport is
   Hamiltonians depends only on the data at the endpoints.
 * `TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_eq_map`: orientation
   transport around a loop of Floer data with fixed end Hamiltonians is trivial.
+* `TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_fun_add_congr` and
+  `TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_fun_add_eq_map`: the
+  same along paths of Floer data and maps `u + d(μ, ·)` agreeing with `u` near the ends.
 
 ## References
 
@@ -269,12 +286,301 @@ theorem detLineOrientationTransport_floerSobolevOperator_eq_map (ω : Symplectic
     hxpper hndp huxp hδp (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun w ↦ (hJab w).symm)
     (fun w ↦ (hKsab w).symm) (fun w ↦ (hKtab w).symm) hT hF
     (continuousOn_const.congr fun μ _ ↦ hconst μ) (fun μ _ ↦ by rw [hconst μ]; exact hT₀)
-  have := congrFun key o
-  rw [Function.comp_apply, Function.comp_apply, detLineOrientationTransport_eq_map_of_forall_eq _ _
-    fun μ _ ↦ (hconst μ).trans (hconst a).symm] at this
-  rw [← (Equiv.symm_apply_eq _).2 this, Module.Ray.map_symm, LinearMap.detLineCongrOfEq_symm]
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
+  exact detLineOrientationTransport_eq_map_of_comp_eq_of_forall_eq hT _ _ _
+    (fun μ _ ↦ (hconst μ).trans (hconst a).symm) _ _ key o
 
 end Transport
+
+section Map
+
+/-! ### Paths of maps -/
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+
+/-- Floer data cylindrical near the ends with radius `R` along some map, read at the target point
+moved by a map `d` vanishing for `|s| ≥ R_d`, with `K_t` corrected by `-ω(∂t d, ·)`, are
+cylindrical near the ends with the same end data and radius `max R (R_d + 1)` along `u`, given
+the regularity of the moved data along `u`: beyond `|s| = R_d` the moved data are the original
+ones. -/
+private theorem isCylindricalNearEnds_comp_add_right (ω : SymplecticForm F)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R Rd : ℝ}
+    {u u' d : ℝ × ℝ → F} (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u')
+    (hd₀ : ∀ w : ℝ × ℝ, Rd ≤ |w.1| → d w = 0)
+    (hJ : ∀ z, ContDiffAt ℝ 1 (fun p : (ℝ × ℝ) × F ↦
+      (J p.1 (p.2 + d p.1)).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry fun w y ↦ Ks w (y + d w)) (z, u z))
+    (hKt : ∀ z, ContDiffAt ℝ 2
+      (uncurry fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) (z, u z)) :
+    Floer.IsCylindricalNearEnds (fun w y ↦ J w (y + d w)) (fun w y ↦ Ks w (y + d w))
+      (fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) Jm Jp Hm Hp
+      (max R (Rd + 1)) u := by
+  -- Beyond `|s| = R_d` the map `d` vanishes near the point, so the moved data are the original
+  -- ones there.
+  have hmoved (z : ℝ × ℝ) (hz : Rd < |z.1|) : (fun y ↦ J z (y + d z)) = J z ∧
+      (fun y ↦ Ks z (y + d z)) = Ks z ∧
+      (fun y ↦ Kt z (y + d z) - ω (fderiv ℝ d z stdComplexLineImag) y) = Kt z := by
+    have ho : IsOpen {w : ℝ × ℝ | Rd < |w.1|} := isOpen_lt continuous_const (by fun_prop)
+    have hev : d =ᶠ[nhds z] 0 :=
+      Filter.eventually_of_mem (ho.mem_nhds hz) fun w hw ↦ hd₀ w (le_of_lt hw)
+    have hd0 : d z = 0 := hev.eq_of_nhds
+    have hd1 : fderiv ℝ d z = 0 := by rw [hev.fderiv_eq]; simp
+    simp [hd0, hd1]
+  -- With the larger radius `R' = max R (R_d + 1)`, every point beyond `R'` lies beyond `R_d`.
+  have hc := hcyl.mono (le_max_left R (Rd + 1))
+  have hRd (z : ℝ × ℝ) (hz : z.1 ≤ -max R (Rd + 1) ∨ max R (Rd + 1) ≤ z.1) : Rd < |z.1| :=
+    lt_of_lt_of_le (by linarith [le_max_right R (Rd + 1)]) (le_abs'.2 hz)
+  refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, hJ, hKs,
+    hKt⟩
+  · exact (hmoved z (hRd z (.inl hz))).1.trans (hc.almostComplex_eq_of_le_neg z hz)
+  · exact (hmoved z (hRd z (.inr hz))).1.trans (hc.almostComplex_eq_of_le z hz)
+  · have hz' : z.1 ≤ -max R (Rd + 1) ∨ max R (Rd + 1) ≤ z.1 := by
+      rwa [mem_Ioo, not_and_or, not_lt, not_lt] at hz
+    exact (hmoved z (hRd z hz')).2.1.trans (hc.hamiltonianS_eq_zero z hz)
+  · exact (hmoved z (hRd z (.inl hz))).2.2.trans (hc.hamiltonianT_eq_of_le_neg z hz)
+  · exact (hmoved z (hRd z (.inr hz))).2.2.trans (hc.hamiltonianT_eq_of_le z hz)
+
+/-- The data of a path of Floer data, read at the target point moved by a `C³` path of maps `d`,
+with `K_t` corrected by `-ω(∂t d, ·)`, are `C¹`, with `C²` Hamiltonians, when the original data
+are. -/
+private theorem contDiff_comp_add_right (ω : SymplecticForm F)
+    {J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks Kt : ℝ × (ℝ × ℝ) → F → ℝ}
+    {d : ℝ × (ℝ × ℝ) → F}
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt)) (hd : ContDiff ℝ 3 d) :
+    (ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦
+      (J p.1 (p.2 + d p.1)).toLinearMap.toContinuousLinearMap) ∧
+    ContDiff ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)) ∧
+    ContDiff ℝ 2 (uncurry fun (p : ℝ × (ℝ × ℝ)) y ↦ Kt p (y + d p) -
+      ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y) := by
+  -- The `t`-derivative of the maps of the path is `C²` jointly in the parameter and the point.
+  have hc : ContDiff ℝ 2 fun p : ℝ × (ℝ × ℝ) ↦
+      fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag := contDiff_iff_contDiffAt.2 fun _ ↦
+    hd.contDiffAt.fderiv_snd_apply (m := 2) (by norm_num) stdComplexLineImag
+  refine ⟨contDiff_iff_contDiffAt.2 fun _ ↦ ?_, contDiff_iff_contDiffAt.2 fun _ ↦ ?_,
+    contDiff_iff_contDiffAt.2 fun _ ↦ ?_⟩
+  · exact hJ.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt
+  · exact hKs.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt
+  · exact (hKt.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt).sub
+      (ω.contDiffAt_apply_comp (hc.comp contDiff_fst).contDiffAt contDiffAt_snd)
+
+/-- The member at `μ` of a path of Floer data, cylindrical near the ends along the map
+`u + d(μ, ·)` for a path of maps `d` vanishing for `|s| ≥ R_d`, read at the target point moved by
+`d(μ, ·)` with `K_t` corrected by `-ω(∂t d(μ, ·), ·)`, is cylindrical near the ends along `u`
+(`isCylindricalNearEnds_comp_add_right`), given the regularity of the moved path of data
+(`contDiff_comp_add_right`). -/
+private theorem isCylindricalNearEnds_path_comp_add_right (ω : SymplecticForm F) {μ : ℝ}
+    {J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks Kt : ℝ × (ℝ × ℝ) → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R Rd : ℝ}
+    {u : ℝ × ℝ → F} {d : ℝ × (ℝ × ℝ) → F}
+    (hc : Floer.IsCylindricalNearEnds (fun w ↦ J (μ, w)) (fun w ↦ Ks (μ, w))
+      (fun w ↦ Kt (μ, w)) Jm Jp Hm Hp R fun w ↦ u w + d (μ, w))
+    (hd₀ : ∀ μ (w : ℝ × ℝ), Rd ≤ |w.1| → d (μ, w) = 0)
+    (hJ' : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦
+      (J p.1 (p.2 + d p.1)).toLinearMap.toContinuousLinearMap)
+    (hKs' : ContDiff ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)))
+    (hKt' : ContDiff ℝ 2 (uncurry fun (p : ℝ × (ℝ × ℝ)) y ↦ Kt p (y + d p) -
+      ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)) :
+    Floer.IsCylindricalNearEnds (fun w y ↦ J (μ, w) (y + d (μ, w)))
+      (fun w y ↦ Ks (μ, w) (y + d (μ, w)))
+      (fun w y ↦ Kt (μ, w) (y + d (μ, w)) -
+        ω (fderiv ℝ (fun w' ↦ d (μ, w')) w stdComplexLineImag) y) Jm Jp Hm Hp
+      (max R (Rd + 1)) u :=
+  isCylindricalNearEnds_comp_add_right ω (d := fun w ↦ d (μ, w)) hc (hd₀ μ)
+    (fun _ ↦ hJ'.contDiffAt.comp_prodMap_prodMk_right)
+    (fun _ ↦ hKs'.contDiffAt.comp_prodMap_prodMk_right)
+    (fun _ ↦ hKt'.contDiffAt.comp_prodMap_prodMk_right)
+
+/-- Along the map `u + d(μ, ·)`, the operator of a path of Floer data at `μ` is the operator along
+`u` of the data read at the target point moved by `d(μ, ·)`, with `K_t` corrected by
+`-ω(∂t d(μ, ·), ·)` (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`). -/
+private theorem floerSobolevOperator_fun_add_path (ω : SymplecticForm F)
+    (J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F) (Ks : ℝ × (ℝ × ℝ) → F → ℝ)
+    {Kt : ℝ × (ℝ × ℝ) → F → ℝ} {u : ℝ × ℝ → F} {d : ℝ × (ℝ × ℝ) → F}
+    (hKt : ContDiff ℝ 2 (uncurry Kt)) (hu : ContDiff ℝ 1 u) (hd : ContDiff ℝ 1 d) (μ : ℝ) :
+    ω.floerSobolevOperator 2 (fun w y ↦ (J (μ, w) y).toLinearMap.toContinuousLinearMap)
+        (fun w ↦ Ks (μ, w)) (fun w ↦ Kt (μ, w)) (fun w ↦ u w + d (μ, w)) =
+      ω.floerSobolevOperator 2
+        (fun w y ↦ (J (μ, w) (y + d (μ, w))).toLinearMap.toContinuousLinearMap)
+        (fun w y ↦ Ks (μ, w) (y + d (μ, w)))
+        (fun w y ↦ Kt (μ, w) (y + d (μ, w)) -
+          ω (fderiv ℝ (fun w' ↦ d (μ, w')) w stdComplexLineImag) y) u :=
+  ω.floerSobolevOperator_fun_add_eq_comp_add_right 2 _ _ _ (hu.differentiable one_ne_zero)
+    ((hd.comp (contDiff_prodMk_right μ)).differentiable one_ne_zero) fun z ↦
+      Eventually.of_forall fun y ↦
+        ((hKt.comp (contDiff_prodMk_right (μ, z))).differentiable (by norm_num)) y
+
+/-- **Orientation transport for the linearized Floer operator along paths of data and maps
+depends only on the endpoints.** Let `F`, `ω`, the end Hamiltonians `H±`, their nondegenerate
+orbits `x±` and the map `u` asymptotic to them be as in
+`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_congr`. Let
+`μ ↦ (J_{i,μ}, K_{s,i,μ}, K_{t,i,μ})`, `i = 1, 2`, be two paths of Floer data as there, except that
+the data of the `i`-th path at `μ` are cylindrical near the ends along the map `u + d_i(μ, ·)`, and
+let `d_i` be `C³` and vanish for `|s| ≥ R_d`, so that the maps `u + d_i(μ, ·)` agree with `u` near
+the ends; they need not solve the Floer equation. Suppose the two paths have the same data and the
+same maps at `μ = a` and at `μ = b`. Then transporting an orientation of the determinant line of
+`D_{u + d_1(a, ·)}` to `b` along the first path of data and maps, and along the second, gives the
+same orientation of the determinant line at `b`, once the determinant lines of the equal operators
+of the two paths at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`.
+
+The continuity and the Fredholm property of the two paths of operators (`hT_i`, `hF_i`) can be
+discharged by rewriting with `TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`
+and applying `TauCeti.SymplecticForm.continuousOn_floerSobolevOperator_family` and
+`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`. -/
+theorem detLineOrientationTransport_floerSobolevOperator_fun_add_congr (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    {J₁ J₂ : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → F → ℝ}
+    {Jm₁ Jp₁ Jm₂ Jp₂ : ℝ → ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R₁ R₂ Rd : ℝ}
+    {u : ℝ × ℝ → F} {d₁ d₂ : ℝ × (ℝ × ℝ) → F} {a b : ℝ}
+    (hcyl₁ : ∀ μ ∈ uIcc a b, Floer.IsCylindricalNearEnds (fun w ↦ J₁ (μ, w))
+      (fun w ↦ Ks₁ (μ, w)) (fun w ↦ Kt₁ (μ, w)) (Jm₁ μ) (Jp₁ μ) Hm Hp R₁
+      fun w ↦ u w + d₁ (μ, w))
+    (hcyl₂ : ∀ μ ∈ uIcc a b, Floer.IsCylindricalNearEnds (fun w ↦ J₂ (μ, w))
+      (fun w ↦ Ks₂ (μ, w)) (fun w ↦ Kt₂ (μ, w)) (Jm₂ μ) (Jp₂ μ) Hm Hp R₂
+      fun w ↦ u w + d₂ (μ, w))
+    (hJ₁ : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J₁ p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJ₂ : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J₂ p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs₁ : ContDiff ℝ 2 (uncurry Ks₁)) (hKt₁ : ContDiff ℝ 2 (uncurry Kt₁))
+    (hKs₂ : ContDiff ℝ 2 (uncurry Ks₂)) (hKt₂ : ContDiff ℝ 2 (uncurry Kt₂))
+    (hJc₁ : ∀ p y, ω.Compatible (J₁ p y)) (hJc₂ : ∀ p y, ω.Compatible (J₂ p y))
+    (hu : ContDiff ℝ 1 u) (hd₁ : ContDiff ℝ 3 d₁) (hd₂ : ContDiff ℝ 3 d₂)
+    (hd₁₀ : ∀ μ (w : ℝ × ℝ), Rd ≤ |w.1| → d₁ (μ, w) = 0)
+    (hd₂₀ : ∀ μ (w : ℝ × ℝ), Rd ≤ |w.1| → d₂ (μ, w) = 0)
+    {Km : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    {Kp : ℝ≥0} (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1))
+    (hJa : ∀ w, J₁ (a, w) = J₂ (a, w)) (hKsa : ∀ w, Ks₁ (a, w) = Ks₂ (a, w))
+    (hKta : ∀ w, Kt₁ (a, w) = Kt₂ (a, w)) (hda : ∀ w, d₁ (a, w) = d₂ (a, w))
+    (hJb : ∀ w, J₁ (b, w) = J₂ (b, w)) (hKsb : ∀ w, Ks₁ (b, w) = Ks₂ (b, w))
+    (hKtb : ∀ w, Kt₁ (b, w) = Kt₂ (b, w)) (hdb : ∀ w, d₁ (b, w) = d₂ (b, w))
+    (hT₁ : ContinuousOn (fun μ ↦ ω.floerSobolevOperator 2
+      (fun w y ↦ (J₁ (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks₁ (μ, w))
+      (fun w ↦ Kt₁ (μ, w)) fun w ↦ u w + d₁ (μ, w)) (uIcc a b))
+    (hF₁ : ∀ μ ∈ uIcc a b, (ω.floerSobolevOperator 2
+      (fun w y ↦ (J₁ (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks₁ (μ, w))
+      (fun w ↦ Kt₁ (μ, w)) fun w ↦ u w + d₁ (μ, w)).IsFredholm)
+    (hT₂ : ContinuousOn (fun μ ↦ ω.floerSobolevOperator 2
+      (fun w y ↦ (J₂ (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks₂ (μ, w))
+      (fun w ↦ Kt₂ (μ, w)) fun w ↦ u w + d₂ (μ, w)) (uIcc a b))
+    (hF₂ : ∀ μ ∈ uIcc a b, (ω.floerSobolevOperator 2
+      (fun w y ↦ (J₂ (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks₂ (μ, w))
+      (fun w ↦ Kt₂ (μ, w)) fun w ↦ u w + d₂ (μ, w)).IsFredholm) :
+    detLineOrientationTransport a b hT₂ hF₂ ∘
+        Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta, hda])) =
+      Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hKsb, hKtb, hdb])) ∘
+        detLineOrientationTransport a b hT₁ hF₁ := by
+  -- Along `u` the paths of moved data have the operators of the original paths.
+  have hop₁ (μ : ℝ) :=
+    floerSobolevOperator_fun_add_path ω J₁ Ks₁ hKt₁ hu (hd₁.of_le (by norm_num)) μ
+  have hop₂ (μ : ℝ) :=
+    floerSobolevOperator_fun_add_path ω J₂ Ks₂ hKt₂ hu (hd₂.of_le (by norm_num)) μ
+  obtain ⟨hJ₁', hKs₁', hKt₁'⟩ := contDiff_comp_add_right ω hJ₁ hKs₁ hKt₁ hd₁
+  obtain ⟨hJ₂', hKs₂', hKt₂'⟩ := contDiff_comp_add_right ω hJ₂ hKs₂ hKt₂ hd₂
+  have key := detLineOrientationTransport_floerSobolevOperator_congr ω hω
+    (J₁ := fun p y ↦ J₁ p (y + d₁ p)) (J₂ := fun p y ↦ J₂ p (y + d₂ p))
+    (Ks₁ := fun p y ↦ Ks₁ p (y + d₁ p)) (Ks₂ := fun p y ↦ Ks₂ p (y + d₂ p))
+    (Kt₁ := fun p y ↦ Kt₁ p (y + d₁ p) -
+      ω (fderiv ℝ (fun w ↦ d₁ (p.1, w)) p.2 stdComplexLineImag) y)
+    (Kt₂ := fun p y ↦ Kt₂ p (y + d₂ p) -
+      ω (fderiv ℝ (fun w ↦ d₂ (p.1, w)) p.2 stdComplexLineImag) y)
+    (fun μ hμ ↦ isCylindricalNearEnds_path_comp_add_right ω (hcyl₁ μ hμ) hd₁₀ hJ₁' hKs₁' hKt₁')
+    (fun μ hμ ↦ isCylindricalNearEnds_path_comp_add_right ω (hcyl₂ μ hμ) hd₂₀ hJ₂' hKs₂' hKt₂')
+    hJ₁' hJ₂' hKs₁' hKt₁' hKs₂' hKt₂'
+    (fun p y ↦ hJc₁ p _) (fun p y ↦ hJc₂ p _) hu hXm hHm hHmper hxm hxmper hndm huxm hδm hXp hHp
+    hHpper hxp hxpper hndp huxp hδp (fun w ↦ by simp only [hJa, hda])
+    (fun w ↦ by simp only [hKsa, hda]) (fun w ↦ by simp only [hKta, hda])
+    (fun w ↦ by simp only [hJb, hdb]) (fun w ↦ by simp only [hKsb, hdb])
+    (fun w ↦ by simp only [hKtb, hdb]) (hT₁.congr fun μ _ ↦ (hop₁ μ).symm)
+    (fun μ hμ ↦ hop₁ μ ▸ hF₁ μ hμ) (hT₂.congr fun μ _ ↦ (hop₂ μ).symm)
+    (fun μ hμ ↦ hop₂ μ ▸ hF₂ μ hμ)
+  -- Transport along the original paths is transport along the paths of moved data.
+  exact detLineOrientationTransport_comp_map_eq_map_comp_of_forall_eq hop₁ hop₂ key
+
+/-- **Orientation transport around a loop of Floer data and maps is trivial.** Under the
+hypotheses of
+`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_fun_add_congr` on a single
+path `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` of Floer data and a single path `μ ↦ u + d(μ, ·)` of maps, with
+the same data and the same map at `μ = a` and at `μ = b`, transporting an orientation of the
+determinant line of `D_{u + d(a, ·)}` from `a` to `b` along the path is the identification of the
+determinant lines of the equal operators at `a` and at `b`. So the determinant lines of the
+linearized Floer operator are orientable over every loop of Floer data with fixed end Hamiltonians
+and of maps `u + d(μ, ·)` with `d` vanishing for `|s| ≥ R_d`. -/
+theorem detLineOrientationTransport_floerSobolevOperator_fun_add_eq_map (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    {J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks Kt : ℝ × (ℝ × ℝ) → F → ℝ}
+    {Jm Jp : ℝ → ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R Rd : ℝ}
+    {u : ℝ × ℝ → F} {d : ℝ × (ℝ × ℝ) → F} {a b : ℝ}
+    (hcyl : ∀ μ ∈ uIcc a b, Floer.IsCylindricalNearEnds (fun w ↦ J (μ, w))
+      (fun w ↦ Ks (μ, w)) (fun w ↦ Kt (μ, w)) (Jm μ) (Jp μ) Hm Hp R fun w ↦ u w + d (μ, w))
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
+    (hJc : ∀ p y, ω.Compatible (J p y)) (hu : ContDiff ℝ 1 u) (hd : ContDiff ℝ 3 d)
+    (hd₀ : ∀ μ (w : ℝ × ℝ), Rd ≤ |w.1| → d (μ, w) = 0)
+    {Km : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    {Kp : ℝ≥0} (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1))
+    (hJab : ∀ w, J (a, w) = J (b, w)) (hKsab : ∀ w, Ks (a, w) = Ks (b, w))
+    (hKtab : ∀ w, Kt (a, w) = Kt (b, w)) (hdab : ∀ w, d (a, w) = d (b, w))
+    (hT : ContinuousOn (fun μ ↦ ω.floerSobolevOperator 2
+      (fun w y ↦ (J (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks (μ, w))
+      (fun w ↦ Kt (μ, w)) fun w ↦ u w + d (μ, w)) (uIcc a b))
+    (hF : ∀ μ ∈ uIcc a b, (ω.floerSobolevOperator 2
+      (fun w y ↦ (J (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks (μ, w))
+      (fun w ↦ Kt (μ, w)) fun w ↦ u w + d (μ, w)).IsFredholm) :
+    ∀ o, detLineOrientationTransport a b hT hF o =
+      Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJab, hKsab, hKtab, hdab])) o := by
+  intro o
+  have hT₀ := hF a left_mem_uIcc
+  -- Compare the path with the constant path at the data and the map at `a`, along which transport
+  -- is the identity: its operator at `μ` is that at `a`.
+  have hconst (μ : ℝ) :
+      ω.floerSobolevOperator 2 (fun w y ↦ (J (a, (μ, w).2) y).toLinearMap.toContinuousLinearMap)
+          (fun w ↦ Ks (a, (μ, w).2)) (fun w ↦ Kt (a, (μ, w).2)) (fun w ↦ u w + d (a, (μ, w).2)) =
+        ω.floerSobolevOperator 2 (fun w y ↦ (J (a, w) y).toLinearMap.toContinuousLinearMap)
+          (fun w ↦ Ks (a, w)) (fun w ↦ Kt (a, w)) fun w ↦ u w + d (a, w) := by
+    simp only
+  have hg : ContDiff ℝ ⊤ fun p : ℝ × (ℝ × ℝ) ↦ (a, p.2) := contDiff_const.prodMk contDiff_snd
+  have hg' : ContDiff ℝ ⊤ fun p : (ℝ × (ℝ × ℝ)) × F ↦ ((a, p.1.2), p.2) :=
+    (contDiff_const.prodMk contDiff_fst.snd).prodMk contDiff_snd
+  have key := detLineOrientationTransport_floerSobolevOperator_fun_add_congr ω hω
+    (J₂ := fun p ↦ J (a, p.2)) (Ks₂ := fun p ↦ Ks (a, p.2)) (Kt₂ := fun p ↦ Kt (a, p.2))
+    (d₂ := fun p ↦ d (a, p.2)) (Jm₂ := fun _ ↦ Jm a) (Jp₂ := fun _ ↦ Jp a) hcyl
+    (fun _ _ ↦ hcyl a left_mem_uIcc) hJ (hJ.comp (hg'.of_le le_top)) hKs hKt
+    (hKs.comp (hg'.of_le le_top)) (hKt.comp (hg'.of_le le_top)) hJc (fun p ↦ hJc (a, p.2)) hu hd
+    (hd.comp (hg.of_le le_top)) hd₀ (fun _ ↦ hd₀ a) hXm hHm hHmper hxm hxmper hndm huxm hδm hXp
+    hHp hHpper hxp hxpper hndp huxp hδp (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (fun w ↦ (hJab w).symm) (fun w ↦ (hKsab w).symm) (fun w ↦ (hKtab w).symm)
+    (fun w ↦ (hdab w).symm) hT hF (continuousOn_const.congr fun μ _ ↦ hconst μ)
+    (fun μ _ ↦ by rw [hconst μ]; exact hT₀)
+  exact detLineOrientationTransport_eq_map_of_comp_eq_of_forall_eq hT _ _ _
+    (fun μ _ ↦ (hconst μ).trans (hconst a).symm) _ _ key o
+
+end Map
 
 end TauCeti.SymplecticForm

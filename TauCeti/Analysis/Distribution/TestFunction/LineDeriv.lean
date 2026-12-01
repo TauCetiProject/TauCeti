@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
+import TauCeti.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.Calculus.Gradient.Basic
@@ -38,6 +39,8 @@ test function on `Ω` whose gradient obeys the product rule.
 * `TestFunction.lineDerivOp_apply_eq_fderiv`, `TestFunction.coe_lineDerivOp_eq_fderiv`:
   `∂_{v} φ x = Dφ(x) v`.
 * `TestFunction.tsupport_lineDerivOp_subset`: `∂_{v} φ` is supported in the support of `φ`.
+* `TestFunction.exists_lineDerivOp_apply_ne_zero`: a nonzero test function has a nonzero
+  derivative in every nonzero direction.
 * `TestFunction.norm_iteratedFDeriv_lineDerivOp_le`: the derivatives of order at most `r` of
   `∂_{v} φ` are bounded by `‖v‖` times a bound on those of order at most `r + 1` of `φ`.
 * `TestFunction.smul_fderiv_apply_eq_of_eqOn_one`: a first derivative of `φ` is unchanged by a
@@ -89,12 +92,13 @@ theorem lineDerivOp_apply (φ : 𝓓(Ω, F)) (v x : E) : ∂_{v} φ x = lineDeri
 /-- The derivative of the restriction `t ↦ ψ (y + t • e)` of a test function to a line is the
 directional derivative of `ψ` along the line. This holds at every smoothness `n` and for every
 codomain, with both sides `0` when the restriction `s ↦ ψ (y + s • e)` is not differentiable at
-`t`. -/
-@[simp]
+`t`. This is not a simp lemma, since `lineTestFunction_apply` rewrites its left-hand side: `simp`
+only exposes the derivative `deriv (fun s => ψ (y + s • e)) t` of the line restriction, and
+`TauCeti.deriv_comp_add_smul_eq_lineDeriv` must then be supplied explicitly, as in
+`simp [TauCeti.deriv_comp_add_smul_eq_lineDeriv]`. -/
 theorem deriv_lineTestFunction {n : ℕ∞} (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) (t : ℝ) :
     deriv (ψ.lineTestFunction y e he) t = lineDeriv ℝ ψ (y + t • e) e := by
-  rw [show ⇑(ψ.lineTestFunction y e he) = fun s : ℝ => ψ (y + s • e) from
-    funext (lineTestFunction_apply ψ y e he)]
+  rw [lineTestFunction_apply]
   exact TauCeti.deriv_comp_add_smul_eq_lineDeriv (ψ : E → F) y e t
 
 /-- The directional derivative of a test function is its Fréchet derivative applied to the
@@ -113,6 +117,15 @@ theorem tsupport_lineDerivOp_subset (φ : 𝓓(Ω, F)) (v : E) :
     tsupport (∂_{v} φ : 𝓓(Ω, F)) ⊆ tsupport φ := by
   rw [coe_lineDerivOp_eq_fderiv]
   exact tsupport_fderiv_apply_subset ℝ v
+
+/-- A nonzero test function has a nonzero derivative in every nonzero direction `v`: a compactly
+supported function whose derivative along `v` vanishes identically is zero. -/
+theorem exists_lineDerivOp_apply_ne_zero {φ : 𝓓(Ω, F)} (hφ : φ ≠ 0) {v : E} (hv : v ≠ 0) :
+    ∃ x, ∂_{v} φ x ≠ 0 := by
+  by_contra! h0
+  exact hφ (ext fun x ↦ φ.hasCompactSupport.eq_zero_of_fderiv_apply_eq_zero (𝕂 := ℝ)
+    (φ.contDiff.differentiable (by simp)) hv
+    (fun w ↦ by rw [← lineDerivOp_apply_eq_fderiv, h0]) x)
 
 /-- The derivatives of order at most `r` of `∂_v φ` are bounded by `‖v‖` times a bound on the
 derivatives of order at most `r + 1` of `φ`. -/
