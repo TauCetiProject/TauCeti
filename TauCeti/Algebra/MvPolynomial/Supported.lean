@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
-import Mathlib.Algebra.MvPolynomial.Variables
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.MvPolynomial.Rename
 
 /-!
-# Linear maps and partial derivatives on polynomials supported on a set of variables
+# Polynomials supported on a set of variables: linear maps, derivatives, restriction
 
 A polynomial in `MvPolynomial.supported R s` is a linear combination of the monomials in the
 variables of `s`, so two linear maps agree on it once they agree on these monomials
@@ -29,9 +28,9 @@ other variables to zero. It keeps exactly the monomials all of whose variables l
 (`MvPolynomial.restrictVars_eq_self_iff`). Polynomials given on the variables of each set of a
 family `A b`, which agree on the variables of every intersection `A b ∩ A b'`, are the restrictions
 of one polynomial when there are finitely many variables
-(`MvPolynomial.exists_forall_restrictVars_eq`). For the vertex sets of the facets of a simplicial
-complex this describes the Stanley–Reisner ring as a ring of compatible families of polynomials
-on its facets.
+(`MvPolynomial.exists_forall_restrictVars_eq`). This is the gluing step used in
+`TauCeti.Toric.mem_range_vertexRestriction_iff` to describe the image of the restriction of a
+facet ring to the vertices of a polytope.
 
 ## References
 
@@ -94,21 +93,6 @@ theorem restrictVars_X_of_mem {i : σ} (hi : i ∈ s) : restrictVars R s (X i) =
 theorem restrictVars_X_of_notMem {i : σ} (hi : i ∉ s) : restrictVars R s (X i) = 0 := by
   simp [restrictVars_def, hi]
 
-/-- A monomial all of whose variables lie in `s` is kept. -/
-theorem restrictVars_monomial_of_subset {d : σ →₀ ℕ} (hd : ↑d.support ⊆ s) (r : R) :
-    restrictVars R s (monomial d r) = monomial d r := by
-  rw [restrictVars_def, aeval_monomial, monomial_eq, algebraMap_eq]
-  congr 1
-  exact Finsupp.prod_congr fun i hi ↦ by rw [Set.indicator_of_mem (hd hi)]
-
-/-- A monomial with a variable outside `s` is sent to zero. -/
-theorem restrictVars_monomial_of_not_subset {d : σ →₀ ℕ} (hd : ¬↑d.support ⊆ s) (r : R) :
-    restrictVars R s (monomial d r) = 0 := by
-  obtain ⟨i, hi, his⟩ := Set.not_subset.1 hd
-  rw [restrictVars_def, aeval_monomial, Finsupp.prod]
-  refine mul_eq_zero_of_right _ (Finset.prod_eq_zero hi ?_)
-  rw [Set.indicator_of_notMem his, zero_pow (Finsupp.mem_support_iff.1 hi)]
-
 /-- `restrictVars R s` is Mathlib's `MvPolynomial.killCompl` onto the polynomials in the variables
 of `s`, followed by the inclusion of these polynomials back into `MvPolynomial σ R`. -/
 theorem rename_killCompl_subtypeVal (p : MvPolynomial σ R) :
@@ -122,6 +106,20 @@ theorem rename_killCompl_subtypeVal (p : MvPolynomial σ R) :
       killCompl_rename_app, rename_X]
   · rw [AlgHom.comp_apply, restrictVars_X_of_notMem hj, killCompl_X_of_notMem_range _ (by simpa),
       map_zero]
+
+/-- A monomial all of whose variables lie in `s` is kept. -/
+theorem restrictVars_monomial_of_subset {d : σ →₀ ℕ} (hd : ↑d.support ⊆ s) (r : R) :
+    restrictVars R s (monomial d r) = monomial d r := by
+  rw [restrictVars_def, aeval_monomial, monomial_eq, algebraMap_eq]
+  congr 1
+  exact Finsupp.prod_congr fun i hi ↦ by rw [Set.indicator_of_mem (hd hi)]
+
+/-- A monomial with a variable outside `s` is sent to zero. -/
+theorem restrictVars_monomial_of_not_subset {d : σ →₀ ℕ} (hd : ¬↑d.support ⊆ s) (r : R) :
+    restrictVars R s (monomial d r) = 0 := by
+  obtain ⟨i, hi, his⟩ := Set.not_subset.1 hd
+  rw [← rename_killCompl_subtypeVal, killCompl_monomial_eq_zero_of_notMem_range _ r hi (by simpa),
+    map_zero]
 
 /-- **The coefficients of `restrictVars R s p`**: those of `p` at the monomials all of whose
 variables lie in `s`, and zero elsewhere. -/
@@ -148,24 +146,18 @@ theorem restrictVars_restrictVars (p : MvPolynomial σ R) :
   simp only [coeff_restrictVars, Set.subset_inter_iff]
   split_ifs <;> tauto
 
+theorem restrictVars_mem_supported (p : MvPolynomial σ R) :
+    restrictVars R s p ∈ supported R s := by
+  rw [← rename_killCompl_subtypeVal, supported_eq_range_rename]
+  exact AlgHom.mem_range_self _ _
+
 /-- `restrictVars R s` fixes exactly the polynomials in the variables of `s`. -/
 theorem restrictVars_eq_self_iff {p : MvPolynomial σ R} :
     restrictVars R s p = p ↔ p ∈ supported R s := by
-  classical
-  rw [mem_supported]
-  refine ⟨fun h i hi ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨d, hd, hid⟩ := (mem_vars_iff_mem_support i).1 hi
-    rw [← h, mem_support_iff, coeff_restrictVars] at hd
-    exact (ite_ne_right_iff.1 hd).1 hid
-  · ext d
-    rw [coeff_restrictVars, ite_eq_left_iff]
-    intro hd
-    by_contra hne
-    exact hd ((Finset.coe_subset.2 (support_subset_vars_of_mem_support
-      (mem_support_iff.2 (Ne.symm hne)))).trans h)
-
-theorem restrictVars_mem_supported (p : MvPolynomial σ R) : restrictVars R s p ∈ supported R s :=
-  restrictVars_eq_self_iff.1 (by rw [restrictVars_restrictVars, Set.inter_self])
+  refine ⟨fun h ↦ h ▸ restrictVars_mem_supported p, fun h ↦ ?_⟩
+  rw [supported_eq_range_rename] at h
+  obtain ⟨q, rfl⟩ := (AlgHom.mem_range _).1 h
+  rw [← rename_killCompl_subtypeVal, killCompl_rename_app]
 
 /-- `restrictVars R s p` vanishes exactly when every monomial of `p` has a variable outside `s`. -/
 theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
@@ -179,10 +171,10 @@ theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
     · exact (notMem_support_iff.1 fun hd ↦ h d hd hds).trans (by simp)
     · simp
 
-/-- **Gluing polynomials along a family of sets of variables.** Let `A b` be a family of sets of
-variables, finitely many in all, and let `f b` be a polynomial in the variables of `A b` for
-each `b`. If `f b` and `f b'` agree on the variables of `A b ∩ A b'`, then the `f b` are the
-restrictions of a single polynomial. -/
+/-- **Gluing polynomials along a family of sets of variables.** Suppose there are finitely many
+variables, let `A b` be any family of sets of variables, and let `f b` be a polynomial in the
+variables of `A b` for each `b`. If `f b` and `f b'` agree on the variables of `A b ∩ A b'`, then
+the `f b` are the restrictions of a single polynomial. -/
 theorem exists_forall_restrictVars_eq [Finite σ] {β : Type*} (A : β → Set σ)
     (f : β → MvPolynomial σ R) (hf : ∀ b, restrictVars R (A b) (f b) = f b)
     (h : ∀ b b', restrictVars R (A b ∩ A b') (f b) = restrictVars R (A b ∩ A b') (f b')) :
