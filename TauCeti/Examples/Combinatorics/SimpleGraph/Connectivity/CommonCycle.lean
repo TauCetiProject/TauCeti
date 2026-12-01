@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CommonCycle
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.BlockCut.Forest
 public import TauCeti.Examples.Combinatorics.Graph.BlockCut
 
 /-!
@@ -54,16 +54,8 @@ private theorem mem_firstCycle_support_iff (x : V(graph)) :
   rcases x with ⟨i, hi⟩
   fin_cases i <;> simp [firstCycle, mem_firstTriangle, v, vertex]
 
-private def graphIso : G ≃g trianglesSharingVertex where
-  toEquiv :=
-    { toFun := Subtype.val
-      invFun := v
-      left_inv := fun _ ↦ Subtype.ext rfl
-      right_inv := fun _ ↦ rfl }
-  map_rel_iff' := toSimpleGraph_adj.symm
-
 /-- Every two vertices of the first triangle lie on a common cycle. -/
-theorem exists_isCycle_of_mem_firstTriangle {x y : V(graph)}
+theorem exists_isCycle_mem_support_of_mem_firstTriangle {x y : V(graph)}
     (hx : x ∈ firstTriangle) (hy : y ∈ firstTriangle) :
     ∃ c : graph.toSimpleGraph.Walk x x, c.IsCycle ∧ y ∈ c.support := by
   have hxc : x ∈ firstCycle.support := (mem_firstCycle_support_iff x).2 hx
@@ -73,22 +65,19 @@ theorem exists_isCycle_of_mem_firstTriangle {x y : V(graph)}
 
 /-- Vertex `1` of the first triangle and edge `s(3, 4)` of the second triangle do not lie on a
 common cycle. -/
-private theorem not_exists_isCycle_vertex_one_edge_three_four :
+private theorem not_exists_isCycle_vertex_one_mem_edges_three_four :
     ¬∃ c : graph.toSimpleGraph.Walk (vertex 1) (vertex 1),
       c.IsCycle ∧ s(vertex 3, vertex 4) ∈ c.edges := by
   rintro ⟨c, hc, hedge⟩
   have hthree : v 3 ∈ c.support := c.fst_mem_support_of_mem_edges hedge
-  have hfirst_ne_second : firstTriangle ≠ secondTriangle := firstTriangle_ne_secondTriangle
   have hzero_first : v 0 ∈ firstTriangle := by simp [v]
   have hzero_second : v 0 ∈ secondTriangle := by simp [v]
   have hone_first : v 1 ∈ firstTriangle := by simp [v]
   have hthree_second : v 3 ∈ secondTriangle := by simp [v]
-  have hzero_take : v 0 ∈ (c.takeUntil (v 3) hthree).support :=
-    isBlock_firstTriangle.mem_support_of_ne isBlock_secondTriangle hfirst_ne_second
-      hzero_first hzero_second hone_first hthree_second _
-  have hzero_drop : v 0 ∈ (c.dropUntil (v 3) hthree).reverse.support :=
-    isBlock_firstTriangle.mem_support_of_ne isBlock_secondTriangle hfirst_ne_second
-      hzero_first hzero_second hone_first hthree_second _
+  have key := isBlock_firstTriangle.mem_support_of_ne isBlock_secondTriangle
+    firstTriangle_ne_secondTriangle hzero_first hzero_second hone_first hthree_second
+  have hzero_take : v 0 ∈ (c.takeUntil (v 3) hthree).support := key _
+  have hzero_drop : v 0 ∈ (c.dropUntil (v 3) hthree).reverse.support := key _
   have hdisjoint := hc.takeUntil_internallyDisjoint_dropUntil_reverse hthree
   rcases Walk.internallyDisjoint_def.mp hdisjoint (v 0) hzero_take hzero_drop with
     hzero_one | hzero_three
@@ -97,18 +86,14 @@ private theorem not_exists_isCycle_vertex_one_edge_three_four :
 
 /-- The two-triangle graph is connected but not two-vertex-connected, and the explicit
 vertex–edge obstruction above witnesses the failed common-cycle condition. -/
-theorem connected_not_isVertexConnected_two_and_not_exists_common_cycle :
+theorem connected_and_not_isVertexConnected_two_and_not_exists_isCycle_mem_edges :
     graph.toSimpleGraph.Connected ∧ ¬graph.toSimpleGraph.IsVertexConnected 2 ∧
       ¬∃ c : graph.toSimpleGraph.Walk (vertex 1) (vertex 1),
         c.IsCycle ∧ s(vertex 3, vertex 4) ∈ c.edges := by
-  have hconnected : trianglesSharingVertex.Connected :=
-    (Graph.connected_ofSimpleGraph_iff trianglesSharingVertex).mp
-      (Graph.componentCount_eq_one_iff.mp trianglesSharingVertex_componentCount)
-  refine ⟨graphIso.connected_iff.mpr hconnected, ?_,
-    not_exists_isCycle_vertex_one_edge_three_four⟩
+  refine ⟨SimpleGraph.blockCutGraph_isTree_iff.mp blockCutGraph_isTree, ?_,
+    not_exists_isCycle_vertex_one_mem_edges_three_four⟩
   intro htwo
-  exact (isVertexConnected_two_iff.mp htwo).2.2 (v 0)
-    ((graph.isCutVertex_iff_toSimpleGraph_isCutVertex (mem_vertexSet 0)).mp
-      (isCutVertex_iff.mpr rfl))
+  exact (isVertexConnected_two_iff.mp htwo).2.2 (vertex 0)
+    (coe_sharedCutVertex ▸ sharedCutVertex.property)
 
 end TauCeti.Examples.TrianglesSharingVertexCommonCycle
