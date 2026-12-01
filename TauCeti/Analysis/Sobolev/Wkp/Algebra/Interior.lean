@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Algebra
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Sobolev.Wkp.Extension
-import TauCeti.Analysis.Sobolev.Wkp.Leibniz
+import TauCeti.Analysis.Sobolev.Wkp.CompactSupport
 
 /-!
 # Interior products in `W^{k,p}(Ω)` for `k p > dim E`
@@ -27,11 +25,10 @@ compact manifold, read in finitely many charts, needs.
 
 ## The argument
 
-Choose a smooth cutoff `ψ` with compact support inside `Ω`, equal to `1` near `closure Q`. Then
-`ψ u` lies in `W^{k,p}(Ω)` (`TauCeti.Wkp.exists_value_ae_eq_mul_of_hasCompactSupport`) and vanishes
-off the closed set `tsupport ψ ⊆ Ω`, so its extension by zero lies in `W^{k,p}(E)`
-(`TauCeti.Wkp.exists_value_ae_eq_indicator_of_isClosed`). On `Q` it agrees with `u`. The product of
-the two extensions is in `W^{k,p}(E)`, and its restriction to `Q` has value `u v` there.
+On `Q`, each of `u` and `v` agrees with an element of `W^{k,p}(E)`, its product with a smooth cutoff
+equal to `1` near `closure Q`, extended by zero
+(`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`). The product of the two extensions is in
+`W^{k,p}(E)`, and its restriction to `Q` has value `u v` there.
 
 ## Main results
 
@@ -49,27 +46,6 @@ namespace Wkp
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
-
-/-- A Sobolev function on `Ω` agrees on `Q`, an open set with compact closure inside `Ω`, with an
-element of `W^{k,p}(E)`: its product with a cutoff equal to `1` near `closure Q`, extended by
-zero. -/
-private theorem exists_value_ae_eq_of_isCompact_closure {Ω Q : Opens E}
-    (hQc : IsCompact (closure (Q : Set E))) (hQΩ : closure (Q : Set E) ⊆ Ω)
-    (u : Wkp (volume : Measure E) Ω p k) :
-    ∃ g : Wkp (volume : Measure E) ⊤ p k,
-      (value k g : E → ℝ) =ᵐ[volume.restrict (Q : Set E)] value k u := by
-  obtain ⟨ψ, hψ, -, hψ1, hψc, hψΩ⟩ := hQc.exists_contDiff_cutoff_eventuallyEq_one Ω.isOpen hQΩ
-  obtain ⟨u', hu'⟩ := exists_value_ae_eq_mul_of_hasCompactSupport k hψ hψc u
-  obtain ⟨g, hg⟩ := exists_value_ae_eq_indicator_of_isClosed (V := ⊤) (isClosed_tsupport ψ)
-    (inter_subset_right.trans hψΩ) k u' (by
-      filter_upwards [hu'] with x hx hxK
-      rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul])
-  have hQ : (Q : Set E) ⊆ Ω := subset_closure.trans hQΩ
-  refine ⟨g, ?_⟩
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 le_top) hg,
-    ae_restrict_of_ae_restrict_of_subset hQ hu',
-    ae_restrict_mem Q.isOpen.measurableSet] with x h₁ h₂ hxQ
-  rw [h₁, indicator_of_mem (hQ hxQ), h₂, (hψ1 x (subset_closure hxQ)).self_of_nhds, one_mul]
 
 /-- **Interior products in `W^{k,p}(Ω)`.** Let `k p > dim E`, let `Ω` be open and let `Q` be open
 with compact closure inside `Ω`. For `u, v ∈ W^{k,p}(Ω)`, the pointwise product of their values
