@@ -59,8 +59,8 @@ They give the zero-centred estimates for the kernel of the realization, for `Q`,
 `Q†` at `p₀`, at both rates `c` and `-c`. From these the derivative estimates follow by the
 arguments of `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ExpWeight` and, for the derivatives
 of every order, of `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv`
-(`exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`), which hold
-for every exponential weight.
+(`exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`),
+which hold for every exponential weight.
 
 ## References
 
@@ -470,7 +470,8 @@ theorem exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalRight
             volume := by
   obtain ⟨kc, kn, qc, qn, hest⟩ := exists_forall_ker_and_orthogonalRightInverse_infDist_le m hc
   obtain ⟨K, hK⟩ :=
-    exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le n kc kn qc qn
+    exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+      n kc kn qc qn
   refine ⟨K, fun x D hx hbound hsol hframe hD a t₀ hax ha M hb f ↦ ?_⟩
   obtain ⟨hkc, hkn, hqc, hqn⟩ := hest x D hx hbound hsol hframe hD (a t₀) hax
   simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]
@@ -506,7 +507,8 @@ theorem exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalKerPr
             sobolevFieldValues e z) 2 volume := by
   obtain ⟨kc, kn, qc, qn, hest⟩ := exists_forall_ker_and_orthogonalRightInverse_infDist_le m hc
   obtain ⟨K, hK⟩ :=
-    exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le n kc kn qc qn
+    exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+      n kc kn qc qn
   refine ⟨K, fun x D hx hbound hsol hframe hD a t₀ hax ha M hb e ↦ ?_⟩
   obtain ⟨hkc, hkn, hqc, hqn⟩ := hest x D hx hbound hsol hframe hD (a t₀) hax
   simp only [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]

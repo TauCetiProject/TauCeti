@@ -58,7 +58,7 @@ arbitrary weight `exp(c φ)`, from four inputs at the vortex: the costs `kc`, `k
 the kernel and the costs `qc`, `qn` of `Q` in the weighted norms at the rates `c` and `-c`. This
 gives `‖exp(c φ) Qₙ f‖₂ ≤ K Mⁿ ‖exp(c φ) f‖₂` and `‖exp(c φ) πₙ e‖₂ ≤ K Mⁿ ‖exp(c φ) e‖₂` with `K`
 depending only on `n` and the four costs
-(`exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`).
+(`exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`).
 The radial estimates above are its instance at `φ = ρ`, with the costs of a window of divisors;
 the instance at the distance to the zeros, uniform over the whole moduli space, is in
 `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred`.
@@ -82,7 +82,7 @@ with the weighted `L²` estimate of order `n`, concludes.
 
 ## Main results
 
-* `exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`:
+* `exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`:
   the weighted estimates for the derivatives of every order of the orthogonal right inverses and
   kernel projections, for an arbitrary weight, from the costs of the weight on the kernel and on
   the right inverse.
@@ -504,8 +504,9 @@ Then the `n`-th derivatives `Qₙ` and `πₙ` of `Q` and `π` at `t₀` satisfy
 
 for every `f ∈ L²` and `e ∈ H¹(ℂ)⁴`, where either side may be infinite. The constant depends only on
 `n` and on the four costs, not on the weight, the vortex or the curve. -/
-theorem exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le (n : ℕ)
-    (kc kn qc qn : ℝ≥0) :
+theorem
+    exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+    (n : ℕ) (kc kn qc qn : ℝ≥0) :
     ∃ K : ℝ≥0, ∀ {φ : ℂ → ℝ}, AEStronglyMeasurable φ μ⊤ →
       ∀ {m : ℕ} {x : ℂ → EuclideanSpace ℝ (Fin 4)}, ContDiff ℝ ∞ x → (∀ z, equation x z = 0) →
       Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
@@ -565,7 +566,8 @@ theorem exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_
           K * M ^ n * eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume := by
   obtain ⟨kc, kn, qc, qn, hest⟩ := exists_forall_ker_and_orthogonalRightInverse_le m R₀ hc
   obtain ⟨K, hK⟩ :=
-    exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le n kc kn qc qn
+    exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+      n kc kn qc qn
   refine ⟨K, fun x D hx hbound hsol hframe hD hD₀ a t₀ hax ha M hb f ↦ ?_⟩
   obtain ⟨hkc, hkn, hqc, hqn⟩ := hest x D hx hbound hsol hframe hD hD₀ (a t₀) hax
   rw [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ),
@@ -602,7 +604,8 @@ theorem exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection
             volume := by
   obtain ⟨kc, kn, qc, qn, hest⟩ := exists_forall_ker_and_orthogonalRightInverse_le m R₀ hc
   obtain ⟨K, hK⟩ :=
-    exists_forall_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le n kc kn qc qn
+    exists_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+      n kc kn qc qn
   refine ⟨K, fun x D hx hbound hsol hframe hD hD₀ a t₀ hax ha M hb e ↦ ?_⟩
   obtain ⟨hkc, hkn, hqc, hqn⟩ := hest x D hx hbound hsol hframe hD hD₀ (a t₀) hax
   rw [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ),
