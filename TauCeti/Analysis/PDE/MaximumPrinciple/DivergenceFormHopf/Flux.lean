@@ -437,48 +437,6 @@ private theorem exists_lipschitzOnWith_forall_setIntegral_matrixBilinearForm_eq
   filter_upwards [hGae] with x hx
   simp [energyIntegrand_apply, jetField_apply, hx]
 
-/-- The product of two bounded Hölder functions on `s` with the same exponent is Hölder on `s`. -/
-private theorem holderOnWith_smul_of_norm_le {X Y : Type*} [PseudoMetricSpace X]
-    [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] {f : X → ℝ} {g : X → Y} {Kf Kg Mf Mg r : ℝ≥0}
-    {s : Set X} (hf : HolderOnWith Kf r f s) (hg : HolderOnWith Kg r g s)
-    (hfb : ∀ x ∈ s, ‖f x‖ ≤ Mf) (hgb : ∀ x ∈ s, ‖g x‖ ≤ Mg) :
-    HolderOnWith (Mf * Kg + Kf * Mg) r (fun x => f x • g x) s :=
-  HolderOnWith.of_dist_le fun x hx z hz => by
-    have h1 := hg.dist_le hx hz
-    have h2 := hf.dist_le hx hz
-    rw [dist_eq_norm] at h1 h2 ⊢
-    have hsplit : f x • g x - f z • g z = f x • (g x - g z) + (f x - f z) • g z := by
-      rw [smul_sub, sub_smul]
-      abel
-    rw [hsplit]
-    calc ‖f x • (g x - g z) + (f x - f z) • g z‖
-        ≤ ‖f x‖ * ‖g x - g z‖ + ‖f x - f z‖ * ‖g z‖ :=
-          (norm_add_le _ _).trans (by rw [norm_smul, norm_smul])
-      _ ≤ Mf * (Kg * dist x z ^ (r : ℝ)) + Kf * dist x z ^ (r : ℝ) * Mg := by
-          gcongr
-          · exact hfb x hx
-          · exact hgb z hz
-      _ = (Mf * Kg + Kf * Mg : ℝ≥0) * dist x z ^ (r : ℝ) := by push_cast; ring
-
-/-- The exponent `q / 2` of the zeroth-order coefficient, for `q > max 2 (n + 1)`: it is finite,
-larger than one, and larger than the dual Sobolev exponent `2 (n + 1) / (n + 3)`, so that
-`L^{q/2}` functions act on `H¹₀`. -/
-private theorem half_exponent {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal) :
-    ((q / 2).toNNReal : ℝ≥0∞) = q / 2 ∧ 1 < (q / 2).toNNReal ∧
-      (Module.finrank ℝ 𝔼 : ℝ) * (2 - (q / 2).toNNReal) < 2 * (q / 2).toNNReal := by
-  have hq0 : 0 < q.toReal := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  have hqtop : q ≠ ⊤ := (ENNReal.toReal_pos_iff.1 hq0).2.ne
-  have hq2r : 2 < q.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.ofNat_ne_top hqtop).2 hq2
-  have hr : (((q / 2).toNNReal : ℝ≥0) : ℝ) = q.toReal / 2 := by
-    rw [ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_div, ENNReal.toReal_ofNat]
-  refine ⟨ENNReal.coe_toNNReal (ENNReal.div_ne_top hqtop two_ne_zero), ?_, ?_⟩
-  · rw [← NNReal.coe_lt_coe, hr, NNReal.coe_one]
-    linarith
-  · rw [hr, finrank_euclideanSpace_fin]
-    push_cast
-    exact mul_two_sub_lt_two_mul_of_lt_two_mul (by positivity) (by linarith) (by linarith)
-
 /-- **Hopf's lemma with a flux term inside the divergence.** Let `B = ball y R ⊆ Ω ⊆ ℝⁿ⁺¹` and
 let `x₀` lie on its bounding sphere. Let `a` be uniformly elliptic on `B` with constants `λ, Λ`, not
 necessarily symmetric, and `α`-Hölder on `closedBall y R`, let the flux coefficient `e` be
@@ -623,7 +581,7 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
     linarith
   obtain ⟨qs, hpq, S, hsob⟩ := exists_inv_add_inv_eq_and_forall_eLpNorm_value_le_of_measure_ne_top
     (mu := volume) (Omega := U) hfin hq2 (by simpa using hqn)
-  obtain ⟨hr, hr1, hrn⟩ := half_exponent (n := n) hq2 hqn
+  obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt (n := n) hq2 hqn
   have hcr : MemLp c (q / 2).toNNReal (volume.restrict (U : Set 𝔼)) := by
     rw [hr]
     exact hcq
@@ -732,11 +690,11 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
       exact (hHM x hx).2.trans (Real.le_coe_toNNReal _)
   obtain ⟨Kv, hholv⟩ : ∃ Kv, HolderOnWith Kv α₁
       (fun x => matrixBilinearForm (Real.exp (-H x) • a x)) (closedBall y R) := by
-    have h := holderOnWith_smul_of_norm_le hexpH
+    have h := hexpH.smul_of_norm_le
       (hhol.of_le_of_norm_le (D := Lam.toNNReal) (fun x hx =>
         (hellc.opNorm_matrixBilinearForm_le hx).trans (Real.le_coe_toNNReal _))
         (min_le_left _ _) one_pos)
-      (Mf := (Real.exp MH).toNNReal) (Mg := Lam.toNNReal)
+      (Mc := (Real.exp MH).toNNReal) (Mf := Lam.toNNReal)
       (fun x hx => by
         rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
         exact (hHM x hx).2.trans (Real.le_coe_toNNReal _))
