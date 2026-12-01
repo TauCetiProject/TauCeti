@@ -117,6 +117,7 @@ theorem differentialSymbol_smul (s : Finset ι) (v : ∀ i, Fin (k i) → E)
 
 /-- Multiplying every coefficient by a scalar function `c` of the position multiplies the symbol by
 `c(x)`. -/
+@[simp]
 theorem differentialSymbol_fun_smul (s : Finset ι) (v : ∀ i, Fin (k i) → E) (c : E → ℂ)
     (b : ι → E → V →L[ℂ] W) (p : E × E) :
     differentialSymbol s v (fun i x ↦ c x • b i x) p = c p.1 • differentialSymbol s v b p := by
@@ -124,6 +125,7 @@ theorem differentialSymbol_fun_smul (s : Finset ι) (v : ∀ i, Fin (k i) → E)
 
 /-- The symbol of a differential expression indexed by a disjoint union `s ⊕ t` is the sum of the
 symbols of its two parts. -/
+@[simp]
 theorem differentialSymbol_disjSum {κ : Type*} {l : ι ⊕ κ → ℕ} (s : Finset ι) (t : Finset κ)
     (v : ∀ i, Fin (l i) → E) (b : ι ⊕ κ → E → V →L[ℂ] W) (p : E × E) :
     differentialSymbol (s.disjSum t) v b p =

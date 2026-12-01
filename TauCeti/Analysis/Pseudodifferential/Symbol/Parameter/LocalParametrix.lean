@@ -112,10 +112,7 @@ private theorem differentialSymbol_blend (χ : CoordinateSpace n → ℝ) (s : F
       (χ x : ℂ) • differentialSymbol s v b (x, ξ) +
         (((1 - χ x) * ‖ξ‖ ^ 2 : ℝ) : ℂ) • ContinuousLinearMap.id ℂ V := by
   -- Unfolding the blend, its two parts are `χ P` and `1 - χ` times the flat Laplacian `-∑ⱼ ∂ⱼ²`.
-  rw [differentialSymbol_disjSum]
-  change differentialSymbol s v (fun i x => (χ x : ℂ) • b i x) (x, ξ) +
-      differentialSymbol (k := fun _ : Fin n => 2) univ (fun j _ => EuclideanSpace.single j 1)
-        (fun _ x => ((1 - χ x : ℝ) : ℂ) • -ContinuousLinearMap.id ℂ V) (x, ξ) = _
+  simp only [differentialSymbol_disjSum, blendCoeff, blendDirection, Sum.elim_inl, Sum.elim_inr]
   rw [differentialSymbol_fun_smul, differentialSymbol_fun_smul,
     ClassicalSymbol.differentialSymbol_negLaplacian, Complex.ofReal_mul, mul_smul,
     Complex.coe_smul (‖ξ‖ ^ 2)]
@@ -164,8 +161,9 @@ private theorem exists_differentialSymbol_blend_eq_smul {U : Set (CoordinateSpac
     have h₃ := mul_le_mul_of_nonneg_right (min_le_right μ 1) (sq_nonneg ‖ξ‖)
     nlinarith [(hχ01 x).1, (hχ01 x).2]
   · rw [hpq, smul_smul, ← add_smul]
+    congr 1
     push_cast
-    ring_nf
+    ring
 
 /-- The symbol of the blend minus `z` is a polynomial of degree `2` in the frequency: its frequency
 derivatives of order `3` vanish. -/
@@ -248,9 +246,9 @@ of order `2` which is
 
 The symbol is that of `χ P - (1 - χ) Δ - z` for a cutoff `χ` equal to `1` near `K` and supported in
 `U`. Unlike `TauCeti.ParameterSymbol.exists_isElliptic_ofDifferentialSymbol_sub_spectralParameter`,
-the Laplace-type and boundedness hypotheses are needed only on `U`; the coefficients must still be
-smooth on all of `ℝⁿ`, as for the reading of an operator on a manifold in a chart extended by a
-cutoff. -/
+the Laplace-type hypothesis is needed only on `U`, and no boundedness hypothesis on the coefficients
+of order at most `1` is needed; the coefficients must still be smooth on all of `ℝⁿ`, as for the
+reading of an operator on a manifold in a chart extended by a cutoff. -/
 theorem exists_isElliptic_eq_sub_spectralParameter_of_laplaceType [CompleteSpace V]
     (s : Finset ι) (v : ∀ i, Fin (k i) → CoordinateSpace n)
     (b : ι → CoordinateSpace n → V →L[ℂ] V) (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i))
@@ -294,7 +292,7 @@ theorem exists_isElliptic_eq_sub_spectralParameter_of_laplaceType [CompleteSpace
       (fun x hx => (hχ1 x hx).self_of_nhds) hz hu x⟩⟩
   -- Near `K` the cutoff is `1`, so the blend is `P`.
   filter_upwards [eventually_nhdsSet_iff_forall.2 hχ1] with x hx ξ z hz
-  simp [hz, differentialSymbol_blend, hx]
+  simp [hz, -differentialSymbol_disjSum, differentialSymbol_blend, hx]
 
 variable [CompleteSpace V]
 
