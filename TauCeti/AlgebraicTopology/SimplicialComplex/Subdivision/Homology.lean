@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Naturality
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Chain
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.LastVertexApproximation
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.LastVertex.Approximation
 
 /-!
 # Subdivision and simplicial approximation on singular homology
@@ -24,7 +24,7 @@ homology with singular homology of the realization
 
 * the last-vertex map is a simplicial approximation of `b`
   (`AbstractSimplicialComplex.isSimplicialApproximation_lastVertexMap`, in
-  `TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.LastVertexApproximation`), so `λ_#`
+  `TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.LastVertex.Approximation`), so `λ_#`
   induces `b_*`;
 * consequently `Sd` induces `(b⁻¹)_*`
   (`TauCeti.subdivisionChainMap_orderedSimplicialHomologyIsoSingularHomology_hom_naturality`).
