@@ -13,7 +13,7 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 /-!
 # Local integrality outside a conjugation-stable set of places
 
-A finite family of rational frequencies and an adelic change of lattice coordinates can be
+A finite family of frequencies in a CM field and an adelic change of lattice coordinates can be
 handled in the same product of local completions: outside a finite set stable under conjugation,
 nonzero frequencies are local units and the change of coordinates is invertible over the local
 integers. The finite-place selection is used in `New.Filling.exists_places_integralOff` in
@@ -28,10 +28,10 @@ open scoped Matrix
 namespace Matrix.GeneralLinearGroup
 
 /-- Enlarge a prescribed finite set of places to a conjugation-stable finite set outside which
-all the indicated rational values and their inverses are integral, and the adelic matrix has
-an integral inverse as well as integral entries. In particular, the rational values can include
-level parameters together with the finite sets of frequencies used at those levels. -/
-theorem exists_places_integral_off {E ι : Type*} [Field E] [NumberField E] [IsCMField E]
+the elements of `X` and their inverses are integral, and the adelic matrix has an integral inverse
+as well as integral entries. The set `X` can include level parameters and the frequencies used
+at those levels. -/
+theorem exists_finite_places_integral_off {E ι : Type*} [Field E] [NumberField E] [IsCMField E]
     [Fintype ι] [DecidableEq ι] (g : GL ι (FiniteAdeleRing (𝓞 E) E))
     {S : Set (HeightOneSpectrum (𝓞 E))} (hS : S.Finite) {X : Set E} (hX : X.Finite) :
     ∃ T : Set (HeightOneSpectrum (𝓞 E)), T.Finite ∧ S ⊆ T ∧ HeightOneSpectrum.conjPlace ⁻¹' T = T ∧
