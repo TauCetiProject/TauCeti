@@ -81,14 +81,14 @@ theorem isStronglyGenericPrime_iff :
     (hFrob.mul_inv_mem_inertia hσ)).mp h, fun h ↦ h _ hFrob⟩
 
 /-- A strongly generic prime does not contain the coefficient characteristic. -/
-theorem IsStronglyGenericPrime.ringChar_not_mem (hv : r.IsStronglyGenericPrime v) :
+theorem IsStronglyGenericPrime.ringChar_notMem (hv : r.IsStronglyGenericPrime v) :
     (ringChar k : 𝓞 F) ∉ v.asIdeal :=
   (isStronglyGenericPrime_iff.mp hv).1
 
 /-- A strongly generic prime forces positive coefficient characteristic. -/
 theorem IsStronglyGenericPrime.ringChar_ne_zero (hv : r.IsStronglyGenericPrime v) :
     ringChar k ≠ 0 :=
-  fun h ↦ hv.ringChar_not_mem (by simp [h])
+  fun h ↦ hv.ringChar_notMem (by simp [h])
 
 /-- Extending the coefficient field preserves and reflects strong genericity at a prime. -/
 @[simp]
@@ -142,7 +142,7 @@ theorem IsStronglyGenericPrime.infinite_setOf_isStronglyGenericPrime_degree_one
   rintro w ⟨⟨hw, hdeg⟩, hℓw⟩
   have hcast : (absNorm w.asIdeal : k) = absNorm v.asIdeal := by
     have h :=
-      Chebotarev.natCast_absNorm_eq_of_mem_frobeniusPrimeSet hζ hv.ringChar_not_mem P hσ hw hℓw
+      Chebotarev.natCast_absNorm_eq_of_mem_frobeniusPrimeSet hζ hv.ringChar_notMem P hσ hw hℓw
     rw [ZMod.natCast_eq_natCast_iff] at h
     exact (CharP.natCast_eq_natCast k ℓ).mpr h
   obtain ⟨⟨Q, hQ, hQw⟩, hσQ⟩ := Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hw
