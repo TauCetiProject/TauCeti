@@ -184,9 +184,11 @@ theorem ofGradedObjectToGradedObjectOverAlgebraIso_hom_apply
     (x : (toGradedObjectOverAlgebraFunctor.obj (ofGradedObjectFunctor (R := R) |>.obj X)) p) :
     DirectSum.lof A ℤ (fun q ↦ X q) p
       ((ofGradedObjectToGradedObjectOverAlgebraIso (R := R) X).hom p x) = x.val := by
-  let e := InternalGrading.gradedObjectPieceEquiv A X p
-  exact (InternalGrading.gradedObjectPieceEquiv_apply A X p (e.symm x)).symm.trans
-    (congrArg Subtype.val (e.apply_symm_apply x))
+  let y : InternalGrading.gradedObjectPiece A X p := x
+  -- The counit component is the inverse of the equivalence onto the inclusion's range.
+  change DirectSum.lof A ℤ (fun q ↦ X q) p
+    ((InternalGrading.gradedObjectPieceEquiv A X p).symm y) = y.val
+  simp only [← InternalGrading.gradedObjectPieceEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- The inverse component comparison includes a homogeneous element into the external sum. -/
 @[simp]
@@ -213,8 +215,12 @@ noncomputable def gradedObjectEquivalence :
     simp only [hom_comp, LinearMap.comp_apply, Functor.comp_map, Functor.id_map,
       ofToGradedObjectIso_hom_apply_coe M p ⟨x, hx⟩,
       ofToGradedObjectIso_hom_apply_coe N p ⟨f.hom x, map_mem f hx⟩]
-    exact (ofGradedObjectFunctor_map_lof (R := R)
-      (toGradedObjectOverAlgebraFunctor.map f) p ⟨x, hx⟩).symm
+    let F := toGradedObjectOverAlgebraFunctor (R := R) (A := A)
+    -- Write the inclusions in the grading used by the forward functor.
+    change DirectSum.lof A ℤ (fun q ↦ F.obj N q) p (F.map f p ⟨x, hx⟩) =
+      (ofGradedObjectFunctor.map (F.map f)).hom
+        (DirectSum.lof A ℤ (fun q ↦ F.obj M q) p ⟨x, hx⟩)
+    simp only [F, ofGradedObjectFunctor_map_lof]
   counitIso := NatIso.ofComponents (ofGradedObjectToGradedObjectOverAlgebraIso (R := R))
     fun {X Y} f ↦ by
       ext p x
@@ -222,20 +228,25 @@ noncomputable def gradedObjectEquivalence :
       apply DirectSum.of_injective (β := fun q ↦ Y q) p
       simp only [← DirectSum.lof_eq_of A ℤ, Functor.comp_map, Functor.id_map,
         GradedObject.categoryOfGradedObjects_comp, ModuleCat.comp_apply]
-      rw [ofGradedObjectToGradedObjectOverAlgebraIso_hom_apply,
-        toGradedObjectOverAlgebraFunctor_map_apply, ← ofGradedObjectFunctor_map_lof (R := R),
+      -- Expose the component maps so their application lemmas match under the inclusions.
+      change DirectSum.lof A ℤ (fun q ↦ Y q) p
+        ((ofGradedObjectToGradedObjectOverAlgebraIso (R := R) Y).hom p
+          (toGradedObjectOverAlgebraFunctor.map (ofGradedObjectFunctor.map f) p x)) =
+        DirectSum.lof A ℤ (fun q ↦ Y q) p
+          (f p ((ofGradedObjectToGradedObjectOverAlgebraIso (R := R) X).hom p x))
+      simp only [ofGradedObjectToGradedObjectOverAlgebraIso_hom_apply,
+        toGradedObjectOverAlgebraFunctor_map_apply]
+      simp only [← ofGradedObjectFunctor_map_lof (R := R) f,
         ofGradedObjectToGradedObjectOverAlgebraIso_hom_apply]
   functor_unitIso_comp M := by
     ext p x
     simp only [NatIso.ofComponents_hom_app, GradedObject.categoryOfGradedObjects_comp,
       ModuleCat.comp_apply, GradedObject.categoryOfGradedObjects_id, ModuleCat.id_apply]
-    apply DirectSum.of_injective (β := fun q ↦ M.gradingOverAlgebra.piece q) p
-    simp only [← DirectSum.lof_eq_of A ℤ]
-    exact (ofGradedObjectToGradedObjectOverAlgebraIso_hom_apply (R := R)
-      (toGradedObjectOverAlgebraFunctor.obj M) p
-      (toGradedObjectOverAlgebraFunctor.map (ofToGradedObjectIso M).hom p x)).trans
-      ((toGradedObjectOverAlgebraFunctor_map_apply (ofToGradedObjectIso M).hom p x).trans
-        (ofToGradedObjectIso_hom_apply_coe M p x))
+    apply DirectSum.of_injective (β := fun q ↦ toGradedObjectOverAlgebraFunctor.obj M q) p
+    simp only [← DirectSum.lof_eq_of A ℤ, ofGradedObjectToGradedObjectOverAlgebraIso_hom_apply,
+      toGradedObjectOverAlgebraFunctor_map_apply, ofToGradedObjectIso_hom_apply_coe]
+    -- The forward functor's components are the algebra submodules used by the decomposition.
+    rfl
 
 /-- The forward functor of the equivalence takes homogeneous pieces. -/
 @[simp]
@@ -301,6 +312,7 @@ def toGradedObjectOverAlgebraFunctorIso :
           algebraModule_smul_eq_baseModule_smul M a x.val }) ?_
   intro M N f
   ext p x
+  -- The component isomorphisms are identity functions, and both maps restrict the same f.
   rfl
 
 /-- The comparison of homogeneous-piece functors retains the underlying homogeneous element. -/
@@ -374,9 +386,10 @@ theorem ι_toGradedObjectFunctorCoproductIso_hom {J : Type w}
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
     toGradedObjectFunctor_map_apply]
   rw [hom_coproductCofan_inj, DirectSum.lof_eq_of A, ← DirectSum.lof_eq_of R]
-  exact (InternalGrading.directSumPieceEquiv_apply (fun j ↦ (M j).grading) p
-    (DirectSum.lof R J (fun j ↦ (M j).grading.piece p) j x)).trans
-      (InternalGrading.directSumPieceInclusion_lof (fun j ↦ (M j).grading) p j x)
+  -- The carrier coercion forgets the transport along the equality of degree pieces.
+  change ((InternalGrading.directSumPieceEquiv (fun j ↦ (M j).grading) p
+    (DirectSum.lof R J (fun j ↦ (M j).grading.piece p) j x)).val : ⨁ j, M j) = _
+  simp only [InternalGrading.directSumPieceEquiv_apply, InternalGrading.directSumPieceInclusion_lof]
 
 end Coproduct
 
@@ -463,19 +476,8 @@ theorem toGradedObjectFunctorTensorIso_naturality (f : M ⟶ M') (g : N ⟶ N') 
   apply ModuleCat.MonoidalCategory.tensor_ext
   intro x y
   apply Subtype.ext
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul]
-  calc
-    _ = @TensorProduct.tmul R _ M' N' _ _ M'.isModule N'.isModule (f.hom x.val) (g.hom y.val) :=
-      (toGradedObjectFunctorTensorIso_hom_tmul M' N' h
-        (toGradedObjectFunctor.map f p x) (toGradedObjectFunctor.map g q y)).trans
-          (congrArg₂ (@TensorProduct.tmul R _ M' N' _ _ M'.isModule N'.isModule)
-            (toGradedObjectFunctor_map_apply f p x)
-            (toGradedObjectFunctor_map_apply g q y))
-    _ = _ := by
-      symm
-      refine (toGradedObjectFunctor_map_apply (f ⊗ₘ g) n _).trans ?_
-      rw [← tensorHom_tmul]
-      exact congrArg (f ⊗ₘ g).hom (toGradedObjectFunctorTensorIso_hom_tmul M N h x y)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
+    toGradedObjectFunctorTensorIso_hom_tmul, toGradedObjectFunctor_map_apply, tensorHom_tmul]
 
 end Tensor
 
