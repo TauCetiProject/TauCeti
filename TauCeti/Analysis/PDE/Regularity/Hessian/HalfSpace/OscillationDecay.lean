@@ -853,8 +853,14 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
   have hLam := hS.upper_nonneg
   have hκ1 : 1 ≤ 1 + Lam / lam := le_add_of_nonneg_right (div_nonneg hLam hlam.le)
   have hκ : 0 < 1 + Lam / lam := zero_lt_one.trans_le hκ1
-  obtain ⟨hq, hs, hL, hLi, hLt, hM⟩ := conormalShearVector_spec hlam hν
-    (hS.lower_bound (mem_univ 0)) (hS.upper_bound (mem_univ 0))
+  have hS₁ := hS.lower_bound (mem_univ 0)
+  have hS₂ := hS.upper_bound (mem_univ 0)
+  have hq := (matrixBilinearForm_self_pos hlam hν hS₁).ne'
+  have hs := inner_conormalShearVector_right_eq_zero hν hq
+  have hL := norm_transvectionL_conormalShearVector_right_le hlam hν hS₁ hS₂
+  have hLi := norm_transvectionL_neg_conormalShearVector_right_le hlam hν hS₁ hS₂
+  have hLt := norm_transvectionL_conormalShearVector_left_le hlam hν hS₁ hS₂
+  have hM := norm_transvectionL_neg_conormalShearVector_left_le hlam hν hS₁ hS₂
   set s := conormalShearVector S ν
   obtain ⟨hB, hB', hBR⟩ := pullbackPrincipal_transvectionL_spec hS hSs hν hq hs hL hLi
   -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`.

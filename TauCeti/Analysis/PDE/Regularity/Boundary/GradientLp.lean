@@ -671,7 +671,11 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
   intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA hAs ha w G hw0 hweq hGp
   -- The shear `Φ x = x + ⟪ν, x⟫ s` along the conormal shear vector `s`, with inverse `T`.
   -- The conormal shear vector `s` of `A`, whose shear makes `A` compatible with the reflection.
-  obtain ⟨hq, hνs, hΦ, hT, -, -⟩ := conormalShearVector_spec hA.pos hν
+  have hq := (matrixBilinearForm_self_pos hA.pos hν (hA.lower_bound (mem_univ 0))).ne'
+  have hνs := inner_conormalShearVector_right_eq_zero hν hq
+  have hΦ := norm_transvectionL_conormalShearVector_right_le hA.pos hν
+    (hA.lower_bound (mem_univ 0)) (hA.upper_bound (mem_univ 0))
+  have hT := norm_transvectionL_neg_conormalShearVector_right_le hA.pos hν
     (hA.lower_bound (mem_univ 0)) (hA.upper_bound (mem_univ 0))
   have hÃinv := matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq (x := 0) hν hq
     (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hAs.eq])

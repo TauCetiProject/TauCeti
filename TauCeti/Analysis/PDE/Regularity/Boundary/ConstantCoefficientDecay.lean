@@ -620,11 +620,14 @@ private theorem exists_boundaryReflection {lam Lam : ℝ} (hlam : 0 < lam)
   · exact this (by simpa using hA) (abs_dotProduct_coefficientSymmetricPart_mulVec_le hA')
       (fun v => (energyFormH1_const_coefficientSymmetricPart A _ v).trans (hu v))
       (coefficientSymmetricPart_isSymm A)
-  obtain ⟨hq, hs, hL, hL', hK, hK'⟩ := conormalShearVector_spec hlam hν hA hA'
+  have hq := (matrixBilinearForm_self_pos hlam hν hA).ne'
+  have hs := inner_conormalShearVector_right_eq_zero hν hq
+  have hL := norm_transvectionL_conormalShearVector_right_le hlam hν hA hA'
+  have hL' := norm_transvectionL_neg_conormalShearVector_right_le hlam hν hA hA'
+  have hK := norm_transvectionL_conormalShearVector_left_le hlam hν hA hA'
+  have hK' := norm_transvectionL_neg_conormalShearVector_left_le hlam hν hA hA'
   rw [transvectionL_neg_left] at hK'
-  have hLam : 0 ≤ Lam := by
-    have := norm_pos_iff.2 hν
-    nlinarith [(abs_nonneg _).trans (hA' ν ν), mul_pos this this]
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   set κ := 1 + Lam / lam
   have hκ : 0 < κ := by positivity
   have hAs' : ∀ η ξ : EuclideanSpace ℝ ι, matrixBilinearForm A η ξ = matrixBilinearForm A ξ η :=
@@ -729,9 +732,7 @@ theorem exists_setIntegral_ball_inter_norm_gradient_sq_le {lam Lam : ℝ} (hlam 
   set D := 2 ^ n * √(Lam * κ ^ 2 / (lam / κ ^ 2)) ^ n
   refine ⟨2 * (κ ^ 2) ^ (n + 2) * D + (κ ^ 2) ^ n + 1, by positivity, ?_⟩
   intro U H A ν z c₀ r ρ u hA hA' hν hH hz hball hu0 hu hρ hρr
-  have hLam : 0 ≤ Lam := by
-    have := norm_pos_iff.2 hν
-    nlinarith [(abs_nonneg _).trans (hA' ν ν), mul_pos this this]
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   have hI : 0 ≤ ∫ x in ball z r ∩ H, ‖W1p.gradient u x‖ ^ 2 :=
     setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet) fun _ _ => by positivity
   rcases hρ.eq_or_lt with rfl | hρ0
@@ -794,9 +795,7 @@ theorem exists_setIntegral_ball_inter_norm_gradient_sub_inner_setAverage_div_smu
   set D := 2 ^ (3 * n + 10) * (n + 1) ^ 2 * √(Lam * κ ^ 2 / (lam / κ ^ 2)) ^ (n + 2)
   refine ⟨2 * (κ ^ 2) ^ (n + 2 + 2) * D + (κ ^ 2) ^ (n + 2) + 1, by positivity, ?_⟩
   intro U H A ν z c₀ r ρ u hA hA' hν hH hz hball hu0 hu hρ hρr t
-  have hLam : 0 ≤ Lam := by
-    have := norm_pos_iff.2 hν
-    nlinarith [(abs_nonneg _).trans (hA' ν ν), mul_pos this this]
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   have hI : 0 ≤ ∫ x in ball z r ∩ H, ‖W1p.gradient u x - t • ν‖ ^ 2 :=
     setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet) fun _ _ => by positivity
   rcases hρ.eq_or_lt with rfl | hρ0
