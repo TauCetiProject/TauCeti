@@ -481,8 +481,8 @@ private theorem energyFormH1_sub_compHyperplaneReflectionL_eq_zero (hν : ν ≠
     simp only [hint, Pi.zero_apply]
   have hr := energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL (mu := volume)
     (U := ⟨ball z R, isOpen_ball⟩) (H := H) hν hH (mapsTo_hyperplaneReflection_ball hz R) hcoeff
-    hvan (ℓ := 0) (fun v => (heq v).trans (zero_apply _).symm) v
-  exact (congrFun (congrFun he _) _).symm.trans (hr.trans (zero_apply _))
+    hvan (ℓ := 0) heq v
+  exact (congrFun (congrFun he _) _).symm.trans hr
 
 /-- **Back to `u`.** If `∇h = K (∇u ∘ P)` on `B(z, r / κ)` for the shear `P` and its transpose
 `K`, both of norm at most `κ`, then for every real `t`,

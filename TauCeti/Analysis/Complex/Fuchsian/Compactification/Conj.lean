@@ -133,7 +133,7 @@ theorem compactifiedQuotientConj_of_mem (hg : g ∈ Γ) (h : ConjAct.toConjAct g
   | ofQuotient p =>
       induction p using Quotient.inductionOn with
       | h z =>
-        rw [compactifiedQuotientConj_ofQuotient, id, Quotient.mk''_eq_mk,
+        rw [compactifiedQuotientConj_ofQuotient, id,
           quotientConjHomeomorph_mk]
         exact congrArg _ (Quotient.sound (orbitRel_apply.mpr (mem_orbit z (⟨g, hg⟩ : Γ))))
   | ofCusp C =>

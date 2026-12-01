@@ -212,7 +212,7 @@ private theorem exists_contDiffOn_holderOnWith_fderiv_pi_inv_smul_integral_sub_i
       NNReal.rpow_one] using (RCLike.lipschitzWith_one_re (K := ℂ)).holderWith.comp hf
   have hIm : HolderWith H α (fun z ↦ (f z).im) := by
     simpa only [RCLike.im_eq_complex_im, Function.comp_def, one_mul, NNReal.coe_one,
-      NNReal.rpow_one] using (RCLike.lipschitzWith_im (K := ℂ)).holderWith.comp hf
+      NNReal.rpow_one] using (RCLike.lipschitzWith_one_im (K := ℂ)).holderWith.comp hf
   have hMRe (z : ℂ) : ‖(f z).re‖ ≤ M := by
     rw [Real.norm_eq_abs]
     exact (abs_re_le_norm (f z)).trans (hM z)

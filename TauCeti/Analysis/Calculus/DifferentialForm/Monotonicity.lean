@@ -153,7 +153,7 @@ theorem integral_mul_inner_kahlerForm_eq {F : V → V [⋀^Fin 2]→L[ℝ] ℝ} 
     rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm]
     simp only [wedge_apply_one_one, ContinuousLinearMap.liouvilleFormCLM_apply, hB, lam,
       ofSubsingleton_apply_apply, _root_.smul_apply, coe_innerSL_apply, smul_eq_mul, nsmul_eq_mul,
-      Matrix.cons_val_fin_one, Nat.cast_ofNat, FunLike.coe_smul, Pi.smul_apply]
+      Matrix.cons_val_fin_one, Nat.cast_ofNat]
     ring
   -- Integration by parts, `∫ dλ ∧ g F = ∫ λ ∧ d(g F)`, with `d(g F) = dg ∧ F` as `dF = 0`.
   have h := e.toBasis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (k := 1) (l := 2)
