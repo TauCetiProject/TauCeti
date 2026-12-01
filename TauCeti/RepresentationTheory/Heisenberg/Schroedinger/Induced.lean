@@ -232,6 +232,7 @@ def heisenbergLagrangian :
   B.heisenbergLagrangianHom.range
 
 /-- `H(Y)` consists of the elements whose `X`-coordinate vanishes. -/
+@[simp]
 theorem mem_heisenbergLagrangian_iff
     (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
     h ∈ B.heisenbergLagrangian ↔ h.right.toAdd.1 = 0 :=
@@ -280,16 +281,18 @@ def inducedSchroedingerSubgroupEquiv :
 theorem inducedSchroedingerSubgroupEquiv_apply
     (f : Representation.coindV B.heisenbergLagrangian.subtype
       (B.heisenbergLagrangianCharacter ψ V)) (u : X) :
-    B.inducedSchroedingerSubgroupEquiv ψ V f u = f.val ⟨1, ofAdd (u, 0)⟩ :=
-  (rfl)
+    B.inducedSchroedingerSubgroupEquiv ψ V f u = f.val ⟨1, ofAdd (u, 0)⟩ := by
+  rw [inducedSchroedingerSubgroupEquiv, LinearEquiv.trans_apply, inducedSchroedingerEquiv_apply,
+    LinearEquiv.coe_ofEq_apply]
 
 /-- The covariant function attached to `φ` is `(t, (x, y)) ↦ ψ (t + ½ B x y) φ x`. -/
 @[simp]
 theorem inducedSchroedingerSubgroupEquiv_symm_apply (φ : X → V)
     (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
     ((B.inducedSchroedingerSubgroupEquiv ψ V).symm φ).val h =
-      ψ (h.left.toAdd + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2) • φ h.right.toAdd.1 :=
-  (rfl)
+      ψ (h.left.toAdd + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2) • φ h.right.toAdd.1 := by
+  rw [inducedSchroedingerSubgroupEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, inducedSchroedingerEquiv_symm_apply]
 
 /-- **The induced model intertwines right translation with the Schrödinger representation.** -/
 theorem inducedSchroedingerSubgroupEquiv_coind
@@ -297,9 +300,15 @@ theorem inducedSchroedingerSubgroupEquiv_coind
     (f : Representation.coindV B.heisenbergLagrangian.subtype
       (B.heisenbergLagrangianCharacter ψ V)) :
     B.inducedSchroedingerSubgroupEquiv ψ V (Representation.coind _ _ h f) =
-      B.schroedinger ψ V h (B.inducedSchroedingerSubgroupEquiv ψ V f) :=
-  B.inducedSchroedingerEquiv_coind ψ V h
-    (LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V) f)
+      B.schroedinger ψ V h (B.inducedSchroedingerSubgroupEquiv ψ V f) := by
+  -- `LinearEquiv.ofEq` keeps the underlying function, and both coinductions send it to
+  -- `g ↦ f (g * h)`, so the two sides agree pointwise by definition.
+  have hcoind : LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V)
+      (Representation.coind _ _ h f) =
+        Representation.coind _ _ h (LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V) f) :=
+    Subtype.ext rfl
+  rw [inducedSchroedingerSubgroupEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, hcoind,
+    inducedSchroedingerEquiv_coind]
 
 /-- `h` fixes a covariant function `f` exactly when its Schrödinger operator fixes the function
 `φ` on `X` attached to `f`. -/
@@ -314,13 +323,13 @@ theorem mem_stabilizer_coind_heisenbergLagrangian_iff
   rw [Representation.mem_stabilizer, ← inducedSchroedingerSubgroupEquiv_coind,
     (B.inducedSchroedingerSubgroupEquiv ψ V).injective.eq_iff]
 
-/-- A covariant function vanishes at `h` exactly when the attached function on `X` vanishes at the
-`X`-coordinate of `h`. -/
+/-- The function on `X` attached to a covariant function `f` vanishes at the `X`-coordinate of `h`
+exactly when `f` vanishes at `h`. -/
 theorem inducedSchroedingerSubgroupEquiv_ne_zero_iff
     (f : Representation.coindV B.heisenbergLagrangian.subtype
       (B.heisenbergLagrangianCharacter ψ V))
     (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    f.val h ≠ 0 ↔ B.inducedSchroedingerSubgroupEquiv ψ V f h.right.toAdd.1 ≠ 0 := by
+    B.inducedSchroedingerSubgroupEquiv ψ V f h.right.toAdd.1 ≠ 0 ↔ f.val h ≠ 0 := by
   obtain ⟨φ, rfl⟩ := (B.inducedSchroedingerSubgroupEquiv ψ V).symm.surjective f
   rw [inducedSchroedingerSubgroupEquiv_symm_apply, LinearEquiv.apply_symm_apply, Ne, Ne,
     (ψ.val_isUnit _).smul_eq_zero]

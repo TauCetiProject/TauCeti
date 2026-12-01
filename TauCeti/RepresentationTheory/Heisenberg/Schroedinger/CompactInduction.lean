@@ -30,10 +30,11 @@ locally constant with compact support, that is, `φ ∈ S(X)`. So
 intertwining right translation with `LinearMap.schroedingerCompactlySupported`.
 
 The two halves are separate statements.
-* Smoothness: the operator of `(0, (x, 0))` translates `φ` by `x`, so an open stabilizer makes `φ`
-  locally constant. Conversely, for `φ` locally constant with compact support `K`, every `x` near
-  `0` satisfies `φ (u + x) = φ u` for all `u`, and by the tube lemma every `(t, x, y)` near `0` has
-  `ψ (t + B u y + ½ B x y) = 1` for all `u ∈ K`; this neighbourhood lies in the stabilizer of `f`.
+* Smoothness: `φ u = f ((0, (-u, 0))⁻¹)`, so an open stabilizer makes `φ` locally constant
+  (`Representation.isLocallyConstant_coindV_inv_of_mem_smoothVectors`). Conversely, for `φ`
+  locally constant with compact support `K`, every `x` near `0` satisfies `φ (u + x) = φ u` for
+  all `u`, and by the tube lemma every `(t, x, y)` near `0` has `ψ (t + B u y + ½ B x y) = 1` for
+  all `u ∈ K`; this neighbourhood lies in the stabilizer of `f`.
 * Support: `f (t, (x, y)) = ψ (t + ½ B x y) φ x`, so the support of `f` modulo `H(Y)` is the image
   of the support of `φ` under `u ↦ (0, (-u, 0)) H(Y)`, and the coset `g H(Y)` determines the
   `X`-coordinate of `g`, continuously.
@@ -93,28 +94,26 @@ variable [SeparatelyContinuousMul
 
 variable {B ψ V}
 
-/-- A smooth covariant function is locally constant on the section `u ↦ (0, (u, 0))`: the
-operator of `(0, (x, 0))` translates by `x`. -/
+/-- A smooth covariant function is locally constant on the section `u ↦ (0, (u, 0))`: this
+section is `u ↦ (0, (-u, 0))⁻¹`, and inverting the argument of a smooth coinduced function gives
+a locally constant function. -/
 theorem isLocallyConstant_of_mem_smoothVectors_heisenbergLagrangian
     {f : Representation.coindV B.heisenbergLagrangian.subtype
       (B.heisenbergLagrangianCharacter ψ V)}
     (hf : f ∈ (Representation.coind B.heisenbergLagrangian.subtype
       (B.heisenbergLagrangianCharacter ψ V)).smoothVectors) :
     IsLocallyConstant (B.inducedSchroedingerSubgroupEquiv ψ V f) := by
-  set φ := B.inducedSchroedingerSubgroupEquiv ψ V f
-  have hW := (Representation.mem_smoothVectors_iff.mp hf).preimage
-    (continuous_heisenbergSection B)
-  have htrans (x : X) (hx : (⟨1, ofAdd (x, 0)⟩ :
-      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) ∈
-      (Representation.coind B.heisenbergLagrangian.subtype
-        (B.heisenbergLagrangianCharacter ψ V)).stabilizer f) (u : X) : φ (u + x) = φ u := by
-    have := congrFun ((mem_stabilizer_coind_heisenbergLagrangian_iff B ψ V _ f).mp hx) u
-    simpa [schroedinger_apply, φ] using this
-  refine IsLocallyConstant.iff_exists_open _ |>.mpr fun u ↦
-    ⟨(· - u) ⁻¹' _, hW.preimage (continuous_sub_right u), ?_, fun u' hu' ↦ ?_⟩
-  · simp only [mem_preimage, sub_self]
-    exact Subgroup.one_mem _
-  · simpa using htrans _ hu' u
+  have hφ : B.inducedSchroedingerSubgroupEquiv ψ V f =
+      (fun g ↦ f.val g⁻¹) ∘ fun u : X ↦ (⟨1, ofAdd (-u, 0)⟩ :
+        (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) := by
+    funext u
+    rw [inducedSchroedingerSubgroupEquiv_apply, Function.comp_apply]
+    refine congrArg f.val (inv_eq_of_mul_eq_one_right ?_).symm
+    rw [halfForm_mul_eq]
+    ext <;> simp
+  rw [hφ]
+  exact (Representation.isLocallyConstant_coindV_inv_of_mem_smoothVectors hf).comp_continuous
+    ((continuous_heisenbergSection B).comp continuous_neg)
 
 variable [ContinuousAdd C] [ContinuousConstSMul R C]
 
@@ -199,7 +198,7 @@ theorem coindSupport_heisenbergLagrangian
   ext q
   constructor
   · rintro ⟨g, hg, rfl⟩
-    refine ⟨g.right.toAdd.1, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f g).mp hg, ?_⟩
+    refine ⟨g.right.toAdd.1, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f g).mpr hg, ?_⟩
     exact (mk_eq_mk_section_of_right_fst_eq B (by simp)).symm
   · rintro ⟨u, hu, rfl⟩
     dsimp only
@@ -207,7 +206,7 @@ theorem coindSupport_heisenbergLagrangian
       (h := (⟨1, ofAdd (u, 0)⟩ :
         (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)⁻¹)
       (by simp)]
-    exact ⟨_, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f _).mpr (by simpa using hu),
+    exact ⟨_, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f _).mp (by simpa using hu),
       rfl⟩
 
 omit [SeparatelyContinuousMul
