@@ -118,6 +118,23 @@ theorem tendsto_toLp_of_ae_tendsto_of_norm_le {α ι E : Type*} [MeasurableSpace
       gcongr
       exact eNorm_le_iff_norm_le.2 hx
 
+/-- For `0 < q < ∞` and `g ∈ Lᵖ(μ)`, one measurable function `h` with finite integral computes
+every restricted seminorm: `eLpNorm g q (μ.restrict s) = (∫⁻ x in s, h x ∂μ) ^ (1 / q.toReal)`
+for each null measurable set `s`. It is a measurable minorant of `‖g‖ₑ ^ q` with the same set
+integrals, so no measurability or continuity of the extended norm on the codomain is needed. -/
+private theorem exists_measurable_eLpNorm_restrict_eq {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [TopologicalSpace F] [ENorm F] {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ∞)
+    {g : α → F} (hg : MemLp g q μ) :
+    ∃ h : α → ℝ≥0∞, Measurable h ∧ ∫⁻ x, h x ∂μ ≠ ∞ ∧ ∀ s, NullMeasurableSet s μ →
+      eLpNorm g q (μ.restrict s) = (∫⁻ x in s, h x ∂μ) ^ (1 / q.toReal) := by
+  have hfin := (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hg.eLpNorm_lt_top).ne
+  obtain ⟨h, hm, hle, heq⟩ := exists_measurable_le_setLIntegral_eq_of_integrable hfin
+  refine ⟨h, hm, ne_top_of_le_ne_top hfin (lintegral_mono hle), fun s hs ↦ ?_⟩
+  -- `heq` only covers measurable sets, so restrict to the measurable hull `toMeasurable μ s`
+  -- instead, which is almost everywhere equal to `s`.
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hg.aestronglyMeasurable.restrict,
+    ← Measure.restrict_congr_set hs.toMeasurable_ae_eq, heq _ (measurableSet_toMeasurable _ _)]
+
 /-- For a finite exponent `q`, the `Lᵖ` seminorms of `g` over sets `s i` tend to zero along `l`
 when almost every point eventually lies outside the sets `s i`. The sets only need to be null
 measurable eventually along `l`, and `g` may take values in any topological space with an
@@ -130,24 +147,18 @@ theorem tendsto_eLpNorm_restrict_of_ae_eventually_notMem {α ι F : Type*} [Meas
   rcases eq_or_ne q 0 with rfl | hq0
   · exact tendsto_const_nhds.congr fun i ↦
       (eLpNorm_exponent_zero hg.aestronglyMeasurable.restrict).symm
-  have hr : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
-  have hfin := (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hg.eLpNorm_lt_top).ne
-  -- A measurable minorant `h` of `‖g‖ₑ ^ q` with the same integral over every measurable set.
-  obtain ⟨h, hm, hle, heq⟩ := exists_measurable_le_setLIntegral_eq_of_integrable hfin
+  obtain ⟨h, hm, hfin, heq⟩ := exists_measurable_eLpNorm_restrict_eq hq0 hq hg
   have hlint : Tendsto (fun i ↦ ∫⁻ x, (s i).indicator h x ∂μ) l (𝓝 0) := by
     simpa only [lintegral_zero] using tendsto_lintegral_filter_of_dominated_convergence'
       (f := fun _ ↦ 0) h (hs.mono fun i hi ↦ hm.aemeasurable.indicator₀ hi)
-      (.of_forall fun i ↦ .of_forall (Set.indicator_le_self _ _))
-      (ne_top_of_le_ne_top hfin (lintegral_mono hle))
+      (.of_forall fun i ↦ .of_forall (Set.indicator_le_self _ _)) hfin
       (hout.mono fun x hx ↦ tendsto_const_nhds.congr' <|
         hx.mono fun i hi ↦ (Set.indicator_of_notMem hi _).symm)
   have hrpow := hlint.ennrpow_const (1 / q.toReal)
-  rw [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] at hrpow
+  rw [ENNReal.zero_rpow_of_pos (one_div_pos.2 (ENNReal.toReal_pos hq0 hq))] at hrpow
   refine hrpow.congr' (hs.mono fun i hi ↦ ?_)
   dsimp only
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hg.aestronglyMeasurable.restrict,
-    lintegral_indicator₀ hi, ← Measure.restrict_congr_set hi.toMeasurable_ae_eq,
-    heq _ (measurableSet_toMeasurable _ _)]
+  rw [heq _ hi, lintegral_indicator₀ hi]
 
 /-- For a finite exponent `q`, the `Lᵖ` norm of a function on the unit interval `(t, t + 1)`
 tends to zero as `t` tends to infinity in either direction. -/
@@ -193,23 +204,17 @@ theorem limsup_eLpNorm_restrict_le {α E : Type*} [MeasurableSpace α] {μ : Mea
   · have h0 : (fun n ↦ eLpNorm g 0 (μ.restrict (s n))) = fun _ ↦ 0 :=
       funext fun n ↦ eLpNorm_exponent_zero (hg.aestronglyMeasurable.mono_set (hst n))
     simp [h0]
-  have heq {u : Set α} (hu : u ⊆ t) : eLpNorm g p (μ.restrict u) =
-      (∫⁻ x in u, ‖g x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) :=
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop (hg.aestronglyMeasurable.mono_set hu)
-  have hfin := (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hptop hg.eLpNorm_lt_top).ne
-  -- A measurable minorant `h` of `‖g‖ₑ ^ p` with the same integral over every measurable subset
-  -- of `t`.
-  obtain ⟨h, hm, hle, hmin⟩ := exists_measurable_le_setLIntegral_eq_of_integrable hfin
-  have hsn (n : ℕ) : ∫⁻ x in s n, ‖g x‖ₑ ^ p.toReal ∂μ = ∫⁻ x in s n, h x ∂μ := by
-    rw [← Measure.restrict_restrict_of_subset (hst n)]
-    exact hmin _ (hs n)
-  simp_rw [heq (hst _), heq hlim, hsn]
+  obtain ⟨h, hm, hfin, heq⟩ := exists_measurable_eLpNorm_restrict_eq hp0 hptop hg
+  -- Over a measurable subset of `t`, restricting `μ.restrict t` is restricting `μ`.
+  have heq' {u : Set α} (hu : u ⊆ t) (hum : MeasurableSet u) :
+      eLpNorm g p (μ.restrict u) = (∫⁻ x in u, h x ∂μ) ^ (1 / p.toReal) := by
+    rw [← Measure.restrict_restrict_of_subset hu, heq _ hum.nullMeasurableSet]
+  simp_rw [heq' (hst _) (hs _), heq' hlim (MeasurableSet.measurableSet_limsup hs)]
   have hpos : 0 ≤ 1 / p.toReal := by positivity
   have hmap := (ENNReal.monotone_rpow_of_nonneg hpos).map_limsup_of_continuousAt (F := atTop)
     (fun n ↦ ∫⁻ x in s n, h x ∂μ) ENNReal.continuous_rpow_const.continuousAt
   rw [Function.comp_def] at hmap
   rw [← hmap]
-  exact ENNReal.rpow_le_rpow ((limsup_setLIntegral_le hm.aemeasurable hs hst
-    (ne_top_of_le_ne_top hfin (lintegral_mono hle))).trans (lintegral_mono hle)) hpos
+  exact ENNReal.rpow_le_rpow (limsup_setLIntegral_le hm.aemeasurable hs hst hfin) hpos
 
 end TauCeti
