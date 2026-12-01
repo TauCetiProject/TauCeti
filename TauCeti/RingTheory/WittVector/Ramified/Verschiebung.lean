@@ -254,15 +254,11 @@ theorem teichmuller_add_verschiebung (a : A) (y : W A) :
   let f : MvPolynomial (Option ℕ) O →ₐ[O] A := aeval (Option.elim' a y.coeff)
   have ha : f a₀ = a := by simp [f, a₀]
   have hy : map (π := π) f y₀ = y := by ext n; simp [f, y₀]
-  have hyc (n : ℕ) : f (y₀.coeff n) = y.coeff n := by simp [f, y₀]
   have h := congrArg (map (π := π) f) (teichmuller_add_verschiebung_aux a₀ y₀)
   rw [map_add, map_teichmuller, map_verschiebung, ha, hy] at h
   rw [h]
   ext n
-  simp only [coeff_map]
-  cases n with
-  | zero => exact ha
-  | succ n => exact hyc n
+  cases n <;> simp [f, a₀, y₀]
 
 /-- The zeroth coordinate of `teichmuller π a + verschiebung y` is `a`. -/
 theorem teichmuller_add_verschiebung_coeff_zero (a : A) (y : W A) :

@@ -57,9 +57,8 @@ def frobeniusAlgHom (hπm : maximalIdeal O ≤ Ideal.span {π}) (hπ : algebraMa
     have hpA : (p : A) = 0 := by
       have := congrArg (algebraMap O A) hc
       simpa [hπ] using this
-    have hq : q = p ^ (n : ℕ) := by simpa [Nat.card_eq_fintype_card] using hcard
     obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp a b (n : ℕ)
-    rw [hq, hr, hpA, zero_mul, zero_mul, zero_mul, add_zero]
+    simp [hcard, hr, hpA]
   commutes' r := by
     have : Fintype (ResidueField O) := Fintype.ofFinite _
     have hres : residue O (r ^ q - r) = 0 := by
