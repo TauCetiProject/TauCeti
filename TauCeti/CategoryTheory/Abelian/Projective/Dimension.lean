@@ -21,6 +21,11 @@ different abelian category, exactly when every bound `HasProjectiveDimensionLT X
 same bound on `Y` (`CategoryTheory.projectiveDimension_le_projectiveDimension_iff`). This compares
 projective dimensions degree by degree without unfolding their definition as an infimum.
 
+A fully faithful exact functor preserving projectives, out of an abelian category with enough
+projectives, preserves and reflects strict projective-dimension bounds
+(`CategoryTheory.Functor.hasProjectiveDimensionLT_obj_iff`) and hence preserves projective
+dimension (`CategoryTheory.Functor.projectiveDimension_obj`).
+
 In an abelian category with enough projectives, every object has projective dimension at most one
 if and only if every subobject of a projective object is projective. This is the hereditary
 condition, expressed using Mathlib's existing projective-dimension predicate.
@@ -91,6 +96,18 @@ theorem Functor.hasProjectiveDimensionLT_obj_iff {D : Type*} [Category* D] [Abel
     · have hX := ObjectProperty.hasFiniteResolutionOfLength.iff_hasProjectiveDimensionLE.2 h
       exact (ObjectProperty.hasFiniteResolutionOfLength.map_exactFunctor F
         (fun _ hP ↦ F.projective_obj_of_projective hP) X hX).hasProjectiveDimensionLE
+
+/-- A fully faithful exact functor preserving projectives preserves projective dimension if the
+source has enough projectives. -/
+theorem Functor.projectiveDimension_obj {D : Type*} [Category* D] [Abelian D]
+    [EnoughProjectives C] (F : C ⥤ D) [F.Full] [F.Faithful]
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] [F.PreservesProjectiveObjects]
+    (X : C) : projectiveDimension (F.obj X) = projectiveDimension X :=
+  le_antisymm
+    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
+      (F.hasProjectiveDimensionLT_obj_iff X n).2)
+    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
+      (F.hasProjectiveDimensionLT_obj_iff X n).1)
 
 /-- If `g : X ⟶ Y` has projective kernel and projective target, and its cokernel has projective
 dimension at most one (for instance in an abelian category of projective dimension at most one),

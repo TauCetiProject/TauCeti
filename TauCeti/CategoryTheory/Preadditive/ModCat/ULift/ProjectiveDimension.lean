@@ -44,10 +44,6 @@ essentially small in the original value universe. -/
 @[simp]
 theorem projectiveDimension_uliftFunctor_obj (M : ModCat.{w} C) :
     projectiveDimension (uliftFunctor.{w, v, u, t}.obj M) = projectiveDimension M :=
-  le_antisymm
-    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
-      (hasProjectiveDimensionLT_uliftFunctor_obj_iff.{v, u, w, t} M n).2)
-    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
-      (hasProjectiveDimensionLT_uliftFunctor_obj_iff.{v, u, w, t} M n).1)
+  (uliftFunctor.{w, v, u, t} (C := C)).projectiveDimension_obj M
 
 end TauCeti.ModCat
