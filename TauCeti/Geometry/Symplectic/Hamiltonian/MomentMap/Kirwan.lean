@@ -37,7 +37,8 @@ file develops the map and its basic properties, which hold for every coadjoint-e
   (`chamberMap_smul`), and its image is the set of points of `C` whose covectors are values of `μ`
   (`range_chamberMap`): the image of `μ₊` is `μ(M) ∩ t*₊`, read in `t` through `B`. When `M` is
   compact and `μ` continuous, this set is compact
-  (`isCompact_closedChamber_inter_preimage_range`).
+  (`TauCeti.isCompact_closedChamber_inter_preimage_range`, proved for any finite-dimensional space
+  in `TauCeti.Geometry.Convex.Cone.ClosedChamber`).
 * **Fibres.** The fibre of `μ₊` over `p` is the saturation `G · μ⁻¹(B p)` of the fibre of `μ`
   (`preimage_chamberMap_singleton`). So it is preconnected when the fibre of `μ` is
   (`isPreconnected_preimage_chamberMap_singleton`).
@@ -62,8 +63,7 @@ Kirwan's theorem is stated for `μ₊`.
 
 ## Main results
 
-All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the two written in full:
-`TauCeti.isCompact_closedChamber_inter_preimage_range` and
+All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the one written in full,
 `TauCeti.Lie.range_domRestrict_eq_iUnion_convexHull`.
 
 * `chamberMap_eq_iff`, `orbitRel_chamberMap`: characterization of `μ₊`.
@@ -71,8 +71,6 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the two written 
 * `continuous_chamberMap`: `μ₊` is continuous.
 * `chamberMap_smul`, `range_chamberMap`: for an equivariant map, `μ₊` is invariant and its image
   is `μ(M) ∩ t*₊`.
-* `TauCeti.isCompact_closedChamber_inter_preimage_range`: for compact `M`, `μ(M) ∩ t*₊` is
-  compact.
 * `preimage_chamberMap_singleton`, `isPreconnected_preimage_chamberMap_singleton`: the fibres of
   `μ₊` are the saturations of the fibres of `μ`, and are preconnected when those are.
 * `chamberMap_orbitMap`: the chamber map of a coadjoint orbit is constant.
@@ -161,26 +159,6 @@ theorem range_domRestrict_eq_iUnion_convexHull [MulAction G M] (hT : IsMaximalTo
     rw [hμ, ← hg, map_mul, mul_apply_eq_comp, Representation.inv_self_apply]
 
 end TauCeti.Lie
-
-/-! ### Compactness of the chamber image -/
-
-namespace TauCeti
-
-omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [CompactSpace G] [ConnectedSpace G] in
-/-- **The chamber image is compact.** For a continuous map `μ` from a compact space into `𝔤*`, the
-set `μ(M) ∩ t*₊` of points `p` of the closed chamber whose covectors `B p` are values of `μ` is
-compact. No equivariance is needed; for an equivariant `μ` this set is the image of the chamber
-map (`TauCeti.IsRootPlaneDecomposition.range_chamberMap`). -/
-theorem isCompact_closedChamber_inter_preimage_range [TopologicalSpace M] [CompactSpace M]
-    [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
-    [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] {ι : Type*} (α : ι → Dual ℝ t) (X : t)
-    (hsep : B.SeparatingLeft) {μ : M → Dual ℝ (GroupLieAlgebra I G)} (hμ : Continuous μ) :
-    IsCompact (closedChamber α X ∩ (fun p : t ↦ B p) ⁻¹' range μ) :=
-  (t.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isCompact_preimage
-    (hsep.isClosedEmbedding.isCompact_preimage (isCompact_range hμ))).inter_left
-      (isClosed_closedChamber α X)
-
-end TauCeti
 
 /-! ### The chamber map -/
 
