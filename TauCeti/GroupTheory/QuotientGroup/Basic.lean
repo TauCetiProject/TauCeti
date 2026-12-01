@@ -79,6 +79,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
 * `QuotientAddGroup.image_mk_eq_univ_iff`: the additive form, `K + Γ = G`.
 * `QuotientGroup.mk'_bot_injective` and `QuotientAddGroup.mk'_bot_injective`: the quotient map by
   the trivial subgroup is injective.
+* `QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq`: if `p - q ≡ c (mod Λ)` and
+  `a + e - b = p - q - c`, then `b ≡ a + e (mod Λ)`.
 -/
 
 public section
@@ -391,3 +393,15 @@ theorem mk'_bot_injective : Function.Injective (mk' (⊥ : Subgroup G)) :=
   (mk' ⊥).ker_eq_bot_iff.mp (ker_mk' ⊥)
 
 end QuotientGroup
+
+namespace QuotientAddGroup
+
+variable {G : Type*} [AddCommGroup G] {Λ : AddSubgroup G}
+
+/-- If `p - q ≡ c (mod Λ)` and `a + e - b = p - q - c`, then `b ≡ a + e (mod Λ)`. -/
+theorem mk'_eq_mk'_add_of_coe_sub_eq {p q c a b e : G} (h : ((p - q : G) : G ⧸ Λ) = c)
+    (hab : a + e - b = p - q - c) : mk' Λ b = mk' Λ a + mk' Λ e := by
+  rw [← map_add, mk'_apply, mk'_apply, eq_iff_sub_mem, ← neg_sub, hab]
+  exact neg_mem (eq_iff_sub_mem.mp h)
+
+end QuotientAddGroup
