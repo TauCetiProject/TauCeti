@@ -146,10 +146,14 @@ theorem exists_basis_hodgeTateMaps_of_cols {e : Basis ι R T}
   let D : Matrix ι ι ℂ_[p] := Matrix.diagonal fun r ↦ twist (-k r) (j g).toRingEquiv
   have hAP : A * P.map φ = P * D := by
     ext m r
-    rw [Matrix.mul_diagonal, mul_comm (P m r)]
-    simpa only [A, φ, Matrix.mul_apply, Matrix.map_apply, MulSemiringAction.toRingHom_apply,
-      Matrix.mulVec, dotProduct, Pi.smul_apply, Matrix.col_apply, smul_eq_mul] using
-      congrFun (hg r) m
+    have hcol : (P.map φ).col r = j g • P.col r := by
+      ext k
+      simp [φ]
+    have hmulVec : (A * P.map φ) m r = (A *ᵥ (j g • P.col r)) m := by
+      rw [← hcol, ← Matrix.col_mul_eq_mulVec_col]
+      rfl
+    rw [hmulVec, hg r, Pi.smul_apply, Matrix.col_apply, smul_eq_mul,
+      Matrix.mul_diagonal, mul_comm (P m r)]
   have hPQj : P.map φ * P⁻¹.map φ = 1 := by
     rw [← Matrix.map_mul, hPQ, Matrix.map_one φ (map_zero φ) (map_one φ)]
   have hQA : P⁻¹ * A = D * P⁻¹.map φ := by
@@ -179,6 +183,29 @@ variable {p : ℕ} [Fact p.Prime] {Γ R T T' ι : Type*} [Monoid Γ] [CommSemiri
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
   {ρ : Representation R Γ T} {σ : Representation R Γ T'} {γ : R →+* ℂ_[p]}
 
+/-- The matrix of a perfect pairing `b : T' ≃ₗ[R] (T →ₗ[R] R)` in the dual basis
+`e.dualBasis.map b.symm` and `e` is the identity matrix. -/
+theorem toMatrix₂_dualBasis_map_symm (e : Basis ι R T) (b : T' ≃ₗ[R] (T →ₗ[R] R)) :
+    LinearMap.toMatrix₂ (e.dualBasis.map b.symm) e b.toLinearMap = 1 := by
+  ext m r
+  simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+
+/-- If `f : T' →ₗ[R] T'` and `g : T →ₗ[R] T` satisfy `b (f x) (g y) = r • b x y` for a perfect
+pairing `b : T' ≃ₗ[R] (T →ₗ[R] R)`, then their matrices in `e.dualBasis.map b.symm` and `e`
+satisfy `(f.toMatrix w w)ᵀ * g.toMatrix e e = r • 1`. -/
+theorem transpose_toMatrix_mul_toMatrix_of_pairing (e : Basis ι R T) (b : T' ≃ₗ[R] (T →ₗ[R] R))
+    {f : T' →ₗ[R] T'} {g : T →ₗ[R] T} {r : R}
+    (h : ∀ x y, b (f x) (g y) = r • b x y) :
+    (f.toMatrix (e.dualBasis.map b.symm) (e.dualBasis.map b.symm))ᵀ * g.toMatrix e e = r • 1 := by
+  let w : Basis ι R T' := e.dualBasis.map b.symm
+  have hB : LinearMap.toMatrix₂ w e b.toLinearMap = 1 := toMatrix₂_dualBasis_map_symm e b
+  have hcomp := LinearMap.toMatrix₂_compl₁₂ w e w e b.toLinearMap f g
+  rw [hB, Matrix.mul_one] at hcomp
+  rw [← hcomp, ← hB]
+  ext m l
+  simp only [LinearMap.toMatrix₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+    Matrix.smul_apply, h]
+
 /-- If `e` is a finite `R`-basis of `T`, `ρ` admits a column Hodge–Tate frame `P` of weights `k`
 in `e`, every scalar `γ r` is eventually fixed by `j g` near `1`, and `b : T' ≃ₗ[R] (T →ₗ[R] R)`
 is a perfect pairing satisfying pointwise `b (σ g x) (ρ g y) = a g • b x y` with
@@ -195,9 +222,6 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
         ∀ i l : ι, d i (b.symm (e.dualBasis l)) = P l i := by
   obtain ⟨hP, h_cols⟩ := hP
   let w : Basis ι R T' := e.dualBasis.map b.symm
-  have hB : LinearMap.toMatrix₂ w e b.toLinearMap = 1 := by
-    ext m r
-    simp [LinearMap.toMatrix₂_apply, w, Matrix.one_apply, Finsupp.single_apply, eq_comm]
   have heq_all : ∀ᶠ g in comap j (𝓝 1), ∀ m r : ι,
       b (σ g (w m)) (ρ g (e r)) = a g • b (w m) (e r) :=
     Filter.eventually_all.mpr fun m ↦ Filter.eventually_all.mpr fun r ↦ h_equiv (w m) (e r)
@@ -205,32 +229,32 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
       (Pᵀ * ((σ g).toMatrix w w).map γ) i l =
         twist (-(-c - k i)) (j g).toRingEquiv * j g • Pᵀ i l := by
     filter_upwards [h_cols, h_char, heq_all] with g hg hc heq i l
+    have hfg : ∀ x y, b (σ g x) (ρ g y) = a g • b x y :=
+      fun x y ↦ DFunLike.congr_fun (DFunLike.congr_fun
+        (w.ext fun m ↦ e.ext fun r ↦ heq m r :
+          b.toLinearMap.compl₁₂ (σ g) (ρ g) = a g • b.toLinearMap) x) y
     set M : Matrix ι ι R := ((σ g).toMatrix w w)ᵀ
-    have hmul : M * (ρ g).toMatrix e e = a g • (1 : Matrix ι ι R) := by
-      have hcomp := LinearMap.toMatrix₂_compl₁₂ w e w e b.toLinearMap (σ g) (ρ g)
-      rw [hB, Matrix.mul_one] at hcomp
-      rw [← hcomp, ← hB]
-      ext m r
-      simp only [LinearMap.toMatrix₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-        Matrix.smul_apply, heq]
+    have hmul : M * (ρ g).toMatrix e e = a g • (1 : Matrix ι ι R) :=
+      transpose_toMatrix_mul_toMatrix_of_pairing e b hfg
     have hpaired : twist (-k i) (j g).toRingEquiv * (M.map γ *ᵥ P.col i) l =
         twist c (j g).toRingEquiv * j g • P l i := by
       have h1 := congrFun (congrArg (M.map γ *ᵥ ·) (hg i)) l
-      rw [Matrix.mulVec_mulVec, ← Matrix.map_mul, hmul] at h1
-      have h2 : ((a g • (1 : Matrix ι ι R)).map γ *ᵥ (j g • P.col i)) l =
-          twist c (j g).toRingEquiv * j g • P l i := by
-        simp [Matrix.mulVec, dotProduct, Matrix.one_apply, apply_ite γ, hc]
-      simpa only [Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul, h2] using h1.symm
+      have hmap : (a g • (1 : Matrix ι ι R)).map γ = γ (a g) • (1 : Matrix ι ι ℂ_[p]) := by
+        ext r s; simp [Matrix.one_apply, apply_ite γ]
+      rw [Matrix.mulVec_mulVec, ← Matrix.map_mul, hmul, hmap, Matrix.smul_mulVec,
+        Matrix.one_mulVec] at h1
+      simpa only [Matrix.mulVec_smul, Pi.smul_apply, Matrix.col_apply, smul_eq_mul, hc] using
+        h1.symm
     have hentry : (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.col i) l := by
-      rw [← Matrix.transpose_transpose ((σ g).toMatrix w w), Matrix.transpose_map]
-      simp [M, Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm]
+      have htr : (M.map γ * P)ᵀ = Pᵀ * ((σ g).toMatrix w w).map γ := by
+        rw [Matrix.transpose_mul, ← Matrix.transpose_map, Matrix.transpose_transpose]
+      rw [← Matrix.col_mul_eq_mulVec_col, ← htr]
+      rfl
     have htw1 : twist (k i) (j g).toRingEquiv * twist (-k i) (j g).toRingEquiv = 1 := by
       rw [← twist_add, add_neg_cancel, twist_zero]
     have htw2 : twist (k i) (j g).toRingEquiv * twist c (j g).toRingEquiv =
         twist (-(-c - k i)) (j g).toRingEquiv := by
-      rw [← twist_add]
-      congr 1
-      ring
+      rw [← twist_add]; congr 1; ring
     rw [hentry, Matrix.transpose_apply]
     linear_combination twist (k i) (j g).toRingEquiv * hpaired -
       (M.map γ *ᵥ P.col i) l * htw1 + j g • P l i * htw2
