@@ -144,39 +144,31 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → PointwiseHom 
   exact continuous_pi_iff
 
 /-- Evaluation at a fixed source element is continuous. -/
-@[fun_prop]
-theorem continuous_apply (m : M) : Continuous fun f : PointwiseHom G M N => f m :=
-  continuous_iff.mp continuous_id m
+instance : ContinuousEvalConst (PointwiseHom G M N) M N where
+  continuous_eval_const m := continuous_iff.mp continuous_id m
 
 instance [T2Space N] : T2Space (PointwiseHom G M N) := isEmbedding_coe.t2Space
 
 instance [ContinuousAdd N] : ContinuousAdd (PointwiseHom G M N) where
   continuous_add := continuous_iff.mpr fun m =>
-    ((continuous_apply m).comp continuous_fst).add ((continuous_apply m).comp continuous_snd)
+    ((continuous_eval_const (F := PointwiseHom G M N) m).comp continuous_fst).add
+      ((continuous_eval_const (F := PointwiseHom G M N) m).comp continuous_snd)
 
 instance {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] :
     IsTopologicalAddGroup (PointwiseHom G M N) where
   continuous_add := continuous_add
-  continuous_neg := continuous_iff.mpr fun m => (continuous_apply m).neg
-
-/-- Evaluation is jointly continuous when the source is discrete. -/
-@[fun_prop]
-theorem continuous_eval [TopologicalSpace M] [DiscreteTopology M] :
-    Continuous fun p : PointwiseHom G M N × M => p.1 p.2 :=
-  continuous_prod_of_discrete_right.mpr continuous_apply
+  continuous_neg := continuous_iff.mpr fun m => (continuous_eval_const m).neg
 
 section DiscreteSource
 
 variable [TopologicalSpace M] [DiscreteTopology M]
 
-instance : ContinuousMapClass (PointwiseHom G M N) M N where
-  map_continuous _ := continuous_of_discreteTopology
+/-- Evaluation is jointly continuous when the source is discrete. -/
+instance : ContinuousEval (PointwiseHom G M N) M N :=
+  ⟨continuous_prod_of_discrete_right.mpr continuous_eval_const⟩
 
-variable [ContinuousAdd N]
-
-/-- Forgetting continuity on a discrete source identifies continuous homomorphisms with
-the pointwise Hom as additive monoids. -/
-def continuousAddMonoidHomEquiv : PointwiseHom G M N ≃+ (M →ₜ+ N) where
+/-- On a discrete source, compact-open convergence of homomorphisms is pointwise convergence. -/
+def continuousAddMonoidHomHomeomorph : PointwiseHom G M N ≃ₜ (M →ₜ+ N) where
   toFun f := (f : M →ₜ+ N)
   invFun f := of G f.toAddMonoidHom
   left_inv f := by ext m; simp
@@ -184,37 +176,41 @@ def continuousAddMonoidHomEquiv : PointwiseHom G M N ≃+ (M →ₜ+ N) where
     ext m
     exact (congrFun (ContinuousAddMonoidHom.coe_coe (of G f.toAddMonoidHom)) m).trans
       (of_apply _ m)
-  map_add' f g := by ext m; exact add_apply f g m
+  continuous_toFun := ContinuousAddMonoidHom.continuous_of_continuous_uncurry _ (by
+    simpa only [Function.uncurry_def, ContinuousAddMonoidHom.coe_coe] using
+      (continuous_eval : Continuous fun p : PointwiseHom G M N × M => p.1 p.2))
+  continuous_invFun := continuous_iff.mpr fun m => by
+    simpa only [of_apply, ContinuousAddMonoidHom.coe_toAddMonoidHom,
+      AddMonoidHom.coe_ofClass] using
+      (continuous_eval_const m : Continuous fun f : M →ₜ+ N => f m)
+
+@[simp]
+theorem continuousAddMonoidHomHomeomorph_apply (f : PointwiseHom G M N) (m : M) :
+    continuousAddMonoidHomHomeomorph f m = f m :=
+  congrFun (ContinuousAddMonoidHom.coe_coe f) m
+
+@[simp]
+theorem continuousAddMonoidHomHomeomorph_symm_apply (f : M →ₜ+ N) (m : M) :
+    (continuousAddMonoidHomHomeomorph.symm f : PointwiseHom G M N) m = f m :=
+  of_apply _ m
+
+variable [ContinuousAdd N]
+
+/-- Forgetting continuity on a discrete source identifies continuous homomorphisms with
+the pointwise Hom as additive monoids. -/
+def continuousAddMonoidHomEquiv : PointwiseHom G M N ≃+ (M →ₜ+ N) where
+  toEquiv := continuousAddMonoidHomHomeomorph.toEquiv
+  map_add' f g := by ext m; simp
 
 @[simp]
 theorem continuousAddMonoidHomEquiv_apply (f : PointwiseHom G M N) (m : M) :
     continuousAddMonoidHomEquiv f m = f m :=
-  congrFun (ContinuousAddMonoidHom.coe_coe f) m
+  continuousAddMonoidHomHomeomorph_apply f m
 
 @[simp]
 theorem continuousAddMonoidHomEquiv_symm_apply (f : M →ₜ+ N) (m : M) :
     (continuousAddMonoidHomEquiv.symm f : PointwiseHom G M N) m = f m :=
-  of_apply _ m
-
-/-- On a discrete source, compact-open convergence of homomorphisms is pointwise convergence. -/
-def continuousAddMonoidHomHomeomorph : PointwiseHom G M N ≃ₜ (M →ₜ+ N) where
-  toEquiv := continuousAddMonoidHomEquiv.toEquiv
-  continuous_toFun := ContinuousAddMonoidHom.continuous_of_continuous_uncurry _ (by
-    simpa only [Function.uncurry_def, AddEquiv.toFun_eq_coe,
-      continuousAddMonoidHomEquiv_apply] using
-      (continuous_eval (G := G) (M := M) (N := N)))
-  continuous_invFun := continuous_iff.mpr fun m => by
-    simpa only [AddEquiv.invFun_eq_symm, continuousAddMonoidHomEquiv_symm_apply] using
-      (continuous_eval_const m : Continuous fun f : M →ₜ+ N => f m)
-
-@[simp]
-theorem continuousAddMonoidHomHomeomorph_apply (f : PointwiseHom G M N) :
-    continuousAddMonoidHomHomeomorph f = continuousAddMonoidHomEquiv f := (rfl)
-
-@[simp]
-theorem continuousAddMonoidHomHomeomorph_symm_apply (f : M →ₜ+ N) :
-    (continuousAddMonoidHomHomeomorph.symm f : PointwiseHom G M N) =
-      continuousAddMonoidHomEquiv.symm f := (rfl)
+  continuousAddMonoidHomHomeomorph_symm_apply f m
 
 end DiscreteSource
 
@@ -276,7 +272,7 @@ instance [AddMonoid.FG M] [DiscreteTopology N] :
         (AddMonoidHom.eq_of_eqOn_denseM hs h))
   rw [hset]
   exact isOpen_biInter_finset fun m _ =>
-    (isOpen_discrete {f m}).preimage (continuous_apply m)
+    (isOpen_discrete {f m}).preimage (continuous_eval_const m)
 
 /-- For a finitely generated source, the pointwise and discrete Hom topologies agree. -/
 def internalHomHomeomorph [AddMonoid.FG M] [DiscreteTopology N] :
