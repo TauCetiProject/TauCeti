@@ -113,6 +113,11 @@ theorem exists_isExponent_of_uOperator_eigenvector
     uOperator_apply, LinearMap.smul_apply, smul_eq_mul] at h1
   simp only [LinearMap.flip_apply,
     smoothAverage_apply_of_mem_invariants _ hC w.property] at hsa₁ hsa₂
-  simpa [hsa₁, hsa₂, smul_eq_mul] using h1
+  calc
+    B w (ρ t (smoothAverage (ρ.comp C.subtype) hC v))
+        = B w (smoothAverage (ρ.comp C.subtype) hC
+            (ρ t (smoothAverage (ρ.comp C.subtype) hC v))) := hsa₁.symm
+    _ = ξ t * B w (smoothAverage (ρ.comp C.subtype) hC v) := h1
+    _ = ξ t • B w v := by rw [hsa₂, smul_eq_mul]
 
 end Representation

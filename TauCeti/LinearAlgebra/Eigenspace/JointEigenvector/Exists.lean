@@ -30,6 +30,8 @@ abelian base step for the fixed-line induction in the Lie--Kolchin theorem.
 
 * `TauCeti.exists_jointEigenvector_of_pairwise_commute`: a commuting triangularizable family has
   a joint eigenvector.
+* `TauCeti.exists_ne_zero_forall_apply_eq_zero_of_isNilpotent`: a commuting family of nilpotent
+  endomorphisms has a nonzero common kernel vector.
 * `TauCeti.exists_iInf_eigenspace_ne_bot_of_pairwise_commute`: the same result in the joint
   eigenspace API.
 * `TauCeti.exists_fixed_submodule_finrank_eq_one_of_exists_common_fixed_vector`: a common nonzero
@@ -151,6 +153,24 @@ theorem exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed [IsAlgClosed 
     ∃ (χ : ι → K) (v : V), v ≠ 0 ∧ ∀ i, v ∈ (f i).eigenspace (χ i) :=
   exists_jointEigenvector_of_pairwise_commute f hcomm fun i ↦
     Module.End.iSup_maxGenEigenspace_eq_top (f i)
+
+/-- A pairwise-commuting family of nilpotent endomorphisms of a nontrivial finite-dimensional vector
+space over any field has a nonzero common kernel vector. -/
+theorem exists_ne_zero_forall_apply_eq_zero_of_isNilpotent [FiniteDimensional K V] [Nontrivial V]
+    (f : ι → Module.End K V) (hcomm : Pairwise fun i j ↦ Commute (f i) (f j))
+    (hnil : ∀ i : ι, IsNilpotent (f i)) :
+    ∃ x : V, x ≠ 0 ∧ ∀ i : ι, f i x = 0 := by
+  have htri (i : ι) : ⨆ μ : K, (f i).maxGenEigenspace μ = ⊤ := by
+    refine eq_top_iff.mpr (le_iSup_of_le 0 fun x _ ↦ ?_)
+    obtain ⟨k, hk⟩ := hnil i
+    exact (Module.End.mem_maxGenEigenspace _ _ _).mpr ⟨k, by simp [hk]⟩
+  obtain ⟨χ, x, hx, hχ⟩ := exists_jointEigenvector_of_pairwise_commute f hcomm htri
+  refine ⟨x, hx, fun i ↦ ?_⟩
+  have hfix : f i x = χ i • x := Module.End.mem_eigenspace_iff.mp (hχ i)
+  have hχ0 : χ i = 0 :=
+    (Module.End.HasEigenvalue.isNilpotent_of_isNilpotent (hnil i)
+      (Module.End.hasEigenvalue_of_hasEigenvector ⟨hχ i, hx⟩)).eq_zero
+  rw [hfix, hχ0, zero_smul]
 
 /-- A pairwise-commuting family of triangularizable endomorphisms has a nonzero joint
 eigenspace. -/
