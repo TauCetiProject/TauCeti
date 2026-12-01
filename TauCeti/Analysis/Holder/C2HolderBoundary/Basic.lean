@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.InnerProductSpace.GraphPatch
-import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Sets with `C^{2,α}` boundary
@@ -67,16 +66,6 @@ theorem HasC2HolderBoundary.isOpen {Ω : Set E} {α : ℝ≥0} (h : Ω.HasC2Hold
     exact (isOpen_lt hγ.continuous (continuous_id.inner continuous_const)).inter isOpen_ball
   exact interior_maximal inter_subset_left hopen ⟨hzΩ, mem_ball_self hr⟩
 
-/-- A set with `C^{2,α}` boundary has Lipschitz graph boundary: near each frontier point the set is
-the region above the graph of a `G`-Lipschitz function, since `‖Dγ‖ ≤ G`. -/
-theorem HasC2HolderBoundary.hasLipschitzGraphBoundary {Ω : Set E} {α : ℝ≥0}
-    (h : Ω.HasC2HolderBoundary α) : Ω.HasLipschitzGraphBoundary := by
-  refine hasLipschitzGraphBoundary_iff.2 fun z hz => ?_
-  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG1, -, -, hr, hpatch⟩ := h z hz
-  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable (by norm_num))
-    fun x => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG1 x, hγν, hr,
-    by rw [inter_comm, hpatch, inter_comm]⟩
-
 /-- A set with `C^{2,α}` boundary has `C¹` graph boundary: near each frontier point the set is the
 region above the graph of a `C²`, hence `C¹`, function with `‖Dγ‖ ≤ G`. -/
 theorem HasC2HolderBoundary.hasC1GraphBoundary {Ω : Set E} {α : ℝ≥0}
@@ -85,5 +74,11 @@ theorem HasC2HolderBoundary.hasC1GraphBoundary {Ω : Set E} {α : ℝ≥0}
   obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG1, -, -, hr, hpatch⟩ := h z hz
   exact ⟨ν, γ, G, r, hν, hγ.of_le (by norm_num), hγν, hG1, hr,
     by rw [inter_comm, hpatch, inter_comm]⟩
+
+/-- A set with `C^{2,α}` boundary has Lipschitz graph boundary, since it has `C¹` graph boundary
+(`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). -/
+theorem HasC2HolderBoundary.hasLipschitzGraphBoundary {Ω : Set E} {α : ℝ≥0}
+    (h : Ω.HasC2HolderBoundary α) : Ω.HasLipschitzGraphBoundary :=
+  h.hasC1GraphBoundary.hasLipschitzGraphBoundary
 
 end Set

@@ -1061,23 +1061,10 @@ theorem UniformlyEllipticOn.integrable_matrixBilinearForm_gradient_of_holderConj
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) (u : W1p mu Omega p) (w : W1p mu Omega q) :
     Integrable (fun x => matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x))
-      (mu.restrict Omega) := by
-  refine Integrable.mono' (((Lp.memLp (W1p.gradient u)).norm.integrable_mul
-    (Lp.memLp (W1p.gradient w)).norm).const_mul Lam) ?_ ?_
-  · exact (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-      (((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-        ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
-          (Lp.aestronglyMeasurable _))).prodMk (Lp.aestronglyMeasurable _))
-  · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    calc ‖matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x)‖
-        ≤ ‖matrixBilinearForm (a x)‖ * ‖W1p.gradient w x‖ * ‖W1p.gradient u x‖ :=
-          (matrixBilinearForm (a x)).le_opNorm₂ _ _
-      _ ≤ Lam * ‖W1p.gradient w x‖ * ‖W1p.gradient u x‖ := by
-          gcongr
-          exact h.opNorm_matrixBilinearForm_le hx
-      _ = Lam * ((fun x => ‖W1p.gradient u x‖) * fun x => ‖W1p.gradient w x‖) x := by
-          simp only [Pi.mul_apply]
-          ring
+      (mu.restrict Omega) :=
+  (memLp_top_matrixBilinearForm ha (ae_restrict_of_forall_mem Omega.isOpen.measurableSet
+    fun _ hx => h.opNorm_matrixBilinearForm_le hx)).integrable_bilinear_apply
+      (Lp.memLp (W1p.gradient w)) (Lp.memLp (W1p.gradient u))
 
 /-- A weak solution in `H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢGⁱ`, read in `W^{1,p}_0(Ω)` for `p ≤ 2`,
 satisfies the equation against every `v ∈ W^{1,q}_0(Ω)` with `q ≥ 2`. -/

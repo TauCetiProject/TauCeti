@@ -12,6 +12,7 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Order.OrderClosed
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -60,7 +61,8 @@ of it with all segments from `x` to the closed ball of radius `θ ε` about `p` 
 to reach a point of the boundary from inside the domain.
 
 A set `Ω` has *`C¹` graph boundary* (`Set.HasC1GraphBoundary`) if it has such a patch, on a ball
-and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. These
+and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. Such a
+set has Lipschitz graph boundary (`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). These
 are the domains of global `W^{1,p}` regularity in
 `TauCeti/Analysis/PDE/Regularity/Boundary/GraphGradientLp.lean`.
 -/
@@ -380,6 +382,15 @@ theorem hasC1GraphBoundary_iff {Ω : Set E} :
       ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
       (∀ z, ‖fderiv ℝ γ z‖ ≤ G) ∧ 0 < r ∧ ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} :=
   Iff.rfl
+
+/-- A set with `C¹` graph boundary has Lipschitz graph boundary: near each frontier point the set is
+the region above the graph of a `C¹` function `γ` with `‖Dγ‖ ≤ G`, which is `G`-Lipschitz. -/
+theorem HasC1GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC1GraphBoundary) :
+    Ω.HasLipschitzGraphBoundary := by
+  refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
+  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hΩx⟩ := hasC1GraphBoundary_iff.1 h x hx
+  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero)
+    fun z => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG z, hγν, hr, hΩx⟩
 
 end Set
 
