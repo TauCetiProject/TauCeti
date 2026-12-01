@@ -18,10 +18,11 @@ Let `(A, α : M →* A, δ_log)` be a `δ_log`-ring with `p` in the Jacobson rad
 `N` be a submonoid of the group completion `M^gp` containing the image of `M`. Then the ring
 `A' = A ⊗_{ℤ[M]} ℤ[N]` (`TauCeti.PrelogPushout`), with its prelog structure `N → A'`, carries a
 unique `δ`-structure for which `A → A'` is a `δ`-map and `(A', N)`, with the extension of
-`δ_log` to `M^gp` (`TauCeti.DeltaLogStructure.deltaLogGp`), is a `δ_log`-ring. Every morphism of
-`δ_log`-rings out of `(A, M)` whose monoid map extends to `N` factors uniquely through
-`(A, M) → (A', N)` (Koshikawa, Proposition 2.16). This is the construction behind the
-exactification of `δ_log`-triples, where `N = (h^gp)⁻¹(N')` for a surjection `h : M → N'`.
+`δ_log` to `M^gp` (`TauCeti.DeltaLogStructure.deltaLogGp`), is a `δ_log`-ring. A morphism of
+`δ_log`-rings `(A, M) → (B, L)` factors, for each extension `g : N →* L` of its monoid map,
+uniquely through `(A, M) → (A', N)` by a morphism with monoid map `g` (Koshikawa,
+Proposition 2.16). This is the construction behind the exactification of `δ_log`-triples, where
+`N = (h^gp)⁻¹(N')` for a surjection `h : M → N'`.
 
 The `δ`-structure is constructed as a section of the zeroth coordinate of the length-two Witt
 vectors `W₂(A')` (`TauCeti.DeltaRing.equivWittSection`), with no `p`-torsion-freeness hypothesis:
@@ -35,7 +36,7 @@ the section is `A' → W₂(A')`, induced by the Witt section `x ↦ (x, δ x)` 
 * `TauCeti.DeltaLogStructure.extension`: the `δ_log`-structure on `N → A ⊗_{ℤ[M]} ℤ[N]`.
 * `TauCeti.DeltaLogStructure.toExtension`: the morphism `(A, M) → (A ⊗_{ℤ[M]} ℤ[N], N)`.
 * `TauCeti.DeltaLogStructure.extensionLift`: the factorization of a morphism of `δ_log`-rings
-  out of `(A, M)` whose monoid map extends to `N`.
+  out of `(A, M)` through `(A', N)` with a given monoid map `g : N →* L` extending its own.
 
 ## Main statements
 

@@ -35,12 +35,13 @@ theorem lift_of (f : M →* G) (m : M) : lift f (of m) = f m :=
   DFunLike.congr_fun (lift.symm_apply_apply f) m
 
 /-- Every element `x` of the Grothendieck group is a fraction `a / b` of elements of `M`, in the
-form `x * b = a`. This uses that `of` is the localization map `(Localization.monoidOf ⊤)` at the
-top submonoid, whose `sec` picks such a representation. -/
+form `x * of b = of a`. -/
 @[to_additive
 /-- Every element `x` of the Grothendieck group is a difference `a - b` of elements of `M`, in
 the form `x + b = a`. -/]
 theorem exists_mul_of_eq_of (x : GrothendieckGroup M) : ∃ a b : M, x * of b = of a :=
+  -- `of` is the localization map `Localization.monoidOf ⊤` at the top submonoid, whose `sec`
+  -- picks such a representation.
   ⟨_, _, (Localization.monoidOf ⊤).sec_spec x⟩
 
 end Algebra.GrothendieckGroup
