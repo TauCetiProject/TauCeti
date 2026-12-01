@@ -144,6 +144,12 @@ theorem extDeriv_sub {ω₁ ω₂ : E → E [⋀^Fin n]→L[𝕜] F} (hω₁ : D
   rw [extDeriv, fderiv_sub hω₁ hω₂, ContinuousAlternatingMap.alternatizeUncurryFin_sub,
     extDeriv, extDeriv]
 
+/-- The exterior derivative of the negative of a form is the negative of its exterior derivative;
+no differentiability is needed. -/
+theorem extDeriv_neg (ω : E → E [⋀^Fin n]→L[𝕜] F) :
+    extDeriv (-ω) x = -extDeriv ω x := by
+  simpa using extDeriv_smul (x := x) (-1 : 𝕜) ω
+
 /-- The exterior derivative within a set does not change when the set is modified away from a
 point `y`, as long as it is unchanged near the base point (punctured at `y`). -/
 theorem extDerivWithin_congr_set' (y : E) (h : s =ᶠ[𝓝[{y}ᶜ] x] t) :

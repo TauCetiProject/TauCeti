@@ -725,6 +725,22 @@ theorem mgradient_dist_riemannianExp (h : IsNormalDomain I M p U)
   rw [← mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.2 hv0), one_mul]
   linarith
 
+/-- Unit-speed radial geodesics are integral curves of the distance gradient on a metric
+normal ball away from its centre. -/
+theorem curveVelocity_riemannianExp_smul_eq_mgradient_dist
+    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    {t : ℝ} {v : TangentSpace I p} (hv : ‖v‖ = 1) (ht : 0 < t) (htR : t < r) :
+    curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t =
+      mgradient I (fun x ↦ dist p x) (riemannianExp I M p (t • v)) := by
+  have hnorm : ‖t • v‖ = t := by simp [norm_smul_of_nonneg ht.le, hv]
+  have hball : t • v ∈ Metric.ball 0 r := by rwa [mem_ball_zero_iff, hnorm]
+  rw [curveVelocity_riemannianExp_smul (h.subset_expDomain (hU hball)),
+    h.mgradient_dist_riemannianExp hU hball, hnorm]
+  -- The tangent space of the model vector space is definitionally the vector space itself;
+  -- `erw` makes this identification when matching scalar multiplication under `mfderiv`.
+  erw [map_smul]
+  rw [smul_smul, inv_mul_cancel₀ ht.ne', one_smul]
+
 /-- The gradient of the distance from the centre of a metric normal ball has unit norm away
 from the centre. -/
 theorem norm_mgradient_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)

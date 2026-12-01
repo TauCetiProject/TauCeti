@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UniformSpace.Basic
 import Mathlib.Topology.Compactness.Compact
+import Mathlib.Topology.UniformSpace.Separation
 import Mathlib.Topology.UniformSpace.Compact
 
 /-!
@@ -36,6 +37,12 @@ point of `U` has a neighbourhood `V` such that `V` and the image under `r` of `V
 single set `G s` (`IsCompact.exists_mem_nhdsSet_mapsTo_forall_exists_nhds`). Such maps compare
 cochains on a neighbourhood of `S` with cochains on `S` itself, for instance in the continuity of
 Alexander–Spanier cohomology for compact subsets.
+
+If `X = A ∪ B` is covered by two closed sets with compact intersection, there is a map
+`ρ : X → X` close to the identity in the same sense at every point of `X`, which sends `A` into
+`A`, `B` into `B`, and the points near any point of `A` (of `B`) into `A` (into `B`)
+(`IsCompact.exists_mapsTo_mapsTo_forall_exists_nhds`). This is what excision for closed covers in
+Alexander–Spanier cohomology uses.
 -/
 
 public section
@@ -128,3 +135,64 @@ theorem IsCompact.exists_mem_nhdsSet_mapsTo_forall_exists_nhds {X : Type*} [Unif
     refine ⟨s, {x | (y, x) ∈ E}, mem_nhds_left y hE, fun x hx ↦ hs ?_, fun x hx ↦ hs ?_⟩
     · exact hE3 (refl_mem_uniformity hE) (SetRel.symm E hx) (SetRel.symm E hyE)
     · exact hE3 (hr x hx.2).2 (SetRel.symm E hx.1) (SetRel.symm E hyE)
+
+/-- **Near retractions for a closed cover.** Let `X = A ∪ B` be a uniform space covered by two
+closed sets whose intersection is compact, and assign to every point `p` a neighbourhood `G p`.
+There is a map `ρ : X → X`, not necessarily continuous, sending `A` into `A` and `B` into `B`, such
+that every point `x` has a neighbourhood `V` for which `V` and `ρ '' V` lie in a single set `G p`,
+where `p` lies in `A` and `ρ '' V` lies in `A` if `x ∈ A`, and likewise for `B`. -/
+theorem IsCompact.exists_mapsTo_mapsTo_forall_exists_nhds {X : Type*} [UniformSpace X]
+    {A B : Set X} (hC : IsCompact (A ∩ B)) (hA : IsClosed A) (hB : IsClosed B)
+    (hAB : A ∪ B = Set.univ) {G : X → Set X} (hG : ∀ x, G x ∈ 𝓝 x) :
+    ∃ ρ : X → X, Set.MapsTo ρ A A ∧ Set.MapsTo ρ B B ∧ ∀ x, ∃ p, ∃ V ∈ 𝓝 x, V ⊆ G p ∧
+      Set.MapsTo ρ V (G p) ∧ (x ∈ A → p ∈ A ∧ Set.MapsTo ρ V A) ∧
+        (x ∈ B → p ∈ B ∧ Set.MapsTo ρ V B) := by
+  classical
+  obtain ⟨U, hU, r, hrU, hr⟩ :=
+    hC.exists_mem_nhdsSet_mapsTo_forall_exists_nhds (G := fun s ↦ G s) fun s ↦ hG s
+  obtain ⟨W, hWo, hCW, hWU⟩ := hC.exists_isOpen_closure_subset hU
+  -- `ρ` follows `r` on the closed neighbourhood `closure W` of `A ∩ B`, and is the identity
+  -- elsewhere.
+  let ρ : X → X := fun x ↦ if x ∈ closure W then r x else x
+  have hρW {x : X} (hx : x ∈ closure W) : ρ x = r x := ite_eq_left_iff.2 fun h ↦ (h hx).elim
+  have hρW' {x : X} (hx : x ∉ closure W) : ρ x = x := ite_eq_right_iff.2 fun h ↦ (hx h).elim
+  -- `ρ` preserves every set containing `A ∩ B`, since `r` maps `closure W` into `A ∩ B`.
+  have hρS {S : Set X} (hS : A ∩ B ⊆ S) : Set.MapsTo ρ S S := fun x hx ↦ by
+    by_cases h : x ∈ closure W
+    · rw [hρW h]
+      exact hS (hrU (hWU h))
+    · rwa [hρW' h]
+  have hρA : Set.MapsTo ρ A A := hρS Set.inter_subset_left
+  have hρB : Set.MapsTo ρ B B := hρS Set.inter_subset_right
+  -- Near each point, `ρ` maps into `A` or into `B`, as the point lies in `A` or in `B`.
+  have hloc (x : X) : ∃ V ∈ 𝓝 x, (x ∈ A → Set.MapsTo ρ V A) ∧ (x ∈ B → Set.MapsTo ρ V B) := by
+    by_cases hxA : x ∈ A <;> by_cases hxB : x ∈ B
+    · have hWAB : Set.MapsTo ρ W (A ∩ B) := fun y hy ↦
+        hρW (subset_closure hy) ▸ hrU (hWU (subset_closure hy))
+      exact ⟨W, hWo.mem_nhds (hCW ⟨hxA, hxB⟩), fun _ ↦ hWAB.mono_right Set.inter_subset_left,
+        fun _ ↦ hWAB.mono_right Set.inter_subset_right⟩
+    · exact ⟨Bᶜ, hB.isOpen_compl.mem_nhds hxB,
+        fun _ ↦ hρA.mono_left (Set.compl_subset_iff_union.2 ((Set.union_comm B A).trans hAB)),
+        fun h ↦ (hxB h).elim⟩
+    · exact ⟨Aᶜ, hA.isOpen_compl.mem_nhds hxA, fun h ↦ (hxA h).elim,
+        fun _ ↦ hρB.mono_left (Set.compl_subset_iff_union.2 hAB)⟩
+    · exact ((hAB ▸ Set.mem_univ x : x ∈ A ∪ B).elim hxA hxB).elim
+  refine ⟨ρ, hρA, hρB, fun x ↦ ?_⟩
+  obtain ⟨V₀, hV₀, hV₀A, hV₀B⟩ := hloc x
+  by_cases hx : x ∈ closure W
+  · -- Near `closure W`, the near retraction `r` keeps `V` and `ρ '' V` inside `G s`.
+    obtain ⟨s, V, hV, hVG, hrV⟩ := hr x (hWU hx)
+    refine ⟨s, V ∩ V₀, Filter.inter_mem hV hV₀, Set.inter_subset_left.trans hVG,
+      fun y hy ↦ ?_, fun h ↦ ⟨s.property.1, (hV₀A h).mono_left Set.inter_subset_right⟩,
+      fun h ↦ ⟨s.property.2, (hV₀B h).mono_left Set.inter_subset_right⟩⟩
+    by_cases hy' : y ∈ closure W
+    · rw [hρW hy']
+      exact hrV ⟨hy.1, hWU hy'⟩
+    · rw [hρW' hy']
+      exact hVG hy.1
+  · -- Away from `closure W`, `ρ` is the identity.
+    refine ⟨x, (closure W)ᶜ ∩ (G x ∩ V₀),
+      Filter.inter_mem (isClosed_closure.isOpen_compl.mem_nhds hx) (Filter.inter_mem (hG x) hV₀),
+      fun y hy ↦ hy.2.1, fun y hy ↦ by rw [hρW' hy.1]; exact hy.2.1,
+      fun h ↦ ⟨h, (hV₀A h).mono_left fun _ hy ↦ hy.2.2⟩,
+      fun h ↦ ⟨h, (hV₀B h).mono_left fun _ hy ↦ hy.2.2⟩⟩

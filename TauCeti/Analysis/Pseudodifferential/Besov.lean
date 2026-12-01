@@ -382,8 +382,8 @@ private theorem HasCompactSpatialSupport.exists_norm_toBesovSpaceCLM_modulatedPi
     exact Finset.single_le_sum (fun i _ ↦ hB0 i) (Finset.mem_range.2 (by omega))
   obtain ⟨v₁, hv₁, hv₁n⟩ :=
     hCf (ha.hasTemperateGrowth_sliceMultiplier η) hW (SchwartzMap.toBesovSpaceCLM ℂ φ s p q u)
-  obtain ⟨v₂, hv₂, hv₂n⟩ := hCm (Real.hasTemperateGrowth_fourierChar_inner η)
-    (fun k hk x ↦ norm_iteratedFDeriv_fourierChar_inner_le_pow η hk x) v₁
+  obtain ⟨v₂, hv₂, hv₂n⟩ :=
+    hCm (fun k hk x ↦ norm_iteratedFDeriv_fourierChar_inner_le_pow η hk x) v₁
   have hv : SchwartzMap.toBesovSpaceCLM ℂ φ (s - m) p q (modulatedPiece a u η) = v₂ :=
     BesovSpace.ext <| by
       rw [SchwartzMap.toDistr_toBesovSpaceCLM, hv₂, hv₁, SchwartzMap.toDistr_toBesovSpaceCLM,

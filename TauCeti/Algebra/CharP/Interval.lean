@@ -52,4 +52,11 @@ theorem intCast_injOn_Icc_iff (s t : ℤ) :
   rw [← Set.Ico_add_one_right_eq_Icc s t, intCast_injOn_Ico_iff R p]
   omega
 
+/-- A half-open integer interval `(s, t]` casts injectively exactly when its length is at most
+the positive characteristic. This also includes empty intervals. -/
+theorem intCast_injOn_Ioc_iff (s t : ℤ) :
+    Set.InjOn (Int.cast : ℤ → R) (Set.Ioc s t) ↔ t - s ≤ p := by
+  rw [← Set.Ico_add_one_add_one_eq_Ioc s t, intCast_injOn_Ico_iff R p]
+  omega
+
 end CharP

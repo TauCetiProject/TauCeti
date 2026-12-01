@@ -19,7 +19,9 @@ import TauCeti.Analysis.Normed.Operator.Prod
 For a continuous linear functional `f` on a seminormed space over `RCLike` scalars and a radius
 `0 ≤ r`, the upper bounds of `re ∘ f` on `closedBall x r` are exactly the reals that are at least
 `re (f x) + r * ‖f‖`. Hahn–Banach separation arguments use this to turn a separating real-part
-bound on a ball into a bound on the norm of the separating functional. Similarly, for `0 ≤ r`
+bound on a ball into a bound on the norm of the separating functional. On an open ball of positive
+radius the strict bound `re ∘ f < u` holds exactly when `re (f x) < u` and
+`re (f x) + r * ‖f‖ ≤ u`. Similarly, for `0 ≤ r`
 the real part of `f` exceeds `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`. Applying
 `re_apply_add_mul_norm_le_iff` on unit balls of two factors gives the `ℓ¹` norm identity
 `‖Ψ ∘ inl‖ + ‖Ψ ∘ inr‖ = ‖Ψ‖` on `ℓ^∞` products `E × F`.
@@ -38,6 +40,8 @@ real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 /
 * `StrongDual.re_apply_add_mul_norm_le_iff`: for `0 ≤ r`, the real part of a functional is at
   most `u` on `closedBall x r` if and only if its value at the centre plus the radius times its
   norm is at most `u`.
+* `StrongDual.re_apply_lt_and_add_mul_norm_le_iff`: for `0 < r`, the real part of a functional is
+  less than `u` on `ball x r` if and only if `re (f x) < u` and `re (f x) + r * ‖f‖ ≤ u`.
 * `StrongDual.exists_mul_norm_lt_re_apply_iff`: for `0 ≤ r`, the real part of `f` exceeds
   `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`.
 * `StrongDual.norm_apply_le_of_norm_le_one`, `StrongDual.re_apply_le_norm_of_norm_le_one`: a
@@ -92,6 +96,38 @@ theorem re_apply_add_mul_norm_le_iff {f : StrongDual 𝕜 E} {x : E} {r u : ℝ}
   simp only [map_add, map_smul, smul_eq_mul, ← hfz, ← ofReal_mul, ofReal_re] at hy
   rw [div_mul_eq_mul_div, le_div_iff₀ hr]
   field_simp at hy
+  nlinarith
+
+/-- The real part of a continuous linear functional `f` is less than `u` on the open ball of
+radius `r > 0` about `x` if and only if `re (f x) < u` and `re (f x) + r * ‖f‖ ≤ u`. The first
+condition is needed when `f = 0`. -/
+theorem re_apply_lt_and_add_mul_norm_le_iff {f : StrongDual 𝕜 E} {x : E} {r u : ℝ} (hr : 0 < r) :
+    re (f x) < u ∧ re (f x) + r * ‖f‖ ≤ u ↔ ∀ y ∈ ball x r, re (f y) < u := by
+  refine ⟨fun hxu y hy ↦ ?_, fun h ↦ ⟨h x (mem_ball_self hr), ?_⟩⟩
+  · -- `re (f (y - x)) ≤ ‖f‖ * ‖y - x‖`, which is `< ‖f‖ * r` unless `‖f‖ = 0`.
+    have hyx : re (f (y - x)) ≤ ‖f‖ * ‖y - x‖ := (re_le_norm _).trans (f.le_opNorm _)
+    rw [map_sub, map_sub] at hyx
+    rcases (norm_nonneg f).eq_or_lt with hf | hf
+    · rw [← hf] at hyx
+      linarith [hxu.1]
+    · have := mul_lt_mul_of_pos_left (mem_ball_iff_norm.1 hy) hf
+      linarith [hxu.2]
+  have hx : re (f x) < u := h x (mem_ball_self hr)
+  by_contra! hlt
+  have hf : 0 < ‖f‖ := (norm_nonneg f).lt_of_ne fun h₀ ↦ by
+    rw [← h₀, mul_zero, add_zero] at hlt
+    linarith
+  -- The radius `(r₀ + r) / 2`, strictly between `r₀ = (u - re (f x)) / ‖f‖` and `r`, breaks the
+  -- closed-ball bound.
+  set r₀ := (u - re (f x)) / ‖f‖
+  have hr₀ : r₀ < r := by
+    rw [div_lt_iff₀ hf]
+    linarith
+  have hr₀' : 0 ≤ r₀ := div_nonneg (sub_nonneg.2 hx.le) hf.le
+  have hle := (re_apply_add_mul_norm_le_iff (f := f) (x := x) (u := u)
+    (show 0 ≤ (r₀ + r) / 2 by linarith)).2 fun y hy ↦
+      (h y (closedBall_subset_ball (by linarith) hy)).le
+  have hmul : r₀ * ‖f‖ = u - re (f x) := div_mul_cancel₀ _ hf.ne'
   nlinarith
 
 /-- For `0 ≤ r`, the real part of `f` exceeds `r * ‖x‖` at some point `x` if and only if

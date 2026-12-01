@@ -35,6 +35,9 @@ The composite `ι.gelfandDual ∘ ι : V →L[ℝ] StrongDual ℝ V` is the symm
 * `ContinuousLinearMap.gelfandDual_injective`: for normed `H`, it is injective when `ι` has dense
   range.
 * `ContinuousLinearMap.flip_gelfandDual_comp`: the form `⟪ι x, ι y⟫` on `V` is symmetric.
+* `ContinuousLinearMap.gelfandDual_apply_map_eq_comp`: an operator `m` on `V` symmetric for this
+  form moves from `ι (m w)` to the test argument,
+  `ι.gelfandDual (ι (m w)) = ι.gelfandDual (ι w) ∘ m`.
 * `ContinuousLinearMap.gelfandDual_comp_injective_iff`: for normed `H`, the composite `V → V*` is
   injective exactly when `ι` is.
 
@@ -93,6 +96,15 @@ symmetric. -/
 theorem flip_gelfandDual_comp : (ι.gelfandDual.comp ι).flip = ι.gelfandDual.comp ι := by
   ext x y
   simp [real_inner_comm]
+
+/-- If `m : V →L[ℝ] V` is symmetric for the pairing `⟪ι v, ι w⟫`, then the functional of `ι (m w)`
+is that of `ι w` precomposed with `m`. This moves `m` from the `H` argument to the `V` argument of
+the pairing of `V*` with `V`. -/
+theorem gelfandDual_apply_map_eq_comp {m : V →L[ℝ] V}
+    (hm : ∀ v w, ⟪ι (m v), ι w⟫_ℝ = ⟪ι v, ι (m w)⟫_ℝ) (w : V) :
+    ι.gelfandDual (ι (m w)) = (ι.gelfandDual (ι w)).comp m := by
+  ext v
+  simpa using hm w v
 
 end Seminormed
 
