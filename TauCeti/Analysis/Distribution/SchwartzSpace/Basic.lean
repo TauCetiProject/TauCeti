@@ -77,6 +77,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
   integrates to zero against every Schwartz function vanishes.
 * `SchwartzMap.closure_range_toLp_eq`: the closure of the Schwartz functions in `Lᵖ` is the
   topological closure of the range of `SchwartzMap.toLpCLM`, a closed subspace.
+* `SchwartzMap.bijective_of_apply_apply`: a map of Schwartz space whose square is composition
+  with a continuous linear automorphism is bijective.
 * `HasCompactSupport.toSchwartzMap_toLp`: the `Lᵖ` class of a smooth compactly supported function
   is the same whether built through `HasCompactSupport.toSchwartzMap` or from `MemLp`.
 -/
@@ -556,6 +558,20 @@ theorem integrable_smul_apply (K : 𝓢(E, 𝕜)) {n : ℕ} (A : E [×n]→L[ℝ
       simpa using A.le_opNorm (fun _ ↦ y))
 
 end Polynomial
+
+/-- A map `T` of Schwartz space whose square `T ∘ T` is composition with a continuous linear
+automorphism `ρ` of the domain is bijective. -/
+theorem bijective_of_apply_apply {W Y : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [NormedAddCommGroup Y] [NormedSpace ℂ Y] {T : 𝓢(W, Y) → 𝓢(W, Y)} (ρ : W ≃L[ℝ] W)
+    (h : ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) : Function.Bijective T := by
+  refine ⟨fun f g hfg ↦ ?_, fun g ↦ ⟨T (compCLMOfContinuousLinearEquiv ℂ ρ.symm g), ?_⟩⟩
+  · have hT := congrArg T hfg
+    rw [h, h] at hT
+    ext x
+    simpa using congrArg (fun φ : 𝓢(W, Y) ↦ φ (ρ.symm x)) hT
+  · rw [h]
+    ext x
+    simp
 
 end SchwartzMap
 
