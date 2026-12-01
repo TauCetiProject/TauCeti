@@ -230,57 +230,49 @@ to the class of `F y` on `C₀`. If `F = ∂ P + P ∂` with `P` raising the deg
 theorem shearedTorusSpectralSequence_page_two_d_eq_zero (p : ℤ) :
     ((shearedTorusSpectralSequence boundary hboundary F hF S hboundaryS hFS).page 2).d
       (p, 0 + 1) (p + 2, 0) = 0 := by
+  set B := shearedTorus boundary hboundary F hF
   have hv := shearedTorus_pushforward_eq_zero_of_intCast_le boundary hboundary F hF
   have hbS := shearedTorus_boundary_mem hboundary F hF hboundaryS
   have hpS := shearedTorus_pushforward_mem hboundary hF hFS
   have hn : p + (0 + 1) = -(-p - 2 + 1) := by ring
+  -- the complexes of the bands of `C₁` and of `C₀`, and the first-page objects at the two ends
+  set K₁ := B.complexOn _ hv hbS hpS (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))
+  set K₀ := B.complexOn _ hv hbS hpS (Ioc (((0 : ℤ) : ℝ) - 1) (((0 + 1 : ℤ) : ℝ) - 1))
+  set e := B.spectralSequenceFirstPageXIso _ hv hbS hpS (monotone_intCast_sub 1) (p, 0 + 1)
+    (-p - 2 + 1) hn
+  set e' := B.spectralSequenceFirstPageXIso _ hv hbS hpS (monotone_intCast_sub 1) (p + 2, 0)
+    (-p - 2) (by dsimp; lia)
   ext x
   -- write `x` as the class of a cycle `z` of the band of `C₁`
-  obtain ⟨z, hz⟩ := (ModuleCat.epi_iff_surjective (((shearedTorus boundary hboundary F hF).complexOn
-    _ hv hbS hpS (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))).homologyπ
-      (-p - 2 + 1))).1 inferInstance
-    (((shearedTorus boundary hboundary F hF).spectralSequenceFirstPageXIso _ hv hbS hpS
-      (monotone_intCast_sub 1) (p, 0 + 1) (-p - 2 + 1) hn).hom.hom x)
-  have hx : x = ((shearedTorus boundary hboundary F hF).spectralSequenceFirstPageXIso _ hv hbS hpS
-      (monotone_intCast_sub 1) (p, 0 + 1) (-p - 2 + 1) hn).inv.hom
-        ((((shearedTorus boundary hboundary F hF).complexOn _ hv hbS hpS
-          (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))).homologyπ
-            (-p - 2 + 1)).hom z) := by
+  obtain ⟨z, hz⟩ :=
+    (ModuleCat.epi_iff_surjective (K₁.homologyπ (-p - 2 + 1))).1 inferInstance (e.hom.hom x)
+  have hx : x = e.inv.hom ((K₁.homologyπ (-p - 2 + 1)).hom z) := by
     rw [hz, ← ModuleCat.comp_apply, Iso.hom_inv_id, ModuleCat.id_apply]
   -- the cycle `z` is a chain `(0, y)` on `C₁` with `y` of degree `-p - 2` and `∂ y = 0`
   have hcyc := congrArg Subtype.val (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
-    (((shearedTorus boundary hboundary F hF).complexOn _ hv hbS hpS
-      (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))).iCycles_d (-p - 2 + 1) (-p - 2)))
-        z)
-  generalize hzc : (((shearedTorus boundary hboundary F hF).complexOn _ hv hbS hpS
-    (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))).iCycles (-p - 2 + 1)).hom z = zc
-    at hcyc
+    (K₁.iCycles_d (-p - 2 + 1) (-p - 2))) z)
+  generalize hzc : (K₁.iCycles (-p - 2 + 1)).hom z = zc at hcyc
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, hzc, ModuleCat.hom_zero, LinearMap.zero_apply]
     at hcyc
-  replace hcyc := ((shearedTorus boundary hboundary F hF).chainComplexOn_d_apply _ _ hbS hpS
-    (-p - 2) zc).symm.trans hcyc
+  replace hcyc := (B.chainComplexOn_d_apply _ _ hbS hpS (-p - 2) zc).symm.trans hcyc
+  -- The right side of `hcyc` is the zero of the submodule `K₁.X (-p - 2)` of the chains, which is
+  -- the zero chain by definition. `ZeroMemClass.coe_zero` does not apply syntactically, since that
+  -- zero comes from the `ModuleCat` structure, so `hcyc` is used up to this unfolding.
   obtain ⟨hz0, hy, hdy⟩ := shearedTorus_cycle_of_not_zero_of_one boundary hboundary F hF S _ _
-    (by norm_num) (by norm_num) zc (hcyc.trans rfl)
+    (by norm_num) (by norm_num) zc hcyc
   -- the chain `P y` on `C₀`, of total degree `-p - 1`, has boundary `F y`
-  let w : ((shearedTorus boundary hboundary F hF).complexOn _ hv hbS hpS
-      (Ioc (((0 : ℤ) : ℝ) - 1) (((0 + 1 : ℤ) : ℝ) - 1))).X (-p - 2 + 1) :=
+  let w : K₀.X (-p - 2 + 1) :=
     ⟨Pi.single 0 (P (zc.val 1)), single_zero_mem_totalDegree_shearedTorus boundary hboundary F hF
       S hPS _ _ (by norm_num) hy⟩
-  have hd := (shearedTorus boundary hboundary F hF).spectralSequence_first_page_d_homologyπ _ hv
-    hbS hpS (monotone_intCast_sub 1) p 0 (-p - 2) hn z
-    ((((shearedTorus boundary hboundary F hF).complexOn _ hv hbS hpS
-      (Ioc (((0 : ℤ) : ℝ) - 1) (((0 + 1 : ℤ) : ℝ) - 1))).toCycles (-p - 2 + 1) (-p - 2)).hom w) (by
+  have hd := B.spectralSequence_first_page_d_homologyπ _ hv hbS hpS (monotone_intCast_sub 1) p 0
+    (-p - 2) hn z ((K₀.toCycles (-p - 2 + 1) (-p - 2)).hom w) (by
       rw [← ModuleCat.comp_apply, toCycles_i, chainComplexOn_d_apply, hzc]
       exact restrict_differential_shearedTorus_single_zero boundary hboundary F hF _ _
         (by norm_num) (by norm_num) hP _ hz0 hdy)
   -- the class of the boundary of `w` vanishes
-  rw [← ModuleCat.comp_apply (((shearedTorus boundary hboundary F hF).complexOn _ hv hbS hpS
-      (Ioc (((0 : ℤ) : ℝ) - 1) (((0 + 1 : ℤ) : ℝ) - 1))).toCycles (-p - 2 + 1) (-p - 2)),
-    toCycles_comp_homologyπ] at hd
+  rw [← ModuleCat.comp_apply (K₀.toCycles (-p - 2 + 1) (-p - 2)), toCycles_comp_homologyπ] at hd
   rw [ModuleCat.hom_zero, LinearMap.zero_apply]
-  refine (ModuleCat.mono_iff_injective
-    ((shearedTorus boundary hboundary F hF).spectralSequenceFirstPageXIso _ hv hbS hpS
-      (monotone_intCast_sub 1) (p + 2, 0) (-p - 2) (by dsimp; lia)).hom).1 inferInstance ?_
+  refine (ModuleCat.mono_iff_injective e'.hom).1 inferInstance ?_
   rw [map_zero, hx]
   exact hd
 
@@ -334,15 +326,24 @@ noncomputable def shearedTorusPageXIsoGraded (r : ℤ) (hr : 2 ≤ r) (pq : ℤ 
     (fun C ↦ by fin_cases C <;> norm_num) (fun C ↦ by fin_cases C <;> norm_num) r hr pq
     (by lia) (by lia)
 
-/-- **The graded pieces of the homology of the model vanish outside the bands `0` and `1`.** -/
-theorem isZero_shearedTorusGraded_of_snd_ne (pq : ℤ × ℤ) (h : pq.2 ≠ 0 ∧ pq.2 ≠ 1) :
+/-- **A graded piece of the homology of the model vanishes where the first page does.** The late
+page `|q| + 3` at `(p, q)` is the graded piece there, and it vanishes with the first page. -/
+theorem isZero_shearedTorusGraded_of_isZero_page_two (pq : ℤ × ℤ)
+    (h : IsZero (((shearedTorusSpectralSequence boundary hboundary F hF S hboundaryS hFS).page 2).X
+      pq)) :
     IsZero (shearedTorusGraded boundary hboundary F hF S hboundaryS hFS pq) :=
   ((shearedTorusSpectralSequence boundary hboundary F hF S hboundaryS hFS).isZero_page_X_of_le
-    le_rfl (isZero_shearedTorusSpectralSequence_page_two_X_of_snd_ne boundary hboundary F hF S
-      hboundaryS hFS pq h) (|pq.2| + 3) (by have := abs_nonneg pq.2; lia)).of_iso
+    le_rfl h (|pq.2| + 3) (by have := abs_nonneg pq.2; lia)).of_iso
     (shearedTorusPageXIsoGraded boundary hboundary F hF S hboundaryS hFS (|pq.2| + 3)
       (by have := abs_nonneg pq.2; lia) pq (by have := le_abs_self pq.2; lia)
       (by have := neg_abs_le pq.2; lia)).symm
+
+/-- **The graded pieces of the homology of the model vanish outside the bands `0` and `1`.** -/
+theorem isZero_shearedTorusGraded_of_snd_ne (pq : ℤ × ℤ) (h : pq.2 ≠ 0 ∧ pq.2 ≠ 1) :
+    IsZero (shearedTorusGraded boundary hboundary F hF S hboundaryS hFS pq) :=
+  isZero_shearedTorusGraded_of_isZero_page_two boundary hboundary F hF S hboundaryS hFS pq
+    (isZero_shearedTorusSpectralSequence_page_two_X_of_snd_ne boundary hboundary F hF S
+      hboundaryS hFS pq h)
 
 end Model
 
@@ -410,10 +411,8 @@ theorem isZero_shearedTorusPolygonGraded (pq : ℤ × ℤ) (h₀ : pq ≠ (0, 0)
       (fun _ _ ↦ circlePolygonBoundary_mem_sphereCellGrading)
       (fun _ _ hx ↦ (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 _).sub_mem
         (circlePolygonRotation_mem_sphereCellGrading k hx) hx) pq) :=
-  (isZero_shearedTorusPolygonSpectralSequence_page_X n k (|pq.2| + 3)
-    (by have := abs_nonneg pq.2; lia) pq h₀ h₁ h₂ h₃).of_iso
-    (shearedTorusPageXIsoGraded _ _ _ _ _ _ _ (|pq.2| + 3) (by have := abs_nonneg pq.2; lia) pq
-      (by have := le_abs_self pq.2; lia) (by have := neg_abs_le pq.2; lia)).symm
+  isZero_shearedTorusGraded_of_isZero_page_two _ _ _ _ _ _ _ pq
+    (isZero_shearedTorusPolygonSpectralSequence_page_two_X n k pq h₀ h₁ h₂ h₃)
 
 end Polygon
 

@@ -176,32 +176,11 @@ every differential of every page vanishes. The first differential vanishes becau
 `C₀` of the Bott differential of a chain on `C₁` vanishes, and every later differential changes the
 band by at least two, while the first page lives in the bands `0` and `1`. -/
 theorem circleMappingTorusSpectralSequence_degeneratesAt :
-    (circleMappingTorusSpectralSequence R u).DegeneratesAt 2 := by
-  refine ((circleMappingTorusSpectralSequence R u).degeneratesAt_iff 2 le_rfl).2
-    fun r hr pq pq' ↦ ?_
-  by_cases hrel : (ComplexShape.up' ((r, 1 - r) : ℤ × ℤ)).Rel pq pq'
-  · obtain ⟨p, q⟩ := pq
-    simp only [ComplexShape.up', Prod.mk_add_mk] at hrel
-    subst hrel
-    obtain rfl | hr' := eq_or_lt_of_le hr
-    · by_cases hq : q = 1
-      · subst hq
-        have h := circleMappingTorusSpectralSequence_page_two_d_one (R := R) u p
-        rw [zero_add] at h
-        simpa using h
-      · refine (circleMappingTorusSpectralSequence R u).page_d_eq_zero_of_le le_rfl ?_ 2 le_rfl
-        by_cases hq₀ : q = 0
-        · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
-            (by simp only; omega))
-        · exact Or.inl
-            (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _ ⟨hq₀, hq⟩)
-    · refine (circleMappingTorusSpectralSequence R u).page_d_eq_zero_of_le le_rfl ?_ r hr
-      by_cases hq : q = 0 ∨ q = 1
-      · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
-          (by simp only; omega))
-      · exact Or.inl (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
-          (by simp only; omega))
-  · exact HomologicalComplex.shape _ _ _ hrel
+    (circleMappingTorusSpectralSequence R u).DegeneratesAt 2 :=
+  SpectralSequence.degeneratesAt_two_of_isZero_of_d_eq_zero _ 0
+    (fun pq h₀ h₁ ↦ isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u pq
+      ⟨h₀, by simpa using h₁⟩)
+    (circleMappingTorusSpectralSequence_page_two_d_one u)
 
 variable (R) in
 /-- **`E¹ = E^∞` for the model.** On every page `r ≥ 2` the object at `(p, q)` is that of the first
