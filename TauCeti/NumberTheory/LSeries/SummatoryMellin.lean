@@ -263,6 +263,11 @@ theorem logSummatory_eq_sum_Icc (c : ℕ → ℝ) (t : ℝ) :
   have hn₀ : n ≠ 0 := Nat.ne_of_gt (Finset.mem_Icc.mp hn).1
   exact Function.update_of_ne hn₀ 0 c
 
+/-- At zero, the logarithmic summatory function is the first positive coefficient. -/
+@[simp]
+theorem logSummatory_apply_zero (c : ℕ → ℝ) : logSummatory c 0 = c 1 := by
+  simp [logSummatory_eq_sum_Icc]
+
 /-- Nonnegative coefficients at positive indices give a nonnegative logarithmic
 summatory function. -/
 theorem logSummatory_nonneg {c : ℕ → ℝ} (hc : ∀ n > 0, 0 ≤ c n) (t : ℝ) : 0 ≤ logSummatory c t := by
