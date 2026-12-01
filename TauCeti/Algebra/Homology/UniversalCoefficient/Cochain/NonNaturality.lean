@@ -24,8 +24,9 @@ free `ℤ`-cochain complexes with dualizing target `ℤ`.
 ## Main results
 
 * `TauCeti.not_exists_natural_section_linearHomComplexSingleKronecker`: the chain map from
-  `0 ⟶ ℤ xrightarrow{×2} ℤ ⟶ 0` (in degrees `0` and `1`) to `ℤ[0]` rules out any simultaneous
-  natural additive section of `CochainComplex.linearHomComplexSingleKronecker` in degree `0`.
+  `0 ⟶ ℤ ⟶ ℤ ⟶ 0` with differential multiplication by `2` (in degrees `0` and `1`) to `ℤ[0]`
+  rules out any simultaneous natural additive section of
+  `CochainComplex.linearHomComplexSingleKronecker` in degree `0`.
 
 ## References
 
@@ -46,8 +47,9 @@ section NonNaturality
 private abbrev mulTwoHom : ModuleCat.of ℤ ℤ ⟶ ModuleCat.of ℤ ℤ :=
   ModuleCat.ofHom ((2 : ℤ) • (LinearMap.id : ℤ →ₗ[ℤ] ℤ))
 
-/-- The two-term bounded finite free `ℤ`-cochain complex `0 ⟶ ℤ xrightarrow{×2} ℤ ⟶ 0` in degrees
-`0` and `1` witnessing that the universal coefficient splitting cannot be chosen naturally. -/
+/-- The two-term bounded finite free `ℤ`-cochain complex `0 ⟶ ℤ ⟶ ℤ ⟶ 0` with differential
+multiplication by `2` in degrees `0` and `1` witnessing that the universal coefficient splitting
+cannot be chosen naturally. -/
 private abbrev mulTwoCochainComplex : CochainComplex (ModuleCat.{0} ℤ) ℤ :=
   HomologicalComplex.double mulTwoHom ComplexShape.up_rel_zero_one
 

@@ -228,7 +228,7 @@ def khovanovHomologyMirrorKroneckerSection (i j : ℤ) :
 linear form `g : Kh^{-i,-j}(D; R) ⟶ R` maps to the class of any mirror cocycle whose linear form
 on `C(D)^{-i}_{-j}` under `TauCeti.OrientedPDCode.khovanovComplexMirrorIso` is
 `retraction (iCycles (-i)) ≫ homologyπ (-i) ≫ g`. -/
-lemma khovanovHomologyMirrorKroneckerSection_eq_homologyπ (i j : ℤ)
+lemma khovanovHomologyMirrorKroneckerSection_apply (i j : ℤ)
     (g : D.khovanovHomology hD R (-i) (-j) ⟶ ModuleCat.of R R)
     (z : (D.mirror.khovanovComplex hD' R j).cycles i)
     (hz : HomComplex.Cochain.toSingleEquiv (neg_add_cancel i)
@@ -275,6 +275,14 @@ def khovanovHomologyMirrorUniversalCoefficientSplitting (i j : ℤ) :
       (D.khovanovHomologyMirrorKronecker_khovanovHomologyMirrorKroneckerSection hD hD' R i j))
     ((ModuleCat.mono_iff_injective _).2
       (D.khovanovHomologyMirrorExtToHomology_injective hD hD' R i j))
+
+/-- The section of `khovanovHomologyMirrorUniversalCoefficientSplitting` is
+`khovanovHomologyMirrorKroneckerSection`. -/
+@[simp]
+lemma khovanovHomologyMirrorUniversalCoefficientSplitting_s (i j : ℤ) :
+    (D.khovanovHomologyMirrorUniversalCoefficientSplitting hD hD' R i j).s =
+      ModuleCat.ofHom (D.khovanovHomologyMirrorKroneckerSection hD hD' R i j) :=
+  (rfl)
 
 /-- `khovanovHomologyMirrorUniversalCoefficientShortComplex` is short exact in `ModuleCat R`. -/
 theorem khovanovHomologyMirrorUniversalCoefficientShortComplex_shortExact (i j : ℤ) :

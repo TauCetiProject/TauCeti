@@ -47,10 +47,10 @@ This file establishes `CochainComplex.linearHomComplexSingleIso`, its naturality
   `CochainComplex.restrictionXIso_inv_comp_iCycles_linearHomComplexSingleCyclesIso_hom_apply`:
   unsigned cocycle comparison isomorphism and its underlying-morphism formulas.
 * `CochainComplex.linearHomComplexSingleHomologyIso`,
-  `CochainComplex.homologyMap_precomp_linearHomComplexSingleHomologyIso_hom`,
-  `CochainComplex.homologyMap_precomp_linearHomComplexSingleHomologyIso_inv`,
-  `CochainComplex.homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom`,
-  `CochainComplex.homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv`,
+  `CochainComplex.homologyMap_linearHomComplexPrecomp_linearHomComplexSingleHomologyIso_hom`,
+  `CochainComplex.linearHomComplexSingleHomologyIso_inv_homologyMap_linearHomComplexPrecomp`,
+  `CochainComplex.homologyMap_linearHomComplexPostcomp_linearHomComplexSingleHomologyIso_hom`,
+  `CochainComplex.linearHomComplexSingleHomologyIso_inv_homologyMap_linearHomComplexPostcomp`,
   `CochainComplex.homologyπ_linearHomComplexSingleHomologyIso_hom`, and
   `CochainComplex.homologyπ_linearHomComplexSingleHomologyIso_inv`: unsigned cohomology comparison
   isomorphism, naturality, and cocycle formulas.
@@ -326,7 +326,7 @@ lemma linearHomComplexSingleHomologyIso_inv (K : CochainComplex C ℤ) (Y : C) (
 /-- `CochainComplex.linearHomComplexSingleHomologyIso` is natural with respect to precomposition by
 a cochain map `φ : K₁ ⟶ K₂`. -/
 @[reassoc]
-theorem homologyMap_precomp_linearHomComplexSingleHomologyIso_hom
+theorem homologyMap_linearHomComplexPrecomp_linearHomComplexSingleHomologyIso_hom
     {K₁ K₂ : CochainComplex C ℤ} (φ : K₁ ⟶ K₂) (Y : C) (i : ℤ) :
     homologyMap (linearHomComplexPrecomp k φ ((singleFunctor C 0).obj Y)) i ≫
         (linearHomComplexSingleHomologyIso k K₁ Y i).hom =
@@ -357,7 +357,7 @@ theorem homologyMap_precomp_linearHomComplexSingleHomologyIso_hom
 /-- The inverse of `CochainComplex.linearHomComplexSingleHomologyIso` is natural with respect to
 precomposition by a cochain map `φ : K₁ ⟶ K₂`. -/
 @[reassoc]
-theorem homologyMap_precomp_linearHomComplexSingleHomologyIso_inv
+theorem linearHomComplexSingleHomologyIso_inv_homologyMap_linearHomComplexPrecomp
     {K₁ K₂ : CochainComplex C ℤ} (φ : K₁ ⟶ K₂) (Y : C) (i : ℤ) :
     (linearHomComplexSingleHomologyIso k K₂ Y i).inv ≫
         homologyMap (linearHomComplexPrecomp k φ ((singleFunctor C 0).obj Y)) i =
@@ -370,12 +370,13 @@ theorem homologyMap_precomp_linearHomComplexSingleHomologyIso_inv
             (HomologicalComplex.restrictionMap φ ComplexShape.embeddingDownIntUpInt).op) i ≫
         (linearHomComplexSingleHomologyIso k K₁ Y i).inv :=
   (CommSq.mk
-    (homologyMap_precomp_linearHomComplexSingleHomologyIso_hom (k := k) φ Y i)).vert_inv.w.symm
+    (homologyMap_linearHomComplexPrecomp_linearHomComplexSingleHomologyIso_hom
+      (k := k) φ Y i)).vert_inv.w.symm
 
 /-- `CochainComplex.linearHomComplexSingleHomologyIso` is natural with respect to postcomposition by
 a coefficient morphism `g : Y₁ ⟶ Y₂`. -/
 @[reassoc]
-theorem homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom
+theorem homologyMap_linearHomComplexPostcomp_linearHomComplexSingleHomologyIso_hom
     (K : CochainComplex C ℤ) {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) (i : ℤ) :
     homologyMap (linearHomComplexPostcomp k K ((singleFunctor C 0).map g)) i ≫
         (linearHomComplexSingleHomologyIso k K Y₂ i).hom =
@@ -390,7 +391,7 @@ theorem homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom
 /-- The inverse of `CochainComplex.linearHomComplexSingleHomologyIso` is natural with respect to
 postcomposition by a coefficient morphism `g : Y₁ ⟶ Y₂`. -/
 @[reassoc]
-theorem homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv
+theorem linearHomComplexSingleHomologyIso_inv_homologyMap_linearHomComplexPostcomp
     (K : CochainComplex C ℤ) {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) (i : ℤ) :
     (linearHomComplexSingleHomologyIso k K Y₁ i).inv ≫
         homologyMap (linearHomComplexPostcomp k K ((singleFunctor C 0).map g)) i =
@@ -399,7 +400,8 @@ theorem homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv
             (K.restriction ComplexShape.embeddingDownIntUpInt) g) i ≫
         (linearHomComplexSingleHomologyIso k K Y₂ i).inv :=
   (CommSq.mk
-    (homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom (k := k) K g i)).vert_inv.w.symm
+    (homologyMap_linearHomComplexPostcomp_linearHomComplexSingleHomologyIso_hom
+      (k := k) K g i)).vert_inv.w.symm
 
 /-- `CochainComplex.linearHomComplexSingleHomologyIso` intertwines `homologyπ` with
 `CochainComplex.linearHomComplexSingleCyclesIso`. -/

@@ -264,7 +264,8 @@ private lemma linearHomComplexSingleKronecker_naturality_hom {K₁ K₂ : Cochai
         ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map
           (HomologicalComplex.restrictionMap φ ComplexShape.embeddingDownIntUpInt).op) i)
       (linearHomComplexSingleHomologyIso k K₁ Y i).hom :=
-    ⟨(homologyMap_precomp_linearHomComplexSingleHomologyIso_hom (k := k) φ Y i).symm⟩
+    ⟨(homologyMap_linearHomComplexPrecomp_linearHomComplexSingleHomologyIso_hom
+      (k := k) φ Y i).symm⟩
   have sq2 : CommSq
       (ModuleCat.ofHom (TauCeti.ChainComplex.kronecker k
         (K₂.restriction ComplexShape.embeddingDownIntUpInt) Y i))
@@ -329,7 +330,8 @@ private lemma linearHomComplexSingleKronecker_coefficient_naturality_hom {Y₁ Y
       (homologyMap (_root_.ChainComplex.linearYonedaObjMap k
         (K.restriction ComplexShape.embeddingDownIntUpInt) g) i)
       (linearHomComplexSingleHomologyIso k K Y₂ i).hom :=
-    ⟨(homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom (k := k) K g i).symm⟩
+    ⟨(homologyMap_linearHomComplexPostcomp_linearHomComplexSingleHomologyIso_hom
+      (k := k) K g i).symm⟩
   have sq2 : CommSq
       (ModuleCat.ofHom (TauCeti.ChainComplex.kronecker k
         (K.restriction ComplexShape.embeddingDownIntUpInt) Y₁ i))
@@ -521,7 +523,7 @@ private lemma linearHomComplexSingleKroneckerSection_coefficient_naturality_hom 
         (K.restriction ComplexShape.embeddingDownIntUpInt) h) i)
       (homologyMap (linearHomComplexPostcomp k K ((singleFunctor C 0).map h)) i)
       (linearHomComplexSingleHomologyIso k K Y₂ i).inv :=
-    ⟨homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv (k := k) K h i⟩
+    ⟨linearHomComplexSingleHomologyIso_inv_homologyMap_linearHomComplexPostcomp (k := k) K h i⟩
   rw [ofHom_linearHomComplexSingleKroneckerSection, ofHom_linearHomComplexSingleKroneckerSection]
   exact (sq1.horiz_comp (sq2.horiz_comp sq3)).w
 
@@ -725,7 +727,8 @@ theorem linearHomComplexSingleExtToHomology_naturality {K₁ K₂ : CochainCompl
     (HomologicalComplex.restrictionMap φ ComplexShape.embeddingDownIntUpInt) i (i - 1)
     (TauCeti.extLinearEquivOfIso k (restrictionDownHomologySubOneIso K₂ i).symm
       (Iso.refl Y) 1 e)).symm
-  have h3 := homologyMap_precomp_linearHomComplexSingleHomologyIso_inv (k := k) φ Y i
+  have h3 := linearHomComplexSingleHomologyIso_inv_homologyMap_linearHomComplexPrecomp
+    (k := k) φ Y i
   simp only [linearHomComplexSingleExtToHomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
     Iso.toLinearMap_toLinearEquiv, Iso.symm_hom]
   rw [h1, ← h2]
@@ -750,7 +753,8 @@ theorem linearHomComplexSingleExtToHomology_coefficient_naturality {Y₁ Y₂ : 
   have h2 := (TauCeti.ChainComplex.extToHomology_coefficient_naturality (k := k) g i (i - 1)
     (TauCeti.extLinearEquivOfIso k (restrictionDownHomologySubOneIso K i).symm
       (Iso.refl Y₁) 1 e)).symm
-  have h3 := homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv (k := k) K g i
+  have h3 := linearHomComplexSingleHomologyIso_inv_homologyMap_linearHomComplexPostcomp
+    (k := k) K g i
   simp only [linearHomComplexSingleExtToHomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
     Iso.toLinearMap_toLinearEquiv, Iso.symm_hom]
   rw [h1, ← h2]
