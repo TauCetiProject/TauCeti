@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Future
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 public import Mathlib.Probability.Kernel.CondDistrib
+public import Mathlib.Probability.UniformOn
+import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
 
 /-!
@@ -29,10 +31,18 @@ given `T⁻¹𝔅` is the average over `y` of the entropy of the label under the
 
 `H(a | T⁻¹𝔅) = ∫⁻ y, H_{K y}(a) ∂μ`.
 
+If almost every fibre law `K y` is the uniform law `uniformOn s` on a set `s` of `d` points, then
+`log d ≤ h_μ(T)` (`TauCeti.ofReal_log_le_measureEntropy_of_ae_condDistrib`, Lyubich's conditional
+measure lemma): finite labels that separate the points of `s` have fibre entropy `log d`
+(`TauCeti.countablePartitionEntropy_uniformOn_of_injOn`), and the two results above bound their
+average by `h_μ(T)`.
+
 ## References
 
 * O. Sarig, *Lecture Notes on Ergodic Theory* (author notes dated 3 April 2023), Theorem 4.2,
   p. 108, with natural logarithms.
+* M. Lyubich, *Entropy properties of rational endomorphisms of the Riemann sphere*, Ergodic Theory
+  Dynam. Systems 3 (1983), §5, conditional measure lemma and Theorem 4(b).
 -/
 
 public section
@@ -79,43 +89,17 @@ theorem condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib [Standar
   simp only [← countablePartitionEntropy_def]
   exact hT.lintegral_comp ((condDistrib id T μ).measurable_countablePartitionEntropy ha)
 
-/-- **Entropy of a uniform measure on `d` points.** A label that is injective on a finite set `s`
-has entropy `log (card s)` under the uniform probability on `s`. -/
-theorem countablePartitionEntropy_uniform_of_injOn {Y κ : Type*} [MeasurableSpace Y]
-    [MeasurableSingletonClass Y] {s : Finset Y} {b : Y → κ} (hb : Set.InjOn b s) :
-    countablePartitionEntropy ((s.card : ℝ≥0∞)⁻¹ • ∑ x ∈ s, Measure.dirac x) b =
-      ENNReal.ofReal (log s.card) := by
-  classical
-  set ν : Measure Y := (s.card : ℝ≥0∞)⁻¹ • ∑ x ∈ s, Measure.dirac x
-  have hν (i : κ) : ν.real (b ⁻¹' {i}) = (s.card : ℝ)⁻¹ * (s.filter (b · = i)).card := by
-    simp [ν, measureReal_def, Measure.dirac_apply, Set.indicator, Finset.sum_boole,
-      ENNReal.toReal_mul]
-  have hfilter (x : Y) (hx : x ∈ s) : s.filter (b · = b x) = {x} := by
-    ext x'
-    simp only [Finset.mem_filter, Finset.mem_singleton]
-    exact ⟨fun h ↦ hb h.1 hx h.2, by rintro rfl; exact ⟨hx, rfl⟩⟩
-  rw [countablePartitionEntropy_def, tsum_eq_sum (s := s.image b) fun i hi ↦ by
-    have : s.filter (b · = i) = ∅ := Finset.filter_eq_empty_iff.2 fun x hx hxi ↦
-      hi (Finset.mem_image.2 ⟨x, hx, hxi⟩)
-    simp [hν, this], Finset.sum_image fun x hx x' hx' h ↦ hb hx hx' h]
-  rw [Finset.sum_congr rfl fun x hx ↦ by rw [hν, hfilter x hx]]
-  rcases (s.card).eq_zero_or_pos with h0 | hpos
-  · simp [h0]
-  simp only [Finset.card_singleton, Nat.cast_one, mul_one, Finset.sum_const, nsmul_eq_mul]
-  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), negMulLog,
-    log_inv]
-  congr 1
-  field_simp
-
 /-- **Uniform fibres of size `d` give entropy at least `log d`.** On a standard Borel space, if
 for almost every `y` the conditional law `condDistrib id T μ y` of the predecessors of `y` is
-uniform on `d` points, then `log d ≤ h_μ(T)`. The finite labels `x ↦ (x ∈ S k)_(k < n)` given by
-a separating sequence `S` eventually separate the points of each fibre. -/
+the uniform law `uniformOn s` on a set `s` of `d` points, then `log d ≤ h_μ(T)`. This is
+Lyubich's conditional measure lemma (Lyubich 1983, §5). -/
 theorem ofReal_log_le_measureEntropy_of_ae_condDistrib [StandardBorelSpace X] [Nonempty X]
     (hT : MeasurePreserving T μ μ) {d : ℕ}
     (hK : ∀ᵐ y ∂μ, ∃ s : Finset X, s.card = d ∧
-      condDistrib id T μ y = (d : ℝ≥0∞)⁻¹ • ∑ x ∈ s, Measure.dirac x) :
+      condDistrib id T μ y = uniformOn (s : Set X)) :
     ENNReal.ofReal (log d) ≤ measureEntropy μ T := by
+  -- The labels `P n` read the first `n` bits of the measurable injection `mapNatBool` into Cantor
+  -- space, so they eventually separate the points of each fibre.
   let P (n : ℕ) (x : X) : Fin n → Bool := fun k ↦ MeasurableSpace.mapNatBool X x k
   have hP (n : ℕ) : Measurable (P n) := measurable_pi_iff.2 fun k ↦
     (measurable_pi_apply (k : ℕ)).comp (MeasurableSpace.measurable_mapNatBool X)
@@ -136,7 +120,7 @@ theorem ofReal_log_le_measureEntropy_of_ae_condDistrib [StandardBorelSpace X] [N
         fun x' _ ↦ hpair x x').mono fun n hn x hx x' hx' h ↦ hn x hx x' hx' h
     subst hs
     refine (Filter.liminf_congr (hev.mono fun n hn ↦ ?_)).trans (Filter.liminf_const _)
-    rw [hy, countablePartitionEntropy_uniform_of_injOn hn]
+    rw [hy, countablePartitionEntropy_uniformOn_of_injOn hn]
   calc ENNReal.ofReal (log d)
       = ∫⁻ y, Filter.liminf (fun n ↦ countablePartitionEntropy (condDistrib id T μ y) (P n))
           Filter.atTop ∂μ := by
