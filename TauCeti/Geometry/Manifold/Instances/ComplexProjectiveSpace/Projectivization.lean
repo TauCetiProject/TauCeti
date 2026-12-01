@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrictScalars
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 
@@ -22,7 +23,9 @@ homogeneous polynomials live. The homeomorphism
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` between them, sending the class of a
 unit vector to the line it spans, is a biholomorphism
 (`TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`); by `Diffeomorph.restrictScalars`
-it is also a diffeomorphism of the underlying real manifolds.
+it is also a diffeomorphism of the underlying real manifolds, and in particular a local
+diffeomorphism of them
+(`TauCeti.ComplexProjectiveSpace.isLocalDiffeomorph_homeomorphProjectivization`).
 
 Both atlases are indexed by the homogeneous coordinate `k` that does not vanish, and the
 homeomorphism matches them chart by chart: the point `[z₀ : ⋯ : 1 : ⋯ : z_{n-1}]` of the
@@ -39,6 +42,8 @@ index `k` both the homeomorphism and its inverse are the identity of `Fin n → 
   and its inverse are holomorphic, of every order of smoothness `r`.
 * `TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`: the homeomorphism as a `C^r`
   diffeomorphism of complex manifolds, for every `r`.
+* `TauCeti.ComplexProjectiveSpace.isLocalDiffeomorph_homeomorphProjectivization`: the homeomorphism
+  is a smooth local diffeomorphism of the underlying real manifolds.
 -/
 
 public section
@@ -158,5 +163,14 @@ theorem coe_diffeomorphProjectivization_symm (r : ℕ∞ω) :
 theorem toHomeomorph_diffeomorphProjectivization (r : ℕ∞ω) :
     (diffeomorphProjectivization n r).toHomeomorph = homeomorphProjectivization n :=
   (rfl)
+
+variable (n) in
+/-- **The two real models of complex projective space are locally diffeomorphic.** The
+homeomorphism `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` is a `C^r` local
+diffeomorphism of the underlying real manifolds, both modelled on `𝓘(ℝ, Fin n → ℂ)`, for every
+`r`. -/
+theorem isLocalDiffeomorph_homeomorphProjectivization (r : ℕ∞ω) :
+    IsLocalDiffeomorph 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) r (homeomorphProjectivization n) :=
+  (diffeomorphProjectivization n r).isLocalDiffeomorph.restrictScalars ℝ
 
 end TauCeti.ComplexProjectiveSpace
