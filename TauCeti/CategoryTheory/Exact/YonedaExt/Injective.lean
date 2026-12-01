@@ -64,19 +64,33 @@ variable {E : ExactStructure C} {W X Y Z : C}
 
 /-- An injective presentation `X ⟶ I ⟶ K` as an extension of `K` by `X`. -/
 def InjectivePresentation.extension (P : E.InjectivePresentation X) : E.Extension P.K X :=
-  Extension.ofConflation (ShortComplex.mk P.i P.p P.zero) P.conflation
+  (ShortComplex.mk P.i P.p P.zero).toExtensionOfConflation P.conflation
 
 /-- The middle term of the extension of an injective presentation `X ⟶ I ⟶ K` is `I`. -/
 @[simp]
 theorem InjectivePresentation.extension_obj (P : E.InjectivePresentation X) :
     P.extension.obj = P.I :=
-  Extension.ofConflation_obj _ _
+  ShortComplex.toExtensionOfConflation_obj _ _
 
 /-- The short complex of the extension of an injective presentation is `X ⟶ I ⟶ K`. -/
 @[simp]
 theorem InjectivePresentation.extension_shortComplex (P : E.InjectivePresentation X) :
     P.extension.shortComplex = ShortComplex.mk P.i P.p P.zero :=
-  Extension.ofConflation_shortComplex _ _
+  ShortComplex.toExtensionOfConflation_shortComplex _ _
+
+/-- The inflation of the extension of a presentation is `P.i`, after transport along
+`extension_obj`. -/
+@[simp]
+theorem InjectivePresentation.extension_f_comp_eqToHom (P : E.InjectivePresentation X) :
+    P.extension.f ≫ eqToHom P.extension_obj = P.i :=
+  ShortComplex.toExtensionOfConflation_f_comp_eqToHom _ _
+
+/-- The deflation of the extension of a presentation is `P.p`, after transport along
+`extension_obj`. -/
+@[simp]
+theorem InjectivePresentation.eqToHom_comp_extension_g (P : E.InjectivePresentation X) :
+    eqToHom P.extension_obj.symm ≫ P.extension.g = P.p :=
+  ShortComplex.eqToHom_comp_toExtensionOfConflation_g _ _
 
 /-- The middle term of the extension of an injective presentation is relatively injective. -/
 theorem InjectivePresentation.isInjective_extension_obj (P : E.InjectivePresentation X) :

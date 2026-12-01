@@ -25,10 +25,15 @@ in this category.
 For a duality with injective coefficients `Q` satisfying
 `length_R Hom_R(R/𝔪, Q) = 1` for every maximal ideal `𝔪`, its translate on an indecomposable
 module agrees in the injectively stable category with the dual of the minimal
-transpose using the same `Q`. The comparison uses
+transpose using the same `Q`
+(`TauCeti.ExactStructure.AuslanderReitenDuality.nonempty_iso_quotientFunctor_obj_arTranslate`).
+For a nonprojective module the comparison uses
 `ExactStructure.AuslanderReitenDuality.isoTranslateOfIsAlmostSplit` and
 `FGModuleCat.exists_isAlmostSplit_arTranslate` to identify both with the starting term of an
-almost-split sequence.
+almost-split sequence. For a projective module no almost-split sequence ends there, and both
+sides are zero objects of the injectively stable category. Unlike the existence theorem, this
+comparison takes `Q` in the universe of `R`, and modules in a universe containing those of `R`
+and `A`.
 
 ## References
 
@@ -66,50 +71,56 @@ theorem nonempty_auslanderReitenDuality [Small.{w} A]
   · intro Z hZ hP
     obtain ⟨X, Y, i, p, h, hS⟩ := exists_isAlmostSplit R Z hZ
       ((ExactStructure.abelian_isProjective_iff Z).not.mp hP)
-    exact ⟨X, ExactStructure.Extension.ofShortExact _ hS.shortExact,
-      by rwa [ExactStructure.Extension.ofShortExact_shortComplex]⟩
+    exact ⟨X, ShortComplex.toExtensionOfShortExact _ hS.shortExact,
+      by rwa [ShortComplex.toExtensionOfShortExact_shortComplex]⟩
   · intro T hT hI
     obtain ⟨Y, Z, i, p, h, hS⟩ := exists_isAlmostSplit_of_not_injective R T hT
       ((ExactStructure.abelian_isInjective_iff T).not.mp hI)
-    exact ⟨Z, ExactStructure.Extension.ofShortExact _ hS.shortExact,
-      by rwa [ExactStructure.Extension.ofShortExact_shortComplex]⟩
+    exact ⟨Z, ShortComplex.toExtensionOfShortExact _ hS.shortExact,
+      by rwa [ShortComplex.toExtensionOfShortExact_shortComplex]⟩
 
-variable {Q : Type u} [AddCommGroup Q] [Module R Q] [Module.Injective R Q]
+end FGModuleCat
+
+namespace TauCeti.ExactStructure.AuslanderReitenDuality
+
+open _root_.FGModuleCat
+
+universe u v w
+
+variable {R : Type u} {A : Type v} [CommRing R] [IsArtinianRing R] [Ring A] [Algebra R A]
+  [Module.Finite R A] [IsNoetherianRing A]
+  {Q : Type u} [AddCommGroup Q] [Module R Q] [Module.Injective R Q]
 
 /-- On an indecomposable module, an Auslander–Reiten duality with injective coefficients `Q`
 satisfying `length_R Hom_R(R/𝔪, Q) = 1` for every maximal ideal `𝔪` has translate isomorphic in
 the injectively stable category to the minimal transpose dualized with the same `Q`. For a
-projective module both sides are zero objects. -/
-theorem nonempty_iso_quotientFunctor_obj_arTranslate_of_auslanderReitenDuality :
-    letI : IsNoetherianRing A := IsNoetherianRing.of_finite R A
-    ∀ (D : (ExactStructure.abelian (FGModuleCat.{max u v w} A)).AuslanderReitenDuality R Q)
-      (hQ : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] Q) = 1),
-    ∀ {Z : FGModuleCat.{max u v w} A}, Indecomposable Z →
+projective module both sides are zero objects. Here `Q` lies in the universe of `R`, and the
+modules lie in a universe containing those of `R` and `A`. -/
+theorem nonempty_iso_quotientFunctor_obj_arTranslate
+    (D : (ExactStructure.abelian (FGModuleCat.{max u v w} A)).AuslanderReitenDuality R Q)
+    (hQ : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] Q) = 1)
+    {Z : FGModuleCat.{max u v w} A} (hZ : Indecomposable Z) :
     letI : Module.Finite R Q := finite_of_forall_isMaximal hQ
     let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
     Nonempty (E.injectivelyTrivialIdeal.quotientFunctor.obj (arTranslate R Q Z) ≅
       D.functor.obj (E.projectivelyTrivialIdeal.quotientFunctor.obj Z)) := by
-  have : IsNoetherianRing A := IsNoetherianRing.of_finite R A
-  intro D hQ Z hZ
   have : Module.Finite R Q := finite_of_forall_isMaximal hQ
+  let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
   by_cases hP : Projective Z
   · -- Both sides vanish: `D Tr` of a projective module is injective, hence zero in the
     -- injectively stable category, and a projective object is zero in the projectively stable
     -- category.
     have := D.isEquivalence
-    let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
-    exact ⟨((MorphismIdeal.isZero_quotientFunctor_obj_iff _ _).mpr
-      ((E.id_mem_injectivelyTrivialIdeal_iff _).mpr ((ExactStructure.abelian_isInjective_iff _).mpr
-        ((injective_arTranslate_iff R Q hQ Z).mpr hP)))).iso
-      (D.functor.map_isZero ((MorphismIdeal.isZero_quotientFunctor_obj_iff _ Z).mpr
-        ((E.id_mem_projectivelyTrivialIdeal_iff Z).mpr
-          ((ExactStructure.abelian_isProjective_iff Z).mpr hP))))⟩
+    exact ⟨((E.isZero_injectivelyTrivialIdeal_quotientFunctor_obj_iff _).mpr
+      ((ExactStructure.abelian_isInjective_iff _).mpr
+        ((injective_arTranslate_iff R Q hQ Z).mpr hP))).iso
+      (D.functor.map_isZero ((E.isZero_projectivelyTrivialIdeal_quotientFunctor_obj_iff Z).mpr
+        ((ExactStructure.abelian_isProjective_iff Z).mpr hP)))⟩
   obtain ⟨Y, i, p, h, hS⟩ := exists_isAlmostSplit_arTranslate R Q hQ Z hZ hP
-  let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
   have hfin (W : FGModuleCat.{max u v w} A) : IsFiniteLength R (E.Ext1 Z W) :=
     FGModuleCat.isFiniteLength_ext1 R Z W
   exact ⟨D.isoTranslateOfIsAlmostSplit hQ hfin
-    (ExactStructure.Extension.ofShortExact (ShortComplex.mk i p h) hS.shortExact)
-    (by rwa [ExactStructure.Extension.ofShortExact_shortComplex])⟩
+    ((ShortComplex.mk i p h).toExtensionOfShortExact hS.shortExact)
+    (by rwa [ShortComplex.toExtensionOfShortExact_shortComplex])⟩
 
-end FGModuleCat
+end TauCeti.ExactStructure.AuslanderReitenDuality

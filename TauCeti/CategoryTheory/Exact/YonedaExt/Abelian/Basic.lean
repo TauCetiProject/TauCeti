@@ -17,8 +17,8 @@ short complexes. A short exact short complex `S` therefore carries an extension 
 
 ## Main definitions
 
-* `TauCeti.ExactStructure.Extension.ofShortExact`: the extension carried by a short exact short
-  complex, a special case of `TauCeti.ExactStructure.Extension.ofConflation`.
+* `CategoryTheory.ShortComplex.toExtensionOfShortExact`: the extension carried by a short exact
+  short complex, a special case of `CategoryTheory.ShortComplex.toExtensionOfConflation`.
 -/
 
 public section
@@ -30,27 +30,43 @@ open CategoryTheory
 variable {D : Type*} [Category* D] [Abelian D]
 
 /-- The extension of the abelian exact structure carried by a short exact short complex. -/
-noncomputable def Extension.ofShortExact (S : ShortComplex D) (hS : S.ShortExact) :
-    (ExactStructure.abelian D).Extension S.X₃ S.X₁ :=
-  Extension.ofConflation S ((abelian_conflation S).mpr hS)
+noncomputable def _root_.CategoryTheory.ShortComplex.toExtensionOfShortExact (S : ShortComplex D)
+    (hS : S.ShortExact) : (ExactStructure.abelian D).Extension S.X₃ S.X₁ :=
+  S.toExtensionOfConflation ((abelian_conflation S).mpr hS)
 
-/-- The middle term of `Extension.ofShortExact S hS` is that of `S`. -/
+/-- The middle term of `S.toExtensionOfShortExact hS` is that of `S`. -/
 @[simp]
-theorem Extension.ofShortExact_obj (S : ShortComplex D) (hS : S.ShortExact) :
-    (Extension.ofShortExact S hS).obj = S.X₂ :=
-  Extension.ofConflation_obj S _
+theorem _root_.CategoryTheory.ShortComplex.toExtensionOfShortExact_obj (S : ShortComplex D)
+    (hS : S.ShortExact) : (S.toExtensionOfShortExact hS).obj = S.X₂ :=
+  S.toExtensionOfConflation_obj _
 
-/-- The short complex underlying `Extension.ofShortExact S hS` is `S`. -/
+/-- The short complex underlying `S.toExtensionOfShortExact hS` is `S`. -/
 @[simp]
-theorem Extension.ofShortExact_shortComplex (S : ShortComplex D) (hS : S.ShortExact) :
-    (Extension.ofShortExact S hS).shortComplex = S :=
-  Extension.ofConflation_shortComplex S _
+theorem _root_.CategoryTheory.ShortComplex.toExtensionOfShortExact_shortComplex
+    (S : ShortComplex D) (hS : S.ShortExact) : (S.toExtensionOfShortExact hS).shortComplex = S :=
+  S.toExtensionOfConflation_shortComplex _
+
+/-- The inflation of `S.toExtensionOfShortExact hS` is `S.f`, after transport along
+`toExtensionOfShortExact_obj`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.toExtensionOfShortExact_f_comp_eqToHom
+    (S : ShortComplex D) (hS : S.ShortExact) :
+    (S.toExtensionOfShortExact hS).f ≫ eqToHom (S.toExtensionOfShortExact_obj hS) = S.f :=
+  S.toExtensionOfConflation_f_comp_eqToHom _
+
+/-- The deflation of `S.toExtensionOfShortExact hS` is `S.g`, after transport along
+`toExtensionOfShortExact_obj`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.eqToHom_comp_toExtensionOfShortExact_g
+    (S : ShortComplex D) (hS : S.ShortExact) :
+    eqToHom (S.toExtensionOfShortExact_obj hS).symm ≫ (S.toExtensionOfShortExact hS).g = S.g :=
+  S.eqToHom_comp_toExtensionOfConflation_g _
 
 /-- Rebuilding an abelian extension from its own short exact complex gives it back. -/
 @[simp]
-theorem Extension.ofShortExact_shortComplex_shortExact {Z X : D}
+theorem Extension.toExtensionOfShortExact_shortComplex_shortExact {Z X : D}
     (e : (ExactStructure.abelian D).Extension Z X) :
-    Extension.ofShortExact e.shortComplex e.shortExact = e :=
-  Extension.ofConflation_shortComplex_conflation e
+    e.shortComplex.toExtensionOfShortExact e.shortExact = e :=
+  e.toExtensionOfConflation_shortComplex_conflation
 
 end TauCeti.ExactStructure

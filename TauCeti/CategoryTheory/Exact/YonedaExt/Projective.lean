@@ -66,19 +66,33 @@ variable {E : ExactStructure C} {W X Y Z : C}
 
 /-- A projective presentation `K ⟶ P ⟶ X` as an extension of `X` by `K`. -/
 def ProjectivePresentation.extension (P : E.ProjectivePresentation X) : E.Extension X P.K :=
-  Extension.ofConflation (ShortComplex.mk P.i P.p P.zero) P.conflation
+  (ShortComplex.mk P.i P.p P.zero).toExtensionOfConflation P.conflation
 
 /-- The middle term of the extension of a projective presentation `K ⟶ P ⟶ X` is `P`. -/
 @[simp]
 theorem ProjectivePresentation.extension_obj (P : E.ProjectivePresentation X) :
     P.extension.obj = P.P :=
-  Extension.ofConflation_obj _ _
+  ShortComplex.toExtensionOfConflation_obj _ _
 
 /-- The short complex of the extension of a projective presentation is `K ⟶ P ⟶ X`. -/
 @[simp]
 theorem ProjectivePresentation.extension_shortComplex (P : E.ProjectivePresentation X) :
     P.extension.shortComplex = ShortComplex.mk P.i P.p P.zero :=
-  Extension.ofConflation_shortComplex _ _
+  ShortComplex.toExtensionOfConflation_shortComplex _ _
+
+/-- The inflation of the extension of a presentation is `P.i`, after transport along
+`extension_obj`. -/
+@[simp]
+theorem ProjectivePresentation.extension_f_comp_eqToHom (P : E.ProjectivePresentation X) :
+    P.extension.f ≫ eqToHom P.extension_obj = P.i :=
+  ShortComplex.toExtensionOfConflation_f_comp_eqToHom _ _
+
+/-- The deflation of the extension of a presentation is `P.p`, after transport along
+`extension_obj`. -/
+@[simp]
+theorem ProjectivePresentation.eqToHom_comp_extension_g (P : E.ProjectivePresentation X) :
+    eqToHom P.extension_obj.symm ≫ P.extension.g = P.p :=
+  ShortComplex.eqToHom_comp_toExtensionOfConflation_g _ _
 
 /-- The middle term of the extension of a projective presentation is relatively projective. -/
 theorem ProjectivePresentation.isProjective_extension_obj (P : E.ProjectivePresentation X) :

@@ -38,7 +38,7 @@ the factorization properties of almost-split conflations.
 ## Main definitions
 
 * `TauCeti.ExactStructure.Extension E Z X`: a conflation `X ⟶ Y ⟶ Z` of `E`.
-* `TauCeti.ExactStructure.Extension.ofConflation`: the extension carried by a conflation.
+* `CategoryTheory.ShortComplex.toExtensionOfConflation`: the extension carried by a conflation.
 * `TauCeti.ExactStructure.Extension.pullback` and `TauCeti.ExactStructure.Extension.pushout`:
   base change along `u : Z' ⟶ Z` and cobase change along `v : X ⟶ X'`.
 * `TauCeti.ExactStructure.Extension.trivial E Z X`: the split extension `X ⟶ X ⊞ Z ⟶ Z`.
@@ -128,25 +128,44 @@ theorem shortExact (e : E.Extension Z X) : e.shortComplex.ShortExact :=
   e.isKernelCokernelPair.shortExact
 
 /-- The extension of `S.X₃` by `S.X₁` carried by a conflation `S` of `E`. -/
-def ofConflation (S : ShortComplex C) (hS : E.Conflation S) : E.Extension S.X₃ S.X₁ :=
+def _root_.CategoryTheory.ShortComplex.toExtensionOfConflation (S : ShortComplex C)
+    (hS : E.Conflation S) : E.Extension S.X₃ S.X₁ :=
   ⟨S.X₂, S.f, S.g, S.zero, hS⟩
 
-/-- The middle term of `Extension.ofConflation S hS` is that of `S`. -/
+/-- The middle term of `S.toExtensionOfConflation hS` is that of `S`. -/
 @[simp]
-theorem ofConflation_obj (S : ShortComplex C) (hS : E.Conflation S) :
-    (ofConflation S hS).obj = S.X₂ :=
+theorem _root_.CategoryTheory.ShortComplex.toExtensionOfConflation_obj (S : ShortComplex C)
+    (hS : E.Conflation S) : (S.toExtensionOfConflation hS).obj = S.X₂ :=
   (rfl)
 
-/-- The short complex underlying `Extension.ofConflation S hS` is `S`. -/
+/-- The short complex underlying `S.toExtensionOfConflation hS` is `S`. -/
 @[simp]
-theorem ofConflation_shortComplex (S : ShortComplex C) (hS : E.Conflation S) :
-    (ofConflation S hS).shortComplex = S :=
+theorem _root_.CategoryTheory.ShortComplex.toExtensionOfConflation_shortComplex
+    (S : ShortComplex C) (hS : E.Conflation S) : (S.toExtensionOfConflation hS).shortComplex = S :=
   (rfl)
+
+/-- The inflation of `S.toExtensionOfConflation hS` is `S.f`, after transport along
+`toExtensionOfConflation_obj`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.toExtensionOfConflation_f_comp_eqToHom
+    (S : ShortComplex C) (hS : E.Conflation S) :
+    (S.toExtensionOfConflation hS).f ≫ eqToHom (S.toExtensionOfConflation_obj hS) = S.f :=
+  -- The middle term is `S.X₂` by definition, so the transport is the identity.
+  Category.comp_id S.f
+
+/-- The deflation of `S.toExtensionOfConflation hS` is `S.g`, after transport along
+`toExtensionOfConflation_obj`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.eqToHom_comp_toExtensionOfConflation_g
+    (S : ShortComplex C) (hS : E.Conflation S) :
+    eqToHom (S.toExtensionOfConflation_obj hS).symm ≫ (S.toExtensionOfConflation hS).g = S.g :=
+  -- The middle term is `S.X₂` by definition, so the transport is the identity.
+  Category.id_comp S.g
 
 /-- Rebuilding an extension from its own conflation gives it back. -/
 @[simp]
-theorem ofConflation_shortComplex_conflation (e : E.Extension Z X) :
-    ofConflation e.shortComplex e.conflation = e :=
+theorem toExtensionOfConflation_shortComplex_conflation (e : E.Extension Z X) :
+    e.shortComplex.toExtensionOfConflation e.conflation = e :=
   (rfl)
 
 /-- **A morphism of extensions is an isomorphism.** A morphism of middle terms compatible with
