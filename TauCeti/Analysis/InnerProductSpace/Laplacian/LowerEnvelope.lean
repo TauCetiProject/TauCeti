@@ -78,6 +78,8 @@ large-parameter Seiberg–Witten solutions from below.
   (1986), 153–179, §4.
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918.
+* D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Chapter 3, Theorem 3.1, for the perturbation proof of the weak form.
 -/
 
 public section
