@@ -21,7 +21,10 @@ spaces, a vector of `V₁ × V₂` is nonzero only if one of its components is, 
 
 (`TauCeti.complZeroPairCross`). It is natural under products of continuous linear equivalences
 (`TauCeti.complZeroPairCross_singularCohomologyMap_complZeroPairIso_hom`). On fibres of vector
-bundles it is the fibre value of the product of Thom pair classes.
+bundles it is the fibre value of the product of Thom pair classes. For finite-dimensional real
+vector spaces and coefficients in a commutative ring, it carries generators to a generator
+(`TauCeti.span_complZeroPairCross_eq_top`, in
+`TauCeti.AlgebraicTopology.Cohomology.Local.Product`).
 
 ## Main definitions
 
