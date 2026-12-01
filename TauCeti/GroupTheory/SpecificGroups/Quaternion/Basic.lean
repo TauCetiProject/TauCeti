@@ -80,6 +80,8 @@ form used by its explicit Dixon-prime certificate.
   `QuaternionGroup (2 ^ k)` contains `QuaternionGroup.a (2 ^ k)`, so only `⊥` and `⊤` admit
   complements.
 * `TauCeti.exponent_quaternionGroup_two`: `QuaternionGroup 2` has exponent four.
+* `TauCeti.quaternionGroup_a_two_mem_commutator`: in `QuaternionGroup 2`, `-1 = a 2` is a
+  commutator.
 * `QuaternionGroup.semiconjBy_of_generators`, `QuaternionGroup.monoidHom_ext`: for nonzero `n`,
   homomorphisms out of `QuaternionGroup n` are determined by their values on `a 1` and `xa 0`.
 
@@ -257,6 +259,17 @@ instance isCyclic_quaternionRotations (n : ℕ) : IsCyclic (quaternionRotations 
 @[simp]
 theorem exponent_quaternionGroup_two : Monoid.exponent (QuaternionGroup 2) = 4 := by
   rw [QuaternionGroup.exponent]
+  decide
+
+/-- `-1 = a 2` is the commutator of `i = a 1` and `j = xa 0` in the quaternion group of order
+eight. -/
+theorem quaternionGroup_a_two_mem_commutator :
+    (QuaternionGroup.a 2 : QuaternionGroup 2) ∈ commutator (QuaternionGroup 2) := by
+  have h := Subgroup.commutator_mem_commutator
+    (Subgroup.mem_top (QuaternionGroup.a 1 : QuaternionGroup 2))
+    (Subgroup.mem_top (QuaternionGroup.xa 0 : QuaternionGroup 2))
+  rw [← commutator_def] at h
+  convert h using 1
   decide
 
 open scoped IsMulCommutative

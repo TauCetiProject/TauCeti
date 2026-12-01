@@ -182,6 +182,11 @@ example (s : conjIGroup) : Nonempty (quaternionGroupTwoRep.Equiv
 /-- The generator `quaternionCycle` of `quaternionCycleGroup`. -/
 abbrev cycleGen : quaternionCycleGroup := ⟨Automorphism.quaternionCycle, Subgroup.mem_zpowers _⟩
 
+/-- The generator of `quaternionCycleGroup` has order dividing `3`. -/
+theorem cycleGen_pow_three : cycleGen ^ 3 = 1 := by
+  rw [← Automorphism.orderOf_quaternionCycle]
+  exact Subtype.ext (pow_orderOf_eq_one _)
+
 /-- **The normalized extension sends the generator of `C₃` to `ω⁻¹`**, for
 `ω = binaryTetrahedralOmega`: an extension `ρ'` of `quaternionGroupTwoRep` to `Q₈ ⋊ C₃` in which
 the generator acts with determinant `1` sends it to the matrix `ω⁻¹`, of order `3`, trace `-1` and
@@ -196,11 +201,8 @@ theorem toMatrix'_inr_cycleGen
   -- The matrix is `c ω⁻¹` with `c³ = 1`, as `ω³ = 1`, and `c² = 1`, as `det ω⁻¹ = 1`; so `c = 1`.
   obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h cycleGen (by simp [hdet])
     binaryTetrahedralOmega_inv_mul_quaternionGroupTwoMatrix
-  have hpow : cycleGen ^ 3 = 1 := by
-    rw [← Automorphism.orderOf_quaternionCycle]
-    exact Subtype.ext (pow_orderOf_eq_one _)
   have h3 : ρ' (inr cycleGen) ^ 3 = 1 := by
-    simp [← map_pow, hpow]
+    rw [← map_pow, ← map_pow, cycleGen_pow_three, map_one, map_one]
   replace h3 : LinearMap.toMatrix' (ρ' (inr cycleGen)) ^ 3 = 1 :=
     (map_pow LinearMap.toMatrixAlgEquiv' _ 3).symm.trans (by rw [h3, map_one])
   rw [hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,
