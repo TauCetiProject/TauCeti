@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Logic.Relation
+public import Mathlib.Order.Preorder.Chain
 
 /-!
 # Closures of relations: totality, local agreement and monotone functions
@@ -27,6 +28,11 @@ A function that strictly decreases along every edge of `r` between distinct poin
 decreases along every chain of edges between distinct points
 (`Relation.ReflTransGen.lt_of_forall_ne`).
 
+Adjoining one edge from `a` to `b` to `r` creates new chains of edges only through that edge
+(`Relation.transGen_or_eq_and_eq_iff`), and a chain of edges taken from the union of a chain of
+relations lies in one of them (`Relation.TransGen.exists_mem_of_isChain`). Together these let Zorn's
+lemma produce maximal subrelations without cycles, in which every omitted edge closes a cycle.
+
 Successively applying partial maps `g i : α → Option α` along a word reaches exactly the points
 joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflTransGen`).
 
@@ -40,6 +46,9 @@ joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflT
   equivalence class of one of them generate the same class.
 * `Relation.ReflTransGen.lt_of_forall_ne`: a function strictly decreasing along the edges of `r`
   between distinct points strictly decreases along chains of edges between distinct points.
+* `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
+* `Relation.TransGen.exists_mem_of_isChain`: a chain of edges along a chain of relations lies in a
+  single member.
 * `List.exists_foldlM_eq_some_iff_reflTransGen`: a defined word of partial maps is a chain of
   single defined steps.
 -/
@@ -109,6 +118,44 @@ theorem ReflTransGen.lt_of_forall_ne {α β : Type*} [Preorder β] {r : α → �
     rcases ih with rfl | ih
     · exact Or.inr (hr _ _ hbc hbc')
     · exact Or.inr ((hr _ _ hbc hbc').trans ih)
+
+/-- **Chains through one new edge.** After adjoining an edge from `a` to `b` to a relation `r`, two
+points are joined by a chain of edges exactly when an `r`-chain joins them, or `r`-chains run from
+the first point to `a` and from `b` to the second, so that a chain through the new edge joins
+them. -/
+theorem transGen_or_eq_and_eq_iff {α : Type*} {r : α → α → Prop} {a b x y : α} :
+    TransGen (fun u v ↦ r u v ∨ u = a ∧ v = b) x y ↔
+      TransGen r x y ∨ ReflTransGen r x a ∧ ReflTransGen r b y := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · induction h with
+    | single h =>
+      rcases h with h | ⟨rfl, rfl⟩
+      exacts [.inl (.single h), .inr ⟨.refl, .refl⟩]
+    | tail _ h ih =>
+      rcases h with h | ⟨rfl, rfl⟩ <;> rcases ih with ih | ⟨hxa, hby⟩
+      exacts [.inl (ih.tail h), .inr ⟨hxa, hby.tail h⟩, .inr ⟨ih.to_reflTransGen, .refl⟩,
+        .inr ⟨hxa, .refl⟩]
+  · have hle : r ≤ fun u v ↦ r u v ∨ u = a ∧ v = b := fun _ _ ↦ .inl
+    rintro (h | ⟨hxa, hby⟩)
+    · exact TransGen.mono hle _ _ h
+    · exact TransGen.trans_right (ReflTransGen.mono hle _ _ hxa)
+        ((TransGen.single (.inr ⟨rfl, rfl⟩)).trans_left (ReflTransGen.mono hle _ _ hby))
+
+/-- **Chains along a chain of relations.** If `c` is a chain of relations, ordered by inclusion, a
+chain of edges each of which lies in some member of `c` lies entirely in a single member. -/
+theorem TransGen.exists_mem_of_isChain {α : Type*} {c : Set (α → α → Prop)}
+    (hc : IsChain (· ≤ ·) c) {x y : α} (h : TransGen (fun u v ↦ ∃ r ∈ c, r u v) x y) :
+    ∃ r ∈ c, TransGen r x y := by
+  induction h with
+  | single h =>
+    obtain ⟨r, hr, h⟩ := h
+    exact ⟨r, hr, .single h⟩
+  | tail _ h ih =>
+    obtain ⟨r, hr, ih⟩ := ih
+    obtain ⟨s, hs, h⟩ := h
+    rcases hc.total hr hs with hrs | hsr
+    · exact ⟨s, hs, (TransGen.mono hrs _ _ ih).tail h⟩
+    · exact ⟨r, hr, ih.tail (hsr _ _ h)⟩
 
 end Relation
 

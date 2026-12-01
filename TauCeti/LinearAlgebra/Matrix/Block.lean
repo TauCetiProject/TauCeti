@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -23,8 +24,15 @@ different index types is the product of the determinants of its blocks. This is 
 version of Mathlib's `Matrix.det_blockDiagonal`, and computes the determinant of a coordinatewise
 endomorphism of a finite dependent product.
 
+If every column of a square matrix `M` outside the image of an embedding `e` is the corresponding
+column of the identity matrix, then `M` is block triangular for the splitting of its index type
+into `Set.range e` and its complement, with identity block on the complement, so its determinant
+is the determinant of the square submatrix `M.submatrix e e`.
+
 Multiplying a matrix indexed by `n × ι` on both sides by block-diagonal matrices multiplies each
 of its blocks on both sides by the corresponding diagonal blocks.
+
+A scalar multiple of a block triangular matrix is block triangular.
 
 On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of a product of two
 block triangular matrices is the product of their square blocks, and the block diagonal matrix
@@ -64,8 +72,13 @@ identity matrices.
 * `Matrix.eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a matrix with vanishing
   off-diagonal blocks is block diagonal.
 * `Matrix.det_blockDiagonal'`: `(blockDiagonal' M).det = ∏ i, (M i).det`.
+* `Matrix.det_eq_det_submatrix_of_col_eq_one`: the determinant of a square matrix whose columns
+  off the image of an embedding `e` are those of `1` is the determinant of `M.submatrix e e`.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
+* `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
+* `Matrix.BlockTriangular.conjTranspose` and `Matrix.BlockTriangular.conjTranspose_of_toDual`:
+  conjugate transposition reverses the ranking of a block triangular matrix.
 * `Matrix.BlockTriangular.toSquareBlock_mul`: on a diagonal block, the product of block
   triangular matrices is the product of their blocks.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
@@ -94,6 +107,8 @@ identity matrices.
   identity matrix is the rectangular identity.
 * `Matrix.rectangularIdentity_submatrix_eq_one`: the square blocks of the rectangular identity
   along matching row and column indices are identity matrices.
+* `Matrix.eq_diagonal_of_blockTriangular`: a matrix that is both block upper and block lower
+  triangular for an injective ranking is diagonal.
 
 ## References
 
@@ -227,6 +242,46 @@ public theorem _root_.IsUnit.det_map_toSquareBlockProp {m R S : Type*} [Fintype 
     IsUnit ((M.map f).toSquareBlockProp p).det := by
   rw [map_toSquareBlockProp, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
   exact h.map f
+
+/-- If the columns of `M` off the image of `e` are those of the identity matrix, then the
+determinant of `M` is the determinant of its square submatrix on the rows and columns `e`. -/
+public theorem det_eq_det_submatrix_of_col_eq_one {n r R : Type*} [Fintype n] [DecidableEq n]
+    [Fintype r] [DecidableEq r] [CommRing R] (M : Matrix n n R) (e : r ↪ n)
+    (h : ∀ k ∉ Set.range e, ∀ i, M i k = (1 : Matrix n n R) i k) :
+    M.det = (M.submatrix e e).det := by
+  rw [M.twoBlockTriangular_det' (· ∈ Set.range e) fun i hi j hj ↦ by
+    rw [h j hj, one_apply_ne fun hij : i = j ↦ hj (hij ▸ hi)]]
+  have hone : (M.toSquareBlockProp fun i ↦ i ∉ Set.range e) = 1 := by
+    ext ⟨i, hi⟩ ⟨j, hj⟩
+    by_cases hij : i = j
+    · subst hij
+      simp [toSquareBlockProp_def, h i hi]
+    · simp [toSquareBlockProp_def, h j hj, hij]
+  have hblock : M.toSquareBlockProp (· ∈ Set.range e) = (M.submatrix e e).submatrix
+      (Equiv.ofInjective e e.injective).symm (Equiv.ofInjective e e.injective).symm := by
+    ext ⟨_, a, rfl⟩ ⟨_, b, rfl⟩
+    simp [toSquareBlockProp_def]
+  rw [hone, det_one, mul_one, hblock]
+  -- `convert` identifies the two `Fintype` instances on `Set.range e` (subtype and range).
+  convert det_submatrix_equiv_self _ (M.submatrix e e)
+
+/-- A scalar multiple of a block triangular matrix is block triangular. -/
+public protected theorem BlockTriangular.smul {m R S α : Type*} [Zero R] [SMulZeroClass S R]
+    [LT α] {b : m → α} {M : Matrix m m R} (hM : M.BlockTriangular b) (c : S) :
+    (c • M).BlockTriangular b :=
+  fun _ _ h ↦ by rw [Matrix.smul_apply, hM h, smul_zero]
+
+/-- The conjugate transpose of a block triangular matrix is block triangular for the reversed
+ranking. -/
+public theorem BlockTriangular.conjTranspose {m R α : Type*} [AddMonoid R] [StarAddMonoid R] [LT α]
+    {M : Matrix m m R} {b : m → α} (h : M.BlockTriangular b) : Mᴴ.BlockTriangular (toDual ∘ b) :=
+  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mp hij), star_zero]
+
+/-- The conjugate transpose of a block lower triangular matrix is block upper triangular. -/
+public theorem BlockTriangular.conjTranspose_of_toDual {m R α : Type*} [AddMonoid R]
+    [StarAddMonoid R] [LT α] {M : Matrix m m R} {b : m → α}
+    (h : M.BlockTriangular (toDual ∘ b)) : Mᴴ.BlockTriangular b :=
+  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mpr hij), star_zero]
 
 /-! ### Indecomposability -/
 
@@ -436,5 +491,17 @@ public theorem forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff
     fun _ _ hji hi => hji.trans hi
 
 end LeadingBlocks
+
+/-- A matrix that is both block upper triangular and block lower triangular for an injective
+ranking `o` is diagonal. -/
+public theorem eq_diagonal_of_blockTriangular {m α R : Type*} [DecidableEq m] [Zero R]
+    [LinearOrder α] {o : m → α} {D : Matrix m m R} (ho : Function.Injective o)
+    (hD : D.BlockTriangular o) (hD₁ : D.BlockTriangular (OrderDual.toDual ∘ o)) :
+    D = diagonal D.diag := by
+  have hDiag : D.IsDiag := fun {i j} hij ↦ by
+    rcases lt_or_gt_of_ne (ho.ne hij) with hlt | hgt
+    · exact hD₁ (OrderDual.toDual_lt_toDual.mpr hlt)
+    · exact hD hgt
+  exact hDiag.diagonal_diag.symm
 
 end Matrix
