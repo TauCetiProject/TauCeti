@@ -145,16 +145,9 @@ instance : Kernel.IsIrreducible Measure.count (cycleKernel n) := by
 
 /-- A measure is invariant for the finite cycle exactly when every state has the mass of the
 previous one, that is when all states have the same mass. -/
-theorem cycleKernel_invariant_iff (π : Measure (Fin n)) :
-    (cycleKernel n).Invariant π ↔ ∀ x, π {x + 1} = π {x} := by
-  rw [Kernel.Invariant, cycleKernel, Measure.deterministic_comp_eq_map, Measure.ext_iff_singleton,
-    ← (Equiv.addRight (1 : Fin n)).forall_congr_right]
-  refine forall_congr' fun x => ?_
-  rw [Equiv.coe_addRight, Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _)]
-  have hpre : (fun y : Fin n => y + 1) ⁻¹' {x + 1} = {x} := by
-    ext
-    simp
-  rw [hpre, eq_comm]
+@[simp] theorem cycleKernel_invariant_iff (π : Measure (Fin n)) :
+    (cycleKernel n).Invariant π ↔ ∀ x, π {x + 1} = π {x} :=
+  Kernel.invariant_deterministic_equiv_iff (Equiv.addRight 1) (measurable_of_countable _)
 
 /-- The uniform law is stationary for the deterministic finite cycle. -/
 theorem cycleKernel_invariant_uniformOn :
@@ -164,14 +157,16 @@ theorem cycleKernel_invariant_uniformOn :
 /-- **Detailed balance for the finite cycle.** For `n ≤ 2` the step `x ↦ x + 1` is an
 involution and a measure is reversible exactly when every state has the mass of the next one; for
 `n ≥ 3` a measure is reversible exactly when every state has mass zero. -/
-theorem cycleKernel_isReversible_iff (π : Measure (Fin n)) :
+@[simp] theorem cycleKernel_isReversible_iff (π : Measure (Fin n)) :
     (cycleKernel n).IsReversible π ↔ ∀ x, π {x} = if n ≤ 2 then π {x + 1} else 0 := by
-  -- Two steps return every state to itself exactly when `n` divides `2`.
   have h2 (x : Fin n) : x + 1 + 1 = x ↔ n ≤ 2 := by
-    rw [add_assoc, add_eq_left, ← Nat.cast_one (R := Fin n), ← Nat.cast_add, Fin.natCast_eq_zero]
-    have := NeZero.pos n
-    refine ⟨Nat.le_of_dvd two_pos, fun h => ?_⟩
-    interval_cases n <;> norm_num
+    -- Two steps return `x` to itself exactly when `2 = 0` in `Fin n`, that is when `n ∣ 2`.
+    have hdvd : x + 1 + 1 = x ↔ n ∣ 2 := by
+      rw [← Fin.natCast_eq_zero, add_assoc, add_eq_left]
+      norm_num
+    have hn := NeZero.pos n
+    rw [hdvd, Nat.dvd_prime Nat.prime_two]
+    omega
   simp only [cycleKernel, Kernel.isReversible_deterministic_iff, h2]
 
 /-- For `n ≤ 2` the finite cycle satisfies detailed balance for exactly its invariant measures. -/
@@ -187,8 +182,9 @@ theorem cycleKernel_isReversible_iff_eq_zero (hn : 2 < n) (π : Measure (Fin n))
   simp [cycleKernel_isReversible_iff, Measure.ext_iff_singleton (μ := π), not_le.2 hn]
 
 /-- **Stationarity without detailed balance.** The uniform invariant law of the finite cycle is
-reversible exactly when `n ≤ 2`. -/
-@[simp] theorem cycleKernel_isReversible_uniformOn_iff :
+reversible exactly when `n ≤ 2`. The priority lets `simp` use this closed form before expanding
+the general characterization `cycleKernel_isReversible_iff`. -/
+@[simp high] theorem cycleKernel_isReversible_uniformOn_iff :
     (cycleKernel n).IsReversible (uniformOn (Set.univ : Set (Fin n))) ↔ n ≤ 2 := by
   refine ⟨fun h => not_lt.1 fun hn => ?_, fun hn =>
     (cycleKernel_isReversible_iff_invariant n hn _).2 (cycleKernel_invariant_uniformOn n)⟩
