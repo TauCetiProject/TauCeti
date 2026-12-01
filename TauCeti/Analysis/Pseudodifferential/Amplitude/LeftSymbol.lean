@@ -48,8 +48,9 @@ In angular frequency, `c(x, ξ) = (2π)⁻ⁿ ∫∫ exp(i ⟪x - y, η - ξ⟫)
   complete `V`, with both quantizations vanishing when `W` is incomplete), and
   `TauCeti.Amplitude.coefficient_eq_coefficient_leftSymbol_of_forall_quantizeSchwartzValue_eq`:
   `c` is the only symbol with this property (for complete `V` and `W`).
-* `TauCeti.Amplitude.HasProperInputSupport.contDiff_quantizeAmplitudeValue`: smoothness of `Op(a) u`
-  without completeness assumptions on `V` or `W`.
+* `TauCeti.Amplitude.HasProperInputSupport.contDiff_quantizeAmplitudeValue` and
+  `TauCeti.Amplitude.HasProperInputSupport.quantizeAmplitudeValue_add_right`: smoothness and
+  additivity of `Op(a) u` without completeness assumptions on `V` or `W`.
 * `TauCeti.Amplitude.leftSymbol_ofRight_ofSpatial`: the right quantization of multiplication by a
   compactly supported `f(y)` has left symbol `f(x)` (for complete `W`).
 

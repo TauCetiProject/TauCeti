@@ -96,7 +96,7 @@ those of `b(y, ξ)`: they only depend on the amplitude near the diagonal. -/
 theorem leftTerm_ofRightCutoff (hχ : ContDiff ℝ ∞ χ) (hχ₁ : χ =ᶠ[𝓝 0] 1) (b : Symbol n V W m)
     (k : ℕ) : (ofRightCutoff χ hχ b).leftTerm k = (ofRight b).leftTerm k := by
   refine leftTerm_smulPositions _ (fun x ↦ ?_) _ k
-  exact ((continuous_const.sub continuous_id).tendsto' x 0 (by simp)).eventually hχ₁
+  exact ((continuous_fst.sub continuous_snd).tendsto' (x, x) 0 (by simp)).eventually hχ₁
 
 /-- **The right quantization cut off near the diagonal is a left quantization.** Requires `V` to be
 complete (when `W` is incomplete, both sides vanish by the Bochner integral convention); for

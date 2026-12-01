@@ -151,11 +151,13 @@ noncomputable def fromCompletionL [T0Space F] [CompleteSpace F] :
       map_smul' := fun c f ↦ fromCompletion_unique (c • f) _ fun v ↦ by simp }
     1 fun f ↦ by simp
 
+/-- Applying `fromCompletionL` to `f` yields `f.fromCompletion`. -/
 @[simp]
 theorem fromCompletionL_apply [T0Space F] [CompleteSpace F] (f : E →SL[σ₁₂] F) :
     fromCompletionL (σ₁₂ := σ₁₂) f = f.fromCompletion :=
   LinearMap.mkContinuous_apply _ _ _ f
 
+/-- Applying `fromCompletionL f` to an embedded element `(x : Completion E)` returns `f x`. -/
 theorem fromCompletionL_apply_coe [T0Space F] [CompleteSpace F] (f : E →SL[σ₁₂] F) (x : E) :
     fromCompletionL (σ₁₂ := σ₁₂) f (x : Completion E) = f x := by
   rw [fromCompletionL_apply, f.fromCompletion_apply_coe]
