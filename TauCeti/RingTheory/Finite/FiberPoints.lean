@@ -188,9 +188,8 @@ theorem exists_finrank_quotient_map_ker_le {f : A →ₐ[k] B} (hf : f.Finite) :
   have hcomp : q.comp f = (Algebra.ofId k (B ⧸ J)).comp y :=
     comp_eq_ofId_comp_iff_map_ker_le.mpr (Ideal.Quotient.mkₐ_ker k J).ge
   have hq_smul (a : A) (b : B) : q (a • b) = y a • q b := by
-    have ha : q (f a) = algebraMap k (B ⧸ J) (y a) := DFunLike.congr_fun hcomp a
-    change q (f a * b) = y a • q b
-    rw [map_mul, ha, Algebra.smul_def]
+    have ha : q (f.toRingHom a) = algebraMap k (B ⧸ J) (y a) := DFunLike.congr_fun hcomp a
+    rw [RingHom.smul_toAlgebra f.toRingHom, map_mul, ha, Algebra.smul_def]
   have hspan : Submodule.span k (Set.range fun i : s ↦ q i) = ⊤ := by
     rw [eq_top_iff]
     rintro z -
