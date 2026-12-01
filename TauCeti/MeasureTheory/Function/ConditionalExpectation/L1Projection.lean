@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondexpL1
+import TauCeti.MeasureTheory.Measure.MonotoneApproximation
 
 /-!
 # Conditional expectation on `L¹` for arbitrary measures
@@ -53,6 +54,9 @@ with the `L²` projection (`TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`).
 * `TauCeti.condExpL1Proj_eq_condExpL1CLM`: agreement with Mathlib's conditional expectation when the
   trimmed measure is σ-finite.
 * `TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`: agreement with the `L²` projection on `L¹ ∩ L²`.
+* `TauCeti.tendsto_condExpL1Proj_of_monotone` and `TauCeti.tendsto_condExpL1CLM_of_monotone`:
+  upward `L¹` convergence along an increasing sequence of sub-σ-algebras on a finite measure
+  space.
 
 ## References
 
@@ -427,5 +431,137 @@ theorem abs_condExpL1Proj_le (f : α →₁[μ] ℝ) :
     rw [← map_neg]; exact condExpL1Proj_mono (neg_le_abs f)⟩
 
 end Real
+
+section Monotone
+
+open scoped Topology symmDiff
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+
+/-- An indicator class of a set measurable for `⨆ n, m n` is fixed in the limit by the
+conditional expectations onto `m n`, for a finite measure `μ` and a monotone sequence `m`. -/
+private theorem tendsto_condExpL1Proj_indicatorConstLp_of_monotone [IsFiniteMeasure μ]
+    {m : ℕ → MeasurableSpace α} (hmono : Monotone m) (hm : ∀ n, m n ≤ m0) {s : Set α}
+    (hs : MeasurableSet[⨆ n, m n] s) (c : G) :
+    Tendsto (fun n => condExpL1Proj G (hm n) μ
+        (indicatorConstLp 1 (iSup_le hm s hs) (measure_ne_top μ s) c))
+      atTop (𝓝 (indicatorConstLp 1 (iSup_le hm s hs) (measure_ne_top μ s) c)) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  have hc_pos : (0 : ℝ) < ‖c‖ + 1 := by positivity
+  have hδ : (0 : ℝ≥0∞) < ENNReal.ofReal (ε / (2 * (‖c‖ + 1))) :=
+    ENNReal.ofReal_pos.2 (by positivity)
+  obtain ⟨N, t, ht, hts⟩ :=
+    exists_measurableSet_measure_symmDiff_lt_of_monotone (μ := μ) hmono hm hs hδ
+  refine ⟨N, fun n hn => ?_⟩
+  have htn : MeasurableSet[m n] t := hmono hn _ ht
+  let f := indicatorConstLp 1 (iSup_le hm s hs) (measure_ne_top μ s) c
+  let g := indicatorConstLp 1 (hm n t htn) (measure_ne_top μ t) c
+  have hgm : AEStronglyMeasurable[m n] g μ :=
+    (StronglyMeasurable.indicator stronglyMeasurable_const htn).aestronglyMeasurable.congr
+      indicatorConstLp_coeFn.symm
+  have hfix : condExpL1Proj G (hm n) μ g = g := condExpL1Proj_of_aestronglyMeasurable hgm
+  have hdist_fg : dist f g < ε / 2 := by
+    rw [dist_comm, dist_indicatorConstLp_eq_norm,
+      norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top, ENNReal.toReal_one, div_one,
+      Real.rpow_one, measureReal_def, mul_comm]
+    calc (μ (t ∆ s)).toReal * ‖c‖
+        ≤ (μ (t ∆ s)).toReal * (‖c‖ + 1) := by gcongr; linarith
+      _ < (ENNReal.ofReal (ε / (2 * (‖c‖ + 1)))).toReal * (‖c‖ + 1) :=
+          mul_lt_mul_of_pos_right (ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top hts) hc_pos
+      _ = ε / 2 := by
+          rw [ENNReal.toReal_ofReal (by positivity)]
+          field_simp
+  -- Triangle inequality around the `m n`-measurable indicator `g`, which `condExpL1Proj` fixes.
+  calc dist (condExpL1Proj G (hm n) μ f) f
+      ≤ dist (condExpL1Proj G (hm n) μ f) g + dist g f := dist_triangle _ _ _
+    _ = ‖condExpL1Proj G (hm n) μ (f - g)‖ + dist f g := by
+        rw [map_sub, hfix, dist_eq_norm, dist_comm g f]
+    _ ≤ ‖f - g‖ + dist f g := by grw [norm_condExpL1Proj_apply_le]
+    _ = 2 * dist f g := by rw [← dist_eq_norm, two_mul]
+    _ < 2 * (ε / 2) := by gcongr
+    _ = ε := by ring
+
+/-- **Upward convergence of `L¹` conditional expectations.** Along an increasing sequence `m` of
+sub-σ-algebras on a finite measure space, `condExpL1Proj G (hm n) μ f` converges in `L¹(μ; G)` to
+`condExpL1Proj G (iSup_le hm) μ f`. -/
+theorem tendsto_condExpL1Proj_of_monotone [IsFiniteMeasure μ] {m : ℕ → MeasurableSpace α}
+    (hmono : Monotone m) (hm : ∀ n, m n ≤ m0) (f : α →₁[μ] G) :
+    Tendsto (fun n => condExpL1Proj G (hm n) μ f) atTop
+      (𝓝 (condExpL1Proj G (iSup_le hm) μ f)) := by
+  have hm_sup : ⨆ n, m n ≤ m0 := iSup_le hm
+  -- First prove convergence for `g` in `L¹(μ.trim hm_sup)`, embedded into `L¹(μ)` via
+  -- `lpMeasToLpTrimLie.symm`.
+  let ι := (lpMeasToLpTrimLie G ℝ 1 μ hm_sup).symm
+  have htrim : ∀ g : @Lp α G (⨆ n, m n) _ 1 (μ.trim hm_sup),
+      Tendsto (fun n => condExpL1Proj G (hm n) μ (ι g : α →₁[μ] G)) atTop
+        (𝓝 (ι g : α →₁[μ] G)) := by
+    intro g
+    induction g using Lp.induction ENNReal.one_ne_top with
+    | indicatorConst c hs hμs =>
+      rw [@Lp.simpleFunc.coe_indicatorConst _ _ (⨆ n, m n),
+        lpMeasToLpTrimLie_symm_indicator hs hμs.ne c]
+      exact tendsto_condExpL1Proj_indicatorConstLp_of_monotone hmono hm hs c
+    | add _ _ _ hf₁ hf₂ =>
+      simp only [map_add, Submodule.coe_add]
+      exact hf₁.add hf₂
+    | isClosed =>
+      rw [← isSeqClosed_iff_isClosed]
+      intro u l hu hul
+      -- Convergence passes to limits uniformly because each projection has operator norm ≤ 1.
+      refine Metric.tendsto_atTop.2 fun ε hε => ?_
+      obtain ⟨k, hk⟩ := (Metric.tendsto_atTop.1 hul) (ε / 3) (by positivity)
+      obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.1 (hu k)) (ε / 3) (by positivity)
+      refine ⟨N, fun n hn => ?_⟩
+      have h1 : ‖(ι (u k) : α →₁[μ] G) - (ι l : α →₁[μ] G)‖ < ε / 3 := by
+        rw [← dist_eq_norm]
+        change dist (ι (u k)) (ι l) < ε / 3
+        rw [ι.dist_map]
+        exact hk k le_rfl
+      have h2 : ‖condExpL1Proj G (hm n) μ (ι (u k) : α →₁[μ] G) - (ι (u k) : α →₁[μ] G)‖ <
+          ε / 3 := by
+        simpa [dist_eq_norm] using hN n hn
+      calc dist (condExpL1Proj G (hm n) μ (ι l : α →₁[μ] G)) (ι l : α →₁[μ] G)
+          = ‖condExpL1Proj G (hm n) μ (ι l : α →₁[μ] G) - (ι l : α →₁[μ] G)‖ := dist_eq_norm _ _
+        _ ≤ ‖condExpL1Proj G (hm n) μ ((ι l : α →₁[μ] G) - (ι (u k) : α →₁[μ] G))‖ +
+            ‖condExpL1Proj G (hm n) μ (ι (u k) : α →₁[μ] G) - (ι (u k) : α →₁[μ] G)‖ +
+            ‖(ι (u k) : α →₁[μ] G) - (ι l : α →₁[μ] G)‖ := by
+              rw [map_sub]
+              calc ‖condExpL1Proj G (hm n) μ (ι l : α →₁[μ] G) - (ι l : α →₁[μ] G)‖
+                  = ‖(condExpL1Proj G (hm n) μ (ι l : α →₁[μ] G) -
+                        condExpL1Proj G (hm n) μ (ι (u k) : α →₁[μ] G)) +
+                      (condExpL1Proj G (hm n) μ (ι (u k) : α →₁[μ] G) - (ι (u k) : α →₁[μ] G)) +
+                      ((ι (u k) : α →₁[μ] G) - (ι l : α →₁[μ] G))‖ := by
+                        congr 1; abel
+                _ ≤ _ := norm_add₃_le
+        _ ≤ ‖(ι l : α →₁[μ] G) - (ι (u k) : α →₁[μ] G)‖ +
+            ‖condExpL1Proj G (hm n) μ (ι (u k) : α →₁[μ] G) - (ι (u k) : α →₁[μ] G)‖ +
+            ‖(ι (u k) : α →₁[μ] G) - (ι l : α →₁[μ] G)‖ := by
+              gcongr; exact norm_condExpL1Proj_apply_le _
+        _ < ε / 3 + ε / 3 + ε / 3 := by
+              rw [norm_sub_rev (ι l : α →₁[μ] G)]
+              gcongr
+        _ = ε := by ring
+  -- Apply to the `⨆ n, m n`-measurable class `condExpL1Proj G hm_sup μ f` and use the tower law.
+  let pf : lpMeas G ℝ (⨆ n, m n) 1 μ :=
+    ⟨condExpL1Proj G hm_sup μ f, aestronglyMeasurable_condExpL1Proj f⟩
+  have hpf : (ι (lpMeasToLpTrimLie G ℝ 1 μ hm_sup pf) : α →₁[μ] G) =
+      condExpL1Proj G hm_sup μ f := by
+    simp [ι, pf]
+  have hlim := htrim (lpMeasToLpTrimLie G ℝ 1 μ hm_sup pf)
+  rw [hpf] at hlim
+  refine hlim.congr fun n => ?_
+  exact condExpL1Proj_condExpL1Proj_of_le (le_iSup m n) hm_sup f
+
+/-- **Upward convergence of Mathlib's `L¹` conditional expectation.** Along an increasing sequence
+`m` of sub-σ-algebras on a finite measure space, `condExpL1CLM G (hm n) μ f` converges in
+`L¹(μ; G)` to `condExpL1CLM G (iSup_le hm) μ f`. -/
+theorem tendsto_condExpL1CLM_of_monotone [IsFiniteMeasure μ] {m : ℕ → MeasurableSpace α}
+    (hmono : Monotone m) (hm : ∀ n, m n ≤ m0) (f : α →₁[μ] G) :
+    Tendsto (fun n => condExpL1CLM G (hm n) μ f) atTop
+      (𝓝 (condExpL1CLM G (iSup_le hm) μ f)) := by
+  simpa only [← condExpL1Proj_eq_condExpL1CLM] using tendsto_condExpL1Proj_of_monotone hmono hm f
+
+end Monotone
 
 end TauCeti
