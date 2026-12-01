@@ -61,8 +61,9 @@ Maslov index of its restriction, so the periodic Maslov indices are unchanged, a
 nonzero multiple of `C_α - C_β` has coefficients of both signs, weak admissibility, weak
 admissibility at a generator and strong admissibility are each preserved and reflected. In a
 domain from `(x, i)` to `(y, j)` the crescents and the remainder of `R₀` enter the index formula
-with the signs of the boundary condition, while the lens contributes `2 n_L` to the Maslov index
-and `n_L` at the new basepoint, so `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is that of the restriction plus
+with the signs of the boundary condition, while the lens contributes `n_L` to the Maslov index
+and is counted twice through the multiplicity at the new basepoint, so
+`μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is that of the restriction plus
 `j - i` (`TauCeti.HeegaardRegionSystem.maslovIndex_sub_two_mul_sum_addBasepoint`). So the
 normalization under which the relative grading `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is well defined passes to
 the new diagram, and its relative grading is
@@ -1009,8 +1010,8 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoin
 /-- **The grading quantity of a domain after adding a basepoint.** For a domain `D` of the diagram
 with an added basepoint from `(x, i)` to `(y, j)`, the quantity `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is that of
 its restriction to the old regions plus `j - i`: the crescents and the remainder of `r₀` enter
-the Maslov index with the signs of the boundary condition, and the lens contributes `2 n_L` to the
-Maslov index and `n_L` at the new basepoint. -/
+the Maslov index with the signs of the boundary condition, and the lens contributes `n_L` to the
+Maslov index and is counted twice through the multiplicity at the new basepoint. -/
 theorem maslovIndex_sub_two_mul_sum_addBasepoint {x y : H.Generator} {i j : Fin 2}
     {D : Region ⊕ Fin 3 → ℤ}
     (hD : (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x i)
