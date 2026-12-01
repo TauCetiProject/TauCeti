@@ -116,7 +116,7 @@ theorem isGraded_threePointTypeA {s₀ : S}
       oneStrandIdemCoord_eq_zero_of_mem_matchedSummandGradedPart (ha 0) hg, zero_mul]
   · refine threePointTypeA_act_add_two_eq_zero ha (fun ⟨h0, hmid, hl⟩ ↦ ht ?_) m
     -- The input has degree `a (b a)^n b = (a b)^{n+1}`, and `λ a b` fixes `s₀`.
-    rw [List.prod_ofFn_eq_mul_pow_mul hmid, h0, hl, grading_single_trans hki.le hij.le,
+    rw [List.prod_ofFn_eq_mul_pow_mul hmid, h0, hl, grading_single_eq_mul hki.le hij.le,
       smul_smul]
     have he : ((n + 1 + 1 : ℕ) : ℤ) - 1 = ((n + 1 : ℕ) : ℤ) := by push_cast; ring
     rw [he, zpow_natCast, inv_pow, ← mul_inv_rev, lambda_pow_succ_mul_mul_pow_mul]

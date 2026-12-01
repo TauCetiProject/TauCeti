@@ -186,7 +186,7 @@ theorem coeff_torusBoundedRho₁₂TypeD_mem_homogeneousMatrices {t : T}
       (lambda⁻¹ : StrandGradingGroup (Fin 4)) • (single (0 : Fin 4) 1 (by decide)).grading⁻¹ • t
       := by
     conv_rhs => rw [← ht]
-    rw [grading_single_trans (by decide : (0 : Fin 4) ≤ 1) (by decide : (1 : Fin 4) ≤ 2),
+    rw [grading_single_eq_mul (by decide : (0 : Fin 4) ≤ 1) (by decide : (1 : Fin 4) ≤ 2),
       mul_smul, mul_smul, ← smul_lambda_inv_smul, inv_smul_smul, inv_smul_smul]
   -- The arrow `x → y₂` labelled `ρ₁`.
   have h₁ : (single (0 : Fin 4) 1 (by decide)).grading •
