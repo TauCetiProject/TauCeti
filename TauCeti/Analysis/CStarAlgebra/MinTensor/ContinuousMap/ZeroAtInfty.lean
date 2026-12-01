@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.Equiv
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
+import TauCeti.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.CompactlySupported
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.OnePoint
 import TauCeti.Topology.PartitionOfUnity.Approximation
@@ -184,9 +185,8 @@ theorem denseRange_zeroAtInftySMulTensorHom :
     rw [map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom_apply, zeroAtInftySMulTensorHom_tmul_apply]
-    -- Mathlib's coercion `C_c(X, ℂ) → C₀(X, ℂ)` keeps the underlying function and has no
-    -- evaluation lemma, so `realToRCLike_apply` evaluates `r i` directly.
-    rw [show r i x = ρ i x from CompactlySupportedContinuousMap.realToRCLike_apply ℂ _ x]
+    rw [CompactlySupportedContinuousMap.coe_zeroAtInfty_apply,
+      CompactlySupportedContinuousMap.realToRCLike_apply]
     exact (RCLike.real_smul_eq_coe_smul (K := ℂ) (E := B) _ _).symm
   rw [← ZeroAtInftyContinuousMap.dist_toBCF_eq_dist]
   refine lt_of_le_of_lt ((BoundedContinuousFunction.dist_le (by positivity)).2 fun x ↦ ?_)

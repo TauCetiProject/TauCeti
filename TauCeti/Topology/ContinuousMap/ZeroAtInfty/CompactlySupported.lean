@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.RCLike.ContinuousMap
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Topology.UrysohnsLemma
 
 /-!
 # Compactly supported approximation of functions vanishing at infinity
 
-* `CompactlySupportedContinuousMap.realToRCLike`: a compactly supported real function as a
-  compactly supported `𝕜`-valued function, the `C_c` form of `ContinuousMap.realToRCLike`.
+* `CompactlySupportedContinuousMap.coe_zeroAtInfty_apply`: coercing a compactly supported
+  function into `C₀(X, β)` keeps its values.
 * `ZeroAtInftyContinuousMap.exists_compactlySupported_norm_sub_le`: on a locally compact regular
   space, every `g : C₀(X, E)` is uniformly within `ε` of a compactly supported function, obtained by
   cutting `g` off outside a compact set.
@@ -27,15 +26,11 @@ open scoped ZeroAtInfty CompactlySupported
 
 namespace CompactlySupportedContinuousMap
 
-variable {X : Type*} [TopologicalSpace X] (𝕜 : Type*) [RCLike 𝕜]
+variable {X β : Type*} [TopologicalSpace X] [TopologicalSpace β] [Zero β]
 
-/-- A compactly supported real function as a compactly supported `𝕜`-valued function. -/
-def realToRCLike (f : C_c(X, ℝ)) : C_c(X, 𝕜) where
-  toContinuousMap := ContinuousMap.realToRCLike 𝕜 f
-  hasCompactSupport' := f.hasCompactSupport.comp_left (g := ((↑) : ℝ → 𝕜)) RCLike.ofReal_zero
-
+/-- Coercing a compactly supported function into `C₀(X, β)` keeps its values. -/
 @[simp]
-theorem realToRCLike_apply (f : C_c(X, ℝ)) (x : X) : realToRCLike 𝕜 f x = f x :=
+theorem coe_zeroAtInfty_apply (f : C_c(X, β)) (x : X) : (f : C₀(X, β)) x = f x :=
   (rfl)
 
 end CompactlySupportedContinuousMap
