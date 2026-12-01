@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.ConjInvariants
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.DiscreteTransgression
 
 /-!
@@ -12,20 +13,17 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.DiscreteTr
 
 Let `N` be a normal subgroup of a topological group `G` and `M` a topological `G`-module on which
 `G` acts trivially. Then `H¹(N, M)` is the group of continuous homomorphisms `N → M`
-(`TauCeti.ContCohomology.H1EquivOfSmulEqSelf`), and restriction from `H¹(G, M)` is restriction
-of homomorphisms (`H1EquivOfSmulEqSelf_explicitRes1`). Exactness of the five-term sequence at
-`H¹(N, M)^{G ⧸ N}` therefore reads: a conjugation-invariant continuous character `χ : N → M`
-extends to a continuous character of `G` exactly when its transgression vanishes
-(`transgressionOfLifts_eq_zero_iff_exists_extension`). For a discrete group every homomorphism is
-continuous, and the criterion is about abstract characters
+(`TauCeti.ContCohomology.H1EquivOfSmulEqSelf`), restriction from `H¹(G, M)` is restriction
+of homomorphisms (`H1EquivOfSmulEqSelf_explicitRes1`), and the invariant restrictions are the
+characters that extend to `G` (`mem_range_explicitResConj1_iff_exists_extension`). Exactness of
+the five-term sequence at `H¹(N, M)^{G ⧸ N}` therefore reads: a conjugation-invariant continuous
+character `χ : N → M` extends to a continuous character of `G` exactly when its transgression
+vanishes (`transgressionOfLifts_eq_zero_iff_exists_extension`). For a discrete group every
+homomorphism is continuous, and the criterion is about abstract characters
 (`discreteTransgression_eq_zero_iff_exists_extension`).
 
 ## Main results
 
-* `TauCeti.ContCohomology.H1EquivOfSmulEqSelf_explicitRes1`: for trivial coefficients,
-  restriction on `H¹` is restriction of continuous homomorphisms.
-* `TauCeti.ContCohomology.mem_range_explicitResConj1_iff_exists_extension`: an invariant
-  character of `N` is a restriction from `H¹(G, M)` exactly when it extends to `G`.
 * `TauCeti.ContCohomology.transgressionOfLifts_eq_zero_iff_exists_extension`: an invariant
   character of `N` has vanishing transgression exactly when it extends to `G`.
 * `TauCeti.ContCohomology.discreteTransgression_eq_zero_iff_exists_extension`: the same for a
@@ -38,53 +36,13 @@ namespace TauCeti.ContCohomology
 
 universe u v
 
-section Restriction
-
-variable {G : Type u} [Group G] [TopologicalSpace G]
-  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribMulAction G M] [ContinuousSMul G M] (htriv : ∀ (g : G) (m : M), g • m = m)
-
-/-- **Restriction of characters.** For trivial coefficients, restricting a class of `H¹(G, M)`
-to a subgroup `S` restricts the continuous homomorphism `G → M` it represents. -/
-theorem H1EquivOfSmulEqSelf_explicitRes1 (S : Subgroup G) (x : H1 G M) :
-    Additive.toMul (H1EquivOfSmulEqSelf (fun (s : S) (m : M) ↦ htriv s m)
-        (explicitRes1 G M S x)) =
-      (Additive.toMul (H1EquivOfSmulEqSelf htriv x)).comp
-        (ContinuousMonoidHom.subgroupSubtype S) := by
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    ext s
-    simp [explicitRes1_mk, cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype]
-
-end Restriction
-
 section Extension
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction G M] [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
   (htriv : ∀ (g : G) (m : M), g • m = m)
-
-/-- **Restrictions are the extendable characters.** For trivial coefficients, a
-conjugation-invariant class of `H¹(N, M)`, that is an invariant continuous character
-`χ : N → M`, is a restriction from `H¹(G, M)` exactly when `χ` is the restriction of a continuous
-character `G → M`. -/
-theorem mem_range_explicitResConj1_iff_exists_extension (y : H1ConjInvariants G M N) :
-    y ∈ (explicitResConj1 G M N).range ↔
-      ∃ ψ : G →ₜ* Multiplicative M, ψ.comp (ContinuousMonoidHom.subgroupSubtype N) =
-        Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M)) := by
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨Additive.toMul (H1EquivOfSmulEqSelf htriv x), by
-      rw [coe_explicitResConj1, H1EquivOfSmulEqSelf_explicitRes1 htriv]⟩
-  · rintro ⟨ψ, hψ⟩
-    refine ⟨(H1EquivOfSmulEqSelf htriv).symm (Additive.ofMul ψ), Subtype.ext ?_⟩
-    apply (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).injective
-    apply Additive.toMul.injective
-    rw [coe_explicitResConj1, H1EquivOfSmulEqSelf_explicitRes1 htriv, AddEquiv.apply_symm_apply]
-    exact hψ
-
-variable [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
+  [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
   (hlift : ∀ c : Z1 N M, (c : H1 N M) ∈ H1ConjInvariants G M N →
     ∃ f : G → M, IsTransgressionLift (c : N → M) f)
 
@@ -120,9 +78,11 @@ theorem discreteTransgression_eq_zero_iff_exists_extension (y : H1ConjInvariants
     mem_range_explicitResConj1_iff_exists_extension htriv]
   constructor
   · rintro ⟨ψ, hψ⟩
-    exact ⟨ψ, fun n ↦ by rw [← hψ]; rfl⟩
+    refine ⟨ψ, fun n ↦ ?_⟩
+    simpa [ContinuousMonoidHom.subgroupSubtype_apply] using DFunLike.congr_fun hψ n
   · rintro ⟨ψ, hψ⟩
-    exact ⟨⟨ψ, continuous_of_discreteTopology⟩, ContinuousMonoidHom.ext fun n ↦ hψ n⟩
+    refine ⟨⟨ψ, continuous_of_discreteTopology⟩, ContinuousMonoidHom.ext fun n ↦ ?_⟩
+    simpa [ContinuousMonoidHom.subgroupSubtype_apply] using hψ n
 
 end Discrete
 
