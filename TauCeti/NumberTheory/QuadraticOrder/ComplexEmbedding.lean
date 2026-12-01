@@ -301,8 +301,9 @@ theorem complexOrder_le_iff {D₁ D₂ : ℤ} {hD₁0 : D₁ ≤ 0} {hD₁ : D�
     rw [Int.natCast_natAbs, sq_abs]
     exact_mod_cast (by linarith : (D₁ : ℝ) = (k : ℝ) ^ 2 * D₂)
   · rintro ⟨f, rfl⟩
-    rw [complexOrder_sq_mul_eq_adjoin hD₂0 hD₂ f, Algebra.adjoin_le_iff, Set.singleton_subset_iff]
-    exact mul_mem (Subalgebra.natCast_mem _ f) (complexGenerator_mem_complexOrder D₂ hD₂0 hD₂)
+    rw [complexOrder_sq_mul_eq_adjoin hD₂0 hD₂ f]
+    exact Algebra.adjoin_singleton_le
+      (mul_mem (Subalgebra.natCast_mem _ f) (complexGenerator_mem_complexOrder D₂ hD₂0 hD₂))
 
 /-- **The order `ℤ + f 𝓞 K` embeds onto `complexOrder (f² · discr K)`**: for any imaginary quadratic
 number field `K` (`finrank ℚ K = 2`, `discr K ≤ 0`), any positive conductor `f`, and any complex

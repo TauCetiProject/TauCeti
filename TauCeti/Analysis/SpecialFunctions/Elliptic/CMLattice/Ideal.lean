@@ -144,8 +144,7 @@ theorem isInIdealClass_iff_cmHomothetyClassEquivPic_eq
     refine Eq.trans ?_ (cmHomothetyClassEquivPic_mk_of_lattice_eq d hn hL𝔞)
     exact congrArg _ (Subtype.ext hmk)
   · intro h
-    obtain ⟨𝔞, c, h𝔞, hc⟩ := exists_lattice_eq_map_mulLeft_complexFractionalIdeal d hn
-      (x := ⟨PeriodPairHomothetyClass.mk L, (PeriodPairHomothetyClass.leftOrder_mk L).trans hL⟩) rfl
+    obtain ⟨𝔞, c, h𝔞, hc⟩ := exists_lattice_eq_map_mulLeft_complexFractionalIdeal d hn hL
     exact ⟨𝔞, c, h𝔞.symm.trans h, hc⟩
 
 /-- **The lattices in some ideal class.** A lattice lies in some ideal class of the order `O` of

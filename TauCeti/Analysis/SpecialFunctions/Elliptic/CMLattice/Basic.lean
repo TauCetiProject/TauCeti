@@ -458,8 +458,9 @@ theorem complexOrder_le_leftOrder_of_cmOmega_mul_mem
         L.lattice.leftOrder := by
   obtain ⟨j, hj⟩ := exists_cmOmega_eq_complexGenerator_add_natCast (d := d)
     (Nat.odd_iff.mpr (by have := mod_four_eq_three_of_cmOmega_mul_mem hL; omega))
-  rw [QuadraticOrder.complexOrder_eq_adjoin, Algebra.adjoin_le_iff, Set.singleton_subset_iff,
-    SetLike.mem_coe, eq_sub_of_add_eq hj.symm]
+  rw [QuadraticOrder.complexOrder_eq_adjoin]
+  refine Algebra.adjoin_singleton_le ?_
+  rw [eq_sub_of_add_eq hj.symm]
   exact sub_mem (Submodule.mem_leftOrder_iff.mpr hL) (Subalgebra.natCast_mem _ j)
 
 /-- **The multiplier order of a CM lattice.** For squarefree `d` with `d ≡ 3 mod 4`, a lattice is
