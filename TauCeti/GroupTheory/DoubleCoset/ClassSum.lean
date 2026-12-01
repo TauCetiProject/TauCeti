@@ -217,25 +217,23 @@ private theorem exists_transporter_finset (Γ K : Subgroup G) (g h : G)
     ∃ s : Finset G, (∀ γ : G, γ ∈ s ↔ γ ∈ Γ ∧ g⁻¹ * γ * h ∈ K) ∧
       s.card = if DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K h then
         Nat.card (mackeySubgroup g K Γ) else 0 := by
-  have hfin : Finite {γ : Γ // g⁻¹ * γ * h ∈ K} := by
-    by_cases heq : DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K h
-    · obtain ⟨e⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq heq
-      have : Finite (mackeySubgroup g K Γ) := Finite.of_equiv _ e.symm.toEquiv
-      exact finite_inv_mul_mul_mem (s := g) (H := K) (K := Γ) h
-    · have := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm heq)
-      infer_instance
-  let _ : Fintype {γ : Γ // g⁻¹ * γ * h ∈ K} := Fintype.ofFinite _
-  refine ⟨(Finset.univ : Finset {γ : Γ // g⁻¹ * γ * h ∈ K}).map
-      ⟨fun x ↦ x.val.val, Subtype.val_injective.comp Subtype.val_injective⟩, ?_, ?_⟩
-  · intro γ
-    simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and,
-      Subtype.exists]
-    exact ⟨by rintro ⟨γ', hγ', hK, rfl⟩; exact ⟨hγ', hK⟩, fun ⟨hγ, hK⟩ ↦ ⟨γ, hγ, hK, rfl⟩⟩
-  · rw [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card]
-    split_ifs with heq
-    · exact natCard_inv_mul_mul_mem heq
-    · have := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm heq)
-      exact Nat.card_of_isEmpty
+  by_cases heq : DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K h
+  · obtain ⟨e⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq heq
+    have : Finite (mackeySubgroup g K Γ) := Finite.of_equiv _ e.symm.toEquiv
+    have : Finite {γ : Γ // g⁻¹ * γ * h ∈ K} := finite_inv_mul_mul_mem (s := g) (H := K) (K := Γ) h
+    let _ : Fintype {γ : Γ // g⁻¹ * γ * h ∈ K} := Fintype.ofFinite _
+    refine ⟨(Finset.univ : Finset {γ : Γ // g⁻¹ * γ * h ∈ K}).map
+        ⟨fun x ↦ x.val.val, Subtype.val_injective.comp Subtype.val_injective⟩, ?_, ?_⟩
+    · intro γ
+      simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and,
+        Subtype.exists]
+      exact ⟨by rintro ⟨γ', hγ', hK, rfl⟩; exact ⟨hγ', hK⟩, fun ⟨hγ, hK⟩ ↦ ⟨γ, hγ, hK, rfl⟩⟩
+    · rw [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card,
+        natCard_inv_mul_mul_mem_eq_ite]
+  · have hemp := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm heq)
+    refine ⟨∅, fun γ ↦ ?_, by simp [heq]⟩
+    simp only [Finset.notMem_empty, false_iff, not_and]
+    exact fun hγ hK ↦ hemp.false ⟨⟨γ, hγ⟩, hK⟩
 
 /-- The class sum of the function equal to `#(Γ ∩ g K g⁻¹)` on the double coset `Γ g₀ K` and `0`
 elsewhere is `1`, provided `Γ ∩ g₀ K g₀⁻¹` is finite. -/
@@ -285,17 +283,21 @@ private theorem card_filter_smul_eq {H X : Type*} [Group H] [MulAction G X]
     · rintro ⟨δ, hmem, rfl⟩; exact ⟨hmem, δ, rfl⟩
   rw [hfibre, Finset.card_map, card_s]
 
+private abbrev ComapQuot {H : Type*} [Group H] (Γ K : Subgroup G) (ι : H →* G) : Type _ :=
+  DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι)
+
+private noncomputable def comapWeight {H : Type*} [Group H] (Γ K : Subgroup G) (ι : H →* G)
+    (d : ComapQuot Γ K ι) : ℚ :=
+  (Nat.card (mackeySubgroup d.out (K.comap ι) (Γ.comap ι)) : ℚ)⁻¹
+
 open Classical in
 private theorem sum_transporter_ite_eq {H X : Type*} [Group H] [MulAction G X]
     {Γ K : Subgroup G} {e : X} {ι : H →* G} (hι : Function.Injective ι)
-    (he : MulAction.stabilizer G e = ι.range)
-    [Fintype (DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι))]
+    (he : MulAction.stabilizer G e = ι.range) [Fintype (ComapQuot Γ K ι)]
     (hΔ : ∀ h : H, Finite (mackeySubgroup h (K.comap ι) (Γ.comap ι)))
-    {g : G} {T : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι) → Finset G}
+    {g : G} {T : ComapQuot Γ K ι → Finset G}
     (mem_T : ∀ d γ, γ ∈ T d ↔ γ ∈ Γ ∧ g⁻¹ * γ * ι d.out ∈ K) (y : X) :
-    ∑ d : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι),
-      ∑ γ ∈ T d, (if y = γ • e then
-        (Nat.card (mackeySubgroup d.out (K.comap ι) (Γ.comap ι)) : ℚ)⁻¹ else 0) =
+    ∑ d : ComapQuot Γ K ι, ∑ γ ∈ T d, (if y = γ • e then comapWeight Γ K ι d else 0) =
       if y ∈ MulAction.orbit Γ e ∩ g • MulAction.orbit K e then 1 else 0 := by
   by_cases hy : y ∈ MulAction.orbit Γ e ∩ g • MulAction.orbit K e
   · simp only [hy, ↓reduceIte]
@@ -306,9 +308,8 @@ private theorem sum_transporter_ite_eq {H X : Type*} [Group H] [MulAction G X]
     have hmem_stab : a⁻¹ * g * k ∈ MulAction.stabilizer G e := by
       rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, hka, smul_inv_smul, inv_smul_smul]
     obtain ⟨h, hh⟩ := MonoidHom.mem_range.mp (he ▸ hmem_stab)
-    have hinner (d : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι)) :
-        (∑ γ ∈ T d, if a • e = γ • e then
-          (Nat.card (mackeySubgroup d.out (K.comap ι) (Γ.comap ι)) : ℚ)⁻¹ else 0) =
+    have hinner (d : ComapQuot Γ K ι) :
+        (∑ γ ∈ T d, if a • e = γ • e then comapWeight Γ K ι d else 0) =
           if DoubleCoset.mk (Γ.comap ι) (K.comap ι) h = d then 1 else 0 := by
       have := hΔ d.out
       rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
@@ -316,7 +317,8 @@ private theorem sum_transporter_ite_eq {H X : Type*} [Group H] [MulAction G X]
       split_ifs with hd
       · obtain ⟨e'⟩ :=
           nonempty_mulEquiv_mackeySubgroup_of_mk_eq (hd.trans (DoubleCoset.out_eq' d).symm)
-        rw [Nat.card_congr e'.toEquiv, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
+        rw [comapWeight, Nat.card_congr e'.toEquiv,
+          mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
       · simp
     simp only [Subgroup.smul_def, hinner, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   · simp only [hy, ↓reduceIte]
@@ -333,16 +335,12 @@ private theorem sum_transporter_ite_eq {H X : Type*} [Group H] [MulAction G X]
 open Classical in
 private theorem ncard_orbit_inter_eq_sum {H X : Type*} [Group H] [MulAction G X]
     {Γ K : Subgroup G} {e : X} {ι : H →* G} (hι : Function.Injective ι)
-    (he : MulAction.stabilizer G e = ι.range)
-    [Fintype (DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι))]
+    (he : MulAction.stabilizer G e = ι.range) [Fintype (ComapQuot Γ K ι)]
     (hΔ : ∀ h : H, Finite (mackeySubgroup h (K.comap ι) (Γ.comap ι)))
-    {g : G} {T : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι) → Finset G}
+    {g : G} {T : ComapQuot Γ K ι → Finset G}
     (mem_T : ∀ d γ, γ ∈ T d ↔ γ ∈ Γ ∧ g⁻¹ * γ * ι d.out ∈ K) :
     ((MulAction.orbit Γ e ∩ g • MulAction.orbit K e).ncard : ℚ) =
-      ∑ d : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι),
-        ((T d).card : ℚ) * (Nat.card (mackeySubgroup d.out (K.comap ι) (Γ.comap ι)) : ℚ)⁻¹ := by
-  let w (d : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι)) : ℚ :=
-    (Nat.card (mackeySubgroup d.out (K.comap ι) (Γ.comap ι)) : ℚ)⁻¹
+      ∑ d : ComapQuot Γ K ι, ((T d).card : ℚ) * comapWeight Γ K ι d := by
   let F : Finset X := Finset.univ.biUnion fun d ↦ (T d).image (· • e)
   have hsub : MulAction.orbit Γ e ∩ g • MulAction.orbit K e ⊆ (F : Set X) := fun y hy ↦ by
     have h1 := sum_transporter_ite_eq hι he hΔ mem_T y
@@ -358,20 +356,20 @@ private theorem ncard_orbit_inter_eq_sum {H X : Type*} [Group H] [MulAction G X]
         congr 2; ext y
         simp only [Finset.coe_filter, Set.mem_ofPred_eq]
         exact ⟨fun hy ↦ ⟨hsub hy, hy⟩, fun h ↦ h.2⟩
-    _ = ∑ y ∈ F, ∑ d, ∑ γ ∈ T d, if y = γ • e then w d else 0 :=
+    _ = ∑ y ∈ F, ∑ d, ∑ γ ∈ T d, if y = γ • e then comapWeight Γ K ι d else 0 :=
         Finset.sum_congr rfl fun y _ ↦ (sum_transporter_ite_eq hι he hΔ mem_T y).symm
-    _ = ∑ d, ∑ γ ∈ T d, ∑ y ∈ F, if y = γ • e then w d else 0 := by
+    _ = ∑ d, ∑ γ ∈ T d, ∑ y ∈ F, if y = γ • e then comapWeight Γ K ι d else 0 := by
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun d _ ↦ Finset.sum_comm
-    _ = ∑ d, ((T d).card : ℚ) * w d := by
+    _ = ∑ d, ((T d).card : ℚ) * comapWeight Γ K ι d := by
         refine Finset.sum_congr rfl fun d _ ↦ ?_
         have hmem (γ : G) (hγ : γ ∈ T d) : γ • e ∈ F :=
           Finset.mem_biUnion.mpr ⟨d, Finset.mem_univ d, Finset.mem_image.mpr ⟨γ, hγ, rfl⟩⟩
-        calc ∑ γ ∈ T d, ∑ y ∈ F, (if y = γ • e then w d else 0)
-            = ∑ _γ ∈ T d, w d :=
+        calc ∑ γ ∈ T d, ∑ y ∈ F, (if y = γ • e then comapWeight Γ K ι d else 0)
+            = ∑ _γ ∈ T d, comapWeight Γ K ι d :=
               Finset.sum_congr rfl fun γ hγ ↦ by
                 simp only [Finset.sum_ite_eq', hmem γ hγ, ↓reduceIte]
-          _ = ((T d).card : ℚ) * w d := by rw [Finset.sum_const, nsmul_eq_mul]
+          _ = ((T d).card : ℚ) * comapWeight Γ K ι d := by rw [Finset.sum_const, nsmul_eq_mul]
 
 /-- **Unfolding a double-coset class sum along an orbit.** Let `G` act on `X`, let `ι : H →* G` be
 an injective homomorphism onto `MulAction.stabilizer G e`, and let `Γ, K ≤ G`. If the preimage
@@ -387,21 +385,18 @@ theorem doubleCosetClassSum_ncard_orbit_inter {H X : Type*} [Group H] [MulAction
         (fun g : G ↦ ((MulAction.orbit Γ e ∩ g • MulAction.orbit K e).ncard : ℚ)) =
       orbitMass (K.comap ι) (H ⧸ Γ.comap ι) := by
   classical
-  let _ : Fintype (DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι)) :=
-    Fintype.ofFinite _
+  let _ : Fintype (ComapQuot Γ K ι) := Fintype.ofFinite _
   have hΔ : ∀ h : H, Finite (mackeySubgroup h (K.comap ι) (Γ.comap ι)) := fun h ↦ by
     have := hΓ h; exact finite_mackeySubgroup_comap hι
-  let w (d : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι)) : ℚ :=
-    (Nat.card (mackeySubgroup d.out (K.comap ι) (Γ.comap ι)) : ℚ)⁻¹
-  choose T mem_T card_T using
-    fun (g : G) (d : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι)) ↦
-      have := hΓ d.out; exists_transporter_finset Γ K g (ι d.out)
+  choose T mem_T card_T using fun (g : G) (d : ComapQuot Γ K ι) ↦
+    have := hΓ d.out; exists_transporter_finset Γ K g (ι d.out)
   have hcard (g : G) :
       ((MulAction.orbit Γ e ∩ g • MulAction.orbit K e).ncard : ℚ) =
-        ∑ d, ((T g d).card : ℚ) * w d := ncard_orbit_inter_eq_sum hι he hΔ (mem_T g)
-  have hsupp (d : DoubleCoset.Quotient ((Γ.comap ι : Subgroup H) : Set H) (K.comap ι)) :
+        ∑ d, ((T g d).card : ℚ) * comapWeight Γ K ι d := ncard_orbit_inter_eq_sum hι he hΔ (mem_T g)
+  have hsupp (d : ComapQuot Γ K ι) :
       (Function.support fun q : DoubleCoset.Quotient (Γ : Set G) K ↦
-        (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ • (((T q.out d).card : ℚ) * w d)).Finite :=
+        (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ •
+          (((T q.out d).card : ℚ) * comapWeight Γ K ι d)).Finite :=
     (Set.finite_singleton (DoubleCoset.mk Γ K (ι d.out))).subset fun q hq ↦ by
       by_contra hne
       have hne' : q ≠ DoubleCoset.mk Γ K (ι d.out) := by simpa using hne
@@ -409,15 +404,17 @@ theorem doubleCosetClassSum_ncard_orbit_inter {H X : Type*} [Group H] [MulAction
   calc doubleCosetClassSum Γ K
           (fun g : G ↦ ((MulAction.orbit Γ e ∩ g • MulAction.orbit K e).ncard : ℚ))
       = ∑ᶠ q : DoubleCoset.Quotient (Γ : Set G) K,
-          ∑ d, (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ • (((T q.out d).card : ℚ) * w d) := by
+          ∑ d, (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ •
+            (((T q.out d).card : ℚ) * comapWeight Γ K ι d) := by
         simp only [doubleCosetClassSum_def, hcard, Finset.smul_sum]
-    _ = ∑ d, (doubleCosetClassSum Γ K fun g ↦ ((T g d).card : ℚ)) * w d := by
+    _ = ∑ d, (doubleCosetClassSum Γ K fun g ↦ ((T g d).card : ℚ)) * comapWeight Γ K ι d := by
         rw [finsum_sum_comm (f := fun (q : DoubleCoset.Quotient (Γ : Set G) K) d ↦
-          (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ • (((T q.out d).card : ℚ) * w d))
+          (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹ •
+            (((T q.out d).card : ℚ) * comapWeight Γ K ι d))
           Finset.univ (fun d _ ↦ hsupp d)]
         refine Finset.sum_congr rfl fun d _ ↦ ?_
         simp only [doubleCosetClassSum_def, smul_eq_mul, ← mul_assoc, ← finsum_mul]
-    _ = ∑ d, w d := by
+    _ = ∑ d, comapWeight Γ K ι d := by
         refine Finset.sum_congr rfl fun d _ ↦ ?_
         have := hΓ d.out
         simp only [card_T, apply_ite (Nat.cast (R := ℚ)), Nat.cast_zero,
@@ -425,6 +422,7 @@ theorem doubleCosetClassSum_ncard_orbit_inter {H X : Type*} [Group H] [MulAction
     _ = orbitMass (K.comap ι) (H ⧸ Γ.comap ι) := by
         rw [orbitMass_eq_finsum_doubleCoset (fun d ↦ d.out) DoubleCoset.out_eq',
           finsum_eq_sum_of_fintype]
+        simp only [comapWeight]
 
 /-- Specialization of `TauCeti.doubleCosetClassSum_ncard_orbit_inter` to `H = stabilizer G e`
 with its subtype inclusion. -/

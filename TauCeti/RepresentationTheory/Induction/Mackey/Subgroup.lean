@@ -78,9 +78,10 @@ along which the restriction and induction in each summand of the Mackey decompos
   subgroup.
 * `TauCeti.relIndex_mackeySubgroup_conj`: that index depends only on the double coset.
 * `TauCeti.invMulMulMemEquivMackeySubgroup`, `TauCeti.nonempty_equiv_mackeySubgroup_of_mk_eq`,
-  `TauCeti.natCard_inv_mul_mul_mem`, `TauCeti.finite_inv_mul_mul_mem`: the `k ∈ K` with
-  `s⁻¹ k s ∈ H` are the Mackey subgroup, and for `y` in the double coset `KsH` the `k ∈ K` with
-  `s⁻¹ k y ∈ H` are in bijection with it.
+  `TauCeti.natCard_inv_mul_mul_mem`, `TauCeti.natCard_inv_mul_mul_mem_eq_ite`,
+  `TauCeti.finite_inv_mul_mul_mem`: the `k ∈ K` with `s⁻¹ k s ∈ H` are the Mackey subgroup, and
+  for `y` in the double coset `KsH` the `k ∈ K` with `s⁻¹ k y ∈ H` are in bijection with it (and
+  empty off `KsH`).
 * `TauCeti.nonempty_mulEquiv_mackeySubgroup_of_mk_eq`: two representatives of one double coset
   have isomorphic Mackey subgroups.
 * `TauCeti.stabilizer_smul_eq_mackeySubgroup_subgroupOf`: the same stabilizer description for an
@@ -349,6 +350,18 @@ Mackey subgroup `K ⊓ sHs⁻¹`; both are `0` when they are infinite. -/
 theorem natCard_inv_mul_mul_mem {y : G} (h : DoubleCoset.mk K H s = DoubleCoset.mk K H y) :
     Nat.card {k : K // s⁻¹ * k * y ∈ H} = Nat.card (mackeySubgroup s H K) :=
   Nat.card_congr (nonempty_equiv_mackeySubgroup_of_mk_eq h).some
+
+/-- The number of `k ∈ K` with `s⁻¹ k y ∈ H` is `Nat.card (mackeySubgroup s H K)` when `s` and `y`
+lie in the same double coset `KsH = KyH`, and `0` otherwise. -/
+theorem natCard_inv_mul_mul_mem_eq_ite [DecidableEq (DoubleCoset.Quotient (K : Set G) H)] (y : G) :
+    Nat.card {k : K // s⁻¹ * k * y ∈ H} =
+      if DoubleCoset.mk K H s = DoubleCoset.mk K H y then
+        Nat.card (mackeySubgroup s H K)
+      else 0 := by
+  split_ifs with h
+  · exact natCard_inv_mul_mul_mem h
+  · have := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm h)
+    exact Nat.card_of_isEmpty
 
 /-- If the Mackey subgroup `K ⊓ sHs⁻¹` is finite, there are finitely many `k ∈ K` with
 `s⁻¹ k y ∈ H`, for every `y`. -/
