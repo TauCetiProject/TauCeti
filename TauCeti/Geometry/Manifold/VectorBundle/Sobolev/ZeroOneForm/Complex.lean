@@ -111,6 +111,21 @@ theorem chartValueL_complexStructureL_ae (w : zeroOneSobolevSections A μ p k) (
   (ae_image_tangentHom_iff A μ i).1
     (chartValueL_complexStructureEnd_ae (w : SobolevSection A.tangentHom μ p k) i)
 
+/-- If the chart data of a Sobolev `(0,1)`-form `w` are the readings of a one-form `θ`, those of
+`i • w` are the readings of `i • θ`. -/
+theorem chartValueL_complexStructureL_ae_coord {w : zeroOneSobolevSections A μ p k}
+    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {i : Fin A.n}
+    (hθ : A.tangentHom.sectionChartData.chartValueL μ p k i
+      ((w : SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k)
+        =ᵐ[μ.restrict (A.tangentHom.image i)] A.tangentHom.coord i θ) :
+    A.tangentHom.sectionChartData.chartValueL μ p k i
+      ((complexStructureL A μ p k w : SobolevSection A.tangentHom μ p k) :
+        A.tangentHom.sectionChartData.SobolevData μ p k)
+      =ᵐ[μ.restrict (A.tangentHom.image i)] A.tangentHom.coord i (Complex.I • θ) := by
+  rw [A.image_tangentHom] at hθ ⊢
+  filter_upwards [chartValueL_complexStructureL_ae w i, hθ] with y h₁ h₂
+  rw [h₁, h₂, A.coord_tangentHom_smul]
+
 /-- Multiplying a Sobolev `(0,1)`-form twice by `i` negates it. -/
 @[simp]
 theorem complexStructureL_complexStructureL (w : zeroOneSobolevSections A μ p k) :
@@ -150,21 +165,6 @@ section Atlas
 
 variable {A A' : FiniteBundleAtlas ℂ M F V} {μ p k}
 
-/-- If the chart data of a Sobolev `(0,1)`-form `w` are the readings of a one-form `θ`, those of
-`i • w` are the readings of `i • θ`. -/
-private theorem chartValueL_complexStructureL_ae_coord {w : zeroOneSobolevSections A μ p k}
-    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {i : Fin A.n}
-    (hθ : A.tangentHom.sectionChartData.chartValueL μ p k i
-      ((w : SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k)
-        =ᵐ[μ.restrict (A.tangentHom.image i)] A.tangentHom.coord i θ) :
-    A.tangentHom.sectionChartData.chartValueL μ p k i
-      ((zeroOneSobolevSections.complexStructureL A μ p k w : SobolevSection A.tangentHom μ p k) :
-        A.tangentHom.sectionChartData.SobolevData μ p k)
-      =ᵐ[μ.restrict (A.tangentHom.image i)] A.tangentHom.coord i (Complex.I • θ) := by
-  rw [A.image_tangentHom] at hθ ⊢
-  filter_upwards [zeroOneSobolevSections.chartValueL_complexStructureL_ae w i, hθ] with y h₁ h₂
-  rw [h₁, h₂, A.coord_tangentHom_smul]
-
 /-- **The change of atlas of `(0,1)`-forms is complex linear.** Changing the finite bundle atlas of
 a Sobolev `(0,1)`-form (`TauCeti.zeroOneChangeAtlas`) commutes with multiplication by `i`. -/
 theorem zeroOneChangeAtlas_almostComplexStructure
@@ -180,8 +180,8 @@ theorem zeroOneChangeAtlas_almostComplexStructure
   refine Subtype.ext ?_
   rw [coe_zeroOneChangeAtlas_apply]
   exact SobolevSection.changeAtlas_eq_of_ae_eq_coord h
-    (fun i ↦ chartValueL_complexStructureL_ae_coord (hθ i))
-    fun i' ↦ chartValueL_complexStructureL_ae_coord (hθ' i')
+    (fun i ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ i))
+    fun i' ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ' i')
 
 end Atlas
 

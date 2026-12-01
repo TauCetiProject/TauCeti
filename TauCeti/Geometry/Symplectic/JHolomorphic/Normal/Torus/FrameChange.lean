@@ -379,10 +379,8 @@ theorem torusFrameZeroOneEquiv_almostComplexStructure (he : ContMDiff 𝓘(ℝ, 
       (zeroOneSobolevSections.almostComplexStructure A volume p 0 w :
         SobolevSection A.tangentHom volume p 0)
         =ᵐ[volume.restrict (A.tangentHom.image i)] A.tangentHom.coord i (Complex.I • ⇑σ) := by
-    refine (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).2 ?_
-    filter_upwards [zeroOneSobolevSections.chartValueL_complexStructureL_ae w i,
-      (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).1 (hσ i)] with y h₁ h₂
-    rw [zeroOneSobolevSections.almostComplexStructure_apply, h₁, h₂, A.coord_tangentHom_smul]
+    rw [zeroOneSobolevSections.almostComplexStructure_apply]
+    exact zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hσ i)
   refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_)
   refine (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).2 ?_
   filter_upwards [(FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).1
