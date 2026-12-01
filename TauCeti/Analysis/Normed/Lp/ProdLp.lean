@@ -28,7 +28,8 @@ the opposite bound, valid for every exponent `1 ≤ p ≤ ∞`: the `ℓ^p` norm
 sum of the norms of its two components.  For `p = 1` the bound is an identity for every pair.
 It also records that the `ℓ^p` norm is monotone and positively homogeneous in the component norms.
 An open set containing `K × {0}`, for a compact set `K`, contains a whole tube
-`{(x', y) | dist x' x < δ, ‖y‖ < δ}` around it.
+`{(x', y) | dist x' x < δ, ‖y‖ < δ}` around it, and a neighbourhood of a point `(a, b)` contains a
+box `{(x, y) | dist x a < ε, dist y b < ε}`.
 
 It also records that taking a component of `WithLp p (α × β)` commutes with `Set.indicator`, as
 Mathlib's `norm_indicator_eq_indicator_norm` does for the norm, that an indexed family of pairs in
@@ -59,6 +60,8 @@ linear maps is identified with the product of their sources.
   a pair with one vanishing component has the norm of the other.
 * `IsCompact.exists_pos_forall_toLp_mem` — an open set containing `K × {0}`, for a compact set
   `K`, contains a tube `{(x', y) | dist x' x < δ, ‖y‖ < δ}` around it.
+* `WithLp.exists_pos_forall_toLp_mem_of_mem_nhds` — a neighbourhood of `(a, b)` contains a box
+  `{(x, y) | dist x a < ε, dist y b < ε}`.
 * `WithLp.prod_norm_nonneg` — the norm of a pair is nonnegative, in possibly noncommutative
   seminormed groups.
 * `WithLp.prod_mul_norm_le_mul_norm` — componentwise bounds `c * ‖x.i‖ ≤ d * ‖y.i‖` give
@@ -267,6 +270,22 @@ theorem isBounded_range_toLp {f : ι → α} {g : ι → β} :
   rw [Bornology.isBounded_induced, ← Bornology.isBounded_image_fst_and_snd, hfst, hsnd]
 
 end Bornology
+
+section Nhds
+
+variable {p : ℝ≥0∞} {α β : Type*} [PseudoMetricSpace α] [PseudoMetricSpace β]
+
+open scoped Topology in
+/-- A neighbourhood of a point `(a, b)` of `WithLp p (α × β)` contains the pairs whose components
+are `ε`-close to `a` and to `b`, for some `ε > 0`. -/
+theorem _root_.WithLp.exists_pos_forall_toLp_mem_of_mem_nhds {a : α} {b : β}
+    {V : Set (WithLp p (α × β))} (hV : V ∈ 𝓝 (WithLp.toLp p (a, b))) :
+    ∃ ε > 0, ∀ (x : α) (y : β), dist x a < ε → dist y b < ε → WithLp.toLp p (x, y) ∈ V := by
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1
+    ((WithLp.prod_continuous_toLp p α β).continuousAt.preimage_mem_nhds hV)
+  exact ⟨ε, hε, fun x y hx hy ↦ hball (by rw [Metric.mem_ball, Prod.dist_eq]; exact max_lt hx hy)⟩
+
+end Nhds
 
 section Graph
 

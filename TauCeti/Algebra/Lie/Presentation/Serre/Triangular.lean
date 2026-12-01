@@ -200,24 +200,8 @@ theorem lieSpan_F_sup_span_H_sup_lieSpan_E_eq_top
       rw [← hab']
       exact add_mem (hEV _ ha') (hHV _ hb')
   -- Hence the adjoint action of every element of `L` preserves `V`.
-  have hall : ∀ x : L, ∀ v ∈ V, ⁅x, v⁆ ∈ V := by
-    intro x
-    have hx : x ∈ lieSpan R L (Set.range E ∪ Set.range F) := hspan ▸ mem_top x
-    induction hx using lieSpan_induction with
-    | mem x hx => exact hgen x hx
-    | zero => simp
-    | add x y _ _ hx hy =>
-      intro v hv
-      rw [add_lie]
-      exact add_mem (hx v hv) (hy v hv)
-    | smul a x _ hx =>
-      intro v hv
-      rw [smul_lie]
-      exact V.smul_mem a (hx v hv)
-    | lie x y _ _ hx hy =>
-      intro v hv
-      rw [lie_lie]
-      exact sub_mem (hx _ (hy v hv)) (hy _ (hx v hv))
+  have hall : ∀ x : L, ∀ v ∈ V, ⁅x, v⁆ ∈ V := fun x _ hv ↦
+    LieSubalgebra.lie_mem_of_lieSpan_eq_top hspan hgen x hv
   -- So `V` is a Lie subalgebra containing the generators.
   let V' : LieSubalgebra R L := { V with lie_mem' := fun {x _} _ hy => hall x _ hy }
   have hle : lieSpan R L (Set.range E ∪ Set.range F) ≤ V' := by

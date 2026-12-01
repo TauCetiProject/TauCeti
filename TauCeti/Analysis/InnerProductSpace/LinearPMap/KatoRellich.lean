@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.PairShift
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Core
 public import TauCeti.Analysis.Normed.Operator.Surjective
 
 /-!
@@ -31,6 +33,8 @@ once `μ` is large, so surjectivity survives (`LinearMap.surjective_add_of_norm_
 * `IsSelfAdjoint.surjective_pairShift_add`: the pair shift of `A + V` is surjective when
   `a / μ + b < 1`.
 * `IsSelfAdjoint.add_of_isRelativelyBounded`: the **Kato–Rellich theorem**.
+* `IsSelfAdjoint.hasCore_add_of_isRelativelyBounded`: every core of `A` is a core of `A + V`;
+  `IsSelfAdjoint.hasCore_perturb_bounded`: the same for a bounded self-adjoint `V`.
 
 ## References
 
@@ -133,5 +137,20 @@ theorem _root_.IsSelfAdjoint.add_of_isRelativelyBounded [CompleteSpace E] {A V :
   exact hsym.isSelfAdjoint_of_surjective_pairShift hμ.ne' <|
     hA.surjective_pairShift_add (hAV.mono (le_max_left a 0) (le_max_left b 0))
       (le_max_right _ _) (le_max_right _ _) hμ hθ
+
+/-- **Cores in the Kato–Rellich theorem.** Under the hypotheses of the Kato–Rellich theorem, every
+core of `A` is a core of the self-adjoint operator `A + V`. -/
+theorem _root_.IsSelfAdjoint.hasCore_add_of_isRelativelyBounded [CompleteSpace E]
+    {A V : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) (hV : V.IsFormalAdjoint V) {a b : ℝ}
+    (hAV : V.IsRelativelyBounded A a b) (hb : b < 1) {S : Submodule 𝕜 E} (hS : A.HasCore S) :
+    (A + V).HasCore S :=
+  hS.add_of_isRelativelyBounded hAV (hA.add_of_isRelativelyBounded hV hAV hb).isClosed
+
+/-- **Cores under bounded perturbations.** If `A` is self-adjoint and `T` is a bounded self-adjoint
+operator, every core of `A` is a core of the self-adjoint operator `T +ᵥ A`. -/
+theorem _root_.IsSelfAdjoint.hasCore_perturb_bounded [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) {T : E →L[𝕜] E} (hT : IsSelfAdjoint T) {S : Submodule 𝕜 E}
+    (hS : A.HasCore S) : ((T : E →ₗ[𝕜] E) +ᵥ A).HasCore S :=
+  hS.vadd_of_isClosed T (isSelfAdjoint_perturb_bounded hA hT).isClosed
 
 end LinearPMap
