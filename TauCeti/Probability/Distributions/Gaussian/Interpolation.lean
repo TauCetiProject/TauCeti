@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
@@ -114,17 +115,6 @@ private lemma smul_add_smul_mul_fromBlocks_mul_transpose (S T : Matrix ι ι ℝ
     (by simp [Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows])
     (by simp [Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows]) S T a b c d
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The block-diagonal matrix `diag(S, T)` of two positive semidefinite matrices is positive
-semidefinite. -/
-private lemma posSemidef_fromBlocks_zero_zero [Finite ι] {S T : Matrix ι ι ℝ} (hS : S.PosSemidef)
-    (hT : T.PosSemidef) : (Matrix.fromBlocks S 0 0 T).PosSemidef := by
-  classical
-  have := Fintype.ofFinite ι
-  rw [fromBlocks_eq_transpose_mul_mul_add]
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-    (hS.conjTranspose_mul_mul_same _).add (hT.conjTranspose_mul_mul_same _)
-
 /-- **Coupling of `N(0, S)` and `N(0, T)`.** For `s ∈ [0, 1]`, the law `N(0, s S + (1 - s) T)` is
 the image of the block-diagonal Gaussian `N(0, diag(S, T))` on `EuclideanSpace ℝ (ι ⊕ ι)` under
 `w ↦ √s w₁ + √(1 - s) w₂`, where `w₁` and `w₂` are the two blocks of `w`. -/
@@ -134,7 +124,7 @@ theorem map_toEuclideanLin_multivariateGaussian_fromBlocks {S T : Matrix ι ι �
         (√s • Matrix.fromCols (1 : Matrix ι ι ℝ) 0 +
           √(1 - s) • Matrix.fromCols (0 : Matrix ι ι ℝ) 1).toEuclideanLin =
       multivariateGaussian 0 (s • S + (1 - s) • T) := by
-  have h := map_affine_multivariateGaussian 0 (posSemidef_fromBlocks_zero_zero hS hT)
+  have h := map_affine_multivariateGaussian 0 (hS.fromBlocks_zero_zero hT)
     (√s • Matrix.fromCols (1 : Matrix ι ι ℝ) 0 + √(1 - s) • Matrix.fromCols (0 : Matrix ι ι ℝ) 1) 0
   simp only [map_zero, add_zero] at h
   rw [h, smul_add_smul_mul_fromBlocks_mul_transpose, Real.mul_self_sqrt hs.1,
@@ -275,7 +265,7 @@ theorem hasDerivAt_integral_multivariateGaussian_interpolate {S T : Matrix ι ι
       ∫ w, fderiv ℝ f ((L t).toEuclideanLin w) ((D t).toEuclideanLin w)
         ∂multivariateGaussian 0 B by
     rw [integral_fderiv_toEuclideanLin_multivariateGaussian
-      (posSemidef_fromBlocks_zero_zero hS hT) (L t) (D t) hf hC₂, hLBD, hLBL]
+      (hS.fromBlocks_zero_zero hT) (L t) (D t) hf hC₂, hLBD, hLBL]
     simp [Finset.mul_sum, mul_assoc]]
   refine HasDerivAt.congr_of_eventuallyEq ?_ hΦ
   simpa only [L, D, toEuclideanLin_smul_add_smul_apply, LinearMap.coe_toContinuousLinearMap'] using
