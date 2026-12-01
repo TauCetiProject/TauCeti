@@ -17,7 +17,8 @@ Multiplication by a smooth function `g` whose derivatives of order at most `N > 
 `G` is bounded on every Besov space `B^s_{p,q}`, with operator norm at most `C G` for a constant `C`
 depending on the Littlewood–Paley partition, `s` and `N`
 (`TauCeti.BesovSpace.exists_norm_smulLeftCLM_le`). For `s > 0` the derivatives of `g` cannot be
-dropped from this bound: no constant `C` bounds the operator norm by `C sup |g|`.
+dropped from this bound: on `B^s_{∞,q}`, for bump functions with `φ.rOut ≤ 2 φ.rIn` in positive
+dimension, no constant `C` bounds the operator norm by `C sup |g|`.
 
 The plane wave `e_ξ(x) = 𝐞 ⟪x, ξ⟫` has modulus `1`, and multiplying the constant function `1` by it
 gives `e_ξ` (`TemperedDistribution.smulLeftCLM_fourierChar_inner_fourierInv_delta`). If
@@ -85,7 +86,8 @@ theorem two_rpow_le_norm_smulLeftCLM_fourierChar_inner {ξ : E} {j : ℕ}
 /-- **Multiplication on `B^s_{∞,q}`, `s > 0`, is not controlled by the supremum.** If every dyadic
 window `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn` is nonempty, as when `φ.rOut ≤ 2 φ.rIn` in positive
 dimension, and `s > 0`, then no constant `C` satisfies `‖g u‖ ≤ C M ‖u‖` on `B^s_{∞,q}` for every
-smooth `g` with bounded derivatives and `|g| ≤ M`: plane waves of large frequency violate it. -/
+`g` whose derivatives of order at most `⌊|s|⌋₊ + 1` are bounded and with `|g| ≤ M`: plane waves of
+large frequency violate it. -/
 theorem not_exists_norm_smulLeftCLM_le_mul_of_norm_le [Nontrivial E] (hφ : φ.rOut ≤ 2 * φ.rIn)
     (hs : 0 < s) :
     ¬ ∃ C : ℝ, ∀ (g : E → ℂ) (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)

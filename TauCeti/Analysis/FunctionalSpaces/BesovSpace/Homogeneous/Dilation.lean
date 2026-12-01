@@ -79,7 +79,7 @@ theorem homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv {e : E �
     homogeneousLittlewoodPaleyBlock_apply]
   congr 3
   ext ξ
-  rw [← inv_inv ((2 : ℝ) ^ m), ← zpow_neg, φ.littlewoodPaley_two_zpow_inv_smul, ← sub_eq_add_neg]
+  rw [φ.littlewoodPaley_two_zpow_smul]
 
 variable [CompleteSpace F] {φ} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
 

@@ -97,9 +97,8 @@ theorem littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E} 
     littlewoodPaleyBlock_apply]
   congr 3
   ext ξ
-  rw [← inv_inv ((2 : ℝ) ^ m), ← zpow_neg, φ.inhomogeneousLittlewoodPaley_of_ne_zero hj,
-    φ.inhomogeneousLittlewoodPaley_of_ne_zero hk, φ.littlewoodPaley_two_zpow_inv_smul, hjk,
-    add_neg_cancel_right]
+  rw [φ.inhomogeneousLittlewoodPaley_of_ne_zero hj, φ.inhomogeneousLittlewoodPaley_of_ne_zero hk,
+    φ.littlewoodPaley_two_zpow_smul, hjk, add_sub_cancel_right]
 
 /-- **The low blocks of a dilate without low frequencies.** Let `e` be the dilation `x ↦ 2^m x`
 with `m ≥ 0`, and let the Fourier transform of `u` vanish on a ball of radius `R > φ.rOut`. Then
