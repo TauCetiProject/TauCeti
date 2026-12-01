@@ -25,12 +25,13 @@ of `Over X` on `C` that distributes over the actions of `𝔸¹_X`. Cones with s
 local building blocks `[C/E]` of the cone stacks of Behrend–Fantechi, such as the intrinsic normal
 cone.
 
-This file supplies the basic examples and constructions:
-* translation of `𝕍(F)` on itself is an action by a morphism of cones
-  (`TauCeti.AlgebraicGeometry.smulVAddDistribClass_relativeSpecSymmetricAlgebra`);
-* more generally, a linear map `𝕍(F) ⟶ 𝕍(G)`, induced by a map `G ⟶ F` of quasicoherent sheaves,
-  makes `𝕍(F)` act on the abelian cone `𝕍(G)` by translation through it
-  (`TauCeti.AlgebraicGeometry.smulVAddDistribClass_relativeSpecSymmetricAlgebra_map`);
+The basic examples, translation of `𝕍(F)` on itself and, more generally, translation of `𝕍(F)`
+on `𝕍(G)` through the linear map induced by `G ⟶ F`, are actions by morphisms of cones
+(`TauCeti.AlgebraicGeometry.smulVAddDistribClass_relativeSpecSymmetricAlgebra` and
+`TauCeti.AlgebraicGeometry.smulVAddDistribClass_relativeSpecSymmetricAlgebra_map`, in
+`TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Module`).
+
+This file supplies the constructions:
 * a closed subcone `Spec_X (⨁ₙ Bₙ) ⟶ Spec_X (⨁ₙ Aₙ)` that is invariant under an action by a
   morphism of cones inherits such an action
   (`TauCeti.AlgebraicGeometry.smulVAddDistribClass_ofMono_relativeSpec_map`). In particular a cone
@@ -62,44 +63,6 @@ universe u
 noncomputable section
 
 variable {X : Scheme.{u}}
-
-section Linear
-
-attribute [local instance] AddModObj.regular in
-/-- **Translation on a linear scheme is a morphism of cones.** The action of the group scheme
-`𝕍(F) = Spec_X (Sym F)` on itself by addition distributes over the scalar multiplication by the
-affine line `𝔸¹_X`: `c • (e + e') = c • e + c • e'`. -/
-instance smulVAddDistribClass_relativeSpecSymmetricAlgebra (F : QuasicoherentSheaf X) :
-    SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X)
-      ((MorphismProperty.Over.forget _ _ X).obj
-        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F))))
-      ((MorphismProperty.Over.forget _ _ X).obj
-        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F)))) :=
-  (smulVAddDistribClass_regular_iff _ _).2 fun _ c e e' ↦ by
-    simpa only [Hom.smul_def, smul_relativeSpecSymmetricAlgebra] using
-      lift_add_right_comp_relativeSpecSymmetricAlgebraSMul F c e e'
-
-/-- **Vector bundles act on abelian cones through linear maps.** For a map `a : G ⟶ F` of
-quasicoherent sheaves, the linear scheme `𝕍(F)` acts on `𝕍(G)` by translation through the
-induced homomorphism `𝕍(F) ⟶ 𝕍(G)`, and this action is a morphism of cones. -/
-theorem smulVAddDistribClass_relativeSpecSymmetricAlgebra_map {G F : QuasicoherentSheaf X}
-    (a : G ⟶ F) :
-    letI := AddModObj.regular ((MorphismProperty.Over.forget _ _ X).obj
-      ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G))))
-    letI := AddMod.scalarRestriction ((MorphismProperty.Over.forget _ _ X).map
-      ((relativeSpec X).map ((symmetricAlgebra X).map a).op))
-      ((MorphismProperty.Over.forget _ _ X).obj
-        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G))))
-    SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X)
-      ((MorphismProperty.Over.forget _ _ X).obj
-        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F))))
-      ((MorphismProperty.Over.forget _ _ X).obj
-        ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G)))) :=
-  letI := AddModObj.regular ((MorphismProperty.Over.forget _ _ X).obj
-    ((relativeSpec X).obj (op ((symmetricAlgebra X).obj G))))
-  SMulVAddDistribClass.scalarRestriction _
-
-end Linear
 
 section Subcone
 
