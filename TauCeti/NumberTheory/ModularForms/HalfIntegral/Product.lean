@@ -64,14 +64,14 @@ variable {k l : ℕ} {Γ : Subgroup SL(2, ℤ)}
 
 /-- The norm of the weight-`k + l + 1` slash of a product is the product of the cusp quotients of
 `TauCeti.HalfIntegralForm.BoundedAtCusps` in weights `k + 1/2` and `l + 1/2`. -/
-theorem norm_mul_slash_apply (f g : ℍ → ℂ) (A : SL(2, ℤ)) (z : ℍ) :
+theorem norm_mul_slash_apply (k l : ℕ) (f g : ℍ → ℂ) (A : SL(2, ℤ)) (z : ℍ) :
     ‖((f * g) ∣[(k + l + 1 : ℤ)] A) z‖ =
       ‖f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2) *
         (‖g (A • z)‖ / ‖denom A z‖ ^ ((2 * l + 1 : ℝ) / 2)) := by
   have hD : 0 < ‖denom A z‖ := norm_pos_iff.mpr (denom_ne_zero A z)
-  rw [SL_slash_apply, Pi.mul_apply, norm_mul, norm_mul, norm_zpow, div_mul_div_comm,
-    ← Real.rpow_add hD, zpow_neg, ← div_eq_mul_inv, ← Real.rpow_intCast]
-  congr 3
+  rw [SL_slash_apply, div_mul_div_comm, ← Real.rpow_add hD, div_eq_mul_inv, ← Real.rpow_neg hD.le]
+  simp only [Pi.mul_apply, norm_mul, norm_zpow, ← Real.rpow_intCast]
+  congr 2
   push_cast
   ring
 
@@ -84,7 +84,7 @@ theorem BoundedAtCusps.isBoundedAtImInfty_mul_slash {f g : ℍ → ℂ} (hf : Bo
   refine (Asymptotics.isBigO_of_le _ fun z ↦ ?_).trans
     ((boundedFilterSubalgebra ℝ atImInfty).mul_mem (boundedAtCusps_iff.mp hf A)
       (boundedAtCusps_iff.mp hg A))
-  rw [norm_mul_slash_apply]
+  rw [norm_mul_slash_apply k l]
   exact Real.le_norm_self _
 
 /-! ### The transformation law of products -/
@@ -101,9 +101,9 @@ theorem mul_slash_of_mem_Gamma0 (f : HalfIntegralForm k Γ) (g : HalfIntegralFor
       (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ (k + l + 1) * denom γ z ^ (k + l + 1) := by
     rw [← pow_add, show 2 * k + 1 + (2 * l + 1) = 2 * (k + l + 1) by ring, pow_mul,
       thetaAutomorphy_sq_of_mem_Gamma0 hγ₀, mul_pow, ModularGroup.denom_apply]
-  rw [SL_slash_apply, Pi.mul_apply, f.apply_smul hγ, g.apply_smul hγ, Pi.smul_apply,
-    Pi.mul_apply, smul_eq_mul, mul_mul_mul_comm, hj, show ((k + l + 1 : ℤ)) = ((k + l + 1 : ℕ) : ℤ)
-    by push_cast; ring, zpow_neg, zpow_natCast]
+  simp only [SL_slash_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, f.apply_smul hγ,
+    g.apply_smul hγ]
+  rw [mul_mul_mul_comm, hj, zpow_neg, ← Nat.cast_add, ← Nat.cast_succ, zpow_natCast]
   field_simp
 
 /-- On `Γ ∩ Γ₁(4)` the character of `TauCeti.HalfIntegralForm.mul_slash_of_mem_Gamma0` is
@@ -141,6 +141,36 @@ theorem mul_apply (f : HalfIntegralForm k Γ) (g : HalfIntegralForm l Γ) (z : �
     f.mul g z = f z * g z :=
   (rfl)
 
+/-- `TauCeti.HalfIntegralForm.mul` is additive in the first factor. -/
+protected theorem add_mul (f₁ f₂ : HalfIntegralForm k Γ) (g : HalfIntegralForm l Γ) :
+    (f₁ + f₂).mul g = f₁.mul g + f₂.mul g :=
+  ModularForm.ext fun z ↦ add_mul (f₁ z) (f₂ z) (g z)
+
+/-- `TauCeti.HalfIntegralForm.mul` is additive in the second factor. -/
+protected theorem mul_add (f : HalfIntegralForm k Γ) (g₁ g₂ : HalfIntegralForm l Γ) :
+    f.mul (g₁ + g₂) = f.mul g₁ + f.mul g₂ :=
+  ModularForm.ext fun z ↦ mul_add (f z) (g₁ z) (g₂ z)
+
+/-- `TauCeti.HalfIntegralForm.mul` commutes with scalars in the first factor. -/
+protected theorem smul_mul (c : ℂ) (f : HalfIntegralForm k Γ) (g : HalfIntegralForm l Γ) :
+    (c • f).mul g = c • f.mul g :=
+  ModularForm.ext fun z ↦ mul_assoc c (f z) (g z)
+
+/-- `TauCeti.HalfIntegralForm.mul` commutes with scalars in the second factor. -/
+protected theorem mul_smul (c : ℂ) (f : HalfIntegralForm k Γ) (g : HalfIntegralForm l Γ) :
+    f.mul (c • g) = c • f.mul g :=
+  ModularForm.ext fun z ↦ mul_left_comm (f z) c (g z)
+
+/-- The product with the zero form on the left vanishes. -/
+@[simp]
+protected theorem zero_mul (g : HalfIntegralForm l Γ) : (0 : HalfIntegralForm k Γ).mul g = 0 :=
+  ModularForm.ext fun z ↦ zero_mul (g z)
+
+/-- The product with the zero form on the right vanishes. -/
+@[simp]
+protected theorem mul_zero (f : HalfIntegralForm k Γ) : f.mul (0 : HalfIntegralForm l Γ) = 0 :=
+  ModularForm.ext fun z ↦ mul_zero (f z)
+
 /-! ### Multiplication by `θ` and finite-dimensionality -/
 
 /-- **Multiplication by `θ`**: the linear map `f ↦ f θ` from forms of weight `k + 1/2` on `Γ` to
@@ -151,12 +181,11 @@ noncomputable def mulTheta :
   toFun f := ModularForm.mcast (by simp) (f.mul (thetaPow 0))
   map_add' f g := by
     ext z
-    rw [add_apply, ModularForm.mcast_apply, ModularForm.mcast_apply,
-      ModularForm.mcast_apply, mul_apply, mul_apply, mul_apply, add_apply, add_mul]
+    simp only [ModularForm.mcast_apply, HalfIntegralForm.add_mul, add_apply]
   map_smul' c f := by
     ext z
-    rw [smul_apply, ModularForm.mcast_apply, ModularForm.mcast_apply, mul_apply,
-      mul_apply, smul_apply, RingHom.id_apply, smul_eq_mul, smul_eq_mul, mul_assoc]
+    simp only [ModularForm.mcast_apply, HalfIntegralForm.smul_mul, smul_apply,
+      RingHom.id_apply]
 
 /-- The values of `TauCeti.HalfIntegralForm.mulTheta`: `(f θ)(z) = f(z) θ(z)`. -/
 @[simp]
