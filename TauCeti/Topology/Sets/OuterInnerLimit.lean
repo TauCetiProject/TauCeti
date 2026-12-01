@@ -57,8 +57,8 @@ empty, and need not be images of one set.
   converges to `D` in the sense of Kuratowski exactly when its outer limit lies in `D` and `D` in
   its inner limit, and then, along a nontrivial filter, both limits equal `D`.
 * `Monotone.isKuratowskiLimit_closure_iUnion`, `Antitone.isKuratowskiLimit_iInter_closure`: an
-  increasing sequence of sets converges to the closure of its union, and a decreasing one to the
-  intersection of the closures.
+  increasing family of sets indexed by a preorder converges along `atTop` to the closure of its
+  union, and a decreasing one to the intersection of the closures.
 
 Closedness and uniqueness of the limit, its stability under subsequences, and the compactness
 of the convergence in second-countable spaces are proved for `TauCeti.IsKuratowskiLimit` in
@@ -296,26 +296,28 @@ value. -/
 theorem innerLimit_const [l.NeBot] (s : Set X) : innerLimit l (fun _ => s) = closure s :=
   (isKuratowskiLimit_const l s).innerLimit_eq
 
-/-! ### Monotone sequences -/
+/-! ### Monotone families -/
 
-/-- An increasing sequence of sets converges to the closure of its union. -/
-theorem _root_.Monotone.isKuratowskiLimit_closure_iUnion {C : ℕ → Set X} (hC : Monotone C) :
-    IsKuratowskiLimit atTop C (closure (⋃ n, C n)) := by
+/-- An increasing family of sets indexed by a preorder converges along `atTop` to the closure of
+its union. -/
+theorem _root_.Monotone.isKuratowskiLimit_closure_iUnion [Preorder ι] (hC : Monotone C) :
+    IsKuratowskiLimit atTop C (closure (⋃ i, C i)) := by
   refine isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.2
     ⟨fun x hx => mem_closure_iff_nhds.2 fun U hU => ?_, fun x hx U hU => ?_⟩
   · obtain ⟨n, y, hy⟩ := (hx U hU).exists
     exact ⟨y, hy.2, mem_iUnion.2 ⟨n, hy.1⟩⟩
   · obtain ⟨y, hyU, hy⟩ := mem_closure_iff_nhds.1 hx U hU
     obtain ⟨m, hm⟩ := mem_iUnion.1 hy
-    exact eventually_atTop.2 ⟨m, fun n hn => ⟨y, hC hn hm, hyU⟩⟩
+    exact (eventually_ge_atTop m).mono fun n hn => ⟨y, hC hn hm, hyU⟩
 
-/-- A decreasing sequence of sets converges to the intersection of the closures of its terms. -/
-theorem _root_.Antitone.isKuratowskiLimit_iInter_closure {C : ℕ → Set X} (hC : Antitone C) :
-    IsKuratowskiLimit atTop C (⋂ n, closure (C n)) := by
+/-- A decreasing family of sets indexed by a preorder converges along `atTop` to the intersection
+of the closures of its members. -/
+theorem _root_.Antitone.isKuratowskiLimit_iInter_closure [Preorder ι] (hC : Antitone C) :
+    IsKuratowskiLimit atTop C (⋂ i, closure (C i)) := by
   refine isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.2 ⟨fun x hx =>
     mem_iInter.2 fun m => mem_closure_iff_nhds.2 fun U hU => ?_,
     fun x hx U hU => .of_forall fun n => ?_⟩
-  · obtain ⟨n, hmn, y, hy⟩ := frequently_atTop.1 (hx U hU) m
+  · obtain ⟨n, ⟨y, hy⟩, hmn⟩ := ((hx U hU).and_eventually (eventually_ge_atTop m)).exists
     exact ⟨y, hy.2, hC hmn hy.1⟩
   · obtain ⟨y, hyU, hy⟩ := mem_closure_iff_nhds.1 (mem_iInter.1 hx n) U hU
     exact ⟨y, hy, hyU⟩
