@@ -66,8 +66,8 @@ private theorem nontrivial_fixedSubcomodule (h : IsShortExact p i)
   let _ : Comodule k N M := Corestrict (i.hom : G →ₗc[k] N)
   obtain ⟨v, hv, hvc⟩ :=
     hasNonzeroFixedVector_iff.mp ((unipotentCommHopfAlgProperty_iff k N).mp hN M)
-  rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def] at hvc
-  exact ⟨⟨⟨v, h.mem_fixedSubcomodule_iff.mpr hvc⟩, 0, fun h0 ↦ hv (congrArg Subtype.val h0)⟩⟩
+  exact ⟨⟨⟨v, h.mem_fixedSubcomodule_iff_mem_corestrict.mpr (mem_fixedSubcomodule.mpr hvc)⟩,
+    0, fun h0 ↦ hv (congrArg Subtype.val h0)⟩⟩
 
 end CommHopfAlgCat.IsShortExact
 

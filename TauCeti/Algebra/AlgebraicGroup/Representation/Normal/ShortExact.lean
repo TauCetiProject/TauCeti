@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Descent
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
@@ -44,6 +45,8 @@ algebraically closed field.
   subrepresentation of `G`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.mem_fixedSubcomodule_iff`: membership is the fixed-vector
   condition `(id ⊗ i) (ρ m) = m ⊗ 1`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.mem_fixedSubcomodule_iff_mem_corestrict`: these are the
+  vectors of `TauCeti.Comodule.fixedSubcomodule` for the coaction corestricted along `i`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.existsUnique_comoduleFactor`: the coaction on the vectors
   fixed by `N` descends uniquely along `p` to a representation of `Q`.
 
@@ -223,12 +226,24 @@ noncomputable def fixedSubcomodule (h : IsShortExact p i) : Subcomodule k G M :=
     TensorProduct.range_map_mono le_rfl (by simp) (h.coact_mem_range_map_of_mem_ker hm)
 
 /-- A vector lies in `h.fixedSubcomodule M` exactly when it is fixed by `N`. -/
+@[simp]
 theorem mem_fixedSubcomodule_iff (h : IsShortExact p i) {m : M} :
     m ∈ h.fixedSubcomodule M ↔
       (i.hom : G →ₗ[k] N).lTensor M (coact (R := k) (C := G) m) = m ⊗ₜ[k] (1 : N) := by
   rw [fixedSubcomodule, Subcomodule.mem_ofSubmodule, LinearMap.mem_ker, subgroupFixedDefect,
     LinearMap.sub_apply, sub_eq_zero, LinearMap.comp_apply, LinearMap.flip_apply,
     TensorProduct.mk_apply]
+
+/-- The vectors of `h.fixedSubcomodule M` are those of `TauCeti.Comodule.fixedSubcomodule` for
+the coaction of `N` corestricted along `i`. -/
+theorem mem_fixedSubcomodule_iff_mem_corestrict (h : IsShortExact p i) {m : M} :
+    m ∈ h.fixedSubcomodule M ↔
+      letI : Comodule k N M := Corestrict (i.hom : G →ₗc[k] N)
+      m ∈ Comodule.fixedSubcomodule k N M := by
+  let _ : Comodule k N M := Corestrict (i.hom : G →ₗc[k] N)
+  rw [h.mem_fixedSubcomodule_iff, Comodule.mem_fixedSubcomodule, Comodule.corestrict_coact_apply,
+    ← LinearMap.lTensor_def,
+    show (i.hom : G →ₗc[k] N).toLinearMap = i.hom from LinearMap.ext fun _ ↦ by simp]
 
 /-- `G` acts on the vectors fixed by `N` through `Q`: their coaction lands in `M^N ⊗ p (O(Q))`. -/
 theorem coact_mem_range_lTensor (h : IsShortExact p i) (x : h.fixedSubcomodule M) :
