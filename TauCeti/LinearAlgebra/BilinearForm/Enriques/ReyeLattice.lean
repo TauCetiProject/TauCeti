@@ -96,11 +96,9 @@ def reyeHyperbolic : Fin 2 → M :=
   ![s.f 8 + s.f 9 - s.δ, s.f 7 + s.f 9 - s.δ]
 
 /-- `u = f₉ + f₁₀ - δ`. -/
-@[simp]
 theorem reyeHyperbolic_zero : s.reyeHyperbolic 0 = s.f 8 + s.f 9 - s.δ := (rfl)
 
 /-- `v = f₈ + f₁₀ - δ`. -/
-@[simp]
 theorem reyeHyperbolic_one : s.reyeHyperbolic 1 = s.f 7 + s.f 9 - s.δ := (rfl)
 
 /-- `u = 2β₀ + β₁ + 2β₂ + 3β₃ + 4β₄ + 3β₅ + 2β₆ + β₇`: the vector `u` is the null root of the
@@ -147,13 +145,13 @@ theorem extraRoot_mem_reyeLattice : s.extraRoot ∈ s.reyeLattice := by
 /-- The hyperbolic pair spans a hyperbolic plane: `u² = v² = 0` and `u · v = v · u = 1`. -/
 theorem apply_reyeHyperbolic_reyeHyperbolic (i j : Fin 2) :
     B (s.reyeHyperbolic i) (s.reyeHyperbolic j) = if i = j then 0 else 1 := by
-  fin_cases i <;> fin_cases j <;> simp [s.apply_f_f]
+  fin_cases i <;> fin_cases j <;> simp [reyeHyperbolic_zero, reyeHyperbolic_one, s.apply_f_f]
 
 /-- `βᵢ · u` is `1` for `i = 8` and `0` otherwise. -/
 theorem apply_reyeRoot_reyeHyperbolic_zero (i : Fin 10) :
     B (s.reyeRoot i) (s.reyeHyperbolic 0) = if i = 8 then 1 else 0 := by
   cases i using Fin.cases with
-  | zero => simp [s.apply_f_f]
+  | zero => simp [reyeHyperbolic_zero, s.apply_f_f]
   | succ i =>
     simp only [reyeRoot_succ, reyeHyperbolic_zero, map_sub, map_add, LinearMap.sub_apply,
       apply_f_δ]
@@ -163,7 +161,7 @@ theorem apply_reyeRoot_reyeHyperbolic_zero (i : Fin 10) :
 theorem apply_reyeHyperbolic_zero_reyeRoot (i : Fin 10) :
     B (s.reyeHyperbolic 0) (s.reyeRoot i) = if i = 8 then 1 else 0 := by
   cases i using Fin.cases with
-  | zero => simp [s.apply_f_f]
+  | zero => simp [reyeHyperbolic_zero, s.apply_f_f]
   | succ i =>
     simp only [reyeRoot_succ, reyeHyperbolic_zero, map_sub, map_add, LinearMap.sub_apply,
       LinearMap.add_apply, apply_δ_f]
@@ -174,7 +172,7 @@ theorem apply_reyeRoot_reyeHyperbolic_one (i : Fin 10) :
     B (s.reyeRoot i) (s.reyeHyperbolic 1) =
       if i = 7 ∨ i = 9 then 1 else if i = 8 then -1 else 0 := by
   cases i using Fin.cases with
-  | zero => simp [s.apply_f_f]
+  | zero => simp [reyeHyperbolic_one, s.apply_f_f]
   | succ i =>
     simp only [reyeRoot_succ, reyeHyperbolic_one, map_sub, map_add, LinearMap.sub_apply,
       apply_f_δ]
@@ -185,7 +183,7 @@ theorem apply_reyeHyperbolic_one_reyeRoot (i : Fin 10) :
     B (s.reyeHyperbolic 1) (s.reyeRoot i) =
       if i = 7 ∨ i = 9 then 1 else if i = 8 then -1 else 0 := by
   cases i using Fin.cases with
-  | zero => simp [s.apply_f_f]
+  | zero => simp [reyeHyperbolic_one, s.apply_f_f]
   | succ i =>
     simp only [reyeRoot_succ, reyeHyperbolic_one, map_sub, map_add, LinearMap.sub_apply,
       LinearMap.add_apply, apply_δ_f]
@@ -194,12 +192,12 @@ theorem apply_reyeHyperbolic_one_reyeRoot (i : Fin 10) :
 /-- The root `r` is orthogonal to the hyperbolic pair. -/
 @[simp]
 theorem apply_extraRoot_reyeHyperbolic (j : Fin 2) : B s.extraRoot (s.reyeHyperbolic j) = 0 := by
-  fin_cases j <;> simp [extraRoot_def, s.apply_f_f]
+  fin_cases j <;> simp [reyeHyperbolic_zero, reyeHyperbolic_one, extraRoot_def, s.apply_f_f]
 
 /-- The hyperbolic pair is orthogonal to the root `r`. -/
 @[simp]
 theorem apply_reyeHyperbolic_extraRoot (j : Fin 2) : B (s.reyeHyperbolic j) s.extraRoot = 0 := by
-  fin_cases j <;> simp [extraRoot_def, s.apply_f_f]
+  fin_cases j <;> simp [reyeHyperbolic_zero, reyeHyperbolic_one, extraRoot_def, s.apply_f_f]
 
 /-! ### The `E₇` sublattice -/
 
@@ -413,6 +411,21 @@ private theorem reyeLatticeIsometry_apply (x : s.reyeLattice) :
     s.reyeLatticeIsometry x = s.toModel x :=
   (rfl)
 
+/-- The inclusion in `U ⊕ E₇(-1) ⊕ ⟨-2⟩` of the isotropic basis vector `e` or `f` of `U`. -/
+local notation "𝔲 " j:max =>
+  orthogonalSumInl hyperbolicPlane (orthogonalSum (-typeE₇RootLattice) negativeA1)
+    (hyperbolicPlaneBasis j)
+
+/-- The inclusion in `U ⊕ E₇(-1) ⊕ ⟨-2⟩` of the simple root `αₖ₊₁` of `E₇`. -/
+local notation "𝔞 " k:max =>
+  orthogonalSumInr hyperbolicPlane (orthogonalSum (-typeE₇RootLattice) negativeA1)
+    (orthogonalSumInl (-typeE₇RootLattice) negativeA1 (typeE₇SimpleRootBasis k))
+
+/-- The inclusion in `U ⊕ E₇(-1) ⊕ ⟨-2⟩` of the generator `ρ` of `⟨-2⟩`. -/
+local notation "𝔯" =>
+  orthogonalSumInr hyperbolicPlane (orthogonalSum (-typeE₇RootLattice) negativeA1)
+    (orthogonalSumInr (-typeE₇RootLattice) negativeA1 (negativeA1Basis 0))
+
 private theorem reyeLatticeIsometry_symm_apply (y : 𝕃) :
     s.reyeLatticeIsometry.symm y = s.ofModel y :=
   (rfl)
@@ -456,33 +469,36 @@ theorem coe_reyeLatticeIsometry_symm_orthogonalSumInr_orthogonalSumInr (i : Fin 
 /-- The isometry sends the roots `β₆, β₀, β₅, β₄, β₃, β₂, β₁` to the simple roots `α₁, …, α₇` of
 `E₇`. -/
 theorem reyeLatticeIsometry_reyeBasis_reyeE₇ (k : Fin 7) :
-    s.reyeLatticeIsometry (s.reyeBasis (![6, 0, 5, 4, 3, 2, 1] k)) = 𝔟 (.inr (.inl k)) := by
-  rw [reyeLatticeIsometry_apply, toModel_reyeBasis]
-  fin_cases k <;> rfl
+    s.reyeLatticeIsometry (s.reyeBasis (![6, 0, 5, 4, 3, 2, 1] k)) = 𝔞 k := by
+  have h : modelImage (![6, 0, 5, 4, 3, 2, 1] k) = 𝔟 (.inr (.inl k)) := by
+    fin_cases k <;> rfl
+  rw [reyeLatticeIsometry_apply, toModel_reyeBasis, h, orthogonalSumBasis_apply_inr,
+    orthogonalSumBasis_apply_inl]
 
 /-- The isometry sends `β₇` to `e - θ`, where `θ = 2α₁ + 2α₂ + 3α₃ + 4α₄ + 3α₅ + 2α₆ + α₇` is the
 highest root of `E₇`. -/
 @[simp]
 theorem reyeLatticeIsometry_reyeBasis_seven :
     s.reyeLatticeIsometry (s.reyeBasis 7) =
-      𝔟 (.inl 0) - ((2 : ℤ) • 𝔟 (.inr (.inl 0)) + (2 : ℤ) • 𝔟 (.inr (.inl 1)) +
-        (3 : ℤ) • 𝔟 (.inr (.inl 2)) + (4 : ℤ) • 𝔟 (.inr (.inl 3)) +
-        (3 : ℤ) • 𝔟 (.inr (.inl 4)) + (2 : ℤ) • 𝔟 (.inr (.inl 5)) + 𝔟 (.inr (.inl 6))) := by
+      𝔲 0 - ((2 : ℤ) • 𝔞 0 + (2 : ℤ) • 𝔞 1 + (3 : ℤ) • 𝔞 2 + (4 : ℤ) • 𝔞 3 + (3 : ℤ) • 𝔞 4 +
+        (2 : ℤ) • 𝔞 5 + 𝔞 6) := by
   rw [reyeLatticeIsometry_apply, toModel_reyeBasis]
-  rfl
+  simp only [modelImage, Matrix.cons_val, orthogonalSumBasis_apply_inl,
+    orthogonalSumBasis_apply_inr]
 
 /-- The isometry sends `β₈` to `f - e`. -/
 @[simp]
 theorem reyeLatticeIsometry_reyeBasis_eight :
-    s.reyeLatticeIsometry (s.reyeBasis 8) = 𝔟 (.inl 1) - 𝔟 (.inl 0) := by
+    s.reyeLatticeIsometry (s.reyeBasis 8) = 𝔲 1 - 𝔲 0 := by
   rw [reyeLatticeIsometry_apply, toModel_reyeBasis]
-  rfl
+  simp only [modelImage, Matrix.cons_val, orthogonalSumBasis_apply_inl]
 
 /-- The isometry sends `β₉` to `ρ + e`, where `ρ` generates `⟨-2⟩`. -/
 @[simp]
 theorem reyeLatticeIsometry_reyeBasis_nine :
-    s.reyeLatticeIsometry (s.reyeBasis 9) = 𝔟 (.inr (.inr 0)) + 𝔟 (.inl 0) := by
+    s.reyeLatticeIsometry (s.reyeBasis 9) = 𝔯 + 𝔲 0 := by
   rw [reyeLatticeIsometry_apply, toModel_reyeBasis]
-  rfl
+  simp only [modelImage, Matrix.cons_val, orthogonalSumBasis_apply_inl,
+    orthogonalSumBasis_apply_inr]
 
 end LinearMap.BilinForm.IsotropicTenSequence

@@ -440,6 +440,14 @@ theorem gramMatrix_typeE₇SimpleRootBasis :
     typeE₇RootLattice.gramMatrix typeE₇SimpleRootBasis = CartanMatrix.E 7 :=
   gramMatrix_ofGramMatrix _ _ _
 
+/-- Each simple-root basis vector of type `E₇` has squared norm `2`. -/
+@[simp]
+theorem integralNorm_typeE₇SimpleRootBasis (i : Fin 7) :
+    typeE₇RootLattice.integralNorm (typeE₇SimpleRootBasis i) = 2 := by
+  rw [integralNorm_apply, ← gramMatrix_apply, gramMatrix_typeE₇SimpleRootBasis]
+  revert i
+  decide
+
 /-- A vector belongs to the type `E₇` root lattice exactly when all of its simple-root coordinates
 are integers. -/
 @[simp]
