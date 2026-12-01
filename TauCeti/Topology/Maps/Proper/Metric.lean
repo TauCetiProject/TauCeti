@@ -11,7 +11,6 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Topology.Order.Sublevel
 
 import Mathlib.Analysis.Normed.Group.Uniform
-import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 
 /-!
 # Bounded perturbations of proper maps
@@ -19,9 +18,9 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 A continuous map at uniformly bounded distance from a proper map into a proper metric space
 is proper. For example, a uniformly small smooth perturbation of a proper real-valued
 exhaustion function remains proper. The source needs no metric or separation assumptions.
-Conversely, a proper map into a proper metric space with bounded range has a compact source
-(`IsProperMap.compactSpace_of_isBounded_range`), so on a noncompact space a bounded function is
-never an exhaustion.
+Conversely, a proper map into a proper metric space has bounded range exactly when its source is
+compact (`IsProperMap.isBounded_range_iff_compactSpace`), so on a noncompact space a bounded
+function is never an exhaustion.
 
 The proof uses Mathlib's compactness of closed thickenings in proper metric spaces: the
 inverse image of a compact set under the perturbed map is a closed subset of the original
@@ -29,11 +28,12 @@ map's inverse image of a compact thickening. Likewise, a family whose images und
 into a proper metric space frequently lie in a bounded set has a cluster point
 (`IsProperMap.exists_mapClusterPt_of_frequently_mem`).
 
-In a proper normed group the squared distance `v ↦ ‖v - a‖ ^ 2` from a point tends to infinity
-along the cocompact filter, so it is proper, and so is its composition with any closed embedding.
-These are the squared-distance exhaustions of closed subsets of Euclidean space used in Morse
-theory. Conversely, along a continuous map the squared distance is proper only if the map is
-proper, so along the inclusion of a subset only if the subset is closed
+In a proper seminormed group the squared distance `v ↦ ‖v - a‖ ^ 2` from a point tends to
+infinity along the cocompact filter, so it is proper, and so is its composition with any proper
+map, such as a closed embedding. These are the squared-distance exhaustions of closed subsets of
+Euclidean space used in Morse theory. Conversely, along a continuous map into a proper normed group
+the squared distance is proper only if the map is proper, so along the inclusion of a subset only
+if the subset is closed
 (`TauCeti.isProperMap_norm_sq_sub_comp_iff`, `TauCeti.isProperMap_norm_sq_sub_subtypeVal_iff`).
 For example, in a normed group punctured at a non-isolated point `y`, the bounded sublevel
 `{v | ‖v - a‖² ≤ r}` accumulates at the puncture and is not compact when `‖y - a‖² < r`
@@ -59,14 +59,16 @@ theorem _root_.IsProperMap.of_dist_le {X Y : Type*} [TopologicalSpace X] [Metric
   intro x hx
   exact Metric.mem_cthickening_of_dist_le (f x) (g x) C K hx (hfg x)
 
-/-- A proper map into a proper pseudometric space with bounded range has a compact source: the
-whole source is the inverse image of the compact closure of the range. For example, a bounded
-continuous real function on a noncompact space, such as `Real.arctan`, is not proper. -/
-theorem _root_.IsProperMap.compactSpace_of_isBounded_range {X Y : Type*} [TopologicalSpace X]
-    [PseudoMetricSpace Y] [ProperSpace Y] {f : X → Y} (hf : IsProperMap f)
-    (hb : Bornology.IsBounded (range f)) : CompactSpace X :=
-  ⟨(hf.isCompact_preimage hb.isCompact_closure).of_isClosed_subset isClosed_univ
-    fun x _ ↦ subset_closure (mem_range_self x)⟩
+/-- A proper map into a proper pseudometric space has bounded range exactly when its source is
+compact: a bounded range has compact closure, whose inverse image is the whole source, and the
+continuous image of a compact space is compact, hence bounded. For example, a bounded continuous
+real function on a noncompact space, such as `Real.arctan`, is not proper. -/
+theorem _root_.IsProperMap.isBounded_range_iff_compactSpace {X Y : Type*} [TopologicalSpace X]
+    [PseudoMetricSpace Y] [ProperSpace Y] {f : X → Y} (hf : IsProperMap f) :
+    Bornology.IsBounded (range f) ↔ CompactSpace X :=
+  ⟨fun hb ↦ ⟨(hf.isCompact_preimage hb.isCompact_closure).of_isClosed_subset isClosed_univ
+      fun x _ ↦ subset_closure (mem_range_self x)⟩,
+    fun _ ↦ (isCompact_range hf.continuous).isBounded⟩
 
 /-- **Cluster points along proper maps.** If `f` is a proper map into a proper metric space and
 `f (u i)` frequently lies in a bounded set `s` along `l`, then `u` has a cluster point along `l`,
@@ -78,20 +80,20 @@ theorem _root_.IsProperMap.exists_mapClusterPt_of_frequently_mem {X Y ι : Type*
   (hf.isCompact_preimage hs.isCompact_closure).exists_mapClusterPt_of_frequently
     (hu.mono fun _ h ↦ subset_closure h)
 
-/-- In a proper normed group, the squared distance from a point is a proper map. -/
-theorem isProperMap_norm_sq_sub {E : Type*} [NormedAddCommGroup E] [ProperSpace E] (a : E) :
+/-- In a proper seminormed group, the squared distance from a point is a proper map. -/
+theorem isProperMap_norm_sq_sub {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E] (a : E) :
     IsProperMap fun v : E ↦ ‖v - a‖ ^ 2 := by
   refine isProperMap_iff_tendsto_cocompact.2 ⟨by fun_prop, ?_⟩
   simp_rw [← dist_eq_norm]
   exact ((Filter.tendsto_pow_atTop two_ne_zero).comp
     (tendsto_dist_right_cocompact_atTop a)).mono_right atTop_le_cocompact
 
-/-- The squared distance from a point along a closed embedding into a proper normed group is a
-proper map. -/
-theorem isProperMap_norm_sq_sub_comp {X E : Type*} [TopologicalSpace X] [NormedAddCommGroup E]
-    [ProperSpace E] {i : X → E} (hi : Topology.IsClosedEmbedding i) (a : E) :
+/-- The squared distance from a point along a proper map, such as a closed embedding, into a
+proper seminormed group is a proper map. -/
+theorem isProperMap_norm_sq_sub_comp {X E : Type*} [TopologicalSpace X]
+    [SeminormedAddCommGroup E] [ProperSpace E] {i : X → E} (hi : IsProperMap i) (a : E) :
     IsProperMap fun x ↦ ‖i x - a‖ ^ 2 :=
-  (isProperMap_norm_sq_sub a).comp hi.isProperMap
+  (isProperMap_norm_sq_sub a).comp hi
 
 /-- Along a continuous map into a proper normed group, the squared distance from a point is a
 proper map exactly when the map itself is proper. -/
@@ -99,7 +101,7 @@ theorem isProperMap_norm_sq_sub_comp_iff {X E : Type*} [TopologicalSpace X]
     [NormedAddCommGroup E] [ProperSpace E] {i : X → E} (hi : Continuous i) (a : E) :
     IsProperMap (fun x ↦ ‖i x - a‖ ^ 2) ↔ IsProperMap i :=
   ⟨isProperMap_of_comp_of_t2 (g := fun v : E ↦ ‖v - a‖ ^ 2) hi (by fun_prop),
-    fun h ↦ (isProperMap_norm_sq_sub a).comp h⟩
+    fun h ↦ isProperMap_norm_sq_sub_comp h a⟩
 
 /-- The squared distance from a point, restricted to a subset of a proper normed group, is a
 proper map exactly when the subset is closed. -/
@@ -109,7 +111,6 @@ theorem isProperMap_norm_sq_sub_subtypeVal_iff {E : Type*} [NormedAddCommGroup E
   rw [isProperMap_norm_sq_sub_comp_iff continuous_subtypeVal]
   exact ⟨fun h ↦ Subtype.range_coe (s := S) ▸ h.isClosed_range,
     IsClosed.isProperMap_subtypeVal⟩
-
 
 section Punctured
 
