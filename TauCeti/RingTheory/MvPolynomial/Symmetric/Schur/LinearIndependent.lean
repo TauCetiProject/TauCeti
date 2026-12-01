@@ -36,9 +36,8 @@ unless `μ` dominates `ν`) and `K_{μμ} = 1`, together with additive cancellat
 * `TauCeti.eq_of_sum_nsmul_schurPoly_eq_of_card_le` and `TauCeti.eq_of_sum_nsmul_schurPoly_eq`:
   uniqueness of `ℕ`-coefficients in a bounded-part Schur expansion over any finite alphabet `σ` and
   any characteristic-zero commutative semiring.
-* `TauCeti.eq_of_sum_nsmul_diagramSchurPoly_eq_of_colLen_le` and
-  `TauCeti.eq_of_sum_nsmul_diagramSchurPoly_eq`: uniqueness of `ℕ`-coefficients in a bounded-row
-  diagram Schur expansion over any characteristic-zero commutative semiring.
+* `TauCeti.eq_of_sum_nsmul_diagramSchurPoly_eq`: uniqueness of `ℕ`-coefficients in a diagram
+  Schur expansion in `N ≥ n` variables over any characteristic-zero commutative semiring.
 * `TauCeti.linearIndependent_diagramSchurPoly`: in `N` variables, the Schur polynomials of all
   Young diagrams with at most `N` rows, of every degree, are linearly independent over any
   additively cancellative commutative semiring.
@@ -157,32 +156,6 @@ theorem eq_of_sum_nsmul_schurPoly_eq {σ : Type*} [Fintype σ] [CharZero R]
     sum_smul_schurPoly_eq_sum_card_le le_rfl] at heq
   funext ν
   exact congrFun (eq_of_sum_nsmul_schurPoly_eq_of_card_le heq) ⟨ν, ν.card_parts_le.trans h⟩
-
-/-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
-diagram Schur polynomials of the partitions of `n` with at most `N` rows in `N` variables determines
-its coefficients uniquely. -/
-theorem eq_of_sum_nsmul_diagramSchurPoly_eq_of_colLen_le [CharZero R] {N : ℕ}
-    {c c' : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N} → ℕ}
-    (heq :
-      ∑ ν : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N},
-        c ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν.val) =
-      ∑ ν : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N},
-        c' ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν.val)) :
-    c = c' := by
-  let e : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N} ≃
-      {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} :=
-    Equiv.subtypeEquivRight fun ν => by
-      rw [YoungDiagram.colLen_zero_ofPartition, Fintype.card_fin]
-  have heq' :
-      ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)},
-        c (e.symm ν) • schurPoly (Fin N) R ν.val =
-      ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)},
-        c' (e.symm ν) • schurPoly (Fin N) R ν.val := by
-    simp_rw [schurPoly_fin_eq_diagramSchurPoly]
-    exact (Fintype.sum_equiv e.symm _ _ fun _ => rfl).trans
-      (heq.trans (Fintype.sum_equiv e.symm _ _ fun _ => rfl).symm)
-  funext ν
-  simpa using congrFun (eq_of_sum_nsmul_schurPoly_eq_of_card_le heq') (e ν)
 
 /-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
 diagram Schur polynomials of the partitions of `n` in `N ≥ n` variables determines its
