@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Involution
 
 /-!
 # Nilpotent self-adjoint elements, anticommutation and star transposition
@@ -53,7 +54,7 @@ of anticommutators on the self-adjoint part when the codomain has cancellative a
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
 * `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
-* `TauCeti.exists_unit_smul_isSelfAdjoint`: in a star module over a star field with nontrivial
+* `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star field with nontrivial
   involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling by a unit
   `y : Lˣ`.
 * `IsSelfAdjoint.eq_zero_of_add_smul_eq_zero`: if `2` is invertible in the scalars, `p` and `q`
@@ -215,25 +216,26 @@ theorem infinite_selfAdjoint {R : Type*} [CommRing R] [NoZeroDivisors R] [StarRi
       fun _ _ hxy ↦ congrArg Subtype.val hxy
 
 /-- In a star module `A` over a star field `L` with nontrivial involution, any `w : A` satisfying
-`w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`. -/
-theorem exists_unit_smul_isSelfAdjoint {L A : Type*} [Field L] [StarRing L]
+`w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
+
+Adapted from `New.exists_isSelfAdjoint_principalIdele_mul` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from
+finite adeles of a CM field to an arbitrary star module over a star field. -/
+theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [Field L] [StarRing L]
     [AddCommMonoid A] [StarAddMonoid A] [Module L A] [StarModule L A]
     (hstar : ∃ z : L, star z ≠ z) {x : L} {w : A} (hw : w = x • star w) :
     ∃ y : Lˣ, IsSelfAdjoint ((y : L) • w) := by
   have h_star : star x • w = star w := by
     simpa only [star_smul, star_star] using (congrArg star hw).symm
-  obtain ⟨z, hz⟩ : ∃ z : L, z + x * star z ≠ 0 := by
-    by_cases hx : x = -1
-    · obtain ⟨z, hz⟩ := hstar
-      exact ⟨z, by simpa [hx, sub_eq_add_neg] using sub_ne_zero.mpr hz.symm⟩
-    · exact ⟨1, fun h ↦ hx (eq_neg_of_add_eq_zero_right (by simpa using h))⟩
+  obtain ⟨d, hd⟩ := hstar
+  obtain ⟨z, hz⟩ := exists_add_mul_apply_ne_zero (τ := starRingEnd L) hd x
   refine ⟨Units.mk0 (star (z + x * star z)) (star_ne_zero.mpr hz), ?_⟩
-  have h_smul : (Units.mk0 (star (z + x * star z)) (star_ne_zero.mpr hz) : L) • w =
-      star z • w + z • star w := by
-    rw [Units.val_mk0, star_add, star_mul', star_star, add_smul, mul_comm (star x) z, mul_smul,
-      h_star]
-  rw [h_smul]
-  simp only [IsSelfAdjoint, star_add, star_smul, star_star, add_comm]
+  have h_scalar : (Units.mk0 (star (z + x * star z)) (star_ne_zero.mpr hz) : L) =
+      star z + z * star x := by
+    simp [mul_comm]
+  rw [h_scalar, add_smul, mul_smul, h_star]
+  simpa only [star_smul, star_star] using IsSelfAdjoint.add_star_self (star z • w)
 
 end TauCeti
 
