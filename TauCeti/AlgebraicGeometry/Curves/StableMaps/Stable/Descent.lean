@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.PointedPrestable.DualGraph
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Stable.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 
@@ -80,17 +81,11 @@ private theorem surjective_blowupMapOfEq_pullback (P : PointedPrestableFamily (S
       (Scheme.singularLocus_eq_comap_of_isPullback (P.isPullback_pullback_scalarMap L))) := by
   let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
   let H := P.isPullback_pullback_scalarMap L
-  have : Flat a := by
-    rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, RingHom.flat_algebraMap_iff]
-    infer_instance
   have : Surjective a := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
-  let gC : (P.pullback a).total ⟶ P.total := Limits.pullback.fst P.toBase a
-  have : Flat gC := MorphismProperty.of_isPullback H.flip ‹_›
-  have : Surjective gC := MorphismProperty.of_isPullback H.flip ‹_›
-  have hB := (P.total.singularLocus K).isPullback_blowupMapOfEq_of_flat (g := gC)
-    (Scheme.singularLocus_eq_comap_of_isPullback H)
+  have : Surjective (Limits.pullback.fst P.toBase a) := MorphismProperty.of_isPullback H.flip ‹_›
   have : Surjective ((P.total.singularLocus K).blowupMapOfEq
-      (Scheme.singularLocus_eq_comap_of_isPullback H)) := MorphismProperty.of_isPullback hB ‹_›
+      (Scheme.singularLocus_eq_comap_of_isPullback H)) :=
+    MorphismProperty.of_isPullback H.isPullback_blowupMapOfEq_singularLocus ‹_›
   exact Scheme.Hom.surjective _
 
 omit [IsAlgClosed K] [IsSepClosed L] [LocallyOfFiniteType q] in
@@ -209,9 +204,7 @@ theorem IsStableMap.of_pullback {F : PrestableMap q n} (g : T ⟶ S) [Surjective
   -- A point of `Spec Ω ×_S T` and an algebraically closed field `Ω'` over its residue field.
   obtain ⟨z, -⟩ := (Limits.pullback.fst x g).surjective default
   let Ω' := AlgebraicClosure ((Limits.pullback x g).residueField z)
-  let e : Spec (.of Ω') ⟶ Limits.pullback x g :=
-    Spec.map (CommRingCat.ofHom (algebraMap ((Limits.pullback x g).residueField z) Ω')) ≫
-      (Limits.pullback x g).fromSpecResidueField z
+  let e : Spec (.of Ω') ⟶ Limits.pullback x g := (Limits.pullback x g).fromSpecAlgebraicClosure z
   let : Algebra Ω Ω' := (Spec.preimage (e ≫ Limits.pullback.fst x g)).hom.toAlgebra
   have ha : Spec.map (CommRingCat.ofHom (algebraMap Ω Ω')) = e ≫ Limits.pullback.fst x g :=
     Spec.map_preimage _

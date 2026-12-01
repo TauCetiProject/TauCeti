@@ -16,9 +16,10 @@ import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 
 `CategoryTheory.IsPullback.dualGraphIso` identifies the unmarked dual graphs of a prestable curve
 over an algebraically closed field `K` and its scalar extension to a separably closed field `L`,
-using `IdealSheafData.isPullback_blowupMapOfEq_of_flat` for the node blowup and flat base change
-for `H¹`. `CategoryTheory.IsPullback.dualGraphIsoOfMarking` is the same isomorphism between the
-dual graphs with markings, when `g` carries the marked points of `Y` to those of `X`.
+using `IdealSheafData.isPullback_blowupMapOfEq_of_flat` for the node blowup
+(`CategoryTheory.IsPullback.isPullback_blowupMapOfEq_singularLocus`) and flat base change for `H¹`.
+`CategoryTheory.IsPullback.dualGraphIsoOfMarking` is the same isomorphism between the dual graphs
+with markings, when `g` carries the marked points of `Y` to those of `X`.
 The componentwise invariance in `Scheme.isRationalTail_iff_of_isPullback` and
 `Scheme.isRationalBridge_iff_of_isPullback` uses `DualGraph.Iso.isRationalTail_vertexEquiv_iff`
 and `DualGraph.Iso.isRationalBridge_vertexEquiv_iff`.
@@ -170,7 +171,9 @@ end
 
 include H in
 omit [IsSepClosed L] in
-private theorem isPullback_blowupMap_singularLocus :
+/-- A scalar-extension pullback square of curves induces a pullback square of the blowups along
+their singular loci: the blowup commutes with the flat base change `g`. -/
+theorem _root_.CategoryTheory.IsPullback.isPullback_blowupMapOfEq_singularLocus :
     IsPullback (Y.singularLocus L).blowupToBase
       ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H))
       g (X.singularLocus K).blowupToBase := by
@@ -188,13 +191,14 @@ pullback of prestable curves identifies their unmarked dual graphs. The canonica
 identifies vertices by preimage, and `g` identifies nodes by image. -/
 def _root_.CategoryTheory.IsPullback.dualGraphIso :
     (Y.dualGraph (K := L) Empty.elim).Iso (X.dualGraph (K := K) Empty.elim) where
-  vertexEquiv := vertexEquivOfIsPullback H (isPullback_blowupMap_singularLocus H)
+  vertexEquiv := vertexEquivOfIsPullback H H.isPullback_blowupMapOfEq_singularLocus
   edgeEquiv := nodeEquivOfIsPullback H
-  ends_edgeEquiv y := ends_eq_of_isPullback (isPullback_blowupMap_singularLocus H) _
-    (fun _ ↦ (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).1 rfl) y _
-    (nodeEquivOfIsPullback_apply H y).symm
+  ends_edgeEquiv y :=
+    let hb := H.isPullback_blowupMapOfEq_singularLocus
+    ends_eq_of_isPullback hb _ (fun _ ↦ (vertexEquivOfIsPullback_eq_iff H hb).1 rfl) y _
+      (nodeEquivOfIsPullback_apply H y).symm
   genus_vertexEquiv w :=
-    let hb := isPullback_blowupMap_singularLocus H
+    let hb := H.isPullback_blowupMapOfEq_singularLocus
     (X.dualGraph_genus Empty.elim (vertexEquivOfIsPullback H hb w)).trans <|
       (genus_blowupComponent_eq_of_isPullback (hb.flip.paste_vert H) _ _
         ((vertexEquivOfIsPullback_eq_iff H hb).1 rfl)).symm.trans
@@ -217,7 +221,7 @@ theorem _root_.CategoryTheory.IsPullback.dualGraphIso_vertexEquiv_coe
     ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H)) ⁻¹'
       (X.dualGraphVertexEquiv Empty.elim (H.dualGraphIso.vertexEquiv w) : Set _) =
         (Y.dualGraphVertexEquiv Empty.elim w : Set _) :=
-  ((vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).1 rfl).symm
+  ((vertexEquivOfIsPullback_eq_iff H H.isPullback_blowupMapOfEq_singularLocus).1 rfl).symm
 
 section Marking
 
@@ -350,7 +354,7 @@ theorem isRationalTail_iff_of_isPullback
         (X.dualGraphVertexEquiv Empty.elim v : Set _)) :
     (Y.dualGraph (K := L) Empty.elim).IsRationalTail w ↔
       (X.dualGraph (K := K) Empty.elim).IsRationalTail v := by
-  rw [← (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).2 hw]
+  rw [← (vertexEquivOfIsPullback_eq_iff H H.isPullback_blowupMapOfEq_singularLocus).2 hw]
   exact H.dualGraphIso.isRationalTail_vertexEquiv_iff.symm
 
 /-- The component given by preimage under the induced map of blowups is a rational bridge
@@ -361,7 +365,7 @@ theorem isRationalBridge_iff_of_isPullback
         (X.dualGraphVertexEquiv Empty.elim v : Set _)) :
     (Y.dualGraph (K := L) Empty.elim).IsRationalBridge w ↔
       (X.dualGraph (K := K) Empty.elim).IsRationalBridge v := by
-  rw [← (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).2 hw]
+  rw [← (vertexEquivOfIsPullback_eq_iff H H.isPullback_blowupMapOfEq_singularLocus).2 hw]
   exact H.dualGraphIso.isRationalBridge_vertexEquiv_iff.symm
 
 end AlgebraicGeometry.Scheme
