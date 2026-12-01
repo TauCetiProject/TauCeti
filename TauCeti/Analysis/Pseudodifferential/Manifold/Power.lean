@@ -588,9 +588,10 @@ private theorem IsClassicalElliptic.exists_domainCouple_complexMethodSpace_equiv
   rw [ComplexMethodSpace.toSum_mapEquiv]
   obtain ⟨a, b, hab⟩ := D.exists_fstToSum_add_sndToSum_eq (ComplexMethodSpace.toSum u)
   rw [← hab, map_add]
-  -- `toSum_mapEquiv` states `sumLift` with the instances of the complex method, which differ
-  -- syntactically from those `sumLift_fstToSum` synthesizes here, so `rw` cannot match them.
-  erw [CompatibleCouple.sumLift_fstToSum, CompatibleCouple.sumLift_sndToSum]
+  -- `toSum_mapEquiv` states `sumLift` with the instances of the complex method, so the lemmas
+  -- are instantiated with the target sum space given explicitly.
+  rw [D.sumLift_fstToSum (W := S.SumSpace) _ _ hD a,
+    D.sumLift_sndToSum (W := S.SumSpace) _ _ hD b]
   simp only [map_add, ContinuousLinearMap.comp_apply, sumSpaceEmbed_fstToSum,
     sumSpaceEmbed_sndToSum, D, LinearPMap.domainCouple_embed₀, LinearPMap.domainCouple_embed₁,
     ContinuousLinearMap.id_apply]
