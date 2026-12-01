@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
@@ -16,15 +15,15 @@ import TauCeti.RepresentationTheory.Smooth.UOperator.Adjoint
 /-!
 # Exponents from `U_t`-eigenvectors of unitary smooth representations
 
-Let `ρ` be a smooth representation of a topological group `G` on a vector space `V` over an
-algebraically closed `⋆`-field `K`, equipped with an anisotropic `ρ`-invariant sesquilinear form
-`B : V →ₗ⋆[K] V →ₗ[K] K`, let `C` be a compact subgroup of `G` of invertible pro-order, and let
-`T` be a submonoid of `G` whose operators `U_t = e_C ∘ ρ(t)` commute on `V^C`.
+Let `ρ` be a smooth representation of a topological group `G` on a vector space `V` over a
+`⋆`-field `K`, equipped with a `ρ`-invariant sesquilinear form `B : V →ₗ⋆[K] V →ₗ[K] K`, let `C`
+be a compact subgroup of `G` of invertible pro-order, and let `T` be a submonoid of `G` whose
+operators `U_t = e_C ∘ ρ(t)` commute on `V^C`.
 
-If `W` is a subrepresentation of `ρ` whose `C`-invariants are finite-dimensional, and `y ∈ W ∩ V^C`
-is a nonzero joint eigenvector of `U_t` (`t ∈ T`) with character `ξ : T →* K`, then `W ∩ V^C`
-contains a vector `w` with `B w w ≠ 0` such that `B w` is an exponent for `ξ`
-(`Representation.exists_isExponent_of_uOperator_eigenvector`).
+If `W` is a subrepresentation of `ρ` whose `C`-invariants are finite-dimensional, `B` is
+anisotropic on `W ∩ V^C`, and `y ∈ W ∩ V^C` is a nonzero joint eigenvector of `U_t` (`t ∈ T`) with
+character `ξ : T →* K`, then `W ∩ V^C` contains a vector `w` with `B w w ≠ 0` such that `B w` is
+an exponent for `ξ` (`Representation.exists_isExponent_of_uOperator_eigenvector`).
 
 ## Main results
 
@@ -47,7 +46,7 @@ namespace Representation
 
 open Module
 
-variable {K G V : Type*} [Field K] [IsAlgClosed K] [StarRing K]
+variable {K G V : Type*} [Field K] [StarRing K]
   [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module K V]
   {ρ : Representation K G V} [IsSmooth ρ]
@@ -55,10 +54,10 @@ variable {K G V : Type*} [Field K] [IsAlgClosed K] [StarRing K]
   {T : Submonoid G} {ξ : T →* K}
 
 /-- Let `B : V →ₗ⋆[K] V →ₗ[K] K` be a `ρ`-invariant sesquilinear form on a smooth representation
-`ρ` over an algebraically closed `⋆`-field `K`, anisotropic on `W ∩ V^C`, and suppose the
-operators `U_t` (`t ∈ T`) commute on `V^C`. If `W` is a subrepresentation with finite-dimensional
-`C`-invariants containing a nonzero `y ∈ V^C` with `U_t y = ξ t • y` for all `t ∈ T`, then there is
-`w ∈ W ∩ V^C` with `B w w ≠ 0` such that `B w` is an exponent for `ξ`. -/
+`ρ` over a `⋆`-field `K`, anisotropic on `W ∩ V^C`, and suppose the operators `U_t` (`t ∈ T`)
+commute on `V^C`. If `W` is a subrepresentation with finite-dimensional `C`-invariants containing a
+nonzero `y ∈ V^C` with `U_t y = ξ t • y` for all `t ∈ T`, then there is `w ∈ W ∩ V^C` with
+`B w w ≠ 0` such that `B w` is an exponent for `ξ`. -/
 theorem exists_isExponent_of_uOperator_eigenvector
     {W : Subrepresentation ρ}
     [Module.Finite K (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)))]
