@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.KernelMoment
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
@@ -55,30 +55,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace TemperedDistribution
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A smooth cutoff supported away from the origin that is `1` near the annulus
-`α ≤ ‖ξ‖ ≤ β`. -/
-private theorem exists_contDiff_eq_one_near_annulus {α : ℝ} (hα : 0 < α) (β : ℝ) :
-    ∃ (θ : E → ℝ) (b : ℝ), ContDiff ℝ ∞ θ ∧
-      (∀ ξ ∈ tsupport θ, α / 4 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ b) ∧
-      ∀ ξ, α / 2 ≤ ‖ξ‖ → ‖ξ‖ ≤ |β| + 1 → θ ξ = 1 := by
-  let ψ₁ : ContDiffBump (0 : E) := ⟨|β| + 1, 2 * (|β| + 1), by positivity, by
-    linarith [abs_nonneg β]⟩
-  let ψ₂ : ContDiffBump (0 : E) := ⟨α / 4, α / 2, by positivity, by linarith⟩
-  refine ⟨fun ξ ↦ ψ₁ ξ * (1 - ψ₂ ξ), 2 * (|β| + 1), ψ₁.contDiff.mul (contDiff_const.sub
-    ψ₂.contDiff), fun ξ hξ ↦ ⟨?_, ?_⟩, fun ξ h₁ h₂ ↦ ?_⟩
-  · refine closure_minimal (fun ζ hζ ↦ not_lt.1 fun h : ‖ζ‖ < α / 4 ↦
-      Function.mem_support.1 hζ ?_)
-      (isClosed_le continuous_const continuous_norm) hξ
-    rw [ψ₂.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h.le), sub_self, mul_zero]
-  · refine closure_minimal (fun ζ hζ ↦ not_lt.1 fun h : 2 * (|β| + 1) < ‖ζ‖ ↦
-      Function.mem_support.1 hζ ?_)
-      (isClosed_le continuous_norm continuous_const) hξ
-    rw [ψ₁.zero_of_le_dist (by simpa using h.le), zero_mul]
-  · dsimp only
-    rw [ψ₁.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h₂),
-      ψ₂.zero_of_le_dist (by simpa using h₁), sub_zero, mul_one]
-
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The dilate by `R` of a function that is `1` near the annulus `α ≤ ‖ξ‖ ≤ β` is `1` near the
 annulus `R α ≤ ‖ξ‖ ≤ R β`. -/
@@ -111,17 +87,20 @@ private theorem exists_besselPotential_eq_fourierMultiplierCLM_and_integral_le (
           (closedBall 0 (2 ^ j * β) \ ball 0 (2 ^ j * α))ᶜ →
         besselPotential E F t u = fourierMultiplierCLM F σ u) ∧
       ∫ x, ‖x‖ * ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * 2 ^ ((t - 1) * j) := by
-  obtain ⟨θ, b, hθ, hθs, hθ1⟩ := exists_contDiff_eq_one_near_annulus (E := E) hα β
+  obtain ⟨θ, hθ, hθc, hθ0, -, hθ1⟩ :=
+    TauCeti.exists_contDiff_cutoff_annulus (E := E) (half_pos hα) (|β| + 1)
+  obtain ⟨b, hb⟩ := hθc.isCompact.isBounded.exists_norm_le
+  have hθs (ξ : E) (hξ : ξ ∈ tsupport θ) : α / 2 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ b :=
+    ⟨closure_minimal (fun ζ hζ ↦ not_lt.1 (mt (hθ0 ζ) hζ))
+      (isClosed_le continuous_const continuous_norm) hξ, hb ξ hξ⟩
   obtain ⟨C, hC, hCσ⟩ :=
     TauCeti.exists_schwartzMap_eq_comp_inv_smul_mul_one_add_norm_sq_rpow_and_integral_le t hθ
-      (by positivity : 0 < α / 4) hθs
+      (by positivity : 0 < α / 2 / 2) hθs
   refine ⟨C, hC, fun j ↦ ?_⟩
   have hj : (0 : ℝ) < 2 ^ j := by positivity
   obtain ⟨σ, hσ, -, hσ₁⟩ := hCσ (2 ^ j) (one_le_pow₀ one_le_two)
   refine ⟨σ, fun u hu ↦ ?_, hσ₁.trans_eq ?_⟩
   · -- `J^t u` does not change when `u` is first cut off by `χ = θ (2^{-j} ·)`.
-    have hθc : HasCompactSupport θ := (isCompact_closedBall (0 : E) b).of_isClosed_subset
-      (isClosed_tsupport θ) fun ξ hξ ↦ mem_closedBall_zero_iff.2 (hθs ξ hξ).2
     have hχ : (fun ξ ↦ (θ ((2 ^ j : ℝ)⁻¹ • ξ) : ℂ)).HasTemperateGrowth :=
       Complex.hasTemperateGrowth_ofReal.comp
         ((hθc.comp_smul (inv_ne_zero hj.ne')).hasTemperateGrowth

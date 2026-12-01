@@ -14,7 +14,6 @@ import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Commutator
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Endpoint
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Product
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # The Kato–Ponce commutator estimate
@@ -71,53 +70,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 namespace TemperedDistribution
 
-/-- The Bessel potential of order `s` of an element of `B^s_{2,2}` is an `L²` function, with norm
-controlled by the Besov norm. -/
-private theorem exists_besselPotential_toDistr_eq_and_norm_le (φ : ContDiffBump (0 : E)) (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ z : BesovSpace H φ s 2 2, ∃ w : Lp H 2 (volume : Measure E),
-      besselPotential E H s z.toDistr = w ∧ ‖w‖ ≤ C * ‖z‖ := by
-  let e := besselPotentialSpaceEquiv H φ s
-  refine ⟨‖(e : BesovSpace H φ s 2 2 →L[ℂ] BesselPotentialSpace E H s 2)‖, norm_nonneg _,
-    fun z ↦ ⟨(e z).toLp, ?_, ?_⟩⟩
-  · rw [← (e z).bessel_toDistr_eq_toLp, toDistr_besselPotentialSpaceEquiv]
-  · rw [BesselPotentialSpace.norm_toLp_eq]
-    exact (e : BesovSpace H φ s 2 2 →L[ℂ] BesselPotentialSpace E H s 2).le_opNorm z
-
-/-- A tempered distribution whose Bessel potential of order `s` is an `L²` function lies in
-`B^s_{2,2}`, with Besov norm controlled by the norm of that function. -/
-private theorem exists_toDistr_eq_and_norm_le_of_besselPotential_eq (φ : ContDiffBump (0 : E))
-    (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : 𝓢'(E, H)) (w : Lp H 2 (volume : Measure E)),
-      besselPotential E H s u = w → ∃ z : BesovSpace H φ s 2 2, z.toDistr = u ∧
-        ‖z‖ ≤ C * ‖w‖ := by
-  let e := besselPotentialSpaceEquiv H φ s
-  refine ⟨‖(e.symm : BesselPotentialSpace E H s 2 →L[ℂ] BesovSpace H φ s 2 2)‖, norm_nonneg _,
-    fun u w hw ↦ ⟨e.symm ⟨u, w, hw⟩, toDistr_besselPotentialSpaceEquiv_symm _, ?_⟩⟩
-  refine ((e.symm : BesselPotentialSpace E H s 2 →L[ℂ] BesovSpace H φ s 2 2).le_opNorm
-    ⟨u, w, hw⟩).trans_eq ?_
-  rw [← BesselPotentialSpace.norm_toLp_eq]
-
-/-- The products of the low-frequency cut-offs of `u ∈ B^s_{2,2}`, `s > 0`, and of `v` converge to
-the product `f w` in the tempered distributions, if `u` is the bounded function `f` and `v`, an
-element of a Besov space on `L^∞`, is the `L²` function `w`. -/
-private theorem tendsto_lowPass_smul_lowPass_of_toDistr_eq {φ : ContDiffBump (0 : E)} {s β β' : ℝ}
-    {q : ℝ≥0∞} (hs : 0 < s) {u : BesovSpace ℂ φ s 2 2} {f : Lp ℂ ∞ (volume : Measure E)}
-    (hu : u.toDistr = f) {v : BesovSpace H φ β ∞ q} {v₀ : BesovSpace H φ β' 2 2}
-    {w : Lp H 2 (volume : Measure E)} (hv : v.toDistr = w) (hv₀ : v₀.toDistr = w) :
-    Tendsto (fun M ↦ ((u.lowPass M • v.lowPass M : Lp H 2 (volume : Measure E)) : 𝓢'(E, H)))
-      atTop (𝓝 ((f • w : Lp H 2 (volume : Measure E)) : 𝓢'(E, H))) := by
-  -- All products are computed in `L¹`.
-  have hlim := ((Lp.toTemperedDistributionCLM H volume 1).continuous.tendsto _).comp
-    (Lp.tendsto_lpSMul (r := 1) (tendsto_lowPass hs u)
-      (tendsto_lowPass_of_toDistr_eq ENNReal.ofNat_ne_top hv₀))
-  have huf : toLpCLM ℂ φ 2 2 hs u =ᵐ[volume] f :=
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by rw [coe_toLpCLM, hu])
-  have hv (M : ℕ) : v₀.lowPass M =ᵐ[volume] v.lowPass M :=
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by
-      rw [coe_lowPass, coe_lowPass, hv, hv₀])
-  rw [← Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq (r := 1) huf .rfl]
-  exact hlim.congr fun M ↦ Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq .rfl (hv M)
-
 /-- **Bony's decomposition of `f J^s g`.** For `s > 0`, let `u ∈ B^s_{2,2}` be the bounded function
 `f`, let `g` be bounded, and let `J^s g` be the `L²` function `w`, represented by `v₀` in a space
 `B^{β'}_{2,2}` and by `v` in a space `B^β_{∞,∞}` with `β < 0`. Then `f w` is the sum of the
@@ -159,7 +111,7 @@ private theorem exists_smul_eq_paraproduct_add_and_norm_le (φ : ContDiffBump (0
       (𝓝 (((f • w : Lp H 2 (volume : Measure E)) : 𝓢'(E, H)) -
         ((paraproductLpCLM 2 hN f v₀).toDistr +
           (paraproductRightNegCLM 2 2 hN hβ u v).toDistr))) :=
-    ((tendsto_lowPass_smul_lowPass_of_toDistr_eq hs hu hv hv₀).sub
+    ((tendsto_lowPass_smul_lowPass_of_toDistr_eq 1 hs ENNReal.ofNat_ne_top hu hv).sub
       (h₁.tendsto_sum_nat.add h₂.tendsto_sum_nat)).congr hρ
   obtain ⟨r, hr, hrn⟩ := Lp.exists_eq_toTemperedDistribution_and_norm_le_of_tendsto
     (hCR u v g (hv.trans hw.symm)) hlim
@@ -180,7 +132,7 @@ private theorem exists_smul_eq_paraproductLpCLM_add_and_norm_le (φ : ContDiffBu
   obtain ⟨C₀, hC₀, h₀⟩ := exists_smul_eq_paraproduct_add_and_norm_le (H := H) φ hN hs
   obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_paraproductRightNegCLM_le (F := H) hN s hs0
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_ofLpCLM_le H φ
-  obtain ⟨C₃, hC₃, h₃⟩ := exists_besselPotential_toDistr_eq_and_norm_le (H := H) φ 0
+  obtain ⟨C₃, hC₃, h₃⟩ := exists_besselPotential_toDistr_eq_and_norm_le H φ 0
   let J := besselPotentialEquiv H φ ∞ ∞ s (by ring : -s = 0 - s)
   set CJ := ‖(J : BesovSpace H φ 0 ∞ ∞ →L[ℂ] BesovSpace H φ (-s) ∞ ∞)‖
   refine ⟨C₃ * (C₁ * (CJ * C₂)) + C₀, by positivity,
@@ -218,7 +170,7 @@ private theorem exists_besselPotential_smul_eq_add_and_norm_le (φ : ContDiffBum
   obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_paraproductRightLpCLM_le (F := H) hN s
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_resonantCLM_le (F := H) (φ := φ) N s 0 hs0
   obtain ⟨C₀, hC₀, h₀⟩ := exists_norm_ofLpCLM_le H φ
-  obtain ⟨C₃, hC₃, h₃⟩ := exists_besselPotential_toDistr_eq_and_norm_le (H := H) φ s
+  obtain ⟨C₃, hC₃, h₃⟩ := exists_besselPotential_toDistr_eq_and_norm_le H φ s
   refine ⟨C₃ * (C₁ + C₂ * C₀), by positivity, fun {u v f g} hu hv ↦ ?_⟩
   -- The paraproduct `T_g f` and the resonant part lie in `B^s_{2,2}`.
   set y := paraproductRightLpCLM 2 hN u g + inclusion H φ 2 (by linarith : s ≤ s + 0) le_rfl
@@ -261,11 +213,11 @@ theorem exists_besselPotential_smul_eq_and_norm_sub_smul_le {s : ℝ} (hs : 0 < 
         ‖w - f • gs‖ ≤ C * (K * ‖gs'‖ + ‖fs‖ * ‖g‖) := by
   let φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   obtain ⟨N, hN⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
-  obtain ⟨A, hA, hf⟩ := exists_toDistr_eq_and_norm_le_of_besselPotential_eq (H := ℂ) φ s
-  obtain ⟨_, -, hg⟩ := exists_toDistr_eq_and_norm_le_of_besselPotential_eq (H := H) φ s
+  obtain ⟨A, hA, hf⟩ := exists_toDistr_eq_and_norm_le_of_besselPotential_eq ℂ φ s
+  obtain ⟨_, -, hg⟩ := exists_toDistr_eq_and_norm_le_of_besselPotential_eq H φ s
   obtain ⟨A', hA', hg'⟩ :=
-    exists_toDistr_eq_and_norm_le_of_besselPotential_eq (H := H) φ (s - 1)
-  obtain ⟨C₀, hC₀, h₀⟩ := exists_besselPotential_toDistr_eq_and_norm_le (H := H) φ 0
+    exists_toDistr_eq_and_norm_le_of_besselPotential_eq H φ (s - 1)
+  obtain ⟨C₀, hC₀, h₀⟩ := exists_besselPotential_toDistr_eq_and_norm_le H φ 0
   obtain ⟨C₁, hC₁, h₁⟩ :=
     exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le (F := H) φ hN s
       (s := s - 1) rfl (by ring : (0 : ℝ) = s - 1 - s + 1)
