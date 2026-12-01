@@ -285,6 +285,45 @@ theorem exists_eq_mul_iff_residueKer_eq (hϖ : Irreducible ϖ) {A B A' B' : Matr
     simpa only [← Matrix.mul_assoc, hCA] using h'
   exact ⟨⟨C, C', hCC', mul_eq_one_comm.mp hCC'⟩, hCA.symm⟩
 
+/-- **Columns of `ϖ A⁻¹` and the kernel of `Āᵀ`.** Let `A * B = ϖ • 1` for a uniformizer `ϖ`.
+The column `b` of `B` is divisible by `ϖ` exactly when every vector of the kernel of the
+reduction of `Aᵀ` vanishes at `b`. In lattice terms, `ϖ⁻¹ B = A⁻¹` maps the basis vector `e_b`
+into `Rⁿ` exactly when `e_b` lies in the lattice `A Rⁿ`, whose image in `kⁿ` is the annihilator
+of the kernel of `Āᵀ`. -/
+theorem forall_dvd_apply_iff_forall_mem_residueKer_transpose (hϖ : Irreducible ϖ)
+    {A B : Matrix ι ι R} (h : A * B = ϖ • 1) (b : ι) :
+    (∀ a, ϖ ∣ B a b) ↔ ∀ u ∈ Aᵀ.residueKer, u b = 0 := by
+  refine ⟨fun hB u hu ↦ ?_, fun hB a ↦ ?_⟩
+  · -- the column `b` of `B` is `ϖ w`, so `A w = e_b`, and reducing, `u b = (Āᵀ u) ⬝ᵥ w = 0`
+    choose w hw using hB
+    have hAw : A *ᵥ w = Pi.single b 1 := by
+      refine smul_right_injective _ hϖ.ne_zero ?_
+      have hcol : B *ᵥ Pi.single b 1 = ϖ • w := by
+        ext a
+        simp [hw]
+      simp only
+      rw [← mulVec_smul, ← hcol, mulVec_mulVec, h, smul_mulVec, one_mulVec]
+    have hu' : u ᵥ* A.map (residue R) = 0 := by
+      rw [← mulVec_transpose, ← transpose_map]
+      exact mem_residueKer.mp hu
+    have hmap : A.map (residue R) *ᵥ (residue R ∘ w) = residue R ∘ Pi.single b 1 := by
+      ext i
+      rw [← RingHom.map_mulVec, hAw, Function.comp_apply]
+    have key := congrArg (u ⬝ᵥ ·) hmap
+    simp only [dotProduct_mulVec, hu', zero_dotProduct] at key
+    simpa [Pi.single_apply, dotProduct, Function.comp_def, apply_ite (residue R)] using key.symm
+  · -- the reduced row `a` of `B` lies in the kernel of `Āᵀ`, as `B A = ϖ • 1` reduces to `0`
+    have hBA := (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)).mp h
+    have hmem : (fun i ↦ residue R (B a i)) ∈ Aᵀ.residueKer := by
+      rw [mem_residueKer, transpose_map, mulVec_transpose]
+      ext c
+      have := congrArg (residue R) (congrFun (congrFun hBA a) c)
+      rw [Matrix.mul_apply, map_sum] at this
+      simpa [vecMul, dotProduct, smul_apply, one_apply,
+        (residue_eq_zero_iff ϖ).mpr hϖ.not_isUnit] using this
+    have := hB _ hmem
+    rwa [residue_eq_zero_iff, hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] at this
+
 end DiscreteValuationRing
 
 end Matrix
