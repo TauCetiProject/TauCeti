@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Perturbation
 import TauCeti.Geometry.Symplectic.Complex.HolomorphicGraph
 
 /-!
-# Splitting a critical branch into transverse double points
+# Splitting a critical branch into an ordinary multiple point
 
 After a normal form, a critical branch of a pseudoholomorphic curve in a four-manifold is the map
 `z ↦ z ^ k • (1, p z)` of `ℂ` to `ℂ²`, for some `k ≥ 2` and some holomorphic `p`. Its derivative
@@ -54,17 +54,17 @@ cusp `z ↦ (z ^ 2, z ^ 3)`, where `p z = z`. Then for every small enough `ε �
   branch has derivative `g'(-j ε) • (1, p (-j ε))`, and the complex lines `(1, p (-j ε))` are
   pairwise distinct, so two sheets meet with local intersection number `1`
   (`TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub_criticalBranchSplitting`).
-  Summed over the unordered pairs of sheets, the double points at the origin (the pairs of roots)
-  count `k.choose 2 = k (k - 1) / 2`
+  Summed over the unordered pairs of sheets, that is over the pairs of roots, these local
+  intersection numbers add up to `k.choose 2 = k (k - 1) / 2`
   (`TauCeti.HomologicalOrientation.sum_sum_localIndex_criticalBranchSplitting`), which is positive
   for a critical branch, `k ≥ 2`
   (`TauCeti.HomologicalOrientation.sum_sum_localIndex_criticalBranchSplitting_pos`).
 
-So the perturbation trades the critical point for `k (k - 1) / 2` positive transverse double
-points at the origin. This is the strictly positive contribution of a critical branch to the
-algebraic count `δ` of double points in the adjunction inequality for pseudoholomorphic curves in a
-four-manifold, for the branches with `p' 0 ≠ 0`; for `k = 2` it is the single double point of a
-perturbed cusp.
+So the perturbation trades the critical point for an ordinary `k`-fold point at the origin: its
+`k` sheets meet pairwise transversally, and each of the `k (k - 1) / 2` pairs of sheets contributes
+`1`. For `k = 2` it is the single double point of a perturbed cusp. This computes the contribution
+of the model branch `z ^ k • (1, p z)` with `p' 0 ≠ 0`, the local input for the algebraic count `δ`
+of double points in the adjunction inequality for pseudoholomorphic curves in a four-manifold.
 The local intersection numbers are computed as in
 `TauCeti.AlgebraicTopology.Singular.LocalHomology.Holomorphic`, as the local index of
 `(z, w) ↦ u_ε z - u_ε w` for a homological orientation of `ℂ²`.
@@ -95,8 +95,8 @@ In the namespace `TauCeti.HomologicalOrientation`:
 * `localIndex_eq_one_of_apply_eq_sub_criticalBranchSplitting`: two sheets through the origin meet
   with local intersection number `1`.
 * `sum_sum_localIndex_criticalBranchSplitting`,
-  `sum_sum_localIndex_criticalBranchSplitting_pos`: the double points at the origin count
-  `k.choose 2`, which is positive for `k ≥ 2`.
+  `sum_sum_localIndex_criticalBranchSplitting_pos`: summed over the pairs of sheets through the
+  origin, the local intersection numbers add up to `k.choose 2`, which is positive for `k ≥ 2`.
 
 ## References
 
@@ -357,8 +357,9 @@ theorem eventually_forall_injective_fderiv_criticalBranchSplitting
       Function.Injective (fderiv ℝ (criticalBranchSplitting β k ε p) z) := by
   filter_upwards [eventually_forall_prod_stdComplexSymplecticForm_fderiv_criticalBranchSplitting_pos
     β k hk hp hp'] with ε hε z
-  exact (stdComplexSymplecticForm.prod stdComplexSymplecticForm).injective_of_apply_one_I_ne_zero
-    (L := (fderiv ℝ (criticalBranchSplitting β k ε p) z : ℂ →ₗ[ℝ] ℂ × ℂ)) (hε z).ne'
+  exact (stdComplexSymplecticForm.prod stdComplexSymplecticForm).isAlt
+    |>.injective_of_apply_one_I_ne_zero
+      (L := (fderiv ℝ (criticalBranchSplitting β k ε p) z : ℂ →ₗ[ℝ] ℂ × ℂ)) (hε z).ne'
 
 /-! ### Local intersection numbers of the sheets through the origin -/
 
@@ -398,7 +399,7 @@ theorem localIndex_eq_one_of_apply_eq_sub_criticalBranchSplitting {F : C(ℂ × 
   rw [hs, zero_add] at h₁
   exact ⟨hs', (mul_eq_zero.1 h₁).resolve_right hb⟩
 
-/-- **The double points at the origin count `k.choose 2`.** When `ε ≠ 0` and
+/-- **The pairs of sheets through the origin count `k.choose 2`.** When `ε ≠ 0` and
 `(β.rIn + k ‖ε‖) ^ k < 2 β.rIn ^ k`, and `p` is holomorphic and injective on the open ball of
 radius `β.rIn`, the local intersection numbers of the pairs of sheets of the perturbed branch at
 the roots `-i ε` and `-j ε`, summed over the pairs `i < j < k`, add up to `k.choose 2`: each of the
@@ -429,7 +430,7 @@ theorem sum_sum_localIndex_criticalBranchSplitting {F : C(ℂ × ℂ, ℂ × ℂ
 
 /-- **A critical branch contributes positively.** Under the hypotheses of
 `TauCeti.HomologicalOrientation.sum_sum_localIndex_criticalBranchSplitting`, for a critical branch,
-`k ≥ 2`, the double points of the perturbed branch count positively. -/
+`k ≥ 2`, the pairs of sheets of the perturbed branch through the origin count positively. -/
 theorem sum_sum_localIndex_criticalBranchSplitting_pos {F : C(ℂ × ℂ, ℂ × ℂ)}
     (hF : ∀ q, F q = criticalBranchSplitting β k ε p q.1 - criticalBranchSplitting β k ε p q.2)
     (hε₀ : ε ≠ 0) (hε : (β.rIn + k * ‖ε‖) ^ k < 2 * β.rIn ^ k)
