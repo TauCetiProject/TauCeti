@@ -133,8 +133,7 @@ theorem hasArtinApproximation_iff_aeval :
       rw [← hφπ, AlgHom.comp_apply]
       simp [π, hp]
     have hψb : ψ.comp (e.symm : B →ₐ[A] _) b = aeval y p := by
-      rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← hp, ← Ideal.Quotient.mkₐ_eq_mk A,
-        ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
+      simp [ψ, ← hp]
     rw [hφb, hψb, ← aeval_algebraMap_apply]
     exact aeval_sub_aeval_mem p hxy
 
@@ -195,7 +194,7 @@ completion. -/
 theorem hasArtinApproximation_of_field (K : Type u) [Field K] : HasArtinApproximation K := by
   have : IsAdicComplete (maximalIdeal K) K := by
     rw [maximalIdeal_eq_bot]
-    exact {}
+    infer_instance
   exact .of_isAdicComplete
 
 end TauCeti
