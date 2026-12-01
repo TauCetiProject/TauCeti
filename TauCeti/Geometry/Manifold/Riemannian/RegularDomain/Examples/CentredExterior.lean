@@ -41,7 +41,7 @@ Tangent lines enter the exterior to second order: for `‖q - c‖ = R` and `v �
 defining function `ρ = ‖x - c‖² - R²` satisfies `ρ(q + t v) = t² ‖v‖²`
 (`TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`, in
 `TauCeti.Analysis.InnerProductSpace.CompleteSquare`), so `q + t v` lies outside the closed ball
-for `t ≠ 0` and `v ≠ 0` (`TauCeti.lt_norm_add_smul_sub_of_inner_eq_zero`).
+for `t ≠ 0` and `v ≠ 0`.
 
 The sets are written `{x : E | -‖x - c‖ ^ (2 : ℕ) ≤ -R ^ (2 : ℕ)}`: with an unannotated exponent,
 a numeral whose type is still pending inside a binder type blocks the instance search for the
