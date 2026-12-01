@@ -77,6 +77,9 @@ the anticanonical line, in which Taubes writes a positive spinor as `α u₀ + �
 * `TauCeti.SpinCStructure.continuous_fst_halfSpinorEquivProd`,
   `TauCeti.SpinCStructure.continuous_snd_halfSpinorEquivProd`: for a continuous nowhere-vanishing
   section, continuity of the two components on total spaces.
+* `TauCeti.SpinCStructure.continuous_totalSpaceMk_halfSpinorEquivProd`: for a continuous
+  nowhere-vanishing section, continuity of the splitting from the total space of `W^ε` to that of
+  `1 ⊕ L`.
 * `TauCeti.SpinCStructure.continuous_totalSpaceMk_iff_halfSpinorEquivProd`,
   `TauCeti.SpinCStructure.continuous_halfSpinorEquivProd_symm`: a section is continuous exactly
   when its two components are, and continuous components give a continuous section.
@@ -262,6 +265,19 @@ theorem continuous_snd_halfSpinorEquivProd (hω : ω ≠ 0) (hu : ∀ x, u x ≠
     continuous_id).congr fun z ↦ ?_
   rw [halfSpinorEquivProd_apply, bilinearMap_halfSpinorDetPairing_apply]
 
+/-- **The splitting is continuous on total spaces**: for the splittings by the values of a
+continuous nowhere-vanishing section `u`, the map sending `ψ ∈ W^ε_x` to
+`(⟪u x, ψ⟫, ω(u x, ψ))` in the fibre `ℂ × L_x` of the sum of the trivial line bundle and the
+determinant line is continuous from the total space of `W^ε` to that of `1 ⊕ L`. -/
+theorem continuous_totalSpaceMk_halfSpinorEquivProd (hω : ω ≠ 0) (hu : ∀ x, u x ≠ 0)
+    (hc : Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) x (u x)) :
+    Continuous fun z : TotalSpace (o.HalfSpinModel hQ b ρ hρ ε) (s.halfSpinorBundle o hQ b ρ hρ ε) ↦
+      (⟨z.proj, s.halfSpinorEquivProd h₂ hω (hu z.proj) z.snd⟩ :
+        TotalSpace (ℂ × DeterminantModel 4) (Trivial X ℂ ×ᵇ s.determinantLine)) :=
+  FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨FiberBundle.continuous_proj _ _,
+    continuous_fst_halfSpinorEquivProd (h₂ := h₂) hω hu hc,
+    continuous_snd_halfSpinorEquivProd (h₂ := h₂) hω hu hc⟩
+
 variable (h₂ s) in
 /-- **The splitting `W^ε ≃ 1 ⊕ L` of a half-spinor bundle by a nowhere-vanishing section**, as an
 isomorphism of topological vector bundles: the homeomorphism of total spaces that sends `ψ ∈ W^ε_x`
@@ -274,10 +290,8 @@ def halfSpinorProdHomeomorph (hω : ω ≠ 0) (hu : ∀ x, u x ≠ 0)
     (hc : Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) x (u x)) :
     TotalSpace (o.HalfSpinModel hQ b ρ hρ ε) (s.halfSpinorBundle o hQ b ρ hρ ε) ≃ₜ
       TotalSpace (ℂ × DeterminantModel 4) (Trivial X ℂ ×ᵇ s.determinantLine) :=
-  bundleHomeomorph (fun x ↦ s.halfSpinorEquivProd h₂ hω (hu x)) <|
-    FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨FiberBundle.continuous_proj _ _,
-      continuous_fst_halfSpinorEquivProd (h₂ := h₂) hω hu hc,
-      continuous_snd_halfSpinorEquivProd (h₂ := h₂) hω hu hc⟩
+  bundleHomeomorph (fun x ↦ s.halfSpinorEquivProd h₂ hω (hu x))
+    (continuous_totalSpaceMk_halfSpinorEquivProd (h₂ := h₂) hω hu hc)
 
 /-- The bundle isomorphism `W^ε ≃ 1 ⊕ L` is the fibrewise splitting by the values of `u`. -/
 @[simp]
@@ -310,8 +324,7 @@ theorem continuous_totalSpaceMk_iff_halfSpinorEquivProd (hω : ω ≠ 0) (hu : �
         Continuous (fun x ↦ TotalSpace.mk' (DeterminantModel 4) x
           (s.halfSpinorEquivProd h₂ hω (hu x) (ψ x)).2) :=
   (continuous_totalSpaceMk_iff_bundleHomeomorph _
-    ((s.halfSpinorProdHomeomorph h₂ hω hu hc).continuous.congr
-      (halfSpinorProdHomeomorph_apply hω hu hc))).trans <|
+    (continuous_totalSpaceMk_halfSpinorEquivProd (h₂ := h₂) hω hu hc)).trans <|
     FiberBundle.Prod.continuous_trivial_prod_iff.trans (and_iff_right continuous_id)
 
 /-- **Continuous components give a continuous section of `W^ε`**: for the splitting by a
@@ -326,8 +339,7 @@ theorem continuous_halfSpinorEquivProd_symm (hω : ω ≠ 0) (hu : ∀ x, u x �
     Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) x
       ((s.halfSpinorEquivProd h₂ hω (hu x)).symm (a x, l x)) :=
   continuous_totalSpaceMk_bundle_symm _
-    ((s.halfSpinorProdHomeomorph h₂ hω hu hc).continuous.congr
-      (halfSpinorProdHomeomorph_apply hω hu hc))
+    (continuous_totalSpaceMk_halfSpinorEquivProd (h₂ := h₂) hω hu hc)
     (FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨continuous_id, ha, hl⟩)
 
 end TauCeti.SpinCStructure

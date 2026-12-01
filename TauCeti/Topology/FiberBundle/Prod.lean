@@ -77,7 +77,7 @@ theorem continuous_trivial_prod_iff [TopologicalSpace B] [TopologicalSpace F₁]
     Continuous f ↔ Continuous (fun z ↦ (f z).proj) ∧ Continuous (fun z ↦ (f z).snd.1) ∧
       Continuous (fun z ↦ (⟨(f z).proj, (f z).snd.2⟩ : TotalSpace F₂ E₂)) := by
   rw [continuous_iff, (Trivial.isInducing_toProd B F₁).continuous_iff, continuous_prodMk, and_assoc]
-  exact Iff.rfl
+  simp only [Function.comp_apply, TotalSpace.toProd, Equiv.coe_fn_mk]
 
 /-- The first component of a vector of a fibrewise product, as a point of the first bundle,
 depends continuously on the vector. -/

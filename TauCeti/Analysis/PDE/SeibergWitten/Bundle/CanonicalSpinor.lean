@@ -120,6 +120,8 @@ here.
 * `TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorEquivProd`,
   `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorEquivProd`: continuity of its
   components on total spaces.
+* `TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_canonicalHalfSpinorEquivProd`:
+  continuity of the splitting from the total space of `W⁺` to that of `1 ⊕ K⁻¹`.
 * `TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_iff_canonicalHalfSpinorEquivProd`,
   `TauCeti.OrthonormalFrameBundle.continuous_canonicalHalfSpinorEquivProd_symm`: a section of `W⁺`
   is continuous exactly when its components are, and continuous components give a continuous
@@ -507,6 +509,20 @@ theorem continuous_snd_canonicalHalfSpinorEquivProd :
       (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
       (continuous_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu))
 
+include hJV hu in
+/-- **The fibrewise splitting `W⁺_x ≃ ℂ × K⁻¹_x` is continuous on total spaces**: the map sending
+`ψ ∈ W⁺_x` to `(⟪u₀(x), ψ⟫, ω(u₀(x), ψ))` in the fibre of the sum of the trivial line bundle and
+the anticanonical line is continuous from the total space of `W⁺` to that of `1 ⊕ K⁻¹`, when the
+model spinor lies on the canonical line. -/
+theorem continuous_totalSpaceMk_canonicalHalfSpinorEquivProd :
+    Continuous fun z : TotalSpace (o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) ↦
+      (⟨z.proj, canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ z.proj
+        z.snd⟩ : TotalSpace (ℂ × ℂ) (Trivial X ℂ ×ᵇ DetBundle ℂ G Jc.Fiber)) :=
+  FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨FiberBundle.continuous_proj _ _,
+    continuous_fst_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu,
+    continuous_snd_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu⟩
+
 variable (hJ hJ₂ hJ₀ hF e h₀ h₂) in
 include hJV hu in
 /-- **The splitting `W⁺ ≃ 1 ⊕ K⁻¹` of the positive half-spinors of the canonical `Spinᶜ`
@@ -520,10 +536,8 @@ def canonicalHalfSpinorProdHomeomorph :
     TotalSpace (o.HalfSpinModel hQ b ρ hρ 1)
         ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) ≃ₜ
       TotalSpace (ℂ × ℂ) (Trivial X ℂ ×ᵇ DetBundle ℂ G Jc.Fiber) :=
-  bundleHomeomorph (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀) <|
-    FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨FiberBundle.continuous_proj _ _,
-      continuous_fst_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu,
-      continuous_snd_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu⟩
+  bundleHomeomorph (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀)
+    (continuous_totalSpaceMk_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu)
 
 /-- The bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` is the fibrewise splitting `W⁺_x ≃ ℂ × K⁻¹_x`. -/
 @[simp]
@@ -560,9 +574,8 @@ theorem continuous_totalSpaceMk_iff_canonicalHalfSpinorEquivProd
           (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x
             (ψ x)).2) :=
   (continuous_totalSpaceMk_iff_bundleHomeomorph _
-    ((canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV
-      hu).continuous.congr
-        (canonicalHalfSpinorProdHomeomorph_apply hJc hrank hω hu₀ hJV hu))).trans <|
+    (continuous_totalSpaceMk_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV
+      hu)).trans <|
     FiberBundle.Prod.continuous_trivial_prod_iff.trans (and_iff_right continuous_id)
 
 include hJV hu in
@@ -577,8 +590,7 @@ theorem continuous_canonicalHalfSpinorEquivProd_symm {a : X → ℂ}
       ((canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x).symm
         (a x, β x)) :=
   continuous_totalSpaceMk_bundle_symm _
-    ((canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV
-      hu).continuous.congr (canonicalHalfSpinorProdHomeomorph_apply hJc hrank hω hu₀ hJV hu))
+    (continuous_totalSpaceMk_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu)
     (FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨continuous_id, ha, hβ⟩)
 
 end TauCeti.OrthonormalFrameBundle
