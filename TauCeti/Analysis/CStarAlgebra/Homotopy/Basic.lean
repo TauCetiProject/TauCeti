@@ -122,24 +122,35 @@ def symm (H : Homotopy φ₀ φ₁) : Homotopy φ₁ φ₀ where
 
 @[simp] theorem symm_symm (H : Homotopy φ₀ φ₁) : H.symm.symm = H := by ext a t; simp
 
-/-- Pointwise concatenated continuous map used to define `Homotopy.trans`. -/
-private noncomputable def transContinuousMap (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ φ₂) (a : A) :
-    C(I, B) :=
-  ((Path.mk (H₀.toHom a) (H₀.toHom_apply_zero a) (H₀.toHom_apply_one a)).trans
-    (Path.mk (H₁.toHom a) (H₁.toHom_apply_zero a) (H₁.toHom_apply_one a))).toContinuousMap
+/-- The path from `φ₀ a` to `φ₁ a` traced out by a homotopy `H : Homotopy φ₀ φ₁` at `a : A`. -/
+def toPath (H : Homotopy φ₀ φ₁) (a : A) : Path (φ₀ a) (φ₁ a) where
+  toContinuousMap := H.toHom a
+  source' := H.toHom_apply_zero a
+  target' := H.toHom_apply_one a
+
+@[simp]
+theorem toPath_apply (H : Homotopy φ₀ φ₁) (a : A) (t : I) : H.toPath a t = H.toHom a t := (rfl)
 
 /-- Concatenate two homotopies `H₀ : Homotopy φ₀ φ₁` and `H₁ : Homotopy φ₁ φ₂`. -/
 noncomputable def trans (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ φ₂) : Homotopy φ₀ φ₂ where
-  toHom := ContinuousMap.nonUnitalStarAlgHomOfPointwise (transContinuousMap H₀ H₁) fun t => by
+  toHom := ContinuousMap.nonUnitalStarAlgHomOfPointwise
+    (fun a => ((H₀.toPath a).trans (H₁.toPath a)).toContinuousMap) fun t => by
     by_cases ht : (t : ℝ) ≤ 2⁻¹
     · refine ⟨(ContinuousMap.evalNonUnitalStarAlgHom 𝕜 B
           ⟨2 * t, mul_nonneg zero_le_two (nonneg t), by linarith⟩).comp H₀.toHom, fun a => ?_⟩
-      simp [transContinuousMap, Path.trans_apply, ht]
+      simp [Path.trans_apply, ht]
     · refine ⟨(ContinuousMap.evalNonUnitalStarAlgHom 𝕜 B
           ⟨2 * t - 1, by linarith, by linarith [le_one t]⟩).comp H₁.toHom, fun a => ?_⟩
-      simp [transContinuousMap, Path.trans_apply, ht]
-  toHom_apply_zero a := by simp [transContinuousMap]
-  toHom_apply_one a := by simp [transContinuousMap]
+      simp [Path.trans_apply, ht]
+  toHom_apply_zero a := by simp
+  toHom_apply_one a := by simp
+
+/-- At `a : A`, the concatenated homotopy `H₀.trans H₁` traces out the concatenation of the paths
+`H₀.toPath a` and `H₁.toPath a`. -/
+theorem trans_toHom_apply_eq_extend (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ φ₂) (a : A) (t : I) :
+    (H₀.trans H₁).toHom a t = ((H₀.toPath a).trans (H₁.toPath a)).extend t := by
+  simp only [trans, ContinuousMap.nonUnitalStarAlgHomOfPointwise_apply, Path.coe_toContinuousMap,
+    Path.extend_extends']
 
 /-- Pointwise evaluation of a concatenated homotopy across the unit interval. -/
 theorem trans_toHom_apply (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ φ₂) (a : A) (t : I) :
@@ -148,9 +159,8 @@ theorem trans_toHom_apply (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ �
         H₀.toHom a ⟨2 * t, mul_nonneg zero_le_two (nonneg t), by linarith⟩
       else
         H₁.toHom a ⟨2 * t - 1, by linarith, by linarith [le_one t]⟩ := by
-  simpa [trans, transContinuousMap] using
-    Path.trans_apply (Path.mk (H₀.toHom a) (H₀.toHom_apply_zero a) (H₀.toHom_apply_one a))
-      (Path.mk (H₁.toHom a) (H₁.toHom_apply_zero a) (H₁.toHom_apply_one a)) t
+  rw [trans_toHom_apply_eq_extend, Path.extend_extends', Path.trans_apply]
+  simp only [one_div, toPath_apply]
 
 /-- On the first half `t ≤ 2⁻¹`, `H₀.trans H₁` evaluates `H₀` at `2 * t` (stated with `2⁻¹` for
 `simp` normal form). -/
@@ -159,7 +169,8 @@ theorem trans_toHom_apply_of_le_half (H₀ : Homotopy φ₀ φ₁) (H₁ : Homot
     (ht : (t : ℝ) ≤ 2⁻¹) :
     (H₀.trans H₁).toHom a t =
       H₀.toHom a ⟨2 * t, mul_nonneg zero_le_two (nonneg t), by linarith⟩ := by
-  rw [trans_toHom_apply, dite_eq_left ht]
+  rw [trans_toHom_apply_eq_extend, Path.extend_trans_of_le_half _ _ (by linarith)]
+  exact Path.extend_apply _ _
 
 /-- On the first half `t ≤ 2⁻¹`, evaluating `H₀.trans H₁` at `t` gives `H₀.eval (2 * t)` (stated
 with `2⁻¹` for `simp` normal form). -/
@@ -177,16 +188,8 @@ theorem trans_toHom_apply_of_half_le (H₀ : Homotopy φ₀ φ₁) (H₁ : Homot
     (ht : 2⁻¹ ≤ (t : ℝ)) :
     (H₀.trans H₁).toHom a t =
       H₁.toHom a ⟨2 * t - 1, by linarith, by linarith [le_one t]⟩ := by
-  let γ₀ := Path.mk (H₀.toHom a) (H₀.toHom_apply_zero a) (H₀.toHom_apply_one a)
-  let γ₁ := Path.mk (H₁.toHom a) (H₁.toHom_apply_zero a) (H₁.toHom_apply_one a)
-  have hdef : (H₀.trans H₁).toHom a = (γ₀.trans γ₁).toContinuousMap := by
-    simp [trans, transContinuousMap, γ₀, γ₁]
-  calc
-    (H₀.trans H₁).toHom a t = (γ₀.trans γ₁).extend t := by
-      rw [hdef]
-      exact (Path.extend_apply (γ₀.trans γ₁) t.property).symm
-    _ = γ₁.extend (2 * t - 1) := Path.extend_trans_of_half_le γ₀ γ₁ (by linarith)
-    _ = H₁.toHom a ⟨2 * t - 1, by linarith, by linarith [le_one t]⟩ := Path.extend_apply γ₁ _
+  rw [trans_toHom_apply_eq_extend, Path.extend_trans_of_half_le _ _ (by linarith)]
+  exact Path.extend_apply _ _
 
 /-- On the second half `2⁻¹ ≤ t`, evaluating `H₀.trans H₁` at `t` gives `H₁.eval (2 * t - 1)`
 (stated with `2⁻¹` for `simp` normal form). -/
