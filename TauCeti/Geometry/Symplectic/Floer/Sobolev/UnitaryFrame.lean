@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Geometry.Symplectic.AlmostComplex.Frame
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Trivialization
+import TauCeti.Geometry.Symplectic.FrameTrivialization
 
 /-!
 # The linearized Floer operator at a nondegenerate orbit in a unitary frame
@@ -20,15 +20,14 @@ one-periodic Hamiltonian `H` with `x(0)` a nondegenerate fixed point of the time
 `J_t(y)` a family of almost complex structures. At the stationary cylinder `u(s, t) = x(t)` the
 linearized Floer operator is the translation-invariant operator
 
-`D_u = ∂s + J_t(x(t)) (∂t - S_t)`,  `S_t = dX_{H_t}(x(t))`,
+`D_u = ∂s + J_t(x(t)) (∂t - S_t)`,  `S_t = dX_{H_t}(x(t))`.
 
-and its realization `D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)`
-(`TauCeti.SymplecticForm.floerSobolevOperator 2`) is injective as soon as the structures
-`J_t(x(t))` are `ω`-compatible
-(`TauCeti.SymplecticForm.ker_floerSobolevOperator_eq_bot_of_isNondegenerateFixedPt`). This file
-proves that it is onto, hence an isomorphism of Banach spaces: the invertible block of a stationary
-cylinder over a nondegenerate orbit, for a general loop `J_t(x(t))` rather than only the constant
-structure `i` of a unitary trivialization.
+This file proves that for every exponent `2 ≤ p < ∞` its realization
+`D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` (`TauCeti.SymplecticForm.floerSobolevOperator p`) is an
+isomorphism of Banach spaces: the invertible block of a stationary cylinder over a nondegenerate
+orbit, for a general loop `J_t(x(t))` rather than only the constant structure `i` of a unitary
+trivialization. For `p = 2` this is the setting of the linear Fredholm theory, and for `p > 2` that
+of the nonlinear Floer section, whose elements are continuous.
 
 The loop of structures is straightened by a **unitary frame**: a `C²` one-periodic family of
 invertible maps `Φ_t : F → V` from a finite-dimensional complex inner product space, carrying
@@ -41,15 +40,12 @@ invertible maps `Φ_t : F → V` from a finite-dimensional complex inner product
   return maps of `S` and `S'` are conjugate and the orbit is nondegenerate
   (`TauCeti.SymplecticForm.exists_loop_eq_trivializedCoeff`).
 * **Conjugation.** `D_u` is the stationary cylinder operator `∂s + J_t(x(t)) (∂t - S_t)`
-  (`TauCeti.SymplecticForm.floerJetCoeff_eq_stationaryJetCoeff`), so its range is closed
-  (`TauCeti.Floer.isClosed_range_stationarySobolevOperator`). For a test section `ζ` of `F`, `Φ ζ`
-  is a test section of `V`, and `D_u (Φ ζ) = Φ (D_F ζ)` for the stationary cylinder operator
-  `D_F = ∂s + i (∂t - S')` (`TauCeti.Floer.stationaryCylinderOperator_frame_apply`).
-* **Surjectivity.** `D_F` maps `W^{1,2}(F)` onto `L²(F)`
-  (`TauCeti.Floer.bijective_stationarySobolevOperator_ofComplexModule`), and multiplication by `Φ`
-  maps `L²(F)` onto `L²(V)` (`TauCeti.CylinderSobolev.surjective_operatorMultiplication_comp_snd`).
-  Since the jets of test sections are dense in `W^{1,2}(F)` and the range of `D_u` is closed, the
-  image of `D_F` under multiplication by `Φ`, which is all of `L²(V)`, lies in the range of `D_u`.
+  (`TauCeti.SymplecticForm.floerJetCoeff_eq_stationaryJetCoeff`). Reading sections in the frame
+  and multiplying values by `Φ⁻¹` are isomorphisms of `W^{1,p}` and of `Lᵖ`, and they carry `D_u`
+  to the stationary cylinder operator `D_F = ∂s + i (∂t - S')` on `F`
+  (`TauCeti.CylinderSobolev.isInvertible_jetOperator_firstOrderJetCoeff_trivializedCoeff_iff`).
+* **The unitary trivialization.** `D_F` is an isomorphism `W^{1,p}(F) ≃ Lᵖ(F)`
+  (`TauCeti.Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL`).
 
 When the inner product of `V` is the metric `ω(·, J₀ ·)` of a structure `J₀` with a frame
 `Φ : F ≃ V`, the unitary frames `Ψ_t` of a `C²` loop of compatible structures
@@ -60,22 +56,19 @@ for every such loop.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt_of_frame`: `D_u` is onto.
 * `isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame`: `D_u` is an isomorphism
-  `W^{1,2} ≃ L²`.
+  `W^{1,p} ≃ Lᵖ` for every `2 ≤ p < ∞`.
+* `range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt_of_frame`: `D_u` is onto.
 * `isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible`: the same for a `C²`
   one-periodic loop of compatible structures along `x`, through its unitary frames.
 * `isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt`,
-  `range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt`: in a unitary trivialization, with
-  `ω = Im ⟪·, ·⟫` and `J = i`, `D_u` is an isomorphism `W^{1,p} ≃ Lᵖ` for every `2 ≤ p < ∞`. For
-  `p = 2` this is the case of the identity frame; for `p > 2` it is the invertibility of the
-  stationary cylinder operator on `W^{1,p}`
-  (`TauCeti.Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL`).
+  `range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt`: the case of the identity frame, a
+  unitary trivialization with `ω = Im ⟪·, ·⟫` and `J = i`, on `W^{1,p}` for every `2 ≤ p < ∞`.
 * `isInvertible_stationarySobolevOperator_of_compatible`: in a unitary trivialization, the
-  stationary cylinder operator `∂s + J_t (∂t - S_t)` over a nondegenerate orbit is invertible for
-  every `C²` loop of compatible structures, which need not be the structures of a Floer datum
-  along the orbit. On a punctured surface it serves both as the model of an end and as an
-  invertible operator with a prescribed constant principal part.
+  stationary cylinder operator `∂s + J_t (∂t - S_t)` over a nondegenerate orbit is invertible on
+  `W^{1,2}` for every `C²` loop of compatible structures, which need not be the structures of a
+  Floer datum along the orbit. On a punctured surface it serves both as the model of an end and as
+  an invertible operator with a prescribed constant principal part.
 
 ## References
 
@@ -96,7 +89,7 @@ open scoped NNReal ENNReal Manifold
 namespace TauCeti.SymplecticForm
 
 open CylinderSobolev
-open StripSobolev (stripMeasure jetLp jetLp_mem_jetClosure)
+open StripSobolev (stripMeasure)
 
 section Frame
 
@@ -147,83 +140,53 @@ private theorem exists_loop_eq_trivializedCoeff_of_isNondegenerateFixedPt
     (ω.det_one_sub_dysonSeriesLeft_ne_zero_of_isNondegenerateFixedPt hX hH₂ hx hnd)
 
 include hH hHp hx hxp hΦ hΦp hΦi hΦω hΦJ in
-/-- **The linearized Floer operator at a nondegenerate orbit is onto.** Let `x` be a one-periodic
-orbit of a one-periodic, jointly `C³` time-dependent Hamiltonian `H` whose suspended vector field is
-globally Lipschitz, with `x(0)` a nondegenerate fixed point of the time-one map, and let `J_t(y)` be
-a family of almost complex structures. Suppose that along `x` the structures `J_t(x(t))` have
-a unitary frame: a `C²` one-periodic family of invertible maps `Φ_t : F → V` from a
-finite-dimensional complex inner product space, carrying `Im ⟪·, ·⟫` to `ω` and `i` to
-`J_t(x(t))`. Then at the stationary cylinder `u(s, t) = x(t)` the realization
-`D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the linearized Floer operator is onto. -/
-theorem range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt_of_frame
+/-- **The linearized Floer operator at a nondegenerate orbit is invertible.** Let `x` be a
+one-periodic orbit of a one-periodic, jointly `C³` time-dependent Hamiltonian `H` whose suspended
+vector field is globally Lipschitz, with `x(0)` a nondegenerate fixed point of the time-one map,
+and let `J_t(y)` be a family of almost complex structures. Suppose that along `x` the structures
+`J_t(x(t))` have a unitary frame: a `C²` one-periodic family of invertible maps `Φ_t : F → V` from
+a finite-dimensional complex inner product space, carrying `Im ⟪·, ·⟫` to `ω` and `i` to
+`J_t(x(t))`. Then for every `2 ≤ p < ∞`, at the stationary cylinder `u(s, t) = x(t)`, the
+realization `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` of the linearized Floer operator is an
+isomorphism of Banach spaces. -/
+theorem isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
-    (ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).range = ⊤ := by
-  have hH₂ : ContDiff ℝ 2 (Function.uncurry H) := hH.of_le (by norm_num)
-  have hΦd : Differentiable ℝ Φ := hΦ.differentiable (by norm_num)
+    (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).IsInvertible := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hJc := continuous_toContinuousLinearMap_of_frame hΦ hΦi hΦJ
-  have hSc := ω.continuous_fderiv_hamiltonianVectorField_comp hH₂ hxc
-  -- `D_u` is the stationary cylinder operator `∂s + J_t(x(t)) (∂t - S_t)`, with closed range.
-  rw [floerSobolevOperator_def, floerJetCoeff_eq_stationaryJetCoeff ω J H hx,
-    ← Floer.stationarySobolevOperator_def, LinearMap.range_eq_top]
-  set D := Floer.stationarySobolevOperator (fun t ↦ J t (x t))
-    fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)
-  have hclosed : IsClosed (Set.range D) := Floer.isClosed_range_stationarySobolevOperator
-    (fun t ↦ ω.compatible_of_isInvertible_of_forall_eq_im_inner (hΦi t) (hΦω t) (hΦJ t)) hJc
-    (fun t ↦ ω.apply_fderiv_hamiltonianVectorField_add
-      (hH₂.comp (contDiff_prodMk_right t)).contDiffAt) hSc
-    (ω.det_one_sub_dysonSeriesLeft_ne_zero_of_isNondegenerateFixedPt hX hH₂ hx hnd)
-  -- The loop `S'` in the frame, and the stationary cylinder operator `D_F = ∂s + i (∂t - S')`.
+  -- Read in the frame, `S_t = dX_{H_t}(x(t))` is a loop `S'` whose stationary cylinder operator
+  -- `∂s + i (∂t - S')` is invertible.
   obtain ⟨S', hS'f, hS'₁, hS'ω, hdet⟩ :=
     exists_loop_eq_trivializedCoeff_of_isNondegenerateFixedPt ω hX hH hHp hx hxp hΦ hΦp hΦi hΦω hnd
-  set DF := Floer.stationarySobolevOperator (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-    fun t : ℝ ↦ S' t
-  -- Multiplication by the frame, which maps `L²(F)` onto `L²(V)`.
-  set mult := Lp.operatorMultiplication 2 ((memLp_top_comp_snd hΦd.continuous).toLp _)
-  have hmult (f : Lp F 2 stripMeasure) : mult f =ᵐ[stripMeasure] fun z ↦ Φ z.2 (f z) := by
-    filter_upwards [Lp.operatorMultiplication_ae ((memLp_top_comp_snd hΦd.continuous).toLp _) f,
-      (memLp_top_comp_snd hΦd.continuous).coeFn_toLp] with z h₁ h₂
-    rw [h₁, h₂]
-  -- `D_u (Φ ζ) = Φ (D_F ζ)` for every test section `ζ` of `F`.
-  have hgen (ζ : testSection F) :
-      mult (DF ⟨jetLp 2 (testSection F) ζ, jetLp_mem_jetClosure ζ⟩) ∈ Set.range D := by
-    have hζ := (mem_testSection_iff.1 ζ.property).1
-    have hξ := frame_mem_testSection (Φ := fun w : ℝ × ℝ ↦ Φ w.2)
-      (hΦ.comp contDiff_snd) (fun _ t ↦ hΦp t) ζ.property
-    refine ⟨⟨jetLp 2 (testSection V) ⟨_, hξ⟩, jetLp_mem_jetClosure _⟩, Lp.ext ?_⟩
-    filter_upwards [Floer.stationarySobolevOperator_jetLp_ae_eq hJc hSc ⟨_, hξ⟩, hmult _,
-      Floer.stationarySobolevOperator_jetLp_ae_eq continuous_const hS'₁.continuous ζ]
-      with z h₁ h₂ h₃
-    rw [h₁, h₂, h₃, Floer.stationaryCylinderOperator_frame_apply
-        (J₀ := fun _ ↦ AlmostComplexStructure.ofComplexModule F) (hΦd z.2) (hΦi z.2)
-        (fun v ↦ by simp [hΦJ, AlmostComplexStructure.ofComplexModule_apply])
-        ((hζ.differentiable (by norm_num)) z), hS'f]
-  -- The frame carries the range of `D_F`, which is all of `L²(F)`, into the closed range of
-  -- `D_u`, since the jets of test sections are dense in `W^{1,2}`.
-  intro g
-  obtain ⟨f, rfl⟩ := surjective_operatorMultiplication_comp_snd hΦd.continuous hΦi g
-  obtain ⟨ξ, rfl⟩ := (Floer.bijective_stationarySobolevOperator_ofComplexModule hS'₁ hS'ω hdet).2 f
-  refine StripSobolev.jetClosure_induction (hclosed.preimage (mult.continuous.comp DF.continuous))
-    (fun ζ ↦ ?_) ξ
-  rw [StripSobolev.toJetClosure_apply]
-  exact hgen ζ
+  have hF := Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hS'₁ hS'ω hdet hp hpt
+  rw [hS'f, funext (Floer.stationaryJetCoeff_eq_firstOrderJetCoeff _ _)] at hF
+  -- `D_u` is `∂s + J_t(x(t)) (∂t - S_t)`, which the frame carries to `∂s + i (∂t - S')`.
+  have hM := Floer.memLp_stationaryJetCoeff (continuous_toContinuousLinearMap_of_frame hΦ hΦi hΦJ)
+    (ω.continuous_fderiv_hamiltonianVectorField_comp (hH.of_le (by norm_num)) hxc)
+  rw [funext (Floer.stationaryJetCoeff_eq_firstOrderJetCoeff _ _)] at hM
+  rw [floerSobolevOperator_def, floerJetCoeff_eq_stationaryJetCoeff ω J H hx,
+    funext (Floer.stationaryJetCoeff_eq_firstOrderJetCoeff _ _)]
+  exact (isInvertible_jetOperator_firstOrderJetCoeff_trivializedCoeff_iff hΦ hΦp hΦi
+    (J := fun t ↦ (J t (x t)).toLinearMap.toContinuousLinearMap)
+    (J₀ := fun _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+    (fun t ↦ ContinuousLinearMap.ext fun v ↦ by
+      simp [hΦJ, AlmostComplexStructure.ofComplexModule_apply])
+    (S := fun z ↦ fderiv ℝ (ω.hamiltonianVectorField (H z.2)) (x z.2)) hM).1 hF
 
 include hH hHp hx hxp hΦ hΦp hΦi hΦω hΦJ in
-/-- **The linearized Floer operator at a nondegenerate orbit is invertible.** Under the hypotheses
-of `TauCeti.SymplecticForm.range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt_of_frame`,
-the realization `D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the linearized Floer operator at the
-stationary cylinder `u(s, t) = x(t)` is an isomorphism of Banach spaces. -/
-theorem isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame
+/-- **The linearized Floer operator at a nondegenerate orbit is onto.** Under the hypotheses of
+`TauCeti.SymplecticForm.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame`, for
+every `2 ≤ p < ∞` the realization `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` of the linearized
+Floer operator at the stationary cylinder `u(s, t) = x(t)` is onto. -/
+theorem range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt_of_frame
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
-    (ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).IsInvertible :=
-  ⟨.ofBijective _ (ker_floerSobolevOperator_eq_bot_of_isNondegenerateFixedPt ω hX
-      (hH.of_le (by norm_num)) hx (continuous_toContinuousLinearMap_of_frame hΦ hΦi hΦJ)
-      (fun t ↦ ω.compatible_of_isInvertible_of_forall_eq_im_inner (hΦi t) (hΦω t) (hΦJ t)) hnd)
-    (range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt_of_frame ω hX hH hHp hx hxp hΦ
-      hΦp hΦi hΦω hΦJ hnd),
-    ContinuousLinearEquiv.coe_ofBijective ..⟩
+    (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).range = ⊤ :=
+  LinearMap.range_eq_top.2 (isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame
+    ω hX hH hHp hx hxp hΦ hΦp hΦi hΦω hΦJ hp hpt hnd).surjective
 
 end Frame
 
@@ -244,29 +207,21 @@ form `ω` is `Im ⟪·, ·⟫`, and let `x` be a one-periodic orbit of a one-per
 time-dependent Hamiltonian `H` whose suspended vector field is globally Lipschitz, with `x(0)` a
 nondegenerate fixed point of the time-one map. At the stationary cylinder `u(s, t) = x(t)`, with
 the complex structure `i`, the realization `D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` of the
-linearized Floer operator is an isomorphism of Banach spaces for every `2 ≤ p < ∞`. For `p = 2`
-this is the case of the identity frame of
-`TauCeti.SymplecticForm.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame`; for
-`p > 2` it is `TauCeti.SymplecticForm.isInvertible_floerSobolevOperator_comp_snd`, since
-`dX_{H_t}(x(t))` has a nondegenerate return map. -/
+linearized Floer operator is an isomorphism of Banach spaces for every `2 ≤ p < ∞`. This is the
+case of the identity frame of
+`TauCeti.SymplecticForm.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame`. -/
 theorem isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     (ω.floerSobolevOperator p
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).IsInvertible := by
-  rcases hp.eq_or_lt with rfl | hp
-  · exact isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame ω hX hH hHp hx hxp
-      (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (Φ := fun _ ↦ ContinuousLinearMap.id ℝ F) contDiff_const (fun _ ↦ rfl)
-      (fun _ ↦ ⟨.refl ℝ F, rfl⟩) (fun _ ↦ hω)
-      (fun _ v ↦ AlmostComplexStructure.ofComplexModule_apply v) hnd
-  lift p to ℝ≥0 using hpt
-  exact ω.isInvertible_floerSobolevOperator_comp_snd hω hH hHp
-    (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx) hxp
-    (ω.det_one_sub_dysonSeriesLeft_ne_zero_of_isNondegenerateFixedPt hX (hH.of_le (by norm_num))
-      hx hnd) (mod_cast hp)
+        (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).IsInvertible :=
+  isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame ω hX hH hHp hx hxp
+    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (Φ := fun _ ↦ ContinuousLinearMap.id ℝ F) contDiff_const (fun _ ↦ rfl)
+    (fun _ ↦ ⟨.refl ℝ F, rfl⟩) (fun _ ↦ hω)
+    (fun _ v ↦ AlmostComplexStructure.ofComplexModule_apply v) hp hpt hnd
 
 include hH hHp hx hxp in
 /-- **The linearized Floer operator at a nondegenerate orbit is onto in a unitary trivialization.**
@@ -281,11 +236,9 @@ theorem range_floerSobolevOperator_eq_top_of_isNondegenerateFixedPt
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     (ω.floerSobolevOperator p
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).range = ⊤ := by
-  obtain ⟨e, he⟩ :=
-    isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt ω hX hH hHp hx hxp hω hnd hp hpt
-  rw [← he]
-  exact LinearMap.range_eq_top.2 e.surjective
+        (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).range = ⊤ :=
+  LinearMap.range_eq_top.2 (isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt
+    ω hX hH hHp hx hxp hω hnd hp hpt).surjective
 
 end Unitary
 
@@ -309,17 +262,18 @@ frame `Φ : F ≃ E` from a finite-dimensional complex inner product space: `Φ 
 time-dependent Hamiltonian `H` whose suspended vector field is globally Lipschitz, with `x(0)` a
 nondegenerate fixed point of the time-one map, and let `J_t(y)` be a family of almost complex
 structures such that along `x` the structures `J_t(x(t))` are `ω`-compatible, one-periodic and `C²`
-in `t`. Then at the stationary cylinder `u(s, t) = x(t)` the realization
-`D_u : W^{1,2}(ℝ × S¹, E) → L²(ℝ × S¹, E)` of the linearized Floer operator is an isomorphism of
+in `t`. Then for every `2 ≤ p < ∞`, at the stationary cylinder `u(s, t) = x(t)`, the realization
+`D_u : W^{1,p}(ℝ × S¹, E) → Lᵖ(ℝ × S¹, E)` of the linearized Floer operator is an isomorphism of
 Banach spaces. -/
 theorem isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible
     {J₀ : AlmostComplexStructure E} (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w) {Φ : F ≃L[ℝ] E}
     (hΦ : ∀ v, Φ (Complex.I • v) = J₀ (Φ v)) (hΦω : ∀ v w, ω (Φ v) (Φ w) = (inner ℂ v w).im)
     (hJx : ∀ t, ω.Compatible (J t (x t)))
     (hJx₂ : ContDiff ℝ 2 fun t ↦ (J t (x t)).toLinearMap.toContinuousLinearMap)
-    (hJxp : Periodic (fun t ↦ J t (x t)) 1)
+    (hJxp : Periodic (fun t ↦ J t (x t)) 1) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p)
+    (hpt : p ≠ ∞)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, E) (ω.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
-    (ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+    (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).IsInvertible :=
   -- The frame of `J_t(x(t))` is `Ψ_t Φ`, for the unitary frames `Ψ_t` of the loop.
   isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame ω hX hH hHp hx hxp
@@ -328,7 +282,7 @@ theorem isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatibl
     (fun t ↦ congrArg (fun J' ↦ ω.unitaryFrame J' ∘L (Φ : F →L[ℝ] E)) (hJxp t))
     (fun t ↦ (hJx t).isInvertible_unitaryFrame.comp ⟨Φ, rfl⟩)
     (fun t v w ↦ by simp [(hJx t).apply_unitaryFrame_unitaryFrame hg, hΦω])
-    (fun t v ↦ by simp [(hJx t).apply_unitaryFrame hg, hΦ]) hnd
+    (fun t v ↦ by simp [(hJx t).apply_unitaryFrame hg, hΦ]) hp hpt hnd
 
 end CompatibleLoop
 
@@ -357,7 +311,7 @@ theorem isInvertible_stationarySobolevOperator_of_compatible (ω : SymplecticFor
     hx hxp (J := fun t _ ↦ J₁ t) (ω.apply_ofComplexModule_eq_inner hω)
     (Φ := ContinuousLinearEquiv.refl ℝ F)
     (fun v ↦ by simp [AlmostComplexStructure.ofComplexModule_apply]) (fun v w ↦ by simp [hω])
-    hJ₁ hJ₁₂ hJ₁p hnd
+    hJ₁ hJ₁₂ hJ₁p (p := 2) le_rfl ENNReal.ofNat_ne_top hnd
   rwa [floerSobolevOperator_def, floerJetCoeff_eq_stationaryJetCoeff ω (fun t _ ↦ J₁ t) H hx,
     ← Floer.stationarySobolevOperator_def] at h
 
