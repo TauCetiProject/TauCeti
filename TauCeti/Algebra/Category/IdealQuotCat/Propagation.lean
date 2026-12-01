@@ -86,7 +86,7 @@ theorem propagatedCondition_def (X : IdealQuotCat R M) :
 
 /-- Successive quotient reduction maps a propagated condition onto the target condition.
 No linearity assumption on `F` is needed. -/
-theorem map_propagatedCondition_eq {X Y : IdealQuotCat R M}
+theorem map_propagatedCondition_scalarHom_one {X Y : IdealQuotCat R M}
     (h : X.ideal ≤ Y.ideal.colon {1}) :
     (propagatedCondition ρ F L X).map (F.map ((toRep ρ).map (scalarHom 1 h))).hom =
       propagatedCondition ρ F L Y := by

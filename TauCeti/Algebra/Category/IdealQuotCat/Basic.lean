@@ -24,6 +24,8 @@ injective morphisms. Over a local ring with maximal ideal `𝔪 = (ϖ)` these in
 `ϖ ^ (j - i) : T ⧸ 𝔪 ^ i T → T ⧸ 𝔪 ^ j T` for free `T`, `i ≤ j` and `ϖ ^ (j - 1) ≠ 0`
 (`Ideal.smulMapQ_injective_pow`). The functor to representations records that the morphisms are
 equivariant for an action on `T` by `R`-linear maps.
+The equivariant coefficient projection `T → T ⧸ I T` is the map along which local conditions
+are propagated.
 
 ## Main definitions
 
@@ -34,12 +36,17 @@ equivariant for an action on `T` by `R`-linear maps.
 * `TauCeti.IdealQuotCat.toRep`: for a representation `ρ` of a monoid `G` on `M`, the faithful
   functor `I ↦ M ⧸ I M` to representations of `G`; the morphisms of `Quot_R(M)` are
   `G`-equivariant.
+* `Representation.idealQuotientProjection`: the equivariant projection `M → M ⧸ I M`.
 
 ## Main results
 
 * `TauCeti.IdealQuotCat.exists_eq_scalarHom`: every morphism is given by a scalar.
 * `TauCeti.IdealQuotCat.scalarHom_comp_scalarHom`: `r` followed by `s` is `s * r`.
 * `TauCeti.IdealQuotCat.scalarHom_one`: the scalar `1` gives the identity.
+* `Representation.idealQuotientProjection_comp_map_scalarHom`: the scalar compatibility square
+  for coefficient projections.
+* `Representation.existsUnique_idealQuotientProjection_comp`: an equivariant map killing `I M`
+  factors uniquely through the coefficient projection `M → M ⧸ I M`.
 
 ## References
 
@@ -160,6 +167,12 @@ theorem toRep_map_hom_apply (f : X ⟶ Y) (x : M ⧸ X.ideal • (⊤ : Submodul
     ((toRep ρ).map f).hom x = f.hom x :=
   (rfl)
 
+/-- The representation functor preserves the underlying linear map of a quotient morphism. -/
+@[simp]
+theorem toRep_map_hom_toLinearMap (f : X ⟶ Y) :
+    ((toRep ρ).map f).hom.toLinearMap = f.hom :=
+  (rfl)
+
 instance : (toRep ρ).Faithful where
   map_injective {X Y _ _} h := hom_ext <| LinearMap.ext fun x ↦
     congrArg (fun φ : (toRep ρ).obj X ⟶ (toRep ρ).obj Y ↦ φ.hom x) h
@@ -200,9 +213,9 @@ theorem idealQuotientProjection_comp_map_scalarHom {X Y : IdealQuotCat R M} (r :
       (r • 𝟙 (Rep.of ρ)) ≫ idealQuotientProjection ρ Y := by
   apply Rep.hom_ext
   apply IntertwiningMap.ext
-  -- `toRep_map_hom_apply` is pointwise; identify its linear map to use the quotient square.
-  change Ideal.smulMapQ M r h ∘ₗ (X.ideal • (⊤ : Submodule R M)).mkQ =
-    (Y.ideal • (⊤ : Submodule R M)).mkQ ∘ₗ (r • LinearMap.id)
+  simp only [Rep.hom_comp_toLinearMap, toRep_map_hom_toLinearMap, hom_scalarHom,
+    idealQuotientProjection_hom_toLinearMap, Rep.smul_hom, IntertwiningMap.toLinearMap_smul,
+    Rep.hom_id, IntertwiningMap.toLinearMap_id]
   exact Ideal.smulMapQ_comp_mkQ h
 
 /-- An equivariant map killing `IM` factors uniquely through coefficient reduction. -/
