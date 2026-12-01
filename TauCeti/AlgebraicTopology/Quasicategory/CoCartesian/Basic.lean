@@ -227,6 +227,17 @@ lemma ofEdgeEq_homotopy {p : X ⟶ S} {s t : S _⦋0⦌} {e e' : Edge s t}
     (T : CoCartesianTransport p e) (h : e = e') :
     (T.ofEdgeEq h).homotopy = T.homotopy := (rfl)
 
+@[simp]
+lemma ofEdgeEq_rfl {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t} (T : CoCartesianTransport p e) :
+    T.ofEdgeEq rfl = T :=
+  ext rfl
+
+@[simp]
+lemma ofEdgeEq_ofEdgeEq {p : X ⟶ S} {s t : S _⦋0⦌} {e e' e'' : Edge s t}
+    (T : CoCartesianTransport p e) (h : e = e') (k : e' = e'') :
+    (T.ofEdgeEq h).ofEdgeEq k = T.ofEdgeEq (h.trans k) :=
+  ext rfl
+
 /-- Along an isomorphism `p`, every edge `e` of the base has a coCartesian transport: the
 fibers are terminal, and the homotopy is `e` lifted along the inverse of `p`. -/
 noncomputable def ofIsIso (p : X ⟶ S) [IsIso p] {s t : S _⦋0⦌} (e : Edge s t) :

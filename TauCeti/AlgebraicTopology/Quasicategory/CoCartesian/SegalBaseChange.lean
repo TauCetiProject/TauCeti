@@ -35,9 +35,9 @@ namespace TauCeti
 lemma Assoc.edgeMk_ρ_map_toFinPointed (a : Assoc.{u}) (i : Fin a.len) :
     (nerve.edgeMk (Assoc.ρ i)).map (nerveMap Assoc.toFinPointed) =
       nerve.edgeMk (FinPointed.ρ (n := FinPointed.mk a.len) i) := by
-  apply nerve.homEquiv.injective
-  erw [nerve.homEquiv_edgeMk_map_nerveMap, nerve.homEquiv_edgeMk]
-  simp only [Assoc.toFinPointed_map, Assoc.ρ_base]
+  rw [nerve.edgeMk_map_nerveMap]
+  ext
+  simp [Assoc.toFinPointed_map]
   rfl
 
 /-- The left-module operator projection maps to the designated finite pointed projection. -/
@@ -45,9 +45,9 @@ lemma Assoc.edgeMk_ρ_map_toFinPointed (a : Assoc.{u}) (i : Fin a.len) :
 lemma LM.edgeMk_ρ_map_toFinPointed (a : LM.{u}) (i : Fin a.len) :
     (nerve.edgeMk (LM.ρ i)).map (nerveMap LM.toFinPointed) =
       nerve.edgeMk (FinPointed.ρ (n := FinPointed.mk a.len) i) := by
-  apply nerve.homEquiv.injective
-  erw [nerve.homEquiv_edgeMk_map_nerveMap, nerve.homEquiv_edgeMk]
-  simp only [LM.toFinPointed_map, LM.ρ_toAssoc, Assoc.ρ_base]
+  rw [nerve.edgeMk_map_nerveMap]
+  ext
+  simp [LM.toFinPointed_map]
   rfl
 
 variable {X X' : SSet.{u}} {p : X ⟶ nerve FinPointed.{u}} {t : X' ⟶ X}
@@ -62,7 +62,7 @@ theorem Assoc.exists_isCategoricalEquivalence_piFunctor_of_isPullback
     (hT : QCat.IsCategoricalEquivalence
       (X := ⟨fiber p (FinPointed.mk a.len).vertex, inferInstance⟩)
       (Y := ⟨∏ᶜ fun _ : Fin a.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
-      (ObjectProperty.homMk (segalMap T))) :
+      (ObjectProperty.homMk (CoCartesianTransport.piFunctor T))) :
     letI : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
     ∃ U : ∀ i : Fin a.len, CoCartesianTransport p' (nerve.edgeMk (Assoc.ρ i)),
       QCat.IsCategoricalEquivalence
@@ -76,7 +76,7 @@ theorem Assoc.exists_isCategoricalEquivalence_piFunctor_of_isPullback
         (ObjectProperty.homMk (CoCartesianTransport.piFunctor U)) := by
   exact CoCartesianTransport.exists_isCategoricalEquivalence_piFunctor_of_isPullback
     (fun i ↦ nerve.edgeMk (Assoc.ρ i)) (Assoc.edgeMk_ρ_map_toFinPointed a) T sq
-    (by rwa [segalMap_eq_piFunctor] at hT)
+    hT
 
 /-- A Segal family over finite pointed sets restricts to the projections of `LM`, giving a
 categorical equivalence to the product of the fibres over the individual output colors. -/
@@ -88,7 +88,7 @@ theorem LM.exists_isCategoricalEquivalence_piFunctor_of_isPullback
     (hT : QCat.IsCategoricalEquivalence
       (X := ⟨fiber p (FinPointed.mk a.len).vertex, inferInstance⟩)
       (Y := ⟨∏ᶜ fun _ : Fin a.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
-      (ObjectProperty.homMk (segalMap T))) :
+      (ObjectProperty.homMk (CoCartesianTransport.piFunctor T))) :
     letI : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
     ∃ U : ∀ i : Fin a.len, CoCartesianTransport p' (nerve.edgeMk (LM.ρ i)),
       QCat.IsCategoricalEquivalence
@@ -103,6 +103,6 @@ theorem LM.exists_isCategoricalEquivalence_piFunctor_of_isPullback
         (ObjectProperty.homMk (CoCartesianTransport.piFunctor U)) := by
   exact CoCartesianTransport.exists_isCategoricalEquivalence_piFunctor_of_isPullback
     (fun i ↦ nerve.edgeMk (LM.ρ i)) (LM.edgeMk_ρ_map_toFinPointed a) T sq
-    (by rwa [segalMap_eq_piFunctor] at hT)
+    hT
 
 end TauCeti

@@ -66,8 +66,9 @@ simplicial set.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
-* `CategoryTheory.nerveMap_app_nerveEquiv_symm`: the map of nerves induced by a functor sends the
-  vertex of an object to the vertex of its image.
+* `CategoryTheory.nerveMap_app_nerveEquiv_symm`, `CategoryTheory.nerve.edgeMk_map_nerveMap`: the
+  map of nerves induced by a functor sends the vertex of an object and the edge of a morphism to
+  those of their images.
 -/
 
 public section
@@ -437,5 +438,14 @@ namespace CategoryTheory
 lemma nerveMap_app_nerveEquiv_symm {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
     (X : C) : (nerveMap F).app (Opposite.op ⦋0⦌) (nerveEquiv.symm X) = nerveEquiv.symm (F.obj X) :=
   nerveMap_app_mk₀ F X
+
+/-- The map of nerves induced by a functor `F` sends the edge of a morphism `f` to the edge of
+`F.map f`, with endpoints identified by `nerveMap_app_nerveEquiv_symm`. -/
+lemma nerve.edgeMk_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
+    {X Y : C} (f : X ⟶ Y) :
+    (nerve.edgeMk f).map (nerveMap F) =
+      (nerve.edgeMk (F.map f)).ofEq (nerveMap_app_nerveEquiv_symm F X).symm
+        (nerveMap_app_nerveEquiv_symm F Y).symm :=
+  SSet.Edge.ext (nerveMap_app_mk₁ F f)
 
 end CategoryTheory

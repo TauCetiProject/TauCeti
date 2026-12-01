@@ -136,36 +136,38 @@ lemma piFunctor_π {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
 
 /-- The product of the pulled-back transports agrees with the original product map under
 the source and target fibre comparisons. -/
-@[reassoc]
-lemma piFunctor_baseChange_hom {ι : Type v} [HasProductsOfShape ι SSet.{u}]
-    {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌}
+@[reassoc (attr := simp)]
+lemma piFunctor_baseChange_hom {ι : Type v} {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌}
     {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p ((e i).map b))
-    (sq : IsPullback t p' p b) :
+    (sq : IsPullback t p' p b) [HasProduct fun i ↦ (fiber p' (r i) : SSet)]
+    [HasProduct fun i ↦ (fiber p (b.app _ (r i)) : SSet)] :
     piFunctor (fun i ↦ (T i).baseChange sq) ≫
-        (Pi.mapIso fun i ↦ fiber.isoOfIsPullback sq (r i)).hom =
+        Limits.Pi.map (fun i ↦ (fiber.isoOfIsPullback sq (r i)).hom) =
       (fiber.isoOfIsPullback sq s).hom ≫ piFunctor T := by
   apply Pi.hom_ext
   intro i
   simp
 
 /-- Equivalently, the pulled-back product map is conjugation by the fibre isomorphisms. -/
-lemma piFunctor_baseChange {ι : Type v} [HasProductsOfShape ι SSet.{u}]
-    {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌}
+lemma piFunctor_baseChange {ι : Type v} {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌}
     {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p ((e i).map b))
-    (sq : IsPullback t p' p b) :
+    (sq : IsPullback t p' p b) [HasProduct fun i ↦ (fiber p' (r i) : SSet)]
+    [HasProduct fun i ↦ (fiber p (b.app _ (r i)) : SSet)] :
     piFunctor (fun i ↦ (T i).baseChange sq) =
       (fiber.isoOfIsPullback sq s).hom ≫ piFunctor T ≫
-        (Pi.mapIso fun i ↦ fiber.isoOfIsPullback sq (r i)).inv := by
-  rw [← cancel_mono (Pi.mapIso fun i ↦ fiber.isoOfIsPullback sq (r i)).hom]
-  simp [piFunctor_baseChange_hom]
+        Limits.Pi.map (fun i ↦ (fiber.isoOfIsPullback sq (r i)).inv) := by
+  apply Pi.hom_ext
+  intro i
+  simp [baseChange_functor]
 
 /-- For an inner fibration, change of base preserves and reflects the assertion that a
 family of chosen transports gives a categorical equivalence to the product of its target
 fibres. The pulled-back map is an inner fibration by stability under base change. -/
 lemma isCategoricalEquivalence_piFunctor_baseChange_iff [InnerFibration p]
-    {ι : Type v} [HasProductsOfShape ι SSet.{u}]
-    {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌} {e : ∀ i, Edge s (r i)}
-    (T : ∀ i, CoCartesianTransport p ((e i).map b)) (sq : IsPullback t p' p b) :
+    {ι : Type v} {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌} {e : ∀ i, Edge s (r i)}
+    (T : ∀ i, CoCartesianTransport p ((e i).map b)) (sq : IsPullback t p' p b)
+    [HasProduct fun i ↦ (fiber p' (r i) : SSet)]
+    [HasProduct fun i ↦ (fiber p (b.app _ (r i)) : SSet)] :
     letI : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
     QCat.IsCategoricalEquivalence
         (X := ⟨fiber p' s, inferInstance⟩)
@@ -180,37 +182,30 @@ lemma isCategoricalEquivalence_piFunctor_baseChange_iff [InnerFibration p]
     ObjectProperty.isoMk _ (fiber.isoOfIsPullback sq s)
   let c : (⟨∏ᶜ fun i ↦ (fiber p' (r i) : SSet), inferInstance⟩ : QCat) ≅
       ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩ :=
-    ObjectProperty.isoMk _ (Pi.mapIso fun i ↦ fiber.isoOfIsPullback sq (r i))
+    ObjectProperty.isoMk _
+      (HasLimit.isoOfNatIso (Discrete.natIso fun i ↦ fiber.isoOfIsPullback sq (r i.as)))
   let f := ObjectProperty.homMk (X := (⟨fiber p (b.app _ s), inferInstance⟩ : QCat))
     (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩) (piFunctor T)
   have hw : ObjectProperty.homMk (piFunctor (fun i ↦ (T i).baseChange sq)) =
       a.hom ≫ f ≫ c.inv :=
     ObjectProperty.hom_ext _ (piFunctor_baseChange T sq)
+  rw [hw]
   constructor
   · intro h
-    have h' := (QCat.IsCategoricalEquivalence.of_isIso a.inv).comp
-      (h.comp (QCat.IsCategoricalEquivalence.of_isIso c.hom))
-    rw [hw] at h'
-    have he : a.inv ≫ (a.hom ≫ f ≫ c.inv) ≫ c.hom = f := by
-      apply ObjectProperty.hom_ext
-      erw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom]
-      simp [Category.assoc]
-    rw [he] at h'
-    exact h'
+    exact (QCat.IsCategoricalEquivalence.of_isIso c.inv).of_comp_right
+      ((QCat.IsCategoricalEquivalence.of_isIso a.hom).of_comp_left h)
   · intro h
-    rw [hw]
     exact (QCat.IsCategoricalEquivalence.of_isIso a.hom).comp
       (h.comp (QCat.IsCategoricalEquivalence.of_isIso c.inv))
 
 /-- A family whose edges match under a pullback admits pulled-back transports giving a
 categorical equivalence whenever its original product map is a categorical equivalence. -/
 theorem exists_isCategoricalEquivalence_piFunctor_of_isPullback [InnerFibration p]
-    {ι : Type v} [HasProductsOfShape ι SSet.{u}]
-    {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌}
+    {ι : Type v} {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌}
     (e' : ∀ i, Edge s (r i)) {e : ∀ i, Edge (b.app _ s) (b.app _ (r i))}
     (he : ∀ i, (e' i).map b = e i) (T : ∀ i, CoCartesianTransport p (e i))
-    (sq : IsPullback t p' p b)
+    (sq : IsPullback t p' p b) [HasProduct fun i ↦ (fiber p' (r i) : SSet)]
+    [HasProduct fun i ↦ (fiber p (b.app _ (r i)) : SSet)]
     (hT : QCat.IsCategoricalEquivalence
       (X := ⟨fiber p (b.app _ s), inferInstance⟩)
       (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩)

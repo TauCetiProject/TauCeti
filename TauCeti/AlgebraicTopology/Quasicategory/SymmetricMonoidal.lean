@@ -22,11 +22,11 @@ tensor product. The fiber `C_⟨0⟩` is contractible, and the functor associate
 `⟨0⟩ ⟶ ⟨1⟩` picks out the unit.
 
 The functors `(ρ i)_!` are given by coCartesian transports (`SSet.CoCartesianTransport`), and the
-Segal condition asks for transports along the projections whose product is a categorical
-equivalence. Associated functors are unique up to equivalence
-(`SSet.CoCartesianTransport.exists_isEquivalence`), so the Segal maps of two choices of transports
-are equivalent in the functor quasicategory, and the Segal condition does not depend on the choice
-of transports (`SSet.isSegal_iff_isCategoricalEquivalence_segalMap`).
+Segal condition asks for transports along the projections whose product, the Segal map
+`SSet.CoCartesianTransport.piFunctor T`, is a categorical equivalence. Associated functors are
+unique up to equivalence (`SSet.CoCartesianTransport.exists_isEquivalence`), so the Segal maps of
+two choices of transports are equivalent in the functor quasicategory, and the Segal condition
+does not depend on the choice of transports (`SSet.isSegal_iff_isCategoricalEquivalence_segalMap`).
 
 A symmetric monoidal functor between symmetric monoidal quasicategories `p` and `q` is a map
 `C^⊗ ⟶ D^⊗` over `N(Fin_*)` preserving coCartesian edges; a lax symmetric monoidal functor is only
@@ -35,8 +35,6 @@ required to preserve the coCartesian edges lying over inert maps, that is, it is
 
 ## Main definitions
 
-* `SSet.segalMap T`: the map `C_⟨n⟩ ⟶ ∏_{i < n} C_⟨1⟩` given by transports `T` along the inert
-  projections.
 * `SSet.IsSegal p`: the Segal condition.
 * `SSet.SymmetricMonoidal p`: the coCartesian fibration `p` over `N(Fin_*)` satisfies the Segal
   condition.
@@ -75,26 +73,7 @@ namespace SSet
 
 variable {X Y Z : SSet.{u}}
 
-/-- The Segal map `C_⟨n⟩ ⟶ ∏_{i < n} C_⟨1⟩` of a map `p : C^⊗ ⟶ N(Fin_*)`, given by
-coCartesian transports `T i` along the inert projections `ρ i : ⟨n⟩ ⟶ ⟨1⟩`: its components are
-the functors `(ρ i)_!` associated to them. -/
-noncomputable def segalMap {p : X ⟶ nerve FinPointed.{u}} {n : FinPointed.{u}}
-    (T : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i))) :
-    (fiber p n.vertex : SSet) ⟶
-      ∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet) :=
-  CoCartesianTransport.piFunctor T
-
-/-- The Segal map is the product map of its family of chosen transports. -/
-lemma segalMap_eq_piFunctor {p : X ⟶ nerve FinPointed.{u}} {n : FinPointed.{u}}
-    (T : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i))) :
-    segalMap T = CoCartesianTransport.piFunctor T := (rfl)
-
-@[reassoc (attr := simp)]
-lemma segalMap_π {p : X ⟶ nerve FinPointed.{u}} {n : FinPointed.{u}}
-    (T : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i)))
-    (i : Fin n.len) :
-    segalMap T ≫ Pi.π _ i = (T i).functor := by
-  exact CoCartesianTransport.piFunctor_π T i
+open CoCartesianTransport (piFunctor piFunctor_π)
 
 /-- The Segal condition on an inner fibration `p : C^⊗ ⟶ N(Fin_*)`: for every `n` there are
 coCartesian transports along the inert projections `ρ i : ⟨n⟩ ⟶ ⟨1⟩` whose Segal map
@@ -104,14 +83,14 @@ def IsSegal (p : X ⟶ nerve FinPointed.{u}) [InnerFibration p] : Prop :=
     ∃ T : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i)),
     QCat.IsCategoricalEquivalence (X := ⟨fiber p n.vertex, inferInstance⟩)
       (Y := ⟨∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
-      (ObjectProperty.homMk (segalMap T))
+      (ObjectProperty.homMk (piFunctor T))
 
 lemma isSegal_iff (p : X ⟶ nerve FinPointed.{u}) [InnerFibration p] :
     IsSegal p ↔ ∀ n : FinPointed.{u},
       ∃ T : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i)),
       QCat.IsCategoricalEquivalence (X := ⟨fiber p n.vertex, inferInstance⟩)
         (Y := ⟨∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
-        (ObjectProperty.homMk (segalMap T)) :=
+        (ObjectProperty.homMk (piFunctor T)) :=
   Iff.rfl
 
 /-! ### Independence of the choice of transports -/
@@ -124,16 +103,21 @@ equivalence of the functor quasicategory: its components are the equivalences
 theorem exists_isEquivalence_segalMap {p : X ⟶ nerve FinPointed.{u}} [InnerFibration p]
     {n : FinPointed.{u}}
     (T T' : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i))) :
-    ∃ α : Edge ((ihomObj₀Equiv (fiber p n.vertex : SSet) _).symm (segalMap T))
-      ((ihomObj₀Equiv (fiber p n.vertex : SSet) _).symm (segalMap T')), α.IsEquivalence := by
+    ∃ α : Edge ((ihomObj₀Equiv (fiber p n.vertex : SSet)
+        (∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet))).symm (piFunctor T))
+      ((ihomObj₀Equiv (fiber p n.vertex : SSet)
+        (∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet))).symm (piFunctor T')),
+      α.IsEquivalence := by
   choose α hα using fun i ↦ (T i).exists_isEquivalence (T' i)
   let H (i : Fin n.len) := ihomEdgeEquiv _ _ (α i)
   -- The homotopies of the components assemble into a homotopy of Segal maps.
-  let K : Homotopy (segalMap T) (segalMap T') := .mk' (Pi.lift fun i ↦ (H i).h)
-    (Pi.hom_ext _ _ fun i ↦ by rw [Category.assoc, limit.lift_π, Fan.mk_π_app, (H i).h₀,
-      segalMap_π])
-    (Pi.hom_ext _ _ fun i ↦ by rw [Category.assoc, limit.lift_π, Fan.mk_π_app, (H i).h₁,
-      segalMap_π])
+  let K : Homotopy (piFunctor T) (piFunctor T') := .mk' (Pi.lift fun i ↦ (H i).h)
+    (Pi.hom_ext _ _ fun i ↦ by
+      rw [Category.assoc, limit.lift_π, Fan.mk_π_app, (H i).h₀]
+      exact (piFunctor_π T i).symm)
+    (Pi.hom_ext _ _ fun i ↦ by
+      rw [Category.assoc, limit.lift_π, Fan.mk_π_app, (H i).h₁]
+      exact (piFunctor_π T' i).symm)
   refine ⟨(ihomEdgeEquiv _ _).symm K,
     (Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt _).2 fun x ↦
       (Edge.isEquivalence_iff_forall_isEquivalence_map_π _).2 fun i ↦
@@ -154,7 +138,7 @@ theorem IsSegal.isCategoricalEquivalence_segalMap {p : X ⟶ nerve FinPointed.{u
     (T : ∀ i : Fin n.len, CoCartesianTransport p (nerve.edgeMk (FinPointed.ρ i))) :
     QCat.IsCategoricalEquivalence (X := ⟨fiber p n.vertex, inferInstance⟩)
       (Y := ⟨∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
-      (ObjectProperty.homMk (segalMap T)) := by
+      (ObjectProperty.homMk (piFunctor T)) := by
   obtain ⟨T', hT'⟩ := hp n
   obtain ⟨α, hα⟩ := exists_isEquivalence_segalMap T' T
   exact hT'.of_isEquivalence α hα
@@ -168,7 +152,7 @@ theorem isSegal_iff_isCategoricalEquivalence_segalMap {p : X ⟶ nerve FinPointe
     IsSegal p ↔ ∀ n : FinPointed.{u},
       QCat.IsCategoricalEquivalence (X := ⟨fiber p n.vertex, inferInstance⟩)
         (Y := ⟨∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
-        (ObjectProperty.homMk (segalMap (T n))) :=
+        (ObjectProperty.homMk (piFunctor (T n))) :=
   ⟨fun hp n ↦ hp.isCategoricalEquivalence_segalMap (T n), fun h n ↦ ⟨T n, h n⟩⟩
 
 /-- A symmetric monoidal quasicategory: a coCartesian fibration `p : C^⊗ ⟶ N(Fin_*)` satisfying
