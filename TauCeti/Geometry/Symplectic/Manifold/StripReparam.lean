@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.StripReparam
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.Surface
 
 /-!
 # The strip reparametrization keeps a product form positive on the coordinate planes
@@ -46,9 +47,11 @@ This is the positivity step of the relative adjustment in Gromov's recognition o
 symplectic `ℝ⁴` among symplectic four-manifolds standard at infinity: `M = S²`, `F` is the
 diffeomorphism of `S² × S²` built from the two families of holomorphic spheres, `ρ` is a radial
 map collapsing a small disc about `∞` (`TauCeti.radialRescale`), and the positivity of `F'^* ω` on
-both coordinate planes is the input of the mixed-wedge lemma
-(`ContinuousAlternatingMap.pairedWedge_mul_apply_pos_of_cross_eq_zero`), which makes the linear
-interpolation from `ω` to `F'^* ω` a path of symplectic forms.
+both coordinate planes is the pair of hypotheses `hβ₁`, `hβ₂` of
+`ContinuousAlternatingMap.pairedWedge_mul_apply_pos_of_cross_eq_zero` and
+`ContinuousAlternatingMap.nondegenerate_of_mem_segment` for `β = F'^* ω`. Together with
+`β ∧ β > 0` and the cross conditions, they make every form on the segment from `ω` to `F'^* ω`
+nondegenerate.
 
 ## References
 
@@ -82,19 +85,10 @@ theorem eval₂_prod_mfderiv_stripReparam_inl_of_mem_right (v v' : TangentSpace 
         (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v', 0)) =
       σ.eval₂ (F (z, ρ w)).1 (mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v)
         (mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v') := by
-  -- The tangent vectors of `M × M` are pairs in `E × E`, but `0` and `map_zero` are stated for the
-  -- tangent spaces, whose instances agree with those of `E` only up to unfolding; hence `erw`.
-  have h₁ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v, 0) =
-      ((mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v, 0) : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_right hU hw hF hρ, map_zero, map_zero, add_zero]
-    rfl
-  have h₂ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v', 0) =
-      ((mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v', 0) : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_right hU hw hF hρ, map_zero, map_zero, add_zero]
-    rfl
-  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply]
-  erw [h₁, h₂, SmoothBundleForm.eval₂_self, add_zero]
-  rw [stripReparam_of_mem_right hw]
+  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply,
+    mfderiv_stripReparam_inl_of_mem_right hU hw hF hρ,
+    mfderiv_stripReparam_inl_of_mem_right hU hw hF hρ, SmoothBundleForm.eval₂_self, add_zero,
+    stripReparam_of_mem_right hw]
 
 /-- On the horizontal strip, the reparametrization pulls the product form back on the second
 coordinate plane to `σ` plus the pullback of `σ` along the derivative of `φ (z, ·) ∘ ρ`. -/
@@ -106,17 +100,9 @@ theorem eval₂_prod_mfderiv_stripReparam_inr_of_mem_right (b b' : TangentSpace 
           (mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (mfderiv I I ρ w b))
           (mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (mfderiv I I ρ w b')) +
         σ.eval₂ w b b' := by
-  have h₁ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b) =
-      ((mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (mfderiv I I ρ w b), b) : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_right hU hw hF hρ, map_zero, zero_add]
-    rfl
-  have h₂ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b') =
-      ((mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (mfderiv I I ρ w b'), b') : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_right hU hw hF hρ, map_zero, zero_add]
-    rfl
-  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply]
-  erw [h₁, h₂]
-  rw [stripReparam_of_mem_right hw]
+  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply,
+    mfderiv_stripReparam_inr_of_mem_right hU hw hF hρ,
+    mfderiv_stripReparam_inr_of_mem_right hU hw hF hρ, stripReparam_of_mem_right hw]
 
 omit hU hw hF hρ in
 /-- **Positivity on the horizontal strip.** Let `F'` be the reparametrization of `F` by `ρ`, and
@@ -171,17 +157,9 @@ theorem eval₂_prod_mfderiv_stripReparam_inl_of_mem_left (v v' : TangentSpace I
         σ.eval₂ (F (ρ z, w)).2
           (mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (mfderiv I I ρ z v))
           (mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (mfderiv I I ρ z v')) := by
-  have h₁ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v, 0) =
-      ((v, mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (mfderiv I I ρ z v)) : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_left hFU hU hz hF hρ, map_zero, add_zero]
-    rfl
-  have h₂ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v', 0) =
-      ((v', mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (mfderiv I I ρ z v')) : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_left hFU hU hz hF hρ, map_zero, add_zero]
-    rfl
-  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply]
-  erw [h₁, h₂]
-  rw [stripReparam_of_mem_left hFU hz]
+  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply,
+    mfderiv_stripReparam_inl_of_mem_left hFU hU hz hF hρ,
+    mfderiv_stripReparam_inl_of_mem_left hFU hU hz hF hρ, stripReparam_of_mem_left hFU hz]
 
 /-- On the vertical strip, the reparametrization pulls the product form back on the second
 coordinate plane to the pullback of `σ` along the vertical leaf map `θ (ρ z, ·)`. -/
@@ -191,17 +169,10 @@ theorem eval₂_prod_mfderiv_stripReparam_inr_of_mem_left (b b' : TangentSpace I
         (mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b')) =
       σ.eval₂ (F (ρ z, w)).2 (mfderiv I I (fun w' ↦ (F (ρ z, w')).2) w b)
         (mfderiv I I (fun w' ↦ (F (ρ z, w')).2) w b') := by
-  have h₁ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b) =
-      ((0, mfderiv I I (fun w' ↦ (F (ρ z, w')).2) w b) : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_left hFU hU hz hF hρ, map_zero, map_zero, zero_add]
-    rfl
-  have h₂ : mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b') =
-      ((0, mfderiv I I (fun w' ↦ (F (ρ z, w')).2) w b') : E × E) := by
-    erw [mfderiv_stripReparam_of_mem_left hFU hU hz hF hρ, map_zero, map_zero, zero_add]
-    rfl
-  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply]
-  erw [h₁, h₂, SmoothBundleForm.eval₂_self, zero_add]
-  rw [stripReparam_of_mem_left hFU hz]
+  rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply,
+    mfderiv_stripReparam_inr_of_mem_left hFU hU hz hF hρ,
+    mfderiv_stripReparam_inr_of_mem_left hFU hU hz hF hρ, SmoothBundleForm.eval₂_self, zero_add,
+    stripReparam_of_mem_left hFU hz]
 
 omit hFU hU hz hF hρ in
 /-- **Positivity on the vertical strip.** Let `F` preserve the strip leaves over the open set `U`,
@@ -226,6 +197,7 @@ theorem eval₂_mpullback_prod_stripReparam_pos_of_mem_left
     ∀ b b' : TangentSpace I w, 0 < σ.eval₂ w b b' →
       0 < (SmoothForm.mpullback _ hF' (σ.prod σ)).eval₂ (z, w) (0, b) (0, b') := by
   refine ⟨fun v v' hv ↦ ?_, fun b b' hb ↦ ?_⟩
+  -- `erw`: the vectors `(v, 0)` are elaborated in `E × E` rather than in the tangent space.
   · erw [SmoothForm.eval₂_mpullback,
       eval₂_prod_mfderiv_stripReparam_inl_of_mem_left hFU hU hz hF hρ]
     -- The holomorphic derivative pulls `σ` back to a nonnegative multiple of `σ`.

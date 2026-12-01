@@ -59,7 +59,10 @@ by a family `ρ t`, `t ∈ [0, 1]`, starting at `ρ 0 = id`, is in
 `(∂₁φ v + ∂₂φ (dρ b), b)`, the partial derivatives of the first component `φ` of `F` being taken
 at `(z, ρ w)` (`TauCeti.mfderiv_stripReparam_of_mem_right`). On the vertical strip, for `F`
 preserving the strip leaves, it sends `(v, b)` to `(v, ∂₁θ (dρ v) + ∂₂θ b)` for the second
-component `θ` of `F` at `(ρ z, w)` (`TauCeti.mfderiv_stripReparam_of_mem_left`). The positivity
+component `θ` of `F` at `(ρ z, w)` (`TauCeti.mfderiv_stripReparam_of_mem_left`). Their values on
+the coordinate planes are `TauCeti.mfderiv_stripReparam_inl_of_mem_right`,
+`TauCeti.mfderiv_stripReparam_inr_of_mem_right`, `TauCeti.mfderiv_stripReparam_inl_of_mem_left`
+and `TauCeti.mfderiv_stripReparam_inr_of_mem_left`. The positivity
 of the pulled-back product symplectic form on the coordinate planes, which these formulas give, is
 in `TauCeti.Geometry.Symplectic.Manifold.StripReparam`.
 
@@ -394,6 +397,48 @@ theorem mfderiv_stripReparam_of_mem_left (hFU : PreservesStripLeaves U F) (hU : 
   rw [hloc.mfderiv_eq, ContinuousLinearMap.comp_apply, mfderiv_prodMk mdifferentiableAt_fst hθ,
     mfderiv_fst, ← hcomp, ← hpart]
   rfl
+
+/-! The derivative on the two coordinate planes. Tangent vectors of `M × M` are pairs in `E × E`,
+but the `0` of these pairs and `map_zero` are stated for the tangent spaces, whose instances agree
+with those of `E` only up to unfolding; hence `erw` in the four proofs below. -/
+
+/-- On the horizontal strip, the derivative of the strip reparametrization sends `(v, 0)` to
+`(∂₁φ v, 0)`. -/
+theorem mfderiv_stripReparam_inl_of_mem_right (hU : IsOpen U) (hw : w ∈ U)
+    (hF : MDifferentiableAt (I.prod I) (I.prod I) F (z, ρ w)) (hρ : MDifferentiableAt I I ρ w)
+    (v : TangentSpace I z) :
+    mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v, 0) =
+      (mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v, 0) := by
+  erw [mfderiv_stripReparam_of_mem_right hU hw hF hρ, map_zero, map_zero, add_zero]
+
+/-- On the horizontal strip, the derivative of the strip reparametrization sends `(0, b)` to
+`(∂₂φ (dρ b), b)`. -/
+theorem mfderiv_stripReparam_inr_of_mem_right (hU : IsOpen U) (hw : w ∈ U)
+    (hF : MDifferentiableAt (I.prod I) (I.prod I) F (z, ρ w)) (hρ : MDifferentiableAt I I ρ w)
+    (b : TangentSpace I w) :
+    mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b) =
+      (mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (mfderiv I I ρ w b), b) := by
+  erw [mfderiv_stripReparam_of_mem_right hU hw hF hρ, map_zero, zero_add]
+  rfl
+
+/-- On the vertical strip, the derivative of the strip reparametrization sends `(v, 0)` to
+`(v, ∂₁θ (dρ v))`. -/
+theorem mfderiv_stripReparam_inl_of_mem_left (hFU : PreservesStripLeaves U F) (hU : IsOpen U)
+    (hz : z ∈ U) (hF : MDifferentiableAt (I.prod I) (I.prod I) F (ρ z, w))
+    (hρ : MDifferentiableAt I I ρ z) (v : TangentSpace I z) :
+    mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (v, 0) =
+      (v, mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (mfderiv I I ρ z v)) := by
+  erw [mfderiv_stripReparam_of_mem_left hFU hU hz hF hρ, map_zero, add_zero]
+  rfl
+
+/-- On the vertical strip, the derivative of the strip reparametrization sends `(0, b)` to
+`(0, ∂₂θ b)`. -/
+theorem mfderiv_stripReparam_inr_of_mem_left (hFU : PreservesStripLeaves U F) (hU : IsOpen U)
+    (hz : z ∈ U) (hF : MDifferentiableAt (I.prod I) (I.prod I) F (ρ z, w))
+    (hρ : MDifferentiableAt I I ρ z) (b : TangentSpace I w) :
+    mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) (0, b) =
+      (0, mfderiv I I (fun w' ↦ (F (ρ z, w')).2) w b) := by
+  erw [mfderiv_stripReparam_of_mem_left hFU hU hz hF hρ, map_zero, map_zero, zero_add]
 
 end Derivative
 
