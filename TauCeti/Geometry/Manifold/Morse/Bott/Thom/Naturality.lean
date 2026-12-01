@@ -59,9 +59,17 @@ a Morse–Bott normal form `Θ` of `f` pulls back to the normal form `Θ_σ = σ
 carries the characteristic map of `Θ_σ` at a vector to the characteristic map of `Θ` at its image
 under these isomorphisms (`apply_negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph`,
 in the namespace `IsNondegenerateCriticalSubmanifold`).
+As maps of pairs, the characteristic maps `ψ_{Θ_σ}` and `ψ_Θ` therefore form a commutative square
+with the map of sublevel pairs `({f ∘ σ ≤ c + ε}, {f ∘ σ ≤ c - ε}) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`
+induced by `σ` (`TauCeti.sublevelPairMap`) and the map of disc-sphere pairs of these isomorphisms
+(`TauCeti.gaugeDiscSpherePairMapOfFiberwise`)
+(`negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph_comp_sublevelPairMap`).
 This is the comparison, through `σ`, of the attachments of the negative disc bundles of `f ∘ σ`
 and of `f` across a critical level, by which the relative homology across the level is identified
-with that of the disc-sphere pairs.
+with that of the disc-sphere pairs. It is the hypothesis `ψ' ≫ τ = φ_* ≫ ψ` of the naturality of
+the twisted homology of disc-bundle attachments
+(`singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair_hom_naturality`, in the namespace
+`TauCeti.VectorBundleOrientationCover`), with `τ` the map of sublevel pairs of `σ`.
 
 ## Main definitions
 
@@ -79,6 +87,8 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
   normal bundles preserve the gauges of the negative disc bundles and their disc bundles.
 * `apply_negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph`: `σ` carries the
   characteristic map of the pulled-back normal form to that of the normal form.
+* `negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph_comp_sublevelPairMap`: the
+  same statement as a commutative square of maps of pairs into the sublevel pairs of the level.
 
 ## References
 
@@ -360,5 +370,68 @@ theorem apply_negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph
   exact congrArg Θ (congrArg (TotalSpace.mk _)
     (h.coe_negativeNormalSpaceEquivOfComp_apply_of_inner_eq hn hn' hσi h' g g' _
       (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg _) _).symm)
+
+include hg in
+/-- **The band square of a normal form and of its pullback along a diffeomorphism.** In the
+setting of `apply_negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph`, the square
+of maps of pairs
+
+```
+(D_ρ(ν⁻(f ∘ σ)), S_ρ(ν⁻(f ∘ σ))) ──ψ_{Θ_σ}──▶ ({f ∘ σ ≤ c + ε}, {f ∘ σ ≤ c - ε})
+              │ φ                                         │ σ
+              ▼                                           ▼
+   (D_ρ(ν⁻(f)), S_ρ(ν⁻(f))) ─────────ψ_Θ──────▶ ({f ≤ c + ε}, {f ≤ c - ε})
+```
+
+commutes. Here `ψ_{Θ_σ}` and `ψ_Θ` are the characteristic maps of the pullback
+`Θ_σ = σ⁻¹ ∘ Θ ∘ dσ` and of `Θ`, the right map is the map of sublevel pairs induced by `σ`
+(`TauCeti.sublevelPairMap`), and the left map is the map of disc-sphere pairs
+(`TauCeti.gaugeDiscSpherePairMapOfFiberwise`) of the identifications
+`negativeNormalSpaceEquivOfComp` of the negative normal bundles, which carry the gauge
+`ρ = √(-½ Hessₛ (v, v) / ε)` of `f ∘ σ` to that of `f`
+(`negativeNormalGauge_negativeNormalSpaceEquivOfComp`). Applying singular homology,
+`σ_* ∘ (ψ_{Θ_σ})_* = (ψ_Θ)_* ∘ φ_*` on the homology across the level `c`. -/
+@[reassoc]
+theorem negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph_comp_sublevelPairMap :
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g)
+    letI := subbundleTopology P' (F' := F'') (h'.negativeNormalSpace hn' g')
+    h.negativeDiscCharacteristicMap hn g F'' hε
+        (h.continuousOn_comapNormalBundlePartialDiffeomorph_negativeDiscBundle hn hn' hnr hnr'
+          hdim hdim' σ hm hm2 hσi h'.toIsCriticalSubmanifold Θ hg hΘc)
+        (h.comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle hn hn' hnr
+          hnr' hdim hdim' σ hm hm2 hσi h'.toIsCriticalSubmanifold Θ hg hΘf) ≫
+        sublevelPairMap (f := f ∘ σ) (f' := f) (σ.toHomeomorph : C(M, M')) (fun _ ↦ le_rfl)
+          (a := c - ε) (b := c + ε) (by linarith) =
+      gaugeDiscSpherePairMapOfFiberwise (g := ContinuousMap.id S)
+          (E := fun s ↦ h'.negativeNormalSpace hn' g' s)
+          (E' := fun s ↦ h.negativeNormalSpace hn g s)
+          (φ := fun s ↦ (h.negativeNormalSpaceEquivOfComp hn hn' hσi h' g g'
+            ((σ.contMDiff.of_le hm2).contMDiffAt)
+            (isRegularPoint_iff.2 (σ.isInvertible_mfderiv
+              (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)).toContinuousLinearEquiv)
+          (h.continuous_negativeNormalSpaceEquivOfComp hn hn' hσi h' g g' P P'
+            (σ.contMDiff.of_le (one_le_two.trans hm2))
+            (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
+            (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) hg F'')
+          (h.negativeNormalGauge_negativeNormalSpaceEquivOfComp hn hn' hσi h'
+            (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
+            (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) hg F'' ε) ≫
+        h'.negativeDiscCharacteristicMap hn' g' F'' hε hΘc hΘf := by
+  let := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g)
+  let := subbundleTopology P' (F' := F'') (h'.negativeNormalSpace hn' g')
+  refine TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ Subtype.ext ?_)
+  simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
+  -- Both sides are `Θ` at the image of `v` in the negative normal bundle of `f`.
+  refine (coe_sublevelPairMap_fst_apply (f := f ∘ σ) (σ.toHomeomorph : C(M, M'))
+      (fun _ ↦ le_rfl) _ _).trans <|
+    (h.apply_negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph hn hn' hnr hnr'
+      hdim hdim' σ hm hm2 hσi h' hg Θ F'' hε hΘc hΘf v).trans <|
+    congrArg (fun w ↦ (TopPair.Hom.fst (h'.negativeDiscCharacteristicMap hn' g' F'' hε hΘc hΘf)
+      w).val) (Subtype.ext ?_)
+  -- Evaluate the map of disc-sphere pairs, then strip the identity base map and the
+  -- `toContinuousLinearEquiv` wrapper of `negativeNormalSpaceEquivOfComp`.
+  refine Eq.trans ?_ (Eq.symm (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply _ _ v))
+  simp only [ContinuousMap.id_apply]
+  exact congrArg (TotalSpace.mk _) (congrFun (LinearEquiv.coe_toContinuousLinearEquiv' _).symm _)
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
