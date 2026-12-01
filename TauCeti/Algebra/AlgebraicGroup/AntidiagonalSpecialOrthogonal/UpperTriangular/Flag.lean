@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import Mathlib.LinearAlgebra.Matrix.Swap
+import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 /-!
 # The isotropic flag and the middle swap in `SO_l^J`
@@ -25,10 +26,13 @@ matrix part of the conjugation step in the proof that it is a Borel subgroup.
   `{0}, …, {l / 2 - 1}` and the rest, and reflecting this through the antidiagonal covers the
   remaining entries. No assumption on `2` is needed.
 * **The middle swap.** For the transposition `σ` of an index `a` and its mirror `rev a`, the
-  permutation matrix of `σ` lies in `O_l^J` and has determinant `-1` when `a ≠ rev a`. When
-  `rev a = a + 1`, which for even `l = 2n ≥ 2` is the case `a = n - 1`, conjugation by it maps the
-  upper triangular subgroup of `SO_l^J` to itself, provided `2` is a unit: the `(a, a)` entry of
-  `g J_l gᵀ = J_l` reads `2 g_{aa} g_{a, a+1} = 0`, so `g_{a, a+1} = 0`.
+  permutation matrix `TauCeti.permutationGL σ` lies in `O_l^J`
+  (`TauCeti.AntidiagonalSpecialOrthogonal.permutationGL_mem_constantForm_pointsSubgroup` with
+  `Fin.rev_swap_rev_apply`) and has determinant `-1` when `a ≠ rev a`
+  (`TauCeti.det_permutationGL` with `Equiv.Perm.sign_swap`). When `rev a = a + 1`, which for even
+  `l = 2n ≥ 2` is the case `a = n - 1`, conjugation by it maps the upper triangular subgroup of
+  `SO_l^J` to itself, provided `2` is a unit: the `(a, a)` entry of `g J_l gᵀ = J_l` reads
+  `2 g_{aa} g_{a, a+1} = 0`, so `g_{a, a+1} = 0`.
 
 Together they let a change-of-basis matrix in `O_l^J` adapted to an isotropic flag be corrected to
 one in `SO_l^J`: for even `l`, compose with the middle swap when the determinant is `-1`.
@@ -39,13 +43,9 @@ one in `SO_l^J`: for even `l`, compose with the middle swap when the determinant
   a matrix of `O_l^J` is upper triangular exactly when its first `l / 2` columns are.
 * `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.mem_pointsSubgroup_iff_of_mem`: the
   same statement for the points of `SO_l^J`.
-* `TauCeti.AntidiagonalSpecialOrthogonal.swap_mem_constantForm_pointsSubgroup`: the swap matrix
-  `Matrix.GeneralLinearGroup.swap A a (rev a)` preserves `J_l`, with `det_swap_rev`
-  (determinant `-1` when `a ≠ rev a`) and `swap_mul_mul_inv_mem_pointsSubgroup` (conjugation
-  preserves `SO_l^J`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.apply_rev_eq_zero_of_mem`: an upper
   triangular point of `SO_l^J` vanishes at `(a, a + 1)` when `rev a = a + 1` and `2` is a unit.
-* `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.swap_mul_mul_inv_mem_pointsSubgroup`:
+* `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.conj_swap_mem_pointsSubgroup`:
   conjugation by the middle swap preserves the upper triangular points of `SO_l^J`.
 -/
 
@@ -94,53 +94,7 @@ theorem mem_pointsSubgroup_iff_of_mem {g : GL (Fin l) A}
     ((AntidiagonalSpecialOrthogonal.mem_pointsSubgroup_iff g).mp hg).2]
   exact and_iff_right hg
 
-end UpperTriangular
-
 /-! ### The middle swap -/
-
-/-- The transposition of `a` and `rev a` commutes with `rev`. -/
-theorem rev_swap_rev_apply (a i : Fin l) :
-    Fin.rev (Equiv.swap a (Fin.rev a) i) = Equiv.swap a (Fin.rev a) (Fin.rev i) := by
-  simp only [Equiv.swap_apply_def]
-  split_ifs <;> simp_all [Fin.ext_iff] <;> omega
-
-/-- Conjugating by the swap matrix of `a` and `rev a` permutes rows and columns by the
-transposition. -/
-theorem swap_mul_mul_swap (a : Fin l) (M : Matrix (Fin l) (Fin l) A) :
-    swap A a (Fin.rev a) * M * swap A a (Fin.rev a) =
-      M.submatrix (Equiv.swap a (Fin.rev a)) (Equiv.swap a (Fin.rev a)) := by
-  rw [swap, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv,
-    submatrix_submatrix, Equiv.symm_swap]
-  rfl
-
-/-- **The swap matrix preserves `J_l`**: the swap matrix of `a` and `rev a` lies in `O_l^J`. -/
-theorem swap_mem_constantForm_pointsSubgroup (a : Fin l) :
-    GeneralLinearGroup.swap A a (Fin.rev a) ∈ ConstantForm.pointsSubgroup (formMatrix A l) := by
-  rw [ConstantForm.mem_pointsSubgroup_iff, GeneralLinearGroup.val_swap, transpose_swap,
-    swap_mul_mul_swap]
-  ext i j
-  simp only [submatrix_apply, formMatrix_apply, rev_swap_rev_apply, Equiv.apply_eq_iff_eq]
-
-/-- **The swap matrix has determinant `-1`** when `a ≠ rev a`. -/
-theorem det_swap_rev {a : Fin l} (ha : a ≠ Fin.rev a) :
-    (swap A a (Fin.rev a)).det = -1 := by
-  rw [swap, det_permutation, Equiv.Perm.sign_swap ha, Units.val_neg, Units.val_one,
-    Int.cast_neg, Int.cast_one]
-
-/-- Conjugation by the swap matrix of `a` and `rev a` preserves the points of `SO_l^J`. -/
-theorem swap_mul_mul_inv_mem_pointsSubgroup (a : Fin l) {g : GL (Fin l) A}
-    (hg : g ∈ AntidiagonalSpecialOrthogonal.pointsSubgroup l A) :
-    GeneralLinearGroup.swap A a (Fin.rev a) * g * (GeneralLinearGroup.swap A a (Fin.rev a))⁻¹ ∈
-      AntidiagonalSpecialOrthogonal.pointsSubgroup l A := by
-  have hO := swap_mem_constantForm_pointsSubgroup (A := A) a
-  rw [AntidiagonalSpecialOrthogonal.mem_pointsSubgroup_iff] at hg ⊢
-  have hJ : g ∈ ConstantForm.pointsSubgroup (formMatrix A l) :=
-    (ConstantForm.mem_pointsSubgroup_iff g).mpr hg.2
-  refine ⟨?_, (ConstantForm.mem_pointsSubgroup_iff _).mp (mul_mem (mul_mem hO hJ) (inv_mem hO))⟩
-  rw [Units.val_mul, Units.val_mul, det_mul, det_mul, hg.1, mul_one, ← det_mul, ← Units.val_mul,
-    mul_inv_cancel, Units.val_one, det_one]
-
-namespace UpperTriangular
 
 /-- **The entry next to the middle vanishes.** If `rev a = a + 1` and `2` is a unit, an upper
 triangular point `g` of `SO_l^J` has `g a (rev a) = 0`: the `(a, a)` entry of `g J_l gᵀ = J_l`
@@ -179,20 +133,19 @@ theorem apply_rev_eq_zero_of_mem (h2 : IsUnit (2 : A)) {a : Fin l}
       rw [show (g : Matrix (Fin l) (Fin l) A) a c.rev = 0 from hupper hlt, zero_mul]
 
 /-- **The middle swap normalizes the upper triangular subgroup.** If `rev a = a + 1` and `2` is a
-unit, conjugation by the swap matrix of `a` and `rev a` preserves the upper triangular points of
-`SO_l^J`. -/
-theorem swap_mul_mul_inv_mem_pointsSubgroup (h2 : IsUnit (2 : A)) {a : Fin l}
+unit, conjugation by the permutation matrix of the transposition of `a` and `rev a` preserves the
+upper triangular points of `SO_l^J`. -/
+theorem conj_swap_mem_pointsSubgroup (h2 : IsUnit (2 : A)) {a : Fin l}
     (ha : (Fin.rev a : ℕ) = a + 1) {g : GL (Fin l) A} (hg : g ∈ pointsSubgroup l A) :
-    GeneralLinearGroup.swap A a (Fin.rev a) * g * (GeneralLinearGroup.swap A a (Fin.rev a))⁻¹ ∈
-      pointsSubgroup l A := by
+    permutationGL (k := A) (Equiv.swap a (Fin.rev a)) * g *
+        permutationGL (k := A) (Equiv.swap a (Fin.rev a)) ∈ pointsSubgroup l A := by
   obtain ⟨hSO, hupper⟩ := (mem_pointsSubgroup_iff g).mp hg
-  have hzero := apply_rev_eq_zero_of_mem h2 ha hg
-  rw [mem_pointsSubgroup_iff]
-  refine ⟨AntidiagonalSpecialOrthogonal.swap_mul_mul_inv_mem_pointsSubgroup a hSO, ?_⟩
-  rw [show (GeneralLinearGroup.swap A a (Fin.rev a))⁻¹ = GeneralLinearGroup.swap A a (Fin.rev a)
-    from Units.ext rfl, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_swap,
-    swap_mul_mul_swap]
-  exact hupper.submatrix_swap (Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr ha.symm)) hzero
+  rw [mem_pointsSubgroup_iff, ← UpperTriangularGroup.mem_iff]
+  refine ⟨?_, UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero
+    (Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr ha.symm))
+    (UpperTriangularGroup.mem_iff.mpr hupper) (apply_rev_eq_zero_of_mem h2 ha hg)⟩
+  simpa only [permutationGL_swap_inv] using mul_mul_inv_mem_pointsSubgroup
+    (permutationGL_mem_constantForm_pointsSubgroup (Fin.rev_swap_rev_apply a)) hSO
 
 end UpperTriangular
 
