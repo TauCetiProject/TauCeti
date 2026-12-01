@@ -479,20 +479,6 @@ section Thom
 variable {P} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold J 1 S]
 
-/-- The quadratic form of the normal Hessian is continuous on the total space of the normal
-bundle. -/
-private theorem continuous_normalHessian_apply_self
-    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') :
-    Continuous fun x : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-      h.normalHessian hn x.proj x.snd x.snd := by
-  let := i.normalSpaceFiberBundle hn hdim
-  -- Adapt the smoothness degrees of `contMDiff_normalHessian_apply_self` to `k = 0`.
-  have : IsManifold I (0 + 2) M := by rwa [zero_add]
-  have : IsManifold J (0 + 1) S := by rwa [zero_add]
-  exact (h.contMDiff_normalHessian_apply_self hn (k := 0)
-    (by simpa using ENat.one_le_iff_ne_zero_withTop.mpr hn) (by simpa using h.contMDiffAt)
-    hdim).continuous
-
 /-- With the norms `negativeNormalNorm`, the fibre norm is continuous on the total space of the
 negative normal bundle. -/
 theorem continuous_norm_negativeNormalNorm
