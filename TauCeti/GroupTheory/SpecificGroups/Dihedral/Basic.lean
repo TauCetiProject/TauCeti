@@ -331,6 +331,12 @@ section MonoidHom
 
 variable {M : Type*} [Monoid M] {n : ℕ} {s t : M}
 
+/-- The power relation `(s * t) ^ n = 1`, lifted to the units built from `s * s = 1` and
+`t * t = 1` through `Units.val_pow_eq_one`. -/
+private lemma unitsMk_mul_pow_eq_one (hs : s * s = 1) (ht : t * t = 1) (hn : (s * t) ^ n = 1) :
+    (⟨s, s, hs, hs⟩ * ⟨t, t, ht, ht⟩ : Mˣ) ^ n = 1 :=
+  Units.val_pow_eq_one.mp (by rw [Units.val_mul, Units.val_mk, Units.val_mk, hn])
+
 /-- The homomorphism out of the dihedral group determined by two involutions in a monoid whose
 product satisfies `(s * t) ^ n = 1`. The involutions are units, so rotations can be evaluated at
 integer representatives even when `n = 0`. The formulas are `TauCeti.dihedralHom_r_units` and
@@ -340,8 +346,7 @@ every pair of involutions, regardless of the order of their product. -/
 def dihedralHom (hs : s * s = 1) (ht : t * t = 1) (hn : (s * t) ^ n = 1) :
     DihedralGroup n →* M :=
   (Units.coeHom M).comp (dihedralGroupHom (s := ⟨s, s, hs, hs⟩) (t := ⟨t, t, ht, ht⟩)
-    (Units.ext hs) (Units.ext ht)
-    (Units.val_pow_eq_one.mp (by rw [Units.val_mul, Units.val_mk, Units.val_mk, hn])))
+    (Units.ext hs) (Units.ext ht) (unitsMk_mul_pow_eq_one hs ht hn))
 
 /-- A rotation maps to the corresponding integer power of the product of the two units. -/
 @[simp]
@@ -376,8 +381,7 @@ theorem dihedralHom_sr_one (hs : s * s = 1) (ht : t * t = 1) (hn : (s * t) ^ n =
   have hone : ((⟨s, s, hs, hs⟩ * ⟨t, t, ht, ht⟩ : Mˣ)) ^ (ZMod.cast (1 : ZMod n) : ℤ) =
       ⟨s, s, hs, hs⟩ * ⟨t, t, ht, ht⟩ := by
     rw [← Int.cast_one (R := ZMod n), ZMod.coe_intCast,
-      ← zpow_eq_zpow_emod' 1 (Units.val_pow_eq_one.mp (by rw [Units.val_mul, Units.val_mk,
-        Units.val_mk, hn])), zpow_one]
+      ← zpow_eq_zpow_emod' 1 (unitsMk_mul_pow_eq_one hs ht hn), zpow_one]
   rw [dihedralHom_sr_units, hone, Units.val_mul, Units.val_mk, Units.val_mk, ← mul_assoc, hs,
     one_mul]
 
