@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 public import TauCeti.Order.Filter.TendstoCofinite
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -44,7 +45,11 @@ Products of series in independent copies enter separately. A product `∏ c, G_c
 in independent copies `z_c` of the variables becomes, under the linear change of variables
 `z_c = ∑ k, A c k • z'_k`, the product `∏ c, copySubst (A c) G_c` in the copies `z'_k`. Its
 coefficients are sums of products of coefficients of the factors `copySubst (A c) G_c`, each of
-which the formula above expresses through a coefficient of `G_c`.
+which the formula above expresses through a coefficient of `G_c`. If the `A c k` have norm at
+most `1` in an ultrametric seminormed commutative ring and the product is nonempty, the ultrametric
+inequality selects one term: a lower bound on the norm of the coefficient of
+`∏ c, copySubst (A c) G_c` at `γ` is a lower bound on the product of the norms of coefficients of
+the `G_c` at exponents `α_c` adding up to `γ.mapDomain Prod.fst`.
 
 The coupling substitution `z_(c₀) = δ_(c₀) z' + z''`, `z_c = δ_c z'` for `c ≠ c₀`, in two copies
 `z'`, `z''` (`TauCeti.couplingSubst`), separates one copy `z''` that only the factor `c₀`
@@ -73,6 +78,10 @@ a product by `r ^ γ.degree`.
   set of variables and
   coefficients `a_k` of norm at most `1`,
   `‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`.
+* `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst`: under the same
+  hypotheses, for a nonempty finite product of substitutions of copies, a lower bound on the norm
+  of its coefficient at `γ` is a lower bound on the product of the norms of coefficients of the
+  original series at exponents adding up to `γ.mapDomain Prod.fst`.
 * `TauCeti.couplingSubst`: the coefficients of the coupling substitution in two copies.
 * `TauCeti.pderiv_prod_copySubst_couplingSubst`: the derivative in the second copy of a product
   after the coupling substitution, for finitely many variables.
@@ -96,6 +105,10 @@ a product by `r ^ γ.degree`.
   `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`
   and `killCompl_prodMap_copySubst` are new, and so is the form of `coeff_copySubst` for any set of
   variables.
+* `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst` is the selection step of
+  `New.CMLattice.leastValLE_of_copySubst` in the same file, stated there over `ℂ_[p]` for products
+  of `H_c Θ` with `Θ` a product of theta functions; here it holds for any series over every
+  ultrametric seminormed commutative ring.
 * `TauCeti.couplingSubst`, `TauCeti.pderiv_prod_copySubst_couplingSubst` and
   `TauCeti.coeff_prod_copySubst_rescale` adapt `New.couplingSubst`,
   `New.pderiv_prod_copySubst_couplingSubst` and `New.coeff_prod_copySubst_rescale` in
@@ -435,11 +448,39 @@ theorem norm_coeff_copySubst_le {R : Type*} [SeminormedCommRing R] [IsUltrametri
     _ ≤ ‖c‖ := mul_le_of_le_one_right (norm_nonneg _)
         (prod_le_one₀ (fun _ _ ↦ by positivity) fun y _ ↦ pow_le_one₀ (norm_nonneg _) (ha y.2))
 
+
 end MvPowerSeries
 
 namespace TauCeti
 
 open MvPowerSeries Finset
+
+variable {σ K : Type*} [Fintype K]
+
+open scoped NNReal in
+/-- **Selecting one coefficient of a product of copies.** Over an ultrametric seminormed
+commutative ring, let the coefficients `a i k` have norm at most `1`. For a nonempty finite product
+`∏ i ∈ t, F_i (∑ a_ik z_k)`, a lower bound `r` on the norm of its coefficient at `γ` is a lower
+bound on the product of the norms of coefficients of the original series at exponents `α i` that
+add up to `γ.mapDomain Prod.fst`. The variables may be infinite, and `‖1‖ = 1` is not needed. -/
+theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst {R ι : Type*}
+    [SeminormedCommRing R] [IsUltrametricDist R] (F : ι → MvPowerSeries σ R) {t : Finset ι}
+    (ht : t.Nonempty) (a : ι → K → R) (ha : ∀ i ∈ t, ∀ k, ‖a i k‖₊ ≤ 1) {γ : σ × K →₀ ℕ}
+    {r : ℝ≥0} (h : r ≤ ‖coeff γ (∏ i ∈ t, copySubst (a i) (F i))‖₊) :
+    ∃ α : ι → σ →₀ ℕ, ∑ i ∈ t, α i = γ.mapDomain Prod.fst ∧
+      r ≤ ∏ i ∈ t, ‖coeff (α i) (F i)‖₊ := by
+  obtain ⟨β, h_sum, h_le⟩ := exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod _ ht h
+  -- Each selected coefficient of a substitution of copies is bounded by `norm_coeff_copySubst_le`.
+  have h_factor (i : ι) (hi : i ∈ t) :
+      ‖coeff (β i) (copySubst (a i) (F i))‖₊ ≤ ‖coeff ((β i).mapDomain Prod.fst) (F i)‖₊ := by
+    have h_a (k : K) : ‖a i k‖ ≤ 1 := by
+      have h_coe := NNReal.coe_le_coe.mpr (ha i hi k)
+      rwa [coe_nnNorm, NNReal.coe_one] at h_coe
+    refine NNReal.coe_le_coe.mp ?_
+    simp only [coe_nnNorm]
+    exact norm_coeff_copySubst_le h_a (F i) (β i)
+  refine ⟨fun i ↦ (β i).mapDomain Prod.fst, ?_, h_le.trans (prod_le_prod h_factor)⟩
+  rw [← Finsupp.mapDomain_finsetSum, h_sum]
 
 /-- The coefficients of the substitution `z_(c₀) = δ_(c₀) z' + z''`, `z_c = δ_c z'` for `c ≠ c₀`,
 in two copies `z'` (copy `0`) and `z''` (copy `1`) of the variables: the copy `0` has
@@ -468,7 +509,7 @@ theorem couplingSubst_one : couplingSubst δ c₀ c 1 = if c = c₀ then 1 else 
 
 end couplingSubst
 
-variable {σ K R ι : Type*} [CommRing R]
+variable {R ι : Type*} [CommRing R]
 
 /-- **Rescaling the factors of a product of copies.** Scaling all variables by `r` in each factor
 of `∏ c ∈ s, (F c) (∑ A c k z_k)` multiplies the coefficient of `z ^ γ` by `r ^ γ.degree`, the
@@ -477,7 +518,7 @@ total degree of `γ`. Any set of variables is allowed.
 This adapts `New.coeff_prod_copySubst_rescale` in `src/New/Derivatives/Sharpness/Couplings.lean`
 of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, there for
 finitely many variables, a product over a finite type and one series `F`. -/
-theorem coeff_prod_copySubst_rescale [Fintype K] (s : Finset ι) (A : ι → K → R)
+theorem coeff_prod_copySubst_rescale (s : Finset ι) (A : ι → K → R)
     (F : ι → MvPowerSeries σ R) (r : R) (γ : σ × K →₀ ℕ) :
     coeff γ (∏ c ∈ s, copySubst (A c) (rescale (fun _ : σ ↦ r) (F c))) =
       r ^ γ.degree * coeff γ (∏ c ∈ s, copySubst (A c) (F c)) := by
