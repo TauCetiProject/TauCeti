@@ -27,8 +27,9 @@ This file records the elementary interface of that space:
   acts on `Hom(W, U)` by conjugation (`Representation.linHom`).
 
 Mathlib's `Rep.MonoidalClosed.linearHomEquivComm` is the bundled form of the last statement in the
-category `Rep k G`, where `k`, `G` and all carriers share one universe; the version here is stated
-for the unbundled representations and allows independent universes.
+category `Rep k G`, where `k` is a commutative ring, the carriers are additive groups and they live
+in the universe of `k`; the version here is stated for the unbundled representations, over a
+commutative semiring, with carriers in independent universes.
 
 ## Main definitions
 

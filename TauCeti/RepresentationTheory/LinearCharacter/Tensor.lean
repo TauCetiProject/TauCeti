@@ -20,7 +20,8 @@ inverse give mutually inverse lines, so tensoring with `L` is then an autoequiva
 
 ## Main definitions
 
-* `FDRep.ofTensorOfIso`: `χ ⊗ ψ ≅ χψ` on the unbundled lines, along `k ⊗ k ≃ k`.
+* `FDRep.ofTensorOfIso`: `χ ⊗ ψ ≅ χψ` on the bundled lines `FDRep.of (ofLinearCharacter χ)`,
+  along `k ⊗ k ≃ k`.
 * `FDRep.ofLinearCharacterTensorIso`: `χ ⊗ ψ ≅ χψ`.
 * `FDRep.ofLinearCharacterTensorIsoOfMulEqOne`: `χ ⊗ ψ ≅ 𝟙_ (FDRep k G)` when `χψ = 1`.
 
@@ -37,26 +38,15 @@ open CategoryTheory MonoidalCategory
 
 variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
 
-/-- **The multiplication `k ⊗ k ≃ k` intertwines `χ ⊗ ψ` with `χψ`**, on the unbundled lines
+/-- **The multiplication `k ⊗ k ≃ k` intertwines `χ ⊗ ψ` with `χψ`**, on the bundled lines
 `FDRep.of (Representation.ofLinearCharacter χ)`: the bundled form of
 `Representation.ofLinearCharacterTprodEquiv`. -/
 noncomputable def ofTensorOfIso (χ ψ : G →* kˣ) :
     FDRep.of (Representation.ofLinearCharacter χ) ⊗ FDRep.of (Representation.ofLinearCharacter ψ) ≅
       FDRep.of (Representation.ofLinearCharacter (χ * ψ)) :=
   Action.mkIso (TensorProduct.lid k k).toFGModuleCatIso fun g =>
-    FGModuleCat.hom_ext <| by
-      have hlid : ∀ y, TensorProduct.lid k k y = Representation.ofLinearCharacterTprodEquiv χ ψ y :=
-        fun y => by induction y using TensorProduct.inductionOn <;> simp_all
-      have h : ∀ x : (FDRep.of (Representation.ofLinearCharacter χ) ⊗
-          FDRep.of (Representation.ofLinearCharacter ψ) : FDRep k G),
-          TensorProduct.lid k k ((FDRep.of (Representation.ofLinearCharacter χ) ⊗
-            FDRep.of (Representation.ofLinearCharacter ψ)).ρ g x) =
-          (FDRep.of (Representation.ofLinearCharacter (χ * ψ))).ρ g (TensorProduct.lid k k x) := by
-        intro x
-        rw [tensor_ρ, of_ρ', of_ρ', ← Representation.tprod_apply, hlid, hlid]
-        exact Representation.IntertwiningMap.isIntertwining _ _
-          (Representation.ofLinearCharacterTprodEquiv χ ψ).toIntertwiningMap g x
-      simpa using LinearMap.ext h
+    FGModuleCat.hom_ext <|
+      (Representation.ofLinearCharacterTprodEquiv χ ψ).toIntertwiningMap.isIntertwining' g
 
 /-- The linear equivalence underlying `FDRep.ofTensorOfIso` is the multiplication
 `TensorProduct.lid k k`. -/

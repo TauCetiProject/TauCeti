@@ -252,8 +252,9 @@ theorem tprodEquivCharTwist_symm_apply (v : V) :
 
 /-- **The tensor product of two lines is the line of the product character**, along the
 multiplication `TensorProduct.lid k k : k ⊗ k ≃ k`. This is the unbundled form of
-`FDRep.ofTensorOfIso`, over any commutative semiring. -/
-noncomputable def ofLinearCharacterTprodEquiv (χ₁ χ₂ : G →* kˣ) :
+`FDRep.ofTensorOfIso`, over any commutative semiring; it is exposed so that its underlying map is
+definitionally `TensorProduct.lid k k`, which `FDRep.ofTensorOfIso` uses. -/
+@[expose] noncomputable def ofLinearCharacterTprodEquiv (χ₁ χ₂ : G →* kˣ) :
     ((ofLinearCharacter χ₁).tprod (ofLinearCharacter χ₂)).Equiv (ofLinearCharacter (χ₁ * χ₂)) :=
   .mk (_root_.TensorProduct.lid k k) fun g ↦ LinearMap.ext fun x ↦ by
     simpa [mul_assoc] using lid_ofLinearCharacter_tprod_apply χ₁ (ofLinearCharacter χ₂) g x
