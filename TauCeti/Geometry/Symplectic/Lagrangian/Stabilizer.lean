@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.UnitInterval
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -84,25 +85,19 @@ private theorem fst_apply_eq_fst_apply_inl (hUL : ∀ b, (U (0, b)).1 = 0) (x : 
   simpa using LinearMap.fst_apply_eq_fst_apply_inl_of_fst_apply_inr (U : F × F →ₗ[ℝ] F × F)
     (by simpa using hUL) x
 
-/-- The inverse of a linear symplectomorphism of `(F × F, ω₀)` is a linear symplectomorphism. -/
-theorem stdSymplecticForm_symm_apply
-    (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w) (v w : F × F) :
-    stdSymplecticForm (U.symm v) (U.symm w) = stdSymplecticForm v w := by
-  rw [← hU, U.apply_symm_apply, U.apply_symm_apply]
-
 /-- **The pairing of the two blocks.** If a linear symplectomorphism `U` of `(F × F, ω₀)` maps
 `0 × F` into `0 × F`, its action `a ↦ (U (a, 0)).1` on the quotient and its action
 `d ↦ (U (0, d)).2` on `0 × F` are adjoint inverses: `⟪(U (a, 0)).1, (U (0, d)).2⟫ = ⟪a, d⟫`. -/
 theorem inner_fst_apply_inl_snd_apply_inr_of_stdSymplecticForm
-    (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
+    (hU : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm U.toLinearEquiv)
     (hUL : ∀ b, (U (0, b)).1 = 0) (a d : F) :
     ⟪(U (a, 0)).1, (U (0, d)).2⟫_ℝ = ⟪a, d⟫_ℝ := by
-  simpa [hUL] using hU (a, 0) (0, d)
+  simpa [hUL] using hU.apply (a, 0) (0, d)
 
 /-- A linear symplectomorphism of `(F × F, ω₀)` mapping `0 × F` into `0 × F` maps no vector
 outside `0 × F` into it. -/
 theorem fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm
-    (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
+    (hU : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm U.toLinearEquiv)
     (hUL : ∀ b, (U (0, b)).1 = 0) {x : F × F} (hx : (U x).1 = 0) : x.1 = 0 := by
   rw [fst_apply_eq_fst_apply_inl hUL] at hx
   rw [← inner_self_eq_zero (𝕜 := ℝ),
@@ -110,7 +105,7 @@ theorem fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm
 
 /-- **A linear symplectomorphism mapping `0 × F` into itself carries it onto itself.** -/
 theorem map_prod_bot_top_eq_of_stdSymplecticForm
-    (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
+    (hU : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm U.toLinearEquiv)
     (hUL : ∀ b, (U (0, b)).1 = 0) :
     ((⊥ : Submodule ℝ F).prod ⊤).map (U : F × F →ₗ[ℝ] F × F) = (⊥ : Submodule ℝ F).prod ⊤ := by
   ext y
@@ -127,7 +122,7 @@ theorem map_prod_bot_top_eq_of_stdSymplecticForm
 mapping `0 × F` into itself acts on the quotient `(F × F) ⧸ (0 × F) ≅ F`, by
 `a ↦ (U (a, 0)).1`, with nonzero determinant. -/
 theorem det_fst_comp_comp_inl_ne_zero_of_stdSymplecticForm [FiniteDimensional ℝ F]
-    (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
+    (hU : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm U.toLinearEquiv)
     (hUL : ∀ b, (U (0, b)).1 = 0) :
     ((ContinuousLinearMap.fst ℝ F F).comp
       ((U : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det ≠ 0 := by
@@ -143,18 +138,21 @@ end Stabilizer
 section Path
 
 /-- A shear `(a, b) ↦ (a, b + κ a)` by a self-adjoint `κ` is a linear symplectomorphism. -/
-private theorem stdSymplecticForm_skewProd {κ : F →L[ℝ] F} (hκ : ∀ a c, ⟪a, κ c⟫_ℝ = ⟪κ a, c⟫_ℝ)
-    (v w : F × F) :
-    stdSymplecticForm ((ContinuousLinearEquiv.refl ℝ F).skewProd (.refl ℝ F) κ v)
-      ((ContinuousLinearEquiv.refl ℝ F).skewProd (.refl ℝ F) κ w) = stdSymplecticForm v w := by
-  simp only [stdSymplecticForm_apply, ContinuousLinearEquiv.skewProd_apply,
-    ContinuousLinearEquiv.refl_apply, inner_add_right, inner_add_left, hκ]
+private theorem isSymplectomorphism_skewProd {κ : F →L[ℝ] F}
+    (hκ : ∀ a c, ⟪a, κ c⟫_ℝ = ⟪κ a, c⟫_ℝ) :
+    SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
+      ((ContinuousLinearEquiv.refl ℝ F).skewProd (.refl ℝ F) κ).toLinearEquiv := by
+  refine SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ ?_
+  simp only [ContinuousLinearEquiv.coe_toLinearEquiv, stdSymplecticForm_apply,
+    ContinuousLinearEquiv.skewProd_apply, ContinuousLinearEquiv.refl_apply, inner_add_right,
+    inner_add_left, hκ]
   ring
 
 /-- A linear symplectomorphism `N` of `(F × F, ω₀)` that fixes the first coordinate is a shear
 `(a, b) ↦ (a, b + κ a)` by a self-adjoint `κ`. -/
 private theorem exists_shear_eq_of_fst_apply_eq {N : (F × F) ≃L[ℝ] (F × F)}
-    (hN : ∀ v w, stdSymplecticForm (N v) (N w) = stdSymplecticForm v w)
+    (hN : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
+      N.toLinearEquiv)
     (hNfst : ∀ x, (N x).1 = x.1) :
     ∃ κ : F →L[ℝ] F, (∀ a c, ⟪a, κ c⟫_ℝ = ⟪κ a, c⟫_ℝ) ∧ ∀ x, N x = (x.1, x.2 + κ x.1) := by
   have hNL (b : F) : (N (0, b)).1 = 0 := hNfst _
@@ -170,9 +168,9 @@ private theorem exists_shear_eq_of_fst_apply_eq {N : (F × F) ≃L[ℝ] (F × F)
     conv_lhs => rw [← Prod.fst_add_snd x, map_add]
     simp [κ, hNsnd, add_comm]
   refine ⟨κ, fun a c ↦ ?_, hNκ⟩
-  have h := hN (a, 0) (c, 0)
-  simp only [hNκ, stdSymplecticForm_apply, zero_add, inner_zero_right, inner_zero_left,
-    sub_zero] at h
+  have h := hN.apply (a, 0) (c, 0)
+  simp only [ContinuousLinearEquiv.coe_toLinearEquiv, hNκ, stdSymplecticForm_apply, zero_add,
+    inner_zero_right, inner_zero_left, sub_zero] at h
   linarith
 
 variable [FiniteDimensional ℝ F]
@@ -191,10 +189,12 @@ private theorem fst_symplecticLift_symm_apply (Q : F ≃L[ℝ] F) (x : F × F) :
     ((symplecticLift Q).symm x).1 = Q.symm x.1 := by
   simp [symplecticLift]
 
-private theorem stdSymplecticForm_symplecticLift (Q : F ≃L[ℝ] F) (v w : F × F) :
-    stdSymplecticForm (symplecticLift Q v) (symplecticLift Q w) = stdSymplecticForm v w := by
-  simp [symplecticLift_apply, ContinuousLinearMap.adjoint_inner_right,
-    ContinuousLinearMap.adjoint_inner_left]
+private theorem isSymplectomorphism_symplecticLift (Q : F ≃L[ℝ] F) :
+    SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
+      (symplecticLift Q).toLinearEquiv :=
+  SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ by
+    simp [symplecticLift_apply, ContinuousLinearMap.adjoint_inner_right,
+      ContinuousLinearMap.adjoint_inner_left]
 
 /-- The lift of an automorphism equal to the identity is the identity. -/
 private theorem symplecticLift_apply_of_forall_eq (Q : F ≃L[ℝ] F) (hQ : ∀ a, Q a = a)
@@ -224,13 +224,14 @@ private theorem continuous_symplecticLift {Q : ℝ → F ≃L[ℝ] F}
 continuous path `A` of linear symplectomorphisms of `(F × F, ω₀)`, each mapping `0 × F` into
 itself, runs from the identity to `U`. -/
 theorem exists_path_stdSymplecticForm_of_det_pos {U : (F × F) ≃L[ℝ] (F × F)}
-    (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
+    (hU : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm U.toLinearEquiv)
     (hUL : ∀ b, (U (0, b)).1 = 0)
     (hdet : 0 < ((ContinuousLinearMap.fst ℝ F F).comp
       ((U : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det) :
     ∃ A : I → (F × F) ≃L[ℝ] (F × F), Continuous (fun t ↦ (A t : F × F →L[ℝ] F × F)) ∧
       A 0 = ContinuousLinearEquiv.refl ℝ (F × F) ∧ A 1 = U ∧
-      (∀ t v w, stdSymplecticForm (A t v) (A t w) = stdSymplecticForm v w) ∧
+      (∀ t, SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
+        (A t).toLinearEquiv) ∧
       ∀ t b, (A t (0, b)).1 = 0 := by
   -- A path `δ` from the identity to the action `P` of `U` on the quotient, of automorphisms `Q t`.
   obtain ⟨δ, hδ, hδ₀, hδ₁, hδdet⟩ := ContinuousLinearMap.exists_contDiff_det_pos _ hdet
@@ -239,9 +240,10 @@ theorem exists_path_stdSymplecticForm_of_det_pos {U : (F × F) ≃L[ℝ] (F × F
     ContinuousLinearMap.toContinuousLinearEquivOfDetNeZero_apply _ _ _
   -- `N = Λ(P)⁻¹ ∘ U` fixes the first coordinate, so it is a shear by a self-adjoint `κ`.
   let N := U.trans (symplecticLift (Q 1)).symm
-  have hNω (v w : F × F) : stdSymplecticForm (N v) (N w) = stdSymplecticForm v w := by
-    simp only [N, ContinuousLinearEquiv.trans_apply,
-      stdSymplecticForm_symm_apply (stdSymplecticForm_symplecticLift (Q 1)), hU]
+  have hNω : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
+      N.toLinearEquiv := by
+    rw [ContinuousLinearEquiv.trans_toLinearEquiv, ContinuousLinearEquiv.toLinearEquiv_symm]
+    exact hU.trans (isSymplectomorphism_symplecticLift (Q 1)).symm
   have hNfst (x : F × F) : (N x).1 = x.1 := by
     simp only [N, ContinuousLinearEquiv.trans_apply, fst_symplecticLift_symm_apply]
     rw [ContinuousLinearEquiv.symm_apply_eq, hQ, hδ₁, fst_apply_eq_fst_apply_inl hUL]
@@ -251,7 +253,7 @@ theorem exists_path_stdSymplecticForm_of_det_pos {U : (F × F) ≃L[ℝ] (F × F
   let S (t : ℝ) : (F × F) ≃L[ℝ] (F × F) :=
     (ContinuousLinearEquiv.refl ℝ F).skewProd (.refl ℝ F) (t • κ)
   -- The path `t ↦ Λ(Q t) ∘ S t` runs from the identity to `Λ(P) ∘ N = U`.
-  refine ⟨fun t ↦ (S t).trans (symplecticLift (Q t)), ?_, ?_, ?_, fun t v w ↦ ?_,
+  refine ⟨fun t ↦ (S t).trans (symplecticLift (Q t)), ?_, ?_, ?_, fun t ↦ ?_,
     fun t b ↦ ?_⟩
   · have hQc : Continuous fun t ↦ (Q t : F →L[ℝ] F) := hδ.continuous.congr fun t ↦
       (ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero _ _).symm
@@ -273,10 +275,10 @@ theorem exists_path_stdSymplecticForm_of_det_pos {U : (F × F) ≃L[ℝ] (F × F
     simp only [ContinuousLinearEquiv.trans_apply, Set.Icc.coe_one, S, one_smul,
       ContinuousLinearEquiv.skewProd_apply, ContinuousLinearEquiv.refl_apply, ← hN, N,
       ContinuousLinearEquiv.apply_symm_apply]
-  · rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
-      stdSymplecticForm_symplecticLift]
-    exact stdSymplecticForm_skewProd (fun a c ↦ by
-      simp [real_inner_smul_left, real_inner_smul_right, hκ]) v w
+  · rw [ContinuousLinearEquiv.trans_toLinearEquiv]
+    exact (isSymplectomorphism_skewProd fun a c ↦ by
+      simp [real_inner_smul_left, real_inner_smul_right, hκ]).trans
+        (isSymplectomorphism_symplecticLift _)
   · simp [S, symplecticLift_apply]
 
 end Path
