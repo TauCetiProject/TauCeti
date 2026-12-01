@@ -179,13 +179,13 @@ end HalfSpace
 
 section Cutoff
 
-/-- **The extension by zero of a cutoff at a flat boundary portion.** Let `Ω` agree with `H` inside
-`B(y₀, 2R)`, and let `u ∈ H¹(Ω)` vanish on the flat boundary portion, in the sense that `χ u` lies
+/-- **The extension by zero of a cutoff at a flat boundary portion.** Let `Ω ∩ B(y₀, t)` lie in
+`H`, and let `u ∈ H¹(Ω)` vanish on the flat boundary portion, in the sense that `χ u` lies
 in `H¹₀(Ω)` for every smooth `χ` compactly supported in `B(y₀, 2R)`. For a cutoff `ζ` supported in
 `B(y₀, t)`, `t ≤ 2R`, the function `ζ u`, extended by zero, lies in `H¹(ℝ^{n+1})`, vanishes off
 `H`, and has weak gradient `ζ ∇u + u ∇ζ` on `Ω ∩ B(y₀, t)` and zero outside. -/
-theorem exists_extendByZero_cutoff_of_inter_ball_eq {Ω H : Opens E} {y₀ : E} {R t : ℝ}
-    (hΩ : (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R)) (ht : t ≤ 2 * R)
+theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ : E} {R t : ℝ}
+    (hΩH : (Ω : Set E) ∩ ball y₀ t ⊆ H) (ht : t ≤ 2 * R)
     (u : W1p volume Ω 2)
     (hu0 : ∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
       tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
@@ -213,7 +213,7 @@ theorem exists_extendByZero_cutoff_of_inter_ball_eq {Ω H : Opens E} {y₀ : E} 
     by_cases hxΩ : x ∈ (Ω : Set E)
     · rw [indicator_of_mem hxΩ, h2 hxΩ]
       have hζx : ζ x = 0 := image_eq_zero_of_notMem_tsupport fun hx =>
-        hxH ((inter_eq_inter_iff_right.1 hΩ).2 ⟨hxΩ, ball_subset_ball ht (hts hx)⟩)
+        hxH (hΩH ⟨hxΩ, hts hx⟩)
       rw [hζx, zero_mul]
     · rw [indicator_of_notMem hxΩ]
   · have hgcs := (ae_restrict_iff' hΩm).1
@@ -230,15 +230,15 @@ theorem exists_extendByZero_cutoff_of_inter_ball_eq {Ω H : Opens E} {y₀ : E} 
     · rw [indicator_of_notMem hxV, indicator_of_notMem hxΩ]
 
 /-- **The weak equation of a cutoff at a flat boundary portion.** Let `Ω` agree with `H` inside
-`B(y₀, 2R)`, let `u ∈ H¹(Ω)` solve `-div(a ∇u) = -div G` weakly in `Ω` with `a` measurable and
-bounded, and let `w` be the extension by zero of `ζ u` for a cutoff `ζ` supported in `B(y₀, t)`,
-`t ≤ 2R`. Tested against the test functions of `H`, `w` solves
+`B(y₀, t)`, let `u ∈ H¹(Ω)` solve `-div(a ∇u) = -div G` weakly in `Ω` with `a` measurable and
+bounded, and let `w` be the extension by zero of `ζ u` for a cutoff `ζ` supported in `B(y₀, t)`.
+Tested against the test functions of `H`, `w` solves
 
 `-div(a ∇w) = -div (ζ G + u a ∇ζ) + ⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫`,
 
 both data being supported in `Ω ∩ B(y₀, t)`. -/
-theorem energyFormH1_cutoff_eq_of_inter_ball_eq {Ω H : Opens E} {y₀ : E} {R t : ℝ}
-    (hΩ : (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R)) (ht : t ≤ 2 * R)
+theorem energyFormH1_cutoff_eq_of_inter_ball_eq {Ω H : Opens E} {y₀ : E} {t : ℝ}
+    (hΩ : (Ω : Set E) ∩ ball y₀ t = (H : Set E) ∩ ball y₀ t)
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {u : W1p volume Ω 2} {G : E → E}
     (hG : MemLp G 2 (volume.restrict ((Ω : Set E) ∩ ball y₀ t)))
@@ -261,14 +261,14 @@ theorem energyFormH1_cutoff_eq_of_inter_ball_eq {Ω H : Opens E} {y₀ : E} {R t
   have hΩH := inter_eq_inter_iff_right.1 hΩ
   have hUH : (U : Set E) ⊆ H := by
     rw [hUc]
-    exact fun x hx => hΩH.2 ⟨hx.1, ball_subset_ball ht hx.2⟩
+    exact fun x hx => hΩH.2 ⟨hx.1, hx.2⟩
   have : IsFiniteMeasure (volume.restrict (U : Set E)) :=
     isFiniteMeasure_restrict.2 ((measure_mono inter_subset_right).trans_lt measure_ball_lt_top).ne
   -- The test function `ζ φ` is supported in `U`.
   have hψts : tsupport (fun x => ζ x * φ x) ⊆ U := fun x hx => by
     rw [hUc]
     have hx' := hts (tsupport_mul_subset_left hx)
-    exact ⟨hΩH.1 ⟨φ.tsupport_subset (tsupport_mul_subset_right hx), ball_subset_ball ht hx'⟩, hx'⟩
+    exact ⟨hΩH.1 ⟨φ.tsupport_subset (tsupport_mul_subset_right hx), hx'⟩, hx'⟩
   have h := setIntegral_matrixBilinearForm_cutoff_eq ha hbd hUΩ hG hu hζ hζc 0 φ hψts
   simp only [sub_zero] at h
   rw [← hUc] at hw
@@ -325,18 +325,21 @@ theorem exists_halfSpace_cutoff {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤
         K * (ENNReal.ofReal L * eLpNorm G q (volume.restrict ((Ω : Set E) ∩ ball y₀ t)) +
           ENNReal.ofReal (Lam * L) *
             eLpNorm (W1p.gradient u) q (volume.restrict ((Ω : Set E) ∩ ball y₀ t))) := by
-  obtain ⟨w, hw0, hw⟩ := exists_extendByZero_cutoff_of_inter_ball_eq hΩ ht u hu0 hζ hζc hts
+  -- Inside `B(y₀, t)`, `Ω` is the half-space.
+  have hΩt : (Ω : Set E) ∩ ball y₀ t = (H : Set E) ∩ ball y₀ t := by
+    simpa only [inter_assoc, inter_eq_right.2 (ball_subset_ball ht)] using
+      congrArg (· ∩ ball y₀ t) hΩ
+  obtain ⟨w, hw0, hw⟩ := exists_extendByZero_cutoff_of_inter_ball_subset
+    (inter_eq_inter_iff_right.1 hΩt).2 ht u hu0 hζ hζc hts
   have hgζ := ContDiff.continuous_gradient hζ (by simp)
   have hΩm : MeasurableSet (Ω : Set E) := Ω.isOpen.measurableSet
   set V : Set E := (Ω : Set E) ∩ ball y₀ t
   have hVm : MeasurableSet V := hΩm.inter measurableSet_ball
   have : IsFiniteMeasure (volume.restrict V) :=
     isFiniteMeasure_restrict.2 ((measure_mono inter_subset_right).trans_lt measure_ball_lt_top).ne
-  -- Inside `B(y₀, t)`, `Ω` is the half-space.
-  have hVH : V ⊆ (H : Set E) := fun x hx =>
-    (inter_eq_inter_iff_right.1 hΩ).2 ⟨hx.1, ball_subset_ball ht hx.2⟩
+  have hVH : V ⊆ (H : Set E) := fun x hx => (inter_eq_inter_iff_right.1 hΩt).2 hx
   -- The equation of `w` in pure divergence form.
-  have heq := energyFormH1_cutoff_eq_of_inter_ball_eq hΩ ht ha hbd (hG.mono_exponent hp2) hu hζ
+  have heq := energyFormH1_cutoff_eq_of_inter_ball_eq hΩt ha hbd (hG.mono_exponent hp2) hu hζ
     hζc hts hw
   set G₁ := V.indicator fun y =>
     ζ y • G y + W1p.value u y • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)
