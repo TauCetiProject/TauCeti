@@ -134,12 +134,13 @@ noncomputable def algWeightToRestrictedIntertwiningMap :
     Representation.IntertwiningMap
       ((algWeightMatrixRep R n).comp
         (MonoidHom.op (MonoidHom.compLeft (moebiusSubmonoid R).subtype (Fin k))))
-      (moebiusAutomorphyFactor R n).slashRep :=
+      (moebiusAutomorphyFactor R n).slashRep.toRepresentation :=
   (algWeightToRestricted R n).intertwiningMap_of_isIntertwiningMap _ _ fun γ P ↦ by
     have hγ : MonoidHom.compLeft (moebiusSubmonoid R).subtype (Fin k) γ.unop =
         fun i ↦ (γ.unop i : Matrix (Fin 2) (Fin 2) R) :=
       funext (MonoidHom.compLeft_apply _ _ γ.unop)
-    simpa [hγ] using algWeightToRestricted_algWeightMatrixRep γ.unop P
+    simpa [hγ, ContRepresentation.toMonoidHom_apply] using
+      algWeightToRestricted_algWeightMatrixRep γ.unop P
 
 @[simp]
 theorem coe_algWeightToRestrictedIntertwiningMap :
