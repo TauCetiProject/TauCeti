@@ -73,12 +73,11 @@ theorem finsuppBaseChange_mapRange (x : ι →₀ S) :
     f.finsuppBaseChange φ (mapRange φ (map_zero φ) x) = mapRange φ (map_zero φ) (f x) := by
   induction x using Finsupp.induction_linear with
   | zero => simp
-  | add x y hx hy => rw [mapRange_add (map_add φ), map_add, hx, hy, map_add,
-      mapRange_add (map_add φ)]
+  | add x y hx hy => simp [mapRange_add (map_add φ), hx, hy]
   | single i s =>
     have hs : f (single i s) = s • f (single i 1) := by rw [← map_smul, smul_single_one]
-    rw [mapRange_single, finsuppBaseChange_single, hs,
-      mapRange_smul' s (φ s) _ fun a ↦ by simp [smul_eq_mul]]
+    ext k
+    simp [hs]
 
 /-- The intertwining property `LinearMap.finsuppBaseChange_mapRange` as an equality of semilinear
 maps. -/

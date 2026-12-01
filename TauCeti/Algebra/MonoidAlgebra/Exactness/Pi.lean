@@ -48,12 +48,11 @@ theorem ker_mapDomainRingHom_funLeft_castSucc (j : ℕ) :
       funext fun i ↦ Fin.lastCases (by simp [Fin.snocEquiv]) (fun i ↦ by simp [Fin.snocEquiv]) i
   have hfst : (AddMonoidHom.fst (Fin j → ℤ) ℤ).comp e.symm.toAddMonoidHom =
       (LinearMap.funLeft ℤ ℤ (Fin.castSucc : Fin j → Fin (j + 1))).toAddMonoidHom :=
-    AddMonoidHom.ext fun _ ↦ funext fun _ ↦ rfl
+    AddMonoidHom.ext fun v ↦ funext fun i ↦ by simp [e, AddEquiv.mk', Fin.init]
   have hlast : e (0, 1) = Pi.single (Fin.last j) 1 := by
-    have h : e (0, 1) = Fin.snoc (0 : Fin j → ℤ) 1 := rfl
-    rw [h]
     funext i
-    exact Fin.lastCases (by simp) (fun i ↦ by simp [Fin.castSucc_ne_last]) i
+    exact Fin.lastCases (by simp [e, AddEquiv.mk'])
+      (fun i ↦ by simp [e, AddEquiv.mk', Fin.castSucc_ne_last]) i
   rw [← hfst, ker_mapDomainRingHom_fst_comp_symm, hlast]
 
 end MonoidAlgebra
