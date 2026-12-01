@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Lie derivatives of differential forms along time-dependent flows
@@ -37,7 +38,11 @@ up to time `t` (`TauCeti.mpullback_timeDependentFlowOf_apply_of_mextDeriv_interi
 Cartan's formula gives `L_{X_u} β = d(ι_{X_u} β) = 0`. No completeness is needed. For a symplectic
 form `ω`, this says that the flow of a time-dependent symplectic vector field consists of
 symplectomorphisms wherever it is defined; this is the input to the flux of a symplectic isotopy,
-whose velocity one-forms `ι_{X_t} ω` are closed.
+whose velocity one-forms `ι_{X_t} ω` are closed. More generally, if `L_{X_u} α = g_u • α` for a
+continuous rate `g`, then `(φ_{s,t}^* α)ₓ = exp (∫ₛᵗ g_u (φ_{s,u} x) du) • αₓ`
+(`TauCeti.mpullback_timeDependentFlowOf_apply_eq_exp_integral_smul`); for a contact form and the
+contact Hamiltonian vector fields of a time-dependent Hamiltonian, this says that the flow rescales
+the contact form.
 
 When the suspension `(t, x) ↦ (1, X t x)` is complete, the flow is defined everywhere, the velocity
 identity holds at all times and points (`TauCeti.hasDerivAt_mpullback_timeDependentFlowOf`), and
@@ -52,6 +57,8 @@ the flow preserves a differentiable form `α` at all times exactly when `L_{X_t}
   `φ_{s,t}^* α` is `φ_{s,t}^* L_{X_t} α` wherever the flow is defined.
 * `TauCeti.mpullback_timeDependentFlowOf_apply_of_mextDeriv_interior_eq_zero`: a closed form whose
   contractions with the `X u` are closed is preserved by the flow wherever it is defined.
+* `TauCeti.mpullback_timeDependentFlowOf_apply_eq_exp_integral_smul`: a form whose Lie derivatives
+  are proportional to it is rescaled by the flow wherever it is defined.
 * `TauCeti.hasDerivAt_mpullback_timeDependentFlowOf`,
   `TauCeti.mpullback_timeDependentFlowOf_of_mextDeriv_interior_eq_zero`: the same for a complete
   suspension, at all times and points.
@@ -176,6 +183,41 @@ theorem mpullback_timeDependentFlowOf_apply_of_mextDeriv_interior_eq_zero
   have hid : timeDependentFlowOf X s s = id := funext (timeDependentFlowOf_self X s)
   exact hconst.trans ((congrArg (fun f ↦ mpullback I I f β x) hid).trans
     (congrFun (mpullback_id β) x))
+
+/-- **Time-dependent flows rescale forms whose Lie derivatives are proportional to them.** Let `X`
+be a jointly `C¹` time-dependent vector field and `α` a differentiable form with
+`L_{X_u} α = g_u • α` for every time `u` between `s` and `t`, for a jointly continuous function
+`g`. If the flow from `(s, x)` is defined up to time `t`, then
+`(φ_{s,t}^* α)ₓ = exp (∫ₛᵗ g_u (φ_{s,u} x) du) • αₓ`. No completeness is needed. This is the
+time-dependent counterpart of `TauCeti.mpullback_flowOf_apply_eq_exp_integral_smul`. -/
+theorem mpullback_timeDependentFlowOf_apply_eq_exp_integral_smul {g : ℝ → M → ℝ}
+    (hg : Continuous (Function.uncurry g))
+    (hα : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) z (α z))) {s t : ℝ}
+    (hL : ∀ u ∈ uIcc s t, mlieDerivForm (X u) α = fun y ↦ g u y • α y) {x : M}
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    mpullback I I (timeDependentFlowOf X s t) α x =
+      Real.exp (∫ u in s..t, g u (timeDependentFlowOf X s u x)) • α x := by
+  -- The flow from `(s, x)` is defined at every time between `s` and `t`.
+  have hJ := uIcc_subset_setOf_mem_timeDependentFlowDomain h
+  -- The pullbacks at `x`, as alternating maps on the model space.
+  set P : ℝ → E [⋀^Fin k]→L[ℝ] F := fun u ↦ mpullback I I (timeDependentFlowOf X s u) α x
+  have hP (u : ℝ) (hu : u ∈ uIcc s t) :
+      HasDerivWithinAt P (g u (timeDependentFlowOf X s u x) • P u) (uIcc s t) u := by
+    have h' := hasDerivAt_mpullback_timeDependentFlowOf_of_mem hX (hJ hu) (hα _)
+    rw [hL u hu, mpullback_fun_smul] at h'
+    exact h'.hasDerivWithinAt
+  -- The rate `u ↦ g_u (φ_{s,u} x)` is continuous along the trajectory.
+  have hcont : ContinuousOn (fun u ↦ g u (timeDependentFlowOf X s u x)) (uIcc s t) :=
+    hg.comp_continuousOn (continuousOn_id.prodMk
+      ((contMDiffOn_timeDependentFlowOf (n := 1) le_rfl hX).continuousOn.comp
+        (by fun_prop : Continuous fun u : ℝ ↦ ((s, u), x)).continuousOn fun _ hu ↦ hJ hu))
+  have hid : timeDependentFlowOf X s s = id := funext (timeDependentFlowOf_self X s)
+  have hP0 : P s = α x :=
+    (congrArg (fun f ↦ mpullback I I f α x) hid).trans (congrFun (mpullback_id α) x)
+  rw [← hP0]
+  exact eq_exp_integral_smul_of_hasDerivWithinAt_smul (V := E [⋀^Fin k]→L[ℝ] F) ordConnected_uIcc
+    hcont hP left_mem_uIcc right_mem_uIcc
 
 /-! ### Complete suspensions -/
 
