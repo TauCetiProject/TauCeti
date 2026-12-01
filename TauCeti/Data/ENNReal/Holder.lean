@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.Basic.Real.ConjExponents
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Hölder exponent triples in `ℝ≥0∞`
@@ -41,6 +42,8 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
 * `ENNReal.one_lt_conjExponent`, `ENNReal.conjExponent_ne_top`, `ENNReal.inv_toReal_conjExponent`,
   `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`,
   is finite with `1/p' = 1 - 1/p` when `p > 1`, and decreases as `p` increases.
+* `ENNReal.holderConjugate_inv_four_add_inv_two`: the exponent `s` with `1/s = 1/4 + 1/2` is
+  conjugate to `4`.
 * `ENNReal.HolderConjugate.lt_two`: the conjugate of an exponent `p > 2` is less than `2`.
 * `ENNReal.HolderConjugate.le_two`: the conjugate of an exponent `p ≥ 2` is at most `2`.
 * `ENNReal.HolderConjugate.two_lt`: the conjugate of an exponent `p < 2` is greater than `2`.
@@ -154,6 +157,11 @@ theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conj
 theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
   rw [← ENNReal.inv_two_add_inv_two]
   exact ENNReal.add_lt_add (ENNReal.inv_lt_inv.2 hp) (ENNReal.inv_lt_inv.2 hp)
+
+/-- The exponent `s` with `1/s = 1/4 + 1/2` is conjugate to `4`. It is the exponent of a product of
+an `L⁴` function and an `L²` function. -/
+theorem holderConjugate_inv_four_add_inv_two : HolderConjugate (4⁻¹ + 2⁻¹)⁻¹ 4 :=
+  ⟨by rw [inv_inv, inv_one, add_right_comm, inv_four_add_inv_four, inv_two_add_inv_two]⟩
 
 end ENNReal
 

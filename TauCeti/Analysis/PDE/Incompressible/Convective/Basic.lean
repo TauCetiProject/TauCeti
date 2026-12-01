@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -69,12 +70,11 @@ theorem HasWeakDivergenceOn.integral_inner_apply_add_integral_inner_apply
     (hw4 : MemLp w 4 μ) (hV : MemLp V 2 μ) (hW : MemLp W 2 μ) (hg : MemLp g 2 μ) :
     ∫ x, ⟪V x (u x), w x⟫_ℝ ∂μ + ∫ x, ⟪v x, W x (u x)⟫_ℝ ∂μ =
       -∫ x, g x * ⟪v x, w x⟫_ℝ ∂μ := by
-  -- Hölder exponents: `1/2 + 1/4 = 1/r`, so that `r = 4/3` is conjugate to `4`.
-  let r : ℝ≥0∞ := (2⁻¹ + 4⁻¹)⁻¹
-  have : ENNReal.HolderTriple 2 4 r := ENNReal.HolderTriple.of 2 4
+  -- Hölder exponents: `1/4 + 1/2 = 1/r`, so that `r = 4/3` is conjugate to `4`.
+  let r : ℝ≥0∞ := (4⁻¹ + 2⁻¹)⁻¹
+  have : ENNReal.HolderTriple 4 2 r := ENNReal.HolderTriple.of 4 2
   have : ENNReal.HolderTriple 4 4 2 := ⟨by rw [ENNReal.inv_four_add_inv_four]⟩
-  have : r.HolderConjugate 4 := ⟨by
-    rw [inv_inv, inv_one, add_assoc, ENNReal.inv_four_add_inv_four, ENNReal.inv_two_add_inv_two]⟩
+  have : r.HolderConjugate 4 := ENNReal.holderConjugate_inv_four_add_inv_two
   have h24 : (2 : ℝ≥0∞)⁻¹ + 4⁻¹ ≤ 1 := by
     rw [← ENNReal.inv_two_add_inv_two]
     gcongr

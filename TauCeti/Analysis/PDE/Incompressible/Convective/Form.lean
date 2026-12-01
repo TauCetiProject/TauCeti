@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -76,12 +77,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [CompleteSpace F]
 
-/-- The exponent `s` with `1 / s = 1 / 4 + 1 / 2` is conjugate to `4`. -/
-private theorem holderConjugate_inv_four_add_inv_two :
-    ENNReal.HolderConjugate (4⁻¹ + 2⁻¹)⁻¹ 4 :=
-  ⟨by rw [inv_inv, inv_one, add_right_comm, ENNReal.inv_four_add_inv_four,
-    ENNReal.inv_two_add_inv_two]⟩
-
 /-- The weak derivative of a field in `H¹(E, F)`, as a class for the volume measure instead of its
 restriction to `⊤`. -/
 private def weakFDerivVolumeL :
@@ -111,7 +106,7 @@ def convectiveForm (hd : finrank ℝ E ∈ Icc 2 4) :
       (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))) :=
   letI s : ℝ≥0∞ := (4⁻¹ + 2⁻¹)⁻¹
   haveI : ENNReal.HolderTriple 4 2 s := ENNReal.HolderTriple.of 4 2
-  haveI : s.HolderConjugate 4 := holderConjugate_inv_four_add_inv_two
+  haveI : s.HolderConjugate 4 := ENNReal.holderConjugate_inv_four_add_inv_two
   haveI : Fact (1 ≤ s) := ⟨ENNReal.HolderConjugate.one_le s 4⟩
   (compL ℝ _ _ _ (((innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).lpPairing volume s 4).flip.comp
       (WeakDerivStep.toLpFourL hd)).flip).comp
@@ -131,7 +126,7 @@ theorem convectiveForm_apply :
         WeakDerivStep.prev _ w x⟫_ℝ := by
   let s : ℝ≥0∞ := (4⁻¹ + 2⁻¹)⁻¹
   have : ENNReal.HolderTriple 4 2 s := ENNReal.HolderTriple.of 4 2
-  have : s.HolderConjugate 4 := holderConjugate_inv_four_add_inv_two
+  have : s.HolderConjugate 4 := ENNReal.holderConjugate_inv_four_add_inv_two
   have : Fact (1 ≤ s) := ⟨ENNReal.HolderConjugate.one_le s 4⟩
   -- This unfolds the compositions in the definition. Rewriting with their `_apply` lemmas times
   -- out on the nested operator spaces.
