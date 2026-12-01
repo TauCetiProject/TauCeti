@@ -238,8 +238,8 @@ theorem symmDiff_eq (h : IsFlipAt v M M')
   simp only [Set.mem_symmDiff, Set.mem_union, Set.mem_sdiff]
   tauto
 
-/-- **A flip removes three edges**: if `IsFlipAt v M M'`, the edges of `M` not in `M'` are the
-three edges of the triple the flip replaces. -/
+/-- **A flip removes three edges**: if `IsFlipAt v M M'`, exactly three edges of `M` are not
+in `M'`. (Which edges they are is described by `IsFlipAt.symmDiff_eq`.) -/
 theorem ncard_sdiff_eq_three (h : IsFlipAt v M M') : (M \ M').ncard = 3 := by
   obtain ⟨A, B, hp, hAM, rfl⟩ := isFlipAt_iff_exists.1 h
   obtain ⟨-, -, hAB, -⟩ := isTiling_and_isTiling_of_flipPair hp
