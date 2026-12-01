@@ -423,7 +423,8 @@ theorem normalHessian_smul_add_smul {s : S} (a b : ℝ) (w : i.isImmersion.Norma
 /-- The normal Hessian of the negative component of a normal vector is at most that of the
 vector: the components are orthogonal for the normal Hessian, which is nonnegative on the positive
 normal space. -/
-theorem negativeNormalProjection_normalHessian_le {s : S} (w : i.isImmersion.NormalSpace s hn) :
+theorem normalHessian_apply_self_negativeNormalProjection_le {s : S}
+    (w : i.isImmersion.NormalSpace s hn) :
     h.normalHessian hn s (h.negativeNormalProjection hn g s w)
       (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
   rw [h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w]

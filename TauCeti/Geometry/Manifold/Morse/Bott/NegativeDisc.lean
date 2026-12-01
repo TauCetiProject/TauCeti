@@ -158,7 +158,7 @@ theorem normalHessian_negativeComponentRescale (hv : v.snd ∈ h.negativeNormalS
     h.normalHessian hn (h.negativeComponentRescale hn g T v).proj
         (h.negativeComponentRescale hn g T v).snd (h.negativeComponentRescale hn g T v).snd =
       h.normalHessian hn v.proj v.snd v.snd := by
-  have hu := h.negativeNormalProjection_normalHessian_le hn g (T v).snd
+  have hu := h.normalHessian_apply_self_negativeNormalProjection_le hn g (T v).snd
   have hq := h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv
   rw [negativeComponentRescale_def]
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc]
@@ -180,7 +180,8 @@ private theorem scale_mem_Icc (hv : v.snd ∈ h.negativeNormalSpace hn g v.proj)
   have hρ₀ := Real.sqrt_nonneg (h.normalHessian hn v.proj v.snd v.snd /
       h.normalHessian hn (T v).proj (h.negativeNormalProjection hn g (T v).proj (T v).snd)
         (h.negativeNormalProjection hn g (T v).proj (T v).snd))
-  have hpq := (h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv
+  have hpq :=
+    (h.normalHessian_apply_self_negativeNormalProjection_le hn g (T v).snd).trans hTv
   have hq := h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv
   have hρ₁ := Real.sqrt_div_le_one_of_nonpos_of_le (hpq.trans hq) hpq
   exact ⟨by nlinarith [ht.1, ht.2], by nlinarith [ht.1, ht.2]⟩
@@ -239,7 +240,8 @@ private theorem normalHessian_rescale_scale_le
         (h.negativeNormalProjection hn g (T v).proj (T v).snd))) 0 (T v)
     h.normalHessian hn w.proj w.snd w.snd ≤ h.normalHessian hn v.proj v.snd v.snd := by
   rw [h.normalHessian_rescale, zero_pow two_ne_zero, zero_mul, add_zero]
-  have hpq := (h.negativeNormalProjection_normalHessian_le hn g (T v).snd).trans hTv
+  have hpq :=
+    (h.normalHessian_apply_self_negativeNormalProjection_le hn g (T v).snd).trans hTv
   have hp := hpq.trans (h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hv)
   exact Real.sq_mul_le_of_sqrt_div_le hp hpq
     (by nlinarith [Real.sqrt_div_le_one_of_nonpos_of_le hp hpq])
