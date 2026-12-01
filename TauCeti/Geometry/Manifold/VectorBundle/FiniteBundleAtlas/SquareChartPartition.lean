@@ -179,7 +179,7 @@ variable {F' : Type*} [TopologicalSpace F'] {V' : M → Type*} [TopologicalSpace
 roots `SmoothPartitionOfUnity.sqrtNormalized` of a smooth partition of unity subordinate to
 the chart domains of a finite bundle atlas, when each chart domain lies in the corresponding chart
 source. -/
-@[expose] def SquareChartPartition.ofIsSubordinate : SquareChartPartition (Fin B.n) I F V where
+def SquareChartPartition.ofIsSubordinate : SquareChartPartition (Fin B.n) I F V where
   chartData := chartData
   contMDiffOn_chart_symm := hsymm
   cutoff := ρ.sqrtNormalized

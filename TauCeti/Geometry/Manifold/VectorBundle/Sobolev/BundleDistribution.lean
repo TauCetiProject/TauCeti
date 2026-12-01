@@ -248,7 +248,8 @@ theorem toBundleDistribution_injective : Function.Injective (toBundleDistributio
       locallyIntegrableOn_zero ((chartComponent_center hsl i v).symm.trans (by
         rw [hw, Bundle.Trivialization.chartComponent_zero, Distribution.ofFun_zero]))
     filter_upwards [(hac.restrict _).ae_le
-      (ae_restrict_of_ae_restrict_of_subset (A.image_dualDensityCenterChart_dom i).2 h)] with y hy
+      (ae_restrict_of_ae_restrict_of_subset (A.image_subset_dualDensityCenterChart_target i) h)]
+      with y hy
     rw [← A.localRep_center (𝕜 := ℝ)]
     simpa [v] using hy
   refine eq_of_ae_eq_coord (w' := 0) hs fun i ↦ ?_
@@ -297,8 +298,8 @@ theorem memSobolev_toBundleDistribution {κ : Type*} [Fintype κ]
   rw [hg, Distribution.isLocallySobolevAt_ofFun_iff_exists_wkp k (hloc.smul (c₀ : ℝ))]
   obtain ⟨u, hu⟩ := exists_wkp_comp_coord (hs i) ((c₀ : ℝ) • v)
   refine ⟨A.image i, by
-    rw [← SetLike.mem_coe, ← (A.image_dualDensityCenterChart_dom i).1]
-    exact mem_image_of_mem _ hi, (A.image_dualDensityCenterChart_dom i).2,
+    rw [← SetLike.mem_coe, ← A.image_dualDensityCenterChart_dom i]
+    exact mem_image_of_mem _ hi, A.image_subset_dualDensityCenterChart_target i,
     u, ?_⟩
   filter_upwards [hu] with y hy
   rw [hy, smul_apply, smul_eq_mul]

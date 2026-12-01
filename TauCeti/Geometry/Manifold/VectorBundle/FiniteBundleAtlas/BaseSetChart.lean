@@ -21,9 +21,10 @@ normed space `E` without boundary. The distributional sections of `V` are read i
 the base set of the preferred trivialization of `V →L |Λ|`. That base set is the base set of the
 preferred trivialization of `V` inside the preferred chart source, so the domain of chart `i` of
 `A` lies in the source of `baseSetChart` at the centre of chart `i`
-(`TauCeti.FiniteBundleAtlas.dom_subset_baseSetChart_source`). The image lies in the center
-chart target (`TauCeti.FiniteBundleAtlas.image_dualDensityCenterChart_dom`), where the two chart
-inverses agree (`TauCeti.FiniteBundleAtlas.dualDensityCenterChart_symm_apply`).
+(`TauCeti.FiniteBundleAtlas.dom_subset_baseSetChart_source`). The center chart sends the
+domain onto the image (`TauCeti.FiniteBundleAtlas.image_dualDensityCenterChart_dom`), which lies in
+the center chart target (`TauCeti.FiniteBundleAtlas.image_subset_dualDensityCenterChart_target`),
+where the two chart inverses agree (`TauCeti.FiniteBundleAtlas.dualDensityCenterChart_symm_apply`).
 
 A smooth partition of unity subordinate to the chart domains of `A` gives a square chart partition
 of the dual-density bundle in these charts and preferred frames
@@ -69,18 +70,20 @@ theorem dualDensityCenterChart_apply (i : Fin A.n) (x : M) :
 /-- The center chart has the same values as the atlas chart. -/
 theorem dualDensityCenterChart_apply_eq_chart (i : Fin A.n) (x : M) :
     A.dualDensityCenterChart i x = A.chart i x := by
-  rw [dualDensityCenterChart_apply, extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
+  simp [dualDensityCenterChart_apply]
 
-/-- The dual-density center chart sends the atlas domain to the atlas image, which lies in the
-target of the center chart. -/
+/-- The dual-density center chart sends the atlas domain to the atlas image. -/
+@[simp]
 theorem image_dualDensityCenterChart_dom (i : Fin A.n) :
-    A.dualDensityCenterChart i '' A.dom i = A.image i ∧
-      (A.image i : Set E) ⊆ (A.dualDensityCenterChart i).target := by
-  have himage : A.dualDensityCenterChart i '' A.dom i = A.image i := by
-    rw [← A.image_extChartAt_center (𝕜 := ℝ)]
-    exact image_congr fun x _ ↦ A.dualDensityCenterChart_apply i x
-  exact ⟨himage, himage ▸ image_subset_iff.2 fun _ hx ↦
-    (A.dualDensityCenterChart i).map_source (A.dom_subset_baseSetChart_source i hx)⟩
+    A.dualDensityCenterChart i '' A.dom i = A.image i := by
+  rw [← A.image_extChartAt_center (𝕜 := ℝ)]
+  exact image_congr fun x _ ↦ A.dualDensityCenterChart_apply i x
+
+/-- The atlas image lies in the target of the dual-density center chart. -/
+theorem image_subset_dualDensityCenterChart_target (i : Fin A.n) :
+    (A.image i : Set E) ⊆ (A.dualDensityCenterChart i).target :=
+  A.image_dualDensityCenterChart_dom i ▸ image_subset_iff.2 fun _ hx ↦
+    (A.dualDensityCenterChart i).map_source (A.dom_subset_baseSetChart_source i hx)
 
 /-- The inverse of the dual-density center chart agrees with the atlas chart inverse on the
 center chart target. -/
@@ -98,13 +101,13 @@ theorem dualDensityCenterChart_symm_apply (i : Fin A.n) {y : E}
         (extChartAt 𝓘(ℝ, E) (A.center i) ((A.dualDensityCenterChart i).symm y)) :=
       ((extChartAt 𝓘(ℝ, E) (A.center i)).left_inv hsrc).symm
     _ = _ := by
-      rw [extChartAt_baseSetChart_symm _ _ hy, extChartAt_coe_symm, modelWithCornersSelf_coe_symm,
-        Function.comp_id]
+      rw [extChartAt_baseSetChart_symm _ _ hy]
+      simp
 
 /-- The square chart partition of the dual-density bundle given by the dual-density center
 charts and preferred frames at the centres of `A`, with cutoffs the normalized square roots of a
 smooth partition of unity subordinate to the chart domains of `A`. -/
-@[expose] noncomputable def dualDensitySquareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M]
+noncomputable def dualDensitySquareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M]
     (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom) :
     SquareChartPartition (Fin A.n) 𝓘(ℝ, E) (F →L[ℝ] ℝ)
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) :=
