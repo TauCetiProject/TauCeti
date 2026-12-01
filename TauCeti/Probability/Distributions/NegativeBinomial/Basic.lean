@@ -266,6 +266,7 @@ theorem negativeBinomialMeasure_real_singleton_zero {r p : ℝ} (hr : 0 ≤ r) (
 /-- At a natural-number shape `n`, the negative-binomial mass at `k` is
 `C(n + k - 1, k) p ^ n (1 - p) ^ k`, the probability of `k` failures before the `n`th success.
 At `n = 0` this is the Dirac mass at zero, since `C(k - 1, k) = 0` for `k ≠ 0`. -/
+@[simp]
 theorem negativeBinomialMeasure_real_singleton_natCast {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1)
     (n k : ℕ) :
     (negativeBinomialMeasure n p).real {k} =

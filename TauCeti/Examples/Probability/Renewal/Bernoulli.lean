@@ -83,24 +83,24 @@ section Count
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0}
 
 -- The count at time zero is geometric: `P(N₀ = j) = 2^(-(j+1))`.
-example (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+example (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 half) P) (ha : 0 < a) (j : ℕ) :
     P.real {ω | renewalCountNat T 0 ω = j} = (1 / 2) ^ (j + 1) := by
-  rw [measureReal_renewalCountNat_eq_of_bernoulliMeasure hT hindep hlaw ha (by norm_num)]
+  rw [measureReal_renewalCountNat_eq_of_bernoulliMeasure hindep hlaw ha (by norm_num)]
   norm_num [coe_half, pow_succ, mul_comm]
 
 -- The expected count at time zero is `1`, in agreement with `m(0) = 1`.
-example (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+example (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 half) P) (ha : 0 < a) :
     ∫ ω, (renewalCountNat T 0 ω : ℝ) ∂P = 1 := by
-  rw [integral_renewalCountNat_of_bernoulliMeasure hT hindep hlaw ha (by norm_num)]
+  rw [integral_renewalCountNat_of_bernoulliMeasure hindep hlaw ha (by norm_num)]
   norm_num [coe_half]
 
 -- At `t = 3a/2` the count has mass `P(N_t = j) = j / 2^(j+1)`; in particular `P(N_t = 0) = 0`.
-example (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+example (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 half) P) (ha : 0 < a) (j : ℕ) :
     P.real {ω | renewalCountNat T (3 * a / 2) ω = j} = j / 2 ^ (j + 1) := by
-  rw [measureReal_renewalCountNat_eq_of_bernoulliMeasure hT hindep hlaw ha (by norm_num),
+  rw [measureReal_renewalCountNat_eq_of_bernoulliMeasure hindep hlaw ha (by norm_num),
     natFloor_three_mul_div_two_div ha, coe_half, Nat.choose_one_right]
   rcases j with _ | j
   · simp
@@ -109,10 +109,10 @@ example (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
     ring
 
 -- The expected count at `t = 3a/2` is `3`, in agreement with `m(3a/2) = 3`.
-example (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+example (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 half) P) (ha : 0 < a) :
     ∫ ω, (renewalCountNat T (3 * a / 2) ω : ℝ) ∂P = 3 := by
-  rw [integral_renewalCountNat_of_bernoulliMeasure hT hindep hlaw ha (by norm_num),
+  rw [integral_renewalCountNat_of_bernoulliMeasure hindep hlaw ha (by norm_num),
     natFloor_three_mul_div_two_div ha]
   norm_num [coe_half]
 

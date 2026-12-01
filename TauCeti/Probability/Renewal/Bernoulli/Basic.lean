@@ -88,7 +88,7 @@ theorem measure_renewalCountNat_le_of_bernoulliMeasure
 
 /-- The renewal count for increments in `{0,a}` is a shifted negative-binomial variable.
 With `k = ⌊t/a⌋₊`, it counts `k` positive increments and the failures preceding the next one. -/
-theorem hasLaw_renewalCountNat_negativeBinomialMeasure (hT : ∀ n, Measurable (T n))
+theorem hasLaw_renewalCountNat_negativeBinomialMeasure
     (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 q) P)
     (ha : 0 < a) (hq : 0 < (q : ℝ)) (t : ℝ≥0) :
     HasLaw (renewalCountNat T t)
@@ -97,9 +97,9 @@ theorem hasLaw_renewalCountNat_negativeBinomialMeasure (hT : ∀ n, Measurable (
   let k := ⌊t / a⌋₊
   have hk : (0 : ℝ) < k + 1 := by positivity
   let _ := isProbabilityMeasure_negativeBinomialMeasure hk.le hq q.property.2
-  refine ⟨(measurable_renewalCountNat hT t).aemeasurable,
-    Measure.ext_of_Iic _ _ fun n ↦ ?_⟩
-  rw [Measure.map_apply (measurable_renewalCountNat hT t) measurableSet_Iic,
+  have hm := aemeasurable_renewalCountNat (fun n ↦ (hlaw n).aemeasurable) t
+  refine ⟨hm, Measure.ext_of_Iic _ _ fun n ↦ ?_⟩
+  rw [Measure.map_apply_of_aemeasurable hm measurableSet_Iic,
     Measure.map_apply Measurable.of_discrete measurableSet_Iic]
   simp only [← Iic_def, preimage_ofPred_eq]
   rw [measure_renewalCountNat_le_of_bernoulliMeasure hindep hlaw ha hq]
@@ -133,13 +133,13 @@ theorem hasLaw_renewalCountNat_negativeBinomialMeasure (hT : ∀ n, Measurable (
 /-- The renewal count for increments in `{0,a}` has mass `C(j, k) q^(k+1) (1-q)^(j-k)` at `j`,
 where `k = ⌊t/a⌋₊`: the `(k + 1)`-st positive increment is the `(j + 1)`-st increment. The mass
 vanishes for `j < k`, where `C(j, k) = 0`. -/
-theorem measureReal_renewalCountNat_eq_of_bernoulliMeasure (hT : ∀ n, Measurable (T n))
+theorem measureReal_renewalCountNat_eq_of_bernoulliMeasure
     (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 q) P)
     (ha : 0 < a) (hq : 0 < (q : ℝ)) (t : ℝ≥0) (j : ℕ) :
     P.real {ω | renewalCountNat T t ω = j} =
       (j.choose ⌊t / a⌋₊ : ℝ) * (q : ℝ) ^ (⌊t / a⌋₊ + 1) * (1 - (q : ℝ)) ^ (j - ⌊t / a⌋₊) := by
   set k := ⌊t / a⌋₊
-  rw [(hasLaw_renewalCountNat_negativeBinomialMeasure hT hindep hlaw ha hq t).measureReal_eq
+  rw [(hasLaw_renewalCountNat_negativeBinomialMeasure hindep hlaw ha hq t).measureReal_eq
       (p := (· = j)) .of_discrete, map_measureReal_apply .of_discrete .of_discrete]
   by_cases hkj : k ≤ j
   · have hpre : (fun i ↦ k + i) ⁻¹' {x | x = j} = {j - k} := by
@@ -159,17 +159,17 @@ theorem measureReal_renewalCountNat_eq_of_bernoulliMeasure (hT : ∀ n, Measurab
 
 /-- Arrivals at zero have a geometric law: they are the zero increments preceding the first
 positive increment. The artificial arrival `arrival T 0 = 0` is excluded. -/
-theorem hasLaw_renewalCountNat_zero_geometricMeasure (hT : ∀ n, Measurable (T n))
+theorem hasLaw_renewalCountNat_zero_geometricMeasure
     (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 q) P)
     (ha : 0 < a) (hq : 0 < (q : ℝ)) :
     HasLaw (renewalCountNat T 0) (geometricMeasure q) P := by
   have hq0 : q ≠ 0 := by intro h; simp [h] at hq
   simpa [geometricMeasure_eq_negativeBinomialMeasure_one q hq0] using
-    hasLaw_renewalCountNat_negativeBinomialMeasure hT hindep hlaw ha hq 0
+    hasLaw_renewalCountNat_negativeBinomialMeasure hindep hlaw ha hq 0
 
 /-- The expected number of two-point renewal arrivals through time `t` is
 `(⌊t/a⌋₊ + 1) / q - 1`. In particular the mean at time zero is `(1-q)/q`. -/
-theorem integral_renewalCountNat_of_bernoulliMeasure (hT : ∀ n, Measurable (T n))
+theorem integral_renewalCountNat_of_bernoulliMeasure
     (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 q) P)
     (ha : 0 < a) (hq : 0 < (q : ℝ)) (t : ℝ≥0) :
     ∫ ω, (renewalCountNat T t ω : ℝ) ∂P = (⌊t / a⌋₊ + 1) / (q : ℝ) - 1 := by
@@ -186,7 +186,7 @@ theorem integral_renewalCountNat_of_bernoulliMeasure (hT : ∀ n, Measurable (T 
   have hshift : HasLaw (fun j : ℕ ↦ k + j) (ν.map (fun j ↦ k + j)) ν :=
     ⟨Measurable.of_discrete.aemeasurable, rfl⟩
   rw [← Function.comp_def (fun j : ℕ ↦ (j : ℝ)),
-    (hasLaw_renewalCountNat_negativeBinomialMeasure hT hindep hlaw ha hq t).integral_comp
+    (hasLaw_renewalCountNat_negativeBinomialMeasure hindep hlaw ha hq t).integral_comp
       .of_discrete, ← hshift.integral_comp (f := fun j : ℕ ↦ (j : ℝ)) .of_discrete]
   simp only [Function.comp_apply, Nat.cast_add]
   rw [integral_add (integrable_const _) hi, integral_const, probReal_univ, one_smul,
@@ -211,9 +211,10 @@ theorem toReal_renewalFunction_bernoulliMeasure (ha : 0 < a) (hq : 0 < (q : ℝ)
     (fun n ↦ (hlaw n).identDistrib (hlaw 0)) hzero t
   rw [(hlaw 0).map_eq] at hmean
   exact hmean.symm.trans
-    (integral_renewalCountNat_of_bernoulliMeasure hT hindep hlaw ha hq t)
+    (integral_renewalCountNat_of_bernoulliMeasure hindep hlaw ha hq t)
 
 /-- The renewal function of a two-point law is `(⌊t/a⌋₊ + 1) / q - 1`. -/
+@[simp]
 theorem renewalFunction_bernoulliMeasure (ha : 0 < a) (hq : 0 < (q : ℝ)) (t : ℝ≥0) :
     (bernoulliMeasure a 0 q).renewalFunction t =
       ENNReal.ofReal ((⌊t / a⌋₊ + 1) / (q : ℝ) - 1) := by
