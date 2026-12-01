@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
+import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
+
 /-!
 # Multivariate power series over a regular local ring
 
@@ -24,6 +26,8 @@ outside its square are again regular, hence domains.
 
 * `TauCeti.MvPowerSeries.isRegularLocalRing`: `MvPowerSeries σ R` is a regular local ring for
   every finite type `σ` whenever `R` is.
+* `TauCeti.MvPowerSeries.ringKrullDim_le_natCard`: over a field, `MvPowerSeries σ k` has
+  dimension at most the number of variables, since its maximal ideal is spanned by the variables.
 
 ## References
 
@@ -50,5 +54,15 @@ instance isRegularLocalRing (σ : Type*) [Finite σ] :
     IsRegularLocalRing (MvPowerSeries σ R) :=
   have := isRegularLocalRing_fin (R := R) (Nat.card σ)
   .of_ringEquiv (_root_.MvPowerSeries.renameEquiv R (Finite.equivFin σ).symm).toRingEquiv
+
+/-- Power series in finitely many variables over a field have Krull dimension at most the number
+of variables: the maximal ideal is spanned by the variables, and the dimension of a regular local
+ring is the minimal number of generators of its maximal ideal. -/
+theorem ringKrullDim_le_natCard (k σ : Type*) [Field k] [Finite σ] :
+    ringKrullDim (MvPowerSeries σ k) ≤ Nat.card σ := by
+  rw [← IsRegularLocalRing.spanFinrank_maximalIdeal,
+    _root_.MvPowerSeries.maximalIdeal_eq_span_range_X, ← Set.image_univ]
+  exact_mod_cast (Submodule.spanFinrank_span_le_ncard_of_finite (Set.toFinite _)).trans
+    ((Set.ncard_image_le Set.finite_univ).trans (by simp))
 
 end TauCeti.MvPowerSeries

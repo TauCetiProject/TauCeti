@@ -27,7 +27,8 @@ input to Hochster's Frobenius criterion for splittings.
 
 ## Main results
 
-* `MvPowerSeries.instExpChar`: `R⟦X_σ⟧` has the exponential characteristic of `R`.
+* `MvPowerSeries.instCharP`, `MvPowerSeries.instExpChar`: `R⟦X_σ⟧` has the characteristic and
+  the exponential characteristic of `R`.
 * `MvPowerSeries.free_expand`: in finitely many variables, the expansion `f(X) ↦ f(X ^ p)` is
   free.
 * `MvPowerSeries.free_frobenius`: over a perfect ring, the Frobenius of `R⟦X_σ⟧` is free.
@@ -43,6 +44,11 @@ public section
 namespace MvPowerSeries
 
 variable {σ R : Type*} [CommRing R]
+
+/-- Power series over a ring of characteristic `p` have characteristic `p`, since the constants
+embed. -/
+instance instCharP (p : ℕ) [CharP R p] : CharP (MvPowerSeries σ R) p :=
+  charP_of_injective_ringHom C_injective p
 
 /-- Power series over a ring of exponential characteristic `p` have exponential characteristic
 `p`, since the constants embed. -/
@@ -74,7 +80,9 @@ theorem free_expand (hp : p ≠ 0) :
     ⟨fun g g' h ↦ funext fun ν ↦ ext fun μ ↦ ?_, fun f ↦ ?_⟩
   · simpa using (coeff_sum_monomial_mul_expand p hp g μ ν).symm.trans
       (congr(coeff _ $h).trans (coeff_sum_monomial_mul_expand p hp g' μ ν))
-  -- The component `g ν` collects the coefficients of `f` at the exponents `p • μ + ν`.
+  -- The component `g ν` collects the coefficients of `f` at the exponents `p • μ + ν`. A power
+  -- series is by definition its coefficient function, so `g ν` is given as one, and
+  -- `coeff_apply` reads its coefficients back.
   let g (ν : σ → Fin p) : MvPowerSeries σ R := fun μ ↦
     coeff (p • μ + Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν)) f
   refine ⟨g, ext fun α ↦ ?_⟩
