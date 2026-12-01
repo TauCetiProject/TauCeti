@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Contact.NormalForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Contact forms
@@ -168,7 +169,7 @@ theorem isContactForm_of_finrank_eq_one (hdim : finrank ℝ E = 1) {α : SmoothF
     mt degreeOneEquiv_coe_eq_zero_iff.1 (hα x)
   have hinj : Function.Injective (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (show finrank ℝ (TangentSpace I x) = finrank ℝ ℝ from hdim.trans (finrank_self ℝ).symm)).2
+      ((finrank_tangentSpace x).trans (hdim.trans (finrank_self ℝ).symm))).2
       (surjective_of_ne_zero_of_finrank_eq_one (finrank_self ℝ) ha)
   refine ⟨?_, fun v hv _ ↦ hinj ?_⟩
   · obtain ⟨v, hv⟩ := not_forall.1 (mt LinearMap.ext ha)
