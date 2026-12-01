@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 public import Mathlib.NumberTheory.NumberField.House
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
+import TauCeti.Algebra.Order.BigOperators.Sum.Erase
 import TauCeti.NumberTheory.Height.House
 
 /-!
@@ -124,28 +125,15 @@ theorem exists_unit_mul_balanced {u : Fin (rank K) → (𝓞 K)ˣ} (hu : IsMaxRa
       sum_mult_mul_log, hnorm, ← Finset.sum_mul, ← Nat.cast_sum,
       sum_mult_eq, L, zero_add]
     rw [mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr finrank_pos.ne'), sub_self]
-  have hc : 0 ≤ c := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   intro w
   -- It suffices to bound the weighted deviation, since `1 ≤ mult w`.
   refine le_trans ?_ (show |f w| ≤ rank K * c from ?_)
   · rw [hf, abs_mul, Nat.abs_cast]
     exact le_mul_of_one_le_left (abs_nonneg _) one_le_mult
-  by_cases hw : w = w₀
-  · -- At `w₀`, the deviation is minus the sum of the others.
-    have hw₀ : f w = -∑ w' : {w' : InfinitePlace K // w' ≠ w₀}, f w' := by
-      rw [Fintype.sum_eq_add_sum_subtype_ne _ w₀] at hsum
-      rw [hw]
-      linarith
-    rw [hw₀, abs_neg]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    refine (Finset.sum_le_sum fun w' _ ↦ hcoord w').trans ?_
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_subtype_compl,
-      Fintype.card_subtype_eq, rank]
-  · -- Away from `w₀`, the rank is positive since there are two infinite places.
-    have hr : 1 ≤ rank K := by
-      rw [rank, Nat.one_le_iff_ne_zero, Nat.sub_ne_zero_iff_lt]
-      exact Fintype.one_lt_card_iff.mpr ⟨w, w₀, hw⟩
-    exact (hcoord ⟨w, hw⟩).trans (le_mul_of_one_le_left hc (by exact_mod_cast hr))
+  -- The deviations sum to zero and are at most `c` away from `w₀`.
+  have hw := Finset.abs_le_card_sub_one_nsmul_of_sum_eq_zero hsum
+    (fun w' _ hw' ↦ hcoord ⟨w', hw'⟩) (Finset.mem_univ w)
+  rwa [Finset.card_univ, nsmul_eq_mul] at hw
 
 open scoped Classical in
 /-- **Balanced representatives modulo units, for embeddings.** If `u` has maximal rank, every
