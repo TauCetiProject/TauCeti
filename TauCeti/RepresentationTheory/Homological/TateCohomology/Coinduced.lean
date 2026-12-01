@@ -239,7 +239,8 @@ theorem isZero_tensor_coindBot (M : Rep k G) (n : ℤ) :
       LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap with hφ
   have hφ_coe : ∀ v : coindBot k G X, (φ v).val = Pi.single 1 (v.val 1) := fun v ↦ by
     rw [hφ, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply, LinearMap.proj_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply,
+          LinearMap.proj_apply,
       LinearMap.single_apply, coindBotEquivPi_symm_apply_coe]
   refine isZero_tensor_of_forall_eq_sum φ (fun f ↦ ?_) M n
   refine Subtype.ext (funext fun h ↦ ?_)

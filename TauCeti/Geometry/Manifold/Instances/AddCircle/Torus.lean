@@ -241,7 +241,7 @@ variable {p} in
 the map `Matrix.smulVecHom A (AddCircle p)` induced by the integer matrix `A`. -/
 theorem continuousMap_eq_smulVecHom {A : GL ι ℤ} {f : C(ι → AddCircle p, ι → AddCircle p)}
     (hf : ⇑f = fun y ↦ A • y) :
-    f = ((A : Matrix ι ι ℤ).smulVecHom (AddCircle p) : C(ι → AddCircle p, ι → AddCircle p)) :=
+    f = (ContinuousMap.ofClass ((A : Matrix ι ι ℤ).smulVecHom (AddCircle p))) :=
   ContinuousMap.ext fun y ↦ (congrFun hf y).trans (generalLinearGroup_smul_eq_smulVecHom p A y)
 
 /-- Invertible integer matrices act on the torus `ι → AddCircle p` by continuous maps, the maps

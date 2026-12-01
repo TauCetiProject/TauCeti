@@ -59,7 +59,7 @@ variable (K) in
 `⊤` and nonzero `x` maps to `((WithZero.log (normalizedValuationWithZero K x) : ℤ) : ℝ)`. -/
 def realAddValuation : AddValuation K (WithTop ℝ) :=
   (((valuation K).map
-    (valueGroupWithZeroIsoInt K : ValueGroupWithZero K →*₀o ℤᵐ⁰)).addVal).map
+    (valueGroupWithZeroIsoInt K).toOrderMonoidWithZeroHom).addVal).map
     { toFun := WithTop.map (Int.castAddHom ℝ)
       map_zero' := by simp
       map_add' := WithTop.map_add (Int.castAddHom ℝ)

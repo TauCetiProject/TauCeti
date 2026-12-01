@@ -546,7 +546,8 @@ private theorem detLineFourTermEquiv_detLineShortExactCancelEquiv_ιMulti
   rw [detLineShortExactCancelEquiv_tmul, detLineFourTermEquiv_tmul hf hfg hgh hh u v z hβ hγ,
     map_smul, map_smul, hA]
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
-    LinearEquiv.coe_toLinearMap, map_smul, smul_smul, smul_eq_mul, ← mul_assoc, ← mul_pow, neg_mul_neg,
+    LinearEquiv.coe_toLinearMap, map_smul, smul_smul, smul_eq_mul, ← mul_assoc, ← mul_pow,
+        neg_mul_neg,
     mul_one, one_pow, one_mul, LinearMap.coe_comp, Function.comp_assoc]
 
 include hf hfg hgh hh hf' hfg' hgh' hh' hj hjπ hπg hι hιπ hπ in

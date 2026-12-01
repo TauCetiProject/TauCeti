@@ -120,7 +120,8 @@ theorem torusFamilyHomeomorphProd_eq_prodMap_quotientEquiv
   let _ := periodAddAction P
   induction z using Quotient.inductionOn with | h p => ?_
   rw [torusFamilyHomeomorphProd_mk, torusFamilyHomeomorphProd_mk, Prod.map_apply, id_eq,
-    Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+    Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.restrictScalars_apply,
     realCoordChange_periodBasis_equivFun]
 
 /-- **The transition between two topological trivializations.** For two `ℤ`-bases `b` and `c` of

@@ -477,7 +477,8 @@ theorem weilOperator_internalHom (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
   refine ((hs₁.internalHom hs₂).weilOperator_unique _ fun r φ hφ ↦ ?_).symm
   refine hs₁.addHom_ext_of_piece fun a x hx ↦ ?_
   have hφx := hs₁.map_mem_piece_of_mem_internalHom_piece hs₂ hφ hx
-  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply, weilOperatorEquiv_symm_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply,
+      weilOperatorEquiv_symm_apply,
     weilOperatorEquiv_apply, hs₁.weilOperator_apply_of_mem hx, map_smul,
     hs₂.weilOperator_apply_of_mem hφx, LinearMap.smul_apply, smul_smul]
   congr 1

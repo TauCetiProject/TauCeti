@@ -40,7 +40,7 @@ theorem eigenvalueSubgroup_toLin_diagGL (t : ι → kˣ) :
   rw [eigenvalueSubgroup_def]
   congr 1
   ext z
-  rw [Set.mem_ofPred_eq, Matrix.GeneralLinearGroup.coe_toLin, ← Matrix.toLin'_apply', diagGL_coe,
+  rw [Set.mem_ofPred_eq, Matrix.GeneralLinearGroup.coe_toLin, diagGL_coe,
     hasEigenvalue_mulVecLin_diagonal_iff]
   simp [Units.ext_iff]
 

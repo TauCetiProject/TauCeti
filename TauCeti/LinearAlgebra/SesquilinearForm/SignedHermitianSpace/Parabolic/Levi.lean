@@ -87,7 +87,8 @@ theorem det_hyperbolicLevi (a : GL ι R) :
       σ (((a⁻¹ : GL ι R) : Matrix ι ι R).det) * (a : Matrix ι ι R).det := by
   rw [hyperbolicLevi_toLinearMap, LinearMap.det_prodMap]
   rw [← Matrix.toLin'_apply', ← Matrix.toLin'_apply',
-    Matrix.det_mulVecLin, Matrix.det_mulVecLin, Matrix.det_transpose,
+    Matrix.toLin'_apply', Matrix.det_mulVecLin, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+        Matrix.det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
 
 variable {σ} {ε : ℤˣ} [RingHomInvPair σ σ]
