@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Functor.EpiMono
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import TauCeti.CategoryTheory.Projective.Separator
+
+/-!
+# Bifunctors preserving monomorphisms in one variable
+
+Let `T : A ⥤ D ⥤ E` be a bifunctor. The objects `M` of `A` for which `T.obj M` preserves
+monomorphisms are closed under coproducts preserved by `T`, provided coproducts of monomorphisms
+of that shape are monomorphisms in `E`, and under retracts. A projective object `P` is a retract
+of the coproduct of copies of a separator `G` indexed by `G ⟶ P`, when this coproduct exists. So
+if `T` preserves this coproduct and coproducts of monomorphisms of this shape are monomorphisms in
+`E`, it suffices to check the separator.
+
+## Main results
+
+* `CategoryTheory.Functor.preservesMonomorphisms_obj_sigma`: closure under coproducts.
+* `CategoryTheory.Functor.preservesMonomorphisms_obj_of_projective`: if `T.obj G` preserves
+  monomorphisms for a separator `G`, then so does `T.obj P` for a projective `P`, provided the
+  coproduct of copies of `G` indexed by `G ⟶ P` exists and is preserved by `T`, and coproducts of
+  monomorphisms of this shape are monomorphisms in `E`.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+namespace CategoryTheory.Functor
+
+variable {A D E : Type*} [Category* A] [Category* D] [Category* E]
+
+/-- Let `T : A ⥤ D ⥤ E` preserve, in its first variable, the coproduct of a family `M`, and let
+coproducts of monomorphisms of this shape in `E` be monomorphisms. If each `T.obj (M i)` preserves
+monomorphisms, then so does `T.obj (∐ M)`. -/
+theorem preservesMonomorphisms_obj_sigma (T : A ⥤ D ⥤ E) {ι : Type*} (M : ι → A)
+    [HasCoproduct M] [(MorphismProperty.monomorphisms E).IsStableUnderCoproductsOfShape ι]
+    [∀ X : D, PreservesColimit (Discrete.functor M) (T.flip.obj X)]
+    [∀ i, (T.obj (M i)).PreservesMonomorphisms] :
+    (T.obj (∐ M)).PreservesMonomorphisms where
+  preserves {X Y} f _ := by
+    -- The image of the coproduct cofan is a coproduct cofan.
+    have (Z : D) : HasCoproduct fun i ↦ (T.flip.obj Z).obj (M i) :=
+      HasColimit.mk ⟨_, isColimitCofanMkObjOfIsColimit (T.flip.obj Z) M _
+        (coproductIsCoproduct M)⟩
+    have h : sigmaComparison (T.flip.obj X) M ≫ (T.obj (∐ M)).map f =
+        (Limits.Sigma.map fun i ↦ (T.obj (M i)).map f :
+          (∐ fun i ↦ (T.flip.obj X).obj (M i)) ⟶ ∐ fun i ↦ (T.flip.obj Y).obj (M i)) ≫
+            sigmaComparison (T.flip.obj Y) M :=
+      Sigma.hom_ext _ _ fun i ↦ by
+        rw [ι_comp_sigmaComparison_assoc, Limits.Sigma.ι_map_assoc, ι_comp_sigmaComparison]
+        exact ((T.map (Sigma.ι M i)).naturality f).symm
+    rw [← IsIso.eq_inv_comp] at h
+    rw [h]
+    infer_instance
+
+/-- Let `G` be a separator of `A` and `P` a projective object. If `T.obj G` preserves
+monomorphisms, `T` preserves in its first variable the coproduct of copies of `G` indexed by
+`G ⟶ P`, and coproducts of monomorphisms of this shape in `E` are monomorphisms, then `T.obj P`
+preserves monomorphisms. -/
+theorem preservesMonomorphisms_obj_of_projective (T : A ⥤ D ⥤ E) {G : A} (hG : IsSeparator G)
+    (P : A) [Projective P] [HasCoproduct fun _ : G ⟶ P ↦ G]
+    [(MorphismProperty.monomorphisms E).IsStableUnderCoproductsOfShape (G ⟶ P)]
+    [∀ X : D, PreservesColimit (Discrete.functor fun _ : G ⟶ P ↦ G) (T.flip.obj X)]
+    [(T.obj G).PreservesMonomorphisms] :
+    (T.obj P).PreservesMonomorphisms :=
+  have := preservesMonomorphisms_obj_sigma T fun _ : G ⟶ P ↦ G
+  .ofRetract ((hG.retractSigma P).map T)
+
+end CategoryTheory.Functor
