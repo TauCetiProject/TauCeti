@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
-public import TauCeti.NumberTheory.Padics.TameType
+public import TauCeti.NumberTheory.Padics.CupOrthogonality.TameType
 
 /-!
 # Tame types from roots of unity in `PadicAlgCl p`
@@ -14,16 +14,16 @@ public import TauCeti.NumberTheory.Padics.TameType
 When `PadicAlgCl p` is a compatible `O`-algebra (`IsScalarTower ℤ_[p] O (PadicAlgCl p)`), any
 predicate `K` on `O[X]` that holds whenever a polynomial vanishes on a finite set `S` of at most
 `N` roots of unity of orders `p ^ a - 1` (`1 ≤ a ≤ r`) is a tame type for `(p, r, N * r)`
-(`TauCeti.PadicAlgCl.isTameType_of_roots`).
+(`TauCeti.Padics.CupOrthogonality.isTameType_of_roots`).
 
-For the definitions `TauCeti.lcmPowSubOne` and `TauCeti.IsTameType` and their basic API without
-importing `PadicAlgCl`, see `TauCeti/NumberTheory/Padics/TameType.lean`.
+For the definitions `lcmPowSubOne` and `IsTameType` and their basic API without importing
+`PadicAlgCl`, see `TauCeti/NumberTheory/Padics/CupOrthogonality/TameType.lean`.
 
 ## Main results
 
-* `TauCeti.PadicAlgCl.isTameType_of_roots`: any polynomial predicate holding on all polynomials
-  vanishing on a finite set `S` (`S.card ≤ N`) of `(p ^ a - 1)`-th roots of unity (`1 ≤ a ≤ r`) in
-  `PadicAlgCl p` is a tame type for `(p, r, N * r)`.
+* `TauCeti.Padics.CupOrthogonality.isTameType_of_roots`: any polynomial predicate holding on all
+  polynomials vanishing on a finite set `S` (`S.card ≤ N`) of `(p ^ a - 1)`-th roots of unity
+  (`1 ≤ a ≤ r`) in `PadicAlgCl p` is a tame type for `(p, r, N * r)`.
 
 ## Provenance
 
@@ -39,7 +39,7 @@ noncomputable section
 
 open scoped Polynomial
 
-namespace TauCeti.PadicAlgCl
+namespace TauCeti.Padics.CupOrthogonality
 
 /-- **Tame types from roots of unity.** Let `O` be a commutative `ℤ_[p]`-algebra such that
 `PadicAlgCl p` is an `O`-algebra compatible with `ℤ_[p]` (`IsScalarTower ℤ_[p] O (PadicAlgCl p)`),
@@ -56,9 +56,9 @@ theorem isTameType_of_roots {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [A
   · obtain ⟨a, ha, hy_pow⟩ := hS y hy
     simp [pow_lcmPowSubOne_eq_one ha hy_pow]
   · obtain ⟨q, hq_monic, hq_deg, hq_zero⟩ :=
-      exists_monic_natDegree_le_forall_aeval_eq_zero_of_pow_prime_pow_sub_one_eq_one S hS
+      PadicAlgCl.exists_monic_natDegree_le_forall_aeval_eq_zero_of_pow_prime_pow_sub_one_eq_one S hS
     refine ⟨q, hq_monic, hq_deg.trans (Nat.mul_le_mul_right r hcard), hK _ fun y hy ↦ ?_⟩
     rw [Polynomial.aeval_map_algebraMap]
     exact hq_zero y hy
 
-end TauCeti.PadicAlgCl
+end TauCeti.Padics.CupOrthogonality

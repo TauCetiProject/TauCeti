@@ -10,24 +10,25 @@ public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
-# Tame types over `ℤ_p`
+# Tame types for cup-orthogonality lifting over `ℤ_p`
 
 For `p, r : ℕ`, let `lcmPowSubOne p r = lcm_{1 ≤ i ≤ r} (p ^ i - 1)`. A predicate `K` on
-polynomials over a commutative `ℤ_[p]`-algebra `O` is a **tame type** (`TauCeti.IsTameType p r N K`)
-if `K` holds for `X ^ lcmPowSubOne p r - 1` and for the image in `O[X]` of some monic polynomial in
-`ℤ_[p][X]` of degree at most `N`.
+polynomials over a commutative `ℤ_[p]`-algebra `O` is a **tame type**
+(`TauCeti.Padics.CupOrthogonality.IsTameType p r N K`) if `K` holds for
+`X ^ lcmPowSubOne p r - 1` and for the image in `O[X]` of some monic polynomial in `ℤ_[p][X]` of
+degree at most `N`.
 
 For constructing tame types from finite sets of roots of unity in `PadicAlgCl p`, see
-`TauCeti/NumberTheory/Padics/AlgebraicClosure/TameType.lean`.
+`TauCeti/NumberTheory/Padics/CupOrthogonality/Roots.lean`.
 
 ## Main definitions and results
 
-* `TauCeti.lcmPowSubOne`: `lcm_{1 ≤ i ≤ r} (p ^ i - 1)`, with `lcmPowSubOne_def`,
-  `lcmPowSubOne_zero`, `dvd_lcmPowSubOne`, `lcmPowSubOne_dvd_iff`, `lcmPowSubOne_ne_zero`,
-  `lcmPowSubOne_pos`, `lcmPowSubOne_dvd_lcmPowSubOne`, and `pow_lcmPowSubOne_eq_one` (for any
-  monoid).
-* `TauCeti.IsTameType`: tame-type predicate on `O[X]` for a `ℤ_[p]`-algebra `O`, with
-  `isTameType_iff`, `IsTameType.mono_right`, and `IsTameType.mono`.
+* `TauCeti.Padics.CupOrthogonality.lcmPowSubOne`: `lcm_{1 ≤ i ≤ r} (p ^ i - 1)`, with
+  `lcmPowSubOne_def`, `lcmPowSubOne_zero`, `dvd_lcmPowSubOne`, `lcmPowSubOne_dvd_iff`,
+  `lcmPowSubOne_ne_zero`, `lcmPowSubOne_pos`, `lcmPowSubOne_dvd_lcmPowSubOne`, and
+  `pow_lcmPowSubOne_eq_one` (for any monoid).
+* `TauCeti.Padics.CupOrthogonality.IsTameType`: tame-type predicate on `O[X]` for a
+  `ℤ_[p]`-algebra `O`, with `isTameType_iff`, `IsTameType.mono_right`, and `IsTameType.mono`.
 
 ## Provenance
 
@@ -40,7 +41,7 @@ public section
 
 open scoped Polynomial
 
-namespace TauCeti
+namespace TauCeti.Padics.CupOrthogonality
 
 /-- The least common multiple `lcm_{1 ≤ i ≤ r} (p ^ i - 1)`. -/
 def lcmPowSubOne (p r : ℕ) : ℕ :=
@@ -122,4 +123,4 @@ theorem IsTameType.mono {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algeb
   rcases (isTameType_iff p r N K).mp hK with ⟨h1, q, hq_monic, hq_deg, hqK⟩
   exact (isTameType_iff p r N K').mpr ⟨h _ h1, q, hq_monic, hq_deg, h _ hqK⟩
 
-end TauCeti
+end TauCeti.Padics.CupOrthogonality
