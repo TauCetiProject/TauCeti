@@ -7,10 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Linear.Basic
-public import Mathlib.Data.DFinsupp.BigOperators
-public import Mathlib.Data.DFinsupp.Module
+public import Mathlib.LinearAlgebra.DFinsupp
 
-import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.Associator
 import Mathlib.Data.DFinsupp.Small
@@ -19,14 +17,17 @@ import Mathlib.Data.DFinsupp.Small
 # Category algebras
 
 A preadditive category gives a nonunital ring of finitely supported morphism matrices.
-Multiplication composes entries in diagrammatic order. If there are finitely many objects,
-the matrix of identity morphisms on the diagonal is a unit, and a linear structure on
-the category makes this ring an algebra over the scalar ring.
+Multiplication composes entries in diagrammatic order. A linear structure over a semiring
+gives an entrywise module structure. If there are finitely many objects, the matrix of
+identity morphisms on the diagonal is a unit, and a linear structure over a commutative
+semiring makes the ring an algebra over that semiring.
 
 See Harada, *Perfect categories I*, pp. 338–339, for the finite-support construction and
 Mitchell, *Rings with several objects*, §7, p. 33, for the finite-object ring.
 The multiplication adapts the bilinear extension of composition on single entries from
 Haruhisa Enomoto's [Tau Ceti PR #47945](https://github.com/TauCetiProject/TauCeti/pull/47945).
+It extends `Preadditive.compHom` in both arguments using `DFinsupp.sumAddHom`.
+Associativity compares `AddMonoidHom.mulLeft₃` and `AddMonoidHom.mulRight₃` on single entries.
 -/
 
 public section
@@ -73,20 +74,30 @@ theorem evalAddHom_apply (X Y : C) (a : CategoryAlgebra C) :
     evalAddHom X Y a = a (X, Y) := (rfl)
 
 @[simp]
-theorem zero_apply (p : C × C) : (0 : CategoryAlgebra C) p = 0 :=
-  (evalAddHom p.1 p.2).map_zero
+theorem zero_apply (p : C × C) : (0 : CategoryAlgebra C) p = 0 := by
+  simpa only [evalAddHom_apply] using (evalAddHom p.1 p.2).map_zero
 
 @[simp]
-theorem add_apply (a b : CategoryAlgebra C) (p : C × C) : (a + b) p = a p + b p :=
-  (evalAddHom p.1 p.2).map_add a b
+theorem add_apply (a b : CategoryAlgebra C) (p : C × C) : (a + b) p = a p + b p := by
+  simpa only [evalAddHom_apply] using (evalAddHom p.1 p.2).map_add a b
 
 @[simp]
-theorem neg_apply (a : CategoryAlgebra C) (p : C × C) : (-a) p = -a p :=
-  (evalAddHom p.1 p.2).map_neg a
+theorem neg_apply (a : CategoryAlgebra C) (p : C × C) : (-a) p = -a p := by
+  simpa only [evalAddHom_apply] using (evalAddHom p.1 p.2).map_neg a
 
 @[simp]
-theorem sub_apply (a b : CategoryAlgebra C) (p : C × C) : (a - b) p = a p - b p :=
-  (evalAddHom p.1 p.2).map_sub a b
+theorem sub_apply (a b : CategoryAlgebra C) (p : C × C) : (a - b) p = a p - b p := by
+  simpa only [evalAddHom_apply] using (evalAddHom p.1 p.2).map_sub a b
+
+@[simp]
+theorem nsmul_apply (n : ℕ) (a : CategoryAlgebra C) (p : C × C) :
+    (n • a) p = n • a p := by
+  simpa only [evalAddHom_apply] using (evalAddHom p.1 p.2).map_nsmul n a
+
+@[simp]
+theorem zsmul_apply (n : ℤ) (a : CategoryAlgebra C) (p : C × C) :
+    (n • a) p = n • a p := by
+  simpa only [evalAddHom_apply] using (evalAddHom p.1 p.2).map_zsmul n a
 
 /-- Insert a morphism into one entry of a matrix. -/
 noncomputable def single (p : C × C) (f : p.1 ⟶ p.2) : CategoryAlgebra C := by
@@ -103,22 +114,33 @@ theorem singleAddHom_apply (X Y : C) (f : X ⟶ Y) :
     singleAddHom X Y f = single (X, Y) f := (rfl)
 
 @[simp]
-theorem single_zero (p : C × C) : single p 0 = 0 :=
-  (singleAddHom p.1 p.2).map_zero
+theorem single_zero (p : C × C) : single p 0 = 0 := by
+  simpa only [singleAddHom_apply] using (singleAddHom p.1 p.2).map_zero
 
 @[simp]
 theorem single_add (p : C × C) (f g : p.1 ⟶ p.2) :
-    single p (f + g) = single p f + single p g :=
-  (singleAddHom p.1 p.2).map_add f g
+    single p (f + g) = single p f + single p g := by
+  simpa only [singleAddHom_apply] using (singleAddHom p.1 p.2).map_add f g
 
 @[simp]
-theorem single_neg (p : C × C) (f : p.1 ⟶ p.2) : single p (-f) = -single p f :=
-  (singleAddHom p.1 p.2).map_neg f
+theorem single_neg (p : C × C) (f : p.1 ⟶ p.2) : single p (-f) = -single p f := by
+  simpa only [singleAddHom_apply] using (singleAddHom p.1 p.2).map_neg f
 
 @[simp]
 theorem single_sub (p : C × C) (f g : p.1 ⟶ p.2) :
-    single p (f - g) = single p f - single p g :=
-  (singleAddHom p.1 p.2).map_sub f g
+    single p (f - g) = single p f - single p g := by
+  simpa only [singleAddHom_apply] using (singleAddHom p.1 p.2).map_sub f g
+
+-- Prefer the intrinsic group actions when the semiring action also matches.
+@[simp high]
+theorem single_nsmul (p : C × C) (n : ℕ) (f : p.1 ⟶ p.2) :
+    single p (n • f) = n • single p f := by
+  simpa only [singleAddHom_apply] using (singleAddHom p.1 p.2).map_nsmul n f
+
+@[simp high]
+theorem single_zsmul (p : C × C) (n : ℤ) (f : p.1 ⟶ p.2) :
+    single p (n • f) = n • single p f := by
+  simpa only [singleAddHom_apply] using (singleAddHom p.1 p.2).map_zsmul n f
 
 @[simp]
 theorem single_apply_same (p : C × C) (f : p.1 ⟶ p.2) : single p f p = f := by
@@ -164,6 +186,9 @@ private noncomputable def mulHom : CategoryAlgebra C →+ CategoryAlgebra C →+
       map_zero' := addHom_ext fun q g ↦ by simp
       map_add' := fun f f' ↦ addHom_ext fun q g ↦ by simp }
 
+/-- Diagrammatic matrix multiplication composes the entry from `X` to `Y` in the left
+factor with the entry from `Y` to `Z` in the right factor and sums over `Y`.
+See `mul_apply_eq_sum_of_notMem` for the entry formula. -/
 @[no_expose] noncomputable instance : Mul (CategoryAlgebra C) := ⟨fun a b ↦ mulHom a b⟩
 
 private theorem mul_def (a b : CategoryAlgebra C) : a * b = mulHom a b := (rfl)
@@ -223,7 +248,8 @@ noncomputable instance : NonUnitalRing (CategoryAlgebra C) where
     rintro ⟨Z, W⟩ g
     apply addHom_ext
     rintro ⟨U, V⟩ h
-    exact single_mul_assoc f g h
+    simpa only [AddMonoidHom.mulLeft₃_apply, AddMonoidHom.mulRight₃_apply] using
+      single_mul_assoc f g h
 
 /-- Left multiplication by a single entry composes with the row at its target. -/
 @[simp]
@@ -231,11 +257,12 @@ theorem single_mul_apply_same {X Y Z : C} (f : X ⟶ Y) (b : CategoryAlgebra C) 
     (single (X, Y) f * b) (X, Z) = f ≫ b (Y, Z) := by
   let lhs := (evalAddHom X Z).comp (AddMonoidHom.mulLeft (single (X, Y) f))
   let rhs := (leftComp Z f).comp (evalAddHom Y Z)
+  have leftComp_apply (g : Y ⟶ Z) : leftComp Z f g = f ≫ g := rfl
   have h : lhs = rhs := by
     apply addHom_ext
     rintro ⟨U, V⟩ g
-    -- Expose both composites together to avoid rewriting through the dependent entry types.
-    change (single (X, Y) f * single (U, V) g) (X, Z) = f ≫ single (U, V) g (Y, Z)
+    simp only [lhs, rhs, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, evalAddHom_apply,
+      leftComp_apply]
     by_cases hYU : Y = U
     · subst U
       by_cases hZV : Z = V
@@ -245,7 +272,8 @@ theorem single_mul_apply_same {X Y Z : C} (f : X ⟶ Y) (b : CategoryAlgebra C) 
         simp [hn]
     · have hn : (Y, Z) ≠ (U, V) := fun h ↦ hYU (congrArg Prod.fst h)
       simp [hYU, hn]
-  exact DFunLike.congr_fun h b
+  simpa only [lhs, rhs, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, evalAddHom_apply,
+    leftComp_apply] using DFunLike.congr_fun h b
 
 /-- Left multiplication by a single entry vanishes outside its source row. -/
 @[simp]
@@ -255,14 +283,15 @@ theorem single_mul_apply_of_ne {X Y W Z : C} (h : W ≠ X) (f : X ⟶ Y) (b : Ca
   have he : lhs = 0 := by
     apply addHom_ext
     rintro ⟨U, V⟩ g
-    -- Expose the composite application before simplifying its dependent entry.
-    change (single (X, Y) f * single (U, V) g) (W, Z) = 0
+    simp only [lhs, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, evalAddHom_apply,
+      AddMonoidHom.zero_apply]
     by_cases hYU : Y = U
     · subst U
       have hn : (W, Z) ≠ (X, V) := fun e ↦ h (congrArg Prod.fst e)
       simp [hn]
     · simp [hYU]
-  exact DFunLike.congr_fun he b
+  simpa only [lhs, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, evalAddHom_apply,
+    AddMonoidHom.zero_apply] using DFunLike.congr_fun he b
 
 /-- The finite set of positions with nonzero entries. -/
 noncomputable def support (a : CategoryAlgebra C) : Finset (C × C) := by
@@ -278,6 +307,13 @@ theorem mem_support_iff {a : CategoryAlgebra C} {p : C × C} : p ∈ a.support �
 theorem sum_single_support (a : CategoryAlgebra C) : ∑ p ∈ a.support, single p (a p) = a := by
   classical
   exact DFinsupp.sum_single (f := a)
+
+/-- The extension of a family of additive maps sums their values on the supported entries. -/
+theorem sumAddHom_apply {M : Type*} [AddCommMonoid M]
+    (f : ∀ p : C × C, (p.1 ⟶ p.2) →+ M) (a : CategoryAlgebra C) :
+    sumAddHom f a = ∑ p ∈ a.support, f p (a p) := by
+  classical
+  exact DFinsupp.sumAddHom_apply f a
 
 /-- Each entry of the product is the sum along any finite set containing all its
 nonzero composite terms. -/
@@ -307,6 +343,15 @@ theorem mul_apply_eq_sum_of_notMem (a b : CategoryAlgebra C) (X Z : C) (s : Fins
   · rintro p _ hp
     obtain ⟨Y, _, rfl⟩ := Finset.mem_map.mp hp
     rw [Function.Embedding.sectR_apply, evalAddHom_apply, single_mul_apply_same]
+
+open scoped Classical in
+/-- A product entry is the sum over the targets of the supported entries of the left factor. -/
+theorem mul_apply_eq_sum_support_image (a b : CategoryAlgebra C) (X Z : C) :
+    (a * b) (X, Z) = ∑ Y ∈ a.support.image Prod.snd, a (X, Y) ≫ b (Y, Z) := by
+  apply mul_apply_eq_sum_of_notMem
+  intro Y hY
+  have h : (X, Y) ∉ a.support := fun hp ↦ hY (Finset.mem_image.mpr ⟨(X, Y), hp, rfl⟩)
+  rw [not_ne_iff.mp (mt mem_support_iff.mpr h), zero_comp]
 
 /-- Product entries for a category with a finite object type. -/
 theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
@@ -362,6 +407,8 @@ private theorem diagonalIdentity_apply_of_ne {X Y : C} (h : X ≠ Y) :
   exact Finset.sum_eq_zero fun Z _ ↦ single_apply_of_ne
     (fun e ↦ h ((congrArg Prod.fst e).trans (congrArg Prod.snd e).symm)) _
 
+/-- For a finite object type, the unit has identity morphisms on the diagonal and zero
+elsewhere. -/
 @[no_expose] noncomputable instance : One (CategoryAlgebra C) := ⟨diagonalIdentity⟩
 
 private theorem one_def : (1 : CategoryAlgebra C) = diagonalIdentity := (rfl)
@@ -440,6 +487,7 @@ section Linear
 
 variable {R : Type*} [Semiring R] [Linear R C]
 
+/-- Scalars act entrywise on the morphism matrices of an `R`-linear category. -/
 instance : Module R (CategoryAlgebra C) :=
   inferInstanceAs (Module R (Π₀ p : C × C, p.1 ⟶ p.2))
 
@@ -453,14 +501,31 @@ theorem single_smul (p : C × C) (r : R) (f : p.1 ⟶ p.2) :
   classical
   exact DFinsupp.single_smul (β := fun q : C × C ↦ q.1 ⟶ q.2) (i := p) r f
 
+/-- Evaluation at an entry as an `R`-linear map. -/
+def evalLinearMap (X Y : C) : CategoryAlgebra C →ₗ[R] (X ⟶ Y) :=
+  DFinsupp.lapply (M := fun p : C × C ↦ p.1 ⟶ p.2) (X, Y)
+
+@[simp]
+theorem evalLinearMap_apply (X Y : C) (a : CategoryAlgebra C) :
+    (evalLinearMap (R := R) X Y) a = a (X, Y) := (rfl)
+
+/-- Insertion into a fixed entry as an `R`-linear map. -/
+noncomputable def singleLinearMap (X Y : C) : (X ⟶ Y) →ₗ[R] CategoryAlgebra C := by
+  classical
+  exact DFinsupp.lsingle (M := fun p : C × C ↦ p.1 ⟶ p.2) (X, Y)
+
+@[simp]
+theorem singleLinearMap_apply (X Y : C) (f : X ⟶ Y) :
+    (singleLinearMap (R := R) X Y) f = single (X, Y) f := (rfl)
+
 end Linear
 
 section Algebra
 
 variable [Finite C] {R : Type*} [CommSemiring R] [Linear R C]
 
-/-- For a finite object type, entrywise scalar multiplication makes the category ring
-an algebra. -/
+/-- For a finite object type, an `R`-linear structure over a commutative semiring `R`
+makes the category ring an `R`-algebra with entrywise scalar multiplication. -/
 noncomputable instance : Algebra R (CategoryAlgebra C) :=
   Algebra.ofModule (A := CategoryAlgebra C)
     (fun r a b ↦ by
