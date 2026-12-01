@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Initial.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Complex.Isometry
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # The initial Laplacian commutes with isometries
@@ -22,7 +23,9 @@ For a Riemannian isometry `Φ : M → N`, `Δ_M (u ∘ Φ) = (Δ_N u) ∘ Φ` on
 (`TauCeti.RiemannianIsometry.measurePreserving_riemannianVolume`), so composition with `Φ`
 (`MeasureTheory.Lp.compMeasurePreserving`) is an isometric map `L²(N) → L²(M)` carrying the class
 of `u` to the class of `u ∘ Φ` (`TauCeti.LieTestFunction.toL2_compDiffeomorph`). It maps the
-domain of `Δ₀^N` into that of `Δ₀^M` and intertwines the two initial Laplacians
+domain of `Δ₀^N` exactly onto that of `Δ₀^M`
+(`TauCeti.Manifold.compMeasurePreserving_mem_domain_initialNegLaplacian_iff`) and
+intertwines the two initial Laplacians
 (`TauCeti.Manifold.initialNegLaplacian_compMeasurePreserving`). Commutation with complex
 conjugation is `TauCeti.Manifold.initialNegLaplacian_star`.
 
@@ -80,21 +83,28 @@ variable [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
   [LindelofSpace N] [MeasurableSpace N] [BorelSpace N]
 
 /-- Composition with a Riemannian isometry `Φ : M → N` maps the domain of the initial Laplacian
-of `N` into that of `M`. -/
-theorem compMeasurePreserving_mem_domain_initialNegLaplacian (Φ : RiemannianIsometry I J M N)
-    {f : Lp ℂ 2 (riemannianVolume J N)} (hf : f ∈ (initialNegLaplacian J N).domain) :
+of `N` exactly onto that of `M`. -/
+theorem compMeasurePreserving_mem_domain_initialNegLaplacian_iff
+    (Φ : RiemannianIsometry I J M N) {f : Lp ℂ 2 (riemannianVolume J N)} :
     Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume f ∈
-      (initialNegLaplacian I M).domain := by
-  obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hf
-  exact mem_domain_initialNegLaplacian_iff.2
-    ⟨_, LieTestFunction.toL2_compDiffeomorph _ _ Φ.toDiffeomorph _ u⟩
+        (initialNegLaplacian I M).domain ↔ f ∈ (initialNegLaplacian J N).domain := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := mem_domain_initialNegLaplacian_iff.1 h
+    refine mem_domain_initialNegLaplacian_iff.2
+      ⟨LieTestFunction.compDiffeomorph Φ.symm.toDiffeomorph u, ?_⟩
+    rw [LieTestFunction.toL2_compDiffeomorph _ _ Φ.symm.toDiffeomorph
+      Φ.symm.measurePreserving_riemannianVolume, hu]
+    exact Lp.leftInverse_compMeasurePreserving _ _ (.of_forall Φ.apply_symm_apply) f
+  · obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 h
+    exact mem_domain_initialNegLaplacian_iff.2
+      ⟨_, LieTestFunction.toL2_compDiffeomorph _ _ Φ.toDiffeomorph _ u⟩
 
 /-- **The initial Laplacian commutes with isometries:** for a Riemannian isometry `Φ : M → N`
 and `f` in the domain of `Δ₀^N`, `Δ₀^M (f ∘ Φ) = (Δ₀^N f) ∘ Φ`. -/
 theorem initialNegLaplacian_compMeasurePreserving (Φ : RiemannianIsometry I J M N)
     (f : (initialNegLaplacian J N).domain) :
     initialNegLaplacian I M ⟨Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume f,
-        compMeasurePreserving_mem_domain_initialNegLaplacian Φ f.property⟩ =
+        (compMeasurePreserving_mem_domain_initialNegLaplacian_iff Φ).2 f.property⟩ =
       Lp.compMeasurePreserving Φ Φ.measurePreserving_riemannianVolume
         (initialNegLaplacian J N f) := by
   obtain ⟨f, hf⟩ := f

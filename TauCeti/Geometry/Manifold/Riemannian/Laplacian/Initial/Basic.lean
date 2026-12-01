@@ -47,7 +47,7 @@ minimal Laplacian, and contained in its adjoint, the maximal Laplacian.
 * `TauCeti.Manifold.initialNegLaplacian_le_adjoint`,
   `TauCeti.Manifold.isClosable_initialNegLaplacian`: `Δ₀ ≤ Δ₀†`, so `Δ₀` is closable.
 * `TauCeti.Manifold.testNegLaplacian_conj`: `Δ(ū) = conj(Δu)` on test functions, and
-  `TauCeti.Manifold.star_mem_domain_initialNegLaplacian`,
+  `TauCeti.Manifold.star_mem_domain_initialNegLaplacian_iff`,
   `TauCeti.Manifold.initialNegLaplacian_star`: the domain of `Δ₀` is closed under `star` and
   `Δ₀ (star f) = star (Δ₀ f)`.
 
@@ -162,6 +162,12 @@ theorem star_mem_domain_initialNegLaplacian {f : Lp ℂ 2 (riemannianVolume I M)
     star f ∈ (initialNegLaplacian I M).domain := by
   obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hf
   exact mem_domain_initialNegLaplacian_iff.2 ⟨_, LieTestFunction.toL2_conj _ u⟩
+
+/-- A class lies in the domain of the initial Laplacian exactly when its complex conjugate does. -/
+theorem star_mem_domain_initialNegLaplacian_iff {f : Lp ℂ 2 (riemannianVolume I M)} :
+    star f ∈ (initialNegLaplacian I M).domain ↔ f ∈ (initialNegLaplacian I M).domain :=
+  ⟨fun h ↦ star_star f ▸ star_mem_domain_initialNegLaplacian h,
+    star_mem_domain_initialNegLaplacian⟩
 
 /-- **The initial Laplacian commutes with complex conjugation:** `Δ₀ (star f) = star (Δ₀ f)`. -/
 theorem initialNegLaplacian_star (f : (initialNegLaplacian I M).domain) :
