@@ -30,7 +30,7 @@ characteristic polynomial are the coefficients of `∏ⱼ (T - Xⱼ)`.
 * `MvPolynomial.vietaAlgHom_injective`, `MvPolynomial.range_vietaAlgHom`,
   `MvPolynomial.vietaAlgEquiv`, `MvPolynomial.vietaAlgEquiv_X`,
   `MvPolynomial.vietaAlgEquiv_symm_esymm`, `MvPolynomial.mem_range_vietaAlgHom_iff`,
-  `MvPolynomial.isUnit_of_isUnit_vietaAlgHom`: it is an isomorphism onto the symmetric polynomials
+  `MvPolynomial.isLocalHom_vietaAlgHom`: it is an isomorphism onto the symmetric polynomials
   and reflects units.
 -/
 
@@ -155,21 +155,22 @@ theorem vietaAlgEquiv_symm_esymm {R : Type*} [CommRing R] {n : ℕ} (i : Fin n)
   (vietaAlgEquiv R n).symm_apply_eq.mpr (vietaAlgEquiv_X i).symm
 
 /-- `MvPolynomial.vietaAlgHom R n` reflects units. -/
-theorem isUnit_of_isUnit_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ}
-    {b : MvPolynomial (Fin n) R} (hb : IsUnit (vietaAlgHom R n b)) : IsUnit b := by
-  obtain ⟨c, hc⟩ := hb.exists_right_inv
-  have hc_symm : c.IsSymmetric := by
-    intro e
-    have h1 : vietaAlgHom R n b * rename e c = 1 := by
-      have h := congrArg (rename e) hc
-      rw [map_mul, map_one, isSymmetric_vietaAlgHom b e] at h
-      exact h
-    calc rename e c = (c * vietaAlgHom R n b) * rename e c := by
-          rw [mul_comm c, hc, one_mul]
-      _ = c * (vietaAlgHom R n b * rename e c) := mul_assoc _ _ _
-      _ = c := by rw [h1, mul_one]
-  obtain ⟨d, hd⟩ := mem_range_vietaAlgHom_iff.mpr hc_symm
-  have hbd : b * d = 1 := vietaAlgHom_injective R n (by rw [map_mul, map_one, hd, hc])
-  exact IsUnit.of_mul_eq_one d hbd
+instance isLocalHom_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ} :
+    IsLocalHom (vietaAlgHom R n) where
+  map_nonunit b hb := by
+    obtain ⟨c, hc⟩ := hb.exists_right_inv
+    have hc_symm : c.IsSymmetric := by
+      intro e
+      have h1 : vietaAlgHom R n b * rename e c = 1 := by
+        have h := congrArg (rename e) hc
+        rw [map_mul, map_one, isSymmetric_vietaAlgHom b e] at h
+        exact h
+      calc rename e c = (c * vietaAlgHom R n b) * rename e c := by
+            rw [mul_comm c, hc, one_mul]
+        _ = c * (vietaAlgHom R n b * rename e c) := mul_assoc _ _ _
+        _ = c := by rw [h1, mul_one]
+    obtain ⟨d, hd⟩ := mem_range_vietaAlgHom_iff.mpr hc_symm
+    have hbd : b * d = 1 := vietaAlgHom_injective R n (by rw [map_mul, map_one, hd, hc])
+    exact IsUnit.of_mul_eq_one d hbd
 
 end MvPolynomial

@@ -34,9 +34,9 @@ every monic polynomial (`Polynomial.Monic.exists_discr_eq_sq_sub_four_mul`).
 When `R` is an integral domain with `(2 : R) ≠ 0` and `2 ≤ n` the squared Vandermonde product is
 prime among symmetric polynomials (`MvPolynomial.prime_vandermonde_sq`), so
 `(Polynomial.freeMonic R n).discr` is prime (`Polynomial.prime_discr_freeMonic`). When
-`(2 : R) = 0`, `4 = 0`, so `Polynomial.Monic.exists_discr_eq_sq_sub_four_mul` shows that
-`(Polynomial.freeMonic R m).discr` is a square in every formal degree `m`
-(`Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`), giving the full characterization
+`(2 : R) = 0`, `4 = 0`, so `Polynomial.Monic.exists_discr_eq_sq_sub_four_mul` shows that the
+discriminant of every monic polynomial over `R` is a square
+(`Polynomial.Monic.isSquare_discr_of_two_eq_zero`), giving the full characterization
 `Prime (freeMonic R m).discr ↔ (2 : R) ≠ 0` for `2 ≤ m` over an integral domain
 (`Polynomial.prime_discr_freeMonic_iff`).
 
@@ -55,8 +55,8 @@ discriminant `c₁ ^ 2 - 4 c₀` of `X ^ 2 + c₁ X + c₀` is the square `c₁ 
   square minus four times an element of its coefficient ring.
 * `Polynomial.prime_discr_freeMonic`: over an integral domain `R` with `(2 : R) ≠ 0` and `2 ≤ n`,
   `(Polynomial.freeMonic R n).discr` is prime.
-* `Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`: over any commutative ring `R` with
-  `(2 : R) = 0`, `(Polynomial.freeMonic R m).discr` is a square in every formal degree `m`.
+* `Polynomial.Monic.isSquare_discr_of_two_eq_zero`: over any commutative ring `R` with
+  `(2 : R) = 0`, the discriminant of every monic polynomial over `R` is a square.
 * `Polynomial.prime_discr_freeMonic_iff`: over an integral domain `R` with `2 ≤ m`,
   `Prime (Polynomial.freeMonic R m).discr ↔ (2 : R) ≠ 0`.
 -/
@@ -149,24 +149,22 @@ theorem prime_discr_freeMonic [IsDomain R] (h2 : (2 : R) ≠ 0) {n : ℕ} (hn : 
   rw [← MulEquiv.prime_iff (vietaAlgEquiv R n), vietaAlgEquiv_discr_freeMonic]
   exact prime_vandermonde_sq h2 hn
 
-/-- When `(2 : R) = 0`, the discriminant of `Polynomial.freeMonic R m` is a square in
-`MvPolynomial (Fin m) R`. -/
-theorem isSquare_discr_freeMonic_of_two_eq_zero {R : Type*} [CommRing R] (h2 : (2 : R) = 0)
-    (m : ℕ) : IsSquare (freeMonic R m).discr := by
-  obtain ⟨s, t, h⟩ := (monic_freeMonic R m).exists_discr_eq_sq_sub_four_mul
+/-- When `(2 : R) = 0`, the discriminant of any monic polynomial `f : R[X]` is a square. -/
+theorem Monic.isSquare_discr_of_two_eq_zero {R : Type*} [CommRing R] {f : R[X]}
+    (hf : f.Monic) (h2 : (2 : R) = 0) : IsSquare f.discr := by
+  obtain ⟨s, t, h⟩ := hf.exists_discr_eq_sq_sub_four_mul
   refine ⟨s, ?_⟩
-  have h4 : (4 : MvPolynomial (Fin m) R) = 0 := by
-    have h4R : (4 : R) = 0 := by
-      calc (4 : R) = 2 * 2 := by norm_num
-        _ = 0 := by rw [h2, zero_mul]
-    rw [← map_ofNat MvPolynomial.C 4, h4R, map_zero]
+  have h4 : (4 : R) = 0 := by
+    calc (4 : R) = 2 * 2 := by norm_num
+      _ = 0 := by rw [h2, zero_mul]
   rw [h, h4, zero_mul, sub_zero, sq]
 
 /-- Over an integral domain `R` and for `m ≥ 2`, the discriminant of `Polynomial.freeMonic R m`
 is prime if and only if `(2 : R) ≠ 0`. -/
 theorem prime_discr_freeMonic_iff {R : Type*} [CommRing R] [IsDomain R] {m : ℕ} (hm : 2 ≤ m) :
     Prime (freeMonic R m).discr ↔ (2 : R) ≠ 0 :=
-  ⟨fun hp h2 ↦ (isSquare_discr_freeMonic_of_two_eq_zero h2 m).not_prime hp,
+  ⟨fun hp h2 ↦ ((monic_freeMonic R m).isSquare_discr_of_two_eq_zero
+    (by rw [← map_ofNat MvPolynomial.C 2, h2, map_zero])).not_prime hp,
     fun h2 ↦ prime_discr_freeMonic h2 hm⟩
 
 end Polynomial

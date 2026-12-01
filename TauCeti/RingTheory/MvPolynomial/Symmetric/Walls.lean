@@ -10,7 +10,8 @@ public import TauCeti.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.Algebra.Ring.Divisibility.Lemmas
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+import TauCeti.RingTheory.MvPolynomial.Prime
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Divisibility
 
 /-!
 # Antisymmetric polynomials vanishing on the walls
