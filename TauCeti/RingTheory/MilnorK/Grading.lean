@@ -200,7 +200,8 @@ theorem map_symbolGroupRelations_eq (R : Type u) [CommRing R] :
   · rw [SymbolGroup.relations_eq_span]
     refine (Submodule.map_span_le _ _ _).mpr ?_
     rintro _ ⟨a, b, hab, rfl⟩
-    rw [LinearEquiv.coe_toLinearMap, TauCeti.tensorProductEquivTensorSquare_tmul, ← tprod_ofMul_fin_two]
+    rw [LinearEquiv.coe_toLinearMap, TauCeti.tensorProductEquivTensorSquare_tmul,
+        ← tprod_ofMul_fin_two]
     exact tprod_mem_steinbergRelations ![a, b] 0 (by decide) (by simpa using hab)
   · rw [steinbergRelations_eq_span, Submodule.span_le]
     rintro _ ⟨f, i, hi, hab, rfl⟩

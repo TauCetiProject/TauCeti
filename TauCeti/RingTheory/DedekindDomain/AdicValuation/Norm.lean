@@ -114,7 +114,7 @@ noncomputable def adicCompletionExtensionEquiv
     (h : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
     v.adicCompletion K ≃A[v.adicCompletion K] w.adicCompletion L where
   toAlgEquiv := AlgEquiv.ofCommutes
-    (f := .ofBijective _ (adicCompletionExtension_bijective_of_finrank_eq_one v w h))
+    (e := .ofBijective _ (adicCompletionExtension_bijective_of_finrank_eq_one v w h))
     fun x ↦ by simp
   continuous_toFun := continuous_adicCompletionExtension K L v w
   continuous_invFun := by

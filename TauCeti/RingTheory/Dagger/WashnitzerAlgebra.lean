@@ -213,7 +213,7 @@ theorem algebraMap_surjective [IsEmpty σ] :
 noncomputable def renameAlgEquiv {τ : Type*} (e : σ ≃ τ) :
     washnitzerAlgebra σ R ≃ₐ[R] washnitzerAlgebra τ R :=
   AlgEquiv.ofCommutes
-    (f := (MvPowerSeries.renameEquiv R e).toRingEquiv.restrict _ _ fun f ↦ by
+    (e := (MvPowerSeries.renameEquiv R e).toRingEquiv.restrict _ _ fun f ↦ by
       simp only [mem_washnitzerAlgebra, AlgEquiv.coe_toRingEquiv]
       exact exists_congr fun ρ ↦ and_congr_right fun _ ↦
         (isRestricted_renameEquiv_iff (R := R) (c := fun _ ↦ ρ) e).symm)

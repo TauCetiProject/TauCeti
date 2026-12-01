@@ -913,7 +913,8 @@ private theorem dualDistribEquiv_symm_dualMap_detLineCokerProdMap
     LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
   · have h := detLineCongr_detLineCokerProdMap f g e he ((TensorProduct.comm K _ _).symm t)
     rw [LinearEquiv.apply_symm_apply, TensorProduct.comm_symm] at h
-    rw [LinearEquiv.symm_apply_eq, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, map_smul, map_smul,
+    rw [LinearEquiv.symm_apply_eq, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, map_smul,
+        map_smul,
       h, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
   -- `dualDistribEquiv` commutes with exchanging the tensor factors (`dualDistrib_apply_comm`).
   · simp only [LinearMap.smul_apply, map_smul, LinearEquiv.coe_toLinearMap]
@@ -982,7 +983,8 @@ private theorem assoc_rTensor_dualDistribEquiv_symm_dualMap_detLineCokerProdMap
           LinearEquiv.coe_toLinearMap] at hx
         -- Both sides evaluate to the product of `d₁ a`, `d₂ b` and `d₃ c`, in different orders.
         simp only [LinearEquiv.trans_symm, LinearEquiv.symm_rTensor, LinearEquiv.symm_symm,
-          LinearEquiv.dualMap_symm, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, assoc_symm_tmul,
+          LinearEquiv.dualMap_symm, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+              assoc_symm_tmul,
           LinearEquiv.rTensor_tmul, LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply,
           dualDistribEquiv_tmul_tmul, LinearEquiv.detLineCongr_symm, LinearEquiv.symm_lTensor,
           LinearEquiv.lTensor_tmul, hx]
@@ -1047,7 +1049,8 @@ theorem detLineProdMapEquiv_tmul (u : Fin (finrank K (ker f)) → ker f)
   simp only [detLineProdMapEquiv, LinearEquiv.trans_apply, congr_tmul,
     LinearEquiv.smulOfNeZero_apply, map_smul, detLineKerProdMap_apply f g u w hβ, smul_tmul',
     map_lTensor_eval_tensorTensorTensorComm_tmul, ← toLinearMap_dualDistribEquiv,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply, hγ', smul_smul]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply, hγ',
+        smul_smul]
   rw [mul_comm]
 
 /-- **Exchanging the summands of a direct sum** multiplies `LinearMap.detLineProdMapEquiv` by

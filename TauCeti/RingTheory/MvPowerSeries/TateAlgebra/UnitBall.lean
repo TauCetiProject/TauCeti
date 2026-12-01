@@ -512,7 +512,7 @@ noncomputable def canonicalReductionAlgEquiv :
       isTopologicallyNilpotent_iff_norm_lt_one, mem_ker_restrictedReduction]
     exact Iff.of_eq (by rw [RingEquiv.subringCongr_symm, RingEquiv.coe_subringCongr_apply])
   AlgEquiv.ofCommutes
-    (f := (Ideal.quotientEquiv _ _ e₀ hmap.symm).trans restrictedReductionQuotientEquiv)
+    (e := (Ideal.quotientEquiv _ _ e₀ hmap.symm).trans restrictedReductionQuotientEquiv)
     fun x ↦ by
       obtain ⟨c, rfl⟩ := residue_surjective (R := 𝒪[K]) x
       have hc : algebraMap K T c ∈ T° := Subring.mem_unitClosedBall.mpr

@@ -304,11 +304,11 @@ def isometryEquivExteriorPowerBaseChange (n : ℕ) :
       apply LinearMap.ext_on_range hspan
       intro b
       simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, v, f,
-        LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_coe, he,
+        LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, he,
         exteriorPower_form_tmul_ιMulti, baseChange_form_tmul_tmul, map_one, one_mul]
     have hxy := DFunLike.congr_fun (DFunLike.congr_fun hform (1 ⊗ₜ x)) (1 ⊗ₜ y)
     simpa only [f, e, LinearMap.compl₂_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.baseChange_tmul, LinearEquiv.coe_coe] using hxy
+      LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap] using hxy
 
 /-- The underlying linear equivalence is the scalar-extension comparison for exterior powers. -/
 @[simp]

@@ -175,7 +175,7 @@ two algebraic Belyi pairs, not necessarily compatible with their Belyi maps, is 
 isomorphism over `k'` of the function fields of their conjugates along `σ`. -/
 noncomputable def conjCurveAlgEquiv (e : X ≃ₐ[k] Y) : X.conj σ ≃ₐ[k'] Y.conj σ :=
   AlgEquiv.ofCommutes
-    (f := (conjRingEquiv σ X).symm.trans (e.toRingEquiv.trans (conjRingEquiv σ Y))) fun c ↦ by
+    (e := (conjRingEquiv σ X).symm.trans (e.toRingEquiv.trans (conjRingEquiv σ Y))) fun c ↦ by
     obtain ⟨c, rfl⟩ := σ.surjective c
     rw [← conjRingEquiv_algebraMap σ X c, ← conjRingEquiv_algebraMap σ Y c]
     simp only [RingEquiv.trans_apply, RingEquiv.symm_apply_apply, AlgEquiv.coe_toRingEquiv,
@@ -198,7 +198,7 @@ noncomputable def conjRefl : X.conj (RingEquiv.refl k) ≃ₐ[RatFunc k] X :=
 noncomputable def conjTrans (τ : k' ≃+* k'') :
     (X.conj σ).conj τ ≃ₐ[RatFunc k''] X.conj (σ.trans τ) :=
   AlgEquiv.ofCommutes
-    (f := (conjRingEquiv τ (X.conj σ)).symm.trans
+    (e := (conjRingEquiv τ (X.conj σ)).symm.trans
       ((conjRingEquiv σ X).symm.trans (conjRingEquiv (σ.trans τ) X))) fun x ↦ by
     simp only [RingEquiv.trans_apply, algebraMap_conj, RingEquiv.symm_apply_apply,
       RingEquiv.symm_trans, RatFunc.mapRingEquiv_trans]

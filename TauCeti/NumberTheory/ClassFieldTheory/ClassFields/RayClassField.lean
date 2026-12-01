@@ -560,7 +560,7 @@ def rayClassFieldOverEquivOfAlgHom (ι : rayClassField 𝔪 →ₐ[L] SeparableC
     [IsScalarTower L (rayClassFieldOver K 𝔪) (SeparableClosure K)] :
     rayClassField 𝔪 ≃ₐ[L] rayClassFieldOver K 𝔪 :=
   AlgEquiv.ofCommutes
-    (f := ι.equivFieldRange.toRingEquiv.trans <|
+    (e := ι.equivFieldRange.toRingEquiv.trans <|
       (IntermediateField.restrictScalarsAlgEquiv K ι.fieldRange).symm.toRingEquiv.trans
         (IntermediateField.equivOfEq (rayClassFieldOver_eq_fieldRange K 𝔪 ι).symm).toRingEquiv)
     fun a ↦ Subtype.ext <| by

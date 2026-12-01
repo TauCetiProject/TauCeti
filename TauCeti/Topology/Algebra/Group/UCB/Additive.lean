@@ -87,20 +87,22 @@ theorem mem_ucb_iff_compContinuous_mem_addUcb {G : Type*} [Group G] [Topological
     [IsTopologicalGroup G] {f : G →ᵇ ℝ} :
     f ∈ ucb G ↔ f.compContinuous ⟨toMul, continuous_toMul⟩ ∈ addUcb (Additive G) := by
   rw [mem_addUcb_iff_compContinuous_mem_ucb]
-  let φ : Multiplicative (Additive G) →ₜ* G := ContinuousMulEquiv.multiplicativeAdditive G
-  let ψ : G →ₜ* Multiplicative (Additive G) := (ContinuousMulEquiv.multiplicativeAdditive G).symm
+  let φ : Multiplicative (Additive G) →ₜ* G :=
+    (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom
+  let ψ : G →ₜ* Multiplicative (Additive G) :=
+    (ContinuousMulEquiv.multiplicativeAdditive G).symm.toContinuousMonoidHom
   have hcomp :
       (f.compContinuous ⟨toMul, continuous_toMul⟩).compContinuous ⟨toAdd, continuous_toAdd⟩ =
-        f.compContinuous (φ : C(Multiplicative (Additive G), G)) := by
+        f.compContinuous φ.toContinuousMap := by
     ext x
-    simp [φ]
+    exact congrArg f (ContinuousMulEquiv.multiplicativeAdditive_apply x).symm
   rw [hcomp]
   refine ⟨fun hf => compContinuous_mem_ucb hf φ, fun hf => ?_⟩
   have hback :
-      (f.compContinuous (φ : C(Multiplicative (Additive G), G))).compContinuous
-        (ψ : C(G, Multiplicative (Additive G))) = f := by
+      (f.compContinuous φ.toContinuousMap).compContinuous
+        ψ.toContinuousMap = f := by
     ext x
-    simp [φ, ψ]
+    exact congrArg f ((ContinuousMulEquiv.multiplicativeAdditive G).apply_symm_apply x)
   rw [← hback]
   exact compContinuous_mem_ucb hf ψ
 
@@ -126,7 +128,7 @@ def equivMultiplicative : AddUCB A ≃ₐ[ℝ] UCB (Multiplicative A) where
   right_inv _ := UCB.ext fun _ => by simp
   map_mul' _ _ := UCB.ext fun _ => rfl
   map_add' _ _ := UCB.ext fun _ => rfl
-  commutes' _ := UCB.ext fun _ => rfl
+  map_smul' _ _ := UCB.ext fun _ => rfl
 
 @[simp]
 theorem equivMultiplicative_apply (f : AddUCB A) (x : Multiplicative A) :
@@ -172,7 +174,7 @@ variable (A) in
 /-- Precomposition with `Multiplicative.toAdd` as a real linear isometry equivalence between
 `AddUCB A` and `UCB (Multiplicative A)`. -/
 def linearIsometryEquivMultiplicative : AddUCB A ≃ₗᵢ[ℝ] UCB (Multiplicative A) :=
-  { equivMultiplicative.toLinearEquiv with norm_map' := norm_equivMultiplicative }
+  { (equivMultiplicative (A := A)).toLinearEquiv with norm_map' := norm_equivMultiplicative }
 
 @[simp]
 theorem linearIsometryEquivMultiplicative_apply (f : AddUCB A) :
@@ -253,11 +255,16 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 ℝ-algebra. -/
 def equivAdditive : UCB G ≃ₐ[ℝ] AddUCB (Additive G) :=
   (AlgEquiv.ofAlgHom
-    (compRightAlgHom (ContinuousMulEquiv.multiplicativeAdditive G :
-      Multiplicative (Additive G) →ₜ* G))
-    (compRightAlgHom ((ContinuousMulEquiv.multiplicativeAdditive G).symm :
-      G →ₜ* Multiplicative (Additive G)))
-    (by ext f x; simp) (by ext f x; simp)).trans
+    (compRightAlgHom (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom)
+    (compRightAlgHom (ContinuousMulEquiv.multiplicativeAdditive G).symm.toContinuousMonoidHom)
+    (by
+      ext f x
+      exact congrArg (fun y => (f : _ →ᵇ ℝ) y)
+        ((ContinuousMulEquiv.multiplicativeAdditive G).symm_apply_apply x))
+    (by
+      ext f x
+      exact congrArg (fun y => (f : _ →ᵇ ℝ) y)
+        ((ContinuousMulEquiv.multiplicativeAdditive G).apply_symm_apply x))).trans
     (AddUCB.equivMultiplicative (A := Additive G)).symm
 
 @[simp]
@@ -275,7 +282,7 @@ theorem equivAdditive_symm_apply (f : AddUCB (Additive G)) (x : G) :
 theorem equivAdditive_le_equivAdditive_iff {f g : UCB G} :
     equivAdditive f ≤ equivAdditive g ↔ f ≤ g := by
   have hsurj : Function.Surjective
-      (ContinuousMulEquiv.multiplicativeAdditive G : Multiplicative (Additive G) →ₜ* G) :=
+      (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom :=
     (ContinuousMulEquiv.multiplicativeAdditive G).surjective
   simp [equivAdditive, compRightAlgHom_le_compRightAlgHom_iff hsurj]
 
@@ -284,7 +291,7 @@ theorem equivAdditive_le_equivAdditive_iff {f g : UCB G} :
 theorem equivAdditive_symm_le_equivAdditive_symm_iff {f g : AddUCB (Additive G)} :
     equivAdditive.symm f ≤ equivAdditive.symm g ↔ f ≤ g := by
   have hsurj : Function.Surjective
-      ((ContinuousMulEquiv.multiplicativeAdditive G).symm : G →ₜ* Multiplicative (Additive G)) :=
+      (ContinuousMulEquiv.multiplicativeAdditive G).symm.toContinuousMonoidHom :=
     (ContinuousMulEquiv.multiplicativeAdditive G).symm.surjective
   simp [equivAdditive, compRightAlgHom_le_compRightAlgHom_iff hsurj]
 
@@ -293,7 +300,7 @@ theorem equivAdditive_symm_le_equivAdditive_symm_iff {f g : AddUCB (Additive G)}
 theorem norm_equivAdditive (f : UCB G) :
     ‖(equivAdditive f : Additive G →ᵇ ℝ)‖ = ‖(f : G →ᵇ ℝ)‖ := by
   have hsurj : Function.Surjective
-      (ContinuousMulEquiv.multiplicativeAdditive G : Multiplicative (Additive G) →ₜ* G) :=
+      (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom :=
     (ContinuousMulEquiv.multiplicativeAdditive G).surjective
   rw [equivAdditive, AlgEquiv.trans_apply, AlgEquiv.ofAlgHom_apply,
     AddUCB.norm_equivMultiplicative_symm, ← AddSubgroupClass.coe_norm, ← AddSubgroupClass.coe_norm]

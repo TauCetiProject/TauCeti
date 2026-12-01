@@ -124,7 +124,7 @@ theorem isDomain_tensorProduct_of_constantCompositum_eq_top_of_isGeometricallyRe
     productMap_bijective_of_isGeometricallyReduced (k := k) hex h
   have : IsFractionRing (F ⊗[k] k') F' :=
     .of_algEquiv (AlgEquiv.ofCommutes
-      (f := RingEquiv.ofBijective π.toRingHom
+      (e := RingEquiv.ofBijective π.toRingHom
         (by rwa [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]))
       fun x ↦ by simp [RingHom.algebraMap_toAlgebra])
   exact isDomain_tensorProduct_right_of_isFractionRing_tensorProduct (K := k') (Q := F') hex A

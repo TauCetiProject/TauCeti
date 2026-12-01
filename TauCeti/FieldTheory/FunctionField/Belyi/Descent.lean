@@ -216,7 +216,7 @@ constants `L` by `σ` (`TauCeti.AlgebraicBelyiPair.DescentDatum.semilinearAction
 the cocycle condition makes it a group homomorphism. -/
 noncomputable def semilinearAction : (L ≃ₐ[K] L) →* (X ≃ₐ[K] X) :=
   MonoidHom.mk' (fun σ ↦ AlgEquiv.ofCommutes
-    (f := (conjRingEquiv (σ : L ≃+* L) X).trans (D.iso σ).toRingEquiv) fun c ↦ by
+    (e := (conjRingEquiv (σ : L ≃+* L) X).trans (D.iso σ).toRingEquiv) fun c ↦ by
       simp [IsScalarTower.algebraMap_apply K L X, IsScalarTower.algebraMap_apply L (RatFunc L) X])
     fun σ τ ↦ AlgEquiv.ext fun x ↦ D.iso_mul σ τ x
 
