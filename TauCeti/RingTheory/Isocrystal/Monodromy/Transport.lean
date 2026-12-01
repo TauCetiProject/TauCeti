@@ -57,8 +57,8 @@ log_K(u')` is the cocycle condition for a change of uniformizer. On the two-dime
   coordinate by `a` is rescaling the monodromy by `a`; for `e ≠ 0` the transport of `e⁻¹ • N` along
   `e * c` is the transport of `N` along `c`.
 * `TauCeti.monodromyTransport_eq_one_sub_smul`: if `N ^ 2 = 0`, the transport is `1 - c • N`.
-* `TauCeti.map_monodromyTransport`: the transport is compatible with `K`-algebra homomorphisms,
-  for instance with scalar extension of endomorphisms.
+* `TauCeti.map_monodromyTransport`: for nilpotent `N`, the transport is compatible with `K`-algebra
+  homomorphisms, for instance with scalar extension of endomorphisms.
 
 ## References
 
@@ -122,7 +122,7 @@ theorem monodromyTransport_eq_one_sub_smul {N : A} (hN : N ^ 2 = 0) (c : K) :
   rw [monodromyTransport_def, exp_eq_sum h]
   simp [Finset.sum_range_succ, sub_eq_add_neg]
 
-/-- The transport is compatible with `K`-algebra homomorphisms. -/
+/-- For nilpotent monodromy, the transport is compatible with `K`-algebra homomorphisms. -/
 theorem map_monodromyTransport {B F : Type*} [Ring B] [Algebra K B] [Module ℚ B] [FunLike F A B]
     [AlgHomClass F K A B] {N : A} (hN : IsNilpotent N) (f : F) (c : K) :
     f (monodromyTransport c N) = monodromyTransport c (f N) := by
