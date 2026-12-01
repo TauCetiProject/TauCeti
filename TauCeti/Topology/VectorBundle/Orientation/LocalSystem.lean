@@ -799,17 +799,13 @@ theorem signLocalSystemIsoOfFiberwise_symm
       (signLocalSystemIsoOfFiberwise R hι hι' hφ).symm := by
   ext ⟨b⟩ f
   refine signLocalSystem_obj_ext hι fun o ↦ ?_
-  obtain ⟨f, rfl⟩ : ∃ f', ((signLocalSystemIsoOfFiberwise R hι hι' hφ).hom.app _).hom f' = f :=
-    ⟨((signLocalSystemIsoOfFiberwise R hι hι' hφ).inv.app _).hom f, by
-      rw [← ModuleCat.comp_apply, Iso.inv_hom_id_app, ModuleCat.id_apply]⟩
-  have hf : ((signLocalSystemIsoOfFiberwise R hι hι' hφ).inv.app _).hom
-      (((signLocalSystemIsoOfFiberwise R hι hι' hφ).hom.app _).hom f) = f := by
-    rw [← ModuleCat.comp_apply, Iso.hom_inv_id_app, ModuleCat.id_apply]
   have ho : Orientation.map ι (φ b : E' b ≃ₗ[ℝ] E b)
       (Orientation.map ι ((φ b).symm : E b ≃ₗ[ℝ] E' b) o) = o := by
     rw [ContinuousLinearEquiv.toLinearEquiv_symm, ← Orientation.map_symm, Equiv.apply_symm_apply]
-  rw [Iso.symm_hom, hf, signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app,
-    signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app, ho]
+  rw [signLocalSystemFiberEquiv_signLocalSystemIsoOfFiberwise_hom_app, Iso.symm_hom]
+  conv_rhs => rw [← ho]
+  rw [signLocalSystemFiberEquiv_apply, signLocalSystemFiberEquiv_apply]
+  exact (signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_inv_app_apply hι hι' hφ _ f _).symm
 
 end Fiberwise
 
