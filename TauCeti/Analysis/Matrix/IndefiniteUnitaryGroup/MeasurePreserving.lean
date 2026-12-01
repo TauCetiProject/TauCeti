@@ -16,9 +16,9 @@ For an invertible Gram matrix `A`, every element of `Matrix.unitaryGroupOf A` ha
 of norm one (`Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`), so multiplication by it preserves
 every additive Haar measure on `κ → ℂ` (`Matrix.unitaryGroupOf.measurePreserving_mulVec`). This
 covers both the compact unitary group `U(κ) = unitaryGroupOf 1` and the indefinite unitary groups
-`U(p, q)`. For a Borel σ-algebra on the group, the joint action `(h, ω) ↦ h ω` is measurable
-(`Matrix.unitaryGroupOf.measurable_mulVec_uncurry`), as needed to exchange integrals over the
-group and over `κ → ℂ`.
+`U(p, q)`. For a σ-algebra on the group containing the open sets, the joint action
+`(h, ω) ↦ h ω` is measurable (`Matrix.unitaryGroupOf.measurable_mulVec_uncurry`), as needed to
+exchange integrals over the group and over `κ → ℂ`.
 -/
 
 public section
@@ -45,7 +45,7 @@ theorem measurePreserving_mulVec {A : Matrix κ κ ℂ} (hA : IsUnit A) (h : uni
 
 /-- The action `(h, ω) ↦ h ω` of `unitaryGroupOf A` on `κ → ℂ` is jointly measurable. -/
 theorem measurable_mulVec_uncurry {A : Matrix κ κ ℂ} [MeasurableSpace (unitaryGroupOf A)]
-    [BorelSpace (unitaryGroupOf A)] :
+    [OpensMeasurableSpace (unitaryGroupOf A)] :
     Measurable fun p : unitaryGroupOf A × (κ → ℂ) ↦ ((p.1 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ p.2 :=
   ((continuous_val.comp continuous_fst).matrix_mulVec continuous_snd).measurable
 

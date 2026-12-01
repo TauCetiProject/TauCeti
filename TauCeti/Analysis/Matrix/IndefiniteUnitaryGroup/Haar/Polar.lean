@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 public import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 import Mathlib.MeasureTheory.Group.LIntegral
@@ -79,11 +78,11 @@ section Polar
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
   [MeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
-  [BorelSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
 
 /-- The radial profile `r ↦ ∫ g(h (√r e_k)) dh` of a measurable `g` is measurable, for any
 s-finite measure on `U(κ)`. -/
 theorem measurable_lintegral_mulVec_single
+    [OpensMeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
     (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) [SFinite μ] (k : κ)
     {g : (κ → ℂ) → ℝ≥0∞} (hg : Measurable g) :
     Measurable fun r : ℝ ↦
@@ -97,6 +96,7 @@ theorem measurable_lintegral_mulVec_single
 /-- For a right invariant measure on `U(κ)`, the average `∫ g(h ω) dh` depends only on the
 squared norm of `ω`: it equals the average at `√r e_k` with `r = ∑ i, ‖ω i‖ ^ 2`. -/
 private theorem lintegral_mulVec_eq_lintegral_mulVec_single
+    [MeasurableMul (unitaryGroupOf (1 : Matrix κ κ ℂ))]
     (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) [μ.IsMulRightInvariant] (k : κ)
     (g : (κ → ℂ) → ℝ≥0∞) (ω : κ → ℂ) :
     ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ ω) ∂μ =
@@ -122,7 +122,9 @@ probability measure. For every measurable `g ≥ 0` on `ℂ^κ`,
 
 The radial variable `r` is the squared norm, with the density of
 `TauCeti.measurePreserving_sum_norm_sq`. -/
-theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single [IsProbabilityMeasure μ]
+theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single
+    [OpensMeasurableSpace (unitaryGroupOf (1 : Matrix κ κ ℂ))]
+    [MeasurableMul (unitaryGroupOf (1 : Matrix κ κ ℂ))] [IsProbabilityMeasure μ]
     [μ.IsMulRightInvariant] (k : κ) {g : (κ → ℂ) → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ ω, g ω = ∫⁻ r in Ioi 0,
       ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
