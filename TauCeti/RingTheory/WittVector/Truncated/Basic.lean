@@ -242,9 +242,11 @@ def oneEquiv : TruncatedWittVector p 1 A ≃+* A :=
 theorem oneEquiv_apply (x : TruncatedWittVector p 1 A) : oneEquiv p A x = x.coeff 0 :=
   constantCoeff_apply x
 
-theorem oneEquiv_map (f : A →+* B) (x : TruncatedWittVector p 1 A) :
-    oneEquiv p B (map 1 f x) = f (oneEquiv p A x) := by
-  simp only [oneEquiv_apply, map_coeff]
+/-- The inverse of `oneEquiv` sends `a` to the Witt vector of length one with zeroth coordinate
+`a`. -/
+@[simp]
+theorem oneEquiv_symm_apply_coeff (a : A) : ((oneEquiv p A).symm a).coeff 0 = a := by
+  rw [← oneEquiv_apply, RingEquiv.apply_symm_apply]
 
 variable [CharP A p]
 

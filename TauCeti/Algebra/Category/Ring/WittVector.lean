@@ -16,10 +16,11 @@ public import TauCeti.RingTheory.WittVector.Truncated.Basic
 # Witt vectors as functors on commutative rings, and Witt vectors of sheaves of rings
 
 This file makes `p`-typical Witt vectors `A ↦ W(A)` and Witt vectors of length `n`,
-`A ↦ Wₙ(A)`, into endofunctors of `CommRingCat`, and shows that both preserve all limits that
-exist. Since the Witt coordinates identify the underlying set of `W(A)` naturally with `A ^ ℕ`
-(and that of `Wₙ(A)` with `A ^ n`), this follows from the fact that the forgetful functor
-`CommRingCat ⥤ Type` preserves and reflects limits.
+`A ↦ Wₙ(A)`, into endofunctors of `CommRingCat`, and shows that both preserve all small
+limits (`PreservesLimitsOfSize.{w, v}` whenever `UnivLE.{v, u}`, as for Mathlib's limits in
+`CommRingCat`). Since the Witt coordinates identify the underlying set of `W(A)` naturally with
+`A ^ ℕ` (and that of `Wₙ(A)` with `A ^ n`), this follows from the fact that the forgetful
+functor `CommRingCat ⥤ Type` preserves and reflects limits.
 
 Composing with a functor that preserves limits preserves sheaves, so for every sheaf of
 commutative rings `𝒪` on a site, `U ↦ W(𝒪(U))` and `U ↦ Wₙ(𝒪(U))` are again sheaves of
@@ -132,12 +133,14 @@ instance (n : ℕ) [UnivLE.{v, u}] : PreservesLimitsOfSize.{w, v} (truncatedWitt
       reflectsLimitsOfShape_of_reflectsIsomorphisms
     preservesLimitsOfShape_of_reflects_of_preserves _ (forget CommRingCat)
 
+-- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
 /-- The Witt vector Frobenius `F : W(A) → W(A)`, natural in `A`. -/
 @[expose, simps]
 noncomputable def wittVectorFrobenius : wittVector.{u} p ⟶ wittVector p where
   app _ := ofHom WittVector.frobenius
   naturality _ _ f := by ext1; exact RingHom.ext fun x ↦ (WittVector.map_frobenius f.hom x).symm
 
+-- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
 /-- The truncation `W(A) → Wₙ(A)`, natural in `A`. -/
 @[expose, simps]
 noncomputable def wittVectorTruncate (n : ℕ) : wittVector.{u} p ⟶ truncatedWittVector p n where
@@ -145,6 +148,7 @@ noncomputable def wittVectorTruncate (n : ℕ) : wittVector.{u} p ⟶ truncatedW
   naturality _ _ f := by
     ext1; exact RingHom.ext fun x ↦ (TruncatedWittVector.map_wittVector_truncate n f.hom x).symm
 
+-- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
 /-- The truncation `Wₘ(A) → Wₙ(A)` for `n ≤ m`, natural in `A`. -/
 @[expose, simps]
 noncomputable def truncatedWittVectorTruncate {m n : ℕ} (h : n ≤ m) :
@@ -156,8 +160,11 @@ noncomputable def truncatedWittVectorTruncate {m n : ℕ} (h : n ≤ m) :
 /-- Witt vectors of length one are the identity functor: `W₁(A) ≅ A` by the zeroth Witt
 coordinate. -/
 noncomputable def truncatedWittVectorOneIso : truncatedWittVector.{u} p 1 ≅ 𝟭 CommRingCat :=
-  NatIso.ofComponents (fun A ↦ (TruncatedWittVector.oneEquiv p A).toCommRingCatIso) fun f ↦
-    hom_ext (RingHom.ext (TruncatedWittVector.oneEquiv_map f.hom))
+  NatIso.ofComponents (fun A ↦ (TruncatedWittVector.oneEquiv p A).toCommRingCatIso) fun f ↦ by
+    ext (x : TruncatedWittVector p 1 _)
+    change TruncatedWittVector.oneEquiv p _ (TruncatedWittVector.map 1 f.hom x) =
+      f.hom (TruncatedWittVector.oneEquiv p _ x)
+    simp only [TruncatedWittVector.oneEquiv_apply, TruncatedWittVector.map_coeff]
 
 /-- The isomorphism `W₁(A) ≅ A` is the zeroth Witt coordinate. Not `@[simp]`: its codomain
 is `(𝟭 CommRingCat).obj A`, which `simp` rewrites in the type of the coercion first. -/
@@ -166,6 +173,14 @@ theorem truncatedWittVectorOneIso_hom_app_apply (A : CommRingCat.{u})
     (truncatedWittVectorOneIso p).hom.app A x = x.coeff 0 :=
   TruncatedWittVector.oneEquiv_apply x
 
+/-- The inverse of the isomorphism `W₁(A) ≅ A` sends `a` to the Witt vector of length one with
+zeroth coordinate `a`. Not `@[simp]`, for the same reason as
+`truncatedWittVectorOneIso_hom_app_apply`. -/
+theorem truncatedWittVectorOneIso_inv_app_apply_coeff (A : CommRingCat.{u}) (a : A) :
+    TruncatedWittVector.coeff (p := p) 0 ((truncatedWittVectorOneIso p).inv.app A a) = a :=
+  TruncatedWittVector.oneEquiv_symm_apply_coeff a
+
+-- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
 /-- The tower `⋯ → W₂ → W₁ → W₀` of truncated Witt vector functors and truncations. -/
 @[expose, simps]
 noncomputable def truncatedWittVectorTower : ℕᵒᵖ ⥤ CommRingCat.{u} ⥤ CommRingCat.{u} where
@@ -179,6 +194,7 @@ noncomputable def truncatedWittVectorTower : ℕᵒᵖ ⥤ CommRingCat.{u} ⥤ C
     exact hom_ext (TruncatedWittVector.truncate_comp (p := p) (R := A)
       (leOfHom g.unop) (leOfHom f.unop)).symm
 
+-- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it.
 /-- The functor `W` with the truncations `W ⟶ Wₙ`, as a cone over the tower of truncated Witt
 vector functors. -/
 @[expose, simps]
@@ -220,6 +236,8 @@ variable (p : ℕ) [Fact p.Prime] {C : Type*} [Category* C] {J : GrothendieckTop
   [J.HasSheafCompose (CommRingCat.wittVector.{u} p)]
   [∀ n, J.HasSheafCompose (CommRingCat.truncatedWittVector.{u} p n)]
 
+-- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it, and so are the
+-- identifications of the tower for the structure sheaf of a scheme with the scheme-level sheaves.
 /-- The tower `⋯ → W₂(𝒪) → W₁(𝒪) → W₀(𝒪)` of sheaves of truncated Witt vectors of a sheaf of
 commutative rings `𝒪`. -/
 @[expose, simps]
@@ -234,6 +252,8 @@ noncomputable def truncatedWittVectorTower (𝒪 : Sheaf J CommRingCat.{u}) :
     ext U : 3
     exact congr_app ((CommRingCat.truncatedWittVectorTower p).map_comp f g) (𝒪.obj.obj U)
 
+-- The body is exposed: the `@[simps]` lemmas are proved by `rfl`, which needs it, and so are the
+-- identifications of the cone for the structure sheaf of a scheme with `WO_X` and its truncations.
 /-- The sheaf `W(𝒪)` of Witt vectors of a sheaf of commutative rings `𝒪`, with its truncations,
 as a cone over the tower of sheaves `Wₙ(𝒪)`. -/
 @[expose, simps]

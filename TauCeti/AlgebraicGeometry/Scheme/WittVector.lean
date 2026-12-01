@@ -20,10 +20,11 @@ underlying space of `X`, since the Witt vector functors preserve limits
 hypothesis on `X` is needed to define them.
 
 This file defines both sheaves and computes their sections. It provides the Witt vector Frobenius
-`F : WO_X → WO_X`, the truncations `WO_X → WₙO_X` and `WₘO_X → WₙO_X`, the description of `WO_X`
-as the limit of the `WₙO_X` (the case `𝒪 = O_X` of `CategoryTheory.Sheaf.isLimitWittVectorCone`),
-the identification of `W₁O_X` with `O_X`, and the comorphism `WO_Y → f_* WO_X` induced by a
-morphism of schemes `f : X ⟶ Y`.
+`F : WO_X → WO_X`, the truncations `WO_X → WₙO_X` and `WₘO_X → WₙO_X`, the identification of the
+tower and cone of `CategoryTheory.Sheaf.isLimitWittVectorCone p X.sheaf` with these sheaves and
+truncations (so that this limit statement, which is not restated here, exhibits `WO_X` as the limit
+of the `WₙO_X`), the identification of `W₁O_X` with `O_X`, and the comorphism `WO_Y → f_* WO_X`
+induced by a morphism of schemes `f : X ⟶ Y`.
 
 ## Main definitions
 
@@ -32,6 +33,12 @@ morphism of schemes `f : X ⟶ Y`.
 * `AlgebraicGeometry.Scheme.wittVectorSheafFrobenius`,
   `AlgebraicGeometry.Scheme.wittVectorSheafTruncate`,
   `AlgebraicGeometry.Scheme.truncatedWittVectorSheafTruncate`: Frobenius and the truncations.
+* `AlgebraicGeometry.Scheme.wittVectorCone_sheaf_pt`,
+  `AlgebraicGeometry.Scheme.wittVectorCone_sheaf_π_app`,
+  `AlgebraicGeometry.Scheme.truncatedWittVectorTower_sheaf_obj`,
+  `AlgebraicGeometry.Scheme.truncatedWittVectorTower_sheaf_map`: the cone
+  `CategoryTheory.Sheaf.wittVectorCone p X.sheaf`, a limit cone by
+  `CategoryTheory.Sheaf.isLimitWittVectorCone`, is `WO_X` with its truncations to the `WₙO_X`.
 * `AlgebraicGeometry.Scheme.truncatedWittVectorSheafOneIso`: `W₁O_X ≅ O_X`.
 * `AlgebraicGeometry.Scheme.wittVectorSheafΓSpecIso`,
   `AlgebraicGeometry.Scheme.truncatedWittVectorSheafΓSpecIso`: the global sections of `WO` and
@@ -134,6 +141,38 @@ theorem truncatedWittVectorSheafTruncate_hom_app {m n : ℕ} (h : n ≤ m) (U : 
       (CommRingCat.truncatedWittVectorTruncate p h).app Γ(X, U) :=
   (rfl)
 
+/-! ### `WO_X` as the limit of the `WₙO_X`
+
+For `𝒪 = O_X`, the tower `CategoryTheory.Sheaf.truncatedWittVectorTower p X.sheaf` and the cone
+`CategoryTheory.Sheaf.wittVectorCone p X.sheaf` consist of the sheaves `WₙO_X` and `WO_X` and their
+truncations, so `CategoryTheory.Sheaf.isLimitWittVectorCone p X.sheaf` exhibits `WO_X` as the limit
+of the `WₙO_X`. The lemmas below record these identifications. They are not `@[simp]`, since the
+`@[simps]` lemmas of the tower and the cone unfold the same terms to `sheafCompose`. -/
+
+/-- The objects of the tower of sheaves of truncated Witt vectors of `O_X` are the `WₙO_X`. -/
+theorem truncatedWittVectorTower_sheaf_obj (n : ℕᵒᵖ) :
+    (CategoryTheory.Sheaf.truncatedWittVectorTower p X.sheaf).obj n =
+      X.truncatedWittVectorSheaf p n.unop :=
+  (rfl)
+
+/-- The maps of the tower of sheaves of truncated Witt vectors of `O_X` are the truncations
+`WₘO_X → WₙO_X`. -/
+theorem truncatedWittVectorTower_sheaf_map {m n : ℕᵒᵖ} (f : m ⟶ n) :
+    (CategoryTheory.Sheaf.truncatedWittVectorTower p X.sheaf).map f =
+      X.truncatedWittVectorSheafTruncate p (leOfHom f.unop) :=
+  (rfl)
+
+/-- The point of the cone exhibiting `WO_X` as the limit of the `WₙO_X` is `WO_X`. -/
+theorem wittVectorCone_sheaf_pt :
+    (CategoryTheory.Sheaf.wittVectorCone p X.sheaf).pt = X.wittVectorSheaf p :=
+  (rfl)
+
+/-- The legs of the cone exhibiting `WO_X` as the limit of the `WₙO_X` are the truncations
+`WO_X → WₙO_X`. -/
+theorem wittVectorCone_sheaf_π_app (n : ℕᵒᵖ) :
+    (CategoryTheory.Sheaf.wittVectorCone p X.sheaf).π.app n = X.wittVectorSheafTruncate p n.unop :=
+  (rfl)
+
 /-- Witt vectors of length one recover the structure sheaf: `W₁O_X ≅ O_X` by the zeroth Witt
 coordinate. -/
 noncomputable def truncatedWittVectorSheafOneIso : X.truncatedWittVectorSheaf p 1 ≅ X.sheaf :=
@@ -141,11 +180,34 @@ noncomputable def truncatedWittVectorSheafOneIso : X.truncatedWittVectorSheaf p 
     (Functor.isoWhiskerLeft X.presheaf (CommRingCat.truncatedWittVectorOneIso p) ≪≫
       X.presheaf.rightUnitor)
 
+-- The component of the right unitor is an identity, which is absorbed by definition.
+/-- On sections over `U`, the isomorphism `W₁O_X ≅ O_X` is `W₁(Γ(X, U)) ≅ Γ(X, U)`. -/
+theorem truncatedWittVectorSheafOneIso_hom_hom_app (U : X.Opens) :
+    (X.truncatedWittVectorSheafOneIso p).hom.hom.app (op U) =
+      (CommRingCat.truncatedWittVectorOneIso p).hom.app Γ(X, U) :=
+  (rfl)
+
+-- The component of the right unitor is an identity, which is absorbed by definition.
+/-- On sections over `U`, the inverse of `W₁O_X ≅ O_X` is the inverse of
+`W₁(Γ(X, U)) ≅ Γ(X, U)`. -/
+theorem truncatedWittVectorSheafOneIso_inv_hom_app (U : X.Opens) :
+    (X.truncatedWittVectorSheafOneIso p).inv.hom.app (op U) =
+      (CommRingCat.truncatedWittVectorOneIso p).inv.app Γ(X, U) :=
+  (rfl)
+
 @[simp]
 theorem truncatedWittVectorSheafOneIso_hom_hom_app_apply (U : X.Opens)
     (x : TruncatedWittVector p 1 Γ(X, U)) :
-    (X.truncatedWittVectorSheafOneIso p).hom.hom.app (op U) x = x.coeff 0 :=
-  CommRingCat.truncatedWittVectorOneIso_hom_app_apply p _ x
+    (X.truncatedWittVectorSheafOneIso p).hom.hom.app (op U) x = x.coeff 0 := by
+  rw [truncatedWittVectorSheafOneIso_hom_hom_app]
+  exact CommRingCat.truncatedWittVectorOneIso_hom_app_apply p _ x
+
+@[simp]
+theorem truncatedWittVectorSheafOneIso_inv_hom_app_apply_coeff (U : X.Opens) (a : Γ(X, U)) :
+    TruncatedWittVector.coeff (p := p) 0
+      ((X.truncatedWittVectorSheafOneIso p).inv.hom.app (op U) a) = a := by
+  rw [truncatedWittVectorSheafOneIso_inv_hom_app]
+  exact CommRingCat.truncatedWittVectorOneIso_inv_app_apply_coeff p _ a
 
 /-- The global sections of `WO` on `Spec A` are the Witt vectors `W(A)`. -/
 noncomputable def wittVectorSheafΓSpecIso (A : CommRingCat.{u}) :
