@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Sobolev.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
 
@@ -91,8 +92,6 @@ functions.
 * `TauCeti.sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEquivLpSection`:
   for Hermitian fibres, the pairing of order `0` is the `L²(E, μ)` inner product, through
   `H⁰(M; E) ≃ L²(E, μ)`.
-* `TauCeti.eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero`: for
-  Hermitian fibres, a smooth section pairing to zero with itself is zero.
 * `TauCeti.sectionChartSobolevPairing_comp_of_isFormalAdjoint`: transposition of an operator with a
   formal adjoint.
 * `TauCeti.sectionChartSobolevPairing_apply_eq_zero_of_mem_range`: the range of an extension of `P`
@@ -374,12 +373,9 @@ theorem sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff
     (.inl v.isClosed_tsupport.isCompact))] at hre
   simp only [complexInnerSection_apply, RCLike.re_to_complex, re_extendRCLike_innerₗ,
     Complex.zero_re] at hre
-  ext x
-  by_contra hx
-  have hc : Continuous fun y ↦ ⟪v y, v y⟫ := (v.contMDiff.inner_bundle v.contMDiff).continuous
-  exact (hc.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
-    (HasCompactSupport.of_compactSpace _) (fun _ ↦ real_inner_self_nonneg)
-    (by simpa using hx)).ne' hre
+  let := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) (F := V) (V := E)
+  exact ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero v.isClosed_tsupport.isCompact hre
 
 /-! ### Hermitian fibres -/
 
@@ -598,23 +594,5 @@ theorem sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEq
         sectionChartSobolevSpace he ψ t ρ hρ b 0 →L[ℂ] LpSection ℂ V E 2 μ))
       fun u ↦ by simp [ContMDiffSection.inner_toLp, extendRCLike_innerₗ_eq_inner],
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, innerSL_apply_apply]
-
-omit [SecondCountableTopology M] [ContinuousFiberNorm V E] in
-include hμ hψ hρψ in
-/-- **Positivity of the pairing.** For Hermitian fibres whose real parts form a smooth Riemannian
-metric, a smooth section `v` whose pairing with its own element of `H^s(M; E)` vanishes is zero, as
-`μ` is positive on nonempty open sets. -/
-theorem eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {s : ℝ}
-    (h : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      sectionChartSobolevPairing μ he ψ t ρ hρ b v s
-        (toSectionChartSobolevSpace he ψ t ρ hρ b s v) = 0) :
-    v = 0 := by
-  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
-  exact (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hψ hρψ).1 h
 
 end TauCeti
