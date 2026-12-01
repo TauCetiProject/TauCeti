@@ -128,17 +128,12 @@ theorem dist_mul_smul_le {G Y : Type*} [Semigroup G] [PseudoMetricSpace Y] [Semi
   simpa only [mul_smul, dist_smul, add_comm] using
     dist_triangle (g • h • y) (g • y) y
 
-/-- A commutator moves a point by at most twice the sum of the factor displacements. The action
-need only be a semigroup action: as it is isometric, `1` moves no point by a positive distance. -/
+/-- A commutator moves a point by at most twice the sum of the factor displacements. -/
 theorem dist_commutatorElement_smul_le {G Y : Type*} [Group G] [PseudoMetricSpace Y]
-    [SemigroupAction G Y] [IsIsometricSMul G Y] (g h : G) (y : Y) :
+    [MulAction G Y] [IsIsometricSMul G Y] (g h : G) (y : Y) :
     dist (⁅g, h⁆ • y) y ≤ 2 * (dist (g • y) y + dist (h • y) y) := by
-  have dist_one : dist ((1 : G) • y) y = 0 := by
-    rw [← dist_smul (1 : G), ← mul_smul, one_mul, dist_self]
   have dist_inv (k : G) : dist (k⁻¹ • y) y = dist (k • y) y := by
-    rw [← dist_smul k, ← mul_smul, mul_inv_cancel]
-    linarith [dist_triangle ((1 : G) • y) y (k • y), dist_triangle (k • y) ((1 : G) • y) y,
-      dist_comm ((1 : G) • y) (k • y), dist_comm y (k • y)]
+    rw [← dist_smul k, smul_inv_smul, dist_comm]
   have h₁ := dist_mul_smul_le (g * h * g⁻¹) h⁻¹ y
   have h₂ := dist_mul_smul_le (g * h) g⁻¹ y
   have h₃ := dist_mul_smul_le g h y
