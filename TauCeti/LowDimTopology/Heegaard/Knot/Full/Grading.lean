@@ -45,8 +45,10 @@ The specializations of the variables relating the full complex to the singly poi
 `TauCeti.HeegaardRegionSystem.mapRange_constantCoeff_fullDifferential`) preserve the degree:
 setting every variable to `U` maps the full complex to `CF⁻` with its grading
 `TauCeti.HeegaardRegionSystem.minusGradedPiece`
-(`isHomogeneous_mapRange_aeval_X_fullGradedPiece`), and setting every variable to `0` maps it to
-`CF̂` (`isHomogeneous_mapRange_constantCoeff_fullGradedPiece`).
+(`isHomogeneous_mapRange_aeval_X_fullGradedPiece`, `mapRange_aeval_X_mem_minusGradedPiece`),
+and setting every variable to `0` maps it to `CF̂`
+(`isHomogeneous_mapRange_constantCoeff_fullGradedPiece`,
+`mapRange_constantCoeff_mem_hatGrading_piece_of_mem_fullGradedPiece`).
 
 As for the other differentials, the full differential counts domains rather than holomorphic
 disks, and the combinatorial Maslov index is not compared here with the analytic one.
@@ -220,6 +222,22 @@ theorem isHomogeneous_mapRange_constantCoeff_fullGradedPiece :
   intro x hx
   simpa using hc x 0 (by simpa using hx)
 
+/-- **Setting every variable to `U` preserves the degree**: it maps the degree-`q` piece of the
+full complex to the degree-`q` piece of `CF⁻`. -/
+theorem mapRange_aeval_X_mem_minusGradedPiece {q : ℚ}
+    {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
+    Finsupp.mapRange (aeval fun _ => (Polynomial.X : Polynomial (ZMod 2))) (map_zero _) c ∈
+      H.minusGradedPiece gr q := by
+  simpa using isHomogeneous_mapRange_aeval_X_fullGradedPiece.map_mem hc
+
+/-- **Setting every variable to `0` preserves the degree**: taking constant coefficients maps the
+degree-`q` piece of the full complex to the degree-`q` piece of `CF̂`. -/
+theorem mapRange_constantCoeff_mem_hatGrading_piece_of_mem_fullGradedPiece {q : ℚ}
+    {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
+    Finsupp.mapRange constantCoeff (map_zero _) c ∈ (H.hatGrading gr).piece q := by
+  simpa [constantCoeff_eq] using
+    isHomogeneous_mapRange_constantCoeff_fullGradedPiece.map_mem hc
+
 end ChainGrading
 
 section Differential
@@ -238,8 +256,7 @@ theorem coe_sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero
   obtain ⟨D, hD, hm⟩ := exists_mem_minusDomains_of_coeff_fullCoefficient_ne_zero hc
   obtain ⟨hD, -, hμ⟩ := mem_minusDomains_iff.mp hD
   rw [h.coe_sub_eq hD, hμ, Finsupp.degree_eq_sum]
-  push_cast [hm]
-  rfl
+  simp only [hm, Int.cast_natCast, ← Nat.cast_sum]
 
 /-- **The full differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
 theorem isHomogeneous_fullDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
@@ -258,13 +275,9 @@ theorem isHomogeneous_fullDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
   · -- The term `X^d y` of the differential of `x` sends `X^m x` to `X^(m + d) y`.
     obtain ⟨d, rfl⟩ := exists_add_of_le hle
     rw [add_tsub_cancel_left] at hp
-    have hd := QuotientAddGroup.eq_iff_sub_mem.mp
+    exact mk'_eq_mk'_add_neg_one_of_coe_sub_eq
       (h.coe_sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero hp)
-    rw [← map_add, QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply,
-      QuotientAddGroup.eq_iff_sub_mem]
-    convert neg_mem hd using 1
-    push_cast [map_add]
-    ring
+      (by push_cast [map_add]; ring)
   · exact absurd rfl hp
 
 end IsMaslovGradingMod
@@ -279,9 +292,8 @@ theorem sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero (h : H.IsMaslovG
   QuotientAddGroup.mk'_bot_injective
     ((h.isMaslovGradingMod ⊥).coe_sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero hc)
 
-/-- **The full differential has degree `-1`** for a Maslov grading. Coarsening along the quotient
-map of `ℚ` by `⊥`, which is injective, merges no degrees, so this is the case `Λ = ⊥` of the
-statement modulo `Λ`. -/
+/-- **The full differential has degree `-1`** for a Maslov grading: it sends the degree-`q` piece
+of the full complex into the degree-`(q - 1)` piece. -/
 theorem isHomogeneous_fullDifferential (h : H.IsMaslovGrading χ gr) :
     LinearMap.IsHomogeneous (H.fullDifferential χ) (H.fullGradedPiece gr)
       (H.fullGradedPiece gr) (-1) :=

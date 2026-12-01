@@ -1006,9 +1006,9 @@ section Differential
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ} {Λ : AddSubgroup ℚ}
 
-/-- The degree count shared by the hat and minus differentials: when `p - q ≡ c (mod Λ)`, a degree
-`b` with `a - b - 1 = p - q - c` lies one below the degree `a` modulo `Λ`. -/
-private theorem mk'_eq_mk'_add_neg_one_of_coe_sub_eq {p q c a b : ℚ}
+/-- The degree count shared by the hat, minus and full differentials: when `p - q ≡ c (mod Λ)`, a
+degree `b` with `a - b - 1 = p - q - c` lies one below the degree `a` modulo `Λ`. -/
+theorem mk'_eq_mk'_add_neg_one_of_coe_sub_eq {p q c a b : ℚ}
     (h : ((p - q : ℚ) : ℚ ⧸ Λ) = (c : ℚ)) (hab : a - b - 1 = p - q - c) :
     QuotientAddGroup.mk' Λ b = QuotientAddGroup.mk' Λ a + QuotientAddGroup.mk' Λ (-1) := by
   rw [← map_add, QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply,
