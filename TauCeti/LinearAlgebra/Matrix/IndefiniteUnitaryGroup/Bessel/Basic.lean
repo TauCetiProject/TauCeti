@@ -53,6 +53,7 @@ products of the frame with its image under `γ`.
   basis vectors of small level, or of small floor and level, are frame vectors;
   `TauCeti.le_splitLevel_of_forall_inl`: the other basis vectors have large level.
 * `TauCeti.exists_eq_eStar_of_lt_splitLevel`: the basis vectors of level above `ϱ` are the `e*_a`.
+* `TauCeti.splitLevel_eq_of_le_besselFloor`: the basis vectors of floor at least `ϱ` have level `ϱ`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_middle_middle_of_mem_besselU`: the entries of an element fixed by the frame and
   by the levels.
@@ -232,6 +233,15 @@ theorem besselFloor_le (i : BesselIndex ϱ κ) : besselFloor i ≤ ϱ + 1 := by
   · simp
   · simp
   · simp only [besselFloor_eStar]; omega
+
+/-- The basis vectors of floor at least `ϱ` lie in the middle block, of level `ϱ`. -/
+theorem splitLevel_eq_of_le_besselFloor {i : BesselIndex ϱ κ} (hi : ϱ ≤ besselFloor i) :
+    splitLevel i = ϱ := by
+  rcases i with a | (i | ⟨⟩) | a
+  · simp only [besselFloor_inl] at hi; omega
+  · simp
+  · simp
+  · simp only [besselFloor_eStar] at hi; omega
 
 /-- The frame vector `f_b` has level `b`. -/
 @[simp]

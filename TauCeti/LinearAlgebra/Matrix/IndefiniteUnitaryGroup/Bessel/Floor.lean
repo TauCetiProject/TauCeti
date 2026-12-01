@@ -231,11 +231,7 @@ theorem unipotentBelow_eq_besselU {l : ℕ} (hl : ϱ ≤ l) : unipotentBelow ϱ 
       (if besselFloor i < l then splitLevel i else ϱ) = splitLevel i := by
     split_ifs with hi
     · rfl
-    · rcases i with a | (i | u) | a
-      · simp only [besselFloor_inl] at hi; omega
-      · exact (splitLevel_middle _).symm
-      · exact (splitLevel_middle _).symm
-      · simp only [besselFloor_eStar] at hi; omega
+    · exact (splitLevel_eq_of_le_besselFloor (by omega)).symm
   ext g
   simp only [mem_unipotentBelow, mem_besselU_iff_forall_le, h]
 
@@ -572,33 +568,6 @@ theorem splitWeylElement_inv : (splitWeylElement l p T)⁻¹ = splitWeylElement 
 
 end Weyl
 
-/-- Two matrices commute when, at each index `k`, the row and the column `k` of one of them are
-those of `1`: then `(A - 1) (B - 1) = 0 = (B - 1) (A - 1)`, and both `A B` and `B A` are
-`A + B - 1`. -/
-private theorem mul_comm_of_forall_apply_eq_one_apply {n R : Type*} [Fintype n] [DecidableEq n]
-    [Ring R] {A B : Matrix n n R}
-    (h : ∀ k, ((∀ i, A i k = (1 : Matrix n n R) i k) ∧ ∀ j, A k j = (1 : Matrix n n R) k j) ∨
-      ((∀ i, B i k = (1 : Matrix n n R) i k) ∧ ∀ j, B k j = (1 : Matrix n n R) k j)) :
-    A * B = B * A := by
-  have h_zero {A B : Matrix n n R}
-      (h : ∀ k, (∀ i, A i k = (1 : Matrix n n R) i k) ∨ ∀ j, B k j = (1 : Matrix n n R) k j) :
-      (A - 1) * (B - 1) = 0 := by
-    ext i j
-    rw [Matrix.mul_apply, Matrix.zero_apply]
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    rcases h k with h | h
-    · rw [Matrix.sub_apply A, h i, sub_self, zero_mul]
-    · rw [Matrix.sub_apply B, h j, sub_self, mul_zero]
-  calc A * B = (A - 1) * (B - 1) + (A + B - 1) := by
-        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
-        abel
-    _ = (B - 1) * (A - 1) + (A + B - 1) := by
-        rw [h_zero fun k ↦ (h k).imp And.left And.right,
-          h_zero fun k ↦ (h k).symm.imp And.left And.right]
-    _ = B * A := by
-        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
-        abel
-
 section WeylFloor
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -662,7 +631,7 @@ theorem commute_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) {s : unitaryGrou
             splitWeylMatrix_mul_apply_eStar l p 1 a j⟩
   refine Subtype.ext <| Units.ext ?_
   simp only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement]
-  exact mul_comm_of_forall_apply_eq_one_apply h_supp
+  exact Matrix.mul_comm_of_forall_apply_eq_one_apply h_supp
 
 end WeylFloor
 
@@ -721,11 +690,9 @@ theorem blockTriangular_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T)}
   · exact mem_partialUnitriangularSubgroup.1 hs i j hij.le (.inl hj)
   · -- Otherwise `j` has level at least `ϱ`, so `i`, of larger level, is some `e*_a`.
     have hjl : ϱ ≤ splitLevel j := by
-      rcases j with b | (j | u) | b
-      · simp only [besselFloor_inl, splitLevel_inl] at hj; omega
-      · exact (splitLevel_middle _).ge
-      · exact (splitLevel_middle _).ge
-      · simp only [splitLevel_eStar]; omega
+      by_cases hf : ϱ ≤ besselFloor j
+      · exact (splitLevel_eq_of_le_besselFloor hf).ge
+      · omega
     obtain ⟨a, rfl⟩ := exists_eq_eStar_of_lt_splitLevel (hjl.trans_lt hij)
     refine partialUnitriangularSubgroup_apply_eStar hs (by omega) fun b hb h ↦ ?_
     subst h

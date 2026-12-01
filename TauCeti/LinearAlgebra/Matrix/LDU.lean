@@ -66,6 +66,8 @@ how membership in the big cell is read off a Bruhat normal form.
 * `Matrix.submatrix_mul_of_apply_eq_one_apply`, `Matrix.det_submatrix_mul_of_apply_eq_one_apply`:
   right multiplication by a matrix whose columns on a finite family of indices are unitriangular
   multiplies the blocks on that family, and keeps the minor on that family.
+* `Matrix.mul_comm_of_forall_apply_eq_one_apply`: two matrices commute when, at each index, the
+  row and the column of one of them are those of the identity matrix.
 * `Matrix.exists_blockUnitriangular_mul_blockTriangular`: block row reduction.
 * `Matrix.exists_blockLDU`: a block `LDU` factorization exists when the leading blocks on the
   strict initial segments have unit determinants.
@@ -271,6 +273,38 @@ theorem submatrix_mul_of_apply_eq_one_apply {ι : Type*} [Fintype ι] [LinearOrd
     rw [hA k b fun a h => (hk' ⟨a, h⟩).elim, one_apply_ne fun h => hk' ⟨b, h.symm⟩]
 
 end Mul
+
+section Ring
+
+variable [Fintype m] [Ring R] {A B : Matrix m m R}
+
+/-- **Commuting matrices with complementary supports.** Two matrices commute when, at each index
+`k`, the row and the column `k` of one of them are those of `1`: then
+`(A - 1) (B - 1) = 0 = (B - 1) (A - 1)`, and both `A B` and `B A` are `A + B - 1`. -/
+theorem mul_comm_of_forall_apply_eq_one_apply
+    (h : ∀ k, ((∀ i, A i k = (1 : Matrix m m R) i k) ∧ ∀ j, A k j = (1 : Matrix m m R) k j) ∨
+      ((∀ i, B i k = (1 : Matrix m m R) i k) ∧ ∀ j, B k j = (1 : Matrix m m R) k j)) :
+    A * B = B * A := by
+  have h_zero {A B : Matrix m m R}
+      (h : ∀ k, (∀ i, A i k = (1 : Matrix m m R) i k) ∨ ∀ j, B k j = (1 : Matrix m m R) k j) :
+      (A - 1) * (B - 1) = 0 := by
+    ext i j
+    rw [Matrix.mul_apply, Matrix.zero_apply]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    rcases h k with h | h
+    · rw [Matrix.sub_apply A, h i, sub_self, zero_mul]
+    · rw [Matrix.sub_apply B, h j, sub_self, mul_zero]
+  calc A * B = (A - 1) * (B - 1) + (A + B - 1) := by
+        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
+        abel
+    _ = (B - 1) * (A - 1) + (A + B - 1) := by
+        rw [h_zero fun k => (h k).imp And.left And.right,
+          h_zero fun k => (h k).symm.imp And.left And.right]
+    _ = B * A := by
+        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
+        abel
+
+end Ring
 
 section CommRing
 
