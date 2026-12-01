@@ -174,7 +174,7 @@ abbrev stageLimitFunctorIso {i j : I} (a : i ⟶ j) :
 
 /-- Base change along an identity removes its unit comparison. -/
 @[reassoc]
-theorem stageLimitFunctorIso_id_hom (i : I) (V : F.obj (.mk (D.obj i))) :
+theorem stageLimitFunctorIso_id_hom_app (i : I) (V : F.obj (.mk (D.obj i))) :
     (F.stageLimitFunctorIso c (𝟙 i)).hom.app V =
       (F.stageLimitFunctor c i).map ((F.stageFunctorId D i).hom.app V) := by
   apply (cancel_epi ((F.stageLimitFunctorIso c (𝟙 i)).inv.app V)).mp
@@ -185,7 +185,7 @@ theorem stageLimitFunctorIso_id_hom (i : I) (V : F.obj (.mk (D.obj i))) :
 
 /-- Base-change comparisons compose along a pair of stage arrows. -/
 @[reassoc]
-theorem stageLimitFunctorIso_comp {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
+theorem stageLimitFunctorIso_comp_hom_app {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
     (V : F.obj (.mk (D.obj i))) :
     (F.stageLimitFunctor c k).map ((F.stageFunctorComp D a b).hom.app V) ≫
         (F.stageLimitFunctorIso c b).hom.app ((F.stageFunctor D a).obj V) ≫
@@ -214,7 +214,7 @@ theorem stageLimitFunctorIso_factor {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
         (F.stageLimitFunctorIso c a).hom.app V =
       (F.stageLimitFunctorIso c r).hom.app V := by
   subst r
-  exact F.stageLimitFunctorIso_comp c a b V
+  exact F.stageLimitFunctorIso_comp_hom_app c a b V
 
 /-- Base change to the cone point carries the square comparison of an arrow-category square to
 the base-change comparisons around the square. -/

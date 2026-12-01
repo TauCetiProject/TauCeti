@@ -72,7 +72,7 @@ lemma stageComparison_id (i : I) :
     leftUnitor_hom_app, unop_comp, stageComparison_hom_app_unop]
   have h := (Iso.inv_eq_inv ((F.stageLimitFunctorIso c (𝟙 i)).app X.unop)
     ((F.stageLimitFunctor c i).mapIso ((F.stageFunctorId D i).app X.unop))).mpr
-    (F.stageLimitFunctorIso_id_hom c i X.unop)
+    (F.stageLimitFunctorIso_id_hom_app c i X.unop)
   -- The unop of the whiskered unit comparison is definitionally this base-changed inverse.
   exact h.trans (Category.id_comp _).symm
 
@@ -93,7 +93,7 @@ lemma stageComparison_comp {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
     ((F.stageLimitFunctor c k).mapIso ((F.stageFunctorComp D a b).app X.unop) ≪≫
       (F.stageLimitFunctorIso c b).app ((F.stageFunctor D a).obj X.unop) ≪≫
         (F.stageLimitFunctorIso c a).app X.unop)).mpr
-    (F.stageLimitFunctorIso_comp c a b X.unop).symm
+    (F.stageLimitFunctorIso_comp_hom_app c a b X.unop).symm
   simp only [Iso.trans_inv, Iso.app_inv, Functor.mapIso_inv, Category.assoc] at h
   -- The unop of the whiskered composition comparison is definitionally this base-changed inverse.
   exact h
