@@ -96,8 +96,10 @@ and for a fundamental class of `S` that satisfies it, which always exists
 * `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq`,
   `IsFramedTube.exists_isFundamentalClass_singularHomologyToLocalHomology_eq_and_singularCap`:
   `[M] ⌢ c^* u = (-1)^(r * q) ⟨u, o⟩ • f_*[S]` for `S` oriented by "core followed by fibre".
-* `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_ne`: when `r * q` is odd and the core
-  has a continuous left inverse, the formula without the sign `(-1)^(r * q)` is false.
+* `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_ne`: when `r * q` is odd,
+  `2 ⟨u, o⟩ ≠ 0`, the coefficients are faithful and the core has a continuous left inverse, the
+  formula without the sign `(-1)^(r * q)` fails: `[M] ⌢ c^* u ≠ ⟨u, o⟩ • f_*[S]` for every
+  fundamental class `[S]` oriented by "core followed by fibre".
 
 ## References
 
