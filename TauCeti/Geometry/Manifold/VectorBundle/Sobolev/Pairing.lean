@@ -82,6 +82,8 @@ functions.
   `|∫ ⟪v, u⟫_ℂ dμ| ≤ C ‖u‖_{H^s(M; E)}`.
 * `TauCeti.sectionChartSobolevPairing_toSectionChartSobolevSpace`: on smooth sections the pairing is
   `∫ ⟪v, u⟫_ℂ dμ`.
+* `TauCeti.sectionChartSobolevPairing_toSectionChartSobolevSpace_eq_integral_inner`: for Hermitian
+  fibres, this is the integral `∫ ⟪v, u⟫_ℂ dμ` of the Hermitian inner products.
 * `TauCeti.sectionChartSobolevPairing_comp_sectionChartSobolevInclusion`: the pairings of the
   different orders agree along the inclusions `H^s(M; E) ⊆ H^r(M; E)`.
 * `TauCeti.sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEquivLpSection`:
@@ -509,7 +511,7 @@ end Transpose
 
 end TauCeti
 
-/-! ### The pairing of order `0` for Hermitian fibres -/
+/-! ### The pairing for Hermitian fibres -/
 
 namespace TauCeti
 
@@ -529,6 +531,24 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {b : Module.Basis κ ℂ V}
   (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SecondCountableTopology M]
+  [ContinuousFiberNorm V E] in
+include hμ hψ hρψ in
+/-- For Hermitian fibres whose real parts `Re ⟪·, ·⟫_ℂ` form a smooth Riemannian metric, the pairing
+of order `s` of a smooth section `v` with a smooth section `u` is `∫ ⟪v, u⟫_ℂ dμ`, for the
+Hermitian inner products. -/
+theorem sectionChartSobolevPairing_toSectionChartSobolevSpace_eq_integral_inner
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (v u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (s : ℝ) :
+    (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x);
+      sectionChartSobolevPairing μ he ψ t ρ hρ b v s
+        (toSectionChartSobolevSpace he ψ t ρ hρ b s u)) = ∫ x, ⟪v x, u x⟫_ℂ ∂μ := by
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
+  rw [sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ]
+  simp only [ContMDiffSection.complexInnerSection_apply, extendRCLike_innerₗ_eq_inner]
 
 include hμ hψ hρψ in
 /-- **The pairing of order `0` is the `L²` inner product.** For Hermitian fibres whose real parts
