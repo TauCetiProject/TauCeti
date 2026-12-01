@@ -23,7 +23,8 @@ tensor product of the `L²` sections of the factors: there is a unitary
 `L²(V, μ) ⊗̂ L²(W, ν) ≃ₗᵢ[𝕜] L²(V ⊠ W, μ ⊗ ν)`
 
 (`TauCeti.LpSection.completedTensorProdEquiv`) sending `s ⊗ t` to the class of the pointwise
-tensor `(x, y) ↦ s x ⊗ t y` (`TauCeti.LpSection.coeFn_completedTensorProdEquiv_coe_tmul`).
+tensor `(x, y) ↦ s x ⊗ t y` (`TauCeti.LpSection.prodTmul`,
+`TauCeti.LpSection.completedTensorProdEquiv_coe_tmul`).
 Consequently, if `(uᵢ)` and `(vⱼ)` are Hilbert bases of `L²(V, μ)` and `L²(W, ν)`, for instance
 smooth eigenbases of elliptic operators on two compact manifolds, then the pointwise tensors
 `(x, y) ↦ uᵢ x ⊗ vⱼ y` form a Hilbert basis of `L²(V ⊠ W, μ ⊗ ν)`
@@ -47,14 +48,17 @@ The proof reads sections in frames.
 
 ## Main declarations
 
+* `TauCeti.LpSection.prodTmul`: the pointwise tensor `(x, y) ↦ s x ⊗ t y` as an element of
+  `L²(V ⊠ W, μ ⊗ ν)`, with `TauCeti.LpSection.coeFn_prodTmul`, `TauCeti.LpSection.inner_prodTmul`
+  and `TauCeti.LpSection.norm_prodTmul`.
 * `TauCeti.LpSection.completedTensorProdEquiv`: the unitary
   `L²(V, μ) ⊗̂ L²(W, ν) ≃ₗᵢ[𝕜] L²(V ⊠ W, μ ⊗ ν)`.
-* `TauCeti.LpSection.coeFn_completedTensorProdEquiv_coe_tmul`: its value on `s ⊗ t`.
-* `TauCeti.LpSection.completedTensorProdEquiv_symm_eq_coe_tmul`: its inverse on the class of a
-  pointwise tensor.
+* `TauCeti.LpSection.completedTensorProdEquiv_coe_tmul`: its value `prodTmul s t` on `s ⊗ t`.
+* `TauCeti.LpSection.completedTensorProdEquiv_symm_prodTmul`: its inverse on `prodTmul s t`.
 * `TauCeti.LpSection.eq_completedTensorProdEquiv_iff`: it is the only continuous linear map with
   these values on pure tensors.
-* `HilbertBasis.externalTensor`: the product Hilbert basis of `L²(V ⊠ W, μ ⊗ ν)`.
+* `HilbertBasis.externalTensor`: the product Hilbert basis of `L²(V ⊠ W, μ ⊗ ν)`, whose vectors
+  are the pointwise tensors `prodTmul (b₁ i) (b₂ j)` (`HilbertBasis.externalTensor_apply`).
 
 ## References
 
@@ -122,6 +126,46 @@ theorem AEStronglyMeasurableSection.externalTensor [SFinite μ] [SFinite ν] {s 
   filter_upwards [ae_restrict_mem hU] with p hp
   rw [Trivialization.externalTensor_apply_mk_tmul hp, ProjectiveTensor.tmulL_apply]
 
+namespace LpSection
+
+section ProdTmul
+
+variable [ContinuousFiberNorm F V] [ContinuousFiberNorm G W] [SFinite μ] [SFinite ν]
+
+/-- **The pointwise tensor of `L²` sections.** The class in `L²(V ⊠ W, μ ⊗ ν)` of the pointwise
+tensor `(x, y) ↦ s x ⊗ t y` of `s ∈ L²(V, μ)` and `t ∈ L²(W, ν)`. -/
+def prodTmul (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    LpSection 𝕜 (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) 2 (μ.prod ν) :=
+  mk (fun p ↦ (s p.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p))
+    (s.aestronglyMeasurableSection.externalTensor t.aestronglyMeasurableSection)
+    (by simpa only [ExternalTensor.norm_tmul] using s.memLp_norm.mul_prod t.memLp_norm)
+
+/-- The representative of `TauCeti.LpSection.prodTmul s t` is the pointwise tensor of the
+representatives of `s` and `t`. -/
+theorem coeFn_prodTmul (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    ∀ᵐ p ∂μ.prod ν, prodTmul s t p = (s p.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) :=
+  coeFn_mk _ _
+
+/-- **The tensor inner-product identity.** By Fubini's theorem, the inner product of two pointwise
+tensors in `L²(V ⊠ W, μ ⊗ ν)` is the product of the inner products of their factors. -/
+@[simp]
+theorem inner_prodTmul (s₁ s₂ : LpSection 𝕜 F V 2 μ) (t₁ t₂ : LpSection 𝕜 G W 2 ν) :
+    ⟪prodTmul s₁ t₁, prodTmul s₂ t₂⟫_𝕜 = ⟪s₁, s₂⟫_𝕜 * ⟪t₁, t₂⟫_𝕜 := by
+  simp only [prodTmul, inner_mk, ExternalTensor.inner_tmul]
+  exact integral_prod_mul (fun x ↦ ⟪s₁ x, s₂ x⟫_𝕜) fun y ↦ ⟪t₁ y, t₂ y⟫_𝕜
+
+/-- The pointwise tensor of `L²` sections is norm-multiplicative. -/
+@[simp]
+theorem norm_prodTmul (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    ‖prodTmul s t‖ = ‖s‖ * ‖t‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow]
+  exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodTmul s s t t :
+    ((‖prodTmul s t‖ : ℝ) : 𝕜) ^ 2 = ((‖s‖ : ℝ) : 𝕜) ^ 2 * ((‖t‖ : ℝ) : 𝕜) ^ 2)
+
+end ProdTmul
+
+end LpSection
+
 section Frame
 
 variable {V₀ W₀ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀]
@@ -184,7 +228,7 @@ private theorem isMeasurableIsometricFrame_frame (μ : Measure M) :
 bundles `V` and `W` with continuous fibre metrics over second-countable bases, and σ-finite
 measures `μ` and `ν`, the unitary from the completion of `L²(V, μ) ⊗[𝕜] L²(W, ν)` onto
 `L²(V ⊠ W, μ ⊗ ν)` sending `s ⊗ t` to the class of the pointwise tensor `(x, y) ↦ s x ⊗ t y`
-(`TauCeti.LpSection.coeFn_completedTensorProdEquiv_coe_tmul`). -/
+(`TauCeti.LpSection.completedTensorProdEquiv_coe_tmul`). -/
 def completedTensorProdEquiv :
     Completion (LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν) ≃ₗᵢ[𝕜]
       LpSection 𝕜 (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) 2 (μ.prod ν) :=
@@ -202,25 +246,47 @@ def completedTensorProdEquiv :
 
 /-- `TauCeti.LpSection.completedTensorProdEquiv` sends `s ⊗ t` to the class of the pointwise tensor
 `(x, y) ↦ s x ⊗ t y`. -/
-theorem coeFn_completedTensorProdEquiv_coe_tmul (s : LpSection 𝕜 F V 2 μ)
-    (t : LpSection 𝕜 G W 2 ν) :
-    ∀ᵐ p ∂μ.prod ν, completedTensorProdEquiv
+@[simp]
+theorem completedTensorProdEquiv_coe_tmul (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 G W 2 ν) :
+    completedTensorProdEquiv
       ((s ⊗ₜ[𝕜] t : LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν) :
-        Completion (LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν)) p =
-      (s p.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) := by
+        Completion (LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν)) = prodTmul s t := by
   have hΦ := isMeasurableIsometricFrame_frame (𝕜 := 𝕜) (F := F) (V := V) μ
   have hΨ := isMeasurableIsometricFrame_frame (𝕜 := 𝕜) (F := G) (V := W) ν
   simp only [completedTensorProdEquiv, LinearIsometryEquiv.trans_apply,
     LinearIsometryEquiv.completion_apply_coe, TensorProduct.congrIsometry_apply,
     TensorProduct.congr_tmul, ContinuousLinearEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+  ext1
   filter_upwards [(hΦ.externalTensor hΨ).coeFn_lpSectionEquiv_symm 2 _,
     Lp.coeFn_completedTensorProdTmulEquiv_coe_tmul (𝕜 := 𝕜) (hΦ.lpSectionEquiv 2 s)
       (hΨ.lpSectionEquiv 2 t),
     Measure.quasiMeasurePreserving_fst.ae (hΦ.coeFn_lpSectionEquiv 2 s),
-    Measure.quasiMeasurePreserving_snd.ae (hΨ.coeFn_lpSectionEquiv 2 t)] with p h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄, ExternalTensor.tensorFrame_tmul, LinearIsometryEquiv.apply_symm_apply,
+    Measure.quasiMeasurePreserving_snd.ae (hΨ.coeFn_lpSectionEquiv 2 t),
+    coeFn_prodTmul s t] with p h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, h₅, ExternalTensor.tensorFrame_tmul, LinearIsometryEquiv.apply_symm_apply,
     LinearIsometryEquiv.apply_symm_apply]
+
+/-- The representative of `TauCeti.LpSection.completedTensorProdEquiv (s ⊗ t)` is the pointwise
+tensor `(x, y) ↦ s x ⊗ t y`. -/
+theorem coeFn_completedTensorProdEquiv_coe_tmul (s : LpSection 𝕜 F V 2 μ)
+    (t : LpSection 𝕜 G W 2 ν) :
+    ∀ᵐ p ∂μ.prod ν, completedTensorProdEquiv
+      ((s ⊗ₜ[𝕜] t : LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν) :
+        Completion (LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν)) p =
+      (s p.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) := by
+  rw [completedTensorProdEquiv_coe_tmul]
+  exact coeFn_prodTmul s t
+
+/-- The inverse of `TauCeti.LpSection.completedTensorProdEquiv` sends the pointwise tensor
+`TauCeti.LpSection.prodTmul s t` back to `s ⊗ t`. -/
+@[simp]
+theorem completedTensorProdEquiv_symm_prodTmul (s : LpSection 𝕜 F V 2 μ)
+    (t : LpSection 𝕜 G W 2 ν) :
+    completedTensorProdEquiv.symm (prodTmul s t) =
+      ((s ⊗ₜ[𝕜] t : LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν) :
+        Completion (LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν)) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, completedTensorProdEquiv_coe_tmul]
 
 /-- The inverse of `TauCeti.LpSection.completedTensorProdEquiv` sends the class of the pointwise
 tensor `(x, y) ↦ s x ⊗ t y` back to `s ⊗ t`. -/
@@ -231,9 +297,10 @@ theorem completedTensorProdEquiv_symm_eq_coe_tmul
     completedTensorProdEquiv.symm σ =
       ((s ⊗ₜ[𝕜] t : LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν) :
         Completion (LpSection 𝕜 F V 2 μ ⊗[𝕜] LpSection 𝕜 G W 2 ν)) := by
-  rw [LinearIsometryEquiv.symm_apply_eq]
+  rw [← completedTensorProdEquiv_symm_prodTmul]
+  congr 1
   ext1
-  filter_upwards [h, coeFn_completedTensorProdEquiv_coe_tmul s t] with p h₁ h₂
+  filter_upwards [h, coeFn_prodTmul s t] with p h₁ h₂
   rw [h₁, h₂]
 
 /-- **Uniqueness.** `TauCeti.LpSection.completedTensorProdEquiv` is the only continuous linear map
@@ -257,7 +324,7 @@ theorem eq_completedTensorProdEquiv_iff
   | add x₁ x₂ h₁ h₂ => rw [map_add, Completion.coe_add, map_add, h₁, h₂]
   | tmul s t =>
     ext1
-    filter_upwards [h s t, coeFn_completedTensorProdEquiv_coe_tmul s t] with p h₁ h₂
+    filter_upwards [h s t, coeFn_prodTmul s t] with p h₁ h₂
     simp [f, h₁, h₂]
 
 end LpSection
@@ -282,13 +349,22 @@ def externalTensor (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
       (LpSection 𝕜 (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) 2 (μ.prod ν)) :=
   (b₁.tensorProduct b₂).mapₗᵢ (LpSection.completedTensorProdEquiv)
 
-/-- The vector of `HilbertBasis.externalTensor` at `(i, j)` is the class of the pointwise tensor
-of the corresponding factor vectors. -/
+/-- The vector of `HilbertBasis.externalTensor` at `(i, j)` is the pointwise tensor of the
+corresponding factor vectors. -/
+@[simp]
+theorem externalTensor_apply (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
+    (b₂ : HilbertBasis ι₂ 𝕜 (LpSection 𝕜 G W 2 ν)) (ij : ι₁ × ι₂) :
+    b₁.externalTensor b₂ ij = LpSection.prodTmul (b₁ ij.1) (b₂ ij.2) := by
+  rw [externalTensor, mapₗᵢ_apply, tensorProduct_apply',
+    LpSection.completedTensorProdEquiv_coe_tmul]
+
+/-- The representative of the vector of `HilbertBasis.externalTensor` at `(i, j)` is the pointwise
+tensor of the representatives of the corresponding factor vectors. -/
 theorem coeFn_externalTensor_apply (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
     (b₂ : HilbertBasis ι₂ 𝕜 (LpSection 𝕜 G W 2 ν)) (ij : ι₁ × ι₂) :
     ∀ᵐ p ∂μ.prod ν, b₁.externalTensor b₂ ij p = (b₁ ij.1 p.1 ⊗ₜ[𝕜] b₂ ij.2 p.2 :
       ExternalTensor 𝕜 V W p) := by
-  rw [externalTensor, mapₗᵢ_apply, tensorProduct_apply']
-  exact LpSection.coeFn_completedTensorProdEquiv_coe_tmul _ _
+  rw [externalTensor_apply]
+  exact LpSection.coeFn_prodTmul _ _
 
 end HilbertBasis
