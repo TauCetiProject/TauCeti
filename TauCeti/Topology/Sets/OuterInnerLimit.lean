@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 public import Mathlib.Topology.ClusterPt
 public import TauCeti.Topology.Sets.KuratowskiLimit
 
@@ -133,16 +132,19 @@ theorem outerLimit_atTop_eq_iInter_closure_iUnion [Preorder ι] [IsDirectedOrder
     (C : ι → Set X) : outerLimit atTop C = ⋂ N, closure (⋃ n ≥ N, C n) := by
   simp only [atTop_basis.outerLimit_eq_iInter_closure_iUnion, mem_Ici, iInter_true, ge_iff_le]
 
+/-- The outer limit of any family of sets is closed. -/
 theorem isClosed_outerLimit (l : Filter ι) (C : ι → Set X) : IsClosed (outerLimit l C) := by
   rw [outerLimit_eq_iInter_closure_iUnion]
   exact isClosed_biInter fun _ _ => isClosed_closure
 
+/-- The inner limit of any family of sets is closed. -/
 theorem isClosed_innerLimit (l : Filter ι) (C : ι → Set X) : IsClosed (innerLimit l C) := by
   refine isClosed_of_closure_subset fun x hx U hU => ?_
   obtain ⟨V, hVU, hVo, hxV⟩ := mem_nhds_iff.1 hU
   obtain ⟨y, hyV, hy⟩ := mem_closure_iff.1 hx V hVo hxV
   exact (hy V (hVo.mem_nhds hyV)).mono fun _ hi => hi.mono (inter_subset_inter_right _ hVU)
 
+/-- Along a nontrivial filter, the inner limit is contained in the outer limit. -/
 theorem innerLimit_subset_outerLimit [l.NeBot] (C : ι → Set X) :
     innerLimit l C ⊆ outerLimit l C :=
   fun _ hx U hU => (hx U hU).frequently
