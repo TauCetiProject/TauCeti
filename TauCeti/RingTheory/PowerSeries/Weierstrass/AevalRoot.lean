@@ -150,27 +150,20 @@ noncomputable def PowerSeries.quotientSpanXSubCAlgEquiv (ha : a ∈ I) :
     (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient.symm.trans
       (_root_.Polynomial.quotientSpanXSubCAlgEquiv a)
 
-/-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` evaluates a polynomial at `a`. -/
-theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe (ha : a ∈ I) (q : A[X]) :
-    PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ (q : A⟦X⟧)) = q.eval a := by
-  rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-    AlgEquiv.trans_apply, ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk,
-    AlgEquiv.symm_apply_apply, _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk]
-
-/-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` sends `X` to `a`. -/
-theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_X (ha : a ∈ I) :
-    PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ PowerSeries.X) = a := by
-  simpa using PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe ha Polynomial.X
-
 /-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` evaluates a power series at the root `a` of `X - a`,
 in the sense of `Polynomial.IsDistinguishedAt.aevalRoot`. -/
 @[simp]
 theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk (ha : a ∈ I) (f : A⟦X⟧) :
     PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ f) =
       (Polynomial.isDistinguishedAt_X_sub_C ha).aevalRoot (s := a) (by simp) f := by
+  have hX : PowerSeries.quotientSpanXSubCAlgEquiv ha
+      (Ideal.Quotient.mk _ ((Polynomial.X : A[X]) : A⟦X⟧)) = a := by
+    rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+      AlgEquiv.trans_apply, ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk,
+      AlgEquiv.symm_apply_apply, _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk, eval_X]
   have h := (Polynomial.isDistinguishedAt_X_sub_C ha).eq_aevalRoot (s := a) (by simp)
     (φ := (PowerSeries.quotientSpanXSubCAlgEquiv ha).toAlgHom.comp (Ideal.Quotient.mkₐ A _))
-    (PowerSeries.quotientSpanXSubCAlgEquiv_mk_X ha)
+    (by simpa using hX)
   exact DFunLike.congr_fun h f
 
 /-- The inverse of `A⟦X⟧ ⧸ (X - a) ≃ A` is the algebra map. -/

@@ -48,7 +48,7 @@ example : ∃ e : (ℤ_[p]⟦X⟧ ⧸ Ideal.span {PowerSeries.X - PowerSeries.C 
     e (Ideal.Quotient.mk _ PowerSeries.X) = p :=
   have hmem : (p : ℤ_[p]) ∈ maximalIdeal ℤ_[p] := by
     simp [PadicInt.maximalIdeal_eq_span_p]
-  ⟨_, PowerSeries.quotientSpanXSubCAlgEquiv_mk_X hmem⟩
+  ⟨PowerSeries.quotientSpanXSubCAlgEquiv hmem, by simp⟩
 
 /-- **`(u - p) ≠ (p)`** in `ℤ_p⟦u⟧`: the coefficient `1` of `u` in `u - p` is not divisible
 by `p`. -/
