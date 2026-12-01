@@ -265,8 +265,8 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_sourceBroken (h₀ : hX�
     rw [Orientation.map_reindex, h₂, Orientation.reindex_units_smul,
       Orientation.reindex_finCongr_reindex_finCongr, finCongr_refl, Orientation.reindex_refl,
       Equiv.refl_apply]
-  rw [Orientation.basis_orientation_eq_shortExactLeft_ker_comp_snd_iff _ _ (fun _ ↦ rfl) _ _ _ _ _
-    _ h₁' h₂', hu₁, hu₂]
+  rw [Orientation.basis_orientation_eq_shortExactLeft_ker_comp_snd_iff _ _
+    (fun _ ↦ by simp [LinearEquiv.ofBijective_apply]) _ _ _ _ _ _ h₁' h₂', hu₁, hu₂]
   simp
 
 /-- **The orientation of the intersection near a configuration broken at the source.** Let `X₀`

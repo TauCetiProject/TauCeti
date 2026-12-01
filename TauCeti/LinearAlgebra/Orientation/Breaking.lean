@@ -360,7 +360,7 @@ theorem basis_orientation_eq_shortExactLeft_ker_comp_snd_iff (A : P ≃ₗ[K] K 
   let eU : ker G ≃ₗ[K] K := LinearEquiv.ofBijective (fst K K R ∘ₗ A.toLinearMap ∘ₗ (ker G).subtype)
     ⟨fun v w hvw ↦ Subtype.ext (A.injective (by rw [hA v, hA w]; exact Prod.ext hvw rfl)),
       fun t ↦ ⟨⟨A.symm (t, 0), by simp [mem_ker, hGA]⟩, by simp⟩⟩
-  have heU (v : ker G) : eU v = (A v).1 := rfl
+  have heU (v : ker G) : eU v = (A v).1 := (LinearEquiv.ofBijective_apply _ v).trans (by simp)
   -- Transport `0 → ker G → P → Q → 0` along `A` to `0 → K → K × R → Q → 0`, and that sequence
   -- along `id × β` to the split sequence `0 → K → K × Q → Q → 0`.
   have hex : Function.Exact (inl K K R) (β.toLinearMap ∘ₗ snd K K R) :=
