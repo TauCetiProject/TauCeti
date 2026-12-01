@@ -40,7 +40,9 @@ the graph norm of `A^s` with the norm of `H^{s m}(M)`: there is `C` with
 isomorphism of `L²(M, μ)` onto `H^{s m}(M)`
 (`TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`), and more
 generally `A^{-σ}` is an isomorphism of `H^{τ m}(M)` onto `H^{(σ + τ) m}(M)` for all real
-`σ, τ ≥ 0`, with inverse `A^σ`
+`σ, τ ≥ 0` (in the namespace `TauCeti`,
+`IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp`), so
+that `A^{-σ}` gains exactly `σ m` orders
 (`TauCeti.IsClassicalElliptic.negPow_chartSobolevRealization_mem_range_iff`). On a smooth function
 `u`, `A^k u` is the class of `P^k u` for `k : ℕ`
 (`TauCeti.IsClassicalElliptic.posPow_natCast_chartSobolevRealization_toLp`). For instance, on the
@@ -345,68 +347,7 @@ theorem IsClassicalElliptic.domain_posPow_natCast_chartSobolevRealization
   rw [LinearPMap.posPow_domain, LinearPMap.negPow_natCast hpos,
     hPe.range_greenOperator_pow_chartSobolevRealization hA h hker]
 
-include hpos in
-/-- The image in `L²(M, μ)` of an element of `H^{k m}(M)` lies in the domain of `A^k`. -/
-theorem IsClassicalElliptic.chartSobolevToLp_mem_domain_posPow_natCast
-    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
-    {k : ℕ} (x : chartSobolevSpace hc ψ (k * m)) :
-    chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm) x ∈
-      ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k).domain := by
-  rw [hPe.domain_posPow_natCast_chartSobolevRealization hA h hpos hker]
-  exact LinearMap.mem_range_self _ x
-
-include hpos in
-/-- Smooth functions lie in the domain of every integer power `A^k`. -/
-theorem IsClassicalElliptic.toLp_mem_domain_posPow_natCast
-    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
-    (k : ℕ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) ∈
-      ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k).domain := by
-  rw [← chartSobolevToLp_toChartSobolevSpace hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm) u]
-  exact hPe.chartSobolevToLp_mem_domain_posPow_natCast hA h hpos hker _
-
-include hpos in
-/-- **On smooth functions, `A^k` is `P^k`.** Let `P` be elliptic of order `m ≥ 0`, with a
-strictly positive self-adjoint realization `A` in `L²(M, μ)` that has compact resolvent. For every
-`k : ℕ` and every smooth function `u`, the spectral power `A^k` sends the class of `u` in `L²` to
-the class of `P^k u`. -/
-theorem IsClassicalElliptic.posPow_natCast_chartSobolevRealization_toLp
-    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
-    (k : ℕ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k
-        ⟨ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)),
-          hPe.toLp_mem_domain_posPow_natCast hA h hpos hker k u⟩ =
-      ContinuousMap.toLp 2 μ ℂ ((P ^ k) u : C(M, ℂ)) := by
-  set A := chartSobolevRealization hμ hc ψ hψ P hm
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
-  -- `G^k (P^k u) = u`, since `G (P v) = v` for every smooth `v`.
-  have hG (k : ℕ) : (A.greenOperator hA h ^ k) (ContinuousMap.toLp 2 μ ℂ ((P ^ k) u : C(M, ℂ))) =
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, mul_apply_eq_comp, pow_succ', mul_apply_eq_comp,
-        ← chartSobolevRealization_toLp hμ hc ψ hψ P hm hP,
-        A.greenOperator_apply_apply_of_ker_eq_bot hA h hker, ih]
-  have hN : A.negPow hA h k (ContinuousMap.toLp 2 μ ℂ ((P ^ k) u : C(M, ℂ))) =
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
-    rw [LinearPMap.negPow_natCast hpos]
-    exact hG k
-  obtain ⟨_, hAk⟩ := LinearPMap.posPow_apply_of_negPow_apply_eq hpos hker hN
-  exact hAk
-
 /-! ### Real powers -/
-
-include hpos in
-/-- A smooth function is `A^{-k} g` for some `g ∈ L²(M, μ)`, for every natural number `k`. -/
-private theorem IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_toLp
-    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
-    (k : ℕ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ∃ g, (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h k g =
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
-  have hu := hPe.toLp_mem_domain_posPow_natCast hA h hpos hker k u
-  rw [LinearPMap.posPow_domain, LinearMap.mem_range] at hu
-  exact hu
 
 include hpos in
 /-- `A^{-1}` is an isomorphism of `L²(M, μ)` onto `H^m(M)`: the second space `dom A` of the
@@ -578,6 +519,47 @@ theorem IsClassicalElliptic.toLp_mem_domain_posPow_chartSobolevRealization
   exact hPe.chartSobolevToLp_mem_domain_posPow hA h hpos hker _
 
 include hpos in
+/-- **On smooth functions, `A^k` is `P^k`.** Let `P` be elliptic of order `m ≥ 0`, with a
+strictly positive self-adjoint realization `A` in `L²(M, μ)` that has compact resolvent. For every
+`k : ℕ` and every smooth function `u`, the spectral power `A^k` sends the class of `u` in `L²` to
+the class of `P^k u`. -/
+theorem IsClassicalElliptic.posPow_natCast_chartSobolevRealization_toLp
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (k : ℕ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k
+        ⟨ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)),
+          hPe.toLp_mem_domain_posPow_chartSobolevRealization hA h hpos hker k u⟩ =
+      ContinuousMap.toLp 2 μ ℂ ((P ^ k) u : C(M, ℂ)) := by
+  set A := chartSobolevRealization hμ hc ψ hψ P hm
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  -- `G^k (P^k u) = u`, since `G (P v) = v` for every smooth `v`.
+  have hG (k : ℕ) : (A.greenOperator hA h ^ k) (ContinuousMap.toLp 2 μ ℂ ((P ^ k) u : C(M, ℂ))) =
+      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, mul_apply_eq_comp, pow_succ', mul_apply_eq_comp,
+        ← chartSobolevRealization_toLp hμ hc ψ hψ P hm hP,
+        A.greenOperator_apply_apply_of_ker_eq_bot hA h hker, ih]
+  have hN : A.negPow hA h k (ContinuousMap.toLp 2 μ ℂ ((P ^ k) u : C(M, ℂ))) =
+      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+    rw [LinearPMap.negPow_natCast hpos]
+    exact hG k
+  obtain ⟨_, hAk⟩ := LinearPMap.posPow_apply_of_negPow_apply_eq hpos hker hN
+  exact hAk
+
+include hpos in
+/-- A smooth function is `A^{-k} g` for some `g ∈ L²(M, μ)`, for every natural number `k`. -/
+private theorem IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_toLp
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (k : ℕ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∃ g, (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h k g =
+      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+  have hu := hPe.toLp_mem_domain_posPow_chartSobolevRealization hA h hpos hker k u
+  rw [LinearPMap.posPow_domain, LinearMap.mem_range] at hu
+  exact hu
+
+include hpos in
 /-- An element of the range of `A^{-r}` is smooth if, for every `t ≥ 0`, there is a natural number
 `k ≤ r` with `t ≤ k m`. -/
 private theorem IsClassicalElliptic.exists_toLp_eq_of_forall_negPow_chartSobolevRealization_eq
@@ -654,8 +636,7 @@ include hpos in
 /-- **`A^{-σ}` is an isomorphism of `H^{τ m}(M)` onto `H^{(σ + τ) m}(M)`.** Let `P` be elliptic of
 order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)` that has
 compact resolvent. For all real `σ, τ ≥ 0`, there is an isomorphism of Banach spaces
-`e : H^{τ m}(M) ≃ H^{(σ + τ) m}(M)` that is `A^{-σ}` read in `L²(M, μ)`. Its inverse is `A^σ`
-read in `L²(M, μ)`. -/
+`e : H^{τ m}(M) ≃ H^{(σ + τ) m}(M)` that is `A^{-σ}` read in `L²(M, μ)`. -/
 theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp
     (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
     (σ τ : ℝ≥0) :
