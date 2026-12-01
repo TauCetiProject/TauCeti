@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lift
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import Mathlib.Analysis.ODE.ExistUnique
-import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -30,13 +30,13 @@ so `ψ_(b - a)` maps the level `μ⁻¹(c_a)` bijectively onto the level `μ⁻�
 For a compact group acting smoothly and preserving `μ`, the flow can therefore be chosen
 equivariant, `ψ_t (g • x) = g • ψ_t x`
 (`TauCeti.Manifold.exists_equivariant_flow_apply_eq_add_smul`).
-The map `(x, t) ↦ ψ_t x`, for `x ∈ μ⁻¹(c₀)` and `t ∈ [0, 1]`, is then an equivariant homotopy from
-the level `μ⁻¹(c₀)` onto the level `μ⁻¹(c₁)` along which `μ` moves linearly, and its differential
-carries each fundamental vector field of the action to itself
-(`TauCeti.mfderiv_fundamentalVectorField_of_map_smul`). This is the level homotopy consumed by the
-Duistermaat–Heckman variation of reduced forms
-(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`), for a moment map of
-a torus action over a chamber of regular values.
+On the level `μ⁻¹(c₀)`, the map `(x, t) ↦ ψ_t x` for `t ∈ [0, 1]` moves `μ` linearly from `c₀` to
+`c₁`, commutes with the action, and its differential carries each fundamental vector field of the
+action to itself (`TauCeti.mfderiv_fundamentalVectorField_of_map_smul`). This flow is the input
+from which the level homotopy of the Duistermaat–Heckman variation of reduced forms
+(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`) is obtained, once it
+is restricted to a level submanifold `P` of a moment map of a torus action over a chamber of
+regular values; that restriction is not carried out here.
 
 The flow is that of the vector field `V = ρ(μ) gradientLift I μ (c₁ - c₀)`: the gradient lift of
 the direction `c₁ - c₀` (`TauCeti.Manifold.gradientLift`), cut off by a smooth bump `ρ` on `F`
@@ -65,7 +65,7 @@ lines to flow lines.
 
 public section
 
-open Bundle Function Metric Set Topology
+open Bundle Function Set Topology
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -77,24 +77,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : M → F} {U : Set F} {c₀ c₁ : F}
-
-/-- A smooth bump on `F` which is `1` exactly on the segment `[c₀, c₁]` and whose support is
-contained, with its closure, in a compact subset of the open set `U ⊇ [c₀, c₁]`. -/
-private theorem exists_bump_segment [FiniteDimensional ℝ F] (hU : IsOpen U)
-    (hseg : segment ℝ c₀ c₁ ⊆ U) :
-    ∃ ρ : F → ℝ, ContDiff ℝ ∞ ρ ∧ HasCompactSupport ρ ∧ tsupport ρ ⊆ U ∧
-      ∀ z ∈ segment ℝ c₀ c₁, ρ z = 1 := by
-  have hK : IsCompact (segment ℝ c₀ c₁) := by
-    rw [segment_eq_image']
-    exact isCompact_Icc.image (by fun_prop)
-  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hseg
-  obtain ⟨ρ, hρ, -, hρs, hρ1⟩ := exists_contDiff_support_eq_eq_one_iff (n := ⊤)
-    isOpen_thickening hK.isClosed (self_subset_thickening hδ _)
-  have hts : tsupport ρ ⊆ cthickening δ (segment ℝ c₀ c₁) := by
-    rw [tsupport, hρs]
-    exact closure_thickening_subset_cthickening δ _
-  exact ⟨ρ, hρ, (hK.cthickening (r := δ)).of_isClosed_subset (isClosed_tsupport ρ) hts,
-    hts.trans hδU, fun z hz ↦ (hρ1 z).1 hz⟩
 
 /-- A solution of `y' = ρ(y) w`, for a bump `ρ` equal to `1` on the segment `[c₀, c₀ + w]`,
 which passes through the point `c₀ + a w` of the segment at time `a ∈ [0, 1]` runs along the
@@ -193,7 +175,10 @@ theorem exists_flow_apply_eq_add_smul (hμ : ContMDiff I 𝓘(ℝ, F) ∞ μ) (h
         (∀ x (v w : TangentSpace I x),
           inner ℝ (mfderiv I I f x v) (mfderiv I I f x w) = inner ℝ v w) →
         μ ∘ f = μ → ∀ t x, f (ψ t x) = ψ t (f x) := by
-  obtain ⟨ρ, hρ, hρc, hρU, hρ1⟩ := exists_bump_segment hU hseg
+  have hK : IsCompact (segment ℝ c₀ c₁) := by
+    rw [segment_eq_image']
+    exact isCompact_Icc.image (by fun_prop)
+  obtain ⟨ρ, hρ, -, hρ1, hρc, hρU⟩ := hK.exists_contDiff_cutoff hU hseg
   set w := c₁ - c₀
   set V := cutoffLift (I := I) μ ρ w
   have hV : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, V x⟩ : TangentBundle I M)) :=
@@ -215,9 +200,9 @@ theorem exists_flow_apply_eq_add_smul (hμ : ContMDiff I 𝓘(ℝ, F) ∞ μ) (h
         (isMIntegralCurve_globalFlow hV1 hcomplete x (s - a))
       rw [mvfderiv_cutoffLift (I := I) hρU hreg] at h
       exact h.comp_sub_const s a
-    exact apply_eq_add_smul_of_hasDerivAt hC
-      (fun s hs ↦ hρ1 _ (by rw [segment_eq_image']; exact ⟨s, hs, rfl⟩)) hy ha hb
-      (by simpa [ψ] using hx)
+    have hρ1' (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : ρ (c₀ + s • w) = 1 :=
+      interior_subset (hρ1 (by rw [segment_eq_image']; exact ⟨s, hs, rfl⟩))
+    exact apply_eq_add_smul_of_hasDerivAt hC hρ1' hy ha hb (by simpa [ψ] using hx)
   · -- An isometry preserving `μ` maps flow lines of `V` to flow lines of `V`.
     have hγ : IsMIntegralCurve (fun s ↦ f (ψ s x)) V := by
       rw [isMIntegralCurve_iff_isMIntegralCurveOn]

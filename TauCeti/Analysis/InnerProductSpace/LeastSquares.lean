@@ -51,6 +51,11 @@ projections exist.
 
 The remaining statements take `E` to be an inner product space as well.
 
+* `LinearMap.eq_of_mem_orthogonal_ker`, `LinearMap.exists_mem_orthogonal_ker_apply_eq`: for any
+  linear map `X` from an inner product space, `X` is injective on `(ker X)ᗮ`, and when `ker X` has
+  an orthogonal projection every value of `X` is attained on `(ker X)ᗮ`. These two statements
+  need no inner product on the target.
+
 * `LinearMap.IsLeastSquares.eq_of_mem_orthogonal_ker`: at most one least-squares solution lies
   in `(ker X)ᗮ`. This statement needs no orthogonal projection.
 * `LinearMap.existsUnique_isLeastSquares_mem_orthogonal_ker`: when `range X` and `ker X` have
@@ -167,6 +172,28 @@ theorem existsUnique_isLeastSquares_iff_injective [(range X).HasOrthogonalProjec
     exact ⟨b, hb, fun b' hb' ↦ sub_eq_zero.mp (h _ (hb.isLeastSquares_iff_sub_mem_ker.mp hb'))⟩
 
 end Kernel
+
+section Preimage
+
+variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+  {X : E →ₗ[𝕜] F} {u v : E}
+
+/-- A linear map is injective on the orthogonal complement of its kernel: two vectors of
+`(ker X)ᗮ` with the same image under `X` are equal. -/
+theorem eq_of_mem_orthogonal_ker (hu : u ∈ (ker X)ᗮ) (hv : v ∈ (ker X)ᗮ) (h : X u = X v) :
+    u = v :=
+  sub_eq_zero.mp <| disjoint_def.mp (ker X).orthogonal_disjoint _
+    (by rw [mem_ker, map_sub, h, sub_self]) (sub_mem hu hv)
+
+variable (X) in
+/-- When the kernel of `X` has an orthogonal projection, every value `X v` of `X` is also attained
+in the orthogonal complement of the kernel, by the component of `v` orthogonal to the kernel. -/
+theorem exists_mem_orthogonal_ker_apply_eq [(ker X).HasOrthogonalProjection] (v : E) :
+    ∃ u ∈ (ker X)ᗮ, X u = X v := by
+  obtain ⟨k, hk, u, hu, rfl⟩ := (ker X).exists_add_mem_mem_orthogonal v
+  exact ⟨u, hu, by rw [map_add, mem_ker.1 hk, zero_add]⟩
+
+end Preimage
 
 section MinimalNorm
 
