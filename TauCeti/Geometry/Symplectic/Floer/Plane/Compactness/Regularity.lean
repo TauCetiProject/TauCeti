@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Global
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -55,7 +54,7 @@ the same namespace,
 the limit is a PSS plane of finite energy on the plane punctured at `Z`, the finite-energy
 hypothesis under which its punctures and its end are analysed. In the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`, this is
-`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_pssPlanePerturbation`.
+`…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`.
 
 The bubbles at the points of `Z` and the breaking of Floer cylinders off the end are not treated
 here.
@@ -65,7 +64,7 @@ here.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_pssPlanePerturbation_univ`
   (`TauCeti.SmoothTwoForm.IsNondegenerate`): PSS planes in a closed manifold converge in `C¹` off
   finitely many bubbling points, to a PSS plane.
-* `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_pssPlanePerturbation`
+* `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`
   (`TauCeti.SmoothTwoForm.IsNondegenerate`): along a further subsequence the limit has finite
   energy, and its energy together with the masses at the bubbling points is at most the energy
   bound `A + B` of the solutions.
@@ -106,40 +105,6 @@ private theorem contDiffOn_hamiltonianVectorFieldInChartAt_perturbation (hω : �
       fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
   hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
     (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
-
-omit [CompactSpace M] in
-/-- The energy density of a `C¹` PSS plane in a manifold, whose limiting capped end action `a`
-satisfies `ε a ≤ A`, is integrable over the plane, with integral at most `A + B`. -/
-private theorem integrable_floerEnergyDensity_and_integral_le (hω : ω.IsNondegenerate)
-    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
-    {B : ℝ} (hB : ∀ t x, |H t x| ≤ B) (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
-        (𝓝 a))
-    (hA : p.endSign * a ≤ A) :
-    Integrable (ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u) ∧
-      ∫ z, ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z ≤ A + B := by
-  have hHs' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
-  have hcont := continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt
-    isOpen_univ hu.contMDiffOn
-    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_perturbation hω p hH hHs 1 α).continuousOn)
-    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_perturbation hω p hH hHs Complex.I
-      α).continuousOn))
-  have hnn := ae_of_all volume fun z ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl z)
-  -- The energy is at most `ε a + B ≤ A + B`, and `A + B ≥ 0` since `-B ≤ ε a`.
-  have hB₀ := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs' hB hu
-    (fun z ↦ hJt z _) hfl ha
-  obtain ⟨hint, hle⟩ := MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
-    hcont.aestronglyMeasurable hnn (E := (A + B).toNNReal)
-    ((hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs' hB hu (fun z ↦ hJt z _) hfl
-      ha).trans (ENNReal.ofReal_le_ofReal (by linarith : p.endSign * a + B ≤ A + B)))
-  exact ⟨hint, hle.trans_eq (Real.coe_toNNReal _ (by linarith))⟩
 
 /-- **PSS planes in a closed manifold converge in `C¹` off finitely many bubbling points, to a PSS
 plane.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed symplectic
@@ -253,7 +218,7 @@ set `Z` of the plane, a map `v` and masses `m` such that, along `φ`,
 In particular the limit `v` is a PSS plane of finite energy, at most `A + B - #Z * δ`, on the plane
 punctured at the bubbling points. -/
 theorem
-    exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_pssPlanePerturbation
+exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {B : ℝ}
     (hB : ∀ t x, |H t x| ≤ B)
@@ -306,10 +271,21 @@ theorem
       hω p hH hHs hB hJ hJt hJe he he_inj
   refine ⟨δ, hδ, fun u a A hu hfl ha hA ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ := h0 hu hfl ha hA
-  -- By the energy identity of a PSS plane, each solution has integrable energy density over the
-  -- plane, with energy at most `A + B`.
-  have hE (k : ℕ) := integrable_floerEnergyDensity_and_integral_le hω p hH hHs hB hJt
-    ((hu k).of_le (by norm_cast)) (hfl k) (ha k) (hA k)
+  -- By the energy identity of a PSS plane, each solution has energy at most `A + B ≥ 0`; its
+  -- energy density is continuous, hence integrable over the plane with integral at most `A + B`.
+  have hXc (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
+      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2⟩ : TangentBundle I M))
+      (univ ×ˢ univ) :=
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
+      ((contMDiff_uncurry_perturbation (p := p) hH hHs w).of_le (by norm_num))).continuous
+        |>.continuousOn
+  have hE (k : ℕ) :=
+    have hEb := hω.nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hH
+      (hHs.of_le (by norm_num)) hB hJt ((hu k).of_le (by norm_cast)) (hfl k) (ha k) (hA k)
+    ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ MeasurableSet.univ subset_rfl
+      ((hu k).of_le (by norm_cast)).contMDiffOn (hXc 1) (hXc Complex.I)
+      (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)) hEb.1
+      ((setLIntegral_univ _).trans_le hEb.2)
   have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ : Set (ℝ × (ℝ × ℝ))) ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨mem_univ _, hq.2⟩
@@ -329,8 +305,8 @@ theorem
       he.continuous.continuousOn he_inj.injOn isOpen_univ (subset_univ _)
       (tendsto_const_nhds (x := (0 : ℝ))) (fun _ _ ↦ univ_mem) (fun _ z _ ↦ hJt z)
       (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)
-      (fun _ ↦ mapsTo_univ _ _) (fun n z _ ↦ hfl (φ n) z) (fun n ↦ (hE (φ n)).1.integrableOn)
-      (fun n ↦ by simpa only [Measure.restrict_univ] using (hE (φ n)).2)
+      (fun _ ↦ mapsTo_univ _ _) (fun n z _ ↦ hfl (φ n) z) (fun n ↦ (hE (φ n)).1)
+      (fun n ↦ (hE (φ n)).2)
       (by simpa only [inter_univ] using hconc) (hS ▸ hv) (mapsTo_univ _ _) (hS ▸ hconv)
       fun α _ ↦ hS ▸ hdconv α
   rw [← hS] at hint_v hmE

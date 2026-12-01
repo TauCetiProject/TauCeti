@@ -259,9 +259,10 @@ private theorem exists_mem_nhds_forall_floerEnergyDensity_le_image_realChart_pos
 omit [I.Boundaryless] [CompactSpace M] in
 /-- The energy of a PSS plane whose limiting capped end action `a` satisfies `ε a ≤ A` is at most
 `A + B`, which is nonnegative. -/
-private theorem nonneg_and_lintegral_floerEnergyDensity_le (hω : ω.IsNondegenerate)
-    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
-    {B : ℝ} (hB : ∀ t x, |H t x| ≤ B) (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
+theorem nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le
+    (hω : ω.IsNondegenerate) {p : PSSPlane} (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
     {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
@@ -418,8 +419,8 @@ private theorem exists_pos_forall_window (hω : ω.IsNondegenerate) (p : PSSPlan
     exact forall_exists_mem_nhds_eventually_forall_le_of_isCompact
       ((isOpen_window T none).sdiff Z.finite_toSet.isClosed)
       (fun L hLc hLΩ ↦ (hbd L hLc hLΩ).imp fun _ hA' ↦ .of_forall hA') y hy
-  · have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le hω p hH hHs₁ hB hJt
-      ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
+  · have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hω hH hHs₁
+      hB hJt ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
     have hΩT (y : ℝ × ℝ) (hy : y ∈ endWindow T b) :=
       endWindow_add_mem_Ioi_prod_Ioo le_rfl (Nat.cast_nonneg m) hy
     have hδb : min δc (min (δe false) (δe true)) ≤ δe b :=
@@ -486,8 +487,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   obtain ⟨δ, hδ, hwin⟩ := exists_pos_forall_window hω p hH hHs hB hJ hJt hJe he he_inj
   refine ⟨δ, hδ, fun u a A hu hfl ha hA ↦ ?_⟩
   have hHs₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
-  have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le hω p hH hHs₁ hB hJt
-    ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
+  have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hω hH hHs₁ hB
+    hJt ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
   -- Assemble the windows by the diagonal argument, for the energy measures and the energy
   -- densities of the `uₖ`.
   obtain ⟨φ, Z, g, hφ, -, hcard, hconc, hbd, hconv⟩ :=
