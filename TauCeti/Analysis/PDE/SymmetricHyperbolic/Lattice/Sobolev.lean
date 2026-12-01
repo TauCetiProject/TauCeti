@@ -137,12 +137,9 @@ private theorem dotProduct_self_le_sum_range {h : ℝ} (hh : 0 < h) (w : State n
       ∑ m ∈ Finset.range M, h / 2 * (a m ⬝ᵥ a m) + h / 2 * (a M ⬝ᵥ a M) := by
     have := Finset.sum_range_succ' (fun m ↦ h / 2 * (a m ⬝ᵥ a m)) M
     rw [Finset.sum_range_succ] at this
-    nlinarith [hnn 0]
-  have hlast : 0 ≤ h * (a M ⬝ᵥ a M +
-      (h⁻¹ • (a (M + 1) - a M)) ⬝ᵥ (h⁻¹ • (a (M + 1) - a M))) :=
-    mul_nonneg hh.le (add_nonneg (hnn M) (hnn' M))
+    linarith [mul_nonneg (half_pos hh).le (hnn 0)]
   rw [hsplit]
-  nlinarith [hnn' M, hnn M]
+  linarith [hstep, hshift, mul_nonneg hh.le (hnn M), mul_nonneg hh.le (hnn' M)]
 
 /-! ### Slices through a lattice point -/
 
@@ -245,12 +242,15 @@ private theorem sqLen_le_slab {h : ℝ} (hh : 0 < h) (v : State n N) (j : Fin n 
           gcongr with s
           exact hstep _
       _ = _ := by
-          rw [Finset.sum_powerset_insert hi, Finset.card_insert_of_notMem hi, pow_succ, mul_assoc,
-            ← Finset.mul_sum, Finset.sum_add_distrib]
-          congr 3
-          refine Finset.sum_congr rfl fun s hs ↦ ?_
-          rw [indicatorIdx_insert fun hmem ↦ hi (Finset.mem_powerset.1 hs hmem),
-            fwdQuotPow_add_single]
+          have hins : ∑ s ∈ T.powerset,
+              slab (insert i T) j (sqLen (fwdQuotPow h (indicatorIdx (insert i s)) v)) =
+              ∑ s ∈ T.powerset, slab (insert i T) j
+                (sqLen (fwdQuot h (Pi.single i 1) (fwdQuotPow h (indicatorIdx s) v))) :=
+            Finset.sum_congr rfl fun s hs ↦ by
+              rw [indicatorIdx_insert fun hmem ↦ hi (Finset.mem_powerset.1 hs hmem),
+                fwdQuotPow_add_single]
+          rw [Finset.sum_powerset_insert hi, hins, Finset.card_insert_of_notMem hi, pow_succ,
+            mul_assoc, ← Finset.mul_sum, Finset.sum_add_distrib]
 
 /-- The extended squared norm of a state is the extended `hⁿ`-weighted sum of its squared
 lengths. -/
