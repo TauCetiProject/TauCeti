@@ -56,8 +56,6 @@ requiring the reference measure itself to be sigma-finite.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
-* `MeasurableEmbedding.comap_withDensity`: pulling a weighted measure back along a measurable
-  embedding pulls the weight back.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
   measure translates the weight.
 * `MeasureTheory.Measure.map_affine_withDensity`: the image of a weighted Haar measure under an
@@ -121,16 +119,6 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β}
     withDensity_apply _ hs, ← lintegral_indicator (hf.measurable hs), ← lintegral_indicator hs,
     hf.lintegral_map]
   exact lintegral_congr fun x ↦ Set.indicator_comp_right f
-
-/-- Pulling a weighted measure back along a measurable embedding pulls the weight back along the
-embedding. No measurability of the weight `g` is needed. -/
-theorem comap_withDensity {μ : Measure β} {f : α → β} (hf : MeasurableEmbedding f)
-    (g : β → ℝ≥0∞) :
-    (μ.withDensity g).comap f = (μ.comap f).withDensity (g ∘ f) := by
-  have h := congrArg (Measure.comap f) (hf.map_withDensity_comp (μ := μ.comap f) g)
-  rw [hf.comap_map, hf.map_comap, ← restrict_withDensity hf.measurableSet_range,
-    hf.comap_restrict, Set.preimage_range, Measure.restrict_univ] at h
-  exact h.symm
 
 end MeasurableEmbedding
 
