@@ -47,6 +47,11 @@ and the inner product together.
   `(Aᴴ * B).trace`.
 * `Matrix.frobenius_real_inner_eq_re_inner` — the real inner product is the real part of the
   scalar inner product, hence is `Re tr(Aᴴ * B)`.
+* `Matrix.frobenius_real_inner_one_right` — the real inner product with the identity matrix is
+  `Re tr M`.
+* `Matrix.frobenius_norm_add_one_sq_sub_norm_sub_one_sq` — `‖M + 1‖² - ‖M - 1‖² = 4 Re tr M`.
+* `Matrix.frobenius_norm_unique` — the Frobenius norm of a matrix with a single entry is the norm
+  of that entry.
 * `Matrix.IsHermitian.exists_add_orthogonal`: a Hermitian matrix splits into Hermitian parts in a
   subspace stable under the conjugate transpose and orthogonal to it.
 * `Matrix.IsHermitian.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg` — a Hermitian and a
@@ -56,6 +61,9 @@ and the inner product together.
   the Frobenius inner product on rectangular matrices. The real versions are
   `Matrix.UnitaryGroup.frobenius_real_inner_mul_left` and
   `Matrix.UnitaryGroup.frobenius_real_inner_mul_right`.
+* `Matrix.UnitaryGroup.frobenius_norm_mul_left` and
+  `Matrix.UnitaryGroup.frobenius_norm_mul_right` — left and right unitary multiplication preserve
+  the Frobenius norm.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
@@ -223,6 +231,13 @@ theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
     RCLike.re (Mᴴ * M).trace = ‖M‖ ^ 2 := by
   rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
 
+/-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
+@[simp]
+theorem frobenius_norm_unique [SeminormedAddCommGroup E] [Unique m] [Unique n]
+    (A : Matrix m n E) : ‖A‖ = ‖A default default‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq]
+  simp
+
 /-- Each squared entry norm is at most the squared Frobenius norm. -/
 theorem norm_apply_sq_le_frobenius_norm_sq [SeminormedAddCommGroup E] (A : Matrix m n E) (i : m)
     (j : n) : ‖A i j‖ ^ 2 ≤ ‖A‖ ^ 2 :=
@@ -239,6 +254,18 @@ theorem frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq {l : Type*} [
 theorem frobenius_real_inner_eq_re_inner (X Y : Matrix m n 𝕜) :
     ⟪X, Y⟫_ℝ = RCLike.re ⟪X, Y⟫_𝕜 := by
   simp only [frobenius_inner_def, real_inner_eq_re_inner 𝕜, map_sum]
+
+/-- The real Frobenius inner product with the identity matrix is the real part of the trace. -/
+theorem frobenius_real_inner_one_right [DecidableEq n] (M : Matrix n n 𝕜) :
+    ⟪M, 1⟫_ℝ = RCLike.re M.trace := by
+  rw [frobenius_real_inner_eq_re_inner, frobenius_inner_eq_trace_conjTranspose_mul]
+  simp [trace_conjTranspose]
+
+/-- `‖M + 1‖² - ‖M - 1‖² = 4 Re tr M` for the Frobenius norm. -/
+theorem frobenius_norm_add_one_sq_sub_norm_sub_one_sq [DecidableEq n] (M : Matrix n n 𝕜) :
+    ‖M + 1‖ ^ 2 - ‖M - 1‖ ^ 2 = 4 * RCLike.re M.trace := by
+  rw [norm_add_sq_real, norm_sub_sq_real, frobenius_real_inner_one_right]
+  ring
 
 omit [Fintype m] in
 /-- **Hermitian orthogonal splitting.** For a real subspace `V` of the square matrices stable under
@@ -309,6 +336,20 @@ theorem UnitaryGroup.frobenius_real_inner_mul_right [DecidableEq n]
     (U : Matrix.unitaryGroup n 𝕜) (X Y : Matrix m n 𝕜) :
     ⟪X * (U : Matrix n n 𝕜), Y * (U : Matrix n n 𝕜)⟫_ℝ = ⟪X, Y⟫_ℝ := by
   simp only [frobenius_real_inner_eq_re_inner (𝕜 := 𝕜), UnitaryGroup.frobenius_inner_mul_right]
+
+/-- Left multiplication by a unitary matrix preserves the Frobenius norm. -/
+@[simp↓]
+theorem UnitaryGroup.frobenius_norm_mul_left [DecidableEq m]
+    (U : Matrix.unitaryGroup m 𝕜) (X : Matrix m n 𝕜) : ‖(U : Matrix m m 𝕜) * X‖ = ‖X‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+    ← real_inner_self_eq_norm_sq, UnitaryGroup.frobenius_real_inner_mul_left]
+
+/-- Right multiplication by a unitary matrix preserves the Frobenius norm. -/
+@[simp↓]
+theorem UnitaryGroup.frobenius_norm_mul_right [DecidableEq n]
+    (U : Matrix.unitaryGroup n 𝕜) (X : Matrix m n 𝕜) : ‖X * (U : Matrix n n 𝕜)‖ = ‖X‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+    ← real_inner_self_eq_norm_sq, UnitaryGroup.frobenius_real_inner_mul_right]
 
 /-- Unitary conjugation preserves the Frobenius inner product. -/
 @[simp↓]

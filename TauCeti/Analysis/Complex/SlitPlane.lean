@@ -22,7 +22,7 @@ displacement smaller than the distance to a pole also gives a slit-plane quotien
 `1 + a / z` lies in the slit plane when `‖a‖ < ‖z‖`. So does `b / a` when the triangle inequality
 `‖a - b‖ ≤ ‖a‖ + ‖b‖` is strict, the symmetric form of Rouché's hypothesis. A product of two
 points in the right half-plane lies in the slit plane as well, and positive real scaling preserves
-it.
+it. A real line `t ↦ 1 + t c` with nonreal direction `c` stays in the slit plane.
 
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
@@ -312,6 +312,13 @@ theorem ofReal_mul_mem_slitPlane {c : ℝ} (hc : 0 < c) {z : ℂ}
   rcases hz with h_re | h_im
   · exact Or.inl <| by simpa using mul_pos hc h_re
   · exact Or.inr <| by simpa using mul_ne_zero hc.ne' h_im
+
+/-- If `c` is not real, then `1 + t c` lies in the slit plane for every real `t`. -/
+theorem one_add_ofReal_mul_mem_slitPlane {c : ℂ} (hc : c.im ≠ 0) (t : ℝ) :
+    1 + t * c ∈ slitPlane := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  · exact mem_slitPlane_iff.2 (Or.inr (by simpa [ht] using hc))
 
 /-- Division by a positive real preserves membership in the slit plane. -/
 theorem div_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {c : ℝ} (hc : 0 < c) :
