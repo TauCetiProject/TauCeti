@@ -463,10 +463,12 @@ private theorem isPatched_of_surjective_left (hπ : Function.Surjective π₁) :
     (i₂ := (piScalarRight p₂ (Fin m)).symm.toLinearMap ∘ₗ g₂)
     (r₂ := f₂ ∘ₗ (piScalarRight p₂ (Fin m)).toLinearMap) hπ ?_ ?_
   · ext z
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply] using
       LinearMap.congr_fun hfg₁ z
   · ext z
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply] using
       LinearMap.congr_fun hfg₂ z
 
 include hD hπ in

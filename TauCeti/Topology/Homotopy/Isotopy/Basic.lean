@@ -430,7 +430,7 @@ section OfHomeomorph
 
 open Function
 
-variable (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
+variable (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy f₀.toContinuousMap f₁)
 
 namespace Isotopy
 

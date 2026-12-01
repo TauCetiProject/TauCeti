@@ -143,7 +143,6 @@ lemma kronecker_coefficient_naturality {Z : C} (g : Y ⟶ Z) (i : α)
   rw [X.homologyMap_linearYonedaObjMap_homologyπ_apply k, ← cancel_epi (X.homologyπ i),
     kronecker_homologyπ, kronecker_homologyπ_assoc,
     X.iCycles_cyclesMap_linearYonedaObjMap_apply k]
-  exact (Category.assoc ..).symm
 
 variable (k Y) in
 /-- For a morphism `f : Xᵢ ⟶ A` vanishing on the boundaries coming from `Xᵢ₊₁`, the `k`-linear map

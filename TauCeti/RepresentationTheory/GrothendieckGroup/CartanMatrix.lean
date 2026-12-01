@@ -91,7 +91,8 @@ theorem projectiveSimplePairing_of_left (i : I)
       jordanHolderCoordinate R (S i) x := by
   classical
   rw [← indecomposableProjectiveClassBasis_apply P hind hPnoniso hPexhaustive i,
-    projectiveSimplePairing, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply,
+    projectiveSimplePairing, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        Module.Basis.equiv_apply,
     Equiv.refl_apply, Module.Basis.toDual_apply_right, simpleClassBasis_repr_apply]
 
 /-- On object classes, the projective-simple pairing is Jordan--Hölder multiplicity. -/

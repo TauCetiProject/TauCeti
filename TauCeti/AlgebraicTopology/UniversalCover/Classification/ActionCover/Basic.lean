@@ -172,7 +172,7 @@ private theorem actionCoverFiberTransport_apply_monodromy (g : FundamentalGroup 
     (actionCoverTotalSpaceHomeomorph x₀ A)
     (funext (actionCoverProj_actionCoverTotalSpaceHomeomorph x₀ A)) g.toPath e
   have hfiberMap (e' : ⇑(actionCoveringSpace x₀ A).proj ⁻¹' {x₀}) :
-      Function.fiberMap (actionCoverTotalSpaceHomeomorph x₀ A : C(_, _))
+      Function.fiberMap (actionCoverTotalSpaceHomeomorph x₀ A).toContinuousMap
           (funext (actionCoverProj_actionCoverTotalSpaceHomeomorph x₀ A)) x₀ e' =
         actionCoverFiberTransport x₀ A e' :=
     Subtype.ext (Function.fiberMap_apply_coe _ _ x₀ e')

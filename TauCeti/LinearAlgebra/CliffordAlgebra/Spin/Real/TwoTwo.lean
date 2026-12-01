@@ -201,7 +201,7 @@ private noncomputable def realCliffordTwoTwoWeylConjSwap :
     (Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ) ≃ₐ[ℝ]
       Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ :=
   (AlgEquiv.ofCommutes
-      (f := (RingEquiv.prodComm :
+      (e := (RingEquiv.prodComm :
         (Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ) ≃+*
           Matrix (Fin 2) (Fin 2) ℝ × Matrix (Fin 2) (Fin 2) ℝ)) (by simp)).trans <|
     AlgEquiv.prodCongr

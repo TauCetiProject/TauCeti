@@ -100,10 +100,11 @@ noncomputable def standardOrthogonalGroupEquiv (h2 : IsSMulRegular R (2 : R)) :
     (toMatrix_mem_orthogonalGroup_iff R n h2 _).mpr g.property⟩
   invFun A := ⟨Matrix.UnitaryGroup.toLinearEquiv A,
     (toMatrix_mem_orthogonalGroup_iff R n h2 _).mp (by
-      simp [Matrix.UnitaryGroup.toLinearEquiv])⟩
+      simp [Matrix.UnitaryGroup.toLinearEquiv, Matrix.UnitaryGroup.toLin'])⟩
   left_inv g := Subtype.ext <| LinearEquiv.ext fun x ↦ by
-    simp [Matrix.UnitaryGroup.toLinearEquiv]
-  right_inv A := Subtype.ext <| by simp [Matrix.UnitaryGroup.toLinearEquiv]
+    simp [Matrix.UnitaryGroup.toLinearEquiv, Matrix.UnitaryGroup.toLin']
+  right_inv A := Subtype.ext <| by
+    simp [Matrix.UnitaryGroup.toLinearEquiv, Matrix.UnitaryGroup.toLin']
   map_mul' g h := Subtype.ext <| by
     simpa using LinearMap.toMatrix'_mul
       (g : (n → R) ≃ₗ[R] (n → R)).toLinearMap
@@ -147,10 +148,11 @@ noncomputable def standardSpecialOrthogonalGroupEquiv (h2 : IsSMulRegular R (2 :
   invFun A := ⟨Matrix.UnitaryGroup.toLinearEquiv
       ⟨A, (Matrix.mem_specialOrthogonalGroup_iff.mp A.property).1⟩,
     (toMatrix_mem_specialOrthogonalGroup_iff R n h2 _).mp (by
-      simp [Matrix.UnitaryGroup.toLinearEquiv])⟩
+      simp [Matrix.UnitaryGroup.toLinearEquiv, Matrix.UnitaryGroup.toLin'])⟩
   left_inv g := Subtype.ext <| LinearEquiv.ext fun x ↦ by
-    simp [Matrix.UnitaryGroup.toLinearEquiv]
-  right_inv A := Subtype.ext <| by simp [Matrix.UnitaryGroup.toLinearEquiv]
+    simp [Matrix.UnitaryGroup.toLinearEquiv, Matrix.UnitaryGroup.toLin']
+  right_inv A := Subtype.ext <| by
+    simp [Matrix.UnitaryGroup.toLinearEquiv, Matrix.UnitaryGroup.toLin']
   map_mul' g h := Subtype.ext <| by
     simpa using LinearMap.toMatrix'_mul
       (g : (n → R) ≃ₗ[R] (n → R)).toLinearMap

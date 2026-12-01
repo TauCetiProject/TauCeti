@@ -100,7 +100,8 @@ private def globalPrincipalPartsQuotientEquiv (D : SchemeWeilDivisor X) :
         e₂.symm.toLinearMap := by
     ext f
     apply e₃.injective
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, e₂, e₃,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, e₂,
+        e₃,
       Scheme.Modules.cohomologyZeroBaseLinearEquiv_naturality,
       globalToPrincipalPartsBaseLinear_apply]
   rw [hcomp]

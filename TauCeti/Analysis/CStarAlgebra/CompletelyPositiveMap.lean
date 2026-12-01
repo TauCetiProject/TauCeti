@@ -315,7 +315,7 @@ variable [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 /-- Composing with the inclusion `B → B⁺¹` into the unitization preserves `n`-positivity. -/
 private theorem IsNPositive.inr {n : ℕ} (hφ : IsNPositive n φ) :
     IsNPositive n ((Unitization.inrNonUnitalStarAlgHom ℂ B : B →ₗ[ℂ] B⁺¹) ∘ₗ φ) :=
-  (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  (CompletelyPositiveMap.ofClass
     (Unitization.inrNonUnitalStarAlgHom ℂ B) |>.isNPositive n).comp hφ
 
 /-- **Kadison–Schwarz inequality** for a `2`-positive map with unital domain:

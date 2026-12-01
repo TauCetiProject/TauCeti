@@ -147,7 +147,8 @@ theorem linearPart_inverse (f : AInfinityHom AA BB) (hf : Function.Bijective f.l
   rw [linearPart_comp, linearPart_id] at h
   refine LinearMap.ext fun b ↦ ?_
   obtain ⟨a, rfl⟩ := hf.2 b
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply, ← LinearMap.comp_apply, h,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply,
+      ← LinearMap.comp_apply, h,
     LinearMap.id_apply]
 
 /-- The linear part of the inverse is bijective. -/

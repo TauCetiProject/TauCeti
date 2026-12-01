@@ -1035,7 +1035,7 @@ theorem denseRange_toContinuousMap [FiniteDimensional ℂ E] (hs : 1 / 2 < s) :
         ((ContinuousLinearMap.id ℂ ℂ).smulRight v) g ∈ P := by
     set m := ContinuousLinearMap.compLeftContinuous ℂ (AddCircle T)
       ((ContinuousLinearMap.id ℂ ℂ).smulRight v)
-    have hle : Submodule.span ℂ (Set.range (fourier (T := T))) ≤ P.comap m.toLinearMap :=
+    have hle : Submodule.span ℂ (Set.range (AddCircle.fourier (T := T))) ≤ P.comap m.toLinearMap :=
       Submodule.span_le.2 <| by
         rintro _ ⟨n, rfl⟩
         refine R.le_topologicalClosure (LinearMap.mem_range.2 ⟨single n v, ?_⟩)
@@ -1044,7 +1044,7 @@ theorem denseRange_toContinuousMap [FiniteDimensional ℂ E] (hs : 1 / 2 < s) :
     have hcl : (P.comap m.toLinearMap).topologicalClosure = P.comap m.toLinearMap :=
       (R.isClosed_topologicalClosure.preimage m.continuous).submodule_topologicalClosure_eq
     have := Submodule.topologicalClosure_mono hle
-    rw [span_fourier_closure_eq_top, hcl] at this
+    rw [AddCircle.span_fourier_closure_eq_top, hcl] at this
     exact this Submodule.mem_top
   -- Every continuous loop is a sum of such loops, through the coordinates in a basis of `E`.
   set b := Module.finBasis ℂ E

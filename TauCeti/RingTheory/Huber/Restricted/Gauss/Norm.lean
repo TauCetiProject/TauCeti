@@ -394,7 +394,7 @@ noncomputable def weightedRestrictedGaussAlgEquiv :
     weightedRestrictedSubring (fun i ↦ ({(u i : R)} : Set R)) (isWeightFamily_units u) ≃ₐ[R]
       MvPowerSeries.IsRestricted.subring (R := R) c :=
   AlgEquiv.ofCommutes
-    (f := RingEquiv.subringCongr (weightedRestrictedSubring_units_eq_isRestricted_subring u hu hc))
+    (e := RingEquiv.subringCongr (weightedRestrictedSubring_units_eq_isRestricted_subring u hu hc))
     fun r ↦ Subtype.ext (by simp)
 
 /-- The unit-weight Gauss comparison preserves the underlying formal power series. -/

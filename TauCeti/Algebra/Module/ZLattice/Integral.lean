@@ -126,7 +126,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
 @[simp]
 theorem isEven_comap_iff [NormedSpace ℝ E] [NormedSpace ℝ F] (L : Submodule ℤ E)
     (e : F ≃ₗᵢ[ℝ] E) : IsEven (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) ↔ IsEven L := by
-  simp only [isEven_iff, mem_comap, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [isEven_iff, mem_comap, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
   refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ e.norm_map x ▸ h _ hx⟩
   simpa using h (e.symm y) (by rwa [e.apply_symm_apply])
 

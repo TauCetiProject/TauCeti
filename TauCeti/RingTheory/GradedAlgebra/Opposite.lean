@@ -133,17 +133,18 @@ private theorem algebraMap_eq_transport (G : InternalGrading R A ℤ) (r : R) :
 
 /-- The transport equivalence is an algebra equivalence to the ordinary opposite. -/
 private noncomputable def transportAlgEquiv (G : InternalGrading R A ℤ) :
-    GradedOpposite G ≃ₐ[R] Aᵐᵒᵖ where
-  __ := transportEquiv G
-  map_add' x y := by
-    rw [add_eq_transport]
-    exact (transportEquiv G).apply_symm_apply _
-  map_mul' x y := by
-    rw [mul_eq_transport]
-    exact (transportEquiv G).apply_symm_apply _
-  commutes' r := by
-    rw [algebraMap_eq_transport]
-    exact (transportEquiv G).apply_symm_apply _
+    GradedOpposite G ≃ₐ[R] Aᵐᵒᵖ :=
+  .ofCommutes
+    { __ := transportEquiv G
+      map_add' x y := by
+        rw [add_eq_transport]
+        exact (transportEquiv G).apply_symm_apply _
+      map_mul' x y := by
+        rw [mul_eq_transport]
+        exact (transportEquiv G).apply_symm_apply _ }
+    fun r ↦ by
+      rw [algebraMap_eq_transport]
+      exact (transportEquiv G).apply_symm_apply _
 
 /-- The algebra equivalence has the same underlying function as the transport equivalence. -/
 private theorem transportAlgEquiv_apply (G : InternalGrading R A ℤ) (x : GradedOpposite G) :

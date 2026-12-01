@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Algebra.SeparatingIdeal.Primitive
 public import TauCeti.Analysis.Normed.Ring.Primitive
 public import TauCeti.Topology.Algebra.Module.Baire
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Separating ideals modulo the radical

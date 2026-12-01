@@ -190,7 +190,8 @@ private def assocLinear : L →ₗ[A ⊗[k] Dᵐᵒᵖ] R :=
 
 private theorem assocLinear_apply (x : L) :
     assocLinear Γ Δ Θ Ψ M N P x = assocCarrier Γ Δ Θ Ψ M N P x := by
-  rw [assocLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply, LinearEquiv.coe_toLinearMap]
+  rw [assocLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply,
+      LinearEquiv.coe_toLinearMap]
 
 private def assocEnvelopeEquiv : L ≃ₗ[A ⊗[k] Dᵐᵒᵖ] R :=
   LinearEquiv.ofBijective (assocLinear Γ Δ Θ Ψ M N P)

@@ -286,7 +286,8 @@ theorem isHomogeneous_lid_comp_rTensor_counit (H : InternalGrading R M ℤ)
     (C := (G.piece p).comap ((TensorProduct.lid R N).toLinearMap ∘ₗ
       (Coalgebra.counit (R := R) (A := TensorWords R M)).rTensor N))
     (fun r y hy x hx ↦ ?_) hz
-  rw [Submodule.mem_comap, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, LinearMap.rTensor_tmul,
+      LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul]
   by_cases hzero : r = 0
   · subst hzero

@@ -389,7 +389,8 @@ private theorem taylor_map_reducedPart_two (ε : 𝒜.Augmentation) (a b : A) :
   simp only [map_add, map_smul, ε.reducedPart_coe, ε.reducedPart_unit, smul_zero, add_zero,
     leftUnitTerm, rightUnitTerm, LinearMap.comp_apply,
     ReducedTensorWords.deconcatenation_of_two, TensorProduct.map_tmul,
-    ReducedTensorWords.letter_ofLetter, ReducedTensorWords.map_ofLetter, LinearEquiv.coe_toLinearMap,
+    ReducedTensorWords.letter_ofLetter, ReducedTensorWords.map_ofLetter,
+        LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul, TensorProduct.rid_tmul, htwist_red, smul_neg, neg_one_smul, neg_neg]
   abel
 

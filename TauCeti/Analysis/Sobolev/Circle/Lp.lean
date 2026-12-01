@@ -78,7 +78,8 @@ theorem coeff_toLpₗᵢ_symm (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) 
 theorem toLpₗᵢ_single (n : ℤ) (x : ℂ) :
     toLpₗᵢ T (single n x) = x • AddCircle.fourierLp (T := T) 2 n := by
   refine AddCircle.fourierBasis.repr.injective (lp.ext (funext fun m ↦ ?_))
-  rw [AddCircle.fourierBasis_repr, fourierCoeff_toLpₗᵢ, coeff_single, map_smul, ← coe_fourierBasis,
+  rw [AddCircle.fourierBasis_repr, fourierCoeff_toLpₗᵢ, coeff_single, map_smul,
+      ← AddCircle.coe_fourierBasis,
     HilbertBasis.repr_self]
   rcases eq_or_ne m n with rfl | hm
   · simp
@@ -91,7 +92,8 @@ theorem toLpₗᵢ_inclusion_eq_toLp_toContinuousMap {s : ℝ} (hs : 1 / 2 < s)
     toLpₗᵢ T (inclusion (by linarith) a) =
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ (toContinuousMap T hs a) := by
   refine AddCircle.fourierBasis.repr.injective (lp.ext (funext fun n ↦ ?_))
-  rw [AddCircle.fourierBasis_repr, fourierBasis_repr, fourierCoeff_toLpₗᵢ, fourierCoeff_toLp,
+  rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr, fourierCoeff_toLpₗᵢ,
+      AddCircle.fourierCoeff_toLp,
     fourierCoeff_toContinuousMap, coeff_inclusion]
 
 end CircleSobolev

@@ -250,7 +250,7 @@ point `ofPoint x`: the ring automorphism of `κ(x)ˢᵉᵖ` whose spectrum it is
 noncomputable def ofPointAutToAlgEquiv (x : S) (φ : Aut (ofPoint x)) :
     SeparableClosure (S.residueField x) ≃ₐ[S.residueField x] SeparableClosure (S.residueField x) :=
   AlgEquiv.ofCommutes
-    (f := (Scheme.Spec.preimageIso ((forget S).mapIso φ.asIso)).unop.commRingCatIsoToRingEquiv)
+    (e := (Scheme.Spec.preimageIso ((forget S).mapIso φ.asIso)).unop.commRingCatIsoToRingEquiv)
     fun r ↦ congr(($(algebraMap_comp_preimage_hom x φ.asIso.hom)).hom r)
 
 @[simp]

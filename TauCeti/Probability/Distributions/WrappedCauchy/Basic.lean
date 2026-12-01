@@ -172,7 +172,8 @@ theorem integral_fourier_wrappedCauchyMeasure (m : AddCircle (2 * π)) (γ : ℝ
 `E[e^{i θ}] = e^{i m} e^{-γ}` has modulus `e^{-γ}`, so the circular variance is `1 - e^{-γ}`. -/
 theorem norm_integral_fourier_one_wrappedCauchyMeasure (m : AddCircle (2 * π)) (γ : ℝ≥0) :
     ‖∫ θ, AddCircle.fourier 1 θ ∂wrappedCauchyMeasure m γ‖ = Real.exp (-(γ : ℝ)) := by
-  rw [integral_fourier_wrappedCauchyMeasure, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul,
+  rw [integral_fourier_wrappedCauchyMeasure, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+      one_mul,
     Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   simp
 

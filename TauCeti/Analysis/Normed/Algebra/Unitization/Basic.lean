@@ -206,7 +206,7 @@ theorem unitizationInrL_mul (a b : A) :
 /-- The scalar coordinate projection (augmentation) on the external ℓ¹ unitization as a continuous
 unital algebra homomorphism. -/
 noncomputable def unitizationFstA : WithLp 1 (Unitization 𝕜 A) →A[𝕜] 𝕜 :=
-  { (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom with
+  { toAlgHom := (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom
     cont := AddMonoidHomClass.continuous_of_bound
       ((Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom) 1 fun u ↦ by
         rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, unitizationAlgEquiv_apply,

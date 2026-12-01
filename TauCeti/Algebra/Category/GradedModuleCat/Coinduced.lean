@@ -247,7 +247,8 @@ private theorem coinducedSingleApply_eq_baseEquiv (x : coinducedSingle 𝒜 V) :
     coinducedSingleApply x =
       coextendScalarsBaseEquiv k A V
         (x.val : (ModuleCat.coextendScalars (algebraMap k A)).obj (ModuleCat.of k V)) := by
-  rw [coinducedSingleApply, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap]
+  rw [coinducedSingleApply, LinearMap.comp_apply, Submodule.coe_subtype,
+      LinearEquiv.coe_toLinearMap]
   exact coinducedSingleCarrierEquiv_apply_val 𝒜 V x
 
 /-- Elements of `coinducedSingle` are determined by their underlying `k`-linear maps. -/

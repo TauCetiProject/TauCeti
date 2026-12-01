@@ -238,7 +238,8 @@ theorem isHomogeneous_assoc_tensorProductOver :
       rw [add_zero]
       refine (G.isHomogeneous_of_tmul_mem_tensorProductOver 𝒜 H _ f q
         fun {p₁ p₂ m n} hm hn ↦ ?_).map_mem hx
-      rw [LinearMap.comp_apply, LinearMap.flip_apply, mk_apply, LinearEquiv.coe_toLinearMap, assoc_tmul,
+      rw [LinearMap.comp_apply, LinearMap.flip_apply, mk_apply, LinearEquiv.coe_toLinearMap,
+          assoc_tmul,
         add_assoc]
       exact G.tmul_mem_tensorProductOver 𝒜 _ hm (H.tmul_mem_tensorProductOver 𝒜 K hn hr)
 

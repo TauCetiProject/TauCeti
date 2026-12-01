@@ -352,8 +352,6 @@ theorem cup_δ_eq_zsmul (hμ₁₃ : (S.f ▷ S'.X₂) ≫ μ = (S.X₁ ◁ S'.g
       ← cupCochain_whiskerRight_comp D S.g μ₃₁ _ _ _ h₂ φ iβ, ← hμ₁₃, ← hμ₃₁,
       cupCochain_whiskerLeft_comp D S'.f μ _ _ _ h₂ φ iβ,
       cupCochain_whiskerRight_comp D S.f μ _ _ _ h₁ iα ψ]
-    -- The two sides differ only in the proofs of the degree equations.
-    rfl
   -- So the classes satisfy `[α ⌣ b] + (-1)ᵖ [a ⌣ β] = 0`.
   have hkey := congrArg ((E.linearYonedaObj k P).homologyπ (p + q + 1)) key
   rw [map_add, map_zsmul, linearYonedaObj_homologyπ_toCycles_apply (p + q) (p + q + 1)

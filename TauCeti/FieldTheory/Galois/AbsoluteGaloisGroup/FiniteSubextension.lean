@@ -241,11 +241,11 @@ the identification is contravariant in `e`. -/
 def intermediateFieldAutCongr :
     (e.intermediateFieldCongr E ≃ₐ[L] e.intermediateFieldCongr E) ≃* (E ≃ₐ[K] E) where
   toFun g := AlgEquiv.ofCommutes
-    (f := ((e.intermediateFieldCongrEquiv E).trans g.toRingEquiv).trans
+    (e := ((e.intermediateFieldCongrEquiv E).trans g.toRingEquiv).trans
       (e.intermediateFieldCongrEquiv E).symm)
     fun x ↦ by simp
   invFun g := AlgEquiv.ofCommutes
-    (f := ((e.intermediateFieldCongrEquiv E).symm.trans g.toRingEquiv).trans
+    (e := ((e.intermediateFieldCongrEquiv E).symm.trans g.toRingEquiv).trans
       (e.intermediateFieldCongrEquiv E))
     fun y ↦ by simp
   left_inv g := by

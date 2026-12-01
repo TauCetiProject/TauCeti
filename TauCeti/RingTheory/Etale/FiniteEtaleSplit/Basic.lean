@@ -28,6 +28,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdjoinRoot.Separable
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Pi
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 
 /-!
 # Rings without nonsplit finite étale covers

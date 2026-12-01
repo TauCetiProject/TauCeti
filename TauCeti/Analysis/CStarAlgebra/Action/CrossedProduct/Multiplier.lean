@@ -184,7 +184,8 @@ private def translateCLM (r : G) : FullCrossedProduct α μ →L[ℂ] FullCrosse
 
 private theorem translateCLM_of (r : G) (f : ConvolutionAlgebra α μ) :
     translateCLM r (of α μ f) = of α μ (translateLIE r f) := by
-  rw [translateCLM, extendCLM_of, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
+  rw [translateCLM, extendCLM_of, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
 
 private theorem translateCLM_one : translateCLM (α := α) (μ := μ) 1 = 1 :=
   continuousLinearMap_ext fun f => by simp [translateCLM_of]

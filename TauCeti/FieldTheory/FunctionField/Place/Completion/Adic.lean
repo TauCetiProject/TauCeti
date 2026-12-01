@@ -206,7 +206,7 @@ over the constants. -/
 def completionIntegersEquivAdicCompletionIntegers :
     (ofPrime k F p).completionPlace.integers ≃A[k] p.adicCompletionIntegers F where
   toAlgEquiv := AlgEquiv.ofCommutes
-    (f := completionIntegersRingEquivAdicCompletionIntegersOfValuationEq k F p (ofPrime k F p)
+    (e := completionIntegersRingEquivAdicCompletionIntegersOfValuationEq k F p (ofPrime k F p)
       (valuation_ofPrime k F p)) fun c ↦ by
     apply Subtype.ext
     simp only [completionIntegersRingEquivAdicCompletionIntegersOfValuationEq_apply,

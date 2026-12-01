@@ -200,9 +200,11 @@ theorem toContinuousMap_convolution_apply (hs : 1 / 2 < s) (L : E →L[ℂ] E' �
   simp only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply', ContinuousMap.const_apply]
     at hA hB
   -- The double series `∑_{m, k} e_{m + k}(x) L (a_m) (b_k)` is absolutely summable.
-  set g : ℤ × ℤ → F := fun p ↦ AddCircle.fourier (p.1 + p.2) x • L (a.coeff p.1) (b.coeff p.2) with hg
+  set g : ℤ × ℤ → F := fun p ↦ AddCircle.fourier (p.1 + p.2) x • L (a.coeff p.1) (b.coeff p.2)
+    with hg
   have hnorm (p : ℤ × ℤ) : ‖g p‖ ≤ ‖L‖ * (‖a.coeff p.1‖ * ‖b.coeff p.2‖) := by
-    simpa [hg, norm_smul, AddCircle.fourier_apply, mul_assoc] using L.le_opNorm₂ (a.coeff p.1) (b.coeff p.2)
+    simpa [hg, norm_smul, AddCircle.fourier_apply,
+        mul_assoc] using L.le_opNorm₂ (a.coeff p.1) (b.coeff p.2)
   have hgs : Summable g := Summable.of_norm_bounded
     (((summable_norm_coeff hs a).mul_of_nonneg (summable_norm_coeff hs b)
       (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _).mul_left ‖L‖) hnorm

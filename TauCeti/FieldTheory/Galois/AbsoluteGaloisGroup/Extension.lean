@@ -122,7 +122,7 @@ term rather than to separately built copies identified by definitional unfolding
 private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange.fixingSubgroup where
   toFun g :=
     ⟨AlgEquiv.ofCommutes (R := K)
-      (f := (separableClosureRingEquiv K L σ).symm.trans
+      (e := (separableClosureRingEquiv K L σ).symm.trans
         (g.toRingEquiv.trans (separableClosureRingEquiv K L σ)))
       fun c ↦ by
         simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
@@ -134,7 +134,7 @@ private def fixingSubgroupMulEquiv : AbsoluteGaloisGroup L ≃* ↥σ.fieldRange
         simp⟩
   invFun h :=
     AlgEquiv.ofCommutes (R := L)
-      (f := (separableClosureRingEquiv K L σ).trans
+      (e := (separableClosureRingEquiv K L σ).trans
         ((h : AbsoluteGaloisGroup K).toRingEquiv.trans (separableClosureRingEquiv K L σ).symm))
       fun x ↦ by
         have hx : (h : AbsoluteGaloisGroup K) (σ x) = σ x :=
@@ -237,8 +237,7 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
     absoluteGaloisGroupMap
         (separableClosureAlgEquiv K L σ : SeparableClosure K →ₐ[K] SeparableClosure L) =
       (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup) :=
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
 
 end TauCeti

@@ -118,7 +118,7 @@ def _root_.AlgebraicGeometry.Scheme.stalkToPlaceIntegersAlgEquiv (X : Scheme.{u}
     [X.Over (Spec (.of k))] (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)] :
     X.presheaf.stalk x ≃ₐ[k] (X.toPlace (k := k) x).integers :=
   AlgEquiv.ofCommutes
-    (f := (IsDiscreteValuationRing.equivValuationSubring
+    (e := (IsDiscreteValuationRing.equivValuationSubring
       (A := X.presheaf.stalk x) (K := X.functionField)).trans
         (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
           (Scheme.toPlace_integers (k := k) X x).symm))) fun c ↦
