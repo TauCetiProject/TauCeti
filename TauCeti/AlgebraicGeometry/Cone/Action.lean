@@ -91,13 +91,13 @@ theorem smulVAddDistribClass_ofMono_relativeSpec_map
       E ◁ (MorphismProperty.Over.forget _ _ X).map
         ((relativeSpec X).map (toQuasicoherentAlgebra.map g).op) ≫ AddModObj.vadd (M := E)) :
     letI := mono_relativeSpec_map_toQuasicoherentAlgebra_map g hg
-    letI := AddModObj.ofMono _ v hv
+    letI := AddModObj.ofMono (C := Over X) (D := Over X) _ v hv
     SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X) E
       ((MorphismProperty.Over.forget _ _ X).obj
         ((relativeSpec X).obj (op (toQuasicoherentAlgebra.obj B)))) :=
   letI := mono_relativeSpec_map_toQuasicoherentAlgebra_map g hg
-  letI := AddModObj.ofMono _ v hv
-  have := AddModObj.isAddModHom_ofMono _ v hv
+  letI := AddModObj.ofMono (C := Over X) (D := Over X) _ v hv
+  have := AddModObj.isAddModHom_ofMono (C := Over X) (D := Over X) _ v hv
   SMulVAddDistribClass.of_mono ((MorphismProperty.Over.forget _ _ X).map
     ((relativeSpec X).map (toQuasicoherentAlgebra.map g).op))
 
@@ -137,7 +137,7 @@ theorem GradedQuasicoherentAlgebra.IsConeAlgebra.smulVAddDistribClass_ofMono (hA
     letI := mono_relativeSpec_map_toQuasicoherentAlgebra_map
       (gradedSymmetricAlgebraLift (𝟙 (degreeOne.obj A)))
       fun n _ ↦ hA.epi_gradedSymmetricAlgebraLift n
-    letI := AddModObj.ofMono _ v hv
+    letI := AddModObj.ofMono (C := Over X) (D := Over X) _ v hv
     SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X)
       ((MorphismProperty.Over.forget _ _ X).obj
         ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F))))
