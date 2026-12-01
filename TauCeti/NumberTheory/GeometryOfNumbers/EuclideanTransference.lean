@@ -5,21 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Algebra.Module.ZLattice.Dual
+public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Algebra.Module.ZLattice.ShortVectorSpan
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 
 /-!
 # Euclidean transference in low dimension
 
-For a full lattice and its reciprocal lattice, the product of two Euclidean successive minima
-at opposite indices is at least one. Minkowski's second theorem on both
-lattices bounds each paired product in terms of the volume of the unit ball. In dimensions one
-and two this bound is at most the dimension.
+For a full lattice and its reciprocal lattice, Minkowski's second theorem on both lattices
+bounds the product of successive minima at opposite indices in terms of the volumes of two
+symmetric bodies whose absolute pairings are bounded by one. For the Euclidean unit ball in
+dimensions one and two, this bound is at most the dimension.
 
 For the dimension bound in general, see W. Banaszczyk, *New bounds in some transference
 theorems in the geometry of numbers*, Math. Ann. 296 (1993), Theorem 2.1.
@@ -27,89 +30,59 @@ theorems in the geometry of numbers*, Math. Ann. 296 (1993), Theorem 2.1.
 
 public section
 
-open Module Submodule MeasureTheory
-open scoped BigOperators RealInnerProductSpace Pointwise
+open Module MeasureTheory
+open scoped BigOperators RealInnerProductSpace
 
 namespace ZLattice
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- Oppositely indexed Euclidean successive minima of a full lattice and its reciprocal
-have product at least one. -/
-theorem one_le_successiveMin_closedUnitBall_mul_dual
-    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] (i : Fin (finrank ℝ E)) :
-    1 ≤ successiveMin L (ConvexBody.closedUnitBall E) i *
-      successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev := by
-  let K := ConvexBody.closedUnitBall E
-  let r := successiveMin L K i
-  let s := successiveMin (dual L) K i.rev
-  have hK := ConvexBody.coe_closedUnitBall (E := E)
-  have hK₀ := ConvexBody.zero_mem_interior_of_coe_eq_closedBall hK
-  have hr : 0 ≤ r := successiveMin_nonneg L K i
-  have hs : 0 ≤ s := successiveMin_nonneg (dual L) K i.rev
-  let U := span ℝ ((L : Set E) ∩ r • (K : Set E))
-  let W := span ℝ ((dual L : Set E) ∩ s • (K : Set E))
-  have hU : i.val + 1 ≤ finrank ℝ U := (successiveMin_le_iff_finrank L hK₀ hr).mp le_rfl
-  have hW : i.rev.val + 1 ≤ finrank ℝ W :=
-    (successiveMin_le_iff_finrank (dual L) hK₀ hs).mp le_rfl
-  by_contra! hrs
-  -- If the product is less than one, the integral pairings of the short vectors all vanish.
-  have horth : W ⟂ U := by
-    apply Submodule.isOrtho_span.mpr
-    intro w hw u hu
-    obtain ⟨m, hm⟩ := mem_dual.mp hw.1 u hu.1
-    have hw' := (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall hK hs).mp hw.2
-    have hu' := (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall hK hr).mp hu.2
-    have habs : |⟪w, u⟫| < 1 := (abs_real_inner_le_norm w u).trans_lt
-      ((mul_le_mul hw' hu' (norm_nonneg _) hs).trans_lt (mul_comm r s ▸ hrs))
-    rw [hm]
-    by_contra hne
-    have hm₀ : m ≠ 0 := by exact_mod_cast hne
-    have hm₁ : (1 : ℝ) ≤ |(m : ℝ)| := by exact_mod_cast Int.one_le_abs hm₀
-    exact (hm ▸ habs).not_ge hm₁
-  have hd := finrank_mono (Submodule.isOrtho_iff_le.mp horth)
-  have hdim := U.finrank_add_finrank_orthogonal
-  rw [Fin.val_rev] at hW
-  omega
-
-/-- The product of oppositely indexed Euclidean minima, times the squared volume of the unit
-ball, is at most `2 ^ (2 * dim E)`. This is the bound from Minkowski's second theorem and
-reciprocal covolumes. -/
-theorem successiveMin_closedUnitBall_mul_dual_mul_volume_sq_le
+/-- For symmetric convex bodies whose absolute pairings are bounded by one, the product of
+oppositely indexed successive minima of a lattice and its reciprocal, times the product of the
+body volumes, is at most `2 ^ (2 * dim E)`. -/
+theorem successiveMin_mul_dual_mul_measureReal_mul_measureReal_le_two_pow
     [MeasurableSpace E] [BorelSpace E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
-    (i : Fin (finrank ℝ E)) :
-    (successiveMin L (ConvexBody.closedUnitBall E) i *
-      successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev) *
-        (volume.real (ConvexBody.closedUnitBall E : Set E)) ^ 2 ≤ (2 : ℝ) ^ (2 * finrank ℝ E) := by
-  let K := ConvexBody.closedUnitBall E
+    {K J : ConvexBody E} (hKs : ∀ x ∈ K, -x ∈ K) (hJs : ∀ y ∈ J, -y ∈ J)
+    (hpair : ∀ x ∈ K, ∀ y ∈ J, |⟪y, x⟫| ≤ 1) (i : Fin (finrank ℝ E)) :
+    (successiveMin L K i * successiveMin (dual L) J i.rev) *
+      (volume.real (K : Set E) * volume.real (J : Set E)) ≤ (2 : ℝ) ^ (2 * finrank ℝ E) := by
   let V := volume.real (K : Set E)
-  let p := fun j : Fin (finrank ℝ E) ↦ successiveMin L K j * successiveMin (dual L) K j.rev
-  have hsym (x : E) (hx : x ∈ K) : -x ∈ K := by
-    simpa only [K, ← SetLike.mem_coe, ConvexBody.coe_closedUnitBall,
-      mem_closedBall_zero_iff, norm_neg] using hx
-  have hp₁ (j : Fin (finrank ℝ E)) : 1 ≤ p j := one_le_successiveMin_closedUnitBall_mul_dual L j
+  let W := volume.real (J : Set E)
+  change _ * (V * W) ≤ _
+  by_cases hV : V = 0
+  · simp [hV]
+  by_cases hW : W = 0
+  · simp [hW]
+  have h₀ (B : ConvexBody E) (hBs : ∀ x ∈ B, -x ∈ B) (hB : volume.real (B : Set E) ≠ 0) :
+      0 ∈ interior (B : Set E) :=
+    B.convex.zero_mem_interior_of_symmetric hBs <|
+      (B.convex.addHaar_pos_iff_interior_nonempty (μ := volume)).mp <|
+        pos_iff_ne_zero.mpr fun h ↦ hB (by simp [measureReal_def, h])
+  let p := fun j : Fin (finrank ℝ E) ↦ successiveMin L K j * successiveMin (dual L) J j.rev
+  have hp₁ (j : Fin (finrank ℝ E)) : 1 ≤ p j :=
+    one_le_successiveMin_mul_dual_of_abs_inner_le_one L (h₀ K hKs hV) (h₀ J hJs hW) hpair j
   have hprod : p i ≤ ∏ j, p j := by
-    simpa only [Finset.prod_singleton] using
-      Finset.prod_le_prod_of_subset_of_one_le₀ (f := p) (Finset.subset_univ {i})
-        (fun j _ ↦ zero_le_one.trans (hp₁ j)) (fun j _ _ ↦ hp₁ j)
-  have hL := prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume L volume hsym
-  have hD := prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume (dual L) volume hsym
-  have hrev : (∏ j : Fin (finrank ℝ E), successiveMin (dual L) K j.rev) =
-      ∏ j, successiveMin (dual L) K j :=
+    simpa only [max_eq_left (hp₁ _)] using Finset.le_prod_max_one (Finset.mem_univ i) p
+  have hL := prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume L volume hKs
+  have hD := prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume (dual L) volume hJs
+  have hrev : (∏ j : Fin (finrank ℝ E), successiveMin (dual L) J j.rev) =
+      ∏ j, successiveMin (dual L) J j :=
     Fintype.prod_equiv Fin.revPerm _ _ fun _ ↦ rfl
   calc
-    p i * V ^ 2 ≤ (∏ j, p j) * V ^ 2 := mul_le_mul_of_nonneg_right hprod (sq_nonneg _)
-    _ = ((∏ j, successiveMin L K j) * V) * ((∏ j, successiveMin (dual L) K j) * V) := by
+    p i * (V * W) ≤ (∏ j, p j) * (V * W) :=
+      mul_le_mul_of_nonneg_right hprod (mul_nonneg measureReal_nonneg measureReal_nonneg)
+    _ = ((∏ j, successiveMin L K j) * V) * ((∏ j, successiveMin (dual L) J j) * W) := by
       rw [Finset.prod_mul_distrib, hrev]
       ring
     _ ≤ (2 ^ finrank ℝ E * covolume L) * (2 ^ finrank ℝ E * covolume (dual L)) :=
       mul_le_mul hL hD
-        (mul_nonneg (Finset.prod_nonneg fun j _ ↦ successiveMin_nonneg (dual L) K j)
+        (mul_nonneg (Finset.prod_nonneg fun j _ ↦ successiveMin_nonneg (dual L) J j)
           measureReal_nonneg)
         (mul_nonneg (by positivity) (covolume_nonneg L volume))
-    _ = _ := by
-      rw [covolume_dual, ← mul_mul_mul_comm, mul_inv_cancel₀
-        (covolume_ne_zero L volume), mul_one, ← pow_add, two_mul]
+    _ = (2 : ℝ) ^ finrank ℝ E * 2 ^ finrank ℝ E * (covolume L * (covolume L)⁻¹) := by
+      rw [covolume_dual]
+      ring
+    _ = _ := by simp [covolume_ne_zero L volume, two_mul, pow_add]
 
 /-- Euclidean transference in dimension at most two: the product of successive minima at
 opposite indices for a full lattice and its reciprocal is at most the dimension. -/
@@ -123,8 +96,17 @@ theorem euclidean_dual_transference_upper_of_finrank_le_two
   borelize E
   let p := successiveMin L (ConvexBody.closedUnitBall E) i *
     successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev
+  have hpair : ∀ x ∈ ConvexBody.closedUnitBall E, ∀ y ∈ ConvexBody.closedUnitBall E,
+      |⟪y, x⟫| ≤ 1 := by
+    intro x hx y hy
+    simp only [← SetLike.mem_coe, ConvexBody.coe_closedUnitBall, mem_closedBall_zero_iff] at hx hy
+    exact (abs_real_inner_le_norm y x).trans ((mul_le_of_le_one_left (norm_nonneg x) hy).trans hx)
+  have hsym (x : E) (hx : x ∈ ConvexBody.closedUnitBall E) : -x ∈ ConvexBody.closedUnitBall E :=
+    ConvexBody.neg_mem_closedUnitBall hx
   have hbound : p * (volume.real (ConvexBody.closedUnitBall E : Set E)) ^ 2 ≤
-      (2 : ℝ) ^ (2 * finrank ℝ E) := successiveMin_closedUnitBall_mul_dual_mul_volume_sq_le L i
+      (2 : ℝ) ^ (2 * finrank ℝ E) := by
+    simpa only [pow_two] using
+      successiveMin_mul_dual_mul_measureReal_mul_measureReal_le_two_pow L hsym hsym hpair i
   have hrank : finrank ℝ E = 1 ∨ finrank ℝ E = 2 := by omega
   rcases hrank with h₁ | h₂
   · have hV : volume.real (ConvexBody.closedUnitBall E : Set E) = 2 := by

@@ -135,6 +135,14 @@ def closedUnitBall [ProperSpace E] : ConvexBody E :=
 theorem coe_closedUnitBall [ProperSpace E] :
     (closedUnitBall E : Set E) = Metric.closedBall 0 1 := (rfl)
 
+/-- The closed unit ball is symmetric about zero. -/
+theorem neg_mem_closedUnitBall [ProperSpace E] {x : E} (hx : x ∈ closedUnitBall E) :
+    -x ∈ closedUnitBall E := by
+  change -x ∈ (closedUnitBall E : Set E)
+  change x ∈ (closedUnitBall E : Set E) at hx
+  rw [coe_closedUnitBall, mem_closedBall_zero_iff, norm_neg]
+  rwa [coe_closedUnitBall, mem_closedBall_zero_iff] at hx
+
 variable {K : ConvexBody E}
 
 /-- For a convex body `K` that is the closed unit ball and `t ≥ 0`, the dilate `t • K` is the

@@ -17,10 +17,13 @@ The vectors of a lattice of norm strictly less than `r` span a subspace whose di
 its successive minima strictly below `r`. In particular, thresholds below oppositely indexed
 minima of a lattice and its inner-product dual leave a common perpendicular to the two spans.
 Such a vector makes the Fourier phase constant on the short lattice vectors while translating the
-short dual-lattice vectors in a direction orthogonal to them.
+short dual-lattice vectors in a direction orthogonal to them. For two bodies with absolute
+pairings bounded by one, the spans at the minima give a lower bound on their paired product.
 
 The use of the two short-vector spans is from W. Banaszczyk, *New bounds in some transference
-theorems in the geometry of numbers*, Math. Ann. 296 (1993), proof of Theorem 2.1.
+theorems in the geometry of numbers*, Math. Ann. 296 (1993), proof of Theorem 2.1. For the
+integral-pairing lower bound in the Euclidean case, see J.-H. Evertse, *Geometry of numbers*,
+Theorem 2.20.
 -/
 
 public section
@@ -156,6 +159,58 @@ theorem exists_mem_orthogonal_shortVectorSpan_dual [FiniteDimensional ℝ E]
   refine (shortVectorSpan L r).exists_mem_orthogonal_inf_norm_eq_of_finrank_add_lt _ ?_ ht
   rw [Fin.val_rev] at hD
   omega
+
+/-- Oppositely indexed successive minima of a full lattice and its inner-product dual have
+product at least one if the absolute pairings between the two bodies are bounded by one.
+In particular, this applies to a body and its polar when both contain zero in their interiors. -/
+theorem one_le_successiveMin_mul_dual_of_abs_inner_le_one
+    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] {K J : ConvexBody E}
+    (hK : 0 ∈ interior (K : Set E)) (hJ : 0 ∈ interior (J : Set E))
+    (hpair : ∀ x ∈ K, ∀ y ∈ J, |⟪y, x⟫| ≤ 1) (i : Fin (finrank ℝ E)) :
+    1 ≤ successiveMin L K i * successiveMin (dual L) J i.rev := by
+  have := ConvexBody.finiteDimensional_of_zero_mem_interior hK
+  let r := successiveMin L K i
+  let s := successiveMin (dual L) J i.rev
+  have hr : 0 ≤ r := successiveMin_nonneg L K i
+  have hs : 0 ≤ s := successiveMin_nonneg (dual L) J i.rev
+  let U := span ℝ ((L : Set E) ∩ r • (K : Set E))
+  let W := span ℝ ((dual L : Set E) ∩ s • (J : Set E))
+  have hU : i.val + 1 ≤ finrank ℝ U := (successiveMin_le_iff_finrank L hK hr).mp le_rfl
+  have hW : i.rev.val + 1 ≤ finrank ℝ W :=
+    (successiveMin_le_iff_finrank (dual L) hJ hs).mp le_rfl
+  by_contra! hrs
+  -- A product less than one forces all integral pairings of the short vectors to vanish.
+  have horth : W ⟂ U := by
+    apply Submodule.isOrtho_span.mpr
+    intro w hw u hu
+    obtain ⟨m, hm⟩ := mem_dual.mp hw.1 u hu.1
+    obtain ⟨x, hx, rfl⟩ := Set.mem_smul_set.mp hu.2
+    obtain ⟨y, hy, rfl⟩ := Set.mem_smul_set.mp hw.2
+    have habs : |⟪s • y, r • x⟫| < 1 := calc
+      |⟪s • y, r • x⟫| = (r * s) * |⟪y, x⟫| := by
+        simp only [real_inner_smul_left, real_inner_smul_right, abs_mul,
+          abs_of_nonneg hs, abs_of_nonneg hr]
+        ring
+      _ ≤ r * s := mul_le_of_le_one_right (mul_nonneg hr hs) (hpair x hx y hy)
+      _ < 1 := hrs
+    have hm₀ : m = 0 := Int.abs_lt_one_iff.mp (by exact_mod_cast (hm ▸ habs))
+    simp [hm, hm₀]
+  have hd := finrank_mono (Submodule.isOrtho_iff_le.mp horth)
+  have hdim := U.finrank_add_finrank_orthogonal
+  rw [Fin.val_rev] at hW
+  omega
+
+/-- Oppositely indexed Euclidean successive minima of a full lattice and its reciprocal
+have product at least one. -/
+theorem one_le_successiveMin_closedUnitBall_mul_dual [FiniteDimensional ℝ E]
+    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] (i : Fin (finrank ℝ E)) :
+    1 ≤ successiveMin L (ConvexBody.closedUnitBall E) i *
+      successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev := by
+  have h₀ := ConvexBody.zero_mem_interior_of_coe_eq_closedBall
+    (ConvexBody.coe_closedUnitBall (E := E))
+  refine one_le_successiveMin_mul_dual_of_abs_inner_le_one L h₀ h₀ (fun x hx y hy ↦ ?_) i
+  simp only [← SetLike.mem_coe, ConvexBody.coe_closedUnitBall, mem_closedBall_zero_iff] at hx hy
+  exact (abs_real_inner_le_norm y x).trans ((mul_le_of_le_one_left (norm_nonneg x) hy).trans hx)
 
 end Orthogonal
 
