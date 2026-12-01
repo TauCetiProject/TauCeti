@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Energy
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Weitzenbock
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
 
 /-!
@@ -42,8 +41,13 @@ operator `D'` of `∇'` is
 at `x` (`CovariantDerivative.diracOperator_diracOperator_addOneForm_smulRightOneForm_eq`): the
 curvature of the reference connection `∇` and the Clifford action of `dθ`, composed with `J`, enter
 separately. Apart from the smoothness of `J`, the hypotheses of this formula are only needed at
-`x`, and `J` need only be parallel along `σ` there. A section with `D' σ = 0` near `x` therefore
-solves the second-order equation obtained by setting the right-hand side to zero
+`x`, and `J` need only be parallel along `σ` there. Specializing the corresponding statements for
+an arbitrary connection
+(`CovariantDerivative.roughLaplacian_add_eq_zero_of_diracOperator_eq_zero`,
+`CovariantDerivative.IsMetricCompatible.`
+`laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_eq_zero`),
+a section with `D' σ = 0` near `x` solves the second-order equation obtained by setting the
+right-hand side to zero
 (`CovariantDerivative.roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero`), and for a
 metric `∇` and a skew-adjoint `J` its squared norm satisfies the Bochner identity
 
@@ -274,10 +278,10 @@ theorem roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero {ι : Type*} 
             mextDeriv θ.val x ![b i, b j] • c x (b i) (c x (b j) (J x (σ x))) = 0 := by
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-  rw [← diracOperator_diracOperator_addOneForm_smulRightOneForm_eq cov θ hJs hσ hcl hcd hJc hJ
-    covT hcovT htor hcomp b, diracOperator_congr_of_eventuallyEq _ c
-      (mdifferentiableAt_diracOperator _ c hσ hcd) (mdifferentiableAt_zeroSection ..) hD]
-  exact diracOperator_zero _ c x
+  have h := roughLaplacian_add_eq_zero_of_diracOperator_eq_zero _ c covT hcovT hσ hcd
+    (fun hv hs w ↦ addOneForm_smulRightOneForm_clifford_apply θ hJc (hcomp hv hs w)) htor hcl b hD
+  simpa only [curvatureTensor_addOneForm_smulRightOneForm cov θ hJs hσ hJ, map_add, map_smul,
+    Finset.sum_add_distrib, smul_add, add_assoc] using h
 
 end Torsion
 
@@ -311,13 +315,11 @@ theorem laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_addOneForm_smulRight
             mextDeriv θ.val x ![b i, b j] • c x (b i) (c x (b j) (J x (σ x))), σ x⟫ := by
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-  have h := roughLaplacian_addOneForm_smulRightOneForm_add_add_eq_zero cov θ hJs hσ hcl hcd hJc hJ
-    (leviCivitaConnection I M) (isMetricCompatible_leviCivitaConnection I)
-    (by rw [torsion_leviCivitaConnection_eq_zero]; rfl) hcomp b hD
-  rw [add_assoc, add_eq_zero_iff_eq_neg] at h
-  rw [(hcov.addOneForm_smulRightOneForm θ hJskew).laplaceBeltrami_norm_sq hσ x b, h,
-    inner_neg_left]
-  ring
+  rw [laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_eq_zero
+    (hcov.addOneForm_smulRightOneForm θ hJskew) c hσ hcd
+    (fun hv hs w ↦ addOneForm_smulRightOneForm_clifford_apply θ hJc (hcomp hv hs w)) hcl b hD]
+  simp only [curvatureTensor_addOneForm_smulRightOneForm cov θ hJs hσ hJ, map_add, map_smul,
+    Finset.sum_add_distrib, smul_add]
 
 end IsMetricCompatible
 
