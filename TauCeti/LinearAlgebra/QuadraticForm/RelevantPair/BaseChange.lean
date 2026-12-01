@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic.BaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Stabilizer
+import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.StabilizerBaseChange
 
 /-!
 # Scalar extension for orthogonal relevant pairs
@@ -61,15 +62,13 @@ noncomputable def _root_.QuadraticMap.Isometry.baseChangeComplementEquiv
         (LinearMap.BilinForm.orthogonal Q_V.polarBilin
           (LinearMap.range f.toLinearMap))).IsometryEquiv
       ((hyperbolicSum K j).prod ((c : K) • QuadraticMap.sq))) :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     ((Q_V.baseChange L).restrict
         (LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
           (LinearMap.range (f.baseChange L).toLinearMap))).IsometryEquiv
       ((hyperbolicSum L j).prod
         (((Units.map (algebraMap K L : K →* L) c : Lˣ) : L) • QuadraticMap.sq)) :=
-  letI : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   (f.orthogonalRangeBaseChangeEquiv L).symm.trans
     ((e.baseChangeProd L).trans
       ((baseChangeHyperbolicSum (R := K) j L).prod
@@ -92,8 +91,7 @@ theorem _root_.QuadraticMap.Isometry.baseChangeComplementEquiv_symm_apply_smul
         LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
           (LinearMap.range (f.baseChange L).toLinearMap)) : L ⊗[K] V) =
       a ⊗ₜ[K] (e.symm y : V) := by
-  let : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  let : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   have hmem : a ⊗ₜ[K] (e.symm y : V) ∈
       LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
         (LinearMap.range (f.baseChange L).toLinearMap) := by
@@ -121,11 +119,9 @@ namespace OrthogonalRelevantPair
 /-- Extend scalars of an unframed orthogonal relevant pair to a field extension `L / K`. -/
 noncomputable def baseChange (P : OrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     OrthogonalRelevantPair (Q_W.baseChange L) (Q_V.baseChange L) j :=
-  letI : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   { embed := P.embed.baseChange L
     nondegenerate_domain := QuadraticForm.Nondegenerate.baseChange P.nondegenerate_domain
     exists_complement := by
@@ -136,8 +132,7 @@ noncomputable def baseChange (P : OrthogonalRelevantPair Q_W Q_V j)
 @[simp]
 theorem baseChange_embed (P : OrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     (P.baseChange L).embed = P.embed.baseChange L :=
   (rfl)
 
@@ -145,11 +140,9 @@ theorem baseChange_embed (P : OrthogonalRelevantPair Q_W Q_V j)
 theorem baseChange_orthogonal (P : OrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
     P.orthogonal.baseChange L =
-      letI : Invertible (2 : L) :=
-        (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+      letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
       (P.baseChange L).orthogonal := by
-  let : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  let : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   rw [orthogonal, P.embed.baseChange_orthogonal_range L, orthogonal, P.baseChange_embed L]
 
 /-- Scalar extension commutes with the stabilizer embedding `SO(Q_W) →* SO(Q_V)`. -/
@@ -158,13 +151,11 @@ theorem specialOrthogonalGroupBaseChange_stabilizerHom [FiniteDimensional K W]
     (L : Type*) [Field L] [Algebra K L]
     (g : specialOrthogonalGroup Q_W) :
     letI := P.finiteDimensional_codomain
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     specialOrthogonalGroupBaseChange (A := L) Q_V (P.stabilizerHom g) =
       (P.baseChange L).stabilizerHom (specialOrthogonalGroupBaseChange (A := L) Q_W g) := by
   have := P.finiteDimensional_codomain
-  let : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  let : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   rw [P.stabilizerHom_def, (P.baseChange L).stabilizerHom_def]
   exact P.embed.specialOrthogonalGroupBaseChange_stabilizerHom P.nondegenerate_domain L g
 
@@ -175,11 +166,9 @@ namespace FramedOrthogonalRelevantPair
 /-- Extend scalars of a framed orthogonal relevant pair to a field extension `L / K`. -/
 noncomputable def baseChange (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     FramedOrthogonalRelevantPair (Q_W.baseChange L) (Q_V.baseChange L) j :=
-  letI : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   { embed := F.embed.baseChange L
     nondegenerate_domain := QuadraticForm.Nondegenerate.baseChange F.nondegenerate_domain
     lineCoeff := Units.map (algebraMap K L : K →* L) F.lineCoeff
@@ -189,8 +178,7 @@ noncomputable def baseChange (F : FramedOrthogonalRelevantPair Q_W Q_V j)
 @[simp]
 theorem baseChange_embed (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     (F.baseChange L).embed = F.embed.baseChange L :=
   (rfl)
 
@@ -198,12 +186,9 @@ theorem baseChange_embed (F : FramedOrthogonalRelevantPair Q_W Q_V j)
 @[simp]
 theorem baseChange_toOrthogonalRelevantPair (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     (F.baseChange L).toOrthogonalRelevantPair =
       F.toOrthogonalRelevantPair.baseChange L := by
-  let : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
   ext x
   simp
 
@@ -211,8 +196,7 @@ theorem baseChange_toOrthogonalRelevantPair (F : FramedOrthogonalRelevantPair Q_
 @[simp]
 theorem baseChange_lineCoeff (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     (F.baseChange L).lineCoeff = Units.map (algebraMap K L : K →* L) F.lineCoeff :=
   (rfl)
 
@@ -222,8 +206,7 @@ tensors. -/
 theorem baseChange_complementEquiv_symm_apply_smul (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L]
     (a : L) (y : (Fin j → Fin 2 → K) × K) :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     (((F.baseChange L).complementEquiv.symm (fun i k ↦ y.1 i k • a, y.2 • a) :
         LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
           (LinearMap.range (F.baseChange L).embed.toLinearMap)) : L ⊗[K] V) =
@@ -235,11 +218,9 @@ theorem baseChange_complementEquiv_symm_apply_smul (F : FramedOrthogonalRelevant
 @[simp]
 theorem baseChange_lineVector (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L] :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     (F.baseChange L).lineVector = (1 : L) ⊗ₜ[K] F.lineVector := by
-  let : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  let : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   have h : (fun i k ↦ ((0 : Fin j → Fin 2 → K) i k) • (1 : L), (1 : K) • (1 : L)) =
       ((0 : Fin j → Fin 2 → L), (1 : L)) := by
     ext <;> simp
@@ -252,12 +233,10 @@ tensors. -/
 theorem baseChange_hyperbolicMap_apply (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (L : Type*) [Field L] [Algebra K L]
     (a : L) (x : Fin j → Fin 2 → K) :
-    letI : Invertible (2 : L) :=
-      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+    letI : Invertible (2 : L) := invertibleTwoAlgebraMap K L
     (F.baseChange L).hyperbolicMap (fun i k ↦ x i k • a) =
       a ⊗ₜ[K] F.hyperbolicMap x := by
-  let : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
+  let : Invertible (2 : L) := invertibleTwoAlgebraMap K L
   rw [(F.baseChange L).hyperbolicMap_apply, F.hyperbolicMap_apply]
   simpa using F.baseChange_complementEquiv_symm_apply_smul L a (x, 0)
 

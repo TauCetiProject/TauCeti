@@ -57,8 +57,6 @@ compared with its real extension.
 * `IsBaseChange.bilinForm_tmul`: extension commutes with tensor products of bilinear forms.
 * `LinearMap.BilinForm.baseChange_rTensor_rTensor`: the canonical base change is natural along
   algebra maps of the scalars.
-* `LinearMap.ker_baseChangePairing`: the left kernel of a bilinear pairing between two
-  possibly equal modules commutes with a free scalar extension.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
 * `LinearMap.BilinForm.baseChange_orthogonal`: the orthogonal complement of any submodule commutes
@@ -137,35 +135,6 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     induction y using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
-
-/-- **The left kernel of a bilinear pairing commutes with free scalar extension.** Given a bilinear
-pairing `B : M →ₗ[R] N →ₗ[R] R` between two possibly equal `R`-modules, the left kernel of its
-scalar extension `B.baseChangePairing A` is the base change of the left kernel of `B` when `A` is
-`R`-free. -/
-theorem _root_.LinearMap.ker_baseChangePairing {M N : Type*} [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N] [Module.Free R A] (B : M →ₗ[R] N →ₗ[R] R) :
-    LinearMap.ker (B.baseChangePairing A) = (LinearMap.ker B).baseChange A := by
-  classical
-  refine le_antisymm (fun x hx => ?_) (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_)
-  · let b := Module.Free.chooseBasis R A
-    let e := TensorProduct.equivFinsuppOfBasisLeft (N := M) b
-    -- Evaluating the extended pairing and then taking a scalar coordinate is the same as
-    -- evaluating the original pairing on the corresponding tensor coordinate.
-    have hcoord (z : A ⊗[R] M) (i) (n : N) :
-        B (e z i) n = b.repr (B.baseChangePairing A z (1 ⊗ₜ[R] n)) i := by
-      induction z with
-      | tmul a m =>
-        simp [e, ← Algebra.commutes, ← Algebra.smul_def, mul_comm (B m n)]
-      | add z z' hz hz' => simp [hz, hz']
-    have hmem (i) : e x i ∈ LinearMap.ker B :=
-      LinearMap.ext fun n => by simpa [LinearMap.mem_ker.1 hx] using hcoord x i n
-    rw [← e.symm_apply_apply x, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
-    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ =>
-      Submodule.tmul_mem_baseChange_of_mem _ (hmem i)
-  · rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
-      LinearMap.mem_ker]
-    refine TensorProduct.AlgebraTensorModule.ext fun a' n => ?_
-    simp [LinearMap.mem_ker.1 hm]
 
 variable (A) in
 /-- **The kernel of a bilinear form commutes with free scalar extension.** The left kernel of the

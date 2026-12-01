@@ -115,6 +115,23 @@ theorem toOrthogonalRelevantPair_embed (F : FramedOrthogonalRelevantPair Q_W Q_V
     F.toOrthogonalRelevantPair.embed = F.embed :=
   (rfl)
 
+/-- The distinguished anisotropic vector in `W^⊥` corresponding to `(0, 1)` under the framing. -/
+noncomputable def lineVector (F : FramedOrthogonalRelevantPair Q_W Q_V j) : V :=
+  (F.complementEquiv.symm (0, 1) : V)
+
+/-- Unfolding lemma for `lineVector`. -/
+theorem lineVector_def (F : FramedOrthogonalRelevantPair Q_W Q_V j) :
+    F.lineVector = (F.complementEquiv.symm (0, 1) : V) :=
+  (rfl)
+
+/-- The quadratic value of `F.lineVector` is the unit `F.lineCoeff`. -/
+@[simp]
+theorem apply_lineVector (F : FramedOrthogonalRelevantPair Q_W Q_V j) :
+    Q_V F.lineVector = F.lineCoeff := by
+  have h := F.complementEquiv.symm.map_app (0, (1 : K))
+  rw [QuadraticMap.restrict_apply] at h
+  simpa [lineVector] using h
+
 /-- Two framed relevant pairs are equal if they share the same isometric embedding and their inverse
 framing maps agree in `V`. (The scalar `lineCoeff` is then forced by the quadratic value at
 `(0, 1)`.) -/
@@ -125,15 +142,8 @@ theorem ext {F₁ F₂ : FramedOrthogonalRelevantPair Q_W Q_V j}
       (F₁.complementEquiv.symm y : V) = (F₂.complementEquiv.symm y : V)) :
     F₁ = F₂ := by
   have hcVal : (F₁.lineCoeff : K) = (F₂.lineCoeff : K) := by
-    have h1 := F₁.complementEquiv.symm.map_app (0, (1 : K))
-    have h2 := F₂.complementEquiv.symm.map_app (0, (1 : K))
-    rw [QuadraticMap.restrict_apply, hframe (0, 1)] at h1
-    rw [QuadraticMap.restrict_apply] at h2
-    have h1' : Q_V (F₂.complementEquiv.symm (0, (1 : K)) : V) = F₁.lineCoeff := by
-      simpa using h1
-    have h2' : Q_V (F₂.complementEquiv.symm (0, (1 : K)) : V) = F₂.lineCoeff := by
-      simpa using h2
-    exact h1'.symm.trans h2'
+    rw [← F₁.apply_lineVector, ← F₂.apply_lineVector, F₁.lineVector_def, F₂.lineVector_def,
+      hframe (0, 1)]
   have hc : F₁.lineCoeff = F₂.lineCoeff := Units.ext hcVal
   rcases F₁ with ⟨embed₁, hnd₁, c₁, f₁⟩
   rcases F₂ with ⟨embed₂, hnd₂, c₂, f₂⟩
@@ -301,23 +311,9 @@ theorem toOrthogonalRelevantPair_orthogonal :
       LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range F.embed.toLinearMap) :=
   (rfl)
 
-/-- The distinguished anisotropic vector in `W^⊥` corresponding to `(0, 1)` under the framing. -/
-noncomputable def lineVector : V := (F.complementEquiv.symm (0, 1) : V)
-
-/-- Unfolding lemma for `lineVector`. -/
-theorem lineVector_def : F.lineVector = (F.complementEquiv.symm (0, 1) : V) := by
-  rfl
-
 /-- The distinguished line generator `F.lineVector` lies in `W^⊥`. -/
 theorem lineVector_mem_orthogonal : F.lineVector ∈ F.orthogonal :=
   (F.complementEquiv.symm (0, 1)).property
-
-/-- The quadratic value of `F.lineVector` is the unit `F.lineCoeff`. -/
-@[simp]
-theorem apply_lineVector : Q_V F.lineVector = F.lineCoeff := by
-  have h := F.complementEquiv.symm.map_app (0, (1 : K))
-  rw [QuadraticMap.restrict_apply] at h
-  simpa [lineVector] using h
 
 /-- The distinguished line generator `F.lineVector` is anisotropic (`Q_V F.lineVector ≠ 0`). -/
 theorem apply_lineVector_ne_zero : Q_V F.lineVector ≠ 0 := by
