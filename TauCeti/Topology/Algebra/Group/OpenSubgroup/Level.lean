@@ -87,7 +87,7 @@ theorem apply_pnatLevel_le (Γ : ℕ+ → OpenSubgroup G)
   classical
   exact (Nat.find_spec (exists_nat_pos_le Γ hΓ U)).2
 
-private theorem apply_le_of_dvd [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+private theorem apply_le_of_dvd [SeparatelyContinuousMul G] {Γ : ℕ+ → OpenSubgroup G}
     (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
     {m n : ℕ+} (h : (m : ℕ) ∣ n) : Γ n ≤ Γ m := by
   have hm : PNat.gcd m n = m := PNat.coe_inj.mp (by simpa using Nat.gcd_eq_left h)
@@ -96,7 +96,7 @@ private theorem apply_le_of_dvd [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgro
 
 /-- `Γ N ≤ U` if and only if `U.pnatLevel Γ hΓ` divides `N`, when `Γ` turns `PNat.gcd` into
 joins. -/
-theorem apply_le_iff_pnatLevel_dvd [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+theorem apply_le_iff_pnatLevel_dvd [SeparatelyContinuousMul G] {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
     (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
     {U : OpenSubgroup G} {N : ℕ+} :
@@ -137,7 +137,7 @@ theorem pnatLevel_eq_one_iff {Γ : ℕ+ → OpenSubgroup G}
 
 /-- Inclusion reverses divisibility of levels: `U₁ ≤ U₂` implies
 `U₂.pnatLevel Γ hΓ ∣ U₁.pnatLevel Γ hΓ`. -/
-theorem pnatLevel_dvd_of_le [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+theorem pnatLevel_dvd_of_le [SeparatelyContinuousMul G] {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
     (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
     {U₁ U₂ : OpenSubgroup G} (h : U₁ ≤ U₂) :
@@ -145,7 +145,7 @@ theorem pnatLevel_dvd_of_le [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G
   (apply_le_iff_pnatLevel_dvd hgcd).mp ((U₁.apply_pnatLevel_le Γ hΓ).trans h)
 
 /-- The level of `Γ N` divides `N`. -/
-theorem pnatLevel_apply_dvd [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+theorem pnatLevel_apply_dvd [SeparatelyContinuousMul G] {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
     (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n) (N : ℕ+) :
     (Γ N).pnatLevel Γ hΓ ∣ N :=
@@ -161,7 +161,7 @@ theorem pnatLevel_apply_eq {Γ : ℕ+ → OpenSubgroup G}
 
 /-- When `Γ` turns `PNat.gcd` into joins, the level of `U₁ ⊓ U₂` is the LCM of the levels of
 `U₁` and `U₂`. -/
-theorem pnatLevel_inf [IsTopologicalGroup G] {Γ : ℕ+ → OpenSubgroup G}
+theorem pnatLevel_inf [SeparatelyContinuousMul G] {Γ : ℕ+ → OpenSubgroup G}
     {hΓ : ∀ U : OpenSubgroup G, ∃ n : ℕ+, Γ n ≤ U}
     (hgcd : ∀ m n : ℕ+, Γ (PNat.gcd m n) = Γ m ⊔ Γ n)
     (U₁ U₂ : OpenSubgroup G) :
