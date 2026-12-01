@@ -42,7 +42,7 @@ A finite family of simple functions is one simple function into the product,
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.SimpleFunc
 

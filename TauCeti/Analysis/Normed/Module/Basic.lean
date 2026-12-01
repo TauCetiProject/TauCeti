@@ -55,6 +55,8 @@ normed spaces:
   multiple `a • v`, with `|a| * (2 * K) ≤ ‖v‖`, still has norm at least half of `|a| * ‖v‖`.
 * `TauCeti.norm_smul_le_mul_norm_of_support_subset`: a multiplier bounded by `K` on a set
   containing the support of `f` gives `‖g • f‖ ≤ K ‖f‖` everywhere.
+* `TauCeti.enorm_smul_sub_indicator_le_of_iff`: pointwise extended-norm bound between `c • f a`
+  and `A.indicator f a` from indicator membership equivalence and `‖f a‖ₑ ≤ C`.
 * `TauCeti.norm_smul_add_smul_sq_add_norm_neg_smul_add_smul_sq_le` and
   `TauCeti.le_two_mul_norm_smul_add_smul_sq_add_norm_neg_smul_add_smul_sq`: for the conformal
   linear map `(1, 0) ↦ (a, b)`, `(0, 1) ↦ (-b, a)` of the plane, the sum `‖X‖² + ‖Y‖²` of the
@@ -310,6 +312,18 @@ theorem norm_smul_le_mul_norm_of_support_subset {α A E : Type*} [SeminormedAddG
   · simp [hx]
   · exact (norm_smul_le _ _).trans
       (mul_le_mul_of_nonneg_right (hK x (hsupp hx)) (norm_nonneg _))
+
+open scoped ENNReal in
+/-- Pointwise extended-norm bound between a scalar multiple `c • f a` and an indicator
+`A.indicator f a`, when `a ∈ A ↔ b ∈ B` and `‖f a‖ₑ ≤ C`. -/
+theorem enorm_smul_sub_indicator_le_of_iff {α β G : Type*}
+    [SeminormedAddCommGroup G] [NormedSpace ℝ G] {A : Set α} {B : Set β} {a : α} {b : β}
+    (hab : a ∈ A ↔ b ∈ B) {f : α → G} {C : ℝ≥0∞} (hf : ‖f a‖ₑ ≤ C) (c : ℝ) :
+    ‖c • f a - A.indicator f a‖ₑ ≤ ‖c - B.indicator (1 : β → ℝ) b‖ₑ * C := by
+  have hpoint : c • f a - A.indicator f a = (c - B.indicator (1 : β → ℝ) b) • f a := by
+    by_cases hb : b ∈ B <;> simp [hab, hb, sub_smul]
+  rw [hpoint, eNorm_smul]
+  exact mul_le_mul_right hf _
 
 /-- Evaluating two linear maps at `r • a` scales their extended distance by `‖r‖ₑ`. -/
 theorem edist_map_smul {𝕜 E G H : Type*} [SeminormedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]

@@ -23,6 +23,8 @@ have smooth approximations, uniformly close on the compact set, whose derivative
 its points by the same Lipschitz constant.
 `LipschitzWith.exists_seq_contDiff_lipschitzWith_tendsto` gives a pointwise approximation sequence
 of bounded smooth real functions with the same Lipschitz constant and a common bound `|f| + 1`.
+`LipschitzOnWith.exists_contDiff_lipschitzWith_lt_dist_lt` gives globally smooth `K`-Lipschitz
+approximations lying strictly above real `K`-Lipschitz data on an arbitrary subset.
 
 The construction combines Mathlib's McShane extension and normalized smooth bumps with
 `LipschitzWith.normed_convolution`. Derivative bounds follow directly from Mathlib's
@@ -167,6 +169,29 @@ theorem LipschitzOnWith.exists_contDiff_lipschitzWith_mem_Icc_dist_lt {f : E →
   · intro x hx
     rw [heq hx]
     exact herr x
+
+/-- Real Lipschitz data on any subset have globally defined smooth approximations with the same
+Lipschitz bound lying strictly above the data on the subset within any prescribed uniform tolerance
+`ε > 0`.
+
+No openness, closedness, boundedness, or nonemptiness is required of the subset. -/
+theorem LipschitzOnWith.exists_contDiff_lipschitzWith_lt_dist_lt {u : E → ℝ} {s : Set E}
+    (hu : LipschitzOnWith K u s) {ε : ℝ} (hε : 0 < ε) :
+    ∃ g : E → ℝ, ContDiff ℝ ∞ g ∧ LipschitzWith K g ∧
+      ∀ x ∈ s, u x < g x ∧ dist (g x) (u x) < ε := by
+  obtain ⟨u_ext, hu_lip, hu_eq⟩ := hu.extend_real
+  obtain ⟨w, hw_smooth, hw_lip, hw_dist⟩ :=
+    hu_lip.exists_contDiff_lipschitzWith_dist_lt (ε := ε / 4) (by positivity)
+  refine ⟨fun x => w x + ε / 2, hw_smooth.add contDiff_const,
+    LipschitzWith.of_dist_le_mul fun x y => by
+      simpa [add_sub_add_right_eq_sub] using hw_lip.dist_le_mul x y,
+    fun x hx => ?_⟩
+  have hdist : |w x - u x| < ε / 4 := by
+    simpa [Real.dist_eq, hu_eq hx] using hw_dist x
+  obtain ⟨hd1, hd2⟩ := abs_lt.1 hdist
+  refine ⟨by linarith, ?_⟩
+  rw [Real.dist_eq, abs_of_pos (by linarith)]
+  linarith
 
 /-- A `K`-Lipschitz function is the pointwise limit of smooth functions `g n` with values in
 `[-n, n]`, Lipschitz constant `K`, and `|g n| ≤ |f| + 1`. -/

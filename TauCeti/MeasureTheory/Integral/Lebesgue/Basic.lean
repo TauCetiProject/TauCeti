@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # Additional lemmas for the lower Lebesgue integral
@@ -14,7 +15,8 @@ This file records null-measurable monotonicity and constant lower bounds for set
 extending Mathlib's `MeasureTheory.setLIntegral_mono_ae'` and `MeasureTheory.setLIntegral_mono'`
 from `MeasurableSet` to `NullMeasurableSet` (parallel to `MeasureTheory.setLIntegral_congr_fun_ae₀`
 and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upper bound: if
-`μ t ≤ m` and `f x · m ≤ w` on `t`, then `∫_t f dμ ≤ w`, with no measurability assumptions.
+`μ t ≤ m` and `f x · m ≤ w` on `t`, then `∫_t f dμ ≤ w`, with no measurability assumptions, and
+the countable fibre-sum expansion of `∫⁻ x, w x ∂ρ` along `SimpleFunc.eapproxDiff w`.
 
 ## Main statements
 
@@ -28,6 +30,8 @@ and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upp
   `TauCeti.mul_measure_le_setLIntegral_ae₀`.
 * `TauCeti.setLIntegral_le_of_measure_le_of_forall_mul_le`: if `μ t ≤ m` and `f x * m ≤ w` for
   every `x ∈ t`, then `∫⁻ x in t, f x ∂μ ≤ w`.
+* `MeasureTheory.Measure.lintegral_eq_tsum_eapproxDiff_fibre`: expansion of `∫⁻ x, w x ∂ρ` as the
+  countable sum over the nonzero fibres of `MeasureTheory.SimpleFunc.eapproxDiff w`.
 -/
 
 public section
@@ -85,3 +89,34 @@ theorem setLIntegral_le_of_measure_le_of_forall_mul_le {f : α → ℝ≥0∞} {
     _ ≤ w := ENNReal.mul_div_le
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open scoped ENNReal NNReal
+
+/-- The lower Lebesgue integral of a measurable `ℝ≥0∞`-valued function is the countable sum of its
+`SimpleFunc.eapproxDiff` values weighted by the `ρ`-measures of their nonzero fibres. -/
+theorem lintegral_eq_tsum_eapproxDiff_fibre {α : Type*} [MeasurableSpace α] (ρ : Measure α)
+    {w : α → ℝ≥0∞} (hw : Measurable w) :
+    ∫⁻ x, w x ∂ρ =
+      ∑' p : Σ n : ℕ, {r : ℝ≥0 // r ∈ (SimpleFunc.eapproxDiff w n).range.erase 0},
+        (p.snd.val : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w p.fst ⁻¹' {p.snd.val}) := by
+  rw [lintegral_congr fun x => (SimpleFunc.tsum_eapproxDiff w hw x).symm,
+    lintegral_tsum fun n => (SimpleFunc.eapproxDiff w n).measurable.coe_nnreal_ennreal.aemeasurable,
+    tsum_sigma']
+  refine tsum_congr fun n => ?_
+  have hmap : ∫⁻ x, (SimpleFunc.eapproxDiff w n x : ℝ≥0∞) ∂ρ =
+      ((SimpleFunc.eapproxDiff w n).map ((↑) : ℝ≥0 → ℝ≥0∞)).lintegral ρ := by
+    simpa [SimpleFunc.coe_map] using
+      SimpleFunc.lintegral_eq_lintegral ((SimpleFunc.eapproxDiff w n).map ((↑) : ℝ≥0 → ℝ≥0∞)) ρ
+  rw [hmap, SimpleFunc.map_lintegral]
+  calc ∑ r ∈ (SimpleFunc.eapproxDiff w n).range, (r : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r})
+      = ∑ r ∈ (SimpleFunc.eapproxDiff w n).range.erase 0,
+          (r : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r}) :=
+        (Finset.sum_erase _ (by simp)).symm
+    _ = ∑' r : {r : ℝ≥0 // r ∈ (SimpleFunc.eapproxDiff w n).range.erase 0},
+          (r.val : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r.val}) :=
+        (Finset.tsum_subtype' ((SimpleFunc.eapproxDiff w n).range.erase 0) fun r =>
+          (r : ℝ≥0∞) * ρ (SimpleFunc.eapproxDiff w n ⁻¹' {r})).symm
+
+end MeasureTheory.Measure
