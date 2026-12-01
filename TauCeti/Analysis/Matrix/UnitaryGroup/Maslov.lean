@@ -388,6 +388,15 @@ theorem coe_souriau_mul_left (O U : unitaryGroup n α) :
     (souriau (O * U) : Matrix n n α) = (O : Matrix n n α) * souriau U * (O : Matrix n n α)ᵀ := by
   simp [Matrix.mul_assoc, transpose_mul]
 
+/-- Frames `U` and `V` with the same Souriau map differ by a matrix `V⁻¹ U` with
+`(V⁻¹ U) (V⁻¹ U)ᵀ = 1`, that is, a real orthogonal matrix. -/
+theorem inv_mul_mul_transpose_eq_one_of_souriau_eq {U V : unitaryGroup n α}
+    (h : souriau U = souriau V) :
+    ((V⁻¹ * U : unitaryGroup n α) : Matrix n n α) *
+      ((V⁻¹ * U : unitaryGroup n α) : Matrix n n α)ᵀ = 1 := by
+  rw [← coe_souriau, coe_souriau_mul_left, h, ← coe_souriau_mul_left, inv_mul_cancel]
+  simp
+
 /-- The Souriau map of the complex conjugate frame is the complex conjugate of the Souriau map. -/
 @[simp]
 theorem souriau_map_star (U : unitaryGroup n α) : souriau (map_star U) = map_star (souriau U) := by

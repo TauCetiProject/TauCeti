@@ -95,26 +95,6 @@ theorem pairMaslovIndex_eq_maslovIndex {U V U' V' W W' : unitaryGroup n ℂ} (γ
     pairMaslovIndex γ δ = maslovIndex ε :=
   (pairMaslovIndex_def γ δ).trans (maslovIndex_eq_of_souriau_eq _ _ fun t ↦ by simp [h t])
 
-/-- **Normalization.** Relative to the constant Lagrangian `ℝⁿ`, framed by a real orthogonal
-matrix `O`, the pair index is the Maslov index relative to `ℝⁿ`. -/
-theorem pairMaslovIndex_refl {U V : unitaryGroup n ℂ} (γ : Path U V) (O : unitaryGroup n ℂ)
-    (hO : (O : Matrix n n ℂ) * (O : Matrix n n ℂ)ᵀ = 1) :
-    pairMaslovIndex γ (Path.refl O) = maslovIndex γ := by
-  -- `O⁻¹ = Oᵀ` is again real orthogonal: `Oᵀ` is a left inverse and `star O` a right inverse.
-  have hOinv : ((O⁻¹ : unitaryGroup n ℂ) : Matrix n n ℂ) = (O : Matrix n n ℂ)ᵀ := by
-    rw [inv_val]
-    exact (left_inv_eq_right_inv (mul_eq_one_comm.1 hO)
-      (Unitary.mul_star_self_of_mem O.property)).symm
-  exact (pairMaslovIndex_def _ _).trans (maslovIndex_eq_of_coe_eq_mul γ _ (fun _ ↦ O⁻¹)
-    (fun _ ↦ by rw [hOinv, transpose_transpose, mul_eq_one_comm.1 hO]) fun _ ↦ by simp)
-
-/-- Relative to the constant Lagrangian `ℝⁿ`, framed by `1`, the pair index is the Maslov index
-relative to `ℝⁿ`. -/
-@[simp]
-theorem pairMaslovIndex_refl_one {U V : unitaryGroup n ℂ} (γ : Path U V) :
-    pairMaslovIndex γ (Path.refl 1) = maslovIndex γ :=
-  pairMaslovIndex_refl γ 1 (by simp)
-
 /-- **Independence of the frames.** The pair index depends only on the two paths of Lagrangians
 `t ↦ γ t ℝⁿ` and `t ↦ δ t ℝⁿ`, that is, on the Souriau maps of the frames. -/
 theorem pairMaslovIndex_eq_of_souriau_eq {U V U' V' X Y X' Y' : unitaryGroup n ℂ} {γ : Path U V}
@@ -128,9 +108,23 @@ theorem pairMaslovIndex_eq_of_souriau_eq {U V U' V' X Y X' Y' : unitaryGroup n �
   -- Changing the frames of `δ` moves `t ↦ (δ t)⁻¹ γ t` by real orthogonal matrices.
   refine (maslovIndex_eq_of_coe_eq_mul _ _ (fun t ↦ (δ' t)⁻¹ * δ t) (fun t ↦ ?_)
     fun t ↦ ?_).symm.trans hγ'
-  · rw [← coe_souriau, coe_souriau_mul_left, hδ t, ← coe_souriau_mul_left, inv_mul_cancel]
-    simp
+  · exact inv_mul_mul_transpose_eq_one_of_souriau_eq (hδ t)
   · simp [mul_assoc]
+
+/-- Relative to the constant Lagrangian `ℝⁿ`, framed by `1`, the pair index is the Maslov index
+relative to `ℝⁿ`. -/
+@[simp]
+theorem pairMaslovIndex_refl_one {U V : unitaryGroup n ℂ} (γ : Path U V) :
+    pairMaslovIndex γ (Path.refl 1) = maslovIndex γ :=
+  pairMaslovIndex_eq_maslovIndex γ _ γ fun _ ↦ by simp
+
+/-- **Normalization.** Relative to the constant Lagrangian `ℝⁿ`, framed by a real orthogonal
+matrix `O`, the pair index is the Maslov index relative to `ℝⁿ`. -/
+theorem pairMaslovIndex_refl {U V : unitaryGroup n ℂ} (γ : Path U V) (O : unitaryGroup n ℂ)
+    (hO : (O : Matrix n n ℂ) * (O : Matrix n n ℂ)ᵀ = 1) :
+    pairMaslovIndex γ (Path.refl O) = maslovIndex γ :=
+  (pairMaslovIndex_eq_of_souriau_eq (fun _ ↦ rfl) fun _ ↦ Subtype.ext (by simp [hO])).trans
+    (pairMaslovIndex_refl_one γ)
 
 /-- **Naturality.** Moving both paths of Lagrangians by the same path `Ψ` of unitary, hence
 symplectic, matrices does not change the pair index. -/
