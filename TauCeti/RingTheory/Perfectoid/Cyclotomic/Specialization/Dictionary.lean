@@ -283,10 +283,7 @@ variable {p : ℕ} [Fact p.Prime]
 integral elements of a complete perfectoid Tate ring, for instance the ring of integers `O_C` of a
 complete algebraically closed extension `C` of `ℚ_p`, and let `ε ∈ O♭` be a primitive root system.
 If `A_cris → B_dR⁺` restricts on `A_inf = W(O♭)` to the canonical map, then the standard
-dictionary is normalized: `ker θ = (ξ)` (Bhatt–Morrow–Scholze, Example 3.16 and
-Proposition 3.17), `w(ξ) = p` and `w(μ) = 0` because `ε` reduces to `1` in the residue field,
-`w ∘ φ = F ∘ w` by naturality of the Witt vector Frobenius, and `μ = ξ · φ⁻¹(μ)` is the geometric
-sum identity. -/
+dictionary is normalized (Bhatt–Morrow–Scholze, Example 3.16 and Proposition 3.17). -/
 theorem standard_isNormalized {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
     [IsTopologicalRing R] [IsTateRing R] [CompleteSpace R] [T2Space R]
     [IsPerfectoidTateRing p R] {O : Subring R} [IsDomain O] [IsLocalRing O] [Fact ¬IsUnit (p : O)]

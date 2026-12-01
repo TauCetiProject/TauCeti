@@ -23,9 +23,9 @@ the cyclotomic periods `μ = [ε] - 1` and `ξ = ∑_{j < p} [ε ^ (1 / p)] ^ j`
 generate the expected kernels. In the main example `A = O_C` for a complete algebraically closed
 extension `C` of `ℚ_p` and `ε = (1, ζ_p, ζ_{p²}, …)`.
 
-The trivial system `ε = 1` is not primitive; it gives `μ = 0`. If `ε` is primitive, then so is no
-Frobenius power `ε ^ p ^ (k + 1)`: the delayed system `ε ^ p` has `(ε ^ p) ^ (1 / p) = ε` with
-untilt `1`, although its second root `ε ^ (1 / p)` still has untilt different from `1`.
+The trivial system `ε = 1` is not primitive; it gives `μ = 0`. If `ε` is primitive, then the
+delayed system `ε ^ p` is not: it has `(ε ^ p) ^ (1 / p) = ε` with untilt `1`, although its second
+root `ε ^ (1 / p)` still has untilt different from `1`.
 
 ## Main definitions
 
@@ -119,8 +119,7 @@ theorem isPrimitiveRootSystem_iff_isPrimitiveRoot {ε : PreTilt A p} :
 
 /-- **Existence of a primitive root system.** If `A` is an absolutely integrally closed domain in
 which `p ≠ 0`, for instance the ring of integers of a complete algebraically closed extension of
-`ℚ_p`, then its tilt contains a primitive root system: lift a primitive `p`-th root of unity `ζ`
-to `e ∈ A♭` with `e♯ = ζ`, and take `ε = e ^ p`. -/
+`ℚ_p`, then its tilt contains a primitive root system. -/
 theorem exists_isPrimitiveRootSystem [IsDomain A] [TauCeti.IsAbsolutelyIntegrallyClosed A]
     [NeZero (p : A)] : ∃ ε : PreTilt A p, IsPrimitiveRootSystem ε := by
   obtain ⟨ζ, hζ⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_root

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.SpecializationDictionary
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Dictionary
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.WittVector.PadicInt
 
