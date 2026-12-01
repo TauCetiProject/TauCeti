@@ -50,8 +50,8 @@ hypothesis of Krylov's sharp function method in `L^γ`
 `W^{2,q}` theory up to a flat boundary with `1 < q ≤ 2`, where solutions need not have square
 integrable second derivatives.
 
-For `1 < γ ≤ p` the same holds with a right-hand side: if `u` solves `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` on `B_r⁺`
-with `F ∈ L^γ(B_r⁺)`, then, in dimension `n + 1`, for some real `t`
+For `1 < γ ≤ p` the same holds with a right-hand side: if `u` solves `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` on `B_r⁺`,
+then, in dimension `n + 1`, for some real `t`
 
 `⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤`
 `  C (ρ / r)^γ ‖τ‖^γ ⨍_{B_r⁺} ‖D²u‖^γ + C (r / ρ)^(n+1) ‖τ‖^γ ⨍_{B_r⁺} |F|^γ`,
@@ -105,7 +105,7 @@ columns of the Hessian of a function vanishing on the hyperplane are normal ther
   normal, at a flat boundary, for constant coefficients.
 * In the `TauCeti.PDE` namespace,
   `exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_sum_mul_inner_eq`:
-  the same with a right-hand side in `L^γ`, `γ > 1`.
+  the same with a right-hand side, for `γ > 1`.
 
 ## References
 
@@ -1335,7 +1335,7 @@ side.** Let `1 < γ`. There is `C > 0`, depending only on the dimension `n + 1`,
 its boundary hyperplane, let `τ` be tangential, `⟪τ, ν⟫ = 0`, and let `A` be a constant matrix,
 uniformly elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`,
 `γ ≤ p < ∞`, have first-order part in `W^{1,p}_0(H)` and solve `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` almost everywhere
-on `B_r⁺ = B(z, r) ∩ H`, with `F ∈ L^γ(B_r⁺)`. Then for `0 < ρ ≤ r` there is a real `t` with
+on `B_r⁺ = B(z, r) ∩ H`. Then for `0 < ρ ≤ r` there is a real `t` with
 
 `⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤`
 `  C (ρ / r)^γ ‖τ‖^γ ⨍_{B_r⁺} ‖D²u‖^γ + C (r / ρ)^(n+1) ‖τ‖^γ ⨍_{B_r⁺} |F|^γ`.
@@ -1357,7 +1357,7 @@ theorem
       (∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, A i j *
         ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
           F x) →
-      MemLp F (ENNReal.ofReal γ) (volume.restrict (ball z r ∩ H)) → 0 < ρ → ρ ≤ r →
+      0 < ρ → ρ ≤ r →
       ∃ t : ℝ, ⨍ x in ball z ρ ∩ H, ‖Wkp.iteratedGradient 1 u x τ - t • ν‖ ^ γ ≤
         C * (ρ / r) ^ γ * ‖τ‖ ^ γ * (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ) +
           C * (r / ρ) ^ (n + 1) * ‖τ‖ ^ γ * ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := by
@@ -1385,7 +1385,7 @@ theorem
         (Fintype.card (Fin (n + 1)) + 1) * √(κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam /
           (1 * lam / κ ^ 2)) ^ (Fintype.card (Fin (n + 1)) + 1)) ^ γ * 2 ^ (γ - 1) + 1) *
         Cb ^ γ) * κ ^ Fintype.card (Fin (n + 1)), by positivity, ?_⟩
-  intro p _ H A ν z τ c₀ r ρ u F hp hγp hA hν hH hz hτ hu0 heq hF hρ hρr
+  intro p _ H A ν z τ c₀ r ρ u F hp hγp hA hν hH hz hτ hu0 heq hρ hρr
   have hLam : 0 ≤ Lam := hA.upper_nonneg
   have hκ' : κ = 1 + Lam / lam := by rw [hκ, abs_of_nonneg (div_nonneg hLam hlam.le)]
   subst hκ'
@@ -1410,6 +1410,11 @@ theorem
     exact h.mono_exponent hγp
   have hint : IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) :=
     (memLp_ofReal_iff_integrable_norm_rpow hγ0 huγ.aestronglyMeasurable).1 huγ
+  -- The datum `F = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` lies in `L^γ` on the half-ball with `D²u`.
+  have hF : MemLp F (ENNReal.ofReal γ) (volume.restrict (ball z r ∩ H)) :=
+    MemLp.ae_eq (heq.mono fun x hx => by
+      simp only [Function.comp_apply, Matrix.contraction_apply]
+      exact hx) ((Matrix.contraction A).comp_memLp' huγ)
   have hY : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
     average_nonneg fun _ => by positivity
   have hΦ : 0 ≤ ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := average_nonneg fun _ => by positivity
