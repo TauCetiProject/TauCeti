@@ -22,10 +22,10 @@ element of trace `∑ i < p, τ ^ i e = 1`, fixing some `c` for which `c - star 
 * `TauCeti.TameHilbert90.exists_fixed_orthonormal_frame`: an invertible hermitian matrix `h` fixed
   by `τ` has an orthonormal frame fixed by `τ`, that is a matrix `g` with `gᴴ * h * g = 1` and
   `g.map τ = g`, of the form `g = 1 + W * (h - 1)`.
-* `TauCeti.TameHilbert90.IsTameAtLevel.exists_mem_unitaryGroupOf_mul_map_eq_of_twistedNorm_eq_one`:
-  if moreover `τ` is tame at a level `m` with `star m = m`, then a unitary matrix `s = 1 + m • Y`
-  whose twisted norm `s * τ s * ⋯ * τ ^ (p - 1) s` is `1` is `g * (τ g)⁻¹` for a unitary
-  `g = 1 + m • W`.
+* `IsTameAtLevel.exists_mem_unitaryGroupOf_mul_map_eq_of_twistedNorm_eq_one_of_isProfiniteRing`
+  (in `TauCeti.TameHilbert90`): if moreover `τ` is tame at a level `m` with `star m = m`, then a
+  unitary matrix `s = 1 + m • Y` whose twisted norm `s * τ s * ⋯ * τ ^ (p - 1) s` is `1` is
+  `g * (τ g)⁻¹` for a unitary `g = 1 + m • W`.
 
 The frame is a polynomial in `h`, found in the profinite ring `A = O[X] ⧸ (charpoly h)`. There `τ`
 and `star`, acting on coefficients, induce commuting ring endomorphisms `θ` and `ρ`, and `ρ` is an
@@ -145,8 +145,8 @@ Let `τ` be tame at level `m` with exponent `p`, commute with `star`, have an el
 `∑ i < p, τ ^ i e = 1`, and fix some `c` for which `c - star c` is a unit, and let `star m = m`. If
 a unitary matrix `s = 1 + m • Y` has twisted norm `s * τ s * ⋯ * τ ^ (p - 1) s = 1`, then
 `s * τ g = g` for a unitary matrix `g = 1 + m • W`. -/
-theorem exists_mem_unitaryGroupOf_mul_map_eq_of_twistedNorm_eq_one [IsProfiniteRing O]
-    {τ : O →+* O} {p : ℕ} {m : O} (h_tame : IsTameAtLevel τ p m) {e : O}
+theorem exists_mem_unitaryGroupOf_mul_map_eq_of_twistedNorm_eq_one_of_isProfiniteRing
+    [IsProfiniteRing O] {τ : O →+* O} {p : ℕ} {m : O} (h_tame : IsTameAtLevel τ p m) {e : O}
     (he : ∑ i ∈ range p, (τ ^ i) e = 1) (hτ_star : ∀ x, τ (star x) = star (τ x)) {c : O}
     (hc : τ c = c) (hc_unit : IsUnit (c - star c)) (hm : star m = m) {s : GL n O}
     (hs : s ∈ unitaryGroupOf 1) {Y : Matrix n n O} (hY : s.val = 1 + m • Y)
