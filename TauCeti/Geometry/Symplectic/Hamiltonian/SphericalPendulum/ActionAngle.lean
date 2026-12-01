@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalAct
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.Fibration
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.Monodromy
 import Mathlib.Algebra.Group.Subgroup.Finsupp
+import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # The spherical pendulum has no global action–angle coordinates around its focus–focus value
