@@ -51,10 +51,13 @@ private def yonedaSubmoduleToRightIdeal (S : Submodule ((yoneda C).obj X)) : Ide
   zero_mem' := zero_mem _
   add_mem' ha hb := add_mem ha hb
   smul_mem' a b hb := by
-    have hmem := S.map_mem a.unop.asHom.op hb
-    simp only [ObjectProperty.lift_obj_obj, preadditiveYoneda_obj_map_apply] at hmem
-    -- Left multiplication in the opposite endomorphism ring is composition in this order.
-    exact hmem
+    simp only [Set.mem_ofPred_eq, smul_eq_mul, MulOpposite.unop_mul, End.mul_asHom]
+    exact S.comp_mem_yoneda a.unop.asHom hb
+
+private theorem mem_yonedaSubmoduleToRightIdeal (S : Submodule ((yoneda C).obj X))
+    (a : (End X)ᵐᵒᵖ) :
+    a ∈ yonedaSubmoduleToRightIdeal X S ↔ a.unop.asHom ∈ S.carrier (op X) :=
+  Iff.rfl
 
 private def yonedaRightIdealCarrier (I : Ideal (End X)ᵐᵒᵖ) (Y : Cᵒᵖ) :
     AddSubgroup (((yoneda C).obj X).obj.obj Y) :=
@@ -83,8 +86,7 @@ private theorem mem_yonedaSubmodule_carrier_of_forall_comp_mem [IsVonNeumannRegu
     (S : Submodule ((yoneda C).obj X)) {Y : Cᵒᵖ} (f : unop Y ⟶ X)
     (h : ∀ g : X ⟶ unop Y, g ≫ f ∈ S.carrier (op X)) : f ∈ S.carrier Y := by
   obtain ⟨g, hg⟩ := IsVonNeumannRegularCategory.exists_comp_comp_eq_self f
-  simpa only [ObjectProperty.lift_obj_obj, preadditiveYoneda_obj_map_apply, Quiver.Hom.unop_op, hg]
-    using! S.map_mem f.op (h g)
+  simpa only [hg] using S.comp_mem_yoneda f (h g)
 
 /-- In a von Neumann regular category, evaluating a submodule of `Hom(-, X)` at `X` identifies
 it with a right ideal of `End X`. The inverse consists of arrows whose precomposites with all
@@ -96,39 +98,38 @@ def yonedaSubmoduleOrderIsoRightIdeal [IsVonNeumannRegularCategory C] :
   left_inv S := by
     ext Y f
     refine (mem_yonedaRightIdealCarrier X _ f).trans ?_
-    -- The forward ideal tests the underlying endomorphism in the carrier at `X`.
-    change (∀ g : X ⟶ unop Y, g ≫ f ∈ S.carrier (op X)) ↔ f ∈ S.carrier Y
-    refine ⟨mem_yonedaSubmodule_carrier_of_forall_comp_mem X S f, fun hf g ↦ ?_⟩
-    simpa only [ObjectProperty.lift_obj_obj, preadditiveYoneda_obj_map_apply] using!
-      S.map_mem g.op hf
+    simp only [mem_yonedaSubmoduleToRightIdeal, MulOpposite.unop_op]
+    exact ⟨mem_yonedaSubmodule_carrier_of_forall_comp_mem X S f, fun hf g ↦ S.comp_mem_yoneda g hf⟩
   right_inv I := by
     ext a
-    -- The forward map tests membership at `X`, so the inverse condition ranges over `End X`.
-    refine (mem_yonedaRightIdealCarrier X I (Y := op X) a.unop.asHom).trans
-      ⟨fun h ↦ ?_, fun h g ↦ ?_⟩
-    · have hid := h (𝟙 X)
-      rw [Category.id_comp] at hid
-      exact hid
-    · -- Opposite multiplication reverses the product in `End X`, whose product reverses
-      -- composition. Thus `op (End.of g) * a` is the endomorphism `g ≫ a.unop.asHom` in `I`.
-      exact I.mul_mem_left (MulOpposite.op (End.of g)) h
+    rw [mem_yonedaSubmoduleToRightIdeal]
+    refine (mem_yonedaRightIdealCarrier X I (Y := op X) a.unop.asHom).trans ?_
+    refine ⟨fun h ↦ ?_, fun h g ↦ ?_⟩
+    · have ha : End.of a.unop.asHom = a.unop := (End.homEquiv (X := X)).symm_apply_apply a.unop
+      simpa only [Category.id_comp, ha, MulOpposite.op_unop] using h (𝟙 X)
+    · have hmul : MulOpposite.op (End.of (g ≫ a.unop.asHom)) = MulOpposite.op (End.of g) * a := by
+        apply MulOpposite.unop_injective
+        apply End.ext
+        simp only [MulOpposite.unop_mul, MulOpposite.unop_op, End.mul_asHom]
+      rw [hmul]
+      exact I.mul_mem_left _ h
   map_rel_iff' {S T} := by
     refine ⟨fun h ↦ Submodule.le_def.mpr fun Y f hf ↦ ?_,
-      fun h a ha ↦ Submodule.le_def.mp h (op X) ha⟩
-    apply mem_yonedaSubmodule_carrier_of_forall_comp_mem X T f
-    intro g
-    have hmem : g ≫ f ∈ S.carrier (op X) := by
-      simpa only [ObjectProperty.lift_obj_obj, preadditiveYoneda_obj_map_apply] using!
-        S.map_mem g.op hf
-    -- The forward ideal tests its underlying endomorphism in the carrier at `X`.
-    exact h (x := MulOpposite.op (End.of (g ≫ f))) hmem
+      fun h a ha ↦ ?_⟩
+    · apply mem_yonedaSubmodule_carrier_of_forall_comp_mem X T f
+      intro g
+      let a := MulOpposite.op (End.of (g ≫ f))
+      have ha := (mem_yonedaSubmoduleToRightIdeal X S a).mpr (S.comp_mem_yoneda g hf)
+      exact (mem_yonedaSubmoduleToRightIdeal X T a).mp (h ha)
+    · have hmem := (mem_yonedaSubmoduleToRightIdeal X S a).mp ha
+      exact (mem_yonedaSubmoduleToRightIdeal X T a).mpr (Submodule.le_def.mp h (op X) hmem)
 
 /-- Membership under the order isomorphism is membership in the submodule at `X`. -/
 @[simp]
 theorem mem_yonedaSubmoduleOrderIsoRightIdeal [IsVonNeumannRegularCategory C]
     (S : Submodule ((yoneda C).obj X)) (a : (End X)ᵐᵒᵖ) :
     a ∈ yonedaSubmoduleOrderIsoRightIdeal X S ↔ a.unop.asHom ∈ S.carrier (op X) :=
-  Iff.rfl
+  mem_yonedaSubmoduleToRightIdeal X S a
 
 -- Rewrite membership before `ObjectProperty.lift_obj_obj` rewrites the carrier's element type.
 /-- In the inverse correspondence, an arrow belongs to the submodule when each precomposite
@@ -174,15 +175,11 @@ theorem IsSemisimpleCategory.isVonNeumannRegularCategory (h : IsSemisimpleCatego
           eq_sub_of_add_eq (by simpa only [add_comm] using hsum')
         have hfI : f ∈ I.carrier (op X) :=
           ModCat.Submodule.mem_spanSingleton_self (F := (ModCat.yoneda C).obj Y) (X := op X) f
-        have hfeI : f ≫ e ∈ I.carrier (op X) := by
-          simpa only [ObjectProperty.lift_obj_obj, preadditiveYoneda_obj_map_apply] using!
-            I.map_mem f.op he
+        have hfeI : f ≫ e ∈ I.carrier (op X) := I.comp_mem_yoneda f he
         have he'I : f ≫ e' ∈ I.carrier (op X) := heq.symm ▸ sub_mem hfI hfeI
         have hmem : f ≫ e' ∈ (I ⊓ J).carrier (op X) := by
           rw [ModCat.Submodule.carrier_inf]
-          refine ⟨he'I, ?_⟩
-          simpa only [ObjectProperty.lift_obj_obj, preadditiveYoneda_obj_map_apply] using!
-            J.map_mem f.op he'
+          exact ⟨he'I, J.comp_mem_yoneda f he'⟩
         rw [hIJ.inf_eq_bot, ModCat.Submodule.carrier_bot] at hmem
         exact AddSubgroup.mem_bot.mp hmem
       simpa only [hfe', add_zero] using hsum'

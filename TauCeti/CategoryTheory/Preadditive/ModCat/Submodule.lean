@@ -92,6 +92,12 @@ namespace Submodule
 
 variable {F : ModCat.{w} C}
 
+/-- A submodule of `Hom(-, X)` is closed under precomposition. -/
+theorem comp_mem_yoneda {X W Z : C} (S : Submodule ((yoneda C).obj X)) (g : W ⟶ Z)
+    {f : Z ⟶ X} (hf : f ∈ S.carrier (op Z)) : g ≫ f ∈ S.carrier (op W) := by
+  simpa only [ObjectProperty.lift_obj_obj, preadditiveYoneda_obj_map_apply] using!
+    S.map_mem g.op hf
+
 /-- A submodule is determined by its subgroups. -/
 theorem carrier_injective : Function.Injective (carrier : Submodule F → _) := by
   rintro ⟨_, _⟩ ⟨_, _⟩ rfl
