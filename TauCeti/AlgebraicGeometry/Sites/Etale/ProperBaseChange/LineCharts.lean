@@ -41,13 +41,15 @@ locally constant `ZMod ℓ`-valued functions on spectra modulo `I`:
   `D` is integral over `A[t, s]` with `t * s = 1`, and `I` satisfies the extension-divisibility
   property, compatible clopens of `Spec (B / J)` and `Spec (C / L)` descend to a basic open of a
   single element of `A`.
-* `TauCeti.exists_locallyConstant_eq_comap_sub_comap`: when `D` is a domain, `A`, `B`, `C`
-  are absolutely integrally closed, `ℓ` is invertible in `A`, `I` satisfies the
-  extension-divisibility property, and either `A` is local or some `a : A` satisfies
-  `a * (1 - t) = 1` in `B`, `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either
-  `a * (a - 1) ∈ I` or every `r ∈ I` admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant
-  `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and
-  `Spec (C / L)`.
+* `TauCeti.exists_locallyConstant_eq_sub_of_pow_eq_mul`: general Kummer surjectivity from an
+  `ℓ`-th-power factorization hypothesis.
+* `TauCeti.exists_locallyConstant_eq_comap_sub_comap_of_isLocalRing`,
+  `TauCeti.exists_locallyConstant_eq_comap_sub_comap_of_away`: when `D` is a domain, `A`, `B`, `C`
+  are absolutely integrally closed, `ℓ` is invertible in `A`, and `I` satisfies extension
+  divisibility along `algebraMap A D`, every locally constant `ZMod ℓ`-valued function on
+  `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`, either when
+  `A` is local or when `B = A[1/a]` with `a * (1 - t) = 1`, `(a - 1) * (s - 1) = 1`, and either
+  `a * (a - 1) ∈ I` or every `r ∈ I` admits `ε` with `ε + r * ε ^ 2 = 1`.
 
 ## Provenance
 
@@ -515,9 +517,14 @@ private theorem algebraMap_residueField_eq_pow_of_sub_mem {A R' D : Type*} [Comm
     at h0
   simpa only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply] using h0
 
-private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [CommRing A]
+/-- General Kummer surjectivity: over a domain `D` with absolutely integrally closed `A, B, C` and
+`ℓ` invertible in `A`, if every `ℓ`-th root of unity in `D / K` lifts to `W ∈ D` whose `ℓ`-th power
+factors as `a * b` with `a ≡ 1 (mod J)` and `b ≡ 1 (mod L)`, then every locally constant
+`ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and
+`Spec (C / L)`. -/
+theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [CommRing A]
     [CommRing B] [CommRing C] [CommRing D] [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B D]
-    [Algebra C D] [IsScalarTower A B D] [IsScalarTower A C D] [IsDomain D] {ℓ : ℕ} [NeZero ℓ]
+    [Algebra C D] [IsScalarTower A B D] [IsScalarTower A C D] [IsDomain D] {ℓ : ℕ}
     (hℓ : IsUnit (ℓ : A)) [IsAbsolutelyIntegrallyClosed A] [IsAbsolutelyIntegrallyClosed B]
     [IsAbsolutelyIntegrallyClosed C] {J : Ideal B} {L : Ideal C} {K : Ideal D}
     (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
@@ -532,6 +539,7 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [C
         b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
           PrimeSpectrum.continuous_comap _⟩ := by
   -- Phase 1: choose a root `ζ ∈ A` of `Φ_ℓ` and build `z = ∑ ζ^c · e_c` with `z^ℓ = 1`.
+  have : NeZero ℓ := ⟨fun h ↦ by simpa [h] using (hℓ.map (algebraMap A D)).ne_zero⟩
   have : Nontrivial A := (algebraMap A D).domain_nontrivial
   obtain ⟨ζ, hζ⟩ : ∃ x : A, (Polynomial.cyclotomic ℓ A).IsRoot x :=
     IsAbsolutelyIntegrallyClosed.exists_root _ (Polynomial.cyclotomic.monic ℓ A)
@@ -599,28 +607,23 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [C
   simpa [LocallyConstant.sub_apply, LocallyConstant.coe_comap, LocallyConstant.neg_apply,
     LocallyConstant.map_apply, pB, pC, sub_neg_eq_add] using h_sum.symm
 
-/-- Kummer surjectivity for two charts of a line modulo `I`: assuming `D` is a domain,
-`A`, `B`, and `C` are absolutely integrally closed, `ℓ` is invertible in `A`, `t * s = 1`
-in `D` with `D` integral over `A[t, s]`, every element of `I.map (algebraMap A D)` is divisible by
-`algebraMap A D i` for some `i ∈ I`, and either `A` is local or some `a : A` satisfies
-`a * (1 - t) = 1` in `B`, `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either
-`a * (a - 1) ∈ I` or every `r ∈ I` admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant
-`ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and
-`Spec (C / L)`. -/
-theorem exists_locallyConstant_eq_comap_sub_comap
-    (hts : algebraMap B D t * algebraMap C D s = 1)
-    (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
-    [IsDomain D] {ℓ : ℕ} (hℓ : IsUnit (ℓ : A))
+private theorem exists_locallyConstant_eq_comap_sub_comap_of_nonunit_factor {A B C D : Type*}
+    [CommRing A] [CommRing B] [CommRing C] [CommRing D] [Algebra A B] [Algebra A C] [Algebra A D]
+    [Algebra B D] [Algebra C D] [IsScalarTower A B D] [IsScalarTower A C D] [IsDomain D]
+    (I : Ideal A) {ℓ : ℕ} (hℓ : IsUnit (ℓ : A))
     [IsAbsolutelyIntegrallyClosed A] [IsAbsolutelyIntegrallyClosed B]
     [IsAbsolutelyIntegrallyClosed C]
-    (h_cases : (∃ a : A, algebraMap A B a * (1 - t) = 1 ∧ (algebraMap A C a - 1) * (s - 1) = 1 ∧
-        IsLocalization.Away a B ∧
-        (a * (a - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : A, ε + r * ε ^ 2 = 1)) ∨
-      IsLocalRing A)
     (hI : ∀ x ∈ I.map (algebraMap A D), ∃ i ∈ I, algebraMap A D i ∣ x)
     {J : Ideal B} {L : Ideal C} {K : Ideal D} (hJ : I.map (algebraMap A B) = J)
     (hL : I.map (algebraMap A C) = L) (hK : I.map (algebraMap A D) = K)
     (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
+    (h_step : (¬∃ i ∈ I, IsUnit (algebraMap A D i)) → ∀ (w G : D) (ϖ : A), ϖ ∈ I →
+      w ^ ℓ - 1 = algebraMap A D ϖ * G → ∃ (a : B) (b : C) (W : D),
+        W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
+          Ideal.Quotient.mk (I.map (algebraMap A B)) a = 1 ∧
+          Ideal.Quotient.mk (I.map (algebraMap A C)) b = 1 ∧
+          Ideal.Quotient.mk (I.map (algebraMap A D)) w =
+            Ideal.Quotient.mk (I.map (algebraMap A D)) W)
     (u : LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ)) :
     ∃ (a : LocallyConstant (PrimeSpectrum (B ⧸ J)) (ZMod ℓ))
       (b : LocallyConstant (PrimeSpectrum (C ⧸ L)) (ZMod ℓ)),
@@ -628,7 +631,6 @@ theorem exists_locallyConstant_eq_comap_sub_comap
           PrimeSpectrum.continuous_comap _⟩ -
         b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
           PrimeSpectrum.continuous_comap _⟩ := by
-  have : NeZero ℓ := ⟨fun h ↦ by simpa [h] using (hℓ.map (algebraMap A D)).ne_zero⟩
   suffices h_factor : ∀ w : D, Ideal.Quotient.mk K w ^ ℓ = 1 → ∃ (a : B) (b : C) (W : D),
       W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
         Ideal.Quotient.mk J a = 1 ∧ Ideal.Quotient.mk L b = 1 ∧
@@ -649,20 +651,72 @@ theorem exists_locallyConstant_eq_comap_sub_comap
   have hw_eq : Ideal.Quotient.mk (I.map (algebraMap A D)) (w ^ ℓ) =
       Ideal.Quotient.mk (I.map (algebraMap A D)) 1 := by
     rw [map_pow, map_one]; exact hw
-  obtain ⟨ϖ, hϖ : ϖ ∈ I, G, hG : w ^ ℓ - 1 = algebraMap A D ϖ * G⟩ :=
-    hI _ (Ideal.Quotient.eq.mp hw_eq)
-  obtain ⟨a, ha, ha_sub, h_away, h_case⟩ | h_local := h_cases
-  · obtain ⟨e, f, h_pow_eq⟩ := exists_pow_eq_mul_of_away I t s ha ha_sub h_case h_unit hϖ hG
-    exact ⟨1 + ϖ • e, 1 + ϖ • f, w, h_pow_eq,
-      by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A B) hϖ],
-      by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A C) hϖ], rfl⟩
-  · have hϖ_nonunit : ¬IsUnit ϖ := fun h ↦ h_unit ⟨ϖ, hϖ, h.map (algebraMap A D)⟩
-    obtain ⟨a, b, c, h_pow_eq⟩ := exists_pow_eq_mul_of_local t s hts hD hℓ hϖ_nonunit
-      (by rw [Algebra.smul_def, ← hG, add_sub_cancel])
-    exact ⟨1 + ϖ • a, 1 + ϖ • b, w * (1 + ϖ • c), h_pow_eq,
-      by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A B) hϖ],
-      by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A C) hϖ],
-      by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A D) hϖ]⟩
+  obtain ⟨ϖ, hϖ, G, hG⟩ := hI _ (Ideal.Quotient.eq.mp hw_eq)
+  exact h_step h_unit w G ϖ hϖ hG
+
+/-- Local-ring Kummer surjectivity for two charts of a line modulo `I`: assuming `A` is local,
+`D` is a domain, `A`, `B`, and `C` are absolutely integrally closed, `ℓ` is invertible in `A`,
+`t * s = 1` in `D` with `D` integral over `A[t, s]`, and every element of `I.map (algebraMap A D)`
+is divisible by `algebraMap A D i` for some `i ∈ I`, every locally constant `ZMod ℓ`-valued
+function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`. -/
+theorem exists_locallyConstant_eq_comap_sub_comap_of_isLocalRing
+    (hts : algebraMap B D t * algebraMap C D s = 1)
+    (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
+    [IsDomain D] {ℓ : ℕ} (hℓ : IsUnit (ℓ : A)) [IsLocalRing A]
+    [IsAbsolutelyIntegrallyClosed A] [IsAbsolutelyIntegrallyClosed B]
+    [IsAbsolutelyIntegrallyClosed C]
+    (hI : ∀ x ∈ I.map (algebraMap A D), ∃ i ∈ I, algebraMap A D i ∣ x)
+    {J : Ideal B} {L : Ideal C} {K : Ideal D} (hJ : I.map (algebraMap A B) = J)
+    (hL : I.map (algebraMap A C) = L) (hK : I.map (algebraMap A D) = K)
+    (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
+    (u : LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ)) :
+    ∃ (a : LocallyConstant (PrimeSpectrum (B ⧸ J)) (ZMod ℓ))
+      (b : LocallyConstant (PrimeSpectrum (C ⧸ L)) (ZMod ℓ)),
+      u = a.comap ⟨PrimeSpectrum.comap (J.quotientMap K (algebraMap B D) hJK),
+          PrimeSpectrum.continuous_comap _⟩ -
+        b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
+          PrimeSpectrum.continuous_comap _⟩ :=
+  exists_locallyConstant_eq_comap_sub_comap_of_nonunit_factor I hℓ hI hJ hL hK hJK hLK
+    (fun h_unit w G ϖ hϖ hG ↦ by
+      have hϖ_nonunit : ¬IsUnit ϖ := fun h ↦ h_unit ⟨ϖ, hϖ, h.map (algebraMap A D)⟩
+      obtain ⟨a, b, c, h_pow_eq⟩ := exists_pow_eq_mul_of_local t s hts hD hℓ hϖ_nonunit
+        (by rw [Algebra.smul_def, ← hG, add_sub_cancel])
+      exact ⟨1 + ϖ • a, 1 + ϖ • b, w * (1 + ϖ • c), h_pow_eq,
+        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A B) hϖ],
+        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A C) hϖ],
+        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A D) hϖ]⟩) u
+
+omit [IsLocalization.Away s D] in
+/-- Away-localization Kummer surjectivity for two charts of a line modulo `I`: assuming `D` is a
+domain, `A`, `B`, and `C` are absolutely integrally closed, `ℓ` is invertible in `A`,
+`a * (1 - t) = 1` in `B`, `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, either `a * (a - 1) ∈ I` or
+every `r ∈ I` admits `ε` with `ε + r * ε ^ 2 = 1`, and every element of `I.map (algebraMap A D)` is
+divisible by `algebraMap A D i` for some `i ∈ I`, every locally constant `ZMod ℓ`-valued function
+on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`. -/
+theorem exists_locallyConstant_eq_comap_sub_comap_of_away
+    [IsDomain D] {ℓ : ℕ} (hℓ : IsUnit (ℓ : A))
+    [IsAbsolutelyIntegrallyClosed A] [IsAbsolutelyIntegrallyClosed B]
+    [IsAbsolutelyIntegrallyClosed C]
+    {a : A} (ha : algebraMap A B a * (1 - t) = 1)
+    (ha_sub : (algebraMap A C a - 1) * (s - 1) = 1) [IsLocalization.Away a B]
+    (h_case : a * (a - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : A, ε + r * ε ^ 2 = 1)
+    (hI : ∀ x ∈ I.map (algebraMap A D), ∃ i ∈ I, algebraMap A D i ∣ x)
+    {J : Ideal B} {L : Ideal C} {K : Ideal D} (hJ : I.map (algebraMap A B) = J)
+    (hL : I.map (algebraMap A C) = L) (hK : I.map (algebraMap A D) = K)
+    (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
+    (u : LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ)) :
+    ∃ (a : LocallyConstant (PrimeSpectrum (B ⧸ J)) (ZMod ℓ))
+      (b : LocallyConstant (PrimeSpectrum (C ⧸ L)) (ZMod ℓ)),
+      u = a.comap ⟨PrimeSpectrum.comap (J.quotientMap K (algebraMap B D) hJK),
+          PrimeSpectrum.continuous_comap _⟩ -
+        b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
+          PrimeSpectrum.continuous_comap _⟩ :=
+  exists_locallyConstant_eq_comap_sub_comap_of_nonunit_factor I hℓ hI hJ hL hK hJK hLK
+    (fun h_unit w G ϖ hϖ hG ↦ by
+      obtain ⟨e, f, h_pow_eq⟩ := exists_pow_eq_mul_of_away I t s ha ha_sub h_case h_unit hϖ hG
+      exact ⟨1 + ϖ • e, 1 + ϖ • f, w, h_pow_eq,
+        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A B) hϖ],
+        by simp [Algebra.smul_def, quotient_mk_map_eq_zero I (algebraMap A C) hϖ], rfl⟩) u
 
 end LineCharts
 

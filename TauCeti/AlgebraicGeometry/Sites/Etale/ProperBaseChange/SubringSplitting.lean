@@ -430,11 +430,10 @@ theorem overlapChart_val_eq_sup [IsAlgClosed K]
 /-- If `B ∈ absolutelyIntegrallyClosedSubrings γ` and `b * (1 - t) = 1` for `b : B.val` and
 `t : K`, then `adjoinChart B t` is the localization of `B.val` away from `b`. -/
 theorem isLocalization_away_adjoinChart_of_mul_one_sub [IsAlgClosed K]
-    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (b : B.val) (hb : (b : K) * (1 - t) = 1)
-    {hB₁ : B.val ≤ (adjoinChart B t).val} :
+    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (b : B.val) (hb : (b : K) * (1 - t) = 1) :
     @IsLocalization.Away B.val _ b (adjoinChart B t).val _
-      (Subring.inclusion hB₁).toAlgebra := by
-  let : Algebra B.val (adjoinChart B t).val := (Subring.inclusion hB₁).toAlgebra
+      (Subring.inclusion (le_adjoinChart B t)).toAlgebra := by
+  let : Algebra B.val (adjoinChart B t).val := (Subring.inclusion (le_adjoinChart B t)).toAlgebra
   have hb_unit : IsUnit (B.val.subtype b) := isUnit_iff_exists_inv.mpr ⟨1 - t, hb⟩
   let φ : Localization.Away b →+* K := IsLocalization.Away.lift b hb_unit
   have hφ_alg : ∀ r : B.val, φ (algebraMap B.val (Localization.Away b) r) = r :=
@@ -455,7 +454,8 @@ theorem isLocalization_away_adjoinChart_of_mul_one_sub [IsAlgClosed K]
       ((_root_.integralClosure _ K).algebraMap_mem
         (⟨t, Algebra.self_mem_adjoin_singleton B.val t⟩ : Algebra.adjoin B.val {t}))⟩,
       Subtype.ext hb⟩)
-    (fun z ↦ ?_) (fun x y hxy ↦ ⟨0, by rw [Subring.inclusion_injective hB₁ hxy]⟩)
+    (fun z ↦ ?_)
+    (fun x y hxy ↦ ⟨0, by rw [Subring.inclusion_injective (le_adjoinChart B t) hxy]⟩)
   obtain ⟨u, hu⟩ : ∃ u : Localization.Away b, φ u = z := hle z.property
   obtain ⟨n, r, hr⟩ := IsLocalization.Away.surj b u
   refine ⟨n, r, Subtype.ext ?_⟩
@@ -709,8 +709,7 @@ private theorem exists_comap_eq_and_comap_eq_of_adjoinChart [PreValuationRing D]
       (u, v) ∈ Set.range (algebraMap B.val (B₁.val × B₂.val)) := by
     rw [h_map₁₃, h_map₂₃] at huv
     obtain ⟨a, ha₁, ha₂⟩ := Subring.exists_inclusion_eq_and_inclusion_eq
-      h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le h_split.inf_eq.le
-      u v huv
+      h_split.lt_left.le h_split.lt_right.le h_split.inf_eq.le u v (congrArg Subtype.val huv)
     exact ⟨a, Prod.ext (by simpa [h_map₁] using ha₁) (by simpa [h_map₂] using ha₂)⟩
   obtain ⟨f, hf₁, hf₂⟩ :=
     LocallyConstant.exists_apply_eq_and_apply_eq_of_fibers (h_split.mem_range_comap_or J) x y
@@ -837,18 +836,32 @@ private theorem isMayerVietorisExact_adjoinChart [IsAlgClosed K] [PreValuationRi
   refine ⟨fun f hf₁ hf₂ ↦ h_split.eq_zero_of_comap_eq_zero J f hf₁ hf₂,
     fun x y hxy ↦ exists_comap_eq_and_comap_eq_of_adjoinChart J h_split
       rfl rfl rfl rfl rfl t₁ t₂ hts hD x y hxy,
-    fun z ↦ exists_locallyConstant_eq_comap_sub_comap
-      (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂ hts hD
-      (by simpa using hℓ.map (absolutelyIntegrallyClosedSubrings.toRingHom B))
-      (lineChart_cases_of_dichotomy J B ht ht_inv t₁ rfl t₂ rfl h_case)
-      (fun _ hx ↦
-        absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B _ hx)
-      (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
-      (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_right.le)
-      (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J
-        (h_split.lt_left.le.trans h_split.left_le))
-      (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.left_le)
-      (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.right_le) z⟩
+    fun z ↦ by
+      obtain ⟨b, hb, hb_sub, h_away, hb_case⟩ | h_local :=
+        lineChart_cases_of_dichotomy J B ht ht_inv t₁ rfl t₂ rfl h_case
+      · exact exists_locallyConstant_eq_comap_sub_comap_of_away
+          (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂
+          (by simpa using hℓ.map (absolutelyIntegrallyClosedSubrings.toRingHom B))
+          hb hb_sub hb_case
+          (fun _ hx ↦
+            absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B _ hx)
+          (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
+          (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_right.le)
+          (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J
+            (h_split.lt_left.le.trans h_split.left_le))
+          (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.left_le)
+          (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.right_le) z
+      · exact exists_locallyConstant_eq_comap_sub_comap_of_isLocalRing
+          (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂ hts hD
+          (by simpa using hℓ.map (absolutelyIntegrallyClosedSubrings.toRingHom B))
+          (fun _ hx ↦
+            absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B _ hx)
+          (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
+          (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_right.le)
+          (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J
+            (h_split.lt_left.le.trans h_split.left_le))
+          (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.left_le)
+          (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.right_le) z⟩
 
 /-- **Joint existence of a splitting and Mayer–Vietoris exactness.** Over an algebraically closed
 field `K`, a pre-valuation ring `D` with `γ : D →+* K`, an ideal `J` of `D`, and a natural number

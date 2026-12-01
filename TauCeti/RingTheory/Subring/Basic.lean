@@ -88,16 +88,14 @@ theorem exists_notMem_and_inv_notMem_of_not_isUnit {K : Type*} [Field K] {S : Su
     exact (Submonoid.isUnit_iff_of_ne_zero h10).mpr
       (by push_cast; rw [hinv]; exact S.sub_mem S.one_mem hmem)
 
-/-- If `S₁ ⊓ S₂ ≤ S` for subrings `S ≤ S₁, S₂ ≤ T` of `K`, then any pair `(x, y) : S₁ × S₂`
-whose components agree in `T` lifts to a common element of `S`. -/
+/-- If `S₁ ⊓ S₂ ≤ S` for subrings `S ≤ S₁, S₂` of `K`, then any pair `(x, y) : S₁ × S₂`
+whose components agree in `K` lifts to a common element of `S`. -/
 theorem exists_inclusion_eq_and_inclusion_eq {K : Type*} [Ring K]
-    {S T S₁ S₂ : Subring K} (h₁ : S ≤ S₁) (h₂ : S ≤ S₂) (h₁T : S₁ ≤ T) (h₂T : S₂ ≤ T)
-    (hinf : S₁ ⊓ S₂ ≤ S) (x : S₁) (y : S₂)
-    (hxy : Subring.inclusion h₁T x = Subring.inclusion h₂T y) :
+    {S S₁ S₂ : Subring K} (h₁ : S ≤ S₁) (h₂ : S ≤ S₂) (hinf : S₁ ⊓ S₂ ≤ S)
+    (x : S₁) (y : S₂) (hxy : (x : K) = y) :
     ∃ a : S, Subring.inclusion h₁ a = x ∧ Subring.inclusion h₂ a = y := by
-  have hval : (x : K) = y := congrArg Subtype.val hxy
-  have hx : (x : K) ∈ S := hinf ⟨x.property, hval ▸ y.property⟩
-  exact ⟨⟨x, hx⟩, Subtype.ext rfl, Subtype.ext hval⟩
+  have hx : (x : K) ∈ S := hinf ⟨x.property, hxy ▸ y.property⟩
+  exact ⟨⟨x, hx⟩, Subtype.ext rfl, Subtype.ext hxy⟩
 
 /-- If a ring equivalence `e : A ≃+* B` maps `S` into `S'` and `e.symm` maps `S'` into `S`,
 then `S.map e = S'`. -/
