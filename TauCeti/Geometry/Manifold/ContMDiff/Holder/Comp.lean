@@ -20,7 +20,8 @@ continuity in the preferred charts. If `f` is `C^{0,β}` at `x` and `g` is `C^{0
 `x`, `f x` and `g (f x)`, the representative of `g ∘ f` is the composite of the representatives of
 `g` and `f` near `x`, and Hölder bounds compose with the product of the exponents. If one of the
 two maps is `C^1`, it is `C^{0,1}`, and the composite has the exponent of the other
-(`TauCeti.ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left`, `…_right`).
+(`TauCeti.ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left`, `…_right`). Each statement
+also has a form on sets (`ContMDiffHolderOn`) and a global form (`ContMDiffHolder`).
 -/
 
 public section
@@ -111,6 +112,24 @@ theorem ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_right
     ContMDiffHolderAt I K 0 γ (g ∘ f) x := by
   simpa using hg.comp_of_order_zero
     (ContMDiffAt.contMDiffHolderAt_one (k := 0) (by simpa using hf))
+
+/-- If `g` is `C^1` on an open set `t` and `f` is `C^{0,β}` on `s` with `MapsTo f s t`, then
+`g ∘ f` is `C^{0,β}` on `s`. -/
+theorem ContMDiffHolderOn.comp_of_order_zero_of_contMDiffOn_left (hg : ContMDiffOn J K 1 g t)
+    (ht : IsOpen t) (hf : ContMDiffHolderOn I J 0 β f s) (hst : MapsTo f s t) :
+    ContMDiffHolderOn I K 0 β (g ∘ f) s :=
+  contMDiffHolderOn_iff.2 fun x hx ↦
+    (contMDiffHolderOn_iff.1 hf x hx).comp_of_order_zero_of_contMDiffAt_left
+      (hg.contMDiffAt (ht.mem_nhds (hst hx)))
+
+/-- If `g` is `C^{0,γ}` on `t` and `f` is `C^1` on an open set `s` with `MapsTo f s t`, then
+`g ∘ f` is `C^{0,γ}` on `s`. -/
+theorem ContMDiffHolderOn.comp_of_order_zero_of_contMDiffOn_right
+    (hg : ContMDiffHolderOn J K 0 γ g t) (hf : ContMDiffOn I J 1 f s) (hs : IsOpen s)
+    (hst : MapsTo f s t) : ContMDiffHolderOn I K 0 γ (g ∘ f) s :=
+  contMDiffHolderOn_iff.2 fun x hx ↦
+    (contMDiffHolderOn_iff.1 hg (f x) (hst hx)).comp_of_order_zero_of_contMDiffAt_right
+      (hf.contMDiffAt (hs.mem_nhds hx))
 
 /-- If `g` is `C^1` and `f` is `C^{0,β}`, then `g ∘ f` is `C^{0,β}`. -/
 theorem ContMDiffHolder.comp_of_order_zero_of_contMDiff_left (hg : ContMDiff J K 1 g)
