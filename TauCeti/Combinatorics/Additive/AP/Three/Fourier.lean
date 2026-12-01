@@ -42,6 +42,8 @@ character sum of modulus at least `|A|² / |G| - 1`.
 
 public section
 
+open scoped ComplexConjugate
+
 namespace Finset
 
 /-- The number of triples `(x, y, z) ∈ A³` with `x + z = y + y`, trivial ones included; when `G`
@@ -55,26 +57,23 @@ theorem threeAPCount_def {G : Type*} [Add G] [DecidableEq G] (A : Finset G) :
     threeAPCount A = #{t ∈ A ×ˢ A ×ˢ A | t.1 + t.2.2 = t.2.1 + t.2.1} := by
   rfl
 
-private theorem mem_threeAPFilter_iff {G : Type*} [Add G] [DecidableEq G] {A : Finset G}
-    {t : G × G × G} :
-    t ∈ ({t ∈ A ×ˢ A ×ˢ A | t.1 + t.2.2 = t.2.1 + t.2.1}) ↔
-      t.1 ∈ A ∧ t.2.1 ∈ A ∧ t.2.2 ∈ A ∧ t.1 + t.2.2 = t.2.1 + t.2.1 := by
-  simp only [mem_filter, mem_product, and_assoc]
+private def diagTriple (G : Type*) : G ↪ G × G × G :=
+  ⟨fun x ↦ (x, x, x), fun _ _ h ↦ (Prod.ext_iff.mp h).1⟩
+
+@[simp]
+private theorem diagTriple_apply {G : Type*} (x : G) : diagTriple G x = (x, x, x) :=
+  rfl
 
 private theorem diag_subset_threeAPFilter {G : Type*} [Add G] [DecidableEq G] (A : Finset G) :
-    A.image (fun x ↦ (x, x, x)) ⊆ {t ∈ A ×ˢ A ×ˢ A | t.1 + t.2.2 = t.2.1 + t.2.1} := by
+    A.map (diagTriple G) ⊆ {t ∈ A ×ˢ A ×ˢ A | t.1 + t.2.2 = t.2.1 + t.2.1} := by
   intro t ht
-  rcases mem_image.mp ht with ⟨x, hx, rfl⟩
-  exact mem_threeAPFilter_iff.mpr ⟨hx, hx, hx, rfl⟩
-
-private theorem card_diag_eq {G : Type*} [DecidableEq G] (A : Finset G) :
-    #(A.image fun x ↦ (x, x, x)) = #A :=
-  card_image_of_injective A fun _ _ h ↦ (Prod.ext_iff.mp h).1
+  rcases mem_map.mp ht with ⟨x, hx, rfl⟩
+  simp [hx]
 
 /-- Every element `a ∈ A` contributes the trivial progression `(a, a, a)` to `threeAPCount A`. -/
 theorem card_le_threeAPCount {G : Type*} [Add G] [DecidableEq G] (A : Finset G) :
     #A ≤ threeAPCount A := by
-  rw [threeAPCount_def, ← card_diag_eq A]
+  rw [threeAPCount_def, ← A.card_map (diagTriple G)]
   exact card_le_card (diag_subset_threeAPFilter A)
 
 /-- A `ThreeAPFree` subset of a left-cancellative additive monoid has only trivial three-term
@@ -82,13 +81,14 @@ progressions, so `threeAPCount A = #A`. -/
 theorem _root_.ThreeAPFree.threeAPCount_eq_card {G : Type*} [AddMonoid G] [IsLeftCancelAdd G]
     [DecidableEq G] {A : Finset G} (hA : ThreeAPFree (A : Set G)) :
     threeAPCount A = #A := by
-  rw [threeAPCount_def, ← card_diag_eq A]
+  rw [threeAPCount_def, ← A.card_map (diagTriple G)]
   refine congrArg card (Subset.antisymm ?_ (diag_subset_threeAPFilter A))
   intro t ht
-  obtain ⟨h1, h2, h3, hteq⟩ := mem_threeAPFilter_iff.mp ht
+  simp only [mem_filter, mem_product, and_assoc] at ht
+  obtain ⟨h1, h2, h3, hteq⟩ := ht
   have h12 : t.1 = t.2.1 := hA h1 h2 h3 hteq
   have h13 : t.2.2 = t.1 := add_left_cancel (hteq.trans (by rw [h12]))
-  exact mem_image.mpr ⟨t.1, h1, Prod.ext rfl (Prod.ext h12 h13.symm)⟩
+  exact mem_map.mpr ⟨t.1, h1, by rw [diagTriple_apply]; exact Prod.ext rfl (Prod.ext h12 h13.symm)⟩
 
 /-- In a left-cancellative additive monoid, `threeAPCount A = #A` if and only if `A` is free of
 nontrivial three-term progressions. -/
@@ -96,14 +96,15 @@ theorem threeAPCount_eq_card_iff {G : Type*} [AddMonoid G] [IsLeftCancelAdd G] [
     (A : Finset G) :
     threeAPCount A = #A ↔ ThreeAPFree (A : Set G) := by
   refine ⟨fun hcount a ha b hb c hc habc ↦ ?_, fun hA ↦ hA.threeAPCount_eq_card⟩
-  have hle : #{t ∈ A ×ˢ A ×ˢ A | t.1 + t.2.2 = t.2.1 + t.2.1} ≤
-      #(A.image fun x ↦ (x, x, x)) := by
-    rw [card_diag_eq, ← threeAPCount_def, hcount]
+  have hle : #{t ∈ A ×ˢ A ×ˢ A | t.1 + t.2.2 = t.2.1 + t.2.1} ≤ #(A.map (diagTriple G)) := by
+    rw [card_map, ← threeAPCount_def, hcount]
   have heq := eq_of_subset_of_card_le (diag_subset_threeAPFilter A) hle
-  have hmem : (a, b, c) ∈ A.image (fun x ↦ (x, x, x)) := by
+  have hmem : (a, b, c) ∈ A.map (diagTriple G) := by
     rw [heq]
-    exact mem_threeAPFilter_iff.mpr ⟨ha, hb, hc, habc⟩
-  rcases mem_image.mp hmem with ⟨x, _, hx⟩
+    simp only [mem_filter, mem_product, and_assoc]
+    exact ⟨ha, hb, hc, habc⟩
+  rcases mem_map.mp hmem with ⟨x, _, hx⟩
+  rw [diagTriple_apply] at hx
   have h1 := (Prod.ext_iff.mp hx).1
   have h2 := (Prod.ext_iff.mp (Prod.ext_iff.mp hx).2).1
   exact h1.symm.trans h2
@@ -153,12 +154,13 @@ theorem card_pow_three_le {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq 
       rw [AddChar.neg_apply, AddChar.add_apply, ← AddChar.map_add_eq_mul, neg_add]
     rw [hchar]
     by_cases hφ : -(ψ + ψ) = 0
-    · have h2 : 2 • ψ = 0 := by rw [two_smul]; exact neg_eq_zero.mp hφ
-      have hsum : charSum A ψ = ((charSum A ψ).re : ℂ) := by
-        refine Complex.ext (Complex.ofReal_re _).symm ?_
-        rw [Complex.ofReal_im, charSum_def, Complex.im_sum]
-        exact sum_eq_zero fun a _ ↦ AddChar.im_apply_eq_zero_of_two_nsmul_eq_zero h2 a
-      rw [hsum, hφ, charSum_zero]
+    · have hneg : -ψ = ψ := neg_eq_iff_add_eq_zero.mpr (neg_eq_zero.mp hφ)
+      have hsq : charSum A ψ ^ 2 = (‖charSum A ψ‖ : ℂ) ^ 2 := by
+        calc charSum A ψ ^ 2
+            = charSum A ψ * charSum A (-ψ) := by rw [sq, hneg]
+          _ = charSum A ψ * conj (charSum A ψ) := by rw [charSum_neg]
+          _ = (‖charSum A ψ‖ : ℂ) ^ 2 := Complex.mul_conj' _
+      rw [hφ, hsq, charSum_zero]
       norm_cast
       exact (neg_nonpos.mpr (by positivity)).trans (by positivity)
     · have hle : ‖charSum A (-(ψ + ψ))‖ ≤ M := hM (-(ψ + ψ)) hφ

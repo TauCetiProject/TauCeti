@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.Analysis.Fourier.FiniteAbelian.UniformDistance
 
 /-!
 # Character sums of finite subsets of a finite abelian group
@@ -28,7 +29,6 @@ Fourier coefficient of the indicator of `A` at `-ψ`.
   `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`.
 * `Finset.sum_erase_zero_norm_charSum_sq`: nontrivial Parseval mass,
   `∑ ψ ∈ univ.erase 0, ‖charSum A ψ‖ ^ 2 = |G| · |A| - |A|²`.
-* `AddChar.im_apply_eq_zero_of_two_nsmul_eq_zero`: an order-two character is real-valued.
 
 ## References
 
@@ -100,10 +100,10 @@ theorem norm_charSum_sq_eq_sum {G : Type*} [AddGroup G] [Finite G] (A : Finset G
 theorem sum_sum_addChar_eq_card_mul_card_filter {G ι : Type*} [AddCommGroup G] [Fintype G]
     [DecidableEq G] (s : Finset ι) (f : ι → G) :
     ∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = (Fintype.card G : ℂ) * #{t ∈ s | f t = 0} := by
-  rw [sum_comm]
-  simp_rw [AddChar.sum_apply_eq_ite]
-  simp only [card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
-    mul_sum, mul_ite, mul_one, mul_zero]
+  refine Eq.trans ?_ (TauCeti.card_mul_eq_sum_addChar (fun g : G ↦ (#{t ∈ s | f t = g} : ℂ)) 0).symm
+  refine sum_congr rfl fun ψ _ ↦ ?_
+  simp_rw [neg_zero, AddChar.map_zero_eq_one, mul_one, ← nsmul_eq_mul, ← sum_const]
+  exact (sum_fiberwise' s f fun g ↦ ψ g).symm
 
 /-- **Parseval's identity for a finite set**: for every finite subset `A` of a finite abelian
 group `G`, `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`. -/
@@ -134,15 +134,3 @@ theorem sum_erase_zero_norm_charSum_sq {G : Type*} [AddCommGroup G] [Fintype G] 
   linarith
 
 end Finset
-
-namespace AddChar
-
-/-- A complex additive character satisfying `2 • ψ = 0` takes only real values. -/
-theorem im_apply_eq_zero_of_two_nsmul_eq_zero {G : Type*} [AddMonoid G] {ψ : AddChar G ℂ}
-    (hψ : 2 • ψ = 0) (a : G) : (ψ a).im = 0 := by
-  have hsq : ψ a * ψ a = 1 := by
-    have ha := congrFun (congrArg (⇑) hψ) a
-    simpa [two_smul, AddChar.add_apply, AddChar.zero_apply] using ha
-  rcases mul_self_eq_one_iff.mp hsq with h | h <;> simp [h]
-
-end AddChar
