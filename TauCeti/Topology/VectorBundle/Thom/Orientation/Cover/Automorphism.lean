@@ -152,10 +152,9 @@ private theorem singularHomologyMap_thomPairMapOfFiberwise_eq_zsmul_id_of_modelF
       e.hom ≫ thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ :=
     TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ by
       simp only [TopPair.Hom.fst_comp, CategoryTheory.comp_apply]
-      exact ((congrArg _ (thomPairMapOfFiberwise_fst_apply hφ' v)).trans
-        (thomPairModelFiberIso_hom_fst_apply h_ind _)).trans
-        ((congrArg _ (thomPairModelFiberIso_hom_fst_apply h_ind v)).trans
-          (thomPairMapOfFiberwise_fst_apply hφ _)).symm)
+      rw [thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ' v,
+        thomPairModelFiberIso_hom_fst_apply h_ind, thomPairModelFiberIso_hom_fst_apply h_ind v,
+        thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ])
   have h := congrArg (TopPair.singularHomologyMap · (ModuleCat.of k k) n) hsq
   simp only [TopPair.singularHomologyMap_comp, H _ hφ' n, Preadditive.zsmul_comp,
     Category.id_comp] at h
