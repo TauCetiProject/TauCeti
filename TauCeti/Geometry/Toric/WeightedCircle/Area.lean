@@ -161,24 +161,19 @@ private theorem apply_weightedSliceSnd_circleMap [NeZero a] [NeZero b] {F : ℂ 
     field_simp
     ring
   have hpow : ∀ n : ℕ, ((Circle.exp (-(ψ / a)) : ℂ)) ^ n =
-      Complex.exp (((-(n * ψ / a) : ℝ) : ℂ) * Complex.I) := fun n ↦ by
+      Complex.exp (((-n * ψ / a : ℝ) : ℂ) * Complex.I) := fun n ↦ by
     rw [Circle.coe_exp, ← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
-  have hnorm : ‖circleMap 0 √((2 * ε - a * σ ^ 2) / b) (-b * ψ / a)‖ ^ 2 =
-      (2 * ε - a * σ ^ 2) / b := by
-    rw [norm_circleMap_zero, abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt hs₀]
-  ext
-  · rw [weightedRotation_fst, weightedSliceSnd_fst, weightedSliceFst_fst, hnorm, hs,
-      Real.sqrt_sq hσ, hpow, circleMap_zero, mul_left_comm, ← Complex.exp_add,
-      mul_div_cancel_left₀ _ ha]
-    push_cast
-    rw [neg_mul, neg_add_cancel, Complex.exp_zero, mul_one]
-  · rw [weightedRotation_snd, weightedSliceSnd_snd, weightedSliceFst_snd, hpow, circleMap_zero,
-      ← circleMap_zero, norm_circleMap_zero, abs_of_nonneg hσ, mul_comm, circleMap_zero]
-    push_cast
-    rw [show -((b : ℂ) * ψ / a) * Complex.I = -b * ψ / a * Complex.I by ring]
+  ext <;> simp only [weightedRotation_fst, weightedRotation_snd, weightedSliceSnd_fst,
+    weightedSliceSnd_snd, weightedSliceFst_fst, weightedSliceFst_snd, hpow, circleMap_zero,
+    norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
+    Real.norm_of_nonneg hσ, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt hs₀, hs,
+    Real.sqrt_sq hσ, neg_mul, neg_div, mul_div_cancel_left₀ _ ha]
+  · rw [mul_left_comm, ← Complex.exp_add]
+    simp
+  · exact mul_comm _ _
 
 /-- The integral of the orbit integrand over a period of the phase. -/
 private def orbitPhaseIntegral (F : ℂ × ℂ → ℝ≥0∞) (s : ℝ) : ℝ≥0∞ :=
@@ -426,10 +421,8 @@ theorem weightedReducedMeasure_univ [NeZero a] [NeZero b] :
       Real.lt_sqrt (norm_nonneg w), lt_div_iff₀ hb, mul_comm]
   have hvol : volume.comap (Subtype.val : weightedSliceDisc b ε → ℂ) univ =
       volume (weightedSliceDisc b ε : Set ℂ) := by
-    have h := (MeasurableEmbedding.subtypeVal
-      (weightedSliceDisc b ε).isOpen.measurableSet).comap_apply (μ := volume) univ
-    rw [image_univ, Subtype.range_coe_subtype, ofPred_mem_eq] at h
-    exact h
+    refine (comap_subtypeVal_apply (weightedSliceDisc b ε).isOpen.measurableSet _ _).trans ?_
+    rw [image_univ, Subtype.range_coe]
   rw [weightedReducedMeasure_def, smul_apply, Measure.map_apply
     measurable_weightedSliceChartFst MeasurableSet.univ, preimage_univ, hvol, hdisc,
     Complex.volume_ball, smul_eq_mul]
@@ -439,10 +432,12 @@ theorem weightedReducedMeasure_univ [NeZero a] [NeZero b] :
       ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos])
         (by positivity))]
   · rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity),
-      ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi, ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos ha,
-      ← ENNReal.ofReal_mul (by positivity)]
+      ← ENNReal.ofReal_toReal (a := _ * _)
+        (ENNReal.mul_ne_top (by simp [NeZero.ne a]) (by finiteness))]
     congr 1
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
+      ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * ε / b), ENNReal.coe_toReal,
+      NNReal.coe_real_pi]
     field_simp
 
 /-- A set of orbits cut out by a closed condition invariant under the weighted rotations is
