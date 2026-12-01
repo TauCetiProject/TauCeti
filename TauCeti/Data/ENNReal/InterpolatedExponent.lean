@@ -38,9 +38,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
   `0 ≤ t ≤ 1` are `(1 + (t - θ) κ) / s` for a fixed slope `κ`, with nonnegative factor.
 * `TauCeti.exists_inv_eq_of_inv_lt_inv_add`: an exponent `q ≥ p` with `1/p - 1/q < ν` is
   interpolated, with `θ < 1`, between `p` and a finite `s` with `1/p - 1/s < ν`.
-* `TauCeti.exists_inv_eq_and_mem_Icc_two_of_two_lt`: for `2 < p < ∞` and `0 < θ < 1`, the
-  exponent `q` with `1/q = θ/2 + (1 - θ)/p` lies in `[2, p]`, with
-  `0 ≤ 1/q - 1/p = θ (1/2 - 1/p) < θ`.
+* `TauCeti.exists_inv_eq_and_mem_Icc_two_of_two_lt`: for `2 < p` and `0 < θ < 1`, the exponent
+  `q` with `1/q = θ/2 + (1 - θ)/p` lies in `[2, p]`, with `1/q - 1/p = θ (1/2 - 1/p) < θ`.
 -/
 
 public section
@@ -283,20 +282,17 @@ theorem exists_inv_eq_of_inv_lt_inv_add {p q ν : ℝ≥0∞} (hq₁ : 1 ≤ q) 
     congr 1
     linear_combination hθ
 
-/-- **An exponent in `[2, p]`.** For `2 < p < ∞` and `0 < θ < 1`, the exponent
-`q` with `1/q = θ/2 + (1 - θ)/p` lies in `[2, p]`, and `δ = 1/q - 1/p = θ (1/2 - 1/p)` satisfies
-`0 ≤ δ < θ`. Through `q` the `L^q` norm of a function is interpolated between its `L²` and `Lᵖ`
-norms, `‖f‖_q ≤ ‖f‖₂^θ ‖f‖_p^(1-θ)`, while `δ` measures the gain of integrability from `q` to `p`;
+/-- **An exponent in `[2, p]`.** For `2 < p` and `0 < θ < 1`, the exponent `q` with
+`1/q = θ/2 + (1 - θ)/p` lies in `[2, p]`, and `δ = 1/q - 1/p = θ (1/2 - 1/p)` satisfies `δ < θ`.
+Through `q` the `L^q` norm of a function is interpolated between its `L²` and `Lᵖ` norms,
+`‖f‖_q ≤ ‖f‖₂^θ ‖f‖_p^(1-θ)`, while `δ` measures the gain of integrability from `q` to `p`;
 `δ < θ` keeps it below the Sobolev threshold `1/n` once `θ ≤ 1/n`. -/
-theorem exists_inv_eq_and_mem_Icc_two_of_two_lt {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ∞)
-    (hθ0 : 0 < θ) (hθ1 : θ < 1) :
+theorem exists_inv_eq_and_mem_Icc_two_of_two_lt {p : ℝ≥0∞} (hp : 2 < p) (hθ0 : 0 < θ)
+    (hθ1 : θ < 1) :
     ∃ q : ℝ≥0∞, q⁻¹ = ENNReal.ofReal θ * 2⁻¹ + ENNReal.ofReal (1 - θ) * p⁻¹ ∧
       q ∈ Set.Icc 2 p ∧ q.toReal⁻¹ - p.toReal⁻¹ = θ * (2⁻¹ - p.toReal⁻¹) ∧
-      0 ≤ θ * (2⁻¹ - p.toReal⁻¹) ∧ θ * (2⁻¹ - p.toReal⁻¹) < θ := by
+      θ * (2⁻¹ - p.toReal⁻¹) < θ := by
   have hθI : θ ∈ Set.Icc (0 : ℝ) 1 := ⟨hθ0.le, hθ1.le⟩
-  have hpR : 2 < p.toReal :=
-    (ENNReal.ofReal_lt_iff_lt_toReal zero_le_two hp_top).1 (by rwa [ENNReal.ofReal_ofNat])
-  have hp2 : p.toReal⁻¹ < 2⁻¹ := inv_strictAnti₀ two_pos hpR
   set q : ℝ≥0∞ := (ENNReal.ofReal θ * 2⁻¹ + ENNReal.ofReal (1 - θ) * p⁻¹)⁻¹
   have hqinv : q⁻¹ = ENNReal.ofReal θ * 2⁻¹ + ENNReal.ofReal (1 - θ) * p⁻¹ := inv_inv _
   have hqinv' : q⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * 2⁻¹ := by
@@ -311,7 +307,7 @@ theorem exists_inv_eq_and_mem_Icc_two_of_two_lt {p : ℝ≥0∞} (hp : 2 < p) (h
     simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat]
     ring
   have hp0 : 0 ≤ p.toReal⁻¹ := by positivity
-  refine ⟨q, hqinv, hq2p, hqδ, mul_nonneg hθ0.le (sub_nonneg.2 hp2.le), ?_⟩
+  refine ⟨q, hqinv, hq2p, hqδ, ?_⟩
   nlinarith
 
 end TauCeti

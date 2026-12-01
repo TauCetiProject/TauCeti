@@ -17,7 +17,6 @@ import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
 /-!
@@ -177,22 +176,13 @@ private theorem forall_exists_setAverage_inter_le {lam Lam δ : ℝ}
         Matrix.toEuclideanCLM (𝕜 := ℝ) A) measure_ball_lt_top.ne)
     simpa only [IntegrableOn, norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub, Pi.sub_apply]
       using h.norm
-  -- `H` contains the half of the ball above the hyperplane through its centre.
-  have hhalf : volume (ball c r) / 2 ≤ volume (ball c r ∩ H) := by
-    rw [← volume.addHaar_setOf_lt_inner_inter_ball hν (x := c) (r := r) rfl]
-    exact measure_mono fun y hy => ⟨hy.2, (hH y).2 (hc.trans_lt hy.1)⟩
-  have hhalf' : volume.real (ball c r) ≤ 2 * volume.real (ball c r ∩ H) := by
-    have h := ENNReal.toReal_mono
-      ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne hhalf
-    rw [ENNReal.toReal_div, ENNReal.toReal_ofNat, ← measureReal_def, ← measureReal_def] at h
-    linarith
+  have hHs : (H : Set E) = {x | c₀ < ⟪x, ν⟫_ℝ} := Set.ext hH
   calc ⨍ x in ball c r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖
-      ≤ volume.real (ball c r) / volume.real (ball c r ∩ H) *
-          ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ :=
-        setAverage_le_div_mul_setAverage_of_subset inter_subset_left measure_ball_lt_top.ne hint
-          (ae_of_all _ fun _ => by positivity)
-    _ ≤ 2 * δ := mul_le_mul (div_le_of_le_mul₀ measureReal_nonneg zero_le_two hhalf') hδ
-        (average_nonneg fun _ => by positivity) zero_le_two
+      ≤ 2 * ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ := by
+        rw [hHs]
+        exact setAverage_ball_inter_setOf_lt_inner_le_two_mul hν hc
+          (fun _ => ContinuousLinearMap.opNorm_nonneg _) hint
+    _ ≤ 2 * δ := by gcongr
 
 /-- **The half-space estimate near a flat boundary portion.** Let `2 < p < ∞`, let `a` be
 uniformly elliptic everywhere with small mean oscillation on every ball, and let `Ω ∩ B = H ∩ B`
