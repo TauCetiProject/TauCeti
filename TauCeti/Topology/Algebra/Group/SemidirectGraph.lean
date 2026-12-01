@@ -19,7 +19,7 @@ closed whenever `U` is closed (`Subgroup.isClosed_semidirectGraph`), and
 `e (u₁, h₁) * e (u₂, h₂) = e (U.semidirectGraphAction ι hU h₂⁻¹ u₁ * u₂, h₁ * h₂)`
 (`Subgroup.semidirectGraphHomeomorph_mul`). Additive counterparts (`AddSubgroup.*`) are provided
 via `@[to_additive]` except for the bridge
-`Subgroup.semidirectGraphHomeomorph_eq_semidirectGraphMulEquiv` to
+`Subgroup.semidirectGraphHomeomorph_apply_eq_semidirectGraphMulEquiv` to
 `Subgroup.semidirectGraphMulEquiv`.
 
 ## Main definitions and results
@@ -28,9 +28,10 @@ via `@[to_additive]` except for the bridge
   is closed and `ι` is continuous.
 * `Subgroup.semidirectGraphHomeomorph`, `AddSubgroup.semidirectGraphHomeomorph`: the coordinate
   homeomorphism `U × H ≃ₜ U.semidirectGraph ι hU`, `(u, h) ↦ (ι h * u, h)` (resp. `(ι h + u, h)`).
-* `Subgroup.semidirectGraphHomeomorph_mul`, `AddSubgroup.semidirectGraphHomeomorph_add`: the group
-  law in chart coordinates.
-* `Subgroup.semidirectGraphHomeomorph_eq_semidirectGraphMulEquiv`: bridge relating
+* `Subgroup.semidirectGraphHomeomorph_one`, `Subgroup.semidirectGraphHomeomorph_inv`,
+  `Subgroup.semidirectGraphHomeomorph_mul` (and additive counterparts): the group identity, inverse,
+  and multiplication in chart coordinates.
+* `Subgroup.semidirectGraphHomeomorph_apply_eq_semidirectGraphMulEquiv`: bridge relating
   `semidirectGraphHomeomorph` to `Subgroup.semidirectGraphMulEquiv`.
 
 ## Provenance
@@ -108,9 +109,30 @@ theorem semidirectGraphHomeomorph_mul {U : Subgroup G} {ι : H →* G}
         (U.semidirectGraphAction ι hU q₂.2⁻¹ q₁.1 * q₂.1, q₁.2 * q₂.2) := by
   ext <;> simp [mul_assoc]
 
+/-- The coordinate homeomorphism maps `(1, 1)` to the identity of `U.semidirectGraph ι hU`. -/
+@[to_additive (attr := simp)
+/-- The coordinate homeomorphism maps `(0, 0)` to `0` in `U.semidirectGraph ι hU`. -/]
+theorem semidirectGraphHomeomorph_one {U : Subgroup G} {ι : H →* G}
+    {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} {hι : Continuous ι} :
+    U.semidirectGraphHomeomorph ι hU hι (1, 1) = 1 := by
+  ext <;> simp
+
+/-- Group inversion on `U.semidirectGraph ι hU` in `semidirectGraphHomeomorph` coordinates:
+`(e (u, h))⁻¹ = e (φ h u⁻¹, h⁻¹)`, where `e = U.semidirectGraphHomeomorph ι hU hι` and
+`φ = U.semidirectGraphAction ι hU`. -/
+@[to_additive (attr := simp)
+/-- Group negation on `U.semidirectGraph ι hU` in `semidirectGraphHomeomorph` coordinates:
+`-(e (u, h)) = e (φ h (-u), -h)`, where `e = U.semidirectGraphHomeomorph ι hU hι` and
+`φ = U.semidirectGraphAction ι hU`. -/]
+theorem semidirectGraphHomeomorph_inv {U : Subgroup G} {ι : H →* G}
+    {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} {hι : Continuous ι} (q : U × H) :
+    (U.semidirectGraphHomeomorph ι hU hι q)⁻¹ =
+      U.semidirectGraphHomeomorph ι hU hι (U.semidirectGraphAction ι hU q.2 q.1⁻¹, q.2⁻¹) := by
+  ext <;> simp [mul_assoc]
+
 /-- The coordinate homeomorphism `(u, h) ↦ (ι h * u, h)` is related to
 `Subgroup.semidirectGraphMulEquiv` by conjugating the first coordinate by `ι h`. -/
-theorem semidirectGraphHomeomorph_eq_semidirectGraphMulEquiv {U : Subgroup G} {ι : H →* G}
+theorem semidirectGraphHomeomorph_apply_eq_semidirectGraphMulEquiv {U : Subgroup G} {ι : H →* G}
     {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} {hι : Continuous ι} (q : U × H) :
     U.semidirectGraphHomeomorph ι hU hι q =
       U.semidirectGraphMulEquiv ι hU ⟨U.semidirectGraphAction ι hU q.2 q.1, q.2⟩ := by
