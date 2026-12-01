@@ -32,7 +32,8 @@ chains (`SSetPair.quasiIso_chainComplexMap`), hence induces isomorphisms on rela
 Multiplication by a natural number invertible on the coefficients is invertible on relative chains
 (`SSetPair.isIso_smul_id_chainComplex`), as it is on the chains of `X` and of `Y`.
 The quotient maps on homology are also natural in the coefficient object
-(`SSetPair.homologyπ_coefficient_naturality`).
+(`SSetPair.homologyπ_coefficient_naturality`), and the relative chains are additive in the
+coefficient object (the `Functor.Additive` instance on `SSetPair.chainComplexFunctor`).
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
 -/
@@ -261,5 +262,19 @@ lemma homologyπ_coefficient_naturality (P : SSetPair.{w}) {R R' : D} (φ : R �
       P.chainComplexπ R ≫ ((chainComplexFunctor D).map φ).app P :=
     congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ D).naturality φ)
   rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, h]
+
+variable (C) in
+/-- **Relative simplicial chains are additive in the coefficients.** The relative chains of a pair
+of simplicial sets with coefficients in `R` are a quotient of the chains of the ambient simplicial
+set, which are additive in `R` (`SSet.chainComplexFunctor`), and the quotient map is an
+epimorphism natural in `R`. -/
+instance : (chainComplexFunctor.{w} C).Additive where
+  map_add {R R' f g} := NatTrans.ext <| funext fun P ↦ by
+    refine (cancel_epi (P.chainComplexπ R)).1 ?_
+    have h (φ : R ⟶ R') : ((SSet.chainComplexFunctor C).map φ).app P.right ≫ P.chainComplexπ R' =
+        P.chainComplexπ R ≫ ((chainComplexFunctor C).map φ).app P :=
+      congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ C).naturality φ)
+    rw [NatTrans.app_add, Preadditive.comp_add, ← h, ← h, ← h, Functor.map_add, NatTrans.app_add,
+      Preadditive.add_comp]
 
 end SSetPair

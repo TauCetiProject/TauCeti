@@ -9,6 +9,10 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Fredholm.ContinuousFamily
+import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
@@ -49,11 +53,18 @@ coefficient field over `U` (`TauCeti.SymplecticForm.floerConformalSobolevOperato
 Moving the map `u` by `d` is moving the data: the realization along `u + d` is that along `u` of
 the data read at the moved target point `y + d(z)`, with `K_t` corrected by the linear function
 `-ω(∂t d(z), ·)`
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`).
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). For families
+of data and maps, the corrected `K_t` is as regular along `u` as the original one along `u + d`
+(`TauCeti.SymplecticForm.contDiffAt_uncurry_comp_add_sub_fderiv`).
 
 An estimate of the weighted energy of test sections by `∫ ‖D_u ξ‖²` and an `L²` norm on a compact
 set gives the estimate of Peetre's argument
 (`exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_integral_le`).
+
+For an `ω`-compatible complex structure `J₀`, an element `(√ρ ξ, ξ_s, ξ_t)` of `W^{1,2}_0(U, V)`
+with `ξ_s + J₀ ξ_t = 0` has `ξ_s = ξ_t = 0`
+(`TauCeti.SymplecticForm.ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero`): its symplectic area
+`∫_U ω(ξ_s, ξ_t)`, which vanishes on `W^{1,2}_0`, is then the energy `∫_U ω(ξ_t, J₀ ξ_t)`.
 
 The coefficient field is continuous where the data are regular along `u`
 (`continuousOn_floerConformalJetCoeff`), and for a family of data `(J_μ, K_{s,μ}, K_{t,μ})` along
@@ -66,7 +77,12 @@ continuously on the parameter in operator norm
 are compared. The field at `z` only depends on the germ of the map at `z`
 (`floerConformalJetCoeff_congr_of_eventuallyEq`), and along the segment of maps `u + μ (u' - u)`
 it is continuous jointly in `μ` and the domain point
-(`continuousAt_floerConformalJetCoeff_add_smul_sub`), which compares the operators along two maps.
+(`continuousAt_floerConformalJetCoeff_add_smul_sub`). So when `u'` agrees with `u` near every
+point off a compact set, the realizations along the members of the segment depend continuously on
+the parameter in operator norm (`continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`),
+which compares the operators along two maps: when every member has finite-dimensional kernel and
+closed range, the realization along `u'` is Fredholm exactly when that along `u` is, with the same
+index (`isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub`).
 Translating the data by `v` changes the coefficient field only through the point at which the
 weight is read (`TauCeti.SymplecticForm.floerConformalJetCoeff_comp_add_right`), so at `w` with
 `w + v = z` it differs from the coefficient field at `z` by at most `|1 - √ρ(z) / √ρ(w)|` times
@@ -76,7 +92,9 @@ the norm of the latter
 For a constant structure `J₀` and the zero perturbation the zeroth-order part vanishes, so along
 every map the coefficient field is that of the Cauchy–Riemann operator `∂s + J₀ ∂t`
 (`TauCeti.SymplecticForm.floerConformalJetCoeff_const`), and the realization does not depend on the
-map (`TauCeti.SymplecticForm.floerConformalSobolevOperator_const_eq`).
+map (`TauCeti.SymplecticForm.floerConformalSobolevOperator_const_eq`): it acts on an `L²` jet
+`(a, b, c) ∈ W^{1,2}_0(U, V)` as `b + J₀ c`
+(`TauCeti.SymplecticForm.coeFn_floerConformalSobolevOperator_const`).
 
 The `L²` norm of `D_u ξ` for the Lebesgue measure of the coordinates is the `L²` norm of the
 `(0, 1)`-form `(dξ + …)^(0,1)` for the conformal metric, since the conformal factors of a
@@ -224,6 +242,19 @@ theorem norm_floerConformalJetCoeff_le (ω : SymplecticForm V) (ρ : ℝ × ℝ 
       1 + ‖J z (u z)‖ + (√(ρ z))⁻¹ * ‖ω.floerLinearizationCoeff J Ks Kt u z‖ := by
   refine (norm_firstOrderJetCoeff_le _ _).trans_eq ?_
   rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _)]
+
+/-- For the same structures, the coefficient fields on conformal jets of two Hamiltonian
+perturbations differ at `z` by at most `ρ(z)^(-1/2)` times the difference of the zeroth-order
+parts: their principal parts agree. -/
+theorem norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_le (ω : SymplecticForm V)
+    (ρ : ℝ × ℝ → ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ)
+    (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖ω.floerConformalJetCoeff ρ J Ks Kt u z - ω.floerConformalJetCoeff ρ J Ks' Kt' u z‖ ≤
+      (√(ρ z))⁻¹ *
+        ‖ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks' Kt' u z‖ := by
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def]
+  refine (norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le _ _ _).trans_eq ?_
+  rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- **The coefficient field on conformal jets on an end.** Let `φ` be a chart of an end with
 `J(φ ζ, ·) = J_e(ζ, ·)`, let `C` be the zeroth-order part of `D_u` and let `C_e` be the
@@ -504,6 +535,20 @@ theorem floerConformalSobolevOperator_fun_add_eq_comp_add_right (ω : Symplectic
   ω.floerConformalSobolevOperator_congr_of_eqOn hU fun z hz ↦
     ω.floerConformalJetCoeff_fun_add_eq_comp_add_right ρ J Ks Kt (hu z hz) (hd z hz) (hKt z hz)
 
+/-- **The moved `K_t` of a family is as regular as the original one along the moved map.** For
+families `K` of Hamiltonians and `d` of maps on the plane depending on a parameter in `P`, the
+Hamiltonians `(q, y) ↦ K q (y + d q) - ω(∂t d(q), y)` of
+`floerConformalSobolevOperator_fun_add_eq_comp_add_right`, read along the family, are `C^n` at
+`(p, y)` when `K` is `C^n` at `(p, y + d p)` and `d` is `C^m` at `p`, for `n + 1 ≤ m`. -/
+theorem contDiffAt_uncurry_comp_add_sub_fderiv (ω : SymplecticForm V) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {K : P × (ℝ × ℝ) → V → ℝ} {d : P × (ℝ × ℝ) → V}
+    {p : P × (ℝ × ℝ)} {y : V} {m n : WithTop ℕ∞} (hK : ContDiffAt ℝ n (uncurry K) (p, y + d p))
+    (hd : ContDiffAt ℝ m d p) (hnm : n + 1 ≤ m) :
+    ContDiffAt ℝ n (uncurry fun q x ↦
+      K q (x + d q) - ω (fderiv ℝ (fun w ↦ d (q.1, w)) q.2 stdComplexLineImag) x) (p, y) :=
+  (ContDiffAt.comp_prodMk_add (g := uncurry K) hK (hd.of_le (le_self_add.trans hnm))).sub
+    (ω.contDiffAt_apply_clm_apply stdComplexLineImag y (hd.fderiv_slice hnm))
+
 /-- When the coefficient field on conformal jets is essentially bounded on `U`, the conformal
 Sobolev realization of the linearized Floer operator acts pointwise on an `L²` jet `x ∈ H1` by the
 coefficient field. -/
@@ -528,6 +573,23 @@ theorem floerConformalSobolevOperator_toLp_jet_ae_eq (ω : SymplecticForm V) (h�
     ae_restrict_mem hρ.isOpen.measurableSet] with z h hz
   rw [floerConformalSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     h, floerConformalJetCoeff_jet ω J Ks Kt u ξ (hρ.pos z hz)]
+
+/-- **The operator of constant data.** For a constant structure `J₀` and the zero perturbation,
+the conformal Sobolev realization of the linearized Floer operator is the Cauchy–Riemann operator
+`∂s + J₀ ∂t`: along every map `u`, it acts on an `L²` jet `(a, b, c) ∈ H1` as `b + J₀ c`. -/
+theorem coeFn_floerConformalSobolevOperator_const (ω : SymplecticForm V) (J₀ : V →L[ℝ] V)
+    (u : ℝ × ℝ → V) (x : H1 V U ρ) :
+    ω.floerConformalSobolevOperator U ρ (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u x
+      =ᵐ[volume.restrict U] fun z ↦
+        ((x : Lp (V × V × V) 2 (volume.restrict U)) z).2.1 +
+          J₀ ((x : Lp (V × V × V) 2 (volume.restrict U)) z).2.2 := by
+  have hMl : MemLp (ω.floerConformalJetCoeff ρ (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) ∞
+      (volume.restrict U) := by
+    rw [floerConformalJetCoeff_const]
+    exact memLp_top_const _
+  filter_upwards [ω.coeFn_floerConformalSobolevOperator hMl x] with z hz
+  rw [hz, floerConformalJetCoeff_const, firstOrderJetCoeff_apply]
+  simp
 
 /-- On the jet `x ∈ H1` of a test section `ξ`, the squared norm of the conformal Sobolev realization
 of the linearized Floer operator is `∫ ‖D_u ξ‖²`, when the coefficient field on conformal jets is
@@ -594,6 +656,52 @@ theorem continuousOn_floerConformalSobolevOperator_family (ω : SymplecticForm V
   · obtain ⟨hJz, hsz, htz⟩ := heq p p.property lam hlam z hz hzK
     exact ω.floerConformalJetCoeff_congr_data _ u hJz hsz htz
 
+/-- **Continuity of the realizations along a segment of maps.** Let `u'` be a map that agrees with
+`u` near every point of `U` off a compact set `K`. Along the segment of maps `u + c(ν) (u' - u)`
+from `u` to `u'`, reparametrized by `c = projIcc 0 1`, the realizations
+`D : W^{1,2}_0(U, V) → L²(U, V)` of the linearized Floer operators depend continuously on `ν` in
+operator norm. This holds when, at every point `z` of `K`, `J` is `C¹` and `K_s`, `K_t` are `C²` at
+`(z, y)` for every `y` on the segment between `u z` and `u' z`, the maps `u` and `u'` are `C¹` at
+`z`, and the weight is continuous and positive at `z`, provided the coefficient fields on conformal
+jets of the members are essentially bounded on `U`. -/
+theorem continuous_floerConformalSobolevOperator_add_projIcc_smul_sub (ω : SymplecticForm V)
+    {U K : Set (ℝ × ℝ)} (hU : MeasurableSet U) (hK : IsCompact K) {ρ : ℝ × ℝ → ℝ}
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 1 (uncurry J) (z, y))
+    (hKs : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hu : ∀ z ∈ K, ContDiffAt ℝ 1 u z) (hu' : ∀ z ∈ K, ContDiffAt ℝ 1 u' z)
+    (hρ : ∀ z ∈ K, ContinuousAt ρ z) (hρp : ∀ z ∈ K, 0 < ρ z)
+    (hu'u : ∀ z ∈ U, z ∉ K → u' =ᶠ[𝓝 z] u)
+    (hM : ∀ ν : ℝ, MemLp (ω.floerConformalJetCoeff ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))) ∞ (volume.restrict U)) :
+    Continuous fun ν : ℝ ↦ ω.floerConformalSobolevOperator U ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u)) := by
+  set c : ℝ → ℝ := fun ν ↦ (projIcc 0 1 zero_le_one ν : ℝ)
+  set M : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V := fun ν ↦
+    ω.floerConformalJetCoeff ρ J Ks Kt (u + c ν • (u' - u))
+  have hseg (ν : ℝ) (z : ℝ × ℝ) := add_projIcc_smul_sub_mem_segment (u z) (u' z) ν
+  -- On `K` the coefficient fields are jointly continuous in the parameter and the domain point.
+  have hjoint (ν : ℝ) (z : ℝ × ℝ) (hz : z ∈ K) : ContinuousAt (uncurry M) (ν, z) :=
+    ContinuousAt.comp (f := fun x : ℝ × (ℝ × ℝ) ↦ (c x.1, x.2)) (x := (ν, z))
+      (ω.continuousAt_floerConformalJetCoeff_add_smul_sub (hJ z hz _ (hseg ν z))
+        (hKs z hz _ (hseg ν z)) (hKt z hz _ (hseg ν z)) (hu z hz) (hu' z hz) (hρ z hz)
+        (hρp z hz))
+      (((continuous_subtypeVal.comp continuous_projIcc).continuousAt.comp
+        continuousAt_fst).prodMk continuousAt_snd)
+  -- Off `K` the members agree with `u` nearby, so the coefficient fields do not depend on `ν`.
+  have hoff (ν ν' : ℝ) (z : ℝ × ℝ) (hz : z ∈ U) (hzK : z ∉ K) : M ν' z = M ν z := by
+    have hvE (ν : ℝ) : u + c ν • (u' - u) =ᶠ[𝓝 z] u :=
+      (hu'u z hz hzK).mono fun w hw ↦ by simp [hw]
+    exact (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν')).trans
+      (ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ (hvE ν)).symm
+  rw [← continuousOn_univ]
+  simp only [floerConformalSobolevOperator_def]
+  exact (continuousOn_jetOperator (fun ν _ ↦ hM ν) fun ν _ ↦
+    tendsto_nhdsWithin_of_tendsto_nhds (tendsto_eLpNorm_top_sub_of_continuousAt_of_eq
+      (μ := volume) (M := M) hU hK (.of_forall fun ν' ↦ (hM ν').aestronglyMeasurable)
+      (fun z hz ↦ hjoint ν z hz) (.of_forall fun ν' z hz hzK ↦ hoff ν ν' z hz hzK))).clm_comp
+    continuousOn_const
 
 /-- **Peetre's estimate from an energy estimate.** Let the coefficient field of the linearized
 Floer operator `D_u` on the conformal jets of `ρ` be essentially bounded on `U`, let `K ⊆ U` be
@@ -647,5 +755,79 @@ theorem exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_inte
     _ ≤ √(k * (‖D x‖ + ‖R x‖) ^ 2) := Real.sqrt_le_sqrt hx2
     _ = √k * (‖D x‖ + ‖R x‖) := by
       rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+
+/-- **A `J₀`-holomorphic element of `W^{1,2}_0` has vanishing derivatives.** Let `J₀` be an
+`ω`-compatible complex structure, and let the derivative components of an `L²` jet
+`(√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}_0(U, V)` satisfy the Cauchy–Riemann equation `ξ_s + J₀ ξ_t = 0`. Then
+`ξ_s = ξ_t = 0`: the symplectic area `∫_U ω(ξ_s, ξ_t)` of an element of `W^{1,2}_0` vanishes
+(`TauCeti.ConformalSobolev.integral_bilinForm_eq_zero_of_mem_H1`), and here it is the energy
+`∫_U ω(ξ_t, J₀ ξ_t)` of `ξ_t` for the metric `ω(·, J₀ ·)`. -/
+theorem ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero (ω : SymplecticForm V)
+    {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
+    {x : Lp (V × V × V) 2 (volume.restrict U)} (hx : x ∈ H1 V U ρ)
+    (hD : ∀ᵐ z ∂(volume.restrict U), (x z).2.1 + J₀ (x z).2.2 = 0) :
+    ∀ᵐ z ∂(volume.restrict U), (x z).2 = 0 := by
+  have harea := integral_bilinForm_eq_zero_of_mem_H1 ω.isAlt hx
+  -- Along the Cauchy–Riemann equation, `ω(ξ_s, ξ_t) = ω(ξ_t, J₀ ξ_t)`.
+  have hg : (fun z ↦ ω.toBilinForm (x z).2.1 (x z).2.2) =ᵐ[volume.restrict U]
+      fun z ↦ ω.associatedBilinForm J₀ (x z).2.2 (x z).2.2 := by
+    filter_upwards [hD] with z hz
+    rw [eq_neg_of_add_eq_zero_left hz, map_neg, LinearMap.neg_apply, ω.isAlt.neg_eq,
+      associatedBilinForm_apply]
+  rw [integral_congr_ae hg] at harea
+  have hc : MemLp (fun z ↦ (x z).2.2) 2 (volume.restrict U) :=
+    (memLp_congr_ae (((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL x)).1 (Lp.memLp _)
+  have hint : Integrable (fun z ↦ ω.associatedBilinForm J₀ (x z).2.2 (x z).2.2)
+      (volume.restrict U) := by
+    have := ((ω.associatedBilinForm J₀).toContinuousBilinearMap).memLp_of_bilin 1 hc hc
+    simpa [LinearMap.toContinuousBilinearMap_apply, memLp_one_iff_integrable] using this
+  -- The energy of `ξ_t` vanishes, so `ξ_t = 0`, and then `ξ_s = -J₀ ξ_t = 0`.
+  filter_upwards [(integral_eq_zero_iff_of_nonneg
+    (fun z ↦ by simpa using h₀.positive.nonneg (x z).2.2) hint).1 harea, hD] with z hz hz'
+  have hc0 : (x z).2.2 = 0 := h₀.positive.anisotropic _ (by simpa using hz)
+  rw [hc0, map_zero, add_zero] at hz'
+  exact Prod.ext hz' hc0
+
+end TauCeti.SymplecticForm
+
+namespace TauCeti.SymplecticForm
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The Fredholm property and the index along a segment of maps.** Under the hypotheses of
+`continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`, let the realizations
+`D : W^{1,2}_0(U, V) → L²(U, V)` along every member `u + c(ν) (u' - u)` of the segment from `u`
+to `u'` have finite-dimensional kernel and closed range. Then `D_{u'}` is Fredholm exactly when
+`D_u` is, and then the two have the same index: the realizations form a continuous family over the
+connected parameter line. -/
+theorem isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub
+    (ω : SymplecticForm V) {U K : Set (ℝ × ℝ)} (hU : MeasurableSet U) (hK : IsCompact K)
+    {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 1 (uncurry J) (z, y))
+    (hKs : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hu : ∀ z ∈ K, ContDiffAt ℝ 1 u z) (hu' : ∀ z ∈ K, ContDiffAt ℝ 1 u' z)
+    (hρ : ∀ z ∈ K, ContinuousAt ρ z) (hρp : ∀ z ∈ K, 0 < ρ z)
+    (hu'u : ∀ z ∈ U, z ∉ K → u' =ᶠ[𝓝 z] u)
+    (hM : ∀ ν : ℝ, MemLp (ω.floerConformalJetCoeff ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))) ∞ (volume.restrict U))
+    (hker : ∀ ν : ℝ, FiniteDimensional ℝ (ω.floerConformalSobolevOperator U ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))).ker)
+    (hrange : ∀ ν : ℝ, IsClosed ((ω.floerConformalSobolevOperator U ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))).range : Set (Lp V 2 (volume.restrict U)))) :
+    ((ω.floerConformalSobolevOperator U ρ J Ks Kt u').IsFredholm ↔
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm) ∧
+    ((ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm →
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u').index =
+        (ω.floerConformalSobolevOperator U ρ J Ks Kt u).index) := by
+  have hT := ω.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub hU hK hJ hKs hKt hu
+    hu' hρ hρp hu'u hM
+  have hFred := hT.isFredholm_iff_of_preconnectedSpace hker hrange
+  have h0 : u + (projIcc 0 1 zero_le_one (0 : ℝ) : ℝ) • (u' - u) = u := by simp
+  have h1 : u + (projIcc 0 1 zero_le_one (1 : ℝ) : ℝ) • (u' - u) = u' := by simp
+  refine ⟨by simpa only [h0, h1] using hFred 1 0, fun h ↦ ?_⟩
+  have := hT.index_eq_of_preconnectedSpace (fun ν ↦ (hFred ν 0).2 (by rwa [h0])) 1 0
+  rwa [h0, h1] at this
 
 end TauCeti.SymplecticForm

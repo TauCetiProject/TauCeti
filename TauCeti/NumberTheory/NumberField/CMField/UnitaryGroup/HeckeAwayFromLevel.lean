@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.AwayFromLevel
 import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Support
@@ -16,8 +16,9 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Support
 
 At a split place whose spherical subgroup lies in the level, an integral level element
 factors into its component at the pair of conjugate places and a component trivial there.
-This allows one coset sum supported at the split pair to realize the split Hecke operator
-on a whole family of level spaces at once.
+For `j ≤ n`, one coset sum supported at the split pair realizes `T_{w,j}` on a whole family
+of level spaces at once. For `j > n`, the simultaneous operator is zero, rather than the
+operator of the scalar diagonal that `minusculeDiag` gives in this range.
 
 The simultaneous operator is the one in `New.Data.principalHeckeSplit_mem_heckeAlgebra`
 in `grh/src/New/Spanning/Multiplicities/HeckeEigensystems.lean` of
@@ -98,8 +99,9 @@ namespace Subgroup
 universe v
 
 /-- At a split pair disjoint from the designated level places, the operators `T_{w,j}` on
-all `K`-fixed spaces belong to the simultaneous Hecke algebra. The level `K` need only be
-integral at `w` and contain the full spherical subgroup there. -/
+all `K`-fixed spaces belong to the simultaneous Hecke algebra, with `T_{w,j} = 0` above
+rank `n`. The level `K` need only be integral at `w` and contain the full spherical subgroup
+there. -/
 theorem exists_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel {R E : Type*} [CommRing R]
     [Field E] [NumberField E] [IsCMField E] {n : ℕ}
     (K : Subgroup (finiteAdelicUnitaryGroup E (Fin n)))
@@ -112,8 +114,10 @@ theorem exists_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel {R E : Type*} [C
     (ρ : ∀ i, Representation R (finiteAdelicUnitaryGroup E (Fin n)) (V i)) :
     let D := supportedOn E (Fin n) Sᶜ
     ∃ T ∈ K.heckeAlgebraAwayFromLevel D ρ, ∀ i (x : invariants ((ρ i).comp K.subtype)),
-      (T i x : V i) = (ρ i).splitHeckeOperator w hw j x := by
+      (T i x : V i) = if j ≤ n then (ρ i).splitHeckeOperator w hw j x else 0 := by
   intro D
+  by_cases hj : n < j
+  · exact ⟨0, zero_mem _, fun i x ↦ by simp [Nat.not_le.mpr hj]⟩
   let e := ofSplitPlace E (Fin n) w hw
   let H := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
   let C := K ⊓ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
@@ -127,7 +131,8 @@ theorem exists_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel {R E : Type*} [C
   have hcomp : ∀ c ∈ C, ∀ z, Commute c (f z : _) :=
     fun _ hc z ↦ commute_ofSplitPlace hw (Subgroup.mem_inf.mp hc).2 z
   have hk : H.map (D.subtype.comp f) ⊔ C = K := by
-    rw [he, ← sphericalSubgroup_def]
+    rw [he]
+    change sphericalSubgroup E (Fin n) w hw ⊔ C = K
     exact (eq_sphericalSubgroup_sup_inf_supportedOn hw hK hwK).symm
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
   let π := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
@@ -142,7 +147,7 @@ theorem exists_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel {R E : Type*} [C
       (minusculeDiag π n j))
   refine ⟨fun i ↦ K.sphericalAction D (ρ i) a,
     mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨a, fun _ ↦ rfl⟩, fun i x ↦ ?_⟩
-  rw [splitHeckeOperator_eq hw _ (π := π) hϖ (by rfl)]
+  rw [ite_eq_left (Nat.le_of_not_gt hj), splitHeckeOperator_eq hw _ (π := π) hϖ (by rfl)]
   exact ha (ρ i) x
 
 end Subgroup
