@@ -11,7 +11,6 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
-public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 public import TauCeti.Topology.Algebra.MvPolynomial.HomogeneousSubmodule
 public import TauCeti.Topology.Algebra.Projectivization
 

@@ -12,8 +12,9 @@ public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 # Zero loci of polynomials are closed
 
 The level-set zero locus `TauCeti.affineZeroLocus p` of a family of polynomials
-`p : ι → R[X_σ]`, defined in `TauCeti.RingTheory.MvPolynomial.ZeroLocus`, is closed in a
-topological semiring with closed points, since evaluating a polynomial is continuous.
+`p : ι → R[X_σ]`, defined in `TauCeti.RingTheory.MvPolynomial.ZeroLocus`, is closed in the
+product space `σ → R` whenever `R` is a commutative topological semiring in which `{0}` is closed,
+since evaluating a polynomial is continuous.
 
 Let `K` be a field with a topology in which the ring operations are continuous and points are
 closed, such as `ℝ`, `ℂ` or a `p`-adic field, and let `k` be a field with `K` a `k`-algebra. The
@@ -24,7 +25,8 @@ vanishing ideal: a polynomial identity holding on a set also holds on its closur
 
 ## Main results
 
-* `TauCeti.isClosed_affineZeroLocus`: the level-set zero locus is closed.
+* `TauCeti.isClosed_affineZeroLocus`: the level-set zero locus is closed in `σ → R` when `{0}` is
+  closed in `R`.
 * `MvPolynomial.isClosed_zeroLocus`: zero loci are closed.
 * `MvPolynomial.closure_subset_zeroLocus_vanishingIdeal`: the closure of a set lies in the zero
   locus of its vanishing ideal.
@@ -36,11 +38,13 @@ open MvPolynomial
 
 namespace TauCeti
 
-/-- The common zero set of a family of polynomials is closed. -/
+/-- Over a commutative topological semiring `R` in which `{0}` is closed, the common zero set of
+a family of polynomials is closed in the product space `σ → R`. -/
 theorem isClosed_affineZeroLocus {R σ ι : Type*} [CommSemiring R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] [T1Space R] (p : ι → MvPolynomial σ R) :
-    IsClosed (affineZeroLocus p) :=
-  isClosed_singleton.preimage (continuous_pi fun i ↦ continuous_eval (p i))
+    [IsTopologicalSemiring R] (p : ι → MvPolynomial σ R) (h0 : IsClosed ({0} : Set R)) :
+    IsClosed (affineZeroLocus p) := by
+  rw [affineZeroLocus_def, ← Set.univ_pi_singleton]
+  exact (isClosed_set_pi fun _ _ ↦ h0).preimage (continuous_pi fun i ↦ continuous_eval (p i))
 
 end TauCeti
 
@@ -54,7 +58,7 @@ ideal of polynomials is closed. -/
 theorem isClosed_zeroLocus (I : Ideal (MvPolynomial σ k)) : IsClosed (zeroLocus K I) := by
   have hI : zeroLocus K I = TauCeti.affineZeroLocus fun p : I ↦ map (algebraMap k K) p := by
     rw [TauCeti.affineZeroLocus_map_eq_zeroLocus, Subtype.range_coe, Ideal.span_eq]
-  exact hI ▸ TauCeti.isClosed_affineZeroLocus _
+  exact hI ▸ TauCeti.isClosed_affineZeroLocus _ isClosed_singleton
 
 /-- In a field with continuous ring operations and closed points, the closure of a set of points
 lies in its Zariski closure, the zero locus of its vanishing ideal. -/

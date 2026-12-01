@@ -54,9 +54,11 @@ variable {p : ι → MvPolynomial σ R}
 theorem affineZeroLocus_def : affineZeroLocus p = (fun x i ↦ eval x (p i)) ⁻¹' {0} :=
   rfl
 
+/-- A point lies in the level-set zero locus of a family of polynomials exactly when every
+polynomial of the family vanishes at it. -/
 @[simp]
-theorem mem_affineZeroLocus {x : σ → R} : x ∈ affineZeroLocus p ↔ ∀ i, eval x (p i) = 0 :=
-  funext_iff
+theorem mem_affineZeroLocus {x : σ → R} : x ∈ affineZeroLocus p ↔ ∀ i, eval x (p i) = 0 := by
+  simp only [affineZeroLocus_def, mem_preimage, mem_singleton_iff, funext_iff, Pi.zero_apply]
 
 end CommSemiring
 
