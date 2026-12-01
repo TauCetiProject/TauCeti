@@ -22,7 +22,7 @@ over a measurable set `A` is a vector `x ∈ X` with `ℓ x = ∫ s in A, ℓ (f
 
 On an arbitrary measure space it suffices to find weak set integrals over the measurable sets on
 which `μ` is σ-finite (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_sigmaFinite`).
-Neither measurability of `f` nor completeness of `X` is needed. Equivalently, `f` is Pettis
+Neither measurability of `f` nor completeness of `X` is needed. Consequently, `f` is Pettis
 integrable as soon as, for every scalar `g` in the support-restricted space
 `TauCeti.linftySigma 𝕜 𝕜 μ`, the functional `ℓ ↦ ∫ s, g s * ℓ (f s) ∂μ` on the dual is evaluation
 at a vector of `X` (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma`): the
