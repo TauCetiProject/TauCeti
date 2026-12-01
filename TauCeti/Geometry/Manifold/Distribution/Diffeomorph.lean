@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
 /-!
 # Transport of distributions through diffeomorphisms
@@ -32,8 +33,8 @@ with the special case `TauCeti.IsContMDiffDistribution.comap_mfderiv` of a diffe
 conversely a distribution whose pullback along a surjective local diffeomorphism is `C^m` is itself
 `C^m` (`TauCeti.IsContMDiffDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`), as local
 inverses pull the pullback back to it.
-In particular the restriction of a `C^m` distribution to an open subset is `C^m`
-(`TauCeti.IsContMDiffDistribution.comp_subtypeVal`).
+In particular the restriction of a `C^m` distribution to an open subset, its pullback along the
+inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`).
 When `D x` is the preimage of `D' (f x)` under the differential of a local diffeomorphism `f` at
 `x`, the differential restricts to a linear equivalence `D x ≃ D' (f x)`
 (`IsLocalDiffeomorphAt.mfderivRestrictEquiv`) and induces one of normal spaces
@@ -192,15 +193,25 @@ theorem IsContMDiffDistribution.comap_mfderiv {m : ℕ∞ω} {k : ℕ}
       (fun x ↦ (D' (h x)).comap (mfderiv I J h x).toLinearMap) :=
   hD'.comap_mfderiv_of_isLocalDiffeomorph h.isLocalDiffeomorph hmn
 
-/-- **Restriction of a distribution to an open subset.** The restriction `x ↦ D x` of a `C^m`
-distribution of rank `k` to an open subset `U` is a `C^m` distribution of rank `k` on `U`, the
-tangent spaces of `U` being those of `M`. -/
-theorem IsContMDiffDistribution.comp_subtypeVal {m : ℕ∞ω} {k : ℕ}
+omit [CompleteSpace E] in
+/-- **Restriction of a distribution to an open subset.** For an open subset `U` of `M`, the pullback
+`x ↦ (dι_x)⁻¹ (D x)` of a `C^m` distribution `D` of rank `k` along the inclusion `ι : U → M` is a
+`C^m` distribution of rank `k` on `U`. As `dι_x` is the identity of the common tangent space
+(`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`, and a local
+frame of `D` restricts to one of it. -/
+theorem IsContMDiffDistribution.comap_mfderiv_subtypeVal {m : ℕ∞ω} {k : ℕ}
     (hD : IsContMDiffDistribution I m k D) (U : TopologicalSpace.Opens M) :
-    IsContMDiffDistribution I m k (fun x : U ↦ D x) := by
-  rw [show (fun x : U ↦ D x) = fun x : U ↦ (D x).comap (mfderiv I I Subtype.val x).toLinearMap from
-    funext fun x ↦ (Submodule.comap_mfderiv_subtype_val (D x)).symm]
-  exact hD.comap_mfderiv_of_isLocalDiffeomorph isLocalDiffeomorph_subtype_val le_rfl
+    IsContMDiffDistribution I m k
+      (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) := by
+  rw [show (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) =
+    fun x : U ↦ D x from funext fun x ↦ Submodule.comap_mfderiv_subtype_val (D x)]
+  refine isContMDiffDistribution_iff.2 fun x ↦ ?_
+  obtain ⟨W, hW, hxW, X, hX⟩ := isContMDiffDistribution_iff.1 hD x
+  refine ⟨Subtype.val ⁻¹' W, hW.preimage continuous_subtypeVal, hxW, fun j y ↦ X j y,
+    ⟨fun j y hy ↦ ?_, fun hy ↦ hX.linearIndependent hy, fun hy ↦ hX.span_eq hy⟩⟩
+  exact (Manifold.contMDiffAt_tangentBundle_opens_iff (g := id) (V := fun y : U ↦ X j y)).2
+    (((hX.contMDiffOn j).contMDiffAt (hW.mem_nhds hy)).comp y
+      contMDiff_subtypeVal.contMDiffAt) |>.contMDiffWithinAt
 
 omit [CompleteSpace E] in
 /-- **Descent of a distribution along a surjective local diffeomorphism.** Let `f` be a surjective
