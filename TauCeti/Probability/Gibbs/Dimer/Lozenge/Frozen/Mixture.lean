@@ -134,13 +134,10 @@ theorem eq_of_ae_exists_eq_decide_k_eq_of_lozengeSlope_eq {ν : Measure (TriEdge
     · simp only [Fin.reduceFinMk, Fin.isValue]
       linarith
   rw [eq_sum_smul_dirac_decide_k_eq hμ, eq_sum_smul_dirac_decide_k_eq hν]
-  refine Finset.sum_congr rfl fun k _ => ?_
+  refine Finset.sum_congr rfl fun k _ => congrArg (· • _) ?_
   rw [measure_singleton_decide_k_eq_of_ae_exists_eq_decide_k_eq hμ,
-    measure_singleton_decide_k_eq_of_ae_exists_eq_decide_k_eq hν,
-    ← ENNReal.ofReal_toReal (measure_ne_top μ _), ← ENNReal.ofReal_toReal (measure_ne_top ν _)]
-  have hk := hdens k
-  rw [lozengeEdgeDensity_def, lozengeEdgeDensity_def, measureReal_def, measureReal_def] at hk
-  rw [hk]
+    measure_singleton_decide_k_eq_of_ae_exists_eq_decide_k_eq hν, ← measureReal_eq_measureReal_iff]
+  simpa [lozengeEdgeDensity_def] using hdens k
 
 /-- **Mixtures of frozen point masses are extreme in their slope fibres.** A probability measure
 carried by the frozen tilings is an extreme point of the set of the measures of `𝒢_inv` with the
@@ -185,7 +182,7 @@ theorem not_ergodicVAdd_of_ae_exists_eq_decide_k_eq [IsProbabilityMeasure μ]
   rw [Fin.sum_univ_three] at hsum
   simp only [Ne, Prod.ext_iff, lozengeSlope_fst, lozengeSlope_snd] at h₀ h₁ h₂
   rcases h01 0 with a | a <;> rcases h01 1 with b | b <;> rcases h01 2 with c | c <;>
-    revert hsum h₀ h₁ h₂ <;> simp only [a, b, c] <;> norm_num
+    simp_all
 
 end Frozen
 
