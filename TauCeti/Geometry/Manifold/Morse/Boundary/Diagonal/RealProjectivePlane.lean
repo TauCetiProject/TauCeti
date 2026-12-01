@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Cohomology
 public import TauCeti.Geometry.Manifold.Morse.Stable.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Projectivization.Map
-import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 import TauCeti.Algebra.Homology.ModuleCat.Bilinear
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Morse.Stable.Diffeomorph
+import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
 # The mod-two Morse cup product of the real projective plane
@@ -54,7 +53,8 @@ a Morse–Smale triple
 
 **The square.** The only Y-flow line from the maximum `[e₂]` of `f` to the saddles of the leaves
 is the constant one at `[e₂]`, the intersection of the two lines
-(`TauCeti.IsAdaptedPseudoGradient.morseYSlice_mpullback_shearDiffeomorph`). A nonzero cocycle
+(`TauCeti.IsAdaptedPseudoGradient.morseYSlice_mpullback_shearDiffeomorph_eq_singleton`). A nonzero
+cocycle
 of degree one takes the value `1` at the only saddle, and the mod-two Morse boundary of `f`
 vanishes, so no coboundary of degree two is nonzero at `[e₂]`. Hence the cup product of nonzero
 classes of degree one is nonzero
@@ -67,11 +67,9 @@ dimension, where every cup product vanishes
 
 * `TauCeti.shearFinThree`: the shear `v ↦ (v 0 + a v 1, v 1 + a v 2, v 2)` of `ℝ³`.
 * `TauCeti.shearDiffeomorph`: the projective shear of `ℝℙ²` it induces.
-* `TauCeti.IsAdaptedPseudoGradient.isMorseSmale_projectiveMomentFunction_comp_real`: every
-  pseudo-gradient adapted to the moment function composed with a diffeomorphism is Morse–Smale.
 * `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleTriple_mpullback_shearDiffeomorph`: the
   root `X` and its pullbacks along the shears for `a = 1` and `a = -1` form a Morse–Smale triple.
-* `TauCeti.IsAdaptedPseudoGradient.morseYSlice_mpullback_shearDiffeomorph`: the
+* `TauCeti.IsAdaptedPseudoGradient.morseYSlice_mpullback_shearDiffeomorph_eq_singleton`: the
   Y-slice from the maximum to the two saddles is the maximum.
 * `IsMorseSmaleTriple.morseCohomologyCupProduct_ne_zero_shearDiffeomorph`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: the cup product of nonzero classes of degree one is nonzero.
@@ -221,75 +219,13 @@ private theorem shearDiffeomorph_mk_single_two_ne {a : ℝ} (ha : a ≠ 0) :
   simp at h1
   exact ha h1.symm
 
+/-- Every index of `Fin 3` is `0`, `1` or `2`: the case split over the three coordinate points. -/
+private theorem eq_zero_or_eq_one_or_eq_two_fin_three (l : Fin 3) : l = 0 ∨ l = 1 ∨ l = 2 := by
+  revert l; decide
+
 variable {w : Fin 3 → ℝ}
 
-/-- A critical point `z` of `f ∘ σₐ` is sent by `σₐ` to a coordinate point. -/
-private theorem exists_shearDiffeomorph_eq_mk_single (hw : Injective w) (a : ℝ)
-    {z : ℙ ℝ (Fin 3 → ℝ)}
-    (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ)
-      (projectiveMomentFunction ℝ w ∘ shearDiffeomorph a) z = 0) :
-    ∃ l, shearDiffeomorph a z = mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp) := by
-  have h : shearDiffeomorph a z ∈
-      criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) :=
-    (criticalPointsEquivOfComp (σ := shearDiffeomorph a) rfl
-      ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 hz⟩).property
-  rw [criticalPoints_projectiveMomentFunction hw] at h
-  obtain ⟨l, hl⟩ := h
-  exact ⟨l, hl.symm⟩
-
-/-- The Morse index of `f ∘ σₐ` at a point sent to `[eₗ]` is the index of `f` at `[eₗ]`, that is
-`l` for increasing weights. -/
-private theorem manifoldMorseIndex_comp_shearDiffeomorph (hw : StrictMono w) (a : ℝ)
-    {z : ℙ ℝ (Fin 3 → ℝ)} {l : Fin 3}
-    (hz : shearDiffeomorph a z = mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) :
-    manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ)
-      (projectiveMomentFunction ℝ w ∘ shearDiffeomorph a) z = l := by
-  rw [((shearDiffeomorph a).isLocalDiffeomorph z).manifoldMorseIndex_comp
-    (by simp) ((contMDiff_projectiveMomentFunction w).contMDiffAt)
-    (hz ▸ mk_single_mem_criticalPoints_projectiveMomentFunction w l), hz,
-    manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw, finrank_self, one_mul]
-
 namespace IsAdaptedPseudoGradient
-
-/-! ### Pseudo-gradients of moment functions composed with diffeomorphisms -/
-
-/-- **The moment function of `ℝℙ²` composed with a diffeomorphism is Morse–Smale for every
-pseudo-gradient.** For distinct weights and a diffeomorphism `σ` of `ℝℙ²`, the function `f ∘ σ` has
-a single critical point whose index is neither `0` nor `2`, the preimage of the saddle of `f`. -/
-theorem isMorseSmale_projectiveMomentFunction_comp_real (hw : Injective w)
-    (σ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ))
-    {Y : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
-    (hY : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w ∘ σ) Y) : hY.IsMorseSmale := by
-  have hf := isMorse_projectiveMomentFunction (𝕜 := ℝ) hw
-  refine IsMorseSmale.of_subsingleton ((isMorse_comp_diffeomorph_iff σ).2 hf) ?_
-  rintro x ⟨hx, hx0, hx2⟩ y ⟨hy, hy0, hy2⟩
-  -- `σ` matches the critical points of `f ∘ σ` with those of `f`, keeping their indices.
-  have hcrit (z : ℙ ℝ (Fin 3 → ℝ))
-      (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ) z = 0) :
-      σ z ∈ criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) :=
-    (criticalPointsEquivOfComp (σ := σ) rfl
-      ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 hz⟩).property
-  have hind (z : ℙ ℝ (Fin 3 → ℝ))
-      (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ) z = 0) :
-      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z =
-        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) (σ z) :=
-    (σ.isLocalDiffeomorph z).manifoldMorseIndex_comp (by simp)
-      ((contMDiff_projectiveMomentFunction w).contMDiffAt) (hcrit z hz)
-  rw [finrank_fin_fun] at hx2 hy2
-  have hsub := subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 1
-  have hle (z : ℙ ℝ (Fin 3 → ℝ)) :
-      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) z ≤ 2 :=
-    manifoldMorseIndex_le_finrank.trans_eq (finrank_fin_fun ℝ)
-  have h1 (z : ℙ ℝ (Fin 3 → ℝ))
-      (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ) z = 0)
-      (hz0 : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z ≠ 0)
-      (hz2 : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z ≠ 2) :
-      σ z ∈ {x | mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) x = 0 ∧
-        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x = 1} := by
-    rw [hind z hz] at hz0 hz2
-    have := hle (σ z)
-    exact ⟨mem_criticalPoints_iff_mfderiv_eq_zero.1 (hcrit z hz), by omega⟩
-  exact σ.injective (hsub (h1 x hx hx0 hx2) (h1 y hy hy0 hy2))
 
 /-! ### The stable and unstable manifolds of the shears -/
 
@@ -299,20 +235,6 @@ variable {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 →
   (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
   (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
     mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
-
-/-- The stable manifolds of `σₐ^* X` are the preimages under `σₐ` of those of `X`. -/
-private theorem mem_stableSet_mpullback_iff (a : ℝ) {b y : ℙ ℝ (Fin 3 → ℝ)} :
-    y ∈ (hX.mpullback (shearDiffeomorph a)).flow.stableSet b ↔
-      shearDiffeomorph a y ∈ hX.flow.stableSet (shearDiffeomorph a b) := by
-  rw [← preimage_stableSet_diffeomorph (hX.mpullback (shearDiffeomorph a)) hX
-    (fun y ↦ (shearDiffeomorph a).mfderiv_apply_mpullback (by simp) X y) b, mem_preimage]
-
-/-- The unstable manifolds of `σₐ^* X` are the preimages under `σₐ` of those of `X`. -/
-private theorem mem_unstableSet_mpullback_iff (a : ℝ) {b y : ℙ ℝ (Fin 3 → ℝ)} :
-    y ∈ (hX.mpullback (shearDiffeomorph a)).flow.unstableSet b ↔
-      shearDiffeomorph a y ∈ hX.flow.unstableSet (shearDiffeomorph a b) := by
-  rw [← preimage_unstableSet_diffeomorph (hX.mpullback (shearDiffeomorph a)) hX
-    (fun y ↦ (shearDiffeomorph a).mfderiv_apply_mpullback (by simp) X y) b, mem_preimage]
 
 /-- For increasing weights, `[e₀]` is the minimum. -/
 private theorem lt_apply_zero_of_ne (hw : StrictMono w) {l : Fin 3} (hl : l ≠ 0) : w 0 < w l :=
@@ -332,7 +254,7 @@ private theorem notMem_affineOpen_zero_of_mem_stableSet_mpullback (hw : StrictMo
     (hy : y ∈ (hX.mpullback (shearDiffeomorph a)).flow.stableSet b) :
     shearDiffeomorph a y ∉ affineOpen 0 :=
   hX.notMem_affineOpen_of_mem_stableSet_projectiveMomentFunction_real hXε hw.injective
-    (fun _ hl ↦ lt_apply_zero_of_ne hw hl) hb ((mem_stableSet_mpullback_iff hX a).1 hy)
+    (fun _ hl ↦ lt_apply_zero_of_ne hw hl) hb (by rwa [stableSet_mpullback hX, mem_preimage] at hy)
 
 /-- The stable manifold of the minimum of `f ∘ σₐ` is open: its tangent spaces are everything. -/
 private theorem span_mtangentConeAt_stableSet_mpullback_eq_top (hw : StrictMono w) (a : ℝ)
@@ -343,7 +265,8 @@ private theorem span_mtangentConeAt_stableSet_mpullback_eq_top (hw : StrictMono 
       ((hX.mpullback (shearDiffeomorph a)).flow.stableSet b) y) = ⊤ := by
   have h := finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex
     (hX.mpullback (shearDiffeomorph a)) hy
-  rw [manifoldMorseIndex_comp_shearDiffeomorph hw a hb] at h
+  rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single _ hb,
+    manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw] at h
   exact Submodule.eq_top_of_finrank_eq (by simpa using h)
 
 /-- The stable manifold of the saddle of `f ∘ σₐ` is one-dimensional. -/
@@ -355,7 +278,8 @@ private theorem finrank_span_mtangentConeAt_stableSet_mpullback (hw : StrictMono
       ((hX.mpullback (shearDiffeomorph a)).flow.stableSet b) y)) = 1 := by
   have h := finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex
     (hX.mpullback (shearDiffeomorph a)) hy
-  rw [manifoldMorseIndex_comp_shearDiffeomorph hw a hb, finrank_fin_fun] at h
+  rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single _ hb,
+    manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw, finrank_fin_fun] at h
   simpa using h
 
 /-- The stable manifold of the maximum of `f ∘ σₐ` is the maximum. -/
@@ -368,17 +292,10 @@ private theorem eq_of_mem_stableSet_mpullback (hw : StrictMono w) (a : ℝ)
     (hX.mpullback (shearDiffeomorph a)).mfderiv_eq_zero_of_mem_stableSet hy
   rw [(hX.mpullback (shearDiffeomorph a)).stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
     hcrit (by
-    rw [manifoldMorseIndex_comp_shearDiffeomorph hw a hb, finrank_fin_fun]; rfl)] at hy
+    rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single _ hb,
+      manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw]
+    simp)] at hy
   exact hy
-
-/-- The preimage `σₐ⁻¹ [eₗ]` of a coordinate point is a critical point of `f ∘ σₐ`. -/
-private theorem mfderiv_comp_shearDiffeomorph_symm (a : ℝ) (l : Fin 3) :
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph a)
-      ((shearDiffeomorph a).symm (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp))) =
-      0 :=
-  mem_criticalPoints_iff_mfderiv_eq_zero.1
-    ((criticalPointsEquivOfComp (σ := shearDiffeomorph a) rfl).symm
-      ⟨_, mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w l⟩).property
 
 include hXε in
 /-- **Transversality at the saddle of a leaf.** The saddle `q = σₐ⁻¹ [e₁]` of `f ∘ σₐ` lies on the
@@ -405,8 +322,8 @@ private theorem span_mtangentConeAt_unstableSet_sup_stableSet_mpullback (hw : St
   have hsub : (hX.mpullback (shearDiffeomorph a)).flow.unstableSet q ⊆
       hX.flow.unstableSet (Projectivization.mk ℝ (Pi.single 1 1 : Fin 3 → ℝ) (by simp)) := by
     intro z hz
-    have hσz := (mem_unstableSet_mpullback_iff hX a).1 hz
-    rw [hσq] at hσz
+    have hσz := hz
+    rw [unstableSet_mpullback hX, mem_preimage, hσq] at hσz
     have hz2 : z ∉ affineOpen 2 := by
       rw [← shearDiffeomorph_mem_affineOpen_two_iff a]
       exact hX.notMem_affineOpen_of_mem_unstableSet_projectiveMomentFunction_real hXε
@@ -415,7 +332,7 @@ private theorem span_mtangentConeAt_unstableSet_sup_stableSet_mpullback (hw : St
     obtain ⟨c, hc, hzc⟩ := hX.exists_mem_unstableSet z
     obtain ⟨l, rfl⟩ :=
       exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective hc
-    rcases (show l = 0 ∨ l = 1 ∨ l = 2 by fin_cases l <;> simp) with rfl | rfl | rfl
+    rcases eq_zero_or_eq_one_or_eq_two_fin_three l with rfl | rfl | rfl
     · -- From the minimum only the minimum comes, and `σₐ` fixes it.
       rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf
         (mfderiv_projectiveMomentFunction_mk_single_eq_zero 0) (by simpa using hind 0)] at hzc
@@ -429,17 +346,19 @@ private theorem span_mtangentConeAt_unstableSet_sup_stableSet_mpullback (hw : St
       exact absurd hzc hz2
   have hqq : q ∈ (hX.mpullback (shearDiffeomorph a)).flow.unstableSet q :=
     ((hX.mpullback (shearDiffeomorph a)).mem_unstableSet_inter_stableSet_self
-      (mfderiv_comp_shearDiffeomorph_symm a 1)).1
+      (mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero _ 1)).1
   -- Both unstable manifolds are one-dimensional at `q`, so they have the same tangent space.
   have h₁ := (hX.mpullback (shearDiffeomorph a)).finrank_span_mtangentConeAt_unstableSet hfσ hqq
-  rw [manifoldMorseIndex_comp_shearDiffeomorph hw a hσq] at h₁
+  rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single _ hσq,
+    manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw] at h₁
   have h₂ := hX.finrank_span_mtangentConeAt_unstableSet hf (hsub hqq)
   rw [hind] at h₂
   have heq := Submodule.eq_of_le_of_finrank_eq (Submodule.span_mono (mtangentConeAt_mono hsub q))
     (h₁.trans (by simpa using h₂.symm))
   rw [← heq]
   exact span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_self
-    (hX.mpullback (shearDiffeomorph a)) hfσ (mfderiv_comp_shearDiffeomorph_symm a 1)
+    (hX.mpullback (shearDiffeomorph a)) hfσ
+    (mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero _ 1)
 
 include hXε in
 /-- At `[e₂]`, read in the affine chart at `2`, the stable manifold of a critical point of `f ∘ σₐ`
@@ -459,10 +378,7 @@ private theorem span_mtangentConeAt_stableSet_mpullback_le_ker (hw : StrictMono 
   have h := notMem_affineOpen_zero_of_mem_stableSet_mpullback hX hXε hw a hb hz
   rw [coe_affineOpenPartialHomeomorph_symm, affineChart_symm_apply,
     shearDiffeomorph_mk_notMem_affineOpen_zero_iff] at h
-  have h0 : Fin.insertNth (α := fun _ ↦ ℝ) (2 : Fin 3) 1 z 0 = z 0 := rfl
-  have h1 : Fin.insertNth (α := fun _ ↦ ℝ) (2 : Fin 3) 1 z 1 = z 1 := rfl
-  rw [h0, h1] at h
-  simpa using h
+  simpa [Fin.insertNth_apply_below] using h
 
 include hXε in
 /-- **Transversality at the maximum of the root.** The stable manifolds of the saddles of the two
@@ -524,7 +440,7 @@ private theorem shearDiffeomorph_mk_single_two_mem_stableSet (hw : StrictMono w)
     (shearDiffeomorph a (Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp)))
   obtain ⟨l, rfl⟩ :=
     exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective hc
-  rcases (show l = 0 ∨ l = 1 ∨ l = 2 by fin_cases l <;> simp) with rfl | rfl | rfl
+  rcases eq_zero_or_eq_one_or_eq_two_fin_three l with rfl | rfl | rfl
   · rw [hX.stableSet_mk_single_projectiveMomentFunction_real hXε hw.injective
       (fun _ hl ↦ lt_apply_zero_of_ne hw hl)] at hzc
     exact absurd hzc (shearDiffeomorph_mk_single_two_notMem_affineOpen_zero a)
@@ -533,13 +449,6 @@ private theorem shearDiffeomorph_mk_single_two_mem_stableSet (hw : StrictMono w)
       (mfderiv_projectiveMomentFunction_mk_single_eq_zero 2)
       (by rw [manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw]; simp)] at hzc
     exact absurd hzc (shearDiffeomorph_mk_single_two_ne ha)
-
-/-- A critical point of `f ∘ σₐ` lies only on its own stable manifold for `σₐ^* X`. -/
-private theorem eq_of_mem_stableSet_mpullback_of_mfderiv_eq_zero (a : ℝ) {b y : ℙ ℝ (Fin 3 → ℝ)}
-    (hy : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph a) y = 0)
-    (hyb : y ∈ (hX.mpullback (shearDiffeomorph a)).flow.stableSet b) : b = y :=
-  by_contra fun hne ↦ disjoint_left.1 (Flow.disjoint_stableSet hne) hyb
-    ((hX.mpullback (shearDiffeomorph a)).mem_unstableSet_inter_stableSet_self hy).2
 
 include hXε in
 /-- A point on the line `v 2 = 0` flowing under `σₐ^* X` to a critical point other than the minimum
@@ -558,9 +467,10 @@ private theorem eq_symm_of_mem_stableSet_mpullback (hw : StrictMono w) (a : ℝ)
   have hy : y = (shearDiffeomorph a).symm
       (Projectivization.mk ℝ (Pi.single 1 1 : Fin 3 → ℝ) (by simp)) := by
     rw [← hσy, Diffeomorph.symm_apply_apply]
-  refine ⟨hy, (eq_of_mem_stableSet_mpullback_of_mfderiv_eq_zero hX a ?_ hyb).trans hy⟩
+  refine ⟨hy, ((hX.mpullback (shearDiffeomorph a)).eq_of_mem_stableSet_of_mfderiv_eq_zero ?_
+    hyb).symm.trans hy⟩
   rw [hy]
-  exact mfderiv_comp_shearDiffeomorph_symm a 1
+  exact mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero _ 1
 
 /-- A leaf `σₐ^* X`, `a ≠ 0`, whose stable manifold of a critical point `b` other than its minimum
 contains `[e₂]`, ends at its saddle: its maximum `σₐ⁻¹ [e₂]` is not `[e₂]`. -/
@@ -569,8 +479,9 @@ private theorem eq_one_of_mk_single_two_mem_stableSet_mpullback (hw : StrictMono
     (hlb : shearDiffeomorph a b = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp))
     (hb : (Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp)) ∈
       (hX.mpullback (shearDiffeomorph a)).flow.stableSet b) : l = 1 := by
-  rcases (show l = 1 ∨ l = 2 by fin_cases l <;> simp_all) with h1 | rfl
-  · exact h1
+  rcases eq_zero_or_eq_one_or_eq_two_fin_three l with rfl | rfl | rfl
+  · exact absurd rfl hl
+  · rfl
   obtain rfl := eq_of_mem_stableSet_mpullback hX hw a hlb hb
   exact absurd hlb (shearDiffeomorph_mk_single_two_ne ha)
 
@@ -667,11 +578,11 @@ theorem isMorseSmaleTriple_mpullback_shearDiffeomorph (hw : StrictMono w) :
   -- The critical points at the ends of the three edges are coordinate points, up to the shears.
   obtain ⟨lp, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective
     (hX.mfderiv_eq_zero_of_mem_unstableSet hyp)
-  obtain ⟨lb, hlb⟩ := exists_shearDiffeomorph_eq_mk_single hw.injective 1
-    ((hX.mpullback (shearDiffeomorph 1)).mfderiv_eq_zero_of_mem_stableSet hyb)
-  obtain ⟨lc, hlc⟩ := exists_shearDiffeomorph_eq_mk_single hw.injective (-1)
-    ((hX.mpullback (shearDiffeomorph (-1))).mfderiv_eq_zero_of_mem_stableSet hyc)
-  rcases (show lp = 0 ∨ lp = 1 ∨ lp = 2 by fin_cases lp <;> simp) with rfl | rfl | rfl
+  obtain ⟨lb, hlb⟩ := exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero _
+    hw.injective ((hX.mpullback (shearDiffeomorph 1)).mfderiv_eq_zero_of_mem_stableSet hyb)
+  obtain ⟨lc, hlc⟩ := exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero _
+    hw.injective ((hX.mpullback (shearDiffeomorph (-1))).mfderiv_eq_zero_of_mem_stableSet hyc)
+  rcases eq_zero_or_eq_one_or_eq_two_fin_three lp with rfl | rfl | rfl
   · -- The root starts at the minimum `[e₀]`, fixed by the shears: both leaves end at minima,
     -- whose stable manifolds are open.
     rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf
@@ -704,7 +615,7 @@ include hXε in
 `σ₁^* X` and `σ₋₁^* X`, the only Y-flow line from the maximum `[e₂]` of `f` to the saddles
 `σ₁⁻¹ [e₁]` and `σ₋₁⁻¹ [e₁]` is the constant one at `[e₂]`: the stable manifolds of the two saddles
 lie on the lines `v 0 + v 1 = 0` and `v 0 - v 1 = 0`, which meet at `[e₂]`. -/
-theorem morseYSlice_mpullback_shearDiffeomorph (hw : StrictMono w) :
+theorem morseYSlice_mpullback_shearDiffeomorph_eq_singleton (hw : StrictMono w) :
     hX.morseYSlice (hX.mpullback (shearDiffeomorph 1)) (hX.mpullback (shearDiffeomorph (-1)))
       (Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp))
       ((shearDiffeomorph 1).symm (Projectivization.mk ℝ (Pi.single 1 1 : Fin 3 → ℝ) (by simp)))
@@ -725,9 +636,9 @@ theorem morseYSlice_mpullback_shearDiffeomorph (hw : StrictMono w) :
   · rintro rfl
     refine ⟨(hX.mem_unstableSet_inter_stableSet_self
       (mfderiv_projectiveMomentFunction_mk_single_eq_zero 2)).1, ?_, ?_⟩
-    · rw [mem_stableSet_mpullback_iff hX, Diffeomorph.apply_symm_apply]
+    · rw [stableSet_mpullback hX, mem_preimage, Diffeomorph.apply_symm_apply]
       exact shearDiffeomorph_mk_single_two_mem_stableSet hX hXε hw one_ne_zero
-    · rw [mem_stableSet_mpullback_iff hX, Diffeomorph.apply_symm_apply]
+    · rw [stableSet_mpullback hX, mem_preimage, Diffeomorph.apply_symm_apply]
       exact shearDiffeomorph_mk_single_two_mem_stableSet hX hXε hw (by norm_num)
 
 /-- The saddle `σₐ⁻¹ [e₁]` is the only critical point of index `1` of `f ∘ σₐ`. -/
@@ -745,31 +656,21 @@ private theorem exists_forall_eq_manifoldMorseIndex_comp_shearDiffeomorph_eq_one
       (q : ℙ ℝ (Fin 3 → ℝ)) =
         (shearDiffeomorph a).symm
           (Projectivization.mk ℝ (Pi.single 1 1 : Fin 3 → ℝ) (by simp)) := by
-    obtain ⟨l, hl⟩ := exists_shearDiffeomorph_eq_mk_single hw.injective a
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.val.property)
+    obtain ⟨l, hl⟩ := exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero _
+      hw.injective (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.val.property)
     have h1 := q.property
-    rw [manifoldMorseIndex_comp_shearDiffeomorph hw a hl] at h1
+    rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single _ hl,
+      manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw, finrank_self, one_mul] at h1
     obtain rfl : l = 1 := Fin.ext h1
     rw [← hl, Diffeomorph.symm_apply_apply]
   refine ⟨⟨⟨(shearDiffeomorph a).symm (Projectivization.mk ℝ (Pi.single 1 1 : Fin 3 → ℝ) (by simp)),
-    mem_criticalPoints_iff_mfderiv_eq_zero.2 (mfderiv_comp_shearDiffeomorph_symm a 1)⟩, ?_⟩,
-    rfl, fun q ↦ Subtype.ext (Subtype.ext (heq q))⟩
-  rw [manifoldMorseIndex_comp_shearDiffeomorph hw a (Diffeomorph.apply_symm_apply _ _)]
-  rfl
-
-/-- A nonzero linear form on the `𝔽₂`-vector space spanned by a single point `q₀` takes the value
-`1` at `q₀`. -/
-private theorem down_apply_single_eq_one {S : Type*} {q₀ : S} (huniq : ∀ q, q = q₀)
-    {a : (S →₀ ZMod 2) →ₗ[ZMod 2] ULift (ZMod 2)} (ha : a ≠ 0) :
-    (a (Finsupp.single q₀ 1)).down = 1 := by
-  by_contra h1
-  have h0 : a (Finsupp.single q₀ 1) = 0 := ULift.ext (by
-    generalize (a (Finsupp.single q₀ 1)).down = x at h1 ⊢
-    revert x
-    decide)
-  refine ha (Finsupp.lhom_ext fun q c ↦ ?_)
-  rw [huniq q, ← Finsupp.smul_single_one, map_smul, h0, smul_zero, LinearMap.zero_apply]
-
+    mem_criticalPoints_iff_mfderiv_eq_zero.2
+      (mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero _ 1)⟩, ?_⟩, rfl,
+    fun q ↦ Subtype.ext (Subtype.ext (heq q))⟩
+  rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single _
+    (Diffeomorph.apply_symm_apply _ _),
+    manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw]
+  simp
 
 include hXε in
 /-- The cup product `a ∪ b` of nonzero cocycles of degree one of the two leaves is not a
@@ -783,13 +684,13 @@ private theorem morseCochainComplex_d_ne_morseCochainCupProduct (hw : StrictMono
     (hf₂ : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ shearDiffeomorph (-1)))
     {a : (h₁.morseCochainComplex hf₁).X 1} {b : (h₂.morseCochainComplex hf₂).X 1} (ha : a ≠ 0)
     (hb : b ≠ 0) (z : (h₀.morseCochainComplex hf₀).X 1) :
-    (h₀.morseCochainComplex hf₀).d 1 2 z ≠
-      IsMorseSmale.morseCochainCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 2 rfl a b := by
+    (h₀.morseCochainComplex hf₀).d 1 (1 + 1) z ≠
+      IsMorseSmale.morseCochainCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ 1 1 (1 + 1) rfl a b := by
   classical
   intro hcup
   -- The critical points of the Y-flow line, and the only saddles of the leaves.
   let p₂ : {p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
-      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = 2} :=
+      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = 1 + 1} :=
     ⟨⟨Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp),
       mk_single_mem_criticalPoints_projectiveMomentFunction w 2⟩, by
       rw [manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw]
@@ -807,19 +708,27 @@ private theorem morseCochainComplex_d_ne_morseCochainCupProduct (hw : StrictMono
         (projectiveMomentFunction ℝ w ∘ shearDiffeomorph (-1)) q = 1} := Fintype.ofFinite _
   -- The cup product counts the single Y-flow line at `[e₂]`, while the coboundary vanishes there.
   have hval := IsMorseSmale.morseCochainCupProduct_hom_single h₀ h₁ h₂ hf₀ hf₁ hf₂ (i := 1)
-    (j := 1) (n := 2) rfl a b p₂
-  have ha₁ : (a.hom (Finsupp.single q₁ 1)).down = 1 :=
-    down_apply_single_eq_one huniq₁ fun h' ↦ ha (ModuleCat.hom_ext h')
-  have hb₁ : (b.hom (Finsupp.single q₂ 1)).down = 1 :=
-    down_apply_single_eq_one huniq₂ fun h' ↦ hb (ModuleCat.hom_ext h')
+    (j := 1) (n := 1 + 1) rfl a b p₂
+  -- A nonzero cochain on the single saddle takes the value `1` there.
+  have hone (x : ZMod 2) (hx : x ≠ 0) : x = 1 := by
+    revert x
+    decide
+  have ha₁ : (a.hom (Finsupp.single q₁ 1)).down = 1 := hone _ fun h ↦
+    Finsupp.apply_single_ne_zero_of_forall_eq huniq₁ (fun h' ↦ ha (ModuleCat.hom_ext h'))
+      (ULift.ext h)
+  have hb₁ : (b.hom (Finsupp.single q₂ 1)).down = 1 := hone _ fun h ↦
+    Finsupp.apply_single_ne_zero_of_forall_eq huniq₂ (fun h' ↦ hb (ModuleCat.hom_ext h'))
+      (ULift.ext h)
   rw [Fintype.sum_eq_single q₁ fun q hq ↦ absurd (huniq₁ q) hq,
     Fintype.sum_eq_single q₂ fun q hq ↦ absurd (huniq₂ q) hq, ha₁, hb₁, hq₁, hq₂,
-    morseYSlice_mpullback_shearDiffeomorph hX hXε hw, ncard_singleton, ← hcup] at hval
-  erw [IsMorseSmale.morseCochainComplex_d_hom_hom_apply h₀ hf₀ 1 z,
+    morseYSlice_mpullback_shearDiffeomorph_eq_singleton hX hXε hw, ncard_singleton, ← hcup] at hval
+  rw [IsMorseSmale.morseCochainComplex_d_hom_hom_apply h₀ hf₀ 1 z,
     h₀.morseBoundaryAt_eq_zero_of_morseBoundary_eq_zero hf₀
-      (h₀.morseBoundary_projectiveMomentFunction_real hf₀), LinearMap.zero_apply, map_zero,
-    ULift.zero_down] at hval
-  exact zero_ne_one hval
+      (h₀.morseBoundary_projectiveMomentFunction_real hf₀), LinearMap.zero_apply] at hval
+  -- `hval` evaluates `z` at the zero of the finitely supported functions, which is the zero of the
+  -- carrier of `ModuleCat.of` up to unfolding `ModuleCat.of`; `Eq.trans` identifies the two.
+  have h0 : (z.hom 0).down = 0 := by rw [map_zero, ULift.zero_down]
+  exact zero_ne_one (h0.symm.trans hval)
 
 end Shear
 
@@ -858,7 +767,7 @@ theorem morseCohomologyCupProduct_ne_zero_shearDiffeomorph {hX : IsAdaptedPseudo
     (m := 1) (by simp) _).1 hzero
   have hcup := congrArg ((h₀.morseCochainComplex hf₀).iCycles 2) hz
   rw [HomologicalComplex.moduleCat_iCycles_toCycles_apply] at hcup
-  erw [CochainComplex.iCycles_moduleCatCyclesMap₂] at hcup
+  rw [CochainComplex.iCycles_moduleCatCyclesMap₂] at hcup
   -- The cocycles underlying the two nonzero classes are nonzero.
   refine morseCochainComplex_d_ne_morseCochainCupProduct hX hXε hw h₀ h₁ h₂ hf₀ hf₁ hf₂
     (fun ha ↦ hx ?_) (fun hb ↦ hy ?_) z hcup

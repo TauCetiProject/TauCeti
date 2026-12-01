@@ -36,7 +36,8 @@ Y-shaped flow lines of three such pseudo-gradients, which count the Morse cup pr
 line `v i = 0` and the point `[eᵢ]` (`TauCeti.mulSingle_neg_one_smul_eq_of_notMem_affineOpen`,
 `TauCeti.eq_mk_single_of_mulSingle_neg_one_smul_eq`). A flow commuting with it and resting at `[eᵢ]`
 therefore preserves the line, which is closed, so the trajectories through its points converge to
-critical points on it (`TauCeti.IsAdaptedPseudoGradient.notMem_affineOpen_of_mem_stableSet`). This
+critical points on it
+(`TauCeti.IsAdaptedPseudoGradient.notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet`). This
 applies to `X` and to `-X`, and gives the inclusions of the line, away from the maximum, in the
 stable manifold of the saddle, and away from the saddle, in the unstable manifold of the maximum.
 
@@ -51,9 +52,9 @@ is one of them. So no point of the affine open at `i` flows to the saddle or to 
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `notMem_affineOpen_of_mem_stableSet`: for a pseudo-gradient commuting with the reflection
-  negating the `i`-th coordinate and resting at `[eᵢ]`, the trajectories through the line `v i = 0`
-  converge to points of that line.
+* `notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet`: for a pseudo-gradient commuting with
+  the reflection negating the `i`-th coordinate and resting at `[eᵢ]`, the trajectories through the
+  line `v i = 0` converge to points of that line.
 * `stableSet_mk_single_projectiveMomentFunction_real`: the stable manifold of the minimum `[eᵢ]` is
   the affine open at `i`.
 * `unstableSet_mk_single_projectiveMomentFunction_real`: the unstable manifold of the maximum `[eₖ]`
@@ -89,7 +90,8 @@ pseudo-gradient on `ℝℙ²` which commutes with the reflection negating the `i
 coordinate and which rests at `[eᵢ]`. If a point `z` of the line `v i = 0` lies on the stable
 manifold of `m`, then `m` lies on that line too: the flow preserves the fixed points of the
 reflection other than its rest point `[eᵢ]`, which form this closed line. -/
-theorem notMem_affineOpen_of_mem_stableSet (hY : IsAdaptedPseudoGradient g Y) {i : Fin 3}
+theorem notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet (hY : IsAdaptedPseudoGradient g Y)
+    {i : Fin 3}
     (hi : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) g
       (Projectivization.mk ℝ (Pi.single i 1 : Fin 3 → ℝ) (by simp)) = 0)
     (hYi : ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
@@ -199,7 +201,7 @@ private theorem linePoint_mem_unstableSet_inter_stableSet (hw : Injective w) {i 
   · -- Backward, the trajectory converges to a critical point on the line, above the level.
     have hXn := hX.neg hf
     obtain ⟨b, hb, hzb⟩ := hXn.exists_mem_stableSet (linePoint l m hlm σ)
-    have hbi := hXn.notMem_affineOpen_of_mem_stableSet
+    have hbi := hXn.notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet
       (mfderiv_neg_eq_zero_iff.2 (mfderiv_projectiveMomentFunction_mk_single_eq_zero i))
       (fun x ↦ by rw [Pi.neg_apply, Pi.neg_apply, map_neg, hXε]) hout hzb
     obtain ⟨b, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
@@ -214,7 +216,7 @@ private theorem linePoint_mem_unstableSet_inter_stableSet (hw : Injective w) {i 
     · exact hzb
   · -- Forward, the trajectory converges to a critical point on the line, below the level.
     obtain ⟨b, hb, hzb⟩ := hX.exists_mem_stableSet (linePoint l m hlm σ)
-    have hbi := hX.notMem_affineOpen_of_mem_stableSet
+    have hbi := hX.notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet
       (mfderiv_projectiveMomentFunction_mk_single_eq_zero i) (hXε _) hout hzb
     obtain ⟨b, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw hb
     rcases eq_or_eq_or_eq_of_ne hli.symm hmi.symm hlm b with rfl | rfl | rfl
@@ -353,7 +355,7 @@ theorem stableSet_mk_single_projectiveMomentFunction_real (hw : Injective w) {i 
   constructor
   · intro hy
     by_contra hyi
-    exact hX.notMem_affineOpen_of_mem_stableSet
+    exact hX.notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet
       (mfderiv_projectiveMomentFunction_mk_single_eq_zero i) (hXε _) hyi hy
       ((mk_single_mem_affineOpen_iff i i).2 rfl)
   · intro hyi

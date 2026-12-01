@@ -28,6 +28,8 @@ boundary, for pseudo-gradients `X` adapted to this function.
 
 * `X` is Morse–Smale, whatever its choice. The saddle is the only critical point whose index is
   neither `0` nor `2`, so `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.of_subsingleton` applies.
+  The same holds for `f ∘ σ`, for every diffeomorphism `σ` of `ℝℙ²`, whose critical points are
+  the preimages `σ⁻¹ [eₗ]` of the coordinate points, with the same indices.
 * There are exactly two trajectories from the maximum to the saddle and exactly two from the
   saddle to the minimum. The stable manifold of the saddle is a line, whose two halves both come
   from the only critical point of index `2`; its unstable manifold is a line, whose two halves both
@@ -93,10 +95,17 @@ namespace `TauCeti.IsAdaptedPseudoGradient`) it is the integral Morse cohomology
 
 ## Main declarations
 
+* `TauCeti.exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero`,
+  `TauCeti.manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single` and
+  `TauCeti.mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero`: for a diffeomorphism `σ`
+  of `ℝℙ²`, the critical points of `f ∘ σ` are the `σ⁻¹ [eₗ]`, with the indices of `f` at `[eₗ]`.
+
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isMorseSmale_projectiveMomentFunction_real`: every pseudo-gradient adapted to the moment
   function on `ℝℙ²` is Morse–Smale.
+* `isMorseSmale_projectiveMomentFunction_comp_real`: so is every pseudo-gradient adapted to the
+  moment function composed with a diffeomorphism of `ℝℙ²`.
 * `ncard_morseTrajectorySlice_projectiveMomentFunction_real`: between critical points whose indices
   differ by one there are exactly two trajectories.
 * `IsMorseSmale.morseBoundary_projectiveMomentFunction_real`: the mod-two Morse boundary is zero.
@@ -148,6 +157,47 @@ namespace TauCeti
 
 variable {w : Fin 3 → ℝ}
 
+/-! ### The moment function composed with a diffeomorphism -/
+
+section Diffeomorph
+
+variable (σ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ))
+
+/-- For distinct weights and a diffeomorphism `σ` of `ℝℙ²`, every critical point `z` of `f ∘ σ` is
+sent by `σ` to a coordinate point `[eₗ]`. -/
+theorem exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero
+    (hw : Injective w) {z : ℙ ℝ (Fin 3 → ℝ)}
+    (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ) z = 0) :
+    ∃ l, σ z = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp) :=
+  exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1
+      (((σ.isLocalDiffeomorph z).mem_criticalPoints_comp_iff (by simp)).1
+        (mem_criticalPoints_iff_mfderiv_eq_zero.2 hz)))
+
+/-- For a diffeomorphism `σ` of `ℝℙ²`, the Morse index of `f ∘ σ` at a point sent by `σ` to the
+coordinate point `[eₗ]` is the Morse index of `f` at `[eₗ]`. -/
+theorem manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single
+    {z : ℙ ℝ (Fin 3 → ℝ)} {l : Fin 3}
+    (hz : σ z = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) :
+    manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z =
+      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+        (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) := by
+  rw [(σ.isLocalDiffeomorph z).manifoldMorseIndex_comp (by simp)
+    ((contMDiff_projectiveMomentFunction w).contMDiffAt)
+    (hz ▸ mk_single_mem_criticalPoints_projectiveMomentFunction w l), hz]
+
+/-- For a diffeomorphism `σ` of `ℝℙ²`, the preimage `σ⁻¹ [eₗ]` of a coordinate point is a critical
+point of `f ∘ σ`. -/
+theorem mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero (l : Fin 3) :
+    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ)
+      (σ.symm (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp))) = 0 := by
+  refine mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (((σ.isLocalDiffeomorph _).mem_criticalPoints_comp_iff (by simp)).2 ?_)
+  rw [σ.apply_symm_apply]
+  exact mk_single_mem_criticalPoints_projectiveMomentFunction w l
+
+end Diffeomorph
+
 namespace IsAdaptedPseudoGradient
 
 variable {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
@@ -165,6 +215,35 @@ theorem isMorseSmale_projectiveMomentFunction_real (hw : Injective w)
     manifoldMorseIndex_le_finrank.trans_eq (Module.finrank_fin_fun ℝ)
   rw [Module.finrank_fin_fun] at hx2
   exact ⟨hx, by omega⟩
+
+/-- **The moment function of `ℝℙ²` composed with a diffeomorphism is Morse–Smale for every
+pseudo-gradient.** For distinct weights and a diffeomorphism `σ` of `ℝℙ²`, the function `f ∘ σ` has
+a single critical point whose index is neither `0` nor `2`, the preimage of the saddle of `f`. -/
+theorem isMorseSmale_projectiveMomentFunction_comp_real (hw : Injective w)
+    (σ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ))
+    {Y : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
+    (hY : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w ∘ σ) Y) : hY.IsMorseSmale := by
+  refine IsMorseSmale.of_subsingleton
+    ((isMorse_comp_diffeomorph_iff σ).2 (isMorse_projectiveMomentFunction hw)) ?_
+  have hsub := subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 1
+  -- `σ` sends a critical point of `f ∘ σ` of index neither `0` nor `2` to the saddle of `f`.
+  have h1 (z : ℙ ℝ (Fin 3 → ℝ))
+      (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ) z = 0 ∧
+        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z ≠ 0 ∧
+        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z ≠
+          Module.finrank ℝ (Fin 2 → ℝ)) :
+      σ z ∈ {x | mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) x = 0 ∧
+        manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x = 1} := by
+    obtain ⟨hz, hz0, hz2⟩ := hz
+    obtain ⟨l, hl⟩ :=
+      exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero σ hw hz
+    rw [manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single σ hl, ← hl]
+      at hz0 hz2
+    rw [Module.finrank_fin_fun] at hz2
+    have hle : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) (σ z) ≤ 2 :=
+      manifoldMorseIndex_le_finrank.trans_eq (Module.finrank_fin_fun ℝ)
+    exact ⟨hl ▸ mfderiv_projectiveMomentFunction_mk_single_eq_zero l, by omega⟩
+  exact fun x hx y hy ↦ σ.injective (hsub (h1 x hx) (h1 y hy))
 
 /-- **Two trajectories between consecutive indices on `ℝℙ²`.** For distinct weights and every
 pseudo-gradient adapted to the moment function on the real projective plane, there are exactly two
