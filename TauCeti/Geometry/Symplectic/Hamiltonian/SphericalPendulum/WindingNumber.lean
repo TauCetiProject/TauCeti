@@ -12,7 +12,6 @@ import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.PuncturedStarConvex
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 
 /-!
 # The monodromy of the spherical pendulum along every loop of regular values
@@ -86,7 +85,7 @@ around every loop of regular values, and shows that the monodromy representation
 
 public section
 
-open Bundle Function Set Real Metric
+open Function Set Real Metric
 open scoped Manifold
 open TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
@@ -441,44 +440,19 @@ private theorem exists_latticeMonodromy_sphericalPendulum_period_eq_add_zsmul (h
   obtain ⟨b, hb, hbΛ, hb₁, n, hb₂⟩ := exists_continuousOn_mem_closure_sphericalPendulumPeriod hr
     fun t hs ↦ mem_sphericalPendulumTurningPointDomain_circle hr le_rfl hγU hs
   refine ⟨n, ?_⟩
-  -- The covector `w ↦ v ⬝ᵥ w`, depending linearly on `v`.
-  set δ : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) →L[ℝ] ℝ :=
-    LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ (dotProductEquiv ℝ (Fin 2)).toLinearMap
-  have hδ (v w : Fin 2 → ℝ) : δ v w = v ⬝ᵥ w := by simp [δ, dotProductEquiv]
   set τ : unitInterval → ℝ := fun s ↦ π / 2 + π * s
   have hτ (s : unitInterval) : τ s ∈ Ioo 0 (2 * π) := by
     simp only [τ, mem_Ioo]
     constructor <;> nlinarith [pi_pos, unitInterval.nonneg s, unitInterval.le_one s]
-  have hy : (y : Fin 2 → ℝ) = ![1, -r] := by
-    rw [← p.target, hp 1]
-    simp [cos_add_pi, sin_add_pi]
-  have hy₂ : αy ∈
-      (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec le_rfl).periodLattice
-        (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed y :=
-    mem_periodLattice_sphericalPendulum_period le_rfl (by simp [hy, hr.ne'])
-      fun w ↦ by rw [hαy, hy]; simp
-  -- The section `b(π/2 + π s)` is a continuous lift of the path to the period lattices.
-  refine congrArg Subtype.val (latticeMonodromy_mk_of_continuous _ p
-    (c := ⟨αy + n • αJ,
-      add_mem hy₂ (zsmul_mem (mem_periodLattice_sphericalPendulum_rotation le_rfl y hαJ) n)⟩)
-    (s := fun s ↦ TotalSpace.mk' ((Fin 2 → ℝ) →L[ℝ] ℝ)
-      (E := fun c : sphericalPendulumRegularValues ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℝ) c →L[ℝ] ℝ)
-      (p s) (δ (b (τ s))))
-    (CotangentBundle.continuous_totalSpaceMk_opens p.continuous
-      (δ.continuous_of_finiteDimensional.comp
-        (hb.comp_continuous (by fun_prop) fun s ↦ Ioo_subset_Icc_self (hτ s))))
-    (fun _ ↦ rfl) (fun s ↦ ?_) ?_ ?_)
+  -- The section `b(π/2 + π s)` is a continuous family of periods along the path.
+  refine latticeMonodromy_sphericalPendulum_of_continuous le_rfl p (V := b ∘ τ)
+    (hb.comp_continuous (by fun_prop) fun s ↦ Ioo_subset_Icc_self (hτ s)) (fun s _ hα ↦ ?_)
+    (fun w ↦ ?_) (fun w ↦ ?_) hx
   · rw [show p s = ⟨_, hγU (τ s)⟩ from Subtype.ext (hp s)]
     exact mem_periodLattice_sphericalPendulum_circle hr le_rfl hγU (hb.mono Ioo_subset_Icc_self)
-      (fun t ht hs ↦ hbΛ t (Ioo_subset_Icc_self ht) hs) (hτ s) (hδ _)
-  · rw [p.source]
-    congr 1
-    ext w
-    rw [hδ, hαx, show τ 0 = π / 2 by simp [τ], hb₁]
-  · rw [p.target]
-    congr 1
-    ext w
-    rw [hδ, show τ 1 = π / 2 + π by simp [τ], hb₂]
+      (fun t ht hs ↦ hbΛ t (Ioo_subset_Icc_self ht) hs) (hτ s) hα
+  · rw [hαx, Function.comp_apply, show τ 0 = π / 2 by simp [τ], hb₁]
+  · rw [Function.comp_apply, show τ 1 = π / 2 + π by simp [τ], hb₂]
     simp [hαy, hαJ]
     ring
 
@@ -526,11 +500,14 @@ private theorem exists_path_latticeMonodromy_sphericalPendulum_period
       Subtype.ext hn
     have h₂ := latticeMonodromy_sphericalPendulum_period_of_forall_ne_zero le_rfl q hq
       (fun w ↦ by rw [hα₁]; simp [y]) hα₂ h₁
-    have hqJ := congrArg Subtype.val (latticeMonodromy_sphericalPendulum_rotation le_rfl q hαJ)
+    have hqJ := (congrArg Subtype.val
+      (latticeMonodromy_sphericalPendulum_rotation le_rfl q hαJ)).trans (Subtype.coe_mk _ _)
     refine ⟨a.trans q, n, (congrArg Subtype.val
       (latticeMonodromy_trans hL (.mk a) (.mk q) ⟨α₀, h₀⟩)).trans ?_⟩
     rw [ha]
-    exact (coe_latticeMonodromy_add_zsmul hL (.mk q) h₁ hJ n).trans (by rw [h₂, hqJ]; rfl)
+    refine ((coe_latticeMonodromy_add hL (.mk q) h₁ (zsmul_mem hJ n)).trans
+      (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL (.mk q) hJ n))).trans ?_
+    exact congrArg₂ (· + n • ·) h₂ hqJ
   · -- Above the axis: a path above the axis, along which `γ₂` is a continuous section.
     obtain ⟨q, hq⟩ := exists_path_forall_apply_one_ne_zero (σ := 1) (by norm_num) (b := b)
       (by linarith) hx₀
@@ -586,28 +563,31 @@ theorem latticeMonodromy_sphericalPendulum_period_eq_add_zsmul
   rw [hdeg] at h'
   -- Transport along `q` and around `q ℓ q⁻¹` fixes `γ_J`.
   have hJ₀ := mem_periodLattice_sphericalPendulum_rotation le_rfl x₀ hαJ
-  have hqJ := congrArg Subtype.val (latticeMonodromy_sphericalPendulum_rotation le_rfl q hαJ)
-  have hℓJ := congrArg Subtype.val
-    (latticeMonodromy_sphericalPendulum_rotation le_rfl (q.trans (ℓ.trans q.symm)) hαJ)
+  have hqJ := (congrArg Subtype.val
+    (latticeMonodromy_sphericalPendulum_rotation le_rfl q hαJ)).trans (Subtype.coe_mk _ _)
+  have hℓJ := (congrArg Subtype.val (latticeMonodromy_sphericalPendulum_rotation le_rfl
+    (q.trans (ℓ.trans q.symm)) hαJ)).trans (Subtype.coe_mk _ _)
   -- So `q` transports `z = γ₂(x₀) - n γ_J` to `γ₂(b)`, and `q ℓ q⁻¹` transports it to
   -- `γ₂(x₀) + (k - n) γ_J`, which `q` transports to `γ₂(b) + k γ_J`.
   have hqz : latticeMonodromy hL (.mk q) ⟨_, add_mem h₀ (zsmul_mem hJ₀ (-n))⟩ = ⟨α₂, h₂⟩ :=
-    Subtype.ext <| (coe_latticeMonodromy_add_zsmul hL (.mk q) h₀ hJ₀ (-n)).trans <| by
-      rw [hq, hqJ]
-      exact (by rw [add_assoc, ← add_zsmul, add_neg_cancel, zero_zsmul, add_zero] :
-        α₂ + n • αJ + (-n) • αJ = α₂)
+    Subtype.ext <| ((coe_latticeMonodromy_add hL _ h₀ (zsmul_mem hJ₀ (-n))).trans
+      (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL _ hJ₀ (-n)))).trans <|
+        (congrArg₂ (· + -n • ·) hq hqJ).trans (by module : α₂ + n • αJ + -n • αJ = α₂)
   have hℓz : latticeMonodromy hL (.mk (q.trans (ℓ.trans q.symm)))
       ⟨_, add_mem h₀ (zsmul_mem hJ₀ (-n))⟩ = ⟨_, add_mem h₀ (zsmul_mem hJ₀ (k + -n))⟩ :=
-    Subtype.ext <| (coe_latticeMonodromy_add_zsmul hL _ h₀ hJ₀ (-n)).trans <| by
-      rw [h', hℓJ]
-      exact (by rw [add_assoc, ← add_zsmul] : α₀ + k • αJ + (-n) • αJ = α₀ + (k + -n) • αJ)
+    Subtype.ext <| ((coe_latticeMonodromy_add hL _ h₀ (zsmul_mem hJ₀ (-n))).trans
+      (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL _ hJ₀ (-n)))).trans <|
+        (congrArg₂ (· + -n • ·) h' hℓJ).trans
+          (by module : α₀ + k • αJ + -n • αJ = α₀ + (k + -n) • αJ)
   rw [← hqz]
-  refine (congrArg Subtype.val (latticeMonodromy_mk_apply_latticeMonodromy_mk hL q ℓ _)).trans ?_
-  rw [hℓz]
-  refine (coe_latticeMonodromy_add_zsmul hL (.mk q) h₀ hJ₀ (k + -n)).trans ?_
-  rw [hq, hqJ]
-  exact (by rw [add_assoc, ← add_zsmul, add_left_comm, add_neg_cancel, add_zero] :
-    α₂ + n • αJ + (k + -n) • αJ = α₂ + k • αJ)
+  refine (congrArg Subtype.val
+    (latticeMonodromy_apply_latticeMonodromy hL (.mk q) (.mk ℓ) _)).trans ?_
+  rw [← Path.Homotopic.Quotient.mk_symm, ← Path.Homotopic.Quotient.mk_trans,
+    ← Path.Homotopic.Quotient.mk_trans, hℓz]
+  refine ((coe_latticeMonodromy_add hL _ h₀ (zsmul_mem hJ₀ (k + -n))).trans
+    (congrArg (_ + ·) (coe_latticeMonodromy_zsmul hL _ hJ₀ (k + -n)))).trans ?_
+  exact (congrArg₂ (· + (k + -n) • ·) hq hqJ).trans
+    (by module : α₂ + n • αJ + (k + -n) • αJ = α₂ + k • αJ)
 
 /-- **The linear monodromy of the spherical pendulum is faithful.** Let `B` be the open set of
 regular values of the energy–momentum map of the spherical pendulum. At every base point `x₀ ∈ B`,
