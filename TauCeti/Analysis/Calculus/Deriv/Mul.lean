@@ -25,6 +25,11 @@ exactly when `(u η)' = w`.
 `TauCeti.hasDerivAt_add_smul_add_sq_smul` differentiates a quadratic polynomial
 `t ↦ u + t • v + t ^ 2 • w` with vector coefficients at `0`: its derivative there is `v`. This is
 how a first variation is read off from an exact quadratic expansion along a line.
+
+Multiplying by a function `G` that is differentiable and nonzero at `a` neither creates nor
+destroys differentiability at `a` (`TauCeti.differentiableAt_fun_mul_iff_of_ne_zero`). At a zero
+of `L`, the derivative of `G * L` at `a` is `G a * L'(a)`, whether or not `L` is differentiable
+there (`TauCeti.deriv_fun_mul_of_eq_zero`).
 -/
 
 public section
@@ -86,5 +91,31 @@ theorem hasDerivAt_add_smul_add_sq_smul {𝕜 F : Type*} [NontriviallyNormedFiel
     HasDerivAt (fun t : 𝕜 ↦ u + t • v + t ^ 2 • w) v 0 := by
   convert ((hasDerivAt_const (0 : 𝕜) u).add ((hasDerivAt_id (0 : 𝕜)).smul_const v)).add
     (((hasDerivAt_id (0 : 𝕜)).pow 2).smul_const w) using 1 <;> simp [Pi.add_def]
+
+section MulOfNeZero
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {G L : 𝕜 → 𝕜} {a : 𝕜}
+
+/-- Multiplying by a function differentiable and nonzero at `a` does not change whether a function
+is differentiable at `a`. -/
+theorem differentiableAt_fun_mul_iff_of_ne_zero (hG : DifferentiableAt 𝕜 G a) (hGa : G a ≠ 0) :
+    DifferentiableAt 𝕜 (fun s ↦ G s * L s) a ↔ DifferentiableAt 𝕜 L a := by
+  refine ⟨fun hGL ↦ ?_, hG.mul⟩
+  refine (hGL.mul (hG.inv hGa)).congr_of_eventuallyEq ?_
+  filter_upwards [hG.continuousAt.eventually_ne hGa] with s hs
+  simp only [Pi.mul_apply, Pi.inv_apply]
+  rw [mul_comm (G s), mul_assoc, mul_inv_cancel₀ hs, mul_one]
+
+/-- **The product rule at a zero.** If `L a = 0` and `G` is differentiable and nonzero at `a`, the
+derivative of `G * L` at `a` is `G a * L'(a)`. If `L` is not differentiable at `a`, neither is
+the product, and both sides are `0`. -/
+theorem deriv_fun_mul_of_eq_zero (hG : DifferentiableAt 𝕜 G a) (hGa : G a ≠ 0) (h0 : L a = 0) :
+    deriv (fun s ↦ G s * L s) a = G a * deriv L a := by
+  by_cases hL : DifferentiableAt 𝕜 L a
+  · rw [deriv_fun_mul hG hL, h0, mul_zero, zero_add]
+  · rw [deriv_zero_of_not_differentiableAt hL, deriv_zero_of_not_differentiableAt
+      (mt (differentiableAt_fun_mul_iff_of_ne_zero hG hGa).mp hL), mul_zero]
+
+end MulOfNeZero
 
 end TauCeti

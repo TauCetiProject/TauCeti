@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.NumberTheory.Harmonic.GammaDeriv
+import TauCeti.Analysis.Calculus.Deriv.Mul
 
 /-!
 # The derivative of a completed L-function at a central zero
@@ -46,22 +47,6 @@ open Complex Real
 
 namespace TauCeti.LFunctions
 
-/-- At a zero of `L` at `1`, multiplying by a factor differentiable at `1` and nonzero there
-multiplies the derivative at `1` by the factor's value. If `L` is not differentiable at `1`,
-neither is the product, and both derivatives are `0`. -/
-private lemma deriv_mul_at_one_of_eq_zero {G L : ℂ → ℂ} (hG : DifferentiableAt ℂ G 1)
-    (hG1 : G 1 ≠ 0) (h0 : L 1 = 0) :
-    deriv (fun s ↦ G s * L s) 1 = G 1 * deriv L 1 := by
-  by_cases hL : DifferentiableAt ℂ L 1
-  · rw [deriv_fun_mul hG hL, h0, mul_zero, zero_add]
-  · have hGL : ¬DifferentiableAt ℂ (fun s ↦ G s * L s) 1 := fun hGL ↦ hL <| by
-      have hne : ∀ᶠ s in nhds 1, G s ≠ 0 := hG.continuousAt.eventually_ne hG1
-      refine (hGL.mul (hG.inv hG1)).congr_of_eventuallyEq ?_
-      filter_upwards [hne] with s hs
-      simp only [Pi.mul_apply, Pi.inv_apply]
-      rw [mul_comm (G s), mul_assoc, mul_inv_cancel₀ hs, mul_one]
-    rw [deriv_zero_of_not_differentiableAt hL, deriv_zero_of_not_differentiableAt hGL, mul_zero]
-
 private lemma differentiableAt_cpow_half {N : ℝ} (hN : 0 < N) :
     DifferentiableAt ℂ (fun s : ℂ ↦ (N : ℂ) ^ (s / 2)) 1 :=
   ((differentiableAt_id.div_const 2).const_cpow
@@ -86,13 +71,9 @@ theorem deriv_cpow_mul_Gammaℂ_mul_at_one {N : ℝ} (hN : 0 ≤ N) {L : ℂ →
   rcases hN.eq_or_lt with rfl | hN
   · simp only [mul_assoc, Real.sqrt_zero, ofReal_zero, zero_div, zero_mul]
     exact deriv_zero_cpow_mul_at_one _
-  have hG : DifferentiableAt ℂ (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s) 1 := by
-    refine (differentiableAt_cpow_half hN).mul ?_
-    simp only [funext Gammaℂ_def]
-    exact ((differentiableAt_const _).mul
-      ((differentiableAt_id.neg).const_cpow (Or.inl (by norm_num [pi_ne_zero])))).mul
-      Complex.differentiableAt_Gamma_one
-  rw [deriv_mul_at_one_of_eq_zero hG ?_ h0, cpow_half_one hN.le, Gammaℂ_one]
+  have hG : DifferentiableAt ℂ (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s) 1 :=
+    (differentiableAt_cpow_half hN).mul hasDerivAt_Gammaℂ_one.differentiableAt
+  rw [TauCeti.deriv_fun_mul_of_eq_zero hG ?_ h0, cpow_half_one hN.le, Gammaℂ_one]
   · ring
   rw [cpow_half_one hN.le, Gammaℂ_one]
   have : (0 : ℝ) < √N := Real.sqrt_pos.mpr hN
@@ -105,18 +86,12 @@ theorem deriv_cpow_mul_cpow_mul_Gamma_mul_at_one {N : ℝ} (hN : 0 ≤ N) {L : �
     (h0 : L 1 = 0) :
     deriv (fun s ↦ (N : ℂ) ^ (s / 2) * ((2 * π) ^ (-s) * Complex.Gamma s) * L s) 1 =
       (√N : ℝ) / (2 * π) * deriv L 1 := by
-  rcases hN.eq_or_lt with rfl | hN
-  · simp only [mul_assoc, Real.sqrt_zero, ofReal_zero, zero_div, zero_mul]
-    exact deriv_zero_cpow_mul_at_one _
-  have hG : DifferentiableAt ℂ (fun s ↦ (N : ℂ) ^ (s / 2) * ((2 * π) ^ (-s) * Complex.Gamma s)) 1 :=
-    (differentiableAt_cpow_half hN).mul
-      (((differentiableAt_id.neg).const_cpow (Or.inl (by norm_num [pi_ne_zero]))).mul
-        Complex.differentiableAt_Gamma_one)
-  rw [deriv_mul_at_one_of_eq_zero hG ?_ h0, cpow_half_one hN.le, Complex.Gamma_one,
-    cpow_neg_one]
-  · field_simp
-  rw [cpow_half_one hN.le, Complex.Gamma_one, cpow_neg_one]
-  have : (0 : ℝ) < √N := Real.sqrt_pos.mpr hN
-  exact mul_ne_zero (ofReal_ne_zero.mpr this.ne') (by simp [pi_ne_zero])
+  have h : (fun s ↦ (N : ℂ) ^ (s / 2) * ((2 * π) ^ (-s) * Complex.Gamma s) * L s) =
+      fun s ↦ 2⁻¹ * ((N : ℂ) ^ (s / 2) * Gammaℂ s * L s) := by
+    ext s
+    rw [Gammaℂ_def]
+    ring
+  simp only [h, deriv_const_mul_field', deriv_cpow_mul_Gammaℂ_mul_at_one hN h0]
+  ring
 
 end TauCeti.LFunctions
