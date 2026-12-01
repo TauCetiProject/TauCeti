@@ -143,15 +143,12 @@ theorem apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
   let P : Subgroup (GL m K) := (TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
     (IsLocalRing.maximalIdeal 𝒪)).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   have hle : I₁ ≤ P := Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot
-  have : CompactSpace I₁ := Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hle <| by
+  have hopen : IsOpen ((I₁.subgroupOf P : Subgroup P) : Set P) := by
     simpa [I₁, Subgroup.coe_subgroupOf] using
       (TauCeti.isOpen_map_iwahoriOne (K := K) (m := m)).preimage
         (continuous_subtypeVal : Continuous P.subtype)
-  have hI₁ : TauCeti.HasUnitProOrder A I₁ :=
-    hP.mono_openSubgroup
-      (H := ⟨I₁, TauCeti.isOpen_map_iwahoriOne⟩)
-      (K := ⟨P, Subgroup.isOpen_mono hle TauCeti.isOpen_map_iwahoriOne⟩)
-      (isCompact_iff_compactSpace.mpr ‹_›) hle
+  have : CompactSpace I₁ := Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hle hopen
+  have hI₁ : TauCeti.HasUnitProOrder A I₁ := hP.of_le_of_isOpen_subgroupOf hle hopen
   rw [doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ I₁ hI₁
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hyI₁,
     map_nsmul,

@@ -194,10 +194,6 @@ theorem exists_mem_iwahoriOne_mul_row_bot_eq_zero [OrderBot m] {g : GL m R}
     exact (mem_maximalIdeal _).mp (hg r ⊥ (by simp [hne])) hr
   subst hr_eq
   obtain ⟨u, hu, hrow⟩ := exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero hr_inv
-  refine ⟨u, ?_, hrow⟩
-  rw [iwahoriOne, mem_upperUnitriangularCongruenceSubgroup_iff]
-  rw [UpperUnitriangularGroup.mem_iff] at hu
-  exact ⟨fun i j hji ↦ by rw [hu.isUpperTriangular hji]; exact Ideal.zero_mem _,
-    fun i ↦ by rw [hu.apply_diag i, sub_self]; exact Ideal.zero_mem _⟩
+  exact ⟨u, upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup hu, hrow⟩
 
 end TauCeti
