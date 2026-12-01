@@ -221,13 +221,12 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
             diagonal fun k ↦ (√(q k) : ℂ)) * U := by
           simp only [b, conjTranspose_mul, Matrix.mul_assoc]
       _ = Uᴴ * D * U := by
-          have hsq := Matrix.conjTranspose_diagonal_sqrt_mul_diagonal_mul_diagonal_sqrt
-            (𝕜 := ℂ) (d := d) (fun k ↦ (hq_pos k).le)
-          have hD_eq : D = diagonal fun k ↦ (d k : ℂ) * (q k : ℂ) := by
-            rw [Matrix.eq_diagonal_of_blockTriangular ho hD hD₁]
-            exact congrArg diagonal (funext hD_diag)
-          rw [hD_eq]
-          simpa only [J, Complex.coe_algebraMap] using congrArg (fun X ↦ Uᴴ * X * U) hsq
+          rw [Matrix.eq_diagonal_of_blockTriangular ho hD hD₁,
+            diagonal_conjTranspose, diagonal_mul_diagonal, diagonal_mul_diagonal]
+          refine congrArg (fun X ↦ Uᴴ * diagonal X * U) (funext fun k ↦ ?_)
+          rw [Matrix.diag_apply, hD_diag k]
+          simp only [Pi.star_apply, Complex.star_def, Complex.conj_ofReal]
+          norm_cast; rw [mul_right_comm, Real.mul_self_sqrt (hq_pos k).le, mul_comm]
       _ = Mᴴ * J * M := hG.symm
   have hJunit : IsUnit J :=
     Matrix.isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦
