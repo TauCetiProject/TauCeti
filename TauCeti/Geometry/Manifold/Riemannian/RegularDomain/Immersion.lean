@@ -107,9 +107,8 @@ theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subty
       continuous_subtypeVal.continuousAt.preimage_mem_nhds (hρU.isOpen.mem_nhds hqU)
     filter_upwards [hU] with y hy
     exact (hρU.eq_zero _ hy y.property).trans (hρU.eq_zero _ hqU q.property).symm
-  have hpos := hρU.norm_mvfderiv_pos hqU q.property
-  rw [hj.norm_mvfderiv_comp_eq_norm_mgradient (hρ.mdifferentiableAt (by norm_num))] at hpos
-  have hne : Manifold.mgradient J ρ (j q) ≠ 0 := norm_pos_iff.1 hpos
+  have hne : Manifold.mgradient J ρ (j q) ≠ 0 :=
+    norm_pos_iff.1 (hρU.norm_mgradient_pos_of_comp hj hqU (hρ.mdifferentiableAt (by norm_num)))
   rw [immersionSecondFundamentalFormAt_eq_smul_mgradient hg hline hρ hlevel hne,
     hρU.mfderiv_inwardUnitNormal_of_comp hj hqU (hρ.mdifferentiableAt (by norm_num)),
     hρU.boundarySecondFundamentalForm_apply_of_comp hj hqU hρ, smul_smul,

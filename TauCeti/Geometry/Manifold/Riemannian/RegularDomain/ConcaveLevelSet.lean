@@ -196,25 +196,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   {j : M → N} {ρ : N → ℝ} {U : Set M} {q : (𝓡∂ (n + 1)).boundary M}
 
-omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
-    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- The gradient of `ρ` at `j q` is nonzero. -/
-private theorem norm_mgradient_pos_of_comp (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
-    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : 0 < ‖mgradient J ρ (j q)‖ := by
-  have hpos := hρU.norm_mvfderiv_pos hqU q.property
-  rwa [hj.norm_mvfderiv_comp_eq_norm_mgradient hρ] at hpos
-
-omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
-    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- The differential of `ρ` at `j q` is nonzero. -/
-private theorem mvfderiv_ne_zero_of_comp (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
-    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : mvfderiv J ρ (j q) ≠ 0 :=
-  fun h0 ↦ norm_pos_iff.1 (norm_mgradient_pos_of_comp hρU hj hqU hρ) (mgradient_eq_zero_iff.2 h0)
-
 omit [IsManifold (𝓡∂ (n + 1)) 2 M]
   [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
     (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
@@ -240,7 +221,7 @@ private theorem forall_pos_iff (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j)
       ∀ v : TangentSpace J (j q), v ≠ 0 → mvfderiv J ρ (j q) v = 0 →
         0 < s * -hessian J ρ (j q) v v := by
   have hρ1 : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt (by norm_num)
-  have hg := norm_mgradient_pos_of_comp hρU hj hqU hρ1
+  have hg := hρU.norm_mgradient_pos_of_comp hj hqU hρ1
   simp only [hρU.boundarySecondFundamentalForm_apply_of_comp hj hqU hρ, mul_div_assoc',
     div_pos_iff_of_pos_right hg]
   have hrange := hρU.range_mfderiv_comp_eq_ker_mvfderiv hqU (hj.mdifferentiableAt q)
@@ -270,7 +251,7 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLev
   simp only [one_mul] at h
   rw [isStrictlyConvexAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
   simp only [hD, neg_ne_zero, neg_apply, neg_eq_zero, hH]
-  exact ⟨fun h' ↦ ⟨mvfderiv_ne_zero_of_comp hρU hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
+  exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
 
 /-- **Strict concavity of the boundary and concave level sets.** In the setting of
 `TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt`, the
@@ -285,7 +266,7 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLe
   have h := forall_pos_iff hρU hj hqU hρ (-1)
   simp only [neg_one_mul, neg_neg, neg_pos] at h
   rw [isStrictlyConcaveAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
-  exact ⟨fun h' ↦ ⟨mvfderiv_ne_zero_of_comp hρU hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
+  exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
 
 end Isometry
 
