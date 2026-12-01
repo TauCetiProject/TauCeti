@@ -203,6 +203,14 @@ theorem det_coe_mapGL_pos [PartialOrder S] [IsStrictOrderedRing S] (g : SpecialL
   rw [det_coe_mapGL]
   exact one_pos
 
+/-- The image of an element of `SL(n, R)` in `GL n S` has positive determinant as a unit, when `S`
+is an ordered ring. This is the form `0 < g.det.val` taken as a hypothesis by Mathlib's
+`UpperHalfPlane.coe_smul_of_det_pos`. -/
+theorem val_det_mapGL_pos [PartialOrder S] [IsStrictOrderedRing S] (g : SpecialLinearGroup n R) :
+    0 < ((mapGL S g : GL n S).det : S) := by
+  rw [det_mapGL, Units.val_one]
+  exact one_pos
+
 section Int
 
 variable {S} {T : Type*} [CommRing T]
