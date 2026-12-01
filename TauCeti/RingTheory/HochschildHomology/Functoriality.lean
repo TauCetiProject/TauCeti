@@ -349,7 +349,7 @@ theorem hochschildHomologyMap_id
     (hr : ∀ (a : A) (m : M), (LinearMap.id : M →ₗ[k] M) (op a • m) = op (AlgHom.id k A a) • m)
     (n : ℕ) :
     hochschildHomologyMap (AlgHom.id k A) LinearMap.id hl hr n = LinearMap.id := by
-  rw [hochschildHomologyMap, hochschildChainComplexMap_id, HomologicalComplex.homologyMap_id,
+  rw [hochschildHomologyMap_def, hochschildChainComplexMap_id, HomologicalComplex.homologyMap_id,
     ModuleCat.hom_id]
 
 /-- The maps on Hochschild homology compose. -/
@@ -362,9 +362,8 @@ theorem hochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g 
     (hr : ∀ (a : A) (m : M), (g ∘ₗ f) (op a • m) = op (ψ.comp φ a) • (g ∘ₗ f) m) (n : ℕ) :
     hochschildHomologyMap (ψ.comp φ) (g ∘ₗ f) hl hr n =
       hochschildHomologyMap ψ g hlg hrg n ∘ₗ hochschildHomologyMap φ f hlf hrf n := by
-  rw [hochschildHomologyMap, hochschildChainComplexMap_comp ψ φ g f hlg hrg hlf hrf,
+  simp only [hochschildHomologyMap_def, hochschildChainComplexMap_comp ψ φ g f hlg hrg hlf hrf,
     HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
-  rfl
 
 /-- The map on Hochschild homology is additive in the coefficient map. -/
 theorem hochschildHomologyMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N)
@@ -376,9 +375,8 @@ theorem hochschildHomologyMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N)
     (hr : ∀ (a : A) (m : M), (f + g) (op a • m) = op (φ a) • (f + g) m) (n : ℕ) :
     hochschildHomologyMap φ (f + g) hl hr n =
       hochschildHomologyMap φ f hlf hrf n + hochschildHomologyMap φ g hlg hrg n := by
-  rw [hochschildHomologyMap, hochschildChainComplexMap_add φ f g hlf hrf hlg hrg,
+  simp only [hochschildHomologyMap_def, hochschildChainComplexMap_add φ f g hlf hrf hlg hrg,
     HomologicalComplex.homologyMap_add, ModuleCat.hom_add]
-  rfl
 
 /-- The map on Hochschild homology is `k`-linear in the coefficient map. -/
 theorem hochschildHomologyMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k] N)
@@ -387,9 +385,8 @@ theorem hochschildHomologyMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k]
     (hl : ∀ (a : A) (m : M), (c • f) (a • m) = φ a • (c • f) m)
     (hr : ∀ (a : A) (m : M), (c • f) (op a • m) = op (φ a) • (c • f) m) (n : ℕ) :
     hochschildHomologyMap φ (c • f) hl hr n = c • hochschildHomologyMap φ f hlf hrf n := by
-  rw [hochschildHomologyMap, hochschildChainComplexMap_smul φ c f hlf hrf,
+  simp only [hochschildHomologyMap_def, hochschildChainComplexMap_smul φ c f hlf hrf,
     HomologicalComplex.homologyMap_smul, ModuleCat.hom_smul]
-  rfl
 
 end Homology
 
