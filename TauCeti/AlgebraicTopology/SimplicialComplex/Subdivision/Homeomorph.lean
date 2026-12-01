@@ -311,6 +311,7 @@ theorem orderedBarycentricSubdivisionRealizationHomeomorph_apply
 
 /-- The canonical homeomorphism `|sd K| ≃ₜ |K|` sends the vertex of `sd K` standing for a face of
 `K` to the barycenter of that face. -/
+@[simp]
 theorem orderedBarycentricSubdivisionRealizationHomeomorph_vertex
     (p : LinearExtension (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)) :
     (orderedBarycentricSubdivisionRealizationHomeomorph K

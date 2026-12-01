@@ -77,9 +77,6 @@ trace–determinant formula on the homology (`LinearMap.subst_exp_mul_prod_even_
 this computes the homological zeta function `exp (∑ⱼ L j Xʲ / j)` of the action of `φ` on homology
 from the chain map alone (`ChainComplex.subst_exp_mul_prod_even_eq_prod_odd`).
 
-To compare traces on homology computed by different complexes, conjugating an endomorphism by an
-isomorphism of modules does not change its trace (`ModuleCat.trace_hom_conj`).
-
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 2.C, proof of
@@ -91,15 +88,6 @@ public section
 open CategoryTheory LinearMap
 
 universe u v
-
-namespace ModuleCat
-
-/-- Conjugating an endomorphism by an isomorphism of modules does not change its trace. -/
-theorem trace_hom_conj {R : Type u} [CommRing R] {M N : ModuleCat.{v} R} (e : M ≅ N)
-    (f : N ⟶ N) : trace R M (e.hom ≫ f ≫ e.inv).hom = trace R N f.hom := by
-  simp [← trace_conj' f.hom e.symm.toLinearEquiv, LinearEquiv.conj_apply, ModuleCat.hom_comp]
-
-end ModuleCat
 
 namespace HomologicalComplex
 
