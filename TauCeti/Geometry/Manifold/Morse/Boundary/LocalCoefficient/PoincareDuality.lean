@@ -77,6 +77,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology`: Poincaré duality with coefficients in
   `L` and `L^∨` on an oriented manifold.
 
+The lemmas `IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology_eq` and
+`IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology_eq` identify the last two with
+`twistedMorseCohomologyEquivNegHomology`.
+
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
@@ -247,16 +251,19 @@ noncomputable def twistedMorseDualToNegChain (i : ℤ) :
       LinearMap.single S (fun p : criticalPoints 𝓘(ℝ, E) f ↦ L.obj (FundamentalGroupoid.mk (p : M)))
         (Set.equivOfEq criticalPoints_neg q)).dualMap
 
-open scoped Classical in
 /-- Under `e q`, the value at `q` of the chain of `-f` associated with a form `α` is the form
 `a ↦ α (a)` on the fibre of `L` at `q`, where `a` is read as a chain supported at `q`. -/
-theorem apply_twistedMorseDualToNegChain_apply (i : ℤ)
+theorem apply_twistedMorseDualToNegChain_apply [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] (i : ℤ)
     (α : Dual S ((hX.twistedMorseComplex 𝔬 L hf hsq).X (-i))) (q : criticalPoints 𝓘(ℝ, E) (-f))
     (a : L.obj (FundamentalGroupoid.mk (q : M))) :
     e q (twistedMorseDualToNegChain hf e hsq i α q) a =
       α (twistedMorseComplexOfChains hsq (-i)
-        (Pi.single (Set.equivOfEq criticalPoints_neg q) a)) :=
-  LinearMap.congr_fun ((e q).apply_symm_apply _) a
+        (Pi.single (Set.equivOfEq criticalPoints_neg q) a)) := by
+  -- `twistedMorseDualToNegChain` uses the classical `DecidableEq` instance.
+  obtain rfl : ‹DecidableEq (criticalPoints 𝓘(ℝ, E) f)› =
+      @Subtype.instDecidableEq _ _ fun a b ↦ Classical.propDecidable (a = b) :=
+    Subsingleton.elim _ _
+  exact LinearMap.congr_fun ((e q).apply_symm_apply _) a
 
 /-- Pairing the chain of `-f` associated with a form `α` with a chain `x` of `f` evaluates `α` on
 the part of `x` of index `i`. -/
@@ -363,7 +370,8 @@ theorem exists_twistedMorseDualToNegChain_eq {i j : ℤ} (hij : i + -(finrank �
     exact congrArg (e q (c q)) h
   · have hcq : c q = 0 := mem_twistedMorseGrading_iff.1 hc q hq
     simp only [hcq, map_zero, LinearMap.zero_comp, LinearMap.zero_apply]
-    rfl
+    -- `simp` leaves the zero form of `Dual` evaluated at the value of `x`.
+    exact (LinearMap.zero_apply _).symm
 
 end DualChain
 
@@ -430,8 +438,8 @@ theorem linearDual_d_comp_twistedMorseLinearDualHom {i i' j j' : ℤ} (hi : i + 
       twistedMorseBoundary_neg_twistedMorseDualToNegChain hf e htr]
     congr 1
     ext x
-    rw [CochainComplex.linearDualXEquiv_d_apply (neg_add_cancel i) (neg_add_cancel (i + 1))]
-    rfl
+    rw [CochainComplex.linearDualXEquiv_d_apply (neg_add_cancel i) (neg_add_cancel (i + 1)),
+      LinearMap.smul_apply, LinearMap.comp_apply]
   · rw [twistedMorseLinearDualHom_eq_zero hf e hsq hsq' hij,
       twistedMorseLinearDualHom_eq_zero hf e hsq hsq' (by omega), comp_zero, zero_comp]
 
@@ -551,6 +559,18 @@ noncomputable def IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology {i k :
   twistedMorseCohomologyEquivNegHomology hf (fun _ ↦ LinearEquiv.refl S _)
     (hMS.twistedMorseBoundary_dual_apply 𝔬 hf oM L) hsq _ hik
 
+/-- Poincaré duality on an oriented manifold is `twistedMorseCohomologyEquivNegHomology` for the
+identity identifications of the fibres of `L^∨`; it is computed on classes by
+`twistedMorseCohomologyEquivNegHomology_homologyπ`. -/
+theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology_eq {i k : ℤ}
+    (hik : i + k = finrank ℝ E) :
+    hMS.twistedMorseCohomologyEquivNegDualHomology hf hsq oM hik =
+      twistedMorseCohomologyEquivNegHomology hf (fun _ ↦ LinearEquiv.refl S _)
+        (hMS.twistedMorseBoundary_dual_apply 𝔬 hf oM L) hsq
+        (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dual hf hsq oM)
+        hik := by
+  rw [IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology]
+
 end Oriented
 
 /-! ### Poincaré duality with coefficients in `L^∨ ⊗ o(TM)` -/
@@ -597,6 +617,18 @@ noncomputable def IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomol
           o')).homology (-k) :=
   twistedMorseCohomologyEquivNegHomology hf _
     (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply 𝔬 hf o' L) hsq _ hik
+
+/-- Poincaré duality with coefficients in `L^∨ ⊗ o(TM)` is `twistedMorseCohomologyEquivNegHomology`
+for the fibre identifications `tensorSignLocalSystemFiberEquiv` of `L^∨ ⊗ o(TM)` with `L^∨` at the
+critical points; it is computed on classes by `twistedMorseCohomologyEquivNegHomology_homologyπ`. -/
+theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology_eq {i k : ℤ}
+    (hik : i + k = finrank ℝ E) :
+    hMS.twistedMorseCohomologyEquivNegDualTensorSignHomology hf hsq o' hik =
+      twistedMorseCohomologyEquivNegHomology hf _
+        (hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply 𝔬 hf o' L) hsq
+        (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_dualTensorSign hf hsq
+          o') hik := by
+  rw [IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology]
 
 end Nonorientable
 
