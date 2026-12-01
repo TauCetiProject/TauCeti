@@ -30,17 +30,15 @@ and every Wasserstein exponent. -/
     wassersteinEDist p μ (μ.map fun x ↦ min x c) =
       eLpNorm (fun x ↦ ENNReal.ofReal (x - c)) p μ := by
   have hm : Measurable (fun x : ℝ ↦ min x c) := by fun_prop
-  refine le_antisymm ((wassersteinEDist_map_le measurable_edist hm.aemeasurable p).trans_eq ?_)
-    ?_
-  · apply eLpNorm_congr_ae
-    filter_upwards with x
+  rw [wassersteinEDist_map_eq_eLpNorm_infEDist measurable_edist hm.aemeasurable
+    measurableSet_Iic (fun x ↦ min_le_right x c) _ p]
+  · simp only [Real.infEDist_Iic]
+  · intro x
+    rw [Real.infEDist_Iic]
     by_cases h : x ≤ c
     · simp [min_eq_left h, ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h)]
     · simp [min_eq_right (le_of_not_ge h), edist_dist, Real.dist_eq,
         abs_of_nonneg (sub_nonneg.mpr (le_of_not_ge h))]
-  · have hs : ∀ᵐ y ∂(μ.map fun x ↦ min x c), y ∈ Iic c :=
-      (ae_map_iff hm.aemeasurable measurableSet_Iic).2 (.of_forall fun x ↦ min_le_right x c)
-    simpa only [Real.infEDist_Iic] using eLpNorm_infEDist_le_wassersteinEDist (μ := μ) hs p
 
 /-- A source with positive mass above every level is at infinite W∞ distance from any
 target carried by a lower half-line. -/
