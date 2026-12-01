@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 
 /-!
@@ -102,7 +103,8 @@ private theorem eventually_eventually_dotProduct_twist_smul_eq_zero {s : Type*} 
       ((fun d ↦ twist (u d) h.toRingEquiv * h • b d) ⬝ᵥ
         fun d ↦ twist (-u d) g.toRingEquiv * g • y d) = 0 := by
   -- The underlying ring automorphism of `h⁻¹` is the inverse of that of `h`.
-  have hinv (h : G_p) : (h⁻¹).toRingEquiv = h.toRingEquiv⁻¹ := rfl
+  have hinv (h : G_p) : (h⁻¹).toRingEquiv = h.toRingEquiv⁻¹ := by
+    simpa using map_inv (MulSemiringAction.toRingEquiv G_p (PadicAlgCl p)) h
   have htrans (h g : G_p) :
       ((fun d ↦ twist (u d) h.toRingEquiv * h • b d) ⬝ᵥ
           fun d ↦ twist (-u d) g.toRingEquiv * g • y d) =
@@ -116,27 +118,6 @@ private theorem eventually_eventually_dotProduct_twist_smul_eq_zero {s : Type*} 
   filter_upwards [(ht.eventually hb).curry] with h hh
   filter_upwards [hh] with g hg
   rw [htrans, hg, smul_zero]
-
-/-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
-combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight
-`m`. -/
-private theorem dotProduct_ite_eq_zero_of_single_weight {R s Λ : Type*}
-    [NonUnitalNonAssocSemiring R] [Fintype s] [DecidableEq Λ] (u : s → Λ) (y a : s → R) {w : Λ}
-    (hw : ∀ d, u d ≠ w → a d = 0) (hy : a ⬝ᵥ y = 0) (m : Λ) :
-    (a ⬝ᵥ fun d ↦ if u d = m then y d else 0) = 0 := by
-  simp only [dotProduct] at hy ⊢
-  -- Only the weight `w` contributes.
-  by_cases hm : m = w
-  · subst hm
-    rw [← hy]
-    refine Finset.sum_congr rfl fun d _ ↦ ?_
-    by_cases hd : u d = m
-    · simp [hd]
-    · simp [hd, hw d hd]
-  · refine Finset.sum_eq_zero fun d _ ↦ ?_
-    by_cases hd : u d = m
-    · simp [hw d (hd ▸ hm)]
-    · simp [hd]
 
 /-- **The Hodge–Tate cocharacter in coordinates**, graded form. Let `x i ∈ ℂ_p` and `κ i ∈ ℤ`. If
 the polynomial `F` vanishes at `(χ(g) ^ (-κ i) · g(x i))_i` for every `g` near `1` in
@@ -176,10 +157,11 @@ theorem eval_weightedHomogeneousComponent_eq_zero_of_eventually_eval_twist_eq_ze
     refine Submodule.span_le.mpr fun a ⟨haW, _, k, _, ha⟩ ↦ ?_
     simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.flip_apply,
       dotProductBilin_apply_apply]
-    refine dotProduct_ite_eq_zero_of_single_weight u y a (w := u k) (fun d hd ↦ (ha d).2.2 hd)
-      ?_ m
+    refine TauCeti.dotProduct_ite_eq_zero_of_single_weight u y a (w := u k)
+      (fun d hd ↦ (ha d).2.2 hd) ?_ m
     -- The identity automorphism of `PadicAlgCl p` over `ℚ_p` is the identity ring automorphism.
-    have hone : (1 : G_p).toRingEquiv = 1 := rfl
+    have hone : (1 : G_p).toRingEquiv = 1 := by
+      simpa using map_one (MulSemiringAction.toRingEquiv G_p (PadicAlgCl p))
     simpa [t, hone] using ((hW a).mp haW).self_of_nhds
   -- The coefficient vector of `F` lies in `W`.
   have hc : (fun d : F.support ↦ F.coeff (d : ι →₀ ℕ)) ∈ W := by

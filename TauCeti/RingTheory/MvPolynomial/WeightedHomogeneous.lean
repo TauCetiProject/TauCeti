@@ -230,8 +230,8 @@ theorem coeff_aeval_single {M : Type*} [AddCommMonoid M] {A : Type*} [CommSemiri
     have h : aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i) : σ → AddMonoidAlgebra A M)
         (monomial d r) = AddMonoidAlgebra.single (Finsupp.weight w d) (aeval x (monomial d r)) := by
       simp only [aeval_monomial, AddMonoidAlgebra.coe_algebraMap, Function.comp_apply,
-        Finsupp.prod, AddMonoidAlgebra.single_pow, AddMonoidAlgebra.prod_single,
-        AddMonoidAlgebra.single_mul_single, zero_add, Finsupp.weight_apply, Finsupp.sum]
+        AddMonoidAlgebra.single_pow, AddMonoidAlgebra.finsuppProd_single,
+        AddMonoidAlgebra.single_mul_single, zero_add, Finsupp.weight_apply]
     rw [h, weightedHomogeneousComponent_of_mem (isWeightedHomogeneous_monomial w d r rfl),
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     rcases eq_or_ne (Finsupp.weight w d) n with rfl | hn
