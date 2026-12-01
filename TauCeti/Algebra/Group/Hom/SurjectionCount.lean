@@ -9,13 +9,14 @@ public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Data.FunLike.Fintype
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Counting surjective additive homomorphisms
 
 `TauCeti.surjCard` uses `Nat.card` to count surjective `AddMonoidHom`s.
 `TauCeti.surjCard_congr` gives invariance under additive equivalences. The count is bounded
-by the number of homomorphisms when this number is finite, is one for a trivial target,
+by the number of homomorphisms for a finite source, is one for a trivial target,
 and is zero for a finite source smaller than the target. `TauCeti.surjCard_self` identifies
 self-surjection counts with automorphism counts for finite types. For finite abelian groups,
 these surjection counts are the quantities averaged in Cohen–Lenstra moments.
@@ -56,21 +57,14 @@ theorem surjCard_congr {X Y A B : Type*}
   rw [surjCard_def, surjCard_def]
   exact Nat.card_congr (e.subtypeEquiv hsurj)
 
-/-- If there are finitely many additive homomorphisms, the surjection count is at most
-the number of additive homomorphisms. -/
-theorem surjCard_le_card_addMonoidHom_of_finite_hom (X A : Type*)
-    [AddZeroClass X] [AddZeroClass A] [Finite (X →+ A)] :
-    surjCard X A ≤ Nat.card (X →+ A) := by
-  rw [surjCard_def]
-  exact Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
-
 /-- From a finite source, the surjection count is at most the number of additive homomorphisms,
 even when the target is infinite. -/
 theorem surjCard_le_card_addMonoidHom (X A : Type*) [AddZeroClass X] [AddZeroClass A]
     [Finite X] : surjCard X A ≤ Nat.card (X →+ A) := by
   rcases finite_or_infinite A with hA | hA
   · let : Finite (X →+ A) := FunLike.finite _
-    exact surjCard_le_card_addMonoidHom_of_finite_hom X A
+    rw [surjCard_def]
+    exact Finite.card_subtype_le _
   · have : IsEmpty {f : X →+ A // Function.Surjective f} := ⟨fun f ↦ by
       let : Finite A := Finite.of_surjective f.val f.property
       exact not_finite A⟩
