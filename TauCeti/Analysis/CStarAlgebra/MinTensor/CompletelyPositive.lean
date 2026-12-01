@@ -254,9 +254,9 @@ tensor product map `π ⊗ id`. -/
 @[simp]
 theorem rTensorCP_toCompletelyPositiveLinearMap_apply (π : A →⋆ₙₐ[ℂ] A')
     (x : MinTensorProduct A B) :
-    rTensorCP B (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π) x =
+    rTensorCP B (CompletelyPositiveMap.ofClass π) x =
       map π (.id ℂ B) x := by
-  have h : rTensorCP B (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π) =
+  have h : rTensorCP B (CompletelyPositiveMap.ofClass π) =
       (map π (.id ℂ B)).toContinuousLinearMap :=
     continuousLinearMap_ext fun a b ↦ by simp
   simpa using congrArg (fun F : MinTensorProduct A B →L[ℂ] _ ↦ F x) h

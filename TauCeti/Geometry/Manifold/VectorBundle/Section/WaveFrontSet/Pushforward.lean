@@ -288,15 +288,20 @@ private theorem chartComponent_pullbackCutoffPushforwardCLM_eq {χ : C^∞⟮I, 
     · have hz : c x ∈ f.chartPreimage c c' := f.map_mem_chartPreimage hx hfx
       rw [chartTestCLM_apply_of_mem _ _ _ _ _ hfx]
       rw [pullback_symmL_apply]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
-        TestFunction.cutoffCompCLM_apply, hχ' _ hz, c.left_inv hx, smul_smul]
+      simp only [ContinuousMap.coe_ofClass, TestFunction.postcompCLM_apply, Function.comp_apply,
+        toSpanSingleton_apply, map_smul, smul_smul,
+        TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
+        TestFunction.cutoffCompCLM_apply, hχ' _ hz, c.left_inv hx, smul_eq_mul]
       -- The two sides differ only in the fibre `(f*V) x = V (f x)` in which they are read.
-      rfl
+      exact ((symmL ℝ t' (f x)).map_smul (χ x * φ (c' (f x))) v).symm
     · have hz : c x ∉ f.chartPreimage c c' := fun h ↦
         hfx (by simpa [c.left_inv hx] using (f.mem_chartPreimage.1 h).2)
       rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hfx]
-      simp [TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le,
-        image_eq_zero_of_notMem_tsupport fun h ↦ hz (χ'.tsupport_subset h)]
+      simp only [ContinuousMap.coe_ofClass, smul_zero, TestFunction.postcompCLM_apply,
+        TestFunction.coe_monoCLM_of_le le_rfl f.chartPreimage_le, Function.comp_apply,
+        TestFunction.cutoffCompCLM_apply,
+        image_eq_zero_of_notMem_tsupport fun h ↦ hz (χ'.tsupport_subset h), smul_eq_mul, zero_mul,
+        toSpanSingleton_apply, zero_smul]
       -- Both sides are zero; the zero of the fibre `(f*V) x` is the zero of `V (f x)`.
       exact (ContinuousLinearMap.map_zero
         (symmL ℝ (t'.pullback (ContinuousMap.ofClass f)) x)).symm

@@ -71,6 +71,16 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
   (σ τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
 
+/-- The action of `σ` on `ℂ_p` is the ring homomorphism `MulSemiringAction.toRingHom` of `σ`;
+rewriting with this exposes `map_mul`, `map_prod` and the other ring-homomorphism lemmas. -/
+theorem algEquiv_smul_eq_toRingHom (x : ℂ_[p]) :
+    σ • x = MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) ℂ_[p] σ x :=
+  rfl
+
+@[simp]
+theorem algEquiv_one_smul (x : ℂ_[p]) : (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) • x = x :=
+  one_smul (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) x
+
 @[simp]
 theorem algEquiv_smul_zero : σ • (0 : ℂ_[p]) = 0 :=
   smul_zero (A := ℂ_[p]) σ

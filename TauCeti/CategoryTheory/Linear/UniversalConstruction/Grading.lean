@@ -121,7 +121,7 @@ theorem isHomogeneous_unitEquiv
       (stateGrading G U ev ℛ hev₀ U).piece ℛ 0 := by
   refine LinearMap.isHomogeneous_def.mpr fun p x hx => ?_
   obtain ⟨a, ha, rfl⟩ := (mem_stateGrading_piece_iff G U ev ℛ hev₀).mp hx
-  simpa only [LinearEquiv.coe_coe, unitEquiv_mk] using hev₀.map_mem ha
+  simpa only [LinearEquiv.coe_toLinearMap, unitEquiv_mk] using hev₀.map_mem ha
 
 end Grading
 

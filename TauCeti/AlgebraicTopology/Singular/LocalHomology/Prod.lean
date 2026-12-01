@@ -676,13 +676,13 @@ def prodPairIso (S : Set M) (T : Set N) :
 /-- The ambient map of `prodPairIso S T` is the identity of `M × N`. -/
 @[simp]
 lemma prodPairIso_hom_fst (S : Set M) (T : Set N) :
-    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_hom _ _)).trans (ofSubsetMap_fst _ _)
 
 /-- The ambient map of the inverse of `prodPairIso S T` is the identity of `M × N`. -/
 @[simp]
 lemma prodPairIso_inv_fst (S : Set M) (T : Set N) :
-    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_inv _ _)).trans (ofSubsetMap_fst _ _)
 
 /-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the
