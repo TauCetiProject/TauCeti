@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Recovering coefficients after scalar polynomial multiplication
@@ -26,7 +26,8 @@ namespace PolynomialModule
 
 /-- Recover the degree-`n` coefficient of `v` from the coefficients through degree `n`
 of `p • v`, using the power series inverse of `p`. No unit hypothesis on the leading
-coefficient of `p` is needed. -/
+coefficient of `p` is needed. This generalizes the `sum_coeff_invOfUnit_smul_eq` step in
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/Unramified/SplitHecke.lean#L446). -/
 theorem coeff_eq_sum_smul_coeff_smul {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     (v : PolynomialModule R M) (p : R[X]) (u : Rˣ) (hu : p.coeff 0 = u) (n : ℕ) :
     v.coeff n = ∑ j : Fin (n + 1),
@@ -39,23 +40,19 @@ theorem coeff_eq_sum_smul_coeff_smul {R M : Type*} [CommRing R] [AddCommGroup M]
       (PowerSeries.trunc (n + 1)) (1 : R⟦X⟧) := by
     rw [Polynomial.coe_mul, PowerSeries.trunc_trunc_mul, hg]
   have hq (j : ℕ) (hj : j ≤ n) : (q * p).coeff j = (1 : R[X]).coeff j := by
-    have hj' := Nat.lt_succ_of_le hj
-    simpa only [PowerSeries.coeff_trunc, ite_eq_left hj', ← Polynomial.coe_one,
-      Polynomial.coeff_coe] using congrArg (fun f : R[X] ↦ f.coeff j) htrunc
+    simpa only [← Polynomial.coe_one, Polynomial.coeff_coe] using
+      PowerSeries.coeff_eq_of_trunc_eq htrunc (Nat.lt_succ_of_le hj)
   calc
     v.coeff n = ((1 : R[X]) • v).coeff n := by rw [one_smul]
     _ = ((q * p) • v).coeff n := by
       simp only [smul_apply]
       refine sum_congr rfl fun j hj ↦ ?_
-      rw [hq j.1 (by have := Finset.mem_antidiagonal.mp hj; omega)]
+      rw [hq j.1 (Nat.le_of_lt_succ (Finset.Nat.antidiagonal.fst_lt hj))]
     _ = (q • (p • v)).coeff n := by rw [mul_smul]
     _ = ∑ j : Fin (n + 1), q.coeff (n - j.val) • (p • v).coeff j := by
-      rw [smul_apply, ← Finset.Nat.sum_antidiagonal_swap
-        (f := fun j ↦ q.coeff j.1 • (p • v).coeff j.2)]
-      simp only [Prod.fst_swap, Prod.snd_swap]
-      rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ q.coeff j • (p • v).coeff i),
-        ← Fin.sum_univ_eq_sum_range]
+      rw [smul_apply, Finset.Nat.antidiagonal_eq_map', Finset.sum_map, ← Fin.sum_univ_eq_sum_range]
+      rfl
     _ = _ := sum_congr rfl fun j _ ↦ by
-      rw [PowerSeries.coeff_trunc, ite_eq_left (by omega : n - j.val < n + 1)]
+      rw [← Polynomial.coeff_coe, PowerSeries.coeff_coe_trunc_of_lt (by omega : n - j.val < n + 1)]
 
 end PolynomialModule

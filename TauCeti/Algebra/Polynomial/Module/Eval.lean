@@ -28,13 +28,10 @@ theorem eval_eq_sum_range {R M : Type*} [CommRing R] [AddCommGroup M] [Module R 
 
 /-- Two polynomials with torsion-free module coefficients are equal if their values agree
 at every point of the infinite scalar domain. -/
-theorem eq_of_forall_eval_eq {R M : Type*} [CommRing R] [IsDomain R] [Infinite R]
+theorem funext {R M : Type*} [CommRing R] [IsDomain R] [Infinite R]
     [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] {p q : PolynomialModule R M}
     (h : ∀ x : R, eval x p = eval x q) : p = q := by
-  let d := (p.coeff.support ∪ q.coeff.support).sup id + 1
-  have hsub : p.coeff.support ∪ q.coeff.support ⊆ Finset.range d := by
-    intro i hi
-    exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hi))
+  obtain ⟨d, hsub⟩ := (p.coeff.support ∪ q.coeff.support).exists_nat_subset_range
   have hp := Finset.subset_union_left.trans hsub
   have hq := Finset.subset_union_right.trans hsub
   refine coeff_injective (Finsupp.ext fun i ↦ ?_)
