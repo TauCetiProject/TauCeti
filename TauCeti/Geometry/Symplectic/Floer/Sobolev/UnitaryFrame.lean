@@ -80,7 +80,7 @@ In the namespace `TauCeti.SymplecticForm`:
   an invertible operator with a prescribed constant principal part.
 * `exists_unitaryFrame`: every `ω`-compatible structure `J` on `F`, `ω = Im ⟪·, ·⟫`, has a
   unitary frame `G J`, invertible, symplectic from `Im ⟪·, ·⟫` to `ω` and carrying `i` to `J`,
-  depending `C²` on `C²` families.
+  depending `C^n` on `C^n` families.
 * `exists_loop_isInvertible_jetOperator_stationaryJetCoeff`: read in a loop of unitary frames,
   `S_t - δ J_t`, `S_t = dX_{H_t}(x(t))`, becomes a loop `T` on the circle, and when its return map
   is nondegenerate the stationary cylinder operator `∂s + i (∂t - T_t)` is an isomorphism
@@ -345,13 +345,15 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- **Unitary frames in a complex inner product space.** When `ω = Im ⟪·, ·⟫`, every
 `ω`-compatible structure `J` has a frame `G J`, invertible, symplectic from `Im ⟪·, ·⟫` to `ω` and
-carrying `i` to `J`, which depends `C²` on `J` along `C²` families `J(z, y)` over the cylinder and
-the target (`TauCeti.SymplecticForm.unitaryFrame` for the inner product `Re ⟪·, ·⟫`). -/
+carrying `i` to `J`, which depends `C^n` on `J` along `C^n` families of compatible structures over
+any real normed space (`TauCeti.SymplecticForm.unitaryFrame` for the inner product
+`Re ⟪·, ·⟫`). -/
 theorem exists_unitaryFrame (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im) :
     ∃ G : AlmostComplexStructure F → F →L[ℝ] F,
-      (∀ {K : (ℝ × ℝ) × F → AlmostComplexStructure F},
-        (ContDiff ℝ 2 fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
-          (∀ q, ω.Compatible (K q)) → ContDiff ℝ 2 fun q ↦ G (K q)) ∧
+      (∀ {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {n : WithTop ℕ∞}
+        {K : P → AlmostComplexStructure F},
+        (ContDiff ℝ n fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
+          (∀ q, ω.Compatible (K q)) → ContDiff ℝ n fun q ↦ G (K q)) ∧
       ∀ J, ω.Compatible J → (G J).IsInvertible ∧ (∀ v, J (G J v) = G J (Complex.I • v)) ∧
         ∀ v w, ω (G J v) (G J w) = (inner ℂ v w).im := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal

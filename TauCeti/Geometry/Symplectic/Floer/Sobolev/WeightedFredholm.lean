@@ -143,12 +143,9 @@ private theorem isFredholm_jetOperator_firstOrderJetCoeff_of_frame {p : ℝ≥0�
   rw [← isFredholm_jetOperator_firstOrderJetCoeff_frame_iff hΦ hΦp hB hB' hΨ hD
     (fun z ↦ (hΦi z).inverse_comp_self) (fun z ↦ (hΦi z).self_comp_inverse) hAC]
   -- The operator in the frame has bounded coefficients.
-  have hΨL : MemLp (fun z ↦ (Φ z).inverse) ∞ stripMeasure :=
-    memLp_top_of_bound hΨ.continuous.aestronglyMeasurable D (ae_of_all _ hD)
-  have hM' := (hΨL.clm_comp ∞ hAC).clm_comp ∞
-    (StripSobolev.memLp_frameJetCoeff (hΦ.of_le one_le_two) hB hB')
-  rw [funext fun z ↦ StripSobolev.comp_firstOrderJetCoeff_comp_frameJetCoeff (Φ := Φ)
-    (Ψ := fun z ↦ (Φ z).inverse) (A := A) (C := C) (z := z) (hΦi z).inverse_comp_self] at hM'
+  have hM' := StripSobolev.memLp_firstOrderJetCoeff_frame (hΦ.of_le one_le_two) hB hB'
+    (memLp_top_of_bound hΨ.continuous.aestronglyMeasurable D (ae_of_all _ hD))
+    (fun z ↦ (hΦi z).inverse_comp_self) hAC
   -- Its principal part is `∂s + i ∂t`, that of the models.
   have hprin (z : ℝ × ℝ) (a b : F) {T : ℝ → F →L[ℝ] F} : firstOrderJetCoeff
       ((Φ z).inverse.comp ((A z).comp (Φ z))) ((Φ z).inverse.comp ((C z).comp (Φ z) +
@@ -210,7 +207,8 @@ private theorem isFredholm_floerWeightedSobolevOperator_of_eq_comp_snd (ω : Sym
   obtain ⟨G, hGs, hG⟩ := exists_unitaryFrame ω hω
   set Φ : ℝ × ℝ → F →L[ℝ] F := fun z ↦ G (J z (u z))
   have hΦ : ContDiff ℝ 2 Φ :=
-    (hGs (K := fun q ↦ J q.1 q.2) hJ fun q ↦ hJc q.1 q.2).comp (contDiff_id.prodMk hu)
+    (hGs (K := fun q : (ℝ × ℝ) × F ↦ J q.1 q.2) hJ fun q ↦ hJc q.1 q.2).comp
+      (contDiff_id.prodMk hu)
   have hΦi (z : ℝ × ℝ) : (Φ z).IsInvertible := (hG _ (hJc z (u z))).1
   have hΦJ (z : ℝ × ℝ) (v : F) : J z (u z) (Φ z v) = Φ z (Complex.I • v) :=
     (hG _ (hJc z (u z))).2.1 v

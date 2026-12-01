@@ -1401,10 +1401,10 @@ theorem cutMap_of_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 
     Real.smoothTransition.one_of_one_le (show 1 ≤ s - T by linarith), one_smul, zero_smul,
     add_zero, add_sub_cancel]
 
-/-- For `s ≤ 0` the cut-off map is a convex combination of `u` and `x₋`, so it is at least as
+/-- For `s ≤ T` the cut-off map is a convex combination of `u` and `x₋`, so it is at least as
 close to `x₋` as `u` is. -/
-theorem dist_cutMap_le_neg {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T)
-    {z : ℝ × ℝ} (hz : z.1 ≤ 0) : dist (cutMap T u xm xp z) (xm z.2) ≤ dist (u z) (xm z.2) := by
+theorem dist_cutMap_le_neg {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ}
+    {z : ℝ × ℝ} (hz : z.1 ≤ T) : dist (cutMap T u xm xp z) (xm z.2) ≤ dist (u z) (xm z.2) := by
   have h₀ := Real.smoothTransition.zero_of_nonpos (show z.1 - T ≤ 0 by linarith)
   have heq : cutMap T u xm xp z - xm z.2 =
       (1 - Real.smoothTransition (-z.1 - T)) • (u z - xm z.2) := by
@@ -1415,9 +1415,9 @@ theorem dist_cutMap_le_neg {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} 
   exact mul_le_of_le_one_left (norm_nonneg _)
     (sub_le_self _ (Real.smoothTransition.nonneg _))
 
-/-- For `s ≥ 0` the cut-off map is at least as close to `x₊` as `u` is. -/
-theorem dist_cutMap_le_pos {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T)
-    {z : ℝ × ℝ} (hz : 0 ≤ z.1) : dist (cutMap T u xm xp z) (xp z.2) ≤ dist (u z) (xp z.2) := by
+/-- For `s ≥ -T` the cut-off map is at least as close to `x₊` as `u` is. -/
+theorem dist_cutMap_le_pos {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ}
+    {z : ℝ × ℝ} (hz : -T ≤ z.1) : dist (cutMap T u xm xp z) (xp z.2) ≤ dist (u z) (xp z.2) := by
   have h₀ := Real.smoothTransition.zero_of_nonpos (show -z.1 - T ≤ 0 by linarith)
   have heq : cutMap T u xm xp z - xp z.2 =
       (1 - Real.smoothTransition (z.1 - T)) • (u z - xp z.2) := by
@@ -1435,11 +1435,12 @@ theorem norm_cutMap_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT 
   have hm' := hm.trans (le_abs_self Bm)
   have hp' := hp.trans (le_abs_self Bp)
   rcases le_total s 0 with hs | hs
-  · have h := dist_cutMap_le_neg (u := u) (xm := xm) (xp := xp) hT (z := (s, t)) hs
+  · have h := dist_cutMap_le_neg (u := u) (xm := xm) (xp := xp) (z := (s, t)) (hs.trans hT)
     rw [dist_eq_norm, dist_eq_norm] at h
     linarith [norm_le_insert' (cutMap T u xm xp (s, t)) (xm t), norm_sub_le (u (s, t)) (xm t),
       abs_nonneg Bp]
-  · have h := dist_cutMap_le_pos (u := u) (xm := xm) (xp := xp) hT (z := (s, t)) hs
+  · have h := dist_cutMap_le_pos (u := u) (xm := xm) (xp := xp) (z := (s, t))
+      ((neg_nonpos.2 hT).trans hs)
     rw [dist_eq_norm, dist_eq_norm] at h
     linarith [norm_le_insert' (cutMap T u xm xp (s, t)) (xp t), norm_sub_le (u (s, t)) (xp t),
       abs_nonneg Bm]

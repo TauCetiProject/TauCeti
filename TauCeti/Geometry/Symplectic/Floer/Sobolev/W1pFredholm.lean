@@ -397,13 +397,13 @@ private theorem exists_forall_norm_frameError_cutMap_le (ω : SymplecticForm F)
         exact hSp s (by linarith [le_max_right (-Sm) Sp]) t ht
       rw [hcyl.almostComplex_eq_of_le (s, t) (by simp only; linarith [le_abs_self R])]
       exact (norm_sub_lt_of_dist_lt ω (fun y hy hd ↦ hcp t ht y 0 hy hd) hηp hu'
-        ((dist_cutMap_le_pos hT₀ (z := (s, t)) (by simp only; linarith)).trans_lt hu')).le
+        ((dist_cutMap_le_pos (z := (s, t)) (by simp only; linarith)).trans_lt hu')).le
     · have hu' : dist (u (s, t)) (xm t) < ηm := by
         rw [dist_comm]
         exact hSm s (by linarith [le_max_left (-Sm) Sp]) t ht
       rw [hcyl.almostComplex_eq_of_le_neg (s, t) (by simp only; linarith [le_abs_self R])]
       exact (norm_sub_lt_of_dist_lt ω (fun y hy hd ↦ hcm t ht y 0 hy hd) hηm hu'
-        ((dist_cutMap_le_neg hT₀ (z := (s, t)) (by simp only; linarith)).trans_lt hu')).le
+        ((dist_cutMap_le_neg (z := (s, t)) (by simp only; linarith)).trans_lt hu')).le
   refine (opNorm_comp_le _ _).trans ?_
   -- The frames and their inverses are bounded by `C`, and `C * C / (C * C + 1) ≤ 1`.
   calc _ ≤ C * (ε / (C * C + 1) * C) :=
@@ -411,27 +411,6 @@ private theorem exists_forall_norm_frameError_cutMap_le (ω : SymplecticForm F)
           (by positivity))) (norm_nonneg _) hC₀
     _ = C * C / (C * C + 1) * ε := by ring
     _ ≤ ε := mul_le_of_le_one_left hε.le ((div_le_one (by positivity)).2 (by linarith))
-
-/-- `D_u` read in a `C²` frame, bounded with its derivative and its inverses, has an essentially
-bounded coefficient field when `D_u` has. -/
-private theorem memLp_frameCoeff (ω : SymplecticForm F)
-    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ} {u : ℝ × ℝ → F}
-    {Φ : ℝ × ℝ → F →L[ℝ] F} (hΦ : ContDiff ℝ 2 Φ) (hΦi : ∀ z, (Φ z).IsInvertible) {B B' D : ℝ}
-    (hB : ∀ z, ‖Φ z‖ ≤ B) (hB' : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B') (hD : ∀ z, ‖(Φ z).inverse‖ ≤ D)
-    (hAC : MemLp (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u)
-      ∞ stripMeasure) :
-    MemLp (frameCoeff ω J Ks Kt u Φ) ∞ stripMeasure := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  rw [funext (ω.floerJetCoeff_def _ Ks Kt u)] at hAC
-  have hΨL : MemLp (fun z ↦ (Φ z).inverse) ∞ stripMeasure :=
-    memLp_top_of_bound (hΦ.clm_inverse hΦi).continuous.aestronglyMeasurable D (ae_of_all _ hD)
-  have hM' := (hΨL.clm_comp ∞ hAC).clm_comp ∞
-    (StripSobolev.memLp_frameJetCoeff (hΦ.of_le one_le_two) hB hB')
-  rwa [funext fun z ↦ StripSobolev.comp_firstOrderJetCoeff_comp_frameJetCoeff (Φ := Φ)
-    (Ψ := fun z ↦ (Φ z).inverse) (A := fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap)
-    (C := fun z ↦ ω.floerLinearizationCoeff
-      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u z)
-    (z := z) (hΦi z).inverse_comp_self] at hM'
 
 /-- The first-order error `frameError` is essentially bounded by `ε` when the operator
 `Φ⁻¹ (J(z, u z) - J(z, v z)) Φ` is bounded by `ε` on the strip. -/
@@ -603,8 +582,10 @@ private theorem isFredholm_floerSobolevOperator_of_norm_frameError_le (ω : Symp
     (fun s hs t ↦ (hΦp' s hs t).trans (hΦp' R₁ le_rfl t).symm)
   -- `D_u` is Fredholm exactly when it is read in the frames `Φ`.
   have hAC := ω.memLp_floerJetCoeff_of_cylindrical hcyl hu hHm hJm huxm hδm hHp hJp huxp hδp
-  have hMf := memLp_frameCoeff ω hΦ hΦi hB hB' hD hAC
   rw [funext (ω.floerJetCoeff_def _ Ks Kt u)] at hAC
+  have hMf := StripSobolev.memLp_firstOrderJetCoeff_frame (hΦ.of_le one_le_two) hB hB'
+    (memLp_top_of_bound (hΦ.clm_inverse hΦi).continuous.aestronglyMeasurable D (ae_of_all _ hD))
+    (fun z ↦ (hΦi z).inverse_comp_self) hAC
   rw [floerSobolevOperator_def, funext (ω.floerJetCoeff_def _ Ks Kt u),
     ← isFredholm_jetOperator_firstOrderJetCoeff_frame_iff hΦ hΦp hB hB' (hΦ.clm_inverse hΦi) hD
       (fun z ↦ (hΦi z).inverse_comp_self) (fun z ↦ (hΦi z).self_comp_inverse) hAC]
@@ -732,7 +713,7 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le
       u).IsFredholm := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   obtain ⟨G, hGs, hG⟩ := exists_unitaryFrame ω hω
-  have hGJ := hGs (K := fun q ↦ J q.1 q.2) hJ fun q ↦ hJc q.1 q.2
+  have hGJ := hGs (K := fun q : (ℝ × ℝ) × F ↦ J q.1 q.2) hJ fun q ↦ hJc q.1 q.2
   have hJm (t : ℝ) : J (-R, t) = Jm t := hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl
   have hJp (t : ℝ) : J (R, t) = Jp t := hcyl.almostComplex_eq_of_le (R, t) le_rfl
   -- The invertible models at the ends, and the bound `ε` of the parametrix built from them.
