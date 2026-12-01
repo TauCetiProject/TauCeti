@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Basis
@@ -18,8 +19,10 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 A square matrix over a field with distinct prescribed eigenvalues, one for each index, is
 diagonalizable with exactly those diagonal entries: its eigenvectors for these eigenvalues form a
-basis (`Matrix.exists_mul_eq_mul_diagonal_of_isRoot_charpoly`). In particular a matrix whose
-characteristic polynomial splits with distinct roots is diagonalizable
+basis (`Matrix.exists_mul_eq_mul_diagonal_of_isRoot_charpoly`). Over an integral domain the same
+holds over the fraction field (`Matrix.exists_map_mul_eq_mul_diagonal_of_isRoot_charpoly`), so the
+determinant is the product of the eigenvalues (`Matrix.det_eq_prod_of_isRoot_charpoly`). In
+particular a matrix whose characteristic polynomial splits with distinct roots is diagonalizable
 (`Matrix.exists_mul_eq_mul_diagonal_of_separable`). When the matrix is invertible, the diagonal
 entries of any such diagonalization are units (`Matrix.isUnit_of_mul_eq_mul_diagonal`). Conversely,
 the diagonal entries of any diagonalization of a matrix with separable characteristic polynomial
@@ -29,6 +32,11 @@ are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`).
 
 * `Matrix.exists_mul_eq_mul_diagonal_of_isRoot_charpoly`: a matrix with distinct prescribed
   eigenvalues is conjugate to the diagonal matrix of these eigenvalues.
+* `Matrix.exists_map_mul_eq_mul_diagonal_of_isRoot_charpoly`: over a domain, a matrix with
+  distinct prescribed eigenvalues is conjugate over the fraction field to the diagonal matrix of
+  these eigenvalues.
+* `Matrix.det_eq_prod_of_isRoot_charpoly`: over a domain, the determinant of a matrix with
+  distinct prescribed eigenvalues is their product.
 * `Matrix.exists_mul_eq_mul_diagonal_of_separable`: a matrix with split separable characteristic
   polynomial is conjugate to a diagonal matrix.
 * `Matrix.isUnit_of_mul_eq_mul_diagonal`: an invertible matrix conjugate to a diagonal matrix has
@@ -66,9 +74,33 @@ theorem exists_mul_eq_mul_diagonal_of_isRoot_charpoly {F : Type*} [Field F] (M :
   have hd : LinearMap.toMatrix b b f = diagonal x :=
     (b.toMatrix_eq_diagonal_iff b f x).2 fun i ↦ by simpa [b] using (hv i).apply_eq_smul
   refine ⟨unitOfInvertible ((Pi.basisFun F ι).toMatrix b), ?_⟩
-  change M * (Pi.basisFun F ι).toMatrix b = (Pi.basisFun F ι).toMatrix b * diagonal x
-  rw [← hd, basis_toMatrix_mul_linearMap_toMatrix,
+  rw [val_unitOfInvertible, ← hd, basis_toMatrix_mul_linearMap_toMatrix,
     mul_basis_toMatrix (Pi.basisFun F ι) b (Pi.basisFun F ι), Matrix.toLin_eq_toLin']
+
+/-- **A matrix over a domain with distinct prescribed eigenvalues is diagonalizable over the
+fraction field.** If `x` is injective and every `x i` is a root of the characteristic polynomial
+of `M`, the image of `M` over `FractionRing R` is conjugate to the diagonal matrix of the images of
+the `x i`. -/
+theorem exists_map_mul_eq_mul_diagonal_of_isRoot_charpoly {R : Type*} [CommRing R] [IsDomain R]
+    (M : Matrix ι ι R) {x : ι → R} (hx : Function.Injective x)
+    (hM : ∀ i, M.charpoly.IsRoot (x i)) :
+    ∃ P : GL ι (FractionRing R), M.map (algebraMap R (FractionRing R)) * P =
+      P * diagonal (algebraMap R (FractionRing R) ∘ x) :=
+  (M.map _).exists_mul_eq_mul_diagonal_of_isRoot_charpoly
+    ((IsFractionRing.injective R _).comp hx) fun i ↦ by
+      rw [charpoly_map]
+      exact (hM i).map _
+
+/-- **The determinant of a matrix over a domain with distinct prescribed eigenvalues.** If `x` is
+injective and every `x i` is a root of the characteristic polynomial of `M`, then
+`M.det = ∏ i, x i`. -/
+theorem det_eq_prod_of_isRoot_charpoly {R : Type*} [CommRing R] [IsDomain R] {M : Matrix ι ι R}
+    {x : ι → R} (hx : Function.Injective x) (hM : ∀ i, M.charpoly.IsRoot (x i)) :
+    M.det = ∏ i, x i := by
+  obtain ⟨P, hP⟩ := M.exists_map_mul_eq_mul_diagonal_of_isRoot_charpoly hx hM
+  apply IsFractionRing.injective R (FractionRing R)
+  rw [RingHom.map_det, map_prod]
+  exact det_eq_prod_of_mul_eq_mul_diagonal hP
 
 /-- **A matrix with split separable characteristic polynomial is diagonalizable**: there are an
 invertible `P` and a diagonal matrix `diagonal d` with `M * P = P * diagonal d`. -/

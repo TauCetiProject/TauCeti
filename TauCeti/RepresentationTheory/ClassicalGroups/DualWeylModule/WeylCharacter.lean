@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.RingTheory.Localization.FractionRing
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
@@ -59,24 +58,13 @@ namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] [IsDomain R] {N : ℕ} (μ : YoungDiagram)
 
-/-- Over the fraction field, a matrix whose characteristic polynomial has distinct roots `x a` in
-`R` is conjugate to `diagonal x`. -/
-private theorem exists_map_mul_eq_mul_diagonal {A : Matrix (Fin N) (Fin N) R} {x : Fin N → R}
-    (hx : Function.Injective x) (hA : ∀ a, A.charpoly.IsRoot (x a)) :
-    ∃ P : GL (Fin N) (FractionRing R), A.map (algebraMap R (FractionRing R)) * P =
-      P * diagonal (algebraMap R (FractionRing R) ∘ x) :=
-  (A.map _).exists_mul_eq_mul_diagonal_of_isRoot_charpoly
-    ((IsFractionRing.injective R _).comp hx) fun a => by
-      rw [charpoly_map]
-      exact (hA a).map _
-
 /-- **The character at a matrix with distinct eigenvalues.** If the `x a` are distinct roots of
 the characteristic polynomial of `A`, the trace of the Schur matrix of `A` is the Schur polynomial
 of `μ` evaluated at `x`. -/
 theorem trace_schurMatrix_eq_eval_of_isRoot_charpoly {A : Matrix (Fin N) (Fin N) R}
     {x : Fin N → R} (hx : Function.Injective x) (hA : ∀ a, A.charpoly.IsRoot (x a)) :
     trace (schurMatrix μ A) = eval x (diagramSchurPoly N R μ) := by
-  obtain ⟨P, hP⟩ := exists_map_mul_eq_mul_diagonal hx hA
+  obtain ⟨P, hP⟩ := A.exists_map_mul_eq_mul_diagonal_of_isRoot_charpoly hx hA
   have h := trace_schurMatrix_eq_eval_of_mul_eq_mul_diagonal μ hP
   rw [schurMatrix_map, ← AddMonoidHom.map_trace, ← map_diagramSchurPoly (algebraMap R _),
     eval_map, ← eval₂_comp] at h
@@ -118,13 +106,11 @@ theorem trace_schurRep_mul_det_of_isRoot_charpoly [DecidableEq (BoundedSSYT N μ
       det_of_comp_eq_zero_of_not_injective
         (fun (y : Rˣ) (b : Fin N) => ((y ^ (e + ((μ.rowLen b + (N - 1 - b) : ℕ) : ℤ)) : Rˣ) : R))
         hx, mul_zero]
-  -- `det g` is the product of the eigenvalues, as it is over the fraction field
+  -- `det g` is the product of the eigenvalues
   have hdet : GeneralLinearGroup.det g = ∏ a, x a := by
-    obtain ⟨P, hP⟩ := exists_map_mul_eq_mul_diagonal (Units.val_injective.comp hx) hg
     ext
-    apply IsFractionRing.injective R (FractionRing R)
-    rw [GeneralLinearGroup.val_det_apply, RingHom.map_det, Units.coe_prod, map_prod]
-    exact det_eq_prod_of_mul_eq_mul_diagonal hP
+    rw [GeneralLinearGroup.val_det_apply, Units.coe_prod]
+    exact det_eq_prod_of_isRoot_charpoly (Units.val_injective.comp hx) hg
   -- the twist `det g ^ e` is the factor `x a ^ e` of row `a` of the second alternant
   calc trace (schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R) *
         det (of fun a b : Fin N => (x a : R) ^ (N - 1 - (b : ℕ)))
