@@ -1083,21 +1083,6 @@ variable {n : ℕ} {ν z τ : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}
   {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
 omit [Fintype ι] in
-/-- On a ball `B`, the weak Hessian of `u ∈ W^{2,p}(Ω)` lies in `L^γ(B ∩ Ω)` for `γ ≤ p`. -/
-private theorem memLp_iteratedGradient_ball_inter {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {γ : ℝ} (hγp : ENNReal.ofReal γ ≤ p)
-    (u : Wkp volume Ω p 2) (c : EuclideanSpace ℝ (Fin (n + 1))) (R : ℝ) :
-    MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) (ENNReal.ofReal γ)
-      (volume.restrict (ball c R ∩ Ω)) := by
-  have : IsFiniteMeasure
-      (volume.restrict (ball c R ∩ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :=
-    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
-  have h := (Lp.memLp (Wkp.iteratedGradient 1 u)).restrict (ball c R)
-  rw [Measure.restrict_restrict measurableSet_ball] at h
-  exact h.mono_exponent hγp
-
-omit [Fintype ι] in
 /-- **The right-hand side of the reflected equation.** Let the form of `B` be invariant under the
 reflection in `ν⊥`, let `D` solve `∑ᵢⱼ Bᵢⱼ ⟪D eᵢ, eⱼ⟫ = f` on the half-ball `B(z, R) ∩ H` centred
 on the hyperplane, and let `E` agree almost everywhere with the odd reflection of `D` and lie in
@@ -1181,7 +1166,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection {p : ℝ≥0�
       EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
       (ENNReal.ofReal γ) (volume.restrict (ball z R)) := by
     simpa only [TopologicalSpace.Opens.coe_top, inter_univ] using
-      memLp_iteratedGradient_ball_inter hγp V z R
+      Wkp.memLp_iteratedGradient_inter 1 V measure_ball_lt_top.ne hγp
   have h5 := setAverage_ball_norm_contraction_rpow_eq hγ0 hBR hν hH hz heq hVG hVγ
   -- The Hessian of `V` is the reflected field `G`, which has the symmetries of an odd field.
   have hGγR : MemLp (reflField ν c₀ H (Wkp.iteratedGradient 1 w)) (ENNReal.ofReal γ)
@@ -1261,7 +1246,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_le {p : ℝ≥0∞} [Fact
   obtain ⟨s, z', w, hs, hL, hLi, hLt, hM, ⟨-, -, hBR, hBu⟩, hw0, hD, hzz, hz'⟩ :=
     exists_transvectionL_comp hp hS hSs hν hH hz hu0
   -- `D²u` and the right-hand side lie in `L^γ` on `B(z, r) ∩ H`.
-  have hDu := memLp_iteratedGradient_ball_inter hγp u z r
+  have hDu := Wkp.memLp_iteratedGradient_inter 1 u (s := ball z r) measure_ball_lt_top.ne hγp
   have hint : IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) :=
     (memLp_ofReal_iff_integrable_norm_rpow hγ0 hDu.aestronglyMeasurable).1 hDu
   have hfint : IntegrableOn (fun x => ‖f x‖ ^ γ) (ball z r ∩ H) := by
@@ -1356,7 +1341,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     exact le_add_of_nonneg_right zero_le_one
   · refine ⟨0, ?_⟩
     simp only [zero_smul, sub_zero]
-    have hDu := memLp_iteratedGradient_ball_inter hγp u z r
+    have hDu := Wkp.memLp_iteratedGradient_inter 1 u (s := ball z r) measure_ball_lt_top.ne hγp
     exact (setAverage_ball_inter_norm_apply_rpow_le_of_lt hν hH hz hκ1 (Real.rpow_nonneg hC₁ _)
       hγ.le hρ hρr hlarge hDu.aestronglyMeasurable
       ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hDu.aestronglyMeasurable).1 hDu)).trans

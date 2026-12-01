@@ -8,15 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
-import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
 import TauCeti.Analysis.PDE.Regularity.Hessian.Oscillation.Decay
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
-import TauCeti.MeasureTheory.Measure.Haar.Average
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -166,62 +162,6 @@ private theorem exists_iteratedGradient_ae_eq_add {lam Lam C γ : ℝ} (hC0 : 0 
         rw [Real.mul_rpow hC0 (norm_nonneg _)]
         ring
 
-/-- **Comparison of mean oscillations in `L^γ`.** If `H = Hh + Hw` almost everywhere on `B_r`,
-with all three in `L^γ(B_r)` and `γ ≥ 1`, then for `0 < ρ ≤ r` the mean oscillation of `H` in
-`L^γ` on `B_ρ` is at most `2^γ 2^(γ - 1)` times the sum of that of `Hh` and of
-`(r / ρ)^(n + 1) ⨍_{B_r} ‖Hw‖^γ`, and
-`⨍_{B_r} ‖Hh‖^γ ≤ 2^(γ - 1) (⨍_{B_r} ‖H‖^γ + ⨍_{B_r} ‖Hw‖^γ)`. -/
-private theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {γ : ℝ} (hγ : 1 ≤ γ)
-    {c : EuclideanSpace ℝ (Fin (n + 1))} {ρ r : ℝ} (hρ : 0 < ρ) (hρr : ρ ≤ r)
-    {H Hh Hw : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))}
-    (hH : MemLp H (ENNReal.ofReal γ) (volume.restrict (ball c r)))
-    (hHh : MemLp Hh (ENNReal.ofReal γ) (volume.restrict (ball c r)))
-    (hHw : MemLp Hw (ENNReal.ofReal γ) (volume.restrict (ball c r)))
-    (hsplit : ∀ᵐ x ∂volume.restrict (ball c r), H x = Hh x + Hw x) :
-    ⨍ y in ball c ρ, ‖H y - ⨍ z in ball c ρ, H z‖ ^ γ ≤
-        2 ^ γ * (2 ^ (γ - 1) * ((⨍ y in ball c ρ, ‖Hh y - ⨍ z in ball c ρ, Hh z‖ ^ γ) +
-          (r / ρ) ^ (n + 1) * ⨍ y in ball c r, ‖Hw y‖ ^ γ)) ∧
-      ⨍ y in ball c r, ‖Hh y‖ ^ γ ≤
-        2 ^ (γ - 1) * ((⨍ y in ball c r, ‖H y‖ ^ γ) + ⨍ y in ball c r, ‖Hw y‖ ^ γ) := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have : IsFiniteMeasure (volume.restrict (ball c r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hrp : ∀ {g : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))},
-      MemLp g (ENNReal.ofReal γ) (volume.restrict (ball c r)) →
-        IntegrableOn (fun x => ‖g x‖ ^ γ) (ball c r) := fun hg =>
-    (memLp_ofReal_iff_integrable_norm_rpow hγ0 hg.aestronglyMeasurable).1 hg
-  have hρsub : ball c ρ ⊆ ball c r := ball_subset_ball hρr
-  set m := ⨍ y in ball c ρ, Hh y
-  -- Compare with the constant `m`, then split `H - m = (Hh - m) + Hw`.
-  have hA1 := setAverage_norm_sub_setAverage_rpow_le (μ := volume) (s := ball c ρ)
-    (IntegrableOn.mono_set (hH.integrable (by simpa using hγ)) hρsub) hγ (c := m)
-    ((hrp (hH.sub (memLp_const m))).mono_set hρsub)
-  have hB1 : ⨍ y in ball c ρ, ‖H y - m‖ ^ γ ≤
-      2 ^ (γ - 1) * ((⨍ y in ball c ρ, ‖Hh y - m‖ ^ γ) + ⨍ y in ball c ρ, ‖Hw y‖ ^ γ) :=
-    setAverage_le_mul_add_of_ae_le ((hrp (hHh.sub (memLp_const m))).mono_set hρsub)
-      ((hrp hHw).mono_set hρsub) (ae_of_all _ fun x => by positivity) (by
-        filter_upwards [ae_restrict_of_ae_restrict_of_subset hρsub hsplit] with x hx
-        have htri : ‖H x - m‖ ≤ ‖Hh x - m‖ + ‖Hw x‖ := by
-          rw [hx]
-          calc ‖Hh x + Hw x - m‖ = ‖(Hh x - m) + Hw x‖ := by congr 1; abel
-            _ ≤ _ := norm_add_le _ _
-        exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
-          (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ))
-  have hC1 := setAverage_ball_le (μ := volume) hρ hρsub (hrp hHw)
-    (ae_of_all _ fun x => by positivity)
-  rw [finrank_euclideanSpace_fin] at hC1
-  refine ⟨hA1.trans (by gcongr; exact hB1.trans (by gcongr)),
-    setAverage_le_mul_add_of_ae_le (hrp hH) (hrp hHw) (ae_of_all _ fun x => by positivity) ?_⟩
-  filter_upwards [hsplit] with x hx
-  have htri : ‖Hh x‖ ≤ ‖H x‖ + ‖Hw x‖ := by
-    rw [hx]
-    calc ‖Hh x‖ = ‖(Hh x + Hw x) - Hw x‖ := by rw [add_sub_cancel_right]
-      _ ≤ _ := norm_sub_le _ _
-  exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
-    (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ)
-
 /-- The arithmetic of the one-ball estimate: the decay of the homogeneous part and the `W^{2,γ}`
 estimate combine into the constants `decayConstRpow` and `frozenConstRpow`, using
 `κ^(-γ) ≤ 1 ≤ κ^(n + 1)`. -/
@@ -325,7 +265,7 @@ private theorem setAverage_norm_iteratedGradient_sub_rpow_le_of_const
   obtain ⟨hT1, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
     (le_mul_of_one_le_left hρ.le hκ) ((hHs.restrict _).mono_exponent hγs) (Lp.memLp _)
     (Lp.memLp _) hsplit
-  rw [show r / ρ = κ by rw [hr_def]; field_simp] at hT1
+  rw [finrank_euclideanSpace_fin, show r / ρ = κ by rw [hr_def]; field_simp] at hT1
   exact le_decayConstRpow_add_frozenConstRpow hγ0 hκ (average_nonneg fun y => by positivity) hT1
     hdec hT2 hw
 
