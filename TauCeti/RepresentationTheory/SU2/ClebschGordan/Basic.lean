@@ -41,7 +41,8 @@ is meaningful for `i ≤ d`. So Edmonds's order `m = j, …, -j` is `i = d, …,
 
 * `TauCeti.SU2.clebschGordan_eq_zero_of_not_isTriad`, `TauCeti.SU2.clebschGordan_eq_zero_of_ne`:
   the selection rules: the coefficient vanishes for an inadmissible triple and unless
-  `m = m₁ + m₂`.
+  `m = m₁ + m₂`; `TauCeti.SU2.clebschGordan_eq_zero_of_notMem_support` combines them with the
+  ranges of the indices.
 * `TauCeti.SU2.clebschGordanPrefactor_eq_mul_sq_triangleCoefficient`: the factor under the square
   root is `(2j + 1) Δ(j₁ j₂ j)² Π_r (j_r + m_r)! (j_r - m_r)!`.
 * `TauCeti.SU2.triangleCoefficient_comm`, `TauCeti.SU2.triangleCoefficient_rotate`: `Δ(j₁ j₂ j₃)`
@@ -262,5 +263,13 @@ theorem clebschGordan_eq_zero_of_lt_right {d₁ d₂ d i₂ : ℕ} (h : d₂ < i
 theorem clebschGordan_eq_zero_of_lt {d₁ d₂ d i : ℕ} (h : d < i) (i₁ i₂ : ℕ) :
     clebschGordan d₁ d₂ d i₁ i₂ i = 0 :=
   ite_eq_right fun h' ↦ (h.not_ge h'.2.2.2.1).elim
+
+/-- The coefficient vanishes off its support: unless `(j₁, j₂, j)` is an admissible triple, every
+index is in range and `m = m₁ + m₂`. -/
+theorem clebschGordan_eq_zero_of_notMem_support {d₁ d₂ d i₁ i₂ i : ℕ}
+    (h : ¬(IsTriad d₁ d₂ d ∧ i₁ ≤ d₁ ∧ i₂ ≤ d₂ ∧ i ≤ d ∧
+      2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d)) :
+    clebschGordan d₁ d₂ d i₁ i₂ i = 0 :=
+  ite_eq_right h
 
 end TauCeti.SU2

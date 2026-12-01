@@ -38,29 +38,6 @@ namespace TauCeti.SU2
 
 open Finset
 
-/-- `(-1)^(n - z) = (-1)^n (-1)^z` for `z ≤ n`. -/
-private theorem neg_one_pow_sub {n z : ℕ} (h : z ≤ n) :
-    ((-1 : ℝ)) ^ (n - z) = (-1) ^ n * (-1) ^ z := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-  rw [Nat.add_sub_cancel_left, pow_add, mul_comm ((-1 : ℝ) ^ z), mul_assoc, ← pow_add, ← two_mul,
-    pow_mul]
-  simp
-
-/-- The Clebsch–Gordan coefficient vanishes off its support. -/
-private theorem clebschGordan_eq_zero_of_not {d₁ d₂ d i₁ i₂ i : ℕ}
-    (h : ¬(IsTriad d₁ d₂ d ∧ i₁ ≤ d₁ ∧ i₂ ≤ d₂ ∧ i ≤ d ∧
-      2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d)) :
-    clebschGordan d₁ d₂ d i₁ i₂ i = 0 := by
-  by_cases ht : IsTriad d₁ d₂ d
-  swap; · exact clebschGordan_eq_zero_of_not_isTriad ht i₁ i₂ i
-  by_cases h₁ : i₁ ≤ d₁
-  swap; · exact clebschGordan_eq_zero_of_lt_left (not_le.1 h₁) i₂ i
-  by_cases h₂ : i₂ ≤ d₂
-  swap; · exact clebschGordan_eq_zero_of_lt_right (not_le.1 h₂) i₁ i
-  by_cases hi : i ≤ d
-  swap; · exact clebschGordan_eq_zero_of_lt (not_le.1 hi) i₁ i₂
-  exact clebschGordan_eq_zero_of_ne fun hm ↦ h ⟨ht, h₁, h₂, hi, hm⟩
-
 /-- The summand of Racah's sum at the reversed index `L - z`, `L = j₁ + j₂ - j`, is `(-1)^L` times
 the summand with the two spins exchanged at `z`. -/
 private theorem clebschGordanTerm_sub {d₁ d₂ d i₁ i₂ z : ℕ} (h₁ : i₁ ≤ d₁) (h₂ : i₂ ≤ d₂)
@@ -72,7 +49,8 @@ private theorem clebschGordanTerm_sub {d₁ d₂ d i₁ i₂ z : ℕ} (h₁ : i�
   · rw [clebschGordanTerm_eq (a := z) (b := z + (d₁ - i₁) - (d₂ + d₁ - d) / 2)
       (c := z + i₂ - (d₂ + d₁ - d) / 2) (e := i₁ - z) (f := d₂ - i₂ - z)
       (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-      clebschGordanTerm_eq rfl rfl rfl rfl rfl hc, neg_one_pow_sub hz]
+      clebschGordanTerm_eq rfl rfl rfl rfl rfl hc, pow_sub₀ _ (by norm_num) hz, ← inv_pow,
+      inv_neg_one]
     simp only [Nat.add_comm d₂ d₁]
     push_cast
     ring
@@ -102,7 +80,8 @@ theorem clebschGordan_swap (d₁ d₂ d i₁ i₂ i : ℕ) :
       Nat.add_comm d₂ d₁]
     push_cast
     ring_nf
-  · rw [clebschGordan_eq_zero_of_not hs, clebschGordan_eq_zero_of_not, mul_zero]
+  · rw [clebschGordan_eq_zero_of_notMem_support hs, clebschGordan_eq_zero_of_notMem_support,
+      mul_zero]
     exact fun h' ↦ hs ⟨(isTriad_comm _ _ _).2 h'.1, h'.2.2.1, h'.2.1, h'.2.2.2.1, by omega⟩
 
 /-- The summand of Racah's sum with the two spins exchanged is the summand with the magnetic
@@ -135,7 +114,8 @@ theorem clebschGordan_reflect {d₁ d₂ d i₁ i₂ i : ℕ} (h₁ : i₁ ≤ d
       Nat.sub_sub_self h₂, Nat.sub_sub_self h]
     push_cast
     ring_nf
-  · rw [clebschGordan_eq_zero_of_not (by tauto), clebschGordan_eq_zero_of_not, mul_zero]
+  · rw [clebschGordan_eq_zero_of_notMem_support (by tauto),
+      clebschGordan_eq_zero_of_notMem_support, mul_zero]
     exact fun h' ↦ hs ⟨h'.1, by have := h'.2.2.2.2; omega⟩
 
 /-- The summand of Racah's sum at `z` is `(-1)^{j₁ - m₁}` times the summand for the exchanged
@@ -156,12 +136,15 @@ private theorem clebschGordanTerm_rotate {d₁ d₂ d i₁ i₂ i z : ℕ} (ht :
   have hcond : (d₁ + d - d₂) / 2 ≤ d₁ - i₁ - z + i₁ ∧
       (d₁ + d - d₂) / 2 ≤ d₁ - i₁ - z + (d - (d - i)) ∧ d₁ - i₁ - z ≤ d₁ - i₁ ∧
         d₁ - i₁ - z ≤ d - i := by omega
+  -- the two signs `(-1)^{j₁ - m₁}` cancel
+  have hs : ((-1 : ℝ) ^ (d₁ - i₁)) * (-1) ^ (d₁ - i₁) = 1 := by
+    rw [← mul_pow]
+    norm_num
   rw [clebschGordanTerm_eq rfl rfl rfl rfl rfl hc, clebschGordanTerm_eq ha hb hc' he hf hcond,
-    neg_one_pow_sub hc.2.2.1]
+    pow_sub₀ _ (by norm_num) hc.2.2.1, ← inv_pow, inv_neg_one, mul_div_assoc', ← mul_assoc, hs,
+    one_mul]
   push_cast
-  ring_nf
-  rw [pow_mul']
-  norm_num
+  ring
 
 /-- Racah's sum with the second and the coupled spin exchanged, by the substitution
 `z ↦ j₁ - m₁ - z`. -/
@@ -204,9 +187,8 @@ theorem clebschGordan_rotate {d₁ d₂ d i₁ i₂ i : ℕ} (h₂ : i₂ ≤ d�
   swap
   · rw [clebschGordan_eq_zero_of_lt_left (not_le.1 h₁), clebschGordan_eq_zero_of_lt_left
       (not_le.1 h₁), mul_zero]
-  have htr : IsTriad d₁ d₂ d ↔ IsTriad d₁ d d₂ := by
-    simp only [isTriad_iff, Nat.even_iff]
-    omega
+  have htr : IsTriad d₁ d₂ d ↔ IsTriad d₁ d d₂ := (isTriad_rotate d₁ d₂ d).trans
+    ((isTriad_comm _ _ _).trans (isTriad_rotate d₁ d d₂).symm)
   by_cases hs : IsTriad d₁ d₂ d ∧ 2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d
   · obtain ⟨ht, hm⟩ := hs
     have ht' := ht
@@ -222,7 +204,8 @@ theorem clebschGordan_rotate {d₁ d₂ d i₁ i₂ i : ℕ} (h₂ : i₂ ≤ d�
       field_simp
     rw [hP, Real.sqrt_mul (by positivity)]
     ring
-  · rw [clebschGordan_eq_zero_of_not (by tauto), clebschGordan_eq_zero_of_not, mul_zero]
+  · rw [clebschGordan_eq_zero_of_notMem_support (by tauto),
+      clebschGordan_eq_zero_of_notMem_support, mul_zero]
     exact fun h' ↦ hs ⟨htr.2 h'.1, by have := h'.2.2.2.2; omega⟩
 
 end TauCeti.SU2
