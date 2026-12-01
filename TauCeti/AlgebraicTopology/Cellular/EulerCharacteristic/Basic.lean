@@ -50,8 +50,15 @@ draws the numerical and finiteness consequences.
   all cells, `finrank k M · cwEulerChar C` (`TauCeti.homologyEulerChar_cellularChainComplex`).
 
 The statements concern the cellular chain complex itself; its identification with singular
-homology is what turns them into statements about the space.  The coefficient ring `k` may live
-in an arbitrary universe via `TauCeti.moduleCat_ab4OfSize`.
+homology is what turns them into statements about the space.  In the `Ring` and `RankNullity`
+sections (`TauCeti.finite_cellularChainGroup`, `TauCeti.finite_cellularChainComplex_X`,
+`TauCeti.finrank_cellularChainGroup`, `TauCeti.finrank_cellularChainComplex_X`,
+`TauCeti.eulerChar_cellularChainComplex`, `TauCeti.finite_cellularHomology`,
+`TauCeti.finrank_cellularChainGroup_of_finite`, `TauCeti.finrank_cellularChainComplex_X_of_finite`,
+`TauCeti.eulerChar_cellularChainComplex_of_finiteType`, and
+`TauCeti.homologyEulerChar_cellularChainComplex`), the coefficient ring `k` may live in an
+arbitrary universe via `TauCeti.moduleCat_ab4OfSize` (while
+`TauCeti.sum_range_finrank_cellularHomology` in the `DivisionRing` section fixes `k : Type w`).
 
 ## References
 

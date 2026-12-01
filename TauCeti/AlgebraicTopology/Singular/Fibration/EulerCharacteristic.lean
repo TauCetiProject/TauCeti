@@ -754,7 +754,7 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedS
       eulerChar B * eulerChar (p.fiber b) := by
   rw [finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_rank_lt_aleph0
       hp b R
-      (fun q ↦ rank_singularHomology_of_finiteCWType_lt_aleph0 (p.fiber b) (ModuleCat.of R R) q)
+      (fun q ↦ rank_singularHomology_lt_aleph0_of_finiteCWType (p.fiber b) (ModuleCat.of R R) q)
       (eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R)),
     ← eulerChar_eq_finsum_finrank_singularHomology (p.fiber b) R]
 
@@ -798,7 +798,7 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations
       (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) =
       eulerChar B * d :=
   finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_rank_lt_aleph0 hp R
-    (fun b q ↦ rank_singularHomology_of_finiteCWType_lt_aleph0 (p.fiber b) (ModuleCat.of R R) q)
+    (fun b q ↦ rank_singularHomology_lt_aleph0_of_finiteCWType (p.fiber b) (ModuleCat.of R R) q)
     (fun b ↦ eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R))
     (fun b ↦ (eulerChar_eq_finsum_finrank_singularHomology (p.fiber b) R).symm.trans (hd b))
 

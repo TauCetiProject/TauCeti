@@ -29,7 +29,7 @@ so it depends only on the homotopy type of the complex.  This file transports it
 finite CW type.
 
 * `TauCeti.finite_singularHomology_of_finiteCWType`,
-  `TauCeti.rank_singularHomology_of_finiteCWType_lt_aleph0`, and
+  `TauCeti.rank_singularHomology_lt_aleph0_of_finiteCWType`, and
   `TauCeti.eventually_isZero_singularHomology_of_finiteCWType`: the singular homology of a space of
   finite CW type is finitely generated in every degree over a noetherian ring, has finite rank over
   any ring satisfying the strong rank condition, and vanishes in all large degrees; over a field it
@@ -117,7 +117,7 @@ theorem finite_singularHomology_of_finiteCWType [IsNoetherianRing k] [Module.Fin
 /-- Over a ring satisfying the strong rank condition, the singular homology of a space of finite CW
 type with finitely generated coefficients has finite rank (`Module.rank k _ < Cardinal.aleph0`) in
 every degree. -/
-theorem rank_singularHomology_of_finiteCWType_lt_aleph0 [StrongRankCondition k] [Module.Finite k M]
+theorem rank_singularHomology_lt_aleph0_of_finiteCWType [StrongRankCondition k] [Module.Finite k M]
     (n : ℕ) :
     Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj (TopCat.of X)) <
       Cardinal.aleph0 := by

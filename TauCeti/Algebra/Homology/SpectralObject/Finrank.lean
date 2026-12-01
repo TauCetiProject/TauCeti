@@ -56,12 +56,12 @@ singular homology of the space is the sum of the dimensions of the limit page in
   it.
 * `CategoryTheory.Abelian.SpectralObject.finrank_abutment_eq_sum`: the dimension of the abutment
   is the sum of the dimensions of the graded pieces of a finite filtration.
-* `CategoryTheory.Abelian.SpectralObject.finrank_abutmentFiltration_eq_add_sum_Ico`: the rank of a
-  piece of a filtration is the rank of an earlier piece plus the sum of the ranks of the graded
-  pieces between them, assuming finite rank of the starting piece and graded pieces.
-* `CategoryTheory.Abelian.SpectralObject.finrank_abutment_eq_sum_Ico`: the rank of the abutment
-  is the sum of the ranks of the graded pieces of a finite filtration, assuming finite rank of the
-  graded pieces.
+* `CategoryTheory.Abelian.SpectralObject.finrank_abutmentFiltration_eq_add_sum_Ico`: the `finrank`
+  of a piece of a filtration is the `finrank` of an earlier piece plus the sum of the `finrank`s of
+  the graded pieces between them, assuming finite rank of the starting piece and graded pieces.
+* `CategoryTheory.Abelian.SpectralObject.finrank_abutment_eq_sum_Ico`: the `finrank` of the
+  abutment is the sum of the `finrank`s of the graded pieces of a finite filtration, assuming finite
+  rank of the graded pieces.
 
 ## References
 
@@ -166,8 +166,8 @@ variable {R : Type u} [Ring R] (X : SpectralObject (ModuleCat.{v} R) EInt) [HasR
 
 /-- Over a ring satisfying rank--nullity, if `F_a H^m` and every graded piece
 `F_{q+1} H^m / F_q H^m` for `a ≤ q < b` have finite rank (`Module.rank R _ < Cardinal.aleph0`),
-then for any `a ≤ b` the rank of `F_b H^m` is the rank of `F_a H^m` plus the sum of the ranks of
-those graded pieces. -/
+then for any `a ≤ b` the `finrank` of `F_b H^m` is the `finrank` of `F_a H^m` plus the sum of the
+`finrank`s of those graded pieces. -/
 theorem finrank_abutmentFiltration_eq_add_sum_Ico
     {a b m : ℤ} (hab : a ≤ b)
     (ha : Module.rank R (X.abutmentFiltration a m) < Cardinal.aleph0)
@@ -197,10 +197,10 @@ theorem finrank_abutmentFiltration_eq_add_sum_Ico
     · rw [← Finset.sum_Ico_add_eq_sum_Ico_add_one has, ← add_assoc, ← hs_fin]
       simp only [finrank, hcard, Cardinal.toNat_add hs_rank hcs_rank]
 
-/-- **Rank of the abutment from its graded pieces.** Over a ring satisfying rank--nullity, if the
-filtration of `X.abutment m` starts at `0` at `a`, reaches the whole abutment at `b`, and has
-graded pieces of finite rank (`Module.rank R _ < Cardinal.aleph0`) for `a ≤ q < b`, then the rank
-of `X.abutment m` is the sum of the ranks of those graded pieces. -/
+/-- **`finrank` of the abutment from its graded pieces.** Over a ring satisfying rank--nullity, if
+the filtration of `X.abutment m` starts at `0` at `a`, reaches the whole abutment at `b`, and has
+graded pieces of finite rank (`Module.rank R _ < Cardinal.aleph0`) for `a ≤ q < b`, then the
+`finrank` of `X.abutment m` is the sum of the `finrank`s of those graded pieces. -/
 theorem finrank_abutment_eq_sum_Ico
     {a b m : ℤ} (ha : IsZero (X.abutmentFiltration a m))
     [IsIso (X.abutmentFiltrationι b m)]

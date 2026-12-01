@@ -110,7 +110,7 @@ section HasRankNullity
 /-- Over a ring satisfying rank--nullity, a finite dependent product of modules of finite rank
 (`Module.rank R (M i) < Cardinal.aleph0`) has finite rank (without assuming freeness, finite
 generation, or the strong rank condition). -/
-theorem rank_pi_fintype_lt_aleph0_of_hasRankNullity {R : Type u} {ι : Type w} [Finite ι]
+theorem rank_pi_lt_aleph0_of_hasRankNullity {R : Type u} {ι : Type w} [Finite ι]
     {M : ι → Type v} [Ring R] [HasRankNullity.{v} R]
     [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
     (hM : ∀ i, Module.rank R (M i) < Cardinal.aleph0) :
@@ -160,7 +160,7 @@ theorem finrank_pi_fintype_of_hasRankNullity {R : Type u} {ι : Type w} [Fintype
     simp [finrank_zero_of_subsingleton]
   | succ n ih =>
     intro N _ _ hN
-    have hrank := rank_pi_fintype_lt_aleph0_of_hasRankNullity (fun i : Fin n ↦ hN i.succ)
+    have hrank := rank_pi_lt_aleph0_of_hasRankNullity (fun i : Fin n ↦ hN i.succ)
     rw [(Fin.consLinearEquiv R N).symm.finrank_eq,
       finrank_prod_of_hasRankNullity (hN 0) hrank, ih (fun i ↦ N i.succ) fun i ↦ hN i.succ,
       Fin.sum_univ_succ]

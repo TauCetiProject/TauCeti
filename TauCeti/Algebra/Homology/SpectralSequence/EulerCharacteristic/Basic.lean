@@ -42,14 +42,16 @@ If page `r` vanishes outside a finite set `s : Finset κ` and every term in `s` 
   and hence to any later page `r' ≥ r`
   (`CategoryTheory.SpectralSequence.sum_negOnePow_page_eq_sum_negOnePow_page_of_le`).
 
-Specializing to `P = ⊤` yields the identity for any `TauCeti.AbelianK0.AdditiveInvariant`,
-specializing to `ModuleCat R` over a Noetherian ring with rank-nullity (such as a field or `ℤ`)
-shows invariance of Mathlib's `HomologicalComplex.eulerChar` across pages
-(`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_add_one`,
-`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_of_le`), and over an arbitrary
-ring with rank-nullity (`HasRankNullity`) the same holds under finite rank
+Specializing to `P = ⊤` yields the identity for any `TauCeti.AbelianK0.AdditiveInvariant`.
+Specializing to `ModuleCat R` over an arbitrary ring with rank-nullity (`HasRankNullity`, such as a
+field or `ℤ`) shows invariance of Mathlib's `HomologicalComplex.eulerChar` across pages under
+finite rank
 (`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_add_one_of_rank_lt_aleph0`,
-`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_of_le_of_rank_lt_aleph0`).
+`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_of_le_of_rank_lt_aleph0`); as a
+corollary over a Noetherian ring with rank-nullity, the same holds for finitely generated terms
+supported on a `Finset`
+(`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_add_one`,
+`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_of_le`).
 
 ## References
 
@@ -146,54 +148,6 @@ theorem sum_negOnePow_obj_page_eq_sum_negOnePow_obj_page_of_le
 
 end Abelian
 
-section ModuleCat
-
-variable {R : Type u} [Ring R] [IsNoetherianRing R] {κ : Type*} {c : ℤ → ComplexShape κ}
-  {r₀ : ℤ}
-
-/-- **Invariance of Mathlib's `HomologicalComplex.eulerChar` across one page** for a spectral
-sequence of modules over a Noetherian ring with rank-nullity (such as a field or `ℤ`). When the
-signs of `c r` and `c (r + 1)` agree — which holds automatically by `simp` for all standard
-cohomological and homological spectral sequence shapes — the `eulerChar` of page `r` equals that
-of page `r + 1`. -/
-theorem eulerChar_page_eq_eulerChar_page_add_one [HasRankNullity.{v} R]
-    (E : SpectralSequence (ModuleCat.{v} R) c r₀) (r : ℤ) (hr : r₀ ≤ r)
-    [(c r).EulerCharSigns] [(c (r + 1)).EulerCharSigns]
-    (s : Finset κ) (hs : ∀ pq : κ, pq ∉ s → IsZero ((E.page r hr).X pq))
-    (hfg : ∀ pq ∈ s, Module.Finite R ((E.page r hr).X pq))
-    (hχ : ∀ pq : κ, (c r).χ pq = (c (r + 1)).χ pq := by simp) :
-    (E.page r hr).eulerChar = (E.page (r + 1)).eulerChar := by
-  rw [(E.page r hr).eulerChar_eq_homologyEulerChar_of_finset s hs hfg,
-    HomologicalComplex.homologyEulerChar_eq_sum_finSet_of_finrankSupport_subset _ s
-      (HomologicalComplex.finrankSupport_homology_subset_of_isZero _ s hs),
-    HomologicalComplex.eulerChar_eq_sum_finSet_of_finrankSupport_subset _ s
-      (HomologicalComplex.finrankSupport_X_subset_of_isZero _ s
-        fun pq hpq ↦ E.isZero_page_X_of_le hr (hs pq hpq) (r + 1) (Int.le_add_one le_rfl))]
-  exact Finset.sum_congr rfl fun pq _ ↦ by
-    rw [hχ pq, (E.iso r (r + 1) pq rfl hr).toLinearEquiv.finrank_eq]
-
-/-- **Invariance of Mathlib's `HomologicalComplex.eulerChar` across later pages** for a spectral
-sequence of modules over a Noetherian ring with rank-nullity, when signs agree on pages
-`t ∈ [r, r')`. -/
-theorem eulerChar_page_eq_eulerChar_page_of_le [HasRankNullity.{v} R]
-    (E : SpectralSequence (ModuleCat.{v} R) c r₀) [∀ t, (c t).EulerCharSigns]
-    (r : ℤ) (hr : r₀ ≤ r)
-    (s : Finset κ) (hs : ∀ pq : κ, pq ∉ s → IsZero ((E.page r hr).X pq))
-    (hfg : ∀ pq ∈ s, Module.Finite R ((E.page r hr).X pq))
-    (r' : ℤ) (hrr' : r ≤ r')
-    (hχ : ∀ (t : ℤ), r ≤ t → t < r' → ∀ pq : κ, (c t).χ pq = (c (t + 1)).χ pq := by simp) :
-    (E.page r hr).eulerChar = (E.page r' (hr.trans hrr')).eulerChar := by
-  induction r', hrr' using Int.leInduction with
-  | base => rfl
-  | succ t hrt ih =>
-    refine (ih (fun u hu hut ↦ hχ u hu (lt_of_lt_of_le hut (Int.le_add_one le_rfl)))).trans ?_
-    exact E.eulerChar_page_eq_eulerChar_page_add_one t (hr.trans hrt) s
-      (fun pq hpq ↦ E.isZero_page_X_of_le hr (hs pq hpq) t hrt)
-      (fun pq hpq ↦ E.finite_page_X_of_le hr (hfg pq hpq) t hrt)
-      (hχ t hrt (Int.lt_add_one_iff.2 le_rfl))
-
-end ModuleCat
-
 section RankNullity
 
 variable {R : Type u} [Ring R] [HasRankNullity.{v} R] {κ : Type*} {c : ℤ → ComplexShape κ}
@@ -245,5 +199,60 @@ theorem eulerChar_page_eq_eulerChar_page_of_le_of_rank_lt_aleph0
     exact hih.trans hstep
 
 end RankNullity
+
+section ModuleCat
+
+variable {R : Type u} [Ring R] [IsNoetherianRing R] {κ : Type*} {c : ℤ → ComplexShape κ}
+  {r₀ : ℤ}
+
+private theorem rank_page_X_lt_aleph0_of_finset
+    (E : SpectralSequence (ModuleCat.{v} R) c r₀) (r : ℤ) (hr : r₀ ≤ r)
+    (s : Finset κ) (hs : ∀ pq : κ, pq ∉ s → IsZero ((E.page r hr).X pq))
+    (hfg : ∀ pq ∈ s, Module.Finite R ((E.page r hr).X pq)) (pq : κ) :
+    Module.rank R ((E.page r hr).X pq) < Cardinal.aleph0 := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · let _ := Module.subsingleton R ((E.page r hr).X pq)
+    simp
+  · by_cases hpq : pq ∈ s
+    · have := hfg pq hpq
+      have := StrongRankCondition.of_isNoetherian (R := R)
+      exact Module.rank_lt_aleph0 _ _
+    · let _ := ModuleCat.subsingleton_of_isZero (hs pq hpq)
+      rw [rank_subsingleton']
+      exact Cardinal.aleph0_pos
+
+/-- **Invariance of Mathlib's `HomologicalComplex.eulerChar` across one page** for a spectral
+sequence of modules over a Noetherian ring with rank-nullity (such as a field or `ℤ`). When the
+signs of `c r` and `c (r + 1)` agree — which holds automatically by `simp` for all standard
+cohomological and homological spectral sequence shapes — the `eulerChar` of page `r` equals that
+of page `r + 1`. -/
+theorem eulerChar_page_eq_eulerChar_page_add_one [HasRankNullity.{v} R]
+    (E : SpectralSequence (ModuleCat.{v} R) c r₀) (r : ℤ) (hr : r₀ ≤ r)
+    [(c r).EulerCharSigns] [(c (r + 1)).EulerCharSigns]
+    (s : Finset κ) (hs : ∀ pq : κ, pq ∉ s → IsZero ((E.page r hr).X pq))
+    (hfg : ∀ pq ∈ s, Module.Finite R ((E.page r hr).X pq))
+    (hχ : ∀ pq : κ, (c r).χ pq = (c (r + 1)).χ pq := by simp) :
+    (E.page r hr).eulerChar = (E.page (r + 1)).eulerChar :=
+  E.eulerChar_page_eq_eulerChar_page_add_one_of_rank_lt_aleph0 hr
+    (rank_page_X_lt_aleph0_of_finset E r hr s hs hfg)
+    (s.finite_toSet.subset fun pq hpq ↦ by by_contra h; exact hpq (hs pq h)) hχ
+
+/-- **Invariance of Mathlib's `HomologicalComplex.eulerChar` across later pages** for a spectral
+sequence of modules over a Noetherian ring with rank-nullity, when signs agree on pages
+`t ∈ [r, r')`. -/
+theorem eulerChar_page_eq_eulerChar_page_of_le [HasRankNullity.{v} R]
+    (E : SpectralSequence (ModuleCat.{v} R) c r₀) [∀ t, (c t).EulerCharSigns]
+    (r : ℤ) (hr : r₀ ≤ r)
+    (s : Finset κ) (hs : ∀ pq : κ, pq ∉ s → IsZero ((E.page r hr).X pq))
+    (hfg : ∀ pq ∈ s, Module.Finite R ((E.page r hr).X pq))
+    (r' : ℤ) (hrr' : r ≤ r')
+    (hχ : ∀ (t : ℤ), r ≤ t → t < r' → ∀ pq : κ, (c t).χ pq = (c (t + 1)).χ pq := by simp) :
+    (E.page r hr).eulerChar = (E.page r' (hr.trans hrr')).eulerChar :=
+  E.eulerChar_page_eq_eulerChar_page_of_le_of_rank_lt_aleph0 hr
+    (rank_page_X_lt_aleph0_of_finset E r hr s hs hfg)
+    (s.finite_toSet.subset fun pq hpq ↦ by by_contra h; exact hpq (hs pq h))
+    r' hrr' hχ
+
+end ModuleCat
 
 end CategoryTheory.SpectralSequence

@@ -166,7 +166,7 @@ theorem finsum_finrank_singularHomology_of_exists_trivialization
         (TopCat.of E)) : ℤ) =
       eulerChar B * eulerChar F := by
   rw [finsum_finrank_singularHomology_of_exists_trivialization_of_rank_lt_aleph0 h R
-    (fun q ↦ rank_singularHomology_of_finiteCWType_lt_aleph0 F (ModuleCat.of R R) q)
+    (fun q ↦ rank_singularHomology_lt_aleph0_of_finiteCWType F (ModuleCat.of R R) q)
     (eventually_isZero_singularHomology_of_finiteCWType F (ModuleCat.of R R)),
     ← eulerChar_eq_finsum_finrank_singularHomology F R]
 

@@ -155,7 +155,7 @@ theorem rank_sigma_lt_aleph0 {ι : Type w} [Finite ι] (f : ι → ModuleCat.{v}
   rw [((biproduct.isoCoproduct f).symm ≪≫
       (biproduct.whiskerEquiv e fun _ ↦ Iso.refl _).symm ≪≫
       biproductIsoPi (fun j : Fin (Fintype.card ι) ↦ f (e j))).toLinearEquiv.rank_eq]
-  exact Module.rank_pi_fintype_lt_aleph0_of_hasRankNullity fun j ↦ hf (e j)
+  exact Module.rank_pi_lt_aleph0_of_hasRankNullity fun j ↦ hf (e j)
 
 /-- Over a ring with the rank-nullity property, the finrank of a finite coproduct of modules of
 finite rank is the sum of their finranks (without assuming freeness, finite generation, or the
