@@ -397,10 +397,7 @@ theorem W1p0.ae_nonneg_value_extendByZeroL (hsub : Omega ≤ Omega') {u : W1p0 m
   filter_upwards [W1p0.value_extendByZeroL_ae hsub u,
     ae_restrict_of_ae ((ae_restrict_iff' Omega.isOpen.measurableSet).1 hu)] with x hx hxu
   rw [hx]
-  by_cases hxO : x ∈ (Omega : Set E)
-  · rw [indicator_of_mem hxO]
-    exact hxu hxO
-  · rw [indicator_of_notMem hxO]
+  exact indicator_apply_nonneg hxu
 
 /-- The gradient component of the extension agrees almost everywhere on `Ω'` with the indicator
 of `Ω` applied to the weak gradient of `u`. -/
