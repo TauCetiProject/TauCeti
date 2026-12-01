@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
 
 /-!
@@ -322,15 +323,12 @@ theorem valuation_le_uniformizer_zpow_iff_valued_le [Finite (R ⧸ v.asIdeal)]
 instance compactSpace_adicCompletionIntegers
     [IsNonarchimedeanLocalField (v.adicCompletion K)] :
     CompactSpace (v.adicCompletionIntegers K) := by
-  let f : 𝒪[v.adicCompletion K] ≃ₜ v.adicCompletionIntegers K := {
-    toEquiv := (v.integerEquivAdicCompletionIntegers (K := K)).toEquiv
-    continuous_toFun := continuous_induced_rng.mpr <|
-      continuous_subtypeVal.congr fun x ↦
-        (v.coe_integerEquivAdicCompletionIntegers (K := K) x).symm
-    continuous_invFun := continuous_induced_rng.mpr <|
-      continuous_subtypeVal.congr fun x ↦
-        (v.coe_integerEquivAdicCompletionIntegers_symm (K := K) x).symm }
-  exact f.compactSpace
+  -- `integer_eq_adicCompletionIntegers` is stated at `toSubring`, so restate the goal there
+  -- first: the coercions to a type of a valuation subring and of its `toSubring` agree by
+  -- unfolding.
+  change CompactSpace ↥(v.adicCompletionIntegers K).toSubring
+  rw [← v.integer_eq_adicCompletionIntegers]
+  infer_instance
 
 /-- **The unit filtration of `K_v` in terms of the adic valuation.** A unit `u` of `K_v` lies in
 the `n`-th step `U(K_v, n)` of the unit filtration exactly when it is a unit of `𝒪_v` and
@@ -436,23 +434,15 @@ between the two conventions is `neg_log_valuation_eq_one_iff` in
 theorem not_isSquare_adicCompletion_of_valuation_eq_exp_of_not_even
     (a : K) (n : ℤ) (hn : ¬ Even n) (ha : v.valuation K a = WithZero.exp n) :
     ¬IsSquare (algebraMap K (v.adicCompletion K) a) := by
-  rintro ⟨y, hy⟩
+  intro hsq
   have hval : Valued.v (algebraMap K (v.adicCompletion K) a) = WithZero.exp n := by
     rw [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation']
     exact ha
-  -- The adic value of a square is the square of the adic value of its root, and here it is nonzero.
-  have hprod : Valued.v y * Valued.v y = WithZero.exp n := by
-    rw [← hval, hy, Valued.v.map_mul]
-  have hvy : Valued.v y ≠ 0 := by
-    rintro h
-    rw [h, zero_mul] at hprod
-    exact WithZero.exp_ne_zero hprod.symm
-  -- Taking logarithms, the order of vanishing is a sum of two equal integers, so it is even.
-  have hlog : n = WithZero.log (Valued.v y) + WithZero.log (Valued.v y) := by
-    have h := WithZero.log_mul hvy hvy
-    rw [hprod, WithZero.log_exp] at h
-    exact h
-  exact hn ⟨WithZero.log (Valued.v y), hlog⟩
+  -- The adic value of a square is a square in `ℤᵐ⁰`, hence has even logarithm.
+  have hsq' : IsSquare (WithZero.exp n) := hval ▸ hsq.map Valued.v
+  have h2 := TauCeti.two_dvd_log_iff.mpr ((isSquare_iff_exists_sq _).1 hsq')
+  rw [WithZero.log_exp] at h2
+  exact hn (even_iff_two_dvd.mpr h2)
 
 end IsDedekindDomain.HeightOneSpectrum
 
