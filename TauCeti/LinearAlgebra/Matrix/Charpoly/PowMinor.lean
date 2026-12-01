@@ -51,7 +51,7 @@ theorem exists_monic_dvd_charpoly_natDegree_lt_and_aeval_eq_zero {y : Matrix N N
     ∃ p : R[X], p.Monic ∧ p ∣ y.charpoly ∧ p.natDegree < m ∧ aeval y p = 0 :=
   ⟨minpoly R y, minpoly.monic y.isIntegral,
     TauCeti.minpoly.isIntegrallyClosed_dvd_of_isTorsionFree y.isIntegral (aeval_self_charpoly y),
-    TauCeti.minpoly.isIntegrallyClosed_natDegree_lt_of_not_linearIndependent y.isIntegral hy,
+    TauCeti.minpoly.isIntegrallyClosed_natDegree_lt_of_not_linearIndependent hy,
     minpoly.aeval R y⟩
 
 end Matrix

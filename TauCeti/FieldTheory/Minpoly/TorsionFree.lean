@@ -86,12 +86,16 @@ theorem isIntegrallyClosed_dvd_of_isTorsionFree [IsDomain R] [Module.IsTorsionFr
     rw [aeval_map_algebraMap, aeval_algHom_apply, hp, map_zero])
 
 /-- In a torsion-free algebra over an integrally closed domain, if the powers `s ^ j` for `j < m`
-of an integral element `s` are linearly dependent, then the minimal polynomial of `s` has degree
-less than `m`. -/
+of an element `s` are linearly dependent, then the minimal polynomial of `s` has degree less than
+`m`. -/
 theorem isIntegrallyClosed_natDegree_lt_of_not_linearIndependent [IsDomain R]
-    [Module.IsTorsionFree R S] {s : S} (hs : IsIntegral R s) {m : ℕ}
+    [Module.IsTorsionFree R S] {s : S} {m : ℕ}
     (h : ¬LinearIndependent R fun j : Fin m ↦ s ^ (j : ℕ)) : (minpoly R s).natDegree < m := by
   obtain ⟨g, hg, j, hj⟩ := Fintype.not_linearIndependent_iff.mp h
+  by_cases hs : IsIntegral R s
+  swap
+  · rw [minpoly.eq_zero hs, natDegree_zero]
+    exact j.pos
   -- The coefficients `g` of the relation give a nonzero annihilating polynomial of degree `< m`.
   set q : R[X] := ∑ i, C (g i) * X ^ (i : ℕ)
   have hq0 : q ≠ 0 := fun h0 ↦ hj (by
