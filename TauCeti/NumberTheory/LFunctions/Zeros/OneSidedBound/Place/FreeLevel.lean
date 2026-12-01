@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FreeLevel.Re
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
@@ -37,9 +38,9 @@ variable {P : Parameters} {C : NNReal} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- On the cyclotomic host, a level is free if its residues must be trivial at one auxiliary
-place. This applies to the chosen level and its subgroups, and also to levels in which some
-other residue coordinates are no longer required to be trivial. -/
+/-- On a definite framed space over the cyclotomic host, a level is free if its residues
+must be trivial at one auxiliary place. This applies to the chosen level and its subgroups,
+and also to levels in which some other residue coordinates need not be trivial. -/
 theorem mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces
     [IsCMField E] {ι : Type*} [Fintype ι] [DecidableEq ι]
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) {σ : Type*}
@@ -65,7 +66,7 @@ theorem mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces
     have hodd : Odd p := hp.odd_iff.mpr
       ((by decide : 3 ≤ 2 ^ 10).trans ((Nat.pow_le_pow_left hb 10).trans hlarge))
     exact V.mackeySubgroup_eq_bot_of_le_residueLevel w i hodd hunram hH hJ g
-  have haux := D.auxModulus_mem_of_mem_auxiliaryPrimePlaces hi
+  have haux := D.auxiliaryModulus_mem_of_mem_auxiliaryPrimePlaces hi
   rw [Nat.cast_mul] at haux
   rcases (w i).isPrime.mem_or_mem haux with h₀ | h₁
   · exact freeAt D.p₀ D.prime_p₀ D.p₀_mem.1 D.p₀_modEq h₀
