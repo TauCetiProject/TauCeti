@@ -122,7 +122,7 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
     rw [map_sum _ (jacobi_left_finite B a b x m n r),
       map_sum _ (jacobi_right_finite B a b x m n r)] at h
-    simpa only [ncoeff_quotientField_mkQ, map_smul, map_sub] using h
+    simpa only [ncoeff_quotientField_mkQ, map_zsmul, map_sub] using h
 
 /-- Each field of the quotient weak module is the field with descended ambient modes. -/
 @[simp]
