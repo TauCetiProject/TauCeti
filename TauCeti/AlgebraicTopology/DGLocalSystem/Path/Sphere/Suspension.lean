@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.CellularComparison
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Sphere.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Suspension
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # The homology suspension of the loops of a sphere
@@ -57,7 +58,7 @@ whether its coefficient on the attaching cycle is a unit to the class of its swe
 * `TauCeti.bijective_cubicalHomologySuspension_sphere`: the suspension
   `H_{n-1}(Ω_b Sⁿ; k) ⟶ Hₙ(Sⁿ, {b}; k)` is bijective.
 * `TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`: the
-  coefficient of a cycle of loops on the attaching cycle is the coordinate of its sweep.
+  coefficient of a cycle of loops on the attaching cycle is minus the coordinate of its sweep.
 
 ## References
 
@@ -96,6 +97,14 @@ def sphereCubeCycle :
       (m + 2) :=
   TopPair.cubicalCycleOfCube k (P := TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of Sph)))
     (sphereCubeMap h) (mapsTo_sphereCubeMap h)
+
+/-- The underlying chain of `TauCeti.sphereCubeCycle` is the characteristic cube. -/
+@[simp]
+theorem iCycles_sphereCubeCycle :
+    (((TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of Sph))).cubicalChainComplex
+      k).iCycles (m + 2)).hom (sphereCubeCycle h k) =
+      TopPair.cubicalChainOfCube k (sphereCubeMap h) :=
+  TopPair.iCycles_cubicalCycleOfCube ..
 
 /-- The characteristic cube represents the class of `TauCeti.sphereCubeCycle`. -/
 theorem isCubicalRepresentative_ofCube_sphereCubeMap :
@@ -167,11 +176,8 @@ theorem bijective_smul_homologyπ_sphereCubeCycle :
   let e := (asIso (homologyMap (TopPair.cubicalChainComplexMap k (sphereSkeletonPairIso h).hom)
     (m + 1 + 1))).toLinearEquiv
   -- On the rank-one basis, `r ↦ r • B default` is bijective.
-  have hB : Function.Bijective fun r : k ↦ r • B default := by
-    refine ⟨fun r s hrs ↦ ?_, fun x ↦ ⟨B.repr x default, ?_⟩⟩
-    · simpa using congrArg (fun y ↦ B.repr y default) hrs
-    · have := B.sum_repr x
-      rwa [Fintype.sum_unique] at this
+  have hB : Function.Bijective fun r : k ↦ r • B default :=
+    (B.equivFun ≪≫ₗ LinearEquiv.funUnique _ k k).bijective_smul_of_isUnit_apply (by simp)
   have hfun : (fun r : k ↦ r • (((TopPair.ofSubset ({spherePolePoint h} :
       Set (TopCat.of Sph))).cubicalChainComplex k).homologyπ (m + 2)).hom (sphereCubeCycle h k)) =
         e ∘ fun r ↦ r • B default := by
@@ -225,11 +231,7 @@ theorem bijective_cubicalHomologySuspension_sphere :
   have h₁ := bijective_smul_homologyπ_sphereAttachingCycle h k
   have h₂ := bijective_smul_homologyπ_sphereCubeCycle h k
   rw [hcomp] at h₂
-  refine ⟨fun μ ν hμν ↦ ?_, (Function.Surjective.of_comp h₂.2)⟩
-  obtain ⟨r, rfl⟩ := h₁.2 μ
-  obtain ⟨s, rfl⟩ := h₁.2 ν
-  obtain rfl := h₂.1 hμν
-  rfl
+  exact (Function.Bijective.of_comp_iff _ h₁).1 h₂
 
 /-- **The coefficient on the attaching cycle is read off by the suspension.** For an
 `(n - 1)`-cycle `z` of the Moore loops of `Sⁿ` at the pole and a scalar `a`, the class of `z` is `a`

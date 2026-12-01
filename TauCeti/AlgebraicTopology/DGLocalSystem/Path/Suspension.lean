@@ -99,8 +99,8 @@ space and the Moore loops, an isomorphism since the based path space is contract
 def loopPairCubicalHomologyδIso (q : ℕ) :
     ((loopPair X b).cubicalChainComplex k).homology (q + 2) ≅
       ((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace X b))).homology (q + 1) :=
-  have : ContractibleSpace (loopPair X b).fst :=
-    inferInstanceAs (ContractibleSpace (MoorePathFrom X b))
+  -- The stated codomain names `MooreLoopSpace X b` rather than `(loopPair X b).snd`, so instance
+  -- search does not find the `IsIso` instance; it is passed explicitly.
   @asIso _ _ _ _ ((loopPair X b).cubicalHomologyδ k (q + 2) (q + 1) rfl)
     (TopPair.isIso_cubicalHomologyδ_of_contractibleSpace k _ q)
 
