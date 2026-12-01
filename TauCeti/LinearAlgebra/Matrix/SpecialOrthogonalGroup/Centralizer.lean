@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The centralizer of `diag(1, -1, …, -1)` in a special orthogonal group
@@ -44,8 +45,6 @@ connected; the topological statements are in `TauCeti.Topology.Algebra.Orthogona
 
 * `Matrix.SpecialOrthogonalGroup.mem_range_detBlockSucc_iff`: the image of `detBlockSucc` is the
   set of special orthogonal matrices whose column `0` vanishes below the corner.
-* `Matrix.commute_diagonal_cons_one_neg_one_iff`: the matrices commuting with
-  `diag(1, -1, …, -1)` are those whose row and column `0` vanish off the corner.
 * `Matrix.SpecialOrthogonalGroup.range_detBlockSucc_eq_centralizer`: the image of `detBlockSucc`
   is the centralizer of `diag(1, -1, …, -1)`.
 
@@ -62,27 +61,6 @@ open Fin
 namespace Matrix
 
 variable {R : Type*} [CommRing R] {m : ℕ}
-
-/-- **The matrices commuting with `diag(1, -1, …, -1)`.** When two is a non-zero-divisor, a square
-matrix `A` of size `m + 1` commutes with the diagonal matrix `D` with entries `1, -1, …, -1`
-exactly when the entries of its column `0` and of its row `0` vanish off the corner:
-`(A D) i j = A i j D j j` and `(D A) i j = D i i A i j`, and `D i i - D j j` is `±2` when exactly
-one of `i` and `j` is `0`, and `0` otherwise. -/
-theorem commute_diagonal_cons_one_neg_one_iff (h2 : IsRegular (2 : R))
-    {A : Matrix (Fin (m + 1)) (Fin (m + 1)) R} :
-    Commute A (diagonal (Fin.cons 1 fun _ ↦ -1)) ↔
-      (∀ i : Fin m, A i.succ 0 = 0) ∧ ∀ j : Fin m, A 0 j.succ = 0 := by
-  -- `x = -x` forces `x = 0`, since `2 x = 2 · 0`.
-  have hneg (x : R) : x = -x ↔ x = 0 := by
-    refine ⟨fun h ↦ h2.left (show 2 * x = 2 * 0 by
-      rw [mul_zero, two_mul]
-      nth_rewrite 2 [h]
-      exact add_neg_cancel x), fun h ↦ by simp [h]⟩
-  have hneg' (x : R) : -x = x ↔ x = 0 := eq_comm.trans (hneg x)
-  simp only [Commute, SemiconjBy, ← Matrix.ext_iff, mul_diagonal, diagonal_mul,
-    Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, mul_one, one_mul, mul_neg, neg_mul,
-    true_and, hneg, hneg', implies_true, and_true]
-  exact and_comm
 
 namespace SpecialOrthogonalGroup
 
