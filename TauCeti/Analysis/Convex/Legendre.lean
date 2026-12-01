@@ -17,7 +17,8 @@ import TauCeti.Analysis.Convex.EffectiveDomain
 When the extended-real conjugate is finite everywhere, its real representative is convex.
 It is continuous on a Baire real inner product space. On a proper real inner product space,
 upper semicontinuity of the original function implies superlinear growth of its finite conjugate.
-This growth is used to minimize the Hopf–Lax objective with Lipschitz initial data.
+Superlinear growth of the Lagrangian makes the Hopf–Lax objective coercive at positive times for
+Lipschitz initial data. The half squared norm is its own Legendre transform.
 
 Attainment for lower semicontinuous superlinear functions on proper spaces is in
 `TauCeti.Analysis.Convex.Superlinear`. Involution for lower semicontinuous convex functions

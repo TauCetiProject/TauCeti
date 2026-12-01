@@ -254,6 +254,8 @@ theorem fenchelConjugate_innerₗ_fenchelConjugate_innerₗ {G : Type*} [NormedA
       rw [innerₗ_apply_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]⟩) hf hlsc hbot
   rwa [flip_innerₗ] at h
 
+end TauCeti
+
 section Hilbert
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
@@ -262,10 +264,14 @@ open scoped InnerProductSpace
 
 variable {H : G → ℝ}
 
+namespace ConvexOn
+
+open TauCeti
+
 /-- The extended-real conjugate of the real Legendre transform of a lower semicontinuous convex
 function on a complete real inner product space with finite conjugate recovers the original
 function, coerced to `EReal`. -/
-theorem _root_.ConvexOn.fenchelConjugate_coe_legendreTransformToReal (hH : ConvexOn ℝ Set.univ H)
+theorem fenchelConjugate_coe_legendreTransformToReal (hH : ConvexOn ℝ Set.univ H)
     (hlsc : LowerSemicontinuous H)
     (hfin : ∀ q, fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
     fenchelConjugate (innerₗ G) (fun q ↦ (legendreTransformToReal H q : EReal)) =
@@ -284,7 +290,7 @@ theorem _root_.ConvexOn.fenchelConjugate_coe_legendreTransformToReal (hH : Conve
 
 /-- The real Legendre transform is involutive on lower semicontinuous convex functions with
 finite conjugate, on a complete real inner product space. -/
-theorem _root_.ConvexOn.legendreTransformToReal_legendreTransformToReal
+theorem legendreTransformToReal_legendreTransformToReal
     (hH : ConvexOn ℝ Set.univ H)
     (hlsc : LowerSemicontinuous H)
     (hfin : ∀ q, fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
@@ -296,7 +302,7 @@ theorem _root_.ConvexOn.legendreTransformToReal_legendreTransformToReal
 /-- On a complete real inner product space, Fenchel–Young equality characterizes the
 subgradients of the real Legendre transform of a lower semicontinuous convex function with
 everywhere finite conjugate. -/
-theorem _root_.ConvexOn.add_legendreTransformToReal_eq_inner_iff_mem_dual_subdifferential
+theorem add_legendreTransformToReal_eq_inner_iff_mem_subdifferential_legendreTransformToReal
     (hH : ConvexOn ℝ Set.univ H) (hlsc : LowerSemicontinuous H)
     (hfin : ∀ q, fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) (p q : G) :
     H p + legendreTransformToReal H q = ⟪p, q⟫_ℝ ↔
@@ -307,6 +313,10 @@ theorem _root_.ConvexOn.add_legendreTransformToReal_eq_inner_iff_mem_dual_subdif
     exact EReal.coe_ne_top _
   rw [← add_legendreTransformToReal_eq_inner_iff_mem_subdifferential hfin',
     hH.legendreTransformToReal_legendreTransformToReal hlsc hfin, add_comm, real_inner_comm q p]
+
+end ConvexOn
+
+namespace TauCeti
 
 /-- **A conjugate has its slopes in the closed convex set where its argument is finite.** On a
 real Hilbert space, let `g : G → EReal` be `⊤` off a closed convex set `K`, so that its conjugate
@@ -365,6 +375,6 @@ theorem exists_le_subdifferential_subset (u : G → EReal) {K : Set G}
   simpa only [flip_innerₗ] using
     mem_subdifferential_fenchelConjugate_flip_of_le (innerₗ G) hφ (by simp [φ, hy.2]) hy.1
 
-end Hilbert
-
 end TauCeti
+
+end Hilbert
