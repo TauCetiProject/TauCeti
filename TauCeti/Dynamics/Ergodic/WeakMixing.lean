@@ -342,8 +342,7 @@ theorem WeakMixing.tendsto_cesaro_norm_inner_sq {𝕜 : Type*} [RCLike 𝕜] (hT
       exact DFunLike.congr_fun (Lp.compMeasurePreserving_congr _ (hTT.iterate n)
         (.of_forall fun p ↦ by simp [Prod.map_iterate])) _
     simp_rw [hterm]
-    push_cast
-    rfl
+    simp only [RCLike.ofReal_mul, RCLike.ofReal_inv, RCLike.ofReal_sum, RCLike.ofReal_natCast]
   simpa only [Function.comp_def, RCLike.ofReal_re, RCLike.zero_re] using
     (RCLike.continuous_re.tendsto (0 : 𝕜)).comp hscalar
 
@@ -442,8 +441,7 @@ private theorem ergodic_prodMap_of_tendsto_cesaro {X Y : Type*} [MeasurableSpace
   refine Ergodic.of_preimage_eq hTS fun s hs hsinv ↦ ?_
   let F : Lp ℝ 2 (μ.prod ν) := indicatorConstLp 2 hs (measure_ne_top _ _) (1 : ℝ)
   have hUF : Lp.compMeasurePreserving (Prod.map T S) hTS F = F := by
-    rw [Lp.indicatorConstLp_compMeasurePreserving]
-    congr 1
+    simp only [F, Lp.indicatorConstLp_compMeasurePreserving, hsinv]
   have hF_mem : F ∈ TauCeti.Probability.fixedSpace (𝕜 := ℝ) (Prod.map T S) hTS :=
     (TauCeti.Probability.mem_fixedSpace_iff hTS F).mpr hUF
   have hF_const : F = Lp.const 2 (μ.prod ν) ((μ.prod ν).real s) := by
