@@ -574,7 +574,7 @@ Along `u`, the data read at the target point moved by `d(μ, z)`, with `K_t` cor
 `-ω(∂t d(μ, z), ·)`, have the operators of the original data along `u + d(μ, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). Beyond `s = 2`
 on every end they are the original data, hence the end data. They are `C³` (with `C⁴` Hamiltonians)
-and compatible with `ω` along `u` when the original data are along `u + d(μ, ·)`. These are the
+along `u` when the original data are along `u + d(μ, ·)`. These are the end, regularity and operator
 hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr` on the
 moved path. -/
 private theorem movingEnds_moved (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ}
