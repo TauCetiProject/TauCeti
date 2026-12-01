@@ -18,7 +18,6 @@ continuous real function with compact support in `U ∩ Ω`. The mass bounds are
 a countably generated filter; regional convergence is required only on open sets whose closures
 lie in `U ∩ Ω` and whose frontiers have zero limit mass. The layer-cake formula uses convergence
 at almost every superlevel set: only countably many levels can carry positive limit mass.
-This supplies the analytic mass-measure convergence step toward GeometricCurrents G6.
 -/
 
 public section
@@ -28,14 +27,15 @@ open scoped Distributions ENNReal NNReal Topology
 
 namespace Distribution
 
-private theorem superlevel_subset_tsupport {X : Type*} [TopologicalSpace X] {f : X → ℝ}
-    {t : ℝ} (ht : 0 < t) : {x | t < f x} ⊆ tsupport f :=
-  fun _ hx ↦ subset_tsupport f (ne_of_gt (ht.trans hx))
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace E] [BorelSpace E]
   {Ω : Opens E} {n : ℕ∞} {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) ℝ]
   [LinearMapClass 𝓕 ℝ 𝓓^{n}(Ω, F) ℝ] {ι : Type*} {l : Filter ι}
+
+private theorem integrable_comp_subtypeVal_massMeasure (S : 𝓕) {g : E → ℝ}
+    (hg : Continuous g) (hgc : HasCompactSupport g) (hgs : tsupport g ⊆ (Ω : Set E)) :
+    Integrable (fun x : Ω ↦ g x) (massMeasure S) :=
+  (hg.comp continuous_subtypeVal).integrable_of_hasCompactSupport (hgc.comp_subtypeVal hgs)
 
 private theorem ae_tendsto_massMeasure_superlevel {T : 𝓕} {Tn : ι → 𝓕}
     (hT : HasLocallyFiniteMass T) (hTn : ∀ n, HasLocallyFiniteMass (Tn n)) {U : Set E}
@@ -52,7 +52,7 @@ private theorem ae_tendsto_massMeasure_superlevel {T : 𝓕} {Tn : ι → 𝓕}
   filter_upwards [hlevels, ae_restrict_mem measurableSet_Ioi] with t ht htpos
   have hAo : IsOpen {x | t < f x} := isOpen_lt continuous_const hf
   have hA : closure {x | t < f x} ⊆ tsupport f :=
-    closure_minimal (superlevel_subset_tsupport htpos) isClosed_closure
+    closure_minimal (TauCeti.setOf_lt_subset_tsupport htpos) isClosed_closure
   have hnull : massMeasure T ((Subtype.val : Ω → E) ⁻¹' frontier {x | t < f x}) = 0 := by
     refine measure_mono_null (fun x hx ↦ ?_) (nonpos_iff_eq_zero.1 (not_lt.1 ht))
     exact ((frontier_lt_subset_eq continuous_const hf) hx).symm
@@ -81,12 +81,11 @@ private theorem tendsto_integral_massMeasure_of_nonneg [l.IsCountablyGenerated] 
       (𝓝 (∫ x : Ω, f x ∂massMeasure T)) := by
   obtain ⟨C, hC⟩ := hbound (tsupport f) hfc hfs
   obtain ⟨M, hM⟩ := hfc.exists_bound_of_continuous hf
-  have hcompact := hfc.comp_subtypeVal (hfs.trans inter_subset_right)
   have hlayer (S : 𝓕) :
       (∫ x : Ω, f x ∂massMeasure S) =
         ∫ t in Ioc 0 M, (massMeasure S).real ((Subtype.val : Ω → E) ⁻¹' {x | t < f x}) := by
-    have hc : Continuous (fun x : Ω ↦ f x) := hf.comp continuous_subtypeVal
-    rw [(hc.integrable_of_hasCompactSupport hcompact).integral_eq_integral_Ioc_meas_le
+    have hi := integrable_comp_subtypeVal_massMeasure S hf hfc (hfs.trans inter_subset_right)
+    rw [hi.integral_eq_integral_Ioc_meas_le
       (.of_forall fun x ↦ hnn x) (.of_forall fun x ↦ (le_abs_self (f x)).trans (hM x))]
     apply integral_congr_ae
     filter_upwards [meas_le_ae_eq_meas_lt (massMeasure S) (volume.restrict (Ioc 0 M))
@@ -103,7 +102,7 @@ private theorem tendsto_integral_massMeasure_of_nonneg [l.IsCountablyGenerated] 
   · filter_upwards [hC] with i hi
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
     have hA : {x : E | t < f x} ⊆ tsupport f :=
-      superlevel_subset_tsupport ht.1
+      TauCeti.setOf_lt_subset_tsupport ht.1
     have hb : massMeasure (Tn i) ((Subtype.val : Ω → E) ⁻¹' {x | t < f x}) ≤
         (C : ℝ≥0∞) := by
       rw [massMeasure_preimage_coe (hTn i) (isOpen_lt continuous_const hf)]
@@ -145,13 +144,11 @@ theorem tendsto_integral_massMeasure_of_tendsto_localMass [l.IsCountablyGenerate
       (∫ x : Ω, f x ∂massMeasure S) =
         (∫ x : Ω, max (f x) 0 ∂massMeasure S) -
           ∫ x : Ω, max (-f x) 0 ∂massMeasure S := by
-    have hcp : Continuous (fun x : Ω ↦ max (f x) 0) := hcontpos.comp continuous_subtypeVal
-    have hcn : Continuous (fun x : Ω ↦ max (-f x) 0) := hcontneg.comp continuous_subtypeVal
     rw [← integral_sub
-      (hcp.integrable_of_hasCompactSupport
-        (HasCompactSupport.comp_subtypeVal hcpos (hpos.trans (hfs.trans inter_subset_right))))
-      (hcn.integrable_of_hasCompactSupport
-        (HasCompactSupport.comp_subtypeVal hcneg (hneg.trans (hfs.trans inter_subset_right))))]
+      (integrable_comp_subtypeVal_massMeasure S hcontpos hcpos
+        (hpos.trans (hfs.trans inter_subset_right)))
+      (integrable_comp_subtypeVal_massMeasure S hcontneg hcneg
+        (hneg.trans (hfs.trans inter_subset_right)))]
     congr 1
     ext x
     exact (max_zero_sub_max_neg_zero_eq_self (f x)).symm
