@@ -51,6 +51,20 @@ theorem sq_vectorLength_sum (y : ι ⊕ κ → E) :
   simp only [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type,
     Fintype.sum_sum_type, archCoords_sum_inl, archCoords_sum_inr]
 
+/-- The archimedean length of the left component is at most that of the whole vector. -/
+theorem vectorLength_comp_inl_le (y : ι ⊕ κ → E) :
+    V.vectorLength (y ∘ Sum.inl) ≤ (V.sum W).vectorLength y := by
+  apply (sq_le_sq₀ (V.vectorLength_nonneg _) ((V.sum W).vectorLength_nonneg _)).mp
+  rw [V.sq_vectorLength_sum W y]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- The archimedean length of the right component is at most that of the whole vector. -/
+theorem vectorLength_comp_inr_le (y : ι ⊕ κ → E) :
+    W.vectorLength (y ∘ Sum.inr) ≤ (V.sum W).vectorLength y := by
+  apply (sq_le_sq₀ (W.vectorLength_nonneg _) ((V.sum W).vectorLength_nonneg _)).mp
+  rw [V.sq_vectorLength_sum W y]
+  exact le_add_of_nonneg_left (sq_nonneg _)
+
 /-- Extending a vector of the left summand by zero preserves its archimedean length. -/
 @[simp] theorem vectorLength_sum_elim_zero_right (y : ι → E) :
     (V.sum W).vectorLength (Sum.elim y 0) = V.vectorLength y := by
@@ -95,18 +109,15 @@ This includes rank zero, for which the first minimum is one. -/
     refine (V.sum W).le_firstMinimum_iff.mpr ⟨(min_le_left ..).trans V.firstMinimum_le_one, ?_⟩
     intro y hy hy₀
     obtain ⟨hyL, hyR⟩ := (V.mem_lattice_sum_iff W).mp hy
-    have hsq := V.sq_vectorLength_sum W y
     by_cases hL : y ∘ Sum.inl = 0
     · have hR : y ∘ Sum.inr ≠ 0 := by
         intro hR
         apply hy₀
         rw [← Sum.elim_comp_inl_inr y, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
         exact ⟨hL, hR⟩
-      refine (min_le_right ..).trans ((W.firstMinimum_le_vectorLength hyR hR).trans ?_)
-      exact (sq_le_sq₀ (W.vectorLength_nonneg _) ((V.sum W).vectorLength_nonneg _)).mp
-        (hsq ▸ le_add_of_nonneg_left (sq_nonneg _))
-    · refine (min_le_left ..).trans ((V.firstMinimum_le_vectorLength hyL hL).trans ?_)
-      exact (sq_le_sq₀ (V.vectorLength_nonneg _) ((V.sum W).vectorLength_nonneg _)).mp
-        (hsq ▸ le_add_of_nonneg_right (sq_nonneg _))
+      exact (min_le_right ..).trans
+        ((W.firstMinimum_le_vectorLength hyR hR).trans (V.vectorLength_comp_inr_le W y))
+    · exact (min_le_left ..).trans
+        ((V.firstMinimum_le_vectorLength hyL hL).trans (V.vectorLength_comp_inl_le W y))
 
 end TauCeti.FramedHermitianSpace
