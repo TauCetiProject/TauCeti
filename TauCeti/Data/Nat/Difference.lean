@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Data.Set.Operations
+import Mathlib.Data.Set.Insert
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Order.Defs.LinearOrder
 
@@ -20,18 +21,18 @@ indices, as in the Cauchy product of a Laurent series.
 
 ## Main definitions
 
-* `Nat.intSubFiberEquiv n`: the equivalence between `ℕ` and the pairs `(a, b)` with `a - b = n`.
+* `Int.natSubFiberEquiv n`: the equivalence between `ℕ` and the pairs `(a, b)` with `a - b = n`.
 -/
 
 public section
 
-namespace Nat
+namespace Int
 
 /-- The pairs `(a, b)` of natural numbers with integer difference `a - b = n` are the pairs
 `(k + n.toNat, k + (-n).toNat)`, indexed by `k = min a b`. -/
-@[expose] def intSubFiberEquiv (n : ℤ) : ℕ ≃ ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {n}) where
+def natSubFiberEquiv (n : ℤ) : ℕ ≃ ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {n}) where
   toFun k := ⟨(k + n.toNat, k + (-n).toNat), by
-    change ((k + n.toNat : ℕ) : ℤ) - ((k + (-n).toNat : ℕ) : ℤ) = n
+    rw [Set.mem_preimage, Set.mem_singleton_iff]
     omega⟩
   invFun p := min p.val.1 p.val.2
   left_inv k := by dsimp; omega
@@ -42,15 +43,15 @@ namespace Nat
 
 /-- The `k`-th pair with integer difference `n` is `(k + n.toNat, k + (-n).toNat)`. -/
 @[simp]
-theorem intSubFiberEquiv_apply (n : ℤ) (k : ℕ) :
-    (intSubFiberEquiv n k : ℕ × ℕ) = (k + n.toNat, k + (-n).toNat) :=
-  rfl
+theorem natSubFiberEquiv_apply (n : ℤ) (k : ℕ) :
+    (natSubFiberEquiv n k : ℕ × ℕ) = (k + n.toNat, k + (-n).toNat) :=
+  (rfl)
 
 /-- The index of a pair with integer difference `n` is the smaller of its two entries. -/
 @[simp]
-theorem intSubFiberEquiv_symm_apply (n : ℤ)
+theorem natSubFiberEquiv_symm_apply (n : ℤ)
     (p : ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {n})) :
-    (intSubFiberEquiv n).symm p = min p.val.1 p.val.2 :=
-  rfl
+    (natSubFiberEquiv n).symm p = min p.val.1 p.val.2 :=
+  (rfl)
 
-end Nat
+end Int
