@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Fin.Sum
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -44,6 +45,11 @@ of length `k` that does not undo it.
 * `Matrix.nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply`: for a block matrix with zero
   diagonal blocks, such as the Hermitian dilation of a rectangular matrix, only the walks
   alternating between the two blocks of indices contribute.
+* `Matrix.toBlocks₁₁_nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_two_mul_apply`: the row block of
+  the walk matrix of even length `2 * l` of `fromBlocks 0 B C 0` sums over a row word
+  `u : Fin (l + 1) → m` and a column word `v : Fin l → n`, consecutive rows and consecutive
+  columns being distinct, the products `∏ₜ B (u t) (v t) * C (v t) (u (t + 1))`. For the Hermitian
+  dilation of a rectangular matrix these are the entries of the matrices `T(l)` of Bai and Yin.
 * `Matrix.nonbacktrackingMul_add_two`: writing `B k` for `nonbacktrackingPow H k` and `G ⋆ B k`
   for `nonbacktrackingMul G H k`, the recursion
   `G ⋆ B (k + 2) = G * B (k + 2) - D_G * B (k + 1) + G' ⋆ B k`, where
@@ -346,6 +352,74 @@ theorem nonbacktrackingMul_apply (G H : Matrix ι ι R) (k : ℕ) (i j : ι) :
         ∏ t : Fin k, H (v t.castSucc) (v t.succ) := by
   simp [nonbacktrackingMul, nonbacktrackingAux_apply]
 
+/-- The walk `u 0, v 0, u 1, v 1, …, v (l - 1), u l` on `m ⊕ n` that alternates between the row
+word `u` and the column word `v`. -/
+private def alternatingWalk {m n : Type*} {l : ℕ} (u : Fin (l + 1) → m) (v : Fin l → n)
+    (s : Fin (2 * l + 1)) : m ⊕ n :=
+  if h : (s : ℕ) % 2 = 0 then .inl (u ⟨s / 2, by omega⟩) else .inr (v ⟨s / 2, by omega⟩)
+
+/-- The alternating walk visits the row `u t` at time `2 * t`. -/
+private theorem alternatingWalk_of_val_eq_two_mul {m n : Type*} {l : ℕ} (u : Fin (l + 1) → m)
+    (v : Fin l → n) {s : Fin (2 * l + 1)} {t : Fin (l + 1)} (h : (s : ℕ) = 2 * t) :
+    alternatingWalk u v s = .inl (u t) := by
+  rw [alternatingWalk, dite_eq_left (by omega)]
+  exact congrArg (Sum.inl ∘ u) (Fin.ext (by simp only; omega))
+
+/-- The alternating walk visits the column `v t` at time `2 * t + 1`. -/
+private theorem alternatingWalk_of_val_eq_two_mul_add_one {m n : Type*} {l : ℕ}
+    (u : Fin (l + 1) → m) (v : Fin l → n) {s : Fin (2 * l + 1)} {t : Fin l}
+    (h : (s : ℕ) = 2 * t + 1) :
+    alternatingWalk u v s = .inr (v t) := by
+  rw [alternatingWalk, dite_eq_right (by omega)]
+  exact congrArg (Sum.inr ∘ v) (Fin.ext (by simp only; omega))
+
+/-- A non-backtracking walk from the row `a` to the row `a'` that is on the row side exactly at
+even times is the alternating walk of a row word from `a` to `a'` with distinct consecutive rows
+and a column word with distinct consecutive columns. -/
+private theorem exists_alternatingWalk_eq {m n : Type*} {l : ℕ} {a a' : m}
+    {w : Fin (2 * l + 1) → m ⊕ n} (hw0 : w 0 = .inl a) (hwl : w (Fin.last (2 * l)) = .inl a')
+    (hnb : ∀ s t : Fin (2 * l + 1), (s : ℕ) + 2 = t → w s ≠ w t)
+    (halt : ∀ t : Fin (2 * l + 1), (w t).isLeft ↔ Even (t : ℕ)) :
+    ∃ (u : Fin (l + 1) → m) (v : Fin l → n), (u 0 = a ∧ u (Fin.last l) = a' ∧
+      (∀ t : Fin l, u t.castSucc ≠ u t.succ) ∧ ∀ s t : Fin l, (s : ℕ) + 1 = t → v s ≠ v t) ∧
+      alternatingWalk u v = w := by
+  -- An explicit bound: `omega` here produces a proof term the kernel rejects.
+  have hlt (t : Fin (l + 1)) : 2 * (t : ℕ) < 2 * l + 1 :=
+    Nat.lt_succ_of_le (Nat.mul_le_mul_left 2 (Nat.lt_succ_iff.mp t.isLt))
+  -- The walk visits rows at even times and columns at odd times.
+  have hrow (t : Fin (l + 1)) : ∃ x, w ⟨2 * t, hlt t⟩ = .inl x := by
+    have := halt ⟨2 * t, hlt t⟩
+    cases h : w ⟨2 * t, hlt t⟩ with
+    | inl x => exact ⟨x, rfl⟩
+    | inr y => simp [h] at this
+  have hcol (t : Fin l) : ∃ y, w ⟨2 * t + 1, by omega⟩ = .inr y := by
+    have := halt ⟨2 * t + 1, by omega⟩
+    cases h : w ⟨2 * t + 1, by omega⟩ with
+    | inl x => simp [h] at this
+    | inr y => exact ⟨y, rfl⟩
+  choose u hu using hrow
+  choose v hv using hcol
+  have hu' (t : Fin (l + 1)) (s : Fin (2 * l + 1)) (hs : (s : ℕ) = 2 * t) :
+      w s = .inl (u t) := by
+    rw [(Fin.ext hs : s = ⟨2 * t, hlt t⟩)]
+    exact hu t
+  have hv' (t : Fin l) (s : Fin (2 * l + 1)) (hs : (s : ℕ) = 2 * t + 1) :
+      w s = .inr (v t) := by
+    rw [(Fin.ext hs : s = ⟨2 * t + 1, by omega⟩)]
+    exact hv t
+  refine ⟨u, v, ⟨Sum.inl_injective ((hu' 0 0 (by simp)).symm.trans hw0),
+    Sum.inl_injective ((hu' (Fin.last l) (Fin.last (2 * l)) (by simp)).symm.trans hwl),
+    fun t ↦ ?_, fun s t hst ↦ ?_⟩, funext fun s ↦ ?_⟩
+  · have := hnb ⟨2 * t, by omega⟩ ⟨2 * t + 2, by omega⟩ rfl
+    rwa [hu' t.castSucc _ (by simp), hu' t.succ _ (by simp only [Fin.val_succ]; omega),
+      ne_eq, Sum.inl.injEq] at this
+  · have := hnb ⟨2 * s + 1, by omega⟩ ⟨2 * t + 1, by omega⟩ (by simp only; omega)
+    rwa [hv' s _ rfl, hv' t _ rfl, ne_eq, Sum.inr.injEq] at this
+  · rcases Nat.even_or_odd' (s : ℕ) with ⟨j, hj | hj⟩
+    · rw [alternatingWalk_of_val_eq_two_mul u v (t := ⟨j, by omega⟩) hj, hu' ⟨j, by omega⟩ s hj]
+    · rw [alternatingWalk_of_val_eq_two_mul_add_one u v (t := ⟨j, by omega⟩) hj,
+        hv' ⟨j, by omega⟩ s hj]
+
 section Blocks
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
@@ -370,6 +444,69 @@ theorem nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply (k : ℕ) (x y
   rw [← (mem_filter.1 hw).2.1]
   exact isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero
     (fun t h ↦ hne (prod_eq_zero (mem_univ t) h)) t
+
+/-- **Row and column words.** For `H = fromBlocks 0 B C 0` on `m ⊕ n`, entry `(a, a')` of the row
+block of `nonbacktrackingPow H (2 * l)` is the sum over the row words `u : Fin (l + 1) → m` from `a`
+to `a'` and the column words `v : Fin l → n` of the products
+`∏ₜ B (u t) (v t) * C (v t) (u (t + 1))`, where consecutive rows are distinct and consecutive
+columns are distinct. These pairs are the non-backtracking walks
+`u 0, v 0, u 1, v 1, …, v (l - 1), u l` from `a` to `a'`, read off at even and odd times. -/
+theorem toBlocks₁₁_nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_two_mul_apply (l : ℕ) (a a' : m) :
+    (nonbacktrackingPow (fromBlocks 0 B C 0) (2 * l)).toBlocks₁₁ a a' =
+      ∑ uv : (Fin (l + 1) → m) × (Fin l → n) with uv.1 0 = a ∧ uv.1 (Fin.last l) = a' ∧
+          (∀ t : Fin l, uv.1 t.castSucc ≠ uv.1 t.succ) ∧
+          ∀ s t : Fin l, (s : ℕ) + 1 = t → uv.2 s ≠ uv.2 t,
+        ∏ t : Fin l, B (uv.1 t.castSucc) (uv.2 t) * C (uv.2 t) (uv.1 t.succ) := by
+  rw [toBlocks₁₁, of_apply, nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply]
+  symm
+  refine sum_bij (fun uv _ ↦ alternatingWalk uv.1 uv.2) ?_ ?_ ?_ ?_
+  · -- The alternating walk of admissible row and column words is non-backtracking.
+    rintro ⟨u, v⟩ huv
+    simp only [mem_filter, mem_univ, true_and] at huv ⊢
+    obtain ⟨hu0, hul, hu, hv⟩ := huv
+    refine ⟨?_, ?_, fun s t hst ↦ ?_, fun t ↦ ?_⟩
+    · rw [alternatingWalk_of_val_eq_two_mul u v (t := 0) (by simp), hu0]
+    · rw [alternatingWalk_of_val_eq_two_mul u v (t := Fin.last l) (by simp), hul]
+    · rcases Nat.even_or_odd' (s : ℕ) with ⟨j, hj | hj⟩
+      · have hj' : j < l := by omega
+        rw [alternatingWalk_of_val_eq_two_mul u v (t := (⟨j, hj'⟩ : Fin l).castSucc) (by simp [hj]),
+          alternatingWalk_of_val_eq_two_mul u v (t := (⟨j, hj'⟩ : Fin l).succ) (by simp; omega)]
+        exact fun h ↦ hu ⟨j, hj'⟩ (Sum.inl_injective h)
+      · rw [alternatingWalk_of_val_eq_two_mul_add_one u v (t := ⟨j, by omega⟩) hj,
+          alternatingWalk_of_val_eq_two_mul_add_one u v (t := ⟨j + 1, by omega⟩)
+            (by simp only; omega)]
+        exact fun h ↦ hv _ _ rfl (Sum.inr_injective h)
+    · rcases Nat.even_or_odd' (t : ℕ) with ⟨j, hj | hj⟩
+      · rw [alternatingWalk_of_val_eq_two_mul u v (t := ⟨j, by omega⟩) hj]
+        simp [hj]
+      · rw [alternatingWalk_of_val_eq_two_mul_add_one u v (t := ⟨j, by omega⟩) hj]
+        simp [hj]
+  · -- The row and column words are read off at even and odd times.
+    rintro ⟨u, v⟩ _ ⟨u', v'⟩ _ h
+    refine Prod.ext (funext fun t ↦ ?_) (funext fun t ↦ ?_)
+    · have h' := congrFun h ⟨2 * t, by omega⟩
+      rwa [alternatingWalk_of_val_eq_two_mul u v (s := ⟨2 * t, by omega⟩) (t := t) rfl,
+        alternatingWalk_of_val_eq_two_mul u' v' (s := ⟨2 * t, by omega⟩) (t := t) rfl,
+        Sum.inl.injEq] at h'
+    · have h' := congrFun h ⟨2 * t + 1, by omega⟩
+      rwa [alternatingWalk_of_val_eq_two_mul_add_one u v (s := ⟨2 * t + 1, by omega⟩) (t := t) rfl,
+        alternatingWalk_of_val_eq_two_mul_add_one u' v' (s := ⟨2 * t + 1, by omega⟩) (t := t) rfl,
+        Sum.inr.injEq] at h'
+  · -- Every alternating walk from a row arises this way.
+    intro w hw
+    simp only [mem_filter, mem_univ, true_and] at hw
+    obtain ⟨u, v, huv, rfl⟩ := exists_alternatingWalk_eq hw.1 hw.2.1 hw.2.2.1
+      fun t ↦ by simpa using hw.2.2.2 t
+    exact ⟨(u, v), by simpa using huv, rfl⟩
+  · -- The steps at times `2 * t` and `2 * t + 1` read `B (u t) (v t)` and `C (v t) (u (t + 1))`.
+    rintro ⟨u, v⟩ _
+    rw [← (TauCeti.finSumFinInterleaveEquiv l).prod_comp, Fintype.prod_sum_type, ← prod_mul_distrib]
+    refine prod_congr rfl fun t _ ↦ ?_
+    rw [alternatingWalk_of_val_eq_two_mul u v (t := t.castSucc) (by simp),
+      alternatingWalk_of_val_eq_two_mul_add_one u v (t := t) (by simp),
+      alternatingWalk_of_val_eq_two_mul_add_one u v (t := t) (by simp),
+      alternatingWalk_of_val_eq_two_mul u v (t := t.succ) (by simp; omega)]
+    simp
 
 end Blocks
 
