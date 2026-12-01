@@ -335,8 +335,7 @@ private theorem exists_ofSection_eq_of_isVanishingOn_partition {ι : Type*}
     rw [hvan, ofSection_apply ((u i).contMDiff.continuous.locallyIntegrableSection I)]
     congr 1
     funext x
-    rw [smulLeftCLM_apply, map_smul]
-    rfl
+    simp only [smulLeftCLM_apply, map_smul, v, _root_.smul_apply]
   calc
     T φ = ∑ i ∈ F, T (smulLeftCLM (ρ i) φ) := (congrArg T hsum).trans (map_sum T _ _)
     _ = ∑ i ∈ F, integralDensity (fun x ↦ φ x (v i x)) :=

@@ -87,8 +87,8 @@ theorem continuousOn_localRep_baseSetChart_target
     (τ.continuousOn.comp hu.continuousOn fun _ hy ↦ τ.mem_source.2 hy).snd
   refine (hcoord.comp d.continuousOn_symm fun _ hy ↦
     (source_subset_of_subset_baseSet d hdt (d.map_target hy)).2).congr fun y hy ↦ ?_
-  rw [FirstJetBundle.localRep_apply, ← symm_eq_extChartAt_symm d hdt hdα hy]
-  rfl
+  rw [FirstJetBundle.localRep_apply, ← symm_eq_extChartAt_symm d hdt hdα hy,
+    Function.comp_apply]
 
 /-- The native distributional section determines a continuous section pointwise. -/
 theorem BundleDistribution.ofSection_injective_of_continuous {v : (x : M) → W x}

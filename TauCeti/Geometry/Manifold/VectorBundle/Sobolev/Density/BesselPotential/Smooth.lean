@@ -29,9 +29,9 @@ of the Schwartz reconstructions gives density of the smooth sections.
 
 * `TauCeti.SquareChartPartition.exists_contMDiffSection_reconstruction_schwartzMap`:
   a Schwartz reconstruction is the distributional section of a smooth section.
-* `TauCeti.SquareChartPartition.ofSmoothSection`: the canonical linear map of smooth sections
+* `TauCeti.SquareChartPartition.ofContMDiffSection`: the canonical linear map of smooth sections
   into the distributional Sobolev space.
-* `TauCeti.SquareChartPartition.denseRange_ofSmoothSection`: that map has dense range.
+* `TauCeti.SquareChartPartition.denseRange_ofContMDiffSection`: that map has dense range.
 -/
 
 public section
@@ -61,7 +61,6 @@ theorem exists_contMDiffSection_reconstruction_schwartzMap
     (f : ι × Fin (Module.finrank ℝ (G →L[ℝ] ℝ)) → 𝓢(E, ℂ)) :
     ∃ u : Cₛ^∞⟮I; G, W⟯,
       A.reconstruction (fun k ↦ (f k : 𝓢'(E, ℂ))) = BundleDistribution.ofSection I G u := by
-  let : CompactSpace M := A.compactSpace
   apply (BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection).1
   refine eq_empty_iff_forall_notMem.2 fun x ↦
     BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 ?_
@@ -78,7 +77,7 @@ theorem memSobolev_ofSection (s : ℝ) (u : Cₛ^∞⟮I; G, W⟯) :
   exact (Filter.Eventually.self_of_nhds h) s
 
 /-- The canonical real-linear map from smooth sections to the distributional Sobolev space. -/
-def ofSmoothSection (s : ℝ) : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] A.sobolevSpace s where
+def ofContMDiffSection (s : ℝ) : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] A.sobolevSpace s where
   toFun u := A.ofMemSobolev s (A.memSobolev_ofSection s u)
   map_add' u v := by
     apply A.toDistribution_injective s
@@ -93,12 +92,18 @@ def ofSmoothSection (s : ℝ) : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] A.sobolevSpace
 
 /-- The smooth-section inclusion represents its native distributional section. -/
 @[simp]
-theorem toDistribution_ofSmoothSection (s : ℝ) (u : Cₛ^∞⟮I; G, W⟯) :
-    A.toDistribution s (A.ofSmoothSection s u) = BundleDistribution.ofSection I G u :=
+theorem toDistribution_ofContMDiffSection (s : ℝ) (u : Cₛ^∞⟮I; G, W⟯) :
+    A.toDistribution s (A.ofContMDiffSection s u) = BundleDistribution.ofSection I G u :=
   A.toDistribution_ofMemSobolev s (A.memSobolev_ofSection s u)
 
+/-- Lowering the order commutes with the smooth-section inclusion. -/
+@[simp]
+theorem inclusion_ofContMDiffSection {r s : ℝ} (h : r ≤ s) (u : Cₛ^∞⟮I; G, W⟯) :
+    A.inclusion h (A.ofContMDiffSection s u) = A.ofContMDiffSection r u :=
+  A.toDistribution_injective r (by simp)
+
 /-- Distinct smooth sections give distinct elements of the Sobolev space. -/
-theorem ofSmoothSection_injective (s : ℝ) : Function.Injective (A.ofSmoothSection s) := by
+theorem ofContMDiffSection_injective (s : ℝ) : Function.Injective (A.ofContMDiffSection s) := by
   intro u v h
   have heq : BundleDistribution.ofSection I G u = BundleDistribution.ofSection I G v := by
     simpa using congrArg (A.toDistribution s) h
@@ -107,12 +112,12 @@ theorem ofSmoothSection_injective (s : ℝ) : Function.Injective (A.ofSmoothSect
     u.contMDiff.continuous v.contMDiff.continuous heq) x
 
 /-- Smooth sections are norm dense in the distributional Sobolev space at every real order. -/
-theorem denseRange_ofSmoothSection (s : ℝ) : DenseRange (A.ofSmoothSection s) :=
+theorem denseRange_ofContMDiffSection (s : ℝ) : DenseRange (A.ofContMDiffSection s) :=
   (A.denseRange_sobolevReconstruction_toBesselPotentialSpaceCLM s).mono <| by
     rintro _ ⟨f, rfl⟩
     obtain ⟨u, hu⟩ := A.exists_contMDiffSection_reconstruction_schwartzMap f
     refine ⟨u, A.toDistribution_injective s ?_⟩
-    simpa only [toDistribution_ofSmoothSection, sobolevReconstruction_toBesselPotentialSpaceCLM,
+    simpa only [toDistribution_ofContMDiffSection, sobolevReconstruction_toBesselPotentialSpaceCLM,
       toDistribution_ofMemSobolev] using hu.symm
 
 end TauCeti.SquareChartPartition
