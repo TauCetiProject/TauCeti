@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Finsupp.MapDomain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
 
@@ -58,8 +59,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedMorseBoundaryAt`: the integral Morse differential from index `n + 1` to index `n`, with
   coefficients in a ring `R`.
-* `mapDomain_signedMorseBoundaryAt`: the graded differential is the restriction of the total
-  boundary.
+* `mapDomain_signedMorseBoundaryAt`, `signedMorseBoundaryAt_subtypeDomain`: the graded
+  differential is the restriction of the total boundary.
 * `signedMorseBoundaryAt_comp_signedMorseBoundaryAt_eq_zero_iff`: the graded differentials
   compose to zero in every degree exactly when the total boundary squares to zero.
 * `mapRange_signedMorseBoundaryAt`, `IsMorseSmale.signedMorseBoundaryAt_eq_morseBoundaryAt`:
@@ -166,6 +167,31 @@ theorem mapDomain_signedMorseBoundaryAt
     refine (Finset.sum_eq_zero fun p _ ↦ ?_).symm
     rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by grind), Int.cast_zero,
       mul_zero]
+
+/-- **Restricting to an index intertwines the total and graded boundaries.** The part of index `n`
+of the total boundary `signedMorseBoundary` of a chain is the graded boundary of its part of index
+`n + 1`: the total boundary lowers the index by exactly one. -/
+@[simp]
+theorem signedMorseBoundaryAt_subtypeDomain (c : criticalPoints 𝓘(ℝ, E) f →₀ R) :
+    hX.signedMorseBoundaryAt 𝔬 hf R n (c.subtypeDomain fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1) =
+      (hX.signedMorseBoundary 𝔬 hf R c).subtypeDomain fun q : criticalPoints 𝓘(ℝ, E) f ↦
+        manifoldMorseIndex 𝓘(ℝ, E) f q = n := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => simp [hc, hc']
+  | single p a =>
+    ext q
+    rw [Finsupp.subtypeDomain_apply, signedMorseBoundary_single_apply]
+    let P (x : criticalPoints 𝓘(ℝ, E) f) : Prop := manifoldMorseIndex 𝓘(ℝ, E) f x = n + 1
+    by_cases hp : P p
+    · rw [Finsupp.subtypeDomain_single_of_pos (p := P) hp, signedMorseBoundaryAt_single_apply]
+    · -- Off index `n + 1` both sides vanish: the restriction of `a • p` is zero, and so is the
+      -- boundary coefficient from `p` to a critical point of index `n`.
+      have hpq : manifoldMorseIndex 𝓘(ℝ, E) f p ≠ manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
+        rw [q.property]; exact hp
+      rw [Finsupp.subtypeDomain_single_of_neg (p := P) hp]
+      simp [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq]
 
 /-- **The graded differentials compose to zero exactly when the total boundary squares to zero.**
 The graded boundaries `∂ₙ ∘ ∂ₙ₊₁` vanish in every degree `n` exactly when the total boundary

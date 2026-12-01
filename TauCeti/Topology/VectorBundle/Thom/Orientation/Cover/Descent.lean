@@ -437,6 +437,24 @@ def thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass
     (isThomClass_homologyπ_cyclesMap_thomPairSignCochainMap hι k hu) p
 
 variable (F E) in
+/-- The isomorphism `thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass` of a twisted cocycle
+`ψ` is `thomPairSingularHomologyIsoTwistedHomology` of its lift to the Thom pair of the orientation
+cover. -/
+theorem thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass_def
+    (ψ : ((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E k hι) k
+      (ModuleCat.of k k)).cycles (finrank ℝ F))
+    (hu : IsThomClass F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)
+      (thomPairSignCohomologyMap F E hι k k (ModuleCat.of k k) (finrank ℝ F)
+        (((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E k hι) k
+          (ModuleCat.of k k)).homologyπ (finrank ℝ F) ψ)))
+    (p : ℕ) :
+    thomPairSingularHomologyIsoTwistedHomologyOfIsThomClass F E hι k ψ hu p =
+      thomPairSingularHomologyIsoTwistedHomology F E hι k
+        (isSemiInvariantCocycle_cyclesMap_thomPairSignCochainMap hι k ψ)
+        (isThomClass_homologyπ_cyclesMap_thomPairSignCochainMap hι k hu) p :=
+  (rfl)
+
+variable (F E) in
 /-- **Cohomologous semi-invariant Thom cocycles give homotopic chain-level Thom maps.** If two
 semi-invariant relative cocycles `φ`, `φ'` of degree `r + 1 = finrank ℝ F` of `(E', E'₀)` differ by
 the coboundary of a semi-invariant cochain `η`, then the chain maps `thomPairTwistedChainMap` of
