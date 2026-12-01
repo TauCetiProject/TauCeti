@@ -31,7 +31,7 @@ as `(3 + √5) / 2` are not Salem numbers.
 
 These conjugates are what make the Mahler measure of a Salem number equal to the number itself,
 and what relate Salem numbers to the totally real algebraic integers `τ + τ⁻¹`: a root `z` of
-`X² - y X + 1` with `y` real and `|y| < 2` lies on the unit circle.
+`X² - y X + 1` with `y` real and `|y| ≤ 2` lies on the unit circle.
 
 ## Main definitions
 
@@ -40,7 +40,9 @@ and what relate Salem numbers to the totally real algebraic integers `τ + τ⁻
 ## Main results
 
 * `TauCeti.norm_eq_one_of_sq_sub_mul_add_one_eq_zero`: the roots of `X² - y X + 1` lie on the unit
-  circle when `y` is real with `|y| < 2`.
+  circle when `y` is real with `|y| ≤ 2`.
+* `TauCeti.IsSalem.of_monic`: a real root `τ > 1` of a monic integer polynomial, all of whose other
+  complex roots lie in the closed unit disc, with a conjugate on the unit circle, is a Salem number.
 * `TauCeti.IsSalem.not_isPisot`: a Salem number is not a Pisot number.
 * `TauCeti.IsSalem.isConjRoot_inv`: a Salem number `τ` is conjugate to `τ⁻¹`.
 * `TauCeti.IsSalem.reverse_minpoly`: the minimal polynomial of a Salem number is reciprocal,
@@ -66,23 +68,26 @@ open Polynomial
 
 namespace TauCeti
 
-/-- The complex roots of `X² - y X + 1`, for real `y` with `|y| < 2`, lie on the unit circle. -/
-theorem norm_eq_one_of_sq_sub_mul_add_one_eq_zero {y : ℝ} (hy : |y| < 2) {z : ℂ}
+/-- The complex roots of `X² - y X + 1`, for real `y` with `|y| ≤ 2`, lie on the unit circle. -/
+theorem norm_eq_one_of_sq_sub_mul_add_one_eq_zero {y : ℝ} (hy : |y| ≤ 2) {z : ℂ}
     (hz : z ^ 2 - y * z + 1 = 0) : ‖z‖ = 1 := by
-  -- The roots are not real, so `2 z.re = y`, and `z.im ^ 2 = 1 - z.re ^ 2`.
-  obtain ⟨hy₁, hy₂⟩ := abs_lt.mp hy
+  -- `2 z.re = y`, as `(2 z.re - y) ^ 2 = y ^ 2 - 4 ≤ 0` for a real root, and then
+  -- `z.im ^ 2 = 1 - z.re ^ 2`.
+  obtain ⟨hy₁, hy₂⟩ := abs_le.mp hy
   have hre := congrArg Complex.re hz
   have him := congrArg Complex.im hz
   simp only [sq, Complex.sub_re, Complex.add_re, Complex.mul_re, Complex.ofReal_re,
     Complex.ofReal_im, Complex.one_re, Complex.zero_re, Complex.sub_im, Complex.add_im,
     Complex.mul_im, Complex.one_im, Complex.zero_im] at hre him
-  have hb : z.im ≠ 0 := by
-    intro hb
-    rw [hb] at hre
-    nlinarith [sq_nonneg (2 * z.re - y), mul_pos (sub_pos.mpr hy₂) (neg_lt_iff_pos_add.mp hy₁)]
   have ha : 2 * z.re = y := by
     have h : z.im * (2 * z.re - y) = 0 := by linarith
-    linarith [(mul_eq_zero.mp h).resolve_left hb]
+    rcases mul_eq_zero.mp h with hb | h
+    · rw [hb] at hre
+      have h0 : (2 * z.re - y) ^ 2 = 0 := le_antisymm
+        (by nlinarith [mul_nonneg (sub_nonneg.mpr hy₂) (neg_le_iff_add_nonneg.mp hy₁)])
+        (sq_nonneg _)
+      linarith [pow_eq_zero_iff (n := 2) two_ne_zero |>.mp h0]
+    · linarith
   rw [← pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero, Complex.sq_norm, Complex.normSq_apply]
   nlinarith
 
@@ -99,42 +104,32 @@ structure IsSalem (τ : ℝ) : Prop where
   /-- Some conjugate of a Salem number lies on the unit circle. -/
   exists_norm_eq_one : ∃ z ∈ (minpoly ℤ τ).aroots ℂ, ‖z‖ = 1
 
-section Conjugates
+/-- For real `τ > 1`, `τ⁻¹` lies in the open unit disc. -/
+private theorem norm_inv_ofReal_lt_one {τ : ℝ} (h1 : 1 < τ) : ‖(τ : ℂ)⁻¹‖ < 1 := by
+  rw [norm_inv, Complex.norm_of_nonneg (zero_le_one.trans h1.le)]
+  exact inv_lt_one_of_one_lt₀ h1
 
-variable {τ : ℝ}
-
-/-- The complex roots of the minimal polynomial over `ℤ` of a real algebraic integer are its
-conjugates over `ℚ`. -/
-private theorem mem_aroots_minpoly_iff_isConjRoot (hτ : IsIntegral ℤ τ) {z : ℂ} :
-    z ∈ (minpoly ℤ τ).aroots ℂ ↔ IsConjRoot ℚ (τ : ℂ) z := by
-  rw [← minpoly.algebraMap_eq (A := ℤ) (algebraMap ℝ ℂ).injective,
-    ← isConjRoot_iff_mem_minpoly_aroots_of_isIntegrallyClosed (K := ℚ) hτ.algebraMap,
-    Complex.coe_algebraMap]
-
-/-- A rational conjugate of a real algebraic integer is the number itself. -/
-private theorem eq_of_ratCast_mem_aroots (hτ : IsIntegral ℤ τ) {q : ℚ}
-    (hq : (q : ℂ) ∈ (minpoly ℤ τ).aroots ℂ) : τ = q := by
-  rw [mem_aroots_minpoly_iff_isConjRoot hτ, ← eq_ratCast (algebraMap ℚ ℂ)] at hq
-  exact_mod_cast hq.symm.eq_algebraMap.trans (eq_ratCast _ q)
-
-/-- A rational number at which the minimal polynomial over `ℤ` of a real algebraic integer
-vanishes is the number itself. -/
-private theorem eq_of_aeval_ratCast (hτ : IsIntegral ℤ τ) {q : ℚ}
-    (hq : aeval q (minpoly ℤ τ) = 0) : τ = q := by
-  refine eq_of_ratCast_mem_aroots hτ (mem_aroots.mpr ⟨minpoly.ne_zero hτ, ?_⟩)
-  rw [← eq_ratCast (algebraMap ℚ ℂ), aeval_algebraMap_apply, hq, map_zero]
-
-/-- The conjugates of a real algebraic integer are distinct. -/
-private theorem nodup_aroots_minpoly (hτ : IsIntegral ℤ τ) : ((minpoly ℤ τ).aroots ℂ).Nodup := by
-  rw [← aroots_map ℂ ℚ, ← minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hτ]
-  exact nodup_roots
-    (PerfectField.separable_of_irreducible (minpoly.irreducible hτ.tower_top)).map
-
-end Conjugates
+/-- For real `τ > 1`, `τ` and `τ⁻¹` are distinct complex numbers. -/
+private theorem ofReal_ne_inv {τ : ℝ} (h1 : 1 < τ) : (τ : ℂ) ≠ (τ : ℂ)⁻¹ := fun he ↦ by
+  have := norm_inv_ofReal_lt_one h1
+  rw [← he, Complex.norm_of_nonneg (zero_le_one.trans h1.le)] at this
+  exact this.not_gt h1
 
 namespace IsSalem
 
 variable {τ : ℝ}
+
+/-- A real root `τ > 1` of a monic integer polynomial `P`, all of whose complex roots other than
+`τ` lie in the closed unit disc, is a Salem number if some conjugate of `τ` lies on the unit
+circle. The polynomial `P` need not be irreducible, and the bound only concerns the roots
+different from `τ`. -/
+theorem of_monic {P : ℤ[X]} (hP : P.Monic) (hτ : aeval τ P = 0) (h1 : 1 < τ)
+    (hroots : ∀ z ∈ P.aroots ℂ, z ≠ τ → ‖z‖ ≤ 1)
+    (hcirc : ∃ z ∈ (minpoly ℤ τ).aroots ℂ, ‖z‖ = 1) : IsSalem τ := by
+  have hint : IsIntegral ℤ τ := ⟨P, hP, by rwa [← aeval_def]⟩
+  have hle : (minpoly ℤ τ).aroots ℂ ≤ P.aroots ℂ :=
+    roots.le_of_dvd (hP.map _).ne_zero <| map_dvd _ (minpoly.isIntegrallyClosed_dvd hint hτ)
+  exact ⟨hint, h1, fun z hz hne ↦ hroots z (Multiset.mem_of_le hle hz) hne, hcirc⟩
 
 private theorem norm_ofReal (h : IsSalem τ) : ‖(τ : ℂ)‖ = τ :=
   Complex.norm_of_nonneg (zero_le_one.trans h.one_lt.le)
@@ -157,7 +152,8 @@ theorem isConjRoot_inv (h : IsSalem τ) : IsConjRoot ℚ τ τ⁻¹ := by
   -- Complex conjugation maps a conjugate `z` of `τ` on the unit circle to the conjugate
   -- `conj z = z⁻¹`, so `τ` and `τ⁻¹` are both conjugate to `z⁻¹`.
   obtain ⟨z, hz, h1⟩ := h.exists_norm_eq_one
-  rw [mem_aroots_minpoly_iff_isConjRoot h.isIntegral] at hz
+  rw [← isConjRoot_algebraMap_iff_mem_minpoly_aroots_of_isIntegrallyClosed (K := ℚ)
+    h.isIntegral, Complex.coe_algebraMap] at hz
   have hconj : IsConjRoot ℚ (τ : ℂ) z⁻¹ := by
     have := (isConjRoot_algHom_iff_of_injective
       (f := (Complex.conjAe.toAlgHom.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ))
@@ -182,8 +178,9 @@ theorem norm_eq_one (h : IsSalem τ) {z : ℂ} (hz : z ∈ (minpoly ℤ τ).aroo
   refine (h.norm_le_one hz hzτ).antisymm (not_lt.mp fun hlt ↦ hzτ' ?_)
   have hz0 : z ≠ 0 := by
     rintro rfl
-    have := eq_of_ratCast_mem_aroots (q := 0) h.isIntegral (by simpa using hz)
-    exact h.ne_zero (by exact_mod_cast this)
+    have := eq_algebraMap_of_algebraMap_mem_minpoly_aroots (T := ℂ) (r := (0 : ℚ))
+      h.isIntegral (by simpa using hz)
+    exact h.ne_zero (by simpa using this)
   -- `z⁻¹` is a conjugate outside the closed unit disc, so it is `τ`.
   have hinv := h.isConjRoot_inv.inv_mem_aroots_minpoly h.isIntegral hz
   by_contra hne
@@ -207,17 +204,20 @@ theorem im_ne_zero (h : IsSalem τ) {z : ℂ} (hz : z ∈ (minpoly ℤ τ).aroot
   have hre : z = (z.re : ℂ) := Complex.ext rfl (by simpa using him)
   rw [hre, Complex.norm_real, Real.norm_eq_abs] at hz1
   rcases abs_eq (zero_le_one' ℝ) |>.mp hz1 with h1 | h1
-  · have := eq_of_ratCast_mem_aroots (q := 1) h.isIntegral (by rw [hre, h1] at hz; simpa using hz)
-    exact h.one_lt.ne' (by exact_mod_cast this)
-  · have := eq_of_ratCast_mem_aroots (q := -1) h.isIntegral (by rw [hre, h1] at hz; simpa using hz)
-    linarith [h.one_lt, show τ = -1 by exact_mod_cast this]
+  · have := eq_algebraMap_of_algebraMap_mem_minpoly_aroots (T := ℂ) (r := (1 : ℚ))
+      h.isIntegral (by rw [hre, h1] at hz; simpa using hz)
+    exact h.one_lt.ne' (by simpa using this)
+  · have := eq_algebraMap_of_algebraMap_mem_minpoly_aroots (T := ℂ) (r := (-1 : ℚ))
+      h.isIntegral (by rw [hre, h1] at hz; simpa using hz)
+    linarith [h.one_lt, show τ = -1 by simpa using this]
 
 /-- A Salem number has even degree. -/
 theorem even_natDegree_minpoly (h : IsSalem τ) : Even (minpoly ℤ τ).natDegree := by
   -- The minimal polynomial `P` satisfies `X ^ d P(1 / X) = P`, so `(-1) ^ d P(-1) = P(-1)`, and
   -- `P(-1) ≠ 0`.
   have hne : aeval (-1 : ℚ) (minpoly ℤ τ) ≠ 0 := fun h0 ↦ by
-    linarith [h.one_lt, show τ = -1 by exact_mod_cast eq_of_aeval_ratCast h.isIntegral h0]
+    linarith [h.one_lt,
+      show τ = -1 by simpa using eq_algebraMap_of_aeval_minpoly_eq_zero h.isIntegral h0]
   have key := (minpoly ℤ τ).eval₂_inv_reverse_mul_pow (algebraMap ℤ ℚ) (x := (-1 : ℚ))
     (by norm_num)
   rw [h.reverse_minpoly, inv_neg, inv_one, ← aeval_def] at key
@@ -230,23 +230,17 @@ theorem four_le_natDegree_minpoly (h : IsSalem τ) : 4 ≤ (minpoly ℤ τ).natD
   -- is even.
   obtain ⟨z, hz, h1⟩ := h.exists_norm_eq_one
   have hτ : (τ : ℂ) ∈ (minpoly ℤ τ).aroots ℂ :=
-    (mem_aroots_minpoly_iff_isConjRoot h.isIntegral).mpr .refl
+    (isConjRoot_algebraMap_iff_mem_minpoly_aroots_of_isIntegrallyClosed (K := ℚ)
+      h.isIntegral).mp .refl
   have hτ' := h.isConjRoot_inv.inv_mem_aroots_minpoly h.isIntegral hτ
-  have hnτ' : ‖(τ : ℂ)⁻¹‖ < 1 := by
-    rw [norm_inv, h.norm_ofReal]
-    exact inv_lt_one_of_one_lt₀ h.one_lt
   have h3 : 3 ≤ ((minpoly ℤ τ).aroots ℂ).card := by
     calc 3 = ({(τ : ℂ), (τ : ℂ)⁻¹, z} : Finset ℂ).card := by
-          refine (Finset.card_eq_three.mpr ⟨_, _, _, ?_, ?_, ?_, rfl⟩).symm
-          · intro he
-            have := congrArg norm he
-            rw [h.norm_ofReal] at this
-            linarith [h.one_lt]
+          refine (Finset.card_eq_three.mpr ⟨_, _, _, ofReal_ne_inv h.one_lt, ?_, ?_, rfl⟩).symm
           · rintro rfl
             rw [h.norm_ofReal] at h1
             exact h.one_lt.ne' h1
           · rintro rfl
-            exact hnτ'.ne h1
+            exact (norm_inv_ofReal_lt_one h.one_lt).ne h1
       _ ≤ ((minpoly ℤ τ).aroots ℂ).toFinset.card := Finset.card_le_card fun w hw ↦ by
           simp only [Finset.mem_insert, Finset.mem_singleton] at hw
           rcases hw with rfl | rfl | rfl <;> rw [Multiset.mem_toFinset] <;> assumption
@@ -266,11 +260,10 @@ theorem isSalem_iff {τ : ℝ} :
       ∀ z ∈ (minpoly ℤ τ).aroots ℂ, z ≠ τ → z ≠ (τ : ℂ)⁻¹ → ‖z‖ = 1 := by
   refine ⟨fun h ↦ ⟨h.isIntegral, h.one_lt, h.four_le_natDegree_minpoly, h.isConjRoot_inv,
     fun z hz hzτ hzτ' ↦ h.norm_eq_one hz hzτ hzτ'⟩, fun ⟨hint, h1, h4, _, hcirc⟩ ↦ ?_⟩
-  have hnodup := nodup_aroots_minpoly hint
+  have hnodup := nodup_aroots_minpoly_of_isIntegrallyClosed (K := ℚ) (T := ℂ) hint
   refine ⟨hint, h1, fun z hz hzτ ↦ ?_, ?_⟩
   · by_cases hzτ' : z = (τ : ℂ)⁻¹
-    · rw [hzτ', norm_inv, Complex.norm_of_nonneg (zero_le_one.trans h1.le)]
-      exact (inv_lt_one_of_one_lt₀ h1).le
+    · exact hzτ' ▸ (norm_inv_ofReal_lt_one h1).le
     · exact (hcirc z hz hzτ hzτ').le
   -- The degree is at least `4`, so some conjugate differs from `τ` and `τ⁻¹`.
   by_contra hne
@@ -332,16 +325,16 @@ private theorem eq_or_eq_inv_or_norm_eq_one {τ : ℝ} (hτ0 : τ ≠ 0) (hτinv
     · exact .inl (sub_eq_zero.mp h)
     · exact .inr (.inl (sub_eq_zero.mp h))
   · refine .inr (.inr (norm_eq_one_of_sq_sub_mul_add_one_eq_zero ?_ hz))
-    rw [abs_lt]
+    rw [abs_le]
     constructor <;> linarith [neg_one_lt_goldenConj, goldenConj_neg]
 
 /-- If the only complex conjugates of a real algebraic integer `τ > 1` are `τ` and `τ⁻¹`, then
 `τ + τ⁻¹` is rational, as the sum of the conjugates is an integer. -/
 private theorem exists_add_inv_eq_ratCast {τ : ℝ} (hint : IsIntegral ℤ τ) (h1 : 1 < τ)
     (h : ∀ z ∈ (minpoly ℤ τ).aroots ℂ, z = τ ∨ z = (τ : ℂ)⁻¹) : ∃ q : ℚ, τ + τ⁻¹ = q := by
-  have hnodup := nodup_aroots_minpoly hint
+  have hnodup := nodup_aroots_minpoly_of_isIntegrallyClosed (K := ℚ) (T := ℂ) hint
   have hτs : (τ : ℂ) ∈ (minpoly ℤ τ).aroots ℂ :=
-    (mem_aroots_minpoly_iff_isConjRoot hint).mpr .refl
+    (isConjRoot_algebraMap_iff_mem_minpoly_aroots_of_isIntegrallyClosed (K := ℚ) hint).mp .refl
   obtain ⟨c, hc⟩ : ∃ c : ℤ, ((minpoly ℤ τ).aroots ℂ).sum = c := by
     refine ⟨-(minpoly ℤ τ).nextCoeff, ?_⟩
     have := (IsAlgClosed.splits ((minpoly ℤ τ).map (algebraMap ℤ ℂ)))
@@ -350,9 +343,7 @@ private theorem exists_add_inv_eq_ratCast {τ : ℝ} (hint : IsIntegral ℤ τ) 
     rw [aroots_def]
     push_cast
     linear_combination this
-  have hne : (τ : ℂ) ≠ (τ : ℂ)⁻¹ := by
-    rw [← Complex.ofReal_inv, Ne, Complex.ofReal_inj]
-    linarith [inv_lt_one_of_one_lt₀ h1]
+  have hne := ofReal_ne_inv h1
   by_cases hinv : (τ : ℂ)⁻¹ ∈ (minpoly ℤ τ).aroots ℂ
   · have hs : (minpoly ℤ τ).aroots ℂ = {(τ : ℂ), (τ : ℂ)⁻¹} := by
       refine (Multiset.Nodup.ext hnodup (by simp [hne])).mpr fun a ↦ ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
@@ -374,10 +365,8 @@ private theorem exists_add_inv_eq_ratCast {τ : ℝ} (hint : IsIntegral ℤ τ) 
     exact ⟨c + (c : ℚ)⁻¹, by rw [hτc]; push_cast; ring⟩
 
 /-- A real root `τ > 1` of `X ^ 2 - φ ^ 2 X + 1`, where `φ ^ 2 = φ + 1 = (3 + √5) / 2`, is a Salem
-number with minimal polynomial `X ^ 4 - 3 X ^ 3 + 3 X ^ 2 - 3 X + 1`. Its other conjugates are
-`τ⁻¹` and the two roots of `X ^ 2 - ψ ^ 2 X + 1`, which lie on the unit circle as
-`0 < ψ ^ 2 = ψ + 1 < 2`. Some conjugate lies on the circle, as otherwise `τ + τ⁻¹ = φ + 1`
-would be rational. -/
+number. It is a root of `X ^ 4 - 3 X ^ 3 + 3 X ^ 2 - 3 X + 1`, whose other roots are `τ⁻¹` and the
+two roots of `X ^ 2 - ψ ^ 2 X + 1`, which lie on the unit circle as `0 < ψ ^ 2 = ψ + 1 < 2`. -/
 private theorem isSalem_of_sq_sub_mul_add_one_eq_zero {τ : ℝ} (h1 : 1 < τ)
     (hτ : τ ^ 2 - (φ + 1) * τ + 1 = 0) : IsSalem τ := by
   have hs : (φ + 1) + (ψ + 1) = 3 := by linarith [goldenRatio_add_goldenConj]
@@ -395,7 +384,6 @@ private theorem isSalem_of_sq_sub_mul_add_one_eq_zero {τ : ℝ} (h1 : 1 < τ)
   have hτP : aeval τ P = 0 := by
     simp only [P, map_add, map_sub, map_mul, map_pow, aeval_X, map_one, map_ofNat]
     linear_combination (τ ^ 2 - (ψ + 1) * τ + 1) * hτ + (τ ^ 3 + τ) * hs - τ ^ 2 * hp
-  have hint : IsIntegral ℤ τ := ⟨P, hP, by rwa [← aeval_def]⟩
   -- Every complex root of `P` is `τ`, `τ⁻¹` or on the unit circle.
   have hrootsP : ∀ z ∈ P.aroots ℂ, z = τ ∨ z = (τ : ℂ)⁻¹ ∨ ‖z‖ = 1 := by
     intro z hz
@@ -403,14 +391,15 @@ private theorem isSalem_of_sq_sub_mul_add_one_eq_zero {τ : ℝ} (h1 : 1 < τ)
     refine eq_or_eq_inv_or_norm_eq_one hτ0 hτinv ?_
     rw [← quartic_eq_mul hs hp, ← hz.2]
     simp only [P, map_add, map_sub, map_mul, map_pow, aeval_X, map_one, map_ofNat]
+  refine IsSalem.of_monic hP hτP h1 (fun z hz hzτ ↦ ?_) ?_
+  · rcases hrootsP z hz with h | h | h
+    · exact absurd h hzτ
+    · exact h ▸ (norm_inv_ofReal_lt_one h1).le
+    · exact h.le
+  -- Some conjugate lies on the circle, as otherwise `τ + τ⁻¹ = φ + 1` would be rational.
+  have hint : IsIntegral ℤ τ := ⟨P, hP, by rwa [← aeval_def]⟩
   have hle : (minpoly ℤ τ).aroots ℂ ≤ P.aroots ℂ :=
     roots.le_of_dvd (hP.map _).ne_zero <| map_dvd _ (minpoly.isIntegrallyClosed_dvd hint hτP)
-  refine ⟨hint, h1, fun z hz hzτ ↦ ?_, ?_⟩
-  · rcases hrootsP z (Multiset.mem_of_le hle hz) with h | h | h
-    · exact absurd h hzτ
-    · rw [h, norm_inv, Complex.norm_of_nonneg (zero_le_one.trans h1.le)]
-      exact (inv_lt_one_of_one_lt₀ h1).le
-    · exact h.le
   by_contra hne
   push Not at hne
   obtain ⟨q, hq⟩ := exists_add_inv_eq_ratCast hint h1 fun z hz ↦
