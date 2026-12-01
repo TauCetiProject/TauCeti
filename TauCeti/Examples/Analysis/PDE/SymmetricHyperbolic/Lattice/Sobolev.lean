@@ -61,19 +61,11 @@ theorem gridNormSq_fwdQuot_δ₀ (h : ℝ) :
 
 /-- The right side of the discrete Sobolev inequality for `δ₀` is `h + 2 / h`. -/
 theorem sum_gridNormSq_fwdQuotPow_δ₀ (h : ℝ) :
-    ∑ s : Finset (Fin 1), gridNormSq h (fwdQuotPow h (fun i ↦ if i ∈ s then 1 else 0) δ₀) =
-      h + 2 / h := by
+    ∑ s : Finset (Fin 1), gridNormSq h (fwdQuotPow h (indicatorIdx s) δ₀) = h + 2 / h := by
   have huniv : (Finset.univ : Finset (Fin 1)) = insert 0 ∅ := by decide
-  have h0 : (fun i : Fin 1 ↦ if i ∈ (∅ : Finset (Fin 1)) then 1 else 0) = 0 := by
-    funext i
-    simp
-  have h1 : (fun i : Fin 1 ↦ if i ∈ insert 0 (∅ : Finset (Fin 1)) then 1 else 0) =
-      Pi.single 0 1 := by
-    funext i
-    rw [Subsingleton.elim i 0]
-    simp
   rw [← Finset.powerset_univ, huniv, Finset.sum_powerset_insert (Finset.notMem_empty 0),
-    Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton, h0, h1,
+    Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton,
+    indicatorIdx_insert (Finset.notMem_empty 0), indicatorIdx_empty, zero_add,
     fwdQuotPow_zero_apply, fwdQuotPow_single_apply, gridNormSq_δ₀, gridNormSq_fwdQuot_δ₀]
 
 /-- The difference terms are needed: no bound `|v 0|² ≤ C ‖v‖²_h` holds uniformly in `h > 0`. -/

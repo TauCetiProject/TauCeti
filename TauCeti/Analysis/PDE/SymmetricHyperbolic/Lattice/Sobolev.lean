@@ -22,7 +22,7 @@ point by the discrete norms of its mixed first differences: for `h > 0`,
     |v j|² ≤ Σ_{s ⊆ Fin n} ‖D₊^{1_s} v‖²_h,
 
 where `D₊^α` is the iterated forward difference quotient `fwdQuotPow h α` and `1_s` is the
-indicator multi-index of `s` (`dotProduct_self_le_sum_gridNormSq_fwdQuotPow`).
+indicator multi-index `indicatorIdx s` of `s` (`dotProduct_self_le_sum_gridNormSq_fwdQuotPow`).
 The constant is `1`, independent of `h` and `n`. Applied to `D₊^β v` it gives the pointwise bound
 `|D₊^β v j|² ≤ Σ_s ‖D₊^{β + 1_s} v‖²_h` on differences
 (`dotProduct_self_fwdQuotPow_le_sum_gridNormSq_fwdQuotPow_add`).
@@ -43,6 +43,31 @@ open scoped ENNReal
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
+
+/-! ### Indicator multi-indices -/
+
+/-- The indicator multi-index `1_s` of a set `s` of coordinate directions: `1` on `s` and `0` off
+it, so that `D₊^{1_s}` takes one forward difference in each direction of `s`. -/
+def indicatorIdx (s : Finset (Fin n)) : Fin n → ℕ := fun i ↦ if i ∈ s then 1 else 0
+
+/-- The indicator multi-index is `1` on `s` and `0` off it. -/
+@[simp] theorem indicatorIdx_apply (s : Finset (Fin n)) (i : Fin n) :
+    indicatorIdx s i = if i ∈ s then 1 else 0 := by
+  rw [indicatorIdx]
+
+/-- The indicator multi-index of the empty set is `0`. -/
+@[simp] theorem indicatorIdx_empty : indicatorIdx (∅ : Finset (Fin n)) = 0 := by
+  ext i
+  simp
+
+/-- Adding a new direction `i ∉ s` to `s` adds the unit multi-index `e_i` to `1_s`. -/
+theorem indicatorIdx_insert {s : Finset (Fin n)} {i : Fin n} (hi : i ∉ s) :
+    indicatorIdx (insert i s) = indicatorIdx s + Pi.single i 1 := by
+  ext l
+  by_cases hli : l = i
+  · subst hli
+    simp [hi]
+  · simp [hli]
 
 /-! ### The one-dimensional inequality -/
 
@@ -196,13 +221,12 @@ directions `T`. -/
 private theorem sqLen_le_slab {h : ℝ} (hh : 0 < h) (v : State n N) (j : Fin n → ℤ)
     (T : Finset (Fin n)) :
     sqLen v j ≤ ENNReal.ofReal h ^ T.card *
-      ∑ s ∈ T.powerset, slab T j (sqLen (fwdQuotPow h (fun i ↦ if i ∈ s then 1 else 0) v)) := by
+      ∑ s ∈ T.powerset, slab T j (sqLen (fwdQuotPow h (indicatorIdx s) v)) := by
   classical
   induction T using Finset.induction_on with
   | empty =>
     simp only [Finset.card_empty, pow_zero, one_mul, Finset.powerset_empty, Finset.sum_singleton,
-      slab_empty, Finset.notMem_empty, ite_false]
-    rw [← Pi.zero_def, fwdQuotPow_zero_apply]
+      slab_empty, indicatorIdx_empty, fwdQuotPow_zero_apply, le_refl]
   | @insert i T hi ih =>
     have hstep (w : State n N) : slab T j (sqLen w) ≤ ENNReal.ofReal h *
         (slab (insert i T) j (sqLen w) +
@@ -211,22 +235,13 @@ private theorem sqLen_le_slab {h : ℝ} (hh : 0 < h) (v : State n N) (j : Fin n 
       refine tsum_le_tsum fun g ↦ ?_
       rw [← tsum_add]
       exact sqLen_le_tsum hh w i (j + g)
-    have hind (s : Finset (Fin n)) (hs : s ∈ T.powerset) :
-        (fun l ↦ if l ∈ insert i s then 1 else 0) =
-          (fun l ↦ if l ∈ s then 1 else 0) + (Pi.single i 1 : Fin n → ℕ) := by
-      have his : i ∉ s := fun h ↦ hi (Finset.mem_powerset.1 hs h)
-      funext l
-      by_cases hli : l = i
-      · subst hli
-        simp [his]
-      · simp [Finset.mem_insert, hli]
     calc sqLen v j ≤ ENNReal.ofReal h ^ T.card *
-          ∑ s ∈ T.powerset, slab T j (sqLen (fwdQuotPow h (fun i ↦ if i ∈ s then 1 else 0) v)) :=
+          ∑ s ∈ T.powerset, slab T j (sqLen (fwdQuotPow h (indicatorIdx s) v)) :=
           ih
       _ ≤ ENNReal.ofReal h ^ T.card * ∑ s ∈ T.powerset, ENNReal.ofReal h *
-          (slab (insert i T) j (sqLen (fwdQuotPow h (fun i ↦ if i ∈ s then 1 else 0) v)) +
+          (slab (insert i T) j (sqLen (fwdQuotPow h (indicatorIdx s) v)) +
             slab (insert i T) j (sqLen (fwdQuot h (Pi.single i 1)
-              (fwdQuotPow h (fun i ↦ if i ∈ s then 1 else 0) v)))) := by
+              (fwdQuotPow h (indicatorIdx s) v)))) := by
           gcongr with s
           exact hstep _
       _ = _ := by
@@ -234,7 +249,8 @@ private theorem sqLen_le_slab {h : ℝ} (hh : 0 < h) (v : State n N) (j : Fin n 
             ← Finset.mul_sum, Finset.sum_add_distrib]
           congr 3
           refine Finset.sum_congr rfl fun s hs ↦ ?_
-          rw [hind s hs, fwdQuotPow_add_single]
+          rw [indicatorIdx_insert fun hmem ↦ hi (Finset.mem_powerset.1 hs hmem),
+            fwdQuotPow_add_single]
 
 /-- The extended squared norm of a state is the extended `hⁿ`-weighted sum of its squared
 lengths. -/
@@ -254,7 +270,7 @@ squared discrete norms of its mixed forward differences `D₊^{1_s} v`:
 theorem dotProduct_self_le_sum_gridNormSq_fwdQuotPow {h : ℝ} (hh : 0 < h) (v : State n N)
     (j : Fin n → ℤ) :
     v j ⬝ᵥ v j ≤
-      ∑ s : Finset (Fin n), gridNormSq h (fwdQuotPow h (fun i ↦ if i ∈ s then 1 else 0) v) := by
+      ∑ s : Finset (Fin n), gridNormSq h (fwdQuotPow h (indicatorIdx s) v) := by
   have key := sqLen_le_slab hh v j Finset.univ
   rw [Finset.card_univ, Fintype.card_fin, Finset.powerset_univ, Finset.mul_sum] at key
   simp only [slab_univ, ofReal_pow_mul_tsum_sqLen hh.le] at key
@@ -268,7 +284,7 @@ theorem dotProduct_self_fwdQuotPow_le_sum_gridNormSq_fwdQuotPow_add {h : ℝ} (h
     (β : Fin n → ℕ) (v : State n N) (j : Fin n → ℤ) :
     fwdQuotPow h β v j ⬝ᵥ fwdQuotPow h β v j ≤
       ∑ s : Finset (Fin n),
-        gridNormSq h (fwdQuotPow h (β + fun i ↦ if i ∈ s then 1 else 0) v) := by
+        gridNormSq h (fwdQuotPow h (β + indicatorIdx s) v) := by
   simpa only [add_comm β, fwdQuotPow_add_apply] using
     dotProduct_self_le_sum_gridNormSq_fwdQuotPow hh (fwdQuotPow h β v) j
 
