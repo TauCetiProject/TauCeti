@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Complex.Conformal.Laplacian
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Complex
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -32,10 +33,11 @@ and Mathieu's equation in `η`, with `q = c²k²/4`.
 
 The separation rests on the identity `cosh 2ξ - cos 2η = 2 |sinh (ξ + iη)|²`
 (`Complex.norm_sq_sinh_eq`), and the Helmholtz equation on the Laplacian under a holomorphic
-change of variables, `AnalyticAt.laplacian_comp`, with `|d (c cosh w)/dw|² = c² |sinh w|²`. Over
-the foci `±c`, where `sinh w₀ = 0` and the coordinates are singular, the factor `|sinh w|²`
-vanishes; there the Helmholtz equation follows from the nearby points, since `f` is of class `C²`
-and the zeros of `sinh` are isolated (`Complex.eventually_sinh_ne_zero`).
+change of variables, `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`, with
+`|d (c cosh w)/dw|² = c² |sinh w|²`. Over the foci `±c`, where `sinh w₀ = 0` and the coordinates
+are singular, the factor `|sinh w|²` vanishes; there the Helmholtz equation follows from the
+nearby points, since `f` is of class `C²` and the zeros of `sinh` are isolated
+(`Complex.eventually_sinh_ne_zero`).
 
 ## References
 
@@ -81,7 +83,8 @@ theorem laplacian_add_sq_mul_of_mathieu {a : ℂ} {c k : ℝ} (hc : c ≠ 0) {X 
       (∀ᶠ w' in 𝓝 w, f (c * Complex.cosh w') = X w'.re * Θ w'.im) →
       Δ f (c * Complex.cosh w) + (k : ℂ) ^ 2 * f (c * Complex.cosh w) = 0 := by
     intro w hw hf hfX
-    have h₁ := (hφ.analyticAt w).laplacian_comp hf
+    have h₁ := laplacian_comp_eq_norm_deriv_sq_smul (m := fun w ↦ (c : ℂ) * Complex.cosh w) hf
+      (hφ.analyticAt w).contDiffAt
     rw [real_smul, Function.comp_def, (laplacian_congr_nhds hfX).self_of_nhds,
       ((hasDerivAt_cosh w).const_mul (c : ℂ)).deriv, norm_mul, norm_real, Real.norm_eq_abs,
       mul_pow, sq_abs] at h₁
@@ -93,11 +96,8 @@ theorem laplacian_add_sq_mul_of_mathieu {a : ℂ} {c k : ℝ} (hc : c ≠ 0) {X 
     push_cast at h₁ h₂ hN ⊢
     linear_combination -h₁ + h₂ + c ^ 2 * k ^ 2 * ‖Complex.sinh w‖ ^ 2 * hfX.self_of_nhds
   -- Over the foci: the zeros of `sinh` are isolated, and `Δ f + k² f` is continuous.
-  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
-  obtain ⟨t, hts, ht, hpt⟩ := mem_nhds_iff.1 hu
   have hG : ContinuousAt (fun z ↦ Δ f z + (k : ℂ) ^ 2 * f z) (c * Complex.cosh w₀) :=
-    ((ContDiffOn.continuousOn_laplacian (hfu.mono hts) ht).continuousAt (ht.mem_nhds hpt)).add
-      (continuousAt_const.mul hf.continuousAt)
+    hf.continuousAt_laplacian.add (continuousAt_const.mul hf.continuousAt)
   have hzero : ∀ᶠ w in 𝓝[≠] w₀,
       Δ f (c * Complex.cosh w) + (k : ℂ) ^ 2 * f (c * Complex.cosh w) = 0 := by
     filter_upwards [eventually_sinh_ne_zero w₀,
@@ -106,9 +106,8 @@ theorem laplacian_add_sq_mul_of_mathieu {a : ℂ} {c k : ℝ} (hc : c ≠ 0) {X 
     exact key w hw h₁ h₂
   have h₁ : Tendsto (fun w ↦ Δ f (c * Complex.cosh w) + (k : ℂ) ^ 2 * f (c * Complex.cosh w))
       (𝓝[≠] w₀) (𝓝 (Δ f (c * Complex.cosh w₀) + (k : ℂ) ^ 2 * f (c * Complex.cosh w₀))) :=
-    (ContinuousAt.comp (g := fun z ↦ Δ f z + (k : ℂ) ^ 2 * f z)
-      (f := fun w ↦ (c : ℂ) * Complex.cosh w) (x := w₀) hG
-      hφ.continuous.continuousAt).tendsto.mono_left nhdsWithin_le_nhds
+    (hG.comp (f := fun w ↦ (c : ℂ) * Complex.cosh w) hφ.continuous.continuousAt).tendsto.mono_left
+      nhdsWithin_le_nhds
   exact tendsto_nhds_unique h₁ (tendsto_const_nhds.congr' (hzero.mono fun _ h ↦ h.symm))
 
 end TauCeti

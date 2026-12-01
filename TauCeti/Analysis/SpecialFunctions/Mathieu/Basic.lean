@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -47,8 +46,8 @@ the change of variables `h` (`sin²`, `cos` or `cosh`) on an open set `U`. Diffe
 `h ∘ g = id` gives `h′(g) g′ = 1`, so `U` contains no critical value of `h`: these are the finite
 singular points of the algebraic equations, `0` and `1` for DLMF 28.2.2 and `±1` for DLMF 28.2.3
 and 28.20.2, where the formulations do not apply. For such a branch, the second-order chain rule
-(Mathlib's `iteratedDeriv_comp_two`) gives `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`, and the
-equation for `w` turns into the one for `u`.
+`TauCeti.deriv_deriv_comp_of_comp_eventuallyEq_id` gives
+`h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`, and the equation for `w` turns into the one for `u`.
 
 ## References
 
@@ -168,30 +167,6 @@ theorem isMathieuSolution_comp_neg_I_mul_iff {v : ℂ → ℂ} :
     ext z
     rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
   rwa [hv] at h'
-
-/-- **The second-order chain rule through a right-inverse branch.** If `h ∘ g = id` near `ζ`,
-then `u = w ∘ g` satisfies `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`. -/
-private theorem deriv_deriv_comp_of_comp_eventuallyEq_id {h g w : ℂ → ℂ} {ζ : ℂ}
-    (hh : ContDiffAt ℂ 2 h (g ζ)) (hg : ContDiffAt ℂ 2 g ζ) (hw : ContDiffAt ℂ 2 w (g ζ))
-    (hhg : h ∘ g =ᶠ[𝓝 ζ] id) :
-    deriv h (g ζ) ^ 2 * deriv (deriv (w ∘ g)) ζ + deriv (deriv h) (g ζ) * deriv (w ∘ g) ζ =
-      deriv (deriv w) (g ζ) := by
-  -- The chain rule to first and second order, for `f = h` and `f = w`.
-  have key (f : ℂ → ℂ) (hf : ContDiffAt ℂ 2 f (g ζ)) :
-      deriv (f ∘ g) ζ = deriv f (g ζ) * deriv g ζ ∧ deriv (deriv (f ∘ g)) ζ =
-        deriv (deriv f) (g ζ) * deriv g ζ ^ 2 + deriv f (g ζ) * deriv (deriv g) ζ :=
-    ⟨deriv_comp ζ (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero), by
-      simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using iteratedDeriv_comp_two hf hg⟩
-  -- Differentiating `h ∘ g = id` once and twice.
-  obtain ⟨h₁, h₂⟩ := key h hh
-  rw [hhg.deriv_eq] at h₁
-  rw [hhg.deriv.deriv_eq] at h₂
-  simp only [deriv_id', deriv_const'] at h₁ h₂
-  obtain ⟨u₁, u₂⟩ := key w hw
-  rw [u₁, u₂]
-  linear_combination (deriv w (g ζ) * deriv (deriv h) (g ζ) * deriv g ζ -
-      deriv (deriv w) (g ζ) * (deriv h (g ζ) * deriv g ζ + 1)) * h₁ -
-    deriv w (g ζ) * deriv h (g ζ) * h₂
 
 /-- **The algebraic form in `ζ = sin² z`** (DLMF 28.2.2). If `w` solves Mathieu's equation and `g`
 is a holomorphic right-inverse branch of `z ↦ sin² z` on an open set `U` (which then contains

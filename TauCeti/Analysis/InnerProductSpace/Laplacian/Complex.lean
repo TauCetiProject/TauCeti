@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Complex.Isometry
-import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 
@@ -17,15 +15,10 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 # The Laplacian on the complex plane and holomorphic functions
 
 The complex plane `ℂ` is a real inner product space, so Mathlib's Laplacian `Δ` acts on functions
-on `ℂ`. This file records how it interacts with holomorphic changes of variables and with
-functions of one real coordinate.
+on `ℂ`. This file records how it acts on functions of one real coordinate and on separated
+products of them. (Its behaviour under a holomorphic change of variables is
+`TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`.)
 
-* `AnalyticAt.laplacian_comp`: the **Laplacian under a holomorphic change of variables**. For `φ`
-  holomorphic at `w` and `f` of class `C²` near `φ w`, `Δ (f ∘ φ) w = |φ′(w)|² Δ f (φ w)`. The
-  real derivative of `φ` at `w` is multiplication by `φ′(w) = |φ′(w)| e^{i arg φ′(w)}`, a multiple
-  of a rotation, and `Δ φ = 0`, so this is the chain rule
-  `ContDiffAt.laplacian_fun_comp_of_fderiv_eq_smul` for a derivative that is a multiple of an
-  isometry.
 * `TauCeti.laplacian_comp_re`, `TauCeti.laplacian_comp_im`: for every `Y : ℝ → F`, the Laplacian
   of `w ↦ Y (Re w)` is `Y'' (Re w)`, and that of `w ↦ Y (Im w)` is `Y'' (Im w)`. These are the
   plane waves `TauCeti.laplacian_comp_inner` in the directions `1` and `I`.
@@ -42,24 +35,6 @@ public section
 namespace TauCeti
 
 open Complex InnerProductSpace Laplacian
-
-/-- **The Laplacian under a holomorphic change of variables.** For `φ : ℂ → ℂ` holomorphic at
-`w` and `f : ℂ → F` of class `C²` near `φ w`, `Δ (f ∘ φ) w = |φ′(w)|² Δ f (φ w)`. -/
-theorem _root_.AnalyticAt.laplacian_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {φ : ℂ → ℂ} {f : ℂ → F} {w : ℂ} (hφ : AnalyticAt ℂ φ w) (hf : ContDiffAt ℝ 2 f (φ w)) :
-    Δ (f ∘ φ) w = ‖deriv φ w‖ ^ 2 • Δ f (φ w) := by
-  -- The real derivative of `φ` is multiplication by `φ′(w) = |φ′(w)| e^{i arg φ′(w)}`.
-  have hφ' : fderiv ℝ φ w =
-      ‖deriv φ w‖ • (rotation (Circle.exp (arg (deriv φ w))) : ℂ →L[ℝ] ℂ) := by
-    rw [(hφ.differentiableAt.hasDerivAt.hasFDerivAt.restrictScalars ℝ).fderiv]
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    simp only [ContinuousLinearMap.coe_restrictScalars', FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.toSpanSingleton_apply, LinearIsometryEquiv.coe_coe'', rotation_apply,
-      Circle.coe_exp, real_smul, smul_eq_mul]
-    rw [← mul_assoc, norm_mul_exp_arg_mul_I, mul_comm]
-  have hΔφ : Δ φ w = 0 := hφ.harmonicAt.2.self_of_nhds
-  rw [Function.comp_def, hf.laplacian_fun_comp_of_fderiv_eq_smul
-    ((hφ.contDiffAt (n := 2)).restrict_scalars ℝ) hφ', hΔφ, map_zero, add_zero]
 
 section Coordinates
 
