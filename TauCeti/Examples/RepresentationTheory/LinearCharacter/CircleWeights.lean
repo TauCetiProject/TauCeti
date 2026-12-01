@@ -23,8 +23,8 @@ equivariant functionals on a tensor product of two lines:
   the value `i` on the translate `i ⊗ 1` of `1 ⊗ 1`: the equivariance multiplies by `ν(i) = i`,
   not by its inverse `-i`.
 
-The first two show that the second factor must carry the dual weight for a nonzero invariant
-functional to exist.
+The first two illustrate the criterion `χ₁ χ₂ = ψ` of
+`Representation.finrank_intertwiningMap_ofLinearCharacter_tprod`.
 -/
 
 public section

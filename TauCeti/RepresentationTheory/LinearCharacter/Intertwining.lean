@@ -19,9 +19,10 @@ intertwining map out of the line of `χ` into a representation `τ` is determine
 intertwining map `c ↦ c • u`. So `Hom_G(χ, τ)` is the weight space of `χ` in `τ`.
 
 The tensor product of the lines of `χ₁` and `χ₂` is the line of `χ₁ χ₂`, along the multiplication
-`k ⊗ k ≃ k`. Combining the two, the intertwining maps `χ₁ ⊗ χ₂ → τ` are identified with the
-weight space of `χ₁ χ₂` in `τ` by evaluation at `1 ⊗ 1`. For a third line `ψ` this is the
-simplest model space `Hom_G(χ₁ ⊗ χ₂, ψ)` of a restriction problem:
+`k ⊗ k ≃ k` (`Representation.ofLinearCharacterTprodEquiv`). Combining the two, the intertwining
+maps `χ₁ ⊗ χ₂ → τ` are identified with the weight space of `χ₁ χ₂` in `τ` by evaluation at
+`1 ⊗ 1`. For a third line `ψ` this is the simplest model space `Hom_G(χ₁ ⊗ χ₂, ψ)` of a
+restriction problem:
 
 * if `χ₁ χ₂ = ψ`, evaluation at `1 ⊗ 1` is a linear equivalence with `k`, whose inverse sends `c`
   to `x ⊗ y ↦ x * y * c`; in particular the model has rank `1`;
@@ -36,8 +37,6 @@ on `v ⊗ w` as soon as some `g` fixes `v` and `w` while `ψ g ≠ 1`.
 
 * `Representation.intertwiningMapOfLinearCharacterEquiv`: `Hom_G(χ, τ)` is the weight space of
   `χ` in `τ`, by evaluation at `1`.
-* `Representation.ofLinearCharacterTprodEquiv`: the tensor product of the lines of `χ₁` and `χ₂`
-  is the line of `χ₁ χ₂`.
 * `Representation.intertwiningMapOfLinearCharacterTprodEquiv`: `Hom_G(χ₁ ⊗ χ₂, τ)` is the weight
   space of `χ₁ χ₂` in `τ`, by evaluation at `1 ⊗ 1`.
 * `Representation.intertwiningMapOfLinearCharacterTprodEquivOfMulEq`: for `χ₁ χ₂ = ψ`,
@@ -48,9 +47,10 @@ on `v ⊗ w` as soon as some `g` fixes `v` and `w` while `ψ g ≠ 1`.
 * `Representation.subsingleton_intertwiningMap_ofLinearCharacter_tprod`: for `χ₁ χ₂ ≠ ψ`, the
   only intertwining map `χ₁ ⊗ χ₂ → ψ` is zero.
 * `Representation.finrank_intertwiningMap_ofLinearCharacter_tprod`: over a commutative domain, the
-  space of intertwining maps `χ₁ ⊗ χ₂ → ψ` has rank `1` if `χ₁ χ₂ = ψ` and `0` otherwise.
-* `Representation.IntertwiningMap.apply_tmul_eq_zero_of_apply_eq_self`: an intertwining map into
-  the line of `ψ` vanishes on `v ⊗ w` when some `g` with `ψ g ≠ 1` fixes `v` and `w`.
+  space of intertwining maps `χ₁ ⊗ χ₂ → ψ` has `finrank` `1` if `χ₁ χ₂ = ψ` and `0` otherwise.
+* `Representation.IntertwiningMap.apply_eq_zero_of_apply_eq_self`: an intertwining map into the
+  line of `ψ` vanishes on every vector fixed by some `g` with `ψ g ≠ 1`;
+  `Representation.IntertwiningMap.apply_tmul_eq_zero_of_apply_eq_self` is its form on `v ⊗ w`.
 
 ## References
 
@@ -104,24 +104,6 @@ theorem intertwiningMapOfLinearCharacterEquiv_symm_apply_apply (χ : G →* kˣ)
     (intertwiningMapOfLinearCharacterEquiv χ τ).symm u c = c • (u : U) :=
   (rfl)
 
-/-- **The tensor product of two lines is the line of the product character**, along the
-multiplication `TensorProduct.lid k k : k ⊗ k ≃ k`. This is the unbundled form of
-`FDRep.ofTensorOfIso`, over any commutative semiring. -/
-noncomputable def ofLinearCharacterTprodEquiv (χ₁ χ₂ : G →* kˣ) :
-    ((ofLinearCharacter χ₁).tprod (ofLinearCharacter χ₂)).Equiv (ofLinearCharacter (χ₁ * χ₂)) :=
-  .mk (_root_.TensorProduct.lid k k) fun g ↦ LinearMap.ext fun x ↦ by
-    simpa [mul_assoc] using lid_ofLinearCharacter_tprod_apply χ₁ (ofLinearCharacter χ₂) g x
-
-@[simp]
-theorem ofLinearCharacterTprodEquiv_tmul (χ₁ χ₂ : G →* kˣ) (x y : k) :
-    ofLinearCharacterTprodEquiv χ₁ χ₂ (x ⊗ₜ y) = x * y :=
-  (rfl)
-
-@[simp]
-theorem ofLinearCharacterTprodEquiv_symm_apply (χ₁ χ₂ : G →* kˣ) (x : k) :
-    (ofLinearCharacterTprodEquiv χ₁ χ₂).symm x = 1 ⊗ₜ x :=
-  (rfl)
-
 /-- **Intertwining maps out of a tensor product of two lines are weight vectors.** Evaluation at
 `1 ⊗ 1` identifies the intertwining maps from the tensor product of the lines of `χ₁` and `χ₂` to
 a representation `τ` with the weight space of `χ₁ χ₂` in `τ`. -/
@@ -143,12 +125,7 @@ theorem coe_intertwiningMapOfLinearCharacterTprodEquiv_apply (χ₁ χ₂ : G �
 theorem intertwiningMapOfLinearCharacterTprodEquiv_symm_apply_tmul (χ₁ χ₂ : G →* kˣ)
     (τ : Representation k G U) (u : τ.weightSpace ((Units.coeHom k).comp (χ₁ * χ₂))) (x y : k) :
     (intertwiningMapOfLinearCharacterTprodEquiv χ₁ χ₂ τ).symm u (x ⊗ₜ y) = (x * y) • (u : U) := by
-  simp only [intertwiningMapOfLinearCharacterTprodEquiv, LinearEquiv.trans_symm,
-    LinearEquiv.trans_apply, Equiv.intertwiningMapCongr_symm_apply,
-    intertwiningMapOfLinearCharacterEquiv_symm_apply_apply, ofLinearCharacterTprodEquiv_tmul,
-    map_smul]
-  -- Mathlib has no `simp` lemma for `(Equiv.refl τ).symm`; `apply_symm_apply` removes it.
-  rw [← Equiv.refl_apply (ρ := τ) ((Equiv.refl τ).symm u), Equiv.apply_symm_apply]
+  simp [intertwiningMapOfLinearCharacterTprodEquiv]
 
 /-- **The model `Hom_G(χ₁ ⊗ χ₂, ψ)` is a line when `χ₁ χ₂ = ψ`.** Evaluation at `1 ⊗ 1` identifies
 the intertwining maps from the tensor product of the lines of `χ₁` and `χ₂` to the line of `ψ`
@@ -196,23 +173,31 @@ theorem subsingleton_intertwiningMap_ofLinearCharacter_tprod {χ₁ χ₂ ψ : G
     (intertwiningMapOfLinearCharacterTprodEquiv χ₁ χ₂ (ofLinearCharacter ψ)).toEquiv.subsingleton
 
 /-- **Equivariant functionals vanish on vectors fixed by an element acting nontrivially on the
-target line.** If `g` fixes `v` and `w` and `ψ g ≠ 1`, every intertwining map from `ρ ⊗ σ` to the
-line of `ψ` vanishes on `v ⊗ w`. -/
+target line.** If `g` fixes `x` and `ψ g ≠ 1`, every intertwining map from `ρ` to the line of `ψ`
+vanishes on `x`. -/
+theorem IntertwiningMap.apply_eq_zero_of_apply_eq_self {V : Type*} [AddCommMonoid V] [Module k V]
+    {ρ : Representation k G V} {ψ : G →* kˣ} (f : IntertwiningMap ρ (ofLinearCharacter ψ))
+    {g : G} (hψ : ψ g ≠ 1) {x : V} (hx : ρ g x = x) : f x = 0 := by
+  have h := IntertwiningMap.isIntertwining _ _ f g x
+  rw [hx, ofLinearCharacter_apply] at h
+  have h' : ((ψ g : k) - 1) * f x = 0 := by linear_combination -h
+  exact (mul_eq_zero.1 h').resolve_left (sub_ne_zero.2 fun h1 ↦ hψ (Units.val_eq_one.1 h1))
+
+/-- **Equivariant functionals on a tensor product vanish on pure tensors of fixed vectors.** If `g`
+fixes `v` and `w` and `ψ g ≠ 1`, every intertwining map from `ρ ⊗ σ` to the line of `ψ` vanishes
+on `v ⊗ w`. -/
 theorem IntertwiningMap.apply_tmul_eq_zero_of_apply_eq_self {V W : Type*} [AddCommMonoid V]
     [Module k V] [AddCommMonoid W] [Module k W] {ρ : Representation k G V}
     {σ : Representation k G W} {ψ : G →* kˣ}
     (f : IntertwiningMap (ρ.tprod σ) (ofLinearCharacter ψ)) {g : G} (hψ : ψ g ≠ 1) {v : V}
-    {w : W} (hv : ρ g v = v) (hw : σ g w = w) : f (v ⊗ₜ w) = 0 := by
-  have h := f.isIntertwining_tmul g v w
-  rw [hv, hw, ofLinearCharacter_apply] at h
-  have h' : ((ψ g : k) - 1) * f (v ⊗ₜ w) = 0 := by linear_combination -h
-  exact (mul_eq_zero.1 h').resolve_left (sub_ne_zero.2 fun h1 ↦ hψ (Units.val_eq_one.1 h1))
+    {w : W} (hv : ρ g v = v) (hw : σ g w = w) : f (v ⊗ₜ w) = 0 :=
+  f.apply_eq_zero_of_apply_eq_self hψ (by rw [tprod_apply, map_tmul, hv, hw])
 
 end CommRing
 
 /-- **The dimension of the model `Hom_G(χ₁ ⊗ χ₂, ψ)`.** Over a commutative domain, the
-intertwining maps from the tensor product of the lines of `χ₁` and `χ₂` to the line of `ψ` form a
-free module of rank `1` if `χ₁ χ₂ = ψ`, and the zero module otherwise. -/
+intertwining maps from the tensor product of the lines of `χ₁` and `χ₂` to the line of `ψ` have
+`finrank` `1` if `χ₁ χ₂ = ψ` and `0` otherwise. -/
 theorem finrank_intertwiningMap_ofLinearCharacter_tprod [CommRing k] [IsDomain k]
     (χ₁ χ₂ ψ : G →* kˣ)
     [Decidable (χ₁ * χ₂ = ψ)] :

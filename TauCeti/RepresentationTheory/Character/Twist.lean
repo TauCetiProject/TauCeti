@@ -46,6 +46,8 @@ representation need neither.
   `Representation.tprodOfLinearCharacterEquivCharTwist`: the tensor product of `ρ` with
   `ofLinearCharacter χ` **is** the twist, on either side, along `TensorProduct.lid` and
   `TensorProduct.rid`.
+* `Representation.ofLinearCharacterTprodEquiv`: the tensor product of the lines of `χ₁` and `χ₂`
+  is the line of `χ₁ χ₂`, along `TensorProduct.lid k k`.
 * `Representation.IntertwiningMap.charTwistLinearEquiv`: the intertwining maps between two
   representations are the intertwining maps between their twists by a common linear character.
 
@@ -247,6 +249,24 @@ theorem tprodEquivCharTwist_tmul (x : k) (v : V) :
 theorem tprodEquivCharTwist_symm_apply (v : V) :
     (tprodEquivCharTwist χ ρ).symm v = (1 : k) ⊗ₜ[k] v :=
   (rfl)
+
+/-- **The tensor product of two lines is the line of the product character**, along the
+multiplication `TensorProduct.lid k k : k ⊗ k ≃ k`. This is the unbundled form of
+`FDRep.ofTensorOfIso`, over any commutative semiring. -/
+noncomputable def ofLinearCharacterTprodEquiv (χ₁ χ₂ : G →* kˣ) :
+    ((ofLinearCharacter χ₁).tprod (ofLinearCharacter χ₂)).Equiv (ofLinearCharacter (χ₁ * χ₂)) :=
+  .mk (_root_.TensorProduct.lid k k) fun g ↦ LinearMap.ext fun x ↦ by
+    simpa [mul_assoc] using lid_ofLinearCharacter_tprod_apply χ₁ (ofLinearCharacter χ₂) g x
+
+@[simp]
+theorem ofLinearCharacterTprodEquiv_tmul (χ₁ χ₂ : G →* kˣ) (x y : k) :
+    ofLinearCharacterTprodEquiv χ₁ χ₂ (x ⊗ₜ y) = x * y := by
+  simp [ofLinearCharacterTprodEquiv]
+
+@[simp]
+theorem ofLinearCharacterTprodEquiv_symm_apply (χ₁ χ₂ : G →* kˣ) (x : k) :
+    (ofLinearCharacterTprodEquiv χ₁ χ₂).symm x = 1 ⊗ₜ x := by
+  simp [ofLinearCharacterTprodEquiv]
 
 /-- **`TensorProduct.rid` carries the action of `ρ ⊗ (ofLinearCharacter χ)` to the action of `ρ`
 rescaled by `χ`.**  This is the mirror of `Representation.lid_ofLinearCharacter_tprod_apply` for a
