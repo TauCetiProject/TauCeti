@@ -24,11 +24,11 @@ equals `Finsupp.linearCombination R v r` for such an `r`.
 This packages the denominator-and-size calculus for linear combinations:
 - zero, addition and finite sums (`HasBoundedCoeffs.zero`, `HasBoundedCoeffs.add`,
   `HasBoundedCoeffs.sum`, `IsBoundedCombination.zero`, `IsBoundedCombination.add`,
-  `IsBoundedCombination.sum`), explicit finite sums (`IsBoundedCombination.of_sum`), reindexing the
-  seminorm family (`HasBoundedCoeffs.comp`, `IsBoundedCombination.comp`), singletons
-  (`IsBoundedCombination.smul_single`, `IsBoundedCombination.single`), monotonicity
-  (`IsBoundedCombination.mono`), linear maps (`IsBoundedCombination.map`), submodule membership
-  after clearing `d` (`IsBoundedCombination.smul_mem`), denominator clearing
+  `IsBoundedCombination.sum`), explicit finite sums (`IsBoundedCombination.sum_smul`), reindexing
+  the seminorm family (`HasBoundedCoeffs.comp`, `IsBoundedCombination.comp`), singletons
+  (`IsBoundedCombination.smul_of_mem`, `IsBoundedCombination.of_mem`), monotonicity
+  (`HasBoundedCoeffs.mono`, `IsBoundedCombination.mono`), linear maps (`IsBoundedCombination.map`),
+  submodule membership after clearing `d` (`IsBoundedCombination.smul_mem`), denominator clearing
   (`IsBoundedCombination.denominator_smul`), and, with no seminorms and denominator `1`, span
   membership (`TauCeti.isBoundedCombination_one_iff_mem_span`);
 - over a commutative ring `R`, substitution (`IsBoundedCombination.subst`,
@@ -95,8 +95,10 @@ theorem isBoundedCombination_iff {S : Subring R} {ν : ι → RingSeminorm R} {v
       ∃ r : α →₀ R, HasBoundedCoeffs S ν A d B r ∧ z = Finsupp.linearCombination R v r :=
   Iff.rfl
 
-/-- The `μ`-sum of the coefficients is subadditive. -/
-private theorem sum_seminorm_add_le (μ : RingSeminorm R) (f g : α →₀ R) :
+/-- The `μ`-sum of the coefficients of a `Finsupp` is subadditive for any zero-preserving
+subadditive function `μ : R → ℝ`. -/
+theorem _root_.Finsupp.sum_seminorm_add_le {α R F : Type*} [AddCommMonoid R] [FunLike F R ℝ]
+    [ZeroHomClass F R ℝ] [SubadditiveHomClass F R ℝ] (μ : F) (f g : α →₀ R) :
     (f + g).sum (fun _ c ↦ μ c) ≤ f.sum (fun _ c ↦ μ c) + g.sum (fun _ c ↦ μ c) := by
   classical
   rw [Finsupp.sum_of_support_subset (f + g) Finsupp.support_add _ fun _ _ ↦ map_zero μ,
@@ -107,15 +109,18 @@ private theorem sum_seminorm_add_le (μ : RingSeminorm R) (f g : α →₀ R) :
   rw [Finsupp.add_apply]
   exact map_add_le_add μ (f x) (g x)
 
-/-- The `μ`-sum of the coefficients of a finite sum is at most the sum of the `μ`-sums. -/
-private theorem sum_seminorm_finsetSum_le {β : Type*} (μ : RingSeminorm R) (s : Finset β)
+/-- The `μ`-sum of the coefficients of a finite sum of `Finsupp`s is at most the sum of their
+`μ`-sums. -/
+theorem _root_.Finsupp.sum_seminorm_finset_sum_le {α β R F : Type*} [AddCommMonoid R]
+    [FunLike F R ℝ] [ZeroHomClass F R ℝ] [SubadditiveHomClass F R ℝ] (μ : F) (s : Finset β)
     (f : β → α →₀ R) :
     (∑ j ∈ s, f j).sum (fun _ c ↦ μ c) ≤ ∑ j ∈ s, (f j).sum (fun _ c ↦ μ c) :=
   Finset.le_sum_of_subadditive (fun g : α →₀ R ↦ g.sum fun _ c ↦ μ c) (by simp)
-    (sum_seminorm_add_le μ) s f
+    (Finsupp.sum_seminorm_add_le μ) s f
 
-/-- Scaling the coefficients by `c` scales their `μ`-sum by at most `μ c`. -/
-private theorem sum_seminorm_smul_le (μ : RingSeminorm R) (c : R) (f : α →₀ R) :
+/-- Scaling the coefficients of a `Finsupp` by `c` scales their `μ`-sum by at most `μ c`. -/
+theorem _root_.Finsupp.sum_seminorm_smul_le {α R F : Type*} [Semiring R] [FunLike F R ℝ]
+    [ZeroHomClass F R ℝ] [SubmultiplicativeHomClass F R ℝ] (μ : F) (c : R) (f : α →₀ R) :
     (c • f).sum (fun _ a ↦ μ a) ≤ μ c * f.sum (fun _ a ↦ μ a) := by
   rw [Finsupp.sum_smul_index' fun _ ↦ map_zero μ]
   simp only [Finsupp.sum, smul_eq_mul, Finset.mul_sum]
@@ -143,7 +148,8 @@ theorem add (hr : HasBoundedCoeffs S ν A d B r) (hr' : HasBoundedCoeffs S ν A 
   mul_mem x := by
     rw [Finsupp.add_apply, mul_add]
     exact S.add_mem (hr.mul_mem x) (hr'.mul_mem x)
-  sum_le i := (sum_seminorm_add_le (ν i) r r').trans (add_le_add (hr.sum_le i) (hr'.sum_le i))
+  sum_le i :=
+    (Finsupp.sum_seminorm_add_le (ν i) r r').trans (add_le_add (hr.sum_le i) (hr'.sum_le i))
 
 /-- A finite sum of bounded coefficient families has bound equal to the sum of their bounds. -/
 theorem sum {β : Type*} {s : Finset β} {f : β → α →₀ R} {C : β → ℝ}
@@ -162,6 +168,17 @@ preserves bounded coefficients. -/
 theorem comp (hr : HasBoundedCoeffs S ν A d B r) {κ : Type*} (e : κ → ι) :
     HasBoundedCoeffs S (ν ∘ e) A d B r :=
   ⟨hr.support_subset, hr.mul_mem, fun k ↦ hr.sum_le (e k)⟩
+
+/-- Monotonicity in the support set `A`, the denominator `d` (multiplied on the left by `k ∈ S`),
+and the bound `B`. -/
+theorem mono (hr : HasBoundedCoeffs S ν A d B r) {A' : Set α} (hA : A ⊆ A')
+    {k : R} (hk : k ∈ S) (hB : B ≤ B') :
+    HasBoundedCoeffs S ν A' (k * d) B' r where
+  support_subset := hr.support_subset.trans hA
+  mul_mem x := by
+    rw [mul_assoc]
+    exact S.mul_mem hk (hr.mul_mem x)
+  sum_le i := (hr.sum_le i).trans hB
 
 end HasBoundedCoeffs
 
@@ -200,7 +217,7 @@ theorem comp (hz : IsBoundedCombination S ν v A d B z) {κ : Type*} (e : κ →
 
 /-- A finite sum `∑ x ∈ s, c x • v x` is a bounded integral combination over `(s : Set α)` whenever
 each `d * c x ∈ S` and `∑ x ∈ s, ν i (c x) ≤ B` for every `i`. -/
-theorem of_sum {s : Finset α} {c : α → R} (hc : ∀ x ∈ s, d * c x ∈ S)
+theorem sum_smul {s : Finset α} {c : α → R} (hc : ∀ x ∈ s, d * c x ∈ S)
     (hB : ∀ i : ι, ∑ x ∈ s, ν i (c x) ≤ B) :
     IsBoundedCombination S ν v s d B (∑ x ∈ s, c x • v x) := by
   classical
@@ -214,7 +231,7 @@ theorem of_sum {s : Finset α} {c : α → R} (hc : ∀ x ∈ s, d * c x ∈ S)
 
 /-- A single scaled vector `c • v x` with `x ∈ A` is a bounded integral combination when
 `d * c ∈ S` and `ν i c ≤ B` for every `i`. -/
-theorem smul_single {c : R} {x : α} (hx : x ∈ A) (hc : d * c ∈ S) (hB : ∀ i : ι, ν i c ≤ B) :
+theorem smul_of_mem {c : R} {x : α} (hx : x ∈ A) (hc : d * c ∈ S) (hB : ∀ i : ι, ν i c ≤ B) :
     IsBoundedCombination S ν v A d B (c • v x) := by
   classical
   refine ⟨Finsupp.single x c, ⟨fun y hy ↦ ?_, fun y ↦ ?_, fun i ↦ ?_⟩, by simp⟩
@@ -224,19 +241,17 @@ theorem smul_single {c : R} {x : α} (hx : x ∈ A) (hc : d * c ∈ S) (hB : ∀
 
 /-- Each vector `v x` with `x ∈ A` is a bounded integral combination of bound `1` for any
 denominator `d ∈ S`, provided `ν i 1 ≤ 1` for every `i`. -/
-theorem single {x : α} (hx : x ∈ A) (hd : d ∈ S) (h1 : ∀ i : ι, ν i 1 ≤ 1) :
+theorem of_mem {x : α} (hx : x ∈ A) (hd : d ∈ S) (h1 : ∀ i : ι, ν i 1 ≤ 1) :
     IsBoundedCombination S ν v A d 1 (v x) := by
-  simpa using smul_single (S := S) (ν := ν) (v := v) (c := 1) hx (by simpa using hd) h1
+  simpa using smul_of_mem (S := S) (ν := ν) (v := v) (c := 1) hx (by simpa using hd) h1
 
 /-- Monotonicity in the support set `A`, the denominator `d` (multiplied on the left by `k ∈ S`),
 and the bound `B`. -/
 theorem mono (hz : IsBoundedCombination S ν v A d B z) {A' : Set α} (hA : A ⊆ A')
     {k : R} (hk : k ∈ S) {B' : ℝ} (hB : B ≤ B') :
-    IsBoundedCombination S ν v A' (k * d) B' z := by
-  obtain ⟨r, hr, rfl⟩ := hz
-  refine ⟨r, ⟨hr.support_subset.trans hA, fun x ↦ ?_, fun i ↦ (hr.sum_le i).trans hB⟩, rfl⟩
-  rw [mul_assoc]
-  exact S.mul_mem hk (hr.mul_mem x)
+    IsBoundedCombination S ν v A' (k * d) B' z :=
+  let ⟨r, hr, hz⟩ := hz
+  ⟨r, hr.mono hA hk hB, hz⟩
 
 /-- A linear map `L : Z →ₗ[R] Z'` sends a bounded integral combination of `v` to one of `L ∘ v`
 with the same support set, denominator, and bound. -/
@@ -264,7 +279,7 @@ theorem denominator_smul (hz : IsBoundedCombination S ν v A d B z) {C : ℝ}
   obtain ⟨r, hr, rfl⟩ := hz
   refine ⟨d • r, ⟨fun x hx ↦ hr.support_subset (Finsupp.support_smul hx),
     fun x ↦ by simpa using hr.mul_mem x, fun i ↦ ?_⟩, ?_⟩
-  · exact (sum_seminorm_smul_le (ν i) d r).trans <| mul_le_mul (hC i) (hr.sum_le i)
+  · exact (Finsupp.sum_seminorm_smul_le (ν i) d r).trans <| mul_le_mul (hC i) (hr.sum_le i)
       (Finsupp.sum_nonneg' fun _ ↦ apply_nonneg _ _) ((apply_nonneg (ν i) d).trans (hC i))
   · exact (map_smul (Finsupp.linearCombination R v) d r).symm
 
@@ -284,7 +299,7 @@ theorem isBoundedCombination_one_iff_mem_span [IsEmpty ι] {S : Subring R}
     obtain ⟨x, hx, rfl⟩ := hy
     intro B
     simpa only [one_smul] using
-      IsBoundedCombination.smul_single (S := S) (ν := ν) (v := v) (c := 1) (B := B) hx
+      IsBoundedCombination.smul_of_mem (S := S) (ν := ν) (v := v) (c := 1) (B := B) hx
         (by simp) isEmptyElim
   | zero => exact fun _ ↦ .zero isEmptyElim
   | add x y _ _ hx hy => exact fun B ↦ by simpa only [zero_add] using (hx 0).add (hy B)
@@ -332,8 +347,8 @@ theorem subst {v' : α' → Z} {A' : Set α'} {d' k : R} {B' C : ℝ}
     exact sum_mem fun x hx ↦ S.mul_mem hk (S.mul_mem (hc.mul_mem x) ((hr x hx).mul_mem y))
   · calc t.sum (fun _ a ↦ ν i a)
         ≤ ∑ x ∈ c.support, ν i (c x) * (r x).sum (fun _ a ↦ ν i a) :=
-            (sum_seminorm_finsetSum_le (ν i) _ _).trans
-              (Finset.sum_le_sum fun x _ ↦ sum_seminorm_smul_le (ν i) (c x) (r x))
+            (Finsupp.sum_seminorm_finset_sum_le (ν i) _ _).trans
+              (Finset.sum_le_sum fun x _ ↦ Finsupp.sum_seminorm_smul_le (ν i) (c x) (r x))
       _ ≤ ∑ x ∈ c.support, ν i (c x) * max B' 0 :=
             Finset.sum_le_sum fun x hx ↦ mul_le_mul_of_nonneg_left
               (((hr x hx).sum_le i).trans (le_max_left _ _)) (apply_nonneg _ _)
@@ -360,7 +375,7 @@ theorem smul (hz : IsBoundedCombination S ν v A d B z) {c : R} (hc : c ∈ S)
     IsBoundedCombination S ν v A d B (c • z) :=
   (hz.map (LinearMap.lsmul R Z c)).subst_one fun _ hx ↦ by
     rw [Function.comp_apply, LinearMap.lsmul_apply]
-    exact smul_single hx (by simpa using hc) hν
+    exact smul_of_mem hx (by simpa using hc) hν
 
 /-- If each `v x` (`x ∈ A`) equals `c • v' y` for some `c ∈ S` with `∀ i, ν i c ≤ 1` and `y ∈ A'`,
 then a bounded integral combination of `v` is one of `v'` with the same denominator and bound. -/
@@ -370,7 +385,7 @@ theorem of_eq_smul {v' : α' → Z} {A' : Set α'} (hz : IsBoundedCombination S 
   refine hz.subst_one fun x hx ↦ ?_
   obtain ⟨c, hc, hν, y, hy, hxy⟩ := hv x hx
   rw [hxy]
-  exact smul_single hy (by simpa using hc) hν
+  exact smul_of_mem hy (by simpa using hc) hν
 
 /-- **Bilinear maps.** A bilinear map `b : Z →ₗ[R] Z' →ₗ[R] W` sends bounded integral combinations
 with denominators `d`, `d'` and bounds `B`, `B'` to a bounded integral combination over `A ×ˢ A'`
@@ -387,7 +402,7 @@ theorem map₂ {v' : α' → Z'} {A' : Set α'} {d' : R} {B' : ℝ} {z' : Z'}
   have hcomb :
       IsBoundedCombination S ν (fun p : α × α' ↦ b (v p.1) (v' p.2)) s (d * d') (B * B')
         (∑ p ∈ s, (r p.1 * r' p.2) • b (v p.1) (v' p.2)) := by
-    refine of_sum (fun p _ ↦ ?_) (fun i ↦ ?_)
+    refine sum_smul (fun p _ ↦ ?_) (fun i ↦ ?_)
     · rw [mul_mul_mul_comm]
       exact S.mul_mem (hr.mul_mem p.1) (hr'.mul_mem p.2)
     · calc ∑ p ∈ s, ν i (r p.1 * r' p.2)
@@ -433,7 +448,7 @@ theorem _root_.MultilinearMap.isBoundedCombination {S : Subring R} {ν : ι → 
       IsBoundedCombination S ν (fun y : ∀ k, α k ↦ M fun k ↦ v k (y k)) s
         (∏ k, d k) (∏ k, B k)
         (∑ y ∈ s, (∏ k, r k (y k)) • M fun k ↦ v k (y k)) := by
-    refine IsBoundedCombination.of_sum (fun y _ ↦ ?_) (fun i ↦ ?_)
+    refine IsBoundedCombination.sum_smul (fun y _ ↦ ?_) (fun i ↦ ?_)
     · rw [← Finset.prod_mul_distrib]
       exact prod_mem fun k _ ↦ (hr k).mul_mem (y k)
     · calc ∑ y ∈ s, ν i (∏ k, r k (y k))
