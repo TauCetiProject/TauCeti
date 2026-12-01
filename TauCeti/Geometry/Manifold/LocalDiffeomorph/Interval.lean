@@ -51,6 +51,10 @@ private theorem image_mul_Ioo_neg_one_one :
   rw [image_mul_left_Ioo (by positivity)]
   simp
 
+private theorem mul_mem_Ioo_pi_div_two {x : ℝ} (hx : x ∈ Ioo (-1) 1) :
+    Real.pi / 2 * x ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
+  image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hx
+
 /-- Mathlib's `Real.tanPartialHomeomorph` has no projection lemma for its source. -/
 private theorem tanPartialHomeomorph_source :
     Real.tanPartialHomeomorph.source = Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
@@ -73,10 +77,8 @@ def tanPartialDiffeomorph (n : WithTop ℕ∞) : PartialDiffeomorph 𝓘(ℝ) �
         fun x _ ↦ by simp
       simp only [OpenPartialHomeomorph.trans'_source,
         Homeomorph.toOpenPartialHomeomorphOfImageEq_source] at hx
-      have h : Real.pi / 2 * x ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
-        image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hx
-      exact (Real.contDiffAt_tan.2 (Real.cos_pos_of_mem_Ioo h).ne').comp x
-        (contDiffAt_const.mul contDiffAt_id) |>.contDiffWithinAt)
+      exact (Real.contDiffAt_tan.2 (Real.cos_pos_of_mem_Ioo (mul_mem_Ioo_pi_div_two hx)).ne').comp
+        x (contDiffAt_const.mul contDiffAt_id) |>.contDiffWithinAt)
     (((contDiff_const (c := 2 / Real.pi)).mul Real.contDiff_arctan).contDiffOn.congr
       fun y _ ↦ by simp)
 
@@ -111,8 +113,8 @@ theorem strictMonoOn_tanPartialDiffeomorph :
     StrictMonoOn (tanPartialDiffeomorph n) (Ioo (-1) 1) := by
   intro x hx y hy hxy
   simp only [tanPartialDiffeomorph_apply]
-  exact Real.strictMonoOn_tan (image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hx)
-    (image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hy) (mul_lt_mul_of_pos_left hxy (by positivity))
+  exact Real.strictMonoOn_tan (mul_mem_Ioo_pi_div_two hx) (mul_mem_Ioo_pi_div_two hy)
+    (mul_lt_mul_of_pos_left hxy (by positivity))
 
 /-! ### `ℝ` onto half-lines -/
 
@@ -257,7 +259,12 @@ def affinePartialDiffeomorph (n : WithTop ℕ∞) {a b : ℝ} (hab : a < b) :
     (y : ℝ) :
     (affinePartialDiffeomorph n hab).toPartialEquiv.symm y = (2 * y - a - b) / (b - a) := by
   have hba : b - a ≠ 0 := (sub_pos.2 hab).ne'
-  simp [affinePartialDiffeomorph, Homeomorph.addRight_symm]
+  simp only [affinePartialDiffeomorph, PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv,
+    Homeomorph.toOpenPartialHomeomorphOfImageEq_toPartialHomeomorph,
+    Homeomorph.toPartialHomeomorphOfImageEq_toPartialEquiv,
+    Equiv.toPartialEquivOfImageEq_symm_apply, Homeomorph.coe_symm_toEquiv,
+    Homeomorph.symm_trans_apply, Homeomorph.addRight_symm, Homeomorph.coe_addRight,
+    Homeomorph.mulLeft₀_symm_apply, inv_div]
   field_simp
   ring
 
