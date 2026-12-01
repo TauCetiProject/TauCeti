@@ -162,18 +162,6 @@ theorem mvfderiv_cast_apply {f : M → F} {x y : M} (h : x = y) (v : TangentSpac
   subst h
   rfl
 
-/-- Evaluating `mvfderiv` at `x` on `v` equals evaluating at `y` on the transported vector. -/
-theorem mvfderiv_eq_cast_apply {f : M → F} {x y : M} (h : x = y) (v : TangentSpace I x) :
-    mvfderiv I f x v = mvfderiv I f y (h ▸ v) := by
-  subst h
-  rfl
-
-/-- Transporting along an equality preserves negation on tangent spaces. -/
-theorem tangentSpace_cast_neg {x y : M} (h : x = y) (v : TangentSpace I y) :
-    h ▸ (-v) = -(h ▸ v) := by
-  subst h
-  rfl
-
 /-- A transported tangent vector vanishes if and only if the original vector vanishes. -/
 theorem tangentSpace_cast_eq_zero_iff {x y : M} (h : x = y) (v : TangentSpace I y) :
     h ▸ v = 0 ↔ v = 0 := by

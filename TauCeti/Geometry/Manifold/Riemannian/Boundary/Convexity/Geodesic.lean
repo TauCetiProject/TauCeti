@@ -11,22 +11,30 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
 
 /-!
 # Second-order contact of geodesics with the boundary
 
 Let `M` be a Riemannian manifold with boundary modelled on the half-space `𝓡∂ (n + 1)` and let
 `q ∈ ∂M`. Along a curve `γ` of `(M, g)` through `q = γ(t₀)` and a boundary defining function `ρ`
-near `q`:
+near `q` (more generally, along a curve in `N` through `j q` for a local Riemannian isometry
+`j : M → N` when `ρ ∘ j` is a boundary defining function):
 
-* `(ρ ∘ γ)'(t₀) = |dρ_q| ⟨ν_in(q), γ'(t₀)⟩`
-  (`TauCeti.IsBoundaryDefiningFunctionOn.derivWithin_comp_curve_eq`), which vanishes when
-  `γ'(t₀) ∈ T_q∂M`;
+* `(ρ ∘ γ)'(t₀) = |grad^N ρ(j q)| ⟨dj(ν_in(q)), γ'(t₀)⟩`
+  (`TauCeti.IsBoundaryDefiningFunctionOn.derivWithin_comp_curve_eq_of_comp`, intrinsic form
+  `TauCeti.IsBoundaryDefiningFunctionOn.derivWithin_comp_curve_eq`), which vanishes when
+  `γ'(t₀)` is tangent to `∂M`;
 * if `γ` is a geodesic of `(M, g)`, then `(ρ ∘ γ)''(t₀) = Hess ρ(γ'(t₀), γ'(t₀))`
   (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn`);
-  in particular, if `γ'(0) = dι u ∈ T_q∂M`, then `(ρ ∘ γ)''(0) = -|dρ_q| II_q(u, u)`
-  (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom`).
+  if `γ'(t₀) = dj(dι u)` (`u ∈ T_q∂M`), then `(ρ ∘ γ)''(t₀) = -|grad^N ρ(j q)| II_q(u, u)`:
+  (`hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent_of_comp`,
+  intrinsic form
+  `hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent`,
+  and at `t₀ = 0`
+  `TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom`).
 
 Applied to the normal coordinate `x⁰ ≥ 0` of a half-space chart around `q`, this yields the
 intrinsic boundary theorems for every `(M, g)` of class `C²` with a `C¹` metric, without any
@@ -39,7 +47,8 @@ Hausdorff or countability hypotheses:
   has `γ(t) ∈ int M` for all `t ∈ (a, b)`
   (`TauCeti.IsStrictlyConvexBoundary.mem_interior_of_isGeodesicCurveOn_Icc`).
 
-Ambient geodesic contact theorems for local Riemannian isometries and regular sublevels are in
+Further ambient geodesic contact theorems (`IsGeodesicCurveOnFrom` Taylor expansions, leaving
+the regular domain, `maximalGeodesic` characterizations, and regular sublevels) are in
 `TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic`.
 
 ## References
@@ -57,7 +66,7 @@ open scoped ContDiff InnerProductSpace Manifold Topology
 
 namespace TauCeti
 
-/-! ### Boundary defining functions along curves and geodesics in `M` -/
+/-! ### Boundary defining functions along curves and geodesics -/
 
 namespace IsBoundaryDefiningFunctionOn
 
@@ -66,26 +75,53 @@ section FirstOrder
 variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [IsManifold (𝓡∂ (n + 1)) 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  {ρ : M → ℝ} {U : Set M}
+
+/-- **First-order contact of an ambient curve with the boundary of an isometrically immersed
+domain.** If `j : M → N` is a local Riemannian isometry and `ρ ∘ j` is a boundary defining function
+near `q ∈ ∂M`, then any differentiable curve `γ : ℝ → N` with `γ t₀ = j q` satisfies
+`(ρ ∘ γ)'(t₀) = |grad^N ρ(j q)| ⟨dj(ν_in(q)), γ'(t₀)⟩`. -/
+theorem derivWithin_comp_curve_eq_of_comp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    {j : M → N} {ρ : N → ℝ} {U : Set M}
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) {q : (𝓡∂ (n + 1)).boundary M}
+    (hqU : (q : M) ∈ U) (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q))
+    {γ : ℝ → N} {s : Set ℝ} {t₀ : ℝ} (hs : UniqueDiffWithinAt ℝ s t₀)
+    (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) J γ s t₀) (hq : γ t₀ = j q) :
+    derivWithin (ρ ∘ γ) s t₀ =
+      ‖Manifold.mgradient J ρ (j q)‖ *
+        ⟪mfderiv (𝓡∂ (n + 1)) J j q (inwardUnitNormal q),
+          hq ▸ Manifold.curveVelocityWithin J γ s t₀⟫_ℝ := by
+  have hcomp := Manifold.hasDerivWithinAt_comp_curve (hq ▸ hρ)
+    (Manifold.hasMFDerivWithinAt_curveVelocityWithin hγ)
+  rw [hcomp.derivWithin hs]
+  nth_rw 1 [← tangentSpace_cast_cast (I := J) hq.symm (Manifold.curveVelocityWithin J γ s t₀)]
+  rw [mvfderiv_cast_apply hq, ← Manifold.inner_mgradient]
+  nth_rw 1 [← hj.mfderiv_mgradient_comp hρ]
+  rw [hρU.mgradient_eq_norm_smul_inwardUnitNormal hqU, map_smul,
+    hj.norm_mvfderiv_comp_eq_norm_mgradient hρ, real_inner_smul_left]
 
 /-- **First-order contact of a curve with the boundary.** Along a curve `γ` differentiable within
 `s` at `t₀` and passing through `q = γ t₀ ∈ U ∩ ∂M`,
 `(ρ ∘ γ)'(t₀) = |dρ_q| ⟨ν_in(q), γ'(t₀)⟩`. -/
-theorem derivWithin_comp_curve_eq (hρ : IsBoundaryDefiningFunctionOn n ρ U)
+theorem derivWithin_comp_curve_eq {ρ : M → ℝ} {U : Set M}
+    (hρ : IsBoundaryDefiningFunctionOn n ρ U)
     {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) {γ : ℝ → M} {s : Set ℝ} {t₀ : ℝ}
     (hs : UniqueDiffWithinAt ℝ s t₀)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) (𝓡∂ (n + 1)) γ s t₀) (hq : γ t₀ = q) :
     derivWithin (ρ ∘ γ) s t₀ =
       ‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ *
         ⟪inwardUnitNormal q, hq ▸ Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀⟫_ℝ := by
-  have hρd : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) ρ (γ t₀) := hq ▸ hρ.mdifferentiableAt hqU
-  have hd := Manifold.hasDerivWithinAt_comp_curve hρd
-    (Manifold.hasMFDerivWithinAt_curveVelocityWithin hγ)
-  rw [hd.derivWithin hs, mvfderiv_eq_cast_apply hq, ← Manifold.inner_mgradient,
-    hρ.mgradient_eq_norm_smul_inwardUnitNormal hqU, real_inner_smul_left]
+  simpa only [id_eq, Manifold.norm_mgradient_eq_norm_mvfderiv, mfderiv_id,
+    ContinuousLinearMap.id_apply] using
+    hρ.derivWithin_comp_curve_eq_of_comp (j := id) (IsLocalRiemannianIsometry.id (𝓡∂ (n + 1)) M)
+      hqU (hρ.mdifferentiableAt hqU) hs hγ hq
 
 /-- All-time / open-domain version of `derivWithin_comp_curve_eq`. -/
-theorem deriv_comp_curve_eq (hρ : IsBoundaryDefiningFunctionOn n ρ U)
+theorem deriv_comp_curve_eq {ρ : M → ℝ} {U : Set M} (hρ : IsBoundaryDefiningFunctionOn n ρ U)
     {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) {γ : ℝ → M} {t₀ : ℝ}
     (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) (𝓡∂ (n + 1)) γ t₀) (hq : γ t₀ = q) :
     deriv (ρ ∘ γ) t₀ =
@@ -94,9 +130,36 @@ theorem deriv_comp_curve_eq (hρ : IsBoundaryDefiningFunctionOn n ρ U)
   simpa only [derivWithin_univ, Manifold.curveVelocityWithin_univ] using
     hρ.derivWithin_comp_curve_eq hqU uniqueDiffWithinAt_univ hγ.mdifferentiableWithinAt hq
 
+/-- **First-order vanishing of an ambient curve tangent to the boundary.** If `j : M → N` is a
+local Riemannian isometry, `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, and `γ` is a
+curve of `N` differentiable within `s` at `t₀` with `γ t₀ = j q` and within-set velocity
+`dj(dι u)` for `u ∈ T_q∂M`, then `derivWithin (ρ ∘ γ) s t₀ = 0`. -/
+theorem derivWithin_comp_curve_eq_zero_of_comp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    {j : M → N} {ρ : N → ℝ} {U : Set M}
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) {q : (𝓡∂ (n + 1)).boundary M}
+    (hqU : (q : M) ∈ U) (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q))
+    {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q} {γ : ℝ → N} {s : Set ℝ} {t₀ : ℝ}
+    (hs : UniqueDiffWithinAt ℝ s t₀)
+    (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) J γ s t₀) (hq : γ t₀ = j q)
+    (hv : Manifold.curveVelocityWithin J γ s t₀ =
+      hq ▸ mfderiv (𝓡∂ (n + 1)) J j q
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)) :
+    derivWithin (ρ ∘ γ) s t₀ = 0 := by
+  rw [hρU.derivWithin_comp_curve_eq_of_comp hj hqU hρ hs hγ hq,
+    hv, tangentSpace_cast_cast, hj.inner_mfderiv,
+    inwardUnitNormal_def, inner_neg_left, inner_outwardUnitNormal_mfderiv_subtypeVal,
+    neg_zero, mul_zero]
+
 /-- If a curve `γ` passes through `q = γ t₀ ∈ U ∩ ∂M` with within-set velocity tangent to `∂M`,
 then `(ρ ∘ γ)'(t₀) = 0`. -/
-theorem derivWithin_comp_curve_eq_zero (hρ : IsBoundaryDefiningFunctionOn n ρ U)
+theorem derivWithin_comp_curve_eq_zero {ρ : M → ℝ} {U : Set M}
+    (hρ : IsBoundaryDefiningFunctionOn n ρ U)
     {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) {γ : ℝ → M} {s : Set ℝ} {t₀ : ℝ}
     (hs : UniqueDiffWithinAt ℝ s t₀)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) (𝓡∂ (n + 1)) γ s t₀) (hq : γ t₀ = q)
@@ -114,11 +177,10 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
   [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
     (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  {ρ : M → ℝ} {U : Set M}
 
 /-- Along a geodesic of `(M, g)` through a point of `U`, the first within-derivative of `ρ ∘ γ`
 has within-derivative `Hess ρ(γ', γ')`. -/
-theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn
+theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn {ρ : M → ℝ} {U : Set M}
     (hρ : IsBoundaryDefiningFunctionOn n ρ U) {γ : ℝ → M} {s : Set ℝ} {t₀ : ℝ}
     (hγ : Manifold.IsGeodesicCurveOn (𝓡∂ (n + 1)) γ s) (ht₀ : t₀ ∈ s) (hqU : γ t₀ ∈ U) :
     HasDerivWithinAt (derivWithin (ρ ∘ γ) s)
@@ -128,9 +190,37 @@ theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn
   hγ.hasDerivWithinAt_derivWithin_comp ht₀
     (((hρ.contMDiffOn _ hqU).contMDiffAt (hρ.isOpen.mem_nhds hqU)).of_le (by simp))
 
+/-- **Second-order contact of an ambient geodesic tangent to the boundary.** If `j : M → N` is a
+local Riemannian isometry, `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, and `γ` is a
+geodesic of `N` on `s` passing through `γ t₀ = j q` with velocity `dj(dι u)` (`u ∈ T_q∂M`), then
+`(ρ ∘ γ)''(t₀) = -|grad^N ρ(j q)| II_q(u, u)`. -/
+theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent_of_comp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+    {j : M → N} {ρ : N → ℝ} {U : Set M}
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) {q : (𝓡∂ (n + 1)).boundary M}
+    (hqU : (q : M) ∈ U) (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q))
+    {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q} {γ : ℝ → N} {s : Set ℝ} {t₀ : ℝ}
+    (hγ : Manifold.IsGeodesicCurveOn J γ s) (ht₀ : t₀ ∈ s) (hq : γ t₀ = j q)
+    (hv : Manifold.curveVelocityWithin J γ s t₀ =
+      hq ▸ mfderiv (𝓡∂ (n + 1)) J j q
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)) :
+    HasDerivWithinAt (derivWithin (ρ ∘ γ) s)
+      (-‖Manifold.mgradient J ρ (j q)‖ * boundarySecondFundamentalForm q u u) s t₀ := by
+  have hd := hγ.hasDerivWithinAt_derivWithin_comp ht₀ (hq ▸ hρ)
+  rw [hv, Manifold.hessian_cast_apply hq, ← hj.hessian_comp hρ,
+    hρU.hessian_mfderiv_subtypeVal hqU u u,
+    hj.norm_mvfderiv_comp_eq_norm_mgradient (hρ.mdifferentiableAt two_ne_zero)] at hd
+  exact hd
+
 /-- Along a geodesic of `(M, g)` through `q = γ t₀ ∈ U ∩ ∂M` with velocity `dι u ∈ T_q∂M`,
 `(ρ ∘ γ)''(t₀) = -|dρ_q| II_q(u, u)`. -/
-theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent
+theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent {ρ : M → ℝ} {U : Set M}
     (hρ : IsBoundaryDefiningFunctionOn n ρ U) {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U)
     {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q} {γ : ℝ → M} {s : Set ℝ} {t₀ : ℝ}
     (hγ : Manifold.IsGeodesicCurveOn (𝓡∂ (n + 1)) γ s) (ht₀ : t₀ ∈ s) (hq : γ t₀ = q)
@@ -139,13 +229,15 @@ theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent
         (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) :
     HasDerivWithinAt (derivWithin (ρ ∘ γ) s)
       (-‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ * boundarySecondFundamentalForm q u u) s t₀ := by
-  have hd := hρ.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn hγ ht₀ (hq ▸ hqU)
-  rw [hv, Manifold.hessian_cast_apply hq, hρ.hessian_mfderiv_subtypeVal hqU u u] at hd
-  exact hd
+  simpa only [id_eq, Manifold.norm_mgradient_eq_norm_mvfderiv] using
+    hρ.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent_of_comp (j := id)
+      (IsLocalRiemannianIsometry.id (𝓡∂ (n + 1)) M) hqU
+      (((hρ.contMDiffOn _ hqU).contMDiffAt (hρ.isOpen.mem_nhds hqU)).of_le (by simp))
+      hγ ht₀ hq (by simpa only [mfderiv_id, ContinuousLinearMap.id_apply] using hv)
 
 /-- Along a geodesic of `(M, g)` starting at `q ∈ U ∩ ∂M` with initial velocity `dι u ∈ T_q∂M`,
 `(ρ ∘ γ)''(0) = -|dρ_q| II_q(u, u)`. -/
-theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom
+theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom {ρ : M → ℝ} {U : Set M}
     (hρ : IsBoundaryDefiningFunctionOn n ρ U) {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U)
     {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q} {γ : ℝ → M} {s : Set ℝ}
     (hγ : Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ s q
@@ -158,7 +250,7 @@ theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom
 
 /-- Second-derivative form of
 `IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom`. -/
-theorem derivWithin_derivWithin_comp_isGeodesicCurveOnFrom
+theorem derivWithin_derivWithin_comp_isGeodesicCurveOnFrom {ρ : M → ℝ} {U : Set M}
     (hρ : IsBoundaryDefiningFunctionOn n ρ U) {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U)
     {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q} {γ : ℝ → M} {s : Set ℝ}
     (hγ : Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ s q
@@ -295,35 +387,23 @@ private theorem false_of_isGeodesicCurveOn_Ico_of_mapsTo_chart {q : (𝓡∂ (n 
     rw [hγ0]
     exact (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ _)).1
       q.property
-  have hIio_mem : ∀ t ∈ Ico t₀ (t₀ + ε), Iio (t₀ + ε) ∈ 𝓝 t := fun _ ht ↦ isOpen_Iio.mem_nhds ht.2
-  have hgdiff_Ici : ∀ᶠ t in 𝓝[≥] t₀, DifferentiableWithinAt ℝ (f ∘ γ) (Ici t₀) t := by
+  have hgdiff : ∀ᶠ t in 𝓝[≥] t₀, DifferentiableWithinAt ℝ (f ∘ γ) (Ico t₀ (t₀ + ε)) t := by
     filter_upwards [Ico_mem_nhdsGE (lt_add_of_pos_right t₀ hε)] with t ht
-    exact (differentiableWithinAt_inter (hIio_mem t ht)).mp
-      (((hf_at (γ t) (hmaps ht)).mdifferentiableAt two_ne_zero
-        |>.comp_mdifferentiableWithinAt t (hγ.mdifferentiableOn t ht)).differentiableWithinAt)
-  have hg'0_Ici : derivWithin (f ∘ γ) (Ici t₀) t₀ = 0 := by
-    rw [← derivWithin_inter (hIio_mem t₀ ht₀)]
-    exact derivWithin_normal_chartAt_eq_zero
+    exact ((hf_at (γ t) (hmaps ht)).mdifferentiableAt two_ne_zero
+      |>.comp_mdifferentiableWithinAt t (hγ.mdifferentiableOn t ht)).differentiableWithinAt
+  have hg'0 : derivWithin (f ∘ γ) (Ico t₀ (t₀ + ε)) t₀ = 0 :=
+    derivWithin_normal_chartAt_eq_zero
       (uniqueDiffOn_Ico (a := t₀) (t₀ + ε) t₀ ht₀) (hγ.mdifferentiableOn t₀ ht₀) hγ0 hv0
       ((hf_at (γ t₀) (hmaps ht₀)).mdifferentiableAt two_ne_zero)
-  have hg''_Ici : HasDerivWithinAt (derivWithin (f ∘ γ) (Ici t₀))
+  have hg'' : HasDerivWithinAt (derivWithin (f ∘ γ) (Ico t₀ (t₀ + ε)))
       (Manifold.hessian (𝓡∂ (n + 1)) f (γ t₀)
         (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀)
         (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀))
-      (Ici t₀) t₀ := by
-    have hg'' : HasDerivWithinAt (derivWithin (f ∘ γ) (Ici t₀ ∩ Iio (t₀ + ε)))
-        (Manifold.hessian (𝓡∂ (n + 1)) f (γ t₀)
-          (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀)
-          (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀))
-        (Ici t₀ ∩ Iio (t₀ + ε)) t₀ := by
-      simpa only [Set.Ici_inter_Iio] using
-        hγ.hasDerivWithinAt_derivWithin_comp ht₀ (hf_at (γ t₀) (hmaps ht₀))
-    refine ((hasDerivWithinAt_inter (hIio_mem t₀ ht₀)).mp hg'').congr_of_eventuallyEq
-      ?_ (derivWithin_inter (hIio_mem t₀ ht₀)).symm
-    filter_upwards [Ico_mem_nhdsGE (lt_add_of_pos_right t₀ hε)] with t ht
-    exact (derivWithin_inter (hIio_mem t ht)).symm
+      (Ico t₀ (t₀ + ε)) t₀ :=
+    hγ.hasDerivWithinAt_derivWithin_comp ht₀ (hf_at (γ t₀) (hmaps ht₀))
   obtain ⟨t, ht⟩ :=
-    (eventually_nhdsGT_gt_of_derivWithin_derivWithin_neg hgdiff_Ici hg'0_Ici hg''_Ici
+    (eventually_nhdsGT_gt_of_derivWithin_derivWithin_neg
+      (Ico_mem_nhdsGE (lt_add_of_pos_right t₀ hε)) hgdiff hg'0 hg''
       (hessian_normal_chartAt_lt_zero hq hv hγ0 hv0)).exists
   have hnonneg : 0 ≤ f (γ t) := (chartAt (EuclideanHalfSpace (n + 1)) (q : M) (γ t)).property
   exact hnonneg.not_gt (hf0 ▸ ht)
