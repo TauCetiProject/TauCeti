@@ -66,7 +66,9 @@ family evaluated along a continuous map, the Hamiltonian vector fields vary cont
 The Poisson bracket `{F, G} = ω(X_F, X_G)` of two Hamiltonians is the symplectic pairing of their
 Hamiltonian vector fields. With the contraction convention it is `dF(X_G) = -dG(X_F)`; it is
 antisymmetric, vanishes when either argument is constant, and is linear in each argument on
-Hamiltonians differentiable at the point.
+Hamiltonians differentiable at the point. Since `‖X_G‖ ≤ ‖ω♭⁻¹‖ ‖dG‖`
+(`TauCeti.SymplecticForm.norm_hamiltonianVectorField_le`), it is bounded by
+`‖ω♭⁻¹‖ ‖dF‖ ‖dG‖` (`TauCeti.SymplecticForm.abs_poissonBracket_le`).
 
 See McDuff--Salamon, *Introduction to Symplectic Topology*, the discussion of Hamiltonian
 vector fields and their flows. The construction uses `SymplecticForm` contraction duality.
@@ -101,6 +103,13 @@ theorem apply_hamiltonianVectorField (ω : SymplecticForm V) (H : V → ℝ) (x 
     ω (ω.hamiltonianVectorField H x) v = fderiv ℝ H x v := by
   exact congrArg (fun L : V →L[ℝ] ℝ ↦ L v)
     (ω.isInvertible_toContinuousBilinearMap.self_apply_inverse (fderiv ℝ H x))
+
+/-- The Hamiltonian vector field is bounded by the derivative of the Hamiltonian:
+`‖X_H(x)‖ ≤ ‖ω♭⁻¹‖ ‖dH(x)‖`, where `ω♭⁻¹` is the inverse of the contraction `v ↦ ω(v, ·)`. -/
+theorem norm_hamiltonianVectorField_le (ω : SymplecticForm V) (H : V → ℝ) (x : V) :
+    ‖ω.hamiltonianVectorField H x‖ ≤
+      ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ H x‖ :=
+  ContinuousLinearMap.le_opNorm _ _
 
 /-- The contraction equation uniquely characterizes the Hamiltonian vector field. -/
 theorem eq_hamiltonianVectorField_iff (ω : SymplecticForm V) (H : V → ℝ) (x u : V) :
@@ -468,6 +477,20 @@ theorem poissonBracket_eq_fderiv (ω : SymplecticForm V) (F G : V → ℝ) (x : 
 theorem poissonBracket_eq_neg_fderiv (ω : SymplecticForm V) (F G : V → ℝ) (x : V) :
     ω.poissonBracket F G x = -fderiv ℝ G x (ω.hamiltonianVectorField F x) := by
   rw [poissonBracket_def, ← ω.neg_eq, apply_hamiltonianVectorField]
+
+/-- **The Poisson bracket is bounded by the derivatives**:
+`|{F, G}(x)| ≤ ‖ω♭⁻¹‖ ‖dF(x)‖ ‖dG(x)‖`, where `ω♭⁻¹` is the inverse of the contraction
+`v ↦ ω(v, ·)`. -/
+theorem abs_poissonBracket_le (ω : SymplecticForm V) (F G : V → ℝ) (x : V) :
+    |ω.poissonBracket F G x| ≤
+      ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ F x‖ * ‖fderiv ℝ G x‖ := by
+  rw [poissonBracket_eq_fderiv, ← Real.norm_eq_abs]
+  calc ‖fderiv ℝ F x (ω.hamiltonianVectorField G x)‖
+      ≤ ‖fderiv ℝ F x‖ * ‖ω.hamiltonianVectorField G x‖ := (fderiv ℝ F x).le_opNorm _
+    _ ≤ ‖fderiv ℝ F x‖ * (‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ G x‖) := by
+        gcongr
+        exact ω.norm_hamiltonianVectorField_le G x
+    _ = _ := by ring
 
 /-- The Poisson bracket is antisymmetric. -/
 theorem neg_poissonBracket (ω : SymplecticForm V) (F G : V → ℝ) (x : V) :
