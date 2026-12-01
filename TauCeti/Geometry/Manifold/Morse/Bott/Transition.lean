@@ -74,7 +74,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace S] [T2Space S]
   [ChartedSpace H' S] [IsManifold J 1 S] [NormedAddCommGroup P] [NormedSpace ℝ P]
-  [FiniteDimensional ℝ P] {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0)
+  [FiniteDimensional ℝ P] {f : M → ℝ} {n k : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0)
 
 /-- Rescaling a quadratic value: if `c + ½ x = c + ½ t² y` with `t ≠ 0`, then
 `c + ½ t⁻² x = c + ½ y`. -/
@@ -88,10 +88,10 @@ of the zero section: they are jointly continuous for `t ∈ [0, 1]`, stay in the
 and read through `Θ₀` they keep the value of `f`. -/
 private theorem exists_verticalRescale_normalForm (h : i.IsCriticalSubmanifold f)
     (hf : Continuous f) {c : ℝ}
-    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hk : 1 ≤ k)
     (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
-        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M ∞)
+        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M k)
     (hΘ₀z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₀.source)
     (hΘ₁z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₁.source)
     (hΘ₀i : ∀ s, Θ₀ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
@@ -121,7 +121,7 @@ private theorem exists_verticalRescale_normalForm (h : i.IsCriticalSubmanifold f
     exact Θ₀.left_inv (hΘ₀z s)
   have hT (s : S) : ContMDiffAt (J.prod 𝓘(ℝ, P)) (J.prod 𝓘(ℝ, P)) 1 T (zeroSection P _ s) :=
     ((Θ₀.symm.contMDiffOn.contMDiffAt (Θ₀.open_target.mem_nhds (hzO s).2.2)).comp _
-      (Θ₁.contMDiffOn.contMDiffAt (Θ₁.open_source.mem_nhds (hΘ₁z s)))).of_le (by simp)
+      (Θ₁.contMDiffOn.contMDiffAt (Θ₁.open_source.mem_nhds (hΘ₁z s)))).of_le hk
   obtain ⟨W, hWo, hzW, hWO, hWs, hWc, hWm⟩ := exists_isOpen_continuousOn_verticalRescale hT hT0
     (Θ₀.open_source.inter (Θ₁.toOpenPartialHomeomorph.isOpen_inter_preimage Θ₀.open_target))
     hzO
@@ -153,18 +153,18 @@ private theorem exists_verticalRescale_normalForm (h : i.IsCriticalSubmanifold f
 
 /-- **Two Morse–Bott normal forms differ, near the zero section, by the vertical linearization of
 their transition.** Let `i : S → M` be a critical submanifold of a continuous function `f`, and let
-`Θ₀` and `Θ₁` be smooth partial diffeomorphisms from the total space of its normal bundle to `M`,
-each defined on a neighbourhood of the zero section and sending `0_s` to `i s`, which put `f` in
-the Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)`. Let `L` be the vertical linearization
-of the transition `Θ₀⁻¹ ∘ Θ₁` along the zero section. Then on some open neighbourhood `W` of the
-zero section there is a homotopy `H` from `Θ₁` to `v ↦ Θ₀ (L v)` along which `f` is constant at each
-point: `f (H (t, v)) = f (Θ₁ v)`. -/
+`Θ₀` and `Θ₁` be `C^k` partial diffeomorphisms (`k ≥ 1`) from the total space of its normal bundle
+to `M`, each defined on a neighbourhood of the zero section and sending `0_s` to `i s`, which put
+`f` in the Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)`. Let `L` be the vertical
+linearization of the transition `Θ₀⁻¹ ∘ Θ₁` along the zero section. Then on some open
+neighbourhood `W` of the zero section there is a homotopy `H` from `Θ₁` to `v ↦ Θ₀ (L v)` along
+which `f` is constant at each point: `f (H (t, v)) = f (Θ₁ v)`. -/
 theorem exists_homotopy_normalForm_verticalLinearization (h : i.IsCriticalSubmanifold f)
     (hf : Continuous f) {c : ℝ}
-    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hk : 1 ≤ k)
     (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
-        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M ∞)
+        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M k)
     (hΘ₀z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₀.source)
     (hΘ₁z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₁.source)
     (hΘ₀i : ∀ s, Θ₀ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
@@ -181,7 +181,7 @@ theorem exists_homotopy_normalForm_verticalLinearization (h : i.IsCriticalSubman
         ∀ t v, f (H (t, v)) = f (Θ₁ v) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  obtain ⟨W, hWo, hzW, hWO, hWc, hWm⟩ := exists_verticalRescale_normalForm hn h hf hdim Θ₀ Θ₁
+  obtain ⟨W, hWo, hzW, hWO, hWc, hWm⟩ := exists_verticalRescale_normalForm hn h hf hdim hk Θ₀ Θ₁
     hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f
   set T := fun w ↦ Θ₀.symm (Θ₁ w)
   have hmem (p : unitInterval × W) : ((unitInterval.symm p.1 : ℝ), (p.2 : TotalSpace P _)) ∈
@@ -206,10 +206,10 @@ the normal Hessian.** Under the hypotheses of
 vector `u` at every point `s`. -/
 theorem normalHessian_verticalLinearization (h : i.IsCriticalSubmanifold f)
     (hf : Continuous f) {c : ℝ}
-    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hk : 1 ≤ k)
     (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
-        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M ∞)
+        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M k)
     (hΘ₀z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₀.source)
     (hΘ₁z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₁.source)
     (hΘ₀i : ∀ s, Θ₀ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
@@ -223,7 +223,7 @@ theorem normalHessian_verticalLinearization (h : i.IsCriticalSubmanifold f)
       (verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) s u) = h.normalHessian hn s u u := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  obtain ⟨W, hWo, hzW, hWO, -, hWm⟩ := exists_verticalRescale_normalForm hn h hf hdim Θ₀ Θ₁
+  obtain ⟨W, hWo, hzW, hWO, -, hWm⟩ := exists_verticalRescale_normalForm hn h hf hdim hk Θ₀ Θ₁
     hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f
   set T := fun w ↦ Θ₀.symm (Θ₁ w)
   set e := trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s
