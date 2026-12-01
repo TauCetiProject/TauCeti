@@ -277,7 +277,6 @@ private theorem tendstoUniformlyOn_iteratedFDerivWithin_smul_chartMetric_sub (k 
           g₀.toNondegenerateMetric.chartMetric x y)) (extChartAt I x).target z)
       (fun _ ↦ 0) l K := by
   have hU : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
-  have hj' (j : ℕ) (z) (hz : z ∈ K) := iteratedFDerivWithin_of_isOpen (𝕜 := ℝ) j hU (hKU hz)
   refine (contDiffOn_infty.mp hc m).tendstoUniformlyOn_iteratedFDerivWithin_smul hU.uniqueDiffOn
     hK hKU (.of_forall fun i ↦ contDiffOn_infty.mp
       (((g i).toNondegenerateMetric.contDiffOn_chartMetric x).sub
@@ -288,7 +287,8 @@ private theorem tendstoUniformlyOn_iteratedFDerivWithin_smul_chartMetric_sub (k 
     (fun z hz ↦ contDiffWithinAt_infty.mp
       (g₀.toNondegenerateMetric.contDiffOn_chartMetric x z (hKU hz)) j)
     ((((tendsto_chartCk_iff k).mp hg x j ((Nat.cast_le.2 hj).trans hm) K hKU hK).congr
-      (.of_forall fun i z hz ↦ (hj' j z hz).symm)).congr_right fun z hz ↦ (hj' j z hz).symm)
+      (.of_forall fun i z hz ↦ (iteratedFDerivWithin_of_isOpen j hU (hKU hz)).symm)).congr_right
+      fun z hz ↦ (iteratedFDerivWithin_of_isOpen j hU (hKU hz)).symm)
 
 /-- On a chart target, the coordinate derivatives of two interpolations with the same weight `f`
 differ by those of `(1 - f) (g - g₀) + f (h - h₀)`, with the weight read through the inverse

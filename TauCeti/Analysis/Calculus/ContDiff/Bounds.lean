@@ -377,9 +377,9 @@ theorem ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_smul {ι : Type*} {l 
     TendstoUniformlyOn (fun i ↦ iteratedFDerivWithin 𝕜 n (fun y ↦ c y • φ i y) s)
       (fun _ ↦ 0) l K :=
   -- `c y • φ i y` is `L y (φ i (id y))` for `L y = c y • id`.
-  (hc.smul (contDiffOn_const (c := ContinuousLinearMap.id 𝕜 F))).
-    tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp contDiffOn_id hs hs (mapsTo_id _) hK
-    hKs hφ hφ₀
+  (hc.smul (contDiffOn_const (c := ContinuousLinearMap.id 𝕜 F)))
+    |>.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp contDiffOn_id hs hs (mapsTo_id _) hK
+      hKs hφ hφ₀
 
 /-- If the derivatives within `s` of order `j` of a family `f i` converge uniformly on `K ⊆ s` to
 those of `f₀`, then those of `f i - f₀` tend to zero uniformly on `K`. -/

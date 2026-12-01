@@ -34,7 +34,8 @@ cutoff makes the series converge with all its derivatives. Unlike the finite ref
 `TauCeti.HalfSpaceExtension.halfSpaceReflection`, which preserve `Cⁿ` regularity only for bounded
 `n`, one operator works for every order at once: it sends `Cⁿ` inputs to `Cⁿ` functions for every
 `n : ℕ∞` (`TauCeti.HalfSpaceExtension.contDiff_seeleyExtension`). The extension depends only on
-the values of `f` on the closed half-space, and it is linear on the inputs continuous there.
+the values of `f` on the closed half-space, and it is linear: at each negative time only finitely
+many terms of the series are nonzero.
 
 The coefficients are Seeley's `aₖ = ∏_{j ≠ k} (1 + 2ʲ) / (2ʲ - 2ᵏ)`. For finitely many nodes
 `2⁰, …, 2ᴺ` the products over `j ≤ N` are the Lagrange weights which evaluate an interpolating
@@ -501,28 +502,38 @@ private theorem summable_seeleyCoeff_smul_seeleyCutoff [CompleteSpace F] {f : �
   gcongr
   exact hC.self_of_nhds hz k
 
-/-- For inputs continuous on the closed upper half-space, the extension is additive. -/
-theorem seeleyExtension_add [CompleteSpace F] {f g : ℝ × E → F}
-    (hf : ContinuousOn f (upperHalfSpace E)) (hg : ContinuousOn g (upperHalfSpace E)) :
+/-- At a point of the open lower half-space only finitely many terms of the series defining the
+extension are nonzero, so it is summable for every input. -/
+private theorem summable_seeleyCoeff_smul_of_neg (f : ℝ × E → F) {z : ℝ × E} (hz : z.1 < 0) :
+    Summable fun k ↦
+      seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * z.1) • f (timeScale (-2 ^ k) z) := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (2 / -z.1) one_lt_two
+  refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk ↦ ?_
+  have hkN : N ≤ k := by simpa using hk
+  have h2 : 2 < 2 ^ k * -z.1 :=
+    (div_lt_iff₀ (neg_pos.2 hz)).1 (hN.trans_le (pow_le_pow_right₀ one_le_two hkN))
+  rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_smul, smul_zero]
+
+/-- The extension is additive. -/
+theorem seeleyExtension_add (f g : ℝ × E → F) :
     seeleyExtension (f + g) = seeleyExtension f + seeleyExtension g := by
   funext x
   by_cases hx : 0 ≤ x.1
   · simp only [seeleyExtension_of_nonneg _ hx, Pi.add_apply]
   · have hneg : x.1 < 0 := lt_of_not_ge hx
     simp only [seeleyExtension_of_neg _ hneg, Pi.add_apply]
-    rw [← (summable_seeleyCoeff_smul_seeleyCutoff hf hneg.le).tsum_add
-      (summable_seeleyCoeff_smul_seeleyCutoff hg hneg.le)]
+    rw [← (summable_seeleyCoeff_smul_of_neg f hneg).tsum_add
+      (summable_seeleyCoeff_smul_of_neg g hneg)]
     exact tsum_congr fun k ↦ by simp only [smul_add]
 
 /-- Seeley extension commutes with negation. -/
 theorem seeleyExtension_neg (f : ℝ × E → F) : seeleyExtension (-f) = -seeleyExtension f := by
   rw [← neg_one_smul ℝ f, seeleyExtension_smul, neg_one_smul]
 
-/-- Seeley extension commutes with subtraction for inputs continuous on the closed half-space. -/
-theorem seeleyExtension_sub [CompleteSpace F] {f g : ℝ × E → F}
-    (hf : ContinuousOn f (upperHalfSpace E)) (hg : ContinuousOn g (upperHalfSpace E)) :
+/-- Seeley extension commutes with subtraction. -/
+theorem seeleyExtension_sub (f g : ℝ × E → F) :
     seeleyExtension (f - g) = seeleyExtension f - seeleyExtension g := by
-  rw [sub_eq_add_neg, seeleyExtension_add hf hg.neg, seeleyExtension_neg, ← sub_eq_add_neg]
+  rw [sub_eq_add_neg, seeleyExtension_add, seeleyExtension_neg, ← sub_eq_add_neg]
 
 /-- **Seeley's reflection of a Taylor series.** Let `g` have a Taylor series `p` up to order `n` on
 the closed upper half-space whose coefficients vanish at normal coordinates `t > 2`. If the

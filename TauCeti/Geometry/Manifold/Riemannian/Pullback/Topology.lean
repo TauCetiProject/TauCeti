@@ -211,16 +211,16 @@ private theorem tendstoUniformlyOn_iteratedFDerivWithin_chartMetric_sub
       (fun i z ↦ iteratedFDerivWithin ℝ j
         ((g i).toNondegenerateMetric.chartMetric x - g₀.toNondegenerateMetric.chartMetric x)
         (extChartAt J x).target (τ z)) (fun _ ↦ 0) l B := by
-  have ht := isOpen_extChartAt_target x
+  have ht : IsOpen (extChartAt J x).target := isOpen_extChartAt_target x
   have hBt : τ '' B ⊆ (extChartAt J x).target := image_subset_iff.mpr hτt
-  have hj' (z) (hz : z ∈ τ '' B) := iteratedFDerivWithin_of_isOpen (𝕜 := ℝ) j ht (hBt hz)
   have h := TauCeti.tendstoUniformlyOn_iteratedFDerivWithin_sub_zero ht.uniqueDiffOn hBt
     (.of_forall fun i z hz ↦ contDiffWithinAt_infty.mp
       ((g i).toNondegenerateMetric.contDiffOn_chartMetric x z (hBt hz)) j)
     (fun z hz ↦ contDiffWithinAt_infty.mp
       (g₀.toNondegenerateMetric.contDiffOn_chartMetric x z (hBt hz)) j)
     (((hg j hj (τ '' B) (image_subset_iff.mpr hτV) (hBc.image_of_continuousOn hτc)).congr
-      (.of_forall fun i z hz ↦ (hj' z hz).symm)).congr_right fun z hz ↦ (hj' z hz).symm)
+      (.of_forall fun i z hz ↦ (iteratedFDerivWithin_of_isOpen j ht (hBt hz)).symm)).congr_right
+      fun z hz ↦ (iteratedFDerivWithin_of_isOpen j ht (hBt hz)).symm)
   exact (h.comp τ).mono (subset_preimage_image τ B)
 
 /-- Near each point `z₀` of a chart target of `M`, the order-`m` coordinate derivatives of the

@@ -41,11 +41,12 @@ private theorem tendstoUniformlyOn_iteratedFDerivWithin_smul_zero {l : Filter ι
     TendstoUniformlyOn (fun i x ↦ iteratedFDerivWithin ℝ m (fun y ↦ χ y • f i y) S x)
       (fun _ ↦ 0) l S := by
   have hD : UniqueDiffOn ℝ (S ∩ U) := (uniqueDiffOn_upperHalfSpace (E := E)).inter hU
-  have hcomp := ((hχ.of_le (by exact_mod_cast hm)).contDiffOn (s := S ∩ U)).
-    tendstoUniformlyOn_iteratedFDerivWithin_smul hD (hK.inter_left isClosed_upperHalfSpace)
-    (inter_subset_inter_right _ hKU) (.of_forall fun i ↦ (hf i).of_le (by exact_mod_cast hm))
-    fun j hj ↦ (hconv j (le_trans (by exact_mod_cast hj) hm)).congr
-      (.of_forall fun i x hx ↦ (iteratedFDerivWithin_inter_open hU (hKU hx.2)).symm)
+  have hχm : ContDiffOn ℝ m χ (S ∩ U) := (hχ.of_le (by exact_mod_cast hm)).contDiffOn
+  have hcomp := hχm.tendstoUniformlyOn_iteratedFDerivWithin_smul hD
+    (hK.inter_left isClosed_upperHalfSpace) (inter_subset_inter_right _ hKU)
+    (.of_forall fun i ↦ (hf i).of_le (by exact_mod_cast hm)) fun j hj ↦
+      (hconv j (le_trans (by exact_mod_cast hj) hm)).congr
+        (.of_forall fun i x hx ↦ (iteratedFDerivWithin_inter_open hU (hKU hx.2)).symm)
   rw [Metric.tendstoUniformlyOn_iff] at hcomp ⊢
   intro ε hε
   filter_upwards [hcomp ε hε] with i hi x hx
@@ -116,9 +117,9 @@ theorem tendstoUniformlyOn_iteratedFDeriv_seeleyExtension_smul {l : Filter ι} {
   have hδ : 0 < ε / (2 * C) := by positivity
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 hd _ hδ,
     Metric.tendstoUniformlyOn_iff.1 hcut _ hδ] with i hi hic x _
-  have hχd : (fun y ↦ χ y • (f i - f₀) y) = g i - g₀ :=
+  have hχd : (fun y ↦ χ y • (f i y - f₀ y)) = g i - g₀ :=
     funext fun y ↦ by simp only [g, g₀, Pi.sub_apply, smul_sub]
-  have hcutd : (fun y ↦ (θ * χ) y • (f i - f₀) y) = seeleyCutoff (g i - g₀) :=
+  have hcutd : (fun y ↦ (θ * χ) y • (f i y - f₀ y)) = seeleyCutoff (g i - g₀) :=
     funext fun y ↦ by
       simp only [θ, g, g₀, seeleyCutoff_apply, Pi.mul_apply, Pi.sub_apply, mul_smul, smul_sub]
   have h := norm_iteratedFDeriv_seeleyExtension_le_uniform (g := g i - g₀)
@@ -130,7 +131,7 @@ theorem tendstoUniformlyOn_iteratedFDeriv_seeleyExtension_smul {l : Filter ι} {
   have hmn : (m : WithTop ℕ∞) ≤ n := by exact_mod_cast hm
   have hgi := (contDiff_seeleyExtension (hg i)).of_le hmn
   have hgf := (contDiff_seeleyExtension hg₀).of_le hmn
-  rw [seeleyExtension_sub ((hg i).continuousOn) hg₀.continuousOn,
+  rw [seeleyExtension_sub,
     iteratedFDeriv_sub_apply hgi.contDiffAt hgf.contDiffAt] at h
   rw [dist_comm, dist_eq_norm]
   refine h.trans_lt ?_
