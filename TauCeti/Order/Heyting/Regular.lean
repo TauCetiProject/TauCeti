@@ -38,7 +38,7 @@ public section
 
 namespace Heyting.Regular
 
-variable {α ι : Type*} [Order.Frame α]
+variable {α : Type*} {ι : Sort*} [Order.Frame α]
 
 /-- The Heyting-regular elements of a frame form a complete Boolean algebra. The finite Boolean
 operations are those of `Heyting.Regular.instBooleanAlgebra`; infima are inherited from `α`
