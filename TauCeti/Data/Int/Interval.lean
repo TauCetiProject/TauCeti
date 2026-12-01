@@ -22,6 +22,10 @@ Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of i
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
 
+`Finset.cast_card_le_of_forall_sub_le` bounds the cardinality of a finite integer set by one
+plus an upper bound on its diameter, including when that bound is measured in an ordered
+additive group with an integer cast.
+
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
 `TauCeti.mem_Ioo_neg_ceil_ceil_iff`). They are therefore finitely many,

@@ -12,11 +12,16 @@ import TauCeti.Data.Int.Interval
 /-!
 # First-derivative test for near-integer points
 
-Bounds on the absolute slopes between lattice points control how often a phase comes within
-`δ` of an integer. Group the counted inputs by the nearest integer to their phase values.
-The lower slope bound limits each fibre, and the upper slope bound limits the number of fibres.
-The mean value theorem gives the first-derivative test from the secant estimate. It can be
-applied to the differenced phases in the second-derivative method.
+The near-integer count measures how often a real phase evaluated at integer inputs in an
+interval lies within `δ` of an integer.
+
+* `nearIntegerCount_le_of_abs_sub_bounds` bounds the count using lower and upper bounds on
+  absolute secant slopes between integer inputs.
+* `nearIntegerCount_le_of_hasDerivAt` gives the first-derivative bound for continuous phases
+  with pointwise bounds on the absolute derivative in the interior.
+* `nearIntegerCount_le_of_contDiffOn` gives the bound for continuously differentiable phases
+  with bounds on `derivWithin` on the closed interval. The test applies to differenced phases
+  in the second-derivative method.
 
 See Z. C. Zhao, *Integral Points Close to Smooth Plane Curves*, arXiv:2407.01778, Theorem 2.5.
 -/
@@ -152,5 +157,19 @@ theorem nearIntegerCount_le_of_hasDerivAt {f f' : ℝ → ℝ} {a N δ L c : ℝ
   refine (nearIntegerCount_le_of_abs_sub_bounds hN.le hδ hL hU hslope).trans_eq ?_
   field_simp
   ring
+
+/-- **First-derivative test for continuously differentiable phases.** If `f` is `C¹` on
+`[a, a + N]` and its absolute derivative within this interval lies between `L` and `c * L`,
+then the near-integer count is at most `2 * c * N * L + 4 * c * N * δ + 2 * δ / L + 1`. -/
+theorem nearIntegerCount_le_of_contDiffOn {f : ℝ → ℝ} {a N δ L c : ℝ}
+    (hN : 0 ≤ N) (hδ : 0 ≤ δ) (hL : 0 < L) (hf : ContDiffOn ℝ 1 f (Set.Icc a (a + N)))
+    (hbound : ∀ x ∈ Set.Icc a (a + N), L ≤ |derivWithin f (Set.Icc a (a + N)) x| ∧
+      |derivWithin f (Set.Icc a (a + N)) x| ≤ c * L) :
+    (nearIntegerCount f a N δ : ℝ) ≤ 2 * c * N * L + 4 * c * N * δ + 2 * δ / L + 1 := by
+  refine nearIntegerCount_le_of_hasDerivAt hN hδ hL hf.continuousOn ?_
+    (fun x hx ↦ hbound x (Set.Ioo_subset_Icc_self hx))
+  intro x hx
+  exact (hf.differentiableOn_one x (Set.Ioo_subset_Icc_self hx)).hasDerivWithinAt.hasDerivAt
+    (Icc_mem_nhds hx.1 hx.2)
 
 end TauCeti
