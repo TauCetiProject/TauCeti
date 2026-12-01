@@ -482,8 +482,7 @@ theorem range_generalLinearEquiv_comp_asGroupHom_reflectionRepresentation :
       Subgroup.closure (Set.range fun i ↦
         Module.reflection
           (linearCombination_single_eq_two_of_algebraMap_eq_two_mul_geometricForm hR hA i)) := by
-  rw [MonoidHom.range_eq_map, ← cs.subgroupClosure_range_simple, MonoidHom.map_closure,
-    ← Set.range_comp]
+  rw [cs.range_eq_closure_range_comp_simple]
   congr 2
   funext i
   refine LinearEquiv.ext fun x ↦ ?_
