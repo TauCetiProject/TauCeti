@@ -59,7 +59,8 @@ vector space.
   (the case `c = (f a + f b) / 2`): a trajectory from `a` to `b` crosses the middle level exactly
   once.
 * `TauCeti.IsAdaptedPseudoGradient.eq_of_flow_eq_of_value_eq`: a point of such a trajectory is
-  determined by its orbit and its level.
+  determined by its orbit and its level. For a point of any orbit returning to its own level,
+  `TauCeti.IsAdaptedPseudoGradient.flow_eq_self_of_apply_flow_eq`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_tendsto_flow_of_tendsto`: if a point of such a
   trajectory is the limit of a family of points, the crossings of an intermediate level by their
   orbits converge to the crossing of the limit orbit.
@@ -104,7 +105,11 @@ vector space.
   `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint`: the point `x` itself on one side of the
   level `c` and its level point on the other. For `x` in `W^u(p)` with `c < f p`, resp. in
   `W^s(r)` with `f r < c`, they are the points of the orbit of `x` on the levels `max (f x) c`,
-  resp. `min (f x) c`, and depend continuously on `x` there
+  resp. `min (f x) c` (`TauCeti.IsAdaptedPseudoGradient.apply_upperLevelPoint_eq_max`,
+  `TauCeti.IsAdaptedPseudoGradient.apply_lowerLevelPoint_eq_min`), the only such points
+  (`TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_eq_of_apply_eq_max`,
+  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`), and depend continuously
+  on `x` there
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_upperLevelPoint`,
   `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`); they are exchanged by
   reversing the pseudo-gradient
@@ -309,6 +314,16 @@ theorem eq_of_flow_eq_of_value_eq {y' : M}
   have h0 := (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy).injective
     (show f (hX.flow (t - t') y) = f (hX.flow 0 y) by rw [← hy', Flow.map_zero_apply, hv])
   rw [hy', h0, Flow.map_zero_apply]
+
+/-- **A point of an orbit on the level of its start is the start.** If the orbit of `y` returns to
+the level of `y` at the time `t`, then `flow t y = y`: the orbit is constant at a critical point,
+and `f` strictly decreases along it otherwise. -/
+theorem flow_eq_self_of_apply_flow_eq {t : ℝ} (h : f (hX.flow t y) = f y) : hX.flow t y = y := by
+  by_cases hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
+  · rw [hX.flow_apply_of_mfderiv_eq_zero hy]
+  · have h0 : t = 0 := (hX.strictAnti_flow_of_mfderiv_ne_zero hy).injective
+      (by rw [h, Flow.map_zero_apply])
+    rw [h0, Flow.map_zero_apply]
 
 /-- **Following the flow from the middle level is a bijection.** Let `a ≠ b` be critical points
 and `f b < c < f a`. Sending a point of the middle slice `W^u(a) ∩ W^s(b) ∩ {f = (f a + f b) / 2}`
@@ -831,6 +846,48 @@ theorem apply_lowerLevelPoint_of_mem_stableSet {r x : M} (hx : x ∈ hX.flow.sta
     {c : ℝ} (hrc : f r < c) (hcx : c < f x) : f (hX.lowerLevelPoint c x) = c := by
   rw [hX.lowerLevelPoint_of_lt hcx, hX.apply_levelPoint (hX.exists_flow_eq_of_mem_stableSet hx
     hrc hcx)]
+
+/-- **The upper level point lies on the level `max (f x) c`.** For a point `x` of `W^u(p)` and a
+level `c < f p`. -/
+theorem apply_upperLevelPoint_eq_max {p x : M} (hx : x ∈ hX.flow.unstableSet p) {c : ℝ}
+    (hcp : c < f p) : f (hX.upperLevelPoint c x) = max (f x) c := by
+  rcases le_or_gt c (f x) with hcx | hxc
+  · rw [hX.upperLevelPoint_of_le hcx, max_eq_left hcx]
+  · rw [hX.apply_upperLevelPoint_of_mem_unstableSet hx hcp hxc, max_eq_right hxc.le]
+
+/-- **The lower level point lies on the level `min (f x) c`.** For a point `x` of `W^s(r)` and a
+level `c > f r`. -/
+theorem apply_lowerLevelPoint_eq_min {r x : M} (hx : x ∈ hX.flow.stableSet r) {c : ℝ}
+    (hrc : f r < c) : f (hX.lowerLevelPoint c x) = min (f x) c := by
+  rcases le_or_gt (f x) c with hxc | hcx
+  · rw [hX.lowerLevelPoint_of_le hxc, min_eq_left hxc]
+  · rw [hX.apply_lowerLevelPoint_of_mem_stableSet hx hrc hcx, min_eq_right hcx.le]
+
+/-- **The upper level point is the point of the orbit on the level `max (f x) c`.** For a point `x`
+of `W^u(p)` and a level `c < f p`, a point `w` of the orbit of `x` with `f w = max (f x) c` is the
+upper level point of `x` at `c`. -/
+theorem upperLevelPoint_eq_of_apply_eq_max {p x w : M} (hx : x ∈ hX.flow.unstableSet p) {c : ℝ}
+    (hcp : c < f p) {t : ℝ} (ht : hX.flow t x = w) (hw : f w = max (f x) c) :
+    hX.upperLevelPoint c x = w := by
+  rcases le_or_gt c (f x) with hcx | hxc
+  · rw [max_eq_left hcx, ← ht] at hw
+    rw [hX.upperLevelPoint_of_le hcx, ← ht, hX.flow_eq_self_of_apply_flow_eq hw]
+  · rw [max_eq_right hxc.le] at hw
+    exact hX.upperLevelPoint_eq_of_flow_eq hx hcp hxc hw (t := -t)
+      (by rw [← ht, Flow.map_neg_apply_map])
+
+/-- **The lower level point is the point of the orbit on the level `min (f x) c`.** For a point `x`
+of `W^s(r)` and a level `c > f r`, a point `w` of the orbit of `x` with `f w = min (f x) c` is the
+lower level point of `x` at `c`. -/
+theorem lowerLevelPoint_eq_of_apply_eq_min {r x w : M} (hx : x ∈ hX.flow.stableSet r) {c : ℝ}
+    (hrc : f r < c) {t : ℝ} (ht : hX.flow t x = w) (hw : f w = min (f x) c) :
+    hX.lowerLevelPoint c x = w := by
+  rcases le_or_gt (f x) c with hxc | hcx
+  · rw [min_eq_left hxc, ← ht] at hw
+    rw [hX.lowerLevelPoint_of_le hxc, ← ht, hX.flow_eq_self_of_apply_flow_eq hw]
+  · rw [min_eq_right hcx.le] at hw
+    exact hX.lowerLevelPoint_eq_of_flow_eq hx hrc hcx hw (t := -t)
+      (by rw [← ht, Flow.map_neg_apply_map])
 
 /-- The orbit of the upper level point of `x` passes through `x`. -/
 theorem exists_flow_upperLevelPoint_eq (c : ℝ) (x : M) :
