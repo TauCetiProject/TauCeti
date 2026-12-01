@@ -384,44 +384,30 @@ theorem IsManifoldBoundaryPair.prod {Y₁ B₁ : Set X₁} {Y₂ B₂ : Set X₂
       (c₁.subtypeProd c₂).transHomeomorph
         (EuclideanSpace.finAddEquivProd.symm.toHomeomorph : _ ≃ₜ EuclideanSpace ℝ (Fin (m₁ + m₂))),
       by simp [hc₁, hc₂], fun z hz hzB ↦ ?_⟩
-    rw [transHomeomorph_source, mem_subtypeProd_source] at hz
-    obtain ⟨hz₁, hz₂⟩ := hz
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
     rcases hzB with ⟨hzB, -⟩ | ⟨-, hzB⟩
     exacts [hB₁ _ hz₁ hzB, hB₂ _ hz₂ hzB]
   · -- A Euclidean chart and a half-space chart: the boundary is that of the second factor.
     refine Or.inr ⟨m₁ + m₂, by push_cast; omega,
       (c₁.subtypeProd c₂).transHomeomorph (euclideanSpaceProdEuclideanHalfSpaceHomeomorph m₁ m₂),
       by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
-    rw [transHomeomorph_source, mem_subtypeProd_source] at hz
-    obtain ⟨hz₁, hz₂⟩ := hz
-    have hzY : (z : X₁ × X₂).1 ∈ Y₁ ∧ (z : X₁ × X₂).2 ∈ Y₂ := z.property
-    rw [transHomeomorph_apply, Function.comp_apply, subtypeProd_apply,
-      euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero, ← hB₂ _ hz₂]
-    simp only [mem_union, mem_prod, hzY.1, hzY.2, and_true, true_and]
-    exact or_iff_right (hB₁ _ hz₁)
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero, ← hB₂ _ hz₂, hB₁ _ hz₁,
+      z.property.1, z.property.2]
   · -- A half-space chart and a Euclidean chart: the boundary is that of the first factor.
     refine Or.inr ⟨m₁ + m₂, by push_cast; omega,
       (c₁.subtypeProd c₂).transHomeomorph (euclideanHalfSpaceProdEuclideanSpaceHomeomorph m₁ m₂),
       by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
-    rw [transHomeomorph_source, mem_subtypeProd_source] at hz
-    obtain ⟨hz₁, hz₂⟩ := hz
-    have hzY : (z : X₁ × X₂).1 ∈ Y₁ ∧ (z : X₁ × X₂).2 ∈ Y₂ := z.property
-    rw [transHomeomorph_apply, Function.comp_apply, subtypeProd_apply,
-      euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply_zero, ← hB₁ _ hz₁]
-    simp only [mem_union, mem_prod, hzY.1, hzY.2, and_true, true_and]
-    exact or_iff_left (hB₂ _ hz₂)
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply_zero, ← hB₁ _ hz₁, hB₂ _ hz₂,
+      z.property.1, z.property.2]
   · -- Two half-space charts: the corner is smoothed, and the boundary is the union of the faces.
     refine Or.inr ⟨m₁ + m₂ + 1, by push_cast; omega,
       (c₁.subtypeProd c₂).transHomeomorph
         (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph m₁ m₂),
       by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
-    rw [transHomeomorph_source, mem_subtypeProd_source] at hz
-    obtain ⟨hz₁, hz₂⟩ := hz
-    have hzY : (z : X₁ × X₂).1 ∈ Y₁ ∧ (z : X₁ × X₂).2 ∈ Y₂ := z.property
-    rw [transHomeomorph_apply, Function.comp_apply, subtypeProd_apply,
-      euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero_eq_zero_iff,
-      ← hB₁ _ hz₁, ← hB₂ _ hz₂]
-    simp only [mem_union, mem_prod, hzY.1, hzY.2, and_true, true_and]
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [← hB₁ _ hz₁, ← hB₂ _ hz₂, z.property.1, z.property.2]
 
 variable {S₁ S₂ : Type*} [Preorder S₁] [Preorder S₂] {σ₁ : X₁ → S₁} {σ₂ : X₂ → S₂}
 

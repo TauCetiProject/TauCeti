@@ -294,6 +294,18 @@ theorem subtypeProd_apply (y : (s ×ˢ t : Set (X × Y))) :
     e.subtypeProd f y = (e ⟨y.val.1, y.property.1⟩, f ⟨y.val.2, y.property.2⟩) := by
   simp [subtypeProd, Homeomorph.Set.prod_apply s t y]
 
+/-- The target of `subtypeProd` is the product of the targets of the two factors. -/
+@[simp]
+theorem subtypeProd_target : (e.subtypeProd f).target = e.target ×ˢ f.target := by
+  simp [subtypeProd]
+
+/-- The inverse of `subtypeProd` reads the two coordinates of a point of `M × N` through the
+inverses of `e` and `f`. -/
+@[simp]
+theorem coe_subtypeProd_symm_apply (z : M × N) :
+    ((e.subtypeProd f).symm z : X × Y) = ((e.symm z.1 : X), (f.symm z.2 : Y)) := by
+  simp [subtypeProd]
+
 end SubtypeProd
 
 section Pi
