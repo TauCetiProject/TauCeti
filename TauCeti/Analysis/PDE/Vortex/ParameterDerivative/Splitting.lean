@@ -26,7 +26,9 @@ The kernel and a right inverse `Q` orthogonal to it are compared with the weak `
 `L_x`: a weak `L²` solution of `L_x w = 0` is the value of a kernel element
 (`TauCeti.Vortex.exists_mem_ker_sobolevFieldValues_eq`), and the values of `Q f` solve
 `L_x y = f` weakly and are orthogonal to the weak kernel
-(`TauCeti.Vortex.integral_inner_gaugeFixedAdjoint_eq_and_integral_inner_eq_zero`).
+(`TauCeti.Vortex.integral_inner_gaugeFixedAdjoint_eq_and_integral_inner_eq_zero`). Every
+`g ∈ L²` projects `L²`-orthogonally onto the values of a kernel element
+(`TauCeti.Vortex.exists_mem_ker_inner_sub_eq_zero_and_sq_norm_le_abs_inner`).
 -/
 
 public section
@@ -100,6 +102,38 @@ theorem isFredholm_and_surjective_sobolevGaugeFixedOperator {m : ℕ}
     (tendsto_covariantDerivative_cocompact (contDiff_euclidean.1 hx 0).continuous
       ((contDiff_euclidean.1 hx 2).of_le (by simp)) ((contDiff_euclidean.1 hx 3).of_le (by simp))
       hsol hlim 1) hax, sobolevGaugeFixedOperator_surjective hx1 hsol hlim hax⟩
+
+/-- **The projection onto the values of the kernel.** Let `x` be a smooth plane vortex with the
+degree-`m` end framing and `a` its `L∞` class. Every `g ∈ L²` has a kernel element `y₀` of the
+realization `L_a` whose values are the `L²`-orthogonal projection of `g` onto the values of the
+kernel, so that `g - y₀` is orthogonal to them and `‖y₀‖₂² ≤ |⟪y₀, g⟫|`. -/
+theorem exists_mem_ker_inner_sub_eq_zero_and_sq_norm_le_abs_inner {m : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} (hax : a =ᵐ[μ⊤] x)
+    (g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) :
+    ∃ y₀ ∈ (sobolevGaugeFixedOperator a).ker,
+      (∀ y ∈ (sobolevGaugeFixedOperator a).ker,
+        ⟪g - sobolevFieldValues y₀, sobolevFieldValues y⟫ = 0) ∧
+      ‖sobolevFieldValues y₀‖ ^ 2 ≤ |⟪sobolevFieldValues y₀, g⟫| := by
+  have := (isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax).1.finite_ker
+  -- The values of the kernel form a finite-dimensional subspace, onto which `g` projects.
+  set V := (sobolevGaugeFixedOperator a).ker.map
+    (sobolevFieldValues : _ →ₗ[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)
+  obtain ⟨y₀, hy₀, he⟩ := Submodule.mem_map.1 (V.starProjection_apply_mem g)
+  have horth (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)
+      (hy : y ∈ (sobolevGaugeFixedOperator a).ker) :
+      ⟪g - sobolevFieldValues y₀, sobolevFieldValues y⟫ = 0 := by
+    have h := Submodule.sub_starProjection_mem_orthogonal (K := V) g
+    rw [Submodule.mem_orthogonal'] at h
+    simp only [coe_coe] at he
+    rw [he]
+    exact h _ (Submodule.mem_map_of_mem hy)
+  refine ⟨y₀, hy₀, horth, ?_⟩
+  have h := horth y₀ hy₀
+  rw [inner_sub_left, sub_eq_zero, real_inner_self_eq_norm_sq, real_inner_comm] at h
+  rw [h]
+  exact le_abs_self _
 
 /-- Along a family of coefficients differentiable at `p₀`, whose value at `p₀` is the class of a
 smooth plane vortex with the degree-`m` end framing, the realizations are differentiable at `p₀`,
