@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.NumberTheory.Multiplicity
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Orders modulo powers of two
@@ -29,9 +30,10 @@ theorem natCast_pow_two_pow_eq_one_iff {a t k : ℕ} (ha : Odd a) (hk : 0 < k) :
   rcases eq_or_lt_of_le (Nat.succ_le_of_lt ha.pos) with h | h
   · subst a
     simp
-  have hpow : 1 < a ^ (2 ^ k) := Nat.one_lt_pow (by positivity) h
+  have hpow_ne : 2 ^ k ≠ 0 := by positivity
+  have hpow : 1 < a ^ (2 ^ k) := Nat.one_lt_pow hpow_ne h
   have hval := Nat.multiplicity_pow_two_sub_one h ha.not_two_dvd_nat
-    (show 2 ^ k ≠ 0 by positivity) (even_two.pow_of_ne_zero hk.ne')
+    hpow_ne (even_two.pow_of_ne_zero hk.ne')
   have hvpow : multiplicity 2 (2 ^ k) = k := multiplicity_pow_self_of_prime
     (Nat.prime_iff.mp Nat.prime_two) k
   have hodd := Nat.odd_iff.mp ha
@@ -41,9 +43,10 @@ theorem natCast_pow_two_pow_eq_one_iff {a t k : ℕ} (ha : Odd a) (hk : 0 < k) :
   have hone : multiplicity 2 (a - 1) = 1 ∨ multiplicity 2 (a + 1) = 1 := by
     by_cases hfour : 4 ∣ a - 1
     · right
-      exact multiplicity_eq_of_dvd_of_not_dvd (by simpa using hplus) (by
-        norm_num
-        omega)
+      have hfour' : ¬ (2 : ℕ) ^ 2 ∣ a + 1 := by
+        simp only [Nat.reducePow, Nat.dvd_iff_mod_eq_zero]
+        omega
+      exact multiplicity_eq_of_dvd_of_not_dvd (by simpa using hplus) hfour'
     · left
       exact multiplicity_eq_of_dvd_of_not_dvd (by simpa using hminus) (by simpa using hfour)
   have hval₀ : 1 ≤ multiplicity 2 (a - 1) :=
@@ -87,23 +90,20 @@ theorem two_pow_succ_dvd_orderOf_neg_natCast {a n t k : ℕ}
   have horder : orderOf (-u) ∣ 2 ^ (t + k - 1) := by
     rw [← htot, ← card_units_eq_totient]
     exact orderOf_dvd_card
-  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp horder
   have hne : (-u) ^ (2 ^ k) ≠ 1 := by
     intro he
     have hcast : (-(a : ZMod m)) ^ (2 ^ k) = 1 := by
       simpa only [u, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, coe_unitOfCoprime]
         using congrArg (fun v : (ZMod m)ˣ ↦ (v : ZMod m)) he
     rcases eq_zero_or_pos k with rfl | hk
-    · simp only [m, pow_zero, pow_one] at hcast
+    · unfold m at hcast
+      rw [add_zero, pow_zero, pow_one] at hcast
       apply hplus
       rw [← natCast_eq_zero_iff, Nat.cast_add, Nat.cast_one, add_eq_zero_iff_neg_eq]
       exact hcast
     · rw [(even_two.pow_of_ne_zero hk.ne').neg_pow] at hcast
       exact (natCast_pow_two_pow_eq_one_iff ha hk).mp hcast |>.elim hminus hplus
-  have hjk : k < j := by
-    by_contra! hjk
-    exact hne (orderOf_dvd_iff_pow_eq_one.mp (hj ▸ pow_dvd_pow 2 hjk))
-  have hd : 2 ^ (k + 1) ∣ orderOf (-u) := hj ▸ pow_dvd_pow 2 (by omega)
+  have hd := Nat.prime_two.pow_succ_dvd_orderOf_of_pow_ne_one horder hne
   rw [← orderOf_units] at hd
   simpa only [u, Units.val_neg, coe_unitOfCoprime] using hd
 
