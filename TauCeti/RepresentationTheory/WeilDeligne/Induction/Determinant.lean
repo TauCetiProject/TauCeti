@@ -38,16 +38,9 @@ namespace TauCeti
 
 namespace WeilDeligneParameter
 
-variable {E W W' V : Type*} [Field E] [Group W] [Group W'] [TopologicalSpace W]
-  [TopologicalSpace W'] [AddCommGroup V] [Module E V] {deg : W →* Multiplicative ℤ} {q : ℕ}
-
-/-- The determinant character of a parameter is the determinant character of its underlying
-representation. -/
-theorem detChar_r (D : WeilDeligneParameter E W V deg q) : D.r.detChar = D.detChar := by
-  ext w
-  rw [Representation.coe_detChar_apply, coe_detChar_apply]
-
-variable [SeparatelyContinuousMul W] {V' : Type*} [AddCommGroup V'] [Module E V']
+variable {E W W' : Type*} [Field E] [Group W] [Group W'] [TopologicalSpace W]
+  [TopologicalSpace W'] {deg : W →* Multiplicative ℤ} {q : ℕ}
+  [SeparatelyContinuousMul W] {V' : Type*} [AddCommGroup V'] [Module E V']
   {deg' : W' →* Multiplicative ℤ} (ι : W' →* W) {f : ℕ}
   {hf : ∀ w, (deg (ι w)).toAdd = f * (deg' w).toAdd} {hq : (q : E) ≠ 0} {hι : IsOpenMap ι}
   [ι.range.FiniteIndex]

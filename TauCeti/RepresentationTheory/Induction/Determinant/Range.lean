@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Induction.Determinant
+public import TauCeti.RepresentationTheory.Induction.Determinant.Basic
 
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.RepresentationTheory.Coinduced
 
 /-!
 # The determinant of a representation induced along an injective homomorphism
@@ -38,35 +39,6 @@ namespace Representation
 
 variable {k G G' V : Type*} [CommRing k] [Group G] [Group G'] [AddCommGroup V] [Module k V]
   (ι : G' →* G) (hι : Function.Injective ι) (ρ : Representation k G' V)
-
-/-- The determinant character of `ρ ∘ f` is the determinant character of `ρ` composed with `f`. -/
-theorem detChar_comp {H : Type*} [Group H] (f : H →* G') :
-    detChar (ρ.comp f) = ρ.detChar.comp f := by
-  ext h
-  simp only [coe_detChar_apply, MonoidHom.comp_apply]
-
-/-- The coinduced module along an injective homomorphism `ι` is the coinduced module along the
-inclusion of its image, for `ρ` transported along `G' ≃* ι.range`. -/
-theorem coindV_range_subtype :
-    coindV ι.range.subtype (ρ.comp (MonoidHom.ofInjective hι).symm.toMonoidHom) = coindV ι ρ := by
-  ext f
-  simp only [mem_coindV]
-  constructor
-  · intro hf g x
-    simpa [MonoidHom.ofInjective_apply] using hf (MonoidHom.ofInjective hι g) x
-  · rintro hf ⟨_, g, rfl⟩ x
-    have hg : (⟨ι g, g, rfl⟩ : ι.range) = MonoidHom.ofInjective hι g :=
-      Subtype.ext (MonoidHom.ofInjective_apply hι).symm
-    rw [hg]
-    simpa [MonoidHom.ofInjective_apply] using hf g x
-
-/-- The identification of the coinduced modules along `ι` and along the inclusion of its image
-intertwines the two coinduced actions. -/
-theorem conj_coind_range_subtype (g : G) :
-    (LinearEquiv.ofEq _ _ (coindV_range_subtype ι hι ρ)).symm.conj (coind ι ρ g) =
-      coind ι.range.subtype (ρ.comp (MonoidHom.ofInjective hι).symm.toMonoidHom) g := by
-  ext f x
-  rfl
 
 variable [ι.range.FiniteIndex]
 
