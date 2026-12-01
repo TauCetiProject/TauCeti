@@ -43,7 +43,7 @@ conjugate and its transpose `B.flip` form, the biconjugate inequality `f⋆⋆ �
 normalisation rule for an additive constant, the convexity of every conjugate, and its lower
 semicontinuity for any topology on `F` making every functional `B x` continuous.
 
-The codomain is `EReal` throughout: the supremum defining `f⋆` can be `+∞` even for a finite `f`,
+The extended-real conjugate has codomain `EReal`. Its supremum can be `+∞` even for a finite `f`,
 and it is `-∞` exactly when `f ≡ +∞`. The only subtraction that occurs is `⟪x, y⟫ - f x`, a real
 number minus an extended real, which is always defined and never of the form `∞ - ∞`; the value
 `f x = -∞` gives the term `+∞`, and `f x = +∞` gives the term `-∞`, which contributes nothing to
@@ -58,6 +58,9 @@ the seminorm topology, since the inner product is continuous in each variable.
 ## Main definitions
 
 * `TauCeti.fenchelConjugate B f` — the Legendre–Fenchel conjugate `y ↦ ⨆ x, (B x y - f x)`.
+
+* `TauCeti.legendreTransformToReal H` — the real representative for the inner product pairing.
+  It agrees with the extended-real conjugate at finite values and sends `⊤` to zero.
 
 ## Main statements
 
@@ -80,6 +83,9 @@ the seminorm topology, since the inner product is continuous in each variable.
   topology on `F` making every functional `B x` continuous, such as the weak topology of the
   pairing, and `TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ` — for the inner product
   pairing of a real seminormed inner product space, every conjugate is lower semicontinuous.
+
+* `TauCeti.legendreTransformToReal_le_iff` and `TauCeti.inner_le_add_legendreTransformToReal` —
+  the upper-bound characterization and the Fenchel–Young inequality at finite conjugate values.
 
 ## Implementation notes
 
@@ -291,6 +297,8 @@ theorem lowerSemicontinuous_fenchelConjugate [TopologicalSpace F] (hB : ∀ x, C
 
 section InnerProduct
 
+open scoped InnerProductSpace
+
 variable {G : Type*} [SeminormedAddCommGroup G] [InnerProductSpace ℝ G]
 
 /-- The Legendre–Fenchel conjugate for the pairing of a real seminormed inner product space is
@@ -299,6 +307,48 @@ theorem lowerSemicontinuous_fenchelConjugate_innerₗ (f : G → EReal) :
     LowerSemicontinuous (fenchelConjugate (innerₗ G) f) :=
   lowerSemicontinuous_fenchelConjugate (innerₗ G)
     (fun x => (continuous_const.inner continuous_id).congr fun y => (innerₗ_apply_apply x y).symm) f
+
+variable {H : G → ℝ}
+
+/-- The real representative of the Fenchel conjugate for the inner product pairing.
+It takes the value zero where the extended-real conjugate is infinite. -/
+def legendreTransformToReal (H : G → ℝ) (q : G) : ℝ :=
+  (fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q).toReal
+
+/-- The real Legendre transform is the real representative of the extended-real conjugate. -/
+theorem legendreTransformToReal_apply (H : G → ℝ) (q : G) :
+    legendreTransformToReal H q =
+      (fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q).toReal := by
+  rw [legendreTransformToReal]
+
+/-- Coercing the real transform recovers the Fenchel conjugate wherever it is finite. -/
+theorem coe_legendreTransformToReal {q : G}
+    (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    (legendreTransformToReal H q : EReal) =
+      fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q := by
+  rw [legendreTransformToReal_apply, EReal.coe_toReal hq
+    (fenchelConjugate_ne_bot (innerₗ G) (x := 0) (EReal.coe_ne_top (H 0)) q)]
+
+/-- Fenchel–Young for the real Legendre transform at a point of finite conjugate value. -/
+theorem inner_le_add_legendreTransformToReal {q : G}
+    (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) (p : G) :
+    ⟪p, q⟫_ℝ ≤ H p + legendreTransformToReal H q := by
+  simpa only [innerₗ_apply_apply, EReal.toReal_coe, legendreTransformToReal_apply] using
+    le_toReal_add_toReal_fenchelConjugate (innerₗ G) (EReal.coe_ne_top (H p)) hq
+
+/-- At a finite conjugate value, a bound on the real transform is equivalent to the same bound
+on every value of the tilted objective. -/
+theorem legendreTransformToReal_le_iff {q : G} {a : ℝ}
+    (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    legendreTransformToReal H q ≤ a ↔ ∀ p, ⟪p, q⟫_ℝ - H p ≤ a := by
+  rw [← EReal.coe_le_coe_iff, coe_legendreTransformToReal hq, fenchelConjugate_le_iff]
+  simp only [innerₗ_apply_apply, ← EReal.coe_sub, EReal.coe_le_coe_iff]
+
+/-- The real Legendre transform is bounded below by the negative value at zero. -/
+theorem neg_apply_zero_le_legendreTransformToReal {q : G}
+    (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    -H 0 ≤ legendreTransformToReal H q := by
+  simpa using sub_le_iff_le_add'.2 (inner_le_add_legendreTransformToReal hq 0)
 
 end InnerProduct
 

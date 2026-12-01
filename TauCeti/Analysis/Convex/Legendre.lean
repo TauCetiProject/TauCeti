@@ -5,21 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Superlinear
+public import Mathlib.Topology.Baire.Lemmas
+public import TauCeti.Analysis.Convex.Subdifferential
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.FenchelMoreau
+import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.Analysis.Convex.EffectiveDomain
 
 /-!
-# Real Legendre transforms
+# Convexity, continuity and growth of the real Legendre transform
 
-The real Legendre transform of a continuous superlinear function is the attained maximum
-of `p ↦ ⟪p, q⟫ - H p`. It is convex, continuous and superlinear.
-For convex `H`, taking the transform twice recovers `H`. This gives the real Lagrangian used
-in the Hopf–Lax formula, including the growth at infinity needed for minimizing with
-Lipschitz initial data.
+When the extended-real conjugate is finite everywhere, its real representative is convex.
+It is continuous on a Baire real inner product space. On a proper real inner product space,
+upper semicontinuity of the original function implies superlinear growth of its finite conjugate.
+This growth is used to minimize the Hopf–Lax objective with Lipschitz initial data.
 
-The real transform uses `TauCeti.fenchelConjugate` and its Fenchel–Young and Fenchel–Moreau
-theorems. See L. C. Evans, *Partial Differential Equations*, 2nd ed., §3.3.1–§3.3.2.
+Attainment for lower semicontinuous superlinear functions on proper spaces is in
+`TauCeti.Analysis.Convex.Superlinear`. Involution for lower semicontinuous convex functions
+with everywhere finite conjugate on complete spaces is in `TauCeti.Analysis.Convex.FenchelMoreau`.
+
+See L. C. Evans, *Partial Differential Equations*, 2nd ed., §3.3.1–§3.3.2.
 -/
 
 public section
@@ -33,91 +37,45 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {H : E → ℝ}
 
-/-- The real representative of the Fenchel conjugate for the inner product pairing.
-It takes the value zero where the extended-real conjugate is infinite. -/
-def legendreTransform (H : E → ℝ) (q : E) : ℝ :=
-  (fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q).toReal
-
-/-- The real Legendre transform is the real representative of the extended-real conjugate. -/
-theorem legendreTransform_apply (H : E → ℝ) (q : E) :
-    legendreTransform H q = (fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q).toReal :=
-  (rfl)
-
-/-- Coercing the real transform recovers the Fenchel conjugate wherever it is finite. -/
-theorem coe_legendreTransform {q : E}
-    (hq : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    (legendreTransform H q : EReal) = fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q := by
-  rw [legendreTransform_apply, EReal.coe_toReal hq
-    (fenchelConjugate_ne_bot (innerₗ E) (x := 0) (EReal.coe_ne_top (H 0)) q)]
-
-/-- Fenchel–Young for the real Legendre transform at a point of finite conjugate value. -/
-theorem inner_le_add_legendreTransform {q : E}
-    (hq : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) (p : E) :
-    ⟪p, q⟫_ℝ ≤ H p + legendreTransform H q := by
-  simpa only [innerₗ_apply_apply, EReal.toReal_coe, legendreTransform_apply] using
-    le_toReal_add_toReal_fenchelConjugate (innerₗ E) (EReal.coe_ne_top (H p)) hq
-
-/-- At any point of finite conjugate value, equality in real Fenchel–Young is equivalent to
-membership in the convex subdifferential of the original function. -/
-theorem add_legendreTransform_eq_inner_iff_mem_subdifferential {p q : E}
-    (hq : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    H p + legendreTransform H q = ⟪p, q⟫_ℝ ↔
-      q ∈ subdifferential (innerₗ E) (fun x ↦ (H x : EReal)) p := by
-  rw [mem_subdifferential_iff_add_fenchelConjugate_eq, ← coe_legendreTransform hq,
-    ← EReal.coe_add, innerₗ_apply_apply, EReal.coe_eq_coe_iff]
-
-/-- A maximizer of the tilted objective computes the real Legendre transform. -/
-theorem legendreTransform_eq_of_isMaxOn {p q : E}
-    (hp : IsMaxOn (fun x ↦ ⟪x, q⟫_ℝ - H x) univ p) :
-    legendreTransform H q = ⟪p, q⟫_ℝ - H p := by
-  have hsub : q ∈ subdifferential (innerₗ E) (fun x ↦ (H x : EReal)) p := by
-    rw [mem_subdifferential_coe_iff_isMinOn_sub, isMinOn_univ_iff]
-    intro x
-    simpa only [innerₗ_apply_apply, neg_sub] using
-      neg_le_neg (isMaxOn_univ_iff.1 hp x)
-  rw [legendreTransform_apply, fenchelConjugate_eq_of_mem_subdifferential _ hsub,
-    innerₗ_apply_apply, ← EReal.coe_sub, EReal.toReal_coe]
-
-/-- For a continuous superlinear function, the real Legendre transform is the greatest value of
-the tilted objective. -/
-theorem isGreatest_legendreTransform [ProperSpace E] (hH : Continuous H)
-    (hs : Tendsto (fun p ↦ H p / ‖p‖) (cocompact E) atTop) (q : E) :
-    IsGreatest (range fun p ↦ ⟪p, q⟫_ℝ - H p) (legendreTransform H q) := by
-  obtain ⟨p, hp⟩ := exists_fenchelConjugate_eq_of_superlinear hH hs q
-  have hfin : fenchelConjugate (innerₗ E) (fun x ↦ (H x : EReal)) q ≠ ⊤ :=
-    hp ▸ EReal.coe_ne_top _
-  refine ⟨⟨p, by rw [legendreTransform_apply, hp, EReal.toReal_coe]⟩, ?_⟩
-  rintro _ ⟨x, rfl⟩
-  exact sub_le_iff_le_add'.2 (inner_le_add_legendreTransform hfin x)
-
-/-- The real Legendre transform is bounded below by the negative value at zero. -/
-theorem neg_apply_zero_le_legendreTransform {q : E}
-    (hq : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    -H 0 ≤ legendreTransform H q := by
-  simpa using sub_le_iff_le_add'.2 (inner_le_add_legendreTransform hq 0)
-
 /-- If the conjugate is finite everywhere, the real Legendre transform is convex. -/
-theorem convexOn_legendreTransform
+theorem convexOn_legendreTransformToReal
     (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    ConvexOn ℝ univ (legendreTransform H) := by
+    ConvexOn ℝ univ (legendreTransformToReal H) := by
   have hdom : {q | fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤} = univ :=
     eq_univ_of_forall hfin
   have hconv := convexOn_toReal (convex_epigraph_fenchelConjugate (innerₗ E)
     (fun p ↦ (H p : EReal))) (fenchelConjugate_ne_bot (innerₗ E) (x := 0) (EReal.coe_ne_top (H 0)))
-  rw [hdom, ← funext (legendreTransform_apply H)] at hconv
+  rw [hdom, ← funext (legendreTransformToReal_apply H)] at hconv
   exact hconv
 
-/-- A finite real Legendre transform on a finite-dimensional space is continuous. -/
-theorem continuous_legendreTransform [FiniteDimensional ℝ E]
+/-- The real Legendre transform is continuous on a Baire space when its extended-real conjugate
+is finite everywhere. -/
+theorem continuous_legendreTransformToReal [BaireSpace E]
     (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    Continuous (legendreTransform H) :=
-  continuousOn_univ.1 <| (convexOn_legendreTransform hfin).continuousOn isOpen_univ
+    Continuous (legendreTransformToReal H) := by
+  let s (n : ℕ) := {q | legendreTransformToReal H q ≤ n}
+  have hs (n : ℕ) : s n = (fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal))) ⁻¹'
+      Iic ((n : ℝ) : EReal) := by
+    ext q
+    simp only [s, mem_ofPred_eq, mem_preimage, mem_Iic, ← coe_legendreTransformToReal (hfin q),
+      EReal.coe_le_coe_iff]
+  have hclosed (n : ℕ) : IsClosed (s n) :=
+    hs n ▸ (lowerSemicontinuous_fenchelConjugate_innerₗ _).isClosed_preimage _
+  have hcover : ⋃ n, s n = univ := eq_univ_of_forall fun q ↦
+    let ⟨n, hn⟩ := exists_nat_ge (legendreTransformToReal H q)
+    mem_iUnion.2 ⟨n, hn⟩
+  obtain ⟨n, q, hq⟩ := nonempty_interior_of_iUnion_of_closed hclosed hcover
+  have hcont := ((convexOn_legendreTransformToReal hfin).continuousOn_tfae
+    isOpen_univ univ_nonempty).out 4 2
+  exact continuousOn_univ.1 (hcont.mp
+    ⟨q, mem_univ _, (n : ℝ), mem_interior_iff_mem_nhds.1 hq⟩)
 
 /-- On a proper space the finite conjugate of an upper semicontinuous function is superlinear. -/
-theorem tendsto_legendreTransform_div_norm_cocompact_atTop [ProperSpace E]
+theorem _root_.UpperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop
+    [ProperSpace E]
     (hH : UpperSemicontinuous H)
     (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    Tendsto (fun q ↦ legendreTransform H q / ‖q‖) (cocompact E) atTop := by
+    Tendsto (fun q ↦ legendreTransformToReal H q / ‖q‖) (cocompact E) atTop := by
   refine tendsto_atTop.2 fun A ↦ ?_
   -- Evaluate the tilted objective at radius `R` on the ray through `q`
   -- to obtain a lower bound with slope greater than `A`.
@@ -130,71 +88,29 @@ theorem tendsto_legendreTransform_div_norm_cocompact_atTop [ProperSpace E]
   have hn : 0 < ‖q‖ := zero_lt_one.trans_le ((le_max_left 1 C).trans hq)
   let p : E := (R / ‖q‖) • q
   have hp : ‖p‖ = R := by
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (div_nonneg hR (norm_nonneg q)),
-      div_mul_cancel₀ _ hn.ne']
+    simpa only [p, div_eq_mul_inv, RCLike.ofReal_real_eq_id, id_eq] using
+      norm_smul_inv_norm' (𝕜 := ℝ) hR (norm_pos_iff.1 hn)
   have hHp : H p ≤ C := hC ⟨p, mem_closedBall_zero_iff.2 hp.le, rfl⟩
   have hinner : ⟪p, q⟫_ℝ = R * ‖q‖ := by
-    simp only [p, real_inner_smul_left, real_inner_self_eq_norm_sq, pow_two]
-    rw [← mul_assoc, div_mul_cancel₀ _ hn.ne']
-  have hFenchel := inner_le_add_legendreTransform (hfin q) p
+    dsimp only [p]
+    rw [real_inner_smul_self_left, ← mul_assoc, div_mul_cancel₀ _ hn.ne']
+  have hFenchel := inner_le_add_legendreTransformToReal (hfin q) p
   rw [hinner] at hFenchel
   apply (le_div_iff₀ hn).2
   have hCq : C ≤ ‖q‖ := (le_max_right 1 C).trans hq
   linarith [mul_le_mul_of_nonneg_right hAR (norm_nonneg q)]
 
-/-- The extended-real conjugate of the real Legendre transform of a lower semicontinuous convex
-function with finite conjugate recovers the original function, coerced to `EReal`. -/
-theorem fenchelConjugate_coe_legendreTransform [CompleteSpace E] (hH : ConvexOn ℝ univ H)
-    (hlsc : LowerSemicontinuous H)
-    (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    fenchelConjugate (innerₗ E) (fun q ↦ (legendreTransform H q : EReal)) =
-      fun p ↦ (H p : EReal) := by
-  have hep : Convex ℝ {p : E × ℝ | (H p.1 : EReal) ≤ p.2} := by
-    simpa only [EReal.coe_le_coe_iff, mem_univ, true_and] using
-      (convexOn_iff_convex_epigraph.1 hH)
-  have hcoe : (fun q ↦ (legendreTransform H q : EReal)) =
-      fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) :=
-    funext fun q ↦ coe_legendreTransform (hfin q)
-  have hls : LowerSemicontinuous (fun p ↦ (H p : EReal)) :=
-    continuous_coe_real_ereal.comp_lowerSemicontinuous hlsc
-      fun _ _ hab ↦ EReal.coe_le_coe_iff.2 hab
-  rw [hcoe, fenchelConjugate_innerₗ_fenchelConjugate_innerₗ hep hls
-    (fun x ↦ EReal.coe_ne_bot (H x))]
-
-/-- The real Legendre transform is involutive on lower semicontinuous convex functions with
-finite conjugate, on a complete real inner product space. -/
-theorem legendreTransform_legendreTransform [CompleteSpace E] (hH : ConvexOn ℝ univ H)
-    (hlsc : LowerSemicontinuous H)
-    (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
-    legendreTransform (legendreTransform H) = H := by
-  funext p
-  rw [legendreTransform_apply, fenchelConjugate_coe_legendreTransform hH hlsc hfin,
-    EReal.toReal_coe]
-
-/-- For a lower semicontinuous convex function with finite conjugate, real Fenchel–Young
-equality also characterizes the subgradients of the real Legendre transform. -/
-theorem add_legendreTransform_eq_inner_iff_mem_subdifferential_legendreTransform [CompleteSpace E]
-    (hH : ConvexOn ℝ univ H) (hlsc : LowerSemicontinuous H)
-    (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) (p q : E) :
-    H p + legendreTransform H q = ⟪p, q⟫_ℝ ↔
-      p ∈ subdifferential (innerₗ E) (fun y ↦ (legendreTransform H y : EReal)) q := by
-  have hfin' : fenchelConjugate (innerₗ E) (fun y ↦ (legendreTransform H y : EReal)) p ≠ ⊤ := by
-    rw [fenchelConjugate_coe_legendreTransform hH hlsc hfin]
-    exact EReal.coe_ne_top _
-  rw [← add_legendreTransform_eq_inner_iff_mem_subdifferential hfin',
-    legendreTransform_legendreTransform hH hlsc hfin, add_comm, real_inner_comm q p]
-
 /-- The half squared norm is its own Legendre transform. -/
-@[simp]
-theorem legendreTransform_norm_sq_div_two (q : E) :
-    legendreTransform (fun p : E ↦ ‖p‖ ^ 2 / 2) q = ‖q‖ ^ 2 / 2 := by
+@[simp↓]
+theorem legendreTransformToReal_norm_sq_div_two (q : E) :
+    legendreTransformToReal (fun p : E ↦ ‖p‖ ^ 2 / 2) q = ‖q‖ ^ 2 / 2 := by
   have hmax : IsMaxOn (fun p : E ↦ ⟪p, q⟫_ℝ - ‖p‖ ^ 2 / 2) univ q :=
     isMaxOn_univ_iff.2 fun p ↦ by
       have h := sq_nonneg ‖p - q‖
       rw [norm_sub_sq_real] at h
       rw [real_inner_self_eq_norm_sq]
       linarith
-  rw [legendreTransform_eq_of_isMaxOn hmax, real_inner_self_eq_norm_sq]
+  rw [hmax.legendreTransformToReal_eq, real_inner_self_eq_norm_sq]
   ring
 
 end TauCeti
