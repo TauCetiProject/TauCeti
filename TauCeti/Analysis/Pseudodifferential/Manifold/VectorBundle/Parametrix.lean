@@ -32,13 +32,13 @@ fibrewise inverse of a smooth homogeneous symbol bijective at nonzero covectors 
 scalar statement is
 `TauCeti.IsClassicalElliptic.inv_classicalPrincipalSymbol_mem_homogeneousCotangentSymbols`.
 
-**Parametrices.** On a compact manifold every smooth homogeneous `Hom(F, E)`-valued symbol is a
+**Parametrices.** On a σ-compact manifold every smooth homogeneous `Hom(F, E)`-valued symbol is a
 principal symbol (`TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`), so there is an
 operator `Q₀` of order `-m` with principal symbol `σ_m(P)⁻¹`
 (`TauCeti.IsSectionClassicalElliptic.exists_sectionClassicalPrincipalSymbol_comp_eq_id`). The
 principal symbols of `P Q₀` and `Q₀ P` are those of the identities, so `P Q₀ = 1 - R` and
-`Q₀ P = 1 - L` with `R` and `L` of order `-1`. The Neumann series on a bundle
-(`exists_forall_one_sub_mul_sub_one_mem_sectionClassicalPseudodifferentialOperators`) inverts
+`Q₀ P = 1 - L` with `R` and `L` of order `-1`. On a compact manifold, the Neumann series on a
+bundle (`exists_forall_one_sub_mul_sub_one_mem_sectionClassicalPseudodifferentialOperators`) inverts
 `1 - R` and `1 - L` modulo operators of every order `-N`, by operators `S` and `S'`. Then
 `Q = Q₀ S` is a right parametrix and `Q' = S' Q₀` a left parametrix, and they agree modulo order
 `-∞`, since `Q' - Q = Q' (1 - P Q) + (Q' P - 1) Q`. So `Q` is a two-sided parametrix:
@@ -88,7 +88,7 @@ Dually, the parametrices of `P` only depend on `P` modulo operators of order `-�
   the inverse principal symbol of an elliptic operator between bundles is a smooth positively
   homogeneous `Hom(F, E)`-valued symbol of degree `-m`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionClassicalPrincipalSymbol_comp_eq_id`: on a
-  compact manifold, it is the principal symbol of an operator of order `-m`.
+  σ-compact manifold, it is the principal symbol of an operator of order `-m`.
 * `IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`:
   on a compact manifold, an elliptic operator between bundles has a two-sided parametrix of order
   `-m` modulo operators of every order `-N`.
@@ -247,12 +247,12 @@ theorem IsSectionClassicalElliptic.exists_mem_sectionHomogeneousCotangentSymbols
     sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols fun x ξ hξ ↦
       isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x) ξ hξ
 
-/-- **Quantizing the inverse principal symbol.** On a compact manifold, an elliptic operator
+/-- **Quantizing the inverse principal symbol.** On a σ-compact manifold, an elliptic operator
 `P : Γ(E) → Γ(F)` of order `m` has an operator `Q : Γ(F) → Γ(E)` of order `-m` whose principal
 symbol is the fibrewise inverse of that of `P`: `σ_{-m}(Q)(x, ξ) ∘ σ_m(P)(x, ξ) = 1` and
 `σ_m(P)(x, ξ) ∘ σ_{-m}(Q)(x, ξ) = 1` at every nonzero covector `ξ ∈ T*ₓM`. -/
 theorem IsSectionClassicalElliptic.exists_sectionClassicalPrincipalSymbol_comp_eq_id
-    [CompactSpace M] (hPe : IsSectionClassicalElliptic m P) :
+    [SigmaCompactSpace M] (hPe : IsSectionClassicalElliptic m P) :
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators (V := W) (E := F) (W := V) (F := E) (-m),
       ∀ x ξ, ξ ≠ 0 →
         sectionClassicalPrincipalSymbol (-m) Q x ξ ∘ₗ sectionClassicalPrincipalSymbol m P x ξ =

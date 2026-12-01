@@ -416,6 +416,22 @@ theorem value_succ (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     value (k + 1) u = value k (lowerOrder k u) :=
   (rfl)
 
+/-- A function agreeing almost everywhere with the value of an element of `W^{k+1,p}(Ω)` agrees
+almost everywhere with the value of an element of `W^{k,p}(Ω)`, its lower-order part. -/
+theorem exists_value_ae_eq_of_succ {k : ℕ} {ν : Measure E} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p (k + 1), (value (k + 1) u : E → ℝ) =ᵐ[ν] f) :
+    ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[ν] f :=
+  let ⟨u, hu⟩ := h
+  ⟨lowerOrder k u, by rwa [← value_succ]⟩
+
+/-- A function agreeing almost everywhere on `Ω` with the value of an element of `W^{k,p}(Ω)` lies
+in `Lᵖ(Ω)`. -/
+theorem memLp_of_exists_value_ae_eq {k : ℕ} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    MemLp f p (mu.restrict Omega) :=
+  let ⟨u, hu⟩ := h
+  (Lp.memLp (value k u)).ae_eq hu
+
 /-- Convergence in `W^{k,p}(Ω)` gives convergence of the values in `Lᵖ(Ω)`. -/
 theorem tendsto_value {α : Type*} {l : Filter α} {k : ℕ} {u : α → Wkp mu Omega p k}
     {v : Wkp mu Omega p k} (h : Filter.Tendsto u l (nhds v)) :
