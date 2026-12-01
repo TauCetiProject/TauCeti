@@ -205,6 +205,32 @@ noncomputable abbrev smallEtalePushforwardComp (f : X ⟶ Y) (g : Y ⟶ Z) (A : 
   (Functor.sheafPushforwardContinuousComp' (smallEtaleBaseChangeComp f g).symm A
     (smallEtaleTopology Z) (smallEtaleTopology Y) (smallEtaleTopology X)).symm
 
+/-- On sections over `V : Z.Etale`, the comparison `smallEtalePushforwardComp` is restriction along
+the inverse of the iterated base-change comparison `smallEtaleBaseChangeComp`. -/
+theorem smallEtalePushforwardComp_hom_app_hom_app (f : X ⟶ Y) (g : Y ⟶ Z) (A : Type*)
+    [Category* A] (F : Sheaf (smallEtaleTopology X) A) (V : Z.Etale) :
+    ((f.smallEtalePushforwardComp g A).hom.app F).hom.app (Opposite.op V) =
+      F.obj.map ((smallEtaleBaseChangeComp f g).inv.app V).op := by
+  -- After unfolding the abbrev and `Iso.symm`, Mathlib's `simps` lemma for
+  -- `sheafPushforwardContinuousComp'` produces the right-hand side as a term. The two sides
+  -- then differ only in how the endpoints of the morphism are written: on the left as sections
+  -- of `(f ≫ g)_* F` and `g_* (f_* F)`, on the right as sections of `F`. These objects agree
+  -- by unfolding `smallEtalePushforward` and `Functor.comp_obj`, so `rfl` closes the goal.
+  simp only [smallEtalePushforwardComp, Iso.symm_hom,
+    Functor.sheafPushforwardContinuousComp'_inv_app_hom_app]
+  rfl
+
+/-- On sections over `V : Z.Etale`, the inverse of `smallEtalePushforwardComp` is restriction along
+the iterated base-change comparison `smallEtaleBaseChangeComp`. -/
+theorem smallEtalePushforwardComp_inv_app_hom_app (f : X ⟶ Y) (g : Y ⟶ Z) (A : Type*)
+    [Category* A] (F : Sheaf (smallEtaleTopology X) A) (V : Z.Etale) :
+    ((f.smallEtalePushforwardComp g A).inv.app F).hom.app (Opposite.op V) =
+      F.obj.map ((smallEtaleBaseChangeComp f g).hom.app V).op := by
+  -- As in `smallEtalePushforwardComp_hom_app_hom_app`, with the endpoints exchanged.
+  simp only [smallEtalePushforwardComp, Iso.symm_inv,
+    Functor.sheafPushforwardContinuousComp'_hom_app_hom_app]
+  rfl
+
 /-- Equal scheme morphisms induce naturally isomorphic direct image functors on small étale
 sheaves. -/
 noncomputable abbrev smallEtalePushforwardCongr {f f' : X ⟶ Y} (h : f = f')
@@ -272,6 +298,30 @@ noncomputable abbrev smallEtalePullbackComp (f : X ⟶ Y) (g : Y ⟶ Z) (A : Typ
   (Functor.sheafPullbackComp' (smallEtaleBaseChangeComp f g).symm A
     (smallEtaleTopology Z) (smallEtaleTopology Y) (smallEtaleTopology X)).symm
 
+/-- The conjugate of the inverse-image composition comparison is the inverse of the direct-image
+composition comparison. -/
+theorem conjugateEquiv_smallEtalePullbackComp_hom (f : X ⟶ Y) (g : Y ⟶ Z) (A : Type*)
+    [Category* A] [(f.smallEtalePushforward A).IsRightAdjoint]
+    [(g.smallEtalePushforward A).IsRightAdjoint]
+    [((f ≫ g).smallEtalePushforward A).IsRightAdjoint] :
+    conjugateEquiv ((g.smallEtaleAdjunction A).comp (f.smallEtaleAdjunction A))
+        ((f ≫ g).smallEtaleAdjunction A) (f.smallEtalePullbackComp g A).hom =
+      (f.smallEtalePushforwardComp g A).inv :=
+  Functor.conjugateEquiv_sheafPullbackComp'_inv (smallEtaleBaseChangeComp f g).symm A _ _ _
+
+/-- The conjugate of the inverse of the inverse-image composition comparison is the
+direct-image composition comparison. -/
+theorem conjugateEquiv_smallEtalePullbackComp_inv (f : X ⟶ Y) (g : Y ⟶ Z) (A : Type*)
+    [Category* A] [(f.smallEtalePushforward A).IsRightAdjoint]
+    [(g.smallEtalePushforward A).IsRightAdjoint]
+    [((f ≫ g).smallEtalePushforward A).IsRightAdjoint] :
+    conjugateEquiv ((f ≫ g).smallEtaleAdjunction A)
+        ((g.smallEtaleAdjunction A).comp (f.smallEtaleAdjunction A))
+        (f.smallEtalePullbackComp g A).inv =
+      (f.smallEtalePushforwardComp g A).hom :=
+  congrArg Iso.inv (Iso.ext (f.conjugateEquiv_smallEtalePullbackComp_hom g A) :
+    conjugateIsoEquiv _ _ (f.smallEtalePullbackComp g A) = (f.smallEtalePushforwardComp g A).symm)
+
 /-- Equal scheme morphisms induce naturally isomorphic inverse image functors on small étale
 sheaves. -/
 noncomputable abbrev smallEtalePullbackCongr {f f' : X ⟶ Y} (h : f = f')
@@ -332,28 +382,14 @@ theorem conjugateEquiv_smallEtalePullbackSquareIso_hom (h : f' ≫ g = g' ≫ f)
   have := g'.isRightAdjoint_smallEtalePushforward_comp f A
   let adjF := (f' ≫ g).smallEtaleAdjunction A
   let adjG := (g' ≫ f).smallEtaleAdjunction A
-  let adjF' := (g.smallEtaleAdjunction A).comp (f'.smallEtaleAdjunction A)
-  let adjG' := (f.smallEtaleAdjunction A).comp (g'.smallEtaleAdjunction A)
-  have h₁ : conjugateEquiv adjF' adjF (f'.smallEtalePullbackComp g A).hom =
-      (f'.smallEtalePushforwardComp g A).inv :=
-    Functor.conjugateEquiv_sheafPullbackComp'_inv
-      (smallEtaleBaseChangeComp f' g).symm A _ _ _
-  have h₁' : conjugateEquiv adjF adjF' (f'.smallEtalePullbackComp g A).inv =
-      (f'.smallEtalePushforwardComp g A).hom :=
-    congrArg Iso.inv (Iso.ext h₁ :
-      conjugateIsoEquiv adjF' adjF (f'.smallEtalePullbackComp g A) =
-        (f'.smallEtalePushforwardComp g A).symm)
   have h₂ : conjugateEquiv adjG adjF (smallEtalePullbackCongr h A).hom =
       (smallEtalePushforwardCongr h.symm A).hom := by
     rw [smallEtalePushforwardCongr, smallEtaleBaseChangeCongr_symm]
     exact Functor.conjugateEquiv_sheafPullbackIso_hom (smallEtaleBaseChangeCongr h) A _ _
-  have h₃ : conjugateEquiv adjG' adjG (g'.smallEtalePullbackComp f A).hom =
-      (g'.smallEtalePushforwardComp f A).inv :=
-    Functor.conjugateEquiv_sheafPullbackComp'_inv
-      (smallEtaleBaseChangeComp g' f).symm A _ _ _
   rw [smallEtalePullbackSquareIso_def]
   rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ← conjugateEquiv_comp _ adjF _,
-    ← conjugateEquiv_comp _ adjG _, h₁', h₂, h₃, Category.assoc]
+    ← conjugateEquiv_comp _ adjG _, conjugateEquiv_smallEtalePullbackComp_inv, h₂,
+    conjugateEquiv_smallEtalePullbackComp_hom, Category.assoc]
 
 end CommSq
 
@@ -479,6 +515,13 @@ variable {S : Scheme.{u}} (U : S.Etale) (A : Type*) [Category* A]
 instance isRightAdjoint_hom_smallEtalePushforward :
     (U.hom.smallEtalePushforward A).IsRightAdjoint :=
   Hom.isRightAdjoint_smallEtalePushforward_of_etale (U.hom : U.left ⟶ S) A
+
+/-- For an étale `S`-scheme `U : S.Etale` and `g : S ⟶ T` whose direct image has a left adjoint,
+direct image along `U.hom ≫ g` has a left adjoint. -/
+instance isRightAdjoint_hom_comp_smallEtalePushforward {T : Scheme.{u}} (g : S ⟶ T)
+    [(g.smallEtalePushforward A).IsRightAdjoint] :
+    ((U.hom ≫ g).smallEtalePushforward A).IsRightAdjoint :=
+  Hom.isRightAdjoint_smallEtalePushforward_comp (Y := S) U.hom g A
 
 /-- For an étale `S`-scheme `U : S.Etale`, inverse image `U.hom.smallEtalePullback A` agrees
 naturally with restricting sheaves on `S.Etale` to `CategoryTheory.Over U` and transporting across
