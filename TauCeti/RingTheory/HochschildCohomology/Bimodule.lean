@@ -10,7 +10,10 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.Algebra.Central.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Subalgebra.Center
 
 /-!
 # Hochschild cohomology with coefficients in a bimodule
@@ -76,6 +79,9 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   coboundaries.
 * `TauCeti.mem_hochschildBimoduleCocycles_zero_iff`: the degree-zero cocycles are the central
   elements.
+* `TauCeti.map_hochschildBimoduleCocycles_zero_self`: with coefficients in `A`, the degree-zero
+  cocycles are the centre of `A`, so they are one-dimensional for a central algebra with faithful
+  scalars (`TauCeti.finrank_hochschildBimoduleCocycles_zero_self_of_isCentral`).
 * `TauCeti.mem_hochschildBimoduleCocycles_one_iff`: the degree-one cocycles are the derivations.
 * `TauCeti.mem_hochschildBimoduleCocycles_two_iff`: the degree-two cocycle identity, explicitly.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
@@ -214,6 +220,31 @@ theorem mem_hochschildBimoduleCoboundaries_one_iff
     simpa only [ha] using (hm (a 0)).symm
 
 end Cocycles
+
+section Center
+
+variable (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A]
+
+/-- With coefficients in `A` itself, the values of the degree-zero Hochschild cocycles are the
+centre of `A`. -/
+theorem map_hochschildBimoduleCocycles_zero_self :
+    (hochschildBimoduleCocycles R A A 0).map (MultilinearMap.constLinearEquivOfIsEmpty R
+      (RingHom.id R) (fun _ : Fin 0 ↦ A) A).symm.toLinearMap =
+      Subalgebra.toSubmodule (Subalgebra.center R A) := by
+  ext m
+  rw [Submodule.mem_map_equiv, mem_hochschildBimoduleCocycles_zero_iff,
+    Subalgebra.mem_toSubmodule, Subalgebra.mem_center_iff]
+  simp [eq_comm]
+
+/-- The degree-zero Hochschild cocycles of a central algebra with faithful scalars, with
+coefficients in itself, are one-dimensional: they are its centre. -/
+theorem finrank_hochschildBimoduleCocycles_zero_self_of_isCentral [FaithfulSMul R A]
+    [Algebra.IsCentral R A] : Module.finrank R (hochschildBimoduleCocycles R A A 0) = 1 := by
+  rw [← LinearEquiv.finrank_map_eq (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R)
+    (fun _ : Fin 0 ↦ A) A).symm, map_hochschildBimoduleCocycles_zero_self]
+  exact finrank_center_of_isCentral R A
+
+end Center
 
 section Cosimplicial
 

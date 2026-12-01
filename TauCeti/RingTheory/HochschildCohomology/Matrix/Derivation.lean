@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.HochschildCohomology.Separable
+import Mathlib.Algebra.Central.Basic
 import Mathlib.Algebra.Central.Matrix
-import TauCeti.Algebra.Subalgebra.Center
 import TauCeti.LinearAlgebra.Matrix.Derivation
 
 /-!
@@ -17,7 +17,8 @@ For a commutative ring `K`, the degree-one Hochschild cocycles of `Matrix ι ι 
 in itself are its derivations. The matrix algebra is separable, so they are all inner
 (`TauCeti.IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_range`), and
 `m ↦ (a ↦ a m - m a)` identifies them with the inner derivations `ad(Matrix ι ι K)`. The
-degree-zero cocycles are the centre, the scalar matrices.
+degree-zero cocycles are the centre, the scalar matrices
+(`TauCeti.finrank_hochschildBimoduleCocycles_zero_self_of_isCentral`).
 
 ## Main results
 
@@ -36,20 +37,11 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable (K ι : Type*) [Fintype ι] [DecidableEq ι] [CommRing K]
 
 /-- The centre of `Matrix ι ι K` for nonempty `ι`, as the degree-zero Hochschild cocycles, is
-one-dimensional. -/
+one-dimensional: the matrix algebra is central (`Algebra.IsCentral.matrix`). -/
 theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
-    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 0) = 1 := by
-  let c := (MultilinearMap.constLinearEquivOfIsEmpty K (RingHom.id K)
-    (fun _ : Fin 0 ↦ Matrix ι ι K) (Matrix ι ι K)).symm
-  have hc : (hochschildBimoduleCocycles K _ _ 0).map c.toLinearMap =
-      Subalgebra.toSubmodule (Subalgebra.center K (Matrix ι ι K)) := by
-    ext m
-    rw [Submodule.mem_map_equiv, mem_hochschildBimoduleCocycles_zero_iff,
-      Subalgebra.mem_toSubmodule, Subalgebra.mem_center_iff]
-    simp [c, eq_comm]
+    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 0) = 1 :=
   have : FaithfulSMul K (Matrix ι ι K) := inferInstanceAs (FaithfulSMul K (ι → ι → K))
-  rw [← c.finrank_map_eq, hc]
-  exact finrank_center_of_isCentral K (Matrix ι ι K)
+  finrank_hochschildBimoduleCocycles_zero_self_of_isCentral K (Matrix ι ι K)
 
 variable [Nontrivial K]
 
