@@ -255,7 +255,7 @@ private lemma integrable_smul_charProd_stopSq
 /-! ### The pointwise estimate -/
 
 /-- **The product factorization of a row.** If `|t| maxⱼ |X n j| ≤ 1`, the integrand
-`exp (i t Sₙ) - Tₙ c` of the stopped row, with `c = exp (-t² σ² / 2)`, is bounded by
+`exp (i t Sₙ) - Tₙ exp (-t² σ² / 2)` of the row stopped at level `c` is bounded by
 `|t| maxⱼ |X n j| t² Vₙ + |Tₙ| (t² / 2) |Vₙ - σ²|`, where `Vₙ` is the sum of squares. -/
 private lemma norm_exp_sub_charProd_mul_le (c : ℝ) {t σ2 : ℝ} (hσ : 0 ≤ σ2) {n : ℕ} {ω : Ω}
     (ht : |t| * rowMax k X n ω ≤ 1) :
@@ -296,8 +296,8 @@ private lemma norm_exp_sub_charProd_mul_le (c : ℝ) {t σ2 : ℝ} (hσ : 0 ≤ 
   gcongr
 
 /-- On the event where the row maximum is below `η`, the sum of squares is within `δ ≤ 1` of `σ²`
-and the product is below `L`, the row is not stopped, and the integrand `exp (i t Sₙ) - Tₙ c` is
-at most `|t| ^ 3 (σ² + 1) η + L t² δ`. -/
+and the product is below `L`, the row is not stopped, and the integrand
+`exp (i t Sₙ) - Tₙ exp (-t² σ² / 2)` is at most `|t| ^ 3 (σ² + 1) η + L t² δ`. -/
 private lemma norm_exp_sub_charProd_mul_le_of_good {σ2 : ℝ≥0} {t η δ L : ℝ} {n : ℕ} {ω : Ω}
     (hη : |t| * η ≤ 1) (hδ : δ ≤ 1) (hM : rowMax k X n ω < η)
     (hV : |∑ j ∈ range (k n), X n j ω ^ 2 - σ2| < δ)
