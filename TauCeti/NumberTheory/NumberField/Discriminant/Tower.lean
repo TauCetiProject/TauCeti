@@ -24,7 +24,7 @@ The formulas use the discriminant tower formula
   factor in a tower.
 * `TauCeti.NumberField.rootDiscr_mem_Icc_of_natCast_mem_differentIdeal`: bounds on the root
   discriminant when the different contains a positive integer.
-* `NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top`: if
+* `TauCeti.NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 K) (𝓞 L) = ⊤`, then `|discr L| = |discr K| ^ Module.finrank K L`.
 -/
 
@@ -81,7 +81,7 @@ end TauCeti.NumberField
 
 /-- If an extension `L / K` of number fields has trivial relative different, then
 `|discr L| = |discr K| ^ Module.finrank K L`. -/
-theorem NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top
+theorem TauCeti.NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top
     {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
     (hd : differentIdeal (𝓞 K) (𝓞 L) = ⊤) :
     |NumberField.discr L| = |NumberField.discr K| ^ Module.finrank K L := by

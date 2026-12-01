@@ -60,7 +60,7 @@ different over its maximal real subfield. -/
 theorem NumberField.IsCMField.differentIdeal_eq_top_of_isUnit_sub_ringOfIntegersComplexConj
     {y : 𝓞 E} (hy : IsUnit (y - NumberField.IsCMField.ringOfIntegersComplexConj E y)) :
     differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤ :=
-  NumberField.differentIdeal_eq_top_of_isUnit_sub_mapAlgEquiv hy
+  TauCeti.NumberField.differentIdeal_eq_top_of_isUnit_sub_mapAlgEquiv hy
 
 /-- If `𝓞 E` contains a unit `i` with `ringOfIntegersComplexConj E i = -i` and an element `β` with
 `β + ringOfIntegersComplexConj E β = 1`, then `E` has trivial relative different over its maximal
@@ -70,7 +70,7 @@ theorem NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplex
     (hi_conj : NumberField.IsCMField.ringOfIntegersComplexConj E i = -i)
     (hβ : β + NumberField.IsCMField.ringOfIntegersComplexConj E β = 1) :
     differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤ :=
-  NumberField.differentIdeal_eq_top_of_add_mapAlgEquiv_eq_one hi hi_conj hβ
+  TauCeti.NumberField.differentIdeal_eq_top_of_add_mapAlgEquiv_eq_one hi hi_conj hβ
 
 /-- If a CM field `E` has trivial relative different over its maximal real subfield, then the
 absolute value of the discriminant of `E` equals the square of the discriminant of its maximal real
@@ -78,6 +78,6 @@ subfield. -/
 theorem NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top
     (hd : differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤) :
     |NumberField.discr E| = NumberField.discr (NumberField.maximalRealSubfield E) ^ 2 :=
-  NumberField.abs_discr_eq_discr_sq_of_differentIdeal_eq_top hd
+  TauCeti.NumberField.abs_discr_eq_discr_sq_of_differentIdeal_eq_top hd
 
 end CMField
