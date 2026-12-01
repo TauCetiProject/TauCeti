@@ -112,7 +112,7 @@ theorem hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
         (Submonoid.mem_center_iff.mpr fun _ ↦ mul_comm _ _), mul_one]
   have hclass : Nat.card (ConjClasses.mk (e.symm (σ, τ))).carrier =
       Nat.card (ConjClasses.mk σ).carrier := by
-    rw [← hprod, ← MulEquiv.conjClassesEquiv_mk, MulEquiv.card_carrier_conjClassesEquiv]
+    rw [MulEquiv.card_carrier_mk_apply, hprod]
   have hcard : Nat.card Gal(M/K) = Nat.card Gal(L/K) * Nat.totient m := by
     rw [Nat.card_congr e.toEquiv, Nat.card_prod, Nat.card_eq_fintype_card (α := (ZMod m)ˣ),
       ZMod.card_units_eq_totient]

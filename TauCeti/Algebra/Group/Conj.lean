@@ -82,6 +82,8 @@ conjugation action.
   multiplicative automorphisms acting on conjugacy classes.
 * `MulEquiv.ncard_carrier_conjClassesEquiv` and `MulEquiv.card_carrier_conjClassesEquiv`: that
   equivalence preserves the size of a class, in `Set.ncard` and in `Nat.card` form.
+* `MulEquiv.ncard_carrier_mk_apply` and `MulEquiv.card_carrier_mk_apply`: a multiplicative
+  equivalence preserves the size of the conjugacy class of an element.
 * `MulEquiv.isConj_apply_iff`: a multiplicative equivalence preserves and reflects conjugacy.
 * `MulAut.smul_conjClasses_mk`: an automorphism acts on a conjugacy class by
   mapping its representative; inner automorphisms fix every class.
@@ -625,6 +627,22 @@ to `(e.conjClassesEquiv C).carrier.ncard`; that normalized form is
 theorem card_carrier_conjClassesEquiv (e : M ≃* N) (C : ConjClasses M) :
     Nat.card (e.conjClassesEquiv C).carrier = Nat.card C.carrier :=
   ncard_carrier_conjClassesEquiv e C
+
+/-- A multiplicative equivalence preserves the size of the conjugacy class of an element. This is
+the form `MulEquiv.ncard_carrier_conjClassesEquiv` takes after `MulEquiv.conjClassesEquiv_mk`
+rewrites `e.conjClassesEquiv (ConjClasses.mk a)`. See `MulEquiv.card_carrier_mk_apply` for the
+`Nat.card` form. -/
+@[simp]
+theorem ncard_carrier_mk_apply (e : M ≃* N) (a : M) :
+    (ConjClasses.mk (e a)).carrier.ncard = (ConjClasses.mk a).carrier.ncard := by
+  rw [← conjClassesEquiv_mk, ncard_carrier_conjClassesEquiv]
+
+/-- A multiplicative equivalence preserves the size of the conjugacy class of an element, in
+`Nat.card` form; the `Set.ncard` form is `MulEquiv.ncard_carrier_mk_apply`. Not `@[simp]`, for the
+same reason as `MulEquiv.card_carrier_conjClassesEquiv`. -/
+theorem card_carrier_mk_apply (e : M ≃* N) (a : M) :
+    Nat.card (ConjClasses.mk (e a)).carrier = Nat.card (ConjClasses.mk a).carrier :=
+  ncard_carrier_mk_apply e a
 
 end MulEquiv
 
