@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Inclusion
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Embedding
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Sobolev.Morrey.Exponent
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 
 /-!
 # Morrey's embedding for Sobolev sections of every order
@@ -32,6 +34,15 @@ dimension and every order, under Morrey's condition `k p > n`:
   (`TauCeti.SobolevSection.exists_forall_holderOnWith_coord_toSection_of_mul_eq`); the Lipschitz
   endpoint `β = 1` is not claimed, and fails in general. In dimension `2` this applies to
   `W^{2,2}(V)`.
+* **The Hölder space of sections.** In both cases the chart expressions are bounded and Hölder on
+  the whole chart images, of every finite bundle atlas `B`: the continuous representative lies in
+  the Hölder space `C^{0,α}(V)` of `TauCeti.HolderSection`
+  (`TauCeti.SobolevSection.memHolderSection_toSection_of_mul_lt_of_lt_mul`,
+  `TauCeti.SobolevSection.memHolderSection_toSection_of_mul_eq`), and sending an element to its
+  continuous representative is a bounded operator `W^{k,p}(V) → C^{0,α}(V)`
+  (`TauCeti.SobolevSection.toHolderSectionL`), compact into `C^{0,β}(V)` for `β < α`
+  (`TauCeti.SobolevSection.isCompactOperator_inclusionL_comp_toHolderSectionL`). In dimension `3`,
+  `W^{2,2}(V) → C^{0,1/2}(V)`.
 
 The proofs reduce to order one. If `p ≤ n`, the Sobolev embedding
 `W^{k+1,p₀}(V) → W^{k,q}(V)`, `1/q + 1/n = 1/p₀`, for an exponent `p₀ ≤ p` that is `p` itself
@@ -45,7 +56,13 @@ representatives transfer back along maps keeping the chart data
 Morrey exponent `1 - n/q = k - n/p`, so the order-one Hölder bound
 `TauCeti.SobolevSection.exists_forall_holderOnWith_coord_toSection` applies. At the integer
 margin, lowering `p` to `p₀ = n / (k - β)` reaches the exponent `k - n/p₀ = β`. The exponent
-arithmetic is in `TauCeti.Analysis.Sobolev.Morrey.Exponent`.
+arithmetic is in `TauCeti.Analysis.Sobolev.Morrey.Exponent`. Hölder bounds on compact subsets of
+the chart images give `C^{0,α}` readings in every atlas because every point of the compact closure
+of a chart image is covered, after a smooth change of chart and frame, by a small closed ball
+inside the image of another chart
+(`TauCeti.FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact`).
+The operator into `C^{0,α}(V)` is bounded by the closed graph theorem: the readings at a point of
+the continuous representative and of an element of `C^{0,α}(V)` depend continuously on the element.
 
 ## Main results
 
@@ -55,6 +72,14 @@ arithmetic is in `TauCeti.Analysis.Sobolev.Morrey.Exponent`.
   Hölder bound with exponent `k - n/p` for `(k - 1) p < n < k p`.
 * `TauCeti.SobolevSection.exists_forall_holderOnWith_coord_toSection_of_mul_eq`: Hölder bounds
   with every exponent `β < 1` for `(k - 1) p = n`.
+* `TauCeti.SobolevSection.toHolderSectionL`: the bounded operator `W^{k,p}(V) → C^{m,α}(V)` when
+  every continuous representative lies in `C^{m,α}(V)`, and
+  `TauCeti.SobolevSection.isCompactOperator_inclusionL_comp_toHolderSectionL`: it is compact into
+  `C^{0,β}(V)` for `β < α`.
+* `TauCeti.SobolevSection.memHolderSection_toSection_of_mul_lt_of_lt_mul`: the continuous
+  representatives lie in `C^{0,α}(V)`, `α = k - n/p`, for `(k - 1) p < n < k p`.
+* `TauCeti.SobolevSection.memHolderSection_toSection_of_mul_eq`: they lie in `C^{0,β}(V)` for
+  every `β < 1` when `(k - 1) p = n`.
 
 ## References
 
@@ -187,6 +212,150 @@ example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 2) {β : ℝ≥0} 
       HolderOnWith (C * ‖w‖₊) β (A.coord i (toSection w)) K :=
   exists_forall_holderOnWith_coord_toSection_of_mul_eq (by norm_num) (by rw [hE]; norm_num) hβ0 hβ1
     i hK hKi
+
+/-! ### Morrey's embedding into the Hölder space of sections -/
+
+section HolderSection
+
+variable (B : FiniteBundleAtlas E M F V) {m : ℕ} {α : ℝ≥0}
+
+omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- The reading in a chart of `B` of the continuous representative, at a point of the domain of the
+chart, depends continuously on the element of `W^{k,p}(V)`. -/
+private theorem continuous_coord_chart_toSection (h : HasContinuousRepresentatives A μ p k)
+    {i : Fin B.n} {x : M} (hx : x ∈ B.dom i) :
+    Continuous fun w : SobolevSection A μ p k ↦ B.coord i (toSection w) (B.chart i x) := by
+  refine (((B.triv i).continuousLinearMapAt ℝ x).continuous.comp (evalL h x).continuous).congr
+    fun w ↦ ?_
+  rw [Function.comp_apply, evalL_apply, B.coord_chart _ hx,
+    (B.triv i).continuousLinearMapAt_apply_of_mem ℝ (B.dom_subset_baseSet i hx)]
+
+omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- The linear map underlying `TauCeti.SobolevSection.toHolderSectionL`. -/
+private def toHolderSectionₗ (h : HasContinuousRepresentatives A μ p k)
+    (hs : ∀ w : SobolevSection A μ p k, B.MemHolderSection m α (toSection w)) :
+    SobolevSection A μ p k →ₗ[ℝ] HolderSection B m α where
+  toFun w := HolderSection.ofSection (toSection w) (hs w)
+  map_add' w v := HolderSection.ext <| by
+    rw [map_add, HolderSection.toSection_ofSection, HolderSection.toSection_ofSection,
+      HolderSection.toSection_ofSection, toSection_add h]
+  map_smul' c w := HolderSection.ext <| by
+    rw [map_smul, HolderSection.toSection_ofSection, HolderSection.toSection_ofSection,
+      RingHom.id_apply, toSection_smul h]
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+private theorem toSection_toHolderSectionₗ (h : HasContinuousRepresentatives A μ p k)
+    (hs : ∀ w : SobolevSection A μ p k, B.MemHolderSection m α (toSection w))
+    (w : SobolevSection A μ p k) :
+    HolderSection.toSection (toHolderSectionₗ B h hs w) = toSection w :=
+  HolderSection.toSection_ofSection _ _
+
+omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- **Sobolev sections of class `C^{m,α}` as a bounded operator.** If the continuous
+representative of every element of `W^{k,p}(V)` has `C^{m,α}` readings in the charts of a finite
+bundle atlas `B`, then sending an element to its continuous representative is a bounded operator
+`W^{k,p}(V) → C^{m,α}(V)` (`TauCeti.SobolevSection.toSection_toHolderSectionL`). -/
+def toHolderSectionL (h : HasContinuousRepresentatives A μ p k)
+    (hs : ∀ w : SobolevSection A μ p k, B.MemHolderSection m α (toSection w)) :
+    SobolevSection A μ p k →L[ℝ] HolderSection B m α where
+  toLinearMap := toHolderSectionₗ B h hs
+  -- Closed graph: the readings at a point of the continuous representative and of an element of
+  -- `C^{m,α}(V)` depend continuously on the element, and they determine the section.
+  cont := (toHolderSectionₗ B h hs).continuous_of_seq_closed_graph fun u w v hu hv ↦
+    HolderSection.ext <| funext fun x ↦ by
+      obtain ⟨i, hx⟩ := B.exists_mem_dom x
+      have h₁ : Filter.Tendsto (fun n ↦ B.coord i
+          (HolderSection.toSection (toHolderSectionₗ B h hs (u n))) (B.chart i x)) Filter.atTop
+          (nhds (B.coord i (toSection w) (B.chart i x))) := by
+        simpa only [Function.comp_def, toSection_toHolderSectionₗ] using
+          ((continuous_coord_chart_toSection B h hx).tendsto w).comp hu
+      have h₂ : Filter.Tendsto (fun n ↦ B.coord i
+          (HolderSection.toSection (toHolderSectionₗ B h hs (u n))) (B.chart i x)) Filter.atTop
+          (nhds (B.coord i (HolderSection.toSection v) (B.chart i x))) :=
+        ((HolderSection.continuous_coord_toSection (B.mem_image.2 ⟨x, hx, rfl⟩)).tendsto
+          v).comp hv
+      rw [toSection_toHolderSectionₗ]
+      exact B.eq_of_coord_chart_eq hx (tendsto_nhds_unique h₂ h₁)
+
+omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- The operator `TauCeti.SobolevSection.toHolderSectionL` sends an element of `W^{k,p}(V)` to its
+continuous representative. -/
+@[simp]
+theorem toSection_toHolderSectionL (h : HasContinuousRepresentatives A μ p k)
+    (hs : ∀ w : SobolevSection A μ p k, B.MemHolderSection m α (toSection w))
+    (w : SobolevSection A μ p k) :
+    HolderSection.toSection (toHolderSectionL B h hs w) = toSection w :=
+  toSection_toHolderSectionₗ B h hs w
+
+omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- **Compactness into Hölder spaces of sections of smaller exponent.** For `β < α`, the operator
+`TauCeti.SobolevSection.toHolderSectionL` into `C^{0,α}(V)` followed by the inclusion into
+`C^{0,β}(V)` is a compact operator, by the compactness of that inclusion
+(`TauCeti.HolderSection.isCompactOperator_inclusionL`). -/
+theorem isCompactOperator_inclusionL_comp_toHolderSectionL
+    (h : HasContinuousRepresentatives A μ p k)
+    (hs : ∀ w : SobolevSection A μ p k, B.MemHolderSection 0 α (toSection w)) {β : ℝ≥0}
+    (hβ : β < α) :
+    IsCompactOperator (HolderSection.inclusionL B hβ.le ∘L toHolderSectionL B h hs) :=
+  (HolderSection.isCompactOperator_inclusionL hβ).comp_clm _
+
+/-- **Morrey's embedding into the Hölder space of sections.** If `(k - 1) p < n < k p`, where `n`
+is the dimension, the continuous representative of every element of `W^{k,p}(V)` is of class
+`C^{0,α}` for the Morrey exponent `α = k - n / p`, in the charts of every finite bundle atlas `B`:
+its readings are bounded and `α`-Hölder on the whole chart images. With
+`TauCeti.SobolevSection.toHolderSectionL` this is a bounded operator `W^{k,p}(V) → C^{0,α}(V)`. -/
+theorem memHolderSection_toSection_of_mul_lt_of_lt_mul
+    (hk : ((k - 1 : ℕ) : ℝ≥0∞) * p < finrank ℝ E) (hkp : (finrank ℝ E : ℝ≥0∞) < k * p)
+    (w : SobolevSection A μ p k) :
+    B.MemHolderSection 0 ((k : ℝ≥0∞) - finrank ℝ E / p).toNNReal (toSection w) :=
+  FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact (A := A) (n := ∞) B
+    (toNNReal_natCast_sub_div_pos hkp)
+    (toNNReal_natCast_sub_div_le_one (zero_lt_one.trans_le Fact.out).ne' hk.le) (by simp)
+    fun i K hK hKi ↦
+      let ⟨C, hC⟩ :=
+        exists_forall_holderOnWith_coord_toSection_of_mul_lt_of_lt_mul (μ := μ) hk hkp i hK hKi
+      ⟨C * ‖w‖₊, hC w⟩
+
+/-- **Morrey's embedding into the Hölder space of sections at an integer margin.** If `1 < p` and
+`(k - 1) p = n`, where `n` is the dimension, so that the Morrey exponent `k - n / p` is `1`, then
+for every `0 < β < 1` the continuous representative of every element of `W^{k,p}(V)` is of class
+`C^{0,β}` in the charts of every finite bundle atlas `B`. -/
+theorem memHolderSection_toSection_of_mul_eq (hp : 1 < p)
+    (hkp : ((k - 1 : ℕ) : ℝ≥0∞) * p = finrank ℝ E) {β : ℝ≥0} (hβ0 : 0 < β) (hβ1 : β < 1)
+    (w : SobolevSection A μ p k) : B.MemHolderSection 0 β (toSection w) :=
+  FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact (A := A) (n := ∞) B hβ0 hβ1.le
+    (by simp) fun i K hK hKi ↦
+      let ⟨C, hC⟩ :=
+        exists_forall_holderOnWith_coord_toSection_of_mul_eq (μ := μ) hp hkp hβ0 hβ1 i hK hKi
+      ⟨C * ‖w‖₊, hC w⟩
+
+/-- **Check.** In dimension `3`, `W^{2,2}(V)` embeds continuously into the Hölder space
+`C^{0,1/2}(V)` of sections, for every finite bundle atlas `B`. -/
+example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 3) :
+    ∃ T : SobolevSection A μ 2 2 →L[ℝ] HolderSection B 0 (1 / 2),
+      ∀ w, HolderSection.toSection (T w) = toSection w := by
+  have hk : (((2 - 1 : ℕ) : ℝ≥0∞)) * 2 < finrank ℝ E := by rw [hE]; norm_num
+  have hkp : (finrank ℝ E : ℝ≥0∞) < (2 : ℕ) * 2 := by rw [hE]; norm_num
+  have hα : (((2 : ℕ) : ℝ≥0∞) - finrank ℝ E / 2).toNNReal = 1 / 2 := by
+    rw [hE]
+    norm_num [← NNReal.coe_inj, ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_sub_of_le,
+      ENNReal.div_le_iff, ENNReal.toReal_div]
+  have hs := memHolderSection_toSection_of_mul_lt_of_lt_mul (μ := μ) (A := A) B hk hkp
+  rw [hα] at hs
+  exact ⟨toHolderSectionL B (.of_finrank_lt_mul (by norm_num) hkp) hs,
+    toSection_toHolderSectionL B _ hs⟩
+
+/-- **Check.** In dimension `2`, the Morrey exponent of `W^{2,2}(V)` is the integer `1`, and
+`W^{2,2}(V)` embeds continuously into the Hölder space `C^{0,β}(V)` of sections for every
+`0 < β < 1`, for every finite bundle atlas `B`. -/
+example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 2) {β : ℝ≥0} (hβ0 : 0 < β) (hβ1 : β < 1) :
+    ∃ T : SobolevSection A μ 2 2 →L[ℝ] HolderSection B 0 β,
+      ∀ w, HolderSection.toSection (T w) = toSection w :=
+  ⟨toHolderSectionL B (.of_finrank_lt_mul (by norm_num) (by rw [hE]; norm_num))
+      (memHolderSection_toSection_of_mul_eq B (by norm_num) (by rw [hE]; norm_num) hβ0 hβ1),
+    toSection_toHolderSectionL B _ _⟩
+
+end HolderSection
 
 end SobolevSection
 
