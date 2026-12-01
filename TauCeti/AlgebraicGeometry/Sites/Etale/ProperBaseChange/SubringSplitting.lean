@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.AlgebraicGeometry.Spec
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import TauCeti.Algebra.Group.Submonoid.Defs
@@ -17,11 +18,9 @@ public import TauCeti.CategoryTheory.Preorder.MayerVietoris
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.RingTheory.Ideal.Prod
-import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Valuation.LocalSubring
-import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.AlgebraicGeometry.Sites.Etale.ProperBaseChange.LineCharts
@@ -50,9 +49,9 @@ Consequently:
 * `B₁ ⊓ B₂ = B` (`TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.inf_eq`);
 * the overlap `B₃ = integralClosure (Algebra.adjoin B.val {t, t⁻¹}) K = B₁ ⊔ B₂` is a localization
   of either chart away from `t` or `t⁻¹`
-  (`Units.isLocalization_away_integralClosure_adjoin_insert_inv`,
-  `Units.isLocalization_away_inv_integralClosure_adjoin_insert_inv`), and absolutely integrally
-  closed (`TauCeti.IsAbsolutelyIntegrallyClosed.integralClosure`);
+  (`TauCeti.absolutelyIntegrallyClosedSubrings.isLocalization_away_overlapChart`,
+  `TauCeti.absolutelyIntegrallyClosedSubrings.isLocalization_away_inv_overlapChart`), and
+  absolutely integrally closed (`TauCeti.IsAbsolutelyIntegrallyClosed.integralClosure`);
 * the spectra `Spec (B₁ / J B₁)` and `Spec (B₂ / J B₂)` cover `Spec (B / J B)`
   (`TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.mem_range_comap_or`);
 * any locally constant function on `Spec (B / J B)` pulling back to `0` on both charts is `0`
@@ -83,18 +82,20 @@ Consequently:
 * `TauCeti.absolutelyIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap`: every
   prime of `B / J B` lifts to every intermediate `B' ≤ V` for a dominating valuation subring `V`.
 * `TauCeti.absolutelyIntegrallyClosedSubrings.isSplitting_adjoinChart`,
+  `TauCeti.absolutelyIntegrallyClosedSubrings.isLocalization_away_adjoinChart_of_mul_one_sub`,
+  `TauCeti.absolutelyIntegrallyClosedSubrings.isLocalization_away_overlapChart`,
+  `TauCeti.absolutelyIntegrallyClosedSubrings.isLocalization_away_inv_overlapChart`,
   `TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.inf_eq`,
   `TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.mem_range_comap_or`,
   `TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.eq_zero_of_comap_eq_zero`,
   `TauCeti.absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExact`:
-  constructed splitting, spectral covering, gluing, Kummer surjectivity, and Mayer–Vietoris
-  exactness.
+  constructed splitting, chart localizations, spectral covering, gluing, Kummer surjectivity, and
+  Mayer–Vietoris exactness.
 
 ## Provenance
 
 Adapted from `New.Variety.absIntegrallyClosedSubrings`,
 `New.Variety.absIntegrallyClosedSubrings.quotientFunctor`,
-`New.Variety.IsAbsIntegrallyClosed.exists_notMem_and_inv_notMem`,
 `New.Variety.IsMayerVietorisExact`,
 `New.Variety.absIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap`,
 `New.Variety.absIntegrallyClosedSubrings.IsSplitting`, and
@@ -426,6 +427,107 @@ theorem overlapChart_val_eq_sup [IsAlgClosed K]
         (adjoinChart B t).val ⊔ (adjoinChart B t⁻¹).val)
       (adjoinChartGen B t⁻¹).property) n)
 
+/-- If `B ∈ absolutelyIntegrallyClosedSubrings γ` and `b * (1 - t) = 1` for `b : B.val` and
+`t : K`, then `adjoinChart B t` is the localization of `B.val` away from `b`. -/
+theorem isLocalization_away_adjoinChart_of_mul_one_sub [IsAlgClosed K]
+    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (b : B.val) (hb : (b : K) * (1 - t) = 1)
+    {hB₁ : B.val ≤ (adjoinChart B t).val} :
+    @IsLocalization.Away B.val _ b (adjoinChart B t).val _
+      (Subring.inclusion hB₁).toAlgebra := by
+  let : Algebra B.val (adjoinChart B t).val := (Subring.inclusion hB₁).toAlgebra
+  have hb_unit : IsUnit (B.val.subtype b) := isUnit_iff_exists_inv.mpr ⟨1 - t, hb⟩
+  let φ : Localization.Away b →+* K := IsLocalization.Away.lift b hb_unit
+  have hφ_alg : ∀ r : B.val, φ (algebraMap B.val (Localization.Away b) r) = r :=
+    IsLocalization.Away.lift_eq b hb_unit
+  have hφ_inv : φ (IsLocalization.Away.invSelf b) = 1 - t := by
+    rw [eq_inv_of_mul_eq_one_right hb, ← hφ_alg]
+    exact eq_inv_of_mul_eq_one_right (by rw [← map_mul, IsLocalization.Away.mul_invSelf, map_one])
+  have : IsAbsolutelyIntegrallyClosed (Localization.Away b) :=
+    IsAbsolutelyIntegrallyClosed.of_isLocalization (Submonoid.powers b)
+  have : IsAbsolutelyIntegrallyClosed φ.range :=
+    IsAbsolutelyIntegrallyClosed.of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
+  have hle : (adjoinChart B t).val ≤ φ.range :=
+    (adjoinChart_val_le_iff B t).mpr
+      ⟨fun r hr ↦ ⟨_, hφ_alg ⟨r, hr⟩⟩,
+        by simpa using φ.range.sub_mem φ.range.one_mem ⟨IsLocalization.Away.invSelf b, hφ_inv⟩⟩
+  refine IsLocalization.Away.mk b
+    (isUnit_iff_exists_inv.mpr ⟨⟨1 - t, sub_mem (one_mem _)
+      ((_root_.integralClosure _ K).algebraMap_mem
+        (⟨t, Algebra.self_mem_adjoin_singleton B.val t⟩ : Algebra.adjoin B.val {t}))⟩,
+      Subtype.ext hb⟩)
+    (fun z ↦ ?_) (fun x y hxy ↦ ⟨0, by rw [Subring.inclusion_injective hB₁ hxy]⟩)
+  obtain ⟨u, hu⟩ : ∃ u : Localization.Away b, φ u = z := hle z.property
+  obtain ⟨n, r, hr⟩ := IsLocalization.Away.surj b u
+  refine ⟨n, r, Subtype.ext ?_⟩
+  simp only [Subring.coe_mul, Subring.coe_pow, RingHom.algebraMap_toAlgebra, Subring.coe_inclusion]
+  rw [← hu, ← hφ_alg b, ← map_pow, ← map_mul, hr, hφ_alg]
+
+/-- `overlapChart B t` is the localization of `adjoinChart B t` away from `t` when `t ≠ 0`. -/
+theorem isLocalization_away_overlapChart [IsAlgClosed K]
+    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht0 : t ≠ 0) :
+    letI : Algebra (adjoinChart B t).val (overlapChart B t).val :=
+      (Subring.inclusion (adjoinChart_le_overlapChart B t)).toAlgebra
+    IsLocalization.Away (adjoinChartGen B t) (overlapChart B t).val := by
+  let u : Kˣ := Units.mk0 t ht0
+  -- Generalize `t⁻¹` to a free variable `w` so `rintro _ rfl` can rewrite inside the dependent
+  -- `Algebra` and `IsLocalization.Away` types.
+  have hloc : ∀ (w : K) (_ : w = ((u⁻¹ : Kˣ) : K))
+      (hle : (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K).toSubring ≤
+        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K).toSubring),
+      letI : Algebra (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
+          (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) :=
+        (Subring.inclusion hle).toAlgebra
+      IsLocalization.Away (u.integralClosureAdjoinGen B.val)
+        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) := by
+    rintro _ rfl hle
+    let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
+      (Subring.inclusion hle).toAlgebra
+    have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
+      IsScalarTower.of_algebraMap_eq' rfl
+    exact u.isLocalization_away_integralClosure_adjoin_insert_inv (R := B.val)
+  have heq : u.integralClosureAdjoinGen B.val = adjoinChartGen B t :=
+    Subtype.ext (by simp [u])
+  rw [← heq]
+  exact hloc t⁻¹ (by simp [u]) (adjoinChart_le_overlapChart B t)
+
+/-- `overlapChart B t` is the localization of `adjoinChart B t⁻¹` away from `t⁻¹` when `t ≠ 0`. -/
+theorem isLocalization_away_inv_overlapChart [IsAlgClosed K]
+    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht0 : t ≠ 0) :
+    letI : Algebra (adjoinChart B t⁻¹).val (overlapChart B t).val :=
+      (Subring.inclusion (adjoinChart_inv_le_overlapChart B t)).toAlgebra
+    IsLocalization.Away (adjoinChartGen B t⁻¹) (overlapChart B t).val := by
+  let u : Kˣ := Units.mk0 t ht0
+  -- Generalize `t⁻¹` to a free variable `w` so `rintro _ rfl` can rewrite inside the dependent
+  -- `Algebra` and `IsLocalization.Away` types.
+  have hloc : ∀ (w : K) (_ : w = ((u⁻¹ : Kˣ) : K))
+      (hle : (_root_.integralClosure (Algebra.adjoin B.val {w}) K).toSubring ≤
+        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K).toSubring),
+      letI : Algebra (_root_.integralClosure (Algebra.adjoin B.val {w}) K)
+          (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) :=
+        (Subring.inclusion hle).toAlgebra
+      IsLocalization.Away
+        (⟨w, (_root_.integralClosure (Algebra.adjoin B.val {w}) K).algebraMap_mem
+          ⟨w, Algebra.subset_adjoin rfl⟩⟩ : _root_.integralClosure (Algebra.adjoin B.val {w}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) := by
+    rintro _ rfl hle
+    let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
+      (Subring.inclusion hle).toAlgebra
+    have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
+      IsScalarTower.of_algebraMap_eq' rfl
+    have heq : u⁻¹.integralClosureAdjoinGen B.val =
+        (⟨((u⁻¹ : Kˣ) : K),
+          (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K).algebraMap_mem
+            ⟨_, Algebra.subset_adjoin rfl⟩⟩ :
+          _root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K) :=
+      Subtype.ext (by simp)
+    rw [← heq]
+    exact u.isLocalization_away_inv_integralClosure_adjoin_insert_inv (R := B.val)
+  exact hloc t⁻¹ (by simp [u]) (adjoinChart_inv_le_overlapChart B t)
+
 /-- An integrally closed subring `U` of `K` contains `overlapChart B t` if and only if it
 contains `B`, `t`, and `t⁻¹`. -/
 theorem overlapChart_val_le_iff [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (t : K)
@@ -499,79 +601,6 @@ end AbsolutelyIntegrallyClosedSubringsPoset
 section JointExistence
 
 variable {D : Type*} [CommRing D] {K : Type*} [Field K] {γ : D →+* K}
-
-/-- Splitting dichotomy for a non-valuation absolutely integrally closed subring `S ≤ K` and an
-ideal `I` of `S`. -/
-private theorem exists_notMem_and_inv_notMem {S : Subring K} [hS : IsAbsolutelyIntegrallyClosed S]
-    (I : Ideal S) (hnot : ¬∀ x : K, x ∈ S ∨ x⁻¹ ∈ S) :
-    ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧
-      ((∃ b : S, (b : K) * (1 - t) = 1 ∧
-          (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1)) ∨
-        IsLocalRing S) := by
-  by_contra hnone
-  have hunit : ∀ b : S, (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1) →
-      IsUnit b ∨ IsUnit (1 - b) := fun b hb ↦ by
-    by_contra h
-    push Not at h
-    obtain ⟨t, ht, ht_inv, hmul⟩ := Subring.exists_notMem_and_inv_notMem_of_not_isUnit b h.1 h.2
-    exact hnone ⟨t, ht, ht_inv, Or.inl ⟨b, hmul, hb⟩⟩
-  have hsolve : ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1 := fun r hr ↦ by
-    nontriviality S
-    let p : Polynomial S := Polynomial.X ^ 2 - Polynomial.X - Polynomial.C r
-    have hp_monic : p.Monic := by dsimp only [p]; monicity!
-    have hp_deg : 0 < p.natDegree := by
-      have : p.natDegree = 2 := by dsimp only [p]; compute_degree!
-      omega
-    obtain ⟨ρ, hρ⟩ := hS.exists_root p hp_monic hp_deg
-    have hprod : ρ * (ρ - 1) = r := by
-      have h0 : ρ ^ 2 - ρ - r = 0 := by simpa [p, Polynomial.IsRoot] using hρ
-      linear_combination h0
-    obtain hu | hu := hunit ρ (Or.inl (by rwa [hprod]))
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (ρ * ε - ε + 1) * hε - ε ^ 2 * hprod⟩
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (1 - ρ * ε) * hε - ε ^ 2 * hprod⟩
-  have hlocal : IsLocalRing S :=
-    IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun a ↦ hunit a (Or.inr hsolve)
-  push Not at hnot
-  obtain ⟨t, ht, ht_inv⟩ := hnot
-  exact hnone ⟨t, ht, ht_inv, Or.inr hlocal⟩
-
-/-- If `B ∈ absolutelyIntegrallyClosedSubrings γ` and `b * (1 - t) = 1` for `b : B.val` and
-`t : K`, then `adjoinChart B t` is the localization of `B.val` away from `b`. -/
-private theorem isLocalization_away_adjoinChart_of_mul_one_sub [IsAlgClosed K]
-    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (b : B.val) (hb : (b : K) * (1 - t) = 1)
-    {hB₁ : B.val ≤ (absolutelyIntegrallyClosedSubrings.adjoinChart B t).val} :
-    @IsLocalization.Away B.val _ b (absolutelyIntegrallyClosedSubrings.adjoinChart B t).val _
-      (Subring.inclusion hB₁).toAlgebra := by
-  let : Algebra B.val (absolutelyIntegrallyClosedSubrings.adjoinChart B t).val :=
-    (Subring.inclusion hB₁).toAlgebra
-  have hb_unit : IsUnit (B.val.subtype b) := isUnit_iff_exists_inv.mpr ⟨1 - t, hb⟩
-  let φ : Localization.Away b →+* K := IsLocalization.Away.lift b hb_unit
-  have hφ_alg : ∀ r : B.val, φ (algebraMap B.val (Localization.Away b) r) = r :=
-    IsLocalization.Away.lift_eq b hb_unit
-  have hφ_inv : φ (IsLocalization.Away.invSelf b) = 1 - t := by
-    rw [eq_inv_of_mul_eq_one_right hb, ← hφ_alg]
-    exact eq_inv_of_mul_eq_one_right (by rw [← map_mul, IsLocalization.Away.mul_invSelf, map_one])
-  have : IsAbsolutelyIntegrallyClosed (Localization.Away b) :=
-    IsAbsolutelyIntegrallyClosed.of_isLocalization (Submonoid.powers b)
-  have : IsAbsolutelyIntegrallyClosed φ.range :=
-    IsAbsolutelyIntegrallyClosed.of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
-  have hle : (absolutelyIntegrallyClosedSubrings.adjoinChart B t).val ≤ φ.range :=
-    (absolutelyIntegrallyClosedSubrings.adjoinChart_val_le_iff B t).mpr
-      ⟨fun r hr ↦ ⟨_, hφ_alg ⟨r, hr⟩⟩,
-        by simpa using φ.range.sub_mem φ.range.one_mem ⟨IsLocalization.Away.invSelf b, hφ_inv⟩⟩
-  refine IsLocalization.Away.mk b
-    (isUnit_iff_exists_inv.mpr ⟨⟨1 - t, sub_mem (one_mem _)
-      ((_root_.integralClosure _ K).algebraMap_mem
-        (⟨t, Algebra.self_mem_adjoin_singleton B.val t⟩ : Algebra.adjoin B.val {t}))⟩,
-      Subtype.ext hb⟩)
-    (fun z ↦ ?_) (fun x y hxy ↦ ⟨0, by rw [Subring.inclusion_injective hB₁ hxy]⟩)
-  obtain ⟨u, hu⟩ : ∃ u : Localization.Away b, φ u = z := hle z.property
-  obtain ⟨n, r, hr⟩ := IsLocalization.Away.surj b u
-  refine ⟨n, r, Subtype.ext ?_⟩
-  simp only [Subring.coe_mul, Subring.coe_pow, RingHom.algebraMap_toAlgebra, Subring.coe_inclusion]
-  rw [← hu, ← hφ_alg b, ← map_pow, ← map_mul, hr, hφ_alg]
 
 /-- Every element of `overlapChart B t` is integral over the subalgebra generated by `t` and
 `t⁻¹` over `B`. -/
@@ -759,81 +788,8 @@ private theorem lineChart_cases_of_dichotomy [IsAlgClosed K] (J : Ideal D)
         simp only [Subring.coe_mul, AddSubgroupClass.coe_sub, OneMemClass.coe_one,
           RingHom.algebraMap_toAlgebra, Subring.coe_inclusion, ht₂]
         linear_combination hmul),
-      isLocalization_away_adjoinChart_of_mul_one_sub B b hb, hb_case⟩
-
-/-- `overlapChart B t` is the localization of `adjoinChart B t` away from `t` when `t ≠ 0`. -/
-private theorem isLocalization_away_overlapChart [IsAlgClosed K]
-    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht0 : t ≠ 0) :
-    letI : Algebra (absolutelyIntegrallyClosedSubrings.adjoinChart B t).val
-        (absolutelyIntegrallyClosedSubrings.overlapChart B t).val :=
-      (Subring.inclusion
-        (absolutelyIntegrallyClosedSubrings.adjoinChart_le_overlapChart B t)).toAlgebra
-    IsLocalization.Away (absolutelyIntegrallyClosedSubrings.adjoinChartGen B t)
-      (absolutelyIntegrallyClosedSubrings.overlapChart B t).val := by
-  let u : Kˣ := Units.mk0 t ht0
-  -- Generalize `t⁻¹` to a free variable `w` so `rintro _ rfl` can rewrite inside the dependent
-  -- `Algebra` and `IsLocalization.Away` types.
-  have hloc : ∀ (w : K) (_ : w = ((u⁻¹ : Kˣ) : K))
-      (hle : (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K).toSubring ≤
-        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K).toSubring),
-      letI : Algebra (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
-          (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) :=
-        (Subring.inclusion hle).toAlgebra
-      IsLocalization.Away (u.integralClosureAdjoinGen B.val)
-        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) := by
-    rintro _ rfl hle
-    let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
-        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
-      (Subring.inclusion hle).toAlgebra
-    have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
-        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
-      IsScalarTower.of_algebraMap_eq' rfl
-    exact u.isLocalization_away_integralClosure_adjoin_insert_inv (R := B.val)
-  have heq : u.integralClosureAdjoinGen B.val =
-      absolutelyIntegrallyClosedSubrings.adjoinChartGen B t :=
-    Subtype.ext (by simp [u])
-  rw [← heq]
-  exact hloc t⁻¹ (by simp [u]) (absolutelyIntegrallyClosedSubrings.adjoinChart_le_overlapChart B t)
-
-/-- `overlapChart B t` is the localization of `adjoinChart B t⁻¹` away from `t⁻¹` when `t ≠ 0`. -/
-private theorem isLocalization_away_inv_overlapChart [IsAlgClosed K]
-    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht0 : t ≠ 0) :
-    letI : Algebra (absolutelyIntegrallyClosedSubrings.adjoinChart B t⁻¹).val
-        (absolutelyIntegrallyClosedSubrings.overlapChart B t).val :=
-      (Subring.inclusion
-        (absolutelyIntegrallyClosedSubrings.adjoinChart_inv_le_overlapChart B t)).toAlgebra
-    IsLocalization.Away (absolutelyIntegrallyClosedSubrings.adjoinChartGen B t⁻¹)
-      (absolutelyIntegrallyClosedSubrings.overlapChart B t).val := by
-  let u : Kˣ := Units.mk0 t ht0
-  -- Generalize `t⁻¹` to a free variable `w` so `rintro _ rfl` can rewrite inside the dependent
-  -- `Algebra` and `IsLocalization.Away` types.
-  have hloc : ∀ (w : K) (_ : w = ((u⁻¹ : Kˣ) : K))
-      (hle : (_root_.integralClosure (Algebra.adjoin B.val {w}) K).toSubring ≤
-        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K).toSubring),
-      letI : Algebra (_root_.integralClosure (Algebra.adjoin B.val {w}) K)
-          (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) :=
-        (Subring.inclusion hle).toAlgebra
-      IsLocalization.Away
-        (⟨w, (_root_.integralClosure (Algebra.adjoin B.val {w}) K).algebraMap_mem
-          ⟨w, Algebra.subset_adjoin rfl⟩⟩ : _root_.integralClosure (Algebra.adjoin B.val {w}) K)
-        (_root_.integralClosure (Algebra.adjoin B.val ({(u : K), w} : Set K)) K) := by
-    rintro _ rfl hle
-    let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
-        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
-      (Subring.inclusion hle).toAlgebra
-    have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
-        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
-      IsScalarTower.of_algebraMap_eq' rfl
-    have heq : u⁻¹.integralClosureAdjoinGen B.val =
-        (⟨((u⁻¹ : Kˣ) : K),
-          (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K).algebraMap_mem
-            ⟨_, Algebra.subset_adjoin rfl⟩⟩ :
-          _root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K) :=
-      Subtype.ext (by simp)
-    rw [← heq]
-    exact u.isLocalization_away_inv_integralClosure_adjoin_insert_inv (R := B.val)
-  exact hloc t⁻¹ (by simp [u])
-    (absolutelyIntegrallyClosedSubrings.adjoinChart_inv_le_overlapChart B t)
+      absolutelyIntegrallyClosedSubrings.isLocalization_away_adjoinChart_of_mul_one_sub B b hb,
+      hb_case⟩
 
 /-- Given `t ∉ B, t⁻¹ ∉ B` satisfying the splitting dichotomy, the reciprocal-adjunction charts
 `adjoinChart B t`, `adjoinChart B t⁻¹`, `overlapChart B t` satisfy Mayer–Vietoris exactness for
@@ -866,8 +822,10 @@ private theorem isMayerVietorisExact_adjoinChart [IsAlgClosed K] [PreValuationRi
   let : Algebra B₂.val B₃.val := (Subring.inclusion h_split.right_le).toAlgebra
   have : IsScalarTower B.val B₁.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
   have : IsScalarTower B.val B₂.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsLocalization.Away t₁ B₃.val := isLocalization_away_overlapChart B ht0
-  have : IsLocalization.Away t₂ B₃.val := isLocalization_away_inv_overlapChart B ht0
+  have : IsLocalization.Away t₁ B₃.val :=
+    absolutelyIntegrallyClosedSubrings.isLocalization_away_overlapChart B ht0
+  have : IsLocalization.Away t₂ B₃.val :=
+    absolutelyIntegrallyClosedSubrings.isLocalization_away_inv_overlapChart B ht0
   have hts : algebraMap B₁.val B₃.val t₁ * algebraMap B₂.val B₃.val t₂ = 1 :=
     Subtype.ext (by simp [RingHom.algebraMap_toAlgebra, Subring.coe_inclusion, t₁, t₂,
       mul_inv_cancel₀ ht0])
@@ -906,7 +864,7 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
         (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ))
         h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
   obtain ⟨t, ht, ht_inv, h_case⟩ :=
-    exists_notMem_and_inv_notMem (S := B.val)
+    Subring.exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed B.val
       (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) hB
   exact ⟨absolutelyIntegrallyClosedSubrings.adjoinChart B t,
     absolutelyIntegrallyClosedSubrings.adjoinChart B t⁻¹,

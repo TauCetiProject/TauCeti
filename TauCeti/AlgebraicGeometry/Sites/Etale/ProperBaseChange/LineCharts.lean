@@ -234,7 +234,7 @@ private theorem exists_common_lift_of_isIdempotentElem
   let N : Submodule R D := φ.range.restrictScalars R
   let E : Subalgebra R D := Algebra.adjoin R (F : Set D)
   have hE : E.toSubmodule ≤ N ⊔ F := by
-    rw [Submodule.toSubmodule_adjoin_eq_iSup_pow]
+    rw [Submodule.adjoin_eq_iSup_pow]
     refine iSup_le fun n ↦ ?_
     obtain ⟨P, hP, Q, hQ, M, ⟨hFM, hM⟩, -⟩ := h_pow n
     simp only [N, φ, LinearMap.range_coprod, LinearMap.range_neg, restrictScalars_sup]
