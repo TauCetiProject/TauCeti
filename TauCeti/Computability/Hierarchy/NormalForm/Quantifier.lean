@@ -80,7 +80,8 @@ private theorem eval_comp_expandExistsCode (O : ℕ →. ℕ) (c : Code) (p : Qu
 
 /-- Effective existential quantification of the first free variable of a normal-form code. The
 prefix becomes `nf.quantifiers.addExists`, contracting the new quantifier into a leading
-existential block through `Nat.pair`, and the arity drops by one. -/
+existential block through `Nat.pair`, and the arity becomes `nf.arity - 1`: one less when `nf`
+has a free variable, unchanged at arity `0`. -/
 noncomputable def addExists (nf : NormalFormCode) : NormalFormCode :=
   ⟨nf.quantifiers.addExists, nf.arity - 1, Code.comp nf.matrix (expandExistsCode nf.quantifiers)⟩
 
@@ -89,7 +90,8 @@ noncomputable def addExists (nf : NormalFormCode) : NormalFormCode :=
 theorem quantifiers_addExists (nf : NormalFormCode) :
     nf.addExists.quantifiers = nf.quantifiers.addExists := (rfl)
 
-/-- Existential quantification binds one free variable. -/
+/-- Existential quantification lowers the arity to `nf.arity - 1`, binding the first free variable
+when there is one; arity `0` is unchanged. -/
 @[simp]
 theorem arity_addExists (nf : NormalFormCode) : nf.addExists.arity = nf.arity - 1 := (rfl)
 
@@ -163,7 +165,8 @@ theorem holds_addExists (Z : Set ℕ) {nf : NormalFormCode} (ha : nf.arity ≠ 0
 
 /-- Effective universal quantification of the first free variable of a normal-form code. The
 prefix becomes `nf.quantifiers.addForall`, contracting the new quantifier into a leading universal
-block through `Nat.pair`, and the arity drops by one. -/
+block through `Nat.pair`, and the arity becomes `nf.arity - 1`: one less when `nf` has a free
+variable, unchanged at arity `0`. -/
 noncomputable def addForall (nf : NormalFormCode) : NormalFormCode :=
   ⟨nf.quantifiers.addForall, nf.arity - 1,
     Code.comp nf.matrix (expandExistsCode nf.quantifiers.dual)⟩
@@ -173,7 +176,8 @@ noncomputable def addForall (nf : NormalFormCode) : NormalFormCode :=
 theorem quantifiers_addForall (nf : NormalFormCode) :
     nf.addForall.quantifiers = nf.quantifiers.addForall := (rfl)
 
-/-- Universal quantification binds one free variable. -/
+/-- Universal quantification lowers the arity to `nf.arity - 1`, binding the first free variable
+when there is one; arity `0` is unchanged. -/
 @[simp]
 theorem arity_addForall (nf : NormalFormCode) : nf.addForall.arity = nf.arity - 1 := (rfl)
 
