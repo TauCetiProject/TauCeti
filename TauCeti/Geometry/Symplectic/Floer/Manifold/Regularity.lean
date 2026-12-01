@@ -1,0 +1,156 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
+import TauCeti.LinearAlgebra.Complex.LinearPart
+
+/-!
+# Elliptic regularity of Floer solutions in a manifold
+
+Let `u : ℝ × ℝ → M` be a map into a manifold `M` with a two-form `ω` that solves the Floer
+equation `(du - X_K)^{0,1} = 0` on an open set `U` of the domain, for a perturbation
+`K = K_s ds + K_t dt` and domain-dependent almost complex structures `J(z, x)` on the tangent spaces
+of `M`. This file proves that a solution of class `C¹` is as regular as the data: if, read in the
+chart at every point of `M`, the structures and the Hamiltonian vector fields of `K_s` and `K_t`
+are of class `C^ℓ` over `U`, then `u` is of class `C^ℓ` on `U`, and smooth when the data are
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`).
+
+The compactness theorems for Floer solutions produce limits that are `C¹` solutions of the Floer
+equation off their bubbling points, while the analysis of individual solutions (removal of
+punctures, the mean-value inequality, convergence along cylindrical ends) is stated for `C³`
+solutions. This regularity theorem is the passage from the former to the latter.
+
+The proof is local. Near a point `z₀ ∈ U`, the coordinate expression `v = extChartAt I α ∘ u` in
+the chart at `α = u z₀` solves the coordinate Floer equation
+
+`∂ₜv - X(z, v) (0, 1) = J(z, v) (∂ₛv - X(z, v) (1, 0))`
+
+with the structure and the Hamiltonian one-form read in the chart
+(`TauCeti.SmoothTwoForm.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub`). Since
+`J(z, v)² = -1`, this is the inhomogeneous Cauchy–Riemann equation
+`∂ₛv + J(z, v) ∂ₜv = X(z, v) (1, 0) + J(z, v) X(z, v) (0, 1)`, and interior elliptic
+bootstrapping in the complex coordinate of the domain
+(`TauCeti.contDiffOn_of_cauchyRiemann`) gives the regularity of `v`
+(`TauCeti.Floer.contDiffOn_of_fderiv_stdComplexLineImag_sub`).
+
+## Main results
+
+* `TauCeti.Floer.contDiffOn_of_fderiv_stdComplexLineImag_sub`: a `C¹` solution of the coordinate
+  Floer equation on an open subset of `ℝ × ℝ`, with values in a finite-dimensional vector space and
+  `C^ℓ` data, is `C^ℓ`.
+* `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: a `C¹` solution of
+  the Floer equation in a manifold without boundary, with data that are `C^ℓ` in every chart, is
+  `C^ℓ`.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Appendix B.4
+  (Theorem B.4.1 and Remark B.4.3, elliptic bootstrapping) and Section 8.1 (the inhomogeneous
+  Cauchy–Riemann equation).
+-/
+
+public section
+
+open Set
+open scoped Manifold
+
+namespace TauCeti
+
+namespace Floer
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Regularity of `C¹` solutions of the coordinate Floer equation.** Let `J(z, x)` and the
+one-form `X(z, x)` be of class `C^ℓ`, `ℓ ≤ ∞`, on an open set `W ⊆ (ℝ × ℝ) × E` containing the graph
+of `v` over an open set `U ⊆ ℝ × ℝ`, with `J(z, v z)² = -1` on `U`. A map `v` of class `C¹` on `U`
+solving `∂ₜv - X(z, v) (0, 1) = J(z, v) (∂ₛv - X(z, v) (1, 0))` on `U` is of class `C^ℓ` on `U`. -/
+theorem contDiffOn_of_fderiv_stdComplexLineImag_sub {ℓ : ℕ∞} {U : Set (ℝ × ℝ)}
+    {W : Set ((ℝ × ℝ) × E)} {J : (ℝ × ℝ) × E → E →L[ℝ] E} {X : (ℝ × ℝ) × E → ℝ × ℝ →L[ℝ] E}
+    {v : ℝ × ℝ → E} (hU : IsOpen U) (hW : IsOpen W) (hJ : ContDiffOn ℝ ℓ J W)
+    (hX : ContDiffOn ℝ ℓ X W) (hvW : ∀ z ∈ U, (z, v z) ∈ W)
+    (hJsq : ∀ z ∈ U, ∀ w, J (z, v z) (J (z, v z) w) = -w) (hv : ContDiffOn ℝ 1 v U)
+    (h : ∀ z ∈ U, fderiv ℝ v z stdComplexLineImag - X (z, v z) stdComplexLineImag =
+      J (z, v z) (fderiv ℝ v z stdComplexLineReal - X (z, v z) stdComplexLineReal)) :
+    ContDiffOn ℝ ℓ v U := by
+  set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
+  -- Read the equation in the complex coordinate `e` of the domain.
+  set g : ℂ × E → (ℝ × ℝ) × E := fun q ↦ (e q.1, q.2)
+  have hg : ContDiff ℝ ℓ g := (e.contDiff.comp contDiff_fst).prodMk contDiff_snd
+  have hmaps : MapsTo g (g ⁻¹' W) W := mapsTo_preimage g W
+  have hJ' : ContDiffOn ℝ ℓ (fun q : ℂ × E ↦ J (e q.1, q.2)) (g ⁻¹' W) :=
+    hJ.comp hg.contDiffOn hmaps
+  have hX' : ContDiffOn ℝ ℓ (fun q : ℂ × E ↦ X (e q.1, q.2)) (g ⁻¹' W) :=
+    hX.comp hg.contDiffOn hmaps
+  -- With `J² = -1` the equation is `∂ₛv + J ∂ₜv = X (1, 0) + J X (0, 1)`.
+  have hreg := contDiffOn_of_cauchyRiemann (Ω := ⟨e ⁻¹' U, hU.preimage e.continuous⟩)
+    (J := fun z y ↦ J (e z, y))
+    (η := fun z y ↦ X (e z, y) stdComplexLineReal + J (e z, y) (X (e z, y) stdComplexLineImag))
+    (u := v ∘ e) (hW.preimage hg.continuous) hJ'
+    (hX'.clm_apply contDiffOn_const |>.add (hJ'.clm_apply (hX'.clm_apply contDiffOn_const)))
+    (fun z hz ↦ hvW (e z) hz) (fun z hz ↦ hJsq (e z) hz)
+    (hv.comp e.contDiff.contDiffOn fun _ hz ↦ hz) fun z hz ↦ by
+      rw [Function.comp_apply, fderiv_comp_equivRealProdCLM_one, fderiv_comp_equivRealProdCLM_I,
+        add_apply_eq_add_apply_iff_sub_eq_apply_sub (hJsq (e z) hz)]
+      exact h (e z) hz
+  exact (hreg.comp e.symm.contDiff.contDiffOn fun y hy ↦ by simpa using hy).congr
+    fun y _ ↦ by simp
+
+end Floer
+
+namespace SmoothTwoForm
+
+open Floer
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
+
+/-- **Elliptic regularity of Floer solutions in a manifold.** Let `u : ℝ × ℝ → M` be of class
+`C¹` on an open set `U`, with values in a manifold without boundary, and solve the Floer equation
+`(du - X_K)^{0,1} = 0` on `U` for the perturbation `K = K_s ds + K_t dt` and the structures
+`J(z, u)`. If, read in the chart at every point of `M`, the structures `J` and the Hamiltonian
+vector fields of `K_s` and `K_t` are of class `C^ℓ` on `U` times the chart target, then `u` is of
+class `C^ℓ` on `U`; in particular it is smooth when they are smooth. -/
+theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I M)
+    {Ks Kt : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {ℓ : ℕ∞} {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ ℓ (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (U ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (U ×ˢ (extChartAt I α).target))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ u U := by
+  have : IsManifold I ℓ M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (WithTop.coe_le_coe.2 le_top)
+  refine contMDiffOn_of_locally_contMDiffOn fun z₀ hz₀ ↦ ?_
+  -- Work in the chart at `α = u z₀`, on the open set where `u` takes values in its source.
+  set α := u z₀
+  set U' := U ∩ u ⁻¹' (extChartAt I α).source
+  have hU' : IsOpen U' := hu.continuousOn.isOpen_inter_preimage hU (isOpen_extChartAt_source α)
+  have hsrc : MapsTo u U' (extChartAt I α).source := fun _ hz ↦ hz.2
+  refine ⟨U', hU', ⟨hz₀, mem_extChartAt_source α⟩, ?_⟩
+  rw [inter_eq_right.2 inter_subset_left]
+  -- The coordinate expression `v` is a `C¹` solution of the coordinate Floer equation.
+  obtain ⟨hv, hCR⟩ := ω.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub hU'
+    (hu.mono inter_subset_left) one_ne_zero hsrc fun z hz ↦ hfl z hz.1
+  have hvW (z : ℝ × ℝ) (hz : z ∈ U') :
+      (z, (extChartAt I α ∘ u) z) ∈ U ×ˢ (extChartAt I α).target :=
+    ⟨hz.1, (extChartAt I α).map_source (hsrc hz)⟩
+  have hvreg := contDiffOn_of_fderiv_stdComplexLineImag_sub hU'
+    (hU.prod (isOpen_extChartAt_target α)) (hJ α)
+    (contDiffOn_hamiltonianOneFormInChartAt (hXs α) (hXt α)) hvW
+    (fun z hz ↦ almostComplexInChartAt_apply_apply (hvW z hz).2 z) hv hCR
+  -- A map into the chart source is `C^ℓ` exactly when its coordinate expression is.
+  refine (contMDiffOn_iff_of_subset_source' (x := z₀) (y := α) (by simp) hsrc).2 ?_
+  simpa [extChartAt_model_space_eq_id] using hvreg
+
+end SmoothTwoForm
+
+end TauCeti
