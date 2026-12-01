@@ -30,6 +30,8 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   relabels both matrix indices.
 * `TauCeti.permutationGL_mul_mul_inv`: conjugation by a permutation matrix is reindexing along
   the permutation, `Equiv.reindexGL`.
+* `TauCeti.permutationGL_swap_inv` and `TauCeti.permutationGL_swap_mul_self`: the permutation
+  matrix of a transposition is its own inverse and squares to `1`.
 * `TauCeti.map_permutationGL`: a ring homomorphism maps permutation matrices to permutation
   matrices.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
@@ -113,6 +115,18 @@ theorem permutationGL_mul_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ
   rw [coe_mul_permutationGL_apply, Units.val_mul, permutationGL_coe, Equiv.Perm.permMatrix,
     PEquiv.toMatrix_toPEquiv_mul, Equiv.coe_reindexGL]
   simp [Equiv.Perm.inv_def]
+
+/-- The permutation matrix of a transposition is its own inverse. -/
+@[simp]
+theorem permutationGL_swap_inv {ι : Type*} [Fintype ι] [DecidableEq ι] {a b : ι} :
+    (permutationGL (k := k) (Equiv.swap a b))⁻¹ = permutationGL (k := k) (Equiv.swap a b) := by
+  rw [← map_inv, Equiv.swap_inv]
+
+/-- The permutation matrix of a transposition squares to the identity. -/
+@[simp]
+theorem permutationGL_swap_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι] {a b : ι} :
+    permutationGL (k := k) (Equiv.swap a b) * permutationGL (k := k) (Equiv.swap a b) = 1 := by
+  rw [← map_mul, Equiv.swap_mul_self, map_one]
 
 /-- Conjugating a diagonal matrix by a permutation matrix relabels its diagonal entries. -/
 @[simp]

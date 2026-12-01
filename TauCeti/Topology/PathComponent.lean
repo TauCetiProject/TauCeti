@@ -30,9 +30,12 @@ gives local path connectedness of the subspace.
   joined by a path.
 * `Joined.eq_of_totallyDisconnectedSpace` and
   `ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace`: in a totally disconnected space,
-  the path components are the points.
+  the path components are the points, and every path is constant
+  (`Path.subsingleton_of_totallyDisconnectedSpace`).
 * `Homeomorph.joined_iff` and `Homeomorph.zerothHomotopyCongr`: a homeomorphism preserves and
   reflects being joined by a path, so it induces a bijection of path components.
+* `Homeomorph.pathComponent`: a homeomorphism sending `a` to `b` restricts to a homeomorphism of
+  the path component of `a` onto the path component of `b`.
 * `TauCeti.PathComponentBasepoints`: a choice of a basepoint in each path component, with
   `TauCeti.PathComponentBasepoints.choose` giving one. Each chosen basepoint is joined to the
   points of its component (`TauCeti.PathComponentBasepoints.joined_point_mk`).
@@ -132,6 +135,14 @@ theorem _root_.Joined.eq_of_totallyDisconnectedSpace [TotallyDisconnectedSpace X
   simpa using (isPreconnected_range γ.continuous).subsingleton
     (Set.mem_range_self 0) (Set.mem_range_self 1)
 
+/-- In a totally disconnected space every path is constant, so there is at most one path between
+two points. -/
+instance _root_.Path.subsingleton_of_totallyDisconnectedSpace [TotallyDisconnectedSpace X]
+    (x y : X) : Subsingleton (Path x y) :=
+  ⟨fun γ δ ↦ Path.ext <| funext fun t ↦
+    ((TotallyDisconnectedSpace.eq_of_continuous γ γ.continuous t 0).trans γ.source).trans
+      ((TotallyDisconnectedSpace.eq_of_continuous δ δ.continuous t 0).trans δ.source).symm⟩
+
 /-- In a totally disconnected space, distinct points lie in distinct path components. -/
 theorem _root_.ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace
     [TotallyDisconnectedSpace X] : Function.Injective (ZerothHomotopy.mk (X := X)) :=
@@ -161,6 +172,35 @@ theorem _root_.Homeomorph.zerothHomotopyCongr_mk (a : X) :
 theorem _root_.Homeomorph.zerothHomotopyCongr_symm_mk (b : Y) :
     e.zerothHomotopyCongr.symm (.mk b) = .mk (e.symm b) := by
   rw [Equiv.symm_apply_eq, Homeomorph.zerothHomotopyCongr_mk, Homeomorph.apply_symm_apply]
+
+/-- A homeomorphism `e` with `e a = b` restricts to a homeomorphism from the path component of `a`
+to the path component of `b`. -/
+def _root_.Homeomorph.pathComponent {a : X} {b : Y} (h : e a = b) :
+    pathComponent a ≃ₜ pathComponent b :=
+  e.sets <| ((e.preimage_pathComponent b).trans <|
+    congrArg _root_.pathComponent (e.symm_apply_eq.2 h.symm)).symm
+
+@[simp]
+theorem _root_.Homeomorph.coe_pathComponent_apply {a : X} {b : Y} (h : e a = b)
+    (x : pathComponent a) : (e.pathComponent h x : Y) = e x :=
+  (rfl)
+
+@[simp]
+theorem _root_.Homeomorph.coe_pathComponent_symm_apply {a : X} {b : Y} (h : e a = b)
+    (y : pathComponent b) : ((e.pathComponent h).symm y : X) = e.symm y :=
+  (rfl)
+
+/-- The restriction of `e` to path components sends `a` to `b`. -/
+@[simp]
+theorem _root_.Homeomorph.pathComponent_apply_self {a : X} {b : Y} (h : e a = b) :
+    e.pathComponent h (pathComponentSelf a) = pathComponentSelf b :=
+  Subtype.ext h
+
+/-- The inverse of the restriction of `e` to path components sends `b` to `a`. -/
+@[simp]
+theorem _root_.Homeomorph.pathComponent_symm_apply_self {a : X} {b : Y} (h : e a = b) :
+    (e.pathComponent h).symm (pathComponentSelf b) = pathComponentSelf a :=
+  Subtype.ext (e.symm_apply_eq.2 h.symm)
 
 end Homeomorph
 

@@ -75,6 +75,8 @@ the connecting morphism.
 
 * `TauCeti.IsCollar.isIso_localHomologyRestriction_compl_collarPart`: for `0 < t`, the restriction
   `Hₖ(X, ∂X) ⟶ Hₖ(X, Cₜ)` is an isomorphism, for coefficients in any abelian category.
+* `TauCeti.HomologicalOrientation.fundamentalClassRel_injective`: the relative fundamental class
+  determines the orientation.
 * `TauCeti.existsUnique_localHomologyRestriction_range_eq_of_invariant`: a transport-invariant
   family of local classes of the interior, with coefficients in any module, is the family of
   interior local images of exactly one class of `Hₙ(X, ∂X)`.
@@ -343,6 +345,20 @@ theorem eq_fundamentalClassRel
     γ = o.fundamentalClassRel hn hι hιf hf :=
   (o.existsUnique_fundamentalClassRel hn hι hιf hf).unique hγ
     (o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf)
+
+/-- The fundamental class relative to the boundary determines the interior orientation. -/
+theorem fundamentalClassRel_injective :
+    Function.Injective (fun o : HomologicalOrientation M E n =>
+      o.fundamentalClassRel hn hι hιf hf) := by
+  intro o₁ o₂ h
+  apply HomologicalOrientation.ext
+  intro x
+  apply Subtype.ext
+  let e := localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n
+  apply (ConcreteCategory.bijective_of_isIso e.hom).1
+  rw [← o₁.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x,
+    ← o₂.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x]
+  exact congrArg _ h
 
 /-- **The relative fundamental class along a compact set.** For compact `K ⊆ M`, the image of the
 relative fundamental class in `Hₙ(X, X ∖ ι(K); ℤ)` is the image under `ι` of the fundamental class
