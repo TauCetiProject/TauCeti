@@ -28,7 +28,10 @@ for the closed disc in the analysis of pseudoholomorphic curves:
 
 Under the coordinates `Complex.equivRealProdL2`, the Euclidean disc is the complex unit disc
 `unitBallOpens ℂ` (`TauCeti.unitDisc_eq_preimage_equivRealProdL2`), which transports these results
-to functions on the complex disc.
+to functions on the complex disc. In particular, for finite `p` the unit-circle trace
+`TauCeti.W1p.unitDiscFrontierTraceL` of a real Sobolev function on the complex disc vanishes
+exactly on the zero-boundary submodule
+(`TauCeti.W1p.mem_w1p0Submodule_iff_unitDiscFrontierTraceL_eq_zero`).
 
 ## References
 
@@ -110,6 +113,37 @@ theorem W1p.exists_trace_unitDisc (hp : p ≠ ∞) :
   have h := W1p.exists_frontierTrace (p := p) hp (isLipschitzDomainWith_unitDisc one_pos)
     isBounded_unitDisc
   rwa [finrank_self, frontier_unitDisc, closure_unitDisc] at h
+
+/-- In the coordinates `z ↦ (re z, im z)`, viewed as an affine isometry, the Euclidean unit disc
+is the complex unit disc. -/
+private theorem unitDisc_eq_preimage_toAffineIsometryEquiv :
+    (unitDisc : Set (WithLp 2 (ℝ × ℝ))) =
+      Complex.equivRealProdL2.toAffineIsometryEquiv.symm ⁻¹' (unitBallOpens ℂ : Set ℂ) := by
+  rw [unitDisc_eq_preimage_equivRealProdL2]
+  ext x
+  have hx : Complex.equivRealProdL2.toAffineIsometryEquiv.symm x =
+      Complex.equivRealProdL2.symm x :=
+    Complex.equivRealProdL2.toAffineIsometryEquiv.symm_apply_eq.2 (by
+      rw [LinearIsometryEquiv.coe_toAffineIsometryEquiv, LinearIsometryEquiv.apply_symm_apply])
+  rw [mem_preimage, mem_preimage, hx]
+
+/-- The arc-length trace on the unit circle of a real Sobolev function on the complex unit disc
+`unitBallOpens ℂ`, read in the coordinates `z ↦ (re z, im z)`. -/
+def W1p.unitDiscFrontierTraceL (hp : p ≠ ∞) : W1p volume (unitBallOpens ℂ) p →L[ℝ]
+    Lp ℝ p ((μHE[finrank ℝ ℝ] : Measure (WithLp 2 (ℝ × ℝ))).restrict
+      (frontier (unitDisc : Set (WithLp 2 (ℝ × ℝ))))) :=
+  (W1p.frontierTrace hp (isLipschitzDomainWith_unitDisc (L := 1) one_pos) isBounded_unitDisc).comp
+    (W1p.compAffineIsometryEquivL Complex.equivRealProdL2.toAffineIsometryEquiv.symm
+      unitDisc_eq_preimage_toAffineIsometryEquiv)
+
+/-- For finite `p`, the zero-boundary Sobolev submodule of the complex unit disc is the kernel of
+the unit-circle trace `W1p.unitDiscFrontierTraceL`. -/
+theorem W1p.mem_w1p0Submodule_iff_unitDiscFrontierTraceL_eq_zero (hp : p ≠ ∞)
+    (v : W1p volume (unitBallOpens ℂ) p) :
+    v ∈ w1p0Submodule volume (unitBallOpens ℂ) p ↔ W1p.unitDiscFrontierTraceL hp v = 0 :=
+  W1p.mem_w1p0Submodule_iff_frontierTrace_compAffineIsometryEquivL_eq_zero hp
+    (isLipschitzDomainWith_unitDisc (L := 1) one_pos) isBounded_unitDisc
+    Complex.equivRealProdL2.toAffineIsometryEquiv unitDisc_eq_preimage_toAffineIsometryEquiv v
 
 /-- **The identity of `W^{1,p}(D)` is not compact.** Unlike the value map into `Lᵖ(D)`, the
 identity of the infinite-dimensional space `W^{1,p}(D)` is not a compact operator. -/

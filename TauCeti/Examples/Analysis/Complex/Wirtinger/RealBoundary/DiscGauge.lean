@@ -33,9 +33,10 @@ local instance : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
 example : ∃ u : RealTracePair 1, u ≠ 0 ∧ Solves 1 u ∧
     (pairValue u =ᵐ[volume.restrict (unitBallOpens ℂ : Set ℂ)]
       fun z : ℂ ↦ (Real.exp (-2 * 1 * z.re) : ℂ)) ∧
-    frontierTraceL (by norm_num : (1 : ℝ≥0∞) ≠ ⊤) u.2.val = 0 := by
+    W1p.unitDiscFrontierTraceL (by norm_num : (1 : ℝ≥0∞) ≠ ⊤) u.2.val = 0 := by
   obtain ⟨u, hu, hs, hv⟩ := exists_nonzero_solves (p := 1) 1
-  exact ⟨u, hu, hs, hv, (mem_w1p0Submodule_iff_frontierTraceL_eq_zero _ u.2.val).1 u.2.property⟩
+  exact ⟨u, hu, hs, hv,
+    (W1p.mem_w1p0Submodule_iff_unitDiscFrontierTraceL_eq_zero _ u.2.val).1 u.2.property⟩
 
 /-- For `t ≠ 0` the constant section one is not a solution: its conjugate derivative is `0`,
 not `-t`. -/
@@ -43,7 +44,7 @@ theorem not_solves_constantOne {t : ℝ} (ht : t ≠ 0) : ¬ Solves t (constantO
   intro h
   have he := ((solves_zero_iff _).1 (solves_zero_constantOne (p := 2))).ae_eq ((solves_iff _ _).1 h)
   have hval : ∀ᵐ _ ∂volume.restrict (unitBallOpens ℂ : Set ℂ), (0 : ℂ) = -(t : ℂ) := by
-    filter_upwards [he, pairValue_constantOne (p := 2)] with z hz hval
+    filter_upwards [he, pairValue_constantOne_ae (p := 2)] with z hz hval
     simpa [hval] using hz
   obtain ⟨_, hz⟩ := hval.exists
   exact ht (by exact_mod_cast neg_eq_zero.1 hz.symm)
@@ -61,14 +62,8 @@ example : ∃ u : W1p volume (unitBallOpens ℂ) (⊤ : ℝ≥0∞),
     rw [coe_unitBallOpens]
     exact isBounded_ball
   obtain ⟨u, hu⟩ := W1p.exists_value_ae_eq_infDist_compl (mu := volume) hb
-  have hproper : (unitBallOpens ℂ : Set ℂ) ≠ univ := by
-    intro h
-    have hone : (1 : ℂ) ∈ (unitBallOpens ℂ : Set ℂ) := by
-      rw [h]
-      exact mem_univ _
-    have hlt := mem_unitBallOpens.1 hone
-    rw [norm_one] at hlt
-    exact (lt_irrefl 1) hlt
+  have hproper : (unitBallOpens ℂ : Set ℂ) ≠ univ := fun h ↦ by
+    simpa using (h ▸ mem_univ (1 : ℂ) : (1 : ℂ) ∈ (unitBallOpens ℂ : Set ℂ))
   refine ⟨u, hu, (lipschitz_infDist_pt _).continuous, ?_,
     W1p.notMem_w1p0Submodule_of_value_ae_eq_infDist_compl
       ⟨0, zero_mem_unitBallOpens ℂ⟩ hproper hu⟩
