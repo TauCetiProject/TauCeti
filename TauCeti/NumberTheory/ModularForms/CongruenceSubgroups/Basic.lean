@@ -115,8 +115,9 @@ infrastructure independent of the diamond operators.
   `GL₂(ℝ)`.
 * `CongruenceSubgroup.Gamma1_map_le_Gamma1_map_of_dvd`: the antitonicity `Γ₁(N) ≤ Γ₁(M)` for
   `M ∣ N`, after mapping to `GL₂(ℝ)`.
-* `CongruenceSubgroup.instIsFiniteRelIndexMapMapGL`: a finite-index subgroup of `SL(2, ℤ)` has
-  finite index in every subgroup of `SL(2, ℤ)` after mapping to `GL₂(ℝ)`.
+* `CongruenceSubgroup.instIsFiniteRelIndexMapMapGL` and
+  `CongruenceSubgroup.instIsFiniteRelIndexMapMapGLSL`: a finite-index subgroup of `SL(2, ℤ)` has
+  finite index in every subgroup of `SL(2, ℤ)` and in `𝒮ℒ` after mapping to `GL₂(ℝ)`.
 * `TauCeti.Gamma1_one_map_eq_SL`: at level one, the image of `Γ₁(1)` in `GL₂(ℝ)` is the full
   modular group `𝒮ℒ`.
 * `CongruenceSubgroup.mapGL_mem_normalizer_Gamma1_map` and
@@ -517,6 +518,16 @@ mapping to `GL₂(ℝ)`, so the trace between the two images is defined. This co
 instance instIsFiniteRelIndexMapMapGL (H K : Subgroup SL(2, ℤ)) [H.FiniteIndex] :
     (H.map (mapGL ℝ)).IsFiniteRelIndex (K.map (mapGL ℝ)) :=
   Subgroup.IsFiniteRelIndex.map (mapGL ℝ) Subgroup.isFiniteRelIndex_of_finiteIndex
+
+/-- A finite-index subgroup of `SL(2, ℤ)` has finite index in `𝒮ℒ` after mapping to
+`GL₂(ℝ)`. -/
+instance instIsFiniteRelIndexMapMapGLSL (H : Subgroup SL(2, ℤ)) [H.FiniteIndex] :
+    (H.map (mapGL ℝ)).IsFiniteRelIndex 𝒮ℒ := by
+  have htop : (⊤ : Subgroup SL(2, ℤ)).map (mapGL ℝ) = 𝒮ℒ := by
+    ext g
+    simp [Subgroup.mem_map]
+  rw [← htop]
+  exact inferInstance
 
 /-- **`Γ₀(N)` normalizes `Γ₁(N)` after mapping to `GL₂(S)`**, for any commutative ring `S`.
 This is `Gamma0_normalizes_Gamma1` transported along the monoid homomorphism `mapGL S`: the
