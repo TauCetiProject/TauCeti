@@ -232,6 +232,12 @@ theorem unknotZeroDehnFilling_gluing :
     unknotZeroDehnFilling.gluing = Homeomorph.prodComm Circle Circle :=
   (rfl)
 
+/-- The `0`-surgery on the unknot carries the `(p, q)` curve to the `(q, p)` curve; in particular
+it glues the meridian `(1, 0)` of the filling solid torus to the `(0, 1)` curve. -/
+theorem unknotZeroDehnFilling_gluing_torusCurve (p q : ℤ) (t : unitInterval) :
+    unknotZeroDehnFilling.gluing (torusCurve p q t) = torusCurve q p t := by
+  simp [torusCurve_apply]
+
 /-- **The `0`-surgery on the unknot is `S¹ × S²`**, read in the preferred framing: the Dehn filling
 `TauCeti.unknotZeroDehnFilling` is along the longitude of `TauCeti.unknotSolidTorus`, which is the
 preferred longitude (`TauCeti.preferredFramedBoundaryTorus_unknotSolidTorus_longitude`). -/

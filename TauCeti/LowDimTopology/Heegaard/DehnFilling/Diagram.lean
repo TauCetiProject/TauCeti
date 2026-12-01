@@ -52,7 +52,7 @@ The `3`-sphere, the filling along the meridian, is the case `p = 1, q = 0`: its 
 `α = (1, 0)` and `β = (0, 1)`, and `H₁(S³) = ℤ² / ⟨(1, 0), (0, 1)⟩ = 0`
 (`TauCeti.unknotMeridianDiagramQuotientEquiv`). `S¹ × S²`, the `0`-surgery, is the case
 `p = 0, q = 1`: the meridian of the filling solid torus is glued to `α` itself, and
-`H₁(S¹ × S²) = ℤ² / ⟨(1, 0)⟩ ≅ ℤ` (`TauCeti.circleProdSphereDiagramQuotientEquiv`). The lens
+`H₁(S¹ × S²) = ℤ² / ⟨(1, 0)⟩ ≅ ℤ` (`TauCeti.circleTimesSphereDiagramQuotientEquiv`). The lens
 spaces, with the comparison of their region systems, are in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.FirstHomology`.
 
@@ -233,13 +233,6 @@ end DehnFilling
 
 /-! ### The `3`-sphere and `S¹ × S²` -/
 
-/-- The filling of the unknot exterior along the meridian glues by the identity, which carries the
-meridian to the `(1, 0)` curve. -/
-private theorem meridianDehnFilling_unknot_gluing_torusCurve (t : unitInterval) :
-    isSolidTorusNeighborhood_unknotSolidTorus.meridianDehnFilling.gluing (torusCurve 1 0 t) =
-      torusCurve (1 : ℕ) 0 t := by
-  simp [IsSolidTorusNeighborhood.meridianDehnFilling_gluing]
-
 /-- **The diagram of the `3`-sphere.** The genus-one diagram drawn on `ℝ² / ℤ²` with straight
 circles `α` of direction `(1, 0)` and `β` of direction `(0, 1)` presents the `3`-sphere, the
 filling of the unknot exterior along the meridian: the drawing induces an isomorphism
@@ -249,7 +242,8 @@ def unknotMeridianDiagramQuotientEquiv :
       ((singularChains ℤ).obj
         (TopCat.of (Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))).homology 1 :=
   isSolidTorusNeighborhood_unknotSolidTorus.meridianDehnFilling.unknotDiagramQuotientEquiv
-    (E := EuclideanSpace ℝ (Fin 3)) meridianDehnFilling_unknot_gluing_torusCurve (by simp)
+    (E := EuclideanSpace ℝ (Fin 3))
+    (isSolidTorusNeighborhood_unknotSolidTorus.meridianDehnFilling_gluing_torusCurve 1 0) (by simp)
 
 /-- The isomorphism `ℤ² / ⟨(1, 0), (0, 1)⟩ ≃ H₁(S³; ℤ)` is induced by the drawing of the diagram
 on the Heegaard torus of `S³`. -/
@@ -261,30 +255,24 @@ theorem unknotMeridianDiagramQuotientEquiv_mk (n : Fin 2 → ℤ) :
         ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm n) :=
   DehnFilling.unknotDiagramQuotientEquiv_mk _ _ _ n
 
-/-- The `0`-surgery on the unknot glues by the exchange of the circle factors, which carries the
-meridian to the `(0, 1)` curve. -/
-private theorem unknotZeroDehnFilling_gluing_torusCurve (t : unitInterval) :
-    unknotZeroDehnFilling.gluing (torusCurve 1 0 t) = torusCurve (0 : ℕ) 1 t := by
-  simp [torusCurve_apply]
-
 /-- **The diagram of `S¹ × S²`.** For the `0`-surgery on the unknot, `S¹ × S²`, the gluing carries
 the meridian of the filling solid torus to the curve `α` of direction `(1, 0)` itself, and the
 drawing induces an isomorphism `ℤ² / ⟨(1, 0)⟩ ≃ H₁(S¹ × S²; ℤ)`. Isotoping `β` off `α`, for instance
 to the graph of `ε sin (2πx)` drawn in `TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus`,
 gives a diagram with transverse curves and does not change the class `[β] = (1, 0)`. -/
-def circleProdSphereDiagramQuotientEquiv :
+def circleTimesSphereDiagramQuotientEquiv :
     (Fin 2 → ℤ) ⧸ (Submodule.span ℤ {![1, 0], ![1, 0]}).toAddSubgroup ≃+
       ((singularChains ℤ).obj
         (TopCat.of (Circle × Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))).homology 1 :=
   unknotZeroDehnFilling.unknotDiagramQuotientEquiv
     (E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2))
-    unknotZeroDehnFilling_gluing_torusCurve (by simp)
+    (unknotZeroDehnFilling_gluing_torusCurve 1 0) (by simp)
 
 /-- The isomorphism `ℤ² / ⟨(1, 0)⟩ ≃ H₁(S¹ × S²; ℤ)` is induced by the drawing of the diagram on
 the Heegaard torus of `S¹ × S²`. -/
 @[simp]
-theorem circleProdSphereDiagramQuotientEquiv_mk (n : Fin 2 → ℤ) :
-    circleProdSphereDiagramQuotientEquiv (QuotientAddGroup.mk n) =
+theorem circleTimesSphereDiagramQuotientEquiv_mk (n : Fin 2 → ℤ) :
+    circleTimesSphereDiagramQuotientEquiv (QuotientAddGroup.mk n) =
       singularHomologyMap ℤ 1 unknotZeroDehnFilling.unknotDiagramTorusMap
         ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm n) :=
   DehnFilling.unknotDiagramQuotientEquiv_mk _ _ _ n
