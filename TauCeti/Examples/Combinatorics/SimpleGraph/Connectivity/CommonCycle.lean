@@ -38,12 +38,16 @@ private def firstTriangleHom : cycleGraph 3 →g G where
   map_rel' {i j} hij := toSimpleGraph_adj.mpr (by
     fin_cases i <;> fin_cases j <;> simp_all [cycleGraph_adj'])
 
+private theorem firstTriangleHom_apply (i : Fin 3) :
+    firstTriangleHom i = v (Fin.castLE (by decide) i) := rfl
+
 private theorem firstTriangleHom_injective : Function.Injective firstTriangleHom := by
   intro i j hij
-  exact Fin.castLE_injective (m := 3) (n := 5) (by decide) (congrArg Subtype.val hij)
+  apply Fin.castLE_injective (m := 3) (n := 5) (by decide)
+  simpa [firstTriangleHom_apply, Subtype.ext_iff] using hij
 
 /-- The cycle around the first triangle. -/
-private def firstCycle : G.Walk (v 0) (v 0) :=
+private def firstCycle : G.Walk (firstTriangleHom 0) (firstTriangleHom 0) :=
   (cycleGraph.cycle 0).map firstTriangleHom
 
 private theorem firstCycle_isCycle : firstCycle.IsCycle :=
@@ -51,9 +55,7 @@ private theorem firstCycle_isCycle : firstCycle.IsCycle :=
 
 private theorem mem_firstCycle_support_iff (x : V(graph)) :
     x ∈ firstCycle.support ↔ x ∈ firstTriangle := by
-  -- Expose the mapped canonical cycle before rewriting its support.
-  change x ∈ ((cycleGraph.cycle 0).map firstTriangleHom).support ↔ x ∈ firstTriangle
-  rw [Walk.support_map, List.mem_map]
+  rw [firstCycle, Walk.support_map, List.mem_map]
   constructor
   · rintro ⟨i, _, rfl⟩
     fin_cases i <;> simp [firstTriangleHom, v, vertex]
