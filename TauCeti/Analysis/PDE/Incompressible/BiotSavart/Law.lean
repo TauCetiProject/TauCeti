@@ -13,7 +13,6 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Integrable
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable

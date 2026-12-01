@@ -15,7 +15,6 @@ public import TauCeti.MeasureTheory.Function.Morrey
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.CompactSupport
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Kernel
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
