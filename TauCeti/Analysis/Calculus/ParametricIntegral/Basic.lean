@@ -201,21 +201,6 @@ section IteratedFDeriv
 variable [CompleteSpace F] {μ : Measure ℝ} {a b : ℝ} {u : ℝ → E → F}
 
 omit [CompleteSpace F] in
-/-- If `E` is nontrivial and `F` is not complete, no space of continuous `m`-linear maps from `E` to
-`F` is complete. -/
-private theorem not_completeSpace_continuousMultilinearMap [Nontrivial E] (hF : ¬ CompleteSpace F)
-    (m : ℕ) : ¬ CompleteSpace (ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ E) F) := by
-  induction m with
-  | zero =>
-    exact fun h ↦ hF ((continuousMultilinearCurryFin0 ℝ E F).toIsometryEquiv.completeSpace_iff.mp h)
-  | succ m ih =>
-    intro h
-    have : CompleteSpace (E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ E) F) :=
-      ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F).toIsometryEquiv
-        |>.completeSpace_iff).mp h
-    exact ih (SeparatingDual.completeSpace_of_completeSpace_continuousLinearMap ℝ E _)
-
-omit [CompleteSpace F] in
 /-- If `F` is not complete, then `x ↦ ∫ s in a..b, D^m (u s) x` has derivative
 `∫ s in a..b, D^(m+1) (u s) x`, curried, without any hypothesis on `u`: both integrals vanish,
 except over a trivial `E`, where every function is constant and the derivative space is trivial. -/
@@ -230,10 +215,12 @@ private theorem hasFDerivAt_intervalIntegral_iteratedFDeriv_of_not_completeSpace
     rw [hf' (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (m + 1) ↦ E) F _)]
     exact (hasFDerivAt_const (∫ s in a..b, iteratedFDeriv ℝ m (u s) x ∂μ) x).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun y ↦ by rw [Subsingleton.elim y x])
-  · have h₀ (k : ℕ) (v : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
+  · obtain ⟨x₀, hx₀⟩ := exists_ne (0 : E)
+    have h₀ (k : ℕ) (v : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
         ∫ s in a..b, v s ∂μ = 0 := by
-      simp [intervalIntegral,
-        integral_of_not_completeSpace (not_completeSpace_continuousMultilinearMap (E := E) hF k)]
+      simp [intervalIntegral, integral_of_not_completeSpace fun h ↦
+        hF (haveI := h; SeparatingDual.completeSpace_of_completeSpace_continuousMultilinearMap ℝ F
+          (m := fun _ : Fin k ↦ x₀) fun _ ↦ hx₀)]
     simp only [h₀ m, h₀ (m + 1)]
     exact hasFDerivAt_const 0 x
 
