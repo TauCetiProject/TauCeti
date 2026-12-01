@@ -477,11 +477,16 @@ theorem sign_det_one_add_pow_of_even {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.de
   rw [hsq] at h ⊢
   exact sign_pos ((sq_nonneg _).lt_of_ne' h)
 
-/-- For a `2 × 2` matrix `A` of determinant one and an even `n ≠ 0` with `A ^ n` nondegenerate,
-the sign of `det (1 - A ^ n)` is the product of the signs of `det (1 - A)` and `det (1 + A)`. -/
+/-- For a `2 × 2` matrix `A` of determinant one and an even `n` with `A ^ n` nondegenerate (so
+`n ≠ 0`), the sign of `det (1 - A ^ n)` is the product of the signs of `det (1 - A)` and
+`det (1 + A)`. -/
 theorem sign_det_one_sub_pow_of_even {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
-    (hn : Even n) (hn₀ : n ≠ 0) (h : (1 - A ^ n).det ≠ 0) :
+    (hn : Even n) (h : (1 - A ^ n).det ≠ 0) :
     SignType.sign (1 - A ^ n).det = SignType.sign (1 - A).det * SignType.sign (1 + A).det := by
+  -- `n ≠ 0`, since `det (1 - A ^ 0) = det 0 = 0`.
+  have hn₀ : n ≠ 0 := by
+    rintro rfl
+    simp at h
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn₀
   have hk := sign_det_one_sub_pow_succ_of_det_eq_one hdet h
   have hodd : Odd k := by simpa [Nat.even_add_one] using hn

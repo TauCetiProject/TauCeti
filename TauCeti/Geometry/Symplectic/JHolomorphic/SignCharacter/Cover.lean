@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.IndexNSmul
-public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter
+public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import TauCeti.GroupTheory.Index.DomRestrict
 public import TauCeti.LinearAlgebra.FreeModule.Int
@@ -64,8 +64,10 @@ twice the class of `C`, near the double cover of `C` defined by `ι`, appears on
 weights are unchanged because of the identities `TauCeti.torusWeightSeries_castSucc` and
 `TauCeti.torusWeightSeries_succ`. In terms of the signs they read
 `f_(C) = f_(C after the flip) · f_(C')(t ^ 2)`, where `C'` is the double cover defined by `ι` with
-the signs `s'` of `C` before the flip (`TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`):
-the label of the torus born in twice the class is the label of this double cover.
+the signs `s'` of `C` before the flip (`TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`).
+This identity of power series is consistent with the torus born in twice the class carrying the
+label of this double cover; that it does carry it would follow once the cover signs are
+identified with the determinant signs of the cover, which is not proved here.
 
 ## Main definitions
 
@@ -240,8 +242,9 @@ character `ι`. Then the local series of `C` before and after the change are rel
 
 where `(σ', i')` is the label of the double cover of `C` defined by `ι`, computed from the signs
 `s` before the change (`TauCeti.coverTwistSign`). This is `TauCeti.torusWeightSeries_castSucc` when
-`s ι = +` and `TauCeti.torusWeightSeries_succ` when `s ι = -`: the torus born in twice the class of
-`C` when `s ι` changes has the label of this double cover. -/
+`s ι = +` and `TauCeti.torusWeightSeries_succ` when `s ι = -`. The identity is consistent with the
+torus born in twice the class of `C` when `s ι` changes carrying the label of this double cover;
+it would carry that label once the cover signs are identified with determinant signs. -/
 theorem torusWeightSeries_eq_mul_expand_coverTwistSign [DecidableEq (Λ →+ ZMod 2)]
     (h : finrank ℤ Λ = 2)
     {s : (Λ →+ ZMod 2) → SignType} (hs : ∀ χ, s χ ≠ 0) (hι : ι ≠ 0) :
