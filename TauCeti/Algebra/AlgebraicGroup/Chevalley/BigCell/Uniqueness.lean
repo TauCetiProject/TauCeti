@@ -19,8 +19,8 @@ actual character lattice, including for proper sublattices of the full weight la
 
 `ChevalleyDatum.bigCellMul` takes values in the datum's point group and commutes with ring
 maps. Injectivity supplies uniqueness of factors in its image (and in opposite-root–torus–root
-order via `ChevalleyDatum.eq_and_eq_and_eq_of_opposite_mul_torus_mul_eq`); no assertion that the
-image is open, or that Weyl translates cover the group scheme, is made.
+order via `ChevalleyDatum.eq_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_eq`); no assertion
+that the image is open, or that Weyl translates cover the group scheme, is made.
 
 The proof uses the opposite-intersection theorems from
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite` and `Subgroup.mul_injective_of_disjoint`.
@@ -130,7 +130,7 @@ theorem eq_of_negativePoints_mul_torusPoints_mul_positivePoints_eq
 
 /-- **Uniqueness of opposite-root–torus–root factorizations** over any commutative ring,
 for any root `β` (whether positive or negative). -/
-theorem eq_and_eq_and_eq_of_opposite_mul_torus_mul_eq (β : Fin t.numRoots)
+theorem eq_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_eq (β : Fin t.numRoots)
     {u₁ u₂ v₁ v₂ : Multiplicative A} {r₁ r₂ : Fin t.rank → Aˣ}
     (h : D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm β β) A u₁ *
         D.torusPoints A r₁ * D.rootSubgroupPoints β A v₁ =

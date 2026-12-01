@@ -25,10 +25,10 @@ intersection theorems provide direct normalizer and centralizer reductions for `
 subgroup, Weyl-quotient, and structure arguments over infinite fields.
 
 In addition, over any infinite field `K`, uniqueness of opposite-root–torus–root factorizations
-(`ChevalleyDatum.eq_and_eq_and_eq_of_opposite_mul_torus_mul_eq`) forces any element in
+(`ChevalleyDatum.eq_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_eq`) forces any element in
 opposite-root–torus–root form normalizing the actual torus to have trivial outer factors
-(`ChevalleyDatum.eq_zero_of_opposite_mul_torus_mul_mem_normalizer`). Combined with Gauss
-factorization, this yields the rank-one normalizer criterion
+(`ChevalleyDatum.eq_zero_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_mem_normalizer`).
+Combined with Gauss factorization, this yields the rank-one normalizer criterion
 (`ChevalleyDatum.mul_eq_one_of_rootSubgroupPoints_mul_opposite_mul_mem_normalizer`): if
 `x_β(c) * x_{-β}(-d) * x_β(c)` with `c ∈ K` and `d ∈ Kˣ` normalizes the actual torus, then
 `c * d = 1`.
@@ -39,8 +39,8 @@ factorization, this yields the rank-one normalizer criterion
   over an infinite field, `D.extendedElementarySubgroup K ∩ N(T(K)) = D.weylSubgroup K`.
 * `TauCeti.DynkinType.ChevalleyDatum.extendedElementarySubgroup_inf_centralizer_range_torusPoints`:
   over an infinite field, `D.extendedElementarySubgroup K ∩ C(T(K)) = T(K)`.
-* `TauCeti.DynkinType.ChevalleyDatum.eq_zero_of_opposite_mul_torus_mul_mem_normalizer`: a
-  normalizer element in opposite-root–torus–root form over an infinite field has zero outer
+* `ChevalleyDatum.eq_zero_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_mem_normalizer`:
+  a normalizer element in opposite-root–torus–root form over an infinite field has zero outer
   parameters.
 * `ChevalleyDatum.mul_eq_one_of_rootSubgroupPoints_mul_opposite_mul_mem_normalizer`:
   rank-one normalizer criterion over an infinite field.
@@ -183,7 +183,7 @@ end BruhatNormalizer
 
 /-- Over an infinite field, any element in opposite-root–torus–root form normalizing the actual
 torus has trivial outer root parameters. -/
-theorem eq_zero_of_opposite_mul_torus_mul_mem_normalizer
+theorem eq_zero_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_mem_normalizer
     {K : Type v} [Field K] [Infinite K] (β : Fin t.numRoots) (a b : K) (h : Fin t.rank → Kˣ)
     (hnorm : D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm β β) K (ofAdd a) *
         D.torusPoints K h * D.rootSubgroupPoints β K (ofAdd b) ∈
@@ -225,7 +225,7 @@ theorem eq_zero_of_opposite_mul_torus_mul_mem_normalizer
               torusCharacter_neg]
             simp only [map_mul, mul_assoc]
   -- Uniqueness of the opposite-root–torus–root factorization forces `s' = s` and kills `a, b`.
-  obtain ⟨hx', ht, hy'⟩ := D.eq_and_eq_and_eq_of_opposite_mul_torus_mul_eq β hfac
+  obtain ⟨hx', ht, hy'⟩ := D.eq_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_eq β hfac
   have hss' : s' = s := by
     have hm : h * s = s' * h := D.torusPoints_injective K ht
     exact mul_right_cancel (hm.symm.trans (mul_comm h s))
@@ -268,7 +268,9 @@ theorem mul_eq_one_of_rootSubgroupPoints_mul_opposite_mul_mem_normalizer
           (fun i => u ^ (t.simplyConnectedRootDatum ht).coroot β i)) *
         D.rootSubgroupPoints β K (ofAdd (c * ((u⁻¹ : Kˣ) : K) + c)) := by
     rw [hg, mul_assoc, mul_assoc, ← map_mul, ← ofAdd_add, mul_assoc]
-  have ha := (D.eq_zero_of_opposite_mul_torus_mul_mem_normalizer β _ _ _ (hw ▸ hnorm)).1
+  have ha :=
+    (D.eq_zero_of_opposite_mul_torusPoints_mul_rootSubgroupPoints_mem_normalizer β _ _ _
+      (hw ▸ hnorm)).1
   exact mul_ne_zero (neg_ne_zero.mpr (Units.ne_zero d)) (Units.ne_zero u⁻¹) ha
 
 end
