@@ -23,8 +23,9 @@ and inverse `x ↦ -x`, and packages it as the group `TauCeti.BCHGroup L`, with 
 `BCHGroup.exp : L ≃ BCHGroup L` and `BCHGroup.log` as exponential and logarithm. Lie
 homomorphisms preserve the BCH product, so `BCHGroup` is a functor to groups. A Lie subalgebra is
 a subgroup, a Lie ideal is a normal subgroup, and the quotient group is the BCH group of the
-quotient Lie algebra. The isomorphism `BCHGroup.restrictScalarsEquiv` uses
-`RestrictScalars.lieHom` to express naturality under restriction of scalars.
+quotient Lie algebra. The isomorphism `BCHGroup.restrictScalarsEquiv` is induced by
+`RestrictScalars.ratLieEquiv` via `BCHGroup.mapEquiv`; its naturality is expressed using
+`RestrictScalars.lieHom`.
 
 Associativity is proved universally. For any Lie algebra `L` over `ℚ`, the image of the BCH
 product of two classes of `L ⧸ lowerCentralSeries c` in the truncated enveloping algebra
@@ -361,6 +362,22 @@ theorem map_comp {L'' : Type*} [LieRing L''] [LieAlgebra ℚ L''] [LieRing.IsNil
     [LieRing.IsNilpotent L''] (g : L' →ₗ⁅ℚ⁆ L'') (f : L →ₗ⁅ℚ⁆ L') :
     map (g.comp f) = (map g).comp (map f) := (rfl)
 
+/-- A rational Lie equivalence of nilpotent Lie algebras induces a BCH group equivalence. -/
+noncomputable def mapEquiv [LieRing.IsNilpotent L'] (e : L ≃ₗ⁅ℚ⁆ L') : BCHGroup L ≃* BCHGroup L' :=
+  MonoidHom.toMulEquiv (map e.toLieHom) (map e.symm.toLieHom)
+    (by rw [← map_comp, LieEquiv.symm_comp, map_id])
+    (by rw [← map_comp, LieEquiv.comp_symm, map_id])
+
+/-- Applying `mapEquiv` agrees with applying `map` to the underlying Lie homomorphism. -/
+@[simp]
+theorem mapEquiv_apply [LieRing.IsNilpotent L'] (e : L ≃ₗ⁅ℚ⁆ L') (a : BCHGroup L) :
+    mapEquiv e a = map e.toLieHom a := (rfl)
+
+/-- The inverse of `mapEquiv` is induced by the inverse Lie equivalence. -/
+@[simp]
+theorem mapEquiv_symm_apply [LieRing.IsNilpotent L'] (e : L ≃ₗ⁅ℚ⁆ L') (a : BCHGroup L') :
+    (mapEquiv e).symm a = map e.symm.toLieHom a := (rfl)
+
 /-- A surjective Lie homomorphism induces a surjective group homomorphism. -/
 theorem map_surjective [LieRing.IsNilpotent L'] {f : L →ₗ⁅ℚ⁆ L'} (hf : Function.Surjective f) :
     Function.Surjective (map f) := fun a => by
@@ -508,53 +525,46 @@ end Group
 
 noncomputable section RestrictScalars
 
-variable (R S : Type*) [CommRing R] [CommRing S] [Algebra ℚ R] [Algebra R S]
-  [LieRing L] [LieAlgebra S L] [LieAlgebra ℚ L] [LieRing.IsNilpotent L]
+variable (R S : Type*) [LieRing L] [LieAlgebra ℚ L] [LieRing.IsNilpotent L]
+  [LieAlgebra ℚ (RestrictScalars R S L)]
 
-/-- The rational Lie algebra structure induced by the restricted `R`-action. -/
-local instance :
-    LieAlgebra ℚ (RestrictScalars R S L) := ratLieAlgebra R _
-
-/-- Lie ring nilpotence is inherited by the restricted carrier since its bracket is unchanged. -/
-local instance : LieRing.IsNilpotent (RestrictScalars R S L) :=
-  inferInstanceAs (LieRing.IsNilpotent L)
-
-/-- Restriction of scalars preserves the BCH group law, via the identity on the underlying set.
-The target uses `ratLieAlgebra R (RestrictScalars R S L)` as its rational Lie algebra structure. -/
-def restrictScalarsEquiv : BCHGroup L ≃* BCHGroup (RestrictScalars R S L) where
-  toEquiv := (log.trans (RestrictScalars.addEquiv R S L).symm.toEquiv).trans exp
-  map_mul' a b := by
-    let e := (RestrictScalars.addEquiv R S L).symm
-    let f : L →ₗ⁅ℚ⁆ RestrictScalars R S L :=
-      { toLinearMap := e.toAddMonoidHom.toRatLinearMap
-        map_lie' := fun {_ _} => rfl }
-    have hbch : e (bch (log a) (log b)) = bch (e (log a)) (e (log b)) :=
-      f.map_bch (log a) (log b)
-    have hmul : exp (e (log (a * b))) = exp (e (log a)) * exp (e (log b)) := by
-      rw [log_mul, exp_mul_exp, hbch]
-    exact hmul
+/-- Restriction of scalars preserves the BCH group law via the carrier identification, for
+any rational Lie algebra structures on the two carriers. -/
+def restrictScalarsEquiv : BCHGroup L ≃* BCHGroup (RestrictScalars R S L) :=
+  mapEquiv (RestrictScalars.ratLieEquiv R S L)
 
 /-- The logarithm of the BCH comparison is the original logarithm in the restricted Lie algebra. -/
 @[simp]
 theorem log_restrictScalarsEquiv (a : BCHGroup L) :
-    log (restrictScalarsEquiv R S a) = (RestrictScalars.addEquiv R S L).symm (log a) := (rfl)
+    log (restrictScalarsEquiv R S a) = (RestrictScalars.addEquiv R S L).symm (log a) := by
+  rw [restrictScalarsEquiv, mapEquiv_apply, log_map, LieEquiv.coe_toLieHom,
+    RestrictScalars.ratLieEquiv_apply]
 
 /-- The logarithm of the inverse BCH comparison uses the original carrier identification. -/
 @[simp]
 theorem log_restrictScalarsEquiv_symm (a : BCHGroup (RestrictScalars R S L)) :
-    log ((restrictScalarsEquiv R S).symm a) = RestrictScalars.addEquiv R S L (log a) := (rfl)
+    log ((restrictScalarsEquiv R S).symm a) = RestrictScalars.addEquiv R S L (log a) := by
+  rw [restrictScalarsEquiv, mapEquiv_symm_apply, log_map, LieEquiv.coe_toLieHom,
+    RestrictScalars.ratLieEquiv_symm_apply]
 
 /-- The BCH comparison sends `exp x` to the exponential of the corresponding restricted element. -/
 @[simp]
 theorem restrictScalarsEquiv_exp (x : L) :
     restrictScalarsEquiv R S (exp x) = exp ((RestrictScalars.addEquiv R S L).symm x) := by
-  apply (restrictScalarsEquiv R S).symm.injective
-  apply log.injective
-  simp only [MulEquiv.symm_apply_apply, log_restrictScalarsEquiv_symm, log_exp,
-    AddEquiv.apply_symm_apply]
+  rw [restrictScalarsEquiv, mapEquiv_apply, map_exp, LieEquiv.coe_toLieHom,
+    RestrictScalars.ratLieEquiv_apply]
 
-variable {S} {L' : Type*} [LieRing L'] [LieAlgebra S L'] [LieAlgebra ℚ L']
-  [LieRing.IsNilpotent L']
+/-- The inverse BCH comparison sends `exp x` to the exponential of the corresponding original
+element. -/
+@[simp]
+theorem restrictScalarsEquiv_symm_exp (x : RestrictScalars R S L) :
+    (restrictScalarsEquiv R S).symm (exp x) = exp (RestrictScalars.addEquiv R S L x) := by
+  rw [restrictScalarsEquiv, mapEquiv_symm_apply, map_exp, LieEquiv.coe_toLieHom,
+    RestrictScalars.ratLieEquiv_symm_apply]
+
+variable {S} {L' : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [LieAlgebra S L] [LieRing L'] [LieAlgebra S L'] [LieAlgebra ℚ L']
+  [LieRing.IsNilpotent L'] [LieAlgebra ℚ (RestrictScalars R S L')]
 
 /-- The BCH comparison commutes with the maps induced by an `S`-linear Lie homomorphism
 and by its restriction to `R`. -/
@@ -562,10 +572,12 @@ and by its restriction to `R`. -/
 theorem restrictScalarsEquiv_map (f : L →ₗ⁅S⁆ L') (a : BCHGroup L) :
     restrictScalarsEquiv R S (map f.toRatLieHom a) =
       map (RestrictScalars.lieHom R f).toRatLieHom (restrictScalarsEquiv R S a) := by
-  apply log.injective
-  simp only [log_restrictScalarsEquiv, log_map, LieHom.toRatLieHom_apply,
-    RestrictScalars.lieHom_apply, AddEquiv.apply_symm_apply]
-
+  rw [restrictScalarsEquiv, restrictScalarsEquiv]
+  simp only [mapEquiv_apply, ← MonoidHom.comp_apply, ← map_comp]
+  apply congrArg (fun g : L →ₗ⁅ℚ⁆ RestrictScalars R S L' => map g a)
+  ext x
+  simp only [LieHom.comp_apply, LieHom.toRatLieHom_apply, LieEquiv.coe_toLieHom,
+    RestrictScalars.ratLieEquiv_apply, RestrictScalars.lieHom_apply, AddEquiv.apply_symm_apply]
 end RestrictScalars
 
 end BCHGroup
