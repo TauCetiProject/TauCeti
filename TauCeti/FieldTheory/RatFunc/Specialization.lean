@@ -64,6 +64,11 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
   over an infinite field, a finite family of polynomials has a common such parameter
   outside a prescribed finite set.
 
+* `TauCeti.RationalSpecialization.specialize_map_ratFunc`: specialization commutes with extension
+  of constants in `K(T)`.
+* `TauCeti.RationalSpecialization.specialize_comp`: specialization preserves composition
+  on polynomials with regular coefficients.
+
 ## References
 
 * P. Dèbes, *Arithmétique des revêtements de la droite*, §§5.2.1–5.2.2.
@@ -388,5 +393,38 @@ theorem exists_notMem_forall_eval_denom_coeff_ne_zero_and_natDegree_eq [Infinite
     not_exists] at ht
   refine ⟨t, ht.1, fun p hp ↦ ⟨fun n ↦ (ht.2 p hp).1 n, ?_⟩⟩
   simpa using (ht.2 p hp).2
+
+open scoped _root_.RatFunc
+attribute [local instance] Polynomial.algebra
+
+/-- Specialization commutes with extension of constants, including the convention of
+assigning value zero at a pole. -/
+@[simp]
+theorem specialize_map_ratFunc {L : Type*} [Field L] [Algebra K L]
+    (t : K) (p : (RatFunc K)[X]) :
+    specialize (algebraMap K L t) (p.map (algebraMap (RatFunc K) (RatFunc L))) =
+      (specialize t p).map (algebraMap K L) := by
+  ext n
+  simp only [coeff_specialize, coeff_map, RatFunc.eval_id_eq_div, map_div₀]
+  let x := p.coeff n
+  let f := algebraMap K L
+  have hx : algebraMap (RatFunc K) (RatFunc L) x =
+      algebraMap L[X] (RatFunc L) (x.num.map f) /
+        algebraMap L[X] (RatFunc L) (x.denom.map f) := by
+    conv_lhs => rw [← RatFunc.num_div_denom x]
+    simp only [map_div₀, f, ← Polynomial.coe_mapRingHom, ← Polynomial.algebraMap_def,
+      ← IsScalarTower.algebraMap_apply]
+  obtain ⟨hn, hd⟩ := (RatFunc.num_eq_and_denom_eq_iff_eq_div
+    ((RatFunc.isCoprime_num_denom x).map (Polynomial.mapRingHom f))
+    ((RatFunc.monic_denom x).map f)).mpr hx
+  simp only [hn, hd, Polynomial.coe_mapRingHom, eval_map_apply, f, x]
+
+/-- Specialization preserves `p.comp q` when both polynomials have regular coefficients at `t`. -/
+theorem specialize_comp {t : K} {p q : (RatFunc K)[X]}
+    (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
+    specialize t (p.comp q) = (specialize t p).comp (specialize t q) := by
+  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
+  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  simp only [← map_comp, specialize_map_subtype]
 
 end TauCeti.RationalSpecialization

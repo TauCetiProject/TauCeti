@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.FieldTheory.RatFunc.Specialization
 import Mathlib.FieldTheory.KummerPolynomial
+import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 
 /-!
@@ -52,6 +53,8 @@ is not Hilbertian.
 * `TauCeti.isHilbertian_iff_forall_infinite_hilbertSet`: a field is Hilbertian exactly when every
   admissible family has an infinite Hilbert set; in particular a Hilbertian field is infinite
   (`TauCeti.IsHilbertian.infinite`).
+* `TauCeti.IsHilbertian.of_finite_extension`: finite extensions of characteristic-zero
+  Hilbertian fields are Hilbertian, using the specialization API in `RatFunc.Specialization`.
 * `TauCeti.isHilbertian_iff_of_charZero`: in characteristic zero the separability condition is
   automatic.
 * `TauCeti.IsHilbertian.infinite_setOf_forall_pow_ne` and
@@ -206,6 +209,72 @@ theorem isHilbertian_iff_of_charZero [CharZero K] : IsHilbertian K ↔
   ⟨fun hK s hs ↦ hK s fun p hp ↦ ⟨hs p hp, (hs p hp).separable⟩,
     fun hK s hs ↦ hK s fun p hp ↦ (hs p hp).1⟩
 
+open scoped _root_.RatFunc
+attribute [local instance] Polynomial.algebra
+
+section FiniteExtension
+
+variable {L : Type*} [Field L] [Algebra K L] [FiniteDimensional K L]
+
+/-- Over `L`, a positive-degree polynomial `p` dividing `(g.map _).comp b` is irreducible
+if the irreducible `K`-polynomial `g` has degree at least `[L : K] * p.natDegree`. -/
+theorem irreducible_of_dvd_map_comp {p b : L[X]} {g : K[X]}
+    (hp : 0 < p.natDegree) (hg : Irreducible g)
+    (hdeg : Module.finrank K L * p.natDegree ≤ g.natDegree)
+    (hdvd : p ∣ (g.map (algebraMap K L)).comp b) : Irreducible p := by
+  rw [irreducible_iff_lt_natDegree_lt (ne_zero_of_natDegree_gt hp)
+    (fun hu ↦ hp.ne' (natDegree_eq_zero_of_isUnit hu))]
+  intro q hq hqdeg hqp
+  obtain ⟨hqpos, hqle⟩ := Finset.mem_Ioc.mp hqdeg
+  have : Nontrivial (AdjoinRoot q) :=
+    (AdjoinRoot.nontrivial_iff_of_monic hq).mpr (natDegree_pos_iff_degree_pos.mp hqpos)
+  let a := AdjoinRoot.root q
+  have hz : aeval (aeval a b) g = 0 := by
+    have hz' : aeval a ((g.map (algebraMap K L)).comp b) = 0 :=
+      (AdjoinRoot.aeval_eq _).trans (AdjoinRoot.mk_eq_zero.mpr (hqp.trans hdvd))
+    simpa only [aeval_comp, aeval_map_algebraMap] using hz'
+  have hmin := minpoly.eq_of_irreducible hg hz
+  have : Module.Finite L (AdjoinRoot q) := (AdjoinRoot.powerBasis hq.ne_zero).finite
+  have : Module.Finite K (AdjoinRoot q) := Module.Finite.trans L (AdjoinRoot q)
+  have hqrank : Module.finrank L (AdjoinRoot q) = q.natDegree := finrank_quotient_span_eq_natDegree
+  have hle := minpoly.natDegree_le (A := K) (x := aeval a b)
+  rw [← hmin, natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hg.ne_zero)),
+    ← Module.finrank_mul_finrank K L (AdjoinRoot q), hqrank] at hle
+  have := Nat.le_of_mul_le_mul_left (hdeg.trans hle) (Module.finrank_pos (R := K) (M := L))
+  omega
+
+/-- For irreducible `p` over `L(T)`, a primitive element of `AdjoinRoot p / K(T)`
+provides an irreducible polynomial `g` of degree `[L : K] * p.natDegree` and a
+composition `(g.map _).comp b` divisible by `p`. -/
+theorem exists_irreducible_dvd_map_comp [CharZero K]
+    {p : (RatFunc L)[X]} (hp : Irreducible p) :
+    ∃ (g : (RatFunc K)[X]) (b q : (RatFunc L)[X]), Irreducible g ∧
+      g.natDegree = Module.finrank K L * p.natDegree ∧
+      (g.map (algebraMap (RatFunc K) (RatFunc L))).comp b = p * q := by
+  have : Fact (Irreducible p) := ⟨hp⟩
+  let E := AdjoinRoot p
+  have : FiniteDimensional (RatFunc L) E := (AdjoinRoot.powerBasis hp.ne_zero).finite
+  have : FiniteDimensional (RatFunc K) (RatFunc L) :=
+    Module.finite_of_finrank_pos (RatFunc.finrank_ratFunc_ratFunc K L ▸ Module.finrank_pos)
+  have : FiniteDimensional (RatFunc K) E := FiniteDimensional.trans (RatFunc K) (RatFunc L) E
+  obtain ⟨a, ha⟩ := Field.exists_primitive_element (RatFunc K) E
+  obtain ⟨b, hb⟩ := AdjoinRoot.mk_surjective a
+  have haint : IsIntegral (RatFunc K) a := IsIntegral.of_finite _ _
+  have hprank : Module.finrank (RatFunc L) E = p.natDegree := finrank_quotient_span_eq_natDegree
+  have hgen : (minpoly (RatFunc K) a).natDegree = Module.finrank (RatFunc K) E := by
+    rw [← IntermediateField.adjoin.finrank haint, ha, IntermediateField.finrank_top']
+  have hdeg : (minpoly (RatFunc K) a).natDegree = Module.finrank K L * p.natDegree := by
+    rw [hgen, ← Module.finrank_mul_finrank (RatFunc K) (RatFunc L) E,
+      RatFunc.finrank_ratFunc_ratFunc, hprank]
+  have hz : AdjoinRoot.mk p (((minpoly (RatFunc K) a).map
+      (algebraMap (RatFunc K) (RatFunc L))).comp b) = 0 := by
+    rw [← AdjoinRoot.aeval_eq, aeval_comp, aeval_map_algebraMap, AdjoinRoot.aeval_eq, hb]
+    exact minpoly.aeval _ _
+  obtain ⟨q, hq⟩ := AdjoinRoot.mk_eq_zero.mp hz
+  exact ⟨_, b, q, minpoly.irreducible haint, hdeg, hq⟩
+
+end FiniteExtension
+
 namespace IsHilbertian
 
 /-- **Finite avoidance and guards.** Over a Hilbertian field, every finite family of irreducible
@@ -256,6 +325,49 @@ theorem infinite_setOf_forall_pow_ne (hK : IsHilbertian K) {n : ℕ} (hn : n ≠
     (by simpa using ⟨irreducible_X_pow_sub_C_X K n, hsep⟩)).mono fun t ht ↦ ?_
   rw [Finset.coe_singleton, mem_hilbertSet_singleton_X_pow_sub_C_X_iff] at ht
   exact pow_ne_of_irreducible_X_pow_sub_C ht dvd_rfl hn
+
+/-- A finite extension `L/K` of a characteristic-zero Hilbertian field is Hilbertian.
+See Serre, *Topics in Galois Theory*, §3.2.1. -/
+theorem of_finite_extension (hK : IsHilbertian K) [CharZero K]
+    (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] : IsHilbertian L := by
+  classical
+  intro s hs
+  have hex (p : s) := exists_irreducible_dvd_map_comp (K := K) (hs p p.property).1
+  choose g b q hg hdeg he using hex
+  let f := algebraMap K L
+  let G (p : s) := (g p).map (algebraMap (RatFunc K) (RatFunc L))
+  let B (r : (RatFunc L)[X]) : Set L :=
+    {u | (∃ n, (r.coeff n).denom.eval u = 0) ∨ (specialize u r).natDegree ≠ r.natDegree}
+  have hB (r : (RatFunc L)[X]) : (f ⁻¹' B r).Finite :=
+    (finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne r).preimage f.injective.injOn
+  let A : Set K := ⋃ p : s, f ⁻¹' B p ∪ f ⁻¹' B (G p) ∪ f ⁻¹' B (b p) ∪ f ⁻¹' B (q p)
+  have hA : A.Finite := Set.finite_iUnion fun p ↦
+    (((hB p).union (hB (G p))).union (hB (b p))).union (hB (q p))
+  let S := s.attach.image g
+  have hS (r : (RatFunc K)[X]) (hr : r ∈ S) : Irreducible r ∧ r.Separable := by
+    obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hr
+    exact ⟨hg p, (hg p).separable⟩
+  obtain ⟨t, htA, _, htS⟩ := hK.exists_notMem_eval_ne_zero_mem_hilbertSet hS one_ne_zero hA
+  refine ⟨f t, mem_hilbertSet.mpr fun p hp ↦ ?_⟩
+  let i : s := ⟨p, hp⟩
+  have hi : g i ∈ S := Finset.mem_image.mpr ⟨i, Finset.mem_attach s i, rfl⟩
+  obtain ⟨_, htd, hti⟩ := mem_hilbertSet.mp htS _ hi
+  have htB (r : (RatFunc L)[X]) (hr : f ⁻¹' B r ⊆ A) :
+      (∀ n, (r.coeff n).denom.eval (f t) ≠ 0) ∧ (specialize (f t) r).natDegree = r.natDegree :=
+    ⟨fun n hn ↦ htA (hr (Or.inl ⟨n, hn⟩)), not_not.mp fun hd ↦ htA (hr (Or.inr hd))⟩
+  have htp := htB p fun _ h ↦ Set.mem_iUnion.mpr ⟨i, Or.inl (Or.inl (Or.inl h))⟩
+  have htG := htB (G i) fun _ h ↦ Set.mem_iUnion.mpr ⟨i, Or.inl (Or.inl (Or.inr h))⟩
+  have htb := htB (b i) fun _ h ↦ Set.mem_iUnion.mpr ⟨i, Or.inl (Or.inr h)⟩
+  have htq := htB (q i) fun _ h ↦ Set.mem_iUnion.mpr ⟨i, Or.inr h⟩
+  refine ⟨htp.1, htp.2, irreducible_of_dvd_map_comp (b := specialize (f t) (b i))
+    (htp.2.symm ▸ (hs p hp).1.natDegree_pos)
+    hti ((htd.trans (hdeg i)).trans (congrArg (_ * ·) htp.2.symm)).ge ?_⟩
+  have hcomp : (G i).comp (b i) = p * q i := he i
+  have hdiv : specialize (f t) p ∣
+      (specialize (f t) (G i)).comp (specialize (f t) (b i)) := by
+    refine ⟨specialize (f t) (q i), ?_⟩
+    rw [← specialize_comp htG.1 htb.1, hcomp, specialize_mul htp.1 htq.1]
+  simpa only [G, f, specialize_map_ratFunc] using hdiv
 
 end IsHilbertian
 
