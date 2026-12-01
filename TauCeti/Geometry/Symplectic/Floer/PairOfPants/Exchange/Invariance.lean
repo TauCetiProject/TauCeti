@@ -813,29 +813,6 @@ theorem index_floerConformalSobolevOperator_eq_of_recentered_data (ω : Symplect
 
 /-! ### Changing the map over the core -/
 
-/-- Along a map `u + d` with `u` and `d` differentiable on `S`, the pair-of-pants operator is the
-operator along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
-`-ω(∂t d, ·)`. This is
-`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right` for `C²`
-Hamiltonians `K_t`. -/
-theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
-    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {u d : ℝ × ℝ → V} (hu : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ u z)
-    (hd : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ d z)
-    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z + d z)) :
-    ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (fun w ↦ u w + d w) =
-      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J z (y + d z)).toLinearMap.toContinuousLinearMap)
-        (fun z y ↦ Ks z (y + d z))
-        (fun z y ↦ Kt z (y + d z) - ω (fderiv ℝ d z stdComplexLineImag) y) u := by
-  have hKtd (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      ∀ᶠ y in nhds (u z + d z), DifferentiableAt ℝ (Kt z) y :=
-    (((hKt z hz).comp (u z + d z) (contDiffAt_const.prodMk contDiffAt_id)).eventually
-      (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
-  exact ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
-    isOpen_thricePuncturedSphereReal.measurableSet _ Ks Kt hu hd hKtd
-
 omit [FiniteDimensional ℝ V] in
 /-- Let `d` vanish beyond the height `R₀` of the input ends and of the output end recentred at `c`.
 Beyond the height `max R₁ (max R₀ 0 + 1)` of these ends, the data `J'`, `K'_s`, `K'_t` read at the
