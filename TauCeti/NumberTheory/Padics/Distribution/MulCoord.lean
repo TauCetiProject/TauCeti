@@ -217,9 +217,9 @@ theorem transition_mulCoord (c : AnalyticStage p h E) :
   rw [← (hasSum_transition_apply S (mulCoord S c) a' j).tsum_eq]
   rcases j with _ | j
   · rw [(hasSum_choose_smul_mulCoord S c _ _ 0 (hD 0) (Y := 0) (by simp)).tsum_eq,
-      ← PadicInt.natCast_val_eq_add, mulCoord_apply_zero, smul_zero, add_zero]
+      ← PadicInt.natCast_eq_natCast_val_add_mul, mulCoord_apply_zero, smul_zero, add_zero]
   · rw [(hasSum_choose_smul_mulCoord S c _ _ (j + 1) (hD (j + 1)) (by simpa using hD j)).tsum_eq,
-      ← PadicInt.natCast_val_eq_add, mulCoord_apply_succ]
+      ← PadicInt.natCast_eq_natCast_val_add_mul, mulCoord_apply_succ]
 
 /-- Multiplication by the coordinate commutes with re-expansion between any two levels. -/
 theorem transitionLE_mulCoord {k : ℕ} (hhk : h ≤ k) (c : AnalyticStage p h E) :
