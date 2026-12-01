@@ -222,6 +222,13 @@ def puncturedClosedStar : Set (Realization K) :=
 theorem mem_puncturedClosedStar (x : Realization K) :
     x ∈ puncturedClosedStar K v ↔ x ∈ closedStarRealization K {v} ∧ x.val v < 1 := (Iff.rfl)
 
+/-- A point of an open vertex star with apex coordinate less than one belongs to the punctured
+closed star. -/
+theorem mem_puncturedClosedStar_of_mem_openStar {x : Realization K}
+    (hx : x ∈ K.openStarRealization v) (hlt : x.val v < 1) :
+    x ∈ puncturedClosedStar K v :=
+  (K.mem_puncturedClosedStar v x).mpr ⟨K.openStarRealization_subset_closedStarRealization v hx, hlt⟩
+
 private def normalizedLinkSimplex (x : puncturedClosedStar K v) : Convexity.StdSimplex ℝ ι := by
   let w : Convexity.StdSimplex ℝ ι :=
     ⟨x.val.val, Realization.nonneg K x.val, Realization.sum_eq_one K x.val⟩
@@ -291,6 +298,12 @@ theorem starLinkProjection_apply (x : puncturedClosedStar K v) (w : ι) :
     (starLinkProjection K v x).val.val w =
       if w = v then 0 else (1 - x.val.val v)⁻¹ * x.val.val w :=
   normalizedLinkCoordinates_apply K v x w
+
+/-- The support of the radial link projection is obtained by erasing the apex vertex. -/
+@[simp]
+theorem support_starLinkProjection (x : puncturedClosedStar K v) :
+    (starLinkProjection K v x).val.val.support = x.val.val.support.erase v :=
+  normalizedLinkCoordinates_support K v x
 
 /-- Move from a link point towards the apex, with apex coordinate `t < 1`. -/
 def starRay (y : geometricLink K v) (t : Ico (0 : ℝ) 1) : puncturedClosedStar K v := by

@@ -49,13 +49,13 @@ self-homeomorphism `e`. The relative homology is the local homology along the in
 noncomputable def boundaryRelHomologyMap (e : M ≃ₜ M) :
     localHomology R (range (Subtype.val : I.interior M → M)) n ⟶
       localHomology R (range (Subtype.val : I.interior M → M)) n :=
-  localHomologyMap R (e : C(M, M)) (e.preimage_range_interior_subset I) n
+  localHomologyMap R (e : C(M, M)) (e.preimage_range_interior_subset I I) n
 
 /-- The action on homology relative to the boundary is the map of local homology along the
 interior induced by the homeomorphism. -/
 theorem boundaryRelHomologyMap_def (e : M ≃ₜ M) :
     e.boundaryRelHomologyMap R I n =
-      localHomologyMap R (e : C(M, M)) (e.preimage_range_interior_subset I) n :=
+      localHomologyMap R (e : C(M, M)) (e.preimage_range_interior_subset I I) n :=
   (rfl)
 
 /-- The identity homeomorphism acts as the identity on homology relative to the boundary. -/
@@ -111,7 +111,7 @@ theorem boundaryRelHomologyMap_finalHomeomorph (Φ : AmbientIsotopy M) :
   have hF (t : unitInterval) (x : M) (hx : x ∉ range (Subtype.val : I.interior M → M)) :
       Φ.toHomotopy (t, x) ∉ range (Subtype.val : I.interior M → M) := by
     rw [toHomotopy_apply, ← homeomorph_apply]
-    exact fun h ↦ hx ((Φ.homeomorph t).preimage_range_interior_subset I h)
+    exact fun h ↦ hx ((Φ.homeomorph t).preimage_range_interior_subset I I h)
   rw [Homeomorph.boundaryRelHomologyMap_def, localHomologyMap_congr R Φ.ofClass_finalHomeomorph]
   exact (localHomologyMap_eq_of_homotopy R Φ.toHomotopy hF subset_rfl _ n).symm.trans
     (localHomologyMap_eq_id R rfl _ n)
