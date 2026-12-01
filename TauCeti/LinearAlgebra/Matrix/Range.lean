@@ -57,6 +57,8 @@ vanishing on the range is a dot product with such a `z`.
 ## Main result
 
 * `Matrix.col_mem_range_mulVecLin`: every column of `L` lies in the range of `L.mulVecLin`.
+* `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker`: `A * y = 0` iff the column range of `y` lies in
+  the kernel of `A.mulVecLin`.
 * `Matrix.range_mulVecLin_transpose_of_cons_cons`: the column range of the matrix with columns
   `u` and `v` is the span of `u` and `v`.
 * `Matrix.row_mem_range_vecMulLinear`: every row of `e` lies in the range of `e.vecMulLinear`.
@@ -82,6 +84,8 @@ vanishing on the range is a dot product with such a `z`.
   `Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col`: over a field, a matrix with
   independent columns has a left inverse, and so does its product with an invertible matrix over
   an algebra.
+* `Submodule.exists_matrix_leftInv_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
+  admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`: cancel an injective left factor even for
   matrices with an empty output-column index type.
 * `Matrix.range_mulVecLin_eq_of_succ`: a matrix with columns in a submodule `L` of `R^(n+1)` has
@@ -122,6 +126,15 @@ theorem col_mem_range_mulVecLin (L : Matrix m ι R) (j : ι) :
     L.col j ∈ LinearMap.range L.mulVecLin := by
   classical
   exact ⟨Pi.single j 1, by rw [mulVecLin_apply, mulVec_single_one]⟩
+
+/-- The product `A * y` vanishes if and only if the column span of `y` lies in the kernel of
+`A.mulVecLin`. -/
+theorem mul_eq_zero_iff_range_mulVecLin_le_ker {σ : Type*} [Fintype κ]
+    {A : Matrix σ ι R} {y : Matrix ι κ R} :
+    A * y = 0 ↔ LinearMap.range y.mulVecLin ≤ LinearMap.ker A.mulVecLin := by
+  classical
+  rw [LinearMap.range_le_ker_iff, ← Matrix.mulVecLin_mul, ← Matrix.toLin'_apply',
+    LinearEquiv.map_eq_zero_iff]
 
 /-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/
 theorem range_mulVecLin_transpose_of_cons_cons (u v : m → R) :
@@ -234,6 +247,40 @@ theorem exists_mul_map_mul_eq_one_of_linearIndependent_col {A : Type*} [CommRing
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc (l.map _), ← Matrix.map_mul, hl,
     Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
   exact a.inv_mul
+
+omit [Fintype n] in
+/-- For a finite index type `m`, every subspace `L` of `m → K` has a basis matrix
+`y : Matrix m (Fin (Module.finrank K L)) K` admitting a left inverse `l` (`l * y = 1`) and having
+column span `L`. -/
+theorem _root_.Submodule.exists_matrix_leftInv_range_mulVecLin_eq (L : Submodule K (m → K)) :
+    ∃ (y : Matrix m (Fin (Module.finrank K L)) K) (l : Matrix (Fin (Module.finrank K L)) m K),
+      l * y = 1 ∧ LinearMap.range y.mulVecLin = L := by
+  classical
+  let b : Module.Basis (Fin (Module.finrank K L)) K L := Module.finBasis K L
+  let y : Matrix m (Fin (Module.finrank K L)) K := Matrix.of fun p j ↦ (b j : m → K) p
+  obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl L
+  set r : (m → K) →ₗ[K] L := L.projectionOnto Q hQ with hr_def
+  set l : Matrix (Fin (Module.finrank K L)) m K :=
+    LinearMap.toMatrix' (b.equivFun.toLinearMap.comp r) with hl_def
+  have hy_vec (c : Fin (Module.finrank K L) → K) : y *ᵥ c = (b.equivFun.symm c : m → K) := by
+    ext p
+    simp only [y, of_apply, mulVec, dotProduct, b.equivFun_symm_apply, Submodule.coe_sum,
+      SetLike.val_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  refine ⟨y, l, ?_, ?_⟩
+  · refine Matrix.ext_iff_mulVec.mpr fun c ↦ ?_
+    rw [one_mulVec, ← mulVec_mulVec, hy_vec, hl_def, ← toLin'_apply, toLin'_toMatrix',
+      LinearMap.comp_apply, hr_def, Submodule.projectionOnto_apply_left hQ, LinearEquiv.coe_coe,
+      b.equivFun.apply_symm_apply]
+  · ext v
+    simp only [LinearMap.mem_range, mulVecLin_apply]
+    constructor
+    · rintro ⟨c, rfl⟩
+      rw [hy_vec]
+      exact (b.equivFun.symm c).property
+    · intro hv
+      refine ⟨b.equivFun ⟨v, hv⟩, ?_⟩
+      rw [hy_vec, b.equivFun.symm_apply_apply]
 
 end Field
 

@@ -9,6 +9,8 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+public import TauCeti.LinearAlgebra.Matrix.Range
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
@@ -16,10 +18,9 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 Let `A : Matrix σ P R` and `x : Matrix P σ R` be matrices such that `u * (A * x) = 1`. Over any
 commutative semiring `R`, the column span `LinearMap.range x.mulVecLin` is disjoint from
-`LinearMap.ker A.mulVecLin` (`Matrix.disjoint_range_mulVecLin_ker_of_mul_eq_one`), the column span
-of `fromCols x y` is the supremum of the column spans of `x` and `y`
-(`Matrix.range_mulVecLin_fromCols`), and any left-invertible `y` with `A * y = 0` has trivial
-column overlap with `x` (`Matrix.eq_zero_of_mulVec_mem_range_mulVecLin`). Over any ring `R`,
+`LinearMap.ker A.mulVecLin` (`Matrix.disjoint_range_mulVecLin_ker_of_mul_eq_one`), and any
+left-invertible `y` with `A * y = 0` has trivial column overlap with `x`
+(`Matrix.eq_zero_of_mulVec_mem_range_mulVecLin`). Over any ring `R`,
 `fromRows (u * A) (l - l * x * (u * A))` is an explicit left inverse of `fromCols x y` whenever
 `A * y = 0` and `l * y = 1` (`Matrix.fromRows_mul_fromCols_eq_one_of_mul_eq_zero`). Over any
 commutative ring `R`, every submodule `L` containing `LinearMap.range x.mulVecLin` splits as the
@@ -27,12 +28,10 @@ sum `LinearMap.range x.mulVecLin ⊔ (L ⊓ LinearMap.ker A.mulVecLin)`
 (`Matrix.sup_inf_ker_eq_of_mul_eq_one`), so `fromCols x y` spans `L` whenever `y` spans
 `L ⊓ LinearMap.ker A.mulVecLin` (`Matrix.range_mulVecLin_fromCols_eq_of_range_eq_inf_ker`).
 
-Over a field `K` and a finite index type `P`, every subspace `L ≤ P → K` admits a left-invertible
-basis matrix `y : Matrix P (Fin (Module.finrank K L)) K`
-(`Submodule.exists_matrix_leftInv_range_mulVecLin_eq`). Applying this to
-`L ⊓ LinearMap.ker A.mulVecLin` when `(A * x).det ≠ 0` yields `Matrix.exists_isKernelExtension`:
-the columns of `x` extend to a left-invertible basis `fromCols x y` of `L` by a basis `y` of
-`L ⊓ LinearMap.ker A.mulVecLin`.
+Over a field `K` and a finite index type `P`, applying
+`Submodule.exists_matrix_leftInv_range_mulVecLin_eq` to `L ⊓ LinearMap.ker A.mulVecLin` when
+`(A * x).det ≠ 0` yields `Matrix.exists_isKernelExtension`: the columns of `x` extend to a
+left-invertible basis `fromCols x y` of `L` by a basis `y` of `L ⊓ LinearMap.ker A.mulVecLin`.
 
 ## Main definitions
 
@@ -41,10 +40,6 @@ the columns of `x` extend to a left-invertible basis `fromCols x y` of `L` by a 
 
 ## Main results
 
-* `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker`: `A * y = 0` iff the column span of `y` lies in
-  `LinearMap.ker A.mulVecLin` (over any commutative semiring `R`).
-* `Matrix.range_mulVecLin_fromCols`: column span of `fromCols x y` as the supremum of column spans
-  (over any commutative semiring `R`).
 * `Matrix.disjoint_range_mulVecLin_ker_of_mul_eq_one`,
   `Matrix.eq_zero_of_mulVec_mem_range_mulVecLin`: disjointness from `LinearMap.ker A.mulVecLin`
   and trivial column overlap (over any commutative semiring `R`).
@@ -52,8 +47,8 @@ the columns of `x` extend to a left-invertible basis `fromCols x y` of `L` by a 
   (over any ring `R`).
 * `Matrix.sup_inf_ker_eq_of_mul_eq_one`, `Matrix.range_mulVecLin_fromCols_eq_of_range_eq_inf_ker`:
   internal direct-sum splitting and column span of `fromCols x y` (over any commutative ring `R`).
-* `Submodule.exists_matrix_leftInv_range_mulVecLin_eq`: existence of a left-invertible basis matrix
-  for any subspace `L ≤ P → K` over a field `K` and finite index type `P`.
+* `Matrix.IsKernelExtension.range_le`, `Matrix.IsKernelExtension.mul_eq_zero`,
+  `Matrix.IsKernelExtension.eq_zero_of_mulVec_mem`: derived properties of a kernel extension.
 * `Matrix.exists_isKernelExtension`: existence of a kernel extension `y` whenever `(A * x).det ≠ 0`
   and `LinearMap.range x.mulVecLin ≤ L`.
 
@@ -76,38 +71,6 @@ namespace Matrix
 section CommSemiring
 
 variable {R σ P τ : Type*} [CommSemiring R]
-
-/-- The product `A * y` vanishes if and only if the column span of `y` lies in the kernel of
-`A.mulVecLin`. -/
-theorem mul_eq_zero_iff_range_mulVecLin_le_ker [Fintype P] [Fintype τ]
-    {A : Matrix σ P R} {y : Matrix P τ R} :
-    A * y = 0 ↔ LinearMap.range y.mulVecLin ≤ LinearMap.ker A.mulVecLin := by
-  classical
-  constructor
-  · rintro h _ ⟨v, rfl⟩
-    simp [LinearMap.mem_ker, mulVec_mulVec, h]
-  · intro h
-    ext i j
-    have hj : (A * y) *ᵥ Pi.single j 1 = 0 := by
-      rw [← mulVec_mulVec]
-      exact h ⟨Pi.single j 1, rfl⟩
-    simpa [mulVec_single_one] using congrFun hj i
-
-/-- The column span of `fromCols x y` is the supremum of the column spans of `x` and `y`. -/
-theorem range_mulVecLin_fromCols [Fintype σ] [Fintype τ]
-    (x : Matrix P σ R) (y : Matrix P τ R) :
-    LinearMap.range (fromCols x y).mulVecLin =
-      LinearMap.range x.mulVecLin ⊔ LinearMap.range y.mulVecLin := by
-  refine le_antisymm ?_ (sup_le ?_ ?_)
-  · rintro _ ⟨c, rfl⟩
-    rw [mulVecLin_apply, fromCols_mulVec]
-    exact Submodule.add_mem_sup ⟨c ∘ Sum.inl, rfl⟩ ⟨c ∘ Sum.inr, rfl⟩
-  · rintro _ ⟨r, rfl⟩
-    refine ⟨Sum.elim r 0, ?_⟩
-    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, add_zero, mulVecLin_apply]
-  · rintro _ ⟨t, rfl⟩
-    refine ⟨Sum.elim 0 t, ?_⟩
-    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, zero_add, mulVecLin_apply]
 
 /-- If `u * (A * x) = 1`, then `LinearMap.range x.mulVecLin` is disjoint from
 `LinearMap.ker A.mulVecLin`. -/
@@ -200,48 +163,11 @@ theorem range_mulVecLin_fromCols_eq_of_range_eq_inf_ker [Fintype σ] [Fintype P]
 
 end CommRing
 
-/-! ### Left-invertible basis matrices and kernel extensions over a field -/
+/-! ### Kernel extensions over a field -/
 
 section Field
 
 variable {K σ P : Type*} [Field K] [Fintype P]
-
-/-- For a finite index type `P`, every subspace `L` of `P → K` has a basis matrix
-`y : Matrix P (Fin (finrank K L)) K` admitting a left inverse `l` (`l * y = 1`) and having column
-span `L`. -/
-theorem _root_.Submodule.exists_matrix_leftInv_range_mulVecLin_eq (L : Submodule K (P → K)) :
-    ∃ (y : Matrix P (Fin (finrank K L)) K) (l : Matrix (Fin (finrank K L)) P K),
-      l * y = 1 ∧ LinearMap.range y.mulVecLin = L := by
-  classical
-  let b : Basis (Fin (finrank K L)) K L := Module.finBasis K L
-  let y : Matrix P (Fin (finrank K L)) K := Matrix.of fun p j ↦ (b j : P → K) p
-  obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl L
-  let r : (P → K) →ₗ[K] L := L.projectionOnto Q hQ
-  let l : Matrix (Fin (finrank K L)) P K :=
-    LinearMap.toMatrix' (b.equivFun.toLinearMap.comp r)
-  have hy_vec (c : Fin (finrank K L) → K) : y *ᵥ c = (b.equivFun.symm c : P → K) := by
-    ext p
-    simp only [y, of_apply, mulVec, dotProduct, b.equivFun_symm_apply, Submodule.coe_sum,
-      SetLike.val_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  refine ⟨y, l, ?_, ?_⟩
-  · ext i j
-    have hmul : (l * y) *ᵥ Pi.single j 1 = Pi.single j 1 := by
-      rw [← mulVec_mulVec, hy_vec, ← toLin'_apply, toLin'_toMatrix', LinearMap.comp_apply]
-      have hproj : r (b.equivFun.symm (Pi.single j 1) : P → K) =
-          b.equivFun.symm (Pi.single j 1) :=
-        Submodule.projectionOnto_apply_left hQ _
-      rw [hproj, LinearEquiv.coe_coe, b.equivFun.apply_symm_apply]
-    simpa [mulVec_single_one, Pi.single_apply, Matrix.one_apply] using congrFun hmul i
-  · ext v
-    simp only [LinearMap.mem_range, mulVecLin_apply]
-    constructor
-    · rintro ⟨c, rfl⟩
-      rw [hy_vec]
-      exact (b.equivFun.symm c).property
-    · intro hv
-      refine ⟨b.equivFun ⟨v, hv⟩, ?_⟩
-      rw [hy_vec, b.equivFun.symm_apply_apply]
 
 /-- Predicate that the columns of `y : Matrix P (Fin s) K` form a basis of
 `L ⊓ LinearMap.ker A.mulVecLin` extending the columns of `x` to a left-invertible basis of `L`. -/
@@ -253,12 +179,37 @@ structure IsKernelExtension [Fintype σ] [DecidableEq σ] (A : Matrix σ P K) (x
   exists_leftInv : ∃ M : Matrix (σ ⊕ Fin s) P K, M * fromCols x y = 1
   /-- The columns of `x` and `y` together span `L`. -/
   range_fromCols : LinearMap.range (fromCols x y).mulVecLin = L
-  /-- The columns of `y` lie in `L`. -/
-  range_le : LinearMap.range y.mulVecLin ≤ L
-  /-- The columns of `y` lie in the kernel of `A`. -/
-  mul_eq_zero : A * y = 0
-  /-- Only the trivial combination of the columns of `y` lies in the column span of `x`. -/
-  eq_zero_of_mulVec_mem : ∀ t : Fin s → K, y *ᵥ t ∈ LinearMap.range x.mulVecLin → t = 0
+  /-- The columns of `y` span `L ⊓ ker A`. -/
+  range_mulVecLin_eq_inf_ker : LinearMap.range y.mulVecLin = L ⊓ LinearMap.ker A.mulVecLin
+
+namespace IsKernelExtension
+
+variable [Fintype σ] [DecidableEq σ] {A : Matrix σ P K} {x : Matrix P σ K}
+  {L : Submodule K (P → K)} {s : ℕ} {y : Matrix P (Fin s) K}
+
+/-- The columns of a kernel extension `y` lie in `L`. -/
+theorem range_le (h : IsKernelExtension A x L y) : LinearMap.range y.mulVecLin ≤ L :=
+  h.range_mulVecLin_eq_inf_ker.le.trans inf_le_left
+
+/-- The columns of a kernel extension `y` lie in the kernel of `A`. -/
+theorem mul_eq_zero (h : IsKernelExtension A x L y) : A * y = 0 :=
+  mul_eq_zero_iff_range_mulVecLin_le_ker.mpr (h.range_mulVecLin_eq_inf_ker.le.trans inf_le_right)
+
+/-- Only the trivial combination of the columns of a kernel extension `y` lies in the column span
+of `x`. -/
+theorem eq_zero_of_mulVec_mem (h : IsKernelExtension A x L y) (t : Fin s → K)
+    (ht : y *ᵥ t ∈ LinearMap.range x.mulVecLin) : t = 0 := by
+  obtain ⟨r, hr⟩ := ht
+  obtain ⟨M, hM⟩ := h.exists_leftInv
+  have hzero : fromCols x y *ᵥ Sum.elim r (-t) = 0 := by
+    rw [fromCols_mulVec_sumElim, mulVec_neg, ← mulVecLin_apply, hr, add_neg_cancel]
+  have hcomb : Sum.elim r (-t) = 0 := by
+    calc Sum.elim r (-t) = (M * fromCols x y) *ᵥ Sum.elim r (-t) := by rw [hM, one_mulVec]
+      _ = 0 := by rw [← mulVec_mulVec, hzero, mulVec_zero]
+  ext i
+  exact neg_eq_zero.mp (congrFun hcomb (Sum.inr i))
+
+end IsKernelExtension
 
 /-- If `(A * x).det ≠ 0` and `LinearMap.range x.mulVecLin ≤ L`, then the columns of `x` extend to a
 left-invertible basis of `L` by a basis `y` of `L ⊓ LinearMap.ker A.mulVecLin`. -/
@@ -274,10 +225,7 @@ theorem exists_isKernelExtension [Fintype σ] [DecidableEq σ]
     { finrank_eq := rfl
       exists_leftInv := ⟨_, fromRows_mul_fromCols_eq_one_of_mul_eq_zero hu hAy hl⟩
       range_fromCols := range_mulVecLin_fromCols_eq_of_range_eq_inf_ker hu hL hy
-      range_le := hy.le.trans inf_le_left
-      mul_eq_zero := hAy
-      eq_zero_of_mulVec_mem := fun _ ht ↦
-        eq_zero_of_mulVec_mem_range_mulVecLin hu hAy hl ht }⟩
+      range_mulVecLin_eq_inf_ker := hy }⟩
 
 end Field
 
