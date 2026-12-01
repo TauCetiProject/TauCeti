@@ -185,7 +185,8 @@ theorem ge_of_laplacian_add_fderiv_nonpos_of_isMinOn [Nontrivial E] {K : Set E}
       obtain ⟨γ, hγy, hγ, hcd, b, hb, hle⟩ := hsuper hy ht hmin' hlt'
       have hfun : (fun z ↦ q z (γ z) - ε * w z) = fun z ↦ q z (γ z) + (-ε) • w z := by
         funext z
-        rw [smul_eq_mul, neg_mul, ← sub_eq_add_neg]
+        rw [smul_eq_mul]
+        ring
       refine ⟨γ, hγy, hγ, ?_, b, ?_⟩
       · rw [hfun]
         exact hcd.add (hwCD.contDiffAt.const_smul (-ε))
@@ -227,8 +228,7 @@ theorem min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn {K : Se
   have hunit := min_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn (q := fun y u ↦ B y u u) hK
     (isCompact_sphere 0 1) hc₀ hk hcont hc hsuper hbdry hx
   have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
-  simpa using mul_norm_sq_le_of_forall_mem_sphere (b := (B x).toContinuousBilinearMap)
-    (fun u hu ↦ by simpa using hunit hu) v
+  exact (B x).mul_norm_sq_le_of_forall_mem_sphere (fun u hu ↦ hunit hu) v
 
 /-- **The weak minimum principle for the quadratic form of a field of bilinear forms.** Let `B` be
 a field of bilinear forms on `V` over a compact set `K` in a nontrivial space `E`, with
@@ -253,7 +253,6 @@ theorem mul_norm_sq_le_of_laplacian_add_fderiv_nonpos_of_isMinOn [Nontrivial E] 
   have hunit := ge_of_laplacian_add_fderiv_nonpos_of_isMinOn (q := fun y u ↦ B y u u) hK
     (isCompact_sphere 0 1) hcont hsuper hbdry hx
   have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
-  simpa using mul_norm_sq_le_of_forall_mem_sphere (b := (B x).toContinuousBilinearMap)
-    (fun u hu ↦ by simpa using hunit hu) v
+  exact (B x).mul_norm_sq_le_of_forall_mem_sphere (fun u hu ↦ hunit hu) v
 
 end TauCeti

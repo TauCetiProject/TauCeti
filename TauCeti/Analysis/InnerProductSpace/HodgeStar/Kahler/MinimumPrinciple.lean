@@ -48,6 +48,9 @@ asks, at minimizing unit vectors `v` with `B_x(v, v) < m`, only for
 `B_x(v, v) ≥ m ‖v‖²` on `K`. It covers barrier inequalities
 `Δ (B_· (w ·, w ·)) ≤ c · B_x(v, v)` whose coefficient `c ≥ 0` may vanish, at the level `m ≤ 0`.
 
+Both rest on the continuity and regularity of `y ↦ B_y(v y, w y)` along fields of vectors,
+`continuousOn_hermitianForm_apply` and `contDiffAt_hermitianForm_apply`.
+
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
@@ -64,6 +67,24 @@ namespace TauCeti.AlmostComplexStructure
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is continuous on `s` when `F`, `v` and `w` are. -/
+theorem continuousOn_hermitianForm_apply {X : Type*} [TopologicalSpace X]
+    (J : AlmostComplexStructure V) {s : Set X} {F : X → ⋀[ℝ]^2 V} {v w : X → V}
+    (hF : ContinuousOn F s) (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun y ↦ J.hermitianForm (F y) (v y) (w y)) s := by
+  simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn hF).clm_apply hv).clm_apply
+    hw
+
+/-- The Hermitian part `y ↦ B_y(v y, w y)` of a field of two-forms `F`, evaluated along fields of
+vectors `v` and `w`, is `Cⁿ` at `x` when `F`, `v` and `w` are. -/
+theorem contDiffAt_hermitianForm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (J : AlmostComplexStructure V) {F : X → ⋀[ℝ]^2 V} {v w : X → V} {x : X} {n : WithTop ℕ∞}
+    (hF : ContDiffAt ℝ n F x) (hv : ContDiffAt ℝ n v x) (hw : ContDiffAt ℝ n w x) :
+    ContDiffAt ℝ n (fun y ↦ J.hermitianForm (F y) (v y) (w y)) x := by
+  simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x hF).clm_apply hv).clm_apply
+    hw
 
 /-- **The minimum principle for the Hermitian part of a field of two-forms.** Let `F` be continuous
 on a compact set `K`, with Hermitian part `B_x = J.hermitianForm (F x)`. Suppose that
@@ -94,13 +115,11 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_m
     ∀ ⦃x⦄, x ∈ K → ∀ v, min m (-(k / c₀)) * ‖v‖ ^ 2 ≤ J.hermitianForm (F x) v v := by
   refine min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn
     (B := fun x ↦ J.hermitianForm (F x)) hK hc₀ hk ?_ hc (fun x hx v hv hmin hlt ↦ ?_) hbdry
-  · simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn
-      (hFc.comp continuousOn_fst Set.mapsTo_fst_prod)).clm_apply continuousOn_snd).clm_apply
-        continuousOn_snd
+  · exact J.continuousOn_hermitianForm_apply (hFc.comp continuousOn_fst Set.mapsTo_fst_prod)
+      continuousOn_snd continuousOn_snd
   · obtain ⟨w, hwx, hw, hwd, b, hle⟩ := hsuper hx hv hmin hlt
     refine ⟨w, hwx, hw, ?_, b, hle⟩
-    simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x
-      (hFd hx hv hmin hlt)).clm_apply hwd).clm_apply hwd
+    exact J.contDiffAt_hermitianForm_apply (hFd hx hv hmin hlt) hwd hwd
 
 /-- **The weak minimum principle for the Hermitian part of a field of two-forms.** Let `F` be
 continuous on a compact set `K` in a nontrivial space `E`, with Hermitian part
@@ -127,12 +146,10 @@ theorem mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_nonpos [
     ∀ ⦃x⦄, x ∈ K → ∀ v, m * ‖v‖ ^ 2 ≤ J.hermitianForm (F x) v v := by
   refine mul_norm_sq_le_of_laplacian_add_fderiv_nonpos_of_isMinOn
     (B := fun x ↦ J.hermitianForm (F x)) (β := β) hK ?_ (fun x hx v hv hmin hlt ↦ ?_) hbdry
-  · simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn
-      (hFc.comp continuousOn_fst Set.mapsTo_fst_prod)).clm_apply continuousOn_snd).clm_apply
-        continuousOn_snd
+  · exact J.continuousOn_hermitianForm_apply (hFc.comp continuousOn_fst Set.mapsTo_fst_prod)
+      continuousOn_snd continuousOn_snd
   · obtain ⟨w, hwx, hw, hwd, b, hb, hle⟩ := hsuper hx hv hmin hlt
     refine ⟨w, hwx, hw, ?_, b, hb, hle⟩
-    simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x
-      (hFd hx hv hmin hlt)).clm_apply hwd).clm_apply hwd
+    exact J.contDiffAt_hermitianForm_apply (hFd hx hv hmin hlt) hwd hwd
 
 end TauCeti.AlmostComplexStructure
