@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.LinearAlgebra.Trace.Prod
 
 /-!
 # Traces of compressions to subspaces
@@ -30,6 +31,9 @@ trace pairing `tr (A† B)`.
   compression of `T` to `W` is its diagonal sum along an orthonormal basis of `W`.
 * `LinearMap.re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner`: the same
   identity for real parts, written with the diagonal entries `re ⟪T bᵢ, bᵢ⟫`.
+* `LinearMap.trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal`: on a
+  finite-dimensional space, the trace of `T` is the sum of the traces of its compressions to a
+  subspace and to its orthogonal complement.
 * `LinearMap.forall_orthonormal_sum_inner_iff_forall_trace`: a condition on the diagonal sums
   `∑ᵢ ⟪wᵢ, T wᵢ⟫` along all orthonormal families of `k` vectors is the same condition on the
   traces of the compressions of `T` to all `k`-dimensional subspaces.
@@ -74,6 +78,19 @@ theorem re_trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_re_inner (T :
       ∑ i, RCLike.re ⟪T (b i), b i⟫ := by
   rw [trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner T W b, map_sum]
   exact sum_congr rfl fun i _ ↦ inner_re_symm _ _
+
+/-- On a finite-dimensional space, the trace of `T` is the sum of the traces of its compressions
+`P_K ∘ T ∘ ι_K` and `P_Kᗮ ∘ T ∘ ι_Kᗮ` to a subspace `K` and to its orthogonal complement. -/
+theorem trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal
+    [FiniteDimensional 𝕜 E] (T : E →ₗ[𝕜] E) (K : Submodule 𝕜 E) :
+    trace 𝕜 E T =
+      trace 𝕜 K ((K.orthogonalProjectionOnto : E →ₗ[𝕜] K) ∘ₗ T ∘ₗ K.subtype) +
+        trace 𝕜 Kᗮ ((Kᗮ.orthogonalProjectionOnto : E →ₗ[𝕜] Kᗮ) ∘ₗ T ∘ₗ Kᗮ.subtype) := by
+  -- Conjugate by the splitting `K × Kᗮ ≃ E` and take the traces of the diagonal blocks.
+  let e := K.prodEquivOfIsCompl Kᗮ K.isCompl_orthogonal
+  rw [← trace_conj' T e.symm, trace_prod]
+  congr 2 <;> ext <;>
+    simp [e, K.prodEquivOfIsCompl_orthogonal_symm_apply, Submodule.coe_prodEquivOfIsCompl']
 
 /-- A condition on the diagonal sums `∑ᵢ ⟪wᵢ, T wᵢ⟫` of `T` along all orthonormal families of `k`
 vectors is the same condition on the traces of the compressions of `T` to all `k`-dimensional
