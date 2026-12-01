@@ -212,7 +212,7 @@ variable [Fintype ι] [Fintype κ] [Mul R] {q : R} {α : ι → R}
 `a = q * b`. -/
 theorem isGenericEigenvalues_iff_forall_cons_le :
     IsGenericEigenvalues q α ↔ ∀ a b, a ::ₘ {b} ≤ Finset.univ.val.map α → a ≠ q * b := by
-  simp only [Multiset.cons_le_map_univ_val_iff]
+  simp only [Multiset.cons_le_map_val_iff, Finset.mem_univ, true_and]
   exact ⟨fun h a b ⟨i, j, hij, hi, hj⟩ ↦ hi ▸ hj ▸ h hij,
     fun h i j hij ↦ h _ _ ⟨i, j, hij, rfl, rfl⟩⟩
 
