@@ -132,32 +132,6 @@ theorem continuous_postMean [Finite ι] (β : ℕ → ℝ) (t : ℕ) :
 theorem postMean_one (hβ : β 1 ≠ 0) (x₀ x : EuclideanSpace ℝ ι) : postMean β 1 x₀ x = x₀ := by
   simp [postMean_def, alphaBar_succ, hβ]
 
-/-- **The noise-prediction form of the posterior mean.** If the state at time `t` is
-`x = √(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε`, then the posterior mean is
-`(√(1 - β t))⁻¹ • (x - (β t / √(1 - alphaBar β t)) • ε)`: it is determined by `x` and the
-noise `ε` alone. -/
-theorem postMean_eq_noise (hβ₁ : β t < 1) (hab : alphaBar β t < 1) (x₀ ε : EuclideanSpace ℝ ι) :
-    postMean β t x₀ (√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε) =
-      (√(1 - β t))⁻¹ • (√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε -
-        (β t / √(1 - alphaBar β t)) • ε) := by
-  rw [postMean_def, alphaBar_eq_sub_one_mul (ne_zero_of_alphaBar_ne_one hab.ne)] at *
-  set a := alphaBar β (t - 1)
-  set b := β t
-  have hq : 0 < √(1 - b) := Real.sqrt_pos.2 (sub_pos.2 hβ₁)
-  have hq2 : √(1 - b) ^ 2 = 1 - b := Real.sq_sqrt (sub_pos.2 hβ₁).le
-  have hs : 0 < √(1 - a * (1 - b)) := Real.sqrt_pos.2 (sub_pos.2 hab)
-  have hs2 : √(1 - a * (1 - b)) ^ 2 = 1 - a * (1 - b) := Real.sq_sqrt (sub_pos.2 hab).le
-  have hw : 1 - a * (1 - b) ≠ 0 := (sub_pos.2 hab).ne'
-  rw [Real.sqrt_mul' a (sub_pos.2 hβ₁).le]
-  generalize √a = r at *
-  generalize √(1 - b) = q at *
-  generalize √(1 - a * (1 - b)) = s at *
-  match_scalars
-  · field_simp
-    linear_combination r * (1 - a) * hq2
-  · field_simp
-    linear_combination (1 - a) * s ^ 2 * hq2 - b * hs2
-
 /-- **The posterior mean as a Bayes update.** Away from `alphaBar β t = 1`, the posterior mean
 corrects the prior mean `√(alphaBar β (t - 1)) • x₀` of the state at time `t - 1` by the gain
 `√(1 - β t) * (1 - alphaBar β (t - 1)) / (1 - alphaBar β t)` times the innovation
@@ -179,6 +153,30 @@ theorem postMean_eq_add_smul_sub (hβ₁ : β t ≤ 1) (hab : alphaBar β t ≠ 
   · field_simp
     linear_combination r * (1 - a) * hq2
   · ring
+
+/-- **The noise-prediction form of the posterior mean.** If the state at time `t` is
+`x = √(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε`, then the posterior mean is
+`(√(1 - β t))⁻¹ • (x - (β t / √(1 - alphaBar β t)) • ε)`: it is determined by `x` and the
+noise `ε` alone. -/
+theorem postMean_eq_noise (hβ₁ : β t < 1) (hab : alphaBar β t < 1) (x₀ ε : EuclideanSpace ℝ ι) :
+    postMean β t x₀ (√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε) =
+      (√(1 - β t))⁻¹ • (√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε -
+        (β t / √(1 - alphaBar β t)) • ε) := by
+  have ht := ne_zero_of_alphaBar_ne_one hab.ne
+  -- The innovation of the Bayes update is the scaled noise `√(1 - alphaBar β t) • ε`.
+  rw [postMean_eq_add_smul_sub hβ₁.le hab.ne, sqrt_alphaBar_eq_sub_one_mul ht hβ₁.le]
+  have : 0 < √(1 - β t) := Real.sqrt_pos.2 (sub_pos.2 hβ₁)
+  have hq2 : √(1 - β t) ^ 2 = 1 - β t := Real.sq_sqrt (sub_pos.2 hβ₁).le
+  have : 0 < √(1 - alphaBar β t) := Real.sqrt_pos.2 (sub_pos.2 hab)
+  have hs2 : √(1 - alphaBar β t) ^ 2 = 1 - alphaBar β t := Real.sq_sqrt (sub_pos.2 hab).le
+  have hw : 1 - alphaBar β t ≠ 0 := (sub_pos.2 hab).ne'
+  have ha := alphaBar_eq_sub_one_mul (β := β) ht
+  match_scalars
+  · field_simp
+    ring
+  · field_simp
+    linear_combination (1 - alphaBar β (t - 1)) * √(1 - alphaBar β t) ^ 2 * hq2 +
+      √(1 - alphaBar β t) ^ 2 * ha - β t * hs2
 
 /-! ### The posterior kernel -/
 
@@ -230,7 +228,7 @@ theorem ddpm_posterior (hβ₀ : 0 ≤ β t) (hβ₁ : β t ≤ 1) (hab₁ : alp
     rw [Real.sq_sqrt (sub_nonneg.2 hβ₁), alphaBar_eq_sub_one_mul ht]
     ring
   have hm : √(1 - β t) • √(alphaBar β (t - 1)) • x₀ = √(alphaBar β t) • x₀ := by
-    rw [smul_smul, mul_comm, ← Real.sqrt_mul' _ (sub_nonneg.2 hβ₁), ← alphaBar_eq_sub_one_mul ht]
+    rw [sqrt_alphaBar_eq_sub_one_mul ht hβ₁, mul_smul, smul_comm (√(1 - β t))]
   -- This is the Gaussian Bayes update with prior `N(√(alphaBar β (t - 1)) • x₀,
   -- 1 - alphaBar β (t - 1))`, observation `N(√(1 - β t) • x, β t)` and marginal variance
   -- `1 - alphaBar β t`.
