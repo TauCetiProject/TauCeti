@@ -295,6 +295,13 @@ theorem inducedDifferential_inducedDifferential [CharP R 2] (hd : IsUngradedDGAl
     N.inducedDifferential hd hι (N.inducedDifferential hd hι φ) = 0 :=
   Subtype.ext (N.boxDifferential_boxDifferential hd.isUngradedDGRightModule φ)
 
+variable (N) in
+/-- The differential of the induced module squares to zero, as an equation of linear maps. -/
+theorem inducedDifferential_comp_self [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    (hι : ∀ s, d (ι s) = 0) :
+    N.inducedDifferential hd hι ∘ₗ N.inducedDifferential hd hι = 0 :=
+  LinearMap.ext (inducedDifferential_inducedDifferential hd hι)
+
 /-- **The Leibniz rule** of the induced module: `∂ (b • φ) = d b • φ + b • ∂ φ`. -/
 theorem inducedDifferential_smul (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0) (b : A)
     (φ : N.inducedModule) :
@@ -436,6 +443,16 @@ theorem morphismDifferential_eq_add_iff [CharP R 2]
         inducedHom N N' F + inducedHom N N' G := by
   rw [← inducedHom_morphismDifferential hd hι, ← map_add, (inducedHom_injective hidem).eq_iff,
     Subtype.ext_iff, Submodule.coe_add]
+
+/-- **A homomorphism induces a chain map** of the induced modules, as an equation of `R`-linear
+maps: if `∂F = 0`, then `φ ↦ φ ⬝ F` commutes with the induced differentials. -/
+theorem inducedHom_comp_inducedDifferential [CharP R 2] (hd : IsUngradedDGAlgebra d)
+    (hι : ∀ s, d (ι s) = 0) {F : morphisms N N'} (hF : morphismDifferential N N' F = 0) :
+    (inducedHom N N' F).restrictScalars R ∘ₗ N.inducedDifferential hd hι =
+      N'.inducedDifferential hd hι ∘ₗ (inducedHom N N' F).restrictScalars R :=
+  LinearMap.ext fun φ => Subtype.ext
+    (boxDifferential_continuationMap_of_morphismDifferential_eq_zero hd.isUngradedDGRightModule hF
+      (φ : X → A)).symm
 
 /-! ### Differentials of the induced module come from type `D` structures -/
 
