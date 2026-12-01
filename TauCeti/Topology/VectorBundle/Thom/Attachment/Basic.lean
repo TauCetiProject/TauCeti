@@ -448,17 +448,27 @@ omit [Finite ι] [∀ i, TopologicalSpace (B i)] [∀ i, NormedAddCommGroup (F i
   [∀ i, NormedSpace ℝ (F i)] [∀ i b, AddCommGroup (E i b)] [∀ i b, Module ℝ (E i b)]
   [∀ i b, TopologicalSpace (E i b)] [∀ i, FiberBundle (F i) (E i)]
   [∀ i, VectorBundle ℝ (F i) (E i)] in
-include hdisj in
-private lemma pairwise_disjoint_comp_ofSubsetPreimageValIso_inv :
-    Pairwise fun i j ↦
+include hf hfX hdisj hfcover in
+/-- Presented as maps into the pair `(Z, X)` of a subset of `Z`, the `fᵢ` still satisfy the
+attachment hypotheses. -/
+private lemma attach_comp_ofSubsetPreimageValIso_inv :
+    (∀ i, IsClosedEmbedding
+      (TopPair.Hom.fst (f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv))) ∧
+    (∀ i (v : gaugeDiscBundle (ρ i)),
+      TopPair.Hom.fst (f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv) v ∈
+          (Subtype.val ⁻¹' X : Set Z) →
+        (v : TotalSpace (F i) (E i)) ∈ gaugeSphereBundle (ρ i)) ∧
+    (Pairwise fun i j ↦
       Disjoint
         (range (TopPair.Hom.fst (f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv))
           \ (Subtype.val ⁻¹' X : Set Z))
         (range (TopPair.Hom.fst (f j ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv))
-          \ (Subtype.val ⁻¹' X : Set Z)) :=
-  fun i j hij ↦ disjoint_left.2 fun _ ⟨hz₁, hzX⟩ ⟨hz₂, _⟩ ↦ disjoint_left.1 (hdisj hij)
-    ⟨by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hz₁, hzX⟩
-    ⟨by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hz₂, hzX⟩
+          \ (Subtype.val ⁻¹' X : Set Z))) ∧
+    (Subtype.val ⁻¹' X : Set Z) ∪
+        ⋃ i, range (TopPair.Hom.fst
+          (f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv)) = univ := by
+  simp only [fst_comp_ofSubsetPreimageValIso_inv hXZ]
+  exact ⟨hf, hfX, hdisj, hfcover⟩
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] [HasFiniteBiproducts C]
 
@@ -474,12 +484,10 @@ def singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles (R : 
       (TopPair.ofInclusion (X := TopCat.of M) (hXZ.trans hZY)).singularHomology R n :=
   singularHomologyIsoThomPairsOfAttachGaugeDiscBundles (Z := Z) (X := Subtype.val ⁻¹' X)
       (f := fun i ↦ f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv) hρ
-      (fun i ↦ (fst_comp_ofSubsetPreimageValIso_inv hXZ (f := f) i).symm ▸ hf i) hX
-      (fun i v hv ↦ hfX i v (by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hv))
-      (pairwise_disjoint_comp_ofSubsetPreimageValIso_inv hXZ hdisj)
-      (eq_univ_of_forall fun z ↦ (eq_univ_iff_forall.1 hfcover z).imp_right fun hz ↦ by
-        obtain ⟨i, hzi⟩ := mem_iUnion.1 hz
-        exact mem_iUnion.2 ⟨i, by rwa [fst_comp_ofSubsetPreimageValIso_inv]⟩) R n ≪≫
+      (attach_comp_ofSubsetPreimageValIso_inv hXZ hf hfX hdisj hfcover).1 hX
+      (attach_comp_ofSubsetPreimageValIso_inv hXZ hf hfX hdisj hfcover).2.1
+      (attach_comp_ofSubsetPreimageValIso_inv hXZ hf hfX hdisj hfcover).2.2.1
+      (attach_comp_ofSubsetPreimageValIso_inv hXZ hf hfX hdisj hfcover).2.2.2 R n ≪≫
     TopPair.singularHomologyMapIso R (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ) n ≪≫
     @asIso _ _ _ _ _
       (TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
@@ -550,14 +558,11 @@ theorem isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDis
   let ψ := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hXZ (hXZ.trans hZY)
     (ContinuousMap.inclusion hZY) fun _ hx ↦ by simpa using hx
   -- Presented as maps into the pair `(Z, X)` of a subset of `Z`, the `fᵢ` attach disc bundles.
+  obtain ⟨hf', hfX', hdisj', hfcover'⟩ :=
+    attach_comp_ofSubsetPreimageValIso_inv hXZ hf hfX hdisj hfcover
   have hatt := isIso_biproductLift_singularCohomologyMap_of_attach_gaugeDiscBundles
-    (Z := Z) (X := Subtype.val ⁻¹' X) (f := fun i ↦ f i ≫ e.inv) hρ
-    (fun i ↦ (fst_comp_ofSubsetPreimageValIso_inv hXZ (f := f) i).symm ▸ hf i) hX
-    (fun i v hv ↦ hfX i v (by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hv))
-    (pairwise_disjoint_comp_ofSubsetPreimageValIso_inv hXZ hdisj)
-    (eq_univ_of_forall fun z ↦ (eq_univ_iff_forall.1 hfcover z).imp_right fun hz ↦ by
-      obtain ⟨i, hzi⟩ := mem_iUnion.1 hz
-      exact mem_iUnion.2 ⟨i, by rwa [fst_comp_ofSubsetPreimageValIso_inv]⟩) R k N n
+    (Z := Z) (X := Subtype.val ⁻¹' X) (f := fun i ↦ f i ≫ e.inv) hρ hf' hX hfX' hdisj' hfcover'
+    R k N n
   have hψ := TopPair.isIso_singularCohomologyMap_ofInclusionMap_inclusion_of_homotopyRel
     (X := TopCat.of M) hXZ hZY ret G R k N n
   have key : (biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
