@@ -50,8 +50,8 @@ need no hypothesis.
 * `Matrix.PosSemidef.abs_integral_inner_sub_integral_inner_le`: the unit-ball bound
   `|∫ ⟪f, Φ⟫ dμ - ∫ ⟪f, Φ⟫ dν| ≤ ‖f‖ * MMD(μ, ν)`.
 * `Matrix.PosSemidef.mmd_eq_iSup_integral_inner_sub`: the MMD is the supremum over the unit ball.
-* `Matrix.PosSemidef.integral_inner_sub_integral_inner_eq_mmd`: the normalized witness
-  `NormedSpace.normalize (m μ - m ν)` attains the supremum.
+* `Matrix.PosSemidef.integral_inner_normalize_sub_integral_inner_normalize_eq_mmd`: the
+  normalized witness `NormedSpace.normalize (m μ - m ν)` attains the supremum.
 * `Matrix.PosSemidef.mmd_eq_iSup`: the integral form of the mean embedding, the unit-ball
   supremum, the witness function and the normalized witness, bundled in one statement.
 
@@ -170,8 +170,9 @@ theorem mmd_eq_iSup_integral_inner_sub (hk : Matrix.PosSemidef k) {μ ν : Measu
 normalized witness `w = NormedSpace.normalize (m μ - m ν) = MMD(μ, ν)⁻¹ • (m μ - m ν)` gives
 `∫ ⟪w, Φ⟫ dμ - ∫ ⟪w, Φ⟫ dν = MMD(μ, ν)`. When the MMD is `0` both sides vanish, since then
 `w = 0`. -/
-theorem integral_inner_sub_integral_inner_eq_mmd (hk : Matrix.PosSemidef k) {μ ν : Measure X}
-    (hμ : Integrable hk.kolmogorovFeature μ) (hν : Integrable hk.kolmogorovFeature ν) :
+theorem integral_inner_normalize_sub_integral_inner_normalize_eq_mmd (hk : Matrix.PosSemidef k)
+    {μ ν : Measure X} (hμ : Integrable hk.kolmogorovFeature μ)
+    (hν : Integrable hk.kolmogorovFeature ν) :
     ∫ x, ⟪NormedSpace.normalize (hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν),
         hk.kolmogorovFeature x⟫_ℝ ∂μ -
       ∫ x, ⟪NormedSpace.normalize (hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν),
@@ -200,7 +201,7 @@ theorem mmd_eq_iSup (hk : Matrix.PosSemidef k) {μ ν : Measure X}
     hk.inner_kolmogorovFeature_kernelMeanEmbedding_sub hμ hν,
     fun h ↦ by
       have h₁ := NormedSpace.norm_normalize (sub_ne_zero.mpr (hk.mmd_eq_zero_iff.not.mp h))
-      have h₂ := hk.integral_inner_sub_integral_inner_eq_mmd hμ hν
+      have h₂ := hk.integral_inner_normalize_sub_integral_inner_normalize_eq_mmd hμ hν
       rw [NormedSpace.normalize, ← mmd_def] at h₁ h₂
       exact ⟨h₁, h₂⟩⟩
 
