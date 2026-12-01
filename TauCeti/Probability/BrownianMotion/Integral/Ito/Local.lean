@@ -34,7 +34,10 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for
   `LocallyBrownianIntegrable` integrands (and predictable representative for strongly progressive
-  inputs) whenever `W` has a.s. continuous paths.
+  inputs) whenever `W` has a.s. continuous paths;
+* `TauCeti.Probability.exists_isItoIntegral_iff`: characterization of existence of an Itô integral
+  against a filtered pre-Brownian motion `W` with almost surely continuous paths as
+  `LocallyBrownianIntegrable`.
 
 No completeness or right continuity of the filtration is assumed anywhere; transport of
 `IsItoIntegral` to the completion and usual augmentation is in
@@ -189,6 +192,15 @@ theorem LocallyBrownianIntegrable.exists_isItoIntegral
       hH.ae_eventually_ite_le_energyLocalizer_eqOn.mono fun ω hω ↦
         (hω T).mono fun k hk ↦ (Probability.ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ hk hs.2
   exact ⟨I, hI_ito, hI_prog, hI_ito.locally_martingale hW hI_prog⟩
+
+/-- Against a filtered pre-Brownian motion `W` with almost surely continuous paths, `H` admits an
+Itô integral if and only if `H` is `LocallyBrownianIntegrable`. -/
+theorem Probability.exists_isItoIntegral_iff
+    (hW : Probability.IsFilteredPreBrownianReal ℱ W P)
+    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) :
+    (∃ I, Probability.IsItoIntegral ℱ P W H I) ↔ LocallyBrownianIntegrable ℱ P H :=
+  ⟨fun ⟨_, hI⟩ ↦ hI.locallyBrownianIntegrable,
+    fun hH ↦ let ⟨I, hI, _⟩ := hH.exists_isItoIntegral hW hcont; ⟨I, hI⟩⟩
 
 /-- **Existence of the Itô integral for strongly progressive integrands.** Against an almost
 surely continuous filtered pre-Brownian motion, every strongly progressive integrand with almost

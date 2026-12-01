@@ -14,6 +14,7 @@ import TauCeti.Order.Interval.Set.LinearOrder
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The finite-horizon predictable time-product measure
@@ -33,7 +34,10 @@ different ambient measurable spaces.
 Native `lintegral_trim`, `integral_trim`, and `eLpNorm_trim` then identify predictable
 integrands' energies and norms with their ambient time-product counterparts; the dictionary
 lemmas below retain the predictable measurability hypothesis, since trimming does not preserve
-integrals of arbitrary ambient-product-measurable functions.
+integrals of arbitrary ambient-product-measurable functions. Under an s-finite sample measure `P`,
+extending an `ℱ s`-strongly measurable `Lᵖ(P)` variable by zero outside `(s, t]` belongs to
+predictable `Lᵖ`; for `0 < p < ∞`, the `p`-th power of its predictable `Lᵖ` norm equals
+`(timeMeasure T).real (Ioc s t)` times its spatial `Lᵖ` integral.
 
 The horizon operators `predictableMeasureExtendLp` and `predictableMeasureRestrictLp`
 transport native predictable `Lᵖ` classes without exposing measure-equality casts. Extension
@@ -42,10 +46,6 @@ Restricting a predictable `Lᵖ` class to a rectangle `(a,b]` splits into the di
 two horizon truncations (`indicator_Ioc_prod_eq_predictableMeasureExtendLp_sub`).
 The extension construction transports `TauCeti.extendByZeroLpₗᵢ` together with its
 representative identity, and its API follows the deterministic `timeMeasureExtendLp` API.
-
-Product-`L²` convergence to zero of differences between two strongly predictable process
-families implies that the pathwise square energy of their difference tends to zero in measure
-(`MeasureTheory.IsStronglyPredictable.tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm`).
 
 ## References
 
@@ -172,7 +172,7 @@ theorem predictableMeasure_singleton_zero_prod (ℱ : Filtration ℝ≥0 m) (P :
   have hzero : MeasurableSet[ℱ.predictable] ({0} ×ˢ A) := by
     simpa only [NNReal.bot_eq_zero] using measurableSet_predictable_singleton_bot_prod hA
   rw [predictableMeasure_apply _ _ _ hzero, Measure.prod_prod,
-    timeMeasure_singleton_zero, zero_mul]
+    measure_singleton, zero_mul]
 
 /-- Restricting the predictable measure to `(0,S]` clips its horizon to `min S T`. -/
 @[simp]
@@ -589,12 +589,36 @@ theorem memLp_indicator_Ioc_predictableMeasure {E : Type*} [TopologicalSpace E]
   ext q
   by_cases hq : q.1 ∈ Ioc s t <;> simp [hq]
 
+/-- For `0 < p < ∞`, the `p`-th power of the predictable `Lᵖ` norm of an `ℱ s`-strongly measurable
+`Lᵖ(P)` function extended by zero outside `(s, t]` equals `(timeMeasure T).real (Ioc s t)` times
+the spatial `Lᵖ` integral. -/
+theorem norm_toLp_indicator_Ioc_rpow (ℱ : Filtration ℝ≥0 m) (P : Measure Ω) [SFinite P]
+    {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (T s t : ℝ≥0)
+    {ξ : Ω → E} (hξ : StronglyMeasurable[ℱ s] ξ) (hξp : MemLp ξ p P) :
+    ‖(ℱ.memLp_indicator_Ioc_predictableMeasure T s t hξ hξp).toLp
+      (fun q : ℝ≥0 × Ω ↦ (Ioc s t).indicator (fun _ ↦ ξ q.2) q.1)‖ ^ p.toReal =
+      (timeMeasure T).real (Ioc s t) * ∫ ω, ‖ξ ω‖ ^ p.toReal ∂P := by
+  have hmem := ℱ.memLp_indicator_Ioc_predictableMeasure T s t hξ hξp
+  have h1 : ‖hmem.toLp (fun q : ℝ≥0 × Ω ↦ (Ioc s t).indicator (fun _ ↦ ξ q.2) q.1)‖ ^ p.toReal =
+      ∫ q, ‖(Ioc s t).indicator (fun _ ↦ ξ q.2) q.1‖ ^ p.toReal ∂ℱ.predictableMeasure P T := by
+    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+    rw [← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp]
+    exact integral_congr_ae <| hmem.coeFn_toLp.mono fun _ h ↦ by dsimp only; rw [h]
+  have hsm : StronglyMeasurable[ℱ.predictable]
+      (fun q : ℝ≥0 × Ω ↦ (Ioc s t).indicator (fun _ ↦ ξ q.2) q.1) :=
+    ℱ.stronglyMeasurable_indicator_Ioc_predictable s t hξ
+  rw [h1, ℱ.integral_predictableMeasure P
+    ((Real.continuous_rpow_const ENNReal.toReal_nonneg).comp_stronglyMeasurable hsm.norm) T]
+  have hmul : (fun q : ℝ≥0 × Ω ↦ ‖(Ioc s t).indicator (fun _ ↦ ξ q.2) q.1‖ ^ p.toReal) =
+      fun q ↦ (Ioc s t).indicator (1 : ℝ≥0 → ℝ) q.1 * ‖ξ q.2‖ ^ p.toReal := by
+    ext ⟨r, ω⟩
+    by_cases hr : r ∈ Ioc s t <;> simp [hr, Real.zero_rpow (ENNReal.toReal_pos hp0 hp).ne']
+  rw [hmul, integral_prod_mul ((Ioc s t).indicator (1 : ℝ≥0 → ℝ)) (fun ω ↦ ‖ξ ω‖ ^ p.toReal),
+    integral_indicator_one measurableSet_Ioc]
+
 end MeasureTheory.Filtration
 
 namespace MeasureTheory.IsStronglyPredictable
-
-open Filter
-open scoped Topology
 
 /-- For a strongly predictable process `H` and an s-finite measure `μ` on time, the pathwise
 square energy `ω ↦ ∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂μ` is measurable. -/
@@ -606,23 +630,5 @@ theorem measurable_lintegral_enorm_sq
     {H : ι → Ω' → E} (hH : IsStronglyPredictable ℱ' H) :
     Measurable fun ω ↦ ∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂μ :=
   ((hH.mono ℱ'.predictable_le_prod).eNorm.pow_const 2).lintegral_prod_left'
-
-/-- Product-`L²` convergence to zero of differences between two families of strongly predictable
-processes implies that the pathwise square energy of their difference tends to zero in
-`Q`-measure. -/
-theorem tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm
-    {ι Ω' E κ : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
-    [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
-    {mΩ' : MeasurableSpace Ω'} {ℱ' : Filtration ι mΩ'}
-    {μ : Measure ι} {Q : Measure Ω'} [SFinite μ] [SFinite Q] [SeminormedAddCommGroup E]
-    {l : Filter κ} {F G : κ → ι → Ω' → E}
-    (hF : ∀ k, IsStronglyPredictable ℱ' (F k))
-    (hG : ∀ k, IsStronglyPredictable ℱ' (G k))
-    (hl2 : Tendsto (fun k ↦ eLpNorm (fun p : ι × Ω' ↦ F k p.1 p.2 - G k p.1 p.2) 2
-      (μ.prod Q)) l (𝓝 0))
-    {ε : ℝ≥0∞} (hε : 0 < ε) :
-    Tendsto (fun k ↦ Q {ω | ε ≤ ∫⁻ s, ‖F k s ω - G k s ω‖ₑ ^ 2 ∂μ}) l (𝓝 0) :=
-  TauCeti.tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm
-    (fun k ↦ (((hF k).sub (hG k)).mono ℱ'.predictable_le_prod).aestronglyMeasurable) hl2 hε
 
 end MeasureTheory.IsStronglyPredictable
