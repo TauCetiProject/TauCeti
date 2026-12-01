@@ -358,12 +358,6 @@ private theorem exists_eLpNorm_le_mul_rpow_mul_add_eLpNorm_posPart [Nonempty ι]
   calc D * m₀ ≤ D * (max 1 ε₀⁻¹ * (u y + R / lam * F)) := by gcongr; linarith
     _ = _ := by ring
 
-omit [DecidableEq ι] in
-private theorem closedBall_half_one_sub_mul_subset_ball {θ R : ℝ}
-    {x₀ c : EuclideanSpace ℝ ι} (hR : 0 < R) (hθ1 : θ < 1) (hc : c ∈ closedBall x₀ (θ * R)) :
-    closedBall c ((1 - θ) / 2 * R) ⊆ ball x₀ R :=
-  TauCeti.closedBall_mul_subset_ball_of_mem_closedBall hR (by linarith) hc
-
 /-- The localization scale factor `(16 √n)⁻¹ * ((1 - θ) / 2)` used in the chaining and covering
 steps of the weak Harnack inequality. -/
 private def weakHarnackScale (ι : Type*) [Fintype ι] (θ : ℝ) : ℝ :=
@@ -491,7 +485,7 @@ private theorem exists_rpow_neg_mul_eLpNorm_ball_le_of_chain [Nonempty ι] {p C�
       (hw : ∃ w ∈ ball c (η₀ * R), u w ≤ A) :
       g c ≤ C₁ * (A + R * F / lam) := by
     have hcb : closedBall c ((1 - θ) / 2 * R) ⊆ ball x₀ R :=
-      closedBall_half_one_sub_mul_subset_ball hR hθ1 hc
+      TauCeti.closedBall_mul_subset_ball_of_mem_closedBall hR (by linarith) hc
     have hsub := ball_subset_closedBall.trans hcb
     have h := Hsmall (mul_pos hσ hR) hF (ha.mono_set hsub) hLam
       (hu.continuousOn.mono hcb) (hu.mono hsub)
