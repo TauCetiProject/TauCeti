@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.PiLp
 
 /-!
 # Linear isometric equivalence between `Lp` of a finite `PiLp` and `PiLp` of `Lp`
@@ -69,10 +70,8 @@ private theorem norm_toLp_eval_eq (f : Lp (PiLp p E) p μ) :
           (Lp.integral_norm_rpow_eq_norm_rpow hp0 hp (g i)).symm
       _ = ∑ i, ∫ x, ‖f x i‖ ^ p.toReal ∂μ := Finset.sum_congr rfl fun i _ ↦
           integral_congr_ae <| (hg i).mono fun _ hgi ↦ by dsimp only; rw [hgi]
-      _ = ∫ x, ∑ i, ‖f x i‖ ^ p.toReal ∂μ := (integral_finsetSum _ fun i _ ↦
-          ((Lp.memLp f).eval_piLp i).integrable_norm_rpow hp0 hp).symm
-      _ = ∫ x, ‖f x‖ ^ p.toReal ∂μ := integral_congr_ae <| .of_forall fun x ↦
-          (PiLp.norm_rpow_eq_sum hr (f x)).symm
+      _ = ∫ x, ‖f x‖ ^ p.toReal ∂μ := TauCeti.sum_integral_norm_rpow_eq_integral_norm_rpow hr
+          fun i ↦ ((Lp.memLp f).eval_piLp i).integrable_norm_rpow hp0 hp
       _ = ‖f‖ ^ p.toReal := Lp.integral_norm_rpow_eq_norm_rpow hp0 hp f
     rw [PiLp.norm_eq_sum hr, hpow, ← Real.rpow_mul (norm_nonneg f), mul_one_div_cancel hr.ne',
       Real.rpow_one]

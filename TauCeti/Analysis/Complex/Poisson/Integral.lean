@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Integral.Circle.Haar
 # The planar Poisson integral: harmonicity and boundary values
 
 The Poisson average of integrable real boundary data is harmonic in the disk. For continuous
-boundary data, it converges to the prescribed value as the interior point approaches the boundary.
+boundary data, it converges to the prescribed value as the interior point approaches the boundary,
+and uniformly on the circle under radial dilations.
 Together these facts solve the planar Dirichlet problem on a disk.
 
 The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz integral. Parametrizing
@@ -32,6 +33,7 @@ noncomputable section
 namespace TauCeti
 
 open Complex Filter InnerProductSpace Metric MeasureTheory Real
+open scoped Topology
 
 /-- The Poisson average of real boundary data on the circle of radius `R` centered at `c`.
 For integrable data it is harmonic at points off the circle. -/
@@ -269,6 +271,33 @@ theorem tendsto_planarPoissonIntegral {g : ℂ → ℝ} {c z : ℂ} {R : ℝ}
       simp only [smul_eq_mul, circleAverage_poissonKernel hw, mul_one] at hmass
       rw [circleAverage_fun_add (by fun_prop) (by fun_prop), circleAverage_const, hmass]
     _ < eps := by linarith
+
+/-- Radial dilations `ζ ↦ planarPoissonIntegral g c R (c + r • (ζ - c))` of the planar Poisson
+integral of continuous boundary data on a circle of nonzero radius converge uniformly on
+`sphere c |R|` to `g` as `r → 1⁻`. -/
+theorem tendstoUniformlyOn_planarPoissonIntegral_smul {g : ℂ → ℝ} {c : ℂ} {R : ℝ} (hR : R ≠ 0)
+    (hg : ContinuousOn g (sphere c |R|)) :
+    TendstoUniformlyOn (fun (r : ℝ) (ζ : ℂ) ↦ planarPoissonIntegral g c R (c + r • (ζ - c)))
+      g (𝓝[<] 1) (sphere c |R|) := by
+  refine (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
+    (isCompact_sphere c |R|)).1 (tendstoLocallyUniformlyOn_iff_forall_tendsto.2 fun z hz ↦ ?_)
+  have hg_lim : Tendsto (fun y : ℝ × ℂ ↦ g y.2) (𝓝[<] 1 ×ˢ 𝓝[sphere c |R|] z) (𝓝 (g z)) :=
+    (hg z hz).tendsto.comp tendsto_snd
+  have hrad : Tendsto (fun y : ℝ × ℂ ↦ c + y.1 • (y.2 - c))
+      (𝓝[<] 1 ×ˢ 𝓝[sphere c |R|] z) (𝓝[ball c |R|] z) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have hcont : Continuous (fun y : ℝ × ℂ ↦ c + y.1 • (y.2 - c)) := by fun_prop
+      simpa using (hcont.tendsto (1, z)).mono_left
+        (by rw [nhds_prod_eq]; exact Filter.prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds)
+    · filter_upwards [mem_prod_iff.2 ⟨Set.Ioo 0 1, Ioo_mem_nhdsLT zero_lt_one, sphere c |R|,
+        self_mem_nhdsWithin, fun _ h ↦ h⟩] with y ⟨hy₁, hy₂⟩
+      rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hy₁.1.le,
+        mem_sphere_iff_norm.1 hy₂]
+      exact mul_lt_of_lt_one_left (abs_pos.2 hR) hy₁.2
+  have hp_lim : Tendsto (fun y : ℝ × ℂ ↦ planarPoissonIntegral g c R (c + y.1 • (y.2 - c)))
+      (𝓝[<] 1 ×ˢ 𝓝[sphere c |R|] z) (𝓝 (g z)) :=
+    (tendsto_planarPoissonIntegral hg hz).comp hrad
+  exact (hg_lim.prodMk_nhds hp_lim).mono_right (nhds_le_uniformity (g z))
 
 end TauCeti
 

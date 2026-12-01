@@ -28,7 +28,11 @@ integrable function whose norm is almost everywhere at least one is finite
 (`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
-power (`MeasureTheory.MemLp.integrable_rpow`), and when the function is almost everywhere
+power (`MeasureTheory.MemLp.integrable_rpow`), a lower-truncated power `(max (g x) ε) ^ p` is
+integrable on a finite measure space whenever `0 ≤ p`, `0 ≤ ε`, `g ≥ 0` almost everywhere, and
+`g ^ p` is integrable (`TauCeti.integrable_max_rpow`), the truncated logarithm `log (max (g x) ε)`
+is integrable whenever `0 < p`, `0 < ε`, `g ≥ 0` almost everywhere, and `g ^ p` is integrable
+(`TauCeti.integrable_log_max_of_integrable_rpow`), and when the function is almost everywhere
 nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm` agree with
 `ENNReal.ofReal` of its Bochner `p`-th moment
 (`MeasureTheory.MemLp.lintegral_ofReal_rpow_eq_ofReal_integral`,
@@ -333,6 +337,36 @@ theorem memLp_id_ofReal_iff_integrable_abs_rpow {q : ℝ} (hq : 0 < q) (μ : Mea
     MemLp id (ENNReal.ofReal q) μ ↔ Integrable (fun x : ℝ ↦ |x| ^ q) μ := by
   simpa only [id_eq, Real.norm_eq_abs] using
     memLp_ofReal_iff_integrable_norm_rpow (μ := μ) hq aestronglyMeasurable_id
+
+/-- On a finite measure space, `x ↦ (max (g x) ε) ^ p` is integrable whenever `0 ≤ p`, `0 ≤ ε`,
+`g ≥ 0` almost everywhere, and `g ^ p` is integrable. -/
+theorem integrable_max_rpow {β : Type*} [MeasurableSpace β] {ν : Measure β} [IsFiniteMeasure ν]
+    {g : β → ℝ} {p ε : ℝ} (hp : 0 ≤ p) (hε : 0 ≤ ε) (h0 : ∀ᵐ x ∂ν, 0 ≤ g x)
+    (hgp : Integrable (fun x ↦ g x ^ p) ν) :
+    Integrable (fun x ↦ (max (g x) ε) ^ p) ν :=
+  (hgp.sup (integrable_const (ε ^ p))).congr
+    (h0.mono fun _ hx ↦ (Real.rpow_max hx hε hp).symm)
+
+/-- On a finite measure space, `x ↦ Real.log (max (g x) ε)` is integrable whenever `0 < p`,
+`0 < ε`, `g ≥ 0` almost everywhere, and `g ^ p` is integrable. -/
+theorem integrable_log_max_of_integrable_rpow {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [IsFiniteMeasure ν] {g : β → ℝ} {p ε : ℝ} (hp : 0 < p) (hε : 0 < ε)
+    (h0 : ∀ᵐ x ∂ν, 0 ≤ g x) (hgp : Integrable (fun x ↦ g x ^ p) ν) :
+    Integrable (fun x ↦ Real.log (max (g x) ε)) ν := by
+  have hmax := integrable_max_rpow hp.le hε.le h0 hgp
+  refine ((integrable_const |Real.log ε|).add (hmax.const_mul p⁻¹)).mono'
+    (((Real.measurable_log.comp_aemeasurable hmax.aemeasurable).const_mul p⁻¹).congr
+      (.of_forall fun _ ↦ by
+        simp [Real.log_rpow (lt_max_of_lt_right hε), hp.ne'])).aestronglyMeasurable
+    (.of_forall fun x ↦ ?_)
+  have hpos : 0 < max (g x) ε := lt_max_of_lt_right hε
+  have hhi : Real.log (max (g x) ε) ≤ p⁻¹ * (max (g x) ε) ^ p := by
+    rw [mul_comm, ← div_eq_mul_inv]
+    exact Real.log_le_rpow_div hpos.le hp
+  have hnonneg : 0 ≤ p⁻¹ * (max (g x) ε) ^ p := by positivity
+  simp only [Pi.add_apply, Real.norm_eq_abs, abs_le]
+  exact ⟨by linarith [Real.log_le_log hε (le_max_right (g x) ε), neg_abs_le (Real.log ε)],
+    by linarith [abs_nonneg (Real.log ε)]⟩
 
 /-- **Hölder's inequality** for finite products, as an integrability criterion: a finite product
 of functions, the `i`th in `L^(p i)`, is integrable when the reciprocal exponents sum to `1`.

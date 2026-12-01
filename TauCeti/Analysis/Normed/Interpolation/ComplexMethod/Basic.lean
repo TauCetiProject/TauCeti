@@ -102,8 +102,6 @@ admissible functions through their boundary traces:
 * `ComplexMethodSpace.mapEquiv`: isomorphisms of the endpoints that, as do their inverses, agree on
   the intersections induce an isomorphism of the complex interpolation spaces, isometric when the
   endpoint isomorphisms are (`ComplexMethodSpace.norm_mapEquiv`).
-* `ComplexMethodSpace.norm_refl`: for the couple `(X, X)`, the complex method gives back the norm
-  of `X`.
 
 ## References
 
@@ -266,6 +264,23 @@ theorem smul (hF : C.IsStripFunction F g) {c : ℂ → ℂ} (hc : DiffContOnCl �
     (hg'₀ : ∀ t, g'.1 t = c (t * I) • g.1 t) (hg'₁ : ∀ t, g'.2 t = c (1 + t * I) • g.2 t) :
     C.IsStripFunction (fun z => c z • F z) g' :=
   isBoundedStripFunction_iff.2 (hF.isBoundedStripFunction.smul hc hK hg'₀ hg'₁)
+
+/-- Multiplying an admissible function by a scalar function `c`, holomorphic on the open strip and
+continuous and bounded on the closed strip, yields an admissible function with boundary traces
+`(t ↦ c (t * I) • g₀ t, t ↦ c (1 + t * I) • g₁ t)`. -/
+theorem exists_smul_of_diffContOnCl (hF : C.IsStripFunction F g) {c : ℂ → ℂ}
+    (hc : DiffContOnCl ℂ c (verticalStrip 0 1))
+    {K : ℝ} (hK : ∀ z ∈ verticalClosedStrip 0 1, ‖c z‖ ≤ K) :
+    ∃ g' : C₀(ℝ, X₀) × C₀(ℝ, X₁), C.IsStripFunction (fun z => c z • F z) g' ∧
+      (∀ t, g'.1 t = c (t * I) • g.1 t) ∧ ∀ t, g'.2 t = c (1 + t * I) • g.2 t :=
+  have hcc := hc.continuousOn_verticalClosedStrip zero_lt_one
+  ⟨(.smulLeft ℂ (fun t : ℝ => c (t * I)) (hcc.comp_continuous (by fun_prop) fun _ => by
+      simp [mem_verticalClosedStrip_iff])
+      ⟨K, fun t => hK _ (by simp [mem_verticalClosedStrip_iff])⟩ g.1,
+    .smulLeft ℂ (fun t : ℝ => c (1 + t * I)) (hcc.comp_continuous (by fun_prop) fun _ => by
+      simp [mem_verticalClosedStrip_iff])
+      ⟨K, fun t => hK _ (by simp [mem_verticalClosedStrip_iff])⟩ g.2),
+    hF.smul hc hK (fun _ => by simp) (fun _ => by simp), fun _ => by simp, fun _ => by simp⟩
 
 theorem sub (hF : C.IsStripFunction F g) (hG : C.IsStripFunction G h) :
     C.IsStripFunction (F - G) (g - h) := by
@@ -831,22 +846,6 @@ theorem norm_toSnd_le (u : C.ComplexMethodSpace 1) : ‖toSnd u‖ ≤ ‖u‖ :
   C.sndToSum_injective <| by
     rw [sndToSum_toSnd, toSum_ofInter ⟨zero_le_one, le_rfl⟩, C.fstToSum_interFst]
 
-/-- For the couple `(X, X)`, the norm of `[X, X]_θ` is the norm of `X`: the inclusion into the sum
-space, which is `X`, is an isometry. -/
-theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : ℝ}
-    (u : (refl ℂ X).ComplexMethodSpace θ) : ‖u‖ = ‖toSum u‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  · refine le_antisymm ?_ (norm_toSum_le u)
-    set x := (refl ℂ X).sumSpaceEmbed (toSum u)
-    have hx : (x, x) ∈ (refl ℂ X).inter := by simp
-    have hu : ofInter θ ⟨(x, x), hx⟩ = u := by
-      ext
-      simp [x, toSum_ofInter hθ]
-    calc ‖u‖ = ‖ofInter θ ⟨(x, x), hx⟩‖ := by rw [hu]
-      _ ≤ ‖(⟨(x, x), hx⟩ : (refl ℂ X).inter)‖ := norm_ofInter_le hθ _
-      _ = ‖toSum u‖ := by simp [x, norm_refl_sumSpaceEmbed]
-  · simp [eq_zero_of_notMem hθ u]
-
 end ComplexMethodSpace
 
 end Inter
@@ -1224,13 +1223,11 @@ def map : C.ComplexMethodSpace θ →L[ℂ] D.ComplexMethodSpace θ :=
 /-- The map induced by a constant analytic family is `ComplexMethodSpace.map`. -/
 @[simp]
 theorem analyticFamilyMap_const :
-    analyticFamilyMap θ (IsBoundedAnalyticFamily.const T₀ T₁ h) = map θ T₀ T₁ h :=
-  (rfl)
+    analyticFamilyMap θ (IsBoundedAnalyticFamily.const T₀ T₁ h) = map θ T₀ T₁ h := (rfl)
 
 @[simp]
 theorem map_mk (g : C.stripTraces) :
-    map θ T₀ T₁ h (mk θ g) = mk θ (stripTracesMap T₀ T₁ h g) :=
-  (rfl)
+    map θ T₀ T₁ h (mk θ g) = mk θ (stripTracesMap T₀ T₁ h g) := (rfl)
 
 /-- The induced map lies over the map `x₀ + x₁ ↦ T₀ x₀ + T₁ x₁` of sum spaces. -/
 @[simp]
@@ -1238,6 +1235,15 @@ theorem toSum_map (u : C.ComplexMethodSpace θ) :
     toSum (map θ T₀ T₁ h u) = C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (toSum u) := by
   obtain ⟨g, rfl⟩ := mk_surjective u
   rw [map_mk, toSum_mk, toSum_mk, stripEval_stripTracesMap]
+
+/-- If `toSum u` decomposes as `x₀ + x₁` in `C.SumSpace`, then `map θ T₀ T₁ h u` decomposes as
+`T₀ x₀ + T₁ x₁` in `D.SumSpace`. -/
+theorem toSum_map_of_eq_add {u : C.ComplexMethodSpace θ} {x₀ : X₀} {x₁ : X₁}
+    (hx : C.fstToSum x₀ + C.sndToSum x₁ = toSum u) :
+    toSum (map θ T₀ T₁ h u) = D.fstToSum (T₀ x₀) + D.sndToSum (T₁ x₁) :=
+  (toSum_map T₀ T₁ h u).trans <| (congrArg (C.sumLift _ _ h) hx.symm).trans <|
+    (map_add _ _ _).trans <| congr_arg₂ (· + ·)
+      (C.sumLift_fstToSum _ _ h x₀) (C.sumLift_sndToSum _ _ h x₁)
 
 @[simp] theorem toFst_map (u : C.ComplexMethodSpace 0) : toFst (map 0 T₀ T₁ h u) = T₀ (toFst u) :=
   toFst_analyticFamilyMap (IsBoundedAnalyticFamily.const T₀ T₁ h) u
@@ -1249,10 +1255,9 @@ theorem map_id
     (h : ∀ x : C.inter, C.fstToSum (ContinuousLinearMap.id ℂ X₀ (C.interFst x)) =
       C.sndToSum (ContinuousLinearMap.id ℂ X₁ (C.interSnd x))) :
     map θ (ContinuousLinearMap.id ℂ X₀) (ContinuousLinearMap.id ℂ X₁) h =
-      ContinuousLinearMap.id ℂ (C.ComplexMethodSpace θ) := by
-  refine ContinuousLinearMap.ext fun u => ?_
-  obtain ⟨g, rfl⟩ := mk_surjective u
-  rw [map_mk, stripTracesMap_id, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply]
+      ContinuousLinearMap.id ℂ (C.ComplexMethodSpace θ) :=
+  ContinuousLinearMap.ext fun u => let ⟨g, hg⟩ := mk_surjective u; hg ▸ by
+    rw [map_mk, stripTracesMap_id, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply]
 
 section Comp
 
@@ -1265,11 +1270,10 @@ variable {Z₀ Z₁ U : Type*} [NormedAddCommGroup Z₀] [NormedSpace ℂ Z₀] 
 
 /-- The map induced by composites of maps of the endpoints is the composite of the induced maps. -/
 theorem map_comp :
-    map θ (S₀.comp T₀) (S₁.comp T₁) hST = (map θ S₀ S₁ hS).comp (map θ T₀ T₁ h) := by
-  refine ContinuousLinearMap.ext fun u => ?_
-  obtain ⟨g, rfl⟩ := mk_surjective u
-  rw [map_mk, stripTracesMap_comp T₀ T₁ h S₀ S₁ hS hST, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, map_mk, map_mk]
+    map θ (S₀.comp T₀) (S₁.comp T₁) hST = (map θ S₀ S₁ hS).comp (map θ T₀ T₁ h) :=
+  ContinuousLinearMap.ext fun u => let ⟨g, hg⟩ := mk_surjective u; hg ▸ by
+    rw [map_mk, stripTracesMap_comp T₀ T₁ h S₀ S₁ hS hST, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.comp_apply, map_mk, map_mk]
 
 end Comp
 
@@ -1368,9 +1372,7 @@ namespace ComplexMethodSpace
 `[X₀, X₁]_θ → [Y₀, Y₁]_θ` induced by `I₀`, `I₁`. -/
 theorem leftInverse_map (hPI₀ : Function.LeftInverse P₀ I₀) (hPI₁ : Function.LeftInverse P₁ I₁) :
     Function.LeftInverse (map θ P₀ P₁ hP) (map θ I₀ I₁ hI) := fun u => by
-  ext
-  rw [toSum_map, toSum_map]
-  exact leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁ _
+  ext; rw [toSum_map, toSum_map]; exact leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁ _
 
 include hP in
 /-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, and `‖P₀ y‖ ≤ N₀ ‖y‖`,
@@ -1395,14 +1397,9 @@ theorem range_toSum_eq_comap_of_leftInverse (hPI₀ : Function.LeftInverse P₀ 
       (LinearMap.range (toSum (C := D) (θ := θ) : D.ComplexMethodSpace θ →ₗ[ℂ] D.SumSpace)).comap
         (C.sumLift (D.fstToSum.comp I₀) (D.sndToSum.comp I₁) hI :
           C.SumSpace →ₗ[ℂ] D.SumSpace) := by
-  ext u
-  simp only [LinearMap.mem_range, Submodule.mem_comap, ContinuousLinearMap.coe_coe]
-  constructor
-  · rintro ⟨v, rfl⟩
-    exact ⟨map θ I₀ I₁ hI v, toSum_map I₀ I₁ hI v⟩
-  · rintro ⟨w, hw⟩
-    refine ⟨map θ P₀ P₁ hP w, ?_⟩
-    rw [toSum_map, hw, leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁]
+  ext u; simp only [LinearMap.mem_range, Submodule.mem_comap, ContinuousLinearMap.coe_coe]
+  refine ⟨fun ⟨v, hv⟩ => ⟨map θ I₀ I₁ hI v, hv ▸ toSum_map I₀ I₁ hI v⟩, fun ⟨w, hw⟩ =>
+    ⟨map θ P₀ P₁ hP w, by rw [toSum_map, hw, leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁]⟩⟩
 
 include hI in
 /-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, then `[X₀, X₁]_θ` is the image
@@ -1413,14 +1410,10 @@ theorem range_toSum_eq_map_of_leftInverse (hPI₀ : Function.LeftInverse P₀ I�
       (LinearMap.range (toSum (C := D) (θ := θ) : D.ComplexMethodSpace θ →ₗ[ℂ] D.SumSpace)).map
         (D.sumLift (C.fstToSum.comp P₀) (C.sndToSum.comp P₁) hP :
           D.SumSpace →ₗ[ℂ] C.SumSpace) := by
-  ext u
-  simp only [LinearMap.mem_range, Submodule.mem_map, ContinuousLinearMap.coe_coe]
-  constructor
-  · rintro ⟨v, rfl⟩
-    refine ⟨toSum (map θ I₀ I₁ hI v), ⟨_, rfl⟩, ?_⟩
-    rw [toSum_map, leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁]
-  · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
-    exact ⟨map θ P₀ P₁ hP w, toSum_map P₀ P₁ hP w⟩
+  ext u; simp only [LinearMap.mem_range, Submodule.mem_map, ContinuousLinearMap.coe_coe]
+  refine ⟨fun ⟨v, hv⟩ => ⟨toSum (map θ I₀ I₁ hI v), ⟨_, rfl⟩,
+      by rw [toSum_map, leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁, hv]⟩,
+    fun ⟨_, ⟨w, rfl⟩, h⟩ => h ▸ ⟨map θ P₀ P₁ hP w, toSum_map P₀ P₁ hP w⟩⟩
 
 end ComplexMethodSpace
 
@@ -1448,8 +1441,9 @@ def mapEquiv : C.ComplexMethodSpace θ ≃L[ℂ] D.ComplexMethodSpace θ :=
   ContinuousLinearEquiv.ofContinuousLinearMap (map θ e₀ e₁ h) (map θ e₀.symm e₁.symm hsymm)
     (ContinuousLinearMap.ext fun x ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
-      exact leftInverse_map (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
-        (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h e₀.apply_symm_apply e₁.apply_symm_apply x)
+      exact leftInverse_map (e₀.symm : Y₀ →L[ℂ] X₀)
+        (e₁.symm : Y₁ →L[ℂ] X₁) hsymm (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
+        e₀.apply_symm_apply e₁.apply_symm_apply x)
     (ContinuousLinearMap.ext fun x ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       exact leftInverse_map (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
@@ -1457,37 +1451,27 @@ def mapEquiv : C.ComplexMethodSpace θ ≃L[ℂ] D.ComplexMethodSpace θ :=
         e₁.symm_apply_apply x)
 
 theorem mapEquiv_apply (u : C.ComplexMethodSpace θ) :
-    mapEquiv θ e₀ e₁ h hsymm u = map θ e₀ e₁ h u :=
-  (rfl)
-
+    mapEquiv θ e₀ e₁ h hsymm u = map θ e₀ e₁ h u := (rfl)
 theorem mapEquiv_symm_apply (v : D.ComplexMethodSpace θ) :
-    (mapEquiv θ e₀ e₁ h hsymm).symm v = map θ e₀.symm e₁.symm hsymm v :=
-  (rfl)
+    (mapEquiv θ e₀ e₁ h hsymm).symm v = map θ e₀.symm e₁.symm hsymm v := (rfl)
 
-@[simp]
-theorem toSum_mapEquiv (u : C.ComplexMethodSpace θ) :
+@[simp] theorem toSum_mapEquiv (u : C.ComplexMethodSpace θ) :
     toSum (mapEquiv θ e₀ e₁ h hsymm u) =
-      C.sumLift (D.fstToSum.comp (e₀ : X₀ →L[ℂ] Y₀)) (D.sndToSum.comp (e₁ : X₁ →L[ℂ] Y₁)) h
-        (toSum u) :=
-  toSum_map _ _ h u
-
-@[simp]
-theorem toSum_mapEquiv_symm (v : D.ComplexMethodSpace θ) :
+      C.sumLift (D.fstToSum.comp (e₀ : X₀ →L[ℂ] Y₀))
+        (D.sndToSum.comp (e₁ : X₁ →L[ℂ] Y₁)) h (toSum u) := toSum_map _ _ h u
+@[simp] theorem toSum_mapEquiv_symm (v : D.ComplexMethodSpace θ) :
     toSum ((mapEquiv θ e₀ e₁ h hsymm).symm v) =
       D.sumLift (C.fstToSum.comp (e₀.symm : Y₀ →L[ℂ] X₀))
-        (C.sndToSum.comp (e₁.symm : Y₁ →L[ℂ] X₁)) hsymm (toSum v) :=
-  toSum_map _ _ hsymm v
+        (C.sndToSum.comp (e₁.symm : Y₁ →L[ℂ] X₁)) hsymm (toSum v) := toSum_map _ _ hsymm v
 
 /-- If the endpoint isomorphisms `e₀` and `e₁` preserve norms, then so does the induced
 isomorphism of complex interpolation spaces. -/
 theorem norm_mapEquiv (h₀ : ∀ x, ‖e₀ x‖ = ‖x‖) (h₁ : ∀ x, ‖e₁ x‖ = ‖x‖)
-    (u : C.ComplexMethodSpace θ) : ‖mapEquiv θ e₀ e₁ h hsymm u‖ = ‖u‖ := by
-  refine le_antisymm (norm_map_le_of_norm_le _ _ h (fun x => (h₀ x).le) (fun x => (h₁ x).le) u)
-    ?_
-  conv_lhs => rw [← (mapEquiv θ e₀ e₁ h hsymm).symm_apply_apply u, mapEquiv_symm_apply]
-  refine norm_map_le_of_norm_le _ _ hsymm (fun y => ?_) (fun y => ?_) _
-  · rw [ContinuousLinearEquiv.coe_coe, ← h₀ (e₀.symm y), ContinuousLinearEquiv.apply_symm_apply]
-  · rw [ContinuousLinearEquiv.coe_coe, ← h₁ (e₁.symm y), ContinuousLinearEquiv.apply_symm_apply]
+    (u : C.ComplexMethodSpace θ) : ‖mapEquiv θ e₀ e₁ h hsymm u‖ = ‖u‖ :=
+  le_antisymm (norm_map_le_of_norm_le _ _ h (fun x => (h₀ x).le) (fun x => (h₁ x).le) u) <| by
+    conv_lhs => rw [← (mapEquiv θ e₀ e₁ h hsymm).symm_apply_apply u, mapEquiv_symm_apply]
+    exact norm_map_le_of_norm_le _ _ hsymm (fun y => by simp [← h₀ (e₀.symm y)])
+      (fun y => by simp [← h₁ (e₁.symm y)]) _
 
 end ComplexMethodSpace
 

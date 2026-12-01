@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.Conformal.Strip.Basic
 import TauCeti.Analysis.Complex.Conformal.UnitDisc.Automorphism.Classification
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Complex.UpperHalfPlane.Log
+import TauCeti.Analysis.Complex.VerticalStrip.UnitDisc
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Order.Filter.Tendsto
 
@@ -78,68 +79,82 @@ namespace TauCeti
 /-! ### A coordinate identifying the strip with the disc -/
 
 /-- The holomorphic bijection `z ↦ (exp (π z) - i) / (exp (π z) + i)` of the strip onto the unit
-disc, the Cayley transform of the exponential coordinate of the strip. -/
+disc, obtained by rotating `stripToUnitDisc (1 / 2)`. -/
 private noncomputable def stripToDisc (z : ℂ) : ℂ :=
-  (cexp (π * z) - I) / (cexp (π * z) + I)
+  stripToUnitDisc (1 / 2) (-I * z)
 
-/-- Its inverse `ζ ↦ log (i (1 + ζ) / (1 - ζ)) / π`. -/
+/-- Its inverse `ζ ↦ log (i (1 + ζ) / (1 - ζ)) / π`, obtained by rotating
+`unitDiscToStrip (1 / 2)`. -/
 private noncomputable def discToStrip (ζ : ℂ) : ℂ :=
-  log (I * (1 + ζ) / (1 - ζ)) / π
+  I * unitDiscToStrip (1 / 2) ζ
+
+private theorem half_mem_Ioo : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+
+private theorem neg_I_mul_mem_verticalStrip {z : ℂ} (hz : z ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
+    -I * z ∈ Complex.HadamardThreeLines.verticalStrip 0 1 := by
+  simpa [Complex.HadamardThreeLines.verticalStrip] using hz
+
+private theorem exp_I_mul_pi_half : cexp (I * π * ((1 / 2 : ℝ) : ℂ)) = I := by
+  have harg : I * ↑π * ((1 / 2 : ℝ) : ℂ) = ((π / 2 : ℝ) : ℂ) * I := by push_cast; ring
+  rw [harg, exp_ofReal_mul_I, Real.cos_pi_div_two, Real.sin_pi_div_two]; simp
+
+private theorem exp_neg_I_mul_pi_half : cexp (-I * π * ((1 / 2 : ℝ) : ℂ)) = -I := by
+  have harg : -I * ↑π * ((1 / 2 : ℝ) : ℂ) = ((-(π / 2) : ℝ) : ℂ) * I := by push_cast; ring
+  rw [harg, exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg, Real.cos_pi_div_two,
+    Real.sin_pi_div_two]; simp
+
+private theorem stripToDisc_eq (z : ℂ) :
+    stripToDisc z = (cexp (π * z) - I) / (cexp (π * z) + I) := by
+  have harg : I * ↑π * (-I * z) = ↑π * z := by
+    calc I * ↑π * (-I * z) = -(I * I) * (↑π * z) := by ring
+      _ = ↑π * z := by simp
+  rw [stripToDisc, stripToUnitDisc_def, harg, exp_I_mul_pi_half, exp_neg_I_mul_pi_half,
+    sub_neg_eq_add]
+
+private theorem discToStrip_eq (ζ : ℂ) :
+    discToStrip ζ = log (I * (1 + ζ) / (1 - ζ)) / π := by
+  rw [discToStrip, unitDiscToStrip_def, exp_I_mul_pi_half, exp_neg_I_mul_pi_half,
+    mul_neg, sub_neg_eq_add, mul_div_assoc', mul_div_mul_left _ _ I_ne_zero,
+    show I + ζ * I = I * (1 + ζ) by ring]
 
 /-- The exponential coordinate `z ↦ exp (π z)` maps the strip onto the upper half-plane. -/
 private theorem bijOn_exp_pi_mul_strip :
     BijOn (fun z : ℂ => cexp (π * z)) {z : ℂ | z.im ∈ Ioo 0 1} upperHalfPlaneSet := by
   simpa using bijOn_exp_pi_mul_add_strip 0
 
-/-- The logarithmic coordinate `w ↦ log w / π` inverts it. -/
-private theorem invOn_log_div_pi_exp_pi_mul_strip :
-    InvOn (fun w : ℂ => log w / π) (fun z : ℂ => cexp (π * z))
-      {z : ℂ | z.im ∈ Ioo 0 1} upperHalfPlaneSet := by
-  simpa using invOn_log_sub_div_pi_exp_pi_mul_add_strip 0
-
 private theorem stripToDisc_mem_ball {z : ℂ} (hz : z ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
     stripToDisc z ∈ ball (0 : ℂ) 1 :=
-  bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo (bijOn_exp_pi_mul_strip.mapsTo hz)
+  stripToUnitDisc_mem_ball half_mem_Ioo (neg_I_mul_mem_verticalStrip hz)
 
 private theorem discToStrip_mem_strip {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) :
-    discToStrip ζ ∈ {z : ℂ | z.im ∈ Ioo 0 1} :=
-  (bijOn_exp_pi_mul_strip.symm invOn_log_div_pi_exp_pi_mul_strip.symm).mapsTo
-    (bijOn_I_mul_one_add_div_one_sub_ball.mapsTo hζ)
+    discToStrip ζ ∈ {z : ℂ | z.im ∈ Ioo 0 1} := by
+  simpa [discToStrip] using unitDiscToStrip_mem_verticalStrip half_mem_Ioo hζ
 
 private theorem discToStrip_stripToDisc {z : ℂ} (hz : z ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
     discToStrip (stripToDisc z) = z := by
-  have him : 0 < (cexp (π * z)).im := bijOn_exp_pi_mul_strip.mapsTo hz
-  have hI : cexp (π * z) + I ≠ 0 := add_I_ne_zero_of_im_nonneg him.le
-  rw [discToStrip, stripToDisc, I_mul_one_add_sub_I_div_add_I_div_one_sub hI]
-  exact invOn_log_div_pi_exp_pi_mul_strip.1 hz
+  rw [discToStrip, stripToDisc, unitDiscToStrip_stripToUnitDisc half_mem_Ioo
+    (neg_I_mul_mem_verticalStrip hz)]
+  calc I * (-I * z) = -(I * I) * z := by ring
+    _ = z := by simp
 
 private theorem stripToDisc_discToStrip {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) :
     stripToDisc (discToStrip ζ) = ζ := by
-  have h := invOn_log_div_pi_exp_pi_mul_strip.2 (bijOn_I_mul_one_add_div_one_sub_ball.mapsTo hζ)
-  simp only at h
-  rw [stripToDisc, discToStrip, h]
-  exact sub_I_div_add_I_I_mul_one_add_div_one_sub
-    (sub_ne_zero.mp (one_sub_ne_zero_of_norm_lt_one (mem_ball_zero_iff.mp hζ))).symm
+  have harg : -I * (I * unitDiscToStrip (1 / 2) ζ) = unitDiscToStrip (1 / 2) ζ := by
+    calc -I * (I * unitDiscToStrip (1 / 2) ζ) = -(I * I) * unitDiscToStrip (1 / 2) ζ := by ring
+      _ = unitDiscToStrip (1 / 2) ζ := by simp
+  rw [stripToDisc, discToStrip, harg]
+  exact stripToUnitDisc_unitDiscToStrip half_mem_Ioo hζ
 
 private theorem differentiableOn_stripToDisc :
     DifferentiableOn ℂ stripToDisc {z : ℂ | z.im ∈ Ioo 0 1} := by
-  intro z hz
-  have him : 0 < (cexp (π * z)).im := bijOn_exp_pi_mul_strip.mapsTo hz
-  have hI : cexp (π * z) + I ≠ 0 := add_I_ne_zero_of_im_nonneg him.le
-  have he : DifferentiableAt ℂ (fun z : ℂ => cexp (π * z)) z :=
-    ((differentiableAt_const _).mul differentiableAt_id).cexp
-  exact ((he.sub_const I).div (he.add_const I) hI).differentiableWithinAt
+  refine (differentiableOn_stripToUnitDisc half_mem_Ioo).comp
+    (differentiable_const (-I) |>.mul differentiable_id).differentiableOn fun _ hz ↦ ?_
+  exact TauCeti.Complex.HadamardThreeLines.verticalStrip_subset_verticalClosedStrip 0 1
+    (neg_I_mul_mem_verticalStrip hz)
 
 private theorem differentiableOn_discToStrip :
-    DifferentiableOn ℂ discToStrip (ball (0 : ℂ) 1) := by
-  intro ζ hζ
-  have him : 0 < (I * (1 + ζ) / (1 - ζ)).im := bijOn_I_mul_one_add_div_one_sub_ball.mapsTo hζ
-  have hw : I * (1 + ζ) / (1 - ζ) ∈ slitPlane := mem_slitPlane_iff.mpr (.inr him.ne')
-  have hd : DifferentiableAt ℂ (fun ζ : ℂ => I * (1 + ζ) / (1 - ζ)) ζ :=
-    ((differentiableAt_const _).mul ((differentiableAt_const _).add differentiableAt_id)).div
-      ((differentiableAt_const _).sub differentiableAt_id)
-      (one_sub_ne_zero_of_norm_lt_one (mem_ball_zero_iff.mp hζ))
-  exact ((hd.clog hw).div_const _).differentiableWithinAt
+    DifferentiableOn ℂ discToStrip (ball (0 : ℂ) 1) :=
+  (differentiableOn_unitDiscToStrip half_mem_Ioo).const_mul I
 
 /-! ### The two ends -/
 
@@ -154,19 +169,19 @@ private theorem tendsto_stripToDisc_atBot :
       ((tendsto_exp_pi_mul_add_comap_re_atBot 0).mono_left inf_le_left)
   have hI : (((0 : ℝ) : ℂ) - I) / (((0 : ℝ) : ℂ) + I) = -1 := by simp [I_ne_zero]
   rw [hI] at h
-  exact h.congr fun z => by simp [stripToDisc]
+  exact h.congr fun z => by simp [stripToDisc_eq]
 
 /-- The coordinate sends the positive end of the strip to `1`. -/
 private theorem tendsto_stripToDisc_atTop :
     Tendsto stripToDisc (comap re atTop ⊓ 𝓟 {z : ℂ | z.im ∈ Ioo 0 1}) (𝓝 1) :=
   (tendsto_sub_I_div_add_I_cobounded.comp
     ((tendsto_exp_pi_mul_add_comap_re_atTop 0).mono_left inf_le_left)).congr fun z => by
-      simp [stripToDisc]
+      simp [stripToDisc_eq]
 
 /-- The real part of the inverse coordinate is `log (|1 + ζ| / |1 - ζ|) / π`. -/
 private theorem re_discToStrip (ζ : ℂ) :
     (discToStrip ζ).re = Real.log (‖1 + ζ‖ / ‖1 - ζ‖) / π := by
-  rw [discToStrip, div_ofReal_re, log_re, norm_div, norm_mul, norm_I, one_mul]
+  rw [discToStrip_eq, div_ofReal_re, log_re, norm_div, norm_mul, norm_I, one_mul]
 
 /-- `|1 + ζ|` tends to `|1 + ζ₀|` as `ζ` tends to `ζ₀` in the disc. -/
 private theorem tendsto_norm_one_add (ζ₀ : ℂ) :
@@ -295,7 +310,7 @@ theorem exists_eqOn_add_of_bijOn_strip {φ : ℂ → ℂ}
     rw [mul_add, Complex.exp_add, ← ofReal_mul, mul_div_cancel₀ _ Real.pi_ne_zero,
       ← ofReal_exp, Real.exp_log hl]
   have him : 0 < (cexp (π * z)).im := bijOn_exp_pi_mul_strip.mapsTo hz
-  rw [stripToDisc, stripToDisc, hexp]
+  rw [stripToDisc_eq, stripToDisc_eq, hexp]
   exact sub_ofReal_div_one_sub_ofReal_mul_sub_I_div_add_I him hr₀ hr₁
 
 /-! ### Strip parametrizations of a domain -/

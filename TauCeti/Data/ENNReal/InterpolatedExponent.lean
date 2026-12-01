@@ -24,6 +24,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
 
 * `TauCeti.inv_eq_ofReal_of_inv_eq`: `1 / s` is the real convex combination of `1 / s₀` and
   `1 / s₁`.
+* `TauCeti.toReal_mul_add_toReal_mul_eq_one_of_inv_eq`: for finite `s`,
+  `s * ((1 - θ) / s₀) + s * (θ / s₁) = 1`.
 * `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents, and
   `TauCeti.inv_eq_of_inv_toReal_eq` its converse for nonzero exponents.
 * `TauCeti.exists_inv_eq_ofReal_mul_inv_of_inv_eq`: for `s < ∞`, `1 / s₀ = r(0) / s` and
@@ -70,6 +72,17 @@ theorem inv_toReal_eq_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0) (hθ :
   have h2 : 0 ≤ θ := hθ.1
   rwa [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_inv, ENNReal.toReal_inv,
     ENNReal.toReal_inv] at h
+
+/-- Real normalization identity for a finite interpolated exponent
+`1 / s = (1 - θ) / s₀ + θ / s₁`: `s * ((1 - θ) / s₀) + s * (θ / s₁) = 1`. -/
+theorem toReal_mul_add_toReal_mul_eq_one_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0) (hs_top : s ≠ ∞)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) :
+    s.toReal * ((1 - θ) * (s₀⁻¹).toReal) + s.toReal * (θ * (s₁⁻¹).toReal) = 1 := by
+  have hs0 : s ≠ 0 :=
+    ENNReal.inv_ne_top.1 (inv_eq_ofReal_of_inv_eq hs₀ hs₁ hθ hs ▸ ENNReal.ofReal_ne_top)
+  rw [← mul_add, ENNReal.toReal_inv, ENNReal.toReal_inv,
+    ← inv_toReal_eq_of_inv_eq hs₀ hs₁ hθ hs, mul_inv_cancel₀ (ENNReal.toReal_pos hs0 hs_top).ne']
 
 /-- Conversely to `TauCeti.inv_toReal_eq_of_inv_eq`, nonzero exponents whose real exponents
 satisfy `1 / s = (1 - θ) / s₀ + θ / s₁`, with `∞` read as `0`, satisfy the same relation in
