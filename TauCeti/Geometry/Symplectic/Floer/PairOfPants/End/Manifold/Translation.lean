@@ -127,24 +127,26 @@ theorem exists_pos_forall_le_of_endChart_add (hω : ω.IsNondegenerate)
   rw [← hJe s₀ t x hs₀]
   exact h _ ⟨t, rfl⟩ x w
 
-variable [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ F]
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- **A finite-energy Floer solution off finitely many points breaks off an orbit along a
 translated end.** Let `V` be open and contain the end `q` of the pair of pants translated by `o`
 beyond some height, let `Z` be finite, and let `v` be a `C¹` solution of the Floer equation on
-`V \ Z`, of finite energy there, for a perturbation `K` which, translated by `o`, is `H_q(t) dt`
-beyond `T₀` on the end `q`, and for structures `J(z, v)` equal there to uniformly tame end
-structures `J_q(t, x)`. Then `v` breaks off a one-periodic orbit of `H_q` along the translated
-end. -/
+`V \ Z` with image in a compact set `B`, of finite energy there, for a perturbation `K` which,
+translated by `o`, is `H_q(t) dt` beyond `T₀` on the end `q`, and for structures `J(z, v)` equal
+there to end structures `J_q(t, x)` uniformly tame with respect to a `C¹` map `e`, injective on `B`
+with injective differential at the points of `B`. Then `v` breaks off a one-periodic orbit of
+`H_q` in `B` along the translated end. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_add_of_floer
     (hω : ω.IsNondegenerate) (q : Puncture) (o : ℝ × ℝ) {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K (w + equivRealProdCLM.symm o) x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
-    {V : Set (ℝ × ℝ)} (hV : IsOpen V) {a₀ : ℝ}
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {B : Set M} (hB : IsCompact B) (he_inj : InjOn e B)
+    (hde : ∀ p ∈ B, Injective (mvfderiv I e p)) {V : Set (ℝ × ℝ)} (hV : IsOpen V) {a₀ : ℝ}
     (hVa : ∀ ζ : ℝ × ℝ, a₀ < ζ.1 → positiveEndChart q ζ + o ∈ V)
     {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (V \ ↑Z))
+    (hvB : ∀ z ∈ V \ ↑Z, v z ∈ B)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) {κ : ℝ}
@@ -156,7 +158,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_add_of_floer
     (hE : ∫⁻ z in V \ ↑Z, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
-    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
       ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (v (endChart q (q.endSign * σ n, t) + o))) (e ∘ y) atTop ∧
         ∀ t, Tendsto (fun n ↦ v (endChart q (q.endSign * σ n, t) + o)) atTop (𝓝 (y t)) := by
@@ -188,14 +190,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_add_of_floer
     (fun z x ↦ K (equivRealProdCLM.symm z) x 1) (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
     v o (V \ ↑Z)
   simp only [map_add] at hE'
-  obtain ⟨y, hy, -, h⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen
-      (K := fun w x ↦ K (w + equivRealProdCLM.symm o) x) q hKH hH hHs he isCompact_univ
-      he_inj.injOn (fun p _ ↦ hde p) hU
-      (hv.comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn hUV)
-      (fun _ _ ↦ mem_univ _) (fun z ↦ J (z + o) (v (z + o))) hκ hJU hfloer'
-      (ne_top_of_le_ne_top hE ((lintegral_mono_set fun z hz ↦ hUV z hz).trans hE'.le)) haU
-  exact ⟨y, hy, h⟩
+  exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen
+    (K := fun w x ↦ K (w + equivRealProdCLM.symm o) x) q hKH hH hHs he hB he_inj hde hU
+    (hv.comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn hUV)
+    (fun z hz ↦ hvB _ (hUV z hz)) (fun z ↦ J (z + o) (v (z + o))) hκ hJU hfloer'
+    (ne_top_of_le_ne_top hE ((lintegral_mono_set fun z hz ↦ hUV z hz).trans hE'.le)) haU
 
 end SmoothTwoForm.IsNondegenerate
 

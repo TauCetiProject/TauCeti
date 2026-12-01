@@ -139,14 +139,17 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_one_of_floer_capp
         H one (one.endCoord w).im x • one.endAngularForm w := fun w x hw ↦ by
     rw [map_zero, add_zero, cappedExchangePerturbation_eq_smul_endAngularForm hL hc₀ hc₁
       (by decide) ((le_max_right T₀ L).trans hw) x, update_of_ne (by decide)]
-  simpa only [endSign_one, one_mul, add_zero] using
+  obtain ⟨y, hy, -, h⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_endChart_add_of_floer hω one 0 hKH hH hHs he
-      he_inj hde (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) (a₀ := 0)
+      isCompact_univ he_inj.injOn (fun p _ ↦ hde p)
+      (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) (a₀ := 0)
       (fun ζ hζ ↦ by
         rw [add_zero]
         exact (mem_thricePuncturedSphereReal_iff.1
           (positiveEndChart_mem_thricePuncturedSphereReal hζ)).2)
-      hv hJe' hκ hJq hfloer hE
+      hv (fun _ _ ↦ mem_univ _) hJe' hκ hJq hfloer hE
+  simp only [endSign_one, one_mul, add_zero] at h
+  exact ⟨y, hy, h⟩
 
 /-- **A finite-energy solution of the capped input-exchange datum off finitely many points breaks
 off an orbit at the output end.** Let `ω` be a nondegenerate two-form on a closed manifold `M`,
@@ -204,11 +207,14 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_of_floer_
     rw [endSign_inf, neg_one_mul] at hw
     rw [hc, cappedExchangePerturbation_add_eq_smul_endAngularForm hL hc₀ hc₁
       ((le_max_right T₀ 2).trans hw) x]
-  simpa only [endSign_inf, neg_one_mul] using
+  obtain ⟨y, hy, -, h⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_endChart_add_of_floer hω inf (c, 0) hKH hH hHs
-      he he_inj hde (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) (a₀ := 0)
+      he isCompact_univ he_inj.injOn (fun p _ ↦ hde p)
+      (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) (a₀ := 0)
       (fun ζ hζ ↦ equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁ hζ)
-      hv hJe' hκ hJq hfloer hE
+      hv (fun _ _ ↦ mem_univ _) hJe' hκ hJq hfloer hE
+  simp only [endSign_inf, neg_one_mul] at h
+  exact ⟨y, hy, h⟩
 
 /-! ### Orbits at the ends of the limit -/
 
