@@ -52,6 +52,8 @@ half-space.
 * `ContinuousLinearMap.posDef_toMatrix_symmPart`: over the reals, the matrix of the symmetric part
   of a positive-definite operator in an orthonormal basis is positive definite, and
   `ContinuousLinearMap.det_two_inv_smul_add_adjoint_pos`: so its determinant is positive.
+* `ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint`: if `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫`, the
+  determinant of the symmetric part is at least `λ ^ n`.
 * `ContinuousLinearMap.norm_conj_symmPart_sub_id_le`: over the reals, after the change of
   variables `e` with `e e† = (A + A†) / 2` and `‖e⁻¹‖ ≤ λ^{-1/2}`, the symmetric part of `a` becomes
   `e⁻¹ ((a + a†) / 2) e⁻†`, within `‖a - A‖ / λ` of the identity;
@@ -266,6 +268,30 @@ theorem det_two_inv_smul_add_adjoint_pos {V : Type*} [NormedAddCommGroup V]
     (hA : ∀ ξ, ξ ≠ 0 → 0 < ⟪A ξ, ξ⟫_ℝ) : 0 < ((2⁻¹ : ℝ) • (A + A.adjoint)).det := by
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (stdOrthonormalBasis ℝ V).toBasis]
   exact (posDef_toMatrix_symmPart hA _).det_pos
+
+/-- If `A` is elliptic with constant `λ ≥ 0`, that is `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` for every `ξ`, then the
+determinant of its symmetric part `(A + A†) / 2` is at least `λ ^ n`, where `n` is the dimension:
+every eigenvalue of the symmetric part is at least `λ`. -/
+theorem pow_finrank_le_det_two_inv_smul_add_adjoint {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {A : V →L[ℝ] V} {lam : ℝ} (hlam : 0 ≤ lam)
+    (hA : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) :
+    lam ^ Module.finrank ℝ V ≤ ((2⁻¹ : ℝ) • (A + A.adjoint)).det := by
+  have hS := A.isSymmetric_two_inv_smul_add_adjoint
+  rw [ContinuousLinearMap.det, hS.det_eq_prod_eigenvalues rfl]
+  -- At a unit eigenvector `v`, the eigenvalue is `⟪S v, v⟫ = ⟪A v, v⟫ ≥ λ`.
+  have hμ (i : Fin (Module.finrank ℝ V)) : lam ≤ hS.eigenvalues rfl i := by
+    have hSv := hS.apply_eigenvectorBasis rfl i
+    rw [ContinuousLinearMap.coe_coe] at hSv
+    set v := hS.eigenvectorBasis rfl i
+    have hv : ‖v‖ = 1 := (hS.eigenvectorBasis rfl).orthonormal.1 i
+    have h := A.re_inner_two_inv_smul_add_adjoint_apply v
+    rw [hSv, RCLike.re_to_real, RCLike.re_to_real, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, hv] at h
+    have hAv := hA v
+    simp only [RCLike.ofReal_real_eq_id, id, hv, one_pow, mul_one] at h hAv
+    linarith
+  calc lam ^ Module.finrank ℝ V = ∏ _i : Fin (Module.finrank ℝ V), lam := by simp
+    _ ≤ ∏ i, hS.eigenvalues rfl i := Finset.prod_le_prod₀ (fun _ _ => hlam) fun i _ => hμ i
 
 section ConjSymmPart
 
