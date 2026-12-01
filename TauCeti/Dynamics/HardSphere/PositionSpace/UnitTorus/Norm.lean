@@ -14,7 +14,8 @@ import Mathlib.Analysis.Normed.Group.AddCircle
 The unit flat torus `𝕋^d = ℝ^d / ℤ^d` (`TauCeti.HardSphere.UnitFlatTorus d`) carries the Euclidean
 quotient norm, the distance of a lift to the lattice `ℤ^d`, while Mathlib's
 `UnitAddTorus (Fin d)` carries the supremum of the circle norms. This file computes the first on
-the cube `[-1/2, 1/2]^d` and both at its centre `(1/2, …, 1/2)`:
+the cube `[-1/2, 1/2]^d` and both at the point `(1/2, …, 1/2)`, the centre of the unit cube
+`[0, 1]^d` and a corner of `[-1/2, 1/2]^d`:
 
 * `‖[x]‖ = ‖x‖` on `𝕋^d` for every `x ∈ [-1/2, 1/2]^d`
   (`TauCeti.HardSphere.UnitFlatTorus.norm_mk_of_abs_le_half`): every coordinate of `x` is at least
@@ -26,8 +27,7 @@ the cube `[-1/2, 1/2]^d` and both at its centre `(1/2, …, 1/2)`:
 
 Hence the coordinate identification `TauCeti.HardSphere.UnitFlatTorus.coordEquiv`, a measure
 preserving isomorphism of topological groups, is not an isometry in dimension at least two
-(`TauCeti.HardSphere.UnitFlatTorus.not_isometry_coordEquiv`). The standard basis vectors are
-lattice vectors, so their classes vanish (`TauCeti.HardSphere.UnitFlatTorus.mk_single_one`).
+(`TauCeti.HardSphere.UnitFlatTorus.not_isometry_coordEquiv`).
 -/
 
 public noncomputable section
@@ -41,13 +41,6 @@ local notation "E[" n "]" => EuclideanSpace ℝ (Fin n)
 variable {d : ℕ}
 
 namespace UnitFlatTorus
-
-/-- The class of a standard basis vector in the unit flat torus is zero. -/
-@[simp]
-theorem mk_single_one (i : Fin d) :
-    LatticeTorus.mk (FlatTorus.lattice d) (EuclideanSpace.single i (1 : ℝ)) = 0 := by
-  rw [LatticeTorus.mk_eq_zero_iff]
-  exact_mod_cast FlatTorus.single_mem_lattice i 1
 
 /-- In the unit flat torus `𝕋^d`, the class of a point of `[-1/2, 1/2]^d` has the Euclidean norm of
 the point. -/
@@ -69,17 +62,15 @@ theorem norm_mk_of_abs_le_half {x : E[d]} (hx : ∀ i, |x i| ≤ 1 / 2) :
   exact pow_le_pow_left₀ (norm_nonneg _) (h ▸ QuotientAddGroup.norm_mk_le_norm) 2
 
 /-- **The centre of the unit cube.** In the unit flat torus `𝕋^d`, the class of
-`(1/2, …, 1/2)` has norm `√d / 2`. -/
+`(1/2, …, 1/2)`, the centre of the unit cube `[0, 1]^d`, has norm `√d / 2`. -/
 theorem norm_mk_half :
     ‖LatticeTorus.mk (FlatTorus.lattice d) (WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))‖ = √d / 2 := by
-  rw [norm_mk_of_abs_le_half fun _ ↦ by norm_num, EuclideanSpace.norm_eq]
-  simp only [Real.norm_eq_abs, sq_abs, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul]
-  rw [show (d : ℝ) * (1 / 2) ^ 2 = (√d / 2) ^ 2 by
-    rw [div_pow √(d : ℝ), Real.sq_sqrt (Nat.cast_nonneg d)]; ring, Real.sqrt_sq (by positivity)]
+  rw [norm_mk_of_abs_le_half fun _ ↦ by norm_num, Function.const_def (y := (1 / 2 : ℝ)),
+    PiLp.norm_toLp_const (by simp), Fintype.card_fin]
+  norm_num [← Real.sqrt_eq_rpow, NNReal.sqrt_eq_rpow, mul_one_div]
 
-/-- In `UnitAddTorus (Fin d)`, with the supremum of the circle norms, the image of the centre of
-the unit cube has norm `1/2` in positive dimension. -/
+/-- In `UnitAddTorus (Fin d)`, with the supremum of the circle norms, the image of the centre
+`(1/2, …, 1/2)` of the unit cube `[0, 1]^d` has norm `1/2` in positive dimension. -/
 theorem norm_coordEquiv_mk_half (hd : 0 < d) :
     ‖coordEquiv d (LatticeTorus.mk (FlatTorus.lattice d) (WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)))‖ =
       1 / 2 := by
@@ -89,8 +80,9 @@ theorem norm_coordEquiv_mk_half (hd : 0 < d) :
     (by rw [AddCircle.norm_half_period_eq, abs_one])
 
 /-- **The coordinate identification is not an isometry.** In dimension at least two, the
-identification of `𝕋^d` with `UnitAddTorus (Fin d)` does not preserve distances: at the centre of
-the unit cube the Euclidean quotient norm is `√d / 2` and the supremum norm is `1/2`. -/
+identification of `𝕋^d` with `UnitAddTorus (Fin d)` does not preserve distances: at the centre
+`(1/2, …, 1/2)` of the unit cube `[0, 1]^d` the Euclidean quotient norm is `√d / 2` and the
+supremum norm is `1/2`. -/
 theorem not_isometry_coordEquiv (hd : 2 ≤ d) : ¬Isometry (coordEquiv d) := by
   intro h
   set a := LatticeTorus.mk (FlatTorus.lattice d) (WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))
