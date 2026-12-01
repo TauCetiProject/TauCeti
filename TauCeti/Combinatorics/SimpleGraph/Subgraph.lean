@@ -18,8 +18,7 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
 
 * `SimpleGraph.Subgraph.encard_edgeSet_map`: mapping a subgraph along a graph homomorphism
   injective on its support preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`, and
-  `SimpleGraph.Subgraph.ncard_edgeSet_map`: mapping along an injective graph homomorphism
-  preserves its `Set.ncard`.
+  `SimpleGraph.Subgraph.ncard_edgeSet_map`: it also preserves its `Set.ncard`.
 * `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
   of `G` whose vertices lie in `s`, and `SimpleGraph.ncard_edgeSet_subgraphInduceEquiv`: this
   preserves their numbers of edges.
@@ -39,16 +38,14 @@ theorem encard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H
     (M.map f).edgeSet.encard = M.edgeSet.encard := by
   rw [Subgraph.edgeSet_map]
   refine (hf.sym2Map.mono ?_).encard_image
-  intro e he a ha
-  obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.1 ha
-  exact M.mem_support.2 ⟨b, Subgraph.mem_edgeSet.1 he⟩
+  exact M.edgeSet_spanningCoe ▸ edgeSet_subset_sym2_iff.2 subset_rfl
 
-/-- Mapping a subgraph along an injective graph homomorphism preserves the `Set.ncard` of its edge
-set. -/
+/-- Mapping a subgraph along a graph homomorphism that is injective on its support preserves the
+`Set.ncard` of its edge set. -/
 theorem ncard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
-    (hf : Function.Injective f) (M : G.Subgraph) :
+    (M : G.Subgraph) (hf : Set.InjOn f M.support) :
     (M.map f).edgeSet.ncard = M.edgeSet.ncard := by
-  rw [Subgraph.edgeSet_map, Set.ncard_image_of_injective _ (Sym2.map.injective hf)]
+  rw [Set.ncard_def, Set.ncard_def, encard_edgeSet_map f M hf]
 
 end SimpleGraph.Subgraph
 
@@ -81,6 +78,6 @@ theorem ncard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
     (M : (G.induce s).Subgraph) :
     (G.subgraphInduceEquiv s M).val.edgeSet.ncard = M.edgeSet.ncard := by
   rw [subgraphInduceEquiv_apply_coe]
-  exact Subgraph.ncard_edgeSet_map _ (Embedding.induce (G := G) s).injective M
+  exact Subgraph.ncard_edgeSet_map _ M (Embedding.induce (G := G) s).injective.injOn
 
 end SimpleGraph
