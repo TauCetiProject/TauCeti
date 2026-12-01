@@ -190,7 +190,7 @@ example : ∫⁻ t, (t : ℝ≥0∞) ∂(bernoulliMeasure (1 : ℝ≥0) 0 q) = E
 
 -- The span is `1`.
 example : (bernoulliMeasure (1 : ℝ≥0) 0 q).IsLatticeSpan 1 := by
-  simpa using isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 1 0 one_pos
+  simpa using Measure.isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 1 0 one_pos
 
 -- The renewal mass is `1/q` at every integer, which is `a / μ` for the span `a = 1`.
 example (hq : 0 < (q : ℝ)) (n : ℕ) :

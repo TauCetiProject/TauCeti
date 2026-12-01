@@ -41,8 +41,8 @@ the law is the point mass at `2a`, whose greatest span is `2a`, and the masses a
   closed form at the multiples `n • a` of a step `a` in an additive monoid.
 * `TauCeti.Probability.renewalMeasure_bernoulliMeasure_two_mul_real_singleton_mul` — the closed
   form at the multiples `n a` of a nonzero step `a` in `ℝ≥0`, as real masses.
-* `TauCeti.Probability.isLatticeSpan_bernoulliMeasure_natCast_mul` — a two-point law on the
-  multiples of a positive `a` has span `a`.
+* `TauCeti.Probability.isLatticeSpan_bernoulliMeasure_two_mul` — for a positive `a` the law
+  `Ber(2a, a, q)` has span `a`.
 * `TauCeti.Probability.isGreatest_setOf_isLatticeSpan_bernoulliMeasure_two_mul` — for `q < 1` the
   greatest span is `a`, so the lattice renewal theorem applies with span `a`.
 
@@ -175,17 +175,11 @@ theorem renewalMeasure_bernoulliMeasure_two_mul_real_singleton_mul {a : ℝ≥0}
 
 variable {q}
 
-/-- For a positive step `a`, a two-point law on multiples of `a` has span `a`. -/
-theorem isLatticeSpan_bernoulliMeasure_natCast_mul {a : ℝ≥0} (m k : ℕ) (ha : 0 < a) :
-    (bernoulliMeasure ((m : ℝ≥0) * a) ((k : ℝ≥0) * a) q).IsLatticeSpan a :=
-  ⟨ha, mem_ae_iff.2 (bernoulliMeasure_apply_of_notMem_of_notMem q
-    (countable_range _).measurableSet.compl (fun h ↦ h ⟨m, rfl⟩) fun h ↦ h ⟨k, rfl⟩)⟩
-
 /-- For a positive step `a`, increments equal to `2a` with probability `q` and `a` otherwise have
 span `a`. -/
 theorem isLatticeSpan_bernoulliMeasure_two_mul {a : ℝ≥0} (ha : 0 < a) :
     (bernoulliMeasure (2 * a) a q).IsLatticeSpan a := by
-  simpa using isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 2 1 ha
+  simpa using Measure.isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 2 1 ha
 
 /-- For a positive step `a` and `q < 1`, the law of increments equal to `2a` with probability `q`
 and `a` otherwise has greatest span `a`. For `q = 1` it is the point mass at `2a`, whose greatest
