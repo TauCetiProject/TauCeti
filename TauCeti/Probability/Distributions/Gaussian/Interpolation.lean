@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -29,17 +29,20 @@ has a sign for every point, `Φ` is monotone.
 
 ## Main results
 
+* `TauCeti.Probability.map_toEuclideanLin_multivariateGaussian_fromBlocks`: for `s ∈ [0, 1]`,
+  `N(0, s S + (1 - s) T)` is the image of the block-diagonal Gaussian `N(0, diag(S, T))` under
+  `w ↦ √s w₁ + √(1 - s) w₂`.
 * `TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`: the interpolation
   formula.
 
 ## Implementation notes
 
-Both laws are realised on one Gaussian vector `w ~ N(0, B)` indexed by `ι ⊕ ι`, with
-`B = Uᵀ S U + Vᵀ T V` for the two block projections `U` and `V`. The interpolating vector is
-`√s U w + √(1 - s) V w`, of law `N(0, s S + (1 - s) T)`, so that `Φ` is a single integral against
-`N(0, B)`. It is differentiated under the integral sign, and the derivative
-`f'(√t U w + √(1 - t) V w) ((2√t)⁻¹ U w - (2√(1 - t))⁻¹ V w)` is integrated by parts with
-`TauCeti.Probability.integral_fderiv_toEuclideanLin_multivariateGaussian`.
+Both laws are realised on one Gaussian vector `w ~ N(0, B)` indexed by `ι ⊕ ι`, with the
+block-diagonal covariance `B = diag(S, T) = Uᵀ S U + Vᵀ T V` for the two block projections `U` and
+`V`. The interpolating vector is `√s U w + √(1 - s) V w`, of law `N(0, s S + (1 - s) T)`, so that
+`Φ` is a single integral against `N(0, B)`. It is differentiated under the integral sign, and the
+derivative `f'(√t U w + √(1 - t) V w) ((2√t)⁻¹ U w - (2√(1 - t))⁻¹ V w)` is integrated by parts
+with `TauCeti.Probability.integral_fderiv_toEuclideanLin_multivariateGaussian`.
 The bounded second derivative makes `f'` grow at most linearly and `f` at most quadratically
 (`ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`,
 `ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`), which gives the integrability of `f` and the
@@ -88,6 +91,54 @@ private lemma toEuclideanLin_smul_add_smul_apply (a b : ℝ) (U V : Matrix ι κ
     (a • U + b • V).toEuclideanLin w = a • U.toEuclideanLin w + b • V.toEuclideanLin w := by
   rw [map_add, map_smul, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
     LinearMap.smul_apply]
+
+/-- The block-diagonal matrix `diag(S, T)` is `Uᵀ S U + Vᵀ T V` for the two block projections
+`U = [1 0]` and `V = [0 1]`. -/
+private lemma fromBlocks_eq_transpose_mul_mul_add (S T : Matrix ι ι ℝ) :
+    Matrix.fromBlocks S 0 0 T =
+      (Matrix.fromCols (1 : Matrix ι ι ℝ) 0).transpose * S * Matrix.fromCols 1 0 +
+        (Matrix.fromCols (0 : Matrix ι ι ℝ) 1).transpose * T * Matrix.fromCols 0 1 := by
+  ext (i | i) (j | j) <;> simp [Matrix.transpose_fromCols, Matrix.fromRows_mul]
+
+/-- The covariance computation for the block-diagonal covariance `diag(S, T)` and the two block
+projections `U = [1 0]` and `V = [0 1]`: `(a U + b V) diag(S, T) (c U + d V)ᵀ = a c S + b d T`. -/
+private lemma smul_add_smul_mul_fromBlocks_mul_transpose (S T : Matrix ι ι ℝ) (a b c d : ℝ) :
+    (a • Matrix.fromCols (1 : Matrix ι ι ℝ) 0 + b • Matrix.fromCols (0 : Matrix ι ι ℝ) 1) *
+        Matrix.fromBlocks S 0 0 T *
+        (c • Matrix.fromCols (1 : Matrix ι ι ℝ) 0 +
+          d • Matrix.fromCols (0 : Matrix ι ι ℝ) 1).transpose =
+      (a * c) • S + (b * d) • T := by
+  rw [fromBlocks_eq_transpose_mul_mul_add]
+  exact smul_add_smul_mul_mul_transpose
+    (by simp [Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows])
+    (by simp [Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows])
+    (by simp [Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows]) S T a b c d
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The block-diagonal matrix `diag(S, T)` of two positive semidefinite matrices is positive
+semidefinite. -/
+private lemma posSemidef_fromBlocks_zero_zero [Finite ι] {S T : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (hT : T.PosSemidef) : (Matrix.fromBlocks S 0 0 T).PosSemidef := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [fromBlocks_eq_transpose_mul_mul_add]
+  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
+    (hS.conjTranspose_mul_mul_same _).add (hT.conjTranspose_mul_mul_same _)
+
+/-- **Coupling of `N(0, S)` and `N(0, T)`.** For `s ∈ [0, 1]`, the law `N(0, s S + (1 - s) T)` is
+the image of the block-diagonal Gaussian `N(0, diag(S, T))` on `EuclideanSpace ℝ (ι ⊕ ι)` under
+`w ↦ √s w₁ + √(1 - s) w₂`, where `w₁` and `w₂` are the two blocks of `w`. -/
+theorem map_toEuclideanLin_multivariateGaussian_fromBlocks {S T : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (hT : T.PosSemidef) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    (multivariateGaussian 0 (Matrix.fromBlocks S 0 0 T)).map
+        (√s • Matrix.fromCols (1 : Matrix ι ι ℝ) 0 +
+          √(1 - s) • Matrix.fromCols (0 : Matrix ι ι ℝ) 1).toEuclideanLin =
+      multivariateGaussian 0 (s • S + (1 - s) • T) := by
+  have h := map_affine_multivariateGaussian 0 (posSemidef_fromBlocks_zero_zero hS hT)
+    (√s • Matrix.fromCols (1 : Matrix ι ι ℝ) 0 + √(1 - s) • Matrix.fromCols (0 : Matrix ι ι ℝ) 1) 0
+  simp only [map_zero, add_zero] at h
+  rw [h, smul_add_smul_mul_fromBlocks_mul_transpose, Real.mul_self_sqrt hs.1,
+    Real.mul_self_sqrt (by linarith [hs.2])]
 
 /-- The coefficients of the derivative of `s ↦ √s • x + √(1 - s) • y` stay bounded on
 `[t / 2, (1 + t) / 2]`. -/
@@ -200,43 +251,31 @@ theorem hasDerivAt_integral_multivariateGaussian_interpolate {S T : Matrix ι ι
   -- Couple `N(0, S)` and `N(0, T)` as the two blocks `U w`, `V w` of one Gaussian `w ~ N(0, B)`.
   let U : Matrix ι (ι ⊕ ι) ℝ := Matrix.fromCols 1 0
   let V : Matrix ι (ι ⊕ ι) ℝ := Matrix.fromCols 0 1
-  have hUU : U * U.transpose = 1 := by
-    simp [U, Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows]
-  have hUV : U * V.transpose = 0 := by
-    simp [U, V, Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows]
-  have hVV : V * V.transpose = 1 := by
-    simp [V, Matrix.transpose_fromCols, Matrix.fromCols_mul_fromRows]
-  let B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ := U.transpose * S * U + V.transpose * T * V
-  have hB : B.PosSemidef := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      (hS.conjTranspose_mul_mul_same U).add (hT.conjTranspose_mul_mul_same V)
+  let B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ := Matrix.fromBlocks S 0 0 T
   let L (s : ℝ) : Matrix ι (ι ⊕ ι) ℝ := √s • U + √(1 - s) • V
   let D (s : ℝ) : Matrix ι (ι ⊕ ι) ℝ := (2 * √s)⁻¹ • U + (-(2 * √(1 - s))⁻¹) • V
-  have hLBL (s : ℝ) (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
-      L s * B * (L s).transpose = s • S + (1 - s) • T := by
-    rw [smul_add_smul_mul_mul_transpose hUU hUV hVV, Real.mul_self_sqrt hs₀,
+  have hLBL : L t * B * (L t).transpose = t • S + (1 - t) • T := by
+    rw [smul_add_smul_mul_fromBlocks_mul_transpose, Real.mul_self_sqrt ht₀.le,
       Real.mul_self_sqrt (by linarith)]
   have hLBD : L t * B * (D t).transpose = (1 / 2 : ℝ) • (S - T) := by
     have h₀ : √t ≠ 0 := (Real.sqrt_pos.2 ht₀).ne'
     have h₁ : √(1 - t) ≠ 0 := (Real.sqrt_pos.2 (by linarith)).ne'
-    rw [smul_add_smul_mul_mul_transpose hUU hUV hVV, smul_sub,
+    rw [smul_add_smul_mul_fromBlocks_mul_transpose, smul_sub,
       show √t * (2 * √t)⁻¹ = 1 / 2 by field_simp,
       show √(1 - t) * -(2 * √(1 - t))⁻¹ = -(1 / 2) by field_simp, neg_smul, sub_eq_add_neg]
   -- Near `t`, the interpolating law is the image of `N(0, B)` under `L s`.
   have hΦ : (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T)) =ᶠ[𝓝 t]
       fun s ↦ ∫ w, f ((L s).toEuclideanLin w) ∂multivariateGaussian 0 B := by
     filter_upwards [Ioo_mem_nhds ht₀ ht₁] with s hs
-    have h := map_affine_multivariateGaussian 0 hB (L s) 0
-    simp only [map_zero, add_zero] at h
-    rw [← hLBL s hs.1.le hs.2.le, ← h,
+    rw [← map_toEuclideanLin_multivariateGaussian_fromBlocks hS hT ⟨hs.1.le, hs.2.le⟩,
       integral_map (by fun_prop) hf.continuous.aestronglyMeasurable]
   rw [show (1 / 2) * ∑ i, ∑ j, (S i j - T i j) *
       ∫ x, iteratedFDeriv ℝ 2 f x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]
         ∂multivariateGaussian 0 (t • S + (1 - t) • T) =
       ∫ w, fderiv ℝ f ((L t).toEuclideanLin w) ((D t).toEuclideanLin w)
         ∂multivariateGaussian 0 B by
-    rw [integral_fderiv_toEuclideanLin_multivariateGaussian hB (L t) (D t) hf hC₂, hLBD,
-      hLBL t ht₀.le ht₁.le]
+    rw [integral_fderiv_toEuclideanLin_multivariateGaussian
+      (posSemidef_fromBlocks_zero_zero hS hT) (L t) (D t) hf hC₂, hLBD, hLBL]
     simp [Finset.mul_sum, mul_assoc]]
   refine HasDerivAt.congr_of_eventuallyEq ?_ hΦ
   simpa only [L, D, toEuclideanLin_smul_add_smul_apply, LinearMap.coe_toContinuousLinearMap'] using
