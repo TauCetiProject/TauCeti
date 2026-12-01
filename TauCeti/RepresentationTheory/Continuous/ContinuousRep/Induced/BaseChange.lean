@@ -19,7 +19,8 @@ topological `A`-algebra. Extension of scalars commutes with induction:
 
 (`TauCeti.ContinuousRep.baseChangeIndIso`). In the coordinates of a finite right transversal `S`
 of `H` (`TauCeti.ContinuousRep.indVEquivPi`) the map is `TensorProduct.piRight`, so it is bijective;
-it does not depend on `S` (`TauCeti.ContinuousRep.baseChangeIndIso_tmul_apply`).
+it does not depend on `S` (`TauCeti.ContinuousRep.baseChangeIndIso_tmul_apply`), and the statement
+only assumes that `H` has finite index.
 
 ## Main definitions
 
@@ -42,12 +43,12 @@ variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup �
   (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [Algebra A B]
   [ContinuousSMul A B] [TopologicalSpace (B ⊗[A] U)] [IsTopologicalAddGroup (B ⊗[A] U)]
   [ContinuousSMul B (B ⊗[A] U)] [IsModuleTopology B (B ⊗[A] U)]
-  {H : Subgroup Γ} (hH : IsOpen (H : Set Γ)) {S : Set Γ}
-  (hS : Subgroup.IsComplement (H : Set Γ) S) [Finite S] (σ : ContinuousRep H A U)
+  {H : Subgroup Γ} (hH : IsOpen (H : Set Γ)) (σ : ContinuousRep H A U)
 
 /-- The `B`-linear equivalence `B ⊗[A] Ind_H^Γ U ≃ Ind_H^Γ (B ⊗[A] U)`, built in the coordinates
 of a finite right transversal `S`. -/
-noncomputable def baseChangeIndLinearEquiv :
+private noncomputable def baseChangeIndLinearEquiv {S : Set Γ}
+    (hS : Subgroup.IsComplement (H : Set Γ) S) [Finite S] :
     B ⊗[A] indV H σ ≃ₗ[B] indV H (σ.baseChange B) :=
   haveI := Fintype.ofFinite S
   haveI := Classical.decEq S
@@ -55,11 +56,12 @@ noncomputable def baseChangeIndLinearEquiv :
     TensorProduct.piRight A B B (fun _ : S ↦ U) ≪≫ₗ
     (indVEquivPi (σ.baseChange B) hH hS).symm.toLinearEquiv
 
-/-- **Base change of the induced module on pure tensors**: `b ⊗ f ↦ (x ↦ b ⊗ f(x))`; in
-particular the map does not depend on the transversal. -/
-@[simp]
-theorem baseChangeIndLinearEquiv_tmul_apply (b : B) (f : indV H σ) (x : Γ) :
-    (baseChangeIndLinearEquiv B hH hS σ (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x = b ⊗ₜ (f : C(Γ, U)) x := by
+/-- `baseChangeIndLinearEquiv` on pure tensors: `b ⊗ f ↦ (x ↦ b ⊗ f(x))`; in particular the map
+does not depend on the transversal. -/
+private theorem baseChangeIndLinearEquiv_tmul_apply {S : Set Γ}
+    (hS : Subgroup.IsComplement (H : Set Γ) S) [Finite S] (b : B) (f : indV H σ) (x : Γ) :
+    (baseChangeIndLinearEquiv B hH σ hS (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x =
+      b ⊗ₜ (f : C(Γ, U)) x := by
   classical
   have hf := (mem_indV _).1 f.property (hS.equiv x).1 (hS.equiv x).2
   rw [hS.equiv_fst_mul_equiv_snd x] at hf
@@ -69,17 +71,23 @@ theorem baseChangeIndLinearEquiv_tmul_apply (b : B) (f : indV H σ) (x : Γ) :
     LinearMap.baseChange_tmul, indVEquivPi_apply]
   rw [hf]
 
+variable [H.FiniteIndex]
+
 /-- **Continuous induction commutes with extension of scalars**: for `H` open of finite index,
 `(Ind_H^Γ σ)_B ≅ Ind_H^Γ (σ_B)`, `b ⊗ f ↦ (x ↦ b ⊗ f(x))`. -/
 noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [TopologicalSpace (B ⊗[A] indV H σ)]
     [IsModuleTopology B (B ⊗[A] indV H σ)] :
-    haveI := isModuleTopology_indV σ hH hS
-    haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hS).symm.toLinearEquiv
+    haveI hT := (default : H.RightTransversal).property
+    haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
+    haveI := isModuleTopology_indV σ hH hT
+    haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hT).symm.toLinearEquiv
     Iso ((ind H σ).baseChange B) (ind H (σ.baseChange B)) :=
-  haveI := isModuleTopology_indV σ hH hS
-  haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hS).symm.toLinearEquiv
-  haveI := isModuleTopology_indV (σ.baseChange B) hH hS
-  Iso.ofEquiv (Representation.Equiv.mk (baseChangeIndLinearEquiv B hH hS σ) fun g ↦
+  haveI hT := (default : H.RightTransversal).property
+  haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  haveI := isModuleTopology_indV σ hH hT
+  haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hT).symm.toLinearEquiv
+  haveI := isModuleTopology_indV (σ.baseChange B) hH hT
+  Iso.ofEquiv (Representation.Equiv.mk (baseChangeIndLinearEquiv B hH σ hT) fun g ↦
     LinearMap.ext fun y ↦ by
       induction y using TensorProduct.inductionOn with
       | add y z hy hz => rw [map_add, map_add, hy, hz]
@@ -93,10 +101,12 @@ noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [TopologicalSpace (B
 @[simp]
 theorem baseChangeIndIso_tmul_apply [LocallyCompactSpace Γ] [TopologicalSpace (B ⊗[A] indV H σ)]
     [IsModuleTopology B (B ⊗[A] indV H σ)] (b : B) (f : indV H σ) (x : Γ) :
-    (baseChangeIndIso B hH hS σ (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x = b ⊗ₜ (f : C(Γ, U)) x := by
-  have := isModuleTopology_indV (σ.baseChange B) hH hS
+    (baseChangeIndIso B hH σ (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x = b ⊗ₜ (f : C(Γ, U)) x := by
+  have hT := (default : H.RightTransversal).property
+  have := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  have := isModuleTopology_indV (σ.baseChange B) hH hT
   rw [baseChangeIndIso, Iso.ofEquiv_apply]
-  exact baseChangeIndLinearEquiv_tmul_apply B hH hS σ b f x
+  exact baseChangeIndLinearEquiv_tmul_apply B hH σ hT b f x
 
 end ContinuousRep
 
