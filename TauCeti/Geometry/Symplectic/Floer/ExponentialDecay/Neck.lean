@@ -339,17 +339,6 @@ private theorem le_sqrt_mul_sqrt_mul_exp_of_sq_le {y C E κ d : ℝ} (hy : 0 ≤
     ring
   exact (pow_le_pow_iff_left₀ hy (by positivity) two_ne_zero).1 (h.trans_eq hexp.symm)
 
-/-- The energy density of a `C¹` map on an open set containing `[a, b] × ℝ`, for a `C¹`
-Hamiltonian, is integrable over `[a, b] × [0, 1]`. -/
-private theorem integrableOn_floerEnergyDensity_Icc {u : ℝ × ℝ → V} {U : Set (ℝ × ℝ)} {a b : ℝ}
-    (hH : ContDiff ℝ 3 (uncurry H)) (hU : IsOpen U) (hu : ContDiffOn ℝ 3 u U)
-    (hab : Icc a b ×ˢ univ ⊆ U) :
-    IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) (Icc a b ×ˢ Icc 0 1) :=
-  ((ω.continuousOn_floerEnergyDensity hU (hu.of_le (by norm_num)) contDiffOn_const
-    (contDiff_uncurry_cylindrical (hH.of_le (by norm_num))).contDiffOn).mono
-    ((prod_mono le_rfl (subset_univ _)).trans hab)).integrableOn_compact
-    (isCompact_Icc.prod isCompact_Icc)
-
 /-- **`∂ₛu` decays exponentially towards the middle of a neck.** Let `H` be a `C³`, `1`-periodic
 Hamiltonian and `J_t(x)` a `1`-periodic family of almost complex structures, `C²` on an open set
 `W ⊆ ℝ × V` containing `ℝ × K` for a compact `K ⊆ V`, and tamed by `ω` on `ℝ × K`, and let `x` be
@@ -402,7 +391,9 @@ theorem exists_pos_forall_norm_fderiv_apply_one_zero_le_mul_sqrt_mul_exp_min
   have he0 (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc 0 1) : 0 ≤ e z :=
     ω.floerEnergyDensity_nonneg (tames_of_mul_norm_sq_le hc (hJc z hz)) (hfloer z hz)
   have hint : IntegrableOn e (Icc a b ×ˢ Icc 0 1) :=
-    integrableOn_floerEnergyDensity_Icc hH hU hu hab
+    ω.integrableOn_floerEnergyDensity hU (hu.of_le (by norm_num)) contDiffOn_const
+      (contDiff_uncurry_cylindrical (hH.of_le (by norm_num))).contDiffOn
+      (isCompact_Icc.prod isCompact_Icc) ((prod_mono le_rfl (subset_univ _)).trans hab)
   have hE0 : 0 ≤ E := setIntegral_nonneg (measurableSet_Icc.prod measurableSet_Icc) he0
   -- The band `[s - r, s + r]` lies in the open neck `(a, b)`.
   have hwin : Icc (s - r) (s + r) ⊆ Ioo a b := fun σ hσ ↦
@@ -498,8 +489,12 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_min_of_setIntegral_le
   have hEδ : ∫ z in Icc a b ×ˢ Icc 0 1, e z ≤ δ :=
     le_min (hE.trans (min_le_left _ _)) (hE.trans (min_le_right _ _))
   -- The energy of the middle is at most `δ`.
+  have hint : IntegrableOn e (Icc a b ×ˢ Icc 0 1) :=
+    ω.integrableOn_floerEnergyDensity hU (hu.of_le (by norm_num)) contDiffOn_const
+      (contDiff_uncurry_cylindrical (hH.of_le (by norm_num))).contDiffOn
+      (isCompact_Icc.prod isCompact_Icc) ((prod_mono le_rfl (subset_univ _)).trans hab)
   have hE' : ∫ z in Icc (a + ρ) (b - ρ) ×ˢ Icc 0 1, e z ≤ δ :=
-    (setIntegral_mono_set (integrableOn_floerEnergyDensity_Icc hH hU hu hab)
+    (setIntegral_mono_set hint
       (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) he0)
       (Filter.Eventually.of_forall hsub')).trans hEδ
   -- The bound `L` on `∂ₛu` over the middle.
