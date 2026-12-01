@@ -59,13 +59,23 @@ open CategoryTheory Limits Opposite TopologicalSpace TauCeti.CategoryTheory
 
 open scoped AlgebraicGeometry
 
-universe w u
+universe v w u
 
 namespace TauCeti.Topology
 
 variable {X Y : TopCat.{u}} {R : Type u} [Ring R]
 
 namespace CechOne
+
+/-- The one-cocycles of a direct image `f_* P` for a family `U` of opens of `Y` are the one-cocycles
+of `P` for the preimages `f⁻¹(U i)`. The two sides concern the same cochains: the sections of
+`f_* P` over `U i ⊓ U j` are by definition those of `P` over `f⁻¹(U i ⊓ U j)`, which is
+definitionally `f⁻¹(U i) ⊓ f⁻¹(U j)`, and likewise for triple intersections and restrictions. -/
+theorem mem_cocycles₁_pushforward_iff (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{v} R) (f : X ⟶ Y)
+    {ι : Type w} {U : ι → Opens Y} {c : ∀ i j, (f _* P).obj (op (U i ⊓ U j))} :
+    c ∈ cocycles₁ (f _* P) U ↔ c ∈ cocycles₁ P fun i ↦ (Opens.map f).obj (U i) :=
+  ⟨fun hc ↦ (mem_cocycles₁_iff _ _).2 fun i j k ↦ (mem_cocycles₁_iff _ _).1 hc i j k,
+    fun hc ↦ (mem_cocycles₁_iff _ _).2 fun i j k ↦ (mem_cocycles₁_iff _ _).1 hc i j k⟩
 
 /-- **Vanishing degree one Čech cohomology through cocycles.** If the degree one Čech cohomology of
 a presheaf of modules `P` on `X` vanishes, then every cocycle `c` of an open cover `U` of `X` is the
@@ -127,8 +137,8 @@ theorem isZero_cechCohomology_one_pushforward (F : TopCat.Sheaf (ModuleCat.{u} R
   -- the cocycle identities and coboundaries for `f_* F` and `U` are those for `F` and `f⁻¹(U y)`
   have : Subsingleton (((cechComplexFunctor U.opens).obj (f _* F.obj)).homology 1) := by
     refine (subsingleton_homology_one_iff _ _).2 fun c hc ↦ ?_
-    obtain ⟨a, ha⟩ := exists_d₀₁_eq_of_isZero_cechCohomology_one F h hU (c := c)
-      ((mem_cocycles₁_iff _ _).2 fun i j k ↦ (mem_cocycles₁_iff _ _).1 hc i j k)
+    obtain ⟨a, ha⟩ := exists_d₀₁_eq_of_isZero_cechCohomology_one F h hU
+      ((mem_cocycles₁_pushforward_iff F.obj f).1 hc)
     refine ⟨a, funext fun i ↦ funext fun j ↦ ?_⟩
     have ha' := congrFun (congrFun ha i) j
     rw [d₀₁_apply] at ha'

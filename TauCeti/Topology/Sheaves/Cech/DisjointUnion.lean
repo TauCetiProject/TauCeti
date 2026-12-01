@@ -87,9 +87,9 @@ private theorem exists_map_sub_map_eq_of_isOpenEmbedding (F : TopCat.Sheaf (Modu
   let F' : TopCat.Sheaf (ModuleCat.{u} R) Y :=
     ⟨hg.functor.op ⋙ F.obj, TopCat.Presheaf.isSheaf_of_isOpenEmbedding hg F.property⟩
   let α := Functor.whiskerRight (NatTrans.op hg.isOpenMap.adjunction.counit) F.obj
+  -- `α` lands in the direct image `g_* F'`, whose cocycles for `U` are those of `F'` for `g⁻¹(U k)`
   have hc' : cochainsMap₁OfHom U α c ∈ cocycles₁ F'.obj fun k ↦ (Opens.map g).obj (U k) :=
-    (mem_cocycles₁_iff _ _).2 fun k l m ↦
-      (mem_cocycles₁_iff _ _).1 (cochainsMap₁OfHom_mem_cocycles₁ U α hc) k l m
+    (mem_cocycles₁_pushforward_iff F'.obj g).1 (cochainsMap₁OfHom_mem_cocycles₁ U α hc)
   obtain ⟨a, ha⟩ := exists_d₀₁_eq_of_isZero_cechCohomology_one F' h (hU.comap g.hom) hc'
   refine ⟨a, fun k l ↦ ?_⟩
   have e := congrFun (congrFun ha k) l
@@ -117,7 +117,7 @@ theorem exists_d₀₁_eq_of_isOpenEmbedding (F : TopCat.Sheaf (ModuleCat.{u} R)
   -- the members `V ⟨i, k⟩` cover `X` and refine `U`
   have hV : IsOpenCover V := by
     refine IsOpenCover.mk (top_unique fun x _ ↦ ?_)
-    obtain ⟨i, y, rfl⟩ := Set.mem_iUnion.1 (hcover.symm ▸ Set.mem_univ x : x ∈ ⋃ i, Set.range (f i))
+    obtain ⟨i, y, rfl⟩ := Set.iUnion_eq_univ_iff.1 hcover x
     obtain ⟨k, hk⟩ := hU.exists_mem (f i y)
     exact Opens.mem_iSup.2 ⟨⟨i, k⟩, y, hk, rfl⟩
   let φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U :=
