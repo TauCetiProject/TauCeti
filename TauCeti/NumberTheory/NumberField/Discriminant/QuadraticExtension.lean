@@ -7,29 +7,23 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.NumberTheory.NumberField.Discriminant.Tower
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 
 /-!
 # Relative different and discriminant of quadratic extensions
 
-For an extension `L / K` of number fields with trivial relative different
-`differentIdeal (𝓞 K) (𝓞 L) = ⊤`, the absolute discriminant satisfies
-`|discr L| = |discr K| ^ finrank K L`, and in particular `|discr L| = (discr K) ^ 2` when `L / K`
-is quadratic.
-
 For a quadratic extension `L / K` of number fields and any `K`-automorphism `σ : L ≃ₐ[K] L` with
 induced automorphism `σ𝓞 = NumberField.RingOfIntegers.mapAlgEquiv σ` on `𝓞 L`, every `y : 𝓞 L`
-satisfies `y - σ𝓞 y ∈ differentIdeal (𝓞 K) (𝓞 L)`. For `σ = AlgEquiv.refl` this is trivial; for
-`σ ≠ AlgEquiv.refl`, the trace-dual argument expresses `(y - σ y) * x` as
-`Tr_{L/K}(x * y) - σ y * Tr_{L/K}(x)` for `x` in the trace dual of `𝓞 L` over `𝓞 K`, which is
-integral over `ℤ`. Consequently, if `y - σ𝓞 y` is a unit — in particular, if `𝓞 L` contains a
-unit `i` with `σ𝓞 i = -i` and an element `β` with `β + σ𝓞 β = 1` — then
-`differentIdeal (𝓞 K) (𝓞 L) = ⊤`.
+satisfies `y - σ𝓞 y ∈ differentIdeal (𝓞 K) (𝓞 L)`. For `σ = 1` this is trivial; for `σ ≠ 1`, the
+trace-dual argument expresses `(y - σ y) * x` as `Tr_{L/K}(x * y) - σ y * Tr_{L/K}(x)` for `x` in
+the trace dual of `𝓞 L` over `𝓞 K`, which is integral over `ℤ`. Consequently, if `y - σ𝓞 y` is a
+unit — in particular, if `𝓞 L` contains a unit `i` with `σ𝓞 i = -i` and an element `β` with
+`β + σ𝓞 β = 1` — then `differentIdeal (𝓞 K) (𝓞 L) = ⊤`. In that case, the discriminant tower
+formula gives `|discr L| = (discr K) ^ 2`.
 
 ## Main results
 
-* `NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top`: if
-  `differentIdeal (𝓞 K) (𝓞 L) = ⊤`, then `|discr L| = |discr K| ^ Module.finrank K L`.
-* `NumberField.RingOfIntegers.coe_mapAlgEquiv`: coercing `mapAlgEquiv σ y` to `L` gives `σ y`.
 * `NumberField.RingOfIntegers.sub_mapAlgEquiv_mem_differentIdeal`: for a quadratic extension
   `L / K` of number fields and `σ : L ≃ₐ[K] L`,
   `y - mapAlgEquiv σ y ∈ differentIdeal (𝓞 K) (𝓞 L)`.
@@ -48,7 +42,7 @@ factored from `New.differentIdeal_eq_top_of_add_star_eq_one` and
 `grh/src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean` (lines 135–193,
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized here from CM fields to
-arbitrary extensions and quadratic extensions of number fields.
+quadratic extensions of number fields.
 -/
 
 public section
@@ -56,28 +50,6 @@ public section
 open scoped NumberField
 
 open Algebra Submodule
-
-/-- Coercing `NumberField.RingOfIntegers.mapAlgEquiv σ y` to `L` yields `σ y`. -/
-@[simp]
-theorem NumberField.RingOfIntegers.coe_mapAlgEquiv {K L : Type*} [Field K] [Field L] [Algebra K L]
-    (σ : L ≃ₐ[K] L) (y : 𝓞 L) :
-    ((NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) = σ y :=
-  rfl
-
-section Extension
-
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-
-/-- If an extension `L / K` of number fields has trivial relative different, then
-`|discr L| = |discr K| ^ Module.finrank K L`. -/
-theorem NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top
-    (hd : differentIdeal (𝓞 K) (𝓞 L) = ⊤) :
-    |NumberField.discr L| = |NumberField.discr K| ^ Module.finrank K L := by
-  rw [Int.abs_eq_natAbs, Int.abs_eq_natAbs,
-    NumberField.natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow K (𝓞 K) L (𝓞 L), hd]
-  simp
-
-end Extension
 
 section QuadraticExtension
 
@@ -88,11 +60,9 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 difference `y - mapAlgEquiv σ y` lies in `differentIdeal (𝓞 K) (𝓞 L)` for every `y : 𝓞 L`. -/
 theorem NumberField.RingOfIntegers.sub_mapAlgEquiv_mem_differentIdeal (σ : L ≃ₐ[K] L) (y : 𝓞 L) :
     y - NumberField.RingOfIntegers.mapAlgEquiv σ y ∈ differentIdeal (𝓞 K) (𝓞 L) := by
-  by_cases hσ : σ = AlgEquiv.refl
+  by_cases hσ : σ = 1
   · subst hσ
-    have hself : NumberField.RingOfIntegers.mapAlgEquiv (AlgEquiv.refl (A₁ := L) (R := K)) y = y :=
-      NumberField.RingOfIntegers.coe_injective (by simp)
-    rw [hself, sub_self]
+    rw [NumberField.RingOfIntegers.mapAlgEquiv_one_apply, sub_self]
     exact zero_mem _
   have h_mem : ((y - NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) ∈
       IsLocalization.coeSubmodule L (differentIdeal (𝓞 K) (𝓞 L)) := by
@@ -110,7 +80,8 @@ theorem NumberField.RingOfIntegers.sub_mapAlgEquiv_mem_differentIdeal (σ : L �
           ((NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) *
             algebraMap K L (trace K L (x * (1 : 𝓞 L))) := by
       simp only [h_tr, map_mul, map_sub, map_one, mul_one,
-        ← NumberField.RingOfIntegers.coe_eq_algebraMap, NumberField.RingOfIntegers.coe_mapAlgEquiv]
+        ← NumberField.RingOfIntegers.coe_eq_algebraMap,
+        NumberField.RingOfIntegers.mapAlgEquiv_apply]
       ring
     have hint_prod : IsIntegral ℤ
         (((y - NumberField.RingOfIntegers.mapAlgEquiv σ y : 𝓞 L) : L) * x) := by
