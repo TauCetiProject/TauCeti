@@ -21,6 +21,11 @@ pure tensors (`Fin.contractNth`) multiplies the adjacent entries of both factor 
 Commuting the factors turns the action of `a : A` on `A ⊗[R] B` into multiplication by `1 ⊗ₜ a`
 (`Algebra.TensorProduct.comm_smul_left`).
 
+Pure tensors of idempotents are idempotent (`IsIdempotentElem.tmul`), and for families `e` of `A`
+and `f` of `B` the family `e t ⊗ₜ f u` is orthogonal when both are
+(`Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne`) and sums to `1` when both do
+(`Algebra.TensorProduct.sum_tmul_eq_one`).
+
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
 `algebraMap A Q a * algebraMap B Q b`.
@@ -62,6 +67,40 @@ theorem Algebra.TensorProduct.comm_smul_left {R A B : Type*} [CommSemiring R] [S
   induction y using TensorProduct.inductionOn with
   | add y y' hy hy' => simp only [smul_add, map_add, mul_add, hy, hy']
   | tmul x b => simp [TensorProduct.smul_tmul', Algebra.TensorProduct.tmul_mul_tmul]
+
+/-- A pure tensor of idempotents is idempotent. Neither algebra is required to be commutative. -/
+theorem IsIdempotentElem.tmul {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] {a : A} {b : B} (ha : IsIdempotentElem a)
+    (hb : IsIdempotentElem b) : IsIdempotentElem (a ⊗ₜ[R] b) := by
+  rw [IsIdempotentElem, Algebra.TensorProduct.tmul_mul_tmul, ha.eq, hb.eq]
+
+namespace Algebra.TensorProduct
+
+section Idempotents
+
+variable {R A B T U : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
+  [Algebra R B] {e : T → A} {f : U → B}
+
+/-- Orthogonal families `e` of `A` and `f` of `B` give the orthogonal family `e t ⊗ₜ f u` of
+`A ⊗[R] B`. -/
+theorem tmul_mul_tmul_eq_zero_of_ne (he : ∀ s t, s ≠ t → e s * e t = 0)
+    (hf : ∀ u v, u ≠ v → f u * f v = 0) (p q : T × U) (hpq : p ≠ q) :
+    (e p.1 ⊗ₜ[R] f p.2) * (e q.1 ⊗ₜ[R] f q.2) = 0 := by
+  rw [tmul_mul_tmul]
+  by_cases h : p.1 = q.1
+  · rw [hf _ _ fun h' => hpq (Prod.ext h h'), TensorProduct.tmul_zero]
+  · rw [he _ _ h, TensorProduct.zero_tmul]
+
+/-- If the families `e` of `A` and `f` of `B` sum to `1`, so does the family `e t ⊗ₜ f u` of
+`A ⊗[R] B`. -/
+theorem sum_tmul_eq_one [Fintype T] [Fintype U] (he : ∑ t, e t = 1) (hf : ∑ u, f u = 1) :
+    ∑ p : T × U, e p.1 ⊗ₜ[R] f p.2 = 1 := by
+  rw [Fintype.sum_prod_type]
+  simp only [← TensorProduct.tmul_sum, ← TensorProduct.sum_tmul, he, hf, one_def]
+
+end Idempotents
+
+end Algebra.TensorProduct
 
 namespace Algebra.TensorProduct
 

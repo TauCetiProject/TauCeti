@@ -12,15 +12,16 @@ import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.LinearAlgebra.Multilinear.CompSplit
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
-import TauCeti.RingTheory.TensorProduct.Basic
+public import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # The box tensor product of a type `DA` bimodule with a type `DD` structure
 
 A bordered three-manifold with two boundary components has a type `DD` bimodule over the algebras
 of its two boundary surfaces, and gluing to its first boundary component a bordered cobordism with
-a type `DA` bimodule gives again a manifold with two boundary components, whose type `DD` bimodule
-is the box tensor product. This file constructs that box tensor product `P ⊠ N` of a type `DA`
+a type `DA` bimodule gives again a manifold with two boundary components. By the pairing theorem
+of Lipshitz, Ozsváth and Thurston (not proved here), its type `DD` bimodule is homotopy equivalent
+to the box tensor product. This file constructs that box tensor product `P ⊠ N` of a type `DA`
 bimodule `^B P_A` (`TauCeti.TypeDAStructure`) with a type `DD` structure `N` over `A` and `C`
 (`TauCeti.TypeDDStructure`, a type `D` structure over `A ⊗ C`), over a ring of characteristic
 two. It is a type `DD` structure over `B` and `C`.
@@ -107,17 +108,6 @@ private theorem blockTensor_eq (M : Matrix Y Y B) (c : C) :
 private theorem blockTensor_apply (M : Matrix Y Y B) (c : C) (p q : Y × U) :
     blockTensor (R := R) ιC M c p q = M p.1 q.1 ⊗ₜ[R] (ιC p.2 * c * ιC q.2) := by
   rw [blockTensor_eq, Matrix.kroneckerMap_apply, blockLinear_apply]
-
-/-- Products of blocks: `∑ u, ιC s * c * ιC u * ιC u * c' * ιC t = ιC s * c * c' * ιC t`. -/
-private theorem blockLinear_mul_blockLinear [Fintype U] (hιι : ∀ u, ιC u * ιC u = ιC u)
-    (hsum : ∑ u, ιC u = 1) (c c' : C) :
-    blockLinear (R := R) ιC c * blockLinear (R := R) ιC c' = blockLinear (R := R) ιC (c * c') := by
-  ext s t
-  simp only [Matrix.mul_apply, blockLinear_apply]
-  calc ∑ u, ιC s * c * ιC u * (ιC u * c' * ιC t)
-      = ιC s * c * (∑ u, ιC u * ιC u) * c' * ιC t := by
-        simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-    _ = ιC s * (c * c') * ιC t := by simp only [hιι, hsum, mul_one, mul_assoc]
 
 private theorem blockTensor_mul [Fintype Y] [Fintype U] (hιι : ∀ u, ιC u * ιC u = ιC u)
     (hsum : ∑ u, ιC u = 1) (M M' : Matrix Y Y B) (c c' : C) :
@@ -303,6 +293,13 @@ theorem rTensor_coeff_tmul_apply (n : ℕ) (a : Fin n → A) (c : Fin n → C) (
       P.coeff n a p.1 q.1 ⊗ₜ[R] (ιC p.2 * (List.ofFn c).prod * ιC q.2) := by
   rw [rTensor_coeff, rTensorCoeff_tmul, blockTensor_apply]
 
+/-- **The operation `δ¹₁` of `P ⊗ [I_C]`**: from `y ⊗ u` to `y' ⊗ u'` it is
+`δ¹₁(y) y' ⊗ ιC u * ιC u'`. -/
+theorem rTensor_coeff_zero_apply (a : Fin 0 → A ⊗[R] C) (p q : Y × U) :
+    (P.rTensor ιC hC hι hιι hsum).coeff 0 a p q = P.coeff 0 0 p.1 q.1 ⊗ₜ[R] (ιC p.2 * ιC q.2) := by
+  rw [Subsingleton.elim a fun i => (0 : Fin 0 → A) i ⊗ₜ[R] (0 : Fin 0 → C) i,
+    rTensor_coeff_tmul_apply, List.ofFn_zero, List.prod_nil, mul_one]
+
 /-- The operations of `P ⊗ [I_C]` of arity `n` vanish when those of `P` do; in particular
 `P ⊗ [I_C]` can be boxed with every type `D` structure when the operations of `P` vanish from some
 arity on. -/
@@ -310,14 +307,6 @@ theorem rTensor_coeff_eq_zero {n : ℕ} (h : P.coeff n = 0) :
     (P.rTensor ιC hC hι hιι hsum).coeff n = 0 := by
   rw [rTensor_coeff, rTensorCoeff, h, MultilinearMap.tensorMap_zero_left,
     LinearMap.compMultilinearMap_zero]
-
-/-- The ordered product with its last factor multiplied on the right by `e`. -/
-private theorem prod_ofFn_update_last_mul {n : ℕ} (c : Fin (n + 1) → C) (e : C) :
-    (List.ofFn (Function.update c (Fin.last n) (c (Fin.last n) * e))).prod =
-      (List.ofFn c).prod * e := by
-  rw [List.ofFn_succ', List.ofFn_succ' c, List.prod_concat, List.prod_concat, Function.update_self,
-    ← mul_assoc]
-  simp only [ne_eq, Fin.castSucc_ne_last, not_false_eq_true, Function.update_of_ne]
 
 variable {P} in
 /-- **Right idempotents of `P ⊗ [I_C]`.** If `P` is compatible with right idempotents `idemA` and
@@ -328,11 +317,9 @@ theorem IsRightIdemCompatible.rTensor {T : Type*} {ιA : T → A} {idemA : Y →
     (P.rTensor ιC hC hι hιι hsum).IsRightIdemCompatible
       (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2) (fun p => (idemA p.1, p.2)) where
   coeff_zero_eq_zero a {p q} h := by
-    rw [Subsingleton.elim a fun i => (0 : Fin 0 → A) i ⊗ₜ[R] (0 : Fin 0 → C) i,
-      rTensor_coeff_tmul_apply]
+    rw [rTensor_coeff_zero_apply]
     by_cases hy : idemA p.1 = idemA q.1
-    · rw [List.ofFn_zero, List.prod_nil, mul_one, hιo _ _ fun hu => h (Prod.ext hy hu),
-        TensorProduct.tmul_zero]
+    · rw [hιo _ _ fun hu => h (Prod.ext hy hu), TensorProduct.tmul_zero]
     · rw [hP.coeff_zero_eq_zero _ hy, TensorProduct.zero_tmul]
   coeff_update_last_mul n x p q := by
     set e := ιA (idemA q.1) ⊗ₜ[R] ιC q.2
@@ -364,7 +351,7 @@ theorem IsRightIdemCompatible.rTensor {T : Type*} {ιA : T → A} {idemA : Y →
         ((P.rTensor ιC hC hι hιι hsum).coeff (n + 1))) fun a c => by
       simp only [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
         Matrix.entryLinearMap_apply, hpure, rTensor_coeff_tmul_apply, hP.coeff_update_last_mul,
-        prod_ofFn_update_last_mul, mul_assoc, hιι]
+        List.prod_ofFn_update_last_mul, mul_assoc, hιι]
     simpa [hupd] using congrArg (· x) hext
 
 end RTensor
@@ -372,16 +359,6 @@ end RTensor
 /-! ### The box tensor product with a type `DD` structure -/
 
 section BoxTensorTypeDD
-
-/-- Orthogonal idempotents of `A` and `C` give orthogonal idempotents `ιA t ⊗ ιC u` of `A ⊗ C`. -/
-private theorem tmul_mul_tmul_eq_zero {T : Type*} {ιA : T → A}
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
-    (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) (p q : T × U) (hpq : p ≠ q) :
-    (ιA p.1 ⊗ₜ[R] ιC p.2) * (ιA q.1 ⊗ₜ[R] ιC q.2) = 0 := by
-  rw [Algebra.TensorProduct.tmul_mul_tmul]
-  by_cases h : p.1 = q.1
-  · rw [hιo _ _ fun h' => hpq (Prod.ext h h'), TensorProduct.tmul_zero]
-  · rw [hιA _ _ h, TensorProduct.zero_tmul]
 
 variable [Fintype Y] [Fintype U] [DecidableEq U] [CharP R 2] {T : Type*} [DecidableEq T]
   {ιA : T → A} {idemA : Y → T} (P : TypeDAStructure dA dB ιB Y) {X : Type*} [Fintype X]
@@ -406,9 +383,10 @@ over `B` and `C` on the generators `y ⊗ x` with matching idempotents `idemA y 
 (`TauCeti.TypeDAStructure.boxTensorTypeD`) of the extension `P ⊗ [I_C]`
 (`TauCeti.TypeDAStructure.rTensor`) with `N`, as a type `D` structure over `A ⊗ C`; the generator
 `y ⊗ x` lies over the idempotent `ιB (idem y) ⊗ ιC (idem x).2`. It is defined when `N` is bounded
-or the operations of `P` vanish from some arity on. Gluing a bordered three-manifold with type
-`DA` bimodule `P` to one with type `DD` bimodule `N` along a boundary component gives a bordered
-three-manifold with type `DD` bimodule `P ⊠ N`. -/
+or the operations of `P` vanish from some arity on. When `P` and `N` are the bimodules of bordered
+three-manifolds, the type `DD` bimodule of the manifold glued along a boundary component is
+homotopy equivalent to `P ⊠ N` by the pairing theorem of Lipshitz, Ozsváth and Thurston, which
+this file does not prove. -/
 noncomputable def boxTensorTypeDD (hP : P.IsRightIdemCompatible ιA idemA)
     (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
     (hC : IsUngradedDGAlgebra dC) (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u)
@@ -416,7 +394,7 @@ noncomputable def boxTensorTypeDD (hP : P.IsRightIdemCompatible ιA idemA)
     (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     TypeDDStructure dB dC ιB ιC {p : Y × X // idemA p.1 = (N.idem p.2).1} :=
   ((P.rTensor ιC hC hι hιι hsum).boxTensorTypeD N (hP.rTensor hιo)
-    (tmul_mul_tmul_eq_zero hιA hιo) (hdB.tensorProduct hC)
+    (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo) (hdB.tensorProduct hC)
     (h.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => P.rTensor_coeff_eq_zero (hK k hk)⟩)).reindex
     (boxTensorTypeDDEquiv N)
 
@@ -455,8 +433,7 @@ theorem isBounded_boxTensorTypeDD_of_lt [DecidableEq Y] (g : Y → ℕ)
   -- The operation `δ¹₁` of `P ⊗ [I_C]` from `y ⊗ u` to `y' ⊗ u'` is `δ¹₁(y) y' ⊗ ιC u * ιC u'`.
   have hg' (a : Fin 0 → A ⊗[R] C) (p q : Y × U)
       (hpq : (P.rTensor ιC hC hι hιι hsum).coeff 0 a p q ≠ 0) : g p.1 < g q.1 := by
-    rw [Subsingleton.elim a fun i => (0 : Fin 0 → A) i ⊗ₜ[R] (0 : Fin 0 → C) i,
-      rTensor_coeff_tmul_apply] at hpq
+    rw [rTensor_coeff_zero_apply] at hpq
     exact hg _ _ _ fun h0 => hpq (by rw [h0, TensorProduct.zero_tmul])
   refine TypeDStructure.isBounded_of_lt _
     (fun p => (univ.sup (fun p : Y × U => g p.1) + 1) * k p.val.2 + g p.val.1) fun p q hpq => ?_
@@ -475,17 +452,15 @@ variable [Fintype U] [CharP R 2] {T : Type*} [Fintype T] {ιA : T → A}
 /-- **`[I_A] ⊗ [I_C] = [I_{A ⊗ C}]`.** The extension of the identity bimodule of `A` by the identity
 of `C` is the identity bimodule of `A ⊗ C`, for its idempotents `ιA t ⊗ ιC u`: both have the
 generators `t ⊗ u`, and their single operation `δ¹₂` has the coefficient
-`ιA t * a * ιA t' ⊗ ιC u * c * ιC u'` from `t ⊗ u` to `t' ⊗ u'` at the input `a ⊗ c`. The
-hypotheses `h₁`, `h₂` and `h₃` on the idempotents of `A ⊗ C` follow from those on the idempotents
-of `A` and `C`; they are needed to state the identity bimodule of `A ⊗ C`. -/
+`ιA t * a * ιA t' ⊗ ιC u * c * ιC u'` from `t ⊗ u` to `t' ⊗ u'` at the input `a ⊗ c`. -/
 theorem rTensor_identity (hdA : IsUngradedDGAlgebra dA) (hιA : ∀ t, dA (ιA t) = 0)
     (hιAι : ∀ t, ιA t * ιA t = ιA t) (hsumA : ∑ t, ιA t = 1) (hC : IsUngradedDGAlgebra dC)
-    (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1)
-    (h₁ : ∀ tu : T × U, ungradedTensorDifferential dA dC (ιA tu.1 ⊗ₜ[R] ιC tu.2) = 0)
-    (h₂ : ∀ tu : T × U, (ιA tu.1 ⊗ₜ[R] ιC tu.2) * (ιA tu.1 ⊗ₜ[R] ιC tu.2) = ιA tu.1 ⊗ₜ[R] ιC tu.2)
-    (h₃ : ∑ tu : T × U, ιA tu.1 ⊗ₜ[R] ιC tu.2 = 1) :
+    (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1) :
     (identity ιA hdA hιA hιAι hsumA).rTensor ιC hC hι hιι hsum =
-      identity (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2) (hdA.tensorProduct hC) h₁ h₂ h₃ := by
+      identity (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2) (hdA.tensorProduct hC)
+        (fun tu : T × U => ungradedTensorDifferential_tmul_eq_zero (hιA tu.1) (hι tu.2))
+        (fun tu : T × U => (IsIdempotentElem.tmul (hιAι tu.1) (hιι tu.2)).eq)
+        (Algebra.TensorProduct.sum_tmul_eq_one hsumA hsum) := by
   refine TypeDAStructure.ext (funext fun p => by rw [rTensor_idem, identity_idem, identity_idem])
     (funext fun n => MultilinearMap.ext_tmul fun a c => ?_)
   ext p q
@@ -514,19 +489,12 @@ theorem boxTensorTypeDD_identity_coeff (hdA : IsUngradedDGAlgebra dA) (hιA : �
         (isRightIdemCompatible_identity hdA hιA hιAι hsumA) hιAo hdA hC hι hιι hsum hιo
         (Or.inr (exists_forall_ge_identity_coeff_eq_zero hdA hιA hιAι hsumA))).coeff p q =
       N.coeff p.val.2 q.val.2 := by
-  -- The idempotents `ιA t ⊗ ιC u` of `A ⊗ C` are orthogonal cycles summing to `1`.
-  have h₁ (tu : T × U) : ungradedTensorDifferential dA dC (ιA tu.1 ⊗ₜ[R] ιC tu.2) = 0 := by
-    rw [ungradedTensorDifferential_tmul, hιA, hι, TensorProduct.zero_tmul, TensorProduct.tmul_zero,
-      add_zero]
-  have h₂ (tu : T × U) :
-      (ιA tu.1 ⊗ₜ[R] ιC tu.2) * (ιA tu.1 ⊗ₜ[R] ιC tu.2) = ιA tu.1 ⊗ₜ[R] ιC tu.2 := by
-    rw [Algebra.TensorProduct.tmul_mul_tmul, hιAι, hιι]
-  have h₃ : ∑ tu : T × U, ιA tu.1 ⊗ₜ[R] ιC tu.2 = 1 := by
-    rw [Fintype.sum_prod_type]
-    simp only [← TensorProduct.tmul_sum, ← TensorProduct.sum_tmul, hsumA, hsum,
-      Algebra.TensorProduct.one_def]
-  rw [boxTensorTypeDD_coeff, rTensor_identity hdA hιA hιAι hsumA hC hι hιι hsum h₁ h₂ h₃,
-    boxCoeff_identity (hdA.tensorProduct hC) h₁ h₂ h₃ (tmul_mul_tmul_eq_zero hιAo hιo),
+  rw [boxTensorTypeDD_coeff, rTensor_identity hdA hιA hιAι hsumA hC hι hιι hsum,
+    boxCoeff_identity (hdA.tensorProduct hC)
+      (fun tu : T × U => ungradedTensorDifferential_tmul_eq_zero (hιA tu.1) (hι tu.2))
+      (fun tu : T × U => (IsIdempotentElem.tmul (hιAι tu.1) (hιι tu.2)).eq)
+      (Algebra.TensorProduct.sum_tmul_eq_one hsumA hsum)
+      (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιAo hιo),
     ite_eq_left ⟨Prod.ext p.property rfl, Prod.ext q.property rfl⟩]
 
 /-- The idempotent of a generator `(idem x).1 ⊗ x` of `[I] ⊠ N` is the idempotent of `x`. -/

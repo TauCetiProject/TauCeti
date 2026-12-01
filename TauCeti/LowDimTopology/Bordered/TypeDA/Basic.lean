@@ -900,6 +900,18 @@ variable (ι) in
 theorem blockLinear_apply (a : A) (s t : S) : blockLinear (R := R) ι a s t = ι s * a * ι t :=
   (rfl)
 
+/-- **Products of blocks.** For idempotents `ι s` summing to `1`,
+`∑ u, (ι s * a * ι u) * (ι u * a' * ι t) = ι s * (a * a') * ι t`. -/
+theorem blockLinear_mul_blockLinear [Fintype S] (hιι : ∀ s, ι s * ι s = ι s)
+    (hsum : ∑ s, ι s = 1) (a a' : A) :
+    blockLinear (R := R) ι a * blockLinear (R := R) ι a' = blockLinear (R := R) ι (a * a') := by
+  ext s t
+  simp only [Matrix.mul_apply, blockLinear_apply]
+  calc ∑ u, ι s * a * ι u * (ι u * a' * ι t)
+      = ι s * a * (∑ u, ι u * ι u) * a' * ι t := by
+        simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
+    _ = ι s * (a * a') * ι t := by simp only [hιι, hsum, mul_one, mul_assoc]
+
 variable (ι) in
 /-- The operations of the identity bimodule: `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`, all others
 zero. -/
@@ -939,14 +951,8 @@ private theorem identityCoeff_stasheff_two [Fintype S] [CharP R 2] (hιι : ∀ 
   have hmid : (identityCoeff (R := R) ι ((1 : Fin 3) : ℕ) fun l => a ⟨l, by omega⟩) *
       (identityCoeff (R := R) ι (2 - ((1 : Fin 3) : ℕ)) fun l =>
         a ⟨((1 : Fin 3) : ℕ) + l, by omega⟩) =
-      identityCoeff (R := R) ι 1 fun _ => a 0 * a 1 := by
-    ext s t
-    simp only [Matrix.mul_apply, identityCoeff_apply_of_eq_one rfl]
-    calc ∑ u, ι s * a 0 * ι u * (ι u * a 1 * ι t)
-        = ι s * a 0 * (∑ u, ι u * ι u) * a 1 * ι t := by
-          simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-      _ = ι s * (a 0 * a 1) * ι t := by
-          simp only [hιι, hsum, mul_one, mul_assoc]
+      identityCoeff (R := R) ι 1 fun _ => a 0 * a 1 :=
+    blockLinear_mul_blockLinear (R := R) hιι hsum (a 0) (a 1)
   have hmul : Fin.contractNth (0 : Fin 1).castSucc (· * ·) a = fun _ => a 0 * a 1 :=
     funext fun l => by
       rw [Fin.fin_one_eq_zero l, Fin.contractNth_apply_of_eq _ _ _ _ rfl, Fin.castSucc_zero,

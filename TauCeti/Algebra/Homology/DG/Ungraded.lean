@@ -209,6 +209,12 @@ theorem ungradedTensorDifferential_tmul (d : A →ₗ[R] A) (d' : B →ₗ[R] B)
     ungradedTensorDifferential d d' (a ⊗ₜ b) = d a ⊗ₜ b + a ⊗ₜ d' b := by
   simp [ungradedTensorDifferential]
 
+/-- `d ⊗ 1 + 1 ⊗ d'` vanishes on a pure tensor of cycles of `d` and `d'`. -/
+theorem ungradedTensorDifferential_tmul_eq_zero {d : A →ₗ[R] A} {d' : B →ₗ[R] B} {a : A} {b : B}
+    (ha : d a = 0) (hb : d' b = 0) : ungradedTensorDifferential d d' (a ⊗ₜ b) = 0 := by
+  rw [ungradedTensorDifferential_tmul, ha, hb, TensorProduct.zero_tmul, TensorProduct.tmul_zero,
+    add_zero]
+
 end TensorProduct
 
 section TensorProductAlgebra
