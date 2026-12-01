@@ -149,6 +149,15 @@ theorem levelForms_apply_mul_right (f : ρ.levelForms Γ) (u : J) (g : G) :
     (f : G → M) (g * u) = ρ (op u) ((f : G → M) g) :=
   f.property.2 u g
 
+/-- A level form is determined by its values at a set of representatives of `Γ \ G / J`. -/
+theorem levelForms_ext {f f' : ρ.levelForms Γ}
+    (c : DoubleCoset.Quotient (Γ : Set G) J → G) (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
+    (h : ∀ q, (f : G → M) (c q) = (f' : G → M) (c q)) : f = f' := by
+  ext g
+  obtain ⟨γ, hγ, u, hu, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ J g))
+  rw [hg, levelForms_apply_mul_right f ⟨u, hu⟩, levelForms_apply_mul_right f' ⟨u, hu⟩,
+    levelForms_apply_mul_left f hγ, levelForms_apply_mul_left f' hγ, h]
+
 end Carrier
 
 /-! ### Evaluation at double coset representatives -/
@@ -273,13 +282,6 @@ theorem levelFormsEquivPi_symm_apply
     (q : DoubleCoset.Quotient (Γ : Set G) J) {γ : G} (hγ : γ ∈ Γ) (u : J) :
     ((levelFormsEquivPi ρ Γ c hc).symm m : G → M) (γ * c q * u) = ρ (op u) (m q) :=
   ofPi_eq c hc m hγ u rfl
-
-include hc in
-/-- A level form is determined by its values at a set of representatives of `Γ \ G / J`. -/
-theorem levelForms_ext {f f' : ρ.levelForms Γ}
-    (h : ∀ q, (f : G → M) (c q) = (f' : G → M) (c q)) :
-    f = f' :=
-  (levelFormsEquivPi ρ Γ c hc).injective (funext fun q ↦ Subtype.ext (h q))
 
 end Evaluation
 
