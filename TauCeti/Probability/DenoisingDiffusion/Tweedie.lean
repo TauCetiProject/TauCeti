@@ -11,6 +11,7 @@ public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Kernel.Randomization
 
@@ -52,8 +53,8 @@ The noise form writes the score of the law of `Y` as a conditional expectation o
 
 * `TauCeti.Probability.hasLaw_prodMk_compProd_gaussianKernel`: `(X, Y)` has law
   `μ₀ ⊗ₘ gaussianKernel c (s ^ 2)`.
-* `TauCeti.Probability.compProd_gaussianPosterior`: Bayes' rule, the joint law of `(Y, X)` is
-  the law of `Y` composed with the Gaussian posterior.
+* `TauCeti.Probability.compProd_gaussianPosterior_eq_map_swap`: Bayes' rule, the joint law of
+  `(Y, X)` is the law of `Y` composed with the Gaussian posterior.
 * `TauCeti.Probability.gaussianPosterior_ae_eq_posterior`: the Gaussian posterior is Mathlib's
   posterior `(gaussianKernel c (s ^ 2))†μ₀`.
 * `TauCeti.Probability.condDistrib_ae_eq_gaussianPosterior`: it is the conditional distribution
@@ -107,10 +108,8 @@ variable {μ₀ : Measure (EuclideanSpace ℝ ι)} {c s : ℝ}
 private theorem measurable_posteriorWeight [SFinite μ₀] :
     Measurable (Function.uncurry fun (y x : EuclideanSpace ℝ ι) ↦
       ENNReal.ofReal (multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) /
-        smoothedDensity μ₀ c s y)) :=
-  (((measurable_multivariateGaussianPDFReal _ _).comp
-    (measurable_fst.sub (measurable_snd.const_smul c))).div
-      ((measurable_smoothedDensity μ₀ c s).comp measurable_fst)).ennreal_ofReal
+        smoothedDensity μ₀ c s y)) := by
+  fun_prop
 
 /-- The Gaussian posterior at `y` is `μ₀` reweighted by `x ↦ φ_{s²}(y - c • x) / p(y)`. -/
 theorem gaussianPosterior_apply [SFinite μ₀] (y : EuclideanSpace ℝ ι) :
@@ -159,16 +158,6 @@ private theorem isFiniteKernel_gaussianPosterior [IsFiniteMeasure μ₀] (hs : s
   · have := isMarkovKernel_gaussianPosterior (μ₀ := μ₀) (c := c) hs
     infer_instance
 
-/-- The Gaussian observation kernel at `x` gives the set `A` the mass
-`∫_A φ_{s²}(y - c • x) dy`. -/
-private theorem gaussianKernel_apply_eq_setLIntegral (hs : s ≠ 0) (x : EuclideanSpace ℝ ι)
-    {A : Set (EuclideanSpace ℝ ι)} (hA : MeasurableSet A) :
-    gaussianKernel c (s ^ 2) x A =
-      ∫⁻ y in A, ENNReal.ofReal (multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x)) := by
-  have hs2 : 0 < s ^ 2 := by positivity
-  rw [gaussianKernel_apply, multivariateGaussian_smul_one_eq_withDensity_heatKernel hs2,
-    multivariateGaussianPDFReal_zero_smul_one hs2, withDensity_apply _ hA]
-
 /-- On a product set `A ×ˢ B`, the law of `Y` composed with the posterior gives
 `∫_A ∫_B φ_{s²}(y - c • x) dμ₀(x) dy`. -/
 private theorem compProd_gaussianPosterior_apply_prod [IsFiniteMeasure μ₀] [NeZero μ₀]
@@ -194,7 +183,7 @@ private theorem compProd_gaussianPosterior_apply_prod [IsFiniteMeasure μ₀] [N
 /-- **Bayes' rule for the Gaussian observation model.** Drawing `X ∼ μ₀` and then
 `Y ∼ N(c • X, s² • 1)` gives the same joint law as drawing `Y` from its marginal and then `X` from
 the Gaussian posterior at `Y`. -/
-theorem compProd_gaussianPosterior [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
+theorem compProd_gaussianPosterior_eq_map_swap [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
     (gaussianKernel c (s ^ 2) ∘ₘ μ₀) ⊗ₘ gaussianPosterior μ₀ c s =
       (μ₀ ⊗ₘ gaussianKernel c (s ^ 2)).map Prod.swap := by
   rcases eq_zero_or_neZero μ₀ with rfl | _
@@ -204,14 +193,16 @@ theorem compProd_gaussianPosterior [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
   rw [compProd_gaussianPosterior_apply_prod hs hA hB,
     Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
     Measure.compProd_apply_prod hB hA, lintegral_lintegral_swap (by fun_prop)]
-  exact setLIntegral_congr_fun hB fun x _ ↦ (gaussianKernel_apply_eq_setLIntegral hs x hA).symm
+  refine setLIntegral_congr_fun hB fun x _ ↦ ?_
+  rw [gaussianKernel_apply, multivariateGaussian_smul_one_eq_withDensity_sub (by positivity),
+    withDensity_apply _ hA]
 
 /-- **The Gaussian posterior is the Bayesian posterior** of the Gaussian observation kernel for
 the prior `μ₀`, up to a null set for the law of the observation. -/
 theorem gaussianPosterior_ae_eq_posterior [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
     gaussianPosterior μ₀ c s =ᵐ[gaussianKernel c (s ^ 2) ∘ₘ μ₀] (gaussianKernel c (s ^ 2))†μ₀ :=
   have := isFiniteKernel_gaussianPosterior (μ₀ := μ₀) (c := c) hs
-  ae_eq_posterior_of_compProd_eq (compProd_gaussianPosterior hs)
+  ae_eq_posterior_of_compProd_eq (compProd_gaussianPosterior_eq_map_swap hs)
 
 /-! ### The Gaussian observation model -/
 
@@ -252,7 +243,7 @@ theorem condDistrib_ae_eq_gaussianPosterior [IsFiniteMeasure P] [SFinite μ₀] 
   have hY : P.map (fun ω ↦ c • X ω + s • Z ω) = gaussianKernel c (s ^ 2) ∘ₘ μ₀ := by
     rw [← Measure.snd_compProd μ₀, ← hjoint, Measure.snd_map_prodMk₀ hXa hYa]
   refine condDistrib_ae_eq_of_measure_eq_compProd hYa hXa ?_
-  rw [hY, compProd_gaussianPosterior hs, ← hjoint,
+  rw [hY, compProd_gaussianPosterior_eq_map_swap hs, ← hjoint,
     AEMeasurable.map_map_of_aemeasurable measurable_swap.aemeasurable (hXa.prodMk hYa)]
   simp only [Function.comp_def, Prod.swap_prod_mk]
 
@@ -369,25 +360,20 @@ theorem tweedie_covariance (hX : HasLaw X μ₀ P)
   have hW2 : MemLp W 2 P := by
     rw [hWZ]
     exact ((hZ.memLp IsGaussian.memLp_two_id).add hscore).const_smul (-(s / c))
-  have hrk : Continuous fun z : EuclideanSpace ℝ ι ↦ rankOne ℝ z z := by
-    simp only [rankOne_def]
-    fun_prop
   have hWW : Integrable (fun ω ↦ rankOne ℝ (W ω) (W ω)) P := by
     refine ((memLp_two_iff_integrable_sq_norm hW2.aestronglyMeasurable).1 hW2).mono'
-      (hrk.comp_aestronglyMeasurable hW2.aestronglyMeasurable) (.of_forall fun ω ↦ ?_)
+      (by fun_prop) (.of_forall fun ω ↦ ?_)
     rw [norm_rankOne, sq]
   have h := condExp_ae_eq_integral_gaussianPosterior hX hZ hXZ hXm hZm hs
     (f := fun q ↦ rankOne ℝ (q.2 - denoiser μ₀ c s q.1) (q.2 - denoiser μ₀ c s q.1))
-    (hrk.comp_stronglyMeasurable
-      (measurable_snd.sub ((measurable_denoiser μ₀ c s).comp measurable_fst)).stronglyMeasurable)
-    hWW
+    (Measurable.stronglyMeasurable (by fun_prop)) hWW
   refine (condExp_congr_ae ?_).trans (h.trans (.of_forall fun ω ↦ ?_))
   · filter_upwards [condExp_ae_eq_denoiser hX hZ hXZ hXm hZm hs hXi] with ω hω
     rw [hω]
   · dsimp only
-    rw [integral_gaussianPosterior, ← posteriorCov_def, (hasFDerivAt_noisyScore hs _).fderiv,
-      smul_inv_smul₀ (pow_ne_zero 2 hs), ← ContinuousLinearMap.one_def, add_sub_cancel, smul_smul,
-      show s ^ 2 / c ^ 2 * (c ^ 2 / s ^ 2) = 1 by field_simp, one_smul]
+    rw [integral_gaussianPosterior, ← posteriorCov_def, (hasFDerivAt_noisyScore hs _).fderiv]
+    match_scalars <;> field_simp
+    ring
 
 end Observation
 
