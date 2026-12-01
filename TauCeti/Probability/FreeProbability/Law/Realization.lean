@@ -15,9 +15,10 @@ import TauCeti.Probability.FreeProbability.Law.FreeProduct
 Every family `(μ i)` of compactly supported probability measures on `ℝ` is the family of laws of
 freely independent selfadjoint elements of a C⋆-probability space. The elements are the
 coordinate functions `x ↦ x` in the commutative C⋆-algebras `C(supp μ i, ℂ)`, carried into the
-reduced free product of these algebras with respect to the states `f ↦ ∫ f dμ i`; the
-C⋆-probability space is the algebra of bounded operators on its GNS Hilbert space with the vacuum
-vector state. The spectrum of each element equals the support of its law.
+reduced C⋆-free product `TauCeti.FreeLawRealization.algebra μ` (a norm-closed subalgebra of
+bounded operators on the GNS space `TauCeti.FreeLawRealization.HilbertSpace μ`) with the vacuum
+state `TauCeti.FreeLawRealization.state μ`; see `Law/FreeProduct.lean`. The spectrum of each
+element equals the support of its law.
 
 Conversely, laws of free families do not depend on the realization: if two free families of
 selfadjoint elements, possibly in different C⋆-algebras, have the same individual laws, then
