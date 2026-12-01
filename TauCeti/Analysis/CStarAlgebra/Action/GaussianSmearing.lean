@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Analytic
+public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Concentration
 
 /-!
@@ -48,6 +49,8 @@ complex linear and commutes with `star`.
   smearing commutes with the action and is contractive.
 * `TauCeti.CStarAction.tendsto_gaussianSmear`: `α.gaussianSmear c a → a` as `c → ∞`.
 * `TauCeti.CStarAction.dense_entireAnalytic`: the entire analytic elements are dense.
+* `TauCeti.CStarAction.denseRange_toGNS_entireAnalytic`: the classes of entire analytic elements
+  are dense in the GNS Hilbert space.
 
 ## References
 
@@ -237,5 +240,16 @@ continuous real action are dense, since every element is a limit of its Gaussian
 theorem dense_entireAnalytic : Dense (α.entireAnalytic : Set A) := fun a =>
   mem_closure_of_tendsto (α.tendsto_gaussianSmear a)
     (.of_forall fun c => mem_entireAnalytic.mpr (α.isEntireAnalytic_gaussianSmear c a))
+
+section
+
+open scoped ComplexOrder
+
+/-- The classes of entire analytic elements are dense in the GNS Hilbert space. -/
+theorem denseRange_toGNS_entireAnalytic [PartialOrder A] [StarOrderedRing A]
+    (f : A →ₚ[ℂ] ℂ) : DenseRange (fun a : α.entireAnalytic => f.toGNS (a : A)) :=
+  f.denseRange_toGNS.comp α.dense_entireAnalytic.denseRange_subtypeVal f.toGNS.continuous
+
+end
 
 end TauCeti.CStarAction

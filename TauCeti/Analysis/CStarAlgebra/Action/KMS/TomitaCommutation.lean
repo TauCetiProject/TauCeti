@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.ModularConjugation
 import TauCeti.Analysis.Calculus.Deriv.OperatorFamily
-import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Analytic
+import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 import TauCeti.Analysis.CStarAlgebra.GNS.Conjugation.Commutant
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.GaussianSmearing
@@ -283,31 +283,6 @@ private theorem isAnalyticCommutantFamily_rightMul (hω : α.IsKMSState β ω) (
     rw [hcov, LinearIsometryEquiv.conjOperator_mul, LinearIsometryEquiv.conjOperator_mul,
       hUconj, hUconj]
 
-/-- Conjugating a commutant operator by the KMS implementing unitaries keeps it in the commutant. -/
-private theorem conj_kmsUnitary_mem_commutant (hω : α.IsKMSState β ω) (hβ : β ≠ 0)
-    {R : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
-    (hR : R ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) (t : ℝ) :
-    kmsUnitary hω hβ (.ofAdd t) * R * kmsUnitary hω hβ (.ofAdd (-t)) ∈
-      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant := by
-  let f := ω.toPositiveLinearMap; let ρ := f.gnsNonUnitalStarAlgHom; let U := kmsUnitary hω hβ
-  refine f.mem_gnsVonNeumannAlgebra_commutant_iff.mpr fun a => ?_
-  have hcov (r : ℝ) (x : A) : U (.ofAdd r) * ρ x = ρ (α (.ofAdd r) x) * U (.ofAdd r) := by
-    ext w
-    simpa [U, ρ, mul_apply_eq_comp] using (α.gnsCovariantRepresentation
-      (fun s y => hω.apply_action hβ s y)).covariance (.ofAdd r) x w
-  have h1 : ρ a * U (.ofAdd t) = U (.ofAdd t) * ρ (α (.ofAdd (-t)) a) := by
-    simpa [← CStarAction.mul_apply, ← ofAdd_add] using (hcov t (α (.ofAdd (-t)) a)).symm
-  have hRa : ρ (α (.ofAdd (-t)) a) * R = R * ρ (α (.ofAdd (-t)) a) :=
-    f.mem_gnsVonNeumannAlgebra_commutant_iff.mp hR (α (.ofAdd (-t)) a)
-  calc ρ a * (U (.ofAdd t) * R * U (.ofAdd (-t)))
-      = (ρ a * U (.ofAdd t)) * R * U (.ofAdd (-t)) := by simp only [mul_assoc]
-    _ = U (.ofAdd t) * (ρ (α (.ofAdd (-t)) a) * R) * U (.ofAdd (-t)) := by
-      rw [h1]; simp only [mul_assoc]
-    _ = U (.ofAdd t) * R * (ρ (α (.ofAdd (-t)) a) * U (.ofAdd (-t))) := by
-      rw [hRa]; simp only [mul_assoc]
-    _ = U (.ofAdd t) * R * U (.ofAdd (-t)) * ρ a := by
-      rw [← hcov (-t) a]; simp only [mul_assoc]
-
 /-- Gaussian smearing of a commutant operator `R ∈ M_ω'` produces an analytic commutant family. -/
 private theorem isAnalyticCommutantFamily_smearOp (hω : α.IsKMSState β ω) (hβ : β ≠ 0)
     {R : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
@@ -326,7 +301,10 @@ private theorem isAnalyticCommutantFamily_smearOp (hω : α.IsKMSState β ω) (h
     refine f.mem_gnsVonNeumannAlgebra_commutant_iff.mpr fun a => ?_
     exact hU.commute_gaussianSmear_of_commute hcont
       (fun t => f.mem_gnsVonNeumannAlgebra_commutant_iff.mp
-        (conj_kmsUnitary_mem_commutant hω hβ hR t) a) c z
+        (by
+          simpa only [ofAdd_neg] using α.gnsImplementingGroup_mul_mul_inv_mem_commutant
+            (fun s x => hω.apply_action hβ s x) hR (.ofAdd t))
+        a) c z
 
 /-- For two analytic commutant families `R, R'`, `J₀ (R 0) J₀` commutes with `R' 0`. -/
 private theorem commute_conjOperator_modularConjugation_of_isAnalyticCommutantFamily

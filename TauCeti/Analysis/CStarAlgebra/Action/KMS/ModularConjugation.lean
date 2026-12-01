@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
 public import TauCeti.Analysis.CStarAlgebra.GNS.Conjugation.Basic
 public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
 public import TauCeti.Analysis.InnerProductSpace.ConjOperator
-import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Analytic
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 
 /-!
