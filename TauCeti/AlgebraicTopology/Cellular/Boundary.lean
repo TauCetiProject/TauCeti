@@ -177,11 +177,25 @@ lemma characteristicCellMap_spherePlus (j : cell C 1) :
 
 /-- The characteristic map of one cell, as a continuous map from the Euclidean disk to the complex
 `C`: the ambient component of `TauCeti.characteristicCellPairMap`, followed by the inclusion of the
-skeleton into `C`. Its composite with the inclusion of `C` is `TauCeti.characteristicCellMap`. -/
+skeleton into `C`. Its composite with the inclusion of `C` is `TauCeti.characteristicCellMap`
+(`TauCeti.coe_characteristicCellMapIn_apply`). -/
 @[expose] def characteristicCellMapIn {n : ℕ} (j : cell C n) :
     C(TopCat.disk.{w} n, TopCat.of C) :=
   (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex).comp
     (TopPair.Hom.fst (characteristicCellPairMap C j)).hom
+
+lemma characteristicCellMapIn_def {n : ℕ} (j : cell C n) :
+    characteristicCellMapIn C j =
+      (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex).comp
+        (TopPair.Hom.fst (characteristicCellPairMap C j)).hom :=
+  (rfl)
+
+/-- The characteristic map into `C`, read in the ambient space, is
+`TauCeti.characteristicCellMap`. -/
+@[simp]
+lemma coe_characteristicCellMapIn_apply {n : ℕ} (j : cell C n) (x : TopCat.disk.{w} n) :
+    (characteristicCellMapIn C j x : X) = characteristicCellMap C j x :=
+  (rfl)
 
 /-- The characteristic map of a `1`-cell into `C` sends the pole `-e₀` to the end point
 `χⱼ(-1)`. -/

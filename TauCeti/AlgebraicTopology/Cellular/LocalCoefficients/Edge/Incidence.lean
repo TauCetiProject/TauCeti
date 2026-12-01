@@ -18,7 +18,8 @@ on `C`. For a `1`-cell `j`, the characteristic map `(D¹, S⁰) ⟶ (X¹, X⁰)`
 group `H₁(X¹, X⁰; L)`. The cellular differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)`
 (`TauCeti.twistedCellularDifferential`) sends the image of a coefficient `a` over the centre of
 `j` to the class of `a` transported along the cell to the endpoint `χⱼ(-e₀)`, minus the class of
-`a` transported to the endpoint `χⱼ(e₀)`
+`a` transported to the endpoint `χⱼ(e₀)`, where the class in `H₀(X⁰, X⁻¹; L)` of a coefficient over
+a point of the `0`-skeleton is `TauCeti.twistedZeroCellChain`
 (`TauCeti.twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero`).
 The endpoints are the values of the attaching map of `j`
 (`TauCeti.characteristicCellPairMap_snd`).
@@ -29,8 +30,14 @@ endpoints. With coefficients in the local system of fibre homology of a fibratio
 complex, it describes the differential into the column `p = 0` of the cellular chain complex
 whose homology is `H_p(B; H_q(F))`.
 
+## Main definitions
+
+* `TauCeti.twistedZeroCellChain C L y`: the class in `H₀(X⁰, X⁻¹; L)` of a coefficient over a
+  point `y` of the `0`-skeleton.
+
 ## Main results
 
+* `TauCeti.twistedZeroCellChain_eq_zero`: over a point of `X⁻¹` this class vanishes.
 * `TauCeti.twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero`:
   the cellular differential of a `1`-cell with local coefficients.
 * `TauCeti.map_characteristicCellMapIn_eq_cellPathIn`: the characteristic map of a `1`-cell into
@@ -63,6 +70,46 @@ open Topology.RelCWComplex LocalCoefficientSystem
 variable {X : Type w} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X) [RelCWComplex C D]
   (L : LocalCoefficientSystem.{u, w, max w v} R (TopCat.of C))
 
+/-- **The class of a coefficient over a point `y` of the `0`-skeleton** in the cellular chain
+group `H₀(X⁰, X⁻¹; L)`: its class in `H₀(X⁰; L)`, projected to the relative homology. -/
+def twistedZeroCellChain (y : skeletonObj C 1) :
+    L.obj (FundamentalGroupoid.mk
+        (⟨y, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y.property⟩ : C)) ⟶
+      twistedCellularChainGroup C L 0 :=
+  ιTwistedHomology₀ (skeletonSystem C L 1) y ≫
+    (skeletonPair C 0).twistedHomologyπ (skeletonSystem C L (0 + 1)) 0
+
+lemma twistedZeroCellChain_def (y : skeletonObj C 1) :
+    twistedZeroCellChain C L y =
+      ιTwistedHomology₀ (skeletonSystem C L 1) y ≫
+        (skeletonPair C 0).twistedHomologyπ (skeletonSystem C L (0 + 1)) 0 :=
+  (rfl)
+
+/-- The class of a coefficient depends only on the point: identifying the fibres over two equal
+points does not change its class in `H₀(X⁰, X⁻¹; L)`. -/
+@[reassoc]
+lemma eqToHom_comp_twistedZeroCellChain {y y' : skeletonObj C 1} (h : y = y') :
+    eqToHom (congrArg (fun z : skeletonObj C 1 ↦ L.obj (FundamentalGroupoid.mk
+        (⟨z, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex z.property⟩ : C))) h) ≫
+        twistedZeroCellChain C L y' =
+      twistedZeroCellChain C L y := by
+  subst h
+  exact Category.id_comp _
+
+/-- **A coefficient over a point of `X⁻¹` has class zero** in `H₀(X⁰, X⁻¹; L)`. -/
+lemma twistedZeroCellChain_eq_zero (y : skeletonObj C 1)
+    (hy : (y : X) ∈ (skeletonLT C (0 : ℕ∞) : Set X)) :
+    twistedZeroCellChain C L y = 0 := by
+  let y' : (skeletonPair C 0).snd := ⟨y, hy⟩
+  have h := ιTwistedHomology₀_homologyMap (skeletonSystem C L (0 + 1)) (skeletonPair C 0).map y'
+  rw [twistedZeroCellChain_def]
+  -- `skeletonSystem C L 1` and `skeletonSystem C L (0 + 1)` agree only up to unfolding, so the
+  -- goal is not type-correct at instance transparency and `rw` cannot reassociate; the composites
+  -- are matched by unification.
+  refine ((congrArg (· ≫ _) h.symm).trans ((Category.assoc _ _ _).trans
+    (congrArg (_ ≫ ·) ((skeletonPair C 0).twistedHomologyMap_comp_twistedHomologyπ _ 0)))).trans ?_
+  exact comp_zero
+
 /-- The class of a coefficient at a point of the `0`-skeleton, read with coefficients restricted
 from the `1`-skeleton, is its class with coefficients restricted from the complex. -/
 private lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
@@ -71,7 +118,7 @@ private lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomol
         (skeletonPair C 0).twistedHomologyπ _ 0 ≫
         (skeletonPair C 0).twistedHomologyCoefficientMap
           (skeletonPairSubspaceSystemIso C L 1).hom 0 =
-      ιTwistedHomology₀ (skeletonSystem C L 1) y ≫ (skeletonPair C 0).twistedHomologyπ _ 0 := by
+      twistedZeroCellChain C L y := by
   -- The ambient space of `skeletonPair C 1` is `skeletonObj C (1 + 1)` only up to unfolding.
   erw [TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap,
     ιTwistedHomology₀_coefficientMap_assoc, skeletonPairSubspaceSystemIso_hom_app]
@@ -101,17 +148,14 @@ theorem twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDiffere
           (TopPair.subspaceSystemPullbackIso (characteristicCellPairMap C j)
             (skeletonSystem C L (1 + 1))).hom.app
             (FundamentalGroupoid.mk sphereMinus) ≫
-          ιTwistedHomology₀ (skeletonSystem C L 1)
-            (TopPair.Hom.snd (characteristicCellPairMap C j) sphereMinus) ≫
-          (skeletonPair C 0).twistedHomologyπ _ 0 -
+          twistedZeroCellChain C L (TopPair.Hom.snd (characteristicCellPairMap C j) sphereMinus) -
         ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
             (skeletonSystem C L (1 + 1))).map pPlus ≫
           (TopPair.subspaceSystemPullbackIso (characteristicCellPairMap C j)
             (skeletonSystem C L (1 + 1))).hom.app
             (FundamentalGroupoid.mk spherePlus) ≫
-          ιTwistedHomology₀ (skeletonSystem C L 1)
-            (TopPair.Hom.snd (characteristicCellPairMap C j) spherePlus) ≫
-          (skeletonPair C 0).twistedHomologyπ _ 0 := by
+          twistedZeroCellChain C L
+            (TopPair.Hom.snd (characteristicCellPairMap C j) spherePlus) := by
   have hd : twistedCellularDifferential C L 0 =
       (skeletonPair C 1).twistedHomologyδ (skeletonSystem C L (1 + 1)) 1 0 rfl ≫
         (skeletonPair C 0).twistedHomologyπ
@@ -147,9 +191,10 @@ lemma map_characteristicCellMapIn_eq_cellPathIn (j : cell C 1)
       (cellPathIn C j).cast (characteristicCellMapIn_sphereMinus C j)
         (characteristicCellMapIn_spherePlus C j) := by
     ext t
-    exact (characteristicCellMap_one_apply C j _).trans
-      ((congrArg (fun a ↦ map 1 j fun _ ↦ a) (diskSegment_coord t)).trans
-        ((cellPath_apply j t).symm.trans (coe_cellPathIn_apply j t).symm))
+    exact (coe_characteristicCellMapIn_apply C j _).trans <|
+      (characteristicCellMap_one_apply C j _).trans
+        ((congrArg (fun a ↦ map 1 j fun _ ↦ a) (diskSegment_coord t)).trans
+          ((cellPath_apply j t).symm.trans (coe_cellPathIn_apply j t).symm))
   exact (congrArg Path.Homotopic.Quotient.mk hpath).trans
     (FundamentalGroupoid.conj_eqToHom (p := Path.Homotopic.Quotient.mk (cellPathIn C j)) _ _).symm
 

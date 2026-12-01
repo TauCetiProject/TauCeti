@@ -107,18 +107,14 @@ def fiberHomologyToTwistedZeroChains (q : ℕ) (y : skeletonObj C 1) :
         (ModuleCat.of R R)).obj (p.fiber (y : B)) ⟶
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 0 :=
   (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (FundamentalGroupoid.mk (y : B))).inv ≫
-    LocalCoefficientSystem.ιTwistedHomology₀
-        (skeletonSystem C (serreFiberLocalSystemOn C R hp q) 1) y ≫
-      (skeletonPair C 0).twistedHomologyπ _ 0
+    twistedZeroCellChain C (serreFiberLocalSystemOn C R hp q) y
 
 /-- The class of a fibre homology class over a point `y` of the `0`-skeleton is the class in
 `H₀(X⁰, X⁻¹; Hq(F))` of the coefficient at `y`. -/
 lemma fiberHomologyToTwistedZeroChains_def (q : ℕ) (y : skeletonObj C 1) :
     fiberHomologyToTwistedZeroChains C R hp q y =
       (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (FundamentalGroupoid.mk (y : B))).inv ≫
-        LocalCoefficientSystem.ιTwistedHomology₀
-            (skeletonSystem C (serreFiberLocalSystemOn C R hp q) 1) y ≫
-          (skeletonPair C 0).twistedHomologyπ _ 0 :=
+        twistedZeroCellChain C (serreFiberLocalSystemOn C R hp q) y :=
   (rfl)
 
 variable (C) in
@@ -141,16 +137,8 @@ def serreZeroChainsIso (q : ℕ) :
 lemma fiberHomologyToTwistedZeroChains_eq_zero (q : ℕ) (y : skeletonObj C 1)
     (hy : (y : B) ∈ (skeletonLT C (0 : ℕ∞) : Set B)) :
     fiberHomologyToTwistedZeroChains C R hp q y = 0 := by
-  let y' : (skeletonPair C 0).snd := ⟨y, hy⟩
-  have h := LocalCoefficientSystem.ιTwistedHomology₀_homologyMap
-    (skeletonSystem C (serreFiberLocalSystemOn C R hp q) (0 + 1)) (skeletonPair C 0).map y'
-  rw [fiberHomologyToTwistedZeroChains_def]
-  -- `skeletonSystem C _ 1` and `skeletonSystem C _ (0 + 1)` agree only up to unfolding, so the goal
-  -- is not type-correct at instance transparency and `rw` cannot reassociate; the composites are
-  -- matched by unification.
-  refine (congrArg (_ ≫ ·) ((congrArg (· ≫ _) h.symm).trans ((Category.assoc _ _ _).trans
-    (congrArg (_ ≫ ·) ((skeletonPair C 0).twistedHomologyMap_comp_twistedHomologyπ _ 0))))).trans ?_
-  exact (congrArg (_ ≫ ·) comp_zero).trans comp_zero
+  rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_eq_zero C _ y hy]
+  exact comp_zero
 
 variable (C) in
 /-- Through `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); R) ≅ H₀(X⁰, X⁻¹; Hq(F))`, the class of a fibre homology class
@@ -166,6 +154,7 @@ theorem fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom
       fiberHomologyToTwistedZeroChains_eq_zero R hp q y h]
   · obtain rfl : y = zeroCellCenter C k :=
       Subtype.ext (hz.symm.trans (congrArg (map 0 k) (Subsingleton.elim _ _)))
+    rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
     exact (isColimitCofanFiberHomologyToPreimageSkeletonZero C R hp q
       ).comp_coconePointUniqueUpToIso_hom _ ⟨k⟩
 
@@ -224,14 +213,10 @@ private lemma twistedCellularDifferential_zero_eq :
       ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(-1 : ℝ)| = 1)⟩,
     fiberHomologyToPreimageSkeletonZero_comp_serreZeroChainsIso_hom C R hp q
       ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(1 : ℝ)| = 1)⟩]
-  erw [Preadditive.comp_sub, twistedZeroCellChain_def, twistedZeroCellChain_def]
+  erw [Preadditive.comp_sub]
   rw [fiberHomologyToTwistedZeroChains_def, fiberHomologyToTwistedZeroChains_def]
-  -- Both classes over the end points are the classes of the coefficients in `H₀(X⁰, X⁻¹; Hq(F))`.
-  -- At `χⱼ(-1)` the two sides agree by `rfl`: after unfolding `twistedZeroCellChain` and
-  -- `fiberHomologyToTwistedZeroChains`, both are the same fibre identification followed by
-  -- `ιTwistedHomology₀` at that point of the `0`-skeleton, presented once as a point of `C` with a
-  -- membership proof and once as a point of `skeletonObj C 1`; the two presentations agree up to
-  -- subtype eta. At `χⱼ(1)` the transport is moved from `C` to the base.
+  -- Both classes over the end points are the classes of the coefficients in `H₀(X⁰, X⁻¹; Hq(F))`:
+  -- at `χⱼ(-1)` the two sides agree, and at `χⱼ(1)` the transport is moved from `C` to the base.
   exact congrArg₂ (· - ·) rfl ((Category.assoc _ _ _).symm.trans
     ((congrArg (· ≫ _) (serreFiberLocalSystemOn_map_cellPathIn j R hp q)).trans
       (Category.assoc _ _ _)))

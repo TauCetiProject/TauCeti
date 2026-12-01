@@ -41,8 +41,6 @@ cellular complex of the circle with local coefficients
 
 ## Main definitions
 
-* `TauCeti.twistedZeroCellChain C L x hx`: the class in `H₀(X⁰, X⁻¹; L)` of a coefficient over a
-  point `x` of the `0`-skeleton.
 * `TauCeti.twistedOneCellChain C L j`: a coefficient over the end point `χⱼ(-1)`, read as a
   cellular `1`-chain on the cell `j`.
 * `TauCeti.isColimitCofanTwistedOneCellChain`: the cellular `1`-chains are the direct sum of these
@@ -129,19 +127,6 @@ end CharacteristicMap
 
 section Edge
 
-/-- **The class of a coefficient over a point `x` of the `0`-skeleton** in the cellular chain
-group `H₀(X⁰, X⁻¹; L)`. -/
-def twistedZeroCellChain (x : C) (hx : (x : X) ∈ (skeletonLT C ((1 : ℕ) : ℕ∞) : Set X)) :
-    L.obj (FundamentalGroupoid.mk x) ⟶ twistedCellularChainGroup C L 0 :=
-  LocalCoefficientSystem.ιTwistedHomology₀ (skeletonSystem C L 1) ⟨x, hx⟩ ≫
-    (skeletonPair C 0).twistedHomologyπ (skeletonSystem C L (0 + 1)) 0
-
-lemma twistedZeroCellChain_def (x : C) (hx : (x : X) ∈ (skeletonLT C ((1 : ℕ) : ℕ∞) : Set X)) :
-    twistedZeroCellChain C L x hx =
-      LocalCoefficientSystem.ιTwistedHomology₀ (skeletonSystem C L 1) ⟨x, hx⟩ ≫
-        (skeletonPair C 0).twistedHomologyπ (skeletonSystem C L (0 + 1)) 0 :=
-  (rfl)
-
 /-- The identification of the fibre of the pulled-back local system at the centre of `D¹` with
 the fibre of `L` over the end point `χⱼ(-1)` of a `1`-cell, by transport along the cell from the
 centre to `-e₀`. -/
@@ -188,33 +173,31 @@ private lemma twistedOneCellChain_def (j : cell C 1) :
 at an end point `s` of `D¹` that the characteristic map sends to the point `y` of the
 `0`-skeleton, is transport in `C` along the image of the path class from the centre, followed by
 the class of the coefficient over `y`. -/
-private lemma pullback_map_comp_ιTwistedHomology₀_eq (j : cell C 1) (s : TopCat.diskBoundary.{w} 1)
-    (x : C) (hx : (x : X) ∈ (skeletonLT C ((1 : ℕ) : ℕ∞) : Set X))
-    (hy : characteristicCellMapIn C j ((diskBoundaryPair.{w} 1).map s) = x)
+private lemma pullback_map_comp_twistedZeroCellChain_eq (j : cell C 1)
+    (s : TopCat.diskBoundary.{w} 1) (y : skeletonObj C 1)
+    (hy : characteristicCellMapIn C j ((diskBoundaryPair.{w} 1).map s) =
+      ⟨y, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y.property⟩)
     (δ : FundamentalGroupoid.mk (diskCenter.{w} 1) ⟶
       FundamentalGroupoid.mk ((diskBoundaryPair.{w} 1).map s)) :
     ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
           (skeletonSystem C L (1 + 1))).map δ ≫
         (TopPair.subspaceSystemPullbackIso (characteristicCellPairMap C j)
           (skeletonSystem C L (1 + 1))).hom.app (FundamentalGroupoid.mk s) ≫
-        LocalCoefficientSystem.ιTwistedHomology₀ (skeletonSystem C L 1)
-            (TopPair.Hom.snd (characteristicCellPairMap C j) s) ≫
-          (skeletonPair C 0).twistedHomologyπ _ 0 =
+        twistedZeroCellChain C L (TopPair.Hom.snd (characteristicCellPairMap C j) s) =
       L.map ((FundamentalGroupoid.map (characteristicCellMapIn C j)).map δ ≫
           eqToHom (congrArg FundamentalGroupoid.mk hy)) ≫
-        twistedZeroCellChain C L x hx := by
-  have hs : TopPair.Hom.snd (characteristicCellPairMap C j) s = ⟨x, hx⟩ :=
+        twistedZeroCellChain C L y := by
+  have hs : TopPair.Hom.snd (characteristicCellPairMap C j) s = y :=
     Subtype.ext ((congrArg Subtype.val
       (TopPair.Hom.w_apply (characteristicCellPairMap C j) s)).trans (congrArg Subtype.val hy))
-  rw [map_pullback_characteristicCellPairMap, twistedZeroCellChain_def]
+  rw [map_pullback_characteristicCellPairMap]
   -- The pulled-back systems on `D¹` and `S⁰` are presented on the spaces of the disk pair and the
   -- subspace system on the `0`-skeleton is `skeletonSystem C L 1` only up to unfolding, so the
   -- goal is not type-correct at reducible transparency and the fibrewise lemmas are matched by
   -- `erw`.
   erw [Functor.map_comp_assoc, eqToHom_map, TopPair.subspaceSystemPullbackIso_hom_app,
-    ← LocalCoefficientSystem.eqToHom_comp_ιTwistedHomology₀ _ hs]
-  exact congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans
-    (eqToHom_trans_assoc _ _ _))
+    ← eqToHom_comp_twistedZeroCellChain C L hs]
+  exact congrArg (_ ≫ ·) (eqToHom_trans_assoc _ _ _)
 
 /-- **The cellular differential of a `1`-cell with local coefficients is the transport difference
 along the cell.** A coefficient `a` over the end point `χⱼ(-1)` of the `1`-cell `j`, read as a
@@ -222,16 +205,17 @@ cellular `1`-chain, has boundary the class of `a` at `χⱼ(-1)` minus the class
 transport `τⱼ a` along the path of the cell. -/
 theorem twistedOneCellChain_comp_twistedCellularDifferential_zero (j : cell C 1) :
     twistedOneCellChain C L j ≫ twistedCellularDifferential C L 0 =
-      twistedZeroCellChain C L _ (map_mem_skeletonLT_one C j (by norm_num)) -
+      twistedZeroCellChain C L ⟨map 1 j fun _ ↦ -1, map_mem_skeletonLT_one C j (by norm_num)⟩ -
         L.map (Path.Homotopic.Quotient.mk (cellPathIn C j)) ≫
-          twistedZeroCellChain C L _ (map_mem_skeletonLT_one C j (by norm_num)) := by
+          twistedZeroCellChain C L
+            ⟨map 1 j fun _ ↦ 1, map_mem_skeletonLT_one C j (by norm_num)⟩ := by
   rw [twistedOneCellChain_def, Category.assoc, Category.assoc,
     twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero C L j
       (diskPathClass _) (diskPathClass _),
-    pullback_map_comp_ιTwistedHomology₀_eq C L j sphereMinus _
-      (map_mem_skeletonLT_one C j (by norm_num)) (characteristicCellMapIn_sphereMinus C j),
-    pullback_map_comp_ιTwistedHomology₀_eq C L j spherePlus _
-      (map_mem_skeletonLT_one C j (by norm_num)) (characteristicCellMapIn_spherePlus C j),
+    pullback_map_comp_twistedZeroCellChain_eq C L j sphereMinus
+      ⟨_, map_mem_skeletonLT_one C j (by norm_num)⟩ (characteristicCellMapIn_sphereMinus C j),
+    pullback_map_comp_twistedZeroCellChain_eq C L j spherePlus
+      ⟨_, map_mem_skeletonLT_one C j (by norm_num)⟩ (characteristicCellMapIn_spherePlus C j),
     ← map_diskPathClass_comp_cellPathIn, ← Category.assoc, ← cellCenterIso_hom, Functor.map_comp,
     ← cellCenterIso_hom]
   -- The implicit objects of the goal still mention the pulled-back system on the disk pair, which
@@ -239,34 +223,28 @@ theorem twistedOneCellChain_comp_twistedCellularDifferential_zero (j : cell C 1)
   -- rewrites at default transparency.
   erw [Preadditive.comp_sub, Iso.inv_hom_id_assoc, Category.assoc, Iso.inv_hom_id_assoc]
 
-/-- The class of a coefficient depends only on the point: identifying the fibres over two equal
-points does not change its class in `H₀(X⁰, X⁻¹; L)`. -/
-@[reassoc]
-lemma eqToHom_comp_twistedZeroCellChain {x y : C} (h : x = y)
-    (hx : (x : X) ∈ (skeletonLT C ((1 : ℕ) : ℕ∞) : Set X))
-    (hy : (y : X) ∈ (skeletonLT C ((1 : ℕ) : ℕ∞) : Set X)) :
-    eqToHom (congrArg (fun z : C ↦ L.obj (FundamentalGroupoid.mk z)) h) ≫
-        twistedZeroCellChain C L y hy =
-      twistedZeroCellChain C L x hx := by
-  subst h
-  exact Category.id_comp _
-
 /-- **The cellular differential of a loop.** If both end points of a `1`-cell `j` are the point
-`x` of the `0`-skeleton, then a coefficient `a` over `x`, read as a cellular `1`-chain on `j`, has
-boundary the class at `x` of `a - T a`, where `T` is the monodromy of `L` around the loop
+`y` of the `0`-skeleton, then a coefficient `a` over `y`, read as a cellular `1`-chain on `j`, has
+boundary the class at `y` of `a - T a`, where `T` is the monodromy of `L` around the loop
 `TauCeti.cellPathIn C j`. -/
 theorem eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero (j : cell C 1)
-    (x : C) (hx : (x : X) ∈ (skeletonLT C ((1 : ℕ) : ℕ∞) : Set X))
-    (hm : map 1 j (fun _ ↦ -1) = (x : X)) (hp : map 1 j (fun _ ↦ 1) = (x : X)) :
-    eqToHom (congrArg (fun z : C ↦ L.obj (FundamentalGroupoid.mk z)) (Subtype.ext hm).symm) ≫
+    (y : skeletonObj C 1) (hm : map 1 j (fun _ ↦ -1) = (y : X))
+    (hp : map 1 j (fun _ ↦ 1) = (y : X)) :
+    eqToHom (congrArg (fun z : skeletonObj C 1 ↦ L.obj (FundamentalGroupoid.mk
+        (⟨z, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex z.property⟩ : C)))
+          (Subtype.ext hm : (⟨_, map_mem_skeletonLT_one C j (by norm_num)⟩ : skeletonObj C 1) =
+            y).symm) ≫
         twistedOneCellChain C L j ≫ twistedCellularDifferential C L 0 =
       (𝟙 _ - L.map (Path.Homotopic.Quotient.mk ((cellPathIn C j).cast
-          (Subtype.ext hm).symm (Subtype.ext hp).symm))) ≫
-        twistedZeroCellChain C L x hx := by
+          (Subtype.ext hm.symm :
+            (⟨y, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y.property⟩ : C) = _)
+          (Subtype.ext hp.symm :
+            (⟨y, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y.property⟩ : C) = _)))) ≫
+        twistedZeroCellChain C L y := by
   rw [twistedOneCellChain_comp_twistedCellularDifferential_zero, Preadditive.comp_sub,
-    Preadditive.sub_comp, eqToHom_comp_twistedZeroCellChain C L (Subtype.ext hm).symm hx,
+    Preadditive.sub_comp, eqToHom_comp_twistedZeroCellChain C L (Subtype.ext hm).symm,
     Category.id_comp, ← eqToHom_comp_twistedZeroCellChain C L
-      (Subtype.ext hp : (⟨_, map_const_mem_complex C j 1 (by norm_num)⟩ : C) = x) _ hx,
+      (Subtype.ext hp : (⟨_, map_mem_skeletonLT_one C j (by norm_num)⟩ : skeletonObj C 1) = y),
     Path.Homotopic.Quotient.mk_cast, ← FundamentalGroupoid.conj_eqToHom, Functor.map_comp,
     Functor.map_comp, eqToHom_map, eqToHom_map, Category.assoc, Category.assoc]
 
@@ -275,12 +253,11 @@ theorem eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero (
 /-- With a single `0`-cell `k`, the class of a coefficient over its centre is an isomorphism onto
 `H₀(X⁰, X⁻¹; L)`. -/
 instance isIso_twistedZeroCellChain_zeroCellCenter [Unique (cell C 0)] (k : cell C 0) :
-    IsIso (twistedZeroCellChain C L (ContinuousMap.inclusion
-      (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex (zeroCellCenter C k))
-        (zeroCellCenter C k).property) :=
-  (isColimitCofanιTwistedHomology₀ZeroCellCenter C L).isIso_ι_app_of_isTerminal ⟨k⟩
-    (IsTerminal.ofUniqueHom (fun _ ↦ Discrete.eqToHom (Subsingleton.elim _ _))
-      fun _ _ ↦ Subsingleton.elim _ _)
+    IsIso (twistedZeroCellChain C L (zeroCellCenter C k)) :=
+  twistedZeroCellChain_def C L _ ▸
+    (isColimitCofanιTwistedHomology₀ZeroCellCenter C L).isIso_ι_app_of_isTerminal ⟨k⟩
+      (IsTerminal.ofUniqueHom (fun _ ↦ Discrete.eqToHom (Subsingleton.elim _ _))
+        fun _ _ ↦ Subsingleton.elim _ _)
 
 /-- **The cellular `1`-chains with local coefficients are the coproduct of the fibres over the
 tails of the `1`-cells.** The maps `TauCeti.twistedOneCellChain C L j` exhibit `H₁(X¹, X⁰; L)` as
