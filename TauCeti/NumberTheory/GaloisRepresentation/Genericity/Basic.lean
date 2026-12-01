@@ -73,6 +73,8 @@ This file sets up these conditions at three levels.
 * `Matrix.isGenericAt_diagonal_iff`: a diagonal matrix is generic exactly when its diagonal is.
 * `MonoidHom.isGenericAt_iff_of_inv_mul_mem`: independence of the Frobenius lift.
 * `MonoidHom.isGenericAt_inv_iff`: arithmetic and geometric Frobenius give the same condition.
+* `MonoidHom.isStronglyGenericAt_conj_source`: simultaneously conjugating inertia and Frobenius
+  in the source preserves strong genericity.
 
 ## References
 
@@ -628,6 +630,20 @@ theorem isStronglyGenericAt_conj (P : GL n K) :
     ((MulAut.conj P : GL n K →* GL n K).comp ρ).IsStronglyGenericAt I frob q ↔
       ρ.IsStronglyGenericAt I frob q := by
   simp only [isStronglyGenericAt_iff_and, isGenericAt_conj]
+
+/-- Conjugating both the subgroup and the Frobenius lift in the source preserves and reflects
+strong genericity. -/
+theorem isStronglyGenericAt_conj_source (γ : G) :
+    ρ.IsStronglyGenericAt (I.map (MulAut.conj γ)) (γ * frob * γ⁻¹) q ↔
+      ρ.IsStronglyGenericAt I frob q := by
+  rw [isStronglyGenericAt_iff, isStronglyGenericAt_iff]
+  apply and_congr
+  · simpa only [Subgroup.Normal.map_conj_eq] using
+      (Subgroup.map_le_map_iff_of_injective (f := (MulAut.conj γ : G →* G))
+        (MulAut.conj γ).injective (H := I) (K := ρ.ker))
+  · simpa only [_root_.map_mul, _root_.map_inv, Matrix.GeneralLinearGroup.coe_mul,
+      Matrix.GeneralLinearGroup.coe_inv] using
+      (Matrix.isStronglyGenericAt_units_conj (A := (ρ frob : Matrix n n K)) (q := q) (ρ γ))
 
 /-- When `ρ frob` is diagonal, genericity is the triviality of `I` together with genericity of
 the diagonal entries. -/

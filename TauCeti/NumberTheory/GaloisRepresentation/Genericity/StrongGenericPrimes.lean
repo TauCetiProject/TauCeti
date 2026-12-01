@@ -96,16 +96,10 @@ theorem isStrongGenericAt_iff_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
   rw [isStrongGenericAt_iff]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ h Q σ hσ, fun h P _ _ τ hτ ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup v.asIdeal Q P Gal(L/F)
-  have hI : P.inertia Gal(L/F) ≤ r.ker := by
-    rw [← hγ, Ideal.inertia_smul, ← Subgroup.Normal.map_conj_eq r.ker γ]
-    exact Subgroup.map_mono h.le_ker
   have hgen : r.IsStronglyGenericAt (P.inertia Gal(L/F)) (γ * σ * γ⁻¹)
       (absNorm v.asIdeal) := by
-    refine isStronglyGenericAt_iff.mpr ⟨hI, ?_⟩
-    have hgen' := (isStronglyGenericAt_conj (ρ := r) (r γ)).mpr h
-    rw [map_mul, map_mul, map_inv]
-    simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply] using
-      (isStronglyGenericAt_iff.mp hgen').2
+    rw [← hγ, Ideal.inertia_smul]
+    exact (isStronglyGenericAt_conj_source γ).mpr h
   have hconj := hγ ▸ hσ.conj γ
   exact (isStronglyGenericAt_iff_of_mul_inv_mem (hconj.mul_inv_mem_inertia hτ)).mp hgen
 
