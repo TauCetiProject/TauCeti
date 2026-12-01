@@ -152,7 +152,6 @@ theorem norm_jetOperator_cutoffL_sub_le {G N : ℝ × ℝ → V × V × V →L[�
   set v := (x : Lp (V × V × V) p stripMeasure) z
   have hβζ : ζ z = β z.1 • N z v := by rw [h₅, h₄]
   have hd0 : 0 ≤ d := (abs_nonneg _).trans (hd 0)
-  have hsv : ‖sSlot V v‖ ≤ ‖v‖ := by simp [Prod.norm_def]
   have key : G z (cutoffCoeff V β z v) - β z.1 • N z v =
       β z.1 • (G z - N z) v + deriv β z.1 • G z (sSlot V v) := by
     simp only [cutoffCoeff_def, add_apply, smul_apply,
@@ -170,8 +169,9 @@ theorem norm_jetOperator_cutoffL_sub_le {G N : ℝ × ℝ → V × V × V →L[�
               (mul_le_mul_of_nonneg_right (h₇ hβ0) (norm_nonneg v))) (norm_nonneg _) zero_le_one
         _ = ε * ‖v‖ := one_mul _
   · calc |deriv β z.1| * ‖G z (sSlot V v)‖ ≤ d * (B * ‖v‖) :=
-          mul_le_mul (hd _) (((G z).le_opNorm _).trans (mul_le_mul h₆ hsv (norm_nonneg _)
-            ((norm_nonneg _).trans h₆))) (norm_nonneg _) hd0
+          mul_le_mul (hd _) (((G z).le_opNorm _).trans
+            (mul_le_mul h₆ (norm_sSlot_apply_le v) (norm_nonneg _) ((norm_nonneg _).trans h₆)))
+            (norm_nonneg _) hd0
       _ = d * B * ‖v‖ := by ring
 
 /-- The error of one piece of the spliced inverse: let `Q` be a right inverse of the stabilized

@@ -65,21 +65,13 @@ theorem contDiffOn_spectralFunction (h : IsAdmissiblePair Γ f) :
     ContDiffOn ℝ 1 (fun B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦
       f B.property.isHermitian.eigenvalues₀)
       {B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | B.property.isHermitian.eigenvalues₀ ∈ Γ} := by
-  classical
-  -- The extension of `f` by `0` off `Γ` is symmetric on all of `ℝⁿ`.
-  set g : (Fin (Fintype.card ι) → ℝ) → ℝ := fun μ ↦ if μ ∈ Γ then f μ else 0 with hg_def
-  have hg (σ : Equiv.Perm (Fin (Fintype.card ι))) (μ : Fin (Fintype.card ι) → ℝ) :
-      g (μ ∘ σ) = g μ := by
-    by_cases hμ : μ ∈ Γ
-    · simp [hg_def, hμ, h.isAdmissibleCone.comp_perm_mem σ hμ, h.apply_comp_perm σ hμ]
-    · have hμσ : μ ∘ σ ∉ Γ := fun h' ↦ hμ (by
-        simpa [Function.comp_assoc] using h.isAdmissibleCone.comp_perm_mem σ.symm h')
-      simp [hg_def, hμ, hμσ]
-  have hgC : ContDiffOn ℝ 1 g Γ := h.contDiffOn.congr fun μ hμ ↦ by simp [hg_def, hμ]
-  exact ((Matrix.contDiffOn_spectralFunction_iff hg h.isAdmissibleCone.isOpen
-    fun σ μ hμ ↦ h.isAdmissibleCone.comp_perm_mem σ hμ).2 hgC).congr fun B hB ↦ by
-      simp only [Set.mem_ofPred_eq] at hB
-      simp [hg_def, hB]
+  have hgC : ContDiffOn ℝ 1 (Γ.indicator f) Γ :=
+    h.contDiffOn.congr fun μ hμ ↦ Set.indicator_of_mem hμ f
+  exact ((Matrix.contDiffOn_spectralFunction_iff h.indicator_apply_comp_perm
+    h.isAdmissibleCone.isOpen (fun σ _ hμ ↦ h.isAdmissibleCone.comp_perm_mem σ hμ)).2 hgC).congr
+    fun B hB ↦ by
+      have hμ : B.property.isHermitian.eigenvalues₀ ∈ Γ := hB
+      exact (Set.indicator_of_mem hμ f).symm
 
 /-- **Ellipticity of the operator**: the gradient `∇F_f(A)` of the operator of an admissible pair
 is positive definite at every Hermitian `A` with `λ(A) ∈ Γ`. -/

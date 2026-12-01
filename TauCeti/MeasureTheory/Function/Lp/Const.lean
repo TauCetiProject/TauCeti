@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -27,6 +28,9 @@ Over a Dirac measure `Measure.dirac x₀`, every element of `Lp E p (Measure.dir
 constant class `Lp.const p (Measure.dirac x₀) c`, with no singleton-measurability assumption on
 the domain.
 
+On a nonzero measure space, constant functions whose values are uniformly separated have no
+subsequence converging in `Lᵖ`, `p ≠ 0`, since their `Lᵖ` distances are bounded below.
+
 It also records that the constant class `t / (1 - t)` has `Lᵖ` norm tending to infinity as
 `t → 1⁻`, for every finite nonzero measure. This is the check that the family of real
 Cauchy–Riemann operators `\bar∂ + t / (1 - t)` has unbounded zeroth-order term, so it does not
@@ -41,6 +45,8 @@ extend continuously to `t = 1`.
   a constant.
 * `MeasureTheory.Lp.exists_eq_const_dirac`: over a Dirac measure, every `Lᵖ` class is a constant
   class `Lp.const`.
+* `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
+  subsequence converging in `Lᵖ`.
 * `MeasureTheory.Measure.tendsto_norm_lpConst_div_one_sub`: the constant class `t / (1 - t)` is
   unbounded in `Lᵖ` as `t → 1⁻`.
 -/
@@ -116,6 +122,28 @@ theorem eLpNorm_sub_const_restrict_le_liminf {Ω : Set α} {f : α → F}
     ((aestronglyMeasurable_indicator_iff hΩ).2 (hf.sub aestronglyMeasurable_const))
     (ae_of_all _ hptw)).trans_eq ?_
   simp only [hgdef, eLpNorm_indicator_eq_eLpNorm_restrict (hV _).nullMeasurableSet]
+
+omit [IsFiniteMeasure μ] in
+/-- If the points `x n` are pairwise at distance at least `δ > 0`, no subsequence of the constant
+functions `t ↦ x n` converges in `Lᵖ(μ)`, for any nonzero measure `μ` and `p ≠ 0`. -/
+theorem not_exists_tendsto_eLpNorm_const_sub [NeZero μ] (hp : p ≠ 0) {δ : ℝ} (hδ : 0 < δ)
+    {x : ℕ → F} (hx : Pairwise fun m n ↦ δ ≤ ‖x m - x n‖) :
+    ¬ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : α → F,
+      Tendsto (fun n ↦ eLpNorm (fun t ↦ x (φ n) - g t) p μ) atTop (𝓝 0) := by
+  rintro ⟨φ, hφ, g, hg⟩
+  -- Consecutive terms of the subsequence stay `δ * μ univ ^ (1 / p)` apart in `Lᵖ`.
+  have hc : ENNReal.ofReal δ * μ Set.univ ^ (1 / p.toReal) ≠ 0 := by
+    simp [ENNReal.rpow_eq_zero_iff, NeZero.ne μ, hδ]
+  have hle (n : ℕ) : ENNReal.ofReal δ * μ Set.univ ^ (1 / p.toReal) ≤
+      eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ := by
+    rw [eLpNorm_const _ hp (NeZero.ne μ), ← ofReal_norm]
+    gcongr
+    exact hx (hφ.injective.ne (Nat.lt_succ_self n).ne)
+  have hlim : Tendsto (fun n ↦ eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ) atTop
+      (𝓝 0) :=
+    (tendsto_eLpNorm_sub_prod_of_tendsto_eLpNorm_sub (f := fun n _ ↦ x (φ n)) hg).comp
+      (tendsto_id.prodMk (tendsto_add_atTop_nat 1))
+  exact hc (nonpos_iff_eq_zero.1 (ge_of_tendsto hlim (Eventually.of_forall hle)))
 
 end TauCeti
 

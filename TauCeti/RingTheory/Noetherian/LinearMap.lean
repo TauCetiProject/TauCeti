@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Noetherian.Basic
-import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Module.LinearMap.Finite
 
 /-!
 # Linear maps into Noetherian modules
@@ -69,12 +69,8 @@ variable {R A P M : Type*} [Ring R] [Semiring A]
 action commutes with `A`, the `R`-module of `A`-linear maps `P → M` is Noetherian. -/
 instance isNoetherian_linearMap_of_finite [Module.Finite A P] [IsNoetherian R M] :
     IsNoetherian R (P →ₗ[A] M) := by
-  -- Precomposition with a surjection `A ^ n → P` embeds the maps `P → M` into `M ^ n`.
-  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' A P
-  exact isNoetherian_of_injective
-    ((LinearEquiv.piRing A M (Fin n) R).toLinearMap ∘ₗ LinearMap.lcomp R M π)
-    ((LinearEquiv.piRing A M (Fin n) R).injective.comp
-      (LinearMap.lcomp_injective_of_surjective π hπ))
+  obtain ⟨n, f, hf⟩ := exists_injective_linearMap_pi_of_finite R A P M
+  exact isNoetherian_of_injective f hf
 
 end LinearMap
 
