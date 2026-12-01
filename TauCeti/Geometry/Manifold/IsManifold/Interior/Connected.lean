@@ -62,9 +62,7 @@ private theorem exists_nhds_isPreconnected_inter_interior_of_chart
       have hs := e.map_target (hT hz)
       have he := e.right_inv (hT hz)
       exact ⟨⟨hs, by simpa only [mem_preimage, he] using hz.1⟩,
-        (hInterior _ hs).2 (by
-          rw [show extChartAt I x (e.symm z) = z from he]
-          exact hz.2)⟩
+        (hInterior _ hs).2 (by simpa only [e, he] using hz.2)⟩
     · rintro ⟨⟨hy, hyB⟩, hyI⟩
       exact ⟨e y, ⟨hyB, (hInterior y hy).1 hyI⟩, e.left_inv hy⟩
   refine ⟨U, hU, ?_⟩
@@ -112,11 +110,8 @@ theorem isPreconnected_interior
     [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
     {n : ℕ∞ω} [IsManifold I n M]
     [PreconnectedSpace M] (hn : n ≠ 0) : IsPreconnected (I.interior M) :=
-  isPreconnected_interior_of_chart (I.dense_interior hn) fun x y hy ↦
-    (I.isInteriorPoint_iff_of_mem_atlas hn (chart_mem_atlas H x)
-      (by rwa [← extChartAt_source I])).trans
-      ((extChartAt_target_eventuallyEqSet_of_mem
-        ((extChartAt I x).map_source hy)).mem_interior_iff)
+  isPreconnected_interior_of_chart (I.dense_interior hn) fun _ _ ↦
+    I.mem_interior_iff_extChartAt_mem_interior_range hn
 
 /-- **The interior of a topological manifold with corners is dense.** On a charted space modelled
 with corners on a finite-dimensional space, no smoothness is needed: every chart detects interior
@@ -125,21 +120,9 @@ theorem dense_interior_of_finiteDimensional
     {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
     [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H} :
-    Dense (I.interior M) := by
-  intro x
-  have hx := (continuousAt_extChartAt_symm (I := I) x).continuousWithinAt.mem_closure_image
-    (extChartAt_target_subset_closure_interior (mem_extChartAt_target (I := I) x))
-  rw [(extChartAt I x).left_inv (mem_extChartAt_source x)] at hx
-  refine closure_mono ?_ hx
-  rintro y ⟨z, hz, rfl⟩
-  have hz' := interior_subset hz
-  have hsrc : (extChartAt I x).symm z ∈ (chartAt H x).source := by
-    simpa only [extChartAt_source] using (extChartAt I x).map_target hz'
-  apply (I.isInteriorPoint_iff_mem_interior_range_of_finiteDimensional hsrc).2
-  have h := (extChartAt I x).right_inv hz'
-  rw [extChartAt_coe, Function.comp_apply] at h
-  rw [h]
-  exact interior_mono (extChartAt_target_subset_range x) hz
+    Dense (I.interior M) :=
+  dense_interior_of_chart fun _ _ ↦
+    I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
 
 /-- **The interior of a preconnected topological manifold with corners is preconnected.** On a
 charted space modelled with corners on a finite-dimensional space, no smoothness is needed: every
@@ -149,9 +132,7 @@ theorem isPreconnected_interior_of_finiteDimensional
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
     [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
     [PreconnectedSpace M] : IsPreconnected (I.interior M) :=
-  isPreconnected_interior_of_chart dense_interior_of_finiteDimensional fun x y hy ↦ by
-    rw [extChartAt_source] at hy
-    rw [extChartAt_coe, Function.comp_apply]
-    exact I.isInteriorPoint_iff_mem_interior_range_of_finiteDimensional hy
+  isPreconnected_interior_of_chart dense_interior_of_finiteDimensional fun _ _ ↦
+    I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
 
 end ModelWithCorners

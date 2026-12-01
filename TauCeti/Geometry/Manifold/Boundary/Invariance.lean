@@ -33,8 +33,10 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
 * `ModelWithCorners.isInteriorPoint_iff_mem_interior_range_of_finiteDimensional` and
   `ModelWithCorners.isBoundaryPoint_iff_mem_frontier_range_of_finiteDimensional`: any chart
   around a point, in the atlas or not, detects whether it is an interior or a boundary point.
-* `ModelWithCorners.mem_boundary_iff_mem_frontier_range_of_finiteDimensional`: the same for
-  membership in the boundary set `I.boundary M`.
+* `ModelWithCorners.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional` and
+  `ModelWithCorners.mem_boundary_iff_mem_frontier_range_of_finiteDimensional`: the same for the
+  extended preferred chart and the interior set `I.interior M`, and for membership in the
+  boundary set `I.boundary M`.
 * `ModelWithCorners.isOpen_interior_of_finiteDimensional`,
   `ModelWithCorners.isClosed_boundary_of_finiteDimensional`: the interior is open and the boundary
   is closed.
@@ -188,6 +190,18 @@ theorem isInteriorPoint_iff_mem_interior_range_of_finiteDimensional [FiniteDimen
     {e : OpenPartialHomeomorph M H} {x : M} (hx : x ∈ e.source) :
     I.IsInteriorPoint x ↔ I (e x) ∈ interior (range I) := by
   rw [e.isInteriorPoint_iff I I rfl hx, isInteriorPoint_iff_mem_interior_range_self]
+
+/-- On a charted space modelled with corners on a finite-dimensional space, the extended preferred
+chart at `x` reads a point `y` of its source in the interior of the range of the model exactly
+when `y` is an interior point. This is
+`ModelWithCorners.isInteriorPoint_iff_mem_interior_range_of_finiteDimensional`, stated for the
+extended chart and the interior set `I.interior M`. -/
+theorem mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
+    [FiniteDimensional 𝕜 E] {x y : M} (hy : y ∈ (extChartAt I x).source) :
+    y ∈ I.interior M ↔ extChartAt I x y ∈ interior (range I) := by
+  rw [extChartAt_source] at hy
+  rw [extChartAt_coe, Function.comp_apply]
+  exact isInteriorPoint_iff_mem_interior_range_of_finiteDimensional hy
 
 /-- **Chart independence of boundary points.** On a charted space modelled with corners on a
 finite-dimensional space, every chart around `x`, in the atlas or not, detects whether `x` is a
