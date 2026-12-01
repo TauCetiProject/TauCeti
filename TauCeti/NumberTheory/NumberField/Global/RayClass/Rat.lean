@@ -457,6 +457,20 @@ theorem mem_support_rat_iff {𝔪 : Modulus ℚ} {v : HeightOneSpectrum (𝓞 �
     rw [Modulus.mem_support_iff, ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart,
       Ideal.dvd_span_singleton, Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd]
 
+/-- Over `ℚ`, the exponent of a finite place in a modulus is the multiplicity of the
+corresponding rational prime in the norm of the modulus's finite part. -/
+theorem Modulus.exponent_eq_factorization_absNorm (𝔪 : Modulus ℚ)
+    (v : HeightOneSpectrum (𝓞 ℚ)) :
+    𝔪.exponent v = (Ideal.absNorm 𝔪.finitePart).factorization (Ideal.absNorm v.asIdeal) := by
+  refine eq_of_forall_le_iff fun k ↦ ?_
+  rw [← 𝔪.pow_dvd_finitePart_iff_le_exponent,
+    ← (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v).pow_dvd_iff_le_factorization (NeZero.ne _)]
+  conv_lhs =>
+    rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart,
+      ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self v.asIdeal,
+      Ideal.span_singleton_pow, Ideal.span_singleton_dvd_span_singleton_iff_dvd,
+      ← Nat.cast_pow, NumberField.RingOfIntegers.natCast_dvd_natCast]
+
 /-- Mapping height-one primes of `𝓞 ℚ` to their absolute norms identifies the support of `𝔪` with
 the prime factors of `Ideal.absNorm 𝔪.finitePart`. -/
 -- Not a `simp` lemma: `Rat.HeightOneSpectrum.absNorm_asIdeal` rewrites the LHS.
