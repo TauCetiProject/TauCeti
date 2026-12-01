@@ -699,36 +699,29 @@ theorem isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff
         (H1 L₀ L₁).subtypeL).IsFredholm ∧
       ((jetOperator 2 stripMeasure (cauchyRiemannAddJetCoeff J A)).comp
         (H1 L₀ L₁).subtypeL).index = 0 := by
-  obtain ⟨M, hM⟩ : ∃ M : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V,
-      M = fun τ ↦ cauchyRiemannAddJetCoeff J (τ • A) := ⟨_, rfl⟩
+  set M : ℝ → ℝ × ℝ → V × V × V →L[ℝ] V := fun τ ↦ cauchyRiemannAddJetCoeff J (τ • A) with hM
   have hτA (τ : ℝ) : Continuous (τ • A) := continuous_const.smul hA
   have hτAT (τ : ℝ) (z : ℝ × ℝ) (hz : T < |z.1|) : (τ • A) z = 0 := by
     simp [hAT z hz]
   obtain ⟨B, hB0, hB⟩ := exists_forall_mem_strip_norm_le hA hAT
-  have hMm (τ : ℝ) : MemLp (M τ) ∞ stripMeasure := by
-    rw [hM]
-    exact memLp_cauchyRiemannAddJetCoeff (hτA τ) (hτAT τ)
+  have hMm (τ : ℝ) : MemLp (M τ) ∞ stripMeasure :=
+    memLp_cauchyRiemannAddJetCoeff (hτA τ) (hτAT τ)
   -- The coefficient fields depend on `τ` in `L^∞` with Lipschitz constant `B`.
   have hcont (x : ℝ) (_ : x ∈ Icc (0 : ℝ) 1) :
-      Tendsto (fun y ↦ eLpNorm (M y - M x) ∞ stripMeasure) (𝓝[Icc 0 1] x) (𝓝 0) := by
-    exact tendsto_eLpNorm_sub_of_dist_le (M := M) (x := x) (B := B) (s := Icc 0 1)
-      (fun y ↦ ((hMm y).sub (hMm x)).aestronglyMeasurable) fun y z hz ↦ by
-        rw [hM]
-        exact dist_cauchyRiemannAddJetCoeff_smul_le hB0 hB x y hz
-  obtain ⟨hF, hindex⟩ := isFredholm_and_index_eq_of_hasSemiFredholmEstimate (M := M)
-    isPreconnected_Icc (fun τ _ ↦ hMm τ) hcont
-    (fun τ _ ↦ by
-      simp only [hM]
-      exact (exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff hg hL₀.isIsotropic
-        hL₁.isIsotropic hL (hτA τ) (hτAT τ)).elim fun C hC ↦ ⟨C, T, hC⟩)
-    (x₀ := 0) (x := 1) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
-    (by
-      simp only [hM, zero_smul, cauchyRiemannAddJetCoeff_zero]
-      exact (isInvertible_cauchyRiemann hg hL₀ hL₁ hL).isFredholm)
+      Tendsto (fun y ↦ eLpNorm (M y - M x) ∞ stripMeasure) (𝓝[Icc 0 1] x) (𝓝 0) :=
+    tendsto_eLpNorm_sub_of_dist_le (M := M) (x := x) (B := B) (s := Icc 0 1)
+      (fun y ↦ ((hMm y).sub (hMm x)).aestronglyMeasurable) fun y z hz ↦
+        dist_cauchyRiemannAddJetCoeff_smul_le hB0 hB x y hz
+  -- At `τ = 0` the operator is the invertible Cauchy--Riemann operator.
   have h0 : (jetOperator 2 stripMeasure (M 0)).comp (H1 L₀ L₁).subtypeL =
       cauchyRiemann J L₀ L₁ := by
-    simp only [hM, zero_smul, cauchyRiemannAddJetCoeff_zero]
-    rw [cauchyRiemann]
+    simp only [hM, zero_smul, cauchyRiemannAddJetCoeff_zero, cauchyRiemann]
+  obtain ⟨hF, hindex⟩ := isFredholm_and_index_eq_of_hasSemiFredholmEstimate (M := M)
+    isPreconnected_Icc (fun τ _ ↦ hMm τ) hcont
+    (fun τ _ ↦ (exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff hg hL₀.isIsotropic
+        hL₁.isIsotropic hL (hτA τ) (hτAT τ)).elim fun C hC ↦ ⟨C, T, hC⟩)
+    (x₀ := 0) (x := 1) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
+    (h0 ▸ (isInvertible_cauchyRiemann hg hL₀ hL₁ hL).isFredholm)
   rw [h0] at hindex
   simp only [hM, one_smul] at hF hindex
   exact ⟨hF, hindex.trans (ContinuousLinearMap.index_eq_zero_of_bijective _
