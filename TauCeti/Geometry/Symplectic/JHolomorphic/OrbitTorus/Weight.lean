@@ -357,7 +357,8 @@ theorem coverTwistSign_orbitTorusTwistSign (hdet : P.det = 1) {H : AddSubgroup (
         φ (f (0, 1))} := by
     rw [← AddEquiv.coe_toEquiv, Equiv.image_eq_preimage_symm]
     ext χ
-    simp [χ.domRestrict_eq_iff_of_addEquiv_prod_int f hf₁ hf₂, e]
+    obtain ⟨q, rfl⟩ := e.surjective χ
+    simp [AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int _ f, hf₁, hf₂, e, zsmul_eq_mul]
   classical
   rw [coverTwistSign_def, hset, finprod_mem_image e.injective.injOn, finprod_mem_eq_toFinset_prod,
     Set.toFinset_ofPred]
