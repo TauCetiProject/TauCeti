@@ -23,7 +23,7 @@ defined there. Every `C^{k+1}` diffeomorphism is a `C^{k,α}` diffeomorphism for
 (`Diffeomorph.toHolderDiffeomorph`).
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 open scoped ContDiff Manifold NNReal
 
@@ -63,7 +63,7 @@ variable (e : HolderDiffeomorph I J M N k α)
 
 /-- The coercion of the underlying diffeomorphism is the coercion of the `C^{k,α}`
 diffeomorphism. -/
-@[simp] theorem coe_toDiffeomorph : ⇑e.toDiffeomorph = e := rfl
+@[simp] theorem coe_toDiffeomorph : ⇑e.toDiffeomorph = e := (rfl)
 
 /-- The underlying diffeomorphism determines a `C^{k,α}` diffeomorphism. -/
 theorem toDiffeomorph_injective :
@@ -85,7 +85,11 @@ def toHomeomorph : M ≃ₜ N := e.toDiffeomorph.toHomeomorph
 
 /-- The coercion of the underlying homeomorphism is the coercion of the `C^{k,α}`
 diffeomorphism. -/
-@[simp] theorem coe_toHomeomorph : ⇑e.toHomeomorph = e := rfl
+@[simp] theorem coe_toHomeomorph : ⇑e.toHomeomorph = e := (rfl)
+
+/-- The homeomorphism of the underlying diffeomorphism is the underlying homeomorphism. -/
+@[simp] theorem toDiffeomorph_toHomeomorph : e.toDiffeomorph.toHomeomorph = e.toHomeomorph :=
+  (rfl)
 
 /-- The inverse of a `C^{k,α}` diffeomorphism. -/
 protected def symm : HolderDiffeomorph J I N M k α where
@@ -94,17 +98,17 @@ protected def symm : HolderDiffeomorph J I N M k α where
   contMDiffHolder_invFun := e.contMDiffHolder_toFun
 
 /-- The underlying diffeomorphism of the inverse is the inverse diffeomorphism. -/
-@[simp] theorem symm_toDiffeomorph : e.symm.toDiffeomorph = e.toDiffeomorph.symm := rfl
+@[simp] theorem symm_toDiffeomorph : e.symm.toDiffeomorph = e.toDiffeomorph.symm := (rfl)
 
 /-- The coercion of the inverse of the underlying diffeomorphism is the coercion of the
 inverse. -/
-@[simp] theorem coe_toDiffeomorph_symm : ⇑e.toDiffeomorph.symm = e.symm := rfl
+@[simp] theorem coe_toDiffeomorph_symm : ⇑e.toDiffeomorph.symm = e.symm := (rfl)
 
 /-- The inverse of a `C^{k,α}` diffeomorphism is `C^{k,α}`. -/
 theorem contMDiffHolder_symm : ContMDiffHolder J I k α e.symm := e.contMDiffHolder_invFun
 
 /-- The inverse of the inverse is the original `C^{k,α}` diffeomorphism. -/
-@[simp] theorem symm_symm : e.symm.symm = e := rfl
+@[simp] theorem symm_symm : e.symm.symm = e := (rfl)
 
 /-- Applying the inverse after the diffeomorphism gives back the point. -/
 @[simp] theorem symm_apply_apply (x : M) : e.symm (e x) = x :=
@@ -115,11 +119,11 @@ theorem contMDiffHolder_symm : ContMDiffHolder J I k α e.symm := e.contMDiffHol
   e.toDiffeomorph.apply_symm_apply y
 
 /-- The underlying homeomorphism of the inverse is the inverse homeomorphism. -/
-@[simp] theorem symm_toHomeomorph : e.symm.toHomeomorph = e.toHomeomorph.symm := rfl
+@[simp] theorem symm_toHomeomorph : e.symm.toHomeomorph = e.toHomeomorph.symm := (rfl)
 
 /-- The coercion of the inverse of the underlying homeomorphism is the coercion of the
 inverse. -/
-@[simp] theorem coe_toHomeomorph_symm : ⇑e.toHomeomorph.symm = e.symm := rfl
+@[simp] theorem coe_toHomeomorph_symm : ⇑e.toHomeomorph.symm = e.symm := (rfl)
 
 variable (I M k) in
 /-- The identity of `M` as a `C^{k,α}` diffeomorphism, for `α ≤ 1`. -/
@@ -129,15 +133,15 @@ protected def refl (hα : α ≤ 1) : HolderDiffeomorph I I M M k α where
   contMDiffHolder_invFun := contMDiffHolder_id hα
 
 /-- The identity `C^{k,α}` diffeomorphism is the identity map. -/
-@[simp] theorem coe_refl (hα : α ≤ 1) : ⇑(HolderDiffeomorph.refl I M k hα) = id := rfl
+@[simp] theorem coe_refl (hα : α ≤ 1) : ⇑(HolderDiffeomorph.refl I M k hα) = id := (rfl)
 
 /-- The underlying diffeomorphism of the identity is the identity diffeomorphism. -/
 @[simp] theorem refl_toDiffeomorph (hα : α ≤ 1) :
-    (HolderDiffeomorph.refl I M k hα).toDiffeomorph = Diffeomorph.refl I M k := rfl
+    (HolderDiffeomorph.refl I M k hα).toDiffeomorph = Diffeomorph.refl I M k := (rfl)
 
 /-- The inverse of the identity is the identity. -/
 @[simp] theorem symm_refl (hα : α ≤ 1) :
-    (HolderDiffeomorph.refl I M k hα).symm = HolderDiffeomorph.refl I M k hα := rfl
+    (HolderDiffeomorph.refl I M k hα).symm = HolderDiffeomorph.refl I M k hα := (rfl)
 
 /-- The composite of two `C^{k,α}` diffeomorphisms, for `1 ≤ k` and `α ≤ 1`. -/
 protected def trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I J M N k α)
@@ -151,13 +155,13 @@ protected def trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I 
 
 /-- The composite of two `C^{k,α}` diffeomorphisms is the composite map. -/
 @[simp] theorem coe_trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I J M N k α)
-    (e₂ : HolderDiffeomorph J K N P k α) : ⇑(e₁.trans hk hα e₂) = e₂ ∘ e₁ := rfl
+    (e₂ : HolderDiffeomorph J K N P k α) : ⇑(e₁.trans hk hα e₂) = e₂ ∘ e₁ := (rfl)
 
 /-- The underlying diffeomorphism of a composite is the composite of the underlying
 diffeomorphisms. -/
 @[simp] theorem trans_toDiffeomorph (hk : 1 ≤ k) (hα : α ≤ 1)
     (e₁ : HolderDiffeomorph I J M N k α) (e₂ : HolderDiffeomorph J K N P k α) :
-    (e₁.trans hk hα e₂).toDiffeomorph = e₁.toDiffeomorph.trans e₂.toDiffeomorph := rfl
+    (e₁.trans hk hα e₂).toDiffeomorph = e₁.toDiffeomorph.trans e₂.toDiffeomorph := (rfl)
 
 /-- The inverse of a composite is the composite of the inverses in the opposite order. -/
 @[simp] theorem symm_trans (hk : 1 ≤ k) (hα : α ≤ 1) (e₁ : HolderDiffeomorph I J M N k α)
@@ -198,11 +202,11 @@ def _root_.Diffeomorph.toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯
 
 /-- The `C^{k,α}` diffeomorphism of a `C^{k+1}` diffeomorphism is the same map. -/
 @[simp] theorem _root_.Diffeomorph.coe_toHolderDiffeomorph (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N)
-    (hα : α ≤ 1) : ⇑(e.toHolderDiffeomorph hα) = e := rfl
+    (hα : α ≤ 1) : ⇑(e.toHolderDiffeomorph hα) = e := (rfl)
 
 /-- The inverse of the `C^{k,α}` diffeomorphism of a `C^{k+1}` diffeomorphism is the
 `C^{k,α}` diffeomorphism of its inverse. -/
 @[simp] theorem _root_.Diffeomorph.toHolderDiffeomorph_symm (e : M ≃ₘ^(k + 1 : ℕ)⟮I, J⟯ N)
-    (hα : α ≤ 1) : (e.toHolderDiffeomorph hα).symm = e.symm.toHolderDiffeomorph hα := rfl
+    (hα : α ≤ 1) : (e.toHolderDiffeomorph hα).symm = e.symm.toHolderDiffeomorph hα := (rfl)
 
 end TauCeti
