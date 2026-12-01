@@ -39,18 +39,17 @@ open IsDedekindDomain NumberField
 
 namespace NumberField.IsCMField
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-variable (E) in
 /-- Complex conjugation on a CM field is not the identity. -/
-theorem exists_star_ne_self : ∃ z : E, star z ≠ z := by
+theorem exists_star_ne_self (E : Type*) [Field E] [CharZero E] [Algebra.IsIntegral ℚ E]
+    [IsCMField E] : ∃ z : E, star z ≠ z := by
   by_contra! h
   exact complexConj_ne_one E (AlgEquiv.ext fun z ↦ (star_eq_complexConj z).symm.trans (h z))
 
 /-- If a finite adele `w` of a CM field `E` satisfies
 `w = algebraMap E (FiniteAdeleRing (𝓞 E) E) x * star w` for some `x : E`, then multiplying `w` by
 the principal finite idele of some `y : Eˣ` yields a self-adjoint finite adele. -/
-theorem exists_isSelfAdjoint_unitEmbedding_mul {x : E} {w : FiniteAdeleRing (𝓞 E) E}
+theorem exists_isSelfAdjoint_unitEmbedding_mul {E : Type*} [Field E] [NumberField E]
+    [IsCMField E] {x : E} {w : FiniteAdeleRing (𝓞 E) E}
     (hw : w = algebraMap E (FiniteAdeleRing (𝓞 E) E) x * star w) :
     ∃ y : Eˣ, IsSelfAdjoint ((FiniteAdeleRing.unitEmbedding (𝓞 E) E y :
       FiniteAdeleRing (𝓞 E) E) * w) := by
