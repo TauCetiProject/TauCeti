@@ -28,7 +28,8 @@ the pairs `(q, r)` with `ind q + ind r = ind p`, of the signed count of the Y-sl
 and `r` times `a q * b r` (`signedMorseCupProduct_apply_single`). It is `R`-bilinear and of degree
 zero: if `a` has degree `k` and `b` has degree `l`, that is, they vanish on the critical points of
 index other than `k` and `l`, then `a ∪ b` vanishes on the critical points of index other than
-`k + l` (`signedMorseCupProduct_apply_single_eq_zero`).
+`k + l` (`signedMorseCupProduct_apply_single_eq_zero`). In particular it vanishes when `k + l`
+exceeds the dimension of `M` (`signedMorseCupProduct_eq_zero_of_finrank_lt_add`).
 
 **Orientations and coefficients.** Reversing the orientations at the critical points of sets
 `S₀`, `S₁` and `S₂` changes the cup product by the involutions `Finsupp.signReversal`
@@ -81,6 +82,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedMorseCupProduct_apply`, `signedMorseCupProduct_apply_single`: its values.
 * `signedMorseCupProduct_apply_single_eq_zero`: it has degree zero.
+* `signedMorseCupProduct_eq_zero_of_finrank_lt_add`: it vanishes above the dimension.
 * `signedMorseCupProduct_reverse`: change of orientations.
 * `signedMorseCupProduct_zmod_two`: the mod-two reduction.
 * `signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`:
@@ -188,6 +190,22 @@ theorem signedMorseCupProduct_apply_single_eq_zero {k l : ℕ}
         Int.cast_zero, zero_mul]
     · rw [hb _ hr, mul_zero, mul_zero]
   · rw [ha _ hq, zero_mul, mul_zero]
+
+/-- **The cup product vanishes above the dimension.** If the linear form `a` vanishes on the
+critical points of `f₁` of index other than `k`, `b` on those of `f₂` of index other than `l`, and
+`k + l` exceeds the dimension of `M`, then `a ∪ b = 0`: every critical point of `f₀` has index at
+most the dimension. -/
+theorem signedMorseCupProduct_eq_zero_of_finrank_lt_add {k l : ℕ}
+    {a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R} {b : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R}
+    (ha : ∀ q : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ q ≠ k →
+      a (Finsupp.single q 1) = 0)
+    (hb : ∀ r : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ r ≠ l →
+      b (Finsupp.single r 1) = 0)
+    (hkl : Module.finrank ℝ E < k + l) :
+    hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R a b = 0 :=
+  Finsupp.lhom_ext' fun _ ↦ LinearMap.ext_ring <|
+    signedMorseCupProduct_apply_single_eq_zero hf₁ hf₂ ha hb
+      (manifoldMorseIndex_le_finrank.trans_lt hkl).ne
 
 /-- **Reversing orientations changes the cup product by sign reversals.** For the orientations
 reversed at the critical points of `S₀`, `S₁` and `S₂`, the cup product of `a` and `b` is the cup
