@@ -9,19 +9,16 @@ public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
-import TauCeti.Analysis.InnerProductSpace.Harmonic.LiouvilleLp
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # Compositions of two Riesz transforms, in distributions
 
 For `g ∈ L²(E, F)`, the composition of two Riesz transforms solves `Δ (R_v R_w g) = -∂_v ∂_w g` in
 distributions, with no regularity of `g`
-(`TauCeti.integral_laplacian_smul_rieszTransform_rieszTransform`). Both sides are real
-operators, so `R_v R_w` maps real functions to real functions, since an `L²` function with
-vanishing distributional Laplacian is zero
-(`TauCeti.ofRealCLM_compLp_reCLM_compLp_rieszTransform_rieszTransform`). A single Riesz transform
-also preserves real functions, but its symbol `-i ⟪ξ, v⟫ / ‖ξ‖` is imaginary and odd, while the
-symbol of `R_v R_w` is real and even.
+(`TauCeti.integral_laplacian_smul_rieszTransform_rieszTransform`). Each Riesz transform commutes
+with complex conjugation (`TauCeti.star_rieszTransform_apply`), so `R_v R_w` maps real functions to
+real functions (`TauCeti.ofRealCLM_compLp_reCLM_compLp_rieszTransform_rieszTransform`).
 
 ## References
 
@@ -79,30 +76,14 @@ theorem ofRealCLM_compLp_reCLM_compLp_rieszTransform_rieszTransform (v w : E)
       (rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f)))) =
       rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f)) := by
   set G := rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f))
-  -- The imaginary part of `R_v (R_w f)` has vanishing distributional Laplacian.
-  have him : (fun x ↦ (G x).im) =ᵐ[volume] fun _ ↦ 0 := by
-    rcases subsingleton_or_nontrivial E with hE | hE
-    · have hG : G = 0 := by simp [G, Subsingleton.elim v 0]
-      exact .of_forall fun x ↦ by simp [hG]
-    have hG : MemLp (G : E → ℂ) 2 volume := Lp.memLp G
-    refine MemLp.ae_eq_of_integral_laplacian_smul_eq (p := 2) (q := 2) one_le_two (by simp)
-      one_le_two (by simp) (Complex.imCLM.comp_memLp' hG) MemLp.zero fun φ ↦ ?_
-    have h := congrArg Complex.imCLM (integral_laplacian_smul_rieszTransform_rieszTransform v w
-      (Complex.ofRealCLM.compLp f) φ)
-    rw [map_neg, ← Complex.imCLM.integral_comp_comm (φ.integrable_laplacian_smul_of_memLp hG),
-      ← Complex.imCLM.integral_comp_comm
-        ((∂_{v} (∂_{w} φ)).integrable_smul_of_memLp (Lp.memLp _))] at h
-    have h0 : ∫ x, Complex.imCLM ((∂_{v} (∂_{w} φ)) x • Complex.ofRealCLM.compLp f x) = 0 := by
-      refine integral_eq_zero_of_ae ?_
-      filter_upwards [Complex.ofRealCLM.coeFn_compLp f] with x hx
-      simp [hx]
-    rw [h0, neg_zero] at h
-    simpa only [map_smul, Function.comp_def, Complex.imCLM_apply, smul_zero, integral_zero,
-      Pi.zero_apply] using h
+  have hG : star G = G := by
+    simp only [G, star_rieszTransform_apply,
+      Lp.star_eq_self_of_ae_eq_ofReal (Complex.ofRealCLM.coeFn_compLp f)]
   refine Lp.ext ?_
-  filter_upwards [him, Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp G),
+  filter_upwards [Lp.coeFn_star G, Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp G),
     Complex.reCLM.coeFn_compLp G] with x h₁ h₂ h₃
+  rw [hG] at h₁
   rw [h₂, h₃]
-  exact Complex.ext (by simp) (by simpa using h₁.symm)
+  exact Complex.conj_eq_iff_re.1 h₁.symm
 
 end TauCeti

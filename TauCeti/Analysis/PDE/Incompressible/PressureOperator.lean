@@ -17,7 +17,6 @@ import TauCeti.Analysis.Fourier.RieszTransform.Distribution
 import TauCeti.Analysis.InnerProductSpace.Harmonic.LiouvilleLp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 
 /-!
@@ -206,21 +205,11 @@ private theorem integral_laplacian_mul_realRieszTransform₂ (v w : E)
 
 variable [Fact (1 ≤ p)]
 
-/-- The pairing `f ↦ ∫ χ f` of `Lᵖ` with a test function, as a continuous functional. -/
-private def testPairingCLM (χ : 𝓓((⊤ : Opens E), ℝ)) : Lp ℝ p (volume : Measure E) →L[ℝ] ℝ :=
-  haveI : (ENNReal.conjExponent p).HolderConjugate p :=
-    (ENNReal.HolderConjugate.conjExponent Fact.out).symm
-  (χ.continuous.memLp_of_hasCompactSupport (p := p.conjExponent) (μ := volume)
-    χ.hasCompactSupport).innerLpCLM ℝ
-
-private theorem testPairingCLM_apply (χ : 𝓓((⊤ : Opens E), ℝ)) (f : Lp ℝ p (volume : Measure E)) :
-    testPairingCLM χ f = ∫ x, χ x * f x := by
-  simp [testPairingCLM, mul_comm]
-
 /-- The functional `F ↦ ∑ⱼₖ ∫ ∂ⱼ∂ₖφ Fⱼₖ`, the pairing of `∂ⱼ∂ₖFⱼₖ` with the test function `φ`. -/
 private def hessianPairingCLM (b : OrthonormalBasis ι ℝ E) (φ : 𝓓((⊤ : Opens E), ℝ)) :
     Lp (E →L[ℝ] E) p (volume : Measure E) →L[ℝ] ℝ :=
-  ∑ j, ∑ k, testPairingCLM (∂_{b j} (∂_{b k} φ)) ∘L (entryCLM (b j) (b k)).compLpL p volume
+  ∑ j, ∑ k, TestFunction.lpPairingCLM (.mul ℝ ℝ) p volume (∂_{b j} (∂_{b k} φ)) ∘L
+    (entryCLM (b j) (b k)).compLpL p volume
 
 /-- The pairing of `∂ⱼ∂ₖFⱼₖ` with a test function does not depend on the basis. -/
 private theorem hessianPairingCLM_apply (b : OrthonormalBasis ι ℝ E) (φ : 𝓓((⊤ : Opens E), ℝ))
@@ -232,7 +221,8 @@ private theorem hessianPairingCLM_apply (b : OrthonormalBasis ι ℝ E) (φ : �
       ((entryCLM (b j) (b k)).comp_memLp' (Lp.memLp F))
   simp only [TestFunction.trace_fderiv_gradient_comp_eq_sum b]
   rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun k _ ↦ hint j k]
-  simp only [hessianPairingCLM, sum_apply, ContinuousLinearMap.comp_apply, testPairingCLM_apply]
+  simp only [hessianPairingCLM, sum_apply, ContinuousLinearMap.comp_apply,
+    TestFunction.lpPairingCLM_apply, ContinuousLinearMap.mul_apply']
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [integral_finsetSum _ fun k _ ↦ hint j k]
   refine Finset.sum_congr rfl fun k _ ↦ integral_congr_ae ?_
@@ -240,12 +230,14 @@ private theorem hessianPairingCLM_apply (b : OrthonormalBasis ι ℝ E) (φ : �
   exact congrArg _ hx
 
 /-- The Poisson equation for the pressure operator on `L²`. -/
-private theorem testPairingCLM_pressureOperatorTwo (b : OrthonormalBasis ι ℝ E)
+private theorem integral_laplacian_mul_pressureOperatorTwo (b : OrthonormalBasis ι ℝ E)
     (F : Lp (E →L[ℝ] E) 2 (volume : Measure E)) (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    testPairingCLM (laplacianCLM ℝ E _ φ) (pressureOperatorTwo b F) =
-      -hessianPairingCLM b φ F := by
+    ∫ x, Δ (φ : E → ℝ) x * pressureOperatorTwo b F x = -hessianPairingCLM b φ F := by
+  suffices h : TestFunction.lpPairingCLM (.mul ℝ ℝ) 2 volume (laplacianCLM ℝ E _ φ)
+      (pressureOperatorTwo b F) = -hessianPairingCLM b φ F by simpa using h
   simp only [pressureOperatorTwo, hessianPairingCLM, sum_apply, map_sum,
-    ContinuousLinearMap.comp_apply, testPairingCLM_apply, TestFunction.laplacianCLM_apply,
+    ContinuousLinearMap.comp_apply, TestFunction.lpPairingCLM_apply,
+    ContinuousLinearMap.mul_apply', TestFunction.laplacianCLM_apply,
     integral_laplacian_mul_realRieszTransform₂, Finset.sum_neg_distrib]
 
 /-- On `L² ∩ Lᵖ`, the pressure operator is the one defined on `L²`. -/
@@ -266,16 +258,17 @@ theorem integral_laplacian_mul_pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
     ∫ x, Δ (φ : E → ℝ) x * pressureOperator hp₁ hp F x =
       -∫ x, LinearMap.trace ℝ E (fderiv ℝ (∇ (φ : E → ℝ)) x ∘L F x : E →L[ℝ] E) := by
   -- Both sides are continuous in `F ∈ Lᵖ`, so `F ∈ L²` suffices.
-  suffices h : ⇑(testPairingCLM (laplacianCLM ℝ E _ φ) ∘L pressureOperator hp₁ hp) =
-      ⇑(-hessianPairingCLM (p := p) (stdOrthonormalBasis ℝ E) φ) by
-    simpa [testPairingCLM_apply, hessianPairingCLM_apply] using congrFun h F
+  suffices h : ⇑(TestFunction.lpPairingCLM (.mul ℝ ℝ) p volume (laplacianCLM ℝ E _ φ) ∘L
+      pressureOperator hp₁ hp) = ⇑(-hessianPairingCLM (p := p) (stdOrthonormalBasis ℝ E) φ) by
+    simpa [hessianPairingCLM_apply] using congrFun h F
   refine Continuous.ext_on (dense_lpTwoSubmodule hp) (ContinuousLinearMap.continuous _)
     (ContinuousLinearMap.continuous _) fun G hG ↦ ?_
   have hG₂ : MemLp G 2 volume := (mem_lpTwoSubmodule G).1 hG
-  have h := testPairingCLM_pressureOperatorTwo (stdOrthonormalBasis ℝ E) (hG₂.toLp G) φ
-  rw [testPairingCLM_apply, hessianPairingCLM_apply] at h
-  rw [ContinuousLinearMap.comp_apply, neg_apply, testPairingCLM_apply, hessianPairingCLM_apply,
-    integral_congr_ae ((coeFn_pressureOperator_of_memLp_two hp₁ hp G hG₂).mono
+  have h := integral_laplacian_mul_pressureOperatorTwo (stdOrthonormalBasis ℝ E) (hG₂.toLp G) φ
+  rw [hessianPairingCLM_apply] at h
+  simp only [ContinuousLinearMap.comp_apply, neg_apply, TestFunction.lpPairingCLM_apply,
+    ContinuousLinearMap.mul_apply', TestFunction.laplacianCLM_apply, hessianPairingCLM_apply]
+  rw [integral_congr_ae ((coeFn_pressureOperator_of_memLp_two hp₁ hp G hG₂).mono
       fun x hx ↦ congrArg _ hx), h]
   exact congrArg Neg.neg (integral_congr_ae (hG₂.coeFn_toLp.mono fun x hx ↦ by simp only [hx]))
 
@@ -359,8 +352,7 @@ private theorem pressureOperator_two_eq (b : OrthonormalBasis ι ℝ E) :
     rw [hF, map_zero, map_zero]
   refine (Lp.ext ((ae_eq_pressureOperator_iff ENNReal.one_lt_two ENNReal.ofNat_ne_top F one_le_two
     ENNReal.ofNat_ne_top (Lp.memLp _)).2 fun φ ↦ ?_)).symm
-  simpa only [testPairingCLM_apply, hessianPairingCLM_apply, TestFunction.laplacianCLM_apply]
-    using testPairingCLM_pressureOperatorTwo b F φ
+  simpa only [hessianPairingCLM_apply] using integral_laplacian_mul_pressureOperatorTwo b F φ
 
 /-- **The pressure operator in terms of the Riesz transforms.** For `F ∈ L²` and every
 orthonormal basis `eⱼ`, `ΠF = ∑ⱼₖ Rⱼ Rₖ Fⱼₖ` with `Fⱼₖ = ⟪eⱼ, F eₖ⟫`. The Riesz transforms act on
