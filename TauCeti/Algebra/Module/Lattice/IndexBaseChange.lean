@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Preimage
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
