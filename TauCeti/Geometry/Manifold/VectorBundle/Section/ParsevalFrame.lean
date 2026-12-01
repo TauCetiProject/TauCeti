@@ -5,38 +5,105 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 
 /-!
-# Finite Parseval frames over a compact manifold
+# Finite Parseval frames of sections
 
-Over a compact manifold, a complex bundle of finite rank has a finite *Parseval frame*: finitely
-many smooth sections `s k` with `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre,
-where `⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` is the complex-linear extension of `⟪v, ·⟫`. Every smooth
-section `u` is then the finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the frame sections with smooth
-coefficients (`ContMDiffSection.sum_complexInnerSection_smul_eq`), which reduces operators between
-bundles to finitely many operators on complex-valued functions.
+Let `V` be a `C^n` Riemannian vector bundle of finite rank over a finite-dimensional Hausdorff
+manifold `M`, and `K` a compact subset of `M`. This file shows that there are finitely many
+compactly supported `C^n` sections `sᵢ` of `V` forming a **Parseval frame** of every fibre over
+`K`: `y = ∑ᵢ ⟪sᵢ(x), y⟫ sᵢ(x)` for all `x ∈ K` and `y ∈ V x`
+(`IsCompact.exists_sum_inner_smul_apply_eq`).
 
-The frame is built from real orthonormal frames near every point
-(`TauCeti.exists_nhds_orthonormal_sections`) and functions `gᵢ` with `∑ᵢ gᵢ² = 1`
-(`IsCompact.exists_sum_sq_eq_one`): the sections `2^{-1/2} gᵢ eᵢ a` form a Parseval frame, since
-every complex-linear functional is expanded in a real orthonormal basis
-(`TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq`).
+The sections are `gⱼ eⱼₐ`, where the `eⱼₐ` are orthonormal frames near points `cⱼ`
+(`TauCeti.exists_nhds_orthonormal_sections`) and the `gⱼ` are smooth functions with compact
+supports in their domains such that `∑ⱼ gⱼ² = 1` on `K` (`IsCompact.exists_sum_sq_eq_one`). Then
+`∑ⱼ ∑ₐ ⟪gⱼ eⱼₐ, y⟫ gⱼ eⱼₐ = ∑ⱼ gⱼ² y = y`.
+
+Such a frame turns operators between sections of bundles into finite matrices of scalar operators:
+every section `u` is the finite sum `∑ᵢ ⟪sᵢ, u⟫ sᵢ` over `K`. Unlike frames read off
+trivializations, its coefficients are the pairings with the frame sections themselves, which is
+what makes it compatible with adjoints.
+
+Over a compact manifold, a bundle whose fibres are complex vector spaces with real inner products
+then has a finite Parseval frame for the complex pairings: finitely many `C^n` sections `s k` with
+`y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, where
+`⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` is the complex-linear extension of `⟪v, ·⟫`. These are the
+sections `2^{-1/2} sᵢ`, by `TauCeti.sum_extendRCLike_innerₗ_smul_eq`. Every section `u` is then
+the finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the frame sections with `C^n` coefficients
+(`ContMDiffSection.sum_complexInnerSection_smul_eq`), which reduces operators between bundles to
+finitely many operators on complex-valued functions.
 
 ## Main results
 
+* `IsCompact.exists_sum_inner_smul_apply_eq`: finite Parseval frames of sections over a compact
+  set.
 * `TauCeti.exists_sum_extendRCLike_innerₗ_smul_eq`: a complex bundle of finite rank over a compact
-  manifold has a finite Parseval frame of smooth sections.
+  manifold has a finite Parseval frame of `C^n` sections for the complex pairings.
 -/
 
 public section
 
-open Bundle
+noncomputable section
+
+open Bundle Set
 open scoped ContDiff Manifold RealInnerProductSpace
 
-section Parseval
+section Real
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffVectorBundle n F V I] [IsContMDiffRiemannianBundle I n F V]
+
+/-- **Finite Parseval frames of sections.** Let `V` be a `C^n` Riemannian vector bundle of finite
+rank over a finite-dimensional Hausdorff manifold, and `K` a compact subset of the base. There are
+finitely many compactly supported `C^n` sections `sᵢ` of `V` such that
+`y = ∑ᵢ ⟪sᵢ(x), y⟫ sᵢ(x)` for every `x ∈ K` and every `y ∈ V x`. -/
+theorem IsCompact.exists_sum_inner_smul_apply_eq {K : Set M} (hK : IsCompact K) :
+    ∃ (N : ℕ) (s : Fin N → Cₛ^n⟮I; F, V⟯), (∀ i, IsCompact (s i).tsupport) ∧
+      ∀ x ∈ K, ∀ y : V x, ∑ i, ⟪s i x, y⟫ • s i x = y := by
+  choose U hU _ e he using fun x : M ↦
+    TauCeti.exists_nhds_orthonormal_sections (I := I) (n := n) (F := F) (V := V) x
+  obtain ⟨ι, _, c, g, hg, hg1⟩ := hK.exists_sum_sq_eq_one I (U := U) fun x _ ↦ hU x
+  -- The cut-off frames `gⱼ eⱼₐ`, indexed by `ι × Fin (finrank ℝ F)` and then by `Fin N`.
+  set g' : ι → C^n⟮I, M; ℝ⟯ := fun j ↦ ⟨g j, (g j).contMDiff.of_le ENat.LEInfty.out⟩
+  set t : ι × Fin (Module.finrank ℝ F) → Cₛ^n⟮I; F, V⟯ := fun p ↦ g' p.1 • e (c p.1) p.2
+  set σ := Fintype.equivFin (ι × Fin (Module.finrank ℝ F))
+  refine ⟨_, t ∘ σ.symm, fun i ↦ ?_, fun x hx y ↦ ?_⟩
+  · exact (hg (σ.symm i).1).1.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _)
+      ((ContMDiffSection.tsupport_smul_function_subset _ _).trans inter_subset_left)
+  -- Each `j` contributes `gⱼ(x)² y`: where `gⱼ(x) ≠ 0`, `x` lies in the domain of the orthonormal
+  -- frame `eⱼ`.
+  have key (j : ι) : ∑ a, ⟪t (j, a) x, y⟫ • t (j, a) x = (g j x ^ 2) • y := by
+    by_cases hj : g j x = 0
+    · refine (Finset.sum_eq_zero fun a _ ↦ ?_).trans (by simp [hj])
+      rw [ContMDiffSection.smul_apply]
+      simp [g', hj]
+    obtain ⟨hon, hsp⟩ := he (c j) x ((hg j).2 (subset_tsupport _ hj))
+    conv_rhs => rw [← (OrthonormalBasis.mk hon hsp).sum_repr' y, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [ContMDiffSection.smul_apply]
+    simp only [g', ContMDiffMap.coeFn_mk, inner_smul_left, OrthonormalBasis.coe_mk,
+      RCLike.conj_to_real, smul_smul]
+    congr 1
+    ring
+  simp only [Function.comp_apply]
+  rw [σ.symm.sum_comp (fun p ↦ ⟪t p x, y⟫ • t p x), Fintype.sum_prod_type,
+    Finset.sum_congr rfl fun j _ ↦ key j, ← Finset.sum_smul, hg1 x hx, one_smul]
+
+end Real
+
+section Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -46,46 +113,37 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
+  {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffVectorBundle n F V I] [IsContMDiffRiemannianBundle I n F V]
 
-/-- **Finite Parseval frames.** Let `V` be a smooth vector bundle of finite rank over a compact
-Hausdorff finite-dimensional manifold `M`, whose fibres are complex vector spaces and carry smooth
-real inner products.
-There are finitely many smooth sections `s k` of `V` such that every vector `y` of every fibre
-`V x` is
+/-- **Finite Parseval frames for the complex pairings.** Let `V` be a `C^n` vector bundle of finite
+rank over a compact Hausdorff finite-dimensional manifold `M`, whose fibres are complex vector
+spaces and carry real inner products forming a `C^n` Riemannian bundle. There are finitely many
+`C^n` sections `s k` of `V` such that every vector `y` of every fibre `V x` is
 
 `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x`,
 
 for the complex-linear extensions `⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` of `⟪v, ·⟫`. -/
 theorem TauCeti.exists_sum_extendRCLike_innerₗ_smul_eq :
-    ∃ (N : ℕ) (s : Fin N → Cₛ^∞⟮I; F, V⟯), ∀ x (y : V x),
+    ∃ (N : ℕ) (s : Fin N → Cₛ^n⟮I; F, V⟯), ∀ x (y : V x),
       ∑ k, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s k x)) y • s k x = y := by
-  -- Real orthonormal frames `e x` near every point `x`, and functions `gᵢ` supported in finitely
-  -- many of these neighbourhoods with `∑ᵢ gᵢ² = 1`. The frame is `(2^{-1/2} gᵢ e (c i) a)`.
-  choose N hN _ e he using fun x : M ↦ TauCeti.exists_nhds_orthonormal_sections
-    (I := I) (n := ∞) (F := F) (V := V) x
-  obtain ⟨ι, _, c, g, hg, hg1⟩ := isCompact_univ.exists_sum_sq_eq_one I (U := N) fun x _ ↦ hN x
-  let t : ι × Fin (Module.finrank ℝ F) → Cₛ^∞⟮I; F, V⟯ :=
-    fun p ↦ (Real.sqrt 2⁻¹ • g p.1) • e (c p.1) p.2
-  refine ⟨Fintype.card (ι × Fin (Module.finrank ℝ F)),
-    fun k ↦ t ((Fintype.equivFin _).symm k), fun x y ↦ ?_⟩
-  rw [(Fintype.equivFin _).symm.sum_comp
-    (fun p ↦ Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (t p x)) y • t p x)]
-  -- Both sides have the same image under every complex-linear functional `l`, by the expansion
-  -- of `l` in the orthonormal frames.
-  refine sub_eq_zero.1 ((Module.forall_dual_apply_eq_zero_iff ℂ _).1 fun l ↦ ?_)
-  rw [map_sub, sub_eq_zero, map_sum, Fintype.sum_prod_type,
-    ← TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq (hg1 x (Set.mem_univ x))
-      (fun i hi ↦ he (c i) x ((hg i).2 (subset_tsupport _ hi))) l y]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+  -- The sections `2^{-1/2} sᵢ` for a real Parseval frame `(sᵢ)` of all fibres.
+  obtain ⟨N, s, -, hs⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq
+    (I := I) (n := n) (F := F) (V := V)
+  refine ⟨N, fun k ↦ Real.sqrt 2⁻¹ • s k, fun x y ↦ ?_⟩
   have h2 : ((Real.sqrt 2⁻¹ : ℝ) : ℂ) ^ 2 = 2⁻¹ := by
     rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
     norm_num
-  simp only [t, ContMDiffSection.smul_apply, ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
-  rw [TauCeti.extendRCLike_innerₗ_apply, TauCeti.extendRCLike_innerₗ_apply]
-  simp only [real_inner_smul_left, LinearMap.map_smul_of_tower, Complex.real_smul]
-  push_cast
-  linear_combination (g i x : ℂ) ^ 2 * l (e (c i) a x) *
-    ((⟪e (c i) a x, y⟫ : ℂ) - Complex.I * (⟪e (c i) a x, Complex.I • y⟫ : ℂ)) * h2
+  have key (k : Fin N) : Module.Dual.extendRCLike (𝕜 := ℂ)
+      (innerₗ _ ((Real.sqrt 2⁻¹ • s k) x)) y • (Real.sqrt 2⁻¹ • s k) x =
+        (2⁻¹ : ℂ) • (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s k x)) y • s k x) := by
+    rw [ContMDiffSection.coe_smul, Pi.smul_apply, TauCeti.extendRCLike_innerₗ_apply,
+      TauCeti.extendRCLike_innerₗ_apply, real_inner_smul_left, real_inner_smul_left,
+      RCLike.real_smul_eq_coe_smul (K := ℂ) (Real.sqrt 2⁻¹) (s k x), smul_smul, smul_smul]
+    congr 1
+    push_cast
+    linear_combination ((⟪s k x, y⟫ : ℂ) - Complex.I * (⟪s k x, Complex.I • y⟫ : ℂ)) * h2
+  rw [Finset.sum_congr rfl fun k _ ↦ key k, ← Finset.smul_sum,
+    TauCeti.sum_extendRCLike_innerₗ_smul_eq (hs x (Set.mem_univ x)), smul_smul,
+    inv_mul_cancel₀ two_ne_zero, one_smul]
 
-end Parseval
+end Complex
