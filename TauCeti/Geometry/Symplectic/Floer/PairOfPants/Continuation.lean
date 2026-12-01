@@ -59,7 +59,9 @@ its topological part plus that constant.
   `TauCeti.Floer.contDiffAt_pairOfPantsContinuationPerturbation_prod` is the `Cⁿ` statement on
   `S × V` for fixed neck positions and a vector space target.
   `TauCeti.Floer.differentiableAt_pairOfPantsContinuationPerturbation_domain`: for `C¹`
-  Hamiltonians its components are differentiable in the domain point of `S`, and
+  Hamiltonians its components are differentiable in the domain point of `S`;
+  `TauCeti.Floer.mdifferentiableAt_pairOfPantsContinuationPerturbation_target`: they are
+  differentiable in the target point; and
   `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsContinuationPerturbation`: in the real coordinates
   of `S` its components are `Cⁿ` jointly in the domain point and the target point.
 * `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_le`:
@@ -265,18 +267,17 @@ theorem pairOfPantsContinuationPerturbation_endShift {q : Puncture} (hG : Period
   have hcw : w ≠ q.endCenter := q.ne_endCenter_of_endSign_mul_re_endCoord_pos (by linarith)
   have hd := q.deriv_cylindricalEndLift_ne_zero z
   set v' := v / deriv q.cylindricalEndLift z
-  have hre : q.endSign * (z + ↑(q.endSign * (L q - c))).re = q.endSign * z.re + (L q - c) := by
-    rw [Complex.add_re, Complex.ofReal_re, mul_add, endSign_mul_endSign_mul]
+  have hre := q.endSign_mul_re_endCoord_endShift (L q - c) hcw
   have key : pairOfPantsContinuationPerturbation G H L
       (q.cylindricalEndLift (z + ↑(q.endSign * (L q - c)))) x
         (deriv q.cylindricalEndLift (z + ↑(q.endSign * (L q - c))) * v') =
       pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (q.cylindricalEndLift z) x
         (deriv q.cylindricalEndLift z * v') := by
-    rw [pairOfPantsContinuationPerturbation_cylindricalEndLift_of_pos hG hH
-        (by rw [hre]; linarith),
+    rw [← q.endCoord_endShift _ hcw, pairOfPantsContinuationPerturbation_cylindricalEndLift_of_pos
+        hG hH (by rw [hre]; linarith),
       pairOfPantsContinuationPerturbation_cylindricalEndLift_of_pos hG hH (by linarith), hre,
       smoothTransition.one_of_one_le (by linarith), smoothTransition.one_of_one_le (by linarith),
-      Complex.add_im, Complex.ofReal_im, add_zero,
+      q.im_endCoord_endShift _ hcw,
       show q.endSign * z.re + (L q - c) - L q = q.endSign * z.re - c by ring]
   rwa [cylindricalEndLift_add_endSign_mul, deriv_cylindricalEndLift_add_endSign_mul,
     q.cylindricalEndLift_endCoord hcw, mul_assoc, mul_div_cancel₀ _ hd] at key
@@ -421,6 +422,18 @@ theorem differentiableAt_pairOfPantsContinuationPerturbation_domain
       (fun z' ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z') x v)
       z :=
   differentiableAt_domain_of_contMDiffAt (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG
+    hH hGs hHs L ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x) one_ne_zero v
+
+/-- For `C¹` inner and outer Hamiltonians, the components of the perturbation at a point of `S` in
+real coordinates are differentiable in the target point. -/
+theorem mdifferentiableAt_pairOfPantsContinuationPerturbation_target
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (L : Puncture → ℝ)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
+    MDifferentiableAt I 𝓘(ℝ)
+      (fun y ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y v) x :=
+  mdifferentiableAt_target_of_contMDiffAt (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG
     hH hGs hHs L ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x) one_ne_zero v
 
 /-- In the real coordinates of `S`, the components of the perturbation are `Cⁿ` jointly in the

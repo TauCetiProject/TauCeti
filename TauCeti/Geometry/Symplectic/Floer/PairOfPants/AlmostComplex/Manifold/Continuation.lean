@@ -255,13 +255,11 @@ theorem pairOfPantsContinuationAlmostComplex_endShift {L : Puncture → ℝ} {c 
       h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c) w := by
   have hcw : (w : ℂ) ≠ q.endCenter := q.ne_endCenter_of_endSign_mul_re_endCoord_pos (by linarith)
   have hσ := q.endSign_mul_re_endCoord_endShift (L q - c) hcw
-  have him : (q.endCoord (q.endShift (L q - c) w)).im = (q.endCoord w).im := by
-    rw [q.endCoord_endShift _ hcw, Complex.add_im, Complex.ofReal_im, add_zero]
   rw [pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L
       (w := ⟨_, hχ⟩) (by dsimp only; rw [hσ]; linarith),
     pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ _ hw]
   dsimp only
-  rw [hσ, him, show q.endSign * (q.endCoord w).re + (L q - c) - L q =
+  rw [hσ, q.im_endCoord_endShift _ hcw, show q.endSign * (q.endCoord w).re + (L q - c) - L q =
     q.endSign * (q.endCoord w).re - c by ring]
 
 /-- **The structure on an end, in end coordinates.** If `J₁ q` and `J₂ q` have period one in `t`,
