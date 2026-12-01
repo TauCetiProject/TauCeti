@@ -78,10 +78,11 @@ orientation of `∂X` is the orientation whose local orientation at each point i
 `∂[X, ∂X]`, the boundary of the relative fundamental class, in the local homology of `∂X` there
 (`TauCeti.HomologicalOrientation.coe_boundary_apply`): `∂[X, ∂X]` is a fundamental class of `∂X`
 (`TauCeti.HomologicalOrientation.isFundamentalClass_singularHomologyδ_fundamentalClassRel`). -/
-def boundary : HomologicalOrientation ↥(range ι)ᶜ E m := by
-  subst hnm
-  exact ofIsFundamentalClass (o.isFundamentalClass_singularHomologyδ_fundamentalClassRel hn hι
-    hιf hf)
+def boundary : HomologicalOrientation ↥(range ι)ᶜ E m :=
+  ofIsFundamentalClass (μ := (TopPair.ofSubset (X := TopCat.of X) (range ι)ᶜ).singularHomologyδ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) n m hnm (o.fundamentalClassRel hn hι hιf hf)) <| by
+    subst hnm
+    exact o.isFundamentalClass_singularHomologyδ_fundamentalClassRel hn hι hιf hf
 
 /-- The local orientation of the boundary orientation at `a` is the image of the boundary
 `∂[X, ∂X]` of the relative fundamental class in the local homology of `∂X` at `a`. -/
@@ -89,9 +90,8 @@ theorem coe_boundary_apply (a : ↥(range ι)ᶜ) :
     (o.boundary hn hι hιf hf hnm (E := E) a).val =
       singularHomologyToLocalHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) a m
         ((TopPair.ofSubset (X := TopCat.of X) (range ι)ᶜ).singularHomologyδ
-          (ModuleCat.of ℤ (ULift.{0} ℤ)) n m hnm (o.fundamentalClassRel hn hι hιf hf)) := by
-  subst hnm
-  exact coe_ofIsFundamentalClass_apply _ a
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) n m hnm (o.fundamentalClassRel hn hι hιf hf)) :=
+  coe_ofIsFundamentalClass_apply _ a
 
 /-- Reversing the orientation reverses the boundary orientation. -/
 @[simp]

@@ -17,7 +17,8 @@ For a pair of simplicial sets `P`, given by a monomorphism `X ⟶ Y`, Mathlib co
 exact sequence of chain complexes `0 ⟶ C(X) ⟶ C(Y) ⟶ C(Y, X) ⟶ 0` and the connecting morphism
 `Hₙ(Y, X) ⟶ Hₘ(X)` for `m + 1 = n`.  This file shows that a morphism of pairs induces a morphism
 of these short exact sequences, and deduces that the connecting morphism is natural, so that it
-forms a natural transformation `SSetPair.homologyδNatTrans`.
+forms a natural transformation `SSetPair.homologyδNatTrans`. The connecting morphism is also
+natural in the coefficient object (`SSetPair.homologyδ_coefficient_naturality`).
 
 It also records that the quotient maps from ambient to relative chains and homology are natural in
 the pair: they commute with morphisms of simplicial-set pairs. The short exact sequence of chain
@@ -163,6 +164,26 @@ noncomputable def homologyδNatTrans (R : A) (n m : ℕ) (h : m + 1 = n := by li
 lemma homologyδNatTrans_app (R : A) (n m : ℕ) (h : m + 1 = n) (P : SSetPair.{w}) :
     (homologyδNatTrans R n m h).app P = P.homologyδ R n m h := by
   rw [homologyδNatTrans.eq_def]
+
+/-- The connecting morphism of the long exact sequence of a pair of simplicial sets is natural in
+the coefficient object: a morphism `φ : R ⟶ R'` is a morphism of the short exact sequences of
+chain complexes of the pair, and connecting morphisms are natural in such morphisms. -/
+@[reassoc]
+lemma homologyδ_coefficient_naturality (P : SSetPair.{w}) {R R' : A} (φ : R ⟶ R') (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    P.homologyδ R n m h ≫
+        HomologicalComplex.homologyMap (((SSet.chainComplexFunctor A).map φ).app P.left) m =
+      HomologicalComplex.homologyMap (((chainComplexFunctor A).map φ).app P) n ≫
+        P.homologyδ R' n m h := by
+  let ψ : P.chainComplexShortComplex R ⟶ P.chainComplexShortComplex R' :=
+    { τ₁ := ((SSet.chainComplexFunctor A).map φ).app P.left
+      τ₂ := ((SSet.chainComplexFunctor A).map φ).app P.right
+      τ₃ := ((chainComplexFunctor A).map φ).app P
+      comm₁₂ := congrArg (fun η ↦ η.app P) ((chainComplexFunctorLeftToRight A).naturality φ)
+      comm₂₃ := congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ A).naturality φ) }
+  exact HomologicalComplex.HomologySequence.δ_naturality ψ
+    (P.shortExact_chainComplexShortComplex R) (P.shortExact_chainComplexShortComplex R') n m
+    (by simpa)
 
 /-- The boundary of the lift of a relative cycle by the degreewise section of the quotient map
 `C(Y) ⟶ C(Y, X)` comes from the chains of `X`: retracting it onto `X` and including back does not

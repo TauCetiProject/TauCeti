@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FaceGluing
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Orientation
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 
@@ -42,13 +43,11 @@ singular homology:
 * the image of the boundary `∂[M x y, ∂M x y]` is the local orientation of the boundary orientation
   (`TauCeti.HomologicalOrientation.uliftIntSingularHomologyIso_hom_coe_boundary_apply`).
 
-## Main definitions
-
-* `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`: the relative fundamental class in
-  integral relative cubical homology.
-
 ## Main results
 
+* `TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary`: the face condition at an
+  interior point of a single face, when the product orientation along the face map is a sign
+  times the boundary orientation.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`: integral
   representing twisting chain systems of the relative fundamental classes exist when the boundary
   orientation of each face is `(-1) ^ (ind x - ind z)` times its product orientation.
@@ -73,28 +72,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 namespace HomologicalOrientation
-
-variable {X M : Type} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι : M → X}
-  {f : N → X} [TopologicalSpace M] [T2Space X] [CompactSpace X] [T2Space M] {F : Type}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F M] {n : ℕ}
-  (o : HomologicalOrientation M F n) (hn : finrank ℝ F = n) (hι : IsOpenEmbedding ι)
-  (hιf : range ι = (range f)ᶜ) (hf : IsCollared f)
-
-/-- **The relative fundamental class in relative cubical homology.** The relative fundamental class
-`[X, ∂X]` of `TauCeti.HomologicalOrientation.fundamentalClassRel`, read with coefficients `ℤ` and
-carried to the normalized cubical homology `Hₙ(X, ∂X; ℤ)` by the cubical–singular comparison. -/
-def cubicalFundamentalClassRel :
-    ((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).cubicalChainComplex ℤ).homology n :=
-  (TopPair.singularCubicalHomologyIso ℤ _ n).hom
-    ((TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf))
-
-/-- Read in singular homology through the cubical–singular comparison, the cubical relative
-fundamental class is the relative fundamental class with coefficients `ℤ`. -/
-theorem singularCubicalHomologyIso_inv_cubicalFundamentalClassRel :
-    (TopPair.singularCubicalHomologyIso ℤ _ n).inv.hom
-        (o.cubicalFundamentalClassRel hn hι hιf hf) =
-      (TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf) := by
-  rw [cubicalFundamentalClassRel, Iso.hom_inv_id_apply]
 
 /-- The interior `ι(M)` is the complement of the boundary `X ∖ ι(M)`, the image of its inclusion. -/
 private lemma range_eq_compl_range_subtypeVal {X M : Type*} (ι : M → X) :
@@ -269,7 +246,12 @@ private theorem singularHomologyMap_singularHomologyKunnethPair_fundamentalClass
     erw [← TopPair.singularHomologyMap_comp]
     exact congrArg (TopPair.singularHomologyMap · _ _) (TopPair.hom_ext_of_fst _ (by
       simp only [Hom.fst_comp, ofSubsetMap_fst, prodPairIso_hom_fst]
+      -- `simp` leaves the composite on the left, typed through the product pair, and the identity
+      -- of `N₁ × N₂` on the right: `Hom.fst_comp` and `ofSubsetMap_fst` only match them up to
+      -- unfolding these ambient spaces, so they are applied by `erw`.
       erw [Hom.fst_comp, ofSubsetMap_fst, ofSubsetMap_fst, ofSubsetMap_fst]
+      -- Both sides are now `r ↦ g (ι₁ r.1, ι₂ r.2)`, one through `ι₁ ⊗ ι₂` and `g`, the other
+      -- through `Homeomorph.refl` and the identity, equal pointwise by unfolding.
       ext z
       rfl))
   exact congr(($hM).hom ((GradedObject.Monoidal.ιTensorObj
@@ -288,7 +270,7 @@ manifold of dimension `m = p + q`. Let the face map `f : X₁ × X₂ → ∂X` 
 at a point `a` of the interior of the face, the cross product of the cubical relative fundamental
 classes of `X₁` and `X₂`, carried by `f` to the local homology of `∂X` at `a`, is `(-1) ^ e` times
 the image of the boundary of the cubical relative fundamental class of `X`. -/
-private theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] [T2Space X]
+theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] [T2Space X]
     [CompactSpace X] {N : Type} [TopologicalSpace N] [T2Space N] {F : Type} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N] {n m : ℕ}
     (o : HomologicalOrientation N F n) (hn : finrank ℝ F = n) {ι : N → X} (hι : IsOpenEmbedding ι)
@@ -302,8 +284,8 @@ private theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] 
         (p + q)).hom (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
           singleton_prod_singleton.ge (p + q)
           (localHomologyCross {r.1} {r.2} p q ((o₁ r.1).val ⊗ₜ (o₂ r.2).val))) =
-      e.negOnePow • hpq ▸ (o.boundary hn hι (range_eq_compl_range_subtypeVal ι) hcol hnm (E := E)
-        (f.codRestrict (range ι)ᶜ hf (ι₁ r.1, ι₂ r.2))).val)
+      e.negOnePow • (o.boundary hn hι (by rw [Subtype.range_coe, compl_compl]) hcol (m := p + q)
+        (by omega) (E := E) (f.codRestrict (range ι)ᶜ hf (ι₁ r.1, ι₂ r.2))).val)
     {a : ↥(range ι)ᶜ} (ha : (a : X) ∈ range fun r : N₁ × N₂ ↦ f (ι₁ r.1, ι₂ r.2))
     (h : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range ι₁)ᶜ : Set (TopCat.of X₁))).fst ⊗
         (TopPair.ofSubset ((range ι₂)ᶜ : Set (TopCat.of X₂))).fst)) (f.codRestrict (range ι)ᶜ hf))
@@ -315,12 +297,14 @@ private theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] 
           (TopPair.ofSubset ((range ι₁)ᶜ : Set (TopCat.of X₁)))
             (TopPair.ofSubset ((range ι₂)ᶜ : Set (TopCat.of X₂)))) m).hom
           ((GradedObject.Monoidal.ιTensorObj _ _ _ _ _ hpq ≫ cubicalHomologyKunnethPair ℤ _ _ _).hom
-            (o₁.cubicalFundamentalClassRel hp hι₁ (range_eq_compl_range_subtypeVal ι₁) hcol₁ ⊗ₜ
-              o₂.cubicalFundamentalClassRel hq hι₂ (range_eq_compl_range_subtypeVal ι₂) hcol₂))) =
+            (o₁.cubicalFundamentalClassRel hp hι₁ (by rw [Subtype.range_coe, compl_compl])
+                hcol₁ ⊗ₜ
+              o₂.cubicalFundamentalClassRel hq hι₂ (by rw [Subtype.range_coe, compl_compl])
+                hcol₂))) =
       e.negOnePow • (homologyMap (cokernel.π ((normalizedCubicalChainComplex ℤ).map
           (TopPair.ofSubset ({a}ᶜ : Set ↥(range ι)ᶜ)).map)) m).hom
         (((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).cubicalHomologyδ ℤ n m hnm).hom
-          (o.cubicalFundamentalClassRel hn hι (range_eq_compl_range_subtypeVal ι) hcol)) := by
+          (o.cubicalFundamentalClassRel hn hι (by rw [Subtype.range_coe, compl_compl]) hcol)) := by
   subst hpq
   obtain ⟨r, hr⟩ := ha
   obtain rfl : a = f.codRestrict (range ι)ᶜ hf (ι₁ r.1, ι₂ r.2) :=
@@ -336,7 +320,8 @@ private theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] 
       (o₁.cubicalFundamentalClassRel hp hι₁ (range_eq_compl_range_subtypeVal ι₁) hcol₁)
       (o₂.cubicalFundamentalClassRel hq hι₂ (range_eq_compl_range_subtypeVal ι₂) hcol₂)
       (f.codRestrict (range ι)ᶜ hf) hφ.injective r h
-  simp only [cubicalFundamentalClassRel, Iso.hom_inv_id_apply] at hL
+  rw [singularCubicalHomologyIso_inv_cubicalFundamentalClassRel,
+    singularCubicalHomologyIso_inv_cubicalFundamentalClassRel] at hL
   have hR := singularHomologyMap_singularHomologyKunnethPair_fundamentalClassRel o₁ o₂ hp hq hι₁
     hι₂ hcol₁ hcol₂ (f.codRestrict (range ι)ᶜ hf) hφ r
     (mapsTo_compl_singleton_of_mapsTo_prodSubspace _ hφ.injective r h)
@@ -354,13 +339,12 @@ private theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] 
     (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))) n (p + q) hnm)).hom
       (o.cubicalFundamentalClassRel hn hι (range_eq_compl_range_subtypeVal ι) hcol))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e₁ e₂
-  rw [cubicalFundamentalClassRel, Iso.hom_inv_id_apply] at e₂
+  rw [singularCubicalHomologyIso_inv_cubicalFundamentalClassRel] at e₂
   simp only [Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply, Iso.symm_hom, map_zsmul_unit]
   refine (hL.trans hR).trans ?_
   rw [map_zsmul_unit]
   congr 1
   refine Eq.trans ?_ e₁.symm
-  rw [cubicalFundamentalClassRel]
   exact hδ.trans ((singularHomologyToLocalHomology_eq_singularHomologyπ _ _ _).trans
     (congrArg _ e₂))
 
@@ -387,8 +371,9 @@ end HomologicalOrientation
   `φ r` (`TauCeti.HomologicalOrientation.boundary`).
 
 Then some twisting chain system with integral coefficients represents the classes `μ`. For the
-compactified trajectory spaces of a Morse function this is the existence of integral representing
-chain systems (BDHO, Proposition 5.2.6, with the orientations of relation (5.11)). -/
+compactified trajectory spaces of a Morse function, once their face orientations are shown to
+satisfy relation (5.11), this gives the integral representing chain systems of BDHO,
+Proposition 5.2.6. -/
 theorem TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation
     {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type} [∀ x y, TopologicalSpace (M x y)]
     [∀ x y, T2Space (M x y)] [∀ x y, CompactSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)}
@@ -431,11 +416,10 @@ theorem TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation
           ((ind x - ind z - 1).toNat + (ind z - ind y - 1).toNat)).hom
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
           (localHomologyCross {r.1} {r.2} _ _ ((o x z hzx r.1).val ⊗ₜ (o z y hyz r.2).val))) =
-      (ind x - ind z).negOnePow • (show (ind x - ind z - 1).toNat + (ind z - ind y - 1).toNat =
-          (ind x - ind y - 2).toNat by omega) ▸
+      (ind x - ind z).negOnePow •
         ((o x y (by omega)).boundary (hF x y (by omega)) (hj x y)
-          (by rw [Subtype.range_coe, compl_compl]) (hcol x y (by omega)) (E := E x y)
-          (show (ind x - ind y - 2).toNat + 1 = (ind x - ind y - 1).toNat by omega)
+          (by rw [Subtype.range_coe, compl_compl]) (hcol x y (by omega))
+          (m := (ind x - ind z - 1).toNat + (ind z - ind y - 1).toNat) (by omega) (E := E x y)
           ((ι x z y).codRestrict _ (hιA x z y hyz hzx) (j x z r.1, j z y r.2))).val) :
     ∃ S : TwistingChainSystem ind ι ℤ,
       S.IsRepresenting (M := fun x y ↦ TopCat.of (M x y)) (fun x y ↦ (range (j x y))ᶜ) μ := by
