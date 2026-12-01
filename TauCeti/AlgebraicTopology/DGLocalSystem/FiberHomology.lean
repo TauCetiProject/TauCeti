@@ -216,7 +216,7 @@ theorem fiberLocalSystemCohomologyEquiv_map (b : B) {n : ℕ} (g : FundamentalGr
       (fibrationLocalSystem R p.hom b).isDGRightModule.cohomologyRepresentation g
         (fiberLocalSystemCohomologyEquiv R Λ b n x) := by
   obtain ⟨γ, hγ⟩ : ∃ γ : Path b b, Path.Homotopic.Quotient.mk γ = g.asHom :=
-    Quotient.exists_rep g.asHom
+    Path.Homotopic.Quotient.mk_surjective g.asHom
   have hg : g = (MooreLoopSpace.fundamentalGroupHom b γ.toMooreLoop)⁻¹ := by
     rw [MooreLoopSpace.fundamentalGroupHom_toMooreLoop, inv_inv]
     exact congrArg FundamentalGroup.fromPath hγ.symm
