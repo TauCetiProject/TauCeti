@@ -56,6 +56,8 @@ These representations are the input of the limit theorem for the excess.
 
 * `TauCeti.Probability.lt_renewalExcess_iff`: on a nonexplosive path, `x < E t` exactly when some
   arrival `arrival T n` is at most `t` while the next one is after `t + x`.
+* `TauCeti.Probability.renewalExcess_const`: deterministic increments `a` give the excess
+  `(⌊t / a⌋₊ + 1) * a - t`.
 * `TauCeti.Probability.measurable_renewalExcess`, `TauCeti.Probability.aemeasurable_renewalExcess`,
   `TauCeti.Probability.renewalExcess_congr_ae`: measurability, almost-everywhere measurability,
   and almost-everywhere congruence of the excess.
@@ -105,6 +107,15 @@ lemma add_renewalExcess {ω : Ω} (hω : Tendsto (fun n ↦ arrival T n ω) atTo
 lemma renewalExcess_pos {ω : Ω} (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) (t : ℝ≥0) :
     0 < renewalExcess T t ω :=
   tsub_pos_of_lt (lt_arrival_renewalCountNat_succ hω t)
+
+/-- Deterministic increments `a` give the excess `(⌊t / a⌋₊ + 1) * a - t`: for `a > 0`, the time
+from `t` to the first multiple of `a` strictly after `t`. For `a = 0` both sides are zero. -/
+@[simp]
+theorem renewalExcess_const (a t : ℝ≥0) (ω : Ω) :
+    renewalExcess (fun (_ : ℕ) (_ : Ω) ↦ a) t ω = (⌊t / a⌋₊ + 1) * a - t := by
+  rcases eq_zero_or_pos a with rfl | ha
+  · simp [renewalExcess_def, arrival_def]
+  · simp [renewalExcess_def, renewalCountNat_const ha, arrival_def]
 
 /-- On a nonexplosive path, specifying the count and a lower bound for the excess is
 equivalent to locating two consecutive arrivals around the corresponding time window. -/
