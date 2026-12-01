@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.SetTheory.Cardinal.NatCard
+public import TauCeti.GroupTheory.Perm.Subgroup
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.Free
 
@@ -21,18 +22,12 @@ commutation then makes the permutation fix that letter too. So the centralizer o
 group of permutations, acting on the letters by evaluation, acts freely, and its order divides the
 number of letters.
 
-A subgroup `H` of `Equiv.Perm α` is the image of its own action on `α`. This is recorded here
-as a rewriting rule, so that statements about the centralizer of the image of a group action, such
-as those of `TauCeti.GroupTheory.Perm.Centralizer.Orbit`, apply to the centralizer of `H`.
-
 ## Main results
 
 * `Subgroup.eq_one_of_mem_centralizer_of_apply_eq`: a permutation commuting with a transitive group
   of permutations and fixing a letter is the identity.
 * `Subgroup.card_centralizer_dvd`: the `Nat.card` of that centralizer divides the `Nat.card` of
   the letters.
-* `Subgroup.range_mulActionToPermHom`, `Subgroup.range_coe_mulActionToPermHom`: a group of
-  permutations is the image of its own action.
 * `Equiv.Perm.center_eq_bot`: the permutations of at least three letters have trivial centre.
 
 The counting step is `MulAction.natCard_dvd_natCard_of_isCancelSMul`: every orbit of a free action
@@ -63,20 +58,6 @@ theorem card_centralizer_dvd
     Nat.card (centralizer (G : Set (Equiv.Perm α))) ∣ Nat.card α :=
   have := hG
   MulAction.natCard_dvd_natCard_of_isCancelSMul
-
-/-- A group of permutations is the image of its own action, as a set of permutations. Rewriting
-with this lemma turns a statement about the centralizer of `Set.range (MulAction.toPermHom H α)`
-into one about the centralizer of `H`. -/
-@[simp]
-theorem range_coe_mulActionToPermHom (H : Subgroup (Equiv.Perm α)) :
-    Set.range (MulAction.toPermHom H α) = H :=
-  Set.ext fun σ ↦ ⟨fun ⟨h, hσ⟩ ↦ hσ ▸ h.property, fun hσ ↦ ⟨⟨σ, hσ⟩, rfl⟩⟩
-
-/-- A group of permutations is the image of its own action. -/
-@[simp]
-theorem range_mulActionToPermHom (H : Subgroup (Equiv.Perm α)) :
-    (MulAction.toPermHom H α).range = H :=
-  SetLike.coe_injective ((MonoidHom.coe_range _).trans H.range_coe_mulActionToPermHom)
 
 end Subgroup
 
