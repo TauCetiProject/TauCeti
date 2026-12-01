@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Data.Nat.Sqrt
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Data.Nat.Sqrt
 
 /-!
 # Elementary bounds for the real logarithm
@@ -83,6 +85,8 @@ At the stretched-exponential scale `a = x · exp (x ^ ε)`, the logarithm `log (
   and `log r ≥ 1`.
 * `Real.log_two_mul_mul_exp_rpow_le`: `log (2 x exp (x ^ ε)) ≤ 3 x ^ (1 + ε)` for `x ≥ 1` and
   `ε ≥ 0`.
+* `TauCeti.natSqrt_pred_add_one_lt_div_log`: `Nat.sqrt (n - 1) + 1 < n / (log (n + 1) + 1)` for
+  `21 ≤ n`.
 -/
 
 public section
@@ -314,5 +318,110 @@ theorem log_log_two_le : log (log 2) ≤ -0.366512 := by
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial] at hb
   norm_num at hb
   linarith
+
+private lemma nat_add_one_lt_exp_of_natSqrt_ge_eight {n : ℕ}
+    (hr₀ : 8 ≤ Nat.sqrt (n - 1) + 1) :
+    (n : ℝ) + 1 < exp ((n : ℝ) / ((Nat.sqrt (n - 1) + 1 : ℕ) : ℝ) - 1) := by
+  set r₀ : ℕ := Nat.sqrt (n - 1) + 1
+  set y : ℝ := (n : ℝ) / (r₀ : ℝ) - 1
+  have hr₀_pos : (0 : ℝ) < (r₀ : ℝ) := by positivity
+  have hsq1 : (r₀ - 1) ^ 2 + 1 ≤ n := by
+    have h7 : 7 ≤ Nat.sqrt (n - 1) := by omega
+    have hle : (Nat.sqrt (n - 1)) ^ 2 ≤ n - 1 := by
+      simpa [Nat.pow_two] using Nat.sqrt_le (n - 1)
+    have hr1 : r₀ - 1 = Nat.sqrt (n - 1) := by simp [r₀]
+    have hpos : 0 < n - 1 := by nlinarith
+    rw [hr1]
+    omega
+  have hsq2 : n ≤ r₀ ^ 2 := Nat.le_sqrt_pred_add_one_sq n
+  have hy_lower : (r₀ : ℝ) - 3 ≤ y := by
+    have hsq : ((r₀ : ℝ) - 1) ^ 2 + 1 ≤ (n : ℝ) := by
+      have hsq' : ((r₀ - 1 : ℕ) : ℝ) ^ 2 + 1 ≤ (n : ℝ) := by exact_mod_cast hsq1
+      rwa [Nat.cast_sub (by omega : 1 ≤ r₀), Nat.cast_one] at hsq'
+    dsimp [y]
+    rw [le_sub_iff_add_le, le_div_iff₀ hr₀_pos]
+    nlinarith
+  have hy5 : (5 : ℝ) ≤ y := by
+    have : (8 : ℝ) ≤ (r₀ : ℝ) := by exact_mod_cast hr₀
+    linarith
+  have htay := sum_le_exp_of_nonneg (by linarith : (0 : ℝ) ≤ y) 5
+  have hn_upper : (n : ℝ) + 1 ≤ (y + 3) ^ 2 + 1 := by
+    have h1 : (n : ℝ) + 1 ≤ (r₀ : ℝ) ^ 2 + 1 := by exact_mod_cast (by omega : n + 1 ≤ r₀ ^ 2 + 1)
+    nlinarith
+  set t : ℝ := y - 5
+  have hy_eq : y = t + 5 := by dsimp [t]; ring
+  have hstrict : (y + 3) ^ 2 + 1 < ∑ k ∈ Finset.range 5, y ^ k / (k.factorial : ℝ) := by
+    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]
+    rw [hy_eq]
+    norm_num
+    nlinarith [sq_nonneg t, sq_nonneg (t ^ 2)]
+  linarith
+
+private lemma nat_add_one_lt_exp_of_endpoint {r₀ m n : ℕ} (hr₀_pos : 0 < r₀)
+    (hm_ge : r₀ ≤ m + 1) (hmn : m ≤ n)
+    (hm_nonneg : 0 ≤ (m : ℝ) / (r₀ : ℝ) - 1)
+    (hm_poly : (m : ℝ) + 1 < ∑ k ∈ Finset.range 8,
+      ((m : ℝ) / (r₀ : ℝ) - 1) ^ k / (k.factorial : ℝ)) :
+    (n : ℝ) + 1 < exp ((n : ℝ) / (r₀ : ℝ) - 1) := by
+  have hm_exp : (m : ℝ) + 1 < exp ((m : ℝ) / (r₀ : ℝ) - 1) :=
+    hm_poly.trans_le (sum_le_exp_of_nonneg hm_nonneg 8)
+  have hm_log : log ((m : ℝ) + 1) < (m : ℝ) / (r₀ : ℝ) - 1 :=
+    (log_lt_iff_lt_exp (by positivity)).mpr hm_exp
+  have hdiv_le : log (((n : ℝ) + 1) / ((m : ℝ) + 1)) ≤
+      ((n : ℝ) + 1) / ((m : ℝ) + 1) - 1 :=
+    log_le_sub_one_of_pos (by positivity)
+  rw [log_div (by positivity) (by positivity)] at hdiv_le
+  have hdiff_le : ((n : ℝ) + 1) / ((m : ℝ) + 1) - 1 ≤ ((n : ℝ) - (m : ℝ)) / (r₀ : ℝ) := by
+    have heq : ((n : ℝ) + 1) / ((m : ℝ) + 1) - 1 = ((n : ℝ) - (m : ℝ)) / ((m : ℝ) + 1) := by
+      field_simp; ring
+    rw [heq]
+    exact div_le_div_of_nonneg_left (sub_nonneg.mpr (by exact_mod_cast hmn))
+      (by positivity) (by exact_mod_cast hm_ge)
+  have hlog_n : log ((n : ℝ) + 1) < (n : ℝ) / (r₀ : ℝ) - 1 := by
+    have hr : ((m : ℝ) / (r₀ : ℝ) - 1) + ((n : ℝ) - (m : ℝ)) / (r₀ : ℝ) =
+        (n : ℝ) / (r₀ : ℝ) - 1 := by
+      ring
+    linarith
+  exact (log_lt_iff_lt_exp (by positivity)).mp hlog_n
+
+private lemma nat_add_one_lt_exp_of_natSqrt_lt_eight {n : ℕ} (hn : 21 ≤ n)
+    (hr₀ : Nat.sqrt (n - 1) + 1 < 8) :
+    (n : ℝ) + 1 < exp ((n : ℝ) / ((Nat.sqrt (n - 1) + 1 : ℕ) : ℝ) - 1) := by
+  set r₀ : ℕ := Nat.sqrt (n - 1) + 1
+  have hsq1 : (r₀ - 1) ^ 2 ≤ n - 1 := by
+    have hr1 : r₀ - 1 = Nat.sqrt (n - 1) := by simp [r₀]
+    rw [hr1, Nat.pow_two]; exact Nat.sqrt_le (n - 1)
+  have hr₀_ge : 5 ≤ r₀ := by
+    have : 4 ≤ Nat.sqrt (n - 1) := Nat.le_sqrt.mpr (by omega)
+    omega
+  rcases (by omega : r₀ = 5 ∨ r₀ = 6 ∨ r₀ = 7) with h5 | h6 | h7
+  · rw [h5] at hsq1 ⊢
+    exact nat_add_one_lt_exp_of_endpoint (r₀ := 5) (m := 21) (by omega) (by omega) hn
+      (by norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
+  · rw [h6] at hsq1 ⊢
+    exact nat_add_one_lt_exp_of_endpoint (r₀ := 6) (m := 26) (by omega) (by omega) (by omega)
+      (by norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
+  · rw [h7] at hsq1 ⊢
+    exact nat_add_one_lt_exp_of_endpoint (r₀ := 7) (m := 37) (by omega) (by omega) (by omega)
+      (by norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
+
+/-- For `21 ≤ n`, `Nat.sqrt (n - 1) + 1 < n / (log (n + 1) + 1)`. -/
+theorem natSqrt_pred_add_one_lt_div_log {n : ℕ} (hn : 21 ≤ n) :
+    ((Nat.sqrt (n - 1) + 1 : ℕ) : ℝ) < (n : ℝ) / (log ((n : ℝ) + 1) + 1) := by
+  set r₀ : ℕ := Nat.sqrt (n - 1) + 1
+  have hexp : (n : ℝ) + 1 < exp ((n : ℝ) / (r₀ : ℝ) - 1) := by
+    rcases lt_or_ge r₀ 8 with hr₀_lt | hr₀_ge8
+    · exact nat_add_one_lt_exp_of_natSqrt_lt_eight hn hr₀_lt
+    · exact nat_add_one_lt_exp_of_natSqrt_ge_eight hr₀_ge8
+  have hlog_lt : log ((n : ℝ) + 1) < (n : ℝ) / (r₀ : ℝ) - 1 :=
+    (log_lt_iff_lt_exp (by positivity)).mpr hexp
+  have hlogpos : 0 < log ((n : ℝ) + 1) + 1 := by
+    have : (1 : ℝ) < (n : ℝ) + 1 := by exact_mod_cast (by omega : 1 < n + 1)
+    linarith [log_pos this]
+  have hr₀_pos : (0 : ℝ) < (r₀ : ℝ) := by positivity
+  rw [lt_div_iff₀ hlogpos]
+  have hmul : (r₀ : ℝ) * (log ((n : ℝ) + 1) + 1) < (r₀ : ℝ) * ((n : ℝ) / (r₀ : ℝ)) :=
+    mul_lt_mul_of_pos_left (by linarith) hr₀_pos
+  rwa [mul_div_cancel₀ _ hr₀_pos.ne'] at hmul
 
 end TauCeti

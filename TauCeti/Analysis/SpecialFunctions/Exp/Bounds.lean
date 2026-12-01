@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -64,6 +65,9 @@ is bounded on `x ≥ 0`.
 * `TauCeti.two_mul_exp_neg_three_pi_div_four_lt_one_div_four`: the numerical bound
   `2 exp (-3π/4) < 1/4`.
 * `TauCeti.fourteen_le_two_mul_exp_two_pi`: the numerical bound `14 ≤ 2 exp (2π)`.
+* `TauCeti.five_eighths_lt_one_sub_exp_neg_one`: the numerical bound `5 / 8 < 1 - exp (-1)`.
+* `TauCeti.mul_pow_lt_exp_neg_one_mul_pow`: `(n + 1) x ^ n < exp (-1) * (x + 1) ^ n` for `0 ≤ x`
+  and `x + 1 < n / (log (n + 1) + 1)`.
 * `TauCeti.two_mul_exp_two_pi_mul_add_one_le`: `2 exp (2π s) + 1 ≤ 2 exp (2π (s + 1))` for
   `s ≥ -1`.
 * `Real.abs_exp_sub_exp_le`: `|exp a - exp b| ≤ exp M * |a - b|` for `a, b ≤ M`.
@@ -392,6 +396,50 @@ theorem two_mul_exp_neg_three_pi_div_four_lt_one_div_four :
 /-- `2 exp (2π)` is at least `14`. -/
 theorem fourteen_le_two_mul_exp_two_pi : 14 ≤ 2 * exp (2 * π) := by
   nlinarith [quadratic_le_exp_of_nonneg (by positivity : 0 ≤ 2 * π), two_le_pi]
+
+/-- Numerical lower bound `5 / 8 < 1 - exp (-1)`. -/
+theorem five_eighths_lt_one_sub_exp_neg_one : (5 : ℝ) / 8 < 1 - exp (-1) := by
+  linarith [Real.exp_neg_one_lt_d9]
+
+/-- For `n : ℕ` and `0 ≤ x` with `x + 1 < n / (log (n + 1) + 1)`,
+`(n + 1) * x ^ n < exp (-1) * (x + 1) ^ n`. -/
+theorem mul_pow_lt_exp_neg_one_mul_pow {n : ℕ} {x : ℝ} (hx : 0 ≤ x)
+    (h : x + 1 < (n : ℝ) / (log ((n : ℝ) + 1) + 1)) :
+    ((n : ℝ) + 1) * x ^ n < exp (-1) * (x + 1) ^ n := by
+  have hn : 0 < n := by
+    by_contra hn0
+    have hnz : n = 0 := Nat.eq_zero_of_not_pos hn0
+    subst hnz
+    simp only [Nat.cast_zero, zero_div] at h
+    linarith
+  have hx1pos : 0 < x + 1 := by linarith
+  have hn1gt : (1 : ℝ) < (n : ℝ) + 1 := by exact_mod_cast (by omega : 1 < n + 1)
+  have hlogpos : 0 < log ((n : ℝ) + 1) + 1 := by linarith [log_pos hn1gt]
+  have hdiv : log ((n : ℝ) + 1) + 1 < (n : ℝ) / (x + 1) :=
+    (lt_div_iff₀ hx1pos).mpr (by have := (lt_div_iff₀ hlogpos).mp h; nlinarith)
+  have htle : (n : ℝ) / (x + 1) ≤ (n : ℝ) :=
+    div_le_self (Nat.cast_nonneg n) (by linarith)
+  have hpow : (x / (x + 1)) ^ n ≤ exp (-((n : ℝ) / (x + 1))) := by
+    have h1 := one_sub_div_pow_le_exp_neg (n := n) htle
+    have heq : 1 - ((n : ℝ) / (x + 1)) / (n : ℝ) = x / (x + 1) := by
+      have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+      field_simp
+      ring
+    rwa [heq] at h1
+  have hexp_bound : exp (-((n : ℝ) / (x + 1))) < exp (-1) / ((n : ℝ) + 1) := by
+    calc
+      exp (-((n : ℝ) / (x + 1))) < exp (-(log ((n : ℝ) + 1) + 1)) :=
+        exp_lt_exp.mpr (by linarith)
+      _ = exp (-1) * exp (-log ((n : ℝ) + 1)) := by rw [← exp_add]; ring_nf
+      _ = exp (-1) / ((n : ℝ) + 1) := by
+        rw [exp_neg (log _), exp_log (by positivity), div_eq_mul_inv]
+  have hrat : (x ^ n / (x + 1) ^ n) * ((n : ℝ) + 1) < exp (-1) := by
+    have hlt := hpow.trans_lt hexp_bound
+    rwa [div_pow, lt_div_iff₀ (by positivity)] at hlt
+  calc
+    ((n : ℝ) + 1) * x ^ n
+        = ((x ^ n / (x + 1) ^ n) * ((n : ℝ) + 1)) * (x + 1) ^ n := by field_simp
+    _ < exp (-1) * (x + 1) ^ n := mul_lt_mul_of_pos_right hrat (by positivity)
 
 /-- `2 exp (2π s) + 1 ≤ 2 exp (2π (s + 1))` for `s ≥ -1`. -/
 theorem two_mul_exp_two_pi_mul_add_one_le (s : ℝ) (hs : -1 ≤ s) :

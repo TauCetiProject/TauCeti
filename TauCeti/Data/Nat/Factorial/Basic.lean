@@ -33,8 +33,10 @@ number of triples of `n` elements with the number of injective ones;
 `Nat.factorial_add_mul_factorial_add_le`, `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, which bounds
 products of factorials in double hypergeometric series;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
-of arithmetic and geometric means for a rising factorial of even length; and
-`Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`.
+of arithmetic and geometric means for a rising factorial of even length;
+`Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`;
+`Nat.mul_factorial_le_pow_of_le`, propagating `c * m ! ≤ m ^ m` upward to `c * n ! ≤ n ^ n`; and
+`Nat.six_mul_factorial_le_pow`, `6 * n ! ≤ n ^ n` for `4 ≤ n`.
 -/
 
 public section
@@ -157,5 +159,25 @@ theorem factorial_div_mul_factorial_div_dvd (d i j : ℕ) :
     (i / d)! * (j / d)! ∣ ((i + j) / d)! :=
   Nat.dvd_trans (factorial_mul_factorial_dvd_factorial_add (i / d) (j / d))
     (factorial_dvd_factorial div_add_div_le_add_div)
+
+/-- Monotone propagation of a factorial-power bound: if `m ≤ n` and `c * m ! ≤ m ^ m`, then
+`c * n ! ≤ n ^ n`. -/
+theorem mul_factorial_le_pow_of_le {c m n : ℕ} (hmn : m ≤ n) (hm : c * m ! ≤ m ^ m) :
+    c * n ! ≤ n ^ n := by
+  calc
+    c * n ! = c * (m ! * n.descFactorial (n - m)) := by
+      have hsub : n - (n - m) = m := Nat.sub_sub_self hmn
+      rw [← Nat.factorial_mul_descFactorial (Nat.sub_le n m), hsub]
+    _ = (c * m !) * n.descFactorial (n - m) := (Nat.mul_assoc c _ _).symm
+    _ ≤ m ^ m * n ^ (n - m) :=
+      Nat.mul_le_mul hm (Nat.descFactorial_le_pow n (n - m))
+    _ ≤ n ^ m * n ^ (n - m) :=
+      Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hmn m)
+    _ = n ^ n := by
+      rw [← Nat.pow_add, Nat.add_sub_of_le hmn]
+
+/-- For `4 ≤ n`, `6 * n ! ≤ n ^ n`. -/
+theorem six_mul_factorial_le_pow {n : ℕ} (hn : 4 ≤ n) : 6 * n ! ≤ n ^ n :=
+  mul_factorial_le_pow_of_le hn (by decide)
 
 end Nat
