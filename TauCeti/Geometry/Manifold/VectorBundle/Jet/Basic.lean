@@ -23,7 +23,8 @@ coordinate change of `V` and the change of charts, `TauCeti.symmetricJetCoordCha
 
 For `r = 1` a fibre element corresponds to an element of the fibre of the first-jet bundle
 `TauCeti.FirstJetBundle`, a value and a derivative, up to the identifications of `E [×0]→L[𝕜] F`
-with `F` and of `E [×1]→L[𝕜] F` with `E →L[𝕜] F`. This file reuses its chart domains
+with `F` and of `E [×1]→L[𝕜] F` with `E →L[𝕜] F`, and these identifications form a vector bundle
+isomorphism (`TauCeti.JetBundle.firstJetBundleEquiv`). This file reuses the chart domains
 `TauCeti.FirstJetBundle.baseSet`, coordinate changes of `V` written in charts
 `TauCeti.FirstJetBundle.fiberCoordChange` and local representatives
 `TauCeti.FirstJetBundle.localRep`. Iterated derivatives are taken on the whole model space, which

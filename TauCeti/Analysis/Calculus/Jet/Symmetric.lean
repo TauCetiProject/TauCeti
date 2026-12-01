@@ -54,6 +54,9 @@ commutes with the truncation of symmetric jets to lower order.
   (`TauCeti.SymmetricJet.ker_truncate`), and truncation is onto
   (`TauCeti.SymmetricJet.truncate_surjective`): this is the exact sequence
   `0 → Sym^(r+1)(E, F) → J^(r+1) → J^r → 0` of symmetric jets.
+* `TauCeti.SymmetricJet.oneEquiv`: a symmetric jet of order one is a value and a derivative, and
+  its coordinate changes are the first-jet transformations
+  `ContinuousLinearMap.firstJetPullback` (`TauCeti.SymmetricJet.oneEquiv_symmetricJetCoordChange`).
 
 ## Implementation notes
 
@@ -500,6 +503,119 @@ theorem ker_truncate [CharZero 𝕜] :
       exact hj'.symm
   · rintro ⟨A, rfl⟩
     exact truncate_ofTop (Nat.lt_succ_self r) A
+
+/-! ### Symmetric jets of order one -/
+
+/-- Every tuple of order at most one is symmetric: a permutation of at most one argument fixes
+it. -/
+theorem mem_symmetricJets_one (A : (i : Fin 2) → E [×i.val]→L[𝕜] F) :
+    A ∈ symmetricJets 𝕜 E F 1 :=
+  mem_symmetricJets.2 fun i v σ ↦ by
+    have : Subsingleton (Fin i.val) := Fin.subsingleton_iff_le_one.2 (Nat.lt_succ_iff.1 i.isLt)
+    exact congrArg (A i) (funext fun j ↦ congrArg v (Subsingleton.elim _ _))
+
+variable (𝕜 E F) in
+/-- **Symmetric jets of order one are values and derivatives.** A symmetric `1`-jet is the pair
+of its component of order zero, read as a vector of `F`, and its component of order one, read as
+a continuous linear map `E →L[𝕜] F`. This is the model fibre of the comparison of the bundle of
+`1`-jets with the first-jet bundle. -/
+def oneEquiv : SymmetricJet 𝕜 E F 1 ≃L[𝕜] F × (E →L[𝕜] F) :=
+  (ContinuousLinearEquiv.ofContinuousLinearMap (toJets 𝕜 E F 1)
+      ((ContinuousLinearMap.id 𝕜 _).codRestrict _ mem_symmetricJets_one) rfl rfl).trans
+    ((ContinuousLinearEquiv.piFinTwo 𝕜 fun i : Fin 2 ↦ E [×i.val]→L[𝕜] F).trans
+      ((continuousMultilinearCurryFin0 𝕜 E F).toContinuousLinearEquiv.prodCongr
+        (continuousMultilinearCurryFin1 𝕜 E F).toContinuousLinearEquiv))
+
+/-- The value coordinate of a symmetric `1`-jet is its component of order zero. -/
+@[simp]
+theorem oneEquiv_apply_fst (A : SymmetricJet 𝕜 E F 1) :
+    (oneEquiv 𝕜 E F A).1 = toJets 𝕜 E F 1 A 0 0 :=
+  (rfl)
+
+/-- The derivative coordinate of a symmetric `1`-jet is its component of order one. -/
+@[simp]
+theorem oneEquiv_apply_snd (A : SymmetricJet 𝕜 E F 1) :
+    (oneEquiv 𝕜 E F A).2 = continuousMultilinearCurryFin1 𝕜 E F (toJets 𝕜 E F 1 A 1) :=
+  (rfl)
+
+/-- The component of order zero of the symmetric `1`-jet of a value and a derivative is the
+value. -/
+@[simp]
+theorem toJets_oneEquiv_symm_zero (p : F × (E →L[𝕜] F)) :
+    toJets 𝕜 E F 1 ((oneEquiv 𝕜 E F).symm p) 0 = (continuousMultilinearCurryFin0 𝕜 E F).symm p.1 :=
+  (rfl)
+
+/-- The component of order one of the symmetric `1`-jet of a value and a derivative is the
+derivative. -/
+@[simp]
+theorem toJets_oneEquiv_symm_one (p : F × (E →L[𝕜] F)) :
+    toJets 𝕜 E F 1 ((oneEquiv 𝕜 E F).symm p) 1 = (continuousMultilinearCurryFin1 𝕜 E F).symm p.2 :=
+  (rfl)
+
+/-- The symmetrization of a tuple of order one is its value and derivative: it does nothing. -/
+@[simp]
+theorem oneEquiv_symmetrizeJets [CharZero 𝕜] (A : (i : Fin 2) → E [×i.val]→L[𝕜] F) :
+    oneEquiv 𝕜 E F (symmetrizeJets 𝕜 E F 1 A) =
+      (A 0 0, continuousMultilinearCurryFin1 𝕜 E F (A 1)) := by
+  rw [symmetrizeJets_of_mem (mem_symmetricJets_one A)]
+  rfl
+
+/-- The symmetric `1`-jet of a map is its value and derivative. -/
+theorem oneEquiv_symmetrizeJets_iteratedFDeriv [CharZero 𝕜] (f : E → F) (x : E) :
+    oneEquiv 𝕜 E F (symmetrizeJets 𝕜 E F 1 fun i : Fin 2 ↦ iteratedFDeriv 𝕜 i.val f x) =
+      (f x, fderiv 𝕜 f x) := by
+  rw [oneEquiv_symmetrizeJets]
+  ext v
+  · exact iteratedFDeriv_zero_apply _
+  · simp [continuousMultilinearCurryFin1_apply, iteratedFDeriv_one_apply]
+
+/-- **Coordinate changes of symmetric `1`-jets are first-jet transformations.** Under a change of
+base coordinates `h` and of fibre coordinates `g`, both differentiable at `x`, the value of a
+`1`-jet transforms by `g x` and its derivative by the product rule for `g` and the chain rule for
+`h`: this is `ContinuousLinearMap.firstJetPullback` with the derivatives of `g` and `h` at `x`. -/
+theorem oneEquiv_symmetricJetCoordChange [CharZero 𝕜] {h : E' → E} {g : E' → F →L[𝕜] G}
+    {x : E'} (hh : DifferentiableAt 𝕜 h x) (hg : DifferentiableAt 𝕜 g x)
+    (A : SymmetricJet 𝕜 E F 1) :
+    oneEquiv 𝕜 E' G (symmetricJetCoordChange 1 h g x A) =
+      (g x).firstJetPullback (fderiv 𝕜 g x) (fderiv 𝕜 h x) (oneEquiv 𝕜 E F A) := by
+  set B := toJets 𝕜 E F 1 A
+  -- The transformed jet is the jet of the transformed Taylor polynomial `P` of `A` at `h x`.
+  set T : E' → ((i : Fin 2) → E [×i.val]→L[𝕜] F) →L[𝕜] G :=
+    fun z ↦ (g z).comp (finiteJetPolynomialCLM 1 (h x) (h z))
+  set P := finiteJetPolynomial 1 B (h x)
+  have hT : DifferentiableAt 𝕜 T x := hg.clm_comp
+    ((contDiff_finiteJetPolynomialCLM (𝕜 := 𝕜) (E := E) (F := F) 1 (n := 1)).differentiable
+      one_ne_zero _ |>.comp x ((differentiableAt_const _).prodMk hh))
+  have hP : HasFDerivAt P (continuousMultilinearCurryFin1 𝕜 E F (B 1)) (h x) := by
+    have hd := ((contDiff_finiteJetPolynomial 1 B (h x) (n := 1)).differentiable one_ne_zero
+      (h x)).hasFDerivAt
+    convert hd using 1
+    rw [← iteratedFDeriv_finiteJetPolynomial_self 1 B (h x) 1
+      fun v σ ↦ mem_symmetricJets.1 (mem_symmetricJets_one B) 1 v σ]
+    ext v
+    simp [continuousMultilinearCurryFin1_apply, iteratedFDeriv_one_apply]
+  have hTB : HasFDerivAt (fun z ↦ T z B)
+      ((g x).comp ((continuousMultilinearCurryFin1 𝕜 E F (B 1)).comp (fderiv 𝕜 h x)) +
+        (fderiv 𝕜 g x).flip (P (h x))) x := by
+    have hfun : (fun z ↦ T z B) = fun z ↦ g z (P (h z)) := by
+      funext z
+      simp [T, P]
+    rw [hfun]
+    exact hg.hasFDerivAt.clm_apply (hP.comp x hh.hasFDerivAt)
+  rw [symmetricJetCoordChange_apply, oneEquiv_symmetrizeJets,
+    ContinuousLinearMap.firstJetPullback_apply, oneEquiv_apply_fst, oneEquiv_apply_snd]
+  refine Prod.ext (linearJetCoordChange_apply_zero 1 h g x B 0) ?_
+  ext v
+  -- The order-one component is the derivative of `z ↦ T z B`, computed by `hTB`.
+  have hcomp : fderiv 𝕜 T x v B = fderiv 𝕜 (fun z ↦ T z B) x v := by
+    rw [fderiv_clm_apply hT (differentiableAt_const B)]
+    simp
+  have h1 := iteratedFDeriv_one_apply (𝕜 := 𝕜) (f := T) (x := x) fun _ ↦ v
+  simp only [continuousMultilinearCurryFin1_apply, Fin.snoc_zero]
+  rw [linearJetCoordChange_apply_apply]
+  refine (congrArg (fun L ↦ L B) h1).trans (hcomp.trans ?_)
+  rw [hTB.fderiv, add_comm]
+  simp only [P, B, finiteJetPolynomial_self]
 
 end SymmetricJet
 
