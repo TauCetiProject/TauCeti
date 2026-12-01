@@ -79,6 +79,13 @@ def externalTensor :
     CovariantDerivative (I.prod J) (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) :=
   (cov₁.pullback ContinuousMap.fst).tensorProduct (cov₂.pullback ContinuousMap.snd)
 
+/-- The external tensor product connection is the tensor product of the pullbacks of the two
+connections along the projections. -/
+theorem externalTensor_def :
+    cov₁.externalTensor cov₂ =
+      (cov₁.pullback ContinuousMap.fst).tensorProduct (cov₂.pullback ContinuousMap.snd) :=
+  (rfl)
+
 /-- **The Leibniz rule for the external tensor product connection**: on the section
 `(x, y) ↦ s x ⊗ t y`, with `s` and `t` differentiable at `p.1` and `p.2`,
 `(∇¹ ⊠ ∇²)_v (s ⊗ t) = ∇¹_{v.1} s ⊗ t + s ⊗ ∇²_{v.2} t`. -/
@@ -103,7 +110,7 @@ theorem externalTensor_tmul_apply {s : Π x : M, V x} {t : Π y : N, W y} {p : M
       rw [mfderiv_snd]; rfl]
     exact congrArg (fun L ↦ L v)
       (cov₂.pullback_apply_comp (J := I.prod J) ContinuousMap.snd mdifferentiableAt_snd ht)
-  rw [externalTensor, tensorProduct_tmul_apply _ _
+  rw [externalTensor_def, tensorProduct_tmul_apply _ _
       (Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt ContinuousMap.fst
         (hs.comp p mdifferentiableAt_fst))
       (Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt ContinuousMap.snd
@@ -115,12 +122,10 @@ theorem externalTensor_tmul_apply_mk_zero {s : Π x : M, V x} {t : Π y : N, W y
     (hs : MDiffAt (T% s) p.1) (ht : MDiffAt (T% t) p.2) (v : TangentSpace I p.1) :
     cov₁.externalTensor cov₂ (fun q ↦ (s q.1 ⊗ₜ[𝕜] t q.2 : ExternalTensor 𝕜 V W q)) p
         ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2) =
-      (cov₁ s p.1 v ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) :=
-  -- The fibre `(snd *ᵖ W) p` is `W p.2` only after unfolding, so `tmul_zero` is applied by
-  -- `Eq.trans` rather than by `rw`.
-  (cov₁.externalTensor_tmul_apply cov₂ hs ht _).trans (add_eq_left.2
-    ((congrArg (fun w : W p.2 ↦ (s p.1 ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p))
-      (map_zero (cov₂ t p.2))).trans (TensorProduct.tmul_zero _ _)))
+      (cov₁ s p.1 v ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) := by
+  rw [cov₁.externalTensor_tmul_apply cov₂ hs ht
+      ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2), map_zero, ExternalTensor.tmul_zero,
+    add_zero]
 
 /-- Along a tangent vector `(0, v)` of the second factor, the external tensor product connection
 differentiates only the second factor: `(∇¹ ⊠ ∇²)_(0, v) (s ⊗ t) = s ⊗ ∇²_v t`. -/
@@ -128,10 +133,10 @@ theorem externalTensor_tmul_apply_zero_mk {s : Π x : M, V x} {t : Π y : N, W y
     (hs : MDiffAt (T% s) p.1) (ht : MDiffAt (T% t) p.2) (v : TangentSpace J p.2) :
     cov₁.externalTensor cov₂ (fun q ↦ (s q.1 ⊗ₜ[𝕜] t q.2 : ExternalTensor 𝕜 V W q)) p
         ((0, v) : TangentSpace I p.1 × TangentSpace J p.2) =
-      (s p.1 ⊗ₜ[𝕜] cov₂ t p.2 v : ExternalTensor 𝕜 V W p) :=
-  (cov₁.externalTensor_tmul_apply cov₂ hs ht _).trans (add_eq_right.2
-    ((congrArg (fun u : V p.1 ↦ (u ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p))
-      (map_zero (cov₁ s p.1))).trans (TensorProduct.zero_tmul _ _)))
+      (s p.1 ⊗ₜ[𝕜] cov₂ t p.2 v : ExternalTensor 𝕜 V W p) := by
+  rw [cov₁.externalTensor_tmul_apply cov₂ hs ht
+      ((0, v) : TangentSpace I p.1 × TangentSpace J p.2), map_zero, ExternalTensor.zero_tmul,
+    zero_add]
 
 end CovariantDerivative
 

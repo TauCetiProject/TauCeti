@@ -86,6 +86,68 @@ theorem ExternalTensor.smul_tmul_smul {p : M × N} (a b : 𝕜) (v : V p.1) (w :
     _ = a • b • m v w := congrArg (a • ·) (map_smul (m v) b w)
     _ = (a * b) • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) := smul_smul a b _
 
+/-! The following forms of `TensorProduct.tmul_zero`, `TensorProduct.sub_tmul` and the like are
+stated for vectors of `V p.1` and `W p.2`, as `ExternalTensor.smul_tmul_smul` is, so that they
+rewrite pure tensors in a fibre of `V ⊠ W` whose factors are not syntactically in the pullback
+fibres. -/
+
+variable {𝕜 V W} {p : M × N}
+
+/-- `v ⊗ 0 = 0` in a fibre of `V ⊠ W`, for `v ∈ V x`. -/
+theorem ExternalTensor.tmul_zero (v : V p.1) :
+    (v ⊗ₜ[𝕜] (0 : W p.2) : ExternalTensor 𝕜 V W p) = 0 :=
+  TensorProduct.tmul_zero _ _
+
+/-- `0 ⊗ w = 0` in a fibre of `V ⊠ W`, for `w ∈ W y`. -/
+theorem ExternalTensor.zero_tmul (w : W p.2) :
+    ((0 : V p.1) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = 0 :=
+  TensorProduct.zero_tmul _ _
+
+/-- `(-v) ⊗ w = -(v ⊗ w)` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.neg_tmul (v : V p.1) (w : W p.2) :
+    ((-v) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = -(v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.neg_tmul _ _
+
+/-- `v ⊗ (-w) = -(v ⊗ w)` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.tmul_neg (v : V p.1) (w : W p.2) :
+    (v ⊗ₜ[𝕜] (-w) : ExternalTensor 𝕜 V W p) = -(v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_neg _ _
+
+/-- `(v₁ - v₂) ⊗ w = v₁ ⊗ w - v₂ ⊗ w` in a fibre of `V ⊠ W`, for `vᵢ ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.sub_tmul (v₁ v₂ : V p.1) (w : W p.2) :
+    ((v₁ - v₂) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (v₁ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) - (v₂ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.sub_tmul _ _ _
+
+/-- `v ⊗ (w₁ - w₂) = v ⊗ w₁ - v ⊗ w₂` in a fibre of `V ⊠ W`, for `v ∈ V x` and `wᵢ ∈ W y`. -/
+theorem ExternalTensor.tmul_sub (v : V p.1) (w₁ w₂ : W p.2) :
+    (v ⊗ₜ[𝕜] (w₁ - w₂) : ExternalTensor 𝕜 V W p) =
+      (v ⊗ₜ[𝕜] w₁ : ExternalTensor 𝕜 V W p) - (v ⊗ₜ[𝕜] w₂ : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_sub _ _ _
+
+/-- `(∑ vᵢ) ⊗ w = ∑ vᵢ ⊗ w` in a fibre of `V ⊠ W`, for `vᵢ ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.sum_tmul {ι : Type*} (s : Finset ι) (v : ι → V p.1) (w : W p.2) :
+    ((∑ i ∈ s, v i : V p.1) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      ∑ i ∈ s, (v i ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.sum_tmul _ _ _
+
+/-- `v ⊗ (∑ wᵢ) = ∑ v ⊗ wᵢ` in a fibre of `V ⊠ W`, for `v ∈ V x` and `wᵢ ∈ W y`. -/
+theorem ExternalTensor.tmul_sum {ι : Type*} (s : Finset ι) (v : V p.1) (w : ι → W p.2) :
+    (v ⊗ₜ[𝕜] (∑ i ∈ s, w i : W p.2) : ExternalTensor 𝕜 V W p) =
+      ∑ i ∈ s, (v ⊗ₜ[𝕜] w i : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_sum _ _ _
+
+/-- `a • (v ⊗ w) = (a • v) ⊗ w` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.smul_tmul' (a : 𝕜) (v : V p.1) (w : W p.2) :
+    a • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = ((a • v) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.smul_tmul' _ _ _
+
+/-- `v ⊗ (a • w) = a • (v ⊗ w)` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.tmul_smul (a : 𝕜) (v : V p.1) (w : W p.2) :
+    (v ⊗ₜ[𝕜] (a • w) : ExternalTensor 𝕜 V W p) = a • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  map_smul (TensorProduct.mk 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
+    (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) v) a w
+
 end Defs
 
 end TauCeti

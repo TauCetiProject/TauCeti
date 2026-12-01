@@ -36,9 +36,9 @@ connection `∇¹ ⊠ ∇²` differentiates only `s`
 (`CovariantDerivative.externalTensor_tmul_apply_mk_zero`),
 and the Levi-Civita connection of the product metric differentiates a field `(Y, 0)` along
 `(v, 0)` as the Levi-Civita connection of `M`
-(`TauCeti.Manifold.leviCivitaConnection_prodVectorField`). The rough Laplacian is the trace in an
-orthonormal basis of `T(M × N)` made of orthonormal bases of the two factors. This is the bundle
-analogue of the splitting of the Laplace–Beltrami operator of a product metric,
+(`TauCeti.Manifold.leviCivitaConnection_prodVectorField_mk_zero`). The rough Laplacian is the
+trace in an orthonormal basis of `T(M × N)` made of orthonormal bases of the two factors. This is
+the bundle analogue of the splitting of the Laplace–Beltrami operator of a product metric,
 `TauCeti.Manifold.laplaceBeltrami_prod`.
 
 ## References
@@ -108,38 +108,24 @@ theorem secondCovariantDerivative_externalTensor_tmul_mk_zero (hs : CMDiff ∞ (
       prodVectorField Y Z q = ((Y q.1, 0) : TangentSpace I q.1 × TangentSpace J q.2) :=
     Prod.ext (prodVectorField_fst Y Z q) (prodVectorField_snd Y Z q)
   have hs₁ : CMDiff ∞ (T% (fun x ↦ cov₁ s x (Y x))) := cov₁.contMDiff_apply hY (by simpa using hs)
-  -- The Levi-Civita connection of the product metric differentiates `(Y, 0)` along `(v, 0)` as
-  -- the Levi-Civita connection of `M`.
-  have hT : leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y Z) p
-      ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2) =
-      ((leviCivitaConnection I M Y p.1 v, 0) : TangentSpace I p.1 × TangentSpace J p.2) := by
-    obtain ⟨X, -, hX⟩ := exists_contMDiff_section_eq I E ∞ v
-    rw [show ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2) = prodVectorField X Z p from
-        Prod.ext ((prodVectorField_fst X Z p).trans hX).symm (prodVectorField_snd X Z p).symm,
-      leviCivitaConnection_prodVectorField (hY.mdifferentiableAt (by simp))
-        (hZ.mdifferentiableAt (by simp))]
-    exact Prod.ext ((prodVectorField_fst _ _ p).trans (by rw [hX]))
-      ((prodVectorField_snd _ _ p).trans (map_zero _))
   -- `∇²(s ⊗ t)((v, 0), (Y, 0)) = ∇_(v, 0) ∇_(Y, 0) (s ⊗ t) - ∇_{∇_(v, 0) (Y, 0)} (s ⊗ t)`, and
-  -- along `(u, 0)` only `s` is differentiated. The fibre `(fst *ᵖ V) p` is `V p.1` only after
-  -- unfolding, so these steps are combined by `Eq.trans` rather than by `rw`.
-  rw [← hYZ p]
-  exact ((secondCovariantDerivative_apply (cov₁.externalTensor cov₂)
-    (leviCivitaConnection (I.prod J) (M × N)) hσ p (contMDiff_prodVectorField hY hZ) _).trans
-    (congrArg₂ (· - ·)
-      ((congrArg (fun φ ↦ cov₁.externalTensor cov₂ φ p
-          ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2))
-        (funext fun q ↦ (congrArg (cov₁.externalTensor cov₂ _ q) (hYZ q)).trans
-          (cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs.mdifferentiableAt (by simp))
-            (ht.mdifferentiableAt (by simp)) _))).trans
-        (cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs₁.mdifferentiableAt (by simp))
-          (ht.mdifferentiableAt (by simp)) v))
-      ((congrArg (cov₁.externalTensor cov₂ _ p) hT).trans
-        (cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs.mdifferentiableAt (by simp))
-          (ht.mdifferentiableAt (by simp)) _)))).trans
-    ((TensorProduct.sub_tmul _ _ _).symm.trans
-      (congrArg (fun a : V p.1 ↦ (a ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p))
-        (secondCovariantDerivative_apply cov₁ (leviCivitaConnection I M) hs p.1 hY v).symm))
+  -- along `(u, 0)` only `s` is differentiated.
+  have hYZσ : (fun q ↦ cov₁.externalTensor cov₂
+      (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q)) q (prodVectorField Y Z q)) =
+      fun q ↦ (cov₁ s q.1 (Y q.1) ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q) :=
+    funext fun q ↦ (congrArg (cov₁.externalTensor cov₂ _ q) (hYZ q)).trans
+      (cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs.mdifferentiableAt (by simp))
+        (ht.mdifferentiableAt (by simp)) _)
+  rw [← hYZ p,
+    secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hY hZ)
+      ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2), hYZσ,
+    leviCivitaConnection_prodVectorField_mk_zero (hY.mdifferentiableAt (by simp))
+      (hZ.mdifferentiableAt (by simp)),
+    cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs₁.mdifferentiableAt (by simp))
+      (ht.mdifferentiableAt (by simp)),
+    cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs.mdifferentiableAt (by simp))
+      (ht.mdifferentiableAt (by simp)),
+    secondCovariantDerivative_apply cov₁ _ hs p.1 hY v, ExternalTensor.sub_tmul]
 
 /-- **The second covariant derivative of `s ⊗ t` along the second factor**, for the external tensor
 product connection and the Levi-Civita connection of the product metric:
@@ -165,37 +151,24 @@ theorem secondCovariantDerivative_externalTensor_tmul_zero_mk (hs : CMDiff ∞ (
       prodVectorField Z Y q = ((0, Y q.2) : TangentSpace I q.1 × TangentSpace J q.2) :=
     Prod.ext (prodVectorField_fst Z Y q) (prodVectorField_snd Z Y q)
   have ht₁ : CMDiff ∞ (T% (fun y ↦ cov₂ t y (Y y))) := cov₂.contMDiff_apply hY (by simpa using ht)
-  -- The Levi-Civita connection of the product metric differentiates `(0, Y)` along `(0, v)` as
-  -- the Levi-Civita connection of `N`.
-  have hT : leviCivitaConnection (I.prod J) (M × N) (prodVectorField Z Y) p
-      ((0, v) : TangentSpace I p.1 × TangentSpace J p.2) =
-      ((0, leviCivitaConnection J N Y p.2 v) : TangentSpace I p.1 × TangentSpace J p.2) := by
-    obtain ⟨X, -, hX⟩ := exists_contMDiff_section_eq J E' ∞ v
-    rw [show ((0, v) : TangentSpace I p.1 × TangentSpace J p.2) = prodVectorField Z X p from
-        Prod.ext (prodVectorField_fst Z X p).symm ((prodVectorField_snd Z X p).trans hX).symm,
-      leviCivitaConnection_prodVectorField (hZ.mdifferentiableAt (by simp))
-        (hY.mdifferentiableAt (by simp))]
-    exact Prod.ext ((prodVectorField_fst _ _ p).trans (map_zero _))
-      ((prodVectorField_snd _ _ p).trans (by rw [hX]))
   -- As in `secondCovariantDerivative_externalTensor_tmul_mk_zero`, now along `(0, u)` only `t` is
   -- differentiated.
-  rw [← hZY p]
-  exact ((secondCovariantDerivative_apply (cov₁.externalTensor cov₂)
-    (leviCivitaConnection (I.prod J) (M × N)) hσ p (contMDiff_prodVectorField hZ hY) _).trans
-    (congrArg₂ (· - ·)
-      ((congrArg (fun φ ↦ cov₁.externalTensor cov₂ φ p
-          ((0, v) : TangentSpace I p.1 × TangentSpace J p.2))
-        (funext fun q ↦ (congrArg (cov₁.externalTensor cov₂ _ q) (hZY q)).trans
-          (cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
-            (ht.mdifferentiableAt (by simp)) _))).trans
-        (cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
-          (ht₁.mdifferentiableAt (by simp)) v))
-      ((congrArg (cov₁.externalTensor cov₂ _ p) hT).trans
-        (cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
-          (ht.mdifferentiableAt (by simp)) _)))).trans
-    ((TensorProduct.tmul_sub _ _ _).symm.trans
-      (congrArg (fun a : W p.2 ↦ (s p.1 ⊗ₜ[ℝ] a : ExternalTensor ℝ V W p))
-        (secondCovariantDerivative_apply cov₂ (leviCivitaConnection J N) ht p.2 hY v).symm))
+  have hZYσ : (fun q ↦ cov₁.externalTensor cov₂
+      (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q)) q (prodVectorField Z Y q)) =
+      fun q ↦ (s q.1 ⊗ₜ[ℝ] cov₂ t q.2 (Y q.2) : ExternalTensor ℝ V W q) :=
+    funext fun q ↦ (congrArg (cov₁.externalTensor cov₂ _ q) (hZY q)).trans
+      (cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
+        (ht.mdifferentiableAt (by simp)) _)
+  rw [← hZY p,
+    secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hZ hY)
+      ((0, v) : TangentSpace I p.1 × TangentSpace J p.2), hZYσ,
+    leviCivitaConnection_prodVectorField_zero_mk (hZ.mdifferentiableAt (by simp))
+      (hY.mdifferentiableAt (by simp)),
+    cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
+      (ht₁.mdifferentiableAt (by simp)),
+    cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
+      (ht.mdifferentiableAt (by simp)),
+    secondCovariantDerivative_apply cov₂ _ ht p.2 hY v, ExternalTensor.tmul_sub]
 
 /-- **The rough Laplacian of an external tensor product** is the sum of the rough Laplacians of the
 factors: for the external tensor product connection on `V ⊠ W` and the Levi-Civita connection of
@@ -220,17 +193,10 @@ theorem roughLaplacian_externalTensor_tmul (hs : CMDiff ∞ (T% s)) (ht : CMDiff
     LinearMap.inl_apply, LinearMap.inr_apply, tangentSpaceProdEquiv_symm_apply,
     secondCovariantDerivative_externalTensor_tmul_mk_zero cov₁ cov₂ hs ht,
     secondCovariantDerivative_externalTensor_tmul_zero_mk cov₁ cov₂ hs ht]
-  -- The fibre `(fst *ᵖ V) p` is `V p.1` only after unfolding, so the sums are moved through the
-  -- pure tensors by `Eq.trans` rather than by `rw`.
-  exact (neg_add _ _).trans (congrArg₂ (· + ·)
-    ((congrArg Neg.neg (TensorProduct.sum_tmul _ _ _).symm).trans
-      ((TensorProduct.neg_tmul _ _).symm.trans
-        (congrArg (fun a : V p.1 ↦ (a ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p))
-          (roughLaplacian_eq_sum cov₁ (leviCivitaConnection I M) s p.1 b₁).symm)))
-    ((congrArg Neg.neg (TensorProduct.tmul_sum _ _ _).symm).trans
-      ((TensorProduct.tmul_neg _ _).symm.trans
-        (congrArg (fun a : W p.2 ↦ (s p.1 ⊗ₜ[ℝ] a : ExternalTensor ℝ V W p))
-          (roughLaplacian_eq_sum cov₂ (leviCivitaConnection J N) t p.2 b₂).symm))))
+  rw [neg_add, roughLaplacian_eq_sum cov₁ (leviCivitaConnection I M) s p.1 b₁,
+    roughLaplacian_eq_sum cov₂ (leviCivitaConnection J N) t p.2 b₂, ExternalTensor.neg_tmul,
+    ExternalTensor.tmul_neg]
+  rw [ExternalTensor.sum_tmul, ExternalTensor.tmul_sum]
 
 /-- **Products of eigensections are eigensections**: if `∇*∇ s = λ s` at `p.1` and `∇*∇ t = μ t` at
 `p.2`, then `∇*∇ (s ⊗ t) = (λ + μ) (s ⊗ t)` at `p`, for the external tensor product connection and
@@ -242,17 +208,7 @@ theorem roughLaplacian_externalTensor_tmul_of_eq_smul (hs : CMDiff ∞ (T% s))
     (cov₁.externalTensor cov₂).roughLaplacian (leviCivitaConnection (I.prod J) (M × N))
         (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q)) p =
       (lam + mu) • (s p.1 ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p) := by
-  rw [roughLaplacian_externalTensor_tmul cov₁ cov₂ hs ht p, hs', ht', add_smul]
-  -- Scalars are moved out of the pure tensors by `TauCeti.ExternalTensor.smul_tmul_smul`, which
-  -- applies to vectors of `V p.1` and `W p.2` rather than of the pullback fibres.
-  exact congrArg₂ (· + ·)
-    ((congrArg (fun b : W p.2 ↦ ((lam • s p.1) ⊗ₜ[ℝ] b : ExternalTensor ℝ V W p))
-      (one_smul ℝ (t p.2)).symm).trans
-      ((ExternalTensor.smul_tmul_smul lam 1 (s p.1) (t p.2)).trans
-        (congrArg (· • (s p.1 ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p)) (mul_one lam))))
-    ((congrArg (fun a : V p.1 ↦ (a ⊗ₜ[ℝ] (mu • t p.2) : ExternalTensor ℝ V W p))
-      (one_smul ℝ (s p.1)).symm).trans
-      ((ExternalTensor.smul_tmul_smul 1 mu (s p.1) (t p.2)).trans
-        (congrArg (· • (s p.1 ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p)) (one_mul mu))))
+  rw [roughLaplacian_externalTensor_tmul cov₁ cov₂ hs ht p, hs', ht', add_smul,
+    ExternalTensor.smul_tmul', ExternalTensor.tmul_smul]
 
 end CovariantDerivative

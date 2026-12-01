@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 /-!
 # The pullback of a covariant derivative
 
@@ -30,13 +28,9 @@ with the coordinate reading `sectionCoord` used by `alongMap`
 additivity and Leibniz laws of `alongMap` give those of the pullback.
 
 The pullback of a smooth connection along a smooth map is smooth
-(`CovariantDerivative.contMDiffCovariantDerivative_pullback`). Near a point `x`, expand a section
-`V` along `f` in a local frame `(eᵢ)` of `B` at `f x`, `V = ∑ cᵢ (eᵢ ∘ f)`. Then
-
-`∇_v V = ∑ (dcᵢ(v) eᵢ(f x) + cᵢ(x) ∇_{df(v)} eᵢ)`
-
-(`CovariantDerivative.alongMap_eq_sum_localFrame`), and each term is smooth in `x` when `V`, `f`
-and the direction field are (`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`).
+(`CovariantDerivative.contMDiffCovariantDerivative_pullback`), since covariant differentiation
+along a smooth map of smooth sections along smooth vector fields is smooth
+(`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`).
 
 ## Main declarations
 
@@ -44,8 +38,6 @@ and the direction field are (`CovariantDerivative.contMDiffAt_alongMap_apply_of_
 * `CovariantDerivative.pullback_apply`: it is covariant differentiation along the map.
 * `CovariantDerivative.pullback_apply_comp`: on a pulled-back section it is the ambient covariant
   derivative composed with the differential of the map.
-* `CovariantDerivative.alongMap_eq_sum_localFrame`: covariant differentiation along a map in a
-  local frame of the target bundle.
 * `CovariantDerivative.contMDiffCovariantDerivative_pullback`: the pullback of a smooth connection
   along a smooth map is smooth.
 
@@ -101,37 +93,6 @@ theorem pullback_apply_comp {X : ∀ y, B y} {x : N} (hf : MDifferentiableAt J I
     cov.pullback (J := J) f (fun y ↦ X (f y)) x = (cov X (f x)).comp (mfderiv J I f x) :=
   cov.alongMap_pullback f hf hX
 
-/-- **Covariant differentiation along a map in a local frame.** If `g x` lies in the base set of
-a trivialization of `B` with local frame `(eᵢ)`, and `V = ∑ cᵢ (eᵢ ∘ g)` is a section along `g`
-differentiable at `x`, then `∇_v V = ∑ (dcᵢ(v) eᵢ(g x) + cᵢ(x) ∇_{dg(v)} eᵢ)`. -/
-theorem alongMap_eq_sum_localFrame {g : N → M} {V : ∀ y, B (g y)} {ι : Type*} [Fintype ι]
-    (b : Module.Basis ι 𝕜 F₀) {a : M} {x : N} (hg : MDifferentiableAt J I g x)
-    (hV : MDifferentiableAt J (I.prod 𝓘(𝕜, F₀)) (fun y ↦ TotalSpace.mk' F₀ (g y) (V y)) x)
-    (ha : g x ∈ (trivializationAt F₀ B a).baseSet) (v : TangentSpace J x) :
-    cov.alongMap J g V x v = ∑ i,
-      (mvfderiv J (fun y ↦ b.repr (sectionCoord 𝕜 (F := F₀) g V a y) i) x v •
-          (trivializationAt F₀ B a).localFrame b i (g x) +
-        b.repr (sectionCoord 𝕜 (F := F₀) g V a x) i •
-          cov ((trivializationAt F₀ B a).localFrame b i) (g x) (mfderiv J I g x v)) := by
-  let e := trivializationAt F₀ B a
-  let c i := fun y ↦ b.repr (sectionCoord 𝕜 (F := F₀) g V a y) i
-  have hc (i) : MDifferentiableAt J 𝓘(𝕜, 𝕜) (c i) x :=
-    mdifferentiableAt_repr_sectionCoord g V b (mdifferentiableAt_sectionCoord g V hV ha) i
-  have he (i) : MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (T% (e.localFrame b i)) (g x) :=
-    ((e.contMDiffOn_localFrame_baseSet 1 b i).mdifferentiableOn one_ne_zero).mdifferentiableAt
-      (e.open_baseSet.mem_nhds ha)
-  have hcoord (i) := mdifferentiableAt_sectionCoord g (fun y ↦ e.localFrame b i (g y))
-    ((he i).comp x hg) (mem_baseSet_trivializationAt F₀ B (g x))
-  rw [cov.alongMap_congr g V
-      (eventually_eq_sum_repr_sectionCoord_smul_localFrame g V b hg.continuousAt ha),
-    cov.alongMap_fun_sum, sum_apply]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [cov.alongMap_fun_smul g _ (c i) (hc i) (hcoord i), cov.alongMap_pullback g hg (he i)]
-    simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.comp_apply, add_comm, c, e]
-  · intro i _
-    simpa only [sectionCoord_fun_smul] using (hc i).smul (hcoord i)
-
 end CovariantDerivative
 
 /-! ### Smoothness of the pullback connection -/
@@ -153,59 +114,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
   (cov : CovariantDerivative I F₀ B) [ContMDiffCovariantDerivative cov ∞]
 
-/-- **Smoothness of covariant differentiation along a map.** For a smooth connection on `B`, a map
-`g`, a section `V` of `B` along `g` and a vector field `X` on the source, all smooth at `x`, the
-section `y ↦ ∇_{X y} V` along `g` is smooth at `x`. This is the form for arbitrary bundles and
-smooth data of `CovariantDerivative.contMDiffAt_alongMap_apply`, which treats tangent fields along
-`g` with finite regularity. -/
-theorem contMDiffAt_alongMap_apply_of_contMDiffAt {g : N → M} {V : ∀ y, B (g y)} {x : N}
-    (hg : ContMDiffAt J I ∞ g x)
-    (hV : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) ∞ (fun y ↦ TotalSpace.mk' F₀ (g y) (V y)) x)
-    {X : Π y : N, TangentSpace J y} (hX : CMDiffAt ∞ (T% X) x) :
-    ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) ∞
-      (fun y ↦ TotalSpace.mk' F₀ (g y) (cov.alongMap J g V y (X y))) x := by
-  have : ContMDiffVectorBundle 1 F₀ B I := .of_le (n := ∞) (by simp)
-  let e := trivializationAt F₀ B (g x)
-  let b := Module.finBasis ℝ F₀
-  have ha : g x ∈ e.baseSet := mem_baseSet_trivializationAt F₀ B (g x)
-  -- The coefficients `cᵢ` of `V` in the local frame `(eᵢ)` of `e`.
-  let c i := fun y ↦ b.repr (sectionCoord ℝ (F := F₀) g V (g x) y) i
-  have hc (i) : ContMDiffAt J 𝓘(ℝ, ℝ) ∞ (c i) x :=
-    (b.coord i).toContinuousLinearMap.contMDiff.contMDiffAt.comp x
-      (contMDiffAt_sectionCoord g V hV ha)
-  -- The covariant derivative of `eᵢ` along `dg(X)`, a section along `g`.
-  have hcov (i) : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) ∞ (fun y ↦ TotalSpace.mk' F₀ (g y)
-      (cov (e.localFrame b i) (g y) (mfderiv J I g y (X y)))) x := by
-    have : ContMDiffCovariantDerivativeOn F₀ ∞ cov.toFun e.baseSet :=
-      cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ∞) e.open_baseSet
-    have : ContMDiffVectorBundle (∞ + 1) F₀ B I :=
-      by simpa using (inferInstance : ContMDiffVectorBundle ∞ F₀ B I)
-    have hϕ := ((ContMDiffCovariantDerivativeOn.contMDiff (cov := cov.toFun)
-      (e.contMDiffOn_localFrame_baseSet (∞ + 1) b i)).contMDiffAt
-        (e.open_baseSet.mem_nhds ha)).comp x hg
-    exact hϕ.clm_bundle_apply ((hg.contMDiffAt_tangentMap (m := ∞) (by simp)).comp x hX)
-  -- Near `x`, the coordinates of `∇_X V` in `e` are those of `∑ (dcᵢ(X) eᵢ + cᵢ ∇_{dg(X)} eᵢ)`.
-  have heq : sectionCoord ℝ (F := F₀) g (fun y ↦ cov.alongMap J g V y (X y)) (g x) =ᶠ[𝓝 x]
-      fun y ↦ ∑ i, (mvfderiv J (c i) y (X y) • b i + c i y • sectionCoord ℝ (F := F₀) g
-        (fun y ↦ cov (e.localFrame b i) (g y) (mfderiv J I g y (X y))) (g x) y) := by
-    filter_upwards [hg.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds ha),
-      (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hV.of_le (by simp)),
-      (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hg.of_le (by simp))]
-      with y hy hVy hgy
-    rw [sectionCoord_apply, cov.alongMap_eq_sum_localFrame b (hgy.mdifferentiableAt one_ne_zero)
-      (hVy.mdifferentiableAt one_ne_zero) hy, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_add, map_smul, map_smul, sectionCoord_apply, e.localFrame_apply_of_mem_baseSet b hy,
-      basisAt_apply b hy, e.continuousLinearMapAt_symmL hy]
-    simp only [c, e, sectionCoord_apply]
-  rw [← contMDiffWithinAt_univ]
-  refine (contMDiffWithinAt_sectionCoord_iff g _ hg.contMDiffWithinAt ha).1 ?_
-  rw [contMDiffWithinAt_univ]
-  refine ContMDiffAt.congr_of_eventuallyEq ?_ heq
-  refine contMDiffAt_finsetSum fun i _ ↦ ?_
-  exact ((((hc i).contMDiffAt_mvfderiv_apply (p := (X x : TangentBundle J N)) (by simp)).comp x
-    hX).smul contMDiffAt_const).add ((hc i).smul (contMDiffAt_sectionCoord g _ (hcov i) ha))
-
 /-- **The pullback of a smooth connection along a smooth map is smooth.** -/
 theorem contMDiffCovariantDerivative_pullback [FiniteDimensional ℝ F] [T2Space N]
     {f : C(N, M)} (hf : ContMDiff J I ∞ f) :
@@ -218,7 +126,9 @@ theorem contMDiffCovariantDerivative_pullback [FiniteDimensional ℝ F] [T2Space
   refine (contMDiff_hom_iff _).2 fun X hX x ↦ ?_
   rw [Bundle.Pullback.contMDiffAt_iff f (hf x)]
   refine ⟨contMDiffAt_id, ?_⟩
-  exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt (hf x)
-    ((Bundle.Pullback.contMDiffAt_iff f (hf x)).1 (hσ.of_le (by simp) x)).2 (hX x)
+  have : ContMDiffVectorBundle (∞ + 1) F₀ B I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F₀ B I)
+  exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt (n := ∞) ((hf x).of_le (by simp))
+    (((Bundle.Pullback.contMDiffAt_iff f (hf x)).1 (hσ x)).2.of_le (by simp)) (hX x)
 
 end CovariantDerivative
