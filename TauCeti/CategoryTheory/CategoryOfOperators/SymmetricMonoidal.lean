@@ -256,6 +256,7 @@ lemma comp_ofFamily_app {Z' : Fin Y.base.len → C} (f : X ⟶ Y) (φ : ∀ j, Y
 
 /-- Precomposing with a morphism given by maps of family members tensors these maps over
 each fiber before applying the component of the second morphism. -/
+@[simp]
 lemma ofFamily_comp_app {Y' : Fin X.base.len → C} (φ : ∀ j, X.obj j ⟶ Y' j)
     (f : (⟨X.base, Y'⟩ : CategoryOfOperators.{w} C) ⟶ Z) (j : Fin Z.base.len) :
     ((Hom.ofFamily X φ : X ⟶ ⟨X.base, Y'⟩) ≫ f).app j =
@@ -498,16 +499,29 @@ section
 variable (C)
 
 omit [MonoidalCategory C] [SymmetricCategory C] in
-/-- The singleton family given by a specified coordinate of a family. Its objects and maps
-reduce to coordinate evaluation, as needed for the dependent components of operator maps. -/
-@[expose, reducible]
+/-- The singleton family given by a specified coordinate of a family. -/
 def singletonCoordinate (b : FinPointed.{w}) (i : Fin b.len) :
     (Fin b.len → C) ⥤ (Fin 1 → C) :=
   Functor.pi' fun _ ↦ CategoryTheory.Pi.eval (fun _ : Fin b.len ↦ C) i
 
-/-- The lift of the inert projection to the singleton family containing its selected member.
-The body is exposed so that its dependent components have the specified base map. -/
-@[expose, implicit_reducible]
+omit [MonoidalCategory C] [SymmetricCategory C] in
+@[simp]
+lemma singletonCoordinate_obj (b : FinPointed.{w}) (i : Fin b.len) (X : Fin b.len → C)
+    (j : Fin 1) : (singletonCoordinate C b i).obj X j = X i :=
+  (rfl)
+
+omit [MonoidalCategory C] [SymmetricCategory C] in
+@[simp]
+lemma singletonCoordinate_map (b : FinPointed.{w}) (i : Fin b.len)
+    {X Y : Fin b.len → C} (f : X ⟶ Y) (j : Fin 1) :
+    (singletonCoordinate C b i).map f j =
+      eqToHom (singletonCoordinate_obj C b i X j) ≫ f i ≫
+        eqToHom (singletonCoordinate_obj C b i Y j).symm := by
+  exact (conj_eqToHom_iff_heq _ _ (singletonCoordinate_obj C b i X j)
+    (singletonCoordinate_obj C b i Y j)).2 (by rfl)
+
+/-- The lift of the inert projection to the singleton family containing its selected member. -/
+@[implicit_reducible]
 noncomputable def toSingleton (b : FinPointed.{w}) (i : Fin b.len) (X : Fin b.len → C) :
     (ι C b).obj X ⟶ (ι C (FinPointed.mk 1)).obj ((singletonCoordinate C b i).obj X) :=
   ⟨FinPointed.ρ i, fun _ ↦
@@ -522,8 +536,12 @@ lemma toSingleton_base (b : FinPointed.{w}) (i : Fin b.len) (X : Fin b.len → C
 lemma toSingleton_app (b : FinPointed.{w}) (i : Fin b.len) (X : Fin b.len → C)
     (j : Fin 1) :
     (toSingleton C b i X).app j =
-      (listTensorPermIso X (.of_eq (FinPointed.fiber_ρ i j))).hom ≫ (ρ_ (X i)).hom :=
-  (rfl)
+      (listTensorPermIso X (.of_eq
+        ((congrArg (FinPointed.Hom.fiber · j) (toSingleton_base C b i X)).trans
+          (FinPointed.fiber_ρ i j)))).hom ≫
+        (ρ_ (X i)).hom ≫ eqToHom (singletonCoordinate_obj C b i X j).symm := by
+  dsimp [toSingleton, singletonCoordinate, Functor.pi', CategoryTheory.Pi.eval]
+  simp
 
 /-- Projection lifts commute with morphisms of families. -/
 @[reassoc]

@@ -53,7 +53,10 @@ lemma nerveFiberProjection_comp_nerveFiberEval
       nerveFiberEval C b i := by
   simp only [nerveFiberProjection, Category.assoc, nerveFiberEval_eq, Iso.hom_inv_id_assoc]
   ext n s
-  rfl
+  simp only [NatTrans.comp_app, nerveMap_app]
+  refine CategoryTheory.Functor.ext (fun _ ↦ singletonCoordinate_obj C b i _ 0) ?_
+  intro a a' f
+  exact singletonCoordinate_map C b i _ 0
 
 /-- Combining the projection endpoints recovers the product comparison of the strict fiber. -/
 lemma pi_lift_nerveFiberProjection (b : FinPointed.{max u v}) :
