@@ -14,6 +14,7 @@ import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
 import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.Data.Finsupp.Choose
 
 /-!
 # The multi-index binomial coefficient
@@ -21,7 +22,9 @@ import TauCeti.Algebra.BigOperators.Pi
 For multi-indices `α β : ι → ℕ` over a finite type, `TauCeti.multiIndexChoose α β` is the
 binomial coefficient `(α choose β) = ∏ᵢ (αᵢ choose βᵢ)`. It vanishes unless `β ≤ α`
 (`TauCeti.multiIndexChoose_eq_zero_of_not_le`) and satisfies Pascal's rule in each coordinate
-(`TauCeti.multiIndexChoose_add_single`). Summed against an arbitrary family, Pascal's rule reads
+(`TauCeti.multiIndexChoose_add_single`); both are transported from the finitely supported form
+`Finsupp.prod_choose_eq_zero_iff` and `Finsupp.prod_choose_add_single` through
+`Finsupp.equivFunOnFinite`. Summed against an arbitrary family, Pascal's rule reads
 `Σ_{β ≤ α + eᵢ} (α + eᵢ choose β) T β = Σ_{β ≤ α} (α choose β) (T (β + eᵢ) + T β)`
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
 -/
@@ -52,41 +55,50 @@ theorem multiIndexChoose_zero_right (α : ι → ℕ) : multiIndexChoose α 0 = 
 theorem multiIndexChoose_self (α : ι → ℕ) : multiIndexChoose α α = 1 := by
   simp [multiIndexChoose]
 
+/-- The multi-index binomial coefficient is the finitely supported product
+`β.prod fun j k ↦ (α j).choose k` of `TauCeti/Data/Finsupp/Choose.lean`. -/
+private theorem multiIndexChoose_eq_finsupp_prod (α β : ι → ℕ) :
+    multiIndexChoose α β = (Finsupp.equivFunOnFinite.symm β).prod
+      fun j k ↦ (Finsupp.equivFunOnFinite.symm α j).choose k := by
+  rw [multiIndexChoose_def, Finsupp.prod_fintype _ _ fun _ ↦ Nat.choose_zero_right _]
+  simp
+
 /-- The multi-index binomial coefficient vanishes unless `β ≤ α`. -/
 theorem multiIndexChoose_eq_zero_of_not_le {α β : ι → ℕ} (h : ¬β ≤ α) :
     multiIndexChoose α β = 0 := by
-  obtain ⟨i, hi⟩ : ∃ i, α i < β i := by simpa [Pi.le_def] using h
-  rw [multiIndexChoose]
-  exact Finset.prod_eq_zero (mem_univ i) (Nat.choose_eq_zero_of_lt hi)
+  rw [multiIndexChoose_eq_finsupp_prod]
+  exact Finsupp.prod_choose_eq_zero_iff.2 (by simpa [Finsupp.le_def, Pi.le_def] using h)
 
 variable [DecidableEq ι]
-
-/-- Pascal's rule in the `i`th coordinate: if `βᵢ > 0`, then
-`(α + eᵢ choose β) = (α choose β − eᵢ) + (α choose β)`. -/
-theorem multiIndexChoose_add_single_of_pos (α β : ι → ℕ) (i : ι) (hβ : 0 < β i) :
-    multiIndexChoose (α + Pi.single i 1) β =
-      multiIndexChoose α (β - Pi.single i 1) + multiIndexChoose α β := by
-  simp only [multiIndexChoose, ← Finset.mul_prod_erase _ _ (mem_univ i), Pi.add_apply,
-    Pi.sub_apply, Pi.single_eq_same, Nat.choose_succ_left _ _ hβ, add_mul]
-  congr 2 <;> refine prod_congr rfl fun l hl ↦ ?_ <;>
-    simp [Pi.single_eq_of_ne (ne_of_mem_erase hl)]
-
-/-- Pascal's rule in the `i`th coordinate when `βᵢ = 0`: `(α + eᵢ choose β) = (α choose β)`. -/
-theorem multiIndexChoose_add_single_of_eq_zero (α β : ι → ℕ) (i : ι) (hβ : β i = 0) :
-    multiIndexChoose (α + Pi.single i 1) β = multiIndexChoose α β := by
-  simp only [multiIndexChoose, ← Finset.mul_prod_erase _ _ (mem_univ i), Pi.add_apply, hβ,
-    Nat.choose_zero_right, one_mul]
-  refine prod_congr rfl fun l hl ↦ ?_
-  simp [Pi.single_eq_of_ne (ne_of_mem_erase hl)]
 
 /-- Pascal's rule in the `i`th coordinate:
 `(α + eᵢ choose β) = [βᵢ > 0] (α choose β − eᵢ) + (α choose β)`. -/
 theorem multiIndexChoose_add_single (α β : ι → ℕ) (i : ι) :
     multiIndexChoose (α + Pi.single i 1) β =
       (if 0 < β i then multiIndexChoose α (β - Pi.single i 1) else 0) + multiIndexChoose α β := by
-  split_ifs with hβ
-  · exact multiIndexChoose_add_single_of_pos α β i hβ
-  · rw [zero_add, multiIndexChoose_add_single_of_eq_zero α β i (Nat.eq_zero_of_not_pos hβ)]
+  have h₁ : Finsupp.equivFunOnFinite.symm (α + Pi.single i 1) =
+      Finsupp.equivFunOnFinite.symm α + Finsupp.single i 1 := by
+    ext j
+    simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
+  have h₂ : Finsupp.equivFunOnFinite.symm (β - Pi.single i 1) =
+      Finsupp.equivFunOnFinite.symm β - Finsupp.single i 1 := by
+    ext j
+    simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
+  rw [multiIndexChoose_eq_finsupp_prod, multiIndexChoose_eq_finsupp_prod,
+    multiIndexChoose_eq_finsupp_prod, h₁, h₂, Finsupp.prod_choose_add_single, add_comm]
+  simp [Nat.pos_iff_ne_zero, ite_not]
+
+/-- Pascal's rule in the `i`th coordinate: if `βᵢ > 0`, then
+`(α + eᵢ choose β) = (α choose β − eᵢ) + (α choose β)`. -/
+theorem multiIndexChoose_add_single_of_pos (α β : ι → ℕ) (i : ι) (hβ : 0 < β i) :
+    multiIndexChoose (α + Pi.single i 1) β =
+      multiIndexChoose α (β - Pi.single i 1) + multiIndexChoose α β := by
+  rw [multiIndexChoose_add_single, ite_eq_left hβ]
+
+/-- Pascal's rule in the `i`th coordinate when `βᵢ = 0`: `(α + eᵢ choose β) = (α choose β)`. -/
+theorem multiIndexChoose_add_single_of_eq_zero (α β : ι → ℕ) (i : ι) (hβ : β i = 0) :
+    multiIndexChoose (α + Pi.single i 1) β = multiIndexChoose α β := by
+  rw [multiIndexChoose_add_single, ite_eq_right hβ.not_gt, zero_add]
 
 /-- Reindexing the second Pascal summand by `β ↦ β + eᵢ`. -/
 private theorem sum_Iic_add_single_pascal {E : Type*} [AddCommMonoid E] (α : ι → ℕ) (i : ι)

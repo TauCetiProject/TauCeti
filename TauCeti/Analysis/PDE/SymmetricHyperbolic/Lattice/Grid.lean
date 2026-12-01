@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Basic.Real.Basic
-public import TauCeti.Algebra.BigOperators.MultiIndexPow
+public import TauCeti.GroupTheory.NoncommPiCoprod
 import Mathlib.Algebra.Group.Equiv.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
@@ -30,10 +30,11 @@ one after the opposite shift, and the centered quotient is their average. For a 
 `α : Fin n → ℕ`, `fwdQuotPow h α` is the iterated forward quotient `D₊^α = ∏ᵢ D₊ᵢ^{αᵢ}` in the
 coordinate directions, a linear endomorphism of states with `D₊^{α + β} = D₊^α D₊^β`
 (`fwdQuotPow_add`) that commutes with shifts and with forward and backward quotients
-(`shift_fwdQuotPow`, `fwdQuot_fwdQuotPow`, `bwdQuot_fwdQuotPow`). Both are the monomial
-`TauCeti.multiIndexPow` in the commuting coordinate quotients. The same iterated quotient
+(`shift_fwdQuotPow`, `fwdQuot_fwdQuotPow`, `bwdQuot_fwdQuotPow`). The same iterated quotient
 `fwdQuotFunPow h α` acts on arbitrary lattice functions with values in a real vector space, such as
-lattice matrix fields, and agrees with `fwdQuotPow h α` on states (`coe_fwdQuotPow`).
+lattice matrix fields, and agrees with `fwdQuotPow h α` on states (`coe_fwdQuotPow`). Both
+`fwdQuotPow` and `fwdQuotFunPow` are the monomial `TauCeti.multiIndexPow` in the commuting
+coordinate quotients (`fwdQuotPow_def`, `fwdQuotFunPow_def`).
 
 If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its forward and backward
 difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix
@@ -301,9 +302,15 @@ linear endomorphism of states. -/
 noncomputable def fwdQuotPow (h : ℝ) (α : Fin n → ℕ) : Module.End ℝ (State n N) :=
   multiIndexPow (fun i ↦ fwdQuotₗ h (Pi.single i 1)) (fun _ _ ↦ commute_fwdQuotₗ h _ _) α
 
+/-- The iterated quotient is the monomial in the coordinate forward quotients `D₊ᵢ`. -/
+theorem fwdQuotPow_def (h : ℝ) (α : Fin n → ℕ) :
+    fwdQuotPow (N := N) h α =
+      multiIndexPow (fun i ↦ fwdQuotₗ h (Pi.single i 1)) (fun _ _ ↦ commute_fwdQuotₗ h _ _) α :=
+  (rfl)
+
 /-- The iterated quotient of order zero is the identity. -/
-@[simp] theorem fwdQuotPow_zero (h : ℝ) : fwdQuotPow (N := N) (n := n) h 0 = 1 :=
-  multiIndexPow_zero _ _
+@[simp] theorem fwdQuotPow_zero (h : ℝ) : fwdQuotPow (N := N) (n := n) h 0 = 1 := by
+  rw [fwdQuotPow_def, multiIndexPow_zero]
 
 /-- The iterated quotient of order zero fixes every state. -/
 theorem fwdQuotPow_zero_apply (h : ℝ) (v : State n N) : fwdQuotPow h 0 v = v := by
@@ -311,8 +318,8 @@ theorem fwdQuotPow_zero_apply (h : ℝ) (v : State n N) : fwdQuotPow h 0 v = v :
 
 /-- Iterated quotients compose by adding multi-indices: `D₊^{α + β} = D₊^α D₊^β`. -/
 theorem fwdQuotPow_add (h : ℝ) (α β : Fin n → ℕ) :
-    fwdQuotPow (N := N) h (α + β) = fwdQuotPow h α * fwdQuotPow h β :=
-  multiIndexPow_add _ _ α β
+    fwdQuotPow (N := N) h (α + β) = fwdQuotPow h α * fwdQuotPow h β := by
+  rw [fwdQuotPow_def, fwdQuotPow_def, fwdQuotPow_def, multiIndexPow_add]
 
 /-- Pointwise form of `fwdQuotPow_add`: `D₊^{α + β} v = D₊^α (D₊^β v)`. -/
 theorem fwdQuotPow_add_apply (h : ℝ) (α β : Fin n → ℕ) (v : State n N) :
@@ -327,7 +334,7 @@ theorem commute_fwdQuotPow (h : ℝ) (α β : Fin n → ℕ) :
 /-- The iterated quotient for the unit multi-index at `i` is the forward quotient `D₊ᵢ`. -/
 @[simp] theorem fwdQuotPow_single (h : ℝ) (i : Fin n) :
     fwdQuotPow (N := N) h (Pi.single i 1) = fwdQuotₗ h (Pi.single i 1) := by
-  rw [fwdQuotPow, multiIndexPow_single, pow_one]
+  rw [fwdQuotPow_def, multiIndexPow_single, pow_one]
 
 /-- Pointwise form of `fwdQuotPow_single`: `D₊^{eᵢ} v = D₊ᵢ v`. -/
 theorem fwdQuotPow_single_apply (h : ℝ) (i : Fin n) (v : State n N) :
@@ -341,8 +348,9 @@ theorem fwdQuotPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (v : St
 
 /-- Shifts commute with iterated forward difference quotients as endomorphisms. -/
 theorem commute_shiftₗ_fwdQuotPow (d : Fin n → ℤ) (h : ℝ) (α : Fin n → ℕ) :
-    Commute (shiftₗ (N := N) d) (fwdQuotPow h α) :=
-  multiIndexPow_commute _ _ (fun _ ↦ commute_shiftₗ_fwdQuotₗ h d _) α
+    Commute (shiftₗ (N := N) d) (fwdQuotPow h α) := by
+  rw [fwdQuotPow_def]
+  exact multiIndexPow_commute _ _ (fun _ ↦ commute_shiftₗ_fwdQuotₗ h d _) α
 
 /-- Shifts commute with iterated forward difference quotients. -/
 theorem shift_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) (v : State n N) :
@@ -351,8 +359,9 @@ theorem shift_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) (v :
 
 /-- A forward difference quotient commutes with iterated forward quotients as endomorphisms. -/
 theorem commute_fwdQuotₗ_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) :
-    Commute (fwdQuotₗ (N := N) h d) (fwdQuotPow h α) :=
-  multiIndexPow_commute _ _ (fun _ ↦ commute_fwdQuotₗ h d _) α
+    Commute (fwdQuotₗ (N := N) h d) (fwdQuotPow h α) := by
+  rw [fwdQuotPow_def]
+  exact multiIndexPow_commute _ _ (fun _ ↦ commute_fwdQuotₗ h d _) α
 
 /-- Forward difference quotients commute with iterated forward quotients. -/
 theorem fwdQuot_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) (v : State n N) :
@@ -399,25 +408,32 @@ in a real vector space, for a multi-index `α`, where `D₊ᵢ = fwdQuotFunₗ h
 noncomputable def fwdQuotFunPow (h : ℝ) (α : Fin n → ℕ) : Module.End ℝ ((Fin n → ℤ) → M) :=
   multiIndexPow (fun i ↦ fwdQuotFunₗ h (Pi.single i 1)) (fun _ _ ↦ commute_fwdQuotFunₗ h _ _) α
 
+/-- The iterated quotient of lattice functions is the monomial in the coordinate forward quotients
+`D₊ᵢ`. -/
+theorem fwdQuotFunPow_def (h : ℝ) (α : Fin n → ℕ) :
+    fwdQuotFunPow (M := M) h α =
+      multiIndexPow (fun i ↦ fwdQuotFunₗ h (Pi.single i 1))
+        (fun _ _ ↦ commute_fwdQuotFunₗ h _ _) α :=
+  (rfl)
+
 /-- The iterated quotient of order zero is the identity. -/
-@[simp] theorem fwdQuotFunPow_zero (h : ℝ) : fwdQuotFunPow (M := M) (n := n) h 0 = 1 :=
-  multiIndexPow_zero _ _
+@[simp] theorem fwdQuotFunPow_zero (h : ℝ) : fwdQuotFunPow (M := M) (n := n) h 0 = 1 := by
+  rw [fwdQuotFunPow_def, multiIndexPow_zero]
 
 /-- Iterated quotients of lattice functions compose by adding multi-indices. -/
 theorem fwdQuotFunPow_add (h : ℝ) (α β : Fin n → ℕ) :
-    fwdQuotFunPow (M := M) h (α + β) = fwdQuotFunPow h α * fwdQuotFunPow h β :=
-  multiIndexPow_add _ _ α β
+    fwdQuotFunPow (M := M) h (α + β) = fwdQuotFunPow h α * fwdQuotFunPow h β := by
+  rw [fwdQuotFunPow_def, fwdQuotFunPow_def, fwdQuotFunPow_def, multiIndexPow_add]
 
 /-- The iterated quotient for the unit multi-index at `i` is the forward quotient `D₊ᵢ`. -/
 @[simp] theorem fwdQuotFunPow_single (h : ℝ) (i : Fin n) :
     fwdQuotFunPow (M := M) h (Pi.single i 1) = fwdQuotFunₗ h (Pi.single i 1) := by
-  rw [fwdQuotFunPow, multiIndexPow_single, pow_one]
+  rw [fwdQuotFunPow_def, multiIndexPow_single, pow_one]
 
 /-- Adding the unit multi-index at `i` applies one more forward quotient in direction `i`. -/
 theorem fwdQuotFunPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (w : (Fin n → ℤ) → M) :
     fwdQuotFunPow h (α + Pi.single i 1) w = fwdQuotFun h (Pi.single i 1) (fwdQuotFunPow h α w) := by
-  rw [fwdQuotFunPow, multiIndexPow_add_single', mul_apply_eq_comp, fwdQuotFunₗ_apply]
-  rfl
+  rw [add_comm, fwdQuotFunPow_add, mul_apply_eq_comp, fwdQuotFunPow_single, fwdQuotFunₗ_apply]
 
 end FunPow
 

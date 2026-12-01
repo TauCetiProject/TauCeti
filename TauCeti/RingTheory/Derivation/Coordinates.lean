@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
-public import TauCeti.Algebra.BigOperators.MultiIndexPow
+public import TauCeti.GroupTheory.NoncommPiCoprod
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
@@ -90,27 +90,32 @@ def multiIndexDeriv (d : ι → Derivation R A A)
 
 variable (d : ι → Derivation R A A) (hd : ∀ i j, Commute (d i : Module.End R A) (d j))
 
+/-- The monomial `∂^α` is the monomial `TauCeti.multiIndexPow` in the derivations `∂ᵢ`. -/
+theorem multiIndexDeriv_def (α : ι → ℕ) :
+    multiIndexDeriv d hd α = multiIndexPow (fun i ↦ (d i : Module.End R A)) hd α :=
+  (rfl)
+
 @[simp]
-theorem multiIndexDeriv_zero : multiIndexDeriv d hd 0 = 1 :=
-  multiIndexPow_zero _ _
+theorem multiIndexDeriv_zero : multiIndexDeriv d hd 0 = 1 := by
+  rw [multiIndexDeriv_def, multiIndexPow_zero]
 
 /-- Monomials in commuting derivations multiply by adding their multi-indices. -/
 theorem multiIndexDeriv_add (α β : ι → ℕ) :
-    multiIndexDeriv d hd (α + β) = multiIndexDeriv d hd α * multiIndexDeriv d hd β :=
-  multiIndexPow_add _ _ α β
+    multiIndexDeriv d hd (α + β) = multiIndexDeriv d hd α * multiIndexDeriv d hd β := by
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add]
 
 @[simp]
 theorem multiIndexDeriv_single [DecidableEq ι] (i : ι) (k : ℕ) :
-    multiIndexDeriv d hd (Pi.single i k) = d i ^ k :=
-  multiIndexPow_single _ _ i k
+    multiIndexDeriv d hd (Pi.single i k) = d i ^ k := by
+  rw [multiIndexDeriv_def, multiIndexPow_single]
 
 theorem multiIndexDeriv_add_single [DecidableEq ι] (α : ι → ℕ) (i : ι) :
-    multiIndexDeriv d hd (α + Pi.single i 1) = multiIndexDeriv d hd α * d i :=
-  multiIndexPow_add_single _ _ α i
+    multiIndexDeriv d hd (α + Pi.single i 1) = multiIndexDeriv d hd α * d i := by
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add_single]
 
 theorem multiIndexDeriv_add_single' [DecidableEq ι] (α : ι → ℕ) (i : ι) :
-    multiIndexDeriv d hd (α + Pi.single i 1) = d i * multiIndexDeriv d hd α :=
-  multiIndexPow_add_single' _ _ α i
+    multiIndexDeriv d hd (α + Pi.single i 1) = d i * multiIndexDeriv d hd α := by
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add_single']
 
 end Semiring
 
@@ -121,7 +126,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {ι : Type*} [Fin
 theorem multiIndexDeriv_mem_differentialOperators (α : ι → ℕ) :
     multiIndexDeriv d hd α ∈ differentialOperators R A A A (∑ i, α i) := by
   classical
-  rw [multiIndexDeriv, multiIndexPow_def]
+  rw [multiIndexDeriv_def, multiIndexPow_def]
   suffices h : ∀ (s : Finset ι) (comm),
       s.noncommProd (fun i ↦ (d i : Module.End R A) ^ α i) comm ∈
         differentialOperators R A A A (∑ i ∈ s, α i) from h univ _
