@@ -44,13 +44,14 @@ over `e : O → O'` is the matrix-valued map `g ↦ ψ_x(g) e(ρ(g))`. When `q >
 homomorphisms and the `ζ_j` are `q`-th roots of unity, the specialisation at `x_j = ζ_j - 1` is
 `g ↦ χ(g) e(ρ(g))` for the character `χ = ∏_j ζ_j^(h_j)`; if moreover `ρ` is a representation, this
 is the twist of `e ∘ ρ` by `χ`. If the `h_j` are constant along the cosets of `N` and
-`ρ ≡ ρ(g)` modulo `a` there, the Selmer lengths of all these specialisations at all points are least
-valuations of one set of polynomials (`TauCeti.isLeast_length_cocycleSelmerModule_polynomialTwist`).
+`ρ ≡ ρ(g)` modulo `a` there, the Selmer lengths of all these specialisations at all points, over
+every `e : O → O'` into a discrete valuation ring with `e(a) ≠ 0`, are least valuations of one set
+of polynomials (`TauCeti.isLeast_length_cocycleSelmerModule_polynomialTwist`).
 
 The vanishing on `N` is part of the conditions. For a topological group `G` with an open subgroup
-`U` of finite index that has only finitely many continuous homomorphisms to `ℤ/m`, there is one open
-normal subgroup `N ≤ U` of `G` such that every continuous cocycle on `G` with values in a discrete
-`G`-module killed by `m` on which `U` acts trivially restricts to zero on `N`
+`U` of finite index that has only finitely many continuous homomorphisms to `ℤ/m`, where `m ≠ 0`,
+there is one open normal subgroup `N ≤ U` of `G` such that every continuous cocycle on `G` with
+values in a discrete `G`-module killed by `m` on which `U` acts trivially restricts to zero on `N`
 (`TauCeti.ContCohomology.exists_openNormalSubgroup_forall_mem_Z1`); for such an `N` and such
 coefficients the vanishing condition on `N` is automatic.
 
