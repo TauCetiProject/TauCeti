@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.Dirichlet
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Normed.Group.Bounded
@@ -147,11 +148,6 @@ private theorem intervalIntegrable_ofReal {g : ℝ → ℝ} {x y : ℝ}
     (h : IntervalIntegrable g volume x y) :
     IntervalIntegrable (fun t => ((g t : ℝ) : ℂ)) volume x y :=
   ⟨h.1.ofReal, h.2.ofReal⟩
-
-/-- `t ↦ sin (a t) / t` is interval-integrable: measurable and bounded by `|a|`. -/
-private theorem intervalIntegrable_sin_mul_div (a x y : ℝ) :
-    IntervalIntegrable (fun t => Real.sin (a * t) / t) volume x y :=
-  intervalIntegrable_of_measurable_of_abs_le (by fun_prop) (abs_sin_mul_div_le a)
 
 private theorem intervalIntegrable_truncated_sin (a ε x y : ℝ) :
     IntervalIntegrable (fun t => if ε < |t| then Real.sin (a * t) / t else 0) volume x y := by
@@ -329,7 +325,8 @@ private theorem integral_sin_mul_div_neg_self_eq_two_mul (a R : ℝ) :
     simp only [heven, neg_zero] at h
     exact h.symm
   rw [← intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_sin_mul_div a (-R) 0) (intervalIntegrable_sin_mul_div a 0 R), hhalf]
+    (Real.intervalIntegrable_sin_mul_div a (-R) 0) (Real.intervalIntegrable_sin_mul_div a 0 R),
+    hhalf]
   ring
 
 /-- **The Dirichlet integral, for an arbitrary positive frequency.**
