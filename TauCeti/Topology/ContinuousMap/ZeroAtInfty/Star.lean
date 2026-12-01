@@ -344,9 +344,7 @@ theorem isometry_evalKerStarAlgEquivZeroOnComplRange [CommSemiring S]
     {e : X → Y} {y₀ : Y} (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) :
     Isometry (evalKerStarAlgEquivZeroOnComplRange S E hcompl) :=
   Isometry.of_dist_eq fun F G => by
-    rw [Subtype.dist_eq, coe_evalKerStarAlgEquivZeroOnComplRange_apply,
-      coe_evalKerStarAlgEquivZeroOnComplRange_apply, coe_liftZeroAtInftyStarAlgEquiv,
-      isometry_liftZeroAtInfty.dist_eq, Subtype.dist_eq]
+    simp [Subtype.dist_eq, isometry_liftZeroAtInfty.dist_eq]
 
 variable [TopologicalSpace X] [R1Space Y]
 
@@ -369,10 +367,7 @@ theorem restrictStarAlgEquivOfRangeComplSingleton_apply [CommSemiring S]
     {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀)
     (F : evalKerSubalgebra S A y₀) (x : X) :
     restrictStarAlgEquivOfRangeComplSingleton S A he hcompl F x = F.val (e x) := by
-  rw [restrictStarAlgEquivOfRangeComplSingleton, StarAlgEquiv.trans_apply,
-    ZeroAtInftyContinuousMap.extendZeroStarAlgEquiv_symm_apply,
-    coe_evalKerStarAlgEquivZeroOnComplRange_apply, coe_liftZeroAtInftyStarAlgEquiv]
-  simp
+  simp [restrictStarAlgEquivOfRangeComplSingleton]
 
 @[simp]
 theorem coe_restrictStarAlgEquivOfRangeComplSingleton_symm_apply [CommSemiring S]
@@ -382,10 +377,7 @@ theorem coe_restrictStarAlgEquivOfRangeComplSingleton_symm_apply [CommSemiring S
     (g : C₀(X, A)) :
     ((restrictStarAlgEquivOfRangeComplSingleton S A he hcompl).symm g : C(Y, A)) =
       (ZeroAtInftyContinuousMap.extendZero he g).toContinuousMap := by
-  rw [restrictStarAlgEquivOfRangeComplSingleton, StarAlgEquiv.symm_trans_apply,
-    StarAlgEquiv.symm_symm, coe_evalKerStarAlgEquivZeroOnComplRange_symm_apply,
-    liftZeroAtInftyStarAlgEquiv_symm_apply,
-    ZeroAtInftyContinuousMap.coe_extendZeroStarAlgEquiv_apply]
+  simp [restrictStarAlgEquivOfRangeComplSingleton]
 
 /-- Extending `restrictStarAlgEquivOfRangeComplSingleton S A he hcompl F` by zero recovers `F`. -/
 @[simp]
