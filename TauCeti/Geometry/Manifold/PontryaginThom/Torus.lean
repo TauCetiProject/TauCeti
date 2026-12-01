@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.AlgebraicTopology.Singular.AddCircle
 public import TauCeti.Geometry.Manifold.PontryaginThom.FundamentalClass
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.AddCircle
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+import TauCeti.Geometry.Manifold.PontryaginThom.Shriek
 
 /-!
 # The Pontryagin–Thom collapse of a circle in the torus
@@ -19,21 +20,20 @@ Let `T² = ℝ/ℤ × ℝ/ℤ` with coordinates `(x, y)`, oriented by `(∂_x, �
 `[T²] = [S¹] × [S¹]` is the cross product of the circuit classes of the two factors
 (`TauCeti.addCircleProdFundamentalClass`,
 `TauCeti.isFundamentalClass_addCircleProdFundamentalClass`), taken here with coefficients `ℤ ⊗ ℤ`
-(`TauCeti.torusFundamentalClass`). The circle `N = S¹ × {y₀}`, the image of the core `x ↦ (x, y₀)`
-(`TauCeti.torusCore`), is framed by `∂_y`: the tube `τ (x, v) = (x, y₀ + arctan v / π)`
-(`TauCeti.torusTube`) is a framed tube with fibre `ℝ` (`TauCeti.isFramedTube_torusTube`), whose
-fibre chart `v ↦ y₀ + arctan v / π` (`TauCeti.torusFibreChart`) is an increasing open embedding of
-`ℝ` onto the open arc of length `1` centred at `y₀`. The orientation `∂_y` of the fibre is the
-generator `o` of `H₁(ℝ, ℝ ∖ 0; ℤ)` that the fibre chart carries to the local class of `[S¹]` at `y₀`
-(`TauCeti.torusFibreClass`, `TauCeti.span_torusFibreClass`). The collapse `c : T² → ℝ⁺ ≅ S¹` is
-`(x, y) ↦ y` near `N`.
+(`TauCeti.torusFundamentalClass`, `TauCeti.torusFundamentalClass_eq_singularHomologyCross`). The
+circle `N = S¹ × {y₀}`, the image of the core `x ↦ (x, y₀)` (`TauCeti.torusCore`), is framed by
+`∂_y`: the tube `τ (x, v) = (x, y₀ + arctan v / π)` (`TauCeti.torusTube`) is a framed tube with
+fibre `ℝ` (`TauCeti.isFramedTube_torusTube`), whose fibre chart `v ↦ y₀ + arctan v / π`
+(`TauCeti.torusFiberChart`) is an increasing open embedding of `ℝ` onto the open arc of length `1`
+centred at `y₀`. The orientation `∂_y` of the fibre is the generator `o` of `H₁(ℝ, ℝ ∖ 0; ℤ)` that
+the fibre chart carries to the local class of `[S¹]` at `y₀` (`TauCeti.torusFiberClass`,
+`TauCeti.span_torusFiberClass_eq_top`). The collapse `c : T² → ℝ⁺ ≅ S¹` is `(x, y) ↦ y` near `N`.
 
 **The sign.** At every point of `N` the local class of `[T²]` is the image under the tube of the
 local class of `[S¹]`, oriented by `∂_x`, times `o`, core first
 (`TauCeti.singularHomologyToLocalHomology_torusFundamentalClass`): restricting the cross product
 `[S¹] × [S¹]` to a point is the cross product of the restrictions of the factors
-(`TopCat.singularHomologyCross_comp_singularHomologyπ`,
-`TopCat.singularHomologyCrossRel_comp_singularHomologyMap`), and the second one is the image of
+(`TopCat.singularHomologyCross_comp_singularHomologyπ_union`), and the second one is the image of
 `o` under the fibre chart. So `N` oriented by `∂_x` follows the convention of Barraud, Damian,
 Humilière and Oancea (Remark 9.2.4), and the Pontryagin–Thom cap formula gives
 `[T²] ⌢ c^* u = -⟨u, o⟩ • i_*[S¹]` for every `u`
@@ -46,10 +46,11 @@ the general formula is visible here.
 "fibre followed by core", so `i_![T²]` is the class of `N` oriented by `-∂_x`: `i_![T²] = -[S¹]`
 (`TauCeti.shriek_torusFundamentalClass`), which is `[N]` for this orientation of `N`. The parallel
 copy `x ↦ (x, y₀ + 1/2)` of the core is homotopic to it and misses it, so `i_!` kills the image of
-the homology of `N`, and in particular `a = i_*[S¹]` (`TauCeti.shriek_map_torusCore`). The fibre
-circle `y ↦ (x₀, y)` (`TauCeti.torusFibreCircle`) crosses the tube once, in the direction of `o`, so
-`i_! b = [x₀]` for its class `b = [pt × S¹]` (`TauCeti.shriek_torusFibreCircle`): exchanging the
-factors of the torus carries the tube onto the product of the fibre chart with the identity, the
+the homology of `N`, and in particular `a = i_*[S¹]` (`TauCeti.shriek_map_torusCore`, an instance of
+`TauCeti.IsFramedTube.shriek_map_eq_zero_of_homotopic`). The fibre circle `y ↦ (x₀, y)`
+(`TauCeti.torusFiberCircle`) crosses the tube once, in the direction of `o`, so `i_! b = [x₀]` for
+its class `b = [pt × S¹]` (`TauCeti.shriek_torusFiberCircle`): exchanging the factors of the torus
+carries the tube onto the product of the fibre chart with the identity, the
 relative cross product of the image of `[S¹]` with the class of a point is the image of their
 absolute cross product (`TopCat.singularHomologyCross_comp_singularHomologyπ`), and that is the
 image of `[S¹]` under the inclusion of a slice
@@ -62,20 +63,21 @@ here, rather than the `ℤ`-linear structure of a preadditive category.
 ## Main definitions
 
 * `TauCeti.torusTube`: the framed tube `(x, v) ↦ (x, y₀ + arctan v / π)` around `S¹ × {y₀}`.
-* `TauCeti.torusFibreClass`: the orientation `∂_y` of its fibre, in `H₁(ℝ, ℝ ∖ 0; ℤ)`.
+* `TauCeti.torusFiberClass`: the orientation `∂_y` of its fibre, in `H₁(ℝ, ℝ ∖ 0; ℤ)`.
 * `TauCeti.torusFundamentalClass`: the fundamental class `[S¹] × [S¹]` of the torus, with
   coefficients `ℤ ⊗ ℤ`.
-* `TauCeti.torusFibreCircle`: the fibre circle `y ↦ (x₀, y)`.
+* `TauCeti.torusFiberCircle`: the fibre circle `y ↦ (x₀, y)`.
 
 ## Main results
 
 * `TauCeti.isFramedTube_torusTube`: the tube is a framed tube.
-* `TauCeti.span_torusFibreClass`: the orientation of the fibre generates its local homology.
+* `TauCeti.span_torusFiberClass_eq_top`: the orientation of the fibre generates its local homology.
+* `TauCeti.torusFundamentalClass_eq_singularHomologyCross`: `[T²] = [S¹] × [S¹]`.
 * `TauCeti.singularHomologyToLocalHomology_torusFundamentalClass`: `[T²]` is locally `[S¹] × o`.
 * `TauCeti.singularCap_pontryaginThomCollapse_torusTube`: `[T²] ⌢ c^* u = -⟨u, o⟩ • i_*[S¹]`.
 * `TauCeti.shriek_torusFundamentalClass`: `i_![T²] = -[S¹]`.
 * `TauCeti.shriek_map_torusCore`: `i_!` vanishes on the image of `i_*`, so `i_! a = 0`.
-* `TauCeti.shriek_torusFibreCircle`: `i_! b = [x₀]`.
+* `TauCeti.shriek_torusFiberCircle`: `i_! b = [x₀]`.
 
 ## References
 
@@ -100,11 +102,16 @@ local notation "𝕋" => AddCircle (1 : ℝ)
 
 /-- The fibre chart of the tube around `S¹ × {y₀}`: the increasing open embedding
 `v ↦ y₀ + arctan v / π` of `ℝ` onto the open arc of length `1` centred at `y₀`. -/
-def torusFibreChart (y₀ : ℝ) (v : ℝ) : 𝕋 :=
+def torusFiberChart (y₀ : ℝ) (v : ℝ) : 𝕋 :=
   ((y₀ + arctan v / π : ℝ) : 𝕋)
 
+/-- The value of the fibre chart. -/
+theorem torusFiberChart_apply (y₀ v : ℝ) :
+    torusFiberChart y₀ v = ((y₀ + arctan v / π : ℝ) : 𝕋) :=
+  (rfl)
+
 /-- The fibre chart is an open embedding. -/
-theorem isOpenEmbedding_torusFibreChart (y₀ : ℝ) : IsOpenEmbedding (torusFibreChart y₀) := by
+theorem isOpenEmbedding_torusFiberChart (y₀ : ℝ) : IsOpenEmbedding (torusFiberChart y₀) := by
   have harc : IsOpenEmbedding arctan :=
     isOpen_Ioo.isOpenEmbedding_subtypeVal.comp tanOrderIso.symm.toHomeomorph.isOpenEmbedding
   have hmem (v : ℝ) : y₀ + arctan v / π ∈ Ico (y₀ - 1 / 2) (y₀ - 1 / 2 + 1) := by
@@ -113,7 +120,7 @@ theorem isOpenEmbedding_torusFibreChart (y₀ : ℝ) : IsOpenEmbedding (torusFib
     have h₂ : arctan v / π < 1 / 2 := by
       rw [div_lt_iff₀ pi_pos]; linarith [arctan_lt_pi_div_two v]
     constructor <;> linarith
-  refine .of_continuous_injective_isOpenMap (by unfold torusFibreChart; fun_prop)
+  refine .of_continuous_injective_isOpenMap (by unfold torusFiberChart; fun_prop)
     (fun v w hvw ↦ arctan_injective ?_) ?_
   · have := AddCircle.injOn_coe_Ico (1 : ℝ) (y₀ - 1 / 2) (hmem v) (hmem w) hvw
     rwa [add_right_inj, div_left_inj₀ pi_ne_zero] at this
@@ -122,65 +129,75 @@ theorem isOpenEmbedding_torusFibreChart (y₀ : ℝ) : IsOpenEmbedding (torusFib
 
 /-- The fibre chart sends `0` to `y₀`. -/
 @[simp]
-theorem torusFibreChart_zero (y₀ : ℝ) : torusFibreChart y₀ 0 = y₀ := by
-  simp [torusFibreChart]
+theorem torusFiberChart_zero (y₀ : ℝ) : torusFiberChart y₀ 0 = y₀ := by
+  simp [torusFiberChart_apply]
 
 /-- Only `0` is sent to `y₀` by the fibre chart. -/
-theorem preimage_torusFibreChart_singleton (y₀ : ℝ) :
-    torusFibreChart y₀ ⁻¹' {(y₀ : 𝕋)} = {0} := by
-  rw [← torusFibreChart_zero y₀, ← image_singleton,
-    (isOpenEmbedding_torusFibreChart y₀).injective.preimage_image]
+theorem preimage_torusFiberChart_singleton (y₀ : ℝ) :
+    torusFiberChart y₀ ⁻¹' {(y₀ : 𝕋)} = {0} := by
+  rw [← torusFiberChart_zero y₀, ← image_singleton,
+    (isOpenEmbedding_torusFiberChart y₀).injective.preimage_image]
 
 /-- The core `x ↦ (x, y₀)` of the tube: the circle `S¹ × {y₀}` of the torus. -/
 def torusCore (y₀ : ℝ) (x : 𝕋) : 𝕋 × 𝕋 :=
   (x, y₀)
 
+/-- The value of the core. -/
+@[simp]
+theorem torusCore_apply (y₀ : ℝ) (x : 𝕋) : torusCore y₀ x = (x, (y₀ : 𝕋)) :=
+  (rfl)
+
 /-- The tube `(x, v) ↦ (x, y₀ + arctan v / π)` around `S¹ × {y₀}`, framed by `∂_y`. -/
 def torusTube (y₀ : ℝ) (p : 𝕋 × ℝ) : 𝕋 × 𝕋 :=
-  (p.1, torusFibreChart y₀ p.2)
+  (p.1, torusFiberChart y₀ p.2)
+
+/-- The value of the tube. -/
+@[simp]
+theorem torusTube_apply (y₀ : ℝ) (p : 𝕋 × ℝ) : torusTube y₀ p = (p.1, torusFiberChart y₀ p.2) :=
+  (rfl)
 
 /-- **The circle `S¹ × {y₀}` is framed in the torus**: `(x, v) ↦ (x, y₀ + arctan v / π)` is a framed
 tube around the core `x ↦ (x, y₀)`. -/
 theorem isFramedTube_torusTube (y₀ : ℝ) : IsFramedTube (torusCore y₀) (torusTube y₀) where
-  isOpenEmbedding := IsOpenEmbedding.id.prodMap (isOpenEmbedding_torusFibreChart y₀)
-  apply_zero x := by simp [torusTube, torusCore]
+  isOpenEmbedding := IsOpenEmbedding.id.prodMap (isOpenEmbedding_torusFiberChart y₀)
+  apply_zero x := by simp
 
 /-! ### The orientation of the fibre -/
 
 /-- The fibre chart identifies the local homology of `ℝ` at `0` with that of the circle at `y₀`. -/
-private def torusFibreLocalIso (y₀ : ℝ) :
+private def torusFiberLocalIso (y₀ : ℝ) :
     localHomology (𝟙_ (ModuleCat.{0} ℤ)) ({0} : Set ℝ) 1 ≅
       localHomology (𝟙_ (ModuleCat.{0} ℤ)) ({(y₀ : 𝕋)} : Set 𝕋) 1 :=
   have := isIso_localHomologyMap (𝟙_ (ModuleCat.{0} ℤ))
-    ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩
-    (isOpenEmbedding_torusFibreChart y₀) (preimage_torusFibreChart_singleton y₀) isClosed_singleton
-    (singleton_subset_iff.2 ⟨0, torusFibreChart_zero y₀⟩) 1
+    ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩
+    (isOpenEmbedding_torusFiberChart y₀) (preimage_torusFiberChart_singleton y₀) isClosed_singleton
+    (singleton_subset_iff.2 ⟨0, torusFiberChart_zero y₀⟩) 1
   asIso (localHomologyMap (𝟙_ (ModuleCat.{0} ℤ))
-    ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩
-    (preimage_torusFibreChart_singleton y₀).subset 1)
+    ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩
+    (preimage_torusFiberChart_singleton y₀).subset 1)
 
 /-- **The orientation `∂_y` of the fibre**: the class of `H₁(ℝ, ℝ ∖ 0; ℤ)` that the fibre chart
 carries to the local class at `y₀` of the circuit class `[S¹]` of the circle. -/
-def torusFibreClass (y₀ : ℝ) :
+def torusFiberClass (y₀ : ℝ) :
     (TopPair.ofSubset (X := TopCat.of ℝ) {(0 : ℝ)}ᶜ).singularHomology
       (C := ModuleCat.{0} ℤ) (𝟙_ _) 1 :=
-  (torusFibreLocalIso y₀).inv (singularHomologyToLocalHomology (M := 𝕋) (𝟙_ (ModuleCat.{0} ℤ))
+  (torusFiberLocalIso y₀).inv (singularHomologyToLocalHomology (M := 𝕋) (𝟙_ (ModuleCat.{0} ℤ))
     (y₀ : 𝕋) 1 (AddCircle.fundamentalClass 1))
 
 /-- The fibre chart carries the orientation of the fibre to the local class of `[S¹]` at `y₀`. -/
-theorem localHomologyMap_torusFibreClass (y₀ : ℝ) :
+theorem localHomologyMap_torusFiberClass (y₀ : ℝ) :
     localHomologyMap (𝟙_ (ModuleCat.{0} ℤ))
-        ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩
-        (preimage_torusFibreChart_singleton y₀).subset 1 (torusFibreClass y₀) =
+        ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩
+        (preimage_torusFiberChart_singleton y₀).subset 1 (torusFiberClass y₀) =
       singularHomologyToLocalHomology (M := 𝕋) (𝟙_ (ModuleCat.{0} ℤ)) (y₀ : 𝕋) 1
         (AddCircle.fundamentalClass 1) :=
-  (torusFibreLocalIso y₀).inv_hom_id_apply _
+  (torusFiberLocalIso y₀).inv_hom_id_apply _
 
 /-- The orientation of the fibre generates the local homology `H₁(ℝ, ℝ ∖ 0; ℤ)`, since `[S¹]` is a
 fundamental class of the circle. -/
-theorem span_torusFibreClass (y₀ : ℝ) : Submodule.span ℤ {torusFibreClass y₀} = ⊤ := by
+theorem span_torusFiberClass_eq_top (y₀ : ℝ) : Submodule.span ℤ {torusFiberClass y₀} = ⊤ := by
   have h := (isFundamentalClass_iff _).1 (AddCircle.isFundamentalClass_fundamentalClass 1) (y₀ : 𝕋)
-  rwa [← (torusFibreLocalIso y₀).toLinearEquiv.symm.span_singleton_apply_eq_top_iff] at h
+  rwa [← (torusFiberLocalIso y₀).toLinearEquiv.symm.span_singleton_apply_eq_top_iff] at h
 
 -- The Pontryagin–Thom formulas of `TauCeti.IsFramedTube` are stated over a commutative ring `k`,
 -- with the `k`-linear structure of `ModuleCat k`; for `k = ℤ` instance search would otherwise find
@@ -189,35 +206,10 @@ attribute [local instance high] ModuleCat.instLinear
 
 /-! ### The local class of the torus along the core -/
 
-/-- The absolute cross product followed by the quotient map to the product of the pairs `(X, A)`
-and `(Y, B)` is the relative cross product of the images, through the shuffle map. -/
-private lemma singularHomologyCross_comp_singularHomologyπ_union (X Y : TopCat.{0}) (A : Set X)
-    (B : Set Y) (R S : ModuleCat.{0} ℤ) (p q n : ℕ) (h : p + q = n) :
-    TopCat.singularHomologyCross X Y R S p q n h ≫
-        (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularHomologyπ (R ⊗ S) n =
-      ((TopPair.ofSubset A).singularHomologyπ R p ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q) ≫
-        HomologicalComplex.homologyCross ((TopPair.ofSubset A).singularChainComplex R)
-          ((TopPair.ofSubset B).singularChainComplex S) p q n h ≫
-        HomologicalComplex.homologyMap (TopCat.shufflePair X Y A B R S) n := by
-  have h1 := TopCat.singularHomologyCross_comp_singularHomologyπ X Y A R S p q n h
-  have h2 := TopCat.singularHomologyCrossRel_comp_singularHomologyMap X Y A B R S p q n h
-  have h3 := TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id (R ⊗ S)
-    (X := X ⊗ Y) (S' := fst X Y ⁻¹' A) (S := fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)
-    (fun _ hz ↦ Or.inl hz) n
-  refine (congrArg (_ ≫ ·) h3.symm).trans <| (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _) h1).trans <| (Category.assoc _ _ _).trans <|
-    (congrArg (_ ≫ ·) h2).trans ?_
-  have e : (TopPair.ofSubset A).singularHomologyπ R p ▷ _ ≫
-      (𝟙 _ ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q) =
-      (TopPair.ofSubset A).singularHomologyπ R p ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q := by
-    rw [id_tensorHom, tensorHom_def]
-  exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans <| (Category.assoc _ _ _).symm.trans <|
-    congrArg (· ≫ _) e
-
 /-- The fibre chart sends the complement of `0` into the complement of `y₀`. -/
-private lemma mapsTo_torusFibreChart_compl (y₀ : ℝ) :
-    MapsTo (torusFibreChart y₀) ({0}ᶜ : Set ℝ) ({(y₀ : 𝕋)}ᶜ : Set 𝕋) := fun _ hv hc ↦
-  hv ((preimage_torusFibreChart_singleton y₀).subset hc)
+private lemma mapsTo_torusFiberChart_compl (y₀ : ℝ) :
+    MapsTo (torusFiberChart y₀) ({0}ᶜ : Set ℝ) ({(y₀ : 𝕋)}ᶜ : Set 𝕋) := fun _ hv hc ↦
+  hv ((preimage_torusFiberChart_singleton y₀).subset hc)
 
 /-- The complement of a point of the torus is the union of the preimages of the complements of
 its coordinates. -/
@@ -255,15 +247,15 @@ the tube is the product of the identity and the fibre chart, and the coefficient
 private lemma localCross_torusTube (y₀ : ℝ) (s : 𝕋) :
     (isFramedTube_torusTube y₀).localCross (𝟙_ (ModuleCat.{0} ℤ)) s 1 1 2 rfl =
       (𝟙 _ ⊗ₘ TopPair.singularHomologyMap (TopPair.ofSubsetMap
-          (TopCat.ofHom ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩)
-          (mapsTo_torusFibreChart_compl y₀)) (𝟙_ _) 1) ≫ torusLocalCross y₀ s := by
+          (TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩)
+          (mapsTo_torusFiberChart_compl y₀)) (𝟙_ _) 1) ≫ torusLocalCross y₀ s := by
   have hβ : (β_ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _)).hom = 𝟙 _ := by
     rw [braiding_tensorUnit_left, unitors_equal, Iso.hom_inv_id]
   have hpair : (isFramedTube_torusTube y₀).localPairMap s =
       TopPair.ofSubsetMap (𝟙 (TopCat.of 𝕋) ⊗ₘ
-          TopCat.ofHom ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩)
+          TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩)
         (TopCat.mapsTo_tensorHom_preimage_union _ _ (fun _ h ↦ h)
-          (mapsTo_torusFibreChart_compl y₀)) ≫
+          (mapsTo_torusFiberChart_compl y₀)) ≫
         TopPair.ofSubsetMap (X := TopCat.of 𝕋 ⊗ TopCat.of 𝕋) (Y := TopCat.of (𝕋 × 𝕋)) (𝟙 _)
           (mapsTo_compl_union y₀ s) := by
     refine TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun p ↦
@@ -275,8 +267,8 @@ private lemma localCross_torusTube (y₀ : ℝ) (s : 𝕋) :
     rfl
   have hnat := TopCat.shufflePair_naturality (TopCat.of 𝕋) (TopCat.of ℝ) {s}ᶜ {(0 : ℝ)}ᶜ
     (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) (𝟙 (TopCat.of 𝕋)) (fun _ h ↦ h)
-    (TopCat.ofHom ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩)
-    (mapsTo_torusFibreChart_compl y₀)
+    (TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩)
+    (mapsTo_torusFiberChart_compl y₀)
   have hid : TopPair.ofSubsetMap (𝟙 (TopCat.of 𝕋)) (fun _ h ↦ h) =
       𝟙 (TopPair.ofSubset ({s}ᶜ : Set (TopCat.of 𝕋))) := TopPair.ofSubsetMap_id _
   rw [hid, TopPair.singularChainComplexMap_id] at hnat
@@ -284,8 +276,8 @@ private lemma localCross_torusTube (y₀ : ℝ) (s : 𝕋) :
     (𝟙 ((TopPair.ofSubset ({s}ᶜ : Set (TopCat.of 𝕋))).singularChainComplex
       (𝟙_ (ModuleCat.{0} ℤ))))
     (TopPair.singularChainComplexMap (TopPair.ofSubsetMap
-      (TopCat.ofHom ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩)
-      (mapsTo_torusFibreChart_compl y₀)) (𝟙_ _)) 1 1 2 rfl
+      (TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩)
+      (mapsTo_torusFiberChart_compl y₀)) (𝟙_ _)) 1 1 2 rfl
   rw [HomologicalComplex.homologyMap_id] at hcross
   rw [IsFramedTube.localCross_def, hβ,
     CategoryTheory.Functor.map_id, NatTrans.id_app, HomologicalComplex.homologyMap_id,
@@ -304,8 +296,8 @@ private lemma singularHomologyToLocalHomology_singularHomologyCross (y₀ : ℝ)
     (w : (TopPair.ofSubset (X := TopCat.of ℝ) {(0 : ℝ)}ᶜ).singularHomology
       (C := ModuleCat.{0} ℤ) (𝟙_ _) 1)
     (hw : localHomologyMap (𝟙_ (ModuleCat.{0} ℤ))
-        ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩
-        (preimage_torusFibreChart_singleton y₀).subset 1 w =
+        ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩
+        (preimage_torusFiberChart_singleton y₀).subset 1 w =
       singularHomologyToLocalHomology (M := 𝕋) (𝟙_ (ModuleCat.{0} ℤ)) (y₀ : 𝕋) 1 b) :
     singularHomologyToLocalHomology (M := 𝕋 × 𝕋) (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) (torusCore y₀ s)
         2 (TopCat.singularHomologyCross (TopCat.of 𝕋) (TopCat.of 𝕋) (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _)
@@ -313,8 +305,8 @@ private lemma singularHomologyToLocalHomology_singularHomologyCross (y₀ : ℝ)
       ((isFramedTube_torusTube y₀).localCross (𝟙_ _) s 1 1 2 rfl).hom
         (singularHomologyToLocalHomology (𝟙_ _) s 1 a ⊗ₜ w) := by
   rw [localHomologyMap_def] at hw
-  have hA := singularHomologyCross_comp_singularHomologyπ_union (TopCat.of 𝕋) (TopCat.of 𝕋)
-    {s}ᶜ {(y₀ : 𝕋)}ᶜ (𝟙_ _) (𝟙_ _) 1 1 2 rfl
+  have hA := TopCat.singularHomologyCross_comp_singularHomologyπ_union (TopCat.of 𝕋) (TopCat.of 𝕋)
+    {s}ᶜ {(y₀ : 𝕋)}ᶜ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) 1 1 2 rfl
   have hι := TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id
     (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) (mapsTo_compl_union y₀ s) 2
   have key : TopCat.singularHomologyCross (TopCat.of 𝕋) (TopCat.of 𝕋) (𝟙_ (ModuleCat.{0} ℤ))
@@ -323,9 +315,11 @@ private lemma singularHomologyToLocalHomology_singularHomologyCross (y₀ : ℝ)
       ((TopPair.ofSubset ({s}ᶜ : Set (TopCat.of 𝕋))).singularHomologyπ (𝟙_ _) 1 ⊗ₘ
         (TopPair.ofSubset ({(y₀ : 𝕋)}ᶜ : Set (TopCat.of 𝕋))).singularHomologyπ (𝟙_ _) 1) ≫
         torusLocalCross y₀ s :=
-    (congrArg (_ ≫ ·) hι.symm).trans ((Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ _) hA).trans ((Category.assoc _ _ _).trans
-        (congrArg (_ ≫ ·) (Category.assoc _ _ _)))))
+    -- As in `TopCat.singularHomologyCross_comp_singularHomologyπ_union`, the composites are
+    -- reassociated by unification, since `rw` does not match `Category.assoc` across the two
+    -- presentations of the homology objects.
+    (_ ≫= hι.symm).trans <| (Category.assoc _ _ _).symm.trans <| (hA =≫ _).trans <|
+      (Category.assoc _ _ _).trans (_ ≫= Category.assoc _ _ _)
   have hw' := hw.trans (singularHomologyToLocalHomology_eq_singularHomologyπ _ _ b)
   refine (singularHomologyToLocalHomology_eq_singularHomologyπ _ _ _).trans
     (((congrArg (fun φ ↦ φ.hom (a ⊗ₜ b)) key).trans ?_).trans
@@ -344,8 +338,8 @@ def torusFundamentalClass :
   ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv).app _
     (addCircleProdFundamentalClass 1 1)
 
-/-- The fundamental class of the torus is the cross product of the circuit classes. -/
-private lemma torusFundamentalClass_eq :
+/-- The fundamental class of the torus is the cross product `[S¹] × [S¹]` of the circuit classes. -/
+theorem torusFundamentalClass_eq_singularHomologyCross :
     torusFundamentalClass = TopCat.singularHomologyCross (TopCat.of 𝕋) (TopCat.of 𝕋)
       (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) 1 1 2 rfl
       (AddCircle.fundamentalClass 1 ⊗ₜ AddCircle.fundamentalClass 1) := by
@@ -363,10 +357,10 @@ theorem singularHomologyToLocalHomology_torusFundamentalClass (y₀ : ℝ) (s : 
         2 torusFundamentalClass =
       ((isFramedTube_torusTube y₀).localCross (𝟙_ _) s 1 1 2 rfl).hom
         (singularHomologyToLocalHomology (𝟙_ _) s 1 (AddCircle.fundamentalClass 1) ⊗ₜ
-          torusFibreClass y₀) := by
-  rw [torusFundamentalClass_eq]
+          torusFiberClass y₀) := by
+  rw [torusFundamentalClass_eq_singularHomologyCross]
   exact singularHomologyToLocalHomology_singularHomologyCross y₀ s _ _ _
-    (localHomologyMap_torusFibreClass y₀)
+    (localHomologyMap_torusFiberClass y₀)
 
 /-! ### The sign of the cap product formula -/
 
@@ -383,13 +377,13 @@ theorem singularCap_pontryaginThomCollapse_torusTube (y₀ : ℝ)
           ((onePointThomPair ℝ).singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ _) 1 u))
         torusFundamentalClass =
       -((TopPair.ofSubset (X := TopCat.of ℝ) {(0 : ℝ)}ᶜ).singularKronecker ℤ 1
-          (TopPair.singularCohomologyMap (onePointThomPairIncl ℝ) 1 u) (torusFibreClass y₀) : ℤ) •
+          (TopPair.singularCohomologyMap (onePointThomPairIncl ℝ) 1 u) (torusFiberClass y₀) : ℤ) •
         ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).map
           (TopCat.ofHom ⟨torusCore y₀, (isFramedTube_torusTube y₀).continuous⟩)
           (AddCircle.fundamentalClass 1) := by
   have := IsFramedTube.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq
     (𝟙_ _) (E := ℝ) (isFramedTube_torusTube y₀) (p := 0) (q := 1) (Module.finrank_self ℝ)
-    (Module.finrank_self ℝ) (span_torusFibreClass y₀) u
+    (Module.finrank_self ℝ) (span_torusFiberClass_eq_top y₀) u
     (singularHomologyToLocalHomology_torusFundamentalClass y₀)
   rw [show ∀ x : ℤ, (-1) ^ ((0 + 1) * 1) * x = -x from fun x ↦ by ring] at this
   exact this
@@ -402,11 +396,11 @@ the orientation for which `(∂_y, -∂_x)` is that of the torus. -/
 theorem shriek_torusFundamentalClass (y₀ : ℝ) :
     (isFramedTube_torusTube y₀).shriek (𝟙_ (ModuleCat.{0} ℤ))
         (isFramedTube_torusTube y₀).isClosed_range (Module.finrank_self ℝ)
-        (torusFibreClass y₀) (span_torusFibreClass y₀) 1 2 rfl torusFundamentalClass =
+        (torusFiberClass y₀) (span_torusFiberClass_eq_top y₀) 1 2 rfl torusFundamentalClass =
       -AddCircle.fundamentalClass 1 := by
   have := IsFramedTube.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq
     (𝟙_ _) (E := ℝ) (isFramedTube_torusTube y₀) (p := 0) (q := 1) (Module.finrank_self ℝ)
-    (Module.finrank_self ℝ) (span_torusFibreClass y₀)
+    (Module.finrank_self ℝ) (span_torusFiberClass_eq_top y₀)
     (singularHomologyToLocalHomology_torusFundamentalClass y₀)
   rw [this]
   exact neg_one_smul ℤ _
@@ -417,8 +411,8 @@ private def torusCoreHomotopy (y₀ : ℝ) :
       ⟨torusCore (y₀ + 1 / 2), (isFramedTube_torusTube (y₀ + 1 / 2)).continuous⟩ where
   toFun p := (p.2, ((y₀ + (p.1 : ℝ) / 2 : ℝ) : 𝕋))
   continuous_toFun := by fun_prop
-  map_zero_left x := by simp [torusCore]
-  map_one_left x := by simp [torusCore]
+  map_zero_left x := by simp
+  map_one_left x := by simp
 
 /-- The parallel copy `x ↦ (x, y₀ + 1/2)` of the core misses the core. -/
 private lemma torusCore_add_half_notMem_range (y₀ : ℝ) (x : 𝕋) :
@@ -438,24 +432,11 @@ theorem shriek_map_torusCore (y₀ : ℝ) {q n : ℕ} (hn : 1 + q = n)
       (TopCat.of 𝕋)) :
     (isFramedTube_torusTube y₀).shriek (𝟙_ (ModuleCat.{0} ℤ))
         (isFramedTube_torusTube y₀).isClosed_range (Module.finrank_self ℝ)
-        (torusFibreClass y₀) (span_torusFibreClass y₀) q n hn
+        (torusFiberClass y₀) (span_torusFiberClass_eq_top y₀) q n hn
         (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _)).map
-          (TopCat.ofHom ⟨torusCore y₀, (isFramedTube_torusTube y₀).continuous⟩) x) = 0 := by
-  let P := TopPair.ofSubset (X := TopCat.of (𝕋 × 𝕋)) (range (torusCore y₀))ᶜ
-  let F := (singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _)
-  let g : TopCat.of 𝕋 ⟶ P.snd := TopCat.ofHom ⟨fun x ↦ ⟨torusCore (y₀ + 1 / 2) x,
-    torusCore_add_half_notMem_range y₀ x⟩, (isFramedTube_torusTube _).continuous.subtype_mk _⟩
-  -- The parallel copy factors through the complement of the core, so its class vanishes there.
-  have h₀ : (P.singularHomologyπ (C := ModuleCat.{0} ℤ) (𝟙_ _ ⊗ 𝟙_ _) n).hom
-      ((F.map (g ≫ P.map)).hom x) = 0 :=
-    (congrArg (fun φ ↦ (P.singularHomologyπ (C := ModuleCat.{0} ℤ) (𝟙_ _ ⊗ 𝟙_ _) n).hom
-      (φ.hom x)) (F.map_comp g P.map)).trans <|
-      (congrArg (fun φ ↦ φ.hom ((F.map g).hom x))
-        (TopPair.homologyMap_comp_singularHomologyπ P (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) n)).trans
-        (LinearMap.zero_apply _)
-  rw [IsFramedTube.shriek_apply, ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n
-    ⟨torusCoreHomotopy y₀⟩]
-  exact (congrArg _ h₀).trans (map_zero _)
+          (TopCat.ofHom ⟨torusCore y₀, (isFramedTube_torusTube y₀).continuous⟩) x) = 0 :=
+  (isFramedTube_torusTube y₀).shriek_map_eq_zero_of_homotopic _ _ _ _ _ ⟨torusCoreHomotopy y₀⟩
+    (torusCore_add_half_notMem_range y₀) q n hn x
 
 /-- The exchange of the factors of the torus, as a homeomorphism onto the categorical product. -/
 private def torusSwap : TopCat.of (𝕋 × 𝕋) ≃ₜ (TopCat.of 𝕋 ⊗ TopCat.of 𝕋 : TopCat) :=
@@ -482,9 +463,9 @@ private lemma torusSwapIso_hom_fst_apply (y₀ : ℝ) (p : 𝕋 × 𝕋) :
 /-- After exchanging the factors of the torus, the tube is the fibre chart times the identity. -/
 private lemma tubePairMap_comp_torusSwapIso_hom (y₀ : ℝ) :
     (isFramedTube_torusTube y₀).tubePairMap ≫ (torusSwapIso y₀).hom =
-      TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFibreChart y₀,
-          (isOpenEmbedding_torusFibreChart y₀).continuous⟩ ⊗ₘ 𝟙 (TopCat.of 𝕋))
-        (TopCat.mapsTo_tensorHom_preimage_fst _ _ (mapsTo_torusFibreChart_compl y₀)) :=
+      TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFiberChart y₀,
+          (isOpenEmbedding_torusFiberChart y₀).continuous⟩ ⊗ₘ 𝟙 (TopCat.of 𝕋))
+        (TopCat.mapsTo_tensorHom_preimage_fst _ _ (mapsTo_torusFiberChart_compl y₀)) :=
   TopPair.hom_ext_of_fst _ <| ConcreteCategory.hom_ext _ _ fun p ↦ by
     rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
     -- As in `localCross_torusTube`, the points are read in two presentations of the torus.
@@ -500,51 +481,51 @@ private lemma singularHomologyCrossRel_comp_torusSwapIso (y₀ : ℝ) :
         (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) 1 0 1 rfl ≫
       TopPair.singularHomologyMap (isFramedTube_torusTube y₀).tubePairMap (𝟙_ _ ⊗ 𝟙_ _) 1 ≫
         TopPair.singularHomologyMap (torusSwapIso y₀).hom (𝟙_ _ ⊗ 𝟙_ _) 1 =
-      (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFibreChart y₀,
-          (isOpenEmbedding_torusFibreChart y₀).continuous⟩) (mapsTo_torusFibreChart_compl y₀))
+      (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFiberChart y₀,
+          (isOpenEmbedding_torusFiberChart y₀).continuous⟩) (mapsTo_torusFiberChart_compl y₀))
           (𝟙_ _) 1 ▷ _) ≫
         TopCat.singularHomologyCrossRel (TopCat.of 𝕋) (TopCat.of 𝕋) {(y₀ : 𝕋)}ᶜ
           (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) 1 0 1 rfl := by
   have h := TopCat.singularHomologyCrossRel_naturality (TopCat.of ℝ) (TopCat.of 𝕋) {(0 : ℝ)}ᶜ
     (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ _) 1 0 1 rfl
-    (TopCat.ofHom ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩)
-    (mapsTo_torusFibreChart_compl y₀) (𝟙 (TopCat.of 𝕋))
+    (TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩)
+    (mapsTo_torusFiberChart_compl y₀) (𝟙 (TopCat.of 𝕋))
   rw [CategoryTheory.Functor.map_id, tensorHom_id] at h
   rw [h, ← TopPair.singularHomologyMap_comp, tubePairMap_comp_torusSwapIso_hom]
 
 /-- The fibre circle `y ↦ (x₀, y)` of the torus, whose class is `b = [pt × S¹]`. -/
-def torusFibreCircle (x₀ : 𝕋) : C(𝕋, 𝕋 × 𝕋) := ⟨fun y ↦ (x₀, y), by fun_prop⟩
+def torusFiberCircle (x₀ : 𝕋) : C(𝕋, 𝕋 × 𝕋) := ⟨fun y ↦ (x₀, y), by fun_prop⟩
 
 @[simp]
-theorem torusFibreCircle_apply (x₀ y : 𝕋) : torusFibreCircle x₀ y = (x₀, y) :=
+theorem torusFiberCircle_apply (x₀ y : 𝕋) : torusFiberCircle x₀ y = (x₀, y) :=
   (rfl)
 
 /-- After exchanging the factors of the torus, the fibre circle is the slice `y ↦ (y, x₀)`. -/
-private lemma singularHomologyπ_torusFibreCircle (y₀ : ℝ) (x₀ : 𝕋)
+private lemma singularHomologyπ_torusFiberCircle (y₀ : ℝ) (x₀ : 𝕋)
     (a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _ ⊗ 𝟙_ _)).obj (TopCat.of 𝕋)) :
     TopPair.singularHomologyMap (torusSwapIso y₀).hom (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) 1
         ((TopPair.ofSubset (X := TopCat.of (𝕋 × 𝕋)) (range (torusCore y₀))ᶜ).singularHomologyπ
           (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) 1
           (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _ ⊗ 𝟙_ _)).map
-            (TopCat.ofHom (torusFibreCircle x₀)) a)) =
+            (TopCat.ofHom (torusFiberCircle x₀)) a)) =
       (TopPair.ofSubset (fst (TopCat.of 𝕋) (TopCat.of 𝕋) ⁻¹'
           ({(y₀ : 𝕋)}ᶜ : Set (TopCat.of 𝕋)))).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) 1
         (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _ ⊗ 𝟙_ _)).map
           (lift (𝟙 (TopCat.of 𝕋)) (TopCat.ofHom (ContinuousMap.const (TopCat.of 𝕋) x₀))) a) := by
   have h := TopPair.singularHomologyπ_naturality (torusSwapIso y₀).hom
     (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) 1
-  have hj : TopCat.ofHom (torusFibreCircle x₀) ≫ TopPair.Hom.fst (torusSwapIso y₀).hom =
+  have hj : TopCat.ofHom (torusFiberCircle x₀) ≫ TopPair.Hom.fst (torusSwapIso y₀).hom =
       lift (𝟙 (TopCat.of 𝕋)) (TopCat.ofHom (ContinuousMap.const (TopCat.of 𝕋) x₀)) := by
     refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
     exact torusSwapIso_hom_fst_apply y₀ _
   refine (congrArg (fun φ ↦ φ.hom (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj
-    (𝟙_ _ ⊗ 𝟙_ _)).map (TopCat.ofHom (torusFibreCircle x₀)) a)) h.symm).trans
+    (𝟙_ _ ⊗ 𝟙_ _)).map (TopCat.ofHom (torusFiberCircle x₀)) a)) h.symm).trans
       (congrArg ((TopPair.ofSubset (fst (TopCat.of 𝕋) (TopCat.of 𝕋) ⁻¹'
         ({(y₀ : 𝕋)}ᶜ : Set (TopCat.of 𝕋)))).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) 1).hom
           ?_)
   rw [← hj]
   have hc := ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _ ⊗ 𝟙_ _)).map_comp
-    (TopCat.ofHom (torusFibreCircle x₀)) (TopPair.Hom.fst (torusSwapIso y₀).hom)
+    (TopCat.ofHom (torusFiberCircle x₀)) (TopPair.Hom.fst (torusSwapIso y₀).hom)
   exact (congrArg (fun φ ↦ φ.hom a) hc).symm
 
 /-- The image under the Thom isomorphism of the tube of the cross product of `w` with a point class,
@@ -555,8 +536,8 @@ private lemma singularHomologyMap_tubePairMap_singularHomologyCrossRel (y₀ : �
     (w : (TopPair.ofSubset (X := TopCat.of ℝ) {(0 : ℝ)}ᶜ).singularHomology
       (C := ModuleCat.{0} ℤ) (𝟙_ _) 1)
     (hw : localHomologyMap (𝟙_ (ModuleCat.{0} ℤ))
-        ⟨torusFibreChart y₀, (isOpenEmbedding_torusFibreChart y₀).continuous⟩
-        (preimage_torusFibreChart_singleton y₀).subset 1 w =
+        ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩
+        (preimage_torusFiberChart_singleton y₀).subset 1 w =
       singularHomologyToLocalHomology (M := 𝕋) (𝟙_ (ModuleCat.{0} ℤ)) (y₀ : 𝕋) 1 a) :
     TopPair.singularHomologyMap (torusSwapIso y₀).hom (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) 1
         (TopPair.singularHomologyMap (isFramedTube_torusTube y₀).tubePairMap
@@ -598,8 +579,8 @@ private lemma singularHomologyMap_tubePairMap_singularHomologyCrossRel (y₀ : �
       (congrArg (fun φ ↦ φ.hom (a ⊗ₜ (singularHomology₀Section (𝟙_ (ModuleCat.{0} ℤ))
         x₀).hom (1 : ℤ))) h₂).symm
   -- `hw'` restated with the exact form of the left side of `e₁`, so that `rw` can use it.
-  have hw'' : (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFibreChart y₀,
-      (isOpenEmbedding_torusFibreChart y₀).continuous⟩) (mapsTo_torusFibreChart_compl y₀))
+  have hw'' : (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFiberChart y₀,
+      (isOpenEmbedding_torusFiberChart y₀).continuous⟩) (mapsTo_torusFiberChart_compl y₀))
         (𝟙_ (ModuleCat.{0} ℤ)) 1).hom w =
       (TopPair.ofSubset ({(y₀ : 𝕋)}ᶜ : Set (TopCat.of 𝕋))).singularHomologyπ
           (𝟙_ (ModuleCat.{0} ℤ)) 1 a := hw'
@@ -613,12 +594,12 @@ private lemma singularHomologyMap_tubePairMap_singularHomologyCrossRel (y₀ : �
 /-- **The shriek map on the fibre circle**: `i_! b = [x₀]` for the class `b = [pt × S¹]` of the
 fibre circle `y ↦ (x₀, y)`, which crosses the tube once, in the direction of the orientation of the
 fibre. -/
-theorem shriek_torusFibreCircle (y₀ : ℝ) (x₀ : 𝕋) :
+theorem shriek_torusFiberCircle (y₀ : ℝ) (x₀ : 𝕋) :
     (isFramedTube_torusTube y₀).shriek (𝟙_ (ModuleCat.{0} ℤ))
         (isFramedTube_torusTube y₀).isClosed_range (Module.finrank_self ℝ)
-        (torusFibreClass y₀) (span_torusFibreClass y₀) 0 1 rfl
+        (torusFiberClass y₀) (span_torusFiberClass_eq_top y₀) 0 1 rfl
         (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _)).map
-          (TopCat.ofHom (torusFibreCircle x₀))
+          (TopCat.ofHom (torusFiberCircle x₀))
           (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv).app
             _ (AddCircle.fundamentalClass 1))) =
       (singularHomology₀Section (𝟙_ (ModuleCat.{0} ℤ)) x₀).hom (1 : ℤ) := by
@@ -627,9 +608,9 @@ theorem shriek_torusFibreCircle (y₀ : ℝ) (x₀ : 𝕋) :
   rw [IsFramedTube.shriek_eq_iff]
   apply (TopPair.singularHomologyMapIso (𝟙_ (ModuleCat.{0} ℤ) ⊗ 𝟙_ _) (torusSwapIso y₀)
     1).toLinearEquiv.injective
-  refine (singularHomologyπ_torusFibreCircle y₀ x₀ _).trans ?_
+  refine (singularHomologyπ_torusFiberCircle y₀ x₀ _).trans ?_
   rw [hcoeff]
   exact (singularHomologyMap_tubePairMap_singularHomologyCrossRel y₀ x₀ _ _
-    (localHomologyMap_torusFibreClass y₀)).symm
+    (localHomologyMap_torusFiberClass y₀)).symm
 
 end TauCeti
