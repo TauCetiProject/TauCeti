@@ -37,7 +37,8 @@ central weight, are the corresponding modules over `L`.
 * `TauCeti.WithCentralWeight.lieSubmoduleOrderIso`: its `L`-submodules are the `[L, L]`-submodules
   of `M`.
 * `TauCeti.WithCentralWeight.lift`: the `L`-module map induced by an `[L, L]`-module map on whose
-  image the centre acts through `ζ`.
+  image the centre acts through `ζ`; such maps are determined on `TauCeti.WithCentralWeight.of`
+  (`TauCeti.WithCentralWeight.hom_ext`).
 
 ## References
 
@@ -253,17 +254,25 @@ def lift (f : M →ₗ⁅K,derivedSeries K L 1⁆ N)
       obtain ⟨m, rfl⟩ := (of ζ).surjective w
       simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
         LieModuleHom.coe_toLinearMap]
-    · rw [show z = ((⟨z, hz⟩ : center K L) : L) from rfl, lie_of_center, map_smul,
-        LinearEquiv.symm_apply_apply, map_smul, hf]
-    · rw [show d = ((⟨d, hd⟩ : derivedSeries K L 1) : L) from rfl, lie_of_derivedSeries,
-        LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, LieModuleHom.map_lie,
-        LieIdeal.coe_bracket_of_module]
+    · rw [lie_of_center ζ ⟨z, hz⟩, map_smul, LinearEquiv.symm_apply_apply, map_smul, hf ⟨z, hz⟩]
+    · rw [lie_of_derivedSeries ζ ⟨d, hd⟩, LinearEquiv.symm_apply_apply,
+        LinearEquiv.symm_apply_apply, LieModuleHom.map_lie, LieIdeal.coe_bracket_of_module]
 
 @[simp]
 theorem lift_of (f : M →ₗ⁅K,derivedSeries K L 1⁆ N)
     (hf : ∀ (z : center K L) (m : M), ⁅(z : L), f m⁆ = ζ z • f m) (m : M) :
     lift ζ f hf (of ζ m) = f m :=
   (rfl)
+
+variable {ζ} in
+/-- Maps of `L`-modules out of `WithCentralWeight ζ M` are determined by their values on
+`TauCeti.WithCentralWeight.of`. -/
+@[ext]
+theorem hom_ext {f g : WithCentralWeight ζ M →ₗ⁅K,L⁆ N} (h : ∀ m : M, f (of ζ m) = g (of ζ m)) :
+    f = g :=
+  LieModuleHom.ext fun w ↦ by
+    obtain ⟨m, rfl⟩ := (of ζ).surjective w
+    exact h m
 
 variable {M' : Type w'} [AddCommGroup M'] [Module K M'] [LieRingModule (derivedSeries K L 1) M']
   [LieModule K (derivedSeries K L 1) M']

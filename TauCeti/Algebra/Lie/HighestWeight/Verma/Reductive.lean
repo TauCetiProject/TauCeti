@@ -27,13 +27,14 @@ defining properties of the Verma module and its irreducible quotient over `L`.
   which the positive nilradical annihilates, and it is universal with this property
   (`TauCeti.existsUnique_lieModuleHom_apply_reductiveVermaGenerator`).
 * `M(ζ, λ)` has a greatest proper submodule
-  (`TauCeti.isGreatest_lieSubmoduleOrderIso_maximalSubmodule`), the kernel of the projection onto
-  `L(ζ, λ)` (`TauCeti.ker_reductiveIrreducibleQuotientMk`), so `L(ζ, λ)` is its unique irreducible
-  quotient (`TauCeti.reductiveIrreducibleQuotientEquivOfSurjective`).
+  (`TauCeti.isGreatest_reductiveVermaModule_lieSubmoduleOrderIso_maximalSubmodule`), the kernel of
+  the projection onto `L(ζ, λ)` (`TauCeti.ker_reductiveIrreducibleQuotientMk`), so `L(ζ, λ)` is its
+  unique irreducible quotient (`TauCeti.reductiveIrreducibleQuotientEquivOfSurjective`).
 * `L(ζ, λ)` is irreducible, and every irreducible `L`-module with a highest weight vector of weight
   `λ` on which the centre acts through `ζ` is isomorphic to it
-  (`TauCeti.lieModuleEquivReductiveIrreducibleQuotient`); the weight `(ζ, λ)` is
-  determined by the module (`TauCeti.nonempty_lieModuleEquiv_iff_of_isHighestWeightVector`).
+  (`TauCeti.lieModuleEquivReductiveIrreducibleQuotient`); the weight `(ζ, λ)` is determined by
+  the module
+  (`TauCeti.nonempty_lieModuleEquiv_iff_eq_and_eq_of_isHighestWeightVector_of_lie_center_eq_smul`).
 
 The highest weight theory of the derived ideal thereby passes to `L`; the centre only contributes
 the scalars `ζ`.
@@ -66,6 +67,24 @@ variable {K : Type u} [Field K] [CharZero K] {L : Type v} [LieRing L] [LieAlgebr
   [IsTriangularizable K H (derivedSeries K L 1)]
   (b : (IsKilling.rootSystem H).Base) (ζ : Dual K (center K L)) (lam : Dual K H)
 
+namespace WithCentralWeight
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule (derivedSeries K L 1) M]
+  [LieModule K (derivedSeries K L 1) M]
+
+variable {b lam} in
+/-- `TauCeti.WithCentralWeight.of` carries a highest weight vector for the derived ideal to a
+highest weight vector of the same weight. -/
+theorem isHighestWeightVector_of {v : M} (hv : IsHighestWeightVector b lam v) :
+    IsHighestWeightVector b lam (of ζ v) := by
+  refine isHighestWeightVector_iff.mpr
+    ⟨(of ζ).map_ne_zero_iff.mpr hv.ne_zero, fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [LieIdeal.coe_bracket_of_module, lie_of_derivedSeries, hv.lie_eq_smul, map_smul]
+  · rw [LieIdeal.coe_bracket_of_module, lie_of_derivedSeries,
+      hv.lie_eq_zero_of_mem_positiveNilradical hx, map_zero]
+
+end WithCentralWeight
+
 /-! ### The Verma module -/
 
 /-- **The Verma module `M(ζ, λ)` of a reductive Lie algebra**: the Verma module `M(λ)` of the
@@ -78,13 +97,13 @@ noncomputable abbrev reductiveVermaGenerator : ReductiveVermaModule b ζ lam :=
   WithCentralWeight.of ζ (vermaGenerator b lam)
 
 /-- The centre acts on the canonical generator of `M(ζ, λ)` through `ζ`. -/
-theorem lie_reductiveVermaGenerator_center (z : center K L) :
+theorem lie_reductiveVermaGenerator_eq_smul_of_mem_center (z : center K L) :
     ⁅(z : L), reductiveVermaGenerator b ζ lam⁆ = ζ z • reductiveVermaGenerator b ζ lam :=
   WithCentralWeight.lie_of_center ζ z _
 
 /-- The Cartan subalgebra `H` of the derived ideal acts on the canonical generator of `M(ζ, λ)`
 through `λ`. -/
-theorem lie_reductiveVermaGenerator_cartan (x : H) :
+theorem lie_reductiveVermaGenerator_eq_smul (x : H) :
     ⁅((x : derivedSeries K L 1) : L), reductiveVermaGenerator b ζ lam⁆ =
       lam x • reductiveVermaGenerator b ζ lam := by
   rw [WithCentralWeight.lie_of_derivedSeries, lie_vermaGenerator_eq_smul, map_smul]
@@ -103,11 +122,7 @@ theorem reductiveVermaGenerator_ne_zero : reductiveVermaGenerator b ζ lam ≠ 0
 ideal. -/
 theorem isHighestWeightVector_reductiveVermaGenerator :
     IsHighestWeightVector b lam (reductiveVermaGenerator b ζ lam) :=
-  isHighestWeightVector_iff.mpr ⟨reductiveVermaGenerator_ne_zero b ζ lam,
-    fun x ↦ by rw [LieIdeal.coe_bracket_of_module, lie_reductiveVermaGenerator_cartan],
-    fun x hx ↦ by
-      rw [LieIdeal.coe_bracket_of_module,
-        lie_reductiveVermaGenerator_eq_zero_of_mem_positiveNilradical b ζ lam hx]⟩
+  WithCentralWeight.isHighestWeightVector_of ζ (isHighestWeightVector_vermaGenerator b lam)
 
 /-- The canonical generator generates `M(ζ, λ)`. -/
 theorem lieSpan_reductiveVermaGenerator_eq_top :
@@ -117,6 +132,17 @@ theorem lieSpan_reductiveVermaGenerator_eq_top :
 /-! ### The universal property -/
 
 variable {N : Type w} [AddCommGroup N] [Module K N] [LieRingModule L N] [LieModule K L N]
+
+omit [LieModule K L N] in
+/-- Maps of `L`-modules out of `M(ζ, λ)` are determined by their value on the canonical
+generator. -/
+theorem ReductiveVermaModule.hom_ext {φ ψ : ReductiveVermaModule b ζ lam →ₗ⁅K,L⁆ N}
+    (h : φ (reductiveVermaGenerator b ζ lam) = ψ (reductiveVermaGenerator b ζ lam)) : φ = ψ := by
+  have key := LinearMap.ext_on_of_lieSpan_eq_top (lieSpan_reductiveVermaGenerator_eq_top b ζ lam)
+    id (f := (φ : ReductiveVermaModule b ζ lam →ₗ[K] N))
+    (g := (ψ : ReductiveVermaModule b ζ lam →ₗ[K] N))
+    (fun x m ↦ φ.map_lie x m) (fun x m ↦ ψ.map_lie x m) (by rintro _ rfl; exact h)
+  exact LieModuleHom.ext fun m ↦ LinearMap.congr_fun key m
 
 /-- **The universal property of the Verma module `M(ζ, λ)`.** If the centre acts on a vector `v` of
 an `L`-module `N` through `ζ`, the Cartan subalgebra `H` through `λ`, and the positive nilradical
@@ -144,13 +170,8 @@ theorem existsUnique_lieModuleHom_apply_reductiveVermaGenerator (v : N)
       (fun d m ↦ by simp [lie_smul])
       (by simpa [hψ] using hcenter z)
     simpa using LinearMap.congr_fun key m
-  refine ⟨WithCentralWeight.lift ζ ψ hz, by simpa using hψ, fun φ hφ ↦ ?_⟩
-  have key := LinearMap.ext_on_of_lieSpan_eq_top (lieSpan_reductiveVermaGenerator_eq_top b ζ lam)
-    id (f := (φ : ReductiveVermaModule b ζ lam →ₗ[K] N))
-    (g := (WithCentralWeight.lift ζ ψ hz : ReductiveVermaModule b ζ lam →ₗ[K] N))
-    (fun x m ↦ φ.map_lie x m) (fun x m ↦ LieModuleHom.map_lie _ x m)
-    (by rintro _ rfl; simpa [hψ] using hφ)
-  exact LieModuleHom.ext fun m ↦ LinearMap.congr_fun key m
+  exact ⟨WithCentralWeight.lift ζ ψ hz, by simpa using hψ,
+    fun φ hφ ↦ ReductiveVermaModule.hom_ext b ζ lam (by simpa [hψ] using hφ)⟩
 
 /-- **Every module generated by a highest weight vector of weight `(ζ, λ)` is a quotient of
 `M(ζ, λ)`.** -/
@@ -169,16 +190,14 @@ theorem exists_surjective_lieModuleHom_reductiveVermaModule {v : N}
   exact ⟨_, rfl⟩
 
 omit [LieModule K L N] in
-/-- A surjection from `M(ζ, λ)` onto a nonzero module does not kill the canonical generator, whose
-image generates the target. -/
-private theorem apply_reductiveVermaGenerator_ne_zero_of_surjective [Nontrivial N]
+/-- A surjection from `M(ζ, λ)` onto a nonzero module carries the canonical generator to a highest
+weight vector of weight `λ`. -/
+theorem isHighestWeightVector_apply_reductiveVermaGenerator_of_surjective [Nontrivial N]
     (f : ReductiveVermaModule b ζ lam →ₗ⁅K,L⁆ N) (hf : Function.Surjective f) :
-    f (reductiveVermaGenerator b ζ lam) ≠ 0 := by
-  intro h
-  have hgen := lieSpan_apply_eq_top_of_lieSpan_eq_top
-    (lieSpan_reductiveVermaGenerator_eq_top b ζ lam) hf
-  rw [h, (LieSubmodule.lieSpan_eq_bot_iff K L N).mpr (by simp)] at hgen
-  exact bot_ne_top hgen
+    IsHighestWeightVector b lam (f (reductiveVermaGenerator b ζ lam)) :=
+  (isHighestWeightVector_reductiveVermaGenerator b ζ lam).map (f.restrictLie (derivedSeries K L 1))
+    (apply_ne_zero_of_lieSpan_eq_top_of_surjective
+      (lieSpan_reductiveVermaGenerator_eq_top b ζ lam) hf)
 
 /-! ### The irreducible quotient -/
 
@@ -199,17 +218,12 @@ theorem isIrreducible_reductiveIrreducibleQuotient :
 /-- The canonical generator of `L(ζ, λ)` is a highest weight vector of weight `λ` for the derived
 ideal. -/
 theorem isHighestWeightVector_reductiveIrreducibleQuotientGenerator :
-    IsHighestWeightVector b lam (reductiveIrreducibleQuotientGenerator b ζ lam) := by
-  have hv := isHighestWeightVector_irreducibleQuotientGenerator b lam
-  refine isHighestWeightVector_iff.mpr ⟨?_, fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · exact (WithCentralWeight.of ζ).map_ne_zero_iff.mpr hv.ne_zero
-  · rw [LieIdeal.coe_bracket_of_module, WithCentralWeight.lie_of_derivedSeries, hv.lie_eq_smul,
-      map_smul]
-  · rw [LieIdeal.coe_bracket_of_module, WithCentralWeight.lie_of_derivedSeries,
-      hv.lie_eq_zero_of_mem_positiveNilradical hx, map_zero]
+    IsHighestWeightVector b lam (reductiveIrreducibleQuotientGenerator b ζ lam) :=
+  WithCentralWeight.isHighestWeightVector_of ζ
+    (isHighestWeightVector_irreducibleQuotientGenerator b lam)
 
 /-- The centre acts on the canonical generator of `L(ζ, λ)` through `ζ`. -/
-theorem lie_reductiveIrreducibleQuotientGenerator_center (z : center K L) :
+theorem lie_reductiveIrreducibleQuotientGenerator_eq_smul_of_mem_center (z : center K L) :
     ⁅(z : L), reductiveIrreducibleQuotientGenerator b ζ lam⁆ =
       ζ z • reductiveIrreducibleQuotientGenerator b ζ lam :=
   WithCentralWeight.lie_of_center ζ z _
@@ -225,8 +239,14 @@ noncomputable def reductiveIrreducibleQuotientMk :
     ReductiveVermaModule b ζ lam →ₗ⁅K,L⁆ ReductiveIrreducibleQuotient b ζ lam :=
   WithCentralWeight.map ζ (irreducibleQuotientMk b lam)
 
-/-- The projection carries the canonical generator of `M(ζ, λ)` to that of `L(ζ, λ)`. -/
+/-- The projection `M(ζ, λ) → L(ζ, λ)` is the projection `M(λ) → L(λ)`. -/
 @[simp]
+theorem reductiveIrreducibleQuotientMk_of (m : VermaModule b lam) :
+    reductiveIrreducibleQuotientMk b ζ lam (WithCentralWeight.of ζ m) =
+      WithCentralWeight.of ζ (irreducibleQuotientMk b lam m) := by
+  rw [reductiveIrreducibleQuotientMk, WithCentralWeight.map_of]
+
+/-- The projection carries the canonical generator of `M(ζ, λ)` to that of `L(ζ, λ)`. -/
 theorem reductiveIrreducibleQuotientMk_reductiveVermaGenerator :
     reductiveIrreducibleQuotientMk b ζ lam (reductiveVermaGenerator b ζ lam) =
       reductiveIrreducibleQuotientGenerator b ζ lam := by
@@ -240,7 +260,7 @@ theorem reductiveIrreducibleQuotientMk_surjective :
 
 /-- **`M(ζ, λ)` has a greatest proper submodule**, the maximal submodule of `M(λ)`
 (`TauCeti.maximalSubmodule`). -/
-theorem isGreatest_lieSubmoduleOrderIso_maximalSubmodule :
+theorem isGreatest_reductiveVermaModule_lieSubmoduleOrderIso_maximalSubmodule :
     IsGreatest {N : LieSubmodule K L (ReductiveVermaModule b ζ lam) | N ≠ ⊤}
       (WithCentralWeight.lieSubmoduleOrderIso ζ (maximalSubmodule H (VermaModule b lam) lam)) := by
   have h := isGreatest_maximalSubmodule_of_isHighestWeightVector_of_lieSpan_eq_top
@@ -285,8 +305,8 @@ noncomputable def lieModuleEquivReductiveIrreducibleQuotient [LieModule.IsIrredu
       exact (WithCentralWeight.lie_of_center ζ ⟨z, hz⟩ _).symm)
     (fun d hd n ↦ by
       simp only [LinearEquiv.trans_apply, LieModuleEquiv.coe_toLinearEquiv]
-      rw [show d = ((⟨d, hd⟩ : derivedSeries K L 1) : L) from rfl,
-        WithCentralWeight.lie_of_derivedSeries, ← LieIdeal.coe_bracket_of_module,
+      rw [WithCentralWeight.lie_of_derivedSeries ζ ⟨d, hd⟩,
+        ← LieIdeal.coe_bracket_of_module (I := derivedSeries K L 1) (x := ⟨d, hd⟩) (m := n),
         ← LieModuleEquiv.coe_coe, LieModuleHom.map_lie])
 
 /-- The identification with `L(ζ, λ)` carries the given highest weight vector to the canonical
@@ -308,9 +328,10 @@ theorem lieModuleEquivReductiveIrreducibleQuotient_apply [LieModule.IsIrreducibl
 Two irreducible `L`-modules carrying highest weight vectors of weights `λ` and `μ` for the derived
 ideal, on which the centre acts through `ζ` and `ζ'`, are isomorphic exactly when `ζ = ζ'` and
 `λ = μ`. Neither module is assumed finite-dimensional. -/
-theorem nonempty_lieModuleEquiv_iff_of_isHighestWeightVector {M : Type*} [AddCommGroup M]
-    [Module K M] [LieRingModule L M] [LieModule K L M] [LieModule.IsIrreducible K L M]
-    [LieModule.IsIrreducible K L N] {ζ' : Dual K (center K L)} {mu : Dual K H} {v : M} {w : N}
+theorem nonempty_lieModuleEquiv_iff_eq_and_eq_of_isHighestWeightVector_of_lie_center_eq_smul
+    {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+    [LieModule.IsIrreducible K L M] [LieModule.IsIrreducible K L N] {ζ' : Dual K (center K L)}
+    {mu : Dual K H} {v : M} {w : N}
     (hv : IsHighestWeightVector b lam v) (hcv : ∀ z : center K L, ⁅(z : L), v⁆ = ζ z • v)
     (hw : IsHighestWeightVector b mu w) (hcw : ∀ z : center K L, ⁅(z : L), w⁆ = ζ' z • w) :
     Nonempty (M ≃ₗ⁅K,L⁆ N) ↔ ζ = ζ' ∧ lam = mu := by
@@ -327,13 +348,8 @@ theorem nonempty_lieModuleEquiv_iff_of_isHighestWeightVector {M : Type*} [AddCom
       fun z ↦ ⟨ζ z, hcv z⟩
     have := isIrreducible_restrict_derivedSeries_of_lie_eq_smul K L hw.ne_zero
       fun z ↦ ⟨ζ' z, hcw z⟩
-    let e' : M ≃ₗ⁅K,derivedSeries K L 1⁆ N :=
-      { e.toLinearEquiv with
-        map_lie' := fun {x m} ↦ by
-          simp only [LinearEquiv.toFun_eq_coe, LieModuleEquiv.coe_toLinearEquiv,
-            LieIdeal.coe_bracket_of_module]
-          rw [← LieModuleEquiv.coe_coe, LieModuleHom.map_lie, LieModuleEquiv.coe_coe] }
-    exact (nonempty_lieModuleEquiv_iff_eq_of_isHighestWeightVector hv hw).mp ⟨e'⟩
+    exact (nonempty_lieModuleEquiv_iff_eq_of_isHighestWeightVector hv hw).mp
+      ⟨e.restrictLie (derivedSeries K L 1)⟩
   · subst hζ hlam
     exact ⟨(lieModuleEquivReductiveIrreducibleQuotient hv hcv).trans
       (lieModuleEquivReductiveIrreducibleQuotient hw hcw).symm⟩
@@ -347,14 +363,9 @@ noncomputable def reductiveIrreducibleQuotientEquivOfSurjective [LieModule.IsIrr
     ReductiveIrreducibleQuotient b ζ lam ≃ₗ⁅K,L⁆ N :=
   have := LieModule.nontrivial_of_isIrreducible K L N
   (lieModuleEquivReductiveIrreducibleQuotient
-    (v := f (reductiveVermaGenerator b ζ lam))
-    (isHighestWeightVector_iff.mpr
-      ⟨apply_reductiveVermaGenerator_ne_zero_of_surjective b ζ lam f hf,
-      fun x ↦ by rw [LieIdeal.coe_bracket_of_module, ← LieModuleHom.map_lie,
-        lie_reductiveVermaGenerator_cartan, map_smul],
-      fun x hx ↦ by rw [LieIdeal.coe_bracket_of_module, ← LieModuleHom.map_lie,
-        lie_reductiveVermaGenerator_eq_zero_of_mem_positiveNilradical b ζ lam hx, map_zero]⟩)
-    fun z ↦ by rw [← LieModuleHom.map_lie, lie_reductiveVermaGenerator_center, map_smul]).symm
+    (isHighestWeightVector_apply_reductiveVermaGenerator_of_surjective b ζ lam f hf)
+    fun z ↦ by rw [← LieModuleHom.map_lie, lie_reductiveVermaGenerator_eq_smul_of_mem_center,
+      map_smul]).symm
 
 variable (b ζ lam) in
 /-- The identification of `L(ζ, λ)` with an irreducible quotient of `M(ζ, λ)` matches the canonical
@@ -368,5 +379,21 @@ theorem reductiveIrreducibleQuotientEquivOfSurjective_apply
       f (reductiveVermaGenerator b ζ lam) := by
   rw [reductiveIrreducibleQuotientEquivOfSurjective, LieModuleEquiv.symm_apply_eq,
     lieModuleEquivReductiveIrreducibleQuotient_apply]
+
+variable (b ζ lam) in
+/-- **`M(ζ, λ) → N` factors through `L(ζ, λ)`.** The identification of `L(ζ, λ)` with an irreducible
+quotient `f` of `M(ζ, λ)` carries the projection to `f`. -/
+@[simp]
+theorem reductiveIrreducibleQuotientEquivOfSurjective_apply_reductiveIrreducibleQuotientMk
+    [LieModule.IsIrreducible K L N] (f : ReductiveVermaModule b ζ lam →ₗ⁅K,L⁆ N)
+    (hf : Function.Surjective f) (m : ReductiveVermaModule b ζ lam) :
+    reductiveIrreducibleQuotientEquivOfSurjective b ζ lam f hf
+        (reductiveIrreducibleQuotientMk b ζ lam m) =
+      f m := by
+  have h := ReductiveVermaModule.hom_ext b ζ lam
+    (φ := (reductiveIrreducibleQuotientEquivOfSurjective b ζ lam f hf :
+      ReductiveIrreducibleQuotient b ζ lam →ₗ⁅K,L⁆ N).comp (reductiveIrreducibleQuotientMk b ζ lam))
+    (ψ := f) (by simp)
+  exact LieModuleHom.congr_fun h m
 
 end TauCeti
