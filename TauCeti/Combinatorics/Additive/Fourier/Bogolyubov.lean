@@ -56,7 +56,9 @@ private theorem sum_norm_charSum_pow_four_mul_eq_zero {G : Type*} [AddCommGroup 
     obtain ⟨hq1, hq2⟩ := mem_product.mp hq
     obtain ⟨ha₁, ha₃⟩ := mem_product.mp hq1
     obtain ⟨ha₂, ha₄⟩ := mem_product.mp hq2
-    exact hx (sub_eq_zero.mp hzero ▸ sub_mem_sub (sub_mem_sub (add_mem_add ha₁ ha₂) ha₃) ha₄)
+    have hmem := sub_mem_sub (sub_mem_sub (add_mem_add ha₁ ha₂) ha₃) ha₄
+    rw [sub_eq_zero.mp hzero] at hmem
+    exact hx hmem
   rw [hempty, Nat.cast_zero, mul_zero]
 
 private theorem bohr_rank_lt {G : Type*} [AddMonoid G] [Fintype G] (A : Finset G)
